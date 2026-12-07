@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "character_id": "warrior",
+  "scope": "MMORPG initial character visual anchor, not a global preference or a complete job system",
+  "decision_date": "2026-12-08",
+  "owner_choice": "Reuse the previously created Warrior character",
+  "art_direction_brief": "docs/08-warrior-character.md",
+  "assets": [
+    {
+      "id": "warrior-visual-anchor-v1",
+      "role": "Canonical assembled standing reference for character production",
+      "path": "art/raw/characters/warrior/warrior-visual-anchor-v1.png",
+      "status": "selected-visual-anchor",
+      "sha256": "97b4ada663a1305d3e32c39aece25c9aecbcd9417730b6553b14a2c143a3ab75",
+      "technical": {
+        "dimensions": "1102x1427",
+        "format": "PNG",
+        "alpha": true,
+        "frames": 1,
+        "layers": "Assembled character, equipment and contact shadow in one image",
+        "view": "Right-facing three-quarter standing pose",
+        "runtime_anchor": null,
+        "world_units": null,
+        "runtime_display_size": null,
+        "runtime_filtering": null
+      },
+      "visual_locks": [
+        "Chestnut swept hair and brown eyes with small highlights",
+        "Same face, gentle confident smile, compact head-to-body proportions",
+        "Warm dark outlines and smooth cel-style shading; not pixel art",
+        "Silver steel armor, muted blue cloth, brown leather and tan trousers",
+        "Sword in anatomical right hand, round shield on anatomical left arm",
+        "Soft contact shadow under both boots; upper-left light direction"
+      ],
+      "source": {
+        "kind": "prior-project-ai-generated-asset-reused-at-owner-request",
+        "url_or_tool": "built-in image_gen, reused without image editing or regeneration",
+        "repository": "https://github.com/Blackwell-cc/survival-game.git",
+        "commit": "e245befbb33f2e0737de357394af9f89a5fdfd65",
+        "path": "art/source/warrior-realign/step03/warrior-proportions-shadow-v3.png",
+        "creator": "Prior project image generation under owner direction",
+        "created_at": "2026-12-08",
+        "license": "Reuse in MMORPG authorized by the owner in this chat on 2026-12-08",
+        "attribution": "Internal asset provenance retained; original image bytes preserved",
+        "prompt_or_source_record": "https://github.com/Blackwell-cc/survival-game/blob/e245befbb33f2e0737de357394af9f89a5fdfd65/art/source/warrior-realign/step03/brief.json"
+      },
+      "verification": {
+        "source_scale_reviewed": true,
+        "review_sheet_inspected": true,
+        "native_game_scale_reviewed": false,
+        "in_engine_reviewed": false,
+        "technical_checks_passed": true,
+        "technical_report": "art/characters/warrior/technical-checks.json",
+        "approved_by": "Owner selected the prior Warrior for MMORPG; source visual acceptance recorded in the referenced commit"
+      }
+    }
+  ],
+  "progress": {
+    "assembled_reference_imported": 1,
+    "new_images_generated": 0,
+    "modular_parts_produced": 0,
+    "animation_frames_produced": 0,
+    "runtime_integrated": false
+  },
+  "next_production_slice": "Preserve this visual identity while preparing a neutral base and separately fitted starter equipment for a standing assembly test"
+}

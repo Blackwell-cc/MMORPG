@@ -1,0 +1,25 @@
+{
+  "ok": true,
+  "assets": [
+    {
+      "path": "art/raw/characters/warrior/warrior-visual-anchor-v1.png",
+      "format": "PNG",
+      "mode": "RGBA",
+      "width": 1102,
+      "height": 1427,
+      "bytes": 1038198,
+      "color_count": ">65535",
+      "has_alpha": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 988236,
+      "content_bounds": [
+        0,
+        17,
+        1051,
+        1427
+      ],
+      "problems": []
+    }
+  ]
+}
