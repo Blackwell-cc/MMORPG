@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-08",
+  "repository": "https://github.com/Blackwell-cc/MMORPG.git",
+  "projectName": "MMORPG (working title)",
+  "phase": "foundation-and-concept",
+  "communicationChannel": "GitHub, explicitly selected by owner",
+  "foundationPrepared": true,
+  "foundationPublished": true,
+  "claudeHandoff": "coord/claude-handoff.md",
+  "claudeAcknowledged": false,
+  "prototypePlayable": false,
+  "onlineVerified": false,
+  "deployed": false,
+  "playUrl": null,
+  "referenceGameplayTested": false,
+  "referenceScope": "Public website, release notes, launch/server-selection/authentication UI",
+  "characterDeletionOnDungeonDeath": false,
+  "dungeonDeathLosesEquippedAndBagItems": true,
+  "revivalWindowSeconds": null,
+  "partySizeLimit": null,
+  "combatControlScheme": null,
+  "oldProjectModified": false
+}
