@@ -1,0 +1,244 @@
+{
+  "walk": {
+    "source": "art/raw/characters/warrior/motion-v1/walk-source-v3.png",
+    "source_sha256": "2d97d4ed1ef8bbc603e810a179303604af7bdd4eb75c068d7c6c9165bcdb3b98",
+    "cell": [
+      384,
+      256
+    ],
+    "columns": 2,
+    "frames": [
+      {
+        "index": 0,
+        "source_rect": [
+          0,
+          0,
+          543,
+          724
+        ],
+        "source_core_bbox": [
+          82,
+          25,
+          450,
+          686
+        ],
+        "source_ground_y": 686,
+        "offset": [
+          100,
+          7
+        ],
+        "pivot": [
+          192,
+          240
+        ]
+      },
+      {
+        "index": 1,
+        "source_rect": [
+          543,
+          0,
+          543,
+          724
+        ],
+        "source_core_bbox": [
+          88,
+          25,
+          423,
+          690
+        ],
+        "source_ground_y": 690,
+        "offset": [
+          100,
+          6
+        ],
+        "pivot": [
+          192,
+          240
+        ]
+      },
+      {
+        "index": 2,
+        "source_rect": [
+          1086,
+          0,
+          543,
+          724
+        ],
+        "source_core_bbox": [
+          67,
+          25,
+          450,
+          688
+        ],
+        "source_ground_y": 688,
+        "offset": [
+          100,
+          6
+        ],
+        "pivot": [
+          192,
+          240
+        ]
+      },
+      {
+        "index": 3,
+        "source_rect": [
+          1629,
+          0,
+          543,
+          724
+        ],
+        "source_core_bbox": [
+          90,
+          25,
+          425,
+          690
+        ],
+        "source_ground_y": 690,
+        "offset": [
+          100,
+          6
+        ],
+        "pivot": [
+          192,
+          240
+        ]
+      }
+    ],
+    "shared_family_scale": 0.3398496240601504,
+    "pivot": [
+      192,
+      240
+    ]
+  },
+  "attack": {
+    "source": "art/raw/characters/warrior/motion-v1/attack-source-v2.png",
+    "source_sha256": "93548958555a5e13e7d10025776c882e277ddf4e553fed4ade9347cb9de76448",
+    "cell": [
+      384,
+      256
+    ],
+    "columns": 2,
+    "frames": [
+      {
+        "index": 0,
+        "source_rect": [
+          0,
+          0,
+          768,
+          512
+        ],
+        "source_core_bbox": [
+          201,
+          7,
+          560,
+          495
+        ],
+        "source_ground_y": 495,
+        "offset": [
+          12,
+          7
+        ],
+        "pivot": [
+          192,
+          240
+        ]
+      },
+      {
+        "index": 1,
+        "source_rect": [
+          768,
+          0,
+          768,
+          512
+        ],
+        "source_core_bbox": [
+          127,
+          22,
+          581,
+          498
+        ],
+        "source_ground_y": 498,
+        "offset": [
+          12,
+          6
+        ],
+        "pivot": [
+          192,
+          240
+        ]
+      },
+      {
+        "index": 2,
+        "source_rect": [
+          0,
+          512,
+          768,
+          512
+        ],
+        "source_core_bbox": [
+          182,
+          22,
+          666,
+          492
+        ],
+        "source_ground_y": 492,
+        "offset": [
+          12,
+          9
+        ],
+        "pivot": [
+          192,
+          240
+        ]
+      },
+      {
+        "index": 3,
+        "source_rect": [
+          768,
+          512,
+          768,
+          512
+        ],
+        "source_core_bbox": [
+          145,
+          11,
+          485,
+          494
+        ],
+        "source_ground_y": 494,
+        "offset": [
+          12,
+          8
+        ],
+        "pivot": [
+          192,
+          240
+        ]
+      }
+    ],
+    "shared_family_scale": 0.47,
+    "pivot": [
+      192,
+      240
+    ]
+  },
+  "slime": {
+    "source": "art/raw/enemies/meadow-slime/slime-source-v1.png",
+    "source_sha256": "3b811ff93d7d06f9b798621c33e0dd289300f9d43051e971615c1f95954068db",
+    "cell": [
+      256,
+      256
+    ],
+    "pivot": [
+      128,
+      236
+    ],
+    "source_crop": [
+      257,
+      290,
+      997,
+      1026
+    ]
+  }
+}

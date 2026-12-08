@@ -1,0 +1,45 @@
+{
+  "ok": true,
+  "assets": [
+    {
+      "path": "art/final/warrior-preview/walk.png",
+      "format": "PNG",
+      "mode": "RGBA",
+      "width": 768,
+      "height": 512,
+      "bytes": 212510,
+      "color_count": 36170,
+      "has_alpha": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 319806,
+      "content_bounds": [
+        101,
+        12,
+        665,
+        499
+      ],
+      "problems": []
+    },
+    {
+      "path": "art/final/warrior-preview/attack.png",
+      "format": "PNG",
+      "mode": "RGBA",
+      "width": 768,
+      "height": 512,
+      "bytes": 290458,
+      "color_count": 51893,
+      "has_alpha": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 294875,
+      "content_bounds": [
+        28,
+        7,
+        675,
+        499
+      ],
+      "problems": []
+    }
+  ]
+}

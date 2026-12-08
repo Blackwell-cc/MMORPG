@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "purpose": "Small local Warrior motion and skill appearance review",
+  "date": "2026-12-08",
+  "approved_identity_anchor": "art/raw/characters/warrior/warrior-visual-anchor-v1.png",
+  "approved_anchor_sha256": "97b4ada663a1305d3e32c39aece25c9aecbcd9417730b6553b14a2c143a3ab75",
+  "art_direction_brief": "docs/09-warrior-motion-preview.md",
+  "frame_metadata": "art/final/warrior-preview/frames.json",
+  "assets": [
+    {
+      "id": "warrior-walk-review",
+      "path": "art/final/warrior-preview/walk.png",
+      "status": "review-candidate",
+      "technical": { "dimensions": "768x512", "cell": [384,256], "columns": 2, "frames": 4, "pivot": [192,240], "alpha": true },
+      "source": { "kind": "ai-generated-reference-edit", "url_or_tool": "built-in image_gen", "created_at": "2026-12-08", "raw": "art/raw/characters/warrior/motion-v1/walk-source-v3.png", "prompt": "art/raw/characters/warrior/motion-v1/walk-v3-prompt.txt", "license": "Created for the owner in this chat for MMORPG project use" },
+      "verification": { "technical_checks_passed": true, "preview_browser_reviewed": true, "owner_animation_approved": false }
+    },
+    {
+      "id": "warrior-attack-review",
+      "path": "art/final/warrior-preview/attack.png",
+      "status": "review-candidate",
+      "technical": { "dimensions": "768x512", "cell": [384,256], "columns": 2, "frames": 4, "pivot": [192,240], "alpha": true },
+      "source": { "kind": "ai-generated-reference-edit", "url_or_tool": "built-in image_gen", "created_at": "2026-12-08", "raw": "art/raw/characters/warrior/motion-v1/attack-source-v2.png", "prompt": "art/raw/characters/warrior/motion-v1/revision-prompts.json#attack", "license": "Created for the owner in this chat for MMORPG project use" },
+      "verification": { "technical_checks_passed": true, "preview_browser_reviewed": true, "owner_animation_approved": false }
+    },
+    {
+      "id": "meadow-slime-review",
+      "path": "art/final/warrior-preview/slime.png",
+      "status": "review-candidate",
+      "technical": { "dimensions": "256x256", "frames": 1, "pivot": [128,236], "alpha": true },
+      "source": { "kind": "ai-generated-reference-supported-original-enemy", "url_or_tool": "built-in image_gen", "created_at": "2026-12-08", "raw": "art/raw/enemies/meadow-slime/slime-source-v1.png", "prompt": "art/raw/characters/warrior/motion-v1/prompts.json#enemy", "license": "Created for the owner in this chat for MMORPG project use" },
+      "verification": { "technical_checks_passed": true, "preview_browser_reviewed": true, "owner_animation_approved": false }
+    }
+  ],
+  "source_normalization": "Equal cells and one scale per action family; foot line anchors measured from opaque boot extents; continuous alpha preserved. Source files unchanged.",
+  "vfx": { "kind": "original-code-native-canvas", "styles": ["warm-steel", "silver-blue-knight"], "status": "proposed-not-owner-selected", "contact_source": "previews/warrior-motion/sim.mjs" },
+  "local_preview": "previews/warrior-motion/dist/index.html",
+  "qa_reports": ["art/final/warrior-preview/qa-atlases.json", "art/final/warrior-preview/qa-frames.json", "art/final/warrior-preview/qa-enemy.json"],
+  "progress": { "local_visual_preview_playable": true, "production_character_integrated": false, "modular_equipment_ready": false, "online_verified": false, "deployed": false },
+  "known_limits": ["Right-facing sample only", "Draft gait and pose transitions require owner review and refinement", "Equipment is assembled in frames", "Desktop inspection only", "The local review simulation is not the production multiplayer server"]
+}
