@@ -1,0 +1,48 @@
+{
+  "status": "Concept for owner review, 2026-12-09",
+  "character": "Original MMORPG Warrior",
+  "source": "OpenAI built-in image generation",
+  "reference": "art/raw/warrior-v4/combo-idle.png",
+  "image": "four-poses.png",
+  "prompt": "Original MMORPG visual development, one animation pose sheet. Draw precisely FOUR finished sequential frames of ONE same chibi Warrior, using attached image as exact character and line art reference. 2 columns x 2 rows of equal cells, generous space and safe gutters, all four completely visible full bodies with their effects, no text, no graphic panel lines, transparent background. Read left to right, top to bottom. Match chestnut hair silhouette, large brown eyes, expressive but friendly face, blue scarf and layered tunic, shiny steel starter armor, brass accents and brown boots. Round shield is always on his FAR LEFT forearm, anatomically RIGHT gloved sword hand always on near side, same short steel sword with brass hilt. Character faces and is moving screen RIGHT in every frame from slightly elevated 3/4 game view. Accurate hands, shoulders, and coherent two feet only. Same scale and camera in all four panels. This is ONE QUICK, LOW-TO-HIGH directional sweeping sword strike into a moving next step. No sword spin, no overhead wind-up, no jump, no huge crouch or long planted hold. Legs in staggered running/stepping stance, visibly alternating support as the torso keeps progressing right. \nTOP LEFT (1) gather in stride, sword in right hand swept low behind his hip, blade clearly behind him pointing LEFT and slightly downward, torso rotates in anticipation, leading heel lifted to step right, shield forward and ready. Only a tiny mint glint at sword tip. \nTOP RIGHT (2) ATTACK CONTACT, clear action silhouette, near right arm and short sword reach right, blade finishing outwards at waist to shoulder height; body twists as lead foot touches, rear heel lifts. A single strong low-to-high fan-shaped crescent of teal/mint and ivory edged light directly following that sword swing, smoothly tapered, two or three sharp sparse diamond sparks at its outer edge. CRESCENT only in front, never a circular aura, never a beam fired from his body. KEEP full Warrior and sword readable in front of the glow. Effect roughly one character width beyond sword. \nBOTTOM LEFT (3) FOLLOW THROUGH, blade reaches high diagonally up-right after swing, shoulders turned, other leg steps through and body still moves right. A thinner mint curved fragment and a few drifting sparks ahead fade from the strike. No new separate slash. \nBOTTOM RIGHT (4) RETURN TO MOVING GUARD, lowers sword diagonally down to the right beside hip, shield still ready, one foot taking the next quick step, face and proportions from reference retained. No magic left, tiny ground dust fleck optional. \nOriginal cute polished cel-shaded game art, warm brown clean outlines, coherent illustration with recognizable legs and weapon. In the large VFX use crisp inner ivory line, mint teal band, dark teal outer edge, restrained translucent glow, fine graphic details. Do not add a monster, scenery, clouds, text, shadows, logos, or debris filling the panel. Keep adequate whitespace on every side around all four frame silhouettes.",
+  "size": [
+    1312,
+    1199
+  ],
+  "readingOrder": [
+    "prepare in stride",
+    "sweep and contact",
+    "follow-through and continue stepping",
+    "ready for the next action"
+  ],
+  "cropRectangles": [
+    [
+      0,
+      0,
+      658,
+      551
+    ],
+    [
+      658,
+      0,
+      654,
+      551
+    ],
+    [
+      0,
+      551,
+      699,
+      648
+    ],
+    [
+      699,
+      551,
+      613,
+      648
+    ]
+  ],
+  "cropUnits": "x, y, width, height in pixels",
+  "reviewBoard": "art/final/warrior-sweep/sweep-four-frames.png",
+  "boardBackdrop": "art/final/skill-vfx/ground.jpg",
+  "provenance": "Created from approved project Warrior art. Four illustration key poses with a baked visual proposal. Production motion and separate effects are pending owner review."
+}
