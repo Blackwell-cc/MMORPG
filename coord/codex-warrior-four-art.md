@@ -1,0 +1,1 @@
+Codex owns previews/warrior-four-art, art/final/warrior-v6 and docs/14-warrior-four-art.md. Shared canonical upper-body image and coherent whole-leg source poses. Four frames including planted idle, no fades.
