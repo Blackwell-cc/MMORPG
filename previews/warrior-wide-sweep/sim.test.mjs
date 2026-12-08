@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import { WideArena, ATTACK, inArc, offsetPoint } from './sim.mjs';
+
+const run=(arena,duration,x=0,y=0,hold=false)=>{
+  for(let i=0;i<Math.round(duration*120);i++)arena.step(1/120,x,y,hold);
+};
+const arena=new WideArena();
+const startX=arena.player.x;
+const y=arena.player.y;
+const spec=ATTACK.sweep;
+assert.equal(spec.angle,164);
+const inside=offsetPoint(startX,y,77*Math.PI/180,spec.radius-2);
+const side=offsetPoint(startX,y,86*Math.PI/180,180);
+assert.equal(inArc(arena.player,{x:inside[0],y:inside[1]},0,spec.radius,spec.angle),true);
+assert.equal(inArc(arena.player,{x:side[0],y:side[1]},0,spec.radius,spec.angle),false);
+arena.request('sweep',{x:950,y});
+run(arena,.083,1);
+assert.equal(arena.lastHits,null);
+assert.ok(arena.player.x>startX+24);
+run(arena,.042,1);
+assert.ok(arena.lastHits.count<4,'farther enemies wait for the expanding wave');
+run(arena,.084,1);
+assert.deepEqual([...arena.lastHits.ids].sort(),[0,1,2,3]);
+assert.equal(arena.targets[4].hp,118);
+assert.equal(arena.targets[5].hp,118);
+assert.ok(arena.targets[1].fill>arena.targets[1].hp);
+const slash=arena.events.find(e=>e.type==='slash');
+assert.ok(slash.x>startX+30,'hit originates at moving player position');
+assert.equal(arena.targets.filter(m=>m.hp<118).length,4);
+run(arena,.13,1);
+assert.equal(arena.action,null);
+assert.ok(arena.player.x>startX+95);
+assert.equal(arena.targets[0].hp,74,'one damage event per enemy per cast');
+
+arena.reset();
+arena.request('basic',{x:850,y});
+run(arena,.15,1);
+assert.equal(arena.lastHits.kind,'basic');
+arena.request('sweep',{x:950,y});
+run(arena,.15,1);
+assert.equal(arena.action.kind,'sweep');
+const before=arena.player.y;
+run(arena,.40,0,1,true);
+assert.ok(arena.player.y>before,'movement continues during sweep and queued attack');
+assert.ok(arena.castCount.basic>=2);
+
+arena.reset();
+run(arena,.57,0,-1,true);
+assert.ok(arena.castCount.basic>=3,'holding normal attack repeats three quick beats');
+assert.ok(arena.player.y<421);
+console.log('PASS wide fan boundary, live contact position, one hit per target, no movement lock, re-attack queue.');

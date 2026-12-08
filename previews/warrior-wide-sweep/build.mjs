@@ -1,0 +1,20 @@
+import {readFile,writeFile} from 'node:fs/promises';
+const destination=process.argv[2];
+if(!destination)throw new Error('Pass the standalone HTML path.');
+const paths={
+  field:'art/final/skill-vfx/ground.jpg',
+  run:'art/final/warrior-v8/run.png',
+  idle:'art/final/warrior-v8/idle.png',
+  shadow:'art/final/warrior-v8/shadow.png',
+  combo:'art/raw/warrior-v2/combo.png',
+  between:'art/raw/warrior-v2/between.png',
+  slime:'art/final/warrior-preview/slime.png',
+};
+const images=Object.fromEntries(await Promise.all(Object.entries(paths).map(async([id,path])=>{
+  const file=await readFile(new URL('../../'+path,import.meta.url));
+  return [id,'data:image/'+(path.endsWith('.jpg')?'jpeg':'png')+';base64,'+file.toString('base64')];
+})));
+const read=name=>readFile(new URL('./'+name,import.meta.url),'utf8');
+const [html,...src]=await Promise.all(['index.html','sim.mjs','effects.mjs','app.mjs'].map(read));
+await writeFile(destination,html.replace('__ATLAS__',()=>JSON.stringify(images)).replace('__CODE__',()=>
+  src.map(source=>source.replace(/^import .*\r?\n/gm,'').replace(/^export /gm,'')).join('\n')));

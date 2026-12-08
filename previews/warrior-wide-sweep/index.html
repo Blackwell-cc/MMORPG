@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Warrior · ดาบกวาดวงกว้าง</title>
+<style>
+:root{color-scheme:dark;background:#111d22;color:#f4f3e8;font:15px/1.48 "Leelawadee UI","Segoe UI",sans-serif;--muted:#b7c9c8;--border:#93b7b34e}
+*{box-sizing:border-box}body{margin:0}main{max-width:1250px;margin:auto;padding:clamp(13px,2.8vw,33px)}
+header,footer,.controls,.options{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,footer{justify-content:space-between}
+header{margin-bottom:13px}h1{font-size:clamp(25px,3.5vw,40px);margin:0;line-height:1.18}p{margin:6px 0;color:var(--muted)}
+button,select{border:1px solid var(--border);border-radius:9px;background:#233940;color:inherit;font:inherit;padding:8px 12px;cursor:pointer;touch-action:manipulation}
+button:hover{background:#35505a}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #f4d79e;outline-offset:3px}
+button.primary{background:#ecd298;color:#241e16;font-weight:750;border-color:#f8e8bd}button.primary:hover{background:#fff0bc}
+.stage{border:1px solid var(--border);border-radius:16px;overflow:hidden;background:#27434d;box-shadow:0 11px 35px #0c151cb0}
+canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;cursor:crosshair;touch-action:manipulation}
+footer{margin-top:13px}label{display:flex;align-items:center;gap:5px}input{accent-color:#edc178}.options{font-size:13px;color:var(--muted)}
+#status{min-height:23px;margin-top:10px}.move{display:none}.move button{touch-action:none}
+@media(max-width:730px){.move{display:flex}.controls,.options{gap:6px}header p{font-size:13px}}
+</style>
+<main>
+<header>
+  <div><h1>Warrior · ดาบกวาดวงกว้าง</h1><p>WASD วิ่ง · คลิกซ้ายหรือ J ฟัน · 2 ดาบกวาด · Q พุ่งหลบ</p></div>
+  <div class="controls"><button id="demo" class="primary">ดูตัวอย่างต่อท่า</button><button id="reset">เริ่มใหม่</button></div>
+</header>
+<div class="stage"><canvas width="1280" height="720" aria-label="สนาม Warrior มุมสูงและวงกวาดด้านหน้า"></canvas></div>
+<footer>
+  <div class="controls">
+    <button data-action="basic">ฟันปกติ · J</button>
+    <button class="primary" data-action="sweep">ดาบกวาด · 2</button>
+    <button data-action="dash">พุ่งหลบ · Q</button>
+  </div>
+  <div class="controls move" aria-label="เคลื่อนที่"><button data-move="-1,0" aria-label="ซ้าย">←</button><button data-move="0,-1" aria-label="ขึ้น">↑</button><button data-move="0,1" aria-label="ลง">↓</button><button data-move="1,0" aria-label="ขวา">→</button></div>
+  <div class="options">
+    <label><input id="zone" type="checkbox">ดูวงโดน</label>
+    <label><input id="sound" type="checkbox" checked>เสียง</label>
+    <label><input id="calm" type="checkbox">ลดแสง</label>
+    <label>ความเร็ว <select id="speed"><option value="1">ปกติ</option><option value=".5">ครึ่งหนึ่ง</option></select></label>
+  </div>
+</footer>
+<p id="status" aria-live="polite">กำลังเปิดสนาม…</p>
+</main>
+<script>const embedded=__ATLAS__;</script>
+<script>__CODE__</script>
+</html>
