@@ -1,0 +1,45 @@
+{
+  "status": "Awaiting owner review",
+  "image": "locomotion.png",
+  "source": "art/raw/warrior-v4/manifest.json",
+  "frames": "frames.json",
+  "size": [
+    2304,
+    1536
+  ],
+  "cell": [
+    768,
+    512
+  ],
+  "logicalCell": [
+    384,
+    256
+  ],
+  "logicalPivot": [
+    192,
+    240
+  ],
+  "states": {
+    "walk": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      8
+    ]
+  },
+  "sourceNotes": "Generated PNG walking frames. Idle from existing combo. See raw manifest for prompts and provenance.",
+  "technical_checks_passed": true,
+  "qa": "qa.json",
+  "limitations": [
+    "Eight discrete walking frames",
+    "Left-facing mirrors weapons",
+    "Owner acceptance pending"
+  ]
+}

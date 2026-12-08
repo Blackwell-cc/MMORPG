@@ -127,10 +127,6 @@ function trails(){
 }
 function shadow(x,y,size=1){ctx.save();ctx.translate(x,y-3);const g=ctx.createRadialGradient(0,0,1,0,0,65*size);g.addColorStop(0,'#183e365e');g.addColorStop(1,'#163d3100');ctx.scale(1,.25);ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,65*size,0,Math.PI*2);ctx.fill();ctx.restore();}
 // Coordinates measured on the two original 1254px sheets. The root is on the ground.
-const parts={
- head:[22,6,397,375],blink:[420,6,392,375],coat:[880,8,338,404],
- arm:[57,416,308,422],shield:[446,432,334,390]
-};
 const poses=[
  [12,9,366,381,191,386],[440,10,399,379,588,379],[862,10,328,377,998,376],
  [73,449,284,366,184,804],[450,420,369,393,579,802],[900,391,282,420,1031,804],
@@ -139,87 +135,27 @@ const poses=[
  [32,547,473,464,218,998,.46],[581,513,345,490,738,991,.46],
  [27,1030,480,491,204,1505,.46],[540,1040,393,475,736,1503,.46]
 ];
-function part(name,x,y,w,h,angle=0,px=.5,py=.5){
- ctx.save();ctx.translate(x,y);ctx.rotate(angle);
- ctx.drawImage(images.rig,...parts[name],-px*w,-py*h,w,h);ctx.restore();
+function locomotion(index,opacity=1){
+ ctx.save();ctx.globalAlpha*=opacity;
+ ctx.drawImage(images.locomotion,index%3*768,Math.floor(index/3)*512,768,512,-192,-240,384,256);
+ ctx.restore();
 }
-// A single continuous drawing from trouser to sole. Bend above the ankle
-// along a smooth knee curve in boot space. No separately rotating knee caps.
-const limb=document.createElement('canvas');limb.width=720;limb.height=460;
-const lc=limb.getContext('2d');
-const smooth=u=>{u=Math.min(1,Math.max(0,u));return u*u*(3-2*u)};
-function contactShadow(x,y,strength){
- ctx.save();ctx.translate(x,y);ctx.scale(1,.19);
- const g=ctx.createRadialGradient(0,0,1,0,0,26);
- g.addColorStop(0,'rgba(25,35,32,'+.52*strength+')');g.addColorStop(1,'rgba(25,35,32,0)');
- ellipse(ctx,0,0,26,26,g);ctx.restore();
-}
-function foot(near,phase,m,bob){
- const side=near?-1:1, swing=phase>.55,u=(phase-.55)/.45;
- // 55% stance, including a brief double support. Move the planted foot
- // opposite the root at exactly one world unit per unit of travel.
- const stride=swing?-33+66*smooth(u):33-120*phase;
- const lift=swing?14*Math.sin(Math.PI*u)**1.4:0;
- const roll=swing?.43*(1-smooth(u/.64))-.19*smooth((u-.51)/.44):
-    -.19*(1-smooth(phase/.11))+.43*smooth((phase-.40)/.15);
- const angle=roll*m, c=Math.cos(angle),s=Math.sin(angle);
- const pivot=angle>0?20:-10;
- const ground=near?0:-3;
- const x=side*(20-17*m)+stride*m+pivot*(1-c)+13*s;
- const y=ground-13-lift*m-pivot*s+13*(1-c);
- const hipX=side*(19-13*m),hipY=-67+bob;
- const reach=Math.hypot(x-hipX,y-hipY);
- const bend=4+Math.max(0,54-reach)*.32+lift*m*.23;
- const kneeX=(hipX+x)*.5+bend,kneeY=(hipY+y)*.5-2;
- const local=(a,b)=>[(a-x)*c+(b-y)*s,(b-y)*c-(a-x)*s];
- const [hx,hy]=local(hipX,hipY),[kx,ky]=local(kneeX,kneeY);
- // The ankle is at source (1020,310). Keep the whole shoe rigid.
- const scale=.224, density=4, origin=355,base=368;
- const top=Math.round(base+hy*density-10*density);
- lc.clearRect(0,0,720,460);
- for(let row=top;row<base;row++){
-   const z=(row-base)/density;
-   const lower=z>=ky;
-   const u=lower?z/ky:(z-ky)/(hy-ky);
-   const offset=lower?kx*u:kx+(hx-kx)*u;
-   const radius=6,dist=z-ky;
-   const round=Math.abs(dist)<radius?((radius-Math.abs(dist))**2/(4*radius))*(kx/ky-(hx-kx)/(hy-ky)):0;
-   const src=39+271*(row-top)/(base-top);
-   lc.drawImage(images.legs,950,src,182,271/(base-top),origin+(offset+round-70*scale)*density,row,182*scale*density,1);
- }
- lc.drawImage(images.legs,950,310,182,64,origin-70*scale*density,base,182*scale*density,64*scale*density);
- contactShadow(x+5+pivot*Math.abs(angle),ground,1-lift*m/16);
- ctx.save();ctx.translate(x,y);ctx.rotate(angle);
- if(!near)ctx.filter='brightness(84%)';
- ctx.drawImage(limb,-origin/density,-base/density,720/density,460/density);ctx.restore();
-}
-function lowerBody(h,bob){
- if(h.blend<.03){
-   // One intact two-foot stance, with the near toe turned out.
-   contactShadow(-25,0,1);contactShadow(23,-3,1);
-   ctx.drawImage(images.legs,850,870,362,330,-43,-74,86,76);
- }else{
-   foot(false,(h.walk+.5)%1,h.blend,bob);
-   foot(true,h.walk,h.blend,bob);
- }
-}
-
 function heroDraw(frame){
  const h=world.hero;shadow(h.x,h.y,1.16);ctx.save();ctx.translate(h.x,h.y);ctx.scale(h.dir,1);
  if(frame.sheet==='attack'){
    const [x,y,w,hg,px,py,s=.555]=poses[frame.index];
    ctx.drawImage(frame.index>=9?images.between:images.combo,x,y,w,hg,(x-px)*s,(y-py)*s,w*s,hg*s);
  }else{
-   const m=h.blend,t=world.time,f=h.walk*Math.PI*2;
-   const breath=Math.sin(t*2.55),swing=Math.cos(f)*m;
-   const bob=m*(1+2.65*Math.sin(2*f+.18)),chest=bob-1.55*breath*(1-m);
-   lowerBody(h,bob);
-   ctx.translate(2*m+1.3*swing,chest);
-   part('shield',25,-103,69,78,-.05+.12*swing,.15,.32);
-   part('coat',0,-95,84,84,.025*swing);
-   part('arm',-27,-118,65,87,-.08+.29*swing+.025*Math.sin(t*2.55-.6),.37,.13);
-   part(t%3.36>1.07&&t%3.36<1.185?'blink':'head',-3,-129+.55*Math.sin(t*2.55-.5),113,103,.028*m+.014*breath,.5,.96);
+   const m=h.blend;
+   const index=Math.floor(h.walk*8)%8;
+   // Whole character breathing is small and anchored at the ground.
+   if(m<1){
+     ctx.save();ctx.scale(1,1+Math.sin(world.time*2.5)*.004*(1-m));
+     locomotion(8,1-m);ctx.restore();
+   }
+   if(m>0)locomotion(index,m);
  }
+
  ctx.restore();
 }
 function enemyDraw(){if(world.patrol)return;const e=world.enemy;shadow(e.x,e.y,.72);ctx.save();ctx.translate(e.x,e.y);let sx=1,sy=1,dy=0;if(e.phase==='dead'){const t=1-e.timer/1.8;ctx.globalAlpha=Math.max(0,1-t*2.5);sx=1+t*.25;sy=1-t*.65;}else if(e.hurt>0){const p=Math.sin((.26-e.hurt)/.26*Math.PI);sx=1+.18*p;sy=1-.21*p;}else if(e.phase==='tell'){sx=1.12;sy=.82;dy=3;}else if(e.phase==='bump'){sx=.89;sy=1.12;ctx.translate(Math.sign(world.hero.x-e.x)*Math.sin((.32-e.timer)/.32*Math.PI)*18,0);}else{const p=Math.sin(world.time*3);sx=1+p*.025;sy=1-p*.03;dy=-Math.max(0,p)*3;}if(e.hurt>0){
@@ -242,5 +178,5 @@ let accumulator=0;
 function tick(now){const elapsed=Math.min(.05,(now-last)/1000||0);last=now;if(!world.paused){const delta=elapsed*Number(document.getElementById("speed").value);accumulator+=delta;while(accumulator>=1/60){world.step(1/60,{x:(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0)});accumulator-=1/60;}effects(world.drain(),now);for(const list of [fx,numbers,particles])for(let i=list.length-1;i>=0;i--){list[i].age+=delta;if(list[i].age>=list[i].duration)list.splice(i,1);}shake=Math.max(0,shake-delta*4.5);if(world.patrol||world.hero.moving)ui.status.textContent=world.hero.moving?(world.hero.dir>0?'เดินไปขวา':'เดินไปซ้าย'):'ยืนพัก';}ui.cd.style.width=(world.hero.skillCooldown/ACTIONS.skill.cooldown*100)+'%';render(now);requestAnimationFrame(tick);}
 document.getElementById('capture').onclick=()=>{exportFrame=true;render(performance.now());const data=canvas.toDataURL('image/png');exportFrame=false;document.getElementById('capture-img').src=data;const a=document.getElementById('capture-link');a.download=`warrior-${look}-preview.png`;a.href=data;document.getElementById('capture-dialog').showModal();};
 document.getElementById('capture-close').onclick=()=>document.getElementById('capture-dialog').close();
-async function launch(){for(const name of ['rig','combo','between','slime','legs']){images[name]=new Image();images[name].src=EMBEDDED_ASSETS[name];await images[name].decode();}if(params.has('fixture')){world.fixture(params.get('fixture'));effects(world.drain(),0);for(const e of fx)e.age=.032;for(const e of particles)e.age=.055;for(const e of numbers)e.age=.03;document.getElementById('demo').setAttribute('aria-pressed','false');document.getElementById('pause').setAttribute('aria-pressed','true');ui.status.textContent='พักภาพเพื่อตรวจท่า';}document.getElementById('loading').classList.add('hide');requestAnimationFrame(tick);}
+async function launch(){for(const name of ['combo','between','slime','locomotion']){images[name]=new Image();images[name].src=EMBEDDED_ASSETS[name];await images[name].decode();}if(params.has('fixture')){world.fixture(params.get('fixture'));effects(world.drain(),0);for(const e of fx)e.age=.032;for(const e of particles)e.age=.055;for(const e of numbers)e.age=.03;document.getElementById('demo').setAttribute('aria-pressed','false');document.getElementById('pause').setAttribute('aria-pressed','true');ui.status.textContent='พักภาพเพื่อตรวจท่า';}document.getElementById('loading').classList.add('hide');requestAnimationFrame(tick);}
 launch().catch(error=>{document.getElementById('loading').textContent='เปิดภาพไม่สำเร็จ กรุณาเปิดไฟล์ตัวอย่างอีกครั้ง';console.error(error);});

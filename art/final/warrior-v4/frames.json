@@ -1,0 +1,155 @@
+[
+  {
+    "index": 0,
+    "source": "walk-clean.png",
+    "scale": 0.555,
+    "ground": 417,
+    "headCenter": 228.5,
+    "bbox": [
+      109,
+      6,
+      346,
+      417
+    ],
+    "pivot": [
+      192,
+      240
+    ]
+  },
+  {
+    "index": 1,
+    "source": "walk-clean.png",
+    "scale": 0.555,
+    "ground": 417,
+    "headCenter": 227.5,
+    "bbox": [
+      126,
+      7,
+      346,
+      417
+    ],
+    "pivot": [
+      192,
+      240
+    ]
+  },
+  {
+    "index": 2,
+    "source": "walk-clean.png",
+    "scale": 0.555,
+    "ground": 417,
+    "headCenter": 228.5,
+    "bbox": [
+      134,
+      7,
+      349,
+      417
+    ],
+    "pivot": [
+      192,
+      240
+    ]
+  },
+  {
+    "index": 3,
+    "source": "walk-clean.png",
+    "scale": 0.555,
+    "ground": 415,
+    "headCenter": 228.0,
+    "bbox": [
+      133,
+      7,
+      361,
+      415
+    ],
+    "pivot": [
+      192,
+      240
+    ]
+  },
+  {
+    "index": 4,
+    "source": "walk-clean.png",
+    "scale": 0.555,
+    "ground": 419,
+    "headCenter": 228.5,
+    "bbox": [
+      120,
+      9,
+      360,
+      419
+    ],
+    "pivot": [
+      192,
+      240
+    ]
+  },
+  {
+    "index": 5,
+    "source": "walk-clean.png",
+    "scale": 0.555,
+    "ground": 417,
+    "headCenter": 228.5,
+    "bbox": [
+      133,
+      10,
+      345,
+      417
+    ],
+    "pivot": [
+      192,
+      240
+    ]
+  },
+  {
+    "index": 6,
+    "source": "walk-clean.png",
+    "scale": 0.555,
+    "ground": 416,
+    "headCenter": 229.5,
+    "bbox": [
+      126,
+      10,
+      339,
+      416
+    ],
+    "pivot": [
+      192,
+      240
+    ]
+  },
+  {
+    "index": 7,
+    "source": "walk-clean.png",
+    "scale": 0.555,
+    "ground": 417,
+    "headCenter": 230.0,
+    "bbox": [
+      116,
+      10,
+      353,
+      417
+    ],
+    "pivot": [
+      192,
+      240
+    ]
+  },
+  {
+    "index": 8,
+    "source": "../warrior-v2/combo.png",
+    "scale": 0.555,
+    "ground": 416,
+    "headCenter": 125,
+    "bbox": [
+      0,
+      0,
+      253,
+      424
+    ],
+    "pivot": [
+      192,
+      240
+    ]
+  }
+]

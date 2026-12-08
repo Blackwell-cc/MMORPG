@@ -62,16 +62,16 @@ export class ReviewWorld {
     }
     const x0=h.x;
     if(!h.action && h.hp>0 && mx){
-      if(mx!==h.dir){h.dir=mx;h.walk=.23;h.blend=0;}
-      h.x=clamp(h.x+mx*142*dt,140,1090);
+      if(mx!==h.dir){h.dir=mx;h.walk=.24;h.blend=0;}
+      h.x=clamp(h.x+mx*210*dt,140,1090);
       if(!this.patrol && e.phase!=='dead' && (e.x-x0)*mx>0){
         h.x=x0+mx*Math.min(Math.abs(h.x-x0),Math.max(0,Math.abs(e.x-x0)-76));
       }
     }
     const travel=Math.abs(h.x-x0);
     h.moving=travel>.001;
-    if(h.moving && !h.blend)h.walk=.22;
-    h.walk=(h.walk+travel/120)%1;
+    if(h.moving && !h.blend)h.walk=.24;
+    h.walk=(h.walk+travel/144)%1;
     h.blend=clamp(h.blend+(h.moving?1:-1)*dt*7,0,1);
     if(this.patrol)return;
     const a=h.action;
