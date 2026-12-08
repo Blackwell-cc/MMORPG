@@ -212,7 +212,8 @@ function drawEffects() {
     const age=now-e.time, t=age/e.duration;
     ctx.save();
     ctx.globalAlpha=1-smooth((t-.44)/.56);
-    const x=e.x+e.facing*(61+e.index*29);
+    const side=e.x+e.facing*175<1010 && e.x+e.facing*175>30 ? e.facing : -e.facing;
+    const x=e.x+side*(104+e.index*26);
     const y=GROUND-111-59*smooth(t)-e.index*17;
     ctx.textAlign='center';ctx.font=e.index===2?'800 38px "Segoe UI",sans-serif':'750 31px "Segoe UI",sans-serif';
     ctx.lineWidth=5;ctx.strokeStyle='#28352c';ctx.fillStyle=e.index===2?'#ffdc8e':'#fff3cf';
