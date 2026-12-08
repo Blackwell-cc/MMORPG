@@ -1,31 +1,34 @@
 import assert from 'node:assert/strict';
-import { ReviewWorld } from './sim.mjs';
-const run=(w,t)=>{for(let i=0;i<Math.ceil(t*60);i++)w.step(1/60);};
-function fixture(dx=105){const w=new ReviewWorld();w.demo=false;w.enemyActive=false;w.hero.x=500;w.enemy.x=500+dx;return w;}
+import {ReviewWorld} from './sim.mjs';
+const run=(w,t,input)=>{for(let i=0;i<Math.round(t*60);i++)w.step(1/60,input)};
+function setup(dx=116,dy=0){const w=new ReviewWorld();w.demo=false;w.hero.x=500;w.enemy.x=500+dx;w.enemy.y+=dy;return w}
 {
- const w=fixture();assert.ok(w.start('slash'));run(w,.15);assert.equal(w.enemy.hp,74,'startup must not deal damage');run(w,.10);assert.equal(w.enemy.hp,54);run(w,.5);assert.equal(w.enemy.hp,54,'each action can contact a target only once');assert.equal(w.hero.action,null);
+ const w=setup(400);assert.equal(w.frame().sheet,'idle');
+ run(w,.4,{x:1});assert.equal(w.frame().sheet,'walk');
+ assert.ok(Math.abs(w.hero.walk-63.2/144)<1e-6);
+ run(w,.15);assert.equal(w.frame().sheet,'idle');assert.equal(w.hero.blend,0);
 }
 {
- const w=fixture(300);w.start('slash');run(w,.65);assert.equal(w.enemy.hp,74,'out-of-range swing must miss');assert.equal(w.hits,0);
- const back=fixture(-70);back.start('skill');run(back,.9);assert.equal(back.enemy.hp,74,'enemy behind the right-facing Warrior must not be hit');
+ const w=setup();w.start('slash');run(w,5/60);assert.equal(w.enemy.hp,74);
+ run(w,1/60);assert.equal(w.enemy.hp,54);assert.ok(w.freeze>0);
+ const t=w.hero.action.t;run(w,1/60);assert.equal(w.hero.action.t,t);
+ run(w,.4);assert.equal(w.hits,1);assert.equal(w.frame().sheet,'idle');
 }
 {
- const w=fixture();w.enemy.y+=90;w.start('skill');run(w,.9);assert.equal(w.enemy.hp,74,'vertical separation must matter');
+ const w=setup();w.start('skill');const frames=new Set();
+ for(let i=0;i<69;i++){w.step(1/60);frames.add(w.frame().index)}
+ assert.ok(frames.size>=10);assert.equal(w.frame().sheet,'idle');
+ assert.deepEqual(w.drain().filter(e=>e.type==='hit').map(e=>e.damage),[17,21,36]);
+ assert.equal(w.enemy.phase,'dead');assert.equal(w.start('skill'),false);
+ run(w,2);assert.equal(w.enemy.hp,74);assert.equal(w.hits,3);
+}
+for(const args of [[320],[-70],[116,90]]){
+ const w=setup(...args);w.start('skill');run(w,1.3);
+ assert.equal(w.hits,0);assert.equal(w.drain().filter(e=>e.type==='miss').length,3);
 }
 {
- const w=fixture();w.start('skill');run(w,.9);assert.equal(w.enemy.hp,40);assert.equal(w.start('skill'),false,'skill cooldown cannot be bypassed');run(w,.7);assert.ok(w.start('skill'));
+ const w=setup();w.paused=true;w.start('skill');run(w,1);assert.equal(w.time,0);
+ const auto=new ReviewWorld();run(auto,19);assert.ok(auto.hits>=6);
+ for(let i=1;i<=3;i++){const f=setup();f.fixture('impact'+i);assert.equal(f.hits,i);assert.ok(f.paused)}
 }
-{
- const w=fixture();w.enemy.hp=20;w.start('slash');run(w,.3);assert.equal(w.enemy.phase,'dead');assert.equal(w.enemy.hp,0);run(w,1.9);assert.equal(w.enemy.hp,74,'review enemy must respawn');assert.equal(w.hits,1);
-}
-{
- const w=fixture();w.paused=true;w.start('slash');run(w,.5);assert.equal(w.enemy.hp,74);assert.equal(w.time,0);w.paused=false;run(w,.3);assert.equal(w.enemy.hp,54);
-}
-{
- const w=fixture();const x=w.hero.x;w.step(1/60,{x:1});assert.ok(w.hero.x>x);assert.equal(w.frame().sheet,'walk');
- const auto=new ReviewWorld();run(auto,14);assert.ok(auto.hits>2,'the automatic demonstration must reach and hit a monster');
-}
-{
- const w=fixture();w.fixture('impact');assert.equal(w.enemy.hp,40);assert.equal(w.frame().sheet,'attack');assert.equal(w.frame().index,1);assert.equal(w.paused,true);
-}
-console.log('PASS: contact timing, once-only contact, range, direction, vertical range, cooldown, defeat/respawn, pause, movement, auto demo and impact fixture.');
+console.log('PASS idle, travel, settle, timing, hit stop, combo, misses, cooldown, respawn, pause, demo and fixtures');
