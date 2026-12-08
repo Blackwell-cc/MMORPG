@@ -1,0 +1,1 @@
+Codex owns previews/warrior-basic-combo and docs/17-warrior-basic-combo.md. Use approved v8 movement and existing combat art. Local normal combo, impact, damage numbers and monster health presentation.
