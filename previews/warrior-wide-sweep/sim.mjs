@@ -8,7 +8,8 @@ const BASICS = [
 export const ATTACK = {
   basic: {radius:149, angle:101, damage:17},
   sweep: {radius:326, angle:164, damage:44, contact:.258, end:.583, activeFrom:.197, activeTo:.359,
-    poses:[[0,9],[.064,0],[.145,3],[.201,11],[.258,4],[.331,5],[.428,14],[.505,8]]},
+    // Lift behind the shoulder, then travel from the highest point through level to the low finish.
+    poses:[[0,9],[.055,12],[.110,6],[.171,5],[.215,13],[.235,11],[.258,7],[.393,14],[.505,8]]},
 };
 export const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 export function smooth(value) {

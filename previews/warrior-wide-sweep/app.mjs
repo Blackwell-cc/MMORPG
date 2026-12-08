@@ -268,8 +268,8 @@ function render(){
   drawHero();
   const a=world.action,frame=world.drawFrame();
   if(bladeSamples.length)paintBladeEdge(ctx,bladeSamples.at(-1),a?.kind==='sweep',calm.checked);
-  if(a?.kind==='sweep'&&!a.contacted&&frame.type==='attack')
-    paintCharge(ctx,currentBlade(frame.index),p,a.t/a.spec.contact,world.t,calm.checked);
+  if(a?.kind==='sweep'&&a.t<a.spec.activeFrom&&frame.type==='attack')
+    paintCharge(ctx,currentBlade(frame.index),p,a.t/a.spec.activeFrom,world.t,calm.checked);
   for(const [m,f] of mobs)if(f.y>p.y)drawMonster(m,f);
   paintSparks(ctx,effects,world.t,calm.checked);
   for(const [m,f] of mobs)bar(m,f);
@@ -290,7 +290,11 @@ function step(timestamp){
     captureBlade();
     let strike=null;
     for(const e of world.events.splice(0)){
-      if(e.type!=='start'||e.kind==='dash')effects.push(e);
+      if(e.type==='slash'&&e.kind==='sweep'){
+        // Use the release pose and facing here, while the simulation keeps its ground-space hit zone.
+        const blade=currentBlade(world.drawFrame().index);
+        effects.push({...e,bladeTip:blade.tip,facing:world.player.facing});
+      }else if(e.type!=='start'||e.kind==='dash')effects.push(e);
       if(e.type==='charge')cue('charge');
       if(e.type==='slash'||(e.type==='start'&&e.kind==='dash'))cue(e.kind);
       if(e.type==='hit')strike=e.kind;

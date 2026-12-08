@@ -18,8 +18,8 @@ function spark(ctx,x,y,size,color){
     [x-size*.63,y],[x-size*.19,y-size*.2]],color);
 }
 
-function rimPoint(e,r,start,end,u,curve=0){
-  return offsetPoint(e.x,e.y-curve*Math.sin(Math.PI*u),start+(end-start)*u,r);
+function rimPoint(e,r,start,end,u,curve=0,lift=0){
+  return offsetPoint(e.x,e.y-curve*Math.sin(Math.PI*u)-lift*(1-u),start+(end-start)*u,r);
 }
 
 export function zonePath(ctx,e){
@@ -36,7 +36,7 @@ function glow(ctx,x,y,r,color,strength){
 }
 
 function arcLayer(ctx,e,geometry,color,width){
-  const {r,start,end,u0,u1,curve}=geometry;
+  const {r,start,end,u0,u1,curve,lift}=geometry;
   const steps=49;
   ctx.strokeStyle=color;
   ctx.lineCap='round';
@@ -44,8 +44,8 @@ function arcLayer(ctx,e,geometry,color,width){
     const p=i/steps,q=(i+1)/steps;
     ctx.lineWidth=.30+width*(Math.sin(Math.PI*p)**.72);
     ctx.beginPath();
-    ctx.moveTo(...rimPoint(e,r,start,end,u0+(u1-u0)*p,curve));
-    ctx.lineTo(...rimPoint(e,r,start,end,u0+(u1-u0)*q,curve));
+    ctx.moveTo(...rimPoint(e,r,start,end,u0+(u1-u0)*p,curve,lift));
+    ctx.lineTo(...rimPoint(e,r,start,end,u0+(u1-u0)*q,curve,lift));
     ctx.stroke();
   }
 }
@@ -56,30 +56,42 @@ function drawSlash(ctx,e,t,calm){
   if(age<0||age>=life)return;
   const u=age/life,fade=1-smooth((u-.16)/.84);
   const h=e.degrees*Math.PI/360;
-  const start=e.angle+h,end=e.angle-h;
-  const rear=Math.max(0,(u-.19)*1.04);
-  const lead=Math.min(1,.29+u*4.0);
-  ctx.save();ctx.globalAlpha=fade*(calm?.67:1);
+  const start=e.angle-h*e.facing,end=e.angle+h*e.facing;
+  const firstLead=.65,curve=43,lift=33;
+  // The high end is the wake of the cut. Let it fan out behind the descending head.
+  const rear=.49*(1-smooth(age/.073))+Math.max(0,(u-.21)*1.04);
+  const lead=firstLead+(1-firstLead)*smooth(age/.102);
   const r=sweepReach(e.radius,age);
-  const crest={r,start,end,u0:rear,u1:lead,curve:57};
-  const focus=rimPoint(e,r,start,end,Math.min(.77,lead),49);
-  if(!calm)glow(ctx,focus[0],focus[1],68,'#ffbf62',.31);
-  // A dark edge, warm band and narrow bright core retain their silhouettes against the floor.
-  for(const [color,width]of [['#73402c',27],['#c87938',23],['#ffba54',16],['#fff0ac',7],['#fffaf2',2.2]])
-    arcLayer(ctx,e,crest,color,width*(.56+.44*fade));
-  const upper={...crest,r:r*.92,curve:68,u0:Math.min(lead,rear+.055),u1:Math.max(rear,lead-.045)};
-  const ground={...crest,r:r*.98,curve:7,u0:rear,u1:lead*.94};
+  const join=1-smooth(age/.084);
+  const [x,y]=rimPoint(e,sweepReach(e.radius,0),start,end,firstLead,curve,lift);
+  const wave={x:e.x+(e.bladeTip[0]-x)*join,y:e.y+(e.bladeTip[1]-y)*join};
+
+  ctx.save();ctx.globalAlpha=fade*(calm?.67:1);
+  // The head starts at the sword tip and fans outward, with a warmer afterglow behind it.
+  const crest={r,start,end,u0:rear,u1:lead,curve,lift};
+  const head={...crest,u0:Math.max(rear,lead-.23)};
+  const focus=rimPoint(wave,r,start,end,lead-.035,curve,lift);
+  const gleam=1-smooth((age-.08)/.105);
+  if(!calm)glow(ctx,...focus,62,'#ffbf62',.44*gleam);
+  for(const [color,width]of [['#73402c',27],['#c87938',23],['#ffba54',16],['#fff0ac',6]])
+    arcLayer(ctx,wave,crest,color,width*(.56+.44*fade));
+  if(head.u1>head.u0&&gleam>0)
+    arcLayer(ctx,wave,head,'#fffaf2',4.8*gleam);
+  const upper={...crest,r:r*.92,curve:55,u0:Math.min(lead,rear+.055),u1:Math.max(rear,lead-.045)};
+  const ground={...crest,r:r*.98,curve:7,lift:0,u0:rear,u1:lead*.94};
   if(upper.u1>upper.u0){
-    arcLayer(ctx,e,upper,'#e7a15c',6.4*fade);
-    arcLayer(ctx,e,upper,'#fff2c6',2.5*fade);
+    arcLayer(ctx,wave,upper,'#e7a15c',6.4*fade);
+    arcLayer(ctx,wave,upper,'#fff2c6',2.5*fade);
   }
   if(ground.u1>ground.u0){
-    arcLayer(ctx,e,ground,'#ffcc8577',3*fade);
-    arcLayer(ctx,e,{...ground,r:r*.80,curve:4},'#9fe3d19e',2.1*fade);
+    ctx.save();ctx.globalAlpha*=smooth((age-.022)/.07);
+    arcLayer(ctx,wave,ground,'#ffcc8577',3*fade);
+    arcLayer(ctx,wave,{...ground,r:r*.80,curve:4},'#9fe3d19e',2.1*fade);
+    ctx.restore();
   }
   for(let i=0;i<(calm?6:16);i++){
     const f=rear+(lead-rear)*(i/17);
-    const [x,y]=rimPoint(e,r+9+u*32+i%4*4,start,end,f,42);
+    const [x,y]=rimPoint(wave,r+9+u*32+i%4*4,start,end,f,curve,lift);
     spark(ctx,x+Math.sin(i*43)*14,y+Math.cos(i*29)*10,2.0+i%4*1.3,i%3?'#ffdc9d':'#eeffff');
   }
   ctx.restore();
