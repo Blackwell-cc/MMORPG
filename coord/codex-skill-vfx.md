@@ -1,0 +1,1 @@
+Codex owns previews/skill-vfx, art/raw/skill-vfx, art/final/skill-vfx and docs/18-skill-vfx.md. Three skill VFX studies with wide elevated camera. Retain approved Warrior locomotion, local review only.
