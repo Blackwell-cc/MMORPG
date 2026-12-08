@@ -128,18 +128,28 @@ export function paintBlade(ctx,samples,t,wide,calm){
     ctx.save();ctx.globalAlpha=alpha*(calm?.42:.82);
     const grad=ctx.createLinearGradient(...after.root,...after.tip);
     grad.addColorStop(0,'#ae753500');
-    grad.addColorStop(.54,wide?'#d98547bc':'#cce6e298');
-    grad.addColorStop(.81,wide?'#ffcf7f':'#fff1c5');
-    grad.addColorStop(1,'#fffcef');
+    grad.addColorStop(.54,wide?'#d98547bc':'#c4edfb43');
+    grad.addColorStop(.81,wide?'#ffcf7f':'#edfaffbb');
+    grad.addColorStop(1,wide?'#fffcef':'#ffffff');
     polygon(ctx,[inner(before),before.tip,after.tip,inner(after)],grad);
-    ctx.strokeStyle='#fff9df';ctx.lineWidth=wide?2.45:1.65;
-    ctx.beginPath();ctx.moveTo(...before.tip);ctx.lineTo(...after.tip);ctx.stroke();
+    ctx.strokeStyle=wide?'#fff9df':'#f4fcff';ctx.lineWidth=wide?2.45:2.4;
+    ctx.beginPath();ctx.moveTo(...before.tip);
+    if(wide){
+      ctx.lineTo(...after.tip);
+    }else{
+      const [x,y]=after.tip,[px,py]=before.tip;
+      const facing=Math.sign(x-after.root[0]);
+      const bowX=Math.min(11,Math.abs(y-py)*.19)*facing;
+      const bowY=Math.min(7,Math.abs(x-px)*.14);
+      ctx.quadraticCurveTo((px+x)/2+bowX,(py+y)/2-bowY,x,y);
+    }
+    ctx.stroke();
     ctx.restore();
   }
   const last=samples.at(-1);
   if(last&&t-last.time<.023){
     ctx.save();ctx.globalAlpha=.76;
-    spark(ctx,last.tip[0],last.tip[1],wide?6.5:4.0,'#fff5d3');
+    spark(ctx,last.tip[0],last.tip[1],wide?6.5:4.0,wide?'#fff5d3':'#f1fbff');
     ctx.restore();
   }
 }
@@ -147,11 +157,22 @@ export function paintBlade(ctx,samples,t,wide,calm){
 export function paintBladeEdge(ctx,blade,wide,calm){
   const [rx,ry]=blade.root,[x,y]=blade.tip;
   const dx=x-rx,dy=y-ry;
-  if(!calm)glow(ctx,x,y,wide?24:14,wide?'#ffce80':'#ffffdd',wide?.41:.31);
+  if(!calm)glow(ctx,x,y,wide?24:14,wide?'#ffce80':'#dffdff',wide?.41:.31);
   ctx.save();
-  ctx.beginPath();ctx.moveTo(rx+dx*.41,ry+dy*.41);ctx.lineTo(x,y);
-  ctx.strokeStyle=wide?'#ffe39f':'#fff4c9';
-  ctx.lineWidth=wide?3.2:2.0;ctx.lineCap='round';ctx.stroke();
+  ctx.lineCap='round';
+  ctx.beginPath();
+  ctx.moveTo(rx+dx*.41,ry+dy*.41);
+  ctx.lineTo(x,y);
+  if(wide){
+    ctx.strokeStyle='#ffe39f';ctx.lineWidth=3.2;ctx.stroke();
+  }else{
+    const sheen=ctx.createLinearGradient(rx,ry,x,y);
+    sheen.addColorStop(.34,'#f3fcff00');
+    sheen.addColorStop(.67,'#f3fcffe6');
+    sheen.addColorStop(1,'#ffffff');
+    ctx.strokeStyle=calm?'#c9f1ff54':'#c9f1ff86';ctx.lineWidth=5.5;ctx.stroke();
+    ctx.strokeStyle=sheen;ctx.lineWidth=3.1;ctx.stroke();
+  }
   ctx.restore();
 }
 
@@ -178,26 +199,58 @@ function drawHit(ctx,e,t,calm) {
   ctx.restore();
 }
 
-function drawDeath(ctx,e,t,calm){
-  const age=t-e.time,u=age/.50;
+// Clip the real slime into four pieces in its 80 by 80 draw space, including the leaf and face.
+const slimeCuts=[
+  {center:[44,34],points:[[0,0],[80,0],[80,40],[57,44],[48,40],[40,49],[30,44],[0,49]]},
+  {center:[20,57],points:[[0,49],[30,44],[40,49],[35,56],[40,65],[29,80],[0,80]]},
+  {center:[57,56],points:[[40,49],[48,40],[57,44],[80,40],[80,70],[55,66],[40,65],[35,56]]},
+  {center:[43,71],points:[[40,65],[55,66],[80,70],[80,80],[29,80]]},
+];
+
+function drawDeath(ctx,e,t,calm,slime){
+  const age=t-e.time,u=age/.51;
   if(age<0||u>=1)return;
-  const y=e.y-21,burst=smooth(u);
-  ctx.save();ctx.globalAlpha=(1-u)**1.48;
-  if(!calm)glow(ctx,e.x,y,63,'#a1f4f4',.42*(1-u));
-  ellipse(ctx,e.x,e.y,radius(u),radius(u)*.42,'#a9f8eb',2.5*(1-u)+.4);
-  if(u<.24)spark(ctx,e.x,y,27*(1-u),'#e4ffff');
-  for(let i=0;i<(calm?9:20);i++){
-    const a=i*2.3998;
-    const travel=(34+i%6*11)*burst;
-    const x=e.x+Math.cos(a)*travel,py=y+Math.sin(a)*travel*.69-37*Math.sin(u*2.25)+13*u*u;
-    const size=(3+i%5)*(.60+.40*(1-u));
-    const color=['#87e2e5','#c3ffeb','#489fb6','#ffe6b2'][i%4];
-    if(i%4===0)spark(ctx,x,py,size*1.6,color);
-    else ellipse(ctx,x,py,size,size*.79,color);
+  const y=e.y-21,burst=1-(1-u)**4;
+  const ring=12+59*burst;
+  ctx.save();
+  ctx.globalAlpha=(1-smooth(u/.60))*(calm?.58:1);
+  if(!calm)glow(ctx,e.x,y,67,'#79e4ef',.55*(1-u));
+  ellipse(ctx,e.x,e.y,ring,ring*.41,'#bdfff5',3.4*(1-u)+.5);
+  ctx.restore();
+
+  const throwDistance=(calm?1.55:2.40)*burst;
+  const pieceOpacity=1-smooth((u-.32)/.68);
+  for(const cut of slimeCuts){
+    const [cx,cy]=cut.center;
+    const lift=(cy<48?17:8)*Math.sin(Math.PI*u);
+    const size=1-.40*smooth(u);
+    ctx.save();
+    ctx.globalAlpha=pieceOpacity;
+    ctx.translate(e.x+e.facing*((cx-40)*1.20+(cx-40)*throwDistance),e.y+(cy-73)*.60+(cy-54)*throwDistance*.59-lift);
+    ctx.scale(e.facing,1);
+    ctx.rotate((cx-40)*.058*u);
+    ctx.scale(size,size*(.60+.40*smooth(age/.10)));
+    ctx.beginPath();
+    ctx.moveTo(cut.points[0][0]-cx,cut.points[0][1]-cy);
+    for(const [x,y] of cut.points.slice(1))ctx.lineTo(x-cx,y-cy);
+    ctx.closePath();
+    ctx.clip();
+    ctx.drawImage(slime,-cx,-cy,80,80);
+    ctx.restore();
+  }
+
+  ctx.save();ctx.globalAlpha=(1-u)**1.32;
+  if(u<.23)spark(ctx,e.x,y,(calm?15:28)*(1-smooth(u/.23)),'#dcfff7');
+  const colors=['#70dbe2','#cdfff0','#4fb1c2','#f5fab6'];
+  for(let i=0;i<(calm?8:17);i++){
+    const angle=i*2.3998;
+    const travel=(20+i%6*10)*burst*(calm?.72:1);
+    const x=e.x+Math.cos(angle)*travel,py=y+Math.sin(angle)*travel*.67-23*Math.sin(u*Math.PI);
+    const size=(2+i%4)*(.35+.65*(1-u));
+    polygon(ctx,[[x-size,py+size*.6],[x-size*.35,py-size],[x+size,py-size*.28],[x+size*.45,py+size*.81]],colors[i%4]);
   }
   ctx.restore();
 }
-function radius(u){return 11+68*smooth(u)}
 function drawDash(ctx,e,t,calm){
   const age=t-e.time,u=clamp(age/.38,0,1);
   if(u>=1)return;
@@ -210,11 +263,11 @@ function drawDash(ctx,e,t,calm){
   ctx.restore();
 }
 
-export function paintSparks(ctx,effects,t,calm){
+export function paintSparks(ctx,effects,t,calm,slime){
   for(const e of effects){
     if(e.type==='slash')drawSlash(ctx,e,t,calm);
     if(e.type==='hit')drawHit(ctx,e,t,calm);
-    if(e.type==='death')drawDeath(ctx,e,t,calm);
+    if(e.type==='death')drawDeath(ctx,e,t,calm,slime);
     if(e.type==='start'&&e.kind==='dash')drawDash(ctx,e,t,calm);
   }
 }

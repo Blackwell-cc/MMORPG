@@ -209,15 +209,14 @@ function monsterTransform(m){
   const age=world.t-m.hitAt;
   const u=clamp((age-.031)/.27,0,1),hop=Math.sin(u*Math.PI)*(1-u)*m.power;
   const death=m.deadAt===null?0:world.t-m.deadAt;
-  const fade=1-smooth((death-.103)/.120);
-  return {x:m.x,y:m.y,age,hop,death,fade};
+  return {x:m.x,y:m.y,age,hop,death,visible:m.burstAt===null};
 }
 
 function drawMonster(m,f){
-  if(f.fade<=0)return;
-  ctx.save();ctx.globalAlpha=f.fade;ctx.translate(f.x,f.y);
-  const squash=f.death>0?1-smooth(f.death/.13)*.64:1;
-  const widen=f.death>0?1+smooth(f.death/.13)*.24:1;
+  if(!f.visible)return;
+  ctx.save();ctx.translate(f.x,f.y);
+  const compression=smooth(f.death/.115);
+  const squash=1-.40*compression,widen=1+.20*compression;
   ctx.rotate(Math.cos(m.angle)*f.hop*.19);
   ctx.scale((f.x-world.player.x>0?1:-1)*(1+f.hop*.24)*widen,Math.max(.31,1-f.hop*.19)*squash);
   if(f.age<.047)ctx.filter=calm.checked?'brightness(1.3)':'brightness(0) invert(1)';
@@ -226,7 +225,7 @@ function drawMonster(m,f){
 
 function bar(m,f){
   const x=f.x-29,y=f.y-81;
-  ctx.save();ctx.globalAlpha=1-smooth((f.death-.29)/.22);
+  ctx.save();
   ctx.fillStyle='#132832';ctx.beginPath();ctx.roundRect(x-2,y-2,62,9,3);ctx.fill();
   ctx.fillStyle='#bd685e';ctx.fillRect(x,y,58,5);
   ctx.fillStyle='#edb971';ctx.fillRect(x,y,58*m.trail/m.maxHp,5);
@@ -261,7 +260,7 @@ function render(){
   shadow(p.x,p.y,56,14);
   for(const [m,f] of mobs){
     if(m.hp)floorMark(f.x,f.y,24,'#d78f7a');
-    shadow(f.x,f.y,61,14,f.fade);
+    if(f.visible)shadow(f.x,f.y,61,14);
   }
   for(const [m,f] of mobs)if(f.y<=p.y)drawMonster(m,f);
   paintBlade(ctx,bladeSamples,world.t,world.action?.kind==='sweep',calm.checked);
@@ -271,8 +270,8 @@ function render(){
   if(a?.kind==='sweep'&&a.t<a.spec.activeFrom&&frame.type==='attack')
     paintCharge(ctx,currentBlade(frame.index),p,a.t/a.spec.activeFrom,world.t,calm.checked);
   for(const [m,f] of mobs)if(f.y>p.y)drawMonster(m,f);
-  paintSparks(ctx,effects,world.t,calm.checked);
-  for(const [m,f] of mobs)bar(m,f);
+  paintSparks(ctx,effects,world.t,calm.checked,images.slime);
+  for(const [m,f] of mobs)if(f.visible)bar(m,f);
   paintNumbers(ctx,effects,world.t);
   ctx.restore();
   const hit=world.lastHits;
@@ -294,6 +293,8 @@ function step(timestamp){
         // Use the release pose and facing here, while the simulation keeps its ground-space hit zone.
         const blade=currentBlade(world.drawFrame().index);
         effects.push({...e,bladeTip:blade.tip,facing:world.player.facing});
+      }else if(e.type==='death'){
+        effects.push({...e,facing:e.x>world.player.x?1:-1});
       }else if(e.type!=='start'||e.kind==='dash')effects.push(e);
       if(e.type==='charge')cue('charge');
       if(e.type==='slash'||(e.type==='start'&&e.kind==='dash'))cue(e.kind);
