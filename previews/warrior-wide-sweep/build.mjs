@@ -15,6 +15,6 @@ const images=Object.fromEntries(await Promise.all(Object.entries(paths).map(asyn
   return [id,'data:image/'+(path.endsWith('.jpg')?'jpeg':'png')+';base64,'+file.toString('base64')];
 })));
 const read=name=>readFile(new URL('./'+name,import.meta.url),'utf8');
-const [html,...src]=await Promise.all(['index.html','equipment.mjs','sim.mjs','effects.mjs','app.mjs'].map(read));
+const [html,...src]=await Promise.all(['index.html','equipment.mjs','wardrobe-fit.mjs','wardrobe.mjs','sim.mjs','effects.mjs','app.mjs'].map(read));
 await writeFile(destination,html.replace('__ATLAS__',()=>JSON.stringify(images)).replace('__CODE__',()=>
   src.map(source=>source.replace(/^import .*\r?\n/gm,'').replace(/^export /gm,'')).join('\n')));

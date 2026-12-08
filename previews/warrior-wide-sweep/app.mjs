@@ -1,5 +1,6 @@
 import { WideArena, ATTACK, smooth, clamp, offsetPoint } from './sim.mjs';
 import { ITEMS, drawWeaponBlade, drawItemIcon, weaponTip } from './equipment.mjs';
+import { WARDROBE, makeWardrobeRenderer } from './wardrobe.mjs';
 import { paintSparks, paintNumbers, zonePath, ellipse, paintCharge, paintBlade, paintBladeEdge } from './effects.mjs';
 
 const canvas=document.querySelector('#arena'),ctx=canvas.getContext('2d');
@@ -11,6 +12,11 @@ const calm=document.querySelector('#calm');
 const zoneToggle=document.querySelector('#zone');
 const bagStatus=document.querySelector('#bag-status');
 const pickUpButton=document.querySelector('#pickup');
+const fitting=document.querySelector('#fitting'),fittingCtx=fitting.getContext('2d');
+const gearButtons=[...document.querySelectorAll('[data-slot]')];
+const baseButton=document.querySelector('#inspect-base');
+const outfit={shirt:0,pants:0,hat:0,shield:0};
+let inspectBase=false,paintWardrobe;
 const itemButtons=[...document.querySelectorAll('[data-item]')];
 const moves={a:[-1,0],d:[1,0],w:[0,-1],s:[0,1],arrowleft:[-1,0],arrowright:[1,0],arrowup:[0,-1],arrowdown:[0,1]};
 const poses=[
@@ -48,6 +54,35 @@ calm.checked=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function reset(){
   world.reset();effects=[];bladeSamples=[];bladeAction=0;lastImpactSound=-20;auto=null;pressed.clear();mouseHeld=false;pointer=[0,0];cursor=null;shakeAt=-20;acc=0;
 }
+
+function updateWardrobe(){
+  for(const button of gearButtons){
+    const slot=button.dataset.slot;
+    const choice=outfit[slot];
+    button.setAttribute('aria-pressed',String(Boolean(choice)));
+    button.querySelector('span').textContent=WARDROBE[slot][choice];
+  }
+  baseButton.setAttribute('aria-pressed',String(inspectBase));
+  baseButton.textContent=inspectBase?'กลับไปชุดที่เลือก':'ดูตัวฐาน';
+}
+
+for(const button of gearButtons){
+  button.onclick=()=>{
+    const slot=button.dataset.slot;
+    outfit[slot]=1-outfit[slot];
+    inspectBase=false;
+    updateWardrobe();
+  };
+}
+baseButton.onclick=()=>{
+  inspectBase=!inspectBase;
+  updateWardrobe();
+};
+document.querySelector('#reset-wardrobe').onclick=()=>{
+  Object.assign(outfit,{shirt:0,pants:0,hat:0,shield:0});
+  inspectBase=false;
+  updateWardrobe();
+};
 
 function updateBag(){
   const item=world.equipment.mainHand;
@@ -199,43 +234,55 @@ function control(){
 function shadow(x,y,w,h,alpha=1){
   ctx.save();ctx.globalAlpha=alpha;ctx.drawImage(images.shadow,x-w/2,y-h/2,w,h);ctx.restore();
 }
-function drawRun(p,index,alpha=1){
-  ctx.save();ctx.translate(p.x,p.y);ctx.scale(.228*p.facing,.228);ctx.globalAlpha=alpha;
-  ctx.translate(-212,-460);
-  ctx.drawImage(images.run,index%4*424,Math.floor(index/4)*512,424,512,0,0,424,512);
-  drawWeaponBlade(ctx,world.equipment.mainHand,runMount);
-  ctx.restore();
+function drawWarrior(context,p,frame,alpha=1){
+  context.save();
+  context.translate(p.x,p.y);
+  context.scale(p.facing,1);
+  context.globalAlpha*=alpha;
+  const item=world.equipment.mainHand;
+  if(frame.type==='attack'){
+    const [,,,,px,py,s=.25]=poses[frame.index];
+    context.scale(s,s);
+    context.translate(-px,-py);
+    paintWardrobe(context,frame,outfit,inspectBase);
+    drawWeaponBlade(context,item,combatMounts[frame.index]);
+  }else if(frame.type==='run'){
+    context.scale(.228,.228);
+    context.translate(-212,-460);
+    paintWardrobe(context,frame,outfit,inspectBase);
+    drawWeaponBlade(context,item,runMount);
+  }else{
+    context.scale(.228,.228);
+    context.translate(-176,-460);
+    const dy=-2.4*(.5-.5*Math.cos(p.idle*Math.PI*2/3.7));
+    paintWardrobe(context,frame,outfit,inspectBase,dy);
+    const [rx,ry,tx,ty,w]=idleMount;
+    const breath=y=>y+dy*(400-y)/182;
+    drawWeaponBlade(context,item,[rx,breath(ry),tx,breath(ty),w]);
+  }
+  context.restore();
 }
+
 function drawHero(){
-  const p=world.player,frame=world.drawFrame();
-  const a=world.action;
+  const p=world.player,a=world.action;
   if(a?.kind==='dash'&&!calm.checked){
     const gap=Math.hypot(p.x-a.x,p.y-a.y);
     for(const distance of [49,24])if(gap>distance){
       const [x,y]=offsetPoint(p.x,p.y,a.angle,-distance);
-      drawRun({...p,x,y},2,distance===49?.14:.25);
+      drawWarrior(ctx,{...p,x,y},{type:'run',index:2},distance===49?.14:.25);
     }
   }
-  if(frame.type==='run'){drawRun(p,frame.index);return}
-  ctx.save();ctx.translate(p.x,p.y);ctx.scale(p.facing,1);
-  if(frame.type==='attack'){
-    const [x,y,w,h,px,py,s=.25]=poses[frame.index];
-    ctx.scale(s,s);
-    ctx.translate(-px,-py);
-    ctx.drawImage(frame.index>=9?images.between:images.combo,x,y,w,h,x,y,w,h);
-    drawWeaponBlade(ctx,world.equipment.mainHand,combatMounts[frame.index]);
-  }else{
-    ctx.scale(.228,.228);
-    ctx.translate(-176,-460);
-    const dy=-2.4*(.5-.5*Math.cos(p.idle*Math.PI*2/3.7));
-    ctx.drawImage(images.idle,0,0,352,218,0,dy,352,218);
-    ctx.drawImage(images.idle,0,218,352,182,0,218+dy,352,182-dy);
-    ctx.drawImage(images.idle,0,400,352,112,0,400,352,112);
-    const [rx,ry,tx,ty,w]=idleMount;
-    const breath=y=>y+dy*(400-y)/182;
-    drawWeaponBlade(ctx,world.equipment.mainHand,[rx,breath(ry),tx,breath(ty),w]);
-  }
-  ctx.restore();
+  drawWarrior(ctx,p,world.drawFrame());
+}
+
+function drawFitting(){
+  fittingCtx.clearRect(0,0,fitting.width,fitting.height);
+  fittingCtx.save();
+  fittingCtx.translate(fitting.width/2,fitting.height-20);
+  fittingCtx.scale(2.15,2.15);
+  ellipse(fittingCtx,0,2,32,6,'#101b24cc');
+  drawWarrior(fittingCtx,{...world.player,x:0,y:0},world.drawFrame());
+  fittingCtx.restore();
 }
 
 function currentBlade(index){
@@ -362,6 +409,7 @@ function render(){
     'กดท่าโจมตีระหว่างวิ่งได้ ลองเปิดวงโดนเพื่อเทียบระยะ';
   if(readout.textContent!==text)readout.textContent=text;
   updateBag();
+  drawFitting();
 }
 
 function step(timestamp){
@@ -396,6 +444,11 @@ function step(timestamp){
 
 Promise.all(Object.entries(embedded).map(async([id,uri])=>{
   const image=new Image();image.src=uri;await image.decode();images[id]=image;
-})).then(()=>{ready=true;requestAnimationFrame(step)}).catch(error=>{
+})).then(()=>{
+  paintWardrobe=makeWardrobeRenderer(images,poses,combatMounts,idleMount,runMount);
+  updateWardrobe();
+  ready=true;
+  requestAnimationFrame(step);
+}).catch(error=>{
   readout.textContent='เปิดสนามไม่สำเร็จ';console.error(error)
 });
