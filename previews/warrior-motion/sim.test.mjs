@@ -5,7 +5,7 @@ function setup(dx=116,dy=0){const w=new ReviewWorld();w.demo=false;w.hero.x=500;
 {
  const w=setup(400);assert.equal(w.frame().sheet,'idle');
  run(w,.4,{x:1});assert.equal(w.frame().sheet,'walk');
- assert.ok(Math.abs(w.hero.walk-63.2/144)<1e-6);
+ assert.ok(Math.abs(w.hero.walk-(.22+56.8/120))<1e-6);
  run(w,.15);assert.equal(w.frame().sheet,'idle');assert.equal(w.hero.blend,0);
 }
 {
@@ -32,3 +32,18 @@ for(const args of [[320],[-70],[116,90]]){
  for(let i=1;i<=3;i++){const f=setup();f.fixture('impact'+i);assert.equal(f.hits,i);assert.ok(f.paused)}
 }
 console.log('PASS idle, travel, settle, timing, hit stop, combo, misses, cooldown, respawn, pause, demo and fixtures');
+
+{
+ const w=setup(-116);w.hero.dir=-1;w.start('skill');run(w,1.2);
+ assert.equal(w.hits,3);assert.ok(w.enemy.x<384);assert.ok(w.hero.x<500);
+ assert.ok(w.drain().filter(e=>e.type==='swing').every(e=>e.dir===-1));
+}
+{
+ const w=new ReviewWorld();w.walkReview();const seen=new Set();
+ for(let i=0;i<660;i++){w.step(1/60);seen.add(w.hero.dir+':'+w.frame().sheet)}
+ assert.deepEqual([...seen].sort(),['-1:idle','-1:walk','1:idle','1:walk']);
+ w.demo=false;run(w,.3,{x:-1});run(w,.2);assert.equal(w.hero.dir,-1);
+ assert.equal(w.frame().sheet,'idle');const y=w.hero.y;run(w,.4,{y:1});assert.equal(w.hero.y,y);
+ w.start('skill');run(w,1.2);assert.equal(w.hits,3);
+}
+console.log('PASS two-sided walking, stops, mirrored contacts and recoil');

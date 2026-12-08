@@ -9,15 +9,24 @@ const ease = t => 1 - (1 - clamp(t, 0, 1)) ** 3;
 export class ReviewWorld {
   constructor() { this.reset(); }
   reset() {
-    this.fade=0;this.freeze=0; this.rest=1.35; this.time = 0; this.nextId = 1; this.events = []; this.hits = 0;
-    this.hero = { x: 330, y: 492, hp: 100, moving: false, blend:0, walk:0, action: null, cooldown: 0, skillCooldown: 0, hurt: 0 };
+    this.patrol=false;this.target=850;this.fade=0;this.freeze=0; this.rest=1.35; this.time = 0; this.nextId = 1; this.events = []; this.hits = 0;
+    this.hero = { x: 330, y: 492, hp: 100, dir:1, moving: false, blend:0, walk:0, action: null, cooldown: 0, skillCooldown: 0, hurt: 0 };
     this.enemy = { x: 900, y: 492, hp: 74, maxHp: 74, phase: 'idle', timer: 0, hurt: 0, push:0,beat:0,attackHit:false };
     this.buffer = null; this.demo = true; this.enemyActive = false; this.paused = false;
+  }
+  walkReview(){
+    this.reset();this.patrol=true;this.hero.x=430;this.rest=1.45;
+  }
+  showTarget(){
+    if(!this.patrol)return;
+    this.patrol=false;
+    const h=this.hero,e=this.enemy;
+    e.x=clamp(h.x+116*h.dir,55,1225);e.y=h.y;
   }
   emit(type, data = {}) { this.events.push({ type, time: this.time, ...data }); }
   drain() { const events = this.events; this.events = []; return events; }
   start(kind) {
-    const cfg = ACTIONS[kind];
+    this.showTarget();const cfg = ACTIONS[kind];
     if (!cfg || this.hero.hp <= 0) return false;
     if (this.hero.action) { this.buffer = { kind, until: this.time + .15 }; return false; }
     if (this.hero.cooldown > 0 || (kind === 'skill' && this.hero.skillCooldown > 0)) return false;
@@ -34,42 +43,54 @@ export class ReviewWorld {
     this.fade=this.demo&&e.phase==='dead'&&e.timer<.23?1-e.timer/.23:Math.max(0,this.fade-dt*4);
     h.cooldown = Math.max(0, h.cooldown - dt); h.skillCooldown = Math.max(0, h.skillCooldown - dt);
     h.hurt = Math.max(0, h.hurt - dt); e.hurt = Math.max(0, e.hurt - dt);
-    let mx = input.x || 0, my = input.y || 0;
-    if(e.push>0){const shift=e.push*(1-Math.exp(-17*dt));e.push-=shift;e.x=Math.min(1140,e.x+shift);}
-    if(this.demo && h.hp>0 && !h.action && this.rest<=0 && e.phase!=='dead'){
-      const gap=e.x-h.x;
-      my=Math.abs(e.y-h.y)>6?Math.sign(e.y-h.y):0;
-      if(gap>119)mx=1;
-      else if(gap<82)mx=-1;
-      else if(!my)this.start('skill');
+    let mx=Math.sign(input.x||0);
+    if(e.push>0){
+      const shift=e.push*(1-Math.exp(-17*dt));e.push-=shift;
+      e.x=clamp(e.x+shift*e.dir,55,1225);
     }
-    const x0=h.x,y0=h.y,n=Math.hypot(mx,my);
-    if(!h.action && h.hp>0 && n){
-      h.x=clamp(h.x+mx/n*158*dt,140,1090);
-      h.y=clamp(h.y+my/n*112*dt,355,600);
-      if(e.phase!=='dead' && Math.abs(h.y-e.y)<60 && x0<e.x)h.x=Math.min(h.x,e.x-73);
+    if(this.demo && h.hp>0 && !h.action && this.rest<=0){
+      if(this.patrol){
+        const delta=this.target-h.x;
+        if(Math.abs(delta)<2.5){this.target=this.target===850?430:850;this.rest=1.35;}
+        else mx=Math.sign(delta);
+      }else if(e.phase!=='dead'){
+        const gap=e.x-h.x;
+        h.dir=Math.sign(gap)||h.dir;
+        if(Math.abs(gap)>119)mx=h.dir;
+        else this.start('skill');
+      }
     }
-    const travel=Math.hypot(h.x-x0,h.y-y0);
+    const x0=h.x;
+    if(!h.action && h.hp>0 && mx){
+      if(mx!==h.dir){h.dir=mx;h.walk=.23;h.blend=0;}
+      h.x=clamp(h.x+mx*142*dt,140,1090);
+      if(!this.patrol && e.phase!=='dead' && (e.x-x0)*mx>0){
+        h.x=x0+mx*Math.min(Math.abs(h.x-x0),Math.max(0,Math.abs(e.x-x0)-76));
+      }
+    }
+    const travel=Math.abs(h.x-x0);
     h.moving=travel>.001;
-    h.walk=(h.walk+1+(mx<0?-1:1)*travel/144)%1;
-    h.blend=clamp(h.blend+(h.moving?1:-1)*dt*8,0,1);
+    if(h.moving && !h.blend)h.walk=.22;
+    h.walk=(h.walk+travel/120)%1;
+    h.blend=clamp(h.blend+(h.moving?1:-1)*dt*7,0,1);
+    if(this.patrol)return;
     const a=h.action;
     if(a){
       const cfg=ACTIONS[a.kind];a.t+=dt;
       const lunge=cfg.beats.reduce((v,b,i)=>v+[14,13,23][i]*ease((a.t-b+.055)/.075),0);
-      const room=Math.abs(e.y-h.y)<60 && e.x>h.x?Math.max(0,e.x-h.x-76):100;
-      h.x=Math.min(1090,h.x+Math.min(room,lunge-a.previousLunge));a.previousLunge=lunge;
+      const room=Math.abs(e.y-h.y)<60 && (e.x-h.x)*h.dir>0?Math.max(0,Math.abs(e.x-h.x)-76):100;
+      h.x=clamp(h.x+h.dir*Math.min(room,lunge-a.previousLunge),140,1090);a.previousLunge=lunge;
       const i=a.next,b=cfg.beats[i];
       if(a.t>=b-1e-8){
         a.next++;
-        const dx=e.x-h.x,valid=e.phase!=='dead'&&dx>14&&dx<=[148,144,158][i]&&Math.abs(e.y-h.y)<=56;
-        const data={kind:a.kind,id:a.id,beat:i};
+        const dx=(e.x-h.x)*h.dir,valid=e.phase!=='dead'&&dx>14&&dx<=[148,144,158][i]&&Math.abs(e.y-h.y)<=56;
+        const data={kind:a.kind,id:a.id,beat:i,dir:h.dir};
         this.emit('swing',{...data,x:h.x,y:h.y,reach:valid?dx-18:118});
         if(valid){
           const damage=cfg.damage[i];
           e.hp=Math.max(0,e.hp-damage);e.hurt=.26;e.phase='hurt';e.timer=.32;e.beat=i;
-          e.push=[14,20,76][i];this.hits++;this.freeze=[.033,.033,.066][i];
-          this.emit('hit',{...data,damage,x:e.x-18,y:e.y-[78,60,42][i]});
+          e.dir=h.dir;e.push=[14,20,76][i];this.hits++;this.freeze=[.033,.033,.066][i];
+          this.emit('hit',{...data,damage,x:e.x-18*h.dir,y:e.y-[78,60,42][i]});
           if(!e.hp){e.phase='dead';e.timer=1.8;this.emit('defeat',{x:e.x,y:e.y});}
         }else this.emit('miss',data);
       }
@@ -77,7 +98,7 @@ export class ReviewWorld {
     }
     if(this.buffer && !h.action){const b=this.buffer;this.buffer=null;if(b.until>=this.time)this.start(b.kind);}
     if(e.phase==='dead'){
-      e.timer-=dt;if(e.timer<=0){if(this.demo||h.x>1030){h.x=330;this.rest=.85;}e.push=0;e.hp=e.maxHp;e.phase='idle';e.x=Math.min(1140,h.x+440);e.y=h.y;}
+      e.timer-=dt;if(e.timer<=0){if(this.demo){h.dir*=-1;h.x=h.dir>0?330:950;this.rest=.85;}else if(h.x+h.dir*180>1140||h.x+h.dir*180<120)h.dir*=-1;e.push=0;e.hp=e.maxHp;e.phase='idle';e.x=clamp(h.x+h.dir*440,100,1160);e.y=h.y;}
     } else if(e.phase==='hurt') { e.timer-=dt;if(e.timer<=0)e.phase='idle'; }
     else if(this.enemyActive && h.hp>0){
       const dx=h.x-e.x, dy=h.y-e.y, d=Math.hypot(dx,dy);
@@ -105,7 +126,7 @@ export class ReviewWorld {
     return {sheet:'attack',index};
   }
   fixture(name){
-    this.demo=false;this.enemyActive=false;this.hero.x=535;this.enemy.x=651;
+    this.patrol=false;this.demo=false;this.enemyActive=false;this.hero.x=535;this.enemy.x=651;
     if(name.startsWith('impact')){
       this.start('skill');const count=Number(name.at(-1))||1;
       for(let i=0;i<90&&this.hits<count;i++){this.drain();this.step(1/60);}
