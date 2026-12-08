@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Warrior · วิ่งและหายใจ</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#1c2827;color:#f8f1de;font:16px/1.5 "Leelawadee UI",system-ui,sans-serif}
+main{max-width:1030px;margin:auto;padding:clamp(16px,4vw,44px)}h1{font-size:clamp(24px,4vw,36px);margin:0 0 5px}p{margin:0 0 15px;color:#cbd6c7}
+canvas{width:100%;height:auto;display:block;border:1px solid #becdb446;border-radius:16px;background:#9aab94}
+.controls{display:flex;flex-wrap:wrap;gap:9px;margin:15px 0;align-items:center}
+button,select{padding:9px 13px;border:1px solid #b1c1aa68;border-radius:9px;font:inherit;background:#253c36;color:#f8f1de;cursor:pointer}
+button[aria-pressed=true],button:hover{background:#3e5b4d;border-color:#c2b58e}
+button:focus-visible,select:focus-visible{outline:2px solid #efd68f;outline-offset:3px}
+.poses{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.poses button{padding:7px 4px}.poses canvas{border:0;background:#182622;max-height:180px;object-fit:contain;pointer-events:none}
+.poses span{display:block;font-size:clamp(10px,1.7vw,14px);padding-top:3px}.walk{font-size:20px;min-width:47px}
+</style>
+<main>
+<h1>Warrior · วิ่งและหายใจ</h1>
+<p>ใช้ A / D หรือลูกศรเพื่อเดิน กด Shift ค้างเพื่อวิ่ง หรือเปิดปุ่มวิ่งค้าง ปล่อยปุ่มเดินเพื่อผ่อนหยุด</p>
+<canvas id="scene" width="940" height="420" aria-label="ตัวอย่าง Warrior เดินบนพื้น"></canvas>
+<div class="controls">
+<button class="walk" id="left" aria-label="เดินซ้าย">←</button>
+<button class="walk" id="right" aria-label="เดินขวา">→</button>
+<button id="sprint" aria-pressed="false">วิ่งค้าง</button>
+<button id="demo">ดูเดิน–วิ่ง–หยุด</button>
+<button id="idle">ยืนปกติ</button>
+<label>ความเร็ว <select id="speed"><option value="1">ปกติ</option><option value=".5">ครึ่งหนึ่ง</option></select></label>
+</div>
+<p id="state">ยืนพัก</p>
+<div class="poses" id="poses" aria-label="ภาพวิ่งทั้งแปดเฟรม"></div>
+</main>
+<script>
+const run = new Image();
+run.src = "__RUN_ATLAS__";
+const sprite = new Image();
+sprite.src = "__ATLAS__";
+
+const canvas = document.querySelector('#scene');
+const ctx = canvas.getContext('2d');
+const thumbnails = document.querySelector('#poses');
+const speed = document.querySelector('#speed');
+const names = ['ขวาลงพื้น', 'ขวารับน้ำหนัก', 'ขวาส่งตัว', 'ลอยสั้น',
+  'ซ้ายลงพื้น', 'ซ้ายรับน้ำหนัก', 'ซ้ายส่งตัว', 'ลอยสั้น'];
+const sprint = document.querySelector('#sprint');
+const status = document.querySelector('#state');
+const RUN_DISTANCE = 214;
+const STEP_DISTANCE = 104;
+let velocity = 0;
+let phase = 0;
+let breathTime = 0;
+let mode = 'idle';
+let shift = false;
+let sprintLocked = false;
+const supportedKeys = new Map([['a',-1], ['arrowleft',-1], ['d',1], ['arrowright',1]]);
+const keys = new Set();
+let position = 300;
+let facing = 1;
+let pose = 0;
+
+let pointer = 0;
+let demo = 0;
+let lastTime = 0;
+let inspection = false;
+
+
+function paintSprite(context, type, index, x, y, scale, direction, breath = 0) {
+  context.save();
+  context.translate(x, y);
+  context.scale(scale * direction, scale);
+  if (type === 'run') {
+    context.drawImage(run, index % 4 * 424, Math.floor(index / 4) * 512,
+      424, 512, -212, -460, 424, 512);
+  } else if (type === 'walk') {
+    context.drawImage(sprite, index * 352, 0, 352, 512, -176, -460, 352, 512);
+  } else {
+    // Transform the original standing drawing as one continuous silhouette.
+    // The lower 112 px, including both boots, always retain their position.
+    const shiftY = -breath;
+    context.drawImage(sprite, 0, 0, 352, 218, -176, -460 + shiftY, 352, 218);
+    context.drawImage(sprite, 0, 218, 352, 182, -176, -242 + shiftY, 352, 182 - shiftY);
+    context.drawImage(sprite, 0, 400, 352, 112, -176, -60, 352, 112);
+  }
+  context.restore();
+}
+
+function paint() {
+  const sky = ctx.createLinearGradient(0,0,0,canvas.height);
+  sky.addColorStop(0,'#52766c');
+  sky.addColorStop(.68,'#c1c5a7');
+  sky.addColorStop(1,'#8eaa84');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle = '#c4bb93';
+  ctx.fillRect(0,326,canvas.width,94);
+  ctx.fillStyle = '#aba784';
+  ctx.fillRect(0,365,canvas.width,2);
+  ctx.fillStyle = '#a5a07a';
+  for(let i=0;i<17;i++) ctx.fillRect(28+i*55,383,16,2);
+
+  const shadow = ctx.createRadialGradient(0,0,3,0,0,65);
+  shadow.addColorStop(0,'#354b3865');
+  shadow.addColorStop(1,'#354b3800');
+  ctx.save();
+  ctx.translate(position,365);
+  ctx.scale(1,.16);
+  ctx.fillStyle = shadow;
+  ctx.fillRect(-65,-65,130,130);
+  ctx.restore();
+
+  const breath = 2.4 * (.5 - .5 * Math.cos(breathTime * Math.PI * 2 / 3.7));
+  paintSprite(ctx, mode, pose, position, 365, .70, facing, breath);
+  const label = mode === 'run' ? names[pose] : mode === 'walk' ? 'เดิน' : 'ยืนพัก';
+  if (status.textContent !== label) status.textContent = label;
+  for (const button of thumbnails.children) {
+    const selected = mode === "run" && Number(button.dataset.pose) === pose;
+    if (button.getAttribute('aria-pressed') !== String(selected)) button.setAttribute('aria-pressed',selected);
+  }
+}
+
+function stand() {
+  demo = 0;
+  pose = 0;
+  inspection = false;
+  pointer = 0;
+  velocity = 0;
+  phase = 0;
+  breathTime = 0;
+  shift = false;
+  mode = "idle";
+  keys.clear();
+}
+document.querySelector('#idle').onclick = stand;
+sprint.onclick = () => {
+  sprintLocked = !sprintLocked;
+  sprint.setAttribute('aria-pressed', sprintLocked);
+};
+document.querySelector('#demo').onclick = () => {
+  stand();
+  position = 190;
+  facing = 1;
+  demo = performance.now();
+};
+for (const [id, direction] of [['#left',-1], ['#right',1]]) {
+  const button = document.querySelector(id);
+  button.addEventListener('pointerdown',event=>{
+    demo=0;
+    inspection=false;
+    pointer=direction;
+    button.setPointerCapture(event.pointerId);
+  });
+  for(const type of ['pointerup','pointercancel','lostpointercapture']) {
+    button.addEventListener(type,()=>{pointer=0});
+  }
+}
+addEventListener('keydown',event=>{
+  const key = event.key.toLowerCase();
+  if (key === "shift") shift = true;
+  if (!supportedKeys.has(key) || event.target instanceof HTMLSelectElement) return;
+  event.preventDefault();
+  inspection=false;
+  demo=0;
+  keys.add(key);
+});
+addEventListener('keyup', event => {
+  const key = event.key.toLowerCase();
+  if (key === 'shift') shift = false;
+  keys.delete(key);
+});
+addEventListener('blur',stand);
+
+function frame(time) {
+  const elapsed = Math.min(.04, (time - lastTime) / 1000);
+  lastTime = time;
+  let direction = pointer;
+  for (const key of keys) direction += supportedKeys.get(key);
+  direction = Math.sign(direction);
+  let running = shift || sprintLocked;
+  if (demo) {
+    const seconds = (time - demo) / 1000;
+    direction = seconds < .8 ? 0 : seconds < 3.25 ? 1 : seconds < 4.8 ? 0 : seconds < 6.9 ? -1 : 0;
+    running = (seconds >= 1.6 && seconds < 2.95) || (seconds >= 5.3 && seconds < 6.9);
+    if (seconds >= 7.5) demo = 0;
+  }
+
+  if (!inspection) {
+    const dt = elapsed * Number(speed.value);
+    const target = direction * (running ? 315 : 156);
+    const increasing = Math.abs(target) > Math.abs(velocity) && velocity * target >= 0;
+    const change = (increasing ? 590 : 740) * dt;
+    velocity += Math.max(-change, Math.min(change, target - velocity));
+    const next = Math.max(105, Math.min(835, position + velocity * dt));
+    const travel = Math.abs(next - position);
+    position = next;
+    if (travel > .02) {
+      facing = Math.sign(velocity);
+      mode = Math.abs(velocity) >= 216 ? 'run' : 'walk';
+      const distance = mode === 'run' ? RUN_DISTANCE : STEP_DISTANCE;
+      phase = (phase + travel / distance) % 1;
+      pose = mode === 'run' ? Math.floor(phase * 8) : 1 + Math.floor(phase * 3);
+      breathTime = 0;
+    } else {
+      mode = 'idle';
+      pose = 0;
+      phase = 0;
+      breathTime += dt;
+    }
+  }
+  paint();
+  requestAnimationFrame(frame);
+}
+
+Promise.all([sprite.decode(), run.decode()]).then(()=>{
+  for(let index=0;index<names.length;index++){
+    const button=document.createElement('button');
+    button.dataset.pose=index;
+    const thumb=document.createElement('canvas');
+    thumb.width=176;
+    thumb.height=256;
+    paintSprite(thumb.getContext('2d'),'run',index,88,230,.47,1);
+    const label=document.createElement('span');
+    label.textContent=names[index];
+    button.append(thumb,label);
+    button.onclick=()=>{
+      stand();
+      facing=1;
+      pose=index;
+      mode="run";
+      inspection=true;
+    };
+    thumbnails.append(button);
+  }
+  requestAnimationFrame(frame);
+}).catch(()=>{document.querySelector('p').textContent='เปิดภาพตัวละครไม่สำเร็จ'});
+</script>
+</html>

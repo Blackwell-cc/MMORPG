@@ -1,0 +1,24 @@
+{
+  "status": "For owner review",
+  "source": "OpenAI image generation based on the original Warrior standing pose from art/final/warrior-v6/warrior.png",
+  "inputs": [
+    "run-right-support.png",
+    "run-left-support.png"
+  ],
+  "prompts": [
+    "Draw a 2D game running cycle for the original Warrior shown, EXACT same character identity and polished cel shaded style, same head-to-body proportions and image scale in every pose. Eight isolated full-body poses in a meticulously aligned 4 columns x 2 rows grid with spacious margins, transparent background. The chibi Warrior moves screen RIGHT and looks in the same right 3/4 angle as reference. Hair, face, silver armor, scarf, brown outfit and equipment same. His anatomical right arm (nearest camera, on screen left where it joins shoulder) holds his same small sword pulled low behind at hip with tip back or down, never on ground. Anatomical left arm (farther) carries his round shield close to chest on right of image. Natural brisk jog with moderate forward lean (12 degrees), flexed hips/knees, quick spring off one leg, gentle counter rotation of pelvis. No sprinting, no high knee in chest, no major bobbing. Near side right leg always readily traced from left under hip and layered ABOVE left/far leg, nearer brighter and wider in camera. Far left leg is a little darker under overlapping parts, no color shifts. \nAnimation order: \ntop row: (1) near right shoe lands in front UNDER OR JUST AHEAD of center, far left behind folding up (2) near right foot bears weight under hips in compression, far left foot passes behind (3) near right extends back while its toe pushes off, far left knee drives forward (4) short float between steps, near right heel tucks back while far left prepares to land low. \nbottom row: (5) FAR LEFT shoe lands ahead, NEAR RIGHT shoe trails behind. Near leg is now back and overlaps in front at hips, opposite frame 1. (6) far left supports body under hip, near right foot lifts and tucks under (7) far left extends back toe push, near right drives forward (8) short float near right extends forward under hip, far left heel folds back. Change clear silhouettes, preserve identity and same angle, both halves must show the anatomically correct opposite leg. All poses are FULL BODY, NO clipped hair, blade or shoes, no ground shadows, no FX, no text, no speed streaks, broad empty gutters, transparent RGBA.",
+    "Draw FOUR full-body frames in one horizontal row with ample margins, all these exact same chestnut-haired Chibi Warrior, body and outfit as the second reference's top row. Transparent background. A specific half cycle for the OPPOSITE legs, preserving head shape, tilt, armor, navy, sword and shield exactly. Front image area should look like the second reference but with anatomy corrected.\nThe foreground anatomical RIGHT leg (attached to hip on sword side at screen left of pelvis) is highlighted only through natural light tan and brown with fuller detail. Far anatomical LEFT leg (behind shield below screen right hip) is shaded about 15% darker through natural shadow, smaller due to perspective. In EVERY drawing the foreground leg overlays the far leg if they intersect. \n(1) LAND: FAR DARK LEFT foot is on SCREEN RIGHT in front, just set down heel-first. NEAR LIGHT RIGHT thigh slants to SCREEN LEFT, behind him, knee bent and boot tucked behind it, with its boot sole near vertical, and that thigh OVERLAPS the other thigh. This is the OPPOSITE leg arrangement from the reference's main pose, it must not match those.\n(2) LOAD: FAR DARK LEG is directly under hips supporting body; NEAR LIGHT LEG bends and lifts from behind toward left of pelvis; near foot is visible in FRONT of shin of grounded far leg.\n(3) PUSH: FAR DARK LEG stretches BACK LEFT behind him toe pushing off; NEAR LIGHT LEG now lifted and forward to SCREEN RIGHT with bent knee and boot raised.\n(4) SHORT FLIGHT: NEAR LIGHT leg now extends FORWARD screen right about to land, FAR DARK leg remains lifted behind screen left.\nAll 4 same size, upright torso slight controlled lean, natural jog, no huge gaps in stance. Detailed, illustrated contiguous boots and pants. Right hand holds sword downward behind, left hand holds shield in front. Same angle and smooth linework throughout. No shadows or scenery. Make sure first two have OPPOSITE leg order from top-left of second reference."
+  ],
+  "selected": "First row of run-right-support.png and the four poses of run-left-support.png, in that order",
+  "output": "art/final/warrior-v7/run.png",
+  "pack": "previews/warrior-run/pack.py",
+  "rasterCell": [
+    424,
+    512
+  ],
+  "anchor": [
+    212,
+    460
+  ],
+  "licenseNotes": "Original Warrior assets only, no third-party artwork used"
+}
