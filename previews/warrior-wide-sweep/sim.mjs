@@ -1,7 +1,14 @@
 export const MAP = { width: 1280, height: 720, depth: .66 };
+export const STARTER_STATS = {attackSpeed: 1, runSpeed: 315};
+const BASICS = [
+  {contact:.151,end:.424,activeFrom:.101,activeTo:.216,poses:[[0,0],[.106,10],[.151,1],[.208,2],[.330,8]]},
+  {contact:.163,end:.452,activeFrom:.106,activeTo:.238,poses:[[0,3],[.111,11],[.163,4],[.226,12],[.347,8]]},
+  {contact:.183,end:.487,activeFrom:.111,activeTo:.265,poses:[[0,6],[.116,13],[.183,7],[.247,14],[.382,8]]},
+];
 export const ATTACK = {
-  basic: {radius: 149, angle: 101, damage: 17, contact: .066, end: .187},
-  sweep: {radius: 326, angle: 164, damage: 44, contact: .108, end: .288},
+  basic: {radius:149, angle:101, damage:17},
+  sweep: {radius:326, angle:164, damage:44, contact:.258, end:.583, activeFrom:.197, activeTo:.359,
+    poses:[[0,9],[.064,0],[.145,3],[.201,11],[.258,4],[.331,5],[.428,14],[.505,8]]},
 };
 export const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 export function smooth(value) {
@@ -19,21 +26,15 @@ export function inArc(origin, target, angle, radius, degrees) {
     dx*Math.cos(angle)+dy*Math.sin(angle)>=distance*Math.cos(degrees*Math.PI/360));
 }
 
-const SIMPLE_POSES = [
-  [[0,0],[.036,10],[.064,1],[.124,2]],
-  [[0,3],[.035,11],[.064,4],[.128,12]],
-  [[0,6],[.037,13],[.064,7],[.128,14]],
-];
-const SWEEP_POSES = [[0,0],[.050,3],[.079,11],[.105,4],[.175,5],[.231,14]];
 const START_TARGETS = [[599,413],[691,313],[769,384],[730,512],[951,408],[404,421]];
 
 export class WideArena {
-  constructor(){ this.reset(); }
+  constructor(stats=STARTER_STATS){ this.stats={...stats};this.reset(); }
 
   reset() {
     this.t=0;
     this.player={x:482,y:431,facing:1,axis:0,phase:0,idle:0,moving:false};
-    this.targets=START_TARGETS.map(([x,y],id)=>({id,x,y,hp:118,fill:118,trail:118,hitAt:-10,deadAt:null,angle:0,power:0}));
+    this.targets=START_TARGETS.map(([x,y],id)=>({id,x,y,hp:118,maxHp:118,fill:118,trail:118,hitAt:-10,deadAt:null,burstAt:null,angle:0,power:0,kick:0}));
     this.action=null;
     this.pending=null;
     this.combo=0;
@@ -42,6 +43,7 @@ export class WideArena {
     this.lastDash=-10;
     this.castCount={basic:0,sweep:0,dash:0};
     this.lastHits=null;
+    this.id=0;
     this.events=[];
   }
 
@@ -58,7 +60,7 @@ export class WideArena {
     if(kind==='dash'&&this.t-this.lastDash<.37)return false;
     const angle=this.aim(point);
     if(this.action) {
-      this.pending={kind,angle,expires:this.t+.23};
+      this.pending={kind,angle,expires:this.t+.30};
       return false;
     }
     this.start(kind,angle);
@@ -72,14 +74,17 @@ export class WideArena {
     p.axis=angle;
     let index=0;
     if(kind==='basic'){
-      index=this.t-this.lastBasic<.48?this.combo:0;
+      index=this.t-this.lastBasic<.82/this.stats.attackSpeed?this.combo:0;
       this.combo=(index+1)%3;
       this.lastBasic=this.t;
     }
     if(kind==='sweep')this.lastSweep=this.t;
     if(kind==='dash')this.lastDash=this.t;
     this.castCount[kind]++;
-    this.action={kind,angle,facing,index,t:0,x:p.x,y:p.y,contacted:false};
+    const spec=kind==='basic'?{...ATTACK.basic,...BASICS[index]}:ATTACK[kind];
+    this.action={kind,angle,facing,index,id:++this.id,t:0,x:p.x,y:p.y,contacted:false,spec,
+      poseHoldUntil:-1,poseHoldAt:0};
+    if(kind==='sweep')this.events.push({type:'charge',kind,index,angle,x:p.x,y:p.y,time:this.t});
     this.events.push({type:'start',kind,index,angle,x:p.x,y:p.y,time:this.t});
   }
 
@@ -97,7 +102,10 @@ export class WideArena {
       p.moving=true;
     }else{
       const length=Math.max(1,Math.hypot(mx,my));
-      const dx=mx/length*315*dt,dy=my/length*315*dt*MAP.depth;
+      const a=this.action;
+      const speedFactor=a?.kind==='basic'?.58:a?.kind==='sweep'?(a.contacted?.62:.46):1;
+      const travelSpeed=this.stats.runSpeed*speedFactor;
+      const dx=mx/length*travelSpeed*dt,dy=my/length*travelSpeed*dt*MAP.depth;
       const oldX=p.x,oldY=p.y;
       p.x=clamp(oldX+dx,103,1177);p.y=clamp(oldY+dy,111,626);
       const travel=Math.hypot(p.x-oldX,(p.y-oldY)/MAP.depth);
@@ -112,8 +120,8 @@ export class WideArena {
 
     if(this.action) {
       const a=this.action;
-      a.t+=dt;
-      const spec=ATTACK[a.kind];
+      a.t+=dt*(a.kind==='basic'?this.stats.attackSpeed:1);
+      const spec=a.spec;
       if(spec&&a.t>=spec.contact){
         if(!a.contacted){
           a.contacted=true;
@@ -136,6 +144,17 @@ export class WideArena {
       }
     }
     for(const m of this.targets){
+      if(m.kick>0 && this.t-m.hitAt>.035) {
+        const travel=m.kick*(1-Math.exp(-18*dt));
+        const [x,y]=offsetPoint(m.x,m.y,m.angle,travel);
+        m.x=clamp(x,78,1202);m.y=clamp(y,105,632);
+        m.kick-=travel;
+      }
+      if(m.deadAt!==null&&m.burstAt===null&&this.t-m.deadAt>=.115){
+        m.burstAt=this.t;
+        m.kick=0;
+        this.events.push({type:'death',kind:m.deathKind,time:this.t,x:m.x,y:m.y,id:m.id,angle:m.angle});
+      }
       m.fill=m.hp+(m.fill-m.hp)*Math.exp(-15*dt);
       if(this.t-m.hitAt>.13)m.trail=m.fill+(m.trail-m.fill)*Math.exp(-8*dt);
     }
@@ -149,19 +168,33 @@ export class WideArena {
       m.hp-=damage;
       m.hitAt=this.t;
       m.angle=Math.atan2((m.y-a.zone.y)/MAP.depth,m.x-a.zone.x);
-      m.power=a.kind==='sweep'?1:.45;
-      if(!m.hp)m.deadAt=this.t;
+      m.power=a.kind==='sweep'?1:.53;
+      m.kick=a.kind==='sweep'?35:18;
+      if(a.hits.size===1){
+        a.poseHoldAt=a.t;
+        a.poseHoldUntil=this.t+(a.kind==='sweep'?.065:.037);
+      }
       this.lastHits.ids.push(m.id);
       this.lastHits.count=a.hits.size;
       this.events.push({type:'hit',kind:a.kind,time:this.t,damage,x:m.x,y:m.y,id:m.id,angle:m.angle});
+      if(!m.hp){
+        m.deadAt=this.t;
+        m.deathKind=a.kind;
+      }
     }
+  }
+
+  poseTime() {
+    const a=this.action;
+    return a&&this.t<a.poseHoldUntil?a.poseHoldAt:a?.t??0;
   }
 
   drawFrame() {
     const a=this.action;
     if(!a)return this.player.moving?{type:'run',index:Math.floor(this.player.phase*8)}:{type:'idle'};
     if(a.kind==='dash')return {type:'run',index:a.t<.09?2:7};
-    const pose=a.kind==='sweep'?SWEEP_POSES:SIMPLE_POSES[a.index];
-    return {type:'attack',index:pose.findLast(([t])=>a.t>=t)[1]};
+    const time=this.poseTime();
+    if(this.player.moving&&time>a.spec.end-.066)return {type:'run',index:Math.floor(this.player.phase*8)};
+    return {type:'attack',index:a.spec.poses.findLast(([t])=>time>=t)[1]};
   }
 }

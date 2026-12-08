@@ -51,60 +51,141 @@ function arcLayer(ctx,e,geometry,color,width){
 }
 
 function drawSlash(ctx,e,t,calm){
-  const age=t-e.time,wide=e.kind==='sweep',life=wide?.48:.215;
+  if(e.kind!=='sweep')return;
+  const age=t-e.time,life=.405;
   if(age<0||age>=life)return;
-  const u=age/life,fade=1-smooth((u-.22)/.78);
+  const u=age/life,fade=1-smooth((u-.16)/.84);
   const h=e.degrees*Math.PI/360;
   const start=e.angle+h,end=e.angle-h;
-  const rear=Math.max(0,(u-.2)*1.12);
-  const lead=Math.min(1,(wide?.66:.73)+u*2.7);
-  ctx.save();
-  ctx.globalAlpha=fade*(calm?.66:1);
-  if(wide){
-    zonePath(ctx,e);ctx.fillStyle='#f3c27b1b';ctx.fill();
-    const p=offsetPoint(e.x,e.y,e.angle,e.radius*.9);
-    if(!calm)glow(ctx,p[0],p[1]-34,126,'#f0bd70',.20*fade);
+  const rear=Math.max(0,(u-.19)*1.04);
+  const lead=Math.min(1,.29+u*4.0);
+  ctx.save();ctx.globalAlpha=fade*(calm?.67:1);
+  const r=sweepReach(e.radius,age);
+  const crest={r,start,end,u0:rear,u1:lead,curve:57};
+  const focus=rimPoint(e,r,start,end,Math.min(.77,lead),49);
+  if(!calm)glow(ctx,focus[0],focus[1],68,'#ffbf62',.31);
+  // A dark edge, warm band and narrow bright core retain their silhouettes against the floor.
+  for(const [color,width]of [['#73402c',27],['#c87938',23],['#ffba54',16],['#fff0ac',7],['#fffaf2',2.2]])
+    arcLayer(ctx,e,crest,color,width*(.56+.44*fade));
+  const upper={...crest,r:r*.92,curve:68,u0:Math.min(lead,rear+.055),u1:Math.max(rear,lead-.045)};
+  const ground={...crest,r:r*.98,curve:7,u0:rear,u1:lead*.94};
+  if(upper.u1>upper.u0){
+    arcLayer(ctx,e,upper,'#e7a15c',6.4*fade);
+    arcLayer(ctx,e,upper,'#fff2c6',2.5*fade);
   }
-  const geometry={r:wide?sweepReach(e.radius,age):e.radius*.92,start,end,u0:rear,u1:lead,curve:wide?48:24};
-  if(age<.15){
-    const sourceBlade={...geometry,r:wide?Math.min(geometry.r*.72,112+age*100):76,curve:40,u0:.04,u1:.65+u*.28};
-    ctx.save();
-    ctx.globalAlpha*=(1-smooth(age/.15))*.9;
-    arcLayer(ctx,e,sourceBlade,'#ba7041',wide?15:9);
-    arcLayer(ctx,e,sourceBlade,'#fff1c7',wide?8:5);
+  if(ground.u1>ground.u0){
+    arcLayer(ctx,e,ground,'#ffcc8577',3*fade);
+    arcLayer(ctx,e,{...ground,r:r*.80,curve:4},'#9fe3d19e',2.1*fade);
+  }
+  for(let i=0;i<(calm?6:16);i++){
+    const f=rear+(lead-rear)*(i/17);
+    const [x,y]=rimPoint(e,r+9+u*32+i%4*4,start,end,f,42);
+    spark(ctx,x+Math.sin(i*43)*14,y+Math.cos(i*29)*10,2.0+i%4*1.3,i%3?'#ffdc9d':'#eeffff');
+  }
+  ctx.restore();
+}
+
+export function paintCharge(ctx,blade,player,progress,t,calm){
+  const g=smooth(progress);
+  const [x,y]=blade.tip;
+  ctx.save();ctx.globalAlpha=.30+.70*g;
+  ellipse(ctx,player.x,player.y,17+17*g,7+7*g,'#f4ca8452',1.2);
+  if(!calm)glow(ctx,x,y,21+g*14,'#ffd481',.61*g);
+  ctx.strokeStyle='#ffcd82';ctx.lineWidth=1.8;ctx.beginPath();
+  ctx.moveTo(blade.root[0],blade.root[1]);ctx.lineTo(x,y);ctx.stroke();
+  spark(ctx,x,y,3+8*g,'#fff5cf');
+  for(let n=0;n<(calm?4:8);n++){
+    const a=n*Math.PI*.25+t*11;
+    const r=(1-g)*33+5+n%3*4;
+    spark(ctx,x+Math.cos(a)*r,y+Math.sin(a)*r*.68,2.2+n%3,'#ffdea0');
+  }
+  ctx.restore();
+}
+
+export function paintBlade(ctx,samples,t,wide,calm){
+  const life=wide?.082:.069;
+  for(let i=1;i<samples.length;i++){
+    const before=samples[i-1],after=samples[i];
+    const alpha=clamp(1-(t-before.time)/life,0,1);
+    const distance=Math.hypot(after.tip[0]-before.tip[0],after.tip[1]-before.tip[1]);
+    if(alpha<=0||distance<.8)continue;
+    const inner=sample=>[
+      sample.root[0]+(sample.tip[0]-sample.root[0])*.36,
+      sample.root[1]+(sample.tip[1]-sample.root[1])*.36,
+    ];
+    ctx.save();ctx.globalAlpha=alpha*(calm?.42:.82);
+    const grad=ctx.createLinearGradient(...after.root,...after.tip);
+    grad.addColorStop(0,'#ae753500');
+    grad.addColorStop(.54,wide?'#d98547bc':'#cce6e298');
+    grad.addColorStop(.81,wide?'#ffcf7f':'#fff1c5');
+    grad.addColorStop(1,'#fffcef');
+    polygon(ctx,[inner(before),before.tip,after.tip,inner(after)],grad);
+    ctx.strokeStyle='#fff9df';ctx.lineWidth=wide?2.45:1.65;
+    ctx.beginPath();ctx.moveTo(...before.tip);ctx.lineTo(...after.tip);ctx.stroke();
     ctx.restore();
   }
-  for(const [color,width]of [['#78503c',wide?22:11],['#e7a545',wide?17:8],['#ffe292',wide?11:5],['#fff9db',wide?4.4:2.1]]){
-    arcLayer(ctx,e,geometry,color,width*fade);
+  const last=samples.at(-1);
+  if(last&&t-last.time<.023){
+    ctx.save();ctx.globalAlpha=.76;
+    spark(ctx,last.tip[0],last.tip[1],wide?6.5:4.0,'#fff5d3');
+    ctx.restore();
   }
-  if(wide){
-    arcLayer(ctx,e,{...geometry,r:geometry.r*.89,curve:31,u0:rear*.86,u1:lead*.93},'#ffedb6',4.2*fade);
-    arcLayer(ctx,e,{...geometry,r:geometry.r*.99,curve:6,u0:Math.max(.05,rear-.12),u1:lead},'#e4b783',3.2*fade);
-    for(let i=0;i<(calm?7:15);i++){
-      const f=clamp(lead*i/15-.01,0,1);
-      const [x,y]=rimPoint(e,geometry.r+i%4*10+u*20,start,end,f,40);
-      spark(ctx,x+Math.sin(i*39.2)*12,y+Math.cos(i*59.7)*11,2.1+i%4*1.4,'#ffe7b4');
-    }
-  }
+}
+
+export function paintBladeEdge(ctx,blade,wide,calm){
+  const [rx,ry]=blade.root,[x,y]=blade.tip;
+  const dx=x-rx,dy=y-ry;
+  if(!calm)glow(ctx,x,y,wide?24:14,wide?'#ffce80':'#ffffdd',wide?.41:.31);
+  ctx.save();
+  ctx.beginPath();ctx.moveTo(rx+dx*.41,ry+dy*.41);ctx.lineTo(x,y);
+  ctx.strokeStyle=wide?'#ffe39f':'#fff4c9';
+  ctx.lineWidth=wide?3.2:2.0;ctx.lineCap='round';ctx.stroke();
   ctx.restore();
 }
 
 function drawHit(ctx,e,t,calm) {
-  const age=t-e.time,u=clamp(age/.32,0,1);
-  if(u>=1)return;
-  const y=e.y-29;
+  const age=t-e.time,u=age/.34;
+  if(age<0||u>=1)return;
+  const y=e.y-29,wide=e.kind==='sweep',power=wide?1.28:1;
   ctx.save();ctx.globalAlpha=(1-u)**1.55;
-  if(!calm)glow(ctx,e.x,y,33,'#ffce87',.38);
-  if(u<.48)spark(ctx,e.x,y,(e.kind==='sweep'?27:18)*(1-u),'#fff4d8');
-  for(let i=0;i<(calm?5:11);i++){
-    const angle=e.angle+Math.sin(i*27)*1.76;
-    const dist=8+u*(31+(i%4)*13);
-    const x=e.x+Math.cos(angle)*dist,py=y+Math.sin(angle)*dist*.75;
-    spark(ctx,x,py,2+i%3*1.5,'#ffd18a');
+  if(!calm)glow(ctx,e.x,y,wide?43:29,'#ffce87',.43);
+  if(u<.28){
+    const r=(wide?28:19)*(1-u);
+    spark(ctx,e.x,y,r,'#fff7e0');
+    spark(ctx,e.x,y,r*.66,'#ffffff');
+  }
+  for(let i=0;i<(calm?5:14);i++){
+    const angle=e.angle+Math.sin(i*29)*1.43;
+    const reach=(20+(i%6)*12)*power;
+    const d=5+smooth(u)*reach;
+    const x=e.x+Math.cos(angle)*d,py=y+Math.sin(angle)*d*.76+u*u*21;
+    const long=(1-u)*(6+i%3*3),ax=Math.cos(angle)*long,ay=Math.sin(angle)*long*.70;
+    polygon(ctx,[[x+ax,py+ay],[x-ay*.23,py+ax*.23],[x-ax,py-ay],
+      [x+ay*.23,py-ax*.23]],i%5?'#ffe0a3':'#fff9de');
   }
   ctx.restore();
 }
 
+function drawDeath(ctx,e,t,calm){
+  const age=t-e.time,u=age/.50;
+  if(age<0||u>=1)return;
+  const y=e.y-21,burst=smooth(u);
+  ctx.save();ctx.globalAlpha=(1-u)**1.48;
+  if(!calm)glow(ctx,e.x,y,63,'#a1f4f4',.42*(1-u));
+  ellipse(ctx,e.x,e.y,radius(u),radius(u)*.42,'#a9f8eb',2.5*(1-u)+.4);
+  if(u<.24)spark(ctx,e.x,y,27*(1-u),'#e4ffff');
+  for(let i=0;i<(calm?9:20);i++){
+    const a=i*2.3998;
+    const travel=(34+i%6*11)*burst;
+    const x=e.x+Math.cos(a)*travel,py=y+Math.sin(a)*travel*.69-37*Math.sin(u*2.25)+13*u*u;
+    const size=(3+i%5)*(.60+.40*(1-u));
+    const color=['#87e2e5','#c3ffeb','#489fb6','#ffe6b2'][i%4];
+    if(i%4===0)spark(ctx,x,py,size*1.6,color);
+    else ellipse(ctx,x,py,size,size*.79,color);
+  }
+  ctx.restore();
+}
+function radius(u){return 11+68*smooth(u)}
 function drawDash(ctx,e,t,calm){
   const age=t-e.time,u=clamp(age/.38,0,1);
   if(u>=1)return;
@@ -121,6 +202,7 @@ export function paintSparks(ctx,effects,t,calm){
   for(const e of effects){
     if(e.type==='slash')drawSlash(ctx,e,t,calm);
     if(e.type==='hit')drawHit(ctx,e,t,calm);
+    if(e.type==='death')drawDeath(ctx,e,t,calm);
     if(e.type==='start'&&e.kind==='dash')drawDash(ctx,e,t,calm);
   }
 }

@@ -1,5 +1,5 @@
 import { WideArena, ATTACK, smooth, clamp, offsetPoint } from './sim.mjs';
-import { paintSparks, paintNumbers, zonePath, ellipse } from './effects.mjs';
+import { paintSparks, paintNumbers, zonePath, ellipse, paintCharge, paintBlade, paintBladeEdge } from './effects.mjs';
 
 const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d');
 const world=new WideArena(),images={};
@@ -17,13 +17,22 @@ const poses=[
   [32,547,473,464,218,998,.208], [581,513,345,490,738,991,.208],
   [27,1030,480,491,204,1505,.208], [540,1040,393,475,736,1503,.208],
 ];
+// Hilt and tip markers in the source sprites. Preserve the rig anchor used by drawHero.
+const swordMarks=[
+  [104,232,36,309],[698,225,824,217],[1068,291,1171,372],
+  [219,741,331,807],[698,574,806,483],[948,509,1077,399],
+  [118,875,37,956],[684,1132,812,1226],[956,1095,1054,1167],
+  [122,340,125,500],[724,332,927,339],
+  [302,837,493,849],[788,700,844,519],[357,1183,494,1103],[661,1310,784,1447],
+];
 const pressed=new Set();
 let pointer=[0,0],cursor=null,mouseHeld=false,ready=false,audio=null;
-let last=null,acc=0,effects=[],auto=null,shakeAt=-20;
+let last=null,acc=0,effects=[],auto=null,shakeAt=-20,shakeStrength=0;
+let bladeSamples=[],bladeAction=0,lastImpactSound=-20;
 calm.checked=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function reset(){
-  world.reset();effects=[];auto=null;pressed.clear();mouseHeld=false;pointer=[0,0];cursor=null;shakeAt=-20;acc=0;
+  world.reset();effects=[];bladeSamples=[];bladeAction=0;lastImpactSound=-20;auto=null;pressed.clear();mouseHeld=false;pointer=[0,0];cursor=null;shakeAt=-20;acc=0;
 }
 
 function unlockAudio(){
@@ -36,7 +45,20 @@ function unlockAudio(){
 
 function cue(kind,hit=false){
   if(!sound.checked||audio?.state!=='running')return;
-  const start=audio.currentTime,wide=kind==='sweep',duration=hit?(wide?.155:.10):wide?.17:.105;
+  const start=audio.currentTime;
+  if(kind==='death'||kind==='charge'){
+    const pop=kind==='death',duration=pop?.18:.235;
+    const tone=audio.createOscillator(),level=audio.createGain();
+    tone.type=pop?'sine':'triangle';
+    tone.frequency.setValueAtTime(pop?352:166,start);
+    tone.frequency.exponentialRampToValueAtTime(pop?54:485,start+duration);
+    level.gain.setValueAtTime(.001,start);
+    level.gain.linearRampToValueAtTime(pop?.195:.065,start+(pop?.009:.14));
+    level.gain.exponentialRampToValueAtTime(.001,start+duration);
+    tone.connect(level).connect(audio.destination);tone.start(start);tone.stop(start+duration);
+    return;
+  }
+  const wide=kind==='sweep',duration=hit?(wide?.155:.10):wide?.17:.105;
   const soundBuffer=audio.createBuffer(1,Math.ceil(audio.sampleRate*duration),audio.sampleRate);
   const waves=soundBuffer.getChannelData(0);
   for(let i=0;i<waves.length;i++)waves[i]=Math.random()*2-1;
@@ -97,22 +119,25 @@ addEventListener('keyup',event=>pressed.delete(event.key.toLowerCase()));
 addEventListener('blur',()=>{pressed.clear();pointer=[0,0];mouseHeld=false});
 
 const demoActions=[
-  [.43,'basic',603,413],[.62,'basic',603,413],[.80,'basic',603,413],
-  [1.035,'sweep',845,417],[1.38,'basic',685,482],[1.58,'dash',885,577],
-  [2.65,'sweep',695,407],
+  [.30,'basic',600,413],[.76,'basic',619,410],[1.23,'basic',633,407],
+  [1.77,'sweep',854,421],[2.43,'basic',732,507],[2.98,'dash',910,561],
+  [4.18,'sweep',720,387],
 ];
-function beginDemo(){auto={index:0}}
+function beginDemo(){
+  auto={index:0};
+  Object.assign(world.targets[0],{hp:84,maxHp:84,fill:84,trail:84});
+}
 function control(){
   if(auto){
     const next=demoActions[auto.index];
     if(next&&world.t>=next[0]){world.request(next[1],{x:next[2],y:next[3]});auto.index++;}
-    if(world.t>3.65)auto=null;
+    if(world.t>5.35)auto=null;
     const t=world.t;
-    if(t>.23&&t<.43)return [.64,-.38,false];
-    if(t>.45&&t<.82)return [.10,.36,false];
-    if(t>.96&&t<1.42)return [.74,.12,false];
-    if(t>1.8&&t<2.18)return [.42,-.62,false];
-    if(t>2.48&&t<2.84)return [-.26,-.37,false];
+    if(t>.30&&t<.76)return [.43,-.12,false];
+    if(t>.76&&t<1.32)return [.37,.04,false];
+    if(t>1.77&&t<2.41)return [.62,.12,false];
+    if(t>3.27&&t<3.63)return [.32,-.46,false];
+    if(t>4.11&&t<4.56)return [-.32,-.37,false];
     return [0,0,false];
   }
   let [x,y]=pointer;
@@ -154,28 +179,58 @@ function drawHero(){
   ctx.restore();
 }
 
+function currentBlade(index){
+  const p=world.player;
+  const [, , , ,px,py,s=.25]=poses[index];
+  const [rx,ry,tx,ty]=swordMarks[index];
+  return {
+    root:[p.x+(rx-px)*s*p.facing,p.y+(ry-py)*s],
+    tip:[p.x+(tx-px)*s*p.facing,p.y+(ty-py)*s],
+  };
+}
+
+function captureBlade(){
+  const a=world.action;
+  if(!a||a.kind==='dash'||a.id!==bladeAction){
+    bladeSamples=[];
+    bladeAction=a?.id??0;
+  }
+  if(!a?.spec||world.poseTime()<a.spec.activeFrom||world.poseTime()>a.spec.activeTo){
+    bladeSamples=[];
+    return;
+  }
+  const frame=world.drawFrame();
+  if(frame.type!=='attack'){bladeSamples=[];return;}
+  bladeSamples.push({...currentBlade(frame.index),time:world.t});
+  bladeSamples=bladeSamples.filter(point=>world.t-point.time<.085);
+}
+
 function monsterTransform(m){
   const age=world.t-m.hitAt;
-  const u=clamp(age/.28,0,1),hop=Math.sin(u*Math.PI)*(1-u)*m.power;
-  const [x,y]=offsetPoint(m.x,m.y,m.angle,19*hop);
+  const u=clamp((age-.031)/.27,0,1),hop=Math.sin(u*Math.PI)*(1-u)*m.power;
   const death=m.deadAt===null?0:world.t-m.deadAt;
-  return {x,y,age,hop,death,fade:1-smooth((death-.32)/.42)};
+  const fade=1-smooth((death-.103)/.120);
+  return {x:m.x,y:m.y,age,hop,death,fade};
 }
 
 function drawMonster(m,f){
+  if(f.fade<=0)return;
   ctx.save();ctx.globalAlpha=f.fade;ctx.translate(f.x,f.y);
-  ctx.scale((f.x-world.player.x>0?1:-1)*(1+f.hop*.21),1-f.hop*.20-Math.min(.2,f.death*.26));
-  if(f.age<.040&&!calm.checked)ctx.filter='brightness(0) invert(1)';
+  const squash=f.death>0?1-smooth(f.death/.13)*.64:1;
+  const widen=f.death>0?1+smooth(f.death/.13)*.24:1;
+  ctx.rotate(Math.cos(m.angle)*f.hop*.19);
+  ctx.scale((f.x-world.player.x>0?1:-1)*(1+f.hop*.24)*widen,Math.max(.31,1-f.hop*.19)*squash);
+  if(f.age<.047)ctx.filter=calm.checked?'brightness(1.3)':'brightness(0) invert(1)';
   ctx.drawImage(images.slime,-40,-73,80,80);ctx.restore();
 }
 
 function bar(m,f){
   const x=f.x-29,y=f.y-81;
-  ctx.save();ctx.globalAlpha=f.fade;
+  ctx.save();ctx.globalAlpha=1-smooth((f.death-.29)/.22);
   ctx.fillStyle='#132832';ctx.beginPath();ctx.roundRect(x-2,y-2,62,9,3);ctx.fill();
   ctx.fillStyle='#bd685e';ctx.fillRect(x,y,58,5);
-  ctx.fillStyle='#edb971';ctx.fillRect(x,y,58*m.trail/118,5);
-  ctx.fillStyle='#a5db8b';ctx.fillRect(x,y,58*m.fill/118,5);
+  ctx.fillStyle='#edb971';ctx.fillRect(x,y,58*m.trail/m.maxHp,5);
+  ctx.fillStyle='#a5db8b';ctx.fillRect(x,y,58*m.fill/m.maxHp,5);
   ctx.restore();
 }
 function floorMark(x,y,size,color){
@@ -197,7 +252,7 @@ function render(){
   // Only the local scene reacts. Simulation time, inputs, and movement do not stop.
   ctx.save();
   if(!calm.checked){
-    const force=2.6*Math.max(0,1-(world.t-shakeAt)/.13)**2;
+    const force=shakeStrength*Math.max(0,1-(world.t-shakeAt)/.16)**2;
     ctx.translate(Math.sin(world.t*96)*force,Math.cos(world.t*106)*force*.48);
   }
   outline();
@@ -209,14 +264,20 @@ function render(){
     shadow(f.x,f.y,61,14,f.fade);
   }
   for(const [m,f] of mobs)if(f.y<=p.y)drawMonster(m,f);
+  paintBlade(ctx,bladeSamples,world.t,world.action?.kind==='sweep',calm.checked);
   drawHero();
+  const a=world.action,frame=world.drawFrame();
+  if(bladeSamples.length)paintBladeEdge(ctx,bladeSamples.at(-1),a?.kind==='sweep',calm.checked);
+  if(a?.kind==='sweep'&&!a.contacted&&frame.type==='attack')
+    paintCharge(ctx,currentBlade(frame.index),p,a.t/a.spec.contact,world.t,calm.checked);
   for(const [m,f] of mobs)if(f.y>p.y)drawMonster(m,f);
   paintSparks(ctx,effects,world.t,calm.checked);
   for(const [m,f] of mobs)bar(m,f);
   paintNumbers(ctx,effects,world.t);
   ctx.restore();
   const hit=world.lastHits;
-  const text=hit?(hit.kind==='sweep'?'ดาบกวาด':'ฟันปกติ')+' · โดน '+hit.count+' ตัว':
+  const text=world.action?.kind==='sweep'&&!world.action.contacted?'ดาบกวาด · กำลังรวบแรง':
+    hit?(hit.kind==='sweep'?'ดาบกวาด':'ฟันปกติ')+' · โดน '+hit.count+' ตัว':
     'กดท่าโจมตีระหว่างวิ่งได้ ลองเปิดวงโดนเพื่อเทียบระยะ';
   if(readout.textContent!==text)readout.textContent=text;
 }
@@ -226,13 +287,19 @@ function step(timestamp){
   last=timestamp;acc+=dt;
   while(acc>=1/120){
     world.step(1/120,...control(),cursor);
+    captureBlade();
     let strike=null;
     for(const e of world.events.splice(0)){
       if(e.type!=='start'||e.kind==='dash')effects.push(e);
+      if(e.type==='charge')cue('charge');
       if(e.type==='slash'||(e.type==='start'&&e.kind==='dash'))cue(e.kind);
       if(e.type==='hit')strike=e.kind;
+      if(e.type==='death')cue('death');
     }
-    if(strike){cue(strike,true);if(strike==='sweep')shakeAt=world.t;}
+    if(strike){
+      if(world.t-lastImpactSound>.047){cue(strike,true);lastImpactSound=world.t;}
+      shakeAt=world.t;shakeStrength=strike==='sweep'?3.2:1.7;
+    }
     acc-=1/120;
   }
   effects=effects.filter(e=>world.t-e.time<.76);
