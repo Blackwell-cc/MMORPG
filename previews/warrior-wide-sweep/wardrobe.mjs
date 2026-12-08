@@ -8,6 +8,10 @@ export const WARDROBE={
 };
 
 const UNDERCLOTH={shirt:2,pants:2,hat:0,shield:2};
+// Shared cap-local coverage follows the brim. Hair below it stays visible.
+const CAP_CROWN_COVER=new Path2D(
+  'M -1.10 -1.25 H 1.10 V .03 Q .78 .065 .58 .012 Q .38 .062 .135 .102 Q -.24 .152 -.53 .075 Q -.78 .01 -1.10 .03 Z',
+);
 const CLOTH_PALETTES={
   shirt:[[43,21,25],[151,60,54],[248,178,131]],
   pants:[[18,40,37],[52,94,72],[178,193,139]],
@@ -65,8 +69,15 @@ function buildPlate(image,rect,fit,mount){
   const cuts=Array.from({length:4},()=>makeSurface(w,h));
   const pixels=cuts.map(([,cutCtx])=>cutCtx.createImageData(w,h));
   const input=source.data;
-  const [blade,bladeCtx]=makeSurface(w,h);
-  const foreground=bladeCtx.createImageData(w,h);
+  let headFront;
+  if(fit.headFront){
+    const [foreground,frontCtx]=makeSurface(w,h);
+    frontCtx.translate(-x,-y);
+    polygonPath(frontCtx,fit.headFront);
+    frontCtx.clip();
+    frontCtx.drawImage(image,x,y,w,h,x,y,w,h);
+    headFront=foreground;
+  }
   for(let i=0;i<input.length;i+=4){
     const r=input[i],g=input[i+1],b=input[i+2],a=input[i+3];
     if(!a)continue;
@@ -75,8 +86,7 @@ function buildPlate(image,rect,fit,mount){
     const cloth=r>82&&r-g>=10&&g-b>=6&&g>=r*.69&&r-g<54;
     let layer=0;
     if(sword[i+3]>96){
-      const brass=r>126&&g>.65*r&&b<.78*g;
-      if(steel||brass)copyPixel(foreground.data,input,i);
+      layer=0;
     }else if(shield[i+3]>84&&hand[i+3]<130&&!blue&&!(cloth&&pants[i+3]>128)){
       layer=3;
     }else if(shirt[i+3]>108&&(blue||steel)){
@@ -87,9 +97,8 @@ function buildPlate(image,rect,fit,mount){
     copyPixel(pixels[layer].data,input,i);
   }
   for(const [index,[,cutCtx]] of cuts.entries())cutCtx.putImageData(pixels[index],0,0);
-  bladeCtx.putImageData(foreground,0,0);
   const [[body],[top],[legs],[offHand]]=cuts;
-  return {surface,context,body,top,legs,offHand,rect,fit,blade,variants:new Map(),signature:null};
+  return {surface,context,body,top,legs,offHand,rect,fit,headFront,variants:new Map(),signature:null};
 }
 
 function copyPixel(to,from,i){
@@ -151,7 +160,7 @@ function colorLayer(plate,name,choice){
 
 // Compose the clean base with independent pieces. Empty off-hand leaves no shield layer.
 function composePlate(plate,gear){
-  const signature=gear.shirt+3*gear.pants+9*gear.shield;
+  const signature=gear.shirt+3*gear.pants+9*gear.shield+27*gear.hat;
   if(plate.signature===signature)return plate.surface;
   const {context,surface}=plate;
   context.clearRect(0,0,surface.width,surface.height);
@@ -159,6 +168,15 @@ function composePlate(plate,gear){
   context.drawImage(colorLayer(plate,'top',gear.shirt),0,0);
   context.drawImage(colorLayer(plate,'legs',gear.pants),0,0);
   if(gear.shield!==2)context.drawImage(colorLayer(plate,'offHand',gear.shield),0,0);
+  if(gear.hat){
+    // Clear the crown only on this cached character plate, before its hat is drawn.
+    context.save();
+    context.translate(-plate.rect[0],-plate.rect[1]);
+    transformHeadwear(context,plate.fit.head,0);
+    context.globalCompositeOperation='destination-out';
+    context.fill(CAP_CROWN_COVER);
+    context.restore();
+  }
   plate.signature=signature;
   return surface;
 }
@@ -174,11 +192,15 @@ function pathFill(ctx,commands,style,edge='#29232a',w=.022){
   }
 }
 
-function drawCap(ctx,[x,y,width,angle],dy){
-  ctx.save();
+function transformHeadwear(ctx,[x,y,width,angle],dy){
   ctx.translate(x,y+dy);
   ctx.rotate(angle);
   ctx.scale(width,width);
+}
+
+function drawCap(ctx,head,dy){
+  ctx.save();
+  transformHeadwear(ctx,head,dy);
   ctx.lineJoin='round';
   const crown=ctx.createLinearGradient(-.26,-.48,.22,.04);
   crown.addColorStop(0,'#9cbd9a');
@@ -239,7 +261,7 @@ export function makeWardrobeRenderer(images,poses,combatMounts,idleMount,runMoun
     }else ctx.drawImage(surface,plate.rect[0],plate.rect[1]);
     if(gear.hat){
       drawCap(ctx,plate.fit.head,dy);
-      if(frame.type==='attack')ctx.drawImage(plate.blade,plate.rect[0],plate.rect[1]);
+      if(plate.headFront)ctx.drawImage(plate.headFront,plate.rect[0],plate.rect[1]);
     }
   };
 }
