@@ -55,6 +55,29 @@ assert.ok(death.time>world.targets[0].hitAt,'The burst follows the last hit');
 world.request('basic',{x:650,y});
 run(world,.52);
 assert.equal(world.events.filter(e=>e.type==='death').length,1);
+assert.deepEqual(world.drop,{id:'azure',x:death.x,y:death.y});
+assert.equal(world.equip('azure'),false);
+assert.equal(world.pickUp(),false,'Loot is out of reach');
+world.player.x=death.x-30;
+world.player.y=death.y;
+assert.equal(world.pickUp(),true);
+assert.equal(world.pickUp(),false,'A drop is collected once');
+assert.equal(world.equipment.mainHand,'iron','Pickup keeps the current weapon equipped');
+assert.equal(world.equip('azure'),true);
+assert.equal(world.equipment.mainHand,'azure');
+assert.equal(world.equip('iron'),true);
+
+function attackWith(item) {
+  const arena=new WideArena();
+  arena.inventory.add(item);
+  arena.equip(item);
+  arena.request('basic');
+  run(arena,.50);
+  arena.request('sweep');
+  run(arena,.65);
+  return arena.events;
+}
+assert.deepEqual(attackWith('iron'),attackWith('azure'),'Changing weapon leaves combat rules unchanged');
 
 world.reset();
 run(world,.51,0,0,true);
@@ -64,4 +87,4 @@ run(quicker,.51,0,0,true);
 assert.equal(quicker.castCount.basic,2);
 run(quicker,.14,0,0,true);
 assert.equal(quicker.castCount.basic,3,'Stat advances the next action timing');
-console.log('PASS charge, wave, beginner speed, slower movement, pose-only freeze, recoil, death burst and queued attacks.');
+console.log('PASS charge, wave, beginner speed, slower movement, pose-only freeze, recoil, death burst, loot pickup, equipment swaps, and queued attacks.');

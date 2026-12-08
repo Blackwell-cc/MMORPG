@@ -1,3 +1,5 @@
+import { ITEMS } from './equipment.mjs';
+
 export const MAP = { width: 1280, height: 720, depth: .66 };
 export const STARTER_STATS = {attackSpeed: 1, runSpeed: 315};
 const BASICS = [
@@ -38,6 +40,9 @@ export class WideArena {
     this.targets=START_TARGETS.map(([x,y],id)=>({id,x,y,hp:118,maxHp:118,fill:118,trail:118,hitAt:-10,deadAt:null,burstAt:null,angle:0,power:0,kick:0}));
     this.action=null;
     this.pending=null;
+    this.inventory=new Set(['iron']);
+    this.equipment={mainHand:'iron'};
+    this.drop=null;
     this.combo=0;
     this.lastBasic=-10;
     this.lastSweep=-10;
@@ -46,6 +51,24 @@ export class WideArena {
     this.lastHits=null;
     this.id=0;
     this.events=[];
+  }
+
+  canPickUp() {
+    const item=this.drop;
+    return Boolean(item&&Math.hypot(item.x-this.player.x,(item.y-this.player.y)/MAP.depth)<=105);
+  }
+
+  pickUp() {
+    if(!this.canPickUp())return false;
+    this.inventory.add(this.drop.id);
+    this.drop=null;
+    return true;
+  }
+
+  equip(id) {
+    if(!this.inventory.has(id))return false;
+    this.equipment[ITEMS[id].slot]=id;
+    return true;
   }
 
   aim(point=null) {
@@ -155,6 +178,7 @@ export class WideArena {
         m.burstAt=this.t;
         m.kick=0;
         this.events.push({type:'death',kind:m.deathKind,time:this.t,x:m.x,y:m.y,id:m.id,angle:m.angle});
+        if(!this.drop&&!this.inventory.has('azure'))this.drop={id:'azure',x:m.x,y:m.y};
       }
       m.fill=m.hp+(m.fill-m.hp)*Math.exp(-15*dt);
       if(this.t-m.hitAt>.13)m.trail=m.fill+(m.trail-m.fill)*Math.exp(-8*dt);

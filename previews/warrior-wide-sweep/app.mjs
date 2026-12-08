@@ -1,13 +1,17 @@
 import { WideArena, ATTACK, smooth, clamp, offsetPoint } from './sim.mjs';
+import { ITEMS, drawWeaponBlade, drawItemIcon, weaponTip } from './equipment.mjs';
 import { paintSparks, paintNumbers, zonePath, ellipse, paintCharge, paintBlade, paintBladeEdge } from './effects.mjs';
 
-const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d');
+const canvas=document.querySelector('#arena'),ctx=canvas.getContext('2d');
 const world=new WideArena(),images={};
 const readout=document.querySelector('#status');
 const speed=document.querySelector('#speed');
 const sound=document.querySelector('#sound');
 const calm=document.querySelector('#calm');
 const zoneToggle=document.querySelector('#zone');
+const bagStatus=document.querySelector('#bag-status');
+const pickUpButton=document.querySelector('#pickup');
+const itemButtons=[...document.querySelectorAll('[data-item]')];
 const moves={a:[-1,0],d:[1,0],w:[0,-1],s:[0,1],arrowleft:[-1,0],arrowright:[1,0],arrowup:[0,-1],arrowdown:[0,1]};
 const poses=[
   [12,9,366,381,191,386], [440,10,399,379,588,379], [862,10,328,377,998,376],
@@ -25,6 +29,16 @@ const swordMarks=[
   [122,340,125,500],[724,332,927,339],
   [302,837,493,849],[788,700,844,519],[357,1183,494,1103],[661,1310,784,1447],
 ];
+// Guard, tip, and blade half width measured in each approved source pose.
+const combatMounts=[
+  [97,240,38,309,13], [707,222,823,218,14], [1082,307,1171,372,14],
+  [246,764,329,805,14], [722,550,807,483,14], [974,471,1077,399,14],
+  [118,891,38,955,15], [708,1167,812,1226,17], [982,1113,1054,1167,13],
+  [126,367,125,500,17], [746,330,927,340,23], [328,846,493,849,19],
+  [800,659,844,521,18], [380,1167,494,1103,16], [687,1348,784,1447,21],
+];
+const idleMount=[88,324,165,379,13];
+const runMount=[97,312,150,367,11];
 const pressed=new Set();
 let pointer=[0,0],cursor=null,mouseHeld=false,ready=false,audio=null;
 let last=null,acc=0,effects=[],auto=null,shakeAt=-20,shakeStrength=0;
@@ -34,6 +48,40 @@ calm.checked=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function reset(){
   world.reset();effects=[];bladeSamples=[];bladeAction=0;lastImpactSound=-20;auto=null;pressed.clear();mouseHeld=false;pointer=[0,0];cursor=null;shakeAt=-20;acc=0;
 }
+
+function updateBag(){
+  const item=world.equipment.mainHand;
+  for(const button of itemButtons){
+    const id=button.dataset.item,owned=world.inventory.has(id);
+    if(button.disabled===owned)button.disabled=!owned;
+    const pressedState=String(id===item);
+    if(button.getAttribute('aria-pressed')!==pressedState)button.setAttribute('aria-pressed',pressedState);
+    const label=button.querySelector('small'),text=id===item?'สวมอยู่':owned?'กดเพื่อสวม':'ยังไม่ได้เก็บ';
+    if(label.textContent!==text)label.textContent=text;
+  }
+  pickUpButton.disabled=!world.canPickUp();
+  const hint=world.inventory.has('azure')?'เลือกดาบในกระเป๋าเพื่อสลับ':
+    world.canPickUp()?'กด E เพื่อเก็บดาบผลึกคราม':
+    world.drop?'วิ่งเข้าใกล้ดาบสีคราม':'ปราบสไลม์ตัวแรกเพื่อให้ดาบผลึกครามดรอป';
+  if(bagStatus.textContent!==hint)bagStatus.textContent=hint;
+}
+
+function collectDrop(){
+  if(!ready||!world.pickUp())return;
+  updateBag();
+}
+
+for(const button of itemButtons){
+  const id=button.dataset.item;
+  const icon=button.querySelector('canvas');
+  drawItemIcon(icon.getContext('2d'),id,24,24,27);
+  button.onclick=()=>{
+    if(!ready||world.equipment.mainHand===id||!world.equip(id))return;
+    bladeSamples=[];
+    updateBag();
+  };
+}
+pickUpButton.onclick=collectDrop;
 
 function unlockAudio(){
   if(!sound.checked)return;
@@ -111,6 +159,7 @@ addEventListener('keydown',event=>{
   const key=event.key.toLowerCase();
   if(moves[key]||key==='j'){event.preventDefault();auto=null;pressed.add(key);}
   if(event.repeat)return;
+  if(key==='e'){event.preventDefault();collectDrop();}
   if(key==='j')command('basic');
   if(key==='2')command('sweep');
   if(key==='q')command('dash');
@@ -152,7 +201,10 @@ function shadow(x,y,w,h,alpha=1){
 }
 function drawRun(p,index,alpha=1){
   ctx.save();ctx.translate(p.x,p.y);ctx.scale(.228*p.facing,.228);ctx.globalAlpha=alpha;
-  ctx.drawImage(images.run,index%4*424,Math.floor(index/4)*512,424,512,-212,-460,424,512);ctx.restore();
+  ctx.translate(-212,-460);
+  ctx.drawImage(images.run,index%4*424,Math.floor(index/4)*512,424,512,0,0,424,512);
+  drawWeaponBlade(ctx,world.equipment.mainHand,runMount);
+  ctx.restore();
 }
 function drawHero(){
   const p=world.player,frame=world.drawFrame();
@@ -168,13 +220,20 @@ function drawHero(){
   ctx.save();ctx.translate(p.x,p.y);ctx.scale(p.facing,1);
   if(frame.type==='attack'){
     const [x,y,w,h,px,py,s=.25]=poses[frame.index];
-    ctx.drawImage(frame.index>=9?images.between:images.combo,x,y,w,h,(x-px)*s,(y-py)*s,w*s,h*s);
+    ctx.scale(s,s);
+    ctx.translate(-px,-py);
+    ctx.drawImage(frame.index>=9?images.between:images.combo,x,y,w,h,x,y,w,h);
+    drawWeaponBlade(ctx,world.equipment.mainHand,combatMounts[frame.index]);
   }else{
     ctx.scale(.228,.228);
+    ctx.translate(-176,-460);
     const dy=-2.4*(.5-.5*Math.cos(p.idle*Math.PI*2/3.7));
-    ctx.drawImage(images.idle,0,0,352,218,-176,-460+dy,352,218);
-    ctx.drawImage(images.idle,0,218,352,182,-176,-242+dy,352,182-dy);
-    ctx.drawImage(images.idle,0,400,352,112,-176,-60,352,112);
+    ctx.drawImage(images.idle,0,0,352,218,0,dy,352,218);
+    ctx.drawImage(images.idle,0,218,352,182,0,218+dy,352,182-dy);
+    ctx.drawImage(images.idle,0,400,352,112,0,400,352,112);
+    const [rx,ry,tx,ty,w]=idleMount;
+    const breath=y=>y+dy*(400-y)/182;
+    drawWeaponBlade(ctx,world.equipment.mainHand,[rx,breath(ry),tx,breath(ty),w]);
   }
   ctx.restore();
 }
@@ -182,7 +241,9 @@ function drawHero(){
 function currentBlade(index){
   const p=world.player;
   const [, , , ,px,py,s=.25]=poses[index];
-  const [rx,ry,tx,ty]=swordMarks[index];
+  const item=world.equipment.mainHand;
+  const [rx,ry,tx,ty]=item==='iron'?swordMarks[index]:
+    [...combatMounts[index].slice(0,2),...weaponTip(item,combatMounts[index])];
   return {
     root:[p.x+(rx-px)*s*p.facing,p.y+(ry-py)*s],
     tip:[p.x+(tx-px)*s*p.facing,p.y+(ty-py)*s],
@@ -237,6 +298,26 @@ function floorMark(x,y,size,color){
   ellipse(ctx,x,y,size,size*.47,color+'98',1.4);
 }
 
+function drawDrop(){
+  const item=world.drop;
+  if(!item)return;
+  const {x,y,id}=item,near=world.canPickUp();
+  ellipse(ctx,x,y,18,8,'#182f44b8');
+  ellipse(ctx,x,y,18,8,near?'#ebfeff':'#90edfbbb',1.6);
+  drawItemIcon(ctx,id,x,y-18,23);
+  ctx.save();
+  ctx.textAlign='center';
+  ctx.font='700 16px "Leelawadee UI", "Segoe UI", sans-serif';
+  ctx.lineJoin='round';
+  ctx.lineWidth=5;
+  ctx.strokeStyle='#173043';
+  ctx.fillStyle='#caf9ff';
+  const label=near?'E · เก็บดาบ':ITEMS[id].name;
+  ctx.strokeText(label,x,y-38);
+  ctx.fillText(label,x,y-38);
+  ctx.restore();
+}
+
 function outline(){
   if(!zoneToggle.checked)return;
   const latest=effects.findLast(e=>e.type==='slash'&&e.kind==='sweep');
@@ -272,6 +353,7 @@ function render(){
   for(const [m,f] of mobs)if(f.y>p.y)drawMonster(m,f);
   paintSparks(ctx,effects,world.t,calm.checked,images.slime);
   for(const [m,f] of mobs)if(f.visible)bar(m,f);
+  drawDrop();
   paintNumbers(ctx,effects,world.t);
   ctx.restore();
   const hit=world.lastHits;
@@ -279,6 +361,7 @@ function render(){
     hit?(hit.kind==='sweep'?'ดาบกวาด':'ฟันปกติ')+' · โดน '+hit.count+' ตัว':
     'กดท่าโจมตีระหว่างวิ่งได้ ลองเปิดวงโดนเพื่อเทียบระยะ';
   if(readout.textContent!==text)readout.textContent=text;
+  updateBag();
 }
 
 function step(timestamp){
