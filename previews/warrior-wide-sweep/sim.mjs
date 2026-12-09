@@ -2,7 +2,7 @@ import { ITEMS } from './equipment.mjs';
 
 export const MAP = { width: 1280, height: 720, depth: .66 };
 const BOUNDS={left:103,right:1177,top:111,bottom:626};
-export const STARTER_STATS = {attackSpeed: 1, runSpeed: 315};
+export const STARTER_STATS = {attackSpeed:1,runSpeed:315,criticalChance:0};
 const BASICS = [
   {contact:.151,end:.424,activeFrom:.101,activeTo:.216,poses:[[0,0],[.106,10],[.151,1],[.208,2],[.330,8]]},
   {contact:.163,end:.452,activeFrom:.106,activeTo:.238,poses:[[0,3],[.111,11],[.163,4],[.226,12],[.347,8]]},
@@ -51,7 +51,11 @@ export function thrustLane(x,y,angle){
 const START_TARGETS = [[599,413],[691,313],[769,384],[730,512],[951,408],[404,421]];
 
 export class WideArena {
-  constructor(stats=STARTER_STATS){ this.stats={...stats};this.reset(); }
+  constructor(stats=STARTER_STATS,random=Math.random){
+    this.stats={...STARTER_STATS,...stats};
+    this.random=random;
+    this.reset();
+  }
 
   reset() {
     this.t=0;
@@ -185,7 +189,8 @@ export class WideArena {
     this.lastCast[kind]=this.t;
     this.castCount[kind]++;
     const spec=kind==='basic'?{...ATTACK.basic,...BASICS[index]}:ATTACK[kind];
-    this.action={kind,angle,facing,index,targetId,id:++this.id,t:0,x:p.x,y:p.y,contacted:false,spec,
+    const critical=kind==='basic'&&this.stats.criticalChance>0&&this.random()<this.stats.criticalChance;
+    this.action={kind,angle,facing,index,targetId,critical,id:++this.id,t:0,x:p.x,y:p.y,contacted:false,spec,
       poseHoldUntil:-1,poseHoldAt:0};
     if(kind==='sweep')this.events.push({type:'charge',kind,index,angle,x:p.x,y:p.y,time:this.t});
     this.events.push({type:'start',kind,index,angle,x:p.x,y:p.y,time:this.t});
@@ -334,7 +339,7 @@ export class WideArena {
 
   applyHit(a,m,amount){
     a.hits.add(m.id);
-    const damage=Math.min(m.hp,amount);
+    const damage=Math.min(m.hp,a.critical?Math.round(amount*1.6):amount);
     m.hp-=damage;
     m.hitAt=this.t;
     m.angle=a.kind==='thrust'?a.angle:Math.atan2((m.y-a.zone.y)/MAP.depth,m.x-a.zone.x);
@@ -342,7 +347,7 @@ export class WideArena {
       m.power=.69;
       m.kick=19;
     }else{
-      m.power=a.kind==='sweep'?1:.53;
+      m.power=a.kind==='sweep'?1:a.critical?.75:.53;
       m.kick=a.kind==='sweep'?35:18;
     }
     if(a.hits.size===1&&a.kind!=='thrust'){
@@ -351,7 +356,7 @@ export class WideArena {
     }
     this.lastHits.ids.push(m.id);
     this.lastHits.count=a.hits.size;
-    this.events.push({type:'hit',kind:a.kind,time:this.t,damage,x:m.x,y:m.y,id:m.id,angle:m.angle});
+    this.events.push({type:'hit',kind:a.kind,index:a.index,critical:a.critical,time:this.t,damage,x:m.x,y:m.y,id:m.id,angle:m.angle});
     if(!m.hp){
       if(m.id===this.selectedTargetId)this.selectedTargetId=null;
       if(m.id===this.chaseTargetId)this.chaseTargetId=null;

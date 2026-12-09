@@ -1,11 +1,13 @@
 import { WideArena, ATTACK, smooth, clamp, offsetPoint, thrustLane } from './sim.mjs';
 import { ITEMS, drawWeaponBlade, drawItemIcon, weaponTip } from './equipment.mjs';
 import { WARDROBE, makeWardrobeRenderer } from './wardrobe.mjs';
-import { paintSparks, paintNumbers, zonePath, thrustZonePath, ellipse, paintCharge, paintThrustReady, paintBlade, paintBladeEdge } from './effects.mjs';
+import { paintSparks, paintNumbers, zonePath, thrustZonePath, ellipse, paintCharge, paintThrustReady, paintBlade, paintBladeEdge, paintBasicGlint } from './effects.mjs';
 import { paintWarriorGround } from './ground-effects.mjs';
 
+import { playWarriorSound } from './audio.mjs';
+
 const canvas=document.querySelector('#arena'),ctx=canvas.getContext('2d');
-const world=new WideArena(),images={};
+const world=new WideArena({criticalChance:.18}),images={};
 const readout=document.querySelector('#status');
 const speed=document.querySelector('#speed');
 const sound=document.querySelector('#sound');
@@ -50,11 +52,11 @@ const runMount=[97,312,150,367,11];
 const pressed=new Set();
 let pointer=[0,0],cursor=null,mouseHeld=false,ready=false,audio=null,keyboardAngle=0,missedLockAt=-10;
 let last=null,acc=0,effects=[],auto=null,shakeAt=-20,shakeStrength=0;
-let bladeSamples=[],bladeAction=0,lastImpactSound=-20;
+let bladeSamples=[],bladeAction=0,lastImpactSound=-20,lastFoot=-1,lastSwing=0;
 calm.checked=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function reset(){
-  world.reset();effects=[];bladeSamples=[];bladeAction=0;lastImpactSound=-20;auto=null;pressed.clear();mouseHeld=false;pointer=[0,0];cursor=null;keyboardAngle=0;missedLockAt=-10;shakeAt=-20;acc=0;
+  world.reset();world.random=Math.random;lastFoot=-1;lastSwing=0;effects=[];bladeSamples=[];bladeAction=0;lastImpactSound=-20;auto=null;pressed.clear();mouseHeld=false;pointer=[0,0];cursor=null;keyboardAngle=0;missedLockAt=-10;shakeAt=-20;acc=0;
 }
 
 function updateWardrobe(){
@@ -128,42 +130,9 @@ function unlockAudio(){
   if(audio.state==='suspended')audio.resume().catch(()=>{});
 }
 
-function cue(kind,hit=false){
+function cue(kind,index=0,critical=false){
   if(!sound.checked||audio?.state!=='running')return;
-  const start=audio.currentTime;
-  if(kind==='death'||kind==='charge'){
-    const pop=kind==='death',duration=pop?.18:.235;
-    const tone=audio.createOscillator(),level=audio.createGain();
-    tone.type=pop?'sine':'triangle';
-    tone.frequency.setValueAtTime(pop?352:166,start);
-    tone.frequency.exponentialRampToValueAtTime(pop?54:485,start+duration);
-    level.gain.setValueAtTime(.001,start);
-    level.gain.linearRampToValueAtTime(pop?.195:.065,start+(pop?.009:.14));
-    level.gain.exponentialRampToValueAtTime(.001,start+duration);
-    tone.connect(level).connect(audio.destination);tone.start(start);tone.stop(start+duration);
-    return;
-  }
-  const wide=kind==='sweep',thrust=kind==='thrust';
-  const duration=hit?(wide?.155:thrust?.119:.10):wide?.17:thrust?.086:.105;
-  const soundBuffer=audio.createBuffer(1,Math.ceil(audio.sampleRate*duration),audio.sampleRate);
-  const waves=soundBuffer.getChannelData(0);
-  for(let i=0;i<waves.length;i++)waves[i]=Math.random()*2-1;
-  const noise=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain();
-  noise.buffer=soundBuffer;filter.type='bandpass';
-  filter.frequency.setValueAtTime(hit?(thrust?2840:2050):thrust?940:520,start);
-  filter.frequency.exponentialRampToValueAtTime(hit?(thrust?620:435):wide?2600:thrust?3720:1850,start+duration);
-  gain.gain.setValueAtTime(hit?.19:.015,start);
-  gain.gain.linearRampToValueAtTime(wide?.17:.102,start+.012);
-  gain.gain.exponentialRampToValueAtTime(.001,start+duration);
-  noise.connect(filter).connect(gain).connect(audio.destination);noise.start(start);
-  if(hit&&wide){
-    const thud=audio.createOscillator(),level=audio.createGain();
-    thud.frequency.setValueAtTime(164,start);
-    thud.frequency.exponentialRampToValueAtTime(48,start+duration);
-    level.gain.setValueAtTime(.145,start);
-    level.gain.exponentialRampToValueAtTime(.001,start+duration);
-    thud.connect(level).connect(audio.destination);thud.start(start);thud.stop(start+duration);
-  }
+  playWarriorSound(audio,kind,index,critical);
 }
 
 function movementVector(){
@@ -184,10 +153,15 @@ function keyboardTarget(){
   return {x,y};
 }
 
+function stopDemo(){
+  auto=null;
+  world.random=Math.random;
+}
+
 function command(kind){
   if(!ready)return;
   rememberDirection(movementVector());
-  unlockAudio();auto=null;
+  unlockAudio();stopDemo();
   if(kind==='sweep'||kind==='thrust'){
     missedLockAt=world.requestAbility(kind,world.targetAt(cursor)?.id)?-10:world.t;
   }else{
@@ -205,7 +179,7 @@ for(const button of document.querySelectorAll('[data-action]'))
   button.onclick=()=>command(button.dataset.action);
 for(const button of document.querySelectorAll('[data-move]')){
   button.onpointerdown=e=>{
-    auto=null;world.clearTarget();missedLockAt=-10;
+    stopDemo();world.clearTarget();missedLockAt=-10;
     pointer=button.dataset.move.split(',').map(Number);
     rememberDirection(movementVector());button.setPointerCapture(e.pointerId);
   };
@@ -224,7 +198,7 @@ canvas.onpointerdown=e=>{
   const target=world.targetAt(cursor);
   mouseHeld=!target;
   if(target){
-    unlockAudio();auto=null;missedLockAt=-10;
+    unlockAudio();stopDemo();missedLockAt=-10;
     world.chase(target.id);
   }else{
     world.clearTarget();
@@ -236,7 +210,7 @@ addEventListener('keydown',event=>{
   if(event.target.matches('select,input,textarea'))return;
   const key=event.key.toLowerCase();
   if(moves[key]||key==='j'){
-    event.preventDefault();auto=null;pressed.add(key);
+    event.preventDefault();stopDemo();pressed.add(key);
     if(moves[key]){
       rememberDirection(movementVector());
       if(!event.repeat){world.clearTarget();missedLockAt=-10}
@@ -260,6 +234,8 @@ const demoActions=[
 ];
 function beginDemo(){
   auto={index:0};
+  let rolls=0;
+  world.random=()=>++rolls===3?0:1;
   Object.assign(world.targets[0],{hp:84,maxHp:84,fill:84,trail:84});
 }
 const thrustDemoActions=[
@@ -286,7 +262,7 @@ function control(){
       if(world.t>2.8)auto=null;
       return [0,0,false];
     }
-    if(world.t>5.35)auto=null;
+    if(world.t>5.35)stopDemo();
     const t=world.t;
     if(t>.30&&t<.76)return [.43,-.12,false];
     if(t>.76&&t<1.32)return [.37,.04,false];
@@ -411,12 +387,26 @@ function drawMonster(m,f){
 }
 
 function bar(m,f){
-  const x=f.x-29,y=f.y-81;
+  const width=70,height=10,x=f.x-width/2,y=f.y-86;
+  const recent=world.t-m.hitAt<.14;
   ctx.save();
-  ctx.fillStyle='#132832';ctx.beginPath();ctx.roundRect(x-2,y-2,62,9,3);ctx.fill();
-  ctx.fillStyle='#bd685e';ctx.fillRect(x,y,58,5);
-  ctx.fillStyle='#edb971';ctx.fillRect(x,y,58*m.trail/m.maxHp,5);
-  ctx.fillStyle='#a5db8b';ctx.fillRect(x,y,58*m.fill/m.maxHp,5);
+  ctx.beginPath();ctx.roundRect(x-3,y-3,width+6,height+6,8);
+  ctx.fillStyle='#262231';ctx.fill();
+  ctx.strokeStyle=m.id===world.selectedTargetId?'#ffe4a5':'#746174';ctx.lineWidth=1.35;ctx.stroke();
+
+  ctx.beginPath();ctx.roundRect(x,y,width,height,5);ctx.clip();
+  ctx.fillStyle='#473747';ctx.fillRect(x,y,width,height);
+  ctx.fillStyle=recent?'#ffd695':'#e9a96d';
+  ctx.fillRect(x,y,width*m.trail/m.maxHp,height);
+  const health=ctx.createLinearGradient(0,y,0,y+height);
+  health.addColorStop(0,'#ff8796');health.addColorStop(.55,'#e75373');health.addColorStop(1,'#bf3559');
+  const filled=width*m.fill/m.maxHp;
+  if(filled>0){
+    ctx.beginPath();ctx.roundRect(x,y,filled,height,Math.min(filled/2,5));
+    ctx.fillStyle=health;ctx.fill();
+    ctx.fillStyle='#fff0da98';
+    if(filled>6)ctx.fillRect(x+3,y+2,filled-6,1.6);
+  }
   ctx.restore();
 }
 function floorMark(x,y,size,color){
@@ -490,9 +480,10 @@ function render(){
   }
   for(const [m,f] of mobs)if(f.y<=p.y)drawMonster(m,f);
   const frame=world.drawFrame();
-  if(a?.kind!=='thrust')paintBlade(ctx,bladeSamples,world.t,a?.kind==='sweep',calm.checked);
+  if(a?.kind!=='thrust')paintBlade(ctx,bladeSamples,world.t,a?.kind==='sweep',calm.checked,a?.index);
   drawHero();
   if(bladeSamples.length)paintBladeEdge(ctx,bladeSamples.at(-1),a?.kind==='sweep',calm.checked);
+  if(a?.kind==='basic')paintBasicGlint(ctx,bladeSamples,world.t,a.index===2,calm.checked);
   if(a?.kind==='sweep'&&a.t<a.spec.activeFrom&&frame.type==='attack')
     paintCharge(ctx,currentBlade(frame.index),a.t/a.spec.activeFrom,world.t,calm.checked);
   if(a?.kind==='thrust'&&a.t<a.spec.contact&&frame.type==='attack')
@@ -501,7 +492,7 @@ function render(){
   paintSparks(ctx,effects,world.t,calm.checked,images);
   for(const [m,f] of mobs)if(f.visible)bar(m,f);
   drawDrop();
-  paintNumbers(ctx,effects,world.t);
+  paintNumbers(ctx,effects,world.t,calm.checked,mobs);
   ctx.restore();
   const hit=world.lastHits;
   const isPreparing=(a?.kind==='thrust'||a?.kind==='sweep')&&!a.contacted;
@@ -524,6 +515,15 @@ function step(timestamp){
     const input=control();
     world.step(1/120,...input,input[2]?keyboardTarget():null);
     captureBlade();
+    const active=world.action;
+    const p=world.player;
+    const foot=world.drawFrame().type==='run'&&active?.kind!=='dash'?Math.floor(p.phase*2):-1;
+    if(foot!==-1&&foot!==lastFoot)cue('step',foot);
+    lastFoot=foot;
+    if(active?.kind==='basic'&&active.id!==lastSwing&&active.t>=active.spec.activeFrom){
+      cue('basic',active.index);
+      lastSwing=active.id;
+    }
     let strike=null;
     for(const e of world.events.splice(0)){
       if(e.type==='slash'&&e.kind==='sweep'){
@@ -539,8 +539,8 @@ function step(timestamp){
         missedLockAt=e.time;
       }else if(e.type!=='start'||e.kind==='dash')effects.push(e);
       if(e.type==='charge')cue('charge');
-      if(e.type==='slash'||(e.type==='start'&&e.kind==='dash'))cue(e.kind);
-      if(e.type==='hit')strike=e.kind;
+      if((e.type==='slash'&&e.kind!=='basic')||(e.type==='start'&&e.kind==='dash'))cue(e.kind);
+      if(e.type==='hit'&&(!strike||e.critical))strike=e;
       if(e.type==='death')cue('death');
     }
     const rush=world.action;
@@ -549,8 +549,12 @@ function step(timestamp){
       if(streak)streak.distance=rush.distance;
     }
     if(strike){
-      if(world.t-lastImpactSound>.047){cue(strike,true);lastImpactSound=world.t;}
-      shakeAt=world.t;shakeStrength=strike==='sweep'?3.2:strike==='thrust'?2.15:1.7;
+      if(world.t-lastImpactSound>.047){
+        cue(strike.kind+'Hit',strike.index,strike.critical);
+        lastImpactSound=world.t;
+      }
+      shakeAt=world.t;
+      shakeStrength=strike.kind==='sweep'?3.2:strike.kind==='thrust'?2.15:strike.critical?2.4:1.55;
     }
     acc-=1/120;
   }
@@ -558,9 +562,12 @@ function step(timestamp){
   render();requestAnimationFrame(step);
 }
 
-Promise.all(Object.entries(embedded).map(async([id,uri])=>{
-  const image=new Image();image.src=uri;await image.decode();images[id]=image;
-})).then(()=>{
+Promise.all([
+  document.fonts.load('700 34px "Warrior Combat"'),
+  ...Object.entries(embedded).map(async([id,uri])=>{
+    const image=new Image();image.src=uri;await image.decode();images[id]=image;
+  }),
+]).then(()=>{
   paintWardrobe=makeWardrobeRenderer(images,poses,combatMounts,idleMount,runMount);
   updateWardrobe();
   ready=true;

@@ -4,6 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Warrior · แทงเปิดทางพุ่งทะลวง</title>
 <style>
+@font-face{font-family:"Warrior Combat";src:url("__COMBAT_FONT__") format("woff");font-weight:700;font-display:swap}
 :root{color-scheme:dark;background:#111d22;color:#f4f3e8;font:15px/1.48 "Leelawadee UI","Segoe UI",sans-serif;--muted:#b7c9c8;--border:#93b7b34e}
 *{box-sizing:border-box}body{margin:0}main{max-width:1250px;margin:auto;padding:clamp(13px,2.8vw,33px)}
 header,footer,.controls,.options{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,footer{justify-content:space-between}
@@ -38,7 +39,7 @@ footer{margin-top:13px}label{display:flex;align-items:center;gap:5px}input{accen
 <main>
 <header>
   <div><h1>Warrior · แทงเปิดทาง</h1><p>คลิกซ้ายที่มอนเพื่อวิ่งเข้าฟัน · ชี้มอนแล้วกด 2 / 3 เพื่อล็อกใช้สกิล</p></div>
-  <div class="controls"><button id="demo-thrust" class="primary">ดูตัวอย่างพุ่งแทง</button><button id="demo">ดูคอมโบเดิม</button><button id="reset">เริ่มใหม่</button></div>
+  <div class="controls"><button id="demo-thrust" class="primary">ดูตัวอย่างพุ่งแทง</button><button id="demo">ดูคอมโบและคริติคอล</button><button id="reset">เริ่มใหม่</button></div>
 </header>
 <div class="play-layout">
 <div class="stage"><canvas id="arena" width="1280" height="720" aria-label="สนาม Warrior คลิกมอนสเตอร์เพื่อวิ่งเข้าฟัน ใช้ WASD หรือลูกศรเพื่อเคลื่อนที่"></canvas></div>

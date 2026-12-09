@@ -200,4 +200,16 @@ assert.ok(world.player.x<x);
 assert.equal(world.lastHits,null,'Moving out of range during the windup cancels the rush');
 assert.ok(world.events.some(event=>event.type==='lock-lost'));
 
+const criticalDemo=new WideArena({criticalChance:.18},()=>.1);
+criticalDemo.request('basic',criticalDemo.targets[0]);
+run(criticalDemo,.24);
+const criticalHit=criticalDemo.events.find(event=>event.type==='hit');
+assert.equal(criticalHit.critical,true);
+assert.equal(criticalHit.damage,27);
+assert.equal(criticalDemo.targets[0].hp,91);
+criticalDemo.reset();
+criticalDemo.requestAbility('thrust',0);
+run(criticalDemo,.32);
+assert.ok(criticalDemo.events.filter(event=>event.type==='hit').every(event=>!event.critical&&event.damage===30));
+
 console.log('PASS timed multi-hit rush, facing, keyboard and target aim, click-to-attack, cancellation, cooldown, and existing combat.');
