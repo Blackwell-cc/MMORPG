@@ -52,9 +52,14 @@ main:not([data-preview="warrior"]) .stage canvas{cursor:default}
 .hp-trail{background:#f9b082}
 .warrior-hp[data-hit="true"]{border-color:#ffbb997d}
 @media(max-width:595px){.study-readout{gap:5px}.study-readout #status{flex:1 1 100%}.warrior-hp{width:min(100%,260px)}}
+main:not([data-preview="loot"]) [data-loot], [data-preview="loot"] :is([data-slime-only],footer .controls,footer .options>span){display:none}
+[data-preview="loot"] footer{justify-content:flex-end}
+[data-preview="loot"] #status{margin-top:8px}
 </style>
 <main data-preview="__PREVIEW__">
 <header>
+  <div data-loot><h1>รางวัลจากสไลม์</h1><p>วุ้นสไลม์ · ของทั่วไป　 จี้สุริยัน · ของหายาก　 ตัวเลขและของดรอปใช้สาธิตภาพและเสียง</p></div>
+  <div data-loot class="controls"><button id="hunt" class="primary">เริ่มล่า</button><button id="take" disabled>เก็บไอเทม</button><label><input id="hold" type="checkbox">รอกดเก็บเอง</label></div>
   <div data-warrior-only><h1>Warrior · แทงเปิดทาง</h1><p>คลิกมอนเพื่อวิ่งเข้าฟัน · กด 2 / 3 ใช้สกิล · ตีจนเกจโล่ฟ้าหมดเพื่อเปิดช่อง</p></div>
   <div data-warrior-only class="controls"><button id="demo-thrust" class="primary">ดูตัวอย่างพุ่งแทง</button><button id="demo">ดูคอมโบทำลายโล่</button><button id="reset">เริ่มใหม่</button></div>
   <div data-slam-title><h1>สไลม์กระโดดกระแทก</h1><p>ดูจังหวะง้าง หรือกด Q พุ่งหลบจากวงเตือนในรอบฝึก</p></div>

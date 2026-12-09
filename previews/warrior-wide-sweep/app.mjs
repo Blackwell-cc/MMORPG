@@ -1,3 +1,4 @@
+import { makeLootStudy } from './loot.mjs';
 import { WideArena, ATTACK, GUARD, MAP, smooth, clamp, offsetPoint, thrustLane } from './sim.mjs';
 import { ITEMS, drawWeaponBlade, drawItemIcon, weaponTip } from './equipment.mjs';
 import { WARDROBE, makeWardrobeRenderer } from './wardrobe.mjs';
@@ -18,7 +19,8 @@ const hpValue=document.querySelector('#warrior-hp-value');
 const hpFill=document.querySelector('.hp-fill'),hpTrail=document.querySelector('.hp-trail');
 const previewMode=document.querySelector('main').dataset.preview;
 const slamPreview=previewMode==='slime-slam';
-const slimePreview=previewMode!=='warrior';
+const lootPreview=previewMode==='loot';
+const slimePreview=slamPreview||previewMode==='starter-slime';
 const slimeStudy=slamPreview?SLAM_STUDY:STARTER_SLIME_STUDY;
 let slimeScene=null;
 const speed=document.querySelector('#speed');
@@ -67,6 +69,7 @@ let last=null,acc=0,effects=[],auto=null,shakeAt=-20,shakeStrength=0;
 let bladeSamples=[],bladeAction=0,lastImpactSound=-20,lastBreakSound=-20,lastFoot=-1,lastSwing=0;
 calm.checked=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+const loot=lootPreview?makeLootStudy(ctx,world,reset,cue,unlockAudio,calm,readout):null;
 function reset(){
   world.reset();world.random=Math.random;lastFoot=-1;lastSwing=0;effects=[];bladeSamples=[];bladeAction=0;lastImpactSound=-20;lastBreakSound=-20;auto=null;pressed.clear();mouseHeld=false;pointer=[0,0];cursor=null;keyboardAngle=0;missedLockAt=-10;shakeAt=-20;acc=0;
 }
@@ -211,7 +214,7 @@ canvas.onpointermove=e=>{cursor=cursorOf(e)};
 canvas.onpointerleave=()=>{cursor=null};
 canvas.onpointerdown=e=>{
   if(e.button!==0)return;
-  if(!ready||slimePreview)return;
+  if(!ready||slimePreview||lootPreview)return;
   cursor=cursorOf(e);canvas.setPointerCapture(e.pointerId);
   const target=world.targetAt(cursor);
   mouseHeld=!target;
@@ -225,6 +228,7 @@ canvas.onpointerdown=e=>{
 };
 for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,()=>{mouseHeld=false});
 addEventListener('keydown',event=>{
+  if(lootPreview)return;
   if(event.target.matches('select,input,textarea'))return;
   const key=event.key.toLowerCase();
   if(moves[key]||key==='j'){
@@ -596,6 +600,7 @@ function renderSlimeScene(){
 }
 
 function render(){
+  if(loot){ctx.save();ctx.translate(640,390);ctx.scale(1.55,1.55);ctx.translate(-620,-401)}
   ctx.drawImage(images.field,0,0,1280,720);
   if(slimePreview){
     renderSlimeScene();
@@ -641,9 +646,10 @@ function render(){
     if(f.broken)paintBrokenMark(ctx,f.x,f.y,world.t,m.id,calm.checked);
     if(f.visible)bar(m,f);
   }
-  drawDrop();
+  if(!loot)drawDrop();
   paintNumbers(ctx,effects,world.t,calm.checked,mobs);
   ctx.restore();
+  if(loot){loot.paint();ctx.restore();return}
   const hit=world.lastHits;
   const isPreparing=(a?.kind==='thrust'||a?.kind==='sweep')&&!a.contacted;
   const isRushing=a?.kind==='thrust'&&a.contacted&&a.t<=a.spec.travelEnd;
@@ -664,7 +670,7 @@ function step(timestamp){
   const dt=clamp((timestamp-(last??timestamp))/1000,0,.060)*Number(speed.value);
   last=timestamp;acc+=dt;
   while(acc>=1/120){
-    const input=control();
+    const input=loot?loot.control():control();
     world.step(1/120,...input,input[2]?keyboardTarget():null);
     if(slimePreview)advanceSlimeScene();
     captureBlade();
@@ -697,7 +703,7 @@ function step(timestamp){
         if(!strike||e.critical)strike=e;
         broken ||= e.broke;
       }
-      if(e.type==='death')cue('death');
+      if(e.type==='death'){cue('death');loot?.burst(e)}
     }
     const rush=world.action;
     if(rush?.kind==='thrust'&&rush.contacted){
@@ -738,6 +744,11 @@ Promise.all([
     canvas.setAttribute('aria-label',slamPreview?
       'สไลม์กระโดดกระแทก กด Q หรือปุ่มพุ่งหลบเพื่อออกจากวงเตือน':
       'สไลม์เลเวลต้น ใช้ปุ่มเดินเพื่อถอยหรือกด Q พุ่งหลบจากระยะเบียด');
+  }
+  if(loot){
+    document.title='Warrior · รางวัลจากสไลม์';
+    canvas.setAttribute('aria-label','Warrior ล่าสไลม์ รับ EXP และเก็บไอเทมสองระดับ');
+    loot.init();
   }
   ready=true;
   requestAnimationFrame(step);
