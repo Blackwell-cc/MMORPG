@@ -1,0 +1,1 @@
+Codex · codex/inventory-weight · previews/inventory and compact HUD weight readout. UI fixtures only. Owner requests weight instead of bag slots, category icons, combat stat icons, and proposed premium currency. Claude Code owns server rules.

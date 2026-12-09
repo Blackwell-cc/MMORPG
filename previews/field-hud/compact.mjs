@@ -30,6 +30,18 @@ export function mount(api){
    icon(9,50,223,24);
    txt('เงิน',70,223,16,'#cde0d6','left');
    num('1,248',171,223,20,'#fff5d8','right');
+   // Static V36 fixture. The inventory preview supplies its live item total separately.
+   box(196,205,178,37,12,'#132f32f2','#6e8274',1.4);
+   iconWeight(216,223);
+   num('32.95 / 60 กก.',358,223,17,'#fff5d8','right');
+ }
+ function iconWeight(x,y){
+   c.save();c.translate(x,y);
+   oval(0,-5,3,3,null,'#edc480',2);
+   c.fillStyle='#ffdfa0';c.strokeStyle='#392925';c.lineWidth=1.4;
+   const weight=new Path2D('M-5 -2H5L9 9H-9Z');
+   c.fill(weight);c.stroke(weight);c.fillStyle='#775130';
+   c.fill(new Path2D('M0 0L3 3 0 6 -3 3Z'));c.restore();
  }
  function menu(){
    menus.forEach(([id,n,count],i)=>{

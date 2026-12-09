@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" role="img" aria-label="ลูมา">
+ <defs>
+  <linearGradient id="violet" x2=".3" y2="1"><stop stop-color="#ffe1ff"/><stop offset=".28" stop-color="#c988ff"/><stop offset=".72" stop-color="#7350d7"/><stop offset="1" stop-color="#442388"/></linearGradient>
+  <linearGradient id="rim" x2=".2" y2="1"><stop stop-color="#fff4ad"/><stop offset="1" stop-color="#e79742"/></linearGradient>
+ </defs>
+ <g stroke="#38213d" stroke-width="3.3" stroke-linejoin="round">
+  <path fill="url(#rim)" d="M40 3 65 29 59 53 40 76 21 53 15 29Z"/>
+  <path fill="url(#violet)" stroke-width="2" d="M40 10 59 31 54 50 40 68 26 50 21 31Z"/>
+  <path stroke="none" fill="#efd2ff" d="M23 31 39 13 32 32Z"/>
+  <path stroke="none" fill="#ad76ff" d="M40 65 36 45 27 50Z M44 29 57 31 53 47Z"/>
+  <path fill="#fffad0" stroke="#78479c" stroke-width="1.4" d="M40 18Q42 34 54 36Q42 38 40 54Q37 38 26 36Q37 34 40 18Z"/>
+  <path fill="url(#rim)" d="M35 68Q10 65 5 40Q28 44 35 68Z M45 68Q70 65 75 40Q52 44 45 68Z"/>
+  <path fill="none" stroke="#ac5c34" stroke-width="2" d="m17 51 13 12m33-12L50 63"/>
+ </g>
+</svg>

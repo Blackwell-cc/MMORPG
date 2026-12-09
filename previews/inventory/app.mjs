@@ -6,7 +6,7 @@ const loadImage=async src=>{const im=new Image();im.src=src;await im.decode();re
 const [atlas,idle]=await Promise.all([loadImage('../field-hud/icons.png'),loadImage('../../art/final/warrior-v8/idle.png')]);
 const art=inventoryArt(atlas),mount=[88,324,165,379,13];
 const paint=makeWardrobeRenderer({idle},[],[],mount,null,false);
-const cats=['ทั้งหมด','อาวุธ','อุปกรณ์','ยา / ของใช้','วัสดุตีบวก','ของดรอป','ขยะ','ของเควส'];
+const cats=['ทั้งหมด','อาวุธ','อุปกรณ์','ยา/ของใช้','วัสดุตีบวก','ของดรอป','ขยะ','ของเควส'];
 const slots={hat:'หมวก',weapon:'มือขวา',ring1:'ประดับ 1',shirt:'เสื้อ',shield:'มือซ้าย',pants:'กางเกง',ring2:'ประดับ 2'};
 const coords={hat:[16,15],weapon:[16,105],ring1:[16,285],shirt:[275,15],shield:[275,105],pants:[275,195],ring2:[275,285]};
 const statNames=['พลังโจมตี','พลังป้องกัน','HP สูงสุด','พลังเวท','ความแม่นยำ','คริติคอล','ความเร็วโจมตี'];
@@ -38,6 +38,26 @@ const materials=[
  ['เห็ดม่วง',5,3,['mushroom','#aa75da'],'ดรอปจากเห็ดป่า'],['ผ้าไหมคราม',4,2,['cloth','#85b1de','#5269bb'],'ใช้เสริมเกราะผ้า']
 ];
 materials.forEach(([name,cat,qty,pic,desc],i)=>{const id='m'+i;items[id]={id,name,cat,qty,pic,desc}});
+// Integer grams keep stack totals exact. Fixture weights are independent of filters.
+const grams={azure:1800,hat:450,red:4400,pine:850,blue:2400,ruby:50,amber:40,iron:2500,steel:5300,sand:650,wood:1600,jade:50};
+const materialGrams=[150,150,80,180,350,120,300,50,10,60,10,50,150,120,60,90,10,40,80,130];
+for(const item of Object.values(items)){
+ item.grams=grams[item.id]??materialGrams[Number(item.id.slice(1))];
+ if(!Number.isInteger(item.grams))throw Error('Missing weight '+item.id);
+}
+const kg=g=>(g/1000).toLocaleString('en-US',{maximumFractionDigits:3});
+const categoryArt=[[0],['sword','#e1ebf1','#8297a8'],['shirt','#b4c3d0','#566989'],[15],['gem','#c28af8','#7648ac'],['jelly','#60dfde','#258795'],['junk'],[2]];
+const hints=['ดูไอเทมทุกประเภท','ดาบและอาวุธ','เกราะ โล่ และเครื่องประดับ','ยาและของใช้สิ้นเปลือง','วัสดุสำหรับเสริมอุปกรณ์','สิ่งที่ได้จากมอนสเตอร์','ของสำหรับขาย','ของสำหรับทำภารกิจ'];
+const statArt=[[1],[22],[24],['magic'],['aim'],['crit'],['speed']];
+function updateLoad(){
+ const total=bag().reduce((g,it)=>g+it.grams*it.qty,0),max=(42+values[0])*1000;
+ const label=kg(total)+' / '+kg(max)+' กก.';
+ $('space').textContent=label;
+ $('capacity').max=max;$('capacity').value=total;
+ $('capacity').setAttribute('aria-valuetext',label);
+ $('hudWeight').querySelector('span').textContent=label;
+ $('hudWeight').setAttribute('aria-label','เปิดกระเป๋า น้ำหนัก '+label);
+}
 let worn,values,planned,points,category,selected,ringTarget;
 const sum=a=>a.reduce((n,v)=>n+v,0);
 const bag=()=>Object.values(items).filter(i=>!Object.values(worn).includes(i.id));
@@ -72,7 +92,7 @@ function stats(){
  $('rows').innerHTML=attrs.map(([key,name],i)=>'<div class="row"><b>'+key+'</b><em>'+name+'</em><strong>'+values[i]+(planned[i]?'<span class="gain"> +'+planned[i]+'</span>':'')+'</strong><button data-delta="-1" data-i="'+i+'" aria-label="ลด '+key+'" '+(!planned[i]?'disabled':'')+'>−</button><button data-delta="1" data-i="'+i+'" aria-label="เพิ่ม '+key+'" '+(!left?'disabled':'')+'>+</button></div>').join('');
  $('apply').disabled=$('undo').disabled=!sum(planned);
  const base=combat(false),next=combat(true);
- $('combat').innerHTML=[0,1,3,4,5,6,2].map(k=>'<div>'+statNames[k]+'<b>'+fmt(base[k],k)+(next[k]!==base[k]?'<span class="gain"> → '+fmt(next[k],k)+'</span>':'')+'</b></div>').join('');
+ $('combat').innerHTML=[0,1,3,4,5,6,2].map(k=>'<div>'+art(...statArt[k])+'<span>'+statNames[k]+'</span>'+'<b>'+fmt(base[k],k)+(next[k]!==base[k]?'<span class="gain"> → '+fmt(next[k],k)+'</span>':'')+'</b></div>').join('');
 }
 const target=it=>it.slot==='ring'?ringTarget:it.slot;
 function detail(){
@@ -95,7 +115,8 @@ function detail(){
    }
  }
  const rarity=it.tier==='rare'?'หายาก':it.tier==='good'?'ดี':'';
- area.innerHTML=art(...it.pic)+'<div><b>'+it.name+'</b> '+(rarity?' · '+rarity:'')+'<br>'+desc+'</div>'+action;
+ const mass=kg(it.grams)+' กก.'+(it.qty>1?' ต่อชิ้น · รวม '+kg(it.grams*it.qty)+' กก.':' ต่อชิ้น')+(current?' · ไม่รวมน้ำหนักขณะสวม':'');
+ area.innerHTML=art(...it.pic)+'<div><b>'+it.name+'</b> '+(rarity?' · '+rarity:'')+'<br>'+desc+'<div class="mass"><i class="weightIcon"></i>'+mass+'</div></div>'+action;
 }
 function filtered(){
  const q=$('search').value.trim().toLowerCase();
@@ -103,9 +124,11 @@ function filtered(){
 }
 function render(){
  showHero();stats();
- $('filters').innerHTML=cats.map((n,i)=>'<button class="filter" data-cat="'+i+'" aria-pressed="'+(category===i)+'">'+n+'</button>').join('');
- const list=filtered();$('space').textContent=bag().length+' / 42 ช่อง';$('count').textContent='แสดง '+list.length+' รายการ';
- $('grid').innerHTML=list.length?list.map(it=>'<button class="cell '+(it.tier||'')+'" data-id="'+it.id+'" title="'+it.name+'" aria-label="'+it.name+'" aria-pressed="'+(it.id===selected)+'">'+art(...it.pic)+(it.qty>1?'<span class="qty">'+it.qty+'</span>':'')+'</button>').join('')+'<div class="cell blank"></div>'.repeat(42-list.length):'<p style="grid-column:1/-1;text-align:center">ไม่พบไอเทมในหมวดนี้</p>';
+ $('filters').innerHTML=cats.map((n,i)=>'<button class="filter" title="'+hints[i]+'" data-cat="'+i+'" aria-pressed="'+(category===i)+'">'+art(...categoryArt[i])+'<span>'+n+'</span></button>').join('');
+ const list=filtered();updateLoad();
+ $('search').placeholder=category?'ค้นหา · '+hints[category]:'ค้นหาชื่อไอเทม…';
+ $('count').title=hints[category];$('count').textContent=list.length+' รายการ';
+ $('grid').innerHTML=list.length?list.map(it=>'<button class="cell '+(it.tier||'')+'" data-id="'+it.id+'" title="'+it.name+'" aria-label="'+it.name+'" aria-pressed="'+(it.id===selected)+'">'+art(...it.pic)+(it.qty>1?'<span class="qty">'+it.qty+'</span>':'')+'</button>').join('')+'<div class="cell blank"></div>'.repeat(Math.max(0,Math.ceil(list.length/6)*6-list.length)):'<p style="grid-column:1/-1;text-align:center">ไม่พบไอเทมในหมวดนี้</p>';
  detail();
 }
 function chooseFirst(){selected=filtered()[0]?.id;$('grid').scrollTop=0;render()}
@@ -121,7 +144,7 @@ dialog.addEventListener('click',e=>{
    if(!selected){category=2;$('search').value='';selected=bag().find(it=>target(it)===slot)?.id;info('เลือกของสำหรับ'+slots[slot])}
    render();
  }
- if(delta){planned[i]=Math.max(0,planned[i]+Number(delta));stats();info('ค่าหลังลูกศรเป็นตัวอย่างก่อนยืนยัน')}
+ if(delta){planned[i]=Math.max(0,planned[i]+Number(delta));stats();info(planned[0]?'เมื่อยืนยัน STR จะรับน้ำหนักได้ '+(42+values[0]+planned[0])+' กก.':'ค่าหลังลูกศรเป็นตัวอย่างก่อนยืนยัน')}
  if(action==='ring'){ringTarget=ringTarget==='ring1'?'ring2':'ring1';detail()}
  if(action==='equip'){
    const it=items[selected],key=target(it),old=worn[key];worn[key]=it.id;
@@ -140,7 +163,7 @@ $('apply').onclick=()=>{points-=sum(planned);values=values.map((v,i)=>v+planned[
 $('reset').onclick=reset;
 function fit(){dialog.style.zoom=innerWidth<=740?1:Math.min(1,(innerWidth-32)/1440,(innerHeight-32)/820)}
 function openBag(){if(!dialog.open)dialog.showModal();fit()}
-$('open').onclick=openBag;$('close').onclick=()=>dialog.close();
+$('hudWeight').onclick=openBag;$('open').onclick=openBag;$('close').onclick=()=>dialog.close();
 addEventListener('resize',fit);addEventListener('keydown',e=>{if(e.key.toLowerCase()==='b'&&e.target.tagName!=='INPUT'&&!e.repeat)dialog.open?dialog.close():openBag()});
 $('bagArt').innerHTML=art(0);$('money').innerHTML=art(9)+'1,248';
 reset();openBag();await document.fonts.ready;document.body.dataset.ready='yes';

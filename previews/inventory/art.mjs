@@ -1,6 +1,11 @@
 // Small mock illustrations for layout review, alongside the existing HUD atlas.
 export function inventoryArt(atlas){
  const paths={
+ magic:'<path fill="#7443bf" d="M8 51 34 22 43 31 15 59Z"/><path fill="#ffd164" d="m28 26 8-7 12 12-8 7Z"/><path fill="#bc88ff" d="M37 6 55 8 58 24 46 30 32 18Z"/><path fill="#fff5cb" stroke="none" d="m45 9 2 7 7 2-7 2-2 6-2-6-7-2 7-2Z"/>',
+ aim:'<circle cx="30" cy="34" r="24" fill="#f37052"/><circle cx="30" cy="34" r="16" fill="#fff0cf"/><circle cx="30" cy="34" r="7" fill="#e74b34"/><path fill="#6acedc" d="M29 35 44 16 44 7 53 3 53 10 61 10 55 20 49 20Z"/>',
+ crit:'<path fill="#ffac34" d="M31 2 38 21 58 10 48 28 63 37 43 41 47 60 30 47 15 61 18 42 2 37 17 28 7 11 25 20Z"/><path fill="#fff899" stroke="none" d="m32 14 5 14 12 5-12 4-5 14-5-14-13-4 13-5Z"/>',
+ speed:'<path fill="#ffd349" d="M33 4H55L39 26H54L14 61 24 37H9Z"/><path stroke="#fff7c2" d="M36 10 22 29"/>',
+ junk:'<path fill="#949d9b" d="M14 19H50L46 57H18Z"/><path fill="#b9c5c4" d="M9 13H24V7H40V13H55V21H9Z"/><path d="M25 28 26 49M39 28 38 49"/>',
  sword:'<path fill="A" d="M17 42 42 9 56 6 53 20 22 47Z"/><path fill="B" stroke="none" d="M22 42 53 10 48 20 24 45Z"/><path fill="#81432c" d="m19 39 6 6-14 14-6-6Z"/><path fill="#ffbf49" d="m8 29 5-3 25 25-4 5-10-8-5 1-3-5 1-5Z"/><circle cx="22" cy="42" r="4" fill="A"/>',
  shirt:'<path fill="B" d="M22 8 8 13 3 27 13 31 17 26 14 54 49 54 47 26 52 31 61 27 56 13 42 8Z"/><path fill="A" d="M16 16 23 8 Q32 23 41 8 L49 16 45 36 32 42 18 36Z"/><path fill="#64402e" d="M16 38 47 38 48 45 15 45Z"/><rect x="27" y="37" width="10" height="10" rx="2" fill="#ffd265"/><path fill="A" d="M4 24 Q4 9 19 11 L17 21Z M60 24 Q60 9 45 11 L47 21Z"/><path stroke="#fff9e5" d="m20 22 3 9 6 2" fill="none"/>',
  pants:'<path fill="A" d="M15 10 49 10 54 51 37 54 32 29 27 54 10 51Z"/><path fill="B" d="M14 10H50V19H14Z M10 45 27 48 27 56 9 54Z M37 48 54 45 55 54 37 56Z"/><rect x="26" y="10" width="11" height="9" fill="#ffc94d"/>',

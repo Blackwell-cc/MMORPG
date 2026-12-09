@@ -1,6 +1,6 @@
 import {readFile,writeFile} from 'node:fs/promises';
 const read=(file,enc='utf8')=>readFile(new URL(file,import.meta.url),enc);
-const data=async f=>'data:'+({png:'image/png',jpg:'image/jpeg',ttf:'font/ttf'})[f.split('.').pop()]+';base64,'+(await read(f,null)).toString('base64');
+const data=async f=>'data:'+({svg:'image/svg+xml',png:'image/png',jpg:'image/jpeg',ttf:'font/ttf'})[f.split('.').pop()]+';base64,'+(await read(f,null)).toString('base64');
 let css=await read('style.css');
 for(const [,f] of css.matchAll(/url\(([^)]+)\)/g))css=css.replace(f,await data(f));
 const parts=await Promise.all(['../warrior-wide-sweep/wardrobe-fit.mjs','../warrior-wide-sweep/wardrobe.mjs','../warrior-wide-sweep/equipment.mjs','art.mjs','app.mjs'].map(f=>read(f)));
