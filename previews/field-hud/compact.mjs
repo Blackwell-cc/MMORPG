@@ -30,10 +30,10 @@ export function mount(api){
    icon(9,50,223,24);
    txt('เงิน',70,223,16,'#cde0d6','left');
    num('1,248',171,223,20,'#fff5d8','right');
-   // Static V36 fixture. The inventory preview supplies its live item total separately.
+   // Static V37 fixture. The inventory preview supplies its live item total separately.
    box(196,205,178,37,12,'#132f32f2','#6e8274',1.4);
    iconWeight(216,223);
-   num('32.95 / 60 กก.',358,223,17,'#fff5d8','right');
+   num('1,671 / 3,000 WT',358,223,17,'#fff5d8','right');
  }
  function iconWeight(x,y){
    c.save();c.translate(x,y);
