@@ -1,7 +1,9 @@
 // Static PC concept, all values and hotkeys are illustrative.
 const c=document.querySelector('canvas').getContext('2d');
 const art='../../art/';
-const [field,icons,hero,attack,slime]=await Promise.all(['meadow.png','icons.png',art+'final/warrior-v8/idle.png',art+'raw/warrior-v2/combo.png',art+'final/warrior-preview/slime.png'].map(async src=>{const im=new Image();im.src=src;await im.decode();return im}));
+const options=new URLSearchParams(location.search);
+const forest=options.get('map')==='forest';
+const [field,icons,hero,attack,slime]=await Promise.all([forest?art+'final/skill-vfx/ground.jpg':'meadow.png','icons.png',art+'final/warrior-v8/idle.png',art+'raw/warrior-v2/combo.png',art+'final/warrior-preview/slime.png'].map(async src=>{const im=new Image();im.src=src;await im.decode();return im}));
 await document.fonts.load('700 24px Round');
 const ink='#36251e',cream='#fff1ce',gold='#edb958',green='#194f45',white='#fffaf0',pi=Math.PI;
 c.lineJoin='round';c.imageSmoothingQuality='high';
@@ -31,11 +33,11 @@ function bar(x,y,w,h,p,a,b){
 }
 function clip(x,y,w,h,r,fn){c.save();c.beginPath();c.roundRect(x,y,w,h,r);c.clip();fn();c.restore()}
 function spark(x,y,r){c.beginPath();for(let i=0;i<8;i++){const a=i*pi/4,v=i%2?r*.22:r;c.lineTo(x+v*Math.cos(a),y+v*Math.sin(a)*1.35)}c.closePath();c.fillStyle='#fffbc0';c.fill()}
-function landscape(x,y,w,h){c.save();c.filter='saturate(65%) brightness(95%)';c.drawImage(field,x,y,w,h);c.restore()}
+function landscape(x,y,w,h){c.save();c.filter=forest?'none':'saturate(65%) brightness(95%)';c.drawImage(field,x,y,w,h);c.restore()}
 landscape(0,0,1920,1080);
 const shade=c.createRadialGradient(963,525,235,963,525,1120);shade.addColorStop(0,'#fff0a000');shade.addColorStop(1,'#11352f52');c.fillStyle=shade;c.fillRect(0,0,1920,1080);
 // Small meadow details break up the open ground without competing with combat.
-for(let j=0;j<105;j++){
+for(let j=0;!forest&&j<105;j++){
  const x=345+1200*Math.abs(Math.sin(j*71.27)*43758.5453%1),y=240+658*Math.abs(Math.sin(j*17.73)*31827.113%1);
  if(Math.abs(y-(485-.14*(x-750)))<58||Math.hypot(x-990,y-520)<160)continue;
  c.save();c.translate(x,y);const k=.5+(j%6)*.13;c.scale(k,k);
@@ -66,6 +68,10 @@ c.restore();
 c.save();c.translate(1143,422);c.transform(1,0,-.16,1,0,0);num('128',0,0,42,'#fff6d1','center',6);num('×2',54,-11,19,'#ffb83f','center',4);c.restore();
 chip(867,407,'AUTO','#16815a');txt('Lv. 12  Aster',934,419,18,white,'left',5);
 bar(900,437,103,9,.82,'#acff8b','#35b35f');bar(900,448,103,7,.7,'#85dfff','#388ee8');
+if(options.get('hud')==='32'){
+ const {drawHud}=await import('./hud32.mjs');
+ drawHud({c,hero,ink,cream,white,pi,grad,box,oval,txt,num,icon,badge,bar,clip,landscape,mobs});
+}else{
 // Portrait, two independent progression tracks and timed buffs.
 frame(23,24,343,177,grad(25,176,'#fff9df','#f5dfb1'));
 box(29,30,331,41,[10,10,4,4],green);
@@ -126,4 +132,5 @@ slots.forEach(([id,key,tint],i)=>{
 frame(1200,962,175,94,grad(967,84,'#38965f','#145341'));
 icon(23,1236,1008,47);num('AUTO',1304,995,26,'#fff6c3');txt('กำลังล่า',1304,1024,16,white);
 oval(1365,968,19,19,cream,ink);icon(8,1365,968,26);
+}
 document.body.dataset.ready='yes';
