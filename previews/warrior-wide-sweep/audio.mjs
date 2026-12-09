@@ -1,6 +1,7 @@
 const NOISE_SETS={
   step:['bandpass',660,280,.055,.074,1.5],
   slamLand:['bandpass',1230,175,.135,.24,.88],
+  slimeBump:['bandpass',620,220,.071,.081,.9],
   basic:['highpass',970,420,.112,.093,.7],
   basicHit:['bandpass',2390,530,.145,.084,1.1],
   guardBreak:['bandpass',3740,680,.180,.169,1.05],
@@ -14,6 +15,7 @@ const TONE_SETS={
   step:[['sine',108,61,.075,.068]],
   slamWind:[['triangle',116,185,.048,.28],['sine',280,338,.032,.15,.38]],
   slamLand:[['sine',139,45,.191,.239],['triangle',252,99,.053,.094]],
+  slimeBump:[['sine',140,72,.09,.102],['triangle',256,151,.028,.061]],
   basic:[['triangle',580,393,.024,.058]],
   basicHit:[['sine',227,83,.167,.087],['triangle',735,425,.041,.049]],
   guardBreak:[['triangle',194,62,.14,.135],['sine',1230,779,.08,.17,.012],['sine',1788,1532,.051,.19,.031]],

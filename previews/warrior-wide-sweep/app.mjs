@@ -6,12 +6,16 @@ import { paintWarriorGround } from './ground-effects.mjs';
 
 import { playWarriorSound } from './audio.mjs';
 import { SLAM_STUDY, slimeSlamPose, paintSlamWarning, paintSlamSlime, paintSlamImpact, paintSlamDash } from './slime-slam.mjs';
+import { STARTER_SLIME_STUDY, starterSlimePose, paintStarterContact } from './starter-slime.mjs';
 
 const canvas=document.querySelector('#arena'),ctx=canvas.getContext('2d');
 const world=new WideArena({criticalChance:.18,guardMax:60}),images={};
 const readout=document.querySelector('#status');
-const slamPreview=document.querySelector('main').dataset.preview==='slime-slam';
-let slamScene=null;
+const previewMode=document.querySelector('main').dataset.preview;
+const slamPreview=previewMode==='slime-slam';
+const slimePreview=previewMode!=='warrior';
+const slimeStudy=slamPreview?SLAM_STUDY:STARTER_SLIME_STUDY;
+let slimeScene=null;
 const speed=document.querySelector('#speed');
 const sound=document.querySelector('#sound');
 const calm=document.querySelector('#calm');
@@ -165,8 +169,8 @@ function command(kind){
   if(!ready)return;
   rememberDirection(movementVector());
   unlockAudio();stopDemo();
-  if(slamPreview){
-    if(kind==='dash'&&slamScene?.playing&&!slamScene.automatic)world.request('dash',keyboardTarget());
+  if(slimePreview){
+    if(kind==='dash'&&slimeScene?.playing&&!slimeScene.automatic)world.request('dash',keyboardTarget());
     return;
   }
   if(kind==='sweep'||kind==='thrust'){
@@ -181,8 +185,8 @@ function command(kind){
 document.querySelector('#reset').onclick=reset;
 document.querySelector('#demo').onclick=()=>{if(ready){unlockAudio();reset();beginDemo()}};
 document.querySelector('#demo-thrust').onclick=()=>{if(ready){unlockAudio();reset();beginThrustDemo()}};
-document.querySelector('#watch-slam').onclick=()=>{if(ready)startSlamScene('watch')};
-document.querySelector('#try-slam').onclick=()=>{if(ready)startSlamScene('practice')};
+document.querySelector('#watch-slam').onclick=()=>{if(ready)startSlimeScene('watch')};
+document.querySelector('#try-slam').onclick=()=>{if(ready)startSlimeScene('practice')};
 sound.onchange=unlockAudio;
 for(const button of document.querySelectorAll('[data-action]'))
   button.onclick=()=>command(button.dataset.action);
@@ -202,7 +206,7 @@ canvas.onpointermove=e=>{cursor=cursorOf(e)};
 canvas.onpointerleave=()=>{cursor=null};
 canvas.onpointerdown=e=>{
   if(e.button!==0)return;
-  if(!ready||slamPreview)return;
+  if(!ready||slimePreview)return;
   cursor=cursorOf(e);canvas.setPointerCapture(e.pointerId);
   const target=world.targetAt(cursor);
   mouseHeld=!target;
@@ -257,14 +261,14 @@ function beginThrustDemo(){
 }
 
 function control(){
-  if(slamScene?.automatic){
-    if(!slamScene.dashStarted&&world.t>=SLAM_STUDY.dodge){
+  if(slimeScene?.automatic){
+    if(slamPreview&&!slimeScene.dashStarted&&world.t>=slimeStudy.dodge){
       world.request('dash',keyboardTarget());
-      slamScene.dashStarted=true;
+      slimeScene.dashStarted=true;
     }
     return [0,0,false];
   }
-  if(slamPreview){
+  if(slimePreview){
     const direction=movementVector();
     rememberDirection(direction);
     return [...direction,false];
@@ -488,64 +492,81 @@ function outline(){
   ctx.save();ctx.setLineDash([6,6]);ctx.strokeStyle='#ffe0a6bd';ctx.lineWidth=1.8;ctx.stroke();ctx.restore();
 }
 
-function startSlamScene(mode){
+function startSlimeScene(mode){
   if(mode)unlockAudio();
   reset();
-  slamScene={playing:Boolean(mode),automatic:mode==='watch',dashStarted:false,
-    lastDash:null,warning:false,outside:null};
+  slimeScene={playing:Boolean(mode),automatic:mode==='watch',dashStarted:false,
+    lastDash:null,warning:false,outside:null,contact:null};
   world.targets=[];
-  Object.assign(world.player,SLAM_STUDY.hero,{facing:1});
+  Object.assign(world.player,slimeStudy.hero,{facing:1});
   keyboardAngle=Math.PI;
 }
 
-function advanceSlamScene(){
-  const scene=slamScene;
+function advanceSlimeScene(){
+  const scene=slimeScene;
   if(!scene.playing)return;
   const a=world.action;
   if(a?.kind==='dash'&&scene.lastDash?.id!==a.id){
     scene.lastDash={x:a.x,y:a.y,time:world.t,id:a.id};
   }
-  if(!scene.warning&&world.t>=SLAM_STUDY.start){
+  if(slamPreview&&!scene.warning&&world.t>=slimeStudy.start){
     cue('slamWind');
     scene.warning=true;
   }
-  if(scene.outside===null&&world.t>=SLAM_STUDY.land){
-    const p=world.player,{landing,radius}=SLAM_STUDY;
-    // Preview-only verdict. No combat effects are applied to the actor.
+  if(scene.outside===null&&world.t>=slimeStudy.land){
+    const p=world.player,{landing,radius}=slimeStudy;
+    // Position check for the visual preview only.
     scene.outside=Math.hypot(p.x-landing.x,(p.y-landing.y)/MAP.depth)>radius;
-    cue('slamLand');
+    if(slamPreview)cue('slamLand');
+    else if(!scene.outside){
+      const angle=Math.atan2(p.y-landing.y,p.x-landing.x);
+      scene.contact={x:(landing.x+p.x)/2,y:p.y,angle};
+      cue('slimeBump');
+    }
   }
 }
 
-function renderSlamScene(){
-  const scene=slamScene,p=world.player,t=scene.playing?world.t:0;
-  const {land,recover}=SLAM_STUDY;
-  const pose=slimeSlamPose(t);
+function renderSlimeScene(){
+  const scene=slimeScene,p=world.player,t=scene.playing?world.t:0;
+  const {land,recover}=slimeStudy;
+  const pose=slamPreview?slimeSlamPose(t):starterSlimePose(t);
   const reduced=calm.checked;
-  paintSlamWarning(ctx,t,SLAM_STUDY,reduced);
+  if(slamPreview)paintSlamWarning(ctx,t,slimeStudy,reduced);
   const showResult=scene.outside!==null&&t>=land;
   floorMark(p.x,p.y,23,showResult?(scene.outside?'#b1f2bd':'#ffc19a'):'#a4e1ad');
   shadow(p.x,p.y,58,14);
   shadow(pose.x,pose.y,72-pose.z*.24,18-pose.z*.061,.78-pose.z*.004);
   if(scene.lastDash)paintSlamDash(ctx,p,scene.lastDash,t,reduced);
   if(pose.y<=p.y)paintSlamSlime(ctx,images.slime,pose);
-  drawHero();
+  const bumpAge=t-land;
+  if(scene.contact&&bumpAge>=0&&bumpAge<.16&&!p.moving&&!reduced){
+    const flinch=11*Math.sin(Math.PI*bumpAge/.16);
+    const x=p.x+Math.cos(scene.contact.angle)*flinch;
+    const y=p.y+Math.sin(scene.contact.angle)*flinch;
+    drawWarrior(ctx,{...p,x,y},world.drawFrame());
+  }else{
+    drawHero();
+  }
   if(pose.y>p.y)paintSlamSlime(ctx,images.slime,pose);
-  paintSlamImpact(ctx,t,SLAM_STUDY,reduced);
+  if(slamPreview)paintSlamImpact(ctx,t,slimeStudy,reduced);
+  else paintStarterContact(ctx,t,scene.contact,reduced);
 
   const text=!scene.playing?'เลือกดูตัวอย่างหรือเริ่มรอบฝึก':
-    pose.phase==='windup'?'สไลม์ย่อตัวง้าง · วงแดงคือพื้นที่กระแทก':
+    pose.phase==='approach'?'สไลม์กระดึบเข้าประชิด':
+    pose.phase==='windup'?(slamPreview?'สไลม์ย่อตัวง้าง · วงแดงคือพื้นที่กระแทก':'สไลม์ย่อตัวก่อนเบียด'):
     pose.phase==='air'?'สไลม์ลอยตัว · Q พุ่งออกจากวง':
-    showResult?(scene.outside?'พ้นวงกระแทก':'ยังอยู่ในวงตอนกระแทก')+
+    pose.phase==='bump'?'สไลม์เบียดโจมตีระยะสั้น':
+    showResult?(slamPreview?(scene.outside?'พ้นวงกระแทก':'ยังอยู่ในวงตอนกระแทก'):
+      (scene.outside?'ถอยพ้นระยะเบียด':'สไลม์เบียดถึงตัว'))+
       (t>=recover?' · กดดูตัวอย่างหรือลองหลบเองเพื่อเล่นใหม่':' · สไลม์กำลังคืนตัว'):
-    'เตรียมดูท่าง้างของสไลม์';
+    'เตรียมดูจังหวะของสไลม์';
   if(readout.textContent!==text)readout.textContent=text;
 }
 
 function render(){
   ctx.drawImage(images.field,0,0,1280,720);
-  if(slamPreview){
-    renderSlamScene();
+  if(slimePreview){
+    renderSlimeScene();
     return;
   }
   // Only the local scene reacts. Simulation time, inputs, and movement do not stop.
@@ -613,7 +634,7 @@ function step(timestamp){
   while(acc>=1/120){
     const input=control();
     world.step(1/120,...input,input[2]?keyboardTarget():null);
-    if(slamPreview)advanceSlamScene();
+    if(slimePreview)advanceSlimeScene();
     captureBlade();
     const active=world.action;
     const p=world.player;
@@ -677,11 +698,13 @@ Promise.all([
 ]).then(()=>{
   paintWardrobe=makeWardrobeRenderer(images,poses,combatMounts,idleMount,runMount);
   updateWardrobe();
-  if(slamPreview){
-    startSlamScene();
+  if(slimePreview){
+    startSlimeScene();
     document.querySelector('.play-layout').before(readout);
-    document.title='Warrior · สไลม์กระโดดกระแทก';
-    canvas.setAttribute('aria-label','สไลม์กระโดดกระแทก กด Q หรือปุ่มพุ่งหลบเพื่อออกจากวงเตือน');
+    document.title=slamPreview?'Warrior · สไลม์กระโดดกระแทก':'Warrior · สไลม์เลเวลต้น';
+    canvas.setAttribute('aria-label',slamPreview?
+      'สไลม์กระโดดกระแทก กด Q หรือปุ่มพุ่งหลบเพื่อออกจากวงเตือน':
+      'สไลม์เลเวลต้น ใช้ปุ่มเดินเพื่อถอยหรือกด Q พุ่งหลบจากระยะเบียด');
   }
   ready=true;
   requestAnimationFrame(step);
