@@ -35,15 +35,22 @@ footer{margin-top:13px}label{display:flex;align-items:center;gap:5px}input{accen
 @media(max-width:595px){.play-layout{display:flex;flex-direction:column}.play-layout>*{width:100%}.wardrobe{display:grid;grid-template-columns:116px 1fr;grid-template-rows:auto 1fr auto}.wardrobe h2{grid-column:1/-1}.fitting{grid-column:1;grid-row:2/4;align-self:end}.slots,.wardrobe-buttons{grid-column:2}.slots{padding-top:5px}}
 .move{display:none}.move button{touch-action:none}
 @media(max-width:730px){.move{display:flex}.controls,.options{gap:6px}header p{font-size:13px}}
+[data-preview="warrior"] [data-slam-only],[data-preview="slime-slam"] [data-warrior-only]{display:none}
+[data-preview="slime-slam"]{max-width:1130px}
+[data-preview="slime-slam"] .play-layout{display:block}
+[data-preview="slime-slam"] #status{margin:4px 0 10px;font-size:16px;font-weight:650;color:#fff1d7}
+[data-preview="slime-slam"] .stage canvas{cursor:default}
 </style>
-<main>
+<main data-preview="__PREVIEW__">
 <header>
-  <div><h1>Warrior · แทงเปิดทาง</h1><p>คลิกมอนเพื่อวิ่งเข้าฟัน · กด 2 / 3 ใช้สกิล · ตีจนเกจโล่ฟ้าหมดเพื่อเปิดช่อง</p></div>
-  <div class="controls"><button id="demo-thrust" class="primary">ดูตัวอย่างพุ่งแทง</button><button id="demo">ดูคอมโบทำลายโล่</button><button id="reset">เริ่มใหม่</button></div>
+  <div data-warrior-only><h1>Warrior · แทงเปิดทาง</h1><p>คลิกมอนเพื่อวิ่งเข้าฟัน · กด 2 / 3 ใช้สกิล · ตีจนเกจโล่ฟ้าหมดเพื่อเปิดช่อง</p></div>
+  <div data-warrior-only class="controls"><button id="demo-thrust" class="primary">ดูตัวอย่างพุ่งแทง</button><button id="demo">ดูคอมโบทำลายโล่</button><button id="reset">เริ่มใหม่</button></div>
+  <div data-slam-only><h1>สไลม์กระโดดกระแทก</h1><p>ดูจังหวะง้าง หรือกด Q พุ่งหลบจากวงเตือนในรอบฝึก</p></div>
+  <div data-slam-only class="controls"><button id="watch-slam" class="primary">ดูตัวอย่าง</button><button id="try-slam">ลองหลบเอง</button></div>
 </header>
 <div class="play-layout">
 <div class="stage"><canvas id="arena" width="1280" height="720" aria-label="สนาม Warrior คลิกมอนสเตอร์เพื่อวิ่งเข้าฟัน ใช้ WASD หรือลูกศรเพื่อเคลื่อนที่"></canvas></div>
-<aside class="wardrobe" aria-labelledby="wardrobe-title">
+<aside data-warrior-only class="wardrobe" aria-labelledby="wardrobe-title">
   <h2 id="wardrobe-title">ลองชุด</h2>
   <canvas id="fitting" class="fitting" width="274" height="249" aria-label="Warrior สวมชุดที่เลือกและขยับตามตัวละครในสนาม"></canvas>
   <div class="slots">
@@ -60,22 +67,22 @@ footer{margin-top:13px}label{display:flex;align-items:center;gap:5px}input{accen
 </div>
 <footer>
   <div class="controls">
-    <button data-action="basic">ฟันปกติ · J</button>
-    <button data-action="sweep">ดาบกวาด · 2</button>
-    <button class="primary" data-action="thrust">แทงเปิดทาง · 3</button>
+    <button data-warrior-only data-action="basic">ฟันปกติ · J</button>
+    <button data-warrior-only data-action="sweep">ดาบกวาด · 2</button>
+    <button data-warrior-only class="primary" data-action="thrust">แทงเปิดทาง · 3</button>
     <button data-action="dash">พุ่งหลบ · Q</button>
   </div>
   <div class="controls move" aria-label="เคลื่อนที่"><button data-move="-1,0" aria-label="ซ้าย">←</button><button data-move="0,-1" aria-label="ขึ้น">↑</button><button data-move="0,1" aria-label="ลง">↓</button><button data-move="1,0" aria-label="ขวา">→</button></div>
   <div class="options">
     <span>WASD / ลูกศร · วิ่ง</span>
-    <label><input id="zone" type="checkbox">ดูวงโดน</label>
+    <label data-warrior-only><input id="zone" type="checkbox">ดูวงโดน</label>
     <label><input id="sound" type="checkbox" checked>เสียง</label>
     <label><input id="calm" type="checkbox">ลดแสง</label>
     <label>ความเร็ว <select id="speed"><option value="1">ปกติ</option><option value=".5">ครึ่งหนึ่ง</option></select></label>
   </div>
 </footer>
 <p id="status" aria-live="polite">กำลังเปิดสนาม…</p>
-<section class="bag controls" aria-labelledby="bag-title">
+<section data-warrior-only class="bag controls" aria-labelledby="bag-title">
   <div>
     <h2 id="bag-title">กระเป๋าอาวุธ</h2>
     <p id="bag-status" aria-live="polite">ปราบสไลม์ตัวแรกเพื่อให้ดาบผลึกครามดรอป</p>

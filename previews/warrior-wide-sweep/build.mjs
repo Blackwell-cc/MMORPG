@@ -1,5 +1,6 @@
 import {readFile,writeFile} from 'node:fs/promises';
 const destination=process.argv[2];
+const slimeSlam=process.argv.includes('--slime-slam');
 if(!destination)throw new Error('Pass the standalone HTML path.');
 const paths={
   field:'art/final/skill-vfx/ground.jpg',
@@ -20,6 +21,6 @@ const license=await readFile(new URL('../../art/final/warrior-target-lock/LICENS
 const combatAssets=new URL('../../art/final/warrior-combat-feedback/',import.meta.url);
 const [font,fontLicense]=await Promise.all(['fredoka-combat.woff','OFL.txt'].map(file=>readFile(new URL(file,combatAssets))));
 const read=name=>readFile(new URL('./'+name,import.meta.url),'utf8');
-const [html,...src]=await Promise.all(['index.html','equipment.mjs','wardrobe-fit.mjs','wardrobe.mjs','sim.mjs','effects.mjs','ground-effects.mjs','audio.mjs','app.mjs'].map(read));
-await writeFile(destination,html.replace('__FX_CREDITS__',()=>license.trim()+'\n\n'+fontLicense.toString('utf8').trim()).replace('__COMBAT_FONT__','data:font/woff;base64,'+font.toString('base64')).replace('__ATLAS__',()=>JSON.stringify(images)).replace('__CODE__',()=>
+const [html,...src]=await Promise.all(['index.html','equipment.mjs','wardrobe-fit.mjs','wardrobe.mjs','sim.mjs','effects.mjs','ground-effects.mjs','audio.mjs','slime-slam.mjs','app.mjs'].map(read));
+await writeFile(destination,html.replaceAll('__PREVIEW__',slimeSlam?'slime-slam':'warrior').replace('__FX_CREDITS__',()=>license.trim()+'\n\n'+fontLicense.toString('utf8').trim()).replace('__COMBAT_FONT__','data:font/woff;base64,'+font.toString('base64')).replace('__ATLAS__',()=>JSON.stringify(images)).replace('__CODE__',()=>
   src.map(source=>source.replace(/^import .*\r?\n/gm,'').replace(/^export /gm,'')).join('\n')));
