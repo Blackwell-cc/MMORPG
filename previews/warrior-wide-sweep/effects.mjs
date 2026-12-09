@@ -181,11 +181,10 @@ export function paintThrustReady(ctx,blade,progress,calm){
   ctx.restore();
 }
 
-export function paintCharge(ctx,blade,player,progress,t,calm){
+export function paintCharge(ctx,blade,progress,t,calm){
   const g=smooth(progress);
   const [x,y]=blade.tip;
   ctx.save();ctx.globalAlpha=.30+.70*g;
-  ellipse(ctx,player.x,player.y,17+17*g,7+7*g,'#f4ca8452',1.2);
   if(!calm)glow(ctx,x,y,21+g*14,'#ffd481',.61*g);
   ctx.strokeStyle='#ffcd82';ctx.lineWidth=1.8;ctx.beginPath();
   ctx.moveTo(blade.root[0],blade.root[1]);ctx.lineTo(x,y);ctx.stroke();

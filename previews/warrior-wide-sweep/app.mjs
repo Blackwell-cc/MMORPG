@@ -2,6 +2,7 @@ import { WideArena, ATTACK, smooth, clamp, offsetPoint, thrustLane } from './sim
 import { ITEMS, drawWeaponBlade, drawItemIcon, weaponTip } from './equipment.mjs';
 import { WARDROBE, makeWardrobeRenderer } from './wardrobe.mjs';
 import { paintSparks, paintNumbers, zonePath, thrustZonePath, ellipse, paintCharge, paintThrustReady, paintBlade, paintBladeEdge } from './effects.mjs';
+import { paintWarriorGround } from './ground-effects.mjs';
 
 const canvas=document.querySelector('#arena'),ctx=canvas.getContext('2d');
 const world=new WideArena(),images={};
@@ -469,8 +470,9 @@ function render(){
     const force=shakeStrength*Math.max(0,1-(world.t-shakeAt)/.16)**2;
     ctx.translate(Math.sin(world.t*96)*force,Math.cos(world.t*106)*force*.48);
   }
+  const p=world.player,a=world.action,mobs=world.targets.map(m=>[m,monsterTransform(m)]);
+  paintWarriorGround(ctx,effects,a,p,world.t,calm.checked);
   outline();
-  const p=world.player,mobs=world.targets.map(m=>[m,monsterTransform(m)]);
   floorMark(p.x,p.y,21,'#a4e1ad');
   shadow(p.x,p.y,56,14);
   const hovered=world.targetAt(cursor);
@@ -487,12 +489,12 @@ function render(){
     if(f.visible)shadow(f.x,f.y,61,14);
   }
   for(const [m,f] of mobs)if(f.y<=p.y)drawMonster(m,f);
-  const a=world.action,frame=world.drawFrame();
+  const frame=world.drawFrame();
   if(a?.kind!=='thrust')paintBlade(ctx,bladeSamples,world.t,a?.kind==='sweep',calm.checked);
   drawHero();
   if(bladeSamples.length)paintBladeEdge(ctx,bladeSamples.at(-1),a?.kind==='sweep',calm.checked);
   if(a?.kind==='sweep'&&a.t<a.spec.activeFrom&&frame.type==='attack')
-    paintCharge(ctx,currentBlade(frame.index),p,a.t/a.spec.activeFrom,world.t,calm.checked);
+    paintCharge(ctx,currentBlade(frame.index),a.t/a.spec.activeFrom,world.t,calm.checked);
   if(a?.kind==='thrust'&&a.t<a.spec.contact&&frame.type==='attack')
     paintThrustReady(ctx,currentBlade(frame.index),a.t/a.spec.contact,calm.checked);
   for(const [m,f] of mobs)if(f.y>p.y)drawMonster(m,f);
