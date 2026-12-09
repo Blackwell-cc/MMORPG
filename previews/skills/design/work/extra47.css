@@ -1,0 +1,20 @@
+.horizontal .board:before{opacity:.085}
+.board .lines path{stroke-linejoin:miter;stroke-linecap:butt;stroke-width:2.4}
+.horizontal .board .discipline{gap:8px;font-size:21px}
+.discipline small{font-size:14px}
+.horizontal .board .node b{margin-top:5px;line-height:21px;font-size:17px}
+.horizontal .board .node small{display:flex;justify-content:center;gap:6px;align-items:center;margin-top:2px;line-height:19px;font-size:13px;font-weight:600}
+.pill{display:inline-block;padding:1px 11px;border-radius:50px;color:#fff;font-size:13px;font-weight:600;line-height:18px;white-space:nowrap}
+.pill.active{background:#23639b}.pill.passive{background:#734698}.pill.buff{background:#19744f}
+.horizontal .board .locked .icon,.horizontal .board .ready .icon{filter:grayscale(1) brightness(.87)}
+.horizontal .board .locked .medal{box-shadow:0 0 0 2px #797871}
+.horizontal .board .ready .medal{box-shadow:0 0 0 2px #c28a2c}
+.board .locked .badge,.board .ready .badge{border:2px solid #f5e6c7}
+.board .locked .badge{background:#4a5051;color:#fff}
+.board .ready .badge{background:#ffca5b;color:#49340c}
+.horizontal .board .known .medal{box-shadow:0 0 0 2px var(--tone),0 0 14px 2px color-mix(in srgb,var(--tone) 45%,transparent)}
+.horizontal .board .selected .medal{outline:2px solid #b27b13;outline-offset:4px;box-shadow:0 0 0 2px #f7be43,0 0 22px 4px #f8ab31ac}
+.horizontal .board .selected b{margin-top:8px}
+.legend .shine{width:13px;height:13px;border-radius:4px;background:linear-gradient(135deg,#fff88b,#ff902e 48%,#d83811);box-shadow:0 0 7px #ffc748;border:1px solid #ffdf83}
+.legend .can svg{color:#ffcb5e}.legend .wait svg{color:#b5bcbc}
+.horizontal .board .gate{font-size:13px;line-height:20px}

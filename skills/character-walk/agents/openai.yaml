@@ -1,0 +1,4 @@
+interface:
+  display_name: "Character Walk"
+  short_description: "Reuse 2D character movement and shadows"
+  default_prompt: "Use $character-walk to apply the approved movement style to this character."
