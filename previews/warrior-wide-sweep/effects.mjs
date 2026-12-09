@@ -110,46 +110,63 @@ function drawSlash(ctx,e,t,calm){
   ctx.restore();
 }
 
-function drawThrust(ctx,e,t,calm){
+function drawFxFrame(ctx,sheet,frame,w,h,anchorX,anchorY,sx,sy=sx){
+  ctx.drawImage(sheet,frame%4*w,Math.floor(frame/4)*h,w,h,-anchorX*sx,-anchorY*sy,w*sx,h*sy);
+}
+
+function drawThrust(ctx,e,t,calm,sheet){
   const age=t-e.time;
   if(age<0||age>=.365||e.distance<=0)return;
   const [tipX,tipY]=e.bladeTip;
   const aimX=Math.cos(e.angle),aimY=Math.sin(e.angle)*MAP.depth;
   const angle=Math.atan2(aimY,aimX);
   const travel=e.distance*Math.hypot(aimX,aimY);
-  const fade=1-smooth((age-.155)/.210);
-  const head=travel+5,tail=Math.max(-13,travel-129);
-  const width=(calm?7:13)*(.72+.28*fade);
+  const fade=1-smooth((age-.161)/.204);
+  const head=travel,origin=Math.max(-14,head-317);
+  const release=smooth((age-.181)/.135);
+  const tail=origin+(head-origin)*.68*release,span=head-tail;
+  const width=(calm?9:14)*(1-.52*release);
   ctx.save();
   ctx.translate(tipX,tipY);
   ctx.rotate(angle);
   ctx.globalAlpha=fade*(calm?.64:1);
 
-  // Draw only the distance the blade has traversed. The white leading point rides the tip.
-  const wake=ctx.createLinearGradient(0,0,head,0);
-  wake.addColorStop(0,'#c16d3100');
-  wake.addColorStop(.48,'#cb873142');
-  wake.addColorStop(.90,'#ffd08ba6');
-  polygon(ctx,[[0,0],[head*.62,-width*.66],[head,0],[head*.60,width*.58]],wake);
+  // The ribbon grows from the blade path. Its brightest tip always rides the actual sword.
+  const wash=ctx.createLinearGradient(tail,0,head,0);
+  wash.addColorStop(0,'#e4923b00');
+  wash.addColorStop(.38,'#d8813b68');
+  wash.addColorStop(.82,'#ffbe63af');
+  wash.addColorStop(1,'#ffe9a3');
+  polygon(ctx,[[tail,0],[head-span*.52,-width*.92],[head-span*.16,-width],[head+3,0],
+    [head-span*.15,width*.92],[head-span*.55,width*.50]],wash);
 
-  if(!calm)glow(ctx,head-9,0,34,'#f9b544',.55);
-  const point=ctx.createLinearGradient(tail,0,head,0);
-  point.addColorStop(0,'#dd904b00');
-  point.addColorStop(.47,'#eaae52cf');
-  point.addColorStop(.84,'#fff0b8');
-  point.addColorStop(1,'#ffffff');
-  polygon(ctx,[[tail,-1],[head-44,-width*.70],[head-13,-width*.88],[head+5,0],[head-29,width*.69]],point);
-  polygon(ctx,[[tail+5,0],[head-15,-2.8],[head+5,0],[head-15,2.0]],'#fffce9');
+  if(!calm)glow(ctx,head-8,0,38,'#ffa834',.48*(1-release));
+  const core=ctx.createLinearGradient(tail,0,head,0);
+  core.addColorStop(0,'#fff2b500');
+  core.addColorStop(.27,'#ffbe61bc');
+  core.addColorStop(.69,'#fff1b4');
+  core.addColorStop(1,'#ffffff');
+  polygon(ctx,[[tail,0],[head-span*.38,-width*.42],[head-span*.10,-width*.59],
+    [head+4,0],[head-span*.13,width*.41],[head-span*.43,width*.23]],core);
+  polygon(ctx,[[tail+span*.20,.6],[head-span*.19,-2.1],[head+3,0],[head-span*.15,2]],core);
 
-  for(const side of [-1,1]){
-    const gap=width*(1.05+age*.87)*side;
-    polygon(ctx,[[head*.31,gap*.43],[head-46,gap],[head-9,gap*.62],[head-47,gap*.76]],'#ffcb7a9c');
+  for(const [from,to,side] of [[.12,.84,-1],[.29,.94,1],[.44,.72,-1]]){
+    const start=tail+span*from,end=tail+span*to,track=end-start;
+    const gap=width*(1.34+(from===.44?.66:0)+age*.75)*side;
+    const edge=ctx.createLinearGradient(start,0,end,0);
+    edge.addColorStop(0,'#ffac5700');
+    edge.addColorStop(.56,'#ffce7bd9');
+    edge.addColorStop(1,'#fff5cbdd');
+    polygon(ctx,[[start,gap*.41],[end-track*.28,gap],[end,gap*.69],[end-track*.25,gap*.72]],edge);
   }
   for(let i=0;i<(calm?4:11);i++){
-    const x=head*(.19+i*.064);
-    const y=(i%2?1:-1)*(7+i%3*4+age*(25+i*5));
-    polygon(ctx,[[x-8,y+.4],[x,y-1.4],[x+4,y],[x,y+1.1]],i%3?'#ffd18a':'#fff9dc');
+    const x=tail+span*(.24+i*.056);
+    const y=(i%2?1:-1)*(9+i%3*5+age*(24+i*4));
+    polygon(ctx,[[x-8,y+.4],[x,y-1.4],[x+4,y],[x,y+1.1]],i%3?'#ffc976':'#fff9dc');
   }
+  ctx.translate(head,0);
+  ctx.globalAlpha*=calm?.51:.80;
+  drawFxFrame(ctx,sheet,Math.min(14,1+Math.floor(age*38)),196,76,109,42,.89,.82);
   ctx.restore();
 }
 
@@ -243,19 +260,27 @@ export function paintBladeEdge(ctx,blade,wide,calm){
   ctx.restore();
 }
 
-function drawHit(ctx,e,t,calm) {
+function drawHit(ctx,e,t,calm,sheet) {
   const age=t-e.time,u=age/.34;
   if(age<0||u>=1)return;
   const y=e.y-29,wide=e.kind==='sweep',thrust=e.kind==='thrust';
   const power=thrust?1.05:wide?1.28:1;
   ctx.save();ctx.globalAlpha=(1-u)**1.55;
   if(!calm)glow(ctx,e.x,y,thrust?32*power:wide?43:29,'#ffce87',.43);
-  if(u<.28){
-    const r=(thrust?21*power:wide?28:19)*(1-u);
+  if(thrust||wide){
+    ctx.save();
+    ctx.globalAlpha=calm?.62:.95;
+    ctx.translate(e.x,y);
+    ctx.rotate(Math.atan2(Math.sin(e.angle)*MAP.depth,Math.cos(e.angle)));
+    drawFxFrame(ctx,sheet,Math.floor(u*16),136,80,44,44,wide?1.35:1.14);
+    ctx.restore();
+  }
+  if(u<.28&&!thrust){
+    const r=(wide?22:19)*(1-u);
     spark(ctx,e.x,y,r,'#fff7e0');
     spark(ctx,e.x,y,r*.66,'#ffffff');
   }
-  const sparks=thrust?10:14;
+  const sparks=thrust?7:14;
   for(let i=0;i<(calm?Math.min(5,sparks):sparks);i++){
     const angle=e.angle+Math.sin(i*29)*(thrust?.69:1.43);
     const reach=(20+(i%6)*12)*power;
@@ -332,11 +357,11 @@ function drawDash(ctx,e,t,calm){
   ctx.restore();
 }
 
-export function paintSparks(ctx,effects,t,calm,slime){
+export function paintSparks(ctx,effects,t,calm,{slime,thrustFx,hitFx}){
   for(const e of effects){
-    if(e.type==='slash'&&e.kind==='thrust')drawThrust(ctx,e,t,calm);
+    if(e.type==='slash'&&e.kind==='thrust')drawThrust(ctx,e,t,calm,thrustFx);
     if(e.type==='slash'&&e.kind==='sweep')drawSlash(ctx,e,t,calm);
-    if(e.type==='hit')drawHit(ctx,e,t,calm);
+    if(e.type==='hit')drawHit(ctx,e,t,calm,hitFx);
     if(e.type==='death')drawDeath(ctx,e,t,calm,slime);
     if(e.type==='start'&&e.kind==='dash')drawDash(ctx,e,t,calm);
   }

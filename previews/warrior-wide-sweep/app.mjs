@@ -47,13 +47,13 @@ const combatMounts=[
 const idleMount=[88,324,165,379,13];
 const runMount=[97,312,150,367,11];
 const pressed=new Set();
-let pointer=[0,0],cursor=null,mouseHeld=false,ready=false,audio=null,keyboardAngle=0;
+let pointer=[0,0],cursor=null,mouseHeld=false,ready=false,audio=null,keyboardAngle=0,missedLockAt=-10;
 let last=null,acc=0,effects=[],auto=null,shakeAt=-20,shakeStrength=0;
 let bladeSamples=[],bladeAction=0,lastImpactSound=-20;
 calm.checked=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function reset(){
-  world.reset();effects=[];bladeSamples=[];bladeAction=0;lastImpactSound=-20;auto=null;pressed.clear();mouseHeld=false;pointer=[0,0];cursor=null;keyboardAngle=0;shakeAt=-20;acc=0;
+  world.reset();effects=[];bladeSamples=[];bladeAction=0;lastImpactSound=-20;auto=null;pressed.clear();mouseHeld=false;pointer=[0,0];cursor=null;keyboardAngle=0;missedLockAt=-10;shakeAt=-20;acc=0;
 }
 
 function updateWardrobe(){
@@ -187,7 +187,13 @@ function command(kind){
   if(!ready)return;
   rememberDirection(movementVector());
   unlockAudio();auto=null;
-  world.request(kind,kind==='dash'?cursor:keyboardTarget());
+  if(kind==='sweep'||kind==='thrust'){
+    missedLockAt=world.requestAbility(kind,world.targetAt(cursor)?.id)?-10:world.t;
+  }else{
+    world.chaseTargetId=null;
+    missedLockAt=-10;
+    world.request(kind,kind==='dash'?cursor:keyboardTarget());
+  }
 }
 
 document.querySelector('#reset').onclick=reset;
@@ -198,7 +204,8 @@ for(const button of document.querySelectorAll('[data-action]'))
   button.onclick=()=>command(button.dataset.action);
 for(const button of document.querySelectorAll('[data-move]')){
   button.onpointerdown=e=>{
-    auto=null;pointer=button.dataset.move.split(',').map(Number);
+    auto=null;world.clearTarget();missedLockAt=-10;
+    pointer=button.dataset.move.split(',').map(Number);
     rememberDirection(movementVector());button.setPointerCapture(e.pointerId);
   };
   for(const type of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(type,()=>{pointer=[0,0]});
@@ -208,11 +215,20 @@ function cursorOf(event){
   return {x:(event.clientX-box.left)*1280/box.width,y:(event.clientY-box.top)*720/box.height};
 }
 canvas.onpointermove=e=>{cursor=cursorOf(e)};
-canvas.onpointerleave=()=>{if(!mouseHeld)cursor=null};
+canvas.onpointerleave=()=>{cursor=null};
 canvas.onpointerdown=e=>{
   if(e.button!==0)return;
-  cursor=cursorOf(e);mouseHeld=true;canvas.setPointerCapture(e.pointerId);
-  command('basic');
+  if(!ready)return;
+  cursor=cursorOf(e);canvas.setPointerCapture(e.pointerId);
+  const target=world.targetAt(cursor);
+  mouseHeld=!target;
+  if(target){
+    unlockAudio();auto=null;missedLockAt=-10;
+    world.chase(target.id);
+  }else{
+    world.clearTarget();
+    command('basic');
+  }
 };
 for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,()=>{mouseHeld=false});
 addEventListener('keydown',event=>{
@@ -220,9 +236,13 @@ addEventListener('keydown',event=>{
   const key=event.key.toLowerCase();
   if(moves[key]||key==='j'){
     event.preventDefault();auto=null;pressed.add(key);
-    if(moves[key])rememberDirection(movementVector());
+    if(moves[key]){
+      rememberDirection(movementVector());
+      if(!event.repeat){world.clearTarget();missedLockAt=-10}
+    }
   }
   if(event.repeat)return;
+  if(key==='escape'){world.clearTarget();missedLockAt=-10}
   if(key==='e'){event.preventDefault();collectDrop();}
   if(key==='j')command('basic');
   if(key==='2')command('sweep');
@@ -429,6 +449,8 @@ function outline(){
   const a=world.action,p=world.player;
   if(a?.kind==='thrust'&&!a.contacted){
     thrustZonePath(ctx,thrustLane(p.x,p.y,a.angle));
+  }else if(a?.kind==='sweep'&&!a.contacted){
+    zonePath(ctx,{x:p.x,y:p.y,angle:a.angle,radius:a.spec.radius,degrees:a.spec.angle});
   }else if(latest?.kind==='thrust'){
     thrustZonePath(ctx,latest);
   }else{
@@ -451,8 +473,17 @@ function render(){
   const p=world.player,mobs=world.targets.map(m=>[m,monsterTransform(m)]);
   floorMark(p.x,p.y,21,'#a4e1ad');
   shadow(p.x,p.y,56,14);
+  const hovered=world.targetAt(cursor);
   for(const [m,f] of mobs){
-    if(m.hp)floorMark(f.x,f.y,24,'#d78f7a');
+    if(m.hp){
+      floorMark(f.x,f.y,24,'#d78f7a');
+      if(m.id===world.selectedTargetId){
+        ellipse(ctx,f.x,f.y,34,13,'#352c25',4);
+        ellipse(ctx,f.x,f.y,34,13,'#fff0ae',2);
+      }else if(m.id===hovered?.id){
+        ellipse(ctx,f.x,f.y,32,12,'#fff1b6bd',1.6);
+      }
+    }
     if(f.visible)shadow(f.x,f.y,61,14);
   }
   for(const [m,f] of mobs)if(f.y<=p.y)drawMonster(m,f);
@@ -465,7 +496,7 @@ function render(){
   if(a?.kind==='thrust'&&a.t<a.spec.contact&&frame.type==='attack')
     paintThrustReady(ctx,currentBlade(frame.index),a.t/a.spec.contact,calm.checked);
   for(const [m,f] of mobs)if(f.y>p.y)drawMonster(m,f);
-  paintSparks(ctx,effects,world.t,calm.checked,images.slime);
+  paintSparks(ctx,effects,world.t,calm.checked,images);
   for(const [m,f] of mobs)if(f.visible)bar(m,f);
   drawDrop();
   paintNumbers(ctx,effects,world.t);
@@ -475,8 +506,10 @@ function render(){
   const isRushing=a?.kind==='thrust'&&a.contacted&&a.t<=a.spec.travelEnd;
   const text=isPreparing?actionNames[a.kind]+' · กำลังรวบแรง':
     isRushing?'แทงเปิดทาง · พุ่งทะลวง'+(hit.count?' · โดน '+hit.count+' ตัว':''):
+    world.t-missedLockAt<1.45?'ไม่มีมอนในระยะล็อกเป้า':
+    world.chaseTargetId!==null&&!a?'กำลังเข้าระยะมอนที่เลือก':
     hit?actionNames[hit.kind]+' · '+(hit.count?'โดน '+hit.count+' ตัว':'พลาดระยะ'):
-    'หันด้วยปุ่มเดิน แล้วกด 3 เพื่อแทงเปิดทาง';
+    'คลิกมอนเพื่อเข้าตี หรือกด 2 / 3 เพื่อล็อกใช้สกิล';
   if(readout.textContent!==text)readout.textContent=text;
   updateBag();
   drawFitting();
@@ -500,6 +533,8 @@ function step(timestamp){
         effects.push({...e,bladeTip:offsetPoint(...blade.tip,e.angle,-distance),distance});
       }else if(e.type==='death'){
         effects.push({...e,facing:e.x>world.player.x?1:-1});
+      }else if(e.type==='lock-lost'){
+        missedLockAt=e.time;
       }else if(e.type!=='start'||e.kind==='dash')effects.push(e);
       if(e.type==='charge')cue('charge');
       if(e.type==='slash'||(e.type==='start'&&e.kind==='dash'))cue(e.kind);

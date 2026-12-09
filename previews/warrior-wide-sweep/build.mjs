@@ -9,12 +9,15 @@ const paths={
   combo:'art/raw/warrior-v2/combo.png',
   between:'art/raw/warrior-v2/between.png',
   slime:'art/final/warrior-preview/slime.png',
+  thrustFx:'art/final/warrior-target-lock/thrust.png',
+  hitFx:'art/final/warrior-target-lock/hit-spark.png',
 };
 const images=Object.fromEntries(await Promise.all(Object.entries(paths).map(async([id,path])=>{
   const file=await readFile(new URL('../../'+path,import.meta.url));
   return [id,'data:image/'+(path.endsWith('.jpg')?'jpeg':'png')+';base64,'+file.toString('base64')];
 })));
+const license=await readFile(new URL('../../art/final/warrior-target-lock/LICENSE',import.meta.url),'utf8');
 const read=name=>readFile(new URL('./'+name,import.meta.url),'utf8');
 const [html,...src]=await Promise.all(['index.html','equipment.mjs','wardrobe-fit.mjs','wardrobe.mjs','sim.mjs','effects.mjs','app.mjs'].map(read));
-await writeFile(destination,html.replace('__ATLAS__',()=>JSON.stringify(images)).replace('__CODE__',()=>
+await writeFile(destination,html.replace('__FX_CREDITS__',()=>license.trim()).replace('__ATLAS__',()=>JSON.stringify(images)).replace('__CODE__',()=>
   src.map(source=>source.replace(/^import .*\r?\n/gm,'').replace(/^export /gm,'')).join('\n')));

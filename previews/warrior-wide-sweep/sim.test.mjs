@@ -141,4 +141,63 @@ assert.ok(world.targets.every(target=>target.hp===118));
 assert.equal(world.request('thrust'),false);
 run(world,.20);
 assert.equal(world.request('thrust'),true);
-console.log('PASS timed multi-hit rush, one hit per target, straight movement, wall clipping, facing, cooldown, combos, and existing combat.');
+world.reset();
+const distant=world.targets[2];
+assert.equal(world.targetAt({x:distant.x,y:distant.y-30}).id,distant.id);
+assert.equal(world.targetAt({x:distant.x,y:distant.y+50}),null);
+assert.equal(world.chase(distant.id),true);
+run(world,.35);
+assert.ok(world.player.x>x+90,'Click-to-attack closes the distance first');
+assert.equal(world.castCount.basic,0);
+run(world,.55);
+assert.equal(world.lastHits.ids.includes(distant.id),true);
+assert.ok(distant.hp<distant.maxHp);
+run(world,.05,-1);
+assert.equal(world.chaseTargetId,null,'Manual movement cancels click-to-attack');
+
+world.reset();
+world.chase(5);
+assert.equal(world.requestAbility('thrust'),true);
+assert.equal(world.action.targetId,5,'Selected target wins over other nearby enemies');
+assert.equal(world.chaseTargetId,null,'Skill cancels the old approach');
+run(world,.32);
+assert.equal(world.player.facing,-1);
+assert.equal(world.lastHits.ids.includes(5),true);
+
+world.reset();
+world.chase(5);
+assert.equal(world.requestAbility('sweep',2),true);
+assert.equal(world.action.targetId,2,'Hovered target wins over selected and closer mobs');
+run(world,.38);
+assert.ok(world.lastHits.ids.includes(2));
+
+world.reset();
+assert.equal(world.requestAbility('thrust',4),true);
+assert.equal(world.action.targetId,5,'An out-of-range hover falls back to the closest valid enemy');
+
+world.reset();
+setTargets(world,[[950,430],[950,313],[950,384],[950,512],[951,408],[950,421]]);
+assert.equal(world.requestAbility('thrust',0),false);
+assert.equal(world.requestAbility('sweep'),false);
+assert.equal(world.castCount.thrust+world.castCount.sweep,0);
+assert.equal(world.action,null,'No target means no cast');
+
+world.reset();
+world.targets[0].hp=1;
+world.request('basic',world.targets[0]);
+run(world,.133);
+assert.equal(world.requestAbility('thrust',0),true);
+assert.equal(world.pending.targetId,0);
+run(world,.38);
+assert.equal(world.targets[0].hp,0);
+assert.equal(world.castCount.thrust,0,'The queue cannot cast at a dead target or jump to a new one');
+
+world.reset();
+setTargets(world,[[x+354,y],[950,313],[950,384],[950,512],[951,408],[950,421]]);
+assert.equal(world.requestAbility('thrust',0),true);
+run(world,.28,-1);
+assert.ok(world.player.x<x);
+assert.equal(world.lastHits,null,'Moving out of range during the windup cancels the rush');
+assert.ok(world.events.some(event=>event.type==='lock-lost'));
+
+console.log('PASS timed multi-hit rush, facing, keyboard and target aim, click-to-attack, cancellation, cooldown, and existing combat.');

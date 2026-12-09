@@ -59,6 +59,8 @@ export class WideArena {
     this.targets=START_TARGETS.map(([x,y],id)=>({id,x,y,hp:118,maxHp:118,fill:118,trail:118,hitAt:-10,deadAt:null,burstAt:null,angle:0,power:0,kick:0}));
     this.action=null;
     this.pending=null;
+    this.selectedTargetId=null;
+    this.chaseTargetId=null;
     this.inventory=new Set(['iron']);
     this.equipment={mainHand:'iron'};
     this.drop=null;
@@ -101,18 +103,75 @@ export class WideArena {
     return this.t-(this.lastCast[kind]??-Infinity)>=(COOLDOWNS[kind]??0);
   }
 
-  request(kind, point=null) {
-    if(!this.canStart(kind))return false;
-    const angle=this.aim(point);
-    if(this.action) {
-      this.pending={kind,angle,expires:this.t+.30};
-      return false;
+  liveTarget(id) {
+    return this.targets.find(m=>m.id===id&&m.hp>0);
+  }
+
+  targetAt(point) {
+    if(!point)return null;
+    let best=null,bestScore=1;
+    for(const m of this.targets){
+      if(!m.hp)continue;
+      const score=((point.x-m.x)/39)**2+((point.y-m.y+30)/34)**2;
+      if(score<=bestScore){best=m;bestScore=score}
     }
-    this.start(kind,angle);
+    return best;
+  }
+
+  clearTarget() {
+    this.chaseTargetId=null;
+    this.selectedTargetId=null;
+  }
+
+  chase(id) {
+    if(!this.liveTarget(id))return false;
+    this.chaseTargetId=this.selectedTargetId=id;
+    if(this.pending?.kind==='basic')this.pending=null;
     return true;
   }
 
-  start(kind,angle) {
+  targetDistance(m) {
+    return Math.hypot(m.x-this.player.x,(m.y-this.player.y)/MAP.depth);
+  }
+
+  inSkillRange(kind,m) {
+    const p=this.player;
+    const reach=kind==='thrust'?thrustLane(p.x,p.y,this.aim(m)).length:ATTACK[kind].radius;
+    return this.targetDistance(m)<=reach;
+  }
+
+  requestAbility(kind,hoveredId) {
+    const preferred=[hoveredId,this.selectedTargetId].map(id=>this.liveTarget(id));
+    let target=preferred.find(m=>m&&this.inSkillRange(kind,m));
+    if(!target){
+      let distance=Infinity;
+      for(const m of this.targets){
+        if(!m.hp||!this.inSkillRange(kind,m))continue;
+        const candidate=this.targetDistance(m);
+        if(candidate<distance){target=m;distance=candidate}
+      }
+    }
+    if(!target)return false;
+    if(this.canStart(kind)){
+      this.chaseTargetId=null;
+      this.selectedTargetId=target.id;
+      this.request(kind,target,target.id);
+    }
+    return true;
+  }
+
+  request(kind, point=null, targetId=null) {
+    if(!this.canStart(kind))return false;
+    const angle=this.aim(point);
+    if(this.action) {
+      this.pending={kind,angle,targetId,expires:this.t+.30};
+      return false;
+    }
+    this.start(kind,angle,targetId);
+    return true;
+  }
+
+  start(kind,angle,targetId=null) {
     const p=this.player;
     const facing=Math.abs(Math.cos(angle))>.1?Math.sign(Math.cos(angle)):p.facing;
     p.facing=facing;
@@ -126,7 +185,7 @@ export class WideArena {
     this.lastCast[kind]=this.t;
     this.castCount[kind]++;
     const spec=kind==='basic'?{...ATTACK.basic,...BASICS[index]}:ATTACK[kind];
-    this.action={kind,angle,facing,index,id:++this.id,t:0,x:p.x,y:p.y,contacted:false,spec,
+    this.action={kind,angle,facing,index,targetId,id:++this.id,t:0,x:p.x,y:p.y,contacted:false,spec,
       poseHoldUntil:-1,poseHoldAt:0};
     if(kind==='sweep')this.events.push({type:'charge',kind,index,angle,x:p.x,y:p.y,time:this.t});
     this.events.push({type:'start',kind,index,angle,x:p.x,y:p.y,time:this.t});
@@ -135,8 +194,17 @@ export class WideArena {
   step(dt,mx=0,my=0,held=false,point=null) {
     this.t+=dt;
     const p=this.player;
-    if(!this.action&&held){
-      this.request('basic',point);
+    if(this.chaseTargetId!==null&&(mx||my||held))this.clearTarget();
+    if(!this.action&&held)this.request('basic',point);
+    const chase=this.liveTarget(this.chaseTargetId);
+    if(!this.action&&chase){
+      const distance=this.targetDistance(chase);
+      if(distance<=ATTACK.basic.radius*.79){
+        this.request('basic',chase);
+      }else{
+        const angle=this.aim(chase);
+        mx=Math.cos(angle);my=Math.sin(angle);
+      }
     }
     const moveAction=this.action;
     if(moveAction?.kind==='dash'){
@@ -186,7 +254,11 @@ export class WideArena {
         this.action=null;
         const next=this.pending;
         this.pending=null;
-        if(next&&next.expires>=this.t&&this.canStart(next.kind))this.start(next.kind,next.angle);
+        if(next&&next.expires>=this.t&&this.canStart(next.kind)){
+          const target=this.liveTarget(next.targetId);
+          if(next.targetId===null)this.start(next.kind,next.angle);
+          else if(target&&this.inSkillRange(next.kind,target))this.start(next.kind,this.aim(target),target.id);
+        }
       }
     }
     for(const m of this.targets){
@@ -224,6 +296,18 @@ export class WideArena {
   advanceThrust(a,dt){
     const p=this.player,spec=a.spec;
     if(!a.contacted){
+      if(a.targetId!==null){
+        const target=this.liveTarget(a.targetId);
+        if(!target||!this.inSkillRange('thrust',target)){
+          this.action=null;
+          this.pending=null;
+          p.moving=false;
+          this.events.push({type:'lock-lost',time:this.t});
+          return;
+        }
+        a.angle=p.axis=this.aim(target);
+        if(Math.abs(Math.cos(a.angle))>.1)a.facing=p.facing=Math.sign(Math.cos(a.angle));
+      }
       a.zone=thrustLane(p.x,p.y,a.angle);
       a.distance=0;
       this.beginContact(a);
@@ -269,6 +353,8 @@ export class WideArena {
     this.lastHits.count=a.hits.size;
     this.events.push({type:'hit',kind:a.kind,time:this.t,damage,x:m.x,y:m.y,id:m.id,angle:m.angle});
     if(!m.hp){
+      if(m.id===this.selectedTargetId)this.selectedTargetId=null;
+      if(m.id===this.chaseTargetId)this.chaseTargetId=null;
       m.deadAt=this.t;
       m.deathKind=a.kind;
     }
