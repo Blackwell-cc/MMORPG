@@ -1,0 +1,1 @@
+9 Dec 2026 · codex/inventory-preview · Codex owns previews/inventory and an optional idle-only entry point in previews/warrior-wide-sweep/wardrobe.mjs. UI sample only. Claude Code owns authoritative inventory, equipment, stats and persistence.

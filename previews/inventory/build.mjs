@@ -1,0 +1,10 @@
+import {readFile,writeFile} from 'node:fs/promises';
+const read=(file,enc='utf8')=>readFile(new URL(file,import.meta.url),enc);
+const data=async f=>'data:'+({png:'image/png',jpg:'image/jpeg',ttf:'font/ttf'})[f.split('.').pop()]+';base64,'+(await read(f,null)).toString('base64');
+let css=await read('style.css');
+for(const [,f] of css.matchAll(/url\(([^)]+)\)/g))css=css.replace(f,await data(f));
+const parts=await Promise.all(['../warrior-wide-sweep/wardrobe-fit.mjs','../warrior-wide-sweep/wardrobe.mjs','../warrior-wide-sweep/equipment.mjs','art.mjs','app.mjs'].map(f=>read(f)));
+let js=parts.join('\n').replace(/^import .*$/gm,'').replace(/^export /gm,'');
+for(const f of ['../field-hud/icons.png','../../art/final/warrior-v8/idle.png'])js=js.replace(f,await data(f));
+const html=(await read('index.html')).replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+css+'</style>').replace('<script type="module" src="app.mjs"></script>',()=>'<script type="module">'+js+'</script>');
+await writeFile(process.argv[2],html+'\n<!-- '+await read('../field-hud/prompt/OFL.txt')+' -->');

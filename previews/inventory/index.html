@@ -1,0 +1,21 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Warrior · ตัวละครและกระเป๋า</title><link rel="stylesheet" href="style.css">
+<body><main id="field"><button id="open" aria-label="กระเป๋า" title="กระเป๋า (B)"></button></main>
+<dialog aria-labelledby="title">
+<header><span id="bagArt"></span><h1 id="title">ตัวละครและกระเป๋า</h1><span class="money" id="money"></span><button id="close" aria-label="ปิดกระเป๋า">×</button></header>
+<div class="columns">
+<section class="character"><h2>อุปกรณ์สวมใส่ <small id="worn"></small></h2>
+<div id="stage"><div class="identity"><b>Aster</b><br>Warrior · Lv. 12</div><div class="plinth"></div><canvas id="hero" width="352" height="512" aria-label="ภาพตัวอย่างชุดของ Aster"></canvas><div id="gear"></div></div>
+<div class="vitals"><div>HP <span class="meter"><i style="width:82%"></i>246 / 300</span></div><div>MP <span class="meter blue"><i style="width:70%"></i>84 / 120</span></div>
+<div class="exp"><span>Base Lv. 12<b>62.4%</b></span><span>Job Lv. 4<b>38.0%</b></span></div><p class="hint">เลือกช่องบนตัวละครเพื่อดูหรือเปลี่ยนอุปกรณ์</p></div>
+</section>
+<section class="stats"><h2>ค่าสเตตัส <small id="points"></small></h2>
+<div id="rows"></div><div class="actions"><button id="undo">คืนแต้ม</button><button class="primary" id="apply">ยืนยันการอัป</button></div>
+<h3>พลังต่อสู้</h3><div id="combat"></div></section>
+<section class="inventory"><h2>กระเป๋า <small id="space"></small></h2>
+<div id="filters" aria-label="หมวดไอเทม"></div>
+<div class="tools"><input type="search" id="search" placeholder="ค้นหาชื่อไอเทม…" aria-label="ค้นหาชื่อไอเทม"><span id="count"></span></div>
+<div id="grid"></div><div id="detail" aria-live="polite"></div></section>
+</div>
+<footer><span id="status" role="status">เลือกไอเทมเพื่อดูรายละเอียด หรือลองสวมใส่บนตัวละคร</span><span>ตัวอย่าง · ไม่บันทึกลงเกม</span><button id="reset">เริ่มใหม่</button></footer>
+</dialog><script type="module" src="app.mjs"></script></body></html>

@@ -228,7 +228,7 @@ function drawFreeHand(ctx,fit){
   ctx.restore();
 }
 
-export function makeWardrobeRenderer(images,poses,combatMounts,idleMount,runMount){
+export function makeWardrobeRenderer(images,poses,combatMounts,idleMount,runMount,preloadMotion=true){
   const plates=new Map();
   function getPlate(frame){
     const id=frame.type==='idle'?'idle':frame.type+frame.index;
@@ -247,8 +247,8 @@ export function makeWardrobeRenderer(images,poses,combatMounts,idleMount,runMoun
     return plate;
   }
   getPlate({type:'idle'});
-  for(let index=0;index<RUN_FITS.length;index++)getPlate({type:'run',index});
-  for(let index=0;index<ATTACK_FITS.length;index++)getPlate({type:'attack',index});
+  if(preloadMotion)for(let index=0;index<RUN_FITS.length;index++)getPlate({type:'run',index});
+  if(preloadMotion)for(let index=0;index<ATTACK_FITS.length;index++)getPlate({type:'attack',index});
   return function paintWardrobe(ctx,frame,selection,inspectBase,dy=0){
     const gear=inspectBase?UNDERCLOTH:selection;
     const plate=getPlate(frame);
