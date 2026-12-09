@@ -1,6 +1,9 @@
+import { LEVEL_AT, levelDisplay, paintAscension } from './level-up.mjs';
+
 // A scripted preview only. Times are relative to the existing slime burst.
 export function makeLootStudy(c,w,reset,cue,unlock,calm,status){
   const start=document.querySelector('#hunt'),take=document.querySelector('#take'),hold=document.querySelector('#hold');
+  const leveling=document.querySelector('main').dataset.level==='true';
   const names=['วุ้นสไลม์','จี้สุริยัน'];
   const sat=v=>Math.max(0,Math.min(1,v)),ease=v=>sat(v)**2*(3-2*sat(v));
   let running,death,pick,done,played;
@@ -29,7 +32,8 @@ export function makeLootStudy(c,w,reset,cue,unlock,calm,status){
     if(t>=.87)once('soft','softDrop');
     if(t>=1.06)once('gold','goldDrop');
 
-    if(t>3.15&&!hold.checked)collecting=true;
+    if(leveling&&t>=LEVEL_AT)once('level','levelUp');
+    if(t>(leveling?3.7:3.15)&&!hold.checked)collecting=true;
     take.disabled=collecting||t<1.1;
     if(!collecting||done===2)return [0,0,false];
     const i=done,[x,y]=pos(i),dx=x-w.player.x,dy=y-w.player.y,d=Math.hypot(dx,dy);
@@ -126,6 +130,9 @@ export function makeLootStudy(c,w,reset,cue,unlock,calm,status){
     icon(i,cx,cy,(.8+.2*u)*(1-.72*v),Math.sin(u*Math.PI)*(i?.55:-.47));
     if(i&&u===1)star(cx+13,cy-10,3+2*Math.sin(t*6),'#ffffec');
   }
+  function ascend(front){
+    if(leveling)paintAscension(c,w.player,age(),front,calm.checked,{glow,star,poly,label});
+  }
   function paint(){
     const t=age(),p=w.player,progress=ease((t-.53)/.55);
     if(death){
@@ -135,17 +142,21 @@ export function makeLootStudy(c,w,reset,cue,unlock,calm,status){
         const x=death.x+(p.x-death.x)*u,y=death.y-38-66*Math.sin(Math.PI*u)-j*3;
         glow(x,y,16,16,'#68ffda');star(x,y,4,'#edfff8');
       }
-      if(t>.53&&t<2.18){
-        c.save();c.globalAlpha=sat((2.18-t)/.32);
+      const expEnd=leveling?LEVEL_AT:2.18;
+      if(t>.53&&t<expEnd){
+        c.save();c.globalAlpha=sat((expEnd-t)/.32);
         label('+24 EXP',p.x,p.y-118-25*ease((t-.53)/.54),'#9fffe1',29);c.restore();
       }
       for(let i=0;i<2;i++)drawItem(i,t,p);
+      ascend(true);
     }
     const msg=!running?'กดเริ่มล่าเพื่อดูภาพพร้อมเสียง':!death?'Warrior กำลังล่าสไลม์':done===2?'เก็บครบแล้ว · EXP +24 · วุ้นสไลม์ ×1 · จี้สุริยัน ×1':collecting?'กำลังเก็บไอเทม':t<1.1?'สไลม์แตกตัวและปล่อยรางวัล':hold.checked?'กดเก็บไอเทมเมื่อพร้อม':'ดูแสงของทั้งสองชิ้นก่อน Warrior วิ่งไปเก็บ';
-    if(status.textContent!==msg)status.textContent=msg;
+    const hud=leveling?levelDisplay(t):{xp:Math.round(36+24*progress),max:100};
+    const summary=leveling&&hud.level===2?'เลเวล 2 · EXP '+hud.xp+' / 120 · '+msg:msg;
+    if(status.textContent!==summary)status.textContent=summary;
     c.save();c.resetTransform();
-    panel(32,30,278,81);label('Warrior',97,65,'#ffedbc',24);label('EXP  '+Math.round(36+24*progress)+' / 100',223,65,'#cefff0',19);
-    for(const [width,col] of [[238,'#091a25'],[238*(.36+.24*progress),'#65e6b4']]){
+    panel(32,30,278,81);label(leveling?'Lv. '+hud.level:'Warrior',97,65,'#ffedbc',24);label('EXP  '+hud.xp+' / '+hud.max,223,65,'#cefff0',19);
+    for(const [width,col] of [[238,'#091a25'],[238*(leveling?hud.xp/hud.max:.36+.24*progress),'#65e6b4']]){
       c.fillStyle=col;c.beginPath();c.roundRect(52,80,width,11,6);c.fill();
     }
     if(t>=2.18)label('+24 EXP',103,146,'#9fffe1',24);
@@ -155,5 +166,5 @@ export function makeLootStudy(c,w,reset,cue,unlock,calm,status){
     }
     c.restore();
   }
-  return {init,control,paint,burst:e=>{death=e}};
+  return {init,control,paint,behind:()=>ascend(false),burst:e=>{death=e}};
 }

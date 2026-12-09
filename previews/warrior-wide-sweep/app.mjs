@@ -633,6 +633,7 @@ function render(){
   for(const [m,f] of mobs)if(f.y<=p.y)drawMonster(m,f);
   const frame=world.drawFrame();
   if(a?.kind!=='thrust')paintBlade(ctx,bladeSamples,world.t,a?.kind==='sweep',calm.checked,a?.index);
+  loot?.behind();
   drawHero();
   if(bladeSamples.length)paintBladeEdge(ctx,bladeSamples.at(-1),a?.kind==='sweep',calm.checked);
   if(a?.kind==='basic')paintBasicGlint(ctx,bladeSamples,world.t,a.index===2,calm.checked);
@@ -748,6 +749,12 @@ Promise.all([
   if(loot){
     document.title='Warrior · รางวัลจากสไลม์';
     canvas.setAttribute('aria-label','Warrior ล่าสไลม์ รับ EXP และเก็บไอเทมสองระดับ');
+    if(document.querySelector('main').dataset.level==='true'){
+      document.title='Warrior · Level Up';
+      document.querySelector('[data-loot] h1').textContent='Warrior · Level Up';
+      document.querySelector('[data-loot] p').textContent='ทดลองเลเวล 1 → 2 · รับ 24 EXP และดูแต้มที่เหลือในหลอดใหม่';
+      canvas.setAttribute('aria-label','Warrior ล่าสไลม์ เลื่อนเป็นเลเวล 2 และเก็บไอเทม');
+    }
     loot.init();
   }
   ready=true;
