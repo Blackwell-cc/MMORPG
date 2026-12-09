@@ -41,15 +41,34 @@ main:not([data-preview="warrior"]){max-width:1130px}
 main:not([data-preview="warrior"]) .play-layout{display:block}
 main:not([data-preview="warrior"]) #status{margin:4px 0 10px;font-size:16px;font-weight:650;color:#fff1d7}
 main:not([data-preview="warrior"]) .stage canvas{cursor:default}
+.study-readout{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px;min-height:52px;flex-wrap:wrap}
+[data-preview="starter-slime"] .study-readout #status{margin:0}
+.warrior-hp{width:min(100%,232px);padding:7px 10px 9px;background:#182f32;border:1px solid #a9ccc25b;border-radius:10px}
+.warrior-hp>div:first-child{display:flex;justify-content:space-between;gap:10px;color:#eaf7eb;font-weight:700;font-size:13px;margin-bottom:4px}
+#warrior-hp-value{font-family:"Warrior Combat","Segoe UI",sans-serif;font-size:16px;line-height:1.2;letter-spacing:.02em}
+.hp-rail{position:relative;background:#2f2939;height:11px;overflow:hidden;border-radius:12px;box-shadow:0 0 0 1px #0a181a inset}
+.hp-fill,.hp-trail{position:absolute;inset:0;border-radius:inherit;transform-origin:left center}
+.hp-fill{background:linear-gradient(#b8f1bc 0%,#6ed199 50%,#44a97c 100%);box-shadow:0 1px 0 #f1fff0b0 inset}
+.hp-trail{background:#f9b082}
+.warrior-hp[data-hit="true"]{border-color:#ffbb997d}
+@media(max-width:595px){.study-readout{gap:5px}.study-readout #status{flex:1 1 100%}.warrior-hp{width:min(100%,260px)}}
 </style>
 <main data-preview="__PREVIEW__">
 <header>
   <div data-warrior-only><h1>Warrior · แทงเปิดทาง</h1><p>คลิกมอนเพื่อวิ่งเข้าฟัน · กด 2 / 3 ใช้สกิล · ตีจนเกจโล่ฟ้าหมดเพื่อเปิดช่อง</p></div>
   <div data-warrior-only class="controls"><button id="demo-thrust" class="primary">ดูตัวอย่างพุ่งแทง</button><button id="demo">ดูคอมโบทำลายโล่</button><button id="reset">เริ่มใหม่</button></div>
   <div data-slam-title><h1>สไลม์กระโดดกระแทก</h1><p>ดูจังหวะง้าง หรือกด Q พุ่งหลบจากวงเตือนในรอบฝึก</p></div>
-  <div data-starter-title><h1>สไลม์เลเวลต้น</h1><p>กระดึบเข้าประชิดแล้วเบียดโจมตีระยะสั้น</p></div>
+  <div data-starter-title><h1>Warrior รับดาเมจ</h1><p>ดูจังหวะโดนสไลม์ชน หรือลองถอยจากระยะเบียด</p></div>
   <div data-slime-only class="controls"><button id="watch-slam" class="primary">ดูตัวอย่าง</button><button id="try-slam">ลองหลบเอง</button></div>
 </header>
+<div data-starter-title class="study-readout">
+  <div class="warrior-hp" id="warrior-hp">
+    <div><span id="warrior-hp-label">Warrior · HP</span><span id="warrior-hp-value">100 / 100</span></div>
+    <div class="hp-rail" id="warrior-hp-rail" role="progressbar" aria-labelledby="warrior-hp-label" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+      <span class="hp-trail"></span><span class="hp-fill"></span>
+    </div>
+  </div>
+</div>
 <div class="play-layout">
 <div class="stage"><canvas id="arena" width="1280" height="720" aria-label="สนาม Warrior คลิกมอนสเตอร์เพื่อวิ่งเข้าฟัน ใช้ WASD หรือลูกศรเพื่อเคลื่อนที่"></canvas></div>
 <aside data-warrior-only class="wardrobe" aria-labelledby="wardrobe-title">
@@ -96,7 +115,7 @@ main:not([data-preview="warrior"]) .stage canvas{cursor:default}
   </div>
 </section>
 </main>
-<!-- Pixelfx sprites: melee/thrust and impacts/hit-spark.
+<!-- Pixelfx sprites: melee/thrust, impacts/hit-spark, and impacts/blunt-hit.
 __FX_CREDITS__
 -->
 <script>const embedded=__ATLAS__;</script>

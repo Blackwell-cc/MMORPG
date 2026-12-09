@@ -12,6 +12,7 @@ const paths={
   slime:'art/final/warrior-preview/slime.png',
   thrustFx:'art/final/warrior-target-lock/thrust.png',
   hitFx:'art/final/warrior-target-lock/hit-spark.png',
+  warriorHurtFx:'art/final/warrior-receive-hit/blunt-hit.png',
 };
 const images=Object.fromEntries(await Promise.all(Object.entries(paths).map(async([id,path])=>{
   const file=await readFile(new URL('../../'+path,import.meta.url));
@@ -21,6 +22,6 @@ const license=await readFile(new URL('../../art/final/warrior-target-lock/LICENS
 const combatAssets=new URL('../../art/final/warrior-combat-feedback/',import.meta.url);
 const [font,fontLicense]=await Promise.all(['fredoka-combat.woff','OFL.txt'].map(file=>readFile(new URL(file,combatAssets))));
 const read=name=>readFile(new URL('./'+name,import.meta.url),'utf8');
-const [html,...src]=await Promise.all(['index.html','equipment.mjs','wardrobe-fit.mjs','wardrobe.mjs','sim.mjs','effects.mjs','ground-effects.mjs','audio.mjs','slime-slam.mjs','starter-slime.mjs','app.mjs'].map(read));
+const [html,...src]=await Promise.all(['index.html','equipment.mjs','wardrobe-fit.mjs','wardrobe.mjs','sim.mjs','effects.mjs','ground-effects.mjs','audio.mjs','slime-slam.mjs','starter-slime.mjs','warrior-hurt.mjs','app.mjs'].map(read));
 await writeFile(destination,html.replaceAll('__PREVIEW__',preview).replace('__FX_CREDITS__',()=>license.trim()+'\n\n'+fontLicense.toString('utf8').trim()).replace('__COMBAT_FONT__','data:font/woff;base64,'+font.toString('base64')).replace('__ATLAS__',()=>JSON.stringify(images)).replace('__CODE__',()=>
   src.map(source=>source.replace(/^import .*\r?\n/gm,'').replace(/^export /gm,'')).join('\n')));

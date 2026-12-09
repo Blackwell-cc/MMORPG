@@ -6,11 +6,16 @@ import { paintWarriorGround } from './ground-effects.mjs';
 
 import { playWarriorSound } from './audio.mjs';
 import { SLAM_STUDY, slimeSlamPose, paintSlamWarning, paintSlamSlime, paintSlamImpact, paintSlamDash } from './slime-slam.mjs';
-import { STARTER_SLIME_STUDY, starterSlimePose, paintStarterContact } from './starter-slime.mjs';
+import { STARTER_SLIME_STUDY, starterSlimePose } from './starter-slime.mjs';
+import { HURT_STUDY, warriorHpDisplay, paintWarriorHurt } from './warrior-hurt.mjs';
 
 const canvas=document.querySelector('#arena'),ctx=canvas.getContext('2d');
 const world=new WideArena({criticalChance:.18,guardMax:60}),images={};
 const readout=document.querySelector('#status');
+const warriorHp=document.querySelector('#warrior-hp');
+const hpRail=document.querySelector('#warrior-hp-rail');
+const hpValue=document.querySelector('#warrior-hp-value');
+const hpFill=document.querySelector('.hp-fill'),hpTrail=document.querySelector('.hp-trail');
 const previewMode=document.querySelector('main').dataset.preview;
 const slamPreview=previewMode==='slime-slam';
 const slimePreview=previewMode!=='warrior';
@@ -520,10 +525,25 @@ function advanceSlimeScene(){
     if(slamPreview)cue('slamLand');
     else if(!scene.outside){
       const angle=Math.atan2(p.y-landing.y,p.x-landing.x);
-      scene.contact={x:(landing.x+p.x)/2,y:p.y,angle};
-      cue('slimeBump');
+      scene.contact={
+        x:p.x,y:p.y,angle,time:world.t,contactX:(landing.x+p.x)/2-3,contactY:p.y-37,
+        amount:HURT_STUDY.damage,hpBefore:HURT_STUDY.maxHp,hpAfter:HURT_STUDY.maxHp-HURT_STUDY.damage,
+      };
+      cue('warriorHurt');
     }
   }
+}
+
+function updateWarriorHp(hit,t){
+  const {hp,fill,trail}=warriorHpDisplay(hit,t);
+  const label=hp+' / '+HURT_STUDY.maxHp;
+  if(hpValue.textContent!==label){
+    hpValue.textContent=label;
+    hpRail.setAttribute('aria-valuenow',String(hp));
+  }
+  warriorHp.dataset.hit=String(Boolean(hit&&t-hit.time<.34));
+  hpFill.style.transform='scaleX('+fill+')';
+  hpTrail.style.transform='scaleX('+trail+')';
 }
 
 function renderSlimeScene(){
@@ -538,18 +558,30 @@ function renderSlimeScene(){
   shadow(pose.x,pose.y,72-pose.z*.24,18-pose.z*.061,.78-pose.z*.004);
   if(scene.lastDash)paintSlamDash(ctx,p,scene.lastDash,t,reduced);
   if(pose.y<=p.y)paintSlamSlime(ctx,images.slime,pose);
-  const bumpAge=t-land;
-  if(scene.contact&&bumpAge>=0&&bumpAge<.16&&!p.moving&&!reduced){
-    const flinch=11*Math.sin(Math.PI*bumpAge/.16);
-    const x=p.x+Math.cos(scene.contact.angle)*flinch;
-    const y=p.y+Math.sin(scene.contact.angle)*flinch;
-    drawWarrior(ctx,{...p,x,y},world.drawFrame());
+  const hurt=scene.contact;
+  const hurtAge=hurt?t-hurt.time:Infinity;
+  if(hurt&&hurtAge<.205&&world.action?.kind!=='dash'){
+    const bend=Math.sin(Math.PI*clamp(hurtAge/.205,0,1));
+    const nudge=bend*(reduced?2:p.moving?5:10);
+    const dx=Math.cos(hurt.angle),dy=Math.sin(hurt.angle);
+    ctx.save();
+    ctx.translate(p.x+dx*nudge,p.y+dy*nudge);
+    ctx.rotate(dx*bend*(reduced?.045:.145));
+    if(!reduced){
+      ctx.filter=hurtAge<.038?'brightness(1.56)':
+        'sepia('+(.48*bend)+') saturate(1.6) hue-rotate(329deg)';
+    }
+    drawWarrior(ctx,{...p,x:0,y:0},world.drawFrame());
+    ctx.restore();
   }else{
     drawHero();
   }
   if(pose.y>p.y)paintSlamSlime(ctx,images.slime,pose);
   if(slamPreview)paintSlamImpact(ctx,t,slimeStudy,reduced);
-  else paintStarterContact(ctx,t,scene.contact,reduced);
+  else{
+    if(hurt)paintWarriorHurt(ctx,hurt,t,images.warriorHurtFx,reduced);
+    updateWarriorHp(hurt,t);
+  }
 
   const text=!scene.playing?'เลือกดูตัวอย่างหรือเริ่มรอบฝึก':
     pose.phase==='approach'?'สไลม์กระดึบเข้าประชิด':
@@ -557,7 +589,7 @@ function renderSlimeScene(){
     pose.phase==='air'?'สไลม์ลอยตัว · Q พุ่งออกจากวง':
     pose.phase==='bump'?'สไลม์เบียดโจมตีระยะสั้น':
     showResult?(slamPreview?(scene.outside?'พ้นวงกระแทก':'ยังอยู่ในวงตอนกระแทก'):
-      (scene.outside?'ถอยพ้นระยะเบียด':'สไลม์เบียดถึงตัว'))+
+      (scene.outside?'ถอยพ้นระยะเบียด':'Warrior รับดาเมจ '+hurt.amount))+
       (t>=recover?' · กดดูตัวอย่างหรือลองหลบเองเพื่อเล่นใหม่':' · สไลม์กำลังคืนตัว'):
     'เตรียมดูจังหวะของสไลม์';
   if(readout.textContent!==text)readout.textContent=text;
@@ -700,8 +732,9 @@ Promise.all([
   updateWardrobe();
   if(slimePreview){
     startSlimeScene();
-    document.querySelector('.play-layout').before(readout);
-    document.title=slamPreview?'Warrior · สไลม์กระโดดกระแทก':'Warrior · สไลม์เลเวลต้น';
+    if(slamPreview)document.querySelector('.play-layout').before(readout);
+    else document.querySelector('.study-readout').prepend(readout);
+    document.title=slamPreview?'Warrior · สไลม์กระโดดกระแทก':'Warrior · รับดาเมจ';
     canvas.setAttribute('aria-label',slamPreview?
       'สไลม์กระโดดกระแทก กด Q หรือปุ่มพุ่งหลบเพื่อออกจากวงเตือน':
       'สไลม์เลเวลต้น ใช้ปุ่มเดินเพื่อถอยหรือกด Q พุ่งหลบจากระยะเบียด');

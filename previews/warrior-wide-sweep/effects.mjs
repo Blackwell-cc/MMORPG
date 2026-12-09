@@ -110,8 +110,8 @@ function drawSlash(ctx,e,t,calm){
   ctx.restore();
 }
 
-function drawFxFrame(ctx,sheet,frame,w,h,anchorX,anchorY,sx,sy=sx){
-  ctx.drawImage(sheet,frame%4*w,Math.floor(frame/4)*h,w,h,-anchorX*sx,-anchorY*sy,w*sx,h*sy);
+export function drawFxFrame(ctx,sheet,frame,w,h,anchorX,anchorY,sx,sy=sx,columns=4){
+  ctx.drawImage(sheet,frame%columns*w,Math.floor(frame/columns)*h,w,h,-anchorX*sx,-anchorY*sy,w*sx,h*sy);
 }
 
 function drawThrust(ctx,e,t,calm,sheet){

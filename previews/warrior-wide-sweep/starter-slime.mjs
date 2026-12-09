@@ -1,5 +1,4 @@
 import { clamp, smooth } from './sim.mjs';
-import { ellipse } from './effects.mjs';
 
 export const STARTER_SLIME_STUDY={
   start:.33,approachEnd:1.45,launch:1.66,land:1.78,recover:2.22,
@@ -32,22 +31,4 @@ export function starterSlimePose(t,scene=STARTER_SLIME_STUDY){
   const stretch=1-smooth((t-land)/.15),back=smooth((t-land)/(recover-land));
   return {...pose,x:landing.x+(near.x-landing.x)*back,y:landing.y,
     sx:1+.24*stretch,sy:1-.23*stretch,rock:-.11*stretch,phase:t<recover?'recover':'idle'};
-}
-
-export function paintStarterContact(ctx,t,point,calm){
-  const u=(t-STARTER_SLIME_STUDY.land)/.21;
-  if(!point||u<0||u>=1)return;
-  const {x,y,angle}=point;
-  ctx.save();
-  ctx.translate(x,y-23);ctx.rotate(angle);
-  ctx.globalAlpha=(1-u)**1.35*(calm?.65:.95);
-  ctx.lineCap='round';
-  ctx.beginPath();ctx.moveTo(-4,-13-8*u);ctx.quadraticCurveTo(20+10*u,0,-4,13+8*u);
-  ctx.strokeStyle='#ffe4ad';ctx.lineWidth=3.2;ctx.stroke();
-  for(let i=0;i<4;i++){
-    const lift=(i-1.5)*(7+13*u);
-    const end=6+u*(24+i%2*8);
-    ellipse(ctx,end,lift,3.5*(1-u)+.7,1.9,i%2?'#fff4dc':'#d5eaff');
-  }
-  ctx.restore();
 }
