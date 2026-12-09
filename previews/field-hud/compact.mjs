@@ -25,9 +25,11 @@ export function mount(api){
    Object.assign(b.style,{left:p.x/19.2+'%',top:p.y/10.8+'%',width:w*a.a/19.2+'%',height:h*a.d/10.8+'%'});
    targets.append(b);return b;
  }
- function wallet({shell}){
-   shell(28,205,221,50,grad(205,50,'#fff2bc','#f4c36a'),15);
-   icon(9,57,230,35);txt('เงิน',85,230,19,'#65421e','left');num('1,248',229,230,27,'#352419','right');
+ function wallet(){
+   box(29,205,158,37,12,'#132f32f2','#6e8274',1.4);
+   icon(9,50,223,24);
+   txt('เงิน',70,223,16,'#cde0d6','left');
+   num('1,248',171,223,20,'#fff5d8','right');
  }
  function menu(){
    menus.forEach(([id,n,count],i)=>{
@@ -66,7 +68,7 @@ export function mount(api){
  }
  function render(){
    hide();targets.replaceChildren();c.drawImage(field,0,0);
-   drawHud(api,{scale:Number(size.value)/100,wallet,menu,buffs});
+   drawHud(api,{scale:Number(size.value)/100,mapScale:1.2,wallet,menu,buffs});
    document.querySelector('output').textContent=size.value+'%';
    url.searchParams.set('size',size.value);el('map').href=url.href;
  }

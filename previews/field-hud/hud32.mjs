@@ -37,14 +37,19 @@ export function drawHud({c,hero,ink,cream,white,pi,grad,box,oval,txt,num,icon,ba
  for(const [i,n,p,a,b] of [[0,'Base EXP',.624,'#ffe080','#e69728'],[1,'Job EXP',.38,'#e0b9ff','#a270e8']]){
    const y=157+20*i;num(n,46,y,14,cream,'left');bar(121,y-5,166,10,p,a,b);num((p*100).toFixed(1)+'%',354,y,15,white,'right')
  }
- if(review)review.wallet({shell});
+ if(review)review.wallet();
  anchor(1896,24);
+ // Grow the map inward from its upper right corner. Keep adjacent gaps constant.
+ const mapScale=review?.mapScale??1;
+ const extraWidth=260*(mapScale-1),extraHeight=202*(mapScale-1);
  // A single row of secondary shortcuts leaves the upper field open.
  for(const [i,[id,n,count]] of [[10,'รางวัล',1],[11,'กิจกรรม'],[12,'อันดับ'],[13,'สมุดล่า'],[7,'ตลาด'],[6,'จดหมาย',2]].entries()){
-   const x=1204+i*73;
+   const x=1204-extraWidth+i*73;
    shell(x-26,26,52,51,grad(26,51,'#fff1c6','#e4c48a'),16);
    icon(id,x,51,37);txt(n,x,94,15,white,'center',4);if(count)badge(x+23,27,count)
  }
+ c.save();
+ c.translate(1894,26);c.scale(mapScale,mapScale);c.translate(-1894,-26);
  shell(1634,26,260,202,pine,26);
  txt('ทุ่งใบอ่อน',1654,51,19,cream,'left');num('CH 1',1873,50,17,gold,'right');
  clip(1642,72,244,148,12,()=>{
@@ -54,6 +59,8 @@ export function drawHud({c,hero,ink,cream,white,pi,grad,box,oval,txt,num,icon,ba
  });
  sprig(1639,218,1,.95);
  for(const [i,n] of ['+','−'].entries()){oval(1866,95+i*34,14,14,cream,dark);num(n,1866,94+i*34,22,dark)}
+ c.restore();
+ c.translate(0,extraHeight);
  shell(1634,245,260,108,'#fff1d1');
  icon(2,1660,272,28);txt('ผู้พิทักษ์ทุ่งใบอ่อน',1683,272,17,dark,'left');num('−',1872,271,21,dark);
  txt('กำจัดสไลม์ใบอ่อน',1653,306,16,ink,'left',0,'Tahoma',400);num('6 / 10',1875,306,18,pine,'right');
