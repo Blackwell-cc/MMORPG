@@ -39,3 +39,27 @@ test('keep shared actions and potions accessible',()=>{
  assert.ok(bind(s,'rally',0));
  assert.deepEqual(fresh().slots,['dash','basic','sweep','thrust','bash',null,'hp','mp']);
 });
+
+test('shield branches and recovery path unlock independently',()=>{
+ const s=fresh();
+ for(const id of ['riposte','pace','rally','hunt'])assert.ok(required(s,id));
+ assert.ok(learn(s,'guard'));
+ for(const id of ['pace','rally'])assert.equal(required(s,id),'');
+ assert.ok(required(s,'riposte'));
+ assert.ok(learn(s,'bash'));
+ assert.equal(required(s,'riposte'),'');
+ assert.ok(learn(s,'breather'));
+ assert.ok(required(s,'hunt'));
+ assert.ok(learn(s,'breather'));
+ assert.equal(required(s,'hunt'),'');
+});
+test('all paths terminate and all prerequisites are achievable',()=>{
+ for(const skill of Object.values(skills)){
+   const seen=new Set();
+   for(let s=skill;s.need;s=skills[s.need[0]]){
+     assert.ok(!seen.has(s.id));seen.add(s.id);
+     const [parent,level]=s.need;
+     assert.ok(level>0&&level<=skills[parent].max);
+   }
+ }
+});

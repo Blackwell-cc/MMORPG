@@ -1,3 +1,4 @@
+import {tree,seal,links} from './tree.mjs';
 import {inventoryArt} from '../inventory/art.mjs';
 import {skills,fresh,required,learn,usable,bind} from './rules.mjs';
 const $=id=>document.getElementById(id),panel=document.querySelector('dialog');
@@ -5,21 +6,15 @@ const atlas=new Image();atlas.src='../field-hud/icons.png';await atlas.decode();
 const art=inventoryArt(atlas),keys='Q1234567';
 const fixed={dash:'พุ่งหลบ',basic:'โจมตีปกติ',hp:'ยา HP',mp:'ยา MP'};
 const names=id=>skills[id]?.name||fixed[id]||'ช่องว่าง';
-const icons={dash:17,basic:1,hp:15,mp:16,sweep:20,thrust:21,bash:22,cleave:'sword',guard:5,rally:'crit',steadfast:22,riposte:1,breather:24,pace:17,hunt:'speed'};
-const hues={sweep:'#c44817',thrust:'#038fa5',bash:'#355fac',cleave:'#ab283d',guard:'#246b8c',rally:'#ce6826',steadfast:'#677fb0',riposte:'#a65985',breather:'#34965a',pace:'#2fa49a',hunt:'#8456b3'};
-const marks={bash:'✦',guard:'✦',steadfast:'↑',riposte:'↗',breather:'+',pace:'»',hunt:'+',cleave:'✦'};
+const icons={dash:17,basic:1,hp:15,mp:16};
 function icon(id){
  if(!id)return '<span class="empty">+</span>';
- return '<span class="icon '+id+'" style="--h:'+ (hues[id]||'#665341')+'">'+art(icons[id],'#ffe4b1','#fd7145')+(marks[id]?'<i>'+marks[id]+'</i>':'')+'</span>';
+ return skills[id]?'<span class="sig">'+seal(id)+'</span>':'<span class="icon">'+art(icons[id])+'</span>';
 }
 let state=fresh(),pick='sweep',drag=null;
 const tell=s=>$('msg').textContent=s;
 const typeName={active:'ใช้งาน',buff:'บัฟ',passive:'ติดตัว'};
 const value=(s,n)=>n?(s.base+s.step*(n-1))+s.unit:'ยังไม่เรียน';
-function tile(s){
- const id=s.id,n=state.ranks[id],lock=required(state,id);
- return '<button class="tile" data-id="'+id+'" aria-pressed="'+(pick===id)+'" draggable="'+usable(state,id)+'" title="'+(lock||s.effect)+'">'+icon(id)+'<span class="name">'+s.name+'<small class="'+(lock?'locked':n?'known':'new')+'">'+(lock||(n?typeName[s.kind]+'  ·  '+s.role:'เรียนได้'))+'</small></span><span class="rank">'+n+'<small> / '+s.max+'</small></span></button>';
-}
 function scene(s){
  const self=s.kind!=='active',ring=s.id==='rally',line=s.id==='thrust',color=self?'#8affd0':line?'#73f7ff':'#ffce47';
  const area=self||ring?'<ellipse cx="180" cy="113" rx="'+(ring?147:59)+'" ry="'+(ring?39:19)+'"/><ellipse cx="180" cy="113" rx="46" ry="14"/>':line?'<path d="M76 92H302L332 108 302 124H76Z"/>':'<path d="M90 111L245 48Q326 100 253 148Z"/>';
@@ -30,7 +25,7 @@ function detail(){
  const s=skills[pick],n=state.ranks[pick],lock=required(state,pick),max=n===s.max;
  const reason=lock||(max?'เลเวลสูงสุดแล้ว':!state.points?'แต้มสกิลหมด':'');
  $('detail').innerHTML='<h2>รายละเอียดสกิล <small>'+typeName[s.kind]+'</small></h2>'+scene(s)+
- '<div class="details"><div class="identity" data-id="'+pick+'" draggable="'+usable(state,pick)+'">'+icon(pick)+'<div><b>'+s.name+'</b><small>Lv. '+n+' / '+s.max+'</small></div></div><p>'+s.effect+'</p><div class="cost">'+(s.mp?'MP '+s.mp+'　 ·　 คูลดาวน์ '+s.cd+' วินาที'+(s.extra?'　 ·　 '+s.extra:''):'มีผลอัตโนมัติเมื่อเข้าเงื่อนไข')+'</div><div class="compare"><b>'+s.label+'</b><div><span>ปัจจุบัน</span><strong>'+value(s,n)+'</strong></div>'+(!max?'<div class="gain"><span>ถัดไป · Lv. '+(n+1)+'</span><strong>'+value(s,n+1)+'</strong></div>':'')+'</div><button id="learn" '+(reason?'disabled':'')+'>'+(reason||((n?'อัปเป็น Lv. '+(n+1):'เรียนสกิล')+'　·　ใช้ 1 แต้ม'))+'</button></div>';
+ '<div class="details"><div class="identity" data-id="'+pick+'" draggable="'+usable(state,pick)+'">'+icon(pick)+'<div><b>'+s.name+'</b><small>Lv. '+n+' / '+s.max+'</small></div></div><p>'+s.effect+'</p><div class="cost">'+(s.mp?'MP '+s.mp+'　 ·　 คูลดาวน์ '+s.cd+' วินาที'+(s.extra?'　 ·　 '+s.extra:''):'มีผลอัตโนมัติเมื่อเข้าเงื่อนไข')+'</div><div class="compare"><b>'+s.label+'</b><div><span>ปัจจุบัน</span><strong>'+value(s,n)+'</strong></div>'+(!max?'<div class="gain"><span>ถัดไป · Lv. '+(n+1)+'</span><strong>'+value(s,n+1)+'</strong></div>':'')+'</div>'+links(skills,state,pick)+'<button id="learn" '+(reason?'disabled':'')+'>'+(reason||((n?'อัปเป็น Lv. '+(n+1):'เรียนสกิล')+'　·　ใช้ 1 แต้ม'))+'</button></div>';
  $('play').onclick=()=>{const el=document.querySelector('.scene');el.classList.remove('playing');void el.offsetWidth;el.classList.add('playing')};
  $('learn').onclick=()=>{
    const locked=Object.keys(skills).filter(id=>required(state,id));
@@ -49,7 +44,7 @@ function bars(){
 }
 function render(){
  $('points').textContent='✦  แต้มสกิลคงเหลือ  '+state.points;
- for(const group of ['active','passive'])$(group).innerHTML=Object.values(skills).filter(s=>(s.kind==='passive')===(group==='passive')).map(tile).join('');
+ $('tree').innerHTML=tree(skills,state,pick,required,usable,icon);
  detail();bars();
 }
 const focusPick=()=>panel.querySelector('.tile[data-id="'+pick+'"]').focus({preventScroll:true});
@@ -86,4 +81,5 @@ document.addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.alt
  if(e.key.toLowerCase()==='k')panel.open?panel.close():openPanel();
  else if(panel.open&&keys.includes(e.key.toUpperCase()))assign(pick,keys.indexOf(e.key.toUpperCase()));
 });
-$('book').innerHTML=art(13);reset();openPanel();await document.fonts.ready;document.body.dataset.ready='yes';
+$('jump').onclick=()=>{panel.scrollTop=$('chart').offsetTop-panel.querySelector('header').offsetHeight};
+$('book').innerHTML=seal('guard');reset();openPanel();await document.fonts.ready;document.body.dataset.ready='yes';

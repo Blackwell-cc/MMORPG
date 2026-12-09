@@ -1,7 +1,7 @@
 import {classes} from '../warrior-skill-planner/catalog.mjs';
 // Preview values only. Reuse the first class descriptions and stable IDs.
 const tuning={
- sweep:[2,10,'พลังโจมตี',120,15,'%',8,3],
+ sweep:[2,10,'พลังโจมตี',120,15,'%',8,3,['thrust',1]],
  thrust:[1,10,'พลังโจมตี',135,15,'%',12,5],
  bash:[1,5,'พลังโจมตี',100,15,'%',10,6],
  cleave:[0,5,'พลังโจมตีเป้าหลัก',210,25,'%',16,7,['sweep',3]],
@@ -9,7 +9,7 @@ const tuning={
  rally:[0,5,'รัศมีเรียกมอน',4,0.5,' ม.',14,10,['guard',1]],
  steadfast:[1,5,'ลดระยะเวลาเซ',8,4,'%'],
  riposte:[0,5,'โบนัสโจมตีครั้งถัดไป',15,5,'%',0,0,['bash',2]],
- breather:[0,5,'ฟื้น HP ทุก 5 วินาที',1,0.5,'%'],
+ breather:[0,5,'ฟื้น HP ทุก 5 วินาที',1,0.5,'%',0,0,['steadfast',1]],
  pace:[0,5,'คืนความเร็วไวขึ้น',10,5,'%',0,0,['guard',1]],
  hunt:[0,5,'คืน MP เมื่อกำจัดมอน',2,1,'',0,0,['breather',2]]
 };

@@ -1,11 +1,10 @@
 <!doctype html>
 <html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Warrior · สกิลและแถบลัด</title><link rel="stylesheet" href="style.css">
+<title>Warrior · สกิลและแถบลัด</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="tree.css">
 <main><button id="open">เปิดสกิล · K</button><div id="fieldBar"></div><button id="menu" aria-label="สกิล"></button><span id="weight">⚖　1,671 / 3,000 WT</span></main>
 <dialog aria-labelledby="title">
-<header><span id="book"></span><h1 id="title">สกิลนักรบ</h1><span class="sub">Warrior　·　คลาส 1</span><strong id="points"></strong><button id="close" aria-label="ปิดหน้าต่าง">×</button></header>
-<section><article><h2>สกิลใช้งาน <small>โจมตีและบัฟ</small></h2><div id="active"></div></article>
-<article><h2>สกิลติดตัว <small>ทำงานอัตโนมัติ</small></h2><div id="passive"></div><p class="note">สกิลติดตัวมีผลเมื่อเรียนแล้ว<br>ไม่ต้องวางบนแถบลัด</p></article>
+<header><span id="book"></span><h1 id="title">ผังสกิลนักรบ</h1><span class="sub">Warrior　·　คลาส 1</span><button id="jump">ดูผัง ↓</button><strong id="points"></strong><button id="close" aria-label="ปิดหน้าต่าง">×</button></header>
+<section><article id="chart"><div id="tree"></div><div class="legend"><span>◆ เส้นทางที่เลือก</span>　　 <b>◎ เรียนได้</b>　　 Lv. บนเส้นคือระดับที่ต้องมีของท่าด้านบน</div></article>
 <article id="detail"></article></section>
 <footer><div><b>แถบลัด</b><small>ลากสกิลลงช่อง<br>หรือเลือกสกิลแล้วกดช่อง</small></div><div id="bar"></div><button id="clear">เอาออกจากแถบ</button></footer>
 <aside><span role="status" id="msg"></span><button id="reset">เริ่มใหม่</button></aside>

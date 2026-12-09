@@ -21,17 +21,9 @@ section{display:grid;grid-template-columns:1fr 1fr 1.12fr;gap:13px;margin:15px 1
 article{background:#fff8e8;border:1px solid #b88a50;border-radius:8px 8px 14px 8px;overflow:hidden}
 h2{margin:0;padding:9px 14px;background:#225248;color:#fff5d8;font-size:18px;justify-content:space-between}
 small{font-size:14px;font-weight:500;display:block}h2 small{color:#d5e8d6}
-#active,#passive{display:grid;padding:10px;gap:8px}
-.tile{height:67px;width:100%;padding:6px 10px 6px 7px;gap:11px;text-align:left;background:#fffaf0;border:1px solid #d4b88b;box-shadow:0 2px #ead9ba}
-.tile[aria-pressed=true]{background:#fff0c0;border-color:#ae6912;box-shadow:inset 0 0 0 2px #efb747,0 2px #c49d61}
-.name{font-size:17px}.rank{margin-left:auto;font-size:19px;color:#214e44;white-space:nowrap}.rank small{display:inline;color:#645643}
-.known{color:#396058}.new,.gain{color:#087054}.locked{color:#875131}
-.note{margin:4px 15px;text-align:center;font-size:14px;color:#685a45}
 .icon{width:50px;height:50px;display:grid;place-items:center;flex:none;position:relative;border-radius:10px;background:radial-gradient(ellipse at 35% 15%,var(--h),#172932 107%);border:2px solid #453121;box-shadow:inset 0 0 0 1px #edc677;overflow:hidden}
 .icon img{width:92%;height:92%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 2px 1px #19121bb3)}
-.icon i{position:absolute;bottom:-6px;right:1px;font:bold 28px Prompt;color:#ffed8a;text-shadow:0 2px 1px #231a1a,1px 0 2px #231a1a,-1px 0 2px #231a1a}
-.icon.cleave img{transform:rotate(104deg)}.icon.rally img{filter:drop-shadow(0 0 5px #ffd82d)}
-.tile:has(.locked) .icon{filter:saturate(.44)}[draggable=true]{cursor:grab}
+[draggable=true]{cursor:grab}
 #detail{display:flex;flex-direction:column}
 .scene{position:relative;height:144px;background:linear-gradient(#153c2622,#6b992622),center 32%/145% auto url(../field-hud/meadow.png);border-bottom:1px solid #af894c}
 .scene svg{width:100%;height:100%}.flash{filter:drop-shadow(0 0 3px currentColor) drop-shadow(0 0 5px currentColor);transform-origin:center}
@@ -67,7 +59,7 @@ aside button{padding:2px 11px}
  dialog{zoom:1;width:94vw;max-height:94dvh;overflow:auto;font-size:14px}
  header{position:sticky;top:0;z-index:3;padding:0 8px;height:54px;gap:6px}h1{font-size:17px}#book img{width:26px}.sub{display:none}#points{font-size:12px;padding:5px}
  section{display:flex;flex-direction:column;margin:9px}#detail{order:-1}
- .details p{min-height:0}.scene{height:115px}.tile{height:58px}.name{font-size:15px}
+ .details p{min-height:0}.scene{height:115px}
  footer{position:sticky;bottom:0;margin:0;z-index:2;padding:8px;flex-wrap:wrap;gap:5px}footer small{display:none}#bar{order:-1;width:100%;gap:4px}#bar button{width:calc((100% - 28px)/8);height:auto;aspect-ratio:1}kbd{font-size:10px;min-width:14px}footer button{padding:3px}#reset{white-space:nowrap}
  #open{font-size:14px;left:35%}
 }

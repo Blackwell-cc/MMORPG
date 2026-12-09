@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" fill="none" stroke="#d5b777" stroke-width=".8">
+<defs><g id="axis"><path d="M300 5 309 68 300 99 291 68Z M300 99V501 M300 12V71 M280 30 300 52 320 30"/><path d="M300 52 306 68 300 81Z" fill="#d5b777"/></g><g id="pair"><use href="#axis"/><use href="#axis" transform="rotate(180 300 300)"/></g></defs>
+<circle cx="300" cy="300" r="274"/><circle cx="300" cy="300" r="267" stroke-dasharray="1 6" stroke-width="7"/><circle cx="300" cy="300" r="252"/><circle cx="300" cy="300" r="193"/><circle cx="300" cy="300" r="188"/><circle cx="300" cy="300" r="115" stroke-dasharray="3 8"/>
+<path d="M300 48 518 426H82Z M300 552 518 174H82Z M48 300 300 48 552 300 300 552Z"/>
+<use href="#pair"/><use href="#pair" transform="rotate(45 300 300)"/><use href="#pair" transform="rotate(90 300 300)"/><use href="#pair" transform="rotate(135 300 300)"/></svg>
