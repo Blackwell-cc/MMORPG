@@ -45,6 +45,9 @@ function bars(){
 function render(){
  $('points').textContent='✦  แต้มสกิลคงเหลือ  '+state.points;
  $('tree').innerHTML=tree(skills,state,pick,required,usable,icon);
+ const ids=Object.keys(skills),known=ids.filter(id=>state.ranks[id]>0).length;
+ const ready=ids.filter(id=>!state.ranks[id]&&!required(state,id)).length;
+ $('summary').textContent='เรียนแล้ว '+known+' / '+ids.length+'　·　เรียนได้ '+ready+'　·　ยังล็อก '+(ids.length-known-ready);
  detail();bars();
 }
 const focusPick=()=>panel.querySelector('.tile[data-id="'+pick+'"]').focus({preventScroll:true});
