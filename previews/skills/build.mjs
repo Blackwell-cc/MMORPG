@@ -1,0 +1,10 @@
+import {readFile,writeFile} from 'node:fs/promises';
+const read=(p,enc='utf8')=>readFile(new URL(p,import.meta.url),enc);
+async function embed(s){
+ for(const p of new Set(s.match(/(?:\.\.\/)+(?:[\w-]+\/)*[\w-]+\.(?:png|ttf)/g)||[]))
+  s=s.replaceAll(p,'data:'+(p.endsWith('png')?'image/png':'font/ttf')+';base64,'+(await read(p,null)).toString('base64'));
+ return s;
+}
+const js=(await Promise.all(['../warrior-skill-planner/catalog.mjs','../inventory/art.mjs','rules.mjs','app.mjs'].map(p=>read(p)))).join('\n').replace(/^import .*$/gm,'').replace(/^export /gm,'');
+const page=(await read('index.html')).replace('<link rel="stylesheet" href="style.css">',()=>'<style>STYLE</style>').replace('STYLE',await read('style.css')).replace('<script type="module" src="app.mjs"></script>',()=>'<script type="module">'+js+'</script>');
+await writeFile(process.argv[2],await embed(page)+'\n<!-- '+await read('../field-hud/prompt/OFL.txt')+' -->');
