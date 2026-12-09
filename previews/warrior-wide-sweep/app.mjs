@@ -1,4 +1,4 @@
-import { WideArena, ATTACK, smooth, clamp, offsetPoint } from './sim.mjs';
+import { WideArena, ATTACK, smooth, clamp, offsetPoint, thrustLane } from './sim.mjs';
 import { ITEMS, drawWeaponBlade, drawItemIcon, weaponTip } from './equipment.mjs';
 import { WARDROBE, makeWardrobeRenderer } from './wardrobe.mjs';
 import { paintSparks, paintNumbers, zonePath, thrustZonePath, ellipse, paintCharge, paintThrustReady, paintBlade, paintBladeEdge } from './effects.mjs';
@@ -47,13 +47,13 @@ const combatMounts=[
 const idleMount=[88,324,165,379,13];
 const runMount=[97,312,150,367,11];
 const pressed=new Set();
-let pointer=[0,0],cursor=null,mouseHeld=false,ready=false,audio=null;
+let pointer=[0,0],cursor=null,mouseHeld=false,ready=false,audio=null,keyboardAngle=0;
 let last=null,acc=0,effects=[],auto=null,shakeAt=-20,shakeStrength=0;
 let bladeSamples=[],bladeAction=0,lastImpactSound=-20;
 calm.checked=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function reset(){
-  world.reset();effects=[];bladeSamples=[];bladeAction=0;lastImpactSound=-20;auto=null;pressed.clear();mouseHeld=false;pointer=[0,0];cursor=null;shakeAt=-20;acc=0;
+  world.reset();effects=[];bladeSamples=[];bladeAction=0;lastImpactSound=-20;auto=null;pressed.clear();mouseHeld=false;pointer=[0,0];cursor=null;keyboardAngle=0;shakeAt=-20;acc=0;
 }
 
 function updateWardrobe(){
@@ -165,9 +165,29 @@ function cue(kind,hit=false){
   }
 }
 
-function command(kind,point=cursor){
+function movementVector(){
+  let [x,y]=pointer;
+  for(const key of pressed){
+    if(moves[key]){x+=moves[key][0];y+=moves[key][1];}
+  }
+  return [Math.sign(x),Math.sign(y)];
+}
+
+function rememberDirection([x,y]){
+  if(x||y)keyboardAngle=Math.atan2(y,x);
+}
+
+function keyboardTarget(){
+  const p=world.player;
+  const [x,y]=offsetPoint(p.x,p.y,keyboardAngle,100);
+  return {x,y};
+}
+
+function command(kind){
   if(!ready)return;
-  unlockAudio();auto=null;world.request(kind,point);
+  rememberDirection(movementVector());
+  unlockAudio();auto=null;
+  world.request(kind,kind==='dash'?cursor:keyboardTarget());
 }
 
 document.querySelector('#reset').onclick=reset;
@@ -177,7 +197,10 @@ sound.onchange=unlockAudio;
 for(const button of document.querySelectorAll('[data-action]'))
   button.onclick=()=>command(button.dataset.action);
 for(const button of document.querySelectorAll('[data-move]')){
-  button.onpointerdown=e=>{auto=null;pointer=button.dataset.move.split(',').map(Number);button.setPointerCapture(e.pointerId)};
+  button.onpointerdown=e=>{
+    auto=null;pointer=button.dataset.move.split(',').map(Number);
+    rememberDirection(movementVector());button.setPointerCapture(e.pointerId);
+  };
   for(const type of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(type,()=>{pointer=[0,0]});
 }
 function cursorOf(event){
@@ -189,13 +212,16 @@ canvas.onpointerleave=()=>{if(!mouseHeld)cursor=null};
 canvas.onpointerdown=e=>{
   if(e.button!==0)return;
   cursor=cursorOf(e);mouseHeld=true;canvas.setPointerCapture(e.pointerId);
-  command('basic',cursor);
+  command('basic');
 };
 for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,()=>{mouseHeld=false});
 addEventListener('keydown',event=>{
   if(event.target.matches('select,input,textarea'))return;
   const key=event.key.toLowerCase();
-  if(moves[key]||key==='j'){event.preventDefault();auto=null;pressed.add(key);}
+  if(moves[key]||key==='j'){
+    event.preventDefault();auto=null;pressed.add(key);
+    if(moves[key])rememberDirection(movementVector());
+  }
   if(event.repeat)return;
   if(key==='e'){event.preventDefault();collectDrop();}
   if(key==='j')command('basic');
@@ -216,12 +242,11 @@ function beginDemo(){
   Object.assign(world.targets[0],{hp:84,maxHp:84,fill:84,trail:84});
 }
 const thrustDemoActions=[
-  [.32,'thrust',612,431],[.76,'basic',635,431],
-  [1.34,'thrust',645,431],[1.78,'basic',664,431],
+  [.40,'thrust',842,431],[1.58,'thrust',482,431],[2.05,'basic',409,431],
 ];
 function beginThrustDemo(){
   auto={index:0,thrust:true};
-  const positions=[[612,431],[642,458],[656,430],[753,431],[741,521]];
+  const positions=[[566,431],[655,418],[724,449],[805,427],[896,431],[668,505]];
   for(const [index,[x,y]] of positions.entries())Object.assign(world.targets[index],{x,y});
 }
 
@@ -230,9 +255,14 @@ function control(){
     const thrustDemo=auto.thrust;
     const sequence=thrustDemo?thrustDemoActions:demoActions;
     const next=sequence[auto.index];
-    if(next&&world.t>=next[0]){world.request(next[1],{x:next[2],y:next[3]});auto.index++;}
+    if(next&&world.t>=next[0]){
+      const point={x:next[2],y:next[3]};
+      if(next[1]!=='dash')keyboardAngle=world.aim(point);
+      world.request(next[1],point);
+      auto.index++;
+    }
     if(thrustDemo){
-      if(world.t>2.6)auto=null;
+      if(world.t>2.8)auto=null;
       return [0,0,false];
     }
     if(world.t>5.35)auto=null;
@@ -244,11 +274,9 @@ function control(){
     if(t>4.11&&t<4.56)return [-.32,-.37,false];
     return [0,0,false];
   }
-  let [x,y]=pointer;
-  for(const key of pressed){
-    if(moves[key]){x+=moves[key][0];y+=moves[key][1]}
-  }
-  return [Math.sign(x),Math.sign(y),pressed.has('j')||mouseHeld];
+  const direction=movementVector();
+  rememberDirection(direction);
+  return [...direction,pressed.has('j')||mouseHeld];
 }
 
 function shadow(x,y,w,h,alpha=1){
@@ -290,6 +318,13 @@ function drawHero(){
     for(const distance of [49,24])if(gap>distance){
       const [x,y]=offsetPoint(p.x,p.y,a.angle,-distance);
       drawWarrior(ctx,{...p,x,y},{type:'run',index:2},distance===49?.14:.25);
+    }
+  }
+  if(a?.kind==='thrust'&&a.contacted&&a.t<=a.spec.travelEnd&&!calm.checked){
+    for(const distance of [100,52]){
+      if(a.distance<=distance)continue;
+      const [x,y]=offsetPoint(p.x,p.y,a.angle,-distance);
+      drawWarrior(ctx,{...p,x,y},{type:'attack',index:a.spec.travelPose},distance===100?.09:.15);
     }
   }
   drawWarrior(ctx,p,world.drawFrame());
@@ -349,7 +384,7 @@ function drawMonster(m,f){
   ctx.scale((f.x-world.player.x>0?1:-1)*(1+f.hop*.24)*widen,Math.max(.31,1-f.hop*.19)*squash);
   if(f.age<.047){
     if(calm.checked)ctx.filter='brightness(1.3)';
-    else ctx.filter=m.grazed?'brightness(1.65) saturate(.74)':'brightness(0) invert(1)';
+    else ctx.filter='brightness(0) invert(1)';
   }
   ctx.drawImage(images.slime,-40,-73,80,80);ctx.restore();
 }
@@ -393,12 +428,12 @@ function outline(){
   const latest=effects.findLast(e=>e.type==='slash'&&(e.kind==='sweep'||e.kind==='thrust'));
   const a=world.action,p=world.player;
   if(a?.kind==='thrust'&&!a.contacted){
-    thrustZonePath(ctx,{x:p.x,y:p.y,angle:a.angle,...ATTACK.thrust});
+    thrustZonePath(ctx,thrustLane(p.x,p.y,a.angle));
   }else if(latest?.kind==='thrust'){
     thrustZonePath(ctx,latest);
   }else{
     const spec=ATTACK.sweep;
-    const region=latest||{x:p.x,y:p.y,angle:world.aim(cursor),radius:spec.radius,degrees:spec.angle};
+    const region=latest||{x:p.x,y:p.y,angle:keyboardAngle,radius:spec.radius,degrees:spec.angle};
     zonePath(ctx,region);
   }
   ctx.save();ctx.setLineDash([6,6]);ctx.strokeStyle='#ffe0a6bd';ctx.lineWidth=1.8;ctx.stroke();ctx.restore();
@@ -437,9 +472,11 @@ function render(){
   ctx.restore();
   const hit=world.lastHits;
   const isPreparing=(a?.kind==='thrust'||a?.kind==='sweep')&&!a.contacted;
+  const isRushing=a?.kind==='thrust'&&a.contacted&&a.t<=a.spec.travelEnd;
   const text=isPreparing?actionNames[a.kind]+' · กำลังรวบแรง':
+    isRushing?'แทงเปิดทาง · พุ่งทะลวง'+(hit.count?' · โดน '+hit.count+' ตัว':''):
     hit?actionNames[hit.kind]+' · '+(hit.count?'โดน '+hit.count+' ตัว':'พลาดระยะ'):
-    'เล็งมอนแล้วกด 3 เพื่อแทงเปิดทาง';
+    'หันด้วยปุ่มเดิน แล้วกด 3 เพื่อแทงเปิดทาง';
   if(readout.textContent!==text)readout.textContent=text;
   updateBag();
   drawFitting();
@@ -449,14 +486,18 @@ function step(timestamp){
   const dt=clamp((timestamp-(last??timestamp))/1000,0,.060)*Number(speed.value);
   last=timestamp;acc+=dt;
   while(acc>=1/120){
-    world.step(1/120,...control(),cursor);
+    const input=control();
+    world.step(1/120,...input,input[2]?keyboardTarget():null);
     captureBlade();
     let strike=null;
     for(const e of world.events.splice(0)){
-      if(e.type==='slash'&&(e.kind==='sweep'||e.kind==='thrust')){
-        // Use the release pose and facing here, while the simulation keeps its ground-space hit zone.
+      if(e.type==='slash'&&e.kind==='sweep'){
         const blade=currentBlade(world.drawFrame().index);
         effects.push({...e,bladeTip:blade.tip,facing:world.player.facing});
+      }else if(e.type==='slash'&&e.kind==='thrust'){
+        const blade=currentBlade(ATTACK.thrust.travelPose);
+        const distance=world.action?.distance??0;
+        effects.push({...e,bladeTip:offsetPoint(...blade.tip,e.angle,-distance),distance});
       }else if(e.type==='death'){
         effects.push({...e,facing:e.x>world.player.x?1:-1});
       }else if(e.type!=='start'||e.kind==='dash')effects.push(e);
@@ -464,6 +505,11 @@ function step(timestamp){
       if(e.type==='slash'||(e.type==='start'&&e.kind==='dash'))cue(e.kind);
       if(e.type==='hit')strike=e.kind;
       if(e.type==='death')cue('death');
+    }
+    const rush=world.action;
+    if(rush?.kind==='thrust'&&rush.contacted){
+      const streak=effects.findLast(e=>e.kind==='thrust'&&e.type==='slash'&&e.actionId===rush.id);
+      if(streak)streak.distance=rush.distance;
     }
     if(strike){
       if(world.t-lastImpactSound>.047){cue(strike,true);lastImpactSound=world.t;}

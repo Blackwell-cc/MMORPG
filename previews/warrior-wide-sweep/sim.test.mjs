@@ -92,52 +92,53 @@ function setTargets(arena,positions){
 }
 
 world.reset();
-setTargets(world,[[650,427],[573,457],[603,431],[610,485],[665,431],[470,431]]);
-assert.equal(world.request('thrust',{x:612,y:431}),true);
-run(world,.125);
-assert.ok(world.player.x>x,'The thrust drives a short step during release');
+setTargets(world,[[540,431],[655,418],[724,449],[805,427],[865,431],[675,503]]);
+assert.equal(world.request('thrust',{x:850,y:431}),true);
+run(world,.075);
+assert.equal(world.player.x,x);
 assert.ok(world.targets.every(target=>target.hp===118),'The windup cannot damage targets');
-run(world,.04);
-const thrustHits=world.events.filter(event=>event.type==='hit');
-assert.deepEqual(thrustHits.map(({id,damage,primary})=>[id,damage,primary]),[[2,30,true],[1,13,false],[0,13,false]]);
-assert.equal(world.player.x,x+30);
-assert.equal(world.events.find(event=>event.type==='slash').primaryDistance,91);
+run(world,.07);
+assert.ok(world.player.x>x+60&&world.player.x<x+140);
+assert.deepEqual(world.lastHits.ids,[0],'Only the first target has been reached');
+run(world,.13,0,-1);
+assert.equal(world.player.y,y,'Movement input cannot steer the committed rush');
+run(world,.012);
+assert.equal(world.player.x,x+ATTACK.thrust.length);
+assert.deepEqual(world.targets.map(target=>target.hp),[88,88,88,88,118,118]);
+const thrustHits=world.events.filter(event=>event.type==='hit'&&event.kind==='thrust');
+assert.deepEqual(thrustHits.map(event=>event.id),[0,1,2,3]);
+assert.ok(thrustHits.every((hit,index)=>!index||thrustHits[index-1].time<hit.time));
 assert.equal(world.request('thrust'),false,'Immediate recast is on cooldown');
 assert.equal(world.pending,null);
-const thrustFrame=world.drawFrame();
-assert.deepEqual(thrustFrame,{type:'attack',index:1});
-const impactPosition=world.player.x;
-run(world,1/120,1);
-assert.ok(world.player.x>impactPosition,'Player can move during thrust impact');
-assert.deepEqual(world.drawFrame(),thrustFrame);
-world.request('basic',{x:630,y:431});
-run(world,.22);
-assert.equal(world.action.kind,'basic','A normal attack follows the queued thrust');
-assert.equal(world.events.filter(event=>event.type==='hit'&&event.kind==='thrust').length,3);
+world.request('basic',{x:945,y:431});
+run(world,.11);
+assert.equal(world.action.kind,'basic','A normal attack follows the queued rush');
+assert.equal(world.events.filter(event=>event.type==='hit'&&event.kind==='thrust').length,4);
 
 world.reset();
-setTargets(world,[[367,431],[330,464],[362,485],[300,431],[563,431],[770,420]]);
-world.request('thrust',{x:350,y:431});
-run(world,.21);
+setTargets(world,[[450,431],[320,438],[179,431],[113,431],[507,431],[230,500]]);
+world.request('thrust',{x:110,y:431});
+run(world,.30);
 assert.equal(world.player.facing,-1);
-assert.equal(world.player.x,x-30);
-assert.deepEqual(world.lastHits.ids,[0,1]);
+assert.equal(world.player.x,x-ATTACK.thrust.length);
+assert.deepEqual(world.lastHits.ids,[0,1,2]);
 
 world.reset();
-setTargets(world,[[612,480],[590,496],[765,431],[453,431],[467,470],[755,531]]);
+Object.assign(world.player,{x:1127,y:550});
+setTargets(world,[[1148,564],[1202,600],[900,511],[103,154],[950,590],[505,450]]);
+world.request('thrust',{x:1227,y:616});
+run(world,.30);
+assert.ok(Math.abs(world.player.x-1177)<.0001);
+assert.ok(Math.abs(world.player.y-583)<.0001,'Rush clips at the wall along its original ray');
+assert.deepEqual(world.lastHits.ids,[0]);
+
+world.reset();
+setTargets(world,[[612,480],[590,496],[865,431],[453,431],[467,470],[755,531]]);
 world.request('thrust',{x:612,y:431});
-run(world,.37);
+run(world,.38);
 assert.equal(world.lastHits.count,0);
-assert.equal(world.events.find(event=>event.type==='slash').primaryDistance,null);
 assert.ok(world.targets.every(target=>target.hp===118));
 assert.equal(world.request('thrust'),false);
 run(world,.20);
 assert.equal(world.request('thrust'),true);
-
-world.reset();
-setTargets(world,[[498,431],[469,431],[900,431],[920,500],[1050,431],[250,431]]);
-world.request('thrust',{x:630,y:431});
-run(world,.21);
-assert.deepEqual(world.lastHits.ids,[0],'The step still contacts a mob in front at the start of the thrust');
-
-console.log('PASS thrust timing, hit lanes, falloff, cooldown, mirroring, charge, wave, beginner speed, slower movement, pose-only freeze, recoil, death burst, loot pickup, equipment swaps, and queued attacks.');
+console.log('PASS timed multi-hit rush, one hit per target, straight movement, wall clipping, facing, cooldown, combos, and existing combat.');

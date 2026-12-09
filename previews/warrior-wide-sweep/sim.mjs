@@ -1,6 +1,7 @@
 import { ITEMS } from './equipment.mjs';
 
 export const MAP = { width: 1280, height: 720, depth: .66 };
+const BOUNDS={left:103,right:1177,top:111,bottom:626};
 export const STARTER_STATS = {attackSpeed: 1, runSpeed: 315};
 const BASICS = [
   {contact:.151,end:.424,activeFrom:.101,activeTo:.216,poses:[[0,0],[.106,10],[.151,1],[.208,2],[.330,8]]},
@@ -9,9 +10,9 @@ const BASICS = [
 ];
 export const ATTACK = {
   basic: {radius:149, angle:101, damage:17},
-  thrust: {length:151, halfWidth:32, splash:64, damage:30, secondaryDamage:13,
-    contact:.142, end:.352, activeFrom:.097, activeTo:.203,
-    poses:[[0,9],[.042,0],[.096,10],[.142,1],[.221,10],[.274,8]]},
+  thrust: {length:360, halfWidth:50, damage:30, travelPose:1,
+    contact:.088, travelEnd:.278, end:.369, activeFrom:.075, activeTo:.278,
+    poses:[[0,9],[.026,0],[.060,10],[.088,1],[.278,10],[.323,8]]},
   sweep: {radius:326, angle:164, damage:44, contact:.258, end:.583, activeFrom:.197, activeTo:.359,
     // Lift behind the shoulder, then travel from the highest point through level to the low finish.
     poses:[[0,9],[.055,12],[.110,6],[.171,5],[.215,13],[.235,11],[.258,7],[.393,14],[.505,8]]},
@@ -34,8 +35,17 @@ export function inArc(origin, target, angle, radius, degrees) {
 
 const COOLDOWNS={sweep:.69,dash:.37,thrust:.56};
 
-function thrustAdvance(t){
-  return 30*smooth((t-.080)/.062);
+function reachToBoundary(value,direction,min,max){
+  if(direction>1e-8)return (max-value)/direction;
+  if(direction<-1e-8)return (min-value)/direction;
+  return Infinity;
+}
+
+export function thrustLane(x,y,angle){
+  const {length,halfWidth}=ATTACK.thrust;
+  const horizontal=reachToBoundary(x,Math.cos(angle),BOUNDS.left,BOUNDS.right);
+  const vertical=reachToBoundary(y,Math.sin(angle)*MAP.depth,BOUNDS.top,BOUNDS.bottom);
+  return {x,y,angle,length:Math.max(0,Math.min(length,horizontal,vertical)),halfWidth};
 }
 
 const START_TARGETS = [[599,413],[691,313],[769,384],[730,512],[951,408],[404,421]];
@@ -128,30 +138,27 @@ export class WideArena {
     if(!this.action&&held){
       this.request('basic',point);
     }
-    if(this.action?.kind==='dash'){
-      const a=this.action;
-      const n=clamp(a.t/.138,0,1);
-      const [x,y]=offsetPoint(a.x,a.y,a.angle,(1-(1-n)**2)*204);
-      p.x=clamp(x,103,1177);p.y=clamp(y,111,626);
+    const moveAction=this.action;
+    if(moveAction?.kind==='dash'){
+      const n=clamp(moveAction.t/.138,0,1);
+      const [x,y]=offsetPoint(moveAction.x,moveAction.y,moveAction.angle,(1-(1-n)**2)*204);
+      p.x=clamp(x,BOUNDS.left,BOUNDS.right);
+      p.y=clamp(y,BOUNDS.top,BOUNDS.bottom);
       p.moving=true;
+    }else if(moveAction?.kind==='thrust'&&moveAction.t<moveAction.spec.travelEnd&&moveAction.t+dt>=moveAction.spec.contact){
+      this.advanceThrust(moveAction,dt);
     }else{
       const length=Math.max(1,Math.hypot(mx,my));
-      const a=this.action;
+      const a=moveAction;
       let speedFactor=1;
       if(a?.kind==='basic')speedFactor=.58;
       if(a?.kind==='sweep')speedFactor=a.contacted?.62:.46;
-      let stepX=0,stepY=0;
-      if(a?.kind==='thrust'){
-        speedFactor=a.contacted?.72:.61;
-        const before=thrustAdvance(a.t);
-        const advance=thrustAdvance(a.t+dt)-before;
-        if(before===0&&advance>0)a.thrustStart={x:p.x,y:p.y};
-        [stepX,stepY]=offsetPoint(0,0,a.angle,advance);
-      }
+      if(a?.kind==='thrust')speedFactor=a.contacted?.72:.61;
       const travelSpeed=this.stats.runSpeed*speedFactor;
-      const dx=mx/length*travelSpeed*dt+stepX,dy=my/length*travelSpeed*dt*MAP.depth+stepY;
+      const dx=mx/length*travelSpeed*dt,dy=my/length*travelSpeed*dt*MAP.depth;
       const oldX=p.x,oldY=p.y;
-      p.x=clamp(oldX+dx,103,1177);p.y=clamp(oldY+dy,111,626);
+      p.x=clamp(oldX+dx,BOUNDS.left,BOUNDS.right);
+      p.y=clamp(oldY+dy,BOUNDS.top,BOUNDS.bottom);
       const travel=Math.hypot(p.x-oldX,(p.y-oldY)/MAP.depth);
       p.moving=travel>.001;
       if(p.moving&&!this.action){
@@ -166,25 +173,13 @@ export class WideArena {
       const a=this.action;
       a.t+=dt*(a.kind==='basic'?this.stats.attackSpeed:1);
       const spec=a.spec;
-      if(spec&&a.t>=spec.contact){
+      if(spec&&a.kind!=='thrust'&&a.t>=spec.contact){
         if(!a.contacted){
-          a.contacted=true;
-          a.zone={x:p.x,y:p.y,angle:a.angle};
-          if(a.kind==='thrust'){
-            const start=a.thrustStart??p;
-            const lead=(p.x-start.x)*Math.cos(a.angle)+(p.y-start.y)/MAP.depth*Math.sin(a.angle);
-            Object.assign(a.zone,{length:spec.length,halfWidth:spec.halfWidth,backReach:clamp(lead,0,thrustAdvance(a.t))});
-          }else Object.assign(a.zone,{radius:spec.radius,degrees:spec.angle});
-          a.hits=new Set();
-          const swish={type:'slash',kind:a.kind,index:a.index,time:this.t,...a.zone};
-          this.events.push(swish);
-          this.lastHits={kind:a.kind,count:0,ids:[],time:this.t};
-          if(a.kind==='thrust')swish.primaryDistance=this.contactThrust(a,spec);
+          a.zone={x:p.x,y:p.y,angle:a.angle,radius:spec.radius,degrees:spec.angle};
+          this.beginContact(a);
         }
-        if(a.kind!=='thrust'){
-          const reach=a.kind==='sweep'?sweepReach(spec.radius,a.t-spec.contact):spec.radius;
-          this.contact(a,spec,reach);
-        }
+        const reach=a.kind==='sweep'?sweepReach(spec.radius,a.t-spec.contact):spec.radius;
+        this.contact(a,spec,reach);
       }
       const end=spec?.end??.184;
       if(a.t>=end){
@@ -219,50 +214,60 @@ export class WideArena {
     }
   }
 
-  contactThrust(a,spec){
-    const {x,y,angle}=a.zone,cos=Math.cos(angle),sin=Math.sin(angle);
-    const inReach=[];
-    for(const m of this.targets){
-      if(!m.hp)continue;
-      const dx=m.x-x,dy=(m.y-y)/MAP.depth;
-      const ahead=dx*cos+dy*sin;
-      if(ahead<=-a.zone.backReach||ahead>spec.length)continue;
-      inReach.push({m,ahead,inLane:Math.abs(dy*cos-dx*sin)<=spec.halfWidth});
-    }
-    inReach.sort((left,right)=>left.ahead-right.ahead||left.m.id-right.m.id);
-    const first=inReach.find(candidate=>candidate.inLane);
-    if(!first)return null;
-    this.applyHit(a,first.m,spec.damage,true);
-    for(const candidate of inReach){
-      const m=candidate.m;
-      if(m===first.m)continue;
-      const distance=Math.hypot(m.x-first.m.x,(m.y-first.m.y)/MAP.depth);
-      if(candidate.inLane||distance<=spec.splash)this.applyHit(a,m,spec.secondaryDamage,false);
-    }
-    return first.ahead;
+  beginContact(a){
+    a.contacted=true;
+    a.hits=new Set();
+    this.events.push({type:'slash',kind:a.kind,index:a.index,actionId:a.id,time:this.t,...a.zone});
+    this.lastHits={kind:a.kind,count:0,ids:[],time:this.t};
   }
 
-  applyHit(a,m,amount,primary=true){
+  advanceThrust(a,dt){
+    const p=this.player,spec=a.spec;
+    if(!a.contacted){
+      a.zone=thrustLane(p.x,p.y,a.angle);
+      a.distance=0;
+      this.beginContact(a);
+    }
+    const {x,y,angle,length,halfWidth}=a.zone;
+    const previous=a.distance;
+    const progress=clamp((a.t+dt-spec.contact)/(spec.travelEnd-spec.contact),0,1);
+    a.distance=length*(.60*progress+.40*smooth(progress));
+    [p.x,p.y]=offsetPoint(x,y,angle,a.distance);
+    p.moving=a.distance>previous;
+    if(!p.moving)return;
+
+    const cos=Math.cos(angle),sin=Math.sin(angle),contacts=[];
+    for(const m of this.targets){
+      if(!m.hp||a.hits.has(m.id))continue;
+      const dx=m.x-x,dy=(m.y-y)/MAP.depth;
+      const along=dx*cos+dy*sin;
+      if(along<previous||along>a.distance||Math.abs(dy*cos-dx*sin)>halfWidth)continue;
+      contacts.push({m,along});
+    }
+    contacts.sort((left,right)=>left.along-right.along||left.m.id-right.m.id);
+    for(const {m} of contacts)this.applyHit(a,m,spec.damage);
+  }
+
+  applyHit(a,m,amount){
     a.hits.add(m.id);
     const damage=Math.min(m.hp,amount);
     m.hp-=damage;
     m.hitAt=this.t;
-    m.grazed=a.kind==='thrust'&&!primary;
     m.angle=a.kind==='thrust'?a.angle:Math.atan2((m.y-a.zone.y)/MAP.depth,m.x-a.zone.x);
     if(a.kind==='thrust'){
-      m.power=primary?.77:.40;
-      m.kick=primary?24:10;
+      m.power=.69;
+      m.kick=19;
     }else{
       m.power=a.kind==='sweep'?1:.53;
       m.kick=a.kind==='sweep'?35:18;
     }
-    if(a.hits.size===1){
+    if(a.hits.size===1&&a.kind!=='thrust'){
       a.poseHoldAt=a.t;
       a.poseHoldUntil=this.t+(a.kind==='sweep'?.065:.037);
     }
     this.lastHits.ids.push(m.id);
     this.lastHits.count=a.hits.size;
-    this.events.push({type:'hit',kind:a.kind,time:this.t,damage,x:m.x,y:m.y,id:m.id,angle:m.angle,primary});
+    this.events.push({type:'hit',kind:a.kind,time:this.t,damage,x:m.x,y:m.y,id:m.id,angle:m.angle});
     if(!m.hp){
       m.deadAt=this.t;
       m.deathKind=a.kind;

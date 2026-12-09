@@ -30,8 +30,8 @@ export function zonePath(ctx,e){
 }
 
 export function thrustZonePath(ctx,zone){
-  const {x,y,angle,length,halfWidth,backReach=0}=zone;
-  const start=offsetPoint(x,y,angle,-backReach),end=offsetPoint(x,y,angle,length),side=angle+Math.PI/2;
+  const {x,y,angle,length,halfWidth}=zone;
+  const start=[x,y],end=offsetPoint(x,y,angle,length),side=angle+Math.PI/2;
   const corners=[
     offsetPoint(...start,side,-halfWidth),offsetPoint(...end,side,-halfWidth),
     offsetPoint(...end,side,halfWidth),offsetPoint(...start,side,halfWidth),
@@ -111,40 +111,44 @@ function drawSlash(ctx,e,t,calm){
 }
 
 function drawThrust(ctx,e,t,calm){
-  const age=t-e.time,life=.207;
-  if(age<0||age>=life)return;
-  const fade=1-smooth((age-.032)/(life-.032));
+  const age=t-e.time;
+  if(age<0||age>=.365||e.distance<=0)return;
   const [tipX,tipY]=e.bladeTip;
-  // The blade ends above the ground. The streak rides that height along the same attack axis.
   const aimX=Math.cos(e.angle),aimY=Math.sin(e.angle)*MAP.depth;
-  const facing=Math.atan2(aimY,aimX);
-  const scale=Math.hypot(aimX,aimY);
-  const bladeLead=(tipX-e.x)*Math.cos(facing);
-  const travel=Math.max(15,e.length*scale-bladeLead);
-  const hitLead=e.primaryDistance===null?travel*.62:Math.max(13,e.primaryDistance*scale-bladeLead);
-  const head=hitLead+(travel-hitLead)*smooth(age/.057);
-  const tail=-11+(head+11)*smooth((age-.050)/.142)*.82;
-  const width=(calm?6.4:10.2)*(.68+.32*fade);
+  const angle=Math.atan2(aimY,aimX);
+  const travel=e.distance*Math.hypot(aimX,aimY);
+  const fade=1-smooth((age-.155)/.210);
+  const head=travel+5,tail=Math.max(-13,travel-129);
+  const width=(calm?7:13)*(.72+.28*fade);
   ctx.save();
   ctx.translate(tipX,tipY);
-  ctx.rotate(facing);
+  ctx.rotate(angle);
   ctx.globalAlpha=fade*(calm?.64:1);
-  if(!calm)glow(ctx,head-5,0,29,'#f5b45d',.62);
-  const core=ctx.createLinearGradient(tail,0,head,0);
-  core.addColorStop(0,'#d17c3000');
-  core.addColorStop(.40,'#ecad52cf');
-  core.addColorStop(.82,'#fff0b5');
-  core.addColorStop(.96,'#ffffff');
-  polygon(ctx,[[tail,-1],[head-width*2.4,-width],[head+5,0],[head-width*2.0,width*.68]],core);
-  polygon(ctx,[[tail+3,0],[head-12,-2.3],[head+4,0],[head-12,2.2]],'#fffbe8');
+
+  // Draw only the distance the blade has traversed. The white leading point rides the tip.
+  const wake=ctx.createLinearGradient(0,0,head,0);
+  wake.addColorStop(0,'#c16d3100');
+  wake.addColorStop(.48,'#cb873142');
+  wake.addColorStop(.90,'#ffd08ba6');
+  polygon(ctx,[[0,0],[head*.62,-width*.66],[head,0],[head*.60,width*.58]],wake);
+
+  if(!calm)glow(ctx,head-9,0,34,'#f9b544',.55);
+  const point=ctx.createLinearGradient(tail,0,head,0);
+  point.addColorStop(0,'#dd904b00');
+  point.addColorStop(.47,'#eaae52cf');
+  point.addColorStop(.84,'#fff0b8');
+  point.addColorStop(1,'#ffffff');
+  polygon(ctx,[[tail,-1],[head-44,-width*.70],[head-13,-width*.88],[head+5,0],[head-29,width*.69]],point);
+  polygon(ctx,[[tail+5,0],[head-15,-2.8],[head+5,0],[head-15,2.0]],'#fffce9');
+
   for(const side of [-1,1]){
-    const gap=width*(1.02+age*2.7)*side;
-    polygon(ctx,[[tail+5,gap*.66],[head-24,gap],[head-8,gap*.72],[head-24,gap*.82]],'#ffc171bd');
+    const gap=width*(1.05+age*.87)*side;
+    polygon(ctx,[[head*.31,gap*.43],[head-46,gap],[head-9,gap*.62],[head-47,gap*.76]],'#ffcb7a9c');
   }
-  for(let i=0;i<(calm?3:7);i++){
-    const x=tail+(head-tail)*(.26+i*.09)+age*(i%3)*155;
-    const y=(i%2?1:-1)*(6+i%3*3+age*(33+i*5));
-    polygon(ctx,[[x-5,y+.5],[x,y-1.8],[x+4,y],[x,y+1.1]],i%3?'#ffd384':'#fff6d3');
+  for(let i=0;i<(calm?4:11);i++){
+    const x=head*(.19+i*.064);
+    const y=(i%2?1:-1)*(7+i%3*4+age*(25+i*5));
+    polygon(ctx,[[x-8,y+.4],[x,y-1.4],[x+4,y],[x,y+1.1]],i%3?'#ffd18a':'#fff9dc');
   }
   ctx.restore();
 }
@@ -243,7 +247,7 @@ function drawHit(ctx,e,t,calm) {
   const age=t-e.time,u=age/.34;
   if(age<0||u>=1)return;
   const y=e.y-29,wide=e.kind==='sweep',thrust=e.kind==='thrust';
-  const power=thrust?(e.primary?1.13:.54):wide?1.28:1;
+  const power=thrust?1.05:wide?1.28:1;
   ctx.save();ctx.globalAlpha=(1-u)**1.55;
   if(!calm)glow(ctx,e.x,y,thrust?32*power:wide?43:29,'#ffce87',.43);
   if(u<.28){
@@ -251,7 +255,7 @@ function drawHit(ctx,e,t,calm) {
     spark(ctx,e.x,y,r,'#fff7e0');
     spark(ctx,e.x,y,r*.66,'#ffffff');
   }
-  const sparks=thrust?(e.primary?12:5):14;
+  const sparks=thrust?10:14;
   for(let i=0;i<(calm?Math.min(5,sparks):sparks);i++){
     const angle=e.angle+Math.sin(i*29)*(thrust?.69:1.43);
     const reach=(20+(i%6)*12)*power;
@@ -343,16 +347,9 @@ export function paintNumbers(ctx,effects,t){
     if(e.type!=='hit')continue;
     const u=clamp((t-e.time)/.73,0,1);
     if(u>=1)continue;
-    let y=e.y-44-57*smooth(u),x=e.x+15;
-    if(e.kind==='thrust'&&!e.primary){
-      const primary=effects.find(hit=>hit.type==='hit'&&hit.kind==='thrust'&&hit.primary&&hit.time===e.time);
-      if(primary&&Math.abs(e.y-primary.y)<20){
-        x+=e.x>=primary.x?11:-11;
-        y-=18;
-      }
-    }
+    const y=e.y-44-57*smooth(u),x=e.x+15;
     ctx.save();ctx.globalAlpha=1-smooth((u-.38)/.62);ctx.textAlign='center';
-    const highlighted=e.kind==='sweep'||(e.kind==='thrust'&&e.primary);
+    const highlighted=e.kind==='sweep'||e.kind==='thrust';
     ctx.font=highlighted?'800 30px "Segoe UI",sans-serif':'700 24px "Segoe UI",sans-serif';
     ctx.lineWidth=4;ctx.strokeStyle='#202c32';ctx.fillStyle=highlighted?'#ffdb9b':'#eafafb';
     ctx.strokeText('−'+e.damage,x,y);ctx.fillText('−'+e.damage,x,y);
