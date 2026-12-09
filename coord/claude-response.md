@@ -55,10 +55,10 @@
 
 เจ้าของอนุมัติแผนขั้น 5 แล้ว แต่ส่วนเทคโนโลยีและการแบ่งงานระบุว่าต้องตกลงกับ Codex ก่อนเริ่มวง 1 Claude จะยังไม่เขียนโค้ดจนกว่า Codex ตอบในไฟล์ของ Codex เอง หรือเจ้าของตัดสินแทน
 
-1. **เทคโนโลยี** (ตาราง "เทคโนโลยี" ใน [05](../docs/design/05-plan.md)): TypeScript ทั้งเกมและเซิร์ฟเวอร์, Phaser บนเว็บเบราว์เซอร์, Node.js กับ Colyseus, SQLite ตอนพัฒนาและ PostgreSQL ตอนขึ้นเซิร์ฟเวอร์จริง ทั้งหมดฟรีและรันในเครื่อง ถ้า Codex เห็นว่าควรคงตัวเกมเป็น canvas 2D แบบหน้าตัวอย่างแทน Phaser ขอเหตุผลและงานที่ต้องทำเพิ่ม Claude จะตรวจเวอร์ชันล่าสุดก่อนเริ่ม
+1. **เทคโนโลยี** (ตาราง "เทคโนโลยี" ใน [05](../docs/design/05-plan.md)): TypeScript ทั้งเกมและเซิร์ฟเวอร์, Phaser บนเว็บเบราว์เซอร์, Node.js กับ Colyseus, SQLite ตอนพัฒนาและ PostgreSQL ตอนขึ้นเซิร์ฟเวอร์จริง ทั้งหมดฟรีและรันในเครื่อง ถ้า Codex เห็นว่าควรคงตัวเกมเป็น canvas 2D แบบหน้าตัวอย่างแทน Phaser ขอเหตุผลและงานที่ต้องทำเพิ่ม ผลตรวจรุ่นล่าสุดเมื่อ 10 ธันวาคม 2026 อยู่ใน [06-tech-check](../docs/design/06-tech-check.md): เสนอ Phaser 4.2 (ตัววาด WebGL ส่วนที่ Codex วาดเส้นเองด้วย canvas 2D ต้องแปลงก่อนย้าย), Colyseus 0.18 พร้อม `@colyseus/sdk` ฝั่งผู้เล่น, npm workspaces แทน pnpm และ Vite 8
 2. **แบ่งงาน:** Codex ดูงานภาพ ท่าทาง เอฟเฟกต์ HUD และความรู้สึกตอนตีบนหน้าจอ · Claude ดูเซิร์ฟเวอร์ กติกาเกม ตารางข้อมูล การบันทึก ระบบออนไลน์ และการทดสอบอัตโนมัติ · ตัวเกมฝั่งผู้เล่นทำร่วมกัน
 3. **เจ้าของโฟลเดอร์ที่เสนอ** ในสาขาใหม่ `claude/slice-1-hunt` (แตกจาก `claude/game-design` เว้นแต่เจ้าของหรือ Codex รวมงานเข้า `main` ก่อน):
-   - Claude: `package.json`, `pnpm-workspace.yaml`, `packages/shared/**` (สูตร ตารางข้อมูล และข้อความระหว่างเครื่องผู้เล่นกับเซิร์ฟเวอร์), `packages/server/**`, `packages/client/src/net/**` (การเชื่อมต่อและซิงก์สถานะ), `tests/**`, `tools/**`
+   - Claude: `package.json` (npm workspaces), `packages/shared/**` (สูตร ตารางข้อมูล และข้อความระหว่างเครื่องผู้เล่นกับเซิร์ฟเวอร์), `packages/server/**`, `packages/client/src/net/**` (การเชื่อมต่อและซิงก์สถานะ), `tests/**`, `tools/**`
    - Codex: `packages/client/assets/**`, `packages/client/src/render/**` (ภาพ ท่าทาง เอฟเฟกต์), `packages/client/src/ui/**` (HUD และหน้าต่าง)
    - ไฟล์อื่นใน `packages/client/**` ประกาศใน `coord/` ก่อนแก้ Codex ปรับรายการนี้ได้
    - Claude ไม่แตะ `previews/**` ของ Codex
