@@ -1,7 +1,7 @@
 import { WideArena, ATTACK, smooth, clamp, offsetPoint } from './sim.mjs';
 import { ITEMS, drawWeaponBlade, drawItemIcon, weaponTip } from './equipment.mjs';
 import { WARDROBE, makeWardrobeRenderer } from './wardrobe.mjs';
-import { paintSparks, paintNumbers, zonePath, ellipse, paintCharge, paintBlade, paintBladeEdge } from './effects.mjs';
+import { paintSparks, paintNumbers, zonePath, thrustZonePath, ellipse, paintCharge, paintThrustReady, paintBlade, paintBladeEdge } from './effects.mjs';
 
 const canvas=document.querySelector('#arena'),ctx=canvas.getContext('2d');
 const world=new WideArena(),images={};
@@ -10,6 +10,7 @@ const speed=document.querySelector('#speed');
 const sound=document.querySelector('#sound');
 const calm=document.querySelector('#calm');
 const zoneToggle=document.querySelector('#zone');
+const actionNames={basic:'ฟันปกติ',sweep:'ดาบกวาด',thrust:'แทงเปิดทาง'};
 const bagStatus=document.querySelector('#bag-status');
 const pickUpButton=document.querySelector('#pickup');
 const fitting=document.querySelector('#fitting'),fittingCtx=fitting.getContext('2d');
@@ -141,14 +142,15 @@ function cue(kind,hit=false){
     tone.connect(level).connect(audio.destination);tone.start(start);tone.stop(start+duration);
     return;
   }
-  const wide=kind==='sweep',duration=hit?(wide?.155:.10):wide?.17:.105;
+  const wide=kind==='sweep',thrust=kind==='thrust';
+  const duration=hit?(wide?.155:thrust?.119:.10):wide?.17:thrust?.086:.105;
   const soundBuffer=audio.createBuffer(1,Math.ceil(audio.sampleRate*duration),audio.sampleRate);
   const waves=soundBuffer.getChannelData(0);
   for(let i=0;i<waves.length;i++)waves[i]=Math.random()*2-1;
   const noise=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain();
   noise.buffer=soundBuffer;filter.type='bandpass';
-  filter.frequency.setValueAtTime(hit?2050:520,start);
-  filter.frequency.exponentialRampToValueAtTime(hit?435:wide?2600:1850,start+duration);
+  filter.frequency.setValueAtTime(hit?(thrust?2840:2050):thrust?940:520,start);
+  filter.frequency.exponentialRampToValueAtTime(hit?(thrust?620:435):wide?2600:thrust?3720:1850,start+duration);
   gain.gain.setValueAtTime(hit?.19:.015,start);
   gain.gain.linearRampToValueAtTime(wide?.17:.102,start+.012);
   gain.gain.exponentialRampToValueAtTime(.001,start+duration);
@@ -170,6 +172,7 @@ function command(kind,point=cursor){
 
 document.querySelector('#reset').onclick=reset;
 document.querySelector('#demo').onclick=()=>{if(ready){unlockAudio();reset();beginDemo()}};
+document.querySelector('#demo-thrust').onclick=()=>{if(ready){unlockAudio();reset();beginThrustDemo()}};
 sound.onchange=unlockAudio;
 for(const button of document.querySelectorAll('[data-action]'))
   button.onclick=()=>command(button.dataset.action);
@@ -197,6 +200,7 @@ addEventListener('keydown',event=>{
   if(key==='e'){event.preventDefault();collectDrop();}
   if(key==='j')command('basic');
   if(key==='2')command('sweep');
+  if(key==='3')command('thrust');
   if(key==='q')command('dash');
 });
 addEventListener('keyup',event=>pressed.delete(event.key.toLowerCase()));
@@ -211,10 +215,26 @@ function beginDemo(){
   auto={index:0};
   Object.assign(world.targets[0],{hp:84,maxHp:84,fill:84,trail:84});
 }
+const thrustDemoActions=[
+  [.32,'thrust',612,431],[.76,'basic',635,431],
+  [1.34,'thrust',645,431],[1.78,'basic',664,431],
+];
+function beginThrustDemo(){
+  auto={index:0,thrust:true};
+  const positions=[[612,431],[642,458],[656,430],[753,431],[741,521]];
+  for(const [index,[x,y]] of positions.entries())Object.assign(world.targets[index],{x,y});
+}
+
 function control(){
   if(auto){
-    const next=demoActions[auto.index];
+    const thrustDemo=auto.thrust;
+    const sequence=thrustDemo?thrustDemoActions:demoActions;
+    const next=sequence[auto.index];
     if(next&&world.t>=next[0]){world.request(next[1],{x:next[2],y:next[3]});auto.index++;}
+    if(thrustDemo){
+      if(world.t>2.6)auto=null;
+      return [0,0,false];
+    }
     if(world.t>5.35)auto=null;
     const t=world.t;
     if(t>.30&&t<.76)return [.43,-.12,false];
@@ -327,7 +347,10 @@ function drawMonster(m,f){
   const squash=1-.40*compression,widen=1+.20*compression;
   ctx.rotate(Math.cos(m.angle)*f.hop*.19);
   ctx.scale((f.x-world.player.x>0?1:-1)*(1+f.hop*.24)*widen,Math.max(.31,1-f.hop*.19)*squash);
-  if(f.age<.047)ctx.filter=calm.checked?'brightness(1.3)':'brightness(0) invert(1)';
+  if(f.age<.047){
+    if(calm.checked)ctx.filter='brightness(1.3)';
+    else ctx.filter=m.grazed?'brightness(1.65) saturate(.74)':'brightness(0) invert(1)';
+  }
   ctx.drawImage(images.slime,-40,-73,80,80);ctx.restore();
 }
 
@@ -367,10 +390,17 @@ function drawDrop(){
 
 function outline(){
   if(!zoneToggle.checked)return;
-  const latest=effects.findLast(e=>e.type==='slash'&&e.kind==='sweep');
-  const p=world.player,spec=ATTACK.sweep;
-  const region=latest||{x:p.x,y:p.y,angle:world.aim(cursor),radius:spec.radius,degrees:spec.angle};
-  zonePath(ctx,region);
+  const latest=effects.findLast(e=>e.type==='slash'&&(e.kind==='sweep'||e.kind==='thrust'));
+  const a=world.action,p=world.player;
+  if(a?.kind==='thrust'&&!a.contacted){
+    thrustZonePath(ctx,{x:p.x,y:p.y,angle:a.angle,...ATTACK.thrust});
+  }else if(latest?.kind==='thrust'){
+    thrustZonePath(ctx,latest);
+  }else{
+    const spec=ATTACK.sweep;
+    const region=latest||{x:p.x,y:p.y,angle:world.aim(cursor),radius:spec.radius,degrees:spec.angle};
+    zonePath(ctx,region);
+  }
   ctx.save();ctx.setLineDash([6,6]);ctx.strokeStyle='#ffe0a6bd';ctx.lineWidth=1.8;ctx.stroke();ctx.restore();
 }
 
@@ -391,12 +421,14 @@ function render(){
     if(f.visible)shadow(f.x,f.y,61,14);
   }
   for(const [m,f] of mobs)if(f.y<=p.y)drawMonster(m,f);
-  paintBlade(ctx,bladeSamples,world.t,world.action?.kind==='sweep',calm.checked);
-  drawHero();
   const a=world.action,frame=world.drawFrame();
+  if(a?.kind!=='thrust')paintBlade(ctx,bladeSamples,world.t,a?.kind==='sweep',calm.checked);
+  drawHero();
   if(bladeSamples.length)paintBladeEdge(ctx,bladeSamples.at(-1),a?.kind==='sweep',calm.checked);
   if(a?.kind==='sweep'&&a.t<a.spec.activeFrom&&frame.type==='attack')
     paintCharge(ctx,currentBlade(frame.index),p,a.t/a.spec.activeFrom,world.t,calm.checked);
+  if(a?.kind==='thrust'&&a.t<a.spec.contact&&frame.type==='attack')
+    paintThrustReady(ctx,currentBlade(frame.index),a.t/a.spec.contact,calm.checked);
   for(const [m,f] of mobs)if(f.y>p.y)drawMonster(m,f);
   paintSparks(ctx,effects,world.t,calm.checked,images.slime);
   for(const [m,f] of mobs)if(f.visible)bar(m,f);
@@ -404,9 +436,10 @@ function render(){
   paintNumbers(ctx,effects,world.t);
   ctx.restore();
   const hit=world.lastHits;
-  const text=world.action?.kind==='sweep'&&!world.action.contacted?'ดาบกวาด · กำลังรวบแรง':
-    hit?(hit.kind==='sweep'?'ดาบกวาด':'ฟันปกติ')+' · โดน '+hit.count+' ตัว':
-    'กดท่าโจมตีระหว่างวิ่งได้ ลองเปิดวงโดนเพื่อเทียบระยะ';
+  const isPreparing=(a?.kind==='thrust'||a?.kind==='sweep')&&!a.contacted;
+  const text=isPreparing?actionNames[a.kind]+' · กำลังรวบแรง':
+    hit?actionNames[hit.kind]+' · '+(hit.count?'โดน '+hit.count+' ตัว':'พลาดระยะ'):
+    'เล็งมอนแล้วกด 3 เพื่อแทงเปิดทาง';
   if(readout.textContent!==text)readout.textContent=text;
   updateBag();
   drawFitting();
@@ -420,7 +453,7 @@ function step(timestamp){
     captureBlade();
     let strike=null;
     for(const e of world.events.splice(0)){
-      if(e.type==='slash'&&e.kind==='sweep'){
+      if(e.type==='slash'&&(e.kind==='sweep'||e.kind==='thrust')){
         // Use the release pose and facing here, while the simulation keeps its ground-space hit zone.
         const blade=currentBlade(world.drawFrame().index);
         effects.push({...e,bladeTip:blade.tip,facing:world.player.facing});
@@ -434,7 +467,7 @@ function step(timestamp){
     }
     if(strike){
       if(world.t-lastImpactSound>.047){cue(strike,true);lastImpactSound=world.t;}
-      shakeAt=world.t;shakeStrength=strike==='sweep'?3.2:1.7;
+      shakeAt=world.t;shakeStrength=strike==='sweep'?3.2:strike==='thrust'?2.15:1.7;
     }
     acc-=1/120;
   }

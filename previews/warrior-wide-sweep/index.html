@@ -2,7 +2,7 @@
 <html lang="th">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Warrior · ห้องลองชุด</title>
+<title>Warrior · แทงเปิดทาง</title>
 <style>
 :root{color-scheme:dark;background:#111d22;color:#f4f3e8;font:15px/1.48 "Leelawadee UI","Segoe UI",sans-serif;--muted:#b7c9c8;--border:#93b7b34e}
 *{box-sizing:border-box}body{margin:0}main{max-width:1250px;margin:auto;padding:clamp(13px,2.8vw,33px)}
@@ -37,8 +37,8 @@ footer{margin-top:13px}label{display:flex;align-items:center;gap:5px}input{accen
 </style>
 <main>
 <header>
-  <div><h1>Warrior · ห้องลองชุด</h1><p>WASD วิ่ง · คลิกซ้ายหรือ J ฟัน · 2 ดาบกวาด · Q พุ่งหลบ</p></div>
-  <div class="controls"><button id="demo" class="primary">ดูตัวอย่างต่อท่า</button><button id="reset">เริ่มใหม่</button></div>
+  <div><h1>Warrior · แทงเปิดทาง</h1><p>WASD วิ่ง · J ฟัน · 2 ดาบกวาด · 3 แทงเปิดทาง · Q พุ่งหลบ</p></div>
+  <div class="controls"><button id="demo-thrust" class="primary">ดูตัวอย่างแทง</button><button id="demo">ดูคอมโบเดิม</button><button id="reset">เริ่มใหม่</button></div>
 </header>
 <div class="play-layout">
 <div class="stage"><canvas id="arena" width="1280" height="720" aria-label="สนาม Warrior มุมสูงและวงกวาดด้านหน้า"></canvas></div>
@@ -60,7 +60,8 @@ footer{margin-top:13px}label{display:flex;align-items:center;gap:5px}input{accen
 <footer>
   <div class="controls">
     <button data-action="basic">ฟันปกติ · J</button>
-    <button class="primary" data-action="sweep">ดาบกวาด · 2</button>
+    <button data-action="sweep">ดาบกวาด · 2</button>
+    <button class="primary" data-action="thrust">แทงเปิดทาง · 3</button>
     <button data-action="dash">พุ่งหลบ · Q</button>
   </div>
   <div class="controls move" aria-label="เคลื่อนที่"><button data-move="-1,0" aria-label="ซ้าย">←</button><button data-move="0,-1" aria-label="ขึ้น">↑</button><button data-move="0,1" aria-label="ลง">↓</button><button data-move="1,0" aria-label="ขวา">→</button></div>

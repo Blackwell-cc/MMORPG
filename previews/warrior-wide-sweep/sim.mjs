@@ -9,6 +9,9 @@ const BASICS = [
 ];
 export const ATTACK = {
   basic: {radius:149, angle:101, damage:17},
+  thrust: {length:151, halfWidth:32, splash:64, damage:30, secondaryDamage:13,
+    contact:.142, end:.352, activeFrom:.097, activeTo:.203,
+    poses:[[0,9],[.042,0],[.096,10],[.142,1],[.221,10],[.274,8]]},
   sweep: {radius:326, angle:164, damage:44, contact:.258, end:.583, activeFrom:.197, activeTo:.359,
     // Lift behind the shoulder, then travel from the highest point through level to the low finish.
     poses:[[0,9],[.055,12],[.110,6],[.171,5],[.215,13],[.235,11],[.258,7],[.393,14],[.505,8]]},
@@ -29,6 +32,12 @@ export function inArc(origin, target, angle, radius, degrees) {
     dx*Math.cos(angle)+dy*Math.sin(angle)>=distance*Math.cos(degrees*Math.PI/360));
 }
 
+const COOLDOWNS={sweep:.69,dash:.37,thrust:.56};
+
+function thrustAdvance(t){
+  return 30*smooth((t-.080)/.062);
+}
+
 const START_TARGETS = [[599,413],[691,313],[769,384],[730,512],[951,408],[404,421]];
 
 export class WideArena {
@@ -45,9 +54,8 @@ export class WideArena {
     this.drop=null;
     this.combo=0;
     this.lastBasic=-10;
-    this.lastSweep=-10;
-    this.lastDash=-10;
-    this.castCount={basic:0,sweep:0,dash:0};
+    this.lastCast={};
+    this.castCount={basic:0,sweep:0,dash:0,thrust:0};
     this.lastHits=null;
     this.id=0;
     this.events=[];
@@ -79,9 +87,12 @@ export class WideArena {
     return p.axis;
   }
 
+  canStart(kind){
+    return this.t-(this.lastCast[kind]??-Infinity)>=(COOLDOWNS[kind]??0);
+  }
+
   request(kind, point=null) {
-    if(kind==='sweep'&&this.t-this.lastSweep<.69)return false;
-    if(kind==='dash'&&this.t-this.lastDash<.37)return false;
+    if(!this.canStart(kind))return false;
     const angle=this.aim(point);
     if(this.action) {
       this.pending={kind,angle,expires:this.t+.30};
@@ -102,8 +113,7 @@ export class WideArena {
       this.combo=(index+1)%3;
       this.lastBasic=this.t;
     }
-    if(kind==='sweep')this.lastSweep=this.t;
-    if(kind==='dash')this.lastDash=this.t;
+    this.lastCast[kind]=this.t;
     this.castCount[kind]++;
     const spec=kind==='basic'?{...ATTACK.basic,...BASICS[index]}:ATTACK[kind];
     this.action={kind,angle,facing,index,id:++this.id,t:0,x:p.x,y:p.y,contacted:false,spec,
@@ -127,9 +137,19 @@ export class WideArena {
     }else{
       const length=Math.max(1,Math.hypot(mx,my));
       const a=this.action;
-      const speedFactor=a?.kind==='basic'?.58:a?.kind==='sweep'?(a.contacted?.62:.46):1;
+      let speedFactor=1;
+      if(a?.kind==='basic')speedFactor=.58;
+      if(a?.kind==='sweep')speedFactor=a.contacted?.62:.46;
+      let stepX=0,stepY=0;
+      if(a?.kind==='thrust'){
+        speedFactor=a.contacted?.72:.61;
+        const before=thrustAdvance(a.t);
+        const advance=thrustAdvance(a.t+dt)-before;
+        if(before===0&&advance>0)a.thrustStart={x:p.x,y:p.y};
+        [stepX,stepY]=offsetPoint(0,0,a.angle,advance);
+      }
       const travelSpeed=this.stats.runSpeed*speedFactor;
-      const dx=mx/length*travelSpeed*dt,dy=my/length*travelSpeed*dt*MAP.depth;
+      const dx=mx/length*travelSpeed*dt+stepX,dy=my/length*travelSpeed*dt*MAP.depth+stepY;
       const oldX=p.x,oldY=p.y;
       p.x=clamp(oldX+dx,103,1177);p.y=clamp(oldY+dy,111,626);
       const travel=Math.hypot(p.x-oldX,(p.y-oldY)/MAP.depth);
@@ -149,22 +169,29 @@ export class WideArena {
       if(spec&&a.t>=spec.contact){
         if(!a.contacted){
           a.contacted=true;
-          a.zone={x:p.x,y:p.y,angle:a.angle,radius:spec.radius,degrees:spec.angle};
+          a.zone={x:p.x,y:p.y,angle:a.angle};
+          if(a.kind==='thrust'){
+            const start=a.thrustStart??p;
+            const lead=(p.x-start.x)*Math.cos(a.angle)+(p.y-start.y)/MAP.depth*Math.sin(a.angle);
+            Object.assign(a.zone,{length:spec.length,halfWidth:spec.halfWidth,backReach:clamp(lead,0,thrustAdvance(a.t))});
+          }else Object.assign(a.zone,{radius:spec.radius,degrees:spec.angle});
           a.hits=new Set();
-          this.events.push({type:'slash',kind:a.kind,index:a.index,time:this.t,...a.zone});
+          const swish={type:'slash',kind:a.kind,index:a.index,time:this.t,...a.zone};
+          this.events.push(swish);
           this.lastHits={kind:a.kind,count:0,ids:[],time:this.t};
+          if(a.kind==='thrust')swish.primaryDistance=this.contactThrust(a,spec);
         }
-        const reach=a.kind==='sweep'?sweepReach(spec.radius,a.t-spec.contact):spec.radius;
-        this.contact(a,spec,reach);
+        if(a.kind!=='thrust'){
+          const reach=a.kind==='sweep'?sweepReach(spec.radius,a.t-spec.contact):spec.radius;
+          this.contact(a,spec,reach);
+        }
       }
       const end=spec?.end??.184;
       if(a.t>=end){
         this.action=null;
         const next=this.pending;
         this.pending=null;
-        if(next&&next.expires>=this.t
-          && (next.kind!=='sweep'||this.t-this.lastSweep>=.69)
-          && (next.kind!=='dash'||this.t-this.lastDash>=.37)) this.start(next.kind,next.angle);
+        if(next&&next.expires>=this.t&&this.canStart(next.kind))this.start(next.kind,next.angle);
       }
     }
     for(const m of this.targets){
@@ -188,24 +215,57 @@ export class WideArena {
   contact(a,spec,reach) {
     for(const m of this.targets){
       if(!m.hp||a.hits.has(m.id)||!inArc(a.zone,m,a.angle,reach,spec.angle))continue;
-      a.hits.add(m.id);
-      const damage=Math.min(m.hp,spec.damage);
-      m.hp-=damage;
-      m.hitAt=this.t;
-      m.angle=Math.atan2((m.y-a.zone.y)/MAP.depth,m.x-a.zone.x);
+      this.applyHit(a,m,spec.damage);
+    }
+  }
+
+  contactThrust(a,spec){
+    const {x,y,angle}=a.zone,cos=Math.cos(angle),sin=Math.sin(angle);
+    const inReach=[];
+    for(const m of this.targets){
+      if(!m.hp)continue;
+      const dx=m.x-x,dy=(m.y-y)/MAP.depth;
+      const ahead=dx*cos+dy*sin;
+      if(ahead<=-a.zone.backReach||ahead>spec.length)continue;
+      inReach.push({m,ahead,inLane:Math.abs(dy*cos-dx*sin)<=spec.halfWidth});
+    }
+    inReach.sort((left,right)=>left.ahead-right.ahead||left.m.id-right.m.id);
+    const first=inReach.find(candidate=>candidate.inLane);
+    if(!first)return null;
+    this.applyHit(a,first.m,spec.damage,true);
+    for(const candidate of inReach){
+      const m=candidate.m;
+      if(m===first.m)continue;
+      const distance=Math.hypot(m.x-first.m.x,(m.y-first.m.y)/MAP.depth);
+      if(candidate.inLane||distance<=spec.splash)this.applyHit(a,m,spec.secondaryDamage,false);
+    }
+    return first.ahead;
+  }
+
+  applyHit(a,m,amount,primary=true){
+    a.hits.add(m.id);
+    const damage=Math.min(m.hp,amount);
+    m.hp-=damage;
+    m.hitAt=this.t;
+    m.grazed=a.kind==='thrust'&&!primary;
+    m.angle=a.kind==='thrust'?a.angle:Math.atan2((m.y-a.zone.y)/MAP.depth,m.x-a.zone.x);
+    if(a.kind==='thrust'){
+      m.power=primary?.77:.40;
+      m.kick=primary?24:10;
+    }else{
       m.power=a.kind==='sweep'?1:.53;
       m.kick=a.kind==='sweep'?35:18;
-      if(a.hits.size===1){
-        a.poseHoldAt=a.t;
-        a.poseHoldUntil=this.t+(a.kind==='sweep'?.065:.037);
-      }
-      this.lastHits.ids.push(m.id);
-      this.lastHits.count=a.hits.size;
-      this.events.push({type:'hit',kind:a.kind,time:this.t,damage,x:m.x,y:m.y,id:m.id,angle:m.angle});
-      if(!m.hp){
-        m.deadAt=this.t;
-        m.deathKind=a.kind;
-      }
+    }
+    if(a.hits.size===1){
+      a.poseHoldAt=a.t;
+      a.poseHoldUntil=this.t+(a.kind==='sweep'?.065:.037);
+    }
+    this.lastHits.ids.push(m.id);
+    this.lastHits.count=a.hits.size;
+    this.events.push({type:'hit',kind:a.kind,time:this.t,damage,x:m.x,y:m.y,id:m.id,angle:m.angle,primary});
+    if(!m.hp){
+      m.deadAt=this.t;
+      m.deathKind=a.kind;
     }
   }
 

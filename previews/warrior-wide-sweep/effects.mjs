@@ -1,4 +1,4 @@
-import { clamp, smooth, offsetPoint, sweepReach } from './sim.mjs';
+import { clamp, smooth, offsetPoint, sweepReach, MAP } from './sim.mjs';
 
 export function ellipse(ctx,x,y,rx,ry,color,line=0){
   ctx.beginPath();ctx.ellipse(x,y,Math.max(.1,rx),Math.max(.1,ry),0,0,Math.PI*2);
@@ -26,6 +26,19 @@ export function zonePath(ctx,e){
   const start=e.angle-e.degrees*Math.PI/360,end=e.angle+e.degrees*Math.PI/360;
   ctx.beginPath();ctx.moveTo(e.x,e.y);
   for(let i=0;i<=48;i++)ctx.lineTo(...rimPoint(e,e.radius,start,end,i/48));
+  ctx.closePath();
+}
+
+export function thrustZonePath(ctx,zone){
+  const {x,y,angle,length,halfWidth,backReach=0}=zone;
+  const start=offsetPoint(x,y,angle,-backReach),end=offsetPoint(x,y,angle,length),side=angle+Math.PI/2;
+  const corners=[
+    offsetPoint(...start,side,-halfWidth),offsetPoint(...end,side,-halfWidth),
+    offsetPoint(...end,side,halfWidth),offsetPoint(...start,side,halfWidth),
+  ];
+  ctx.beginPath();
+  ctx.moveTo(...corners[0]);
+  for(const corner of corners.slice(1))ctx.lineTo(...corner);
   ctx.closePath();
 }
 
@@ -94,6 +107,56 @@ function drawSlash(ctx,e,t,calm){
     const [x,y]=rimPoint(wave,r+9+u*32+i%4*4,start,end,f,curve,lift);
     spark(ctx,x+Math.sin(i*43)*14,y+Math.cos(i*29)*10,2.0+i%4*1.3,i%3?'#ffdc9d':'#eeffff');
   }
+  ctx.restore();
+}
+
+function drawThrust(ctx,e,t,calm){
+  const age=t-e.time,life=.207;
+  if(age<0||age>=life)return;
+  const fade=1-smooth((age-.032)/(life-.032));
+  const [tipX,tipY]=e.bladeTip;
+  // The blade ends above the ground. The streak rides that height along the same attack axis.
+  const aimX=Math.cos(e.angle),aimY=Math.sin(e.angle)*MAP.depth;
+  const facing=Math.atan2(aimY,aimX);
+  const scale=Math.hypot(aimX,aimY);
+  const bladeLead=(tipX-e.x)*Math.cos(facing);
+  const travel=Math.max(15,e.length*scale-bladeLead);
+  const hitLead=e.primaryDistance===null?travel*.62:Math.max(13,e.primaryDistance*scale-bladeLead);
+  const head=hitLead+(travel-hitLead)*smooth(age/.057);
+  const tail=-11+(head+11)*smooth((age-.050)/.142)*.82;
+  const width=(calm?6.4:10.2)*(.68+.32*fade);
+  ctx.save();
+  ctx.translate(tipX,tipY);
+  ctx.rotate(facing);
+  ctx.globalAlpha=fade*(calm?.64:1);
+  if(!calm)glow(ctx,head-5,0,29,'#f5b45d',.62);
+  const core=ctx.createLinearGradient(tail,0,head,0);
+  core.addColorStop(0,'#d17c3000');
+  core.addColorStop(.40,'#ecad52cf');
+  core.addColorStop(.82,'#fff0b5');
+  core.addColorStop(.96,'#ffffff');
+  polygon(ctx,[[tail,-1],[head-width*2.4,-width],[head+5,0],[head-width*2.0,width*.68]],core);
+  polygon(ctx,[[tail+3,0],[head-12,-2.3],[head+4,0],[head-12,2.2]],'#fffbe8');
+  for(const side of [-1,1]){
+    const gap=width*(1.02+age*2.7)*side;
+    polygon(ctx,[[tail+5,gap*.66],[head-24,gap],[head-8,gap*.72],[head-24,gap*.82]],'#ffc171bd');
+  }
+  for(let i=0;i<(calm?3:7);i++){
+    const x=tail+(head-tail)*(.26+i*.09)+age*(i%3)*155;
+    const y=(i%2?1:-1)*(6+i%3*3+age*(33+i*5));
+    polygon(ctx,[[x-5,y+.5],[x,y-1.8],[x+4,y],[x,y+1.1]],i%3?'#ffd384':'#fff6d3');
+  }
+  ctx.restore();
+}
+
+export function paintThrustReady(ctx,blade,progress,calm){
+  const amount=smooth((progress-.64)/.36);
+  if(amount===0)return;
+  const [x,y]=blade.tip;
+  ctx.save();
+  ctx.globalAlpha=amount*(calm?.42:.76);
+  if(!calm)glow(ctx,x,y,15,'#ffd997',.40);
+  spark(ctx,x,y,3+3*amount,'#fff4d8');
   ctx.restore();
 }
 
@@ -179,16 +242,18 @@ export function paintBladeEdge(ctx,blade,wide,calm){
 function drawHit(ctx,e,t,calm) {
   const age=t-e.time,u=age/.34;
   if(age<0||u>=1)return;
-  const y=e.y-29,wide=e.kind==='sweep',power=wide?1.28:1;
+  const y=e.y-29,wide=e.kind==='sweep',thrust=e.kind==='thrust';
+  const power=thrust?(e.primary?1.13:.54):wide?1.28:1;
   ctx.save();ctx.globalAlpha=(1-u)**1.55;
-  if(!calm)glow(ctx,e.x,y,wide?43:29,'#ffce87',.43);
+  if(!calm)glow(ctx,e.x,y,thrust?32*power:wide?43:29,'#ffce87',.43);
   if(u<.28){
-    const r=(wide?28:19)*(1-u);
+    const r=(thrust?21*power:wide?28:19)*(1-u);
     spark(ctx,e.x,y,r,'#fff7e0');
     spark(ctx,e.x,y,r*.66,'#ffffff');
   }
-  for(let i=0;i<(calm?5:14);i++){
-    const angle=e.angle+Math.sin(i*29)*1.43;
+  const sparks=thrust?(e.primary?12:5):14;
+  for(let i=0;i<(calm?Math.min(5,sparks):sparks);i++){
+    const angle=e.angle+Math.sin(i*29)*(thrust?.69:1.43);
     const reach=(20+(i%6)*12)*power;
     const d=5+smooth(u)*reach;
     const x=e.x+Math.cos(angle)*d,py=y+Math.sin(angle)*d*.76+u*u*21;
@@ -265,7 +330,8 @@ function drawDash(ctx,e,t,calm){
 
 export function paintSparks(ctx,effects,t,calm,slime){
   for(const e of effects){
-    if(e.type==='slash')drawSlash(ctx,e,t,calm);
+    if(e.type==='slash'&&e.kind==='thrust')drawThrust(ctx,e,t,calm);
+    if(e.type==='slash'&&e.kind==='sweep')drawSlash(ctx,e,t,calm);
     if(e.type==='hit')drawHit(ctx,e,t,calm);
     if(e.type==='death')drawDeath(ctx,e,t,calm,slime);
     if(e.type==='start'&&e.kind==='dash')drawDash(ctx,e,t,calm);
@@ -277,10 +343,18 @@ export function paintNumbers(ctx,effects,t){
     if(e.type!=='hit')continue;
     const u=clamp((t-e.time)/.73,0,1);
     if(u>=1)continue;
-    const y=e.y-44-57*smooth(u),x=e.x+15;
+    let y=e.y-44-57*smooth(u),x=e.x+15;
+    if(e.kind==='thrust'&&!e.primary){
+      const primary=effects.find(hit=>hit.type==='hit'&&hit.kind==='thrust'&&hit.primary&&hit.time===e.time);
+      if(primary&&Math.abs(e.y-primary.y)<20){
+        x+=e.x>=primary.x?11:-11;
+        y-=18;
+      }
+    }
     ctx.save();ctx.globalAlpha=1-smooth((u-.38)/.62);ctx.textAlign='center';
-    ctx.font=e.kind==='sweep'?'800 30px "Segoe UI",sans-serif':'700 24px "Segoe UI",sans-serif';
-    ctx.lineWidth=4;ctx.strokeStyle='#202c32';ctx.fillStyle=e.kind==='sweep'?'#ffdb9b':'#eafafb';
+    const highlighted=e.kind==='sweep'||(e.kind==='thrust'&&e.primary);
+    ctx.font=highlighted?'800 30px "Segoe UI",sans-serif':'700 24px "Segoe UI",sans-serif';
+    ctx.lineWidth=4;ctx.strokeStyle='#202c32';ctx.fillStyle=highlighted?'#ffdb9b':'#eafafb';
     ctx.strokeText('−'+e.damage,x,y);ctx.fillText('−'+e.damage,x,y);
     ctx.restore();
   }
