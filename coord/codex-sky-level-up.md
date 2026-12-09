@@ -1,0 +1,1 @@
+9 Dec 2026 · codex/sky-level-up · Codex adjusts previews/warrior-wide-sweep reward visuals and audio, docs/38. Claude Code retains authoritative progression. Owner wants immediate EXP bar, no incoming orbs, quick overhead light and existing ground rings.

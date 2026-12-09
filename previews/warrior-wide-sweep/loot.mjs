@@ -1,4 +1,4 @@
-import { LEVEL_AT, levelDisplay, paintAscension } from './level-up.mjs';
+import { LEVEL_AT, SKY_START, levelDisplay, paintAscension } from './level-up.mjs';
 
 // A scripted preview only. Times are relative to the existing slime burst.
 export function makeLootStudy(c,w,reset,cue,unlock,calm,status){
@@ -28,12 +28,13 @@ export function makeLootStudy(c,w,reset,cue,unlock,calm,status){
       return [0,0,false];
     }
     const t=age();
-    if(t>=.53)once('xp','xp');
+    if(t>=0)once('xp','xp');
+    if(leveling&&t>=SKY_START)once('sky','sky');
     if(t>=.87)once('soft','softDrop');
     if(t>=1.06)once('gold','goldDrop');
 
     if(leveling&&t>=LEVEL_AT)once('level','levelUp');
-    if(t>(leveling?3.7:3.15)&&!hold.checked)collecting=true;
+    if(t>3.15&&!hold.checked)collecting=true;
     take.disabled=collecting||t<1.1;
     if(!collecting||done===2)return [0,0,false];
     const i=done,[x,y]=pos(i),dx=x-w.player.x,dy=y-w.player.y,d=Math.hypot(dx,dy);
@@ -134,19 +135,8 @@ export function makeLootStudy(c,w,reset,cue,unlock,calm,status){
     if(leveling)paintAscension(c,w.player,age(),front,calm.checked,{glow,star,poly,label});
   }
   function paint(){
-    const t=age(),p=w.player,progress=ease((t-.53)/.55);
+    const t=age(),p=w.player,progress=ease(t/.28);
     if(death){
-      for(let j=0;j<7;j++){
-        const u=sat((t-.06-j*.036)/.45);
-        if(!u||u===1)continue;
-        const x=death.x+(p.x-death.x)*u,y=death.y-38-66*Math.sin(Math.PI*u)-j*3;
-        glow(x,y,16,16,'#68ffda');star(x,y,4,'#edfff8');
-      }
-      const expEnd=leveling?LEVEL_AT:2.18;
-      if(t>.53&&t<expEnd){
-        c.save();c.globalAlpha=sat((expEnd-t)/.32);
-        label('+24 EXP',p.x,p.y-118-25*ease((t-.53)/.54),'#9fffe1',29);c.restore();
-      }
       for(let i=0;i<2;i++)drawItem(i,t,p);
       ascend(true);
     }
@@ -159,7 +149,10 @@ export function makeLootStudy(c,w,reset,cue,unlock,calm,status){
     for(const [width,col] of [[238,'#091a25'],[238*(leveling?hud.xp/hud.max:.36+.24*progress),'#65e6b4']]){
       c.fillStyle=col;c.beginPath();c.roundRect(52,80,width,11,6);c.fill();
     }
-    if(t>=2.18)label('+24 EXP',103,146,'#9fffe1',24);
+    if(t>=0&&t<1.45){
+      c.save();c.globalAlpha*=sat((1.45-t)/.28);
+      label('+24 EXP',103,146,'#9fffe1',24);c.restore();
+    }
     for(let i=0;i<done;i++){
       const y=32+i*68;panel(987,y,258,58);icon(i,1020,y+29,.94);
       label(names[i]+'   ×1',1140,y+37,i?'#ffe49a':'#ffffff',21);
