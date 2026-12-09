@@ -2,15 +2,18 @@
 const c=document.querySelector('canvas').getContext('2d');
 const art='../../art/';
 const options=new URLSearchParams(location.search);
+const compact=document.body.hasAttribute('data-compact');
 const forest=options.get('map')==='forest';
 const [field,icons,hero,attack,slime]=await Promise.all([forest?art+'final/skill-vfx/ground.jpg':'meadow.png','icons.png',art+'final/warrior-v8/idle.png',art+'raw/warrior-v2/combo.png',art+'final/warrior-preview/slime.png'].map(async src=>{const im=new Image();im.src=src;await im.decode();return im}));
-await document.fonts.load('700 24px Round');
+if(compact)await Promise.all([500,600].map(w=>document.fonts.load(w+' 24px Prompt','ไทย Aster 123')));
+else await document.fonts.load('700 24px Round');
 const ink='#36251e',cream='#fff1ce',gold='#edb958',green='#194f45',white='#fffaf0',pi=Math.PI;
 c.lineJoin='round';c.imageSmoothingQuality='high';
 function grad(y,h,a,b){const g=c.createLinearGradient(0,y,0,y+h);g.addColorStop(0,a);g.addColorStop(1,b);return g}
 function box(x,y,w,h,r,fill,edge='',lw=2){c.beginPath();c.roundRect(x,y,w,h,r);if(fill){c.fillStyle=fill;c.fill()}if(edge){c.strokeStyle=edge;c.lineWidth=lw;c.stroke()}}
 function oval(x,y,w,h,fill,edge='',lw=2){c.beginPath();c.ellipse(x,y,w,h,0,0,pi*2);if(fill){c.fillStyle=fill;c.fill()}if(edge){c.strokeStyle=edge;c.lineWidth=lw;c.stroke()}}
 function txt(s,x,y,n=18,col=ink,align='center',stroke=0,font='Tahoma',weight=700){
+ if(compact){font='Prompt';weight=weight===400?500:600}
  c.font=weight+' '+n+'px '+font+',Tahoma,sans-serif';c.textAlign=align;c.textBaseline='middle';
  if(stroke){c.lineWidth=stroke;c.strokeStyle='#302128';c.strokeText(s,x,y)}
  c.fillStyle=col;c.fillText(s,x,y)
@@ -68,7 +71,10 @@ c.restore();
 c.save();c.translate(1143,422);c.transform(1,0,-.16,1,0,0);num('128',0,0,42,'#fff6d1','center',6);num('×2',54,-11,19,'#ffb83f','center',4);c.restore();
 chip(867,407,'AUTO','#16815a');txt('Lv. 12  Aster',934,419,18,white,'left',5);
 bar(900,437,103,9,.82,'#acff8b','#35b35f');bar(900,448,103,7,.7,'#85dfff','#388ee8');
-if(options.get('hud')==='32'){
+if(compact){
+ const {mount}=await import('./compact.mjs');
+ mount({c,hero,ink,cream,white,pi,grad,box,oval,txt,num,icon,badge,bar,clip,landscape,mobs});
+}else if(options.get('hud')==='32'){
  const {drawHud}=await import('./hud32.mjs');
  drawHud({c,hero,ink,cream,white,pi,grad,box,oval,txt,num,icon,badge,bar,clip,landscape,mobs});
 }else{

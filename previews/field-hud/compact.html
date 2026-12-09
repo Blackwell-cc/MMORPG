@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Warrior · ทดลองขนาด HUD</title>
+<style>
+@font-face{font-family:Prompt;font-weight:500;src:url(prompt/Prompt-Medium.ttf)}
+@font-face{font-family:Prompt;font-weight:600;src:url(prompt/Prompt-SemiBold.ttf)}
+*{box-sizing:border-box}body{margin:0;background:#0c2021;color:#f8efd6;font:500 15px Prompt,sans-serif}
+main{width:min(100vw,calc((100vh - 74px)*16/9));margin:auto;position:relative}
+canvas{width:100%;display:block}
+#targets{position:absolute;inset:0;pointer-events:none}
+button,input,a{cursor:pointer;accent-color:#86e0be}
+#targets button{position:absolute;padding:0;pointer-events:auto;background:transparent;border:0;border-radius:14%;touch-action:manipulation}
+#targets button:hover,#targets button:focus-visible,#targets button[aria-pressed=true]{outline:3px solid #fff2ad;box-shadow:0 0 0 5px #1b5146}
+#tip{position:absolute;transform:translate(-50%,-100%);padding:11px 16px;background:#102b2dfc;border:2px solid #efc777;border-radius:13px;box-shadow:0 5px 16px #0006;pointer-events:none;width:max-content;max-width:85vw;font-size:clamp(12px,1.1vw,17px)}
+#tip strong{color:#ffe098}#tip span{display:block;color:#9bf5c9}
+footer{display:flex;align-items:center;justify-content:center;gap:10px 18px;flex-wrap:wrap;padding:12px}
+label{display:flex;align-items:center;gap:10px}output{min-width:46px;color:#ffda87}a,footer button{font:inherit;color:#fff3cd;background:#214440;border:1px solid #668981;border-radius:9px;padding:5px 13px;text-decoration:none}
+#notice{color:#c5ded7;font-size:14px}
+@media(max-width:850px){main{width:100%}footer{font-size:13px}}
+</style>
+<body data-compact>
+<main><canvas width="1920" height="1080" aria-label="ตัวอย่าง HUD ของ Warrior"></canvas><div id="targets"></div><div id="tip" role="tooltip" hidden></div></main>
+<footer><label>ขนาด HUD <input id="size" type="range" min="75" max="110" step="5" value="85"><output>85%</output></label><button id="reset">คืนค่า</button><a id="map" href="?map=forest">ดูฉากป่า</a><span id="notice" role="status">ชี้หรือแตะบัฟเพื่อดูรายละเอียด · ลองกดปุ่มเมนูได้</span></footer>
+<script type="module" src="screen.mjs"></script></body></html>

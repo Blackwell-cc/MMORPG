@@ -1,5 +1,12 @@
 // Static review. Buff durations and skill cooldowns deliberately use different notation.
-export function drawHud({c,hero,ink,cream,white,pi,grad,box,oval,txt,num,icon,badge,bar,clip,landscape,mobs}){
+export function drawHud({c,hero,ink,cream,white,pi,grad,box,oval,txt,num,icon,badge,bar,clip,landscape,mobs},review=null){
+ // Anchor each group independently so changing the HUD scale never zooms the map.
+ c.save();
+ function anchor(x,y){
+   c.restore();c.save();
+   if(review){c.translate(x,y);c.scale(review.scale,review.scale);c.translate(-x,-y)}
+ }
+ anchor(24,24);
  const dark='#102e32',pine='#1c4544',brass='#e6b865',gold='#ffe1a0',mint='#a0efc6';
  const line=(x,y,X,Y,color,w=1)=>{c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.strokeStyle=color;c.lineWidth=w;c.stroke()};
  function shell(x,y,w,h,fill=dark,r=18){
@@ -30,6 +37,8 @@ export function drawHud({c,hero,ink,cream,white,pi,grad,box,oval,txt,num,icon,ba
  for(const [i,n,p,a,b] of [[0,'Base EXP',.624,'#ffe080','#e69728'],[1,'Job EXP',.38,'#e0b9ff','#a270e8']]){
    const y=157+20*i;num(n,46,y,14,cream,'left');bar(121,y-5,166,10,p,a,b);num((p*100).toFixed(1)+'%',354,y,15,white,'right')
  }
+ if(review)review.wallet({shell});
+ anchor(1896,24);
  // A single row of secondary shortcuts leaves the upper field open.
  for(const [i,[id,n,count]] of [[10,'รางวัล',1],[11,'กิจกรรม'],[12,'อันดับ'],[13,'สมุดล่า'],[7,'ตลาด'],[6,'จดหมาย',2]].entries()){
    const x=1204+i*73;
@@ -49,6 +58,7 @@ export function drawHud({c,hero,ink,cream,white,pi,grad,box,oval,txt,num,icon,ba
  icon(2,1660,272,28);txt('ผู้พิทักษ์ทุ่งใบอ่อน',1683,272,17,dark,'left');num('−',1872,271,21,dark);
  txt('กำจัดสไลม์ใบอ่อน',1653,306,16,ink,'left',0,'Tahoma',400);num('6 / 10',1875,306,18,pine,'right');
  bar(1653,327,221,10,.6,'#a1ed9c','#30946b');
+ anchor(24,1056);
  // Chat stays quiet and translucent, with a small gold marker on the selected tab.
  box(24,857,385,198,16,'#10292be8','#253331',2);
  for(const [i,n] of ['ทั้งหมด','โลก','ปาร์ตี้','กิลด์','ระบบ'].entries())txt(n,68+i*74,880,15,i?white:gold);
@@ -57,6 +67,9 @@ export function drawHud({c,hero,ink,cream,white,pi,grad,box,oval,txt,num,icon,ba
    txt('['+tag+']',40,918+i*25,16,col,'left');txt(msg,109,918+i*25,16,white,'left',0,'Tahoma',400)
  }
  box(35,1011,363,33,9,'#f4edd8');txt('กด Enter เพื่อแชท…',49,1027,15,'#645947','left',0,'Tahoma',400);
+ anchor(1896,1056);
+ if(review)review.menu();
+ else {
  // Only frequent actions sit on the lower right shelf. Social and storage share More.
  shell(1525,968,370,88,grad(968,88,'#315a50','#173637'),22);
  for(const [i,[id,n,count]] of [[0,'กระเป๋า',3],[1,'สกิล',1],[2,'ภารกิจ'],[3,'แผนที่'],[4,'ปาร์ตี้'],[null,'เพิ่มเติม']].entries()){
@@ -67,6 +80,10 @@ export function drawHud({c,hero,ink,cream,white,pi,grad,box,oval,txt,num,icon,ba
  }
  box(1742,919,114,37,17,dark,brass,1.6);icon(9,1763,937,25);num('1,248',1838,937,18,gold,'right');
  oval(1878,937,18,18,dark,brass);icon(8,1878,937,26);
+ }
+ anchor(960,1056);
+ if(review)review.buffs();
+ else {
  // Read buff identity and remaining mm:ss together. Amber marks an imminent expiry.
  const buffs=[[22,'เกราะเหล็ก','04:18',.72],[17,'เร่งฝีเท้า','01:42',.41],[1,'พลังโจมตี','00:09',.1]];
  for(const [i,[id,n,time,p]] of buffs.entries()){
@@ -75,6 +92,7 @@ export function drawHud({c,hero,ink,cream,white,pi,grad,box,oval,txt,num,icon,ba
    oval(x+28,y+27,19,19,'#284847','#0e2324',3);
    c.beginPath();c.arc(x+28,y+27,20,-pi/2,2*pi*p-pi/2);c.strokeStyle=col;c.lineWidth=3;c.stroke();
    icon(id,x+28,y+27,30);txt(n,x+58,y+16,14,white,'left');num(time,x+58,y+37,21,col,'left')
+ }
  }
  shell(548,953,660,102,grad(953,102,'#28544e','#13292e'),24);
  const slots=[[17,'Q','#247482'],[1,'1','#755942'],[20,'2','#9c4129'],[21,'3','#187793',3,.53],[22,'4','#3d5683',8,.75],[null,'5','#273638'],[15,'6','#653940'],[16,'7','#294976']];
@@ -97,4 +115,5 @@ export function drawHud({c,hero,ink,cream,white,pi,grad,box,oval,txt,num,icon,ba
  icon(23,1248,991,36);num('AUTO',1311,990,26,'#fff2bf');
  oval(1261,1024,4,4,mint);txt('กำลังล่า',1274,1024,16,white,'left');
  oval(1365,959,18,18,cream,dark);icon(8,1365,959,25);
+ c.restore();
 }
