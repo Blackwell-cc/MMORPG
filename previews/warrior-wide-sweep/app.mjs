@@ -1,13 +1,13 @@
-import { WideArena, ATTACK, smooth, clamp, offsetPoint, thrustLane } from './sim.mjs';
+import { WideArena, ATTACK, GUARD, smooth, clamp, offsetPoint, thrustLane } from './sim.mjs';
 import { ITEMS, drawWeaponBlade, drawItemIcon, weaponTip } from './equipment.mjs';
 import { WARDROBE, makeWardrobeRenderer } from './wardrobe.mjs';
-import { paintSparks, paintNumbers, zonePath, thrustZonePath, ellipse, paintCharge, paintThrustReady, paintBlade, paintBladeEdge, paintBasicGlint } from './effects.mjs';
+import { paintSparks, paintNumbers, zonePath, thrustZonePath, ellipse, paintCharge, paintThrustReady, paintBlade, paintBladeEdge, paintBasicGlint, paintBrokenMark } from './effects.mjs';
 import { paintWarriorGround } from './ground-effects.mjs';
 
 import { playWarriorSound } from './audio.mjs';
 
 const canvas=document.querySelector('#arena'),ctx=canvas.getContext('2d');
-const world=new WideArena({criticalChance:.18}),images={};
+const world=new WideArena({criticalChance:.18,guardMax:60}),images={};
 const readout=document.querySelector('#status');
 const speed=document.querySelector('#speed');
 const sound=document.querySelector('#sound');
@@ -52,11 +52,11 @@ const runMount=[97,312,150,367,11];
 const pressed=new Set();
 let pointer=[0,0],cursor=null,mouseHeld=false,ready=false,audio=null,keyboardAngle=0,missedLockAt=-10;
 let last=null,acc=0,effects=[],auto=null,shakeAt=-20,shakeStrength=0;
-let bladeSamples=[],bladeAction=0,lastImpactSound=-20,lastFoot=-1,lastSwing=0;
+let bladeSamples=[],bladeAction=0,lastImpactSound=-20,lastBreakSound=-20,lastFoot=-1,lastSwing=0;
 calm.checked=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function reset(){
-  world.reset();world.random=Math.random;lastFoot=-1;lastSwing=0;effects=[];bladeSamples=[];bladeAction=0;lastImpactSound=-20;auto=null;pressed.clear();mouseHeld=false;pointer=[0,0];cursor=null;keyboardAngle=0;missedLockAt=-10;shakeAt=-20;acc=0;
+  world.reset();world.random=Math.random;lastFoot=-1;lastSwing=0;effects=[];bladeSamples=[];bladeAction=0;lastImpactSound=-20;lastBreakSound=-20;auto=null;pressed.clear();mouseHeld=false;pointer=[0,0];cursor=null;keyboardAngle=0;missedLockAt=-10;shakeAt=-20;acc=0;
 }
 
 function updateWardrobe(){
@@ -236,7 +236,7 @@ function beginDemo(){
   auto={index:0};
   let rolls=0;
   world.random=()=>++rolls===3?0:1;
-  Object.assign(world.targets[0],{hp:84,maxHp:84,fill:84,trail:84});
+  Object.assign(world.targets[0],{hp:120,maxHp:120,fill:120,trail:120});
 }
 const thrustDemoActions=[
   [.40,'thrust',842,431],[1.58,'thrust',482,431],[2.05,'basic',409,431],
@@ -369,15 +369,17 @@ function monsterTransform(m){
   const age=world.t-m.hitAt;
   const u=clamp((age-.031)/.27,0,1),hop=Math.sin(u*Math.PI)*(1-u)*m.power;
   const death=m.deadAt===null?0:world.t-m.deadAt;
-  return {x:m.x,y:m.y,age,hop,death,visible:m.burstAt===null};
+  return {x:m.x,y:m.y,age,hop,death,visible:m.burstAt===null,broken:m.hp>0&&m.brokenUntil>world.t};
 }
 
 function drawMonster(m,f){
   if(!f.visible)return;
   ctx.save();ctx.translate(f.x,f.y);
   const compression=smooth(f.death/.115);
-  const squash=1-.40*compression,widen=1+.20*compression;
-  ctx.rotate(Math.cos(m.angle)*f.hop*.19);
+  const recoil=f.age>=0&&f.age<.15?Math.sin(Math.PI*f.age/.15)*(1-f.age/.15):0;
+  const squash=1-.40*compression-.19*recoil,widen=1+.20*compression+.17*recoil;
+  const wobble=f.broken&&!calm.checked?Math.sin(world.t*22)*.027:0;
+  ctx.rotate(Math.cos(m.angle)*f.hop*.19+wobble);
   ctx.scale((f.x-world.player.x>0?1:-1)*(1+f.hop*.24)*widen,Math.max(.31,1-f.hop*.19)*squash);
   if(f.age<.047){
     if(calm.checked)ctx.filter='brightness(1.3)';
@@ -407,6 +409,19 @@ function bar(m,f){
     ctx.fillStyle='#fff0da98';
     if(filled>6)ctx.fillRect(x+3,y+2,filled-6,1.6);
   }
+  ctx.restore();
+
+  if(!m.hp||!m.guardMax)return;
+  const railY=y+16;
+  const open=f.broken?clamp((m.brokenUntil-world.t)/GUARD.duration,0,1):0;
+  const length=width*(f.broken?open:m.guardFill/m.guardMax);
+  ctx.save();
+  ctx.beginPath();ctx.roundRect(x,railY,width,5,2.5);
+  ctx.fillStyle='#252f3e';ctx.fill();
+  ctx.strokeStyle=f.broken?'#e0b77f':'#8bafbe';ctx.lineWidth=1;ctx.stroke();
+  ctx.clip();
+  ctx.fillStyle=f.broken?'#f5c276':'#a4e8f3';ctx.fillRect(x,railY,length,5);
+  ctx.fillStyle=f.broken?'#ffedb1':'#e3faff';ctx.fillRect(x,railY,length,1.5);
   ctx.restore();
 }
 function floorMark(x,y,size,color){
@@ -490,14 +505,19 @@ function render(){
     paintThrustReady(ctx,currentBlade(frame.index),a.t/a.spec.contact,calm.checked);
   for(const [m,f] of mobs)if(f.y>p.y)drawMonster(m,f);
   paintSparks(ctx,effects,world.t,calm.checked,images);
-  for(const [m,f] of mobs)if(f.visible)bar(m,f);
+  for(const [m,f] of mobs){
+    if(f.broken)paintBrokenMark(ctx,f.x,f.y,world.t,m.id,calm.checked);
+    if(f.visible)bar(m,f);
+  }
   drawDrop();
   paintNumbers(ctx,effects,world.t,calm.checked,mobs);
   ctx.restore();
   const hit=world.lastHits;
   const isPreparing=(a?.kind==='thrust'||a?.kind==='sweep')&&!a.contacted;
   const isRushing=a?.kind==='thrust'&&a.contacted&&a.t<=a.spec.travelEnd;
-  const text=isPreparing?actionNames[a.kind]+' · กำลังรวบแรง':
+  const hitBreak=effects.findLast(e=>e.type==='hit'&&e.broke&&world.t-e.time<.80);
+  const text=hitBreak?'BREAK! · เปิดช่องรับดาเมจเพิ่ม':
+    isPreparing?actionNames[a.kind]+' · กำลังรวบแรง':
     isRushing?'แทงเปิดทาง · พุ่งทะลวง'+(hit.count?' · โดน '+hit.count+' ตัว':''):
     world.t-missedLockAt<1.45?'ไม่มีมอนในระยะล็อกเป้า':
     world.chaseTargetId!==null&&!a?'กำลังเข้าระยะมอนที่เลือก':
@@ -524,7 +544,7 @@ function step(timestamp){
       cue('basic',active.index);
       lastSwing=active.id;
     }
-    let strike=null;
+    let strike=null,broken=false;
     for(const e of world.events.splice(0)){
       if(e.type==='slash'&&e.kind==='sweep'){
         const blade=currentBlade(world.drawFrame().index);
@@ -540,7 +560,10 @@ function step(timestamp){
       }else if(e.type!=='start'||e.kind==='dash')effects.push(e);
       if(e.type==='charge')cue('charge');
       if((e.type==='slash'&&e.kind!=='basic')||(e.type==='start'&&e.kind==='dash'))cue(e.kind);
-      if(e.type==='hit'&&(!strike||e.critical))strike=e;
+      if(e.type==='hit'){
+        if(!strike||e.critical)strike=e;
+        broken ||= e.broke;
+      }
       if(e.type==='death')cue('death');
     }
     const rush=world.action;
@@ -549,16 +572,20 @@ function step(timestamp){
       if(streak)streak.distance=rush.distance;
     }
     if(strike){
-      if(world.t-lastImpactSound>.047){
+      if(broken&&world.t-lastBreakSound>.105){
+        cue('guardBreak',strike.index);
+        lastBreakSound=world.t;
+        lastImpactSound=world.t;
+      }else if(!broken&&world.t-lastImpactSound>.047){
         cue(strike.kind+'Hit',strike.index,strike.critical);
         lastImpactSound=world.t;
       }
       shakeAt=world.t;
-      shakeStrength=strike.kind==='sweep'?3.2:strike.kind==='thrust'?2.15:strike.critical?2.4:1.55;
+      shakeStrength=broken?3.9:strike.kind==='sweep'?3.2:strike.kind==='thrust'?2.15:strike.critical?2.4:1.55;
     }
     acc-=1/120;
   }
-  effects=effects.filter(e=>world.t-e.time<.76);
+  effects=effects.filter(e=>world.t-e.time<(e.broke?.92:.76));
   render();requestAnimationFrame(step);
 }
 

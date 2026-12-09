@@ -1,4 +1,4 @@
-import { clamp, smooth, offsetPoint, sweepReach, MAP } from './sim.mjs';
+import { clamp, smooth, offsetPoint, sweepReach, MAP, GUARD } from './sim.mjs';
 
 export function ellipse(ctx,x,y,rx,ry,color,line=0){
   ctx.beginPath();ctx.ellipse(x,y,Math.max(.1,rx),Math.max(.1,ry),0,0,Math.PI*2);
@@ -279,9 +279,85 @@ export function paintBladeEdge(ctx,blade,wide,calm){
   ctx.restore();
 }
 
+function hitFacet(ctx,x,y,angle,length,width,body,edge){
+  ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+  polygon(ctx,[[-length*.56,width*.26],[-length*.19,-width*.52],[length*.60,-width*.19],
+    [length*.27,width*.47]],body);
+  polygon(ctx,[[-length*.19,-width*.52],[length*.60,-width*.19],[length*.07,width*.09]],edge);
+  ctx.restore();
+}
+
+function drawHitCrest(ctx,e,age,calm){
+  const u=age/.23;
+  if(u>=1)return;
+  const y=e.y-27,spread=1-(1-u)**3;
+  const screenAngle=Math.atan2(Math.sin(e.angle)*MAP.depth,Math.cos(e.angle));
+  ctx.save();
+  ctx.globalAlpha=(1-u)**1.3*(calm?.63:.93);
+  ctx.translate(e.x,y);
+  ctx.rotate(screenAngle);
+  const x=7+spread*25;
+  ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(x-23,-25-spread*7);
+  ctx.quadraticCurveTo(x+12,0,x-24,25+spread*7);
+  ctx.strokeStyle=e.exposed?'#ffc26d':'#b5f3fa';
+  ctx.lineWidth=calm?2.3:3.9;ctx.stroke();
+  ctx.strokeStyle='#fff7de';ctx.lineWidth=1.3;ctx.stroke();
+  ctx.restore();
+
+  ctx.save();ctx.globalAlpha=(1-u)**1.45*(calm?.58:.88);
+  for(let i=0;i<(calm?2:5);i++){
+    const angle=screenAngle+[-1.23,-.65,.35,1.08,1.68][i];
+    const d=13+spread*(30+i%3*10);
+    hitFacet(ctx,e.x+Math.cos(angle)*d,y+Math.sin(angle)*d*.78,angle,
+      (12+i%3*3)*(1-u*.5),5+i%2*3,i%3===0?'#ffd58a':'#8bdef1','#fffcea');
+  }
+  ctx.restore();
+}
+
+function drawGuardBreak(ctx,e,age,calm){
+  const u=age/.63;
+  if(u>=1)return;
+  const x=e.x,y=e.y-24,spread=1-(1-u)**2.8;
+  const fade=1-smooth((u-.19)/.81);
+  ctx.save();
+  ctx.globalAlpha=fade*(calm?.67:1);
+  if(!calm)glow(ctx,x,y,83,'#ffd38e',.65*(1-u));
+  ellipse(ctx,x,e.y,23+spread*79,10+spread*29,'#a3f1ee',2.6*fade+.3);
+  if(u<.59){
+    const crest=18+spread*48;
+    ellipse(ctx,x,y+1,crest,crest*.73,'#fff0b3',2.4*(1-u));
+  }
+  const count=calm?6:13;
+  for(let i=0;i<count;i++){
+    const angle=i*Math.PI*2/count+e.angle*.23;
+    const d=(22+spread*(40+i%4*15))*(calm?.83:1);
+    const size=(13+i%4*4)*(1-u*.6);
+    hitFacet(ctx,x+Math.cos(angle)*d,y+Math.sin(angle)*d*.69+u*u*25,
+      angle+u*(i%2?1:-1)*2.1,size,size*.51,i%4===0?'#f9c875':'#83d9e8','#fff9db');
+  }
+  ctx.restore();
+}
+
+export function paintBrokenMark(ctx,x,y,time,id,calm){
+  ctx.save();
+  ctx.globalAlpha=.93;
+  ellipse(ctx,x,y+3,31,10,'#edbc7d',1.55);
+  for(let i=0;i<3;i++){
+    const angle=i*2*Math.PI/3+(calm?-.65:time*3.7+id);
+    const fx=x+Math.cos(angle)*27,fy=y-61+Math.sin(angle)*6;
+    spark(ctx,fx,fy,8.1,'#4c3836');
+    spark(ctx,fx,fy,6.1,'#ffe495');
+  }
+  ctx.restore();
+}
+
 function drawHit(ctx,e,t,calm,sheet) {
   const age=t-e.time,u=age/.34;
-  if(age<0||u>=1)return;
+  if(age<0)return;
+  if(e.broke)drawGuardBreak(ctx,e,age,calm);
+  if(u>=1)return;
+  drawHitCrest(ctx,e,age,calm);
   const y=e.y-29,wide=e.kind==='sweep',thrust=e.kind==='thrust';
   const power=e.critical?1.45:thrust?1.05:wide?1.28:1;
   ctx.save();ctx.globalAlpha=(1-u)**1.55;
@@ -391,26 +467,27 @@ export function paintSparks(ctx,effects,t,calm,{slime,thrustFx,hitFx}){
 
 export function paintNumbers(ctx,effects,t,calm,mobs){
   const occupied=mobs.filter(([,view])=>view.visible).map(([,view])=>({
-    x:view.x,top:view.y-91,bottom:view.y-73,width:79,
+    x:view.x,top:view.y-91,bottom:view.y-64,width:79,
   }));
   for(const e of effects){
     if(e.type!=='hit')continue;
-    const age=t-e.time,u=age/.75;
+    const age=t-e.time,u=age/(e.broke?.91:.75);
     if(u<0||u>=1)continue;
-    const highlighted=e.kind!=='basic';
+    const highlighted=e.kind!=='basic'||e.exposed;
+    const caption=e.broke?'BREAK!':e.critical?'CRITICAL!':e.exposed?'+'+Math.round(GUARD.vulnerability*100)+'%':'';
     const x=clamp(e.x+18,53,MAP.width-53);
-    const width=e.critical?96:48;
-    const height=e.critical?49:31;
+    const width=e.broke?126:e.critical?96:e.exposed?65:48;
+    const height=e.broke?68:caption?51:31;
     let y=e.y-96-39*smooth(u);
     occupied.sort((first,second)=>second.top-first.top);
     for(const other of occupied){
       if(Math.abs(x-other.x)<(width+other.width)*.47&&y>=other.top&&y-height<=other.bottom)
         y=other.top-5;
     }
-    y=Math.max(e.critical?51:33,y);
+    y=Math.max(height+3,y);
     occupied.push({x,width,top:y-height,bottom:y});
     const pop=calm?1:1-.26*(1-smooth(age/.044))+.24*Math.sin(Math.PI*smooth(age/.17));
-    const size=e.critical?45:highlighted?35:32;
+    const size=e.broke?36:e.critical?45:highlighted?35:32;
     ctx.save();
     ctx.translate(x,y);
     ctx.scale(pop,pop);
@@ -418,10 +495,12 @@ export function paintNumbers(ctx,effects,t,calm,mobs){
     ctx.textAlign='center';ctx.lineJoin='round';
     if(!calm)ctx.transform(1,0,-.11,1,0,0);
     ctx.strokeStyle='#302438';
-    if(e.critical){
-      ctx.font='700 23px "Warrior Combat",sans-serif';
-      ctx.lineWidth=4.7;ctx.fillStyle='#fff1bf';
-      ctx.strokeText('CRITICAL!',0,-32);ctx.fillText('CRITICAL!',0,-32);
+    if(caption){
+      ctx.font='700 '+(e.broke?41:e.critical?23:20)+'px "Warrior Combat",sans-serif';
+      ctx.lineWidth=e.broke?7:4.7;
+      ctx.fillStyle=e.broke?'#ffe293':'#fff1bf';
+      const captionY=e.broke?-33:-32;
+      ctx.strokeText(caption,0,captionY);ctx.fillText(caption,0,captionY);
     }
     ctx.font='700 '+size+'px "Warrior Combat",sans-serif';
     const ink=ctx.createLinearGradient(0,-size*.70,0,1);
@@ -432,6 +511,11 @@ export function paintNumbers(ctx,effects,t,calm,mobs){
     ctx.lineWidth=e.critical?6.3:5.0;
     ctx.strokeText(String(e.damage),0,0);
     ctx.fillText(String(e.damage),0,0);
+    if(e.broke&&e.critical){
+      ctx.font='700 16px "Warrior Combat",sans-serif';
+      ctx.lineWidth=3.5;ctx.fillStyle='#fff0b7';
+      ctx.strokeText('CRIT',43,-5);ctx.fillText('CRIT',43,-5);
+    }
     ctx.restore();
   }
 }

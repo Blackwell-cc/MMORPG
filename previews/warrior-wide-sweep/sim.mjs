@@ -2,7 +2,8 @@ import { ITEMS } from './equipment.mjs';
 
 export const MAP = { width: 1280, height: 720, depth: .66 };
 const BOUNDS={left:103,right:1177,top:111,bottom:626};
-export const STARTER_STATS = {attackSpeed:1,runSpeed:315,criticalChance:0};
+export const STARTER_STATS = {attackSpeed:1,runSpeed:315,criticalChance:0,guardMax:0};
+export const GUARD={basic:[18,18,26],sweep:34,thrust:30,duration:1.8,vulnerability:.35};
 const BASICS = [
   {contact:.151,end:.424,activeFrom:.101,activeTo:.216,poses:[[0,0],[.106,10],[.151,1],[.208,2],[.330,8]]},
   {contact:.163,end:.452,activeFrom:.106,activeTo:.238,poses:[[0,3],[.111,11],[.163,4],[.226,12],[.347,8]]},
@@ -60,7 +61,11 @@ export class WideArena {
   reset() {
     this.t=0;
     this.player={x:482,y:431,facing:1,axis:0,phase:0,idle:0,moving:false};
-    this.targets=START_TARGETS.map(([x,y],id)=>({id,x,y,hp:118,maxHp:118,fill:118,trail:118,hitAt:-10,deadAt:null,burstAt:null,angle:0,power:0,kick:0}));
+    const guard=this.stats.guardMax;
+    this.targets=START_TARGETS.map(([x,y],id)=>({
+      id,x,y,hp:118,maxHp:118,fill:118,trail:118,hitAt:-10,deadAt:null,burstAt:null,angle:0,power:0,kick:0,
+      guard,guardMax:guard,guardFill:guard,brokenUntil:0,
+    }));
     this.action=null;
     this.pending=null;
     this.selectedTargetId=null;
@@ -199,6 +204,12 @@ export class WideArena {
   step(dt,mx=0,my=0,held=false,point=null) {
     this.t+=dt;
     const p=this.player;
+    for(const m of this.targets){
+      if(m.hp&&m.brokenUntil&&this.t>=m.brokenUntil){
+        m.brokenUntil=0;
+        m.guard=m.guardMax;
+      }
+    }
     if(this.chaseTargetId!==null&&(mx||my||held))this.clearTarget();
     if(!this.action&&held)this.request('basic',point);
     const chase=this.liveTarget(this.chaseTargetId);
@@ -280,6 +291,7 @@ export class WideArena {
         if(!this.drop&&!this.inventory.has('azure'))this.drop={id:'azure',x:m.x,y:m.y};
       }
       m.fill=m.hp+(m.fill-m.hp)*Math.exp(-15*dt);
+      m.guardFill=m.guard+(m.guardFill-m.guard)*Math.exp(-23*dt);
       if(this.t-m.hitAt>.13)m.trail=m.fill+(m.trail-m.fill)*Math.exp(-8*dt);
     }
   }
@@ -339,8 +351,20 @@ export class WideArena {
 
   applyHit(a,m,amount){
     a.hits.add(m.id);
-    const damage=Math.min(m.hp,a.critical?Math.round(amount*1.6):amount);
+    const exposed=m.brokenUntil>this.t;
+    const criticalDamage=a.critical?Math.round(amount*1.6):amount;
+    const damage=Math.min(m.hp,Math.round(criticalDamage*(exposed?1+GUARD.vulnerability:1)));
     m.hp-=damage;
+    let broke=false;
+    if(m.hp&&m.guard>0){
+      const impact=a.kind==='basic'?GUARD.basic[a.index]:GUARD[a.kind];
+      m.guard=Math.max(0,m.guard-impact);
+      if(m.guard===0){
+        m.brokenUntil=this.t+GUARD.duration;
+        m.guardFill=0;
+        broke=true;
+      }
+    }
     m.hitAt=this.t;
     m.angle=a.kind==='thrust'?a.angle:Math.atan2((m.y-a.zone.y)/MAP.depth,m.x-a.zone.x);
     if(a.kind==='thrust'){
@@ -356,10 +380,14 @@ export class WideArena {
     }
     this.lastHits.ids.push(m.id);
     this.lastHits.count=a.hits.size;
-    this.events.push({type:'hit',kind:a.kind,index:a.index,critical:a.critical,time:this.t,damage,x:m.x,y:m.y,id:m.id,angle:m.angle});
+    this.events.push({
+      type:'hit',kind:a.kind,index:a.index,critical:a.critical,broke,exposed,
+      time:this.t,damage,x:m.x,y:m.y,id:m.id,angle:m.angle,
+    });
     if(!m.hp){
       if(m.id===this.selectedTargetId)this.selectedTargetId=null;
       if(m.id===this.chaseTargetId)this.chaseTargetId=null;
+      m.brokenUntil=0;
       m.deadAt=this.t;
       m.deathKind=a.kind;
     }

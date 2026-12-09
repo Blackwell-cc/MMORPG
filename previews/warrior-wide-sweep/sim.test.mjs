@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { WideArena, STARTER_STATS, ATTACK, inArc, offsetPoint } from './sim.mjs';
+import { WideArena, STARTER_STATS, ATTACK, GUARD, inArc, offsetPoint } from './sim.mjs';
 
 const run=(arena,duration,x=0,y=0,hold=false)=>{
   for(let i=0;i<Math.round(duration*120);i++) arena.step(1/120,x,y,hold);
@@ -211,5 +211,45 @@ criticalDemo.reset();
 criticalDemo.requestAbility('thrust',0);
 run(criticalDemo,.32);
 assert.ok(criticalDemo.events.filter(event=>event.type==='hit').every(event=>!event.critical&&event.damage===30));
+
+const guarded=new WideArena({guardMax:60});
+const slime=guarded.targets[0];
+slime.x=548;
+for(let i=0;i<3;i++){
+  assert.equal(guarded.request('basic',slime),true);
+  run(guarded,.50);
+  assert.equal(slime.guard,[42,24,0][i]);
+}
+const breaks=()=>guarded.events.filter(e=>e.type==='hit'&&e.broke&&e.id===slime.id);
+assert.equal(breaks().length,1);
+const brokenUntil=slime.brokenUntil;
+assert.equal(breaks()[0].damage,17,'The hit that breaks the guard keeps base damage');
+assert.equal(brokenUntil,breaks()[0].time+GUARD.duration);
+assert.equal(guarded.request('sweep',slime),true);
+run(guarded,.60);
+const followup=guarded.events.find(e=>e.type==='hit'&&e.kind==='sweep'&&e.id===slime.id);
+assert.equal(followup.exposed,true);
+assert.equal(followup.damage,59);
+assert.equal(slime.brokenUntil,brokenUntil,'Bonus hits do not extend the window');
+assert.equal(breaks().length,1);
+assert.ok(guarded.targets.filter(m=>m.id!==slime.id).every(m=>!m.brokenUntil));
+run(guarded,1.2);
+assert.equal(slime.guard,slime.guardMax);
+assert.equal(slime.brokenUntil,0);
+
+guarded.reset();
+setTargets(guarded,[[550,431],[662,432],[810,431],[898,431],[904,520],[740,505]]);
+guarded.targets[0].guard=30;
+guarded.targets[2].hp=22;
+guarded.targets[2].guard=30;
+guarded.request('thrust',{x:843,y:431});
+run(guarded,.33);
+assert.equal(guarded.targets[0].guard,0);
+assert.ok(guarded.targets[0].brokenUntil>guarded.t);
+assert.equal(guarded.targets[1].guard,30,'A second target tracks its own shield');
+assert.equal(guarded.targets[2].hp,0);
+assert.equal(guarded.targets[2].brokenUntil,0,'A fatal hit shows death instead of BREAK');
+assert.equal(guarded.targets[3].guard,guarded.targets[3].guardMax);
+assert.equal(breaks().length,1,'A rush can only deplete each crossed shield once');
 
 console.log('PASS timed multi-hit rush, facing, keyboard and target aim, click-to-attack, cancellation, cooldown, and existing combat.');
