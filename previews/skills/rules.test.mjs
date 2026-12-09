@@ -1,21 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {fresh,learn,required,bind,skills} from './rules.mjs';
-test('11 class skills, prerequisites consume no points on failure',()=>{
+test('16 class skills, prerequisites consume no points on failure',()=>{
  const s=fresh();
- assert.equal(Object.keys(skills).length,11);
+ assert.equal(Object.keys(skills).length,16);
  assert.equal(learn(s,'cleave'),false);
- assert.equal(s.points,8);
+ assert.equal(s.points,12);
  assert.ok(learn(s,'sweep'));
  assert.equal(required(s,'cleave'),'');
  assert.ok(learn(s,'cleave'));
- assert.equal(s.points,6);
+ assert.equal(s.points,10);
 });
 test('rank cap and empty budget',()=>{
  const s=fresh();
- for(let i=0;i<4;i++)assert.ok(learn(s,'bash'));
+ for(let i=0;i<9;i++)assert.ok(learn(s,'bash'));
  assert.equal(learn(s,'bash'),false);
- for(let i=0;i<4;i++)assert.ok(learn(s,'thrust'));
+ for(let i=0;i<3;i++)assert.ok(learn(s,'thrust'));
  assert.equal(learn(s,'thrust'),false);
  assert.equal(s.points,0);
 });
@@ -62,4 +62,20 @@ test('all paths terminate and all prerequisites are achievable',()=>{
      assert.ok(level>0&&level<=skills[parent].max);
    }
  }
+});
+
+import {atlasOrder,milestones,description,paths} from './progression.mjs';
+test('all skills have distinct art and two milestone states',()=>{
+ assert.deepEqual([...atlasOrder].sort(),Object.keys(skills).sort());
+ assert.equal(paths.length,2);
+ for(const s of Object.values(skills)){
+   assert.equal(s.max,10);
+   for(const lv of [5,10]){
+     const before=milestones(s.id,lv-1).find(m=>m.lv===lv);
+     assert.ok(before.text&&before.next&&!before.active);
+     assert.ok(milestones(s.id,lv).find(m=>m.lv===lv).active);
+   }
+ }
+ assert.match(description(skills.sweep,4),/120°/);
+ assert.match(description(skills.sweep,5),/160°/);
 });

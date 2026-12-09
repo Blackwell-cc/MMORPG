@@ -1,23 +1,25 @@
+import {additions} from './progression.mjs';
 import {classes} from '../warrior-skill-planner/catalog.mjs';
 // Preview values only. Reuse the first class descriptions and stable IDs.
 const tuning={
  sweep:[2,10,'พลังโจมตี',120,15,'%',8,3,['thrust',1]],
  thrust:[1,10,'พลังโจมตี',135,15,'%',12,5],
- bash:[1,5,'พลังโจมตี',100,15,'%',10,6],
- cleave:[0,5,'พลังโจมตีเป้าหลัก',210,25,'%',16,7,['sweep',3]],
- guard:[0,5,'ลดความเสียหาย',20,5,'%',10,12,['bash',1],'นาน 4 วินาที'],
- rally:[0,5,'รัศมีเรียกมอน',4,0.5,' ม.',14,10,['guard',1]],
- steadfast:[1,5,'ลดระยะเวลาเซ',8,4,'%'],
- riposte:[0,5,'โบนัสโจมตีครั้งถัดไป',15,5,'%',0,0,['bash',2]],
- breather:[0,5,'ฟื้น HP ทุก 5 วินาที',1,0.5,'%',0,0,['steadfast',1]],
- pace:[0,5,'คืนความเร็วไวขึ้น',10,5,'%',0,0,['guard',1]],
- hunt:[0,5,'คืน MP เมื่อกำจัดมอน',2,1,'',0,0,['breather',2]]
+ bash:[1,10,'พลังโจมตี',100,15,'%',10,6],
+ cleave:[0,10,'พลังโจมตีเป้าหลัก',210,25,'%',16,7,['sweep',3]],
+ guard:[0,10,'ลดความเสียหาย',20,5,'%',10,12,['bash',1],'นาน 4 วินาที'],
+ rally:[0,10,'รัศมีเรียกมอน',4,0.5,' ม.',14,10,['guard',1]],
+ steadfast:[1,10,'ลดระยะเวลาเซ',8,4,'%'],
+ riposte:[0,10,'โบนัสโจมตีครั้งถัดไป',15,5,'%',0,0,['bash',2]],
+ breather:[0,10,'ฟื้น HP ทุก 5 วินาที',1,0.5,'%',0,0,['steadfast',1]],
+ pace:[0,10,'คืนความเร็วไวขึ้น',10,4,'%',0,0,['guard',1]],
+ hunt:[0,10,'คืน MP เมื่อกำจัดมอน',2,1,'',0,0,['breather',2]]
 };
 export const skills=Object.fromEntries(classes.find(c=>c.id==='warrior').skills.map(s=>{
  const [start,max,label,base,step,unit,mp,cd,need,extra]=tuning[s.id];
  return [s.id,{...s,start,max,label,base,step,unit,mp,cd,need,extra}];
 }));
-export const fresh=()=>({points:8,ranks:Object.fromEntries(Object.values(skills).map(s=>[s.id,s.start])),slots:['dash','basic','sweep','thrust','bash',null,'hp','mp']});
+for(const s of additions)skills[s.id]=s;
+export const fresh=()=>({points:12,ranks:Object.fromEntries(Object.values(skills).map(s=>[s.id,s.start])),slots:['dash','basic','sweep','thrust','bash',null,'hp','mp']});
 export function required(state,id){
  const n=skills[id].need;
  return n&&state.ranks[n[0]]<n[1]?'ต้องเรียน'+skills[n[0]].name+' Lv. '+n[1]:'';
