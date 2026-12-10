@@ -1,0 +1,128 @@
+// กติกาการต่อสู้ที่เซิร์ฟเวอร์ใช้ตัดสิน และเครื่องผู้เล่นใช้ทายผลล่วงหน้าได้ · เจ้าของไฟล์: ลูกทีม ก
+// ผลจริงมาจากเซิร์ฟเวอร์เสมอ ฝั่งเกมใช้ฟังก์ชันเหล่านี้เพื่อเลือกเป้าและเล่นท่าให้ตรงกันเท่านั้น
+
+import type { DropSpec } from "../services.ts";
+import type { DropChance } from "../data/slime.ts";
+import { playerAttackMultiplier } from "../data/progression.ts";
+import { distance, type Point } from "./geometry.ts";
+import { randomInt, type Rng } from "./random.ts";
+
+/** เหตุผลที่เซิร์ฟเวอร์ปฏิเสธคำขอโจมตี (RejectedEvent.reason) */
+export type AttackRejectReason =
+  | "bad-request" // ข้อความผิดรูปแบบ
+  | "unknown-skill" // ไม่มีสกิลนี้
+  | "dead" // ตัวละครตายอยู่
+  | "busy" // ท่าเดิมยังไม่จบ และกดเร็วเกินช่วงจำคำสั่ง
+  | "cooldown"; // สกิลยังไม่พร้อม
+
+export interface TargetCandidate extends Point {
+  id: string;
+  hp: number;
+}
+
+/**
+ * ตีปกติ: เลือกเป้าที่ใกล้จุดเล็งที่สุด จากมอนที่ยังมีชีวิตและอยู่ในระยะเอื้อมของผู้ตี
+ * ถ้าเครื่องผู้เล่นเสนอเป้ามา (preferredId) และเป้านั้นอยู่ในระยะ + ระยะเผื่อ ใช้เป้านั้น
+ */
+export function pickLockTarget<T extends TargetCandidate>(
+  attacker: Point,
+  aim: Point,
+  candidates: Iterable<T>,
+  reach: number,
+  preferredId?: string,
+  tolerance = 0,
+): T | undefined {
+  let best: T | undefined;
+  let bestAim = Infinity;
+  let bestSelf = Infinity;
+  for (const c of candidates) {
+    if (c.hp <= 0) continue;
+    const self = distance(attacker, c);
+    if (preferredId !== undefined && c.id === preferredId && self <= reach + tolerance) return c;
+    if (self > reach) continue;
+    const toAim = distance(aim, c);
+    if (toAim < bestAim || (toAim === bestAim && self < bestSelf)) {
+      best = c;
+      bestAim = toAim;
+      bestSelf = self;
+    }
+  }
+  return best;
+}
+
+/** ลำดับคอมโบตีปกติจังหวะถัดไป คลิกช้ากว่าช่วงคอมโบแล้วกลับไปจังหวะแรก จังหวะสุดท้ายแล้ววนกลับ 0 */
+export function nextComboIndex(input: {
+  lastIndex: number | null;
+  lastEndsAt: number;
+  now: number;
+  stageCount: number;
+  windowMs: number;
+}): number {
+  const { lastIndex, lastEndsAt, now, stageCount, windowMs } = input;
+  if (lastIndex === null || now > lastEndsAt + windowMs) return 0;
+  return (lastIndex + 1) % stageCount;
+}
+
+export interface DamageRoll {
+  damage: number;
+  critical: boolean;
+}
+
+/** ดาเมจของผู้เล่น = ดาเมจท่า × ตัวคูณเลเวล × คริติคอล ปัดเป็นจำนวนเต็ม อย่างน้อย 1 */
+export function rollPlayerDamage(input: {
+  baseDamage: number;
+  level: number;
+  rng: Rng;
+  criticalChance: number;
+  criticalMultiplier: number;
+}): DamageRoll {
+  const critical = input.rng() < input.criticalChance;
+  const raw = input.baseDamage * playerAttackMultiplier(input.level) * (critical ? input.criticalMultiplier : 1);
+  return { damage: Math.max(1, Math.round(raw)), critical };
+}
+
+export interface DamageShare {
+  playerId: string;
+  damage: number;
+}
+
+/**
+ * แบ่ง EXP ของมอนตามสัดส่วนดาเมจที่แต่ละคนทำ (กติกาทดลอง รอเจ้าของตัดสิน)
+ * ปัดแบบเศษเหลือมากได้ก่อน ผลรวมเท่ากับ totalExp พอดี เสมอกันให้คนที่ทำดาเมจมากกว่า แล้วคนที่ตีก่อน
+ * ดาเมจที่นับคือดาเมจที่ลด HP จริง ไม่นับส่วนที่เกิน HP ที่เหลือ
+ */
+export function splitExpByDamage(totalExp: number, shares: readonly DamageShare[]): { playerId: string; exp: number }[] {
+  const valid = shares.filter((s) => s.damage > 0);
+  const sum = valid.reduce((t, s) => t + s.damage, 0);
+  const total = Math.max(0, Math.floor(totalExp));
+  if (sum <= 0 || total === 0) return valid.map((s) => ({ playerId: s.playerId, exp: 0 }));
+  const rows = valid.map((s, order) => {
+    const exact = (total * s.damage) / sum;
+    return { playerId: s.playerId, damage: s.damage, order, exp: Math.floor(exact), frac: exact - Math.floor(exact) };
+  });
+  let left = total - rows.reduce((t, r) => t + r.exp, 0);
+  const byRemainder = [...rows].sort((a, b) => b.frac - a.frac || b.damage - a.damage || a.order - b.order);
+  for (const r of byRemainder) {
+    if (left <= 0) break;
+    r.exp += 1;
+    left -= 1;
+  }
+  return rows.map((r) => ({ playerId: r.playerId, exp: r.exp }));
+}
+
+/** คนที่ทำดาเมจมากที่สุด ได้สิทธิ์เก็บของก่อน เสมอกันให้คนที่ตีก่อน */
+export function topDamagePlayer(shares: readonly DamageShare[]): string | null {
+  let best: DamageShare | null = null;
+  for (const s of shares) if (s.damage > 0 && (!best || s.damage > best.damage)) best = s;
+  return best?.playerId ?? null;
+}
+
+/** สุ่มของดรอปจากตาราง แต่ละแถวสุ่มแยกกัน */
+export function rollDrops(table: readonly DropChance[], rng: Rng): DropSpec[] {
+  const out: DropSpec[] = [];
+  for (const row of table) {
+    if (rng() >= row.chance) continue;
+    out.push({ itemTypeId: row.itemTypeId, qty: randomInt(rng, row.min, row.max) });
+  }
+  return out;
+}

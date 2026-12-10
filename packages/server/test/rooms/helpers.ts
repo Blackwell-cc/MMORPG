@@ -1,0 +1,107 @@
+// ตัวช่วยทดสอบห้องแมพ · เจ้าของไฟล์: ลูกทีม ก
+// ห้องในการทดสอบใช้นาฬิกาที่เดินเอง (manualClock) และตัวสุ่มค่าคงที่ ผลจึงเหมือนเดิมทุกครั้ง
+
+import type { ColyseusTestServer } from "@colyseus/testing";
+import type { Room as SdkRoom } from "@colyseus/sdk";
+import {
+  ROOM_FIELD,
+  S2C,
+  type ActionEvent,
+  type HitEvent,
+  type InventorySnapshot,
+  type PickupResult,
+  type RejectedEvent,
+  type RewardEvent,
+} from "@upclass/shared";
+import type { Point } from "@upclass/shared/rules/geometry.ts";
+import { configureFieldRoom, type FieldRoomConfig, type ManualClock } from "../../src/rooms/config.ts";
+import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
+
+/** ตัวสุ่มค่าคงที่ 0.1: ไม่ติดคริติคอล (โอกาส 5%) และดรอปครบทั้งสองแถว (เยลลี่ 1 ชิ้น เหรียญ 2) */
+export const FIXED_RANDOM = () => 0.1;
+
+export async function makeRoom(
+  colyseus: ColyseusTestServer,
+  opts: { slimes: Point[]; spawn: Point } & Partial<FieldRoomConfig>,
+): Promise<{ room: FieldRoom; clock: ManualClock }> {
+  const clock: ManualClock = { t: 1_000_000 };
+  const { slimes, spawn, ...rest } = opts;
+  configureFieldRoom({
+    manualClock: clock,
+    random: FIXED_RANDOM,
+    slimeSpawns: slimes,
+    playerSpawn: spawn,
+    playerSpawnJitter: 0,
+    ...rest,
+  });
+  const room = (await colyseus.createRoom(ROOM_FIELD, {})) as unknown as FieldRoom;
+  return { room, clock };
+}
+
+/** เครื่องผู้เล่นจำลอง เก็บทุกข้อความที่เซิร์ฟเวอร์ส่งมา */
+export interface TestPlayer {
+  sdk: SdkRoom;
+  sessionId: string;
+  actions: ActionEvent[];
+  hits: HitEvent[];
+  rewards: RewardEvent[];
+  rejected: RejectedEvent[];
+  pickups: PickupResult[];
+  inventories: InventorySnapshot[];
+  state: any;
+}
+
+export function watch(sdk: SdkRoom): TestPlayer {
+  const p: TestPlayer = {
+    sdk,
+    sessionId: sdk.sessionId,
+    actions: [],
+    hits: [],
+    rewards: [],
+    rejected: [],
+    pickups: [],
+    inventories: [],
+    get state() {
+      return sdk.state as any;
+    },
+  };
+  sdk.onMessage(S2C.action, (m: ActionEvent) => p.actions.push(m));
+  sdk.onMessage(S2C.hit, (m: HitEvent) => p.hits.push(m));
+  sdk.onMessage(S2C.reward, (m: RewardEvent) => p.rewards.push(m));
+  sdk.onMessage(S2C.rejected, (m: RejectedEvent) => p.rejected.push(m));
+  sdk.onMessage(S2C.pickupResult, (m: PickupResult) => p.pickups.push(m));
+  sdk.onMessage(S2C.inventory, (m: InventorySnapshot) => p.inventories.push(m));
+  return p;
+}
+
+/**
+ * เข้าห้องแล้วฟังข้อความทันที (ก่อนรอสถานะแรก) เพราะห้องส่งกระเป๋าตอนเข้าห้อง
+ * เครื่องผู้เล่นจริงก็ต้องตั้ง onMessage ทันทีหลัง join สำเร็จ ไม่อย่างนั้นข้อความแรกหาย
+ */
+export async function join(colyseus: ColyseusTestServer, room: FieldRoom, playerKey: string, name: string): Promise<TestPlayer> {
+  const sdk = (await colyseus.sdk.joinById(room.roomId, { playerKey, name })) as SdkRoom;
+  const player = watch(sdk);
+  await (sdk as any).waitForInitialState();
+  return player;
+}
+
+/** รอจนเงื่อนไขเป็นจริง (ข้อความและสถานะเดินทางผ่านเครือข่ายจริงในเครื่อง) */
+export async function until(check: () => boolean, label = "condition", timeoutMs = 3000): Promise<void> {
+  const started = Date.now();
+  while (!check()) {
+    if (Date.now() - started > timeoutMs) throw new Error(`รอไม่ครบเวลา: ${label}`);
+    await new Promise((r) => setTimeout(r, 10));
+  }
+}
+
+export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+let requestSeq = 0;
+export const newRequestId = (prefix = "req") => `${prefix}-${++requestSeq}`;
+
+/** ส่งข้อความแล้วรอให้ห้องจัดการเสร็จ */
+export async function sendAndWait(room: FieldRoom, player: TestPlayer, type: string, payload: unknown) {
+  const handled = (room as any).waitForMessage(type);
+  player.sdk.send(type, payload);
+  await handled;
+}

@@ -1,0 +1,303 @@
+// ทดสอบการต่อสู้ในห้องแมพ: เห็นตรงกัน EXP และเลเวล ส่งคำขอซ้ำ ท่าทุบมีวงเตือน ของดรอป · เจ้าของไฟล์: ลูกทีม ก
+import { test, before, after, afterEach } from "node:test";
+import assert from "node:assert/strict";
+import { boot, type ColyseusTestServer } from "@colyseus/testing";
+import { C2S, type ActionEvent } from "@upclass/shared";
+import { ITEM } from "@upclass/shared/data/items.ts";
+import { createServer } from "../../src/app.ts";
+import { createMemoryServices } from "../../src/testing/memory-services.ts";
+import type { ServerServices } from "../../src/services.ts";
+import { resetFieldRoomConfig } from "../../src/rooms/config.ts";
+import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
+import { join, makeRoom, newRequestId, sendAndWait, until, type TestPlayer } from "./helpers.ts";
+
+let colyseus: ColyseusTestServer;
+let services: ServerServices;
+
+before(async () => {
+  services = createMemoryServices();
+  colyseus = await boot(createServer(services));
+});
+afterEach(async () => {
+  resetFieldRoomConfig();
+  await colyseus.cleanup();
+});
+after(async () => {
+  await colyseus.shutdown();
+});
+
+const SLIME = "slime-1";
+
+/** ตีปกติ 1 ครั้งไปที่ตำแหน่งสไลม์ แล้วเดินเวลา 450 มิลลิวินาที (เกินจังหวะโดนและท่าจบ แต่ยังอยู่ในช่วงคอมโบ) */
+async function basicHit(room: FieldRoom, p: TestPlayer, requestId = newRequestId()) {
+  const m = room.monster(SLIME)!.state;
+  await sendAndWait(room, p, C2S.attack, { requestId, kind: "basic", aimX: m.x, aimY: m.y });
+  room.advance(450);
+}
+
+test("สองหน้าต่างเห็นตำแหน่งกัน เห็น HP มอนเท่ากัน และเห็นมอนตายพร้อมกัน (เกณฑ์ 5)", async () => {
+  const { room } = await makeRoom(colyseus, { slimes: [{ x: 1100, y: 800 }], spawn: { x: 1000, y: 800 } });
+  const a = await join(colyseus, room, "key-two-windows-a", "A");
+  const b = await join(colyseus, room, "key-two-windows-b", "B");
+
+  await sendAndWait(room, b, C2S.input, { seq: 1, moveX: 0, moveY: 1 });
+  room.advance(500);
+  await sendAndWait(room, b, C2S.input, { seq: 2, moveX: 0, moveY: 0 });
+  const serverB = room.state.players.get(b.sessionId)!;
+  assert.ok(Math.abs(serverB.y - 910) < 0.001, `B เดินลง 220 พิกเซลต่อวินาที × 0.5 วินาที (y=${serverB.y})`);
+  await until(() => a.state.players.get(b.sessionId)?.y === serverB.y, "A เห็น B ที่ตำแหน่งเดียวกับเซิร์ฟเวอร์");
+  await until(() => b.state.players.get(a.sessionId)?.x === 1000, "B เห็น A");
+
+  for (let i = 0; i < 5; i++) await basicHit(room, a);
+
+  const expected = [
+    { damage: 18, hpAfter: 102, killed: false },
+    { damage: 24, hpAfter: 78, killed: false },
+    { damage: 36, hpAfter: 42, killed: false },
+    { damage: 18, hpAfter: 24, killed: false },
+    { damage: 24, hpAfter: 0, killed: true },
+  ];
+  for (const viewer of [a, b]) {
+    await until(() => viewer.hits.filter((h) => h.targetKind === "monster").length === 5, "ได้ผลโดนครบ 5 ครั้ง");
+    const got = viewer.hits.filter((h) => h.targetKind === "monster").map(({ damage, hpAfter, killed }) => ({ damage, hpAfter, killed }));
+    assert.deepEqual(got, expected, "ดาเมจตามตารางคอมโบ 18, 24, 36 แล้ววนกลับ");
+  }
+  assert.deepEqual(
+    a.actions.filter((e) => e.actorKind === "player").map((e) => e.comboIndex),
+    [0, 1, 2, 0, 1],
+    "คลิกต่อเนื่องในช่วงคอมโบได้จังหวะถัดไป จังหวะสุดท้ายแล้ววนกลับ",
+  );
+  await until(() => a.state.monsters.get(SLIME)?.mode === "dead" && b.state.monsters.get(SLIME)?.mode === "dead", "ทั้งสองเห็นมอนตาย");
+  assert.equal(a.state.monsters.get(SLIME).hp, 0);
+  assert.equal(b.state.monsters.get(SLIME).hp, 0);
+});
+
+test("ฆ่ามอนได้ EXP ตามตาราง เลเวลขึ้น HP เต็ม และบันทึกแล้ว (เกณฑ์ 3)", async () => {
+  const progress = await services.save.loadOrCreatePlayer("key-level-up-1", "Lv");
+  await services.save.applyKillReward({ rewardId: "seed", playerId: progress.playerId, expGained: 55, newLevel: 1, newExp: 55 });
+
+  const { room } = await makeRoom(colyseus, { slimes: [{ x: 1100, y: 800 }], spawn: { x: 1000, y: 800 } });
+  const a = await join(colyseus, room, "key-level-up-1", "Lv");
+  const me = room.state.players.get(a.sessionId)!;
+  assert.equal(me.id, progress.playerId, "PlayerView.id เป็นรหัสถาวร ไม่ใช่ sessionId");
+  assert.deepEqual([me.level, me.exp, me.expToNext, me.maxHp], [1, 55, 60, 100]);
+
+  for (let i = 0; i < 5; i++) await basicHit(room, a);
+  await until(() => a.rewards.length === 1, "ได้รางวัล");
+  assert.deepEqual(a.rewards[0], {
+    playerId: progress.playerId,
+    monsterId: SLIME,
+    expGained: 12,
+    level: 2,
+    exp: 7,
+    expToNext: 90,
+    leveledUp: true,
+  });
+  assert.deepEqual([me.level, me.exp, me.expToNext, me.maxHp, me.hp], [2, 7, 90, 112, 112], "เลเวล 2 HP สูงสุด 112 และฟื้นเต็ม");
+  await room.settleSaves();
+  const saved = await services.save.loadOrCreatePlayer("key-level-up-1", "Lv");
+  assert.deepEqual([saved.level, saved.exp], [2, 7], "บันทึกถาวรผ่าน SaveStore");
+});
+
+test("สองคนตีตัวเดียวกัน แบ่ง EXP ตามดาเมจ รหัสรางวัลไม่ซ้ำต่อคน และของดรอปเป็นสิทธิ์คนตีมากสุด", async () => {
+  const { room } = await makeRoom(colyseus, { slimes: [{ x: 1100, y: 800 }], spawn: { x: 1000, y: 800 } });
+  const a = await join(colyseus, room, "key-share-a", "A");
+  const b = await join(colyseus, room, "key-share-b", "B");
+  const calls: string[] = [];
+  const original = services.save.applyKillReward.bind(services.save);
+  services.save.applyKillReward = async (input) => {
+    calls.push(input.rewardId);
+    return original(input);
+  };
+  try {
+    await basicHit(room, a); // 18
+    await basicHit(room, a); // 24
+    await basicHit(room, a); // 36  → A 78
+    await basicHit(room, b); // 18
+    await basicHit(room, b); // 24  → B 42 ตาย
+    await until(() => a.rewards.length === 1 && b.rewards.length === 1, "ทั้งสองได้รางวัล");
+  } finally {
+    services.save.applyKillReward = original;
+  }
+  assert.equal(a.rewards[0]!.expGained, 8, "A 78/120 ของ 12 = 7.8 ปัดเศษเหลือมากได้ 8");
+  assert.equal(b.rewards[0]!.expGained, 4, "B 42/120 ของ 12 = 4.2 ได้ 4 รวมแล้ว 12 พอดี");
+  const idA = room.state.players.get(a.sessionId)!.id;
+  const idB = room.state.players.get(b.sessionId)!.id;
+  assert.deepEqual(calls.sort(), [`${SLIME}:1:${idA}`, `${SLIME}:1:${idB}`].sort(), "rewardId = monsterId:spawnSeq:playerId");
+
+  await until(() => a.state.drops.size === 2, "เห็นของดรอป 2 ชิ้น");
+  const drops = [...room.state.drops.values()];
+  assert.deepEqual(drops.map((d) => d.itemTypeId).sort(), [ITEM.coin, ITEM.slimeJelly].sort());
+  assert.ok(drops.every((d) => d.priorityOwnerId === idA), "A ทำดาเมจมากสุด ได้สิทธิ์เก็บก่อน");
+});
+
+test("ส่ง requestId เดิมซ้ำ ดาเมจเกิดครั้งเดียว และคำขอผิดถูกปฏิเสธ", async () => {
+  const { room } = await makeRoom(colyseus, { slimes: [{ x: 1100, y: 800 }], spawn: { x: 1000, y: 800 } });
+  const a = await join(colyseus, room, "key-dedupe-01", "A");
+  const slime = room.monster(SLIME)!.state;
+
+  await basicHit(room, a, "same-request");
+  await basicHit(room, a, "same-request");
+  await basicHit(room, a, "same-request");
+  assert.equal(slime.hp, 102, "สามครั้งด้วยรหัสเดิม โดนครั้งเดียว");
+  await basicHit(room, a, "another-request");
+  assert.equal(slime.hp, 84, "รหัสใหม่ตีได้ตามปกติ (เลยช่วงคอมโบแล้ว จึงเป็นจังหวะแรก 18)");
+  await until(() => a.hits.filter((h) => h.targetKind === "monster").length === 2, "ได้ผลโดนมอน 2 ครั้ง");
+  assert.equal(a.actions.filter((e) => e.requestId === "same-request").length, 1, "ประกาศท่าครั้งเดียว");
+  assert.equal(a.rejected.length, 0, "ส่งซ้ำแล้วเงียบ ไม่ตอบปฏิเสธ");
+
+  await sendAndWait(room, a, C2S.attack, { requestId: "s1", kind: "skill", skillId: "warrior.skill1", aimX: 1100, aimY: 800 });
+  room.advance(200);
+  await sendAndWait(room, a, C2S.attack, { requestId: "s2", kind: "skill", skillId: "warrior.skill1", aimX: 1100, aimY: 800 });
+  await sendAndWait(room, a, C2S.attack, { requestId: "b1", kind: "basic", aimX: 1100, aimY: 800 });
+  await sendAndWait(room, a, C2S.attack, { requestId: "x1", kind: "skill", skillId: "fireball", aimX: 0, aimY: 0 });
+  await sendAndWait(room, a, C2S.attack, { kind: "basic", aimX: 0, aimY: 0 });
+  await sendAndWait(room, a, C2S.attack, { requestId: "n1", kind: "basic", aimX: "far", aimY: 0 });
+  await until(() => a.rejected.length === 5, "ได้คำปฏิเสธ 5 รายการ");
+  assert.deepEqual(a.rejected, [
+    { requestId: "s2", reason: "cooldown" },
+    { requestId: "b1", reason: "busy" },
+    { requestId: "x1", reason: "unknown-skill" },
+    { reason: "bad-request" },
+    { requestId: "n1", reason: "bad-request" },
+  ]);
+});
+
+test("สกิลดาบกวาด 3 จังหวะ โดนทุกตัวในพัดไปทางเมาส์ ไม่โดนตัวข้างหลัง", async () => {
+  const { room } = await makeRoom(colyseus, {
+    slimes: [
+      { x: 1100, y: 780 },
+      { x: 1100, y: 820 },
+      { x: 900, y: 800 },
+    ],
+    spawn: { x: 1000, y: 800 },
+  });
+  const a = await join(colyseus, room, "key-sweep-01", "A");
+  await sendAndWait(room, a, C2S.attack, { requestId: "sweep", kind: "skill", skillId: "warrior.skill1", aimX: 1200, aimY: 800 });
+  room.advance(700);
+  await until(() => a.hits.length === 6, "โดน 2 ตัว × 3 จังหวะ");
+  for (const id of ["slime-1", "slime-2"]) {
+    assert.deepEqual(
+      a.hits.filter((h) => h.targetId === id).map((h) => [h.hitIndex, h.damage]),
+      [[0, 17], [1, 21], [2, 36]],
+      `${id} โดนตามตารางสกิล`,
+    );
+  }
+  assert.equal(room.monster("slime-3")!.state.hp, 120, "ตัวข้างหลังไม่โดน");
+  const ev = a.actions.find((e) => e.requestId === "sweep")!;
+  assert.equal(ev.moveId, "warrior.skill1");
+  assert.equal(ev.resolvesAt - ev.startedAt, 100, "ประกาศเวลาโดนจังหวะแรก");
+});
+
+test("ท่าทุบสไลม์มีวงเตือน 800 มิลลิวินาที คนที่ยืนอยู่โดน คนที่เดินออกไม่โดน (เกณฑ์ 8)", async () => {
+  const { room } = await makeRoom(colyseus, { slimes: [{ x: 1100, y: 800 }], spawn: { x: 1050, y: 800 } });
+  const stay = await join(colyseus, room, "key-slam-stay", "Stay");
+  const leave = await join(colyseus, room, "key-slam-leave", "Leave");
+
+  // สไลม์รอให้ถูกตีก่อน (เอกสาร 3.3) จึงตี 1 ครั้งให้มันโกรธ
+  await sendAndWait(room, stay, C2S.attack, { requestId: newRequestId(), kind: "basic", aimX: 1100, aimY: 800 });
+  room.advance(150);
+  const slime = room.monster(SLIME)!;
+  assert.equal(slime.state.mode, "windup", "สไลม์เริ่มท่าทุบ");
+  await until(() => leave.actions.some((e) => e.moveId === "slime.slam"), "ทุกคนได้ประกาศท่าทุบ");
+  const slam = leave.actions.find((e) => e.moveId === "slime.slam") as ActionEvent;
+  assert.equal(slam.actorKind, "monster");
+  assert.equal(slam.actorId, SLIME);
+  assert.equal(slam.resolvesAt - slam.startedAt, 800, "เตือนก่อน 800 มิลลิวินาที");
+  assert.equal(slam.area?.shape, "circle");
+  assert.equal(slam.area?.shape === "circle" && slam.area.radius, 100);
+  await until(() => leave.state.monsters.get(SLIME)?.mode === "windup", "เครื่องผู้เล่นเห็นสถานะ windup");
+
+  await sendAndWait(room, leave, C2S.input, { seq: 1, moveX: -1, moveY: 0 });
+  room.advance(400);
+  assert.equal(room.state.players.get(stay.sessionId)!.hp, 100, "ยังไม่ถึงเวลาโดน");
+  room.advance(450);
+
+  const stayer = room.state.players.get(stay.sessionId)!;
+  const walker = room.state.players.get(leave.sessionId)!;
+  assert.equal(stayer.hp, 86, "คนที่ยืนในวงโดน 14");
+  assert.equal(walker.hp, 100, `คนที่เดินออก (x=${walker.x.toFixed(0)}) ไม่โดน`);
+  await until(() => stay.hits.some((h) => h.actionId === slam.actionId), "ได้ผลโดนของท่าทุบ");
+  const slamHits = stay.hits.filter((h) => h.actionId === slam.actionId);
+  assert.deepEqual(slamHits.map((h) => [h.targetId, h.damage, h.hpAfter]), [[stay.sessionId, 14, 86]]);
+  assert.notEqual(slime.state.mode, "windup", "จบท่าทุบแล้ว");
+});
+
+test("สไลม์รอให้ถูกตีก่อน โดนตีแล้วไล่ ผู้เล่นวิ่งหนีไกลแล้วเลิกไล่และกลับบ้าน", async () => {
+  const { room } = await makeRoom(colyseus, { slimes: [{ x: 1100, y: 800 }], spawn: { x: 1000, y: 800 } });
+  const a = await join(colyseus, room, "key-chase-01", "A");
+  const slime = room.monster(SLIME)!;
+  room.advance(3000);
+  assert.notEqual(slime.state.mode, "chase", "ผู้เล่นยืนใกล้ แต่สไลม์ยังไม่ไล่ (แมพช่วงต้น เอกสาร 3.3)");
+  await sendAndWait(room, a, C2S.attack, { requestId: newRequestId(), kind: "basic", aimX: slime.state.x, aimY: slime.state.y });
+  room.advance(150);
+  assert.ok(["chase", "windup"].includes(slime.state.mode), `โดนตีแล้วโกรธ (${slime.state.mode})`);
+  await sendAndWait(room, a, C2S.input, { seq: 1, moveX: -1, moveY: 0 });
+  room.advance(4000);
+  assert.ok(!["chase", "windup"].includes(slime.state.mode), `ผู้เล่นไกลเกิน 520 แล้วเลิกไล่ (${slime.state.mode})`);
+  await sendAndWait(room, a, C2S.input, { seq: 2, moveX: 0, moveY: 0 });
+  room.advance(12000);
+  const home = Math.hypot(slime.state.x - 1100, slime.state.y - 800);
+  assert.ok(home <= slime.def.wanderRadius, `กลับมาอยู่แถวบ้าน (ห่าง ${home.toFixed(0)})`);
+});
+
+test("มอนตายระหว่างเตือน ท่าทุบถูกยกเลิก และเกิดใหม่ที่จุดเดิมพร้อม HP เต็ม", async () => {
+  const { room } = await makeRoom(colyseus, { slimes: [{ x: 1100, y: 800 }], spawn: { x: 1050, y: 800 } });
+  const a = await join(colyseus, room, "key-cancel-a", "A");
+  const b = await join(colyseus, room, "key-cancel-b", "B");
+  const aim = { aimX: 1100, aimY: 800 };
+  // A ตีปกติ 3 จังหวะ (18+24+36) B ใช้สกิล (17+21+36) รวม 152 ตายก่อนท่าทุบลง
+  await sendAndWait(room, a, C2S.attack, { requestId: newRequestId(), kind: "basic", ...aim });
+  await sendAndWait(room, b, C2S.attack, { requestId: newRequestId(), kind: "skill", ...aim });
+  room.advance(250);
+  const slime = room.monster(SLIME)!;
+  assert.equal(slime.state.mode, "windup", "โดนแล้วเริ่มเตือนท่าทุบ");
+  const slamAt = slime.attack!.resolvesAt;
+  await sendAndWait(room, a, C2S.attack, { requestId: newRequestId(), kind: "basic", ...aim });
+  room.advance(300);
+  await sendAndWait(room, a, C2S.attack, { requestId: newRequestId(), kind: "basic", ...aim });
+  room.advance(200);
+  assert.equal(slime.state.mode, "dead");
+  assert.ok(room.now < slamAt, "ตายก่อนเวลาท่าทุบลง");
+  room.advance(600);
+  assert.equal(room.state.players.get(a.sessionId)!.hp, 100, "ท่าทุบถูกยกเลิก A ไม่โดน");
+  assert.equal(room.state.players.get(b.sessionId)!.hp, 100, "ท่าทุบถูกยกเลิก B ไม่โดน");
+  assert.ok(!a.hits.some((h) => h.targetKind === "player"), "ไม่มีผลโดนผู้เล่น");
+  room.advance(8000);
+  assert.equal(slime.state.mode, "idle");
+  assert.equal(slime.state.hp, 120);
+  assert.deepEqual([slime.state.x, slime.state.y], [1100, 800]);
+  assert.equal(slime.spawnSeq, 2, "รอบชีวิตใหม่ รหัสรางวัลจึงไม่ซ้ำกับชีวิตก่อน");
+});
+
+test("เก็บของดรอป: ได้ผลและกระเป๋าใหม่ ส่งคำขอซ้ำได้ผลเดิม คนอื่นเก็บก่อน 10 วินาทีไม่ได้", async () => {
+  const { room } = await makeRoom(colyseus, { slimes: [{ x: 1060, y: 800 }], spawn: { x: 1000, y: 800 } });
+  const a = await join(colyseus, room, "key-pickup-a", "A");
+  const b = await join(colyseus, room, "key-pickup-b", "B");
+  await until(() => a.inventories.length === 1, "ได้กระเป๋าตอนเข้าห้อง");
+  for (let i = 0; i < 5; i++) await basicHit(room, a);
+  await until(() => room.state.drops.size === 2, "มีของดรอป 2 ชิ้น");
+  const me = room.state.players.get(a.sessionId)!;
+  const [near, far] = [...room.state.drops.values()].sort(
+    (d1, d2) => Math.hypot(d1.x - me.x, d1.y - me.y) - Math.hypot(d2.x - me.x, d2.y - me.y),
+  );
+
+  await sendAndWait(room, b, C2S.pickup, { requestId: "b-pick", dropId: far!.id });
+  await until(() => b.pickups.length === 1, "B ได้ผล");
+  assert.deepEqual([b.pickups[0]!.ok, b.pickups[0]!.reason], [false, "not-yet-yours"]);
+
+  await sendAndWait(room, a, C2S.pickup, { requestId: "a-pick", dropId: near!.id });
+  await until(() => a.pickups.length === 1 && a.inventories.length === 2, "A ได้ผลและกระเป๋าใหม่");
+  assert.equal(a.pickups[0]!.ok, true);
+  assert.equal(a.inventories[1]!.stacks.length, 1);
+  await sendAndWait(room, a, C2S.pickup, { requestId: "a-pick", dropId: near!.id });
+  await until(() => a.pickups.length === 2, "ได้ผลของคำขอซ้ำ");
+  assert.deepEqual(a.pickups[1], a.pickups[0], "คำขอเดิมได้ผลเดิม");
+  const bag = await services.save.getInventory(me.id);
+  assert.equal(bag.length, 1, "ของในกระเป๋าไม่ซ้ำ");
+  await until(() => a.state.drops.size === 1, "ของที่เก็บแล้วหายจากพื้นในทุกเครื่อง");
+
+  await sendAndWait(room, a, C2S.pickup, { requestId: "ghost", dropId: "not-in-this-room" });
+  await until(() => a.pickups.length === 3, "ได้ผลของชิ้นที่ไม่มี");
+  assert.equal(a.pickups[2]!.reason, "not-found");
+});

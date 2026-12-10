@@ -1,62 +1,701 @@
-// ห้องแมพทุ่งล่า ฐานเริ่มต้นจากหัวหน้า: เข้าห้อง เดิน และออกจากห้องเท่านั้น
-// ลูกทีม ก เป็นเจ้าของไฟล์นี้ต่อจากนี้ และเพิ่มมอน การต่อสู้ EXP และการต่อใหม่
-import { Room, type Client } from "colyseus";
+// ห้องแมพทุ่งล่า วง 1 · เจ้าของไฟล์: ลูกทีม ก (ต่อจากฐานของหัวหน้า)
+// เซิร์ฟเวอร์ตัดสินทุกอย่าง: การเดิน การโดน ดาเมจ EXP เลเวล ของดรอป และการเก็บของ
+// เวลาทุกค่าเป็นมิลลิวินาทีตามนาฬิกาเซิร์ฟเวอร์ (state.serverTime) ตารางท่าและตัวเลขอยู่ใน @upclass/shared/data
+// ระบบบันทึกและของบนพื้นเป็นของลูกทีม ข ห้องนี้เรียกผ่าน getServices() เท่านั้น
+
+import { ErrorCode, Room, ServerError, type Client, type Deferred } from "colyseus";
 import {
   C2S,
   FIRST_MAP,
+  S2C,
   SERVER_TICK_MS,
-  type InputMessage,
-  type JoinOptions,
+  type ActionEvent,
+  type AreaShape,
+  type AttackMessage,
+  type HitEvent,
+  type InventorySnapshot,
+  type PickupResult,
+  type PlayerProgress,
+  type RejectedEvent,
+  type RewardEvent,
 } from "@upclass/shared";
-import { FieldState, PlayerState } from "./state.ts";
+import type { MoveBeat, MoveDef } from "@upclass/shared/data/moves.ts";
+import { PLAYER } from "@upclass/shared/data/player.ts";
+import { expToNextLevel, playerMaxHp } from "@upclass/shared/data/progression.ts";
+import { SLIME_LEAF } from "@upclass/shared/data/slime.ts";
+import { WARRIOR_BASIC_COMBO, WARRIOR_COMBAT, WARRIOR_SKILL1, WARRIOR_SKILLS } from "@upclass/shared/data/warrior.ts";
+import {
+  nextComboIndex,
+  pickLockTarget,
+  rollDrops,
+  rollPlayerDamage,
+  splitExpByDamage,
+  topDamagePlayer,
+  type AttackRejectReason,
+} from "@upclass/shared/rules/combat.ts";
+import { angleTo, clamp, distance, isInArea, type Point } from "@upclass/shared/rules/geometry.ts";
+import { applyExpGain } from "@upclass/shared/rules/progression.ts";
+import { randomBetween, type Rng } from "@upclass/shared/rules/random.ts";
+import { getServices } from "../services.ts";
+import { currentFieldRoomConfig, type FieldRoomConfig } from "./config.ts";
+import { MonsterBrain, layoutSpawns, type MonsterHost, type PendingAttack } from "./monsters.ts";
+import { DropState, FieldState, PlayerState } from "./state.ts";
+import { checkJoinOptions, parseAttack, parseInput, parsePickup, RequestMemory } from "./validate.ts";
 
-/** ความเร็วเดิน พิกเซลต่อวินาที (ทดลอง) */
-const WALK_SPEED = 220;
+/** ลบของหมดเวลาและซิงก์ของบนพื้นทุกเท่านี้ · ทดลอง */
+const LOOT_SWEEP_MS = 1000;
 
-const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+/** ข้อมูลของผู้เล่น 1 คนที่อยู่ฝั่งเซิร์ฟเวอร์เท่านั้น */
+interface PlayerRuntime {
+  sessionId: string;
+  playerId: string;
+  state: PlayerState;
+  move: Point;
+  /** ท่าปัจจุบันจบเวลานี้ ก่อนหน้านั้นเริ่มท่าใหม่ไม่ได้ */
+  actionEndsAt: number;
+  comboIndex: number | null;
+  comboEndsAt: number;
+  skillReadyAt: Map<string, number>;
+  /** คำขอที่กดก่อนท่าเดิมจบไม่เกิน inputBufferMs เริ่มทันทีที่ท่าเดิมจบ */
+  buffered: AttackMessage | null;
+  requests: RequestMemory;
+  lastDamagedAt: number;
+  respawnAt: number;
+  regenCarry: number;
+  reconnection: Deferred<Client> | null;
+  /** บันทึกรางวัลต่อคิวทีละรายการ ค่าที่บันทึกจึงเรียงตามลำดับเสมอ */
+  saves: Promise<unknown>;
+}
 
-export class FieldRoom extends Room<{ state: FieldState }> {
+/** จังหวะโดนของผู้เล่นที่รอถึงเวลา */
+interface PendingHit {
+  at: number;
+  actionId: string;
+  hitIndex: number;
+  sessionId: string;
+  move: MoveDef;
+  beat: MoveBeat;
+  /** ตีปกติ: เป้าที่ล็อกไว้ */
+  targetId?: string;
+  /** สกิลกวาด: มุมที่ล็อกไว้ตอนเริ่มท่า */
+  angle: number;
+}
+
+const requestIdOf = (raw: unknown): string | undefined =>
+  typeof raw === "object" && raw !== null && typeof (raw as { requestId?: unknown }).requestId === "string"
+    ? (raw as { requestId: string }).requestId.slice(0, 64)
+    : undefined;
+
+export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHost {
   override state = new FieldState();
-  private moveIntent = new Map<string, { x: number; y: number }>();
+  /** เวลาเซิร์ฟเวอร์ล่าสุดที่ห้องใช้ตัดสิน */
+  now = 0;
+  rng: Rng = Math.random;
+  private cfg: FieldRoomConfig = currentFieldRoomConfig();
+  private readonly runtimes = new Map<string, PlayerRuntime>();
+  private readonly monsterBrains = new Map<string, MonsterBrain>();
+  private pendingHits: PendingHit[] = [];
+  private actionSeq = 0;
+  private nextLootSweepAt = 0;
+  /** ของที่ห้องนี้สร้าง (ระบบของเป็นของทั้งเซิร์ฟเวอร์ จึงกรองเฉพาะของห้องนี้) */
+  private readonly spawnedDrops = new Set<string>();
+  private readonly visibleDrops = new Set<string>();
 
   override messages = {
-    [C2S.input]: (client: Client, msg: InputMessage) => {
-      const x = clamp(Number(msg?.moveX) || 0, -1, 1);
-      const y = clamp(Number(msg?.moveY) || 0, -1, 1);
-      this.moveIntent.set(client.sessionId, { x, y });
-    },
+    [C2S.input]: (client: Client, msg: unknown) => this.handleInput(client, msg),
+    [C2S.attack]: (client: Client, msg: unknown) => this.handleAttack(client, msg),
+    [C2S.pickup]: (client: Client, msg: unknown) => this.handlePickup(client, msg),
   };
 
+  // ---------- วงจรชีวิตห้อง ----------
+
   override onCreate() {
+    this.cfg = currentFieldRoomConfig();
+    this.rng = this.cfg.random;
+    this.now = this.readClock();
     this.state.mapId = FIRST_MAP.id;
-    this.setTimestep((dtMs) => this.tick(dtMs), SERVER_TICK_MS);
+    this.state.serverTime = this.now;
+    const homes = this.cfg.slimeSpawns ?? layoutSpawns(this.cfg.slimeCount, this.rng);
+    homes.forEach((home, i) => {
+      const brain = new MonsterBrain(`slime-${i + 1}`, SLIME_LEAF, home, this);
+      this.monsterBrains.set(brain.id, brain);
+      this.state.monsters.set(brain.id, brain.state);
+    });
+    if (!this.cfg.manualClock) this.setFixedTimestep((ctx) => this.step(ctx.dtMs), 1000 / SERVER_TICK_MS);
   }
 
-  override onJoin(client: Client, options: JoinOptions) {
-    const p = new PlayerState();
-    p.id = client.sessionId;
-    p.name = String(options?.name ?? "Hunter").slice(0, 16);
-    p.x = FIRST_MAP.width / 2 + (Math.random() - 0.5) * 200;
-    p.y = FIRST_MAP.height / 2 + (Math.random() - 0.5) * 200;
-    this.state.players.set(client.sessionId, p);
+  /** ตรวจตัวเลือกและโหลดตัวละครก่อนให้ที่นั่ง ผลเก็บใน client.auth */
+  override async onAuth(_client: Client, options: unknown): Promise<PlayerProgress> {
+    const check = checkJoinOptions(options);
+    if (!check.ok) throw new ServerError(ErrorCode.AUTH_FAILED, check.reason);
+    return getServices().save.loadOrCreatePlayer(check.value.playerKey, check.value.name);
   }
 
+  override async onJoin(client: Client) {
+    const progress = client.auth as PlayerProgress;
+    this.now = this.readClock();
+    const existing = this.runtimeByPlayerId(progress.playerId);
+    let rt: PlayerRuntime;
+    if (existing) {
+      // ตัวละครเดียวกันเล่นสองที่พร้อมกันไม่ได้ เพราะ EXP จะคำนวณจากค่าเก่าแล้วทับกัน
+      if (!existing.state.disconnected) throw new ServerError(ErrorCode.APPLICATION_ERROR, "already-playing");
+      // หลุดแล้วเปิดหน้าเกมใหม่ (ไม่มีรหัสต่อใหม่) ภายในเวลารอ: รับสถานะเดิมมาทั้งหมด
+      rt = this.takeOver(existing, client.sessionId);
+    } else {
+      rt = this.createRuntime(client.sessionId, progress);
+    }
+    this.runtimes.set(rt.sessionId, rt);
+    this.state.players.set(rt.sessionId, rt.state);
+    await this.sendInventory(client, rt.playerId);
+  }
+
+  override onDrop(client: Client) {
+    const rt = this.runtimes.get(client.sessionId);
+    if (!rt) return;
+    rt.state.disconnected = true;
+    rt.move = { x: 0, y: 0 };
+    rt.buffered = null;
+    for (const m of this.monsterBrains.values()) m.forget(rt.sessionId);
+    rt.reconnection = this.allowReconnection(client, this.cfg.reconnectWindowSeconds);
+  }
+
+  override async onReconnect(client: Client) {
+    const rt = this.runtimes.get(client.sessionId);
+    if (!rt) return;
+    rt.state.disconnected = false;
+    rt.reconnection = null;
+    await this.sendInventory(client, rt.playerId);
+  }
+
+  /** ออกเอง หรือหลุดแล้วไม่กลับภายในเวลารอ: นำตัวละครออกจากห้อง (ความคืบหน้าบันทึกไว้แล้ว) */
   override onLeave(client: Client) {
-    this.state.players.delete(client.sessionId);
-    this.moveIntent.delete(client.sessionId);
+    const rt = this.runtimes.get(client.sessionId);
+    if (!rt) return;
+    this.removeRuntime(rt);
   }
 
-  private tick(dtMs: number) {
+  /** ทดสอบเท่านั้น: เดินเวลาทีละ SERVER_TICK_MS เมื่อตั้ง manualClock */
+  advance(ms: number) {
+    const clock = this.cfg.manualClock;
+    if (!clock) throw new Error("advance() ใช้ได้เมื่อตั้ง manualClock เท่านั้น");
+    const steps = Math.max(1, Math.round(ms / SERVER_TICK_MS));
+    for (let i = 0; i < steps; i++) {
+      clock.t += SERVER_TICK_MS;
+      this.step(SERVER_TICK_MS);
+    }
+  }
+
+  /** ทดสอบเท่านั้น: รอให้การบันทึกรางวัลที่ค้างของผู้เล่นทุกคนเสร็จ */
+  async settleSaves() {
+    await Promise.all([...this.runtimes.values()].map((rt) => rt.saves));
+  }
+
+  monster(id: string): MonsterBrain | undefined {
+    return this.monsterBrains.get(id);
+  }
+
+  // ---------- ผู้เล่นเข้า ออก และรับช่วงตัวละคร ----------
+
+  private readClock(): number {
+    return this.cfg.manualClock ? this.cfg.manualClock.t : Date.now();
+  }
+
+  private spawnPoint(): Point {
+    const { playerSpawn: s, playerSpawnJitter: j } = this.cfg;
+    return {
+      x: clamp(s.x + randomBetween(this.rng, -j, j), 0, FIRST_MAP.width),
+      y: clamp(s.y + randomBetween(this.rng, -j, j), 0, FIRST_MAP.height),
+    };
+  }
+
+  private createRuntime(sessionId: string, progress: PlayerProgress): PlayerRuntime {
+    const st = new PlayerState();
+    st.id = progress.playerId;
+    st.name = progress.name;
+    st.level = progress.level;
+    st.exp = progress.exp;
+    st.expToNext = expToNextLevel(progress.level);
+    st.maxHp = playerMaxHp(progress.level);
+    st.hp = st.maxHp;
+    const at = this.spawnPoint();
+    st.x = at.x;
+    st.y = at.y;
+    return {
+      sessionId,
+      playerId: progress.playerId,
+      state: st,
+      move: { x: 0, y: 0 },
+      actionEndsAt: 0,
+      comboIndex: null,
+      comboEndsAt: 0,
+      skillReadyAt: new Map(),
+      buffered: null,
+      requests: new RequestMemory(),
+      lastDamagedAt: 0,
+      respawnAt: 0,
+      regenCarry: 0,
+      reconnection: null,
+      saves: Promise.resolve(),
+    };
+  }
+
+  private takeOver(old: PlayerRuntime, sessionId: string): PlayerRuntime {
+    const st = new PlayerState();
+    const o = old.state;
+    st.id = o.id;
+    st.name = o.name;
+    st.x = o.x;
+    st.y = o.y;
+    st.facing = o.facing;
+    st.hp = o.hp;
+    st.maxHp = o.maxHp;
+    st.level = o.level;
+    st.exp = o.exp;
+    st.expToNext = o.expToNext;
+    const pending = old.reconnection;
+    this.removeRuntime(old);
+    // ปิดที่นั่งรอต่อใหม่ของตัวเก่า ห้องจะเรียก onLeave ของตัวเก่า ซึ่งไม่มีอะไรให้ลบแล้ว
+    pending?.reject(new Error("taken-over"));
+    return { ...old, sessionId, state: st, move: { x: 0, y: 0 }, buffered: null, reconnection: null };
+  }
+
+  private removeRuntime(rt: PlayerRuntime) {
+    this.runtimes.delete(rt.sessionId);
+    this.state.players.delete(rt.sessionId);
+    this.pendingHits = this.pendingHits.filter((h) => h.sessionId !== rt.sessionId);
+    for (const m of this.monsterBrains.values()) m.forget(rt.sessionId);
+  }
+
+  private runtimeByPlayerId(playerId: string): PlayerRuntime | undefined {
+    for (const rt of this.runtimes.values()) if (rt.playerId === playerId) return rt;
+    return undefined;
+  }
+
+  private async sendInventory(client: Client, playerId: string) {
+    try {
+      const stacks = await getServices().save.getInventory(playerId);
+      client.send(S2C.inventory, { stacks } satisfies InventorySnapshot);
+    } catch (err) {
+      console.error("[FieldRoom] อ่านกระเป๋าไม่สำเร็จ", err);
+    }
+  }
+
+  private sendToPlayer(playerId: string, type: string, payload: unknown) {
+    const rt = this.runtimeByPlayerId(playerId);
+    if (!rt || rt.state.disconnected) return;
+    this.clients.getById(rt.sessionId)?.send(type, payload);
+  }
+
+  private reject(client: Client, requestId: string | undefined, reason: AttackRejectReason | string) {
+    const event: RejectedEvent = { reason };
+    if (requestId !== undefined) event.requestId = requestId;
+    client.send(S2C.rejected, event);
+  }
+
+  // ---------- ข้อความจากเครื่องผู้เล่น ----------
+
+  private handleInput(client: Client, raw: unknown) {
+    const rt = this.runtimes.get(client.sessionId);
+    const msg = parseInput(raw);
+    // เก็บทิศไว้แม้ตายอยู่ ฟื้นแล้วเดินต่อได้ทันทีถ้ายังกดค้าง (เครื่องผู้เล่นส่งเฉพาะตอนทิศเปลี่ยน)
+    if (!rt || !msg || rt.state.disconnected) return;
+    rt.move = { x: msg.moveX, y: msg.moveY };
+  }
+
+  private handleAttack(client: Client, raw: unknown) {
+    const rt = this.runtimes.get(client.sessionId);
+    if (!rt) return;
+    this.now = this.readClock();
+    const msg = parseAttack(raw);
+    if (!msg) return this.reject(client, requestIdOf(raw), "bad-request");
+    // requestId เดิมไม่ทำซ้ำ ไม่ตอบซ้ำ (ส่งซ้ำเพราะเน็ตไม่ดีแล้วต้องไม่ได้ตีสองครั้ง)
+    if (!rt.requests.remember(msg.requestId)) return;
+    if (rt.state.hp <= 0) return this.reject(client, msg.requestId, "dead");
+    if (msg.kind === "skill" && !WARRIOR_SKILLS[msg.skillId ?? WARRIOR_SKILL1.moveId])
+      return this.reject(client, msg.requestId, "unknown-skill");
+
+    this.flushBuffered(rt);
+    const readyAt = this.readyAt(rt, msg);
+    if (!rt.buffered && this.now >= readyAt) return this.startAttack(rt, msg, this.now);
+    if (!rt.buffered && readyAt - this.now <= WARRIOR_COMBAT.inputBufferMs) {
+      rt.buffered = msg;
+      return;
+    }
+    const skillId = msg.skillId ?? WARRIOR_SKILL1.moveId;
+    const onCooldown = msg.kind === "skill" && this.now < (rt.skillReadyAt.get(skillId) ?? 0);
+    this.reject(client, msg.requestId, onCooldown ? "cooldown" : "busy");
+  }
+
+  private async handlePickup(client: Client, raw: unknown) {
+    const rt = this.runtimes.get(client.sessionId);
+    if (!rt) return;
+    const msg = parsePickup(raw);
+    if (!msg) return this.reject(client, requestIdOf(raw), "bad-request");
+    if (rt.state.hp <= 0) return this.reject(client, msg.requestId, "dead");
+    if (!this.spawnedDrops.has(msg.dropId)) {
+      const notHere: PickupResult = { requestId: msg.requestId, dropId: msg.dropId, ok: false, reason: "not-found" };
+      client.send(S2C.pickupResult, notHere);
+      return;
+    }
+    const { loot } = getServices();
+    try {
+      const result = await loot.pickup({
+        requestId: msg.requestId,
+        playerId: rt.playerId,
+        playerX: rt.state.x,
+        playerY: rt.state.y,
+        dropId: msg.dropId,
+        now: this.readClock(),
+      });
+      client.send(S2C.pickupResult, result);
+      if (result.ok) await this.sendInventory(client, rt.playerId);
+    } catch (err) {
+      console.error("[FieldRoom] เก็บของไม่สำเร็จ", err);
+      this.reject(client, msg.requestId, "pickup-failed");
+    }
+    this.syncDrops();
+  }
+
+  // ---------- โจมตีของผู้เล่น ----------
+
+  private readyAt(rt: PlayerRuntime, msg: AttackMessage): number {
+    if (msg.kind !== "skill") return rt.actionEndsAt;
+    return Math.max(rt.actionEndsAt, rt.skillReadyAt.get(msg.skillId ?? WARRIOR_SKILL1.moveId) ?? 0);
+  }
+
+  private flushBuffered(rt: PlayerRuntime) {
+    const msg = rt.buffered;
+    if (!msg) return;
+    if (rt.state.hp <= 0 || rt.state.disconnected) {
+      rt.buffered = null;
+      return;
+    }
+    const readyAt = this.readyAt(rt, msg);
+    if (this.now < readyAt) return;
+    rt.buffered = null;
+    // เริ่มตรงเวลาที่ท่าเดิมจบ จังหวะคอมโบจึงตรงตามตาราง แม้รอบคำนวณจะช้ากว่านิดหน่อย
+    this.startAttack(rt, msg, readyAt);
+  }
+
+  private startAttack(rt: PlayerRuntime, msg: AttackMessage, startAt: number) {
+    const p = rt.state;
+    const aim = { x: msg.aimX, y: msg.aimY };
+    const aimAngle = distance(p, aim) < 1 ? p.facing : angleTo(p, aim);
+    const actionId = this.newActionId();
+    const event: ActionEvent = {
+      actionId,
+      actorId: rt.sessionId,
+      actorKind: "player",
+      moveId: "",
+      startedAt: startAt,
+      resolvesAt: startAt,
+      requestId: msg.requestId,
+    };
+
+    if (msg.kind === "basic") {
+      const index = nextComboIndex({
+        lastIndex: rt.comboIndex,
+        lastEndsAt: rt.comboEndsAt,
+        now: startAt,
+        stageCount: WARRIOR_BASIC_COMBO.length,
+        windowMs: WARRIOR_COMBAT.comboWindowMs,
+      });
+      const move = WARRIOR_BASIC_COMBO[index]!;
+      const beat = move.beats[0]!;
+      const alive = [...this.monsterBrains.values()].filter((m) => m.alive).map((m) => m.state);
+      const target = pickLockTarget(p, aim, alive, beat.reach, msg.targetId, WARRIOR_COMBAT.reachTolerance);
+      p.facing = target ? angleTo(p, target) : aimAngle;
+      rt.comboIndex = index;
+      rt.comboEndsAt = startAt + move.durationMs;
+      rt.actionEndsAt = startAt + move.durationMs;
+      event.moveId = move.moveId;
+      event.comboIndex = index;
+      event.resolvesAt = startAt + beat.atMs;
+      // ไม่มีมอนในระยะ: ยังฟันได้ (ฟันวืด) แต่ไม่มีจังหวะโดนให้ตัดสิน
+      if (target) {
+        event.targetId = target.id;
+        this.pendingHits.push({ at: event.resolvesAt, actionId, hitIndex: 0, sessionId: rt.sessionId, move, beat, targetId: target.id, angle: p.facing });
+      }
+    } else {
+      const move = WARRIOR_SKILLS[msg.skillId ?? WARRIOR_SKILL1.moveId]!;
+      p.facing = aimAngle;
+      rt.comboIndex = null;
+      rt.actionEndsAt = startAt + move.durationMs;
+      rt.skillReadyAt.set(move.moveId, startAt + move.cooldownMs);
+      event.moveId = move.moveId;
+      event.resolvesAt = startAt + (move.beats[0]?.atMs ?? 0);
+      move.beats.forEach((beat, hitIndex) =>
+        this.pendingHits.push({ at: startAt + beat.atMs, actionId, hitIndex, sessionId: rt.sessionId, move, beat, angle: aimAngle }),
+      );
+    }
+    this.broadcast(S2C.action, event);
+  }
+
+  private resolveDueHits() {
+    if (this.pendingHits.length === 0) return;
+    const due: PendingHit[] = [];
+    const later: PendingHit[] = [];
+    for (const h of this.pendingHits) (h.at <= this.now ? due : later).push(h);
+    if (due.length === 0) return;
+    this.pendingHits = later;
+    due.sort((a, b) => a.at - b.at || a.hitIndex - b.hitIndex);
+    for (const h of due) this.resolveHit(h);
+  }
+
+  private resolveHit(h: PendingHit) {
+    const rt = this.runtimes.get(h.sessionId);
+    if (!rt || rt.state.hp <= 0) return;
+    const p = rt.state;
+    if (h.move.targeting === "lock") {
+      const m = h.targetId ? this.monsterBrains.get(h.targetId) : undefined;
+      // เป้าต้องยังอยู่ในระยะตอนถึงจังหวะโดน ไม่อย่างนั้นฟันวืด
+      if (!m || !m.alive || distance(p, m.state) > h.beat.reach + WARRIOR_COMBAT.reachTolerance) return;
+      this.hitMonster(rt, m, h);
+      return;
+    }
+    const area: AreaShape = { shape: "cone", x: p.x, y: p.y, radius: h.beat.reach, angle: h.angle, spread: h.move.spread ?? Math.PI / 2 };
+    const inside = [...this.monsterBrains.values()]
+      .filter((m) => m.alive && isInArea(area, m.state.x, m.state.y, m.def.bodyRadius))
+      .sort((a, b) => distance(p, a.state) - distance(p, b.state))
+      .slice(0, WARRIOR_COMBAT.maxTargetsPerBeat);
+    for (const m of inside) if (m.alive) this.hitMonster(rt, m, h);
+  }
+
+  private hitMonster(rt: PlayerRuntime, m: MonsterBrain, h: PendingHit) {
+    const roll = rollPlayerDamage({
+      baseDamage: h.beat.damage,
+      level: rt.state.level,
+      rng: this.rng,
+      criticalChance: WARRIOR_COMBAT.criticalChance,
+      criticalMultiplier: WARRIOR_COMBAT.criticalMultiplier,
+    });
+    const dealt = Math.min(roll.damage, m.state.hp);
+    m.state.hp -= dealt;
+    m.onDamaged(rt.playerId, rt.sessionId, dealt, rt.state, h.beat.push);
+    const killed = m.state.hp <= 0;
+    const hit: HitEvent = {
+      actionId: h.actionId,
+      hitIndex: h.hitIndex,
+      targetId: m.id,
+      targetKind: "monster",
+      damage: dealt,
+      critical: roll.critical,
+      hpAfter: m.state.hp,
+      killed,
+    };
+    this.broadcast(S2C.hit, hit);
+    if (killed) this.onMonsterKilled(m);
+  }
+
+  // ---------- มอนตาย: EXP และของดรอป ----------
+
+  private onMonsterKilled(m: MonsterBrain) {
+    const shares = [...m.damageBy].map(([playerId, damage]) => ({ playerId, damage }));
+    const life = m.spawnSeq;
+    const at = { x: m.state.x, y: m.state.y };
+    m.die(this.now);
+
+    // กติกาทดลอง: แบ่ง EXP ตามสัดส่วนดาเมจ คนที่ออกจากห้องไปแล้วไม่ได้ส่วนของตัวเอง
+    for (const row of splitExpByDamage(m.def.exp, shares)) {
+      if (row.exp <= 0) continue;
+      const rt = this.runtimeByPlayerId(row.playerId);
+      if (rt) this.grantKillExp(rt, m.id, `${m.id}:${life}:${row.playerId}`, row.exp);
+    }
+
+    const drops = rollDrops(m.def.drops, this.rng);
+    if (drops.length > 0) {
+      const records = getServices().loot.spawnDrops({
+        monsterId: m.id,
+        x: at.x,
+        y: at.y,
+        topDamagePlayerId: topDamagePlayer(shares),
+        drops,
+        now: this.now,
+      });
+      for (const r of records) this.spawnedDrops.add(r.dropId);
+      this.syncDrops();
+    }
+  }
+
+  private grantKillExp(rt: PlayerRuntime, monsterId: string, rewardId: string, gained: number) {
+    const p = rt.state;
+    const r = applyExpGain(p.level, p.exp, gained);
+    p.level = r.level;
+    p.exp = r.exp;
+    p.expToNext = r.expToNext;
+    if (r.leveledUp) {
+      p.maxHp = playerMaxHp(r.level);
+      if (p.hp > 0) p.hp = p.maxHp;
+    }
+    const reward: RewardEvent = {
+      playerId: rt.playerId,
+      monsterId,
+      expGained: gained,
+      level: r.level,
+      exp: r.exp,
+      expToNext: r.expToNext,
+      leveledUp: r.leveledUp,
+    };
+    const { save } = getServices();
+    const playerId = rt.playerId;
+    rt.saves = rt.saves
+      .then(() => save.applyKillReward({ rewardId, playerId, expGained: gained, newLevel: r.level, newExp: r.exp }))
+      .then(() => this.sendToPlayer(playerId, S2C.reward, reward))
+      .catch((err) => console.error(`[FieldRoom] บันทึกรางวัล ${rewardId} ไม่สำเร็จ`, err));
+  }
+
+  // ---------- ของบนพื้น ----------
+
+  private syncDrops() {
+    const { loot } = getServices();
+    const live = new Set<string>();
+    for (const d of loot.listDrops()) {
+      if (!this.spawnedDrops.has(d.dropId)) continue;
+      live.add(d.dropId);
+      let s = this.state.drops.get(d.dropId);
+      if (!s) {
+        s = new DropState();
+        s.id = d.dropId;
+        s.itemTypeId = d.itemTypeId;
+        s.qty = d.qty;
+        s.x = d.x;
+        s.y = d.y;
+        s.priorityOwnerId = d.priorityOwnerId ?? "";
+        s.priorityUntil = d.priorityUntil;
+        this.state.drops.set(d.dropId, s);
+        this.visibleDrops.add(d.dropId);
+        continue;
+      }
+      if (s.qty !== d.qty) s.qty = d.qty;
+      if (s.x !== d.x) s.x = d.x;
+      if (s.y !== d.y) s.y = d.y;
+      const owner = d.priorityOwnerId ?? "";
+      if (s.priorityOwnerId !== owner) s.priorityOwnerId = owner;
+      if (s.priorityUntil !== d.priorityUntil) s.priorityUntil = d.priorityUntil;
+    }
+    for (const id of [...this.visibleDrops]) {
+      if (live.has(id)) continue;
+      this.visibleDrops.delete(id);
+      this.state.drops.delete(id);
+    }
+  }
+
+  // ---------- รอบคำนวณ ----------
+
+  /** 1 รอบคำนวณ ห้องเรียกเองทุก SERVER_TICK_MS (หรือทดสอบเรียกผ่าน advance) */
+  private step(dtMs: number) {
+    this.now = this.readClock();
+    this.state.serverTime = this.now;
     const dt = dtMs / 1000;
-    this.state.serverTime = Date.now();
-    for (const [id, intent] of this.moveIntent) {
-      const p = this.state.players.get(id);
-      if (!p) continue;
-      const len = Math.hypot(intent.x, intent.y);
-      if (len === 0) continue;
-      p.x = clamp(p.x + (intent.x / len) * WALK_SPEED * dt, 0, FIRST_MAP.width);
-      p.y = clamp(p.y + (intent.y / len) * WALK_SPEED * dt, 0, FIRST_MAP.height);
-      p.facing = Math.atan2(intent.y, intent.x);
+    for (const rt of this.runtimes.values()) {
+      this.flushBuffered(rt);
+      this.updatePlayer(rt, dt);
+    }
+    this.resolveDueHits();
+    for (const m of this.monsterBrains.values()) m.update(this, dt);
+    if (this.now >= this.nextLootSweepAt) {
+      this.nextLootSweepAt = this.now + LOOT_SWEEP_MS;
+      getServices().loot.expire(this.now);
+      this.syncDrops();
+    }
+  }
+
+  private updatePlayer(rt: PlayerRuntime, dt: number) {
+    const p = rt.state;
+    if (p.hp <= 0) {
+      if (rt.respawnAt > 0 && this.now >= rt.respawnAt) this.respawnPlayer(rt);
+      return;
+    }
+    if (p.disconnected) return;
+
+    const len = Math.hypot(rt.move.x, rt.move.y);
+    if (len > 0) {
+      const attacking = this.now < rt.actionEndsAt;
+      const speed = PLAYER.walkSpeed * (attacking ? PLAYER.attackMoveFactor : 1);
+      p.x = clamp(p.x + (rt.move.x / len) * speed * dt, 0, FIRST_MAP.width);
+      p.y = clamp(p.y + (rt.move.y / len) * speed * dt, 0, FIRST_MAP.height);
+      if (!attacking) p.facing = Math.atan2(rt.move.y, rt.move.x);
+    }
+
+    if (p.hp < p.maxHp && this.now - rt.lastDamagedAt >= PLAYER.regenDelayMs) {
+      rt.regenCarry += p.maxHp * PLAYER.regenPerSecond * dt;
+      const whole = Math.floor(rt.regenCarry);
+      if (whole > 0) {
+        rt.regenCarry -= whole;
+        p.hp = Math.min(p.maxHp, p.hp + whole);
+      }
+    }
+  }
+
+  private respawnPlayer(rt: PlayerRuntime) {
+    const p = rt.state;
+    const at = this.spawnPoint();
+    p.x = at.x;
+    p.y = at.y;
+    p.hp = p.maxHp;
+    rt.respawnAt = 0;
+    rt.lastDamagedAt = this.now;
+    rt.regenCarry = 0;
+  }
+
+  private onPlayerKilled(rt: PlayerRuntime) {
+    // วง 1 ตายไม่มีโทษ (ฮันเตอร์ฝึกหัด เลเวล 1–10) ฟื้นที่จุดเกิดหลัง PLAYER.respawnMs
+    rt.respawnAt = this.now + PLAYER.respawnMs;
+    rt.buffered = null;
+    rt.comboIndex = null;
+    this.pendingHits = this.pendingHits.filter((h) => h.sessionId !== rt.sessionId);
+    for (const m of this.monsterBrains.values()) m.forget(rt.sessionId);
+  }
+
+  // ---------- สิ่งที่สมองมอนเรียกใช้ (MonsterHost) ----------
+
+  targetablePlayer(sessionId: string): PlayerState | undefined {
+    const rt = this.runtimes.get(sessionId);
+    return rt && rt.state.hp > 0 && !rt.state.disconnected ? rt.state : undefined;
+  }
+
+  *targetablePlayers(): Iterable<[string, PlayerState]> {
+    for (const [sid, rt] of this.runtimes) if (rt.state.hp > 0 && !rt.state.disconnected) yield [sid, rt.state];
+  }
+
+  sessionOfPlayer(playerId: string): string | undefined {
+    return this.runtimeByPlayerId(playerId)?.sessionId;
+  }
+
+  newActionId(): string {
+    this.actionSeq += 1;
+    return `a${this.actionSeq}`;
+  }
+
+  broadcastAction(event: ActionEvent) {
+    this.broadcast(S2C.action, event);
+  }
+
+  /** ท่าทุบถึงเวลา: โดนเฉพาะผู้เล่นที่ยังอยู่ในวงตอนนี้ (เดินออกทันแล้วไม่โดน · เกณฑ์ข้อ 8) */
+  resolveMonsterAttack(m: MonsterBrain, attack: PendingAttack) {
+    const beat = m.def.attack.beats[0];
+    if (!beat) return;
+    for (const [sid, rt] of this.runtimes) {
+      const p = rt.state;
+      if (p.hp <= 0 || p.disconnected) continue;
+      if (!isInArea(attack.area, p.x, p.y, PLAYER.bodyRadius)) continue;
+      const dealt = Math.min(beat.damage, p.hp);
+      p.hp -= dealt;
+      rt.lastDamagedAt = this.now;
+      rt.regenCarry = 0;
+      const killed = p.hp <= 0;
+      const hit: HitEvent = {
+        actionId: attack.actionId,
+        hitIndex: 0,
+        targetId: sid,
+        targetKind: "player",
+        damage: dealt,
+        critical: false,
+        hpAfter: p.hp,
+        killed,
+      };
+      this.broadcast(S2C.hit, hit);
+      if (killed) this.onPlayerKilled(rt);
     }
   }
 }
