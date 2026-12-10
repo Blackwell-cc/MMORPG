@@ -11,8 +11,8 @@ after(async () => { await colyseus.shutdown(); });
 
 test("สองคนเข้าห้องแล้วเห็นกันและเห็นการเดิน", async () => {
   const room = await colyseus.createRoom(ROOM_FIELD, {});
-  const a = await colyseus.connectTo(room, { playerKey: "key-a", name: "A" });
-  const b = await colyseus.connectTo(room, { playerKey: "key-b", name: "B" });
+  const a = await colyseus.connectTo(room, { playerKey: "player-key-a", name: "A" });
+  const b = await colyseus.connectTo(room, { playerKey: "player-key-b", name: "B" });
   await room.waitForNextPatch();
   assert.equal(room.state.players.size, 2);
 
