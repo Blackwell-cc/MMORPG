@@ -59,16 +59,17 @@
 
 **วิธีเปิดเกมในเครื่อง**
 
-1. ติดตั้ง Node.js สาย 24 แล้วรัน `npm install` ในโฟลเดอร์โปรเจกต์
+1. ติดตั้ง Node.js สาย 24 แล้วรัน `npm install` ในโฟลเดอร์โปรเจกต์ (คำเตือน `install-scripts` ของ esbuild และ msgpackr-extract เป็นเรื่องปกติ เกมยังทำงานได้)
 2. รัน `npm run dev` เพื่อเปิดเซิร์ฟเวอร์ (พอร์ต 2567) และหน้าเกม (พอร์ต 5173) พร้อมกัน
 3. เปิด http://localhost:5173 สองแท็บ แล้วกด WASD
 4. ตรวจงาน: `npm test` และ `npm run typecheck`
+5. ข้อมูลตัวละครบันทึกที่ `packages/server/data/upclass.sqlite` (ไม่ขึ้น GitHub) ลบไฟล์นี้ถ้าอยากเริ่มใหม่ หรือตั้ง `UPCLASS_SAVE_FILE` ให้ชี้ไฟล์อื่น
 
 **ใครเป็นเจ้าของไฟล์ไหน**
 
 | ใคร | ไฟล์ |
 |---|---|
-| หัวหน้า | `package.json` ทุกไฟล์, `package-lock.json`, `tsconfig*.json`, `tools/**`, `.claude/launch.json`, `packages/shared/src/` ไฟล์ `index` `constants` `protocol` `state` `services`, `packages/shared/test/contract.test.ts`, `packages/server/src/` ไฟล์ `app` `index` `services`, `packages/server/src/testing/**`, `packages/server/test/base.test.ts`, `packages/server/test/memory-services.test.ts` |
+| หัวหน้า | `package.json` ทุกไฟล์, `package-lock.json`, `tsconfig*.json`, `tools/**`, `.claude/launch.json`, `packages/shared/src/` ไฟล์ `index` `constants` `protocol` `state` `services`, `packages/shared/test/contract.test.ts`, `packages/server/src/` ไฟล์ `app` `index` `services`, `packages/server/src/testing/**`, `packages/server/test/base.test.ts`, `packages/server/test/memory-services.test.ts`, `packages/server/test/integration/**`, `.gitignore` (เพิ่มบรรทัดเท่านั้น) |
 | ลูกทีม ก | `packages/server/src/rooms/**`, `packages/shared/src/rules/**`, `packages/shared/src/data/**`, `packages/server/test/rooms/**`, `packages/shared/test/rules/**` |
 | ลูกทีม ข | `packages/server/src/persistence/**`, `packages/server/src/loot/**`, `packages/server/test/persistence/**`, `packages/server/test/loot/**` |
 | ลูกทีม ค | `packages/client/**` ยกเว้น `package.json` และ `src/render/**` |
@@ -77,6 +78,19 @@
 - ไฟล์ภาษากลางของหัวหน้า ลูกทีมเพิ่มช่องใหม่ได้เท่านั้น ห้ามลบหรือเปลี่ยนชื่อ และต้องเขียนบอกในรายงาน
 - ติดตั้งแพ็กเกจฟรีจาก npm เพิ่มได้ในสาขาของตัวเอง แต่ต้องเขียนบอกในรายงาน หัวหน้าจัดการ `package-lock.json` ตอนรวมงาน
 - ทดสอบรันทีละไฟล์ (`--test-concurrency=1`) เพราะตัวทดสอบของ Colyseus ใช้พอร์ตเดียวกัน
+
+## ผลรอบแรกของลูกทีม [รวมงานแล้ว 11 ธันวาคม 2026]
+
+| ลูกทีม | สาขา · commit | ผลที่หัวหน้าตรวจ |
+|---|---|---|
+| ก เซิร์ฟเวอร์และการต่อสู้ | `claude/r1-server-combat-03b6f6` · `c87b0d7` | สไลม์ 9 ตัว ท่าทุบเตือน 800 มิลลิวินาที ตีปกติคอมโบ 3 จังหวะและสกิลกวาดตามตัวต้นแบบของ Codex แบ่ง EXP ตามดาเมจ เลเวล ตายแล้วฟื้น และหลุดแล้วกลับได้ เพิ่มช่อง `ActionEvent.comboIndex` ในภาษากลาง |
+| ข ของและการบันทึก | `claude/r1-items-save-e69b65` · `8e87915` | บันทึกด้วย `node:sqlite` (ลอง `@colyseus/database` แล้วติดปัญหารุ่น Drizzle และดึงแพ็กเกจที่มีช่องโหว่มาด้วย) กันเก็บของซ้ำ 3 ชั้น บันทึกแบบทำทั้งก้อนหรือไม่ทำเลย |
+| ค ตัวเกมฝั่งผู้เล่น | `claude/r1-client-e2bbd2` · `aab545b` | เดินขยับทันทีแล้วปรับตามเซิร์ฟเวอร์ คลิกตี Q สกิล วงเตือน เลขดาเมจครั้งเดียว F เก็บของ ต่อใหม่เอง ตัววัดเฟรมเรต โหมดจำลอง `?fake=1` และ `?slot=2` ไว้ทดสอบสองคน |
+
+- **หัวหน้าแก้ตอนรวมงาน:** รหัสรางวัลฆ่ามอนซ้ำกันหลังเปิดเซิร์ฟเวอร์ใหม่ ทำให้ EXP ตัวแรกหลังเปิดใหม่ไม่ถูกบันทึก (เห็น 24 แต่บันทึก 12) แก้โดยใส่รหัสห้องในรหัสรางวัล และเพิ่มการทดสอบรวมปิดเปิดเซิร์ฟเวอร์
+- **ผลรวม:** ทดสอบอัตโนมัติ 101 ข้อผ่าน ตรวจชนิดข้อมูลผ่าน และดาวน์โหลดใหม่จาก GitHub แล้วติดตั้งกับสร้างไฟล์เกมได้
+- **ค่าทดลองที่ต้องให้เจ้าของดูตอนเล่น:** สไลม์ HP 120 ให้ EXP 12, ตายแล้วฟื้นใน 3 วินาทีไม่เสีย EXP, กระเป๋าวง 1 รับได้ 200 กอง ของชนิดเดียวกันรวมกอง
+- **เรื่องที่ยังเปิด:** หลายคนตีมอนตัวเดียวแบ่ง EXP ตามดาเมจไปก่อน (ทดลอง) รอเจ้าของตัดสิน
 
 ## กติกาที่ลูกทีมทุกคนต้องทำตาม [ตกลงแล้ว จากกติกาเจ้าของและแผน 05]
 
