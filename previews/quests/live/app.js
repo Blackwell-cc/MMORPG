@@ -27,7 +27,7 @@ function say(text){clearTimeout(timer);$('output').textContent=text;timer=setTim
 let phase,count,hero,mobs,target,attack,auto,fx,walk
 const spots=[[826,385],[1040,338],[1250,455],[733,610],[960,543],[1135,655],[1360,590],[908,745]]
 function reset(){
- phase='offer';count=0;hero={x:666,y:478,dir:-1};target=attack=null;auto=false;fx=[];walk=0
+ resetJournal();phase='offer';count=0;hero={x:666,y:478,dir:-1};target=attack=null;auto=false;fx=[];walk=0
  mobs=spots.map(([x,y],id)=>({x,y,id,alive:true}));say('');dialog.close();hud()
 }
 function hud(){
@@ -35,6 +35,7 @@ function hud(){
  $('#stats').innerHTML='<h2>Aster　·　นักรบ　Lv. 12</h2><div>EXP ตัวละคร<b>'+(paid?660:420)+' / 1,000</b></div><progress max="1000" value="'+(paid?660:420)+'"></progress><div>EXP อาชีพ<b>'+(paid?310:190)+' / 500</b></div><progress max="500" value="'+(paid?310:190)+'"></progress><div>'+icon(9)+(paid?'1,398':'1,248')+' เหรียญ　'+icon(15)+(paid?21:18)+' ขวด</div>'
  $('#mark').textContent=paid?'✓':ready?'?':active?'…':'!'
  $('#track').innerHTML='<h2>'+(paid?'รับรางวัลแล้ว':ready?'พร้อมส่งภารกิจ':active?'กำลังติดตาม':'มีภารกิจใหม่')+'</h2>เปิดทางให้รถส่งยา'+(phase==='offer'?'':'<small>สไลม์ใบอ่อน　'+count+' / 8</small><progress max="8" value="'+count+'"></progress>')+'<small>'+(paid?'ดูรางวัลที่ได้รับ':active?'คลิกสไลม์ในทุ่งเพื่อโจมตี':'กดที่นี่เพื่อไปหามีนา')+'</small>'
+ syncJournal()
  $('#hint').textContent=paid?'ส่งภารกิจแล้ว · ดูรางวัลได้ที่มีนา':ready?'กลับไปหามีนาเพื่อรับรางวัล':active?'คลิกสไลม์เพื่อวิ่งเข้าโจมตี หรือเปิดล่าอัตโนมัติ':'คลิกมีนาเพื่อรับภารกิจ'
  $('#auto').hidden=!active;$('#auto').textContent=auto?'หยุดล่าอัตโนมัติ':'ล่าอัตโนมัติ';$('#auto').setAttribute('aria-pressed',auto)
  $('#targets').innerHTML=mobs.filter(m=>m.alive).map(m=>'<button aria-label="สไลม์ใบอ่อน '+(m.id+1)+'" class="mob '+(target===m?'aim':'')+'" data-id="'+m.id+'" style="left:'+(m.x-53)+'px;top:'+(m.y-93)+'px"><b>สไลม์ใบอ่อน</b></button>').join('')
@@ -52,11 +53,12 @@ document.onclick=e=>{
  const b=e.target.closest('button');if(!b)return
  if(b.hasAttribute('data-close'))dialog.close()
  if(b.id==='sound'){enabled=!enabled;b.textContent=enabled?'เสียงเปิด':'ปิดเสียงแล้ว';if(enabled){unlock();chime('talk')}else audio?.suspend()}
+ if(b.id==='book'){openBook();return}
  if(b.id==='restart'){reset();talkTo()}
  if(b.id==='mina'||b.id==='track'&&phase!=='active')visit()
  if(b.id==='action'){
-  if(phase==='ready'){phase='paid';chime('paid');talkTo();return}
-  if(phase==='offer'){phase='active';chime('accept');say('รับภารกิจแล้ว · เปิดทางให้รถส่งยา')}
+  if(phase==='ready'){phase='paid';pins.delete('medicine');guide=null;chime('paid');talkTo();return}
+  if(phase==='offer'){phase='active';pins.add('medicine');chime('accept');say('รับภารกิจแล้ว · เปิดทางให้รถส่งยา')}
   dialog.close();hud()
  }
  if(b.id==='auto'&&phase==='active'){auto=!auto;if(!auto&&!attack)target=null;hud()}
@@ -65,17 +67,17 @@ document.onclick=e=>{
   if(!attack){target=b.dataset.id!=null?mobs[+b.dataset.id]:nearest();auto=false;hud()}
  }
 }
-document.onkeydown=e=>{if(!dialog.open&&!e.repeat&&e.key.toLowerCase()==='e'){unlock();visit()}}
+document.onkeydown=e=>{if(!dialog.open&&!journal.open&&!e.repeat&&e.key.toLowerCase()==='e'){unlock();visit()}}
 function nearest(){return mobs.filter(m=>m.alive).sort((a,b)=>dist(a)-dist(b))[0]}
 function dist(m){return Math.hypot(m.x-hero.x,m.y-hero.y)}
 function hit(m,t){
  if(phase!=='active'||!m.alive)return
- m.alive=false;count++;fx.push({...m,t});chime('hit');chime('pop')
+ m.alive=false;count++;practiceKills++;if(practiceKills>=3)pins.delete('practice');fx.push({...m,t});chime('hit');chime('pop')
  if(count===8){phase='ready';auto=false;chime('ready');say('ครบ 8 ตัวแล้ว! กลับไปส่งภารกิจกับมีนา')}
  hud()
 }
 function update(t,dt){
- if(dialog.open)return
+ if(dialog.open||journal.open)return
  if(attack){if(t-attack.t>=155)hit(attack.m,t);if(t-attack.t>=395)attack=target=null;return}
  if(auto&&!target){target=nearest();hud()}
  if(!target)return
@@ -120,5 +122,5 @@ function draw(t,walking){
  }
 }
 let last=0
-function frame(t){const prev=walk;update(t,Math.min(50,t-last));last=t;draw(t,prev!==walk);requestAnimationFrame(frame)}
+function frame(t){const prev=walk;if(journal.open&&attack)attack.t+=t-last;update(t,Math.min(50,t-last));last=t;draw(t,prev!==walk);requestAnimationFrame(frame)}
 Promise.all(Object.values(sprites).map(i=>i.decode())).then(()=>{reset();talkTo();requestAnimationFrame(frame)})

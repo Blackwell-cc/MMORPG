@@ -1,6 +1,6 @@
 # MMORPG — โปรเจกต์ใหม่
 
-[เดโมรับและส่งเควส V55](previews/quests/live/README.md)
+[สมุดภารกิจ B และเดโมรับส่งเควส V57](previews/quests/live/README.md)
 
 > [เปิดเดโม Warrior V53](previews/skills/live/) · [Warrior V47 แบบ B ที่ผ่านแล้ว](previews/skills/design/README.md) · 10 ธันวาคม 2026
 

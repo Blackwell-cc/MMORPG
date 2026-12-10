@@ -1,0 +1,94 @@
+@scope (#journal){
+main{width:1270px;background:#fff2d5;border:3px solid #ceab67;outline:4px solid #172725;box-shadow:0 20px 58px #0009;border-radius:16px 7px;overflow:hidden}
+h1,h3,p{margin:0}h1{font-size:34px;line-height:1.4}small{display:block;font-size:15px;color:#646353}
+i{display:inline-block;flex:none;width:46px;height:46px;background:url(../../field-hud/icons.png) 0 0/500% 500%}
+svg{width:22px;height:22px;fill:#c58d2a;flex:none}
+header,header span,nav,.row,.filters,.search,.goal,.npc,.rewards,.rewards>div,footer,button,.bookhead,.ribbons{display:flex;align-items:center}
+header{padding:14px 24px;background:linear-gradient(#23574c,#153b37);color:#fff3d6;gap:15px;border-bottom:2px solid #ab834b}
+header b,.bookhead{font-size:29px;font-weight:bold}header span{margin-left:auto;gap:6px;color:#ffe2a4;font-size:17px}header svg,button svg{fill:#ffce63}
+em{font:32px/32px Arial;text-align:center;width:34px;color:#fff1ca}
+nav{gap:6px;background:#ecdbb7;padding:12px 23px;border-bottom:1px solid #bfa478}
+nav>*{padding:8px 25px;border-radius:8px;font-size:18px}nav b,.ribbons b{background:#1c5044;color:#fff5d5}
+section{display:grid;grid-template-columns:485px 1fr}
+aside,article{padding:24px}aside{background:#f4e6c7;border-right:1px solid #bc9f6e}article{display:flex;flex-direction:column;padding:26px 34px}
+.filters{gap:9px;margin-bottom:16px}.filters>*{border:1px solid #b8a078;background:#fff9e9;border-radius:7px;font-size:16px;padding:10px 13px}
+.search{flex:1;gap:10px;color:#746a54}.search svg{fill:none;stroke:currentColor;stroke-width:2;width:18px;height:22px}
+.row{gap:13px;padding:16px 14px;background:#fff7e4;border:1px solid #cbb58a;border-radius:9px;margin-bottom:10px;min-height:88px}
+.row strong{margin-left:auto;font-size:16px;white-space:nowrap}.row u{text-decoration:none;width:22px;text-align:center;font-size:23px;color:#806f53}
+.r0{background:#19463e;color:#fff3d1;border:2px solid #d9aa53;box-shadow:0 0 0 1px #4d5032}.r0 small{color:#cbe2d5}.r0 svg{fill:#ffcb60}
+.r2 strong{background:#d6ecd0;color:#1e613e;padding:3px 9px;border-radius:20px;font-size:14px}
+.brief small,article>small{color:#8a5517;font-weight:bold}p{color:#534c3a;margin-top:7px}
+h3{display:flex;align-items:center;gap:14px;font-size:20px;margin:21px 0 10px}h3:after{content:'';height:1px;background:#cbb383;flex:1}
+.goal{gap:19px;padding:12px 19px;background:#f4e6c6;border:1px solid #c2a574;border-radius:10px}
+.goal img{width:68px;height:68px}.goal>div{flex:1}.goal strong{float:right;color:#145941}
+.meter{height:12px;border:2px solid #413730;background:#433934;border-radius:10px;margin:7px 0;overflow:hidden}
+.meter:before{content:'';display:block;width:50%;height:100%;background:linear-gradient(#94e59a,#31ab75);border-radius:8px}
+.npc{gap:12px;margin-top:18px}.face{width:57px;height:57px;border:2px solid #b78b42;border-radius:50%;background:#244d42 url(mina.png) 42% 5%/146% auto no-repeat}
+.rewards{gap:9px;margin-bottom:24px}.rewards>div{flex:1;gap:10px;background:#fff9e9;border:1px solid #cbb187;padding:12px;border-radius:9px}
+abbr{font:bold 16px Georgia;display:grid;place-items:center;width:46px;height:46px;color:#ffe99b;background:linear-gradient(#bb7929,#743c16);border:2px solid #dfaa4b;border-radius:10px}
+.rewards>div:nth-child(2) abbr{color:white;background:linear-gradient(#a177cf,#54317f);border-color:#be99ec}
+footer{gap:11px;margin-top:auto;padding-top:18px;border-top:1px solid #c4aa78}
+a{color:#945044;font-size:16px;margin-right:auto}
+button{font:bold 18px P;padding:10px 19px;gap:8px;border-radius:9px;background:#1b5145;color:#fff1d2;border:2px solid #144135;box-shadow:0 2px #433627}
+.gold{background:linear-gradient(#ffebac,#dea044);color:#3b2916;border-color:#966524;box-shadow:inset 0 0 0 2px #ffebae,0 2px #68431b}.gold i{width:30px;height:30px}
+main{position:relative;overflow:visible;margin-top:39px;width:1330px;padding:12px;background:#553723;border:3px solid #c19b54;border-radius:21px}
+section{position:relative;grid-template-columns:47% 53%;border-radius:13px;overflow:hidden;border:2px solid #402b1d;box-shadow:0 4px #c4a272,0 7px #68482b}
+aside{background:linear-gradient(90deg,#e6cda1,#fff2d4 5%,#faedcd 89%,#bf9965);padding:25px 45px 18px 32px}
+article{background:linear-gradient(90deg,#bb9668,#fff2d4 9%,#fff1d1 96%,#e8cfa1);padding:24px 32px 24px 48px}
+.bookhead{justify-content:center;gap:14px;color:#47331e;margin-bottom:20px}
+.row:not(.r0){background:transparent;border:0;border-bottom:1px solid #c9ac7b;border-radius:0}
+.row{min-height:91px}.folio{text-align:center;color:#8a6336;margin-top:21px;font-size:16px}
+.spine{position:absolute;left:47%;top:0;height:100%;width:16px;transform:translateX(-50%);background:linear-gradient(90deg,#481e0b00,#59351f88,#42291d,#58362077,#481e0b00)}
+.spine:before{content:'';position:absolute;inset:7% -12px;background:repeating-linear-gradient(transparent 0 104px,#512e16 104px 106px,#f9da88 106px 109px,#93612d 109px 114px,#512e16 114px 116px);border-radius:6px}
+.ribbons{position:absolute;bottom:100%;left:36px;gap:8px}.ribbons>*{border:2px solid #b99355;border-bottom:0;border-radius:11px 11px 0 0;padding:12px 25px;font-size:17px}.ribbons span{background:#d6bb88;color:#46331f}
+em{position:absolute;right:4px;top:-45px;background:#183a33;border-radius:50%;border:1px solid #daba78}
+.panorama{height:110px;border-radius:8px;border:1px solid #ae8b4f;background:linear-gradient(0deg,#142b22c9,transparent 70%),url(../../field-hud/meadow.png) right 88%/115% auto;display:flex;align-items:end;padding:10px 16px;color:white;text-shadow:0 2px 3px #222;margin-bottom:15px}
+h3{margin-top:13px}.npc{margin-top:11px}.rewards>div{padding:8px}.rewards{margin-bottom:14px}
+
+}
+#book{position:absolute;right:22px;top:220px;width:352px;background:#164739;color:#ffe197;border-color:#dfb963}
+#extra{position:absolute;right:22px;top:285px;width:352px;display:grid;gap:6px}
+#extra button{font-size:16px;padding:6px}
+#survey{position:absolute;right:110px;bottom:123px;padding:5px 14px;font-size:16px}
+#beacon{position:absolute;transform:translate(-50%,-170px);background:#ffe58a;border:2px solid #4b3114;border-radius:12px;padding:6px 15px;pointer-events:none;z-index:5}
+#journal{color:#27392f}
+#journal main{display:block;height:770px}
+#journal section{width:auto;padding:0;height:100%}
+#journal aside{height:auto;min-width:0;display:flex;flex-direction:column}
+#journal article{min-width:0;overflow:auto}
+#journal .row{width:100%;text-align:left;font:500 18px P;box-shadow:none;color:#27392f}
+#journal .row.r0{color:#fff3d1}
+#journal .ribbons button{background:#d6bb88;color:#46331f;box-shadow:none}
+#journal .ribbons button[aria-pressed=true]{background:#1c5044;color:#fff5d5}
+#exitBook{position:absolute;right:0;top:-50px;padding:0;width:40px;height:40px;border-radius:50%;font-size:28px;background:#183a33;color:white}
+#journal input,#journal select{font:500 16px P;color:#35463c}
+#journal input{flex:1;min-width:0}
+#journal .folio{margin-top:auto}
+#journal .meter:before{width:var(--pct)}
+#journal .giver{display:flex;gap:12px;align-items:center;margin:12px 0 0}
+#journal .rewards>div{display:flex}
+#journal .rewards em{position:static;width:46px;height:46px;display:grid;place-items:center;padding:0;font:bold 16px Georgia;border-radius:9px;background:#96582a}
+#journal .rewards>div:nth-child(2) em{background:#653ba3}
+#journal .meter{width:100%}
+#journal .cancel{margin-right:auto;background:none;border:none;color:#944332;box-shadow:none;font-size:16px;padding:4px}
+#pin[aria-pressed=false]{background:#f5e5c5;color:#243d35}
+#pin[aria-pressed=false] svg{fill:none;stroke:#73552c;stroke-width:2}
+#journal .localmap{position:relative;aspect-ratio:16/9;background:center/100% 100% url(../../field-hud/meadow.png);border:3px solid #9b7643;border-radius:12px;margin:24px 0}
+.dot{position:absolute;transform:translate(-50%,-50%);width:22px;height:22px;border:3px solid #192c35;background:#79deff;border-radius:50%;color:white;text-shadow:0 2px 3px #000;font-weight:bold;font-size:16px;text-indent:-10px;line-height:65px;white-space:nowrap}
+.dest{background:#ffce35;line-height:0;text-indent:-25px;padding-top:0;outline:3px solid #fff4a5}
+#journal .panorama{flex:none}
+#journal .goal>div{min-width:0}
+#journal .spine{pointer-events:none}
+#journal aside{width:auto}
+#journal .rewards>div{display:grid;grid-template-columns:43px 1fr;gap:0 8px;padding:9px;white-space:nowrap}
+#journal .rewards em,#journal .rewards i{grid-row:1/3;width:41px;height:41px}
+#journal #exitBook{display:block;text-align:center;padding:0;line-height:32px}
+#journal .ribbons button{margin:0}
+#journal .goal strong{float:right}
+#journal .localmap .dot{color:white;text-shadow:1px 1px 3px black,-1px -1px 2px black}
+#journal .dot{font-weight:bold;text-shadow:0 1px 3px #111,1px 0 3px #111,-1px 0 3px #111;white-space:nowrap}
+#journal .dest{box-shadow:0 0 0 6px #db831183}
+#journal .row:not(.r0) svg{fill:#995e13}
+#journal .row[aria-current=true]{border-color:#dbac4f}
+#journal .row:hover{outline:2px solid #b58234}
+#journal .filters input:focus,#journal .filters select:focus{outline:2px solid #25705e}
