@@ -1,0 +1,27 @@
+const assert=require('node:assert/strict')
+;(async()=>{
+ const b=await require('playwright').chromium.launch({channel:'chrome'})
+ try{
+ const p=await b.newPage({offline:true,viewport:{width:1280,height:720}})
+ const errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(4000)
+ await p.goto(require('url').pathToFileURL(__dirname+'/quest.html').href)
+ await p.click('#action');await p.keyboard.press('m')
+ const text=s=>p.locator(s).innerText()
+ await p.click('#plus');assert.equal(await text('#scale'),'120%')
+ const box=await p.locator('.map').boundingBox()
+ await p.mouse.move(box.x+50,box.y+60);await p.mouse.wheel(0,-120)
+ await p.waitForFunction(()=>document.querySelector('dialog[aria-label="แผนที่พื้นที่"] div').shadowRoot.querySelector('#scale').textContent==='140%')
+ const pos=()=>p.locator('.land').evaluate(e=>e.style.transform)
+ const before=await pos();await p.mouse.down();await p.mouse.move(box.x+10,box.y+10);await p.mouse.up();assert.notEqual(await pos(),before)
+ await p.click('#home')
+ for(let i=0;i<5;i++){await p.click('#list [data-mob="'+i+'"]');assert.equal(await p.locator('.detail .item').count(),3)}
+ await p.click('#flag');await p.click('#line');await p.keyboard.press('Escape')
+ await p.setViewportSize({width:1024,height:650});await p.click('#area')
+ assert.match(await text('.detail h3'),/หมาป่า/)
+ await p.click('#world');assert.match(await text('#note'),/ออกแบบ/)
+ await p.click('#close');await p.click('#book');await p.click('[data-quest=bridge]');await p.click('#locate')
+ assert.match(await text('.detail h3'),/สะพาน/);await p.click('.detail [data-guide=bridge]')
+ assert.match(await text('#beacon'),/สะพาน/);assert.deepEqual(errors,[])
+ console.log('Map checks passed')
+ }finally{await b.close()}
+})()

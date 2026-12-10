@@ -67,7 +67,7 @@ document.onclick=e=>{
   if(!attack){target=b.dataset.id!=null?mobs[+b.dataset.id]:nearest();auto=false;hud()}
  }
 }
-document.onkeydown=e=>{if(!dialog.open&&!journal.open&&!e.repeat&&e.key.toLowerCase()==='e'){unlock();visit()}}
+document.onkeydown=e=>{if(!dialog.open&&!journal.open&&!areaMap.visible&&!e.repeat&&e.key.toLowerCase()==='e'){unlock();visit()}}
 function nearest(){return mobs.filter(m=>m.alive).sort((a,b)=>dist(a)-dist(b))[0]}
 function dist(m){return Math.hypot(m.x-hero.x,m.y-hero.y)}
 function hit(m,t){
@@ -77,7 +77,7 @@ function hit(m,t){
  hud()
 }
 function update(t,dt){
- if(dialog.open||journal.open)return
+ if(dialog.open||journal.open||areaMap.visible)return
  if(attack){if(t-attack.t>=155)hit(attack.m,t);if(t-attack.t>=395)attack=target=null;return}
  if(auto&&!target){target=nearest();hud()}
  if(!target)return
@@ -122,5 +122,5 @@ function draw(t,walking){
  }
 }
 let last=0
-function frame(t){const prev=walk;if(journal.open&&attack)attack.t+=t-last;update(t,Math.min(50,t-last));last=t;draw(t,prev!==walk);requestAnimationFrame(frame)}
+function frame(t){const prev=walk;if((journal.open||areaMap.visible)&&attack)attack.t+=t-last;update(t,Math.min(50,t-last));last=t;draw(t,prev!==walk);requestAnimationFrame(frame)}
 Promise.all(Object.values(sprites).map(i=>i.decode())).then(()=>{reset();talkTo();requestAnimationFrame(frame)})

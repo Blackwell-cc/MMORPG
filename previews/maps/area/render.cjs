@@ -1,4 +1,4 @@
-const {chromium}=require('playwright'),url=require('url').pathToFileURL;
+const url=require('url').pathToFileURL;
 const mobs=[
  ['สไลม์ใบอ่อน',10,['jelly','leaf',15],['วุ้นสไลม์','ใบอ่อน','ยา HP']],
  ['เห็ดหมวกแดง',8,['mushroom','leaf',16],['เห็ดแดง','ใบอ่อน','ยา MP']],
@@ -37,7 +37,8 @@ footer{padding:11px 23px;background:#193b34;color:#fff0d0;font-size:16px}.tools{
 .mark span,.label{background:#202d25e8;border-radius:6px;padding:1px 8px}.mark.on span{background:#ffda73;color:#352812;border:2px solid #573919}
 .label{font-size:17px}.pin{color:#ffcf50}.north{position:absolute;top:15px;right:17px;color:white;text-shadow:0 1px 4px black;text-align:center;font:bold 20px Georgia}
 `;
-(async()=>{const b=await chromium.launch({channel:'chrome',args:['--allow-file-access-from-files']});try{
+module.exports={css,mobs,face};
+if(require.main===module)(async()=>{const b=await require("playwright").chromium.launch({channel:'chrome',args:['--allow-file-access-from-files']});try{
 const p=await b.newPage({viewport:{width:1680,height:1016}});await p.goto(url(__filename).href);
 for(const z of [1,1.6]){
 const pos=(x,y)=>'left:'+((x-75)*z+75)+'%;top:'+((y-50)*z+50)+'%';
@@ -57,5 +58,6 @@ document.querySelector('#loot').innerHTML=mobs[0][2].map((k,i)=>'<div>'+item(k)+
 await Promise.all([...document.images].map(x=>x.decode()));await document.fonts.ready},{mobs,faces:mobs.map((_,i)=>face(i))});
 await p.screenshot({path:__dirname+(z===1?'/map.png':'/zoom.png')})
 }}finally{await b.close()}})()
+
 
 
