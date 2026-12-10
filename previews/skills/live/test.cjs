@@ -1,0 +1,41 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pathToFileURL}=require('node:url')
+;(async()=>{
+ const b=await chromium.launch({channel:'chrome'})
+ try{
+ const p=await b.newPage({viewport:{width:1366,height:768}})
+ p.setDefaultTimeout(3200)
+ const errors=[];p.on('pageerror',e=>{errors.push(e);console.error(e)})
+ await p.goto(pathToFileURL(process.argv[2]||'warrior.html').href)
+ const node=id=>p.locator('[data-id="'+id+'"]'),slot=i=>p.locator('[data-slot="'+i+'"]'),up=p.locator('#up')
+ await p.evaluate(()=>document.fonts.ready)
+  await p.waitForLoadState('networkidle')
+ await p.evaluate(async()=>{
+ const urls=new Set([...document.querySelector('style').textContent.matchAll(/url\((data:image[^)]+)\)/g)].map(m=>m[1]))
+ for(const src of urls){const img=new Image();img.src=src;await img.decode()}
+})
+ await p.screenshot({path:require('node:os').tmpdir()+'/warrior48.png'})
+ assert.equal(await p.locator('.node').count(),16)
+ for(const el of await p.locator('.node').all()){
+ await el.click()
+ assert.equal(await p.evaluate(()=>{let s=document.querySelector('summary');return s.scrollHeight<=s.clientHeight+1}),true,await el.textContent())
+ }
+ await node('cleave').click();assert(await up.isDisabled())
+ await node('sweep').click();await up.click()
+ assert.equal(await p.textContent('.wallet b'),'11')
+ await node('cleave').click();await up.click()
+ await node('cleave').dragTo(slot(5))
+ assert.match(await slot(5).getAttribute('title'),/ผ่าหนัก/)
+ await slot(5).dragTo(slot(2));assert.match(await slot(2).getAttribute('title'),/ผ่าหนัก/)
+ await node('steadfast').click();await slot(2).click();assert.match(await slot(2).getAttribute('title'),/ผ่าหนัก/)
+ await node('sweep').click();for(let i=3;i<10;i++)await up.click()
+ assert(await up.isDisabled());assert.equal(await p.locator('.bonus.done').count(),2)
+ await p.click('#reset');await p.click('#yes');assert.equal(await p.textContent('.wallet b'),'12')
+ await p.click('#career');await p.keyboard.press('Escape')
+ await p.keyboard.press('k');await p.click('#open')
+ await p.setViewportSize({width:1920,height:1080})
+ await node('guard').click();await up.click();await slot(5).click()
+ assert.match(await slot(5).getAttribute('title'),/ตั้งโล่/)
+ await p.screenshot({path:require('node:os').tmpdir()+'/guard48.png'})
+ await p.setViewportSize({width:390,height:844});await node('sweep').click();await up.click();assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true);assert.deepEqual(errors,[]);console.log('UI tests passed')
+ }finally{await b.close()}
+})()

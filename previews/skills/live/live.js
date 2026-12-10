@@ -1,0 +1,86 @@
+let state=fresh(),pick='sweep',timer
+const $=s=>document.querySelector(s),main=$('main'),dialog=$('dialog'),keys='Q1234567'
+const name=id=>skills[id]?.name||({dash:'พุ่งหลบ',basic:'โจมตีปกติ',hp:'ยา HP',mp:'ยา MP'})[id]||'ว่าง'
+function tell(msg){clearTimeout(timer);$('output').textContent=msg;timer=setTimeout(()=>$('output').textContent='',2700)}
+function details(){
+ const id=pick,s=skills[id],n=state.ranks[id],max=n===s.max,need=required(state,id),pass=s.kind==='passive'
+ const damage=['sweep','thrust','bash','cleave','storm','quake','edge'].includes(id)
+ const value=l=>s.base+s.step*(l-1)
+ const val=l=>l?'<b>'+value(l)+s.unit+'</b>'+(damage?' ของ ATK':''):'ยังไม่ได้เรียน'
+ const effects={edge:'เมื่อโจมตีครบ '+(n>=10?2:3)+' ครั้ง สายฟ้ากระโดดไปยังมอนใกล้เป้าหมาย '+(n>=5?2:1)+' ตัว',storm:s.effect.replace('3 ครั้ง',n>=10?'4 ครั้ง':'3 ครั้ง'),quake:s.effect.replace('4 วินาที',n>=5?'6 วินาที':'4 วินาที'),valor:s.effect.replace('10 วินาที',n>=10?'15 วินาที':'10 วินาที')}
+ const desc=id==='sweep'?'กวาดดาบเป็นมุม '+(n>=5?160:120)+'° ด้านหน้า สร้าง<b>ความเสียหายกายภาพ</b><br>โดนศัตรูทุกตัวในระยะ ตัวละ 1 ครั้ง':effects[id]||s.effect
+ const time={sweep:.2,thrust:.15,bash:.15,cleave:.35,guard:.1,rally:.2,quake:.3,storm:.25,valor:.2}
+ const children=Object.values(skills).filter(k=>k.need?.[0]===id)
+ const routes=[...(s.need?[s.need[0]]:[]),id,...children.map(k=>k.id)]
+ const hint=need|| (max?'ถึงระดับสูงสุดแล้ว':!state.points?'แต้มหมดแล้ว · เริ่มใหม่เพื่อทดลองสายอื่น':'')
+ const lv=n||1
+ return '<div class="identity">'+icon(id,68)+'<div><small>'+group[across.findIndex(row=>row.some(([k])=>k===id))][0]+'　<span class="pill '+s.kind+'">'+category(id)+'</span></small><h1>'+s.name+'</h1></div><div class="level">Lv. '+n+' <small>/ 10</small><div class="ticks">'+Array.from({length:10},(_,i)=>'<i class="'+(i<n?'on':'')+'"></i>').join('')+'</div></div></div>'+
+ '<p class="desc">'+desc+'</p>'+(pass?'<div class="auto">สกิลติดตัว · ทำงานอัตโนมัติ ไม่ต้องใส่แถบลัด</div>':'<div class="cost">'+pill('drop','มานา',s.mp+' MP')+pill('clock','คูลดาวน์',s.cd+' วินาที')+pill('bolt','ออกท่า',time[id]+' วินาที')+'</div>')+
+ '<h3>'+(damage?(id==='storm'?'ความเสียหายต่อครั้ง':'ความเสียหายต่อเป้าหมาย'):s.label)+'</h3><div class="compare"><div><small>ปัจจุบัน · Lv. '+n+'</small>'+val(n)+'</div>'+(max?'<strong>เต็มแล้ว</strong>':g('arrow',26)+'<div><small>ถัดไป · Lv. '+(n+1)+'</small>'+val(n+1)+'</div>')+'</div>'+
+ '<p class="example">'+(damage?'ดาเมจกายภาพก่อนหักพลังป้องกัน · ATK × '+(value(lv)/100).toFixed(2)+(n?'':' ที่ Lv. 1')+'<br>เมื่อ ATK 100 ทำดาเมจ '+value(lv)+(n&&!max?' → '+value(n+1)+' <strong>(+'+s.step+')</strong>':''):s.label+(n&&!max?' เพิ่มอีก '+s.step+(s.unit==='%'?' จุดเปอร์เซ็นต์':s.unit)+' ที่ระดับถัดไป':'')+(id==='guard'?' · นาน '+(n>=5?6:4)+' วินาที':''))+'</p>'+
+ '<h3>โบนัสตามระดับ</h3>'+[5,10].map((v,i)=>'<div class="bonus '+(n>=v?'done':'')+'"><i>'+(n>=v?g('check',18):'')+'</i><b>Lv. '+v+'</b><span>'+bonuses[id][i]+'</span>'+(n>=v?'<strong>ได้รับแล้ว</strong>':g('lock',15))+'</div>').join('')+
+ '<div class="routes">'+routes.map(k=>'<button data-go="'+k+'">'+icon(k,32)+'<span><small>'+(k===id?'กำลังดู':k===s.need?.[0]?(need?'ต้องถึง ':'✓ ผ่าน ')+'Lv. '+s.need[1]:state.ranks[k]?'เรียนแล้ว':required(state,k)?'เปิดที่ Lv. '+skills[k].need[1]:'เรียนได้แล้ว')+'</small>'+name(k)+'</span></button>').join('')+'</div>'+
+ '<div class="purchase"><button id="up" class="upgrade" '+(hint?'disabled':'')+'>'+(hint||g('up',26)+'<div>'+(n?'อัปเป็น Lv. '+(n+1):'เรียนสกิล Lv. 1')+'<small>ใช้ 1 แต้ม　·　เหลือ '+(state.points-1)+' แต้ม</small></div>')+'</button></div>'
+}
+function draw(focus){
+ main.innerHTML='<header>'+g('crest',43)+'<b>ผังสกิลนักรบ</b><span>Warrior　·　คลาส 1</span><div class="wallet">'+g('star',21)+'แต้มสกิลคงเหลือ <b>'+state.points+'</b></div><button id="career">เส้นทางอาชีพ　›</button><button id="close" aria-label="ปิดผัง">'+g('close',28)+'</button></header><section><article>'+board()+'</article><summary>'+details()+'</summary></section><footer><div><b>แถบลัด</b><small>ลากสกิล หรือเลือกแล้วกดช่องที่ต้องการ</small></div><div class="slots">'+state.slots.map(slot).join('')+'</div><button id="reset">เริ่มใหม่</button></footer>'
+ document.querySelectorAll('.slot').forEach((el,i)=>{
+  const id=state.slots[i];el.dataset.slot=i;el.draggable=!!id;el.tabIndex=0;el.role='button'
+  el.title='ช่อง '+keys[i]+' · '+name(id)+' · คลิกขวาเพื่อนำสกิลออก';el.setAttribute('aria-label',el.title)
+  el.classList.toggle('chosen',id===pick)
+ })
+ if(focus)$(focus)?.focus({preventScroll:true})
+}
+function select(id){pick=id;draw('[data-id="'+id+'"]');if(innerWidth<900)document.querySelector("summary").scrollIntoView({block:'start'})}
+function assign(id,i){
+ if(!bind(state,id,i))return tell(skills[id]?.kind==='passive'?'สกิลติดตัวทำงานเอง':!state.ranks[id]?'เรียนสกิลก่อนใส่แถบลัด':'ช่องเต็ม · เลือกแทนสกิลอื่น หรือคลิกขวาเพื่อนำสกิลออก')
+ if(skills[id])pick=id
+ draw('[data-slot="'+i+'"]');tell(name(id)+' อยู่ช่อง '+keys[i])
+}
+function upgrade(){
+ const locked=Object.keys(skills).filter(k=>required(state,k))
+ if(!learn(state,pick))return
+ const n=state.ranks[pick],opened=locked.filter(k=>!required(state,k))
+ draw('#up:not(:disabled)')
+ if($('#up').disabled)$('[data-id="'+pick+'"]').focus()
+ tell(name(pick)+' Lv. '+n+([5,10].includes(n)?' · ได้รับโบนัสแล้ว':'')+(opened.length?' · เรียนได้แล้ว '+opened.map(name).join(' และ '):''))
+ for(const id of [pick,...opened])$('[data-id="'+id+'"] .medal').classList.add('pulse')
+}
+function toggle(){main.hidden=!main.hidden;$('#open').hidden=!main.hidden;if(main.hidden)$('#open').focus();else select(pick)}
+document.onclick=e=>{
+ const t=e.target.closest('button,[data-id],[data-slot]');if(!t)return
+ if(t.dataset.id||t.dataset.go)return select(t.dataset.id||t.dataset.go)
+ if(t.dataset.slot!=null)return assign(pick,+t.dataset.slot)
+ if(t.id==='up')upgrade()
+ if(['close','open'].includes(t.id))toggle()
+ if(t.id==='career'||t.id==='reset'){
+  dialog.innerHTML=(t.id==='career'?'<b>เส้นทางอาชีพนักรบ</b><div class="outfits"></div>อัศวินคมดาบ → จ้าวคมดาบ<br>พาลาดิน → พาลาดินหลวง<br>':'<p>คืนแต้มและแถบลัดเป็นค่าเริ่มต้นของเดโม?</p><button id="yes">เริ่มใหม่</button> ')+'<button autofocus id="back">กลับ</button>';dialog.showModal()
+ }
+ if(t.id==='yes'){state=fresh();pick='sweep';draw();tell('เริ่มใหม่ · มี 12 แต้ม')}
+ if(['yes','back'].includes(t.id))dialog.close()
+}
+document.onkeydown=e=>{
+ if(dialog.open||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return
+ const k=e.key.toUpperCase()
+ if(k==='K'||(k==='ESCAPE'&&!main.hidden))return toggle()
+ if(main.hidden)return
+ if(keys.includes(k)&&k.length===1)assign(pick,keys.indexOf(k))
+ if(['Enter',' '].includes(e.key)&&e.target.matches('[role=button]')){e.preventDefault();e.target.click()}
+}
+main.oncontextmenu=e=>{
+ const el=e.target.closest('[data-slot]');if(!el)return
+ e.preventDefault();const i=+el.dataset.slot
+ if(skills[state.slots[i]]){state.slots[i]=null;draw();tell('นำออกจากแถบลัดแล้ว')}
+}
+let dragging
+main.ondragstart=e=>{
+ const t=e.target.closest('[draggable=true]');if(!t)return e.preventDefault()
+ dragging=t.dataset.id||state.slots[t.dataset.slot];e.dataTransfer.setData('text/plain',dragging)
+ main.classList.add('dragging')
+}
+function clearDrag(){dragging=null;main.classList.remove('dragging');$('.over')?.classList.remove('over')}
+main.ondragend=clearDrag
+main.ondragover=e=>{const t=e.target.closest('.slot');$('.over')?.classList.remove('over');if(t&&dragging){e.preventDefault();t.classList.add('over')}}
+main.ondrop=e=>{e.preventDefault();const t=e.target.closest('.slot'),id=dragging;clearDrag();if(t&&id)assign(id,+t.dataset.slot)}
+function fit(){main.style.zoom=innerWidth<900?Math.min(1,(innerWidth-16)/980):Math.min(1,(innerWidth-20)/1580,(innerHeight-20)/980)}
+window.onresize=fit;fit();draw()

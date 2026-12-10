@@ -1,0 +1,36 @@
+
+button,dialog{font:inherit;color:inherit;border:1px solid #af8d50;border-radius:9px;background:#183332;padding:8px 16px}
+button,.node,.slot{cursor:pointer}
+button:hover:not(:disabled),.node:hover .medal,.slot:hover{filter:brightness(1.13);outline:2px solid #edb450}
+:focus-visible{outline:3px solid #f89530;outline-offset:2px}
+button:disabled{cursor:default;filter:grayscale(.9);opacity:.75}
+[draggable=true]{cursor:grab;user-select:none}
+footer>button{margin-left:auto}
+footer small{display:block;font-size:15px}
+#close{border:0;background:none;padding:5px;display:flex}
+.auto,.routes{background:var(--box);padding:14px;border-radius:9px;border:1px solid var(--line)}
+.routes{display:flex;margin-top:14px;padding:5px}
+.routes button{flex:1;display:flex;align-items:center;text-align:left;gap:7px;border:0;background:transparent;font-size:14px;padding:5px}
+.routes small{display:block;color:#9fe1c1;font-size:13px}
+.slot:nth-child(3){box-shadow:none;border-color:#a18453}
+.slots .slot.chosen,.dragging .slot{border-color:#ffd568;box-shadow:0 0 13px #ffc74477}
+.slots .slot.over{outline:4px solid #75efbe;transform:scale(1.1)}
+output:not(:empty){position:fixed;top:9%;left:50%;transform:translateX(-50%);background:#143631;color:#ffe7a7;border:1px solid #d9aa55;padding:9px 18px;border-radius:9px;pointer-events:none;box-shadow:0 6px 20px #0005}
+dialog{color:#fff2d5;text-align:center}dialog::backdrop{background:#071717bb}
+.outfits{height:min(56vh,62vw);aspect-ratio:1;background:center/contain no-repeat url(HERO);margin:12px auto}
+@media(prefers-reduced-motion:no-preference){.pulse{animation:flash .55s ease-out}@keyframes flash{35%{transform:scale(1.14);filter:brightness(1.65)}100%{transform:none}}}
+
+.routes button{padding:4px 2px;gap:5px;white-space:nowrap}
+.routes .icon{flex-shrink:0}
+@media(max-width:899px){
+ body{height:auto;min-height:100dvh;align-items:start;padding:8px;background-attachment:fixed}
+ main{width:980px;overflow:visible}
+ section{grid-template-columns:932px}
+ summary{height:auto;min-height:680px;font-size:23px}
+ header span,footer>div:first-child{display:none}
+ footer{position:sticky;bottom:0;z-index:3}
+ .slots{left:22px;transform:none;gap:18px}
+ .slot{width:79px;height:79px}
+ .upgrade,.B .purchase .upgrade{font-size:28px}
+ .horizontal .board .node b{font-size:21px}
+}
