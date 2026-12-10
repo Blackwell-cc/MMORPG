@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>ทุ่งใบอ่อน · ตรวจภาพวง 1</title>
+    <style>
+      @font-face {
+        font-family: Prompt;
+        src: url('/prompt/Prompt-SemiBold.ttf');
+        font-weight: 600;
+      }
+      @font-face {
+        font-family: Prompt;
+        src: url('/prompt/Prompt-Medium.ttf');
+        font-weight: 500;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #101e21;
+        color: #fff3d5;
+        font:
+          500 15px Prompt,
+          Tahoma;
+        display: flex;
+        height: 100dvh;
+        flex-direction: column;
+      }
+      main {
+        flex: 1;
+        min-height: 0;
+        touch-action: none;
+        overflow: hidden;
+      }
+      footer {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        padding: 10px;
+      }
+      button {
+        font: inherit;
+        background: #213d3d;
+        color: inherit;
+        border: 1px solid #68837b;
+        border-radius: 9px;
+        padding: 7px 14px;
+        cursor: pointer;
+        min-height: 44px;
+      }
+      button:hover,
+      button[aria-pressed='true'] {
+        background: #ffda87;
+        color: #143731;
+      }
+      span {
+        margin: 0 10px;
+        color: #bfd6c9;
+      }
+      input {
+        accent-color: #ffcf65;
+        width: 130px;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="game" aria-label="ฉากทุ่งใบอ่อน ลากเพื่อเลื่อนกล้อง"></main>
+    <footer>
+      <strong>วง 1 · รอตรวจภาพ</strong><span>HUD จำลอง</span> <button id="idle">ยืนปกติ</button
+      ><button id="warn">วงเตือน</button><button id="strike">รอยดาบ</button> <button id="play">เล่นวน</button
+      ><input id="time" type="range" min="0" max="3200" aria-label="เวลาในฉาก (มิลลิวินาที)" />
+      <button id="wide">ดูทุ่งกว้าง</button><button id="zoom">ขยาย 1.5×</button
+      ><button id="home">คืนมุมกล้อง</button><button id="hud">ซ่อน HUD</button>
+      <span>ลากเลื่อนกล้อง · Space เล่น/หยุด</span>
+    </footer>
+    <script type="module" src="./scene.js"></script>
+  </body>
+</html>
