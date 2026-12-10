@@ -503,7 +503,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     for (const row of splitExpByDamage(m.def.exp, shares)) {
       if (row.exp <= 0) continue;
       const rt = this.runtimeByPlayerId(row.playerId);
-      if (rt) this.grantKillExp(rt, m.id, `${m.id}:${life}:${row.playerId}`, row.exp);
+      // รหัสรางวัลรวมรหัสห้อง เพราะรหัสมอนและลำดับชีวิตเริ่มใหม่ทุกครั้งที่เปิดห้องหรือเซิร์ฟเวอร์ใหม่ (แก้ตอนรวมงาน · หัวหน้า)
+      if (rt) this.grantKillExp(rt, m.id, `${this.roomId}:${m.id}:${life}:${row.playerId}`, row.exp);
     }
 
     const drops = rollDrops(m.def.drops, this.rng);

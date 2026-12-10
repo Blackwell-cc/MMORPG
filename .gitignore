@@ -17,5 +17,10 @@ __pycache__/
 *.db
 *.sqlite
 *.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.db-wal
+*.db-shm
+packages/server/data/
 .DS_Store
 Thumbs.db

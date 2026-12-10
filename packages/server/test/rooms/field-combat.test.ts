@@ -123,7 +123,11 @@ test("สองคนตีตัวเดียวกัน แบ่ง EXP �
   assert.equal(b.rewards[0]!.expGained, 4, "B 42/120 ของ 12 = 4.2 ได้ 4 รวมแล้ว 12 พอดี");
   const idA = room.state.players.get(a.sessionId)!.id;
   const idB = room.state.players.get(b.sessionId)!.id;
-  assert.deepEqual(calls.sort(), [`${SLIME}:1:${idA}`, `${SLIME}:1:${idB}`].sort(), "rewardId = monsterId:spawnSeq:playerId");
+  assert.deepEqual(
+    calls.sort(),
+    [`${room.roomId}:${SLIME}:1:${idA}`, `${room.roomId}:${SLIME}:1:${idB}`].sort(),
+    "rewardId = roomId:monsterId:spawnSeq:playerId",
+  );
 
   await until(() => a.state.drops.size === 2, "เห็นของดรอป 2 ชิ้น");
   const drops = [...room.state.drops.values()];
