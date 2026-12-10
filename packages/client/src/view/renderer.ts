@@ -71,6 +71,8 @@ export interface SwingSpec {
   angle: number;
   kind: AttackKind;
   moveId: string;
+  /** จังหวะคอมโบของตีปกติ (0 เป็นต้นไป) ใช้เลือกภาพรอยฟันแต่ละจังหวะ · สกิลไม่มี */
+  comboIndex?: number;
   /** ความยาวภาพ */
   durationMs: number;
   reach: number;

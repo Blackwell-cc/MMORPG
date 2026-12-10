@@ -54,13 +54,17 @@ export class LocalPredictor {
     this.pending = { x: 0, y: 0 };
   }
 
-  /** เดินหนึ่งเฟรม dir เป็นทิศดิบจากปุ่ม */
-  step(dir: Vec2, dtMs: number, now: number): void {
+  /**
+   * เดินหนึ่งเฟรม dir เป็นทิศดิบจากปุ่ม
+   * speedScale ตามกติกาเซิร์ฟเวอร์: ระหว่างฟันเดินช้าลง (PLAYER.attackMoveFactor) ตายอยู่ไม่เดิน (0)
+   */
+  step(dir: Vec2, dtMs: number, now: number, speedScale = 1): void {
     if (!this.started) return;
     const d = normalize(dir);
     const dt = Math.max(0, dtMs) / 1000;
-    let nx = this.x + d.x * this.opts.speed * dt;
-    let ny = this.y + d.y * this.opts.speed * dt;
+    const speed = this.opts.speed * Math.max(0, speedScale);
+    let nx = this.x + d.x * speed * dt;
+    let ny = this.y + d.y * speed * dt;
 
     // ค่อย ๆ แก้ส่วนต่างที่ค้างอยู่ แบบลดลงเป็นสัดส่วนต่อเวลา จึงไม่ขึ้นกับเฟรมเรต
     const frac = 1 - Math.exp(-this.opts.correctionRate * dt);

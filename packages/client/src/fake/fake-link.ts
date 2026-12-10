@@ -21,7 +21,11 @@ import {
   type PickupResult,
   type PlayerView,
 } from "@upclass/shared";
-import { TUNING } from "../config/tuning.ts";
+import { ITEM } from "@upclass/shared/data/items.ts";
+import { getMove } from "@upclass/shared/data/moves.ts";
+import { GAME_RULES } from "../config/tuning.ts";
+
+const SKILL_COOLDOWN_MS = getMove(GAME_RULES.skillMoveId)?.cooldownMs ?? 1280;
 import type { LinkStatus } from "../logic/text-th.ts";
 import { LinkEmitter, type FieldStateLike, type GameLink, type LinkEvents } from "../net/link.ts";
 
@@ -113,7 +117,7 @@ class FakeServer {
     const now = this.now();
     const me = this.players.get(SELF)!;
     const kind = msg.kind === "skill" ? "skill" : "basic";
-    if (kind === "basic" ? now - this.lastBasicAt < TUNING.basic.cooldownMs - 50 : now - this.lastSkillAt < TUNING.skill.cooldownMs - 200) {
+    if (kind === "basic" ? now - this.lastBasicAt < 200 : now - this.lastSkillAt < SKILL_COOLDOWN_MS - 200) {
       this.send(() => this.emit.emit("rejected", { requestId: msg.requestId, reason: "cooldown" }));
       return;
     }
@@ -373,7 +377,7 @@ class FakeServer {
       const dropId = `d${++this.seq}`;
       this.drops.set(dropId, {
         id: dropId,
-        itemTypeId: Math.random() < 0.25 ? "slime.core" : "slime.gel",
+        itemTypeId: Math.random() < 0.25 ? ITEM.coin : ITEM.slimeJelly,
         qty: randInt(1, 3),
         x: m.x + rand(-24, 24),
         y: m.y + rand(-18, 18),
