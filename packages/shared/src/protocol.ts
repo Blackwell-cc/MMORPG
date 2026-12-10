@@ -1,0 +1,138 @@
+// ภาษากลางระหว่างเครื่องผู้เล่นกับเซิร์ฟเวอร์ ฉบับ 0 (11 ธันวาคม 2026)
+// กติกา: เครื่องผู้เล่นส่ง "คำขอ" ได้เท่านั้น เซิร์ฟเวอร์เป็นผู้ตัดสินผลทุกอย่าง
+// เวลาทุกค่าเป็นมิลลิวินาทีตามนาฬิกาเซิร์ฟเวอร์ ตำแหน่งเป็นพิกเซลในโลก
+// รหัสในห้อง: ผู้เล่นใช้ sessionId (คีย์ของ players) มอนใช้ MonsterView.id
+// รหัสถาวร (playerId) ใช้กับการบันทึก กระเป๋า และสิทธิ์เก็บของ
+// เจ้าของไฟล์: หัวหน้า ลูกทีมเพิ่มช่องใหม่ได้เท่านั้น ห้ามลบหรือเปลี่ยนชื่อ และต้องเขียนบอกในรายงาน
+
+import type { ItemStack } from "./services.ts";
+
+/** ตัวเลือกตอนเข้าห้อง */
+export interface JoinOptions {
+  /** รหัสสุ่มที่เก็บในเครื่องผู้เล่น ใช้แทนบัญชีจนถึงวง 4 ห้ามแสดงให้ผู้เล่นอื่นเห็น */
+  playerKey: string;
+  /** ชื่อตัวละครที่แสดงบนหัว */
+  name: string;
+}
+
+// ---------- เครื่องผู้เล่น → เซิร์ฟเวอร์ ----------
+
+export const C2S = {
+  input: "input",
+  attack: "attack",
+  pickup: "pickup",
+} as const;
+
+/** ทิศที่ผู้เล่นกดเดิน ค่า -1 ถึง 1 เซิร์ฟเวอร์คุมความเร็วเอง ส่งเมื่อทิศเปลี่ยน */
+export interface InputMessage {
+  seq: number;
+  moveX: number;
+  moveY: number;
+}
+
+export type AttackKind = "basic" | "skill";
+
+/** ขอโจมตี ตีปกติล็อกเป้าที่ใกล้เมาส์ที่สุด (3.3) */
+export interface AttackMessage {
+  /** รหัสไม่ซ้ำต่อคำขอ ส่งซ้ำด้วยรหัสเดิมแล้วเซิร์ฟเวอร์ไม่ทำซ้ำ */
+  requestId: string;
+  kind: AttackKind;
+  /** ใช้เมื่อ kind เป็น "skill" */
+  skillId?: string;
+  aimX: number;
+  aimY: number;
+  /** เป้าที่เครื่องผู้เล่นเห็นว่าใกล้เมาส์ เซิร์ฟเวอร์ตรวจซ้ำเสมอ */
+  targetId?: string;
+}
+
+/** ขอเก็บของบนพื้น */
+export interface PickupMessage {
+  requestId: string;
+  dropId: string;
+}
+
+// ---------- เซิร์ฟเวอร์ → เครื่องผู้เล่น (นอกจากสถานะที่ซิงก์เอง) ----------
+
+export const S2C = {
+  action: "action",
+  hit: "hit",
+  reward: "reward",
+  pickupResult: "pickupResult",
+  inventory: "inventory",
+  rejected: "rejected",
+} as const;
+
+/** พื้นที่ของท่า ใช้วาดวงเตือนและตรวจการโดนฝั่งเซิร์ฟเวอร์ angle เป็นเรเดียน */
+export type AreaShape =
+  | { shape: "circle"; x: number; y: number; radius: number }
+  | { shape: "cone"; x: number; y: number; radius: number; angle: number; spread: number }
+  | { shape: "rect"; x: number; y: number; angle: number; length: number; width: number };
+
+/**
+ * ประกาศท่า 1 ครั้ง ทั้งของผู้เล่นและมอน ส่งก่อนผล
+ * ฝั่งภาพเริ่มท่าและวาดวงเตือนจากข้อความนี้ ส่วนผลรอ HitEvent
+ */
+export interface ActionEvent {
+  actionId: string;
+  /** รหัสในห้องของผู้ทำท่า */
+  actorId: string;
+  actorKind: "player" | "monster";
+  /** รหัสท่าในตารางท่า เช่น "warrior.basic", "warrior.skill1", "slime.slam" */
+  moveId: string;
+  startedAt: number;
+  /** เวลาที่เซิร์ฟเวอร์ตัดสินว่าโดนหรือไม่ ท่าที่มีหลายจังหวะใช้เวลาของจังหวะแรก */
+  resolvesAt: number;
+  /** พื้นที่เตือน มีเฉพาะท่าที่ต้องเตือนก่อนโดน */
+  area?: AreaShape;
+  targetId?: string;
+  /** คำขอของผู้เล่นที่ทำให้เกิดท่านี้ ใช้จับคู่กับท่าที่เครื่องผู้เล่นเล่นไปก่อน */
+  requestId?: string;
+}
+
+/** ผลการโดน 1 ครั้งต่อจังหวะต่อเป้าหมาย ฝั่งภาพแสดงเลขดาเมจตามข้อความนี้ครั้งเดียว */
+export interface HitEvent {
+  actionId: string;
+  /** ลำดับจังหวะในท่า เริ่มที่ 0 */
+  hitIndex: number;
+  /** รหัสในห้องของผู้โดน */
+  targetId: string;
+  targetKind: "player" | "monster";
+  damage: number;
+  critical: boolean;
+  hpAfter: number;
+  killed: boolean;
+}
+
+/** รางวัลจากการฆ่ามอน ส่งให้เจ้าของรางวัลคนเดียว */
+export interface RewardEvent {
+  /** รหัสถาวรของผู้เล่น */
+  playerId: string;
+  monsterId: string;
+  expGained: number;
+  level: number;
+  exp: number;
+  expToNext: number;
+  leveledUp: boolean;
+}
+
+export type PickupFailReason = "not-found" | "not-yet-yours" | "too-far" | "bag-full";
+
+/** ผลการเก็บของ ส่งคำขอเดิมซ้ำแล้วได้ผลเดิมทุกครั้ง ไม่ได้ของเพิ่ม */
+export interface PickupResult {
+  requestId: string;
+  dropId: string;
+  ok: boolean;
+  reason?: PickupFailReason;
+  /** กองของในกระเป๋าหลังเก็บสำเร็จ */
+  stack?: ItemStack;
+}
+
+export interface InventorySnapshot {
+  stacks: ItemStack[];
+}
+
+/** เซิร์ฟเวอร์ปฏิเสธคำขอ เช่นคูลดาวน์ยังไม่หมดหรือเป้าไกลเกิน */
+export interface RejectedEvent {
+  requestId?: string;
+  reason: string;
+}

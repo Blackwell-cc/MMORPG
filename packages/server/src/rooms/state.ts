@@ -1,0 +1,50 @@
+// สถานะที่ซิงก์ให้ทุกคน ช่องต้องตรงกับ FieldStateView ใน @upclass/shared
+// ฐานเริ่มต้นจากหัวหน้า ลูกทีม ก ขยายต่อได้
+import { schema, t, type SchemaType } from "@colyseus/schema";
+
+export const PlayerState = schema({
+  id: t.string().default(""),
+  name: t.string().default(""),
+  x: t.number().default(0),
+  y: t.number().default(0),
+  facing: t.number().default(0),
+  hp: t.number().default(100),
+  maxHp: t.number().default(100),
+  level: t.number().default(1),
+  exp: t.number().default(0),
+  expToNext: t.number().default(0),
+  disconnected: t.boolean().default(false),
+});
+export type PlayerState = SchemaType<typeof PlayerState>;
+
+export const MonsterState = schema({
+  id: t.string().default(""),
+  typeId: t.string().default(""),
+  x: t.number().default(0),
+  y: t.number().default(0),
+  facing: t.number().default(0),
+  hp: t.number().default(1),
+  maxHp: t.number().default(1),
+  mode: t.string().default("idle"),
+});
+export type MonsterState = SchemaType<typeof MonsterState>;
+
+export const DropState = schema({
+  id: t.string().default(""),
+  itemTypeId: t.string().default(""),
+  qty: t.number().default(1),
+  x: t.number().default(0),
+  y: t.number().default(0),
+  priorityOwnerId: t.string().default(""),
+  priorityUntil: t.number().default(0),
+});
+export type DropState = SchemaType<typeof DropState>;
+
+export const FieldState = schema({
+  mapId: t.string().default(""),
+  serverTime: t.number().default(0),
+  players: t.map(PlayerState),
+  monsters: t.map(MonsterState),
+  drops: t.map(DropState),
+});
+export type FieldState = SchemaType<typeof FieldState>;

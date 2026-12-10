@@ -1,0 +1,26 @@
+{
+  "name": "upclass-online",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/shared",
+    "packages/server",
+    "packages/client"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "node tools/dev.mjs",
+    "dev:server": "npm run dev -w @upclass/server",
+    "dev:client": "npm run dev -w @upclass/client",
+    "build": "npm run build -w @upclass/client",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "node --import tsx --test --test-concurrency=1 \"packages/*/test/**/*.test.ts\""
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}
