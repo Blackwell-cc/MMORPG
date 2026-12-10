@@ -16,7 +16,7 @@ const group=[['คมดาบ','โจมตีและกวาดฝูง�
 const status=id=>state.ranks[id]?'known':required(state,id)?'locked':'ready';
 const category=id=>skills[id].kind==='passive'?'ติดตัว':skills[id].kind==='buff'?'บัฟ':'กดใช้';
 
-const legend='<div class="legend"><span><i class="shine"></i>เรียนแล้ว</span><span class="can">'+g('lock',15)+'เรียนได้</span><span class="wait">'+g('lock',15)+'ยังไม่ครบเงื่อนไข</span><small>Lv. บนเส้นคือระดับที่ต้องมีของท่าก่อนหน้า</small></div>';
+const legend='<div class="legend"><span><i class="shine"></i>เรียนแล้ว</span><span class="can"><i class="readyKey"></i>เรียนได้</span><span class="wait">'+g('lock',15)+'ยังไม่ครบเงื่อนไข</span><small>Lv. บนเส้นคือระดับที่ต้องมีของท่าก่อนหน้า</small></div>';
 const across=[
  [['thrust',111,101],['sweep',351,101],['cleave',591,43],['edge',591,158],['storm',831,43]],
  [['bash',111,333],['guard',351,275],['riposte',351,390],['rally',591,275],['pace',591,390],['quake',831,275]],
@@ -36,8 +36,8 @@ for(const [i,branch] of across.entries()){
      lines+='<path class="'+(lit?'live':'sleep')+'" style="stroke:'+color+'" d="'+line+'"/><path style="stroke:none;fill:'+color+'" d="M'+(end-5)+' '+(y-5)+' l9 5 -9 5Z"/>';
      labels+='<span class="gate '+(lit?'openGate':'')+'" style="left:'+(x-79)+'px;top:'+y+'px;--tone:'+color+'">Lv. '+level+'</span>';
    }
-   const badge=n?'':'<i class="badge">'+g('lock',15)+'</i>';
-   tiles+='<div role="button" tabindex="0" data-id="'+id+'" draggable="'+usable(state,id)+'" class="node '+st+(id===pick?' selected':'')+'" style="left:'+x+'px;top:'+(y-r)+'px;--tone:'+color+'"><div class="medal">'+icon(id,2*r)+badge+'</div><b>'+s.name+'</b><small><span class="pill '+s.kind+'">'+category(id)+'</span>'+(n?'Lv. '+n:st==='ready'?'เรียนได้':'')+'</small></div>';
+   const badge=st!=='locked'?'':'<i class="badge">'+g('lock',15)+'</i>';
+   tiles+='<div role="button" tabindex="0" data-id="'+id+'" draggable="'+usable(saved,id)+'" class="node '+st+(id===pick?' selected':'')+'" style="left:'+x+'px;top:'+(y-r)+'px;--tone:'+color+'"><div class="medal">'+icon(id,2*r)+badge+'</div><b>'+s.name+'</b><small><span class="pill '+s.kind+'">'+category(id)+'</span>'+(n?'Lv. '+n:st==='ready'?'เรียนได้':'')+'</small></div>';
  }
 }
 const left='<div class="board"><svg class="lines" width="930" height="704">'+lines+'</svg>'+labels+tiles+'</div>';

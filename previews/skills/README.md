@@ -1,6 +1,6 @@
 # Warrior · ผังสกิลและเส้นทางอาชีพ V41
 
-> [เปิดเดโม Warrior V48](live/) · [Warrior V47 แบบ B ที่ผ่านแล้ว](design/README.md) · 10 ธันวาคม 2026
+> [เปิดเดโม Warrior V49](live/) · [Warrior V47 แบบ B ที่ผ่านแล้ว](design/README.md) · 10 ธันวาคม 2026
 
 10 ธันวาคม 2026 · รอเจ้าของรีวิว [หน้าสกิล](skills41.png) และ [หน้าชุด](career41.png)
 

@@ -34,3 +34,33 @@ dialog{color:#fff2d5;text-align:center}dialog::backdrop{background:#071717bb}
  .upgrade,.B .purchase .upgrade{font-size:28px}
  .horizontal .board .node b{font-size:21px}
 }
+.readyKey{width:14px;height:14px;border:2px solid #ffcc59;border-radius:4px;background:#525655}
+#review:not(:disabled),#commit{background:linear-gradient(#ffedac,#e2a646);color:#282319;font-weight:600}
+#minus{font-size:24px}
+.planned em{position:absolute;right:-31px;top:-6px;background:#513480;color:white;border:2px solid #f1ceff;border-radius:9px;font:600 14px P;padding:1px 6px}
+.review{width:min(530px,79vw);padding:8px}
+dialog h2{color:#ffdc93;margin:5px}
+.change{display:flex;align-items:center;gap:14px;border-bottom:1px solid #63746a;padding:10px 0;flex-wrap:wrap}
+.change b{margin-right:auto}.change strong{color:#86efc6}
+#warning{font-size:15px;color:#ffe3ae}
+.career{width:min(930px,83vw);margin:0 auto 14px}
+.career p{color:#cbdfd4;margin:0 0 15px}
+.paths{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 30px;align-items:stretch}
+.paths>div{background:#102929;border:1px solid #987f51;border-radius:12px;padding:9px;color:#ffda94}
+.paths .job{position:relative;background:#173f41;color:#fff6d9;display:grid;align-content:center}
+.job small{color:#c1dfd6}
+.job:has(.p0){grid-row:2/4}
+.job:not(:has(.p0)):before{content:'➜';position:absolute;left:-26px;top:46%;color:#ffcd6e}
+.portrait{width:min(18vw,24vh,220px);aspect-ratio:1;background:url(HERO) left top/200% 200%;margin:auto;border-radius:12px}
+.p0{background:radial-gradient(ellipse,#407068,transparent 70%);position:relative}
+.p0:after{content:'';position:absolute;inset:0;background:center/contain no-repeat url(BASEART)}
+.p2{background-position:right top}.p3{background-position:left bottom}.p4{background-position:right bottom}
+@media(max-width:650px){.paths{gap:5px;font-size:13px}.paths .job:before{display:none}.paths>div{padding:4px}.change{gap:6px}}
+.portrait{width:min(18vw,19vh,220px)}
+dialog:has(.career){padding:10px 18px}
+.career h2{font-size:24px;margin:0}
+.career p{margin-bottom:8px;font-size:15px}
+.paths>div{padding:6px}
+.career{margin-bottom:8px}
+output:not(:empty){top:auto;bottom:14%;font-size:15px}
+.planned em{z-index:2;white-space:nowrap}
