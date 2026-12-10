@@ -1,0 +1,56 @@
+dialog:has(.atlas){padding:0;border:2px solid #d7ac61;border-radius:16px 7px;max-width:98vw;max-height:97vh;outline:4px solid #15211d}
+.atlas{width:1496px;text-align:left;color:#223837;background:#f6eacf}
+.atlas .top,.atlas .bottom{display:flex;align-items:center;gap:22px;padding:0 28px;color:#fff2d4;background:linear-gradient(#26574e,#153d38);height:82px;border-bottom:1px solid #b99453}
+.atlas .top b{font-size:30px}.atlas .top span{border-left:1px solid #ffffff45;padding-left:24px}
+.atlas .top button{font:32px Arial;border:none;background:none}
+.atlas .bottom{height:70px;background:#11282b;color:#c2d7ce;font-size:16px;border-top:1px solid #a78755}
+.atlas button{margin-left:auto;white-space:nowrap}
+.map{position:relative;display:grid;grid-template-columns:300px 1fr 1fr;grid-template-rows:74px 278px 278px;gap:18px 40px;padding:21px 27px 29px}
+.map>svg{position:absolute;inset:0;width:100%;pointer-events:none}
+.mobileTier{display:none}
+.tierName{text-align:center;border-bottom:2px solid #b59560;font-size:24px;font-weight:bold}
+.tierName small{font:500 17px P;color:#506056}
+.entry{position:relative;display:flex;align-items:center;gap:24px;padding-right:18px;border-radius:13px;border:2px solid #a46c45;background:#fff5df;overflow:hidden;box-shadow:0 3px #80653b33}
+.entry.j3,.entry.j4{border-color:#527793}
+.face{width:207px;height:100%;flex:none;background:#153e42;display:grid;place-items:center}
+.face:before{content:'';width:100%;aspect-ratio:1;background:url(HERO) left top/200% 200% no-repeat;mask-image:linear-gradient(transparent,#000 7% 95%,transparent)}
+.f2:before{background-position:right top}.f3:before{background-position:left bottom}.f4:before{background-position:right bottom}
+.f0:before{background:center/contain no-repeat url(BASEART);mask:none}
+.atlas h2{font-size:32px;line-height:1.35;margin:3px 0}
+.entry div>small,.profile div>small{font:bold 14px Georgia;letter-spacing:2px;color:#984b22}
+.entry:is(.j3,.j4) small{color:#17628c}
+.atlas label{display:inline-block;font-size:15px;background:#653424;color:#ffedd1;border-radius:24px;padding:3px 14px;margin:6px 0 9px}
+.atlas :is(.j3,.j4) label{background:#155679;color:#e1f7ff}
+.atlas .j0 label{background:#286251}
+.atlas p{margin:0;line-height:1.6}
+.entry p{font-size:17px;min-height:59px}
+.entry button,.filters [aria-pressed=true]{font-weight:bold;color:#312616;border:1px solid #ba8841;box-shadow:inset 0 0 0 2px #ffedb844,0 2px 1px #100e0c44;background:linear-gradient(#ffe7a5,#daaa54)}
+.entry button{margin-top:9px}
+.entry.j0,.profile{background:#153e42;color:#fff2d4;text-align:center}
+.entry.j0{grid-row:2/4;flex-direction:column;padding:24px;justify-content:center}
+.j0 .face{height:auto;width:246px}
+.entry.j0 small,.profile div>small{color:#efc783}
+.directory{display:grid;grid-template-columns:370px 1fr;height:716px;gap:22px;padding:24px}
+.profile,.book{border:1px solid #ac8b55;border-radius:12px;overflow:hidden}
+.profile{padding:17px 26px}.profile .face{width:268px;height:275px;margin:auto}
+.profile hr{margin:22px 0;border:0;border-top:1px solid #ffffff36}
+.book{background:#fff8e7;display:flex;flex-direction:column}
+.filters{display:flex;gap:10px;padding:17px;background:#eadbb9}
+.filters button,.ability button{margin:0;color:#fff3d1}
+.entries{overflow:auto;padding:0 22px}
+.ability{display:flex;align-items:center;gap:16px;padding:17px 0;border-bottom:1px solid #d9c79f}
+.ability b{font-size:21px;margin-right:8px}.ability .icon{flex:none}.ability button{margin-left:auto}
+.ability p{color:#45504a;font-size:17px;margin-top:4px}
+@media(max-width:899px){
+.atlas{width:94vw}.map,.directory{display:flex;flex-direction:column;padding:12px;height:auto;gap:14px}
+.map>svg,.tierName,.atlas .top span,.atlas .bottom span{display:none}
+.mobileTier{display:block;font-size:14px}
+.map .entry{flex-direction:column;text-align:center;padding:15px;gap:10px}
+.atlas .face{width:172px;height:172px;border-radius:12px}
+.atlas h2,.atlas .top b{font-size:22px}.atlas .top,.atlas .bottom{padding:8px 15px;height:auto;position:sticky;z-index:2}
+.atlas .top{top:0}.atlas .bottom{bottom:0}
+.filters,.ability{flex-wrap:wrap}.filters button{padding:6px 9px;font-size:15px}
+.entries{overflow:visible}.entry p{min-height:0}
+}
+.atlas .map{height:auto}
+.atlas h2{color:inherit}

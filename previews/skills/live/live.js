@@ -83,7 +83,7 @@ document.onclick=e=>{
   tell('ยืนยันแล้ว · '+ids.length+' สกิล · ใช้ '+spent+' แต้ม')
  }
  if(['close','open'].includes(t.id))toggle()
- if(t.id==='career')show(career())
+ if(t.id==='career')showJobs()
  if(t.id==='reset')resetPanel()
  if(t.dataset.level){level=Number(t.dataset.level);resetPanel()}
  if(t.id==='ticket'){ticket=true;resetPanel()}
@@ -161,13 +161,4 @@ function show(html){
 function resetPanel(){
  const free=level<30
  show('<div class="resetBox"><small>สภานักผจญภัย · ตัวอย่างระบบ</small><h2>รีเซ็ตแต้มสกิล</h2><b>ครูฝึกอาเรน · ลานฝึกกลางเมือง</b><p>ก่อน Lv. 30 รีเซ็ตฟรีได้ไม่จำกัด<br>ตั้งแต่ Lv. 30 ใช้ใบคืนแต้มสกิล 1 ใบ</p><div class="trial">ทดลองระดับตัวละคร '+[12,29,30,50].map(n=>'<button data-level="'+n+'" aria-pressed="'+(level===n)+'">'+n+'</button>').join(' ')+'</div><h3>Lv. '+level+' · '+(free?'รีเซ็ตฟรี':ticket?'มีใบคืนแต้ม 1 ใบ':'ยังไม่มีใบคืนแต้ม')+'</h3><p>จะล้างแผนและสกิลที่เรียนทั้งหมด คืน '+(state.points+Object.values(state.ranks).reduce((a,b)=>a+b,0))+' แต้ม<br>นำสกิลออกจากแถบลัดและเก็บช่องยาไว้</p>'+(!free&&!ticket?'<button id="ticket">จำลองรับใบคืนแต้ม</button> ':'')+'<button id="yes" '+(!free&&!ticket?'disabled':'')+'>'+(free?'ยืนยันรีเซ็ตฟรี':'ใช้ใบคืนแต้มและรีเซ็ต')+'</button><p>จำลองการคุยกับครูฝึก ไม่มีการซื้อจริง</p></div>')
-}
-function stage(i,title,req){
- const marks=['<path d="M14 6h4v14l-2 4-2-4zM9 19h14M16 24v5"/>','<path d="M16 3 27 7v8q0 8-11 14Q5 23 5 15V7zM10 15h12M16 8v14"/>','<path d="M4 10l7 5 5-10 5 10 7-5-3 13H7zM8 27h16"/><path d="M16 14l2 3-2 3-2-3z"/>']
- return '<div class="tier tier'+i+'"><div class="rank"><svg viewBox="0 0 32 32">'+marks[i-1]+'</svg><span>คลาส '+i+'<b>'+title+'</b></span></div><small>'+req+'</small></div>'
-}
-function career(){
- const card=(i,n,role)=>'<div class="job"><div class="portrait p'+i+'"></div><b>'+n+'</b><small>'+role+'</small></div>'
- return '<div class="career"><h2>เส้นทางอาชีพนักรบ</h2><p>เลือกหนึ่งสายเมื่อถึงระดับที่กำหนด · เงื่อนไขตัวอย่าง</p><div class="paths">'+stage(1,'นักรบ','อาชีพปัจจุบัน')+stage(2,'เลือกสาย','ตัวละคร Lv. 50　·　อาชีพ Lv. 50')+stage(3,'ขั้นสูง','ตัวละคร Lv. 80　·　อาชีพ Lv. 50')+
- card(0,'นักรบ','ตัวละคร Lv. '+level+' · อาชีพ Lv. 4')+card(1,'อัศวินคมดาบ','โจมตีต่อเนื่อง')+card(2,'จ้าวคมดาบ','เร่งความแรงของคอมโบ')+card(3,'พาลาดิน','ยืนแนวหน้า')+card(4,'พาลาดินหลวง','คุ้มครองทั้งปาร์ตี้')+'</div></div>'
 }

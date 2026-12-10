@@ -53,12 +53,33 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  assert(await p.locator('#yes').isDisabled())
  await p.click('#back');await p.reload()
 
- await p.click('#career');assert(await p.locator('dialog').evaluate(d=>d.scrollHeight<=d.clientHeight+1));await p.waitForTimeout(350);await p.screenshot({path:require('node:os').tmpdir()+'/career50.png'});await p.keyboard.press('Escape')
+ await node('sweep').click();await up.click()
+ await p.click('#career')
+ assert(await p.locator('dialog').evaluate(d=>d.scrollHeight<=d.clientHeight+1))
+ await p.waitForTimeout(350)
+ await p.screenshot({path:require('node:os').tmpdir()+'/career52.png'})
+ for(let i=0;i<5;i++){
+  await p.click('[data-job="'+i+'"]')
+  const n=await p.locator('.ability').count()
+  assert.equal(n,[16,8,6,8,6][i])
+  if(i===3)await p.screenshot({path:require('node:os').tmpdir()+'/book52.png'})
+  let sum=0
+  for(const k of ['active','buff','passive']){
+   await p.click('[data-filter="'+k+'"]')
+   sum+=await p.locator('.ability').count()
+  }
+  assert.equal(sum,n)
+  if(i%2)await p.keyboard.press('Escape');else await p.click('#returnMap')
+ }
+ await p.click('[data-job="0"]');await p.click('[data-study="guard"]')
+ assert.equal(await p.locator('.planned').count(),1)
+ assert(await node('guard').evaluate(e=>e.classList.contains('selected')))
+ await p.reload()
  await p.keyboard.press('k');assert(await p.locator('.controls').isVisible());assert.equal(await p.locator('.fieldbar .slot').count(),8);await p.waitForTimeout(300);await p.screenshot({path:require('node:os').tmpdir()+'/field50.png'});await p.click('#open')
  await p.setViewportSize({width:1920,height:1080})
  await node('guard').click();await up.click();await p.click('#review');await p.click('#commit');await slot(5).click()
  assert.match(await slot(5).getAttribute('title'),/ตั้งโล่/)
  await p.screenshot({path:require('node:os').tmpdir()+'/guard48.png'})
- await p.setViewportSize({width:390,height:844});await node('sweep').click();await up.click();assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true);assert.deepEqual(errors,[]);console.log('UI tests passed')
+ await p.setViewportSize({width:390,height:844});await p.click('#career');await p.click('[data-job=\"4\"]');await p.click('#returnMap');await p.click('#returnSkills');await node('sweep').click();await up.click();assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true);assert.deepEqual(errors,[]);console.log('UI tests passed')
  }finally{await b.close()}
 })()
