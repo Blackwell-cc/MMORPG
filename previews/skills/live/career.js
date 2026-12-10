@@ -1,3 +1,11 @@
+// Stable IDs keep artwork attached when filtering or reordering the catalog.
+const advancedTiles='gale pierce finish cross honed rhythm pursuit flow dawn command rampart verdict safeguard anchor guardlight protect maelstrom royalcut tempo doubleedge chain poise seal muster oath wall laststand return'.split(' ')
+function skillPicture(job,id){
+ if(!job.i)return icon(id,56)
+ const n=advancedTiles.indexOf(id)
+ if(n<0)throw Error('Missing skill art '+id)
+ return '<i aria-hidden="true" class="icon advanced" data-art="'+id+'" style="background-position:'+((n%6)*20)+'% '+(Math.floor(n/6)*25)+'%"></i>'
+}
 const jobs=[
  ['warrior','Warrior','ดาบและโล่','กวาดดาบใส่ศัตรูเป็นกลุ่ม สลับใช้โล่ขัดจังหวะและเปิดทางให้ตัวเอง'],
  ['blade','Blade Knight','โจมตีต่อเนื่อง','พุ่งตัดแนวศัตรูแล้วหมุนดาบกวาดฝูง ต่อคอมโบได้ขณะเคลื่อนที่'],
@@ -18,7 +26,7 @@ function directory(j,filter){
  const parent=jobs.find(c=>c.id===j.parent)
  return `<div class="directory"><div class="profile j${j.i}">${bio(j)}</div><hr>คลาส ${j.tier} · ${parent?'ต่อจาก'+parent.name:'อาชีพปัจจุบัน'}<p>${parent?requirements[j.tier]:'ดูระดับที่ยืนยันแล้วในรายการสกิล'}</p></div>
  <div class="book"><div class="filters">${Object.entries(kinds).map(([k,v])=>`<button data-filter="${k}" aria-pressed="${filter===k}">${v}　${j.list.filter(s=>k==='all'||s.kind===k).length}</button>`).join('')}</div>
- <div class="entries" tabindex="0" aria-label="รายการสกิล">${j.list.filter(s=>filter==='all'||filter===s.kind).map(s=>`<div class="ability">${j.i?'':icon(s.id,48)}<div><b>${s.name}</b> <span class="pill ${s.kind}">${kinds[s.kind]}</span><p>${s.effect}</p></div>${j.i?'':'<button data-study="'+s.id+'">'+(saved.ranks[s.id]?'Lv. '+saved.ranks[s.id]:'ดูในผัง')+' ›</button>'}</div>`).join('')||'<p>อาชีพนี้ยังไม่มีสกิลประเภทนี้ในแบบร่าง</p>'}</div></div></div>`
+ <div class="entries" tabindex="0" aria-label="รายการสกิล">${j.list.filter(s=>filter==='all'||filter===s.kind).map(s=>`<div class="ability">${skillPicture(j,s.id)}<div><b>${s.name}</b> <span class="pill ${s.kind}">${kinds[s.kind]}</span><p>${s.effect}</p></div>${j.i?'':'<button data-study="'+s.id+'">'+(saved.ranks[s.id]?'Lv. '+saved.ranks[s.id]:'ดูในผัง')+' ›</button>'}</div>`).join('')||'<p>อาชีพนี้ยังไม่มีสกิลประเภทนี้ในแบบร่าง</p>'}</div></div></div>`
 }
 function sizeBook(){
  if($('.atlas'))$('.atlas').style.zoom=innerWidth<900?1:Math.min(1,(innerWidth-36)/1500,(innerHeight-36)/878)

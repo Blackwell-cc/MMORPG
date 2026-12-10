@@ -54,3 +54,6 @@ dialog:has(.atlas){padding:0;border:2px solid #d7ac61;border-radius:16px 7px;max
 }
 .atlas .map{height:auto}
 .atlas h2{color:inherit}
+.ability .icon{width:56px;height:56px;border-radius:6px;box-shadow:0 0 0 2px #322821,0 0 0 4px #c79e58,0 4px 7px #38241155;margin:4px}
+.ability .advanced{background-image:url(ADVANCED);background-size:600% 500%;background-repeat:no-repeat}
+@media(max-width:899px){.entries .ability>div{flex:1;min-width:130px}}

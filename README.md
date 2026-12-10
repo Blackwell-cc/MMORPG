@@ -1,6 +1,6 @@
 # MMORPG — โปรเจกต์ใหม่
 
-> [เปิดเดโม Warrior V52](previews/skills/live/) · [Warrior V47 แบบ B ที่ผ่านแล้ว](previews/skills/design/README.md) · 10 ธันวาคม 2026
+> [เปิดเดโม Warrior V53](previews/skills/live/) · [Warrior V47 แบบ B ที่ผ่านแล้ว](previews/skills/design/README.md) · 10 ธันวาคม 2026
 
 เริ่มต้น 8 ธันวาคม 2026 · ชื่อเกมยังเป็นชื่อชั่วคราว · สถานะ: วางแนวคิดและเตรียมพัฒนา ยังไม่มีตัวเกมหรือ URL เปิดเล่น
 

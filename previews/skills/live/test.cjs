@@ -62,6 +62,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
   await p.click('[data-job="'+i+'"]')
   const n=await p.locator('.ability').count()
   assert.equal(n,[16,8,6,8,6][i])
+  assert.equal(await p.locator('.ability .icon').count(),n)
+  assert(await p.locator('.ability .icon').evaluateAll(els=>els.every(e=>e.offsetWidth===56&&e.offsetHeight===56)&&new Set(els.map(e=>e.style.backgroundPosition)).size===els.length))
+  await p.waitForTimeout(180)
+  await p.screenshot({path:require('node:os').tmpdir()+'/icons53-'+i+'.png'})
   if(i===3)await p.screenshot({path:require('node:os').tmpdir()+'/book52.png'})
   let sum=0
   for(const k of ['active','buff','passive']){
