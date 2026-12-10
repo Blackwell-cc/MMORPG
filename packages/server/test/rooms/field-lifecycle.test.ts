@@ -134,6 +134,24 @@ test("เข้าห้องซ้ำขณะยังเล่นอยู�
   assert.equal(room.state.players.size, 2);
 });
 
+test("ปิดห้องขณะยังมีผู้เล่นอยู่ (เช่นปิดเซิร์ฟเวอร์) ไม่มีข้อผิดพลาดค้าง และนำตัวละครออก", async () => {
+  const { room } = await makeRoom(colyseus, { slimes: [], spawn: { x: 1000, y: 800 } });
+  await join(colyseus, room, "key-room-closing", "A");
+  const unhandled: unknown[] = [];
+  const onUnhandled = (reason: unknown) => unhandled.push(reason);
+  process.on("unhandledRejection", onUnhandled);
+  try {
+    // ทางเดียวกับตอนปิดเซิร์ฟเวอร์จริง: ปิดแบบไม่ได้ตั้งใจออก ห้องจึงเรียก onDrop ขณะกำลังปิด
+    room.onBeforeShutdown();
+    await until(() => room.state.players.size === 0, "ตัวละครออกจากห้องที่กำลังปิด");
+    await sleep(50);
+  } finally {
+    process.off("unhandledRejection", onUnhandled);
+  }
+  assert.deepEqual(unhandled, []);
+  assert.equal(room.state.players.size, 0);
+});
+
 test("ตายแล้วฟื้นที่จุดเกิดหลัง 3 วินาที ไม่เสีย EXP (วง 1 ตายไม่มีโทษ)", async () => {
   const { room } = await makeRoom(colyseus, { slimes: [{ x: 1100, y: 800 }], spawn: { x: 1050, y: 800 } });
   const a = await join(colyseus, room, "key-death-01", "A");

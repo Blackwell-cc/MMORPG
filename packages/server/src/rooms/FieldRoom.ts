@@ -156,7 +156,11 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     rt.move = { x: 0, y: 0 };
     rt.buffered = null;
     for (const m of this.monsterBrains.values()) m.forget(rt.sessionId);
-    rt.reconnection = this.allowReconnection(client, this.cfg.reconnectWindowSeconds);
+    const reconnection = this.allowReconnection(client, this.cfg.reconnectWindowSeconds);
+    // ห้องกำลังปิด (เช่นปิดเซิร์ฟเวอร์ขณะยังมีคนอยู่): Colyseus คืน promise ที่ล้มทันที แล้วเรียก onLeave ให้เอง
+    // ต้องรับการล้มไว้ ไม่อย่างนั้นเป็น unhandled rejection · ส่วนหมดเวลารอปกติ Colyseus ดักเองและเรียก onLeave เหมือนเดิม
+    reconnection.catch(() => {});
+    rt.reconnection = reconnection;
   }
 
   override async onReconnect(client: Client) {
