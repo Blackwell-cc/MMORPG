@@ -1,0 +1,70 @@
+// โครงตารางของไฟล์บันทึก SQLite เจ้าของไฟล์: ลูกทีม ข
+// เลขรุ่นเก็บใน PRAGMA user_version เพิ่มรุ่นใหม่ได้โดยต่อท้าย MIGRATIONS เท่านั้น ห้ามแก้รุ่นที่ใช้แล้ว
+import type { DatabaseSync } from "node:sqlite";
+
+const MIGRATIONS: readonly string[] = [
+  // รุ่น 1 (วง 1): ผู้เล่น รางวัลที่ให้แล้ว กองของในกระเป๋า และคำขอเก็บของพร้อมผลที่ตอบไป
+  `
+  CREATE TABLE players (
+    player_id  TEXT PRIMARY KEY,
+    player_key TEXT NOT NULL UNIQUE,
+    name       TEXT NOT NULL,
+    level      INTEGER NOT NULL DEFAULT 1 CHECK (level >= 1),
+    exp        INTEGER NOT NULL DEFAULT 0 CHECK (exp >= 0),
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  ) STRICT;
+
+  CREATE TABLE applied_rewards (
+    player_id  TEXT NOT NULL REFERENCES players (player_id),
+    reward_id  TEXT NOT NULL,
+    exp_gained INTEGER NOT NULL CHECK (exp_gained >= 0),
+    applied_at INTEGER NOT NULL,
+    PRIMARY KEY (player_id, reward_id)
+  ) STRICT;
+
+  CREATE TABLE item_stacks (
+    stack_id     TEXT PRIMARY KEY,
+    player_id    TEXT NOT NULL REFERENCES players (player_id),
+    item_type_id TEXT NOT NULL,
+    qty          INTEGER NOT NULL CHECK (qty > 0),
+    created_at   INTEGER NOT NULL
+  ) STRICT;
+  CREATE INDEX item_stacks_by_player ON item_stacks (player_id, item_type_id);
+
+  -- claimed_drop_id ไม่ซ้ำ: ของบนพื้น 1 ชิ้นเข้ากระเป๋าได้ครั้งเดียว กันซ้ำถึงระดับฐานข้อมูล
+  CREATE TABLE pickup_requests (
+    player_id       TEXT NOT NULL REFERENCES players (player_id),
+    request_id      TEXT NOT NULL,
+    drop_id         TEXT NOT NULL,
+    claimed_drop_id TEXT UNIQUE,
+    ok              INTEGER NOT NULL CHECK (ok IN (0, 1)),
+    result_json     TEXT NOT NULL,
+    created_at      INTEGER NOT NULL,
+    PRIMARY KEY (player_id, request_id),
+    CHECK ((ok = 1) = (claimed_drop_id IS NOT NULL))
+  ) STRICT;
+  `,
+];
+
+export const SCHEMA_VERSION = MIGRATIONS.length;
+
+/** สร้างหรืออัปเดตตารางให้เป็นรุ่นล่าสุด แต่ละรุ่นทำในรายการเดียว พังกลางทางแล้วย้อนกลับ */
+export function migrate(db: DatabaseSync): void {
+  const row = db.prepare("PRAGMA user_version").get() as { user_version: number } | undefined;
+  const current = row?.user_version ?? 0;
+  if (current > SCHEMA_VERSION) {
+    throw new Error(`ไฟล์บันทึกเป็นรุ่น ${current} ใหม่กว่าโค้ดนี้ (รุ่น ${SCHEMA_VERSION}) ห้ามเปิดด้วยโค้ดเก่า`);
+  }
+  for (let version = current; version < SCHEMA_VERSION; version++) {
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      db.exec(MIGRATIONS[version]!);
+      db.exec(`PRAGMA user_version = ${version + 1}`);
+      db.exec("COMMIT");
+    } catch (err) {
+      if (db.isTransaction) db.exec("ROLLBACK");
+      throw err;
+    }
+  }
+}
