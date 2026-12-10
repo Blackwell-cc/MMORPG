@@ -1,0 +1,94 @@
+// ช่องทางคุยกับเซิร์ฟเวอร์ที่ฉากใช้ มีสองตัว: ColyseusLink (ของจริง) และ FakeLink (โหมดจำลอง ?fake=1)
+// ฉากอ่านสถานะผ่าน state เท่านั้น และอ่านใหม่ทุกเฟรมด้วยรหัส ไม่เก็บอ้างอิงวัตถุในสถานะไว้ข้ามเฟรม
+// จึงไม่วาดซ้ำแม้สถานะถูกส่งมาใหม่ทั้งก้อนตอนต่อใหม่
+import type {
+  ActionEvent,
+  AttackMessage,
+  DropView,
+  HitEvent,
+  InputMessage,
+  InventorySnapshot,
+  MonsterView,
+  PickupMessage,
+  PickupResult,
+  PlayerView,
+  RejectedEvent,
+  RewardEvent,
+} from "@upclass/shared";
+import type { LinkStatus } from "../logic/text-th.ts";
+
+/** สิ่งที่ทั้ง MapSchema ของ Colyseus และ Map ธรรมดามีเหมือนกัน */
+export interface ReadonlyMapLike<V> {
+  get(key: string): V | undefined;
+  forEach(cb: (value: V, key: string) => void): void;
+  readonly size: number;
+}
+
+export interface FieldStateLike {
+  mapId: string;
+  serverTime: number;
+  players: ReadonlyMapLike<PlayerView>;
+  monsters: ReadonlyMapLike<MonsterView>;
+  drops: ReadonlyMapLike<DropView>;
+}
+
+export interface LinkEvents {
+  action: (e: ActionEvent) => void;
+  hit: (e: HitEvent) => void;
+  reward: (e: RewardEvent) => void;
+  pickupResult: (e: PickupResult) => void;
+  inventory: (e: InventorySnapshot) => void;
+  rejected: (e: RejectedEvent) => void;
+  /** สถานะการเชื่อมต่อเปลี่ยน detail เป็นข้อความไทยเพิ่มเติม */
+  status: (status: LinkStatus, detail?: string) => void;
+  /** ต่อกลับเข้าห้องเดิมสำเร็จ (sessionId เดิม) */
+  reconnected: () => void;
+  /** ได้ห้องใหม่หรือ sessionId ใหม่ ฉากต้องล้างภาพทั้งหมดแล้ววาดใหม่ */
+  roomChanged: () => void;
+}
+
+export interface GameLink {
+  readonly status: LinkStatus;
+  /** รหัสในห้องของเรา (คีย์ใน players) ว่างก่อนเข้าห้อง */
+  readonly sessionId: string;
+  readonly state: FieldStateLike | undefined;
+  /** โหมดจำลองหรือไม่ */
+  readonly isFake: boolean;
+  start(): void;
+  /** คืน false เมื่อยังไม่ได้เชื่อมต่อ (ไม่ได้ส่ง) */
+  sendInput(msg: InputMessage): boolean;
+  sendAttack(msg: AttackMessage): boolean;
+  sendPickup(msg: PickupMessage): boolean;
+  on<K extends keyof LinkEvents>(event: K, cb: LinkEvents[K]): () => void;
+  /** เวลาไปกลับล่าสุด มิลลิวินาที */
+  rttMs(): number;
+  /** ทดสอบ: ตัดการเชื่อมต่อแบบไม่ตั้งใจ ให้ระบบต่อใหม่เอง */
+  debugDrop(): void;
+}
+
+/** ตัวกระจายเหตุการณ์เล็ก ๆ ใช้ร่วมกันทั้งสอง link */
+export class LinkEmitter {
+  private readonly handlers = new Map<keyof LinkEvents, Set<(...args: never[]) => void>>();
+
+  on<K extends keyof LinkEvents>(event: K, cb: LinkEvents[K]): () => void {
+    let set = this.handlers.get(event);
+    if (!set) {
+      set = new Set();
+      this.handlers.set(event, set);
+    }
+    set.add(cb as (...args: never[]) => void);
+    return () => set.delete(cb as (...args: never[]) => void);
+  }
+
+  emit<K extends keyof LinkEvents>(event: K, ...args: Parameters<LinkEvents[K]>): void {
+    const set = this.handlers.get(event);
+    if (!set) return;
+    for (const cb of set) {
+      try {
+        (cb as (...a: Parameters<LinkEvents[K]>) => void)(...args);
+      } catch (err) {
+        console.error(`[link] ${String(event)} handler failed`, err);
+      }
+    }
+  }
+}

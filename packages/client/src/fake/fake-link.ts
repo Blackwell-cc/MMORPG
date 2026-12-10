@@ -1,0 +1,560 @@
+// โหมดจำลองสำหรับพัฒนาเท่านั้น เปิดด้วย ?fake=1 (เพิ่ม &lag=150 เพื่อลองเน็ตช้า)
+// จำลองเซิร์ฟเวอร์ในหน้าเว็บตามภาษากลางฉบับ 0 ให้เห็นวงเตือน เลขดาเมจ ของดรอป และกระเป๋า
+// ก่อนห้องจริงของลูกทีม ก มีมอน · ไม่ใช่กติกาเกมจริง ตัวเลขทุกตัวในนี้เป็นค่าสมมติ
+// มีของที่ตั้งใจทำให้ยาก: นาฬิกาเซิร์ฟเวอร์เร็วกว่าเครื่อง 7.8 วินาที, ส่งผลการโดนซ้ำบางครั้ง,
+// และกด F9 เพื่อจำลองเน็ตหลุด
+import {
+  DROP_LIFETIME_MS,
+  FIRST_MAP,
+  LOOT_PRIORITY_MS,
+  PICKUP_RANGE,
+  SERVER_TICK_MS,
+  type ActionEvent,
+  type AreaShape,
+  type AttackMessage,
+  type DropView,
+  type HitEvent,
+  type InputMessage,
+  type ItemStack,
+  type MonsterView,
+  type PickupMessage,
+  type PickupResult,
+  type PlayerView,
+} from "@upclass/shared";
+import { TUNING } from "../config/tuning.ts";
+import type { LinkStatus } from "../logic/text-th.ts";
+import { LinkEmitter, type FieldStateLike, type GameLink, type LinkEvents } from "../net/link.ts";
+
+const SELF = "fake-self";
+const SELF_ID = "player-self";
+const BUDDY = "fake-buddy";
+const BUDDY_ID = "player-buddy";
+const CLOCK_SKEW_MS = 7_777;
+const MONSTER_COUNT = 10;
+const WALK_SPEED = 220;
+const DROP_SIM_MS = 2500;
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
+const rand = (lo: number, hi: number) => lo + Math.random() * (hi - lo);
+const randInt = (lo: number, hi: number) => Math.floor(rand(lo, hi + 1));
+
+interface MonsterBrain {
+  home: { x: number; y: number };
+  wander: { x: number; y: number };
+  nextThinkAt: number;
+  slamReadyAt: number;
+  slam?: { actionId: string; area: Extract<AreaShape, { shape: "circle" }>; resolvesAt: number };
+  damageBy: Map<string, number>;
+  removeAt?: number;
+}
+
+interface Scheduled {
+  at: number;
+  run: () => void;
+}
+
+/** เซิร์ฟเวอร์จำลอง ทำงานด้วยนาฬิกาของตัวเอง (เร็วกว่าเครื่องจริง CLOCK_SKEW_MS) */
+class FakeServer {
+  readonly players = new Map<string, PlayerView>();
+  readonly monsters = new Map<string, MonsterView>();
+  readonly drops = new Map<string, DropView>();
+  private readonly brains = new Map<string, MonsterBrain>();
+  private readonly dropExpiry = new Map<string, number>();
+  private readonly respawns: Array<{ at: number; id: string }> = [];
+  private readonly scheduled: Scheduled[] = [];
+  private readonly attackSeen = new Set<string>();
+  private readonly pickupResults = new Map<string, PickupResult>();
+  private readonly bag = new Map<string, ItemStack>();
+  private intent = { x: 0, y: 0 };
+  private lastBasicAt = -Infinity;
+  private lastSkillAt = -Infinity;
+  private buddyAngle = 0;
+  private buddyNextSwing = 0;
+  private seq = 0;
+  serverTime = 0;
+
+  constructor(
+    selfName: string,
+    private readonly out: (fn: () => void) => void,
+    private readonly emit: LinkEmitter,
+  ) {
+    const now = this.now();
+    this.serverTime = now;
+    const cx = FIRST_MAP.width / 2;
+    const cy = FIRST_MAP.height / 2;
+    this.players.set(SELF, this.newPlayer(SELF_ID, selfName, cx, cy + 60));
+    this.players.set(BUDDY, this.newPlayer(BUDDY_ID, "เพื่อนจำลอง", cx + 250, cy));
+    for (let i = 1; i <= MONSTER_COUNT; i++) this.spawnMonster(`m${i}`, now);
+  }
+
+  now(): number {
+    return Date.now() + CLOCK_SKEW_MS;
+  }
+
+  setIntent(msg: InputMessage): void {
+    this.intent = { x: clamp(Number(msg.moveX) || 0, -1, 1), y: clamp(Number(msg.moveY) || 0, -1, 1) };
+  }
+
+  /** หลุด: เซิร์ฟเวอร์หยุดเดินให้ (ห้องจริงควรทำแบบเดียวกัน) */
+  dropped(flag: boolean): void {
+    this.intent = { x: 0, y: 0 };
+    const me = this.players.get(SELF);
+    if (me) me.disconnected = flag;
+  }
+
+  inventory(): ItemStack[] {
+    return [...this.bag.values()].map((s) => ({ ...s }));
+  }
+
+  attack(msg: AttackMessage): void {
+    if (!msg || typeof msg.requestId !== "string" || this.attackSeen.has(msg.requestId)) return; // ส่งซ้ำ: ไม่ทำซ้ำ
+    this.attackSeen.add(msg.requestId);
+    const now = this.now();
+    const me = this.players.get(SELF)!;
+    const kind = msg.kind === "skill" ? "skill" : "basic";
+    if (kind === "basic" ? now - this.lastBasicAt < TUNING.basic.cooldownMs - 50 : now - this.lastSkillAt < TUNING.skill.cooldownMs - 200) {
+      this.send(() => this.emit.emit("rejected", { requestId: msg.requestId, reason: "cooldown" }));
+      return;
+    }
+    const facing = Math.atan2(msg.aimY - me.y, msg.aimX - me.x);
+    me.facing = facing;
+    const actionId = `a${++this.seq}`;
+    if (kind === "basic") {
+      this.lastBasicAt = now;
+      const target = this.pickBasicTarget(me, msg.targetId);
+      const action: ActionEvent = {
+        actionId,
+        actorId: SELF,
+        actorKind: "player",
+        moveId: "warrior.basic",
+        startedAt: now,
+        resolvesAt: now + 105,
+        requestId: msg.requestId,
+        ...(target ? { targetId: target } : {}),
+      };
+      this.send(() => this.emit.emit("action", action));
+      this.later(action.resolvesAt, () => {
+        const m = target ? this.monsters.get(target) : undefined;
+        if (!m || m.mode === "dead" || dist(m, me) > 175) return;
+        const crit = Math.random() < 0.12;
+        this.damageMonster(m, Math.round(randInt(10, 16) * (crit ? 1.6 : 1)), crit, SELF_ID, actionId, 0);
+      });
+    } else {
+      this.lastSkillAt = now;
+      const area: AreaShape = { shape: "cone", x: me.x, y: me.y, radius: 170, angle: facing, spread: Math.PI * 1.15 };
+      const action: ActionEvent = {
+        actionId,
+        actorId: SELF,
+        actorKind: "player",
+        moveId: "warrior.skill1",
+        startedAt: now,
+        resolvesAt: now + 250,
+        requestId: msg.requestId,
+        area,
+      };
+      this.send(() => this.emit.emit("action", action));
+      for (const hitIndex of [0, 1]) {
+        this.later(action.resolvesAt + hitIndex * 160, () => {
+          for (const m of this.monsters.values()) {
+            if (m.mode !== "dead" && this.inCone(m, area)) this.damageMonster(m, randInt(14, 20), false, SELF_ID, actionId, hitIndex);
+          }
+        });
+      }
+    }
+  }
+
+  pickup(msg: PickupMessage): void {
+    if (!msg || typeof msg.requestId !== "string") return;
+    const prior = this.pickupResults.get(msg.requestId);
+    if (prior) {
+      this.send(() => this.emit.emit("pickupResult", prior)); // คำขอเดิม: ตอบผลเดิม ไม่ได้ของเพิ่ม
+      return;
+    }
+    const now = this.now();
+    const me = this.players.get(SELF)!;
+    const d = this.drops.get(msg.dropId);
+    let result: PickupResult;
+    if (!d) result = { requestId: msg.requestId, dropId: msg.dropId, ok: false, reason: "not-found" };
+    else if (d.priorityOwnerId && d.priorityOwnerId !== SELF_ID && now < d.priorityUntil)
+      result = { requestId: msg.requestId, dropId: msg.dropId, ok: false, reason: "not-yet-yours" };
+    else if (dist(d, me) > PICKUP_RANGE) result = { requestId: msg.requestId, dropId: msg.dropId, ok: false, reason: "too-far" };
+    else {
+      const stackId = `s-${d.itemTypeId}`;
+      const stack = this.bag.get(stackId) ?? { stackId, itemTypeId: d.itemTypeId, qty: 0 };
+      stack.qty += d.qty;
+      this.bag.set(stackId, stack);
+      this.drops.delete(d.id);
+      this.dropExpiry.delete(d.id);
+      result = { requestId: msg.requestId, dropId: msg.dropId, ok: true, stack: { ...stack } };
+    }
+    this.pickupResults.set(msg.requestId, result);
+    const snapshot = { stacks: this.inventory() };
+    this.send(() => {
+      this.emit.emit("pickupResult", result);
+      if (result.ok) this.emit.emit("inventory", snapshot);
+    });
+  }
+
+  tick(dtMs: number): void {
+    const now = this.now();
+    this.serverTime = now;
+    const dt = dtMs / 1000;
+    const me = this.players.get(SELF)!;
+
+    const len = Math.hypot(this.intent.x, this.intent.y);
+    if (len > 0) {
+      me.x = clamp(me.x + (this.intent.x / len) * WALK_SPEED * dt, 0, FIRST_MAP.width);
+      me.y = clamp(me.y + (this.intent.y / len) * WALK_SPEED * dt, 0, FIRST_MAP.height);
+      me.facing = Math.atan2(this.intent.y, this.intent.x);
+    }
+    this.tickBuddy(now, dt);
+    for (const [id, m] of this.monsters) this.tickMonster(id, m, now, dt);
+
+    for (let i = this.scheduled.length - 1; i >= 0; i--) {
+      const s = this.scheduled[i]!;
+      if (now >= s.at) {
+        this.scheduled.splice(i, 1);
+        s.run();
+      }
+    }
+    for (let i = this.respawns.length - 1; i >= 0; i--) {
+      if (now >= this.respawns[i]!.at) this.spawnMonster(this.respawns.splice(i, 1)[0]!.id, now);
+    }
+    for (const [id, at] of this.dropExpiry) {
+      const d = this.drops.get(id);
+      // ของของเพื่อนจำลอง: เพื่อนเก็บไปเองหลัง 3 วินาที
+      if (now >= at || (d && d.priorityOwnerId === BUDDY_ID && now > d.priorityUntil - LOOT_PRIORITY_MS + 3000)) {
+        this.drops.delete(id);
+        this.dropExpiry.delete(id);
+      }
+    }
+  }
+
+  private newPlayer(id: string, name: string, x: number, y: number): PlayerView {
+    return { id, name, x, y, facing: 0, hp: 100, maxHp: 100, level: 1, exp: 0, expToNext: 30, disconnected: false };
+  }
+
+  private spawnMonster(id: string, now: number): void {
+    // เกิดเป็นวงรอบกลางแมพ ไม่ทับจุดเกิดผู้เล่น
+    const angle = rand(0, Math.PI * 2);
+    const x = FIRST_MAP.width / 2 + Math.cos(angle) * rand(300, 750);
+    const y = FIRST_MAP.height / 2 + Math.sin(angle) * rand(260, 520);
+    this.monsters.set(id, { id, typeId: "slime.leaf", x, y, facing: 0, hp: 60, maxHp: 60, mode: "wander" });
+    this.brains.set(id, { home: { x, y }, wander: { x, y }, nextThinkAt: now + rand(0, 1500), slamReadyAt: now + rand(2500, 4500), damageBy: new Map() });
+  }
+
+  private windingUp(): number {
+    let n = 0;
+    for (const b of this.brains.values()) if (b.slam) n++;
+    return n;
+  }
+
+  private tickBuddy(now: number, dt: number): void {
+    const b = this.players.get(BUDDY)!;
+    this.buddyAngle += dt * 0.35;
+    const tx = FIRST_MAP.width / 2 + Math.cos(this.buddyAngle) * 320;
+    const ty = FIRST_MAP.height / 2 + Math.sin(this.buddyAngle) * 220;
+    const dx = tx - b.x;
+    const dy = ty - b.y;
+    const d = Math.hypot(dx, dy);
+    if (d > 1) {
+      const step = Math.min(d, 140 * dt);
+      b.x += (dx / d) * step;
+      b.y += (dy / d) * step;
+      b.facing = Math.atan2(dy, dx);
+    }
+    if (now < this.buddyNextSwing) return;
+    const target = [...this.monsters.values()].find((m) => m.mode !== "dead" && dist(m, b) < 130);
+    if (!target) return;
+    this.buddyNextSwing = now + 1100;
+    const actionId = `a${++this.seq}`;
+    const action: ActionEvent = { actionId, actorId: BUDDY, actorKind: "player", moveId: "warrior.basic", startedAt: now, resolvesAt: now + 105, targetId: target.id };
+    this.send(() => this.emit.emit("action", action));
+    this.later(action.resolvesAt, () => {
+      if (target.mode !== "dead" && this.monsters.get(target.id) === target) this.damageMonster(target, randInt(6, 10), false, BUDDY_ID, actionId, 0);
+    });
+  }
+
+  private tickMonster(id: string, m: MonsterView, now: number, dt: number): void {
+    const brain = this.brains.get(id)!;
+    if (m.mode === "dead") {
+      if (brain.removeAt !== undefined && now >= brain.removeAt) this.killAndDrop(id, m, brain, now);
+      return;
+    }
+    if (brain.slam) {
+      if (now < brain.slam.resolvesAt) return;
+      const { area, actionId } = brain.slam;
+      brain.slam = undefined;
+      m.mode = "chase";
+      brain.slamReadyAt = now + rand(3200, 4800);
+      for (const [key, p] of this.players) {
+        if (dist(p, area) > area.radius) continue; // เดินออกจากวงทัน = ไม่โดน
+        const damage = randInt(6, 9);
+        p.hp = Math.max(0, p.hp - damage);
+        const hit: HitEvent = { actionId, hitIndex: 0, targetId: key, targetKind: "player", damage, critical: false, hpAfter: p.hp, killed: p.hp === 0 };
+        this.send(() => this.emit.emit("hit", hit));
+        if (p.hp === 0) {
+          // วง 1 ตายแล้วไม่มีโทษ ฟื้นเต็มทันที
+          p.hp = p.maxHp;
+        }
+      }
+      return;
+    }
+
+    // สไลม์ช่วงต้นรอให้ถูกตีก่อนตามแนวทาง 3.3 · โหมดจำลองให้ไล่เฉพาะตัวที่ถูกตีแล้ว หรือเดินมาชนใกล้ ๆ
+    const provoked = brain.damageBy.size > 0;
+    const nearest = this.nearestPlayer(m, provoked ? 320 : 110);
+    if (nearest && now >= brain.slamReadyAt && dist(nearest, m) < 130 && this.windingUp() < 2) {
+      const actionId = `a${++this.seq}`;
+      const area = { shape: "circle" as const, x: nearest.x, y: nearest.y, radius: 85 };
+      brain.slam = { actionId, area, resolvesAt: now + 1000 };
+      m.mode = "windup";
+      m.facing = Math.atan2(nearest.y - m.y, nearest.x - m.x);
+      const action: ActionEvent = { actionId, actorId: id, actorKind: "monster", moveId: "slime.slam", startedAt: now, resolvesAt: now + 1000, area };
+      this.send(() => this.emit.emit("action", action));
+      return;
+    }
+    let goal = brain.wander;
+    let speed = 40;
+    if (nearest) {
+      goal = nearest;
+      speed = 70;
+      m.mode = "chase";
+    } else {
+      m.mode = "wander";
+      if (now >= brain.nextThinkAt) {
+        brain.nextThinkAt = now + rand(1500, 3500);
+        brain.wander = { x: brain.home.x + rand(-140, 140), y: brain.home.y + rand(-140, 140) };
+      }
+    }
+    const dx = goal.x - m.x;
+    const dy = goal.y - m.y;
+    const d = Math.hypot(dx, dy);
+    const stopAt = nearest ? 60 : 4;
+    if (d > stopAt) {
+      const step = Math.min(d - stopAt, speed * dt);
+      m.x = clamp(m.x + (dx / d) * step, 0, FIRST_MAP.width);
+      m.y = clamp(m.y + (dy / d) * step, 0, FIRST_MAP.height);
+      m.facing = Math.atan2(dy, dx);
+    }
+  }
+
+  private damageMonster(m: MonsterView, damage: number, critical: boolean, byPlayerId: string, actionId: string, hitIndex: number): void {
+    if (m.mode === "dead") return;
+    const brain = this.brains.get(m.id)!;
+    const dealt = Math.min(damage, m.hp);
+    m.hp -= dealt;
+    brain.damageBy.set(byPlayerId, (brain.damageBy.get(byPlayerId) ?? 0) + dealt);
+    const killed = m.hp <= 0;
+    if (killed) {
+      m.mode = "dead";
+      brain.slam = undefined;
+      brain.removeAt = this.now() + 700;
+    }
+    const hit: HitEvent = { actionId, hitIndex, targetId: m.id, targetKind: "monster", damage, critical, hpAfter: m.hp, killed };
+    this.send(() => this.emit.emit("hit", hit));
+    // บางครั้งส่งซ้ำ เพื่อพิสูจน์ว่าเลขดาเมจขึ้นครั้งเดียว
+    if (Math.random() < 0.2) this.send(() => this.emit.emit("hit", { ...hit }));
+  }
+
+  private killAndDrop(id: string, m: MonsterView, brain: MonsterBrain, now: number): void {
+    this.monsters.delete(id);
+    let top: string | null = null;
+    let best = 0;
+    for (const [pid, dmg] of brain.damageBy) {
+      if (dmg > best) {
+        best = dmg;
+        top = pid;
+      }
+    }
+    const count = Math.random() < 0.35 ? 2 : 1;
+    for (let i = 0; i < count; i++) {
+      const dropId = `d${++this.seq}`;
+      this.drops.set(dropId, {
+        id: dropId,
+        itemTypeId: Math.random() < 0.25 ? "slime.core" : "slime.gel",
+        qty: randInt(1, 3),
+        x: m.x + rand(-24, 24),
+        y: m.y + rand(-18, 18),
+        priorityOwnerId: top ?? "",
+        priorityUntil: top ? now + LOOT_PRIORITY_MS : 0,
+      });
+      this.dropExpiry.set(dropId, now + DROP_LIFETIME_MS);
+    }
+    if (brain.damageBy.has(SELF_ID)) this.giveExp(id, 15);
+    this.respawns.push({ at: now + 6000, id });
+  }
+
+  private giveExp(monsterId: string, gained: number): void {
+    const me = this.players.get(SELF)!;
+    me.exp += gained;
+    let leveled = false;
+    while (me.exp >= me.expToNext) {
+      me.exp -= me.expToNext;
+      me.level++;
+      me.expToNext = 30 * me.level;
+      me.maxHp += 10;
+      me.hp = me.maxHp;
+      leveled = true;
+    }
+    const reward = { playerId: SELF_ID, monsterId, expGained: gained, level: me.level, exp: me.exp, expToNext: me.expToNext, leveledUp: leveled };
+    this.send(() => this.emit.emit("reward", reward));
+  }
+
+  private pickBasicTarget(me: PlayerView, wanted: string | undefined): string | undefined {
+    const ok = (m: MonsterView | undefined) => m && m.mode !== "dead" && dist(m, me) <= 175;
+    const w = wanted ? this.monsters.get(wanted) : undefined;
+    if (ok(w)) return w!.id;
+    let best: MonsterView | undefined;
+    for (const m of this.monsters.values()) if (ok(m) && (!best || dist(m, me) < dist(best, me))) best = m;
+    return best?.id;
+  }
+
+  private inCone(p: { x: number; y: number }, a: Extract<AreaShape, { shape: "cone" }>): boolean {
+    if (dist(p, a) > a.radius + 20) return false;
+    let diff = Math.atan2(p.y - a.y, p.x - a.x) - a.angle;
+    diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+    return Math.abs(diff) <= a.spread / 2;
+  }
+
+  private nearestPlayer(m: MonsterView, range: number): PlayerView | undefined {
+    let best: PlayerView | undefined;
+    for (const p of this.players.values()) {
+      if (p.disconnected) continue;
+      const d = dist(p, m);
+      if (d <= range && (!best || d < dist(best, m))) best = p;
+    }
+    return best;
+  }
+
+  private later(at: number, run: () => void): void {
+    this.scheduled.push({ at, run });
+  }
+
+  private send(fn: () => void): void {
+    this.out(fn);
+  }
+}
+
+/** สำเนาสถานะที่ "มาถึงเครื่องผู้เล่นแล้ว" (ช้ากว่าเซิร์ฟเวอร์ครึ่งรอบไปกลับ) */
+class VisibleState implements FieldStateLike {
+  mapId: string = FIRST_MAP.id;
+  serverTime = 0;
+  players = new Map<string, PlayerView>();
+  monsters = new Map<string, MonsterView>();
+  drops = new Map<string, DropView>();
+}
+
+function copyMap<V extends object>(from: Map<string, V>): Map<string, V> {
+  const out = new Map<string, V>();
+  for (const [k, v] of from) out.set(k, { ...v });
+  return out;
+}
+
+export class FakeLink implements GameLink {
+  readonly isFake = true;
+  readonly sessionId = SELF;
+  private _status: LinkStatus = "connecting";
+  private readonly emitter = new LinkEmitter();
+  private readonly visible = new VisibleState();
+  private readonly server: FakeServer;
+  private timer: ReturnType<typeof setInterval> | undefined;
+  private lastTickAt = 0;
+  private droppedUntil = 0;
+
+  constructor(private readonly opts: { name: string; lagMs: number }) {
+    this.server = new FakeServer(opts.name, (fn) => this.deliver(fn), this.emitter);
+  }
+
+  get status(): LinkStatus {
+    return this._status;
+  }
+
+  get state(): FieldStateLike | undefined {
+    return this._status === "connecting" ? undefined : this.visible;
+  }
+
+  start(): void {
+    this.emitter.emit("status", "connecting");
+    setTimeout(() => {
+      this.setStatus("connected");
+      this.publish();
+      this.deliver(() => this.emitter.emit("inventory", { stacks: this.server.inventory() }));
+    }, this.opts.lagMs + 150);
+    this.lastTickAt = performance.now();
+    this.timer = setInterval(() => {
+      const t = performance.now();
+      this.server.tick(t - this.lastTickAt);
+      this.lastTickAt = t;
+      if (this._status === "connected") this.publish();
+      if (this._status === "reconnecting" && t >= this.droppedUntil) {
+        this.server.dropped(false);
+        this.setStatus("connected");
+        this.publish();
+        this.emitter.emit("reconnected");
+      }
+    }, SERVER_TICK_MS);
+  }
+
+  on<K extends keyof LinkEvents>(event: K, cb: LinkEvents[K]): () => void {
+    return this.emitter.on(event, cb);
+  }
+
+  rttMs(): number {
+    return this.opts.lagMs;
+  }
+
+  sendInput(msg: InputMessage): boolean {
+    return this.toServer(() => this.server.setIntent(msg));
+  }
+
+  sendAttack(msg: AttackMessage): boolean {
+    return this.toServer(() => this.server.attack(msg));
+  }
+
+  sendPickup(msg: PickupMessage): boolean {
+    return this.toServer(() => this.server.pickup(msg));
+  }
+
+  debugDrop(): void {
+    if (this._status !== "connected") return;
+    this.droppedUntil = performance.now() + DROP_SIM_MS;
+    this.server.dropped(true);
+    this.setStatus("reconnecting");
+  }
+
+  private setStatus(s: LinkStatus): void {
+    this._status = s;
+    this.emitter.emit("status", s);
+  }
+
+  private toServer(fn: () => void): boolean {
+    if (this._status !== "connected") return false;
+    setTimeout(fn, this.opts.lagMs / 2);
+    return true;
+  }
+
+  /** ส่งจากเซิร์ฟเวอร์มาเครื่องผู้เล่น ระหว่างหลุดข้อความหายไปเหมือนของจริง */
+  private deliver(fn: () => void): void {
+    if (this._status === "reconnecting") return;
+    setTimeout(() => {
+      if (this._status !== "reconnecting") fn();
+    }, this.opts.lagMs / 2);
+  }
+
+  private publish(): void {
+    const snap = {
+      serverTime: this.server.serverTime,
+      players: copyMap(this.server.players),
+      monsters: copyMap(this.server.monsters),
+      drops: copyMap(this.server.drops),
+    };
+    this.deliver(() => {
+      this.visible.serverTime = snap.serverTime;
+      this.visible.players = snap.players;
+      this.visible.monsters = snap.monsters;
+      this.visible.drops = snap.drops;
+    });
+  }
+}
