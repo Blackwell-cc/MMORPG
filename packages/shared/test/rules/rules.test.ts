@@ -1,0 +1,124 @@
+// ทดสอบกติกาที่ใช้ร่วมกันทั้งสองฝั่ง · เจ้าของไฟล์: ลูกทีม ก
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { isInArea, normalizeAngle } from "../../src/rules/geometry.ts";
+import {
+  nextComboIndex,
+  pickLockTarget,
+  rollDrops,
+  rollPlayerDamage,
+  splitExpByDamage,
+  topDamagePlayer,
+} from "../../src/rules/combat.ts";
+import { applyExpGain } from "../../src/rules/progression.ts";
+import { createRng, randomInt } from "../../src/rules/random.ts";
+import { EXP_TO_NEXT, MAX_LEVEL } from "../../src/data/progression.ts";
+
+test("วงกลม: แตะขอบด้วยรัศมีตัวนับว่าโดน ออกนอกวงไม่โดน", () => {
+  const area = { shape: "circle", x: 0, y: 0, radius: 100 } as const;
+  assert.equal(isInArea(area, 100, 0), true);
+  assert.equal(isInArea(area, 115, 0, 16), true);
+  assert.equal(isInArea(area, 117, 0, 16), false);
+});
+
+test("พัด: โดนเฉพาะทางที่หันไป ความกว้างทั้งพัดคือ spread", () => {
+  const area = { shape: "cone", x: 0, y: 0, radius: 150, angle: 0, spread: Math.PI / 2 } as const;
+  assert.equal(isInArea(area, 100, 0), true, "ตรงหน้า");
+  assert.equal(isInArea(area, 100, 90), true, "เฉียง 42 องศา ในพัด ±45");
+  assert.equal(isInArea(area, 100, 110), false, "เฉียง 48 องศา นอกพัด");
+  assert.equal(isInArea(area, 100, 110, 20), true, "รัศมีตัวแตะขอบพัด");
+  assert.equal(isInArea(area, -100, 0), false, "ข้างหลัง");
+  assert.equal(isInArea(area, 160, 0), false, "ไกลเกิน");
+  assert.ok(Math.abs(normalizeAngle(3 * Math.PI) - Math.PI) < 1e-9);
+});
+
+test("สี่เหลี่ยม: ยื่นไปทางมุมที่กำหนด", () => {
+  const area = { shape: "rect", x: 0, y: 0, angle: Math.PI / 2, length: 200, width: 40 } as const;
+  assert.equal(isInArea(area, 0, 150), true);
+  assert.equal(isInArea(area, 30, 150), false);
+  assert.equal(isInArea(area, 0, -10), false);
+});
+
+test("ตีปกติล็อกมอนที่ใกล้เมาส์ที่สุดในระยะ และเชื่อเป้าที่เครื่องผู้เล่นเสนอถ้าอยู่ในระยะเผื่อ", () => {
+  const me = { x: 0, y: 0 };
+  const mobs = [
+    { id: "near-me", x: 50, y: 0, hp: 10 },
+    { id: "near-aim", x: 120, y: 40, hp: 10 },
+    { id: "dead", x: 130, y: 40, hp: 0 },
+    { id: "far", x: 400, y: 0, hp: 10 },
+  ];
+  assert.equal(pickLockTarget(me, { x: 130, y: 40 }, mobs, 165)?.id, "near-aim");
+  assert.equal(pickLockTarget(me, { x: 400, y: 0 }, mobs, 165)?.id, "near-aim", "ตัวไกลเกินระยะไม่ถูกเลือก");
+  assert.equal(pickLockTarget(me, { x: 0, y: 0 }, mobs, 165, "near-aim")?.id, "near-aim", "เป้าที่เสนอ");
+  assert.equal(pickLockTarget(me, { x: 0, y: 0 }, [{ id: "edge", x: 180, y: 0, hp: 5 }], 165, "edge", 24)?.id, "edge");
+  assert.equal(pickLockTarget(me, { x: 0, y: 0 }, [{ id: "edge", x: 180, y: 0, hp: 5 }], 165)?.id, undefined);
+  assert.equal(pickLockTarget(me, { x: 0, y: 0 }, [], 165), undefined);
+});
+
+test("คอมโบ: คลิกในช่วงคอมโบได้จังหวะถัดไป เลยช่วงแล้วเริ่มใหม่ จังหวะสุดท้ายวนกลับ", () => {
+  const base = { stageCount: 3, windowMs: 400 };
+  assert.equal(nextComboIndex({ ...base, lastIndex: null, lastEndsAt: 0, now: 0 }), 0);
+  assert.equal(nextComboIndex({ ...base, lastIndex: 0, lastEndsAt: 1000, now: 1400 }), 1);
+  assert.equal(nextComboIndex({ ...base, lastIndex: 0, lastEndsAt: 1000, now: 1401 }), 0);
+  assert.equal(nextComboIndex({ ...base, lastIndex: 2, lastEndsAt: 1000, now: 1000 }), 0);
+});
+
+test("ดาเมจผู้เล่น: คูณเลเวลและคริติคอล ปัดเป็นจำนวนเต็ม", () => {
+  const roll = (level: number, r: number) =>
+    rollPlayerDamage({ baseDamage: 20, level, rng: () => r, criticalChance: 0.05, criticalMultiplier: 1.5 });
+  assert.deepEqual(roll(1, 0.5), { damage: 20, critical: false });
+  assert.deepEqual(roll(1, 0.01), { damage: 30, critical: true });
+  assert.deepEqual(roll(3, 0.5), { damage: 22, critical: false }, "เลเวล 3: ×1.12 = 22.4");
+});
+
+test("แบ่ง EXP ตามดาเมจ ผลรวมเท่าเดิมเสมอ", () => {
+  assert.deepEqual(
+    splitExpByDamage(12, [
+      { playerId: "a", damage: 78 },
+      { playerId: "b", damage: 42 },
+    ]),
+    [
+      { playerId: "a", exp: 8 },
+      { playerId: "b", exp: 4 },
+    ],
+  );
+  assert.deepEqual(splitExpByDamage(12, [{ playerId: "solo", damage: 120 }]), [{ playerId: "solo", exp: 12 }]);
+  const three = splitExpByDamage(10, [
+    { playerId: "x", damage: 1 },
+    { playerId: "y", damage: 1 },
+    { playerId: "z", damage: 1 },
+  ]);
+  assert.equal(three.reduce((t, r) => t + r.exp, 0), 10);
+  assert.deepEqual(three.map((r) => r.exp), [4, 3, 3], "เสมอกันให้คนที่ตีก่อน");
+  const rng = createRng(9);
+  for (let i = 0; i < 200; i++) {
+    const shares = Array.from({ length: randomInt(rng, 1, 5) }, (_, k) => ({ playerId: `p${k}`, damage: randomInt(rng, 0, 90) }));
+    const total = randomInt(rng, 0, 500);
+    const sum = splitExpByDamage(total, shares).reduce((t, r) => t + r.exp, 0);
+    assert.equal(sum, shares.some((s) => s.damage > 0) ? total : 0);
+  }
+  assert.equal(topDamagePlayer([{ playerId: "a", damage: 40 }, { playerId: "b", damage: 40 }]), "a");
+  assert.equal(topDamagePlayer([]), null);
+});
+
+test("EXP และเลเวล: ขึ้นเลเวลเมื่อครบ EXP ที่เกินยกไป ขึ้นหลายเลเวลได้ หยุดที่เลเวลสูงสุด", () => {
+  assert.equal(EXP_TO_NEXT.length, MAX_LEVEL - 1, "มีตารางครบทุกเลเวลจนถึงเลเวลสูงสุด");
+  assert.deepEqual(applyExpGain(1, 0, 12), { level: 1, exp: 12, expToNext: 60, leveledUp: false, levelsGained: 0 });
+  assert.deepEqual(applyExpGain(1, 55, 12), { level: 2, exp: 7, expToNext: 90, leveledUp: true, levelsGained: 1 });
+  assert.deepEqual(applyExpGain(1, 0, 60 + 90 + 5), { level: 3, exp: 5, expToNext: 130, leveledUp: true, levelsGained: 2 });
+  assert.deepEqual(applyExpGain(9, 570, 50), { level: 10, exp: 0, expToNext: 0, leveledUp: true, levelsGained: 1 });
+  assert.deepEqual(applyExpGain(10, 0, 999), { level: 10, exp: 0, expToNext: 0, leveledUp: false, levelsGained: 0 });
+});
+
+test("ดรอป: แต่ละแถวสุ่มแยกกัน และใส่ seed เดิมได้ผลเดิม", () => {
+  const table = [
+    { itemTypeId: "a", chance: 0.8, min: 1, max: 2 },
+    { itemTypeId: "b", chance: 0.6, min: 2, max: 6 },
+  ];
+  assert.deepEqual(rollDrops(table, () => 0.1), [
+    { itemTypeId: "a", qty: 1 },
+    { itemTypeId: "b", qty: 2 },
+  ]);
+  assert.deepEqual(rollDrops(table, () => 0.99), []);
+  assert.deepEqual(rollDrops(table, createRng(5)), rollDrops(table, createRng(5)));
+});
