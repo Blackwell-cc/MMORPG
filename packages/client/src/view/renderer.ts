@@ -1,0 +1,142 @@
+// จุดเสียบภาพ: ฉากเกมคุยกับ interface ในไฟล์นี้เท่านั้น ไม่สร้างรูปทรงหรือข้อความเอง
+// ตอนนี้ใช้ตัววาดรูปทรงชั่วคราวใน src/placeholder/
+// เมื่อเจ้าของอนุมัติภาพจริง Codex สร้างตัววาดใหม่ใน src/render/ ที่ทำตาม interface เดียวกัน
+// แล้วเปลี่ยนบรรทัดเดียวใน src/main.ts โดยไม่ต้องแก้ตรรกะเกม
+//
+// กติกา: ทุกค่าที่ส่งเข้ามาเป็นผลที่เซิร์ฟเวอร์ยืนยันแล้ว หรือเป็นภาพที่เล่นไปก่อน (เช่นรอยฟัน)
+// ตัววาดห้ามคำนวณดาเมจ ตำแหน่ง หรือผลใด ๆ เอง ทำหน้าที่วาดอย่างเดียว
+import type Phaser from "phaser";
+import type { AreaShape, AttackKind, MonsterMode } from "@upclass/shared";
+import type { DropClaim } from "../logic/world-rules.ts";
+import type { LinkStatus } from "../logic/text-th.ts";
+
+export interface Vec2 {
+  x: number;
+  y: number;
+}
+
+/** ลำดับชั้นการวาด เลขมากอยู่บน ตัววาดใหม่ควรใช้ลำดับเดียวกัน */
+export const DEPTH = {
+  ground: 0,
+  telegraph: 5,
+  drop: 10,
+  /** ตัวละครและมอนใช้ actor + y/10000 เพื่อให้ตัวที่อยู่ล่างจอบังตัวที่อยู่บน */
+  actor: 20,
+  swing: 30,
+  damage: 40,
+  hud: 100,
+  overlay: 200,
+} as const;
+
+export interface PlayerSprite {
+  setPosition(x: number, y: number): void;
+  /** ทิศที่หัน เรเดียน */
+  setFacing(angle: number): void;
+  setHp(hp: number, maxHp: number): void;
+  setLabel(name: string, level: number): void;
+  /** ผู้เล่นคนนี้หลุดอยู่และรอกลับ */
+  setDisconnected(disconnected: boolean): void;
+  destroy(): void;
+}
+
+export interface MonsterSprite {
+  setPosition(x: number, y: number): void;
+  setFacing(angle: number): void;
+  setHp(hp: number, maxHp: number): void;
+  setMode(mode: MonsterMode): void;
+  /** ถูกตี (เรียกครั้งเดียวต่อ HitEvent) */
+  flashHit(critical: boolean): void;
+  /** มอนตัวนี้คือเป้าที่ตีปกติจะล็อก */
+  setTargeted(targeted: boolean): void;
+  destroy(): void;
+}
+
+export interface DropSprite {
+  setPosition(x: number, y: number): void;
+  setClaim(claim: DropClaim): void;
+  /** ของชิ้นนี้อยู่ในระยะกด F */
+  setInRange(inRange: boolean): void;
+  destroy(): void;
+}
+
+/** วงเตือนหรือพื้นที่ของท่า 1 ครั้ง */
+export interface TelegraphHandle {
+  /** 0 ตอนเริ่มท่า ถึง 1 ตอน resolvesAt */
+  setProgress(progress: number): void;
+  destroy(): void;
+}
+
+export interface SwingSpec {
+  from: Vec2;
+  angle: number;
+  kind: AttackKind;
+  moveId: string;
+  /** ความยาวภาพ */
+  durationMs: number;
+  reach: number;
+  arc: number;
+  /** เป็นท่าของเราเองหรือคนอื่น */
+  own: boolean;
+}
+
+export interface DamageSpec {
+  at: Vec2;
+  amount: number;
+  critical: boolean;
+  targetKind: "player" | "monster";
+  /** เราเป็นผู้โดน */
+  onSelf: boolean;
+}
+
+export interface WorldRenderer {
+  createGround(width: number, height: number): void;
+  createPlayer(init: { id: string; isSelf: boolean }): PlayerSprite;
+  createMonster(init: { id: string; typeId: string }): MonsterSprite;
+  createDrop(init: { id: string; itemTypeId: string; qty: number }): DropSprite;
+  /** hostile = ท่าของมอน วาดเป็นวงเตือนสีแดง ท่าของผู้เล่นวาดจาง ๆ */
+  createTelegraph(area: AreaShape, opts: { hostile: boolean }): TelegraphHandle;
+  /** ภาพรอยฟัน เล่นแล้วหายเอง */
+  playSwing(spec: SwingSpec): void;
+  /** เลขดาเมจ ฉากรับประกันว่าเรียกครั้งเดียวต่อการโดน 1 ครั้ง */
+  showDamage(spec: DamageSpec): void;
+}
+
+export interface PlayerStats {
+  name: string;
+  level: number;
+  exp: number;
+  expToNext: number;
+  hp: number;
+  maxHp: number;
+}
+
+export interface BagLine {
+  stackId: string;
+  name: string;
+  qty: number;
+}
+
+export interface PerfStats {
+  fps: number;
+  players: number;
+  monsters: number;
+  pingMs: number;
+}
+
+export type NoticeTone = "info" | "good" | "warn";
+
+/** แถบข้อมูลบนจอ ข้อความทุกข้อความเป็นภาษาไทยที่ฉากเตรียมให้แล้ว */
+export interface HudView {
+  setConnection(status: LinkStatus, text: string, hint?: string): void;
+  setPlayerStats(stats: PlayerStats): void;
+  setBag(lines: BagLine[]): void;
+  setSkillText(text: string, ready: boolean): void;
+  setPerf(stats: PerfStats): void;
+  setHelp(text: string): void;
+  notice(text: string, tone: NoticeTone): void;
+  /** เรียกทุกเฟรม ใช้ขยับข้อความแจ้งเตือนและจัดตำแหน่งเมื่อจอเปลี่ยนขนาด */
+  update(now: number, width: number, height: number): void;
+}
+
+/** ตัวสร้างตัววาดทั้งชุดสำหรับหนึ่งฉาก Codex สร้างตัวใหม่ที่หน้าตาแบบเดียวกันนี้ */
+export type RendererFactory = (scene: Phaser.Scene) => { world: WorldRenderer; hud: HudView };

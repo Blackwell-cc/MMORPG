@@ -1,0 +1,39 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { InputSender, inputVector, normalize } from "../src/logic/input.ts";
+
+const keys = (s: string) => ({ up: s.includes("W"), left: s.includes("A"), down: s.includes("S"), right: s.includes("D") });
+
+test("input vector from WASD", () => {
+  assert.deepEqual(inputVector(keys("")), { x: 0, y: 0 });
+  assert.deepEqual(inputVector(keys("W")), { x: 0, y: -1 });
+  assert.deepEqual(inputVector(keys("S")), { x: 0, y: 1 });
+  assert.deepEqual(inputVector(keys("A")), { x: -1, y: 0 });
+  assert.deepEqual(inputVector(keys("D")), { x: 1, y: 0 });
+  assert.deepEqual(inputVector(keys("WD")), { x: 1, y: -1 });
+  assert.deepEqual(inputVector(keys("AD")), { x: 0, y: 0 }, "opposite keys cancel");
+  assert.deepEqual(inputVector(keys("WASD")), { x: 0, y: 0 });
+});
+
+test("normalize keeps diagonal speed equal to straight speed", () => {
+  const d = normalize({ x: 1, y: -1 });
+  assert.ok(Math.abs(Math.hypot(d.x, d.y) - 1) < 1e-12);
+  assert.deepEqual(normalize({ x: 0, y: 0 }), { x: 0, y: 0 });
+});
+
+test("input sender sends only when direction changes, with increasing seq", () => {
+  const s = new InputSender();
+  assert.equal(s.next({ x: 0, y: 0 }), null, "standing still at start sends nothing");
+  assert.deepEqual(s.next({ x: 1, y: 0 }), { seq: 1, moveX: 1, moveY: 0 });
+  assert.equal(s.next({ x: 1, y: 0 }), null);
+  assert.equal(s.next({ x: 1, y: 0 }), null);
+  assert.deepEqual(s.next({ x: 1, y: 1 }), { seq: 2, moveX: 1, moveY: 1 });
+  assert.deepEqual(s.next({ x: 0, y: 0 }), { seq: 3, moveX: 0, moveY: 0 });
+});
+
+test("input sender force resends the current direction after reconnect", () => {
+  const s = new InputSender();
+  s.next({ x: -1, y: 0 });
+  assert.deepEqual(s.force(s.current), { seq: 2, moveX: -1, moveY: 0 });
+  assert.equal(s.next({ x: -1, y: 0 }), null);
+});

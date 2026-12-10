@@ -1,22 +1,280 @@
-// การเชื่อมต่อเซิร์ฟเวอร์ ฐานเริ่มต้นจากหัวหน้า ลูกทีม ค เป็นเจ้าของต่อ
-import { Client, type Room } from "@colyseus/sdk";
-import { GAME_PORT, ROOM_FIELD, type JoinOptions } from "@upclass/shared";
+// การเชื่อมต่อเซิร์ฟเวอร์จริงด้วย @colyseus/sdk 0.18 · ฐานจากหัวหน้า ลูกทีม ค เป็นเจ้าของต่อ
+//
+// การต่อใหม่ (เกณฑ์ข้อ 6 ฝั่งเกม) มี 3 ชั้น:
+// 1. หลุดกลางทาง: ใช้การต่อใหม่อัตโนมัติของ SDK (ห้องเดิม sessionId เดิม สถานะเดิม)
+//    ตั้งให้ลองต่อเนื่องครอบคลุม RECONNECT_WINDOW_SECONDS ที่เซิร์ฟเวอร์เก็บตัวละครไว้
+// 2. รีเฟรชหน้าหรือเปิดแท็บที่ปิดไปกลับมา: ใช้ reconnectionToken ที่เก็บใน sessionStorage
+//    เก็บแยกต่อแท็บ เพื่อไม่ให้แท็บที่สองไปแย่งตัวละครของแท็บแรก
+// 3. ต่อห้องเดิมไม่ได้แล้ว (หมดเวลา หรือเซิร์ฟเวอร์เปิดใหม่): เข้าห้องใหม่ด้วย playerKey เดิม
+//    เซิร์ฟเวอร์โหลดเลเวลและกระเป๋าจากที่บันทึกไว้ ฉากล้างภาพเก่าแล้ววาดใหม่ทั้งหมด
+import { Client, CloseCode, type Room } from "@colyseus/sdk";
+import {
+  GAME_PORT,
+  RECONNECT_WINDOW_SECONDS,
+  ROOM_FIELD,
+  S2C,
+  C2S,
+  type AttackMessage,
+  type InputMessage,
+  type JoinOptions,
+  type PickupMessage,
+} from "@upclass/shared";
+import { TUNING } from "../config/tuning.ts";
+import { TH, type LinkStatus } from "../logic/text-th.ts";
+import { reconnectPlan } from "../logic/world-rules.ts";
+import { LinkEmitter, type FieldStateLike, type GameLink, type LinkEvents } from "./link.ts";
 
 const KEY_STORAGE = "upclass.playerKey";
+const TOKEN_STORAGE = "upclass.reconnect";
+
+/** ช่องตัวละคร ?slot=2 ใช้ตัวละครแยก ไว้ทดสอบสองคนในเบราว์เซอร์เดียวกัน */
+export function playerSlot(search = location.search): string {
+  const slot = new URLSearchParams(search).get("slot") ?? "";
+  return slot.replace(/[^a-z0-9_-]/gi, "").slice(0, 16);
+}
 
 /** รหัสสุ่มประจำเครื่องผู้เล่น ใช้แทนบัญชีจนถึงวง 4 */
-export function getPlayerKey(): string {
-  let key = localStorage.getItem(KEY_STORAGE);
+export function getPlayerKey(slot = playerSlot()): string {
+  const storageKey = slot ? `${KEY_STORAGE}.${slot}` : KEY_STORAGE;
+  let key = localStorage.getItem(storageKey);
   if (!key) {
     key = crypto.randomUUID();
-    localStorage.setItem(KEY_STORAGE, key);
+    localStorage.setItem(storageKey, key);
   }
   return key;
 }
 
+/** ชื่อบนหัว: ?name=... หรือ "นักล่า-" ตามด้วย 4 ตัวแรกของรหัสเครื่อง */
+export function playerName(playerKey: string, search = location.search): string {
+  const fromUrl = new URLSearchParams(search).get("name")?.trim();
+  return (fromUrl || `นักล่า-${playerKey.slice(0, 4)}`).slice(0, 16);
+}
+
 export async function joinField(name: string): Promise<Room> {
-  const endpoint = `${location.protocol}//${location.hostname}:${GAME_PORT}`;
-  const client = new Client(endpoint);
+  const client = new Client(defaultEndpoint());
   const options: JoinOptions = { playerKey: getPlayerKey(), name };
   return client.joinOrCreate(ROOM_FIELD, options);
+}
+
+/** ?port=2667 ต่อเซิร์ฟเวอร์พอร์ตอื่น (ทดสอบพร้อมกันหลายชุดในเครื่องเดียว) */
+function defaultEndpoint(search = location.search): string {
+  const port = Number(new URLSearchParams(search).get("port"));
+  const usePort = Number.isInteger(port) && port > 0 && port < 65536 ? port : GAME_PORT;
+  return `${location.protocol}//${location.hostname}:${usePort}`;
+}
+
+/** เก็บ reconnectionToken ต่อแท็บ อายุไม่เกินช่วงที่เซิร์ฟเวอร์เก็บตัวละครไว้ */
+class TokenStore {
+  constructor(private readonly key: string) {}
+
+  load(): string | undefined {
+    try {
+      const raw = sessionStorage.getItem(this.key);
+      if (!raw) return undefined;
+      const { token, savedAt } = JSON.parse(raw) as { token?: string; savedAt?: number };
+      if (!token || !savedAt || Date.now() - savedAt > RECONNECT_WINDOW_SECONDS * 1000) return undefined;
+      return token;
+    } catch {
+      return undefined;
+    }
+  }
+
+  save(token: string | undefined): void {
+    if (!token) return;
+    try {
+      sessionStorage.setItem(this.key, JSON.stringify({ token, savedAt: Date.now() }));
+    } catch {
+      /* โหมดส่วนตัวบางแบบเขียนไม่ได้ ไม่เป็นไร */
+    }
+  }
+
+  /** ต่ออายุทุกครั้งที่ยังเชื่อมต่ออยู่ เวลาที่นับจึงเริ่มจากตอนหลุดจริง */
+  touch(token: string | undefined): void {
+    this.save(token);
+  }
+
+  clear(): void {
+    try {
+      sessionStorage.removeItem(this.key);
+    } catch {
+      /* ไม่เป็นไร */
+    }
+  }
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+export class ColyseusLink implements GameLink {
+  readonly isFake = false;
+  private _status: LinkStatus = "connecting";
+  private room: Room | undefined;
+  private readonly client: Client;
+  private readonly emitter = new LinkEmitter();
+  private readonly tokens: TokenStore;
+  private readonly joinOptions: JoinOptions;
+  private rtt: number = TUNING.rttFallbackMs;
+  private pingTimer: ReturnType<typeof setInterval> | undefined;
+  private everJoined = false;
+  private connecting = false;
+
+  constructor(opts: { playerKey: string; name: string; slot: string; endpoint?: string }) {
+    this.client = new Client(opts.endpoint ?? defaultEndpoint());
+    this.tokens = new TokenStore(opts.slot ? `${TOKEN_STORAGE}.${opts.slot}` : TOKEN_STORAGE);
+    this.joinOptions = { playerKey: opts.playerKey, name: opts.name };
+  }
+
+  get status(): LinkStatus {
+    return this._status;
+  }
+
+  get sessionId(): string {
+    return this.room?.sessionId ?? "";
+  }
+
+  get state(): FieldStateLike | undefined {
+    return this.room?.state as FieldStateLike | undefined;
+  }
+
+  start(): void {
+    void this.connectLoop(true);
+  }
+
+  on<K extends keyof LinkEvents>(event: K, cb: LinkEvents[K]): () => void {
+    return this.emitter.on(event, cb);
+  }
+
+  rttMs(): number {
+    return this.rtt;
+  }
+
+  sendInput(msg: InputMessage): boolean {
+    return this.send(C2S.input, msg);
+  }
+
+  sendAttack(msg: AttackMessage): boolean {
+    return this.send(C2S.attack, msg);
+  }
+
+  sendPickup(msg: PickupMessage): boolean {
+    return this.send(C2S.pickup, msg);
+  }
+
+  debugDrop(): void {
+    // ปิดแบบ "อาจต่อใหม่ได้" เหมือนเน็ตหลุด เซิร์ฟเวอร์จึงนับว่าไม่ได้ตั้งใจออก
+    this.room?.connection.close(CloseCode.MAY_TRY_RECONNECT, "debug drop");
+  }
+
+  /** ไม่ส่งระหว่างหลุด กัน SDK เก็บคำขอเก่าไว้ส่งทีหลังโดยที่ผู้เล่นไม่ได้ตั้งใจ */
+  private send(type: string, payload: unknown): boolean {
+    if (this._status !== "connected" || !this.room) return false;
+    this.room.send(type, payload);
+    return true;
+  }
+
+  private setStatus(status: LinkStatus, detail?: string): void {
+    this._status = status;
+    this.emitter.emit("status", status, detail);
+  }
+
+  private async connectLoop(tryToken: boolean): Promise<void> {
+    if (this.connecting) return;
+    this.connecting = true;
+    let attempt = 0;
+    try {
+      for (;;) {
+        try {
+          const room = await this.open(tryToken && attempt === 0);
+          this.attach(room);
+          return;
+        } catch (err) {
+          attempt++;
+          console.warn(`[link] connect attempt ${attempt} failed`, err);
+          if (this.everJoined) this.setStatus("reconnecting", TH.status.rejoining);
+          else this.setStatus("offline", TH.status.offlineHint);
+          await sleep(Math.min(5000, 400 * 2 ** Math.min(attempt, 4)));
+        }
+      }
+    } finally {
+      this.connecting = false;
+    }
+  }
+
+  private async open(tryToken: boolean): Promise<Room> {
+    const token = tryToken ? this.tokens.load() : undefined;
+    if (token) {
+      try {
+        const room = await this.client.reconnect(token);
+        console.info("[link] resumed previous session from stored token");
+        return room;
+      } catch (err) {
+        console.info("[link] stored token no longer valid, joining fresh", err);
+        this.tokens.clear();
+      }
+    }
+    return this.client.joinOrCreate(ROOM_FIELD, this.joinOptions);
+  }
+
+  private attach(room: Room): void {
+    const isReplacement = this.everJoined;
+    this.room = room;
+    this.everJoined = true;
+    Object.assign(room.reconnection, reconnectPlan(RECONNECT_WINDOW_SECONDS), { minUptime: 1000 });
+    this.tokens.save(room.reconnectionToken);
+
+    room.onMessage(S2C.action, (e) => this.emitter.emit("action", e));
+    room.onMessage(S2C.hit, (e) => this.emitter.emit("hit", e));
+    room.onMessage(S2C.reward, (e) => this.emitter.emit("reward", e));
+    room.onMessage(S2C.pickupResult, (e) => this.emitter.emit("pickupResult", e));
+    room.onMessage(S2C.inventory, (e) => this.emitter.emit("inventory", e));
+    room.onMessage(S2C.rejected, (e) => this.emitter.emit("rejected", e));
+
+    room.onDrop((code) => {
+      console.info(`[link] connection dropped (code ${code}), SDK will retry`);
+      this.setStatus("reconnecting");
+    });
+    room.onReconnect(() => {
+      this.tokens.save(room.reconnectionToken);
+      this.setStatus("connected");
+      this.emitter.emit("reconnected");
+    });
+    room.onLeave((code, reason) => {
+      if (this.room !== room) return;
+      this.room = undefined;
+      this.stopPing();
+      if (code === CloseCode.CONSENTED) {
+        // เซิร์ฟเวอร์ตั้งใจให้ออก เช่นเข้าตัวละครเดียวกันจากที่อื่น ไม่ต่อใหม่เอง กันสองแท็บแย่งกันไม่จบ
+        this.tokens.clear();
+        this.setStatus("offline", "ถูกตัดการเชื่อมต่อ รีเฟรชหน้าเพื่อเข้าใหม่");
+        return;
+      }
+      console.info(`[link] left room (code ${code} ${reason ?? ""}), joining again`);
+      this.tokens.clear();
+      this.setStatus("reconnecting", TH.status.rejoining);
+      void this.connectLoop(false);
+    });
+    room.onError((code, message) => console.warn(`[link] room error ${code}`, message));
+
+    this.startPing(room);
+    // ตั้งสถานะก่อน ฉากจึงส่งทิศเดินปัจจุบันได้ทันทีตอนได้ยิน roomChanged
+    this.setStatus("connected");
+    if (isReplacement) this.emitter.emit("roomChanged");
+  }
+
+  private startPing(room: Room): void {
+    this.stopPing();
+    const ping = () => {
+      if (this.room !== room || this._status !== "connected") return;
+      room.ping((ms) => {
+        this.rtt = ms;
+      });
+      this.tokens.touch(room.reconnectionToken);
+    };
+    ping();
+    this.pingTimer = setInterval(ping, TUNING.pingIntervalMs);
+  }
+
+  private stopPing(): void {
+    if (this.pingTimer !== undefined) clearInterval(this.pingTimer);
+    this.pingTimer = undefined;
+  }
 }
