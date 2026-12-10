@@ -44,4 +44,4 @@ const left='<div class="board"><svg class="lines" width="930" height="704">'+lin
 return left+legend}
 const pill=(sym,k,v)=>'<div>'+g(sym,20)+'<span>'+k+'</span><b>'+v+'</b></div>';
 const extra={dash:17,basic:1,hp:15,mp:16};
-function slot(id,i){let j=extra[id];return '<div class="slot">'+(j!==undefined?'<i class="item" style="background-position:'+j%5*25+'% '+Math.floor(j/5)*25+'%"></i>':id?icon(id,55):'+')+'<kbd>'+'Q1234567'[i]+'</kbd></div>'}
+function slot(id,i){let j=extra[id];return '<div class="slot">'+(j!==undefined?'<i class="item" style="background-position:'+j%5*25+'% '+Math.floor(j/5)*25+'%"></i>':id?icon(id,55):'+')+'<kbd>'+keys[i]+'</kbd></div>'}
