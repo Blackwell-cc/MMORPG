@@ -406,6 +406,10 @@ export class FieldScene extends Phaser.Scene {
     const tune: MoveTuning = kind === "basic" ? TUNING.basic : TUNING.skill;
     const last = kind === "basic" ? this.lastBasicAt : this.lastSkillAt;
     if (cooldownLeft(last, tune.cooldownMs, now) > 0) return false;
+    // ท่าอีกชนิดยังไม่จบ ส่งไปเซิร์ฟเวอร์ก็ตอบ "busy" จึงรอก่อน (กดค้างไว้ก็ออกท่าเองเมื่อว่าง)
+    const other: MoveTuning = kind === "basic" ? TUNING.skill : TUNING.basic;
+    const otherLast = kind === "basic" ? this.lastSkillAt : this.lastBasicAt;
+    if (cooldownLeft(otherLast, other.busyMs, now) > 0) return false;
 
     // ตีปกติหันไปทางเป้าที่ล็อก สกิลออกไปทางเมาส์
     const targetPos = kind === "basic" && targetId ? this.monsters.get(targetId) : undefined;

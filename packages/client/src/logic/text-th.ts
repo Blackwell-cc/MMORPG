@@ -12,6 +12,8 @@ export const TH = {
     rejoining: "กำลังเข้าเกมใหม่...",
     offlineHint: "เปิดเซิร์ฟเวอร์ด้วยคำสั่ง npm run dev",
     backOnline: "กลับมาเชื่อมต่อแล้ว",
+    alreadyPlaying: "ตัวละครนี้เล่นอยู่ในแท็บหรือเครื่องอื่น",
+    alreadyPlayingHint: "ปิดหน้านั้นก่อน แล้วหน้านี้จะเข้าเกมให้เอง",
   } satisfies Record<LinkStatus, string> & Record<string, string>,
   help: "WASD เดิน · คลิกซ้ายตี (กดค้างได้) · Q สกิล · F เก็บของ",
   helpFake: "โหมดจำลอง (ไม่ได้ต่อเซิร์ฟเวอร์) · F9 ลองหลุดการเชื่อมต่อ",
@@ -59,6 +61,9 @@ export function rejectText(reason: string): string {
 
 /** ชื่อไอเทมภาษาไทยชั่วคราว รหัสที่ยังไม่รู้จักแสดงรหัสเดิม จะย้ายไปตารางไอเทมของลูกทีม ข เมื่อมี */
 const ITEM_NAMES: Record<string, string> = {
+  // รหัสจาก data/items.ts บนกิ่งของลูกทีม ก · หลังรวมกิ่งให้ใช้ ITEM_TYPES[id].name แทน
+  "mat.slime-jelly": "เยลลี่สไลม์",
+  "currency.coin": "เหรียญ",
   "slime.gel": "เมือกสไลม์",
   "slime.core": "แกนสไลม์",
   gold: "เหรียญ",

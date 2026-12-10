@@ -189,7 +189,10 @@ export class ColyseusLink implements GameLink {
         } catch (err) {
           attempt++;
           console.warn(`[link] connect attempt ${attempt} failed`, err);
-          if (this.everJoined) this.setStatus("reconnecting", TH.status.rejoining);
+          if (isAlreadyPlaying(err)) {
+            // เซิร์ฟเวอร์ไม่ให้ตัวละครเดียวกันเล่นสองที่ ลองต่อเรื่อย ๆ พออีกหน้าปิด หน้านี้ก็เข้าได้เอง
+            this.setStatus("offline", `${TH.status.alreadyPlaying}\n${TH.status.alreadyPlayingHint}`);
+          } else if (this.everJoined) this.setStatus("reconnecting", TH.status.rejoining);
           else this.setStatus("offline", TH.status.offlineHint);
           await sleep(Math.min(5000, 400 * 2 ** Math.min(attempt, 4)));
         }
@@ -277,4 +280,9 @@ export class ColyseusLink implements GameLink {
     if (this.pingTimer !== undefined) clearInterval(this.pingTimer);
     this.pingTimer = undefined;
   }
+}
+
+/** เซิร์ฟเวอร์ปฏิเสธเพราะ playerKey นี้กำลังเล่นอยู่ที่อื่น (ห้องของลูกทีม ก ตอบ "already-playing") */
+function isAlreadyPlaying(err: unknown): boolean {
+  return err instanceof Error && err.message === "already-playing";
 }

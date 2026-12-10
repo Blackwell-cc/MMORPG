@@ -21,6 +21,7 @@ import {
   type PickupResult,
   type PlayerView,
 } from "@upclass/shared";
+import { TUNING } from "../config/tuning.ts";
 import type { LinkStatus } from "../logic/text-th.ts";
 import { LinkEmitter, type FieldStateLike, type GameLink, type LinkEvents } from "../net/link.ts";
 
@@ -112,7 +113,7 @@ class FakeServer {
     const now = this.now();
     const me = this.players.get(SELF)!;
     const kind = msg.kind === "skill" ? "skill" : "basic";
-    if (kind === "basic" ? now - this.lastBasicAt < 400 : now - this.lastSkillAt < 3800) {
+    if (kind === "basic" ? now - this.lastBasicAt < TUNING.basic.cooldownMs - 50 : now - this.lastSkillAt < TUNING.skill.cooldownMs - 200) {
       this.send(() => this.emit.emit("rejected", { requestId: msg.requestId, reason: "cooldown" }));
       return;
     }
