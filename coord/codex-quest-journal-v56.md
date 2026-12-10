@@ -1,1 +1,1 @@
-Codex · codex/quest-journal-v56 · previews/quests/journal · 11 ธันวาคม 2026 ภาพนิ่งสมุดภารกิจ 3 ตัวเลือก รอเจ้าของเลือก ไม่เปลี่ยนเดโมหรือระบบจริง
+Codex · codex/quest-journal-v56 · previews/quests/journal · 11 ธันวาคม 2026 เจ้าของเลือกสมุดภารกิจแบบ B ตามภาพแนบ d98178b6 ใช้ journal-B.png เป็นภาพหลัก หน้ารับเควสจาก NPC ยังคงแบบ A รอบนี้บันทึกการเลือกเท่านั้น
