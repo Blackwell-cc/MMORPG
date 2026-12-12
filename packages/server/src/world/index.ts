@@ -2,5 +2,6 @@
 export { TransferDesk, getTransferDesk, resetTransferDesk } from "./transfer-desk.ts";
 export type { IssueInput, RedeemFailReason, RedeemResult, TransferTicket } from "./transfer-desk.ts";
 export { LinkWatcher, arrivalPoint, checkLinks, placeArrival, readTransferTicket } from "./links.ts";
+export { configureLinkLayouts, linkLayoutFor, resetLinkLayouts } from "./layouts.ts";
 export { createMemoryWorldStore } from "./memory-world-store.ts";
 export { questSnapshot, recordArrival, resetMemoryWorldStore, worldStore } from "./world-services.ts";
