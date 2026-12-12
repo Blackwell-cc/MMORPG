@@ -1,26 +1,33 @@
-// ทดสอบกติกาการชนและผังแมพชั่วคราว · เจ้าของไฟล์: หัวหน้า
+// ทดสอบกติกาการชนและผังทุ่งใบอ่อน v64 · เจ้าของไฟล์: หัวหน้า
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MEADOW_01, PROP_DEFS, type MapLayout } from "../../src/data/maps.ts";
+import { MEADOW_01, PROP_DEFS, type MapLayout, type PropDef } from "../../src/data/maps.ts";
+import { MEADOW_V64_CROSSINGS, MEADOW_V64_SOURCE } from "../../src/data/meadow-v64.generated.ts";
 import { compileCollision, emptyCollisionWorld, isBlocked, moveBody, nearestFree, pushOut } from "../../src/rules/collision.ts";
 import { PLAYER } from "../../src/data/player.ts";
 import { FIRST_MAP } from "../../src/constants.ts";
 
 const R = PLAYER.bodyRadius;
 
+/** ของทดสอบ: ต้นไม้วงกลมรัศมี 30 และเสารัศมี 16 (ไม่ผูกกับชุดภาพจริง) */
+const TEST_DEFS: Readonly<Record<string, PropDef>> = {
+  tree: { id: "tree", label: "ต้นไม้ทดสอบ", height: 230, colliders: [{ shape: "circle", dx: 0, dy: 0, r: 30 }] },
+  post: { id: "post", label: "เสาทดสอบ", height: 70, colliders: [{ shape: "circle", dx: 0, dy: 0, r: 16 }] },
+};
+
 function oneProp(props: MapLayout["props"]): MapLayout {
   return { id: "t", width: 1000, height: 1000, spawn: { x: 500, y: 500, clearRadius: 0 }, paintedInGround: false, props };
 }
 
 test("วงกลมกีดขวาง: เดินเข้าหาแล้วหยุดที่ขอบ ไม่ทะลุ", () => {
-  const w = compileCollision(oneProp([{ id: "temp.tree", x: 500, y: 500 }]));
+  const w = compileCollision(oneProp([{ id: "tree", x: 500, y: 500 }]), TEST_DEFS);
   const p = moveBody(w, 400, 500, 300, 0, R);
   assert.ok(p.x <= 500 - 30 - R + 1e-6, `หยุดก่อนชน x=${p.x}`);
   assert.equal(isBlocked(w, p.x, p.y, R), false);
 });
 
 test("ชนเฉียงแล้วไถลไปตามขอบ ไม่ติดค้าง", () => {
-  const w = compileCollision(oneProp([{ id: "temp.tree", x: 500, y: 500 }]));
+  const w = compileCollision(oneProp([{ id: "tree", x: 500, y: 500 }]), TEST_DEFS);
   // เดินเฉียงขึ้นขวาจากด้านล่างซ้ายของต้นไม้ ต้องไปต่อได้ทางขวา
   let p = { x: 440, y: 520 };
   for (let i = 0; i < 40; i++) p = moveBody(w, p.x, p.y, 11, -2, R);
@@ -29,9 +36,10 @@ test("ชนเฉียงแล้วไถลไปตามขอบ ไม�
 });
 
 test("ก้าวยาวมาก (เฟรมกระตุก) ไม่ทะลุเสารั้ว", () => {
-  const w = compileCollision(oneProp([{ id: "temp.post", x: 500, y: 500 }]));
+  const w = compileCollision(oneProp([{ id: "post", x: 500, y: 500 }]), TEST_DEFS);
   const p = moveBody(w, 440, 500, 200, 0, R);
   assert.ok(p.x < 500, `ยังอยู่ฝั่งเดิม x=${p.x}`);
+  assert.ok(p.x <= 500 - 16 - R + 1e-6, `หยุดที่ขอบเสา x=${p.x}`);
 });
 
 test("กล่อง: ดันออกด้านที่ใกล้ที่สุด และกลับซ้ายขวาตาม flip", () => {
@@ -50,7 +58,7 @@ test("ไม่มีของกีดขวาง: เดินได้เห
 });
 
 test("หาจุดว่าง: จุดที่ทับต้นไม้ถูกเลื่อนออกมาที่ใกล้ที่สุดแบบตายตัว", () => {
-  const w = compileCollision(oneProp([{ id: "temp.tree", x: 500, y: 500 }]));
+  const w = compileCollision(oneProp([{ id: "tree", x: 500, y: 500 }]), TEST_DEFS);
   const a = nearestFree(w, 500, 500, 22);
   const b = nearestFree(w, 500, 500, 22);
   assert.deepEqual(a, b);
@@ -58,49 +66,101 @@ test("หาจุดว่าง: จุดที่ทับต้นไม้
   assert.ok(Math.hypot(a.x - 500, a.y - 500) <= 30 + 22 + 16);
 });
 
-test("ผังทุ่งใบอ่อนชั่วคราว: รู้จักของทุกชิ้น ขนาดตรงแมพ และจุดเกิดโล่งตามสัญญา", () => {
+const MEADOW = compileCollision(MEADOW_01);
+
+test("ผังทุ่งใบอ่อน v64: รู้จักของทุกชิ้น ขนาดตรงแมพ จำนวนตรงที่ Codex ส่ง และจุดเกิดโล่งตามสัญญา", () => {
+  assert.equal(MEADOW_V64_SOURCE, "a3c11436e563c12ce77e9c650dc4c25d20629d3d");
   assert.equal(MEADOW_01.id, FIRST_MAP.id);
   assert.equal(MEADOW_01.width, FIRST_MAP.width);
   assert.equal(MEADOW_01.height, FIRST_MAP.height);
+  assert.deepEqual([MEADOW_01.width, MEADOW_01.height], [7680, 4320]);
+  assert.equal(MEADOW_01.paintedInGround, false);
+  assert.equal(MEADOW_01.props.length, 943);
+  assert.equal(MEADOW.circles.length + MEADOW.rects.length, 1186);
   for (const p of MEADOW_01.props) assert.ok(PROP_DEFS[p.id], `รู้จัก ${p.id}`);
-  const w = compileCollision(MEADOW_01);
   const { x, y, clearRadius } = MEADOW_01.spawn;
-  for (const c of w.circles) assert.ok(Math.hypot(c.x - x, c.y - y) >= c.r + clearRadius, `ชิ้นที่ (${c.x},${c.y}) ห่างจุดเกิดพอ`);
+  assert.deepEqual([x, y], [3840, 2160]);
+  assert.equal(isBlocked(MEADOW, x, y, clearRadius), false, "ไม่มีขอบชนในรัศมีจุดเกิด");
 });
 
-test("ผังทุ่งใบอ่อนชั่วคราว: พื้นเดินได้อย่างน้อย 70% และเดินจากจุดเกิดไปทุกมุมของทุ่งได้", () => {
-  const w = compileCollision(MEADOW_01);
-  const cell = 20;
-  const cols = MEADOW_01.width / cell;
-  const rows = MEADOW_01.height / cell;
-  const free: boolean[] = [];
+/** ตารางช่องเดินได้ของทุ่ง และพื้นที่ที่เดินต่อเนื่องจากจุดเกิดได้ (ไล่น้ำท่วม 4 ทิศ) */
+function floodFromSpawn(cell: number, r: number) {
+  const cols = Math.floor(MEADOW_01.width / cell);
+  const rows = Math.floor(MEADOW_01.height / cell);
+  const free = new Uint8Array(cols * rows);
   let count = 0;
-  for (let r = 0; r < rows; r++)
-    for (let c = 0; c < cols; c++) {
-      const ok = !isBlocked(w, (c + 0.5) * cell, (r + 0.5) * cell, R);
-      free.push(ok);
-      if (ok) count += 1;
+  for (let j = 0; j < rows; j++)
+    for (let i = 0; i < cols; i++) {
+      const px = (i + 0.5) * cell;
+      const py = (j + 0.5) * cell;
+      const inside = px >= r && py >= r && px <= MEADOW_01.width - r && py <= MEADOW_01.height - r;
+      if (inside && !isBlocked(MEADOW, px, py, r)) {
+        free[j * cols + i] = 1;
+        count += 1;
+      }
     }
-  assert.ok(count / free.length >= 0.7, `เดินได้ ${(100 * count / free.length).toFixed(1)}%`);
-  // ไล่น้ำท่วมจากจุดเกิด: ช่องว่างส่วนใหญ่ต้องไปถึงได้ (ไม่มีพื้นที่ใหญ่ถูกปิดตาย)
   const seen = new Uint8Array(free.length);
-  const start = Math.floor(MEADOW_01.spawn.y / cell) * cols + Math.floor(MEADOW_01.spawn.x / cell);
+  const at = (x: number, y: number) => Math.floor(y / cell) * cols + Math.floor(x / cell);
+  const start = at(MEADOW_01.spawn.x, MEADOW_01.spawn.y);
   const queue = [start];
   seen[start] = 1;
   let reached = 0;
   while (queue.length) {
-    const i = queue.pop()!;
+    const k = queue.pop()!;
     reached += 1;
-    const c = i % cols;
-    const r = (i - c) / cols;
-    for (const [nc, nr] of [[c + 1, r], [c - 1, r], [c, r + 1], [c, r - 1]] as const) {
-      if (nc < 0 || nr < 0 || nc >= cols || nr >= rows) continue;
-      const j = nr * cols + nc;
-      if (!seen[j] && free[j]) {
-        seen[j] = 1;
-        queue.push(j);
+    const i = k % cols;
+    const j = (k - i) / cols;
+    for (const [ni, nj] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]] as const) {
+      if (ni < 0 || nj < 0 || ni >= cols || nj >= rows) continue;
+      const n = nj * cols + ni;
+      if (!seen[n] && free[n]) {
+        seen[n] = 1;
+        queue.push(n);
       }
     }
   }
-  assert.ok(reached / count >= 0.97, `ไปถึงได้ ${(100 * reached / count).toFixed(1)}% ของพื้นที่เดินได้`);
+  /** จุดนี้ (หรือช่องข้าง ๆ ในรัศมี 1 ช่อง) เดินถึงจากจุดเกิดได้ไหม */
+  const reachable = (x: number, y: number) => {
+    for (let dj = -1; dj <= 1; dj++)
+      for (let di = -1; di <= 1; di++) if (seen[at(x + di * cell, y + dj * cell)]) return true;
+    return false;
+  };
+  return { total: cols * rows, count, reached, reachable };
+}
+
+test("ผังทุ่งใบอ่อน v64: พื้นเดินถึงได้จากจุดเกิดเกิน 70% และถึงจุดสำคัญครบ 11 จุดกับจุดเชื่อมแมพ", () => {
+  const f = floodFromSpawn(16, R);
+  const share = f.reached / f.total;
+  assert.ok(share >= 0.7, `เดินถึงได้ ${(100 * share).toFixed(1)}% ของแมพ`);
+  assert.equal(MEADOW_01.landmarks?.length, 11);
+  for (const l of MEADOW_01.landmarks ?? []) assert.ok(f.reachable(l.x, l.y), `ถึง ${l.name} (${l.x},${l.y})`);
+  for (const link of MEADOW_01.links ?? []) {
+    assert.equal(link.to, null, "ยังไม่มีปลายทาง");
+    assert.equal(isBlocked(MEADOW, link.x, link.y, R), false, `กลางจุดเชื่อม ${link.label} ยืนได้`);
+    assert.equal(isBlocked(MEADOW, link.arrive.x, link.arrive.y, R), false, `จุดกลับมาของ ${link.label} ยืนได้`);
+    assert.ok(Math.hypot(link.arrive.x - link.x, link.arrive.y - link.y) > link.radius + R, "จุดกลับมาอยู่นอกวงจุดเชื่อม");
+    assert.ok(f.reachable(link.x, link.y), `เดินถึง ${link.label}`);
+  }
+});
+
+test("ผังทุ่งใบอ่อน v64: ข้ามสะพานทั้ง 3 แห่งได้ทั้งไปและกลับ และน้ำข้างสะพานเดินผ่านไม่ได้", () => {
+  assert.equal(MEADOW_V64_CROSSINGS.length, 3);
+  const walk = (x: number, y: number, tx: number) => {
+    let p = { x, y };
+    for (let i = 0; i < 200 && Math.abs(p.x - tx) > 6; i++) p = moveBody(MEADOW, p.x, p.y, Math.sign(tx - p.x) * 11, 0, R);
+    return p;
+  };
+  for (const [cx, cy] of MEADOW_V64_CROSSINGS) {
+    const west = cx - 300;
+    const east = cx + 300;
+    assert.equal(isBlocked(MEADOW, west, cy, R), false, `ฝั่งตะวันตกของสะพาน (${cx},${cy}) ยืนได้`);
+    assert.equal(isBlocked(MEADOW, east, cy, R), false, `ฝั่งตะวันออกของสะพาน (${cx},${cy}) ยืนได้`);
+    const there = walk(west, cy, east);
+    assert.ok(Math.abs(there.x - east) <= 6, `ข้ามไปตะวันออกที่ (${cx},${cy}) ได้ หยุดที่ x=${there.x.toFixed(0)}`);
+    const back = walk(east, cy, west);
+    assert.ok(Math.abs(back.x - west) <= 6, `ข้ามกลับตะวันตกที่ (${cx},${cy}) ได้ หยุดที่ x=${back.x.toFixed(0)}`);
+    // เดินตรงข้ามลำธารห่างสะพานลงไป 260 ต้องติดน้ำ
+    const off = walk(west, cy + 260, east);
+    assert.ok(off.x < east - 100, `ข้ามน้ำนอกสะพานไม่ได้ (${cx},${cy + 260}) หยุดที่ x=${off.x.toFixed(0)}`);
+  }
 });

@@ -21,5 +21,5 @@ export const DROP_LIFETIME_MS = 60_000;
 /** ระยะที่ผู้เล่นยืนห่างของได้แล้วยังเก็บได้ หน่วยพิกเซลในโลก (ทดลอง) */
 export const PICKUP_RANGE = 96;
 
-/** แมพแรกของวง 1 ขนาดเป็นพิกเซลในโลก (ทดลอง) */
-export const FIRST_MAP = { id: "meadow-01", width: 2400, height: 1600 } as const;
+/** แมพแรกของวง 1 ขนาดเป็นพิกเซลในโลก · ผังเต็มพื้นที่ v64 ของ Codex (4 × 4 จอ Full HD) ต้องตรงกับ MEADOW_01 */
+export const FIRST_MAP = { id: "meadow-01", width: 7680, height: 4320 } as const;

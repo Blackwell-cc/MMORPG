@@ -1,0 +1,3 @@
+คัดจาก Codex art/final/meadow-v64/ ที่ commit a3c11436e563c12ce77e9c650dc4c25d20629d3d
+ด้วย tools/sync-meadow-v64.mjs · 77 ไฟล์ · 24.9 MB
+ดูที่มาและสิทธิ์ภาพใน coord/visual-handoff-v64.md บนสาขา codex/youngleaf-full-v64
