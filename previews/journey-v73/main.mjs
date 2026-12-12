@@ -1,4 +1,4 @@
-import { bitmap, clamp, createScene, json } from './scene.mjs';
+import { bitmap, clamp, createScene } from './scene.mjs';
 import { initPanel } from './panel.mjs';
 import { mountQuest } from './quest/index.mjs';
 import { mountTravel } from './travel/index.mjs';
@@ -47,7 +47,6 @@ function stopMoving() {
   keys.clear();
   stick = null;
   player.running = false;
-  player.distance = 0;
   repaint();
 }
 function mode(name) {
@@ -58,17 +57,8 @@ function mode(name) {
 function complete(value) {
   body.dataset.quest = value ? 'done' : 'open';
   quest.setDone(value);
-  invalidateSigns();
-}
-let panels;
-function invalidateSigns() {
-  panels = null;
-  lastView = '';
-  repaint();
 }
 function resize() {
-  invalidateSigns();
-  for (const m of scene?.markers || []) m.box = null;
   world.width = innerWidth;
   world.height = innerHeight;
   repaint();
@@ -132,7 +122,6 @@ function createSigns() {
     };
     $('names').append(sign);
     m.sign = sign;
-    m.box = null;
   }
 }
 function updateScene(next) {
@@ -151,7 +140,7 @@ function updateScene(next) {
     button.title = 'ดูจุด ' + label + ' · ' + (i + 1);
   });
   createSigns();
-  invalidateSigns();
+  repaint();
 }
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function cross() {
@@ -204,7 +193,7 @@ function signs() {
   const { x, y, w, h } = scene.camera;
   const short = h < 540;
   const active = $('speech').open;
-  panels ??= ['info', 'mini', 'trackerHost'].map((id) => $(id).getBoundingClientRect());
+  const panels = ['info', 'mini', 'trackerHost'].map((id) => $(id).getBoundingClientRect());
   const obstacles = [];
   for (const m of scene.markers) {
     const el = m.sign,
@@ -221,14 +210,12 @@ function signs() {
       atY < -72 ||
       (!near && w < 650)
     ) {
-      if (!el.hidden) el.hidden = true;
+      el.hidden = true;
       continue;
     }
-    if (!m.box) {
-      el.hidden = false;
-      m.box = { width: el.offsetWidth, height: el.offsetHeight };
-    }
-    const { width, height } = m.box;
+    el.hidden = false;
+    const width = el.offsetWidth,
+      height = el.offsetHeight;
     const left = clamp(Math.round(atX - width / 2), 6, w - width - 6),
       top = clamp(Math.round(atY - height / 2), 8, h - height - 8);
     const crowded = [...panels, ...obstacles].some(
@@ -240,12 +227,11 @@ function signs() {
         b.bottom > top - 4,
     );
     if (crowded) {
-      if (!el.hidden) el.hidden = true;
+      el.hidden = true;
       continue;
     }
     obstacles.push({ left, right: left + width, top, bottom: top + height, width });
-    if (el.hidden) el.hidden = false;
-    if (el.disabled === near) el.disabled = !near;
+    el.disabled = !near;
     el.classList.toggle('near', near);
     el.style.transform = 'translate(' + left + 'px,' + top + 'px)';
   }
@@ -256,13 +242,7 @@ function radar() {
     { width: w, height: h } = cv;
   const { map, camera } = scene,
     k = w / map.width;
-  if (!scene.radar) {
-    const base = (scene.radar = document.createElement('canvas'));
-    base.width = w;
-    base.height = h;
-    base.getContext('2d').drawImage(scene.minimap, 0, 0, w, h);
-  }
-  ctx.drawImage(scene.radar, 0, 0);
+  ctx.drawImage(scene.minimap, 0, 0, w, h);
   ctx.fillStyle = '#071c2470';
   ctx.beginPath();
   ctx.rect(0, 0, w, h);
@@ -332,17 +312,13 @@ function draw() {
             : 'ดูกระดานภารกิจ';
   }
   const nearest = scene.labels.reduce((a, b) => (distance(b, player) < distance(a, player) ? b : a));
-  if ($('place').textContent !== nearest.name) {
-    $('place').textContent = nearest.name;
-    panels = null;
-  }
+  if ($('place').textContent !== nearest.name) $('place').textContent = nearest.name;
   const pos = Math.round(player.x) + ',' + Math.round(player.y);
   if (body.dataset.position !== pos) {
     body.dataset.position = pos;
     menu.forEach((button, i) => {
       const [, , u, v] = stops[scene.area][i];
-      const active = String(Math.hypot(u - player.x, v - player.y) < 135);
-      if (button.getAttribute('aria-pressed') !== active) button.setAttribute('aria-pressed', active);
+      button.setAttribute('aria-pressed', Math.hypot(u - player.x, v - player.y) < 135);
     });
   }
   if (!hidden) {
@@ -380,7 +356,7 @@ function frame(now) {
       y += directions[code][1];
     }
     const r = Math.hypot(x, y);
-    if (r > 0.12 && dt > 0) {
+    if (r > 0.12) {
       const steps = Math.max(1, Math.ceil((dt * 0.22) / 5)),
         k = (dt * 0.22) / Math.max(1, r) / steps;
       const oldX = player.x,
@@ -390,50 +366,20 @@ function frame(now) {
         if (scene.safe(player.x, player.y + y * k)) player.y += y * k;
       }
       const amount = Math.hypot(player.x - oldX, player.y - oldY);
-      player.running = amount > 0;
-      player.distance = player.running ? player.distance + amount : 0;
+      player.running = amount > 0.01;
+      player.distance += amount;
       if (x) player.face = Math.sign(x);
       dirty = true;
       if (distance(scene.gate, player) <= 56) cross();
-    } else if (r <= 0.12 && player.running) {
+    } else if (player.running) {
       player.running = false;
-      player.distance = 0;
       dirty = true;
     }
   }
   if (dirty) draw();
   requestAnimationFrame(frame);
 }
-function showStride() {
-  body.dataset.stride = String(heroArt.frames);
-  $('stride').textContent = heroArt.frames === 8 ? 'ท่าเดิม · V8' : 'ก้าวใหม่ · V75';
-  repaint();
-}
-let legacyLoad;
-async function compareStride() {
-  if (!heroArt.legacy) {
-    if (legacyLoad) return;
-    try {
-      legacyLoad = loadRun('run.png', 8);
-      heroArt.legacy = await legacyLoad;
-    } catch {
-      $('stride').textContent = 'ลองเทียบอีกครั้ง';
-      return;
-    } finally {
-      legacyLoad = null;
-    }
-  }
-  // Preserve the current foot on a review switch even though the two cycles differ in length.
-  const phase = (player.distance / heroArt.cycleWorld) % 1;
-  const classic = heroArt.frames !== 8;
-  heroArt.frames = classic ? 8 : heroArt.gait.frames;
-  heroArt.cycleWorld = classic ? 214 * 1.23 : heroArt.gait.cycleWorld;
-  player.distance = phase * heroArt.cycleWorld;
-  showStride();
-}
 function bind() {
-  const panelSizes = new ResizeObserver(invalidateSigns);
-  for (const id of ['info', 'mini', 'trackerHost']) panelSizes.observe($(id));
   addEventListener('resize', resize);
   reduced.addEventListener('change', repaint);
   addEventListener('blur', stopMoving);
@@ -445,7 +391,6 @@ function bind() {
       return;
     }
     if (e.repeat) return;
-    if (e.code === 'KeyV') compareStride();
     if (e.code === 'KeyM') mapOpen();
     if (e.code === 'KeyE') interact();
     if (e.code === 'KeyH') toggleHud();
@@ -497,26 +442,15 @@ function bind() {
   };
 }
 let cacheTown;
-// Half-resolution sheets still oversample 1.78x at the preview's native zoom.
-const loadRun = (file, frames) =>
-  bitmap('/hero/' + file, { resizeWidth: 848, resizeHeight: frames * 64, resizeQuality: 'high' });
 async function init() {
   resize();
-  const gait = await json('/hero/stride.json');
-  const shared = [
-    bitmap('/hero/idle.png'),
-    loadRun('run-v75.webp', gait.frames),
-    bitmap('/hero/shadow.png'),
-    bitmap('/hero/slime.png'),
-  ];
+  const shared = [...['idle', 'run', 'shadow', 'slime'].map((key) => bitmap('/hero/' + key + '.png'))];
   const [idle, run, shadow, slime, self] = await Promise.all([
     ...shared,
     bitmap('/map-art/self.png'),
     document.fonts.load('600 16px Prompt', 'ทุ่งใบอ่อน'),
   ]);
-  heroArt = { idle, run, shadow, slime, gait, frames: gait.frames, cycleWorld: gait.cycleWorld };
-  if (new URLSearchParams(location.search).get('stride') === '8') await compareStride();
-  showStride();
+  heroArt = { idle, run, shadow, slime };
   pin = self;
   const close = () => {
     const opener = document.activeElement;
@@ -534,17 +468,12 @@ async function init() {
     scene.readyAt(player, world.width, world.height),
   ]);
   panel = conversation;
-  complete(false);
-  $('hud').hidden = false;
-  // Render the complete first view under the cover. Let the compositor present it
-  // before enabling movement, including the first layer for the interaction key.
-  draw();
-  // The GPU can queue multiple pending frames on a cold load.
-  for (let i = 0; i < 4; i++) await new Promise((resolve) => requestAnimationFrame(resolve));
   bind();
+  complete(false);
   mode('walk');
   $('loading').hidden = true;
-  last = performance.now();
+  $('hud').hidden = false;
+  draw();
   requestAnimationFrame(frame);
 }
 function fail(err) {

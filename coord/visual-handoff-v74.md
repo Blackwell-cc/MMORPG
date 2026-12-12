@@ -1,5 +1,7 @@
 # V74 · ปรับการเดินและชุดภาพเมืองขนาดเล็ก · 13 ธันวาคม 2026
 
+> **คำตัดสินเจ้าของ 13 ธันวาคม 2026** กลับไปใช้ [พรีวิว V73](visual-handoff-v73.md) จาก `b99c29e` ทั้งชุดและท่า Warrior V8 เดิม ยกเลิกการนำท่าและการปรับการเดินของ V74 และ V75 เข้าเกม ข้อมูลการเดินด้านล่างเก็บไว้อ้างอิงย้อนหลังเท่านั้น ชุดภาพเมืองขนาดเล็กยังแยกไว้ตามเดิม
+
 สาขา `codex/visual-team-v71` ฐาน V73 `b99c29e` · [ขอบเขตทีม](art-team-v74.md) `b9af14b` · [ภาพ โค้ดพรีวิวและผลตรวจ](https://github.com/Blackwell-cc/MMORPG/commit/4eea3102b1d8087916aaaa6d6051e2cdfac922d8) `4eea3102b1d8087916aaaa6d6051e2cdfac922d8`
 
 [ท่าเก่าเทียบท่าใหม่](../previews/stride-v74/evidence/stride.gif) · [ฉากเดิน 1920 × 1080](../previews/stride-v74/evidence/plaza-run.jpg) · [ตัวละครเมือง](../previews/cast-lite-v74/evidence/compare-125.png) · [ภาพเมืองและแผนที่](../previews/town-lite-v74/comparison.webp)

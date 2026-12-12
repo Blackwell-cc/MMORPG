@@ -197,8 +197,6 @@ kbd {
   color: #efcf91;
 }
 #use {
-  /* Keep the prompt on its own layer when it disappears at the edge of talk range. */
-  will-change: transform;
   white-space: nowrap;
   width: max-content;
   max-width: 94vw;
@@ -275,15 +273,16 @@ kbd {
   border-color: #fff4c2;
   cursor: pointer;
 }
-body:not([data-mode='walk'], [data-mode='boot']) #use,
-body:not([data-mode='walk'], [data-mode='boot']) #hint,
-body:not([data-mode='walk'], [data-mode='boot']) #stops,
+body:not([data-mode='walk']) #use,
+body:not([data-mode='walk']) #hint,
+body:not([data-mode='walk']) #stops,
 body[data-mode='map'] #names,
 body[data-mode='board'] #names {
   visibility: hidden;
 }
 body[data-mode='travel'] #hud,
-body[data-mode='travel'] #names {
+body[data-mode='travel'] #names,
+body[data-mode='boot'] #names {
   visibility: hidden;
 }
 #speech {
@@ -303,9 +302,6 @@ body[data-mode='travel'] #names {
 }
 #loading {
   position: fixed;
-  z-index: 10;
-  /* Keep the first village frame visible to the compositor during startup. */
-  opacity: 0.99;
   inset: 0;
   display: grid;
   place-content: center;
