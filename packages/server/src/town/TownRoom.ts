@@ -119,6 +119,9 @@ export class TownRoom extends Room<{ state: FieldState }> {
     this.runtimes.set(rt.sessionId, rt);
     this.state.players.set(rt.sessionId, rt.state);
     if (!existing) this.exits.arm(rt.playerId, rt.state);
+    // รับช่วงตัวละครตอนมีตั๋วค้าง: หน้าใหม่ต้องได้ตั๋วเดิม (ตัวใหม่ไม่มีตั๋วค้าง เพราะออกแล้ว forget)
+    const pending = this.exits.pendingTransfer(rt.playerId, this.now);
+    if (pending) client.send(S2C.transfer, pending);
     await this.sendInventory(client, rt.playerId);
     await this.sendQuests(client, rt.playerId);
     if (!existing) await recordArrival(rt.playerId, TOWN_MAP_ID);

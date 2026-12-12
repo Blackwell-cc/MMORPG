@@ -2,16 +2,17 @@
 // เครื่องผู้เล่นเปลี่ยนค่าเหล่านี้ไม่ได้
 
 import { RECONNECT_WINDOW_SECONDS } from "@upclass/shared";
-import { MAP_LAYOUTS, type MapLayout } from "@upclass/shared/data/maps.ts";
+import type { MapLayout } from "@upclass/shared/data/maps.ts";
 import { TOWN_MAP_ID, townFallbackLayout } from "@upclass/shared/data/world.ts";
 import { compileCollision, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import type { ManualClock } from "../rooms/config.ts";
+import { linkLayoutFor } from "../world/layouts.ts";
 
 export interface TownRoomConfig {
   random: () => number;
   /** ใส่เมื่อทดสอบ: ห้องไม่เดินเวลาเอง ทดสอบเรียก room.advance(ms) แทน */
   manualClock?: ManualClock;
-  /** ผังเมือง: MAP_LAYOUTS["town-01"] (TOWN_01 ของหัวหน้า ขอบชนจริง) ถ้าไม่มีใช้เมืองไม่มีของกีดขวาง 1920×1080 */
+  /** ผังเมือง: linkLayoutFor("town-01") = TOWN_01 ของหัวหน้า (ขอบชนจริง) หรือผังทดสอบ · ไม่มีผังใช้เมืองไม่มีของกีดขวาง 1920×1080 */
   layout: MapLayout;
   /** ขอบชนของผัง (คำนวณจาก layout ให้เองถ้าไม่ใส่) */
   collision: CollisionWorld;
@@ -21,15 +22,14 @@ export interface TownRoomConfig {
 }
 
 export interface TownRoomOverrides extends Partial<TownRoomConfig> {
-  /** ขนาดเมืองสำรอง ใช้เมื่อยังไม่มีผังจริงใน MAP_LAYOUTS และไม่ได้ใส่ layout เอง */
+  /** ทดสอบ: ใช้เมืองไม่มีของกีดขวางขนาดนี้แทนผังจริง (ไม่มีผลถ้าใส่ layout เอง) */
   size?: { width: number; height: number };
 }
 
 let defaultCache: { layout: MapLayout; collision: CollisionWorld } | undefined;
 
 function townLayout(size?: { width: number; height: number }): MapLayout {
-  if (Object.hasOwn(MAP_LAYOUTS, TOWN_MAP_ID)) return MAP_LAYOUTS[TOWN_MAP_ID]!;
-  return townFallbackLayout(size);
+  return size ? townFallbackLayout(size) : (linkLayoutFor(TOWN_MAP_ID) ?? townFallbackLayout());
 }
 
 let overrides: TownRoomOverrides = {};
@@ -51,10 +51,9 @@ export function currentTownRoomConfig(): TownRoomConfig {
     layout = givenLayout ?? townLayout(size);
     collision = givenCollision ?? compileCollision(layout);
   } else {
-    defaultCache ??= (() => {
-      const l = townLayout();
-      return { layout: l, collision: compileCollision(l) };
-    })();
+    // แปลงขอบชนครั้งเดียวต่อผัง (ผังทดสอบจาก configureLinkLayouts ได้ขอบชนของมันเอง)
+    const l = townLayout();
+    if (defaultCache?.layout !== l) defaultCache = { layout: l, collision: compileCollision(l) };
     layout = defaultCache.layout;
     collision = givenCollision ?? defaultCache.collision;
   }

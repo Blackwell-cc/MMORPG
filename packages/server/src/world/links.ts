@@ -1,5 +1,5 @@
 // จุดเชื่อมแมพฝั่งเซิร์ฟเวอร์ · เจ้าของไฟล์: ลูกทีม ข (เพิ่ม 12 ธันวาคม 2026 งานหมู่บ้าน v68)
-// ห้องแมพทุกห้องใช้ชุดเดียวกัน (TownRoom ใช้แล้ว · FieldRoom ให้ลูกทีม ก ต่อตามวิธีท้ายไฟล์)
+// ห้องแมพทุกห้องใช้ชุดเดียวกัน (TownRoom และ FieldRoom ต่อแล้ว ดูวิธีต่อท้ายไฟล์)
 //   - checkLinks(player, layout): ผู้เล่นยืนในวงจุดเชื่อมที่มีปลายทางหรือไม่
 //   - LinkWatcher: เรียกทุกรอบหลังเดิน ออกตั๋วเมื่อเดินเข้าวง แช่ผู้เล่นไว้จนตั๋วหมดอายุ
 //     ต้องเดินออกจากวงก่อนจึงเข้าใหม่ได้ (มาถึงแล้วยืนในวงก็ไม่เด้งกลับ)
@@ -7,7 +7,8 @@
 
 import type { TransferEvent } from "@upclass/shared";
 import type { MapLayout, MapLink } from "@upclass/shared/data/maps.ts";
-import { layoutForMap, roomForMap } from "@upclass/shared/data/world.ts";
+import { roomForMap } from "@upclass/shared/data/world.ts";
+import { linkLayoutFor } from "./layouts.ts";
 import { nearestFree, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { clamp, type Point } from "@upclass/shared/rules/geometry.ts";
 import { getTransferDesk, type RedeemResult, type TransferDesk } from "./transfer-desk.ts";
@@ -46,7 +47,7 @@ export class LinkWatcher {
     readonly mapId: string,
     private readonly layout: Pick<MapLayout, "links">,
     private readonly desk: TransferDesk = getTransferDesk(),
-    private readonly resolveLayout: (mapId: string) => MapLayout | undefined = layoutForMap,
+    private readonly resolveLayout: (mapId: string) => MapLayout | undefined = linkLayoutFor,
   ) {}
 
   /** เรียกเมื่อผู้เล่นเกิดหรือมาถึง: ถ้ายืนในวงอยู่แล้ว ต้องเดินออกก่อน */
@@ -141,13 +142,14 @@ export function readTransferTicket(options: unknown): string | null {
   return typeof t === "string" && t.length > 0 && t.length <= 64 ? t : null;
 }
 
-// ---------- วิธีต่อกับ FieldRoom (ลูกทีม ก) ----------
-// 1. สร้างในห้อง:   private readonly exits = new LinkWatcher(FIRST_MAP.id, MEADOW_01)
-// 2. onAuth:         เก็บ readTransferTicket(options) ไว้กับ client.auth (checkJoinOptions ตัดช่องนี้ทิ้ง)
-// 3. onJoin ตัวใหม่: const { at } = placeArrival({ ticketId, playerId, mapId: FIRST_MAP.id, now, world: cfg.collision, radius: PLAYER.bodyRadius })
-//                    ถ้า at ไม่ใช่ null ใช้แทน spawnPoint() · จากนั้น exits.arm(playerId, ตำแหน่ง) และ recordArrival(playerId, FIRST_MAP.id)
-// 4. updatePlayer:   ข้ามการเดินเมื่อ exits.isFrozen(playerId, now) · หลังเดินแล้ว
-//                    const ev = exits.update(playerId, p, now); if (ev) ส่ง S2C.transfer ให้ผู้เล่นคนนั้น และตั้ง rt.move = 0
-// 5. onReconnect:    exits.pendingTransfer(playerId, now) ไม่ใช่ null ให้ส่ง S2C.transfer ซ้ำ
-// 6. onLeave:        exits.forget(playerId)
-// 7. หัวหน้าใส่ to: "town-01" ที่จุดเชื่อม town-gate ใน maps.ts
+// ---------- วิธีต่อกับห้องแมพ (FieldRoom ต่อแล้ว 12 ธ.ค. · ห้องใหม่ทำแบบเดียวกัน) ----------
+// 1. onCreate:       this.exits = new LinkWatcher(mapId, linkLayoutFor(mapId) ?? ผังของห้อง)
+// 2. onAuth:         readTransferTicket(options) เก็บไว้กับ client.auth (checkJoinOptions ตัดช่องนี้ทิ้ง)
+// 3. onJoin ตัวใหม่: placeArrival({ ticketId, playerId, mapId, now, world: ขอบชน, radius: PLAYER.bodyRadius })
+//                    at ไม่ใช่ null ใช้แทนจุดเกิด · จากนั้น exits.arm(playerId, ตำแหน่ง) และ recordArrival(playerId, mapId)
+//                    รับช่วงตัวละคร (หลุดแล้วเปิดหน้าใหม่) ไม่ใช้ตั๋ว ไม่ arm · ส่ง exits.pendingTransfer ซ้ำถ้ามี
+// 4. ทุกรอบ:         ข้ามการเดินเมื่อ exits.isFrozen(playerId, now) · หลังเดิน exits.update(playerId, ตำแหน่ง, now)
+//                    ได้ข้อความ → ส่ง S2C.transfer ให้ผู้เล่นคนนั้น และหยุดการเดิน
+// 5. onReconnect:    exits.pendingTransfer(playerId, now) ไม่ใช่ null ส่ง S2C.transfer ซ้ำ
+// 6. onLeave:        exits.forget(playerId) (เฉพาะออกจริง ไม่ใช่ตอนรับช่วงตัวละคร)
+// 7. หัวหน้าเปิดใช้จริง: to: "town-01" ที่ town-gate (ทุ่ง) และ to: "meadow-01" ที่ meadow (ลานกิลด์)
