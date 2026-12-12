@@ -142,7 +142,7 @@ test("เดินจริงด้วย moveBody: จากจุดมาถ
     for (let i = 0; i < 400; i++) {
       const d = Math.hypot(link.x - p.x, link.y - p.y);
       if (d <= link.radius) return { ok: true, p };
-      // ก้าวละ 4.5 พิกเซล (ความเร็วเดิน 270/วินาที ที่ 60 ครั้ง/วินาที) ตรงไปที่กลางวง
+      // ก้าวละ 4.5 พิกเซล (เล็กกว่าก้าวจริง: ความเร็วเดิน 220/วินาที) ตรงไปที่กลางวง
       p = moveBody(w, p.x, p.y, ((link.x - p.x) / d) * 4.5, ((link.y - p.y) / d) * 4.5, R);
     }
     return { ok: false, p };
