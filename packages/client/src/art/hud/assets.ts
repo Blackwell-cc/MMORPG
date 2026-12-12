@@ -1,0 +1,117 @@
+// ไฟล์ภาพ ฟอนต์ และสไตล์ของ HUD ภาพจริง · เจ้าของไฟล์: ลูกทีม ค
+// ใช้ไฟล์ที่หัวหน้าคัดไว้ใน public/art/v62 (ดู manifest.json) ไม่คัดลอกหรือแก้ไฟล์ภาพเอง
+import type Phaser from "phaser";
+
+const BASE = `${import.meta.env.BASE_URL}art/v62/`;
+
+export interface HudAsset {
+  key: string;
+  url: string;
+}
+
+export const HUD_ASSETS = {
+  /** ไอคอน HUD 5×5 ของ Codex */
+  icons: { key: "art-hud-icons", url: `${BASE}hud/icons.png` },
+  /** รูปหน้าตัวละครในวงกลมซ้ายบน (ต้นฉบับ V34 ใช้ idle.png ไฟล์เดียวกัน) */
+  hero: { key: "art-hud-hero", url: `${BASE}warrior/idle.png` },
+  /** พื้นทุ่งของ V34 ใช้เป็นภาพพื้นมินิแมปชั่วคราว */
+  meadow: { key: "art-hud-meadow", url: `${BASE}hud/meadow.png` },
+} as const satisfies Record<string, HudAsset>;
+
+const FONT_MEDIUM = `${BASE}fonts/Prompt-Medium.ttf`;
+const FONT_SEMIBOLD = `${BASE}fonts/Prompt-SemiBold.ttf`;
+const STYLE_ID = "art-hud-style";
+
+/** ใส่ฟอนต์ Prompt และสไตล์ HUD ลงหน้าเว็บครั้งเดียว */
+export function ensureHudStyle(): void {
+  if (document.getElementById(STYLE_ID)) return;
+  const style = document.createElement("style");
+  style.id = STYLE_ID;
+  style.textContent = hudCss();
+  document.head.append(style);
+}
+
+let fontsPromise: Promise<void> | undefined;
+
+/** โหลดฟอนต์ทั้งสองน้ำหนักก่อนวาดลง canvas (canvas ไม่สั่งโหลดฟอนต์เอง) ล้มเหลวก็ใช้ฟอนต์สำรองต่อ */
+export function hudFontsReady(): Promise<void> {
+  ensureHudStyle();
+  fontsPromise ??= Promise.all([document.fonts.load("500 16px Prompt", "ไทย Aster 123"), document.fonts.load("600 16px Prompt", "ไทย Aster 123")]).then(
+    () => undefined,
+    () => undefined,
+  );
+  return fontsPromise;
+}
+
+/** ให้ฉากโหลดภาพพร้อมไฟล์อื่นตอน preload */
+export function queueHudAssets(scene: Phaser.Scene): void {
+  for (const a of Object.values(HUD_ASSETS)) {
+    if (!scene.textures.exists(a.key)) scene.load.image(a.key, a.url);
+  }
+  void hudFontsReady();
+}
+
+/**
+ * ภาพสำหรับวาดลง canvas ของ HUD: ใช้ภาพที่ฉากโหลดแล้วถ้ามี
+ * ถ้ายังไม่มี (ฉากไม่ได้เรียก preload) โหลดเองแล้วเรียก onLoad เมื่อพร้อม
+ */
+export function hudImage(scene: Phaser.Scene, asset: HudAsset, onLoad: (img: CanvasImageSource) => void): CanvasImageSource | undefined {
+  if (scene.textures.exists(asset.key)) {
+    const src: unknown = scene.textures.get(asset.key).getSourceImage();
+    if (src instanceof HTMLImageElement || src instanceof HTMLCanvasElement || src instanceof ImageBitmap) return src;
+  }
+  const img = new Image();
+  img.decoding = "async";
+  img.onload = () => onLoad(img);
+  img.src = asset.url;
+  return undefined;
+}
+
+/** ตำแหน่งไอคอนใน icons.png สำหรับพื้นหลัง CSS แบบเดโมเควสของ Codex (500% 500%) */
+export function iconBackground(i: number): string {
+  return `${(i % 5) * 25}% ${Math.floor(i / 5) * 25}%`;
+}
+
+// สีและขนาดคัดจาก previews/maps/minimap/classic.css, previews/quests/live/style.css
+// และกล่องคำอธิบาย #tip ของ previews/field-hud/compact.html (233379a)
+// ขนาดในสไตล์นี้คือขนาดตอน HUD 85% บนจอ 1920×1080 ตัวคูณ --t ปรับตามขนาด HUD และจอ
+function hudCss(): string {
+  return `
+@font-face{font-family:Prompt;font-weight:500;font-display:swap;src:url(${FONT_MEDIUM}) format("truetype")}
+@font-face{font-family:Prompt;font-weight:600;font-display:swap;src:url(${FONT_SEMIBOLD}) format("truetype")}
+.ahud{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1;--t:1;font:500 16px Prompt,Tahoma,sans-serif;color:#fff1ce;user-select:none;-webkit-user-select:none}
+.ahud *{box-sizing:border-box}
+.ahud [hidden]{display:none!important}
+.ahud-anchor{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}
+.ahud-anchor>canvas{position:absolute;display:block}
+.ahud-hit{position:absolute;padding:0;margin:0;background:transparent;border:0;border-radius:14%;pointer-events:auto;cursor:pointer;touch-action:manipulation}
+.ahud-hit:hover,.ahud-hit:focus-visible{outline:3px solid #fff2ad;box-shadow:0 0 0 5px #1b5146}
+.ahud-tip{position:absolute;transform:translate(-50%,-100%);padding:11px 16px;background:#102b2dfc;border:2px solid #efc777;border-radius:13px;box-shadow:0 5px 16px #0006;width:max-content;font-size:17px;line-height:1.45;color:#f8efd6}
+.ahud-tip strong{color:#ffe098;font-weight:600}.ahud-tip span{display:block;color:#9bf5c9}
+.ahud-rail{position:absolute;top:0;right:0;width:294px;display:grid;gap:13px;transform-origin:100% 0}
+.ahud-mini,.ahud-card{border:2px solid #dfb463;outline:2px solid #152923;border-radius:16px 7px;box-shadow:0 5px 10px #11282275;overflow:hidden}
+.ahud-mini{background:linear-gradient(#255649,#12332e);color:#fff1c9;padding:0 5px 5px}
+.ahud-mini-title{display:flex;align-items:center;gap:12px;padding:5px 7px 6px;font-weight:600;font-size:19px;line-height:1.55;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ahud-mini-port{position:relative;overflow:hidden;border-radius:9px;border:1px solid #102925;height:180px}
+.ahud-mini-port canvas{display:block;width:278px;height:178px}
+.ahud-mini-ctl{position:absolute;bottom:8px;right:8px;display:grid;gap:7px}
+.ahud-mini-ctl button{pointer-events:auto;cursor:pointer;padding:0;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;border:2px solid #302719;background:#fff1cd;color:#2b352b;font:bold 22px Arial,sans-serif;line-height:1;box-shadow:0 2px #604a2b}
+.ahud-mini-ctl button:disabled{color:#2b352b59;cursor:default}
+.ahud-mini-ctl button:focus-visible{outline:3px solid #fff2ad}
+.ahud-card{background:#fff1cf;color:#173b31;font-size:17px;line-height:1.55;padding:10px 13px 12px}
+.ahud-card-title{display:flex;align-items:center;font-weight:600}
+.ahud-card i{display:inline-block;flex:none;width:28px;height:28px;margin-right:8px;background:url(${HUD_ASSETS.icons.url}) 0 0/500% 500% no-repeat}
+.ahud-card small{display:flex;gap:10px;font-size:16px;margin:5px 0 0;color:#374338}
+.ahud-card small span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ahud-card small b{font-weight:600;color:#21614c}
+.ahud-notices{position:absolute;left:50%;top:0;transform:translateX(-50%);width:max-content;max-width:90%;display:grid;justify-items:center;gap:calc(7px*var(--t))}
+.ahud-notice{padding:calc(5px*var(--t)) calc(16px*var(--t));background:#102b2df0;border:2px solid #efc777;border-radius:13px;box-shadow:0 5px 16px #0006;font-weight:600;font-size:calc(17px*var(--t));line-height:1.5;color:#fff1ce;text-align:center}
+.ahud-notice.good{color:#9bf5c9}
+.ahud-notice.warn{color:#ffae63;border-color:#ffab58}
+.ahud-overlay{position:absolute;inset:0;display:grid;place-items:center;background:#06151fa6}
+.ahud-dialog{max-width:90%;padding:calc(16px*var(--t)) calc(28px*var(--t));background:#102b2dfc;border:2px solid #efc777;border-radius:13px;box-shadow:0 5px 16px #0006;text-align:center;font-weight:600;font-size:calc(22px*var(--t));line-height:1.5;color:#fff1ce}
+.ahud-dialog small{display:block;margin-top:calc(6px*var(--t));font-weight:500;font-size:calc(16px*var(--t));color:#9bf5c9}
+.ahud-help{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;text-align:center;white-space:pre-line;font-size:calc(14px*var(--t));line-height:1.5;color:#fff1ce;text-shadow:0 1px 2px #102b2d,0 0 5px #102b2d}
+.ahud-perf{position:absolute;font-size:calc(12px*var(--t));color:#c5ded7;text-shadow:0 1px 2px #000c;white-space:nowrap}
+`;
+}

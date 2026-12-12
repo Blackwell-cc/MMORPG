@@ -1,0 +1,160 @@
+// ตัวเลขและการจัดวางของ HUD ภาพจริง แยกจากส่วนวาดเพื่อทดสอบได้โดยไม่ต้องเปิดเบราว์เซอร์ · เจ้าของไฟล์: ลูกทีม ค
+// ไม่คำนวณผลเกมใด ๆ ทุกค่าที่เข้ามาเป็นผลที่ฉากส่งให้ (มาจากเซิร์ฟเวอร์) ไฟล์นี้แค่แปลงเป็นสิ่งที่ต้องวาด
+import type { BagLine, Vec2 } from "../../view/renderer.ts";
+
+/** ขนาด HUD เริ่มต้น 85% ตามแบบ V34 ของ Codex และช่วงที่แบบเปิดให้ปรับ 75–110% */
+export const HUD_PERCENT = { default: 85, min: 75, max: 110 } as const;
+
+/** อ่านขนาด HUD จาก ?hud=75..110 ไม่ใส่หรือใส่ผิดใช้ค่าเริ่มต้น */
+export function parseHudPercent(raw: string | null | undefined): number {
+  if (raw === null || raw === undefined || raw.trim() === "") return HUD_PERCENT.default;
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return HUD_PERCENT.default;
+  return Math.min(HUD_PERCENT.max, Math.max(HUD_PERCENT.min, Math.round(n)));
+}
+
+/**
+ * ตัวคูณตามขนาดจอ
+ * - 1366×768 ถึง 1920×1080 ใช้ขนาดเท่าแบบ ตัวหนังสือไม่เล็กลงบนจอโน้ตบุ๊ก
+ * - จอใหญ่กว่า 1080p ขยายตามความสูงหรือความกว้างที่น้อยกว่า
+ * - หน้าต่างเล็กกว่า 1366×768 ย่อตามได้ไม่ต่ำกว่า 75% เพื่อไม่ให้แผงชนกัน
+ */
+export function screenFactor(width: number, height: number): number {
+  if (!(width > 0) || !(height > 0)) return 1;
+  const small = Math.min(width / 1366, height / 768);
+  if (small < 1) return Math.max(0.75, small);
+  return Math.max(1, Math.min(width / 1920, height / 1080));
+}
+
+export interface HudScale {
+  /** สเกลของแผงที่วาดด้วยพิกัดแบบ 1920×1080 ของ Codex (ข้อมูลตัวละคร ช่องลัด) */
+  canvas: number;
+  /** สเกลของแผงที่ขนาดในแบบเป็นขนาดตอน HUD 85% แล้ว (มินิแมป A ข้อความแจ้ง) */
+  css: number;
+  /** ระยะจากขอบจอเป็นพิกเซลจอ */
+  margin: number;
+}
+
+export function hudScale(width: number, height: number, percent: number = HUD_PERCENT.default): HudScale {
+  const k = screenFactor(width, height);
+  return { canvas: (percent / 100) * k, css: (percent / HUD_PERCENT.default) * k, margin: Math.round(24 * k) };
+}
+
+export interface CooldownFace {
+  active: boolean;
+  /** ส่วนที่ยังเหลือ 0..1 ใช้วาดเงาวงกลมทับช่อง */
+  fraction: number;
+  /** ตัวเลขวินาทีบนช่อง ว่างคือไม่แสดง */
+  label: string;
+}
+
+/**
+ * หน้าตาคูลดาวน์บนช่องลัดแบบ V33
+ * - เหลือเกิน 1 วินาที แสดงวินาทีปัดขึ้น
+ * - เหลือไม่ถึง 1 วินาที แสดงทศนิยม 1 ตำแหน่ง
+ * - ท่าที่คูลดาวน์รวมไม่ถึง 1 วินาที (ตีปกติ) แสดงแค่เงา ไม่ขึ้นตัวเลขกะพริบทุกครั้งที่ฟัน
+ */
+export function cooldownFace(remainingMs: number, totalMs: number): CooldownFace {
+  if (!(remainingMs > 0) || !(totalMs > 0)) return { active: false, fraction: 0, label: "" };
+  const left = Math.min(remainingMs, totalMs);
+  let label = "";
+  if (totalMs >= 1000) {
+    const tenths = Math.ceil(left / 100);
+    label = left > 1000 ? String(Math.ceil(left / 1000)) : tenths >= 10 ? "1" : `0.${tenths}`;
+  }
+  return { active: true, fraction: left / totalMs, label };
+}
+
+/** กุญแจเทียบว่าภาพคูลดาวน์เปลี่ยนจริงไหม (เงาขยับทีละ 2 องศา) ลดการวาดซ้ำทุกเฟรม */
+export function cooldownKey(face: CooldownFace): string {
+  return face.active ? `${face.label}|${Math.round(face.fraction * 180)}` : "";
+}
+
+/** จำนวนเต็มมีจุลภาคคั่นหลักพัน ไม่ขึ้นกับภาษาของเครื่อง */
+export function formatCount(n: number): string {
+  const whole = Math.max(0, Math.floor(n));
+  return String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+
+export function hpText(hp: number, maxHp: number): string {
+  return `${Math.max(0, Math.round(hp))} / ${Math.max(0, Math.round(maxHp))}`;
+}
+
+export function ratio(value: number, max: number): number {
+  if (!(max > 0) || !Number.isFinite(value)) return 0;
+  return Math.min(1, Math.max(0, value / max));
+}
+
+/** เปอร์เซ็นต์ EXP แบบ V34 (ทศนิยม 1 ตำแหน่ง) · ไม่มีเลเวลถัดไปขึ้น MAX */
+export function expText(exp: number, expToNext: number): string {
+  if (!(expToNext > 0)) return "MAX";
+  return `${(Math.floor(ratio(exp, expToNext) * 1000) / 10).toFixed(1)}%`;
+}
+
+/**
+ * เหรียญจากรายการกระเป๋า ใช้แสดงเงินก่อนฉากเรียก setWallet
+ * คืน undefined เมื่อรายการไม่บอกชนิดไอเทม (ยังไม่รู้จริง ไม่เดาว่า 0)
+ */
+export function coinsInBag(lines: readonly BagLine[], coinTypeId: string): number | undefined {
+  if (!lines.some((l) => l.itemTypeId !== undefined)) return undefined;
+  return lines.filter((l) => l.itemTypeId === coinTypeId).reduce((sum, l) => sum + l.qty, 0);
+}
+
+/** แถวในการ์ดกระเป๋า เหรียญอยู่แถวเงินแล้วจึงไม่ซ้ำในการ์ด เกินจำนวนแถวรวมเป็น "อีก N รายการ" */
+export function bagCardRows(lines: readonly BagLine[], coinTypeId: string, maxRows = 6): { rows: BagLine[]; more: number } {
+  const items = lines.filter((l) => l.itemTypeId !== coinTypeId);
+  return { rows: items.slice(0, maxRows), more: Math.max(0, items.length - maxRows) };
+}
+
+// ---------- มินิแมป A ----------
+
+/** ช่องแผนที่ในกรอบมินิแมป A (classic.css: กว้าง 280 ลบขอบ 1 พิกเซลสองข้าง สูง 178) */
+export const MINI_PORT = { width: 278, height: 178 } as const;
+/** ซูมทีละ 0.1 แบบ classic.js · 1 คือเห็นทั้งแผนที่ เลยไม่ให้ย่อต่ำกว่า 1 */
+export const MINI_ZOOM = { min: 1, max: 2, step: 0.1 } as const;
+
+export function stepZoom(zoom: number, dir: 1 | -1): number {
+  const next = Math.round((zoom + dir * MINI_ZOOM.step) * 10) / 10;
+  return Math.min(MINI_ZOOM.max, Math.max(MINI_ZOOM.min, next));
+}
+
+export interface MiniProjection {
+  /** พิกเซลแผนที่ต่อหน่วยโลก */
+  scale: number;
+  ox: number;
+  oy: number;
+  /** ขนาดแผนที่ทั้งผืนในช่อง */
+  w: number;
+  h: number;
+}
+
+/** วางแผนที่ทั้งผืนให้เต็มช่อง ซูมแล้วตามตัวเรา ไม่เลื่อนจนเห็นขอบว่าง */
+export function miniProjection(
+  world: { width: number; height: number },
+  center: Vec2 | undefined,
+  zoom: number,
+  port: { width: number; height: number } = MINI_PORT,
+): MiniProjection {
+  const ww = world.width > 0 ? world.width : 1;
+  const wh = world.height > 0 ? world.height : 1;
+  const scale = Math.max(port.width / ww, port.height / wh) * Math.max(MINI_ZOOM.min, zoom);
+  const w = ww * scale;
+  const h = wh * scale;
+  const cx = center?.x ?? ww / 2;
+  const cy = center?.y ?? wh / 2;
+  const ox = w <= port.width ? (port.width - w) / 2 : Math.min(0, Math.max(port.width - w, port.width / 2 - cx * scale));
+  const oy = h <= port.height ? (port.height - h) / 2 : Math.min(0, Math.max(port.height - h, port.height / 2 - cy * scale));
+  return { scale, ox, oy, w, h };
+}
+
+export function miniPoint(p: Vec2, pr: MiniProjection): Vec2 {
+  return { x: pr.ox + p.x * pr.scale, y: pr.oy + p.y * pr.scale };
+}
+
+/** ทิศหัวลูกศรตัวเรา (ซ้าย -1 ขวา 1) จากการขยับระหว่างสองครั้งที่ได้ข้อมูล ขยับน้อยกว่าครึ่งหน่วยคงทิศเดิม */
+export function facingFrom(prevX: number | undefined, x: number, prevDir: 1 | -1): 1 | -1 {
+  if (prevX === undefined) return prevDir;
+  const dx = x - prevX;
+  if (Math.abs(dx) < 0.5) return prevDir;
+  return dx > 0 ? 1 : -1;
+}
