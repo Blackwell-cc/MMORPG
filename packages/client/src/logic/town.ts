@@ -59,24 +59,26 @@ export interface ClickBox {
   y1: number;
 }
 
-/** ความสูงตัวละครที่มองเห็นในเมือง (reference.json visibleHeight) ใช้เป็นกรอบคลิกของ NPC */
+/** ความสูงคนในเมือง (v69 manifest.cast worldHeight) ใช้เป็นกรอบคลิกของ NPC */
 export const NPC_CLICK_HEIGHT = 125;
 const NPC_CLICK_HALF_WIDTH = 42;
 
 /**
  * กรอบคลิกของ NPC ในพิกัดโลก
  * - คน: กล่องรอบตัวจากเท้าขึ้นไปเท่าความสูงตัว
- * - กระดาน: กล่องขอบชนของชิ้นกระดานในผังที่ใกล้จุดของ NPC ที่สุด (v69: ของประกอบ board) ไม่มีผังใช้กล่องเหนือโคน
+ * - กระดาน: กว้างเท่าขอบชนของชิ้นกระดานในผัง (v69: ของประกอบ board) สูงจากขอบล่างขึ้นไปถึงยอดภาพ (height ของชิ้น)
+ *   และป้ายชื่อเหนือภาพ (เผื่อ 50) · ไม่มีผังใช้กล่องเหนือโคน
  */
 export function clickBox(n: NpcDef, layout: MapLayout | undefined): ClickBox {
   if (n.role === "board") {
     const placed = layout?.props.find((p) => (p.id === "board" || p.id === `town.${n.id}`) && Math.hypot(p.x - n.x, p.y - n.y) < 200);
     const rect = placed && layout ? propDefsOf(layout)[placed.id]?.colliders.find((c) => c.shape === "rect") : undefined;
-    if (placed && rect && rect.shape === "rect") {
+    if (placed && layout && rect && rect.shape === "rect") {
       const cx = placed.x + rect.dx;
       const cy = placed.y + rect.dy;
-      // ป้ายชื่อลอยเหนือกระดาน คลิกที่ป้ายก็เปิดได้ (เผื่อขึ้นไปอีก 70)
-      return { x0: cx - rect.w / 2, y0: cy - rect.h / 2 - 70, x1: cx + rect.w / 2, y1: cy + rect.h / 2 };
+      // ขอบชน v69 เป็นแถบบางที่โคน (30) ภาพสูง 181: คลิกตรงไหนของภาพหรือป้ายชื่อเหนือภาพก็เปิดได้
+      const height = propDefsOf(layout)[placed.id]?.height ?? 0;
+      return { x0: cx - rect.w / 2, y0: Math.min(cy - rect.h / 2 - 70, placed.y - height - 50), x1: cx + rect.w / 2, y1: cy + rect.h / 2 };
     }
     return { x0: n.x - 100, y0: n.y - 250, x1: n.x + 100, y1: n.y };
   }

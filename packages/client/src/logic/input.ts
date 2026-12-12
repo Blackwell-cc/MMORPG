@@ -48,3 +48,37 @@ export class InputSender {
     return this.last;
   }
 }
+
+const MOVE_KEYS = ["up", "down", "left", "right"] as const;
+
+/**
+ * หลังย้ายแมพ (13 ธ.ค.): ปุ่มเดินที่กดค้างมาตั้งแต่ก่อนถึงแมพใหม่ไม่นับ จนกว่าจะปล่อยปุ่มนั้น
+ * ปุ่มที่กดใหม่หลังมาถึงเดินได้ทันที · ไม่ให้ตัวละครเดินต่อเองตอนจอเปลี่ยนแมพยังบังอยู่
+ */
+export class HeldKeyBlock {
+  private readonly blocked = new Set<keyof MoveKeys>();
+
+  /** ปุ่มที่กดอยู่ตอนนี้ไม่นับจนกว่าจะปล่อย */
+  blockHeld(keys: MoveKeys): void {
+    for (const k of MOVE_KEYS) if (keys[k]) this.blocked.add(k);
+  }
+
+  /** ปุ่มที่ใช้ได้ · ปุ่มที่ปล่อยแล้วเลิกบล็อก */
+  filter(keys: MoveKeys): MoveKeys {
+    for (const k of MOVE_KEYS) if (!keys[k]) this.blocked.delete(k);
+    return {
+      up: keys.up && !this.blocked.has("up"),
+      down: keys.down && !this.blocked.has("down"),
+      left: keys.left && !this.blocked.has("left"),
+      right: keys.right && !this.blocked.has("right"),
+    };
+  }
+
+  get active(): boolean {
+    return this.blocked.size > 0;
+  }
+
+  clear(): void {
+    this.blocked.clear();
+  }
+}

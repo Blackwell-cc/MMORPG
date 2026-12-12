@@ -44,6 +44,13 @@ export class WorldMap {
   private readonly onBackdrop = (e: PointerEvent) => {
     if (e.target === this.root) this.close();
   };
+  /**
+   * Esc ปิดแผนที่เองด้วย (13 ธ.ค.) ไม่พึ่งปุ่ม ESC ของ Phaser อย่างเดียว:
+   * Phaser ไม่นับ Esc ถ้าปุ่มค้างสถานะ "กดอยู่" จากครั้งก่อนที่ keyup หายไป หรือมีตัวอื่นเรียก preventDefault ไปแล้ว
+   */
+  private readonly onKey = (e: KeyboardEvent) => {
+    if (e.key === "Escape" && !this.root.hidden) this.close();
+  };
 
   constructor(private readonly host: HTMLElement) {
     ensureHudStyle();
@@ -53,6 +60,7 @@ export class WorldMap {
     this.root.setAttribute("role", "dialog");
     this.root.setAttribute("aria-modal", "false");
     this.root.addEventListener("pointerdown", this.onBackdrop);
+    window.addEventListener("keydown", this.onKey, true);
     // คลิกบนแผนที่ไม่ส่งต่อไปเป็นการตีในเกม
     this.root.addEventListener("mousedown", (e) => e.stopPropagation());
     this.frame = el("div", "wmap-frame", this.root);
@@ -143,7 +151,7 @@ export class WorldMap {
   }
 
   /** ข้อมูลไว้ให้สคริปต์ทดสอบอ่าน (ตอนพัฒนา) */
-  debug(): { open: boolean; labels: string[]; dodged: string[]; exits: string[]; others: number; self?: { left: number; top: number }; size: { width: number; height: number } } {
+  debug(): { open: boolean; labels: string[]; dodged: string[]; exits: string[]; closedExits: string[]; others: number; self?: { left: number; top: number }; size: { width: number; height: number } } {
     const box = this.port.getBoundingClientRect();
     const left = parseFloat(this.selfMark.style.left);
     const top = parseFloat(this.selfMark.style.top);
@@ -152,6 +160,10 @@ export class WorldMap {
       labels: [...this.labels.querySelectorAll(".wmap-name")].map((n) => n.textContent ?? ""),
       dodged: [...this.labels.querySelectorAll(".wmap-label.dodge .wmap-name")].map((n) => n.textContent ?? ""),
       exits: [...this.labels.querySelectorAll(".wmap-label.exit .wmap-name")].map((n) => n.textContent ?? ""),
+      // ทางออกที่ติดป้าย "ยังไม่เปิด"
+      closedExits: [...this.labels.querySelectorAll(".wmap-label.exit")]
+        .filter((n) => n.querySelector(".wmap-closed"))
+        .map((n) => n.querySelector(".wmap-name")?.textContent ?? ""),
       others: this.otherMarks.size,
       ...(this.selfMark.hidden ? {} : { self: { left, top } }),
       size: { width: Math.round(box.width), height: Math.round(box.height) },
@@ -160,6 +172,7 @@ export class WorldMap {
 
   destroy(): void {
     this.root.removeEventListener("pointerdown", this.onBackdrop);
+    window.removeEventListener("keydown", this.onKey, true);
     this.root.remove();
     this.otherMarks.clear();
   }

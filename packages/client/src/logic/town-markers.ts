@@ -1,0 +1,56 @@
+// ป้ายลอยในเมือง: เลือกว่าป้ายไหนแสดง (ฟังก์ชันล้วน ทดสอบได้) · เจ้าของไฟล์: ลูกทีม ค (13 ธันวาคม 2026)
+//
+// manifest ภาพเมือง v69 ของ Codex มีป้าย 11 ป้าย (markers) แต่เซิร์ฟเวอร์มี NPC ที่คุย/เปิดได้แค่ เจ้าหน้าที่กิลด์ กับ กระดาน
+// ป้ายที่ขึ้นต้องตรงกับสิ่งที่ทำได้จริงเท่านั้น:
+// - talk / interact: เฉพาะจุดที่มี NPC ของเซิร์ฟเวอร์ role talk หรือ board ยืนอยู่ (จับคู่ด้วยจุดเท้า) ชื่อใช้ชื่อ NPC ของเซิร์ฟเวอร์
+// - exit: เฉพาะทางออกที่เปิดแล้ว (จุดเชื่อมในผังที่มีปลายทาง) และป้ายอยู่ในวงของจุดเชื่อมนั้น
+// คนประกอบฉากอื่น (ช่างตีเหล็ก แม่ค้า ...) ยังไม่มีบทในเซิร์ฟเวอร์ จึงไม่มีป้าย
+import type { MapLink } from "@upclass/shared/data/maps.ts";
+import type { NpcDef } from "@upclass/shared/data/npcs.ts";
+
+/** ป้าย 1 ป้ายใน manifest (x, y = จุดเท้าหรือจุดของสิ่งนั้น · offsetY = ป้ายลอยสูงกว่าจุดนั้นเท่านี้) */
+export interface MarkerSpec {
+  kind: string;
+  id: string;
+  label: string;
+  x: number;
+  y: number;
+  offsetY: number;
+}
+
+export type MarkerKind = "talk" | "interact" | "exit";
+
+/** ป้ายที่จะวาด: (x, y) = กลางป้ายในพิกัดโลก */
+export interface ShownMarker {
+  kind: MarkerKind;
+  label: string;
+  x: number;
+  y: number;
+  /** NPC ของเซิร์ฟเวอร์ที่ป้ายนี้เป็นของ (talk/interact) */
+  npcId?: string;
+  /** จุดเชื่อมที่ป้ายนี้บอก (exit) */
+  linkId?: string;
+}
+
+/** จุดเท้าในข้อมูลภาพกับในเซิร์ฟเวอร์คลาดกันได้เท่านี้ (พิกเซลโลก) */
+const SAME_SPOT = 4;
+
+export function shownMarkers(
+  markers: readonly MarkerSpec[],
+  npcs: readonly Pick<NpcDef, "id" | "name" | "role" | "x" | "y">[],
+  links: readonly MapLink[],
+): ShownMarker[] {
+  const out: ShownMarker[] = [];
+  for (const m of markers) {
+    const y = m.y - m.offsetY;
+    if (m.kind === "exit") {
+      const link = links.find((l) => l.to && Math.hypot(l.x - m.x, l.y - m.y) <= l.radius);
+      if (link) out.push({ kind: "exit", label: m.label, x: m.x, y, linkId: link.id });
+      continue;
+    }
+    const npc = npcs.find((n) => n.role !== "ambient" && Math.abs(n.x - m.x) <= SAME_SPOT && Math.abs(n.y - m.y) <= SAME_SPOT);
+    if (!npc) continue;
+    out.push({ kind: npc.role === "board" ? "interact" : "talk", label: npc.name, x: m.x, y, npcId: npc.id });
+  }
+  return out;
+}

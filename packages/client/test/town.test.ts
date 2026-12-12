@@ -22,7 +22,9 @@ const board = NPC_BY_ID.get("quest-board")!;
 test("town-01 is a town with clerk, board and two guards; the meadow has no NPCs", () => {
   assert.equal(isTownMap("town-01"), true);
   assert.equal(isTownMap("meadow-01"), false);
-  assert.deepEqual(npcs.map((n) => n.id).sort(), ["gate-guard-east", "gate-guard-west", "guild-clerk", "quest-board"]);
+  // คุย/เปิดได้มีแค่เจ้าหน้าที่กับกระดาน · ยามหน้ากิลด์ต้องมี · NPC อื่นที่เซิร์ฟเวอร์เพิ่ม (เช่นยามประตูเมืองของทีม ข) ต้องเป็นตัวประกอบ
+  assert.deepEqual(npcs.filter((n) => n.role !== "ambient").map((n) => n.id).sort(), ["guild-clerk", "quest-board"]);
+  for (const id of ["gate-guard-east", "gate-guard-west"]) assert.ok(npcs.some((n) => n.id === id && n.role === "ambient"), id);
   assert.deepEqual(townNpcs("meadow-01"), []);
   // ตำแหน่งตรงกับจุดในผัง (ที่เซิร์ฟเวอร์ใช้ตรวจระยะ)
   assert.deepEqual({ x: clerk.x, y: clerk.y }, TOWN_01_SPOTS.clerk);
@@ -50,11 +52,13 @@ test("click boxes: clerk body, board picture and its label; guards are not click
   const layout = TOWN_01;
   assert.equal(npcAt(npcs, { x: clerk.x, y: clerk.y - 60 }, layout)?.id, "guild-clerk");
   assert.equal(npcAt(npcs, { x: clerk.x, y: clerk.y - 140 }, layout), undefined);
-  // กระดาน: กล่องขอบชน town.quest-board (395,235)-(600,425) และป้ายเหนือขึ้นไป 70
+  // กระดาน v69 (ของประกอบ board ที่ (3345,1070)): ขอบชนแถบโคน 168 × 30 กลางที่ (3345,1061) ภาพสูง 181
+  // กล่องคลิก = กว้างเท่าขอบชน · จากขอบล่างขอบชน (1076) ขึ้นไปถึงยอดภาพ − 50 (ป้ายชื่อ ที่ 1070 − 213 = 857)
   const b = clickBox(board, layout);
-  assert.deepEqual(b, { x0: 395, y0: 165, x1: 600, y1: 425 });
-  assert.equal(npcAt(npcs, { x: 491, y: 241 }, layout)?.id, "quest-board");
-  assert.equal(npcAt(npcs, { x: 500, y: 300 }, layout)?.id, "quest-board");
+  assert.deepEqual(b, { x0: 3261, y0: 839, x1: 3429, y1: 1076 });
+  assert.equal(npcAt(npcs, { x: 3345, y: 950 }, layout)?.id, "quest-board", "middle of the board picture");
+  assert.equal(npcAt(npcs, { x: 3345, y: 857 }, layout)?.id, "quest-board", "the label above it");
+  assert.equal(npcAt(npcs, { x: 3345, y: 1100 }, layout), undefined, "below the board");
   const guard = TOWN_01_SPOTS.guardEast;
   assert.equal(npcAt(npcs, { x: guard.x, y: guard.y - 60 }, layout), undefined);
   // ไม่มีผัง: กระดานใช้กล่องเหนือโคน

@@ -6,8 +6,14 @@
 // - ต้นไม้และของสูงโปร่งลงเมื่อบังตัวเรา (กติกาเดียวกับ previews/youngleaf-v64/explore.mjs ของ Codex)
 // - ภาพทุกชิ้นถูกย่อตอนถอดรหัสให้เท่าขนาดที่แสดงจริง × ความละเอียดจอ (ไม่เกิน 2) เพื่อประหยัดหน่วยความจำ
 //
+// - คนประกอบฉาก (เมือง v69 · manifest.cast + actors): วาดเป็นฉากเรียงลึกกับตัวละครตามเท้า มีเงาใต้เท้า ไม่ชน ไม่คลิก
+//   (ลูกทีม ค 13 ธ.ค. ตามที่หัวหน้าอนุญาตรอบ v69)
+// - ลำดับโหลด (13 ธ.ค.): ชิ้นพื้นที่อยู่ในกล้องก่อน → มินิแมป (ภาพรองของพื้น) → ของในกล้อง → พื้นและของรอบกล้อง
+//   โหลดพร้อมกันไม่เกิน MAX_INFLIGHT ภาพ ไม่ให้ภาพอาคารหลายสิบภาพแย่งพื้นตอนเข้าแมพครั้งแรก
+//
 // ตำแหน่งและจุดยึดทั้งหมดอ่านจาก manifest.json ตรงตัว ไม่แก้ภาพหรือย้ายของเอง
 import type { MapLayout, PropPlacement } from "@upclass/shared/data/maps.ts";
+import type { MarkerSpec } from "../../logic/town-markers.ts";
 
 /** โฟลเดอร์ภาพของแต่ละแมพ แมพที่ไม่อยู่ในนี้ใช้พื้นแบบเดิม */
 const MAP_ART_DIRS: Readonly<Record<string, string>> = {
@@ -41,6 +47,24 @@ interface SpriteSpec {
   shadow?: [number, number] | null;
 }
 
+/** ภาพคน 1 แบบ (จุดยึดกลางขอบล่าง = เท้า) */
+interface CastSpec {
+  file: string;
+  cell: [number, number];
+  anchor: [number, number];
+  worldWidth: number;
+  worldHeight: number;
+}
+
+/** คนประกอบฉาก 1 ตำแหน่ง */
+interface ActorSpec {
+  sprite: string;
+  x: number;
+  y: number;
+  flip: boolean;
+  role: string;
+}
+
 interface Manifest {
   width: number;
   height: number;
@@ -48,6 +72,9 @@ interface Manifest {
   sprites: Record<string, SpriteSpec>;
   shadow: { file: string };
   minimap: { file: string };
+  cast?: Record<string, CastSpec>;
+  actors?: ActorSpec[];
+  markers?: MarkerSpec[];
 }
 
 /** ของ 1 ชิ้นบนแมพที่คำนวณกรอบไว้ล่วงหน้า (พิกเซลโลก) */
@@ -90,13 +117,31 @@ export interface MapArtStats {
   releases: number;
   failures: number;
   propsDrawn: number;
+  /** ของที่กำลังจาง (บังตัวเรา) */
+  propsFaded: number;
+  /** คนประกอบฉากในแมพนี้ */
+  actors: number;
 }
 
 /** ระยะโหลดล่วงหน้ารอบกล้อง และระยะที่ปล่อยภาพคืน (ต้องห่างกว่าระยะโหลด จะได้ไม่โหลดซ้ำไปมาที่ขอบ) */
 const PRELOAD_PAD = 720;
 const RELEASE_PAD = 1680;
-/** ความทึบของของที่บังตัวเรา (ค่าเดียวกับเดโมของ Codex) */
+/** ความทึบของของที่บังตัวเรา (ทุ่ง v64: ค่าเดียวกับเดโมของ Codex v64) */
 const FADE_ALPHA = 0.58;
+/**
+ * กติกาจางของเมือง v69 ตามเดโม previews/village-v69/explore.mjs ของ Codex (13 ธ.ค.):
+ * บังเมื่อตัวเราอยู่เหนือโคนไม่เกินความสูงภาพ (จุดยึด) และห่างกลางไม่เกิน 0.47 ของความกว้าง
+ * ชิ้นกว้างกว่า 370 จางเหลือ 0.36 นอกนั้น 0.56 · ประตูไม่จางตอนเดินผ่านช่องประตู
+ */
+const V69_WIDE = 370;
+const V69_FADE_WIDE = 0.36;
+const V69_FADE_SMALL = 0.56;
+/** เงาใต้เท้าคนประกอบฉาก: ครึ่งกว้าง × ครึ่งสูง (explore.mjs ของ Codex วาด 96 × 24) */
+const ACTOR_SHADOW: [number, number] = [48, 12];
+/** โหลดภาพพร้อมกันได้ไม่เกินเท่านี้ (= จำนวนการเชื่อมต่อต่อเครื่องของเบราว์เซอร์ HTTP/1.1 ที่เหลือรอคิวตามลำดับความสำคัญของเรา ไม่ใช่ตามลำดับที่ขอ) */
+const MAX_INFLIGHT = 6;
+/** ลำดับความสำคัญของคิวโหลด (เลขน้อยโหลดก่อน) */
+const PRI = { tileInView: 0, minimap: 1, shadow: 1, spriteInView: 2, tileNear: 3, spriteNear: 4 } as const;
 
 const intersects = (a: Rect, x0: number, y0: number, x1: number, y1: number, pad = 0): boolean =>
   x1 > a.x - pad && x0 < a.x + a.width + pad && y1 > a.y - pad && y0 < a.y + a.height + pad;
@@ -111,6 +156,20 @@ export class MapArt {
   private water: PlacedProp[] = [];
   private deck: PlacedProp[] = [];
   private depth: PlacedProp[] = [];
+  /** คนประกอบฉาก (ไม่จางเมื่อบังตัวเรา) */
+  private actors: PlacedProp[] = [];
+  private markerList: readonly MarkerSpec[] = [];
+  /** ภาพที่รอคิวโหลด → ขนาดที่จะย่อ และลำดับความสำคัญ */
+  private readonly queue = new Map<string, { w?: number; h?: number; pri: number }>();
+  /** เวลาที่ภาพแต่ละภาพโหลดเสร็จ (ms นับจากสร้าง) ไว้ดูลำดับโหลดใน e2e */
+  private readonly loadedAt: Array<{ file: string; ms: number }> = [];
+  private readonly bornAt = performance.now();
+  /** ใช้กติกาจางของเดโม v69 (เมือง) แทนของ v64 (ทุ่ง) */
+  private readonly fadeV69: boolean;
+  /** ตัวยกเลิกดาวน์โหลดของภาพที่กำลังโหลด (คืนภาพ/ย้ายแมพ = หยุดโหลดทันที) */
+  private readonly aborts = new Map<string, AbortController>();
+  /** เฟรมล่าสุดมีชิ้นพื้นในจอที่ยังเป็นสีเรียบ (drawGround ตั้ง drawFlat อ่าน) */
+  private groundBare = true;
   private readonly fade = new Map<number, number>();
   private lastFadeAt = 0;
   private stat = { loads: 0, releases: 0, failures: 0, tilesShown: 0, tilesFallback: 0, propsDrawn: 0 };
@@ -121,6 +180,7 @@ export class MapArt {
     private readonly scale: () => number,
   ) {
     this.base = `${import.meta.env.BASE_URL}${MAP_ART_DIRS[layout.id] ?? ""}`;
+    this.fadeV69 = (MAP_ART_DIRS[layout.id] ?? "").endsWith("v69/");
     void this.loadManifest();
   }
 
@@ -132,6 +192,11 @@ export class MapArt {
     this.disposed = true;
     for (const e of this.cache.values()) e.bitmap?.close();
     this.cache.clear();
+    // ย้ายแมพ: หยุดดาวน์โหลดภาพของแมพเก่าที่ยังค้าง ไม่ให้แย่งเน็ตกับพื้นของแมพใหม่
+    for (const ac of this.aborts.values()) ac.abort();
+    this.aborts.clear();
+    this.queue.clear();
+    this.pending.clear();
   }
 
   private async loadManifest(): Promise<void> {
@@ -172,25 +237,81 @@ export class MapArt {
       this.water = placed.filter((o) => o.spec.layer === "water").sort(byY);
       this.deck = placed.filter((o) => o.spec.layer === "deck").sort(byY);
       this.depth = placed.filter((o) => o.spec.layer === "depth").sort(byY);
+      // คนประกอบฉาก: จุดยึดที่เท้า เงา 96 × 24 ใต้เท้า (ไม่มีขอบชน ไม่ใช่ผู้เล่น ไม่คลิก)
+      const actors: PlacedProp[] = [];
+      (m.actors ?? []).forEach((a, i) => {
+        const c = m.cast?.[a.sprite];
+        if (!c) {
+          console.warn(`[map-art] ไม่มีภาพคน ${a.sprite}`);
+          return;
+        }
+        const spec: SpriteSpec = { id: a.sprite, file: c.file, cell: c.cell, anchor: c.anchor, worldWidth: c.worldWidth, worldHeight: c.worldHeight, layer: "depth", shadow: ACTOR_SHADOW };
+        const k = c.worldHeight / c.cell[1];
+        const ax = c.anchor[0] * k;
+        const ay = c.anchor[1] * k;
+        const left = a.flip ? a.x - (c.worldWidth - ax) : a.x - ax;
+        actors.push({
+          index: -1 - i,
+          p: { id: a.sprite, x: a.x, y: a.y, flip: a.flip },
+          spec,
+          ax,
+          ay,
+          left: Math.min(left, a.x - ACTOR_SHADOW[0]),
+          top: a.y - ay,
+          right: Math.max(left + c.worldWidth, a.x + ACTOR_SHADOW[0]),
+          bottom: a.y + ACTOR_SHADOW[1],
+        });
+      });
+      this.actors = actors.sort(byY);
+      this.markerList = m.markers ?? [];
       this.manifest = m;
-      this.request(m.minimap.file, 1920, 1080);
-      this.request(m.shadow.file);
+      this.request(m.minimap.file, 1920, 1080, PRI.minimap);
+      this.request(m.shadow.file, undefined, undefined, PRI.shadow);
     } catch (err) {
       console.warn("[map-art] โหลด manifest ไม่ได้ ใช้พื้นสีเรียบแทน", err);
       this.stat.failures += 1;
     }
   }
 
-  /** ขอภาพ (ถ้ายังไม่มี) ย่อให้เท่าขนาดที่แสดง × ความละเอียดจอ */
-  private request(file: string, worldW?: number, worldH?: number): void {
+  /** ขอภาพ (ถ้ายังไม่มี) เข้าคิวตามลำดับความสำคัญ · ขอซ้ำด้วยเลขที่น้อยกว่า = เลื่อนคิวขึ้น */
+  private request(file: string, worldW?: number, worldH?: number, pri: number = PRI.spriteNear): void {
     if (this.cache.has(file) || this.pending.has(file) || this.disposed) return;
+    const queued = this.queue.get(file);
+    if (queued) {
+      if (pri < queued.pri) queued.pri = pri;
+    } else this.queue.set(file, { w: worldW, h: worldH, pri });
+    this.pump();
+  }
+
+  /** เริ่มโหลดภาพที่สำคัญที่สุดในคิวจนเต็มจำนวนที่โหลดพร้อมกันได้ */
+  private pump(): void {
+    while (this.pending.size < MAX_INFLIGHT && this.queue.size > 0 && !this.disposed) {
+      let best: string | undefined;
+      let bestPri = Infinity;
+      for (const [file, q] of this.queue) {
+        if (q.pri < bestPri) {
+          bestPri = q.pri;
+          best = file;
+        }
+      }
+      if (best === undefined) return;
+      const q = this.queue.get(best)!;
+      this.queue.delete(best);
+      this.start(best, q.w, q.h, q.pri);
+    }
+  }
+
+  /** โหลดจริง ย่อให้เท่าขนาดที่แสดง × ความละเอียดจอ */
+  private start(file: string, worldW: number | undefined, worldH: number | undefined, pri: number): void {
     const ticket = ++this.ticket;
     this.pending.set(file, ticket);
     this.stat.loads += 1;
     const k = this.scale();
+    const ac = new AbortController();
+    this.aborts.set(file, ac);
     void (async () => {
       try {
-        const res = await fetch(this.base + file);
+        const res = await fetch(this.base + file, { signal: ac.signal, priority: pri <= PRI.minimap ? "high" : "low" } as RequestInit);
         if (!res.ok) throw new Error(`${file} ${res.status}`);
         const blob = await res.blob();
         const opts: ImageBitmapOptions =
@@ -201,12 +322,16 @@ export class MapArt {
           return;
         }
         this.cache.set(file, { bitmap, bytes: bitmap.width * bitmap.height * 4 });
+        if (this.loadedAt.length < 200) this.loadedAt.push({ file, ms: Math.round(performance.now() - this.bornAt) });
       } catch (err) {
+        if (ac.signal.aborted) return; // ยกเลิกเอง (ห่างกล้องแล้ว หรือย้ายแมพ) ไม่ใช่โหลดพลาด
         console.warn("[map-art] โหลดภาพไม่ได้", file, err);
         this.stat.failures += 1;
         if (this.pending.get(file) === ticket) this.cache.set(file, { failed: true, bytes: 0 });
       } finally {
+        if (this.aborts.get(file) === ac) this.aborts.delete(file);
         if (this.pending.get(file) === ticket) this.pending.delete(file);
+        this.pump();
       }
     })();
   }
@@ -218,7 +343,10 @@ export class MapArt {
       this.cache.delete(file);
       this.stat.releases += 1;
     }
+    this.aborts.get(file)?.abort();
+    this.aborts.delete(file);
     this.pending.delete(file);
+    this.queue.delete(file);
   }
 
   private bitmap(file: string): ImageBitmap | undefined {
@@ -232,23 +360,28 @@ export class MapArt {
     for (const t of m.tiles) {
       const x1 = t.x + t.worldWidth;
       const y1 = t.y + t.worldHeight;
-      if (intersects(view, t.x, t.y, x1, y1, PRELOAD_PAD)) this.request(t.file, t.worldWidth, t.worldHeight);
-      else if (!intersects(view, t.x, t.y, x1, y1, RELEASE_PAD) && (this.cache.has(t.file) || this.pending.has(t.file))) this.release(t.file);
+      if (intersects(view, t.x, t.y, x1, y1)) this.request(t.file, t.worldWidth, t.worldHeight, PRI.tileInView);
+      else if (intersects(view, t.x, t.y, x1, y1, PRELOAD_PAD)) this.request(t.file, t.worldWidth, t.worldHeight, PRI.tileNear);
+      else if (!intersects(view, t.x, t.y, x1, y1, RELEASE_PAD) && (this.cache.has(t.file) || this.pending.has(t.file) || this.queue.has(t.file))) this.release(t.file);
     }
     // ภาพของประกอบ: ใช้ไฟล์ร่วมกันหลายชิ้น ขอเมื่อมีชิ้นไหนเข้าใกล้กล้อง คืนเมื่อไม่มีชิ้นไหนอยู่ใกล้เลย
+    const seen = new Set<string>();
     const near = new Set<string>();
     const keep = new Set<string>();
-    for (const list of [this.water, this.deck, this.depth]) {
+    for (const list of [this.water, this.deck, this.depth, this.actors]) {
       for (const o of list) {
+        if (intersects(view, o.left, o.top, o.right, o.bottom)) seen.add(o.spec.file);
         if (intersects(view, o.left, o.top, o.right, o.bottom, PRELOAD_PAD)) near.add(o.spec.file);
         if (intersects(view, o.left, o.top, o.right, o.bottom, RELEASE_PAD)) keep.add(o.spec.file);
       }
     }
-    for (const list of [this.water, this.deck, this.depth]) {
-      for (const o of list) if (near.has(o.spec.file)) this.request(o.spec.file, o.spec.worldWidth, o.spec.worldHeight);
+    for (const list of [this.water, this.deck, this.depth, this.actors]) {
+      for (const o of list) {
+        if (near.has(o.spec.file)) this.request(o.spec.file, o.spec.worldWidth, o.spec.worldHeight, seen.has(o.spec.file) ? PRI.spriteInView : PRI.spriteNear);
+      }
     }
-    const spriteFiles = new Set(Object.values(m.sprites).map((s) => s.file));
-    for (const file of [...this.cache.keys(), ...this.pending.keys()]) {
+    const spriteFiles = new Set([...Object.values(m.sprites), ...Object.values(m.cast ?? {})].map((s) => s.file));
+    for (const file of [...this.cache.keys(), ...this.pending.keys(), ...this.queue.keys()]) {
       if (spriteFiles.has(file) && !keep.has(file)) this.release(file);
     }
   }
@@ -283,6 +416,8 @@ export class MapArt {
     }
     this.stat.tilesShown = shown;
     this.stat.tilesFallback = fallback;
+    // พื้นในจอยังเป็นสีเรียบอยู่บางชิ้น (ไม่มีทั้งชิ้นจริงและมินิแมป): ยังไม่วาดเงา ไม่ให้เห็นเงาลอยบนพื้นเขียว
+    this.groundBare = fallback > 0 && !under;
     this.stat.propsDrawn = 0;
   }
 
@@ -292,8 +427,8 @@ export class MapArt {
     if (!m) return;
     for (const o of this.water) this.drawSprite(ctx, o, view, 1);
     const shade = this.bitmap(m.shadow.file);
-    if (shade) {
-      for (const o of this.depth) {
+    if (shade && !this.groundBare) {
+      for (const o of [...this.depth, ...this.actors]) {
         const s = o.spec.shadow;
         if (!s || !intersects(view, o.p.x - s[0], o.p.y - s[1], o.p.x + s[0], o.p.y + s[1])) continue;
         ctx.drawImage(shade, o.p.x - s[0], o.p.y - s[1], s[0] * 2, s[1] * 2);
@@ -320,16 +455,39 @@ export class MapArt {
       const covers =
         focus !== undefined &&
         o.p.y > focus.y &&
-        o.p.y - focus.y < o.spec.worldHeight * 0.87 &&
-        Math.abs(o.p.x - focus.x) < o.spec.worldWidth * 0.4;
-      const target = covers ? FADE_ALPHA : 1;
+        (this.fadeV69
+          ? o.p.y - focus.y < o.ay &&
+            Math.abs(o.p.x - focus.x) < o.spec.worldWidth * 0.47 &&
+            !(o.p.id === "gate" && Math.abs(focus.x - o.p.x) < 100 && focus.y > o.p.y - 50)
+          : o.p.y - focus.y < o.spec.worldHeight * 0.87 && Math.abs(o.p.x - focus.x) < o.spec.worldWidth * 0.4);
+      const faded = this.fadeV69 ? (o.spec.worldWidth > V69_WIDE ? V69_FADE_WIDE : V69_FADE_SMALL) : FADE_ALPHA;
+      const target = covers ? faded : 1;
       const prev = this.fade.get(o.index) ?? target;
       const alpha = prev < target ? Math.min(target, prev + step) : Math.max(target, prev - step);
       if (alpha >= 1) this.fade.delete(o.index);
       else this.fade.set(o.index, alpha);
       out.push({ y: o.p.y, draw: (ctx) => this.drawSprite(ctx, o, view, alpha) });
     }
+    for (const o of this.actors) {
+      if (!intersects(view, o.left, o.top, o.right, o.bottom, 12)) continue;
+      out.push({ y: o.p.y, draw: (ctx) => this.drawSprite(ctx, o, view, 1) });
+    }
     return out;
+  }
+
+  /** ป้ายลอยของแมพนี้ตาม manifest (ยังไม่โหลด = ไม่มี) */
+  get markers(): readonly MarkerSpec[] {
+    return this.markerList;
+  }
+
+  /** จำนวนคนประกอบฉากในแมพนี้ */
+  get actorCount(): number {
+    return this.actors.length;
+  }
+
+  /** ลำดับภาพที่โหลดเสร็จ (ไว้ตรวจว่าพื้นมาก่อน) */
+  loadOrder(): ReadonlyArray<{ file: string; ms: number }> {
+    return this.loadedAt;
   }
 
   private drawSprite(ctx: CanvasRenderingContext2D, o: PlacedProp, view: Rect, alpha: number): void {
@@ -360,7 +518,7 @@ export class MapArt {
       if (e.bitmap) images += 1;
       if (tileFiles.has(file) && e.bitmap) tilesLoaded += 1;
     }
-    for (const file of this.pending.keys()) if (tileFiles.has(file)) tilesPending += 1;
+    for (const file of [...this.pending.keys(), ...this.queue.keys()]) if (tileFiles.has(file)) tilesPending += 1;
     return {
       ready: this.ready,
       tilesShown: this.stat.tilesShown,
@@ -373,95 +531,8 @@ export class MapArt {
       releases: this.stat.releases,
       failures: this.stat.failures,
       propsDrawn: this.stat.propsDrawn,
-    };
-  }
-}
-
-// ---------- แมพที่เป็นภาพเดียว (ลานกิลด์ v68) · ลูกทีม ค เพิ่ม 12 ธ.ค. 2026 ตามที่หัวหน้าอนุญาตรอบนี้ ----------
-
-/**
- * ภาพพื้นทั้งแมพเป็นไฟล์เดียว วาดเต็มโลก (ยืดตามขนาดโลกในผัง) ของประกอบวาดติดในภาพแล้ว (paintedInGround)
- * ลานกิลด์: square.png ของ Codex 1672 × 941 วาดเต็ม 1920 × 1080 แบบ 1:1 กับ plaza.png (ดู TOWN_01 ใน shared)
- */
-const MAP_PICTURES: Readonly<Record<string, string>> = {
-  // ว่าง: ลานกิลด์ v68 (square.png) ถูกแทนด้วยเมืองเต็ม v69 ที่วาดแยกชิ้นตาม manifest แล้ว (13 ธ.ค. 2026)
-};
-
-export function hasMapPicture(mapId: string): boolean {
-  return mapId in MAP_PICTURES;
-}
-
-export class MapPicture {
-  private bitmap: ImageBitmap | undefined;
-  private failed = false;
-  private disposed = false;
-  private drawn = 0;
-  readonly url: string;
-
-  constructor(
-    readonly layout: MapLayout,
-    base = import.meta.env.BASE_URL,
-  ) {
-    this.url = `${base}${MAP_PICTURES[layout.id] ?? ""}`;
-    void this.load();
-  }
-
-  get ready(): boolean {
-    return this.bitmap !== undefined;
-  }
-
-  private async load(): Promise<void> {
-    try {
-      const res = await fetch(this.url);
-      if (!res.ok) throw new Error(`${res.status} ${this.url}`);
-      // ถอดที่ขนาดเดิมของภาพ (ขยายตอนวาด) ภาพ 1672 × 941 ใช้หน่วยความจำราว 6 MB
-      const bitmap = await createImageBitmap(await res.blob());
-      if (this.disposed) bitmap.close();
-      else this.bitmap = bitmap;
-    } catch (err) {
-      this.failed = true;
-      console.warn("[map-picture] โหลดภาพพื้นไม่ได้ ใช้พื้นสำรอง", err);
-    }
-  }
-
-  /** วาดเฉพาะส่วนที่อยู่ในกล้อง คืน false ถ้ายังไม่พร้อม (ตัววาดใช้พื้นสำรองแทน) */
-  drawGround(ctx: CanvasRenderingContext2D, view: Rect): boolean {
-    const img = this.bitmap;
-    if (!img) return false;
-    const { width: W, height: H } = this.layout;
-    const x0 = Math.max(0, view.x);
-    const y0 = Math.max(0, view.y);
-    const x1 = Math.min(W, view.x + view.width);
-    const y1 = Math.min(H, view.y + view.height);
-    if (x1 <= x0 || y1 <= y0) return true;
-    const sx = img.width / W;
-    const sy = img.height / H;
-    ctx.drawImage(img, x0 * sx, y0 * sy, (x1 - x0) * sx, (y1 - y0) * sy, x0, y0, x1 - x0, y1 - y0);
-    this.drawn = 1;
-    return true;
-  }
-
-  dispose(): void {
-    this.disposed = true;
-    this.bitmap?.close();
-    this.bitmap = undefined;
-  }
-
-  /** รูปแบบเดียวกับ MapArtStats (ภาพเดียว = 1 ชิ้น) ให้ e2e และ ?fps=1 อ่านได้แบบเดียวกัน */
-  stats(): MapArtStats {
-    const b = this.bitmap;
-    return {
-      ready: this.ready,
-      tilesShown: this.drawn,
-      tilesLoaded: b ? 1 : 0,
-      tilesPending: b || this.failed ? 0 : 1,
-      tilesFallback: b ? 0 : 1,
-      imagesLoaded: b ? 1 : 0,
-      decodedMB: b ? Math.round(((b.width * b.height * 4) / 1048576) * 10) / 10 : 0,
-      loads: b ? 1 : 0,
-      releases: 0,
-      failures: this.failed ? 1 : 0,
-      propsDrawn: 0,
+      propsFaded: this.fade.size,
+      actors: this.actors.length,
     };
   }
 }

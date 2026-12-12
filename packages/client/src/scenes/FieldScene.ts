@@ -35,7 +35,7 @@ import { ActionGate, type ActionPlan } from "../logic/action-gate.ts";
 import { debugFlags } from "../logic/debug-flags.ts";
 import { hitKey, rewardKey, SeenOnce } from "../logic/dedupe.ts";
 import { FrameStats } from "../logic/frame-stats.ts";
-import { inputVector, InputSender, type Vec2 } from "../logic/input.ts";
+import { HeldKeyBlock, inputVector, InputSender, type MoveKeys, type Vec2 } from "../logic/input.ts";
 import { SnapshotBuffer } from "../logic/interpolation.ts";
 import { lifeLockedUntil, lifePoseAt } from "../logic/life-pose.ts";
 import { collisionFor, layoutFor } from "../logic/map-collision.ts";
@@ -147,6 +147,8 @@ export class FieldScene extends Phaser.Scene {
 
   private readonly clock = new ServerClock();
   private readonly moves = new InputSender();
+  /** ปุ่มเดินที่ค้างมาจากก่อนย้ายแมพ ไม่นับจนกว่าจะปล่อย (13 ธ.ค.) */
+  private readonly heldBlock = new HeldKeyBlock();
   private readonly predictor = new LocalPredictor({
     speed: GAME_RULES.walkSpeed,
     bounds: { width: FIRST_MAP.width, height: FIRST_MAP.height },
@@ -234,7 +236,7 @@ export class FieldScene extends Phaser.Scene {
   private readonly pendingInteracts = new PendingRequests<{ npcId: string }>();
   /** ทดสอบ: ผลการคุยที่ได้จากเซิร์ฟเวอร์ และตั๋วย้ายแมพที่ได้รับ */
   readonly interactLog: Array<{ at: number; requestId: string; npcId: string; ok: boolean; kind?: string; reason?: string }> = [];
-  readonly transferLog: Array<{ at: number; from: string; to: string; roomName: string; linkId: string; arrivedAt?: number; arrivedMap?: string }> = [];
+  readonly transferLog: Array<{ at: number; from: string; to: string; roomName: string; linkId: string; arrivedAt?: number; arrivedMap?: string; heldBlocked?: boolean }> = [];
   private readonly questLog: Array<{ at: number; quests: TrackerLine[] }> = [];
 
   /** ใช้ตรวจเกณฑ์ข้อ 2 และ 9 ผ่านหน้าต่าง DevTools */
@@ -461,10 +463,11 @@ export class FieldScene extends Phaser.Scene {
     }
     if (!this.predictor.isStarted) this.predictor.reset(mine.x, mine.y, now);
 
-    const dir = connected
-      ? inputVector({ up: this.keys.W.isDown, down: this.keys.S.isDown, left: this.keys.A.isDown, right: this.keys.D.isDown })
-      : { x: 0, y: 0 };
-    if (connected) {
+    // ย้ายแมพอยู่ (ได้ตั๋วแล้วยังไม่ถึง): ไม่ส่งคำสั่งเดิน · ถึงแล้วปุ่มที่ค้างมาไม่นับจนกว่าจะปล่อย
+    const usable = this.heldBlock.filter(this.rawMoveKeys());
+    const canMove = connected && this.transferTo === undefined;
+    const dir = canMove ? inputVector(usable) : { x: 0, y: 0 };
+    if (canMove) {
       const msg = this.moves.next(dir);
       if (msg) this.link.sendInput(msg);
     }
@@ -674,9 +677,17 @@ export class FieldScene extends Phaser.Scene {
   }
 
   /** ได้ตั๋วย้ายแมพ: link ออกห้องเดิมแล้วเข้าห้องใหม่เอง ฉากแสดงจอเปลี่ยนแมพจนตัวเราโผล่ในแมพใหม่ */
+  /** ปุ่มเดินที่กดอยู่จริงตอนนี้ */
+  private rawMoveKeys(): MoveKeys {
+    return { up: this.keys.W.isDown, down: this.keys.S.isDown, left: this.keys.A.isDown, right: this.keys.D.isDown };
+  }
+
   private onTransfer(e: TransferEvent): void {
     this.transferTo = e.toMapId;
     this.transferJoined = false;
+    // ลืมทิศที่ส่งไปแล้ว: ห้องใหม่ได้ "หยุด" ตอนเข้า ไม่ได้ทิศที่ค้างจากแมพเก่า
+    this.moves.force({ x: 0, y: 0 });
+    this.heldBlock.blockHeld(this.rawMoveKeys());
     this.transferLog.push({ at: performance.now(), from: e.fromMapId, to: e.toMapId, roomName: e.roomName, linkId: e.linkId });
     if (this.transferLog.length > 20) this.transferLog.shift();
     this.talk?.close();
@@ -691,6 +702,8 @@ export class FieldScene extends Phaser.Scene {
    */
   private checkArrival(connected: boolean, state: FieldStateLike | undefined): void {
     if (!this.transferTo || !this.transferJoined || !connected || !state?.mapId || !this.self) return;
+    // ปุ่มที่กดค้างตอนมาถึง (รวมที่กดระหว่างจอเปลี่ยนแมพ) ต้องปล่อยก่อนถึงจะเดินได้
+    this.heldBlock.blockHeld(this.rawMoveKeys());
     this.transferTo = undefined;
     this.transferJoined = false;
     this.transferScreen?.arrive(mapNameOf(state.mapId));
@@ -698,6 +711,7 @@ export class FieldScene extends Phaser.Scene {
     if (last && last.arrivedAt === undefined) {
       last.arrivedAt = performance.now();
       last.arrivedMap = state.mapId;
+      last.heldBlocked = this.heldBlock.active;
     }
   }
 
