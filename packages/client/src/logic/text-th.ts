@@ -65,6 +65,7 @@ const REJECT_REASONS: Record<string, string> = {
   "no-target": "ไม่มีเป้าให้ตี",
   "invalid-target": "เป้านี้ตีไม่ได้",
   dead: "ตัวละครหมดแรงอยู่",
+  "getting-up": "กำลังลุกขึ้น",
   busy: "กำลังทำท่าอื่นอยู่",
   "unknown-skill": "ยังไม่มีสกิลนี้",
   "rate-limited": "ส่งคำขอถี่เกินไป",

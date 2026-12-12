@@ -12,6 +12,7 @@ export type AttackRejectReason =
   | "bad-request" // ข้อความผิดรูปแบบ
   | "unknown-skill" // ไม่มีสกิลนี้
   | "dead" // ตัวละครตายอยู่
+  | "getting-up" // เพิ่งฟื้นและกำลังเล่นท่าลุก (PLAYER.getUpMs)
   | "busy" // ท่าเดิมยังไม่จบ และกดเร็วเกินช่วงจำคำสั่ง
   | "cooldown"; // สกิลยังไม่พร้อม
 

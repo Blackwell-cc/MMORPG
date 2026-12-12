@@ -5,8 +5,9 @@
 // แล้วของแต่ละชิ้นจะถูกเรียงหน้าหลังกับตัวละครตามจุดยึดที่โคน (ตัวที่ยืนล่างกว่าบังของที่อยู่บนกว่า)
 //
 // ?debug=collide วาดเส้นขอบชนทุกชิ้นทับพื้น ไว้เทียบว่าขอบชนตรงกับภาพหรือไม่
+// ฉากส่งผังและโลกชนมาให้ผ่าน WorldRenderer.setMapLayout (ตัววาดไม่ตัดสินการชนเอง)
 import { PROP_DEFS, type MapLayout, type PropPlacement } from "@upclass/shared/data/maps.ts";
-import { compileCollision, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
+import type { CollisionWorld } from "@upclass/shared/rules/collision.ts";
 
 /** ภาพของประกอบ 1 ชนิด ตามช่องใน sprite manifest ที่ขอ Codex (file, anchor, worldHeight) */
 export interface PropArt {
@@ -23,19 +24,12 @@ export interface PropArt {
 /** ยังว่าง: รอภาพของประกอบจาก Codex */
 export const PROP_ART: Partial<Record<string, PropArt>> = {};
 
-export function debugFlags(search: string): Set<string> {
-  return new Set((new URLSearchParams(search).get("debug") ?? "").split(",").filter(Boolean));
-}
-
 export class PropLayer {
-  readonly collision: CollisionWorld;
-
   constructor(
     readonly layout: MapLayout,
+    private readonly collision: CollisionWorld,
     private readonly showColliders: boolean,
-  ) {
-    this.collision = compileCollision(layout);
-  }
+  ) {}
 
   /**
    * ของที่ต้องเรียงลึกกับตัวละคร พิกัดเป็นพิกเซลโลก

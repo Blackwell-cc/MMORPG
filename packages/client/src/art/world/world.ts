@@ -8,7 +8,8 @@ import type { AreaShape, MonsterMode } from "@upclass/shared";
 import { getMove } from "@upclass/shared/data/moves.ts";
 import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
-import { MAP_LAYOUTS } from "@upclass/shared/data/maps.ts";
+import type { MapLayout } from "@upclass/shared/data/maps.ts";
+import type { CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import type { DropClaim } from "../../logic/world-rules.ts";
 import type {
@@ -44,7 +45,7 @@ import { ICON_COIN, iconRect, worldImages, type WorldImages } from "./assets.ts"
 import { makeAction, poseTime, WarriorView } from "./warrior.ts";
 import { SlimeView } from "./slime.ts";
 import { toDemo, UNIT } from "./units.ts";
-import { debugFlags, PropLayer } from "./props.ts";
+import { PropLayer } from "./props.ts";
 
 /** มุมนอนของท่าล้มชั่วคราว (เรเดียน) เกือบราบพื้น */
 const LIE_ANGLE = Math.PI * 0.46;
@@ -113,7 +114,6 @@ export class ArtWorld implements WorldRenderer {
   private img: WorldImages | undefined;
   private ground: HTMLCanvasElement | undefined;
   private props: PropLayer | undefined;
-  private readonly debug = debugFlags(location.search);
   private worldW = 0;
   private worldH = 0;
   private readonly players = new Map<string, WarriorView>();
@@ -172,9 +172,10 @@ export class ArtWorld implements WorldRenderer {
     MAP.width = toDemo(width);
     MAP.height = toDemo(height);
     MAP.depth = 1;
-    // แมพเดียวในวง 1: หาผังจากขนาด (ถ้าฉากส่งรหัสแมพมาในวันหลัง ให้ใช้รหัสแทน)
-    const layout = Object.values(MAP_LAYOUTS).find((l) => l.width === width && l.height === height);
-    this.props = layout ? new PropLayer(layout, this.debug.has("collide")) : undefined;
+  }
+
+  setMapLayout(layout: MapLayout, opts: { collision: CollisionWorld; showColliders: boolean }): void {
+    this.props = new PropLayer(layout, opts.collision, opts.showColliders);
   }
 
   createPlayer(init: { id: string; isSelf: boolean }): PlayerSprite {

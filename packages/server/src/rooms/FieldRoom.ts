@@ -45,11 +45,6 @@ import { checkJoinOptions, parseAttack, parseInput, parsePickup, RequestMemory }
 
 /** ลบของหมดเวลาและซิงก์ของบนพื้นทุกเท่านี้ · ทดลอง */
 const LOOT_SWEEP_MS = 1000;
-/**
- * เหตุผลปฏิเสธการตีระหว่างท่าลุก (RejectedEvent.reason)
- * ยังไม่อยู่ใน AttackRejectReason ของ shared/rules/combat.ts เพราะรอบนี้ห้ามแก้ shared · ควรเพิ่มทีหลัง
- */
-const GETTING_UP = "getting-up";
 
 /** ข้อมูลของผู้เล่น 1 คนที่อยู่ฝั่งเซิร์ฟเวอร์เท่านั้น */
 interface PlayerRuntime {
@@ -331,8 +326,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // requestId เดิมไม่ทำซ้ำ ไม่ตอบซ้ำ (ส่งซ้ำเพราะเน็ตไม่ดีแล้วต้องไม่ได้ตีสองครั้ง)
     if (!rt.requests.remember(msg.requestId)) return;
     if (rt.state.hp <= 0) return this.reject(client, msg.requestId, "dead");
-    // เหตุผลใหม่ (ทีม ค ใส่ข้อความไทย): ฟื้นแล้วกำลังเล่นท่าลุก PLAYER.getUpMs
-    if (this.isGettingUp(rt.state)) return this.reject(client, msg.requestId, GETTING_UP);
+    // ฟื้นแล้วกำลังเล่นท่าลุก PLAYER.getUpMs
+    if (this.isGettingUp(rt.state)) return this.reject(client, msg.requestId, "getting-up");
     if (msg.kind === "skill" && !WARRIOR_SKILLS[msg.skillId ?? WARRIOR_SKILL1.moveId])
       return this.reject(client, msg.requestId, "unknown-skill");
 
