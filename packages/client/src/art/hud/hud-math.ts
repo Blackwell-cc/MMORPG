@@ -110,12 +110,32 @@ export function bagCardRows(lines: readonly BagLine[], coinTypeId: string, maxRo
 
 /** ช่องแผนที่ในกรอบมินิแมป A (classic.css: กว้าง 280 ลบขอบ 1 พิกเซลสองข้าง สูง 178) */
 export const MINI_PORT = { width: 278, height: 178 } as const;
-/** ซูมทีละ 0.1 แบบ classic.js · 1 คือเห็นทั้งแผนที่ เลยไม่ให้ย่อต่ำกว่า 1 */
-export const MINI_ZOOM = { min: 1, max: 2, step: 0.1 } as const;
+/**
+ * ซูมมินิแมป · 1 คือเห็นทั้งแผนที่ เลยไม่ให้ย่อต่ำกว่า 1
+ * แมพใหญ่ v64 (7680 × 4320): ซูม 2 เห็นรอบตัวราว 1/4 ของแมพ (ค่าเริ่ม) ซูม 4 เห็นราวหนึ่งจอ Full HD
+ * classic.js เดิมซูมทีละ 0.1 ถึง 2 ซึ่งช้าเกินไปสำหรับแมพนี้ จึงเปลี่ยนเป็นทีละ 0.5
+ */
+export const MINI_ZOOM = { min: 1, max: 4, step: 0.5, start: 2 } as const;
 
 export function stepZoom(zoom: number, dir: 1 | -1): number {
   const next = Math.round((zoom + dir * MINI_ZOOM.step) * 10) / 10;
   return Math.min(MINI_ZOOM.max, Math.max(MINI_ZOOM.min, next));
+}
+
+/** ส่วนของภาพแผนที่ (กว้าง imgW สูง imgH ทั้งแมพ) ที่ตกในช่องมินิแมป วาดเฉพาะส่วนนี้ ไม่ต้องย่อทั้งภาพทุกครั้ง */
+export function miniSourceRect(
+  pr: MiniProjection,
+  img: { width: number; height: number },
+  port: { width: number; height: number } = MINI_PORT,
+): { sx: number; sy: number; sw: number; sh: number; dx: number; dy: number; dw: number; dh: number } | undefined {
+  const dx = Math.max(0, pr.ox);
+  const dy = Math.max(0, pr.oy);
+  const dw = Math.min(port.width, pr.ox + pr.w) - dx;
+  const dh = Math.min(port.height, pr.oy + pr.h) - dy;
+  if (dw <= 0 || dh <= 0 || pr.w <= 0 || pr.h <= 0) return undefined;
+  const kx = img.width / pr.w;
+  const ky = img.height / pr.h;
+  return { sx: (dx - pr.ox) * kx, sy: (dy - pr.oy) * ky, sw: dw * kx, sh: dh * ky, dx, dy, dw, dh };
 }
 
 export interface MiniProjection {

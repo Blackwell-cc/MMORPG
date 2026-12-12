@@ -2,7 +2,7 @@
 // ใช้ทดสอบว่าระบบทำงาน จนกว่าเจ้าของอนุมัติภาพของ Codex
 import Phaser from "phaser";
 import type { AreaShape, MonsterMode } from "@upclass/shared";
-import { PROP_DEFS, type MapLayout, type PropPlacement } from "@upclass/shared/data/maps.ts";
+import { PROP_DEFS, type MapLayout, type PropDef, type PropPlacement } from "@upclass/shared/data/maps.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import type { CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import type { DropClaim } from "../logic/world-rules.ts";
@@ -60,6 +60,17 @@ const COLOR = {
   dropMine: 0xffd166,
   dropOther: 0x9a9a9a,
   dropFree: 0xf1faee,
+  copper: 0x9c5b2e,
+  birchTrunk: 0xd8d2c0,
+  birchLeaf: 0x6f9a3e,
+  iris: 0x8f6bd6,
+  daisy: 0xf4f1e6,
+  hedge: 0x2c5a33,
+  stone: 0x9b9a8e,
+  stoneTop: 0xb8b7ab,
+  cloth: 0xc9b48a,
+  deck: 0x9a7048,
+  deckLine: 0x6e4c2e,
 } as const;
 
 /** แถบเลือดเล็ก ๆ เหนือหัว */
@@ -168,69 +179,220 @@ class PlaceholderPlayer implements PlayerSprite {
   }
 }
 
+/** หน้าตาชั่วคราวของของประกอบแต่ละชนิด (ผัง v64 ของ Codex) · ชนิดที่ไม่รู้จักวาดเป็นก้อนตามขอบชน */
+type PropLook = "tree" | "pine" | "shrub" | "flower" | "rock" | "fence" | "wood" | "sign" | "hedge" | "water" | "bridge" | "block";
+const LOOKS: Readonly<Record<string, PropLook>> = {
+  oak: "tree",
+  elm: "tree",
+  birch: "tree",
+  copper: "tree",
+  spruce: "pine",
+  fern: "shrub",
+  bush: "shrub",
+  iris: "flower",
+  daisy: "flower",
+  rock: "rock",
+  cliff: "rock",
+  rail: "fence",
+  stump: "wood",
+  log: "wood",
+  sign: "sign",
+  bridge: "bridge",
+};
+function lookOf(id: string): PropLook {
+  if (id.startsWith("edge-")) return "hedge";
+  if (id.startsWith("stream-")) return "water";
+  return LOOKS[id] ?? "block";
+}
+
+interface Box {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+const overlaps = (a: Box, b: Box) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+
+/** ขอบเขตขอบชนของชนิดนี้ เทียบจุดยึด (ยังไม่กลับซ้ายขวา) */
+function colliderBox(def: PropDef | undefined): Box {
+  const out = { x0: 0, y0: 0, x1: 0, y1: 0 };
+  for (const c of def?.colliders ?? []) {
+    const hw = c.shape === "circle" ? c.r : c.w / 2;
+    const hh = c.shape === "circle" ? c.r : c.h / 2;
+    out.x0 = Math.min(out.x0, c.dx - hw);
+    out.x1 = Math.max(out.x1, c.dx + hw);
+    out.y0 = Math.min(out.y0, c.dy - hh);
+    out.y1 = Math.max(out.y1, c.dy + hh);
+  }
+  return out;
+}
+
+/** ขอบเขตบนแมพที่ของชิ้นนี้อาจวาดทับ (ภาพรวมขอบชน) ใช้ตัดสินว่าอยู่ใกล้กล้องหรือไม่ */
+function propBounds(p: PropPlacement): Box {
+  const def = PROP_DEFS[p.id];
+  const h = def?.height ?? 60;
+  const cb = colliderBox(def);
+  const half = Math.max(Math.abs(cb.x0), Math.abs(cb.x1), h * 0.3, 40);
+  return { x0: p.x - half, x1: p.x + half, y0: p.y + Math.min(cb.y0, -h) - 8, y1: p.y + Math.max(cb.y1, 0) + 16 };
+}
+
 /**
  * ของประกอบ 1 ชิ้นเป็นรูปทรงง่าย ๆ จุดยึดอยู่ที่โคน (x, y) · ความลึกเรียงตามโคนแบบเดียวกับตัวละคร
- * ไม่ใช่ภาพจริง ภาพจริงของ Codex อยู่ในพื้นแล้ว (layout.paintedInGround)
+ * น้ำและสะพานแบนอยู่ระดับพื้น ไม่บังตัวละคร · ไม่ใช่ภาพจริงของ Codex
  */
 function drawProp(scene: Phaser.Scene, p: PropPlacement): Phaser.GameObjects.Container {
   const def = PROP_DEFS[p.id];
   const h = def?.height ?? 60;
-  const kind = p.id.replace(/^temp\./, "");
+  const look = lookOf(p.id);
   const parts: Phaser.GameObjects.GameObject[] = [];
   const shadow = (w: number, dy = 0) => parts.push(scene.add.ellipse(0, dy, w, w * 0.34, COLOR.shadow, 0.22));
-  if (kind === "tree") {
-    shadow(84);
-    parts.push(scene.add.rectangle(0, -h * 0.25, 18, h * 0.5, COLOR.trunk).setStrokeStyle(2, COLOR.outline));
-    parts.push(scene.add.circle(0, -h + 66, 66, COLOR.canopy, 0.92).setStrokeStyle(3, COLOR.canopyEdge));
-  } else if (kind === "pine") {
-    shadow(70);
-    parts.push(scene.add.rectangle(0, -14, 14, 28, COLOR.trunk).setStrokeStyle(2, COLOR.outline));
-    parts.push(scene.add.triangle(0, 0, 0, -h, -52, -24, 52, -24, COLOR.pine, 0.95).setOrigin(0, 0).setStrokeStyle(3, COLOR.canopyEdge));
-  } else if (kind === "rock.big" || kind === "rock.small") {
-    const big = kind === "rock.big";
-    shadow(big ? 170 : 74, big ? -4 : 0);
-    parts.push(scene.add.ellipse(0, big ? -40 : -16, big ? 160 : 70, big ? 112 : 48, COLOR.rock).setStrokeStyle(3, COLOR.rockEdge));
-  } else if (kind === "bush") {
-    shadow(120, -4);
-    parts.push(scene.add.ellipse(0, -40, 118, 96, COLOR.bush, 0.95).setStrokeStyle(3, COLOR.canopyEdge));
-  } else if (kind === "post") {
-    parts.push(scene.add.rectangle(0, -h / 2, 12, h, COLOR.wood).setStrokeStyle(2, COLOR.outline));
-  } else if (kind === "sign") {
-    parts.push(scene.add.rectangle(0, -h / 2, 10, h, COLOR.wood).setStrokeStyle(2, COLOR.outline));
-    parts.push(scene.add.rectangle(10, -h + 22, 62, 24, COLOR.wood).setStrokeStyle(2, COLOR.outline));
-  } else if (kind === "water") {
-    parts.push(scene.add.circle(0, 0, 58, COLOR.water, 0.75));
-  } else {
-    parts.push(scene.add.circle(0, -20, 20, COLOR.rock).setStrokeStyle(2, COLOR.outline));
+  const cb = colliderBox(def);
+  switch (look) {
+    case "tree": {
+      const r = Math.min(80, Math.max(50, h * 0.24));
+      const leaf = p.id === "copper" ? COLOR.copper : p.id === "birch" ? COLOR.birchLeaf : COLOR.canopy;
+      shadow(r * 1.5);
+      parts.push(scene.add.rectangle(0, -h * 0.25, 18, h * 0.5, p.id === "birch" ? COLOR.birchTrunk : COLOR.trunk).setStrokeStyle(2, COLOR.outline));
+      parts.push(scene.add.circle(0, -h + r, r, leaf, 0.92).setStrokeStyle(3, COLOR.canopyEdge));
+      break;
+    }
+    case "pine":
+      shadow(70);
+      parts.push(scene.add.rectangle(0, -14, 14, 28, COLOR.trunk).setStrokeStyle(2, COLOR.outline));
+      parts.push(scene.add.triangle(0, 0, 0, -h, -h * 0.2, -24, h * 0.2, -24, COLOR.pine, 0.95).setOrigin(0, 0).setStrokeStyle(3, COLOR.canopyEdge));
+      break;
+    case "shrub": {
+      const w = Math.max(48, (cb.x1 - cb.x0) * 2.2);
+      shadow(w, -2);
+      parts.push(scene.add.ellipse(0, -h * 0.4, w, h * 0.75, COLOR.bush, 0.95).setStrokeStyle(2, COLOR.canopyEdge));
+      break;
+    }
+    case "flower": {
+      const petal = p.id === "iris" ? COLOR.iris : COLOR.daisy;
+      for (const [dx, dy] of [[-8, -10], [7, -14], [0, -22]] as const) parts.push(scene.add.circle(dx, dy, 6, petal).setStrokeStyle(1, COLOR.outline));
+      break;
+    }
+    case "rock": {
+      const w = (cb.x1 - cb.x0) * 1.1;
+      shadow(w, -2);
+      parts.push(scene.add.ellipse(0, -h * 0.35, w, h * 0.7, COLOR.rock).setStrokeStyle(3, COLOR.rockEdge));
+      break;
+    }
+    case "fence": {
+      const w = cb.x1 - cb.x0;
+      for (const x of [-w / 2 + 8, w / 2 - 8]) parts.push(scene.add.rectangle(x, -h * 0.32, 10, h * 0.64, COLOR.wood).setStrokeStyle(2, COLOR.outline));
+      for (const y of [-h * 0.25, -h * 0.5]) parts.push(scene.add.rectangle(0, y, w, 8, COLOR.wood).setStrokeStyle(2, COLOR.outline));
+      break;
+    }
+    case "wood": {
+      const w = cb.x1 - cb.x0;
+      shadow(w * 1.1, -2);
+      if (p.id === "log") parts.push(scene.add.rectangle(0, -18, w, 34, COLOR.trunk).setStrokeStyle(2, COLOR.outline));
+      else {
+        parts.push(scene.add.rectangle(0, -20, w, 40, COLOR.trunk).setStrokeStyle(2, COLOR.outline));
+        parts.push(scene.add.ellipse(0, -40, w, w * 0.45, COLOR.wood).setStrokeStyle(2, COLOR.outline));
+      }
+      break;
+    }
+    case "sign":
+      parts.push(scene.add.rectangle(0, -h / 2, 10, h, COLOR.wood).setStrokeStyle(2, COLOR.outline));
+      parts.push(scene.add.rectangle(10, -h + 22, 62, 24, COLOR.wood).setStrokeStyle(2, COLOR.outline));
+      break;
+    case "hedge":
+      for (const c of def?.colliders ?? []) {
+        if (c.shape !== "rect") continue;
+        parts.push(scene.add.rectangle(c.dx, c.dy + c.h / 2 - h * 0.4, c.w, h * 0.8, COLOR.hedge, 0.95).setStrokeStyle(2, COLOR.canopyEdge));
+      }
+      break;
+    case "water": {
+      // ลำธาร: ขอบชนเป็นแถบกว้าง 16 พิกเซลเรียงตามสายน้ำ วาดแถบเดียวกันเป็นสีน้ำ
+      const g = scene.add.graphics();
+      g.fillStyle(COLOR.water, 0.8);
+      for (const c of def?.colliders ?? []) if (c.shape === "rect") g.fillRect(c.dx - c.w / 2, c.dy - c.h / 2, c.w, c.h + 1);
+      parts.push(g);
+      break;
+    }
+    case "bridge": {
+      // พื้นสะพานอยู่ระหว่างราวสองข้าง (ขอบชนบนสุดถึงล่างสุด) เดินผ่านได้ ราววาดตามขอบชน
+      const g = scene.add.graphics();
+      g.fillStyle(COLOR.deck, 1);
+      g.fillRect(cb.x0, cb.y0, cb.x1 - cb.x0, cb.y1 - cb.y0);
+      g.lineStyle(2, COLOR.deckLine, 0.8);
+      for (let x = cb.x0 + 24; x < cb.x1; x += 24) g.lineBetween(x, cb.y0, x, cb.y1);
+      g.fillStyle(COLOR.trunk, 1);
+      for (const c of def?.colliders ?? []) if (c.shape === "rect") g.fillRect(c.dx - c.w / 2, c.dy - c.h / 2, c.w, c.h);
+      parts.push(g);
+      break;
+    }
+    case "block": {
+      // สิ่งก่อสร้าง (ศาล ถ้ำ ประตูเมือง เต็นท์ ซุ้ม เกวียน บ่อน้ำ): ก้อนตามขอบชน ยกสูงขึ้นครึ่งหนึ่งของความสูงภาพ
+      const lift = Math.min(200, h * 0.45);
+      const fill = p.id === "tent" ? COLOR.cloth : p.id === "sanctuary" || p.id === "cart" ? COLOR.wood : COLOR.stone;
+      shadow(Math.max(60, cb.x1 - cb.x0), 0);
+      for (const c of def?.colliders ?? []) {
+        if (c.shape === "rect") {
+          parts.push(scene.add.rectangle(c.dx, c.dy + c.h / 2 - lift / 2, c.w, lift, fill).setStrokeStyle(3, COLOR.outline));
+          parts.push(scene.add.rectangle(c.dx, c.dy + c.h / 2 - lift, c.w, c.h, COLOR.stoneTop, 0.9).setStrokeStyle(2, COLOR.outline));
+        } else {
+          parts.push(scene.add.rectangle(c.dx, c.dy - lift / 2, c.r * 2, lift, fill).setStrokeStyle(3, COLOR.outline));
+          parts.push(scene.add.ellipse(c.dx, c.dy - lift, c.r * 2, c.r, COLOR.water, 0.9).setStrokeStyle(3, COLOR.outline));
+        }
+      }
+      break;
+    }
   }
   const c = scene.add.container(p.x, p.y, parts).setScale(p.flip ? -1 : 1, 1);
-  // น้ำแบนอยู่ระดับพื้น ไม่บังตัวละคร · ของอื่นเรียงความลึกตามโคน
-  c.setDepth(kind === "water" ? DEPTH.ground + 0.5 : depthAt(p.y));
+  c.setDepth(look === "water" ? DEPTH.ground + 0.5 : look === "bridge" ? DEPTH.ground + 0.6 : depthAt(p.y));
   return c;
 }
 
-/** ?debug=collide: เส้นขอบชนทุกชิ้นจากโลกชนจริง (ตัวเดียวกับที่ใช้ทายตำแหน่งและเซิร์ฟเวอร์) + จุดยึด */
-function drawColliders(scene: Phaser.Scene, layout: MapLayout, world: CollisionWorld): Phaser.GameObjects.Graphics {
-  const g = scene.add.graphics().setDepth(DEPTH.damage - 1);
-  g.lineStyle(2, COLOR.collider, 0.95);
-  g.fillStyle(COLOR.collider, 0.12);
+/** ช่องตารางของเส้นขอบชน (ซ่อนช่องที่อยู่นอกกล้อง) */
+const COLLIDER_CHUNK = 1024;
+
+/**
+ * ?debug=collide: เส้นขอบชนทุกชิ้นจากโลกชนจริง (ตัวเดียวกับที่ใช้ทายตำแหน่งและเซิร์ฟเวอร์) + จุดยึด
+ * แบ่งเป็นช่องละ 1024 พิกเซล ช่องที่อยู่นอกกล้องซ่อนไว้ ไม่วาดทั้งแมพทุกเฟรม
+ */
+function drawColliders(scene: Phaser.Scene, layout: MapLayout, world: CollisionWorld): Array<{ g: Phaser.GameObjects.Graphics; b: Box }> {
+  const chunks = new Map<string, { g: Phaser.GameObjects.Graphics; b: Box }>();
+  const chunkAt = (x: number, y: number) => {
+    const cx = Math.floor(x / COLLIDER_CHUNK);
+    const cy = Math.floor(y / COLLIDER_CHUNK);
+    const key = `${cx},${cy}`;
+    let c = chunks.get(key);
+    if (!c) {
+      const g = scene.add.graphics().setDepth(DEPTH.damage - 1);
+      // ขยายขอบช่องเผื่อชิ้นที่กินข้ามช่อง (ชิ้นใหญ่สุดกว้างราว 500)
+      c = { g, b: { x0: cx * COLLIDER_CHUNK - 512, y0: cy * COLLIDER_CHUNK - 512, x1: (cx + 1) * COLLIDER_CHUNK + 512, y1: (cy + 1) * COLLIDER_CHUNK + 512 } };
+      chunks.set(key, c);
+    }
+    return c.g;
+  };
   for (const c of world.circles) {
+    const g = chunkAt(c.x, c.y);
+    g.lineStyle(2, COLOR.collider, 0.95);
+    g.fillStyle(COLOR.collider, 0.12);
     g.fillCircle(c.x, c.y, c.r);
     g.strokeCircle(c.x, c.y, c.r);
   }
   for (const b of world.rects) {
+    const g = chunkAt((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2);
+    g.lineStyle(2, COLOR.collider, 0.95);
+    g.fillStyle(COLOR.collider, 0.12);
     g.fillRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
     g.strokeRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
   }
-  g.lineStyle(1, 0xffffff, 0.9);
   for (const p of layout.props) {
+    const g = chunkAt(p.x, p.y);
+    g.lineStyle(1, 0xffffff, 0.9);
     g.lineBetween(p.x - 5, p.y, p.x + 5, p.y);
     g.lineBetween(p.x, p.y - 5, p.x, p.y + 5);
   }
   // จุดเกิดและวงที่ต้องว่าง
-  g.lineStyle(2, COLOR.body, 0.7);
-  g.strokeCircle(layout.spawn.x, layout.spawn.y, layout.spawn.clearRadius);
-  return g;
+  const spawn = chunkAt(layout.spawn.x, layout.spawn.y);
+  spawn.lineStyle(2, COLOR.body, 0.7);
+  spawn.strokeCircle(layout.spawn.x, layout.spawn.y, layout.spawn.clearRadius);
+  return [...chunks.values()];
 }
 
 class PlaceholderMonster implements MonsterSprite {
@@ -398,22 +560,70 @@ class PlaceholderTelegraph implements TelegraphHandle {
   }
 }
 
+/** สร้างของที่อยู่ห่างขอบกล้องไม่เกินนี้ และลบของที่ห่างเกิน FAR (เผื่อไว้ไม่ให้สร้าง/ลบซ้ำไปมาตรงขอบ) */
+const PROP_NEAR = 240;
+const PROP_FAR = 640;
+
 export class PlaceholderWorld implements WorldRenderer {
-  private props: Phaser.GameObjects.GameObject[] = [];
+  /** ของประกอบทั้งแมพ (ยังไม่สร้างภาพ) กับขอบเขตของแต่ละชิ้น */
+  private layoutProps: Array<{ p: PropPlacement; b: Box }> = [];
+  /** ของที่สร้างภาพอยู่ตอนนี้ (เฉพาะใกล้กล้อง) ตามลำดับในผัง */
+  private readonly live = new Map<number, Phaser.GameObjects.Container>();
+  private colliderChunks: Array<{ g: Phaser.GameObjects.Graphics; b: Box }> = [];
   private showBodies = false;
+  private cullKey = "";
+  private readonly onPostUpdate = () => this.cull();
 
   constructor(private readonly scene: Phaser.Scene) {}
 
   setMapLayout(layout: MapLayout, opts: { collision: CollisionWorld; showColliders: boolean }): void {
-    for (const o of this.props) o.destroy();
-    this.props = layout.props.map((p) => drawProp(this.scene, p));
+    this.clearProps();
+    this.layoutProps = layout.props.map((p) => ({ p, b: propBounds(p) }));
     this.showBodies = opts.showColliders;
-    if (opts.showColliders) this.props.push(drawColliders(this.scene, layout, opts.collision));
+    if (opts.showColliders) this.colliderChunks = drawColliders(this.scene, layout, opts.collision);
+    this.scene.events.off(Phaser.Scenes.Events.POST_UPDATE, this.onPostUpdate);
+    this.scene.events.on(Phaser.Scenes.Events.POST_UPDATE, this.onPostUpdate);
+    this.cull();
+  }
+
+  /** จำนวนของประกอบที่สร้างภาพอยู่ / ทั้งแมพ (ตรวจว่าวาดเฉพาะของในกล้อง) */
+  propCounts(): { live: number; total: number } {
+    return { live: this.live.size, total: this.layoutProps.length };
   }
 
   destroy(): void {
-    for (const o of this.props) o.destroy();
-    this.props = [];
+    this.scene.events.off(Phaser.Scenes.Events.POST_UPDATE, this.onPostUpdate);
+    this.clearProps();
+  }
+
+  private clearProps(): void {
+    for (const c of this.live.values()) c.destroy();
+    this.live.clear();
+    for (const c of this.colliderChunks) c.g.destroy();
+    this.colliderChunks = [];
+    this.layoutProps = [];
+    this.cullKey = "";
+  }
+
+  /** สร้างภาพของที่เข้าใกล้กล้อง ลบของที่ไกลออกไป ทำเมื่อกล้องขยับเกิน 32 พิกเซล */
+  private cull(): void {
+    const v = this.scene.cameras.main.worldView;
+    if (v.width <= 0 || v.height <= 0) return;
+    const key = `${Math.round(v.x / 32)},${Math.round(v.y / 32)},${Math.round(v.width / 32)},${Math.round(v.height / 32)}`;
+    if (key === this.cullKey) return;
+    this.cullKey = key;
+    const near: Box = { x0: v.x - PROP_NEAR, y0: v.y - PROP_NEAR, x1: v.right + PROP_NEAR, y1: v.bottom + PROP_NEAR };
+    const far: Box = { x0: v.x - PROP_FAR, y0: v.y - PROP_FAR, x1: v.right + PROP_FAR, y1: v.bottom + PROP_FAR };
+    this.layoutProps.forEach(({ p, b }, i) => {
+      const have = this.live.get(i);
+      if (!have) {
+        if (overlaps(b, near)) this.live.set(i, drawProp(this.scene, p));
+      } else if (!overlaps(b, far)) {
+        have.destroy();
+        this.live.delete(i);
+      }
+    });
+    for (const c of this.colliderChunks) c.g.setVisible(overlaps(c.b, far));
   }
 
   createGround(width: number, height: number): void {

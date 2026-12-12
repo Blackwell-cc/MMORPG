@@ -15,6 +15,7 @@ import {
   hudScale,
   miniPoint,
   miniProjection,
+  miniSourceRect,
   parseHudPercent,
   ratio,
   screenFactor,
@@ -140,14 +141,53 @@ test("minimap: zoom 1 shows the whole map, zooming follows the player without sh
   assert.ok(Number.isFinite(miniProjection({ width: 0, height: 0 }, undefined, 1).scale));
 });
 
-test("minimap zoom steps like classic.js and stops at both ends", () => {
-  assert.equal(stepZoom(1, 1), 1.1);
+test("minimap zoom steps by 0.5 from the whole map (1) to about one screen (4) and stops at both ends", () => {
+  assert.equal(stepZoom(1, 1), 1.5);
   assert.equal(stepZoom(1, -1), MINI_ZOOM.min);
-  assert.equal(stepZoom(1.9, 1), 2);
-  assert.equal(stepZoom(2, 1), MINI_ZOOM.max);
+  assert.equal(stepZoom(3.5, 1), 4);
+  assert.equal(stepZoom(4, 1), MINI_ZOOM.max);
   let z: number = MINI_ZOOM.min;
-  for (let i = 0; i < 10; i++) z = stepZoom(z, 1);
-  assert.equal(z, 2);
+  for (let i = 0; i < 20; i++) z = stepZoom(z, 1);
+  assert.equal(z, MINI_ZOOM.max);
+  assert.ok(MINI_ZOOM.start >= MINI_ZOOM.min && MINI_ZOOM.start <= MINI_ZOOM.max);
+});
+
+test("minimap on the v64 meadow (7680 × 4320): start zoom shows about a quarter of the map, max zoom about one Full HD screen", () => {
+  const world = { width: 7_680, height: 4_320 };
+  const seen = (zoom: number) => {
+    const pr = miniProjection(world, { x: 3_840, y: 2_160 }, zoom);
+    return { w: MINI_PORT.width / pr.scale, h: MINI_PORT.height / pr.scale };
+  };
+  const start = seen(MINI_ZOOM.start);
+  const share = (start.w * start.h) / (world.width * world.height);
+  assert.ok(share > 0.18 && share < 0.3, `start zoom shows ${(share * 100).toFixed(0)}% of the map`);
+  const max = seen(MINI_ZOOM.max);
+  assert.ok(max.w > 1_400 && max.w < 2_200 && max.h > 900 && max.h < 1_300, `max zoom shows ${max.w.toFixed(0)} × ${max.h.toFixed(0)}`);
+});
+
+test("minimap draws only the part of the map picture that is inside the frame", () => {
+  const world = { width: 7_680, height: 4_320 };
+  const img = { width: 1_920, height: 1_080 }; // ภาพแผนที่ = โลกหาร 4
+  const pr = miniProjection(world, { x: 3_840, y: 2_160 }, 2);
+  const part = miniSourceRect(pr, img)!;
+  assert.ok(part);
+  // เต็มช่องพอดี
+  assert.ok(Math.abs(part.dx) < 1e-9 && Math.abs(part.dy) < 1e-9);
+  assert.ok(Math.abs(part.dw - MINI_PORT.width) < 1e-9 && Math.abs(part.dh - MINI_PORT.height) < 1e-9);
+  // ส่วนของภาพตรงกับพิกัดโลกจริง: กลางช่อง = กลางแมพ = กลางภาพ
+  const midX = part.sx + part.sw / 2;
+  const midY = part.sy + part.sh / 2;
+  assert.ok(Math.abs(midX - 960) < 1e-6 && Math.abs(midY - 540) < 1e-6);
+  // จุดใด ๆ ในโลกตกที่เดียวกันทั้งบนภาพและบนจุดของมินิแมป
+  const w = { x: 4_500, y: 2_304 };
+  const onPort = miniPoint(w, pr);
+  const fromImg = { x: part.dx + ((w.x / 4 - part.sx) * part.dw) / part.sw, y: part.dy + ((w.y / 4 - part.sy) * part.dh) / part.sh };
+  assert.ok(Math.abs(onPort.x - fromImg.x) < 1e-6 && Math.abs(onPort.y - fromImg.y) < 1e-6);
+  // ขอบแมพ: ไม่อ่านเลยขอบภาพ
+  const corner = miniSourceRect(miniProjection(world, { x: 0, y: 0 }, 4), img)!;
+  assert.ok(corner.sx >= 0 && corner.sy >= 0);
+  const far = miniSourceRect(miniProjection(world, { x: 7_680, y: 4_320 }, 4), img)!;
+  assert.ok(far.sx + far.sw <= img.width + 1e-6 && far.sy + far.sh <= img.height + 1e-6);
 });
 
 test("player arrow faces the way the player last moved", () => {

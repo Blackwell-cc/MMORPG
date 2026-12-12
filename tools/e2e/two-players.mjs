@@ -9,6 +9,11 @@
 //   4. ฆ่าแล้วได้ EXP
 //   5. ของตกและเก็บได้ (ของเข้ากระเป๋า)
 //   6. คน 2 รีโหลดแล้วกลับเข้ามา ตัวเดิม ไม่ซ้ำตัว
+//   7. กล้อง: ซูม 1 (1 พิกเซลโลก = 1 พิกเซล CSS) เห็นเท่าหน้าต่าง ตามตัวเรา หยุดที่ขอบแมพ
+//   8. เดินสำรวจแมพใหญ่: คน 1 เดินจากจุดเกิดไปสะพานกลาง (4500, 2304) ข้ามไปฝั่งตะวันออกแล้วกลับ
+//      ทางเดินหาด้วย A* (packages/client/src/logic/route.ts กติกาชนเดียวกับเกม) กดปุ่ม WASD จริง
+//      คน 2 เห็นตำแหน่งตรงกับเซิร์ฟเวอร์ทุกจุดที่หยุด · วัด FPS และหน่วยความจำ JS (performance.memory) ระหว่างเดิน
+//   9. แผนที่ใหญ่ (ปุ่ม M): เปิดได้ เห็นชื่อจุดสำคัญ ทางออกที่ยังไม่เปิด ตัวเรา ผู้เล่นอื่น · Esc ปิด
 // พร้อมวัด FPS เฉลี่ยและเวลาเฟรมช้าสุด 5% (p95) ของทั้งสองหน้าต่าง
 // ผลเป็นตาราง ผ่าน/ไม่ผ่าน บนจอ + results.md/results.json และภาพหน้าจอ ในโฟลเดอร์ชั่วคราว (ไม่ commit)
 //
@@ -22,7 +27,7 @@
 //   --port 2667                      ให้หน้าเว็บต่อเซิร์ฟเวอร์เกมพอร์ตอื่น (ใส่ ?port= ให้)
 //   --out <โฟลเดอร์>                  ที่เก็บภาพและผล (ค่าเริ่มต้น โฟลเดอร์ชั่วคราวของระบบ/upclass-e2e-<เวลา>)
 //   --chrome <path>                  Chrome ที่จะใช้ (ค่าเริ่มต้น หาใน Program Files / LOCALAPPDATA / CHROME_PATH)
-//   --size 1366x768                  ขนาดหน้าต่าง
+//   --size 1366x768                  ขนาดหน้าต่าง (เจ้าของตรวจที่ 1366x768 และ 1920x1080)
 //   --art 0                          ใช้ตัววาดชั่วคราวแทนภาพจริง
 //   --minutes 3                      เวลาสูงสุดของช่วงล่า (ตี ฆ่า เก็บของ)
 //   --gl d3d11 | swiftshader | auto  วิธีวาด WebGL ของ Chrome headless (ค่าเริ่มต้น Windows = d3d11 ใช้การ์ดจอจริง
@@ -35,6 +40,12 @@ import fs from "node:fs";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
+
+// ผังแมพ กติกาชน และตัวหาทางเดิน: ไฟล์ TypeScript ของเกมตัวจริง (Node 24 อ่าน .ts ได้เองโดยตัด type ทิ้ง)
+const { MEADOW_01 } = await import("@upclass/shared/data/maps.ts");
+const { PLAYER } = await import("@upclass/shared/data/player.ts");
+const { compileCollision } = await import("@upclass/shared/rules/collision.ts");
+const { RouteGrid, RouteFollower, eightWay, findRoute, routeLength } = await import(new URL("../../packages/client/src/logic/route.ts", import.meta.url).href);
 
 // ---------- ตัวเลือก ----------
 const args = process.argv.slice(2);
@@ -146,8 +157,9 @@ class Page {
   }
 
   keyEvent(type, code) {
-    const VK = { KeyW: 87, KeyA: 65, KeyS: 83, KeyD: 68, KeyQ: 81, KeyF: 70 };
-    return this.send("Input.dispatchKeyEvent", { type, code, key: code.slice(3).toLowerCase(), windowsVirtualKeyCode: VK[code] ?? 0 });
+    const VK = { KeyW: 87, KeyA: 65, KeyS: 83, KeyD: 68, KeyQ: 81, KeyF: 70, KeyM: 77, Escape: 27 };
+    const key = code === "Escape" ? "Escape" : code.slice(3).toLowerCase();
+    return this.send("Input.dispatchKeyEvent", { type, code, key, windowsVirtualKeyCode: VK[code] ?? 0 });
   }
 
   async click(x, y) {
@@ -189,6 +201,8 @@ async function launch(label, debugPort, chrome) {
       "--hide-scrollbars",
       // วิธีวาด WebGL (ดู --gl) และไม่ให้หน้าที่ไม่ได้โฟกัสถูกลดความเร็ว
       ...GL_FLAGS,
+      // performance.memory ค่าละเอียด (ไม่ปัดเป็นขั้น)
+      "--enable-precise-memory-info",
       "--disable-background-timer-throttling",
       "--disable-renderer-backgrounding",
       "--disable-backgrounding-occluded-windows",
@@ -246,32 +260,72 @@ const me = (v) => v?.players.find((p) => p.self);
 const byName = (v, name) => v?.players.filter((p) => p.name === name) ?? [];
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-/** เดินเข้าหาจุดในโลกด้วยปุ่ม WASD จริง ติดของกีดขวางแล้วเบี่ยงข้าง */
-async function walkTo(page, goal, stopAt = 70, timeoutMs = 15_000) {
+// ---------- เดินตามทางด้วยปุ่มจริง ----------
+const WORLD = compileCollision(MEADOW_01);
+const GRID = new RouteGrid(WORLD, { radius: PLAYER.bodyRadius, cell: 16, margin: 4 });
+const DIR_KEYS = { x: { "-1": "KeyA", 1: "KeyD" }, y: { "-1": "KeyW", 1: "KeyS" } };
+/** จุดกลางช่องว่างที่ใกล้ p ที่สุด (ทางที่หาได้จบที่กลางช่องเสมอ เป้าจึงควรเป็นจุดเดียวกัน) */
+const snap = (p) => GRID.centerOf(GRID.nearestFree(p));
+
+/** กดค้างเฉพาะปุ่มที่ต้องการ ปล่อยปุ่มที่ไม่ใช้แล้ว (ส่งเฉพาะตอนเปลี่ยน เหมือนคนกด) */
+async function setKeys(page, held, dir) {
+  const want = new Set();
+  if (dir.x) want.add(DIR_KEYS.x[dir.x]);
+  if (dir.y) want.add(DIR_KEYS.y[dir.y]);
+  for (const k of [...held]) if (!want.has(k)) (await page.keyEvent("keyUp", k), held.delete(k));
+  for (const k of want) if (!held.has(k)) (await page.keyEvent("keyDown", k), held.add(k));
+}
+
+const predicted = (page) => page.eval("__upclass.predicted() ?? null").catch(() => null);
+
+/**
+ * เดินไปจุด goal ตามทางที่หาด้วย A* (อ้อมต้นไม้ หิน น้ำ) กด WASD จริงทุก ~30 มิลลิวินาที
+ * stopAt = ถึงแล้วเมื่อห่างไม่เกินนี้ · ติด (ไม่ขยับ 1.2 วินาที) หาทางใหม่จากจุดปัจจุบัน ไม่เกิน 3 ครั้ง
+ * onTick(pos) เรียกทุกรอบ (ใช้เก็บค่าระหว่างเดิน)
+ */
+async function walkTo(page, goal, stopAt = 70, timeoutMs = 15_000, onTick) {
   const end = Date.now() + timeoutMs;
-  let side = 1;
-  while (Date.now() < end) {
-    const v = await page.view();
-    const self = me(v);
-    if (!self?.drawn) return false;
-    const dx = goal.x - self.drawn.x;
-    const dy = goal.y - self.drawn.y;
-    const d = Math.hypot(dx, dy);
-    if (d <= stopAt) return true;
-    const codes = [];
-    if (Math.abs(dx) > 14) codes.push(dx > 0 ? "KeyD" : "KeyA");
-    if (Math.abs(dy) > 14) codes.push(dy > 0 ? "KeyS" : "KeyW");
-    const ms = Math.min(450, Math.max(90, ((d - stopAt) / 220) * 1000));
-    await page.hold(codes, ms);
-    const after = me(await page.view())?.drawn;
-    if (after && Math.hypot(after.x - self.drawn.x, after.y - self.drawn.y) < 12) {
-      // ไม่ขยับ = ติดอะไรอยู่: เบี่ยงตั้งฉากกับทางที่จะไป สลับซ้ายขวา
-      const perp = Math.abs(dx) > Math.abs(dy) ? [side > 0 ? "KeyS" : "KeyW"] : [side > 0 ? "KeyD" : "KeyA"];
-      await page.hold(perp, 350);
-      side = -side;
+  const held = new Set();
+  let replans = 0;
+  let follower;
+  let lastMoveAt = Date.now();
+  let lastPos;
+  try {
+    while (Date.now() < end) {
+      const pos = await predicted(page);
+      if (!pos) {
+        await sleep(100);
+        continue;
+      }
+      if (onTick) await onTick(pos);
+      if (Math.hypot(goal.x - pos.x, goal.y - pos.y) <= stopAt) return true;
+      if (!lastPos || Math.hypot(pos.x - lastPos.x, pos.y - lastPos.y) > 3) {
+        lastPos = pos;
+        lastMoveAt = Date.now();
+      }
+      const stuck = Date.now() - lastMoveAt > 1_200;
+      const left = Math.hypot(goal.x - pos.x, goal.y - pos.y);
+      if (follower?.done && !stuck && left <= stopAt + 24) {
+        // ปลายทางอยู่ในช่องเดียวกันแล้ว: เดินตรงเข้าหาเป้าระยะสั้น ๆ
+        await setKeys(page, held, eightWay(goal.x - pos.x, goal.y - pos.y));
+        await sleep(30);
+        continue;
+      }
+      if (!follower || follower.done || stuck) {
+        if (follower && (stuck || follower.done)) replans++;
+        if (replans > 3) return false;
+        const route = findRoute(GRID, pos, goal);
+        if (!route) return false;
+        follower = new RouteFollower(route, 12);
+        lastMoveAt = Date.now();
+      }
+      await setKeys(page, held, follower.steer(pos));
+      await sleep(30);
     }
+    return false;
+  } finally {
+    await setKeys(page, held, { x: 0, y: 0 });
   }
-  return false;
 }
 
 // ---------- ผลการตรวจ ----------
@@ -303,14 +357,24 @@ async function main() {
   const browsers = [A, B];
   const a = A.page;
   const b = B.page;
+  const explore = {};
   try {
     // ---------- 1. เข้าแล้วเห็นกัน ----------
     await a.send("Page.navigate", { url: gameUrl("e2e-a", NAMES.a) });
     await b.send("Page.navigate", { url: gameUrl("e2e-b", NAMES.b) });
-    const ready = (p) => waitFor(`${p.label} เข้าห้อง`, async () => {
-      const v = await p.view();
-      return v?.status === "connected" && me(v)?.drawn ? v : undefined;
-    }, 30_000);
+    const ready = async (p) => {
+      let last = "ยังไม่มี __upclass";
+      try {
+        return await waitFor(`${p.label} เข้าห้อง`, async () => {
+          const v = await p.view();
+          if (v) last = `สถานะ ${v.status} · ผู้เล่นในห้อง ${v.players.length} · ตัวเรา ${me(v) ? "มี" : "ไม่มี"}`;
+          return v?.status === "connected" && me(v)?.drawn ? v : undefined;
+        }, 30_000);
+      } catch (err) {
+        const url = await p.eval("location.href").catch(() => "?");
+        throw new Error(`${err.message} (${last} · ${url} · ข้อผิดพลาดในหน้า: ${p.errors.slice(0, 3).join(" | ") || "ไม่มี"})`);
+      }
+    };
     await ready(a);
     await ready(b);
     let seen = await waitFor("เห็นกัน", async () => {
@@ -350,6 +414,142 @@ async function main() {
         moved
           ? `ก กด ${moved.code.slice(3)} · ข เห็น ก ขยับ ${shift.toFixed(0)} px · ห่างจากตำแหน่งที่เซิร์ฟเวอร์ยืนยัน ${gap.toFixed(1)} px`
           : "ก เดินไม่ออกทั้ง 4 ทิศ");
+    }
+
+    // ---------- 7. กล้อง ----------
+    {
+      await sleep(800); // ยืนนิ่งให้กล้องตามทันก่อนวัด
+      const probes = { a: await a.eval("__upclass.cameraProbe()"), b: await b.eval("__upclass.cameraProbe()") };
+      const problems = [];
+      for (const [who, p] of Object.entries(probes)) {
+        const tag = who === "a" ? "ก" : "ข";
+        if (p.zoom !== 1) problems.push(`${tag} ซูม ${p.zoom}`);
+        if (Math.round(p.view.width) !== W || Math.round(p.view.height) !== H) problems.push(`${tag} เห็นโลก ${p.view.width}×${p.view.height} ไม่เท่าหน้าต่าง ${W}×${H}`);
+        if (p.canvasCss.width !== W || p.canvasCss.height !== H) problems.push(`${tag} ผืนเกม ${p.canvasCss.width}×${p.canvasCss.height}`);
+        if (!p.centerOffset || Math.hypot(p.centerOffset.x, p.centerOffset.y) > 2) problems.push(`${tag} กล้องไม่อยู่กลางตัว (${JSON.stringify(p.centerOffset)})`);
+        if (p.clampTopLeft.x !== 0 || p.clampTopLeft.y !== 0) problems.push(`${tag} มุมซ้ายบนบีบไป ${JSON.stringify(p.clampTopLeft)}`);
+        if (p.clampBottomRight.x !== p.expectBottomRight.x || p.clampBottomRight.y !== p.expectBottomRight.y) problems.push(`${tag} มุมขวาล่างบีบไป ${JSON.stringify(p.clampBottomRight)}`);
+      }
+      const p = probes.a;
+      record(7, "กล้องซูม 1 ตามตัว หยุดที่ขอบแมพ", problems.length === 0,
+        problems.length
+          ? problems.join(" · ")
+          : `ซูม 1 · เห็นโลก ${p.view.width}×${p.view.height} = หน้าต่าง · กลางจอตรงตัวเรา · แมพ ${p.map.width}×${p.map.height} กล้องเลื่อนได้ x 0–${p.clampBottomRight.x} y 0–${p.clampBottomRight.y}`);
+      explore.camera = probes;
+    }
+
+    // ---------- 8. เดินสำรวจ: จุดเกิด → สะพานกลาง → ฝั่งตะวันออก → สะพาน → จุดเกิด ----------
+    {
+      const spawn = snap(MEADOW_01.spawn);
+      const landmark = MEADOW_01.landmarks.find((l) => l.id === "bridge");
+      const bridge = snap(landmark); // (4500, 2304) → กลางช่อง 16 px ที่ใกล้สุด ยังอยู่บนพื้นสะพาน
+      const east = snap({ x: landmark.x + 400, y: landmark.y });
+      // พื้นสะพานกลางที่เดินได้ (ระหว่างราวสองข้าง) ตัวเลขเดียวกับ packages/client/test/prediction.test.ts
+      const DECK = { x0: 4320, x1: 4680, y0: 2226, y1: 2382 };
+      const onDeck = (p) => p.x >= DECK.x0 && p.x <= DECK.x1 && p.y >= DECK.y0 && p.y <= DECK.y1;
+      const legs = [
+        { name: "สะพานกลาง", to: bridge, shot: "08-bridge", deck: true },
+        { name: "ฝั่งตะวันออก", to: east, shot: "09-east" },
+        { name: "สะพานกลาง (ขากลับ)", to: bridge, deck: true },
+        { name: "จุดเกิด", to: spawn, shot: "10-back" },
+      ];
+      // ปล่อยปุ่มเมื่อห่างเป้า 10 px แต่ตัวไถลต่ออีกเล็กน้อย (รอบส่งคำสั่ง + 1 จังหวะเซิร์ฟเวอร์) จึงยอมให้หยุดห่างได้ถึง 40 px
+      const ARRIVE = 40;
+      // เริ่มที่จุดเกิด (ข้อ 2 ขยับไปนิดหน่อย)
+      await walkTo(a, spawn, 24, 15_000);
+      await sleep(600);
+      await a.shot("07-spawn");
+      await b.shot("07-spawn");
+      await a.eval("__upclass.resetFrames()");
+      await b.eval("__upclass.resetFrames()");
+      const memory = { a: [], b: [] };
+      const lag = [];
+      let lastSample = 0;
+      let crossedEast = false;
+      let crossedBack = false;
+      const riverX = 4_540;
+      const walkStart = Date.now();
+      const stops = [];
+      let planned = 0;
+      for (const leg of legs) {
+        const from = await predicted(a);
+        const route = findRoute(GRID, from, leg.to);
+        planned += route ? routeLength(route) : 0;
+        const reached = await walkTo(a, leg.to, 10, 40_000, async (pos) => {
+          if (pos.x > riverX + 60) crossedEast = true;
+          if (crossedEast && pos.x < riverX - 60) crossedBack = true;
+          if (Date.now() - lastSample < 250) return;
+          lastSample = Date.now();
+          const [va, vb, sa, sb] = await Promise.all([a.view(), b.view(), a.eval("__upclass.stats().jsHeapMB"), b.eval("__upclass.stats().jsHeapMB")]);
+          if (sa !== undefined) memory.a.push(sa);
+          if (sb !== undefined) memory.b.push(sb);
+          const server = me(va);
+          const seen = byName(vb, NAMES.a)[0];
+          if (server && seen?.drawn) lag.push(dist(seen.drawn, server));
+        });
+        // ยืนนิ่งให้สถานะถึงอีกหน้าต่างและเลื่อนจนถึงที่ แล้วเทียบกับตำแหน่งที่เซิร์ฟเวอร์ยืนยัน
+        await sleep(700);
+        const va = await a.view();
+        const vb = await b.view();
+        const server = me(va);
+        const seen = byName(vb, NAMES.a)[0];
+        const stop = {
+          name: leg.name,
+          reached,
+          at: server ? { x: Math.round(server.x), y: Math.round(server.y) } : undefined,
+          toGoal: server ? dist(server, leg.to) : Infinity,
+          onDeck: leg.deck ? !!server && onDeck(server) : undefined,
+          drawnGap: seen?.drawn && server ? dist(seen.drawn, server) : Infinity,
+          stateGap: seen && server ? dist(seen, server) : Infinity,
+        };
+        stops.push(stop);
+        log(`เดินถึง ${leg.name}: ${reached ? "ถึง" : "ไม่ถึง"} · เซิร์ฟเวอร์ (${stop.at?.x}, ${stop.at?.y}) ห่างเป้า ${stop.toGoal.toFixed(0)} px${leg.deck ? ` · บนพื้นสะพาน ${stop.onDeck ? "ใช่" : "ไม่"}` : ""} · ข เห็นห่างจากเซิร์ฟเวอร์ ${stop.drawnGap.toFixed(1)} px`);
+        if (leg.shot) {
+          await a.shot(leg.shot);
+          if (leg.shot === "08-bridge") await b.shot(leg.shot);
+        }
+      }
+      const walkMs = Date.now() - walkStart;
+      const frames = { a: await a.eval("__upclass.stats().frames"), b: await b.eval("__upclass.stats().frames") };
+      const sorted = [...lag].sort((p, q) => p - q);
+      const lagStats = sorted.length ? { avg: sorted.reduce((n, x) => n + x, 0) / sorted.length, p95: sorted[Math.min(sorted.length - 1, Math.ceil(sorted.length * 0.95) - 1)], max: sorted[sorted.length - 1], samples: sorted.length } : undefined;
+      // หลังเดินจบ สั่งเก็บขยะแล้ววัดอีกครั้ง: ค่าที่เหลือคือของที่ยังใช้อยู่จริง (ค่าระหว่างเดินรวมขยะที่ยังไม่ได้เก็บ)
+      const afterGc = {};
+      for (const [who, page] of [["a", a], ["b", b]]) {
+        await page.send("HeapProfiler.collectGarbage").catch(() => undefined);
+        afterGc[who] = await page.eval("__upclass.stats().jsHeapMB").catch(() => undefined);
+      }
+      const mem = (list) => (list.length ? { first: list[0], min: Math.min(...list), max: Math.max(...list), last: list[list.length - 1], samples: list.length } : undefined);
+      explore.walk = { stops, walkMs, plannedPx: Math.round(planned), frames, memory: { a: mem(memory.a), b: mem(memory.b), afterGc }, lag: lagStats, crossedEast, crossedBack };
+      const allReached = stops.every((x) => x.reached && x.toGoal <= ARRIVE && x.onDeck !== false);
+      const inSync = stops.every((x) => x.drawnGap <= 3 && x.stateGap <= 1);
+      record(8, "เดินจากจุดเกิดข้ามสะพานกลางไปตะวันออกแล้วกลับ คน 2 เห็นตรงเซิร์ฟเวอร์", allReached && inSync && crossedEast && crossedBack,
+        `${stops.map((x) => `${x.name} ${x.reached && x.toGoal <= ARRIVE ? "ถึง" : "ไม่ถึง"} (ห่างเป้า ${x.toGoal.toFixed(0)} px${x.onDeck === undefined ? "" : x.onDeck ? " บนสะพาน" : " ไม่อยู่บนสะพาน"} · ข ห่าง ${x.drawnGap.toFixed(1)} px)`).join(" · ")} · ข้ามน้ำไป ${crossedEast ? "ใช่" : "ไม่"} กลับ ${crossedBack ? "ใช่" : "ไม่"} · เดิน ${(walkMs / 1000).toFixed(1)} วินาที ทาง ${Math.round(planned)} px`);
+    }
+
+    // ---------- 9. แผนที่ใหญ่ (M เปิด · Esc ปิด) ----------
+    {
+      await a.key("KeyM", 80);
+      const opened = await waitFor("แผนที่เปิด", async () => {
+        const r = await a.eval("__upclass.worldMap.read()");
+        return r?.open && r.others >= 1 && r.self ? r : undefined;
+      }, 3_000).catch(() => undefined);
+      await sleep(400); // ให้ภาพแผนที่โหลดเสร็จก่อนถ่าย
+      await a.shot("11-map");
+      const self = me(await a.view());
+      const read = opened ?? (await a.eval("__upclass.worldMap.read()"));
+      const expect = self ? { left: (self.x / MEADOW_01.width) * 100, top: (self.y / MEADOW_01.height) * 100 } : undefined;
+      const selfOff = read?.self && expect ? Math.hypot(read.self.left - expect.left, read.self.top - expect.top) : Infinity;
+      await a.key("Escape", 80);
+      const closed = await waitFor("แผนที่ปิด", async () => ((await a.eval("__upclass.worldMap.read()"))?.open === false ? true : undefined), 3_000).catch(() => false);
+      const ratio = read?.size ? read.size.width / read.size.height : 0;
+      const landmarks = MEADOW_01.landmarks.length;
+      const ok = !!opened && read.labels.length === landmarks && read.exits.length === 2 && read.others >= 1 && selfOff < 0.6 && Math.abs(ratio - 16 / 9) < 0.02 && closed;
+      explore.map = { read, selfOff, closed };
+      record(9, "แผนที่ใหญ่ M: ทั้งแมพ จุดสำคัญ ทางออกยังไม่เปิด ตัวเรา ผู้เล่นอื่น · Esc ปิด", ok,
+        read
+          ? `เปิด ${opened ? "ได้" : "ไม่ได้"} · ขนาด ${read.size.width}×${read.size.height} (16:9 ${Math.abs(ratio - 16 / 9) < 0.02 ? "ใช่" : "ไม่"}) · ชื่อ ${read.labels.length}/${landmarks} · ทางออกยังไม่เปิด ${read.exits.join(", ")} · ผู้เล่นอื่น ${read.others} · ลูกศรตัวเราคลาด ${selfOff.toFixed(2)}% · Esc ปิด ${closed ? "ได้" : "ไม่ได้"}`
+          : "อ่านแผนที่ไม่ได้");
     }
 
     // ---------- 3–5. ตี ฆ่า เก็บของ ----------
@@ -503,6 +703,7 @@ async function main() {
     }
 
     // ---------- สรุป ----------
+    const fmtMem = (m) => (m ? `เริ่ม ${m.first} · ต่ำสุด ${m.min} · สูงสุด ${m.max} · จบ ${m.last} (${m.samples} ครั้ง)` : "ไม่มีข้อมูล");
     const fmt = (f) => (f && f.frames ? `${f.avgFps.toFixed(1)} FPS · p95 ${f.p95Ms.toFixed(1)} ms · ช้าสุด ${f.worstMs.toFixed(0)} ms (${f.frames} เฟรม)` : "ไม่มีข้อมูล");
     const errors = [...a.errors.map((e) => `ก: ${e}`), ...b.errors.map((e) => `ข: ${e}`)];
     const lines = [
@@ -512,11 +713,23 @@ async function main() {
       "",
       "| ข้อ | ตรวจ | ผล | รายละเอียด |",
       "|---|---|---|---|",
-      ...results.map((r) => `| ${r.no} | ${r.name} | ${r.pass ? "ผ่าน" : "**ไม่ผ่าน**"} | ${r.detail} |`),
+      ...[...results].sort((p, q) => parseFloat(p.no) - parseFloat(q.no) || String(p.no).localeCompare(String(q.no))).map((r) => `| ${r.no} | ${r.name} | ${r.pass ? "ผ่าน" : "**ไม่ผ่าน**"} | ${r.detail} |`),
       "",
       `ความลื่น (headless ไม่ล็อกตามจอ ใช้ดูเฟรมสะดุด ไม่ใช่ค่าบนเครื่องเจ้าของ):`,
       `- ช่วงล่า 10 วินาทีล่าสุด (มีถ่ายภาพแทรก): ก ${fmt(huntFps.a)} · ข ${fmt(huntFps.b)}`,
       `- ช่วงเงียบ 5 วินาที (สองหน้าต่างยืนเฉย): ก ${fmt(quietFps.a)} · ข ${fmt(quietFps.b)}`,
+      ...(explore.walk
+        ? [
+            `- ช่วงเดินสำรวจ ${(explore.walk.walkMs / 1000).toFixed(1)} วินาที (ข้อ 8, 10 วินาทีล่าสุด, มีถ่ายภาพแทรกตอนหยุด): ก ${fmt(explore.walk.frames.a)} · ข ${fmt(explore.walk.frames.b)}`,
+            "",
+            `หน่วยความจำ JS (performance.memory.usedJSHeapSize, MB) ระหว่างเดิน: ก ${fmtMem(explore.walk.memory.a)} · ข ${fmtMem(explore.walk.memory.b)}`,
+            `หลังเดินจบและสั่งเก็บขยะ: ก ${explore.walk.memory.afterGc.a ?? "?"} MB · ข ${explore.walk.memory.afterGc.b ?? "?"} MB (ค่าระหว่างเดินรวมขยะที่ยังไม่ได้เก็บ)`,
+            `(ไม่รวมภาพในการ์ดจอและผืนผ้าใบ canvas ซึ่งอยู่นอก JS heap)`,
+            explore.walk.lag
+              ? `ระหว่างเดิน ข เห็น ก ช้ากว่าตำแหน่งเซิร์ฟเวอร์ล่าสุด เฉลี่ย ${explore.walk.lag.avg.toFixed(0)} px · p95 ${explore.walk.lag.p95.toFixed(0)} px · มากสุด ${explore.walk.lag.max.toFixed(0)} px (${explore.walk.lag.samples} ครั้ง · เป็นระยะที่การเลื่อนนุ่มตามหลังโดยตั้งใจ หยุดแล้วต้องตรง)`
+              : "",
+          ]
+        : []),
       "",
       errors.length ? `ข้อผิดพลาดในหน้าเว็บ ${errors.length} รายการ:\n${errors.slice(0, 10).map((e) => `- ${e}`).join("\n")}` : "ไม่มีข้อผิดพลาดในหน้าเว็บ",
       "",
@@ -524,7 +737,7 @@ async function main() {
     ];
     const md = lines.join("\n");
     fs.writeFileSync(path.join(OUT, "results.md"), md);
-    fs.writeFileSync(path.join(OUT, "results.json"), JSON.stringify({ client: CLIENT, gamePort: GAME_PORT, size: [W, H], results, fps, errors }, null, 2));
+    fs.writeFileSync(path.join(OUT, "results.json"), JSON.stringify({ client: CLIENT, gamePort: GAME_PORT, size: [W, H], results, fps, explore, errors }, null, 2));
     console.log(`\n${md}\n`);
     return results.every((r) => r.pass) ? 0 : 1;
   } finally {

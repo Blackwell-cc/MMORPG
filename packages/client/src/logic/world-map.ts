@@ -1,0 +1,65 @@
+// ข้อมูลแผนที่ใหญ่ (ปุ่ม M) แบบฟังก์ชันล้วน ไม่แตะหน้าเว็บ · เจ้าของไฟล์: ลูกทีม ค
+import type { MapLayout } from "@upclass/shared/data/maps.ts";
+
+/** ชื่อบนแผนที่ 1 จุด · exit = จุดเชื่อมไปแมพอื่น (open false = ยังไม่มีปลายทาง ติดป้าย "ยังไม่เปิด") */
+export interface WorldMapMarker {
+  id: string;
+  name: string;
+  x: number;
+  y: number;
+  exit?: { id: string; open: boolean };
+}
+
+/** จุดสำคัญที่ใกล้จุดเชื่อมไม่เกินนี้ (หน่วยโลก) ถือเป็นที่เดียวกัน รวมเป็นป้ายเดียว */
+export const EXIT_MERGE_DISTANCE = 260;
+
+/**
+ * ป้ายทั้งหมดบนแผนที่ใหญ่: จุดสำคัญทุกจุด (ประตูเมือง ปากถ้ำ ฯลฯ) และจุดเชื่อมแมพ
+ * จุดเชื่อมที่ตรงกับจุดสำคัญ (ชื่อเดียวกันหรืออยู่ใกล้กัน) รวมเป็นป้ายเดียวที่ตำแหน่งจุดเชื่อม ไม่ให้ชื่อซ้ำซ้อนกัน
+ */
+export function worldMapMarkers(layout: Pick<MapLayout, "landmarks" | "links">): WorldMapMarker[] {
+  const links = layout.links ?? [];
+  const used = new Set<string>();
+  const out: WorldMapMarker[] = [];
+  for (const l of layout.landmarks ?? []) {
+    const link = links.find(
+      (k) => !used.has(k.id) && (k.label === l.name || Math.hypot(k.x - l.x, k.y - l.y) <= EXIT_MERGE_DISTANCE),
+    );
+    if (link) {
+      used.add(link.id);
+      out.push({ id: l.id, name: l.name, x: link.x, y: link.y, exit: { id: link.id, open: link.to !== null } });
+    } else {
+      out.push({ id: l.id, name: l.name, x: l.x, y: l.y });
+    }
+  }
+  for (const k of links) {
+    if (!used.has(k.id)) out.push({ id: k.id, name: k.label, x: k.x, y: k.y, exit: { id: k.id, open: k.to !== null } });
+  }
+  return out;
+}
+
+/**
+ * ขนาดช่องแผนที่ใหญ่ในพื้นที่จอ (กว้าง hostW สูง hostH) คงอัตราส่วนแมพ ไม่ยืดภาพ
+ * chrome = ความสูงหัวกรอบและแถบล่างที่ต้องเหลือไว้ · fill = สัดส่วนจอสูงสุดที่ใช้
+ */
+export function fitWorldMap(
+  hostW: number,
+  hostH: number,
+  aspect: number,
+  opts: { chrome?: number; fill?: number; maxWidth?: number } = {},
+): { width: number; height: number } {
+  const fill = opts.fill ?? 0.92;
+  const chrome = opts.chrome ?? 96;
+  const a = aspect > 0 && Number.isFinite(aspect) ? aspect : 16 / 9;
+  const maxW = Math.max(1, Math.min(hostW * fill, opts.maxWidth ?? Infinity));
+  const maxH = Math.max(1, hostH * fill - chrome);
+  const width = Math.max(1, Math.floor(Math.min(maxW, maxH * a)));
+  return { width, height: Math.round(width / a) };
+}
+
+/** ตำแหน่งในโลกเป็นร้อยละของแมพ (ใช้วางป้ายและจุดบนภาพแผนที่) */
+export function mapPercent(p: { x: number; y: number }, world: { width: number; height: number }): { left: number; top: number } {
+  const w = world.width > 0 ? world.width : 1;
+  const h = world.height > 0 ? world.height : 1;
+  return { left: Math.min(100, Math.max(0, (p.x / w) * 100)), top: Math.min(100, Math.max(0, (p.y / h) * 100)) };
+}

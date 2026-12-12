@@ -156,3 +156,65 @@ test("random walking on meadow-01 never ends a frame inside any obstacle", () =>
     assert.ok(p.x >= 0 && p.y >= 0 && p.x <= world.width && p.y <= world.height);
   }
 });
+
+// ---------- ผังเต็มพื้นที่ v64 (7680 × 4320) ----------
+import { RouteFollower, RouteGrid, findRoute } from "../src/logic/route.ts";
+
+/** สะพานกลาง: จุดยึด (4500, 2399) ราวเหนือ y 2200–2226 ราวใต้ y 2382–2408 ช่วงน้ำใต้สะพาน x ราว 4427–4573 */
+const BRIDGE = { x: 4500, y: 2304, deckTop: 2226, deckBottom: 2382, waterWest: 4427, waterEast: 4573 };
+
+test("meadow-01 v64: the map is 7680 × 4320 and the spawn point is clear", () => {
+  const world = compileCollision(MEADOW_01);
+  assert.equal(world.width, 7_680);
+  assert.equal(world.height, 4_320);
+  assert.equal(isBlocked(world, MEADOW_01.spawn.x, MEADOW_01.spawn.y, PLAYER.bodyRadius), false);
+});
+
+test("meadow-01 v64: walk spawn → middle bridge → east bank → back with WASD only, never inside anything, crossing water only on the bridge", () => {
+  const world = compileCollision(MEADOW_01);
+  const grid = new RouteGrid(world, { radius: PLAYER.bodyRadius });
+  const spawn = { x: MEADOW_01.spawn.x, y: MEADOW_01.spawn.y };
+  const east = grid.centerOf(grid.nearestFree({ x: BRIDGE.x + 400, y: BRIDGE.y }));
+  const stops = [spawn, BRIDGE, east, BRIDGE, spawn];
+  const p = withWorld(world);
+  p.reset(spawn.x, spawn.y, 0);
+  let t = 0;
+  let crossings = 0;
+  let side = Math.sign(p.x - (BRIDGE.waterWest + BRIDGE.waterEast) / 2);
+  for (let leg = 1; leg < stops.length; leg++) {
+    const route = findRoute(grid, { x: p.x, y: p.y }, stops[leg]!);
+    assert.ok(route, `route for leg ${leg}`);
+    const f = new RouteFollower(route);
+    const legEnd = t + 30_000;
+    while (!f.done && t < legEnd) {
+      t += 16;
+      p.step(f.steer({ x: p.x, y: p.y }), 16, t);
+      if (isBlocked(world, p.x, p.y, PLAYER.bodyRadius)) assert.fail(`inside an obstacle at t=${t} (${p.x.toFixed(1)}, ${p.y.toFixed(1)})`);
+      if (p.x > BRIDGE.waterWest && p.x < BRIDGE.waterEast) {
+        assert.ok(p.y > BRIDGE.deckTop && p.y < BRIDGE.deckBottom, `over the water only on the bridge deck (${p.x.toFixed(0)}, ${p.y.toFixed(0)})`);
+      }
+      const now = Math.sign(p.x - (BRIDGE.waterWest + BRIDGE.waterEast) / 2);
+      if (now !== side && now !== 0) {
+        crossings++;
+        side = now;
+      }
+    }
+    assert.ok(f.done, `leg ${leg} reached in time`);
+    const goal = route[route.length - 1]!;
+    assert.ok(Math.hypot(p.x - goal.x, p.y - goal.y) <= 6, `leg ${leg} ends at its stop`);
+  }
+  assert.equal(crossings, 2, "crossed the stream over and back");
+  assert.ok(t < 40_000, `whole walk takes ${t} ms at walking speed`);
+});
+
+test("meadow-01 v64: the stream north of the middle bridge stops a player walking east", () => {
+  const world = compileCollision(MEADOW_01);
+  const grid = new RouteGrid(world, { radius: PLAYER.bodyRadius });
+  const start = grid.centerOf(grid.nearestFree({ x: 4_350, y: 2_000 }));
+  const p = withWorld(world);
+  p.reset(start.x, start.y, 0);
+  for (let t = 16; t <= 8_000; t += 16) p.step({ x: 1, y: 0 }, 16, t);
+  // ที่ y ราว 2000 น้ำเริ่มที่ x ราว 4598 ตัวละครต้องค้างอยู่ฝั่งตะวันตก
+  assert.ok(p.x < 4_598 - PLAYER.bodyRadius + 1, `stopped west of the water (x ${p.x.toFixed(1)})`);
+  assert.equal(isBlocked(world, p.x, p.y, PLAYER.bodyRadius), false);
+});
