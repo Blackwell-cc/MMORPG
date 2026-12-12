@@ -46,6 +46,7 @@ import { makeAction, poseTime, WarriorView } from "./warrior.ts";
 import { SlimeView } from "./slime.ts";
 import { toDemo, UNIT } from "./units.ts";
 import { PropLayer } from "./props.ts";
+import { hasMapArt, MapArt, type MapArtStats } from "./map-art.ts";
 
 /** มุมนอนของท่าล้มชั่วคราว (เรเดียน) เกือบราบพื้น */
 const LIE_ANGLE = Math.PI * 0.46;
@@ -151,6 +152,8 @@ export class ArtWorld implements WorldRenderer {
     window.addEventListener("keydown", this.onGesture);
     window.addEventListener("keydown", this.onKey);
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.destroy());
+    // อ่านอย่างเดียว: ให้ e2e และ ?fps=1 ดูการโหลดพื้นระหว่างเดิน
+    (globalThis as { __upclassMapArt?: () => MapArtStats | undefined }).__upclassMapArt = () => this.mapArtStats();
   }
 
   destroy(): void {
@@ -159,6 +162,7 @@ export class ArtWorld implements WorldRenderer {
     window.removeEventListener("keydown", this.onGesture);
     window.removeEventListener("keydown", this.onKey);
     this.canvas.remove();
+    this.props?.art?.dispose();
     void this.audio?.close();
   }
 
@@ -175,7 +179,21 @@ export class ArtWorld implements WorldRenderer {
   }
 
   setMapLayout(layout: MapLayout, opts: { collision: CollisionWorld; showColliders: boolean }): void {
-    this.props = new PropLayer(layout, opts.collision, opts.showColliders);
+    const old = this.props?.art;
+    // แมพเดิมที่มีภาพแยกชิ้นอยู่แล้วใช้ต่อ ไม่โหลดใหม่
+    const art =
+      old && old.layout.id === layout.id
+        ? old
+        : !layout.paintedInGround && hasMapArt(layout.id)
+          ? new MapArt(layout, () => Math.min(2, window.devicePixelRatio || 1) * this.scene.cameras.main.zoom)
+          : undefined;
+    if (old && old !== art) old.dispose();
+    this.props = new PropLayer(layout, opts.collision, opts.showColliders, art);
+  }
+
+  /** ตัวเลขการโหลดพื้นแบบเป็นชิ้น (ไว้ตรวจ FPS และหน่วยความจำ) */
+  mapArtStats(): MapArtStats | undefined {
+    return this.props?.art?.stats();
   }
 
   createPlayer(init: { id: string; isSelf: boolean }): PlayerSprite {
@@ -481,7 +499,9 @@ export class ArtWorld implements WorldRenderer {
   private render(): void {
     const img = this.ensureArt();
     if (!img || this.worldW === 0) return;
-    this.ground ??= this.buildGround(img);
+    const art = this.props?.art;
+    // แมพที่มีภาพแยกชิ้นไม่ต้องสร้างพื้นผืนใหญ่ (แมพ 7680×4320 จะกินหน่วยความจำหลายร้อย MB)
+    if (!art) this.ground ??= this.buildGround(img);
     const dpr = this.syncCanvas();
     const ctx = this.ctx;
     const cam = this.scene.cameras.main;
@@ -502,13 +522,18 @@ export class ArtWorld implements WorldRenderer {
     const k = dpr * zoom;
     ctx.setTransform(k, 0, 0, k, (-view.x + shakeX) * k, (-view.y + shakeY) * k);
 
-    // พื้น: วาดเฉพาะส่วนที่อยู่ในกล้อง
-    const gx = Math.max(0, Math.floor(view.x));
-    const gy = Math.max(0, Math.floor(view.y));
-    const gw = Math.min(this.ground.width - gx, Math.ceil(view.width) + 2);
-    const gh = Math.min(this.ground.height - gy, Math.ceil(view.height) + 2);
-    if (gw > 0 && gh > 0) ctx.drawImage(this.ground, gx, gy, gw, gh, gx, gy, gw, gh);
-    this.props?.drawColliders(ctx);
+    // พื้น: วาดเฉพาะส่วนที่อยู่ในกล้อง (ภาพแยกชิ้น: พื้น → น้ำ → เงาของประกอบ → สะพาน)
+    if (art) {
+      art.update(view);
+      art.drawGround(ctx, view);
+      art.drawFlat(ctx, view);
+    } else if (this.ground) {
+      const gx = Math.max(0, Math.floor(view.x));
+      const gy = Math.max(0, Math.floor(view.y));
+      const gw = Math.min(this.ground.width - gx, Math.ceil(view.width) + 2);
+      const gh = Math.min(this.ground.height - gy, Math.ceil(view.height) + 2);
+      if (gw > 0 && gh > 0) ctx.drawImage(this.ground, gx, gy, gw, gh, gx, gy, gw, gh);
+    }
 
     // จากนี้วาดในหน่วยเดโม
     ctx.scale(UNIT, UNIT);
@@ -553,8 +578,10 @@ export class ArtWorld implements WorldRenderer {
     const actors: Array<{ y: number; draw: () => void }> = [];
     for (const m of this.monsters.values()) if (!m.hidden) actors.push({ y: m.y, draw: () => m.draw(ctx, img, now) });
     for (const p of this.players.values()) actors.push({ y: p.y, draw: () => this.drawWarrior(ctx, img, p, now) });
-    // ของประกอบที่มีภาพแยกชิ้น (ยังว่างจนกว่า Codex ส่งภาพ) เรียงตามจุดยึดที่โคน วาดในพิกเซลโลก
-    for (const o of this.props?.sortables(view) ?? []) {
+    // ของประกอบที่มีภาพแยกชิ้น เรียงตามจุดยึดที่โคน วาดในพิกเซลโลก ของที่บังตัวเราโปร่งลง
+    let focus: { x: number; y: number } | undefined;
+    for (const p of this.players.values()) if (p.isSelf) focus = { x: p.wx, y: p.wy };
+    for (const o of this.props?.sortables(view, focus, now * 1000) ?? []) {
       actors.push({
         y: toDemo(o.y),
         draw: () => {
@@ -567,6 +594,13 @@ export class ArtWorld implements WorldRenderer {
     }
     actors.sort((a, b) => a.y - b.y);
     for (const a of actors) a.draw();
+    // ?debug=collide: เส้นขอบชนทับภาพทุกอย่าง จะได้เทียบกับภาพได้ชัด
+    if (this.props) {
+      ctx.save();
+      ctx.scale(1 / UNIT, 1 / UNIT);
+      this.props.drawColliders(ctx, view);
+      ctx.restore();
+    }
 
     // หน้าตัวละคร: คมดาบ ประกาย เอฟเฟกต์โดน ตาย กระแทก
     for (const p of this.players.values()) this.drawBladeFront(ctx, p, now);
