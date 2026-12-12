@@ -1,0 +1,6 @@
+// การย้ายแมพ แมพล่าสุด และภารกิจ · เจ้าของไฟล์: ลูกทีม ข (เพิ่ม 12 ธันวาคม 2026)
+export { TransferDesk, getTransferDesk, resetTransferDesk } from "./transfer-desk.ts";
+export type { IssueInput, RedeemFailReason, RedeemResult, TransferTicket } from "./transfer-desk.ts";
+export { LinkWatcher, arrivalPoint, checkLinks, placeArrival, readTransferTicket } from "./links.ts";
+export { createMemoryWorldStore } from "./memory-world-store.ts";
+export { questSnapshot, recordArrival, resetMemoryWorldStore, worldStore } from "./world-services.ts";

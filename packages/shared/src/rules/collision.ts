@@ -122,12 +122,23 @@ export function pushOut(world: CollisionWorld, x: number, y: number, r: number):
 /**
  * เดินจาก (x, y) ไป (dx, dy) แบบไม่ทะลุของกีดขวาง ชนแล้วไถลไปตามขอบ
  * ก้าวยาวจะแบ่งเป็นก้าวย่อยไม่เกินครึ่งรัศมี เพื่อไม่ให้เฟรมกระตุกแล้วทะลุของบาง ๆ
+ *
+ * ไม่ยอมจบในของกีดขวาง (ลูกทีม ก พบ 12 ธ.ค. 2026): ช่องที่แคบกว่าตัว เช่นป้ายทาง r21 กับดอกไม้ r9 ห่างกัน 70.7
+ * แต่ตัวรัศมี 22 ต้องการ 74 pushOut 4 รอบจะดันสลับไปมาแล้วจบโดยยังซ้อน 0.3–1 พิกเซล
+ * ก้าวย่อยไหนดันออกไม่หมด ให้หยุดที่ก้าวก่อนหน้า (ในที่โล่งผลเท่าเดิมทุกประการ)
+ * ถ้าจุดเริ่มซ้อนอยู่แล้ว ยอมรับผลที่ดันออก เพื่อให้หลุดออกมาได้
  */
 export function moveBody(world: CollisionWorld, x: number, y: number, dx: number, dy: number, r: number): Point {
   const len = Math.hypot(dx, dy);
   const steps = Math.max(1, Math.ceil(len / Math.max(1, r / 2)));
   let p: Point = { x, y };
-  for (let i = 0; i < steps; i++) p = pushOut(world, p.x + dx / steps, p.y + dy / steps, r);
+  for (let i = 0; i < steps; i++) {
+    const tx = p.x + dx / steps;
+    const ty = p.y + dy / steps;
+    const q = pushOut(world, tx, ty, r);
+    if ((q.x !== tx || q.y !== ty) && isBlocked(world, q.x, q.y, r) && !isBlocked(world, p.x, p.y, r)) break;
+    p = q;
+  }
   return p;
 }
 

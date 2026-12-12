@@ -1,0 +1,153 @@
+// จุดเชื่อมแมพฝั่งเซิร์ฟเวอร์ · เจ้าของไฟล์: ลูกทีม ข (เพิ่ม 12 ธันวาคม 2026 งานหมู่บ้าน v68)
+// ห้องแมพทุกห้องใช้ชุดเดียวกัน (TownRoom ใช้แล้ว · FieldRoom ให้ลูกทีม ก ต่อตามวิธีท้ายไฟล์)
+//   - checkLinks(player, layout): ผู้เล่นยืนในวงจุดเชื่อมที่มีปลายทางหรือไม่
+//   - LinkWatcher: เรียกทุกรอบหลังเดิน ออกตั๋วเมื่อเดินเข้าวง แช่ผู้เล่นไว้จนตั๋วหมดอายุ
+//     ต้องเดินออกจากวงก่อนจึงเข้าใหม่ได้ (มาถึงแล้วยืนในวงก็ไม่เด้งกลับ)
+//   - placeArrival(): ห้องปลายทางใช้ตั๋วตอนผู้เล่นเข้า ได้จุดยืนที่ว่าง หรือ null = จุดเกิดปกติ
+
+import type { TransferEvent } from "@upclass/shared";
+import type { MapLayout, MapLink } from "@upclass/shared/data/maps.ts";
+import { layoutForMap, roomForMap } from "@upclass/shared/data/world.ts";
+import { nearestFree, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
+import { clamp, type Point } from "@upclass/shared/rules/geometry.ts";
+import { getTransferDesk, type RedeemResult, type TransferDesk } from "./transfer-desk.ts";
+
+/** จุดเชื่อมที่ผู้เล่นยืนอยู่ในวง เฉพาะจุดที่มีปลายทาง (to ไม่ใช่ null) และมีห้องรองรับ */
+export function checkLinks(player: Point, layout: Pick<MapLayout, "links">): MapLink | null {
+  for (const link of layout.links ?? []) {
+    if (link.to === null || roomForMap(link.to) === undefined) continue;
+    if (Math.hypot(player.x - link.x, player.y - link.y) <= link.radius) return link;
+  }
+  return null;
+}
+
+/**
+ * จุดยืนเมื่อมาถึงแมพปลายทางจากแมพ fromMapId: จุด arrive ของจุดเชื่อมในแมพปลายทางที่ชี้กลับไป fromMapId
+ * ไม่มีจุดเชื่อมกลับ = จุดเกิดของแมพปลายทาง · ไม่รู้จักแมพปลายทาง = null (ห้องปลายทางใช้จุดเกิดเอง)
+ */
+export function arrivalPoint(destination: MapLayout | undefined, fromMapId: string): Point | null {
+  if (!destination) return null;
+  const back = destination.links?.find((l) => l.to === fromMapId);
+  const p = back ? back.arrive : destination.spawn;
+  return { x: p.x, y: p.y };
+}
+
+interface WatchState {
+  /** false = ยังยืนในวงจุดเชื่อม ต้องเดินออกก่อนจึงออกตั๋วได้ */
+  armed: boolean;
+  pending: TransferEvent | null;
+}
+
+/** ดูผู้เล่นทุกคนในห้อง 1 ห้องว่าเดินเข้าจุดเชื่อมหรือยัง */
+export class LinkWatcher {
+  readonly #players = new Map<string, WatchState>();
+
+  constructor(
+    readonly mapId: string,
+    private readonly layout: Pick<MapLayout, "links">,
+    private readonly desk: TransferDesk = getTransferDesk(),
+    private readonly resolveLayout: (mapId: string) => MapLayout | undefined = layoutForMap,
+  ) {}
+
+  /** เรียกเมื่อผู้เล่นเกิดหรือมาถึง: ถ้ายืนในวงอยู่แล้ว ต้องเดินออกก่อน */
+  arm(playerId: string, at: Point): void {
+    this.#players.set(playerId, { armed: checkLinks(at, this.layout) === null, pending: null });
+  }
+
+  forget(playerId: string): void {
+    this.#players.delete(playerId);
+  }
+
+  /** มีตั๋วที่ยังไม่หมดอายุ: ผู้เล่นยืนนิ่งรอเปลี่ยนห้อง */
+  isFrozen(playerId: string, now: number): boolean {
+    const p = this.#players.get(playerId)?.pending;
+    return p !== null && p !== undefined && now < p.expiresAt;
+  }
+
+  /** ตั๋วที่ยังไม่หมดอายุ (ส่งซ้ำให้เครื่องที่หลุดแล้วต่อกลับมา) */
+  pendingTransfer(playerId: string, now: number): TransferEvent | null {
+    const p = this.#players.get(playerId)?.pending ?? null;
+    return p && now < p.expiresAt ? { ...p } : null;
+  }
+
+  /** เรียกทุกรอบหลังขยับผู้เล่น คืนข้อความ transfer เมื่อเพิ่งออกตั๋ว (ส่งให้ผู้เล่นคนนั้น) */
+  update(playerId: string, at: Point, now: number): TransferEvent | null {
+    let s = this.#players.get(playerId);
+    if (!s) {
+      this.arm(playerId, at);
+      s = this.#players.get(playerId)!;
+    }
+    if (s.pending) {
+      if (now < s.pending.expiresAt) return null;
+      // ตั๋วหมดอายุโดยไม่ได้ย้าย: เดินได้อีกครั้ง ต้องออกจากวงก่อนจึงขอใหม่
+      s.pending = null;
+      s.armed = false;
+    }
+    const link = checkLinks(at, this.layout);
+    if (!link) {
+      s.armed = true;
+      return null;
+    }
+    if (!s.armed) return null;
+    const toMapId = link.to!;
+    const ticket = this.desk.issue({
+      playerId,
+      fromMapId: this.mapId,
+      toMapId,
+      linkId: link.id,
+      arrive: arrivalPoint(this.resolveLayout(toMapId), this.mapId),
+      now,
+    });
+    s.armed = false;
+    s.pending = {
+      ticket: ticket.id,
+      fromMapId: this.mapId,
+      toMapId,
+      roomName: roomForMap(toMapId)!,
+      linkId: link.id,
+      expiresAt: ticket.expiresAt,
+    };
+    return { ...s.pending };
+  }
+}
+
+/**
+ * ห้องปลายทางใช้ตั๋วตอนผู้เล่นเข้า (เรียกครั้งเดียวต่อการเข้า หลังผ่านการตรวจ already-playing)
+ * at = จุดยืนที่ว่างใกล้จุดมาถึงที่สุด · null = ใช้จุดเกิดปกติ (ไม่มีตั๋ว ตั๋วใช้ไม่ได้ หรือไม่รู้จุดมาถึง)
+ */
+export function placeArrival(input: {
+  ticketId: unknown;
+  playerId: string;
+  mapId: string;
+  now: number;
+  world: CollisionWorld;
+  radius: number;
+  desk?: TransferDesk;
+}): { at: Point | null; result: RedeemResult | null } {
+  if (input.ticketId === undefined || input.ticketId === null) return { at: null, result: null };
+  const desk = input.desk ?? getTransferDesk();
+  const result = desk.redeem({ ticketId: input.ticketId, playerId: input.playerId, mapId: input.mapId, now: input.now });
+  if (!result.ok || !result.ticket.arrive) return { at: null, result };
+  const { world, radius } = input;
+  const x = clamp(result.ticket.arrive.x, radius, world.width - radius);
+  const y = clamp(result.ticket.arrive.y, radius, world.height - radius);
+  return { at: nearestFree(world, x, y, radius), result };
+}
+
+/** อ่านตั๋วจากตัวเลือกตอนเข้าห้อง (checkJoinOptions ของลูกทีม ก ไม่ส่งช่องนี้ต่อ) ผิดรูปแบบ = ไม่มีตั๋ว */
+export function readTransferTicket(options: unknown): string | null {
+  if (typeof options !== "object" || options === null) return null;
+  const t = (options as { transferTicket?: unknown }).transferTicket;
+  return typeof t === "string" && t.length > 0 && t.length <= 64 ? t : null;
+}
+
+// ---------- วิธีต่อกับ FieldRoom (ลูกทีม ก) ----------
+// 1. สร้างในห้อง:   private readonly exits = new LinkWatcher(FIRST_MAP.id, MEADOW_01)
+// 2. onAuth:         เก็บ readTransferTicket(options) ไว้กับ client.auth (checkJoinOptions ตัดช่องนี้ทิ้ง)
+// 3. onJoin ตัวใหม่: const { at } = placeArrival({ ticketId, playerId, mapId: FIRST_MAP.id, now, world: cfg.collision, radius: PLAYER.bodyRadius })
+//                    ถ้า at ไม่ใช่ null ใช้แทน spawnPoint() · จากนั้น exits.arm(playerId, ตำแหน่ง) และ recordArrival(playerId, FIRST_MAP.id)
+// 4. updatePlayer:   ข้ามการเดินเมื่อ exits.isFrozen(playerId, now) · หลังเดินแล้ว
+//                    const ev = exits.update(playerId, p, now); if (ev) ส่ง S2C.transfer ให้ผู้เล่นคนนั้น และตั้ง rt.move = 0
+// 5. onReconnect:    exits.pendingTransfer(playerId, now) ไม่ใช่ null ให้ส่ง S2C.transfer ซ้ำ
+// 6. onLeave:        exits.forget(playerId)
+// 7. หัวหน้าใส่ to: "town-01" ที่จุดเชื่อม town-gate ใน maps.ts

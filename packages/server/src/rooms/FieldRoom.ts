@@ -33,13 +33,13 @@ import {
   topDamagePlayer,
   type AttackRejectReason,
 } from "@upclass/shared/rules/combat.ts";
-import { moveBody, nearestFree, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
+import { isBlocked, nearestFree, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { angleTo, clamp, distance, isInArea, type Point } from "@upclass/shared/rules/geometry.ts";
 import { applyExpGain } from "@upclass/shared/rules/progression.ts";
 import { randomBetween, type Rng } from "@upclass/shared/rules/random.ts";
 import { getServices } from "../services.ts";
 import { currentFieldRoomConfig, type FieldRoomConfig } from "./config.ts";
-import { MonsterBrain, layoutSpawns, type MonsterHost, type PendingAttack } from "./monsters.ts";
+import { MonsterBrain, layoutSpawns, moveBodyNoSink, type MonsterHost, type PendingAttack } from "./monsters.ts";
 import { DropState, FieldState, PlayerState } from "./state.ts";
 import { checkJoinOptions, parseAttack, parseInput, parsePickup, RequestMemory } from "./validate.ts";
 
@@ -121,7 +121,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     this.now = this.readClock();
     this.state.mapId = FIRST_MAP.id;
     this.state.serverTime = this.now;
-    const homes = this.cfg.slimeSpawns ?? layoutSpawns(this.cfg.slimeCount, this.rng);
+    // บ้านสไลม์อยู่ในเขตล่ากลางแมพ (HUNT_ZONE) สุ่มด้วยตัวสุ่มของห้อง ทดสอบกำหนดเองได้ด้วย slimeSpawns
+    const homes = this.cfg.slimeSpawns ?? layoutSpawns(this.cfg.slimeCount, this.rng, this.cfg.collision, SLIME_LEAF);
     homes.forEach((spot, i) => {
       // จุดเกิดที่ตกในต้นไม้ หิน หรือน้ำ เลื่อนไปที่ว่างที่ใกล้ที่สุด เกิดใหม่ก็กลับมาที่จุดนี้
       const home = nearestFree(this.cfg.collision, spot.x, spot.y, SLIME_LEAF.bodyRadius);
@@ -176,6 +177,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (!rt) return;
     rt.state.disconnected = false;
     rt.reconnection = null;
+    this.keepOutOfObstacles(rt.state);
     await this.sendInventory(client, rt.playerId);
   }
 
@@ -218,6 +220,17 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const x = clamp(s.x + randomBetween(this.rng, -j, j), 0, FIRST_MAP.width);
     const y = clamp(s.y + randomBetween(this.rng, -j, j), 0, FIRST_MAP.height);
     return nearestFree(this.cfg.collision, x, y, PLAYER.bodyRadius);
+  }
+
+  /**
+   * กันพลาดตอนกลับเข้าเกม (ต่อใหม่ หรือเปิดหน้าใหม่รับช่วงตัวละคร): ตำแหน่งในหน่วยความจำทับของ ให้ย้ายไปที่ว่างที่ใกล้สุด
+   * ปกติไม่เกิด เพราะการเดินทุกทางผ่าน moveBodyNoSink · ฐานข้อมูลไม่เก็บตำแหน่ง (เข้าใหม่เกิดที่จุดเกิดเสมอ)
+   */
+  private keepOutOfObstacles(p: PlayerState) {
+    if (!isBlocked(this.cfg.collision, p.x, p.y, PLAYER.bodyRadius)) return;
+    const at = nearestFree(this.cfg.collision, p.x, p.y, PLAYER.bodyRadius);
+    p.x = at.x;
+    p.y = at.y;
   }
 
   private createRuntime(sessionId: string, progress: PlayerProgress): PlayerRuntime {
@@ -267,6 +280,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // ล้มอยู่หรือกำลังลุก: เปิดหน้าใหม่แล้วต้องเห็นท่าเดิมต่อ ไม่เริ่มนับใหม่
     st.downAt = o.downAt;
     st.upAt = o.upAt;
+    this.keepOutOfObstacles(st);
     const pending = old.reconnection;
     this.removeRuntime(old);
     // ปิดที่นั่งรอต่อใหม่ของตัวเก่า ห้องจะเรียก onLeave ของตัวเก่า ซึ่งไม่มีอะไรให้ลบแล้ว
@@ -633,7 +647,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       const attacking = this.now < rt.actionEndsAt;
       const speed = PLAYER.walkSpeed * (attacking ? PLAYER.attackMoveFactor : 1);
       // ชนต้นไม้ หิน น้ำ แล้วไถลไปตามขอบ และไม่ออกนอกแมพ
-      const next = moveBody(this.cfg.collision, p.x, p.y, (rt.move.x / len) * speed * dt, (rt.move.y / len) * speed * dt, PLAYER.bodyRadius);
+      const next = moveBodyNoSink(this.cfg.collision, p.x, p.y, (rt.move.x / len) * speed * dt, (rt.move.y / len) * speed * dt, PLAYER.bodyRadius);
       p.x = next.x;
       p.y = next.y;
       if (!attacking) p.facing = Math.atan2(rt.move.y, rt.move.x);

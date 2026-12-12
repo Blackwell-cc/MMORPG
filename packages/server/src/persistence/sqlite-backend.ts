@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { DatabaseSync, type SQLInputValue, type StatementSync } from "node:sqlite";
-import type { ItemStack, PickupResult, PlayerProgress } from "@upclass/shared";
+import type { ItemStack, PickupResult, PlayerProgress, QuestRecord } from "@upclass/shared";
 import { migrate } from "./schema.ts";
 import type { BagRules, PickupCommit, SaveBackend } from "./types.ts";
 
@@ -131,6 +131,49 @@ class SqliteSaveBackend implements SaveBackend {
     });
   }
 
+  // ---------- แมพล่าสุดและภารกิจ (ฐานข้อมูลรุ่น 2) ----------
+
+  async setLastMap(playerId: string, mapId: string): Promise<void> {
+    assertText(playerId, "playerId");
+    assertText(mapId, "mapId");
+    this.#transaction(() => {
+      const saved = this.#q.setLastMap.run(mapId, Date.now(), playerId);
+      if (Number(saved.changes) !== 1) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
+    });
+  }
+
+  async getLastMap(playerId: string): Promise<string | null> {
+    this.#assertOpen();
+    const value = this.#q.lastMapOf.get(playerId)?.["last_map_id"];
+    return typeof value === "string" ? value : null;
+  }
+
+  async getQuests(playerId: string): Promise<QuestRecord[]> {
+    this.#assertOpen();
+    return this.#q.questsOf.all(playerId).map(toQuest);
+  }
+
+  async advanceQuest(input: { playerId: string; questId: string; eventId: string; goal: number }): Promise<{
+    quest: QuestRecord;
+    changed: boolean;
+  }> {
+    const { playerId, questId, eventId, goal } = input;
+    assertText(playerId, "playerId");
+    assertText(questId, "questId");
+    assertText(eventId, "eventId");
+    assertInt(goal, "goal", 1);
+    return this.#transaction(() => {
+      if (!this.#q.playerById.get(playerId)) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
+      const now = Date.now();
+      this.#q.startQuest.run(playerId, questId, goal, now);
+      let changed = false;
+      // เหตุการณ์ใหม่เท่านั้นที่นับ และไม่เกิน goal ที่บันทึกไว้ตอนเริ่มภารกิจ
+      const counted = this.#q.insertQuestEvent.run(playerId, questId, eventId, now);
+      if (Number(counted.changes) === 1) changed = Number(this.#q.stepQuest.run(now, now, playerId, questId).changes) === 1;
+      return { quest: toQuest(this.#q.questOf.get(playerId, questId)!), changed };
+    });
+  }
+
   async close(): Promise<void> {
     if (this.#closed) return;
     this.#closed = true;
@@ -188,6 +231,13 @@ interface Statements {
   pickupById: Query;
   claimOf: Query;
   insertPickup: StatementSync;
+  setLastMap: StatementSync;
+  lastMapOf: Query;
+  questsOf: Query;
+  questOf: Query;
+  startQuest: StatementSync;
+  insertQuestEvent: StatementSync;
+  stepQuest: StatementSync;
 }
 
 /** คำสั่ง SELECT ที่คืนแถวเป็น Row */
@@ -223,6 +273,22 @@ function prepareStatements(db: DatabaseSync): Statements {
       "INSERT INTO pickup_requests (player_id, request_id, drop_id, claimed_drop_id, ok, result_json, created_at)" +
         " VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING",
     ),
+    setLastMap: db.prepare("UPDATE players SET last_map_id = ?, updated_at = ? WHERE player_id = ?"),
+    lastMapOf: q("SELECT last_map_id FROM players WHERE player_id = ?"),
+    questsOf: q("SELECT quest_id, progress, goal FROM quest_progress WHERE player_id = ? ORDER BY rowid"),
+    questOf: q("SELECT quest_id, progress, goal FROM quest_progress WHERE player_id = ? AND quest_id = ?"),
+    startQuest: db.prepare(
+      "INSERT INTO quest_progress (player_id, quest_id, progress, goal, completed_at, updated_at)" +
+        " VALUES (?, ?, 0, ?, NULL, ?) ON CONFLICT DO NOTHING",
+    ),
+    insertQuestEvent: db.prepare(
+      "INSERT INTO quest_events (player_id, quest_id, event_id, created_at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING",
+    ),
+    stepQuest: db.prepare(
+      "UPDATE quest_progress SET progress = progress + 1," +
+        " completed_at = CASE WHEN progress + 1 >= goal THEN ? ELSE NULL END, updated_at = ?" +
+        " WHERE player_id = ? AND quest_id = ? AND progress < goal",
+    ),
   };
 }
 
@@ -232,6 +298,12 @@ function isAhead(level: number, exp: number, oldLevel: number, oldExp: number): 
 
 function toProgress(row: Row): PlayerProgress {
   return { playerId: str(row, "player_id"), name: str(row, "name"), level: int(row, "level"), exp: int(row, "exp") };
+}
+
+function toQuest(row: Row): QuestRecord {
+  const progress = int(row, "progress");
+  const goal = int(row, "goal");
+  return { questId: str(row, "quest_id"), progress, goal, completed: progress >= goal };
 }
 
 function toStack(row: Row): ItemStack {

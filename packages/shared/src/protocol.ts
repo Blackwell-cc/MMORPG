@@ -5,7 +5,7 @@
 // รหัสถาวร (playerId) ใช้กับการบันทึก กระเป๋า และสิทธิ์เก็บของ
 // เจ้าของไฟล์: หัวหน้า ลูกทีมเพิ่มช่องใหม่ได้เท่านั้น ห้ามลบหรือเปลี่ยนชื่อ และต้องเขียนบอกในรายงาน
 
-import type { ItemStack } from "./services.ts";
+import type { ItemStack, QuestRecord } from "./services.ts";
 
 /** ตัวเลือกตอนเข้าห้อง */
 export interface JoinOptions {
@@ -13,6 +13,11 @@ export interface JoinOptions {
   playerKey: string;
   /** ชื่อตัวละครที่แสดงบนหัว */
   name: string;
+  /**
+   * (ลูกทีม ข เพิ่ม 12 ธ.ค.) ตั๋วย้ายแมพจาก TransferEvent ใส่เมื่อเข้าห้องปลายทางหลังเดินเข้าจุดเชื่อม
+   * ตั๋วถูกต้อง = ยืนที่จุดมาถึง · ตั๋วผิด ใช้แล้ว หมดอายุ หรือของคนอื่น = เข้าที่จุดเกิดปกติ
+   */
+  transferTicket?: string;
 }
 
 // ---------- เครื่องผู้เล่น → เซิร์ฟเวอร์ ----------
@@ -21,6 +26,8 @@ export const C2S = {
   input: "input",
   attack: "attack",
   pickup: "pickup",
+  /** (ลูกทีม ข เพิ่ม 12 ธ.ค.) คุยกับ NPC หรือเปิดกระดาน */
+  interact: "interact",
 } as const;
 
 /** ทิศที่ผู้เล่นกดเดิน ค่า -1 ถึง 1 เซิร์ฟเวอร์คุมความเร็วเอง ส่งเมื่อทิศเปลี่ยน */
@@ -51,6 +58,15 @@ export interface PickupMessage {
   dropId: string;
 }
 
+/**
+ * (ลูกทีม ข เพิ่ม 12 ธ.ค.) ขอคุยกับ NPC หรือเปิดกระดาน targetId คือ NpcDef.id ใน data/npcs.ts
+ * เซิร์ฟเวอร์ตรวจระยะ (TALK_RANGE) และชนิด NPC · requestId เดิมได้คำตอบเดิม ไม่นับภารกิจซ้ำ
+ */
+export interface InteractMessage {
+  requestId: string;
+  targetId: string;
+}
+
 // ---------- เซิร์ฟเวอร์ → เครื่องผู้เล่น (นอกจากสถานะที่ซิงก์เอง) ----------
 
 export const S2C = {
@@ -60,6 +76,12 @@ export const S2C = {
   pickupResult: "pickupResult",
   inventory: "inventory",
   rejected: "rejected",
+  /** (ลูกทีม ข เพิ่ม 12 ธ.ค.) คำตอบของ C2S.interact · ปฏิเสธส่งเป็น rejected: too-far / not-interactive / unknown-target */
+  interaction: "interaction",
+  /** (ลูกทีม ข เพิ่ม 12 ธ.ค.) เดินเข้าจุดเชื่อมแล้ว: ออกห้องนี้ แล้วเข้าห้อง roomName พร้อม transferTicket */
+  transfer: "transfer",
+  /** (ลูกทีม ข เพิ่ม 12 ธ.ค.) ความคืบหน้าภารกิจทั้งหมดของผู้เล่น ส่งตอนเข้าห้องและเมื่อเปลี่ยน */
+  quest: "quest",
 } as const;
 
 /** พื้นที่ของท่า ใช้วาดวงเตือนและตรวจการโดนฝั่งเซิร์ฟเวอร์ angle เป็นเรเดียน */
@@ -142,4 +164,31 @@ export interface InventorySnapshot {
 export interface RejectedEvent {
   requestId?: string;
   reason: string;
+}
+
+/** (ลูกทีม ข เพิ่ม 12 ธ.ค.) ชนิดของการโต้ตอบที่สำเร็จ ตรงกับ NpcRole ที่โต้ตอบได้ */
+export type InteractionKind = "talk" | "board";
+
+/** (ลูกทีม ข เพิ่ม 12 ธ.ค.) คุยหรือเปิดกระดานสำเร็จ */
+export interface InteractionEvent {
+  requestId: string;
+  targetId: string;
+  kind: InteractionKind;
+  lines?: string[];
+}
+
+/** (ลูกทีม ข เพิ่ม 12 ธ.ค.) ตั๋วย้ายแมพ ใช้ได้ครั้งเดียวก่อน expiresAt (เวลาเซิร์ฟเวอร์) */
+export interface TransferEvent {
+  ticket: string;
+  fromMapId: string;
+  toMapId: string;
+  /** ห้องที่ต้องเข้า (joinOrCreate) */
+  roomName: string;
+  linkId: string;
+  expiresAt: number;
+}
+
+/** (ลูกทีม ข เพิ่ม 12 ธ.ค.) ความคืบหน้าภารกิจทุกรายการ ชื่อและคำอธิบายอ่านจาก QUESTS ใน data/quests.ts */
+export interface QuestEvent {
+  quests: QuestRecord[];
 }

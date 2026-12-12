@@ -4,12 +4,15 @@ import assert from "node:assert/strict";
 import { boot, type ColyseusTestServer } from "@colyseus/testing";
 import { C2S, FIRST_MAP, ROOM_FIELD } from "@upclass/shared";
 import { PLAYER } from "@upclass/shared/data/player.ts";
-import { FIELD_SLIME_COUNT } from "@upclass/shared/data/slime.ts";
+import { MEADOW_01 } from "@upclass/shared/data/maps.ts";
+import { FIELD_SLIME_COUNT, SLIME_LEAF } from "@upclass/shared/data/slime.ts";
+import { isBlocked, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { createRng } from "@upclass/shared/rules/random.ts";
 import { createServer } from "../../src/app.ts";
 import { createMemoryServices } from "../../src/testing/memory-services.ts";
 import type { ServerServices } from "../../src/services.ts";
 import { configureFieldRoom, resetFieldRoomConfig } from "../../src/rooms/config.ts";
+import { HUNT_ZONE, minHomeDistance } from "../../src/rooms/monsters.ts";
 import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
 import { join, makeRoom, newRequestId, sendAndWait, sleep, until, watch, type TestPlayer } from "./helpers.ts";
 
@@ -253,17 +256,56 @@ test("ล้มหรือกำลังลุกแล้วหลุด: ต
   assert.equal(fresh.rejected.find((r) => r.requestId === "takeover-while-up")!.reason, "getting-up");
 });
 
-test("ห้องที่เดินเวลาเอง (แบบเปิดเล่นจริง): สไลม์ 9 ตัวกระจายทั่วแมพ และเวลาเซิร์ฟเวอร์เดิน", async () => {
+test("กลับเข้าเกมแล้วตำแหน่งในหน่วยความจำทับของ (กันพลาด): ต่อใหม่และเปิดหน้าใหม่ย้ายไปที่ว่างที่ใกล้สุด", async () => {
+  const tree = { x: 1000, y: 800, r: 30 };
+  const world: CollisionWorld = { width: FIRST_MAP.width, height: FIRST_MAP.height, circles: [tree], rects: [] };
+  const { room } = await makeRoom(colyseus, { slimes: [], spawn: { x: 900, y: 800 }, collision: world });
+  const R = PLAYER.bodyRadius;
+  const nearTree = (x: number, y: number) => Math.hypot(x - tree.x, y - tree.y) <= tree.r + R + 16;
+
+  // ต่อใหม่ด้วยรหัสเดิม
+  const a = await join(colyseus, room, "key-unstick-01", "A");
+  const token = a.sdk.reconnectionToken;
+  await drop(a);
+  await until(() => room.state.players.get(a.sessionId)?.disconnected === true, "หลุด");
+  const st = room.state.players.get(a.sessionId)!;
+  st.x = tree.x + 5; // จำลองว่าตำแหน่งที่จำไว้ไปทับต้นไม้
+  st.y = tree.y;
+  watch(await colyseus.sdk.reconnect(token));
+  await until(() => st.disconnected === false, "กลับมาแล้ว");
+  assert.ok(!isBlocked(world, st.x, st.y, R), `ต่อใหม่แล้วไม่ทับต้นไม้ (${st.x.toFixed(1)}, ${st.y.toFixed(1)})`);
+  assert.ok(nearTree(st.x, st.y), "ย้ายไปแค่ที่ว่างข้าง ๆ ไม่ใช่กลับจุดเกิด");
+
+  // เปิดหน้าใหม่ (ไม่มีรหัสต่อใหม่) รับช่วงตัวละคร
+  const b = await join(colyseus, room, "key-unstick-02", "B");
+  await drop(b);
+  await until(() => room.state.players.get(b.sessionId)?.disconnected === true, "B หลุด");
+  const old = room.state.players.get(b.sessionId)!;
+  old.x = tree.x;
+  old.y = tree.y - 10;
+  const fresh = await join(colyseus, room, "key-unstick-02", "B");
+  const s = room.state.players.get(fresh.sessionId)!;
+  assert.ok(!isBlocked(world, s.x, s.y, R), `รับช่วงแล้วไม่ทับต้นไม้ (${s.x.toFixed(1)}, ${s.y.toFixed(1)})`);
+  assert.ok(nearTree(s.x, s.y));
+});
+
+test("ห้องที่เดินเวลาเอง (แบบเปิดเล่นจริง): สไลม์ 9 ตัวอยู่ในเขตล่ากลางแมพ ห่างจุดเกิด และเวลาเซิร์ฟเวอร์เดิน", async () => {
   configureFieldRoom({ random: createRng(42) });
   const room = (await colyseus.createRoom(ROOM_FIELD, {})) as unknown as FieldRoom;
   const a = await join(colyseus, room, "key-real-clock", "A");
   assert.equal(room.state.monsters.size, FIELD_SLIME_COUNT);
-  const center = { x: FIRST_MAP.width / 2, y: FIRST_MAP.height / 2 };
+  const s = MEADOW_01.spawn;
+  const w = SLIME_LEAF.wanderRadius;
   for (const m of room.state.monsters.values()) {
     assert.equal(m.typeId, "slime.leaf");
-    assert.ok(m.x > 0 && m.x < FIRST_MAP.width && m.y > 0 && m.y < FIRST_MAP.height, `${m.id} อยู่ในแมพ`);
-    assert.ok(Math.hypot(m.x - center.x, m.y - center.y) > 300, `${m.id} ไม่เกิดทับจุดเกิดผู้เล่น`);
+    const home = room.monster(m.id)!.home;
+    assert.ok(home.x >= HUNT_ZONE.x0 && home.x <= HUNT_ZONE.x1 && home.y >= HUNT_ZONE.y0 && home.y <= HUNT_ZONE.y1, `${m.id} บ้านอยู่ในเขตล่า`);
+    assert.ok(Math.hypot(home.x - s.x, home.y - s.y) >= minHomeDistance(SLIME_LEAF), `${m.id} บ้านห่างจุดเกิดพอ`);
+    // เวลาจริงเดินไปไม่กี่ร้อยมิลลิวินาที ยังอยู่แถวบ้าน
+    assert.ok(m.x >= HUNT_ZONE.x0 - w && m.x <= HUNT_ZONE.x1 + w && m.y >= HUNT_ZONE.y0 - w && m.y <= HUNT_ZONE.y1 + w, `${m.id} อยู่ในเขตล่า`);
+    assert.ok(Math.hypot(m.x - s.x, m.y - s.y) > s.clearRadius, `${m.id} ไม่เกิดทับลานจุดเกิดผู้เล่น`);
   }
+  assert.ok(FIRST_MAP.width === MEADOW_01.width && FIRST_MAP.height === MEADOW_01.height);
   const t0 = a.state.serverTime;
   await sleep(300);
   await until(() => a.state.serverTime > t0 + 150, "เวลาเซิร์ฟเวอร์เดินตามรอบคำนวณ");
