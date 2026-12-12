@@ -14,6 +14,8 @@ export const PlayerState = schema({
   exp: t.number().default(0),
   expToNext: t.number().default(0),
   disconnected: t.boolean().default(false),
+  downAt: t.number().default(0),
+  upAt: t.number().default(0),
 });
 export type PlayerState = SchemaType<typeof PlayerState>;
 

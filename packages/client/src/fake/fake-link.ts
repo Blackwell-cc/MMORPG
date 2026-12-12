@@ -236,7 +236,7 @@ class FakeServer {
   }
 
   private newPlayer(id: string, name: string, x: number, y: number): PlayerView {
-    return { id, name, x, y, facing: 0, hp: 100, maxHp: 100, level: 1, exp: 0, expToNext: 30, disconnected: false };
+    return { id, name, x, y, facing: 0, hp: 100, maxHp: 100, level: 1, exp: 0, expToNext: 30, disconnected: false, downAt: 0, upAt: 0 };
   }
 
   private spawnMonster(id: string, now: number): void {

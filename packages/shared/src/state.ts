@@ -18,6 +18,16 @@ export interface PlayerView {
   expToNext: number;
   /** หลุดอยู่และรอกลับภายใน 30 วินาที */
   disconnected: boolean;
+  /**
+   * เวลาเซิร์ฟเวอร์ที่ HP หมดแล้วล้มลง · 0 = ยืนอยู่ (เพิ่ม 12 ธ.ค. โดยหัวหน้า)
+   * ฟื้นที่จุดเกิดเมื่อ downAt + PLAYER.respawnMs · ภาพใช้เล่นท่าล้มและนอนให้ตรงกันทุกเครื่อง
+   */
+  downAt: number;
+  /**
+   * เวลาเซิร์ฟเวอร์ที่เริ่มลุกที่จุดเกิดครั้งล่าสุด · 0 = ยังไม่เคยลุก (เพิ่ม 12 ธ.ค. โดยหัวหน้า)
+   * ช่วง PLAYER.getUpMs หลังจากนี้ยังเดินและตีไม่ได้ ภาพเล่นท่าลุก
+   */
+  upAt: number;
 }
 
 export type MonsterMode = "idle" | "wander" | "chase" | "windup" | "dead";
