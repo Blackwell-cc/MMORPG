@@ -6,7 +6,7 @@ import { ROOM_TOWN, TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
 import { setServices } from "../../src/services.ts";
 import { createMemoryServices } from "../../src/testing/memory-services.ts";
 import { admitToMap, configureEntry, entryMapFor, resetEntry } from "../../src/world/entry.ts";
-import { PendingWork, PresenceBoard, assertNotElsewhere, joinRedirect, type Seat } from "../../src/world/presence.ts";
+import { PendingWork, PresenceBoard, assertNotElsewhere, joinRedirect, waitAtMost, type Seat } from "../../src/world/presence.ts";
 import { TransferDesk } from "../../src/world/transfer-desk.ts";
 import { worldStore } from "../../src/world/world-services.ts";
 
@@ -242,6 +242,42 @@ test("PendingWork: จดงานจนเสร็จ · of รอเฉพา
   await aWait;
   assert.deepEqual([work.count("a"), work.count("b")], [0, 0]);
   await work.of("nobody");
+});
+
+test("PendingWork.all (ปิดห้อง): รองานของทุกคนที่ค้างอยู่ตอนเรียก · ล้มก็นับว่าจบ · ไม่มีงาน = จบทันที", async () => {
+  const work = new PendingWork();
+  await work.all();
+  const a = deferred();
+  const b = deferred();
+  work.track("a", a.promise);
+  work.track("b", b.promise);
+  let done = false;
+  const all = work.all().then(() => (done = true));
+  a.resolve();
+  await flush();
+  assert.equal(done, false, "ยังรองานของ b");
+  b.reject(new Error("save failed"));
+  await assert.rejects(b.promise, /save failed/);
+  await all;
+  assert.equal(done, true);
+});
+
+test("waitAtMost: งานเสร็จทันคืน true · ล้มก็นับว่าจบ · เกินเวลาคืน false แล้วไปต่อ (ไม่ค้างตลอดไป)", async () => {
+  assert.equal(await waitAtMost(Promise.resolve(1), 1000, "test"), true);
+  assert.equal(await waitAtMost(Promise.reject(new Error("x")), 1000, "test"), true);
+  const errors: unknown[] = [];
+  const original = console.error;
+  console.error = (...args: unknown[]) => void errors.push(args.join(" "));
+  try {
+    const never = new Promise<void>(() => {});
+    const started = Date.now();
+    assert.equal(await waitAtMost(never, 40, "[test] ปิดห้อง"), false);
+    assert.ok(Date.now() - started < 1000, "ไม่รอเกินเวลาที่กำหนดมาก");
+  } finally {
+    console.error = original;
+  }
+  assert.equal(errors.length, 1);
+  assert.match(String(errors[0]), /\[test\] ปิดห้อง: รองานบันทึกเกิน 40 ms/);
 });
 
 test("admitToMap: รองานค้างจากห้องที่เพิ่งออกก่อนตัดสิน แล้วบอกให้โหลดตัวละครใหม่", async () => {

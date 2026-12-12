@@ -44,7 +44,7 @@ import { getServices } from "../services.ts";
 import { admitToMap } from "../world/entry.ts";
 import { linkLayoutFor } from "../world/layouts.ts";
 import { LinkWatcher, placeArrival, readTransferTicket } from "../world/links.ts";
-import { assertNotElsewhere, getPresence, PendingWork } from "../world/presence.ts";
+import { assertNotElsewhere, getPresence, PendingWork, SETTLE_WAIT_MS, waitAtMost } from "../world/presence.ts";
 import { recordArrival, sendQuestSnapshot } from "../world/world-services.ts";
 import { currentFieldRoomConfig, type FieldRoomConfig } from "./config.ts";
 import { MonsterBrain, layoutSpawns, moveBodyNoSink, type MonsterHost, type PendingAttack } from "./monsters.ts";
@@ -121,6 +121,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   private exits!: LinkWatcher;
   /** คำขอเก็บของที่ยังรอระบบบันทึก (ห้องถัดไปรอให้เสร็จก่อนโหลดกระเป๋า) */
   private readonly pickupWork = new PendingWork();
+  /** งานบันทึกของผู้เล่นที่ออกไปแล้วแต่ยังไม่เสร็จ (ปิดห้องต้องรอ) */
+  private readonly departing = new PendingWork();
 
   override messages = {
     [C2S.input]: (client: Client, msg: unknown) => this.handleInput(client, msg),
@@ -137,7 +139,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     this.exits = new LinkWatcher(FIRST_MAP.id, linkLayoutFor(FIRST_MAP.id) ?? MEADOW_01);
     this.state.mapId = FIRST_MAP.id;
     this.state.serverTime = this.now;
-    // บ้านสไลม์อยู่ในเขตล่ากลางแมพ (HUNT_ZONE) สุ่มด้วยตัวสุ่มของห้อง ทดสอบกำหนดเองได้ด้วย slimeSpawns
+    // บ้านสไลม์อยู่ในเขตล่าฝั่งตะวันตกของลำธาร (HUNT_ZONE x 1840–4240) สุ่มด้วยตัวสุ่มของห้อง ทดสอบกำหนดเองได้ด้วย slimeSpawns
     const homes = this.cfg.slimeSpawns ?? layoutSpawns(this.cfg.slimeCount, this.rng, this.cfg.collision, SLIME_LEAF);
     homes.forEach((spot, i) => {
       // จุดเกิดที่ตกในต้นไม้ หิน หรือน้ำ เลื่อนไปที่ว่างที่ใกล้ที่สุด เกิดใหม่ก็กลับมาที่จุดนี้
@@ -221,11 +223,16 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (!rt) return;
     this.exits.forget(rt.playerId);
     this.removeRuntime(rt);
-    getPresence().stand(rt.playerId, this.roomId, this.settleOf(rt));
+    getPresence().stand(rt.playerId, this.roomId, this.departing.track(rt.playerId, this.settleOf(rt)));
   }
 
-  override onDispose() {
+  /**
+   * ปิดห้อง (รวมปิดเซิร์ฟเวอร์): รองานบันทึกที่ค้างของทุกคนก่อน (EXP และของที่เก็บ) เซิร์ฟเวอร์จึงปิดไฟล์บันทึกหลังงานเสร็จ
+   * ตอนนี้ทุกคนผ่าน onLeave แล้ว (ห้องกำลังปิด Colyseus ไม่รอต่อใหม่) งานทั้งหมดจึงอยู่ใน departing
+   */
+  override async onDispose() {
     getPresence().standRoom(this.roomId);
+    await waitAtMost(this.departing.all(), SETTLE_WAIT_MS, `[FieldRoom ${this.roomId}] ปิดห้อง`);
   }
 
   /** ทดสอบเท่านั้น: เดินเวลาทีละ SERVER_TICK_MS เมื่อตั้ง manualClock */
@@ -754,7 +761,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     this.removeRuntime(rt);
     pending?.reject(new Error("moved"));
     client?.leave(CLOSE_CODE_MOVED);
-    await this.settleOf(rt);
+    await this.departing.track(playerId, this.settleOf(rt));
   }
 
   /** งานบันทึกที่ค้างของผู้เล่น (EXP + ของที่กำลังเก็บ) ไม่ล้ม */

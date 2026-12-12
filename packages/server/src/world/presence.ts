@@ -4,6 +4,7 @@
 // อยู่ในหน่วยความจำของเซิร์ฟเวอร์ตัวนี้เท่านั้น (เหมือนโต๊ะตั๋ว) เซิร์ฟเวอร์หลายตัวต้องย้ายไปเก็บที่ส่วนกลาง
 // (รอบ 3) ห้องที่ปล่อยตัวละครแนบ "งานบันทึกที่ยังค้าง" (EXP / ของที่กำลังเก็บ / ภารกิจ) ไว้ได้
 // ห้องถัดไปรอให้เสร็จก่อนโหลดตัวละคร จึงเห็นค่าล่าสุดเสมอ (ไม่มีของหายจากกระเป๋าที่เห็น)
+// (รอบ 5) ห้องปิด (รวมปิดเซิร์ฟเวอร์) รองานบันทึกที่ค้างทั้งหมดใน onDispose ก่อน เซิร์ฟเวอร์จึงปิดไฟล์บันทึกหลังงานเสร็จ
 
 import { ServerError } from "colyseus";
 import { JOIN_REDIRECT_CODE, type JoinRedirect } from "@upclass/shared";
@@ -21,8 +22,34 @@ export interface Seat {
   release(): Promise<void>;
 }
 
-/** รองานบันทึกที่ค้างได้นานสุดเท่านี้ แล้วปล่อยเข้าห้อง (ฐานข้อมูลค้าง ไม่ให้ผู้เล่นเข้าเกมไม่ได้ตลอดไป) */
+/** รองานบันทึกที่ค้างได้นานสุดเท่านี้ แล้วไปต่อ (ฐานข้อมูลค้าง ไม่ให้ผู้เล่นเข้าเกมไม่ได้ หรือปิดเซิร์ฟเวอร์ไม่ได้ตลอดไป) */
 export const SETTLE_WAIT_MS = 5000;
+
+/** รองานให้เสร็จแต่ไม่เกิน maxWaitMs (งานล้มก็นับว่าจบ) · คืน true ถ้าจบทัน · เกินเวลาบันทึก log */
+export async function waitAtMost(work: Promise<unknown>, maxWaitMs: number, label: string): Promise<boolean> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let finished = false;
+  const done = work.then(
+    () => {
+      finished = true;
+    },
+    () => {
+      finished = true;
+    },
+  );
+  const giveUp = new Promise<void>((resolve) => {
+    timer = setTimeout(() => {
+      console.error(`${label}: รองานบันทึกเกิน ${maxWaitMs} ms ไปต่อโดยไม่รอ`);
+      resolve();
+    }, maxWaitMs);
+  });
+  try {
+    await Promise.race([done, giveUp]);
+  } finally {
+    clearTimeout(timer);
+  }
+  return finished;
+}
 
 export class PresenceBoard {
   readonly #seats = new Map<string, Seat>();
@@ -56,18 +83,7 @@ export class PresenceBoard {
   async settled(playerId: string, maxWaitMs = SETTLE_WAIT_MS): Promise<boolean> {
     const pending = this.#settling.get(playerId);
     if (!pending) return false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const giveUp = new Promise<void>((resolve) => {
-      timer = setTimeout(() => {
-        console.error(`[presence] รองานบันทึกของ ${playerId} เกิน ${maxWaitMs} ms ปล่อยเข้าห้อง`);
-        resolve();
-      }, maxWaitMs);
-    });
-    try {
-      await Promise.race([pending, giveUp]);
-    } finally {
-      clearTimeout(timer);
-    }
+    await waitAtMost(pending, maxWaitMs, `[presence] ตัวละคร ${playerId} เข้าห้องใหม่`);
     return true;
   }
 
@@ -136,6 +152,12 @@ export class PendingWork {
 
   count(playerId: string): number {
     return this.#byPlayer.get(playerId)?.size ?? 0;
+  }
+
+  /** รอทุกงานของทุกคนที่จดไว้ตอนเรียก (ไม่ล้ม) ใช้ตอนปิดห้อง */
+  all(): Promise<void> {
+    const every = [...this.#byPlayer.values()].flatMap((mine) => [...mine]);
+    return Promise.allSettled(every).then(() => {});
   }
 }
 

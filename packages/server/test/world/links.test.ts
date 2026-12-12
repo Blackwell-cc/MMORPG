@@ -1,5 +1,5 @@
 // จุดเชื่อมแมพ: ตรวจวง ออกตั๋ว แช่ผู้เล่น ต้องเดินออกก่อนเข้าใหม่ จุดมาถึง · เจ้าของไฟล์: ลูกทีม ข
-// ผังจริงตอนนี้ to: null ทุกจุด (หัวหน้าเปิดตอน merge) เทสต์นี้จึงสร้างผังที่ต่อกันเอง ไม่พึ่งค่า to ในผังจริง
+// ผังจริงเปิดแล้ว (ทุ่ง town-gate ↔ เมือง v69 meadow-gate) · เทสต์ยังตั้ง to เองด้วย withLink เพื่อลองปิด/ชี้ผิดได้
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { FIRST_MAP, ROOM_FIELD } from "@upclass/shared";
@@ -17,11 +17,12 @@ const T0 = 5_000_000;
 function withLink(layout: MapLayout, id: string, to: string | null): MapLayout {
   return { ...layout, links: (layout.links ?? []).map((l) => (l.id === id ? { ...l, to } : l)) };
 }
-/** ทุ่งที่ประตูเมืองชี้ไปเมือง และเมืองที่ทางใต้ชี้กลับทุ่ง */
+/** ทุ่งที่ประตูเมืองชี้ไปเมือง และเมือง v69 ที่ประตูตะวันออกเฉียงเหนือชี้กลับทุ่ง */
 const MEADOW_LINKED = withLink(MEADOW_01, "town-gate", TOWN_MAP_ID);
-const TOWN_LINKED = withLink(TOWN_01, "meadow", FIRST_MAP.id);
+const TOWN_LINKED = withLink(TOWN_01, "meadow-gate", FIRST_MAP.id);
 const gate = MEADOW_LINKED.links!.find((l) => l.id === "town-gate")!;
-const south = TOWN_LINKED.links!.find((l) => l.id === "meadow")!;
+/** ประตูเมือง v69 ทางไปทุ่ง (มาจากทุ่งลงที่ arrive ใต้ประตู) */
+const townGate = TOWN_LINKED.links!.find((l) => l.id === "meadow-gate")!;
 const linkedLayouts = (mapId: string) => (mapId === TOWN_MAP_ID ? TOWN_LINKED : mapId === FIRST_MAP.id ? MEADOW_LINKED : undefined);
 
 test("checkLinks: นับเฉพาะวงที่มีปลายทางและมีห้องรองรับ ขอบวงพอดีนับว่าเข้า", () => {
@@ -36,11 +37,15 @@ test("checkLinks: นับเฉพาะวงที่มีปลายท�
 
 test("จุดมาถึง: arrive ของจุดเชื่อมที่ชี้กลับ ไม่มีจุดชี้กลับใช้จุดเกิด แมพไม่รู้จัก = null", () => {
   assert.deepEqual(arrivalPoint(MEADOW_LINKED, TOWN_MAP_ID), gate.arrive);
-  assert.deepEqual(arrivalPoint(TOWN_LINKED, FIRST_MAP.id), south.arrive);
-  const closedTown = withLink(TOWN_01, "meadow", null);
+  assert.deepEqual(arrivalPoint(TOWN_LINKED, FIRST_MAP.id), townGate.arrive);
+  const closedTown = withLink(TOWN_01, "meadow-gate", null);
   assert.deepEqual(arrivalPoint(closedTown, FIRST_MAP.id), { x: TOWN_01.spawn.x, y: TOWN_01.spawn.y });
   assert.equal(arrivalPoint(undefined, FIRST_MAP.id), null);
   assert.equal(layoutForMap(TOWN_MAP_ID), TOWN_01, "เมืองใช้ผังจริงของหัวหน้า");
+  // ผังจริงเปิดแล้วทั้งสองฝั่ง: จุดมาถึงจากผังจริงตรงกับที่ตั้งเอง
+  assert.deepEqual(arrivalPoint(TOWN_01, FIRST_MAP.id), townGate.arrive);
+  assert.deepEqual(arrivalPoint(MEADOW_01, TOWN_MAP_ID), gate.arrive);
+  assert.deepEqual(TOWN_01.links!.map((l) => l.id), ["meadow-gate"], "ทางออกใต้ของลานกิลด์ v68 ยกเลิกแล้ว");
   assert.equal(layoutForMap("nowhere-99"), undefined);
 });
 
@@ -48,22 +53,29 @@ test("จุดมาถึงทั้งสองฝั่งเป็นท�
   const meadow = compileCollision(MEADOW_01);
   const town = compileCollision(TOWN_01);
   assert.equal(isBlocked(meadow, gate.arrive.x, gate.arrive.y, PLAYER.bodyRadius), false);
-  assert.equal(isBlocked(town, south.arrive.x, south.arrive.y, PLAYER.bodyRadius), false);
+  assert.equal(isBlocked(town, townGate.arrive.x, townGate.arrive.y, PLAYER.bodyRadius), false);
   assert.ok(Math.hypot(gate.arrive.x - gate.x, gate.arrive.y - gate.y) > gate.radius);
-  assert.ok(Math.hypot(south.arrive.x - south.x, south.arrive.y - south.y) > south.radius);
+  assert.ok(Math.hypot(townGate.arrive.x - townGate.x, townGate.arrive.y - townGate.y) > townGate.radius);
+  // จุดเกิดของเมือง (ตัวละครที่บันทึกว่าอยู่เมืองแต่ไม่มีตั๋ว) ว่างบนผังชนจริง
+  assert.equal(isBlocked(town, TOWN_01.spawn.x, TOWN_01.spawn.y, PLAYER.bodyRadius), false);
 });
 
-test("NPC อยู่ตรง TOWN_01_SPOTS และเมืองไม่มีของกีดขวางย่อขยายตามขนาด", () => {
-  assert.deepEqual({ x: NPC_BY_ID.get("guild-clerk")!.x, y: NPC_BY_ID.get("guild-clerk")!.y }, TOWN_01_SPOTS.clerk);
-  assert.deepEqual({ x: NPC_BY_ID.get("quest-board")!.x, y: NPC_BY_ID.get("quest-board")!.y }, TOWN_01_SPOTS.board);
-  assert.deepEqual({ x: NPC_BY_ID.get("gate-guard-west")!.x, y: NPC_BY_ID.get("gate-guard-west")!.y }, TOWN_01_SPOTS.guardWest);
-  assert.deepEqual({ x: NPC_BY_ID.get("gate-guard-east")!.x, y: NPC_BY_ID.get("gate-guard-east")!.y }, TOWN_01_SPOTS.guardEast);
+test("NPC อยู่ตรง TOWN_01_SPOTS (เจ้าหน้าที่ กระดาน ยามหน้ากิลด์ ยามประตูเมือง) และเมืองไม่มีของกีดขวางย่อขยายตามขนาด", () => {
+  const where = (id: string) => ({ x: NPC_BY_ID.get(id)!.x, y: NPC_BY_ID.get(id)!.y });
+  assert.deepEqual(where("guild-clerk"), TOWN_01_SPOTS.clerk);
+  assert.deepEqual(where("quest-board"), TOWN_01_SPOTS.board);
+  assert.deepEqual(where("gate-guard-west"), TOWN_01_SPOTS.guardWest);
+  assert.deepEqual(where("gate-guard-east"), TOWN_01_SPOTS.guardEast);
+  assert.deepEqual(where("town-gate-guard-west"), TOWN_01_SPOTS.gateGuardWest);
+  assert.deepEqual(where("town-gate-guard-east"), TOWN_01_SPOTS.gateGuardEast);
   assert.equal(TALK_RANGE, 140);
+  // เมืองไม่มีของกีดขวาง (ใช้เมื่อไม่มีผัง) ย่อจากเมืองจริงตามสัดส่วน จุดต่าง ๆ จึงอยู่ตำแหน่งเดียวกันเมื่อเทียบขนาด
   const plain = townFallbackLayout();
-  assert.deepEqual([plain.width, plain.height, plain.props.length], [1920, 1080, 0]);
+  assert.deepEqual([plain.width, plain.height, plain.props.length], [TOWN_01.width, TOWN_01.height, 0]);
   assert.deepEqual({ x: plain.spawn.x, y: plain.spawn.y }, { x: TOWN_01.spawn.x, y: TOWN_01.spawn.y });
+  const scale = (p: { x: number; y: number }, w: number, h: number) => ({ x: Math.round((p.x * w) / TOWN_01.width), y: Math.round((p.y * h) / TOWN_01.height) });
   const big = townFallbackLayout({ width: 3840, height: 2160 });
-  assert.deepEqual(big.links![0]!.arrive, { x: south.arrive.x * 2, y: south.arrive.y * 2 });
+  assert.deepEqual(big.links![0]!.arrive, scale(townGate.arrive, 3840, 2160));
 });
 
 test("เดินเข้าวงแล้วได้ตั๋ว 1 ใบ แช่ผู้เล่นจนตั๋วหมดอายุ แล้วต้องเดินออกก่อนจึงขอใหม่ได้", () => {
@@ -84,10 +96,10 @@ test("เดินเข้าวงแล้วได้ตั๋ว 1 ใบ �
   assert.equal(w.update("p1", inside, T0 + 100), null);
   assert.equal(w.isFrozen("p1", T0 + 100), true);
   assert.deepEqual(w.pendingTransfer("p1", T0 + 100), ev);
-  // ตั๋วพาไปจุดลงทางใต้ของลานกิลด์ (จุดเชื่อมที่ชี้กลับทุ่ง)
+  // ตั๋วพาไปจุดลงใต้ประตูเมือง v69 (จุดเชื่อมที่ชี้กลับทุ่ง)
   const r = desk.redeem({ ticketId: ev.ticket, playerId: "p1", mapId: TOWN_MAP_ID, now: T0 + 200 });
   assert.equal(r.ok, true);
-  assert.deepEqual(r.ok && r.ticket.arrive, south.arrive);
+  assert.deepEqual(r.ok && r.ticket.arrive, townGate.arrive);
   // หมดอายุแล้วไม่แช่ ยืนในวงต่อก็ไม่ได้ตั๋วใหม่ ต้องออกก่อน
   const later = ev.expiresAt;
   assert.equal(w.isFrozen("p1", later), false);
@@ -124,9 +136,11 @@ test("placeArrival: ตั๋วถูกต้องได้ที่ว่า
   const edge = desk.issue({ playerId: "p1", fromMapId: FIRST_MAP.id, toMapId: TOWN_MAP_ID, linkId: "x", arrive: { x: 99999, y: -5 }, now: T0 });
   const at = placeArrival({ ...base, ticketId: edge.id }).at!;
   assert.ok(at.x <= 1920 - PLAYER.bodyRadius && at.y >= PLAYER.bodyRadius);
-  // ผังชนจริง: จุดลงที่ทับของกีดขวางถูกเลื่อนไปที่ว่าง
+  // ผังชนจริง: จุดลงที่ทับของกีดขวางถูกเลื่อนไปที่ว่าง (หาจุดยึดของประกอบชิ้นแรกที่ทับขอบชนในเมือง v69)
   const town = compileCollision(TOWN_01);
-  const inWall = desk.issue({ playerId: "p1", fromMapId: FIRST_MAP.id, toMapId: TOWN_MAP_ID, linkId: "x", arrive: { x: 960, y: 120 }, now: T0 });
+  const blockedSpot = TOWN_01.props.find((p) => isBlocked(town, p.x, p.y, PLAYER.bodyRadius))!;
+  assert.ok(blockedSpot, "เมืองมีของกีดขวางจริง");
+  const inWall = desk.issue({ playerId: "p1", fromMapId: FIRST_MAP.id, toMapId: TOWN_MAP_ID, linkId: "x", arrive: { x: blockedSpot.x, y: blockedSpot.y }, now: T0 });
   const moved = placeArrival({ ...base, world: town, ticketId: inWall.id }).at!;
   assert.equal(isBlocked(town, moved.x, moved.y, PLAYER.bodyRadius), false);
 });

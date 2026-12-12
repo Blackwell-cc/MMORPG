@@ -1,5 +1,5 @@
-// ย้ายแมพข้ามห้องจริง ทุ่งใบอ่อน ↔ ลานกิลด์ ผ่านเซิร์ฟเวอร์ทดสอบ + SQLite จริง (ไม่ใช้เบราว์เซอร์) · เจ้าของไฟล์: ลูกทีม ข
-// ผังจริงยังเป็น to: null (หัวหน้าเปิดเมื่อเครื่องผู้เล่นพร้อม) เทสต์นี้ใส่ผังที่จุดเชื่อมมีปลายทางเองผ่าน configureLinkLayouts
+// ย้ายแมพข้ามห้องจริง ทุ่งใบอ่อน ↔ เมือง v69 ผ่านเซิร์ฟเวอร์ทดสอบ + SQLite จริง (ไม่ใช้เบราว์เซอร์) · เจ้าของไฟล์: ลูกทีม ข
+// ผังจริงเปิดแล้วทั้งสองฝั่ง (ทุ่ง town-gate ↔ เมือง v69 meadow-gate · 13 ธ.ค.) ทุกเทสต์ในไฟล์นี้ใช้ผังจริงตรง ๆ ไม่ตั้งผังทดสอบ
 // ลำดับที่เครื่องผู้เล่นทำ: ได้ S2C.transfer → ออกจากห้องเดิม → เข้าห้อง roomName พร้อม { transferTicket } ภายใน 30 วินาที
 // (รอบ 2) ตัวละครเดียวอยู่ได้ห้องเดียว · ไม่มีตั๋วต้องเข้าแมพล่าสุด (ถูกปฏิเสธด้วย JOIN_REDIRECT_CODE บอกห้องที่ถูก)
 // (รอบ 3) ทุ่งส่งภารกิจ · ถือตั๋วเก็บของไม่ได้ · ของที่กำลังเก็บตอนย้ายห้องไม่หาย · สองคนต่างห้องเห็นกันถูกต้อง
@@ -41,7 +41,6 @@ import { configureFieldRoom, resetFieldRoomConfig, type ManualClock } from "../.
 import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
 import { configureTownRoom, resetTownRoomConfig } from "../../src/town/config.ts";
 import type { TownRoom } from "../../src/town/TownRoom.ts";
-import { configureLinkLayouts, resetLinkLayouts } from "../../src/world/layouts.ts";
 import { resetTransferDesk } from "../../src/world/transfer-desk.ts";
 import { getPresence, resetPresence } from "../../src/world/presence.ts";
 import { questSnapshot } from "../../src/world/world-services.ts";
@@ -61,16 +60,13 @@ after(async () => {
   rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
 });
 
-/** ตั้งปลายทางของจุดเชื่อม id ในผัง */
-function withLink(layout: MapLayout, id: string, to: string): MapLayout {
-  return { ...layout, links: (layout.links ?? []).map((l) => (l.id === id ? { ...l, to } : l)) };
-}
-const MEADOW_LINKED = withLink(MEADOW_01, "town-gate", TOWN_MAP_ID);
-const TOWN_LINKED = withLink(TOWN_01, "meadow", FIRST_MAP.id);
+/** ผังจริงของหัวหน้า (เปิดจุดเชื่อมแล้ว) · เทสต์แรกของไฟล์ยืนยันว่าเปิดอยู่จริง */
+const MEADOW_LINKED: MapLayout = MEADOW_01;
+const TOWN_LINKED: MapLayout = TOWN_01;
 /** ประตูเมืองในทุ่ง (6620,560) r56 · กลับจากเมืองลงที่ (6620,720) */
 const GATE = MEADOW_LINKED.links!.find((l) => l.id === "town-gate")!;
-/** ทางใต้ของลานกิลด์ (955,1062) r40 · มาจากทุ่งลงที่ (955,950) */
-const SOUTH = TOWN_LINKED.links!.find((l) => l.id === "meadow")!;
+/** ประตูเมือง v69 ทางไปทุ่ง (ตะวันออกเฉียงเหนือ) · มาจากทุ่งลงที่ arrive ใต้ประตู แล้วเดินขึ้นเหนือเข้าวงเพื่อกลับทุ่ง */
+const TOWN_GATE = TOWN_LINKED.links!.find((l) => l.id === "meadow-gate")!;
 const TOWN_WORLD = compileCollision(TOWN_01);
 /** จุดเกิดทดสอบในทุ่ง: ใต้ประตูเมือง 340 พิกเซล เดินขึ้นตรง ๆ ถึงวงประตูราว 1.3 วินาที */
 const FIELD_START = { x: GATE.x, y: GATE.y + 340 };
@@ -83,7 +79,6 @@ beforeEach(() => {
   clock = { t: 3_000_000 };
   resetTransferDesk();
   resetPresence();
-  configureLinkLayouts({ [FIRST_MAP.id]: MEADOW_LINKED, [TOWN_MAP_ID]: TOWN_LINKED });
   // ทุ่งใช้ขอบชนจริงของ MEADOW_01 (ค่าเริ่ม) ไม่มีสไลม์ เกิดที่ FIELD_START
   configureFieldRoom({ manualClock: clock, random: () => 0.1, slimeSpawns: [], playerSpawn: FIELD_START, playerSpawnJitter: 0 });
   configureTownRoom({ manualClock: clock, random: () => 0.5, playerSpawnJitter: 0 });
@@ -95,7 +90,6 @@ afterEach(async () => {
   opened = [];
   resetFieldRoomConfig();
   resetTownRoomConfig();
-  resetLinkLayouts();
   resetTransferDesk();
   await colyseus.cleanup();
   assert.equal(getPresence().size, 0, "ห้องปิดแล้วทะเบียนว่าง");
@@ -233,7 +227,7 @@ function at(room: FieldRoom | TownRoom, t: Traveller): { id: string; x: number; 
 const xy = (p: { x: number; y: number }) => ({ x: p.x, y: p.y });
 const inside = (p: { x: number; y: number }, l: { x: number; y: number; radius: number }) => Math.hypot(p.x - l.x, p.y - l.y) <= l.radius;
 
-test("ทุ่ง → ประตูเมือง → ลานกิลด์ (955,950) → เดินลงใต้ → กลับทุ่ง (6620,720) · แมพล่าสุดตามจริง", async () => {
+test("ทุ่ง → ประตูเมือง → เมือง v69 ใต้ประตู → เดินขึ้นเหนือเข้าวง → กลับทุ่งใต้ประตูเมือง · แมพล่าสุดตามจริง", async () => {
   const { field, town } = await openRooms();
   const KEY = "cross-key-trip";
   const meadowWorld: CollisionWorld = field.collision;
@@ -265,7 +259,7 @@ test("ทุ่ง → ประตูเมือง → ลานกิลด�
   const q = await enter(town, KEY, { transferTicket: toTown.ticket });
   const arrived = at(town, q);
   assert.equal(arrived.id, id, "ตัวละครเดียวกัน");
-  assert.deepEqual(xy(arrived), SOUTH.arrive, "ยืนที่จุดลงทางใต้ของลานกิลด์");
+  assert.deepEqual(xy(arrived), TOWN_GATE.arrive, "ยืนที่จุดลงใต้ประตูเมือง");
   assert.equal(isBlocked(TOWN_WORLD, arrived.x, arrived.y, PLAYER.bodyRadius), false, "จุดลงไม่ทับของกีดขวาง");
   assert.deepEqual(town.lastRedeem.get(id)?.ok, true);
   await lastMapBecomes(id, TOWN_MAP_ID);
@@ -274,13 +268,13 @@ test("ทุ่ง → ประตูเมือง → ลานกิลด�
   town.advance(1000);
   assert.equal(q.transfers.length, 0);
 
-  // เดินลงใต้เข้าวงทางกลับทุ่ง
-  const toField = await walkToTicket(town, q, 0, 1, 1000);
+  // เดินขึ้นเหนือเข้าวงประตูเมืองทางกลับทุ่ง
+  const toField = await walkToTicket(town, q, 0, -1, 1000);
   assert.equal(toField.fromMapId, TOWN_MAP_ID);
   assert.equal(toField.toMapId, FIRST_MAP.id);
   assert.equal(toField.roomName, ROOM_FIELD);
-  assert.equal(toField.linkId, "meadow");
-  assert.ok(inside(at(town, q), SOUTH), "หยุดในวงทางใต้");
+  assert.equal(toField.linkId, "meadow-gate");
+  assert.ok(inside(at(town, q), TOWN_GATE), "หยุดในวงประตูเมือง");
 
   await leave(town, q);
   const back = await enter(field, KEY, { transferTicket: toField.ticket });
@@ -313,8 +307,8 @@ test("ตั๋วของคนอื่นใช้ไม่ได้ (ตั
   // เจ้าของยังใช้ได้
   await leave(field, p);
   const q = await enter(town, OWNER, { transferTicket: t1.ticket });
-  assert.deepEqual(xy(at(town, q)), SOUTH.arrive);
-  const t2 = await walkToTicket(town, q, 0, 1, 1000);
+  assert.deepEqual(xy(at(town, q)), TOWN_GATE.arrive);
+  const t2 = await walkToTicket(town, q, 0, -1, 1000);
   await leave(town, q);
 
   // ตั๋วเข้าเมืองใบเดิมใช้ซ้ำ: จุดเกิดปกติ
@@ -364,10 +358,10 @@ test("หลุดระหว่างมีตั๋ว: ต่อกลับ
   // ตั๋วยังใช้ได้
   await leave(field, fresh);
   const q = await enter(town, KEY, { transferTicket: t1.ticket });
-  assert.deepEqual(xy(at(town, q)), SOUTH.arrive);
+  assert.deepEqual(xy(at(town, q)), TOWN_GATE.arrive);
 
   // เมือง: ได้ตั๋วกลับทุ่ง หลุด ต่อกลับ ได้ตั๋วเดิม
-  const t2 = await walkToTicket(town, q, 0, 1, 1000);
+  const t2 = await walkToTicket(town, q, 0, -1, 1000);
   const townToken = q.sdk.reconnectionToken;
   await drop(town, q);
   const qBack = listen(await colyseus.sdk.reconnect(townToken));
@@ -393,7 +387,7 @@ test("ปิดเปิดเซิร์ฟเวอร์: แมพล่า
   await leave(field, p);
   const q = await enter(town, KEY, { transferTicket: t1.ticket });
   await lastMapBecomes(id, TOWN_MAP_ID);
-  const t2 = await walkToTicket(town, q, 0, 1, 1000);
+  const t2 = await walkToTicket(town, q, 0, -1, 1000);
 
   // ปิดห้องทั้งหมดและไฟล์บันทึก ล้างตั๋วในหน่วยความจำ แล้วเปิดไฟล์เดิมใหม่
   for (const r of opened) await r.disconnect().catch(() => {});
@@ -473,7 +467,7 @@ test("เข้าห้องใหม่ด้วยตั๋วก่อน�
   (p.sdk as any).reconnection.enabled = false;
   // ไม่ออกจากทุ่ง เข้าเมืองเลย (ลำดับผิด หรือหน้าเก่าค้าง): ทุ่งต้องปล่อยตัวละครก่อน
   const q = await enter(town, KEY, { transferTicket: t1.ticket });
-  assert.deepEqual(xy(at(town, q)), SOUTH.arrive);
+  assert.deepEqual(xy(at(town, q)), TOWN_GATE.arrive);
   assert.equal(field.state.players.size, 0, "ทุ่งไม่มีตัวละครนี้แล้ว");
   assert.equal(town.state.players.size, 1);
   assert.equal(getPresence().where(id)?.roomId, town.roomId);
@@ -496,7 +490,7 @@ test("หลุดค้างในทุ่งขณะถือตั๋ว �
   await drop(field, p);
 
   const q = await enter(town, KEY, { transferTicket: t1.ticket });
-  assert.deepEqual(xy(at(town, q)), SOUTH.arrive);
+  assert.deepEqual(xy(at(town, q)), TOWN_GATE.arrive);
   assert.equal(field.state.players.size, 0);
   await assert.rejects(colyseus.sdk.reconnect(token), "ที่นั่งรอต่อใหม่ในทุ่งปิดแล้ว");
   assert.equal(town.state.players.size, 1, "ไม่มีตัวละครซ้ำ");
@@ -719,7 +713,7 @@ test("กำลังเก็บของ (ฐานข้อมูลช้า
   assert.equal(town.state.players.size, 0, "เมืองรองานเก็บของก่อนรับตัวละคร");
   gate.open();
   const q = await joining;
-  assert.deepEqual(xy(at(town, q)), SOUTH.arrive);
+  assert.deepEqual(xy(at(town, q)), TOWN_GATE.arrive);
   await until(() => q.inventories.length >= 1, "เมืองส่งกระเป๋า");
   assert.equal(qtyOf(q.inventories[0]!.stacks, loot.itemTypeId), bagBefore + loot.qty, "กระเป๋าแรกในเมืองมีของที่เก็บแล้ว");
   assert.equal(qtyOf(await services.save.getInventory(id), loot.itemTypeId), bagBefore + loot.qty, "ฐานข้อมูลได้ของครั้งเดียว");
@@ -728,9 +722,13 @@ test("กำลังเก็บของ (ฐานข้อมูลช้า
 
 test("สองคนต่างห้อง: ก อยู่เมือง ข อยู่ทุ่ง ต่างเห็นแค่คนในห้องตัวเอง · ก ย้ายมาทุ่ง ข เห็น ก โผล่ที่หน้าประตู", async () => {
   const { field, town } = await openRooms();
-  const idA = await playerIdOf("cross-key-two-a");
-  await services.world.setLastMap(idA, TOWN_MAP_ID);
-  const a = await enter(town, "cross-key-two-a");
+  // ก เข้าเมืองทางประตู (เมือง v69 กว้าง ประตูอยู่ไกลจากจุดเกิด) จึงยืนใต้ประตูเมือง
+  const a0 = await enter(field, "cross-key-two-a");
+  const idA = at(field, a0).id;
+  const t0 = await walkToTicket(field, a0, 0, -1, 2000);
+  await leave(field, a0);
+  const a = await enter(town, "cross-key-two-a", { transferTicket: t0.ticket });
+  assert.deepEqual(xy(at(town, a)), TOWN_GATE.arrive);
   const b = await enter(field, "cross-key-two-b");
   const idB = at(field, b).id;
   await until(() => seen(a).size === 1 && seen(b).size === 1, "แต่ละหน้าต่างได้สถานะห้องตัวเอง");
@@ -738,8 +736,8 @@ test("สองคนต่างห้อง: ก อยู่เมือง �
   assert.deepEqual([...seen(a).keys()], [idA], "ก (เมือง) เห็นแค่ตัวเอง");
   assert.deepEqual([...seen(b).keys()], [idB], "ข (ทุ่ง) เห็นแค่ตัวเอง");
 
-  // ก เดินลงทางใต้ของลานกิลด์ ได้ตั๋วไปทุ่ง ออกเมือง เข้าทุ่ง
-  const t1 = await walkToTicket(town, a, 0, 1, 2600);
+  // ก เดินขึ้นเหนือเข้าวงประตูเมือง ได้ตั๋วไปทุ่ง ออกเมือง เข้าทุ่ง
+  const t1 = await walkToTicket(town, a, 0, -1, 1000);
   assert.equal(t1.roomName, ROOM_FIELD);
   await leave(town, a);
   assert.equal(town.state.players.size, 0);
@@ -752,4 +750,223 @@ test("สองคนต่างห้อง: ก อยู่เมือง �
   assert.equal(seen(b).size, 2, "ไม่มีตัวซ้ำ");
   await until(() => seen(a2).size === 2, "ก เห็นทุกคนในทุ่ง");
   assert.deepEqual(new Set(seen(a2).keys()), new Set([idA, idB]));
+});
+
+// ---------- เมืองเต็ม v69 บนผังจริง (13 ธ.ค.) ----------
+
+/** ห้องที่มีตัวละครนี้อยู่ตอนนี้ (นับจากสถานะของทุกห้อง) */
+function roomsHolding(id: string, rooms: (FieldRoom | TownRoom)[]): string[] {
+  return rooms.filter((r) => [...r.state.players.values()].some((s) => s.id === id)).map((r) => r.roomName);
+}
+
+/** กดเดินค้าง ms แล้วปล่อย (ไม่รอตั๋ว) */
+async function walkFor(room: FieldRoom | TownRoom, t: Traveller, moveX: number, moveY: number, ms: number) {
+  await input(room, t, moveX, moveY);
+  room.advance(ms);
+  await input(room, t, 0, 0);
+}
+
+test("ผังจริง v69: ประตูทั้งสองฝั่งเปิดและชี้หากัน · จุดมาถึงว่างและอยู่นอกวง · ทางออกใต้ของลานกิลด์ v68 ไม่มีแล้ว", () => {
+  assert.equal(GATE.to, TOWN_MAP_ID);
+  assert.equal(TOWN_GATE.to, FIRST_MAP.id);
+  assert.deepEqual(TOWN_01.links!.map((l) => l.id), ["meadow-gate"]);
+  const meadowWorld = compileCollision(MEADOW_01);
+  for (const [l, world] of [
+    [GATE, meadowWorld],
+    [TOWN_GATE, TOWN_WORLD],
+  ] as const) {
+    assert.equal(isBlocked(world, l.arrive.x, l.arrive.y, PLAYER.bodyRadius), false, `จุดมาถึงของ ${l.id} ว่าง`);
+    assert.equal(inside(l.arrive, l), false, `จุดมาถึงของ ${l.id} อยู่นอกวง`);
+  }
+});
+
+test("ไปกลับทุ่ง ↔ เมือง v69 สามรอบ: ทุกเที่ยวได้ตั๋วใบเดียว (ยืนกดเดินในวงไม่ได้เพิ่ม) ลงที่จุดมาถึงนอกวง ไม่เด้งกลับ อยู่ห้องเดียว แมพล่าสุดตามจริง", async () => {
+  const { field, town } = await openRooms();
+  const KEY = "cross-key-v69-trips";
+  let p = await enter(field, KEY);
+  const id = at(field, p).id;
+  for (let round = 1; round <= 3; round++) {
+    const toTown = await walkToTicket(field, p, 0, -1, 2000);
+    assert.equal(toTown.linkId, "town-gate");
+    await walkFor(field, p, 0, -1, 1000);
+    assert.equal(p.transfers.length, 1, `รอบ ${round}: ทุ่งออกตั๋วใบเดียว`);
+    await leave(field, p);
+    const q = await enter(town, KEY, { transferTicket: toTown.ticket });
+    assert.deepEqual(xy(at(town, q)), TOWN_GATE.arrive, `รอบ ${round}: ลงใต้ประตูเมือง`);
+    assert.deepEqual(roomsHolding(id, [field, town]), [ROOM_TOWN]);
+    assert.equal(getPresence().where(id)?.roomId, town.roomId);
+    await lastMapBecomes(id, TOWN_MAP_ID);
+    town.advance(1000);
+    assert.equal(q.transfers.length, 0, `รอบ ${round}: มาถึงเมืองแล้วไม่เด้งกลับ`);
+
+    const toField = await walkToTicket(town, q, 0, -1, 1000);
+    assert.equal(toField.linkId, "meadow-gate");
+    await walkFor(town, q, 0, -1, 1000);
+    assert.equal(q.transfers.length, 1, `รอบ ${round}: เมืองออกตั๋วใบเดียว`);
+    await leave(town, q);
+    p = await enter(field, KEY, { transferTicket: toField.ticket });
+    assert.deepEqual(xy(at(field, p)), GATE.arrive, `รอบ ${round}: ลงใต้ประตูเมืองในทุ่ง`);
+    assert.deepEqual(roomsHolding(id, [field, town]), [ROOM_FIELD]);
+    assert.equal(getPresence().where(id)?.roomId, field.roomId);
+    await lastMapBecomes(id, FIRST_MAP.id);
+    field.advance(1000);
+    assert.equal(p.transfers.length, 0, `รอบ ${round}: มาถึงทุ่งแล้วไม่เด้งกลับ`);
+  }
+});
+
+test("ไปปลายทางไม่สำเร็จแต่ยังอยู่ห้องเดิม (ตั๋วหมดอายุ): ไม่ถูกแช่ เดินออกจากวงได้ ตีได้ · ยืนในวงต่อไม่ได้ตั๋วใหม่ · เดินออกแล้วเข้าใหม่ได้ใบใหม่ใบเดียว (ทุ่งและเมือง)", async () => {
+  const { field, town } = await openRooms();
+  const KEY = "cross-key-v69-stay";
+  const p = await enter(field, KEY);
+  const first = await walkToTicket(field, p, 0, -1, 2000);
+  const ring = xy(at(field, p));
+  // กดเดินทุกทิศรวม 5 วินาที: ไม่ขยับ ไม่ได้ตั๋วเพิ่ม
+  for (const [mx, my] of [
+    [0, -1],
+    [1, 0],
+    [0, 1],
+    [-1, 0],
+  ] as const) {
+    await input(field, p, mx, my);
+    field.advance(1250);
+  }
+  await input(field, p, 0, 0);
+  assert.deepEqual(xy(at(field, p)), ring);
+  assert.equal(p.transfers.length, 1);
+
+  // เครื่องผู้เล่นไม่ได้ย้ายห้อง (เข้าเมืองไม่สำเร็จ) จนตั๋วหมดอายุ
+  field.advance(first.expiresAt - clock.t);
+  field.advance(2000);
+  assert.deepEqual(xy(at(field, p)), ring, "ยังยืนที่เดิม");
+  assert.equal(p.transfers.length, 1, "ยืนในวงต่อไม่ได้ตั๋วใหม่");
+  // ตีได้แล้ว
+  const handled = (field as any).waitForMessage(C2S.attack);
+  p.sdk.send(C2S.attack, { requestId: "stay-hit-1", kind: "basic", aimX: ring.x + 50, aimY: ring.y });
+  await handled;
+  await until(() => p.actions.length > 0, "ตีได้หลังตั๋วหมดอายุ");
+  assert.equal(p.rejected.some((r) => r.requestId === "stay-hit-1"), false);
+  // เดินออกจากวงได้จริง
+  await walkFor(field, p, 0, 1, 1000);
+  const out = xy(at(field, p));
+  assert.ok(out.y > ring.y + 150 && !inside(out, GATE), `เดินออกจากวงได้ ${JSON.stringify(out)}`);
+  // เดินกลับเข้าวง: ได้ตั๋วใหม่ใบเดียว
+  const second = await walkToTicket(field, p, 0, -1, 2000);
+  assert.notEqual(second.ticket, first.ticket);
+  await walkFor(field, p, 0, -1, 500);
+  assert.equal(p.transfers.length, 2);
+  // ตั๋วใบเก่าหมดอายุแล้วใช้ไม่ได้ ใบใหม่ใช้ได้
+  await leave(field, p);
+  const q = await enter(town, KEY, { transferTicket: second.ticket });
+  assert.deepEqual(xy(at(town, q)), TOWN_GATE.arrive);
+
+  // เมือง: แบบเดียวกัน
+  const t1 = await walkToTicket(town, q, 0, -1, 1000);
+  const townRing = xy(at(town, q));
+  town.advance(t1.expiresAt - clock.t);
+  town.advance(2000);
+  assert.equal(q.transfers.length, 1, "เมือง: ยืนในวงต่อไม่ได้ตั๋วใหม่");
+  await walkFor(town, q, 0, 1, 1000);
+  const townOut = xy(at(town, q));
+  assert.ok(townOut.y > townRing.y + 150 && !inside(townOut, TOWN_GATE), `เมือง: เดินออกจากวงได้ ${JSON.stringify(townOut)}`);
+  const t2 = await walkToTicket(town, q, 0, -1, 1500);
+  assert.notEqual(t2.ticket, t1.ticket);
+  assert.equal(q.transfers.length, 2);
+});
+
+test("ออกจากห้องเดิมแล้วเข้าปลายทางช้าเกิน (ตั๋วหมดอายุระหว่างทาง): ปลายทางส่งกลับแมพล่าสุด เกิดที่จุดเกิด (นอกวง) ไม่ถูกแช่ เดินได้ · ทั้งสองทิศ", async () => {
+  const { field, town } = await openRooms();
+  // ทุ่ง → เมือง ไม่สำเร็จ
+  const A = "cross-key-v69-late-a";
+  const p = await enter(field, A);
+  const idA = at(field, p).id;
+  const tA = await walkToTicket(field, p, 0, -1, 2000);
+  await leave(field, p);
+  clock.t = tA.expiresAt + 1;
+  assert.deepEqual(await redirected(enter(town, A, { transferTicket: tA.ticket })), TO_FIELD, "เมืองไม่รับตั๋วหมดอายุ ส่งกลับทุ่ง");
+  const backA = await enter(field, A, { transferTicket: tA.ticket });
+  assert.deepEqual(xy(at(field, backA)), FIELD_START, "เกิดที่จุดเกิดของทุ่ง ไม่ใช่ในวงประตู");
+  assert.equal(inside(at(field, backA), GATE), false);
+  await walkFor(field, backA, 1, 0, 500);
+  assert.ok(at(field, backA).x > FIELD_START.x + 50, "เดินได้ (ไม่ถูกแช่)");
+  assert.equal(backA.transfers.length, 0);
+  assert.deepEqual(roomsHolding(idA, [field, town]), [ROOM_FIELD]);
+  await lastMapBecomes(idA, FIRST_MAP.id);
+
+  // เมือง → ทุ่ง ไม่สำเร็จ
+  const B = "cross-key-v69-late-b";
+  const b0 = await enter(field, B);
+  const idB = at(field, b0).id;
+  const toTown = await walkToTicket(field, b0, 0, -1, 2000);
+  await leave(field, b0);
+  const b1 = await enter(town, B, { transferTicket: toTown.ticket });
+  await lastMapBecomes(idB, TOWN_MAP_ID);
+  const tB = await walkToTicket(town, b1, 0, -1, 1000);
+  await leave(town, b1);
+  clock.t = tB.expiresAt + 1;
+  assert.deepEqual(await redirected(enter(field, B, { transferTicket: tB.ticket })), TO_TOWN, "ทุ่งไม่รับตั๋วหมดอายุ ส่งกลับเมือง");
+  const backB = await enter(town, B);
+  assert.deepEqual(xy(at(town, backB)), xy(TOWN_01.spawn), "เกิดที่จุดเกิดของเมือง v69");
+  assert.equal(inside(at(town, backB), TOWN_GATE), false);
+  await walkFor(town, backB, 1, 0, 500);
+  assert.ok(at(town, backB).x > TOWN_01.spawn.x + 50, "เดินได้ (ไม่ถูกแช่)");
+  assert.deepEqual(roomsHolding(idB, [field, town]), [ROOM_TOWN]);
+});
+
+test("หลุดหลังย้ายมาเมือง v69: ต่อกลับได้ที่เดิม · เปิดหน้าใหม่ไม่มีตั๋ว ทุ่งส่งไปเมือง เมืองรับช่วงที่เดิม · ออกจริงแล้วเข้าใหม่ = เมือง ที่จุดเกิด", async () => {
+  const { field, town } = await openRooms();
+  const KEY = "cross-key-v69-drop-after";
+  const p = await enter(field, KEY);
+  const id = at(field, p).id;
+  const t = await walkToTicket(field, p, 0, -1, 2000);
+  await leave(field, p);
+  const q = await enter(town, KEY, { transferTicket: t.ticket });
+  await lastMapBecomes(id, TOWN_MAP_ID);
+  await walkFor(town, q, 0, 1, 400);
+  const spot = xy(at(town, q));
+
+  // เน็ตหลุดแล้วต่อกลับด้วยรหัสต่อใหม่: ที่เดิม ไม่มีตั๋ว
+  const token = q.sdk.reconnectionToken;
+  await drop(town, q);
+  const back = listen(await colyseus.sdk.reconnect(token));
+  await until(() => town.state.players.get(back.sessionId)?.disconnected === false, "ต่อกลับแล้ว");
+  assert.deepEqual(xy(at(town, back)), spot);
+  assert.equal(back.transfers.length, 0);
+
+  // หลุดอีกครั้งแล้วเปิดหน้าใหม่ (ไม่มีตั๋ว): ทุ่งบอกว่าอยู่เมือง · เมืองรับช่วงที่เดิม · ไม่มีตัวซ้ำ
+  await drop(town, back);
+  assert.deepEqual(await redirected(enter(field, KEY)), { reason: "in-other-room", mapId: TOWN_MAP_ID, roomName: ROOM_TOWN });
+  const fresh = await enter(town, KEY);
+  assert.deepEqual(xy(at(town, fresh)), spot, "รับช่วงตำแหน่งเดิม");
+  assert.equal(town.state.players.size, 1);
+  assert.deepEqual(roomsHolding(id, [field, town]), [ROOM_TOWN]);
+
+  // ออกจริง (ปิดเกม) แล้วเข้าใหม่วันหลัง: ทุ่งส่งไปเมือง เกิดที่จุดเกิดของเมือง
+  await leave(town, fresh);
+  assert.equal(getPresence().size, 0);
+  assert.deepEqual(await redirected(enter(field, KEY)), TO_TOWN);
+  const later = await enter(town, KEY);
+  assert.deepEqual(xy(at(town, later)), xy(TOWN_01.spawn));
+});
+
+test("ตัวละครที่บันทึกว่าอยู่ town-01 ตั้งแต่ลานกิลด์ v68: เข้าเกมใหม่เกิดที่จุดปลอดภัยของเมือง v69 (ไม่ใช่พิกัดเก่า) · ตัวละครใหม่ยังเริ่มที่ทุ่ง", async () => {
+  // สุ่มจุดเกิดแบบเกมจริง (เลื่อนแกนละไม่เกิน 48 แล้วหาที่ว่างใกล้สุด)
+  configureTownRoom({ manualClock: clock, random: () => 0.9 });
+  const { field, town } = await openRooms();
+  const V68_ARRIVE = { x: 955, y: 950 }; // จุดลงของลานกิลด์ v68 (ผังเก่า ไม่มีในโค้ดแล้ว)
+  const veteran = await playerIdOf("cross-key-v68-veteran");
+  await services.world.setLastMap(veteran, TOWN_MAP_ID);
+  assert.deepEqual(await redirected(enter(field, "cross-key-v68-veteran")), TO_TOWN);
+  const v = await enter(town, "cross-key-v68-veteran");
+  const pos = xy(at(town, v));
+  assert.ok(Math.abs(pos.x - TOWN_01.spawn.x) <= 48 && Math.abs(pos.y - TOWN_01.spawn.y) <= 48, `เกิดรอบจุดเกิดเมือง v69 ${JSON.stringify(pos)}`);
+  assert.ok(Math.hypot(pos.x - V68_ARRIVE.x, pos.y - V68_ARRIVE.y) > 1000, "ไม่ใช่พิกัดลานกิลด์เก่า");
+  assert.equal(isBlocked(TOWN_WORLD, pos.x, pos.y, PLAYER.bodyRadius), false, "ไม่ทับของกีดขวาง");
+  assert.equal(inside(pos, TOWN_GATE), false);
+  await walkFor(town, v, 0, 1, 500);
+  assert.ok(at(town, v).y > pos.y + 50, "เดินได้");
+
+  // ตัวละครใหม่: ทุ่ง
+  assert.deepEqual(await redirected(enter(town, "cross-key-v69-newbie")), TO_FIELD);
+  const n = await enter(field, "cross-key-v69-newbie");
+  assert.deepEqual(xy(at(field, n)), FIELD_START);
 });
