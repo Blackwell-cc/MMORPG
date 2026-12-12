@@ -3,6 +3,7 @@ import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { boot, type ColyseusTestServer } from "@colyseus/testing";
 import { C2S, FIRST_MAP, ROOM_FIELD } from "@upclass/shared";
+import { PLAYER } from "@upclass/shared/data/player.ts";
 import { FIELD_SLIME_COUNT } from "@upclass/shared/data/slime.ts";
 import { createRng } from "@upclass/shared/rules/random.ts";
 import { createServer } from "../../src/app.ts";
@@ -166,6 +167,90 @@ test("ตายแล้วฟื้นที่จุดเกิดหลั�
   await until(() => a.rejected.some((r) => r.requestId === "while-dead" && r.reason === "dead"), "ตายแล้วตีไม่ได้");
   room.advance(3000);
   assert.deepEqual([me.hp, me.maxHp, me.x, me.y, me.level, me.exp], [100, 100, 1050, 800, 1, 0]);
+});
+
+/** ทำให้ผู้เล่นที่ยืน (1050, 800) ล้ม: HP 10 บังคับท่าทุบ 14 ตีสไลม์ให้โกรธ แล้วเดินเวลาทีละรอบจน HP หมด คืนเวลาที่ล้ม */
+async function knockDown(room: FieldRoom, p: TestPlayer): Promise<number> {
+  const me = room.state.players.get(p.sessionId)!;
+  me.hp = 10;
+  room.monster("slime-1")!.attackCount = 2;
+  await sendAndWait(room, p, C2S.attack, { requestId: newRequestId(), kind: "basic", aimX: 1100, aimY: 800 });
+  for (let t = 0; t < 3000 && me.hp > 0; t += 50) room.advance(50);
+  assert.equal(me.hp, 0, "HP หมดแล้ว");
+  return room.now;
+}
+
+/** เดินเวลาทีละรอบจนผู้เล่นฟื้น */
+function advanceUntilUp(room: FieldRoom, sid: string) {
+  const me = room.state.players.get(sid)!;
+  for (let t = 0; t < 4000 && me.hp <= 0; t += 50) room.advance(50);
+  assert.ok(me.hp > 0, "ฟื้นแล้ว");
+}
+
+test("ล้มแล้วลุก: ตั้ง downAt ตอนล้ม upAt ตอนฟื้น ระหว่างท่าลุกเดินและตีไม่ได้ ครบเวลาแล้วได้", async () => {
+  const { room } = await makeRoom(colyseus, { slimes: [{ x: 1100, y: 800 }], spawn: { x: 1050, y: 800 } });
+  const a = await join(colyseus, room, "key-getup-01", "A");
+  const me = room.state.players.get(a.sessionId)!;
+  assert.deepEqual([me.downAt, me.upAt], [0, 0], "เริ่มยืนอยู่ ยังไม่เคยลุก");
+
+  const downAt = await knockDown(room, a);
+  assert.deepEqual([me.downAt, me.upAt], [downAt, 0], "ล้มตอน HP หมด");
+  await until(() => a.state.players.get(a.sessionId)?.downAt === downAt, "เครื่องผู้เล่นเห็นเวลาล้ม");
+
+  // กดเดินค้างไว้ตั้งแต่ยังนอนอยู่
+  await sendAndWait(room, a, C2S.input, { seq: 1, moveX: -1, moveY: 0 });
+  advanceUntilUp(room, a.sessionId);
+  const upAt = downAt + PLAYER.respawnMs;
+  assert.equal(room.now, upAt, "ฟื้นตรงเวลา downAt + respawnMs");
+  assert.deepEqual([me.downAt, me.upAt, me.hp], [0, upAt, me.maxHp]);
+  await until(() => a.state.players.get(a.sessionId)?.upAt === upAt, "เครื่องผู้เล่นเห็นเวลาลุก");
+
+  const spot = [me.x, me.y];
+  room.advance(PLAYER.getUpMs - 100);
+  assert.deepEqual([me.x, me.y], spot, "ระหว่างลุกยังไม่เดิน แม้กดค้าง");
+  await sendAndWait(room, a, C2S.attack, { requestId: "basic-while-up", kind: "basic", aimX: 1100, aimY: 800 });
+  await sendAndWait(room, a, C2S.attack, { requestId: "skill-while-up", kind: "skill", skillId: "warrior.skill1", aimX: 1100, aimY: 800 });
+  await until(() => a.rejected.filter((r) => r.reason === "getting-up").length === 2, "ได้คำปฏิเสธ getting-up");
+  assert.deepEqual(
+    a.rejected.filter((r) => r.reason === "getting-up").map((r) => r.requestId),
+    ["basic-while-up", "skill-while-up"],
+  );
+  assert.ok(!a.actions.some((e) => e.requestId?.endsWith("-while-up")), "ไม่มีท่าเกิดขึ้นระหว่างลุก");
+
+  room.advance(100);
+  assert.equal(room.now, upAt + PLAYER.getUpMs);
+  assert.ok(me.x < spot[0]!, `ลุกเสร็จแล้วเดินต่อทันที (x=${me.x})`);
+  await sendAndWait(room, a, C2S.attack, { requestId: "after-up", kind: "basic", aimX: 1100, aimY: 800 });
+  await until(() => a.actions.some((e) => e.requestId === "after-up"), "ลุกเสร็จแล้วตีได้");
+  assert.ok(!a.rejected.some((r) => r.requestId === "after-up"));
+});
+
+test("ล้มหรือกำลังลุกแล้วหลุด: ต่อใหม่และเปิดหน้าใหม่ได้ค่าล้ม-ลุกเดิม ไม่เริ่มนับใหม่", async () => {
+  const { room } = await makeRoom(colyseus, { slimes: [{ x: 1100, y: 800 }], spawn: { x: 1050, y: 800 } });
+  const a = await join(colyseus, room, "key-getup-02", "A");
+  const downAt = await knockDown(room, a);
+
+  // ล้มอยู่แล้วหลุด ต่อกลับด้วยรหัสเดิม
+  const token = a.sdk.reconnectionToken;
+  await drop(a);
+  await until(() => room.state.players.get(a.sessionId)?.disconnected === true, "หลุด");
+  const back = watch(await colyseus.sdk.reconnect(token));
+  await until(() => room.state.players.get(a.sessionId)?.disconnected === false, "กลับมาแล้ว");
+  assert.equal(room.state.players.get(a.sessionId)!.downAt, downAt, "ยังล้มอยู่ เวลาล้มเดิม");
+  await until(() => back.state?.players?.get(a.sessionId)?.downAt === downAt, "เครื่องที่กลับมาเห็นเวลาล้มเดิม");
+
+  // ฟื้นแล้วกำลังลุก หลุดอีกครั้ง แล้วเปิดหน้าใหม่ (ไม่มีรหัสต่อใหม่) ด้วย playerKey เดิม
+  advanceUntilUp(room, a.sessionId);
+  const upAt = room.state.players.get(a.sessionId)!.upAt;
+  assert.equal(upAt, downAt + PLAYER.respawnMs);
+  await drop(back);
+  await until(() => room.state.players.get(a.sessionId)?.disconnected === true, "หลุดอีกครั้ง");
+  const fresh = await join(colyseus, room, "key-getup-02", "A");
+  const s = room.state.players.get(fresh.sessionId)!;
+  assert.deepEqual([s.downAt, s.upAt], [0, upAt], "ตัวใหม่รับเวลาลุกเดิม");
+  await sendAndWait(room, fresh, C2S.attack, { requestId: "takeover-while-up", kind: "basic", aimX: 1100, aimY: 800 });
+  await until(() => fresh.rejected.some((r) => r.requestId === "takeover-while-up"), "ยังอยู่ในท่าลุก");
+  assert.equal(fresh.rejected.find((r) => r.requestId === "takeover-while-up")!.reason, "getting-up");
 });
 
 test("ห้องที่เดินเวลาเอง (แบบเปิดเล่นจริง): สไลม์ 9 ตัวกระจายทั่วแมพ และเวลาเซิร์ฟเวอร์เดิน", async () => {

@@ -4,6 +4,7 @@
 import type { ColyseusTestServer } from "@colyseus/testing";
 import type { Room as SdkRoom } from "@colyseus/sdk";
 import {
+  FIRST_MAP,
   ROOM_FIELD,
   S2C,
   type ActionEvent,
@@ -13,6 +14,7 @@ import {
   type RejectedEvent,
   type RewardEvent,
 } from "@upclass/shared";
+import { emptyCollisionWorld } from "@upclass/shared/rules/collision.ts";
 import type { Point } from "@upclass/shared/rules/geometry.ts";
 import { configureFieldRoom, type FieldRoomConfig, type ManualClock } from "../../src/rooms/config.ts";
 import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
@@ -32,6 +34,8 @@ export async function makeRoom(
     slimeSpawns: slimes,
     playerSpawn: spawn,
     playerSpawnJitter: 0,
+    // ไม่มีของกีดขวาง ตำแหน่งในเทสต์เดิมจึงไม่เปลี่ยน · เทสต์การชนใส่ collision เอง
+    collision: emptyCollisionWorld(FIRST_MAP.width, FIRST_MAP.height),
     ...rest,
   });
   const room = (await colyseus.createRoom(ROOM_FIELD, {})) as unknown as FieldRoom;

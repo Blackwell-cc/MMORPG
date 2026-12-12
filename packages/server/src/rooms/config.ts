@@ -1,8 +1,10 @@
 // ค่าตั้งของห้องแมพ ทดสอบเปลี่ยนได้ก่อนสร้างห้อง เพื่อให้ผลเดิมทุกครั้ง · เจ้าของไฟล์: ลูกทีม ก
 // เครื่องผู้เล่นเปลี่ยนค่าเหล่านี้ไม่ได้ (ไม่ได้อ่านจากตัวเลือกตอนเข้าห้อง)
 
-import { FIRST_MAP, RECONNECT_WINDOW_SECONDS } from "@upclass/shared";
+import { RECONNECT_WINDOW_SECONDS } from "@upclass/shared";
+import { MEADOW_01 } from "@upclass/shared/data/maps.ts";
 import { FIELD_SLIME_COUNT } from "@upclass/shared/data/slime.ts";
+import { compileCollision, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import type { Point } from "@upclass/shared/rules/geometry.ts";
 
 /** นาฬิกาที่ทดสอบเดินเวลาเอง ใช้คู่กับ FieldRoom.advance() */
@@ -18,20 +20,30 @@ export interface FieldRoomConfig {
   slimeCount: number;
   /** กำหนดจุดเกิดสไลม์เอง (ทดสอบ) ถ้าไม่ใส่ห้องวางให้ทั่วแมพ */
   slimeSpawns?: readonly Point[];
-  /** จุดเกิดผู้เล่น ค่าเริ่มคือกลางแมพ */
+  /** จุดเกิดผู้เล่น ค่าเริ่มคือจุดเกิดในผังแมพ (กลางแมพ) */
   playerSpawn: Point;
   /** สุ่มจุดเกิดผู้เล่นห่างจากจุดเกิดไม่เกินนี้ */
   playerSpawnJitter: number;
   reconnectWindowSeconds: number;
+  /**
+   * ขอบชนของแมพ ผู้เล่นและมอนเดินทะลุไม่ได้ จุดเกิดเลื่อนไปที่ว่างที่ใกล้ที่สุด
+   * ค่าเริ่มคือผังทุ่งใบอ่อน 1 · ทดสอบที่พึ่งตำแหน่งตายตัวใช้ emptyCollisionWorld()
+   */
+  collision: CollisionWorld;
 }
 
+/** ผังแมพแรกแปลงครั้งเดียว ผังไม่เปลี่ยนระหว่างเซิร์ฟเวอร์ทำงาน */
+let meadowCollision: CollisionWorld | undefined;
+
 function defaults(): FieldRoomConfig {
+  meadowCollision ??= compileCollision(MEADOW_01);
   return {
     random: Math.random,
     slimeCount: FIELD_SLIME_COUNT,
-    playerSpawn: { x: FIRST_MAP.width / 2, y: FIRST_MAP.height / 2 },
+    playerSpawn: { x: MEADOW_01.spawn.x, y: MEADOW_01.spawn.y },
     playerSpawnJitter: 100,
     reconnectWindowSeconds: RECONNECT_WINDOW_SECONDS,
+    collision: meadowCollision,
   };
 }
 
