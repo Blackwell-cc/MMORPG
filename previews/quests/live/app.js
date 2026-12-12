@@ -34,7 +34,7 @@ function hud(){
  const paid=phase==='paid',active=phase==='active',ready=phase==='ready'
  $('#stats').innerHTML='<h2>Aster　·　นักรบ　Lv. 12</h2><div>EXP ตัวละคร<b>'+(paid?660:420)+' / 1,000</b></div><progress max="1000" value="'+(paid?660:420)+'"></progress><div>EXP อาชีพ<b>'+(paid?310:190)+' / 500</b></div><progress max="500" value="'+(paid?310:190)+'"></progress><div>'+icon(9)+(paid?'1,398':'1,248')+' เหรียญ　'+icon(15)+(paid?21:18)+' ขวด</div>'
  $('#mark').textContent=paid?'✓':ready?'?':active?'…':'!'
- $('#track').innerHTML='<h2>'+(paid?'รับรางวัลแล้ว':ready?'พร้อมส่งภารกิจ':active?'กำลังติดตาม':'มีภารกิจใหม่')+'</h2>เปิดทางให้รถส่งยา'+(phase==='offer'?'':'<small>สไลม์ใบอ่อน　'+count+' / 8</small><progress max="8" value="'+count+'"></progress>')+'<small>'+(paid?'ดูรางวัลที่ได้รับ':active?'คลิกสไลม์ในทุ่งเพื่อโจมตี':'กดที่นี่เพื่อไปหามีนา')+'</small>'
+ $('#track').innerHTML=icon(2)+'เปิดทางให้รถส่งยา<small>'+(active?'กำจัดสไลม์ใบอ่อน<b>'+count+' / 8</b>':paid?'สำเร็จแล้ว · ดูรางวัล':ready?'ครบ 8 ตัว · กลับไปหามีนา':'รับภารกิจจากมีนา')+'</small>'+(active?'<progress max="8" value="'+count+'"></progress>':'')
  syncJournal()
  $('#hint').textContent=paid?'ส่งภารกิจแล้ว · ดูรางวัลได้ที่มีนา':ready?'กลับไปหามีนาเพื่อรับรางวัล':active?'คลิกสไลม์เพื่อวิ่งเข้าโจมตี หรือเปิดล่าอัตโนมัติ':'คลิกมีนาเพื่อรับภารกิจ'
  $('#auto').hidden=!active;$('#auto').textContent=auto?'หยุดล่าอัตโนมัติ':'ล่าอัตโนมัติ';$('#auto').setAttribute('aria-pressed',auto)
@@ -122,5 +122,5 @@ function draw(t,walking){
  }
 }
 let last=0
-function frame(t){const prev=walk;if((journal.open||areaMap.visible)&&attack)attack.t+=t-last;update(t,Math.min(50,t-last));last=t;draw(t,prev!==walk);requestAnimationFrame(frame)}
+function frame(t){const prev=walk;if((journal.open||areaMap.visible)&&attack)attack.t+=t-last;update(t,Math.min(50,t-last));last=t;draw(t,prev!==walk);miniMap.draw();requestAnimationFrame(frame)}
 Promise.all(Object.values(sprites).map(i=>i.decode())).then(()=>{reset();talkTo();requestAnimationFrame(frame)})

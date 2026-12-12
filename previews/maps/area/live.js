@@ -4,6 +4,7 @@ const areaMap=(()=>{
  modal.setAttribute('aria-label','แผนที่พื้นที่')
  document.body.append(modal)
  const host=document.createElement('div');modal.append(host)
+
  const root=host.attachShadow({mode:'open'}),find=s=>root.querySelector(s)
  const atlas=new Image();atlas.src=mapAtlas
  const item=inventoryArt(atlas)
@@ -15,6 +16,7 @@ const areaMap=(()=>{
  let target=0,pin=null,route=true,z=1,x=0,y=0,q,goal,player,drag
  root.innerHTML='<style>'+mapStyle+'</style><main><header><button id="world">←　แผนที่โลก</button><h1>ทุ่งใบอ่อน</h1><span class="pill">Lv. 8 – 15</span><div class="grow"></div>CH 1 <button id="close" aria-label="ปิดแผนที่">×</button></header><section><div class="map" tabindex="0" aria-label="ลากเพื่อเลื่อน ใช้บวกและลบเพื่อซูม"><div class="land"></div><div id="marks"></div><div class="north">N<br>▲</div><div class="tools"><button id="minus">−</button><b id="scale"></b><button id="plus">+</button><button id="home">◎ กลับหาตัวละคร</button></div></div><aside><h2>มอนสเตอร์และของดรอป</h2><small>เลือกเพื่อดูเขตที่พบและชื่อไอเทม</small><div id="list"></div><div class="detail"></div></aside></section><footer><span id="note"></span><div class="grow"></div>ลากเพื่อเลื่อน · หมุนล้อเพื่อซูม · Esc กลับ</footer></main>'
  const view=find('.map')
+ find('.land').style.backgroundImage='url('+mapTerrain+')'
  function fit(){host.style.zoom=Math.min(1,(innerWidth-12)/1604,(innerHeight-12)/960)}
  addEventListener('resize',fit)
  const clamp=(a,l,h)=>Math.max(l,Math.min(h,a))
@@ -49,7 +51,7 @@ const areaMap=(()=>{
   goal=id==='bridge'?5:id==='medicine'&&(q.ready||q.done||q.offer)?6:0
   target=q?goal:pin??0;route=true;z=q?1.6:1
   // The old field is a separate scene. Project its positions schematically.
-  player=[clamp(55+(hero.x-666)*.035,40,78),clamp(52+(hero.y-478)*.025,40,65)]
+  player=projectField(hero)
   fit();modal.showModal();draw();center(places[target]);view.focus()
  }
  root.addEventListener('click',e=>{
@@ -70,8 +72,6 @@ const areaMap=(()=>{
  view.onpointerdown=e=>{if(e.target.closest('button')||!e.isPrimary)return;view.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,x,y]}
  view.onpointermove=e=>{if(!drag||!view.hasPointerCapture(e.pointerId))return;const r=view.getBoundingClientRect();x=drag[2]+100*(e.clientX-drag[0])/r.width;y=drag[3]+100*(e.clientY-drag[1])/r.height;paint()}
  view.onlostpointercapture=()=>drag=null
- $('#tools').insertAdjacentHTML('afterbegin','<button id="area">แผนที่　M</button>')
- $('#area').onclick=()=>open()
  document.addEventListener('keydown',e=>{
   if(e.repeat||e.target.matches('input,select')||dialog.open)return
   if(e.key.toLowerCase()==='m'){modal.open?modal.close():open();return}
@@ -80,6 +80,5 @@ const areaMap=(()=>{
   if(e.key==='-')zoom(-.2)
   if(e.key.startsWith('Arrow')){e.preventDefault();x+=({ArrowLeft:5,ArrowRight:-5}[e.key]||0);y+=({ArrowUp:5,ArrowDown:-5}[e.key]||0);paint()}
  },true)
- return {open,get visible(){return modal.open},reset(){pin=null;modal.close()}}
+ return {open,places,names,get pin(){return pin},get visible(){return modal.open},reset(){pin=null;modal.close()}}
 })()
-

@@ -3,7 +3,7 @@ let pins,guide,practiceKills,explored,tab,selected,confirming
 const bookmark='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>'
 const tabs={current:'รับแล้ว',ready:'พร้อมส่ง',done:'สำเร็จแล้ว'}
 function resetJournal(){
- areaMap.reset()
+ areaMap.reset();miniMap.reset()
  pins=new Set(['practice']);guide=null;practiceKills=0;explored=false
  journal.close()
 }
@@ -25,6 +25,8 @@ function syncJournal(){
  $('#track').hidden=phase!=='offer'&&phase!=='paid'&&!pins.has('medicine')
  $('#extra').innerHTML=q.filter(v=>v.id!=='medicine'&&pins.has(v.id)).map(v=>'<button data-guide="'+v.id+'">'+v.name+'　'+v.n+' / '+v.max+'</button>').join('')
  $('#survey').hidden=explored
+ if(guide==='practice'&&practiceKills>=3)guide=null
+ miniMap.refresh()
  const marker=$('#beacon')
  marker.hidden=!guide
  if(guide){

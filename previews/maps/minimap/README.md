@@ -7,3 +7,4 @@
 - C รวมแผนที่ จุดหมาย และภารกิจไว้ด้วยกัน
 
 ดู compare.png หรือ A.png B.png C.png ขนาด 1920 × 1080 สร้างภาพซ้ำด้วย node render.cjs เมื่อมี Playwright และ Chrome ไม่มีการเปลี่ยนเดโม
+12 ธันวาคม 2026 เจ้าของเลือกแบบ A แล้ว ดูการใช้งานในเดโมที่ previews/quests/live และภาพ classic.png
