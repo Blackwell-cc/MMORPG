@@ -89,7 +89,7 @@ export const MEADOW_01: MapLayout = {
   landmarks: MEADOW_V64_LANDMARKS,
   links: [
     // ช่องประตูกว้าง 139 (ระหว่างกำแพงสองฝั่ง) ใต้คานประตู · ยืนใต้ซุ้มประตูแล้วถือว่าถึงจุดเชื่อม
-    { id: "town-gate", label: "ประตูเมืองนักผจญภัย", x: 6620, y: 560, radius: 56, arrive: { x: 6620, y: 720 }, to: null },
+    { id: "town-gate", label: "ประตูเมืองนักผจญภัย", x: 6620, y: 560, radius: 56, arrive: { x: 6620, y: 720 }, to: "town-01" },
     // หน้าปากถ้ำ (ขอบล่างของตัวถ้ำอยู่ที่ y 723)
     { id: "cave", label: "ถ้ำผาหมอก", x: 960, y: 762, radius: 60, arrive: { x: 960, y: 860 }, to: null },
   ],

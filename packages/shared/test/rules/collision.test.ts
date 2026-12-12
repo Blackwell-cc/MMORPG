@@ -135,7 +135,8 @@ test("ผังทุ่งใบอ่อน v64: พื้นเดินถ�
   assert.equal(MEADOW_01.landmarks?.length, 11);
   for (const l of MEADOW_01.landmarks ?? []) assert.ok(f.reachable(l.x, l.y), `ถึง ${l.name} (${l.x},${l.y})`);
   for (const link of MEADOW_01.links ?? []) {
-    assert.equal(link.to, null, "ยังไม่มีปลายทาง");
+    // ประตูเมืองเปิดไปลานกิลด์แล้ว (v68) ถ้ำยังปิด
+    assert.equal(link.to, link.id === "town-gate" ? "town-01" : null, `ปลายทางของ ${link.label}`);
     assert.equal(isBlocked(MEADOW, link.x, link.y, R), false, `กลางจุดเชื่อม ${link.label} ยืนได้`);
     assert.equal(isBlocked(MEADOW, link.arrive.x, link.arrive.y, R), false, `จุดกลับมาของ ${link.label} ยืนได้`);
     assert.ok(Math.hypot(link.arrive.x - link.x, link.arrive.y - link.y) > link.radius + R, "จุดกลับมาอยู่นอกวงจุดเชื่อม");

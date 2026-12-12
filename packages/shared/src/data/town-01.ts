@@ -126,6 +126,6 @@ export const TOWN_01: MapLayout = {
     { id: "pavilion", name: "ศาลาพัก", x: 1540, y: 440 },
   ],
   links: [
-    { id: "meadow", label: "ทุ่งใบอ่อน", x: 955, y: 1062, radius: 40, arrive: { x: 955, y: 950 }, to: null },
+    { id: "meadow", label: "ทุ่งใบอ่อน", x: 955, y: 1062, radius: 40, arrive: { x: 955, y: 950 }, to: "meadow-01" },
   ],
 };

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { MEADOW_01 } from "@upclass/shared/data/maps.ts";
 import { fitWorldMap, labelsUnderMarks, mapPercent, worldMapMarkers } from "../src/logic/world-map.ts";
 
-test("big map of meadow-01: all 11 landmarks named once, town gate and cave are exits marked not open", () => {
+test("big map of meadow-01: all 11 landmarks named once, town gate is an open exit, cave is marked not open", () => {
   const markers = worldMapMarkers(MEADOW_01);
   assert.equal(markers.length, MEADOW_01.landmarks!.length);
   assert.equal(markers.length, 11);
@@ -11,7 +11,8 @@ test("big map of meadow-01: all 11 landmarks named once, town gate and cave are 
   assert.equal(new Set(names).size, names.length, "no name twice");
   const exits = markers.filter((m) => m.exit);
   assert.deepEqual(exits.map((m) => m.exit!.id).sort(), ["cave", "town-gate"]);
-  assert.ok(exits.every((m) => m.exit!.open === false), "both still lead nowhere");
+  const open = Object.fromEntries(exits.map((m) => [m.exit!.id, m.exit!.open]));
+  assert.deepEqual(open, { "town-gate": true, cave: false }, "town gate leads to the guild plaza (v68), cave still leads nowhere");
   // ป้ายทางออกอยู่ที่จุดเชื่อมจริง (ยืนตรงนั้นแล้วเซิร์ฟเวอร์จะพาไป เมื่อเปิดใช้)
   const gate = exits.find((m) => m.exit!.id === "town-gate")!;
   assert.deepEqual([gate.x, gate.y], [6_620, 560]);
