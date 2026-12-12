@@ -1,12 +1,12 @@
 // แมพไหนอยู่ห้องไหน และตั๋วย้ายแมพ · เจ้าของไฟล์: ลูกทีม ข (เพิ่ม 12 ธันวาคม 2026 งานหมู่บ้าน v68)
 // 1 แมพ = 1 ห้อง Colyseus ผู้เล่นเดินเข้าวงจุดเชื่อม (MapLink ใน maps.ts) แล้วเซิร์ฟเวอร์ออกตั๋วให้ย้ายห้อง
-// ผังเมืองจริงหัวหน้าจะใส่ใน MAP_LAYOUTS["town-01"] ทีหลัง ระหว่างนี้ใช้ผังสำรองข้างล่าง (โลกว่าง ไม่มีของกีดขวาง)
+// ผังเมืองจริงคือ TOWN_01 ของหัวหน้า (MAP_LAYOUTS["town-01"] · 1920×1080 แบบ 1:1 กับภาพอ้างอิง v68)
 
 import { FIRST_MAP, ROOM_FIELD } from "../constants.ts";
-import { MAP_LAYOUTS, type MapLayout } from "./maps.ts";
+import { MAP_LAYOUTS, TOWN_01, type MapLayout } from "./maps.ts";
 
 /** เมืองแรก: ลานกิลด์ ฉากทดสอบ 1 จอ */
-export const TOWN_MAP_ID = "town-01";
+export const TOWN_MAP_ID = TOWN_01.id;
 /** ชื่อห้องของเมือง (ใช้กับ client.joinOrCreate) */
 export const ROOM_TOWN = "town";
 
@@ -23,43 +23,29 @@ export function roomForMap(mapId: string): string | undefined {
 /** ตั๋วย้ายแมพใช้ได้ภายในเวลานี้หลังออก และใช้ได้ครั้งเดียว */
 export const TRANSFER_TICKET_MS = 30_000;
 
-/**
- * ขนาดโลกของเมืองสำรอง · ค่าทดลอง: จอ 1920×1080 คูณสเกลตัว Warrior 1.152
- * (ตำแหน่งในภาพอ้างอิง v68 จึงแปลงเป็นพิกัดโลกได้ด้วยการคูณ 1.152)
- */
-export const TOWN_FALLBACK_SIZE = { width: 2212, height: 1244 } as const;
+/** ขนาดเมืองเริ่มต้น = ลานกิลด์ 1 จอ 1920×1080 พิกเซลโลก (Warrior ที่มองเห็นสูง ≈ 127 ตรงกับ 125 ในภาพอ้างอิง) */
+export const TOWN_FALLBACK_SIZE = { width: TOWN_01.width, height: TOWN_01.height } as const;
 
 /**
- * ผังเมืองสำรอง ใช้เมื่อ MAP_LAYOUTS ยังไม่มี "town-01" · ทุกตำแหน่งเป็นค่าชั่วคราว
- * จุดเชื่อม "town-gate" (ประตูบนกลางจอ ระหว่างยามสองคน) พากลับทุ่ง เพื่อให้เมืองไม่เป็นทางตัน
- * ขนาดอื่นได้ ตำแหน่งย่อขยายตามสัดส่วน
+ * เมืองแบบไม่มีของกีดขวาง ขนาดตั้งได้ (ทดสอบ หรือใช้เมื่อ MAP_LAYOUTS ไม่มี "town-01")
+ * จุดเกิดและจุดเชื่อมย่อขยายตามสัดส่วนจาก TOWN_01 ไม่มีตัวเลขซ้ำในไฟล์นี้
  */
 export function townFallbackLayout(size: { width: number; height: number } = TOWN_FALLBACK_SIZE): MapLayout {
-  const sx = size.width / TOWN_FALLBACK_SIZE.width;
-  const sy = size.height / TOWN_FALLBACK_SIZE.height;
-  const at = (x: number, y: number) => ({ x: Math.round(x * sx), y: Math.round(y * sy) });
+  const sx = size.width / TOWN_01.width;
+  const sy = size.height / TOWN_01.height;
+  const at = (p: { x: number; y: number }) => ({ x: Math.round(p.x * sx), y: Math.round(p.y * sy) });
   return {
     id: TOWN_MAP_ID,
     width: size.width,
     height: size.height,
-    // ตำแหน่งตัวผู้เล่นในภาพอ้างอิง v68 (950, 579) × 1.152
-    spawn: { ...at(1094, 667), clearRadius: 0 },
+    spawn: { ...at(TOWN_01.spawn), clearRadius: TOWN_01.spawn.clearRadius },
     paintedInGround: true,
     props: [],
-    links: [
-      {
-        id: "town-gate",
-        label: "ประตูเมือง → ทุ่งใบอ่อน",
-        ...at(1106, 330),
-        radius: 56,
-        arrive: at(1106, 470),
-        to: FIRST_MAP.id,
-      },
-    ],
+    links: (TOWN_01.links ?? []).map((l) => ({ ...l, ...at(l), arrive: at(l.arrive) })),
   };
 }
 
-/** ผังของแมพ: ผังจริงใน MAP_LAYOUTS ก่อน ถ้าเป็นเมืองที่ยังไม่มีผังใช้ผังสำรอง */
+/** ผังของแมพ: ผังจริงใน MAP_LAYOUTS ก่อน ถ้าเป็นเมืองที่ยังไม่มีผังใช้เมืองไม่มีของกีดขวาง */
 export function layoutForMap(mapId: string): MapLayout | undefined {
   if (Object.hasOwn(MAP_LAYOUTS, mapId)) return MAP_LAYOUTS[mapId];
   return mapId === TOWN_MAP_ID ? townFallbackLayout() : undefined;

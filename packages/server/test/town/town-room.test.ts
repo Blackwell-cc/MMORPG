@@ -18,10 +18,10 @@ import {
   type RejectedEvent,
   type TransferEvent,
 } from "@upclass/shared";
-import { MEADOW_01 } from "@upclass/shared/data/maps.ts";
+import { MEADOW_01, TOWN_01, type MapLayout } from "@upclass/shared/data/maps.ts";
 import { NPC_BY_ID, TALK_RANGE } from "@upclass/shared/data/npcs.ts";
 import { FIRST_STEPS_QUEST } from "@upclass/shared/data/quests.ts";
-import { ROOM_TOWN, TOWN_MAP_ID, TRANSFER_TICKET_MS, townFallbackLayout } from "@upclass/shared/data/world.ts";
+import { ROOM_TOWN, TOWN_MAP_ID, TRANSFER_TICKET_MS } from "@upclass/shared/data/world.ts";
 import { createServer } from "../../src/app.ts";
 import { setServices } from "../../src/services.ts";
 import { createDurableServices, type DurableServices } from "../../src/persistence/index.ts";
@@ -49,8 +49,14 @@ after(async () => {
   rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
 });
 
-const TOWN = townFallbackLayout();
+/** ผังลานกิลด์จริงของหัวหน้า (ขอบชนจริง) ห้องใช้ผังนี้เมื่อไม่ได้ตั้งผังเอง */
+const TOWN = TOWN_01;
 const SPAWN = { x: TOWN.spawn.x, y: TOWN.spawn.y };
+/** ทางใต้ของลานกิลด์ชี้กลับทุ่ง (ผังจริงยังเป็น to: null หัวหน้าเปิดตอน merge) */
+const TOWN_LINKED: MapLayout = {
+  ...TOWN_01,
+  links: (TOWN_01.links ?? []).map((l) => (l.id === "meadow" ? { ...l, to: FIRST_MAP.id } : l)),
+};
 const CLERK = NPC_BY_ID.get("guild-clerk")!;
 const BOARD = NPC_BY_ID.get("quest-board")!;
 
@@ -248,7 +254,7 @@ test("ตั๋วย้ายแมพ: ใช้ได้ครั้งเด
 
 async function ticketRounds(room: TownRoom, clock: ManualClock) {
   const owner = await playerIdOf("town-key-ticket-owner");
-  const arrive = arrivalPoint(TOWN, FIRST_MAP.id)!;
+  const arrive = arrivalPoint(TOWN_LINKED, FIRST_MAP.id)!;
   const issue = (playerId: string) =>
     getTransferDesk().issue({ playerId, fromMapId: FIRST_MAP.id, toMapId: TOWN_MAP_ID, linkId: "town-gate", arrive, now: clock.t });
 
@@ -286,24 +292,25 @@ async function ticketRounds(room: TownRoom, clock: ManualClock) {
   await p.sdk.leave();
 }
 
-test("เดินเข้าประตูเมือง: ได้ตั๋วไปทุ่ง (ห้อง field) 1 ใบ ผู้เล่นถูกแช่ ตั๋วใช้ที่ทุ่งได้ครั้งเดียว", async () => {
-  const { room, clock } = await makeTown();
+test("เดินลงทางใต้ของลานกิลด์: ได้ตั๋วไปทุ่ง (ห้อง field) 1 ใบ ผู้เล่นถูกแช่ ตั๋วใช้ที่ทุ่งได้ครั้งเดียว", async () => {
+  const { room, clock } = await makeTown({ layout: TOWN_LINKED });
   const p = await enter(room, "town-key-gate");
   const id = p.me().id;
-  const gate = TOWN.links!.find((l) => l.id === "town-gate")!;
-  await walk(room, p, 0, -1, 1600);
+  const gate = TOWN_LINKED.links!.find((l) => l.id === "meadow")!;
+  // จากจุดเกิดเดินลงใต้ตรง ๆ ตามทางลงทุ่ง (ผังชนจริง) จนเข้าวงจุดเชื่อม
+  await walk(room, p, 0, 1, 2600);
   await until(() => p.transfers.length === 1, "ได้ตั๋วย้ายแมพ");
   const ev = p.transfers[0]!;
   assert.equal(ev.fromMapId, TOWN_MAP_ID);
   assert.equal(ev.toMapId, FIRST_MAP.id);
   assert.equal(ev.roomName, ROOM_FIELD);
-  assert.equal(ev.linkId, "town-gate");
+  assert.equal(ev.linkId, "meadow");
   assert.ok(ev.expiresAt > clock.t && ev.expiresAt <= clock.t + TRANSFER_TICKET_MS);
   const stoppedAt = at(room, p);
-  assert.ok(Math.hypot(stoppedAt.x - gate.x, stoppedAt.y - gate.y) <= gate.radius, "หยุดในวงประตู");
+  assert.ok(Math.hypot(stoppedAt.x - gate.x, stoppedAt.y - gate.y) <= gate.radius, "หยุดในวงจุดเชื่อม");
 
-  // ถูกแช่: กดเดินต่อก็ไม่ขยับ และไม่ได้ตั๋วเพิ่ม
-  await walk(room, p, 0, 1, 500);
+  // ถูกแช่: กดเดินกลับขึ้นก็ไม่ขยับ และไม่ได้ตั๋วเพิ่ม
+  await walk(room, p, 0, -1, 500);
   await sleep(40);
   assert.deepEqual(at(room, p), stoppedAt);
   assert.equal(p.transfers.length, 1);

@@ -11,7 +11,7 @@ export interface TownRoomConfig {
   random: () => number;
   /** ใส่เมื่อทดสอบ: ห้องไม่เดินเวลาเอง ทดสอบเรียก room.advance(ms) แทน */
   manualClock?: ManualClock;
-  /** ผังเมือง: MAP_LAYOUTS["town-01"] ถ้ามี ไม่งั้นผังสำรอง (โลกว่าง 2212×1244) */
+  /** ผังเมือง: MAP_LAYOUTS["town-01"] (TOWN_01 ของหัวหน้า ขอบชนจริง) ถ้าไม่มีใช้เมืองไม่มีของกีดขวาง 1920×1080 */
   layout: MapLayout;
   /** ขอบชนของผัง (คำนวณจาก layout ให้เองถ้าไม่ใส่) */
   collision: CollisionWorld;
