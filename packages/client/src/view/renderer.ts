@@ -97,6 +97,8 @@ export interface DamageSpec {
   targetId?: string;
   /** ผลโดนครั้งนี้ทำให้ตาย */
   killed?: boolean;
+  /** รหัสในห้องของผู้ทำท่า (ผู้เล่นหรือมอน) ใช้หาทิศกระเด็นและเล่นภาพค้างตอนโดนของผู้ตี */
+  attackerId?: string;
 }
 
 export interface WorldRenderer {
@@ -105,7 +107,7 @@ export interface WorldRenderer {
   createMonster(init: { id: string; typeId: string }): MonsterSprite;
   createDrop(init: { id: string; itemTypeId: string; qty: number }): DropSprite;
   /** hostile = ท่าของมอน วาดเป็นวงเตือนสีแดง ท่าของผู้เล่นวาดจาง ๆ */
-  createTelegraph(area: AreaShape, opts: { hostile: boolean }): TelegraphHandle;
+  createTelegraph(area: AreaShape, opts: { hostile: boolean; actorId?: string; moveId?: string }): TelegraphHandle;
   /** ภาพรอยฟัน เล่นแล้วหายเอง */
   playSwing(spec: SwingSpec): void;
   /** เลขดาเมจ ฉากรับประกันว่าเรียกครั้งเดียวต่อการโดน 1 ครั้ง */
@@ -114,8 +116,10 @@ export interface WorldRenderer {
   playLevelUp?(actorId: string): void;
   /** ภาพของลอยเข้าตัวหลังเซิร์ฟเวอร์ยืนยันว่าเก็บสำเร็จ เรียกครั้งเดียวต่อคำขอ */
   playPickup?(spec: { at: Vec2; itemTypeId: string; actorId: string }): void;
-  /** กล้องตามตัวนี้ ตัววาดเลือกซูมและขอบเขตเอง */
-  followCamera?(target: Vec2, worldWidth: number, worldHeight: number): void;
+  /** ท่าของมอนที่ไม่มีวงเตือน (เช่น สไลม์เบียด) elapsedMs = ท่าเริ่มไปแล้วกี่มิลลิวินาที */
+  playMonsterMove?(spec: { actorId: string; moveId: string; elapsedMs: number; targetId?: string }): void;
+  /** ปิดและลบของบนจอเมื่อฉากปิด */
+  destroy?(): void;
 }
 
 export interface PlayerStats {

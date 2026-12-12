@@ -206,6 +206,7 @@ test("ดาบกวาดฟันเดียว: โดนทุกตัว
   assert.equal(ev.moveId, "warrior.skill1");
   assert.equal(ev.resolvesAt - ev.startedAt, 258, "ประกาศเวลาโดน 258");
   assert.equal(ev.comboIndex, undefined);
+  assert.equal(ev.angle, 0, "บอกทิศท่า (เล็งไปทางขวา = 0) ให้เครื่องอื่นหันภาพตรงกับที่โดนจริง");
 
   // จนจบท่า 583 ไม่มีจังหวะโดนเพิ่ม
   room.advance(400);

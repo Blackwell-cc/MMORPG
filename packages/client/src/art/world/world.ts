@@ -1,0 +1,793 @@
+// ตัววาดโลกด้วยภาพที่เจ้าของอนุมัติ: วาดลงผืนผ้าใบ 2D ที่วางทับกล้อง Phaser ด้วยฟังก์ชันวาดของ Codex
+// ทำไมใช้ผืนผ้าใบ 2D: ภาพต้นแบบของ Codex ทั้งตัวละคร เอฟเฟกต์ เลข และเสียง เขียนด้วย Canvas 2D
+// เรียกโค้ดเดิมได้ตรงตัว จึงได้ภาพตรงต้นแบบที่สุดโดยไม่วาดใหม่ Phaser ยังดูแลฉาก กล้อง และการกดปุ่มเหมือนเดิม
+//
+// กติกา: ทุกอย่างที่วาดมาจากข้อมูลที่ฉากส่งมา (ผลที่เซิร์ฟเวอร์ยืนยัน หรือท่าที่เริ่มแล้ว) ตัววาดไม่ตัดสินผลใด ๆ
+import Phaser from "phaser";
+import type { AreaShape, MonsterMode } from "@upclass/shared";
+import { getMove } from "@upclass/shared/data/moves.ts";
+import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
+import type { DropClaim } from "../../logic/world-rules.ts";
+import type {
+  DamageSpec,
+  DropSprite,
+  MonsterSprite,
+  PlayerSprite,
+  SwingSpec,
+  TelegraphHandle,
+  Vec2,
+  WorldRenderer,
+} from "../../view/renderer.ts";
+import {
+  MAP,
+  ellipse,
+  makeLootPainters,
+  paintAscension,
+  paintBasicGlint,
+  paintBlade,
+  paintBladeEdge,
+  paintCharge,
+  paintNumbers,
+  paintSlamImpact,
+  paintSlamWarning,
+  paintSparks,
+  paintWarriorGround,
+  paintWarriorHurt,
+  playWarriorSound,
+  SKY_START,
+} from "./codex/painters.js";
+import { ICON_COIN, iconRect, worldImages, type WorldImages } from "./assets.ts";
+import { makeAction, poseTime, WarriorView } from "./warrior.ts";
+import { SlimeView } from "./slime.ts";
+import { toDemo, UNIT } from "./units.ts";
+
+const NAME_FONT = '"Prompt", "Leelawadee UI", "Noto Sans Thai", Tahoma, sans-serif';
+const nowS = (): number => performance.now() / 1000;
+/** ผู้เล่นตั้งค่าลดการเคลื่อนไหวในเครื่อง ใช้โหมดแสงเบาแบบเดียวกับกล่อง "ลดแสง" ในเดโม */
+const CALM = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** ระยะ (พิกเซลโลก) ที่ได้ยินเสียงของคนอื่นหรือมอน */
+const HEAR_RANGE = 700;
+
+interface DropView {
+  id: string;
+  itemTypeId: string;
+  qty: number;
+  wx: number;
+  wy: number;
+  claim: DropClaim;
+  inRange: boolean;
+  bornAt: number;
+}
+
+interface WarningView {
+  area: AreaShape;
+  actorId: string | undefined;
+  hostile: boolean;
+  progress: number;
+  /** นาฬิกาวาดตอนครบเวลา (กระแทก) */
+  landedAt: number | null;
+  warnS: number;
+  alive: boolean;
+}
+
+interface PickupFx {
+  time: number;
+  x: number;
+  y: number;
+  itemTypeId: string;
+  actorId: string;
+}
+
+/** effect ในรูปแบบเดียวกับอาร์เรย์ effects ของเดโม (slash / hit / death) */
+type DemoEffect = Record<string, unknown> & { type: string; time: number };
+
+export class ArtWorld implements WorldRenderer {
+  private readonly canvas: HTMLCanvasElement;
+  private readonly ctx: CanvasRenderingContext2D;
+  private img: WorldImages | undefined;
+  private ground: HTMLCanvasElement | undefined;
+  private worldW = 0;
+  private worldH = 0;
+  private readonly players = new Map<string, WarriorView>();
+  private readonly monsters = new Map<string, SlimeView>();
+  private readonly drops = new Map<string, DropView>();
+  private readonly warnings = new Set<WarningView>();
+  private effects: DemoEffect[] = [];
+  private pickups: PickupFx[] = [];
+  private shakeAt = -20;
+  private shakeStrength = 0;
+  private audio: AudioContext | undefined;
+  private muted = false;
+  private lastImpactSound = -20;
+  private readonly loot: ReturnType<typeof makeLootPainters>;
+  private readonly onRender = (): void => this.render();
+  private readonly onGesture = (): void => this.unlockAudio();
+  private readonly onKey = (e: KeyboardEvent): void => {
+    if (e.code === "KeyM" && !e.repeat) this.muted = !this.muted;
+  };
+
+  constructor(private readonly scene: Phaser.Scene) {
+    this.canvas = document.createElement("canvas");
+    this.canvas.className = "art-world";
+    Object.assign(this.canvas.style, { position: "absolute", left: "0", top: "0", pointerEvents: "none" });
+    // ชั้นโลกอยู่ใต้ผืนผ้าใบ Phaser (ตั้งโปร่งใสใน main.ts) ของที่ Phaser วาดและ HUD จึงอยู่บนโลกเสมอ
+    const game = scene.game.canvas;
+    const parent = game.parentElement ?? document.body;
+    if (getComputedStyle(parent).position === "static") parent.style.position = "relative";
+    if (getComputedStyle(game).position === "static") game.style.position = "relative";
+    game.insertAdjacentElement("beforebegin", this.canvas);
+    this.ctx = this.canvas.getContext("2d")!;
+    this.loot = makeLootPainters(this.ctx, { checked: CALM });
+    scene.game.events.on(Phaser.Core.Events.POST_RENDER, this.onRender);
+    window.addEventListener("pointerdown", this.onGesture);
+    window.addEventListener("keydown", this.onGesture);
+    window.addEventListener("keydown", this.onKey);
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.destroy());
+  }
+
+  destroy(): void {
+    this.scene.game.events.off(Phaser.Core.Events.POST_RENDER, this.onRender);
+    window.removeEventListener("pointerdown", this.onGesture);
+    window.removeEventListener("keydown", this.onGesture);
+    window.removeEventListener("keydown", this.onKey);
+    this.canvas.remove();
+    void this.audio?.close();
+  }
+
+  // ---------- WorldRenderer ----------
+
+  createGround(width: number, height: number): void {
+    this.worldW = width;
+    this.worldH = height;
+    // ฟังก์ชันวาดของ Codex ใช้ MAP เป็นขอบฉาก และ depth บีบแกนตั้งของวง
+    // เกมจริงตัดสินระยะเป็นวงกลมในพิกัดโลก จึงตั้ง depth = 1 ให้วงที่เห็นตรงกับที่เซิร์ฟเวอร์ตัดสิน
+    MAP.width = toDemo(width);
+    MAP.height = toDemo(height);
+    MAP.depth = 1;
+  }
+
+  createPlayer(init: { id: string; isSelf: boolean }): PlayerSprite {
+    const view = new WarriorView(init.id, init.isSelf);
+    this.players.set(init.id, view);
+    const world = this;
+    return {
+      setPosition: (x, y) => view.moveTo(x, y, nowS()),
+      setFacing: (angle) => view.setFacingAngle(angle),
+      setHp: (hp, maxHp) => {
+        view.hp = hp;
+        view.maxHp = maxHp;
+      },
+      setLabel: (name, level) => {
+        view.name = name;
+        view.level = level;
+      },
+      setDisconnected: (d) => {
+        view.disconnected = d;
+      },
+      destroy: () => {
+        if (world.players.get(init.id) === view) world.players.delete(init.id);
+      },
+    };
+  }
+
+  createMonster(init: { id: string; typeId: string }): MonsterSprite {
+    const view = new SlimeView(init.id, init.typeId);
+    this.monsters.set(init.id, view);
+    return {
+      setPosition: (x, y) => view.moveTo(x, y, nowS()),
+      setFacing: (angle) => {
+        const c = Math.cos(angle);
+        if (Math.abs(c) > 0.15) view.faceRight = c > 0;
+      },
+      setHp: (hp, maxHp) => view.setHp(hp, maxHp),
+      setMode: (mode: MonsterMode) => view.setMode(mode, nowS()),
+      flashHit: () => {
+        // การวาดตอนโดนทำใน showDamage ซึ่งรู้ชนิดท่าและผู้ตี
+      },
+      setTargeted: (t) => {
+        view.targeted = t;
+      },
+      destroy: () => {
+        // ตายแล้วยังไม่ทันแตกตัว: ให้ภาพแตกตัวเกิดทันที ไม่หายเฉย ๆ
+        if (view.deadAt !== null && !view.burst) this.burstSlime(view, nowS());
+        if (this.monsters.get(init.id) === view) this.monsters.delete(init.id);
+      },
+    };
+  }
+
+  createDrop(init: { id: string; itemTypeId: string; qty: number }): DropSprite {
+    const d: DropView = { ...init, wx: 0, wy: 0, claim: "free", inRange: false, bornAt: nowS() };
+    this.drops.set(init.id, d);
+    let placed = false;
+    return {
+      setPosition: (x, y) => {
+        d.wx = x;
+        d.wy = y;
+        if (!placed) {
+          placed = true;
+          if (this.nearSelf(x, y)) this.cue("softDrop");
+        }
+      },
+      setClaim: (c) => {
+        d.claim = c;
+      },
+      setInRange: (r) => {
+        d.inRange = r;
+      },
+      destroy: () => {
+        this.drops.delete(init.id);
+      },
+    };
+  }
+
+  createTelegraph(area: AreaShape, opts: { hostile: boolean; actorId?: string; moveId?: string }): TelegraphHandle {
+    const move = opts.moveId ? getMove(opts.moveId) : undefined;
+    const warnS = (move?.beats[0]?.atMs ?? 800) / 1000;
+    const w: WarningView = { area, actorId: opts.actorId, hostile: opts.hostile, progress: 0, landedAt: null, warnS, alive: true };
+    this.warnings.add(w);
+    const slime = opts.actorId ? this.monsters.get(opts.actorId) : undefined;
+    let started = false;
+    return {
+      setProgress: (p) => {
+        const now = nowS();
+        if (!started) {
+          started = true;
+          if (slime && area.shape === "circle") slime.startSlam(now, p * warnS, warnS, toDemo(area.radius));
+          if (opts.hostile && this.nearSelf(area.x, area.y)) this.cue("slamWind");
+        }
+        w.progress = p;
+        if (p >= 1 && w.landedAt === null) {
+          w.landedAt = now;
+          const actor = opts.actorId ? this.monsters.get(opts.actorId) : undefined;
+          if (opts.hostile && (!actor || actor.alive) && this.nearSelf(area.x, area.y)) this.cue("slamLand");
+        }
+      },
+      destroy: () => {
+        w.alive = false;
+        this.warnings.delete(w);
+      },
+    };
+  }
+
+  /** ท่าของผู้เล่น: เล่นท่าทางของ Warrior ตามเวลาท่าจากตารางกลาง และเอฟเฟกต์ของท่า */
+  playSwing(spec: SwingSpec): void {
+    const view = spec.actorId ? this.players.get(spec.actorId) : undefined;
+    if (!view) return;
+    const a = makeAction({
+      moveId: spec.moveId,
+      ...(spec.comboIndex !== undefined ? { comboIndex: spec.comboIndex } : {}),
+      kind: spec.kind,
+      angle: spec.angle,
+      startAt: nowS() - (spec.elapsedMs ?? 0) / 1000,
+      own: spec.own,
+    });
+    if (!a) return;
+    view.startAction(a);
+    if (a.kind === "skill" && this.hears(view)) this.cue("charge");
+  }
+
+  /** ท่าของมอนที่ไม่มีวงเตือน (เช่น สไลม์เบียด) */
+  playMonsterMove(spec: { actorId: string; moveId: string; elapsedMs: number; targetId?: string }): void {
+    const slime = this.monsters.get(spec.actorId);
+    const move = getMove(spec.moveId);
+    if (!slime || !move || move.telegraphed) return;
+    const target = spec.targetId ? this.players.get(spec.targetId) : undefined;
+    const at = (move.beats[0]?.atMs ?? move.durationMs / 2) / 1000;
+    slime.startBump(nowS(), spec.elapsedMs / 1000, at, move.durationMs / 1000, target ? { x: target.x, y: target.y } : undefined);
+  }
+
+  showDamage(spec: DamageSpec): void {
+    const now = nowS();
+    const attacker = spec.attackerId ? this.players.get(spec.attackerId) : undefined;
+    const kind = attacker?.action?.kind === "skill" ? "sweep" : "basic";
+    if (spec.targetKind === "monster") {
+      const m = spec.targetId ? this.monsters.get(spec.targetId) : undefined;
+      const x = m ? m.x : toDemo(spec.at.x);
+      const y = m ? m.y : toDemo(spec.at.y);
+      const angle = attacker ? Math.atan2(y - attacker.y, x - attacker.x) : 0;
+      m?.hit(now, kind === "sweep" ? 1 : spec.critical ? 0.75 : 0.53, angle, spec.killed === true);
+      this.effects.push({
+        type: "hit",
+        kind,
+        index: attacker?.action?.combo ?? 0,
+        critical: spec.critical,
+        broke: false,
+        exposed: false,
+        time: now,
+        damage: spec.amount,
+        x,
+        y,
+        id: spec.targetId ?? "",
+        angle,
+      });
+      // ภาพค้างชั่วครู่ตอนท่าโดนครั้งแรก ใช้เวลา hitStopMs จากตารางท่า (ภาพเท่านั้น)
+      const a = attacker?.action;
+      if (a && !a.hitStopped) {
+        a.hitStopped = true;
+        a.holdAt = poseTime(a, now);
+        a.holdUntil = now + (a.move.beats[0]?.hitStopMs ?? 30) / 1000;
+      }
+      if (attacker?.isSelf) {
+        if (now - this.lastImpactSound > 0.047) {
+          this.cue(kind === "sweep" ? "sweepHit" : "basicHit", attacker.action?.combo ?? 0, spec.critical);
+          this.lastImpactSound = now;
+        }
+        this.shakeAt = now;
+        this.shakeStrength = kind === "sweep" ? 3.2 : spec.critical ? 2.4 : 1.55;
+      }
+    } else {
+      const p = spec.targetId ? this.players.get(spec.targetId) : undefined;
+      if (!p) return;
+      const from = spec.attackerId ? (this.monsters.get(spec.attackerId) ?? this.players.get(spec.attackerId)) : undefined;
+      const angle = from ? Math.atan2(p.y - from.y, p.x - from.x) : p.facing > 0 ? Math.PI : 0;
+      p.hurt = {
+        time: now,
+        angle,
+        amount: spec.amount,
+        x: p.x,
+        y: p.y,
+        contactX: from ? (from.x + p.x) / 2 - 3 : p.x,
+        contactY: p.y - 37,
+      };
+      if (p.isSelf) this.cue("warriorHurt");
+    }
+  }
+
+  playLevelUp(actorId: string): void {
+    const p = this.players.get(actorId);
+    if (!p) return;
+    p.levelUpAt = nowS();
+    if (p.isSelf) this.cue("levelUp");
+  }
+
+  playPickup(spec: { at: Vec2; itemTypeId: string; actorId: string }): void {
+    this.pickups.push({ time: nowS(), x: toDemo(spec.at.x), y: toDemo(spec.at.y), itemTypeId: spec.itemTypeId, actorId: spec.actorId });
+    if (this.players.get(spec.actorId)?.isSelf) this.cue("collect");
+  }
+
+  // ---------- เสียง (Web Audio สังเคราะห์ของ Codex จาก audio.mjs) กด M เปิดปิด ----------
+
+  private unlockAudio(): void {
+    if (this.audio || typeof AudioContext === "undefined") return;
+    this.audio = new AudioContext();
+  }
+
+  private cue(kind: string, index = 0, critical = false): void {
+    const a = this.audio;
+    if (!a || this.muted || a.state !== "running") {
+      if (a?.state === "suspended") void a.resume();
+      return;
+    }
+    try {
+      playWarriorSound(a, kind, index, critical);
+    } catch {
+      // เสียงเล่นไม่ได้ไม่ควรทำให้เกมหยุด
+    }
+  }
+
+  private selfView(): WarriorView | undefined {
+    for (const p of this.players.values()) if (p.isSelf) return p;
+    return undefined;
+  }
+
+  private nearSelf(wx: number, wy: number): boolean {
+    const me = this.selfView();
+    return !!me && Math.hypot(me.wx - wx, me.wy - wy) < HEAR_RANGE;
+  }
+
+  private hears(p: WarriorView): boolean {
+    return p.isSelf || this.nearSelf(p.wx, p.wy);
+  }
+
+  private burstSlime(m: SlimeView, now: number): void {
+    m.burst = true;
+    m.hidden = true;
+    const me = this.selfView();
+    this.effects.push({
+      type: "death",
+      kind: "basic",
+      time: now,
+      x: m.x,
+      y: m.y,
+      id: m.id,
+      angle: m.knockAngle,
+      facing: me && m.x < me.x ? -1 : 1,
+    });
+    if (this.nearSelf(m.wx, m.wy)) this.cue("death");
+  }
+
+  // ---------- วาดทุกเฟรม ----------
+
+  private syncCanvas(): number {
+    const game = this.scene.game.canvas;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = game.clientWidth;
+    const h = game.clientHeight;
+    const style = this.canvas.style;
+    const left = `${game.offsetLeft}px`;
+    const top = `${game.offsetTop}px`;
+    if (style.left !== left) style.left = left;
+    if (style.top !== top) style.top = top;
+    if (style.width !== `${w}px`) style.width = `${w}px`;
+    if (style.height !== `${h}px`) style.height = `${h}px`;
+    const bw = Math.round(w * dpr);
+    const bh = Math.round(h * dpr);
+    if (this.canvas.width !== bw) this.canvas.width = bw;
+    if (this.canvas.height !== bh) this.canvas.height = bh;
+    return dpr;
+  }
+
+  private ensureArt(): WorldImages | undefined {
+    if (this.img) return this.img;
+    try {
+      this.img = worldImages(this.scene);
+    } catch {
+      return undefined;
+    }
+    return this.img;
+  }
+
+  /** พื้นชั่วคราว: ภาพทุ่งจากต้นแบบ HUD V34 ขยายเต็มแผนที่ ปรับสีแบบ screen.mjs (รอชิ้นพื้นจริงจาก Codex) */
+  private buildGround(img: WorldImages): HTMLCanvasElement {
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, this.worldW);
+    c.height = Math.max(1, this.worldH);
+    const g = c.getContext("2d")!;
+    const src = img.meadow;
+    const s = Math.max(c.width / src.width, c.height / src.height);
+    const dw = src.width * s;
+    const dh = src.height * s;
+    g.filter = "saturate(65%) brightness(95%)";
+    g.drawImage(src, (c.width - dw) / 2, (c.height - dh) / 2, dw, dh);
+    g.filter = "none";
+    return c;
+  }
+
+  private render(): void {
+    const img = this.ensureArt();
+    if (!img || this.worldW === 0) return;
+    this.ground ??= this.buildGround(img);
+    const dpr = this.syncCanvas();
+    const ctx = this.ctx;
+    const cam = this.scene.cameras.main;
+    const view = cam.worldView;
+    const zoom = cam.zoom;
+    const now = nowS();
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    // ฉากสั่นเบา ๆ ตอนเราตีโดน (เฉพาะเครื่องเรา) จากเดโม
+    let shakeX = 0;
+    let shakeY = 0;
+    if (!CALM) {
+      const force = this.shakeStrength * Math.max(0, 1 - (now - this.shakeAt) / 0.16) ** 2;
+      shakeX = Math.sin(now * 96) * force;
+      shakeY = Math.cos(now * 106) * force * 0.48;
+    }
+    const k = dpr * zoom;
+    ctx.setTransform(k, 0, 0, k, (-view.x + shakeX) * k, (-view.y + shakeY) * k);
+
+    // พื้น: วาดเฉพาะส่วนที่อยู่ในกล้อง
+    const gx = Math.max(0, Math.floor(view.x));
+    const gy = Math.max(0, Math.floor(view.y));
+    const gw = Math.min(this.ground.width - gx, Math.ceil(view.width) + 2);
+    const gh = Math.min(this.ground.height - gy, Math.ceil(view.height) + 2);
+    if (gw > 0 && gh > 0) ctx.drawImage(this.ground, gx, gy, gw, gh, gx, gy, gw, gh);
+
+    // จากนี้วาดในหน่วยเดโม
+    ctx.scale(UNIT, UNIT);
+    for (const p of this.players.values()) p.tick(now);
+    for (const m of this.monsters.values()) if (m.tick(now).burstNow) this.burstSlime(m, now);
+    this.emitActionEffects(now);
+    this.effects = this.effects.filter((e) => now - e.time < (e.broke ? 0.92 : 0.76));
+
+    // ชั้นพื้น: รอยแตกและตราดาบกวาด วงเตือน วงใต้เท้า เงา ของบนพื้น
+    const charging = [...this.players.values()].filter((p) => p.action?.kind === "skill" && !p.action.contacted && now >= p.action.startAt);
+    paintWarriorGround(ctx, this.effects, this.groundAction(charging[0], now), charging[0] ?? { x: 0, y: 0 }, now, CALM);
+    for (const p of charging.slice(1)) paintWarriorGround(ctx, [], this.groundAction(p, now), p, now, CALM);
+    this.drawWarnings(ctx);
+    for (const m of this.monsters.values()) {
+      if (m.hidden) continue;
+      if (m.alive) {
+        ellipse(ctx, m.x, m.y, 24, 24 * 0.47, "#d78f7a28");
+        ellipse(ctx, m.x, m.y, 24, 24 * 0.47, "#d78f7a98", 1.4);
+        if (m.targeted) {
+          ellipse(ctx, m.x, m.y, 34, 13, "#352c25", 4);
+          ellipse(ctx, m.x, m.y, 34, 13, "#fff0ae", 2);
+        }
+      }
+      const z = m.lift(now);
+      this.shadow(ctx, img, m.x, m.y, 61 - z * 0.24, 14 - z * 0.05, 1 - z * 0.004);
+    }
+    for (const p of this.players.values()) {
+      if (p.isSelf) {
+        ellipse(ctx, p.x, p.y, 21, 21 * 0.47, "#a4e1ad28");
+        ellipse(ctx, p.x, p.y, 21, 21 * 0.47, "#a4e1ad98", 1.4);
+      }
+      this.shadow(ctx, img, p.x, p.y, 56, 14, p.disconnected ? 0.4 : 1);
+    }
+    this.drawDropsGround(ctx, now);
+
+    // รอยดาบก่อนตัวละคร (เดโม: paintBlade อยู่หลังตัว)
+    for (const p of this.players.values()) {
+      if (p.samples.length) paintBlade(ctx, p.samples, now, p.action?.kind === "skill", CALM, p.action?.combo ?? 0);
+    }
+
+    // ตัวละครและมอนเรียงตามแนวลึก ตัวที่อยู่ล่างจอบังตัวที่อยู่บน
+    const actors: Array<{ y: number; draw: () => void }> = [];
+    for (const m of this.monsters.values()) if (!m.hidden) actors.push({ y: m.y, draw: () => m.draw(ctx, img, now) });
+    for (const p of this.players.values()) actors.push({ y: p.y, draw: () => this.drawWarrior(ctx, img, p, now) });
+    actors.sort((a, b) => a.y - b.y);
+    for (const a of actors) a.draw();
+
+    // หน้าตัวละคร: คมดาบ ประกาย เอฟเฟกต์โดน ตาย กระแทก
+    for (const p of this.players.values()) this.drawBladeFront(ctx, p, now);
+    paintSparks(ctx, this.effects, now, CALM, { slime: img.slime, thrustFx: img.hitFx, hitFx: img.hitFx });
+    for (const w of this.warnings) this.drawImpact(ctx, w, now);
+    for (const p of this.players.values()) this.drawLevelUp(ctx, p, now, true);
+
+    // ป้ายบนหัว: แถบ HP มอน ไอคอนของตก (ลำดับเดียวกับเดโม: ของอยู่บนตัวละคร) ชื่อผู้เล่น ชื่อของ เลขดาเมจ
+    for (const m of this.monsters.values()) m.drawBar(ctx, now);
+    this.drawDropIcons(ctx, now);
+    for (const p of this.players.values()) this.drawNameplate(ctx, p);
+    this.drawDropsLabels(ctx);
+    for (const p of this.players.values()) if (p.hurt) paintWarriorHurt(ctx, p.hurt, now, img.hurtFx, CALM);
+    const mobs = [...this.monsters.values()].map((m) => [m, { visible: !m.hidden, x: m.x, y: m.y }]);
+    paintNumbers(ctx, this.effects, now, CALM, mobs);
+    this.drawPickups(ctx, now);
+  }
+
+  private groundAction(p: WarriorView | undefined, now: number): unknown {
+    const a = p?.action;
+    if (!p || !a) return null;
+    return { kind: "sweep", contacted: a.contacted, t: poseTime(a, now), spec: a.timeline, angle: a.angle };
+  }
+
+  /** เหตุการณ์ตามเวลาท่า: เสียงเหวี่ยง และคลื่นดาบกวาดตอนถึงจังหวะโดน */
+  private emitActionEffects(now: number): void {
+    for (const p of this.players.values()) {
+      const a = p.action;
+      if (!a || now < a.startAt) continue;
+      const t = poseTime(a, now);
+      if (!a.swung && t >= a.timeline.activeFrom) {
+        a.swung = true;
+        if (a.kind === "basic" && this.hears(p)) this.cue("basic", a.combo);
+      }
+      if (!a.contacted && t >= a.timeline.contact) {
+        a.contacted = true;
+        if (a.kind !== "skill") continue;
+        const f = p.frame(now);
+        const tip = f.type === "attack" ? p.blade(f.index).tip : [p.x, p.y - 40];
+        const beat = a.move.beats[0];
+        this.effects.push({
+          type: "slash",
+          kind: "sweep",
+          index: 0,
+          actionId: a.id,
+          time: now,
+          x: p.x,
+          y: p.y,
+          angle: a.angle,
+          radius: toDemo(beat?.reach ?? 150),
+          degrees: ((a.move.spread ?? Math.PI / 2) * 180) / Math.PI,
+          bladeTip: tip,
+          facing: a.facing,
+        });
+        if (this.hears(p)) this.cue("sweep");
+      }
+    }
+  }
+
+  private shadow(ctx: CanvasRenderingContext2D, img: WorldImages, x: number, y: number, w: number, h: number, alpha = 1): void {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(img.shadow, x - w / 2, y - h / 2, w, h);
+    ctx.restore();
+  }
+
+  private drawWarrior(ctx: CanvasRenderingContext2D, img: WorldImages, p: WarriorView, now: number): void {
+    this.drawLevelUp(ctx, p, now, false);
+    const frame = p.frame(now);
+    ctx.save();
+    if (p.disconnected) ctx.globalAlpha = 0.4;
+    if (p.hp <= 0) {
+      // ยังไม่มีภาพล้ม/ตายของ Warrior: จางและเป็นสีเทาไว้ก่อน (รอ Codex)
+      ctx.globalAlpha *= 0.45;
+      ctx.filter = "grayscale(1)";
+    }
+    const hurt = p.hurt;
+    const hurtAge = hurt ? now - hurt.time : Number.POSITIVE_INFINITY;
+    if (hurt && hurtAge < 0.205 && p.hp > 0) {
+      // สะดุ้งตอนโดน (เดโม renderSlimeScene)
+      const bend = Math.sin(Math.PI * Math.min(1, hurtAge / 0.205));
+      const nudge = bend * (CALM ? 2 : p.moving ? 5 : 10);
+      const dx = Math.cos(hurt.angle);
+      const dy = Math.sin(hurt.angle);
+      ctx.translate(p.x + dx * nudge, p.y + dy * nudge);
+      ctx.rotate(dx * bend * (CALM ? 0.045 : 0.145));
+      if (!CALM) ctx.filter = hurtAge < 0.038 ? "brightness(1.56)" : `sepia(${0.48 * bend}) saturate(1.6) hue-rotate(329deg)`;
+      p.draw(ctx, img, frame, now, 0, 0);
+    } else {
+      p.draw(ctx, img, frame, now);
+    }
+    ctx.restore();
+    if (hurt && hurtAge > 1) p.hurt = undefined;
+    // เสียงเท้าของเราเอง ตอนวิ่ง
+    if (p.isSelf) {
+      const foot = frame.type === "run" ? Math.floor((frame.index / 8) * 2) : -1;
+      if (foot !== -1 && foot !== p.lastFoot) this.cue("step", foot);
+      p.lastFoot = foot;
+    }
+  }
+
+  private drawBladeFront(ctx: CanvasRenderingContext2D, p: WarriorView, now: number): void {
+    const a = p.action;
+    if (!a || now < a.startAt) return;
+    const wide = a.kind === "skill";
+    const last = p.samples.at(-1);
+    if (last) paintBladeEdge(ctx, last, wide, CALM);
+    if (a.kind === "basic") paintBasicGlint(ctx, p.samples, now, a.combo === 2, CALM);
+    const t = poseTime(a, now);
+    const f = p.frame(now);
+    if (wide && t < a.timeline.activeFrom && f.type === "attack") paintCharge(ctx, p.blade(f.index), t / a.timeline.activeFrom, now, CALM);
+  }
+
+  private drawLevelUp(ctx: CanvasRenderingContext2D, p: WarriorView, now: number, front: boolean): void {
+    // เดโมนับเวลาจากมอนตาย ฟ้าเริ่มที่ SKY_START เราเริ่มนับเมื่อเซิร์ฟเวอร์ยืนยันเลเวลอัป
+    const t = now - p.levelUpAt + SKY_START;
+    if (t > 1.5) return;
+    const { glow, star, poly, label } = this.loot;
+    paintAscension(ctx, { x: p.x, y: p.y }, t, front, CALM, { glow, star, poly, label });
+  }
+
+  private drawWarnings(ctx: CanvasRenderingContext2D): void {
+    for (const w of this.warnings) {
+      if (w.landedAt !== null) continue;
+      const actor = w.actorId ? this.monsters.get(w.actorId) : undefined;
+      if (actor && !actor.alive) continue; // มอนตายระหว่างเตือน ท่าถูกยกเลิก
+      const area = w.area;
+      if (area.shape === "circle" && w.hostile) {
+        const scene = { start: 0, land: 1, landing: { x: toDemo(area.x), y: toDemo(area.y) }, radius: toDemo(area.radius) };
+        paintSlamWarning(ctx, Math.min(0.999, w.progress), scene, CALM);
+      } else {
+        // วงชนิดอื่นยังไม่มีแบบของ Codex: เส้นประบาง ๆ
+        ctx.save();
+        ctx.setLineDash([6, 6]);
+        ctx.strokeStyle = w.hostile ? "#ff876ecc" : "#ffe0a6bd";
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        if (area.shape === "circle") ctx.arc(toDemo(area.x), toDemo(area.y), toDemo(area.radius), 0, Math.PI * 2);
+        else if (area.shape === "cone") {
+          ctx.moveTo(toDemo(area.x), toDemo(area.y));
+          ctx.arc(toDemo(area.x), toDemo(area.y), toDemo(area.radius), area.angle - area.spread / 2, area.angle + area.spread / 2);
+          ctx.closePath();
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+  }
+
+  private drawImpact(ctx: CanvasRenderingContext2D, w: WarningView, now: number): void {
+    if (w.landedAt === null || w.area.shape !== "circle" || !w.hostile) return;
+    const actor = w.actorId ? this.monsters.get(w.actorId) : undefined;
+    if (actor && actor.deadAt !== null && actor.deadAt < w.landedAt) return;
+    const scene = { land: w.landedAt, landing: { x: toDemo(w.area.x), y: toDemo(w.area.y) }, radius: toDemo(w.area.radius) };
+    paintSlamImpact(ctx, now, scene, CALM);
+  }
+
+  /** ของบนพื้น: เงาและวงแสงบาง ๆ บนพื้น (ของทั่วไปตามเอกสาร 36) */
+  private drawDropsGround(ctx: CanvasRenderingContext2D, now: number): void {
+    const { glow } = this.loot;
+    for (const d of this.drops.values()) {
+      const x = toDemo(d.wx);
+      const y = toDemo(d.wy);
+      const u = Math.min(1, (now - d.bornAt) / 0.58);
+      ctx.save();
+      ctx.globalAlpha = d.claim === "other" ? 0.5 : 1;
+      glow(x, y, 30, 9, "#213331", 0.81);
+      glow(x, y - 9, 32, 23, "#ffffed", 0.68 * u);
+      ellipse(ctx, x, y, 18, 8, d.inRange ? "#ebfeff" : "#90edfbbb", 1.6);
+      ctx.restore();
+    }
+  }
+
+  /** ไอคอนของตก ลอยเด้งเบา ๆ วาดทับตัวละครแบบเดโม จะได้ไม่ถูกตัวละครบัง */
+  private drawDropIcons(ctx: CanvasRenderingContext2D, now: number): void {
+    for (const d of this.drops.values()) {
+      const age = now - d.bornAt;
+      const u = Math.min(1, age / 0.58);
+      const settle = Math.max(0, age - 0.58);
+      const bounce = 4 * u * (1 - u) * 60 + Math.abs(Math.sin(settle * 15)) * 11 * Math.exp(-settle * 7);
+      ctx.save();
+      ctx.globalAlpha = d.claim === "other" ? 0.5 : 1;
+      this.drawItemIcon(ctx, d.itemTypeId, toDemo(d.wx), toDemo(d.wy) - 20 - bounce, 0.8 + 0.2 * u);
+      ctx.restore();
+    }
+  }
+
+  private drawDropsLabels(ctx: CanvasRenderingContext2D): void {
+    const { label } = this.loot;
+    for (const d of this.drops.values()) {
+      if (!d.inRange && d.claim === "other") continue;
+      const x = toDemo(d.wx);
+      const y = toDemo(d.wy);
+      const name = itemLabel(d.itemTypeId, d.qty);
+      label(d.inRange ? `F · ${name}` : name, x, y + 31, d.inRange ? "#caf9ff" : "#fffaf0", 15);
+    }
+  }
+
+  private drawItemIcon(ctx: CanvasRenderingContext2D, itemTypeId: string, x: number, y: number, s: number): void {
+    if (itemTypeId === ITEM.coin) {
+      // เหรียญใช้ไอคอนเงินของ HUD (icons.png ช่อง 9) ยังไม่มีภาพเหรียญตกพื้นโดยเฉพาะ
+      const img = this.img;
+      if (!img) return;
+      const [sx, sy, w, h] = iconRect(ICON_COIN);
+      const size = 30 * s;
+      ctx.drawImage(img.icons, sx, sy, w, h, x - size / 2, y - size / 2, size, size);
+      return;
+    }
+    // วุ้นสไลม์และของอื่นใช้ไอคอนวุ้นจาก loot.mjs (ไอคอน 0)
+    this.loot.icon(0, x, y, s);
+  }
+
+  private drawPickups(ctx: CanvasRenderingContext2D, now: number): void {
+    const { glow, star } = this.loot;
+    this.pickups = this.pickups.filter((f) => now - f.time < 0.8);
+    for (const f of this.pickups) {
+      const p = this.players.get(f.actorId);
+      const tx = p ? p.x : f.x;
+      const ty = (p ? p.y : f.y) - 46;
+      const v = Math.min(1, (now - f.time) / 0.32);
+      const fly = (q: number): [number, number] => [f.x + (tx - f.x) * q, f.y - 20 + (ty - f.y + 20) * q - 44 * Math.sin(Math.PI * q)];
+      const coin = f.itemTypeId === ITEM.coin;
+      if (v < 1) {
+        for (let j = 0; j < 12; j++) {
+          const q = Math.max(0, v - j * 0.024);
+          glow(...fly(q), 12 - j * 0.7, 9 - j * 0.6, coin ? "#ffdd67" : "#b3ffef", 0.75 - j * 0.06);
+        }
+        const [cx, cy] = fly(v);
+        glow(cx, cy, 25, 25, coin ? "#ffdc61" : "#efffff", 0.61);
+        this.drawItemIcon(ctx, f.itemTypeId, cx, cy, 1 - 0.72 * v);
+      } else {
+        const g = Math.min(1, (now - f.time - 0.32) / 0.42);
+        for (let j = 0; j < 10; j++) {
+          const r = 12 + 40 * g;
+          const angle = j * 2.4;
+          star(tx + r * Math.cos(angle), ty + r * Math.sin(angle), 5 * (1 - g), coin ? "#ffeb91" : "#befff3");
+        }
+      }
+    }
+  }
+
+  /** ป้ายชื่อและแถบ HP ของผู้เล่น · ยังไม่มีแบบจาก Codex ใช้ตัวอักษรเรียบไว้ก่อน (ภาพชั่วคราว) */
+  private drawNameplate(ctx: CanvasRenderingContext2D, p: WarriorView): void {
+    const x = p.x;
+    const y = p.y - 128;
+    ctx.save();
+    ctx.globalAlpha = p.disconnected ? 0.5 : 1;
+    ctx.font = `600 13px ${NAME_FONT}`;
+    ctx.textAlign = "center";
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 3.5;
+    ctx.strokeStyle = "#1d2420";
+    ctx.fillStyle = p.isSelf ? "#ffe9a8" : "#f4f1e6";
+    const text = `Lv.${p.level} ${p.name}`;
+    ctx.strokeText(text, x, y);
+    ctx.fillText(text, x, y);
+    if (!p.isSelf && p.maxHp > 0) {
+      const w = 46;
+      ctx.fillStyle = "#262231";
+      ctx.fillRect(x - w / 2 - 1, y + 5, w + 2, 6);
+      ctx.fillStyle = "#6fd08c";
+      ctx.fillRect(x - w / 2, y + 6, (w * Math.max(0, p.hp)) / p.maxHp, 4);
+    }
+    ctx.restore();
+  }
+}
+
+function itemLabel(itemTypeId: string, qty: number): string {
+  const name = ITEM_TYPES[itemTypeId]?.name ?? itemTypeId;
+  return qty > 1 ? `${name} ×${qty}` : name;
+}
+

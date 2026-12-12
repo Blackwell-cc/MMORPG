@@ -23,6 +23,7 @@ import {
   type RewardEvent,
 } from "@upclass/shared";
 import { getMove, type MoveDef } from "@upclass/shared/data/moves.ts";
+import { ITEM } from "@upclass/shared/data/items.ts";
 import { GAME_RULES, TUNING } from "../config/tuning.ts";
 import { ActionGate, type ActionPlan } from "../logic/action-gate.ts";
 import { hitKey, rewardKey, SeenOnce } from "../logic/dedupe.ts";
@@ -38,6 +39,7 @@ import type { FieldStateLike, GameLink } from "../net/link.ts";
 import type {
   DropSprite,
   HudView,
+  MinimapDot,
   MonsterSprite,
   PlayerSprite,
   RendererFactory,
@@ -89,7 +91,15 @@ interface PendingPickup {
   dropId: string;
   itemTypeId: string;
   qty: number;
+  /** ตำแหน่งของตอนขอเก็บ ใช้เล่นภาพของลอยเข้าตัวเมื่อเซิร์ฟเวอร์ยืนยัน */
+  x: number;
+  y: number;
 }
+
+/** ชื่อแผนที่บนมินิแมป · ชื่อจากงานแผนที่และเควสของ Codex ยังไม่ใช่ชื่อที่เจ้าของล็อก */
+const MAP_NAME = "ทุ่งใบอ่อน";
+/** จำรหัสท่าย้อนหลังเท่านี้ ใช้หาว่าใครเป็นผู้ตีของแต่ละการโดน */
+const ACTION_ACTORS_MAX = 256;
 
 /** บันทึกการโดนที่ได้จากเซิร์ฟเวอร์ ใช้เทียบกับตัวเลขบนจอ (เกณฑ์ข้อ 2) */
 export interface HitLogEntry {
@@ -144,6 +154,11 @@ export class FieldScene extends Phaser.Scene {
   private readonly rewardsSeen = new SeenOnce(512);
   private readonly pendingAttacks = new PendingRequests<PendingAttack>();
   private readonly pendingPickups = new PendingRequests<PendingPickup>();
+  /** รหัสท่า -> ผู้ทำท่า (รหัสในห้อง) */
+  private readonly actionActors = new Map<string, string>();
+  /** เลเวลล่าสุดที่เห็นของผู้เล่นแต่ละคน ใช้เล่นแสงเลเวลอัปเมื่อสถานะเซิร์ฟเวอร์เพิ่มเลเวล */
+  private readonly levels = new Map<string, number>();
+  private lastMinimapAt = 0;
   private readonly newRequestId = createRequestIdFactory();
   private readonly bag = new Map<string, ItemStack>();
   /** ของที่เพิ่งเก็บสำเร็จ แต่สถานะยังไม่ทันลบออกจากพื้น ไม่ขอเก็บซ้ำ (dropId → หมดอายุเมื่อ) */
@@ -215,7 +230,11 @@ export class FieldScene extends Phaser.Scene {
       l.on("inventory", (e) => this.onInventory(e)),
       l.on("rejected", (e) => this.onRejected(e)),
     );
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.unsubscribe.splice(0).forEach((u) => u()));
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.unsubscribe.splice(0).forEach((u) => u());
+      this.world.destroy?.();
+      this.hud.destroy?.();
+    });
 
     if (import.meta.env.DEV) this.exposeDebug();
     this.link.start();
@@ -223,7 +242,9 @@ export class FieldScene extends Phaser.Scene {
 
   override update(_time: number, delta: number): void {
     const now = performance.now();
-    const state = this.link.state;
+    // Colyseus สร้างวัตถุสถานะก่อนได้ข้อมูลชุดแรก (รายการผู้เล่น/มอน/ของยังไม่มี) รอจนครบก่อนใช้
+    const raw = this.link.state;
+    const state = raw && raw.players && raw.monsters && raw.drops ? raw : undefined;
     const connected = this.link.status === "connected";
     if (state) this.clock.observe(state.serverTime, now);
     // ค่าที่ประมาณได้ช้ากว่าความจริงราวเวลาเดินทางขาเดียว จึงบวกครึ่งรอบไปกลับ
@@ -272,6 +293,7 @@ export class FieldScene extends Phaser.Scene {
       r.sprite.setHp(p.hp, p.maxHp);
       r.sprite.setLabel(p.name, p.level);
       r.sprite.setDisconnected(p.disconnected);
+      this.noteLevel(key, p.level);
     });
     for (const [key, r] of this.others) {
       if (!seen.has(key)) {
@@ -324,7 +346,15 @@ export class FieldScene extends Phaser.Scene {
     s.setHp(mine.hp, mine.maxHp);
     s.setLabel(mine.name, mine.level);
     s.setDisconnected(false);
+    this.noteLevel(sid, mine.level);
     this.followProxy.setPosition(this.predictor.x, this.predictor.y);
+  }
+
+  /** เลเวลในสถานะเซิร์ฟเวอร์เพิ่มขึ้น: เล่นแสงเลเวลอัป (ครั้งแรกที่เห็นไม่เล่น) */
+  private noteLevel(key: string, level: number): void {
+    const before = this.levels.get(key);
+    this.levels.set(key, level);
+    if (before !== undefined && level > before) this.world.playLevelUp?.(key);
   }
 
   private syncMonsters(state: FieldStateLike, now: number): void {
@@ -482,7 +512,8 @@ export class FieldScene extends Phaser.Scene {
     const from = this.selfPos();
     if (!from) return;
     this.selfFacing = q.angle;
-    this.world.playSwing({ ...q.spec, from, angle: q.angle, own: true });
+    const actorId = this.self?.key;
+    this.world.playSwing({ ...q.spec, from, angle: q.angle, own: true, ...(actorId ? { actorId } : {}) });
   }
 
   /** ภาพรอยฟันจากตารางท่า: ระยะไกลสุดของจังหวะในท่า ความกว้างพัดของสกิล */
@@ -518,7 +549,7 @@ export class FieldScene extends Phaser.Scene {
     if (this.pendingPickups.find((p) => p.dropId === dropId)) return; // ขอชิ้นนี้ไปแล้ว รอคำตอบ
     const requestId = this.newRequestId();
     if (!this.link.sendPickup({ requestId, dropId })) return;
-    this.pendingPickups.add(requestId, { dropId, itemTypeId: drop.itemTypeId, qty: drop.qty }, now);
+    this.pendingPickups.add(requestId, { dropId, itemTypeId: drop.itemTypeId, qty: drop.qty, x: drop.x, y: drop.y }, now);
   }
 
   private expirePending(now: number): void {
@@ -531,6 +562,8 @@ export class FieldScene extends Phaser.Scene {
 
   private onAction(e: ActionEvent): void {
     if (!this.actionsSeen.first(e.actionId)) return;
+    this.actionActors.set(e.actionId, e.actorId);
+    if (this.actionActors.size > ACTION_ACTORS_MAX) this.actionActors.delete(this.actionActors.keys().next().value!);
     const own = e.actorId === this.link.sessionId;
     const matched = own && this.pendingAttacks.take(e.requestId) !== undefined;
     if (own && e.actorKind === "player") this.confirmOwnAction(e, matched);
@@ -538,10 +571,20 @@ export class FieldScene extends Phaser.Scene {
     if (e.area) {
       const life = Math.max(0, e.resolvesAt - e.startedAt) + TUNING.telegraphLingerMs + 2000;
       this.telegraphs.set(e.actionId, {
-        handle: this.world.createTelegraph(e.area, { hostile: e.actorKind === "monster" }),
+        handle: this.world.createTelegraph(e.area, { hostile: e.actorKind === "monster", actorId: e.actorId, moveId: e.moveId }),
         startedAt: e.startedAt,
         resolvesAt: e.resolvesAt,
         dieAtLocal: performance.now() + life,
+      });
+    }
+
+    // ท่าของมอนที่ไม่มีวงเตือน (เช่น สไลม์เบียด) ให้ตัววาดเล่นท่าทาง ผลโดนยังมาจาก HitEvent
+    if (e.actorKind === "monster" && !e.area) {
+      this.world.playMonsterMove?.({
+        actorId: e.actorId,
+        moveId: e.moveId,
+        elapsedMs: Math.max(0, this.serverNow - e.startedAt),
+        ...(e.targetId ? { targetId: e.targetId } : {}),
       });
     }
 
@@ -551,12 +594,14 @@ export class FieldScene extends Phaser.Scene {
     if (!from) return;
     const target = e.targetId ? this.entityPos(e.targetId) : undefined;
     const fallback = own ? this.selfFacing : (this.link.state?.players.get(e.actorId)?.facing ?? 0);
-    const angle = target ? aimAngle(from, target, fallback) : e.area && "angle" in e.area ? e.area.angle : fallback;
+    const angle = target
+      ? aimAngle(from, target, fallback)
+      : (e.angle ?? (e.area && "angle" in e.area ? e.area.angle : fallback));
     const move = getMove(e.moveId, e.comboIndex ?? 0);
     if (!move) return;
     const kind: AttackKind = e.moveId === GAME_RULES.skillMoveId ? "skill" : "basic";
     const spec = this.swingSpecFor(move, { kind, comboIndex: kind === "basic" ? (e.comboIndex ?? 0) : null });
-    this.world.playSwing({ ...spec, from, angle, own });
+    this.world.playSwing({ ...spec, from, angle, own, actorId: e.actorId, elapsedMs: Math.max(0, this.serverNow - e.startedAt) });
   }
 
   /** ท่าของเราที่เซิร์ฟเวอร์ประกาศ: จังหวะคอมโบ เวลาจบท่า และคูลดาวน์ที่แท้จริงมาจากตรงนี้ */
@@ -603,7 +648,17 @@ export class FieldScene extends Phaser.Scene {
     });
     if (this.hitLog.length > HIT_LOG_MAX) this.hitLog.shift();
     if (!at) return;
-    this.world.showDamage({ at, amount: e.damage, critical: e.critical, targetKind: e.targetKind, onSelf });
+    const attackerId = this.actionActors.get(e.actionId);
+    this.world.showDamage({
+      at,
+      amount: e.damage,
+      critical: e.critical,
+      targetKind: e.targetKind,
+      onSelf,
+      targetId: e.targetId,
+      killed: e.killed,
+      ...(attackerId ? { attackerId } : {}),
+    });
     if (e.targetKind === "monster") this.monsters.get(e.targetId)?.sprite.flashHit(e.critical);
   }
 
@@ -621,7 +676,11 @@ export class FieldScene extends Phaser.Scene {
     if (r.ok) this.claimedDrops.set(r.dropId, performance.now() + 2000);
     const pending = this.pendingPickups.take(r.requestId);
     if (!pending) return; // คำตอบซ้ำของคำขอเดิม ไม่แจ้งซ้ำ
-    if (r.ok) this.hud.notice(TH.picked(itemName(r.stack?.itemTypeId ?? pending.itemTypeId), pending.qty), "good");
+    if (r.ok) {
+      this.hud.notice(TH.picked(itemName(r.stack?.itemTypeId ?? pending.itemTypeId), pending.qty), "good");
+      const actorId = this.self?.key;
+      if (actorId) this.world.playPickup?.({ at: { x: pending.x, y: pending.y }, itemTypeId: pending.itemTypeId, actorId });
+    }
     else this.hud.notice(r.reason ? TH.pickupFail[r.reason] : rejectText("unknown"), "warn");
   }
 
@@ -686,6 +745,8 @@ export class FieldScene extends Phaser.Scene {
     this.clock.reset();
     this.targetedId = undefined;
     this.pickupCandidate = undefined;
+    this.actionActors.clear();
+    this.levels.clear();
     this.lastReconcileTime = Number.NaN;
   }
 
@@ -698,6 +759,12 @@ export class FieldScene extends Phaser.Scene {
     }
     const left = Math.max(0, this.gate.skillReadyAtServer() - this.serverNow);
     this.hud.setSkillText(left > 0 ? TH.skillWait(formatSeconds(left)) : TH.skillReady, left === 0);
+    this.hud.setCooldown?.("skill1", left, getMove(GAME_RULES.skillMoveId)?.cooldownMs ?? 0);
+    this.hud.setCooldown?.("basic", 0, 0);
+    if (state && now - this.lastMinimapAt >= 200) {
+      this.lastMinimapAt = now;
+      this.updateMinimap(state);
+    }
     if (now - this.lastPerfAt >= 250) {
       this.lastPerfAt = now;
       this.hud.setPerf({
@@ -709,8 +776,38 @@ export class FieldScene extends Phaser.Scene {
     }
   }
 
+  /** มินิแมปจากสถานะเซิร์ฟเวอร์ (ตัวเราใช้ตำแหน่งที่เห็นบนจอ) */
+  private updateMinimap(state: FieldStateLike): void {
+    if (!this.hud.setMinimap) return;
+    const sid = this.link.sessionId;
+    const players: MinimapDot[] = [];
+    state.players.forEach((p, key) => {
+      if (key !== sid && !p.disconnected) players.push({ id: key, x: p.x, y: p.y });
+    });
+    const monsters: MinimapDot[] = [];
+    state.monsters.forEach((m, key) => {
+      if (m.mode !== "dead") monsters.push({ id: key, x: m.x, y: m.y });
+    });
+    const drops: MinimapDot[] = [];
+    state.drops.forEach((d, key) => drops.push({ id: key, x: d.x, y: d.y }));
+    const me = this.selfPos();
+    this.hud.setMinimap({
+      mapId: FIRST_MAP.id,
+      mapName: MAP_NAME,
+      width: FIRST_MAP.width,
+      height: FIRST_MAP.height,
+      ...(me ? { self: me } : {}),
+      players,
+      monsters,
+      drops,
+    });
+  }
+
   private refreshBag(): void {
-    const lines = [...this.bag.values()].map((s) => ({ stackId: s.stackId, name: itemName(s.itemTypeId), qty: s.qty }));
+    let coins = 0;
+    for (const s of this.bag.values()) if (s.itemTypeId === ITEM.coin) coins += s.qty;
+    this.hud.setWallet?.(coins);
+    const lines = [...this.bag.values()].map((s) => ({ stackId: s.stackId, name: itemName(s.itemTypeId), qty: s.qty, itemTypeId: s.itemTypeId }));
     lines.sort((a, b) => a.name.localeCompare(b.name, "th"));
     this.hud.setBag(lines);
   }

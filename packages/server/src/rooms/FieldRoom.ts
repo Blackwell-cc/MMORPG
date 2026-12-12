@@ -428,6 +428,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       rt.skillReadyAt.set(move.moveId, startAt + move.cooldownMs);
       event.moveId = move.moveId;
       event.resolvesAt = startAt + (move.beats[0]?.atMs ?? 0);
+      event.angle = aimAngle;
       move.beats.forEach((beat, hitIndex) =>
         this.pendingHits.push({ at: startAt + beat.atMs, actionId, hitIndex, sessionId: rt.sessionId, move, beat, angle: aimAngle }),
       );

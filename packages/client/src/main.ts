@@ -29,15 +29,18 @@ async function createLink(): Promise<GameLink> {
 
 async function boot(): Promise<void> {
   const link = await createLink();
-  new Phaser.Game({
+  const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent: "game",
-    backgroundColor: "#1d2a1f",
+    // ภาพจริง: โลกวาดบนผืนผ้าใบชั้นล่าง Phaser โปร่งใสวางทับ (ของที่ Phaser วาด เช่น HUD ชั่วคราว อยู่บนสุด)
+    ...(useArt ? { transparent: true } : { backgroundColor: "#1d2a1f" }),
     scale: { mode: Phaser.Scale.RESIZE, width: 1280, height: 720 },
     // คลิกในเกมแล้วหน้าเว็บไม่เลื่อนหรือเลือกข้อความ
     input: { mouse: { preventDefaultDown: true } },
     scene: [new FieldScene(useArt ? { link, createRenderer, preloadRenderer: preloadArt } : { link, createRenderer })],
   });
+  // ตอนพัฒนาเท่านั้น: ให้สคริปต์ทดสอบในเบราว์เซอร์อ่านตำแหน่งในเกมได้ (ไม่มีในไฟล์ที่ build จริง)
+  if (import.meta.env.DEV) Object.assign(window, { __upclassGame: game });
 }
 
 void boot();
