@@ -1,6 +1,15 @@
 // การบันทึกถาวรด้วย SQLite ที่มากับ Node (node:sqlite) เจ้าของไฟล์: ลูกทีม ข
 // node:sqlite ทำงานแบบ synchronous ทุกรายการจึงจบในจังหวะเดียว ไม่มีคำขออื่นแทรกกลางรายการ
 // ไฟล์เดียวใช้ได้กับเซิร์ฟเวอร์ตัวเดียวเท่านั้น หลายเครื่องพร้อมกันต้องรอตัว PostgreSQL (ราววง 4)
+//
+// การรอดิสก์ (13 ธ.ค. 2026): synchronous ทั้งหมด = ทุก COMMIT ที่ต้องรอดิสก์ (fsync) บล็อกเธรดเกมทุกห้องจนดิสก์ตอบ
+// - ตัวละครใหม่ EXP ของ ภารกิจ: รอดิสก์ทุกรายการ (FULL) ตอบผู้เล่นแล้ว = ไฟดับก็ไม่หาย
+// - แมพล่าสุด (setLastMap ตอนเข้าห้อง): ไม่รอดิสก์ (NORMAL เฉพาะรายการนี้) เขียนลง WAL ในแคชของระบบแล้วไปต่อ
+//   ถาวรเมื่อรายการ FULL ถัดไป (fsync ทั้งไฟล์ WAL รวมรายการก่อนหน้า) checkpoint หรือปิดไฟล์
+//   โปรเซสตาย/ถูกฆ่า: ไม่หาย (อยู่ในแคชของระบบแล้ว) · ไฟดับ/Windows ล่มก่อนถาวร: ได้แมพล่าสุดก่อนหน้า
+//   ไม่มีผลกับตัวละครซ้ำ (ทะเบียนห้องอยู่ในหน่วยความจำ เริ่มใหม่ว่าง) และไม่แตะของหรือ EXP (WAL ไม่เสียรูป เสียได้แค่รายการท้าย)
+// - อ่านอย่างเดียว (โหลดตัวละครเดิม กระเป๋า ภารกิจ แมพล่าสุด) ไม่รอดิสก์
+// ที่ยังรอดิสก์บนเธรดเกม: รายการ FULL ข้างบน และ checkpoint อัตโนมัติ (ทุก ~1000 หน้า WAL ทำในรายการที่ข้ามเกณฑ์ รายการไหนก็ได้)
 import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -17,6 +26,11 @@ export interface SqliteBackendOptions {
    *   แต่ไฟดับหรือ Windows ล่มอาจเสียรายการท้าย ๆ
    */
   synchronous?: "full" | "normal";
+  /**
+   * ทดสอบเท่านั้น: เรียกตรงที่ SQLite รอดิสก์จริง (COMMIT ที่เขียนแถวขณะโหมด FULL) พร้อมชื่อรายการ
+   * ใช้จำลองดิสก์ช้าโดยบล็อกเธรดในนี้ · ไม่ใส่ = ไม่ตรวจอะไรเพิ่ม
+   */
+  onDiskFlush?: (operation: string) => void;
 }
 
 /** เปิดไฟล์บันทึก (สร้างโฟลเดอร์และตารางถ้ายังไม่มี) ใช้ ":memory:" สำหรับทดสอบที่ไม่ต้องเก็บถาวร */
@@ -29,6 +43,10 @@ type Row = Record<string, unknown>;
 class SqliteSaveBackend implements SaveBackend {
   readonly #db: DatabaseSync;
   readonly #q: Statements;
+  /** โหมดหลักของไฟล์ (FULL เว้นแต่ตั้ง normal) · setLastMap ลดเป็น NORMAL เฉพาะรายการตัวเอง */
+  readonly #full: boolean;
+  readonly #onDiskFlush: ((operation: string) => void) | undefined;
+  readonly #probe: { changes: Query; synchronous: Query } | undefined;
   #closed = false;
 
   constructor(file: string, options: SqliteBackendOptions) {
@@ -39,6 +57,14 @@ class SqliteSaveBackend implements SaveBackend {
       db.exec(`PRAGMA synchronous = ${options.synchronous === "normal" ? "NORMAL" : "FULL"}`);
       migrate(db);
       this.#q = prepareStatements(db);
+      this.#full = options.synchronous !== "normal";
+      this.#onDiskFlush = options.onDiskFlush;
+      if (options.onDiskFlush) {
+        this.#probe = {
+          changes: db.prepare("SELECT total_changes() AS n") as unknown as Query,
+          synchronous: db.prepare("PRAGMA synchronous") as unknown as Query,
+        };
+      }
     } catch (err) {
       db.close();
       throw err;
@@ -49,7 +75,7 @@ class SqliteSaveBackend implements SaveBackend {
   async loadOrCreatePlayer(playerKey: string, name: string): Promise<PlayerProgress> {
     assertText(playerKey, "playerKey");
     assertText(name, "name");
-    return this.#transaction(() => {
+    return this.#transaction("loadOrCreatePlayer", () => {
       const found = this.#q.playerByKey.get(playerKey);
       if (found) return toProgress(found);
       const playerId = randomUUID();
@@ -72,7 +98,7 @@ class SqliteSaveBackend implements SaveBackend {
     assertInt(expGained, "expGained", 0);
     assertInt(newLevel, "newLevel", 1);
     assertInt(newExp, "newExp", 0);
-    return this.#transaction(() => {
+    return this.#transaction("applyKillReward", () => {
       const before = this.#q.playerById.get(playerId);
       if (!before) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
       const now = Date.now();
@@ -98,7 +124,7 @@ class SqliteSaveBackend implements SaveBackend {
 
   async recordPickupResult(playerId: string, result: PickupResult): Promise<PickupResult> {
     if (result.ok) throw new Error("recordPickupResult ใช้กับผลที่ไม่สำเร็จเท่านั้น ผลสำเร็จต้องผ่าน commitPickup");
-    return this.#transaction(() => {
+    return this.#transaction("recordPickupResult", () => {
       const saved = this.#q.insertPickup.run(
         playerId, result.requestId, result.dropId, null, 0, JSON.stringify(result), Date.now(),
       );
@@ -110,7 +136,7 @@ class SqliteSaveBackend implements SaveBackend {
   async commitPickup(input: PickupCommit, rules: BagRules): Promise<PickupResult> {
     const { requestId, playerId, dropId, itemTypeId, qty } = input;
     assertInt(qty, "qty", 1);
-    return this.#transaction(() => {
+    return this.#transaction("commitPickup", () => {
       const prior = this.#q.pickupById.get(playerId, requestId);
       if (prior) return parseResult(prior);
       if (!this.#q.playerById.get(playerId)) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
@@ -133,13 +159,16 @@ class SqliteSaveBackend implements SaveBackend {
 
   // ---------- แมพล่าสุดและภารกิจ (ฐานข้อมูลรุ่น 2) ----------
 
+  /** ไม่รอดิสก์ (ดูหัวไฟล์) · อ่านค่าใหม่ได้ทันทีจากการเชื่อมต่อเดียวกัน */
   async setLastMap(playerId: string, mapId: string): Promise<void> {
     assertText(playerId, "playerId");
     assertText(mapId, "mapId");
-    this.#transaction(() => {
-      const saved = this.#q.setLastMap.run(mapId, Date.now(), playerId);
-      if (Number(saved.changes) !== 1) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
-    });
+    this.#withoutDiskWait(() =>
+      this.#transaction("setLastMap", () => {
+        const saved = this.#q.setLastMap.run(mapId, Date.now(), playerId);
+        if (Number(saved.changes) !== 1) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
+      }),
+    );
   }
 
   async getLastMap(playerId: string): Promise<string | null> {
@@ -162,7 +191,7 @@ class SqliteSaveBackend implements SaveBackend {
     assertText(questId, "questId");
     assertText(eventId, "eventId");
     assertInt(goal, "goal", 1);
-    return this.#transaction(() => {
+    return this.#transaction("advanceQuest", () => {
       if (!this.#q.playerById.get(playerId)) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
       const now = Date.now();
       this.#q.startQuest.run(playerId, questId, goal, now);
@@ -197,18 +226,37 @@ class SqliteSaveBackend implements SaveBackend {
     return { stackId, itemTypeId, qty };
   }
 
-  /** ทำทั้งก้อนหรือไม่ทำเลย fn ต้องเป็นงาน synchronous ห้ามมี await ข้างใน */
-  #transaction<T>(fn: () => T): T {
+  /** ทำทั้งก้อนหรือไม่ทำเลย fn ต้องเป็นงาน synchronous ห้ามมี await ข้างใน · operation = ชื่อรายการ (ใช้กับ onDiskFlush) */
+  #transaction<T>(operation: string, fn: () => T): T {
     this.#assertOpen();
+    const before = this.#probe ? int(this.#probe.changes.get()!, "n") : 0;
     this.#db.exec("BEGIN IMMEDIATE");
+    let value: T;
     try {
-      const value = fn();
+      value = fn();
       if (value instanceof Promise) throw new Error("งานในรายการฐานข้อมูลต้องเป็น synchronous");
       this.#db.exec("COMMIT");
-      return value;
     } catch (err) {
       if (this.#db.isTransaction) this.#db.exec("ROLLBACK");
       throw err;
+    }
+    // ถามจาก SQLite เอง: รายการนี้เขียนแถวจริงไหม และตอน COMMIT อยู่โหมดที่รอดิสก์ไหม (FULL = 2, EXTRA = 3)
+    if (this.#probe && this.#onDiskFlush) {
+      const wrote = int(this.#probe.changes.get()!, "n") > before;
+      if (wrote && int(this.#probe.synchronous.get()!, "synchronous") >= 2) this.#onDiskFlush(operation);
+    }
+    return value;
+  }
+
+  /** ทำ fn ด้วย synchronous NORMAL (COMMIT ไม่ fsync) แล้วคืนโหมด FULL เสมอ แม้ fn ล้ม */
+  #withoutDiskWait<T>(fn: () => T): T {
+    this.#assertOpen();
+    if (!this.#full) return fn();
+    this.#db.exec("PRAGMA synchronous = NORMAL");
+    try {
+      return fn();
+    } finally {
+      this.#db.exec("PRAGMA synchronous = FULL");
     }
   }
 
