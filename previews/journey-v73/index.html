@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>ก้าวแรกของนักผจญภัย · หมู่บ้านและทุ่งใบอ่อน</title>
+    <link rel="icon" href="/quest-art/guild-crest.png" />
+    <link rel="stylesheet" href="/ui.css" />
+  </head>
+  <body data-mode="boot">
+    <canvas id="world" tabindex="0" aria-label="ฉากสำรวจ ใช้ WASD ลูกศร หรือลากบนพื้นเพื่อเดิน"></canvas>
+    <div id="names"></div>
+    <div id="hud" hidden>
+      <section class="plate" id="info">
+        <img id="badge" alt="" src="/map-art/town-01-badge.png" />
+        <div><small id="area">หมู่บ้านนักผจญภัย</small><strong id="place">กิลด์นักผจญภัย</strong></div>
+      </section>
+      <div id="right">
+        <button id="mini" class="plate" aria-label="เปิดแผนที่ใหญ่">
+          <span
+            ><img alt="" src="/map-art/compass.png" /><span id="mapname">แผนที่หมู่บ้าน</span
+            ><kbd>M</kbd></span
+          >
+          <canvas width="512" height="288" id="radar"></canvas>
+        </button>
+        <div id="trackerHost"></div>
+      </div>
+      <button id="use" class="plate" hidden><kbd>E</kbd><span></span></button>
+      <nav class="plate" id="stops" aria-label="จุดดูตัวอย่าง">
+        <button data-stop="0"><img alt="" /><span></span></button>
+        <button data-stop="1"><img alt="" /><span></span></button>
+        <button data-stop="2"><img alt="" /><span></span></button>
+        <i></i
+        ><button id="restart" aria-label="เริ่มตัวอย่างใหม่" title="เริ่มตัวอย่างใหม่">
+          <svg
+            viewBox="0 0 24 24"
+            width="18"
+            height="18"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M3.5 10a8.5 8.5 0 1 1 1.7 7M3 4v6h6" />
+          </svg>
+        </button>
+      </nav>
+      <div id="hint"><kbd>WASD</kbd> เดิน　<kbd>E</kbd> ใช้งาน　<kbd>H</kbd> ซ่อนแถบ</div>
+    </div>
+    <dialog id="speech" aria-label="บทสนทนา"><div id="mount"></div></dialog>
+    <div id="loading" role="status">
+      <img alt="" src="/quest-art/guild-crest.png" /><b>กำลังเปิดหมู่บ้านนักผจญภัย</b>
+    </div>
+    <script type="module" src="/main.mjs"></script>
+  </body>
+</html>

@@ -1,0 +1,80 @@
+{
+  "browser": "Chrome 159.0.8154.59",
+  "rendering": "Software, DPR 1. Matching PNG crops on solid background. Corners compared to source RGBA.",
+  "cases": [
+    {
+      "width": 1920,
+      "height": 1080,
+      "hostWidth": 294,
+      "v71Matched": [
+        "tracker-start",
+        "board-start",
+        "tracker-done",
+        "board-done"
+      ],
+      "cornerPixelsChanged": 0
+    },
+    {
+      "width": 1366,
+      "height": 768,
+      "hostWidth": 294,
+      "v71Matched": [
+        "tracker-start",
+        "board-start",
+        "tracker-done",
+        "board-done"
+      ],
+      "cornerPixelsChanged": 0
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "hostWidth": 218,
+      "v71Matched": [
+        "board-start",
+        "board-done"
+      ],
+      "cornerPixelsChanged": 0
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "hostWidth": 226,
+      "v71Matched": [
+        "board-start",
+        "board-done"
+      ],
+      "cornerPixelsChanged": 0
+    },
+    {
+      "width": 320,
+      "height": 700,
+      "hostWidth": 226,
+      "v71Matched": [
+        "board-start outside y=69..193 (single-line guild name)",
+        "board-done outside y=69..193 (single-line guild name)"
+      ],
+      "cornerPixelsChanged": 0
+    }
+  ],
+  "hostWidths": [
+    350,
+    246,
+    220,
+    196,
+    184,
+    175,
+    160,
+    145
+  ],
+  "errors": [],
+  "passed": [
+    "Thai text fits",
+    "tracker and API",
+    "status change while open",
+    "Enter, Escape, X and backdrop",
+    "focus restored",
+    "one callback per transition",
+    "no click through"
+  ]
+}

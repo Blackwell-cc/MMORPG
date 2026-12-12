@@ -1,0 +1,209 @@
+/* V71 artwork and type. The parent decides where the tracker sits and when to hide it. */
+.q73-frame, .q73-frame * { box-sizing: border-box; }
+.q73-frame {
+  isolation: isolate;
+  filter: drop-shadow(0 4px 6px #1e120a77);
+}
+.q73-frame > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+}
+.q73-frame [hidden] { display: none !important; }
+.q73-tracker, .q73-heading button {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.q73-tracker:focus-visible, .q73-heading button:focus-visible {
+  outline: 3px solid #ffda80;
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+.q73-tracker:hover, .q73-heading button:hover { filter: brightness(1.09); }
+.q73-tracker:active, .q73-heading button:active { transform: translateY(1px); }
+.q73-status {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #1a5933;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.q73-status img { width: 25px; height: 25px; }
+
+.q73-tracker {
+  position: relative;
+  width: 294px;
+  max-width: 100%;
+  height: 75px;
+  padding: 7px min(6.5%, 15px) 8px;
+  container: q73-tracker / inline-size;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  text-align: left;
+  white-space: nowrap;
+  color: #39291f;
+  font: 500 16px Prompt, Tahoma, sans-serif;
+}
+#q73-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: #164239;
+}
+#q73-title img { width: 23px; height: 23px; }
+#q73-line {
+  font-size: 14px;
+  min-height: 25px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+@container q73-tracker (max-width: 193px) {
+  #q73-title { font-size: min(15px, 8.3cqi); gap: 4px; min-height: 23px; line-height: 1.5; }
+  #q73-title img { width: 19px; height: 19px; }
+  #q73-line { font-size: min(13px, 7.55cqi); }
+  #q73-line .q73-status { gap: 2px; }
+  #q73-line img { width: 18px; height: 18px; }
+}
+@container q73-tracker (max-width: 155px) {
+  #q73-title { font-size: min(14px, 9.6cqi); }
+  #q73-title img { display: none; }
+  #q73-line { font-size: min(12px, 7.75cqi); }
+}
+@container q73-tracker (max-width: 136px) {
+  #q73-line { font-size: min(12px, 8.6cqi); }
+  #q73-line img { display: none; }
+}
+
+dialog.q73-board {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(560px, calc(100vw - 28px));
+  max-width: none;
+  height: 320px;
+  max-height: none;
+  overflow: visible;
+  padding: 7px 20px 0;
+  border: 0;
+  background: transparent;
+  color: #fff2cf;
+  font: 500 16px Prompt, Tahoma, sans-serif;
+}
+.q73-board[open] { display: flex; flex-direction: column; }
+.q73-board::backdrop { background: #11180d65; }
+.q73-heading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  height: 48px;
+  font-weight: 600;
+  font-size: 21px;
+}
+.q73-heading > img { width: 39px; height: 39px; }
+.q73-heading button {
+  position: absolute;
+  right: 39px;
+  top: 14px;
+  display: grid;
+  place-items: center;
+}
+.q73-heading button, .q73-heading button img { width: 32px; height: 32px; }
+.q73-body {
+  position: relative;
+  margin-top: 14px;
+  height: 184px;
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+  color: #39291f;
+}
+.q73-body h3 {
+  margin: 0 0 10px;
+  font-size: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  color: #705231;
+  font-weight: 500;
+  line-height: 24px;
+  /* Let the flanking rules shrink before the Thai guild name wraps at 320px. */
+  white-space: nowrap;
+}
+.q73-body h3::before, .q73-body h3::after { content: ""; width: 68px; height: 1px; background: #be915c; }
+.q73-row {
+  position: relative;
+  font-size: 15px;
+  line-height: 1.4;
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 12px;
+  padding: 7px 16px;
+  filter: drop-shadow(0 2px 1px #3e2a121f);
+}
+.q73-row > img { width: 40px; height: 40px; }
+.q73-row > div { display: flex; flex-direction: column; }
+.q73-row b { font-weight: 600; font-size: 17px; color: #173c36; }
+.q73-row strong { gap: 5px; margin-left: auto; font-size: 16px; color: #205738; }
+/* V71 uses the 25px status height for the desktop stamp. */
+.q73-row strong img { width: 32px; }
+.q73-hall {
+  position: absolute;
+  bottom: 0;
+  height: 78px;
+  left: 50%;
+  transform: translateX(-50%);
+  opacity: .27;
+  mix-blend-mode: multiply;
+  filter: sepia(1);
+}
+.q73-note {
+  position: absolute;
+  bottom: 13px;
+  height: 22px;
+  left: 42px;
+  right: 42px;
+  font-size: 14px;
+  color: #f5e4be;
+  display: flex;
+  justify-content: space-between;
+  white-space: nowrap;
+}
+
+@media (max-width: 670px) {
+  .q73-heading { font-size: 18px; gap: 5px; }
+  .q73-heading > img { width: 30px; height: 30px; }
+  .q73-heading button { right: 28px; top: 18px; }
+  .q73-row { font-size: 13px; gap: 6px; padding-inline: 10px; }
+  .q73-row b { font-size: 14px; }
+  .q73-row > img { display: none; }
+  .q73-row strong { font-size: 13px; gap: 2px; }
+  .q73-row strong img { width: 21px; height: 21px; }
+  .q73-note { font-size: 12px; left: 32px; right: 32px; }
+}
+@media (max-width: 367px) {
+  .q73-heading button, .q73-heading button img { width: 24px; height: 24px; }
+  .q73-row strong { font-size: 12px; }
+  .q73-row b { font-size: 13px; }
+  .q73-note { font-size: 11px; }
+}
+@media (max-height: 550px) {
+  dialog.q73-board { height: 265px; }
+  .q73-body { height: 139px; }
+  .q73-hall { height: 48px; }
+}
