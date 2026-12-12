@@ -1,0 +1,350 @@
+// ห้องเมือง "town-01" (ลานกิลด์ ฉากทดสอบ 1 จอ) · เจ้าของไฟล์: ลูกทีม ข (เพิ่ม 12 ธันวาคม 2026 งานหมู่บ้าน v68)
+// ไม่มีมอน ไม่มีการต่อสู้ เดินด้วยกติกาเดียวกับทุ่ง (moveBody / nearestFree) เซิร์ฟเวอร์ตัดสินทุกอย่าง
+// สถานะใช้ FieldState ชุดเดียวกับทุ่ง (monsters และ drops ว่างเสมอ) เครื่องผู้เล่นจึงอ่านได้ทันที
+// คุยกับ NPC: C2S.interact → ตรวจระยะ TALK_RANGE และชนิด NPC → S2C.interaction หรือ S2C.rejected
+// ภารกิจ: คุยกับเจ้าหน้าที่กิลด์นับ "ก้าวแรกของนักผจญภัย" (บันทึกถาวร ไม่นับซ้ำ) ส่ง S2C.quest เมื่อเปลี่ยน
+// ย้ายแมพ: เดินเข้าวงจุดเชื่อม → S2C.transfer (ตั๋วใช้ครั้งเดียว) · เข้าห้องนี้พร้อมตั๋ว → ยืนที่จุดมาถึง
+
+import { ErrorCode, Room, ServerError, type Client, type Deferred } from "colyseus";
+import {
+  C2S,
+  S2C,
+  SERVER_TICK_MS,
+  type InteractionEvent,
+  type InteractMessage,
+  type InventorySnapshot,
+  type PlayerProgress,
+  type QuestEvent,
+  type RejectedEvent,
+} from "@upclass/shared";
+import { NPC_BY_ID, TALK_RANGE } from "@upclass/shared/data/npcs.ts";
+import { PLAYER } from "@upclass/shared/data/player.ts";
+import { expToNextLevel, playerMaxHp } from "@upclass/shared/data/progression.ts";
+import { questsForTalk, talkEventId } from "@upclass/shared/data/quests.ts";
+import { TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
+import { moveBody, nearestFree } from "@upclass/shared/rules/collision.ts";
+import { clamp, distance, type Point } from "@upclass/shared/rules/geometry.ts";
+import { randomBetween, type Rng } from "@upclass/shared/rules/random.ts";
+import { FieldState, PlayerState } from "../rooms/state.ts";
+import { checkJoinOptions, parseInput } from "../rooms/validate.ts";
+import { getServices } from "../services.ts";
+import { LinkWatcher, placeArrival, readTransferTicket } from "../world/links.ts";
+import { getTransferDesk, type RedeemResult, type TransferDesk } from "../world/transfer-desk.ts";
+import { questSnapshot, recordArrival, worldStore } from "../world/world-services.ts";
+import { currentTownRoomConfig, type TownRoomConfig } from "./config.ts";
+import { parseInteract, requestIdOf } from "./validate.ts";
+
+/** จำคำตอบของ interact ล่าสุดต่อผู้เล่นไม่เกินเท่านี้ (requestId เดิมได้คำตอบเดิม) */
+const ANSWER_MEMORY = 64;
+
+export interface TownAuth {
+  progress: PlayerProgress;
+  /** ตั๋วย้ายแมพจากตัวเลือกตอนเข้าห้อง (ยังไม่ตรวจ) */
+  ticket: string | null;
+}
+
+interface Answer {
+  type: string;
+  payload: InteractionEvent | RejectedEvent;
+}
+
+interface InteractOutcome {
+  answer: Answer;
+  /** ความคืบหน้าภารกิจที่เปลี่ยนจากคำขอนี้ ส่งครั้งเดียวตอนตอบครั้งแรก */
+  quests: QuestEvent | null;
+}
+
+interface TownRuntime {
+  sessionId: string;
+  playerId: string;
+  state: PlayerState;
+  move: Point;
+  reconnection: Deferred<Client> | null;
+  answers: Map<string, Promise<InteractOutcome>>;
+}
+
+export class TownRoom extends Room<{ state: FieldState }> {
+  override state = new FieldState();
+  now = 0;
+  rng: Rng = Math.random;
+  private cfg: TownRoomConfig = currentTownRoomConfig();
+  private desk: TransferDesk = getTransferDesk();
+  private exits!: LinkWatcher;
+  private readonly runtimes = new Map<string, TownRuntime>();
+  /** ทดสอบ/ตรวจ: ผลการใช้ตั๋วครั้งล่าสุดของผู้เล่นแต่ละคน (null = เข้ามาโดยไม่มีตั๋ว) */
+  readonly lastRedeem = new Map<string, RedeemResult | null>();
+
+  override messages = {
+    [C2S.input]: (client: Client, msg: unknown) => this.handleInput(client, msg),
+    [C2S.interact]: (client: Client, msg: unknown) => this.handleInteract(client, msg),
+    // เมืองไม่มีการต่อสู้และไม่มีของบนพื้น ตอบปฏิเสธเพื่อให้เครื่องผู้เล่นรู้ ไม่ปล่อยเงียบ
+    [C2S.attack]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "no-combat"),
+    [C2S.pickup]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "no-combat"),
+  };
+
+  // ---------- วงจรชีวิตห้อง ----------
+
+  override onCreate() {
+    this.cfg = currentTownRoomConfig();
+    this.rng = this.cfg.random;
+    this.desk = getTransferDesk();
+    this.exits = new LinkWatcher(TOWN_MAP_ID, this.cfg.layout, this.desk);
+    this.now = this.readClock();
+    this.state.mapId = TOWN_MAP_ID;
+    this.state.serverTime = this.now;
+    if (!this.cfg.manualClock) this.setFixedTimestep((ctx) => this.step(ctx.dtMs), 1000 / SERVER_TICK_MS);
+  }
+
+  /** ตรวจตัวเลือกและโหลดตัวละครก่อนให้ที่นั่ง (กติกาเดียวกับทุ่ง) ผลเก็บใน client.auth */
+  override async onAuth(_client: Client, options: unknown): Promise<TownAuth> {
+    const check = checkJoinOptions(options);
+    if (!check.ok) throw new ServerError(ErrorCode.AUTH_FAILED, check.reason);
+    const progress = await getServices().save.loadOrCreatePlayer(check.value.playerKey, check.value.name);
+    return { progress, ticket: readTransferTicket(options) };
+  }
+
+  override async onJoin(client: Client) {
+    const { progress, ticket } = client.auth as TownAuth;
+    this.now = this.readClock();
+    const existing = this.runtimeByPlayerId(progress.playerId);
+    let rt: TownRuntime;
+    if (existing) {
+      // ตัวละครเดียวกันอยู่สองที่ในห้องเดียวไม่ได้
+      if (!existing.state.disconnected) throw new ServerError(ErrorCode.APPLICATION_ERROR, "already-playing");
+      // หลุดแล้วเปิดหน้าใหม่ภายในเวลารอ: รับตำแหน่งเดิม ไม่ใช้ตั๋ว (ตั๋วยังอยู่ให้ใช้ที่อื่นได้)
+      rt = this.takeOver(existing, client.sessionId);
+    } else {
+      rt = this.createRuntime(client.sessionId, progress, ticket);
+    }
+    this.runtimes.set(rt.sessionId, rt);
+    this.state.players.set(rt.sessionId, rt.state);
+    if (!existing) this.exits.arm(rt.playerId, rt.state);
+    await this.sendInventory(client, rt.playerId);
+    await this.sendQuests(client, rt.playerId);
+    if (!existing) await recordArrival(rt.playerId, TOWN_MAP_ID);
+  }
+
+  override onDrop(client: Client) {
+    const rt = this.runtimes.get(client.sessionId);
+    if (!rt) return;
+    rt.state.disconnected = true;
+    rt.move = { x: 0, y: 0 };
+    const reconnection = this.allowReconnection(client, this.cfg.reconnectWindowSeconds);
+    // ห้องกำลังปิด: promise ล้มทันที ต้องรับไว้ (เหมือนทุ่ง)
+    reconnection.catch(() => {});
+    rt.reconnection = reconnection;
+  }
+
+  override async onReconnect(client: Client) {
+    const rt = this.runtimes.get(client.sessionId);
+    if (!rt) return;
+    rt.state.disconnected = false;
+    rt.reconnection = null;
+    // หลุดตอนได้ตั๋วพอดี: ส่งตั๋วเดิมซ้ำ (ยังไม่หมดอายุ)
+    const pending = this.exits.pendingTransfer(rt.playerId, this.readClock());
+    if (pending) client.send(S2C.transfer, pending);
+    await this.sendInventory(client, rt.playerId);
+    await this.sendQuests(client, rt.playerId);
+  }
+
+  override onLeave(client: Client) {
+    const rt = this.runtimes.get(client.sessionId);
+    if (!rt) return;
+    this.removeRuntime(rt);
+  }
+
+  /** ทดสอบเท่านั้น: เดินเวลาทีละ SERVER_TICK_MS เมื่อตั้ง manualClock */
+  advance(ms: number) {
+    const clock = this.cfg.manualClock;
+    if (!clock) throw new Error("advance() ใช้ได้เมื่อตั้ง manualClock เท่านั้น");
+    const steps = Math.max(1, Math.round(ms / SERVER_TICK_MS));
+    for (let i = 0; i < steps; i++) {
+      clock.t += SERVER_TICK_MS;
+      this.step(SERVER_TICK_MS);
+    }
+  }
+
+  // ---------- ผู้เล่นเข้า ออก ----------
+
+  private readClock(): number {
+    return this.cfg.manualClock ? this.cfg.manualClock.t : Date.now();
+  }
+
+  private spawnPoint(): Point {
+    const { layout, collision, playerSpawnJitter: j } = this.cfg;
+    const r = PLAYER.bodyRadius;
+    const x = clamp(layout.spawn.x + randomBetween(this.rng, -j, j), r, collision.width - r);
+    const y = clamp(layout.spawn.y + randomBetween(this.rng, -j, j), r, collision.height - r);
+    return nearestFree(collision, x, y, r);
+  }
+
+  private createRuntime(sessionId: string, progress: PlayerProgress, ticket: string | null): TownRuntime {
+    const st = new PlayerState();
+    st.id = progress.playerId;
+    st.name = progress.name;
+    st.level = progress.level;
+    st.exp = progress.exp;
+    st.expToNext = expToNextLevel(progress.level);
+    st.maxHp = playerMaxHp(progress.level);
+    st.hp = st.maxHp;
+    const arrival = placeArrival({
+      ticketId: ticket,
+      playerId: progress.playerId,
+      mapId: TOWN_MAP_ID,
+      now: this.now,
+      world: this.cfg.collision,
+      radius: PLAYER.bodyRadius,
+      desk: this.desk,
+    });
+    this.lastRedeem.set(progress.playerId, arrival.result);
+    const at = arrival.at ?? this.spawnPoint();
+    st.x = at.x;
+    st.y = at.y;
+    return { sessionId, playerId: progress.playerId, state: st, move: { x: 0, y: 0 }, reconnection: null, answers: new Map() };
+  }
+
+  private takeOver(old: TownRuntime, sessionId: string): TownRuntime {
+    const st = new PlayerState();
+    const o = old.state;
+    st.id = o.id;
+    st.name = o.name;
+    st.x = o.x;
+    st.y = o.y;
+    st.facing = o.facing;
+    st.hp = o.hp;
+    st.maxHp = o.maxHp;
+    st.level = o.level;
+    st.exp = o.exp;
+    st.expToNext = o.expToNext;
+    const pending = old.reconnection;
+    this.runtimes.delete(old.sessionId);
+    this.state.players.delete(old.sessionId);
+    pending?.reject(new Error("taken-over"));
+    return { ...old, sessionId, state: st, move: { x: 0, y: 0 }, reconnection: null };
+  }
+
+  private removeRuntime(rt: TownRuntime) {
+    this.runtimes.delete(rt.sessionId);
+    this.state.players.delete(rt.sessionId);
+    this.exits.forget(rt.playerId);
+  }
+
+  private runtimeByPlayerId(playerId: string): TownRuntime | undefined {
+    for (const rt of this.runtimes.values()) if (rt.playerId === playerId) return rt;
+    return undefined;
+  }
+
+  private async sendInventory(client: Client, playerId: string) {
+    try {
+      const stacks = await getServices().save.getInventory(playerId);
+      client.send(S2C.inventory, { stacks } satisfies InventorySnapshot);
+    } catch (err) {
+      console.error("[TownRoom] อ่านกระเป๋าไม่สำเร็จ", err);
+    }
+  }
+
+  private async sendQuests(client: Client, playerId: string) {
+    try {
+      client.send(S2C.quest, await questSnapshot(playerId));
+    } catch (err) {
+      console.error("[TownRoom] อ่านภารกิจไม่สำเร็จ", err);
+    }
+  }
+
+  private reject(client: Client, requestId: string | undefined, reason: string) {
+    client.send(S2C.rejected, rejection(requestId, reason));
+  }
+
+  // ---------- ข้อความจากเครื่องผู้เล่น ----------
+
+  private handleInput(client: Client, raw: unknown) {
+    const rt = this.runtimes.get(client.sessionId);
+    const msg = parseInput(raw);
+    if (!rt || !msg || rt.state.disconnected) return;
+    rt.move = { x: msg.moveX, y: msg.moveY };
+  }
+
+  private async handleInteract(client: Client, raw: unknown) {
+    const rt = this.runtimes.get(client.sessionId);
+    if (!rt) return;
+    const msg = parseInteract(raw);
+    if (!msg) return this.reject(client, requestIdOf(raw), "bad-request");
+    const first = !rt.answers.has(msg.requestId);
+    if (first) {
+      rt.answers.set(msg.requestId, this.answerInteract(rt, msg));
+      if (rt.answers.size > ANSWER_MEMORY) rt.answers.delete(rt.answers.keys().next().value!);
+    }
+    const outcome = await rt.answers.get(msg.requestId)!;
+    client.send(outcome.answer.type, outcome.answer.payload);
+    if (first && outcome.quests) client.send(S2C.quest, outcome.quests);
+  }
+
+  /** ตัดสินคำขอคุยครั้งแรกของ requestId นี้ ตำแหน่งที่ใช้คือตำแหน่งบนเซิร์ฟเวอร์ตอนได้รับคำขอ */
+  private async answerInteract(rt: TownRuntime, msg: InteractMessage): Promise<InteractOutcome> {
+    const npc = NPC_BY_ID.get(msg.targetId);
+    const refuse = (reason: string): InteractOutcome => ({
+      answer: { type: S2C.rejected, payload: rejection(msg.requestId, reason) },
+      quests: null,
+    });
+    if (!npc || npc.mapId !== TOWN_MAP_ID) return refuse("unknown-target");
+    if (npc.role === "ambient") return refuse("not-interactive");
+    if (distance(rt.state, npc) > TALK_RANGE) return refuse("too-far");
+
+    const event: InteractionEvent = { requestId: msg.requestId, targetId: npc.id, kind: npc.role, lines: [...npc.lines] };
+    let quests: QuestEvent | null = null;
+    if (npc.role === "talk") {
+      try {
+        let changed = false;
+        for (const quest of questsForTalk(npc.id)) {
+          const r = await worldStore().advanceQuest({
+            playerId: rt.playerId,
+            questId: quest.id,
+            eventId: talkEventId(npc.id),
+            goal: quest.goal,
+          });
+          changed ||= r.changed;
+        }
+        if (changed) quests = await questSnapshot(rt.playerId);
+      } catch (err) {
+        // บันทึกภารกิจไม่สำเร็จ: ยังคุยได้ ภารกิจไม่นับ คุยครั้งหน้า (requestId ใหม่) ลองนับใหม่
+        console.error("[TownRoom] บันทึกภารกิจไม่สำเร็จ", err);
+      }
+    }
+    return { answer: { type: S2C.interaction, payload: event }, quests };
+  }
+
+  // ---------- รอบเวลาของห้อง ----------
+
+  private step(dtMs: number) {
+    this.now = this.readClock();
+    this.state.serverTime = this.now;
+    const dt = dtMs / 1000;
+    for (const rt of this.runtimes.values()) this.updatePlayer(rt, dt);
+  }
+
+  private updatePlayer(rt: TownRuntime, dt: number) {
+    const p = rt.state;
+    if (p.disconnected) return;
+    // ได้ตั๋วแล้ว: ยืนรอเปลี่ยนห้อง ไม่เดินออกจากวงจุดเชื่อม
+    if (this.exits.isFrozen(rt.playerId, this.now)) return;
+    const len = Math.hypot(rt.move.x, rt.move.y);
+    if (len > 0) {
+      const speed = PLAYER.walkSpeed;
+      const next = moveBody(this.cfg.collision, p.x, p.y, (rt.move.x / len) * speed * dt, (rt.move.y / len) * speed * dt, PLAYER.bodyRadius);
+      p.x = next.x;
+      p.y = next.y;
+      p.facing = Math.atan2(rt.move.y, rt.move.x);
+    }
+    const transfer = this.exits.update(rt.playerId, p, this.now);
+    if (transfer) {
+      rt.move = { x: 0, y: 0 };
+      this.clients.getById(rt.sessionId)?.send(S2C.transfer, transfer);
+    }
+  }
+}
+
+function rejection(requestId: string | undefined, reason: string): RejectedEvent {
+  const event: RejectedEvent = { reason };
+  if (requestId !== undefined) event.requestId = requestId;
+  return event;
+}

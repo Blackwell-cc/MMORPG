@@ -1,0 +1,277 @@
+{
+  "id": "village-plaza-v68",
+  "status": "reference-only",
+  "sourceCommit": "661a41f51f87719e963347c844d32a03b8d33dbf",
+  "source": "ImageGen village and NPC artwork, project Warrior V8, layout from render.cjs",
+  "reference": "plaza.png",
+  "background": "square.png",
+  "units": "screen px from top left at reference viewport, not world coordinates",
+  "viewport": [
+    1920,
+    1080
+  ],
+  "visibleHeight": 125,
+  "anchor": "bottom center of trimmed alpha bounds, alpha > 32",
+  "shadow": "separate",
+  "atlas": {
+    "file": "cast.png",
+    "size": [
+      1536,
+      1024
+    ],
+    "cell": [
+      384,
+      512
+    ],
+    "columns": 4,
+    "rows": 2,
+    "rectFormat": "x y width height in source pixels",
+    "sprites": [
+      {
+        "id": "guild-clerk",
+        "rect": [
+          73,
+          16,
+          275,
+          474
+        ]
+      },
+      {
+        "id": "smith",
+        "rect": [
+          438,
+          16,
+          293,
+          474
+        ]
+      },
+      {
+        "id": "potion-seller",
+        "rect": [
+          819,
+          10,
+          290,
+          479
+        ]
+      },
+      {
+        "id": "gate-guard",
+        "rect": [
+          1175,
+          17,
+          303,
+          472
+        ]
+      },
+      {
+        "id": "healer",
+        "rect": [
+          53,
+          527,
+          308,
+          473
+        ]
+      },
+      {
+        "id": "merchant",
+        "rect": [
+          426,
+          523,
+          285,
+          478
+        ]
+      },
+      {
+        "id": "traveler",
+        "rect": [
+          811,
+          520,
+          277,
+          481
+        ]
+      },
+      {
+        "id": "hunter",
+        "rect": [
+          1178,
+          517,
+          315,
+          484
+        ]
+      }
+    ]
+  },
+  "actors": [
+    {
+      "sprite": "gate-guard",
+      "foot": [
+        776,
+        335
+      ],
+      "flipX": false,
+      "role": "ambient"
+    },
+    {
+      "sprite": "gate-guard",
+      "foot": [
+        1143,
+        335
+      ],
+      "flipX": true,
+      "role": "ambient"
+    },
+    {
+      "sprite": "guild-clerk",
+      "foot": [
+        1175,
+        525
+      ],
+      "flipX": true,
+      "role": "talk"
+    },
+    {
+      "sprite": "hunter",
+      "foot": [
+        307,
+        495
+      ],
+      "flipX": false,
+      "role": "ambient"
+    },
+    {
+      "sprite": "traveler",
+      "foot": [
+        399,
+        524
+      ],
+      "flipX": true,
+      "role": "ambient"
+    },
+    {
+      "sprite": "merchant",
+      "foot": [
+        569,
+        472
+      ],
+      "flipX": true,
+      "role": "ambient"
+    },
+    {
+      "sprite": "potion-seller",
+      "foot": [
+        1458,
+        474
+      ],
+      "flipX": true,
+      "role": "ambient"
+    },
+    {
+      "sprite": "healer",
+      "foot": [
+        1345,
+        514
+      ],
+      "flipX": false,
+      "role": "ambient"
+    },
+    {
+      "sprite": "merchant",
+      "foot": [
+        1540,
+        514
+      ],
+      "flipX": true,
+      "role": "ambient"
+    },
+    {
+      "sprite": "warrior-v8-idle",
+      "foot": [
+        950,
+        579
+      ],
+      "flipX": false,
+      "role": "player"
+    },
+    {
+      "sprite": "traveler",
+      "foot": [
+        609,
+        746
+      ],
+      "flipX": false,
+      "role": "ambient"
+    },
+    {
+      "sprite": "hunter",
+      "foot": [
+        717,
+        778
+      ],
+      "flipX": true,
+      "role": "ambient"
+    },
+    {
+      "sprite": "smith",
+      "foot": [
+        1320,
+        791
+      ],
+      "flipX": true,
+      "role": "ambient"
+    },
+    {
+      "sprite": "merchant",
+      "foot": [
+        1218,
+        760
+      ],
+      "flipX": false,
+      "role": "ambient"
+    },
+    {
+      "sprite": "hunter",
+      "foot": [
+        1418,
+        755
+      ],
+      "flipX": true,
+      "role": "ambient"
+    },
+    {
+      "sprite": "healer",
+      "foot": [
+        260,
+        768
+      ],
+      "flipX": false,
+      "role": "ambient"
+    },
+    {
+      "sprite": "merchant",
+      "foot": [
+        351,
+        734
+      ],
+      "flipX": true,
+      "role": "ambient"
+    }
+  ],
+  "markers": [
+    {
+      "id": "quest-board",
+      "kind": "interact",
+      "labelBottomCenter": [
+        491,
+        241
+      ]
+    },
+    {
+      "id": "guild-clerk",
+      "kind": "talk",
+      "labelBottomCenter": [
+        1175,
+        386
+      ]
+    }
+  ]
+}

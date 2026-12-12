@@ -45,18 +45,49 @@ const MIGRATIONS: readonly string[] = [
     CHECK ((ok = 1) = (claimed_drop_id IS NOT NULL))
   ) STRICT;
   `,
+  // รุ่น 2 (12 ธ.ค. งานหมู่บ้าน v68): แมพล่าสุดของผู้เล่น และภารกิจ · เพิ่มอย่างเดียว ข้อมูลเดิมอยู่ครบ
+  // ยังไม่เก็บตำแหน่ง x, y (เข้าเกมใหม่เกิดที่จุดเกิดของแมพเสมอ จึงไม่มีทางเกิดในต้นไม้หรือน้ำเมื่อผังเปลี่ยน)
+  `
+  ALTER TABLE players ADD COLUMN last_map_id TEXT;
+
+  CREATE TABLE quest_progress (
+    player_id    TEXT NOT NULL REFERENCES players (player_id),
+    quest_id     TEXT NOT NULL,
+    progress     INTEGER NOT NULL CHECK (progress >= 0),
+    goal         INTEGER NOT NULL CHECK (goal >= 1),
+    completed_at INTEGER,
+    updated_at   INTEGER NOT NULL,
+    PRIMARY KEY (player_id, quest_id),
+    CHECK (progress <= goal),
+    CHECK ((completed_at IS NOT NULL) = (progress >= goal))
+  ) STRICT;
+
+  -- เหตุการณ์ที่นับไปแล้ว: เหตุการณ์เดียวกันของภารกิจเดียวกันนับได้ครั้งเดียว กันซ้ำถึงระดับฐานข้อมูล
+  CREATE TABLE quest_events (
+    player_id  TEXT NOT NULL,
+    quest_id   TEXT NOT NULL,
+    event_id   TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (player_id, quest_id, event_id),
+    FOREIGN KEY (player_id, quest_id) REFERENCES quest_progress (player_id, quest_id)
+  ) STRICT;
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;
 
-/** สร้างหรืออัปเดตตารางให้เป็นรุ่นล่าสุด แต่ละรุ่นทำในรายการเดียว พังกลางทางแล้วย้อนกลับ */
-export function migrate(db: DatabaseSync): void {
+/**
+ * สร้างหรืออัปเดตตารางให้เป็นรุ่นล่าสุด แต่ละรุ่นทำในรายการเดียว พังกลางทางแล้วย้อนกลับ
+ * upTo ใช้ในทดสอบเท่านั้น (สร้างไฟล์รุ่นเก่าเพื่อทดสอบการอัปเดต)
+ */
+export function migrate(db: DatabaseSync, upTo: number = SCHEMA_VERSION): void {
   const row = db.prepare("PRAGMA user_version").get() as { user_version: number } | undefined;
   const current = row?.user_version ?? 0;
   if (current > SCHEMA_VERSION) {
     throw new Error(`ไฟล์บันทึกเป็นรุ่น ${current} ใหม่กว่าโค้ดนี้ (รุ่น ${SCHEMA_VERSION}) ห้ามเปิดด้วยโค้ดเก่า`);
   }
-  for (let version = current; version < SCHEMA_VERSION; version++) {
+  if (!Number.isSafeInteger(upTo) || upTo < 0 || upTo > SCHEMA_VERSION) throw new RangeError(`upTo ต้องอยู่ระหว่าง 0 ถึง ${SCHEMA_VERSION}`);
+  for (let version = current; version < upTo; version++) {
     db.exec("BEGIN IMMEDIATE");
     try {
       db.exec(MIGRATIONS[version]!);
