@@ -1,0 +1,3 @@
+คัดจาก Codex previews/main-town/village/scale/ ที่ commit bf304f10952b4b198b31556c39d47432b9974c5b
+ด้วย tools/sync-village-v68.mjs · 3 ไฟล์ · 6.2 MB
+ดูที่มาและสิทธิ์ภาพใน coord/visual-handoff-v68.md บนสาขา codex/village-handoff-v68
