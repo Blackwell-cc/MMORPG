@@ -1,0 +1,24 @@
+{
+  "map": "meadow-01",
+  "worldSize": [
+    7680,
+    4320
+  ],
+  "props": 943,
+  "colliders": 1186,
+  "tiles": 48,
+  "accessiblePercent": {
+    "0": 88.99735062210648,
+    "16": 81.8656925154321,
+    "22": 78.87506630979938
+  },
+  "spawnClearance": 275.4995726492605,
+  "routeClearanceLowerBound": 52.31847252330316,
+  "landmarksReached": 11,
+  "sharedCollision": {
+    "commit": "cd7a2793d3be71b7f224066b9b45ff5e8c4bea5b",
+    "crossingsChecked": 12,
+    "pathsEachRadius": 17,
+    "blockedStreamSamples": 12
+  }
+}
