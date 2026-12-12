@@ -161,6 +161,8 @@ export class ArtHud implements HudView {
   /** ตัวติดตามภารกิจ (กรอบติดตามเควสของแบบ A) อยู่ใต้มินิแมป เหนือกระเป๋า */
   private readonly questCard: HTMLDivElement;
   private questKey = "";
+  /** false = ในเมือง ช่องลัดโจมตีซ่อนอยู่ */
+  private combat = true;
   private readonly noticeBox: HTMLDivElement;
   private readonly overlay: HTMLDivElement;
   private readonly overlayText: HTMLDivElement;
@@ -327,6 +329,15 @@ export class ArtHud implements HudView {
     this.miniDirty = true;
   }
 
+  setCombatAvailable(available: boolean): void {
+    if (available === this.combat) return;
+    this.combat = available;
+    this.hotbar.el.hidden = !available;
+    this.tip.hidden = true;
+    // คำแนะนำปุ่มเลื่อนลงไปแทนที่ช่องลัด
+    this.lastW = 0;
+  }
+
   setQuests(lines: QuestLine[]): void {
     const key = JSON.stringify(lines.map((l) => [l.questId, l.progress, l.goal, l.completed]));
     if (key === this.questKey) return;
@@ -428,7 +439,7 @@ export class ArtHud implements HudView {
     }
     this.noticeBox.style.top = `${m + Math.round(40 * s.css)}px`;
     const hotbarTop = (HOTBAR_ANCHOR.y - SLOT.shellTop) * s.canvas;
-    this.help.style.bottom = `${Math.round(m + hotbarTop + 8 * s.css)}px`;
+    this.help.style.bottom = `${Math.round(m + (this.combat ? hotbarTop : 0) + 8 * s.css)}px`;
     this.perf.style.right = `${m}px`;
     this.perf.style.bottom = `${Math.round(m * 0.5)}px`;
   }

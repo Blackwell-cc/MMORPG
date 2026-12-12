@@ -43,7 +43,7 @@ import { LocalPredictor } from "../logic/prediction.ts";
 import { createRequestIdFactory, PendingRequests } from "../logic/requests.ts";
 import { ServerClock, telegraphProgress } from "../logic/server-clock.ts";
 import { aimAngle, pickNearestDrop, pickNearestTarget, type TargetCandidate } from "../logic/targeting.ts";
-import { formatSeconds, itemName, rejectText, TH, type LinkStatus } from "../logic/text-th.ts";
+import { formatSeconds, itemName, QUIET_REJECTS, rejectText, TH, type LinkStatus } from "../logic/text-th.ts";
 import { worldMapMarkers } from "../logic/world-map.ts";
 import { isTownMap, nearestInteractable, newlyCompleted, npcAt, questLines, townNpcs, withinTalkRange, type TrackerLine } from "../logic/town.ts";
 import { QuestBoard, TalkDialog, TransferScreen } from "../ui/town-panels.ts";
@@ -228,11 +228,13 @@ export class FieldScene extends Phaser.Scene {
   private transferScreen: TransferScreen | undefined;
   /** แมพปลายทางระหว่างย้ายแมพ (จอเปลี่ยนแมพแสดงอยู่) */
   private transferTo: string | undefined;
+  /** ได้ห้องใหม่แล้วหลังได้ตั๋ว (ห้องปลายทาง หรือห้องที่เซิร์ฟเวอร์พาไปแทน) */
+  private transferJoined = false;
   private trackerLines: TrackerLine[] = [];
   private readonly pendingInteracts = new PendingRequests<{ npcId: string }>();
   /** ทดสอบ: ผลการคุยที่ได้จากเซิร์ฟเวอร์ และตั๋วย้ายแมพที่ได้รับ */
   readonly interactLog: Array<{ at: number; requestId: string; npcId: string; ok: boolean; kind?: string; reason?: string }> = [];
-  readonly transferLog: Array<{ at: number; from: string; to: string; roomName: string; linkId: string; arrivedAt?: number }> = [];
+  readonly transferLog: Array<{ at: number; from: string; to: string; roomName: string; linkId: string; arrivedAt?: number; arrivedMap?: string }> = [];
   private readonly questLog: Array<{ at: number; quests: TrackerLine[] }> = [];
 
   /** ใช้ตรวจเกณฑ์ข้อ 2 และ 9 ผ่านหน้าต่าง DevTools */
@@ -380,6 +382,7 @@ export class FieldScene extends Phaser.Scene {
     this.board?.close();
     const help = this.town ? TH.helpTown : TH.help;
     this.hud.setHelp(this.link.isFake ? `${help}\n${TH.helpFake}` : help);
+    this.hud.setCombatAvailable?.(!this.town);
   }
 
   /** เก็บเวลาเฟรม และอัปเดตกล่อง ?fps=1 ทุกครึ่งวินาที */
@@ -673,6 +676,7 @@ export class FieldScene extends Phaser.Scene {
   /** ได้ตั๋วย้ายแมพ: link ออกห้องเดิมแล้วเข้าห้องใหม่เอง ฉากแสดงจอเปลี่ยนแมพจนตัวเราโผล่ในแมพใหม่ */
   private onTransfer(e: TransferEvent): void {
     this.transferTo = e.toMapId;
+    this.transferJoined = false;
     this.transferLog.push({ at: performance.now(), from: e.fromMapId, to: e.toMapId, roomName: e.roomName, linkId: e.linkId });
     if (this.transferLog.length > 20) this.transferLog.shift();
     this.talk?.close();
@@ -681,14 +685,20 @@ export class FieldScene extends Phaser.Scene {
     this.transferScreen?.show(mapNameOf(e.toMapId));
   }
 
-  /** ถึงแมพใหม่แล้ว (ห้องใหม่ส่งตัวเรามา) จางจอเปลี่ยนแมพออก */
+  /**
+   * ถึงแมพใหม่แล้ว (เข้าห้องใหม่และห้องส่งตัวเรามา) จางจอเปลี่ยนแมพออก
+   * ไม่ผูกกับแมพปลายทางในตั๋ว: ถ้าเซิร์ฟเวอร์พาไปห้องอื่นแทน (JOIN_REDIRECT_CODE) ก็บอกชื่อแมพที่ถึงจริง
+   */
   private checkArrival(connected: boolean, state: FieldStateLike | undefined): void {
-    const to = this.transferTo;
-    if (!to || !connected || !state || state.mapId !== to || !this.self) return;
+    if (!this.transferTo || !this.transferJoined || !connected || !state?.mapId || !this.self) return;
     this.transferTo = undefined;
-    this.transferScreen?.arrive(mapNameOf(to));
+    this.transferJoined = false;
+    this.transferScreen?.arrive(mapNameOf(state.mapId));
     const last = this.transferLog[this.transferLog.length - 1];
-    if (last && last.arrivedAt === undefined) last.arrivedAt = performance.now();
+    if (last && last.arrivedAt === undefined) {
+      last.arrivedAt = performance.now();
+      last.arrivedMap = state.mapId;
+    }
   }
 
   private *targetCandidates(): Generator<TargetCandidate> {
@@ -938,17 +948,20 @@ export class FieldScene extends Phaser.Scene {
     const talk = e.requestId ? this.pendingInteracts.take(e.requestId) : undefined;
     if (talk) {
       this.interactLog.push({ at: performance.now(), requestId: e.requestId!, npcId: talk.npcId, ok: false, reason: e.reason });
+      if (QUIET_REJECTS.has(e.reason)) return;
       this.hud.notice(e.reason === "too-far" ? TH.town.tooFar : rejectText(e.reason), "warn");
       return;
     }
     if (e.requestId && this.pendingAttacks.take(e.requestId)) this.forgetAttack(e.requestId);
     this.pendingPickups.take(e.requestId);
+    // ถือตั๋วย้ายแมพอยู่ (REJECT_TRANSFERRING): จอเปลี่ยนแมพบอกแล้ว ไม่ขึ้นเป็นข้อผิดพลาด
+    if (QUIET_REJECTS.has(e.reason)) return;
     this.hud.notice(rejectText(e.reason), "warn");
   }
 
   private onStatus(status: LinkStatus, detail?: string): void {
     const text = status === "reconnecting" && detail ? detail : TH.status[status];
-    const hint = status === "offline" ? detail : undefined;
+    const hint = status === "offline" || status === "moved" ? detail : undefined;
     this.hud.setConnection(status, text, hint);
     if (status === "connected") {
       if (this.wasDisconnected) this.hud.notice(TH.status.backOnline, "good");
@@ -972,6 +985,7 @@ export class FieldScene extends Phaser.Scene {
 
   /** ได้ห้องใหม่: ล้างภาพทั้งหมด แล้วให้เฟรมถัดไปสร้างใหม่จากสถานะใหม่ */
   private onRoomChanged(): void {
+    if (this.transferTo) this.transferJoined = true;
     this.clearWorld();
     this.link.sendInput(this.moves.force(this.moves.current));
   }

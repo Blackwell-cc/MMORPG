@@ -3,7 +3,7 @@
 // ภาพแผนที่คือ minimap.png ของแมพ (ทั้งแมพ อัตราส่วนเดียวกับโลก) ป้ายและจุดวางเป็นร้อยละของแมพ ภาพไม่ยืด
 import { ensureHudStyle } from "../art/hud/assets.ts";
 import { TH } from "../logic/text-th.ts";
-import { fitWorldMap, mapPercent, type WorldMapMarker } from "../logic/world-map.ts";
+import { fitWorldMap, labelsUnderMarks, mapPercent, type WorldMapMarker } from "../logic/world-map.ts";
 
 export interface WorldMapView {
   mapId: string;
@@ -34,6 +34,8 @@ export class WorldMap {
   private readonly dots: HTMLDivElement;
   private readonly selfMark: HTMLDivElement;
   private readonly otherMarks = new Map<string, HTMLDivElement>();
+  /** ตำแหน่งป้ายแต่ละอัน (ร้อยละ) ไว้หาว่าจุดผู้เล่นทับป้ายไหน */
+  private labelSpots: Array<{ node: HTMLDivElement; left: number; top: number; below: boolean }> = [];
   private view?: WorldMapView;
   private viewKey = "";
   private facing: 1 | -1 = 1;
@@ -133,16 +135,22 @@ export class WorldMap {
         this.otherMarks.delete(id);
       }
     }
+    // จุดผู้เล่นทับป้าย (เช่นยืนที่จุดเกิด "ลานใบอ่อน"): ยกป้ายขึ้นพร้อมพื้นเข้ม ลูกศรยังอยู่ที่หมุด
+    const marks = [...(self ? [mapPercent(self, world)] : []), ...others.map((o) => mapPercent(o, world))];
+    const size = { width: this.port.clientWidth, height: this.port.clientHeight };
+    const under = labelsUnderMarks(this.labelSpots, marks, size);
+    this.labelSpots.forEach((s, i) => s.node.classList.toggle("dodge", under[i] === true));
   }
 
   /** ข้อมูลไว้ให้สคริปต์ทดสอบอ่าน (ตอนพัฒนา) */
-  debug(): { open: boolean; labels: string[]; exits: string[]; others: number; self?: { left: number; top: number }; size: { width: number; height: number } } {
+  debug(): { open: boolean; labels: string[]; dodged: string[]; exits: string[]; others: number; self?: { left: number; top: number }; size: { width: number; height: number } } {
     const box = this.port.getBoundingClientRect();
     const left = parseFloat(this.selfMark.style.left);
     const top = parseFloat(this.selfMark.style.top);
     return {
       open: this.isOpen,
       labels: [...this.labels.querySelectorAll(".wmap-name")].map((n) => n.textContent ?? ""),
+      dodged: [...this.labels.querySelectorAll(".wmap-label.dodge .wmap-name")].map((n) => n.textContent ?? ""),
       exits: [...this.labels.querySelectorAll(".wmap-label.exit .wmap-name")].map((n) => n.textContent ?? ""),
       others: this.otherMarks.size,
       ...(this.selfMark.hidden ? {} : { self: { left, top } }),
@@ -163,7 +171,9 @@ export class WorldMap {
     this.viewKey = key;
     this.title.textContent = TH.worldMap.title(view.mapName);
     this.img.src = view.imageUrl;
-    this.labels.replaceChildren(...view.markers.map((m) => this.makeLabel(m, view)));
+    const nodes = view.markers.map((m) => this.makeLabel(m, view));
+    this.labels.replaceChildren(...nodes);
+    this.labelSpots = nodes.map((node, i) => ({ node, ...mapPercent(view.markers[i]!, view), below: node.classList.contains("below") }));
     this.lastSelfX = undefined;
   }
 
@@ -243,6 +253,9 @@ function ensureStyle(): void {
 .wmap-label.exit .wmap-pin{left:-8px;top:-8px;width:16px;height:16px;background:#ffae63;border-radius:3px}
 .wmap-tag{position:absolute;left:0;bottom:10px;transform:translateX(-50%);display:grid;justify-items:center;width:max-content;max-width:220px;text-align:center;line-height:1.3}
 .wmap-label.below .wmap-tag{bottom:auto;top:12px}
+.wmap-label.dodge .wmap-tag{bottom:26px}
+.wmap-label.below.dodge .wmap-tag{top:28px}
+.wmap-label.dodge .wmap-name{padding:0 7px;border-radius:8px;background:#102b2de6;box-shadow:0 1px 3px #0009}
 .wmap-label.from-left .wmap-tag{transform:translateX(-12px);justify-items:start;text-align:left}
 .wmap-label.from-right .wmap-tag{transform:translateX(calc(-100% + 12px));justify-items:end;text-align:right}
 .wmap-name{font-weight:600;font-size:15px;color:#fff6dc;text-shadow:0 1px 2px #102b2d,0 0 4px #102b2d,0 0 8px #102b2d}

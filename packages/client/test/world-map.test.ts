@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { MEADOW_01 } from "@upclass/shared/data/maps.ts";
-import { fitWorldMap, mapPercent, worldMapMarkers } from "../src/logic/world-map.ts";
+import { fitWorldMap, labelsUnderMarks, mapPercent, worldMapMarkers } from "../src/logic/world-map.ts";
 
 test("big map of meadow-01: all 11 landmarks named once, town gate and cave are exits marked not open", () => {
   const markers = worldMapMarkers(MEADOW_01);
@@ -49,4 +49,21 @@ test("map percent puts world points on the picture and clamps outside points to 
   assert.deepEqual(mapPercent({ x: 3_840, y: 2_160 }, world), { left: 50, top: 50 });
   assert.deepEqual(mapPercent({ x: -50, y: 9_999 }, world), { left: 0, top: 100 });
   assert.deepEqual(mapPercent({ x: 10, y: 10 }, { width: 0, height: 0 }), { left: 100, top: 100 });
+});
+
+test("labels a player mark sits on move out of the way (meadow spawn label vs. self arrow)", () => {
+  const port = { width: 1068, height: 601 };
+  const spawn = (MEADOW_01.landmarks ?? []).find((l) => Math.hypot(l.x - MEADOW_01.spawn.x, l.y - MEADOW_01.spawn.y) < 200);
+  assert.ok(spawn, "meadow has a landmark at the spawn");
+  const labels = worldMapMarkers(MEADOW_01).map((m) => mapPercent(m, MEADOW_01));
+  const atSpawn = labelsUnderMarks(labels, [mapPercent(MEADOW_01.spawn, MEADOW_01)], port);
+  assert.equal(atSpawn.filter(Boolean).length, 1, "only the spawn label moves");
+  // far from every label: nothing moves
+  assert.deepEqual(labelsUnderMarks(labels, [{ left: 50, top: 99 }], port), labels.map(() => false));
+  // a mark under the pin (below the label) does not cover the text; one just above the pin does
+  const one = [{ left: 50, top: 50 }];
+  assert.deepEqual(labelsUnderMarks(one, [{ left: 50, top: 50 + (40 / 601) * 100 }], port), [false]);
+  assert.deepEqual(labelsUnderMarks(one, [{ left: 50, top: 50 - (20 / 601) * 100 }], port), [true]);
+  // labels flipped below their pin check below instead
+  assert.deepEqual(labelsUnderMarks([{ left: 50, top: 5, below: true }], [{ left: 50, top: 5 + (20 / 601) * 100 }], port), [true]);
 });

@@ -752,11 +752,14 @@ async function main() {
       const closed = await waitFor("แผนที่ปิด", async () => ((await a.eval("__upclass.worldMap.read()"))?.open === false ? true : undefined), 3_000).catch(() => false);
       const ratio = read?.size ? read.size.width / read.size.height : 0;
       const landmarks = MEADOW_01.landmarks.length;
-      const ok = !!opened && read.labels.length === landmarks && read.exits.length === 2 && read.others >= 1 && selfOff < 0.6 && Math.abs(ratio - 16 / 9) < 0.02 && closed;
+      // ยืนใกล้จุดสำคัญ (เช่นจุดเกิด "ลานใบอ่อน"): ป้ายนั้นต้องหลบลูกศรตัวเรา (12 ธ.ค. รอบ 2)
+      const nearLabel = self ? MEADOW_01.landmarks.find((l) => Math.hypot(l.x - self.x, l.y - self.y) < 150) : undefined;
+      const dodgeOk = !nearLabel || (read?.dodged ?? []).includes(nearLabel.name);
+      const ok = !!opened && read.labels.length === landmarks && read.exits.length === 2 && read.others >= 1 && selfOff < 0.6 && Math.abs(ratio - 16 / 9) < 0.02 && closed && dodgeOk;
       explore.map = { read, selfOff, closed };
       record(9, "แผนที่ใหญ่ M: ทั้งแมพ จุดสำคัญ ทางออกยังไม่เปิด ตัวเรา ผู้เล่นอื่น · Esc ปิด", ok,
         read
-          ? `เปิด ${opened ? "ได้" : "ไม่ได้"} · ขนาด ${read.size.width}×${read.size.height} (16:9 ${Math.abs(ratio - 16 / 9) < 0.02 ? "ใช่" : "ไม่"}) · ชื่อ ${read.labels.length}/${landmarks} · ทางออกยังไม่เปิด ${read.exits.join(", ")} · ผู้เล่นอื่น ${read.others} · ลูกศรตัวเราคลาด ${selfOff.toFixed(2)}% · Esc ปิด ${closed ? "ได้" : "ไม่ได้"}`
+          ? `เปิด ${opened ? "ได้" : "ไม่ได้"} · ขนาด ${read.size.width}×${read.size.height} (16:9 ${Math.abs(ratio - 16 / 9) < 0.02 ? "ใช่" : "ไม่"}) · ชื่อ ${read.labels.length}/${landmarks} · ทางออกยังไม่เปิด ${read.exits.join(", ")} · ผู้เล่นอื่น ${read.others} · ลูกศรตัวเราคลาด ${selfOff.toFixed(2)}% · ยืนใกล้ป้าย ${nearLabel?.name ?? "-"} · ป้ายที่หลบ ${JSON.stringify(read.dodged ?? [])} · Esc ปิด ${closed ? "ได้" : "ไม่ได้"}`
           : "อ่านแผนที่ไม่ได้");
     }
 

@@ -13,6 +13,11 @@
 // - ตั๋วใช้ได้ครั้งเดียว เซิร์ฟเวอร์ตัดสินจุดยืน ตั๋วผิดหรือหมดอายุ = จุดเกิดปกติ จึงลองเข้าซ้ำด้วยตั๋วเดิมได้เสมอ
 // - ข้อความ transfer ซ้ำ (เช่นต่อใหม่แล้วเซิร์ฟเวอร์ส่งตั๋วเดิมอีกครั้ง) ใช้ตั๋วเดิม ไม่เริ่มย้ายซ้ำ
 // - รีเฟรชหน้ากลางทาง: จำตั๋วและห้องปลายทางไว้ในแท็บ เข้าห้องปลายทางด้วยตั๋วเดิม
+//
+// เข้าห้องผิด (12 ธ.ค. รอบ 2 · ทีม ข): เซิร์ฟเวอร์ปฏิเสธด้วย JOIN_REDIRECT_CODE (4310) พร้อมห้องที่ตัวละครต้องอยู่
+// - readJoinRedirect(err) → เข้าห้อง roomName นั้นด้วย {playerKey, name} ไม่มีตั๋ว ตามติดกันได้ไม่เกิน MAX_JOIN_REDIRECTS ครั้ง
+// - เปิดเกมใหม่ (แท็บใหม่ ไม่มีห้องที่จำไว้) จึงเข้าทุ่งก่อนแล้วถูกพาไปแมพล่าสุดเอง
+// ถูกปิดด้วย CLOSE_CODE_MOVED (4311): ตัวละครเข้าห้องใหม่จากหน้าอื่นแล้ว หน้านี้ไม่ต่อใหม่อัตโนมัติ (สถานะ moved)
 import { Client, CloseCode, type Room } from "@colyseus/sdk";
 import {
   GAME_PORT,
@@ -26,11 +31,13 @@ import {
   type JoinOptions,
   type PickupMessage,
   type TransferEvent,
+  type JoinRedirect,
 } from "@upclass/shared";
 import { roomForMap, TRANSFER_TICKET_MS } from "@upclass/shared/data/world.ts";
 import { TUNING } from "../config/tuning.ts";
 import { TH, type LinkStatus } from "../logic/text-th.ts";
 import { reconnectPlan } from "../logic/world-rules.ts";
+import { classifyJoinError, leaveAction } from "../logic/join.ts";
 import { LinkEmitter, type FieldStateLike, type GameLink, type LinkEvents } from "./link.ts";
 
 const KEY_STORAGE = "upclass.playerKey";
@@ -69,6 +76,7 @@ export async function joinField(name: string): Promise<Room> {
 /**
  * ทดสอบเท่านั้น (ตอนพัฒนา): ?map=town-01 เข้าห้องของแมพนั้นตรง ๆ แทนทุ่ง (ประตูเมืองในแมพจริงยังปิด)
  * ไม่มีผลในไฟล์ที่ build จริง · แมพที่ไม่มีห้องรองรับได้ undefined (ใช้ทุ่งตามเดิม)
+ * เซิร์ฟเวอร์ยังตัดสินเอง: ตัวละครต้องอยู่แมพอื่นจะถูกพากลับด้วย JOIN_REDIRECT_CODE (ตัวละครใหม่ = ทุ่ง)
  */
 export function testMapRoom(search = location.search, dev = import.meta.env.DEV): string | undefined {
   if (!dev) return undefined;
@@ -174,6 +182,12 @@ export class ColyseusLink implements GameLink {
   private lastTicket = "";
   /** ตั๋วที่ต้องใส่ตอนเข้าห้องครั้งถัดไป (รีเฟรชกลางทางย้ายแมพ) ใช้แล้วลบ */
   private pendingTicket: string | undefined;
+  /** จำนวนครั้งที่ตามการพาไปห้องอื่นติดกัน (เข้าห้องได้แล้วเริ่มนับใหม่) */
+  private redirects = 0;
+  /** ทดสอบ: การพาไปห้องอื่นที่ได้รับ (ล่าสุด 10 ครั้ง) */
+  readonly redirectLog: Array<JoinRedirect & { from: string; followed: boolean }> = [];
+  /** ถูกปิดด้วย CLOSE_CODE_MOVED แล้ว ไม่ต่อใหม่อีก */
+  private moved = false;
 
   constructor(opts: { playerKey: string; name: string; slot: string; endpoint?: string; roomName?: string }) {
     this.client = new Client(opts.endpoint ?? defaultEndpoint());
@@ -260,6 +274,27 @@ export class ColyseusLink implements GameLink {
           return;
         } catch (err) {
           attempt++;
+          if (this.moved) return;
+          const failure = classifyJoinError(err, this.redirects);
+          if (failure.kind !== "other") {
+            const redirect = failure.redirect;
+            const follow = failure.kind === "redirect";
+            this.redirectLog.push({ ...redirect, from: this.roomName, followed: follow });
+            if (this.redirectLog.length > 10) this.redirectLog.shift();
+            if (follow) {
+              // ไปห้องที่เซิร์ฟเวอร์บอกทันที ไม่ใส่ตั๋ว (ตั๋วเดิมใช้ไม่ได้แล้วถ้ามี)
+              this.redirects++;
+              console.info(`[link] join redirected (${redirect.reason}) ${this.roomName} -> ${redirect.roomName} (${redirect.mapId})`);
+              this.followRedirect(redirect);
+              continue;
+            }
+            // ถูกพาไปมาเกินกำหนด: รอแล้วเริ่มใหม่จากห้องล่าสุดที่ได้รับ
+            console.warn(`[link] too many join redirects, waiting before trying ${this.roomName} again`);
+            this.redirects = 0;
+            this.setStatus("offline", TH.status.redirectFailed);
+            await sleep(Math.min(5000, 400 * 2 ** Math.min(attempt, 4)));
+            continue;
+          }
           console.warn(`[link] connect attempt ${attempt} failed`, err);
           if (this.transfer) {
             // ย้ายแมพ: ลองเข้าห้องปลายทางซ้ำด้วยตั๋วเดิม (ตั๋วผิดหรือหมดอายุ เซิร์ฟเวอร์ให้ยืนที่จุดเกิด)
@@ -304,6 +339,7 @@ export class ColyseusLink implements GameLink {
     // เข้าห้องแล้ว ตั๋วถูกใช้ไปแล้ว (หรือเซิร์ฟเวอร์ไม่รับ) ไม่ใส่ซ้ำตอนเข้าใหม่ครั้งหน้า
     this.transfer = undefined;
     this.pendingTicket = undefined;
+    this.redirects = 0;
     this.rooms.save(this.roomName);
     Object.assign(room.reconnection, reconnectPlan(RECONNECT_WINDOW_SECONDS), { minUptime: 1000 });
     this.tokens.save(room.reconnectionToken);
@@ -331,9 +367,18 @@ export class ColyseusLink implements GameLink {
       if (this.room !== room) return;
       this.room = undefined;
       this.stopPing();
+      const next = leaveAction(code, { transferring: this.transfer !== undefined, consentedCode: CloseCode.CONSENTED });
       // ออกเพราะย้ายแมพ: beginTransfer เข้าห้องใหม่เอง
-      if (this.transfer) return;
-      if (code === CloseCode.CONSENTED) {
+      if (next === "transfer") return;
+      if (next === "moved") {
+        // ตัวละครเข้าห้องใหม่จากหน้าอื่นแล้ว ที่นั่งเดิมไม่มี ต่อใหม่เองจะไปแย่งกับหน้านั้น
+        console.info("[link] closed: character moved to another page (CLOSE_CODE_MOVED), not reconnecting");
+        this.moved = true;
+        this.tokens.clear();
+        this.setStatus("moved", TH.status.movedHint);
+        return;
+      }
+      if (next === "ended") {
         // เซิร์ฟเวอร์ตั้งใจให้ออก เช่นเข้าตัวละครเดียวกันจากที่อื่น ไม่ต่อใหม่เอง กันสองแท็บแย่งกันไม่จบ
         this.tokens.clear();
         this.setStatus("offline", "ถูกตัดการเชื่อมต่อ รีเฟรชหน้าเพื่อเข้าใหม่");
@@ -350,6 +395,14 @@ export class ColyseusLink implements GameLink {
     // ตั้งสถานะก่อน ฉากจึงส่งทิศเดินปัจจุบันได้ทันทีตอนได้ยิน roomChanged
     this.setStatus("connected");
     if (isReplacement) this.emitter.emit("roomChanged");
+  }
+
+  /** เซิร์ฟเวอร์บอกให้ไปห้องอื่น: เปลี่ยนห้องที่จะเข้า จำไว้ในแท็บ ทิ้งตั๋วเดิม (ถ้ามี) */
+  private followRedirect(r: JoinRedirect): void {
+    this.roomName = r.roomName;
+    this.transfer = undefined;
+    this.pendingTicket = undefined;
+    this.rooms.save(r.roomName);
   }
 
   /**

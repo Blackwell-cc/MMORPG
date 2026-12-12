@@ -238,6 +238,8 @@ export interface HudView {
   setMinimap?(view: MinimapView): void;
   /** (ลูกทีม ค เพิ่ม 12 ธ.ค.) ตัวติดตามภารกิจใต้มินิแมป เรียกเมื่อความคืบหน้าเปลี่ยน · รายการว่าง = ซ่อน */
   setQuests?(lines: QuestLine[]): void;
+  /** (ลูกทีม ค เพิ่ม 12 ธ.ค. รอบ 2) false = แมพนี้ต่อสู้ไม่ได้ (เมือง) ซ่อนช่องลัดโจมตีและข้อความสกิล */
+  setCombatAvailable?(available: boolean): void;
   /** ปิดและลบของบนจอเมื่อฉากปิด */
   destroy?(): void;
 }
