@@ -24,6 +24,20 @@ export const TH = {
   bagEmpty: "ว่าง",
   skillReady: "Q สกิล: พร้อม",
   skillWait: (sec: string) => `Q สกิล: อีก ${sec} วิ`,
+  /** HUD ภาพจริง (src/art/hud) */
+  hud: {
+    wallet: "เงิน",
+    bagMore: (n: number) => `อีก ${n} รายการ`,
+    basicName: "โจมตีปกติ",
+    basicKey: "คลิก",
+    basicHint: "คลิกซ้าย · กดค้างเพื่อฟันต่อเนื่อง",
+    skillKey: "Q",
+    skillHint: "กด Q",
+    /** ชื่อพื้นที่จากแผนที่ของ Codex (previews/maps/area) ใช้เมื่อฉากไม่ส่งชื่อมา */
+    mapFallback: "ทุ่งใบอ่อน",
+    zoomIn: "ขยายมินิแมป",
+    zoomOut: "ย่อมินิแมป",
+  },
   level: (level: number) => `เลเวล ${level}`,
   exp: (exp: number, next: number) => (next > 0 ? `EXP ${exp}/${next}` : `EXP ${exp}`),
   hp: (hp: number, max: number) => `HP ${Math.max(0, Math.round(hp))}/${Math.round(max)}`,

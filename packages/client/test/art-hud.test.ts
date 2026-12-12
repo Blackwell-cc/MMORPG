@@ -1,0 +1,158 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  HUD_PERCENT,
+  MINI_PORT,
+  MINI_ZOOM,
+  bagCardRows,
+  coinsInBag,
+  cooldownFace,
+  cooldownKey,
+  expText,
+  facingFrom,
+  formatCount,
+  hpText,
+  hudScale,
+  miniPoint,
+  miniProjection,
+  parseHudPercent,
+  ratio,
+  screenFactor,
+  stepZoom,
+} from "../src/art/hud/hud-math.ts";
+
+const COIN = "currency.coin";
+
+test("HUD size: 85% by default, ?hud= clamps to the 75–110 range of the design", () => {
+  assert.equal(parseHudPercent(null), 85);
+  assert.equal(parseHudPercent(""), 85);
+  assert.equal(parseHudPercent("abc"), 85);
+  assert.equal(parseHudPercent("100"), 100);
+  assert.equal(parseHudPercent("50"), HUD_PERCENT.min);
+  assert.equal(parseHudPercent("400"), HUD_PERCENT.max);
+});
+
+test("screen factor: same size from 1366×768 to 1920×1080, grows on big screens, shrinks only on small windows", () => {
+  assert.equal(screenFactor(1920, 1080), 1);
+  assert.equal(screenFactor(1366, 768), 1);
+  assert.equal(screenFactor(1600, 900), 1);
+  assert.ok(Math.abs(screenFactor(2560, 1440) - 1440 / 1080) < 1e-9);
+  assert.ok(Math.abs(screenFactor(1200, 700) - 1200 / 1366) < 1e-9);
+  assert.equal(screenFactor(500, 300), 0.75);
+  assert.equal(screenFactor(0, 0), 1);
+  const s = hudScale(1920, 1080);
+  assert.equal(s.canvas, 0.85);
+  assert.equal(s.css, 1);
+  assert.equal(s.margin, 24);
+  assert.deepEqual(hudScale(1366, 768), s);
+});
+
+test("cooldown face: seconds rounded up, tenths under a second, basic attack shows shade only", () => {
+  assert.deepEqual(cooldownFace(0, 1280), { active: false, fraction: 0, label: "" });
+  assert.deepEqual(cooldownFace(500, 0), { active: false, fraction: 0, label: "" });
+  const skill = cooldownFace(1280, 1280);
+  assert.equal(skill.active, true);
+  assert.equal(skill.fraction, 1);
+  assert.equal(skill.label, "2");
+  assert.equal(cooldownFace(1001, 1280).label, "2");
+  assert.equal(cooldownFace(1000, 1280).label, "1");
+  assert.equal(cooldownFace(950, 1280).label, "1");
+  assert.equal(cooldownFace(850, 1280).label, "0.9");
+  assert.equal(cooldownFace(30, 1280).label, "0.1");
+  const basic = cooldownFace(200, 410);
+  assert.equal(basic.active, true);
+  assert.equal(basic.label, "");
+  assert.ok(Math.abs(basic.fraction - 200 / 410) < 1e-9);
+  // ค่าเกินคูลดาวน์รวมไม่ทำให้เงาเกินเต็มวง
+  assert.equal(cooldownFace(5000, 1280).fraction, 1);
+});
+
+test("cooldown key only changes when the picture changes", () => {
+  assert.equal(cooldownKey(cooldownFace(0, 1280)), "");
+  assert.equal(cooldownKey(cooldownFace(1200, 1280)), cooldownKey(cooldownFace(1199, 1280)));
+  assert.notEqual(cooldownKey(cooldownFace(1200, 1280)), cooldownKey(cooldownFace(900, 1280)));
+});
+
+test("numbers on the status panel", () => {
+  assert.equal(formatCount(0), "0");
+  assert.equal(formatCount(1248), "1,248");
+  assert.equal(formatCount(1234567.9), "1,234,567");
+  assert.equal(formatCount(-5), "0");
+  assert.equal(hpText(245.6, 300), "246 / 300");
+  assert.equal(hpText(-3, 300), "0 / 300");
+  assert.equal(ratio(150, 300), 0.5);
+  assert.equal(ratio(500, 300), 1);
+  assert.equal(ratio(5, 0), 0);
+  assert.equal(expText(624, 1000), "62.4%");
+  assert.equal(expText(999, 1000), "99.9%");
+  assert.equal(expText(0, 1000), "0.0%");
+  assert.equal(expText(10, 0), "MAX");
+});
+
+test("wallet from the bag: coin stacks add up, unknown item types stay unknown", () => {
+  assert.equal(coinsInBag([], COIN), undefined);
+  assert.equal(coinsInBag([{ stackId: "a", name: "เหรียญ", qty: 5 }], COIN), undefined);
+  const lines = [
+    { stackId: "a", name: "เหรียญ", qty: 5, itemTypeId: COIN },
+    { stackId: "b", name: "เหรียญ", qty: 7, itemTypeId: COIN },
+    { stackId: "c", name: "เยลลี่สไลม์", qty: 3, itemTypeId: "mat.slime-jelly" },
+  ];
+  assert.equal(coinsInBag(lines, COIN), 12);
+  assert.equal(coinsInBag([lines[2]!], COIN), 0);
+});
+
+test("bag card skips coins (shown on the money row) and folds extra rows", () => {
+  const lines = [
+    { stackId: "c", name: "เหรียญ", qty: 9, itemTypeId: COIN },
+    ...Array.from({ length: 8 }, (_, i) => ({ stackId: `s${i}`, name: `ของ ${i}`, qty: i + 1, itemTypeId: `mat.${i}` })),
+  ];
+  const { rows, more } = bagCardRows(lines, COIN, 6);
+  assert.equal(rows.length, 6);
+  assert.equal(more, 2);
+  assert.ok(rows.every((r) => r.itemTypeId !== COIN));
+  // บรรทัดที่ไม่มีชนิดไอเทม (ฉากยังไม่ส่ง) ยังแสดงตามเดิม
+  assert.equal(bagCardRows([{ stackId: "x", name: "เหรียญ", qty: 1 }], COIN).rows.length, 1);
+});
+
+test("minimap: zoom 1 shows the whole map, zooming follows the player without showing past the edge", () => {
+  const world = { width: 2400, height: 1600 };
+  const whole = miniProjection(world, { x: 1200, y: 800 }, 1);
+  assert.ok(whole.w >= MINI_PORT.width - 1e-9 && whole.h >= MINI_PORT.height - 1e-9);
+  assert.ok(whole.w <= MINI_PORT.width + 1 || whole.h <= MINI_PORT.height + 1);
+  const mid = miniPoint({ x: 1200, y: 800 }, whole);
+  assert.ok(Math.abs(mid.x - MINI_PORT.width / 2) < 1e-6 && Math.abs(mid.y - MINI_PORT.height / 2) < 1e-6);
+
+  const zoomed = miniProjection(world, { x: 1200, y: 800 }, 2);
+  const me = miniPoint({ x: 1200, y: 800 }, zoomed);
+  assert.ok(Math.abs(me.x - MINI_PORT.width / 2) < 1e-6 && Math.abs(me.y - MINI_PORT.height / 2) < 1e-6);
+
+  // มุมซ้ายบนของโลก: แผนที่ไม่เลื่อนเลยขอบ
+  const corner = miniProjection(world, { x: 0, y: 0 }, 2);
+  assert.equal(corner.ox, 0);
+  assert.equal(corner.oy, 0);
+  const far = miniProjection(world, { x: 2400, y: 1600 }, 2);
+  assert.ok(Math.abs(far.ox + far.w - MINI_PORT.width) < 1e-6);
+  assert.ok(Math.abs(far.oy + far.h - MINI_PORT.height) < 1e-6);
+
+  // ไม่มีตำแหน่งตัวเรา ใช้กลางแผนที่ · ขนาดโลกผิดไม่ทำให้หาร 0
+  const none = miniProjection(world, undefined, 1.5);
+  assert.ok(Number.isFinite(none.ox) && Number.isFinite(none.oy));
+  assert.ok(Number.isFinite(miniProjection({ width: 0, height: 0 }, undefined, 1).scale));
+});
+
+test("minimap zoom steps like classic.js and stops at both ends", () => {
+  assert.equal(stepZoom(1, 1), 1.1);
+  assert.equal(stepZoom(1, -1), MINI_ZOOM.min);
+  assert.equal(stepZoom(1.9, 1), 2);
+  assert.equal(stepZoom(2, 1), MINI_ZOOM.max);
+  let z: number = MINI_ZOOM.min;
+  for (let i = 0; i < 10; i++) z = stepZoom(z, 1);
+  assert.equal(z, 2);
+});
+
+test("player arrow faces the way the player last moved", () => {
+  assert.equal(facingFrom(undefined, 100, 1), 1);
+  assert.equal(facingFrom(100, 90, 1), -1);
+  assert.equal(facingFrom(90, 90.2, -1), -1);
+  assert.equal(facingFrom(90, 120, -1), 1);
+});
