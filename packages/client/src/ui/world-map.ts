@@ -1,9 +1,11 @@
 // แผนที่ใหญ่ (ปุ่ม M เปิด/ปิด, Esc ปิด) · เจ้าของไฟล์: ลูกทีม ค
-// หน้าตาชั่วคราว: ใช้สี กรอบ และฟอนต์ Prompt จาก HUD V34 ที่อนุมัติแล้ว (กรอบมินิแมป A) ยังต้องขอกรอบแผนที่ใหญ่จริงจาก Codex
-// ภาพแผนที่คือ minimap.png ของแมพ (ทั้งแมพ อัตราส่วนเดียวกับโลก) ป้ายและจุดวางเป็นร้อยละของแมพ ภาพไม่ยืด
+// v71 (13 ธ.ค. 2026): กรอบ เข็มทิศ ปุ่มปิด หมุด ป้ายชื่อ ป้าย "ยังไม่เปิด" + กุญแจ และไอคอนคำอธิบาย 4 อัน
+// จากชุด map-ui-v71 ของธาร (coord/map-ui-v71.md) ขนาดตามเดโม previews/journey-v73/travel/travel.css
+// ภาพแผนที่ = WebP v71 ของแมพ (ทั้งแมพ 16:9 เท่าโลก) ป้ายและจุดวางเป็นร้อยละของแมพ ภาพไม่ยืด
 import { ensureHudStyle } from "../art/hud/assets.ts";
 import { TH } from "../logic/text-th.ts";
 import { fitWorldMap, labelsUnderMarks, mapPercent, type WorldMapMarker } from "../logic/world-map.ts";
+import { borderImage, MAP_UI, mapUiArt } from "../art/ui/v71-art.ts";
 
 export interface WorldMapView {
   mapId: string;
@@ -21,13 +23,27 @@ export interface WorldMapDot {
 }
 
 const STYLE_ID = "upclass-world-map-style";
-/** ทิศลูกศรตัวเรา (หันขวา) เหมือนลูกศรในมินิแมป A */
-const ARROW = `<svg viewBox="-14 -14 28 28" width="30" height="30" aria-hidden="true"><path d="M13 0L-10 -10L-6 0L-10 10Z" fill="#ffe066" stroke="#18231e" stroke-width="2.7" stroke-linejoin="round"/><path d="M9 0L-7 -7L-4 0Z" fill="#fff8c2"/></svg>`;
+
+/** ความสูงหัว + ท้ายกรอบ (เดโม --chrome) และระยะขอบกรอบถึงช่องแผนที่ ตามขนาดจอ */
+export function worldMapChrome(w: number, h: number): { chrome: number; inset: number } {
+  if (w <= 1000 || h <= 640) return { chrome: w <= 650 || h <= 500 ? 116 : 101, inset: 12 };
+  if (w <= 1350 || h <= 790) return { chrome: 108, inset: 17 };
+  return { chrome: 122, inset: 17 };
+}
+
+function img(src: string, className: string, parent?: HTMLElement): HTMLImageElement {
+  const i = el("img", className, parent);
+  i.alt = "";
+  i.draggable = false;
+  i.decoding = "async";
+  i.src = src;
+  return i;
+}
 
 export class WorldMap {
   private readonly root: HTMLDivElement;
   private readonly frame: HTMLDivElement;
-  private readonly title: HTMLSpanElement;
+  private readonly title: HTMLHeadingElement;
   private readonly port: HTMLDivElement;
   private readonly img: HTMLImageElement;
   private readonly labels: HTMLDivElement;
@@ -65,13 +81,23 @@ export class WorldMap {
     this.root.addEventListener("mousedown", (e) => e.stopPropagation());
     this.frame = el("div", "wmap-frame", this.root);
     const head = el("div", "wmap-head", this.frame);
-    this.title = el("span", "wmap-title", head);
-    const hint = el("span", "wmap-hint", head);
-    hint.textContent = TH.worldMap.closeHint;
-    const close = el("button", "wmap-close", head);
+    const heading = el("div", "wmap-heading", head);
+    img(mapUiArt(MAP_UI.compass), "wmap-compass", heading);
+    el("span", "wmap-word", heading).textContent = TH.worldMap.heading;
+    el("i", "wmap-diamond", heading);
+    this.title = el("h1", "wmap-title", heading);
+    const keys = el("div", "wmap-keys", head);
+    // "M หรือ Esc ปิด": ปุ่มเป็นชิป kbd ข้อความรอบ ๆ มาจาก TH
+    const [m, rest] = TH.worldMap.closeHint.split(" หรือ ");
+    el("kbd", "", keys).textContent = m ?? "M";
+    keys.append("หรือ");
+    const [esc, word] = (rest ?? "Esc ปิด").split(" ");
+    el("kbd", "", keys).textContent = esc ?? "Esc";
+    keys.append(word ?? "");
+    const close = el("button", "wmap-close", keys);
     close.type = "button";
-    close.textContent = "×";
     close.setAttribute("aria-label", TH.worldMap.closeLabel);
+    img(mapUiArt(MAP_UI.close), "", close);
     close.addEventListener("click", () => this.close());
     this.port = el("div", "wmap-port", this.frame);
     this.img = el("img", "wmap-img", this.port);
@@ -81,13 +107,14 @@ export class WorldMap {
     this.labels = el("div", "wmap-layer", this.port);
     this.dots = el("div", "wmap-layer", this.port);
     this.selfMark = el("div", "wmap-self", this.dots);
-    this.selfMark.innerHTML = ARROW;
+    img(mapUiArt(MAP_UI.self), "", this.selfMark);
     this.selfMark.hidden = true;
-    const legend = el("div", "wmap-legend", this.frame);
-    legendItem(legend, "wmap-key-self", TH.worldMap.you);
-    legendItem(legend, "wmap-key-other", TH.worldMap.others);
-    legendItem(legend, "wmap-key-mark", TH.worldMap.landmark);
-    legendItem(legend, "wmap-key-exit", TH.worldMap.exit);
+    const foot = el("div", "wmap-foot", this.frame);
+    const legend = el("div", "wmap-legend", foot);
+    legendItem(legend, MAP_UI.self, TH.worldMap.you);
+    legendItem(legend, MAP_UI.other, TH.worldMap.others);
+    legendItem(legend, MAP_UI.landmark, TH.worldMap.landmark);
+    legendItem(legend, MAP_UI.exit, TH.worldMap.exit);
   }
 
   get isOpen(): boolean {
@@ -182,7 +209,8 @@ export class WorldMap {
     this.view = view;
     if (key === this.viewKey) return;
     this.viewKey = key;
-    this.title.textContent = TH.worldMap.title(view.mapName);
+    this.title.textContent = view.mapName;
+    this.root.setAttribute("aria-label", TH.worldMap.title(view.mapName));
     this.img.src = view.imageUrl;
     const nodes = view.markers.map((m) => this.makeLabel(m, view));
     this.labels.replaceChildren(...nodes);
@@ -198,13 +226,15 @@ export class WorldMap {
     if (p.left < 10) node.classList.add("from-left");
     else if (p.left > 90) node.classList.add("from-right");
     if (p.top < 12) node.classList.add("below");
-    el("i", "wmap-pin", node);
+    img(mapUiArt(m.exit ? MAP_UI.exit : MAP_UI.landmark), "wmap-pin", node);
     const tag = el("span", "wmap-tag", node);
     const name = el("b", "wmap-name", tag);
     name.textContent = m.name;
+    // ทางที่ยังไม่เปิด: ป้าย "ยังไม่เปิด" + กุญแจ ใต้หมุด
     if (m.exit && !m.exit.open) {
-      const closed = el("small", "wmap-closed", tag);
-      closed.textContent = TH.worldMap.notOpen;
+      const closed = el("small", "wmap-closed", node);
+      img(mapUiArt(MAP_UI.lock), "", closed);
+      closed.append(TH.worldMap.notOpen);
     }
     return node;
   }
@@ -218,9 +248,12 @@ export class WorldMap {
     const key = `${w}x${h}|${v.width}x${v.height}`;
     if (key === this.lastHost) return;
     this.lastHost = key;
-    const size = fitWorldMap(w, h, v.width / v.height, { chrome: 104, maxWidth: 1_600 });
+    // เดโม v73: ช่อง = min(1600, 95vw − 36, (95dvh − หัวท้าย) × 16/9) กรอบกว้างกว่าช่องข้างละ inset
+    const c = worldMapChrome(w, h);
+    const size = fitWorldMap(w, h, v.width / v.height, { fill: 0.95, chrome: c.chrome, maxWidth: Math.min(1_600, w * 0.95 - 36) });
     this.port.style.width = `${size.width}px`;
     this.port.style.height = `${size.height}px`;
+    this.frame.style.setProperty("--inset", `${c.inset}px`);
   }
 }
 
@@ -229,9 +262,9 @@ function place(node: HTMLElement, left: number, top: number): void {
   node.style.top = `${top}%`;
 }
 
-function legendItem(parent: HTMLElement, keyClass: string, text: string): void {
+function legendItem(parent: HTMLElement, icon: { file: string }, text: string): void {
   const item = el("span", "wmap-legend-item", parent);
-  el("i", keyClass, item);
+  img(mapUiArt(icon), "", item);
   item.append(text);
 }
 
@@ -242,47 +275,77 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, pa
   return node;
 }
 
-/** สีจาก HUD V34 (กรอบมินิแมป A, กล่องข้อความ, จุดผู้เล่นในมินิแมป) */
+/** ชุดภาพ map-ui-v71 · ภาพทุกชิ้น 2 เท่า กรอบและป้ายยืดด้วย 9-slice (border-image) */
 function ensureStyle(): void {
   if (document.getElementById(STYLE_ID)) return;
   const style = document.createElement("style");
   style.id = STYLE_ID;
   style.textContent = `
-.wmap{position:absolute;inset:0;z-index:50;display:grid;place-items:center;background:#06151fa6;font:500 16px Prompt,Tahoma,sans-serif;color:#fff1ce;user-select:none;-webkit-user-select:none}
-.wmap[hidden]{display:none!important}
+.wmap{position:absolute;inset:0;z-index:50;display:grid;place-items:center;background:#071715aa;backdrop-filter:blur(2.5px);font:600 16px Prompt,Tahoma,sans-serif;color:#fff2cf;user-select:none;-webkit-user-select:none}
+.wmap[hidden],.wmap [hidden]{display:none!important}
 .wmap *{box-sizing:border-box}
-.wmap-frame{border:2px solid #dfb463;outline:2px solid #152923;border-radius:16px 7px;box-shadow:0 8px 24px #000a;background:linear-gradient(#255649,#12332e);padding:0 8px 8px}
-.wmap-head{display:flex;align-items:center;gap:14px;padding:6px 4px 7px 8px}
-.wmap-title{flex:1;min-width:0;font-weight:600;font-size:21px;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff1c9}
-.wmap-hint{font-size:15px;color:#9bf5c9;white-space:nowrap}
-.wmap-close{cursor:pointer;padding:0;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;border:2px solid #302719;background:#fff1cd;color:#2b352b;font:bold 22px Arial,sans-serif;line-height:1;box-shadow:0 2px #604a2b}
-.wmap-close:focus-visible{outline:3px solid #fff2ad}
-.wmap-port{position:relative;overflow:hidden;border-radius:9px;border:1px solid #102925;background:#5d7a45}
+.wmap-frame{--inset:17px;position:relative;isolation:isolate;padding:0 var(--inset);filter:drop-shadow(0 9px 16px #03120ea8)}
+.wmap-frame::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border:48px solid transparent;border-image:${borderImage(mapUiArt(MAP_UI.frame), MAP_UI.frame.nineSlice)}}
+.wmap-head,.wmap-foot,.wmap-heading,.wmap-keys,.wmap-legend,.wmap-legend-item{display:flex;align-items:center}
+.wmap-head,.wmap-foot{justify-content:space-between}
+.wmap-head{height:64px;padding:6px 19px 0 22px;gap:12px}
+.wmap-heading{gap:15px;color:#efd093;font-size:17px;min-width:0;white-space:nowrap}
+.wmap-compass{width:44px;height:44px;flex:none}
+.wmap-diamond{width:9px;height:9px;flex:none;background:linear-gradient(135deg,#ffedb8,#b98542);transform:rotate(45deg);box-shadow:1px 1px 0 #33240d}
+.wmap-title{margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;color:#fff2cf;font:600 24px/1.2 Prompt,Tahoma,sans-serif;text-shadow:0 2px #101c14}
+.wmap-keys{gap:8px;font-size:14px;font-weight:600;color:#c1d7c6;white-space:nowrap}
+.wmap-keys kbd{font:600 .85em Prompt,Tahoma,sans-serif;background:linear-gradient(#fff0c8,#dfba7e);color:#382614;padding:1px 7px;border-radius:5px;box-shadow:0 2px 0 #452f1f}
+.wmap-close{cursor:pointer;width:44px;height:44px;padding:6px;margin-left:7px;border:0;background:none;flex:none}
+.wmap-close img{width:100%;height:100%;display:block}
+.wmap-close:hover{filter:brightness(1.14)}
+.wmap-close:active{transform:translateY(1px)}
+.wmap-close:focus-visible{outline:2px solid #ffdd8d;outline-offset:-5px;border-radius:50%}
+.wmap-port{position:relative;margin:0 auto;isolation:isolate;container-type:inline-size;background:#5d7a45}
+.wmap-port::after{content:"";position:absolute;inset:-3px;z-index:6;pointer-events:none;border:12px solid transparent;border-image:${borderImage(mapUiArt(MAP_UI.viewport), MAP_UI.viewport.nineSlice).replace(" fill", "")}}
 .wmap-img{position:absolute;inset:0;width:100%;height:100%;display:block}
-.wmap-dim{position:absolute;inset:0;background:#0b221824}
+.wmap-dim{position:absolute;inset:0;background:radial-gradient(ellipse at center,#051d2009,#09191827 85%,#0b1d24a0);box-shadow:inset 0 0 18px #15130888}
 .wmap-layer{position:absolute;inset:0;pointer-events:none}
-.wmap-label{position:absolute;width:0;height:0}
-.wmap-pin{position:absolute;left:-6px;top:-6px;width:12px;height:12px;transform:rotate(45deg);background:#ffe1a0;border:2px solid #36251e;box-shadow:0 1px 3px #000a}
-.wmap-label.exit .wmap-pin{left:-8px;top:-8px;width:16px;height:16px;background:#ffae63;border-radius:3px}
-.wmap-tag{position:absolute;left:0;bottom:10px;transform:translateX(-50%);display:grid;justify-items:center;width:max-content;max-width:220px;text-align:center;line-height:1.3}
-.wmap-label.below .wmap-tag{bottom:auto;top:12px}
-.wmap-label.dodge .wmap-tag{bottom:26px}
-.wmap-label.below.dodge .wmap-tag{top:28px}
-.wmap-label.dodge .wmap-name{padding:0 7px;border-radius:8px;background:#102b2de6;box-shadow:0 1px 3px #0009}
-.wmap-label.from-left .wmap-tag{transform:translateX(-12px);justify-items:start;text-align:left}
-.wmap-label.from-right .wmap-tag{transform:translateX(calc(-100% + 12px));justify-items:end;text-align:right}
-.wmap-name{font-weight:600;font-size:15px;color:#fff6dc;text-shadow:0 1px 2px #102b2d,0 0 4px #102b2d,0 0 8px #102b2d}
-.wmap-closed{margin-top:2px;padding:0 8px;border:1.5px solid #ffab58;border-radius:9px;background:#102b2df0;color:#ffae63;font-weight:600;font-size:12px;line-height:1.5}
-.wmap-other{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#96f5ed;border:2px solid #0e2b2a;box-shadow:0 0 0 1px #e8fff4}
-.wmap-self{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;transform:scaleX(var(--flip,1));filter:drop-shadow(0 1px 2px #000c);z-index:1}
-.wmap-self svg{display:block}
-.wmap-legend{display:flex;flex-wrap:wrap;gap:6px 18px;padding:7px 6px 0;font-size:14px;color:#cde0d6}
-.wmap-legend-item{display:flex;align-items:center;gap:7px}
-.wmap-legend i{display:inline-block;flex:none}
-.wmap-key-self{width:0;height:0;border-top:7px solid transparent;border-bottom:7px solid transparent;border-left:15px solid #ffe066}
-.wmap-key-other{width:12px;height:12px;border-radius:50%;background:#96f5ed;border:2px solid #0e2b2a}
-.wmap-key-mark{width:11px;height:11px;transform:rotate(45deg);background:#ffe1a0;border:2px solid #36251e}
-.wmap-key-exit{width:13px;height:13px;transform:rotate(45deg);background:#ffae63;border:2px solid #36251e;border-radius:3px}
+.wmap-label{position:absolute;width:0;height:0;z-index:1}
+.wmap-pin{position:absolute;left:-9px;top:-9px;width:18px;height:18px;filter:drop-shadow(0 1px 2px #241508e8)}
+.wmap-label.exit .wmap-pin{left:-11.5px;top:-11.5px;width:23px;height:23px}
+.wmap-tag{position:absolute;left:0;bottom:13px;transform:translateX(-50%);display:flex;align-items:center;isolation:isolate;width:max-content;height:30px;padding:2px 13px 1px;white-space:nowrap;filter:drop-shadow(0 2px 2px #0c1a1377)}
+.wmap-tag::before,.wmap-closed::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border:12px solid transparent;border-image:${borderImage(mapUiArt(MAP_UI.markLabel), MAP_UI.markLabel.nineSlice)}}
+.wmap-label.exit .wmap-tag::before{border-image-source:url("${mapUiArt(MAP_UI.exitLabel)}")}
+.wmap-label.below .wmap-tag{bottom:auto;top:15px}
+.wmap-label.dodge .wmap-tag{bottom:30px}
+.wmap-label.below.dodge .wmap-tag{top:32px}
+.wmap-label.from-left .wmap-tag{transform:translateX(-14px)}
+.wmap-label.from-right .wmap-tag{transform:translateX(calc(-100% + 14px))}
+.wmap-name{font:600 15px/1.2 Prompt,Tahoma,sans-serif;color:#fff2cf;text-shadow:0 1px #120f08}
+.wmap-label.exit .wmap-name{color:#ffe19d}
+.wmap-closed{position:absolute;left:0;top:14px;transform:translateX(-50%);display:flex;align-items:center;gap:4px;isolation:isolate;width:max-content;padding:2px 10px 2px 7px;font:600 13px/20px Prompt,Tahoma,sans-serif;color:#f9d499;white-space:nowrap}
+.wmap-closed::before{border-width:10px;border-image:${borderImage(mapUiArt(MAP_UI.closedLabel), MAP_UI.closedLabel.nineSlice)}}
+.wmap-closed img{width:14px;height:14px}
+.wmap-label.below .wmap-closed{top:50px}
+.wmap-other{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;background:url("${mapUiArt(MAP_UI.other)}") center/contain no-repeat;filter:drop-shadow(0 1px 2px #0d180d)}
+.wmap-self{position:absolute;width:28px;height:28px;margin:-14px 0 0 -14px;transform:scaleX(var(--flip,1));filter:drop-shadow(0 1px 2px #0d180d);z-index:4}
+.wmap-self img{width:100%;height:100%;display:block}
+.wmap-foot{height:58px;padding:0 26px 6px 28px;font-size:14px}
+.wmap-legend{gap:24px;color:#efd093;font-weight:500}
+.wmap-legend-item{gap:7px;white-space:nowrap}
+.wmap-legend img{width:16px;height:16px}
+@media (max-width:1350px),(max-height:790px){
+.wmap-head{height:56px}.wmap-heading{gap:11px;font-size:16px}.wmap-compass{width:38px;height:38px}.wmap-title{font-size:21px}
+.wmap-foot{height:52px;font-size:13px}.wmap-legend{gap:15px}
+.wmap-tag{height:27px;padding-inline:10px}.wmap-name{font-size:14px}
+}
+@media (max-width:1000px),(max-height:640px){
+.wmap-head{height:53px;padding:6px 15px 0 18px}.wmap-keys{font-size:0;gap:0}.wmap-keys kbd{display:none}
+.wmap-heading{gap:8px}.wmap-compass{width:32px;height:32px}.wmap-title{font-size:18px}
+.wmap-tag{height:23px;padding-inline:8px}.wmap-name{font-size:12px}
+.wmap-legend-item{gap:5px}.wmap-legend img{width:14px;height:14px}
+.wmap-foot{height:48px;padding:0 16px 6px;font-size:12px}
+}
+@media (max-width:650px),(max-height:500px){
+.wmap-word,.wmap-diamond{display:none}.wmap-title{font-size:16px}
+.wmap-foot{height:63px;padding:4px 10px 11px}.wmap-legend{gap:10px;font-size:11px;flex-wrap:wrap}
+.wmap-legend img{width:12px;height:12px}.wmap-self{width:20px;height:20px;margin:-10px 0 0 -10px}
+}
 `;
   document.head.append(style);
 }

@@ -59,6 +59,8 @@ export const TH = {
     others: "ผู้เล่นอื่น",
     landmark: "จุดสำคัญ",
     exit: "ทางไปแมพอื่น",
+    /** v71: หัวกรอบแผนที่ใหญ่ (ชื่อแมพอยู่ถัดไป) */
+    heading: "แผนที่",
   },
   /** ชื่อแมพที่แสดงบนมินิแมป แผนที่ใหญ่ และจอเปลี่ยนแมพ (ชื่อจากงานของ Codex ยังไม่ใช่ชื่อที่เจ้าของล็อก) */
   mapNames: {
@@ -79,6 +81,15 @@ export const TH = {
     boardEmpty: "ยังไม่มีภารกิจบนกระดาน",
     boardNote: "ภารกิจใหม่จะติดประกาศที่นี่",
     boardCloseHint: "Esc ปิด",
+    /** v71: ท้ายกล่องบทพูด (ชิป E วางด้วยโค้ดหน้าข้อความ) */
+    dialogHintNext: "ต่อไป　·　Esc ปิด",
+    dialogHintLast: "หรือ Esc ปิด",
+    /** v71: หัวรายการบนกระดาน */
+    guildName: "กิลด์นักผจญภัย",
+    escClose: "Esc ปิด",
+    /** v71: เปิดรายการจากตัวติดตาม (อ่านอย่างเดียว) */
+    boardNoteTracker: "รับและส่งภารกิจที่กระดานในเมือง",
+    trackerOpen: "เปิดรายการภารกิจ",
     questDone: "สำเร็จ",
     questProgress: (n: number, goal: number) => `${n} / ${goal}`,
     questComplete: (title: string) => `ภารกิจสำเร็จ: ${title}`,
@@ -88,6 +99,9 @@ export const TH = {
     going: (mapName: string) => `กำลังเดินทางไป ${mapName}`,
     wait: "รอสักครู่...",
     arrived: (mapName: string) => `มาถึง ${mapName}`,
+    /** v71 การ์ดย้ายพื้นที่: บรรทัดบน (ชื่อแมพอยู่บรรทัดล่าง) */
+    goingPhase: "กำลังเดินทางไป",
+    arrivedPhase: "มาถึง",
   },
   level: (level: number) => `เลเวล ${level}`,
   exp: (exp: number, next: number) => (next > 0 ? `EXP ${exp}/${next}` : `EXP ${exp}`),

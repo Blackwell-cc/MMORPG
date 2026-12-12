@@ -160,8 +160,20 @@ export interface WorldRenderer {
   setMapLayout?(layout: MapLayout, opts: { collision: CollisionWorld; showColliders: boolean }): void;
   /** (ลูกทีม ค เพิ่ม 12 ธ.ค.) NPC ในเมือง ฉากสร้างเมื่อเข้าแมพและลบเมื่อออกแมพ · ตัวที่อยู่ล่างจอบังตัวที่อยู่บน (เรียงกับผู้เล่นตามเท้า) */
   createNpc?(init: NpcInit): NpcSprite;
+  /**
+   * (ลูกทีม ค เพิ่ม 13 ธ.ค. v72) ภาพผู้พูด: ภาพนิ่งของคนในฉากที่ยืนตรงจุดนี้ + ทิศของตัวนั้น
+   * "loading" = กำลังเตรียม (ถามใหม่เฟรมถัดไป) · undefined = ไม่มีภาพ (ตัววาดแบบไม่มีภาพ หรือไม่มีคนยืนตรงจุด)
+   */
+  speakerArt?(at: Vec2): SpeakerArt | "loading" | undefined;
   /** ปิดและลบของบนจอเมื่อฉากปิด */
   destroy?(): void;
+}
+
+/** ภาพนิ่งของผู้พูด (เฟรม 0 ของท่าพัก หักขอบใส) ความละเอียดเต็ม */
+export interface SpeakerArt {
+  sprite: string;
+  flip: boolean;
+  image: CanvasImageSource & { width: number; height: number };
 }
 
 export interface PlayerStats {
@@ -240,6 +252,8 @@ export interface HudView {
   setQuests?(lines: QuestLine[]): void;
   /** (ลูกทีม ค เพิ่ม 12 ธ.ค. รอบ 2) false = แมพนี้ต่อสู้ไม่ได้ (เมือง) ซ่อนช่องลัดโจมตีและข้อความสกิล */
   setCombatAvailable?(available: boolean): void;
+  /** (ลูกทีม ค เพิ่ม 13 ธ.ค. v71) แตะตัวติดตามภารกิจ = เปิดรายการภารกิจแบบอ่านอย่างเดียว (ฉากเปิดแผง ไม่ส่งคำขอ) */
+  onTrackerOpen?(handler: () => void): void;
   /** ปิดและลบของบนจอเมื่อฉากปิด */
   destroy?(): void;
 }

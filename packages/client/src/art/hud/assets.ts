@@ -2,6 +2,8 @@
 // ใช้ไฟล์ที่หัวหน้าคัดไว้ใน public/art/v62 (ดู manifest.json) ไม่คัดลอกหรือแก้ไฟล์ภาพเอง
 import type Phaser from "phaser";
 import { WORLD_ART } from "../world/assets.ts";
+import { borderImage, mapPicture, QUEST_UI, questArt } from "../ui/v71-art.ts";
+import { prefetchMapPictures } from "../ui/map-picture.ts";
 
 const BASE = `${import.meta.env.BASE_URL}art/v62/`;
 
@@ -24,17 +26,12 @@ export const HUD_ASSETS = {
 
 /**
  * ภาพแผนที่ทั้งแมพของแต่ละแมพ ใช้ทั้งมินิแมปและแผนที่ใหญ่ (ปุ่ม M)
- * ทุ่งใบอ่อน: minimap.png ของ Codex v64 ขนาด 1920 × 1080 = โลกหาร 4 พอดี (manifest.json: worldWidth 7680, worldHeight 4320)
+ * v71 (13 ธ.ค.): ภาพแผนที่ WebP 1920 × 1080 ของชุดที่เจ้าของอนุมัติ (public/art/v71/map/{town-01,meadow-01}.webp)
+ * แทน minimap.png v64 (4.4 MB) และ v69 (5.3 MB) · มินิแมปถอดรหัสผ่าน ui/map-picture.ts ไม่ผ่านตัวโหลดของ Phaser แล้ว
  */
-const MAP_ART: Readonly<Record<string, HudAsset>> = {
-  "meadow-01": { key: "art.map.meadow-01.v64", url: `${import.meta.env.BASE_URL}art/v64/minimap.png` },
-  // เมือง v69 (หมู่บ้านนักผจญภัย 7680 × 4320): มินิแมปของ Codex 1920 × 1080 (ภาพเดียวกับภาพรองของพื้นใน MapArt)
-  "town-01": { key: "art.map.town-01.v69", url: `${import.meta.env.BASE_URL}art/v69/minimap.png` },
-};
-
-/** ภาพแผนที่ของแมพนี้ ไม่มีก็ใช้ภาพพื้น V34 แทน */
 export function mapArt(mapId: string): HudAsset {
-  return MAP_ART[mapId] ?? HUD_ASSETS.meadow;
+  const url = mapPicture(mapId);
+  return url ? { key: `art.map.${mapId}.v71`, url } : HUD_ASSETS.meadow;
 }
 
 const FONT_MEDIUM = `${BASE}fonts/Prompt-Medium.ttf`;
@@ -62,11 +59,12 @@ export function hudFontsReady(): Promise<void> {
   return fontsPromise;
 }
 
-/** ให้ฉากโหลดภาพพร้อมไฟล์อื่นตอน preload */
+/** ให้ฉากโหลดภาพพร้อมไฟล์อื่นตอน preload · ภาพแผนที่ v71 โหลดเป็นไฟล์ไว้ก่อน (ยังไม่ถอดรหัส ไม่ขึ้นการ์ดจอ) */
 export function queueHudAssets(scene: Phaser.Scene): void {
-  for (const a of [...Object.values(HUD_ASSETS), ...Object.values(MAP_ART)]) {
+  for (const a of Object.values(HUD_ASSETS)) {
     if (!scene.textures.exists(a.key)) scene.load.image(a.key, a.url);
   }
+  void prefetchMapPictures();
   void hudFontsReady();
 }
 
@@ -123,8 +121,18 @@ function hudCss(): string {
 .ahud-card small{display:flex;gap:10px;font-size:16px;margin:5px 0 0;color:#374338}
 .ahud-card small span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ahud-card small b{font-weight:600;color:#21614c}
-.ahud-quest .ahud-card-title span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ahud-quest small.done b{color:#2f8a4f}
+.ahud-tracker{position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:space-around;gap:2px;min-height:75px;width:100%;padding:7px 15px 8px;margin:0;border:0;background:none;text-align:left;font:500 14px/1.35 Prompt,Tahoma,sans-serif;color:#39291f;pointer-events:auto;cursor:pointer;filter:drop-shadow(0 4px 5px #11282266)}
+.ahud-tracker::before{content:"";position:absolute;inset:0;z-index:-1;border:1px solid transparent;border-image:${borderImage(questArt(QUEST_UI.tracker), QUEST_UI.tracker.nineSlice)}}
+.ahud-tracker:hover{filter:drop-shadow(0 4px 5px #11282266) brightness(1.05)}
+.ahud-tracker:focus-visible{outline:3px solid #fff2ad;outline-offset:2px;border-radius:10px}
+.ahud-tracker-title{display:flex;align-items:center;gap:7px;font-weight:600;font-size:16px;color:#164239;white-space:nowrap;min-width:0}
+.ahud-tracker-title img{width:23px;height:23px;flex:none}
+.ahud-tracker-title span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ahud-tracker-line{display:flex;align-items:center;justify-content:space-between;gap:8px;white-space:nowrap;min-width:0}
+.ahud-tracker-line>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ahud-tracker-line b{display:flex;align-items:center;gap:3px;font-weight:600;color:#39291f;flex:none}
+.ahud-tracker-line.done b{color:#1a5933}
+.ahud-tracker-line b img{width:25px;height:25px;margin:-4px 0}
 .ahud-notices{position:absolute;left:50%;top:0;transform:translateX(-50%);width:max-content;max-width:90%;display:grid;justify-items:center;gap:calc(7px*var(--t))}
 .ahud-notice{padding:calc(5px*var(--t)) calc(16px*var(--t));background:#102b2df0;border:2px solid #efc777;border-radius:13px;box-shadow:0 5px 16px #0006;font-weight:600;font-size:calc(17px*var(--t));line-height:1.5;color:#fff1ce;text-align:center}
 .ahud-notice.good{color:#9bf5c9}

@@ -1,14 +1,20 @@
-// กล่องบทพูด แผงกระดานภารกิจ และจอเปลี่ยนแมพ · เจ้าของไฟล์: ลูกทีม ค (12 ธันวาคม 2026)
-// หน้าตาชั่วคราว: สี กรอบ และฟอนต์ Prompt จาก HUD V34 ที่อนุมัติแล้ว (กรอบมินิแมป A, กล่องข้อความ) ไม่มีภาพใหม่
-// ต้องขอกรอบจริงจาก Codex: กล่องบทพูด NPC, แผงกระดานภารกิจ, จอเปลี่ยนแมพ (ดูรายการในรายงานทีม ค)
+// กล่องบทพูด แผงกระดานภารกิจ และการ์ดย้ายพื้นที่ · เจ้าของไฟล์: ลูกทีม ค
+// v71 (13 ธ.ค. 2026): ใช้ชุดภาพที่เจ้าของอนุมัติ quest-ui-v71 (มะลิ) และ map-ui-v71 (ธาร) ตาม coord/quest-ui-v71.md,
+// coord/map-ui-v71.md และภาพผู้พูดตาม coord/visual-handoff-v72.md · ขนาดและตำแหน่งคัดจากเดโมของ Codex
+// (previews/quest-ui-v71/demo.html, previews/journey-v73/{quest,travel}) อักษรทุกตัววางด้วยโค้ด
 // แผงเหล่านี้แสดงอย่างเดียว ข้อความบทพูดมาจากเซิร์ฟเวอร์ (S2C.interaction) ความคืบหน้าภารกิจมาจาก S2C.quest
 import { ensureHudStyle } from "../art/hud/assets.ts";
 import { TH } from "../logic/text-th.ts";
 import type { TrackerLine } from "../logic/town.ts";
+import { portraitPlacement, PORTRAIT_CANVAS } from "../logic/npc-idle.ts";
+import type { SpeakerArt } from "../view/renderer.ts";
+import { borderImage, MAP_BADGES, MAP_UI, mapUiArt, QUEST_UI, questArt } from "../art/ui/v71-art.ts";
 
 const STYLE_ID = "upclass-town-panels-style";
-/** จอเปลี่ยนแมพแสดงอย่างน้อยเท่านี้ให้อ่านชื่อแมพทัน · ไม่ถ่วงการเข้าห้อง (เข้าห้องใหม่ไปพร้อมกันระหว่างนี้) */
+/** การ์ดย้ายพื้นที่แสดงอย่างน้อยเท่านี้ให้อ่านชื่อแมพทัน · ไม่ถ่วงการเข้าห้อง (เข้าห้องใหม่ไปพร้อมกันระหว่างนี้) */
 export const TRANSFER_SCREEN_MIN_MS = 400;
+/** ลายน้ำอาคารกิลด์บนกระดาน (ภาพอาคาร v69 ไฟล์เดียวกับในฉาก) แสดงเมื่อรายการสั้น */
+const GUILD_HALL = `${import.meta.env.BASE_URL}art/v69/guild-hall.png`;
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, parent?: HTMLElement): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
@@ -17,50 +23,91 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, pa
   return node;
 }
 
+function img(src: string, className: string, parent?: HTMLElement): HTMLImageElement {
+  const i = el("img", className, parent);
+  i.alt = "";
+  i.draggable = false;
+  i.decoding = "async";
+  i.src = src;
+  return i;
+}
+
 /** คลิกในแผงไม่ส่งต่อเป็นการคลิกในเกม (Phaser ฟังเมาส์ทั้งหน้า) */
 function keepFromGame(node: HTMLElement): void {
   node.addEventListener("mousedown", (e) => e.stopPropagation());
   node.addEventListener("pointerdown", (e) => e.stopPropagation());
 }
 
-function button(parent: HTMLElement, cls: string, text: string, onClick: () => void, label?: string): HTMLButtonElement {
-  const b = el("button", cls, parent);
+/** ปุ่มปิด (close.png ของชุด v71) */
+function closeButton(parent: HTMLElement, label: string, onClick: () => void): HTMLButtonElement {
+  const b = el("button", "v71-close", parent);
   b.type = "button";
-  b.textContent = text;
-  if (label) b.setAttribute("aria-label", label);
+  b.setAttribute("aria-label", label);
+  img(questArt(QUEST_UI.close), "", b);
   b.addEventListener("click", onClick);
   return b;
 }
 
-/** กล่องบทพูดล่างจอ: ชื่อ NPC + ทีละบรรทัด · E หรือ "ต่อไป" เลื่อนบรรทัด บรรทัดสุดท้ายแล้วปิด · Esc ปิด */
+/** ชิป E: กรอบ key-e.png อักษรวางด้วยโค้ด (labelKey ใน manifest) */
+function keyChip(parent: HTMLElement, key = "E"): HTMLElement {
+  const k = el("span", "v71-key", parent);
+  k.textContent = key;
+  return k;
+}
+
+/**
+ * กล่องบทพูดล่างจอ: ภาพผู้พูดซ้าย ชื่อ NPC + ทีละบรรทัด · E หรือ "ต่อไป" เลื่อนบรรทัด บรรทัดสุดท้ายแล้วปิด · Esc ปิด
+ * ภาพผู้พูด = คนในฉากที่ยืนตรงจุด NPC ที่เซิร์ฟเวอร์ยืนยัน (ฉากส่งมาทาง setSpeaker) วาดครั้งเดียวต่อผู้พูด
+ */
 export class TalkDialog {
-  private readonly root: HTMLDivElement;
+  private readonly root: HTMLElement;
   private readonly name: HTMLSpanElement;
   private readonly text: HTMLParagraphElement;
   private readonly nextBtn: HTMLButtonElement;
+  private readonly nextLabel: HTMLSpanElement;
   private readonly page: HTMLSpanElement;
+  private readonly hint: HTMLSpanElement;
+  private readonly portrait: HTMLCanvasElement;
+  private readonly portraitCtx: CanvasRenderingContext2D | null;
   private lines: string[] = [];
   private index = 0;
   npcId = "";
+  /** ผู้พูดที่วาดอยู่ในช่องภาพ ("" = ว่าง) · วาดใหม่เฉพาะเมื่อเปลี่ยน */
+  private speakerKey = "";
+  /** NPC ที่หาภาพผู้พูดเสร็จแล้ว (มีภาพหรือยืนยันว่าไม่มี) · เปิดคุยคนเดิมซ้ำไม่วาดใหม่ */
+  private speakerNpc = "";
+  private portraitPaints = 0;
 
   constructor(host: HTMLElement) {
     ensureHudStyle();
     ensureStyle();
-    this.root = el("div", "tdlg", host);
+    this.root = el("section", "tdlg v71-skin", host);
+    this.root.style.setProperty("--skin", borderImage(questArt(QUEST_UI.dialog), QUEST_UI.dialog.nineSlice));
     this.root.hidden = true;
     this.root.setAttribute("role", "dialog");
     keepFromGame(this.root);
+    const port = el("div", "tdlg-portrait", this.root);
+    this.portrait = el("canvas", "", port);
+    this.portrait.width = PORTRAIT_CANVAS.width;
+    this.portrait.height = PORTRAIT_CANVAS.height;
+    this.portrait.setAttribute("aria-hidden", "true");
+    this.portraitCtx = this.portrait.getContext("2d");
     const head = el("div", "tdlg-head", this.root);
-    el("i", "tdlg-bubble", head);
+    img(questArt(QUEST_UI.crest), "tdlg-crest", head);
     this.name = el("span", "tdlg-name", head);
-    button(head, "tpanel-close", "×", () => this.close(), TH.town.close);
+    closeButton(head, TH.town.close, () => this.close());
     this.text = el("p", "tdlg-text", this.root);
     this.text.setAttribute("aria-live", "polite");
     const foot = el("div", "tdlg-foot", this.root);
     this.page = el("span", "tdlg-page", foot);
-    const hint = el("span", "tdlg-hint", foot);
-    hint.textContent = TH.town.closeHint;
-    this.nextBtn = button(foot, "tdlg-next", TH.town.next, () => this.next());
+    this.hint = el("span", "tdlg-hint", foot);
+    this.nextBtn = el("button", "tdlg-next v71-skin", foot);
+    this.nextBtn.type = "button";
+    this.nextBtn.style.setProperty("--skin", borderImage(questArt(QUEST_UI.next), QUEST_UI.next.nineSlice));
+    this.nextBtn.style.setProperty("--skin-hover", borderImage(questArt(QUEST_UI.nextHover), QUEST_UI.nextHover.nineSlice));
+    this.nextBtn.style.setProperty("--skin-pressed", borderImage(questArt(QUEST_UI.nextPressed), QUEST_UI.nextPressed.nineSlice));
+    this.nextLabel = el("span", "", this.nextBtn);
+    this.nextBtn.addEventListener("click", () => this.next());
   }
 
   get isOpen(): boolean {
@@ -68,12 +115,52 @@ export class TalkDialog {
   }
 
   open(npcId: string, name: string, lines: readonly string[]): void {
+    if (npcId !== this.speakerNpc) {
+      this.clearSpeaker();
+      this.speakerNpc = "";
+    }
     this.npcId = npcId;
     this.lines = lines.length > 0 ? [...lines] : ["…"];
     this.index = 0;
     this.name.textContent = name;
     this.root.hidden = false;
     this.show();
+  }
+
+  /** ยังต้องหาภาพผู้พูดของคนที่คุยอยู่ (ฉากถามทุกเฟรมจนได้คำตอบ) */
+  get needsSpeaker(): boolean {
+    return this.isOpen && this.speakerNpc !== this.npcId;
+  }
+
+  private clearSpeaker(): void {
+    this.speakerKey = "";
+    const c = this.portraitCtx;
+    if (!c) return;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, this.portrait.width, this.portrait.height);
+  }
+
+  /**
+   * วาดภาพผู้พูดลงผืน 254 × 292 (แสดง 127 × 146 ชิดกลางล่าง) ครั้งเดียวต่อผู้พูด · undefined = ล้างช่อง (ไม่ทิ้งหน้าคนก่อน)
+   * ภาพ = เฟรม 0 ของท่าพัก หักขอบใส (ภาพนิ่ง v70) · ตัดหัวถึงเอว · กลับด้านตามทิศที่ยืนในฉาก
+   */
+  setSpeaker(art: SpeakerArt | undefined): void {
+    this.speakerNpc = this.npcId;
+    const key = art ? `${this.npcId}|${art.sprite}|${art.flip ? 1 : 0}` : "";
+    if (key === this.speakerKey) return;
+    this.clearSpeaker();
+    this.speakerKey = key;
+    const c = this.portraitCtx;
+    if (!c || !art) return;
+    const p = portraitPlacement(art.image.width, this.portrait.width, this.portrait.height);
+    c.save();
+    c.translate(this.portrait.width / 2, p.dy);
+    if (art.flip) c.scale(-1, 1);
+    c.imageSmoothingEnabled = true;
+    c.imageSmoothingQuality = "high";
+    c.drawImage(art.image, 0, 0, p.sw, Math.min(p.sh, art.image.height), -p.dw / 2, 0, p.dw, p.dh);
+    c.restore();
+    this.portraitPaints += 1;
   }
 
   /** ไปบรรทัดถัดไป คืน false เมื่อปิดไปแล้ว (บรรทัดสุดท้าย) */
@@ -93,7 +180,7 @@ export class TalkDialog {
     this.npcId = "";
   }
 
-  read(): { open: boolean; npcId: string; name: string; line: string; index: number; count: number } {
+  read(): { open: boolean; npcId: string; name: string; line: string; index: number; count: number; speaker: string; portraitPaints: number; portraitInk: number } {
     return {
       open: this.isOpen,
       npcId: this.npcId,
@@ -101,6 +188,9 @@ export class TalkDialog {
       line: this.lines[this.index] ?? "",
       index: this.index,
       count: this.lines.length,
+      speaker: this.speakerKey,
+      portraitPaints: this.portraitPaints,
+      portraitInk: this.portraitInk(),
     };
   }
 
@@ -108,45 +198,80 @@ export class TalkDialog {
     this.root.remove();
   }
 
+  /** ร้อยละของพิกเซลทึบในช่องภาพผู้พูด (ไว้ตรวจใน e2e ว่ามีภาพจริง) */
+  private portraitInk(): number {
+    const c = this.portraitCtx;
+    if (!c || !this.speakerKey) return 0;
+    try {
+      const d = c.getImageData(0, 0, this.portrait.width, this.portrait.height).data;
+      let ink = 0;
+      for (let i = 3; i < d.length; i += 16) if (d[i]! > 128) ink += 1;
+      return Math.round((ink / (d.length / 16)) * 1000) / 10;
+    } catch {
+      return -1;
+    }
+  }
+
   private show(): void {
     this.text.textContent = this.lines[this.index] ?? "";
     const last = this.index + 1 >= this.lines.length;
-    this.nextBtn.textContent = last ? TH.town.close : `${TH.town.next} ▸`;
-    this.page.textContent = this.lines.length > 1 ? `${this.index + 1}/${this.lines.length}` : "";
+    this.nextLabel.textContent = last ? TH.town.close : `${TH.town.next}  ▸`;
+    this.page.textContent = this.lines.length > 1 ? `${this.index + 1} / ${this.lines.length}` : "";
+    this.hint.replaceChildren();
+    keyChip(this.hint);
+    this.hint.append(last ? TH.town.dialogHintLast : TH.town.dialogHintNext);
   }
 }
 
-/** แผงกระดานภารกิจกลางจอ: รายการภารกิจกับความคืบหน้าจากเซิร์ฟเวอร์ · Esc หรือ × ปิด · คลิกนอกแผงปิด */
+/**
+ * แผงกระดานภารกิจกลางจอ: รายการภารกิจกับความคืบหน้าจากเซิร์ฟเวอร์ · Esc หรือ × ปิด · คลิกนอกแผงปิด
+ * เปิดได้สองทาง: ยืนหน้ากระดานแล้วเซิร์ฟเวอร์ตอบ (source "board") หรือแตะตัวติดตาม (source "tracker" อ่านอย่างเดียว ไม่ส่งคำขอ)
+ */
 export class QuestBoard {
   private readonly root: HTMLDivElement;
+  private readonly frame: HTMLElement;
+  private readonly body: HTMLDivElement;
   private readonly list: HTMLDivElement;
+  private readonly hall: HTMLImageElement;
+  private readonly note: HTMLSpanElement;
   private key = "";
+  /** เปิดจากไหน: กระดานจริงในเมือง หรือแตะตัวติดตาม (อ่านอย่างเดียว) */
+  source: "board" | "tracker" = "board";
 
   constructor(host: HTMLElement) {
     ensureHudStyle();
     ensureStyle();
     this.root = el("div", "tboard", host);
     this.root.hidden = true;
-    this.root.setAttribute("role", "dialog");
     this.root.addEventListener("pointerdown", (e) => {
       if (e.target === this.root) this.close();
     });
     keepFromGame(this.root);
-    const frame = el("div", "tboard-frame", this.root);
-    const head = el("div", "tboard-head", frame);
-    el("i", "tboard-diamond", head);
+    this.frame = el("section", "tboard-frame v71-skin", this.root);
+    this.frame.setAttribute("role", "dialog");
+    this.frame.style.setProperty("--skin", borderImage(questArt(QUEST_UI.board), QUEST_UI.board.nineSlice));
+    const head = el("div", "tboard-head", this.frame);
+    img(questArt(QUEST_UI.ledger), "tboard-ledger", head);
     el("span", "tboard-title", head).textContent = TH.town.boardTitle;
-    el("span", "tboard-hint", head).textContent = TH.town.boardCloseHint;
-    button(head, "tpanel-close", "×", () => this.close(), TH.town.close);
-    this.list = el("div", "tboard-list", frame);
-    el("p", "tboard-note", frame).textContent = TH.town.boardNote;
+    closeButton(head, TH.town.close, () => this.close());
+    this.body = el("div", "tboard-body", this.frame);
+    el("h3", "", this.body).textContent = TH.town.guildName;
+    this.list = el("div", "tboard-list", this.body);
+    this.hall = img("", "tboard-hall", this.body);
+    const foot = el("div", "tboard-note", this.frame);
+    this.note = el("span", "", foot);
+    el("span", "", foot).textContent = TH.town.escClose;
   }
 
   get isOpen(): boolean {
     return !this.root.hidden;
   }
 
-  open(lines: readonly TrackerLine[]): void {
+  open(lines: readonly TrackerLine[], source: "board" | "tracker" = "board"): void {
+    this.source = source;
+    this.note.textContent = source === "tracker" ? TH.town.boardNoteTracker : TH.town.boardNote;
+    // ลายน้ำอาคาร: โหลดเมื่อเปิดครั้งแรก (ในเมืองภาพนี้อยู่ในแคชแล้วจากฉาก)
+    if (!this.hall.getAttribute("src")) this.hall.src = GUILD_HALL;
     this.root.hidden = false;
     this.key = "";
     this.update(lines);
@@ -156,6 +281,8 @@ export class QuestBoard {
     const key = JSON.stringify(lines);
     if (key === this.key) return;
     this.key = key;
+    // รายการยาวแล้วซ่อนลายน้ำ ไม่ให้ทับแถว
+    this.hall.hidden = lines.length > 1;
     if (lines.length === 0) {
       const empty = el("p", "tboard-empty");
       empty.textContent = TH.town.boardEmpty;
@@ -164,11 +291,16 @@ export class QuestBoard {
     }
     this.list.replaceChildren(
       ...lines.map((q) => {
-        const row = el("div", q.completed ? "tboard-quest done" : "tboard-quest");
+        const row = el("div", q.completed ? "tboard-quest v71-skin done" : "tboard-quest v71-skin");
+        row.style.setProperty("--skin", borderImage(questArt(QUEST_UI.row), QUEST_UI.row.nineSlice));
         row.dataset.quest = q.questId;
-        el("b", "", row).textContent = q.title;
-        el("span", "", row).textContent = q.objective;
-        el("strong", "", row).textContent = q.completed ? `✓ ${TH.town.questDone}` : TH.town.questProgress(q.progress, q.goal);
+        img(questArt(QUEST_UI.notice), "tboard-notice", row);
+        const text = el("div", "", row);
+        el("b", "", text).textContent = q.title;
+        el("span", "", text).textContent = q.objective;
+        const status = el("strong", "", row);
+        if (q.completed) img(questArt(QUEST_UI.stamp), "", status);
+        status.append(q.completed ? TH.town.questDone : TH.town.questProgress(q.progress, q.goal));
         return row;
       }),
     );
@@ -178,8 +310,13 @@ export class QuestBoard {
     this.root.hidden = true;
   }
 
-  read(): { open: boolean; rows: string[] } {
-    return { open: this.isOpen, rows: [...this.list.children].map((c) => (c.textContent ?? "").trim()) };
+  read(): { open: boolean; rows: string[]; source: "board" | "tracker"; note: string } {
+    return {
+      open: this.isOpen,
+      rows: [...this.list.children].map((c) => (c.textContent ?? "").replace(/\s+/g, " ").trim()),
+      source: this.source,
+      note: this.note.textContent ?? "",
+    };
   }
 
   destroy(): void {
@@ -187,11 +324,12 @@ export class QuestBoard {
   }
 }
 
-/** จอเปลี่ยนแมพสั้น ๆ: มืดลงพร้อมชื่อแมพปลายทาง จนห้องใหม่ส่งตำแหน่งเราแล้วจางออก */
+/** การ์ดย้ายพื้นที่ (transfer.png + ป้ายแมพ): "กำลังเดินทางไป" จนห้องใหม่ส่งตำแหน่งเรา แล้ว "มาถึง" และจางออก */
 export class TransferScreen {
   private readonly root: HTMLDivElement;
-  private readonly title: HTMLDivElement;
-  private readonly hint: HTMLElement;
+  private readonly badge: HTMLImageElement;
+  private readonly phase: HTMLDivElement;
+  private readonly dest: HTMLDivElement;
   private hideTimer: ReturnType<typeof setTimeout> | undefined;
   private fadeTimer: ReturnType<typeof setTimeout> | undefined;
   shownAt = 0;
@@ -204,26 +342,30 @@ export class TransferScreen {
     this.root = el("div", "tswitch", host);
     this.root.hidden = true;
     keepFromGame(this.root);
-    const box = el("div", "tswitch-box", this.root);
-    this.title = el("div", "tswitch-title", box);
-    this.hint = el("small", "", box);
+    const card = el("div", "tswitch-card", this.root);
+    card.setAttribute("role", "status");
+    card.setAttribute("aria-atomic", "true");
+    card.style.backgroundImage = `url("${mapUiArt(MAP_UI.transfer)}")`;
+    this.badge = img("", "tswitch-badge", card);
+    const text = el("div", "tswitch-text", card);
+    this.phase = el("div", "tswitch-phase", text);
+    this.dest = el("div", "tswitch-dest", text);
   }
 
   get isShown(): boolean {
     return !this.root.hidden && !this.root.classList.contains("out");
   }
 
-  show(mapName: string): void {
+  show(mapName: string, mapId?: string): void {
     this.clearTimers();
-    this.title.textContent = TH.transfer.going(mapName);
-    this.hint.textContent = TH.transfer.wait;
+    this.setCard(mapId, mapName, false);
     this.root.classList.remove("out");
     this.root.hidden = false;
     this.shownAt = performance.now();
   }
 
-  /** มาถึงแล้ว: รอให้แสดงครบ TRANSFER_SCREEN_MIN_MS แล้วบอกชื่อแมพที่ถึงพร้อมจางออก */
-  arrive(mapName: string): void {
+  /** มาถึงแล้ว: รอให้แสดงครบ TRANSFER_SCREEN_MIN_MS แล้วบอกชื่อแมพที่ถึงพร้อมจางออก (สถานะจากระบบเดิม ไม่ตั้งเวลาเอง) */
+  arrive(mapName: string, mapId?: string): void {
     if (this.root.hidden || this.fadeTimer) return;
     const left = () => TRANSFER_SCREEN_MIN_MS - (performance.now() - this.shownAt);
     const fade = () => {
@@ -234,8 +376,7 @@ export class TransferScreen {
       }
       this.fadeTimer = undefined;
       this.lastShownMs = performance.now() - this.shownAt;
-      this.title.textContent = TH.transfer.arrived(mapName);
-      this.hint.textContent = "";
+      this.setCard(mapId, mapName, true);
       this.root.classList.add("out");
       this.hideTimer = setTimeout(() => {
         this.hideTimer = undefined;
@@ -246,14 +387,28 @@ export class TransferScreen {
     this.fadeTimer = setTimeout(fade, Math.max(0, Math.ceil(left())));
   }
 
+  private setCard(mapId: string | undefined, mapName: string, arrived: boolean): void {
+    const badge = mapId ? MAP_BADGES[mapId] : undefined;
+    this.badge.hidden = !badge;
+    if (badge && this.badge.getAttribute("src") !== mapUiArt({ file: badge })) this.badge.src = mapUiArt({ file: badge });
+    this.phase.textContent = arrived ? TH.transfer.arrivedPhase : TH.transfer.goingPhase;
+    if (!arrived) for (let i = 0; i < 3; i++) this.phase.append(el("i", ""));
+    this.dest.textContent = mapName;
+  }
+
   private clearTimers(): void {
     if (this.hideTimer) clearTimeout(this.hideTimer);
     if (this.fadeTimer) clearTimeout(this.fadeTimer);
     this.hideTimer = this.fadeTimer = undefined;
   }
 
-  read(): { shown: boolean; text: string; lastShownMs: number } {
-    return { shown: this.isShown, text: this.title.textContent ?? "", lastShownMs: Math.round(this.lastShownMs) };
+  read(): { shown: boolean; text: string; lastShownMs: number; badge: string } {
+    return {
+      shown: this.isShown,
+      text: `${this.phase.textContent ?? ""} ${this.dest.textContent ?? ""}`.trim(),
+      lastShownMs: Math.round(this.lastShownMs),
+      badge: this.badge.hidden ? "" : (this.badge.getAttribute("src") ?? ""),
+    };
   }
 
   destroy(): void {
@@ -262,45 +417,80 @@ export class TransferScreen {
   }
 }
 
+/** สไตล์ร่วมของชิ้น v71: กรอบ 9-slice อยู่บนชั้นแยกใต้เนื้อหา (border-image บน ::before) */
 function ensureStyle(): void {
   if (document.getElementById(STYLE_ID)) return;
   const style = document.createElement("style");
   style.id = STYLE_ID;
   style.textContent = `
-.tdlg,.tboard,.tswitch{font:500 17px Prompt,Tahoma,sans-serif;color:#fff1ce;user-select:none;-webkit-user-select:none}
-.tdlg *,.tboard *,.tswitch *{box-sizing:border-box}
-.tdlg[hidden],.tboard[hidden],.tswitch[hidden]{display:none!important}
-.tpanel-close{cursor:pointer;padding:0;display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;border:2px solid #302719;background:#fff1cd;color:#2b352b;font:bold 22px Arial,sans-serif;line-height:1;box-shadow:0 2px #604a2b}
-.tpanel-close:focus-visible,.tdlg-next:focus-visible{outline:3px solid #fff2ad}
-.tdlg{position:absolute;left:50%;bottom:150px;z-index:45;transform:translateX(-50%);width:min(640px,calc(100% - 32px));border:2px solid #dfb463;outline:2px solid #152923;border-radius:16px 7px;box-shadow:0 8px 20px #000a;background:linear-gradient(#255649,#12332e);padding:6px 14px 12px}
-.tdlg-head{display:flex;align-items:center;gap:10px;padding:2px 0 6px}
-.tdlg-bubble{flex:none;width:24px;height:17px;border-radius:6px;background:#96ecc0;position:relative}
-.tdlg-bubble::after{content:"";position:absolute;left:5px;bottom:-7px;border-left:0 solid transparent;border-right:7px solid transparent;border-top:8px solid #96ecc0}
-.tdlg-name{flex:1;font-weight:600;font-size:20px;color:#9bf5c9}
-.tdlg-text{margin:0;min-height:56px;padding:10px 14px;border-radius:9px;background:#fff1cf;color:#173b31;font-size:19px;line-height:1.55}
-.tdlg-foot{display:flex;align-items:center;gap:14px;padding-top:9px}
-.tdlg-page{min-width:34px;color:#cde0d6;font-size:14px}
-.tdlg-hint{flex:1;font-size:14px;color:#9bf5c9}
-.tdlg-next{cursor:pointer;padding:4px 18px;border-radius:9px;border:2px solid #302719;background:#ffe3a1;color:#243d32;font:600 16px Prompt,Tahoma,sans-serif;box-shadow:0 2px #604a2b}
-.tboard{position:absolute;inset:0;z-index:46;display:grid;place-items:center;background:#06151f80}
-.tboard-frame{width:min(560px,calc(100% - 32px));border:2px solid #dfb463;outline:2px solid #152923;border-radius:16px 7px;box-shadow:0 8px 24px #000a;background:linear-gradient(#255649,#12332e);padding:6px 10px 12px}
-.tboard-head{display:flex;align-items:center;gap:10px;padding:4px 2px 8px 6px}
-.tboard-diamond{flex:none;width:14px;height:14px;transform:rotate(45deg);border-radius:2px;background:#ffdb82}
-.tboard-title{flex:1;font-weight:600;font-size:21px;color:#fff1c9}
-.tboard-hint{font-size:14px;color:#9bf5c9}
-.tboard-list{display:grid;gap:8px;padding:10px;border-radius:9px;background:#fff1cf;color:#173b31}
-.tboard-quest{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:8px 12px;border-radius:8px;border:1.5px solid #dfb463;background:#fff8e4}
-.tboard-quest b{font-weight:600;font-size:18px}
-.tboard-quest span{grid-column:1;font-size:16px;color:#374338}
-.tboard-quest strong{grid-column:2;grid-row:1 / span 2;align-self:center;font-weight:600;font-size:17px;color:#21614c}
-.tboard-quest.done strong{color:#2f8a4f}
-.tboard-empty{margin:0;color:#374338}
-.tboard-note{margin:8px 4px 0;font-size:14px;color:#cde0d6}
-.tswitch{position:absolute;inset:0;z-index:60;display:grid;place-items:center;background:#06151ff2;opacity:1;transition:opacity .4s ease}
+.tdlg,.tboard,.tswitch{font:500 16px Prompt,Tahoma,sans-serif;color:#39291f;user-select:none;-webkit-user-select:none}
+.tdlg,.tboard,.tswitch,.tdlg *,.tboard *,.tswitch *{box-sizing:border-box}
+.tdlg[hidden],.tboard[hidden],.tswitch[hidden],.tdlg [hidden],.tboard [hidden],.tswitch [hidden]{display:none!important}
+.v71-skin{position:relative;isolation:isolate}
+.v71-skin::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border:1px solid transparent;border-image:var(--skin)}
+.v71-close{cursor:pointer;padding:0;border:0;background:none;display:flex;flex:none;align-items:center;justify-content:center;width:32px;height:32px}
+.v71-close img{width:32px;height:32px;display:block}
+.v71-close:hover,.tdlg-next:hover{filter:brightness(1.09)}
+.v71-close:active{transform:translateY(1px)}
+.v71-close:focus-visible,.tdlg-next:focus-visible{outline:3px solid #ffda80;outline-offset:4px;border-radius:8px}
+.v71-key{display:inline-grid;place-items:center;width:28px;height:28px;margin-right:6px;vertical-align:middle;background:url("${questArt(QUEST_UI.keyE)}") center/contain no-repeat;color:#382b1f;font-weight:600;font-size:15px;line-height:1}
+.tdlg{position:absolute;left:50%;bottom:max(114px,11vh);z-index:45;transform:translateX(-50%);width:min(640px,calc(100% - 30px));height:170px;padding:10px 23px 11px 165px;filter:drop-shadow(0 4px 6px #1e120a77)}
+.tdlg-portrait{position:absolute;left:12px;top:12px;bottom:12px;width:127px;display:flex;align-items:end;justify-content:center;overflow:hidden;border-radius:5px}
+.tdlg-portrait canvas{width:127px;height:146px;display:block;flex:none;filter:drop-shadow(0 0 5px #ced67455)}
+.tdlg-head{display:flex;align-items:center;gap:8px;height:36px;font-weight:600;color:#164338;font-size:20px;white-space:nowrap}
+.tdlg-crest{width:30px;height:30px}
+.tdlg-name{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.tdlg-head .v71-close{margin-left:auto}
+.tdlg-text{margin:0;position:absolute;top:50px;left:165px;right:18px;bottom:61px;display:flex;align-items:center;font-size:17px;line-height:1.5;overflow:auto;color:#39291f}
+.tdlg-foot{position:absolute;bottom:13px;left:165px;right:19px;display:flex;align-items:center;gap:17px;color:#685032;font-size:13px;white-space:nowrap}
+.tdlg-page{font-size:15px;font-weight:600}
+.tdlg-hint{display:flex;align-items:center}
+.tdlg-next{cursor:pointer;border:0;background:none;padding:0;width:120px;height:40px;display:grid;place-items:center;margin-left:auto;font:600 17px Prompt,Tahoma,sans-serif;color:#39291f;white-space:pre;filter:drop-shadow(0 2px 1px #421e162f)}
+.tdlg-next:hover::before{border-image:var(--skin-hover)}
+.tdlg-next:active::before{border-image:var(--skin-pressed)}
+.tdlg-next:active{transform:translateY(1px)}
+.tboard{position:absolute;inset:0;z-index:46;display:grid;place-items:center;background:#11180d65}
+.tboard-frame{width:min(560px,calc(100% - 28px));height:320px;padding:7px 20px 0;color:#fff2cf;display:flex;flex-direction:column;filter:drop-shadow(0 4px 6px #1e120a77)}
+.tboard-head{display:flex;align-items:center;justify-content:center;gap:9px;height:48px;font-weight:600;font-size:21px;white-space:nowrap}
+.tboard-ledger{width:39px;height:39px}
+.tboard-head .v71-close{position:absolute;right:39px;top:14px}
+.tboard-body{position:relative;margin-top:14px;height:184px;display:flex;flex-direction:column;text-align:center;color:#39291f;overflow:hidden}
+.tboard-body h3{margin:0 0 10px;font-size:15px;display:flex;align-items:center;justify-content:center;gap:9px;color:#705231;font-weight:500;line-height:24px;white-space:nowrap}
+.tboard-body h3::before,.tboard-body h3::after{content:"";width:68px;height:1px;background:#be915c}
+.tboard-list{display:grid;gap:6px;position:relative;z-index:1;overflow:auto}
+.tboard-quest{font-size:15px;line-height:1.4;min-height:60px;display:flex;align-items:center;text-align:left;gap:12px;padding:7px 16px;filter:drop-shadow(0 2px 1px #3e2a121f)}
+.tboard-notice{width:40px;height:40px;flex:none}
+.tboard-quest>div{display:flex;flex-direction:column;min-width:0}
+.tboard-quest b{font-weight:600;font-size:17px;color:#173c36}
+.tboard-quest span{color:#39291f}
+.tboard-quest strong{display:flex;align-items:center;gap:5px;margin-left:auto;font-size:16px;color:#205738;font-weight:600;white-space:nowrap}
+.tboard-quest strong img{width:32px;height:32px}
+.tboard-empty{margin:8px 0;color:#39291f}
+.tboard-hall{position:absolute;bottom:0;height:78px;left:50%;transform:translateX(-50%);opacity:.27;mix-blend-mode:multiply;filter:sepia(1);pointer-events:none}
+.tboard-note{position:absolute;bottom:13px;height:22px;left:42px;right:42px;font-size:14px;color:#f5e4be;display:flex;justify-content:space-between;gap:12px;white-space:nowrap}
+.tswitch{position:absolute;inset:0;z-index:60;display:grid;place-items:center;background:#061414cc;backdrop-filter:blur(4px);opacity:1;transition:opacity .4s ease}
 .tswitch.out{opacity:0;pointer-events:none}
-.tswitch-box{padding:16px 30px;border:2px solid #efc777;border-radius:13px;background:#102b2dfc;box-shadow:0 5px 16px #0006;text-align:center}
-.tswitch-title{font-weight:600;font-size:24px;line-height:1.5;color:#fff1ce}
-.tswitch small{display:block;margin-top:4px;font-size:16px;color:#9bf5c9}
+.tswitch-card{position:relative;width:min(360px,95%);aspect-ratio:3.6;background:center/contain no-repeat;container-type:inline-size;filter:drop-shadow(0 6px 14px #0008);color:#fff2cf}
+.tswitch-badge{position:absolute;left:5.555%;top:21%;width:16.1111%}
+.tswitch-text{position:absolute;left:29%;top:0;height:100%;display:flex;flex-direction:column;justify-content:center;gap:2cqw;white-space:nowrap}
+.tswitch-phase{color:#eec781;font:600 4cqw/1.14 Prompt,Tahoma,sans-serif}
+.tswitch-phase i{display:inline-block;background:#eec781;width:1.15cqw;height:1.15cqw;transform:rotate(45deg);margin-left:1.9cqw;animation:tswitch-pulse 1.2s infinite}
+.tswitch-phase i:nth-child(2){animation-delay:150ms}
+.tswitch-phase i:nth-child(3){animation-delay:300ms}
+.tswitch-dest{font:600 5.3cqw/1.23 Prompt,Tahoma,sans-serif;text-shadow:0 2px #13261d}
+@keyframes tswitch-pulse{0%,100%{opacity:.4}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.tswitch-phase i{animation:none}}
+@media (max-width:670px){
+.tdlg{height:231px;bottom:90px;padding-left:157px}
+.tdlg-text{bottom:65px;left:157px;font-size:15px}
+.tdlg-head{font-size:16px;gap:3px}.tdlg-crest{display:none}
+.tdlg-foot{left:157px;gap:6px}.tdlg-hint{display:none}
+.tboard-quest{font-size:13px;gap:6px;padding-inline:10px}.tboard-quest b{font-size:14px}.tboard-notice{display:none}
+.tboard-quest strong{font-size:13px;gap:2px}.tboard-quest strong img{width:21px;height:21px}
+.tboard-head{font-size:18px;gap:5px}.tboard-head .v71-close{right:28px;top:18px}.tboard-ledger{width:30px;height:30px}
+.tboard-note{font-size:12px;left:32px;right:32px}
+}
+@media (max-height:550px){.tdlg{bottom:61px}.tboard-frame{height:265px}.tboard-body{height:139px}.tboard-hall{height:48px}}
 `;
   document.head.append(style);
 }
