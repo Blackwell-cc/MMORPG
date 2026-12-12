@@ -57,6 +57,35 @@ export interface SaveStore {
   close(): Promise<void>;
 }
 
+/** (ลูกทีม ข เพิ่ม 12 ธ.ค.) ความคืบหน้าภารกิจ 1 รายการของผู้เล่น 1 คน */
+export interface QuestRecord {
+  questId: string;
+  progress: number;
+  goal: number;
+  completed: boolean;
+}
+
+/**
+ * (ลูกทีม ข เพิ่ม 12 ธ.ค.) ข้อมูลโลกที่บันทึกถาวร: แมพล่าสุดและภารกิจ
+ * ตัวจริงคือ SQLite ของลูกทีม ข · ตัวจำลองในหน่วยความจำใช้เมื่อบริการไม่มีช่อง world
+ */
+export interface WorldStore {
+  /** จดว่าผู้เล่นอยู่แมพไหนล่าสุด (เรียกเมื่อเข้าห้องแมพ) */
+  setLastMap(playerId: string, mapId: string): Promise<void>;
+  /** null = ยังไม่เคยจด */
+  getLastMap(playerId: string): Promise<string | null>;
+  /** เฉพาะภารกิจที่เคยมีความคืบหน้า ที่เหลือถือว่าเป็น 0 */
+  getQuests(playerId: string): Promise<QuestRecord[]>;
+  /**
+   * นับความคืบหน้า 1 ครั้ง: eventId เดิมของภารกิจเดิมนับได้ครั้งเดียว และไม่เกิน goal
+   * changed = false เมื่อไม่มีอะไรเปลี่ยน (นับไปแล้ว หรือครบแล้ว)
+   */
+  advanceQuest(input: { playerId: string; questId: string; eventId: string; goal: number }): Promise<{
+    quest: QuestRecord;
+    changed: boolean;
+  }>;
+}
+
 /** ของบนพื้นและการเก็บของ */
 export interface LootService {
   /** ลูกทีม ก เรียกเมื่อมอนตาย คนทำดาเมจมากที่สุดได้สิทธิ์เก็บก่อน 10 วินาที */
