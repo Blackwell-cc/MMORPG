@@ -164,3 +164,32 @@ test("ผังทุ่งใบอ่อน v64: ข้ามสะพาน�
     assert.ok(off.x < east - 100, `ข้ามน้ำนอกสะพานไม่ได้ (${cx},${cy + 260}) หยุดที่ x=${off.x.toFixed(0)}`);
   }
 });
+
+test("ช่องแคบกว่าตัว: เดินดันเข้าไปแล้วไม่จบในของกีดขวาง (ตัวอย่างจากลูกทีม ก หน้าประตูเมือง)", () => {
+  const defs: Readonly<Record<string, PropDef>> = {
+    sign: { id: "sign", label: "ป้าย", height: 1, colliders: [{ shape: "circle", dx: 0, dy: 0, r: 21 }] },
+    flower: { id: "flower", label: "ดอกไม้", height: 1, colliders: [{ shape: "circle", dx: 0, dy: 0, r: 9 }] },
+  };
+  const layout: MapLayout = {
+    id: "gap",
+    width: 7680,
+    height: 4320,
+    spawn: { x: 0, y: 0, clearRadius: 0 },
+    paintedInGround: false,
+    props: [
+      { id: "sign", x: 6770, y: 702 },
+      { id: "flower", x: 6820, y: 652 },
+    ],
+  };
+  const w = compileCollision(layout, defs);
+  // pushOut อย่างเดียวยังจบในของได้ (รู้ข้อจำกัด) แต่ moveBody ต้องไม่จบในของ
+  assert.equal(isBlocked(w, pushOut(w, 6795, 668, 22).x, pushOut(w, 6795, 668, 22).y, 22), true);
+  let p = { x: 6791.6995, y: 664.6524 };
+  const ux = 6809.634 - p.x;
+  const uy = 683.858 - p.y;
+  const ul = Math.hypot(ux, uy);
+  for (let i = 0; i < 40; i++) {
+    p = moveBody(w, p.x, p.y, (ux / ul) * 1.5, (uy / ul) * 1.5, 22);
+    assert.equal(isBlocked(w, p.x, p.y, 22), false, `ก้าว ${i} ไม่ซ้อน (${p.x.toFixed(2)}, ${p.y.toFixed(2)})`);
+  }
+});

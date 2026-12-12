@@ -6,7 +6,7 @@ import { MEADOW_01 } from "@upclass/shared/data/maps.ts";
 import type { MoveDef } from "@upclass/shared/data/moves.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import type { MonsterAttackStep, MonsterTypeDef } from "@upclass/shared/data/slime.ts";
-import { isBlocked, nearestFree, pushOut, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
+import { moveBody, nearestFree, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { angleTo, clamp, distance, type Point } from "@upclass/shared/rules/geometry.ts";
 import { randomBetween, type Rng } from "@upclass/shared/rules/random.ts";
 import { MonsterState, type PlayerState } from "./state.ts";
@@ -349,27 +349,10 @@ export class MonsterBrain {
 }
 
 /**
- * เหมือน moveBody ของ shared/rules/collision.ts (ก้าวย่อยไม่เกินครึ่งรัศมี ชนแล้วไถล) แต่ไม่ยอมจบในของกีดขวาง
- *
- * ช่องแคบกว่าตัว (เช่นป้ายทาง r21 กับดอกไม้ r9 ห่างกัน 70 แต่สไลม์ต้องการ 74) pushOut 4 รอบดันออกจากวงหนึ่ง
- * ไปเข้าอีกวงสลับกัน แล้วจบโดยยังซ้อนอยู่ 0.3–1 พิกเซล · ก้าวย่อยไหนดันออกไม่หมด ให้หยุดที่ก้าวก่อนหน้าแทน
- * ก้าวที่ไม่ชนอะไร pushOut คืนจุดเดิม จึงไม่ต้องตรวจซ้ำ (ไม่เพิ่มภาระตอนเดินในที่โล่ง)
- * ควรย้ายเข้า moveBody ของ shared ให้เครื่องผู้เล่นทายผลตรงกัน แล้วลบตัวนี้ (เสนอหัวหน้าแล้ว)
+ * (เดิมลูกทีม ก ทำไว้ในไฟล์นี้) ตอนนี้ moveBody ของ shared ไม่ยอมจบในของกีดขวางแล้ว เครื่องผู้เล่นทายผลตรงกัน
+ * ชื่อนี้คงไว้ให้โค้ดเดิมเรียกได้
  */
-export function moveBodyNoSink(world: CollisionWorld, x: number, y: number, dx: number, dy: number, r: number): Point {
-  const len = Math.hypot(dx, dy);
-  const steps = Math.max(1, Math.ceil(len / Math.max(1, r / 2)));
-  let p: Point = { x, y };
-  for (let i = 0; i < steps; i++) {
-    const tx = p.x + dx / steps;
-    const ty = p.y + dy / steps;
-    const q = pushOut(world, tx, ty, r);
-    // ถ้าจุดเดิมก็ซ้อนอยู่แล้ว (ไม่ควรเกิด) ยอมรับผลที่ดันออก เพื่อให้หลุดออกมาได้
-    if ((q.x !== tx || q.y !== ty) && isBlocked(world, q.x, q.y, r) && !isBlocked(world, p.x, p.y, r)) break;
-    p = q;
-  }
-  return p;
-}
+export const moveBodyNoSink = moveBody;
 
 export interface HuntZone {
   x0: number;
