@@ -19,6 +19,7 @@ import {
   type RejectedEvent,
   type RewardEvent,
 } from "@upclass/shared";
+import { MEADOW_01 } from "@upclass/shared/data/maps.ts";
 import type { MoveBeat, MoveDef } from "@upclass/shared/data/moves.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import { expToNextLevel, playerMaxHp } from "@upclass/shared/data/progression.ts";
@@ -38,6 +39,9 @@ import { angleTo, clamp, distance, isInArea, type Point } from "@upclass/shared/
 import { applyExpGain } from "@upclass/shared/rules/progression.ts";
 import { randomBetween, type Rng } from "@upclass/shared/rules/random.ts";
 import { getServices } from "../services.ts";
+import { linkLayoutFor } from "../world/layouts.ts";
+import { LinkWatcher, placeArrival, readTransferTicket } from "../world/links.ts";
+import { recordArrival } from "../world/world-services.ts";
 import { currentFieldRoomConfig, type FieldRoomConfig } from "./config.ts";
 import { MonsterBrain, layoutSpawns, moveBodyNoSink, type MonsterHost, type PendingAttack } from "./monsters.ts";
 import { DropState, FieldState, PlayerState } from "./state.ts";
@@ -45,6 +49,9 @@ import { checkJoinOptions, parseAttack, parseInput, parsePickup, RequestMemory }
 
 /** ลบของหมดเวลาและซิงก์ของบนพื้นทุกเท่านี้ · ทดลอง */
 const LOOT_SWEEP_MS = 1000;
+
+/** client.auth ของห้องนี้: ตัวละครที่โหลดแล้ว + ตั๋วย้ายแมพจากตัวเลือกตอนเข้า (ยังไม่ตรวจ) */
+type FieldAuth = PlayerProgress & { transferTicket: string | null };
 
 /** ข้อมูลของผู้เล่น 1 คนที่อยู่ฝั่งเซิร์ฟเวอร์เท่านั้น */
 interface PlayerRuntime {
@@ -106,6 +113,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   /** ของที่ห้องนี้สร้าง (ระบบของเป็นของทั้งเซิร์ฟเวอร์ จึงกรองเฉพาะของห้องนี้) */
   private readonly spawnedDrops = new Set<string>();
   private readonly visibleDrops = new Set<string>();
+  /** จุดเชื่อมแมพ: เดินเข้าวงแล้วได้ตั๋วย้ายห้อง (ระบบของลูกทีม ข) */
+  private exits!: LinkWatcher;
 
   override messages = {
     [C2S.input]: (client: Client, msg: unknown) => this.handleInput(client, msg),
@@ -119,6 +128,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     this.cfg = currentFieldRoomConfig();
     this.rng = this.cfg.random;
     this.now = this.readClock();
+    this.exits = new LinkWatcher(FIRST_MAP.id, linkLayoutFor(FIRST_MAP.id) ?? MEADOW_01);
     this.state.mapId = FIRST_MAP.id;
     this.state.serverTime = this.now;
     // บ้านสไลม์อยู่ในเขตล่ากลางแมพ (HUNT_ZONE) สุ่มด้วยตัวสุ่มของห้อง ทดสอบกำหนดเองได้ด้วย slimeSpawns
@@ -134,14 +144,16 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   }
 
   /** ตรวจตัวเลือกและโหลดตัวละครก่อนให้ที่นั่ง ผลเก็บใน client.auth */
-  override async onAuth(_client: Client, options: unknown): Promise<PlayerProgress> {
+  override async onAuth(_client: Client, options: unknown): Promise<FieldAuth> {
     const check = checkJoinOptions(options);
     if (!check.ok) throw new ServerError(ErrorCode.AUTH_FAILED, check.reason);
-    return getServices().save.loadOrCreatePlayer(check.value.playerKey, check.value.name);
+    const progress = await getServices().save.loadOrCreatePlayer(check.value.playerKey, check.value.name);
+    // ตั๋วย้ายแมพ (ถ้ามี) ใช้ตอนเข้าห้อง · checkJoinOptions ไม่ส่งช่องนี้ต่อ
+    return { ...progress, transferTicket: readTransferTicket(options) };
   }
 
   override async onJoin(client: Client) {
-    const progress = client.auth as PlayerProgress;
+    const progress = client.auth as FieldAuth;
     this.now = this.readClock();
     const existing = this.runtimeByPlayerId(progress.playerId);
     let rt: PlayerRuntime;
@@ -152,10 +164,14 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       rt = this.takeOver(existing, client.sessionId);
     } else {
       rt = this.createRuntime(client.sessionId, progress);
+      this.placeByTicket(rt.state, progress.transferTicket);
     }
     this.runtimes.set(rt.sessionId, rt);
     this.state.players.set(rt.sessionId, rt.state);
+    if (!existing) this.exits.arm(rt.playerId, rt.state);
     await this.sendInventory(client, rt.playerId);
+    this.resendTransfer(client, rt);
+    if (!existing) await recordArrival(rt.playerId, FIRST_MAP.id);
   }
 
   override onDrop(client: Client) {
@@ -179,12 +195,14 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     rt.reconnection = null;
     this.keepOutOfObstacles(rt.state);
     await this.sendInventory(client, rt.playerId);
+    this.resendTransfer(client, rt);
   }
 
   /** ออกเอง หรือหลุดแล้วไม่กลับภายในเวลารอ: นำตัวละครออกจากห้อง (ความคืบหน้าบันทึกไว้แล้ว) */
   override onLeave(client: Client) {
     const rt = this.runtimes.get(client.sessionId);
     if (!rt) return;
+    this.exits.forget(rt.playerId);
     this.removeRuntime(rt);
   }
 
@@ -643,7 +661,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
     const len = Math.hypot(rt.move.x, rt.move.y);
     // กำลังลุก: ยืนนิ่งจนท่าลุกจบ (ยังจำทิศที่กดค้างไว้ ลุกเสร็จแล้วเดินต่อทันที)
-    if (len > 0 && !this.isGettingUp(p)) {
+    // ได้ตั๋วย้ายแมพแล้ว: ยืนรอเปลี่ยนห้องในวงจุดเชื่อม
+    if (len > 0 && !this.isGettingUp(p) && !this.exits.isFrozen(rt.playerId, this.now)) {
       const attacking = this.now < rt.actionEndsAt;
       const speed = PLAYER.walkSpeed * (attacking ? PLAYER.attackMoveFactor : 1);
       // ชนต้นไม้ หิน น้ำ แล้วไถลไปตามขอบ และไม่ออกนอกแมพ
@@ -652,6 +671,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       p.y = next.y;
       if (!attacking) p.facing = Math.atan2(rt.move.y, rt.move.x);
     }
+    this.watchExit(rt);
 
     if (p.hp < p.maxHp && this.now - rt.lastDamagedAt >= PLAYER.regenDelayMs) {
       rt.regenCarry += p.maxHp * PLAYER.regenPerSecond * dt;
@@ -661,6 +681,31 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
         p.hp = Math.min(p.maxHp, p.hp + whole);
       }
     }
+  }
+
+  // ---------- ย้ายแมพ (ระบบของลูกทีม ข ใน ../world) ----------
+
+  /** เข้าห้องพร้อมตั๋วที่ใช้ได้: ยืนที่จุดมาถึงแทนจุดเกิด · ไม่มีตั๋ว ตั๋วผิด ใช้แล้ว หรือหมดอายุ = จุดเกิดปกติ */
+  private placeByTicket(p: PlayerState, ticketId: string | null) {
+    const radius = PLAYER.bodyRadius;
+    const { at } = placeArrival({ ticketId, playerId: p.id, mapId: FIRST_MAP.id, now: this.now, world: this.cfg.collision, radius });
+    if (!at) return;
+    p.x = at.x;
+    p.y = at.y;
+  }
+
+  /** เดินเข้าวงจุดเชื่อม: ส่งตั๋วให้ผู้เล่นคนนั้นและหยุดเดิน (ยืนรอจนตั๋วหมดอายุ แล้วต้องเดินออกก่อนขอใหม่) */
+  private watchExit(rt: PlayerRuntime) {
+    const transfer = this.exits.update(rt.playerId, rt.state, this.now);
+    if (!transfer) return;
+    rt.move = { x: 0, y: 0 };
+    this.clients.getById(rt.sessionId)?.send(S2C.transfer, transfer);
+  }
+
+  /** ตั๋วที่ยังไม่หมดอายุส่งซ้ำ (ต่อใหม่ หรือเปิดหน้าใหม่รับช่วงตัวละคร) */
+  private resendTransfer(client: Client, rt: PlayerRuntime) {
+    const pending = this.exits.pendingTransfer(rt.playerId, this.readClock());
+    if (pending) client.send(S2C.transfer, pending);
   }
 
   /** ฟื้นที่จุดเกิดแล้วเล่นท่าลุก: เดินและตียังไม่ได้จนครบ PLAYER.getUpMs (ไม่อมตะ มอนยังตีได้) */
