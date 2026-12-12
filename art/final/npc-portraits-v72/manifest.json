@@ -1,0 +1,50 @@
+{
+  "id": "npc-portraits-v72",
+  "status": "proposal",
+  "renderer": "paint-portrait.mjs",
+  "source": "Blackwell-cc/MMORPG. UI projection of existing project sprites, no new illustration or portrait texture. See coord/visual-handoff-v72.md.",
+  "dialog": "../quest-ui-v71/manifest.json",
+  "inputs": {
+    "idle": {
+      "manifest": "../npc-motion-v71/manifest.json",
+      "frame": 0,
+      "inset": [
+        10,
+        20,
+        10,
+        0
+      ]
+    },
+    "still": {
+      "manifest": "../village-npc-v70/manifest.json",
+      "frame": 0,
+      "inset": [
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "selection": "Use the speaking actor's sprite id and flip exactly once. Never key portraits by the translated job title.",
+  "cell": [
+    254,
+    292
+  ],
+  "anchor": [
+    127,
+    292
+  ],
+  "frames": 1,
+  "frameMs": [
+    0
+  ],
+  "worldHeight": 146,
+  "worldWidth": 127,
+  "units": "Screen UI at 100%; independent of world zoom.",
+  "faces": "inherit",
+  "keys": {
+    "rest": 0
+  },
+  "durationS": 0
+}

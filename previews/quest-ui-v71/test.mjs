@@ -1,6 +1,6 @@
 import sharp from 'sharp';
 import { chromium } from 'playwright';
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 const root = '../../art/final/quest-ui-v71/';
@@ -8,6 +8,8 @@ execFileSync(process.execPath, ['art.mjs']);
 execFileSync(process.execPath, ['offline.mjs']);
 mkdirSync('evidence', { recursive: true });
 const spec = JSON.parse(readFileSync(root + 'manifest.json'));
+assert.equal(spec.status, 'approved');
+assert.equal(Object.keys(spec.sprites).length, 15);
 const requested = {
   dialog: [1280, 340],
   next: [240, 80],
@@ -25,7 +27,7 @@ for (const s of Object.values(spec.sprites)) {
   assert.deepEqual([m.width, m.height], s.cell);
   assert.equal(s.worldHeight, m.height / 2);
   assert.equal(s.worldWidth, m.width / 2);
-  assert.equal(s.status, 'proposal');
+  assert.equal(s.status, 'approved');
 }
 const b = await chromium.launch({ channel: 'chrome' });
 try {
@@ -49,8 +51,11 @@ try {
   };
   const snap = async (name, keep = true) => {
     await idle();
+    // Preserve approved captures outside the portrait review unless explicitly refreshing them.
+    const target = 'evidence/' + name + '.jpg';
+    const update = name.startsWith('dialog') || process.argv.includes('--refresh') || !existsSync(target);
     const data = await p.screenshot(
-      keep ? { path: 'evidence/' + name + '.jpg', quality: 94 } : { type: 'jpeg' },
+      keep && update ? { path: target, quality: 94 } : { type: 'jpeg' },
     );
     await sharp(data)
       .resize(960)
@@ -121,6 +126,17 @@ try {
     await p.click('[data-view=dialog]');
     await snap('dialog' + suffix, width >= 1366);
     await inspectCorners('dialog', width);
+    const portrait = await p.locator('#portrait canvas').evaluate((canvas) => {
+      const holder = canvas.parentElement.getBoundingClientRect();
+      const box = canvas.getBoundingClientRect();
+      const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
+      let solid = 0;
+      for (let i = 3; i < pixels.data.length; i += 4) if (pixels.data[i] >= 245) solid++;
+      const coverage = solid / (canvas.width * canvas.height);
+      const filled = coverage > 0.4 && coverage < 0.9;
+      return [canvas.width, canvas.height, box.width, box.height, box.bottom - holder.bottom, filled];
+    });
+    assert.deepEqual(portrait, [254, 292, 127, 146, 0, true]);
     results.push(...(await check()));
     await p.keyboard.press('e');
     assert.equal(await p.innerText('#page'), '2 / 2');

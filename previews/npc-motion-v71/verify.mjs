@@ -5,7 +5,8 @@ import sharp from 'sharp';
 import assert from 'node:assert/strict';
 import { createCanvas, loadImage, GlobalFonts } from '@napi-rs/canvas';
 GlobalFonts.registerFromPath('../field-hud/prompt/Prompt-SemiBold.ttf', 'Prompt');
-const { cast } = JSON.parse(readFileSync(out + 'manifest.json'));
+const { cast, status } = JSON.parse(readFileSync(out + 'manifest.json'));
+assert.equal(status, 'approved');
 const v69 = JSON.parse(readFileSync('../../art/final/village-v69/manifest.json'));
 const v70 = JSON.parse(readFileSync(old + 'manifest.json'));
 const samples = [],
@@ -17,6 +18,7 @@ for (const a of v69.actors) {
 }
 assert.equal(hashes.size, v69.actors.length);
 for (const s of Object.values(cast)) {
+  assert.equal(s.status, status);
   const [w, h] = s.cell,
     [ow, oh] = v70.cast[s.id].cell,
     [ax, ay] = s.anchor;

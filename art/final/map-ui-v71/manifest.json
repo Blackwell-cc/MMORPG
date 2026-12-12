@@ -1,5 +1,5 @@
 {
-  "status": "proposal",
+  "status": "approved",
   "source": "Blackwell-cc/MMORPG · original vector UI drawn for v71 using V34 and village art direction. See coord/map-ui-v71.md.",
   "scale": 2,
   "units": "PNG (cell, anchor and cuts) in source px; worldWidth and worldHeight in screen px at 100%.",
@@ -23,7 +23,7 @@
       ],
       "keys": {},
       "faces": "none",
-      "status": "proposal",
+      "status": "approved",
       "source": "Blackwell-cc/MMORPG · original vector UI drawn for v71 using V34 and village art direction. See coord/map-ui-v71.md. Corners from quest-ui-v71/corner.png.",
       "nineSlice": {
         "left": 96,
@@ -57,7 +57,7 @@
       ],
       "keys": {},
       "faces": "none",
-      "status": "proposal",
+      "status": "approved",
       "source": "Blackwell-cc/MMORPG · original vector UI drawn for v71 using V34 and village art direction. See coord/map-ui-v71.md.",
       "nineSlice": {
         "left": 24,
@@ -87,7 +87,7 @@
       ],
       "keys": {},
       "faces": "none",
-      "status": "proposal",
+      "status": "approved",
       "source": "Blackwell-cc/MMORPG · original vector UI drawn for v71 using V34 and village art direction. See coord/map-ui-v71.md."
     },
     "close": {
@@ -109,7 +109,7 @@
       ],
       "keys": {},
       "faces": "none",
-      "status": "proposal",
+      "status": "approved",
       "source": "Shared v71 quest illustration · quest-ui-v71/close.png"
     },
     "self": {
@@ -131,7 +131,7 @@
       ],
       "keys": {},
       "faces": "right",
-      "status": "proposal",
+      "status": "approved",
       "source": "Blackwell-cc/MMORPG · original vector UI drawn for v71 using V34 and village art direction. See coord/map-ui-v71.md.",
       "role": "legend"
     },
@@ -154,7 +154,7 @@
       ],
       "keys": {},
       "faces": "none",
-      "status": "proposal",
+      "status": "approved",
       "source": "Blackwell-cc/MMORPG · original vector UI drawn for v71 using V34 and village art direction. See coord/map-ui-v71.md.",
       "role": "legend"
     },
@@ -177,7 +177,7 @@
       ],
       "keys": {},
       "faces": "none",
-      "status": "proposal",
+      "status": "approved",
       "source": "Blackwell-cc/MMORPG · original vector UI drawn for v71 using V34 and village art direction. See coord/map-ui-v71.md.",
       "role": "legend"
     },
@@ -200,7 +200,7 @@
       ],
       "keys": {},
       "faces": "none",
-      "status": "proposal",
+      "status": "approved",
       "source": "Blackwell-cc/MMORPG · original vector UI drawn for v71 using V34 and village art direction. See coord/map-ui-v71.md.",
       "role": "legend"
     },
@@ -223,7 +223,7 @@
       ],
       "keys": {},
       "faces": "none",
-      "status": "proposal",
+      "status": "approved",
       "source": "Blackwell-cc/MMORPG · original vector UI drawn for v71 using V34 and village art direction. See coord/map-ui-v71.md.",
       "role": "unavailable badge"
     },
@@ -246,7 +246,7 @@
       ],
       "keys": {},
       "faces": "none",
-      "status": "proposal",
+      "status": "approved",
       "source": "Blackwell-cc/MMORPG · original vector UI drawn for v71 using V34 and village art direction. See coord/map-ui-v71.md.",
       "nineSlice": {
         "left": 23,
@@ -275,7 +275,7 @@
       ],
       "keys": {},
       "faces": "none",
-      "status": "proposal",
+      "status": "approved",
       "source": "Blackwell-cc/MMORPG · original vector UI drawn for v71 using V34 and village art direction. See coord/map-ui-v71.md.",
       "nineSlice": {
         "left": 23,
@@ -304,7 +304,7 @@
       ],
       "keys": {},
       "faces": "none",
-      "status": "proposal",
+      "status": "approved",
       "source": "Blackwell-cc/MMORPG · original vector UI drawn for v71 using V34 and village art direction. See coord/map-ui-v71.md.",
       "nineSlice": {
         "left": 20,
@@ -333,7 +333,7 @@
       ],
       "keys": {},
       "faces": "none",
-      "status": "proposal",
+      "status": "approved",
       "source": "Blackwell-cc/MMORPG · original vector UI drawn for v71 using V34 and village art direction. See coord/map-ui-v71.md.",
       "role": "transfer card",
       "content": [
@@ -368,7 +368,7 @@
         0
       ],
       "frames": 1,
-      "status": "proposal",
+      "status": "approved",
       "source": "Project sprite village-v69/guild-hall.png, scaled for transfer panel."
     },
     "meadow-01-badge": {
@@ -390,7 +390,7 @@
         0
       ],
       "frames": 1,
-      "status": "proposal",
+      "status": "approved",
       "source": "Project sprite meadow-v64/sanctuary.png, scaled for transfer panel."
     }
   },
@@ -413,7 +413,7 @@
       ],
       "faces": "none",
       "keys": {},
-      "status": "proposal",
+      "status": "approved",
       "source": "village-v69/minimap.png · original project map, unmodified extent.",
       "sourceId": "village-01",
       "sourceBytes": 5331500,
@@ -438,7 +438,7 @@
       ],
       "faces": "none",
       "keys": {},
-      "status": "proposal",
+      "status": "approved",
       "source": "meadow-v64/minimap.png · original project map, unmodified extent.",
       "sourceId": "meadow-01",
       "sourceBytes": 4440653,

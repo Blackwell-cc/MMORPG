@@ -7,7 +7,7 @@ mkdirSync(out, { recursive: true });
 const source =
   'Blackwell-cc/MMORPG · original vector UI drawn for v71 using V34 and village art direction. See coord/map-ui-v71.md.';
 const manifest = {
-  status: 'proposal',
+  status: 'approved',
   source,
   scale: 2,
   units: 'PNG (cell, anchor and cuts) in source px; worldWidth and worldHeight in screen px at 100%.',
@@ -38,7 +38,7 @@ const png = async (id, w, h, body, extra = {}) => {
     frameMs: [0],
     keys: {},
     faces: 'none',
-    status: 'proposal',
+    status: 'approved',
     source,
     ...extra,
   };
@@ -196,7 +196,7 @@ for (const [id, dir, sprite] of [
     faces: 'none',
     frameMs: [0],
     frames: 1,
-    status: 'proposal',
+    status: 'approved',
     source: 'Project sprite ' + dir + '/' + sprite + '.png, scaled for transfer panel.',
   };
   const original = '../../art/final/' + dir + '/minimap.png';
@@ -224,7 +224,7 @@ for (const [id, dir, sprite] of [
     frameMs: [0],
     faces: 'none',
     keys: {},
-    status: 'proposal',
+    status: 'approved',
     source: dir + '/minimap.png · original project map, unmodified extent.',
     sourceId: facts.id,
     sourceBytes: statSync(original).size,

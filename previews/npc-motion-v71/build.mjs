@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 mkdirSync('dist', { recursive: true });
 const source =
   'Original project work · Blackwell-cc/MMORPG. v70 poses 76b4239, OpenAI ImageGen eyelid artwork, authored joint animation and lighting. See coord/visual-handoff-v71.md.';
-const manifest = { status: 'proposal', source, base: 'village-npc-v70', cast: {} };
+const manifest = { status: 'approved', source, base: 'village-npc-v70', cast: {} };
 for (const [i, s] of cast.entries()) {
   const { W, H, frame, frameMs, blinkAt } = await poses(i);
   const width = columns * W,
@@ -40,6 +40,7 @@ for (const [i, s] of cast.entries()) {
   const durationS = frameMs.reduce((a, b) => a + b) / 1000;
   manifest.cast[s.id] = {
     ...s,
+    status: manifest.status,
     file,
     layout: 'row-major',
     columns,

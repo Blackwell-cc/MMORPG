@@ -28,7 +28,7 @@ button:hover{filter:brightness(1.09)}button:active{transform:translateY(1px)}
 .done img{height:25px;width:25px}
 #dialog{position:absolute;bottom:max(114px,11vh);left:50%;transform:translateX(-50%);width:min(640px,calc(100vw - 30px));height:170px;z-index:2;padding:10px 23px 11px 165px}
 #portrait{position:absolute;left:12px;top:12px;bottom:12px;width:127px;display:flex;align-items:end;justify-content:center;overflow:hidden;border-radius:5px}
-#portrait img{width:145px;height:145px;object-fit:contain;filter:drop-shadow(0 0 5px #ced67455);object-position:bottom;transform:translateY(3px)}
+#portrait canvas{width:127px;height:146px;display:block;flex:none;filter:drop-shadow(0 0 5px #ced67455)}
 .d-head{display:flex;align-items:center;gap:8px;height:36px;font-weight:600;color:#164338;font-size:20px}
 .d-head>img{width:30px;height:30px}
 .close{width:32px;height:32px;display:flex;flex:none;align-items:center;justify-content:center;margin-left:auto}
@@ -66,7 +66,7 @@ button:hover{filter:brightness(1.09)}button:active{transform:translateY(1px)}
 #message{bottom:65px;left:157px;align-items:safe center;font-size:15px}
 .d-head{font-size:16px;gap:3px;white-space:nowrap}.d-head>img{display:none}
 #footer{left:157px;gap:6px}#footer .hint{display:none}
-#portrait{align-items:center}#tag{top:calc(50% - 213px);left:50%}#tag.board{top:110px}
+#tag{top:calc(50% - 213px);left:50%}#tag.board{top:110px}
 .row{font-size:13px;gap:6px;padding-inline:10px}.row b{font-size:14px}.row>img{display:none}
 .row strong{font-size:13px;gap:2px}.row strong img{width:21px;height:21px}.b-head{font-size:18px;gap:5px}
 .b-head>.close{right:28px;top:18px}.b-head>img{width:30px;height:30px}.note{font-size:12px;left:32px;right:32px}
@@ -86,7 +86,7 @@ button:hover{filter:brightness(1.09)}button:active{transform:translateY(1px)}
 </button>
 <div hidden id="veil"></div>
 <section class="frame" data-skin="dialog" id="dialog" role="dialog" aria-labelledby="clerkName" hidden>
-<div id="portrait"><img data-art="portrait" alt=""></div>
+<div id="portrait"><canvas width="254" height="292" aria-hidden="true"></canvas></div>
 <div class="d-head"><img data-art="guild-crest" alt=""><span id="clerkName">เจ้าหน้าที่กิลด์</span><button class="close" aria-label="ปิดบทสนทนา"><img data-art="close" alt=""></button></div>
 <p id="message" aria-live="polite"></p>
 <div id="footer"><span id="page"></span><span class="hint">E ต่อไป　·　Esc ปิด</span><button id="next" class="frame" data-skin="next"><span></span></button></div>
@@ -105,10 +105,13 @@ button:hover{filter:brightness(1.09)}button:active{transform:translateY(1px)}
 </nav>
 </main>
 <script type="module">
+import {paintPortrait} from 'PORTRAIT_MODULE'
 const {images,meta}=/*ASSETS*/null
 const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)]
 const tex={}
 await Promise.all(Object.entries(images).map(async([id,url])=>{const im=new Image();im.src=url;await im.decode();tex[id]=im}))
+const portrait=$('#portrait canvas')
+if(!paintPortrait(portrait.getContext('2d'),{image:tex.portrait,id:'guild-clerk',flip:true,source:'still',width:portrait.width,height:portrait.height}))throw new Error('guild-clerk')
 await document.fonts.ready
 for(const e of all('[data-art]')) e.src=images[e.dataset.art]
 // Insets remain fixed at 1/2 source scale. Only the middle strips stretch.

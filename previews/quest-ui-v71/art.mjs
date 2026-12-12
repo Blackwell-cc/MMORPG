@@ -23,7 +23,7 @@ function save(id, label, c, slice, content, extra = {}) {
     faces: 'none',
     frameMs: [0],
     keys: {},
-    status: 'proposal',
+    status: 'approved',
     source,
     ...extra,
   });
@@ -271,7 +271,7 @@ const complete = layer(56, 56, ({ g }) => {
 save('check', 'ไอคอนสำเร็จ', complete, null, null);
 const meta = {
   id: 'quest-ui-v71',
-  status: 'proposal',
+  status: 'approved',
   scale: 2,
   source,
   units:

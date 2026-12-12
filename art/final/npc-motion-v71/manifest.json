@@ -1,5 +1,5 @@
 {
-  "status": "proposal",
+  "status": "approved",
   "source": "Original project work · Blackwell-cc/MMORPG. v70 poses 76b4239, OpenAI ImageGen eyelid artwork, authored joint animation and lighting. See coord/visual-handoff-v71.md.",
   "base": "village-npc-v70",
   "cast": {
@@ -40,7 +40,7 @@
         "eyeChange": 9,
         "recovery": 17
       },
-      "status": "proposal",
+      "status": "approved",
       "source": "Original project work · Blackwell-cc/MMORPG. v70 poses 76b4239, OpenAI ImageGen eyelid artwork, authored joint animation and lighting. See coord/visual-handoff-v71.md.",
       "id": "guild-clerk",
       "file": "guild-clerk-idle.png",
@@ -100,7 +100,7 @@
         "eyeChange": 11,
         "recovery": 17
       },
-      "status": "proposal",
+      "status": "approved",
       "source": "Original project work · Blackwell-cc/MMORPG. v70 poses 76b4239, OpenAI ImageGen eyelid artwork, authored joint animation and lighting. See coord/visual-handoff-v71.md.",
       "id": "smith",
       "file": "smith-idle.png",
@@ -160,7 +160,7 @@
         "eyeChange": 10,
         "recovery": 17
       },
-      "status": "proposal",
+      "status": "approved",
       "source": "Original project work · Blackwell-cc/MMORPG. v70 poses 76b4239, OpenAI ImageGen eyelid artwork, authored joint animation and lighting. See coord/visual-handoff-v71.md.",
       "id": "potion-seller",
       "file": "potion-seller-idle.png",
@@ -220,7 +220,7 @@
         "eyeChange": 14,
         "recovery": 17
       },
-      "status": "proposal",
+      "status": "approved",
       "source": "Original project work · Blackwell-cc/MMORPG. v70 poses 76b4239, OpenAI ImageGen eyelid artwork, authored joint animation and lighting. See coord/visual-handoff-v71.md.",
       "id": "gate-guard",
       "file": "gate-guard-idle.png",
@@ -280,7 +280,7 @@
         "eyeChange": 7,
         "recovery": 17
       },
-      "status": "proposal",
+      "status": "approved",
       "source": "Original project work · Blackwell-cc/MMORPG. v70 poses 76b4239, OpenAI ImageGen eyelid artwork, authored joint animation and lighting. See coord/visual-handoff-v71.md.",
       "id": "healer",
       "file": "healer-idle.png",
@@ -340,7 +340,7 @@
         "eyeChange": 10,
         "recovery": 17
       },
-      "status": "proposal",
+      "status": "approved",
       "source": "Original project work · Blackwell-cc/MMORPG. v70 poses 76b4239, OpenAI ImageGen eyelid artwork, authored joint animation and lighting. See coord/visual-handoff-v71.md.",
       "id": "merchant",
       "file": "merchant-idle.png",
@@ -400,7 +400,7 @@
         "eyeChange": 7,
         "recovery": 17
       },
-      "status": "proposal",
+      "status": "approved",
       "source": "Original project work · Blackwell-cc/MMORPG. v70 poses 76b4239, OpenAI ImageGen eyelid artwork, authored joint animation and lighting. See coord/visual-handoff-v71.md.",
       "id": "traveler",
       "file": "traveler-idle.png",
@@ -460,7 +460,7 @@
         "eyeChange": 12,
         "recovery": 17
       },
-      "status": "proposal",
+      "status": "approved",
       "source": "Original project work · Blackwell-cc/MMORPG. v70 poses 76b4239, OpenAI ImageGen eyelid artwork, authored joint animation and lighting. See coord/visual-handoff-v71.md.",
       "id": "hunter",
       "file": "hunter-idle.png",

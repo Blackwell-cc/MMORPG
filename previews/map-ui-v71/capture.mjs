@@ -6,6 +6,9 @@ const dir = '../../art/final/map-ui-v71/';
 mkdirSync('evidence', { recursive: true });
 const report = { images: [], screens: [], checks: [] };
 const m = JSON.parse(readFileSync(dir + 'manifest.json', 'utf8'));
+for (const item of [m, ...Object.values(m.sprites), ...Object.values(m.maps)]) {
+  assert.equal(item.status, 'approved', item.file ?? 'map UI');
+}
 assert.equal(Object.values(m.sprites).filter((s) => s.role === 'legend').length, 4);
 for (const s of Object.values(m.sprites)) {
   const f = dir + s.file;
