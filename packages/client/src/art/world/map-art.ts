@@ -11,9 +11,16 @@
 // - ลำดับโหลด (13 ธ.ค.): ชิ้นพื้นที่อยู่ในกล้องก่อน → มินิแมป (ภาพรองของพื้น) → ของในกล้อง → พื้นและของรอบกล้อง
 //   โหลดพร้อมกันไม่เกิน MAX_INFLIGHT ภาพ ไม่ให้ภาพอาคารหลายสิบภาพแย่งพื้นตอนเข้าแมพครั้งแรก
 //
+// - v71 (13 ธ.ค.): คนประกอบฉากเล่นท่าพักจากแผ่น 6 × 4 ของ public/art/v71/npc (เฉพาะเมือง) เฟสเริ่มต่างกันตามจุด
+//   ใช้เท็กซ์เจอร์ร่วมตามแบบ (8 แผ่น) ย่อแต่ละแผ่นครั้งเดียวตอนถอดรหัสเหลือ 2 เท่าของขนาดแสดง (?npcsheet=full = ไม่ย่อ ไว้วัดเทียบ)
+//   ลดการเคลื่อนไหว (prefers-reduced-motion) ใช้เฟรม 0 · ภาพผู้พูดตัดจากเฟรม 0 ความละเอียดเต็มเมื่อขอ
+// - ภาพรองของพื้นตอนโหลด = ภาพแผนที่ WebP v71 ของแมพ (ภาพเดียวกับมินิแมปและแผนที่ใหญ่) แทน minimap.png
+//
 // ตำแหน่งและจุดยึดทั้งหมดอ่านจาก manifest.json ตรงตัว ไม่แก้ภาพหรือย้ายของเอง
 import type { MapLayout, PropPlacement } from "@upclass/shared/data/maps.ts";
 import type { MarkerSpec } from "../../logic/town-markers.ts";
+import { idleFrameAt, idleFrameRect, npcPhase, SPEAKER_MATCH, stillRect, type IdleSheet } from "../../logic/npc-idle.ts";
+import { mapPicture, NPC_ART } from "../ui/v71-art.ts";
 
 /** โฟลเดอร์ภาพของแต่ละแมพ แมพที่ไม่อยู่ในนี้ใช้พื้นแบบเดิม */
 const MAP_ART_DIRS: Readonly<Record<string, string>> = {
@@ -21,6 +28,24 @@ const MAP_ART_DIRS: Readonly<Record<string, string>> = {
   // หมู่บ้านนักผจญภัย v69 (Codex art/final/village-v69 @ 11142cb · tools/sync-village-v69.mjs)
   "town-01": "art/v69/",
 };
+
+/** แผ่นท่าพัก v71 ของแต่ละแมพ (มีเฉพาะเมือง) */
+const IDLE_MANIFESTS: Readonly<Record<string, string>> = {
+  "town-01": `${NPC_ART}manifest.json`,
+};
+
+/** ?npcsheet=full: ใช้แผ่นท่าพักความละเอียดเต็ม (ไว้วัดหน่วยความจำเทียบ) ค่าปกติย่อเหลือ 2 เท่าของขนาดแสดง */
+const NPC_SHEET_FULL = typeof location !== "undefined" && new URLSearchParams(location.search).get("npcsheet") === "full";
+/** ย่อแผ่นท่าพักเหลือกี่เท่าของขนาดที่แสดงจริงบนจอ */
+const NPC_SHEET_MULT = 2;
+const CALM = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** ภาพผู้พูด: ภาพนิ่ง (เฟรม 0 หักขอบใส) ความละเอียดเต็ม + ทิศของคนที่ยืนในฉาก */
+export interface SpeakerArt {
+  sprite: string;
+  flip: boolean;
+  image: ImageBitmap;
+}
 
 export function hasMapArt(mapId: string): boolean {
   return mapId in MAP_ART_DIRS;
@@ -82,6 +107,8 @@ interface PlacedProp {
   index: number;
   p: PropPlacement;
   spec: SpriteSpec;
+  /** คนประกอบฉากที่มีท่าพัก v71: แผ่น + เฟสเริ่มของจุดนี้ */
+  anim?: { sheet: IdleSheet; phase: number };
   /** ระยะจากจุดยึดถึงขอบซ้ายและบนของภาพ (หลังย่อขนาดแล้ว) */
   ax: number;
   ay: number;
@@ -121,6 +148,16 @@ export interface MapArtStats {
   propsFaded: number;
   /** คนประกอบฉากในแมพนี้ */
   actors: number;
+  /** คนประกอบฉากที่เล่นท่าพัก v71 */
+  actorsAnimated: number;
+  /** แผ่นท่าพักที่ถอดรหัสอยู่ และหน่วยความจำ (MB) · ภาพผู้พูดที่ตัดไว้ */
+  npcSheets: number;
+  npcSheetMB: number;
+  npcSheetMode: "2x" | "full";
+  portraits: number;
+  /** เฟรมท่าพักที่วาดในเฟรมล่าสุด (ไม่นับลดการเคลื่อนไหว) */
+  npcFrames: number[];
+  calm: boolean;
 }
 
 /** ระยะโหลดล่วงหน้ารอบกล้อง และระยะที่ปล่อยภาพคืน (ต้องห่างกว่าระยะโหลด จะได้ไม่โหลดซ้ำไปมาที่ขอบ) */
@@ -160,7 +197,15 @@ export class MapArt {
   private actors: PlacedProp[] = [];
   private markerList: readonly MarkerSpec[] = [];
   /** ภาพที่รอคิวโหลด → ขนาดที่จะย่อ และลำดับความสำคัญ */
-  private readonly queue = new Map<string, { w?: number; h?: number; pri: number }>();
+  private readonly queue = new Map<string, { w?: number; h?: number; pri: number; px?: [number, number] }>();
+  /** แผ่นท่าพัก v71 ตามแบบ (null = แมพนี้ไม่มี/โหลดไม่ได้ ใช้ภาพนิ่งเดิม) */
+  private idle: Record<string, IdleSheet> | null = null;
+  private readonly sheetFiles = new Set<string>();
+  /** ภาพผู้พูดที่ตัดแล้ว / กำลังตัด ตามแบบ */
+  private readonly portraits = new Map<string, ImageBitmap | "loading" | "failed">();
+  /** ภาพรองของพื้น (ภาพแผนที่ v71 ถ้ามี ไม่มีใช้ minimap ของ manifest) */
+  private groundPicture = "";
+  private frameStat: number[] = [];
   /** เวลาที่ภาพแต่ละภาพโหลดเสร็จ (ms นับจากสร้าง) ไว้ดูลำดับโหลดใน e2e */
   private readonly loadedAt: Array<{ file: string; ms: number }> = [];
   private readonly bornAt = performance.now();
@@ -192,6 +237,8 @@ export class MapArt {
     this.disposed = true;
     for (const e of this.cache.values()) e.bitmap?.close();
     this.cache.clear();
+    for (const p of this.portraits.values()) if (p instanceof ImageBitmap) p.close();
+    this.portraits.clear();
     // ย้ายแมพ: หยุดดาวน์โหลดภาพของแมพเก่าที่ยังค้าง ไม่ให้แย่งเน็ตกับพื้นของแมพใหม่
     for (const ac of this.aborts.values()) ac.abort();
     this.aborts.clear();
@@ -201,10 +248,12 @@ export class MapArt {
 
   private async loadManifest(): Promise<void> {
     try {
-      const res = await fetch(this.base + "manifest.json");
+      const idleUrl = IDLE_MANIFESTS[this.layout.id];
+      const [res, idle] = await Promise.all([fetch(this.base + "manifest.json"), idleUrl ? this.loadIdle(idleUrl) : Promise.resolve(null)]);
       if (!res.ok) throw new Error(`manifest ${res.status}`);
       const m = (await res.json()) as Manifest;
       if (this.disposed) return;
+      this.idle = idle;
       if (m.width !== this.layout.width || m.height !== this.layout.height) {
         console.warn(`[map-art] ขนาด manifest (${m.width}×${m.height}) ไม่ตรงผัง ${this.layout.id} (${this.layout.width}×${this.layout.height})`);
       }
@@ -240,11 +289,16 @@ export class MapArt {
       // คนประกอบฉาก: จุดยึดที่เท้า เงา 96 × 24 ใต้เท้า (ไม่มีขอบชน ไม่ใช่ผู้เล่น ไม่คลิก)
       const actors: PlacedProp[] = [];
       (m.actors ?? []).forEach((a, i) => {
-        const c = m.cast?.[a.sprite];
+        // มีแผ่นท่าพัก v71 ของแบบนี้: ใช้แผ่น (1 ช่อง = 1 เฟรม) ไม่โหลดภาพนิ่ง v69 ซ้ำ
+        const sheet = this.idle?.[a.sprite];
+        const c: CastSpec | undefined = sheet
+          ? { file: NPC_ART + sheet.file, cell: [sheet.cell[0], sheet.cell[1]], anchor: [sheet.anchor[0], sheet.anchor[1]], worldWidth: sheet.worldWidth, worldHeight: sheet.worldHeight }
+          : m.cast?.[a.sprite];
         if (!c) {
           console.warn(`[map-art] ไม่มีภาพคน ${a.sprite}`);
           return;
         }
+        if (sheet) this.sheetFiles.add(c.file);
         const spec: SpriteSpec = { id: a.sprite, file: c.file, cell: c.cell, anchor: c.anchor, worldWidth: c.worldWidth, worldHeight: c.worldHeight, layer: "depth", shadow: ACTOR_SHADOW };
         const k = c.worldHeight / c.cell[1];
         const ax = c.anchor[0] * k;
@@ -260,12 +314,14 @@ export class MapArt {
           top: a.y - ay,
           right: Math.max(left + c.worldWidth, a.x + ACTOR_SHADOW[0]),
           bottom: a.y + ACTOR_SHADOW[1],
+          ...(sheet ? { anim: { sheet, phase: npcPhase(a.x, a.y) } } : {}),
         });
       });
       this.actors = actors.sort(byY);
       this.markerList = m.markers ?? [];
       this.manifest = m;
-      this.request(m.minimap.file, 1920, 1080, PRI.minimap);
+      this.groundPicture = mapPicture(this.layout.id) ?? m.minimap.file;
+      this.request(this.groundPicture, 1920, 1080, PRI.minimap);
       this.request(m.shadow.file, undefined, undefined, PRI.shadow);
     } catch (err) {
       console.warn("[map-art] โหลด manifest ไม่ได้ ใช้พื้นสีเรียบแทน", err);
@@ -273,14 +329,46 @@ export class MapArt {
     }
   }
 
-  /** ขอภาพ (ถ้ายังไม่มี) เข้าคิวตามลำดับความสำคัญ · ขอซ้ำด้วยเลขที่น้อยกว่า = เลื่อนคิวขึ้น */
-  private request(file: string, worldW?: number, worldH?: number, pri: number = PRI.spriteNear): void {
+  /** แผ่นท่าพัก v71 ของแมพนี้ (โหลดไม่ได้ = null ใช้ภาพนิ่งเดิม) */
+  private async loadIdle(url: string): Promise<Record<string, IdleSheet> | null> {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`idle manifest ${res.status}`);
+      const m = (await res.json()) as { cast?: Record<string, IdleSheet> };
+      return m.cast ?? null;
+    } catch (err) {
+      console.warn("[map-art] โหลดท่าพัก v71 ไม่ได้ ใช้ภาพนิ่ง", err);
+      return null;
+    }
+  }
+
+  /** ไฟล์ที่ขึ้นต้นด้วย / เป็นที่อยู่เต็มแล้ว (ภาพชุด v71) นอกนั้นอยู่ในโฟลเดอร์ของแมพ */
+  private urlOf(file: string): string {
+    return file.startsWith("/") ? file : this.base + file;
+  }
+
+  /** ขอภาพ (ถ้ายังไม่มี) เข้าคิวตามลำดับความสำคัญ · ขอซ้ำด้วยเลขที่น้อยกว่า = เลื่อนคิวขึ้น · px = ย่อเป็นขนาดพิกเซลนี้ตรง ๆ */
+  private request(file: string, worldW?: number, worldH?: number, pri: number = PRI.spriteNear, px?: [number, number]): void {
     if (this.cache.has(file) || this.pending.has(file) || this.disposed) return;
     const queued = this.queue.get(file);
     if (queued) {
       if (pri < queued.pri) queued.pri = pri;
-    } else this.queue.set(file, { w: worldW, h: worldH, pri });
+    } else this.queue.set(file, { w: worldW, h: worldH, pri, ...(px ? { px } : {}) });
     this.pump();
+  }
+
+  /**
+   * ขนาดถอดรหัสของแผ่นท่าพัก: 2 เท่าของขนาดแสดงจริง (ไม่เกินต้นฉบับ) หรือเต็ม (?npcsheet=full)
+   * 1 ช่องแสดงสูง worldHeight × ซูม × ความละเอียดจอ
+   */
+  private sheetPixels(s: IdleSheet): [number, number] | undefined {
+    if (NPC_SHEET_FULL) return undefined;
+    const rows = Math.ceil(s.frames / s.columns);
+    const fullW = s.columns * s.cell[0];
+    const fullH = rows * s.cell[1];
+    const k = Math.min(1, (s.worldHeight * this.scale() * NPC_SHEET_MULT) / s.cell[1]);
+    if (k >= 1) return undefined;
+    return [Math.max(1, Math.round(fullW * k)), Math.max(1, Math.round(fullH * k))];
   }
 
   /** เริ่มโหลดภาพที่สำคัญที่สุดในคิวจนเต็มจำนวนที่โหลดพร้อมกันได้ */
@@ -297,12 +385,12 @@ export class MapArt {
       if (best === undefined) return;
       const q = this.queue.get(best)!;
       this.queue.delete(best);
-      this.start(best, q.w, q.h, q.pri);
+      this.start(best, q.w, q.h, q.pri, q.px);
     }
   }
 
   /** โหลดจริง ย่อให้เท่าขนาดที่แสดง × ความละเอียดจอ */
-  private start(file: string, worldW: number | undefined, worldH: number | undefined, pri: number): void {
+  private start(file: string, worldW: number | undefined, worldH: number | undefined, pri: number, px?: [number, number]): void {
     const ticket = ++this.ticket;
     this.pending.set(file, ticket);
     this.stat.loads += 1;
@@ -311,11 +399,14 @@ export class MapArt {
     this.aborts.set(file, ac);
     void (async () => {
       try {
-        const res = await fetch(this.base + file, { signal: ac.signal, priority: pri <= PRI.minimap ? "high" : "low" } as RequestInit);
+        const res = await fetch(this.urlOf(file), { signal: ac.signal, priority: pri <= PRI.minimap ? "high" : "low" } as RequestInit);
         if (!res.ok) throw new Error(`${file} ${res.status}`);
         const blob = await res.blob();
-        const opts: ImageBitmapOptions =
-          worldW && worldH ? { resizeWidth: Math.max(1, Math.round(worldW * k)), resizeHeight: Math.max(1, Math.round(worldH * k)), resizeQuality: "high" } : {};
+        const opts: ImageBitmapOptions = px
+          ? { resizeWidth: px[0], resizeHeight: px[1], resizeQuality: "high" }
+          : worldW && worldH
+            ? { resizeWidth: Math.max(1, Math.round(worldW * k)), resizeHeight: Math.max(1, Math.round(worldH * k)), resizeQuality: "high" }
+            : {};
         const bitmap = await createImageBitmap(blob, opts);
         if (this.disposed || this.pending.get(file) !== ticket) {
           bitmap.close();
@@ -377,10 +468,15 @@ export class MapArt {
     }
     for (const list of [this.water, this.deck, this.depth, this.actors]) {
       for (const o of list) {
-        if (near.has(o.spec.file)) this.request(o.spec.file, o.spec.worldWidth, o.spec.worldHeight, seen.has(o.spec.file) ? PRI.spriteInView : PRI.spriteNear);
+        if (!near.has(o.spec.file)) continue;
+        const pri = seen.has(o.spec.file) ? PRI.spriteInView : PRI.spriteNear;
+        // แผ่นท่าพัก: ถอดทั้งแผ่นครั้งเดียว (ย่อเหลือ 2 เท่าของขนาดแสดง) ใช้ร่วมทุกคนแบบเดียวกัน
+        if (o.anim) this.request(o.spec.file, undefined, undefined, pri, this.sheetPixels(o.anim.sheet));
+        else this.request(o.spec.file, o.spec.worldWidth, o.spec.worldHeight, pri);
       }
     }
     const spriteFiles = new Set([...Object.values(m.sprites), ...Object.values(m.cast ?? {})].map((s) => s.file));
+    for (const f of this.sheetFiles) spriteFiles.add(f);
     for (const file of [...this.cache.keys(), ...this.pending.keys(), ...this.queue.keys()]) {
       if (spriteFiles.has(file) && !keep.has(file)) this.release(file);
     }
@@ -394,7 +490,7 @@ export class MapArt {
       ctx.fillRect(view.x, view.y, view.width, view.height);
       return;
     }
-    const under = this.bitmap(m.minimap.file);
+    const under = this.bitmap(this.groundPicture);
     const ux = under ? under.width / m.width : 0;
     const uy = under ? under.height / m.height : 0;
     let shown = 0;
@@ -468,11 +564,54 @@ export class MapArt {
       else this.fade.set(o.index, alpha);
       out.push({ y: o.p.y, draw: (ctx) => this.drawSprite(ctx, o, view, alpha) });
     }
+    const t = nowMs / 1000;
+    this.frameStat = [];
     for (const o of this.actors) {
       if (!intersects(view, o.left, o.top, o.right, o.bottom, 12)) continue;
-      out.push({ y: o.p.y, draw: (ctx) => this.drawSprite(ctx, o, view, 1) });
+      const frame = o.anim && !CALM ? idleFrameAt(t, o.anim.sheet, o.anim.phase) : 0;
+      if (o.anim && this.frameStat.length < 60) this.frameStat.push(frame);
+      out.push({ y: o.p.y, draw: (ctx) => this.drawSprite(ctx, o, view, 1, frame) });
     }
     return out;
+  }
+
+  /**
+   * ภาพผู้พูดของคนที่ยืนตรงจุดนี้ (ไม่เกิน 4 พิกเซล) · ยังไม่มีก็เริ่มตัดจากเฟรม 0 ของแผ่นท่าพักความละเอียดเต็ม
+   * คืน "loading" ระหว่างเตรียม · ไม่มีคนยืนตรงจุด/ไม่มีแผ่น = undefined
+   */
+  speakerArt(at: { x: number; y: number }): SpeakerArt | "loading" | undefined {
+    let actor: PlacedProp | undefined;
+    for (const o of this.actors) if (Math.hypot(o.p.x - at.x, o.p.y - at.y) <= SPEAKER_MATCH) actor = o;
+    const sheet = actor?.anim?.sheet;
+    if (!this.manifest) return "loading";
+    if (!actor || !sheet) return undefined;
+    const have = this.portraits.get(sheet.id);
+    if (have instanceof ImageBitmap) return { sprite: sheet.id, flip: actor.p.flip === true, image: have };
+    if (have === "failed") return undefined;
+    if (!have) this.cutPortrait(sheet);
+    return "loading";
+  }
+
+  /** ตัดภาพนิ่งจากเฟรม 0 ของแผ่น (ไฟล์มาจากแคชของเบราว์เซอร์ที่โหลดไว้ตอนวาดฉาก) ถอดรหัสนอกเธรดหลัก */
+  private cutPortrait(sheet: IdleSheet): void {
+    this.portraits.set(sheet.id, "loading");
+    const r = stillRect(sheet);
+    void (async () => {
+      try {
+        // ไฟล์เดียวกับแผ่นท่าพักที่โหลดแล้ว ใช้จากแคชของเบราว์เซอร์
+        const res = await fetch(NPC_ART + sheet.file, { cache: "force-cache" });
+        if (!res.ok) throw new Error(`${sheet.file} ${res.status}`);
+        const bitmap = await createImageBitmap(await res.blob(), r.sx, r.sy, r.sw, r.sh);
+        if (this.disposed) {
+          bitmap.close();
+          return;
+        }
+        this.portraits.set(sheet.id, bitmap);
+      } catch (err) {
+        console.warn("[map-art] ตัดภาพผู้พูดไม่ได้", sheet.id, err);
+        if (!this.disposed) this.portraits.set(sheet.id, "failed");
+      }
+    })();
   }
 
   /** ป้ายลอยของแมพนี้ตาม manifest (ยังไม่โหลด = ไม่มี) */
@@ -490,7 +629,7 @@ export class MapArt {
     return this.loadedAt;
   }
 
-  private drawSprite(ctx: CanvasRenderingContext2D, o: PlacedProp, view: Rect, alpha: number): void {
+  private drawSprite(ctx: CanvasRenderingContext2D, o: PlacedProp, view: Rect, alpha: number, frame = 0): void {
     const s = o.spec;
     const top = o.p.y - o.ay;
     const left = o.p.flip ? o.p.x - (s.worldWidth - o.ax) : o.p.x - o.ax;
@@ -502,7 +641,14 @@ export class MapArt {
     if (alpha < 1) ctx.globalAlpha = alpha;
     ctx.translate(o.p.x, o.p.y);
     if (o.p.flip) ctx.scale(-1, 1);
-    ctx.drawImage(img, -o.ax, -o.ay, s.worldWidth, s.worldHeight);
+    if (o.anim) {
+      // แผ่นอาจถูกย่อตอนถอดรหัส: คิดกรอบเฟรมตามสัดส่วนแผ่นจริง
+      const sheet = o.anim.sheet;
+      const f = idleFrameRect(sheet, frame);
+      const kx = img.width / (sheet.columns * sheet.cell[0]);
+      const ky = img.height / (Math.ceil(sheet.frames / sheet.columns) * sheet.cell[1]);
+      ctx.drawImage(img, f.sx * kx, f.sy * ky, f.sw * kx, f.sh * ky, -o.ax, -o.ay, s.worldWidth, s.worldHeight);
+    } else ctx.drawImage(img, -o.ax, -o.ay, s.worldWidth, s.worldHeight);
     ctx.restore();
   }
 
@@ -513,8 +659,14 @@ export class MapArt {
     let bytes = 0;
     let images = 0;
     const tileFiles = new Set(m?.tiles.map((t) => t.file) ?? []);
+    let sheets = 0;
+    let sheetBytes = 0;
     for (const [file, e] of this.cache) {
       bytes += e.bytes;
+      if (this.sheetFiles.has(file) && e.bitmap) {
+        sheets += 1;
+        sheetBytes += e.bytes;
+      }
       if (e.bitmap) images += 1;
       if (tileFiles.has(file) && e.bitmap) tilesLoaded += 1;
     }
@@ -533,6 +685,13 @@ export class MapArt {
       propsDrawn: this.stat.propsDrawn,
       propsFaded: this.fade.size,
       actors: this.actors.length,
+      actorsAnimated: this.actors.filter((o) => o.anim).length,
+      npcSheets: sheets,
+      npcSheetMB: Math.round((sheetBytes / 1048576) * 10) / 10,
+      npcSheetMode: NPC_SHEET_FULL ? "full" : "2x",
+      portraits: [...this.portraits.values()].filter((p) => p instanceof ImageBitmap).length,
+      npcFrames: this.frameStat,
+      calm: CALM,
     };
   }
 }

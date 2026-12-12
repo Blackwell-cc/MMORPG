@@ -10,6 +10,8 @@ import { GAME_RULES, TUNING } from "../../config/tuning.ts";
 import { TH, type LinkStatus } from "../../logic/text-th.ts";
 import type { BagLine, HotbarSlot, HudView, MinimapView, NoticeTone, PerfStats, PlayerStats, QuestLine, Vec2 } from "../../view/renderer.ts";
 import { HUD_ASSETS, ensureHudStyle, hudFontsReady, hudImage, iconBackground, mapArt } from "./assets.ts";
+import { mapPictureBitmap, hasMapPicture } from "../ui/map-picture.ts";
+import { QUEST_UI, questArt } from "../ui/v71-art.ts";
 import {
   MINI_PORT,
   MINI_ZOOM,
@@ -158,8 +160,9 @@ export class ArtHud implements HudView {
   private readonly zoomInBtn: HTMLButtonElement;
   private readonly zoomOutBtn: HTMLButtonElement;
   private readonly card: HTMLDivElement;
-  /** ตัวติดตามภารกิจ (กรอบติดตามเควสของแบบ A) อยู่ใต้มินิแมป เหนือกระเป๋า */
-  private readonly questCard: HTMLDivElement;
+  /** ตัวติดตามภารกิจ (tracker.png v71) อยู่ใต้มินิแมป เหนือกระเป๋า · แตะ = เปิดรายการภารกิจอ่านอย่างเดียว */
+  private readonly questCard: HTMLButtonElement;
+  private trackerHandler: (() => void) | undefined;
   private questKey = "";
   /** false = ในเมือง ช่องลัดโจมตีซ่อนอยู่ */
   private combat = true;
@@ -240,8 +243,14 @@ export class ArtHud implements HudView {
     this.zoomInBtn = this.makeZoomButton(ctl, "+", TH.hud.zoomIn, 1);
     this.zoomOutBtn = this.makeZoomButton(ctl, "−", TH.hud.zoomOut, -1);
     this.refreshZoomButtons();
-    this.questCard = el("div", "ahud-card ahud-quest", this.rail);
+    this.questCard = el("button", "ahud-tracker ahud-quest", this.rail);
+    this.questCard.type = "button";
+    this.questCard.setAttribute("aria-label", TH.town.trackerOpen);
     this.questCard.hidden = true;
+    // แตะตัวติดตาม: ฉากเปิดรายการภารกิจ (ไม่ส่งคำขอ) · ไม่ให้คลิกทะลุไปเป็นคลิกในเกม
+    this.questCard.addEventListener("mousedown", (e) => e.stopPropagation());
+    this.questCard.addEventListener("pointerdown", (e) => e.stopPropagation());
+    this.questCard.addEventListener("click", () => this.trackerHandler?.());
     this.card = el("div", "ahud-card", this.rail);
     this.card.hidden = true;
 
@@ -346,20 +355,32 @@ export class ArtHud implements HudView {
       this.questCard.hidden = true;
       return;
     }
+    // v71: หัวเรื่อง + ไอคอนประกาศ บรรทัดเป้าหมาย + เครื่องหมายถูก "สำเร็จ" หรือ "0 / 1" (quest-ui-v71.md)
     const rows: HTMLElement[] = [];
     for (const q of lines) {
-      const title = el("div", "ahud-card-title");
-      const icon = el("i", "", title);
-      icon.style.backgroundPosition = iconBackground(ICON.scroll);
+      const title = el("div", "ahud-tracker-title");
+      const notice = el("img", "", title);
+      notice.alt = "";
+      notice.src = questArt(QUEST_UI.notice);
       el("span", "", title).textContent = q.title;
-      const row = el("small", q.completed ? "done" : "");
+      const row = el("div", q.completed ? "ahud-tracker-line done" : "ahud-tracker-line");
       el("span", "", row).textContent = q.objective;
-      el("b", "", row).textContent = q.completed ? `✓ ${TH.town.questDone}` : TH.town.questProgress(q.progress, q.goal);
+      const status = el("b", "", row);
+      if (q.completed) {
+        const check = el("img", "", status);
+        check.alt = "";
+        check.src = questArt(QUEST_UI.check);
+      }
+      status.append(q.completed ? TH.town.questDone : TH.town.questProgress(q.progress, q.goal));
       row.dataset.quest = q.questId;
       rows.push(title, row);
     }
     this.questCard.replaceChildren(...rows);
     this.questCard.hidden = false;
+  }
+
+  onTrackerOpen(handler: () => void): void {
+    this.trackerHandler = handler;
   }
 
   setPerf(p: PerfStats): void {
@@ -600,8 +621,16 @@ export class ArtHud implements HudView {
     return b;
   }
 
-  /** ภาพแผนที่ของแมพนี้: ใช้ที่ฉากโหลดไว้แล้ว ไม่มีก็โหลดเองแล้ววาดใหม่เมื่อพร้อม */
+  /**
+   * ภาพแผนที่ของแมพนี้: v71 ถอดรหัสนอกเธรดหลัก (ui/map-picture.ts) ยังไม่พร้อมก็วาดพื้นสีไปก่อนแล้ววาดใหม่รอบหน้า
+   * แมพที่ไม่มีภาพ v71 ใช้ภาพพื้น V34 แบบเดิม
+   */
   private mapImage(mapId: string): MapImage | undefined {
+    if (hasMapPicture(mapId)) {
+      const bitmap = mapPictureBitmap(mapId);
+      if (!bitmap) this.miniDirty = true;
+      return bitmap;
+    }
     const have = this.mapImages.get(mapId);
     if (have) return have === "loading" ? undefined : have;
     this.mapImages.set(mapId, "loading");

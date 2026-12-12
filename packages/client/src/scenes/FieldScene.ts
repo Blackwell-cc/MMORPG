@@ -265,6 +265,7 @@ export class FieldScene extends Phaser.Scene {
     this.talk = new TalkDialog(host);
     this.board = new QuestBoard(host);
     this.transferScreen = new TransferScreen(host);
+    this.hud.onTrackerOpen?.(() => this.openQuestList());
     this.applyMap(FIRST_MAP.id);
     if (this.flags.showFps) this.fpsBox = new FpsBox(host);
 
@@ -342,7 +343,12 @@ export class FieldScene extends Phaser.Scene {
     // Esc อ่านครั้งเดียวต่อเฟรม (JustDown คืน true ให้ผู้อ่านคนแรกเท่านั้น) แล้วแจกให้ทุกแผงที่ปิดด้วย Esc
     const esc = Phaser.Input.Keyboard.JustDown(this.keys.ESC);
     if (this.town) this.handleTownInput(now, connected, esc);
-    else this.handleCombatInput(now, connected);
+    else {
+      // นอกเมืองเปิดได้แค่รายการภารกิจจากตัวติดตาม (อ่านอย่างเดียว) Esc ปิด
+      if (esc) this.board?.close();
+      this.handleCombatInput(now, connected);
+    }
+    this.updateSpeaker();
     this.expirePending(now);
     this.checkArrival(connected, state);
     this.updateHud(now, state);
@@ -619,7 +625,8 @@ export class FieldScene extends Phaser.Scene {
       return n !== undefined && !withinTalkRange(n, me, TALK_RANGE + TALK_CLOSE_SLACK);
     };
     if (this.talk?.isOpen && far(this.talk.npcId)) this.talk.close();
-    if (this.board?.isOpen && far("quest-board")) this.board.close();
+    // รายการที่เปิดจากตัวติดตามไม่ผูกกับกระดาน เดินไปไหนก็ยังเปิดอยู่
+    if (this.board?.isOpen && this.board.source === "board" && far("quest-board")) this.board.close();
     if (esc) {
       this.talk?.close();
       this.board?.close();
@@ -640,6 +647,26 @@ export class FieldScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * ภาพผู้พูด (v72): คนในฉากที่ยืนตรงจุดของ NPC ที่เซิร์ฟเวอร์ยืนยันว่ากำลังคุย ใช้ภาพและทิศของตัวนั้น
+   * ภาพยังไม่พร้อม = ถามใหม่เฟรมถัดไป · ได้คำตอบแล้ววาดครั้งเดียว ไม่ถามซ้ำจนเปลี่ยนคนคุย
+   */
+  private updateSpeaker(): void {
+    const talk = this.talk;
+    if (!talk?.needsSpeaker) return;
+    const n = NPC_BY_ID.get(talk.npcId);
+    const art = n ? this.world.speakerArt?.({ x: n.x, y: n.y }) : undefined;
+    if (art === "loading") return;
+    talk.setSpeaker(art);
+  }
+
+  /** แตะตัวติดตามภารกิจ: เปิดรายการภารกิจแบบอ่านอย่างเดียว ไม่ส่งคำขอ (รับ/ส่งภารกิจยังต้องไปที่กระดาน) */
+  private openQuestList(): void {
+    if (this.transferTo) return;
+    this.talk?.close();
+    this.board?.open(this.trackerLines, "tracker");
+  }
+
   /** ขอคุย/เปิดกระดาน 1 ครั้ง (คำขอเดิมยังรอคำตอบอยู่ไม่ส่งซ้ำ) */
   private requestInteract(npcId: string, now: number, connected: boolean): void {
     if (!connected) {
@@ -658,7 +685,7 @@ export class FieldScene extends Phaser.Scene {
     this.interactLog.push({ at: performance.now(), requestId: e.requestId, npcId: e.targetId, ok: true, kind: e.kind });
     if (e.kind === "board") {
       this.talk?.close();
-      this.board?.open(this.trackerLines);
+      this.board?.open(this.trackerLines, "board");
       return;
     }
     this.board?.close();
@@ -693,7 +720,7 @@ export class FieldScene extends Phaser.Scene {
     this.talk?.close();
     this.board?.close();
     this.worldMap?.close();
-    this.transferScreen?.show(mapNameOf(e.toMapId));
+    this.transferScreen?.show(mapNameOf(e.toMapId), e.toMapId);
   }
 
   /**
@@ -706,7 +733,7 @@ export class FieldScene extends Phaser.Scene {
     this.heldBlock.blockHeld(this.rawMoveKeys());
     this.transferTo = undefined;
     this.transferJoined = false;
-    this.transferScreen?.arrive(mapNameOf(state.mapId));
+    this.transferScreen?.arrive(mapNameOf(state.mapId), state.mapId);
     const last = this.transferLog[this.transferLog.length - 1];
     if (last && last.arrivedAt === undefined) {
       last.arrivedAt = performance.now();

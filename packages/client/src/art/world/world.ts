@@ -20,6 +20,7 @@ import type {
   NpcInit,
   NpcSprite,
   PlayerSprite,
+  SpeakerArt,
   SwingSpec,
   TelegraphHandle,
   Vec2,
@@ -52,6 +53,7 @@ import { hasMapArt, MapArt, type MapArtStats } from "./map-art.ts";
 import { NpcArtView } from "../town/npc-view.ts";
 import { drawTownTag } from "../town/town-tags.ts";
 import { shownMarkers } from "../../logic/town-markers.ts";
+import { stackPlates, type Plate } from "../../logic/nameplates.ts";
 
 /** มุมนอนของท่าล้มชั่วคราว (เรเดียน) เกือบราบพื้น */
 const LIE_ANGLE = Math.PI * 0.46;
@@ -120,6 +122,9 @@ export class ArtWorld implements WorldRenderer {
   private img: WorldImages | undefined;
   private ground: HTMLCanvasElement | undefined;
   private props: PropLayer | undefined;
+  /** ระยะยกป้ายชื่อล่าสุด (ไว้ให้ e2e อ่าน) */
+  /** ป้ายชื่อล่าสุด (ไว้ให้ e2e ตรวจว่าไม่ทับกัน) · กล่อง = ตำแหน่งหลังยกแล้ว พิกเซลโลก */
+  private plateLifts: Array<{ name: string; self: boolean; lift: number; box?: { x: number; top: number; width: number; height: number } }> = [];
   /** ผังแมพปัจจุบัน (จุดเชื่อมใช้ตัดสินป้ายทางออก) · ลูกทีม ค เพิ่ม 13 ธ.ค. */
   private layout: MapLayout | undefined;
   /** NPC ของเซิร์ฟเวอร์ในเมือง (createNpc) ตัวคนวาดเป็นฉากโดย MapArt ตรงนี้ใช้แค่ป้ายและปุ่ม E · ลูกทีม ค */
@@ -166,6 +171,7 @@ export class ArtWorld implements WorldRenderer {
     (globalThis as { __upclassMapArt?: () => MapArtStats | undefined }).__upclassMapArt = () => this.mapArtStats();
     // ลำดับภาพที่โหลดเสร็จของแมพปัจจุบัน (ไว้ตรวจว่าพื้นในจอมาก่อนภาพอาคาร) · 13 ธ.ค.
     (globalThis as { __upclassMapArtOrder?: () => unknown }).__upclassMapArtOrder = () => this.props?.art?.loadOrder();
+    (globalThis as { __upclassPlates?: () => unknown }).__upclassPlates = () => this.plateLifts;
   }
 
   destroy(): void {
@@ -190,6 +196,11 @@ export class ArtWorld implements WorldRenderer {
     MAP.width = toDemo(width);
     MAP.height = toDemo(height);
     MAP.depth = 1;
+  }
+
+  /** ภาพผู้พูดจากคนในฉากที่ยืนตรงจุด NPC (เมือง v69 + ท่าพัก v71) */
+  speakerArt(at: Vec2): SpeakerArt | "loading" | undefined {
+    return this.props?.art?.speakerArt(at);
   }
 
   setMapLayout(layout: MapLayout, opts: { collision: CollisionWorld; showColliders: boolean }): void {
@@ -641,7 +652,7 @@ export class ArtWorld implements WorldRenderer {
     this.drawDropIcons(ctx, now);
     for (const m of this.monsters.values()) this.drawTargetName(ctx, m);
     this.drawTownTags(ctx, view, now);
-    for (const p of this.players.values()) this.drawNameplate(ctx, p);
+    this.drawNameplates(ctx);
     this.drawDropsLabels(ctx);
     for (const p of this.players.values()) if (p.hurt) paintWarriorHurt(ctx, p.hurt, now, img.hurtFx, CALM);
     const mobs = [...this.monsters.values()].map((m) => [m, { visible: !m.hidden, x: m.x, y: m.y }]);
@@ -914,14 +925,47 @@ export class ArtWorld implements WorldRenderer {
    * "Lv. N  ชื่อ" ฟอนต์ Prompt 18 ขอบเข้ม 5 หลอด HP 103 × 9 ไล่สี #acff8b → #35b35f
    * ซ่อนป้าย AUTO และหลอด MP ไว้ก่อน เพราะยังไม่มีระบบนั้นในเกม · ขนาดใน V34 เป็นพิกเซลจอ 1920 ใช้เป็นพิกเซลโลกตรง ๆ
    */
-  private drawNameplate(ctx: CanvasRenderingContext2D, p: WarriorView): void {
+  private drawNameplate(ctx: CanvasRenderingContext2D, p: WarriorView, lift = 0): void {
     const k = 1 / UNIT;
     const x = p.x;
+    const y = p.y - lift;
     ctx.save();
     ctx.globalAlpha = p.disconnected ? 0.5 : 1;
-    v34Text(ctx, `Lv. ${p.level}  ${p.name}`, x, p.y - 160 * k, 18 * k, 5 * k);
-    if (p.maxHp > 0) v34Bar(ctx, x - 51.5 * k, p.y - 142 * k, 103 * k, 9 * k, Math.max(0, p.hp) / p.maxHp, "#acff8b", "#35b35f");
+    v34Text(ctx, nameplateText(p), x, y - 160 * k, 18 * k, 5 * k);
+    if (p.maxHp > 0) v34Bar(ctx, x - 51.5 * k, y - 142 * k, 103 * k, 9 * k, Math.max(0, p.hp) / p.maxHp, "#acff8b", "#35b35f");
     ctx.restore();
+  }
+
+  /**
+   * ป้ายชื่อทุกคน (13 ธ.ค. v71): ยืนใกล้กันแล้วป้ายไม่ทับ ตัวเราอยู่ที่เดิม คนหน้ากว่าได้ที่ก่อน คนหลังยกขึ้น (logic/nameplates.ts)
+   * กรอบป้าย = ข้อความ (กว้างตามจริง) + หลอด HP 103 · บนสุดที่ -170 ล่างสุดที่ -132 (หน่วยเดโม)
+   */
+  private drawNameplates(ctx: CanvasRenderingContext2D): void {
+    const k = 1 / UNIT;
+    const list = [...this.players.values()];
+    if (list.length === 0) return;
+    let lifts: Map<string, number> | undefined;
+    let plates: Plate[] = [];
+    if (list.length > 1) {
+      ctx.font = `600 ${18 * k}px ${NAME_FONT}`;
+      plates = list.map((p, i) => ({
+        id: String(i),
+        x: p.x,
+        top: p.y - 170 * k,
+        width: Math.max(103 * k, ctx.measureText(nameplateText(p)).width + 10 * k),
+        height: 38 * k,
+        depth: p.y,
+        self: p.isSelf,
+      }));
+      lifts = stackPlates(plates, 2 * k);
+    }
+    list.forEach((p, i) => this.drawNameplate(ctx, p, lifts?.get(String(i)) ?? 0));
+    const r1 = (v: number): number => Math.round(v * 10) / 10;
+    this.plateLifts = list.map((p, i) => {
+      const lift = lifts?.get(String(i)) ?? 0;
+      const b = plates[i];
+      return { name: p.name, self: p.isSelf, lift: Math.round(lift), ...(b ? { box: { x: r1(b.x), top: r1(b.top - lift), width: r1(b.width), height: r1(b.height) } } : {}) };
+    });
   }
 
   /** ชื่อมอนที่ล็อกเป้าอยู่ แสดงเฉพาะตัวที่ล็อก ตามแบบ V34 (ไม่มีเลเวลมอนในวง 1) */
@@ -933,6 +977,10 @@ export class ArtWorld implements WorldRenderer {
 }
 
 const V34_INK = "#36251e";
+
+function nameplateText(p: WarriorView): string {
+  return `Lv. ${p.level}  ${p.name}`;
+}
 
 /** ตัวอักษรขาวขอบเข้มแบบ txt() ใน V34 */
 function v34Text(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, stroke: number): void {

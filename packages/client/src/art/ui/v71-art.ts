@@ -1,0 +1,103 @@
+// ชุดภาพ UI v71 ที่เจ้าของอนุมัติแล้ว (13 ธ.ค. 2026) · เจ้าของไฟล์: ลูกทีม ค
+// ไฟล์ภาพคัดโดยหัวหน้าด้วย tools/sync-visual-v71.mjs ไว้ที่ public/art/v71/{quest,map,npc}/ (Codex 1c06a2c)
+// ตัวเลขในไฟล์นี้คัดจาก manifest.json ของแต่ละชุดตรงตัว (เทสต์ v71-art.test.ts อ่าน manifest จริงมาเทียบ)
+// ภาพทุกชิ้นวาดไว้ 2 เท่าของขนาดแสดง: ขอบ 9-slice ในต้นฉบับ 96 = แสดง 48 พิกเซล UI
+// สเปก: coord/quest-ui-v71.md, coord/map-ui-v71.md, coord/visual-handoff-v72.md (สาขา codex/visual-team-v71)
+
+// import.meta.env มีเฉพาะตอนรันผ่าน Vite (เทสต์ node ไม่มี) ใช้ "/" แทน
+const ROOT = `${import.meta.env?.BASE_URL ?? "/"}art/v71/`;
+export const QUEST_ART = `${ROOT}quest/`;
+export const MAP_UI_ART = `${ROOT}map/`;
+export const NPC_ART = `${ROOT}npc/`;
+
+/** ขอบ 9-slice ในพิกเซลต้นฉบับ: ซ้าย บน ขวา ล่าง */
+export interface Slice {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+export interface UiPiece {
+  file: string;
+  /** ขนาดต้นฉบับ */
+  cell: readonly [number, number];
+  /** ขนาดแสดงที่สเกล UI 100% */
+  size: readonly [number, number];
+  nineSlice?: Slice;
+}
+
+/** ชุดบทสนทนาและภารกิจของมะลิ (quest/manifest.json) */
+export const QUEST_UI = {
+  dialog: { file: "dialog.png", cell: [1280, 340], size: [640, 170], nineSlice: { left: 308, top: 110, right: 96, bottom: 128 } },
+  next: { file: "next.png", cell: [240, 80], size: [120, 40], nineSlice: { left: 30, top: 23, right: 30, bottom: 23 } },
+  nextHover: { file: "next-hover.png", cell: [240, 80], size: [120, 40], nineSlice: { left: 30, top: 23, right: 30, bottom: 23 } },
+  nextPressed: { file: "next-pressed.png", cell: [240, 80], size: [120, 40], nineSlice: { left: 30, top: 23, right: 30, bottom: 23 } },
+  board: { file: "quest-board.png", cell: [1120, 640], size: [560, 320], nineSlice: { left: 96, top: 120, right: 96, bottom: 116 } },
+  row: { file: "quest-row.png", cell: [1040, 120], size: [520, 60], nineSlice: { left: 42, top: 30, right: 42, bottom: 30 } },
+  tracker: { file: "tracker.png", cell: [588, 150], size: [294, 75], nineSlice: { left: 44, top: 42, right: 44, bottom: 42 } },
+  stamp: { file: "stamp.png", cell: [64, 64], size: [32, 32] },
+  check: { file: "check.png", cell: [56, 56], size: [28, 28] },
+  keyE: { file: "key-e.png", cell: [56, 56], size: [28, 28] },
+  close: { file: "close.png", cell: [64, 64], size: [32, 32] },
+  crest: { file: "guild-crest.png", cell: [96, 96], size: [48, 48] },
+  notice: { file: "notice.png", cell: [80, 80], size: [40, 40] },
+  ledger: { file: "ledger.png", cell: [88, 88], size: [44, 44] },
+  corner: { file: "corner.png", cell: [86, 86], size: [43, 43] },
+} as const satisfies Record<string, UiPiece>;
+
+/** ช่องภาพผู้พูดในกรอบบทพูด (portraitWindow พิกเซลต้นฉบับ: ซ้าย บน ขวา ล่าง) ยึดกลางล่าง */
+export const DIALOG_PORTRAIT_WINDOW = [24, 25, 253, 290] as const;
+
+/** ชุดแผนที่และการเดินทางของธาร (map/manifest.json) */
+export const MAP_UI = {
+  frame: { file: "frame.png", cell: [384, 384], size: [192, 192], nineSlice: { left: 96, top: 96, right: 96, bottom: 96 } },
+  viewport: { file: "viewport.png", cell: [128, 128], size: [64, 64], nineSlice: { left: 24, top: 24, right: 24, bottom: 24 } },
+  compass: { file: "compass.png", cell: [96, 96], size: [48, 48] },
+  close: { file: "close.png", cell: [64, 64], size: [32, 32] },
+  self: { file: "self.png", cell: [32, 32], size: [16, 16] },
+  other: { file: "other.png", cell: [32, 32], size: [16, 16] },
+  landmark: { file: "landmark.png", cell: [32, 32], size: [16, 16] },
+  exit: { file: "exit.png", cell: [32, 32], size: [16, 16] },
+  lock: { file: "lock.png", cell: [32, 32], size: [16, 16] },
+  markLabel: { file: "mark-label.png", cell: [112, 58], size: [56, 29], nineSlice: { left: 23, top: 23, right: 23, bottom: 23 } },
+  exitLabel: { file: "exit-label.png", cell: [112, 58], size: [56, 29], nineSlice: { left: 23, top: 23, right: 23, bottom: 23 } },
+  closedLabel: { file: "closed-label.png", cell: [120, 48], size: [60, 24], nineSlice: { left: 20, top: 20, right: 20, bottom: 20 } },
+  transfer: { file: "transfer.png", cell: [720, 200], size: [360, 100] },
+  townBadge: { file: "town-01-badge.png", cell: [116, 116], size: [58, 58] },
+  meadowBadge: { file: "meadow-01-badge.png", cell: [116, 116], size: [58, 58] },
+} as const satisfies Record<string, UiPiece>;
+
+/** ภาพแผนที่ทั้งแมพ WebP 1920 × 1080 (= โลก 7680 × 4320 หาร 4) ใช้ทั้งมินิแมป แผนที่ใหญ่ และภาพรองของพื้นตอนโหลด */
+export const MAP_PICTURES: Readonly<Record<string, string>> = {
+  "town-01": "town-01.webp",
+  "meadow-01": "meadow-01.webp",
+};
+
+/** ป้ายแมพบนการ์ดย้ายพื้นที่ */
+export const MAP_BADGES: Readonly<Record<string, string>> = {
+  "town-01": MAP_UI.townBadge.file,
+  "meadow-01": MAP_UI.meadowBadge.file,
+};
+
+export function questArt(p: { file: string }): string {
+  return QUEST_ART + p.file;
+}
+
+export function mapUiArt(p: { file: string }): string {
+  return MAP_UI_ART + p.file;
+}
+
+/** URL ภาพแผนที่ v71 ของแมพนี้ (ไม่มี = undefined) */
+export function mapPicture(mapId: string): string | undefined {
+  const file = MAP_PICTURES[mapId];
+  return file ? MAP_UI_ART + file : undefined;
+}
+
+/**
+ * CSS border-image ของชิ้น 9-slice: ขอบแสดงครึ่งหนึ่งของต้นฉบับ ตรงกลางยืด
+ * (เท่ากับที่เดโมของ Codex วาดลง canvas 2 เท่าแล้วยืดเฉพาะแถบกลาง)
+ */
+export function borderImage(url: string, s: Slice): string {
+  return `url("${url}") ${s.top} ${s.right} ${s.bottom} ${s.left} fill / ${s.top / 2}px ${s.right / 2}px ${s.bottom / 2}px ${s.left / 2}px stretch`;
+}

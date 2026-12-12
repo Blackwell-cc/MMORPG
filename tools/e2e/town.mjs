@@ -15,7 +15,7 @@
 //   5. ก ดันกำแพงหน้าอาคารกิลด์ (กด W ค้าง 1.5 วินาที): ทุกจุดที่เซิร์ฟเวอร์ส่งและที่วาดไม่ทับขอบชน ไม่ทะลุ
 //   5b. ก เดินไปหลังอาคารกิลด์ (3558,424): อาคารที่บังตัวเราจางลง (ภาพ 05b)
 //   6. ข เห็น ก ที่ตำแหน่งเดียวกับที่เซิร์ฟเวอร์ยืนยัน
-//   6b. แผนที่ใหญ่ในเมือง: M เปิด (ภาพ v69/minimap.png ชื่อ "หมู่บ้านนักผจญภัย" จุดสำคัญ 11 จุด ประตูทุ่งเปิด) Esc ปิด
+//   6b. แผนที่ใหญ่ในเมือง: M เปิด (ภาพ v71/map/town-01.webp ชื่อ "หมู่บ้านนักผจญภัย" จุดสำคัญ 11 จุด ประตูทุ่งเปิด) Esc ปิด
 //   7. ย้ายแมพไปกลับ 3 รอบ (--rounds N): ก เดินเข้าประตูเมือง (6060,550) → จอเปลี่ยนแมพ (อย่างน้อย 400 ms) → ถึงทุ่งที่ (6620,720)
 //      (มีช่องลัดโจมตี ไม่เดินต่อเองจากปุ่มที่ค้าง) → เดินเข้าประตูทุ่ง (6620,560) → กลับเมืองที่ (6060,785) · ภารกิจยัง 1/1
 //      รอบ 1, 3: ข อยู่เมือง เห็น ก หายตอนออก และปรากฏที่จุดมาถึงตอนกลับ · รอบ 2: ข ไปรอที่ทุ่ง เห็น ก ปรากฏที่จุดมาถึงฝั่งทุ่งและหายตอนกลับ
@@ -26,6 +26,9 @@
 //   9. ความลื่นและการโหลดภาพ: ลานกิลด์ ตลาด (6060,1740) ประตูเมือง (ฝั่งเมือง) ประตูฝั่งทุ่ง · FPS หน่วยความจำ จำนวนภาพที่ถอดรหัสอยู่
 //   7e. ปิดแท็บระหว่างย้ายแมพ (หน่วงเน็ต 400 ms ให้ปิดทันก่อนถึง) แล้วเปิดใหม่ไม่มี ?map=: เข้าเกมได้ ตัวเดียว ภารกิจไม่หาย
 //   8. ไม่มี error ในหน้าเว็บ
+//   v71 (13 ธ.ค.): 2v ภาพผู้พูด = คนในฉากตรงจุด NPC (ภาพและทิศ) วาดครั้งเดียว · 4v แตะตัวติดตาม = รายการอ่านอย่างเดียว ไม่ส่งคำขอ
+//      6c ป้ายชื่อคนยืนชิดไม่ทับ · 7 การ์ดย้ายพื้นที่มีป้ายแมพทั้งสองทาง · 9v ท่าพัก NPC (เฟรมเปลี่ยนตามเวลา ต่างกันตามจุด)
+//      แผนที่ทุ่ง (ถ้ำยังไม่เปิด + กุญแจ) ตัวติดตามในทุ่ง · ข้อ 9 เพิ่มเฟรมช้า (long-animation-frame) และหน่วยความจำแผ่นท่าพัก
 // ภาพหน้าจอทุกขั้นอยู่ในโฟลเดอร์ผล (ไม่ commit)
 //
 // ต้องมีเซิร์ฟเวอร์ก่อน:
@@ -50,6 +53,7 @@ const { MEADOW_01, propDefsOf } = await import("@upclass/shared/data/maps.ts");
 const { TOWN_01, TOWN_01_SPOTS } = await import("@upclass/shared/data/town-01.ts");
 const { PLAYER } = await import("@upclass/shared/data/player.ts");
 const { TALK_RANGE, npcsOnMap } = await import("@upclass/shared/data/npcs.ts");
+const { TOWN_V69_ACTORS } = await import("@upclass/shared/data/town-v69.generated.ts");
 const { compileCollision, isBlocked } = await import("@upclass/shared/rules/collision.ts");
 const { RouteGrid, RouteFollower, eightWay, findRoute, routeLength } = await import(new URL("../../packages/client/src/logic/route.ts", import.meta.url).href);
 const { worldMapMarkers } = await import(new URL("../../packages/client/src/logic/world-map.ts", import.meta.url).href);
@@ -208,6 +212,19 @@ class Page {
       return undefined;
     }
   }
+
+  /** ภาพเฉพาะส่วนของจอ (พิกเซล CSS) */
+  async shotClip(name, clip) {
+    try {
+      const r = await this.send("Page.captureScreenshot", { format: "png", clip: { ...clip, scale: 1 } });
+      const file = path.join(OUT, `${name}-${this.label}.png`);
+      fs.writeFileSync(file, Buffer.from(r.data, "base64"));
+      return file;
+    } catch (err) {
+      log(`เก็บภาพ ${name}-${this.label} ไม่ได้: ${err.message}`);
+      return undefined;
+    }
+  }
 }
 
 /** พอร์ต DevTools ของ Chrome: --debug-port N ใช้ N และ N+1 · ไม่ใส่ = ให้ระบบเลือกพอร์ตว่าง (หลายเซสชันรันพร้อมกันไม่คุมเบราว์เซอร์กันเอง) */
@@ -326,8 +343,16 @@ const MEADOW_GATE = MEADOW_01.links.find((l) => l.to === "town-01");
 const PERF_JS = `(() => {
   const t = document.querySelector(".upclass-fps")?.textContent ?? "";
   const m = performance.memory;
-  return { fps: t, heapMB: m ? Math.round(m.usedJSHeapSize / 1048576) : null, art: globalThis.__upclassMapArt?.() ?? null };
+  // เฟรมช้า >= 50 ms ตั้งแต่อ่านครั้งก่อน พร้อมสคริปต์ที่กินเวลามากสุด (long-animation-frame ของ Chrome)
+  const loaf = (globalThis.__e2eLoaf ?? []).splice(0).filter((e) => e.duration >= 50).sort((x, y) => y.duration - x.duration).slice(0, 3)
+    .map((e) => ({ ms: Math.round(e.duration), block: Math.round(e.blockingDuration), script: Math.round(e.scripts.reduce((s, x) => s + x.duration, 0)),
+      top: [...e.scripts].sort((x, y) => y.duration - x.duration).slice(0, 2).map((s) => Math.round(s.duration) + "ms " + String(s.invoker).slice(0, 50) + " @" + String(s.sourceURL).split("/").pop().split("?")[0] + ":" + s.sourceFunctionName) }));
+  return { fps: t, heapMB: m ? Math.round(m.usedJSHeapSize / 1048576) : null, art: globalThis.__upclassMapArt?.() ?? null, loaf };
 })()`;
+/** เริ่มเก็บเฟรมช้า (ครั้งเดียวต่อหน้า) */
+const LOAF_JS = `(() => { if (globalThis.__e2eLoaf) return true; globalThis.__e2eLoaf = []; try { new PerformanceObserver((l) => { for (const e of l.getEntries()) globalThis.__e2eLoaf.push(e.toJSON()); }).observe({ type: "long-animation-frame", buffered: true }); } catch {} return true; })()`;
+/** กล่องตัวติดตามภารกิจบนจอ (v71) */
+const TRACKER_JS = `(() => { const b = document.querySelector(".ahud-tracker"); if (!b || b.hidden) return null; const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, w: Math.round(r.width), h: Math.round(r.height), text: b.textContent }; })()`;
 /** ช่องลัดโจมตีกับคำแนะนำปุ่มที่แสดงจริงบนจอ (HUD ภาพ = DOM · ตัววาดชั่วคราว = ข้อความ Phaser) */
 const HUD_JS = `(() => {
   const hud = __upclass.scene.hud;
@@ -576,6 +601,7 @@ async function main() {
     }
 
     // 2. คุยกับเจ้าหน้าที่กิลด์
+    const portrait = {};
     const clerk = TOWN_01_SPOTS.clerk;
     const nearClerk = snap("town-01", { x: clerk.x - 85, y: clerk.y + 35 });
     try {
@@ -593,20 +619,29 @@ async function main() {
         const q = (await a.town("quests"))?.[0];
         return q?.completed ? q : undefined;
       }, 5_000);
+      // ภาพผู้พูดตัดจากแผ่นท่าพัก อาจมาหลังกล่องเปิด รอให้วาดก่อนถ่าย
+      portrait.first = await waitFor("ภาพผู้พูด", async () => {
+        const d = await a.town("dialog");
+        return d?.speaker ? d : undefined;
+      }, 5_000).catch(() => a.town("dialog"));
       await sleep(250);
       await a.shot("03-dialog");
+      await a.shotClip("03-dialog-box", { x: Math.round(W / 2 - 340), y: H - 330, width: 680, height: 320 });
       const lines = [dlg.line];
       for (let i = 0; i < 4; i++) {
         await a.key("KeyE");
         await sleep(200);
         const d = await a.town("dialog");
         if (!d?.open) break;
+        portrait.lastPage = d;
         lines.push(d.line);
       }
       const closed = !(await a.town("dialog"))?.open;
       // คุยซ้ำ: ส่งใหม่ได้ ภารกิจต้องไม่นับเกิน 1
       await a.key("KeyE");
       await waitFor("กล่องบทพูดเปิดรอบสอง", async () => (await a.town("dialog"))?.open, 5_000);
+      await sleep(300);
+      portrait.again = await a.town("dialog");
       await a.key("Escape");
       await sleep(300);
       const q2 = (await a.town("quests"))?.[0];
@@ -622,6 +657,19 @@ async function main() {
       );
     } catch (err) {
       record(2, "เดินไปคุยเจ้าหน้าที่ กด E ภารกิจเป็น 1/1", false, err.message);
+    }
+
+    // 2v. ภาพผู้พูด (v72): คนในฉากที่ยืนตรงจุดเจ้าหน้าที่ ใช้ภาพและทิศของตัวนั้น · วาดครั้งเดียว ไม่วาดใหม่ระหว่างเปลี่ยนหน้าหรือคุยซ้ำ
+    if (ART !== "0") {
+      const want = TOWN_V69_ACTORS.find((x) => Math.hypot(x.x - clerk.x, x.y - clerk.y) <= 4);
+      const key = want ? `guild-clerk|${want.sprite}|${want.flip ? 1 : 0}` : "?";
+      const { first: f, lastPage: l, again: g } = portrait;
+      record(
+        "2v",
+        "ภาพผู้พูด = คนในฉากตรงจุด NPC วาดครั้งเดียว",
+        !!f && f.speaker === key && f.portraitInk > 15 && f.portraitPaints >= 1 && l?.portraitPaints === f.portraitPaints && g?.portraitPaints === f.portraitPaints && g?.speaker === key,
+        `คนในฉากตรงจุด ${JSON.stringify(want)} · วาด "${f?.speaker}" (ต้องเป็น "${key}") · พิกเซลทึบ ${f?.portraitInk}% · วาด ${f?.portraitPaints} ครั้ง → หน้าสุดท้าย ${l?.portraitPaints} → คุยซ้ำ ${g?.portraitPaints} (${g?.speaker})`,
+      );
     }
 
     // 3. คลิกยาม = ไม่มีอะไร · คลิกกระดานจากไกล = ไม่ส่ง
@@ -668,6 +716,7 @@ async function main() {
       }, 5_000);
       await sleep(250);
       await a.shot("04-board");
+      await a.shotClip("04-board-panel", { x: Math.round(W / 2 - 300), y: Math.round(H / 2 - 180), width: 600, height: 360 });
       await a.key("Escape");
       await sleep(300);
       const closedByEsc = !(await a.town("board"))?.open;
@@ -685,6 +734,34 @@ async function main() {
       );
     } catch (err) {
       record(4, "เปิด/ปิดกระดานภารกิจ", false, err.message);
+    }
+
+    // 4v. แตะตัวติดตามภารกิจ (เมือง) = รายการอ่านอย่างเดียว ไม่ส่งคำขอ · Esc ปิด
+    if (ART !== "0") {
+      try {
+        await a.shotClip("04v-tracker-town", { x: W - 340, y: 0, width: 340, height: 460 });
+        const before = (await a.town("interactLog")).length;
+        const tr = await a.eval(TRACKER_JS);
+        await a.click(tr.x, tr.y);
+        const opened = await waitFor("รายการภารกิจจากตัวติดตาม", async () => {
+          const s = await a.town("board");
+          return s?.open ? s : undefined;
+        }, 3_000);
+        await sleep(250);
+        await a.shot("04v-tracker-list-town");
+        const after = (await a.town("interactLog")).length;
+        await a.key("Escape");
+        await sleep(250);
+        const closed = !(await a.town("board"))?.open;
+        record(
+          "4v",
+          "แตะตัวติดตาม (เมือง) = รายการอ่านอย่างเดียว ไม่ส่งคำขอ",
+          opened.source === "tracker" && opened.rows.some((r) => r.includes("ก้าวแรกของนักผจญภัย")) && after === before && closed,
+          `ตัวติดตาม ${tr.w}×${tr.h} "${tr.text}" · เปิดจาก ${opened.source} แถว ${JSON.stringify(opened.rows)} ท้ายแผง "${opened.note}" · คำขอคุยเพิ่ม ${after - before} · Esc ปิด ${closed}`,
+        );
+      } catch (err) {
+        record("4v", "แตะตัวติดตาม (เมือง) = รายการอ่านอย่างเดียว ไม่ส่งคำขอ", false, err.message);
+      }
     }
 
     // 5. ดันกำแพงหน้าอาคารกิลด์ (ขอบชนตัวอาคาร ขอบล่าง y = โคน + dy + h/2 ≈ 866)
@@ -751,6 +828,32 @@ async function main() {
       record(6, "ข เห็น ก ตรงตำแหน่งเซิร์ฟเวอร์", false, err.message);
     }
 
+    // 6c. ป้ายชื่อไม่ทับกัน: ข เดินมายืนชิด ก · บนจอ ก ป้ายตัวเองอยู่ที่เดิม ป้าย ข ยกขึ้นเหนือป้าย ก
+    if (ART !== "0") {
+      try {
+        const at = me(await a.view());
+        await walkTo(b, "town-01", snap("town-01", { x: at.x + 14, y: at.y + 10 }), 8, 15_000);
+        await sleep(500);
+        const plates = await a.read("globalThis.__upclassPlates?.() ?? []");
+        const mine = plates.find((p) => p.self);
+        const other = plates.find((p) => p.name === NAMES.b);
+        const gap = dist(me(await a.view()), me(await b.view()));
+        await a.shotClip("06c-nameplates", { x: Math.round(W / 2 - 200), y: Math.round(H / 2 - 280), width: 400, height: 380 });
+        // กล่องป้ายหลังยก (พิกเซลโลก) ต้องไม่ซ้อนกันทุกคู่ · ป้ายตัวเราไม่ขยับ ป้ายอีกคนถูกยก
+        const hit = (p, q) => Math.abs(p.box.x - q.box.x) < (p.box.width + q.box.width) / 2 && p.box.top < q.box.top + q.box.height && q.box.top < p.box.top + p.box.height;
+        const boxes = plates.filter((p) => p.box);
+        const overlaps = boxes.flatMap((p, i) => boxes.slice(i + 1).filter((q) => hit(p, q)).map((q) => `${p.name}/${q.name}`));
+        record(
+          "6c",
+          "ป้ายชื่อคนยืนชิดกันไม่ทับ",
+          boxes.length >= 2 && mine?.lift === 0 && (other?.lift ?? 0) > 0 && overlaps.length === 0,
+          `ก กับ ข ห่าง ${gap.toFixed(0)} px · ป้ายทับกัน ${overlaps.length} คู่ · ป้าย ${JSON.stringify(plates)}`,
+        );
+      } catch (err) {
+        record("6c", "ป้ายชื่อคนยืนชิดกันไม่ทับ", false, err.message);
+      }
+    }
+
     // 6b. แผนที่ใหญ่ในเมือง: M เปิด เห็นจุดสำคัญ 11 จุด ประตูทุ่ง (เปิด) Esc ปิด
     try {
       await a.key("KeyM");
@@ -772,7 +875,7 @@ async function main() {
       record(
         "6b",
         "แผนที่ใหญ่ในเมือง (M เปิด Esc ปิด)",
-        String(title).includes("หมู่บ้านนักผจญภัย") && want.length === 11 && gotMarks === 11 && !!wm.self && wm.others >= 1 && String(img).includes("v69/minimap.png") && !!wantExit && wm.exits.includes(wantExit) && (wm.closedExits ?? []).length === 0 && !!wm.self && closed,
+        String(title).includes("หมู่บ้านนักผจญภัย") && want.length === 11 && gotMarks === 11 && !!wm.self && wm.others >= 1 && String(img).includes("v71/map/town-01.webp") && !!wantExit && wm.exits.includes(wantExit) && (wm.closedExits ?? []).length === 0 && !!wm.self && closed,
         `ชื่อ "${title}" · ภาพ ${img} · จุดสำคัญ ${gotMarks}/${want.length} ${JSON.stringify(wm.labels)} · ทางออก ${JSON.stringify(wm.exits)} (ผัง ${wantExit} เปิด · ยังไม่เปิด ${JSON.stringify(wm.closedExits ?? [])}) · ตัวเรา ${!!wm.self} · ผู้เล่นอื่น ${wm.others} · ขนาด ${wm.size.width}×${wm.size.height} · Esc ปิด ${closed}`,
       );
     } catch (err) {
@@ -832,7 +935,7 @@ async function main() {
           const screen1 = await a.town("transferScreen");
           await a.shot(`07-r${i}-meadow-arrive`);
           if (bInMeadow) await b.shot(`07-r${i}-b-sees-a-meadow`);
-          const back = await cross(a, "meadow-01", MEADOW_GATE, "town-01");
+          const back = await cross(a, "meadow-01", MEADOW_GATE, "town-01", i === 1 ? "07-transfer-screen-back" : undefined);
           const hudTown = await a.eval(HUD_JS);
           const seenBack = bInMeadow
             ? await waitFor("ข (ทุ่ง) เลิกเห็น ก", async () => byName(await b.view(), NAMES.a).length === 0, 8_000).catch(() => false)
@@ -849,12 +952,14 @@ async function main() {
             : seenOut === true && !!seenBack && dist(seenBack, TOWN_GATE.arrive) < 60;
           const shown1 = screen1?.lastShownMs ?? 0;
           const shown2 = screen2?.lastShownMs ?? 0;
+          // v71: การ์ดย้ายพื้นที่มีป้ายแมพที่ไปถึง (ทุ่งขาไป เมืองขากลับ)
+          const badges = ART === "0" || (String(screen1?.badge).includes("meadow-01-badge") && String(screen2?.badge).includes("town-01-badge"));
           record(
             no,
             name,
-            out.got && back.got && offOut < 60 && offBack < 60 && seeOk && quests?.progress === 1 && shown1 >= 400 && shown2 >= 400 && !screen2?.shown &&
+            out.got && back.got && offOut < 60 && offBack < 60 && seeOk && quests?.progress === 1 && shown1 >= 400 && shown2 >= 400 && !screen2?.shown && badges &&
               npcsInMeadow?.length === 0 && hudMeadow.hotbar && hudMeadow.help.includes("ตี") && !hudTown.hotbar && hudTown.help.includes("คุยกับ NPC"),
-            `ถึงทุ่งที่ ${JSON.stringify(out.at)} ห่างจุดมาถึง ${JSON.stringify(MEADOW_GATE.arrive)} ${offOut.toFixed(0)} px (ตั๋วถึงใน ${out.ms} ms ปุ่มค้างถูกกัน ${out.heldBlocked}) · กลับเมืองที่ ${JSON.stringify(back.at)} ห่าง ${JSON.stringify(TOWN_GATE.arrive)} ${offBack.toFixed(0)} px (${back.ms} ms ปุ่มค้างถูกกัน ${back.heldBlocked}) · ข ${bInMeadow ? `(ทุ่ง) เห็น ก ปรากฏที่ ${JSON.stringify(round(seenOut))} แล้วหาย ${seenBack}` : `(เมือง) เห็น ก หาย ${seenOut} แล้วปรากฏที่ ${JSON.stringify(round(seenBack))}`} · จอเปลี่ยนแมพ ${shown1}/${shown2} ms ปิดแล้ว ${!screen2?.shown} · ช่องลัดโจมตี ทุ่ง ${hudMeadow.hotbar} เมือง ${hudTown.hotbar} · NPC ในทุ่ง ${npcsInMeadow?.length} · ภารกิจ ${quests?.progress}/${quests?.goal}${out.shot ? " · ภาพจอเปลี่ยนแมพเก็บได้" : ""}`,
+            `ถึงทุ่งที่ ${JSON.stringify(out.at)} ห่างจุดมาถึง ${JSON.stringify(MEADOW_GATE.arrive)} ${offOut.toFixed(0)} px (ตั๋วถึงใน ${out.ms} ms ปุ่มค้างถูกกัน ${out.heldBlocked}) · กลับเมืองที่ ${JSON.stringify(back.at)} ห่าง ${JSON.stringify(TOWN_GATE.arrive)} ${offBack.toFixed(0)} px (${back.ms} ms ปุ่มค้างถูกกัน ${back.heldBlocked}) · ข ${bInMeadow ? `(ทุ่ง) เห็น ก ปรากฏที่ ${JSON.stringify(round(seenOut))} แล้วหาย ${seenBack}` : `(เมือง) เห็น ก หาย ${seenOut} แล้วปรากฏที่ ${JSON.stringify(round(seenBack))}`} · จอเปลี่ยนแมพ ${shown1}/${shown2} ms ปิดแล้ว ${!screen2?.shown} · ช่องลัดโจมตี ทุ่ง ${hudMeadow.hotbar} เมือง ${hudTown.hotbar} · NPC ในทุ่ง ${npcsInMeadow?.length} · ภารกิจ ${quests?.progress}/${quests?.goal}${out.shot ? " · ภาพจอเปลี่ยนแมพเก็บได้" : ""} · ป้ายแมพบนการ์ด ${String(screen1?.badge).split("/").pop()} / ${String(screen2?.badge).split("/").pop()}`,
           );
         } catch (err) {
           await a.shot(`07-r${i}-fail`);
@@ -937,15 +1042,31 @@ async function main() {
     // 9. ความลื่นและการโหลดภาพที่ ลานกิลด์ ตลาด ประตูเมือง (ฝั่งเมือง) ประตูฝั่งทุ่ง
     if (!flag("no-transfer")) {
       const perf = [];
+      // เฟรมช้าตั้งแต่เปิดหน้านี้ (buffered) แยกตามช่วงที่อ่าน
+      await a.eval(LOAF_JS);
       const stop = async (label, mapId, at) => {
         const ok = await walkTo(a, mapId, snap(mapId, at), 24, 45_000);
         await sleep(2_500);
         const r = await a.eval(PERF_JS);
         await a.shot(`09-${label}`);
+        // หน่วยความจำ JS ที่ถูกใช้อยู่จริง: เก็บขยะก่อนอ่าน (อ่าน FPS ไปก่อนแล้ว การหยุดเก็บขยะจึงไม่นับเป็นเฟรมช้า)
+        r.heapAfterGcMB = await a
+          .send("HeapProfiler.collectGarbage")
+          .then(() => a.eval("Math.round(performance.memory.usedJSHeapSize / 1048576)"))
+          .catch(() => null);
         perf.push({ label, ok, at: round(me(await a.view())), ...r });
       };
+      const idle = [];
+      let meadowMap;
+      let meadowList;
       try {
         await stop("plaza", "town-01", { x: TOWN_01.spawn.x, y: TOWN_01.spawn.y + 60 });
+        // ท่าพัก NPC ที่ลาน: 3 จังหวะห่างกัน 0.7 วินาที เฟรมเปลี่ยนตามเวลา และคนข้าง ๆ ไม่ขยับพร้อมกัน
+        for (let i = 0; i < 3; i++) {
+          idle.push((await a.eval("globalThis.__upclassMapArt?.()?.npcFrames ?? []")).slice(0, 20));
+          await a.shotClip(`09-plaza-idle-${i}`, { x: Math.round(W / 2 - 560), y: Math.round(H / 2 - 300), width: 1120, height: 600 });
+          await sleep(700);
+        }
         await stop("market", "town-01", { x: 6060, y: 1740 });
         await stop("town-gate", "town-01", { x: TOWN_GATE.arrive.x, y: TOWN_GATE.arrive.y + 40 });
         // ภาพใกล้ประตู (นอกวงจุดเชื่อม) ให้เห็นตัวประตูและป้ายทางออกที่ลอยสูงเหนือประตู
@@ -954,13 +1075,47 @@ async function main() {
         await a.shot("09b-town-gate-sign");
         await cross(a, "town-01", TOWN_GATE, "meadow-01");
         await stop("meadow-gate", "meadow-01", { x: MEADOW_GATE.arrive.x, y: MEADOW_GATE.arrive.y + 60 });
+        // แผนที่ทุ่ง: ทางที่ยังไม่เปิด (ถ้ำ) มีป้าย "ยังไม่เปิด" + กุญแจ · ตัวติดตามในทุ่งแตะได้ (อ่านอย่างเดียว)
+        await a.key("KeyM");
+        meadowMap = await waitFor("แผนที่ทุ่งเปิด", async () => {
+          const r = await a.read("__upclass.worldMap.read()");
+          return r?.open ? r : undefined;
+        }, 5_000).catch(() => undefined);
+        await sleep(500);
+        if (meadowMap) {
+          meadowMap.lock = await a.eval(`!!document.querySelector(".wmap-closed img")?.complete`);
+          meadowMap.img = await a.eval(`document.querySelector(".wmap-img")?.getAttribute("src")`);
+        }
+        await a.shot("09-meadow-map");
+        await a.key("Escape");
+        await sleep(300);
+        const tr = await a.eval(TRACKER_JS);
+        const before = (await a.town("interactLog")).length;
+        if (tr) await a.click(tr.x, tr.y);
+        await sleep(400);
+        meadowList = { ...(await a.town("board")), sent: (await a.town("interactLog")).length - before };
+        await a.shot("09-meadow-tracker-list");
+        await a.key("Escape");
+        await sleep(300);
+        meadowList.closed = !(await a.town("board"))?.open;
         const fpsOf = (t) => Number(/FPS ([\d.]+)/.exec(t ?? "")?.[1] ?? 0);
+        const moved = idle.length === 3 && idle[0].length >= 10 && idle[0].some((f, i) => f !== idle[2][i]) && new Set(idle[0]).size >= 5;
+        record(
+          "9v",
+          "ท่าพัก NPC · แผนที่ทุ่ง (ถ้ำยังไม่เปิด + กุญแจ) · ตัวติดตามในทุ่ง",
+          ART === "0" ||
+            (moved && (meadowMap?.closedExits ?? []).length >= 1 && meadowMap.lock && String(meadowMap.img).includes("v71/map/meadow-01.webp") && meadowList?.source === "tracker" && meadowList.sent === 0 && meadowList.closed),
+          `เฟรมท่าพัก 3 จังหวะ ${JSON.stringify(idle)} · แผนที่ทุ่ง ภาพ ${meadowMap?.img} ทางออก ${JSON.stringify(meadowMap?.exits)} ยังไม่เปิด ${JSON.stringify(meadowMap?.closedExits)} กุญแจ ${meadowMap?.lock} · รายการจากตัวติดตามในทุ่ง ${meadowList?.source} ${JSON.stringify(meadowList?.rows)} คำขอเพิ่ม ${meadowList?.sent} ปิด ${meadowList?.closed}`,
+        );
         record(
           9,
           "ความลื่นและการโหลดภาพ: ลานกิลด์ ตลาด ประตูเมือง ประตูฝั่งทุ่ง",
           perf.length === 4 && perf.every((p) => p.ok && fpsOf(p.fps) >= 30 && (ART === "0" || (p.art && p.art.failures === 0 && p.art.tilesFallback === 0))),
           perf
-            .map((p) => `${p.label} ${JSON.stringify(p.at)}: ${p.fps || "ไม่มีกล่อง FPS"} · JS heap ${p.heapMB} MB · ภาพถอดรหัสอยู่ ${p.art?.imagesLoaded ?? "-"} ภาพ ${p.art?.decodedMB ?? "-"} MB · พื้นในจอ ${p.art?.tilesShown ?? "-"} ชิ้น ใช้ภาพรอง ${p.art?.tilesFallback ?? "-"} · ของที่วาด ${p.art?.propsDrawn ?? "-"} · โหลด/คืน ${p.art?.loads ?? "-"}/${p.art?.releases ?? "-"}`)
+            .map(
+              (p) =>
+                `${p.label} ${JSON.stringify(p.at)}: ${p.fps || "ไม่มีกล่อง FPS"} · JS heap ${p.heapMB} MB (หลังเก็บขยะ ${p.heapAfterGcMB ?? "-"} MB) · ภาพถอดรหัสอยู่ ${p.art?.imagesLoaded ?? "-"} ภาพ ${p.art?.decodedMB ?? "-"} MB (แผ่นท่าพัก ${p.art?.npcSheets ?? "-"} แผ่น ${p.art?.npcSheetMB ?? "-"} MB แบบ ${p.art?.npcSheetMode ?? "-"}) · พื้นในจอ ${p.art?.tilesShown ?? "-"} ชิ้น ใช้ภาพรอง ${p.art?.tilesFallback ?? "-"} · ของที่วาด ${p.art?.propsDrawn ?? "-"} · โหลด/คืน ${p.art?.loads ?? "-"}/${p.art?.releases ?? "-"} · เฟรมช้า ${JSON.stringify(p.loaf ?? [])}`,
+            )
             .join(" | "),
         );
       } catch (err) {
