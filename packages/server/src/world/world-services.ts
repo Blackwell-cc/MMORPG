@@ -1,6 +1,6 @@
 // ทางเรียกแมพล่าสุดและภารกิจจากห้องแมพ · เจ้าของไฟล์: ลูกทีม ข (เพิ่ม 12 ธันวาคม 2026)
 
-import type { QuestEvent, WorldStore } from "@upclass/shared";
+import { S2C, type QuestEvent, type WorldStore } from "@upclass/shared";
 import { QUESTS } from "@upclass/shared/data/quests.ts";
 import { getServices } from "../services.ts";
 import { createMemoryWorldStore } from "./memory-world-store.ts";
@@ -31,6 +31,22 @@ export async function recordArrival(playerId: string, mapId: string): Promise<vo
     await worldStore().setLastMap(playerId, mapId);
   } catch (err) {
     console.error(`[world] จดแมพล่าสุดของ ${playerId} ไม่สำเร็จ`, err);
+  }
+}
+
+/**
+ * ส่งภารกิจทั้งหมดของผู้เล่น (S2C.quest) ตอนเข้าห้อง/ต่อใหม่ · ทุกห้องแมพใช้ชุดเดียวกัน
+ * อ่านไม่สำเร็จ = บันทึก log ไม่ส่ง (ไม่ขวางการเข้าห้อง)
+ */
+export async function sendQuestSnapshot(
+  client: { send(type: string, payload: unknown): void },
+  playerId: string,
+  room: string,
+): Promise<void> {
+  try {
+    client.send(S2C.quest, await questSnapshot(playerId));
+  } catch (err) {
+    console.error(`[${room}] อ่านภารกิจไม่สำเร็จ`, err);
   }
 }
 

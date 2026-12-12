@@ -5,8 +5,8 @@ import { FIRST_MAP, JOIN_REDIRECT_CODE, ROOM_FIELD, readJoinRedirect, type JoinR
 import { ROOM_TOWN, TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
 import { setServices } from "../../src/services.ts";
 import { createMemoryServices } from "../../src/testing/memory-services.ts";
-import { admitToMap, entryMapFor } from "../../src/world/entry.ts";
-import { PresenceBoard, assertNotElsewhere, joinRedirect, type Seat } from "../../src/world/presence.ts";
+import { admitToMap, configureEntry, entryMapFor, resetEntry } from "../../src/world/entry.ts";
+import { PendingWork, PresenceBoard, assertNotElsewhere, joinRedirect, type Seat } from "../../src/world/presence.ts";
 import { TransferDesk } from "../../src/world/transfer-desk.ts";
 import { worldStore } from "../../src/world/world-services.ts";
 
@@ -36,6 +36,19 @@ test("entryMapFor: ตัวละครใหม่ = ทุ่ง · แมพ
   assert.equal(entryMapFor(TOWN_MAP_ID), TOWN_MAP_ID);
   assert.equal(entryMapFor("old-map-9"), TOWN_MAP_ID);
   assert.equal(entryMapFor(""), TOWN_MAP_ID);
+});
+
+test("configureEntry (เครื่องมือทดสอบ): ตัวละครใหม่เริ่มเมืองได้ · แมพที่ไม่มีห้องไม่รับ · reset กลับเป็นทุ่ง", () => {
+  try {
+    configureEntry({ newCharacterMap: TOWN_MAP_ID });
+    assert.equal(entryMapFor(null), TOWN_MAP_ID);
+    assert.equal(entryMapFor(FIRST_MAP.id), FIRST_MAP.id, "ตัวละครเดิมยังกลับแมพล่าสุด");
+    assert.throws(() => configureEntry({ newCharacterMap: "old-map-9" }), /ไม่มีห้อง/);
+    assert.equal(entryMapFor(null), TOWN_MAP_ID, "ค่าที่ไม่รับไม่เปลี่ยนค่าเดิม");
+  } finally {
+    resetEntry();
+  }
+  assert.equal(entryMapFor(null), FIRST_MAP.id);
 });
 
 test("readJoinRedirect: อ่านได้เฉพาะรหัสและรูปแบบที่ถูก ที่เหลือ = null", () => {
@@ -158,4 +171,96 @@ test("TransferDesk.check: กติกาเดียวกับ redeem แต�
   assert.equal(desk.size, before);
   assert.deepEqual(desk.redeem(late), { ok: false, reason: "expired" });
   assert.ok(desk.size < before);
+});
+
+/** promise ที่เทสต์สั่งให้จบเอง */
+function deferred() {
+  let resolve!: () => void;
+  let reject!: (err: Error) => void;
+  const promise = new Promise<void>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+
+const flush = () => new Promise((r) => setImmediate(r));
+
+test("PresenceBoard: ออกพร้อมงานบันทึกที่ค้าง ห้องถัดไปรอจนเสร็จ · ล้มก็นับว่าเสร็จ · ห้องที่ไม่ใช่เจ้าของแนบงานไม่ได้", async () => {
+  const board = new PresenceBoard();
+  assert.equal(await board.settled("p1"), false, "ไม่มีงานค้าง");
+
+  board.sit(seat("p1", "room-a"));
+  const work = deferred();
+  board.stand("p1", "room-a", work.promise);
+  let done = false;
+  const waiting = board.settled("p1").then((v) => (done = v));
+  await flush();
+  assert.equal(done, false, "ยังรอ");
+  work.resolve();
+  await waiting;
+  assert.equal(done, true, "รอแล้วบอกว่ามีงานค้าง");
+  await flush();
+  assert.equal(await board.settled("p1"), false, "เสร็จแล้วลบเอง");
+
+  // งานล้ม: ไม่โยนต่อ ไม่ค้าง
+  board.sit(seat("p2", "room-a"));
+  const bad = deferred();
+  board.stand("p2", "room-a", bad.promise);
+  bad.reject(new Error("db down"));
+  assert.equal(await board.settled("p2"), true);
+
+  // ห้อง b ไม่ใช่เจ้าของที่นั่ง: ลบไม่ได้ และงานไม่ถูกแนบ
+  board.sit(seat("p3", "room-a"));
+  board.stand("p3", "room-b", deferred().promise);
+  assert.equal(board.where("p3")?.roomId, "room-a");
+  assert.equal(await board.settled("p3"), false);
+
+  // งานไม่จบเลย (ฐานข้อมูลค้าง): รอได้ไม่เกินเวลาที่กำหนดแล้วปล่อยเข้า
+  board.sit(seat("p4", "room-a"));
+  board.stand("p4", "room-a", new Promise(() => {}));
+  const started = Date.now();
+  assert.equal(await board.settled("p4", 40), true);
+  assert.ok(Date.now() - started < 1000, "ไม่ค้าง");
+});
+
+test("PendingWork: จดงานจนเสร็จ · of รอเฉพาะงานของคนนั้น · งานล้มไม่หลุดเป็น unhandled", async () => {
+  const work = new PendingWork();
+  const a1 = deferred();
+  const b1 = deferred();
+  assert.equal(work.track("a", a1.promise), a1.promise, "คืน promise เดิม");
+  work.track("b", b1.promise);
+  assert.deepEqual([work.count("a"), work.count("b")], [1, 1]);
+
+  let aDone = false;
+  const aWait = work.of("a").then(() => (aDone = true));
+  b1.resolve();
+  await flush();
+  assert.equal(aDone, false, "งานของ b เสร็จไม่ทำให้ a เสร็จ");
+  a1.reject(new Error("pickup failed"));
+  await assert.rejects(a1.promise, /pickup failed/);
+  await aWait;
+  assert.deepEqual([work.count("a"), work.count("b")], [0, 0]);
+  await work.of("nobody");
+});
+
+test("admitToMap: รองานค้างจากห้องที่เพิ่งออกก่อนตัดสิน แล้วบอกให้โหลดตัวละครใหม่", async () => {
+  const services = createMemoryServices();
+  setServices(services);
+  const board = new PresenceBoard();
+  const { playerId } = await services.save.loadOrCreatePlayer("entry-settle", "E");
+  board.sit(seat(playerId, "field-1"));
+  const work = deferred();
+  board.stand(playerId, "field-1", work.promise);
+
+  let admitted: boolean | null = null;
+  const admit = admitToMap({ playerId, mapId: FIRST_MAP.id, roomId: "field-2", ticketId: null, now: T0, presence: board }).then(
+    (v) => (admitted = v),
+  );
+  await flush();
+  assert.equal(admitted, null, "ยังรองานค้าง");
+  work.resolve();
+  await admit;
+  assert.equal(admitted, true, "ให้โหลดตัวละครใหม่");
+  assert.equal(await admitToMap({ playerId, mapId: FIRST_MAP.id, roomId: "field-2", ticketId: null, now: T0, presence: board }), false);
 });

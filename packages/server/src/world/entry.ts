@@ -5,6 +5,7 @@
 //   3. มีตั๋วที่ถูกต้องมาแมพนี้ → ผ่าน (ใช้ตั๋วจริงตอนวางตัวละครใน onJoin)
 //   4. ไม่มีตั๋ว: เข้าได้เฉพาะแมพที่ต้องอยู่ (entryMapFor แมพล่าสุด) ไม่งั้นปฏิเสธ wrong-map พร้อมบอกห้องที่ถูก
 // ต่อใหม่ด้วยรหัสต่อใหม่ (reconnect) ไม่ผ่าน onAuth จึงไม่โดนกติกานี้
+// ก่อนทุกข้อ: ห้องที่ตัวละครเพิ่งออกยังบันทึกไม่เสร็จ (EXP / ของที่กำลังเก็บ / ภารกิจ) → รอให้เสร็จ แล้วให้โหลดตัวละครใหม่
 
 import { FIRST_MAP } from "@upclass/shared";
 import { TOWN_MAP_ID, roomForMap } from "@upclass/shared/data/world.ts";
@@ -12,12 +13,31 @@ import { getPresence, joinRedirect, type PresenceBoard } from "./presence.ts";
 import { getTransferDesk, type TransferDesk } from "./transfer-desk.ts";
 import { worldStore } from "./world-services.ts";
 
+/** แมพของตัวละครใหม่ ค่าเริ่ม = ทุ่ง จนกว่าเจ้าของเลือก (เปลี่ยนได้ทางทดสอบ/เครื่องมือพัฒนาเท่านั้น) */
+let newCharacterMap: string = FIRST_MAP.id;
+
+/**
+ * ทดสอบ/เซิร์ฟเวอร์ทดสอบ e2e เท่านั้น: ให้ตัวละครใหม่เริ่มแมพอื่น (เช่นเทสต์ลานกิลด์ที่เข้าเมืองตรง ๆ)
+ * เกมจริงไม่เรียก · ต้องเป็นแมพที่มีห้อง
+ */
+export function configureEntry(opts: { newCharacterMap?: string }): void {
+  if (opts.newCharacterMap !== undefined) {
+    if (!roomForMap(opts.newCharacterMap)) throw new Error(`แมพ ${opts.newCharacterMap} ไม่มีห้อง`);
+    newCharacterMap = opts.newCharacterMap;
+  }
+}
+
+/** ทดสอบเท่านั้น: คืนค่าเริ่ม (ตัวละครใหม่ = ทุ่ง) */
+export function resetEntry(): void {
+  newCharacterMap = FIRST_MAP.id;
+}
+
 /**
  * แมพที่ตัวละครต้องเข้าเมื่อเปิดเกม (ไม่มีตั๋ว): กลับแมพล่าสุด
  * ตัวละครใหม่ (ยังไม่เคยเข้าแมพไหน) = ทุ่ง จนกว่าเจ้าของเลือก · แมพที่ไม่มีห้องแล้ว = เมือง (ที่ปลอดภัย)
  */
 export function entryMapFor(lastMapId: string | null): string {
-  if (lastMapId === null) return FIRST_MAP.id;
+  if (lastMapId === null) return newCharacterMap;
   return roomForMap(lastMapId) ? lastMapId : TOWN_MAP_ID;
 }
 
@@ -36,12 +56,13 @@ export interface AdmitInput {
 
 /**
  * ตรวจว่าเข้าห้องนี้ได้ไหม · ไม่ได้ = โยน ServerError รหัส JOIN_REDIRECT_CODE (บอกห้องที่ต้องไป)
- * คืน true เมื่อห้องเก่าเพิ่งปล่อยตัวละคร: ห้องที่เรียกต้องโหลดตัวละครใหม่ (ห้องเก่าบันทึกครบแล้ว)
+ * คืน true เมื่อห้องเก่าเพิ่งปล่อยตัวละคร หรือเพิ่งรองานบันทึกที่ค้าง: ห้องที่เรียกต้องโหลดตัวละครใหม่ (บันทึกครบแล้ว)
  */
 export async function admitToMap(input: AdmitInput): Promise<boolean> {
   const { playerId, mapId, roomId, ticketId, now } = input;
   const desk = input.desk ?? getTransferDesk();
   const presence = input.presence ?? getPresence();
+  const waited = await presence.settled(playerId);
   const ticket = ticketId === null ? null : desk.check({ ticketId, playerId, mapId, now });
   const valid = ticket?.ok ? ticket.ticket : null;
 
@@ -53,7 +74,7 @@ export async function admitToMap(input: AdmitInput): Promise<boolean> {
     }
     throw joinRedirect({ reason: "in-other-room", mapId: seat.mapId, roomName: seat.roomName });
   }
-  if (seat || valid) return false;
+  if (seat || valid) return waited;
 
   let lastMapId: string | null;
   try {
@@ -61,11 +82,11 @@ export async function admitToMap(input: AdmitInput): Promise<boolean> {
   } catch (err) {
     // อ่านแมพล่าสุดไม่ได้: ไม่ขวางการเล่น (ปล่อยเข้าห้องที่ขอ)
     console.error(`[world] อ่านแมพล่าสุดของ ${playerId} ไม่สำเร็จ`, err);
-    return false;
+    return waited;
   }
   const expected = entryMapFor(lastMapId);
   if (expected !== mapId) {
     throw joinRedirect({ reason: "wrong-map", mapId: expected, roomName: roomForMap(expected)! });
   }
-  return false;
+  return waited;
 }
