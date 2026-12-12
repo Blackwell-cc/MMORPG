@@ -1,25 +1,35 @@
 // ทดสอบการชนของแมพในห้อง: ผู้เล่นเดินชนแล้วหยุดหรือไถล มอนไม่จบในของกีดขวาง จุดเกิดไม่ทับของ ข้ามสะพาน · เจ้าของไฟล์: ลูกทีม ก
 import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { boot, type ColyseusTestServer } from "@colyseus/testing";
+import type { ColyseusTestServer } from "@colyseus/testing";
+import { bootFreePort } from "./boot-free-port.ts";
 import { C2S, ROOM_FIELD } from "@upclass/shared";
 import { MEADOW_01 } from "@upclass/shared/data/maps.ts";
 import { MEADOW_V64_CROSSINGS } from "@upclass/shared/data/meadow-v64.generated.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import { SLIME_LEAF } from "@upclass/shared/data/slime.ts";
+import { WARRIOR_SKILL1 } from "@upclass/shared/data/warrior.ts";
 import { compileCollision, isBlocked, moveBody, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { createRng } from "@upclass/shared/rules/random.ts";
 import { createServer } from "../../src/app.ts";
 import { createMemoryServices } from "../../src/testing/memory-services.ts";
 import { configureFieldRoom, resetFieldRoomConfig, type ManualClock } from "../../src/rooms/config.ts";
 import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
-import { HUNT_ZONE, minHomeDistance, moveBodyNoSink } from "../../src/rooms/monsters.ts";
+import {
+  HOME_WATER_CLEARANCE,
+  HUNT_ZONE,
+  MEADOW_WATER,
+  distanceToObstacles,
+  layoutSpawns,
+  minHomeDistance,
+  moveBodyNoSink,
+} from "../../src/rooms/monsters.ts";
 import { join, makeRoom, newRequestId, sendAndWait, type TestPlayer } from "./helpers.ts";
 
 let colyseus: ColyseusTestServer;
 
 before(async () => {
-  colyseus = await boot(createServer(createMemoryServices()));
+  colyseus = await bootFreePort(createServer(createMemoryServices()));
 });
 afterEach(async () => {
   resetFieldRoomConfig();
@@ -157,16 +167,57 @@ test("ผังแมพจริง: บ้านสไลม์ 9 ตัวอ
   assert.equal(homes.length, 9, "จำนวนเท่าเดิม 9 ตัว");
   assert.deepEqual(await homesOf(7), homes, "ตัวสุ่มเดิม บ้านเดิมทุกครั้ง");
   assert.notDeepEqual(await homesOf(8), homes, "ตัวสุ่มต่างกัน บ้านต่างกัน");
+  const check = homeChecker();
+  for (const [i, h] of homes.entries()) check(`slime-${i + 1}`, h);
+  // เขตล่าเลื่อนไปตะวันตก 800 จาก x 2640–5040 (13 ธ.ค. 2026) ให้บ้านห่างลำธาร ≥ 500 โดยตารางช่องยังขนาดเท่าเดิม
+  assert.deepEqual([HUNT_ZONE.x0, HUNT_ZONE.y0, HUNT_ZONE.x1, HUNT_ZONE.y1], [1840, 1360, 4240, 2960]);
+  assert.equal(HOME_WATER_CLEARANCE, 500);
+});
+
+/** ตรวจบ้านสไลม์ 1 หลังบนผังจริง: ในเขตล่า ห่างจุดเกิด ห่างลำธาร ≥ 500 ไม่ทับของ ผู้เล่นเดินถึงได้ */
+function homeChecker(): (label: string, h: { x: number; y: number }) => void {
   const reachable = reachableFromSpawn();
   const s = MEADOW_01.spawn;
-  for (const [i, h] of homes.entries()) {
-    const at = `slime-${i + 1} (${h.x.toFixed(0)}, ${h.y.toFixed(0)})`;
-    assert.ok(h.x >= HUNT_ZONE.x0 && h.x <= HUNT_ZONE.x1 && h.y >= HUNT_ZONE.y0 && h.y <= HUNT_ZONE.y1, `${at} อยู่ในเขต x 2640–5040 y 1360–2960`);
+  const z = HUNT_ZONE;
+  return (label, h) => {
+    const at = `${label} (${h.x.toFixed(0)}, ${h.y.toFixed(0)})`;
+    assert.ok(h.x >= z.x0 && h.x <= z.x1 && h.y >= z.y0 && h.y <= z.y1, `${at} อยู่ในเขต x ${z.x0}–${z.x1} y ${z.y0}–${z.y1}`);
     assert.ok(Math.hypot(h.x - s.x, h.y - s.y) >= minHomeDistance(SLIME_LEAF), `${at} ห่างจุดเกิดเกิน ${minHomeDistance(SLIME_LEAF)}`);
+    const water = distanceToObstacles(MEADOW_WATER, h.x, h.y);
+    assert.ok(water >= HOME_WATER_CLEARANCE, `${at} ห่างขอบชนลำธาร ${water.toFixed(0)} (ต้อง ≥ ${HOME_WATER_CLEARANCE})`);
     assert.ok(!overlaps(MEADOW, h.x, h.y, SLIME_LEAF.bodyRadius), `${at} ไม่ทับของ`);
     assert.ok(reachable(h.x, h.y), `${at} ผู้เล่นเดินจากจุดเกิดไปถึงได้`);
+  };
+}
+
+test("ผังแมพจริง: ตัวสุ่ม 300 แบบ บ้านสไลม์ทุกหลังห่างลำธาร ≥ 500 ห่างจุดเกิด เดินถึงได้ · ตัวสุ่มเดิมได้บ้านเดิม", () => {
+  assert.ok(MEADOW_WATER.rects.length > 200, `ชิ้นชนลำธาร ${MEADOW_WATER.rects.length} กล่อง`);
+  const check = homeChecker();
+  let nearest = Infinity;
+  for (let seed = 1; seed <= 300; seed++) {
+    const homes = layoutSpawns(9, createRng(seed), MEADOW, SLIME_LEAF);
+    assert.equal(homes.length, 9);
+    for (const [i, h] of homes.entries()) {
+      check(`ตัวสุ่ม ${seed} slime-${i + 1}`, h);
+      nearest = Math.min(nearest, distanceToObstacles(MEADOW_WATER, h.x, h.y));
+    }
+    assert.deepEqual(layoutSpawns(9, createRng(seed), MEADOW, SLIME_LEAF), homes, `ตัวสุ่ม ${seed} ได้บ้านเดิม`);
   }
-  assert.deepEqual([HUNT_ZONE.x0, HUNT_ZONE.y0, HUNT_ZONE.x1, HUNT_ZONE.y1], [2640, 1360, 5040, 2960]);
+  // สไลม์ที่เดินเล่นแถวบ้าน (ไม่เกิน wanderRadius) อยู่ห่างขอบน้ำเกินระยะดาบกวาดไกลสุด (ระยะ + ตัวสไลม์ + พุ่งตัว)
+  // แม้ไม่นับความกว้างลำธาร ผู้เล่นอีกฝั่งจึงตีไม่ถึง · ถ้าล่อมาริมน้ำยังตีได้ (leash 600 > 500) ดูเทสต์ตีข้ามลำธารท้ายไฟล์นี้
+  const skill = WARRIOR_SKILL1.beats[0]!;
+  const farthestHit = skill.reach + SLIME_LEAF.bodyRadius + skill.lunge;
+  assert.ok(nearest - SLIME_LEAF.wanderRadius > farthestHit, `บ้านใกล้น้ำสุด ${nearest.toFixed(0)} − เดินเล่น ${SLIME_LEAF.wanderRadius} > ${farthestHit}`);
+});
+
+test("ระยะถึงขอบของกีดขวาง: นอกกล่อง ตรงมุม ในกล่อง วงกลม และโลกเปล่า", () => {
+  const w: CollisionWorld = { width: 1000, height: 1000, circles: [{ x: 800, y: 800, r: 50 }], rects: [{ x0: 100, y0: 100, x1: 200, y1: 300 }] };
+  assert.equal(distanceToObstacles(w, 250, 200), 50);
+  assert.equal(distanceToObstacles(w, 230, 340), 50);
+  assert.equal(distanceToObstacles(w, 150, 200), 0);
+  assert.equal(distanceToObstacles(w, 800, 700), 50);
+  assert.equal(distanceToObstacles(w, 800, 800), 0);
+  assert.equal(distanceToObstacles({ ...w, circles: [], rects: [] }, 1, 1), Infinity);
 });
 
 test("ช่องแคบกว่าตัวระหว่างของ 2 ชิ้น: เดินดันเข้าไปแล้วไม่จมในของ (ตัวอย่างหน้าประตูเมือง และทุกคู่ในผัง v64)", () => {
@@ -214,8 +265,8 @@ test("ช่องแคบกว่าตัวระหว่างของ 2
 test("เดินในที่โล่ง moveBodyNoSink ให้ผลเท่า moveBody ทุกประการ", () => {
   const rng = createRng(11);
   for (let i = 0; i < 400; i++) {
-    const x = HUNT_ZONE.x0 + rng() * 2400;
-    const y = HUNT_ZONE.y0 + rng() * 1600;
+    const x = 2640 + rng() * 2400; // เขตล่าเดิม x 2640–5040 (คร่อมลำธาร) ให้ได้ตรวจริมน้ำด้วย
+    const y = 1360 + rng() * 1600;
     if (isBlocked(MEADOW, x, y, 16)) continue;
     const dx = (rng() - 0.5) * 30;
     const dy = (rng() - 0.5) * 30;
@@ -439,3 +490,93 @@ test("ผังแมพจริง: สไลม์ฝั่งตะวัน
   const second = await runOnce("key-steer-water-2");
   assert.equal(second, first, "จำลองเดิมสองครั้ง ทางเดินของสไลม์เหมือนกันทุกก้าว");
 });
+
+// ---------------------------------------------------------------------------------------------
+// ตีข้ามน้ำ (ช่องโหว่ที่รู้แล้ว ยังไม่แก้ รอเจ้าของเลือกวิธี) · ผังจริง v64 ช่วงลำธารที่ y 1450 กว้าง 168 (x 4600–4768)
+// ไม่มีสะพานใกล้ (สะพานเหนือ 4890,864 ห่างเกิน leash 600 จากบ้านสไลม์ในฉากนี้)
+// ---------------------------------------------------------------------------------------------
+
+/** สไลม์ยืนริมฝั่งตะวันตก ผู้เล่นยืนริมฝั่งตะวันออก ตรงข้ามกันพอดี (ห่างกลางตัวถึงกลางตัว 210) */
+const ACROSS_SLIME = { x: 4576, y: 1450 };
+const ACROSS_PLAYER = { x: 4786, y: 1450 };
+
+/** กลางลำธารที่แนว y (กลางช่วงกล่องชนน้ำที่แถวนั้น) ใช้บอกว่าตัวอยู่ฝั่งไหน */
+function streamMid(y: number): number {
+  const row = MEADOW_WATER.rects.filter((b) => b.y0 <= y && b.y1 >= y);
+  assert.ok(row.length > 0, `แนว y=${y.toFixed(0)} มีลำธาร`);
+  return (Math.min(...row.map((b) => b.x0)) + Math.max(...row.map((b) => b.x1))) / 2;
+}
+
+async function crossWaterScene(key: string) {
+  const { room, clock } = await makeRoom(colyseus, { slimes: [ACROSS_SLIME], spawn: ACROSS_PLAYER, collision: MEADOW });
+  const a = await join(colyseus, room, key, "A");
+  const me = room.state.players.get(a.sessionId)!;
+  const slime = room.monster("slime-1")!.state;
+  /** ตรวจทุก 50 มิลลิวินาที: ทั้งสองยังอยู่คนละฝั่ง และผู้เล่นยังไม่โดนตี */
+  const advanceApart = (ms: number) => {
+    for (let t = 0; t < ms; t += 50) {
+      room.advance(50);
+      assert.ok(slime.x < streamMid(slime.y), `สไลม์ยังอยู่ฝั่งตะวันตก (${slime.x.toFixed(1)}, ${slime.y.toFixed(1)})`);
+      assert.ok(me.x > streamMid(me.y), `ผู้เล่นยังอยู่ฝั่งตะวันออก (${me.x.toFixed(1)}, ${me.y.toFixed(1)})`);
+      assert.ok(!overlaps(MEADOW_WATER, slime.x, slime.y, SLIME_LEAF.bodyRadius), "สไลม์ไม่ลงน้ำ");
+      assert.ok(!overlaps(MEADOW_WATER, me.x, me.y, PLAYER.bodyRadius), "ผู้เล่นไม่ลงน้ำ");
+      assert.equal(me.hp, me.maxHp, "ผู้เล่นไม่โดนตีเลย");
+    }
+  };
+  const sweepAtSlime = () =>
+    sendAndWait(room, a, C2S.attack, { requestId: newRequestId(), kind: "skill", skillId: "warrior.skill1", aimX: slime.x, aimY: slime.y });
+  return { room, clock, a, me, slime, advanceApart, sweepAtSlime };
+}
+
+test("ตีข้ามลำธาร (ผังจริง): น้ำกั้นเดินถึงกันไม่ได้ ดาบกวาดโดนข้ามน้ำ สไลม์ไล่แล้วติดน้ำ ตีกลับไม่ถึงตลอด 6 วินาที", async () => {
+  const { room, a, me, slime, advanceApart, sweepAtSlime } = await crossWaterScene("key-across-water-1");
+  assert.deepEqual([me.x, me.y, slime.x, slime.y], [ACROSS_PLAYER.x, ACROSS_PLAYER.y, ACROSS_SLIME.x, ACROSS_SLIME.y]);
+  const gap = Math.hypot(me.x - slime.x, me.y - slime.y);
+  assert.equal(gap, 210, "ห่างกัน 210 = ลำธาร 168 + ตัวผู้เล่น 16 + ตัวสไลม์ 22 + ระยะเผื่อ 4");
+  assert.ok(gap <= WARRIOR_SKILL1.beats[0]!.reach + SLIME_LEAF.bodyRadius, "อยู่ในระยะดาบกวาด 320 (+ ตัวสไลม์ 22)");
+
+  // ผู้เล่นเดินเข้าหาสไลม์ 1 วินาที: ชนน้ำ ไปไม่ถึง
+  await walk(room, a, 1, -1, 0);
+  advanceApart(1000);
+  await walk(room, a, 2, 0, 0);
+  me.x = ACROSS_PLAYER.x;
+  me.y = ACROSS_PLAYER.y;
+
+  // ดาบกวาดข้ามน้ำ: โดนเต็ม 74 (ตัวสุ่มคงที่ ไม่ติดคริติคอล) สไลม์โกรธแล้วไล่ แต่ข้ามน้ำไม่ได้
+  await sweepAtSlime();
+  room.advance(300);
+  assert.equal(slime.hp, SLIME_LEAF.maxHp - 74, "ดาบกวาดโดนข้ามน้ำ");
+  advanceApart(6000);
+  assert.ok(slime.hp > 0);
+});
+
+test(
+  "ช่องโหว่ที่รู้แล้ว: ผู้เล่นฆ่าสไลม์ข้ามลำธารได้โดยไม่เสียเลือด (ต้องการ: ฆ่าแบบนี้ไม่ได้ หรือต้องเสี่ยง)",
+  {
+    todo:
+      "ยังเปิดอยู่ รอเจ้าของเลือกวิธีแก้ (ก สไลม์ถอยพ้นระยะ / ข เลือดเต็มเมื่อเลิกไล่ / ค ไม่แก้) · " +
+      "เทสต์นี้เขียนผลที่ต้องการไว้ ตอนนี้จึงไม่ผ่าน (ไม่นับเป็นเทสต์พัง) · แก้แล้วผ่านเมื่อไร ให้เอา todo ออก",
+  },
+  async (t) => {
+    const { room, clock, me, slime, advanceApart, sweepAtSlime } = await crossWaterScene("key-across-water-2");
+    const exp0 = me.exp;
+    const t0 = clock.t;
+    let swings = 0;
+    while (slime.hp > 0 && swings < 6) {
+      await sweepAtSlime();
+      swings++;
+      room.advance(300);
+      if (slime.hp > 0) advanceApart(WARRIOR_SKILL1.cooldownMs);
+    }
+    const seconds = (clock.t - t0) / 1000;
+    const killed = slime.hp <= 0;
+    t.diagnostic(
+      `ตีข้ามน้ำ: ห่าง 210 · ดาบกวาด ${swings} ครั้ง ${seconds.toFixed(2)} วินาที · สไลม์ ${killed ? "ตาย" : `เหลือ ${slime.hp}`} · ` +
+        `EXP +${me.exp - exp0} · HP ผู้เล่น ${me.hp}/${me.maxHp}`,
+    );
+    assert.ok(
+      !(killed && me.hp === me.maxHp),
+      `ตอนนี้ฆ่าได้ฟรี: ดาบกวาด ${swings} ครั้งใน ${seconds.toFixed(2)} วินาที ได้ EXP ${me.exp - exp0} HP ไม่ลดเลย`,
+    );
+  },
+);

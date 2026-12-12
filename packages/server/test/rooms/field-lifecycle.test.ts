@@ -1,7 +1,8 @@
 // ทดสอบการเข้าห้อง หลุด ต่อใหม่ ตายแล้วฟื้น และห้องที่เดินเวลาจริง · เจ้าของไฟล์: ลูกทีม ก
 import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { boot, type ColyseusTestServer } from "@colyseus/testing";
+import type { ColyseusTestServer } from "@colyseus/testing";
+import { bootFreePort } from "./boot-free-port.ts";
 import { C2S, FIRST_MAP, ROOM_FIELD } from "@upclass/shared";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import { MEADOW_01 } from "@upclass/shared/data/maps.ts";
@@ -21,7 +22,7 @@ let services: ServerServices;
 
 before(async () => {
   services = createMemoryServices();
-  colyseus = await boot(createServer(services));
+  colyseus = await bootFreePort(createServer(services));
 });
 afterEach(async () => {
   resetFieldRoomConfig();
