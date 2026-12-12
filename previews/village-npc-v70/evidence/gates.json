@@ -1,0 +1,56 @@
+{
+  "rev": "5c3ee5c1579cb664afa9636ec3341dac3d838463",
+  "duplicatePropIds": [
+    "oak",
+    "birch",
+    "tent",
+    "daisy",
+    "iris",
+    "rock",
+    "fern",
+    "copper",
+    "bush",
+    "stump",
+    "log",
+    "well"
+  ],
+  "gates": [
+    {
+      "id": "town-01",
+      "link": {
+        "id": "meadow-gate",
+        "label": "ทางไปทุ่งใบอ่อน",
+        "x": 6060,
+        "y": 550,
+        "radius": 56,
+        "arrive": {
+          "x": 6060,
+          "y": 785
+        },
+        "to": null
+      },
+      "arrivalOutsideRadius": true,
+      "walkToAndFromGate": true
+    },
+    {
+      "id": "meadow-01",
+      "link": {
+        "id": "town-gate",
+        "label": "ประตูเมืองนักผจญภัย",
+        "x": 6620,
+        "y": 560,
+        "radius": 56,
+        "arrive": {
+          "x": 6620,
+          "y": 720
+        },
+        "to": null
+      },
+      "arrivalOutsideRadius": true,
+      "walkToAndFromGate": true
+    }
+  ],
+  "roads": 16,
+  "castPositions": 45,
+  "landmarks": 11
+}

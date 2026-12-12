@@ -1,0 +1,216 @@
+{
+  "status": "proposal",
+  "source": "Blackwell-cc/MMORPG · v68 cast 661a41f, v69 sprites 11142cb, expression edits via OpenAI ImageGen, masked onto original sprites.",
+  "map": "village-01",
+  "baseCommit": "11142cb4761a9fe7584d2feac5e5a820cb729136",
+  "cast": {
+    "guild-clerk": {
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "right",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v68 cast 661a41f, v69 sprites 11142cb, expression edits via OpenAI ImageGen, masked onto original sprites.",
+      "id": "guild-clerk",
+      "file": "guild-clerk.png",
+      "cell": [
+        275,
+        474
+      ],
+      "anchor": [
+        137.5,
+        474
+      ],
+      "worldWidth": 72.5210970464135,
+      "worldHeight": 125,
+      "label": "เจ้าหน้าที่กิลด์",
+      "description": "ยิ้มต้อนรับ",
+      "expression": "warm welcome"
+    },
+    "smith": {
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "right",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v68 cast 661a41f, v69 sprites 11142cb, expression edits via OpenAI ImageGen, masked onto original sprites.",
+      "id": "smith",
+      "file": "smith.png",
+      "cell": [
+        293,
+        474
+      ],
+      "anchor": [
+        146.5,
+        474
+      ],
+      "worldWidth": 77.26793248945148,
+      "worldHeight": 125,
+      "label": "ช่างตีเหล็ก",
+      "description": "เลิกคิ้วอย่างมั่นใจ",
+      "expression": "knowing look"
+    },
+    "potion-seller": {
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "left",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v68 cast 661a41f, v69 sprites 11142cb, expression edits via OpenAI ImageGen, masked onto original sprites.",
+      "id": "potion-seller",
+      "file": "potion-seller.png",
+      "cell": [
+        290,
+        479
+      ],
+      "anchor": [
+        145,
+        479
+      ],
+      "worldWidth": 75.67849686847599,
+      "worldHeight": 125,
+      "label": "แม่ค้าน้ำยา",
+      "description": "ขยิบตาขี้เล่น",
+      "expression": "playful wink"
+    },
+    "gate-guard": {
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "right",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v68 cast 661a41f, v69 sprites 11142cb, expression edits via OpenAI ImageGen, masked onto original sprites.",
+      "id": "gate-guard",
+      "file": "gate-guard.png",
+      "cell": [
+        303,
+        472
+      ],
+      "anchor": [
+        151.5,
+        472
+      ],
+      "worldWidth": 80.24364406779661,
+      "worldHeight": 125,
+      "label": "ยามประตู",
+      "description": "คิ้วเข้ม เคร่งขรึม",
+      "expression": "stern watch"
+    },
+    "healer": {
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "right",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v68 cast 661a41f, v69 sprites 11142cb, expression edits via OpenAI ImageGen, masked onto original sprites.",
+      "id": "healer",
+      "file": "healer.png",
+      "cell": [
+        308,
+        473
+      ],
+      "anchor": [
+        154,
+        473
+      ],
+      "worldWidth": 81.3953488372093,
+      "worldHeight": 125,
+      "label": "ผู้รักษา",
+      "description": "หลับตายิ้มอ่อน",
+      "expression": "gentle smile"
+    },
+    "merchant": {
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "right",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v68 cast 661a41f, v69 sprites 11142cb, expression edits via OpenAI ImageGen, masked onto original sprites.",
+      "id": "merchant",
+      "file": "merchant.png",
+      "cell": [
+        285,
+        478
+      ],
+      "anchor": [
+        142.5,
+        478
+      ],
+      "worldWidth": 74.52928870292887,
+      "worldHeight": 125,
+      "label": "พ่อค้า",
+      "description": "ยิ้มกว้างเห็นฟัน",
+      "expression": "broad grin"
+    },
+    "traveler": {
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "right",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v68 cast 661a41f, v69 sprites 11142cb, expression edits via OpenAI ImageGen, masked onto original sprites.",
+      "id": "traveler",
+      "file": "traveler.png",
+      "cell": [
+        277,
+        481
+      ],
+      "anchor": [
+        138.5,
+        481
+      ],
+      "worldWidth": 71.98544698544698,
+      "worldHeight": 125,
+      "label": "นักเดินทาง",
+      "description": "ตาโต สงสัย",
+      "expression": "curious surprise"
+    },
+    "hunter": {
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "right",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v68 cast 661a41f, v69 sprites 11142cb, expression edits via OpenAI ImageGen, masked onto original sprites.",
+      "id": "hunter",
+      "file": "hunter.png",
+      "cell": [
+        315,
+        484
+      ],
+      "anchor": [
+        157.5,
+        484
+      ],
+      "worldWidth": 81.35330578512396,
+      "worldHeight": 125,
+      "label": "นักล่า",
+      "description": "หรี่ตาเพ่งมอง",
+      "expression": "focused stare"
+    }
+  }
+}
