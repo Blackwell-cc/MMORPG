@@ -34,7 +34,7 @@ import { admitToMap } from "../world/entry.ts";
 import { LinkWatcher, placeArrival, readTransferTicket } from "../world/links.ts";
 import { assertNotElsewhere, getPresence } from "../world/presence.ts";
 import { getTransferDesk, type RedeemResult, type TransferDesk } from "../world/transfer-desk.ts";
-import { questSnapshot, recordArrival, worldStore } from "../world/world-services.ts";
+import { questSnapshot, recordArrival, sendQuestSnapshot, worldStore } from "../world/world-services.ts";
 import { currentTownRoomConfig, type TownRoomConfig } from "./config.ts";
 import { parseInteract, requestIdOf } from "./validate.ts";
 
@@ -135,7 +135,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const pending = this.exits.pendingTransfer(rt.playerId, this.now);
     if (pending) client.send(S2C.transfer, pending);
     await this.sendInventory(client, rt.playerId);
-    await this.sendQuests(client, rt.playerId);
+    await sendQuestSnapshot(client, rt.playerId, "TownRoom");
     if (!existing) await recordArrival(rt.playerId, TOWN_MAP_ID);
   }
 
@@ -159,14 +159,15 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const pending = this.exits.pendingTransfer(rt.playerId, this.readClock());
     if (pending) client.send(S2C.transfer, pending);
     await this.sendInventory(client, rt.playerId);
-    await this.sendQuests(client, rt.playerId);
+    await sendQuestSnapshot(client, rt.playerId, "TownRoom");
   }
 
   override onLeave(client: Client) {
     const rt = this.runtimes.get(client.sessionId);
     if (!rt) return;
     this.removeRuntime(rt);
-    getPresence().stand(rt.playerId, this.roomId);
+    // คุยที่ยังบันทึกภารกิจไม่เสร็จ: ห้องถัดไปรอก่อนส่งภารกิจ
+    getPresence().stand(rt.playerId, this.roomId, settleAnswers(rt));
   }
 
   override onDispose() {
@@ -264,6 +265,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     this.removeRuntime(rt);
     pending?.reject(new Error("moved"));
     client?.leave(CLOSE_CODE_MOVED);
+    await settleAnswers(rt);
   }
 
   private removeRuntime(rt: TownRuntime) {
@@ -283,14 +285,6 @@ export class TownRoom extends Room<{ state: FieldState }> {
       client.send(S2C.inventory, { stacks } satisfies InventorySnapshot);
     } catch (err) {
       console.error("[TownRoom] อ่านกระเป๋าไม่สำเร็จ", err);
-    }
-  }
-
-  private async sendQuests(client: Client, playerId: string) {
-    try {
-      client.send(S2C.quest, await questSnapshot(playerId));
-    } catch (err) {
-      console.error("[TownRoom] อ่านภารกิจไม่สำเร็จ", err);
     }
   }
 
@@ -384,6 +378,11 @@ export class TownRoom extends Room<{ state: FieldState }> {
       this.clients.getById(rt.sessionId)?.send(S2C.transfer, transfer);
     }
   }
+}
+
+/** รอคำขอคุยทุกอันที่ยังตัดสินไม่เสร็จ (บันทึกภารกิจ) ไม่ล้ม */
+function settleAnswers(rt: TownRuntime): Promise<void> {
+  return Promise.allSettled(rt.answers.values()).then(() => {});
 }
 
 function rejection(requestId: string | undefined, reason: string): RejectedEvent {

@@ -2,6 +2,7 @@
 // ผังจริงยังเป็น to: null (หัวหน้าเปิดเมื่อเครื่องผู้เล่นพร้อม) เทสต์นี้ใส่ผังที่จุดเชื่อมมีปลายทางเองผ่าน configureLinkLayouts
 // ลำดับที่เครื่องผู้เล่นทำ: ได้ S2C.transfer → ออกจากห้องเดิม → เข้าห้อง roomName พร้อม { transferTicket } ภายใน 30 วินาที
 // (รอบ 2) ตัวละครเดียวอยู่ได้ห้องเดียว · ไม่มีตั๋วต้องเข้าแมพล่าสุด (ถูกปฏิเสธด้วย JOIN_REDIRECT_CODE บอกห้องที่ถูก)
+// (รอบ 3) ทุ่งส่งภารกิจ · ถือตั๋วเก็บของไม่ได้ · ของที่กำลังเก็บตอนย้ายห้องไม่หาย · สองคนต่างห้องเห็นกันถูกต้อง
 import { test, before, after, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -13,16 +14,21 @@ import {
   C2S,
   CLOSE_CODE_MOVED,
   FIRST_MAP,
+  PICKUP_RANGE,
   REJECT_TRANSFERRING,
   ROOM_FIELD,
   S2C,
   readJoinRedirect,
   type ActionEvent,
+  type InventorySnapshot,
   type JoinRedirect,
+  type PickupResult,
+  type QuestEvent,
   type RejectedEvent,
   type RewardEvent,
   type TransferEvent,
 } from "@upclass/shared";
+import { QUESTS } from "@upclass/shared/data/quests.ts";
 import { MEADOW_01, TOWN_01, type MapLayout } from "@upclass/shared/data/maps.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import { ROOM_TOWN, TOWN_MAP_ID, TRANSFER_TICKET_MS } from "@upclass/shared/data/world.ts";
@@ -37,6 +43,7 @@ import type { TownRoom } from "../../src/town/TownRoom.ts";
 import { configureLinkLayouts, resetLinkLayouts } from "../../src/world/layouts.ts";
 import { resetTransferDesk } from "../../src/world/transfer-desk.ts";
 import { getPresence, resetPresence } from "../../src/world/presence.ts";
+import { questSnapshot } from "../../src/world/world-services.ts";
 
 const dir = mkdtempSync(joinPath(tmpdir(), "upclass-cross-"));
 const file = joinPath(dir, "save.sqlite");
@@ -81,6 +88,8 @@ beforeEach(() => {
   configureTownRoom({ manualClock: clock, random: () => 0.5, playerSpawnJitter: 0 });
 });
 afterEach(async () => {
+  // เทสต์ที่สลับระบบเก็บของ (gateLoot) คืนชุดบริการจริง
+  setServices(services);
   for (const r of opened) await r.disconnect().catch(() => {});
   opened = [];
   resetFieldRoomConfig();
@@ -108,17 +117,34 @@ interface Traveller {
   rejected: RejectedEvent[];
   actions: ActionEvent[];
   rewards: RewardEvent[];
+  quests: QuestEvent[];
+  inventories: InventorySnapshot[];
+  pickups: PickupResult[];
   /** รหัสปิดการเชื่อมต่อเมื่อเซิร์ฟเวอร์ตัดหน้านี้ (null = ยังต่ออยู่) */
   closedWith: number | null;
 }
 
 function listen(sdk: SdkRoom): Traveller {
-  const t: Traveller = { sdk, sessionId: sdk.sessionId, transfers: [], rejected: [], actions: [], rewards: [], closedWith: null };
+  const t: Traveller = {
+    sdk,
+    sessionId: sdk.sessionId,
+    transfers: [],
+    rejected: [],
+    actions: [],
+    rewards: [],
+    quests: [],
+    inventories: [],
+    pickups: [],
+    closedWith: null,
+  };
   sdk.onMessage(S2C.transfer, (m: TransferEvent) => t.transfers.push(m));
+  sdk.onMessage(S2C.quest, (m: QuestEvent) => t.quests.push(m));
+  sdk.onMessage(S2C.inventory, (m: InventorySnapshot) => t.inventories.push(m));
+  sdk.onMessage(S2C.pickupResult, (m: PickupResult) => t.pickups.push(m));
   sdk.onMessage(S2C.rejected, (m: RejectedEvent) => t.rejected.push(m));
   sdk.onMessage(S2C.action, (m: ActionEvent) => t.actions.push(m));
   sdk.onMessage(S2C.reward, (m: RewardEvent) => t.rewards.push(m));
-  // ข้อความอื่น (กระเป๋า ภารกิจ ...) ไม่ใช้ในเทสต์นี้
+  // ข้อความอื่นไม่ใช้ในเทสต์นี้
   sdk.onMessage("*", () => {});
   sdk.onLeave((code: number) => {
     t.closedWith = code;
@@ -526,4 +552,203 @@ test("กลับแมพล่าสุด: ตัวละครใหม่
   const l = await enter(town, "cross-key-lost");
   assert.equal(at(town, l).id, lost);
   await lastMapBecomes(lost, TOWN_MAP_ID);
+});
+
+// ---------- รอบ 3 ----------
+
+/** ทุ่งที่มีสไลม์ 1 ตัวข้างจุดเริ่ม (ตัวสุ่ม 0.1 = ดรอปทุกครั้ง) */
+function fieldWithSlime() {
+  configureFieldRoom({
+    manualClock: clock,
+    random: () => 0.1,
+    slimeSpawns: [{ x: FIELD_START.x + 60, y: FIELD_START.y }],
+    playerSpawn: FIELD_START,
+    playerSpawnJitter: 0,
+  });
+}
+
+/** ตีสไลม์ข้างตัวจนตาย คืนของที่ตกซึ่งผู้เล่นยืนในระยะเก็บและมีสิทธิ์ก่อน */
+async function killSlimeForDrop(field: FieldRoom, p: Traveller) {
+  const before = p.rewards.length;
+  for (let i = 0; i < 12 && p.rewards.length === before; i++) {
+    const m = field.monster("slime-1")!.state;
+    const handled = (field as any).waitForMessage(C2S.attack);
+    p.sdk.send(C2S.attack, { requestId: `kill-${p.sessionId}-${i}`, kind: "basic", aimX: m.x, aimY: m.y });
+    await handled;
+    field.advance(450);
+    await new Promise((r) => setTimeout(r, 20));
+  }
+  await until(() => p.rewards.length === before + 1, "ฆ่าสไลม์ได้");
+  const me = at(field, p);
+  const drop = [...field.state.drops.values()].find(
+    (d) => d.priorityOwnerId === me.id && Math.hypot(d.x - me.x, d.y - me.y) <= PICKUP_RANGE,
+  );
+  assert.ok(drop, "มีของตกในระยะเก็บ");
+  return { id: drop.id, itemTypeId: drop.itemTypeId, qty: drop.qty };
+}
+
+async function sendPickup(field: FieldRoom, p: Traveller, requestId: string, dropId: string) {
+  const handled = (field as any).waitForMessage(C2S.pickup);
+  p.sdk.send(C2S.pickup, { requestId, dropId });
+  await handled;
+}
+
+/** จำนวนของชนิดนี้ในกระเป๋า (ฐานข้อมูล หรือข้อความกระเป๋า) */
+const qtyOf = (stacks: { itemTypeId: string; qty: number }[] | undefined, itemTypeId: string) =>
+  (stacks ?? []).filter((s) => s.itemTypeId === itemTypeId).reduce((sum, s) => sum + s.qty, 0);
+
+/** ระบบเก็บของที่ค้างทุกคำขอไว้จนเทสต์สั่ง open() (จำลองฐานข้อมูลช้า) · afterEach คืนชุดบริการจริง */
+function gateLoot() {
+  let open!: () => void;
+  const gate = new Promise<void>((resolve) => (open = resolve));
+  let waiting = 0;
+  const real = services.loot;
+  const loot = new Proxy(real, {
+    get(target, key) {
+      if (key === "pickup") {
+        return async (input: Parameters<typeof real.pickup>[0]) => {
+          waiting++;
+          await gate;
+          return real.pickup(input);
+        };
+      }
+      const value = Reflect.get(target, key, target);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+  setServices({ ...services, loot });
+  return { open, waiting: () => waiting };
+}
+
+/** ผู้เล่นที่หน้าต่างนี้เห็นในห้อง (สถานะฝั่งเครื่องผู้เล่น ไม่ใช่ฝั่งเซิร์ฟเวอร์) */
+function seen(t: Traveller): Map<string, { x: number; y: number }> {
+  const out = new Map<string, { x: number; y: number }>();
+  (t.sdk.state as any).players.forEach((p: { id: string; x: number; y: number }) => out.set(p.id, { x: p.x, y: p.y }));
+  return out;
+}
+
+test("ทุ่งส่งภารกิจตอนเข้า ต่อใหม่ และเปิดหน้าใหม่ · ข้อมูลชุดเดียวกับเมือง", async () => {
+  const { field, town } = await openRooms();
+  const KEY = "cross-key-quests";
+  const quest = QUESTS[0]!;
+  const p = await enter(field, KEY);
+  const id = at(field, p).id;
+  await until(() => p.quests.length === 1, "เข้าทุ่งได้ภารกิจ");
+  assert.deepEqual(p.quests[0], await questSnapshot(id));
+  assert.equal(p.quests[0]!.quests.find((q) => q.questId === quest.id)?.progress, 0);
+
+  // ภารกิจคืบหน้า (เช่นคุยในเมืองมาก่อน) แล้วหลุด ต่อใหม่ด้วยรหัสต่อใหม่: ได้ภารกิจล่าสุด
+  await services.world.advanceQuest({ playerId: id, questId: quest.id, eventId: "test:quest-1", goal: quest.goal });
+  const token = p.sdk.reconnectionToken;
+  await drop(field, p);
+  const back = listen((await colyseus.sdk.reconnect(token)) as SdkRoom);
+  await until(() => back.quests.length === 1, "ต่อใหม่ได้ภารกิจ");
+  assert.equal(back.quests[0]!.quests.find((q) => q.questId === quest.id)?.progress, 1);
+
+  // หลุดแล้วเปิดหน้าใหม่ (รับช่วงตัวละคร): ได้ภารกิจเหมือนกัน
+  await drop(field, back);
+  const fresh = await enter(field, KEY);
+  await until(() => fresh.quests.length === 1, "เปิดหน้าใหม่ได้ภารกิจ");
+  assert.deepEqual(fresh.quests[0], back.quests[0]);
+
+  // ย้ายไปเมือง: เมืองส่งชุดเดียวกัน
+  const t1 = await walkToTicket(field, fresh, 0, -1, 2500);
+  await leave(field, fresh);
+  const inTown = await enter(town, KEY, { transferTicket: t1.ticket });
+  await until(() => inTown.quests.length === 1, "เข้าเมืองได้ภารกิจ");
+  assert.deepEqual(inTown.quests[0], fresh.quests[0]);
+});
+
+test("ถือตั๋วอยู่เก็บของไม่ได้ ตอบ transferring · ของยังอยู่บนพื้น · ตั๋วหมดอายุแล้วเก็บได้ครั้งเดียว", async () => {
+  fieldWithSlime();
+  const { field } = await openRooms();
+  const KEY = "cross-key-no-pickup";
+  const p = await enter(field, KEY);
+  const id = at(field, p).id;
+  const loot = await killSlimeForDrop(field, p);
+  await field.settleSaves();
+  const bagBefore = qtyOf(await services.save.getInventory(id), loot.itemTypeId);
+
+  await walkToTicket(field, p, 0, -1, 2500);
+  await sendPickup(field, p, "frozen-pick", loot.id);
+  await until(() => p.rejected.some((r) => r.requestId === "frozen-pick"), "ถูกปฏิเสธ");
+  assert.deepEqual(p.rejected.find((r) => r.requestId === "frozen-pick"), { requestId: "frozen-pick", reason: REJECT_TRANSFERRING });
+  assert.equal(p.pickups.length, 0, "ไม่มีผลเก็บของ");
+  assert.ok(field.state.drops.has(loot.id), "ของยังอยู่บนพื้น");
+  assert.equal(qtyOf(await services.save.getInventory(id), loot.itemTypeId), bagBefore, "กระเป๋าไม่เปลี่ยน");
+
+  // ตั๋วหมดอายุ: เดินกลับไปที่ของแล้วเก็บได้ · คำขอเดิมที่ถูกปฏิเสธส่งใหม่ได้ (ไม่เคยถูกตัดสิน) · ส่งซ้ำไม่ได้ของเพิ่ม
+  field.advance(TRANSFER_TICKET_MS);
+  await input(field, p, 0, 1);
+  field.advance(1300);
+  await input(field, p, 0, 0);
+  const me = at(field, p);
+  const d = field.state.drops.get(loot.id)!;
+  assert.ok(Math.hypot(d.x - me.x, d.y - me.y) <= PICKUP_RANGE, "กลับมาอยู่ในระยะเก็บ");
+  await sendPickup(field, p, "frozen-pick", loot.id);
+  await until(() => p.pickups.length === 1, "เก็บได้");
+  assert.equal(p.pickups[0]!.ok, true);
+  await sendPickup(field, p, "frozen-pick", loot.id);
+  await until(() => p.pickups.length === 2, "ส่งซ้ำได้ผลเดิม");
+  assert.equal(p.pickups[1]!.ok, true);
+  assert.equal(qtyOf(await services.save.getInventory(id), loot.itemTypeId), bagBefore + loot.qty, "ได้ของครั้งเดียว");
+  assert.equal(field.state.drops.has(loot.id), false);
+});
+
+test("กำลังเก็บของ (ฐานข้อมูลช้า) แล้วย้ายไปเมือง: เมืองรอให้เสร็จก่อน กระเป๋าในเมืองมีของ ไม่หาย ไม่ซ้ำ", async () => {
+  fieldWithSlime();
+  const { field, town } = await openRooms();
+  const KEY = "cross-key-slow-pick";
+  const p = await enter(field, KEY);
+  const id = at(field, p).id;
+  const loot = await killSlimeForDrop(field, p);
+  await field.settleSaves();
+  const bagBefore = qtyOf(await services.save.getInventory(id), loot.itemTypeId);
+
+  // ส่งคำขอเก็บก่อนได้ตั๋ว ระบบบันทึกยังไม่ตอบ
+  const gate = gateLoot();
+  // ส่งตรง ๆ (waitForMessage ของชุดทดสอบรอให้ตัวจัดการทำเสร็จ ซึ่งค้างอยู่ที่ประตูนี้)
+  p.sdk.send(C2S.pickup, { requestId: "slow-pick", dropId: loot.id });
+  await until(() => gate.waiting() === 1, "คำขอเก็บรอระบบบันทึก");
+  const t1 = await walkToTicket(field, p, 0, -1, 2500);
+  // ทำตามลำดับปกติของเครื่องผู้เล่น: ออกทุ่ง แล้วเข้าเมืองด้วยตั๋ว
+  await leave(field, p);
+  const joining = enter(town, KEY, { transferTicket: t1.ticket });
+  await new Promise((r) => setTimeout(r, 60));
+  assert.equal(town.state.players.size, 0, "เมืองรองานเก็บของก่อนรับตัวละคร");
+  gate.open();
+  const q = await joining;
+  assert.deepEqual(xy(at(town, q)), SOUTH.arrive);
+  await until(() => q.inventories.length >= 1, "เมืองส่งกระเป๋า");
+  assert.equal(qtyOf(q.inventories[0]!.stacks, loot.itemTypeId), bagBefore + loot.qty, "กระเป๋าแรกในเมืองมีของที่เก็บแล้ว");
+  assert.equal(qtyOf(await services.save.getInventory(id), loot.itemTypeId), bagBefore + loot.qty, "ฐานข้อมูลได้ของครั้งเดียว");
+  await until(() => !field.state.drops.has(loot.id), "ของหายจากพื้นทุ่ง");
+});
+
+test("สองคนต่างห้อง: ก อยู่เมือง ข อยู่ทุ่ง ต่างเห็นแค่คนในห้องตัวเอง · ก ย้ายมาทุ่ง ข เห็น ก โผล่ที่หน้าประตู", async () => {
+  const { field, town } = await openRooms();
+  const idA = await playerIdOf("cross-key-two-a");
+  await services.world.setLastMap(idA, TOWN_MAP_ID);
+  const a = await enter(town, "cross-key-two-a");
+  const b = await enter(field, "cross-key-two-b");
+  const idB = at(field, b).id;
+  await until(() => seen(a).size === 1 && seen(b).size === 1, "แต่ละหน้าต่างได้สถานะห้องตัวเอง");
+  await new Promise((r) => setTimeout(r, 120)); // ผ่านรอบส่งสถานะอีกหลายรอบ
+  assert.deepEqual([...seen(a).keys()], [idA], "ก (เมือง) เห็นแค่ตัวเอง");
+  assert.deepEqual([...seen(b).keys()], [idB], "ข (ทุ่ง) เห็นแค่ตัวเอง");
+
+  // ก เดินลงทางใต้ของลานกิลด์ ได้ตั๋วไปทุ่ง ออกเมือง เข้าทุ่ง
+  const t1 = await walkToTicket(town, a, 0, 1, 2600);
+  assert.equal(t1.roomName, ROOM_FIELD);
+  await leave(town, a);
+  assert.equal(town.state.players.size, 0);
+  const a2 = await enter(field, "cross-key-two-a", { transferTicket: t1.ticket });
+  assert.deepEqual(xy(at(field, a2)), GATE.arrive, "ก ลงที่หน้าประตูเมืองในทุ่ง");
+
+  // ข เห็น ก ที่หน้าประตู (ตำแหน่งเดียวกับเซิร์ฟเวอร์) ตัวเดียว · ก เห็นทั้งสองคน
+  await until(() => seen(b).has(idA), "ข เห็น ก โผล่");
+  assert.deepEqual(seen(b).get(idA), GATE.arrive);
+  assert.equal(seen(b).size, 2, "ไม่มีตัวซ้ำ");
+  await until(() => seen(a2).size === 2, "ก เห็นทุกคนในทุ่ง");
+  assert.deepEqual(new Set(seen(a2).keys()), new Set([idA, idB]));
 });

@@ -2,6 +2,8 @@
 // ห้องแมพลงทะเบียนเมื่อผู้เล่นได้ที่นั่ง (เข้าใหม่ หรือรับช่วงตัวละคร) และลบเมื่อออกจริง/ถูกปล่อย/ห้องปิด
 // ที่นั่งที่หลุดรอต่อใหม่ยังนับว่าอยู่ในห้องนั้น
 // อยู่ในหน่วยความจำของเซิร์ฟเวอร์ตัวนี้เท่านั้น (เหมือนโต๊ะตั๋ว) เซิร์ฟเวอร์หลายตัวต้องย้ายไปเก็บที่ส่วนกลาง
+// (รอบ 3) ห้องที่ปล่อยตัวละครแนบ "งานบันทึกที่ยังค้าง" (EXP / ของที่กำลังเก็บ / ภารกิจ) ไว้ได้
+// ห้องถัดไปรอให้เสร็จก่อนโหลดตัวละคร จึงเห็นค่าล่าสุดเสมอ (ไม่มีของหายจากกระเป๋าที่เห็น)
 
 import { ServerError } from "colyseus";
 import { JOIN_REDIRECT_CODE, type JoinRedirect } from "@upclass/shared";
@@ -19,8 +21,13 @@ export interface Seat {
   release(): Promise<void>;
 }
 
+/** รองานบันทึกที่ค้างได้นานสุดเท่านี้ แล้วปล่อยเข้าห้อง (ฐานข้อมูลค้าง ไม่ให้ผู้เล่นเข้าเกมไม่ได้ตลอดไป) */
+export const SETTLE_WAIT_MS = 5000;
+
 export class PresenceBoard {
   readonly #seats = new Map<string, Seat>();
+  /** งานบันทึกที่ค้างจากห้องที่ตัวละครเพิ่งออก (ลบเองเมื่อเสร็จ) */
+  readonly #settling = new Map<string, Promise<void>>();
 
   where(playerId: string): Seat | undefined {
     return this.#seats.get(playerId);
@@ -35,9 +42,46 @@ export class PresenceBoard {
     this.#seats.set(seat.playerId, { ...seat });
   }
 
-  /** ลบที่นั่ง เฉพาะเมื่อห้องนี้เป็นเจ้าของอยู่ (ห้องเก่าที่ออกช้ากว่าไม่ลบที่นั่งของห้องใหม่) */
-  stand(playerId: string, roomId: string): void {
-    if (this.#seats.get(playerId)?.roomId === roomId) this.#seats.delete(playerId);
+  /**
+   * ลบที่นั่ง เฉพาะเมื่อห้องนี้เป็นเจ้าของอยู่ (ห้องเก่าที่ออกช้ากว่าไม่ลบที่นั่งของห้องใหม่)
+   * pending = งานบันทึกที่ยังไม่เสร็จของตัวละครนี้ ห้องถัดไปจะรอ (settled) ก่อนโหลดตัวละคร · ล้มก็ถือว่าเสร็จ
+   */
+  stand(playerId: string, roomId: string, pending?: Promise<unknown>): void {
+    if (this.#seats.get(playerId)?.roomId !== roomId) return;
+    this.#seats.delete(playerId);
+    if (pending) this.#settleAfter(playerId, pending);
+  }
+
+  /** รองานบันทึกที่ค้างจากห้องที่ตัวละครเพิ่งออก · คืน true เมื่อมีงานค้าง (ห้องที่เรียกควรโหลดตัวละครใหม่) */
+  async settled(playerId: string, maxWaitMs = SETTLE_WAIT_MS): Promise<boolean> {
+    const pending = this.#settling.get(playerId);
+    if (!pending) return false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const giveUp = new Promise<void>((resolve) => {
+      timer = setTimeout(() => {
+        console.error(`[presence] รองานบันทึกของ ${playerId} เกิน ${maxWaitMs} ms ปล่อยเข้าห้อง`);
+        resolve();
+      }, maxWaitMs);
+    });
+    try {
+      await Promise.race([pending, giveUp]);
+    } finally {
+      clearTimeout(timer);
+    }
+    return true;
+  }
+
+  #settleAfter(playerId: string, pending: Promise<unknown>): void {
+    const before = this.#settling.get(playerId);
+    const done: Promise<void> = Promise.all([before, pending])
+      .then(
+        () => {},
+        () => {},
+      )
+      .then(() => {
+        if (this.#settling.get(playerId) === done) this.#settling.delete(playerId);
+      });
+    this.#settling.set(playerId, done);
   }
 
   /** ห้องปิด: ลบทุกที่นั่งของห้องนี้ */
@@ -62,6 +106,38 @@ export class PresenceBoard {
 }
 
 let shared: PresenceBoard | null = null;
+
+/**
+ * งานที่ยังไม่เสร็จต่อผู้เล่นในห้องหนึ่ง (เช่นคำขอเก็บของที่รอระบบบันทึก) ใช้แนบตอน stand / รอตอนปล่อยตัวละคร
+ * งานล้มก็นับว่าจบ (ห้องจัดการข้อผิดพลาดเองที่จุดเรียก)
+ */
+export class PendingWork {
+  readonly #byPlayer = new Map<string, Set<Promise<unknown>>>();
+
+  /** จดงานไว้จนเสร็จ คืน promise เดิม (ใช้ await ต่อได้ ข้อผิดพลาดยังไปถึงผู้เรียก) */
+  track<T>(playerId: string, work: Promise<T>): Promise<T> {
+    let mine = this.#byPlayer.get(playerId);
+    if (!mine) this.#byPlayer.set(playerId, (mine = new Set()));
+    mine.add(work);
+    const done = () => {
+      mine.delete(work);
+      if (mine.size === 0 && this.#byPlayer.get(playerId) === mine) this.#byPlayer.delete(playerId);
+    };
+    work.then(done, done);
+    return work;
+  }
+
+  /** รอทุกงานของผู้เล่นนี้ที่จดไว้ตอนเรียก (ไม่ล้ม) */
+  of(playerId: string): Promise<void> {
+    const mine = this.#byPlayer.get(playerId);
+    if (!mine || mine.size === 0) return Promise.resolve();
+    return Promise.allSettled([...mine]).then(() => {});
+  }
+
+  count(playerId: string): number {
+    return this.#byPlayer.get(playerId)?.size ?? 0;
+  }
+}
 
 /** ทะเบียนตัวเดียวของทั้งเซิร์ฟเวอร์ ทุกห้องต้องใช้ตัวเดียวกัน */
 export function getPresence(): PresenceBoard {

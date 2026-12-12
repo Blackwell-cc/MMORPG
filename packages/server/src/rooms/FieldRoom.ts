@@ -44,8 +44,8 @@ import { getServices } from "../services.ts";
 import { admitToMap } from "../world/entry.ts";
 import { linkLayoutFor } from "../world/layouts.ts";
 import { LinkWatcher, placeArrival, readTransferTicket } from "../world/links.ts";
-import { assertNotElsewhere, getPresence } from "../world/presence.ts";
-import { recordArrival } from "../world/world-services.ts";
+import { assertNotElsewhere, getPresence, PendingWork } from "../world/presence.ts";
+import { recordArrival, sendQuestSnapshot } from "../world/world-services.ts";
 import { currentFieldRoomConfig, type FieldRoomConfig } from "./config.ts";
 import { MonsterBrain, layoutSpawns, moveBodyNoSink, type MonsterHost, type PendingAttack } from "./monsters.ts";
 import { DropState, FieldState, PlayerState } from "./state.ts";
@@ -119,6 +119,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   private readonly visibleDrops = new Set<string>();
   /** จุดเชื่อมแมพ: เดินเข้าวงแล้วได้ตั๋วย้ายห้อง (ระบบของลูกทีม ข) */
   private exits!: LinkWatcher;
+  /** คำขอเก็บของที่ยังรอระบบบันทึก (ห้องถัดไปรอให้เสร็จก่อนโหลดกระเป๋า) */
+  private readonly pickupWork = new PendingWork();
 
   override messages = {
     [C2S.input]: (client: Client, msg: unknown) => this.handleInput(client, msg),
@@ -184,6 +186,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (!existing) this.exits.arm(rt.playerId, rt.state);
     await this.sendInventory(client, rt.playerId);
     this.resendTransfer(client, rt);
+    await sendQuestSnapshot(client, rt.playerId, "FieldRoom");
     if (!existing) await recordArrival(rt.playerId, FIRST_MAP.id);
   }
 
@@ -209,6 +212,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     this.keepOutOfObstacles(rt.state);
     await this.sendInventory(client, rt.playerId);
     this.resendTransfer(client, rt);
+    await sendQuestSnapshot(client, rt.playerId, "FieldRoom");
   }
 
   /** ออกเอง หรือหลุดแล้วไม่กลับภายในเวลารอ: นำตัวละครออกจากห้อง (ความคืบหน้าบันทึกไว้แล้ว) */
@@ -217,7 +221,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (!rt) return;
     this.exits.forget(rt.playerId);
     this.removeRuntime(rt);
-    getPresence().stand(rt.playerId, this.roomId);
+    getPresence().stand(rt.playerId, this.roomId, this.settleOf(rt));
   }
 
   override onDispose() {
@@ -401,6 +405,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const msg = parsePickup(raw);
     if (!msg) return this.reject(client, requestIdOf(raw), "bad-request");
     if (rt.state.hp <= 0) return this.reject(client, msg.requestId, "dead");
+    // ได้ตั๋วย้ายแมพแล้ว: ยืนรอเปลี่ยนห้อง เก็บของไม่ได้ (ของยังอยู่บนพื้น)
+    if (this.exits.isFrozen(rt.playerId, this.now)) return this.reject(client, msg.requestId, REJECT_TRANSFERRING);
     if (!this.spawnedDrops.has(msg.dropId)) {
       const notHere: PickupResult = { requestId: msg.requestId, dropId: msg.dropId, ok: false, reason: "not-found" };
       client.send(S2C.pickupResult, notHere);
@@ -408,14 +414,14 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     }
     const { loot } = getServices();
     try {
-      const result = await loot.pickup({
+      const result = await this.pickupWork.track(rt.playerId, loot.pickup({
         requestId: msg.requestId,
         playerId: rt.playerId,
         playerX: rt.state.x,
         playerY: rt.state.y,
         dropId: msg.dropId,
         now: this.readClock(),
-      });
+      }));
       client.send(S2C.pickupResult, result);
       if (result.ok) await this.sendInventory(client, rt.playerId);
     } catch (err) {
@@ -748,7 +754,12 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     this.removeRuntime(rt);
     pending?.reject(new Error("moved"));
     client?.leave(CLOSE_CODE_MOVED);
-    await rt.saves.catch(() => {});
+    await this.settleOf(rt);
+  }
+
+  /** งานบันทึกที่ค้างของผู้เล่น (EXP + ของที่กำลังเก็บ) ไม่ล้ม */
+  private settleOf(rt: PlayerRuntime): Promise<void> {
+    return Promise.allSettled([rt.saves, this.pickupWork.of(rt.playerId)]).then(() => {});
   }
 
   /** ตั๋วที่ยังไม่หมดอายุส่งซ้ำ (ต่อใหม่ หรือเปิดหน้าใหม่รับช่วงตัวละคร) */
