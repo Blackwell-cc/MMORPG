@@ -1,0 +1,87 @@
+/* Keep the return prompt clear of the westbound arrow just inside town. */
+@media (min-height: 541px) {
+  body[data-area='town-01'][data-prompt='gate'] #use {
+    left: auto;
+    right: max(var(--pad), env(safe-area-inset-right));
+    transform: none;
+  }
+}
+#guide {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin-top: -5px;
+  max-width: 100%;
+  min-height: 43px;
+  padding: 4px 11px 4px 8px;
+  border: 1px solid #f1c679;
+  border-radius: 14px 5px;
+  color: #fff0c7;
+  background: linear-gradient(180deg, #2d5040f7, #112e28f7);
+  box-shadow:
+    0 0 0 2px #432b19,
+    0 3px 6px #331e1599,
+    inset 0 0 0 2px #183429;
+  font-size: 14px;
+}
+#guide img {
+  width: 25px;
+  height: auto;
+}
+#guide span {
+  white-space: nowrap;
+}
+#guide b {
+  font: inherit;
+  color: #ffcf77;
+  border-left: 1px solid #e1c28685;
+  padding-left: 9px;
+}
+#guide[aria-pressed='false'] {
+  background: linear-gradient(#453d30, #2d251b);
+}
+#guide[aria-pressed='false'] img {
+  filter: saturate(0.4);
+}
+#guide:focus-visible {
+  outline: 3px solid #ffefc5;
+  outline-offset: 4px;
+}
+@media (max-width: 1050px), (max-height: 660px) {
+  #guide {
+    gap: 6px;
+    font-size: 13px;
+  }
+  #guide kbd {
+    display: none;
+  }
+}
+@media (max-width: 700px), (max-height: 540px) {
+  #guide {
+    font-size: 12px;
+    min-height: 38px;
+    margin-top: 0;
+  }
+  #guide img {
+    width: 20px;
+  }
+  #guide b {
+    padding-left: 6px;
+  }
+}
+@media (max-height: 540px) {
+  #guide {
+    max-width: 150px;
+    padding: 2px 7px;
+  }
+  #guide span {
+    display: none;
+  }
+}
+@media (max-width: 360px) and (max-height: 680px) {
+  #guide {
+    margin-top: 0;
+    gap: 4px;
+  }
+}

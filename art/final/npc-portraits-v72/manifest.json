@@ -1,6 +1,6 @@
 {
   "id": "npc-portraits-v72",
-  "status": "proposal",
+  "status": "approved",
   "renderer": "paint-portrait.mjs",
   "source": "Blackwell-cc/MMORPG. UI projection of existing project sprites, no new illustration or portrait texture. See coord/visual-handoff-v72.md.",
   "dialog": "../quest-ui-v71/manifest.json",
