@@ -99,9 +99,9 @@ export const MEADOW_01: MapLayout = {
     // ขวา
     fromGround("temp.pine", 1543, 344),
     fromGround("temp.tree", 1470, 512),
-    fromGround("temp.rock.big", 1582, 588),
+    fromGround("temp.rock.big", 1556, 582),
     // ลำธารขวาล่าง (เว้นช่องตรงสะพาน)
-    ...chain("temp.water", [[1205, 950], [1250, 880], [1320, 820], [1392, 792]], 34),
+    ...chain("temp.water", [[1200, 952], [1220, 921], [1291, 871], [1361, 846], [1415, 833]], 34),
     ...chain("temp.water", [[1528, 722], [1600, 676], [1680, 636]], 34),
     fromGround("temp.rock.small", 1296, 752),
     // แถวล่าง

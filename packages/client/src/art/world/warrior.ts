@@ -4,6 +4,7 @@
 import { getMove, type MoveDef } from "@upclass/shared/data/moves.ts";
 import { ATTACK, BASIC_ATTACKS, SWORD_MARKS, WARRIOR_POSES } from "./codex/painters.js";
 import type { WorldImages } from "./assets.ts";
+import type { LifePose } from "../../view/renderer.ts";
 import { toDemo } from "./units.ts";
 
 export type Pt = [number, number];
@@ -122,6 +123,8 @@ export class WarriorView {
   name = "";
   level = 1;
   disconnected = false;
+  /** ท่าล้มและลุกที่ฉากส่งมา (setLifePose) */
+  life: LifePose = { kind: "alive" };
   action: WarriorAction | undefined;
   samples: BladeSample[] = [];
   moving = false;

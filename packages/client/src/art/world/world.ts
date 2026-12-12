@@ -8,11 +8,14 @@ import type { AreaShape, MonsterMode } from "@upclass/shared";
 import { getMove } from "@upclass/shared/data/moves.ts";
 import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
+import { MAP_LAYOUTS } from "@upclass/shared/data/maps.ts";
+import { PLAYER } from "@upclass/shared/data/player.ts";
 import type { DropClaim } from "../../logic/world-rules.ts";
 import type {
   DamageSpec,
   DropSprite,
   MonsterSprite,
+  LifePose,
   PlayerSprite,
   SwingSpec,
   TelegraphHandle,
@@ -41,6 +44,28 @@ import { ICON_COIN, iconRect, worldImages, type WorldImages } from "./assets.ts"
 import { makeAction, poseTime, WarriorView } from "./warrior.ts";
 import { SlimeView } from "./slime.ts";
 import { toDemo, UNIT } from "./units.ts";
+import { debugFlags, PropLayer } from "./props.ts";
+
+/** มุมนอนของท่าล้มชั่วคราว (เรเดียน) เกือบราบพื้น */
+const LIE_ANGLE = Math.PI * 0.46;
+/** ช่วงล้มของท่าชั่วคราว ตรงกับที่ขอ Codex ราว 0.6 วินาที */
+const FALL_MS = 600;
+
+/** 0 = ยืน 1 = นอนราบ · null = ไม่ได้อยู่ในท่าล้มหรือลุก */
+function lifeTilt(life: LifePose): number | null {
+  if (life.kind === "down") {
+    const t = Math.min(1, Math.max(0, life.elapsedMs / FALL_MS));
+    // ล้มเร็วขึ้นตอนท้าย แล้วเด้งเล็กน้อยตอนแตะพื้น
+    const fall = t * t;
+    const bounce = t >= 1 ? 0 : Math.max(0, (t - 0.85) / 0.15) * 0.06;
+    return Math.min(1, fall + bounce);
+  }
+  if (life.kind === "getUp") {
+    const t = Math.min(1, Math.max(0, life.elapsedMs / PLAYER.getUpMs));
+    return t >= 1 ? null : (1 - t) ** 2;
+  }
+  return null;
+}
 
 const NAME_FONT = '"Prompt", "Leelawadee UI", "Noto Sans Thai", Tahoma, sans-serif';
 const nowS = (): number => performance.now() / 1000;
@@ -87,6 +112,8 @@ export class ArtWorld implements WorldRenderer {
   private readonly ctx: CanvasRenderingContext2D;
   private img: WorldImages | undefined;
   private ground: HTMLCanvasElement | undefined;
+  private props: PropLayer | undefined;
+  private readonly debug = debugFlags(location.search);
   private worldW = 0;
   private worldH = 0;
   private readonly players = new Map<string, WarriorView>();
@@ -145,6 +172,9 @@ export class ArtWorld implements WorldRenderer {
     MAP.width = toDemo(width);
     MAP.height = toDemo(height);
     MAP.depth = 1;
+    // แมพเดียวในวง 1: หาผังจากขนาด (ถ้าฉากส่งรหัสแมพมาในวันหลัง ให้ใช้รหัสแทน)
+    const layout = Object.values(MAP_LAYOUTS).find((l) => l.width === width && l.height === height);
+    this.props = layout ? new PropLayer(layout, this.debug.has("collide")) : undefined;
   }
 
   createPlayer(init: { id: string; isSelf: boolean }): PlayerSprite {
@@ -164,6 +194,9 @@ export class ArtWorld implements WorldRenderer {
       },
       setDisconnected: (d) => {
         view.disconnected = d;
+      },
+      setLifePose: (pose: LifePose) => {
+        view.life = pose;
       },
       destroy: () => {
         if (world.players.get(init.id) === view) world.players.delete(init.id);
@@ -474,6 +507,7 @@ export class ArtWorld implements WorldRenderer {
     const gw = Math.min(this.ground.width - gx, Math.ceil(view.width) + 2);
     const gh = Math.min(this.ground.height - gy, Math.ceil(view.height) + 2);
     if (gw > 0 && gh > 0) ctx.drawImage(this.ground, gx, gy, gw, gh, gx, gy, gw, gh);
+    this.props?.drawColliders(ctx);
 
     // จากนี้วาดในหน่วยเดโม
     ctx.scale(UNIT, UNIT);
@@ -518,6 +552,18 @@ export class ArtWorld implements WorldRenderer {
     const actors: Array<{ y: number; draw: () => void }> = [];
     for (const m of this.monsters.values()) if (!m.hidden) actors.push({ y: m.y, draw: () => m.draw(ctx, img, now) });
     for (const p of this.players.values()) actors.push({ y: p.y, draw: () => this.drawWarrior(ctx, img, p, now) });
+    // ของประกอบที่มีภาพแยกชิ้น (ยังว่างจนกว่า Codex ส่งภาพ) เรียงตามจุดยึดที่โคน วาดในพิกเซลโลก
+    for (const o of this.props?.sortables(view) ?? []) {
+      actors.push({
+        y: toDemo(o.y),
+        draw: () => {
+          ctx.save();
+          ctx.scale(1 / UNIT, 1 / UNIT);
+          o.draw(ctx);
+          ctx.restore();
+        },
+      });
+    }
     actors.sort((a, b) => a.y - b.y);
     for (const a of actors) a.draw();
 
@@ -592,8 +638,21 @@ export class ArtWorld implements WorldRenderer {
     const frame = p.frame(now);
     ctx.save();
     if (p.disconnected) ctx.globalAlpha = 0.4;
+    const tilt = lifeTilt(p.life);
+    if (tilt !== null) {
+      // ท่าล้ม-ลุกชั่วคราว: เอียงภาพยืนที่อนุมัติแล้วรอบเท้า (ยังไม่มีภาพล้ม/ลุกของ Warrior · ขอ Codex แล้วใน v63 ข้อ P1)
+      if (p.life.kind === "down") {
+        ctx.globalAlpha *= 1 - 0.35 * tilt;
+        ctx.filter = `grayscale(${0.8 * tilt})`;
+      }
+      ctx.translate(p.x, p.y);
+      ctx.rotate(-p.facing * tilt * LIE_ANGLE);
+      p.draw(ctx, img, { type: "idle" }, now, 0, 0);
+      ctx.restore();
+      return;
+    }
     if (p.hp <= 0) {
-      // ยังไม่มีภาพล้ม/ตายของ Warrior: จางและเป็นสีเทาไว้ก่อน (รอ Codex)
+      // ฉากยังไม่ส่งท่าล้ม (setLifePose): จางและเป็นสีเทาไว้ก่อน
       ctx.globalAlpha *= 0.45;
       ctx.filter = "grayscale(1)";
     }
