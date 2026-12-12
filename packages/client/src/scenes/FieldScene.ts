@@ -1057,6 +1057,20 @@ export class FieldScene extends Phaser.Scene {
           hitCount: this.hitLog.length,
         };
       },
+      /**
+       * ตำแหน่งผู้เล่นตามชื่อแบบเบา (สคริปต์ทดสอบเก็บทุกเฟรม): x, y = ที่เซิร์ฟเวอร์ส่งมาล่าสุด, drawn = ที่วาดบนจอ
+       * ข้ามตัวที่หลุดการเชื่อมต่อ (ตัวผีที่รอต่อใหม่จากรอบก่อน)
+       */
+      playerByName: (name: string) => {
+        const st = this.link.state;
+        const sid = this.link.sessionId;
+        let found: { x: number; y: number; drawn: Vec2 | undefined; self: boolean } | undefined;
+        st?.players.forEach((p, key) => {
+          if (found || p.name !== name || p.disconnected) return;
+          found = { x: p.x, y: p.y, drawn: key === sid ? this.selfPos() : this.remotePos(this.others.get(key)), self: key === sid };
+        });
+        return found;
+      },
       stats: () => ({
         frames: this.frames.summary(),
         fps: this.game.loop.actualFps,
