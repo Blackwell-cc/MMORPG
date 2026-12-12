@@ -1,0 +1,138 @@
+// ฐานข้อมูลรุ่น 2: แมพล่าสุด ภารกิจไม่นับซ้ำ อยู่รอดหลังปิดเปิด อัปเดตไฟล์รุ่น 1 ไม่เสียข้อมูล
+// และยืนยันว่าไม่เก็บตำแหน่งผู้เล่น (ผังแมพ v64 เปลี่ยนแล้วตัวละครเก่าไม่เกิดในต้นไม้/น้ำ) · เจ้าของไฟล์: ลูกทีม ข
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdirSync } from "node:fs";
+import { dirname } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import type { WorldStore } from "@upclass/shared";
+import { FIRST_STEPS_QUEST, talkEventId } from "@upclass/shared/data/quests.ts";
+import { SCHEMA_VERSION } from "../../src/persistence/index.ts";
+import { migrate } from "../../src/persistence/schema.ts";
+import { createMemoryWorldStore } from "../../src/world/memory-world-store.ts";
+import { memorySaves, tempSaves } from "./temp-save.ts";
+
+const Q = FIRST_STEPS_QUEST;
+const TALK = talkEventId("guild-clerk");
+
+test("ฐานข้อมูลรุ่น 2 และไม่มีคอลัมน์ตำแหน่ง (x, y) ในตารางไหนเลย", (t) => {
+  const saves = tempSaves(t);
+  saves.open();
+  // เปิดอ่านอย่างเดียว ต้องปิดก่อนตัวช่วยลบโฟลเดอร์ (Windows ลบไฟล์ที่เปิดอยู่ไม่ได้)
+  const raw = new DatabaseSync(saves.file, { readOnly: true });
+  try {
+    assert.equal(SCHEMA_VERSION, 2);
+    assert.equal((raw.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, 2);
+    const tables = (raw.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[]).map((r) => r.name);
+    assert.deepEqual(tables.sort(), ["applied_rewards", "item_stacks", "pickup_requests", "players", "quest_events", "quest_progress"]);
+    for (const table of tables) {
+      const cols = (raw.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((r) => r.name);
+      for (const col of cols) assert.doesNotMatch(col, /^(x|y|pos|position|pos_x|pos_y|last_x|last_y)$/i, `${table}.${col}`);
+    }
+  } finally {
+    raw.close();
+  }
+});
+
+test("แมพล่าสุด: เริ่มเป็น null จดแล้วอ่านได้ เปลี่ยนได้ ผู้เล่นที่ไม่มีจดไม่ได้", async (t) => {
+  const { save, world } = memorySaves(t);
+  const p = await save.loadOrCreatePlayer("world-key-1", "A");
+  assert.equal(await world.getLastMap(p.playerId), null);
+  await world.setLastMap(p.playerId, "town-01");
+  assert.equal(await world.getLastMap(p.playerId), "town-01");
+  await world.setLastMap(p.playerId, "meadow-01");
+  assert.equal(await world.getLastMap(p.playerId), "meadow-01");
+  await assert.rejects(world.setLastMap("ghost", "town-01"), /ไม่พบผู้เล่น/);
+  await assert.rejects(world.setLastMap(p.playerId, ""), TypeError);
+  assert.equal(await world.getLastMap("ghost"), null);
+});
+
+/** กติกาภารกิจชุดเดียวกัน ใช้ทดสอบทั้งตัว SQLite และตัวในหน่วยความจำ */
+async function questRules(world: WorldStore, playerId: string) {
+  assert.deepEqual(await world.getQuests(playerId), []);
+  const first = await world.advanceQuest({ playerId, questId: Q.id, eventId: TALK, goal: Q.goal });
+  assert.deepEqual(first, { quest: { questId: Q.id, progress: 1, goal: 1, completed: true }, changed: true });
+  // คุยซ้ำ (เหตุการณ์เดิม) และเหตุการณ์อื่นหลังครบแล้ว: ยัง 1/1 ไม่เปลี่ยน
+  const again = await world.advanceQuest({ playerId, questId: Q.id, eventId: TALK, goal: Q.goal });
+  assert.deepEqual(again, { quest: { questId: Q.id, progress: 1, goal: 1, completed: true }, changed: false });
+  const other = await world.advanceQuest({ playerId, questId: Q.id, eventId: "talk:someone-else", goal: Q.goal });
+  assert.equal(other.changed, false);
+  assert.equal(other.quest.progress, 1);
+  // ภารกิจที่ต้องทำหลายครั้ง: เหตุการณ์ต่างกันนับทีละ 1 เหตุการณ์ซ้ำไม่นับ ไม่เกิน goal
+  const multi = { playerId, questId: "test-multi", goal: 3 };
+  assert.equal((await world.advanceQuest({ ...multi, eventId: "e1" })).quest.progress, 1);
+  assert.equal((await world.advanceQuest({ ...multi, eventId: "e1" })).changed, false);
+  assert.equal((await world.advanceQuest({ ...multi, eventId: "e2" })).quest.progress, 2);
+  const done = await world.advanceQuest({ ...multi, eventId: "e3" });
+  assert.deepEqual(done.quest, { questId: "test-multi", progress: 3, goal: 3, completed: true });
+  assert.equal((await world.advanceQuest({ ...multi, eventId: "e4" })).quest.progress, 3);
+  assert.deepEqual(
+    (await world.getQuests(playerId)).map((q) => [q.questId, q.progress]),
+    [[Q.id, 1], ["test-multi", 3]],
+  );
+  await assert.rejects(world.advanceQuest({ playerId, questId: Q.id, eventId: TALK, goal: 0 }), TypeError);
+}
+
+test("ภารกิจ (SQLite): นับครั้งเดียวต่อเหตุการณ์ ไม่เกิน goal", async (t) => {
+  const { save, world } = memorySaves(t);
+  const p = await save.loadOrCreatePlayer("world-key-2", "B");
+  await questRules(world, p.playerId);
+  await assert.rejects(world.advanceQuest({ playerId: "ghost", questId: Q.id, eventId: TALK, goal: 1 }), /ไม่พบผู้เล่น/);
+  assert.deepEqual(await world.getQuests("ghost"), []);
+});
+
+test("ภารกิจ (ตัวในหน่วยความจำ): กติกาเดียวกับ SQLite", async () => {
+  await questRules(createMemoryWorldStore(), "mem-player");
+});
+
+test("ปิดเปิดเซิร์ฟเวอร์แล้วภารกิจยัง 1/1 แมพล่าสุดยังอยู่ และคุยอีกก็ไม่นับซ้ำ", async (t) => {
+  const saves = tempSaves(t);
+  let s = saves.open();
+  const p = await s.save.loadOrCreatePlayer("world-key-3", "C");
+  await s.world.advanceQuest({ playerId: p.playerId, questId: Q.id, eventId: TALK, goal: Q.goal });
+  await s.world.setLastMap(p.playerId, "town-01");
+  await s.save.close();
+
+  s = saves.open();
+  const back = await s.save.loadOrCreatePlayer("world-key-3", "C");
+  assert.equal(back.playerId, p.playerId);
+  assert.deepEqual(await s.world.getQuests(p.playerId), [{ questId: Q.id, progress: 1, goal: 1, completed: true }]);
+  assert.equal(await s.world.getLastMap(p.playerId), "town-01");
+  const again = await s.world.advanceQuest({ playerId: p.playerId, questId: Q.id, eventId: TALK, goal: Q.goal });
+  assert.equal(again.changed, false);
+});
+
+test("ไฟล์บันทึกรุ่น 1 (ก่อนงานเมือง) อัปเดตเป็นรุ่น 2 ได้ ข้อมูลเดิมอยู่ครบ", async (t) => {
+  const saves = tempSaves(t);
+  mkdirSync(dirname(saves.file), { recursive: true });
+  const v1 = new DatabaseSync(saves.file, { enableForeignKeyConstraints: true });
+  migrate(v1, 1);
+  assert.equal((v1.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, 1);
+  v1.prepare("INSERT INTO players (player_id, player_key, name, level, exp, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)").run(
+    "old-player", "old-player-key", "Old", 4, 77, 1, 1,
+  );
+  v1.prepare("INSERT INTO item_stacks (stack_id, player_id, item_type_id, qty, created_at) VALUES (?, ?, ?, ?, ?)").run(
+    "old-stack", "old-player", "currency.coin", 42, 1,
+  );
+  v1.prepare("INSERT INTO applied_rewards (player_id, reward_id, exp_gained, applied_at) VALUES (?, ?, ?, ?)").run(
+    "old-player", "old-reward", 77, 1,
+  );
+  v1.close();
+
+  const s = saves.open();
+  const p = await s.save.loadOrCreatePlayer("old-player-key", "Old");
+  assert.deepEqual(p, { playerId: "old-player", name: "Old", level: 4, exp: 77 });
+  assert.deepEqual(await s.save.getInventory("old-player"), [{ stackId: "old-stack", itemTypeId: "currency.coin", qty: 42 }]);
+  // รางวัลเดิมยังกันซ้ำได้
+  const replay = await s.save.applyKillReward({ rewardId: "old-reward", playerId: "old-player", expGained: 77, newLevel: 9, newExp: 0 });
+  assert.equal(replay.level, 4);
+  assert.equal(await s.world.getLastMap("old-player"), null);
+  assert.deepEqual(await s.world.getQuests("old-player"), []);
+  const raw = new DatabaseSync(saves.file, { readOnly: true });
+  try {
+    assert.equal((raw.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, 2);
+    assert.throws(() => migrate(raw, 99), RangeError);
+  } finally {
+    raw.close();
+  }
+});

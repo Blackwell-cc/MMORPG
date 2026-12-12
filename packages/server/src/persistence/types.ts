@@ -1,7 +1,7 @@
 // ช่องต่อระหว่างระบบของ (loot) กับฐานข้อมูล เจ้าของไฟล์: ลูกทีม ข
 // ตัวที่ใช้ตอนนี้คือ SQLite (sqlite-backend.ts) ราววง 4 เพิ่มตัว PostgreSQL ที่ทำตาม interface เดียวกัน
 // แล้วระบบของและห้องแมพไม่ต้องแก้
-import type { PickupResult, SaveStore } from "@upclass/shared";
+import type { PickupResult, SaveStore, WorldStore } from "@upclass/shared";
 
 /** กติกากระเป๋าที่ต้องตรวจในรายการเดียวกับการเพิ่มของ */
 export interface BagRules {
@@ -36,5 +36,5 @@ export interface PickupLedger {
   commitPickup(input: PickupCommit, rules: BagRules): Promise<PickupResult>;
 }
 
-/** การบันทึกถาวรทั้งหมดของลูกทีม ข */
-export interface SaveBackend extends SaveStore, PickupLedger {}
+/** การบันทึกถาวรทั้งหมดของลูกทีม ข (รวมแมพล่าสุดและภารกิจตั้งแต่ฐานข้อมูลรุ่น 2) */
+export interface SaveBackend extends SaveStore, PickupLedger, WorldStore {}
