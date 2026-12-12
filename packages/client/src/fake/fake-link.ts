@@ -23,9 +23,16 @@ import {
 } from "@upclass/shared";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { getMove } from "@upclass/shared/data/moves.ts";
+import { PLAYER } from "@upclass/shared/data/player.ts";
+import { SLIME_LEAF } from "@upclass/shared/data/slime.ts";
+import { moveBody, nearestFree } from "@upclass/shared/rules/collision.ts";
 import { GAME_RULES } from "../config/tuning.ts";
+import { collisionFor, layoutFor } from "../logic/map-collision.ts";
 
 const SKILL_COOLDOWN_MS = getMove(GAME_RULES.skillMoveId)?.cooldownMs ?? 1280;
+/** ของกีดขวางของแมพแรก กติกาเดียวกับเซิร์ฟเวอร์จริงและการทายตำแหน่ง */
+const WORLD = collisionFor(FIRST_MAP.id, FIRST_MAP);
+const SPAWN = layoutFor(FIRST_MAP.id)?.spawn ?? { x: FIRST_MAP.width / 2, y: FIRST_MAP.height / 2 };
 import type { LinkStatus } from "../logic/text-th.ts";
 import { LinkEmitter, type FieldStateLike, type GameLink, type LinkEvents } from "../net/link.ts";
 
@@ -35,7 +42,7 @@ const BUDDY = "fake-buddy";
 const BUDDY_ID = "player-buddy";
 const CLOCK_SKEW_MS = 7_777;
 const MONSTER_COUNT = 10;
-const WALK_SPEED = 220;
+const WALK_SPEED = GAME_RULES.walkSpeed;
 const DROP_SIM_MS = 2500;
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -85,11 +92,40 @@ class FakeServer {
   ) {
     const now = this.now();
     this.serverTime = now;
-    const cx = FIRST_MAP.width / 2;
-    const cy = FIRST_MAP.height / 2;
-    this.players.set(SELF, this.newPlayer(SELF_ID, selfName, cx, cy + 60));
-    this.players.set(BUDDY, this.newPlayer(BUDDY_ID, "เพื่อนจำลอง", cx + 250, cy));
+    const me = nearestFree(WORLD, SPAWN.x, SPAWN.y + 60, PLAYER.bodyRadius);
+    const buddy = nearestFree(WORLD, SPAWN.x + 250, SPAWN.y, PLAYER.bodyRadius);
+    this.players.set(SELF, this.newPlayer(SELF_ID, selfName, me.x, me.y));
+    this.players.set(BUDDY, this.newPlayer(BUDDY_ID, "เพื่อนจำลอง", buddy.x, buddy.y));
     for (let i = 1; i <= MONSTER_COUNT; i++) this.spawnMonster(`m${i}`, now);
+  }
+
+  /** ยืนอยู่และลุกเสร็จแล้ว (เดินและตีได้) */
+  private canAct(p: PlayerView, now: number): boolean {
+    return p.hp > 0 && p.downAt === 0 && now - p.upAt >= PLAYER.getUpMs;
+  }
+
+  /** HP หมด: ล้ม (downAt) แล้วฟื้นที่จุดเกิดหลัง PLAYER.respawnMs และเล่นท่าลุก (upAt) · วง 1 ไม่มีโทษ */
+  private knockDown(key: string, now: number): void {
+    const p = this.players.get(key);
+    if (!p || p.downAt > 0) return;
+    p.hp = 0;
+    p.downAt = now;
+    // ไม่ล้างทิศเดินที่กดค้าง: ฝั่งเกมส่งทิศใหม่เฉพาะตอนปุ่มเปลี่ยน กดค้างไว้ตลอดจึงต้องเดินต่อได้หลังลุก
+    this.later(now + PLAYER.respawnMs, () => {
+      const at = nearestFree(WORLD, SPAWN.x, SPAWN.y, PLAYER.bodyRadius);
+      p.x = at.x;
+      p.y = at.y;
+      p.hp = p.maxHp;
+      p.downAt = 0;
+      p.upAt = this.now();
+    });
+  }
+
+  /** ปุ่มทดสอบ F8: ล้มทั้งตัวเราและเพื่อนจำลอง */
+  debugKnockDown(): void {
+    const now = this.now();
+    this.knockDown(SELF, now);
+    this.knockDown(BUDDY, now);
   }
 
   now(): number {
@@ -117,6 +153,10 @@ class FakeServer {
     const now = this.now();
     const me = this.players.get(SELF)!;
     const kind = msg.kind === "skill" ? "skill" : "basic";
+    if (!this.canAct(me, now)) {
+      this.send(() => this.emit.emit("rejected", { requestId: msg.requestId, reason: "dead" }));
+      return;
+    }
     if (kind === "basic" ? now - this.lastBasicAt < 200 : now - this.lastSkillAt < SKILL_COOLDOWN_MS - 200) {
       this.send(() => this.emit.emit("rejected", { requestId: msg.requestId, reason: "cooldown" }));
       return;
@@ -207,9 +247,10 @@ class FakeServer {
     const me = this.players.get(SELF)!;
 
     const len = Math.hypot(this.intent.x, this.intent.y);
-    if (len > 0) {
-      me.x = clamp(me.x + (this.intent.x / len) * WALK_SPEED * dt, 0, FIRST_MAP.width);
-      me.y = clamp(me.y + (this.intent.y / len) * WALK_SPEED * dt, 0, FIRST_MAP.height);
+    if (len > 0 && this.canAct(me, now)) {
+      const p = moveBody(WORLD, me.x, me.y, (this.intent.x / len) * WALK_SPEED * dt, (this.intent.y / len) * WALK_SPEED * dt, PLAYER.bodyRadius);
+      me.x = p.x;
+      me.y = p.y;
       me.facing = Math.atan2(this.intent.y, this.intent.x);
     }
     this.tickBuddy(now, dt);
@@ -242,8 +283,8 @@ class FakeServer {
   private spawnMonster(id: string, now: number): void {
     // เกิดเป็นวงรอบกลางแมพ ไม่ทับจุดเกิดผู้เล่น
     const angle = rand(0, Math.PI * 2);
-    const x = FIRST_MAP.width / 2 + Math.cos(angle) * rand(300, 750);
-    const y = FIRST_MAP.height / 2 + Math.sin(angle) * rand(260, 520);
+    const at = nearestFree(WORLD, SPAWN.x + Math.cos(angle) * rand(300, 750), SPAWN.y + Math.sin(angle) * rand(260, 520), SLIME_LEAF.bodyRadius);
+    const { x, y } = at;
     this.monsters.set(id, { id, typeId: "slime.leaf", x, y, facing: 0, hp: 60, maxHp: 60, mode: "wander" });
     this.brains.set(id, { home: { x, y }, wander: { x, y }, nextThinkAt: now + rand(0, 1500), slamReadyAt: now + rand(2500, 4500), damageBy: new Map() });
   }
@@ -256,16 +297,18 @@ class FakeServer {
 
   private tickBuddy(now: number, dt: number): void {
     const b = this.players.get(BUDDY)!;
+    if (!this.canAct(b, now)) return;
     this.buddyAngle += dt * 0.35;
-    const tx = FIRST_MAP.width / 2 + Math.cos(this.buddyAngle) * 320;
-    const ty = FIRST_MAP.height / 2 + Math.sin(this.buddyAngle) * 220;
+    const tx = SPAWN.x + Math.cos(this.buddyAngle) * 320;
+    const ty = SPAWN.y + Math.sin(this.buddyAngle) * 220;
     const dx = tx - b.x;
     const dy = ty - b.y;
     const d = Math.hypot(dx, dy);
     if (d > 1) {
       const step = Math.min(d, 140 * dt);
-      b.x += (dx / d) * step;
-      b.y += (dy / d) * step;
+      const p = moveBody(WORLD, b.x, b.y, (dx / d) * step, (dy / d) * step, PLAYER.bodyRadius);
+      b.x = p.x;
+      b.y = p.y;
       b.facing = Math.atan2(dy, dx);
     }
     if (now < this.buddyNextSwing) return;
@@ -293,15 +336,12 @@ class FakeServer {
       m.mode = "chase";
       brain.slamReadyAt = now + rand(3200, 4800);
       for (const [key, p] of this.players) {
-        if (dist(p, area) > area.radius) continue; // เดินออกจากวงทัน = ไม่โดน
+        if (p.hp <= 0 || dist(p, area) > area.radius) continue; // ล้มอยู่ หรือเดินออกจากวงทัน = ไม่โดน
         const damage = randInt(6, 9);
         p.hp = Math.max(0, p.hp - damage);
         const hit: HitEvent = { actionId, hitIndex: 0, targetId: key, targetKind: "player", damage, critical: false, hpAfter: p.hp, killed: p.hp === 0 };
         this.send(() => this.emit.emit("hit", hit));
-        if (p.hp === 0) {
-          // วง 1 ตายแล้วไม่มีโทษ ฟื้นเต็มทันที
-          p.hp = p.maxHp;
-        }
+        if (p.hp === 0) this.knockDown(key, now);
       }
       return;
     }
@@ -338,8 +378,9 @@ class FakeServer {
     const stopAt = nearest ? 60 : 4;
     if (d > stopAt) {
       const step = Math.min(d - stopAt, speed * dt);
-      m.x = clamp(m.x + (dx / d) * step, 0, FIRST_MAP.width);
-      m.y = clamp(m.y + (dy / d) * step, 0, FIRST_MAP.height);
+      const p = moveBody(WORLD, m.x, m.y, (dx / d) * step, (dy / d) * step, SLIME_LEAF.bodyRadius);
+      m.x = p.x;
+      m.y = p.y;
       m.facing = Math.atan2(dy, dx);
     }
   }
@@ -425,7 +466,7 @@ class FakeServer {
   private nearestPlayer(m: MonsterView, range: number): PlayerView | undefined {
     let best: PlayerView | undefined;
     for (const p of this.players.values()) {
-      if (p.disconnected) continue;
+      if (p.disconnected || p.hp <= 0) continue;
       const d = dist(p, m);
       if (d <= range && (!best || d < dist(best, m))) best = p;
     }
@@ -519,6 +560,11 @@ export class FakeLink implements GameLink {
 
   sendPickup(msg: PickupMessage): boolean {
     return this.toServer(() => this.server.pickup(msg));
+  }
+
+  debugKnockDown(): void {
+    if (this._status !== "connected") return;
+    this.toServer(() => this.server.debugKnockDown());
   }
 
   debugDrop(): void {

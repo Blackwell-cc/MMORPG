@@ -7,11 +7,18 @@
 //   ถ้าตำแหน่งนั้นต่างจากที่เราเคยทาย ก็ค่อย ๆ ขยับส่วนต่างนั้นเข้ามา
 //   ต่างมากเกิน snapDistance ให้กระโดดไปเลย
 // ถ้าวันหลังห้องส่งเลขลำดับคำขอล่าสุดกลับมา เปลี่ยนเป็นการเล่นซ้ำคำขอที่ยังไม่ยืนยันได้แม่นกว่านี้
+//
+// ของกีดขวาง: เดินผ่าน moveBody กับโลกชนของแมพ (กติกาเดียวกับเซิร์ฟเวอร์) ชนแล้วไถลตามขอบ ไม่ทะลุ
+// ไม่ให้โลกชนมาก็ชนแค่ขอบแมพเหมือนเดิม
+import { emptyCollisionWorld, moveBody, pushOut, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { normalize, type Vec2 } from "./input.ts";
 
 export interface PredictorOptions {
   speed: number;
+  /** ขอบแมพ ใช้เมื่อไม่ได้ให้ collision */
   bounds: { width: number; height: number };
+  /** โลกชนของแมพและรัศมีตัว (PLAYER.bodyRadius) */
+  collision?: { world: CollisionWorld; radius: number };
   snapDistance: number;
   correctionRate: number;
   historyMs: number;
@@ -24,16 +31,26 @@ interface HistoryPoint {
   y: number;
 }
 
-const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
-
 export class LocalPredictor {
   x = 0;
   y = 0;
   private history: HistoryPoint[] = [];
   private pending: Vec2 = { x: 0, y: 0 };
   private started = false;
+  private world: CollisionWorld;
+  private radius: number;
 
-  constructor(private readonly opts: PredictorOptions) {}
+  constructor(private readonly opts: PredictorOptions) {
+    this.world = opts.collision?.world ?? emptyCollisionWorld(opts.bounds.width, opts.bounds.height);
+    this.radius = opts.collision?.radius ?? 0;
+  }
+
+  /** เปลี่ยนแมพ: ใช้โลกชนใหม่ ตำแหน่งที่ทายไว้ถูกดันออกจากของกีดขวางทันที */
+  setWorld(world: CollisionWorld, radius = this.radius): void {
+    this.world = world;
+    this.radius = radius;
+    if (this.started) this.place(this.x, this.y);
+  }
 
   get isStarted(): boolean {
     return this.started;
@@ -63,8 +80,6 @@ export class LocalPredictor {
     const d = normalize(dir);
     const dt = Math.max(0, dtMs) / 1000;
     const speed = this.opts.speed * Math.max(0, speedScale);
-    let nx = this.x + d.x * speed * dt;
-    let ny = this.y + d.y * speed * dt;
 
     // ค่อย ๆ แก้ส่วนต่างที่ค้างอยู่ แบบลดลงเป็นสัดส่วนต่อเวลา จึงไม่ขึ้นกับเฟรมเรต
     const frac = 1 - Math.exp(-this.opts.correctionRate * dt);
@@ -72,12 +87,12 @@ export class LocalPredictor {
     const ay = this.pending.y * frac;
     this.pending.x -= ax;
     this.pending.y -= ay;
-    nx += ax;
-    ny += ay;
     this.shiftHistory(ax, ay);
 
-    this.x = clamp(nx, 0, this.opts.bounds.width);
-    this.y = clamp(ny, 0, this.opts.bounds.height);
+    // เดินกับส่วนที่แก้ไปพร้อมกันผ่านกติกาชน: ชนแล้วไถลตามขอบ ไม่ทะลุ ไม่ออกนอกแมพ
+    const p = moveBody(this.world, this.x, this.y, d.x * speed * dt + ax, d.y * speed * dt + ay, this.radius);
+    this.x = p.x;
+    this.y = p.y;
     this.history.push({ t: now, x: this.x, y: this.y });
     const cutoff = now - this.opts.historyMs;
     while (this.history.length > 2 && this.history[1]!.t < cutoff) this.history.shift();
@@ -94,8 +109,7 @@ export class LocalPredictor {
     const ey = serverY - then.y;
     const err = Math.hypot(ex, ey);
     if (err > this.opts.snapDistance) {
-      this.x = clamp(this.x + ex, 0, this.opts.bounds.width);
-      this.y = clamp(this.y + ey, 0, this.opts.bounds.height);
+      this.place(this.x + ex, this.y + ey);
       this.shiftHistory(ex, ey);
       this.pending = { x: 0, y: 0 };
     } else if (err < this.opts.deadZone) {
@@ -123,6 +137,13 @@ export class LocalPredictor {
       }
     }
     return { x: first.x, y: first.y };
+  }
+
+  /** วางตัวที่จุดนี้ ถ้าซ้อนของกีดขวางหรือออกนอกแมพให้ดันออก */
+  private place(x: number, y: number): void {
+    const p = pushOut(this.world, x, y, this.radius);
+    this.x = p.x;
+    this.y = p.y;
   }
 
   private shiftHistory(dx: number, dy: number): void {

@@ -25,10 +25,15 @@ import {
 import { getMove, type MoveDef } from "@upclass/shared/data/moves.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { GAME_RULES, TUNING } from "../config/tuning.ts";
+import { FpsBox } from "../debug/fps-box.ts";
 import { ActionGate, type ActionPlan } from "../logic/action-gate.ts";
+import { debugFlags } from "../logic/debug-flags.ts";
 import { hitKey, rewardKey, SeenOnce } from "../logic/dedupe.ts";
+import { FrameStats } from "../logic/frame-stats.ts";
 import { inputVector, InputSender, type Vec2 } from "../logic/input.ts";
 import { SnapshotBuffer } from "../logic/interpolation.ts";
+import { lifeLockedUntil, lifePoseAt } from "../logic/life-pose.ts";
+import { collisionFor, layoutFor } from "../logic/map-collision.ts";
 import { LocalPredictor } from "../logic/prediction.ts";
 import { createRequestIdFactory, PendingRequests } from "../logic/requests.ts";
 import { ServerClock, telegraphProgress } from "../logic/server-clock.ts";
@@ -39,6 +44,7 @@ import type { FieldStateLike, GameLink } from "../net/link.ts";
 import type {
   DropSprite,
   HudView,
+  LifePose,
   MinimapDot,
   MonsterSprite,
   PlayerSprite,
@@ -55,7 +61,7 @@ export interface FieldSceneDeps {
   preloadRenderer?: (scene: Phaser.Scene) => void;
 }
 
-type KeyName = "W" | "A" | "S" | "D" | "Q" | "F" | "F9";
+type KeyName = "W" | "A" | "S" | "D" | "Q" | "F" | "F8" | "F9";
 
 interface Remote<S> {
   sprite: S;
@@ -132,8 +138,21 @@ export class FieldScene extends Phaser.Scene {
   private readonly predictor = new LocalPredictor({
     speed: GAME_RULES.walkSpeed,
     bounds: { width: FIRST_MAP.width, height: FIRST_MAP.height },
+    // ชนของกีดขวางด้วยกติกาเดียวกับเซิร์ฟเวอร์ (rules/collision.ts) เปลี่ยนตามแมพใน applyMap()
+    collision: { world: collisionFor(FIRST_MAP.id, FIRST_MAP), radius: GAME_RULES.bodyRadius },
     ...TUNING.prediction,
   });
+  private mapId = "";
+  private readonly flags = debugFlags(location.search);
+  /** ท่าล้ม/ลุกของเราเฟรมนี้ */
+  private selfPose: LifePose = { kind: "alive" };
+  /** เวลาเซิร์ฟเวอร์ที่เห็น HP หมดครั้งแรก ของผู้เล่นที่เซิร์ฟเวอร์ยังไม่ส่ง downAt (เซิร์ฟเวอร์รุ่นเก่า) */
+  private readonly seenDownAt = new Map<string, number>();
+  /** เวลาแต่ละเฟรม สำหรับ ?fps=1 และ __upclass.stats() */
+  private readonly frames = new FrameStats();
+  private lastFrameAt = Number.NaN;
+  private lastFpsShowAt = 0;
+  private fpsBox: FpsBox | undefined;
   private self: { key: string; sprite: PlayerSprite } | undefined;
   private selfFacing = 0;
   private facingLockedUntil = 0;
@@ -184,6 +203,8 @@ export class FieldScene extends Phaser.Scene {
 
   /** ใช้ตรวจเกณฑ์ข้อ 2 และ 9 ผ่านหน้าต่าง DevTools */
   readonly hitLog: HitLogEntry[] = [];
+  /** ผลการเก็บของที่ได้จากเซิร์ฟเวอร์ (ตอนพัฒนา) ใช้ในเทสต์ 2 หน้าต่าง */
+  readonly pickupLog: Array<{ receivedAt: number; dropId: string; ok: boolean; reason?: string; itemTypeId?: string }> = [];
   duplicateHitsIgnored = 0;
 
   constructor(deps: FieldSceneDeps) {
@@ -202,13 +223,15 @@ export class FieldScene extends Phaser.Scene {
     this.world = r.world;
     this.hud = r.hud;
     this.world.createGround(FIRST_MAP.width, FIRST_MAP.height);
+    this.applyMap(FIRST_MAP.id);
+    if (this.flags.showFps) this.fpsBox = new FpsBox(this.game.canvas.parentElement ?? document.body);
 
     const cam = this.cameras.main;
     cam.setBounds(0, 0, FIRST_MAP.width, FIRST_MAP.height);
     this.followProxy = this.add.zone(FIRST_MAP.width / 2, FIRST_MAP.height / 2, 1, 1);
     cam.startFollow(this.followProxy, false, 0.25, 0.25);
 
-    this.keys = this.input.keyboard!.addKeys("W,A,S,D,Q,F,F9") as Record<KeyName, Phaser.Input.Keyboard.Key>;
+    this.keys = this.input.keyboard!.addKeys("W,A,S,D,Q,F,F8,F9") as Record<KeyName, Phaser.Input.Keyboard.Key>;
     this.input.mouse?.disableContextMenu();
     // จำการคลิกไว้จากเหตุการณ์ ไม่ใช่แค่ดูปุ่มตอนวาดเฟรม: คลิกเร็ว ๆ ที่กดและปล่อยระหว่างสองเฟรมจะได้ไม่หาย
     this.input.on(Phaser.Input.Events.POINTER_DOWN, (p: Phaser.Input.Pointer) => {
@@ -234,6 +257,8 @@ export class FieldScene extends Phaser.Scene {
       this.unsubscribe.splice(0).forEach((u) => u());
       this.world.destroy?.();
       this.hud.destroy?.();
+      this.fpsBox?.destroy();
+      this.fpsBox = undefined;
     });
 
     if (import.meta.env.DEV) this.exposeDebug();
@@ -242,6 +267,7 @@ export class FieldScene extends Phaser.Scene {
 
   override update(_time: number, delta: number): void {
     const now = performance.now();
+    this.measureFrame(now);
     // Colyseus สร้างวัตถุสถานะก่อนได้ข้อมูลชุดแรก (รายการผู้เล่น/มอน/ของยังไม่มี) รอจนครบก่อนใช้
     const raw = this.link.state;
     const state = raw && raw.players && raw.monsters && raw.drops ? raw : undefined;
@@ -252,6 +278,7 @@ export class FieldScene extends Phaser.Scene {
     this.serverNow = serverNow;
 
     if (state) {
+      if (state.mapId && state.mapId !== this.mapId) this.applyMap(state.mapId);
       this.syncPlayers(state, now, delta, connected);
       this.syncMonsters(state, now);
       this.syncDrops(state, serverNow);
@@ -264,6 +291,38 @@ export class FieldScene extends Phaser.Scene {
     this.hud.update(now, this.scale.width, this.scale.height);
 
     if (import.meta.env.DEV && Phaser.Input.Keyboard.JustDown(this.keys.F9)) this.link.debugDrop();
+    // โหมดจำลองเท่านั้น: ให้ตัวเราและเพื่อนจำลองล้มทันที ไว้ดูท่าล้ม-ลุก
+    if (import.meta.env.DEV && Phaser.Input.Keyboard.JustDown(this.keys.F8)) this.link.debugKnockDown?.();
+  }
+
+  /** เปลี่ยนแมพ: ใช้โลกชนของแมพนี้ในการทายตำแหน่ง และให้ตัววาดวาดของประกอบ/เส้นขอบชน */
+  private applyMap(mapId: string): void {
+    this.mapId = mapId;
+    const collision = collisionFor(mapId, FIRST_MAP);
+    this.predictor.setWorld(collision, GAME_RULES.bodyRadius);
+    const layout = layoutFor(mapId);
+    if (layout) this.world.setMapLayout?.(layout, { collision, showColliders: this.flags.showColliders });
+  }
+
+  /** เก็บเวลาเฟรม และอัปเดตกล่อง ?fps=1 ทุกครึ่งวินาที */
+  private measureFrame(now: number): void {
+    if (Number.isFinite(this.lastFrameAt)) this.frames.push(now - this.lastFrameAt);
+    this.lastFrameAt = now;
+    if (this.fpsBox && now - this.lastFpsShowAt >= 500) {
+      this.lastFpsShowAt = now;
+      this.fpsBox.show(this.frames.summary());
+    }
+  }
+
+  /** ท่าล้ม/ลุกของผู้เล่นคนนี้ตอนนี้ จาก downAt/upAt กับนาฬิกาเซิร์ฟเวอร์ */
+  private poseOf(key: string, p: PlayerView): LifePose {
+    if (p.hp <= 0 && !(p.downAt > 0)) {
+      if (!this.seenDownAt.has(key)) this.seenDownAt.set(key, this.serverNow);
+    } else {
+      this.seenDownAt.delete(key);
+    }
+    const seen = this.seenDownAt.get(key);
+    return lifePoseAt(p, this.serverNow, { getUpMs: GAME_RULES.getUpMs, ...(seen !== undefined ? { seenDownAt: seen } : {}) });
   }
 
   // ---------- สถานะจากเซิร์ฟเวอร์ → ภาพ ----------
@@ -293,12 +352,14 @@ export class FieldScene extends Phaser.Scene {
       r.sprite.setHp(p.hp, p.maxHp);
       r.sprite.setLabel(p.name, p.level);
       r.sprite.setDisconnected(p.disconnected);
+      r.sprite.setLifePose?.(this.poseOf(key, p));
       this.noteLevel(key, p.level);
     });
     for (const [key, r] of this.others) {
       if (!seen.has(key)) {
         r.sprite.destroy();
         this.others.delete(key);
+        this.seenDownAt.delete(key);
       }
     }
 
@@ -326,9 +387,12 @@ export class FieldScene extends Phaser.Scene {
       const msg = this.moves.next(dir);
       if (msg) this.link.sendInput(msg);
     }
-    // กติกาเดียวกับเซิร์ฟเวอร์: ตายอยู่ไม่เดิน ระหว่างฟันเดินช้าลง
+    // กติกาเดียวกับเซิร์ฟเวอร์: ล้มอยู่หรือกำลังลุกไม่เดินและไม่ตี ระหว่างฟันเดินช้าลง
+    const pose = this.poseOf(sid, mine);
+    this.selfPose = pose;
+    this.gate.lockUntil(lifeLockedUntil(mine, pose, GAME_RULES.getUpMs));
     const attacking = now >= this.selfAttackFrom && now < this.selfAttackUntil;
-    const speedScale = mine.hp <= 0 ? 0 : attacking ? GAME_RULES.attackMoveFactor : 1;
+    const speedScale = pose.kind !== "alive" ? 0 : attacking ? GAME_RULES.attackMoveFactor : 1;
     this.predictor.step(dir, delta, now, speedScale);
 
     // ทุกครั้งที่ได้สถานะชุดใหม่ เทียบตำแหน่งของเรากับที่เซิร์ฟเวอร์ยืนยัน
@@ -339,13 +403,14 @@ export class FieldScene extends Phaser.Scene {
       this.predictor.reconcile(mine.x, mine.y, now, this.link.rttMs() + SERVER_TICK_MS);
     }
 
-    if ((dir.x !== 0 || dir.y !== 0) && now >= this.facingLockedUntil) this.selfFacing = Math.atan2(dir.y, dir.x);
+    if ((dir.x !== 0 || dir.y !== 0) && now >= this.facingLockedUntil && pose.kind === "alive") this.selfFacing = Math.atan2(dir.y, dir.x);
     const s = this.self.sprite;
     s.setPosition(this.predictor.x, this.predictor.y);
     s.setFacing(this.selfFacing);
     s.setHp(mine.hp, mine.maxHp);
     s.setLabel(mine.name, mine.level);
     s.setDisconnected(false);
+    s.setLifePose?.(pose);
     this.noteLevel(sid, mine.level);
     this.followProxy.setPosition(this.predictor.x, this.predictor.y);
   }
@@ -469,9 +534,9 @@ export class FieldScene extends Phaser.Scene {
       if (fresh) this.hud.notice(TH.notConnected, "warn");
       return false;
     }
-    const mine = this.link.state ? this.myView(this.link.state) : undefined;
-    if (mine && mine.hp <= 0) {
-      if (fresh) this.hud.notice(rejectText("dead"), "warn");
+    // ล้มอยู่: บอกครั้งเดียวต่อคลิก · กำลังลุก (ไม่ถึงครึ่งวินาที): เงียบไว้ กดค้างก็ออกท่าเองเมื่อลุกเสร็จ
+    if (this.selfPose.kind !== "alive") {
+      if (fresh && this.selfPose.kind === "down") this.hud.notice(rejectText("dead"), "warn");
       return false;
     }
     // ส่งเมื่อคาดว่าเซิร์ฟเวอร์จะรับ (ท่าเดิมจบ หรือเหลือไม่เกินช่วงที่เซิร์ฟเวอร์จำคำขอไว้) กดค้างไว้ก็ออกท่าเองเมื่อถึงเวลา
@@ -669,6 +734,10 @@ export class FieldScene extends Phaser.Scene {
   }
 
   private onPickupResult(r: PickupResult): void {
+    if (import.meta.env.DEV) {
+      this.pickupLog.push({ receivedAt: Date.now(), dropId: r.dropId, ok: r.ok, ...(r.reason ? { reason: r.reason } : {}), ...(r.stack ? { itemTypeId: r.stack.itemTypeId } : {}) });
+      if (this.pickupLog.length > 100) this.pickupLog.shift();
+    }
     if (r.ok && r.stack) {
       this.bag.set(r.stack.stackId, r.stack);
       this.refreshBag();
@@ -747,6 +816,8 @@ export class FieldScene extends Phaser.Scene {
     this.pickupCandidate = undefined;
     this.actionActors.clear();
     this.levels.clear();
+    this.seenDownAt.clear();
+    this.selfPose = { kind: "alive" };
     this.lastReconcileTime = Number.NaN;
   }
 
@@ -858,6 +929,9 @@ export class FieldScene extends Phaser.Scene {
       scene: this,
       link: this.link,
       hits: this.hitLog,
+      pickups: this.pickupLog,
+      /** ของที่จะเก็บถ้ากด F ตอนนี้ (อยู่ในระยะ) */
+      pickupCandidate: () => this.pickupCandidate,
       duplicates: () => this.duplicateHitsIgnored,
       drop: () => this.link.debugDrop(),
       clockOffsetMs: () => this.clock.offsetMs,
@@ -866,7 +940,43 @@ export class FieldScene extends Phaser.Scene {
       camera: () => ({ x: this.cameras.main.scrollX, y: this.cameras.main.scrollY }),
       monsters: () => [...this.monsters].map(([id, r]) => ({ id, x: r.rx, y: r.ry })),
       targeted: () => this.targetedId,
+      /** ล้างตัววัดเฟรมก่อนเริ่มช่วงที่จะวัด */
+      resetFrames: () => this.frames.reset(),
+      /** โหมดจำลอง: ล้มทันที (เหมือนกด F8) */
+      knockDown: () => this.link.debugKnockDown?.(),
+      /** ภาพรวมที่สคริปต์ทดสอบ 2 หน้าต่างอ่าน (tools/e2e/two-players.mjs) · ตำแหน่งจอเทียบมุมซ้ายบนของผืนเกม */
+      view: () => {
+        const st = this.link.state;
+        const sid = this.link.sessionId;
+        const cam = this.cameras.main;
+        const toScreen = (p: Vec2 | undefined) =>
+          p ? { x: (p.x - cam.worldView.x) * cam.zoom, y: (p.y - cam.worldView.y) * cam.zoom } : undefined;
+        const players: unknown[] = [];
+        st?.players.forEach((p, key) => {
+          const drawn = key === sid ? this.selfPos() : this.remotePos(this.others.get(key));
+          players.push({ key, id: p.id, name: p.name, level: p.level, exp: p.exp, hp: p.hp, x: p.x, y: p.y, downAt: p.downAt, upAt: p.upAt, self: key === sid, drawn, screen: toScreen(drawn) });
+        });
+        const monsters: unknown[] = [];
+        st?.monsters.forEach((m, key) => {
+          const drawn = this.remotePos(this.monsters.get(key));
+          monsters.push({ key, hp: m.hp, maxHp: m.maxHp, mode: m.mode, x: m.x, y: m.y, drawn, screen: toScreen(drawn) });
+        });
+        const drops: unknown[] = [];
+        st?.drops.forEach((d, key) => drops.push({ key, itemTypeId: d.itemTypeId, qty: d.qty, x: d.x, y: d.y, owner: d.priorityOwnerId, screen: toScreen(d) }));
+        return {
+          status: this.link.status,
+          sessionId: sid,
+          mapId: this.mapId,
+          pose: this.selfPose,
+          players,
+          monsters,
+          drops,
+          bag: [...this.bag.values()],
+          hitCount: this.hitLog.length,
+        };
+      },
       stats: () => ({
+        frames: this.frames.summary(),
         fps: this.game.loop.actualFps,
         status: this.link.status,
         sessionId: this.link.sessionId,

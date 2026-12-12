@@ -8,6 +8,10 @@ import { WARRIOR_BASIC_COMBO, WARRIOR_COMBAT, WARRIOR_SKILL1 } from "@upclass/sh
 export const GAME_RULES = {
   walkSpeed: PLAYER.walkSpeed,
   attackMoveFactor: PLAYER.attackMoveFactor,
+  /** รัศมีตัวผู้เล่น ใช้ชนกับของกีดขวาง (กติกาเดียวกับเซิร์ฟเวอร์) */
+  bodyRadius: PLAYER.bodyRadius,
+  /** ท่าลุกยาวเท่านี้ ระหว่างนี้เดินและตีไม่ได้ */
+  getUpMs: PLAYER.getUpMs,
   basicMoveId: WARRIOR_BASIC_COMBO[0]!.moveId,
   comboStages: WARRIOR_BASIC_COMBO.length,
   comboWindowMs: WARRIOR_COMBAT.comboWindowMs,

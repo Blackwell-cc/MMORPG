@@ -8,6 +8,8 @@
 // ตัววาดห้ามคำนวณดาเมจ ตำแหน่ง หรือผลใด ๆ เอง ทำหน้าที่วาดอย่างเดียว
 import type Phaser from "phaser";
 import type { AreaShape, AttackKind, MonsterMode } from "@upclass/shared";
+import type { MapLayout } from "@upclass/shared/data/maps.ts";
+import type { CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import type { DropClaim } from "../logic/world-rules.ts";
 import type { LinkStatus } from "../logic/text-th.ts";
 
@@ -128,6 +130,13 @@ export interface WorldRenderer {
   playPickup?(spec: { at: Vec2; itemTypeId: string; actorId: string }): void;
   /** ท่าของมอนที่ไม่มีวงเตือน (เช่น สไลม์เบียด) elapsedMs = ท่าเริ่มไปแล้วกี่มิลลิวินาที */
   playMonsterMove?(spec: { actorId: string; moveId: string; elapsedMs: number; targetId?: string }): void;
+  /**
+   * ผังของประกอบบนแมพ (เพิ่ม 12 ธ.ค. โดยลูกทีม ค) ฉากเรียกหลัง createGround และทุกครั้งที่เปลี่ยนแมพ
+   * - layout.paintedInGround = true: ภาพของประกอบติดอยู่ในพื้นแล้ว ตัววาดภาพจริงไม่ต้องวาดซ้ำ
+   * - showColliders = true (เปิดด้วย ?debug=collide): วาดเส้นขอบชนจาก collision ทุกชิ้น ให้เทียบกับภาพได้
+   * ตัววาดวาดอย่างเดียว ไม่ตัดสินการชนเอง (ฉากและเซิร์ฟเวอร์ใช้ rules/collision.ts)
+   */
+  setMapLayout?(layout: MapLayout, opts: { collision: CollisionWorld; showColliders: boolean }): void;
   /** ปิดและลบของบนจอเมื่อฉากปิด */
   destroy?(): void;
 }
