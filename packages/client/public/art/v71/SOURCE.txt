@@ -1,0 +1,6 @@
+ชุดภาพ v71 ที่เจ้าของอนุมัติ คัดด้วย tools/sync-visual-v71.mjs (ห้ามแก้มือ)
+ที่มา: Codex codex/visual-team-v71 ที่ commit 1c06a2c7d563b9b04a2bcf42c50e1e34683394f6
+art/final/npc-motion-v71/ → public/art/v71/npc/ · 8 ไฟล์ภาพ + manifest.json (approved)
+art/final/quest-ui-v71/ → public/art/v71/quest/ · 15 ไฟล์ภาพ + manifest.json (approved)
+art/final/map-ui-v71/ → public/art/v71/map/ · 17 ไฟล์ภาพ + manifest.json (approved)
+วิธีใช้: coord/visual-handoff-v71.md, quest-ui-v71.md, map-ui-v71.md, visual-handoff-v72.md (ภาพผู้พูด), visual-handoff-v73.md (เดโมต่อเนื่อง) บนสาขาเดียวกัน
