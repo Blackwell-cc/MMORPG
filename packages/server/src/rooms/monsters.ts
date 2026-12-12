@@ -1,15 +1,17 @@
-// สมองของมอน: เดินเล่น ไล่ผู้เล่น ท่าทุบมีวงเตือน ตาย และเกิดใหม่ · เจ้าของไฟล์: ลูกทีม ก
+// สมองของมอน: เดินเล่น ไล่ผู้เล่น โจมตีตามวงท่า (ชน หรือทุบมีวงเตือน) ตาย และเกิดใหม่ · เจ้าของไฟล์: ลูกทีม ก
 // เซิร์ฟเวอร์เป็นผู้ตัดสินทั้งหมด ตัวเลขอยู่ใน @upclass/shared/data/slime.ts (ค่าทดลอง)
 
 import { FIRST_MAP, type ActionEvent, type AreaShape, type MonsterMode } from "@upclass/shared";
-import type { MonsterTypeDef } from "@upclass/shared/data/slime.ts";
+import type { MoveDef } from "@upclass/shared/data/moves.ts";
+import { PLAYER } from "@upclass/shared/data/player.ts";
+import type { MonsterAttackStep, MonsterTypeDef } from "@upclass/shared/data/slime.ts";
 import { angleTo, clamp, distance, type Point } from "@upclass/shared/rules/geometry.ts";
 import { randomBetween, type Rng } from "@upclass/shared/rules/random.ts";
 import { MonsterState, type PlayerState } from "./state.ts";
 
 /** ระยะห่างจากขอบแมพที่มอนเดินได้ */
 const EDGE = 40;
-/** มอนไล่เข้าไปหยุดที่สัดส่วนนี้ของระยะเริ่มทุบ จะได้ไม่ซ้อนทับผู้เล่น */
+/** มอนไล่เข้าไปหยุดที่สัดส่วนนี้ของระยะเริ่มท่าถัดไป แต่ไม่ใกล้กว่าตัวชนตัว จะได้ไม่ซ้อนทับผู้เล่น */
 const CHASE_STOP_FACTOR = 0.6;
 /** ระยะที่นับว่าเดินถึงจุดหมายแล้ว */
 const ARRIVE = 4;
@@ -26,15 +28,19 @@ export interface MonsterHost {
   sessionOfPlayer(playerId: string): string | undefined;
   newActionId(): string;
   broadcastAction(event: ActionEvent): void;
-  /** ครบเวลาเตือนแล้ว ให้ห้องตัดสินว่าผู้เล่นคนไหนยังอยู่ในวง */
+  /** ถึงเวลาโดนแล้ว ให้ห้องตัดสินว่าผู้เล่นคนไหนโดน (ทุบ: ยังอยู่ในวง · ชน: เป้ายังอยู่ในระยะ) */
   resolveMonsterAttack(monster: MonsterBrain, attack: PendingAttack): void;
 }
 
 export interface PendingAttack {
   actionId: string;
+  move: MoveDef;
   startedAt: number;
   resolvesAt: number;
-  area: AreaShape;
+  /** ผู้เล่นที่มอนล็อกไว้ตอนเริ่มท่า ท่า "lock" โดนได้เฉพาะคนนี้ */
+  targetSession: string;
+  /** วงเตือน มีเฉพาะท่าที่ประกาศเตือน (ทุบ) */
+  area?: AreaShape;
 }
 
 export class MonsterBrain {
@@ -45,6 +51,8 @@ export class MonsterBrain {
   readonly damageBy = new Map<string, number>();
   targetSession: string | null = null;
   attack: PendingAttack | null = null;
+  /** จำนวนท่าที่เริ่มแล้วในชีวิตนี้ ใช้เลือกท่าถัดไปจาก def.attackCycle (การทดสอบตั้งค่าเพื่อบังคับท่าได้) */
+  attackCount = 0;
   private wanderTo: Point | null = null;
   private idleUntil = 0;
   private recoverUntil = 0;
@@ -83,6 +91,7 @@ export class MonsterBrain {
     this.damageBy.clear();
     this.targetSession = null;
     this.attack = null;
+    this.attackCount = 0;
     this.wanderTo = null;
     this.returning = false;
     this.push = { x: 0, y: 0 };
@@ -101,7 +110,13 @@ export class MonsterBrain {
     }
   }
 
-  /** มอนตาย: ยกเลิกท่าทุบที่ค้างอยู่ รอเกิดใหม่ */
+  /** ท่าถัดไปในวงท่าโจมตี */
+  get nextAttack(): MonsterAttackStep | undefined {
+    const cycle = this.def.attackCycle;
+    return cycle.length > 0 ? cycle[this.attackCount % cycle.length] : undefined;
+  }
+
+  /** มอนตาย: ยกเลิกท่าที่ค้างอยู่ (ทุบหรือชน) รอเกิดใหม่ */
   die(now: number) {
     this.state.hp = 0;
     this.setMode("dead");
@@ -120,6 +135,7 @@ export class MonsterBrain {
   /** เปลี่ยนรหัสห้องของผู้เล่นที่กลับเข้ามาในตัวใหม่ */
   renameSession(from: string, to: string) {
     if (this.targetSession === from) this.targetSession = to;
+    if (this.attack?.targetSession === from) this.attack.targetSession = to;
   }
 
   update(host: MonsterHost, dt: number) {
@@ -137,8 +153,8 @@ export class MonsterBrain {
         const attack = this.attack;
         this.attack = null;
         host.resolveMonsterAttack(this, attack);
-        this.recoverUntil = Math.max(attack.resolvesAt, attack.startedAt + this.def.attack.durationMs);
-        this.attackReadyAt = attack.startedAt + this.def.attack.cooldownMs;
+        this.recoverUntil = Math.max(attack.resolvesAt, attack.startedAt + attack.move.durationMs);
+        this.attackReadyAt = attack.startedAt + attack.move.cooldownMs;
         this.setMode("idle");
       }
       return;
@@ -151,15 +167,17 @@ export class MonsterBrain {
     }
 
     const target = this.pickTarget(host);
-    if (target) {
+    const next = this.nextAttack;
+    if (target && next) {
       const [sessionId, p] = target;
       const d = distance(this.state, p);
       this.state.facing = angleTo(this.state, p);
-      if (d <= this.def.attackTriggerRange && now >= this.attackReadyAt) {
-        this.startAttack(host, sessionId);
+      if (d <= next.triggerRange && now >= this.attackReadyAt) {
+        this.startAttack(host, next.move, sessionId);
         return;
       }
-      if (d > this.def.attackTriggerRange * CHASE_STOP_FACTOR) this.moveToward(p, this.def.chaseSpeed * dt, d);
+      const stopAt = Math.max(next.triggerRange * CHASE_STOP_FACTOR, this.def.bodyRadius + PLAYER.bodyRadius);
+      if (d > stopAt) this.moveToward(p, Math.min(this.def.chaseSpeed * dt, d - stopAt), d);
       this.wanderTo = null;
       this.setMode("chase");
       return;
@@ -209,25 +227,34 @@ export class MonsterBrain {
     return best;
   }
 
-  private startAttack(host: MonsterHost, targetSession: string) {
-    const move = this.def.attack;
+  /**
+   * เริ่มท่าถัดไปในวงท่า มอนยืนนิ่งจนถึงเวลาโดน
+   * - ทุบ (circle): ประกาศวงเตือนรอบตัว
+   * - ชน (lock): ไม่มีวงเตือน ระบุเป้าใน targetId เครื่องผู้เล่นแยกภาพจาก moveId
+   */
+  private startAttack(host: MonsterHost, move: MoveDef, targetSession: string) {
     const beat = move.beats[0];
     if (!beat) return;
     const now = host.now;
-    const area: AreaShape = { shape: "circle", x: this.state.x, y: this.state.y, radius: move.radius ?? beat.reach };
-    this.attack = { actionId: host.newActionId(), startedAt: now, resolvesAt: now + beat.atMs, area };
+    const area: AreaShape | undefined =
+      move.targeting === "circle" ? { shape: "circle", x: this.state.x, y: this.state.y, radius: move.radius ?? beat.reach } : undefined;
+    const attack: PendingAttack = { actionId: host.newActionId(), move, startedAt: now, resolvesAt: now + beat.atMs, targetSession };
+    if (area) attack.area = area;
+    this.attack = attack;
+    this.attackCount += 1;
     this.wanderTo = null;
     this.setMode("windup");
-    host.broadcastAction({
-      actionId: this.attack.actionId,
+    const event: ActionEvent = {
+      actionId: attack.actionId,
       actorId: this.id,
       actorKind: "monster",
       moveId: move.moveId,
       startedAt: now,
-      resolvesAt: this.attack.resolvesAt,
-      area,
+      resolvesAt: attack.resolvesAt,
       targetId: targetSession,
-    });
+    };
+    if (area) event.area = area;
+    host.broadcastAction(event);
   }
 
   private wander(host: MonsterHost, dt: number) {

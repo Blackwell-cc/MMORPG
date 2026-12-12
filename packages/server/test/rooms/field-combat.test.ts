@@ -1,4 +1,4 @@
-// ทดสอบการต่อสู้ในห้องแมพ: เห็นตรงกัน EXP และเลเวล ส่งคำขอซ้ำ ท่าทุบมีวงเตือน ของดรอป · เจ้าของไฟล์: ลูกทีม ก
+// ทดสอบการต่อสู้ในห้องแมพ: เห็นตรงกัน EXP และเลเวล ส่งคำขอซ้ำ ดาบกวาด สไลม์ชนและทุบมีวงเตือน ของดรอป · เจ้าของไฟล์: ลูกทีม ก
 import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { boot, type ColyseusTestServer } from "@colyseus/testing";
@@ -167,36 +167,135 @@ test("ส่ง requestId เดิมซ้ำ ดาเมจเกิดค�
   ]);
 });
 
-test("สกิลดาบกวาด 3 จังหวะ โดนทุกตัวในพัดไปทางเมาส์ ไม่โดนตัวข้างหลัง", async () => {
+/** ตำแหน่งรอบผู้เล่นที่ (1000, 800) ตามมุม (องศา ทางขวาคือ 0) และระยะ */
+const around = (deg: number, d: number) => ({
+  x: Math.round(1000 + Math.cos((deg * Math.PI) / 180) * d),
+  y: Math.round(800 + Math.sin((deg * Math.PI) / 180) * d),
+});
+
+test("ดาบกวาดฟันเดียว: โดนทุกตัวในพัด 164 องศา ระยะ 320 ตัวละครั้งเดียวต่อการใช้ ไม่โดนตัวนอกพัด ข้างหลัง หรือไกลเกิน", async () => {
   const { room } = await makeRoom(colyseus, {
     slimes: [
-      { x: 1100, y: 780 },
-      { x: 1100, y: 820 },
-      { x: 900, y: 800 },
+      around(-8, 100), // slime-1 ใกล้ เกือบตรงหน้า
+      around(0, 290), // slime-2 ไกลกว่าตีปกติ (194 + 24) แต่ยังอยู่ใน 320
+      around(75, 200), // slime-3 เฉียงมาก 75 องศา พัด 120 องศาแบบเดิมไม่ถึง พัด 164 องศาถึง
+      around(-100, 200), // slime-4 นอกพัด
+      around(180, 100), // slime-5 ข้างหลัง
+      around(0, 360), // slime-6 ไกลเกิน 320 + ตัว 22
     ],
     spawn: { x: 1000, y: 800 },
   });
   const a = await join(colyseus, room, "key-sweep-01", "A");
-  await sendAndWait(room, a, C2S.attack, { requestId: "sweep", kind: "skill", skillId: "warrior.skill1", aimX: 1200, aimY: 800 });
-  room.advance(700);
-  await until(() => a.hits.length === 6, "โดน 2 ตัว × 3 จังหวะ");
-  for (const id of ["slime-1", "slime-2"]) {
+  const monsterHits = () => a.hits.filter((h) => h.targetKind === "monster");
+  const sweep = { requestId: "sweep", kind: "skill", skillId: "warrior.skill1", aimX: 1200, aimY: 800 };
+
+  await sendAndWait(room, a, C2S.attack, sweep);
+  room.advance(250);
+  assert.equal(room.monster("slime-1")!.state.hp, 120, "ยังไม่ถึงเวลาโดน 258");
+  room.advance(50);
+  await until(() => monsterHits().length === 3, "โดน 3 ตัวพร้อมกันที่ 258");
+  for (const id of ["slime-1", "slime-2", "slime-3"]) {
     assert.deepEqual(
-      a.hits.filter((h) => h.targetId === id).map((h) => [h.hitIndex, h.damage]),
-      [[0, 17], [1, 21], [2, 36]],
-      `${id} โดนตามตารางสกิล`,
+      monsterHits().filter((h) => h.targetId === id).map((h) => [h.hitIndex, h.damage, h.hpAfter]),
+      [[0, 74, 46]],
+      `${id} โดนครั้งเดียว 74`,
     );
   }
-  assert.equal(room.monster("slime-3")!.state.hp, 120, "ตัวข้างหลังไม่โดน");
+  for (const id of ["slime-4", "slime-5", "slime-6"]) assert.equal(room.monster(id)!.state.hp, 120, `${id} ไม่โดน`);
   const ev = a.actions.find((e) => e.requestId === "sweep")!;
   assert.equal(ev.moveId, "warrior.skill1");
-  assert.equal(ev.resolvesAt - ev.startedAt, 100, "ประกาศเวลาโดนจังหวะแรก");
+  assert.equal(ev.resolvesAt - ev.startedAt, 258, "ประกาศเวลาโดน 258");
+  assert.equal(ev.comboIndex, undefined);
+
+  // จนจบท่า 583 ไม่มีจังหวะโดนเพิ่ม
+  room.advance(400);
+  // ส่งรหัสคำขอเดิมซ้ำหลังพ้นคูลดาวน์ 1280 แล้ว: ไม่ตีซ้ำ ไม่ตอบปฏิเสธ
+  room.advance(700);
+  await sendAndWait(room, a, C2S.attack, sweep);
+  room.advance(400);
+  assert.equal(monsterHits().length, 3, "ทั้งการใช้ครั้งนี้และรหัสซ้ำ รวมแล้วโดนตัวละครั้งเดียว");
+  assert.equal(a.actions.filter((e) => e.requestId === "sweep").length, 1, "ประกาศท่าครั้งเดียว");
+  assert.equal(a.rejected.length, 0);
+  assert.equal(room.monster("slime-1")!.state.hp, 46);
+});
+
+/** เดินเวลาทีละรอบคำนวณจนเงื่อนไขเป็นจริง */
+function advanceUntil(room: FieldRoom, cond: () => boolean, label: string, maxMs = 5000) {
+  for (let t = 0; t < maxMs && !cond(); t += 50) room.advance(50);
+  assert.ok(cond(), `ไม่ถึง: ${label}`);
+}
+
+test("สไลม์ชน: ไม่มีวงเตือน ชนเฉพาะคนที่ล็อกไว้ โดนเมื่อยังอยู่ในระยะ ถอยออกทันแล้วไม่โดน", async () => {
+  const { room } = await makeRoom(colyseus, { slimes: [{ x: 1100, y: 800 }], spawn: { x: 1050, y: 800 } });
+  const a = await join(colyseus, room, "key-bump-a", "A");
+  const b = await join(colyseus, room, "key-bump-b", "B"); // ยืนจุดเดียวกับ A แต่ไม่ได้ตี สไลม์จึงไม่ล็อก B
+  const slime = room.monster(SLIME)!;
+  const hpOf = (p: TestPlayer) => room.state.players.get(p.sessionId)!.hp;
+
+  await sendAndWait(room, a, C2S.attack, { requestId: newRequestId(), kind: "basic", aimX: 1100, aimY: 800 });
+  advanceUntil(room, () => slime.attack !== null, "สไลม์เริ่มชนครั้งแรก");
+  assert.equal(slime.state.mode, "windup");
+  const first = slime.attack!;
+  await until(() => b.actions.some((e) => e.actionId === first.actionId), "ทุกคนได้ประกาศท่าชน");
+  const bump = b.actions.find((e) => e.actionId === first.actionId)!;
+  assert.deepEqual([bump.moveId, bump.actorKind, bump.targetId], ["slime.bump", "monster", a.sessionId]);
+  assert.equal(bump.area, undefined, "ท่าชนไม่มีวงเตือน");
+  assert.equal(bump.resolvesAt - bump.startedAt, 330);
+
+  room.advance(300);
+  assert.equal(hpOf(a), 100, "ยังไม่ถึง 330");
+  room.advance(50);
+  assert.equal(hpOf(a), 94, "A ยืนอยู่ในระยะ โดน 6");
+  assert.equal(hpOf(b), 100, "B ยืนใกล้เท่ากันแต่ไม่ใช่เป้าที่ล็อก");
+  await until(() => a.hits.some((h) => h.actionId === first.actionId), "ได้ผลโดนของท่าชน");
+  assert.deepEqual(
+    a.hits.filter((h) => h.actionId === first.actionId).map((h) => [h.targetId, h.targetKind, h.damage, h.hpAfter]),
+    [[a.sessionId, "player", 6, 94]],
+  );
+
+  // ชนครั้งที่ 2: A ถอยออกระหว่างสไลม์ย่อตัว
+  advanceUntil(room, () => slime.attack !== null, "สไลม์เริ่มชนครั้งที่ 2");
+  const second = slime.attack!;
+  assert.equal(second.move.moveId, "slime.bump");
+  await sendAndWait(room, a, C2S.input, { seq: 1, moveX: -1, moveY: 0 });
+  room.advance(350);
+  await sendAndWait(room, a, C2S.input, { seq: 2, moveX: 0, moveY: 0 });
+  const gap = Math.hypot(slime.state.x - room.state.players.get(a.sessionId)!.x, slime.state.y - 800);
+  assert.ok(gap > second.move.beats[0]!.reach, `A ถอยพ้นระยะชนแล้ว (ห่าง ${gap.toFixed(0)})`);
+  assert.equal(hpOf(a), 94, "ถอยออกทัน ไม่โดน");
+  assert.ok(!a.hits.some((h) => h.actionId === second.actionId), "ไม่มีผลโดนของท่าชนครั้งที่ 2");
+});
+
+test("สไลม์โจมตีเป็นวง ชน ชน ทุบ: ท่าที่ 3 ทุกครั้งเป็นท่าทุบมีวงเตือน 800", async () => {
+  const { room } = await makeRoom(colyseus, { slimes: [{ x: 1100, y: 800 }], spawn: { x: 1050, y: 800 } });
+  const a = await join(colyseus, room, "key-cycle-a", "A");
+  const monsterActions = () => a.actions.filter((e) => e.actorKind === "monster");
+  await sendAndWait(room, a, C2S.attack, { requestId: newRequestId(), kind: "basic", aimX: 1100, aimY: 800 });
+  // ชน 1600 + ชน 1600 + ทุบ 2200 = รอบละ 5.4 วินาที สองรอบไม่เกิน 11 วินาที
+  for (let t = 0; t < 11_000; t += 500) room.advance(500);
+  await until(() => monsterActions().length >= 6, "ได้ท่าโจมตีครบ 6 ท่า");
+  const six = monsterActions().slice(0, 6);
+  assert.deepEqual(six.map((e) => e.moveId), ["slime.bump", "slime.bump", "slime.slam", "slime.bump", "slime.bump", "slime.slam"]);
+  for (const e of six) {
+    if (e.moveId === "slime.slam") {
+      assert.equal(e.resolvesAt - e.startedAt, 800, "ทุบเตือนก่อน 800");
+      assert.ok(e.area?.shape === "circle" && e.area.radius === 100, "ทุบมีวงเตือนรัศมี 100");
+    } else {
+      assert.equal(e.resolvesAt - e.startedAt, 330);
+      assert.equal(e.area, undefined);
+    }
+  }
+  await until(() => a.hits.filter((h) => h.targetKind === "player").length >= 6, "ได้ผลโดนครบ");
+  const taken = six.map((e) => a.hits.find((h) => h.actionId === e.actionId)?.damage);
+  assert.deepEqual(taken, [6, 6, 14, 6, 6, 14], "A ยืนนิ่ง โดนทุกท่า");
 });
 
 test("ท่าทุบสไลม์มีวงเตือน 800 มิลลิวินาที คนที่ยืนอยู่โดน คนที่เดินออกไม่โดน (เกณฑ์ 8)", async () => {
   const { room } = await makeRoom(colyseus, { slimes: [{ x: 1100, y: 800 }], spawn: { x: 1050, y: 800 } });
   const stay = await join(colyseus, room, "key-slam-stay", "Stay");
   const leave = await join(colyseus, room, "key-slam-leave", "Leave");
+  // ท่าทุบเป็นท่าที่ 3 ของวง (ชน ชน ทุบ) บังคับให้ท่าถัดไปเป็นท่าทุบ
+  room.monster(SLIME)!.attackCount = 2;
 
   // สไลม์รอให้ถูกตีก่อน (เอกสาร 3.3) จึงตี 1 ครั้งให้มันโกรธ
   await sendAndWait(room, stay, C2S.attack, { requestId: newRequestId(), kind: "basic", aimX: 1100, aimY: 800 });
@@ -250,7 +349,8 @@ test("มอนตายระหว่างเตือน ท่าทุบ�
   const a = await join(colyseus, room, "key-cancel-a", "A");
   const b = await join(colyseus, room, "key-cancel-b", "B");
   const aim = { aimX: 1100, aimY: 800 };
-  // A ตีปกติ 3 จังหวะ (18+24+36) B ใช้สกิล (17+21+36) รวม 152 ตายก่อนท่าทุบลง
+  room.monster(SLIME)!.attackCount = 2; // บังคับให้ท่าถัดไปเป็นท่าทุบ (ท่าที่ 3 ของวง)
+  // A ตีปกติ 3 จังหวะ (18+24+36) B ใช้ดาบกวาด (74) รวม 152 ตายก่อนท่าทุบลง
   await sendAndWait(room, a, C2S.attack, { requestId: newRequestId(), kind: "basic", ...aim });
   await sendAndWait(room, b, C2S.attack, { requestId: newRequestId(), kind: "skill", ...aim });
   room.advance(250);

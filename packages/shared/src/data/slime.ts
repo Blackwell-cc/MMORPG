@@ -3,11 +3,42 @@
 // อ้างอิง: sim.mjs ของ Codex (commit 825ab39) สไลม์เดินเข้าหา 67 หน่วยต่อวินาที เตือน 0.6 วินาที ทุบ 8 ดาเมจ
 //          ฉากศึกษาท่าทุบของ Codex (codex/slime-slam-visual) วงเตือนรัศมี 116
 // หัวหน้ากำหนดเวลาเตือนท่าทุบไว้ราว 800 มิลลิวินาที (เกณฑ์ข้อ 8)
+// ภาพที่เจ้าของอนุมัติ docs/34-starter-slime-visual.md: สไลม์ช่วงต้นเข้าประชิดแล้วชนตัวสั้น ๆ เป็นท่าปกติ
+// ท่าทุบมีวงเตือนเก็บไว้เป็นท่าทดสอบของวง 1 (เกณฑ์ 8) แยกจากท่าปกติ: ชน ชน ทุบ วนไป
 
 import type { MoveDef } from "./moves.ts";
 import { ITEM } from "./items.ts";
+import { PLAYER } from "./player.ts";
 
-/** ท่าทุบ: ประกาศวงเตือนรอบตัวสไลม์ ครบเวลาแล้วผู้เล่นที่ยังอยู่ในวงจึงโดน */
+/** รัศมีตัวสไลม์ใบไม้ */
+const SLIME_BODY_RADIUS = 22;
+
+/**
+ * ท่าชน: ท่าปกติของสไลม์ช่วงต้น ย่อตัวแล้วเบียดใส่ผู้เล่นที่กำลังไล่ ไม่มีวงเตือน
+ * เวลาตามภาพ previews/warrior-wide-sweep/starter-slime.mjs: ย่อตัว 210 (1.45→1.66) พุ่ง 120 (→1.78) ถอยกลับ 440 (→2.22)
+ * ตัดสินตอนพุ่งถึง (330): ผู้เล่นคนนั้นยังอยู่ในระยะจึงโดน ถอยออกทันแล้วไม่โดน
+ */
+export const SLIME_BUMP: MoveDef = {
+  moveId: "slime.bump", name: "ชน", actor: "monster", targeting: "lock", telegraphed: false,
+  /** 210 + 120 + 440 ตามภาพ · docs/34 */
+  durationMs: 770,
+  /** เริ่มท่าแล้วรอเท่านี้จึงโจมตีครั้งถัดไปได้ · ทดลอง */
+  cooldownMs: 1600,
+  beats: [
+    {
+      /** เริ่มพุ่ง 210 ชนถึง 330 ตามภาพ · docs/34 */
+      swingAtMs: 210, atMs: 330,
+      /** ดาเมจ ดันถอย ภาพค้าง · ทดลอง (เซิร์ฟเวอร์ยังไม่ดันตัวผู้เล่น ค่าดันถอยใช้ฝั่งภาพ) */
+      damage: 6, push: 10, hitStopMs: 40,
+      /** ตัวชนตัว (22 + 16) เผื่ออีก 24 · ทดลอง */
+      reach: SLIME_BODY_RADIUS + PLAYER.bodyRadius + 24,
+      /** ระยะพุ่งตัวในภาพ (near → landing 34 หน่วย) ฝั่งภาพเท่านั้น เซิร์ฟเวอร์ไม่ขยับตัวมอน */
+      lunge: 34,
+    },
+  ],
+};
+
+/** ท่าทุบ: ประกาศวงเตือนรอบตัวสไลม์ ครบเวลาแล้วผู้เล่นที่ยังอยู่ในวงจึงโดน (ท่าทดสอบเกณฑ์ 8 ไม่เปลี่ยน) */
 export const SLIME_SLAM: MoveDef = {
   moveId: "slime.slam", name: "ทุบ", actor: "monster", targeting: "circle", telegraphed: true,
   /** เตือน 800 แล้วค้างท่าอีก 500 */
@@ -24,6 +55,18 @@ export interface DropChance {
   min: number;
   max: number;
 }
+
+/** ท่า 1 ช่องในวงท่าโจมตีของมอน */
+export interface MonsterAttackStep {
+  move: MoveDef;
+  /** เป้า (จุดศูนย์กลางถึงจุดศูนย์กลาง) เข้ามาใกล้เท่านี้แล้วจึงเริ่มท่านี้ */
+  triggerRange: number;
+}
+
+/** ชนต้องเข้าใกล้กว่าระยะชน (62) จะได้โดนถ้าผู้เล่นยืนนิ่ง · ทดลอง */
+const BUMP_STEP: MonsterAttackStep = { move: SLIME_BUMP, triggerRange: 54 };
+/** ทุบเริ่มได้ไกลกว่าเพราะวงเตือนกว้าง 100 (ค่าเดิมของท่าทุบ) · ทดลอง */
+const SLAM_STEP: MonsterAttackStep = { move: SLIME_SLAM, triggerRange: 80 };
 
 export interface MonsterTypeDef {
   typeId: string;
@@ -48,9 +91,11 @@ export interface MonsterTypeDef {
   loseInterestDistance: number;
   /** มอนไกลจากจุดเกิดเกินนี้ เลิกไล่และกลับบ้าน */
   leashRadius: number;
-  /** เป้าเข้ามาใกล้เท่านี้แล้วเริ่มท่าทุบ */
-  attackTriggerRange: number;
-  attack: MoveDef;
+  /**
+   * ท่าโจมตีเรียงตามลำดับ วนกลับต้นเมื่อครบ นับใหม่ทุกครั้งที่เกิดใหม่
+   * สไลม์ใบไม้: ชน ชน ทุบ คือท่าที่ 3 ทุกครั้งเป็นท่าทุบมีวงเตือน
+   */
+  attackCycle: readonly MonsterAttackStep[];
   /** ตายแล้วเกิดใหม่ที่จุดเดิมหลังเวลานี้ */
   respawnMs: number;
   drops: readonly DropChance[];
@@ -60,7 +105,7 @@ export const SLIME_LEAF: MonsterTypeDef = {
   typeId: "slime.leaf",
   name: "สไลม์ใบไม้",
   maxHp: 120,
-  bodyRadius: 22,
+  bodyRadius: SLIME_BODY_RADIUS,
   exp: 12,
   wanderSpeed: 40,
   wanderRadius: 160,
@@ -70,8 +115,8 @@ export const SLIME_LEAF: MonsterTypeDef = {
   aggroRadius: 0,
   loseInterestDistance: 520,
   leashRadius: 600,
-  attackTriggerRange: 80,
-  attack: SLIME_SLAM,
+  /** ท่าปกติคือชน ทุกท่าที่ 3 เป็นท่าทุบ · ทดลอง */
+  attackCycle: [BUMP_STEP, BUMP_STEP, SLAM_STEP],
   respawnMs: 8000,
   drops: [
     { itemTypeId: ITEM.slimeJelly, chance: 0.8, min: 1, max: 2 },
