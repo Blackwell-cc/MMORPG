@@ -2,6 +2,10 @@
 //
 // เปิด Chrome headless 2 ตัว (ผู้เล่น ก และ ข) แบบเกมจริง ไม่มี ?map= : หน้าเว็บเข้าห้องทุ่งก่อน เซิร์ฟเวอร์ตอบ JOIN_REDIRECT_CODE
 // พาไปห้องเมืองเอง (เซิร์ฟเวอร์ทดสอบรันด้วย --start-map town-01 ตัวละครใหม่จึงเริ่มที่เมือง)
+// --new-player (13 ธ.ค.): เส้นทางจริงของผู้เล่นใหม่ เซิร์ฟเวอร์ทดสอบรัน *ไม่ใส่* --start-map ตัวละครใหม่เกิดในทุ่งตามกติกาจริง
+//   0. ทั้งคู่เกิดในทุ่ง (ไม่มีการพาไปห้องอื่น มีช่องลัดโจมตี) → เดินด้วย A* ไปหน้าประตูเมือง (6620,560) → เดินเข้าประตู
+//      → จอเปลี่ยนแมพ → ถึงลานกิลด์ที่จุดมาถึง (ไม่เดินต่อเองจากปุ่มที่ค้าง) แล้วทำข้อ 1-8 ตามปกติ
+//      (ข้อ 1 ตรวจว่าเข้าเมืองโดยเดินผ่านประตู ไม่ใช่ 4310)
 // คุมด้วยปุ่มและเมาส์จริงผ่าน DevTools protocol อ่านสถานะจาก window.__upclass แล้วตรวจ:
 //   1. เข้าเมืองทั้งคู่ผ่านการพาไปห้องอื่น (4310 wrong-map) เห็นกัน ตัวติดตามภารกิจ 0/1 · ในเมืองไม่มีช่องลัดโจมตี คำแนะนำปุ่มของเมือง
 //   2. ก เดินไปหาเจ้าหน้าที่กิลด์ (ทางหาด้วย A* ผังเมืองจริง) ขึ้นปุ่ม E · กด E → กล่องบทพูดจากเซิร์ฟเวอร์ · ภารกิจเป็น 1/1
@@ -21,12 +25,15 @@
 // ภาพหน้าจอทุกขั้นอยู่ในโฟลเดอร์ผล (ไม่ commit)
 //
 // ต้องมีเซิร์ฟเวอร์ก่อน:
-//   node --import tsx tools/e2e/test-server.mts --port 2667 --save <ไฟล์ทิ้งได้> --open-links --start-map town-01
+//   node --import tsx tools/e2e/test-server.mts --port 2667 --save <ไฟล์ทิ้งได้> --start-map town-01
+//   (--new-player: ไม่ใส่ --start-map · ประตูเมืองเปิดในผังจริงแล้วตั้งแต่ f75bfff ไม่ต้องใส่ --open-links)
 //   cd packages/client && npx vite --port 5174 --strictPort                                     (หน้าเว็บแบบพัฒนา)
 // แล้วรัน:
 //   node tools/e2e/town.mjs --client http://localhost:5174 --port 2667 --size 1366x768
 // ตัวเลือก: --size 1920x1080 · --art 0 (ตัววาดชั่วคราว) · --collide (ใส่ ?debug=collide) · --out <โฟลเดอร์> · --chrome <path>
 //           --gl d3d11|swiftshader|auto · --no-transfer (ข้ามข้อ 7 ถ้าเซิร์ฟเวอร์ไม่ได้เปิดจุดเชื่อม) · --no-wait (ข้ามข้อ 7d) · --keep
+//           --new-player (เริ่มในทุ่ง เดินเข้าประตูเมืองเอง ดูข้อ 0)
+//           --debug-port 9351 (พอร์ต DevTools ของ Chrome ก ใช้พอร์ตนี้ ข ใช้ +1 · ไม่ใส่ = เลือกพอร์ตว่างเอง)
 // ผลออก: exit 0 = ผ่านทุกข้อ, 1 = มีข้อไม่ผ่าน, 2 = เตรียมไม่ได้
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -39,7 +46,7 @@ const { TOWN_01, TOWN_01_SPOTS } = await import("@upclass/shared/data/town-01.ts
 const { PLAYER } = await import("@upclass/shared/data/player.ts");
 const { TALK_RANGE } = await import("@upclass/shared/data/npcs.ts");
 const { compileCollision, isBlocked } = await import("@upclass/shared/rules/collision.ts");
-const { RouteGrid, RouteFollower, eightWay, findRoute } = await import(new URL("../../packages/client/src/logic/route.ts", import.meta.url).href);
+const { RouteGrid, RouteFollower, eightWay, findRoute, routeLength } = await import(new URL("../../packages/client/src/logic/route.ts", import.meta.url).href);
 
 // ---------- ตัวเลือก ----------
 const args = process.argv.slice(2);
@@ -53,6 +60,7 @@ const GAME_PORT = Number(opt("port", "2667"));
 const [W, H] = opt("size", "1366x768").split("x").map(Number);
 const ART = opt("art", "1");
 const COLLIDE = flag("collide");
+const NEW_PLAYER = flag("new-player");
 const GL = opt("gl", process.platform === "win32" ? "d3d11" : "swiftshader");
 const GL_FLAGS = {
   d3d11: ["--use-angle=d3d11", "--ignore-gpu-blocklist", "--enable-gpu"],
@@ -194,6 +202,24 @@ class Page {
       return undefined;
     }
   }
+}
+
+/** พอร์ต DevTools ของ Chrome: --debug-port N ใช้ N และ N+1 · ไม่ใส่ = ให้ระบบเลือกพอร์ตว่าง (หลายเซสชันรันพร้อมกันไม่คุมเบราว์เซอร์กันเอง) */
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const srv = net.createServer();
+    srv.unref();
+    srv.on("error", reject);
+    srv.listen(0, "127.0.0.1", () => {
+      const { port } = srv.address();
+      srv.close(() => resolve(port));
+    });
+  });
+}
+async function debugPorts() {
+  const fixed = Number(opt("debug-port", "0"));
+  if (fixed > 0) return [fixed, fixed + 1];
+  return [await freePort(), await freePort()];
 }
 
 async function launch(label, debugPort, chrome) {
@@ -410,8 +436,10 @@ async function main() {
   log(`Chrome: ${chrome}`);
   log(`หน้าเว็บ ${CLIENT} · เกม พอร์ต ${GAME_PORT} · ขนาด ${W}×${H} · art=${ART}${COLLIDE ? " · debug=collide" : ""} · ผลอยู่ที่ ${OUT}`);
 
-  const A = await launch("a", 9351, chrome);
-  const B = await launch("b", 9352, chrome);
+  const [portA, portB] = await debugPorts();
+  log(`พอร์ต DevTools ของ Chrome: ก ${portA} · ข ${portB}`);
+  const A = await launch("a", portA, chrome);
+  const B = await launch("b", portB, chrome);
   const browsers = [A, B];
   let a = A.page;
   const b = B.page;
@@ -419,7 +447,80 @@ async function main() {
     await a.send("Page.navigate", { url: gameUrl("a", NAMES.a) });
     await b.send("Page.navigate", { url: gameUrl("b", NAMES.b) });
 
+    // 0. ผู้เล่นใหม่: เกิดในทุ่ง เดินด้วย A* ไปประตูเมือง แล้วเดินเข้าลานกิลด์
+    if (NEW_PLAYER) {
+      const STEP0 = "ผู้เล่นใหม่เกิดในทุ่ง เดิน A* ไปประตูเมือง เข้าลานกิลด์ (ถึงตรงจุดมาถึง)";
+      try {
+        const gate = MEADOW_01.links.find((l) => l.id === "town-gate");
+        const townArrive = TOWN_01.links.find((l) => l.id === "meadow").arrive;
+        const inMap = (p, mapId) => async () => {
+          const v = await p.view();
+          return v?.status === "connected" && v.mapId === mapId && me(v) ? v : undefined;
+        };
+        const [va0, vb0] = await Promise.all([waitFor("ก เกิดในทุ่ง", inMap(a, "meadow-01"), 30_000), waitFor("ข เกิดในทุ่ง", inMap(b, "meadow-01"), 30_000)]);
+        await sleep(800);
+        const spawnA = round(me(va0));
+        const spawnB = round(me(vb0));
+        const r0 = [await redirects(a), await redirects(b)];
+        const hud0 = await a.eval(HUD_JS);
+        await a.shot("00a-meadow-spawn");
+        await b.shot("00a-meadow-spawn");
+        // เดินพร้อมกันไปหน้าประตู (ใต้วงประตู) คนละข้างเล็กน้อย
+        const nearA = snap("meadow-01", { x: gate.x - 36, y: gate.y + gate.radius + 110 });
+        const nearB = snap("meadow-01", { x: gate.x + 36, y: gate.y + gate.radius + 110 });
+        const routeLen = Math.round(routeLength(findRoute(MAPS["meadow-01"].grid, spawnA, nearA) ?? []));
+        const w0 = Date.now();
+        const [okA, okB] = await Promise.all([walkTo(a, "meadow-01", nearA, 24, 60_000), walkTo(b, "meadow-01", nearB, 24, 60_000)]);
+        const walkMs = Date.now() - w0;
+        await sleep(300);
+        await a.shot("00b-gate-front");
+        await b.shot("00b-gate-front");
+        // เดินเข้าวงประตูจนได้ตั๋ว (ตัวละ 1 คน ก ก่อน)
+        const enter = async (p, tag) => {
+          const before = (await p.town("transferLog"))?.length ?? 0;
+          let shot;
+          const ticket = async () => {
+            if (((await p.town("transferLog"))?.length ?? 0) > before) {
+              if (!shot) shot = await p.shot(`00c-transfer-screen`);
+              return true;
+            }
+            return false;
+          };
+          await walkTo(p, "meadow-01", snap("meadow-01", { x: gate.x, y: gate.y + gate.radius - 10 }), 6, 15_000, ticket);
+          if (!(await ticket())) {
+            const held = new Set();
+            await setKeys(p, held, { x: 0, y: -1 });
+            await waitFor(`${tag} ได้ตั๋วเข้าประตูเมือง`, ticket, 4_000).catch(() => false);
+            await setKeys(p, held, { x: 0, y: 0 });
+          }
+          const v = await waitFor(`${tag} ถึงลานกิลด์`, inMap(p, "town-01"), 20_000);
+          await sleep(700);
+          const at = me(v);
+          const log1 = (await p.town("transferLog")) ?? [];
+          const t = log1[log1.length - 1];
+          await p.shot("00d-town-arrive");
+          return { at: round(at), off: Math.round(dist(at, townArrive)), ms: t?.arrivedAt ? Math.round(t.arrivedAt - t.at) : undefined, link: t?.linkId, heldBlocked: t?.heldBlocked, shot: !!shot };
+        };
+        const ea = await enter(a, "ก");
+        const eb = await enter(b, "ข");
+        record(
+          0,
+          STEP0,
+          r0[0].length === 0 && r0[1].length === 0 && hud0.hotbar && hud0.help.includes("ตี") && okA && okB && ea.link === "town-gate" && eb.link === "town-gate" && ea.off < 60 && eb.off < 60,
+          `เกิดที่ ก ${JSON.stringify(spawnA)} ข ${JSON.stringify(spawnB)} (จุดเกิดผัง ${JSON.stringify({ x: MEADOW_01.spawn.x, y: MEADOW_01.spawn.y })}) · การพาไปห้องอื่น ก ${r0[0].length} ข ${r0[1].length} · ช่องลัดโจมตีในทุ่ง ${hud0.hotbar} · เดิน A* ถึงหน้าประตู ก ${okA} ข ${okB} ใน ${(walkMs / 1000).toFixed(1)} วินาที (ทาง ~${routeLen} px) · เข้าประตู ก ถึงเมืองที่ ${JSON.stringify(ea.at)} ห่างจุดมาถึง ${JSON.stringify(townArrive)} ${ea.off} px ตั๋ว ${ea.ms} ms ปุ่มค้างถูกกัน ${ea.heldBlocked} · ข ที่ ${JSON.stringify(eb.at)} ห่าง ${eb.off} px ตั๋ว ${eb.ms} ms ปุ่มค้างถูกกัน ${eb.heldBlocked} · ภาพจอเปลี่ยนแมพ ก ${ea.shot ? "เก็บได้" : "ไม่ทัน"}`,
+        );
+      } catch (err) {
+        await a.shot("00-fail");
+        await b.shot("00-fail");
+        record(0, STEP0, false, err.message);
+        throw err;
+      }
+    }
+
     // 1. เข้าเมือง เห็นกัน ภารกิจ 0/1
+    const STEP1 = NEW_PLAYER
+      ? "เข้าเมือง 2 คนด้วยการเดินผ่านประตู (ไม่มี 4310) เห็นกัน ภารกิจ 0/1 ไม่มีช่องลัดโจมตี"
+      : "เข้าเมือง 2 คน (ไม่มี ?map= เซิร์ฟเวอร์พาไป 4310) เห็นกัน ภารกิจ 0/1 ไม่มีช่องลัดโจมตี";
     try {
       const both = async () => {
         const [va, vb] = [await a.view(), await b.view()];
@@ -434,12 +535,15 @@ async function main() {
       const ra = await redirects(a);
       const rb = await redirects(b);
       const hudA = await a.eval(HUD_JS);
-      const viaRedirect = (log) => log.length === 1 && log[0].reason === "wrong-map" && log[0].from === "field" && log[0].roomName === "town" && log[0].followed;
+      // ผู้เล่นใหม่เดินเข้าประตูเอง ไม่มีการพาไปห้องอื่น · แบบเดิมเซิร์ฟเวอร์พาเข้าเมืองด้วย 4310 wrong-map
+      const viaRedirect = NEW_PLAYER
+        ? (log) => log.length === 0
+        : (log) => log.length === 1 && log[0].reason === "wrong-map" && log[0].from === "field" && log[0].roomName === "town" && log[0].followed;
       await a.shot("01-enter");
       await b.shot("01-enter");
       record(
         1,
-        "เข้าเมือง 2 คน (ไม่มี ?map= เซิร์ฟเวอร์พาไป 4310) เห็นกัน ภารกิจ 0/1 ไม่มีช่องลัดโจมตี",
+        STEP1,
         qa.progress === 0 && qa.goal === 1 && !qa.completed && qb.progress === 0 && npcs.length === 4 && npcs.every((n) => n.drawn) && viaRedirect(ra) && viaRedirect(rb) && !hudA.hotbar && hudA.help.includes("คุยกับ NPC") && !hudA.help.includes("ตี"),
         `การพาไปห้องอื่น ก ${JSON.stringify(ra)} · ข ${JSON.stringify(rb)} · ช่องลัดโจมตีแสดง ${hudA.hotbar} · คำแนะนำ "${hudA.help}" · ก อยู่ที่ ${JSON.stringify(round(me(va)))} (จุดเกิดผัง ${JSON.stringify({ x: TOWN_01.spawn.x, y: TOWN_01.spawn.y })}) · ก ${qa.title} ${qa.progress}/${qa.goal} · ข ${qb.progress}/${qb.goal} · NPC ${npcs.map((n) => n.id).join(", ")}`,
       );
@@ -450,7 +554,7 @@ async function main() {
         const v = await p.view();
         return JSON.stringify({ status: v?.status, mapId: v?.mapId, players: v?.players.map((x) => x.name), redirects: await redirects(p) });
       };
-      record(1, "เข้าเมือง 2 คน (ไม่มี ?map= เซิร์ฟเวอร์พาไป 4310) เห็นกัน ภารกิจ 0/1 ไม่มีช่องลัดโจมตี", false, `${err.message} · ก ${await brief(a)} · ข ${await brief(b)}`);
+      record(1, STEP1, false, `${err.message} · ก ${await brief(a)} · ข ${await brief(b)}`);
       throw err;
     }
 
@@ -708,11 +812,13 @@ async function main() {
       try {
         const url = gameUrl("a", NAMES.a).replace(/([?&])map=town-01&?/, "$1").replace(/[?&]$/, "");
         await a.send("Page.navigate", { url });
-        const v = await waitFor("ก กลับเข้าเกมหลังรีโหลด", async () => {
+        await waitFor("ก กลับเข้าเกมหลังรีโหลด", async () => {
           const x = await a.view();
           return x?.status === "connected" && me(x) ? x : undefined;
         }, 25_000);
         await sleep(1_500);
+        // อ่านใหม่หลังรอ: ครั้งแรกที่ต่อติดอาจเร็วกว่าฉากเปลี่ยนแมพ 1 เฟรม
+        const v = await a.view();
         const vb = await b.view();
         const copies = byName(vb, NAMES.a).length;
         const quests = (await a.town("quests"))?.[0];
@@ -740,11 +846,13 @@ async function main() {
         const gone = (await b.view())?.players.filter((p) => p.name === NAMES.a) ?? [];
         const url = gameUrl("a", NAMES.a);
         await a.send("Page.navigate", { url });
-        const v = await waitFor("ก เข้าเกมใหม่", async () => {
+        await waitFor("ก เข้าเกมใหม่", async () => {
           const x = await a.view();
           return x?.status === "connected" && me(x) ? x : undefined;
         }, 25_000);
         await sleep(1_500);
+        // อ่านใหม่หลังรอ: ครั้งแรกที่ต่อติดอาจเร็วกว่าฉากเปลี่ยนแมพ 1 เฟรม (13 ธ.ค. รอบ 1366 r1 เห็น meadow-01 ทั้งที่ภาพเป็นเมือง)
+        const v = await a.view();
         const log2 = await redirects(a);
         const copies = byName(await b.view(), NAMES.a).length;
         const quests = (await a.town("quests"))?.[0];
@@ -776,14 +884,14 @@ async function main() {
   } finally {
     const passed = results.filter((r) => r.pass).length;
     const md = [
-      `# ลานกิลด์ v68 ฝั่งผู้เล่น · ${W}×${H} · art=${ART}${COLLIDE ? " · debug=collide" : ""}`,
+      `# ลานกิลด์ v68 ฝั่งผู้เล่น${NEW_PLAYER ? " (ผู้เล่นใหม่ เริ่มในทุ่ง)" : ""} · ${W}×${H} · art=${ART}${COLLIDE ? " · debug=collide" : ""}`,
       "",
       `ผ่าน ${passed}/${results.length}`,
       "",
       ...results.map((r) => `- ${r.pass ? "ผ่าน" : "**ไม่ผ่าน**"} · ${r.no}. ${r.name} · ${r.detail}`),
     ].join("\n");
     fs.writeFileSync(path.join(OUT, "results.md"), md);
-    fs.writeFileSync(path.join(OUT, "results.json"), JSON.stringify({ size: `${W}x${H}`, art: ART, collide: COLLIDE, results }, null, 2));
+    fs.writeFileSync(path.join(OUT, "results.json"), JSON.stringify({ size: `${W}x${H}`, art: ART, collide: COLLIDE, newPlayer: NEW_PLAYER, results }, null, 2));
     log(`สรุป ผ่าน ${passed}/${results.length} · ${OUT}`);
     for (const br of browsers) {
       try {

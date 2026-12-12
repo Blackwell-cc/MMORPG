@@ -36,6 +36,7 @@
 //   --gl d3d11 | swiftshader | auto  วิธีวาด WebGL ของ Chrome headless (ค่าเริ่มต้น Windows = d3d11 ใช้การ์ดจอจริง
 //                                    อื่น ๆ = swiftshader วาดด้วย CPU ช้ามาก ทำให้ปิงและจังหวะเพี้ยน)
 //   --keep                           ไม่ลบโปรไฟล์ Chrome ชั่วคราวหลังจบ
+//   --debug-port 9341                พอร์ต DevTools ของ Chrome (ก ใช้พอร์ตนี้ ข ใช้ +1) ไม่ใส่ = เลือกพอร์ตว่างเอง
 // หมายเหตุ FPS: headless ไม่ล็อกตามจอ (vsync) ค่าที่ได้จึงสูงกว่าจอจริงได้ ใช้ดูว่ามีเฟรมสะดุดหรือไม่ ไม่ใช่ค่าบนเครื่องเจ้าของ
 // ผลออก: exit 0 = ผ่านทุกข้อ, 1 = มีข้อไม่ผ่าน, 2 = เตรียมไม่ได้ (ไม่มีเซิร์ฟเวอร์ ไม่มี Chrome)
 import { spawn } from "node:child_process";
@@ -50,6 +51,7 @@ const { MEADOW_01 } = await import("@upclass/shared/data/maps.ts");
 const { PLAYER } = await import("@upclass/shared/data/player.ts");
 const { compileCollision, isBlocked } = await import("@upclass/shared/rules/collision.ts");
 const { RouteGrid, RouteFollower, eightWay, findRoute, routeLength } = await import(new URL("../../packages/client/src/logic/route.ts", import.meta.url).href);
+const { worldMapMarkers } = await import(new URL("../../packages/client/src/logic/world-map.ts", import.meta.url).href);
 
 // ---------- ตัวเลือก ----------
 const args = process.argv.slice(2);
@@ -194,6 +196,24 @@ class Page {
       return undefined;
     }
   }
+}
+
+/** พอร์ต DevTools ของ Chrome: --debug-port N ใช้ N และ N+1 · ไม่ใส่ = ให้ระบบเลือกพอร์ตว่าง (หลายเซสชันรันพร้อมกันไม่คุมเบราว์เซอร์กันเอง) */
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const srv = net.createServer();
+    srv.unref();
+    srv.on("error", reject);
+    srv.listen(0, "127.0.0.1", () => {
+      const { port } = srv.address();
+      srv.close(() => resolve(port));
+    });
+  });
+}
+async function debugPorts() {
+  const fixed = Number(opt("debug-port", "0"));
+  if (fixed > 0) return [fixed, fixed + 1];
+  return [await freePort(), await freePort()];
 }
 
 async function launch(label, debugPort, chrome) {
@@ -499,8 +519,10 @@ async function main() {
   log(`Chrome: ${chrome}`);
   log(`หน้าเว็บ ${CLIENT} · เกม พอร์ต ${GAME_PORT} · ขนาด ${W}×${H} · ผลอยู่ที่ ${OUT}`);
 
-  const A = await launch("a", 9341, chrome);
-  const B = await launch("b", 9342, chrome);
+  const [portA, portB] = await debugPorts();
+  log(`พอร์ต DevTools ของ Chrome: ก ${portA} · ข ${portB}`);
+  const A = await launch("a", portA, chrome);
+  const B = await launch("b", portB, chrome);
   const browsers = [A, B];
   const a = A.page;
   const b = B.page;
@@ -750,16 +772,31 @@ async function main() {
       const selfOff = read?.self && expect ? Math.hypot(read.self.left - expect.left, read.self.top - expect.top) : Infinity;
       await a.key("Escape", 80);
       const closed = await waitFor("แผนที่ปิด", async () => ((await a.eval("__upclass.worldMap.read()"))?.open === false ? true : undefined), 3_000).catch(() => false);
+      // Esc ที่ keyup หาย (13 ธ.ค.): ปุ่ม ESC ของ Phaser ค้างสถานะ "กดอยู่" แล้ว Esc ครั้งถัดไปต้องยังปิดแผนที่ได้
+      await a.keyEvent("keyDown", "Escape");
+      await sleep(200);
+      await a.key("KeyM", 80);
+      const reopened = await waitFor("แผนที่เปิดอีกครั้ง", async () => ((await a.eval("__upclass.worldMap.read()"))?.open ? true : undefined), 3_000).catch(() => false);
+      await a.key("Escape", 80);
+      const stuckClosed = reopened && (await waitFor("แผนที่ปิดตอน Esc ค้าง", async () => ((await a.eval("__upclass.worldMap.read()"))?.open === false ? true : undefined), 3_000).catch(() => false));
+      if (!stuckClosed) await a.eval("__upclass.worldMap.close?.()");
       const ratio = read?.size ? read.size.width / read.size.height : 0;
       const landmarks = MEADOW_01.landmarks.length;
       // ยืนใกล้จุดสำคัญ (เช่นจุดเกิด "ลานใบอ่อน"): ป้ายนั้นต้องหลบลูกศรตัวเรา (12 ธ.ค. รอบ 2)
       const nearLabel = self ? MEADOW_01.landmarks.find((l) => Math.hypot(l.x - self.x, l.y - self.y) < 150) : undefined;
       const dodgeOk = !nearLabel || (read?.dodged ?? []).includes(nearLabel.name);
-      const ok = !!opened && read.labels.length === landmarks && read.exits.length === 2 && read.others >= 1 && selfOff < 0.6 && Math.abs(ratio - 16 / 9) < 0.02 && closed && dodgeOk;
-      explore.map = { read, selfOff, closed };
-      record(9, "แผนที่ใหญ่ M: ทั้งแมพ จุดสำคัญ ทางออกยังไม่เปิด ตัวเรา ผู้เล่นอื่น · Esc ปิด", ok,
+      // ทางออกตามผังจริง: จุดเชื่อมที่มีปลายทาง (ประตูเมือง) ไม่มีป้าย "ยังไม่เปิด" · ที่ไม่มีปลายทาง (ถ้ำ) ยังมีป้าย
+      const exitMarks = worldMapMarkers(MEADOW_01).filter((m) => m.exit);
+      const wantOpen = exitMarks.filter((m) => m.exit.open).map((m) => m.name).sort();
+      const wantClosed = exitMarks.filter((m) => !m.exit.open).map((m) => m.name).sort();
+      const gotClosed = [...(read?.closedExits ?? [])].sort();
+      const gotOpen = (read?.exits ?? []).filter((n) => !gotClosed.includes(n)).sort();
+      const exitsOk = JSON.stringify(gotOpen) === JSON.stringify(wantOpen) && JSON.stringify(gotClosed) === JSON.stringify(wantClosed);
+      const ok = !!opened && read.labels.length === landmarks && read.exits.length === exitMarks.length && exitsOk && read.others >= 1 && selfOff < 0.6 && Math.abs(ratio - 16 / 9) < 0.02 && closed && stuckClosed && dodgeOk;
+      explore.map = { read, selfOff, closed, stuckClosed };
+      record(9, "แผนที่ใหญ่ M: ทั้งแมพ จุดสำคัญ ทางออกเปิด/ยังไม่เปิดตามผัง ตัวเรา ผู้เล่นอื่น · Esc ปิด", ok,
         read
-          ? `เปิด ${opened ? "ได้" : "ไม่ได้"} · ขนาด ${read.size.width}×${read.size.height} (16:9 ${Math.abs(ratio - 16 / 9) < 0.02 ? "ใช่" : "ไม่"}) · ชื่อ ${read.labels.length}/${landmarks} · ทางออกยังไม่เปิด ${read.exits.join(", ")} · ผู้เล่นอื่น ${read.others} · ลูกศรตัวเราคลาด ${selfOff.toFixed(2)}% · ยืนใกล้ป้าย ${nearLabel?.name ?? "-"} · ป้ายที่หลบ ${JSON.stringify(read.dodged ?? [])} · Esc ปิด ${closed ? "ได้" : "ไม่ได้"}`
+          ? `เปิด ${opened ? "ได้" : "ไม่ได้"} · ขนาด ${read.size.width}×${read.size.height} (16:9 ${Math.abs(ratio - 16 / 9) < 0.02 ? "ใช่" : "ไม่"}) · ชื่อ ${read.labels.length}/${landmarks} · ทางออกเปิด ${gotOpen.join(", ") || "-"} (ผัง ${wantOpen.join(", ") || "-"}) · ยังไม่เปิด ${gotClosed.join(", ") || "-"} (ผัง ${wantClosed.join(", ") || "-"}) · ผู้เล่นอื่น ${read.others} · ลูกศรตัวเราคลาด ${selfOff.toFixed(2)}% · ยืนใกล้ป้าย ${nearLabel?.name ?? "-"} · ป้ายที่หลบ ${JSON.stringify(read.dodged ?? [])} · Esc ปิด ${closed ? "ได้" : "ไม่ได้"} · Esc ตอนปุ่มค้าง (keyup หาย) ปิด ${stuckClosed ? "ได้" : "ไม่ได้"}`
           : "อ่านแผนที่ไม่ได้");
     }
 
