@@ -31,6 +31,28 @@ function samples(w: CollisionWorld, n: number, seed: number) {
   return out;
 }
 
+/** (v69) ก้าวชนผนังกล่อง: ยืนชิดด้านใดด้านหนึ่งของกล่องสุ่มแล้วเดินเข้าหา (ผนังอาคาร กำแพง แผงตลาด) */
+function rectSamples(w: CollisionWorld, n: number, seed: number) {
+  const rng = createRng(seed);
+  const out: { x: number; y: number; dx: number; dy: number; r: number }[] = [];
+  while (out.length < n && w.rects.length > 0) {
+    const b = w.rects[Math.floor(rng() * w.rects.length)]!;
+    const r = rng() < 0.5 ? 16 : 22;
+    const len = 4 + rng() * 30;
+    const side = Math.floor(rng() * 4);
+    const along = rng();
+    const slide = (rng() - 0.5) * len;
+    let x: number, y: number, dx: number, dy: number;
+    if (side === 0) [x, y, dx, dy] = [b.x0 + along * (b.x1 - b.x0), b.y0 - r - 2, slide, len];
+    else if (side === 1) [x, y, dx, dy] = [b.x0 + along * (b.x1 - b.x0), b.y1 + r + 2, slide, -len];
+    else if (side === 2) [x, y, dx, dy] = [b.x0 - r - 2, b.y0 + along * (b.y1 - b.y0), len, slide];
+    else [x, y, dx, dy] = [b.x1 + r + 2, b.y0 + along * (b.y1 - b.y0), -len, slide];
+    if (x < r || y < r || x > w.width - r || y > w.height - r || refIsBlocked(w, x, y, r)) continue;
+    out.push({ x, y, dx, dy, r });
+  }
+  return out;
+}
+
 /** เวลาเฉลี่ยต่อครั้ง (µs) อุ่นเครื่องก่อน สลับลำดับกันไม่ให้ตัวแรกเสียเปรียบ */
 function timeIt(n: number, fn: () => void, reps = 3): number {
   fn();
@@ -58,6 +80,13 @@ function bench(layout: MapLayout) {
   pair("pushOut", ss.length, () => ss.forEach((s) => refPushOut(w, s.x + s.dx, s.y + s.dy, s.r)), () => ss.forEach((s) => pushOut(w, s.x + s.dx, s.y + s.dy, s.r)));
   pair("isBlocked", ss.length, () => ss.forEach((s) => refIsBlocked(w, s.x + s.dx, s.y + s.dy, s.r)), () => ss.forEach((s) => isBlocked(w, s.x + s.dx, s.y + s.dy, s.r)));
   pair("nearestFree (จากกลางของ)", deep.length, () => deep.forEach((d) => refNearestFree(w, d.x, d.y, d.r)), () => deep.forEach((d) => nearestFree(w, d.x, d.y, d.r)));
+  // (v69) ของใหญ่: เดินชนผนังกล่อง และหาที่ว่างจากกลางกล่องใหญ่สุด 10 ชิ้น (ต้องค้นออกไปไกลกว่าวงกลม)
+  const walls = rectSamples(w, 3000, 34);
+  pair("moveBody (ชนผนังกล่อง)", walls.length, () => walls.forEach((s) => refMoveBody(w, s.x, s.y, s.dx, s.dy, s.r)), () => walls.forEach((s) => moveBody(w, s.x, s.y, s.dx, s.dy, s.r)));
+  const area = (b: { x0: number; y0: number; x1: number; y1: number }) => (b.x1 - b.x0) * (b.y1 - b.y0);
+  const biggest = [...w.rects].sort((a, b) => area(b) - area(a)).slice(0, 10);
+  const inside = biggest.map((b) => ({ x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2, r: 16 }));
+  pair("nearestFree (จากกลางกล่องใหญ่สุด 10 ชิ้น)", inside.length, () => inside.forEach((d) => refNearestFree(w, d.x, d.y, d.r)), () => inside.forEach((d) => nearestFree(w, d.x, d.y, d.r)));
   const t0 = performance.now();
   const g = buildCollisionGrid(w);
   const build = performance.now() - t0;
@@ -65,10 +94,14 @@ function bench(layout: MapLayout) {
   console.log(
     `${layout.id}: ของ ${w.circles.length + w.rects.length} ชิ้น · ช่อง ${GRID_CELL}px ${g.cols}×${g.rows} · ชิ้นต่อช่องเฉลี่ย ${(counts.reduce((a, b) => a + b, 0) / counts.length).toFixed(1)} สูงสุด ${Math.max(...counts)} · สร้างตาราง ${build.toFixed(2)} ms`,
   );
+  const cellsOf = (b: { x0: number; y0: number; x1: number; y1: number }) =>
+    (Math.floor(b.x1 / GRID_CELL) - Math.floor(b.x0 / GRID_CELL) + 1) * (Math.floor(b.y1 / GRID_CELL) - Math.floor(b.y0 / GRID_CELL) + 1);
+  const widest = [...w.rects].sort((a, b) => b.x1 - b.x0 - (a.x1 - a.x0)).slice(0, 3);
+  console.log(`  กล่องกว้างสุด: ${widest.map((b) => `${(b.x1 - b.x0).toFixed(0)}×${(b.y1 - b.y0).toFixed(0)} ที่ (${b.x0.toFixed(0)},${b.y0.toFixed(0)}) ลง ${cellsOf(b)} ช่อง`).join(" · ")}`);
   for (const [label, before, after] of rows) console.log(`  ${label}: เดิม ${before.toFixed(2)} µs → ตารางช่อง ${after.toFixed(2)} µs (เร็วขึ้น ${(before / after).toFixed(1)} เท่า)`);
 }
 
-test("ความเร็ว collision.ts: โค้ดเดิม (ไล่ทุกชิ้น) เทียบตารางช่อง ผัง v64 และลานเมือง", () => {
+test("ความเร็ว collision.ts: โค้ดเดิม (ไล่ทุกชิ้น) เทียบตารางช่อง ทุ่ง v64 และเมืองเต็ม v69 (มีแถวชนผนังกล่องและหาที่ว่างจากกลางอาคาร)", () => {
   bench(MEADOW_01);
   bench(TOWN_01);
 });
