@@ -47,6 +47,7 @@ function stopMoving() {
   keys.clear();
   stick = null;
   player.running = false;
+  player.distance = 0;
   repaint();
 }
 function mode(name) {
@@ -57,8 +58,17 @@ function mode(name) {
 function complete(value) {
   body.dataset.quest = value ? 'done' : 'open';
   quest.setDone(value);
+  invalidateSigns();
+}
+let panels;
+function invalidateSigns() {
+  panels = null;
+  lastView = '';
+  repaint();
 }
 function resize() {
+  invalidateSigns();
+  for (const m of scene?.markers || []) m.box = null;
   world.width = innerWidth;
   world.height = innerHeight;
   repaint();
@@ -122,6 +132,7 @@ function createSigns() {
     };
     $('names').append(sign);
     m.sign = sign;
+    m.box = null;
   }
 }
 function updateScene(next) {
@@ -140,7 +151,7 @@ function updateScene(next) {
     button.title = 'ดูจุด ' + label + ' · ' + (i + 1);
   });
   createSigns();
-  repaint();
+  invalidateSigns();
 }
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function cross() {
@@ -193,7 +204,7 @@ function signs() {
   const { x, y, w, h } = scene.camera;
   const short = h < 540;
   const active = $('speech').open;
-  const panels = ['info', 'mini', 'trackerHost'].map((id) => $(id).getBoundingClientRect());
+  panels ??= ['info', 'mini', 'trackerHost'].map((id) => $(id).getBoundingClientRect());
   const obstacles = [];
   for (const m of scene.markers) {
     const el = m.sign,
@@ -210,12 +221,14 @@ function signs() {
       atY < -72 ||
       (!near && w < 650)
     ) {
-      el.hidden = true;
+      if (!el.hidden) el.hidden = true;
       continue;
     }
-    el.hidden = false;
-    const width = el.offsetWidth,
-      height = el.offsetHeight;
+    if (!m.box) {
+      el.hidden = false;
+      m.box = { width: el.offsetWidth, height: el.offsetHeight };
+    }
+    const { width, height } = m.box;
     const left = clamp(Math.round(atX - width / 2), 6, w - width - 6),
       top = clamp(Math.round(atY - height / 2), 8, h - height - 8);
     const crowded = [...panels, ...obstacles].some(
@@ -227,11 +240,12 @@ function signs() {
         b.bottom > top - 4,
     );
     if (crowded) {
-      el.hidden = true;
+      if (!el.hidden) el.hidden = true;
       continue;
     }
     obstacles.push({ left, right: left + width, top, bottom: top + height, width });
-    el.disabled = !near;
+    if (el.hidden) el.hidden = false;
+    if (el.disabled === near) el.disabled = !near;
     el.classList.toggle('near', near);
     el.style.transform = 'translate(' + left + 'px,' + top + 'px)';
   }
@@ -242,7 +256,13 @@ function radar() {
     { width: w, height: h } = cv;
   const { map, camera } = scene,
     k = w / map.width;
-  ctx.drawImage(scene.minimap, 0, 0, w, h);
+  if (!scene.radar) {
+    const base = (scene.radar = document.createElement('canvas'));
+    base.width = w;
+    base.height = h;
+    base.getContext('2d').drawImage(scene.minimap, 0, 0, w, h);
+  }
+  ctx.drawImage(scene.radar, 0, 0);
   ctx.fillStyle = '#071c2470';
   ctx.beginPath();
   ctx.rect(0, 0, w, h);
@@ -312,13 +332,17 @@ function draw() {
             : 'ดูกระดานภารกิจ';
   }
   const nearest = scene.labels.reduce((a, b) => (distance(b, player) < distance(a, player) ? b : a));
-  if ($('place').textContent !== nearest.name) $('place').textContent = nearest.name;
+  if ($('place').textContent !== nearest.name) {
+    $('place').textContent = nearest.name;
+    panels = null;
+  }
   const pos = Math.round(player.x) + ',' + Math.round(player.y);
   if (body.dataset.position !== pos) {
     body.dataset.position = pos;
     menu.forEach((button, i) => {
       const [, , u, v] = stops[scene.area][i];
-      button.setAttribute('aria-pressed', Math.hypot(u - player.x, v - player.y) < 135);
+      const active = String(Math.hypot(u - player.x, v - player.y) < 135);
+      if (button.getAttribute('aria-pressed') !== active) button.setAttribute('aria-pressed', active);
     });
   }
   if (!hidden) {
@@ -356,7 +380,7 @@ function frame(now) {
       y += directions[code][1];
     }
     const r = Math.hypot(x, y);
-    if (r > 0.12) {
+    if (r > 0.12 && dt > 0) {
       const steps = Math.max(1, Math.ceil((dt * 0.22) / 5)),
         k = (dt * 0.22) / Math.max(1, r) / steps;
       const oldX = player.x,
@@ -366,20 +390,45 @@ function frame(now) {
         if (scene.safe(player.x, player.y + y * k)) player.y += y * k;
       }
       const amount = Math.hypot(player.x - oldX, player.y - oldY);
-      player.running = amount > 0.01;
-      player.distance += amount;
+      player.running = amount > 0;
+      player.distance = player.running ? player.distance + amount : 0;
       if (x) player.face = Math.sign(x);
       dirty = true;
       if (distance(scene.gate, player) <= 56) cross();
-    } else if (player.running) {
+    } else if (r <= 0.12 && player.running) {
       player.running = false;
+      player.distance = 0;
       dirty = true;
     }
   }
   if (dirty) draw();
   requestAnimationFrame(frame);
 }
+function showStride() {
+  body.dataset.stride = String(heroArt.frames);
+  $('stride').textContent = heroArt.frames === 32 ? 'เทียบท่าวิ่ง' : 'ท่าเดิม 8 เฟรม';
+  repaint();
+}
+let legacyLoad;
+async function compareStride() {
+  if (!heroArt.legacy) {
+    if (legacyLoad) return;
+    try {
+      legacyLoad = loadRun('run.png', 8);
+      heroArt.legacy = await legacyLoad;
+    } catch {
+      $('stride').textContent = 'ลองเทียบอีกครั้ง';
+      return;
+    } finally {
+      legacyLoad = null;
+    }
+  }
+  heroArt.frames = heroArt.frames === 32 ? 8 : 32;
+  showStride();
+}
 function bind() {
+  const panelSizes = new ResizeObserver(invalidateSigns);
+  for (const id of ['info', 'mini', 'trackerHost']) panelSizes.observe($(id));
   addEventListener('resize', resize);
   reduced.addEventListener('change', repaint);
   addEventListener('blur', stopMoving);
@@ -391,6 +440,7 @@ function bind() {
       return;
     }
     if (e.repeat) return;
+    if (e.code === 'KeyV') compareStride();
     if (e.code === 'KeyM') mapOpen();
     if (e.code === 'KeyE') interact();
     if (e.code === 'KeyH') toggleHud();
@@ -442,15 +492,24 @@ function bind() {
   };
 }
 let cacheTown;
+// Half-resolution sheets still oversample 1.78x at the preview's native zoom.
+const loadRun = (file, frames) =>
+  bitmap('/hero/' + file, { resizeWidth: 848, resizeHeight: frames * 64, resizeQuality: 'high' });
 async function init() {
   resize();
-  const shared = [...['idle', 'run', 'shadow', 'slime'].map((key) => bitmap('/hero/' + key + '.png'))];
+  const shared = [
+    bitmap('/hero/idle.png'),
+    loadRun('run-v74.webp', 32),
+    bitmap('/hero/shadow.png'),
+    bitmap('/hero/slime.png'),
+  ];
   const [idle, run, shadow, slime, self] = await Promise.all([
     ...shared,
     bitmap('/map-art/self.png'),
     document.fonts.load('600 16px Prompt', 'ทุ่งใบอ่อน'),
   ]);
-  heroArt = { idle, run, shadow, slime };
+  heroArt = { idle, run, shadow, slime, frames: 32 };
+  showStride();
   pin = self;
   const close = () => {
     const opener = document.activeElement;
@@ -468,12 +527,17 @@ async function init() {
     scene.readyAt(player, world.width, world.height),
   ]);
   panel = conversation;
-  bind();
   complete(false);
+  $('hud').hidden = false;
+  // Render the complete first view under the cover. Let the compositor present it
+  // before enabling movement, including the first layer for the interaction key.
+  draw();
+  // The GPU can queue multiple pending frames on a cold load.
+  for (let i = 0; i < 4; i++) await new Promise((resolve) => requestAnimationFrame(resolve));
+  bind();
   mode('walk');
   $('loading').hidden = true;
-  $('hud').hidden = false;
-  draw();
+  last = performance.now();
   requestAnimationFrame(frame);
 }
 function fail(err) {

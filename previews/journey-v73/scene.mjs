@@ -2,7 +2,18 @@ import { blocksOf, gap } from './world.mjs';
 import { villageDraw } from './draw.mjs';
 import { paintNpc, npcPhase } from './paint-npc.mjs';
 export const clamp = (n, a, b) => Math.max(a, Math.min(n, b));
-export async function bitmap(url) {
+export async function bitmap(url, opts) {
+  // Decode outside the first walking frame, including tiles just beyond the camera.
+  if (typeof createImageBitmap === 'function') {
+    const r = await fetch(url);
+    if (!r.ok) throw Error(url);
+    const data = await r.blob();
+    try {
+      return await createImageBitmap(data, opts);
+    } catch {
+      /* Older decoders may only support HTMLImageElement. */
+    }
+  }
   const image = new Image();
   image.src = url;
   await image.decode();
@@ -13,6 +24,24 @@ const json = async (path) => {
   if (!r.ok) throw Error(path);
   return r.json();
 };
+// The stride is spatial. Animation and the view share one unrounded position.
+const unit = 1.23;
+function drawHero(c, player, art) {
+  const { x, y, face, distance, running } = player;
+  c.save();
+  c.translate(x, y);
+  c.drawImage(art.shadow, -71, -18, 142, 36);
+  const k = 0.228 * unit;
+  c.scale(face * k, k);
+  if (running) {
+    const i = Math.floor((distance * art.frames) / (214 * unit)) % art.frames;
+    const pose = art.frames === 8 ? art.legacy : art.run;
+    const w = pose.width / 4,
+      h = (pose.height * 4) / art.frames;
+    c.drawImage(pose, (i % 4) * w, Math.floor(i / 4) * h, w, h, -212, -460, 424, 512);
+  } else c.drawImage(art.idle, -176, -460);
+  c.restore();
+}
 export async function createScene({ area, player, c, redraw, heroArt }) {
   const town = area === 'town-01';
   const dir = town ? '/village/' : '/meadow/';
@@ -50,7 +79,7 @@ export async function createScene({ area, player, c, redraw, heroArt }) {
     player,
     images,
     groundShade,
-    ...heroArt,
+    slime: heroArt.slime,
     town,
   });
   const actors = map.actors || [];
@@ -70,20 +99,37 @@ export async function createScene({ area, player, c, redraw, heroArt }) {
   );
   const cache = new Map();
   function look(x, y, w, h) {
-    camera.x = clamp(Math.round(x - w / 2), 0, map.width - w);
-    camera.y = clamp(Math.round(y - h / 2), 0, map.height - h);
+    camera.x = clamp(x - w / 2, 0, map.width - w);
+    camera.y = clamp(y - h / 2, 0, map.height - h);
     camera.w = w;
     camera.h = h;
   }
+  // Composite tiles on integer boundaries once, then scroll a continuous image.
+  // The extra border gives new tiles time to decode off-screen.
+  const margin = 128,
+    ground = document.createElement('canvas');
+  let gx = 0,
+    gy = 0,
+    tiles = [],
+    rebuild = true;
   function loadGround() {
-    const visible = map.tiles.filter((t) => inFrame(t.x, t.y, t.worldWidth, t.worldHeight, 145));
-    for (const key of cache.keys()) if (!visible.some((t) => t.file === key)) cache.delete(key);
+    const visible = map.tiles.filter((t) => inFrame(t.x, t.y, t.worldWidth, t.worldHeight, margin * 2));
+    for (const key of cache.keys())
+      if (!visible.some((t) => t.file === key)) {
+        cache.get(key).image?.close?.();
+        cache.delete(key);
+      }
     for (const tile of visible)
       if (!cache.has(tile.file)) {
         const entry = {};
         entry.wait = bitmap(dir + tile.file)
           .then((image) => {
+            if (cache.get(tile.file) !== entry) {
+              image.close?.();
+              return;
+            }
             entry.image = image;
+            if (tiles.includes(tile)) rebuild = true;
             redraw();
           })
           .catch(() => {
@@ -100,29 +146,59 @@ export async function createScene({ area, player, c, redraw, heroArt }) {
     await Promise.all(loadGround().map((t) => cache.get(t.file).wait));
   }
   function release() {
+    for (const entry of cache.values()) entry.image?.close?.();
     cache.clear();
+    ground.width = ground.height = 0;
+    tiles = [];
+    rebuild = true;
   }
   const sorted = actors.map((a) => ({ ...a, phase: npcPhase(a.x, a.y), sprite: map.cast[a.sprite] }));
   function drawNpc(a, t, calm) {
     c.drawImage(groundShade, a.x - 48, a.y - 12, 96, 24);
     paintNpc(c, t, { image: images[a.sprite.file], ...a }, calm);
   }
+  function drawGround() {
+    const { x, y, w, h } = camera;
+    if (
+      rebuild ||
+      ground.width !== w + 2 * margin ||
+      ground.height !== h + 2 * margin ||
+      x < gx + 2 ||
+      y < gy + 2 ||
+      x + w > gx + ground.width - 2 ||
+      y + h > gy + ground.height - 2
+    ) {
+      if (ground.width !== w + 2 * margin || ground.height !== h + 2 * margin) {
+        ground.width = w + 2 * margin;
+        ground.height = h + 2 * margin;
+      }
+      gx = Math.floor(x) - margin;
+      gy = Math.floor(y) - margin;
+      const surface = ground.getContext('2d', { alpha: false });
+      surface.setTransform(1, 0, 0, 1, -gx, -gy);
+      tiles = loadGround().filter((t) => inFrame(t.x, t.y, t.worldWidth, t.worldHeight, margin + 1));
+      for (const tile of tiles) {
+        const { x, y, worldWidth: w, worldHeight: h } = tile;
+        const entry = cache.get(tile.file);
+        if (entry.image) surface.drawImage(entry.image, x, y, w, h);
+        else surface.drawImage(minimap, x / 4, y / 4, w / 4, h / 4, x, y, w, h);
+      }
+      rebuild = false;
+    }
+    c.drawImage(ground, gx, gy);
+    let pending = 0;
+    for (const t of tiles) {
+      const entry = cache.get(t.file);
+      if (!entry.image && !entry.failed && inFrame(t.x, t.y, t.worldWidth, t.worldHeight)) pending++;
+    }
+    return pending;
+  }
   function draw(t, calm) {
     c.save();
     c.translate(-camera.x, -camera.y);
-    let pending = 0;
-    for (const tile of loadGround()) {
-      const { x, y, worldWidth: w, worldHeight: h } = tile;
-      if (!inFrame(x, y, w, h)) continue;
-      const entry = cache.get(tile.file);
-      if (entry.image) c.drawImage(entry.image, x, y, w, h);
-      else {
-        if (!entry.failed) pending++;
-        c.drawImage(minimap, x / 4, y / 4, w / 4, h / 4, x, y, w, h);
-      }
-    }
+    const pending = drawGround();
     for (const layer of props.slice(0, 2)) for (const p of layer) painter.drawProp(p);
-    const people = [{ y: player.y, draw: painter.hero }];
+    const people = [{ y: player.y, draw: () => drawHero(c, player, heroArt) }];
     for (const a of sorted)
       if (inFrame(a.x - 60, a.y - 135, 120, 145)) people.push({ y: a.y, draw: () => drawNpc(a, t, calm) });
     for (const [x, y] of painter.dots)
