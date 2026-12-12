@@ -7,6 +7,7 @@ import Phaser from "phaser";
 import type { AreaShape, MonsterMode } from "@upclass/shared";
 import { getMove } from "@upclass/shared/data/moves.ts";
 import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
+import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import type { DropClaim } from "../../logic/world-rules.ts";
 import type {
   DamageSpec,
@@ -529,6 +530,7 @@ export class ArtWorld implements WorldRenderer {
     // ป้ายบนหัว: แถบ HP มอน ไอคอนของตก (ลำดับเดียวกับเดโม: ของอยู่บนตัวละคร) ชื่อผู้เล่น ชื่อของ เลขดาเมจ
     for (const m of this.monsters.values()) m.drawBar(ctx, now);
     this.drawDropIcons(ctx, now);
+    for (const m of this.monsters.values()) this.drawTargetName(ctx, m);
     for (const p of this.players.values()) this.drawNameplate(ctx, p);
     this.drawDropsLabels(ctx);
     for (const p of this.players.values()) if (p.hurt) paintWarriorHurt(ctx, p.hurt, now, img.hurtFx, CALM);
@@ -760,30 +762,67 @@ export class ArtWorld implements WorldRenderer {
     }
   }
 
-  /** ป้ายชื่อและแถบ HP ของผู้เล่น · ยังไม่มีแบบจาก Codex ใช้ตัวอักษรเรียบไว้ก่อน (ภาพชั่วคราว) */
+  /**
+   * ป้ายชื่อและหลอด HP เหนือหัวผู้เล่น ตามแบบ HUD V34 ของ Codex (previews/field-hud/screen.mjs ที่ 233379a):
+   * "Lv. N  ชื่อ" ฟอนต์ Prompt 18 ขอบเข้ม 5 หลอด HP 103 × 9 ไล่สี #acff8b → #35b35f
+   * ซ่อนป้าย AUTO และหลอด MP ไว้ก่อน เพราะยังไม่มีระบบนั้นในเกม · ขนาดใน V34 เป็นพิกเซลจอ 1920 ใช้เป็นพิกเซลโลกตรง ๆ
+   */
   private drawNameplate(ctx: CanvasRenderingContext2D, p: WarriorView): void {
+    const k = 1 / UNIT;
     const x = p.x;
-    const y = p.y - 128;
     ctx.save();
     ctx.globalAlpha = p.disconnected ? 0.5 : 1;
-    ctx.font = `600 13px ${NAME_FONT}`;
-    ctx.textAlign = "center";
-    ctx.lineJoin = "round";
-    ctx.lineWidth = 3.5;
-    ctx.strokeStyle = "#1d2420";
-    ctx.fillStyle = p.isSelf ? "#ffe9a8" : "#f4f1e6";
-    const text = `Lv.${p.level} ${p.name}`;
-    ctx.strokeText(text, x, y);
-    ctx.fillText(text, x, y);
-    if (!p.isSelf && p.maxHp > 0) {
-      const w = 46;
-      ctx.fillStyle = "#262231";
-      ctx.fillRect(x - w / 2 - 1, y + 5, w + 2, 6);
-      ctx.fillStyle = "#6fd08c";
-      ctx.fillRect(x - w / 2, y + 6, (w * Math.max(0, p.hp)) / p.maxHp, 4);
-    }
+    v34Text(ctx, `Lv. ${p.level}  ${p.name}`, x, p.y - 160 * k, 18 * k, 5 * k);
+    if (p.maxHp > 0) v34Bar(ctx, x - 51.5 * k, p.y - 142 * k, 103 * k, 9 * k, Math.max(0, p.hp) / p.maxHp, "#acff8b", "#35b35f");
     ctx.restore();
   }
+
+  /** ชื่อมอนที่ล็อกเป้าอยู่ แสดงเฉพาะตัวที่ล็อก ตามแบบ V34 (ไม่มีเลเวลมอนในวง 1) */
+  private drawTargetName(ctx: CanvasRenderingContext2D, m: SlimeView): void {
+    if (!m.targeted || m.hidden || m.hp <= 0) return;
+    const name = MONSTER_TYPES[m.typeId]?.name;
+    if (name) v34Text(ctx, name, m.x, m.y - 104, 16 / UNIT, 4 / UNIT);
+  }
+}
+
+const V34_INK = "#36251e";
+
+/** ตัวอักษรขาวขอบเข้มแบบ txt() ใน V34 */
+function v34Text(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, stroke: number): void {
+  ctx.font = `600 ${size}px ${NAME_FONT}`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.lineJoin = "round";
+  ctx.lineWidth = stroke;
+  ctx.strokeStyle = "#302128";
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = "#fffaf0";
+  ctx.fillText(text, x, y);
+}
+
+/** หลอดแบบ bar() ใน V34: กรอบเข้ม พื้นน้ำตาลเข้ม เนื้อไล่สี แถบเงาขาวบาง */
+function v34Bar(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, p: number, top: string, bottom: string): void {
+  const k = 1 / UNIT;
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, h / 2);
+  ctx.fillStyle = "#3a3032";
+  ctx.fill();
+  ctx.strokeStyle = V34_INK;
+  ctx.lineWidth = 2 * k;
+  ctx.stroke();
+  const f = (w - 4 * k) * Math.min(1, Math.max(0, p));
+  if (f <= 0) return;
+  const g = ctx.createLinearGradient(0, y, 0, y + h);
+  g.addColorStop(0, top);
+  g.addColorStop(1, bottom);
+  ctx.beginPath();
+  ctx.roundRect(x + 2 * k, y + 2 * k, f, h - 4 * k, (h - 4 * k) / 2);
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.roundRect(x + 5 * k, y + 3 * k, Math.max(k, f - 7 * k), Math.max(k, h * 0.18), 4 * k);
+  ctx.fillStyle = "#ffffff61";
+  ctx.fill();
 }
 
 function itemLabel(itemTypeId: string, qty: number): string {
