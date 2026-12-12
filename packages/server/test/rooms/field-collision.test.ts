@@ -13,18 +13,19 @@ import { compileCollision, isBlocked, moveBody, type CollisionWorld } from "@upc
 import { createRng } from "@upclass/shared/rules/random.ts";
 import { createServer } from "../../src/app.ts";
 import { createMemoryServices } from "../../src/testing/memory-services.ts";
-import { configureFieldRoom, resetFieldRoomConfig, type ManualClock } from "../../src/rooms/config.ts";
+import { configureFieldRoom, resetFieldRoomConfig, type GiveUpReset, type ManualClock } from "../../src/rooms/config.ts";
 import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
 import {
   HOME_WATER_CLEARANCE,
   HUNT_ZONE,
   MEADOW_WATER,
   distanceToObstacles,
+  segmentHitsRects,
   layoutSpawns,
   minHomeDistance,
   moveBodyNoSink,
 } from "../../src/rooms/monsters.ts";
-import { join, makeRoom, newRequestId, sendAndWait, type TestPlayer } from "./helpers.ts";
+import { join, makeRoom, newRequestId, sendAndWait, until, type TestPlayer } from "./helpers.ts";
 
 let colyseus: ColyseusTestServer;
 
@@ -507,11 +508,27 @@ function streamMid(y: number): number {
   return (Math.min(...row.map((b) => b.x0)) + Math.max(...row.map((b) => b.x1))) / 2;
 }
 
-async function crossWaterScene(key: string) {
-  const { room, clock } = await makeRoom(colyseus, { slimes: [ACROSS_SLIME], spawn: ACROSS_PLAYER, collision: MEADOW });
+async function crossWaterScene(
+  key: string,
+  opts: { slime?: { x: number; y: number }; player?: { x: number; y: number }; giveUpReset?: GiveUpReset } = {},
+) {
+  const { room, clock } = await makeRoom(colyseus, {
+    slimes: [opts.slime ?? ACROSS_SLIME],
+    spawn: opts.player ?? ACROSS_PLAYER,
+    collision: MEADOW,
+    slimeGiveUpReset: opts.giveUpReset ?? null,
+  });
   const a = await join(colyseus, room, key, "A");
   const me = room.state.players.get(a.sessionId)!;
-  const slime = room.monster("slime-1")!.state;
+  const brain = room.monster("slime-1")!;
+  const slime = brain.state;
+  /** ดาเมจทุกครั้งที่สไลม์ได้รับ (จดก่อนเลือดเต็มคืนซึ่งอาจเกิดในรอบคำนวณเดียวกัน) · 0 = โดนตอนไม่รับดาเมจ */
+  const dealtLog: number[] = [];
+  const onDamaged = brain.onDamaged.bind(brain);
+  brain.onDamaged = (playerId, sessionId, dealt, from, push) => {
+    dealtLog.push(dealt);
+    onDamaged(playerId, sessionId, dealt, from, push);
+  };
   /** ตรวจทุก 50 มิลลิวินาที: ทั้งสองยังอยู่คนละฝั่ง และผู้เล่นยังไม่โดนตี */
   const advanceApart = (ms: number) => {
     for (let t = 0; t < ms; t += 50) {
@@ -525,7 +542,7 @@ async function crossWaterScene(key: string) {
   };
   const sweepAtSlime = () =>
     sendAndWait(room, a, C2S.attack, { requestId: newRequestId(), kind: "skill", skillId: "warrior.skill1", aimX: slime.x, aimY: slime.y });
-  return { room, clock, a, me, slime, advanceApart, sweepAtSlime };
+  return { room, clock, a, me, slime, dealtLog, advanceApart, sweepAtSlime };
 }
 
 test("ตีข้ามลำธาร (ผังจริง): น้ำกั้นเดินถึงกันไม่ได้ ดาบกวาดโดนข้ามน้ำ สไลม์ไล่แล้วติดน้ำ ตีกลับไม่ถึงตลอด 6 วินาที", async () => {
@@ -554,7 +571,7 @@ test(
   "ช่องโหว่ที่รู้แล้ว: ผู้เล่นฆ่าสไลม์ข้ามลำธารได้โดยไม่เสียเลือด (ต้องการ: ฆ่าแบบนี้ไม่ได้ หรือต้องเสี่ยง)",
   {
     todo:
-      "ยังเปิดอยู่ รอเจ้าของเลือกวิธีแก้ (ก สไลม์ถอยพ้นระยะ / ข เลือดเต็มเมื่อเลิกไล่ / ค ไม่แก้) · " +
+      "ยังเปิดอยู่ในเกมจริง รอเจ้าของเลือก (ก สไลม์ถอยพ้นระยะ / ข เลือดเต็มเมื่อเลิกไล่ / ค ไม่แก้) · ข เต็มชุดพร้อมหลังสวิตช์ที่ปิดอยู่ เปิดแล้วฉากนี้ฆ่าไม่ได้ (ดูเทสต์ ข เต็มชุด เปิด) · " +
       "เทสต์นี้เขียนผลที่ต้องการไว้ ตอนนี้จึงไม่ผ่าน (ไม่นับเป็นเทสต์พัง) · แก้แล้วผ่านเมื่อไร ให้เอา todo ออก",
   },
   async (t) => {
@@ -580,3 +597,219 @@ test(
     );
   },
 );
+
+// ---------------------------------------------------------------------------------------------
+// ตัวเลือก ข หลังสวิตช์ (ค่าเริ่มปิด): เลิกไล่ → เลือดเต็ม ล้างรายชื่อคนตี ไม่รับดาเมจระหว่างเดินกลับ
+// + ส่วนเสริม giveUpAcrossWater: เป้าอยู่คนละฝั่งลำธาร → เลิกไล่ทันที
+// ตัวเลขในเทสต์เป็นค่าทดสอบ ไม่ใช่ค่าที่เลือกให้เจ้าของ
+// ---------------------------------------------------------------------------------------------
+
+/** ข เต็มชุด: เลือดเต็ม + ไม่รับดาเมจระหว่างกลับ + เลิกไล่ทันทีเมื่อเป้าอยู่คนละฝั่งน้ำ */
+const B_FULL: GiveUpReset = { shieldMaxMs: 20_000, giveUpAcrossWater: true };
+/** ข ตามข้อเสนอเดิมอย่างเดียว (ไม่มีส่วนเสริม) */
+const B_ONLY: GiveUpReset = { shieldMaxMs: 20_000, giveUpAcrossWater: false };
+/** เวลาตั้งแต่กดจนดาบกวาดโดน ปัดขึ้นเป็นรอบคำนวณ (258 → 300) */
+const SWEEP_LANDS_MS = Math.ceil(WARRIOR_SKILL1.beats[0]!.atMs / 50) * 50;
+/** กดดาบกวาดซ้ำได้เร็วสุดทุกเท่านี้ (คูลดาวน์ 1280 ปัดขึ้นเป็นรอบคำนวณ) */
+const SWEEP_EVERY_MS = Math.ceil(WARRIOR_SKILL1.cooldownMs / 50) * 50;
+
+interface SweepResult {
+  swings: number;
+  /** ดาบกวาดที่โดนและเข้าเนื้อ (ดาเมจ > 0) */
+  landed: number;
+  damage: number;
+  killed: boolean;
+  exp: number;
+}
+
+/** ดาบกวาดทุกครั้งที่คูลดาวน์พร้อม (เร็วที่สุดที่ผู้เล่นทำได้) นานสุด swings ครั้ง หยุดเมื่อสไลม์ตาย */
+async function sweepAsFastAsPossible(scene: Awaited<ReturnType<typeof crossWaterScene>>, swings: number): Promise<SweepResult> {
+  const { slime, sweepAtSlime, room, me, dealtLog } = scene;
+  const exp0 = me.exp;
+  const log0 = dealtLog.length;
+  let done = 0;
+  while (slime.hp > 0 && done < swings) {
+    await sweepAtSlime();
+    done++;
+    room.advance(SWEEP_LANDS_MS);
+    if (slime.hp <= 0) break;
+    scene.advanceApart(SWEEP_EVERY_MS - SWEEP_LANDS_MS);
+  }
+  const hits = dealtLog.slice(log0).filter((d) => d > 0);
+  return { swings: done, landed: hits.length, damage: hits.reduce((a, b) => a + b, 0), killed: slime.hp <= 0, exp: me.exp - exp0 };
+}
+
+/** ฉากตีข้ามน้ำ (สไลม์ยืนริมฝั่งตะวันตก ผู้เล่นริมฝั่งตะวันออก) แล้วดาบกวาดเร็วสุด 8 ครั้ง */
+async function waterRun(key: string, rule: GiveUpReset) {
+  return sweepAsFastAsPossible(await crossWaterScene(key, { giveUpReset: rule }), 8);
+}
+
+/**
+ * ฉากล่อ: บ้านแบบบ้านจริง (ฝั่งตะวันตก ห่างน้ำ ≥ 500) ผู้เล่นตีครั้งแรกฝั่งเดียวกัน แล้วถอยนำหน้า 200 พาสไลม์ไปริมน้ำ
+ * พอสไลม์ห่างขอบน้ำราว 180 ผู้เล่น "ข้าม" ไปยืนริมฝั่งตะวันออก (ในเกมคือวิ่งข้ามสะพาน ผู้เล่นเร็วกว่าสไลม์ 3 เท่า)
+ * แล้วดาบกวาดทุกครั้งที่คูลดาวน์พร้อมและสไลม์อยู่ในระยะ
+ */
+async function lureRun(key: string, rule: GiveUpReset) {
+  // แนว y 1350: จากบ้าน (ห่างน้ำ 521) เดินตรงถึงริมน้ำได้ไม่ติดของ · ลำธารที่แนวนี้ x 4604–4786
+  const home = { x: 4079, y: 1350 };
+  assert.ok(distanceToObstacles(MEADOW_WATER, home.x, home.y) >= HOME_WATER_CLEARANCE, "บ้านห่างน้ำตามกติกาใหม่");
+  const scene = await crossWaterScene(key, { slime: home, player: { x: home.x + 150, y: home.y }, giveUpReset: rule });
+  const { room, me, slime } = scene;
+  await scene.sweepAtSlime();
+  room.advance(SWEEP_LANDS_MS);
+  assert.equal(slime.hp, SLIME_LEAF.maxHp - 74, "ครั้งแรกฝั่งเดียวกันโดน");
+  let t = 0;
+  while (slime.x < 4424 && t < 20_000) {
+    me.x = Math.min(slime.x + 200, 4584);
+    me.y = home.y;
+    room.advance(50);
+    t += 50;
+  }
+  const atBank = { x: slime.x, fromHome: Math.hypot(slime.x - home.x, slime.y - home.y), hp: slime.hp, lured: (t / 1000).toFixed(2) };
+  assert.ok(slime.x >= 4424 && slime.hp === SLIME_LEAF.maxHp - 74, `ล่อมาถึงริมน้ำโดยยังไล่อยู่ x=${slime.x.toFixed(0)} เลือด ${slime.hp}`);
+  me.x = 4804;
+  me.y = home.y;
+  const r = await sweepAsFastAsPossible(scene, 8);
+  return { ...r, atBank };
+}
+
+test("ข เต็มชุด เปิด: ตีข้ามลำธารเร็วสุด 8 ครั้ง ฆ่าไม่ได้ เลือดกลับมาเต็ม ไม่ได้ EXP", async (t) => {
+  const r = await waterRun("key-bfull-water", B_FULL);
+  t.diagnostic(`ข เต็ม ตีข้ามน้ำ: ดาบกวาด ${r.swings} ครั้ง โดนเข้าเนื้อ ${r.landed} ครั้ง ดาเมจรวม ${r.damage} · ตาย ${r.killed} · EXP +${r.exp}`);
+  assert.equal(r.killed, false, "ฆ่าไม่ได้");
+  assert.ok(r.damage >= 2 * SLIME_LEAF.maxHp, `ดาเมจรวม ${r.damage} เกินเลือดหลายเท่าแต่ไม่ตาย = เลิกไล่แล้วเลือดเต็มทุกครั้ง`);
+  assert.equal(r.exp, 0, "ไม่ได้ EXP");
+});
+
+test("ข เต็มชุด เปิด: ล่อสไลม์จากบ้านที่ห่างน้ำ ≥ 500 มาริมน้ำ (ไม่เกิน leash 600) แล้วตีจากอีกฝั่ง ฆ่าไม่ได้", async (t) => {
+  const r = await lureRun("key-bfull-lure", B_FULL);
+  t.diagnostic(
+    `ข เต็ม ล่อมาริมน้ำ: ล่อ ${r.atBank.lured} วินาที สไลม์ที่ x ${r.atBank.x.toFixed(0)} ห่างบ้าน ${r.atBank.fromHome.toFixed(0)} เลือด ${r.atBank.hp} · ` +
+      `ดาบกวาด ${r.swings} ครั้ง โดนเข้าเนื้อ ${r.landed} ครั้ง ตาย ${r.killed} · EXP +${r.exp}`,
+  );
+  assert.ok(r.atBank.fromHome < SLIME_LEAF.leashRadius, "ล่อได้จริงภายใน leash");
+  assert.equal(r.killed, false, "ฆ่าไม่ได้");
+  assert.equal(r.landed, 0, "เลิกไล่ทันทีที่ผู้เล่นอยู่อีกฝั่ง เดินกลับแบบไม่รับดาเมจจนพ้นระยะ");
+  assert.equal(r.exp, 0, "ไม่ได้ EXP");
+});
+
+test(
+  "ข อย่างเดียว (ไม่มีส่วนเสริมเลิกไล่ทันทีเมื่ออยู่คนละฝั่งน้ำ): ตีข้ามน้ำและล่อมาริมน้ำ ต้องการให้ฆ่าไม่ได้",
+  { todo: "ข อย่างเดียวไม่พอ: แรงดันดาบกวาดทำให้สไลม์ยังไม่เลิกไล่ก่อนโดนครั้งที่ 2 · สไลม์ที่ถูกล่อยังไล่อยู่ตอนเข้าระยะ · ใช้ข เต็มชุดแทน" },
+  async (t) => {
+    const w = await waterRun("key-bonly-water", B_ONLY);
+    resetFieldRoomConfig();
+    await colyseus.cleanup();
+    const l = await lureRun("key-bonly-lure", B_ONLY);
+    t.diagnostic(
+      `ข อย่างเดียว ตีข้ามน้ำ: ดาบกวาด ${w.swings} ครั้ง ตาย ${w.killed} EXP +${w.exp} · ` +
+        `ล่อมาริมน้ำ (สไลม์ห่างบ้าน ${l.atBank.fromHome.toFixed(0)}): ดาบกวาด ${l.swings} ครั้ง ตาย ${l.killed} EXP +${l.exp}`,
+    );
+    assert.equal(w.killed, false, `ตีข้ามน้ำยังฆ่าได้: ดาบกวาด ${w.swings} ครั้ง`);
+    assert.equal(l.killed, false, `ล่อมาริมน้ำยังฆ่าได้: ดาบกวาด ${l.swings} ครั้ง`);
+  },
+);
+
+test("ข เต็มชุด ไม่มีช่วงไม่รับดาเมจ (shieldMaxMs 0): ตีข้ามน้ำและล่อมาริมน้ำ ยังฆ่าไม่ได้ (ปิดด้วยเลือดเต็ม + เลิกไล่ทันทีเมื่ออยู่คนละฝั่งน้ำ)", async (t) => {
+  const rule: GiveUpReset = { shieldMaxMs: 0, giveUpAcrossWater: true };
+  const w = await waterRun("key-bzero-water", rule);
+  resetFieldRoomConfig();
+  await colyseus.cleanup();
+  const l = await lureRun("key-bzero-lure", rule);
+  t.diagnostic(`ข เต็ม shield 0 · ตีข้ามน้ำ: ดาบกวาด ${w.swings} ครั้ง เข้าเนื้อ ${w.landed} ตาย ${w.killed} EXP +${w.exp} · ล่อมาริมน้ำ: ดาบกวาด ${l.swings} ครั้ง เข้าเนื้อ ${l.landed} ตาย ${l.killed} EXP +${l.exp}`);
+  assert.equal(w.killed, false, "ตีข้ามน้ำฆ่าไม่ได้");
+  assert.equal(w.exp, 0);
+  assert.equal(l.killed, false, "ล่อมาริมน้ำฆ่าไม่ได้");
+  assert.equal(l.exp, 0);
+});
+
+test("ข เปิด: ลากสไลม์เกิน leash 600 แล้วเลือดเต็ม ล้างคนตี ตีระหว่างเดินกลับไม่เข้า ถึงเขตบ้านแล้วตีเข้าตามปกติ", async (t) => {
+  const { room } = await makeRoom(colyseus, { slimes: [{ x: 1000, y: 800 }], spawn: { x: 1150, y: 800 }, slimeGiveUpReset: B_FULL });
+  const a = await join(colyseus, room, "key-reset-leash", "A");
+  const me = room.state.players.get(a.sessionId)!;
+  const brain = room.monster("slime-1")!;
+  const slime = brain.state;
+  const sweep = () =>
+    sendAndWait(room, a, C2S.attack, { requestId: newRequestId(), kind: "skill", skillId: "warrior.skill1", aimX: slime.x, aimY: slime.y });
+  await sweep();
+  room.advance(SWEEP_LANDS_MS);
+  assert.equal(slime.hp, 46);
+  assert.equal(brain.damageBy.size, 1);
+  // ผู้เล่นถอยนำหน้าสไลม์ 200 ไปทางตะวันออกเรื่อย ๆ (ในระยะสนใจ 520) จนสไลม์ไกลบ้านเกิน 600
+  let ms = 0;
+  while (Math.hypot(slime.x - 1000, slime.y - 800) <= SLIME_LEAF.leashRadius && ms < 20_000) {
+    me.x = slime.x + 200;
+    me.y = slime.y;
+    room.advance(50);
+    ms += 50;
+  }
+  room.advance(50);
+  assert.equal(slime.hp, SLIME_LEAF.maxHp, "เกิน leash แล้วเลือดเต็ม");
+  assert.equal(brain.damageBy.size, 0, "ล้างรายชื่อคนตี");
+  assert.equal(brain.shielded, true, "เดินกลับไม่รับดาเมจ");
+  // ตีระหว่างเดินกลับ: ดาเมจ 0 ไม่ไล่กลับ
+  room.advance(SWEEP_EVERY_MS);
+  me.x = slime.x + 150;
+  me.y = slime.y;
+  const hitsBefore = a.hits.length;
+  await sweep();
+  room.advance(SWEEP_LANDS_MS);
+  assert.equal(slime.hp, SLIME_LEAF.maxHp, "ตีระหว่างเดินกลับไม่เข้า");
+  assert.equal(brain.damageBy.size, 0);
+  assert.equal(brain.targetSession, null, "ไม่หันมาไล่");
+  await until(() => a.hits.length > hitsBefore, "เครื่องผู้เล่นได้ผลการตี");
+  assert.equal(a.hits.at(-1)!.damage, 0, "ผลการตีที่ส่งให้เครื่องผู้เล่นเป็น 0");
+  // เดินกลับเข้าเขตเดินเล่นรอบบ้านแล้ว ช่วงไม่รับดาเมจหมด ตีเข้าตามปกติ
+  const shieldStart = ms;
+  while (brain.shielded && ms < 60_000) {
+    room.advance(50);
+    ms += 50;
+  }
+  t.diagnostic(`เดินกลับจากเกิน leash ถึงเขตบ้าน (≤ ${SLIME_LEAF.wanderRadius}) ใช้ ${((ms - shieldStart) / 1000 + SWEEP_EVERY_MS / 1000 + 0.35).toFixed(1)} วินาที ที่ความเร็วเดิน ${SLIME_LEAF.wanderSpeed}`);
+  assert.equal(brain.shielded, false);
+  assert.ok(Math.hypot(slime.x - 1000, slime.y - 800) <= SLIME_LEAF.wanderRadius + 1, "หมดตอนกลับถึงเขตบ้าน");
+  me.x = slime.x + 150;
+  me.y = slime.y;
+  await sweep();
+  room.advance(SWEEP_LANDS_MS);
+  assert.equal(slime.hp, 46, "ถึงเขตบ้านแล้วตีเข้าตามปกติ");
+});
+
+test("ข ปิด (ค่าเริ่ม): ลากเกิน leash แล้วเลือดยังเท่าเดิม จำคนตีไว้ ไม่มีช่วงไม่รับดาเมจ", async () => {
+  const { room } = await makeRoom(colyseus, { slimes: [{ x: 1000, y: 800 }], spawn: { x: 1150, y: 800 } });
+  const a = await join(colyseus, room, "key-reset-off", "A");
+  const me = room.state.players.get(a.sessionId)!;
+  const brain = room.monster("slime-1")!;
+  const slime = brain.state;
+  assert.equal(brain.giveUpReset, null, "ค่าเริ่มของห้องคือปิด");
+  await sendAndWait(room, a, C2S.attack, { requestId: newRequestId(), kind: "skill", skillId: "warrior.skill1", aimX: slime.x, aimY: slime.y });
+  room.advance(SWEEP_LANDS_MS);
+  let ms = 0;
+  while (Math.hypot(slime.x - 1000, slime.y - 800) <= SLIME_LEAF.leashRadius && ms < 20_000) {
+    me.x = slime.x + 200;
+    me.y = slime.y;
+    room.advance(50);
+    ms += 50;
+    assert.equal(brain.shielded, false);
+  }
+  room.advance(1000);
+  assert.equal(slime.hp, 46, "เลือดเท่าเดิม");
+  assert.equal(brain.damageBy.size, 1, "จำคนตีไว้");
+  assert.equal(brain.shielded, false);
+});
+
+test("เส้นตรงผ่านกล่อง: ผ่าน ไม่ผ่าน แนวตั้ง แนวนอน แตะขอบ และลำธารจริง (ผ่านช่องสะพานไม่นับ)", () => {
+  const w: CollisionWorld = { width: 1000, height: 1000, circles: [], rects: [{ x0: 100, y0: 100, x1: 200, y1: 200 }] };
+  assert.equal(segmentHitsRects(w, { x: 0, y: 150 }, { x: 300, y: 150 }), true);
+  assert.equal(segmentHitsRects(w, { x: 0, y: 0 }, { x: 300, y: 50 }), false);
+  assert.equal(segmentHitsRects(w, { x: 150, y: 0 }, { x: 150, y: 300 }), true);
+  assert.equal(segmentHitsRects(w, { x: 250, y: 0 }, { x: 250, y: 300 }), false);
+  assert.equal(segmentHitsRects(w, { x: 0, y: 0 }, { x: 99, y: 99 }), false);
+  assert.equal(segmentHitsRects(w, { x: 0, y: 0 }, { x: 300, y: 300 }), true);
+  assert.equal(segmentHitsRects(MEADOW_WATER, ACROSS_SLIME, ACROSS_PLAYER), true, "ฉากตีข้ามน้ำ");
+  assert.equal(segmentHitsRects(MEADOW_WATER, { x: 4300, y: 1450 }, { x: 4560, y: 1450 }), false, "ฝั่งเดียวกัน");
+  // ใต้สะพานกลาง (4500, 2304) ลำธารเว้นช่วง y 2244–2364 ไว้ให้เดินข้าม
+  const [bx, by] = MEADOW_V64_CROSSINGS[1]!;
+  assert.equal(segmentHitsRects(MEADOW_WATER, { x: bx - 250, y: by }, { x: bx + 250, y: by }), false, "ผ่านช่องสะพานกลาง");
+  assert.equal(segmentHitsRects(MEADOW_WATER, { x: bx - 250, y: by - 120 }, { x: bx + 250, y: by - 120 }), true, "เหนือสะพานยังเป็นน้ำ");
+});

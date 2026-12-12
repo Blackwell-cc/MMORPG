@@ -1,5 +1,5 @@
 // ตารางช่องใน collision.ts ต้องให้ผลเท่าโค้ดเดิม (ไล่ทุกชิ้น) ทุกบิต · เจ้าของไฟล์: ลูกทีม ก (13 ธ.ค. 2026)
-// เทียบกับสำเนาโค้ดเดิมใน collision-reference.ts บนผังจริงทั้งสอง (ทุ่ง v64 และลานเมือง town-01)
+// เทียบกับสำเนาโค้ดเดิมใน collision-reference.ts บนผังจริงทั้งสอง (ทุ่ง v64 และเมืองเต็ม v69 town-01 ซึ่งมีอาคารกล่องใหญ่ถึง 742×204)
 // ตัววัดความเร็วอยู่ที่ collision.bench.ts (ไม่อยู่ใน npm test)
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -67,10 +67,10 @@ function samePoint(w: CollisionWorld, x: number, y: number, r: number) {
   assert.equal(isBlocked(w, x, y, r), refIsBlocked(w, x, y, r), `isBlocked (${x}, ${y}, ${r})`);
 }
 
-/** จำนวนตัวอย่างต่อผัง: ตัวเทียบ (โค้ดเดิม) ไล่ทุกชิ้น ผัง v64 ช้ากว่าลานเมืองมาก · รวมทั้งไฟล์ต้องไม่เกิน ~2 วินาที */
+/** จำนวนตัวอย่างต่อผัง: ตัวเทียบ (โค้ดเดิม) ไล่ทุกชิ้นช้า · รวมทั้งไฟล์ต้องไม่เกิน ~2 วินาที · เมือง v69 (700 ชิ้น) ลดจากชุดลานเมืองเดิม ตรวจครั้งเดียว 20 เท่าของนี้ผ่านแล้ว (บันทึกทีม ก) */
 const MAPS: { layout: MapLayout; moves: number; longMoves: number; points: number; nearest: number }[] = [
   { layout: MEADOW_01, moves: 1600, longMoves: 60, points: 3000, nearest: 12 },
-  { layout: TOWN_01, moves: 6000, longMoves: 300, points: 12000, nearest: 60 },
+  { layout: TOWN_01, moves: 3000, longMoves: 150, points: 6000, nearest: 30 },
 ];
 
 for (const m of MAPS) {
