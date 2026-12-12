@@ -1,0 +1,4 @@
+คัดจาก Codex art/final/village-v69/ ที่ commit 11142cb4761a9fe7584d2feac5e5a820cb729136
+ด้วย tools/sync-village-v69.mjs · 101 ไฟล์ · 34.0 MB
+manifest.json: เปลี่ยน id village-01 → town-01 เท่านั้น ไฟล์ภาพตรงตัว
+ดูที่มาและสิทธิ์ภาพใน coord/visual-handoff-v69.md บนสาขา codex/village-full-v69

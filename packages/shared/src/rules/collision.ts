@@ -5,7 +5,7 @@
 // เดินชนแล้วไถลไปตามขอบ (ดันออกตามแนวที่ซ้อนน้อยที่สุด) ผลเหมือนกันทุกเครื่องเพราะลำดับการตรวจตายตัว
 // ใช้ได้ทั้ง Node และเบราว์เซอร์ (ไม่ใช้ API ของ Node) · โลกจาก compileCollision มีตารางช่องช่วยค้น ผลเท่าการไล่ทุกชิ้น
 
-import { PROP_DEFS, type MapLayout, type PropDef } from "../data/maps.ts";
+import { propDefsOf, type MapLayout, type PropDef } from "../data/maps.ts";
 import type { Point } from "./geometry.ts";
 
 export interface CircleObstacle {
@@ -40,7 +40,7 @@ export function emptyCollisionWorld(width: number, height: number): CollisionWor
 }
 
 /** แปลงผังแมพเป็นรายการขอบชนในพิกัดโลก · ของที่ไม่รู้จักชนิดจะโยนข้อผิดพลาด ไม่ข้ามเงียบ ๆ */
-export function compileCollision(layout: MapLayout, defs: Readonly<Record<string, PropDef>> = PROP_DEFS): CollisionWorld {
+export function compileCollision(layout: MapLayout, defs: Readonly<Record<string, PropDef>> = propDefsOf(layout)): CollisionWorld {
   const circles: CircleObstacle[] = [];
   const rects: RectObstacle[] = [];
   for (const p of layout.props) {

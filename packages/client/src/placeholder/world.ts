@@ -2,7 +2,7 @@
 // ใช้ทดสอบว่าระบบทำงาน จนกว่าเจ้าของอนุมัติภาพของ Codex
 import Phaser from "phaser";
 import type { AreaShape, MonsterMode } from "@upclass/shared";
-import { PROP_DEFS, type MapLayout, type PropDef, type PropPlacement } from "@upclass/shared/data/maps.ts";
+import { propDefsOf, type MapLayout, type PropDef, type PropPlacement } from "@upclass/shared/data/maps.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import type { CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import type { DropClaim } from "../logic/world-rules.ts";
@@ -230,8 +230,8 @@ function colliderBox(def: PropDef | undefined): Box {
 }
 
 /** ขอบเขตบนแมพที่ของชิ้นนี้อาจวาดทับ (ภาพรวมขอบชน) ใช้ตัดสินว่าอยู่ใกล้กล้องหรือไม่ */
-function propBounds(p: PropPlacement): Box {
-  const def = PROP_DEFS[p.id];
+function propBounds(p: PropPlacement, defs: Readonly<Record<string, PropDef>>): Box {
+  const def = defs[p.id];
   const h = def?.height ?? 60;
   const cb = colliderBox(def);
   const half = Math.max(Math.abs(cb.x0), Math.abs(cb.x1), h * 0.3, 40);
@@ -242,8 +242,8 @@ function propBounds(p: PropPlacement): Box {
  * ของประกอบ 1 ชิ้นเป็นรูปทรงง่าย ๆ จุดยึดอยู่ที่โคน (x, y) · ความลึกเรียงตามโคนแบบเดียวกับตัวละคร
  * น้ำและสะพานแบนอยู่ระดับพื้น ไม่บังตัวละคร · ไม่ใช่ภาพจริงของ Codex
  */
-function drawProp(scene: Phaser.Scene, p: PropPlacement): Phaser.GameObjects.Container {
-  const def = PROP_DEFS[p.id];
+function drawProp(scene: Phaser.Scene, p: PropPlacement, defs: Readonly<Record<string, PropDef>>): Phaser.GameObjects.Container {
+  const def = defs[p.id];
   const h = def?.height ?? 60;
   const look = lookOf(p.id);
   const parts: Phaser.GameObjects.GameObject[] = [];
@@ -616,6 +616,7 @@ const PROP_FAR = 640;
 export class PlaceholderWorld implements WorldRenderer {
   /** ของประกอบทั้งแมพ (ยังไม่สร้างภาพ) กับขอบเขตของแต่ละชิ้น */
   private layoutProps: Array<{ p: PropPlacement; b: Box }> = [];
+  private layoutDefs: Readonly<Record<string, PropDef>> = propDefsOf({});
   /** ของที่สร้างภาพอยู่ตอนนี้ (เฉพาะใกล้กล้อง) ตามลำดับในผัง */
   private readonly live = new Map<number, Phaser.GameObjects.Container>();
   private colliderChunks: Array<{ g: Phaser.GameObjects.Graphics; b: Box }> = [];
@@ -628,7 +629,8 @@ export class PlaceholderWorld implements WorldRenderer {
 
   setMapLayout(layout: MapLayout, opts: { collision: CollisionWorld; showColliders: boolean }): void {
     this.clearProps();
-    this.layoutProps = layout.props.map((p) => ({ p, b: propBounds(p) }));
+    this.layoutDefs = propDefsOf(layout);
+    this.layoutProps = layout.props.map((p) => ({ p, b: propBounds(p, this.layoutDefs) }));
     this.showBodies = opts.showColliders;
     if (opts.showColliders) this.colliderChunks = drawColliders(this.scene, layout, opts.collision);
     this.scene.events.off(Phaser.Scenes.Events.POST_UPDATE, this.onPostUpdate);
@@ -667,7 +669,7 @@ export class PlaceholderWorld implements WorldRenderer {
     this.layoutProps.forEach(({ p, b }, i) => {
       const have = this.live.get(i);
       if (!have) {
-        if (overlaps(b, near)) this.live.set(i, drawProp(this.scene, p));
+        if (overlaps(b, near)) this.live.set(i, drawProp(this.scene, p, this.layoutDefs));
       } else if (!overlaps(b, far)) {
         have.destroy();
         this.live.delete(i);

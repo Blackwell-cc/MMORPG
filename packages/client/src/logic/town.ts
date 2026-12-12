@@ -4,7 +4,7 @@
 // ทุกอย่างที่นี่เป็นแค่ "จะขออะไร" เซิร์ฟเวอร์ตรวจระยะ ชนิด NPC และนับภารกิจเอง
 
 import type { QuestRecord } from "@upclass/shared";
-import { PROP_DEFS, type MapLayout } from "@upclass/shared/data/maps.ts";
+import { propDefsOf, type MapLayout } from "@upclass/shared/data/maps.ts";
 import { npcsOnMap, TALK_RANGE, type NpcDef } from "@upclass/shared/data/npcs.ts";
 import { QUESTS, type QuestDef } from "@upclass/shared/data/quests.ts";
 import { ROOM_TOWN, roomForMap } from "@upclass/shared/data/world.ts";
@@ -66,12 +66,12 @@ const NPC_CLICK_HALF_WIDTH = 42;
 /**
  * กรอบคลิกของ NPC ในพิกัดโลก
  * - คน: กล่องรอบตัวจากเท้าขึ้นไปเท่าความสูงตัว
- * - กระดาน: กล่องขอบชนของกระดานในผัง (town.<id>) ซึ่งลากตามภาพกระดานในพื้น ไม่มีผังใช้กล่องเหนือโคน
+ * - กระดาน: กล่องขอบชนของชิ้นกระดานในผังที่ใกล้จุดของ NPC ที่สุด (v69: ของประกอบ board) ไม่มีผังใช้กล่องเหนือโคน
  */
 export function clickBox(n: NpcDef, layout: MapLayout | undefined): ClickBox {
   if (n.role === "board") {
-    const placed = layout?.props.find((p) => p.id === `town.${n.id}`);
-    const rect = placed ? PROP_DEFS[placed.id]?.colliders.find((c) => c.shape === "rect") : undefined;
+    const placed = layout?.props.find((p) => (p.id === "board" || p.id === `town.${n.id}`) && Math.hypot(p.x - n.x, p.y - n.y) < 200);
+    const rect = placed && layout ? propDefsOf(layout)[placed.id]?.colliders.find((c) => c.shape === "rect") : undefined;
     if (placed && rect && rect.shape === "rect") {
       const cx = placed.x + rect.dx;
       const cy = placed.y + rect.dy;

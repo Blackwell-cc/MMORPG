@@ -29,7 +29,7 @@ export const HUD_ASSETS = {
 const MAP_ART: Readonly<Record<string, HudAsset>> = {
   "meadow-01": { key: "art.map.meadow-01.v64", url: `${import.meta.env.BASE_URL}art/v64/minimap.png` },
   // ลานกิลด์: ภาพพื้น square.png ของ Codex v68 ย่อเป็นมินิแมป (ภาพเดียวกับพื้นในเกม 1672 × 941 = โลก 1920 × 1080)
-  "town-01": { key: "art.map.town-01.v68", url: `${import.meta.env.BASE_URL}art/v68/square.png` },
+  "town-01": { key: "art.map.town-01.v69", url: `${import.meta.env.BASE_URL}art/v69/minimap.png` },
 };
 
 /** ภาพแผนที่ของแมพนี้ ไม่มีก็ใช้ภาพพื้น V34 แทน */
