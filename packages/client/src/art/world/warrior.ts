@@ -46,7 +46,10 @@ export interface WarriorAction {
 
 export type WarriorFrame = { type: "idle" } | { type: "run"; index: number } | { type: "attack"; index: number };
 
-const RUN_CYCLE = 214; // หน่วยเดโมต่อรอบวิ่ง 8 เฟรม (manifest warrior-v8: cycleDistance)
+// หน่วยเดโมต่อรอบวิ่ง 8 เฟรม · เดิม 214 (manifest warrior-v8: cycleDistance) · 148 ตามข้อเสนอ v76 ของ Codex (coord/visual-handoff-v76.md)
+// สองก้าว = 148 × 1.23 = 182.04 พิกเซลโลก ที่ความเร็ว 220 ครบ 8 เฟรมใน 0.827 วินาที (เดิม 1.196) ภาพเดิม 8 เฟรม ความเร็วเดินเท่าเดิม
+// เจ้าของขอให้ใส่ลองในเกม 13 ธ.ค. 2026 · ถ้าไม่รับ เปลี่ยนกลับเป็น 214 บรรทัดเดียว
+const RUN_CYCLE = 148;
 const IDLE_SCALE = 0.228;
 const MOVE_GRACE = 0.12; // หยุดรับตำแหน่งใหม่เกินนี้ถือว่าหยุดเดิน (วินาที) กันภาพสลับไปมาตอนข้อมูลมาเป็นช่วง
 /** เร็วกว่านี้ (พิกเซลโลกต่อวินาที) จึงนับว่าเดิน การขยับเล็ก ๆ ตอนปรับตำแหน่งให้ตรงเซิร์ฟเวอร์ไม่นับ */
