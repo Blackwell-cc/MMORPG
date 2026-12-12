@@ -13,6 +13,8 @@ import {
   type DropSprite,
   type LifePose,
   type MonsterSprite,
+  type NpcInit,
+  type NpcSprite,
   type PlayerSprite,
   type SwingSpec,
   type TelegraphHandle,
@@ -522,6 +524,53 @@ function traceArea(g: Phaser.GameObjects.Graphics, area: AreaShape, scale: numbe
   }
 }
 
+/**
+ * NPC ชั่วคราว (ลูกทีม ค เพิ่ม 12 ธ.ค.): ตัวเป็นวงรีสูงเท่า NPC จริงโดยประมาณ ป้ายกล่องเรียบ
+ * talk = ขอบเขียว · board = ขอบทอง (ตัวกระดานคือกล่องขอบชนในผัง ไม่วาดตัว) · ambient = ไม่มีป้าย
+ */
+class PlaceholderNpc implements NpcSprite {
+  private readonly root: Phaser.GameObjects.Container;
+  private readonly key: Phaser.GameObjects.Text | undefined;
+
+  constructor(scene: Phaser.Scene, init: NpcInit) {
+    const parts: Phaser.GameObjects.GameObject[] = [];
+    const talk = init.role === "talk";
+    if (init.role !== "board") {
+      parts.push(scene.add.ellipse(0, 0, 44, 14, COLOR.shadow, 0.25));
+      parts.push(scene.add.ellipse(0, -48, 40, 96, talk ? 0x5fb88a : 0x8a7a66).setStrokeStyle(3, COLOR.outline));
+      parts.push(scene.add.circle(0, -104, 16, 0xf0d2b0).setStrokeStyle(3, COLOR.outline));
+    }
+    let key: Phaser.GameObjects.Text | undefined;
+    if (init.role !== "ambient") {
+      // ป้ายลอย: เจ้าหน้าที่เหนือหัว · กระดานสูงกว่าโคนกระดานราวความสูงภาพกระดาน
+      const ly = talk ? -139 : -184;
+      const label = scene.add
+        .text(0, ly, `${talk ? "…" : "◆"} ${init.name}`, { fontFamily: FONT, fontSize: "16px", color: "#fff6d7", resolution: TEXT_RES })
+        .setOrigin(0.5, 1)
+        .setPadding(10, 4, 10, 4)
+        .setBackgroundColor(talk ? "#153e34" : "#5c3a1c");
+      const edge = scene.add.rectangle(0, ly - label.height / 2, label.width + 4, label.height + 4).setStrokeStyle(2, talk ? 0x96ecc0 : 0xffdb82);
+      key = scene.add
+        .text(label.width / 2 + 10, ly, "E", { fontFamily: FONT, fontSize: "16px", color: "#173b31", resolution: TEXT_RES })
+        .setOrigin(0, 1)
+        .setPadding(7, 3, 7, 3)
+        .setBackgroundColor("#fff1cf")
+        .setVisible(false);
+      parts.push(edge, label, key);
+    }
+    this.key = key;
+    this.root = scene.add.container(init.x, init.y, parts).setDepth(init.role === "board" ? DEPTH.damage - 1 : depthAt(init.y));
+  }
+
+  setInRange(inRange: boolean): void {
+    this.key?.setVisible(inRange);
+  }
+
+  destroy(): void {
+    this.root.destroy();
+  }
+}
+
 class PlaceholderTelegraph implements TelegraphHandle {
   private readonly g: Phaser.GameObjects.Graphics;
   private last = -1;
@@ -572,6 +621,7 @@ export class PlaceholderWorld implements WorldRenderer {
   private colliderChunks: Array<{ g: Phaser.GameObjects.Graphics; b: Box }> = [];
   private showBodies = false;
   private cullKey = "";
+  private ground: Phaser.GameObjects.GameObject[] = [];
   private readonly onPostUpdate = () => this.cull();
 
   constructor(private readonly scene: Phaser.Scene) {}
@@ -628,11 +678,18 @@ export class PlaceholderWorld implements WorldRenderer {
 
   createGround(width: number, height: number): void {
     const s = this.scene;
-    s.add.rectangle(width / 2, height / 2, width, height, COLOR.ground).setStrokeStyle(4, COLOR.border).setDepth(DEPTH.ground);
+    // เปลี่ยนแมพ: ลบพื้นเดิมก่อน
+    for (const o of this.ground) o.destroy();
+    const rect = s.add.rectangle(width / 2, height / 2, width, height, COLOR.ground).setStrokeStyle(4, COLOR.border).setDepth(DEPTH.ground);
     const g = s.add.graphics().setDepth(DEPTH.ground);
+    this.ground = [rect, g];
     g.lineStyle(1, COLOR.groundLine, 0.6);
     for (let x = 100; x < width; x += 100) g.lineBetween(x, 0, x, height);
     for (let y = 100; y < height; y += 100) g.lineBetween(0, y, width, y);
+  }
+
+  createNpc(init: NpcInit): NpcSprite {
+    return new PlaceholderNpc(this.scene, init);
   }
 
   createPlayer(init: { id: string; isSelf: boolean }): PlayerSprite {

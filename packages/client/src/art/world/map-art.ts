@@ -374,3 +374,92 @@ export class MapArt {
     };
   }
 }
+
+// ---------- แมพที่เป็นภาพเดียว (ลานกิลด์ v68) · ลูกทีม ค เพิ่ม 12 ธ.ค. 2026 ตามที่หัวหน้าอนุญาตรอบนี้ ----------
+
+/**
+ * ภาพพื้นทั้งแมพเป็นไฟล์เดียว วาดเต็มโลก (ยืดตามขนาดโลกในผัง) ของประกอบวาดติดในภาพแล้ว (paintedInGround)
+ * ลานกิลด์: square.png ของ Codex 1672 × 941 วาดเต็ม 1920 × 1080 แบบ 1:1 กับ plaza.png (ดู TOWN_01 ใน shared)
+ */
+const MAP_PICTURES: Readonly<Record<string, string>> = {
+  "town-01": "art/v68/square.png",
+};
+
+export function hasMapPicture(mapId: string): boolean {
+  return mapId in MAP_PICTURES;
+}
+
+export class MapPicture {
+  private bitmap: ImageBitmap | undefined;
+  private failed = false;
+  private disposed = false;
+  private drawn = 0;
+  readonly url: string;
+
+  constructor(
+    readonly layout: MapLayout,
+    base = import.meta.env.BASE_URL,
+  ) {
+    this.url = `${base}${MAP_PICTURES[layout.id] ?? ""}`;
+    void this.load();
+  }
+
+  get ready(): boolean {
+    return this.bitmap !== undefined;
+  }
+
+  private async load(): Promise<void> {
+    try {
+      const res = await fetch(this.url);
+      if (!res.ok) throw new Error(`${res.status} ${this.url}`);
+      // ถอดที่ขนาดเดิมของภาพ (ขยายตอนวาด) ภาพ 1672 × 941 ใช้หน่วยความจำราว 6 MB
+      const bitmap = await createImageBitmap(await res.blob());
+      if (this.disposed) bitmap.close();
+      else this.bitmap = bitmap;
+    } catch (err) {
+      this.failed = true;
+      console.warn("[map-picture] โหลดภาพพื้นไม่ได้ ใช้พื้นสำรอง", err);
+    }
+  }
+
+  /** วาดเฉพาะส่วนที่อยู่ในกล้อง คืน false ถ้ายังไม่พร้อม (ตัววาดใช้พื้นสำรองแทน) */
+  drawGround(ctx: CanvasRenderingContext2D, view: Rect): boolean {
+    const img = this.bitmap;
+    if (!img) return false;
+    const { width: W, height: H } = this.layout;
+    const x0 = Math.max(0, view.x);
+    const y0 = Math.max(0, view.y);
+    const x1 = Math.min(W, view.x + view.width);
+    const y1 = Math.min(H, view.y + view.height);
+    if (x1 <= x0 || y1 <= y0) return true;
+    const sx = img.width / W;
+    const sy = img.height / H;
+    ctx.drawImage(img, x0 * sx, y0 * sy, (x1 - x0) * sx, (y1 - y0) * sy, x0, y0, x1 - x0, y1 - y0);
+    this.drawn = 1;
+    return true;
+  }
+
+  dispose(): void {
+    this.disposed = true;
+    this.bitmap?.close();
+    this.bitmap = undefined;
+  }
+
+  /** รูปแบบเดียวกับ MapArtStats (ภาพเดียว = 1 ชิ้น) ให้ e2e และ ?fps=1 อ่านได้แบบเดียวกัน */
+  stats(): MapArtStats {
+    const b = this.bitmap;
+    return {
+      ready: this.ready,
+      tilesShown: this.drawn,
+      tilesLoaded: b ? 1 : 0,
+      tilesPending: b || this.failed ? 0 : 1,
+      tilesFallback: b ? 0 : 1,
+      imagesLoaded: b ? 1 : 0,
+      decodedMB: b ? Math.round(((b.width * b.height * 4) / 1048576) * 10) / 10 : 0,
+      loads: b ? 1 : 0,
+      releases: 0,
+      failures: this.failed ? 1 : 0,
+      propsDrawn: 0,
+    };
+  }
+}

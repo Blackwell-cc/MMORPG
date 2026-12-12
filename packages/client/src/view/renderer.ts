@@ -73,6 +73,27 @@ export interface DropSprite {
 }
 
 /** วงเตือนหรือพื้นที่ของท่า 1 ครั้ง */
+/**
+ * (ลูกทีม ค เพิ่ม 12 ธ.ค.) NPC ในเมือง ตำแหน่งและชนิดจาก NPCS ใน @upclass/shared/data/npcs.ts (ไม่อยู่ในสถานะห้อง)
+ * - talk: วาดตัว + ป้ายฟองคำพูดสีเขียว · board: ตัวกระดานอยู่ในภาพพื้นแล้ว วาดแค่ป้ายเพชรสีทอง
+ * - ambient: วาดตัวอย่างเดียว ไม่มีป้าย
+ * ตัววาดเลือกภาพ ทิศหัน และตำแหน่งป้ายเอง (ภาพจริงอ่านจาก reference.json ของ Codex)
+ */
+export interface NpcInit {
+  id: string;
+  name: string;
+  role: "talk" | "board" | "ambient";
+  /** จุดเท้าในพิกัดโลก (กระดาน: โคนกระดาน) */
+  x: number;
+  y: number;
+}
+
+export interface NpcSprite {
+  /** ตัวเราอยู่ในระยะคุยกับ NPC นี้ (และเป็นตัวที่กด E แล้วจะคุย) ตัววาดแสดงปุ่ม E ข้างป้าย */
+  setInRange(inRange: boolean): void;
+  destroy(): void;
+}
+
 export interface TelegraphHandle {
   /** 0 ตอนเริ่มท่า ถึง 1 ตอน resolvesAt */
   setProgress(progress: number): void;
@@ -137,6 +158,8 @@ export interface WorldRenderer {
    * ตัววาดวาดอย่างเดียว ไม่ตัดสินการชนเอง (ฉากและเซิร์ฟเวอร์ใช้ rules/collision.ts)
    */
   setMapLayout?(layout: MapLayout, opts: { collision: CollisionWorld; showColliders: boolean }): void;
+  /** (ลูกทีม ค เพิ่ม 12 ธ.ค.) NPC ในเมือง ฉากสร้างเมื่อเข้าแมพและลบเมื่อออกแมพ · ตัวที่อยู่ล่างจอบังตัวที่อยู่บน (เรียงกับผู้เล่นตามเท้า) */
+  createNpc?(init: NpcInit): NpcSprite;
   /** ปิดและลบของบนจอเมื่อฉากปิด */
   destroy?(): void;
 }
@@ -187,6 +210,16 @@ export interface PerfStats {
 export type NoticeTone = "info" | "good" | "warn";
 
 /** แถบข้อมูลบนจอ ข้อความทุกข้อความเป็นภาษาไทยที่ฉากเตรียมให้แล้ว */
+/** (ลูกทีม ค เพิ่ม 12 ธ.ค.) ภารกิจ 1 รายการในตัวติดตาม ค่าจาก S2C.quest ชื่อจาก QUESTS ใน data/quests.ts */
+export interface QuestLine {
+  questId: string;
+  title: string;
+  objective: string;
+  progress: number;
+  goal: number;
+  completed: boolean;
+}
+
 export interface HudView {
   setConnection(status: LinkStatus, text: string, hint?: string): void;
   setPlayerStats(stats: PlayerStats): void;
@@ -203,6 +236,8 @@ export interface HudView {
   setWallet?(coins: number): void;
   /** มินิแมป เรียกราว 5 ครั้งต่อวินาที */
   setMinimap?(view: MinimapView): void;
+  /** (ลูกทีม ค เพิ่ม 12 ธ.ค.) ตัวติดตามภารกิจใต้มินิแมป เรียกเมื่อความคืบหน้าเปลี่ยน · รายการว่าง = ซ่อน */
+  setQuests?(lines: QuestLine[]): void;
   /** ปิดและลบของบนจอเมื่อฉากปิด */
   destroy?(): void;
 }

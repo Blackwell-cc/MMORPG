@@ -2,7 +2,8 @@
 import type { PickupFailReason } from "@upclass/shared";
 import { ITEM_TYPES } from "@upclass/shared/data/items.ts";
 
-export type LinkStatus = "connecting" | "connected" | "reconnecting" | "offline";
+/** transferring = ได้ตั๋วย้ายแมพแล้ว กำลังออกห้องเดิมไปเข้าห้องของแมพใหม่ */
+export type LinkStatus = "connecting" | "connected" | "reconnecting" | "offline" | "transferring";
 
 export const TH = {
   status: {
@@ -10,6 +11,7 @@ export const TH = {
     connected: "เชื่อมต่อแล้ว",
     reconnecting: "กำลังเชื่อมต่อใหม่...",
     offline: "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กำลังลองใหม่...",
+    transferring: "กำลังเดินทาง...",
     rejoining: "กำลังเข้าเกมใหม่...",
     offlineHint: "เปิดเซิร์ฟเวอร์ด้วยคำสั่ง npm run dev",
     backOnline: "กลับมาเชื่อมต่อแล้ว",
@@ -17,6 +19,8 @@ export const TH = {
     alreadyPlayingHint: "ปิดหน้านั้นก่อน แล้วหน้านี้จะเข้าเกมให้เอง",
   } satisfies Record<LinkStatus, string> & Record<string, string>,
   help: "WASD เดิน · คลิกซ้ายตี (กดค้างได้) · Q สกิล · F เก็บของ · M แผนที่",
+  /** ในเมืองไม่มีการต่อสู้ */
+  helpTown: "WASD เดิน · E หรือคลิก คุยกับ NPC / เปิดกระดาน · M แผนที่",
   helpFake: "โหมดจำลอง (ไม่ได้ต่อเซิร์ฟเวอร์) · F9 ลองหลุดการเชื่อมต่อ",
   you: "คุณ",
   disconnectedTag: "หลุด",
@@ -49,6 +53,35 @@ export const TH = {
     landmark: "จุดสำคัญ",
     exit: "ทางไปแมพอื่น",
   },
+  /** ชื่อแมพที่แสดงบนมินิแมป แผนที่ใหญ่ และจอเปลี่ยนแมพ (ชื่อจากงานของ Codex ยังไม่ใช่ชื่อที่เจ้าของล็อก) */
+  mapNames: {
+    "meadow-01": "ทุ่งใบอ่อน",
+    "town-01": "หมู่บ้านนักผจญภัย",
+  } as Readonly<Record<string, string>>,
+  /** เมือง: คุยกับ NPC กระดานภารกิจ ตัวติดตามภารกิจ */
+  town: {
+    talkKey: "E",
+    talkHint: "คุย",
+    boardHint: "เปิด",
+    tooFar: "อยู่ไกลเกินไป เดินเข้าไปใกล้อีกนิด",
+    nothingNear: "ไม่มีใครให้คุยใกล้ ๆ",
+    next: "ต่อไป",
+    close: "ปิด",
+    closeHint: "E ต่อไป · Esc ปิด",
+    boardTitle: "กระดานภารกิจ",
+    boardEmpty: "ยังไม่มีภารกิจบนกระดาน",
+    boardNote: "ภารกิจใหม่จะติดประกาศที่นี่",
+    boardCloseHint: "Esc ปิด",
+    questDone: "สำเร็จ",
+    questProgress: (n: number, goal: number) => `${n} / ${goal}`,
+    questComplete: (title: string) => `ภารกิจสำเร็จ: ${title}`,
+  },
+  /** จอเปลี่ยนแมพ */
+  transfer: {
+    going: (mapName: string) => `กำลังเดินทางไป ${mapName}`,
+    wait: "รอสักครู่...",
+    arrived: (mapName: string) => `มาถึง ${mapName}`,
+  },
   level: (level: number) => `เลเวล ${level}`,
   exp: (exp: number, next: number) => (next > 0 ? `EXP ${exp}/${next}` : `EXP ${exp}`),
   hp: (hp: number, max: number) => `HP ${Math.max(0, Math.round(hp))}/${Math.round(max)}`,
@@ -80,6 +113,10 @@ const REJECT_REASONS: Record<string, string> = {
   busy: "กำลังทำท่าอื่นอยู่",
   "unknown-skill": "ยังไม่มีสกิลนี้",
   "rate-limited": "ส่งคำขอถี่เกินไป",
+  "no-combat": "ในเมืองต่อสู้ไม่ได้",
+  "not-interactive": "คนนี้ยังไม่มีเรื่องจะคุย",
+  "unknown-target": "ไม่พบคนที่จะคุยด้วย",
+  "bad-request": "คำขอไม่ถูกต้อง",
 };
 
 export function rejectText(reason: string): string {

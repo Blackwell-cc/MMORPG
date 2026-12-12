@@ -15,13 +15,17 @@ import {
   type AttackKind,
   type AttackMessage,
   type HitEvent,
+  type InteractionEvent,
   type InventorySnapshot,
   type ItemStack,
   type PickupResult,
   type PlayerView,
+  type QuestEvent,
   type RejectedEvent,
   type RewardEvent,
+  type TransferEvent,
 } from "@upclass/shared";
+import { NPC_BY_ID, TALK_RANGE, type NpcDef } from "@upclass/shared/data/npcs.ts";
 import { getMove, type MoveDef } from "@upclass/shared/data/moves.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { GAME_RULES, TUNING } from "../config/tuning.ts";
@@ -41,6 +45,8 @@ import { ServerClock, telegraphProgress } from "../logic/server-clock.ts";
 import { aimAngle, pickNearestDrop, pickNearestTarget, type TargetCandidate } from "../logic/targeting.ts";
 import { formatSeconds, itemName, rejectText, TH, type LinkStatus } from "../logic/text-th.ts";
 import { worldMapMarkers } from "../logic/world-map.ts";
+import { isTownMap, nearestInteractable, newlyCompleted, npcAt, questLines, townNpcs, withinTalkRange, type TrackerLine } from "../logic/town.ts";
+import { QuestBoard, TalkDialog, TransferScreen } from "../ui/town-panels.ts";
 import { dropClaim } from "../logic/world-rules.ts";
 import type { FieldStateLike, GameLink } from "../net/link.ts";
 import { WorldMap, type WorldMapDot } from "../ui/world-map.ts";
@@ -50,6 +56,7 @@ import type {
   LifePose,
   MinimapDot,
   MonsterSprite,
+  NpcSprite,
   PlayerSprite,
   RendererFactory,
   SwingSpec,
@@ -64,7 +71,7 @@ export interface FieldSceneDeps {
   preloadRenderer?: (scene: Phaser.Scene) => void;
 }
 
-type KeyName = "W" | "A" | "S" | "D" | "Q" | "F" | "M" | "ESC" | "F8" | "F9";
+type KeyName = "W" | "A" | "S" | "D" | "Q" | "F" | "E" | "M" | "ESC" | "F8" | "F9";
 
 interface Remote<S> {
   sprite: S;
@@ -105,8 +112,10 @@ interface PendingPickup {
   y: number;
 }
 
-/** ชื่อแผนที่บนมินิแมป · ชื่อจากงานแผนที่และเควสของ Codex ยังไม่ใช่ชื่อที่เจ้าของล็อก */
-const MAP_NAME = "ทุ่งใบอ่อน";
+/** ชื่อแผนที่บนมินิแมป แผนที่ใหญ่ และจอเปลี่ยนแมพ · ชื่อจากงานของ Codex ยังไม่ใช่ชื่อที่เจ้าของล็อก */
+const mapNameOf = (mapId: string): string => TH.mapNames[mapId] ?? TH.hud.mapFallback;
+/** เดินห่าง NPC เกินระยะคุยไปอีกเท่านี้ กล่องบทพูด/แผงกระดานปิดเอง */
+const TALK_CLOSE_SLACK = 60;
 /** จำรหัสท่าย้อนหลังเท่านี้ ใช้หาว่าใครเป็นผู้ตีของแต่ละการโดน */
 const ACTION_ACTORS_MAX = 256;
 
@@ -207,6 +216,25 @@ export class FieldScene extends Phaser.Scene {
   private wasDisconnected = false;
   private readonly unsubscribe: Array<() => void> = [];
 
+  // ---------- เมือง (ลูกทีม ค 12 ธ.ค.) ----------
+  /** แมพนี้เป็นเมือง: ไม่มีการต่อสู้ คลิก/E = คุยกับ NPC */
+  private town = false;
+  private npcs: NpcDef[] = [];
+  private readonly npcSprites = new Map<string, NpcSprite>();
+  /** NPC ที่กด E แล้วจะคุย (อยู่ในระยะ ใกล้ที่สุด) */
+  private npcInRange: string | undefined;
+  private talk: TalkDialog | undefined;
+  private board: QuestBoard | undefined;
+  private transferScreen: TransferScreen | undefined;
+  /** แมพปลายทางระหว่างย้ายแมพ (จอเปลี่ยนแมพแสดงอยู่) */
+  private transferTo: string | undefined;
+  private trackerLines: TrackerLine[] = [];
+  private readonly pendingInteracts = new PendingRequests<{ npcId: string }>();
+  /** ทดสอบ: ผลการคุยที่ได้จากเซิร์ฟเวอร์ และตั๋วย้ายแมพที่ได้รับ */
+  readonly interactLog: Array<{ at: number; requestId: string; npcId: string; ok: boolean; kind?: string; reason?: string }> = [];
+  readonly transferLog: Array<{ at: number; from: string; to: string; roomName: string; linkId: string; arrivedAt?: number }> = [];
+  private readonly questLog: Array<{ at: number; quests: TrackerLine[] }> = [];
+
   /** ใช้ตรวจเกณฑ์ข้อ 2 และ 9 ผ่านหน้าต่าง DevTools */
   readonly hitLog: HitLogEntry[] = [];
   /** ผลการเก็บของที่ได้จากเซิร์ฟเวอร์ (ตอนพัฒนา) ใช้ในเทสต์ 2 หน้าต่าง */
@@ -228,10 +256,13 @@ export class FieldScene extends Phaser.Scene {
     const r = this.createRenderer(this);
     this.world = r.world;
     this.hud = r.hud;
-    this.world.createGround(FIRST_MAP.width, FIRST_MAP.height);
+    const host = this.game.canvas.parentElement ?? document.body;
+    this.worldMap = new WorldMap(host);
+    this.talk = new TalkDialog(host);
+    this.board = new QuestBoard(host);
+    this.transferScreen = new TransferScreen(host);
     this.applyMap(FIRST_MAP.id);
-    if (this.flags.showFps) this.fpsBox = new FpsBox(this.game.canvas.parentElement ?? document.body);
-    this.worldMap = new WorldMap(this.game.canvas.parentElement ?? document.body);
+    if (this.flags.showFps) this.fpsBox = new FpsBox(host);
 
     // กล้อง: 1 พิกเซลโลก = 1 พิกเซล CSS (ซูม 1 ฉากปรับขนาดตามหน้าต่าง) เห็นแค่ส่วนรอบตัว ไม่ย่อแมพให้พอดีจอ
     // ตามตัวเราตลอดและหยุดที่ขอบแมพ (setBounds) ขนาดแมพเปลี่ยนตามแมพใน applyMap()
@@ -240,14 +271,13 @@ export class FieldScene extends Phaser.Scene {
     this.followProxy = this.add.zone(FIRST_MAP.width / 2, FIRST_MAP.height / 2, 1, 1);
     cam.startFollow(this.followProxy, false, 0.25, 0.25);
 
-    this.keys = this.input.keyboard!.addKeys("W,A,S,D,Q,F,M,ESC,F8,F9") as Record<KeyName, Phaser.Input.Keyboard.Key>;
+    this.keys = this.input.keyboard!.addKeys("W,A,S,D,Q,F,E,M,ESC,F8,F9") as Record<KeyName, Phaser.Input.Keyboard.Key>;
     this.input.mouse?.disableContextMenu();
     // จำการคลิกไว้จากเหตุการณ์ ไม่ใช่แค่ดูปุ่มตอนวาดเฟรม: คลิกเร็ว ๆ ที่กดและปล่อยระหว่างสองเฟรมจะได้ไม่หาย
     this.input.on(Phaser.Input.Events.POINTER_DOWN, (p: Phaser.Input.Pointer) => {
       if (p.leftButtonDown()) this.basicQueuedAt = performance.now();
     });
 
-    this.hud.setHelp(this.link.isFake ? `${TH.help}\n${TH.helpFake}` : TH.help);
     this.onStatus(this.link.status);
 
     const l = this.link;
@@ -261,6 +291,9 @@ export class FieldScene extends Phaser.Scene {
       l.on("pickupResult", (e) => this.onPickupResult(e)),
       l.on("inventory", (e) => this.onInventory(e)),
       l.on("rejected", (e) => this.onRejected(e)),
+      l.on("interaction", (e) => this.onInteraction(e)),
+      l.on("quest", (e) => this.onQuest(e)),
+      l.on("transfer", (e) => this.onTransfer(e)),
     );
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.unsubscribe.splice(0).forEach((u) => u());
@@ -270,6 +303,12 @@ export class FieldScene extends Phaser.Scene {
       this.fpsBox = undefined;
       this.worldMap?.destroy();
       this.worldMap = undefined;
+      this.talk?.destroy();
+      this.board?.destroy();
+      this.transferScreen?.destroy();
+      this.talk = this.board = this.transferScreen = undefined;
+      for (const s of this.npcSprites.values()) s.destroy();
+      this.npcSprites.clear();
     });
 
     if (import.meta.env.DEV) this.exposeDebug();
@@ -296,11 +335,15 @@ export class FieldScene extends Phaser.Scene {
     }
     this.playQueuedSwing(now);
     this.updateTelegraphs(serverNow, now);
-    this.handleCombatInput(now, connected);
+    // Esc อ่านครั้งเดียวต่อเฟรม (JustDown คืน true ให้ผู้อ่านคนแรกเท่านั้น) แล้วแจกให้ทุกแผงที่ปิดด้วย Esc
+    const esc = Phaser.Input.Keyboard.JustDown(this.keys.ESC);
+    if (this.town) this.handleTownInput(now, connected, esc);
+    else this.handleCombatInput(now, connected);
     this.expirePending(now);
+    this.checkArrival(connected, state);
     this.updateHud(now, state);
     this.hud.update(now, this.scale.width, this.scale.height);
-    this.updateWorldMap(now, state);
+    this.updateWorldMap(now, state, esc);
 
     if (import.meta.env.DEV && Phaser.Input.Keyboard.JustDown(this.keys.F9)) this.link.debugDrop();
     // โหมดจำลองเท่านั้น: ให้ตัวเราและเพื่อนจำลองล้มทันที ไว้ดูท่าล้ม-ลุก
@@ -313,10 +356,30 @@ export class FieldScene extends Phaser.Scene {
     const collision = collisionFor(mapId, FIRST_MAP);
     this.predictor.setWorld(collision, GAME_RULES.bodyRadius);
     const layout = layoutFor(mapId);
+    // พื้นตามขนาดแมพนี้ (เมือง 1920×1080 · ทุ่ง 7680×4320)
+    this.world.createGround(collision.width, collision.height);
     if (layout) this.world.setMapLayout?.(layout, { collision, showColliders: this.flags.showColliders });
+    this.applyTown(mapId);
     // กล้องหยุดที่ขอบของแมพนี้ · แผนที่ใหญ่ที่เปิดอยู่เปลี่ยนเป็นแมพนี้
     this.cameras.main.setBounds(0, 0, collision.width, collision.height);
     if (this.worldMap?.isOpen) this.worldMap.open(this.worldMapView());
+  }
+
+  /** เมือง: สร้าง NPC ของแมพนี้ ปิดแผงคุยเดิม เปลี่ยนคำแนะนำปุ่ม (ไม่มีการต่อสู้ในเมือง) */
+  private applyTown(mapId: string): void {
+    this.town = isTownMap(mapId);
+    for (const s of this.npcSprites.values()) s.destroy();
+    this.npcSprites.clear();
+    this.npcInRange = undefined;
+    this.npcs = townNpcs(mapId);
+    for (const n of this.npcs) {
+      const sprite = this.world.createNpc?.({ id: n.id, name: n.name, role: n.role, x: n.x, y: n.y });
+      if (sprite) this.npcSprites.set(n.id, sprite);
+    }
+    this.talk?.close();
+    this.board?.close();
+    const help = this.town ? TH.helpTown : TH.help;
+    this.hud.setHelp(this.link.isFake ? `${help}\n${TH.helpFake}` : help);
   }
 
   /** เก็บเวลาเฟรม และอัปเดตกล่อง ?fps=1 ทุกครึ่งวินาที */
@@ -532,6 +595,102 @@ export class FieldScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * เมือง: E คุยกับ NPC ที่อยู่ในระยะ (กล่องบทพูดเปิดอยู่ = บรรทัดถัดไป) · คลิกที่ NPC/กระดาน = คุย/เปิด
+   * ไม่มีการโจมตีในเมือง คลิกที่อื่นไม่ส่งอะไร · เซิร์ฟเวอร์ตรวจระยะและชนิด NPC เอง
+   */
+  private handleTownInput(now: number, connected: boolean, esc: boolean): void {
+    const me = this.selfPos();
+    const near = nearestInteractable(this.npcs, me);
+    if (near?.id !== this.npcInRange) {
+      if (this.npcInRange) this.npcSprites.get(this.npcInRange)?.setInRange(false);
+      if (near) this.npcSprites.get(near.id)?.setInRange(true);
+      this.npcInRange = near?.id;
+    }
+    // เดินออกห่างแล้ว ปิดกล่องคุย/กระดานเอง
+    const far = (id: string | undefined) => {
+      const n = id ? NPC_BY_ID.get(id) : undefined;
+      return n !== undefined && !withinTalkRange(n, me, TALK_RANGE + TALK_CLOSE_SLACK);
+    };
+    if (this.talk?.isOpen && far(this.talk.npcId)) this.talk.close();
+    if (this.board?.isOpen && far("quest-board")) this.board.close();
+    if (esc) {
+      this.talk?.close();
+      this.board?.close();
+    }
+    if (Phaser.Input.Keyboard.JustDown(this.keys.E)) {
+      if (this.talk?.isOpen) this.talk.next();
+      else if (near) this.requestInteract(near.id, now, connected);
+      else this.hud.notice(TH.town.nothingNear, "info");
+    }
+    if (now - this.basicQueuedAt <= CLICK_BUFFER_MS) {
+      this.basicQueuedAt = Number.NEGATIVE_INFINITY;
+      const mouse = this.input.activePointer.positionToCamera(this.cameras.main) as Phaser.Math.Vector2;
+      const hit = npcAt(this.npcs, mouse, layoutFor(this.mapId));
+      if (hit) {
+        if (withinTalkRange(hit, me)) this.requestInteract(hit.id, now, connected);
+        else this.hud.notice(TH.town.tooFar, "info");
+      }
+    }
+  }
+
+  /** ขอคุย/เปิดกระดาน 1 ครั้ง (คำขอเดิมยังรอคำตอบอยู่ไม่ส่งซ้ำ) */
+  private requestInteract(npcId: string, now: number, connected: boolean): void {
+    if (!connected) {
+      this.hud.notice(TH.notConnected, "warn");
+      return;
+    }
+    if (this.pendingInteracts.find((p) => p.npcId === npcId)) return;
+    const requestId = this.newRequestId();
+    if (!this.link.sendInteract({ requestId, targetId: npcId })) return;
+    this.pendingInteracts.add(requestId, { npcId }, now);
+  }
+
+  private onInteraction(e: InteractionEvent): void {
+    // คำตอบของคำขอที่ไม่รอแล้ว (ตอบซ้ำหลังส่งซ้ำ หรือหมดเวลารอ) ไม่เปิดแผงซ้ำ
+    if (!this.pendingInteracts.take(e.requestId)) return;
+    this.interactLog.push({ at: performance.now(), requestId: e.requestId, npcId: e.targetId, ok: true, kind: e.kind });
+    if (e.kind === "board") {
+      this.talk?.close();
+      this.board?.open(this.trackerLines);
+      return;
+    }
+    this.board?.close();
+    this.talk?.open(e.targetId, NPC_BY_ID.get(e.targetId)?.name ?? e.targetId, e.lines ?? []);
+  }
+
+  /** ความคืบหน้าภารกิจจากเซิร์ฟเวอร์ (ส่งตอนเข้าห้องและเมื่อเปลี่ยน) ตัวติดตามและกระดานแสดงตามนี้อย่างเดียว */
+  private onQuest(e: QuestEvent): void {
+    const before = this.trackerLines;
+    this.trackerLines = questLines(e?.quests ?? []);
+    this.questLog.push({ at: performance.now(), quests: this.trackerLines });
+    if (this.questLog.length > 50) this.questLog.shift();
+    for (const q of newlyCompleted(before, this.trackerLines)) this.hud.notice(TH.town.questComplete(q.title), "good");
+    this.hud.setQuests?.(this.trackerLines);
+    if (this.board?.isOpen) this.board.update(this.trackerLines);
+  }
+
+  /** ได้ตั๋วย้ายแมพ: link ออกห้องเดิมแล้วเข้าห้องใหม่เอง ฉากแสดงจอเปลี่ยนแมพจนตัวเราโผล่ในแมพใหม่ */
+  private onTransfer(e: TransferEvent): void {
+    this.transferTo = e.toMapId;
+    this.transferLog.push({ at: performance.now(), from: e.fromMapId, to: e.toMapId, roomName: e.roomName, linkId: e.linkId });
+    if (this.transferLog.length > 20) this.transferLog.shift();
+    this.talk?.close();
+    this.board?.close();
+    this.worldMap?.close();
+    this.transferScreen?.show(mapNameOf(e.toMapId));
+  }
+
+  /** ถึงแมพใหม่แล้ว (ห้องใหม่ส่งตัวเรามา) จางจอเปลี่ยนแมพออก */
+  private checkArrival(connected: boolean, state: FieldStateLike | undefined): void {
+    const to = this.transferTo;
+    if (!to || !connected || !state || state.mapId !== to || !this.self) return;
+    this.transferTo = undefined;
+    this.transferScreen?.arrive(mapNameOf(to));
+    const last = this.transferLog[this.transferLog.length - 1];
+    if (last && last.arrivedAt === undefined) last.arrivedAt = performance.now();
+  }
+
   private *targetCandidates(): Generator<TargetCandidate> {
     const state = this.link.state;
     for (const [key, r] of this.monsters) {
@@ -636,6 +795,7 @@ export class FieldScene extends Phaser.Scene {
     for (const [id, until] of this.claimedDrops) if (now >= until) this.claimedDrops.delete(id);
     for (const { requestId } of this.pendingAttacks.expire(now, TUNING.pendingTimeoutMs)) this.forgetAttack(requestId);
     if (this.pendingPickups.expire(now, TUNING.pendingTimeoutMs).length > 0) this.hud.notice(TH.requestTimeout, "warn");
+    if (this.pendingInteracts.expire(now, TUNING.pendingTimeoutMs).length > 0) this.hud.notice(TH.requestTimeout, "warn");
   }
 
   // ---------- ข้อความจากเซิร์ฟเวอร์ ----------
@@ -775,6 +935,12 @@ export class FieldScene extends Phaser.Scene {
   }
 
   private onRejected(e: RejectedEvent): void {
+    const talk = e.requestId ? this.pendingInteracts.take(e.requestId) : undefined;
+    if (talk) {
+      this.interactLog.push({ at: performance.now(), requestId: e.requestId!, npcId: talk.npcId, ok: false, reason: e.reason });
+      this.hud.notice(e.reason === "too-far" ? TH.town.tooFar : rejectText(e.reason), "warn");
+      return;
+    }
     if (e.requestId && this.pendingAttacks.take(e.requestId)) this.forgetAttack(e.requestId);
     this.pendingPickups.take(e.requestId);
     this.hud.notice(rejectText(e.reason), "warn");
@@ -797,6 +963,10 @@ export class FieldScene extends Phaser.Scene {
     this.link.sendInput(this.moves.force(this.moves.current));
     for (const { requestId, data } of this.pendingPickups.resendAll(performance.now())) {
       this.link.sendPickup({ requestId, dropId: data.dropId });
+    }
+    // คุยค้างอยู่: ส่งซ้ำด้วยรหัสเดิม เซิร์ฟเวอร์ตอบผลเดิม ภารกิจไม่นับซ้ำ
+    for (const { requestId, data } of this.pendingInteracts.resendAll(performance.now())) {
+      this.link.sendInteract({ requestId, targetId: data.npcId });
     }
   }
 
@@ -825,6 +995,7 @@ export class FieldScene extends Phaser.Scene {
     this.selfAttackUntil = Number.NEGATIVE_INFINITY;
     this.confirmedAttackUntil = Number.NEGATIVE_INFINITY;
     this.pendingPickups.clear();
+    this.pendingInteracts.clear();
     this.claimedDrops.clear();
     this.clock.reset();
     this.targetedId = undefined;
@@ -845,14 +1016,14 @@ export class FieldScene extends Phaser.Scene {
   }
 
   /** แผนที่ใหญ่: M เปิด/ปิด, Esc ปิด · เปิดอยู่ขยับจุดผู้เล่นทุก 100 มิลลิวินาที (เดินต่อได้ระหว่างเปิด) */
-  private updateWorldMap(now: number, state: FieldStateLike | undefined): void {
+  private updateWorldMap(now: number, state: FieldStateLike | undefined, esc: boolean): void {
     const map = this.worldMap;
     if (!map) return;
     if (Phaser.Input.Keyboard.JustDown(this.keys.M)) {
       map.toggle(this.worldMapView());
       this.lastWorldMapAt = 0;
     }
-    if (Phaser.Input.Keyboard.JustDown(this.keys.ESC)) map.close();
+    if (esc) map.close();
     if (!map.isOpen || now - this.lastWorldMapAt < 100) return;
     this.lastWorldMapAt = now;
     const sid = this.link.sessionId;
@@ -868,7 +1039,7 @@ export class FieldScene extends Phaser.Scene {
     const size = this.mapSize();
     return {
       mapId: this.mapId || FIRST_MAP.id,
-      mapName: MAP_NAME,
+      mapName: mapNameOf(this.mapId || FIRST_MAP.id),
       width: size.width,
       height: size.height,
       imageUrl: mapArt(this.mapId || FIRST_MAP.id).url,
@@ -918,7 +1089,7 @@ export class FieldScene extends Phaser.Scene {
     const size = this.mapSize();
     this.hud.setMinimap({
       mapId: this.mapId || FIRST_MAP.id,
-      mapName: MAP_NAME,
+      mapName: mapNameOf(this.mapId || FIRST_MAP.id),
       width: size.width,
       height: size.height,
       ...(me ? { self: me } : {}),
@@ -1021,6 +1192,27 @@ export class FieldScene extends Phaser.Scene {
         read: () => this.worldMap?.debug(),
       },
       monsters: () => [...this.monsters].map(([id, r]) => ({ id, x: r.rx, y: r.ry })),
+      /** เมือง: NPC ที่อยู่ในระยะ แผงที่เปิดอยู่ ภารกิจ และสั่งคุยแทนการกด (ใช้ใน tools/e2e/town.mjs) */
+      town: {
+        isTown: () => this.town,
+        npcs: () => this.npcs.map((n) => ({ id: n.id, name: n.name, role: n.role, x: n.x, y: n.y, drawn: this.npcSprites.has(n.id) })),
+        inRange: () => this.npcInRange,
+        dialog: () => this.talk?.read(),
+        board: () => this.board?.read(),
+        quests: () => this.trackerLines,
+        questLog: () => this.questLog,
+        interactLog: () => this.interactLog,
+        transferLog: () => this.transferLog,
+        transferScreen: () => this.transferScreen?.read(),
+        /** จุดบนจอ (เทียบมุมซ้ายบนของผืนเกม) ของ NPC ไว้ให้สคริปต์คลิกเมาส์จริง */
+        screenOf: (id: string) => {
+          const n = NPC_BY_ID.get(id);
+          const cam = this.cameras.main;
+          if (!n) return undefined;
+          const y = n.role === "board" ? n.y - 100 : n.y - 60;
+          return { x: (n.x - cam.worldView.x) * cam.zoom, y: (y - cam.worldView.y) * cam.zoom };
+        },
+      },
       targeted: () => this.targetedId,
       /** ล้างตัววัดเฟรมก่อนเริ่มช่วงที่จะวัด */
       resetFrames: () => this.frames.reset(),

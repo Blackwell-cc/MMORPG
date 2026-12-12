@@ -8,7 +8,7 @@ import { ITEM } from "@upclass/shared/data/items.ts";
 import { getMove } from "@upclass/shared/data/moves.ts";
 import { GAME_RULES, TUNING } from "../../config/tuning.ts";
 import { TH, type LinkStatus } from "../../logic/text-th.ts";
-import type { BagLine, HotbarSlot, HudView, MinimapView, NoticeTone, PerfStats, PlayerStats, Vec2 } from "../../view/renderer.ts";
+import type { BagLine, HotbarSlot, HudView, MinimapView, NoticeTone, PerfStats, PlayerStats, QuestLine, Vec2 } from "../../view/renderer.ts";
 import { HUD_ASSETS, ensureHudStyle, hudFontsReady, hudImage, iconBackground, mapArt } from "./assets.ts";
 import {
   MINI_PORT,
@@ -158,6 +158,9 @@ export class ArtHud implements HudView {
   private readonly zoomInBtn: HTMLButtonElement;
   private readonly zoomOutBtn: HTMLButtonElement;
   private readonly card: HTMLDivElement;
+  /** ตัวติดตามภารกิจ (กรอบติดตามเควสของแบบ A) อยู่ใต้มินิแมป เหนือกระเป๋า */
+  private readonly questCard: HTMLDivElement;
+  private questKey = "";
   private readonly noticeBox: HTMLDivElement;
   private readonly overlay: HTMLDivElement;
   private readonly overlayText: HTMLDivElement;
@@ -235,6 +238,8 @@ export class ArtHud implements HudView {
     this.zoomInBtn = this.makeZoomButton(ctl, "+", TH.hud.zoomIn, 1);
     this.zoomOutBtn = this.makeZoomButton(ctl, "−", TH.hud.zoomOut, -1);
     this.refreshZoomButtons();
+    this.questCard = el("div", "ahud-card ahud-quest", this.rail);
+    this.questCard.hidden = true;
     this.card = el("div", "ahud-card", this.rail);
     this.card.hidden = true;
 
@@ -259,7 +264,8 @@ export class ArtHud implements HudView {
   // ---------- HudView ----------
 
   setConnection(status: LinkStatus, text: string, hint?: string): void {
-    const show = status !== "connected";
+    // ย้ายแมพ: ฉากแสดงจอเปลี่ยนแมพของตัวเอง ไม่ซ้อนกล่องสถานะการเชื่อมต่อ
+    const show = status !== "connected" && status !== "transferring";
     this.overlay.hidden = !show;
     if (!show) return;
     this.overlayText.textContent = text;
@@ -319,6 +325,30 @@ export class ArtHud implements HudView {
     if (this.miniName.textContent !== name) this.miniName.textContent = name;
     this.mini.hidden = false;
     this.miniDirty = true;
+  }
+
+  setQuests(lines: QuestLine[]): void {
+    const key = JSON.stringify(lines.map((l) => [l.questId, l.progress, l.goal, l.completed]));
+    if (key === this.questKey) return;
+    this.questKey = key;
+    if (lines.length === 0) {
+      this.questCard.hidden = true;
+      return;
+    }
+    const rows: HTMLElement[] = [];
+    for (const q of lines) {
+      const title = el("div", "ahud-card-title");
+      const icon = el("i", "", title);
+      icon.style.backgroundPosition = iconBackground(ICON.scroll);
+      el("span", "", title).textContent = q.title;
+      const row = el("small", q.completed ? "done" : "");
+      el("span", "", row).textContent = q.objective;
+      el("b", "", row).textContent = q.completed ? `✓ ${TH.town.questDone}` : TH.town.questProgress(q.progress, q.goal);
+      row.dataset.quest = q.questId;
+      rows.push(title, row);
+    }
+    this.questCard.replaceChildren(...rows);
+    this.questCard.hidden = false;
   }
 
   setPerf(p: PerfStats): void {

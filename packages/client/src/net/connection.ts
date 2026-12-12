@@ -7,6 +7,12 @@
 //    เก็บแยกต่อแท็บ เพื่อไม่ให้แท็บที่สองไปแย่งตัวละครของแท็บแรก
 // 3. ต่อห้องเดิมไม่ได้แล้ว (หมดเวลา หรือเซิร์ฟเวอร์เปิดใหม่): เข้าห้องใหม่ด้วย playerKey เดิม
 //    เซิร์ฟเวอร์โหลดเลเวลและกระเป๋าจากที่บันทึกไว้ ฉากล้างภาพเก่าแล้ววาดใหม่ทั้งหมด
+//    ห้องที่เข้าใหม่คือห้องของแมพล่าสุดในแท็บนี้ (จำใน sessionStorage) ไม่มีก็ทุ่ง
+//
+// ย้ายแมพ (S2C.transfer): ออกห้องเดิมแบบตั้งใจ แล้วเข้าห้อง roomName พร้อม transferTicket
+// - ตั๋วใช้ได้ครั้งเดียว เซิร์ฟเวอร์ตัดสินจุดยืน ตั๋วผิดหรือหมดอายุ = จุดเกิดปกติ จึงลองเข้าซ้ำด้วยตั๋วเดิมได้เสมอ
+// - ข้อความ transfer ซ้ำ (เช่นต่อใหม่แล้วเซิร์ฟเวอร์ส่งตั๋วเดิมอีกครั้ง) ใช้ตั๋วเดิม ไม่เริ่มย้ายซ้ำ
+// - รีเฟรชหน้ากลางทาง: จำตั๋วและห้องปลายทางไว้ในแท็บ เข้าห้องปลายทางด้วยตั๋วเดิม
 import { Client, CloseCode, type Room } from "@colyseus/sdk";
 import {
   GAME_PORT,
@@ -16,9 +22,12 @@ import {
   C2S,
   type AttackMessage,
   type InputMessage,
+  type InteractMessage,
   type JoinOptions,
   type PickupMessage,
+  type TransferEvent,
 } from "@upclass/shared";
+import { roomForMap, TRANSFER_TICKET_MS } from "@upclass/shared/data/world.ts";
 import { TUNING } from "../config/tuning.ts";
 import { TH, type LinkStatus } from "../logic/text-th.ts";
 import { reconnectPlan } from "../logic/world-rules.ts";
@@ -26,6 +35,7 @@ import { LinkEmitter, type FieldStateLike, type GameLink, type LinkEvents } from
 
 const KEY_STORAGE = "upclass.playerKey";
 const TOKEN_STORAGE = "upclass.reconnect";
+const ROOM_STORAGE = "upclass.room";
 
 /** ช่องตัวละคร ?slot=2 ใช้ตัวละครแยก ไว้ทดสอบสองคนในเบราว์เซอร์เดียวกัน */
 export function playerSlot(search = location.search): string {
@@ -54,6 +64,16 @@ export async function joinField(name: string): Promise<Room> {
   const client = new Client(defaultEndpoint());
   const options: JoinOptions = { playerKey: getPlayerKey(), name };
   return client.joinOrCreate(ROOM_FIELD, options);
+}
+
+/**
+ * ทดสอบเท่านั้น (ตอนพัฒนา): ?map=town-01 เข้าห้องของแมพนั้นตรง ๆ แทนทุ่ง (ประตูเมืองในแมพจริงยังปิด)
+ * ไม่มีผลในไฟล์ที่ build จริง · แมพที่ไม่มีห้องรองรับได้ undefined (ใช้ทุ่งตามเดิม)
+ */
+export function testMapRoom(search = location.search, dev = import.meta.env.DEV): string | undefined {
+  if (!dev) return undefined;
+  const mapId = new URLSearchParams(search).get("map");
+  return mapId ? roomForMap(mapId) : undefined;
 }
 
 /** ?port=2667 ต่อเซิร์ฟเวอร์พอร์ตอื่น (ทดสอบพร้อมกันหลายชุดในเครื่องเดียว) */
@@ -102,6 +122,35 @@ class TokenStore {
   }
 }
 
+/**
+ * ห้องล่าสุดของแท็บนี้ และตั๋วย้ายแมพที่ยังไม่ได้ใช้ (รีเฟรชกลางทางแล้วยังไปถึงห้องปลายทางด้วยตั๋วเดิม)
+ * ตั๋วเก็บไม่เกินอายุตั๋ว (TRANSFER_TICKET_MS) เซิร์ฟเวอร์ยังตรวจตั๋วเองทุกครั้ง
+ */
+class RoomMemory {
+  constructor(private readonly key: string) {}
+
+  load(): { roomName: string; ticket?: string } | undefined {
+    try {
+      const raw = sessionStorage.getItem(this.key);
+      if (!raw) return undefined;
+      const v = JSON.parse(raw) as { roomName?: string; ticket?: string; ticketAt?: number };
+      if (!v.roomName) return undefined;
+      const fresh = v.ticket && v.ticketAt && Date.now() - v.ticketAt < TRANSFER_TICKET_MS;
+      return fresh ? { roomName: v.roomName, ticket: v.ticket! } : { roomName: v.roomName };
+    } catch {
+      return undefined;
+    }
+  }
+
+  save(roomName: string, ticket?: string): void {
+    try {
+      sessionStorage.setItem(this.key, JSON.stringify(ticket ? { roomName, ticket, ticketAt: Date.now() } : { roomName }));
+    } catch {
+      /* เขียนไม่ได้ ไม่เป็นไร รีเฟรชแล้วกลับทุ่ง */
+    }
+  }
+}
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export class ColyseusLink implements GameLink {
@@ -116,11 +165,25 @@ export class ColyseusLink implements GameLink {
   private pingTimer: ReturnType<typeof setInterval> | undefined;
   private everJoined = false;
   private connecting = false;
+  private readonly rooms: RoomMemory;
+  /** ห้องที่เข้าเมื่อเข้าใหม่ทั้งหมด (ห้องของแมพล่าสุด) */
+  private roomName: string;
+  /** ตั๋วย้ายแมพที่กำลังใช้ (ระหว่างออกห้องเดิมจนเข้าห้องใหม่สำเร็จ) */
+  private transfer: TransferEvent | undefined;
+  /** ตั๋วล่าสุดที่เริ่มย้ายไปแล้ว ข้อความซ้ำของตั๋วนี้ไม่เริ่มย้ายอีก */
+  private lastTicket = "";
+  /** ตั๋วที่ต้องใส่ตอนเข้าห้องครั้งถัดไป (รีเฟรชกลางทางย้ายแมพ) ใช้แล้วลบ */
+  private pendingTicket: string | undefined;
 
-  constructor(opts: { playerKey: string; name: string; slot: string; endpoint?: string }) {
+  constructor(opts: { playerKey: string; name: string; slot: string; endpoint?: string; roomName?: string }) {
     this.client = new Client(opts.endpoint ?? defaultEndpoint());
     this.tokens = new TokenStore(opts.slot ? `${TOKEN_STORAGE}.${opts.slot}` : TOKEN_STORAGE);
+    this.rooms = new RoomMemory(opts.slot ? `${ROOM_STORAGE}.${opts.slot}` : ROOM_STORAGE);
     this.joinOptions = { playerKey: opts.playerKey, name: opts.name };
+    const remembered = this.rooms.load();
+    this.roomName = opts.roomName ?? testMapRoom() ?? remembered?.roomName ?? ROOM_FIELD;
+    // รีเฟรชกลางทางย้ายแมพ: ใช้ตั๋วเดิมเข้าห้องปลายทาง (ยังไม่หมดอายุ)
+    if (remembered?.ticket && remembered.roomName === this.roomName) this.pendingTicket = remembered.ticket;
   }
 
   get status(): LinkStatus {
@@ -159,6 +222,15 @@ export class ColyseusLink implements GameLink {
     return this.send(C2S.pickup, msg);
   }
 
+  sendInteract(msg: InteractMessage): boolean {
+    return this.send(C2S.interact, msg);
+  }
+
+  /** ห้องที่อยู่ตอนนี้ หรือห้องที่กำลังจะเข้า (ทดสอบ) */
+  get currentRoomName(): string {
+    return this.roomName;
+  }
+
   debugDrop(): void {
     // ปิดแบบ "อาจต่อใหม่ได้" เหมือนเน็ตหลุด เซิร์ฟเวอร์จึงนับว่าไม่ได้ตั้งใจออก
     this.room?.connection.close(CloseCode.MAY_TRY_RECONNECT, "debug drop");
@@ -189,6 +261,12 @@ export class ColyseusLink implements GameLink {
         } catch (err) {
           attempt++;
           console.warn(`[link] connect attempt ${attempt} failed`, err);
+          if (this.transfer) {
+            // ย้ายแมพ: ลองเข้าห้องปลายทางซ้ำด้วยตั๋วเดิม (ตั๋วผิดหรือหมดอายุ เซิร์ฟเวอร์ให้ยืนที่จุดเกิด)
+            this.setStatus("transferring", TH.status.transferring);
+            await sleep(Math.min(2000, 300 * 2 ** Math.min(attempt, 3)));
+            continue;
+          }
           if (isAlreadyPlaying(err)) {
             // เซิร์ฟเวอร์ไม่ให้ตัวละครเดียวกันเล่นสองที่ ลองต่อเรื่อย ๆ พออีกหน้าปิด หน้านี้ก็เข้าได้เอง
             this.setStatus("offline", `${TH.status.alreadyPlaying}\n${TH.status.alreadyPlayingHint}`);
@@ -214,13 +292,19 @@ export class ColyseusLink implements GameLink {
         this.tokens.clear();
       }
     }
-    return this.client.joinOrCreate(ROOM_FIELD, this.joinOptions);
+    const ticket = this.transfer?.ticket ?? this.pendingTicket;
+    const options: JoinOptions = ticket ? { ...this.joinOptions, transferTicket: ticket } : this.joinOptions;
+    return this.client.joinOrCreate(this.roomName, options);
   }
 
   private attach(room: Room): void {
     const isReplacement = this.everJoined;
     this.room = room;
     this.everJoined = true;
+    // เข้าห้องแล้ว ตั๋วถูกใช้ไปแล้ว (หรือเซิร์ฟเวอร์ไม่รับ) ไม่ใส่ซ้ำตอนเข้าใหม่ครั้งหน้า
+    this.transfer = undefined;
+    this.pendingTicket = undefined;
+    this.rooms.save(this.roomName);
     Object.assign(room.reconnection, reconnectPlan(RECONNECT_WINDOW_SECONDS), { minUptime: 1000 });
     this.tokens.save(room.reconnectionToken);
 
@@ -230,6 +314,9 @@ export class ColyseusLink implements GameLink {
     room.onMessage(S2C.pickupResult, (e) => this.emitter.emit("pickupResult", e));
     room.onMessage(S2C.inventory, (e) => this.emitter.emit("inventory", e));
     room.onMessage(S2C.rejected, (e) => this.emitter.emit("rejected", e));
+    room.onMessage(S2C.interaction, (e) => this.emitter.emit("interaction", e));
+    room.onMessage(S2C.quest, (e) => this.emitter.emit("quest", e));
+    room.onMessage(S2C.transfer, (e: TransferEvent) => this.beginTransfer(room, e));
 
     room.onDrop((code) => {
       console.info(`[link] connection dropped (code ${code}), SDK will retry`);
@@ -244,6 +331,8 @@ export class ColyseusLink implements GameLink {
       if (this.room !== room) return;
       this.room = undefined;
       this.stopPing();
+      // ออกเพราะย้ายแมพ: beginTransfer เข้าห้องใหม่เอง
+      if (this.transfer) return;
       if (code === CloseCode.CONSENTED) {
         // เซิร์ฟเวอร์ตั้งใจให้ออก เช่นเข้าตัวละครเดียวกันจากที่อื่น ไม่ต่อใหม่เอง กันสองแท็บแย่งกันไม่จบ
         this.tokens.clear();
@@ -261,6 +350,27 @@ export class ColyseusLink implements GameLink {
     // ตั้งสถานะก่อน ฉากจึงส่งทิศเดินปัจจุบันได้ทันทีตอนได้ยิน roomChanged
     this.setStatus("connected");
     if (isReplacement) this.emitter.emit("roomChanged");
+  }
+
+  /**
+   * ได้ตั๋วย้ายแมพ: จำห้องปลายทางกับตั๋ว ออกห้องเดิมแบบตั้งใจ แล้วเข้าห้องปลายทาง
+   * ตั๋วเดิมที่ส่งมาซ้ำไม่เริ่มย้ายใหม่ (เซิร์ฟเวอร์ส่งซ้ำเมื่อเราต่อกลับมาตอนได้ตั๋วพอดี)
+   */
+  private beginTransfer(room: Room, e: TransferEvent): void {
+    if (!e?.ticket || !e.roomName || e.ticket === this.lastTicket || this.room !== room) return;
+    this.lastTicket = e.ticket;
+    this.transfer = e;
+    this.roomName = e.roomName;
+    this.rooms.save(e.roomName, e.ticket);
+    this.tokens.clear();
+    this.setStatus("transferring", TH.status.transferring);
+    this.emitter.emit("transfer", e);
+    this.room = undefined;
+    this.stopPing();
+    void room
+      .leave(true)
+      .catch((err: unknown) => console.info("[link] leave before transfer failed (continuing)", err))
+      .finally(() => void this.connectLoop(false));
   }
 
   private startPing(room: Room): void {

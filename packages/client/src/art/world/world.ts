@@ -17,6 +17,8 @@ import type {
   DropSprite,
   MonsterSprite,
   LifePose,
+  NpcInit,
+  NpcSprite,
   PlayerSprite,
   SwingSpec,
   TelegraphHandle,
@@ -46,7 +48,8 @@ import { makeAction, poseTime, WarriorView } from "./warrior.ts";
 import { SlimeView } from "./slime.ts";
 import { toDemo, UNIT } from "./units.ts";
 import { PropLayer } from "./props.ts";
-import { hasMapArt, MapArt, type MapArtStats } from "./map-art.ts";
+import { hasMapArt, hasMapPicture, MapArt, MapPicture, type MapArtStats } from "./map-art.ts";
+import { NpcArtView, TownCast } from "../town/npc-art.ts";
 
 /** มุมนอนของท่าล้มชั่วคราว (เรเดียน) เกือบราบพื้น */
 const LIE_ANGLE = Math.PI * 0.46;
@@ -115,6 +118,10 @@ export class ArtWorld implements WorldRenderer {
   private img: WorldImages | undefined;
   private ground: HTMLCanvasElement | undefined;
   private props: PropLayer | undefined;
+  /** แมพที่พื้นเป็นภาพเดียว (ลานกิลด์ v68) · ลูกทีม ค เพิ่ม 12 ธ.ค. */
+  private picture: MapPicture | undefined;
+  /** NPC ในเมือง (createNpc) · ลูกทีม ค เพิ่ม 12 ธ.ค. */
+  private readonly npcs = new Set<NpcArtView>();
   private worldW = 0;
   private worldH = 0;
   private readonly players = new Map<string, WarriorView>();
@@ -163,12 +170,15 @@ export class ArtWorld implements WorldRenderer {
     window.removeEventListener("keydown", this.onKey);
     this.canvas.remove();
     this.props?.art?.dispose();
+    this.picture?.dispose();
     void this.audio?.close();
   }
 
   // ---------- WorldRenderer ----------
 
   createGround(width: number, height: number): void {
+    // เปลี่ยนแมพแล้วขนาดโลกเปลี่ยน: พื้นสำรองต้องสร้างใหม่ตามขนาดใหม่
+    if (width !== this.worldW || height !== this.worldH) this.ground = undefined;
     this.worldW = width;
     this.worldH = height;
     // ฟังก์ชันวาดของ Codex ใช้ MAP เป็นขอบฉาก และ depth บีบแกนตั้งของวง
@@ -189,11 +199,22 @@ export class ArtWorld implements WorldRenderer {
           : undefined;
     if (old && old !== art) old.dispose();
     this.props = new PropLayer(layout, opts.collision, opts.showColliders, art);
+    // พื้นเป็นภาพเดียว (ของประกอบอยู่ในภาพแล้ว) เช่นลานกิลด์ · แมพเดิมใช้ภาพเดิมต่อ
+    const oldPicture = this.picture;
+    this.picture =
+      layout.paintedInGround && hasMapPicture(layout.id) ? (oldPicture?.layout.id === layout.id ? oldPicture : new MapPicture(layout)) : undefined;
+    if (oldPicture && oldPicture !== this.picture) oldPicture.dispose();
+  }
+
+  createNpc(init: NpcInit): NpcSprite {
+    const view: NpcArtView = new NpcArtView(init, TownCast.shared(), () => this.npcs.delete(view));
+    this.npcs.add(view);
+    return view;
   }
 
   /** ตัวเลขการโหลดพื้นแบบเป็นชิ้น (ไว้ตรวจ FPS และหน่วยความจำ) */
   mapArtStats(): MapArtStats | undefined {
-    return this.props?.art?.stats();
+    return this.props?.art?.stats() ?? this.picture?.stats();
   }
 
   createPlayer(init: { id: string; isSelf: boolean }): PlayerSprite {
@@ -501,7 +522,7 @@ export class ArtWorld implements WorldRenderer {
     if (!img || this.worldW === 0) return;
     const art = this.props?.art;
     // แมพที่มีภาพแยกชิ้นไม่ต้องสร้างพื้นผืนใหญ่ (แมพ 7680×4320 จะกินหน่วยความจำหลายร้อย MB)
-    if (!art) this.ground ??= this.buildGround(img);
+    if (!art && !this.picture) this.ground ??= this.buildGround(img);
     const dpr = this.syncCanvas();
     const ctx = this.ctx;
     const cam = this.scene.cameras.main;
@@ -527,6 +548,12 @@ export class ArtWorld implements WorldRenderer {
       art.update(view);
       art.drawGround(ctx, view);
       art.drawFlat(ctx, view);
+    } else if (this.picture) {
+      // ภาพพื้นยังโหลดไม่เสร็จ: ทาสีพื้นเรียบไว้ก่อน (ไม่ให้เห็นพื้นหลังหน้าเว็บ)
+      if (!this.picture.drawGround(ctx, view)) {
+        ctx.fillStyle = "#6b7a45";
+        ctx.fillRect(0, 0, this.worldW, this.worldH);
+      }
     } else if (this.ground) {
       const gx = Math.max(0, Math.floor(view.x));
       const gy = Math.max(0, Math.floor(view.y));
@@ -567,6 +594,12 @@ export class ArtWorld implements WorldRenderer {
       }
       this.shadow(ctx, img, p.x, p.y, 56, 14, p.disconnected ? 0.4 : 1);
     }
+    if (this.npcs.size > 0) {
+      ctx.save();
+      ctx.scale(1 / UNIT, 1 / UNIT);
+      for (const n of this.npcs) n.drawShadow(ctx);
+      ctx.restore();
+    }
     this.drawDropsGround(ctx, now);
 
     // รอยดาบก่อนตัวละคร (เดโม: paintBlade อยู่หลังตัว)
@@ -578,6 +611,19 @@ export class ArtWorld implements WorldRenderer {
     const actors: Array<{ y: number; draw: () => void }> = [];
     for (const m of this.monsters.values()) if (!m.hidden) actors.push({ y: m.y, draw: () => m.draw(ctx, img, now) });
     for (const p of this.players.values()) actors.push({ y: p.y, draw: () => this.drawWarrior(ctx, img, p, now) });
+    // NPC เรียงตามเท้าเหมือนผู้เล่น (วาดในพิกเซลโลก)
+    for (const n of this.npcs) {
+      if (!n.hasBody) continue;
+      actors.push({
+        y: toDemo(n.y),
+        draw: () => {
+          ctx.save();
+          ctx.scale(1 / UNIT, 1 / UNIT);
+          n.drawBody(ctx);
+          ctx.restore();
+        },
+      });
+    }
     // ของประกอบที่มีภาพแยกชิ้น เรียงตามจุดยึดที่โคน วาดในพิกเซลโลก ของที่บังตัวเราโปร่งลง
     let focus: { x: number; y: number } | undefined;
     for (const p of this.players.values()) if (p.isSelf) focus = { x: p.wx, y: p.wy };
@@ -612,6 +658,12 @@ export class ArtWorld implements WorldRenderer {
     for (const m of this.monsters.values()) m.drawBar(ctx, now);
     this.drawDropIcons(ctx, now);
     for (const m of this.monsters.values()) this.drawTargetName(ctx, m);
+    if (this.npcs.size > 0) {
+      ctx.save();
+      ctx.scale(1 / UNIT, 1 / UNIT);
+      for (const n of this.npcs) n.drawTag(ctx, now, "E");
+      ctx.restore();
+    }
     for (const p of this.players.values()) this.drawNameplate(ctx, p);
     this.drawDropsLabels(ctx);
     for (const p of this.players.values()) if (p.hurt) paintWarriorHurt(ctx, p.hurt, now, img.hurtFx, CALM);
