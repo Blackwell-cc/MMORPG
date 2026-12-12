@@ -29,6 +29,14 @@ export const DEPTH = {
   overlay: 200,
 } as const;
 
+/**
+ * ท่าล้มและลุกของผู้เล่น (เพิ่ม 12 ธ.ค. โดยหัวหน้า) ฉากคำนวณจาก PlayerView.downAt/upAt กับนาฬิกาเซิร์ฟเวอร์ แล้วส่งให้ทุกเฟรม
+ * - down: elapsedMs นับจาก downAt · ช่วงแรกราว 600 ms เป็นท่าล้ม ที่เหลือนอนนิ่งจนฟื้น (PLAYER.respawnMs)
+ * - getUp: elapsedMs นับจาก upAt ที่จุดเกิดใหม่ · ยาว PLAYER.getUpMs
+ * ตัววาดใช้ elapsedMs เลือกเฟรมอย่างเดียว ไม่ตัดสินว่าตายหรือฟื้นเอง
+ */
+export type LifePose = { kind: "alive" } | { kind: "down"; elapsedMs: number } | { kind: "getUp"; elapsedMs: number };
+
 export interface PlayerSprite {
   setPosition(x: number, y: number): void;
   /** ทิศที่หัน เรเดียน */
@@ -37,6 +45,8 @@ export interface PlayerSprite {
   setLabel(name: string, level: number): void;
   /** ผู้เล่นคนนี้หลุดอยู่และรอกลับ */
   setDisconnected(disconnected: boolean): void;
+  /** ท่าล้มและลุก ไม่บังคับ ตัววาดที่ยังไม่รองรับยังใช้ setHp(0) แสดงสถานะตายแบบเดิมได้ */
+  setLifePose?(pose: LifePose): void;
   destroy(): void;
 }
 
