@@ -237,6 +237,8 @@ test("ผังแมพจริง: สไลม์ 9 ตัวเดินเ
   let wandered = 0;
   for (let t = 0; t < 600_000; t += 500) {
     room.advance(500);
+    // ให้ตัวจับเวลาของเน็ตได้ทำงาน: บล็อกนานเกิน 5 วินาทีแล้วการเข้าห้องในเทสต์ถัดไปโดน ECONNRESET
+    if (t % 30_000 === 0) await new Promise((r) => setTimeout(r, 0));
     for (const b of brains) {
       const m = b.state;
       assert.ok(!overlaps(MEADOW, m.x, m.y, r), `${b.id} ไม่อยู่ในของกีดขวางที่ ${t} ms (${m.x.toFixed(1)}, ${m.y.toFixed(1)})`);
@@ -302,6 +304,7 @@ test("ผังแมพจริง: สไลม์ที่บ้านกร
   const brains = [...room.state.monsters.keys()].map((id) => room.monster(id)!);
   for (let t = 0; t < 600_000; t += 250) {
     room.advance(250);
+    if (t % 30_000 === 0) await new Promise((r) => setTimeout(r, 0));
     for (const b of brains) {
       const m = b.state;
       assert.ok(!overlaps(MEADOW, m.x, m.y, r), `${b.id} ไม่อยู่ในของกีดขวางที่ ${t} ms (${m.x.toFixed(1)}, ${m.y.toFixed(1)})`);
@@ -358,4 +361,81 @@ test("ผังแมพจริง: ผู้เล่นเดินข้า
     await walkX(east);
     assert.ok(me.x < east - 100, `ข้ามน้ำนอกสะพาน (${cx},${cy + 260}) ไม่ได้ หยุดที่ x=${me.x.toFixed(0)}`);
   }
+});
+
+test("สไลม์ไล่ผู้เล่นที่ยืนหลังต้นไม้ตรงแนว: เลี้ยงหลบรอบต้นไม้แล้วเข้าถึงตัว ไม่ค้างหน้าต้นไม้", async () => {
+  // แนวตรงผ่านกลางต้นไม้พอดี: ไม่เลี้ยงหลบ pushOut ดันกลับแนวเดิมทุกก้าว สไลม์จะยืนดันต้นไม้ที่ x 1048 ตลอดไป
+  const tree = { x: 1100, y: 800, r: 30 };
+  const world: CollisionWorld = { width: 2400, height: 1600, circles: [tree], rects: [] };
+  const { room } = await makeRoom(colyseus, { slimes: [{ x: 1030, y: 800 }], spawn: { x: 1250, y: 800 }, collision: world });
+  const a = await join(colyseus, room, "key-steer-tree", "A");
+  const brain = room.monster("slime-1")!;
+  brain.targetSession = a.sessionId;
+  const r = SLIME_LEAF.bodyRadius;
+  let attackedAt = -1;
+  for (let t = 0; t < 8000; t += 50) {
+    room.advance(50);
+    assert.ok(!overlaps(world, brain.state.x, brain.state.y, r), `ไม่ซ้อนต้นไม้ (${brain.state.x.toFixed(1)}, ${brain.state.y.toFixed(1)})`);
+    if (brain.state.mode === "windup") {
+      attackedAt = t;
+      break;
+    }
+  }
+  assert.ok(attackedAt >= 0, `อ้อมต้นไม้ไปถึงแล้วเริ่มท่าโจมตี (สไลม์อยู่ที่ ${brain.state.x.toFixed(0)}, ${brain.state.y.toFixed(0)})`);
+  assert.ok(attackedAt < 5000, `ใช้เวลาไม่นาน (${attackedAt} ms)`);
+  assert.equal(brain.targetSession, a.sessionId, "ไม่เลิกไล่กลางทาง");
+});
+
+test("ผังแมพจริง: สไลม์ฝั่งตะวันออกของลำธารไล่ผู้เล่นฝั่งตะวันตก ไม่ค้างชนน้ำตลอดไป เลิกไล่แล้วกลับบ้าน ผลเดิมทุกครั้ง", async () => {
+  const runOnce = async (key: string) => {
+    configureFieldRoom({
+      manualClock: { t: 1_000_000 },
+      random: createRng(9),
+      slimeSpawns: [{ x: 4960, y: 1700 }], // ฝั่งตะวันออก ห่างสะพานเหนือ (y 864) และสะพานกลาง (y 2304) หลายร้อยพิกเซล
+      playerSpawn: { x: 4650, y: 1700 }, // ฝั่งตะวันตก
+      playerSpawnJitter: 0,
+    });
+    const room = (await colyseus.createRoom(ROOM_FIELD, {})) as unknown as FieldRoom;
+    const a = await join(colyseus, room, key, "A");
+    const me = room.state.players.get(a.sessionId)!;
+    const brain = room.monster("slime-1")!;
+    const r = SLIME_LEAF.bodyRadius;
+    const waterEast = 4886; // ขอบตะวันออกของน้ำแถว y 1700 (ลำธารคดไปมา ขอบนี้ใช้ได้แค่แถวจุดเริ่ม)
+    assert.ok(brain.home.x > waterEast && me.x < 4740, "สไลม์กับผู้เล่นอยู่คนละฝั่งน้ำ");
+    // เหมือนผู้เล่นตีแล้ววิ่งข้ามน้ำไป: สไลม์จำดาเมจไว้ (ผู้เล่นยังอยู่ในระยะ loseInterestDistance ตลอด)
+    brain.onDamaged(me.id, a.sessionId, 1, me, 0);
+    const trail: string[] = [];
+    let chased = 0;
+    let gaveUpAt = -1;
+    let chaseAfterGiveUp = 0;
+    const tick = (t: number) => {
+      room.advance(50);
+      const m = brain.state;
+      trail.push(`${m.x.toFixed(4)},${m.y.toFixed(4)},${m.mode}`);
+      assert.ok(!overlaps(MEADOW, m.x, m.y, r), `ไม่จมในน้ำหรือของ (${m.x.toFixed(1)}, ${m.y.toFixed(1)})`);
+      assert.ok(Math.hypot(m.x - me.x, m.y - me.y) > 120, `ข้ามน้ำมาถึงตัวผู้เล่นไม่ได้ (${m.x.toFixed(0)}, ${m.y.toFixed(0)})`);
+      if (m.mode === "chase") {
+        chased++;
+        if (gaveUpAt >= 0) chaseAfterGiveUp++;
+      }
+      if (gaveUpAt < 0 && chased > 0 && brain.targetSession === null) gaveUpAt = t;
+    };
+    for (let t = 0; t < 20_000; t += 50) tick(t);
+    assert.ok(chased > 0, "เริ่มไล่จริง");
+    assert.ok(gaveUpAt >= 0 && gaveUpAt <= 4000, `เลิกไล่ภายในไม่กี่วินาที (${gaveUpAt} ms)`);
+    assert.equal(chaseAfterGiveUp, 0, "เลิกแล้วไม่วนกลับไปไล่คนที่เคยตีซ้ำ (ไม่ไล่-ติด-เลิกวนที่ริมน้ำ)");
+    const home = Math.hypot(brain.state.x - brain.home.x, brain.state.y - brain.home.y);
+    assert.ok(home <= SLIME_LEAF.wanderRadius, `กลับมาแถวบ้านแล้ว (ห่าง ${home.toFixed(0)})`);
+    assert.equal(me.hp, me.maxHp, "ผู้เล่นไม่โดนตีข้ามน้ำ");
+    assert.ok((brain.damageBy.get(me.id) ?? 0) > 0, "ดาเมจที่จำไว้ยังอยู่ (ใช้แบ่ง EXP)");
+    // โดนตีอีกครั้ง: กลับมาไล่ได้ทันที
+    brain.onDamaged(me.id, a.sessionId, 1, me, 0);
+    tick(20_000);
+    assert.equal(brain.state.mode, "chase", "โดนตีอีกครั้งแล้วไล่ใหม่");
+    return trail.join(";");
+  };
+  const first = await runOnce("key-steer-water-1");
+  resetFieldRoomConfig();
+  const second = await runOnce("key-steer-water-2");
+  assert.equal(second, first, "จำลองเดิมสองครั้ง ทางเดินของสไลม์เหมือนกันทุกก้าว");
 });

@@ -19,8 +19,15 @@ const CHASE_STOP_FACTOR = 0.6;
 const ARRIVE = 4;
 /** เดินเล่นแล้วเข้าใกล้เป้าได้น้อยกว่าสัดส่วนนี้ของก้าว นับว่าติดอยู่ (ชนของแล้วไถลไม่ไปไหน) */
 const STUCK_PROGRESS = 0.2;
-/** ติดอยู่นานเท่านี้แล้วเลิกเป้าเดินเล่นนั้น ไม่หาทางอ้อม (ยังไม่มี pathfinding) */
+/** ติดอยู่นานเท่านี้แล้วเลิกเป้าเดินเล่นนั้น (ยังไม่มี pathfinding มีแค่การเลี้ยงหลบด้านล่าง) */
 const STUCK_MS = 1200;
+/**
+ * เลี้ยงหลบแบบเบา: ก้าวตรงไปหาเป้าได้ไม่ถึงสัดส่วนนี้ของก้าว ถือว่าทางตรงตัน แล้วลองหมุนทิศตาม STEER_ANGLES
+ * ทิศที่หมุนแล้วขยับได้อย่างน้อยสัดส่วนนี้ของก้าวคือทิศที่ใช้ · ไม่ใช้ตัวสุ่ม ผลเดิมทุกครั้ง · ค่าทดลอง
+ */
+const STEER_OK = 0.5;
+/** มุมที่ลองหมุนเมื่อทางตรงตัน เรียงจากน้อยไปมาก ลองฝั่งเดิมที่เคยได้ผลก่อน (ไม่ส่ายไปมา) */
+const STEER_ANGLES = [Math.PI / 6, Math.PI / 3, Math.PI / 2];
 
 /** สิ่งที่สมองมอนต้องใช้จากห้อง */
 export interface MonsterHost {
@@ -71,6 +78,14 @@ export class MonsterBrain {
   private push = { x: 0, y: 0 };
   /** เวลาที่เดินเล่นแล้วไม่คืบหน้าติดกัน */
   private stuckMs = 0;
+  /** มุมเลี้ยงหลบที่ใช้อยู่ (0 = เดินตรง) จำฝั่งไว้ให้เลี้ยงไปทางเดิมต่อ */
+  private detour = 0;
+  /** เป้าเดินตอนนี้คือบ้าน (เดินกลับ) ใช้เลือกว่าจะเลี้ยงหลบหรือไม่ */
+  private goingHome = false;
+  /** ช่วงวัดความคืบหน้าตอนไล่ (ยาว STUCK_MS): เวลาที่ผ่าน ระยะที่เข้าใกล้ได้จริงรวม และระยะที่ควรเข้าใกล้ได้รวม */
+  private chaseWindow = { ms: 0, gained: 0, expected: 0 };
+  /** เลิกไล่เพราะไปไม่ถึงแล้ว: ไม่หาเป้าจนกว่าจะโดนตีอีกครั้ง (สไลม์ไม่เข้าตีก่อนอยู่แล้ว) */
+  private passiveUntilHit = false;
 
   constructor(
     readonly id: string,
@@ -106,6 +121,10 @@ export class MonsterBrain {
     this.returning = false;
     this.push = { x: 0, y: 0 };
     this.stuckMs = 0;
+    this.detour = 0;
+    this.goingHome = false;
+    this.chaseWindow = { ms: 0, gained: 0, expected: 0 };
+    this.passiveUntilHit = false;
     this.idleUntil = host.now + randomBetween(host.rng, this.def.idleMinMs, this.def.idleMaxMs);
   }
 
@@ -114,6 +133,7 @@ export class MonsterBrain {
     this.damageBy.set(playerId, (this.damageBy.get(playerId) ?? 0) + dealt);
     if (this.targetSession === null) this.targetSession = sessionId;
     this.returning = false;
+    this.passiveUntilHit = false;
     if (!this.attack && push > 0) {
       const d = distance(from, this.state) || 1;
       this.push.x += ((this.state.x - from.x) / d) * push;
@@ -188,12 +208,32 @@ export class MonsterBrain {
         return;
       }
       const stopAt = Math.max(next.triggerRange * CHASE_STOP_FACTOR, this.def.bodyRadius + PLAYER.bodyRadius);
-      // ไล่ตรงเข้าหา ชนของแล้วไถลตามขอบ (ไม่มีการหาทางอ้อม)
-      if (d > stopAt) this.moveToward(host, p, Math.min(this.def.chaseSpeed * dt, d - stopAt), d);
       this.wanderTo = null;
+      if (d > stopAt) {
+        // ไล่ตรงเข้าหา ทางตรงตันแล้วเลี้ยงหลบ (ไม่หาเส้นทาง)
+        const step = Math.min(this.def.chaseSpeed * dt, d - stopAt);
+        const progress = this.moveToward(host, p, step, d, true);
+        // กติกาเดิม: ใน 1.2 วินาทีเข้าใกล้ได้รวมไม่ถึง 20% ของที่เดินได้ (เช่นติดลำธาร เลี้ยงไปมาไม่คืบ): เลิกไล่ เดินกลับบ้าน
+        // วัดรวมทั้งช่วง ไม่ใช่ทีละก้าว เพราะที่ริมน้ำสไลม์อาจเลี้ยงออกแล้วไถลกลับสลับกันไป
+        const w = this.chaseWindow;
+        w.ms += dt * 1000;
+        w.gained += progress;
+        w.expected += step;
+        if (w.ms >= STUCK_MS) {
+          const stuck = w.gained < w.expected * STUCK_PROGRESS;
+          this.chaseWindow = { ms: 0, gained: 0, expected: 0 };
+          if (stuck) {
+            this.giveUpChase();
+            return;
+          }
+        }
+      } else {
+        this.chaseWindow = { ms: 0, gained: 0, expected: 0 };
+      }
       this.setMode("chase");
       return;
     }
+    if (this.chaseWindow.ms > 0) this.chaseWindow = { ms: 0, gained: 0, expected: 0 };
 
     this.wander(host, dt);
   }
@@ -209,6 +249,8 @@ export class MonsterBrain {
       }
       this.returning = false;
     }
+    // เลิกไล่เพราะไปไม่ถึง: ไม่ไล่คนที่เคยตีซ้ำ (กันวนไล่-ติด-เลิกที่ริมน้ำ) จนกว่าจะโดนตีอีกครั้ง
+    if (this.passiveUntilHit) return undefined;
     if (this.targetSession !== null) {
       const p = host.targetablePlayer(this.targetSession);
       if (p && distance(this.state, p) <= this.def.loseInterestDistance) return [this.targetSession, p];
@@ -274,6 +316,7 @@ export class MonsterBrain {
     // ไกลบ้านเกินระยะเดินเล่น: เดินกลับ (ถ้าเพิ่งติดของกลางทาง รอให้หยุดพักครบก่อนลองใหม่)
     if (!this.wanderTo && now >= this.idleUntil && distance(this.home, this.state) > this.def.wanderRadius) {
       this.wanderTo = { ...this.home };
+      this.goingHome = true;
       this.stuckMs = 0;
     }
     if (this.wanderTo) {
@@ -284,7 +327,8 @@ export class MonsterBrain {
       }
       this.state.facing = angleTo(this.state, this.wanderTo);
       const step = Math.min(this.def.wanderSpeed * dt, d);
-      const progress = this.moveToward(host, this.wanderTo, step, d);
+      // เลี้ยงหลบเฉพาะตอนเดินกลับบ้าน · จุดเดินเล่นสุ่มที่ไปไม่ถึงก็แค่เลิก (ประหยัดการคำนวณ)
+      const progress = this.moveToward(host, this.wanderTo, step, d, this.goingHome);
       // ชนของแล้วไถลไม่ไปไหน (ติดมุม): เลิกเป้านี้ พักแล้วสุ่มใหม่ ไม่หาทางอ้อม
       this.stuckMs = progress < step * STUCK_PROGRESS ? this.stuckMs + dt * 1000 : 0;
       if (this.stuckMs >= STUCK_MS) {
@@ -302,6 +346,7 @@ export class MonsterBrain {
       const y = clamp(this.home.y + Math.sin(angle) * r, EDGE, w.height - EDGE);
       // จุดที่สุ่มได้ตกในต้นไม้ หิน หรือน้ำ: เลื่อนไปที่ว่างที่ใกล้ที่สุด
       this.wanderTo = nearestFree(w, x, y, this.def.bodyRadius);
+      this.goingHome = false;
       this.stuckMs = 0;
     }
     this.setMode("idle");
@@ -314,20 +359,66 @@ export class MonsterBrain {
     this.setMode("idle");
   }
 
-  /** เดินไปทาง to ไม่เกิน step คืนระยะที่เข้าใกล้ to ได้จริง (ชนของแล้วอาจได้น้อยหรือติดลบ) */
-  private moveToward(host: MonsterHost, to: Point, step: number, d: number): number {
+  /** ไล่แล้วไปไม่ถึง: เลิกไล่ เดินกลับบ้าน ไม่ไล่จนกว่าจะโดนตีอีกครั้ง (ดาเมจที่จำไว้ยังอยู่ ใช้แบ่ง EXP ตามเดิม) */
+  private giveUpChase() {
+    this.targetSession = null;
+    this.passiveUntilHit = true;
+    this.detour = 0;
+    this.wanderTo = { ...this.home };
+    this.goingHome = true;
+    this.stuckMs = 0;
+    this.setMode("wander");
+  }
+
+  /**
+   * เดินไปทาง to ไม่เกิน step คืนระยะที่เข้าใกล้ to ได้จริง (ชนของแล้วอาจได้น้อยหรือติดลบ)
+   * steer และทางตรงตัน (เข้าใกล้ได้ไม่ถึง STEER_OK ของก้าว): ลองหมุนทิศ ±30° ±60° ±90° ฝั่งเดิมก่อน ใช้ทิศแรกที่ขยับได้
+   * ไม่มีทิศไหนขยับได้: ใช้ผลทางตรง (ไถลตามขอบ) · ที่โล่งผลเท่าเดิมทุกประการ (ก้าวตรงคำนวณแบบเดิม)
+   */
+  private moveToward(host: MonsterHost, to: Point, step: number, d: number, steer: boolean): number {
     if (d <= 0) return 0;
     const k = Math.min(1, step / d);
-    this.moveBy(host, (to.x - this.state.x) * k, (to.y - this.state.y) * k);
+    const dx = (to.x - this.state.x) * k;
+    const dy = (to.y - this.state.y) * k;
+    const direct = this.tryMove(host, dx, dy);
+    if (!steer || d - distance(direct, to) >= step * STEER_OK) {
+      if (steer) this.detour = 0;
+      return this.commit(direct, to, d);
+    }
+    const len = Math.hypot(dx, dy);
+    const side = this.detour < 0 ? -1 : 1;
+    for (const s of [side, -side]) {
+      for (const a of STEER_ANGLES) {
+        const c = Math.cos(s * a);
+        const n = Math.sin(s * a);
+        const p = this.tryMove(host, dx * c - dy * n, dx * n + dy * c);
+        if (Math.hypot(p.x - this.state.x, p.y - this.state.y) >= len * STEER_OK) {
+          this.detour = s * a;
+          return this.commit(p, to, d);
+        }
+      }
+    }
+    this.detour = 0;
+    return this.commit(direct, to, d);
+  }
+
+  private commit(p: Point, to: Point, d: number): number {
+    this.state.x = p.x;
+    this.state.y = p.y;
     return d - distance(this.state, to);
   }
 
-  /** ขยับตัวแบบชนของกีดขวางแล้วไถลตามขอบ และไม่เข้าใกล้ขอบแมพเกิน EDGE */
-  private moveBy(host: MonsterHost, dx: number, dy: number) {
+  /** ผลการขยับ (ยังไม่ขยับจริง): ชนของกีดขวางแล้วไถลตามขอบ และไม่เข้าใกล้ขอบแมพเกิน EDGE */
+  private tryMove(host: MonsterHost, dx: number, dy: number): Point {
     const w = host.collision;
     const tx = clamp(this.state.x + dx, EDGE, w.width - EDGE);
     const ty = clamp(this.state.y + dy, EDGE, w.height - EDGE);
-    const p = moveBodyNoSink(w, this.state.x, this.state.y, tx - this.state.x, ty - this.state.y, this.def.bodyRadius);
+    return moveBodyNoSink(w, this.state.x, this.state.y, tx - this.state.x, ty - this.state.y, this.def.bodyRadius);
+  }
+
+  /** ขยับตัวจริง (แรงดันจากการโดนตี ไม่เลี้ยงหลบ) */
+  private moveBy(host: MonsterHost, dx: number, dy: number) {
+    const p = this.tryMove(host, dx, dy);
     this.state.x = p.x;
     this.state.y = p.y;
   }
