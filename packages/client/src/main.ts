@@ -2,14 +2,17 @@
 // ?fake=1   โหมดจำลอง ไม่ต้องเปิดเซิร์ฟเวอร์ (เฉพาะตอนพัฒนา) เพิ่ม &lag=150 เพื่อลองเน็ตช้า
 // ?slot=2   ใช้ตัวละครแยกในเบราว์เซอร์เดียวกัน ไว้ทดสอบสองคน
 // ?name=... ตั้งชื่อบนหัว
+// ?art=0   ใช้รูปทรงชั่วคราวแทนภาพจริง
 import Phaser from "phaser";
 import { FieldScene } from "./scenes/FieldScene.ts";
 import { createPlaceholderRenderer } from "./placeholder/index.ts";
+import { createArtRenderer, preloadArt } from "./art/index.ts";
 import { ColyseusLink, getPlayerKey, playerName, playerSlot } from "./net/connection.ts";
 import type { GameLink } from "./net/link.ts";
 
-// เมื่อเจ้าของอนุมัติภาพจริงแล้ว เปลี่ยนบรรทัดนี้เป็นตัวสร้างของ Codex ใน src/render/
-const createRenderer = createPlaceholderRenderer;
+// ภาพจริงที่เจ้าของอนุมัติอยู่ใน src/art/ · ?art=0 กลับไปใช้รูปทรงชั่วคราว (เทียบภาพ หรือเครื่องที่โหลดภาพใหญ่ไม่ไหว)
+const useArt = new URLSearchParams(location.search).get("art") !== "0";
+const createRenderer = useArt ? createArtRenderer : createPlaceholderRenderer;
 
 async function createLink(): Promise<GameLink> {
   const params = new URLSearchParams(location.search);
@@ -33,7 +36,7 @@ async function boot(): Promise<void> {
     scale: { mode: Phaser.Scale.RESIZE, width: 1280, height: 720 },
     // คลิกในเกมแล้วหน้าเว็บไม่เลื่อนหรือเลือกข้อความ
     input: { mouse: { preventDefaultDown: true } },
-    scene: [new FieldScene({ link, createRenderer })],
+    scene: [new FieldScene(useArt ? { link, createRenderer, preloadRenderer: preloadArt } : { link, createRenderer })],
   });
 }
 

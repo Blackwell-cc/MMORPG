@@ -49,6 +49,8 @@ import type {
 export interface FieldSceneDeps {
   link: GameLink;
   createRenderer: RendererFactory;
+  /** โหลดไฟล์ภาพของตัววาดก่อนเริ่มฉาก (ตัววาดภาพจริงใช้ ตัววาดชั่วคราวไม่ต้องมี) */
+  preloadRenderer?: (scene: Phaser.Scene) => void;
 }
 
 type KeyName = "W" | "A" | "S" | "D" | "Q" | "F" | "F9";
@@ -109,6 +111,7 @@ const CLICK_BUFFER_MS = 250;
 export class FieldScene extends Phaser.Scene {
   private readonly link: GameLink;
   private readonly createRenderer: RendererFactory;
+  private readonly preloadRenderer: ((scene: Phaser.Scene) => void) | undefined;
   private world!: WorldRenderer;
   private hud!: HudView;
   private keys!: Record<KeyName, Phaser.Input.Keyboard.Key>;
@@ -172,6 +175,11 @@ export class FieldScene extends Phaser.Scene {
     super("field");
     this.link = deps.link;
     this.createRenderer = deps.createRenderer;
+    this.preloadRenderer = deps.preloadRenderer;
+  }
+
+  preload(): void {
+    this.preloadRenderer?.(this);
   }
 
   create(): void {
