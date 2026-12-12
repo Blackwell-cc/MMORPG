@@ -16,19 +16,30 @@ import {
   type PickupFailReason,
   type PickupResult,
 } from "@upclass/shared";
+import { ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import type { PickupLedger } from "../persistence/types.ts";
 import { BAG_MAX_STACKS, DROP_SPACING, MAX_REQUEST_ID_LENGTH, STACK_MAX_QTY } from "./rules.ts";
 
 export interface LootOptions {
   maxBagStacks?: number;
-  maxStackQty?: number;
-  /** ของชนิดไหนรวมกองได้ ค่าเริ่มต้นรวมได้ทุกชนิด (วง 1 มีแต่วัตถุดิบ) ส่ง () => false เพื่อให้ 1 ครั้งที่เก็บ = 1 กองแบบตัวจำลอง */
+  /**
+   * จำนวนสูงสุดต่อกอง ค่าเริ่มต้นอ่าน maxStack ของแต่ละชนิดจากตารางของ (shared/data/items.ts)
+   * เช่นเหรียญ 999,999 เยลลี่ 99 ชนิดที่ไม่อยู่ในตารางใช้ STACK_MAX_QTY · ใส่ตัวเลขเพื่อใช้ค่าเดียวทุกชนิด (ทดสอบ)
+   */
+  maxStackQty?: number | ((itemTypeId: string) => number);
+  /** ของชนิดไหนรวมกองได้ ค่าเริ่มต้นรวมได้ทุกชนิด (วง 1 มีแต่วัตถุดิบและเหรียญ) ส่ง () => false เพื่อให้ 1 ครั้งที่เก็บ = 1 กองแบบตัวจำลอง */
   isStackable?: (itemTypeId: string) => boolean;
+}
+
+/** เพดานกองจากตารางของ */
+export function itemStackCap(itemTypeId: string): number {
+  return ITEM_TYPES[itemTypeId]?.maxStack ?? STACK_MAX_QTY;
 }
 
 export function createLootService(ledger: PickupLedger, options: LootOptions = {}): LootService {
   const maxBagStacks = options.maxBagStacks ?? BAG_MAX_STACKS;
-  const maxStackQty = options.maxStackQty ?? STACK_MAX_QTY;
+  const cap = options.maxStackQty;
+  const maxStackQty = typeof cap === "number" ? () => cap : (cap ?? itemStackCap);
   const isStackable = options.isStackable ?? (() => true);
 
   const drops = new Map<string, DropRecord>();
@@ -64,7 +75,7 @@ export function createLootService(ledger: PickupLedger, options: LootOptions = {
     try {
       result = await ledger.commitPickup(
         { requestId, playerId, dropId, itemTypeId: drop.itemTypeId, qty: drop.qty },
-        { maxBagStacks, maxStackQty, stackable: isStackable(drop.itemTypeId) },
+        { maxBagStacks, maxStackQty: maxStackQty(drop.itemTypeId), stackable: isStackable(drop.itemTypeId) },
       );
     } catch (err) {
       restore(drop); // บันทึกไม่สำเร็จ ของต้องกลับไปอยู่บนพื้น ไม่หาย
@@ -84,8 +95,9 @@ export function createLootService(ledger: PickupLedger, options: LootOptions = {
         if (typeof spec.itemTypeId !== "string" || spec.itemTypeId.length === 0) {
           throw new TypeError("itemTypeId ต้องเป็นข้อความที่ไม่ว่าง");
         }
-        if (!Number.isSafeInteger(spec.qty) || spec.qty < 1 || spec.qty > maxStackQty) {
-          throw new TypeError(`qty ต้องเป็นจำนวนเต็ม 1 ถึง ${maxStackQty}`);
+        const limit = maxStackQty(spec.itemTypeId);
+        if (!Number.isSafeInteger(spec.qty) || spec.qty < 1 || spec.qty > limit) {
+          throw new TypeError(`qty ของ ${spec.itemTypeId} ต้องเป็นจำนวนเต็ม 1 ถึง ${limit}`);
         }
       }
       return specs.map((spec, i) => {
