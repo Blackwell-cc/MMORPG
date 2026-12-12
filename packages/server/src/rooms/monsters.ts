@@ -9,6 +9,7 @@ import type { MonsterAttackStep, MonsterTypeDef } from "@upclass/shared/data/sli
 import { compileCollision, moveBody, nearestFree, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { angleTo, clamp, distance, type Point } from "@upclass/shared/rules/geometry.ts";
 import { randomBetween, type Rng } from "@upclass/shared/rules/random.ts";
+import { currentFieldRoomConfig, type GiveUpReset } from "./config.ts";
 import { MonsterState, type PlayerState } from "./state.ts";
 
 /** ระยะห่างจากขอบแมพที่มอนเดินได้ */
@@ -86,12 +87,18 @@ export class MonsterBrain {
   private chaseWindow = { ms: 0, gained: 0, expected: 0 };
   /** เลิกไล่เพราะไปไม่ถึงแล้ว: ไม่หาเป้าจนกว่าจะโดนตีอีกครั้ง (สไลม์ไม่เข้าตีก่อนอยู่แล้ว) */
   private passiveUntilHit = false;
+  /** ตัวเลือก ข: ไม่รับดาเมจถึงเวลานี้ (0 = ไม่มี) · หมดก่อนถ้ากลับเข้าเขตเดินเล่นรอบบ้าน */
+  private shieldUntil = 0;
 
   constructor(
     readonly id: string,
     readonly def: MonsterTypeDef,
     readonly home: Point,
     host: MonsterHost,
+    /** ตัวเลือก ข ของช่องโหว่ตีข้ามน้ำ · ค่าเริ่มอ่านจากค่าตั้งห้อง (ปิดอยู่) */
+    readonly giveUpReset: GiveUpReset | null = currentFieldRoomConfig().slimeGiveUpReset,
+    /** ลำธารที่ใช้ตัดสินว่าเป้าอยู่คนละฝั่งน้ำ (giveUpAcrossWater) · ตอนนี้มีสไลม์แค่ในทุ่งใบอ่อน */
+    readonly water: CollisionWorld = MEADOW_WATER,
   ) {
     this.state.id = id;
     this.state.typeId = def.typeId;
@@ -100,6 +107,11 @@ export class MonsterBrain {
 
   get alive(): boolean {
     return this.state.hp > 0 && this.state.mode !== "dead";
+  }
+
+  /** ตัวเลือก ข: กำลังเดินกลับหลังเลิกไล่ ไม่รับดาเมจ (ห้องตัดสินดาเมจเป็น 0) */
+  get shielded(): boolean {
+    return this.shieldUntil > 0;
   }
 
   private setMode(mode: MonsterMode) {
@@ -125,11 +137,14 @@ export class MonsterBrain {
     this.goingHome = false;
     this.chaseWindow = { ms: 0, gained: 0, expected: 0 };
     this.passiveUntilHit = false;
+    this.shieldUntil = 0;
     this.idleUntil = host.now + randomBetween(host.rng, this.def.idleMinMs, this.def.idleMaxMs);
   }
 
   /** ห้องเรียกหลังหัก HP แล้ว: จำดาเมจ หันไปหาคนตี และถอยตามแรงดัน */
   onDamaged(playerId: string, sessionId: string, dealt: number, from: Point, push: number) {
+    // ตัวเลือก ข: ระหว่างเดินกลับไม่รับดาเมจ ไม่จำคนตี ไม่หันไปไล่ ไม่ถอยตามแรงดัน
+    if (this.shielded) return;
     this.damageBy.set(playerId, (this.damageBy.get(playerId) ?? 0) + dealt);
     if (this.targetSession === null) this.targetSession = sessionId;
     this.returning = false;
@@ -191,6 +206,9 @@ export class MonsterBrain {
       return;
     }
 
+    if (this.shieldUntil > 0 && (now >= this.shieldUntil || distance(this.home, this.state) <= this.def.wanderRadius)) {
+      this.shieldUntil = 0;
+    }
     this.applyPush(host, dt);
     if (now < this.recoverUntil) {
       this.setMode("idle");
@@ -201,6 +219,10 @@ export class MonsterBrain {
     const next = this.nextAttack;
     if (target && next) {
       const [sessionId, p] = target;
+      if (this.giveUpReset?.giveUpAcrossWater && segmentHitsRects(this.water, this.state, p)) {
+        this.giveUpChase(host);
+        return;
+      }
       const d = distance(this.state, p);
       this.state.facing = angleTo(this.state, p);
       if (d <= next.triggerRange && now >= this.attackReadyAt) {
@@ -223,7 +245,7 @@ export class MonsterBrain {
           const stuck = w.gained < w.expected * STUCK_PROGRESS;
           this.chaseWindow = { ms: 0, gained: 0, expected: 0 };
           if (stuck) {
-            this.giveUpChase();
+            this.giveUpChase(host);
             return;
           }
         }
@@ -241,7 +263,10 @@ export class MonsterBrain {
   private pickTarget(host: MonsterHost): [string, PlayerState] | undefined {
     const awayFromHome = distance(this.home, this.state);
     // ไล่ไกลจากบ้านเกินระยะ: เลิกไล่และเดินกลับ ไม่หาเป้าใหม่จนกว่าจะถึงบ้าน (ถูกตีระหว่างทางแล้วไล่ใหม่ได้)
-    if (awayFromHome > this.def.leashRadius) this.returning = true;
+    if (awayFromHome > this.def.leashRadius) {
+      if (!this.returning) this.disengage(host);
+      this.returning = true;
+    }
     if (this.returning) {
       if (awayFromHome > this.def.wanderRadius) {
         this.targetSession = null;
@@ -359,8 +384,9 @@ export class MonsterBrain {
     this.setMode("idle");
   }
 
-  /** ไล่แล้วไปไม่ถึง: เลิกไล่ เดินกลับบ้าน ไม่ไล่จนกว่าจะโดนตีอีกครั้ง (ดาเมจที่จำไว้ยังอยู่ ใช้แบ่ง EXP ตามเดิม) */
-  private giveUpChase() {
+  /** ไล่แล้วไปไม่ถึง: เลิกไล่ เดินกลับบ้าน ไม่ไล่จนกว่าจะโดนตีอีกครั้ง (สวิตช์ ข ปิด: ดาเมจที่จำไว้ยังอยู่ ใช้แบ่ง EXP ตามเดิม · เปิด: ดู disengage) */
+  private giveUpChase(host: MonsterHost) {
+    this.disengage(host);
     this.targetSession = null;
     this.passiveUntilHit = true;
     this.detour = 0;
@@ -368,6 +394,19 @@ export class MonsterBrain {
     this.goingHome = true;
     this.stuckMs = 0;
     this.setMode("wander");
+  }
+
+  /**
+   * เลิกไล่ (ไล่ไม่ถึง หรือไกลบ้านเกิน leashRadius): ถ้าเปิดตัวเลือก ข เลือดเต็ม ล้างรายชื่อคนตี (ไม่มี EXP จากรอบนี้)
+   * และเริ่มช่วงไม่รับดาเมจระหว่างเดินกลับ · ปิดอยู่ไม่ทำอะไร (พฤติกรรมเดิม)
+   */
+  private disengage(host: MonsterHost) {
+    const rule = this.giveUpReset;
+    if (!rule) return;
+    this.state.hp = this.def.maxHp;
+    this.damageBy.clear();
+    this.targetSession = null;
+    this.shieldUntil = rule.shieldMaxMs > 0 ? host.now + rule.shieldMaxMs : 0;
   }
 
   /**
@@ -476,6 +515,40 @@ export const MEADOW_WATER: CollisionWorld = compileCollision({
   ...MEADOW_01,
   props: MEADOW_01.props.filter((p) => p.id.startsWith("stream-")),
 });
+
+/** เส้นตรง a→b ผ่านกล่องใดกล่องหนึ่งของโลกไหม (ตรวจกล่องเท่านั้น ลำธารเป็นกล่องทั้งหมด) */
+export function segmentHitsRects(world: CollisionWorld, a: Point, b: Point): boolean {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const minX = Math.min(a.x, b.x);
+  const maxX = Math.max(a.x, b.x);
+  const minY = Math.min(a.y, b.y);
+  const maxY = Math.max(a.y, b.y);
+  for (const r of world.rects) {
+    if (r.x1 < minX || r.x0 > maxX || r.y1 < minY || r.y0 > maxY) continue;
+    // ตัดด้วยแผ่นแกน x แล้วแกน y (slab) หาช่วง t ใน [0, 1] ที่อยู่ในกล่อง
+    let t0 = 0;
+    let t1 = 1;
+    if (dx === 0) {
+      if (a.x < r.x0 || a.x > r.x1) continue;
+    } else {
+      const u = (r.x0 - a.x) / dx;
+      const v = (r.x1 - a.x) / dx;
+      t0 = Math.max(t0, Math.min(u, v));
+      t1 = Math.min(t1, Math.max(u, v));
+    }
+    if (dy === 0) {
+      if (a.y < r.y0 || a.y > r.y1) continue;
+    } else {
+      const u = (r.y0 - a.y) / dy;
+      const v = (r.y1 - a.y) / dy;
+      t0 = Math.max(t0, Math.min(u, v));
+      t1 = Math.min(t1, Math.max(u, v));
+    }
+    if (t0 <= t1) return true;
+  }
+  return false;
+}
 
 /** ระยะจากจุดถึงขอบของกีดขวางที่ใกล้สุดในโลก (วงกลมหรือกล่อง) · อยู่ข้างในได้ 0 · ไม่มีของได้ Infinity */
 export function distanceToObstacles(world: CollisionWorld, x: number, y: number): number {

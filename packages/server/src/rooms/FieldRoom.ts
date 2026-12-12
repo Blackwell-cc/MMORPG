@@ -545,7 +545,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       criticalChance: WARRIOR_COMBAT.criticalChance,
       criticalMultiplier: WARRIOR_COMBAT.criticalMultiplier,
     });
-    const dealt = Math.min(roll.damage, m.state.hp);
+    const dealt = m.shielded ? 0 : Math.min(roll.damage, m.state.hp); // ทีม ก: ตัวเลือก ข (ปิดอยู่ shielded เป็น false เสมอ)
     m.state.hp -= dealt;
     m.onDamaged(rt.playerId, rt.sessionId, dealt, rt.state, h.beat.push);
     const killed = m.state.hp <= 0;

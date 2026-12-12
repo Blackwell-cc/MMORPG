@@ -7,6 +7,22 @@ import { FIELD_SLIME_COUNT } from "@upclass/shared/data/slime.ts";
 import { compileCollision, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import type { Point } from "@upclass/shared/rules/geometry.ts";
 
+/**
+ * ตัวเลือก ข ของช่องโหว่ตีข้ามน้ำ (รอเจ้าของตัดสิน · ค่าเริ่มปิด เกมจริงไม่เปลี่ยน)
+ * สไลม์เลิกไล่ (ไล่ไม่ถึงเพราะติดของ หรือไกลบ้านเกิน leashRadius) → เลือดเต็ม ล้างรายชื่อคนตี (รอบนั้นไม่มี EXP)
+ * และไม่รับดาเมจระหว่างเดินกลับ จนกลับเข้าเขตเดินเล่นรอบบ้าน (wanderRadius) หรือครบ shieldMaxMs อย่างใดอย่างหนึ่งก่อน
+ */
+export interface GiveUpReset {
+  /** ไม่รับดาเมจนานสุดเท่านี้หลังเลิกไล่ (มิลลิวินาที) กันกรณีเดินกลับบ้านไม่ถึง · 0 = ไม่มีช่วงนี้ เลือดเต็มอย่างเดียว */
+  shieldMaxMs: number;
+  /**
+   * ส่วนเสริม (ไม่อยู่ในข้อเสนอ ข เดิม): เป้าอยู่คนละฝั่งลำธาร (เส้นตรงจากสไลม์ถึงเป้าผ่านน้ำ) → เลิกไล่ทันที ไม่รอติด 1.2 วินาที
+   * ข อย่างเดียวยังฆ่าข้ามน้ำได้: แรงดันจากดาบกวาดทำให้เดินกลับเข้าริมน้ำนับเป็น "คืบหน้า" สไลม์จึงยังไม่เลิกไล่ก่อนโดนครั้งที่ 2
+   * และสไลม์ที่ถูกล่อมาริมน้ำยังไล่อยู่ (เลือดเหลือจากครั้งแรก) ตอนเข้าระยะดาบกวาดจากอีกฝั่ง
+   */
+  giveUpAcrossWater: boolean;
+}
+
 /** นาฬิกาที่ทดสอบเดินเวลาเอง ใช้คู่กับ FieldRoom.advance() */
 export interface ManualClock {
   t: number;
@@ -30,6 +46,8 @@ export interface FieldRoomConfig {
    * ค่าเริ่มคือผังทุ่งใบอ่อน 1 · ทดสอบที่พึ่งตำแหน่งตายตัวใช้ emptyCollisionWorld()
    */
   collision: CollisionWorld;
+  /** ตัวเลือก ข (ดู GiveUpReset) · null = ปิด */
+  slimeGiveUpReset: GiveUpReset | null;
 }
 
 /** ผังแมพแรกแปลงครั้งเดียว ผังไม่เปลี่ยนระหว่างเซิร์ฟเวอร์ทำงาน */
@@ -44,6 +62,8 @@ function defaults(): FieldRoomConfig {
     playerSpawnJitter: 100,
     reconnectWindowSeconds: RECONNECT_WINDOW_SECONDS,
     collision: meadowCollision,
+    // สวิตช์ตัวเลือก ข: ปิดอยู่ · เปิดโดยแก้บรรทัดนี้เป็น { shieldMaxMs: <ตัวเลขที่เจ้าของเลือก>, giveUpAcrossWater: true }
+    slimeGiveUpReset: null,
   };
 }
 
