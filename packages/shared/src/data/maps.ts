@@ -10,6 +10,7 @@ import {
   MEADOW_V64_MAP,
   MEADOW_V64_PLACEMENTS,
 } from "./meadow-v64.generated.ts";
+import { TOWN_01, TOWN_01_DEFS } from "./town-01.ts";
 
 /** ขอบชน 1 ชิ้น วัดจากจุดยึด · กล่องเป็นแนวตรงตามแกน (ไม่หมุน) จุด (dx, dy) คือกลางกล่อง */
 export type ColliderShape =
@@ -74,8 +75,8 @@ export interface MapLink {
   to: string | null;
 }
 
-/** ชนิดของประกอบทั้งหมดที่ผังใช้ได้ ตอนนี้มีชุดเดียวคือของทุ่งใบอ่อน v64 */
-export const PROP_DEFS: Readonly<Record<string, PropDef>> = MEADOW_V64_DEFS;
+/** ชนิดของประกอบทั้งหมดที่ผังใช้ได้: ของทุ่งใบอ่อน v64 และขอบชนลานกิลด์ (ชื่อขึ้นต้น town.) */
+export const PROP_DEFS: Readonly<Record<string, PropDef>> = { ...MEADOW_V64_DEFS, ...TOWN_01_DEFS };
 
 /**
  * ทุ่งใบอ่อน 1 · ผังเต็มพื้นที่ v64 (สถานะภาพ: proposal รอเจ้าของตรวจรับ)
@@ -94,4 +95,6 @@ export const MEADOW_01: MapLayout = {
   ],
 };
 
-export const MAP_LAYOUTS: Readonly<Record<string, MapLayout>> = { [MEADOW_01.id]: MEADOW_01 };
+export { TOWN_01, TOWN_01_SPOTS } from "./town-01.ts";
+
+export const MAP_LAYOUTS: Readonly<Record<string, MapLayout>> = { [MEADOW_01.id]: MEADOW_01, [TOWN_01.id]: TOWN_01 };

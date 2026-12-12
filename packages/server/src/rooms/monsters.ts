@@ -1,7 +1,8 @@
 // สมองของมอน: เดินเล่น ไล่ผู้เล่น โจมตีตามวงท่า (ชน หรือทุบมีวงเตือน) ตาย และเกิดใหม่ · เจ้าของไฟล์: ลูกทีม ก
 // เซิร์ฟเวอร์เป็นผู้ตัดสินทั้งหมด ตัวเลขอยู่ใน @upclass/shared/data/slime.ts (ค่าทดลอง)
 
-import { FIRST_MAP, type ActionEvent, type AreaShape, type MonsterMode } from "@upclass/shared";
+import type { ActionEvent, AreaShape, MonsterMode } from "@upclass/shared";
+import { MEADOW_01 } from "@upclass/shared/data/maps.ts";
 import type { MoveDef } from "@upclass/shared/data/moves.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import type { MonsterAttackStep, MonsterTypeDef } from "@upclass/shared/data/slime.ts";
@@ -326,7 +327,7 @@ export class MonsterBrain {
     const w = host.collision;
     const tx = clamp(this.state.x + dx, EDGE, w.width - EDGE);
     const ty = clamp(this.state.y + dy, EDGE, w.height - EDGE);
-    const p = moveBody(w, this.state.x, this.state.y, tx - this.state.x, ty - this.state.y, this.def.bodyRadius);
+    const p = moveBodyNoSink(w, this.state.x, this.state.y, tx - this.state.x, ty - this.state.y, this.def.bodyRadius);
     this.state.x = p.x;
     this.state.y = p.y;
   }
@@ -347,26 +348,76 @@ export class MonsterBrain {
   }
 }
 
-/** วางจุดเกิดมอนทั่วแมพ ไม่ใกล้จุดเกิดผู้เล่นเกินไป ตาราง 4×3 ช่อง เว้นสองช่องกลางแมพ */
-export function layoutSpawns(count: number, rng: Rng): Point[] {
+/**
+ * (เดิมลูกทีม ก ทำไว้ในไฟล์นี้) ตอนนี้ moveBody ของ shared ไม่ยอมจบในของกีดขวางแล้ว เครื่องผู้เล่นทายผลตรงกัน
+ * ชื่อนี้คงไว้ให้โค้ดเดิมเรียกได้
+ */
+export const moveBodyNoSink = moveBody;
+
+export interface HuntZone {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+/**
+ * เขตล่าแรกของทุ่งใบอ่อน: ขนาดเท่าแมพเก่า 2400 × 1600 วางให้กลางตรงจุดเกิด
+ * บนผัง v64 คือ x 2640–5040, y 1360–2960 (ลำธารผ่านฝั่งตะวันออก มีสะพานกลาง 4500,2304)
+ * ความหนาแน่นมอนทั่วแมพยังรอเจ้าของตัดสิน ตอนนี้สไลม์ทุกตัวอยู่ในเขตนี้
+ */
+export const HUNT_ZONE: HuntZone = {
+  x0: MEADOW_01.spawn.x - 1200,
+  y0: MEADOW_01.spawn.y - 800,
+  x1: MEADOW_01.spawn.x + 1200,
+  y1: MEADOW_01.spawn.y + 800,
+};
+
+/** บ้านมอนห่างจุดเกิดผู้เล่นอย่างน้อยเท่านี้: ลานจุดเกิด + ระยะเดินเล่น + ตัว (เดินเล่นสุดทางแล้วไม่เข้าลานจุดเกิด) */
+export function minHomeDistance(def: MonsterTypeDef, clearRadius = MEADOW_01.spawn.clearRadius): number {
+  return clearRadius + def.wanderRadius + def.bodyRadius;
+}
+
+/**
+ * วางบ้านมอนในเขตล่า: ตาราง 4 × 3 ช่อง เว้นสองช่องกลาง (รอบจุดเกิด) สุ่มเลื่อนในช่องด้วยตัวสุ่มของห้อง
+ * ทุกจุดผ่าน nearestFree (ไม่ทับต้นไม้ หิน น้ำ) และห่างจุดเกิดอย่างน้อย minHomeDistance
+ */
+export function layoutSpawns(
+  count: number,
+  rng: Rng,
+  world: CollisionWorld,
+  def: MonsterTypeDef,
+  zone: HuntZone = HUNT_ZONE,
+  spawn: Point & { clearRadius: number } = MEADOW_01.spawn,
+): Point[] {
   const cols = 4;
   const rows = 3;
-  const cw = FIRST_MAP.width / cols;
-  const ch = FIRST_MAP.height / rows;
+  const cw = (zone.x1 - zone.x0) / cols;
+  const ch = (zone.y1 - zone.y0) / rows;
   const cells: Point[] = [];
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       if (r === 1 && (c === 1 || c === 2)) continue;
-      cells.push({ x: (c + 0.5) * cw, y: (r + 0.5) * ch });
+      cells.push({ x: zone.x0 + (c + 0.5) * cw, y: zone.y0 + (r + 0.5) * ch });
     }
   }
+  const minD = minHomeDistance(def, spawn.clearRadius);
+  const pad = def.bodyRadius;
   const out: Point[] = [];
   for (let i = 0; i < count; i++) {
     const cell = cells[i % cells.length]!;
-    out.push({
-      x: clamp(cell.x + randomBetween(rng, -100, 100), 120, FIRST_MAP.width - 120),
-      y: clamp(cell.y + randomBetween(rng, -80, 80), 120, FIRST_MAP.height - 120),
-    });
+    let x = clamp(cell.x + randomBetween(rng, -100, 100), zone.x0 + pad, zone.x1 - pad);
+    let y = clamp(cell.y + randomBetween(rng, -80, 80), zone.y0 + pad, zone.y1 - pad);
+    let home = nearestFree(world, x, y, def.bodyRadius);
+    // ที่ว่างที่ใกล้สุดอาจเลื่อนเข้าใกล้จุดเกิด: ดันออกตามแนวรัศมีแล้วหาที่ว่างใหม่
+    const d = distance(home, spawn);
+    if (d < minD) {
+      const a = d > 1e-6 ? Math.atan2(home.y - spawn.y, home.x - spawn.x) : 0;
+      x = spawn.x + Math.cos(a) * (minD + 16);
+      y = spawn.y + Math.sin(a) * (minD + 16);
+      home = nearestFree(world, x, y, def.bodyRadius);
+    }
+    out.push(home);
   }
   return out;
 }

@@ -1,17 +1,19 @@
-// ทดสอบการชนของแมพในห้อง: ผู้เล่นเดินชนแล้วหยุดหรือไถล มอนไม่จบในของกีดขวาง จุดเกิดไม่ทับของ · เจ้าของไฟล์: ลูกทีม ก
+// ทดสอบการชนของแมพในห้อง: ผู้เล่นเดินชนแล้วหยุดหรือไถล มอนไม่จบในของกีดขวาง จุดเกิดไม่ทับของ ข้ามสะพาน · เจ้าของไฟล์: ลูกทีม ก
 import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { boot, type ColyseusTestServer } from "@colyseus/testing";
 import { C2S, ROOM_FIELD } from "@upclass/shared";
 import { MEADOW_01 } from "@upclass/shared/data/maps.ts";
+import { MEADOW_V64_CROSSINGS } from "@upclass/shared/data/meadow-v64.generated.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import { SLIME_LEAF } from "@upclass/shared/data/slime.ts";
-import { compileCollision, isBlocked, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
+import { compileCollision, isBlocked, moveBody, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { createRng } from "@upclass/shared/rules/random.ts";
 import { createServer } from "../../src/app.ts";
 import { createMemoryServices } from "../../src/testing/memory-services.ts";
 import { configureFieldRoom, resetFieldRoomConfig, type ManualClock } from "../../src/rooms/config.ts";
 import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
+import { HUNT_ZONE, minHomeDistance, moveBodyNoSink } from "../../src/rooms/monsters.ts";
 import { join, makeRoom, newRequestId, sendAndWait, type TestPlayer } from "./helpers.ts";
 
 let colyseus: ColyseusTestServer;
@@ -105,6 +107,124 @@ test("สไลม์ถูกดาบกวาดดันไปทางต�
   assert.ok(maxX <= 1150 - 30 - r + EPS, `ถอยได้ไม่เกินขอบต้นไม้ x สูงสุด ${maxX.toFixed(2)}`);
 });
 
+/**
+ * ช่องที่ผู้เล่นเดินถึงจากจุดเกิดบนผังจริง (ตาราง 16 พิกเซล เดิน 4 ทิศ) ในกรอบเขตล่าขยายออก 300
+ * ใช้ตรวจว่าบ้านสไลม์ไม่ได้อยู่ในที่ปิดล้อม
+ */
+function reachableFromSpawn(): (x: number, y: number) => boolean {
+  const R = PLAYER.bodyRadius;
+  const G = 16;
+  const x0 = HUNT_ZONE.x0 - 300;
+  const y0 = HUNT_ZONE.y0 - 300;
+  const cols = Math.ceil((HUNT_ZONE.x1 + 300 - x0) / G);
+  const rows = Math.ceil((HUNT_ZONE.y1 + 300 - y0) / G);
+  const seen = new Uint8Array(cols * rows);
+  const free = (c: number, r: number) => !isBlocked(MEADOW, x0 + c * G, y0 + r * G, R);
+  const sc = Math.round((MEADOW_01.spawn.x - x0) / G);
+  const sr = Math.round((MEADOW_01.spawn.y - y0) / G);
+  const queue = [sc + sr * cols];
+  seen[queue[0]!] = 1;
+  while (queue.length) {
+    const i = queue.pop()!;
+    const c = i % cols;
+    const r = (i - c) / cols;
+    for (const [nc, nr] of [[c + 1, r], [c - 1, r], [c, r + 1], [c, r - 1]] as const) {
+      if (nc < 0 || nr < 0 || nc >= cols || nr >= rows) continue;
+      const j = nc + nr * cols;
+      if (seen[j] || !free(nc, nr)) continue;
+      seen[j] = 1;
+      queue.push(j);
+    }
+  }
+  return (x, y) => {
+    for (let dc = -2; dc <= 2; dc++)
+      for (let dr = -2; dr <= 2; dr++) {
+        const c = Math.round((x - x0) / G) + dc;
+        const r = Math.round((y - y0) / G) + dr;
+        if (c >= 0 && r >= 0 && c < cols && r < rows && seen[c + r * cols]) return true;
+      }
+    return false;
+  };
+}
+
+test("ผังแมพจริง: บ้านสไลม์ 9 ตัวอยู่ในเขตล่ากลางแมพ ห่างจุดเกิด เดินถึงได้ และสุ่มด้วยตัวสุ่มของห้องได้ผลเดิม", async () => {
+  const homesOf = async (seed: number) => {
+    configureFieldRoom({ manualClock: { t: 1_000_000 }, random: createRng(seed) });
+    const room = (await colyseus.createRoom(ROOM_FIELD, {})) as unknown as FieldRoom;
+    return [...room.state.monsters.keys()].map((id) => room.monster(id)!.home);
+  };
+  const homes = await homesOf(7);
+  assert.equal(homes.length, 9, "จำนวนเท่าเดิม 9 ตัว");
+  assert.deepEqual(await homesOf(7), homes, "ตัวสุ่มเดิม บ้านเดิมทุกครั้ง");
+  assert.notDeepEqual(await homesOf(8), homes, "ตัวสุ่มต่างกัน บ้านต่างกัน");
+  const reachable = reachableFromSpawn();
+  const s = MEADOW_01.spawn;
+  for (const [i, h] of homes.entries()) {
+    const at = `slime-${i + 1} (${h.x.toFixed(0)}, ${h.y.toFixed(0)})`;
+    assert.ok(h.x >= HUNT_ZONE.x0 && h.x <= HUNT_ZONE.x1 && h.y >= HUNT_ZONE.y0 && h.y <= HUNT_ZONE.y1, `${at} อยู่ในเขต x 2640–5040 y 1360–2960`);
+    assert.ok(Math.hypot(h.x - s.x, h.y - s.y) >= minHomeDistance(SLIME_LEAF), `${at} ห่างจุดเกิดเกิน ${minHomeDistance(SLIME_LEAF)}`);
+    assert.ok(!overlaps(MEADOW, h.x, h.y, SLIME_LEAF.bodyRadius), `${at} ไม่ทับของ`);
+    assert.ok(reachable(h.x, h.y), `${at} ผู้เล่นเดินจากจุดเกิดไปถึงได้`);
+  }
+  assert.deepEqual([HUNT_ZONE.x0, HUNT_ZONE.y0, HUNT_ZONE.x1, HUNT_ZONE.y1], [2640, 1360, 5040, 2960]);
+});
+
+test("ช่องแคบกว่าตัวระหว่างของ 2 ชิ้น: เดินดันเข้าไปแล้วไม่จมในของ (ตัวอย่างหน้าประตูเมือง และทุกคู่ในผัง v64)", () => {
+  // ตัวอย่างที่ทำให้สไลม์จมในผังเดิม: ป้ายทาง (6770,702) r21 กับดอกไม้ (6820,652) r9 ห่างกัน 70.7 แต่สไลม์ต้องการ 74
+  const r = SLIME_LEAF.bodyRadius;
+  const to = { x: 6809.633974967608, y: 683.8583573960171 };
+  let p = { x: 6791.699505293798, y: 664.6523515357514 };
+  for (let i = 0; i < 40; i++) {
+    const d = Math.hypot(to.x - p.x, to.y - p.y);
+    p = moveBodyNoSink(MEADOW, p.x, p.y, ((to.x - p.x) / d) * 1.5, ((to.y - p.y) / d) * 1.5, r);
+    assert.ok(!overlaps(MEADOW, p.x, p.y, r), `ก้าว ${i} ไม่จม (${p.x.toFixed(3)}, ${p.y.toFixed(3)})`);
+  }
+
+  // ทุกคู่วงกลมที่ช่องแคบกว่าตัว: เดินตั้งฉากเข้าหาช่องจากทั้งสองฝั่ง
+  let pairs = 0;
+  let pushes = 0;
+  for (const body of [PLAYER.bodyRadius, SLIME_LEAF.bodyRadius]) {
+    const cs = MEADOW.circles;
+    for (let i = 0; i < cs.length; i++)
+      for (let j = i + 1; j < cs.length; j++) {
+        const a = cs[i]!;
+        const b = cs[j]!;
+        const d = Math.hypot(b.x - a.x, b.y - a.y);
+        if (d <= a.r + b.r || d >= a.r + b.r + 2 * body) continue;
+        pairs++;
+        const ux = (b.x - a.x) / d;
+        const uy = (b.y - a.y) / d;
+        const along = a.r + (d - a.r - b.r) / 2;
+        const mx = a.x + ux * along;
+        const my = a.y + uy * along;
+        for (const side of [1, -1]) {
+          let q = { x: mx - uy * side * (body + 40), y: my + ux * side * (body + 40) };
+          if (isBlocked(MEADOW, q.x, q.y, body)) continue;
+          pushes++;
+          for (let k = 0; k < 12; k++) {
+            q = moveBodyNoSink(MEADOW, q.x, q.y, uy * side * 8, -ux * side * 8, body);
+            assert.ok(!overlaps(MEADOW, q.x, q.y, body), `r${body} ดันเข้าช่อง (${mx.toFixed(0)}, ${my.toFixed(0)}) ไม่จม`);
+          }
+        }
+      }
+  }
+  assert.ok(pairs > 100 && pushes > 100, `ตรวจ ${pairs} คู่ ดัน ${pushes} ครั้ง`);
+});
+
+test("เดินในที่โล่ง moveBodyNoSink ให้ผลเท่า moveBody ทุกประการ", () => {
+  const rng = createRng(11);
+  for (let i = 0; i < 400; i++) {
+    const x = HUNT_ZONE.x0 + rng() * 2400;
+    const y = HUNT_ZONE.y0 + rng() * 1600;
+    if (isBlocked(MEADOW, x, y, 16)) continue;
+    const dx = (rng() - 0.5) * 30;
+    const dy = (rng() - 0.5) * 30;
+    const a = moveBody(MEADOW, x, y, dx, dy, 16);
+    const b = moveBodyNoSink(MEADOW, x, y, dx, dy, 16);
+    if (!isBlocked(MEADOW, a.x, a.y, 16)) assert.deepEqual(b, a, `(${x.toFixed(0)}, ${y.toFixed(0)}) ต่างจาก moveBody`);
+  }
+});
+
 test("ผังแมพจริง: สไลม์ 9 ตัวเดินเล่น 10 นาทีไม่จบในของกีดขวาง และจุดเกิดทุกตัวว่าง", async () => {
   const clock: ManualClock = { t: 1_000_000 };
   configureFieldRoom({ manualClock: clock, random: createRng(7) }); // ไม่ใส่ collision = ผังทุ่งใบอ่อน 1
@@ -160,5 +280,82 @@ test("ผังแมพจริง: ผู้เล่นที่เข้า
     const p = await join(colyseus, room, `key-meadow-spawn-${i}`, `P${i}`);
     const s = room.state.players.get(p.sessionId)!;
     assert.ok(!overlaps(MEADOW, s.x, s.y, PLAYER.bodyRadius), `ผู้เล่น ${i} ไม่ทับของ (${s.x.toFixed(0)}, ${s.y.toFixed(0)})`);
+  }
+});
+
+test("ผังแมพจริง: สไลม์ที่บ้านกระจายทั่วแมพ (ตำแหน่งเดิมก่อนย้ายเขตล่า รวมหน้าประตูเมือง) เดินเล่น 10 นาทีไม่จม", async () => {
+  // บ้านเดิมจาก layoutSpawns รุ่นก่อน (ตัวสุ่ม 7) ใช้ต่อเป็นสนามทดสอบพื้นที่หลากหลาย: ถ้ำ ประตูเมือง ค่าย บ่อน้ำ
+  const oldHomes = [
+    { x: 866.2, y: 681.7 },
+    { x: 3007.4, y: 751.8 },
+    { x: 4793.0, y: 716.2 },
+    { x: 6713.2, y: 678.4 },
+    { x: 970.7, y: 2196.8 },
+    { x: 6671.6, y: 2105.0 },
+    { x: 1012.8, y: 3602.9 },
+    { x: 2819.4, y: 3578.9 },
+    { x: 4758.6, y: 3605.6 },
+  ];
+  configureFieldRoom({ manualClock: { t: 1_000_000 }, random: createRng(7), slimeSpawns: oldHomes });
+  const room = (await colyseus.createRoom(ROOM_FIELD, {})) as unknown as FieldRoom;
+  const r = SLIME_LEAF.bodyRadius;
+  const brains = [...room.state.monsters.keys()].map((id) => room.monster(id)!);
+  for (let t = 0; t < 600_000; t += 250) {
+    room.advance(250);
+    for (const b of brains) {
+      const m = b.state;
+      assert.ok(!overlaps(MEADOW, m.x, m.y, r), `${b.id} ไม่อยู่ในของกีดขวางที่ ${t} ms (${m.x.toFixed(1)}, ${m.y.toFixed(1)})`);
+    }
+  }
+});
+
+test("ผังแมพจริง: ผู้เล่นเดินข้ามสะพานทั้ง 3 แห่งไปและกลับ และเดินตรงข้ามน้ำนอกสะพานไม่ได้", async () => {
+  const [cx0, cy0] = MEADOW_V64_CROSSINGS[0]!;
+  configureFieldRoom({
+    manualClock: { t: 1_000_000 },
+    random: createRng(5),
+    slimeCount: 0,
+    playerSpawn: { x: cx0 - 300, y: cy0 },
+    playerSpawnJitter: 0,
+  });
+  const room = (await colyseus.createRoom(ROOM_FIELD, {})) as unknown as FieldRoom;
+  const a = await join(colyseus, room, "key-bridges", "A");
+  const me = room.state.players.get(a.sessionId)!;
+  const R = PLAYER.bodyRadius;
+  let seq = 0;
+
+  /** กดเดินตามแกน x จนผ่าน tx หรือครบ maxTicks แล้วปล่อย · คืนระยะ y ที่ห่างแนวเดินมากสุด */
+  const walkX = async (tx: number, maxTicks = 120) => {
+    const dir = Math.sign(tx - me.x);
+    const y0 = me.y;
+    let drift = 0;
+    await walk(room, a, ++seq, dir, 0);
+    for (let i = 0; i < maxTicks && dir * (tx - me.x) > 0; i++) {
+      room.advance(50);
+      drift = Math.max(drift, Math.abs(me.y - y0));
+      assert.ok(!overlaps(MEADOW, me.x, me.y, R), `ไม่ซ้อนของ (${me.x.toFixed(1)}, ${me.y.toFixed(1)})`);
+    }
+    await walk(room, a, ++seq, 0, 0);
+    return drift;
+  };
+
+  for (const [cx, cy] of MEADOW_V64_CROSSINGS) {
+    const west = cx - 300;
+    const east = cx + 300;
+    me.x = west;
+    me.y = cy;
+    const there = await walkX(east);
+    assert.ok(me.x >= east && me.x < east + 12, `ข้ามสะพาน (${cx},${cy}) ไปตะวันออกถึง x=${me.x.toFixed(0)}`);
+    assert.ok(there < 40, `เดินบนพื้นสะพาน ไม่ถูกดันออกนอกแนว (${there.toFixed(1)})`);
+    const back = await walkX(west);
+    assert.ok(me.x <= west && me.x > west - 12, `ข้ามกลับตะวันตกถึง x=${me.x.toFixed(0)}`);
+    assert.ok(back < 40);
+
+    // ห่างสะพานลงไป 260 เดินตรงไปตะวันออกนาน 6 วินาที (ไกลพอข้ามได้ถ้าไม่มีน้ำ) ต้องติดน้ำ
+    me.x = west;
+    me.y = cy + 260;
+    assert.ok(!overlaps(MEADOW, me.x, me.y, R), "จุดเริ่มนอกสะพานยืนได้");
+    await walkX(east);
+    assert.ok(me.x < east - 100, `ข้ามน้ำนอกสะพาน (${cx},${cy + 260}) ไม่ได้ หยุดที่ x=${me.x.toFixed(0)}`);
   }
 });
