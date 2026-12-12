@@ -1,0 +1,28 @@
+{
+  "id": "warrior-hold",
+  "file": "hold.png",
+  "cell": [
+    424,
+    512
+  ],
+  "layout": "row",
+  "frames": 1,
+  "anchor": [
+    212,
+    460
+  ],
+  "worldHeight": 144,
+  "faces": "right",
+  "frameMs": [
+    0
+  ],
+  "loopFrom": 0,
+  "keys": {
+    "startMs": 0,
+    "holdUntilRespawn": true
+  },
+  "shadow": "../warrior-v8/shadow.png",
+  "source": "OpenAI ImageGen from the project Warrior v8 idle at 233379a, aligned and packed in previews/field-v63/pack.mjs. Standing endpoints reuse idle.png.",
+  "status": "proposal",
+  "rights": "Original project work for Blackwell-cc/MMORPG. Owner review pending. No third-party art pack."
+}

@@ -1,0 +1,1559 @@
+{
+  "id": "meadow-01",
+  "worldSize": [
+    2400,
+    1600
+  ],
+  "status": "proposal",
+  "worldUnits": "px",
+  "source": "Original project art. OpenAI ImageGen using project woodland ground as reference, authored layout and Canvas detailing by Codex. For Blackwell-cc/MMORPG, owner review pending.",
+  "rights": "Original project assets. No external asset library.",
+  "placement": "meadow-01.layout.json",
+  "tiles": [
+    {
+      "id": "ground-0-0",
+      "file": "ground-0-0.png",
+      "x": 0,
+      "y": 0,
+      "cell": [
+        1600,
+        1600
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldHeight": 800,
+      "worldWidth": 800,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Original project art. OpenAI ImageGen using project woodland ground as reference, authored layout and Canvas detailing by Codex. For Blackwell-cc/MMORPG, owner review pending."
+    },
+    {
+      "id": "ground-1-0",
+      "file": "ground-1-0.png",
+      "x": 800,
+      "y": 0,
+      "cell": [
+        1600,
+        1600
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldHeight": 800,
+      "worldWidth": 800,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Original project art. OpenAI ImageGen using project woodland ground as reference, authored layout and Canvas detailing by Codex. For Blackwell-cc/MMORPG, owner review pending."
+    },
+    {
+      "id": "ground-2-0",
+      "file": "ground-2-0.png",
+      "x": 1600,
+      "y": 0,
+      "cell": [
+        1600,
+        1600
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldHeight": 800,
+      "worldWidth": 800,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Original project art. OpenAI ImageGen using project woodland ground as reference, authored layout and Canvas detailing by Codex. For Blackwell-cc/MMORPG, owner review pending."
+    },
+    {
+      "id": "ground-0-1",
+      "file": "ground-0-1.png",
+      "x": 0,
+      "y": 800,
+      "cell": [
+        1600,
+        1600
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldHeight": 800,
+      "worldWidth": 800,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Original project art. OpenAI ImageGen using project woodland ground as reference, authored layout and Canvas detailing by Codex. For Blackwell-cc/MMORPG, owner review pending."
+    },
+    {
+      "id": "ground-1-1",
+      "file": "ground-1-1.png",
+      "x": 800,
+      "y": 800,
+      "cell": [
+        1600,
+        1600
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldHeight": 800,
+      "worldWidth": 800,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Original project art. OpenAI ImageGen using project woodland ground as reference, authored layout and Canvas detailing by Codex. For Blackwell-cc/MMORPG, owner review pending."
+    },
+    {
+      "id": "ground-2-1",
+      "file": "ground-2-1.png",
+      "x": 1600,
+      "y": 800,
+      "cell": [
+        1600,
+        1600
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldHeight": 800,
+      "worldWidth": 800,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Original project art. OpenAI ImageGen using project woodland ground as reference, authored layout and Canvas detailing by Codex. For Blackwell-cc/MMORPG, owner review pending."
+    }
+  ],
+  "sprites": {
+    "oak": {
+      "id": "oak",
+      "file": "oak.png",
+      "cell": [
+        418,
+        410
+      ],
+      "anchor": [
+        209,
+        373
+      ],
+      "worldHeight": 316,
+      "worldWidth": 322.1658536585366,
+      "collision": [
+        {
+          "shape": "circle",
+          "x": 0,
+          "y": 0,
+          "radius": 32
+        }
+      ],
+      "layer": "depth",
+      "shadow": [
+        145,
+        44
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Original project art. OpenAI ImageGen using project woodland ground as reference, authored layout and Canvas detailing by Codex. For Blackwell-cc/MMORPG, owner review pending."
+    },
+    "spruce": {
+      "id": "spruce",
+      "file": "spruce.png",
+      "cell": [
+        319,
+        389
+      ],
+      "anchor": [
+        160,
+        356
+      ],
+      "worldHeight": 260,
+      "worldWidth": 213.2133676092545,
+      "collision": [
+        {
+          "shape": "circle",
+          "x": 0,
+          "y": 0,
+          "radius": 26
+        }
+      ],
+      "layer": "depth",
+      "shadow": [
+        104,
+        31
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Original project art. OpenAI ImageGen using project woodland ground as reference, authored layout and Canvas detailing by Codex. For Blackwell-cc/MMORPG, owner review pending."
+    },
+    "elm": {
+      "id": "elm",
+      "file": "elm.png",
+      "cell": [
+        416,
+        398
+      ],
+      "anchor": [
+        168,
+        362
+      ],
+      "worldHeight": 292,
+      "worldWidth": 305.20603015075375,
+      "collision": [
+        {
+          "shape": "circle",
+          "x": 0,
+          "y": 0,
+          "radius": 29
+        }
+      ],
+      "layer": "depth",
+      "shadow": [
+        119,
+        36
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Original project art. OpenAI ImageGen using project woodland ground as reference, authored layout and Canvas detailing by Codex. For Blackwell-cc/MMORPG, owner review pending."
+    },
+    "fern": {
+      "id": "fern",
+      "file": "fern.png",
+      "cell": [
+        386,
+        266
+      ],
+      "anchor": [
+        193,
+        229
+      ],
+      "worldHeight": 78,
+      "worldWidth": 113.18796992481202,
+      "collision": [
+        {
+          "shape": "circle",
+          "x": 0,
+          "y": 0,
+          "radius": 12
+        }
+      ],
+      "layer": "depth",
+      "shadow": [
+        52,
+        18
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Original project art. OpenAI ImageGen using project woodland ground as reference, authored layout and Canvas detailing by Codex. For Blackwell-cc/MMORPG, owner review pending."
+    },
+    "rock": {
+      "id": "rock",
+      "file": "rock.png",
+      "cell": [
+        384,
+        260
+      ],
+      "anchor": [
+        192,
+        213
+      ],
+      "worldHeight": 92,
+      "worldWidth": 135.87692307692308,
+      "collision": [
+        {
+          "shape": "rect",
+          "x": 0,
+          "y": -7,
+          "width": 88,
+          "height": 36
+        }
+      ],
+      "layer": "depth",
+      "shadow": [
+        68,
+        19
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Original project art. OpenAI ImageGen using project woodland ground as reference, authored layout and Canvas detailing by Codex. For Blackwell-cc/MMORPG, owner review pending."
+    },
+    "rail": {
+      "id": "rail",
+      "file": "rail.png",
+      "cell": [
+        414,
+        276
+      ],
+      "anchor": [
+        207,
+        235
+      ],
+      "worldHeight": 94,
+      "worldWidth": 141,
+      "collision": [
+        {
+          "shape": "rect",
+          "x": 0,
+          "y": -6,
+          "width": 125,
+          "height": 16
+        }
+      ],
+      "layer": "depth",
+      "shadow": [
+        70,
+        13
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Original project art. OpenAI ImageGen using project woodland ground as reference, authored layout and Canvas detailing by Codex. For Blackwell-cc/MMORPG, owner review pending."
+    },
+    "stump": {
+      "id": "stump",
+      "file": "stump.png",
+      "cell": [
+        402,
+        298
+      ],
+      "anchor": [
+        201,
+        250
+      ],
+      "worldHeight": 86,
+      "worldWidth": 116.01342281879195,
+      "collision": [
+        {
+          "shape": "circle",
+          "x": 0,
+          "y": 0,
+          "radius": 26
+        }
+      ],
+      "layer": "depth",
+      "shadow": [
+        51,
+        16
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Original project art. OpenAI ImageGen using project woodland ground as reference, authored layout and Canvas detailing by Codex. For Blackwell-cc/MMORPG, owner review pending."
+    },
+    "bush": {
+      "id": "bush",
+      "file": "bush.png",
+      "cell": [
+        410,
+        306
+      ],
+      "anchor": [
+        205,
+        257
+      ],
+      "worldHeight": 91,
+      "worldWidth": 121.9281045751634,
+      "collision": [
+        {
+          "shape": "circle",
+          "x": 0,
+          "y": 0,
+          "radius": 17
+        }
+      ],
+      "layer": "depth",
+      "shadow": [
+        59,
+        20
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Original project art. OpenAI ImageGen using project woodland ground as reference, authored layout and Canvas detailing by Codex. For Blackwell-cc/MMORPG, owner review pending."
+    },
+    "sign": {
+      "id": "sign",
+      "file": "sign.png",
+      "cell": [
+        324,
+        395
+      ],
+      "anchor": [
+        162,
+        356
+      ],
+      "worldHeight": 125,
+      "worldWidth": 102.53164556962025,
+      "collision": [
+        {
+          "shape": "circle",
+          "x": 0,
+          "y": 0,
+          "radius": 21
+        }
+      ],
+      "layer": "depth",
+      "shadow": [
+        34,
+        10
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Original project art. OpenAI ImageGen using project woodland ground as reference, authored layout and Canvas detailing by Codex. For Blackwell-cc/MMORPG, owner review pending."
+    },
+    "edge-north0": {
+      "id": "edge-north0",
+      "file": "fern.png",
+      "cell": [
+        386,
+        266
+      ],
+      "anchor": [
+        193,
+        229
+      ],
+      "worldHeight": 112,
+      "worldWidth": 162.52631578947367,
+      "collision": [
+        {
+          "shape": "rect",
+          "x": 0,
+          "y": -32,
+          "width": 120,
+          "height": 64
+        }
+      ],
+      "layer": "depth",
+      "shadow": [
+        57,
+        16
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Original project art. OpenAI ImageGen using project woodland ground as reference, authored layout and Canvas detailing by Codex. For Blackwell-cc/MMORPG, owner review pending."
+    },
+    "edge-north1": {
+      "id": "edge-north1",
+      "file": "bush.png",
+      "cell": [
+        410,
+        306
+      ],
+      "anchor": [
+        205,
+        257
+      ],
+      "worldHeight": 112,
+      "worldWidth": 150.0653594771242,
+      "collision": [
+        {
+          "shape": "rect",
+          "x": 0,
+          "y": -32,
+          "width": 120,
+          "height": 64
+        }
+      ],
+      "layer": "depth",
+      "shadow": [
+        57,
+        16
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Original project art. OpenAI ImageGen using project woodland ground as reference, authored layout and Canvas detailing by Codex. For Blackwell-cc/MMORPG, owner review pending."
+    },
+    "edge-south0": {
+      "id": "edge-south0",
+      "file": "fern.png",
+      "cell": [
+        386,
+        266
+      ],
+      "anchor": [
+        193,
+        229
+      ],
+      "worldHeight": 112,
+      "worldWidth": 162.52631578947367,
+      "collision": [
+        {
+          "shape": "rect",
+          "x": 0,
+          "y": -32,
+          "width": 120,
+          "height": 64
+        }
+      ],
+      "layer": "depth",
+      "shadow": [
+        57,
+        16
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Original project art. OpenAI ImageGen using project woodland ground as reference, authored layout and Canvas detailing by Codex. For Blackwell-cc/MMORPG, owner review pending."
+    },
+    "edge-south1": {
+      "id": "edge-south1",
+      "file": "bush.png",
+      "cell": [
+        410,
+        306
+      ],
+      "anchor": [
+        205,
+        257
+      ],
+      "worldHeight": 112,
+      "worldWidth": 150.0653594771242,
+      "collision": [
+        {
+          "shape": "rect",
+          "x": 0,
+          "y": -32,
+          "width": 120,
+          "height": 64
+        }
+      ],
+      "layer": "depth",
+      "shadow": [
+        57,
+        16
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Original project art. OpenAI ImageGen using project woodland ground as reference, authored layout and Canvas detailing by Codex. For Blackwell-cc/MMORPG, owner review pending."
+    },
+    "edge-west0": {
+      "id": "edge-west0",
+      "file": "fern.png",
+      "cell": [
+        386,
+        266
+      ],
+      "anchor": [
+        193,
+        229
+      ],
+      "worldHeight": 92,
+      "worldWidth": 133.50375939849624,
+      "collision": [
+        {
+          "shape": "rect",
+          "x": 0,
+          "y": -30,
+          "width": 64,
+          "height": 80
+        }
+      ],
+      "layer": "depth",
+      "shadow": [
+        57,
+        16
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Original project art. OpenAI ImageGen using project woodland ground as reference, authored layout and Canvas detailing by Codex. For Blackwell-cc/MMORPG, owner review pending."
+    },
+    "edge-west1": {
+      "id": "edge-west1",
+      "file": "bush.png",
+      "cell": [
+        410,
+        306
+      ],
+      "anchor": [
+        205,
+        257
+      ],
+      "worldHeight": 92,
+      "worldWidth": 123.26797385620915,
+      "collision": [
+        {
+          "shape": "rect",
+          "x": 0,
+          "y": -30,
+          "width": 64,
+          "height": 80
+        }
+      ],
+      "layer": "depth",
+      "shadow": [
+        57,
+        16
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Original project art. OpenAI ImageGen using project woodland ground as reference, authored layout and Canvas detailing by Codex. For Blackwell-cc/MMORPG, owner review pending."
+    },
+    "edge-east0": {
+      "id": "edge-east0",
+      "file": "fern.png",
+      "cell": [
+        386,
+        266
+      ],
+      "anchor": [
+        193,
+        229
+      ],
+      "worldHeight": 92,
+      "worldWidth": 133.50375939849624,
+      "collision": [
+        {
+          "shape": "rect",
+          "x": 0,
+          "y": -30,
+          "width": 64,
+          "height": 80
+        }
+      ],
+      "layer": "depth",
+      "shadow": [
+        57,
+        16
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Original project art. OpenAI ImageGen using project woodland ground as reference, authored layout and Canvas detailing by Codex. For Blackwell-cc/MMORPG, owner review pending."
+    },
+    "edge-east1": {
+      "id": "edge-east1",
+      "file": "bush.png",
+      "cell": [
+        410,
+        306
+      ],
+      "anchor": [
+        205,
+        257
+      ],
+      "worldHeight": 92,
+      "worldWidth": 123.26797385620915,
+      "collision": [
+        {
+          "shape": "rect",
+          "x": 0,
+          "y": -30,
+          "width": 64,
+          "height": 80
+        }
+      ],
+      "layer": "depth",
+      "shadow": [
+        57,
+        16
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Original project art. OpenAI ImageGen using project woodland ground as reference, authored layout and Canvas detailing by Codex. For Blackwell-cc/MMORPG, owner review pending."
+    },
+    "brook": {
+      "id": "brook",
+      "file": "brook.png",
+      "cell": [
+        960,
+        3200
+      ],
+      "anchor": [
+        480,
+        3200
+      ],
+      "worldHeight": 1600,
+      "worldWidth": 480,
+      "collision": [
+        {
+          "shape": "rect",
+          "x": -82,
+          "y": -1592,
+          "width": 150,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -85,
+          "y": -1576,
+          "width": 152,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -87,
+          "y": -1560,
+          "width": 154,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -89,
+          "y": -1544,
+          "width": 154,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -89,
+          "y": -1528,
+          "width": 155,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -88,
+          "y": -1512,
+          "width": 155,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -87,
+          "y": -1496,
+          "width": 155,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -84,
+          "y": -1480,
+          "width": 153,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -81,
+          "y": -1464,
+          "width": 151,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -77,
+          "y": -1448,
+          "width": 148,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -72,
+          "y": -1432,
+          "width": 144,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -66,
+          "y": -1416,
+          "width": 140,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -59,
+          "y": -1400,
+          "width": 136,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -52,
+          "y": -1384,
+          "width": 133,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -44,
+          "y": -1368,
+          "width": 130,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -36,
+          "y": -1352,
+          "width": 128,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -28,
+          "y": -1336,
+          "width": 127,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -19,
+          "y": -1320,
+          "width": 127,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -10,
+          "y": -1304,
+          "width": 128,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -1,
+          "y": -1288,
+          "width": 130,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": 9,
+          "y": -1272,
+          "width": 133,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": 18,
+          "y": -1256,
+          "width": 136,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": 27,
+          "y": -1240,
+          "width": 139,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": 35,
+          "y": -1224,
+          "width": 142,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": 43,
+          "y": -1208,
+          "width": 145,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": 51,
+          "y": -1192,
+          "width": 147,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": 58,
+          "y": -1176,
+          "width": 149,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": 65,
+          "y": -1160,
+          "width": 150,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": 71,
+          "y": -1144,
+          "width": 149,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": 76,
+          "y": -1128,
+          "width": 148,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": 80,
+          "y": -1112,
+          "width": 146,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": 84,
+          "y": -1096,
+          "width": 143,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": 86,
+          "y": -1080,
+          "width": 140,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": 88,
+          "y": -1064,
+          "width": 137,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": 89,
+          "y": -1048,
+          "width": 134,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": 89,
+          "y": -1032,
+          "width": 133,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": 87,
+          "y": -1016,
+          "width": 132,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": 85,
+          "y": -1000,
+          "width": 133,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": 82,
+          "y": -984,
+          "width": 134,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": 79,
+          "y": -968,
+          "width": 136,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": 74,
+          "y": -952,
+          "width": 139,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": 65,
+          "y": -936,
+          "width": 150,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": 52,
+          "y": -920,
+          "width": 152,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": 40,
+          "y": -904,
+          "width": 154,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": 29,
+          "y": -888,
+          "width": 156,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": 20,
+          "y": -872,
+          "width": 158,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": 12,
+          "y": -856,
+          "width": 158,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": 7,
+          "y": -840,
+          "width": 158,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": 3,
+          "y": -824,
+          "width": 157,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": 1,
+          "y": -808,
+          "width": 154,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": 0,
+          "y": -792,
+          "width": 152,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": 0,
+          "y": -776,
+          "width": 149,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": 0,
+          "y": -760,
+          "width": 146,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": 0,
+          "y": -744,
+          "width": 142,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": 0,
+          "y": -568,
+          "width": 124,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": 0,
+          "y": -552,
+          "width": 127,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": 0,
+          "y": -536,
+          "width": 131,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": 0,
+          "y": -520,
+          "width": 134,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -1,
+          "y": -504,
+          "width": 139,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -3,
+          "y": -488,
+          "width": 144,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -8,
+          "y": -472,
+          "width": 149,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -16,
+          "y": -456,
+          "width": 153,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -26,
+          "y": -440,
+          "width": 156,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -39,
+          "y": -424,
+          "width": 157,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -53,
+          "y": -408,
+          "width": 158,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -68,
+          "y": -392,
+          "width": 156,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -79,
+          "y": -376,
+          "width": 147,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -86,
+          "y": -360,
+          "width": 144,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -92,
+          "y": -344,
+          "width": 141,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -98,
+          "y": -328,
+          "width": 138,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -103,
+          "y": -312,
+          "width": 136,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -107,
+          "y": -296,
+          "width": 135,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -111,
+          "y": -280,
+          "width": 134,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -113,
+          "y": -264,
+          "width": 134,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -115,
+          "y": -248,
+          "width": 135,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -116,
+          "y": -232,
+          "width": 137,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -116,
+          "y": -216,
+          "width": 140,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -115,
+          "y": -200,
+          "width": 144,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -113,
+          "y": -184,
+          "width": 148,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -110,
+          "y": -168,
+          "width": 152,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -106,
+          "y": -152,
+          "width": 155,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -102,
+          "y": -136,
+          "width": 157,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -97,
+          "y": -120,
+          "width": 159,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -91,
+          "y": -104,
+          "width": 159,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -84,
+          "y": -88,
+          "width": 158,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -77,
+          "y": -72,
+          "width": 156,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -69,
+          "y": -56,
+          "width": 153,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -60,
+          "y": -40,
+          "width": 150,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -51,
+          "y": -24,
+          "width": 146,
+          "height": 16
+        },
+        {
+          "shape": "rect",
+          "x": -42,
+          "y": -8,
+          "width": 142,
+          "height": 16
+        }
+      ],
+      "layer": "water",
+      "shadow": null,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Original project art. OpenAI ImageGen using project woodland ground as reference, authored layout and Canvas detailing by Codex. For Blackwell-cc/MMORPG, owner review pending."
+    },
+    "bridge": {
+      "id": "bridge",
+      "file": "bridge.png",
+      "cell": [
+        760,
+        440
+      ],
+      "anchor": [
+        380,
+        410
+      ],
+      "worldHeight": 220,
+      "worldWidth": 380,
+      "collision": [
+        {
+          "shape": "rect",
+          "x": 0,
+          "y": -186,
+          "width": 360,
+          "height": 26
+        },
+        {
+          "shape": "rect",
+          "x": 0,
+          "y": -4,
+          "width": 360,
+          "height": 26
+        }
+      ],
+      "layer": "deck",
+      "shadow": null,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Original project art. OpenAI ImageGen using project woodland ground as reference, authored layout and Canvas detailing by Codex. For Blackwell-cc/MMORPG, owner review pending."
+    }
+  },
+  "minimap": {
+    "id": "minimap",
+    "file": "minimap.png",
+    "cell": [
+      960,
+      640
+    ],
+    "anchor": [
+      0,
+      0
+    ],
+    "worldHeight": 1600,
+    "worldWidth": 2400,
+    "layout": "row",
+    "frames": 1,
+    "frameMs": [
+      0
+    ],
+    "faces": "none",
+    "keys": {},
+    "status": "proposal",
+    "source": "Downsampled from this map and its placement list without units, pins or HUD."
+  },
+  "shadow": {
+    "id": "prop-shadow",
+    "file": "prop-shadow.png",
+    "cell": [
+      512,
+      160
+    ],
+    "anchor": [
+      256,
+      80
+    ],
+    "worldHeight": 80,
+    "worldWidth": 256,
+    "layout": "row",
+    "frames": 1,
+    "frameMs": [
+      0
+    ],
+    "faces": "none",
+    "keys": {},
+    "status": "proposal",
+    "source": "Procedural contact shade. Override diameter per sprite using twice its shadow radii."
+  },
+  "candidateClearings": [
+    [
+      407,
+      606,
+      78
+    ],
+    [
+      1065,
+      280,
+      98
+    ],
+    [
+      1215,
+      1030,
+      112
+    ],
+    [
+      570,
+      1070,
+      102
+    ],
+    [
+      2160,
+      1160,
+      90
+    ]
+  ]
+}
