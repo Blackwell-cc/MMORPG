@@ -44,10 +44,14 @@ function part(begin, end) {
   if (a < 0 || b < a) throw Error('v69 source changed near ' + begin);
   return prev.slice(a, b);
 }
+// V8's planted boot moves about 45.5 world pixels per quarter cycle at this scale.
+const oldCycle = 'distance / (214 * 1.23)';
+const drawing = part('function drawProp(p)', 'function peek(');
+if (!drawing.includes(oldCycle)) throw Error('Check the source Warrior stride');
 const art = `export function villageDraw({c,defsArt,inFrame,player,images,groundShade,shadow,run,idle,slime,town}){
 ${part('const dots = town', 'const actors =')}
 ${part('const words =', 'function interact(')}
-${part('function drawProp(p)', 'function peek(')}
+${drawing.replace(oldCycle, 'distance / (148 * 1.23)')}
 return {drawProp,hero,mob,words,dots}
 }`;
 writeFileSync(dist + 'draw.mjs', art);
