@@ -16,6 +16,7 @@ export interface JoinOptions {
   /**
    * (ลูกทีม ข เพิ่ม 12 ธ.ค.) ตั๋วย้ายแมพจาก TransferEvent ใส่เมื่อเข้าห้องปลายทางหลังเดินเข้าจุดเชื่อม
    * ตั๋วถูกต้อง = ยืนที่จุดมาถึง · ตั๋วผิด ใช้แล้ว หมดอายุ หรือของคนอื่น = เข้าที่จุดเกิดปกติ
+   * (12 ธ.ค. รอบ 2) ไม่มีตั๋วที่ถูกต้อง: เข้าได้เฉพาะแมพที่ตัวละครต้องอยู่ (แมพล่าสุด) ไม่งั้นถูกปฏิเสธด้วย JOIN_REDIRECT_CODE
    */
   transferTicket?: string;
 }
@@ -192,3 +193,50 @@ export interface TransferEvent {
 export interface QuestEvent {
   quests: QuestRecord[];
 }
+
+// ---------- (ลูกทีม ข เพิ่ม 12 ธ.ค. รอบ 2) เข้าห้องผิด / ตัวละครย้ายห้อง ----------
+
+/**
+ * รหัสข้อผิดพลาดตอนเข้าห้อง (joinOrCreate/joinById ล้ม): ต้องไปห้องอื่น · message = JSON ของ JoinRedirect
+ * เครื่องผู้เล่นอ่านด้วย readJoinRedirect(error) แล้วเข้าห้อง roomName แทน (ไม่ต้องใส่ตั๋ว)
+ */
+export const JOIN_REDIRECT_CODE = 4310;
+
+/**
+ * wrong-map: ไม่มีตั๋วที่ถูกต้อง และไม่ใช่แมพที่ตัวละครต้องเข้า (กลับแมพล่าสุด · ตัวละครใหม่ = ทุ่ง · แมพที่ไม่มีแล้ว = เมือง)
+ * in-other-room: ตัวละครยังอยู่อีกห้อง (เล่นอยู่ หรือหลุดรอต่อใหม่) และไม่มีตั๋วย้ายมาห้องนี้
+ */
+export type JoinRedirectReason = "wrong-map" | "in-other-room";
+
+export interface JoinRedirect {
+  reason: JoinRedirectReason;
+  /** แมพที่ต้องไป */
+  mapId: string;
+  /** ห้องที่ต้องเข้า (joinOrCreate) */
+  roomName: string;
+}
+
+/** อ่าน JoinRedirect จากข้อผิดพลาดตอนเข้าห้อง ไม่ใช่การให้ไปห้องอื่น = null */
+export function readJoinRedirect(error: unknown): JoinRedirect | null {
+  if (typeof error !== "object" || error === null) return null;
+  const { code, message } = error as { code?: unknown; message?: unknown };
+  if (code !== JOIN_REDIRECT_CODE || typeof message !== "string") return null;
+  try {
+    const r = JSON.parse(message) as Partial<JoinRedirect>;
+    if ((r.reason === "wrong-map" || r.reason === "in-other-room") && typeof r.mapId === "string" && typeof r.roomName === "string") {
+      return { reason: r.reason, mapId: r.mapId, roomName: r.roomName };
+    }
+  } catch {
+    // ข้อความไม่ใช่ JSON
+  }
+  return null;
+}
+
+/**
+ * รหัสปิดการเชื่อมต่อของหน้าเก่า: ตัวละครถูกย้ายไปห้องใหม่ด้วยตั๋ว (เช่นเข้าห้องใหม่ก่อนออกห้องเก่า)
+ * เครื่องผู้เล่นที่ได้รหัสนี้ไม่ควรต่อใหม่อัตโนมัติ (ที่นั่งเดิมไม่มีแล้ว)
+ */
+export const CLOSE_CODE_MOVED = 4311;
+
+/** เหตุผลใน RejectedEvent: ได้ตั๋วย้ายแมพแล้ว ยืนรอเปลี่ยนห้อง ตีไม่ได้ (และเดินไม่ได้) */
+export const REJECT_TRANSFERRING = "transferring";

@@ -6,7 +6,9 @@
 import { ErrorCode, Room, ServerError, type Client, type Deferred } from "colyseus";
 import {
   C2S,
+  CLOSE_CODE_MOVED,
   FIRST_MAP,
+  REJECT_TRANSFERRING,
   S2C,
   SERVER_TICK_MS,
   type ActionEvent,
@@ -39,8 +41,10 @@ import { angleTo, clamp, distance, isInArea, type Point } from "@upclass/shared/
 import { applyExpGain } from "@upclass/shared/rules/progression.ts";
 import { randomBetween, type Rng } from "@upclass/shared/rules/random.ts";
 import { getServices } from "../services.ts";
+import { admitToMap } from "../world/entry.ts";
 import { linkLayoutFor } from "../world/layouts.ts";
 import { LinkWatcher, placeArrival, readTransferTicket } from "../world/links.ts";
+import { assertNotElsewhere, getPresence } from "../world/presence.ts";
 import { recordArrival } from "../world/world-services.ts";
 import { currentFieldRoomConfig, type FieldRoomConfig } from "./config.ts";
 import { MonsterBrain, layoutSpawns, moveBodyNoSink, type MonsterHost, type PendingAttack } from "./monsters.ts";
@@ -147,14 +151,22 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   override async onAuth(_client: Client, options: unknown): Promise<FieldAuth> {
     const check = checkJoinOptions(options);
     if (!check.ok) throw new ServerError(ErrorCode.AUTH_FAILED, check.reason);
-    const progress = await getServices().save.loadOrCreatePlayer(check.value.playerKey, check.value.name);
+    const { playerKey, name } = check.value;
     // ตั๋วย้ายแมพ (ถ้ามี) ใช้ตอนเข้าห้อง · checkJoinOptions ไม่ส่งช่องนี้ต่อ
-    return { ...progress, transferTicket: readTransferTicket(options) };
+    const transferTicket = readTransferTicket(options);
+    let progress = await getServices().save.loadOrCreatePlayer(playerKey, name);
+    // ตัวละครเดียวอยู่ได้ห้องเดียว + ไม่มีตั๋วต้องเข้าแมพล่าสุด (ระบบของลูกทีม ข ใน ../world/entry.ts)
+    const released = await admitToMap({ playerId: progress.playerId, mapId: FIRST_MAP.id, roomId: this.roomId, ticketId: transferTicket, now: this.readClock() });
+    // ห้องเก่าเพิ่งปล่อยตัวละคร (บันทึกที่ค้างเสร็จแล้ว): อ่านค่าล่าสุดอีกครั้ง
+    if (released) progress = await getServices().save.loadOrCreatePlayer(playerKey, name);
+    return { ...progress, transferTicket };
   }
 
   override async onJoin(client: Client) {
     const progress = client.auth as FieldAuth;
     this.now = this.readClock();
+    // ตรวจซ้ำว่าตัวละครไม่ได้อยู่ห้องอื่น · จากบรรทัดนี้ถึง takeSeat ห้ามมี await
+    assertNotElsewhere(progress.playerId, this.roomId);
     const existing = this.runtimeByPlayerId(progress.playerId);
     let rt: PlayerRuntime;
     if (existing) {
@@ -168,6 +180,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     }
     this.runtimes.set(rt.sessionId, rt);
     this.state.players.set(rt.sessionId, rt.state);
+    this.takeSeat(rt.playerId);
     if (!existing) this.exits.arm(rt.playerId, rt.state);
     await this.sendInventory(client, rt.playerId);
     this.resendTransfer(client, rt);
@@ -204,6 +217,11 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (!rt) return;
     this.exits.forget(rt.playerId);
     this.removeRuntime(rt);
+    getPresence().stand(rt.playerId, this.roomId);
+  }
+
+  override onDispose() {
+    getPresence().standRoom(this.roomId);
   }
 
   /** ทดสอบเท่านั้น: เดินเวลาทีละ SERVER_TICK_MS เมื่อตั้ง manualClock */
@@ -360,6 +378,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (rt.state.hp <= 0) return this.reject(client, msg.requestId, "dead");
     // ฟื้นแล้วกำลังเล่นท่าลุก PLAYER.getUpMs
     if (this.isGettingUp(rt.state)) return this.reject(client, msg.requestId, "getting-up");
+    // ได้ตั๋วย้ายแมพแล้ว: ยืนรอเปลี่ยนห้อง ตีไม่ได้
+    if (this.exits.isFrozen(rt.playerId, this.now)) return this.reject(client, msg.requestId, REJECT_TRANSFERRING);
     if (msg.kind === "skill" && !WARRIOR_SKILLS[msg.skillId ?? WARRIOR_SKILL1.moveId])
       return this.reject(client, msg.requestId, "unknown-skill");
 
@@ -699,7 +719,36 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const transfer = this.exits.update(rt.playerId, rt.state, this.now);
     if (!transfer) return;
     rt.move = { x: 0, y: 0 };
+    rt.buffered = null;
     this.clients.getById(rt.sessionId)?.send(S2C.transfer, transfer);
+  }
+
+  /** ลงทะเบียนว่าตัวละครอยู่ห้องนี้ (ห้องอื่นสั่งปล่อยได้เมื่อผู้เล่นถือตั๋วย้ายออกจากที่นี่) */
+  private takeSeat(playerId: string) {
+    getPresence().sit({
+      playerId,
+      mapId: FIRST_MAP.id,
+      roomId: this.roomId,
+      roomName: this.roomName,
+      release: () => this.releasePlayer(playerId),
+    });
+  }
+
+  /**
+   * ผู้เล่นเข้าห้องอื่นด้วยตั๋ว: เอาตัวละครออก ปิดที่นั่งรอต่อใหม่ ตัดหน้าเก่า (CLOSE_CODE_MOVED)
+   * แล้วรอ EXP ที่กำลังบันทึกให้เสร็จ ห้องใหม่จึงโหลดค่าล่าสุด · ของอยู่ในระบบบันทึก ไม่มีอะไรตกพื้น
+   */
+  private async releasePlayer(playerId: string): Promise<void> {
+    const rt = this.runtimeByPlayerId(playerId);
+    getPresence().stand(playerId, this.roomId);
+    if (!rt) return;
+    const client = this.clients.getById(rt.sessionId);
+    const pending = rt.reconnection;
+    this.exits.forget(playerId);
+    this.removeRuntime(rt);
+    pending?.reject(new Error("moved"));
+    client?.leave(CLOSE_CODE_MOVED);
+    await rt.saves.catch(() => {});
   }
 
   /** ตั๋วที่ยังไม่หมดอายุส่งซ้ำ (ต่อใหม่ หรือเปิดหน้าใหม่รับช่วงตัวละคร) */

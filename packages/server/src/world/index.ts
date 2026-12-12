@@ -3,5 +3,7 @@ export { TransferDesk, getTransferDesk, resetTransferDesk } from "./transfer-des
 export type { IssueInput, RedeemFailReason, RedeemResult, TransferTicket } from "./transfer-desk.ts";
 export { LinkWatcher, arrivalPoint, checkLinks, placeArrival, readTransferTicket } from "./links.ts";
 export { configureLinkLayouts, linkLayoutFor, resetLinkLayouts } from "./layouts.ts";
+export { admitToMap, entryMapFor, type AdmitInput } from "./entry.ts";
+export { PresenceBoard, assertNotElsewhere, getPresence, joinRedirect, resetPresence, type Seat } from "./presence.ts";
 export { createMemoryWorldStore } from "./memory-world-store.ts";
 export { questSnapshot, recordArrival, resetMemoryWorldStore, worldStore } from "./world-services.ts";

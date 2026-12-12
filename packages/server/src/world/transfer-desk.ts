@@ -79,21 +79,38 @@ export class TransferDesk {
    * ตั๋วของคนอื่นหรือผิดแมพไม่ถูกใช้ไป (เจ้าของตัวจริงยังใช้ได้ภายในเวลา)
    */
   redeem(input: { ticketId: unknown; playerId: string; mapId: string; now: number }): RedeemResult {
+    const { playerId, now } = input;
+    // ลบตั๋วหมดอายุทั้งหมด (รวมใบนี้) ก่อนตอบ
+    const found = this.#find(input, true);
+    if (!found.ok) return found;
+    const ticket = found.ticket;
+    ticket.usedAt = now;
+    if (this.#openByPlayer.get(playerId) === ticket.id) this.#openByPlayer.delete(playerId);
+    return { ok: true, ticket: copy(ticket) };
+  }
+
+  /**
+   * ตรวจตั๋วโดยไม่ใช้ (กติกาเดียวกับ redeem) · ห้องตรวจตอน onAuth ก่อนตัดสินว่ารับผู้เล่นไหม
+   * แล้วใช้จริงด้วย redeem ตอนวางตัวละครใน onJoin · ไม่เปลี่ยนอะไรในโต๊ะ (ไม่ลบตั๋วหมดอายุ) · ตั๋วที่ได้เป็นสำเนา
+   */
+  check(input: { ticketId: unknown; playerId: string; mapId: string; now: number }): RedeemResult {
+    const found = this.#find(input, false);
+    return found.ok ? { ok: true, ticket: copy(found.ticket) } : found;
+  }
+
+  #find(input: { ticketId: unknown; playerId: string; mapId: string; now: number }, prune: boolean): RedeemResult {
     const { ticketId, playerId, mapId, now } = input;
     if (typeof ticketId !== "string" || ticketId.length === 0 || ticketId.length > MAX_TICKET_LENGTH) {
       return { ok: false, reason: "unknown" };
     }
     const ticket = this.#tickets.get(ticketId);
-    // ลบตั๋วหมดอายุทั้งหมด (รวมใบนี้) ก่อนตอบ
-    this.prune(now);
+    if (prune) this.prune(now);
     if (ticket && now >= ticket.expiresAt) return { ok: false, reason: "expired" };
     if (!ticket) return { ok: false, reason: "unknown" };
     if (ticket.playerId !== playerId) return { ok: false, reason: "not-yours" };
     if (ticket.toMapId !== mapId) return { ok: false, reason: "wrong-map" };
     if (ticket.usedAt !== null) return { ok: false, reason: "used" };
-    ticket.usedAt = now;
-    if (this.#openByPlayer.get(playerId) === ticket.id) this.#openByPlayer.delete(playerId);
-    return { ok: true, ticket: copy(ticket) };
+    return { ok: true, ticket };
   }
 
   /** ยกเลิกตั๋วที่ยังไม่ใช้ของผู้เล่น (เช่น ออกเกมไปแล้ว) */
