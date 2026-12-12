@@ -9,7 +9,7 @@ import { getMove } from "@upclass/shared/data/moves.ts";
 import { GAME_RULES, TUNING } from "../../config/tuning.ts";
 import { TH, type LinkStatus } from "../../logic/text-th.ts";
 import type { BagLine, HotbarSlot, HudView, MinimapView, NoticeTone, PerfStats, PlayerStats, Vec2 } from "../../view/renderer.ts";
-import { HUD_ASSETS, ensureHudStyle, hudFontsReady, hudImage, iconBackground } from "./assets.ts";
+import { HUD_ASSETS, ensureHudStyle, hudFontsReady, hudImage, iconBackground, mapArt } from "./assets.ts";
 import {
   MINI_PORT,
   MINI_ZOOM,
@@ -24,6 +24,7 @@ import {
   hudScale,
   miniPoint,
   miniProjection,
+  miniSourceRect,
   parseHudPercent,
   ratio,
   stepZoom,
@@ -164,7 +165,9 @@ export class ArtHud implements HudView {
   private readonly help: HTMLDivElement;
   private readonly perf: HTMLDivElement;
   private readonly percent: number;
-  private readonly images: { icons?: CanvasImageSource; hero?: CanvasImageSource; meadow?: CanvasImageSource } = {};
+  private readonly images: { icons?: CanvasImageSource; hero?: CanvasImageSource } = {};
+  /** ภาพแผนที่ทั้งแมพ ตามรหัสแมพ (โหลดครั้งแรกที่เห็นแมพนั้น) */
+  private readonly mapImages = new Map<string, MapImage | "loading">();
   private readonly notices: Notice[] = [];
   private readonly onSceneEnd = () => this.destroy();
 
@@ -181,7 +184,7 @@ export class ArtHud implements HudView {
   private readonly cooldownWired: Record<HotbarSlot, boolean> = { basic: false, skill1: false };
   private skillReady = true;
   private minimap?: MinimapView;
-  private zoom: number = MINI_ZOOM.min;
+  private zoom: number = MINI_ZOOM.start;
   private facing: 1 | -1 = 1;
   private lastSelfX?: number;
   private miniPx = 0;
@@ -247,7 +250,6 @@ export class ArtHud implements HudView {
 
     this.images.icons = hudImage(scene, HUD_ASSETS.icons, (img) => this.imageArrived("icons", img));
     this.images.hero = hudImage(scene, HUD_ASSETS.hero, (img) => this.imageArrived("hero", img));
-    this.images.meadow = hudImage(scene, HUD_ASSETS.meadow, (img) => this.imageArrived("meadow", img));
     void hudFontsReady().then(() => this.markAllDirty());
 
     scene.events.once("shutdown", this.onSceneEnd);
@@ -557,6 +559,23 @@ export class ArtHud implements HudView {
     return b;
   }
 
+  /** ภาพแผนที่ของแมพนี้: ใช้ที่ฉากโหลดไว้แล้ว ไม่มีก็โหลดเองแล้ววาดใหม่เมื่อพร้อม */
+  private mapImage(mapId: string): MapImage | undefined {
+    const have = this.mapImages.get(mapId);
+    if (have) return have === "loading" ? undefined : have;
+    this.mapImages.set(mapId, "loading");
+    const ready = asMapImage(
+      hudImage(this.scene, mapArt(mapId), (img) => {
+        const loaded = asMapImage(img);
+        if (this.destroyed || !loaded) return;
+        this.mapImages.set(mapId, loaded);
+        this.miniDirty = true;
+      }),
+    );
+    if (ready) this.mapImages.set(mapId, ready);
+    return ready;
+  }
+
   private refreshZoomButtons(): void {
     this.zoomInBtn.disabled = this.zoom >= MINI_ZOOM.max;
     this.zoomOutBtn.disabled = this.zoom <= MINI_ZOOM.min;
@@ -574,8 +593,9 @@ export class ArtHud implements HudView {
     const W = MINI_PORT.width;
     const H = MINI_PORT.height;
     const pr = miniProjection(v, v.self, this.zoom);
-    const ground = this.images.meadow;
-    if (ground) c.drawImage(ground, pr.ox, pr.oy, pr.w, pr.h);
+    const ground = this.mapImage(v.mapId);
+    const part = ground ? miniSourceRect(pr, ground) : undefined;
+    if (ground && part) c.drawImage(ground, part.sx, part.sy, part.sw, part.sh, part.dx, part.dy, part.dw, part.dh);
     else {
       c.fillStyle = "#5d7a45";
       c.fillRect(0, 0, W, H);
@@ -668,4 +688,10 @@ export class ArtHud implements HudView {
     this.card.replaceChildren(title, ...lines);
     this.card.hidden = false;
   }
+}
+
+type MapImage = HTMLImageElement | HTMLCanvasElement | ImageBitmap;
+
+function asMapImage(img: CanvasImageSource | undefined): MapImage | undefined {
+  return img instanceof HTMLImageElement || img instanceof HTMLCanvasElement || img instanceof ImageBitmap ? img : undefined;
 }

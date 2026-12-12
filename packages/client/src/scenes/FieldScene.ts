@@ -25,6 +25,7 @@ import {
 import { getMove, type MoveDef } from "@upclass/shared/data/moves.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { GAME_RULES, TUNING } from "../config/tuning.ts";
+import { mapArt } from "../art/hud/assets.ts";
 import { FpsBox } from "../debug/fps-box.ts";
 import { ActionGate, type ActionPlan } from "../logic/action-gate.ts";
 import { debugFlags } from "../logic/debug-flags.ts";
@@ -39,8 +40,10 @@ import { createRequestIdFactory, PendingRequests } from "../logic/requests.ts";
 import { ServerClock, telegraphProgress } from "../logic/server-clock.ts";
 import { aimAngle, pickNearestDrop, pickNearestTarget, type TargetCandidate } from "../logic/targeting.ts";
 import { formatSeconds, itemName, rejectText, TH, type LinkStatus } from "../logic/text-th.ts";
+import { worldMapMarkers } from "../logic/world-map.ts";
 import { dropClaim } from "../logic/world-rules.ts";
 import type { FieldStateLike, GameLink } from "../net/link.ts";
+import { WorldMap, type WorldMapDot } from "../ui/world-map.ts";
 import type {
   DropSprite,
   HudView,
@@ -61,7 +64,7 @@ export interface FieldSceneDeps {
   preloadRenderer?: (scene: Phaser.Scene) => void;
 }
 
-type KeyName = "W" | "A" | "S" | "D" | "Q" | "F" | "F8" | "F9";
+type KeyName = "W" | "A" | "S" | "D" | "Q" | "F" | "M" | "ESC" | "F8" | "F9";
 
 interface Remote<S> {
   sprite: S;
@@ -153,6 +156,9 @@ export class FieldScene extends Phaser.Scene {
   private lastFrameAt = Number.NaN;
   private lastFpsShowAt = 0;
   private fpsBox: FpsBox | undefined;
+  /** แผนที่ใหญ่ (ปุ่ม M) */
+  private worldMap: WorldMap | undefined;
+  private lastWorldMapAt = 0;
   private self: { key: string; sprite: PlayerSprite } | undefined;
   private selfFacing = 0;
   private facingLockedUntil = 0;
@@ -225,13 +231,16 @@ export class FieldScene extends Phaser.Scene {
     this.world.createGround(FIRST_MAP.width, FIRST_MAP.height);
     this.applyMap(FIRST_MAP.id);
     if (this.flags.showFps) this.fpsBox = new FpsBox(this.game.canvas.parentElement ?? document.body);
+    this.worldMap = new WorldMap(this.game.canvas.parentElement ?? document.body);
 
+    // กล้อง: 1 พิกเซลโลก = 1 พิกเซล CSS (ซูม 1 ฉากปรับขนาดตามหน้าต่าง) เห็นแค่ส่วนรอบตัว ไม่ย่อแมพให้พอดีจอ
+    // ตามตัวเราตลอดและหยุดที่ขอบแมพ (setBounds) ขนาดแมพเปลี่ยนตามแมพใน applyMap()
     const cam = this.cameras.main;
-    cam.setBounds(0, 0, FIRST_MAP.width, FIRST_MAP.height);
+    cam.setZoom(1);
     this.followProxy = this.add.zone(FIRST_MAP.width / 2, FIRST_MAP.height / 2, 1, 1);
     cam.startFollow(this.followProxy, false, 0.25, 0.25);
 
-    this.keys = this.input.keyboard!.addKeys("W,A,S,D,Q,F,F8,F9") as Record<KeyName, Phaser.Input.Keyboard.Key>;
+    this.keys = this.input.keyboard!.addKeys("W,A,S,D,Q,F,M,ESC,F8,F9") as Record<KeyName, Phaser.Input.Keyboard.Key>;
     this.input.mouse?.disableContextMenu();
     // จำการคลิกไว้จากเหตุการณ์ ไม่ใช่แค่ดูปุ่มตอนวาดเฟรม: คลิกเร็ว ๆ ที่กดและปล่อยระหว่างสองเฟรมจะได้ไม่หาย
     this.input.on(Phaser.Input.Events.POINTER_DOWN, (p: Phaser.Input.Pointer) => {
@@ -259,6 +268,8 @@ export class FieldScene extends Phaser.Scene {
       this.hud.destroy?.();
       this.fpsBox?.destroy();
       this.fpsBox = undefined;
+      this.worldMap?.destroy();
+      this.worldMap = undefined;
     });
 
     if (import.meta.env.DEV) this.exposeDebug();
@@ -289,6 +300,7 @@ export class FieldScene extends Phaser.Scene {
     this.expirePending(now);
     this.updateHud(now, state);
     this.hud.update(now, this.scale.width, this.scale.height);
+    this.updateWorldMap(now, state);
 
     if (import.meta.env.DEV && Phaser.Input.Keyboard.JustDown(this.keys.F9)) this.link.debugDrop();
     // โหมดจำลองเท่านั้น: ให้ตัวเราและเพื่อนจำลองล้มทันที ไว้ดูท่าล้ม-ลุก
@@ -302,6 +314,9 @@ export class FieldScene extends Phaser.Scene {
     this.predictor.setWorld(collision, GAME_RULES.bodyRadius);
     const layout = layoutFor(mapId);
     if (layout) this.world.setMapLayout?.(layout, { collision, showColliders: this.flags.showColliders });
+    // กล้องหยุดที่ขอบของแมพนี้ · แผนที่ใหญ่ที่เปิดอยู่เปลี่ยนเป็นแมพนี้
+    this.cameras.main.setBounds(0, 0, collision.width, collision.height);
+    if (this.worldMap?.isOpen) this.worldMap.open(this.worldMapView());
   }
 
   /** เก็บเวลาเฟรม และอัปเดตกล่อง ?fps=1 ทุกครึ่งวินาที */
@@ -823,6 +838,44 @@ export class FieldScene extends Phaser.Scene {
 
   // ---------- HUD ----------
 
+  /** ขนาดแมพปัจจุบัน (จากผังแมพ ไม่มีผังใช้ขนาดแมพแรก) */
+  private mapSize(): { width: number; height: number } {
+    const layout = layoutFor(this.mapId);
+    return layout ? { width: layout.width, height: layout.height } : { width: FIRST_MAP.width, height: FIRST_MAP.height };
+  }
+
+  /** แผนที่ใหญ่: M เปิด/ปิด, Esc ปิด · เปิดอยู่ขยับจุดผู้เล่นทุก 100 มิลลิวินาที (เดินต่อได้ระหว่างเปิด) */
+  private updateWorldMap(now: number, state: FieldStateLike | undefined): void {
+    const map = this.worldMap;
+    if (!map) return;
+    if (Phaser.Input.Keyboard.JustDown(this.keys.M)) {
+      map.toggle(this.worldMapView());
+      this.lastWorldMapAt = 0;
+    }
+    if (Phaser.Input.Keyboard.JustDown(this.keys.ESC)) map.close();
+    if (!map.isOpen || now - this.lastWorldMapAt < 100) return;
+    this.lastWorldMapAt = now;
+    const sid = this.link.sessionId;
+    const others: WorldMapDot[] = [];
+    state?.players.forEach((p, key) => {
+      if (key !== sid && !p.disconnected) others.push({ id: key, x: p.x, y: p.y });
+    });
+    map.update(this.selfPos(), others);
+  }
+
+  private worldMapView() {
+    const layout = layoutFor(this.mapId);
+    const size = this.mapSize();
+    return {
+      mapId: this.mapId || FIRST_MAP.id,
+      mapName: MAP_NAME,
+      width: size.width,
+      height: size.height,
+      imageUrl: mapArt(this.mapId || FIRST_MAP.id).url,
+      markers: layout ? worldMapMarkers(layout) : [],
+    };
+  }
+
   private updateHud(now: number, state: FieldStateLike | undefined): void {
     const mine = state ? this.myView(state) : undefined;
     if (mine) {
@@ -862,11 +915,12 @@ export class FieldScene extends Phaser.Scene {
     const drops: MinimapDot[] = [];
     state.drops.forEach((d, key) => drops.push({ id: key, x: d.x, y: d.y }));
     const me = this.selfPos();
+    const size = this.mapSize();
     this.hud.setMinimap({
-      mapId: FIRST_MAP.id,
+      mapId: this.mapId || FIRST_MAP.id,
       mapName: MAP_NAME,
-      width: FIRST_MAP.width,
-      height: FIRST_MAP.height,
+      width: size.width,
+      height: size.height,
       ...(me ? { self: me } : {}),
       players,
       monsters,
@@ -938,6 +992,34 @@ export class FieldScene extends Phaser.Scene {
       serverNow: () => this.clock.now(performance.now()),
       predicted: () => this.selfPos(),
       camera: () => ({ x: this.cameras.main.scrollX, y: this.cameras.main.scrollY }),
+      /**
+       * ตรวจกล้อง (สคริปต์ทดสอบ): ซูม ขนาดที่เห็นเทียบขนาดหน้าต่าง กลางจอเทียบตัวเรา
+       * และค่าที่กล้องถูกบีบเมื่อตัวเราอยู่มุมแมพ (ใช้ clampX/clampY ของ Phaser ไม่ย้ายกล้องจริง)
+       */
+      cameraProbe: () => {
+        const cam = this.cameras.main;
+        const me = this.selfPos();
+        const canvas = this.game.canvas;
+        const size = this.mapSize();
+        return {
+          zoom: cam.zoom,
+          view: { x: cam.worldView.x, y: cam.worldView.y, width: cam.worldView.width, height: cam.worldView.height },
+          canvasCss: { width: canvas.clientWidth, height: canvas.clientHeight },
+          window: { width: window.innerWidth, height: window.innerHeight },
+          map: size,
+          self: me,
+          centerOffset: me ? { x: cam.worldView.centerX - me.x, y: cam.worldView.centerY - me.y } : undefined,
+          clampTopLeft: { x: cam.clampX(-1e6), y: cam.clampY(-1e6) },
+          clampBottomRight: { x: cam.clampX(1e6), y: cam.clampY(1e6) },
+          expectBottomRight: { x: size.width - cam.width, y: size.height - cam.height },
+        };
+      },
+      /** แผนที่ใหญ่: เปิด ปิด และอ่านสิ่งที่แสดง */
+      worldMap: {
+        open: () => this.worldMap?.open(this.worldMapView()),
+        close: () => this.worldMap?.close(),
+        read: () => this.worldMap?.debug(),
+      },
       monsters: () => [...this.monsters].map(([id, r]) => ({ id, x: r.rx, y: r.ry })),
       targeted: () => this.targetedId,
       /** ล้างตัววัดเฟรมก่อนเริ่มช่วงที่จะวัด */
@@ -975,6 +1057,20 @@ export class FieldScene extends Phaser.Scene {
           hitCount: this.hitLog.length,
         };
       },
+      /**
+       * ตำแหน่งผู้เล่นตามชื่อแบบเบา (สคริปต์ทดสอบเก็บทุกเฟรม): x, y = ที่เซิร์ฟเวอร์ส่งมาล่าสุด, drawn = ที่วาดบนจอ
+       * ข้ามตัวที่หลุดการเชื่อมต่อ (ตัวผีที่รอต่อใหม่จากรอบก่อน)
+       */
+      playerByName: (name: string) => {
+        const st = this.link.state;
+        const sid = this.link.sessionId;
+        let found: { x: number; y: number; drawn: Vec2 | undefined; self: boolean } | undefined;
+        st?.players.forEach((p, key) => {
+          if (found || p.name !== name || p.disconnected) return;
+          found = { x: p.x, y: p.y, drawn: key === sid ? this.selfPos() : this.remotePos(this.others.get(key)), self: key === sid };
+        });
+        return found;
+      },
       stats: () => ({
         frames: this.frames.summary(),
         fps: this.game.loop.actualFps,
@@ -985,6 +1081,13 @@ export class FieldScene extends Phaser.Scene {
         drops: this.drops.size,
         telegraphs: this.telegraphs.size,
         displayObjects: this.children.length,
+        /** ตัววาดชั่วคราว (?art=0): ของประกอบที่สร้างภาพอยู่ / ทั้งแมพ */
+        props: (this.world as { propCounts?: () => { live: number; total: number } }).propCounts?.(),
+        /** หน่วยความจำ JS ของหน้า (Chrome เท่านั้น ค่าละเอียดต้องเปิด Chrome ด้วย --enable-precise-memory-info) */
+        jsHeapMB: (() => {
+          const m = (performance as { memory?: { usedJSHeapSize: number } }).memory;
+          return m ? Math.round((m.usedJSHeapSize / 1_048_576) * 10) / 10 : undefined;
+        })(),
         bag: [...this.bag.values()],
       }),
     };

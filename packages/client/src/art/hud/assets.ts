@@ -18,9 +18,22 @@ export const HUD_ASSETS = {
   icons: shared(WORLD_ART.icons),
   /** รูปหน้าตัวละครในวงกลมซ้ายบน (ต้นฉบับ V34 ใช้ idle.png ไฟล์เดียวกัน) */
   hero: shared(WORLD_ART.idle),
-  /** พื้นทุ่งของ V34 ใช้เป็นภาพพื้นมินิแมปชั่วคราว */
+  /** พื้นทุ่งของ V34 ใช้เป็นภาพพื้นมินิแมปของแมพที่ยังไม่มีภาพแผนที่ของตัวเอง */
   meadow: shared(WORLD_ART.meadow),
 } as const satisfies Record<string, HudAsset>;
+
+/**
+ * ภาพแผนที่ทั้งแมพของแต่ละแมพ ใช้ทั้งมินิแมปและแผนที่ใหญ่ (ปุ่ม M)
+ * ทุ่งใบอ่อน: minimap.png ของ Codex v64 ขนาด 1920 × 1080 = โลกหาร 4 พอดี (manifest.json: worldWidth 7680, worldHeight 4320)
+ */
+const MAP_ART: Readonly<Record<string, HudAsset>> = {
+  "meadow-01": { key: "art.map.meadow-01.v64", url: `${import.meta.env.BASE_URL}art/v64/minimap.png` },
+};
+
+/** ภาพแผนที่ของแมพนี้ ไม่มีก็ใช้ภาพพื้น V34 แทน */
+export function mapArt(mapId: string): HudAsset {
+  return MAP_ART[mapId] ?? HUD_ASSETS.meadow;
+}
 
 const FONT_MEDIUM = `${BASE}fonts/Prompt-Medium.ttf`;
 const FONT_SEMIBOLD = `${BASE}fonts/Prompt-SemiBold.ttf`;
@@ -49,7 +62,7 @@ export function hudFontsReady(): Promise<void> {
 
 /** ให้ฉากโหลดภาพพร้อมไฟล์อื่นตอน preload */
 export function queueHudAssets(scene: Phaser.Scene): void {
-  for (const a of Object.values(HUD_ASSETS)) {
+  for (const a of [...Object.values(HUD_ASSETS), ...Object.values(MAP_ART)]) {
     if (!scene.textures.exists(a.key)) scene.load.image(a.key, a.url);
   }
   void hudFontsReady();
