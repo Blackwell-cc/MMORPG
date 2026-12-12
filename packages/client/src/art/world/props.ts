@@ -5,7 +5,7 @@
 //
 // ?debug=collide วาดเส้นขอบชนทับภาพทุกอย่าง (เฉพาะที่อยู่ในกล้อง) ไว้เทียบว่าขอบชนตรงกับภาพหรือไม่
 // ฉากส่งผังและโลกชนมาให้ผ่าน WorldRenderer.setMapLayout (ตัววาดไม่ตัดสินการชนเอง)
-import { PROP_DEFS, type MapLayout } from "@upclass/shared/data/maps.ts";
+import { propDefsOf, type MapLayout } from "@upclass/shared/data/maps.ts";
 import type { CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import type { MapArt } from "./map-art.ts";
 
@@ -79,12 +79,12 @@ export class PropLayer {
     ctx.lineWidth = 3;
     for (const p of this.layout.props) {
       if (p.x < x0 || p.x > x1 || p.y < y0 || p.y > y1) continue;
-      const label = PROP_DEFS[p.id]?.label ?? p.id;
+      const label = propDefsOf(this.layout)[p.id]?.label ?? p.id;
       ctx.strokeText(label, p.x + 6, p.y - 6);
       ctx.fillText(label, p.x + 6, p.y - 6);
     }
     for (const l of this.layout.links ?? []) {
-      const text = `${l.label} (ยังไม่เปิด)`;
+      const text = l.to ? `${l.label} → ${l.to}` : `${l.label} (ยังไม่เปิด)`;
       ctx.strokeText(text, l.x + l.radius + 6, l.y);
       ctx.fillText(text, l.x + l.radius + 6, l.y);
     }

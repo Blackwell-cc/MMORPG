@@ -10,7 +10,7 @@ import {
   MEADOW_V64_MAP,
   MEADOW_V64_PLACEMENTS,
 } from "./meadow-v64.generated.ts";
-import { TOWN_01, TOWN_01_DEFS } from "./town-01.ts";
+import { TOWN_01 } from "./town-01.ts";
 
 /** ขอบชน 1 ชิ้น วัดจากจุดยึด · กล่องเป็นแนวตรงตามแกน (ไม่หมุน) จุด (dx, dy) คือกลางกล่อง */
 export type ColliderShape =
@@ -49,8 +49,13 @@ export interface MapLayout {
   props: readonly PropPlacement[];
   /** จุดสำคัญไว้แสดงบนแผนที่ใหญ่และใช้ทดสอบว่าเดินถึงได้ */
   landmarks?: readonly MapLandmark[];
-  /** จุดเชื่อมไปแมพอื่น (ยังเป็นตำแหน่งเตรียมไว้ ยังไม่มีปลายทาง) */
+  /** จุดเชื่อมไปแมพอื่น */
   links?: readonly MapLink[];
+  /**
+   * ขอบชนของของประกอบในแมพนี้ (ไม่ใส่ = PROP_DEFS ของทุ่งใบอ่อน)
+   * แต่ละแมพมีชุดของตัวเองเพราะชื่อซ้ำกันได้ (เมือง v69 มี oak, tent, well ขนาดต่างจากทุ่ง)
+   */
+  defs?: Readonly<Record<string, PropDef>>;
 }
 
 export interface MapLandmark {
@@ -75,8 +80,13 @@ export interface MapLink {
   to: string | null;
 }
 
-/** ชนิดของประกอบทั้งหมดที่ผังใช้ได้: ของทุ่งใบอ่อน v64 และขอบชนลานกิลด์ (ชื่อขึ้นต้น town.) */
-export const PROP_DEFS: Readonly<Record<string, PropDef>> = { ...MEADOW_V64_DEFS, ...TOWN_01_DEFS };
+/** ชนิดของประกอบของทุ่งใบอ่อน v64 (ค่าเริ่มต้นของแมพที่ไม่ได้ใส่ defs) · แมพอื่นใช้ propDefsOf(layout) */
+export const PROP_DEFS: Readonly<Record<string, PropDef>> = MEADOW_V64_DEFS;
+
+/** ขอบชนของของประกอบที่ใช้กับแมพนี้ (ใช้ทุกที่ที่ต้องหา def ของ placement ห้ามหาจาก PROP_DEFS ตรง ๆ) */
+export function propDefsOf(layout: Pick<MapLayout, "defs">): Readonly<Record<string, PropDef>> {
+  return layout.defs ?? PROP_DEFS;
+}
 
 /**
  * ทุ่งใบอ่อน 1 · ผังเต็มพื้นที่ v64 (สถานะภาพ: proposal รอเจ้าของตรวจรับ)
