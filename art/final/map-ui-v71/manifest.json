@@ -1,0 +1,449 @@
+{
+  "status": "proposal",
+  "source": "Blackwell-cc/MMORPG · original vector UI drawn for v71 using V34 and village art direction. See coord/map-ui-v71.md.",
+  "scale": 2,
+  "units": "PNG (cell, anchor and cuts) in source px; worldWidth and worldHeight in screen px at 100%.",
+  "sprites": {
+    "frame": {
+      "id": "frame",
+      "file": "frame.png",
+      "cell": [
+        384,
+        384
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 192,
+      "worldHeight": 192,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · original vector UI drawn for v71 using V34 and village art direction. See coord/map-ui-v71.md. Corners from quest-ui-v71/corner.png.",
+      "nineSlice": {
+        "left": 96,
+        "right": 96,
+        "top": 96,
+        "bottom": 96
+      },
+      "fill": true,
+      "minDisplay": [
+        96,
+        96
+      ],
+      "role": "map frame"
+    },
+    "viewport": {
+      "id": "viewport",
+      "file": "viewport.png",
+      "cell": [
+        128,
+        128
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 64,
+      "worldHeight": 64,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · original vector UI drawn for v71 using V34 and village art direction. See coord/map-ui-v71.md.",
+      "nineSlice": {
+        "left": 24,
+        "right": 24,
+        "top": 24,
+        "bottom": 24
+      },
+      "fill": false,
+      "role": "inset outline on map"
+    },
+    "compass": {
+      "id": "compass",
+      "file": "compass.png",
+      "cell": [
+        96,
+        96
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 48,
+      "worldHeight": 48,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · original vector UI drawn for v71 using V34 and village art direction. See coord/map-ui-v71.md."
+    },
+    "close": {
+      "id": "close",
+      "file": "close.png",
+      "cell": [
+        64,
+        64
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 32,
+      "worldHeight": 32,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "Shared v71 quest illustration · quest-ui-v71/close.png"
+    },
+    "self": {
+      "id": "self",
+      "file": "self.png",
+      "cell": [
+        32,
+        32
+      ],
+      "anchor": [
+        16,
+        16
+      ],
+      "worldWidth": 16,
+      "worldHeight": 16,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "right",
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · original vector UI drawn for v71 using V34 and village art direction. See coord/map-ui-v71.md.",
+      "role": "legend"
+    },
+    "other": {
+      "id": "other",
+      "file": "other.png",
+      "cell": [
+        32,
+        32
+      ],
+      "anchor": [
+        16,
+        16
+      ],
+      "worldWidth": 16,
+      "worldHeight": 16,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · original vector UI drawn for v71 using V34 and village art direction. See coord/map-ui-v71.md.",
+      "role": "legend"
+    },
+    "landmark": {
+      "id": "landmark",
+      "file": "landmark.png",
+      "cell": [
+        32,
+        32
+      ],
+      "anchor": [
+        16,
+        16
+      ],
+      "worldWidth": 16,
+      "worldHeight": 16,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · original vector UI drawn for v71 using V34 and village art direction. See coord/map-ui-v71.md.",
+      "role": "legend"
+    },
+    "exit": {
+      "id": "exit",
+      "file": "exit.png",
+      "cell": [
+        32,
+        32
+      ],
+      "anchor": [
+        16,
+        16
+      ],
+      "worldWidth": 16,
+      "worldHeight": 16,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · original vector UI drawn for v71 using V34 and village art direction. See coord/map-ui-v71.md.",
+      "role": "legend"
+    },
+    "lock": {
+      "id": "lock",
+      "file": "lock.png",
+      "cell": [
+        32,
+        32
+      ],
+      "anchor": [
+        16,
+        16
+      ],
+      "worldWidth": 16,
+      "worldHeight": 16,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · original vector UI drawn for v71 using V34 and village art direction. See coord/map-ui-v71.md.",
+      "role": "unavailable badge"
+    },
+    "mark-label": {
+      "id": "mark-label",
+      "file": "mark-label.png",
+      "cell": [
+        112,
+        58
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 56,
+      "worldHeight": 29,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · original vector UI drawn for v71 using V34 and village art direction. See coord/map-ui-v71.md.",
+      "nineSlice": {
+        "left": 23,
+        "right": 23,
+        "top": 23,
+        "bottom": 23
+      },
+      "fill": true
+    },
+    "exit-label": {
+      "id": "exit-label",
+      "file": "exit-label.png",
+      "cell": [
+        112,
+        58
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 56,
+      "worldHeight": 29,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · original vector UI drawn for v71 using V34 and village art direction. See coord/map-ui-v71.md.",
+      "nineSlice": {
+        "left": 23,
+        "right": 23,
+        "top": 23,
+        "bottom": 23
+      },
+      "fill": true
+    },
+    "closed-label": {
+      "id": "closed-label",
+      "file": "closed-label.png",
+      "cell": [
+        120,
+        48
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 60,
+      "worldHeight": 24,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · original vector UI drawn for v71 using V34 and village art direction. See coord/map-ui-v71.md.",
+      "nineSlice": {
+        "left": 20,
+        "right": 20,
+        "top": 20,
+        "bottom": 20
+      },
+      "fill": true
+    },
+    "transfer": {
+      "id": "transfer",
+      "file": "transfer.png",
+      "cell": [
+        720,
+        200
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 360,
+      "worldHeight": 100,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · original vector UI drawn for v71 using V34 and village art direction. See coord/map-ui-v71.md.",
+      "role": "transfer card",
+      "content": [
+        211,
+        30,
+        420,
+        140
+      ],
+      "badge": [
+        40,
+        42,
+        116,
+        116
+      ]
+    },
+    "town-01-badge": {
+      "id": "town-01-badge",
+      "file": "town-01-badge.png",
+      "cell": [
+        116,
+        116
+      ],
+      "worldWidth": 58,
+      "worldHeight": 58,
+      "anchor": [
+        0,
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "frames": 1,
+      "status": "proposal",
+      "source": "Project sprite village-v69/guild-hall.png, scaled for transfer panel."
+    },
+    "meadow-01-badge": {
+      "id": "meadow-01-badge",
+      "file": "meadow-01-badge.png",
+      "cell": [
+        116,
+        116
+      ],
+      "worldWidth": 58,
+      "worldHeight": 58,
+      "anchor": [
+        0,
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "frames": 1,
+      "status": "proposal",
+      "source": "Project sprite meadow-v64/sanctuary.png, scaled for transfer panel."
+    }
+  },
+  "maps": {
+    "town-01": {
+      "file": "town-01.webp",
+      "cell": [
+        1920,
+        1080
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 7680,
+      "worldHeight": 4320,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "village-v69/minimap.png · original project map, unmodified extent.",
+      "sourceId": "village-01",
+      "sourceBytes": 5331500,
+      "bytes": 743948,
+      "quality": 80
+    },
+    "meadow-01": {
+      "file": "meadow-01.webp",
+      "cell": [
+        1920,
+        1080
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 7680,
+      "worldHeight": 4320,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "meadow-v64/minimap.png · original project map, unmodified extent.",
+      "sourceId": "meadow-01",
+      "sourceBytes": 4440653,
+      "bytes": 747760,
+      "quality": 90
+    }
+  }
+}

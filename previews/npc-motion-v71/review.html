@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="th"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>หมู่บ้านนักผจญภัย · ห้องตรวจภาพ v71</title>
+<style>
+@font-face{font-family:Prompt;src:url(data:font/ttf;base64,FONT_DATA);font-weight:600}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#d3ae69;--dark:#102826}
+body{margin:0;background:radial-gradient(ellipse at top,#285546,#102826 65%,#091d1d);color:#fff2cf;min-height:100vh;font:600 16px Prompt,Tahoma,sans-serif}
+button{color:inherit;background:none;cursor:pointer;font:inherit;border:0;touch-action:manipulation}
+button:focus-visible{outline:2px solid #ffdc7f;outline-offset:2px}
+[hidden]{display:none!important}
+nav,header,.row,.tabs,.foot,.tools,#controls{display:flex;align-items:center}
+nav{height:64px;justify-content:space-between;padding:0 3vw;background:#0c2322;border-bottom:1px solid #7f784f}
+.brand{display:flex;align-items:center;gap:12px}
+.brand img{width:42px;height:42px}
+.brand small{font-size:12px;letter-spacing:1px;color:#f0cd89}
+.tabs{height:100%;gap:24px}
+.tabs button{height:100%;padding:2px 12px 0;color:#bdd0b8;border-bottom:3px solid transparent}
+.tabs [aria-pressed=true]{border-color:#ecc06d;color:#ffe29e;background:linear-gradient(transparent,#33503e)}
+.status{font-size:13px;padding:5px 13px;border:1px solid #657c60;border-radius:20px;color:#d9d4a7}
+main{width:min(1420px,95vw);margin:auto;padding:clamp(14px,2.4vh,34px) min(14px,1vw)}
+header,.foot{justify-content:space-between;gap:15px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(22px,2.05vw,34px);line-height:1.3;letter-spacing:-.4px}
+.sub{color:#bed0bb;font-size:14px;margin-top:4px}
+.tools,#controls{gap:8px;flex-wrap:wrap}
+.tools button,#controls button{padding:7px 15px;background:#183c35;border:1px solid #897a50;border-radius:10px 5px}
+.tools button:hover,#controls button:hover{border-color:#ffe0a3}
+.tools [aria-pressed=true],#pause{color:#35261a;background:linear-gradient(#ffebbf,#dfb26a);border-color:#ffe5a3}
+#players{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(10px,1.6vh,18px) 18px;margin:clamp(12px,2.2vh,25px) 0 13px}
+.panel{border:1.5px solid #c09753;border-radius:20px 6px 20px 6px;box-shadow:0 4px 16px #041a1994;overflow:hidden;background:#183c35;text-align:center}
+#players button{padding:0;width:100%;position:relative}
+#players button:hover{border-color:#ffdf92;box-shadow:0 0 0 2px #d5a75c}
+.scene{background-position:center;background-size:cover;isolation:isolate;display:block;height:clamp(183px,calc((100dvh - 369px)/2),350px);position:relative}
+.scene:after{content:"";position:absolute;inset:0;z-index:-1;box-shadow:inset 0 0 53px #18201372}
+canvas{width:100%;height:100%;display:block}
+.copy{display:block;padding:7px 5px 10px;border-top:1px solid #ac8a56;background:linear-gradient(#224940,#12322f)}
+.copy strong{display:block;font-size:19px;font-weight:600}.copy span{font-size:14px;color:#bcd5bf}
+.foot{font-size:13px;color:#bbd2be}
+.foot span+span{color:#e8c685}
+#walk{color:#ffda95;text-underline-offset:4px;padding:5px}
+iframe{border:0;width:100%;height:calc(100dvh - 64px);display:block;background:#121f1e}
+dialog{color:#fff2cf;width:min(550px,95vw);padding:0;border:1px solid var(--gold);background:#13332e;border-radius:20px 6px}
+dialog::backdrop{background:#071717da}
+dialog .scene{height:min(490px,52vh)}
+.row{justify-content:space-between;padding:10px 18px}
+#controls{justify-content:center;padding:15px 8px}
+#close{font-size:28px}#frame{min-width:94px;font-variant-numeric:tabular-nums;font-size:14px}
+@media(max-width:1000px){.status{display:none}.tabs{gap:8px}.brand small{display:none}.tools button{padding:7px 10px;font-size:14px}header{flex-wrap:wrap}#players{gap:10px}.copy strong{font-size:16px}.copy span{font-size:12px}}
+@media(max-width:760px){nav{height:54px;justify-content:center}.brand{display:none}.tabs button{padding:0 9px;font-size:14px}iframe{height:calc(100dvh - 54px)}#players{grid-template-columns:repeat(2,1fr)}.scene{height:205px}.tools{gap:6px}.tools button{font-size:13px;padding:6px 10px}.foot{flex-wrap:wrap}.sub,.foot{font-size:12px}.copy{min-height:66px}#controls button{font-size:13px;padding:6px 11px}header{gap:8px}.row h2{font-size:19px}}
+</style><script type="text/plain" id="license">FONT_TERMS</script>
+</head>
+<body>
+<nav><div class="brand"><img src="CREST" alt=""><span>หมู่บ้านนักผจญภัย</span><small>V71</small></div>
+<div class="tabs"><button aria-pressed="true">ตัวละคร</button><button aria-pressed="false">บทพูดและเควส</button><button aria-pressed="false">แผนที่</button></div>
+<span class="status">รอตรวจรับ</span></nav>
+<main>
+<header><div><h1>ท่าพักของชาวหมู่บ้าน</h1><div class="sub">เลือกตัวละครเพื่อดูท่าขยาย หรือเลื่อนดูทีละเฟรม</div></div>
+<div class="tools">
+<button id="size" aria-pressed="false">ขนาดเล่นจริง</button><button id="slow" aria-pressed="false">ช้าลง ½</button><button id="still" aria-pressed="false">ภาพนิ่ง v70</button><button id="pause">หยุดชั่วคราว</button>
+</div></header>
+<section id="players"></section>
+<div class="foot"><span>กด Space เพื่อหยุดหรือเล่นต่อ　·　กดลูกศรซ้ายและขวาเมื่อขยายภาพ</span><a id="walk" target="_blank" rel="noopener" href="/" hidden>เดินในหมู่บ้าน ↗</a><span>ท่ายืน 24 เฟรม　◆　จุดยึดที่เท้า</span></div>
+</main>
+<iframe hidden title="ตรวจภาพและปุ่มโต้ตอบ"></iframe>
+<dialog><div class="row"><h2></h2><button id="close" aria-label="ปิด">×</button></div><div class="scene"><canvas></canvas></div><div id="controls"><button id="prev">‹ ก่อนหน้า</button><span id="frame"></span><button id="next">ถัดไป ›</button><button id="play">เล่น</button></div></dialog>
+<script type="module">
+import {paintNpc, frameAt} from 'MOTION_JS'
+const cast=CAST_DATA
+const pages=PAGE_DATA
+const $=s=>document.querySelector(s), tab=[...document.querySelectorAll('.tabs button')], main=$('main'),fr=$('iframe'),modal=$('dialog')
+let paused=matchMedia('(prefers-reduced-motion: reduce)').matches, slow=false, still=false, actual=false, t=0,last=0,focus=0,manual=-1,view=0
+if(location.pathname==='/review' && location.hostname==='127.0.0.1') $('#walk').hidden=false
+const sprites=[]
+for(const [i,s] of cast.entries()){
+ const button=document.createElement('button')
+ button.className='panel'
+ const scene=document.createElement('div')
+ scene.className='scene';scene.style.backgroundImage='url('+s.bg+')'
+ const cvs=document.createElement('canvas');scene.append(cvs)
+ const copy=document.createElement('div');copy.className='copy'
+ copy.innerHTML='<strong>'+s.label+'</strong><span>'+s.action+'</span>'
+ button.append(scene,copy);$('#players').append(button)
+ const img=new Image();img.src=s.texture
+ const phase=(i*.346+0.15)%1
+ sprites.push({canvas:cvs,image:img,sprite:s,phase})
+ button.onclick=()=>{
+  focus=i;manual=-1
+  $('dialog .scene').style.backgroundImage=scene.style.backgroundImage
+  $('dialog h2').textContent=s.label+'　·　'+s.action
+  modal.showModal();refresh()
+ }
+}
+function render(obj,large=false){
+ const {sprite:s,phase, image}=obj
+ const cv=large?$('dialog canvas'):obj.canvas
+ const ratio=Math.min(2,devicePixelRatio||1),w=cv.clientWidth,h=cv.clientHeight
+ if(!w||!h)return
+ const f=large&&manual>=0?manual:still?0:frameAt(t,s,phase)
+ const marker=[f,w,h,actual,ratio,s.id].join('-')
+ if(cv.dataset.draw!==marker){
+  cv.dataset.draw=marker
+  cv.width=w*ratio;cv.height=h*ratio
+  const c=cv.getContext('2d');c.scale(ratio,ratio)
+  const scale=actual&&!large?1:Math.min((h-18)/s.worldHeight,(w-8)/s.worldWidth)
+  const y=actual&&!large?h/2+62:h-10,x=w/2
+  c.save();c.translate(x,y);c.scale(scale,scale*.25)
+  const g=c.createRadialGradient(0,0,3,0,0,52);g.addColorStop(0,'#251404a1');g.addColorStop(1,'#29190600')
+  c.fillStyle=g;c.fillRect(-52,-52,104,104);c.restore()
+  paintNpc(c,t,{sprite:s,image,scale,x,y,index:f})
+ }
+ if(large)$('#frame').textContent='เฟรม '+(f+1)+' / '+s.frames
+}
+function refresh(){
+ $('#size').setAttribute('aria-pressed',actual);$('#slow').setAttribute('aria-pressed',slow);$('#still').setAttribute('aria-pressed',still)
+ $('#pause').textContent=paused||still?'เล่นต่อ':'หยุดชั่วคราว';$('#play').textContent=manual>=0||paused||still?'เล่น':'หยุด'
+}
+function toggle(){
+ if(manual>=0){
+  const {sprite:s,phase}=sprites[focus]
+  const ms=s.frameMs.slice(0,manual).reduce((a,b)=>a+b,0)
+  t=ms/1000+(1-phase)*s.durationS+.001
+ }
+ paused=manual>=0||still?false:!paused
+ still=false;manual=-1;refresh()
+}
+function step(n){
+ const {sprite:s,phase}=sprites[focus]
+ manual=((manual<0?(still?0:frameAt(t,s,phase)):manual)+n+s.frames)%s.frames
+ refresh()
+}
+$('#size').onclick=()=>{actual=!actual;refresh()}
+$('#pause').onclick=$('#play').onclick=toggle
+$('#still').onclick=()=>{still=!still;refresh()}
+$('#slow').onclick=()=>{slow=!slow;refresh()}
+$('#close').onclick=()=>modal.close()
+$('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1)
+modal.onclose=()=>{manual=-1;refresh()}
+addEventListener('keydown',e=>{
+ if(view||e.altKey||e.ctrlKey||e.metaKey)return
+ if(e.code==='Space'){e.preventDefault();if(!e.repeat)toggle()}
+ if(modal.open&&['ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();step(e.code==='ArrowLeft'?-1:1)}
+})
+tab.forEach((b,i)=>b.onclick=()=>{
+ view=i;tab.forEach((q,j)=>q.setAttribute('aria-pressed',j===i));main.hidden=!!i;fr.hidden=!i
+ if(i){fr.srcdoc=new TextDecoder().decode(Uint8Array.from(atob(pages[i-1]),c=>c.charCodeAt(0)));fr.onload=()=>fr.contentWindow.focus()}
+ else fr.removeAttribute('srcdoc')
+})
+function tick(now){
+ if(!view){
+  if(manual<0&&!paused&&!still)t+=Math.min(now-last,90)*(slow?.0005:.001)
+  if(modal.open)render(sprites[focus],true)
+  else for(const obj of sprites)render(obj)
+ }
+ last=now;requestAnimationFrame(tick)
+}
+refresh();await Promise.all(sprites.map(o=>o.image.decode()))
+document.body.dataset.ready='true';requestAnimationFrame(tick)
+</script></body></html>

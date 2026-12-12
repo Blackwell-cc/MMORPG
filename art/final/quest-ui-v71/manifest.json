@@ -1,0 +1,468 @@
+{
+  "id": "quest-ui-v71",
+  "status": "proposal",
+  "scale": 2,
+  "source": "Blackwell-cc/MMORPG · v71 original vector artwork and illustrated guild motifs via OpenAI ImageGen using v69 guild hall reference.",
+  "units": "Integral native pixels. Insets are left,top,right,bottom. worldWidth and worldHeight in screen pixels at 100% UI scale.",
+  "sprites": {
+    "guild-crest": {
+      "id": "guild-crest",
+      "label": "ตรากิลด์",
+      "file": "guild-crest.png",
+      "cell": [
+        96,
+        96
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "frames": 1,
+      "layout": "row",
+      "worldWidth": 48,
+      "worldHeight": 48,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v71 original vector artwork and illustrated guild motifs via OpenAI ImageGen using v69 guild hall reference."
+    },
+    "notice": {
+      "id": "notice",
+      "label": "ใบประกาศ",
+      "file": "notice.png",
+      "cell": [
+        80,
+        80
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "frames": 1,
+      "layout": "row",
+      "worldWidth": 40,
+      "worldHeight": 40,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v71 original vector artwork and illustrated guild motifs via OpenAI ImageGen using v69 guild hall reference."
+    },
+    "stamp": {
+      "id": "stamp",
+      "label": "ตราประทับสำเร็จ",
+      "file": "stamp.png",
+      "cell": [
+        64,
+        64
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "frames": 1,
+      "layout": "row",
+      "worldWidth": 32,
+      "worldHeight": 32,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v71 original vector artwork and illustrated guild motifs via OpenAI ImageGen using v69 guild hall reference."
+    },
+    "corner": {
+      "id": "corner",
+      "label": "ประดับมุม",
+      "file": "corner.png",
+      "cell": [
+        86,
+        86
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "frames": 1,
+      "layout": "row",
+      "worldWidth": 43,
+      "worldHeight": 43,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v71 original vector artwork and illustrated guild motifs via OpenAI ImageGen using v69 guild hall reference."
+    },
+    "ledger": {
+      "id": "ledger",
+      "label": "สมุดกิลด์",
+      "file": "ledger.png",
+      "cell": [
+        88,
+        88
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "frames": 1,
+      "layout": "row",
+      "worldWidth": 44,
+      "worldHeight": 44,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v71 original vector artwork and illustrated guild motifs via OpenAI ImageGen using v69 guild hall reference."
+    },
+    "close": {
+      "id": "close",
+      "label": "ปิด",
+      "file": "close.png",
+      "cell": [
+        64,
+        64
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "frames": 1,
+      "layout": "row",
+      "worldWidth": 32,
+      "worldHeight": 32,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v71 original vector artwork and illustrated guild motifs via OpenAI ImageGen using v69 guild hall reference."
+    },
+    "quest-board": {
+      "id": "quest-board",
+      "label": "กระดานภารกิจ",
+      "file": "quest-board.png",
+      "cell": [
+        1120,
+        640
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "frames": 1,
+      "layout": "row",
+      "worldWidth": 560,
+      "worldHeight": 320,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v71 original vector artwork and illustrated guild motifs via OpenAI ImageGen using v69 guild hall reference.",
+      "nineSlice": {
+        "left": 96,
+        "top": 120,
+        "right": 96,
+        "bottom": 116
+      },
+      "contentInsets": [
+        40,
+        136,
+        40,
+        120
+      ]
+    },
+    "dialog": {
+      "id": "dialog",
+      "label": "กล่องบทพูด",
+      "file": "dialog.png",
+      "cell": [
+        1280,
+        340
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "frames": 1,
+      "layout": "row",
+      "worldWidth": 640,
+      "worldHeight": 170,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v71 original vector artwork and illustrated guild motifs via OpenAI ImageGen using v69 guild hall reference.",
+      "portraitWindow": [
+        24,
+        25,
+        253,
+        290
+      ],
+      "portraitMode": "clip to inset, anchor bottom centre",
+      "nineSlice": {
+        "left": 308,
+        "top": 110,
+        "right": 96,
+        "bottom": 128
+      },
+      "contentInsets": [
+        324,
+        28,
+        50,
+        30
+      ]
+    },
+    "quest-row": {
+      "id": "quest-row",
+      "label": "แถวภารกิจ",
+      "file": "quest-row.png",
+      "cell": [
+        1040,
+        120
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "frames": 1,
+      "layout": "row",
+      "worldWidth": 520,
+      "worldHeight": 60,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v71 original vector artwork and illustrated guild motifs via OpenAI ImageGen using v69 guild hall reference.",
+      "nineSlice": {
+        "left": 42,
+        "top": 30,
+        "right": 42,
+        "bottom": 30
+      },
+      "contentInsets": [
+        30,
+        12,
+        30,
+        12
+      ]
+    },
+    "tracker": {
+      "id": "tracker",
+      "label": "ตัวติดตามภารกิจ",
+      "file": "tracker.png",
+      "cell": [
+        588,
+        150
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "frames": 1,
+      "layout": "row",
+      "worldWidth": 294,
+      "worldHeight": 75,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v71 original vector artwork and illustrated guild motifs via OpenAI ImageGen using v69 guild hall reference.",
+      "nineSlice": {
+        "left": 44,
+        "top": 42,
+        "right": 44,
+        "bottom": 42
+      },
+      "contentInsets": [
+        26,
+        16,
+        26,
+        16
+      ]
+    },
+    "next": {
+      "id": "next",
+      "label": "ปุ่มต่อไป",
+      "file": "next.png",
+      "cell": [
+        240,
+        80
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "frames": 1,
+      "layout": "row",
+      "worldWidth": 120,
+      "worldHeight": 40,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v71 original vector artwork and illustrated guild motifs via OpenAI ImageGen using v69 guild hall reference.",
+      "nineSlice": {
+        "left": 30,
+        "top": 23,
+        "right": 30,
+        "bottom": 23
+      },
+      "contentInsets": [
+        32,
+        12,
+        32,
+        12
+      ]
+    },
+    "next-hover": {
+      "id": "next-hover",
+      "label": "ปุ่มเมื่อชี้",
+      "file": "next-hover.png",
+      "cell": [
+        240,
+        80
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "frames": 1,
+      "layout": "row",
+      "worldWidth": 120,
+      "worldHeight": 40,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v71 original vector artwork and illustrated guild motifs via OpenAI ImageGen using v69 guild hall reference.",
+      "nineSlice": {
+        "left": 30,
+        "top": 23,
+        "right": 30,
+        "bottom": 23
+      },
+      "contentInsets": [
+        32,
+        12,
+        32,
+        12
+      ]
+    },
+    "next-pressed": {
+      "id": "next-pressed",
+      "label": "ปุ่มเมื่อกด",
+      "file": "next-pressed.png",
+      "cell": [
+        240,
+        80
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "frames": 1,
+      "layout": "row",
+      "worldWidth": 120,
+      "worldHeight": 40,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v71 original vector artwork and illustrated guild motifs via OpenAI ImageGen using v69 guild hall reference.",
+      "nineSlice": {
+        "left": 30,
+        "top": 23,
+        "right": 30,
+        "bottom": 23
+      },
+      "contentInsets": [
+        32,
+        12,
+        32,
+        12
+      ]
+    },
+    "key-e": {
+      "id": "key-e",
+      "label": "กรอบปุ่ม E",
+      "file": "key-e.png",
+      "cell": [
+        56,
+        56
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "frames": 1,
+      "layout": "row",
+      "worldWidth": 28,
+      "worldHeight": 28,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v71 original vector artwork and illustrated guild motifs via OpenAI ImageGen using v69 guild hall reference.",
+      "labelKey": "E",
+      "renderTextSeparately": true,
+      "contentInsets": [
+        8,
+        7,
+        8,
+        9
+      ]
+    },
+    "check": {
+      "id": "check",
+      "label": "ไอคอนสำเร็จ",
+      "file": "check.png",
+      "cell": [
+        56,
+        56
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "frames": 1,
+      "layout": "row",
+      "worldWidth": 28,
+      "worldHeight": 28,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v71 original vector artwork and illustrated guild motifs via OpenAI ImageGen using v69 guild hall reference."
+    }
+  }
+}

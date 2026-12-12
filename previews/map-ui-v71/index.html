@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>แผนที่ผืนป่าและหมู่บ้าน · v71</title>
+<style>
+@font-face{font-family:Prompt;src:url(PROMPT);font-weight:600}
+*{box-sizing:border-box} [hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#102826;color:#fff2cf;font:600 16px Prompt,Tahoma,sans-serif;user-select:none}
+body{background-size:cover;background-position:center}
+button{cursor:pointer;color:inherit;font:inherit;background:none;border:0;touch-action:manipulation}
+button:focus-visible{outline:3px solid #ffdd8d;outline-offset:3px}
+kbd{font:600 .85em Prompt,sans-serif;background:linear-gradient(#fff0c8,#dfba7e);color:#382614;padding:1px 7px;border-radius:5px;box-shadow:0 2px 0 #452f1f}
+#overlay,#load{position:fixed;inset:0;display:grid;place-items:center;background:#071715aa;backdrop-filter:blur(2.5px)}
+#panel{--chrome:122px;--inset:17px;--port:min(1600px,calc(95vw - 36px),calc((95dvh - var(--chrome))*16 / 9));position:relative;width:calc(var(--port) + 2 * var(--inset));padding-inline:var(--inset);isolation:isolate;filter:drop-shadow(0 9px 16px #03120ea8)}
+#panel:before{content:"";position:absolute;inset:0;border:48px solid transparent;border-image:var(--frame) 96 fill / 48px stretch;pointer-events:none;z-index:-1}
+header,footer,.legend,.legend span,.actions,#keys,.head,.preview,.launcher{display:flex;align-items:center}
+header,footer{justify-content:space-between}
+header{height:64px;padding:6px 19px 0 22px}
+.head{gap:15px}
+#compass{width:44px;height:44px}
+h1{font:600 24px/1.2 Prompt,sans-serif;margin:0;color:#fff2cf;text-shadow:0 2px #101c14}
+#kicker{color:#efd093;font-size:17px}
+.sep{width:9px;height:9px;background:linear-gradient(135deg,#ffedb8,#b98542);transform:rotate(45deg);box-shadow:1px 1px 0 #33240d}
+#keys{gap:8px;font-size:14px;color:#c1d7c6}
+#close{width:44px;height:44px;padding:6px;margin-left:7px}
+#close img{width:100%;height:100%}
+#close:hover,.preview:hover,.preview:focus-visible,.launcher:hover{filter:brightness(1.14)}
+#close:active,.preview:active{transform:translateY(1px)}
+#port{width:var(--port);aspect-ratio:16/9;position:relative;margin:0 auto;isolation:isolate}
+#port:after{content:"";inset:-3px;position:absolute;border:12px solid transparent;border-image:var(--viewport) 24 / 12px stretch;pointer-events:none;z-index:6}
+#map,#shade,#places{position:absolute;width:100%;height:100%;inset:0}
+#shade{background:radial-gradient(ellipse at center,#051d2009,#09191827 85%,#0b1d24a0);box-shadow:inset 0 0 18px #15130888}
+.place,.actor{position:absolute;left:var(--x);top:var(--y)}
+.place{touch-action:manipulation;transform:translate(-50%,-50%);width:18px;height:18px;z-index:1}
+.pin{height:100%;width:100%;display:block;filter:drop-shadow(0 1px 2px #241508e8)}
+.tag,.badge{display:flex;align-items:center;white-space:nowrap;position:absolute;left:50%;transform:translateX(-50%);isolation:isolate}
+.tag{bottom:calc(100% + 5px);height:30px;padding:2px 13px 1px;color:#fff2cf;font:600 15px/1.2 Prompt,Tahoma,sans-serif;filter:drop-shadow(0 2px 2px #0c1a1377);text-shadow:0 1px #120f08}
+.tag:before,.badge:before{content:"";position:absolute;inset:0;z-index:-1;border:12px solid transparent;border-image:var(--mark-label) 23 fill / 12px stretch}
+.place.exit .tag:before{border-image-source:var(--exit-label)}
+.place.exit{width:23px;height:23px}
+.exit .tag{color:#ffe19d}
+
+.badge{top:calc(100% + 4px);padding:2px 10px 2px 7px;font:600 13px/20px Prompt,sans-serif;gap:4px;color:#f9d499}
+.badge:before{border:10px solid transparent;border-image:var(--closed-label) 20 fill / 10px stretch}
+.badge img{width:14px;height:14px}
+.actor{transform:translate(-50%,-50%);width:16px;height:16px;filter:drop-shadow(0 1px 2px #0d180d);z-index:4}
+#self{width:28px;height:28px}
+footer{height:58px;padding:0 26px 6px 28px}
+.legend{gap:24px;font-size:14px}
+.legend span{gap:7px}
+.legend img{width:16px;height:16px}
+.actions{gap:9px}
+.preview,.launcher{gap:8px;background:linear-gradient(#ffe6b5,#e4c18a);color:#39291f;font-size:14px;line-height:1;border:1px solid #493923;box-shadow:inset 0 0 0 1px #fff3c7,0 2px 1px #07130e91;border-radius:9px 4px;height:32px;padding-inline:15px;justify-content:center}
+.preview:first-child{background:#102826;color:#fff2cf;border-color:#c79956;box-shadow:inset 0 2px 0 #0f1a15}
+.launcher{position:fixed;top:22px;left:50%;transform:translateX(-50%);height:44px;gap:12px;font-size:16px;background:#173c36;color:#fff2cf;border:2px solid #c79956}
+#load{background:#061414cc;backdrop-filter:blur(4px);z-index:10}
+#card{width:min(360px,95vw);aspect-ratio:3.6;position:relative;background:var(--transfer) center/contain no-repeat;container-type:inline-size;filter:drop-shadow(0 6px 14px #0008);color:#fff2cf}
+#badge{position:absolute;left:5.555%;top:21%;width:16.1111%}
+#travel{position:absolute;left:29%;top:0;height:100%;display:flex;flex-direction:column;justify-content:center;gap:2cqw}
+#phase{color:#eec781;font:600 4cqw/1.14 Prompt,sans-serif}
+#destination{font:600 5.3cqw/1.23 Prompt,sans-serif;text-shadow:0px 2px #13261d}
+#load .actions{position:absolute;bottom:6vh;left:0;right:0;justify-content:center}
+#phase span{display:inline-block;background:#eec781;width:1.15cqw;height:1.15cqw;transform:rotate(45deg);margin-left:1.9cqw;animation:pulse 1.2s infinite}
+#phase span:nth-child(2){animation-delay:150ms}
+#phase span:nth-child(3){animation-delay:300ms}
+@keyframes pulse{0%,100%{opacity:.4}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){#phase span{animation:none}}
+@media(max-width:1350px),(max-height:790px){
+#panel{--chrome:108px}
+header{height:56px}.head{gap:11px}#compass{width:38px;height:38px}
+h1{font-size:21px}#kicker{font-size:16px}
+footer{height:52px}.legend{gap:15px}
+.legend,.preview{font-size:13px}.preview{padding-inline:12px;height:30px}
+.tag{font-size:14px;height:27px;padding-inline:10px}
+}
+@media(max-width:1000px),(max-height:640px){
+#panel{--chrome:134px;--inset:12px;--port:min(calc(100vw - 38px),calc((96dvh - var(--chrome))*16 / 9))}
+header{height:53px;padding:6px 15px 0 18px}#keys{font-size:0;gap:0}#keys kbd{display:none}
+.head{gap:8px}#compass{width:32px;height:32px}
+h1{font-size:18px}
+.tag{font-size:12px;height:23px;padding-inline:8px}
+.legend{font-size:12px}.legend span{gap:5px}.legend img{width:14px;height:14px}
+footer{height:81px;padding:4px 16px 13px;justify-content:space-around;flex-direction:column}
+}
+@media(max-width:650px),(max-height:500px){
+#panel{--chrome:134px}
+.head .sep,#kicker{display:none}
+.legend{gap:6px;white-space:nowrap;font-size:10px}.legend span{gap:2px}.legend img{width:12px;height:12px}
+h1{font-size:16px}.place:not(.exit):not(.active) .tag{display:none}
+.place:not(.exit){cursor:pointer}
+.preview{padding-inline:9px;font-size:12px}
+#self{width:20px;height:20px}
+.tag{font-size:11px;height:23px}
+.place.exit .tag{top:auto}
+.place.exit{width:18px;height:18px}
+.badge{font-size:10px;padding-inline:6px}
+}
+</style>
+<script type="text/plain" id="license">OFL_TEXT</script>
+</head>
+<body>
+<button class="launcher" id="open" hidden><kbd>M</kbd> เปิดแผนที่</button>
+<div id="overlay">
+<section id="panel" role="dialog" aria-modal="true" aria-labelledby="title">
+ <header>
+  <div class="head"><img id="compass" alt=""><span id="kicker">แผนที่</span><i class="sep"></i><h1 id="title"></h1></div>
+  <div id="keys"><kbd>M</kbd> หรือ <kbd>Esc</kbd> ปิด<button id="close" aria-label="ปิดแผนที่"><img alt=""></button></div>
+ </header>
+ <div id="port"><img id="map" alt=""><div id="shade"></div><div id="places"></div></div>
+ <footer>
+ <div class="legend"></div>
+ <div class="actions"><button class="preview" id="change">สลับแผนที่</button><button class="preview" id="travelDemo">ดูตัวอย่างเดินทาง</button></div>
+ </footer>
+</section>
+</div>
+<div id="load" role="dialog" aria-modal="true" aria-label="ตัวอย่างการย้ายพื้นที่" hidden>
+ <div id="card" aria-live="polite"><img id="badge" alt=""><div id="travel"><div id="phase"></div><div id="destination"></div></div></div>
+ <div class="actions"><button class="preview" id="back">กลับแผนที่</button><button class="preview" id="arrive">ดูเมื่อมาถึง</button></div>
+</div>
+<script type="application/json" id="data">DATA_JSON</script>
+<script>
+const $=id=>document.getElementById(id)
+const {maps,ui,legend}=JSON.parse($('data').textContent)
+for(const [name,url] of Object.entries(ui))document.documentElement.style.setProperty('--'+name,'url('+url+')')
+const image=(src,name='')=>Object.assign(new Image(),{src,alt:name})
+$('compass').src=ui.compass
+$('close').firstElementChild.src=ui.close
+for(const [id,label] of Object.entries(legend)){
+ const key=document.createElement('span')
+ key.append(image(ui[id]),label)
+ document.querySelector('.legend').append(key)
+}
+let page=0,arrived=false,view='map'
+function position(pin,point){
+ pin.style.setProperty('--x',(100*point.x/7680)+'%')
+ pin.style.setProperty('--y',(100*point.y/4320)+'%')
+}
+function show(){
+ const zone=maps[page]
+ $('map').src=zone.img
+ $('map').alt='แผนที่'+zone.name
+ $('title').textContent=zone.name
+ $('places').replaceChildren()
+ document.body.style.backgroundImage='url('+zone.backdrop+')'
+ for(const p of zone.points){
+  const dot=document.createElement('div')
+  dot.className='place'+(p.exit?' exit':'')
+  dot.title=p.name
+  dot.onclick=()=>{const old=$('places').querySelector('.active');old?.classList.remove('active');if(old!==dot)dot.classList.add('active');layout()}
+  dot.dataset.id=p.id
+  position(dot,p)
+  const pic=image(ui[p.exit?'exit':'landmark'])
+  pic.className='pin'
+  const label=document.createElement('div')
+  label.className='tag'
+  label.textContent=p.name
+  dot.append(pic,label)
+  if(p.closed){
+   const badge=document.createElement('div')
+   badge.className='badge'
+   badge.append(image(ui.lock),'ยังไม่เปิด')
+   dot.append(badge)
+  }
+  $('places').append(dot)
+ }
+ for(const [i,p] of zone.people.entries()){
+  const mark=image(ui[i?'other':'self'],i?'ผู้เล่นอื่น':'ตัวเรา')
+  mark.className='actor'
+  if(!i)mark.id='self'
+  position(mark,p)
+  $('places').append(mark)
+ }
+ document.body.dataset.area=zone.id
+ layout()
+}
+// Artwork preview only. Try adjacent sides before shifting the tag, never move the world point.
+function layout(){
+ if(view!=='map')return
+ const port=$('port').getBoundingClientRect()
+ const taken=[...document.querySelectorAll('.actor,.pin')].map(n=>n.getBoundingClientRect())
+ const items=[...document.querySelectorAll('.place')].sort((a,b)=>Number(b.classList.contains('exit'))-Number(a.classList.contains('exit')))
+ for(const item of items){
+  const point=maps[page].points.find(p=>p.id===item.dataset.id)
+  const anchor=item.getBoundingClientRect(),cx=anchor.left+anchor.width/2,cy=anchor.top+anchor.height/2
+  for(const label of item.querySelectorAll('.tag,.badge')){
+   label.style.visibility='visible'
+   if(label.classList.contains('tag')&&point.id==='city')label.textContent=port.width<650?'ประตูเมือง':point.name
+   const {width:w,height:h}=label.getBoundingClientRect()
+   if(!w)continue
+   const v=Math.max(anchor.height/2+4,14)
+   const candidates=[[cx-w/2,cy-v-h],[cx-w/2,cy+v]]
+   if(point.below||label.classList.contains('badge'))candidates.reverse()
+   candidates.push([cx+v,cy-h/2],[cx-v-w,cy-h/2],[cx+v,cy+v],[cx-v-w,cy+v],[cx+v,cy-v-h],[cx-v-w,cy-v-h])
+   for (const dy of [0,-12,12,-24,24,-35,35,47,-47,52,-52,60,-60])for (const dx of [0,-16,16,-24,24,-38,38]){
+     candidates.push([cx-w/2+dx,cy-h/2+dy])
+   }
+   const valid=([left,top])=>top>=port.top+6&&top+h<=port.bottom-6&&left>=port.left+6&&left+w<=port.right-6&&!taken.some(b=>b.right>left-3&&b.left<left+w+3&&b.top<top+h+3&&b.bottom>top-3)
+   const where=candidates.map(([x,y])=>[Math.max(port.left+7,Math.min(port.right-w-7,x)),Math.max(port.top+7,Math.min(port.bottom-h-7,y))]).find(valid)
+   if(!where){label.style.visibility='hidden';continue}
+   label.style.transform='none'
+   label.style.left=(where[0]-anchor.left)+'px'
+   label.style.top=(where[1]-anchor.top)+'px'
+   label.style.bottom='auto'
+   taken.push(label.getBoundingClientRect())
+  }
+ }
+}
+addEventListener('resize',layout)
+document.fonts.ready.then(layout)
+function toggleMap(){
+ if(view==='transfer')return back()
+ view=view==='map'?'background':'map'
+ $('open').hidden=view==='map';$('overlay').hidden=view!=='map'
+ if(view==='background')$('open').focus()
+ else layout()
+}
+function travel(){
+ if(view!=='map')return
+ view='transfer'
+ $('overlay').hidden=true
+ $('load').hidden=false
+ arrived=false
+ phase()
+}
+function phase(){
+ const dest=maps[1-page]
+ $('badge').src=ui[dest.id+'-badge']
+ $('destination').textContent=dest.name
+ $('phase').textContent=arrived?'มาถึง':'กำลังเดินทางไป'
+ if(!arrived)for(let i=0;i<3;i++)$('phase').append(document.createElement('span'))
+ $('arrive').textContent=arrived?'ดูกำลังเดินทาง':'ดูเมื่อมาถึง'
+ document.body.style.backgroundImage='url('+maps[arrived?1-page:page].backdrop+')'
+ document.body.dataset.phase=arrived?'arrived':'going'
+}
+function back(){
+ $('load').hidden=true;$('overlay').hidden=false
+ view='map'
+ show()
+}
+$('open').onclick=$('close').onclick=toggleMap
+$('overlay').onclick=e=>{if(e.target===$('overlay'))toggleMap()}
+$('change').onclick=()=>{page=1-page;show()}
+$('travelDemo').onclick=travel
+$('back').onclick=back
+$('arrive').onclick=()=>{arrived=!arrived;phase()}
+document.addEventListener('keydown',e=>{
+ if(e.repeat||e.altKey||e.ctrlKey||e.metaKey)return
+ if(e.code==='KeyM'||(e.code==='Escape'&&view!=='background'))toggleMap()
+ if(e.code==='KeyT'&&view==='map')travel()
+ if(e.code==='Tab'){
+  e.preventDefault()
+  const list=view==='map'?['close','change','travelDemo']:view==='transfer'?['back','arrive']:['open']
+  const from=list.indexOf(document.activeElement.id)
+  $(list[from<0?0:(from+(e.shiftKey?-1:1)+list.length)%list.length]).focus()
+ }
+})
+show()
+</script>
+</body>
+</html>
