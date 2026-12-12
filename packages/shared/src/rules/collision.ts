@@ -3,6 +3,7 @@
 //
 // ตัวละครและมอนเป็นวงกลมรัศมี bodyRadius · ของประกอบเป็นวงกลมหรือกล่องแนวตรง
 // เดินชนแล้วไถลไปตามขอบ (ดันออกตามแนวที่ซ้อนน้อยที่สุด) ผลเหมือนกันทุกเครื่องเพราะลำดับการตรวจตายตัว
+// ใช้ได้ทั้ง Node และเบราว์เซอร์ (ไม่ใช้ API ของ Node) · โลกจาก compileCollision มีตารางช่องช่วยค้น ผลเท่าการไล่ทุกชิ้น
 
 import { PROP_DEFS, type MapLayout, type PropDef } from "../data/maps.ts";
 import type { Point } from "./geometry.ts";
@@ -26,6 +27,11 @@ export interface CollisionWorld {
   height: number;
   circles: readonly CircleObstacle[];
   rects: readonly RectObstacle[];
+  /**
+   * ตารางช่องสำหรับค้นของกีดขวางรอบตัวแบบเร็ว compileCollision สร้างให้ · ไม่มีก็ไล่ทุกชิ้นแบบเดิม ผลเท่ากันทุกบิต
+   * ตารางผูกกับรายการ circles/rects ที่ใช้สร้าง ถ้าเปลี่ยนรายการ ต้องสร้างใหม่ด้วย buildCollisionGrid ไม่งั้นจะไล่ทุกชิ้น
+   */
+  readonly grid?: CollisionGrid;
 }
 
 /** โลกที่ไม่มีของกีดขวาง (ทดสอบ หรือแมพที่ยังไม่มีผัง) */
@@ -50,20 +56,250 @@ export function compileCollision(layout: MapLayout, defs: Readonly<Record<string
       }
     }
   }
-  return { width: layout.width, height: layout.height, circles, rects };
+  const world = { width: layout.width, height: layout.height, circles, rects };
+  return { ...world, grid: buildCollisionGrid(world) };
 }
 
 const clampTo = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
+// ---------------------------------------------------------------------------------------------
+// ตารางช่อง (ลูกทีม ก · 13 ธ.ค. 2026 หัวหน้าอนุญาตให้แก้เฉพาะเรื่องนี้)
+// แบ่งแมพเป็นช่อง GRID_CELL × GRID_CELL เก็บเลขลำดับของกีดขวางที่กล่องล้อมแตะช่องนั้น
+// ค้นเฉพาะชิ้นรอบตัว แล้วตรวจ "ตามลำดับเลขเดิม" ด้วยสูตรเดิม ผลจึงเท่ากับการไล่ทุกชิ้นทุกบิต
+// (เทสต์ shared/test/rules/collision-grid.test.ts เทียบกับสำเนาโค้ดเดิมทั้งผัง v64 และ town-01)
+// ---------------------------------------------------------------------------------------------
+
+/** ขนาดช่องของตาราง (พิกเซลโลก) */
+export const GRID_CELL = 128;
+/** pushOut ค้นกว้างกว่าตัวอีกเท่านี้ ถ้าในรอบดันเดียวจุดเลื่อนเกินนี้ ทำรอบนั้นใหม่แบบไล่ทุกชิ้น */
+const GRID_MARGIN = 48;
+/** เผื่อกรอบค้นอีก 1 พิกเซล กันปัดเศษทศนิยมตรงขอบช่อง */
+const GRID_SLACK = 1;
+
+export interface CollisionGrid {
+  /** รายการที่ใช้สร้างตาราง: ถ้าโลกถือรายการอื่น (คัดลอกแล้วเปลี่ยน) จะไม่ใช้ตารางนี้ */
+  readonly circles: readonly CircleObstacle[];
+  readonly rects: readonly RectObstacle[];
+  readonly cols: number;
+  readonly rows: number;
+  /** ต่อช่อง (ช่อง = col + row × cols): เลขลำดับวงกลม / กล่อง เรียงจากน้อยไปมาก */
+  readonly circleCells: readonly (readonly number[])[];
+  readonly rectCells: readonly (readonly number[])[];
+  /** ที่ทำงานชั่วคราวของการค้น ไม่ใช่ข้อมูลแมพ (JavaScript ทำงานทีละงาน ใช้ร่วมกันได้) */
+  readonly scratch: GridScratch;
+}
+
+export interface GridScratch {
+  /** เลขรอบการค้น ใช้กันเลขซ้ำตอนรวมหลายช่อง · ครบ 2^32 − 1 แล้วล้างแล้วนับใหม่ */
+  stamp: number;
+  readonly seenC: Uint32Array;
+  readonly seenR: Uint32Array;
+  readonly outC: number[];
+  readonly outR: number[];
+}
+
+/** เลขช่องของพิกัด บีบให้อยู่ในตาราง: ของหรือจุดที่เลยขอบแมพไปอยู่ช่องริมสุด (ไม่หายจากตาราง) */
+const cellOf = (v: number, n: number) => Math.min(n - 1, Math.max(0, Math.floor(v / GRID_CELL)));
+
+/** สร้างตารางช่องของโลกนี้ (compileCollision เรียกให้แล้ว) */
+export function buildCollisionGrid(world: Pick<CollisionWorld, "width" | "height" | "circles" | "rects">): CollisionGrid {
+  const cols = Math.ceil(world.width / GRID_CELL) + 1;
+  const rows = Math.ceil(world.height / GRID_CELL) + 1;
+  const circleCells: number[][] = Array.from({ length: cols * rows }, () => []);
+  const rectCells: number[][] = Array.from({ length: cols * rows }, () => []);
+  const put = (cells: number[][], i: number, x0: number, y0: number, x1: number, y1: number) => {
+    const c0 = cellOf(x0, cols);
+    const c1 = cellOf(x1, cols);
+    const r0 = cellOf(y0, rows);
+    const r1 = cellOf(y1, rows);
+    for (let row = r0; row <= r1; row++) for (let col = c0; col <= c1; col++) cells[col + row * cols]!.push(i);
+  };
+  world.circles.forEach((o, i) => put(circleCells, i, o.x - o.r, o.y - o.r, o.x + o.r, o.y + o.r));
+  world.rects.forEach((o, i) => put(rectCells, i, o.x0, o.y0, o.x1, o.y1));
+  return {
+    circles: world.circles,
+    rects: world.rects,
+    cols,
+    rows,
+    circleCells,
+    rectCells,
+    scratch: { stamp: 0, seenC: new Uint32Array(world.circles.length), seenR: new Uint32Array(world.rects.length), outC: [], outR: [] },
+  };
+}
+
+/** ตารางที่ใช้ได้กับโลกนี้และจุดนี้ · ไม่มีตาราง ตารางไม่ตรงรายการ หรือค่าแปลก (NaN, อนันต์, รัศมีติดลบ) ไล่ทุกชิ้นแบบเดิม */
+function gridFor(world: CollisionWorld, x: number, y: number, r: number): CollisionGrid | undefined {
+  const g = world.grid;
+  if (!g || g.circles !== world.circles || g.rects !== world.rects) return undefined;
+  return Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(r) && r >= 0 ? g : undefined;
+}
+
+/** เลขลำดับของกีดขวางที่อาจแตะกรอบ [x0,x1]×[y0,y1] ใส่ใน scratch.outC/outR เรียงจากน้อยไปมาก (ลำดับเดียวกับการไล่ทุกชิ้น) */
+function query(g: CollisionGrid, x0: number, y0: number, x1: number, y1: number): GridScratch {
+  const s = g.scratch;
+  if (s.stamp >= 0xffffffff) {
+    s.seenC.fill(0);
+    s.seenR.fill(0);
+    s.stamp = 0;
+  }
+  const stamp = ++s.stamp;
+  s.outC.length = 0;
+  s.outR.length = 0;
+  const c0 = cellOf(x0, g.cols);
+  const c1 = cellOf(x1, g.cols);
+  const r0 = cellOf(y0, g.rows);
+  const r1 = cellOf(y1, g.rows);
+  for (let row = r0; row <= r1; row++)
+    for (let col = c0; col <= c1; col++) {
+      const k = col + row * g.cols;
+      for (const i of g.circleCells[k]!)
+        if (s.seenC[i] !== stamp) {
+          s.seenC[i] = stamp;
+          s.outC.push(i);
+        }
+      for (const i of g.rectCells[k]!)
+        if (s.seenR[i] !== stamp) {
+          s.seenR[i] = stamp;
+          s.outR.push(i);
+        }
+    }
+  // ช่องเดียวเรียงอยู่แล้ว (ใส่ตามลำดับเลขตอนสร้าง) · หลายช่องต้องเรียงใหม่ให้ตรงลำดับเดิม
+  if (r1 > r0 || c1 > c0) {
+    sortIndices(s.outC);
+    sortIndices(s.outR);
+  }
+  return s;
+}
+
+/** เรียงเลขจากน้อยไปมาก · รายการสั้นและเกือบเรียงอยู่แล้ว (ต่อจากหลายช่องที่เรียงแล้ว) ใช้แทรกทีละตัว เร็วกว่า Array.sort */
+function sortIndices(a: number[]): void {
+  if (a.length > 48) {
+    a.sort((p, q) => p - q);
+    return;
+  }
+  for (let i = 1; i < a.length; i++) {
+    const v = a[i]!;
+    let j = i - 1;
+    while (j >= 0 && a[j]! > v) {
+      a[j + 1] = a[j]!;
+      j--;
+    }
+    a[j + 1] = v;
+  }
+}
+
+/** วงกลม (x, y, r) ซ้อนวงกลมกีดขวาง c (แตะขอบพอดีไม่นับ) */
+const hitsCircle = (c: CircleObstacle, x: number, y: number, r: number) => Math.hypot(x - c.x, y - c.y) < c.r + r - 1e-6;
+/** วงกลม (x, y, r) ซ้อนกล่อง b (แตะขอบพอดีไม่นับ) */
+function hitsRect(b: RectObstacle, x: number, y: number, r: number): boolean {
+  const px = clampTo(x, b.x0, b.x1);
+  const py = clampTo(y, b.y0, b.y1);
+  return Math.hypot(x - px, y - py) < r - 1e-6;
+}
+
 /** วงกลม (x, y, r) ซ้อนกับของกีดขวางชิ้นไหนหรือไม่ (แตะขอบพอดีไม่นับว่าซ้อน) */
 export function isBlocked(world: CollisionWorld, x: number, y: number, r: number): boolean {
-  for (const c of world.circles) if (Math.hypot(x - c.x, y - c.y) < c.r + r - 1e-6) return true;
-  for (const b of world.rects) {
-    const px = clampTo(x, b.x0, b.x1);
-    const py = clampTo(y, b.y0, b.y1);
-    if (Math.hypot(x - px, y - py) < r - 1e-6) return true;
+  const g = gridFor(world, x, y, r);
+  if (!g) {
+    for (const c of world.circles) if (hitsCircle(c, x, y, r)) return true;
+    for (const b of world.rects) if (hitsRect(b, x, y, r)) return true;
+    return false;
   }
+  const e = r + GRID_SLACK;
+  const s = query(g, x - e, y - e, x + e, y + e);
+  for (const i of s.outC) if (hitsCircle(world.circles[i]!, x, y, r)) return true;
+  for (const i of s.outR) if (hitsRect(world.rects[i]!, x, y, r)) return true;
   return false;
+}
+
+/** จุดที่กำลังดัน (แก้ค่าในที่) */
+interface Cursor {
+  x: number;
+  y: number;
+}
+
+/** ดันจุดออกจากวงกลม c ถ้าซ้อน คืน true ถ้าขยับ */
+function pushFromCircle(p: Cursor, c: CircleObstacle, r: number): boolean {
+  const dx = p.x - c.x;
+  const dy = p.y - c.y;
+  const d = Math.hypot(dx, dy);
+  const need = c.r + r;
+  if (d >= need) return false;
+  // อยู่ตรงกลางพอดี: ดันไปทางขวาเสมอ เพื่อให้ผลตายตัว
+  const nx = d > 1e-9 ? dx / d : 1;
+  const ny = d > 1e-9 ? dy / d : 0;
+  p.x = c.x + nx * need;
+  p.y = c.y + ny * need;
+  return true;
+}
+
+/** ดันจุดออกจากกล่อง b ถ้าซ้อน คืน true ถ้าขยับ */
+function pushFromRect(p: Cursor, b: RectObstacle, r: number): boolean {
+  const qx = clampTo(p.x, b.x0, b.x1);
+  const qy = clampTo(p.y, b.y0, b.y1);
+  const dx = p.x - qx;
+  const dy = p.y - qy;
+  const d = Math.hypot(dx, dy);
+  if (d >= r) return false;
+  if (d > 1e-9) {
+    p.x = qx + (dx / d) * r;
+    p.y = qy + (dy / d) * r;
+  } else {
+    // จุดกลางอยู่ในกล่อง: ออกทางด้านที่ใกล้ที่สุด
+    const left = p.x - b.x0;
+    const right = b.x1 - p.x;
+    const top = p.y - b.y0;
+    const bottom = b.y1 - p.y;
+    const m = Math.min(left, right, top, bottom);
+    if (m === left) p.x = b.x0 - r;
+    else if (m === right) p.x = b.x1 + r;
+    else if (m === top) p.y = b.y0 - r;
+    else p.y = b.y1 + r;
+  }
+  return true;
+}
+
+/** ดัน 1 รอบแบบไล่ทุกชิ้น (วงกลมทั้งหมดก่อน แล้วกล่อง) */
+function passAll(world: CollisionWorld, p: Cursor, r: number): boolean {
+  let moved = false;
+  for (const c of world.circles) if (pushFromCircle(p, c, r)) moved = true;
+  for (const b of world.rects) if (pushFromRect(p, b, r)) moved = true;
+  return moved;
+}
+
+/**
+ * ดัน 1 รอบด้วยตาราง: ชิ้นที่ไม่อยู่ในกรอบค้นแตะจุดไม่ได้ ตราบใดที่จุดเลื่อนไม่เกิน GRID_MARGIN จากจุดเริ่มรอบ
+ * ถ้าเลื่อนเกิน ย้อนไปทำรอบนี้ใหม่แบบไล่ทุกชิ้น ผลจึงเท่ากับ passAll เสมอ
+ */
+function passGrid(world: CollisionWorld, g: CollisionGrid, p: Cursor, r: number): boolean {
+  const sx = p.x;
+  const sy = p.y;
+  const e = r + GRID_MARGIN + GRID_SLACK;
+  const s = query(g, sx - e, sy - e, sx + e, sy + e);
+  const escaped = () => Math.abs(p.x - sx) > GRID_MARGIN || Math.abs(p.y - sy) > GRID_MARGIN;
+  let moved = false;
+  let redo = false;
+  for (const i of s.outC)
+    if (pushFromCircle(p, world.circles[i]!, r)) {
+      moved = true;
+      if (escaped()) {
+        redo = true;
+        break;
+      }
+    }
+  if (!redo)
+    for (const i of s.outR)
+      if (pushFromRect(p, world.rects[i]!, r)) {
+        moved = true;
+        if (escaped()) {
+          redo = true;
+          break;
+        }
+      }
+  if (!redo) return moved;
+  p.x = sx;
+  p.y = sy;
+  return passAll(world, p, r);
 }
 
 /**
@@ -71,52 +307,15 @@ export function isBlocked(world: CollisionWorld, x: number, y: number, r: number
  * ทำซ้ำหลายรอบเพราะดันออกจากชิ้นหนึ่งอาจไปซ้อนอีกชิ้น
  */
 export function pushOut(world: CollisionWorld, x: number, y: number, r: number): Point {
-  let px = x;
-  let py = y;
+  const g = gridFor(world, x, y, r);
+  const p: Cursor = { x, y };
   for (let pass = 0; pass < 4; pass++) {
-    let moved = false;
-    for (const c of world.circles) {
-      const dx = px - c.x;
-      const dy = py - c.y;
-      const d = Math.hypot(dx, dy);
-      const need = c.r + r;
-      if (d >= need) continue;
-      // อยู่ตรงกลางพอดี: ดันไปทางขวาเสมอ เพื่อให้ผลตายตัว
-      const nx = d > 1e-9 ? dx / d : 1;
-      const ny = d > 1e-9 ? dy / d : 0;
-      px = c.x + nx * need;
-      py = c.y + ny * need;
-      moved = true;
-    }
-    for (const b of world.rects) {
-      const qx = clampTo(px, b.x0, b.x1);
-      const qy = clampTo(py, b.y0, b.y1);
-      const dx = px - qx;
-      const dy = py - qy;
-      const d = Math.hypot(dx, dy);
-      if (d >= r) continue;
-      if (d > 1e-9) {
-        px = qx + (dx / d) * r;
-        py = qy + (dy / d) * r;
-      } else {
-        // จุดกลางอยู่ในกล่อง: ออกทางด้านที่ใกล้ที่สุด
-        const left = px - b.x0;
-        const right = b.x1 - px;
-        const top = py - b.y0;
-        const bottom = b.y1 - py;
-        const m = Math.min(left, right, top, bottom);
-        if (m === left) px = b.x0 - r;
-        else if (m === right) px = b.x1 + r;
-        else if (m === top) py = b.y0 - r;
-        else py = b.y1 + r;
-      }
-      moved = true;
-    }
-    px = clampTo(px, 0, world.width);
-    py = clampTo(py, 0, world.height);
+    const moved = g ? passGrid(world, g, p, r) : passAll(world, p, r);
+    p.x = clampTo(p.x, 0, world.width);
+    p.y = clampTo(p.y, 0, world.height);
     if (!moved) break;
   }
-  return { x: px, y: py };
+  return p;
 }
 
 /**
