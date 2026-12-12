@@ -43,6 +43,9 @@ test("leaveAction: 4311 = ไม่ต่อใหม่ · ย้ายแม�
 
 test("ข้อความ: ย้ายไปหน้าอื่น · ถือตั๋วอยู่ไม่แจ้งเป็นข้อผิดพลาด", () => {
   assert.equal(TH.status.moved, "ตัวละครของคุณย้ายไปเล่นที่หน้าอื่นแล้ว");
+  // ถูกพาไปเกิน 2 ครั้ง = หยุด ไม่วนลองใหม่ ข้อความต้องไม่บอกว่ากำลังลองใหม่
+  assert.ok(TH.status.stopped.length > 0);
+  assert.ok(!TH.status.redirectFailed.includes("กำลังลองใหม่"));
   assert.ok(QUIET_REJECTS.has(REJECT_TRANSFERRING));
   assert.ok(!QUIET_REJECTS.has("cooldown"));
   assert.ok(!rejectText(REJECT_TRANSFERRING).includes(REJECT_TRANSFERRING), "มีคำแปลไทย ไม่โชว์รหัส");

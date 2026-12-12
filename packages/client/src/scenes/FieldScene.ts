@@ -961,7 +961,7 @@ export class FieldScene extends Phaser.Scene {
 
   private onStatus(status: LinkStatus, detail?: string): void {
     const text = status === "reconnecting" && detail ? detail : TH.status[status];
-    const hint = status === "offline" || status === "moved" ? detail : undefined;
+    const hint = status === "offline" || status === "moved" || status === "stopped" ? detail : undefined;
     this.hud.setConnection(status, text, hint);
     if (status === "connected") {
       if (this.wasDisconnected) this.hud.notice(TH.status.backOnline, "good");

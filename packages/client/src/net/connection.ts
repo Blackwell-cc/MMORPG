@@ -16,6 +16,7 @@
 //
 // เข้าห้องผิด (12 ธ.ค. รอบ 2 · ทีม ข): เซิร์ฟเวอร์ปฏิเสธด้วย JOIN_REDIRECT_CODE (4310) พร้อมห้องที่ตัวละครต้องอยู่
 // - readJoinRedirect(err) → เข้าห้อง roomName นั้นด้วย {playerKey, name} ไม่มีตั๋ว ตามติดกันได้ไม่เกิน MAX_JOIN_REDIRECTS ครั้ง
+//   ครั้งที่เกินนั้นหยุดเชื่อมต่อ (สถานะ stopped) ไม่วนลองใหม่
 // - เปิดเกมใหม่ (แท็บใหม่ ไม่มีห้องที่จำไว้) จึงเข้าทุ่งก่อนแล้วถูกพาไปแมพล่าสุดเอง
 // ถูกปิดด้วย CLOSE_CODE_MOVED (4311): ตัวละครเข้าห้องใหม่จากหน้าอื่นแล้ว หน้านี้ไม่ต่อใหม่อัตโนมัติ (สถานะ moved)
 import { Client, CloseCode, type Room } from "@colyseus/sdk";
@@ -37,7 +38,7 @@ import { roomForMap, TRANSFER_TICKET_MS } from "@upclass/shared/data/world.ts";
 import { TUNING } from "../config/tuning.ts";
 import { TH, type LinkStatus } from "../logic/text-th.ts";
 import { reconnectPlan } from "../logic/world-rules.ts";
-import { classifyJoinError, leaveAction } from "../logic/join.ts";
+import { MAX_JOIN_REDIRECTS, classifyJoinError, leaveAction } from "../logic/join.ts";
 import { LinkEmitter, type FieldStateLike, type GameLink, type LinkEvents } from "./link.ts";
 
 const KEY_STORAGE = "upclass.playerKey";
@@ -288,12 +289,10 @@ export class ColyseusLink implements GameLink {
               this.followRedirect(redirect);
               continue;
             }
-            // ถูกพาไปมาเกินกำหนด: รอแล้วเริ่มใหม่จากห้องล่าสุดที่ได้รับ
-            console.warn(`[link] too many join redirects, waiting before trying ${this.roomName} again`);
-            this.redirects = 0;
-            this.setStatus("offline", TH.status.redirectFailed);
-            await sleep(Math.min(5000, 400 * 2 ** Math.min(attempt, 4)));
-            continue;
+            // ถูกพาไปมาเกินกำหนด: หยุด ไม่วนลองใหม่ (กันวนไม่จบ) ผู้เล่นรีเฟรชหน้าเองได้
+            console.warn(`[link] too many join redirects (${MAX_JOIN_REDIRECTS}), stopped`);
+            this.setStatus("stopped", TH.status.redirectFailed);
+            return;
           }
           console.warn(`[link] connect attempt ${attempt} failed`, err);
           if (this.transfer) {
