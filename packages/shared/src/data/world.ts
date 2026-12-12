@@ -23,7 +23,7 @@ export function roomForMap(mapId: string): string | undefined {
 /** ตั๋วย้ายแมพใช้ได้ภายในเวลานี้หลังออก และใช้ได้ครั้งเดียว */
 export const TRANSFER_TICKET_MS = 30_000;
 
-/** ขนาดเมืองเริ่มต้น = ลานกิลด์ 1 จอ 1920×1080 พิกเซลโลก (Warrior ที่มองเห็นสูง ≈ 127 ตรงกับ 125 ในภาพอ้างอิง) */
+/** ขนาดเมืองเริ่มต้น = ขนาดเมืองจริง TOWN_01 (v69: 7680×4320 พิกเซลโลก) */
 export const TOWN_FALLBACK_SIZE = { width: TOWN_01.width, height: TOWN_01.height } as const;
 
 /**

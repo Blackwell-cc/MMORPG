@@ -1,5 +1,5 @@
 // ปิดเซิร์ฟเวอร์ระหว่างที่การบันทึกยังค้าง แล้วเปิดใหม่ด้วยไฟล์ SQLite เดิม (ไฟล์ทิ้งได้) · เจ้าของไฟล์: ลูกทีม ข (13 ธ.ค. 2026)
-// ใช้ผังจริงที่เปิดประตูเมืองแล้ว (ทุ่ง town-gate ↔ ลานกิลด์ meadow) ไม่ใส่ผังทดสอบ
+// ใช้ผังจริงที่เปิดประตูเมืองแล้ว (ทุ่ง town-gate ↔ เมือง v69 meadow-gate) ไม่ใส่ผังทดสอบ
 // 1. ปิดแบบ Ctrl+C (ห้องปิดก่อน แล้วปิดไฟล์บันทึก ลำดับเดียวกับ src/index.ts) ตอนระบบบันทึกช้า: ห้องต้องรองานให้เสร็จก่อนปิดไฟล์
 // 2. ตายกะทันหัน (ฆ่าโปรเซส ไม่ปิดไฟล์): ทุกอย่างที่ตอบผู้เล่นไปแล้วต้องยังอยู่ และส่งซ้ำไม่ได้ซ้ำ
 // 3. (เทสต์สุดท้ายของไฟล์) ปิดจริงทางเดียวกับ Ctrl+C: gracefullyShutdown แล้ว onShutdown ปิดไฟล์ (แบบ src/index.ts)
@@ -29,6 +29,7 @@ import {
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { MEADOW_01, TOWN_01 } from "@upclass/shared/data/maps.ts";
 import { TALK_RANGE } from "@upclass/shared/data/npcs.ts";
+import { PLAYER } from "@upclass/shared/data/player.ts";
 import { FIRST_STEPS_QUEST } from "@upclass/shared/data/quests.ts";
 import { SLIME_LEAF } from "@upclass/shared/data/slime.ts";
 import { TOWN_01_SPOTS } from "@upclass/shared/data/town-01.ts";
@@ -63,7 +64,7 @@ after(async () => {
 
 /** ประตูเมืองในทุ่ง (ผังจริง เปิดแล้ว) · จุดเริ่มทดสอบใต้ประตู 340 px มีสไลม์ 1 ตัวข้าง ๆ */
 const GATE = MEADOW_01.links!.find((l) => l.id === "town-gate")!;
-const SOUTH = TOWN_01.links!.find((l) => l.id === "meadow")!;
+const TOWN_GATE = TOWN_01.links!.find((l) => l.id === "meadow-gate")!;
 const FIELD_START = { x: GATE.x, y: GATE.y + 340 };
 const CLERK = TOWN_01_SPOTS.clerk;
 const TO_FIELD: JoinRedirect = { reason: "wrong-map", mapId: FIRST_MAP.id, roomName: ROOM_FIELD };
@@ -281,11 +282,11 @@ test("ทุ่ง ฆ่าสไลม์ เก็บของ → เมื�
   assert.equal(ticket.roomName, ROOM_TOWN);
   await p.sdk.leave();
   const q = await enter(town, KEY, { transferTicket: ticket.ticket });
-  assert.deepEqual({ x: me(town, q).x, y: me(town, q).y }, SOUTH.arrive);
+  assert.deepEqual({ x: me(town, q).x, y: me(town, q).y }, TOWN_GATE.arrive);
 
-  // เดินขึ้นไปหาเจ้าหน้าที่กิลด์ (ทางลงทุ่งตรงขึ้นไปจุดเกิด แล้วไปทางขวา)
-  await walk(town, q, 0, -1, 1700);
-  await walk(town, q, 1, 0, 1000);
+  // เดินจากใต้ประตูเมืองไปหาเจ้าหน้าที่กิลด์ (ผังชนจริง v69): ลงใต้ถึงแนวเดียวกับเจ้าหน้าที่ แล้วไปตะวันตกจนชนอาคารกิลด์
+  await walk(town, q, 0, 1, Math.round(((CLERK.y - TOWN_GATE.arrive.y) / PLAYER.walkSpeed) * 1000));
+  await walk(town, q, -1, 0, 9500);
   const at = me(town, q);
   assert.ok(Math.hypot(CLERK.x - at.x, CLERK.y - at.y) <= TALK_RANGE, `อยู่ในระยะคุย (${Math.round(at.x)}, ${Math.round(at.y)})`);
 

@@ -52,14 +52,15 @@ after(async () => {
   rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
 });
 
-/** ผังลานกิลด์จริงของหัวหน้า (ขอบชนจริง) ห้องใช้ผังนี้เมื่อไม่ได้ตั้งผังเอง */
+/** ผังเมืองจริงของหัวหน้า (v69 ขอบชนจริง) ห้องใช้ผังนี้เมื่อไม่ได้ตั้งผังเอง */
 const TOWN = TOWN_01;
 const SPAWN = { x: TOWN.spawn.x, y: TOWN.spawn.y };
-/** ทางใต้ของลานกิลด์ชี้กลับทุ่ง (ผังจริงยังเป็น to: null หัวหน้าเปิดตอน merge) */
+/** ประตูเมือง v69 (ตะวันออกเฉียงเหนือ) ชี้กลับทุ่ง · ผังจริงเปิดแล้ว ตั้งซ้ำให้ชัดว่าเทสต์นี้ต้องการจุดเชื่อมเปิด */
 const TOWN_LINKED: MapLayout = {
   ...TOWN_01,
-  links: (TOWN_01.links ?? []).map((l) => (l.id === "meadow" ? { ...l, to: FIRST_MAP.id } : l)),
+  links: (TOWN_01.links ?? []).map((l) => (l.id === "meadow-gate" ? { ...l, to: FIRST_MAP.id } : l)),
 };
+const TOWN_GATE = TOWN_LINKED.links!.find((l) => l.id === "meadow-gate")!;
 const CLERK = NPC_BY_ID.get("guild-clerk")!;
 const BOARD = NPC_BY_ID.get("quest-board")!;
 
@@ -168,12 +169,14 @@ test("เข้าเมือง: แมพ town-01 ไม่มีมอนแ
   await p.sdk.leave();
 });
 
-test("คุย: ไกลเกิน too-far · ยามประตู not-interactive · ไม่รู้จัก unknown-target · ผิดรูปแบบ bad-request", async () => {
+test("คุย: ไกลเกิน too-far · ยามหน้ากิลด์และยามประตูเมือง not-interactive · ไม่รู้จัก unknown-target · ผิดรูปแบบ bad-request", async () => {
   const { room } = await makeTown();
   const p = await enter(room, "town-key-reject");
   assert.ok(Math.hypot(CLERK.x - SPAWN.x, CLERK.y - SPAWN.y) > TALK_RANGE, "จุดเกิดอยู่นอกระยะคุยของเจ้าหน้าที่");
   assert.deepEqual(await interact(p, "r-far", "guild-clerk"), { requestId: "r-far", reason: "too-far" });
   assert.deepEqual(await interact(p, "r-guard", "gate-guard-west"), { requestId: "r-guard", reason: "not-interactive" });
+  assert.deepEqual(await interact(p, "r-gate-w", "town-gate-guard-west"), { requestId: "r-gate-w", reason: "not-interactive" });
+  assert.deepEqual(await interact(p, "r-gate-e", "town-gate-guard-east"), { requestId: "r-gate-e", reason: "not-interactive" });
   assert.deepEqual(await interact(p, "r-who", "nobody"), { requestId: "r-who", reason: "unknown-target" });
   const before = p.rejected.length;
   p.sdk.send(C2S.interact, { requestId: "r-bad" });
@@ -298,25 +301,26 @@ async function ticketRounds(room: TownRoom, clock: ManualClock) {
   await p.sdk.leave();
 }
 
-test("เดินลงทางใต้ของลานกิลด์: ได้ตั๋วไปทุ่ง (ห้อง field) 1 ใบ ผู้เล่นถูกแช่ ตั๋วใช้ที่ทุ่งได้ครั้งเดียว", async () => {
-  const { room, clock } = await makeTown({ layout: TOWN_LINKED });
+test("เดินขึ้นเหนือเข้าประตูเมือง v69: ได้ตั๋วไปทุ่ง (ห้อง field) 1 ใบ ผู้เล่นถูกแช่ ตั๋วใช้ที่ทุ่งได้ครั้งเดียว", async () => {
+  // เกิดที่จุดลงใต้ประตูเมือง (ที่เดียวกับคนที่มาจากทุ่ง) ประตูอยู่ไกลจากจุดเกิดกลางเมือง
+  const { room, clock } = await makeTown({ layout: { ...TOWN_LINKED, spawn: { ...TOWN_GATE.arrive, clearRadius: 0 } } });
   const p = await enter(room, "town-key-gate");
   const id = p.me().id;
-  const gate = TOWN_LINKED.links!.find((l) => l.id === "meadow")!;
-  // จากจุดเกิดเดินลงใต้ตรง ๆ ตามทางลงทุ่ง (ผังชนจริง) จนเข้าวงจุดเชื่อม
-  await walk(room, p, 0, 1, 2600);
+  const gate = TOWN_GATE;
+  // เดินขึ้นเหนือตรง ๆ (ผังชนจริง) จนเข้าวงประตู
+  await walk(room, p, 0, -1, 1000);
   await until(() => p.transfers.length === 1, "ได้ตั๋วย้ายแมพ");
   const ev = p.transfers[0]!;
   assert.equal(ev.fromMapId, TOWN_MAP_ID);
   assert.equal(ev.toMapId, FIRST_MAP.id);
   assert.equal(ev.roomName, ROOM_FIELD);
-  assert.equal(ev.linkId, "meadow");
+  assert.equal(ev.linkId, "meadow-gate");
   assert.ok(ev.expiresAt > clock.t && ev.expiresAt <= clock.t + TRANSFER_TICKET_MS);
   const stoppedAt = at(room, p);
   assert.ok(Math.hypot(stoppedAt.x - gate.x, stoppedAt.y - gate.y) <= gate.radius, "หยุดในวงจุดเชื่อม");
 
-  // ถูกแช่: กดเดินกลับขึ้นก็ไม่ขยับ และไม่ได้ตั๋วเพิ่ม
-  await walk(room, p, 0, -1, 500);
+  // ถูกแช่: กดเดินถอยลงก็ไม่ขยับ และไม่ได้ตั๋วเพิ่ม
+  await walk(room, p, 0, 1, 500);
   await sleep(40);
   assert.deepEqual(at(room, p), stoppedAt);
   assert.equal(p.transfers.length, 1);
