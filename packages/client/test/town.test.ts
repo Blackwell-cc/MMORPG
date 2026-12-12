@@ -1,0 +1,82 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { TOWN_01, TOWN_01_SPOTS } from "@upclass/shared/data/town-01.ts";
+import { NPC_BY_ID, TALK_RANGE } from "@upclass/shared/data/npcs.ts";
+import { FIRST_STEPS_QUEST } from "@upclass/shared/data/quests.ts";
+import {
+  clickBox,
+  isTownMap,
+  nearestInteractable,
+  newlyCompleted,
+  npcAt,
+  questLines,
+  TALK_RANGE_CLIENT,
+  townNpcs,
+  withinTalkRange,
+} from "../src/logic/town.ts";
+
+const npcs = townNpcs(TOWN_01.id);
+const clerk = NPC_BY_ID.get("guild-clerk")!;
+const board = NPC_BY_ID.get("quest-board")!;
+
+test("town-01 is a town with clerk, board and two guards; the meadow has no NPCs", () => {
+  assert.equal(isTownMap("town-01"), true);
+  assert.equal(isTownMap("meadow-01"), false);
+  assert.deepEqual(npcs.map((n) => n.id).sort(), ["gate-guard-east", "gate-guard-west", "guild-clerk", "quest-board"]);
+  assert.deepEqual(townNpcs("meadow-01"), []);
+  // ตำแหน่งตรงกับจุดในผัง (ที่เซิร์ฟเวอร์ใช้ตรวจระยะ)
+  assert.deepEqual({ x: clerk.x, y: clerk.y }, TOWN_01_SPOTS.clerk);
+  assert.deepEqual({ x: board.x, y: board.y }, TOWN_01_SPOTS.board);
+});
+
+test("E prompt: nearest talk/board NPC inside the client range, guards never", () => {
+  assert.equal(nearestInteractable(npcs, { x: clerk.x - 85, y: clerk.y + 35 })?.id, "guild-clerk");
+  assert.equal(nearestInteractable(npcs, { x: board.x, y: board.y + 48 })?.id, "quest-board");
+  // ยืนชิดยาม: ไม่มีอะไรให้คุย
+  const guard = TOWN_01_SPOTS.guardWest;
+  assert.equal(nearestInteractable(npcs, { x: guard.x, y: guard.y + 30 }), undefined);
+  // ไกลเกิน · ยังไม่รู้ตำแหน่งตัวเอง
+  assert.equal(nearestInteractable(npcs, { x: clerk.x - TALK_RANGE_CLIENT - 1, y: clerk.y }), undefined);
+  assert.equal(nearestInteractable(npcs, undefined), undefined);
+});
+
+test("client range is a bit shorter than the server's, so a request sent at the edge is not rejected as too far", () => {
+  assert.ok(TALK_RANGE_CLIENT < TALK_RANGE);
+  assert.equal(withinTalkRange(clerk, { x: clerk.x + TALK_RANGE_CLIENT, y: clerk.y }), true);
+  assert.equal(withinTalkRange(clerk, { x: clerk.x + TALK_RANGE_CLIENT + 0.5, y: clerk.y }), false);
+});
+
+test("click boxes: clerk body, board picture and its label; guards are not clickable", () => {
+  const layout = TOWN_01;
+  assert.equal(npcAt(npcs, { x: clerk.x, y: clerk.y - 60 }, layout)?.id, "guild-clerk");
+  assert.equal(npcAt(npcs, { x: clerk.x, y: clerk.y - 140 }, layout), undefined);
+  // กระดาน: กล่องขอบชน town.quest-board (395,235)-(600,425) และป้ายเหนือขึ้นไป 70
+  const b = clickBox(board, layout);
+  assert.deepEqual(b, { x0: 395, y0: 165, x1: 600, y1: 425 });
+  assert.equal(npcAt(npcs, { x: 491, y: 241 }, layout)?.id, "quest-board");
+  assert.equal(npcAt(npcs, { x: 500, y: 300 }, layout)?.id, "quest-board");
+  const guard = TOWN_01_SPOTS.guardEast;
+  assert.equal(npcAt(npcs, { x: guard.x, y: guard.y - 60 }, layout), undefined);
+  // ไม่มีผัง: กระดานใช้กล่องเหนือโคน
+  assert.deepEqual(clickBox(board, undefined), { x0: board.x - 100, y0: board.y - 250, x1: board.x + 100, y1: board.y });
+});
+
+test("quest tracker lines come only from server records, clamped, and completion is announced once", () => {
+  const none = questLines([]);
+  assert.deepEqual(none, [
+    { questId: FIRST_STEPS_QUEST.id, title: "ก้าวแรกของนักผจญภัย", objective: "คุยกับเจ้าหน้าที่กิลด์", progress: 0, goal: 1, completed: false },
+  ]);
+  const done = questLines([{ questId: FIRST_STEPS_QUEST.id, progress: 1, goal: 1, completed: true }]);
+  assert.equal(done[0]!.progress, 1);
+  assert.equal(done[0]!.completed, true);
+  // ค่าเกินช่วงจากข้อมูลเสียไม่ทำให้แสดง 3/1 หรือ -1/1
+  assert.equal(questLines([{ questId: FIRST_STEPS_QUEST.id, progress: 3, goal: 1, completed: true }])[0]!.progress, 1);
+  assert.equal(questLines([{ questId: FIRST_STEPS_QUEST.id, progress: -2, goal: 1, completed: false }])[0]!.progress, 0);
+  // ภารกิจที่ไม่รู้จักไม่แสดง
+  assert.equal(questLines([{ questId: "unknown", progress: 1, goal: 1, completed: true }]).length, 1);
+
+  assert.deepEqual(newlyCompleted(none, done).map((l) => l.questId), [FIRST_STEPS_QUEST.id]);
+  // ส่งซ้ำหลังต่อใหม่/เข้าห้องใหม่: ไม่แจ้งซ้ำ · ชุดแรกที่ได้ (ไม่มีชุดก่อนหน้า) ไม่แจ้ง
+  assert.deepEqual(newlyCompleted(done, done), []);
+  assert.deepEqual(newlyCompleted([], done), []);
+});

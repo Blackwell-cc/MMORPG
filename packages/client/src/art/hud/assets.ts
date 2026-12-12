@@ -28,6 +28,8 @@ export const HUD_ASSETS = {
  */
 const MAP_ART: Readonly<Record<string, HudAsset>> = {
   "meadow-01": { key: "art.map.meadow-01.v64", url: `${import.meta.env.BASE_URL}art/v64/minimap.png` },
+  // ลานกิลด์: ภาพพื้น square.png ของ Codex v68 ย่อเป็นมินิแมป (ภาพเดียวกับพื้นในเกม 1672 × 941 = โลก 1920 × 1080)
+  "town-01": { key: "art.map.town-01.v68", url: `${import.meta.env.BASE_URL}art/v68/square.png` },
 };
 
 /** ภาพแผนที่ของแมพนี้ ไม่มีก็ใช้ภาพพื้น V34 แทน */
@@ -121,6 +123,8 @@ function hudCss(): string {
 .ahud-card small{display:flex;gap:10px;font-size:16px;margin:5px 0 0;color:#374338}
 .ahud-card small span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ahud-card small b{font-weight:600;color:#21614c}
+.ahud-quest .ahud-card-title span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ahud-quest small.done b{color:#2f8a4f}
 .ahud-notices{position:absolute;left:50%;top:0;transform:translateX(-50%);width:max-content;max-width:90%;display:grid;justify-items:center;gap:calc(7px*var(--t))}
 .ahud-notice{padding:calc(5px*var(--t)) calc(16px*var(--t));background:#102b2df0;border:2px solid #efc777;border-radius:13px;box-shadow:0 5px 16px #0006;font-weight:600;font-size:calc(17px*var(--t));line-height:1.5;color:#fff1ce;text-align:center}
 .ahud-notice.good{color:#9bf5c9}

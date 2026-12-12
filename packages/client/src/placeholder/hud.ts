@@ -3,7 +3,7 @@ import Phaser from "phaser";
 import type { LinkStatus } from "../logic/text-th.ts";
 import { TH } from "../logic/text-th.ts";
 import { TUNING } from "../config/tuning.ts";
-import { DEPTH, type BagLine, type HudView, type NoticeTone, type PerfStats, type PlayerStats } from "../view/renderer.ts";
+import { DEPTH, type BagLine, type HudView, type NoticeTone, type PerfStats, type PlayerStats, type QuestLine } from "../view/renderer.ts";
 import { FONT } from "./world.ts";
 
 const TEXT_RES = Math.min(2, globalThis.devicePixelRatio || 1);
@@ -23,6 +23,8 @@ export class PlaceholderHud implements HudView {
   private readonly hpText: Phaser.GameObjects.Text;
   private readonly perf: Phaser.GameObjects.Text;
   private readonly bag: Phaser.GameObjects.Text;
+  /** ตัวติดตามภารกิจ (ลูกทีม ค เพิ่ม 12 ธ.ค.) ข้อความใต้แถบ HP */
+  private readonly quests: Phaser.GameObjects.Text;
   private readonly skill: Phaser.GameObjects.Text;
   private readonly help: Phaser.GameObjects.Text;
   private readonly overlay: Phaser.GameObjects.Rectangle;
@@ -47,6 +49,7 @@ export class PlaceholderHud implements HudView {
     this.hpText = t(12);
     this.perf = t(14, "#d8f3dc").setOrigin(1, 0);
     this.bag = t(14).setOrigin(1, 0);
+    this.quests = t(14, "#ffe8a3");
     this.skill = t(15).setOrigin(0.5, 1);
     this.help = t(14, "#e9edc9").setOrigin(0.5, 1).setAlign("center");
     this.overlay = scene.add.rectangle(0, 0, 10, 10, 0x000000, 0.55).setOrigin(0, 0).setScrollFactor(0).setDepth(DEPTH.overlay);
@@ -56,7 +59,8 @@ export class PlaceholderHud implements HudView {
   }
 
   setConnection(status: LinkStatus, text: string, hint?: string): void {
-    const show = status !== "connected";
+    // ย้ายแมพ: ฉากแสดงจอเปลี่ยนแมพเอง
+    const show = status !== "connected" && status !== "transferring";
     this.overlay.setVisible(show);
     this.overlayText.setVisible(show);
     if (show) this.overlayText.setText(hint ? `${text}\n${hint}` : text);
@@ -78,6 +82,13 @@ export class PlaceholderHud implements HudView {
     if (text === this.bagKey) return;
     this.bagKey = text;
     this.bag.setText(text);
+  }
+
+  setQuests(lines: QuestLine[]): void {
+    const text = lines
+      .map((q) => `${q.title}\n  ${q.objective} ${q.completed ? `✓ ${TH.town.questDone}` : TH.town.questProgress(q.progress, q.goal)}`)
+      .join("\n");
+    if (text !== this.quests.text) this.quests.setText(text);
   }
 
   setSkillText(text: string, ready: boolean): void {
@@ -138,6 +149,7 @@ export class PlaceholderHud implements HudView {
     this.hpBack.setPosition(14, 70);
     this.hpFill.setPosition(15, 70);
     this.hpText.setPosition(20, 62);
+    this.quests.setPosition(14, 88);
     this.perf.setPosition(width - 14, 12);
     this.bag.setPosition(width - 14, 40);
     this.help.setPosition(width / 2, height - 12);

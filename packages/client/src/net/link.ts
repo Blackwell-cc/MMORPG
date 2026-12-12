@@ -7,13 +7,17 @@ import type {
   DropView,
   HitEvent,
   InputMessage,
+  InteractionEvent,
+  InteractMessage,
   InventorySnapshot,
   MonsterView,
   PickupMessage,
   PickupResult,
   PlayerView,
+  QuestEvent,
   RejectedEvent,
   RewardEvent,
+  TransferEvent,
 } from "@upclass/shared";
 import type { LinkStatus } from "../logic/text-th.ts";
 
@@ -45,6 +49,12 @@ export interface LinkEvents {
   reconnected: () => void;
   /** ได้ห้องใหม่หรือ sessionId ใหม่ ฉากต้องล้างภาพทั้งหมดแล้ววาดใหม่ */
   roomChanged: () => void;
+  /** คุยกับ NPC หรือเปิดกระดานสำเร็จ (เซิร์ฟเวอร์ยืนยันแล้ว) */
+  interaction: (e: InteractionEvent) => void;
+  /** ความคืบหน้าภารกิจทั้งหมดของเรา (ตอนเข้าห้องและเมื่อเปลี่ยน) */
+  quest: (e: QuestEvent) => void;
+  /** เซิร์ฟเวอร์ออกตั๋วย้ายแมพแล้ว link กำลังออกห้องเดิมไปเข้าห้องใหม่ (ฉากแสดงจอเปลี่ยนแมพ) */
+  transfer: (e: TransferEvent) => void;
 }
 
 export interface GameLink {
@@ -59,6 +69,8 @@ export interface GameLink {
   sendInput(msg: InputMessage): boolean;
   sendAttack(msg: AttackMessage): boolean;
   sendPickup(msg: PickupMessage): boolean;
+  /** คุยกับ NPC หรือเปิดกระดาน เซิร์ฟเวอร์ตรวจระยะเอง ส่งซ้ำด้วย requestId เดิมได้คำตอบเดิม */
+  sendInteract(msg: InteractMessage): boolean;
   on<K extends keyof LinkEvents>(event: K, cb: LinkEvents[K]): () => void;
   /** เวลาไปกลับล่าสุด มิลลิวินาที */
   rttMs(): number;

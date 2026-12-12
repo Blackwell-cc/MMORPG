@@ -1,0 +1,48 @@
+// เซิร์ฟเวอร์เกมสำหรับทดสอบ e2e เท่านั้น · เจ้าของไฟล์: ลูกทีม ค (เพิ่ม 12 ธันวาคม 2026)
+// รันโค้ดเซิร์ฟเวอร์ตัวจริงของหัวหน้า/ทีม ข (packages/server/src/app.ts ไม่แก้) บนพอร์ตอื่น กับไฟล์บันทึกทิ้งได้
+// ไม่ใช่เซิร์ฟเวอร์เกมจริง ไม่ deploy · ตัวเลือก --open-links เปิดจุดเชื่อมเฉพาะในโปรเซสนี้ (ผังจริงในเกมยังปิดอยู่)
+//
+//   node --import tsx tools/e2e/test-server.mts --port 2667 --save <ไฟล์ทิ้งได้.sqlite> [--open-links]
+//
+// --open-links: ประตูเมืองในทุ่ง (town-gate) → ลานกิลด์ และทางใต้ของลานกิลด์ (meadow) → ทุ่ง
+//               ใช้ configureLinkLayouts แบบเดียวกับเทสต์ข้ามห้องของทีม ข (packages/server/test/world/cross-room.test.ts)
+import os from "node:os";
+import path from "node:path";
+import { FIRST_MAP } from "@upclass/shared";
+import { MEADOW_01, type MapLayout } from "@upclass/shared/data/maps.ts";
+import { TOWN_01 } from "@upclass/shared/data/town-01.ts";
+import { TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
+import { createServer } from "../../packages/server/src/app.ts";
+import { createDurableServices } from "../../packages/server/src/persistence/index.ts";
+import { configureLinkLayouts } from "../../packages/server/src/world/layouts.ts";
+
+const args = process.argv.slice(2);
+const opt = (name: string, fallback: string): string => {
+  const i = args.indexOf(`--${name}`);
+  return i >= 0 && args[i + 1] && !args[i + 1]!.startsWith("--") ? args[i + 1]! : fallback;
+};
+const port = Number(opt("port", "2667"));
+const saveFile = path.resolve(opt("save", path.join(os.tmpdir(), `upclass-e2e-save-${process.pid}.sqlite`)));
+if (port === 2567) {
+  console.error("พอร์ต 2567 เป็นของเซิร์ฟเวอร์เกมปกติ ใช้พอร์ตอื่นสำหรับทดสอบ");
+  process.exit(2);
+}
+
+function withLink(layout: MapLayout, id: string, to: string): MapLayout {
+  if (!(layout.links ?? []).some((l) => l.id === id)) throw new Error(`ไม่มีจุดเชื่อม ${id} ในผัง ${layout.id}`);
+  return { ...layout, links: (layout.links ?? []).map((l) => (l.id === id ? { ...l, to } : l)) };
+}
+
+if (args.includes("open-links") || args.includes("--open-links")) {
+  configureLinkLayouts({
+    [FIRST_MAP.id]: withLink(MEADOW_01, "town-gate", TOWN_MAP_ID),
+    [TOWN_MAP_ID]: withLink(TOWN_01, "meadow", FIRST_MAP.id),
+  });
+  console.log("ทดสอบ: เปิดจุดเชื่อม ทุ่ง town-gate ↔ ลานกิลด์ meadow (เฉพาะโปรเซสนี้)");
+}
+
+const services = createDurableServices(saveFile);
+const server = createServer(services);
+server.onShutdown(() => services.save.close());
+await server.listen(port);
+console.log(`เซิร์ฟเวอร์ทดสอบ ws://localhost:${port} · ไฟล์บันทึกทิ้งได้ ${saveFile}`);

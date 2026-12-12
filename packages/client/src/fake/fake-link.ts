@@ -18,6 +18,7 @@ import {
   type ItemStack,
   type MonsterView,
   type PickupMessage,
+  type InteractMessage,
   type PickupResult,
   type PlayerView,
 } from "@upclass/shared";
@@ -560,6 +561,11 @@ export class FakeLink implements GameLink {
 
   sendPickup(msg: PickupMessage): boolean {
     return this.toServer(() => this.server.pickup(msg));
+  }
+
+  /** โหมดจำลองเป็นทุ่งอย่างเดียว ไม่มี NPC: ตอบปฏิเสธแบบเดียวกับเซิร์ฟเวอร์จริงเมื่อไม่พบเป้า */
+  sendInteract(msg: InteractMessage): boolean {
+    return this.toServer(() => this.deliver(() => this.emitter.emit("rejected", { requestId: msg.requestId, reason: "unknown-target" })));
   }
 
   debugKnockDown(): void {

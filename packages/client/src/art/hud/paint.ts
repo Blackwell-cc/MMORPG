@@ -19,6 +19,8 @@ const ICON_YS = [4, 259, 515, 756, 1006, 1253] as const;
 /** หมายเลขไอคอนใน icons.png ที่ HUD ใช้ (นับซ้ายไปขวา บนลงล่าง เริ่ม 0) */
 export const ICON = {
   bag: 0,
+  /** ม้วนกระดาษ ใช้กับตัวติดตามภารกิจ */
+  scroll: 2,
   crossedSwords: 1,
   coin: 9,
   flameSword: 20,
