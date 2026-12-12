@@ -676,31 +676,47 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     this.broadcast(S2C.action, event);
   }
 
-  /** ท่าทุบถึงเวลา: โดนเฉพาะผู้เล่นที่ยังอยู่ในวงตอนนี้ (เดินออกทันแล้วไม่โดน · เกณฑ์ข้อ 8) */
+  /**
+   * ท่ามอนถึงเวลาโดน
+   * - ทุบ (มีวงเตือน): โดนเฉพาะผู้เล่นที่ยังอยู่ในวงตอนนี้ (เดินออกทันแล้วไม่โดน · เกณฑ์ข้อ 8)
+   * - ชน (ล็อกเป้า): โดนเฉพาะผู้เล่นที่มอนล็อกไว้ ถ้ายังอยู่ในระยะชน (ถอยออกทันแล้วไม่โดน)
+   */
   resolveMonsterAttack(m: MonsterBrain, attack: PendingAttack) {
-    const beat = m.def.attack.beats[0];
+    const beat = attack.move.beats[0];
     if (!beat) return;
-    for (const [sid, rt] of this.runtimes) {
-      const p = rt.state;
-      if (p.hp <= 0 || p.disconnected) continue;
-      if (!isInArea(attack.area, p.x, p.y, PLAYER.bodyRadius)) continue;
-      const dealt = Math.min(beat.damage, p.hp);
-      p.hp -= dealt;
-      rt.lastDamagedAt = this.now;
-      rt.regenCarry = 0;
-      const killed = p.hp <= 0;
-      const hit: HitEvent = {
-        actionId: attack.actionId,
-        hitIndex: 0,
-        targetId: sid,
-        targetKind: "player",
-        damage: dealt,
-        critical: false,
-        hpAfter: p.hp,
-        killed,
-      };
-      this.broadcast(S2C.hit, hit);
-      if (killed) this.onPlayerKilled(rt);
+    if (attack.area) {
+      const area = attack.area;
+      for (const [sid, rt] of this.runtimes) {
+        if (this.isHittablePlayer(rt) && isInArea(area, rt.state.x, rt.state.y, PLAYER.bodyRadius)) this.hitPlayer(sid, rt, attack, beat.damage);
+      }
+      return;
     }
+    const rt = this.runtimes.get(attack.targetSession);
+    if (rt && this.isHittablePlayer(rt) && distance(m.state, rt.state) <= beat.reach) this.hitPlayer(attack.targetSession, rt, attack, beat.damage);
+  }
+
+  private isHittablePlayer(rt: PlayerRuntime): boolean {
+    return rt.state.hp > 0 && !rt.state.disconnected;
+  }
+
+  private hitPlayer(sid: string, rt: PlayerRuntime, attack: PendingAttack, damage: number) {
+    const p = rt.state;
+    const dealt = Math.min(damage, p.hp);
+    p.hp -= dealt;
+    rt.lastDamagedAt = this.now;
+    rt.regenCarry = 0;
+    const killed = p.hp <= 0;
+    const hit: HitEvent = {
+      actionId: attack.actionId,
+      hitIndex: 0,
+      targetId: sid,
+      targetKind: "player",
+      damage: dealt,
+      critical: false,
+      hpAfter: p.hp,
+      killed,
+    };
+    this.broadcast(S2C.hit, hit);
+    if (killed) this.onPlayerKilled(rt);
   }
 }

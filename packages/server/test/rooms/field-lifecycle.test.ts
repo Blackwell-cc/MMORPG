@@ -157,6 +157,7 @@ test("ตายแล้วฟื้นที่จุดเกิดหลั�
   const a = await join(colyseus, room, "key-death-01", "A");
   const me = room.state.players.get(a.sessionId)!;
   me.hp = 10;
+  room.monster("slime-1")!.attackCount = 2; // บังคับให้ท่าถัดไปเป็นท่าทุบ 14 (ท่าที่ 3 ของวง ชน ชน ทุบ)
   await sendAndWait(room, a, C2S.attack, { requestId: newRequestId(), kind: "basic", aimX: 1100, aimY: 800 });
   room.advance(1000);
   assert.equal(me.hp, 0, "โดนท่าทุบจน HP หมด");

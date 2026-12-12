@@ -3,7 +3,7 @@
 // เวลาเป็นมิลลิวินาทีนับจากเริ่มท่า ระยะเป็นพิกเซลในโลก มุมเป็นเรเดียน
 
 import { WARRIOR_BASIC_COMBO, WARRIOR_SKILL1 } from "./warrior.ts";
-import { SLIME_SLAM } from "./slime.ts";
+import { SLIME_BUMP, SLIME_SLAM } from "./slime.ts";
 
 /** จังหวะโดน 1 ครั้งในท่า */
 export interface MoveBeat {
@@ -19,13 +19,15 @@ export interface MoveBeat {
   hitStopMs: number;
   /** ระยะพุ่งตัวไปข้างหน้า ฝั่งภาพเท่านั้นในวง 1 เซิร์ฟเวอร์ไม่ขยับตัวละคร */
   lunge: number;
-  /** เวลาที่เริ่มเหวี่ยงดาบ ฝั่งภาพใช้เล่นรอยดาบ */
+  /** เวลาที่เริ่มเหวี่ยงดาบ (มอน: เวลาที่เริ่มพุ่งตัว) ฝั่งภาพใช้เล่นรอยดาบ */
   swingAtMs?: number;
+  /** เวลาที่รอยดาบจบ ฝั่งภาพเท่านั้น (ภาพที่อนุมัติเรียก activeTo) */
+  swingEndMs?: number;
 }
 
 /**
  * วิธีเลือกเป้า
- * - lock: ล็อกเป้าเดียวที่ใกล้จุดเล็งที่สุดในระยะ (ตีปกติ)
+ * - lock: ล็อกเป้าเดียว ผู้เล่นล็อกมอนที่ใกล้จุดเล็งที่สุดในระยะ (ตีปกติ) มอนล็อกผู้เล่นที่กำลังไล่ (ชน)
  * - cone: กวาดเป็นรูปพัดไปทางจุดเล็ง โดนทุกตัวในพัด
  * - circle: วงกลมรอบตัวผู้ทำท่า ประกาศวงเตือนก่อนโดน
  */
@@ -55,6 +57,7 @@ export interface MoveDef {
 export const MOVES: Readonly<Record<string, readonly MoveDef[]>> = {
   "warrior.basic": WARRIOR_BASIC_COMBO,
   "warrior.skill1": [WARRIOR_SKILL1],
+  "slime.bump": [SLIME_BUMP],
   "slime.slam": [SLIME_SLAM],
 };
 
