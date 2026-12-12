@@ -12,6 +12,8 @@ import type { MapLayout, PropPlacement } from "@upclass/shared/data/maps.ts";
 /** โฟลเดอร์ภาพของแต่ละแมพ แมพที่ไม่อยู่ในนี้ใช้พื้นแบบเดิม */
 const MAP_ART_DIRS: Readonly<Record<string, string>> = {
   "meadow-01": "art/v64/",
+  // หมู่บ้านนักผจญภัย v69 (Codex art/final/village-v69 @ 11142cb · tools/sync-village-v69.mjs)
+  "town-01": "art/v69/",
 };
 
 export function hasMapArt(mapId: string): boolean {
@@ -382,7 +384,7 @@ export class MapArt {
  * ลานกิลด์: square.png ของ Codex 1672 × 941 วาดเต็ม 1920 × 1080 แบบ 1:1 กับ plaza.png (ดู TOWN_01 ใน shared)
  */
 const MAP_PICTURES: Readonly<Record<string, string>> = {
-  "town-01": "art/v68/square.png",
+  // ว่าง: ลานกิลด์ v68 (square.png) ถูกแทนด้วยเมืองเต็ม v69 ที่วาดแยกชิ้นตาม manifest แล้ว (13 ธ.ค. 2026)
 };
 
 export function hasMapPicture(mapId: string): boolean {
