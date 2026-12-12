@@ -4,10 +4,12 @@
 // คุยกับ NPC: C2S.interact → ตรวจระยะ TALK_RANGE และชนิด NPC → S2C.interaction หรือ S2C.rejected
 // ภารกิจ: คุยกับเจ้าหน้าที่กิลด์นับ "ก้าวแรกของนักผจญภัย" (บันทึกถาวร ไม่นับซ้ำ) ส่ง S2C.quest เมื่อเปลี่ยน
 // ย้ายแมพ: เดินเข้าวงจุดเชื่อม → S2C.transfer (ตั๋วใช้ครั้งเดียว) · เข้าห้องนี้พร้อมตั๋ว → ยืนที่จุดมาถึง
+// เข้าห้อง: ตัวละครเดียวอยู่ได้ห้องเดียว และไม่มีตั๋วต้องเข้าแมพล่าสุด (world/entry.ts · ทะเบียน world/presence.ts)
 
 import { ErrorCode, Room, ServerError, type Client, type Deferred } from "colyseus";
 import {
   C2S,
+  CLOSE_CODE_MOVED,
   S2C,
   SERVER_TICK_MS,
   type InteractionEvent,
@@ -28,7 +30,9 @@ import { randomBetween, type Rng } from "@upclass/shared/rules/random.ts";
 import { FieldState, PlayerState } from "../rooms/state.ts";
 import { checkJoinOptions, parseInput } from "../rooms/validate.ts";
 import { getServices } from "../services.ts";
+import { admitToMap } from "../world/entry.ts";
 import { LinkWatcher, placeArrival, readTransferTicket } from "../world/links.ts";
+import { assertNotElsewhere, getPresence } from "../world/presence.ts";
 import { getTransferDesk, type RedeemResult, type TransferDesk } from "../world/transfer-desk.ts";
 import { questSnapshot, recordArrival, worldStore } from "../world/world-services.ts";
 import { currentTownRoomConfig, type TownRoomConfig } from "./config.ts";
@@ -99,13 +103,20 @@ export class TownRoom extends Room<{ state: FieldState }> {
   override async onAuth(_client: Client, options: unknown): Promise<TownAuth> {
     const check = checkJoinOptions(options);
     if (!check.ok) throw new ServerError(ErrorCode.AUTH_FAILED, check.reason);
-    const progress = await getServices().save.loadOrCreatePlayer(check.value.playerKey, check.value.name);
-    return { progress, ticket: readTransferTicket(options) };
+    const { playerKey, name } = check.value;
+    const ticket = readTransferTicket(options);
+    let progress = await getServices().save.loadOrCreatePlayer(playerKey, name);
+    const released = await admitToMap({ playerId: progress.playerId, mapId: TOWN_MAP_ID, roomId: this.roomId, ticketId: ticket, now: this.readClock() });
+    // ห้องเก่าเพิ่งปล่อยตัวละคร (บันทึกที่ค้างเสร็จแล้ว): อ่านค่าล่าสุดอีกครั้ง
+    if (released) progress = await getServices().save.loadOrCreatePlayer(playerKey, name);
+    return { progress, ticket };
   }
 
   override async onJoin(client: Client) {
     const { progress, ticket } = client.auth as TownAuth;
     this.now = this.readClock();
+    // ตรวจซ้ำ (ระหว่าง onAuth กับตอนนี้อาจมีห้องอื่นรับตัวละครไป) · จากบรรทัดนี้ถึง sit ห้ามมี await
+    assertNotElsewhere(progress.playerId, this.roomId);
     const existing = this.runtimeByPlayerId(progress.playerId);
     let rt: TownRuntime;
     if (existing) {
@@ -118,6 +129,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     }
     this.runtimes.set(rt.sessionId, rt);
     this.state.players.set(rt.sessionId, rt.state);
+    this.takeSeat(rt.playerId);
     if (!existing) this.exits.arm(rt.playerId, rt.state);
     // รับช่วงตัวละครตอนมีตั๋วค้าง: หน้าใหม่ต้องได้ตั๋วเดิม (ตัวใหม่ไม่มีตั๋วค้าง เพราะออกแล้ว forget)
     const pending = this.exits.pendingTransfer(rt.playerId, this.now);
@@ -154,6 +166,11 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const rt = this.runtimes.get(client.sessionId);
     if (!rt) return;
     this.removeRuntime(rt);
+    getPresence().stand(rt.playerId, this.roomId);
+  }
+
+  override onDispose() {
+    getPresence().standRoom(this.roomId);
   }
 
   /** ทดสอบเท่านั้น: เดินเวลาทีละ SERVER_TICK_MS เมื่อตั้ง manualClock */
@@ -224,6 +241,29 @@ export class TownRoom extends Room<{ state: FieldState }> {
     this.state.players.delete(old.sessionId);
     pending?.reject(new Error("taken-over"));
     return { ...old, sessionId, state: st, move: { x: 0, y: 0 }, reconnection: null };
+  }
+
+  /** ลงทะเบียนว่าตัวละครอยู่ห้องนี้ (ห้องอื่นสั่งปล่อยได้เมื่อผู้เล่นถือตั๋วย้ายออกจากที่นี่) */
+  private takeSeat(playerId: string) {
+    getPresence().sit({
+      playerId,
+      mapId: TOWN_MAP_ID,
+      roomId: this.roomId,
+      roomName: this.roomName,
+      release: () => this.releasePlayer(playerId),
+    });
+  }
+
+  /** ผู้เล่นเข้าห้องอื่นด้วยตั๋ว: เอาตัวละครออก ปิดที่นั่งรอต่อใหม่ ตัดหน้าเก่า (เมืองไม่มีบันทึกค้าง) */
+  private async releasePlayer(playerId: string): Promise<void> {
+    const rt = this.runtimeByPlayerId(playerId);
+    getPresence().stand(playerId, this.roomId);
+    if (!rt) return;
+    const client = this.clients.getById(rt.sessionId);
+    const pending = rt.reconnection;
+    this.removeRuntime(rt);
+    pending?.reject(new Error("moved"));
+    client?.leave(CLOSE_CODE_MOVED);
   }
 
   private removeRuntime(rt: TownRuntime) {

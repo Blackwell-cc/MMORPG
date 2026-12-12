@@ -5,19 +5,24 @@ import { QUESTS } from "@upclass/shared/data/quests.ts";
 import { getServices } from "../services.ts";
 import { createMemoryWorldStore } from "./memory-world-store.ts";
 
-let fallback: WorldStore | null = null;
+/** ตัวในหน่วยความจำแยกตามชุดบริการ (เปลี่ยนชุดบริการ = เริ่มใหม่ ไม่มีแมพล่าสุดค้างข้ามเทสต์) */
+let fallbacks = new WeakMap<object, WorldStore>();
 
-/** ช่อง world ของบริการ ถ้าไม่มีใช้ตัวในหน่วยความจำตัวเดียวของทั้งเซิร์ฟเวอร์ */
+/** ช่อง world ของบริการ ถ้าไม่มีใช้ตัวในหน่วยความจำของบริการชุดนั้น */
 export function worldStore(): WorldStore {
   const services = getServices();
   if (services.world) return services.world;
-  fallback ??= createMemoryWorldStore();
-  return fallback;
+  let store = fallbacks.get(services);
+  if (!store) {
+    store = createMemoryWorldStore();
+    fallbacks.set(services, store);
+  }
+  return store;
 }
 
-/** ทดสอบเท่านั้น: ล้างตัวในหน่วยความจำ */
+/** ทดสอบเท่านั้น: ล้างตัวในหน่วยความจำทุกชุด */
 export function resetMemoryWorldStore(): void {
-  fallback = null;
+  fallbacks = new WeakMap();
 }
 
 /** จดแมพล่าสุดเมื่อผู้เล่นเข้าห้องแมพ ล้มเหลวแล้วแค่บันทึก log (ไม่ขวางการเล่น) */

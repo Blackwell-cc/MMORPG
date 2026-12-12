@@ -29,6 +29,7 @@ import { configureTownRoom, resetTownRoomConfig, type TownRoomOverrides } from "
 import type { TownRoom } from "../../src/town/TownRoom.ts";
 import { arrivalPoint } from "../../src/world/links.ts";
 import { getTransferDesk, resetTransferDesk } from "../../src/world/transfer-desk.ts";
+import { resetPresence } from "../../src/world/presence.ts";
 import type { ManualClock } from "../../src/rooms/config.ts";
 
 const dir = mkdtempSync(joinPath(tmpdir(), "upclass-town-"));
@@ -38,6 +39,7 @@ let services: DurableServices;
 
 before(async () => {
   resetTransferDesk();
+  resetPresence();
   services = createDurableServices(file);
   colyseus = await boot(createServer(services));
 });
@@ -81,6 +83,9 @@ async function makeTown(overrides: TownRoomOverrides = {}): Promise<{ room: Town
 }
 
 async function enter(room: TownRoom, playerKey: string, extra: Record<string, unknown> = {}): Promise<TownPlayer> {
+  // ไม่มีตั๋วต้องเข้าแมพล่าสุด: ตั้งให้ตัวละครทดสอบอยู่เมืองแล้ว (ตัวละครใหม่จะถูกส่งไปทุ่ง · ทดสอบใน cross-room.test.ts)
+  const { playerId } = await services.save.loadOrCreatePlayer(playerKey, "Town");
+  await services.world.setLastMap(playerId, TOWN_MAP_ID);
   const sdk = (await colyseus.sdk.joinById(room.roomId, { playerKey, name: "Town", ...extra })) as SdkRoom;
   const p: TownPlayer = {
     sdk,
