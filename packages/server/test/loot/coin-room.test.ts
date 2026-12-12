@@ -6,7 +6,8 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join as joinPath } from "node:path";
-import { boot, type ColyseusTestServer } from "@colyseus/testing";
+import type { ColyseusTestServer } from "@colyseus/testing";
+import { bootFreePort } from "../rooms/boot-free-port.ts";
 import { C2S, LOOT_PRIORITY_MS, PICKUP_RANGE, type InventorySnapshot } from "@upclass/shared";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { createServer } from "../../src/app.ts";
@@ -23,7 +24,7 @@ let services: DurableServices;
 
 before(async () => {
   services = createDurableServices(file);
-  colyseus = await boot(createServer(services));
+  colyseus = await bootFreePort(createServer(services));
 });
 after(async () => {
   resetFieldRoomConfig();

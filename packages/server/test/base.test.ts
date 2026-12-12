@@ -1,12 +1,13 @@
 // ทดสอบฐาน: ผู้เล่น 2 คนเข้าห้องเดียวกันแล้วเห็นกัน และเดินแล้วอีกคนเห็นตำแหน่งเปลี่ยน
 import { test, after, before } from "node:test";
 import assert from "node:assert/strict";
-import { boot, type ColyseusTestServer } from "@colyseus/testing";
+import type { ColyseusTestServer } from "@colyseus/testing";
+import { bootFreePort } from "./rooms/boot-free-port.ts";
 import { C2S, ROOM_FIELD } from "@upclass/shared";
 import { createServer } from "../src/app.ts";
 
 let colyseus: ColyseusTestServer;
-before(async () => { colyseus = await boot(createServer()); });
+before(async () => { colyseus = await bootFreePort(createServer()); });
 after(async () => { await colyseus.shutdown(); });
 
 test("สองคนเข้าห้องแล้วเห็นกันและเห็นการเดิน", async () => {
