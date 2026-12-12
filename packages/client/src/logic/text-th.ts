@@ -1,5 +1,6 @@
 // ข้อความภาษาไทยทั้งหมดที่ขึ้นบนจอ รวมไว้ที่เดียวเพื่อแก้คำได้ง่าย
 import type { PickupFailReason } from "@upclass/shared";
+import { ITEM_TYPES } from "@upclass/shared/data/items.ts";
 
 export type LinkStatus = "connecting" | "connected" | "reconnecting" | "offline";
 
@@ -59,19 +60,9 @@ export function rejectText(reason: string): string {
   return REJECT_REASONS[reason] ?? `เซิร์ฟเวอร์ไม่รับคำขอ (${reason})`;
 }
 
-/** ชื่อไอเทมภาษาไทยชั่วคราว รหัสที่ยังไม่รู้จักแสดงรหัสเดิม จะย้ายไปตารางไอเทมของลูกทีม ข เมื่อมี */
-const ITEM_NAMES: Record<string, string> = {
-  // รหัสจาก data/items.ts บนกิ่งของลูกทีม ก · หลังรวมกิ่งให้ใช้ ITEM_TYPES[id].name แทน
-  "mat.slime-jelly": "เยลลี่สไลม์",
-  "currency.coin": "เหรียญ",
-  "slime.gel": "เมือกสไลม์",
-  "slime.core": "แกนสไลม์",
-  gold: "เหรียญ",
-  "potion.small": "ยาฟื้นพลังเล็ก",
-};
-
+/** ชื่อไอเทมจากตารางไอเทมกลาง (data/items.ts) รหัสที่ยังไม่อยู่ในตารางแสดงรหัสเดิม */
 export function itemName(itemTypeId: string): string {
-  return ITEM_NAMES[itemTypeId] ?? itemTypeId;
+  return ITEM_TYPES[itemTypeId]?.name ?? itemTypeId;
 }
 
 export function formatSeconds(ms: number): string {

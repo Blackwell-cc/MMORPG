@@ -87,3 +87,12 @@ test("does nothing before it is started", () => {
   assert.equal(p.reconcile(100, 100, 100, 0), 0);
   assert.equal(p.isStarted, false);
 });
+
+test("speed scale follows the server: slower while attacking, still while dead", () => {
+  const p = make();
+  p.reset(100, 100, 0);
+  p.step({ x: 1, y: 0 }, 1_000, 1_000, 0.58);
+  assert.ok(Math.abs(p.x - (100 + 200 * 0.58)) < 1e-9);
+  p.step({ x: 1, y: 0 }, 1_000, 2_000, 0);
+  assert.ok(Math.abs(p.x - (100 + 200 * 0.58)) < 1e-9);
+});

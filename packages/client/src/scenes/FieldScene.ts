@@ -22,7 +22,9 @@ import {
   type RejectedEvent,
   type RewardEvent,
 } from "@upclass/shared";
-import { TUNING, type MoveTuning } from "../config/tuning.ts";
+import { getMove, type MoveDef } from "@upclass/shared/data/moves.ts";
+import { GAME_RULES, TUNING } from "../config/tuning.ts";
+import { ActionGate, type ActionPlan } from "../logic/action-gate.ts";
 import { hitKey, rewardKey, SeenOnce } from "../logic/dedupe.ts";
 import { inputVector, InputSender, type Vec2 } from "../logic/input.ts";
 import { SnapshotBuffer } from "../logic/interpolation.ts";
@@ -31,7 +33,7 @@ import { createRequestIdFactory, PendingRequests } from "../logic/requests.ts";
 import { ServerClock, telegraphProgress } from "../logic/server-clock.ts";
 import { aimAngle, pickNearestDrop, pickNearestTarget, type TargetCandidate } from "../logic/targeting.ts";
 import { formatSeconds, itemName, rejectText, TH, type LinkStatus } from "../logic/text-th.ts";
-import { cooldownLeft, dropClaim } from "../logic/world-rules.ts";
+import { dropClaim } from "../logic/world-rules.ts";
 import type { FieldStateLike, GameLink } from "../net/link.ts";
 import type {
   DropSprite,
@@ -39,6 +41,7 @@ import type {
   MonsterSprite,
   PlayerSprite,
   RendererFactory,
+  SwingSpec,
   TelegraphHandle,
   WorldRenderer,
 } from "../view/renderer.ts";
@@ -70,6 +73,14 @@ interface LiveTelegraph {
 
 interface PendingAttack {
   kind: AttackKind;
+}
+
+/** ภาพรอยฟันของเราที่รอเล่นตอนท่าเริ่มจริง (ถ้าต้องรอท่าเดิมจบก่อน) */
+interface QueuedSwing {
+  at: number;
+  requestId: string;
+  angle: number;
+  spec: Omit<SwingSpec, "from" | "angle" | "own">;
 }
 
 interface PendingPickup {
@@ -106,7 +117,7 @@ export class FieldScene extends Phaser.Scene {
   private readonly clock = new ServerClock();
   private readonly moves = new InputSender();
   private readonly predictor = new LocalPredictor({
-    speed: TUNING.walkSpeed,
+    speed: GAME_RULES.walkSpeed,
     bounds: { width: FIRST_MAP.width, height: FIRST_MAP.height },
     ...TUNING.prediction,
   });
@@ -134,8 +145,20 @@ export class FieldScene extends Phaser.Scene {
   private readonly bag = new Map<string, ItemStack>();
   /** ของที่เพิ่งเก็บสำเร็จ แต่สถานะยังไม่ทันลบออกจากพื้น ไม่ขอเก็บซ้ำ (dropId → หมดอายุเมื่อ) */
   private readonly claimedDrops = new Map<string, number>();
-  private lastBasicAt = Number.NEGATIVE_INFINITY;
-  private lastSkillAt = Number.NEGATIVE_INFINITY;
+  private readonly gate = new ActionGate({
+    basicMoveId: GAME_RULES.basicMoveId,
+    skillMoveId: GAME_RULES.skillMoveId,
+    comboStages: GAME_RULES.comboStages,
+    comboWindowMs: GAME_RULES.comboWindowMs,
+    sendEarlyMs: GAME_RULES.inputBufferMs - TUNING.sendSafetyMs,
+  });
+  private queuedSwing: QueuedSwing | undefined;
+  /** ช่วงที่ตัวเราฟันอยู่ (นาฬิกาเครื่อง) เซิร์ฟเวอร์ให้เดินช้าลงช่วงนี้ ฝั่งเกมจึงทายแบบเดียวกัน */
+  private selfAttackFrom = Number.NEGATIVE_INFINITY;
+  private selfAttackUntil = Number.NEGATIVE_INFINITY;
+  private confirmedAttackUntil = Number.NEGATIVE_INFINITY;
+  /** เวลาเซิร์ฟเวอร์โดยประมาณของเฟรมนี้ */
+  private serverNow = 0;
   private basicQueuedAt = Number.NEGATIVE_INFINITY;
   private lastPerfAt = 0;
   private wasDisconnected = false;
@@ -197,12 +220,14 @@ export class FieldScene extends Phaser.Scene {
     if (state) this.clock.observe(state.serverTime, now);
     // ค่าที่ประมาณได้ช้ากว่าความจริงราวเวลาเดินทางขาเดียว จึงบวกครึ่งรอบไปกลับ
     const serverNow = this.clock.now(now) + this.link.rttMs() / 2;
+    this.serverNow = serverNow;
 
     if (state) {
       this.syncPlayers(state, now, delta, connected);
       this.syncMonsters(state, now);
       this.syncDrops(state, serverNow);
     }
+    this.playQueuedSwing(now);
     this.updateTelegraphs(serverNow, now);
     this.handleCombatInput(now, connected);
     this.expirePending(now);
@@ -271,7 +296,10 @@ export class FieldScene extends Phaser.Scene {
       const msg = this.moves.next(dir);
       if (msg) this.link.sendInput(msg);
     }
-    this.predictor.step(dir, delta, now);
+    // กติกาเดียวกับเซิร์ฟเวอร์: ตายอยู่ไม่เดิน ระหว่างฟันเดินช้าลง
+    const attacking = now >= this.selfAttackFrom && now < this.selfAttackUntil;
+    const speedScale = mine.hp <= 0 ? 0 : attacking ? GAME_RULES.attackMoveFactor : 1;
+    this.predictor.step(dir, delta, now, speedScale);
 
     // ทุกครั้งที่ได้สถานะชุดใหม่ เทียบตำแหน่งของเรากับที่เซิร์ฟเวอร์ยืนยัน
     if (state.serverTime !== this.lastReconcileTime || mine.x !== this.lastSelfX || mine.y !== this.lastSelfY) {
@@ -403,13 +431,14 @@ export class FieldScene extends Phaser.Scene {
       if (fresh) this.hud.notice(TH.notConnected, "warn");
       return false;
     }
-    const tune: MoveTuning = kind === "basic" ? TUNING.basic : TUNING.skill;
-    const last = kind === "basic" ? this.lastBasicAt : this.lastSkillAt;
-    if (cooldownLeft(last, tune.cooldownMs, now) > 0) return false;
-    // ท่าอีกชนิดยังไม่จบ ส่งไปเซิร์ฟเวอร์ก็ตอบ "busy" จึงรอก่อน (กดค้างไว้ก็ออกท่าเองเมื่อว่าง)
-    const other: MoveTuning = kind === "basic" ? TUNING.skill : TUNING.basic;
-    const otherLast = kind === "basic" ? this.lastSkillAt : this.lastBasicAt;
-    if (cooldownLeft(otherLast, other.busyMs, now) > 0) return false;
+    const mine = this.link.state ? this.myView(this.link.state) : undefined;
+    if (mine && mine.hp <= 0) {
+      if (fresh) this.hud.notice(rejectText("dead"), "warn");
+      return false;
+    }
+    // ส่งเมื่อคาดว่าเซิร์ฟเวอร์จะรับ (ท่าเดิมจบ หรือเหลือไม่เกินช่วงที่เซิร์ฟเวอร์จำคำขอไว้) กดค้างไว้ก็ออกท่าเองเมื่อถึงเวลา
+    const plan = this.gate.plan(kind, this.serverNow + this.link.rttMs() / 2);
+    if (!plan) return false;
 
     // ตีปกติหันไปทางเป้าที่ล็อก สกิลออกไปทางเมาส์
     const targetPos = kind === "basic" && targetId ? this.monsters.get(targetId) : undefined;
@@ -418,17 +447,53 @@ export class FieldScene extends Phaser.Scene {
     const requestId = this.newRequestId();
     const msg: AttackMessage = { requestId, kind, aimX: Math.round(mouse.x), aimY: Math.round(mouse.y) };
     if (targetId) msg.targetId = targetId;
-    if (kind === "skill") msg.skillId = TUNING.skill.skillId;
+    if (kind === "skill") msg.skillId = GAME_RULES.skillMoveId;
     if (!this.link.sendAttack(msg)) return false;
 
     this.pendingAttacks.add(requestId, { kind }, now);
-    if (kind === "basic") this.lastBasicAt = now;
-    else this.lastSkillAt = now;
-    this.selfFacing = angle;
-    this.facingLockedUntil = now + tune.swingMs;
-    // เล่นภาพรอยฟันทันที ไม่รอเซิร์ฟเวอร์ ส่วนเลขดาเมจรอ HitEvent
-    this.world.playSwing({ from: me, angle, kind, moveId: tune.moveId, durationMs: tune.swingMs, reach: tune.reach, arc: tune.arc, own: true });
+    this.gate.sent(requestId, plan);
+    // เล่นภาพรอยฟันตอนที่ท่าจะเริ่มจริง (รอท่าเดิมจบถ้ายังไม่จบ) ไม่รอคำตอบจากเซิร์ฟเวอร์ · เลขดาเมจรอ HitEvent
+    const startLocal = now + plan.waitMs;
+    if (now >= this.selfAttackUntil) this.selfAttackFrom = startLocal;
+    this.selfAttackUntil = startLocal + plan.move.durationMs;
+    this.facingLockedUntil = this.selfAttackUntil;
+    this.queueSwing({ at: startLocal, requestId, angle, spec: this.swingSpecFor(plan.move, plan) }, now);
     return true;
+  }
+
+  private queueSwing(q: QueuedSwing, now: number): void {
+    if (this.queuedSwing) this.playQueuedSwing(Number.POSITIVE_INFINITY);
+    this.queuedSwing = q;
+    this.playQueuedSwing(now);
+  }
+
+  private playQueuedSwing(now: number): void {
+    const q = this.queuedSwing;
+    if (!q || now < q.at) return;
+    this.queuedSwing = undefined;
+    const from = this.selfPos();
+    if (!from) return;
+    this.selfFacing = q.angle;
+    this.world.playSwing({ ...q.spec, from, angle: q.angle, own: true });
+  }
+
+  /** ภาพรอยฟันจากตารางท่า: ระยะไกลสุดของจังหวะในท่า ความกว้างพัดของสกิล */
+  private swingSpecFor(move: MoveDef, plan: Pick<ActionPlan, "kind" | "comboIndex">): QueuedSwing["spec"] {
+    const reach = Math.max(0, ...move.beats.map((b) => b.reach));
+    const spec: QueuedSwing["spec"] = {
+      kind: plan.kind,
+      moveId: move.moveId,
+      durationMs: Math.min(move.durationMs, TUNING.maxSwingMs),
+      reach,
+      arc: move.spread ?? TUNING.basicSwingArc,
+    };
+    if (plan.comboIndex !== null) spec.comboIndex = plan.comboIndex;
+    return spec;
+  }
+
+  /** แปลงเวลาเซิร์ฟเวอร์เป็นเวลาเครื่องฝั่งที่เรากดปุ่ม (ปุ่มที่กดตอนนี้ไปถึงเซิร์ฟเวอร์ช้ากว่าครึ่งรอบไปกลับ) */
+  private toLocal(serverTime: number, now: number): number {
+    return now + (serverTime - this.serverNow) - this.link.rttMs() / 2;
   }
 
   private tryPickup(now: number, connected: boolean): void {
@@ -450,7 +515,7 @@ export class FieldScene extends Phaser.Scene {
 
   private expirePending(now: number): void {
     for (const [id, until] of this.claimedDrops) if (now >= until) this.claimedDrops.delete(id);
-    this.pendingAttacks.expire(now, TUNING.pendingTimeoutMs);
+    for (const { requestId } of this.pendingAttacks.expire(now, TUNING.pendingTimeoutMs)) this.forgetAttack(requestId);
     if (this.pendingPickups.expire(now, TUNING.pendingTimeoutMs).length > 0) this.hud.notice(TH.requestTimeout, "warn");
   }
 
@@ -460,6 +525,7 @@ export class FieldScene extends Phaser.Scene {
     if (!this.actionsSeen.first(e.actionId)) return;
     const own = e.actorId === this.link.sessionId;
     const matched = own && this.pendingAttacks.take(e.requestId) !== undefined;
+    if (own && e.actorKind === "player") this.confirmOwnAction(e, matched);
 
     if (e.area) {
       const life = Math.max(0, e.resolvesAt - e.startedAt) + TUNING.telegraphLingerMs + 2000;
@@ -478,8 +544,35 @@ export class FieldScene extends Phaser.Scene {
     const target = e.targetId ? this.entityPos(e.targetId) : undefined;
     const fallback = own ? this.selfFacing : (this.link.state?.players.get(e.actorId)?.facing ?? 0);
     const angle = target ? aimAngle(from, target, fallback) : e.area && "angle" in e.area ? e.area.angle : fallback;
-    const tune = this.tuningFor(e.moveId);
-    this.world.playSwing({ from, angle, kind: tune === TUNING.skill ? "skill" : "basic", moveId: e.moveId, durationMs: tune.swingMs, reach: tune.reach, arc: tune.arc, own });
+    const move = getMove(e.moveId, e.comboIndex ?? 0);
+    if (!move) return;
+    const kind: AttackKind = e.moveId === GAME_RULES.skillMoveId ? "skill" : "basic";
+    const spec = this.swingSpecFor(move, { kind, comboIndex: kind === "basic" ? (e.comboIndex ?? 0) : null });
+    this.world.playSwing({ ...spec, from, angle, own });
+  }
+
+  /** ท่าของเราที่เซิร์ฟเวอร์ประกาศ: จังหวะคอมโบ เวลาจบท่า และคูลดาวน์ที่แท้จริงมาจากตรงนี้ */
+  private confirmOwnAction(e: ActionEvent, matched: boolean): void {
+    const move = this.gate.confirm(e);
+    if (!move) return;
+    const now = performance.now();
+    const endLocal = this.toLocal(e.startedAt + move.durationMs, now);
+    if (!matched) this.selfAttackFrom = Math.min(this.selfAttackFrom, this.toLocal(e.startedAt, now));
+    this.selfAttackUntil = Math.max(endLocal, this.queuedSwing ? this.selfAttackUntil : endLocal);
+    this.confirmedAttackUntil = endLocal;
+    // ภาพที่ยังรอเล่นของคำขอนี้: ใช้จังหวะคอมโบที่เซิร์ฟเวอร์เลือกจริง
+    const q = this.queuedSwing;
+    if (q && q.requestId === e.requestId) {
+      const kind: AttackKind = e.moveId === GAME_RULES.skillMoveId ? "skill" : "basic";
+      q.spec = this.swingSpecFor(move, { kind, comboIndex: kind === "basic" ? (e.comboIndex ?? 0) : null });
+    }
+  }
+
+  /** คำขอโจมตีที่ไม่ได้เกิดขึ้น (ถูกปฏิเสธ หรือหมดเวลา) */
+  private forgetAttack(requestId: string): void {
+    this.gate.drop(requestId);
+    if (this.queuedSwing?.requestId === requestId) this.queuedSwing = undefined;
+    this.selfAttackUntil = this.confirmedAttackUntil;
   }
 
   private onHit(e: HitEvent): void {
@@ -531,7 +624,7 @@ export class FieldScene extends Phaser.Scene {
   }
 
   private onRejected(e: RejectedEvent): void {
-    this.pendingAttacks.take(e.requestId);
+    if (e.requestId && this.pendingAttacks.take(e.requestId)) this.forgetAttack(e.requestId);
     this.pendingPickups.take(e.requestId);
     this.hud.notice(rejectText(e.reason), "warn");
   }
@@ -575,6 +668,11 @@ export class FieldScene extends Phaser.Scene {
     this.telegraphs.clear();
     this.predictor.stop();
     this.pendingAttacks.clear();
+    this.gate.reset();
+    this.queuedSwing = undefined;
+    this.selfAttackFrom = Number.NEGATIVE_INFINITY;
+    this.selfAttackUntil = Number.NEGATIVE_INFINITY;
+    this.confirmedAttackUntil = Number.NEGATIVE_INFINITY;
     this.pendingPickups.clear();
     this.claimedDrops.clear();
     this.clock.reset();
@@ -590,7 +688,7 @@ export class FieldScene extends Phaser.Scene {
     if (mine) {
       this.hud.setPlayerStats({ name: mine.name, level: mine.level, exp: mine.exp, expToNext: mine.expToNext, hp: mine.hp, maxHp: mine.maxHp });
     }
-    const left = cooldownLeft(this.lastSkillAt, TUNING.skill.cooldownMs, now);
+    const left = Math.max(0, this.gate.skillReadyAtServer() - this.serverNow);
     this.hud.setSkillText(left > 0 ? TH.skillWait(formatSeconds(left)) : TH.skillReady, left === 0);
     if (now - this.lastPerfAt >= 250) {
       this.lastPerfAt = now;
@@ -648,11 +746,6 @@ export class FieldScene extends Phaser.Scene {
   private myView(state: FieldStateLike): PlayerView | undefined {
     const sid = this.link.sessionId;
     return sid ? state.players.get(sid) : undefined;
-  }
-
-  private tuningFor(moveId: string): MoveTuning {
-    if (moveId === TUNING.skill.moveId) return TUNING.skill;
-    return TUNING.basic;
   }
 
   private exposeDebug(): void {

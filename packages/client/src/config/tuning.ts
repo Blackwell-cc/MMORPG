@@ -1,37 +1,27 @@
-// ค่าจังหวะฝั่งเกมชั่วคราว รวมไว้ไฟล์เดียวเพื่อเปลี่ยนทีหลังได้ง่าย
-// เมื่อลูกทีม ก เพิ่มตารางท่าใน packages/shared/src/data/ แล้ว ให้ดึงค่าจากตารางนั้นแทนค่าในไฟล์นี้
-// (ตอนนี้ตารางอยู่บนกิ่งของลูกทีม ก ยังไม่รวมเข้ากิ่งนี้ ค่าด้านล่างคัดจาก data/warrior.ts ของกิ่งนั้นไว้ก่อน)
-// ค่าเหล่านี้ใช้แค่ "เล่นภาพไปก่อน" และกันส่งคำขอถี่เกิน เซิร์ฟเวอร์เป็นผู้ตัดสินผลจริงเสมอ
+// ค่าฝั่งเกมที่ไม่ใช่กติกา (ภาพ เน็ต ความนุ่มของการเคลื่อนที่) รวมไว้ไฟล์เดียวเพื่อเปลี่ยนทีหลังได้ง่าย
+// จังหวะท่า คูลดาวน์ และความเร็วเดิน มาจากตารางของลูกทีม ก ใน @upclass/shared/data/ เท่านั้น
+// (ดู GAME_RULES ด้านล่าง) ฝั่งเกมใช้ค่าเหล่านั้นแค่ "เล่นภาพไปก่อน" และกันส่งคำขอที่รู้ว่าเซิร์ฟเวอร์จะไม่รับ
+import { PLAYER } from "@upclass/shared/data/player.ts";
+import { WARRIOR_BASIC_COMBO, WARRIOR_COMBAT, WARRIOR_SKILL1 } from "@upclass/shared/data/warrior.ts";
 
-export interface MoveTuning {
-  /** รหัสท่าในตารางท่า ใช้ตรงกับ ActionEvent.moveId */
-  moveId: string;
-  /** เวลาที่ฝั่งเกมรอก่อนส่งคำขอท่าเดิมอีกครั้ง (ไม่ใช่คูลดาวน์จริง เซิร์ฟเวอร์ตรวจเอง) */
-  cooldownMs: number;
-  /** ความยาวภาพรอยฟันชั่วคราว */
-  swingMs: number;
-  /** ระยะของรอยฟันที่วาด (ภาพเท่านั้น) */
-  reach: number;
-  /** ความกว้างของรอยฟันที่วาด เรเดียน */
-  arc: number;
-  /** ท่านี้ทำให้ตัวละครไม่ว่างนานเท่านี้ ท่าอีกชนิดรอจนพ้นช่วงนี้ก่อนส่ง (เซิร์ฟเวอร์จำคำขอที่มาก่อนเวลาได้ราว 150 ms) */
-  busyMs: number;
-}
+/** ค่าจากตารางเกม รวบไว้จุดเดียวที่ฝั่งเกมอ้างถึง */
+export const GAME_RULES = {
+  walkSpeed: PLAYER.walkSpeed,
+  attackMoveFactor: PLAYER.attackMoveFactor,
+  basicMoveId: WARRIOR_BASIC_COMBO[0]!.moveId,
+  comboStages: WARRIOR_BASIC_COMBO.length,
+  comboWindowMs: WARRIOR_COMBAT.comboWindowMs,
+  inputBufferMs: WARRIOR_COMBAT.inputBufferMs,
+  skillMoveId: WARRIOR_SKILL1.moveId,
+} as const;
 
 export const TUNING = {
-  /** ต้องเท่ากับ WALK_SPEED ในห้องของเซิร์ฟเวอร์ ไม่อย่างนั้นตัวละครจะถูกดึงกลับบ่อย */
-  walkSpeed: 220,
-  /** คอมโบ 3 จังหวะยาว 225/295/410 ms · ส่งห่าง 450 ms จึงไม่ชนช่วงที่เซิร์ฟเวอร์ตอบ "busy" แต่ช้ากว่าคอมโบเร็วสุด รอใช้ comboIndex กับตารางท่า */
-  basic: { moveId: "warrior.basic", cooldownMs: 450, swingMs: 170, reach: 165, arc: Math.PI * 0.6, busyMs: 300 } satisfies MoveTuning,
-  skill: {
-    moveId: "warrior.skill1",
-    skillId: "warrior.skill1",
-    cooldownMs: 1280,
-    swingMs: 320,
-    reach: 158,
-    arc: (120 * Math.PI) / 180,
-    busyMs: 940,
-  } satisfies MoveTuning & { skillId: string },
+  /** ส่งคำขอโจมตีให้ไปถึงก่อนท่าเดิมจบได้ไม่เกิน (ช่วงที่เซิร์ฟเวอร์จำไว้ - ค่านี้) เผื่อเน็ตแกว่ง */
+  sendSafetyMs: 50,
+  /** ความกว้างรอยฟันที่วาดของตีปกติ (ภาพเท่านั้น ตีปกติล็อกเป้าเดียว ไม่มีความกว้างในตาราง) */
+  basicSwingArc: Math.PI * 0.6,
+  /** ภาพรอยฟันยาวไม่เกินนี้ แม้ท่าจะยาวกว่า */
+  maxSwingMs: 420,
   /** ล็อกเป้าเฉพาะมอนที่อยู่ห่างตัวละครไม่เกินนี้ กันล็อกตัวที่อยู่นอกจอ */
   targetSearchRange: 420,
   /** แสดงผู้เล่นอื่นและมอนย้อนหลังเท่านี้ เพื่อให้มีข้อมูลสองจุดไว้เลื่อนนุ่ม ๆ เสมอ (2 จังหวะเซิร์ฟเวอร์) */
