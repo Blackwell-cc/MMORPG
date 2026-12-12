@@ -1,4 +1,4 @@
-// เทสต์ลานกิลด์ v68 ฝั่งผู้เล่น 2 หน้าต่าง · เจ้าของไฟล์: ลูกทีม ค (เพิ่ม 12 ธันวาคม 2026)
+// เทสต์เมือง (หมู่บ้านนักผจญภัย v69 · 7680 × 4320) ฝั่งผู้เล่น 2 หน้าต่าง · เจ้าของไฟล์: ลูกทีม ค (เพิ่ม 12 ธ.ค. · ปรับเป็น v69 13 ธ.ค. 2026)
 //
 // เปิด Chrome headless 2 ตัว (ผู้เล่น ก และ ข) แบบเกมจริง ไม่มี ?map= : หน้าเว็บเข้าห้องทุ่งก่อน เซิร์ฟเวอร์ตอบ JOIN_REDIRECT_CODE
 // พาไปห้องเมืองเอง (เซิร์ฟเวอร์ทดสอบรันด้วย --start-map town-01 ตัวละครใหม่จึงเริ่มที่เมือง)
@@ -12,27 +12,32 @@
 //      กด E เลื่อนบรรทัดจนปิด · คุยซ้ำ ภารกิจไม่นับซ้ำ · ข ยัง 0/1 (ภารกิจแยกคน)
 //   3. คลิกยามประตู = ไม่ส่งอะไร (ยามไม่มีเป้าคลิก) · คลิกกระดานจากไกล = ไม่ส่ง (บอกว่าไกลเกิน)
 //   4. ก เดินไปหน้ากระดาน กด E เปิดแผงกระดาน (เห็นภารกิจ 1/1) Esc ปิด · คลิกกระดานด้วยเมาส์เปิดอีกครั้ง Esc ปิด
-//   5. ก ดันรั้วซ้ายล่างค้าง 1.5 วินาที: ทุกจุดที่เซิร์ฟเวอร์ส่งและที่วาดไม่ทับรั้ว ไม่ทะลุ
+//   5. ก ดันกำแพงหน้าอาคารกิลด์ (กด W ค้าง 1.5 วินาที): ทุกจุดที่เซิร์ฟเวอร์ส่งและที่วาดไม่ทับขอบชน ไม่ทะลุ
+//   5b. ก เดินไปหลังอาคารกิลด์ (3558,424): อาคารที่บังตัวเราจางลง (ภาพ 05b)
 //   6. ข เห็น ก ที่ตำแหน่งเดียวกับที่เซิร์ฟเวอร์ยืนยัน
-//   6b. แผนที่ใหญ่ในเมือง: M เปิด (ภาพ square.png ชื่อ "หมู่บ้านนักผจญภัย" จุดสำคัญของผัง) Esc ปิด
-//   7. ย้ายแมพ (ต้องรันเซิร์ฟเวอร์ทดสอบด้วย --open-links): ก เดินออกทางใต้ → จอเปลี่ยนแมพ (แสดงอย่างน้อย 400 ms) → ถึงทุ่ง
-//      ที่หน้าประตูเมือง (มีช่องลัดโจมตี) → เดินขึ้นเข้าประตูเมือง → กลับลานกิลด์ที่ทางใต้ · ภารกิจยัง 1/1 · ข เห็น ก อีกครั้ง
+//   6b. แผนที่ใหญ่ในเมือง: M เปิด (ภาพ v69/minimap.png ชื่อ "หมู่บ้านนักผจญภัย" จุดสำคัญ 11 จุด ประตูทุ่งเปิด) Esc ปิด
+//   7. ย้ายแมพไปกลับ 3 รอบ (--rounds N): ก เดินเข้าประตูเมือง (6060,550) → จอเปลี่ยนแมพ (อย่างน้อย 400 ms) → ถึงทุ่งที่ (6620,720)
+//      (มีช่องลัดโจมตี ไม่เดินต่อเองจากปุ่มที่ค้าง) → เดินเข้าประตูทุ่ง (6620,560) → กลับเมืองที่ (6060,785) · ภารกิจยัง 1/1
+//      รอบ 1, 3: ข อยู่เมือง เห็น ก หายตอนออก และปรากฏที่จุดมาถึงตอนกลับ · รอบ 2: ข ไปรอที่ทุ่ง เห็น ก ปรากฏที่จุดมาถึงฝั่งทุ่งและหายตอนกลับ
 //   7b. ก รีโหลดแท็บเดิม (ห้องที่จำไว้ในแท็บ) → กลับห้องเมือง ตัวเดิม ไม่ซ้ำตัว
 //   7c. ก ออกเกมตอนอยู่เมือง (ปิดแท็บ) แล้วเปิดแท็บใหม่ไม่มี ?map= ทันที → เข้าทุ่งแล้วถูกพาไปเมือง
 //       (4310 in-other-room ระหว่างที่นั่งยังรอต่อใหม่) ไม่ซ้ำตัว ภารกิจ 1/1
 //   7d. ก ออกเกมอีกครั้ง รอจนหมดเวลารอต่อใหม่ (30 วินาที) แล้วเปิดใหม่ → ถูกพาไปเมืองตามแมพล่าสุด (4310 wrong-map)
+//   9. ความลื่นและการโหลดภาพ: ลานกิลด์ ตลาด (6060,1740) ประตูเมือง (ฝั่งเมือง) ประตูฝั่งทุ่ง · FPS หน่วยความจำ จำนวนภาพที่ถอดรหัสอยู่
+//   7e. ปิดแท็บระหว่างย้ายแมพ (หน่วงเน็ต 400 ms ให้ปิดทันก่อนถึง) แล้วเปิดใหม่ไม่มี ?map=: เข้าเกมได้ ตัวเดียว ภารกิจไม่หาย
 //   8. ไม่มี error ในหน้าเว็บ
 // ภาพหน้าจอทุกขั้นอยู่ในโฟลเดอร์ผล (ไม่ commit)
 //
 // ต้องมีเซิร์ฟเวอร์ก่อน:
 //   node --import tsx tools/e2e/test-server.mts --port 2667 --save <ไฟล์ทิ้งได้> --start-map town-01
-//   (--new-player: ไม่ใส่ --start-map · ประตูเมืองเปิดในผังจริงแล้วตั้งแต่ f75bfff ไม่ต้องใส่ --open-links)
+//   (--new-player: ไม่ใส่ --start-map · ประตูเมืองเปิดในผังจริงแล้ว ไม่ต้องใส่ --open-links)
 //   cd packages/client && npx vite --port 5174 --strictPort                                     (หน้าเว็บแบบพัฒนา)
 // แล้วรัน:
 //   node tools/e2e/town.mjs --client http://localhost:5174 --port 2667 --size 1366x768
 // ตัวเลือก: --size 1920x1080 · --art 0 (ตัววาดชั่วคราว) · --collide (ใส่ ?debug=collide) · --out <โฟลเดอร์> · --chrome <path>
 //           --gl d3d11|swiftshader|auto · --no-transfer (ข้ามข้อ 7 ถ้าเซิร์ฟเวอร์ไม่ได้เปิดจุดเชื่อม) · --no-wait (ข้ามข้อ 7d) · --keep
 //           --new-player (เริ่มในทุ่ง เดินเข้าประตูเมืองเอง ดูข้อ 0)
+//           --rounds 3 (จำนวนรอบไปกลับในข้อ 7)
 //           --debug-port 9351 (พอร์ต DevTools ของ Chrome ก ใช้พอร์ตนี้ ข ใช้ +1 · ไม่ใส่ = เลือกพอร์ตว่างเอง)
 // ผลออก: exit 0 = ผ่านทุกข้อ, 1 = มีข้อไม่ผ่าน, 2 = เตรียมไม่ได้
 import { spawn } from "node:child_process";
@@ -41,12 +46,13 @@ import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 
-const { MEADOW_01 } = await import("@upclass/shared/data/maps.ts");
+const { MEADOW_01, propDefsOf } = await import("@upclass/shared/data/maps.ts");
 const { TOWN_01, TOWN_01_SPOTS } = await import("@upclass/shared/data/town-01.ts");
 const { PLAYER } = await import("@upclass/shared/data/player.ts");
-const { TALK_RANGE } = await import("@upclass/shared/data/npcs.ts");
+const { TALK_RANGE, npcsOnMap } = await import("@upclass/shared/data/npcs.ts");
 const { compileCollision, isBlocked } = await import("@upclass/shared/rules/collision.ts");
 const { RouteGrid, RouteFollower, eightWay, findRoute, routeLength } = await import(new URL("../../packages/client/src/logic/route.ts", import.meta.url).href);
+const { worldMapMarkers } = await import(new URL("../../packages/client/src/logic/world-map.ts", import.meta.url).href);
 
 // ---------- ตัวเลือก ----------
 const args = process.argv.slice(2);
@@ -313,6 +319,15 @@ async function waitFor(what, fn, timeoutMs = 20_000, every = 150) {
 }
 
 const me = (v) => v?.players.find((p) => p.self);
+/** ประตูเมืองฝั่งเมือง (v69 meadow-gate (6060,550) มาถึง (6060,785)) และฝั่งทุ่ง (town-gate (6620,560) มาถึง (6620,720)) */
+const TOWN_GATE = TOWN_01.links.find((l) => l.to === "meadow-01");
+const MEADOW_GATE = MEADOW_01.links.find((l) => l.to === "town-01");
+/** ความลื่นและการโหลดภาพ (กล่อง ?fps=1 · performance.memory ของ Chrome · ตัวนับของ MapArt) */
+const PERF_JS = `(() => {
+  const t = document.querySelector(".upclass-fps")?.textContent ?? "";
+  const m = performance.memory;
+  return { fps: t, heapMB: m ? Math.round(m.usedJSHeapSize / 1048576) : null, art: globalThis.__upclassMapArt?.() ?? null };
+})()`;
 /** ช่องลัดโจมตีกับคำแนะนำปุ่มที่แสดงจริงบนจอ (HUD ภาพ = DOM · ตัววาดชั่วคราว = ข้อความ Phaser) */
 const HUD_JS = `(() => {
   const hud = __upclass.scene.hud;
@@ -451,8 +466,8 @@ async function main() {
     if (NEW_PLAYER) {
       const STEP0 = "ผู้เล่นใหม่เกิดในทุ่ง เดิน A* ไปประตูเมือง เข้าลานกิลด์ (ถึงตรงจุดมาถึง)";
       try {
-        const gate = MEADOW_01.links.find((l) => l.id === "town-gate");
-        const townArrive = TOWN_01.links.find((l) => l.id === "meadow").arrive;
+        const gate = MEADOW_GATE;
+        const townArrive = TOWN_GATE.arrive;
         const inMap = (p, mapId) => async () => {
           const v = await p.view();
           return v?.status === "connected" && v.mapId === mapId && me(v) ? v : undefined;
@@ -535,6 +550,8 @@ async function main() {
       const ra = await redirects(a);
       const rb = await redirects(b);
       const hudA = await a.eval(HUD_JS);
+      // คนประกอบฉาก v69 (manifest.actors 45 ตำแหน่ง) วาดเป็นฉาก · ตัววาดชั่วคราวไม่มีภาพ
+      const artA = await a.eval("globalThis.__upclassMapArt?.() ?? null");
       // ผู้เล่นใหม่เดินเข้าประตูเอง ไม่มีการพาไปห้องอื่น · แบบเดิมเซิร์ฟเวอร์พาเข้าเมืองด้วย 4310 wrong-map
       const viaRedirect = NEW_PLAYER
         ? (log) => log.length === 0
@@ -544,8 +561,8 @@ async function main() {
       record(
         1,
         STEP1,
-        qa.progress === 0 && qa.goal === 1 && !qa.completed && qb.progress === 0 && npcs.length === 4 && npcs.every((n) => n.drawn) && viaRedirect(ra) && viaRedirect(rb) && !hudA.hotbar && hudA.help.includes("คุยกับ NPC") && !hudA.help.includes("ตี"),
-        `การพาไปห้องอื่น ก ${JSON.stringify(ra)} · ข ${JSON.stringify(rb)} · ช่องลัดโจมตีแสดง ${hudA.hotbar} · คำแนะนำ "${hudA.help}" · ก อยู่ที่ ${JSON.stringify(round(me(va)))} (จุดเกิดผัง ${JSON.stringify({ x: TOWN_01.spawn.x, y: TOWN_01.spawn.y })}) · ก ${qa.title} ${qa.progress}/${qa.goal} · ข ${qb.progress}/${qb.goal} · NPC ${npcs.map((n) => n.id).join(", ")}`,
+        qa.progress === 0 && qa.goal === 1 && !qa.completed && qb.progress === 0 && npcs.length === npcsOnMap("town-01").length && npcs.length >= 4 && npcs.every((n) => n.drawn) && (ART === "0" || artA?.actors === 45) && viaRedirect(ra) && viaRedirect(rb) && !hudA.hotbar && hudA.help.includes("คุยกับ NPC") && !hudA.help.includes("ตี"),
+        `การพาไปห้องอื่น ก ${JSON.stringify(ra)} · ข ${JSON.stringify(rb)} · ช่องลัดโจมตีแสดง ${hudA.hotbar} · คำแนะนำ "${hudA.help}" · ก อยู่ที่ ${JSON.stringify(round(me(va)))} (จุดเกิดผัง ${JSON.stringify({ x: TOWN_01.spawn.x, y: TOWN_01.spawn.y })}) · ก ${qa.title} ${qa.progress}/${qa.goal} · ข ${qb.progress}/${qb.goal} · NPC ${npcs.map((n) => n.id).join(", ")} · คนประกอบฉาก ${artA?.actors ?? "-"}/45`,
       );
     } catch (err) {
       await a.shot("01-enter-fail");
@@ -670,14 +687,17 @@ async function main() {
       record(4, "เปิด/ปิดกระดานภารกิจ", false, err.message);
     }
 
-    // 5. ดันรั้วซ้ายล่าง (เส้นรั้ว (240,785)-(390,865) เติมถึงขอบล่าง)
+    // 5. ดันกำแพงหน้าอาคารกิลด์ (ขอบชนตัวอาคาร ขอบล่าง y = โคน + dy + h/2 ≈ 866)
     let pushed;
     try {
-      const above = snap("town-01", { x: 330, y: 790 });
-      const reached = await walkTo(a, "town-01", above, 10, 25_000);
+      const hall = TOWN_01.props.find((p) => p.id === "guild-hall");
+      const body = propDefsOf(TOWN_01)["guild-hall"].colliders[0];
+      const wallY = hall.y + body.dy + body.h / 2;
+      const below = snap("town-01", { x: hall.x, y: wallY + 150 });
+      const reached = await walkTo(a, "town-01", below, 10, 25_000);
       await trackStart(a, NAMES.a);
       const held = new Set();
-      await setKeys(a, held, { x: 0, y: 1 });
+      await setKeys(a, held, { x: 0, y: -1 });
       await sleep(1_500);
       await setKeys(a, held, { x: 0, y: 0 });
       await sleep(400);
@@ -686,20 +706,35 @@ async function main() {
       const drawn = samples.filter((s) => s.dx !== null).map((s) => ({ x: s.dx, y: s.dy }));
       const serverBlocked = server.filter((p) => !isFree("town-01", p)).length;
       const drawnBlocked = drawn.filter((p) => !isFree("town-01", p)).length;
-      const maxY = Math.max(...server.map((p) => p.y));
-      // เส้นรั้วที่ x นี้ (ระหว่างจุด (240,785) และ (390,865))
+      const minY = Math.min(...server.map((p) => p.y));
       const end = me(await a.view());
-      const fenceY = 785 + ((end.x - 240) / 150) * 80;
       pushed = end;
-      await a.shot("05-fence");
+      await a.shot("05-wall");
       record(
         5,
-        "ดันรั้วค้างไม่ทะลุ",
-        reached && server.length > 3 && serverBlocked === 0 && drawnBlocked === 0 && maxY < fenceY,
-        `เริ่มที่ ${JSON.stringify(round(above))} กด S ค้าง 1.5 วินาที · หยุดที่ ${JSON.stringify(round(end))} เส้นรั้วที่ x นี้ y≈${fenceY.toFixed(0)} · y มากสุดที่เซิร์ฟเวอร์ส่ง ${maxY.toFixed(1)} · จุดเซิร์ฟเวอร์ทับรั้ว ${serverBlocked}/${server.length} · จุดที่วาดทับ ${drawnBlocked}/${drawn.length}`,
+        "ดันกำแพงอาคารกิลด์ค้างไม่ทะลุ",
+        reached && server.length > 3 && serverBlocked === 0 && drawnBlocked === 0 && minY > wallY && end.y - wallY < PLAYER.bodyRadius + 12,
+        `เริ่มที่ ${JSON.stringify(round(below))} กด W ค้าง 1.5 วินาที · หยุดที่ ${JSON.stringify(round(end))} ขอบกำแพง y=${wallY} · y น้อยสุดที่เซิร์ฟเวอร์ส่ง ${minY.toFixed(1)} · จุดเซิร์ฟเวอร์ทับขอบชน ${serverBlocked}/${server.length} · จุดที่วาดทับ ${drawnBlocked}/${drawn.length}`,
       );
     } catch (err) {
-      record(5, "ดันรั้วค้างไม่ทะลุ", false, err.message);
+      record(5, "ดันกำแพงอาคารกิลด์ค้างไม่ทะลุ", false, err.message);
+    }
+
+    // 5b. หลังอาคารกิลด์: อาคารบังตัวเรา ต้องจางลง (จุด (3760,600) อยู่หลังหลังคา: เหนือโคนอาคาร 268 px ห่างกลาง 80 px เดินถึงได้จากหน้ากระดาน)
+    try {
+      const behind = snap("town-01", { x: 3760, y: 600 });
+      const reached = await walkTo(a, "town-01", behind, 16, 40_000);
+      await sleep(900);
+      const st = await a.eval("globalThis.__upclassMapArt?.() ?? null");
+      await a.shot("05b-behind-hall");
+      record(
+        "5b",
+        "เดินหลังอาคารกิลด์ อาคารที่บังจางลง",
+        reached && (ART === "0" || (st?.propsFaded ?? 0) > 0),
+        `ถึง ${JSON.stringify(round(me(await a.view())))} (${reached ? "ถึง" : "ไม่ถึง"}) · ของที่จางอยู่ ${st?.propsFaded ?? "-"} ชิ้น${ART === "0" ? " (ตัววาดชั่วคราวไม่จาง)" : ""}`,
+      );
+    } catch (err) {
+      record("5b", "เดินหลังอาคารกิลด์ อาคารที่บังจางลง", false, err.message);
     }
 
     // 6. ข เห็น ก ที่ตำแหน่งเดียวกับเซิร์ฟเวอร์
@@ -716,7 +751,7 @@ async function main() {
       record(6, "ข เห็น ก ตรงตำแหน่งเซิร์ฟเวอร์", false, err.message);
     }
 
-    // 6b. แผนที่ใหญ่ในเมือง: M เปิด เห็นจุดสำคัญของลานกิลด์ Esc ปิด
+    // 6b. แผนที่ใหญ่ในเมือง: M เปิด เห็นจุดสำคัญ 11 จุด ประตูทุ่ง (เปิด) Esc ปิด
     try {
       await a.key("KeyM");
       const wm = await waitFor("แผนที่ใหญ่เปิด", async () => {
@@ -731,79 +766,103 @@ async function main() {
       await sleep(300);
       const closed = !(await a.read("__upclass.worldMap.read()"))?.open;
       const want = TOWN_01.landmarks.map((l) => l.name);
+      const gotMarks = want.filter((n) => wm.labels.includes(n)).length;
+      // ทางออกบนแผนที่ใหญ่ใช้ชื่อจุดสำคัญที่ตรงกับจุดเชื่อม (ประตูสู่ทุ่งใบอ่อน) ไม่ใช่ชื่อจุดเชื่อม
+      const wantExit = worldMapMarkers(TOWN_01).find((m) => m.exit?.id === TOWN_GATE.id && m.exit.open)?.name;
       record(
         "6b",
         "แผนที่ใหญ่ในเมือง (M เปิด Esc ปิด)",
-        String(title).includes("หมู่บ้านนักผจญภัย") && want.every((n) => wm.labels.includes(n)) && !!wm.self && wm.others >= 1 && String(img).includes("v68/square.png") && closed,
-        `ชื่อ "${title}" · ภาพ ${img} · ป้าย ${JSON.stringify(wm.labels)} · ทางออก ${JSON.stringify(wm.exits)} · ผู้เล่นอื่น ${wm.others} · ขนาด ${wm.size.width}×${wm.size.height} · Esc ปิด ${closed}`,
+        String(title).includes("หมู่บ้านนักผจญภัย") && want.length === 11 && gotMarks === 11 && !!wm.self && wm.others >= 1 && String(img).includes("v69/minimap.png") && !!wantExit && wm.exits.includes(wantExit) && (wm.closedExits ?? []).length === 0 && !!wm.self && closed,
+        `ชื่อ "${title}" · ภาพ ${img} · จุดสำคัญ ${gotMarks}/${want.length} ${JSON.stringify(wm.labels)} · ทางออก ${JSON.stringify(wm.exits)} (ผัง ${wantExit} เปิด · ยังไม่เปิด ${JSON.stringify(wm.closedExits ?? [])}) · ตัวเรา ${!!wm.self} · ผู้เล่นอื่น ${wm.others} · ขนาด ${wm.size.width}×${wm.size.height} · Esc ปิด ${closed}`,
       );
     } catch (err) {
       record("6b", "แผนที่ใหญ่ในเมือง (M เปิด Esc ปิด)", false, err.message);
     }
 
-    // 7. ย้ายแมพ เมือง → ทุ่ง → เมือง
-    if (!flag("no-transfer")) {
-      try {
-        const south = TOWN_01.links.find((l) => l.id === "meadow");
-        const tCount = async () => (await a.town("transferLog"))?.length ?? 0;
-        const t0 = await tCount();
-        let screenShot;
-        const gotTicket = async () => {
-          if ((await tCount()) > t0) {
-            if (!screenShot) screenShot = await a.shot("07-transfer-screen");
-            return true;
-          }
-          return false;
-        };
-        const left = await walkTo(a, "town-01", snap("town-01", { x: south.x, y: south.y - 6 }), 4, 25_000, gotTicket);
-        const ticket = await waitFor("ได้ตั๋วย้ายแมพออกทางใต้", gotTicket, 5_000).catch(() => false);
-        const screen1 = await a.town("transferScreen");
-        const inMeadow = await waitFor("ถึงทุ่ง", async () => {
-          const v = await a.view();
-          return v?.status === "connected" && v.mapId === "meadow-01" && me(v) ? v : undefined;
-        }, 20_000);
-        await sleep(700);
-        const arrive1 = me(inMeadow);
-        const npcsInMeadow = await a.town("npcs");
-        const hudMeadow = await a.eval(HUD_JS);
-        const shown1 = (await a.town("transferScreen"))?.lastShownMs ?? 0;
-        const bLost = await waitFor("ข ไม่เห็น ก ในเมืองแล้ว", async () => byName(await b.view(), NAMES.a).length === 0, 8_000).catch(() => false);
-        await a.shot("08-meadow-arrive");
-        // ทุ่ง: เดินขึ้นเข้าวงประตูเมือง
-        const gate = MEADOW_01.links.find((l) => l.id === "town-gate");
-        const t1 = await tCount();
-        const back = async () => (await tCount()) > t1;
-        await walkTo(a, "meadow-01", snap("meadow-01", { x: gate.x, y: gate.y + gate.radius - 10 }), 6, 15_000, back);
-        if (!(await back())) {
-          const held = new Set();
-          await setKeys(a, held, { x: 0, y: -1 });
-          await waitFor("ได้ตั๋วย้ายแมพเข้าประตูเมือง", back, 4_000).catch(() => false);
-          await setKeys(a, held, { x: 0, y: 0 });
+    // 7. ย้ายแมพไปกลับหลายรอบผ่านประตูเมือง ↔ ประตูทุ่ง
+    const tCount = async (p) => (await p.town("transferLog"))?.length ?? 0;
+    const inMapOf = (p, mapId) => async () => {
+      const v = await p.view();
+      return v?.status === "connected" && v.mapId === mapId && me(v) ? v : undefined;
+    };
+    /** เดินเข้าวงจุดเชื่อมจนได้ตั๋ว แล้วรอถึงแมพปลายทาง (จุดมาถึงอยู่ฝั่งไหนของวง ก็เดินเข้าจากฝั่งนั้น) */
+    async function cross(p, fromMap, link, toMap, shotName) {
+      const before = await tCount(p);
+      let shot;
+      const ticket = async () => {
+        if ((await tCount(p)) > before) {
+          if (shotName && !shot) shot = await p.shot(shotName);
+          return true;
         }
-        const inTown = await waitFor("กลับถึงลานกิลด์", async () => {
-          const v = await a.view();
-          return v?.status === "connected" && v.mapId === "town-01" && me(v) ? v : undefined;
-        }, 20_000);
-        await sleep(700);
-        const arrive2 = me(inTown);
-        const quests = await waitFor("ภารกิจหลังกลับเมือง", async () => (await a.town("quests"))?.[0], 8_000);
-        const bSees = await waitFor("ข เห็น ก อีกครั้ง", async () => byName(await b.view(), NAMES.a)[0], 10_000).catch(() => undefined);
-        const screenAfter = await a.town("transferScreen");
-        const tlog = await a.town("transferLog");
-        const hudTown = await a.eval(HUD_JS);
-        await a.shot("09-town-return");
-        await b.shot("09-town-return");
-        const arrive = TOWN_01.links.find((l) => l.id === "meadow").arrive;
-        record(
-          7,
-          "ย้ายแมพ เมือง → ทุ่ง → เมือง",
-          left && !!ticket && arrive1 && dist(arrive1, gate.arrive) < 60 && npcsInMeadow?.length === 0 && bLost && arrive2 && dist(arrive2, arrive) < 60 && quests.progress === 1 && !!bSees && dist(bSees, arrive2) < 0.01 && !screenAfter?.shown && tlog.length >= 2 &&
-            shown1 >= 400 && (screenAfter?.lastShownMs ?? 0) >= 400 && hudMeadow.hotbar && hudMeadow.help.includes("ตี") && !hudTown.hotbar && hudTown.help.includes("คุยกับ NPC"),
-          `จอเปลี่ยนแมพแสดงก่อนจาง ${shown1} ms / ${screenAfter?.lastShownMs} ms · ช่องลัดโจมตี ทุ่ง ${hudMeadow.hotbar} เมือง ${hudTown.hotbar} · คำแนะนำในทุ่ง "${hudMeadow.help}" · ตั๋ว: ${tlog.map((t) => `${t.from}→${t.to} (${t.linkId}) ถึงใน ${t.arrivedAt ? Math.round(t.arrivedAt - t.at) : "?"} ms`).join(" · ")} · จอเปลี่ยนแมพตอนได้ตั๋ว ${JSON.stringify(screen1)} · ถึงทุ่งที่ ${JSON.stringify(round(arrive1))} (จุดมาถึง ${JSON.stringify(gate.arrive)}) · NPC ในทุ่ง ${npcsInMeadow?.length} · ข เลิกเห็น ก ${bLost} · กลับเมืองที่ ${JSON.stringify(round(arrive2))} (จุดมาถึง ${JSON.stringify(arrive)}) · ภารกิจ ${quests.progress}/${quests.goal} · ข เห็น ก ที่ ${JSON.stringify(round(bSees))} · จอเปลี่ยนแมพปิดแล้ว ${!screenAfter?.shown} · ภาพจอเปลี่ยนแมพ ${screenShot ? "เก็บได้" : "ไม่ทัน"}`,
-        );
-      } catch (err) {
-        await a.shot("07-transfer-fail");
-        record(7, "ย้ายแมพ เมือง → ทุ่ง → เมือง", false, err.message);
+        return false;
+      };
+      const side = Math.sign(link.arrive.y - link.y) || 1;
+      await walkTo(p, fromMap, snap(fromMap, { x: link.x, y: link.y + side * (link.radius - 10) }), 6, 45_000, ticket);
+      if (!(await ticket())) {
+        const held = new Set();
+        await setKeys(p, held, { x: 0, y: -side });
+        await waitFor("ได้ตั๋วย้ายแมพ", ticket, 4_000).catch(() => false);
+        await setKeys(p, held, { x: 0, y: 0 });
+      }
+      const got = await ticket();
+      await waitFor(`ถึง ${toMap}`, inMapOf(p, toMap), 20_000);
+      await sleep(700);
+      const at = me(await p.view());
+      const tl = (await p.town("transferLog")) ?? [];
+      const t = tl[tl.length - 1];
+      return { got, at: round(at), ms: t?.arrivedAt ? Math.round(t.arrivedAt - t.at) : undefined, heldBlocked: t?.heldBlocked, shot: !!shot };
+    }
+    if (!flag("no-transfer")) {
+      const ROUNDS = Number(opt("rounds", "3"));
+      for (let i = 1; i <= ROUNDS; i++) {
+        const no = i === 1 ? 7 : `7-${i}`;
+        const bInMeadow = i === 2;
+        const name = `ย้ายแมพรอบ ${i}: เมือง → ทุ่ง → เมือง (ข ${bInMeadow ? "รอดูที่ทุ่ง" : "ดูอยู่ในเมือง"})`;
+        try {
+          if (bInMeadow) {
+            await cross(b, "town-01", TOWN_GATE, "meadow-01");
+            await walkTo(b, "meadow-01", snap("meadow-01", { x: MEADOW_GATE.arrive.x + 170, y: MEADOW_GATE.arrive.y + 110 }), 16, 10_000);
+          }
+          const out = await cross(a, "town-01", TOWN_GATE, "meadow-01", i === 1 ? "07-transfer-screen" : undefined);
+          const hudMeadow = await a.eval(HUD_JS);
+          const npcsInMeadow = await a.town("npcs");
+          const seenOut = bInMeadow
+            ? await waitFor("ข (ทุ่ง) เห็น ก ปรากฏ", async () => byName(await b.view(), NAMES.a)[0], 8_000).catch(() => undefined)
+            : await waitFor("ข (เมือง) เลิกเห็น ก", async () => byName(await b.view(), NAMES.a).length === 0, 8_000).catch(() => false);
+          const screen1 = await a.town("transferScreen");
+          await a.shot(`07-r${i}-meadow-arrive`);
+          if (bInMeadow) await b.shot(`07-r${i}-b-sees-a-meadow`);
+          const back = await cross(a, "meadow-01", MEADOW_GATE, "town-01");
+          const hudTown = await a.eval(HUD_JS);
+          const seenBack = bInMeadow
+            ? await waitFor("ข (ทุ่ง) เลิกเห็น ก", async () => byName(await b.view(), NAMES.a).length === 0, 8_000).catch(() => false)
+            : await waitFor("ข (เมือง) เห็น ก ปรากฏ", async () => byName(await b.view(), NAMES.a)[0], 10_000).catch(() => undefined);
+          const quests = (await a.town("quests"))?.[0];
+          const screen2 = await a.town("transferScreen");
+          await a.shot(`07-r${i}-town-return`);
+          if (!bInMeadow) await b.shot(`07-r${i}-b-sees-a-town`);
+          if (bInMeadow) await cross(b, "meadow-01", MEADOW_GATE, "town-01");
+          const offOut = dist(out.at, MEADOW_GATE.arrive);
+          const offBack = dist(back.at, TOWN_GATE.arrive);
+          const seeOk = bInMeadow
+            ? !!seenOut && dist(seenOut, MEADOW_GATE.arrive) < 60 && seenBack === true
+            : seenOut === true && !!seenBack && dist(seenBack, TOWN_GATE.arrive) < 60;
+          const shown1 = screen1?.lastShownMs ?? 0;
+          const shown2 = screen2?.lastShownMs ?? 0;
+          record(
+            no,
+            name,
+            out.got && back.got && offOut < 60 && offBack < 60 && seeOk && quests?.progress === 1 && shown1 >= 400 && shown2 >= 400 && !screen2?.shown &&
+              npcsInMeadow?.length === 0 && hudMeadow.hotbar && hudMeadow.help.includes("ตี") && !hudTown.hotbar && hudTown.help.includes("คุยกับ NPC"),
+            `ถึงทุ่งที่ ${JSON.stringify(out.at)} ห่างจุดมาถึง ${JSON.stringify(MEADOW_GATE.arrive)} ${offOut.toFixed(0)} px (ตั๋วถึงใน ${out.ms} ms ปุ่มค้างถูกกัน ${out.heldBlocked}) · กลับเมืองที่ ${JSON.stringify(back.at)} ห่าง ${JSON.stringify(TOWN_GATE.arrive)} ${offBack.toFixed(0)} px (${back.ms} ms ปุ่มค้างถูกกัน ${back.heldBlocked}) · ข ${bInMeadow ? `(ทุ่ง) เห็น ก ปรากฏที่ ${JSON.stringify(round(seenOut))} แล้วหาย ${seenBack}` : `(เมือง) เห็น ก หาย ${seenOut} แล้วปรากฏที่ ${JSON.stringify(round(seenBack))}`} · จอเปลี่ยนแมพ ${shown1}/${shown2} ms ปิดแล้ว ${!screen2?.shown} · ช่องลัดโจมตี ทุ่ง ${hudMeadow.hotbar} เมือง ${hudTown.hotbar} · NPC ในทุ่ง ${npcsInMeadow?.length} · ภารกิจ ${quests?.progress}/${quests?.goal}${out.shot ? " · ภาพจอเปลี่ยนแมพเก็บได้" : ""}`,
+          );
+        } catch (err) {
+          await a.shot(`07-r${i}-fail`);
+          await b.shot(`07-r${i}-fail`);
+          record(no, name, false, err.message);
+          // ให้ข้อถัดไปเริ่มจากเมือง
+          for (const p of [a, b]) if ((await p.view())?.mapId === "meadow-01") await cross(p, "meadow-01", MEADOW_GATE, "town-01").catch(() => undefined);
+        }
       }
     }
 
@@ -875,6 +934,96 @@ async function main() {
       if (!flag("no-wait")) await reopen("7d", "ออกเกมในเมือง รอ 33 วินาทีแล้วเปิดใหม่ (ไม่มี ?map=) → เมือง (4310 wrong-map)", "wrong-map", 33_000);
     }
 
+    // 9. ความลื่นและการโหลดภาพที่ ลานกิลด์ ตลาด ประตูเมือง (ฝั่งเมือง) ประตูฝั่งทุ่ง
+    if (!flag("no-transfer")) {
+      const perf = [];
+      const stop = async (label, mapId, at) => {
+        const ok = await walkTo(a, mapId, snap(mapId, at), 24, 45_000);
+        await sleep(2_500);
+        const r = await a.eval(PERF_JS);
+        await a.shot(`09-${label}`);
+        perf.push({ label, ok, at: round(me(await a.view())), ...r });
+      };
+      try {
+        await stop("plaza", "town-01", { x: TOWN_01.spawn.x, y: TOWN_01.spawn.y + 60 });
+        await stop("market", "town-01", { x: 6060, y: 1740 });
+        await stop("town-gate", "town-01", { x: TOWN_GATE.arrive.x, y: TOWN_GATE.arrive.y + 40 });
+        // ภาพใกล้ประตู (นอกวงจุดเชื่อม) ให้เห็นตัวประตูและป้ายทางออกที่ลอยสูงเหนือประตู
+        await walkTo(a, "town-01", snap("town-01", { x: TOWN_GATE.x + 40, y: TOWN_GATE.y + 140 }), 24, 20_000);
+        await sleep(800);
+        await a.shot("09b-town-gate-sign");
+        await cross(a, "town-01", TOWN_GATE, "meadow-01");
+        await stop("meadow-gate", "meadow-01", { x: MEADOW_GATE.arrive.x, y: MEADOW_GATE.arrive.y + 60 });
+        const fpsOf = (t) => Number(/FPS ([\d.]+)/.exec(t ?? "")?.[1] ?? 0);
+        record(
+          9,
+          "ความลื่นและการโหลดภาพ: ลานกิลด์ ตลาด ประตูเมือง ประตูฝั่งทุ่ง",
+          perf.length === 4 && perf.every((p) => p.ok && fpsOf(p.fps) >= 30 && (ART === "0" || (p.art && p.art.failures === 0 && p.art.tilesFallback === 0))),
+          perf
+            .map((p) => `${p.label} ${JSON.stringify(p.at)}: ${p.fps || "ไม่มีกล่อง FPS"} · JS heap ${p.heapMB} MB · ภาพถอดรหัสอยู่ ${p.art?.imagesLoaded ?? "-"} ภาพ ${p.art?.decodedMB ?? "-"} MB · พื้นในจอ ${p.art?.tilesShown ?? "-"} ชิ้น ใช้ภาพรอง ${p.art?.tilesFallback ?? "-"} · ของที่วาด ${p.art?.propsDrawn ?? "-"} · โหลด/คืน ${p.art?.loads ?? "-"}/${p.art?.releases ?? "-"}`)
+            .join(" | "),
+        );
+      } catch (err) {
+        record(9, "ความลื่นและการโหลดภาพ: ลานกิลด์ ตลาด ประตูเมือง ประตูฝั่งทุ่ง", false, `${err.message} · ${JSON.stringify(perf)}`);
+      }
+    }
+
+    // 7e. ปิดแท็บระหว่างย้ายแมพ แล้วเปิดใหม่ (ไม่มี ?map=): เซิร์ฟเวอร์พาไปแมพที่ถูกต้อง ตัวเดียว ภารกิจไม่หาย
+    if (!flag("no-transfer")) {
+      const name = "ปิดแท็บระหว่างย้ายแมพ (ได้ตั๋วแล้ว ยังไม่ถึง) แล้วเปิดใหม่ → เข้าเกมได้ ตัวเดียว ภารกิจไม่หาย";
+      try {
+        const from = (await a.view())?.mapId;
+        const link = from === "meadow-01" ? MEADOW_GATE : TOWN_GATE;
+        const target = from === "meadow-01" ? "town-01" : "meadow-01";
+        // หน่วงเน็ตของแท็บนี้ 400 ms: การเข้าห้องใหม่ช้าพอให้ปิดแท็บได้ก่อนถึง
+        await a.send("Network.enable", {});
+        await a.send("Network.emulateNetworkConditions", { offline: false, latency: 400, downloadThroughput: -1, uploadThroughput: -1 });
+        const before = await tCount(a);
+        let atClose;
+        const ticket = async () => {
+          const tl = (await a.town("transferLog")) ?? [];
+          if (tl.length > before) {
+            atClose = tl[tl.length - 1];
+            return true;
+          }
+          return false;
+        };
+        const side = Math.sign(link.arrive.y - link.y) || 1;
+        await walkTo(a, from, snap(from, { x: link.x, y: link.y + side * (link.radius - 10) }), 6, 30_000, ticket);
+        if (!(await ticket())) {
+          const held = new Set();
+          await setKeys(a, held, { x: 0, y: -side });
+          await waitFor("ได้ตั๋ว", ticket, 4_000);
+          await setKeys(a, held, { x: 0, y: 0 });
+        }
+        const midway = atClose && atClose.arrivedAt === undefined;
+        a = await closeGame(A);
+        await sleep(1_000);
+        await a.send("Page.navigate", { url: gameUrl("a", NAMES.a) });
+        await waitFor("ก เข้าเกมใหม่", async () => {
+          const x = await a.view();
+          return x?.status === "connected" && me(x) ? x : undefined;
+        }, 30_000);
+        await sleep(2_000);
+        const v = await a.view();
+        const log2 = await redirects(a);
+        const copies = byName(await b.view(), NAMES.a).length;
+        const quests = (await a.town("quests"))?.[0];
+        await a.shot("7e-reopen");
+        const okMap = v.mapId === "town-01" || v.mapId === "meadow-01";
+        const okCopies = v.mapId === "town-01" ? copies === 1 : copies === 0;
+        record(
+          "7e",
+          name,
+          midway && okMap && okCopies && quests?.progress === 1,
+          `ปิดแท็บตอน ${midway ? "ได้ตั๋วแล้วยังไม่ถึง" : "ถึงแล้ว (ปิดไม่ทัน)"} (${from} → ${target}) · เปิดใหม่เข้า ${v.mapId} ที่ ${JSON.stringify(round(me(v)))} · การพาไปห้องอื่น ${JSON.stringify(log2)} · ข (เมือง) เห็นชื่อ ก ${copies} ตัว · ภารกิจ ${quests?.progress}/${quests?.goal}`,
+        );
+      } catch (err) {
+        await a.shot("7e-fail");
+        record("7e", name, false, err.message);
+      }
+    }
+
     // 8. ไม่มี error ในหน้าเว็บ
     const errors = [...A.page.errors.map((e) => `ก: ${e}`), ...b.errors.map((e) => `ข: ${e}`)];
     record(8, "ไม่มี error ในหน้าเว็บ", errors.length === 0, errors.length ? errors.slice(0, 5).join(" | ") : "ไม่มี");
@@ -884,7 +1033,7 @@ async function main() {
   } finally {
     const passed = results.filter((r) => r.pass).length;
     const md = [
-      `# ลานกิลด์ v68 ฝั่งผู้เล่น${NEW_PLAYER ? " (ผู้เล่นใหม่ เริ่มในทุ่ง)" : ""} · ${W}×${H} · art=${ART}${COLLIDE ? " · debug=collide" : ""}`,
+      `# เมือง v69 ฝั่งผู้เล่น${NEW_PLAYER ? " (ผู้เล่นใหม่ เริ่มในทุ่ง)" : ""} · ${W}×${H} · art=${ART}${COLLIDE ? " · debug=collide" : ""}`,
       "",
       `ผ่าน ${passed}/${results.length}`,
       "",

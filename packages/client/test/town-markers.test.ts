@@ -1,0 +1,70 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { shownMarkers, type MarkerSpec } from "../src/logic/town-markers.ts";
+import { TOWN_01 } from "@upclass/shared/data/town-01.ts";
+import { TOWN_V69_ACTORS, TOWN_V69_MARKERS } from "@upclass/shared/data/town-v69.generated.ts";
+import { npcsOnMap } from "@upclass/shared/data/npcs.ts";
+
+const npc = (id: string, name: string, role: "talk" | "board" | "ambient", x: number, y: number) => ({ id, name, role, x, y, mapId: "town-01", lines: [] });
+const NPCS = [
+  npc("guild-clerk", "เจ้าหน้าที่กิลด์", "talk", 4055, 1206),
+  npc("quest-board", "กระดานภารกิจ", "board", 3345, 1070),
+  npc("gate-guard-west", "ยามประตู", "ambient", 3610, 1021),
+];
+const MARKERS: MarkerSpec[] = [
+  { kind: "talk", id: "guild-clerk", label: "เจ้าหน้าที่กิลด์", x: 4055, y: 1206, offsetY: 167 },
+  { kind: "interact", id: "board", label: "กระดานภารกิจ", x: 3345, y: 1070, offsetY: 213 },
+  { kind: "exit", id: "gate", label: "ทางไปทุ่งใบอ่อน", x: 6060, y: 550, offsetY: 249 },
+  // คนประกอบฉากที่เซิร์ฟเวอร์ยังไม่มีบท: ไม่มีป้าย
+  { kind: "talk", id: "smith", label: "ช่างตีเหล็ก", x: 1390, y: 1720, offsetY: 167 },
+  // ยามยืนตรงจุด NPC แต่เป็น ambient: ไม่มีป้าย
+  { kind: "talk", id: "guard", label: "ยาม", x: 3610, y: 1021, offsetY: 167 },
+];
+const GATE = { id: "meadow-gate", label: "ทางไปทุ่งใบอ่อน", x: 6060, y: 550, radius: 56, arrive: { x: 6060, y: 785 } };
+
+test("town labels: only server NPCs that can be talked to or opened, plus open exits", () => {
+  const shown = shownMarkers(MARKERS, NPCS, [{ ...GATE, to: "meadow-01" }]);
+  assert.deepEqual(shown, [
+    { kind: "talk", label: "เจ้าหน้าที่กิลด์", x: 4055, y: 1206 - 167, npcId: "guild-clerk" },
+    { kind: "interact", label: "กระดานภารกิจ", x: 3345, y: 1070 - 213, npcId: "quest-board" },
+    { kind: "exit", label: "ทางไปทุ่งใบอ่อน", x: 6060, y: 550 - 249, linkId: "meadow-gate" },
+  ]);
+});
+
+test("town labels: a closed exit (no destination) or a marker outside the link circle shows nothing", () => {
+  const closed = shownMarkers(MARKERS, NPCS, [{ ...GATE, to: null }]);
+  assert.equal(closed.some((m) => m.kind === "exit"), false);
+  const far = shownMarkers(MARKERS, NPCS, [{ ...GATE, x: 6060 + 57, to: "meadow-01" }]);
+  assert.equal(far.some((m) => m.kind === "exit"), false);
+});
+
+test("town labels: the label name comes from the server NPC, the spot must match within 4 px", () => {
+  const renamed = shownMarkers([{ ...MARKERS[0]!, label: "ชื่อในภาพ" }], NPCS, []);
+  assert.equal(renamed[0]?.label, "เจ้าหน้าที่กิลด์");
+  assert.equal(shownMarkers([{ ...MARKERS[0]!, x: 4055 + 4 }], NPCS, []).length, 1);
+  assert.equal(shownMarkers([{ ...MARKERS[0]!, x: 4055 + 5 }], NPCS, []).length, 0);
+});
+
+// ---------- ข้อมูลจริงของเมือง v69 (ภาพ/ป้ายของ Codex ตรงกับ NPC และจุดเชื่อมของเซิร์ฟเวอร์) ----------
+
+test("v69 town: every server NPC stands on a scenery actor (body drawn by the scene, not twice)", () => {
+  for (const n of npcsOnMap("town-01")) {
+    if (n.role === "board") continue; // กระดานเป็นของประกอบ (props) ไม่ใช่คน
+    const actor = TOWN_V69_ACTORS.find((a) => Math.hypot(a.x - n.x, a.y - n.y) <= 4);
+    assert.ok(actor, `${n.id} at (${n.x},${n.y}) has no actor in TOWN_V69_ACTORS`);
+  }
+  const board = npcsOnMap("town-01").find((n) => n.role === "board")!;
+  assert.ok(TOWN_01.props.some((p) => p.id === "board" && Math.hypot(p.x - board.x, p.y - board.y) <= 4), "board prop under the quest-board NPC");
+});
+
+test("v69 town: labels shown = clerk + board + the open gate; scenery-only NPCs and guards get none", () => {
+  const shown = shownMarkers(TOWN_V69_MARKERS as MarkerSpec[], npcsOnMap("town-01"), TOWN_01.links ?? []);
+  assert.deepEqual(
+    shown.map((s) => s.npcId ?? s.linkId).sort(),
+    ["guild-clerk", "meadow-gate", "quest-board"],
+  );
+  const gate = (TOWN_01.links ?? []).find((l) => l.to === "meadow-01")!;
+  const exit = shown.find((s) => s.kind === "exit")!;
+  assert.equal(exit.x, gate.x);
+  assert.ok(exit.y < gate.y, "exit label floats above the gate");
+});

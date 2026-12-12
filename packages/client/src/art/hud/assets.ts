@@ -28,7 +28,7 @@ export const HUD_ASSETS = {
  */
 const MAP_ART: Readonly<Record<string, HudAsset>> = {
   "meadow-01": { key: "art.map.meadow-01.v64", url: `${import.meta.env.BASE_URL}art/v64/minimap.png` },
-  // ลานกิลด์: ภาพพื้น square.png ของ Codex v68 ย่อเป็นมินิแมป (ภาพเดียวกับพื้นในเกม 1672 × 941 = โลก 1920 × 1080)
+  // เมือง v69 (หมู่บ้านนักผจญภัย 7680 × 4320): มินิแมปของ Codex 1920 × 1080 (ภาพเดียวกับภาพรองของพื้นใน MapArt)
   "town-01": { key: "art.map.town-01.v69", url: `${import.meta.env.BASE_URL}art/v69/minimap.png` },
 };
 
