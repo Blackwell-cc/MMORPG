@@ -1,8 +1,9 @@
 // เทสต์ลานกิลด์ v68 ฝั่งผู้เล่น 2 หน้าต่าง · เจ้าของไฟล์: ลูกทีม ค (เพิ่ม 12 ธันวาคม 2026)
 //
-// เปิด Chrome headless 2 ตัว (ผู้เล่น ก และ ข) เข้าลานกิลด์ตรง ๆ ด้วย ?map=town-01 (ใช้ได้เฉพาะ vite dev สำหรับทดสอบ)
+// เปิด Chrome headless 2 ตัว (ผู้เล่น ก และ ข) แบบเกมจริง ไม่มี ?map= : หน้าเว็บเข้าห้องทุ่งก่อน เซิร์ฟเวอร์ตอบ JOIN_REDIRECT_CODE
+// พาไปห้องเมืองเอง (เซิร์ฟเวอร์ทดสอบรันด้วย --start-map town-01 ตัวละครใหม่จึงเริ่มที่เมือง)
 // คุมด้วยปุ่มและเมาส์จริงผ่าน DevTools protocol อ่านสถานะจาก window.__upclass แล้วตรวจ:
-//   1. เข้าเมืองทั้งคู่ เห็นกัน ตัวติดตามภารกิจ 0/1 ของแต่ละคน
+//   1. เข้าเมืองทั้งคู่ผ่านการพาไปห้องอื่น (4310 wrong-map) เห็นกัน ตัวติดตามภารกิจ 0/1 · ในเมืองไม่มีช่องลัดโจมตี คำแนะนำปุ่มของเมือง
 //   2. ก เดินไปหาเจ้าหน้าที่กิลด์ (ทางหาด้วย A* ผังเมืองจริง) ขึ้นปุ่ม E · กด E → กล่องบทพูดจากเซิร์ฟเวอร์ · ภารกิจเป็น 1/1
 //      กด E เลื่อนบรรทัดจนปิด · คุยซ้ำ ภารกิจไม่นับซ้ำ · ข ยัง 0/1 (ภารกิจแยกคน)
 //   3. คลิกยามประตู = ไม่ส่งอะไร (ยามไม่มีเป้าคลิก) · คลิกกระดานจากไกล = ไม่ส่ง (บอกว่าไกลเกิน)
@@ -10,19 +11,22 @@
 //   5. ก ดันรั้วซ้ายล่างค้าง 1.5 วินาที: ทุกจุดที่เซิร์ฟเวอร์ส่งและที่วาดไม่ทับรั้ว ไม่ทะลุ
 //   6. ข เห็น ก ที่ตำแหน่งเดียวกับที่เซิร์ฟเวอร์ยืนยัน
 //   6b. แผนที่ใหญ่ในเมือง: M เปิด (ภาพ square.png ชื่อ "หมู่บ้านนักผจญภัย" จุดสำคัญของผัง) Esc ปิด
-//   7. ย้ายแมพ (ต้องรันเซิร์ฟเวอร์ทดสอบด้วย --open-links): ก เดินออกทางใต้ → จอเปลี่ยนแมพ → ถึงทุ่งที่หน้าประตูเมือง
-//      เดินขึ้นเข้าประตูเมือง → กลับลานกิลด์ที่ทางใต้ · ภารกิจยัง 1/1 · ข เห็น ก อีกครั้ง
-//   7b. ก รีโหลดโดยไม่มี ?map= → กลับห้องเมืองที่จำไว้ ตัวเดิม ไม่ซ้ำตัว
+//   7. ย้ายแมพ (ต้องรันเซิร์ฟเวอร์ทดสอบด้วย --open-links): ก เดินออกทางใต้ → จอเปลี่ยนแมพ (แสดงอย่างน้อย 400 ms) → ถึงทุ่ง
+//      ที่หน้าประตูเมือง (มีช่องลัดโจมตี) → เดินขึ้นเข้าประตูเมือง → กลับลานกิลด์ที่ทางใต้ · ภารกิจยัง 1/1 · ข เห็น ก อีกครั้ง
+//   7b. ก รีโหลดแท็บเดิม (ห้องที่จำไว้ในแท็บ) → กลับห้องเมือง ตัวเดิม ไม่ซ้ำตัว
+//   7c. ก ออกเกมตอนอยู่เมือง (ปิดแท็บ) แล้วเปิดแท็บใหม่ไม่มี ?map= ทันที → เข้าทุ่งแล้วถูกพาไปเมือง
+//       (4310 in-other-room ระหว่างที่นั่งยังรอต่อใหม่) ไม่ซ้ำตัว ภารกิจ 1/1
+//   7d. ก ออกเกมอีกครั้ง รอจนหมดเวลารอต่อใหม่ (30 วินาที) แล้วเปิดใหม่ → ถูกพาไปเมืองตามแมพล่าสุด (4310 wrong-map)
 //   8. ไม่มี error ในหน้าเว็บ
 // ภาพหน้าจอทุกขั้นอยู่ในโฟลเดอร์ผล (ไม่ commit)
 //
 // ต้องมีเซิร์ฟเวอร์ก่อน:
-//   node --import tsx tools/e2e/test-server.mts --port 2667 --save <ไฟล์ทิ้งได้> --open-links   (เซิร์ฟเวอร์ทดสอบ)
+//   node --import tsx tools/e2e/test-server.mts --port 2667 --save <ไฟล์ทิ้งได้> --open-links --start-map town-01
 //   cd packages/client && npx vite --port 5174 --strictPort                                     (หน้าเว็บแบบพัฒนา)
 // แล้วรัน:
 //   node tools/e2e/town.mjs --client http://localhost:5174 --port 2667 --size 1366x768
 // ตัวเลือก: --size 1920x1080 · --art 0 (ตัววาดชั่วคราว) · --collide (ใส่ ?debug=collide) · --out <โฟลเดอร์> · --chrome <path>
-//           --gl d3d11|swiftshader|auto · --no-transfer (ข้ามข้อ 7 ถ้าเซิร์ฟเวอร์ไม่ได้เปิดจุดเชื่อม) · --keep
+//           --gl d3d11|swiftshader|auto · --no-transfer (ข้ามข้อ 7 ถ้าเซิร์ฟเวอร์ไม่ได้เปิดจุดเชื่อม) · --no-wait (ข้ามข้อ 7d) · --keep
 // ผลออก: exit 0 = ผ่านทุกข้อ, 1 = มีข้อไม่ผ่าน, 2 = เตรียมไม่ได้
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -61,6 +65,13 @@ const RUN = String(Date.now()).slice(-4);
 const NAMES = { a: `เมืองก-${RUN}`, b: `เมืองข-${RUN}` };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const msg0 = (m) => {
+  try {
+    return JSON.parse(m.data);
+  } catch {
+    return undefined;
+  }
+};
 const T0 = Date.now();
 const log = (...m) => console.log(`[${((Date.now() - T0) / 1000).toFixed(1).padStart(5)}s]`, ...m);
 
@@ -95,7 +106,13 @@ class Page {
     this.id = 0;
     this.pending = new Map();
     this.errors = [];
+    /** ข้อความ [link] ของหน้าเว็บ (ไว้ดูตอนไม่ผ่าน) */
+    this.linkLog = [];
     ws.addEventListener("message", (m) => {
+      if (msg0(m)?.method === "Runtime.consoleAPICalled") {
+        const text = msg0(m).params.args.map((a) => a.value ?? a.description ?? "").join(" ");
+        if (text.includes("[link]")) this.linkLog.push(`${((Date.now() - T0) / 1000).toFixed(1)}s ${text.split("\n")[0].slice(0, 160)}`);
+      }
       const msg = JSON.parse(m.data);
       if (msg.method === "Runtime.exceptionThrown") {
         this.errors.push((msg.params.exceptionDetails.exception?.description ?? msg.params.exceptionDetails.text).slice(0, 300));
@@ -211,7 +228,13 @@ async function launch(label, debugPort, chrome) {
     }
   }
   if (!target) throw new Error(`เปิด Chrome (${label}) ไม่ได้`);
-  const ws = new WebSocket(target.webSocketDebuggerUrl);
+  const page = await attachPage(label, target.webSocketDebuggerUrl);
+  const exited = new Promise((resolve) => proc.once("exit", resolve));
+  return { label, page, proc, profile, exited, debugPort, targetId: target.id };
+}
+
+async function attachPage(label, wsUrl) {
+  const ws = new WebSocket(wsUrl);
   await new Promise((resolve, reject) => {
     ws.addEventListener("open", resolve, { once: true });
     ws.addEventListener("error", reject, { once: true });
@@ -220,13 +243,32 @@ async function launch(label, debugPort, chrome) {
   await page.send("Page.enable");
   await page.send("Runtime.enable");
   await page.send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 1, mobile: false });
-  const exited = new Promise((resolve) => proc.once("exit", resolve));
-  return { page, proc, profile, exited };
+  return page;
+}
+
+/**
+ * ออกเกม = ปิดแท็บจริง (เปิดแท็บว่างใหม่ก่อน Chrome จะได้ไม่ปิดตัว) · แท็บใหม่ไม่มีความจำของแท็บเก่า (sessionStorage)
+ * แต่โปรไฟล์เดิม (localStorage) จึงเป็นตัวละครเดิม · error ของแท็บเก่าย้ายมานับรวม
+ */
+async function closeGame(br) {
+  const base = `http://127.0.0.1:${br.debugPort}`;
+  const fresh = await (await fetch(`${base}/json/new?about:blank`, { method: "PUT" })).json();
+  const old = br.page;
+  const oldId = br.targetId;
+  br.page = await attachPage(br.label, fresh.webSocketDebuggerUrl);
+  br.page.errors.push(...old.errors);
+  br.targetId = fresh.id;
+  await fetch(`${base}/json/close/${oldId}`).catch(() => undefined);
+  try {
+    old.ws.close();
+  } catch {}
+  await sleep(500);
+  return br.page;
 }
 
 function gameUrl(slot, name) {
-  // map=town-01 ใช้ได้เฉพาะหน้าเว็บแบบพัฒนา (ทดสอบเท่านั้น) · ในเกมจริงเข้าเมืองผ่านประตูเมื่อเปิดแล้ว
-  const q = new URLSearchParams({ slot, name, fps: "1", map: "town-01" });
+  // ไม่มี ?map= แบบเกมจริง: เซิร์ฟเวอร์เลือกแมพให้ (แมพล่าสุด) ผ่าน JOIN_REDIRECT_CODE
+  const q = new URLSearchParams({ slot, name, fps: "1" });
   if (GAME_PORT !== 2567) q.set("port", String(GAME_PORT));
   if (ART === "0") q.set("art", "0");
   if (COLLIDE) q.set("debug", "collide");
@@ -245,6 +287,14 @@ async function waitFor(what, fn, timeoutMs = 20_000, every = 150) {
 }
 
 const me = (v) => v?.players.find((p) => p.self);
+/** ช่องลัดโจมตีกับคำแนะนำปุ่มที่แสดงจริงบนจอ (HUD ภาพ = DOM · ตัววาดชั่วคราว = ข้อความ Phaser) */
+const HUD_JS = `(() => {
+  const hud = __upclass.scene.hud;
+  const hit = document.querySelector(".ahud-hit");
+  if (hit) return { hotbar: hit.offsetParent !== null, help: document.querySelector(".ahud-help")?.textContent ?? "" };
+  return { hotbar: !!hud.skill?.visible, help: hud.help?.text ?? "" };
+})()`;
+const redirects = (page) => page.read("__upclass.link.redirectLog ?? []");
 const byName = (v, name) => v?.players.filter((p) => p.name === name && !p.disconnected) ?? [];
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const round = (p) => (p ? { x: Math.round(p.x), y: Math.round(p.y) } : p);
@@ -363,7 +413,7 @@ async function main() {
   const A = await launch("a", 9351, chrome);
   const B = await launch("b", 9352, chrome);
   const browsers = [A, B];
-  const a = A.page;
+  let a = A.page;
   const b = B.page;
   try {
     await a.send("Page.navigate", { url: gameUrl("a", NAMES.a) });
@@ -381,16 +431,26 @@ async function main() {
       const qb = await waitFor("ภารกิจของ ข", async () => (await b.town("quests"))?.[0], 10_000);
       const npcs = await a.town("npcs");
       await sleep(800); // ให้ภาพพื้นและ NPC โหลดเสร็จก่อนเก็บภาพ
+      const ra = await redirects(a);
+      const rb = await redirects(b);
+      const hudA = await a.eval(HUD_JS);
+      const viaRedirect = (log) => log.length === 1 && log[0].reason === "wrong-map" && log[0].from === "field" && log[0].roomName === "town" && log[0].followed;
       await a.shot("01-enter");
       await b.shot("01-enter");
       record(
         1,
-        "เข้าเมือง 2 คนเห็นกัน ภารกิจเริ่ม 0/1",
-        qa.progress === 0 && qa.goal === 1 && !qa.completed && qb.progress === 0 && npcs.length === 4 && npcs.every((n) => n.drawn),
-        `ก อยู่ที่ ${JSON.stringify(round(me(va)))} (จุดเกิดผัง ${JSON.stringify({ x: TOWN_01.spawn.x, y: TOWN_01.spawn.y })}) · ก ${qa.title} ${qa.progress}/${qa.goal} · ข ${qb.progress}/${qb.goal} · NPC ${npcs.map((n) => n.id).join(", ")}`,
+        "เข้าเมือง 2 คน (ไม่มี ?map= เซิร์ฟเวอร์พาไป 4310) เห็นกัน ภารกิจ 0/1 ไม่มีช่องลัดโจมตี",
+        qa.progress === 0 && qa.goal === 1 && !qa.completed && qb.progress === 0 && npcs.length === 4 && npcs.every((n) => n.drawn) && viaRedirect(ra) && viaRedirect(rb) && !hudA.hotbar && hudA.help.includes("คุยกับ NPC") && !hudA.help.includes("ตี"),
+        `การพาไปห้องอื่น ก ${JSON.stringify(ra)} · ข ${JSON.stringify(rb)} · ช่องลัดโจมตีแสดง ${hudA.hotbar} · คำแนะนำ "${hudA.help}" · ก อยู่ที่ ${JSON.stringify(round(me(va)))} (จุดเกิดผัง ${JSON.stringify({ x: TOWN_01.spawn.x, y: TOWN_01.spawn.y })}) · ก ${qa.title} ${qa.progress}/${qa.goal} · ข ${qb.progress}/${qb.goal} · NPC ${npcs.map((n) => n.id).join(", ")}`,
       );
     } catch (err) {
-      record(1, "เข้าเมือง 2 คนเห็นกัน ภารกิจเริ่ม 0/1", false, err.message);
+      await a.shot("01-enter-fail");
+      await b.shot("01-enter-fail");
+      const brief = async (p) => {
+        const v = await p.view();
+        return JSON.stringify({ status: v?.status, mapId: v?.mapId, players: v?.players.map((x) => x.name), redirects: await redirects(p) });
+      };
+      record(1, "เข้าเมือง 2 คน (ไม่มี ?map= เซิร์ฟเวอร์พาไป 4310) เห็นกัน ภารกิจ 0/1 ไม่มีช่องลัดโจมตี", false, `${err.message} · ก ${await brief(a)} · ข ${await brief(b)}`);
       throw err;
     }
 
@@ -601,6 +661,8 @@ async function main() {
         await sleep(700);
         const arrive1 = me(inMeadow);
         const npcsInMeadow = await a.town("npcs");
+        const hudMeadow = await a.eval(HUD_JS);
+        const shown1 = (await a.town("transferScreen"))?.lastShownMs ?? 0;
         const bLost = await waitFor("ข ไม่เห็น ก ในเมืองแล้ว", async () => byName(await b.view(), NAMES.a).length === 0, 8_000).catch(() => false);
         await a.shot("08-meadow-arrive");
         // ทุ่ง: เดินขึ้นเข้าวงประตูเมือง
@@ -624,14 +686,16 @@ async function main() {
         const bSees = await waitFor("ข เห็น ก อีกครั้ง", async () => byName(await b.view(), NAMES.a)[0], 10_000).catch(() => undefined);
         const screenAfter = await a.town("transferScreen");
         const tlog = await a.town("transferLog");
+        const hudTown = await a.eval(HUD_JS);
         await a.shot("09-town-return");
         await b.shot("09-town-return");
         const arrive = TOWN_01.links.find((l) => l.id === "meadow").arrive;
         record(
           7,
           "ย้ายแมพ เมือง → ทุ่ง → เมือง",
-          left && !!ticket && arrive1 && dist(arrive1, gate.arrive) < 60 && npcsInMeadow?.length === 0 && bLost && arrive2 && dist(arrive2, arrive) < 60 && quests.progress === 1 && !!bSees && dist(bSees, arrive2) < 0.01 && !screenAfter?.shown && tlog.length >= 2,
-          `ตั๋ว: ${tlog.map((t) => `${t.from}→${t.to} (${t.linkId}) ถึงใน ${t.arrivedAt ? Math.round(t.arrivedAt - t.at) : "?"} ms`).join(" · ")} · จอเปลี่ยนแมพตอนได้ตั๋ว ${JSON.stringify(screen1)} · ถึงทุ่งที่ ${JSON.stringify(round(arrive1))} (จุดมาถึง ${JSON.stringify(gate.arrive)}) · NPC ในทุ่ง ${npcsInMeadow?.length} · ข เลิกเห็น ก ${bLost} · กลับเมืองที่ ${JSON.stringify(round(arrive2))} (จุดมาถึง ${JSON.stringify(arrive)}) · ภารกิจ ${quests.progress}/${quests.goal} · ข เห็น ก ที่ ${JSON.stringify(round(bSees))} · จอเปลี่ยนแมพปิดแล้ว ${!screenAfter?.shown} · ภาพจอเปลี่ยนแมพ ${screenShot ? "เก็บได้" : "ไม่ทัน"}`,
+          left && !!ticket && arrive1 && dist(arrive1, gate.arrive) < 60 && npcsInMeadow?.length === 0 && bLost && arrive2 && dist(arrive2, arrive) < 60 && quests.progress === 1 && !!bSees && dist(bSees, arrive2) < 0.01 && !screenAfter?.shown && tlog.length >= 2 &&
+            shown1 >= 400 && (screenAfter?.lastShownMs ?? 0) >= 400 && hudMeadow.hotbar && hudMeadow.help.includes("ตี") && !hudTown.hotbar && hudTown.help.includes("คุยกับ NPC"),
+          `จอเปลี่ยนแมพแสดงก่อนจาง ${shown1} ms / ${screenAfter?.lastShownMs} ms · ช่องลัดโจมตี ทุ่ง ${hudMeadow.hotbar} เมือง ${hudTown.hotbar} · คำแนะนำในทุ่ง "${hudMeadow.help}" · ตั๋ว: ${tlog.map((t) => `${t.from}→${t.to} (${t.linkId}) ถึงใน ${t.arrivedAt ? Math.round(t.arrivedAt - t.at) : "?"} ms`).join(" · ")} · จอเปลี่ยนแมพตอนได้ตั๋ว ${JSON.stringify(screen1)} · ถึงทุ่งที่ ${JSON.stringify(round(arrive1))} (จุดมาถึง ${JSON.stringify(gate.arrive)}) · NPC ในทุ่ง ${npcsInMeadow?.length} · ข เลิกเห็น ก ${bLost} · กลับเมืองที่ ${JSON.stringify(round(arrive2))} (จุดมาถึง ${JSON.stringify(arrive)}) · ภารกิจ ${quests.progress}/${quests.goal} · ข เห็น ก ที่ ${JSON.stringify(round(bSees))} · จอเปลี่ยนแมพปิดแล้ว ${!screenAfter?.shown} · ภาพจอเปลี่ยนแมพ ${screenShot ? "เก็บได้" : "ไม่ทัน"}`,
         );
       } catch (err) {
         await a.shot("07-transfer-fail");
@@ -663,8 +727,48 @@ async function main() {
       }
     }
 
+    // 7c / 7d. ออกเกมตอนอยู่เมือง (ปิดแท็บ) แล้วเปิดแท็บใหม่แบบไม่มี ?map= และไม่มีห้องที่จำไว้ ต้องเข้าเมือง
+    const reopen = async (no, name, expectReason, waitMs) => {
+      try {
+        const before = await a.view();
+        if (before?.mapId !== "town-01") throw new Error(`ก ไม่ได้อยู่เมืองก่อนออก (${before?.mapId})`);
+        a = await closeGame(A);
+        if (waitMs > 0) {
+          log(`${no}: รอ ${waitMs / 1000} วินาทีให้หมดเวลารอต่อใหม่`);
+          await sleep(waitMs);
+        }
+        const gone = (await b.view())?.players.filter((p) => p.name === NAMES.a) ?? [];
+        const url = gameUrl("a", NAMES.a);
+        await a.send("Page.navigate", { url });
+        const v = await waitFor("ก เข้าเกมใหม่", async () => {
+          const x = await a.view();
+          return x?.status === "connected" && me(x) ? x : undefined;
+        }, 25_000);
+        await sleep(1_500);
+        const log2 = await redirects(a);
+        const copies = byName(await b.view(), NAMES.a).length;
+        const quests = (await a.town("quests"))?.[0];
+        const memory = await a.eval(`Object.keys(sessionStorage).filter((k) => k.startsWith("upclass.room")).map((k) => sessionStorage.getItem(k))`);
+        await a.shot(`${no}-reopen`);
+        record(
+          no,
+          name,
+          v.mapId === "town-01" && log2.length === 1 && log2[0].reason === expectReason && log2[0].from === "field" && log2[0].roomName === "town" && copies === 1 && quests?.progress === 1,
+          `URL ${url.replace(CLIENT, "")} · ก่อนเปิดใหม่ ข เห็น ก ${gone.length} ตัว${gone[0]?.disconnected ? " (รอต่อใหม่)" : ""} · การพาไปห้องอื่น ${JSON.stringify(log2)} · เข้าแมพ ${v.mapId} ตำแหน่ง ${JSON.stringify(round(me(v)))} · ห้องที่จำในแท็บ ${JSON.stringify(memory)} · ข เห็นชื่อ ก ${copies} ตัว · ภารกิจ ${quests?.progress}/${quests?.goal}`,
+        );
+      } catch (err) {
+        await a.shot(`${no}-reopen-fail`);
+        const page = await a.eval(`({ url: location.href, ready: document.readyState, debug: !!globalThis.__upclass, canvas: !!document.querySelector("canvas"), status: globalThis.__upclass?.link?.status, redirects: globalThis.__upclass?.link?.redirectLog })`).catch((e) => e.message);
+        record(no, name, false, `${err.message} · หน้า ${JSON.stringify(page)} · [link] ${JSON.stringify(a.linkLog.slice(-6))}`);
+      }
+    };
+    if (!flag("no-transfer")) {
+      await reopen("7c", "ออกเกมในเมือง เปิดใหม่ทันที (ไม่มี ?map=) → เมือง (4310 in-other-room)", "in-other-room", 0);
+      if (!flag("no-wait")) await reopen("7d", "ออกเกมในเมือง รอ 33 วินาทีแล้วเปิดใหม่ (ไม่มี ?map=) → เมือง (4310 wrong-map)", "wrong-map", 33_000);
+    }
+
     // 8. ไม่มี error ในหน้าเว็บ
-    const errors = [...a.errors.map((e) => `ก: ${e}`), ...b.errors.map((e) => `ข: ${e}`)];
+    const errors = [...A.page.errors.map((e) => `ก: ${e}`), ...b.errors.map((e) => `ข: ${e}`)];
     record(8, "ไม่มี error ในหน้าเว็บ", errors.length === 0, errors.length ? errors.slice(0, 5).join(" | ") : "ไม่มี");
     void pushed;
   } catch (err) {

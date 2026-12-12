@@ -91,6 +91,10 @@ export class PlaceholderHud implements HudView {
     if (text !== this.quests.text) this.quests.setText(text);
   }
 
+  setCombatAvailable(available: boolean): void {
+    this.skill.setVisible(available);
+  }
+
   setSkillText(text: string, ready: boolean): void {
     const key = `${ready}|${text}`;
     if (key === this.skillKey) return;

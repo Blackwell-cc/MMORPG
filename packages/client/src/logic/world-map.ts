@@ -63,3 +63,27 @@ export function mapPercent(p: { x: number; y: number }, world: { width: number; 
   const h = world.height > 0 ? world.height : 1;
   return { left: Math.min(100, Math.max(0, (p.x / w) * 100)), top: Math.min(100, Math.max(0, (p.y / h) * 100)) };
 }
+
+/**
+ * ป้ายที่มีจุดผู้เล่น (ลูกศรตัวเรา/จุดคนอื่น) ทับอยู่ ต้องหลบให้อ่านได้ (12 ธ.ค. รอบ 2)
+ * ป้ายอยู่เหนือหมุด (below = ใต้หมุด) กว้างข้างละ halfWidth px · จุดที่อยู่ในช่วงหมุดถึงตัวป้ายถือว่าทับ
+ * labels/marks เป็นร้อยละของแมพ (mapPercent) · port = ขนาดช่องแผนที่บนจอเป็น px
+ */
+export function labelsUnderMarks(
+  labels: ReadonlyArray<{ left: number; top: number; below?: boolean }>,
+  marks: ReadonlyArray<{ left: number; top: number }>,
+  port: { width: number; height: number },
+  opts: { halfWidth?: number; reach?: number; slack?: number } = {},
+): boolean[] {
+  const halfWidth = opts.halfWidth ?? 60;
+  const reach = opts.reach ?? 40;
+  const slack = opts.slack ?? 16;
+  return labels.map((l) =>
+    marks.some((m) => {
+      const dx = ((m.left - l.left) / 100) * port.width;
+      const dy = ((m.top - l.top) / 100) * port.height;
+      const along = l.below ? dy : -dy;
+      return Math.abs(dx) <= halfWidth && along >= -slack && along <= reach;
+    }),
+  );
+}

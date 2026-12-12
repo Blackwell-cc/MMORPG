@@ -7,6 +7,8 @@ import { TH } from "../logic/text-th.ts";
 import type { TrackerLine } from "../logic/town.ts";
 
 const STYLE_ID = "upclass-town-panels-style";
+/** จอเปลี่ยนแมพแสดงอย่างน้อยเท่านี้ให้อ่านชื่อแมพทัน · ไม่ถ่วงการเข้าห้อง (เข้าห้องใหม่ไปพร้อมกันระหว่างนี้) */
+export const TRANSFER_SCREEN_MIN_MS = 400;
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, parent?: HTMLElement): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
@@ -191,7 +193,10 @@ export class TransferScreen {
   private readonly title: HTMLDivElement;
   private readonly hint: HTMLElement;
   private hideTimer: ReturnType<typeof setTimeout> | undefined;
+  private fadeTimer: ReturnType<typeof setTimeout> | undefined;
   shownAt = 0;
+  /** ครั้งล่าสุดแสดงนานเท่าไรก่อนเริ่มจาง (ms) */
+  lastShownMs = 0;
 
   constructor(host: HTMLElement) {
     ensureHudStyle();
@@ -209,8 +214,7 @@ export class TransferScreen {
   }
 
   show(mapName: string): void {
-    if (this.hideTimer) clearTimeout(this.hideTimer);
-    this.hideTimer = undefined;
+    this.clearTimers();
     this.title.textContent = TH.transfer.going(mapName);
     this.hint.textContent = TH.transfer.wait;
     this.root.classList.remove("out");
@@ -218,25 +222,42 @@ export class TransferScreen {
     this.shownAt = performance.now();
   }
 
-  /** มาถึงแล้ว: บอกชื่อแมพครู่หนึ่งแล้วจางออก */
+  /** มาถึงแล้ว: รอให้แสดงครบ TRANSFER_SCREEN_MIN_MS แล้วบอกชื่อแมพที่ถึงพร้อมจางออก */
   arrive(mapName: string): void {
-    if (this.root.hidden) return;
-    this.title.textContent = TH.transfer.arrived(mapName);
-    this.hint.textContent = "";
-    this.root.classList.add("out");
-    if (this.hideTimer) clearTimeout(this.hideTimer);
-    this.hideTimer = setTimeout(() => {
-      this.root.hidden = true;
-      this.root.classList.remove("out");
-    }, 450);
+    if (this.root.hidden || this.fadeTimer) return;
+    const left = () => TRANSFER_SCREEN_MIN_MS - (performance.now() - this.shownAt);
+    const fade = () => {
+      // ตัวจับเวลาอาจมาก่อนกำหนดเล็กน้อย: ยังไม่ครบก็รอส่วนที่เหลือ
+      if (left() > 0) {
+        this.fadeTimer = setTimeout(fade, Math.ceil(left()));
+        return;
+      }
+      this.fadeTimer = undefined;
+      this.lastShownMs = performance.now() - this.shownAt;
+      this.title.textContent = TH.transfer.arrived(mapName);
+      this.hint.textContent = "";
+      this.root.classList.add("out");
+      this.hideTimer = setTimeout(() => {
+        this.hideTimer = undefined;
+        this.root.hidden = true;
+        this.root.classList.remove("out");
+      }, 450);
+    };
+    this.fadeTimer = setTimeout(fade, Math.max(0, Math.ceil(left())));
   }
 
-  read(): { shown: boolean; text: string } {
-    return { shown: this.isShown, text: this.title.textContent ?? "" };
+  private clearTimers(): void {
+    if (this.hideTimer) clearTimeout(this.hideTimer);
+    if (this.fadeTimer) clearTimeout(this.fadeTimer);
+    this.hideTimer = this.fadeTimer = undefined;
+  }
+
+  read(): { shown: boolean; text: string; lastShownMs: number } {
+    return { shown: this.isShown, text: this.title.textContent ?? "", lastShownMs: Math.round(this.lastShownMs) };
   }
 
   destroy(): void {
-    if (this.hideTimer) clearTimeout(this.hideTimer);
+    this.clearTimers();
     this.root.remove();
   }
 }

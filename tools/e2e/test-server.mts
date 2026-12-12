@@ -2,16 +2,19 @@
 // รันโค้ดเซิร์ฟเวอร์ตัวจริงของหัวหน้า/ทีม ข (packages/server/src/app.ts ไม่แก้) บนพอร์ตอื่น กับไฟล์บันทึกทิ้งได้
 // ไม่ใช่เซิร์ฟเวอร์เกมจริง ไม่ deploy · ตัวเลือก --open-links เปิดจุดเชื่อมเฉพาะในโปรเซสนี้ (ผังจริงในเกมยังปิดอยู่)
 //
-//   node --import tsx tools/e2e/test-server.mts --port 2667 --save <ไฟล์ทิ้งได้.sqlite> [--open-links]
+//   node --import tsx tools/e2e/test-server.mts --port 2667 --save <ไฟล์ทิ้งได้.sqlite> [--open-links] [--start-map town-01]
 //
 // --open-links: ประตูเมืองในทุ่ง (town-gate) → ลานกิลด์ และทางใต้ของลานกิลด์ (meadow) → ทุ่ง
 //               ใช้ configureLinkLayouts แบบเดียวกับเทสต์ข้ามห้องของทีม ข (packages/server/test/world/cross-room.test.ts)
+// --start-map <mapId>: ตัวละครที่ยังไม่เคยเข้าแมพไหน (แมพล่าสุด = ไม่มี) เริ่มที่แมพนี้แทนทุ่ง (12 ธ.ค. รอบ 2)
+//               เฉพาะโปรเซสนี้ ใช้เทสต์ลานกิลด์: เปิดเกมแบบไม่มี ?map= แล้วเซิร์ฟเวอร์พาเข้าเมืองด้วย JOIN_REDIRECT_CODE
+//               ตัวละครที่เคยเข้าแมพแล้วใช้แมพล่าสุดจริงตามกติกาของทีม ข (entry.ts ไม่แก้)
 import os from "node:os";
 import path from "node:path";
-import { FIRST_MAP } from "@upclass/shared";
+import { FIRST_MAP, type WorldStore } from "@upclass/shared";
 import { MEADOW_01, type MapLayout } from "@upclass/shared/data/maps.ts";
 import { TOWN_01 } from "@upclass/shared/data/town-01.ts";
-import { TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
+import { TOWN_MAP_ID, roomForMap } from "@upclass/shared/data/world.ts";
 import { createServer } from "../../packages/server/src/app.ts";
 import { createDurableServices } from "../../packages/server/src/persistence/index.ts";
 import { configureLinkLayouts } from "../../packages/server/src/world/layouts.ts";
@@ -41,8 +44,24 @@ if (args.includes("open-links") || args.includes("--open-links")) {
   console.log("ทดสอบ: เปิดจุดเชื่อม ทุ่ง town-gate ↔ ลานกิลด์ meadow (เฉพาะโปรเซสนี้)");
 }
 
-const services = createDurableServices(saveFile);
+const durable = createDurableServices(saveFile);
+const startMap = opt("start-map", "");
+if (startMap && !roomForMap(startMap)) {
+  console.error(`ไม่มีห้องของแมพ ${startMap}`);
+  process.exit(2);
+}
+/** ตัวละครใหม่เริ่มที่ startMap: อ่านแมพล่าสุดว่างเป็น startMap ที่เหลือส่งต่อของจริง */
+function startingIn(base: WorldStore, mapId: string): WorldStore {
+  return {
+    setLastMap: (playerId, m) => base.setLastMap(playerId, m),
+    getLastMap: async (playerId) => (await base.getLastMap(playerId)) ?? mapId,
+    getQuests: (playerId) => base.getQuests(playerId),
+    advanceQuest: (input) => base.advanceQuest(input),
+  };
+}
+const services = startMap ? { ...durable, world: startingIn(durable.world, startMap) } : durable;
+if (startMap) console.log(`ทดสอบ: ตัวละครใหม่เริ่มที่ ${startMap} (เฉพาะโปรเซสนี้)`);
 const server = createServer(services);
-server.onShutdown(() => services.save.close());
+server.onShutdown(() => durable.save.close());
 await server.listen(port);
 console.log(`เซิร์ฟเวอร์ทดสอบ ws://localhost:${port} · ไฟล์บันทึกทิ้งได้ ${saveFile}`);

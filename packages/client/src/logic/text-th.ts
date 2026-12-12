@@ -3,7 +3,7 @@ import type { PickupFailReason } from "@upclass/shared";
 import { ITEM_TYPES } from "@upclass/shared/data/items.ts";
 
 /** transferring = ได้ตั๋วย้ายแมพแล้ว กำลังออกห้องเดิมไปเข้าห้องของแมพใหม่ */
-export type LinkStatus = "connecting" | "connected" | "reconnecting" | "offline" | "transferring";
+export type LinkStatus = "connecting" | "connected" | "reconnecting" | "offline" | "transferring" | "moved" | "stopped";
 
 export const TH = {
   status: {
@@ -12,6 +12,13 @@ export const TH = {
     reconnecting: "กำลังเชื่อมต่อใหม่...",
     offline: "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กำลังลองใหม่...",
     transferring: "กำลังเดินทาง...",
+    /** ถูกปิดด้วย CLOSE_CODE_MOVED: ตัวละครไปเล่นที่หน้าอื่นแล้ว หน้านี้ไม่ต่อใหม่เอง */
+    moved: "ตัวละครของคุณย้ายไปเล่นที่หน้าอื่นแล้ว",
+    movedHint: "หน้านี้จะไม่เชื่อมต่อเอง รีเฟรชหน้าถ้าต้องการเล่นที่หน้านี้",
+    /** หยุดเชื่อมต่อเองแล้ว (ไม่ลองใหม่) เหตุผลอยู่ในบรรทัดรอง */
+    stopped: "หยุดเชื่อมต่อแล้ว",
+    /** เซิร์ฟเวอร์ส่งให้ไปห้องอื่น (JOIN_REDIRECT_CODE) เกินจำนวนที่ตามได้: หยุด ไม่วนลองใหม่ */
+    redirectFailed: "พาไปแมพล่าสุดของตัวละครไม่สำเร็จ รีเฟรชหน้าเพื่อลองใหม่",
     rejoining: "กำลังเข้าเกมใหม่...",
     offlineHint: "เปิดเซิร์ฟเวอร์ด้วยคำสั่ง npm run dev",
     backOnline: "กลับมาเชื่อมต่อแล้ว",
@@ -117,7 +124,11 @@ const REJECT_REASONS: Record<string, string> = {
   "not-interactive": "คนนี้ยังไม่มีเรื่องจะคุย",
   "unknown-target": "ไม่พบคนที่จะคุยด้วย",
   "bad-request": "คำขอไม่ถูกต้อง",
+  transferring: "กำลังเดินทางไปแมพอื่น",
 };
+
+/** เหตุผลที่ไม่ต้องแจ้งผู้เล่นเป็นข้อผิดพลาด: transferring = ถือตั๋วย้ายแมพอยู่ (จอเปลี่ยนแมพบอกแล้ว) */
+export const QUIET_REJECTS: ReadonlySet<string> = new Set(["transferring"]);
 
 export function rejectText(reason: string): string {
   return REJECT_REASONS[reason] ?? `เซิร์ฟเวอร์ไม่รับคำขอ (${reason})`;
