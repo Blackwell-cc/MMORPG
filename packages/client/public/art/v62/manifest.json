@@ -1,0 +1,146 @@
+{
+  "note": "ไฟล์ภาพที่คัดจากงานของ Codex สำหรับเกมวง 1 · ห้ามแก้ไฟล์ภาพในโฟลเดอร์นี้ ให้ขอ Codex ทำรุ่นใหม่แล้วคัดมาใหม่ทั้งชุด",
+  "repository": "https://github.com/Blackwell-cc/MMORPG",
+  "sourceBranch": "codex/minimap-classic-v62",
+  "sourceCommit": "233379a1459d9405d5136c167f0e31f454a50f4c",
+  "handoff": "coord/visual-handoff-v62.md (ac174f2)",
+  "copiedBy": "Claude Code หัวหน้าฝั่งระบบ",
+  "copiedOn": "2026-12-12",
+  "rights": "ภาพตัวละคร สไลม์ ไอคอน และพื้นสร้างโดย Codex ด้วย OpenAI image generation สำหรับโครงการนี้ ตรวจสิทธิ์ก่อนเปิดขายจริงตามที่ Codex ระบุ · ภาพประกายดัดแปลงจาก Sprite Fusion (MIT ดู fx/LICENSE, fx/NOTICE.md) · ฟอนต์ Prompt และ Fredoka ใช้ SIL OFL 1.1",
+  "frameData": "packages/client/src/art/warrior-frames.ts คัดตัวเลขตัดภาพจาก previews/warrior-wide-sweep/app.mjs และ sim.mjs ที่ commit เดียวกัน",
+  "files": [
+    {
+      "file": "warrior/idle.png",
+      "source": "art/final/warrior-v8/idle.png",
+      "sha256": "53e6eeab116d2d94a7687ddaf0bcc8a810fc6cf2a7499529ef6badf028f1551e",
+      "bytes": 278615,
+      "use": "Warrior ยืนหายใจ (ใช้ในเกม)"
+    },
+    {
+      "file": "warrior/run.png",
+      "source": "art/final/warrior-v8/run.png",
+      "sha256": "7fbde510c8ff58cf150520687cc6250952b51323931094e030ad88452b9ec5b2",
+      "bytes": 948385,
+      "use": "Warrior วิ่ง 8 เฟรม (ใช้ในเกม)"
+    },
+    {
+      "file": "warrior/shadow.png",
+      "source": "art/final/warrior-v8/shadow.png",
+      "sha256": "f39dedd9c433bca41ab653134c77306ded4d022f65b776c439bf8323472edc79",
+      "bytes": 8264,
+      "use": "เงาใต้ตัว (ใช้ในเกม)"
+    },
+    {
+      "file": "warrior/run-idle.manifest.json",
+      "source": "art/final/warrior-v8/manifest.json",
+      "sha256": "ddf46930255145aab4fc19a4402a7977c80812003ebc471232d301102bf4cc75",
+      "bytes": 1477,
+      "use": "ขนาด จุดยึด และจังหวะของยืนกับวิ่ง"
+    },
+    {
+      "file": "warrior/combo.png",
+      "source": "art/raw/warrior-v2/combo.png",
+      "sha256": "e2f7099933d10e14c4fec37539f62b1ee64c15cd946ef3a0578356ac5d7154a6",
+      "bytes": 1938588,
+      "use": "ท่าฟันปกติ 9 ท่า (ใช้ในเกม)"
+    },
+    {
+      "file": "warrior/between.png",
+      "source": "art/raw/warrior-v2/between.png",
+      "sha256": "1cf2b5b505633145ab4cafb9c20c0f41e77d9ee2be09b78379a166523e5a5390",
+      "bytes": 2172120,
+      "use": "ท่าระหว่าง 6 ท่า ใช้ในฟันปกติและดาบกวาด (ใช้ในเกม)"
+    },
+    {
+      "file": "slime/slime.png",
+      "source": "art/final/warrior-preview/slime.png",
+      "sha256": "236804c5c4ddb046af7409e5922018302a9c5fa598e3fbfd6e22918663e273fc",
+      "bytes": 41923,
+      "use": "สไลม์ (ใช้ในเกม)"
+    },
+    {
+      "file": "fx/hit-spark.png",
+      "source": "art/final/warrior-target-lock/hit-spark.png",
+      "sha256": "dff58b8bf72c0954ae990b87e040d21f50be1065cf7ce74c7370bb42f1f029a9",
+      "bytes": 17598,
+      "use": "ประกายตอนโดน"
+    },
+    {
+      "file": "fx/LICENSE",
+      "source": "art/final/warrior-target-lock/LICENSE",
+      "sha256": "0a77565a50c3462831244452f129c38d2adc4fd07897cbeba8adc943f958604e",
+      "bytes": 1093,
+      "use": "ใบอนุญาต MIT ของภาพประกายที่ดัดแปลงจาก Sprite Fusion"
+    },
+    {
+      "file": "fx/NOTICE.md",
+      "source": "art/final/warrior-target-lock/NOTICE.md",
+      "sha256": "d12932473f98b1a3f0b5820ae23d568b52e39294ba7c2d60c0649a93a808af3b",
+      "bytes": 620,
+      "use": "ที่มาของภาพประกาย"
+    },
+    {
+      "file": "fx/blunt-hit.png",
+      "source": "art/final/warrior-receive-hit/blunt-hit.png",
+      "sha256": "8373a972e3507239f365296fece384020c5883945415b5a876cbce980f81d8e1",
+      "bytes": 95138,
+      "use": "ภาพ Warrior โดนตี"
+    },
+    {
+      "file": "fx/ground.jpg",
+      "source": "art/final/skill-vfx/ground.jpg",
+      "sha256": "432bcf66189387a5de16d59ef51744aa7b57d32e44d15d89208ad86a120e0ced",
+      "bytes": 356404,
+      "use": "พื้นฉากต่อสู้ในเดโมดาบกวาด"
+    },
+    {
+      "file": "hud/icons.png",
+      "source": "previews/field-hud/icons.png",
+      "sha256": "c005abf0ff7e98a867697374cdda2c9d0b7f7b2c49db2110d9baa8a52054a7ce",
+      "bytes": 2065834,
+      "use": "ไอคอน HUD (ช่องลัด เงิน เมนู)"
+    },
+    {
+      "file": "hud/meadow.png",
+      "source": "previews/field-hud/meadow.png",
+      "sha256": "6091d2f42f5c9f53eaaf6f94878ecccc78752077db88003667acd0fb054dc48d",
+      "bytes": 2397696,
+      "use": "พื้นทุ่งในภาพ HUD V34 (ใช้เป็นพื้นชั่วคราว)"
+    },
+    {
+      "file": "fonts/Prompt-Medium.ttf",
+      "source": "previews/field-hud/prompt/Prompt-Medium.ttf",
+      "sha256": "6a42451be692eba473c639f4bcdc6c6d9160a3d632319a64287e3ed1fae15d6b",
+      "bytes": 176444,
+      "use": "ฟอนต์ HUD"
+    },
+    {
+      "file": "fonts/Prompt-SemiBold.ttf",
+      "source": "previews/field-hud/prompt/Prompt-SemiBold.ttf",
+      "sha256": "3285c9e6a4ebc480a6476a1a26b44d6eb0f9874025fa96e42afd52172b7f02b9",
+      "bytes": 175300,
+      "use": "ฟอนต์ HUD"
+    },
+    {
+      "file": "fonts/Prompt-OFL.txt",
+      "source": "previews/field-hud/prompt/OFL.txt",
+      "sha256": "ebb21f3ee30a34bc2305d1d86720a416fb13f9e73624398a78f7a55c61a091c4",
+      "bytes": 4358,
+      "use": "ใบอนุญาต SIL OFL 1.1"
+    },
+    {
+      "file": "fonts/fredoka-combat.woff",
+      "source": "art/final/warrior-combat-feedback/fredoka-combat.woff",
+      "sha256": "5a3a4f114a493212fb4530149ab94d468022ce8aef1f4adfac3276ef8add30b6",
+      "bytes": 12712,
+      "use": "ฟอนต์เลขดาเมจ"
+    },
+    {
+      "file": "fonts/Fredoka-OFL.txt",
+      "source": "art/final/warrior-combat-feedback/OFL.txt",
+      "sha256": "9bbd4f5f107895d5a213579b73821fadd05105241cf4360e86050199fcfd6034",
+      "bytes": 4387,
+      "use": "ใบอนุญาต SIL OFL 1.1"
+    }
+  ]
+}

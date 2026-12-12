@@ -1,7 +1,8 @@
 // จุดเสียบภาพ: ฉากเกมคุยกับ interface ในไฟล์นี้เท่านั้น ไม่สร้างรูปทรงหรือข้อความเอง
 // ตอนนี้ใช้ตัววาดรูปทรงชั่วคราวใน src/placeholder/
-// เมื่อเจ้าของอนุมัติภาพจริง Codex สร้างตัววาดใหม่ใน src/render/ ที่ทำตาม interface เดียวกัน
-// แล้วเปลี่ยนบรรทัดเดียวใน src/main.ts โดยไม่ต้องแก้ตรรกะเกม
+// ตัววาดภาพจริงจากงานที่เจ้าของอนุมัติอยู่ใน src/art/ (หัวหน้าเชื่อม 12 ธันวาคม 2026) สลับกลับภาพชั่วคราวด้วย ?art=0
+// src/render/ ยังสงวนให้ Codex · ทุกตัววาดทำตาม interface เดียวกัน เปลี่ยนตัววาดได้ที่ src/main.ts โดยไม่แก้ตรรกะเกม
+// เมธอดที่มีเครื่องหมาย ? เพิ่มทีหลังแบบไม่บังคับ ตัววาดที่ยังไม่รองรับไม่ต้องทำ ฉากเรียกแบบ obj.method?.()
 //
 // กติกา: ทุกค่าที่ส่งเข้ามาเป็นผลที่เซิร์ฟเวอร์ยืนยันแล้ว หรือเป็นภาพที่เล่นไปก่อน (เช่นรอยฟัน)
 // ตัววาดห้ามคำนวณดาเมจ ตำแหน่ง หรือผลใด ๆ เอง ทำหน้าที่วาดอย่างเดียว
@@ -79,6 +80,10 @@ export interface SwingSpec {
   arc: number;
   /** เป็นท่าของเราเองหรือคนอื่น */
   own: boolean;
+  /** รหัสผู้เล่นในห้องที่ทำท่า ใช้เล่นท่าทางของตัวละครนั้น */
+  actorId?: string;
+  /** ท่าเริ่มไปแล้วกี่มิลลิวินาทีตอนเรียก (ข้อความมาช้า) ตัววาดข้ามภาพส่วนที่เลยไปแล้ว */
+  elapsedMs?: number;
 }
 
 export interface DamageSpec {
@@ -88,6 +93,10 @@ export interface DamageSpec {
   targetKind: "player" | "monster";
   /** เราเป็นผู้โดน */
   onSelf: boolean;
+  /** รหัสในห้องของผู้โดน ใช้กระพริบหรือสะดุ้งตัวที่โดน */
+  targetId?: string;
+  /** ผลโดนครั้งนี้ทำให้ตาย */
+  killed?: boolean;
 }
 
 export interface WorldRenderer {
@@ -101,6 +110,12 @@ export interface WorldRenderer {
   playSwing(spec: SwingSpec): void;
   /** เลขดาเมจ ฉากรับประกันว่าเรียกครั้งเดียวต่อการโดน 1 ครั้ง */
   showDamage(spec: DamageSpec): void;
+  /** แสงเลเวลอัปที่ตัวผู้เล่น เรียกครั้งเดียวต่อรางวัลที่เซิร์ฟเวอร์ยืนยัน */
+  playLevelUp?(actorId: string): void;
+  /** ภาพของลอยเข้าตัวหลังเซิร์ฟเวอร์ยืนยันว่าเก็บสำเร็จ เรียกครั้งเดียวต่อคำขอ */
+  playPickup?(spec: { at: Vec2; itemTypeId: string; actorId: string }): void;
+  /** กล้องตามตัวนี้ ตัววาดเลือกซูมและขอบเขตเอง */
+  followCamera?(target: Vec2, worldWidth: number, worldHeight: number): void;
 }
 
 export interface PlayerStats {
@@ -116,6 +131,27 @@ export interface BagLine {
   stackId: string;
   name: string;
   qty: number;
+  /** ชนิดไอเทมตาม ITEM_TYPES ใช้เลือกไอคอน */
+  itemTypeId?: string;
+}
+
+/** ช่องลัดที่มีระบบจริงในวง 1 */
+export type HotbarSlot = "basic" | "skill1";
+
+export interface MinimapDot extends Vec2 {
+  id: string;
+}
+
+/** ข้อมูลมินิแมป พิกัดโลกจริง */
+export interface MinimapView {
+  mapId: string;
+  mapName: string;
+  width: number;
+  height: number;
+  self?: Vec2;
+  players: MinimapDot[];
+  monsters: MinimapDot[];
+  drops: MinimapDot[];
 }
 
 export interface PerfStats {
@@ -138,6 +174,14 @@ export interface HudView {
   notice(text: string, tone: NoticeTone): void;
   /** เรียกทุกเฟรม ใช้ขยับข้อความแจ้งเตือนและจัดตำแหน่งเมื่อจอเปลี่ยนขนาด */
   update(now: number, width: number, height: number): void;
+  /** คูลดาวน์ของช่องลัด เหลือ 0 คือพร้อม · ค่ามาจากท่าที่เซิร์ฟเวอร์ยืนยัน */
+  setCooldown?(slot: HotbarSlot, remainingMs: number, totalMs: number): void;
+  /** เงิน (จำนวนเหรียญในกระเป๋าที่เซิร์ฟเวอร์ยืนยัน) */
+  setWallet?(coins: number): void;
+  /** มินิแมป เรียกราว 5 ครั้งต่อวินาที */
+  setMinimap?(view: MinimapView): void;
+  /** ปิดและลบของบนจอเมื่อฉากปิด */
+  destroy?(): void;
 }
 
 /** ตัวสร้างตัววาดทั้งชุดสำหรับหนึ่งฉาก Codex สร้างตัวใหม่ที่หน้าตาแบบเดียวกันนี้ */
