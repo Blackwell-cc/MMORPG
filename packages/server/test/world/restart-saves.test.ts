@@ -361,12 +361,11 @@ for (const order of [
   assert.equal(qtyOf(await services.save.getInventory(id), loot.itemTypeId), loot.qty);
 });
 
-test("ตายกะทันหัน (ฆ่าโปรเซส ไม่ปิดไฟล์): สิ่งที่ตอบผู้เล่นแล้วยังอยู่ครบ เข้าเกมใหม่กลับเมือง ส่งซ้ำไม่ได้ซ้ำ", async () => {
-  const KEY = "restart-key-crash";
-  const crashFile = joinPath(dir, "crash.sqlite");
-  const child = spawn(process.execPath, ["--import", "tsx", fileURLToPath(new URL("./crash-child.ts", import.meta.url)), crashFile, KEY], {
-    stdio: ["ignore", "pipe", "pipe"],
-  });
+/** โปรเซสลูกบันทึกตามลำดับเกมจริงแล้วถูกฆ่า (ดู crash-child.ts) · คืนสิ่งที่รายงานก่อนตาย */
+async function crashChild(crashFile: string, key: string, mode?: "map-last") {
+  const args = ["--import", "tsx", fileURLToPath(new URL("./crash-child.ts", import.meta.url)), crashFile, key];
+  if (mode) args.push(mode);
+  const child = spawn(process.execPath, args, { stdio: ["ignore", "pipe", "pipe"] });
   let out = "";
   let err = "";
   child.stdout.on("data", (b) => (out += b));
@@ -383,6 +382,13 @@ test("ตายกะทันหัน (ฆ่าโปรเซส ไม่�
     picked: PickupResult;
   };
   assert.equal(done.picked.ok, true);
+  return done;
+}
+
+test("ตายกะทันหัน (ฆ่าโปรเซส ไม่ปิดไฟล์): สิ่งที่ตอบผู้เล่นแล้วยังอยู่ครบ เข้าเกมใหม่กลับเมือง ส่งซ้ำไม่ได้ซ้ำ", async () => {
+  const KEY = "restart-key-crash";
+  const crashFile = joinPath(dir, "crash.sqlite");
+  const done = await crashChild(crashFile, KEY);
 
   // เปิดไฟล์ที่ไม่ได้ปิด (มี -wal ค้าง) ด้วยเซิร์ฟเวอร์ตัวนี้
   services.save.close();
@@ -406,6 +412,32 @@ test("ตายกะทันหัน (ฆ่าโปรเซส ไม่�
     assert.deepEqual({ level: after.level, exp: after.exp }, { level: 1, exp: 12 });
     assert.equal(qtyOf(await services.save.getInventory(done.playerId), ITEM.coin), 3);
     assert.deepEqual(await services.world.getQuests(done.playerId), [{ questId: FIRST_STEPS_QUEST.id, progress: 1, goal: 1, completed: true }]);
+  } finally {
+    await colyseus.cleanup();
+    opened = [];
+    await services.save.close();
+    services = createDurableServices(file);
+    setServices(services);
+  }
+});
+
+test("ตายกะทันหันทันทีหลังจดแมพล่าสุด (รายการเดียวที่ไม่รอดิสก์): เปิดใหม่ได้แมพล่าสุดใหม่ (ค้างในแคชของระบบ โปรเซสตายไม่หาย) ของ EXP ภารกิจครบ", async () => {
+  const KEY = "restart-key-crash-map";
+  const crashFile = joinPath(dir, "crash-map.sqlite");
+  const done = await crashChild(crashFile, KEY, "map-last");
+  services.save.close();
+  services = createDurableServices(crashFile);
+  setServices(services);
+  try {
+    assert.equal(await services.world.getLastMap(done.playerId), FIRST_MAP.id, "แมพล่าสุด = ทุ่ง (รายการสุดท้ายก่อนตาย)");
+    const { field, town } = await openRooms();
+    assert.deepEqual(await redirected(enter(town, KEY)), TO_FIELD, "เข้าเกมใหม่ไปทุ่ง");
+    const back = await enter(field, KEY);
+    assert.equal(me(field, back).id, done.playerId);
+    assert.deepEqual({ level: me(field, back).level, exp: me(field, back).exp }, { level: 1, exp: 12 });
+    await until(() => back.inventories.length >= 1 && back.quests.length >= 1, "ได้กระเป๋าและภารกิจ");
+    assert.equal(qtyOf(back.inventories[0]!.stacks, ITEM.coin), 3);
+    assert.equal(back.quests[0]!.quests.find((x) => x.questId === FIRST_STEPS_QUEST.id)?.progress, 1);
   } finally {
     await colyseus.cleanup();
     opened = [];
