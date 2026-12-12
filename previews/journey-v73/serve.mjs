@@ -24,7 +24,8 @@ for (const [key, path] of Object.entries({
 }
 for (const name of ['main.mjs', 'scene.mjs', 'ui.css', 'index.html']) entries.set('/' + name, here + name);
 entries.set('/', here + 'index.html');
-entries.set('/hero/run-v74.webp', '../../art/final/warrior-stride-v74/run.webp');
+entries.set('/hero/run-v75.webp', '../../art/final/warrior-stride-v75/run.webp');
+entries.set('/hero/stride.json', '../../art/final/warrior-stride-v75/manifest.json');
 // Keep the v72 portrait/lines and page controls; remove the separate nine-person review rail.
 const panel = read(entries.get('/panel.mjs'))
   .replace(

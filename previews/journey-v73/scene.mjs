@@ -19,7 +19,7 @@ export async function bitmap(url, opts) {
   await image.decode();
   return image;
 }
-const json = async (path) => {
+export const json = async (path) => {
   const r = await fetch(path);
   if (!r.ok) throw Error(path);
   return r.json();
@@ -34,7 +34,7 @@ function drawHero(c, player, art) {
   const k = 0.228 * unit;
   c.scale(face * k, k);
   if (running) {
-    const i = Math.floor((distance * art.frames) / (214 * unit)) % art.frames;
+    const i = Math.floor((distance * art.frames) / art.cycleWorld) % art.frames;
     const pose = art.frames === 8 ? art.legacy : art.run;
     const w = pose.width / 4,
       h = (pose.height * 4) / art.frames;

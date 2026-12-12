@@ -1,4 +1,4 @@
-import { bitmap, clamp, createScene } from './scene.mjs';
+import { bitmap, clamp, createScene, json } from './scene.mjs';
 import { initPanel } from './panel.mjs';
 import { mountQuest } from './quest/index.mjs';
 import { mountTravel } from './travel/index.mjs';
@@ -406,7 +406,7 @@ function frame(now) {
 }
 function showStride() {
   body.dataset.stride = String(heroArt.frames);
-  $('stride').textContent = heroArt.frames === 32 ? 'เทียบท่าวิ่ง' : 'ท่าเดิม 8 เฟรม';
+  $('stride').textContent = heroArt.frames === 8 ? 'ท่าเดิม · V8' : 'ก้าวใหม่ · V75';
   repaint();
 }
 let legacyLoad;
@@ -423,7 +423,12 @@ async function compareStride() {
       legacyLoad = null;
     }
   }
-  heroArt.frames = heroArt.frames === 32 ? 8 : 32;
+  // Preserve the current foot on a review switch even though the two cycles differ in length.
+  const phase = (player.distance / heroArt.cycleWorld) % 1;
+  const classic = heroArt.frames !== 8;
+  heroArt.frames = classic ? 8 : heroArt.gait.frames;
+  heroArt.cycleWorld = classic ? 214 * 1.23 : heroArt.gait.cycleWorld;
+  player.distance = phase * heroArt.cycleWorld;
   showStride();
 }
 function bind() {
@@ -497,9 +502,10 @@ const loadRun = (file, frames) =>
   bitmap('/hero/' + file, { resizeWidth: 848, resizeHeight: frames * 64, resizeQuality: 'high' });
 async function init() {
   resize();
+  const gait = await json('/hero/stride.json');
   const shared = [
     bitmap('/hero/idle.png'),
-    loadRun('run-v74.webp', 32),
+    loadRun('run-v75.webp', gait.frames),
     bitmap('/hero/shadow.png'),
     bitmap('/hero/slime.png'),
   ];
@@ -508,7 +514,8 @@ async function init() {
     bitmap('/map-art/self.png'),
     document.fonts.load('600 16px Prompt', 'ทุ่งใบอ่อน'),
   ]);
-  heroArt = { idle, run, shadow, slime, frames: 32 };
+  heroArt = { idle, run, shadow, slime, gait, frames: gait.frames, cycleWorld: gait.cycleWorld };
+  if (new URLSearchParams(location.search).get('stride') === '8') await compareStride();
   showStride();
   pin = self;
   const close = () => {
