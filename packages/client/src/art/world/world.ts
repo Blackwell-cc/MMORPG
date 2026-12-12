@@ -139,7 +139,8 @@ export class ArtWorld implements WorldRenderer {
   private readonly onRender = (): void => this.render();
   private readonly onGesture = (): void => this.unlockAudio();
   private readonly onKey = (e: KeyboardEvent): void => {
-    if (e.code === "KeyM" && !e.repeat) this.muted = !this.muted;
+    // ปิด/เปิดเสียงชั่วคราว (เดิม M ตามเดโม Codex แต่ M เป็นแผนที่ใหญ่แล้ว) จนกว่าจะมีหน้าตั้งค่า
+    if (e.code === "F7" && !e.repeat) this.muted = !this.muted;
   };
 
   constructor(private readonly scene: Phaser.Scene) {
