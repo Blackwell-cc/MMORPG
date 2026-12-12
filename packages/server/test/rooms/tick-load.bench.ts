@@ -12,7 +12,8 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { cpus } from "node:os";
 import { performance, PerformanceObserver } from "node:perf_hooks";
-import { boot, type ColyseusTestServer } from "@colyseus/testing";
+import type { ColyseusTestServer } from "@colyseus/testing";
+import { bootFreePort } from "./boot-free-port.ts";
 import { ROOM_FIELD } from "@upclass/shared";
 import { createRng } from "@upclass/shared/rules/random.ts";
 import { createServer } from "../../src/app.ts";
@@ -23,7 +24,7 @@ import { join } from "./helpers.ts";
 
 let colyseus: ColyseusTestServer;
 before(async () => {
-  colyseus = await boot(createServer(createMemoryServices()));
+  colyseus = await bootFreePort(createServer(createMemoryServices()));
 });
 after(async () => {
   await colyseus.shutdown();

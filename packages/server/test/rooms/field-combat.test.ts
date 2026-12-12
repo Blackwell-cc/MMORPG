@@ -1,7 +1,8 @@
 // ทดสอบการต่อสู้ในห้องแมพ: เห็นตรงกัน EXP และเลเวล ส่งคำขอซ้ำ ดาบกวาด สไลม์ชนและทุบมีวงเตือน ของดรอป · เจ้าของไฟล์: ลูกทีม ก
 import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { boot, type ColyseusTestServer } from "@colyseus/testing";
+import type { ColyseusTestServer } from "@colyseus/testing";
+import { bootFreePort } from "./boot-free-port.ts";
 import { C2S, type ActionEvent } from "@upclass/shared";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { createServer } from "../../src/app.ts";
@@ -16,7 +17,7 @@ let services: ServerServices;
 
 before(async () => {
   services = createMemoryServices();
-  colyseus = await boot(createServer(services));
+  colyseus = await bootFreePort(createServer(services));
 });
 afterEach(async () => {
   resetFieldRoomConfig();

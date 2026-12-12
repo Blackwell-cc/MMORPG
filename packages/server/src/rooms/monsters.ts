@@ -6,7 +6,7 @@ import { MEADOW_01 } from "@upclass/shared/data/maps.ts";
 import type { MoveDef } from "@upclass/shared/data/moves.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import type { MonsterAttackStep, MonsterTypeDef } from "@upclass/shared/data/slime.ts";
-import { moveBody, nearestFree, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
+import { compileCollision, moveBody, nearestFree, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { angleTo, clamp, distance, type Point } from "@upclass/shared/rules/geometry.ts";
 import { randomBetween, type Rng } from "@upclass/shared/rules/random.ts";
 import { MonsterState, type PlayerState } from "./state.ts";
@@ -453,25 +453,55 @@ export interface HuntZone {
 }
 
 /**
- * เขตล่าแรกของทุ่งใบอ่อน: ขนาดเท่าแมพเก่า 2400 × 1600 วางให้กลางตรงจุดเกิด
- * บนผัง v64 คือ x 2640–5040, y 1360–2960 (ลำธารผ่านฝั่งตะวันออก มีสะพานกลาง 4500,2304)
- * ความหนาแน่นมอนทั่วแมพยังรอเจ้าของตัดสิน ตอนนี้สไลม์ทุกตัวอยู่ในเขตนี้
+ * เขตล่าแรกของทุ่งใบอ่อน: ขนาดเท่าแมพเก่า 2400 × 1600 อยู่ฝั่งตะวันตกของลำธาร (ฝั่งเดียวกับจุดเกิด)
+ * บนผัง v64 คือ x 1840–4240, y 1360–2960 · จุดเกิด (3840, 2160) อยู่ค่อนไปทางขอบตะวันออกของเขต
+ * 13 ธ.ค. 2026 เลื่อนไปตะวันตก 800 จากเดิม x 2640–5040 ให้บ้านสไลม์ทุกหลังห่างลำธารอย่างน้อย HOME_WATER_CLEARANCE
+ * โดยตาราง 4 × 3 ช่องยังขนาดเท่าเดิม (สไลม์ห่างกันเท่าเดิม) · ความหนาแน่นมอนทั่วแมพยังรอเจ้าของตัดสิน
  */
 export const HUNT_ZONE: HuntZone = {
-  x0: MEADOW_01.spawn.x - 1200,
+  x0: MEADOW_01.spawn.x - 2000,
   y0: MEADOW_01.spawn.y - 800,
-  x1: MEADOW_01.spawn.x + 1200,
+  x1: MEADOW_01.spawn.x + 400,
   y1: MEADOW_01.spawn.y + 800,
 };
+
+/**
+ * บ้านมอนห่างขอบชนของลำธารอย่างน้อยเท่านี้ (วัดจากกลางตัวถึงขอบกล่องชนน้ำที่ใกล้สุด)
+ * สไลม์ที่เดินเล่นแถวบ้าน (ไม่เกิน wanderRadius) จึงอยู่นอกระยะตีจากอีกฝั่งน้ำ · ถ้าล่อมาริมน้ำยังตีข้ามได้ (leashRadius 600 > 500)
+ */
+export const HOME_WATER_CLEARANCE = 500;
+
+/** ชิ้นชนของลำธารบนทุ่งใบอ่อน (ของในผังที่ชื่อขึ้นต้นด้วย stream-) ใช้วัดระยะบ้านมอนถึงน้ำ */
+export const MEADOW_WATER: CollisionWorld = compileCollision({
+  ...MEADOW_01,
+  props: MEADOW_01.props.filter((p) => p.id.startsWith("stream-")),
+});
+
+/** ระยะจากจุดถึงขอบของกีดขวางที่ใกล้สุดในโลก (วงกลมหรือกล่อง) · อยู่ข้างในได้ 0 · ไม่มีของได้ Infinity */
+export function distanceToObstacles(world: CollisionWorld, x: number, y: number): number {
+  let best = Infinity;
+  for (const c of world.circles) best = Math.min(best, Math.max(0, Math.hypot(x - c.x, y - c.y) - c.r));
+  for (const b of world.rects) {
+    const dx = x - clamp(x, b.x0, b.x1);
+    const dy = y - clamp(y, b.y0, b.y1);
+    best = Math.min(best, Math.hypot(dx, dy));
+  }
+  return best;
+}
 
 /** บ้านมอนห่างจุดเกิดผู้เล่นอย่างน้อยเท่านี้: ลานจุดเกิด + ระยะเดินเล่น + ตัว (เดินเล่นสุดทางแล้วไม่เข้าลานจุดเกิด) */
 export function minHomeDistance(def: MonsterTypeDef, clearRadius = MEADOW_01.spawn.clearRadius): number {
   return clearRadius + def.wanderRadius + def.bodyRadius;
 }
 
+/** สุ่มเลื่อนบ้านจากกลางช่องได้ไม่เกินนี้ (แกน x / แกน y) */
+const HOME_JITTER_X = 100;
+const HOME_JITTER_Y = 80;
+
 /**
- * วางบ้านมอนในเขตล่า: ตาราง 4 × 3 ช่อง เว้นสองช่องกลาง (รอบจุดเกิด) สุ่มเลื่อนในช่องด้วยตัวสุ่มของห้อง
- * ทุกจุดผ่าน nearestFree (ไม่ทับต้นไม้ หิน น้ำ) และห่างจุดเกิดอย่างน้อย minHomeDistance
+ * วางบ้านมอนในเขตล่า: ตาราง 4 × 3 ช่อง ใช้เฉพาะช่องที่กลางช่องห่างจุดเกิดและห่างน้ำพอแม้สุ่มเลื่อนสุดทาง
+ * (บนผังจริงเหลือ 9 ช่องพอดี) เรียงแถวบนลงล่าง ซ้ายไปขวา สุ่มเลื่อนในช่องด้วยตัวสุ่มของห้อง (ใช้ตัวสุ่ม 2 ครั้งต่อตัว)
+ * ทุกจุดผ่าน nearestFree (ไม่ทับต้นไม้ หิน น้ำ) · ถ้าที่ว่างที่ใกล้สุดเลื่อนจนใกล้จุดเกิดหรือน้ำเกิน ใช้กลางช่องแทน
  */
 export function layoutSpawns(
   count: number,
@@ -480,34 +510,33 @@ export function layoutSpawns(
   def: MonsterTypeDef,
   zone: HuntZone = HUNT_ZONE,
   spawn: Point & { clearRadius: number } = MEADOW_01.spawn,
+  water: CollisionWorld = MEADOW_WATER,
+  waterClearance = HOME_WATER_CLEARANCE,
 ): Point[] {
   const cols = 4;
   const rows = 3;
   const cw = (zone.x1 - zone.x0) / cols;
   const ch = (zone.y1 - zone.y0) / rows;
+  const minD = minHomeDistance(def, spawn.clearRadius);
+  const homeOk = (p: Point, slack: number) =>
+    distance(p, spawn) >= minD + slack && distanceToObstacles(water, p.x, p.y) >= waterClearance + slack;
+  const jitter = Math.hypot(HOME_JITTER_X, HOME_JITTER_Y);
   const cells: Point[] = [];
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
-      if (r === 1 && (c === 1 || c === 2)) continue;
-      cells.push({ x: zone.x0 + (c + 0.5) * cw, y: zone.y0 + (r + 0.5) * ch });
+      const cell = { x: zone.x0 + (c + 0.5) * cw, y: zone.y0 + (r + 0.5) * ch };
+      if (homeOk(cell, jitter)) cells.push(cell);
     }
   }
-  const minD = minHomeDistance(def, spawn.clearRadius);
+  if (cells.length === 0) throw new Error("เขตล่าไม่มีช่องที่ห่างจุดเกิดและห่างน้ำพอ");
   const pad = def.bodyRadius;
   const out: Point[] = [];
   for (let i = 0; i < count; i++) {
     const cell = cells[i % cells.length]!;
-    let x = clamp(cell.x + randomBetween(rng, -100, 100), zone.x0 + pad, zone.x1 - pad);
-    let y = clamp(cell.y + randomBetween(rng, -80, 80), zone.y0 + pad, zone.y1 - pad);
+    const x = clamp(cell.x + randomBetween(rng, -HOME_JITTER_X, HOME_JITTER_X), zone.x0 + pad, zone.x1 - pad);
+    const y = clamp(cell.y + randomBetween(rng, -HOME_JITTER_Y, HOME_JITTER_Y), zone.y0 + pad, zone.y1 - pad);
     let home = nearestFree(world, x, y, def.bodyRadius);
-    // ที่ว่างที่ใกล้สุดอาจเลื่อนเข้าใกล้จุดเกิด: ดันออกตามแนวรัศมีแล้วหาที่ว่างใหม่
-    const d = distance(home, spawn);
-    if (d < minD) {
-      const a = d > 1e-6 ? Math.atan2(home.y - spawn.y, home.x - spawn.x) : 0;
-      x = spawn.x + Math.cos(a) * (minD + 16);
-      y = spawn.y + Math.sin(a) * (minD + 16);
-      home = nearestFree(world, x, y, def.bodyRadius);
-    }
+    if (!homeOk(home, 0)) home = nearestFree(world, cell.x, cell.y, def.bodyRadius);
     out.push(home);
   }
   return out;
