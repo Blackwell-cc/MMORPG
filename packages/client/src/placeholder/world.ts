@@ -2,18 +2,27 @@
 // ใช้ทดสอบว่าระบบทำงาน จนกว่าเจ้าของอนุมัติภาพของ Codex
 import Phaser from "phaser";
 import type { AreaShape, MonsterMode } from "@upclass/shared";
+import { PROP_DEFS, type MapLayout, type PropPlacement } from "@upclass/shared/data/maps.ts";
+import { PLAYER } from "@upclass/shared/data/player.ts";
+import type { CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import type { DropClaim } from "../logic/world-rules.ts";
 import { TH } from "../logic/text-th.ts";
 import {
   DEPTH,
   type DamageSpec,
   type DropSprite,
+  type LifePose,
   type MonsterSprite,
   type PlayerSprite,
   type SwingSpec,
   type TelegraphHandle,
   type WorldRenderer,
 } from "../view/renderer.ts";
+
+/** ท่าล้มช่วงแรกยาวเท่านี้ ที่เหลือนอนนิ่ง (ตามคำอธิบาย LifePose ใน view/renderer.ts) */
+const FALL_MS = 600;
+/** ความลึกของภาพตามจุดยึดที่โคน: ตัวที่อยู่ล่างจอบังตัวที่อยู่บน · ใช้ทั้งตัวละครและของประกอบ */
+const depthAt = (y: number) => DEPTH.actor + y / 10000;
 
 export const FONT = '"Noto Sans Thai", "Leelawadee UI", Tahoma, sans-serif';
 const TEXT_RES = Math.min(2, globalThis.devicePixelRatio || 1);
@@ -24,6 +33,18 @@ const COLOR = {
   border: 0x24402a,
   self: 0xffd166,
   other: 0x8ecae6,
+  trunk: 0x6b4a2f,
+  canopy: 0x2f6b3a,
+  canopyEdge: 0x1f4a28,
+  pine: 0x2a5a3c,
+  rock: 0x8a8f86,
+  rockEdge: 0x4e534b,
+  bush: 0x3f7f45,
+  wood: 0x8a6440,
+  water: 0x4aa3c7,
+  shadow: 0x000000,
+  collider: 0xff3df2,
+  body: 0x00e5ff,
   outline: 0x1b1b1b,
   hpBack: 0x2b2b2b,
   hpPlayer: 0x52b788,
@@ -66,26 +87,58 @@ class HpBar {
 
 class PlaceholderPlayer implements PlayerSprite {
   private readonly root: Phaser.GameObjects.Container;
+  /** ตัว + จมูก หมุนและจางตามท่าล้ม/ลุก (ป้ายชื่อและแถบเลือดไม่หมุนตาม) */
+  private readonly figure: Phaser.GameObjects.Container;
   private readonly nose: Phaser.GameObjects.Arc;
   private readonly label: Phaser.GameObjects.Text;
   private readonly hp: HpBar;
   private labelText = "";
+  private disconnected = false;
+  private poseKey = "";
 
   constructor(
     scene: Phaser.Scene,
     private readonly isSelf: boolean,
+    showBody: boolean,
   ) {
     const body = scene.add.circle(0, 0, 18, isSelf ? COLOR.self : COLOR.other).setStrokeStyle(3, COLOR.outline);
     this.nose = scene.add.circle(14, 0, 5, COLOR.outline);
+    this.figure = scene.add.container(0, 0, [body, this.nose]);
     this.label = scene.add
       .text(0, -46, "", { fontFamily: FONT, fontSize: "14px", color: "#ffffff", stroke: "#000000", strokeThickness: 3, resolution: TEXT_RES })
       .setOrigin(0.5, 1);
-    this.root = scene.add.container(0, 0, [body, this.nose, this.label]).setDepth(DEPTH.actor);
+    const parts: Phaser.GameObjects.GameObject[] = [this.figure, this.label];
+    // ?debug=collide: วงรัศมีตัวที่ใช้ชนจริง (PLAYER.bodyRadius)
+    if (showBody) parts.push(scene.add.circle(0, 0, PLAYER.bodyRadius).setStrokeStyle(2, COLOR.body).setFillStyle(0, 0));
+    this.root = scene.add.container(0, 0, parts).setDepth(DEPTH.actor);
     this.hp = new HpBar(scene, this.root, -30, 40, COLOR.hpPlayer);
   }
 
   setPosition(x: number, y: number): void {
-    this.root.setPosition(x, y).setDepth(DEPTH.actor + y / 10000);
+    this.root.setPosition(x, y).setDepth(depthAt(y));
+  }
+
+  /**
+   * ท่าชั่วคราว: ล้ม = เอียงลงนอนใน FALL_MS แล้วจางครึ่งหนึ่ง · ลุก = เอียงกลับตั้งตรงและชัดขึ้นใน PLAYER.getUpMs
+   * ใช้ elapsedMs จากฉากเลือกท่าอย่างเดียว ไม่จับเวลาเอง จึงตรงกันทุกเครื่อง
+   */
+  setLifePose(pose: LifePose): void {
+    let tilt = 0;
+    let alpha = 1;
+    if (pose.kind === "down") {
+      const k = Math.min(1, pose.elapsedMs / FALL_MS);
+      tilt = (Math.PI / 2) * (1 - (1 - k) * (1 - k));
+      alpha = 1 - 0.5 * k;
+    } else if (pose.kind === "getUp") {
+      const k = Math.min(1, pose.elapsedMs / PLAYER.getUpMs);
+      tilt = (Math.PI / 2) * (1 - k * k);
+      alpha = 0.5 + 0.5 * k;
+    }
+    const key = `${tilt.toFixed(3)}:${alpha.toFixed(3)}`;
+    if (key === this.poseKey) return;
+    this.poseKey = key;
+    this.figure.setRotation(tilt).setAlpha(alpha);
+    this.figure.setY(tilt * 6);
   }
 
   setFacing(angle: number): void {
@@ -105,12 +158,79 @@ class PlaceholderPlayer implements PlayerSprite {
   }
 
   setDisconnected(disconnected: boolean): void {
+    if (disconnected === this.disconnected) return;
+    this.disconnected = disconnected;
     this.root.setAlpha(disconnected ? 0.4 : 1);
   }
 
   destroy(): void {
     this.root.destroy();
   }
+}
+
+/**
+ * ของประกอบ 1 ชิ้นเป็นรูปทรงง่าย ๆ จุดยึดอยู่ที่โคน (x, y) · ความลึกเรียงตามโคนแบบเดียวกับตัวละคร
+ * ไม่ใช่ภาพจริง ภาพจริงของ Codex อยู่ในพื้นแล้ว (layout.paintedInGround)
+ */
+function drawProp(scene: Phaser.Scene, p: PropPlacement): Phaser.GameObjects.Container {
+  const def = PROP_DEFS[p.id];
+  const h = def?.height ?? 60;
+  const kind = p.id.replace(/^temp\./, "");
+  const parts: Phaser.GameObjects.GameObject[] = [];
+  const shadow = (w: number, dy = 0) => parts.push(scene.add.ellipse(0, dy, w, w * 0.34, COLOR.shadow, 0.22));
+  if (kind === "tree") {
+    shadow(84);
+    parts.push(scene.add.rectangle(0, -h * 0.25, 18, h * 0.5, COLOR.trunk).setStrokeStyle(2, COLOR.outline));
+    parts.push(scene.add.circle(0, -h + 66, 66, COLOR.canopy, 0.92).setStrokeStyle(3, COLOR.canopyEdge));
+  } else if (kind === "pine") {
+    shadow(70);
+    parts.push(scene.add.rectangle(0, -14, 14, 28, COLOR.trunk).setStrokeStyle(2, COLOR.outline));
+    parts.push(scene.add.triangle(0, 0, 0, -h, -52, -24, 52, -24, COLOR.pine, 0.95).setOrigin(0, 0).setStrokeStyle(3, COLOR.canopyEdge));
+  } else if (kind === "rock.big" || kind === "rock.small") {
+    const big = kind === "rock.big";
+    shadow(big ? 170 : 74, big ? -4 : 0);
+    parts.push(scene.add.ellipse(0, big ? -40 : -16, big ? 160 : 70, big ? 112 : 48, COLOR.rock).setStrokeStyle(3, COLOR.rockEdge));
+  } else if (kind === "bush") {
+    shadow(120, -4);
+    parts.push(scene.add.ellipse(0, -40, 118, 96, COLOR.bush, 0.95).setStrokeStyle(3, COLOR.canopyEdge));
+  } else if (kind === "post") {
+    parts.push(scene.add.rectangle(0, -h / 2, 12, h, COLOR.wood).setStrokeStyle(2, COLOR.outline));
+  } else if (kind === "sign") {
+    parts.push(scene.add.rectangle(0, -h / 2, 10, h, COLOR.wood).setStrokeStyle(2, COLOR.outline));
+    parts.push(scene.add.rectangle(10, -h + 22, 62, 24, COLOR.wood).setStrokeStyle(2, COLOR.outline));
+  } else if (kind === "water") {
+    parts.push(scene.add.circle(0, 0, 58, COLOR.water, 0.75));
+  } else {
+    parts.push(scene.add.circle(0, -20, 20, COLOR.rock).setStrokeStyle(2, COLOR.outline));
+  }
+  const c = scene.add.container(p.x, p.y, parts).setScale(p.flip ? -1 : 1, 1);
+  // น้ำแบนอยู่ระดับพื้น ไม่บังตัวละคร · ของอื่นเรียงความลึกตามโคน
+  c.setDepth(kind === "water" ? DEPTH.ground + 0.5 : depthAt(p.y));
+  return c;
+}
+
+/** ?debug=collide: เส้นขอบชนทุกชิ้นจากโลกชนจริง (ตัวเดียวกับที่ใช้ทายตำแหน่งและเซิร์ฟเวอร์) + จุดยึด */
+function drawColliders(scene: Phaser.Scene, layout: MapLayout, world: CollisionWorld): Phaser.GameObjects.Graphics {
+  const g = scene.add.graphics().setDepth(DEPTH.damage - 1);
+  g.lineStyle(2, COLOR.collider, 0.95);
+  g.fillStyle(COLOR.collider, 0.12);
+  for (const c of world.circles) {
+    g.fillCircle(c.x, c.y, c.r);
+    g.strokeCircle(c.x, c.y, c.r);
+  }
+  for (const b of world.rects) {
+    g.fillRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
+    g.strokeRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
+  }
+  g.lineStyle(1, 0xffffff, 0.9);
+  for (const p of layout.props) {
+    g.lineBetween(p.x - 5, p.y, p.x + 5, p.y);
+    g.lineBetween(p.x, p.y - 5, p.x, p.y + 5);
+  }
+  // จุดเกิดและวงที่ต้องว่าง
+  g.lineStyle(2, COLOR.body, 0.7);
+  g.strokeCircle(layout.spawn.x, layout.spawn.y, layout.spawn.clearRadius);
+  return g;
 }
 
 class PlaceholderMonster implements MonsterSprite {
@@ -129,7 +249,7 @@ class PlaceholderMonster implements MonsterSprite {
   }
 
   setPosition(x: number, y: number): void {
-    this.root.setPosition(x, y).setDepth(DEPTH.actor + y / 10000);
+    this.root.setPosition(x, y).setDepth(depthAt(y));
   }
 
   setFacing(_angle: number): void {
@@ -279,7 +399,22 @@ class PlaceholderTelegraph implements TelegraphHandle {
 }
 
 export class PlaceholderWorld implements WorldRenderer {
+  private props: Phaser.GameObjects.GameObject[] = [];
+  private showBodies = false;
+
   constructor(private readonly scene: Phaser.Scene) {}
+
+  setMapLayout(layout: MapLayout, opts: { collision: CollisionWorld; showColliders: boolean }): void {
+    for (const o of this.props) o.destroy();
+    this.props = layout.props.map((p) => drawProp(this.scene, p));
+    this.showBodies = opts.showColliders;
+    if (opts.showColliders) this.props.push(drawColliders(this.scene, layout, opts.collision));
+  }
+
+  destroy(): void {
+    for (const o of this.props) o.destroy();
+    this.props = [];
+  }
 
   createGround(width: number, height: number): void {
     const s = this.scene;
@@ -291,7 +426,7 @@ export class PlaceholderWorld implements WorldRenderer {
   }
 
   createPlayer(init: { id: string; isSelf: boolean }): PlayerSprite {
-    return new PlaceholderPlayer(this.scene, init.isSelf);
+    return new PlaceholderPlayer(this.scene, init.isSelf, this.showBodies);
   }
 
   createMonster(_init: { id: string; typeId: string }): MonsterSprite {

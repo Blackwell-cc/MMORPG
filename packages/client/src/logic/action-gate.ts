@@ -47,8 +47,22 @@ export class ActionGate {
   private comboEndsAt = Number.NEGATIVE_INFINITY;
   private skillReadyAt = Number.NEGATIVE_INFINITY;
   private outstanding: { requestId: string; plan: ActionPlan } | null = null;
+  private lockedUntil = Number.NEGATIVE_INFINITY;
 
   constructor(private readonly cfg: ActionGateConfig) {}
+
+  /**
+   * ล้มหรือกำลังลุก: ห้ามส่งคำขอตีจนถึงเวลาเซิร์ฟเวอร์นี้ (+Infinity = จนกว่าจะบอกใหม่, -Infinity = ปลดล็อก)
+   * ไม่มีช่วงส่งล่วงหน้าเหมือนท่าปกติ เพราะเซิร์ฟเวอร์ไม่เก็บคำขอไว้ระหว่างล้มหรือลุก
+   */
+  lockUntil(serverTime: number): void {
+    this.lockedUntil = serverTime;
+  }
+
+  /** ตอนนี้ถูกล็อกเพราะล้มหรือลุกอยู่ */
+  isLocked(arrival: number): boolean {
+    return arrival < this.lockedUntil;
+  }
 
   /** มีคำขอที่ยังรอคำตอบอยู่ */
   get waiting(): boolean {
@@ -73,6 +87,7 @@ export class ActionGate {
    */
   plan(kind: AttackKind, arrival: number): ActionPlan | null {
     if (this.outstanding) return null;
+    if (this.isLocked(arrival)) return null;
     const readyAt = kind === "skill" ? Math.max(this.actionEndsAt, this.skillReadyAt) : this.actionEndsAt;
     if (arrival < readyAt - this.cfg.sendEarlyMs) return null;
     const startAt = Math.max(arrival, readyAt);
@@ -125,5 +140,6 @@ export class ActionGate {
     this.comboEndsAt = Number.NEGATIVE_INFINITY;
     this.skillReadyAt = Number.NEGATIVE_INFINITY;
     this.outstanding = null;
+    this.lockedUntil = Number.NEGATIVE_INFINITY;
   }
 }

@@ -96,3 +96,63 @@ test("speed scale follows the server: slower while attacking, still while dead",
   p.step({ x: 1, y: 0 }, 1_000, 2_000, 0);
   assert.ok(Math.abs(p.x - (100 + 200 * 0.58)) < 1e-9);
 });
+
+// ---------- ของกีดขวาง (กติกาชนเดียวกับเซิร์ฟเวอร์) ----------
+import { MEADOW_01 } from "@upclass/shared/data/maps.ts";
+import { PLAYER } from "@upclass/shared/data/player.ts";
+import { compileCollision, isBlocked, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
+
+const TREE = { x: 600, y: 500, r: 30 };
+const treeWorld: CollisionWorld = { width: 2_000, height: 2_000, circles: [TREE], rects: [] };
+const withWorld = (world: CollisionWorld, radius = PLAYER.bodyRadius) =>
+  new LocalPredictor({
+    speed: 220,
+    bounds: { width: world.width, height: world.height },
+    collision: { world, radius },
+    snapDistance: 150,
+    correctionRate: 8,
+    historyMs: 1_500,
+    deadZone: 1,
+  });
+
+test("walking straight into a tree stops at its edge and never passes through", () => {
+  const p = withWorld(treeWorld);
+  p.reset(400, 500, 0);
+  for (let t = 16; t <= 3_000; t += 16) {
+    p.step({ x: 1, y: 0 }, 16, t);
+    assert.ok(Math.hypot(p.x - TREE.x, p.y - TREE.y) >= TREE.r + PLAYER.bodyRadius - 1e-6, `inside the tree at t=${t}`);
+  }
+  assert.ok(p.x < TREE.x, "still on the near side of the tree");
+  assert.ok(near(p.x, TREE.x - TREE.r - PLAYER.bodyRadius, 0.5), `stopped at the edge (x=${p.x})`);
+});
+
+test("walking into a tree off-centre slides around it instead of sticking", () => {
+  const p = withWorld(treeWorld);
+  p.reset(400, 490, 0);
+  for (let t = 16; t <= 3_000; t += 16) p.step({ x: 1, y: 0 }, 16, t);
+  assert.ok(p.x > TREE.x + TREE.r, `got past the tree (x=${p.x})`);
+  assert.ok(!isBlocked(treeWorld, p.x, p.y, PLAYER.bodyRadius));
+});
+
+test("a big server correction never puts us inside a tree", () => {
+  const p = withWorld(treeWorld);
+  p.reset(400, 500, 0);
+  // เซิร์ฟเวอร์บอกว่าอยู่กลางต้นไม้ (เช่นเซิร์ฟเวอร์รุ่นที่ยังไม่มีกติกาชน) ต่างเกิน snapDistance
+  p.reconcile(TREE.x, TREE.y, 0, 0);
+  assert.ok(!isBlocked(treeWorld, p.x, p.y, PLAYER.bodyRadius), `pushed out to (${p.x}, ${p.y})`);
+});
+
+test("random walking on meadow-01 never ends a frame inside any obstacle", () => {
+  const world = compileCollision(MEADOW_01);
+  const p = withWorld(world);
+  p.reset(MEADOW_01.spawn.x, MEADOW_01.spawn.y, 0);
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648) / 2_147_483_648);
+  let dir = { x: 1, y: 0 };
+  for (let t = 16; t <= 120_000; t += 16) {
+    if (t % 800 === 0) dir = { x: Math.round(rnd() * 2 - 1), y: Math.round(rnd() * 2 - 1) };
+    p.step(dir, 16, t);
+    if (isBlocked(world, p.x, p.y, PLAYER.bodyRadius)) assert.fail(`inside an obstacle at t=${t} (${p.x.toFixed(1)}, ${p.y.toFixed(1)})`);
+    assert.ok(p.x >= 0 && p.y >= 0 && p.x <= world.width && p.y <= world.height);
+  }
+});

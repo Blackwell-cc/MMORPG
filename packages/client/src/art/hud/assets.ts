@@ -1,6 +1,7 @@
 // ไฟล์ภาพ ฟอนต์ และสไตล์ของ HUD ภาพจริง · เจ้าของไฟล์: ลูกทีม ค
 // ใช้ไฟล์ที่หัวหน้าคัดไว้ใน public/art/v62 (ดู manifest.json) ไม่คัดลอกหรือแก้ไฟล์ภาพเอง
 import type Phaser from "phaser";
+import { WORLD_ART } from "../world/assets.ts";
 
 const BASE = `${import.meta.env.BASE_URL}art/v62/`;
 
@@ -9,13 +10,16 @@ export interface HudAsset {
   url: string;
 }
 
+/** ใช้ชื่อภาพเดียวกับตัววาดโลก (WORLD_ART) ภาพที่ซ้ำกันจึงโหลดและอยู่ในการ์ดจอครั้งเดียว */
+const shared = (a: { key: string; file: string }): HudAsset => ({ key: a.key, url: BASE + a.file });
+
 export const HUD_ASSETS = {
   /** ไอคอน HUD 5×5 ของ Codex */
-  icons: { key: "art-hud-icons", url: `${BASE}hud/icons.png` },
+  icons: shared(WORLD_ART.icons),
   /** รูปหน้าตัวละครในวงกลมซ้ายบน (ต้นฉบับ V34 ใช้ idle.png ไฟล์เดียวกัน) */
-  hero: { key: "art-hud-hero", url: `${BASE}warrior/idle.png` },
+  hero: shared(WORLD_ART.idle),
   /** พื้นทุ่งของ V34 ใช้เป็นภาพพื้นมินิแมปชั่วคราว */
-  meadow: { key: "art-hud-meadow", url: `${BASE}hud/meadow.png` },
+  meadow: shared(WORLD_ART.meadow),
 } as const satisfies Record<string, HudAsset>;
 
 const FONT_MEDIUM = `${BASE}fonts/Prompt-Medium.ttf`;
