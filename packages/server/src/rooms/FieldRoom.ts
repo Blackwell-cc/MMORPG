@@ -33,6 +33,7 @@ import {
   topDamagePlayer,
   type AttackRejectReason,
 } from "@upclass/shared/rules/combat.ts";
+import { moveBody, nearestFree, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { angleTo, clamp, distance, isInArea, type Point } from "@upclass/shared/rules/geometry.ts";
 import { applyExpGain } from "@upclass/shared/rules/progression.ts";
 import { randomBetween, type Rng } from "@upclass/shared/rules/random.ts";
@@ -44,6 +45,11 @@ import { checkJoinOptions, parseAttack, parseInput, parsePickup, RequestMemory }
 
 /** ลบของหมดเวลาและซิงก์ของบนพื้นทุกเท่านี้ · ทดลอง */
 const LOOT_SWEEP_MS = 1000;
+/**
+ * เหตุผลปฏิเสธการตีระหว่างท่าลุก (RejectedEvent.reason)
+ * ยังไม่อยู่ใน AttackRejectReason ของ shared/rules/combat.ts เพราะรอบนี้ห้ามแก้ shared · ควรเพิ่มทีหลัง
+ */
+const GETTING_UP = "getting-up";
 
 /** ข้อมูลของผู้เล่น 1 คนที่อยู่ฝั่งเซิร์ฟเวอร์เท่านั้น */
 interface PlayerRuntime {
@@ -92,6 +98,11 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   now = 0;
   rng: Rng = Math.random;
   private cfg: FieldRoomConfig = currentFieldRoomConfig();
+
+  /** ขอบชนของแมพ (สมองมอนใช้ด้วย) */
+  get collision(): CollisionWorld {
+    return this.cfg.collision;
+  }
   private readonly runtimes = new Map<string, PlayerRuntime>();
   private readonly monsterBrains = new Map<string, MonsterBrain>();
   private pendingHits: PendingHit[] = [];
@@ -116,7 +127,9 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     this.state.mapId = FIRST_MAP.id;
     this.state.serverTime = this.now;
     const homes = this.cfg.slimeSpawns ?? layoutSpawns(this.cfg.slimeCount, this.rng);
-    homes.forEach((home, i) => {
+    homes.forEach((spot, i) => {
+      // จุดเกิดที่ตกในต้นไม้ หิน หรือน้ำ เลื่อนไปที่ว่างที่ใกล้ที่สุด เกิดใหม่ก็กลับมาที่จุดนี้
+      const home = nearestFree(this.cfg.collision, spot.x, spot.y, SLIME_LEAF.bodyRadius);
       const brain = new MonsterBrain(`slime-${i + 1}`, SLIME_LEAF, home, this);
       this.monsterBrains.set(brain.id, brain);
       this.state.monsters.set(brain.id, brain.state);
@@ -204,12 +217,12 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     return this.cfg.manualClock ? this.cfg.manualClock.t : Date.now();
   }
 
+  /** จุดเกิดและจุดฟื้นของผู้เล่น: สุ่มรอบจุดเกิด แล้วเลื่อนออกจากของกีดขวางไปที่ว่างที่ใกล้ที่สุด */
   private spawnPoint(): Point {
     const { playerSpawn: s, playerSpawnJitter: j } = this.cfg;
-    return {
-      x: clamp(s.x + randomBetween(this.rng, -j, j), 0, FIRST_MAP.width),
-      y: clamp(s.y + randomBetween(this.rng, -j, j), 0, FIRST_MAP.height),
-    };
+    const x = clamp(s.x + randomBetween(this.rng, -j, j), 0, FIRST_MAP.width);
+    const y = clamp(s.y + randomBetween(this.rng, -j, j), 0, FIRST_MAP.height);
+    return nearestFree(this.cfg.collision, x, y, PLAYER.bodyRadius);
   }
 
   private createRuntime(sessionId: string, progress: PlayerProgress): PlayerRuntime {
@@ -256,6 +269,9 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     st.level = o.level;
     st.exp = o.exp;
     st.expToNext = o.expToNext;
+    // ล้มอยู่หรือกำลังลุก: เปิดหน้าใหม่แล้วต้องเห็นท่าเดิมต่อ ไม่เริ่มนับใหม่
+    st.downAt = o.downAt;
+    st.upAt = o.upAt;
     const pending = old.reconnection;
     this.removeRuntime(old);
     // ปิดที่นั่งรอต่อใหม่ของตัวเก่า ห้องจะเรียก onLeave ของตัวเก่า ซึ่งไม่มีอะไรให้ลบแล้ว
@@ -315,6 +331,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // requestId เดิมไม่ทำซ้ำ ไม่ตอบซ้ำ (ส่งซ้ำเพราะเน็ตไม่ดีแล้วต้องไม่ได้ตีสองครั้ง)
     if (!rt.requests.remember(msg.requestId)) return;
     if (rt.state.hp <= 0) return this.reject(client, msg.requestId, "dead");
+    // เหตุผลใหม่ (ทีม ค ใส่ข้อความไทย): ฟื้นแล้วกำลังเล่นท่าลุก PLAYER.getUpMs
+    if (this.isGettingUp(rt.state)) return this.reject(client, msg.requestId, GETTING_UP);
     if (msg.kind === "skill" && !WARRIOR_SKILLS[msg.skillId ?? WARRIOR_SKILL1.moveId])
       return this.reject(client, msg.requestId, "unknown-skill");
 
@@ -615,11 +633,14 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (p.disconnected) return;
 
     const len = Math.hypot(rt.move.x, rt.move.y);
-    if (len > 0) {
+    // กำลังลุก: ยืนนิ่งจนท่าลุกจบ (ยังจำทิศที่กดค้างไว้ ลุกเสร็จแล้วเดินต่อทันที)
+    if (len > 0 && !this.isGettingUp(p)) {
       const attacking = this.now < rt.actionEndsAt;
       const speed = PLAYER.walkSpeed * (attacking ? PLAYER.attackMoveFactor : 1);
-      p.x = clamp(p.x + (rt.move.x / len) * speed * dt, 0, FIRST_MAP.width);
-      p.y = clamp(p.y + (rt.move.y / len) * speed * dt, 0, FIRST_MAP.height);
+      // ชนต้นไม้ หิน น้ำ แล้วไถลไปตามขอบ และไม่ออกนอกแมพ
+      const next = moveBody(this.cfg.collision, p.x, p.y, (rt.move.x / len) * speed * dt, (rt.move.y / len) * speed * dt, PLAYER.bodyRadius);
+      p.x = next.x;
+      p.y = next.y;
       if (!attacking) p.facing = Math.atan2(rt.move.y, rt.move.x);
     }
 
@@ -633,19 +654,27 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     }
   }
 
+  /** ฟื้นที่จุดเกิดแล้วเล่นท่าลุก: เดินและตียังไม่ได้จนครบ PLAYER.getUpMs (ไม่อมตะ มอนยังตีได้) */
+  private isGettingUp(p: PlayerState): boolean {
+    return p.upAt > 0 && this.now < p.upAt + PLAYER.getUpMs;
+  }
+
   private respawnPlayer(rt: PlayerRuntime) {
     const p = rt.state;
     const at = this.spawnPoint();
     p.x = at.x;
     p.y = at.y;
     p.hp = p.maxHp;
+    p.downAt = 0;
+    p.upAt = this.now;
     rt.respawnAt = 0;
     rt.lastDamagedAt = this.now;
     rt.regenCarry = 0;
   }
 
   private onPlayerKilled(rt: PlayerRuntime) {
-    // วง 1 ตายไม่มีโทษ (ฮันเตอร์ฝึกหัด เลเวล 1–10) ฟื้นที่จุดเกิดหลัง PLAYER.respawnMs
+    // วง 1 ตายไม่มีโทษ (ฮันเตอร์ฝึกหัด เลเวล 1–10) ล้มลง แล้วฟื้นที่จุดเกิดหลัง PLAYER.respawnMs
+    rt.state.downAt = this.now;
     rt.respawnAt = this.now + PLAYER.respawnMs;
     rt.buffered = null;
     rt.comboIndex = null;

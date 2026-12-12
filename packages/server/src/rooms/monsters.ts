@@ -5,6 +5,7 @@ import { FIRST_MAP, type ActionEvent, type AreaShape, type MonsterMode } from "@
 import type { MoveDef } from "@upclass/shared/data/moves.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import type { MonsterAttackStep, MonsterTypeDef } from "@upclass/shared/data/slime.ts";
+import { moveBody, nearestFree, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { angleTo, clamp, distance, type Point } from "@upclass/shared/rules/geometry.ts";
 import { randomBetween, type Rng } from "@upclass/shared/rules/random.ts";
 import { MonsterState, type PlayerState } from "./state.ts";
@@ -15,11 +16,17 @@ const EDGE = 40;
 const CHASE_STOP_FACTOR = 0.6;
 /** ระยะที่นับว่าเดินถึงจุดหมายแล้ว */
 const ARRIVE = 4;
+/** เดินเล่นแล้วเข้าใกล้เป้าได้น้อยกว่าสัดส่วนนี้ของก้าว นับว่าติดอยู่ (ชนของแล้วไถลไม่ไปไหน) */
+const STUCK_PROGRESS = 0.2;
+/** ติดอยู่นานเท่านี้แล้วเลิกเป้าเดินเล่นนั้น ไม่หาทางอ้อม (ยังไม่มี pathfinding) */
+const STUCK_MS = 1200;
 
 /** สิ่งที่สมองมอนต้องใช้จากห้อง */
 export interface MonsterHost {
   readonly now: number;
   readonly rng: Rng;
+  /** ขอบชนของแมพ มอนเดินทะลุต้นไม้ หิน น้ำ ไม่ได้ */
+  readonly collision: CollisionWorld;
   /** ผู้เล่นที่ตีได้: มีชีวิตและไม่ได้หลุด คืน undefined ถ้าไม่ใช่ */
   targetablePlayer(sessionId: string): PlayerState | undefined;
   /** ผู้เล่นที่ตีได้ทั้งหมด [sessionId, state] */
@@ -61,6 +68,8 @@ export class MonsterBrain {
   /** กำลังเดินกลับบ้านหลังไล่ไกลเกิน leashRadius */
   private returning = false;
   private push = { x: 0, y: 0 };
+  /** เวลาที่เดินเล่นแล้วไม่คืบหน้าติดกัน */
+  private stuckMs = 0;
 
   constructor(
     readonly id: string,
@@ -95,6 +104,7 @@ export class MonsterBrain {
     this.wanderTo = null;
     this.returning = false;
     this.push = { x: 0, y: 0 };
+    this.stuckMs = 0;
     this.idleUntil = host.now + randomBetween(host.rng, this.def.idleMinMs, this.def.idleMaxMs);
   }
 
@@ -160,7 +170,7 @@ export class MonsterBrain {
       return;
     }
 
-    this.applyPush(dt);
+    this.applyPush(host, dt);
     if (now < this.recoverUntil) {
       this.setMode("idle");
       return;
@@ -177,7 +187,8 @@ export class MonsterBrain {
         return;
       }
       const stopAt = Math.max(next.triggerRange * CHASE_STOP_FACTOR, this.def.bodyRadius + PLAYER.bodyRadius);
-      if (d > stopAt) this.moveToward(p, Math.min(this.def.chaseSpeed * dt, d - stopAt), d);
+      // ไล่ตรงเข้าหา ชนของแล้วไถลตามขอบ (ไม่มีการหาทางอ้อม)
+      if (d > stopAt) this.moveToward(host, p, Math.min(this.def.chaseSpeed * dt, d - stopAt), d);
       this.wanderTo = null;
       this.setMode("chase");
       return;
@@ -259,40 +270,69 @@ export class MonsterBrain {
 
   private wander(host: MonsterHost, dt: number) {
     const now = host.now;
-    if (!this.wanderTo && distance(this.home, this.state) > this.def.wanderRadius) this.wanderTo = { ...this.home };
+    // ไกลบ้านเกินระยะเดินเล่น: เดินกลับ (ถ้าเพิ่งติดของกลางทาง รอให้หยุดพักครบก่อนลองใหม่)
+    if (!this.wanderTo && now >= this.idleUntil && distance(this.home, this.state) > this.def.wanderRadius) {
+      this.wanderTo = { ...this.home };
+      this.stuckMs = 0;
+    }
     if (this.wanderTo) {
       const d = distance(this.state, this.wanderTo);
       if (d <= ARRIVE) {
-        this.wanderTo = null;
-        this.idleUntil = now + randomBetween(host.rng, this.def.idleMinMs, this.def.idleMaxMs);
-        this.setMode("idle");
+        this.stopWandering(host);
         return;
       }
       this.state.facing = angleTo(this.state, this.wanderTo);
-      this.moveToward(this.wanderTo, this.def.wanderSpeed * dt, d);
+      const step = Math.min(this.def.wanderSpeed * dt, d);
+      const progress = this.moveToward(host, this.wanderTo, step, d);
+      // ชนของแล้วไถลไม่ไปไหน (ติดมุม): เลิกเป้านี้ พักแล้วสุ่มใหม่ ไม่หาทางอ้อม
+      this.stuckMs = progress < step * STUCK_PROGRESS ? this.stuckMs + dt * 1000 : 0;
+      if (this.stuckMs >= STUCK_MS) {
+        this.stopWandering(host);
+        return;
+      }
       this.setMode("wander");
       return;
     }
     if (now >= this.idleUntil) {
       const angle = randomBetween(host.rng, -Math.PI, Math.PI);
       const r = randomBetween(host.rng, 0.3, 1) * this.def.wanderRadius;
-      this.wanderTo = {
-        x: clamp(this.home.x + Math.cos(angle) * r, EDGE, FIRST_MAP.width - EDGE),
-        y: clamp(this.home.y + Math.sin(angle) * r, EDGE, FIRST_MAP.height - EDGE),
-      };
+      const w = host.collision;
+      const x = clamp(this.home.x + Math.cos(angle) * r, EDGE, w.width - EDGE);
+      const y = clamp(this.home.y + Math.sin(angle) * r, EDGE, w.height - EDGE);
+      // จุดที่สุ่มได้ตกในต้นไม้ หิน หรือน้ำ: เลื่อนไปที่ว่างที่ใกล้ที่สุด
+      this.wanderTo = nearestFree(w, x, y, this.def.bodyRadius);
+      this.stuckMs = 0;
     }
     this.setMode("idle");
   }
 
-  private moveToward(to: Point, step: number, d: number) {
-    if (d <= 0) return;
-    const k = Math.min(1, step / d);
-    this.state.x = clamp(this.state.x + (to.x - this.state.x) * k, EDGE, FIRST_MAP.width - EDGE);
-    this.state.y = clamp(this.state.y + (to.y - this.state.y) * k, EDGE, FIRST_MAP.height - EDGE);
+  private stopWandering(host: MonsterHost) {
+    this.wanderTo = null;
+    this.stuckMs = 0;
+    this.idleUntil = host.now + randomBetween(host.rng, this.def.idleMinMs, this.def.idleMaxMs);
+    this.setMode("idle");
   }
 
-  /** แรงดันจากการโดนตี ค่อย ๆ ถอยแบบตัวอย่างของ Codex (ลดลงแบบ exp(-18t)) */
-  private applyPush(dt: number) {
+  /** เดินไปทาง to ไม่เกิน step คืนระยะที่เข้าใกล้ to ได้จริง (ชนของแล้วอาจได้น้อยหรือติดลบ) */
+  private moveToward(host: MonsterHost, to: Point, step: number, d: number): number {
+    if (d <= 0) return 0;
+    const k = Math.min(1, step / d);
+    this.moveBy(host, (to.x - this.state.x) * k, (to.y - this.state.y) * k);
+    return d - distance(this.state, to);
+  }
+
+  /** ขยับตัวแบบชนของกีดขวางแล้วไถลตามขอบ และไม่เข้าใกล้ขอบแมพเกิน EDGE */
+  private moveBy(host: MonsterHost, dx: number, dy: number) {
+    const w = host.collision;
+    const tx = clamp(this.state.x + dx, EDGE, w.width - EDGE);
+    const ty = clamp(this.state.y + dy, EDGE, w.height - EDGE);
+    const p = moveBody(w, this.state.x, this.state.y, tx - this.state.x, ty - this.state.y, this.def.bodyRadius);
+    this.state.x = p.x;
+    this.state.y = p.y;
+  }
+
+  /** แรงดันจากการโดนตี ค่อย ๆ ถอยแบบตัวอย่างของ Codex (ลดลงแบบ exp(-18t)) ถอยชนของแล้วหยุดที่ขอบ */
+  private applyPush(host: MonsterHost, dt: number) {
     if (Math.abs(this.push.x) < 0.05 && Math.abs(this.push.y) < 0.05) {
       this.push.x = 0;
       this.push.y = 0;
@@ -301,8 +341,7 @@ export class MonsterBrain {
     const k = 1 - Math.exp(-18 * dt);
     const sx = this.push.x * k;
     const sy = this.push.y * k;
-    this.state.x = clamp(this.state.x + sx, EDGE, FIRST_MAP.width - EDGE);
-    this.state.y = clamp(this.state.y + sy, EDGE, FIRST_MAP.height - EDGE);
+    this.moveBy(host, sx, sy);
     this.push.x -= sx;
     this.push.y -= sy;
   }
