@@ -32,7 +32,7 @@ import { checkJoinOptions, parseInput } from "../rooms/validate.ts";
 import { getServices } from "../services.ts";
 import { admitToMap } from "../world/entry.ts";
 import { LinkWatcher, placeArrival, readTransferTicket } from "../world/links.ts";
-import { assertNotElsewhere, getPresence } from "../world/presence.ts";
+import { assertNotElsewhere, getPresence, PendingWork, SETTLE_WAIT_MS, waitAtMost } from "../world/presence.ts";
 import { getTransferDesk, type RedeemResult, type TransferDesk } from "../world/transfer-desk.ts";
 import { questSnapshot, recordArrival, sendQuestSnapshot, worldStore } from "../world/world-services.ts";
 import { currentTownRoomConfig, type TownRoomConfig } from "./config.ts";
@@ -75,6 +75,8 @@ export class TownRoom extends Room<{ state: FieldState }> {
   private desk: TransferDesk = getTransferDesk();
   private exits!: LinkWatcher;
   private readonly runtimes = new Map<string, TownRuntime>();
+  /** งานบันทึกภารกิจของผู้เล่นที่ออกไปแล้วแต่ยังไม่เสร็จ (ปิดห้องต้องรอ) */
+  private readonly departing = new PendingWork();
   /** ทดสอบ/ตรวจ: ผลการใช้ตั๋วครั้งล่าสุดของผู้เล่นแต่ละคน (null = เข้ามาโดยไม่มีตั๋ว) */
   readonly lastRedeem = new Map<string, RedeemResult | null>();
 
@@ -166,12 +168,17 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const rt = this.runtimes.get(client.sessionId);
     if (!rt) return;
     this.removeRuntime(rt);
-    // คุยที่ยังบันทึกภารกิจไม่เสร็จ: ห้องถัดไปรอก่อนส่งภารกิจ
-    getPresence().stand(rt.playerId, this.roomId, settleAnswers(rt));
+    // คุยที่ยังบันทึกภารกิจไม่เสร็จ: ห้องถัดไปรอก่อนส่งภารกิจ · ปิดห้องก็รอ
+    getPresence().stand(rt.playerId, this.roomId, this.departing.track(rt.playerId, settleAnswers(rt)));
   }
 
-  override onDispose() {
+  /**
+   * ปิดห้อง (รวมปิดเซิร์ฟเวอร์): รอภารกิจที่กำลังบันทึกของทุกคนก่อน เซิร์ฟเวอร์จึงปิดไฟล์บันทึกหลังงานเสร็จ
+   * ตอนนี้ทุกคนผ่าน onLeave แล้ว (ห้องกำลังปิด Colyseus ไม่รอต่อใหม่) งานทั้งหมดจึงอยู่ใน departing
+   */
+  override async onDispose() {
     getPresence().standRoom(this.roomId);
+    await waitAtMost(this.departing.all(), SETTLE_WAIT_MS, `[TownRoom ${this.roomId}] ปิดห้อง`);
   }
 
   /** ทดสอบเท่านั้น: เดินเวลาทีละ SERVER_TICK_MS เมื่อตั้ง manualClock */
@@ -265,7 +272,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     this.removeRuntime(rt);
     pending?.reject(new Error("moved"));
     client?.leave(CLOSE_CODE_MOVED);
-    await settleAnswers(rt);
+    await this.departing.track(playerId, settleAnswers(rt));
   }
 
   private removeRuntime(rt: TownRuntime) {
