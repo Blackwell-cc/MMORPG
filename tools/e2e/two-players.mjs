@@ -927,9 +927,10 @@ async function walkMarkerCheck(a, b) {
     await a.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
     await sleep(200);
     const here = await predicted(a);
-    const p = snap({ x: here.x, y: here.y - 160 });
+    // ไปทางข้าง (ไม่ใช่ทางเหนือ) ภาพตัวละครสูงจะไม่บังวงในภาพหน้าจอ
+    const p = snap({ x: here.x - 200, y: here.y });
     const t0 = await nowA();
-    await clickWorld(isFree(p) ? p : snap({ x: here.x - 160, y: here.y }));
+    await clickWorld(isFree(p) ? p : snap({ x: here.x + 200, y: here.y }));
     await sleep(110);
     await a.shot("17f-marker-calm");
     await sleep(500);
