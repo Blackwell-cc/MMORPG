@@ -2,7 +2,12 @@
 // ที่มา: codex/visual-team-v71 · coord/visual-handoff-v81.md ข้อ 1 (แบบเดียวกับ tools/sync-visual-v71.mjs)
 // - art/final/npc-lite-v81/idle/      ท่าพัก 8 แผ่น WebP 24 เฟรม 6 × 4 ช่อง (ช่องสูง ~260)  → packages/client/public/art/v81/npc/idle/
 // - art/final/npc-lite-v81/portraits/ ภาพคุย 8 ภาพ WebP 254 × 292 (แสดง 127 × 146)        → packages/client/public/art/v81/npc/portraits/
-// คัดเฉพาะเมื่อ manifest ทั้งสองชุดและทุกคนเป็น "approved" ชุดที่ยังเป็น proposal ปฏิเสธพร้อมบอกเหตุผล ไม่เปลี่ยนสถานะเอง
+// คัดเมื่อ manifest ทั้งสองชุดและทุกคนเป็น "approved" หรือเมื่อเจ้าของอนุมัติแล้วแต่ manifest ของ Codex ยังเป็น proposal
+//   (--owner-approved "<ข้อความอนุมัติ>" ยกเว้นได้เฉพาะสถานะ proposal) ไม่มีทั้งสองอย่าง = ปฏิเสธพร้อมบอกเหตุผล
+//   ไม่เปลี่ยนสถานะเอง ไม่แก้ manifest (คัดไบต์ตรงตามต้นฉบับทุกไฟล์)
+// เขียนบันทึกการคัด SOURCE.json ข้างไฟล์: commit ต้นทาง ข้อความอนุมัติ ขนาดและ sha256 ทุกไฟล์
+//   ตัวเกม (packages/client/src/art/world/npc-lite.ts) ยอมรับ manifest ที่ยังเป็น proposal เฉพาะเมื่อบันทึกนี้บอกว่าเจ้าของอนุมัติ
+//   และ sha256 ของทุกภาพใน manifest ตรงกับที่บันทึก
 // ไม่แตะ public/art/v71/ (ชุดเดิมอยู่ครบไว้ย้อนกลับ: ลบ public/art/v81/ ออก เกมกลับไปใช้ v71 เองทันที)
 // ตรวจก่อนเขียน: ไฟล์มีจริง · ขนาดไบต์และ sha256 ตรง manifest · ขนาดภาพ = ช่อง × คอลัมน์/แถว · ภาพคุย 254 × 292
 //   คนครบคู่ทั้งสองชุด · ชุด V81 ทำจากแผ่น v71 ไฟล์เดียวกับที่เกมมี (sourceSha256 = sha256 ของ public/art/v71/npc/*.png)
@@ -10,6 +15,8 @@
 //
 // ใช้: node tools/sync-visual-v81.mjs                (ใช้ commit ที่ปักไว้ด้านล่าง)
 //      node tools/sync-visual-v81.mjs <commit>       (เมื่อ Codex ส่งรุ่นที่เจ้าของรับแล้ว ต้องตรวจภาพและเทสต์ซ้ำทุกครั้ง)
+//      node tools/sync-visual-v81.mjs --owner-approved "2026-12-13 chat: อนุมัติ V81" [commit]
+//          เจ้าของอนุมัติแล้ว แต่ manifest ของ Codex ยังเป็น proposal: คัดเข้าเกมพร้อมบันทึกข้อความอนุมัติไว้ใน SOURCE.json
 //      node tools/sync-visual-v81.mjs --check [commit]   ตรวจอย่างเดียว ไม่เขียนไฟล์ (บอกว่าคัดได้ไหม)
 //      node tools/sync-visual-v81.mjs --preview <โฟลเดอร์> [commit]
 //          ไว้ลองตอนพัฒนาเท่านั้น: เขียนชุดที่ยังเป็น proposal ลงโฟลเดอร์ทิ้งได้ที่ git ไม่เก็บ (เช่น test-results/npc-lite-v81)
@@ -20,7 +27,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-/** commit ที่อ่านในรอบ 9 (ทั้งสองชุดยังเป็น proposal = เครื่องมือปฏิเสธจนกว่า Codex ส่งรุ่นที่เจ้าของรับ) */
+/** commit ที่อ่านในรอบ 9 · เจ้าของอนุมัติ V81 ในแชต 13 ธ.ค. 2026 แต่ manifest ยังเป็น proposal (คัดด้วย --owner-approved) */
 const PINNED = "e502134452cd1bcc39820ed7a6190d7728af880f";
 const SRC = "art/final/npc-lite-v81/";
 const SETS = [
@@ -35,11 +42,23 @@ const V71_NPC = path.join(root, "packages/client/public/art/v71/npc/");
 
 const args = process.argv.slice(2);
 const CHECK = args.includes("--check");
-const previewAt = args.indexOf("--preview");
-const PREVIEW = previewAt >= 0 ? args[previewAt + 1] : undefined;
-if (previewAt >= 0 && (!PREVIEW || PREVIEW.startsWith("--"))) fail("--preview ต้องตามด้วยโฟลเดอร์");
-// ตัวเลือกที่ไม่ขึ้นต้นด้วย -- คือ commit (ยกเว้นโฟลเดอร์ที่ตามหลัง --preview)
-const COMMIT = args.filter((a, i) => !a.startsWith("--") && !(previewAt >= 0 && i === previewAt + 1))[0] ?? PINNED;
+/** ค่าที่ตามหลังตัวเลือก (ไม่มีตัวเลือก = at -1) */
+function valueOf(flag, what) {
+  const at = args.indexOf(flag);
+  if (at < 0) return { at };
+  const value = args[at + 1];
+  if (value === undefined || value.startsWith("--")) fail(`${flag} ต้องตามด้วย${what}`);
+  return { at, value };
+}
+const preview = valueOf("--preview", "โฟลเดอร์");
+const owner = valueOf("--owner-approved", 'ข้อความอนุมัติของเจ้าของ เช่น "2026-12-13 chat: อนุมัติ V81"');
+const PREVIEW = preview.value;
+const OWNER_NOTE = owner.value?.trim();
+if (owner.at >= 0 && !OWNER_NOTE) fail("--owner-approved ต้องมีข้อความอนุมัติของเจ้าของ");
+if (PREVIEW && OWNER_NOTE) fail("--preview กับ --owner-approved ใช้ด้วยกันไม่ได้");
+// ตัวเลือกที่ไม่ขึ้นต้นด้วย -- คือ commit (ยกเว้นค่าที่ตามหลัง --preview / --owner-approved)
+const valueAt = new Set([preview.at, owner.at].filter((i) => i >= 0).map((i) => i + 1));
+const COMMIT = args.filter((a, i) => !a.startsWith("--") && !valueAt.has(i))[0] ?? PINNED;
 
 const git = (argv, encoding) => execFileSync("git", argv, { cwd: root, encoding, maxBuffer: 1 << 27 });
 const sha256 = (buf) => createHash("sha256").update(buf).digest("hex");
@@ -94,25 +113,30 @@ try {
 const refused = [];
 const sets = [];
 for (const set of SETS) {
+  let raw;
   let manifest;
   try {
-    manifest = JSON.parse(git(["show", `${full}:${set.src}manifest.json`], "utf8"));
+    raw = git(["show", `${full}:${set.src}manifest.json`]);
+    manifest = JSON.parse(raw.toString("utf8"));
   } catch {
     fail(`ไม่มี ${set.src}manifest.json ที่ ${full}`);
   }
-  if (manifest.status !== "approved") refused.push(`${set.src}manifest.json สถานะ "${manifest.status}"`);
+  if (manifest.status !== "approved") refused.push({ status: manifest.status, text: `${set.src}manifest.json สถานะ "${manifest.status}"` });
   const entries = Object.entries(manifest.cast ?? {});
   if (entries.length === 0) fail(`${set.src}manifest.json ไม่มี cast`);
-  for (const [id, e] of entries) if (e.status !== "approved") refused.push(`${set.src}${e.file} (${id}) สถานะ "${e.status}"`);
-  sets.push({ ...set, manifest, entries });
+  for (const [id, e] of entries) if (e.status !== "approved") refused.push({ status: e.status, text: `${set.src}${e.file} (${id}) สถานะ "${e.status}"` });
+  sets.push({ ...set, manifest, raw, entries });
 }
+// เจ้าของอนุมัติ = ยกเว้นได้เฉพาะ proposal (สถานะอื่น เช่น rejected ยังปฏิเสธ)
+const blocking = refused.filter((r) => !(OWNER_NOTE && r.status === "proposal"));
 
-if (refused.length > 0 && !allowProposal && !CHECK) {
+if (blocking.length > 0 && !allowProposal && !CHECK) {
   fail(
     [
-      `ชุด V81 ที่ ${full.slice(0, 7)} ยังไม่อนุมัติ ไม่คัดเข้าเกม (ห้ามเปลี่ยนสถานะเอง รอ Codex ส่งรุ่นที่เจ้าของรับแล้ว):`,
-      ...refused.slice(0, 6).map((r) => `  - ${r}`),
-      refused.length > 6 ? `  - และอีก ${refused.length - 6} รายการ` : "",
+      `ชุด V81 ที่ ${full.slice(0, 7)} ยังไม่อนุมัติ ไม่คัดเข้าเกม (ห้ามเปลี่ยนสถานะเอง):`,
+      ...blocking.slice(0, 6).map((r) => `  - ${r.text}`),
+      blocking.length > 6 ? `  - และอีก ${blocking.length - 6} รายการ` : "",
+      OWNER_NOTE ? "" : 'เจ้าของอนุมัติแล้วแต่ manifest ยังเป็น proposal: --owner-approved "<วันที่ ที่ไหน: ข้อความอนุมัติ>"',
       "ลองตอนพัฒนา: node tools/sync-visual-v81.mjs --preview test-results/npc-lite-v81",
     ]
       .filter(Boolean)
@@ -168,29 +192,30 @@ const summary = `ท่าพัก ${idleSet.entries.length} แผ่น ${byt
 if (CHECK) {
   // ตรวจไฟล์ครบทุกข้อแม้ยังเป็น proposal จะได้รู้ว่าติดแค่สถานะ
   console.log(`ไฟล์ตรวจผ่านทุกข้อ · ${summary} · ${full}`);
-  if (refused.length > 0) console.log(`ยังไม่อนุมัติ ${refused.length} รายการ (เช่น ${refused[0]}) = คัดเข้าเกมไม่ได้`);
+  if (blocking.length > 0) console.log(`ยังไม่อนุมัติ ${blocking.length} รายการ (เช่น ${blocking[0].text}) = คัดเข้าเกมไม่ได้`);
+  else if (refused.length > 0) console.log(`manifest ยังเป็น proposal ${refused.length} รายการ แต่เจ้าของอนุมัติแล้ว (${OWNER_NOTE}) = คัดได้`);
   else console.log("อนุมัติแล้วทั้งหมด = คัดได้");
-  process.exit(refused.length > 0 ? 1 : 0);
+  process.exit(blocking.length > 0 ? 1 : 0);
 }
 
 // ---------- เขียน ----------
+// manifest คัดไบต์ตรงจาก commit ต้นทาง (ไม่จัดรูปใหม่ ไม่แก้สถานะ) ภาพก็เช่นกัน
+const written = [...sets.map((set) => ({ set, file: "manifest.json", buf: set.raw })), ...files];
 rmSync(out, { recursive: true, force: true });
-for (const set of sets) {
-  mkdirSync(path.join(out, set.out), { recursive: true });
-  writeFileSync(path.join(out, set.out, "manifest.json"), JSON.stringify(set.manifest, null, 2) + "\n");
-}
-for (const f of files) writeFileSync(path.join(out, f.set.out, f.file), f.buf);
-writeFileSync(
-  path.join(out, "SOURCE.txt"),
-  [
-    PREVIEW
-      ? `ชุด V81 สำหรับลองตอนพัฒนาเท่านั้น (${refused.length ? "ยังไม่อนุมัติ " : ""}ห้าม commit) คัดด้วย tools/sync-visual-v81.mjs --preview`
-      : "ชุด V81 ที่เจ้าของอนุมัติ คัดด้วย tools/sync-visual-v81.mjs (ห้ามแก้มือ)",
-    `ที่มา: Codex codex/visual-team-v71 ที่ commit ${full}`,
-    `${SRC}idle/ → idle/ · ${SRC}portraits/ → portraits/ · ${summary}`,
-    "ชุด v71 เดิมอยู่ที่ public/art/v71/npc/ (ลบโฟลเดอร์นี้ = เกมกลับไปใช้ v71)",
-    "วิธีใช้: coord/visual-handoff-v81.md บนสาขาเดียวกัน · ฝั่งเกม: packages/client/src/art/world/npc-lite.ts",
-    "",
-  ].join("\n"),
-);
-console.log(`${PREVIEW ? "เขียนชุดลองตอนพัฒนา (ห้าม commit)" : "คัดชุดอนุมัติ"} ไปที่ ${out} · ${summary} · ${full}`);
+for (const set of sets) mkdirSync(path.join(out, set.out), { recursive: true });
+for (const f of written) writeFileSync(path.join(out, f.set.out, f.file), f.buf);
+const record = {
+  set: "npc-lite-v81",
+  tool: "tools/sync-visual-v81.mjs",
+  use: PREVIEW ? "ลองตอนพัฒนาเท่านั้น ห้าม commit" : "ชุดในเกม ห้ามแก้มือ คัดซ้ำด้วยเครื่องมือนี้เท่านั้น",
+  source: { repo: "Blackwell-cc/MMORPG", branch: "codex/visual-team-v71", commit: full, path: SRC },
+  manifestStatus: Object.fromEntries(sets.map((s) => [s.key, s.manifest.status])),
+  // เกมอ่าน approval เฉพาะเมื่อ manifest ยังเป็น proposal: ต้องเป็น by "owner" และ sha256 ทุกภาพตรงกับ files ด้านล่าง
+  approval: PREVIEW ? null : OWNER_NOTE ? { by: "owner", note: OWNER_NOTE } : { by: "manifest", note: 'ทุกสถานะใน manifest เป็น "approved"' },
+  rollback: "ลบ packages/client/public/art/v81/ แล้วเกมกลับไปใช้ public/art/v71/npc/ ทันที (ชุด v71 อยู่ครบ)",
+  spec: "coord/visual-handoff-v81.md บนสาขาเดียวกัน · ฝั่งเกม packages/client/src/art/world/npc-lite.ts",
+  files: written.map((f) => ({ path: `${f.set.out}${f.file}`, bytes: f.buf.length, sha256: sha256(f.buf) })),
+};
+writeFileSync(path.join(out, "SOURCE.json"), JSON.stringify(record, null, 2) + "\n");
+const what = PREVIEW ? "เขียนชุดลองตอนพัฒนา (ห้าม commit)" : OWNER_NOTE ? `คัดชุดที่เจ้าของอนุมัติ (${OWNER_NOTE})` : "คัดชุดอนุมัติ";
+console.log(`${what} ไปที่ ${out} · ${summary} · ${full}`);

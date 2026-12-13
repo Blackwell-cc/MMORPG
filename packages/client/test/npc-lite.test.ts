@@ -1,17 +1,22 @@
 // ชุดคนในหมู่บ้านแบบเบา V81 (art/world/npc-lite.ts) · ลูกทีม ข รอบ 9 (13 ธ.ค. 2026)
-// ตรวจ: อ่าน/ตรวจ manifest · สถานะ (ชุดในเกมต้อง approved) · คณิตช่องและจุดยึด · เลือกชุด/ถอยไป v71 · ทางลัดตอนพัฒนา · วาดภาพคุย
+// ตรวจ: อ่าน/ตรวจ manifest · สถานะ (ชุดในเกมต้อง approved หรือเจ้าของอนุมัติผ่านบันทึกการคัด) · คณิตช่องและจุดยึด
+//       เลือกชุด/ถอยไป v71 · ทางลัดตอนพัฒนา · วาดภาพคุย · ชุดที่คัดเข้าเกมจริงตรวจใน npc-lite-assets.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   fetchJson,
+  hasProposal,
   LITE_PORTRAIT_CELL,
+  LITE_RECORD,
   liteWorldWidth,
   loadNpcLite,
   markLitePortraitForTest,
   overrideOf,
+  ownerApprovalOf,
   pairLite,
   paintLitePortrait,
   parseLiteIdle,
@@ -278,10 +283,94 @@ test("loadNpcLite falls back to v71 (null) when V81 is missing, unapproved, brok
 test("dev override may use a proposal set from a scratch folder; status is reported as proposal", async () => {
   const root = "/@fs/D:/scratch/npc-lite-v81/";
   const f = fakeGet({ [`${root}idle/manifest.json`]: idleManifest("proposal"), [`${root}portraits/manifest.json`]: portraitManifest("proposal") });
-  const lite = await loadNpcLite({ root, allowProposal: true }, f.get);
+  const info = console.info;
+  console.info = () => {};
+  try {
+    const lite = await loadNpcLite({ root, allowProposal: true }, f.get);
+    assert.ok(lite);
+    assert.equal(lite.status, "proposal");
+    assert.equal(lite.ownerApproval, null);
+    assert.equal(lite.idleBase, `${root}idle/`);
+    assert.ok(!f.asked.includes(`${root}${LITE_RECORD}`), "ทางลัดไม่อ่านบันทึกการคัด");
+  } finally {
+    console.info = info;
+  }
+});
+
+// ---------- เจ้าของอนุมัติผ่านบันทึกการคัด (manifest ของ Codex ยังเป็น proposal) ----------
+
+const NOTE = "2026-12-13 chat: อนุมัติ V81";
+const shaOf = (set: string, id: string) => createHash("sha256").update(`${set}/${id}`).digest("hex");
+const signed = (set: "idle" | "portraits", status = "proposal") =>
+  (set === "idle" ? idleManifest : portraitManifest)(status, (id, e) => {
+    e.sha256 = shaOf(set, id);
+  });
+function recordFor(idle: Json, portraits: Json, approval: unknown = { by: "owner", note: NOTE }): Json {
+  const files: Json[] = [];
+  for (const [set, m] of [["idle", idle], ["portraits", portraits]] as const) {
+    for (const e of Object.values(m.cast as Record<string, Json>)) files.push({ path: `${set}/${String(e.file)}`, bytes: 1, sha256: e.sha256 });
+  }
+  return { set: "npc-lite-v81", approval, files };
+}
+async function quietly<T>(run: () => Promise<T>): Promise<T> {
+  const warn = console.warn;
+  console.warn = () => {};
+  try {
+    return await run();
+  } finally {
+    console.warn = warn;
+  }
+}
+
+test("game folder: proposal manifests + owner approval record → V81 is used and reported approved", async () => {
+  const root = "/art/v81/npc/";
+  const idle = signed("idle");
+  const faces = signed("portraits");
+  const f = fakeGet({ [`${root}idle/manifest.json`]: idle, [`${root}portraits/manifest.json`]: faces, [`${root}SOURCE.json`]: recordFor(idle, faces) });
+  const lite = await loadNpcLite({ root, allowProposal: false }, f.get);
   assert.ok(lite);
-  assert.equal(lite.status, "proposal");
-  assert.equal(lite.idleBase, `${root}idle/`);
+  assert.equal(lite.status, "approved");
+  assert.equal(lite.ownerApproval, NOTE);
+  assert.equal(Object.keys(lite.idle).length, 8);
+  assert.deepEqual(f.asked, [`${root}idle/manifest.json`, `${root}portraits/manifest.json`, `${root}SOURCE.json`]);
+});
+
+test("owner approval needs a matching record: missing, preview, unsigned or mismatched records fall back to v71", async () => {
+  const root = "/art/v81/npc/";
+  const I = `${root}idle/manifest.json`;
+  const P = `${root}portraits/manifest.json`;
+  const R = `${root}SOURCE.json`;
+  const idle = signed("idle");
+  const faces = signed("portraits");
+  const load = (files: Record<string, unknown>) => quietly(() => loadNpcLite({ root, allowProposal: false }, fakeGet(files).get));
+  assert.equal(await load({ [I]: idle, [P]: faces }), null, "ไม่มีบันทึก");
+  assert.equal(await load({ [I]: idle, [P]: faces, [R]: recordFor(idle, faces, null) }), null, "บันทึกของชุดลอง (--preview)");
+  assert.equal(await load({ [I]: idle, [P]: faces, [R]: recordFor(idle, faces, { by: "manifest", note: "x" }) }), null, "ไม่ใช่เจ้าของ");
+  assert.equal(await load({ [I]: idle, [P]: faces, [R]: recordFor(idle, faces, { by: "owner", note: "  " }) }), null, "ไม่มีข้อความอนุมัติ");
+  const wrong = recordFor(idle, faces);
+  ((wrong.files as Json[]).find((x) => x.path === "portraits/smith.webp") as Json).sha256 = shaOf("portraits", "other");
+  assert.equal(await load({ [I]: idle, [P]: faces, [R]: wrong }), null, "ภาพไม่ตรงบันทึก");
+  const missing = recordFor(idle, faces);
+  missing.files = (missing.files as Json[]).filter((x) => x.path !== "idle/hunter-idle.webp");
+  assert.equal(await load({ [I]: idle, [P]: faces, [R]: missing }), null, "บันทึกไม่มีบางภาพ");
+  const unsigned = idleManifest("proposal");
+  assert.equal(await load({ [I]: unsigned, [P]: faces, [R]: recordFor(idle, faces) }), null, "manifest ไม่มี sha256");
+  // เจ้าของอนุมัติยกเว้นได้แค่ proposal: สถานะอื่นยังปฏิเสธ
+  const rejected = signed("idle");
+  ((rejected.cast as Record<string, Json>).healer as Json).status = "rejected";
+  assert.equal(await load({ [I]: rejected, [P]: faces, [R]: recordFor(rejected, faces) }), null, "สถานะ rejected");
+});
+
+test("ownerApprovalOf / hasProposal on their own", () => {
+  const idle = signed("idle");
+  const faces = signed("portraits");
+  assert.deepEqual(ownerApprovalOf(recordFor(idle, faces), { idle, portraits: faces }), { ok: true, note: NOTE });
+  assert.equal(ownerApprovalOf(undefined, { idle, portraits: faces }).ok, false);
+  assert.equal(ownerApprovalOf({ approval: { by: "owner", note: NOTE } }, { idle, portraits: faces }).ok, false, "ไม่มี files");
+  assert.equal(hasProposal(idleManifest()), false);
+  assert.equal(hasProposal(idleManifest("proposal")), true);
+  assert.equal(hasProposal(idleManifest("approved", (id, e) => id === "smith" && (e.status = "proposal"))), true, "บางคนยังเป็นข้อเสนอ");
+  assert.equal(hasProposal(undefined), false);
 });
 
 test("overrideOf: dev only, same-origin paths only, query beats env, off forces v71", () => {

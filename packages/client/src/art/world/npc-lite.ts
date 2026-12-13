@@ -7,7 +7,9 @@
 //   ห้ามตัดจากแผ่นย่อ (stillRect / portraitPlacement ใช้ขอบของแผ่น v71 เท่านั้น)
 // - ใช้ V81 เมื่อ manifest ท่าพักและภาพคุยอ่านได้ ผ่านการตรวจ และมีคนครบคู่กันเท่านั้น ไม่งั้นใช้ชุด v71 เดิมทั้งหมด (ไม่ผสม)
 //   ตอนใช้ V81 ไม่โหลดแผ่น PNG v71 เลย (ทั้งท่าพักและภาพคุย)
-// - ชุดในเกม (public/art/v81/npc/) ต้อง "approved" ทั้ง manifest และทุกคน · tools/sync-visual-v81.mjs คัดเฉพาะชุดที่อนุมัติ
+// - ชุดในเกม (public/art/v81/npc/) ใช้ได้เมื่อ manifest และทุกคนเป็น "approved" หรือเมื่อบันทึกการคัด SOURCE.json บอกว่า
+//   เจ้าของอนุมัติแล้ว และ sha256 ของทุกภาพใน manifest ตรงกับที่บันทึก (manifest ของ Codex ยังเป็น proposal ได้ เราไม่แก้สถานะเอง)
+//   tools/sync-visual-v81.mjs คัดเฉพาะชุดที่อนุมัติและเขียนบันทึกนี้ · เจ้าของอนุมัติ V81 ในแชต 13 ธ.ค. 2026
 // - ทางลัดตอนพัฒนาเท่านั้น (vite dev · import.meta.env.DEV): ชี้ไปโฟลเดอร์ที่มี idle/ และ portraits/ ของชุดที่ยังเป็นข้อเสนอได้
 //     VITE_NPC_LITE=/@fs/D:/…/npc-lite-v81/ npx vite      หรือ   ?npclite=/@fs/D:/…/npc-lite-v81/
 //   ?npclite=off = ใช้ v71 (ไว้เทียบก่อน/หลังในเซิร์ฟเวอร์เดียวกัน) · build จริงไม่อ่านค่าเหล่านี้
@@ -39,7 +41,12 @@ export interface NpcLite {
   idle: Record<string, IdleSheet>;
   portraits: Record<string, LitePortrait>;
   status: LiteStatus;
+  /** ข้อความอนุมัติจากบันทึกการคัด (manifest ยังเป็น proposal แต่เจ้าของอนุมัติแล้ว) · อนุมัติใน manifest เอง/ทางลัด = null */
+  ownerApproval: string | null;
 }
+
+/** บันทึกการคัดเข้าเกมที่ tools/sync-visual-v81.mjs เขียนไว้ข้าง idle/ และ portraits/ */
+export const LITE_RECORD = "SOURCE.json";
 
 /** ที่มาของชุด V81: โฟลเดอร์ + ยอมรับข้อเสนอไหม (เฉพาะทางลัดตอนพัฒนา) · null = บังคับใช้ v71 */
 export interface LiteSource {
@@ -139,6 +146,41 @@ export function parseLitePortraits(json: unknown, allowProposal = false): Parsed
   return { ok: true, value: out, status: head.status };
 }
 
+/** manifest นี้ยังมีสถานะ proposal (ทั้งชุดหรือบางคน) */
+export function hasProposal(json: unknown): boolean {
+  if (!isObj(json)) return false;
+  if (json.status === "proposal") return true;
+  return isObj(json.cast) && Object.values(json.cast).some((e) => isObj(e) && e.status === "proposal");
+}
+
+/**
+ * บันทึกการคัดบอกว่าเจ้าของอนุมัติชุดนี้ไหม: approval.by = "owner" มีข้อความ และทุกภาพใน manifest ทั้งสองชุด
+ * มีใน files ของบันทึกด้วย sha256 เดียวกับ manifest (กันบันทึกเก่าหรือของชุดอื่นมาปลดสถานะของชุดใหม่)
+ */
+export function ownerApprovalOf(
+  record: unknown,
+  manifests: Record<"idle" | "portraits", unknown>,
+): { ok: true; note: string } | { ok: false; reason: string } {
+  if (!isObj(record)) return { ok: false, reason: `ไม่มีบันทึกการคัด ${LITE_RECORD}` };
+  const a = record.approval;
+  if (!isObj(a) || a.by !== "owner" || typeof a.note !== "string" || !a.note.trim()) {
+    return { ok: false, reason: "บันทึกการคัดไม่มีการอนุมัติของเจ้าของ" };
+  }
+  if (!Array.isArray(record.files)) return { ok: false, reason: "บันทึกการคัดไม่มีรายการไฟล์" };
+  const recorded = new Map<string, unknown>();
+  for (const f of record.files) if (isObj(f) && typeof f.path === "string") recorded.set(f.path, f.sha256);
+  for (const [set, json] of Object.entries(manifests)) {
+    if (!isObj(json) || !isObj(json.cast)) return { ok: false, reason: `${set}: ไม่มี cast` };
+    for (const [id, e] of Object.entries(json.cast)) {
+      const file = isObj(e) ? e.file : undefined;
+      const sha = isObj(e) ? e.sha256 : undefined;
+      if (typeof file !== "string" || typeof sha !== "string") return { ok: false, reason: `${set} ${id}: manifest ไม่มี sha256` };
+      if (recorded.get(`${set}/${file}`) !== sha) return { ok: false, reason: `${set}/${file} ไม่ตรงกับบันทึกการคัด` };
+    }
+  }
+  return { ok: true, note: a.note.trim() };
+}
+
 /** ท่าพักกับภาพคุยต้องมีคนชุดเดียวกัน (ไม่งั้นบางคนจะไม่มีภาพคุย หรือต้องตัดจากแผ่นย่อ) */
 export function pairLite(
   idle: Record<string, IdleSheet>,
@@ -190,8 +232,8 @@ export async function fetchJson(url: string): Promise<unknown> {
 }
 
 /**
- * เตรียมชุด V81: manifest ท่าพักก่อน (ไม่มี = จบ ไม่ขอภาพคุย) แล้วภาพคุย · ไม่ผ่านข้อไหน = null (ใช้ v71)
- * ไม่โหลดภาพใด ๆ ที่นี่ (ภาพโหลดตามคิวของ map-art เมื่ออยู่ในกล้อง)
+ * เตรียมชุด V81: manifest ท่าพักก่อน (ไม่มี = จบ ไม่ขอภาพคุย) แล้วภาพคุย แล้วบันทึกการคัด (เฉพาะเมื่อ manifest ยังเป็น proposal)
+ * ไม่ผ่านข้อไหน = null (ใช้ v71) · ไม่โหลดภาพใด ๆ ที่นี่ (ภาพโหลดตามคิวของ map-art เมื่ออยู่ในกล้อง)
  */
 export async function loadNpcLite(source: LiteSource | null = liteSource(), get: (url: string) => Promise<unknown> = fetchJson): Promise<NpcLite | null> {
   if (!source) return null;
@@ -199,12 +241,25 @@ export async function loadNpcLite(source: LiteSource | null = liteSource(), get:
   const portraitBase = `${source.root}portraits/`;
   const idleJson = await get(`${idleBase}manifest.json`);
   if (idleJson === undefined) return null;
-  const idle = parseLiteIdle(idleJson, source.allowProposal);
+  const facesJson = await get(`${portraitBase}manifest.json`);
+  let allowProposal = source.allowProposal;
+  let ownerApproval: string | null = null;
+  if (!allowProposal && (hasProposal(idleJson) || hasProposal(facesJson))) {
+    // manifest ของ Codex ยังเป็นข้อเสนอ: ใช้ได้เมื่อบันทึกการคัดบอกว่าเจ้าของอนุมัติ และภาพตรงกับที่บันทึก
+    const approved = ownerApprovalOf(await get(`${source.root}${LITE_RECORD}`), { idle: idleJson, portraits: facesJson });
+    if (!approved.ok) {
+      console.warn("[npc-lite] ชุด V81 ยังเป็นข้อเสนอ ใช้ v71:", approved.reason);
+      return null;
+    }
+    allowProposal = true;
+    ownerApproval = approved.note;
+  }
+  const idle = parseLiteIdle(idleJson, allowProposal);
   if (!idle.ok) {
     console.warn("[npc-lite] ไม่ใช้ท่าพัก V81 ใช้ v71:", idle.reason);
     return null;
   }
-  const faces = parseLitePortraits(await get(`${portraitBase}manifest.json`), source.allowProposal);
+  const faces = parseLitePortraits(facesJson, allowProposal);
   if (!faces.ok) {
     console.warn("[npc-lite] ไม่ใช้ V81 (ภาพคุย) ใช้ v71:", faces.reason);
     return null;
@@ -214,9 +269,9 @@ export async function loadNpcLite(source: LiteSource | null = liteSource(), get:
     console.warn("[npc-lite] ไม่ใช้ V81 ใช้ v71:", paired.reason);
     return null;
   }
-  const status: LiteStatus = idle.status === "approved" && faces.status === "approved" ? "approved" : "proposal";
+  const status: LiteStatus = ownerApproval !== null || (idle.status === "approved" && faces.status === "approved") ? "approved" : "proposal";
   if (status === "proposal") console.info("[npc-lite] ใช้ชุด V81 ที่ยังเป็นข้อเสนอผ่านทางลัดตอนพัฒนา:", source.root);
-  return { idleBase, portraitBase, idle: idle.value, portraits: faces.value, status };
+  return { idleBase, portraitBase, idle: idle.value, portraits: faces.value, status, ownerApproval };
 }
 
 // ---------- ภาพคุย ----------

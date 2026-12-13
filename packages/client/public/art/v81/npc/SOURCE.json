@@ -1,0 +1,113 @@
+{
+  "set": "npc-lite-v81",
+  "tool": "tools/sync-visual-v81.mjs",
+  "use": "ชุดในเกม ห้ามแก้มือ คัดซ้ำด้วยเครื่องมือนี้เท่านั้น",
+  "source": {
+    "repo": "Blackwell-cc/MMORPG",
+    "branch": "codex/visual-team-v71",
+    "commit": "e502134452cd1bcc39820ed7a6190d7728af880f",
+    "path": "art/final/npc-lite-v81/"
+  },
+  "manifestStatus": {
+    "idle": "proposal",
+    "portraits": "proposal"
+  },
+  "approval": {
+    "by": "owner",
+    "note": "2026-12-13 chat: อนุมัติ V81"
+  },
+  "rollback": "ลบ packages/client/public/art/v81/ แล้วเกมกลับไปใช้ public/art/v71/npc/ ทันที (ชุด v71 อยู่ครบ)",
+  "spec": "coord/visual-handoff-v81.md บนสาขาเดียวกัน · ฝั่งเกม packages/client/src/art/world/npc-lite.ts",
+  "files": [
+    {
+      "path": "idle/manifest.json",
+      "bytes": 15026,
+      "sha256": "59881cd70ba793bb5a9cf555e30028915d190e983fd982fa07616a925184644e"
+    },
+    {
+      "path": "portraits/manifest.json",
+      "bytes": 8875,
+      "sha256": "1744feb4771b5cd8984ef9f80ce315b8d77fb4d01db55fd449f86054f1f3f53e"
+    },
+    {
+      "path": "idle/guild-clerk-idle.webp",
+      "bytes": 397294,
+      "sha256": "356aecd9b94c9d7da74d5e3554c18a79ec7ef586a97a3a4eb4bac51abb50e261"
+    },
+    {
+      "path": "idle/smith-idle.webp",
+      "bytes": 392610,
+      "sha256": "98b1a9ed9a6ed4db035a44143a521dbf6a7c00efbfa0f9e4e7035d4cde99f7d4"
+    },
+    {
+      "path": "idle/potion-seller-idle.webp",
+      "bytes": 396190,
+      "sha256": "960f04e2d03a5d43329a9b9916a261a67aa22b25dc3de38dc98044a11f73db3b"
+    },
+    {
+      "path": "idle/gate-guard-idle.webp",
+      "bytes": 390664,
+      "sha256": "18b0cc5c7cb08dc7bac3ed5e59dcf2a201c850ba9684b968f2b8fadebeaacd8a"
+    },
+    {
+      "path": "idle/healer-idle.webp",
+      "bytes": 397000,
+      "sha256": "abb09615475407c09bb8194c9f09eb06f20df2073bfe5917b66d7d2c71024a0e"
+    },
+    {
+      "path": "idle/merchant-idle.webp",
+      "bytes": 395380,
+      "sha256": "a099372c1e01e1c1c895ccf73b5630c7d31476e8c265eb8172589258b5aa0778"
+    },
+    {
+      "path": "idle/traveler-idle.webp",
+      "bytes": 390488,
+      "sha256": "f474fcd2ced5c252f9bfc0f53b429a1e9ee622cba338d041bb79e6aa32aac680"
+    },
+    {
+      "path": "idle/hunter-idle.webp",
+      "bytes": 397508,
+      "sha256": "f66d73dd4964204f8ba2fd68bef629d36cc4e6dd26d32c2c3930f502ecbf217e"
+    },
+    {
+      "path": "portraits/guild-clerk.webp",
+      "bytes": 44990,
+      "sha256": "2fdaabbe7471938c8d9073c0f0d7dc318d33cd974c3d6f825b15ee6f1de457fe"
+    },
+    {
+      "path": "portraits/smith.webp",
+      "bytes": 43600,
+      "sha256": "2dce0b369ef6b5bc443d5cead2d4fbb5687b3ca049e41cc4a2308dd90528d206"
+    },
+    {
+      "path": "portraits/potion-seller.webp",
+      "bytes": 46522,
+      "sha256": "6ff75ce4e924b6bbec3ca8b40905c50bfc054deb5b942fdcfca525ee52c5b0a5"
+    },
+    {
+      "path": "portraits/gate-guard.webp",
+      "bytes": 42840,
+      "sha256": "a2613a8dba4f0fdeaecbd5acfbb5bd6eeaa58fc918a1c803dfd7ffda6706736b"
+    },
+    {
+      "path": "portraits/healer.webp",
+      "bytes": 47614,
+      "sha256": "4a0eb8fa9c705410f26892e18220abc2808ea29e581191d35ecd45c609d19cf3"
+    },
+    {
+      "path": "portraits/merchant.webp",
+      "bytes": 45728,
+      "sha256": "c6797ce72dc64b8cced669d79d2d15fbd6b164d93bfdc6be0178ad01efd0d40e"
+    },
+    {
+      "path": "portraits/traveler.webp",
+      "bytes": 43758,
+      "sha256": "b42613fcab1b81216e39213d71695157dc240b4d5605d624e49e3419597b637a"
+    },
+    {
+      "path": "portraits/hunter.webp",
+      "bytes": 47772,
+      "sha256": "16b5398af0ba3809fbaf620d4af11dc10c0489299990a7660aa86491f4ccf83b"
+    }
+  ]
+}
