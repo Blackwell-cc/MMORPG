@@ -1539,12 +1539,16 @@ export class FieldScene extends Phaser.Scene {
   /** กด Shift: ส่งคำขอพุ่งและเริ่มทายการพุ่งทันที · ติดคูลดาวน์ = ไม่ทำอะไร (HUD บอกเวลาเอง) */
   private tryDash(walk: Vec2, now: number, pose: LifePose): void {
     const block = this.dashBlock(now, pose);
-    const from = this.selfPos();
     if (block) {
       if (block === "unsupported") this.hud.notice(TH.dash.unsupported, "info");
       this.noteDash({ at: now, sent: false, block });
       return;
     }
+    // (ลูกทีม ก รอบ 19) ยืนนิ่งอยู่: เริ่มทายการพุ่งจากจุดเดียวกับเซิร์ฟเวอร์ (ส่วนต่างเล็กกว่า deadZone
+    // ทำให้พุ่งชนมุมริมน้ำแล้วไถลคนละทาง จบห่างกัน 25 px แล้วตัวไหลไปหาที่เซิร์ฟเวอร์หลังพุ่ง · e2e 15c)
+    const mine = this.link.state?.players.get(this.link.sessionId);
+    if (mine) this.predictor.settleTo(mine.x, mine.y, now);
+    const from = this.selfPos();
     const dir = dashDirection(walk, this.selfFacing);
     // ช่วงไม่เทียบตำแหน่งหลังพุ่ง ยาวอย่างน้อยเท่าที่ใช้เทียบย้อนจริง (ไม่งั้นสถานะหลังพุ่งไปเทียบกับช่วงที่ยังพุ่งอยู่)
     const holdLagMs = Math.max(this.link.rttMs() + SERVER_TICK_MS, this.serverDelay.window(this.game.loop.delta).lagMs);
