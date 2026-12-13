@@ -7,6 +7,7 @@ test("GPU warm-up without a page skips quietly, never throws, and runs only once
   assert.doesNotThrow(() => warmGpuShaders());
   assert.equal(gpuWarmStat.skipped, "no-dom");
   assert.equal(gpuWarmStat.gradientMs, -1);
+  assert.equal(gpuWarmStat.gradientReadyMs, -1);
   assert.equal(gpuWarmStat.transferShown, false);
   gpuWarmStat.skipped = "";
   warmGpuShaders();

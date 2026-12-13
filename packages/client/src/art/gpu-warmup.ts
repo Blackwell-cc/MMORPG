@@ -10,7 +10,8 @@
 // ?gpuwarm=0 = ไม่เตรียม (ไว้วัดเทียบ)
 
 /** ผลการเตรียม (อ่านผ่าน __upclassGpuWarm ตอนพัฒนา) */
-export const gpuWarmStat = { gradientMs: -1, transferShown: false, skipped: "" };
+/** gradientMs = เวลาบนเธรดหลัก · gradientReadyMs = เวลาจนการ์ดจอวาดเสร็จ (ไม่ได้รอบนเธรดหลัก) */
+export const gpuWarmStat = { gradientMs: -1, gradientReadyMs: -1, transferShown: false, skipped: "" };
 
 let started = false;
 
@@ -44,7 +45,8 @@ export function warmGpuShaders(ensurePanelStyle?: () => void): void {
 
 /**
  * รูปนูน (roundRect) เติม gradient เส้นตรงใต้ globalAlpha < 1 บนแคนวาสที่ไม่แสดง
- * อ่านพิกเซล 1 จุดเพื่อบังคับให้การ์ดจอวาดจริงตอนนี้ (แคนวาสต้องใหญ่พอให้ Chrome ใช้การ์ดจอ: 512 × 512)
+ * createImageBitmap(แคนวาส) ส่งงานวาดไปการ์ดจอทันทีโดยเธรดหลักไม่ต้องรอ (shader ครั้งแรก 200–700 ms ไปค้างที่การ์ดจอระหว่างโหลดแทน)
+ * ไม่มี createImageBitmap = อ่านพิกเซล 1 จุด (รอบนเธรดหลัก) · แคนวาสต้องใหญ่พอให้ Chrome ใช้การ์ดจอ: 512 × 512
  */
 function warmGradientUnderAlpha(): void {
   const t0 = performance.now();
@@ -61,8 +63,19 @@ function warmGradientUnderAlpha(): void {
   c.roundRect(8, 8, 64, 64, 13);
   c.fillStyle = g;
   c.fill();
-  c.getImageData(0, 0, 1, 1);
-  gpuWarmStat.gradientMs = Math.round((performance.now() - t0) * 10) / 10;
+  const ms = () => Math.round((performance.now() - t0) * 10) / 10;
+  if (typeof createImageBitmap === "function") {
+    createImageBitmap(cv).then(
+      (bitmap) => {
+        bitmap.close();
+        gpuWarmStat.gradientReadyMs = ms();
+      },
+      () => c.getImageData(0, 0, 1, 1),
+    );
+  } else {
+    c.getImageData(0, 0, 1, 1);
+  }
+  gpuWarmStat.gradientMs = ms();
 }
 
 /** กล่องเล็กใช้คลาสจริงของจอเปลี่ยนแมพ (แก้ CSS ที่นั่นแล้วที่นี่ตามเอง) ทึบ 1% แสดง 0.5 วินาที */
