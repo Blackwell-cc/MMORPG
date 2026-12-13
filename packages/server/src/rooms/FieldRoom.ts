@@ -15,6 +15,7 @@ import {
   type AreaShape,
   type AttackMessage,
   type HitEvent,
+  type EquipResult,
   type InventorySnapshot,
   type PickupResult,
   type PlayerProgress,
@@ -45,6 +46,8 @@ import { isBlocked, nearestFree, type CollisionWorld } from "@upclass/shared/rul
 import { angleTo, clamp, distance, isInArea, type Point } from "@upclass/shared/rules/geometry.ts";
 import { applyExpGain } from "@upclass/shared/rules/progression.ts";
 import { randomBetween, type Rng } from "@upclass/shared/rules/random.ts";
+import type { EquipDecision } from "../items/equipment-service.ts";
+import { inventorySnapshot } from "../items/inventory-snapshot.ts";
 import type { ItemService } from "../items/item-service.ts";
 import { getServices } from "../services.ts";
 import { isRequestId } from "../shop/shop-service.ts";
@@ -97,6 +100,8 @@ interface PlayerRuntime {
   itemReadyAt: Map<string, number>;
   /** (ร้านยา) งานใช้ของต่อ requestId (ไม่เกิน USE_MEMORY) */
   itemUses: Map<string, Promise<UseDecision>>;
+  /** (อุปกรณ์ขั้น B) งานสวม/ถอดต่อ requestId (equip และ unequip ใช้ชุดเดียว ไม่เกิน USE_MEMORY) */
+  equips: Map<string, Promise<EquipDecision>>;
 }
 
 /** จังหวะโดนของผู้เล่นที่รอถึงเวลา */
@@ -150,6 +155,9 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     [C2S.pickup]: (client: Client, msg: unknown) => this.handlePickup(client, msg),
     [C2S.dash]: (client: Client, msg: unknown) => this.handleDash(client, msg),
     [C2S.useItem]: (client: Client, msg: unknown) => this.handleUseItem(client, msg),
+    // (อุปกรณ์ขั้น B) สวม/ถอดในทุ่งได้ · ล้มอยู่ = dead
+    [C2S.equip]: (client: Client, msg: unknown) => this.handleEquip(client, msg, "equip"),
+    [C2S.unequip]: (client: Client, msg: unknown) => this.handleEquip(client, msg, "unequip"),
     // (ร้านยา) ทุ่งไม่มีร้าน · มีตัวรับไว้ตอบปฏิเสธ (ห้องที่ไม่มีตัวรับข้อความจะตัดการเชื่อมต่อ)
     [C2S.buy]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "not-here"),
     [C2S.buyCart]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "not-here"),
@@ -336,6 +344,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       dash: new DashMotor(this.cfg.dash),
       itemReadyAt: new Map(),
       itemUses: new Map(),
+      equips: new Map(),
     };
   }
 
@@ -380,8 +389,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
   private async sendInventory(client: Client, playerId: string) {
     try {
-      const stacks = await getServices().save.getInventory(playerId);
-      client.send(S2C.inventory, { stacks } satisfies InventorySnapshot);
+      client.send(S2C.inventory, await inventorySnapshot(getServices(), playerId));
     } catch (err) {
       console.error("[FieldRoom] อ่านกระเป๋าไม่สำเร็จ", err);
     }
@@ -512,11 +520,49 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     }
     try {
       const decision = await job;
-      const stacks = await getServices().save.getInventory(rt.playerId);
-      client.send(S2C.useItemResult, { ...decision, inventory: { stacks } } satisfies UseItemResult);
-      if (decision.ok) client.send(S2C.inventory, { stacks } satisfies InventorySnapshot);
+      const inventory = await inventorySnapshot(getServices(), rt.playerId);
+      client.send(S2C.useItemResult, { ...decision, inventory } satisfies UseItemResult);
+      if (decision.ok) client.send(S2C.inventory, inventory);
     } catch (err) {
       console.error("[FieldRoom] ใช้ของไม่สำเร็จ (ระบบบันทึก)", err);
+      this.reject(client, requestId, "save-error");
+    }
+  }
+
+  /**
+   * (อุปกรณ์ขั้น B) C2S.equip / C2S.unequip: requestId ผิดรูป = bad-request · ไม่มีบริการ = item-unavailable · คำขอใหม่ตอนถือตั๋ว = transferring
+   * ล้มอยู่ = dead (บริการตรวจหลังหาผลเดิม) · requestId เดิมระหว่างทำหรือหลังเสร็จ = ผลเดิม · บันทึกพัง = save-error
+   * งานจดใน pickupWork: ย้ายแมพแล้วห้องถัดไปรอให้เสร็จก่อนโหลดกระเป๋า
+   */
+  private async handleEquip(client: Client, raw: unknown, kind: "equip" | "unequip") {
+    const rt = this.runtimes.get(client.sessionId);
+    if (!rt) return;
+    const body = typeof raw === "object" && raw !== null ? (raw as { requestId?: unknown; stackId?: unknown; slot?: unknown }) : {};
+    const requestId = body.requestId;
+    if (!isRequestId(requestId)) return this.reject(client, requestIdOf(raw), "bad-request");
+    const equipment = getServices().equipment;
+    if (!equipment) return this.reject(client, requestId, "item-unavailable");
+    let job = rt.equips.get(requestId);
+    if (!job) {
+      if (this.exits.isFrozen(rt.playerId, this.readClock())) return this.reject(client, requestId, REJECT_TRANSFERRING);
+      const fresh = this.pickupWork.track(
+        rt.playerId,
+        equipment.answer({ requestId, playerId: rt.playerId, kind, stackId: body.stackId, slot: body.slot, level: rt.state.level, dead: rt.state.hp <= 0 }),
+      );
+      job = fresh;
+      rt.equips.set(requestId, fresh);
+      if (rt.equips.size > USE_MEMORY) rt.equips.delete(rt.equips.keys().next().value!);
+      fresh.catch(() => {
+        if (rt.equips.get(requestId) === fresh) rt.equips.delete(requestId);
+      });
+    }
+    try {
+      const decision = await job;
+      const inventory = await inventorySnapshot(getServices(), rt.playerId);
+      client.send(S2C.equipResult, { ...decision, inventory } satisfies EquipResult);
+      if (decision.ok) client.send(S2C.inventory, inventory);
+    } catch (err) {
+      console.error("[FieldRoom] สวม/ถอดไม่สำเร็จ (ระบบบันทึก)", err);
       this.reject(client, requestId, "save-error");
     }
   }

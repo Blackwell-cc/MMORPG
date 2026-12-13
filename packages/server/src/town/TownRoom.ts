@@ -20,6 +20,7 @@ import {
   SERVER_TICK_MS,
   type InteractionEvent,
   type InteractMessage,
+  type EquipResult,
   type InventorySnapshot,
   type PlayerProgress,
   type QuestEvent,
@@ -57,6 +58,8 @@ import { getTransferDesk, type RedeemResult, type TransferDesk } from "../world/
 import { questSnapshot, recordArrival, sendQuestSnapshot, worldStore } from "../world/world-services.ts";
 import { currentTownRoomConfig, type TownRoomConfig } from "./config.ts";
 import { parseInteract, requestIdOf } from "./validate.ts";
+import type { EquipDecision } from "../items/equipment-service.ts";
+import { inventorySnapshot } from "../items/inventory-snapshot.ts";
 import { isRequestId, type ShopService } from "../shop/shop-service.ts";
 import type { BuybackRecord, BuyCartRecord, BuyRecord, CartSaleRecord, SaleRecord } from "../persistence/types.ts";
 import type { ItemService } from "../items/item-service.ts";
@@ -103,6 +106,8 @@ interface TownRuntime {
   buys: Map<string, Promise<BuyDecision>>;
   /** (ร้านยารอบ 2) ผลซื้อทั้งตะกร้าล่าสุดต่อ requestId · กติกาเดียวกับ sales */
   buyCarts: Map<string, Promise<BuyCartDecision>>;
+  /** (อุปกรณ์ขั้น B) ผลสวม/ถอดล่าสุดต่อ requestId (equip และ unequip ใช้ชุดเดียว) · กติกาเดียวกับ sales */
+  equips: Map<string, Promise<EquipDecision>>;
 }
 
 /** ผลการขายที่ตัดสินแล้ว · ตอนตอบเติมกระเป๋าปัจจุบันทุกครั้ง */
@@ -143,6 +148,9 @@ export class TownRoom extends Room<{ state: FieldState }> {
         (c, d, inventory, buyback) => c.send(S2C.buybackResult, { ...d, inventory, buyback } satisfies BuybackResult)),
     [C2S.buy]: (client: Client, msg: unknown) => this.handleBuy(client, msg),
     [C2S.buyCart]: (client: Client, msg: unknown) => this.handleBuyCart(client, msg),
+    // (อุปกรณ์ขั้น B) สวม/ถอดได้ในเมือง (ไม่ต้องอยู่ใกล้ร้าน)
+    [C2S.equip]: (client: Client, msg: unknown) => this.handleEquip(client, msg, "equip"),
+    [C2S.unequip]: (client: Client, msg: unknown) => this.handleEquip(client, msg, "unequip"),
     // เมืองไม่มีการต่อสู้และไม่มีของบนพื้น ตอบปฏิเสธเพื่อให้เครื่องผู้เล่นรู้ ไม่ปล่อยเงียบ
     [C2S.attack]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "no-combat"),
     [C2S.pickup]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "no-combat"),
@@ -290,7 +298,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const at = arrival.at ?? this.spawnPoint();
     st.x = at.x;
     st.y = at.y;
-    return { sessionId, playerId: progress.playerId, state: st, move: { x: 0, y: 0 }, reconnection: null, answers: new Map(), dash: new DashMotor(), sales: new Map(), locks: new Map(), carts: new Map(), buybacks: new Map(), buys: new Map(), buyCarts: new Map() };
+    return { sessionId, playerId: progress.playerId, state: st, move: { x: 0, y: 0 }, reconnection: null, answers: new Map(), dash: new DashMotor(), sales: new Map(), locks: new Map(), carts: new Map(), buybacks: new Map(), buys: new Map(), buyCarts: new Map(), equips: new Map() };
   }
 
   private takeOver(old: TownRuntime, sessionId: string): TownRuntime {
@@ -353,8 +361,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
 
   private async sendInventory(client: Client, playerId: string) {
     try {
-      const stacks = await getServices().save.getInventory(playerId);
-      client.send(S2C.inventory, { stacks } satisfies InventorySnapshot);
+      client.send(S2C.inventory, await inventorySnapshot(getServices(), playerId));
     } catch (err) {
       console.error("[TownRoom] อ่านกระเป๋าไม่สำเร็จ", err);
     }
@@ -604,6 +611,41 @@ export class TownRoom extends Room<{ state: FieldState }> {
     return "bought" in outcome ? done(outcome) : fail(outcome.reason, outcome.itemTypeId);
   }
 
+  /**
+   * (อุปกรณ์ขั้น B) C2S.equip / C2S.unequip: requestId ผิดรูป = bad-request · ไม่มีบริการ = item-unavailable · คำขอใหม่ตอนถือตั๋ว = transferring
+   * requestId เดิมระหว่างทำหรือหลังเสร็จ = ผลเดิม · ตอบ S2C.equipResult พร้อมกระเป๋าและของที่สวม แล้วส่ง S2C.inventory เมื่อสำเร็จ
+   * บันทึกพัง = save-error (ลืมงาน ส่งซ้ำได้)
+   */
+  private async handleEquip(client: Client, raw: unknown, kind: "equip" | "unequip") {
+    const rt = this.runtimes.get(client.sessionId);
+    if (!rt) return;
+    const body = typeof raw === "object" && raw !== null ? (raw as { requestId?: unknown; stackId?: unknown; slot?: unknown }) : {};
+    const requestId = body.requestId;
+    if (!isRequestId(requestId)) return this.reject(client, requestIdOf(raw), "bad-request");
+    const equipment = getServices().equipment;
+    if (!equipment) return this.reject(client, requestId, "item-unavailable");
+    let job = rt.equips.get(requestId);
+    if (!job) {
+      if (this.exits.isFrozen(rt.playerId, this.readClock())) return this.reject(client, requestId, REJECT_TRANSFERRING);
+      const fresh = equipment.answer({ requestId, playerId: rt.playerId, kind, stackId: body.stackId, slot: body.slot, level: rt.state.level, dead: false });
+      job = fresh;
+      rt.equips.set(requestId, fresh);
+      if (rt.equips.size > ANSWER_MEMORY) rt.equips.delete(rt.equips.keys().next().value!);
+      fresh.catch(() => {
+        if (rt.equips.get(requestId) === fresh) rt.equips.delete(requestId);
+      });
+    }
+    try {
+      const decision = await job;
+      const inventory = await this.inventoryOf(rt.playerId);
+      client.send(S2C.equipResult, { ...decision, inventory } satisfies EquipResult);
+      if (decision.ok) client.send(S2C.inventory, inventory);
+    } catch (err) {
+      console.error("[TownRoom] สวม/ถอดไม่สำเร็จ (ระบบบันทึก)", err);
+      this.reject(client, requestId, "save-error");
+    }
+  }
+
   /** ร้านในเมืองนี้ที่ผู้เล่นยืนในระยะคุย (ตำแหน่งบนเซิร์ฟเวอร์ตอนได้รับคำขอ) */
   private shopNear(rt: TownRuntime, npcId: unknown) {
     const npc = typeof npcId === "string" ? NPC_BY_ID.get(npcId) : undefined;
@@ -656,7 +698,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
   }
 
   private async inventoryOf(playerId: string): Promise<InventorySnapshot> {
-    return { stacks: await getServices().save.getInventory(playerId) };
+    return inventorySnapshot(getServices(), playerId);
   }
 
   // ---------- รอบเวลาของห้อง ----------
@@ -701,6 +743,7 @@ function settleAnswers(rt: TownRuntime): Promise<void> {
     ...rt.buybacks.values(),
     ...rt.buys.values(),
     ...rt.buyCarts.values(),
+    ...rt.equips.values(),
   ]).then(() => {});
 }
 

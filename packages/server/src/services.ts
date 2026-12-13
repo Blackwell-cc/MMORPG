@@ -2,6 +2,7 @@
 // ห้องแมพ (ลูกทีม ก) เรียก getServices() เพื่อใช้ระบบของและการบันทึก (ลูกทีม ข)
 // ทดสอบใส่ตัวจำลองได้ ตอนรวมงานหัวหน้าจะใส่ตัวจริงของลูกทีม ข ใน index.ts
 import type { LootService, SaveStore, WorldStore } from "@upclass/shared";
+import type { EquipmentService } from "./items/equipment-service.ts";
 import type { ItemService } from "./items/item-service.ts";
 import type { ShopService } from "./shop/shop-service.ts";
 
@@ -23,6 +24,11 @@ export interface ServerServices {
    * createDurableServices() ใส่ตัว SQLite ให้แล้ว
    */
   items?: ItemService;
+  /**
+   * (Session B เพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) สวมและถอด · ไม่ใส่ = สวมไม่ได้ (rejected "item-unavailable") และกระเป๋าที่ส่งให้ผู้เล่นมี equipped ว่าง
+   * createDurableServices() ใส่ตัว SQLite ให้แล้ว
+   */
+  equipment?: EquipmentService;
 }
 
 let current: ServerServices | null = null;

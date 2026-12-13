@@ -115,7 +115,7 @@ export function createItemService(ledger: ItemLedger, options: ItemOptions = {})
 }
 
 /** คำขอเดิม (ผู้เล่น + requestId) ที่ยังทำอยู่ได้งานเดียวกัน · requestId ผิดรูป = error (ห้องตรวจก่อนแล้ว) */
-function once<I extends { requestId: string; playerId: string }, R>(running: Map<string, Promise<R>>, input: I, run: (input: I) => Promise<R>): Promise<R> {
+export function once<I extends { requestId: string; playerId: string }, R>(running: Map<string, Promise<R>>, input: I, run: (input: I) => Promise<R>): Promise<R> {
   if (!isRequestId(input.requestId)) return Promise.reject(new TypeError("requestId ไม่ถูกต้อง"));
   const key = `${input.playerId}\u0000${input.requestId}`;
   const found = running.get(key);
