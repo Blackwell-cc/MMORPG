@@ -59,6 +59,7 @@
 //           --gl d3d11|swiftshader|auto · --no-transfer (ข้ามข้อ 7 ถ้าเซิร์ฟเวอร์ไม่ได้เปิดจุดเชื่อม) · --no-wait (ข้ามข้อ 7d) · --keep
 //           --new-player (เริ่มในทุ่ง เดินเข้าประตูเมืองเอง ดูข้อ 0)
 //           --rounds 3 (จำนวนรอบไปกลับในข้อ 7)
+//           --boot-timeout 120 (วินาทีที่รอหน้าเว็บโหลดเสร็จก่อนเริ่มนับ 30 วินาทีของการเข้าห้องในข้อแรก · รอบ 18)
 //           --debug-port 9351 (พอร์ต DevTools ของ Chrome ก ใช้พอร์ตนี้ ข ใช้ +1 · ไม่ใส่ = เลือกพอร์ตว่างเอง)
 // ผลออก: exit 0 = ผ่านทุกข้อ, 1 = มีข้อไม่ผ่าน, 2 = เตรียมไม่ได้
 import { spawn } from "node:child_process";
@@ -90,6 +91,9 @@ const CLIENT = opt("client", "http://localhost:5174").replace(/\/+$/, "");
 const GAME_PORT = Number(opt("port", "2667"));
 const [W, H] = opt("size", "1366x768").split("x").map(Number);
 const ART = opt("art", "1");
+// (ลูกทีม ก 14 ธ.ค. รอบ 18) เวลารอหน้าเว็บโหลดเสร็จ (สคริปต์ + ภาพ จนฉากเริ่มต่อเซิร์ฟเวอร์) นับแยกจากเวลาเข้าห้องของข้อ 1
+// Vite dev ส่งสคริปต์ไม่รวมไฟล์ ~28 MB + โปรไฟล์ Chrome ใหม่ไม่มีแคช: วัดได้ 11–43 วินาทีตามภาระเครื่อง (ครั้งแรกหลัง merge ช้าสุด)
+const BOOT_MS = Number(opt("boot-timeout", "120")) * 1000;
 const COLLIDE = flag("collide");
 const NEW_PLAYER = flag("new-player");
 const GL = opt("gl", process.platform === "win32" ? "d3d11" : "swiftshader");
@@ -147,7 +151,13 @@ class Page {
     this.errors = [];
     /** ข้อความ [link] ของหน้าเว็บ (ไว้ดูตอนไม่ผ่าน) */
     this.linkLog = [];
+    /** (รอบ 18) เวลาที่หน้าหลักเปลี่ยนหน้า/โหลดใหม่ (มากกว่า 1 ครั้งหลังเปิดเกม = หน้าโหลดซ้ำ เช่น Vite สั่งรีโหลด) */
+    this.navigations = [];
     ws.addEventListener("message", (m) => {
+      const nav = msg0(m);
+      if (nav?.method === "Page.frameNavigated" && !nav.params.frame.parentId) {
+        this.navigations.push(`${((Date.now() - T0) / 1000).toFixed(1)}s ${nav.params.frame.url.replace(/\?.*$/, "")}`);
+      }
       if (msg0(m)?.method === "Runtime.consoleAPICalled") {
         const text = msg0(m).params.args.map((a) => a.value ?? a.description ?? "").join(" ");
         if (text.includes("[link]")) this.linkLog.push(`${((Date.now() - T0) / 1000).toFixed(1)}s ${text.split("\n")[0].slice(0, 160)}`);
@@ -383,6 +393,34 @@ async function waitFor(what, fn, timeoutMs = 20_000, every = 150) {
   }
   throw new Error(`รอ "${what}" เกิน ${timeoutMs / 1000} วินาที`);
 }
+
+/**
+ * (ลูกทีม ก 14 ธ.ค. รอบ 18) รอหน้าเว็บโหลดเสร็จ = ฉากสร้างแล้ว (__upclass.link มี) และเริ่มต่อเซิร์ฟเวอร์ · ยังไม่นับการเข้าห้อง
+ * เดิมข้อ 1 ให้ 30 วินาทีรวมเวลาโหลดหน้า: รอบแรกหลัง merge (Vite แปลงไฟล์ใหม่ + เครื่องมีงานอื่น) โหลดเกิน 30 วินาทีเอง
+ * ตอนหมดเวลาหน้ายังไม่มี __upclass ({}) หรือเพิ่งเริ่มต่อ (connecting, redirects []) ทั้งที่การเข้าห้อง + 4310 ใช้แค่ 1–4 วินาที
+ */
+async function waitBoot(page, tag, since = Date.now()) {
+  const t = since;
+  const booted = async () => ((await page.eval("!!globalThis.__upclass?.link").catch(() => false)) ? true : undefined);
+  try {
+    await waitFor(`${tag} หน้าเว็บโหลดเสร็จ`, booted, BOOT_MS, 250);
+  } catch (err) {
+    const res = await page.eval(RESOURCE_JS).catch(() => undefined);
+    throw new Error(`${err.message} (ยังไม่ถึงขั้นเข้าห้อง · สคริปต์ ${JSON.stringify(res?.scripts)} · ภาพ ${JSON.stringify(res?.images)} · โหลดหน้า ${page.navigations.length} ครั้ง)`);
+  }
+  const ms = Date.now() - t;
+  const res = await page.eval(RESOURCE_JS).catch(() => undefined);
+  const reloads = page.navigations.length - 1;
+  log(`${tag} หน้าเว็บโหลดเสร็จใน ${(ms / 1000).toFixed(1)} วินาที (นับจากสั่งเปิดหน้า · สคริปต์ ${res?.scripts?.n ?? "-"} ไฟล์ ช้าสุด ${res?.scripts?.slowest?.[0] ?? "-"} · ภาพ ${res?.images?.n ?? "-"} ไฟล์)${reloads > 0 ? ` · โหลดหน้าซ้ำ ${reloads} ครั้ง ${page.navigations.join(" / ")}` : ""} · เริ่มนับเวลาเข้าห้อง`);
+  return ms;
+}
+
+/** สรุปเวลาโหลดไฟล์ของหน้า (Resource Timing) ไว้บอกว่าช้าตรงไหนตอนโหลดไม่ทัน */
+const RESOURCE_JS = `(() => {
+  const r = performance.getEntriesByType("resource");
+  const sum = (a) => ({ n: a.length, endMs: Math.round(Math.max(0, ...a.map((x) => x.responseEnd))), slowest: [...a].sort((x, y) => y.duration - x.duration).slice(0, 2).map((x) => x.name.replace(location.origin, "").replace(/\\?.*$/, "") + " " + Math.round(x.duration) + "ms") });
+  return { scripts: sum(r.filter((x) => /\\.(ts|js|mjs)(\\?|$)/.test(x.name))), images: sum(r.filter((x) => /\\.(webp|png|jpg)(\\?|$)/.test(x.name))) };
+})()`;
 
 const me = (v) => v?.players.find((p) => p.self);
 /** ประตูเมืองฝั่งเมือง (v69 meadow-gate (6060,550) มาถึง (6060,785)) และฝั่งทุ่ง (town-gate (6620,560) มาถึง (6620,720)) */
@@ -1744,12 +1782,27 @@ async function main() {
   let a = A.page;
   const b = B.page;
   try {
+    const navAt = Date.now();
     await a.send("Page.navigate", { url: gameUrl("a", NAMES.a) });
     await b.send("Page.navigate", { url: gameUrl("b", NAMES.b) });
 
+    const STEP0 = "ผู้เล่นใหม่เกิดในทุ่ง เดิน A* ไปประตูเมือง เข้าลานกิลด์ (ถึงตรงจุดมาถึง)";
+    const STEP1 = NEW_PLAYER
+      ? "เข้าเมือง 2 คนด้วยการเดินผ่านประตู (ไม่มี 4310) เห็นกัน ภารกิจ 0/1 ช่องโจมตีใช้ไม่ได้"
+      : "เข้าเมือง 2 คน (ไม่มี ?map= เซิร์ฟเวอร์พาไป 4310) เห็นกัน ภารกิจ 0/1 ช่องโจมตีใช้ไม่ได้";
+    // (รอบ 18) รอหน้าเว็บโหลดเสร็จก่อน (สูงสุด --boot-timeout 120 วินาที) แล้วค่อยนับเวลาเข้าห้องของข้อแรก
+    // ไม่ผ่านตรงนี้ = หน้าโหลดไม่เสร็จ ไม่ใช่การเข้าห้องค้าง
+    try {
+      await Promise.all([waitBoot(a, "ก", navAt), waitBoot(b, "ข", navAt)]);
+    } catch (err) {
+      await a.shot(`0${NEW_PLAYER ? 0 : 1}-boot-fail`);
+      await b.shot(`0${NEW_PLAYER ? 0 : 1}-boot-fail`);
+      record(NEW_PLAYER ? 0 : 1, NEW_PLAYER ? STEP0 : STEP1, false, `หน้าเว็บโหลดไม่เสร็จ: ${err.message}`);
+      throw err;
+    }
+
     // 0. ผู้เล่นใหม่: เกิดในทุ่ง เดินด้วย A* ไปประตูเมือง แล้วเดินเข้าลานกิลด์
     if (NEW_PLAYER) {
-      const STEP0 = "ผู้เล่นใหม่เกิดในทุ่ง เดิน A* ไปประตูเมือง เข้าลานกิลด์ (ถึงตรงจุดมาถึง)";
       try {
         const gate = MEADOW_GATE;
         const townArrive = TOWN_GATE.arrive;
@@ -1818,9 +1871,6 @@ async function main() {
     }
 
     // 1. เข้าเมือง เห็นกัน ภารกิจ 0/1
-    const STEP1 = NEW_PLAYER
-      ? "เข้าเมือง 2 คนด้วยการเดินผ่านประตู (ไม่มี 4310) เห็นกัน ภารกิจ 0/1 ช่องโจมตีใช้ไม่ได้"
-      : "เข้าเมือง 2 คน (ไม่มี ?map= เซิร์ฟเวอร์พาไป 4310) เห็นกัน ภารกิจ 0/1 ช่องโจมตีใช้ไม่ได้";
     try {
       const both = async () => {
         const [va, vb] = [await a.view(), await b.view()];
@@ -1859,9 +1909,10 @@ async function main() {
       await b.shot("01-enter-fail");
       const brief = async (p) => {
         const v = await p.view();
-        return JSON.stringify({ status: v?.status, mapId: v?.mapId, players: v?.players.map((x) => x.name), redirects: await redirects(p) });
+        // (รอบ 18) ข้อความ [link] ล่าสุด + การโหลดหน้าซ้ำ: บอกได้ว่าค้างตอนไหน (ยังไม่ส่งคำขอ / รอเซิร์ฟเวอร์ / หน้ารีโหลด)
+        return JSON.stringify({ status: v?.status, mapId: v?.mapId, players: v?.players.map((x) => x.name), redirects: await redirects(p), link: p.linkLog.slice(-3), loads: p.navigations });
       };
-      record(1, STEP1, false, `${err.message} · ก ${await brief(a)} · ข ${await brief(b)}`);
+      record(1, STEP1, false, `${err.message} (นับหลังหน้าโหลดเสร็จ) · ก ${await brief(a)} · ข ${await brief(b)}`);
       throw err;
     }
 
