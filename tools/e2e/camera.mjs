@@ -512,6 +512,19 @@ async function main() {
       const hint100 = z.hint;
       if (!(hint100.visible && hint100.text === "100%")) ok = false;
       notes.push(`ป้าย ${hint100.visible ? hint100.text : "ไม่ขึ้น"}`);
+      // ป้ายไม่ทับแผง HUD (แผงแคนวาส แชท มินิแมป ตัวติดตาม): ห้ามบังปุ่มลัดของ HUD
+      const overlap = await page.eval(`(() => {
+        const h = document.querySelector(".camera-zoom-hint").getBoundingClientRect();
+        const hits = [];
+        for (const el of document.querySelectorAll(".ahud canvas, .ahud-chat, .ahud-mini, .ahud-tracker")) {
+          const r = el.getBoundingClientRect();
+          if (r.width < 1 || r.height < 1 || getComputedStyle(el).display === "none") continue;
+          if (h.left < r.right && h.right > r.left && h.top < r.bottom && h.bottom > r.top) hits.push((el.className || el.parentElement.className).toString());
+        }
+        return { at: [Math.round(h.left), Math.round(h.top), Math.round(h.width), Math.round(h.height)], hits };
+      })()`);
+      if (overlap.hits.length) ok = false;
+      notes.push(`ป้ายอยู่ที่ ${JSON.stringify(overlap.at)} ทับแผง HUD ${overlap.hits.length ? overlap.hits.join(", ") : "ไม่มี"}`);
       z = await wheelAt(page, CX, CY, -100);
       expect("ล้อขึ้น 1", z, 105);
       // Ctrl+ล้อ: เกมไม่ซูมและไม่ยกเลิกเหตุการณ์ (เบราว์เซอร์ซูมหน้าได้)

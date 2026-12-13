@@ -182,10 +182,44 @@ export class CameraZoom {
 
   private announce(): void {
     this.label.value = `${this.level.percent}%`;
+    this.placeHint();
     this.hint.hidden = false;
     this.hint.style.display = "flex";
     clearTimeout(this.hideTimer);
     this.hideTimer = setTimeout(() => this.hideHint(), CAMERA_ZOOM.hintMs);
+  }
+
+  /**
+   * ตำแหน่งป้าย: ใต้แผงมุมซ้ายบนของ HUD (V79 ของ Codex วางใต้ป้ายสถานที่มุมซ้ายบน) ไม่ทับปุ่มลัดกลางบนของ HUD V34
+   * หาแผงที่วาดพื้นในมุมซ้ายบน (ซ้าย < 30% กว้าง · บน < 30% สูง · สูงไม่เกิน 40%) แล้ววางใต้แผงล่างสุด 10 px ชิดซ้ายเท่าแผง
+   * ไม่มีแผงแบบนั้น (HUD ตัววาดชั่วคราว ?art=0 วาดใน Phaser) = กลางบน 18 px
+   */
+  private placeHint(): void {
+    const game = this.scene.game.canvas;
+    const host = game.parentElement;
+    if (!host) return;
+    const box = host.getBoundingClientRect();
+    let left = Infinity;
+    let bottom = -Infinity;
+    for (const el of host.querySelectorAll<HTMLElement>("*")) {
+      if (el === game || el.classList.contains("art-world") || this.hint.contains(el)) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) continue;
+      if (r.left - box.left > box.width * 0.3 || r.top - box.top > box.height * 0.3 || r.height > box.height * 0.4) continue;
+      if (!paintsBox(el) || !visible(el)) continue;
+      left = Math.min(left, r.left - box.left);
+      bottom = Math.max(bottom, r.bottom - box.top);
+    }
+    const s = this.hint.style;
+    if (Number.isFinite(bottom)) {
+      s.left = `${Math.round(left)}px`;
+      s.top = `${Math.round(bottom + 10)}px`;
+      s.transform = "none";
+    } else {
+      s.left = "50%";
+      s.top = "18px";
+      s.transform = "translateX(-50%)";
+    }
   }
 
   private hideHint(): void {
