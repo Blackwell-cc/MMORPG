@@ -43,6 +43,10 @@ export const C2S = {
   allocateStats: "allocateStats",
   /** (ลูกทีม ข เพิ่ม 14 ธ.ค. ระบบเติบโต) ยืนยันแต้มสกิลที่จัดไว้ · คำตอบ S2C.learnSkillsResult · ดู LearnSkillsMessage · ใช้ได้ทั้งทุ่งและเมือง */
   learnSkills: "learnSkills",
+  /** (ลูกทีม ข เพิ่ม 14 ธ.ค. ขั้น 3) ใช้ของในกระเป๋า (ยา) 1 ชิ้น · คำตอบ S2C.useItemResult · ดู UseItemMessage · ใช้ได้ทั้งทุ่งและเมือง */
+  useItem: "useItem",
+  /** (ลูกทีม ข เพิ่ม 14 ธ.ค. ขั้น 3) ซื้อสินค้าจากร้าน (หลายบรรทัดครั้งเดียว) · คำตอบ S2C.buyResult · ดู BuyMessage · เมืองเท่านั้น (ทุ่งไม่มีตัวรับ = ตัดการเชื่อมต่อ) */
+  buy: "buy",
 } as const;
 
 /** ทิศที่ผู้เล่นกดเดิน ค่า -1 ถึง 1 เซิร์ฟเวอร์คุมความเร็วเอง ส่งเมื่อทิศเปลี่ยน */
@@ -197,6 +201,10 @@ export const S2C = {
   allocateStatsResult: "allocateStatsResult",
   /** (ลูกทีม ข เพิ่ม 14 ธ.ค.) คำตอบของ C2S.learnSkills · ดู LearnSkillsResult */
   learnSkillsResult: "learnSkillsResult",
+  /** (ลูกทีม ข เพิ่ม 14 ธ.ค. ขั้น 3) คำตอบของ C2S.useItem · ดู UseItemResult */
+  useItemResult: "useItemResult",
+  /** (ลูกทีม ข เพิ่ม 14 ธ.ค. ขั้น 3) คำตอบของ C2S.buy · ดู BuyResult */
+  buyResult: "buyResult",
 } as const;
 
 /** พื้นที่ของท่า ใช้วาดวงเตือนและตรวจการโดนฝั่งเซิร์ฟเวอร์ angle เป็นเรเดียน */
@@ -595,3 +603,108 @@ export const CLOSE_CODE_MOVED = 4311;
 
 /** เหตุผลใน RejectedEvent: ได้ตั๋วย้ายแมพแล้ว ยืนรอเปลี่ยนห้อง ตีไม่ได้ (และเดินไม่ได้) */
 export const REJECT_TRANSFERRING = "transferring";
+
+// ---------- (ลูกทีม ข เพิ่ม 14 ธ.ค. ขั้น 3) ใช้ยา และซื้อของจากร้าน · สัญญาเต็มอยู่ coord/potions-contract.md ----------
+
+/**
+ * ใช้ของ 1 ชิ้นจากกอง stackId (ตอนนี้ใช้ได้เฉพาะยาใน data/potions.ts) · ทุ่งและเมืองรับทั้งคู่
+ * เซิร์ฟเวอร์ตรวจตามลำดับ: requestId (ผิดรูป = S2C.rejected "bad-request") → ถือตั๋วย้ายแมพ (S2C.rejected "transferring")
+ * → เคยใช้สำเร็จแล้ว (ตอบผลเดิม repeated: true ไม่หักซ้ำ ไม่ฟื้นซ้ำ) → ล้มอยู่ → กองเป็นของเราจริง → ใช้ได้ → คูลดาวน์ → เต็มอยู่แล้ว
+ * ผ่านทุกข้อ: หักของ 1 ชิ้นและจดคำขอในรายการเดียว แล้วฟื้นทันที · requestId เดิมส่งซ้ำ/ต่อใหม่/ปิดเปิดเซิร์ฟเวอร์ = ผลเดิม
+ */
+export interface UseItemMessage {
+  requestId: string;
+  stackId: string;
+}
+
+/**
+ * เหตุที่ใช้ของไม่สำเร็จ (ไม่มีอะไรเปลี่ยน ของไม่ถูกหัก) · ส่ง requestId เดิมซ้ำหลังเหตุหายไปแล้วใช้ได้
+ * dead: ล้มอยู่ · stack-not-found: ไม่มีกองนี้ในกระเป๋าเรา (หมดแล้ว ของคนอื่น หรือ stackId ผิดรูป)
+ * not-usable: ของในกองนี้ใช้ไม่ได้ · cooldown: กลุ่มยานี้ยังรอ (ดู cooldownMs) · already-full: ค่าที่ยาฟื้นเต็มอยู่แล้ว
+ */
+export type UseItemFailReason = "dead" | "stack-not-found" | "not-usable" | "cooldown" | "already-full";
+
+/**
+ * ผลการใช้ของ (ส่งถึงเจ้าของตัวละครคนเดียว) · ค่า hp/mp/cooldownMs เป็นค่าปัจจุบันตอนตอบ
+ * สำเร็จ (ครั้งแรก) เซิร์ฟเวอร์ส่ง S2C.inventory ตาม · ยา MP ส่ง S2C.growth (มานาใหม่) ในรอบถัดไปด้วย
+ * HP ของทุกคนเห็นผ่านสถานะห้อง (PlayerState.hp) เหมือนเดิม
+ */
+export interface UseItemResult {
+  requestId: string;
+  ok: boolean;
+  reason?: UseItemFailReason;
+  stackId: string;
+  /** ชนิดของในกอง (รู้เมื่อพบกอง) */
+  itemTypeId?: string;
+  /** ค่าที่ยาฟื้น (รู้เมื่อเป็นยา) */
+  restores?: "hp" | "mp";
+  /** กลุ่มคูลดาวน์ของยานี้ (รู้เมื่อเป็นยา) */
+  cooldownGroup?: string;
+  /** ฟื้นจริงเท่าไรในคำขอนี้ (ไม่เกินค่าสูงสุด) · ไม่สำเร็จหรือคำตอบซ้ำ = 0 */
+  restored: number;
+  /** อีกกี่มิลลิวินาทีกลุ่มนี้ใช้ได้อีก (0 = ใช้ได้แล้ว / ไม่รู้กลุ่ม) */
+  cooldownMs: number;
+  hp: number;
+  maxHp: number;
+  mp: number;
+  maxMp: number;
+  /** คำตอบของคำขอที่สำเร็จไปแล้ว (ส่งซ้ำ ต่อใหม่ หรือหลังปิดเปิดเซิร์ฟเวอร์) ไม่ได้ใช้ซ้ำ */
+  repeated?: true;
+  inventory: InventorySnapshot;
+}
+
+/** 1 บรรทัดในตะกร้าซื้อ */
+export interface BuyLine {
+  itemTypeId: string;
+  /** จำนวนเต็มตั้งแต่ 1 */
+  qty: number;
+}
+
+/**
+ * ซื้อจากร้าน npcId (เมืองเท่านั้น) · ราคาเป็นของเซิร์ฟเวอร์ (SHOP_STOCK) ไม่รับราคาจากเครื่องผู้เล่น
+ * ตรวจทุกบรรทัดก่อน: ระยะ ร้าน รูปตะกร้า (ไม่ว่าง ไม่เกิน BUY_CART_MAX_LINES ไม่ซ้ำชนิด จำนวนเต็ม ≥ 1) ร้านขายชนิดนั้น
+ * เงินพอทั้งตะกร้า กระเป๋ามีที่ (รวมกองเดิมได้ = รวม แยกกองตามจำนวนซ้อนสูงสุด) · ผ่านทุกข้อจึงหักเงินและให้ของในรายการเดียว
+ * requestId เดิมส่งซ้ำ/ต่อใหม่/ปิดเปิดเซิร์ฟเวอร์ = ผลเดิม ไม่หักเงินซ้ำ ไม่ได้ของซ้ำ · ถือตั๋วย้ายแมพ = S2C.rejected "transferring"
+ */
+export interface BuyMessage {
+  requestId: string;
+  npcId: string;
+  lines: BuyLine[];
+}
+
+/**
+ * เหตุที่ซื้อไม่สำเร็จ (ไม่มีอะไรเปลี่ยน) · failedItemTypeId บอกบรรทัดที่ติด
+ * too-far · not-shop · bad-cart · empty-cart · too-many-lines · bad-qty: เหมือนตะกร้าขาย · duplicate-item: ชนิดเดียวกันสองบรรทัด
+ * not-in-stock: ร้านนี้ไม่ขายชนิดนี้ · not-enough-coins: เงินไม่พอทั้งตะกร้า · bag-full: กระเป๋าไม่มีที่
+ */
+export type BuyFailReason =
+  | "too-far"
+  | "not-shop"
+  | "bad-cart"
+  | "empty-cart"
+  | "too-many-lines"
+  | "duplicate-item"
+  | "bad-qty"
+  | "not-in-stock"
+  | "not-enough-coins"
+  | "bag-full";
+
+/** 1 บรรทัดที่ซื้อแล้ว · price = ราคาต่อชิ้นตอนซื้อ */
+export interface BoughtLine {
+  itemTypeId: string;
+  qty: number;
+  price: number;
+}
+
+/** ผลการซื้อ · ไม่สำเร็จ: bought ว่าง coinsSpent 0 · inventory และ buyback เป็นค่าปัจจุบันตอนตอบ (แบบเดียวกับซื้อคืน) */
+export interface BuyResult {
+  requestId: string;
+  ok: boolean;
+  reason?: BuyFailReason;
+  failedItemTypeId?: string;
+  bought: BoughtLine[];
+  /** เงินที่จ่ายในคำขอนี้ (แสดงเท่านั้น ยอดจริงอ่านจาก inventory) */
+  coinsSpent: number;
+  inventory: InventorySnapshot;
+  buyback: BuybackEntry[];
+}

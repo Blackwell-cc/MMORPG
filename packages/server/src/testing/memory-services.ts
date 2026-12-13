@@ -15,6 +15,7 @@ import {
 } from "@upclass/shared";
 import type { ServerServices } from "../services.ts";
 import { createMemoryGrowthLedger } from "../growth/memory-growth.ts";
+import type { ItemLedger, UseRecord } from "../persistence/types.ts";
 
 export function createMemoryServices(): ServerServices {
   const players = new Map<string, PlayerProgress>();
@@ -100,5 +101,29 @@ export function createMemoryServices(): ServerServices {
     },
   };
 
-  return { save, loot, growth };
+  // (ลูกทีม ข เพิ่ม 14 ธ.ค. ขั้น 3) ใช้ของจากกระเป๋าชุดเดียวกัน · คำขอที่สำเร็จจำไว้ (ส่งซ้ำได้ผลเดิม ไม่หักซ้ำ)
+  const uses = new Map<string, UseRecord>();
+  const items: ItemLedger = {
+    async findUse(playerId, requestId) {
+      const r = uses.get(`${playerId}\u0000${requestId}`);
+      return r ? { ...r } : undefined;
+    },
+    async commitUse({ requestId, playerId, stackId, itemTypeId }) {
+      const key = `${playerId}\u0000${requestId}`;
+      const prior = uses.get(key);
+      if (prior) return { record: { ...prior }, repeated: true };
+      if (!players.has(playerId)) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
+      const bag = bags.get(playerId) ?? [];
+      const i = bag.findIndex((s) => s.stackId === stackId);
+      const stack = bag[i];
+      if (!stack || stack.itemTypeId !== itemTypeId || stack.qty < 1) return { reason: "stack-not-found" };
+      stack.qty -= 1;
+      if (stack.qty === 0) bag.splice(i, 1);
+      const record: UseRecord = { requestId, stackId, itemTypeId, qtyLeft: stack.qty };
+      uses.set(key, record);
+      return { record: { ...record }, repeated: false };
+    },
+  };
+
+  return { save, loot, growth, items };
 }

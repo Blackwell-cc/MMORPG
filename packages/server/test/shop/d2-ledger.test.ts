@@ -9,6 +9,7 @@ import { DatabaseSync } from "node:sqlite";
 import type { ItemStack } from "@upclass/shared";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { BUYBACK_MAX_LINES, BUYBACK_RULES, SELL_CART_MAX_LINES, SELL_PRICES, SHOP_STOCK, shopStockOf } from "@upclass/shared/data/shop.ts";
+import { POTION_SHOP_NPC_ID, POTIONS } from "@upclass/shared/data/potions.ts";
 import { itemStackCap } from "../../src/loot/loot-service.ts";
 import type { DurableOptions, DurableServices } from "../../src/persistence/index.ts";
 import { migrate, SCHEMA_VERSION } from "../../src/persistence/schema.ts";
@@ -67,12 +68,14 @@ function setCoins(file: string, playerId: string, coins: number) {
   }
 }
 
-test("ข้อมูลร้าน (ข้อเสนอ): ตะกร้า 50 บรรทัด · ซื้อคืน 10 รายการ 30 นาที ราคาเดิม · สินค้าว่างทุกร้าน", () => {
+test("ข้อมูลร้าน (ข้อเสนอ): ตะกร้า 50 บรรทัด · ซื้อคืน 10 รายการ 30 นาที ราคาเดิม · (14 ธ.ค.) ร้านรับซื้อขายยาเท่านั้น ร้านอื่นว่าง", () => {
   assert.equal(SELL_CART_MAX_LINES, 50);
   assert.deepEqual(BUYBACK_RULES, { status: "proposal", maxEntries: 10, windowMs: 30 * MIN, price: "same-as-sale" });
   assert.equal(BUYBACK_MAX_LINES, 10);
-  assert.deepEqual(SHOP_STOCK, {});
-  for (const id of [BUYER, "guild-clerk", "__proto__", "toString", ""]) assert.deepEqual(shopStockOf(id), [], id);
+  assert.equal(POTION_SHOP_NPC_ID, BUYER);
+  assert.deepEqual(SHOP_STOCK, { [BUYER]: Object.values(POTIONS).map((p) => ({ itemTypeId: p.itemTypeId, price: p.buyPrice })) });
+  assert.deepEqual(shopStockOf(BUYER), SHOP_STOCK[BUYER]);
+  for (const id of ["guild-clerk", "__proto__", "toString", ""]) assert.deepEqual(shopStockOf(id), [], id);
 });
 
 // ---------- ล็อก ----------

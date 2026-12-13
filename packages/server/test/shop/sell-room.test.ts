@@ -203,8 +203,8 @@ test("คุยกับร้าน: kind shop พร้อมราคา ไ�
     targetId: BUYER.id,
     kind: "shop",
     lines: [],
-    // (รอบ 10) สินค้าว่าง (ยังไม่มีระบบซื้อ) · ยังไม่เคยขาย = ไม่มีรายการซื้อคืน
-    shop: { npcId: BUYER.id, offers: [{ itemTypeId: JELLY, price: PRICE }], stock: [], buyback: [] },
+    // (รอบ 10) ยังไม่เคยขาย = ไม่มีรายการซื้อคืน · (14 ธ.ค.) ราคารับซื้อรวมยา สินค้าว่างเพราะ SHOW_STOCK_IN_SHOP ปิด
+    shop: { npcId: BUYER.id, offers: Object.entries(SELL_PRICES).map(([itemTypeId, price]) => ({ itemTypeId, price })), stock: [], buyback: [] },
   });
   await sleep(40);
   assert.equal(p.quests.length, 1, "คุยกับร้านไม่เปลี่ยนภารกิจ");

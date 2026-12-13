@@ -14,7 +14,7 @@ import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { DatabaseSync, type SQLInputValue, type StatementSync } from "node:sqlite";
-import type { BoughtBackLine, BuybackEntry, GrowthRecord, ItemStack, PickupResult, PlayerProgress, QuestRecord, SoldLine, StatBlock } from "@upclass/shared";
+import type { BoughtBackLine, BoughtLine, BuybackEntry, GrowthRecord, ItemStack, PickupResult, PlayerProgress, QuestRecord, SoldLine, StatBlock } from "@upclass/shared";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { STAT_IDS } from "@upclass/shared/data/growth.ts";
 import type { AllocateDecision, LearnDecision } from "@upclass/shared/rules/growth.ts";
@@ -25,6 +25,9 @@ import type {
   BuybackFail,
   BuybackRecord,
   BuybackWindow,
+  BuyCommit,
+  BuyFail,
+  BuyRecord,
   CartCommit,
   CartFail,
   CartSaleRecord,
@@ -35,6 +38,9 @@ import type {
   SaleCommit,
   SaleRecord,
   SaveBackend,
+  UseCommit,
+  UseOutcome,
+  UseRecord,
 } from "./types.ts";
 
 /**
@@ -369,6 +375,77 @@ class SqliteSaveBackend implements SaveBackend {
     return this.#q.liveEntriesOf.all(playerId, now, maxEntries).map(toEntry);
   }
 
+  // ---------- ซื้อจากร้าน และใช้ของ (ฐานข้อมูลรุ่น 6) ----------
+
+  async findBuy(playerId: string, requestId: string): Promise<BuyRecord | undefined> {
+    this.#assertOpen();
+    const row = this.#q.buyById.get(playerId, requestId);
+    return row ? (JSON.parse(str(row, "result_json")) as BuyRecord) : undefined;
+  }
+
+  /** ซื้อทั้งตะกร้าในรายการเดียว: คำขอเดิม = ผลเดิม → เงินพอ → ใส่กระเป๋าทีละบรรทัด (เต็ม = ย้อนกลับทั้งหมด) → หักเงิน → จดคำขอ */
+  async commitBuy(input: BuyCommit): Promise<BuyRecord | BuyFail> {
+    const { requestId, playerId, npcId, lines, bagRules } = input;
+    assertText(requestId, "requestId");
+    assertText(playerId, "playerId");
+    assertText(npcId, "npcId");
+    if (!Array.isArray(lines) || lines.length === 0) throw new Error("lines ต้องมีอย่างน้อย 1 บรรทัด");
+    for (const l of lines) {
+      assertText(l.itemTypeId, "itemTypeId");
+      assertInt(l.qty, "qty", 1);
+      assertInt(l.price, "price", 0);
+    }
+    try {
+      return this.#transaction("commitBuy", (): BuyRecord | BuyFail => {
+        const prior = this.#q.buyById.get(playerId, requestId);
+        if (prior) return JSON.parse(str(prior, "result_json")) as BuyRecord;
+        if (!this.#q.playerById.get(playerId)) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
+        const coinsSpent = lines.reduce((sum, l) => sum + l.qty * l.price, 0);
+        if (!Number.isSafeInteger(coinsSpent) || this.#coinsOf(playerId) < coinsSpent) return { reason: "not-enough-coins" };
+        for (const l of lines) {
+          if (!this.#addManyToBag(playerId, l.itemTypeId, l.qty, bagRules(l.itemTypeId))) {
+            throw new Abort<BuyFail>({ reason: "bag-full", itemTypeId: l.itemTypeId });
+          }
+        }
+        if (coinsSpent > 0) this.#q.spendCoins.run(coinsSpent, Date.now(), playerId);
+        const bought: BoughtLine[] = lines.map(({ itemTypeId, qty, price }) => ({ itemTypeId, qty, price }));
+        const record: BuyRecord = { requestId, npcId, bought, coinsSpent };
+        this.#q.insertBuyRequest.run(playerId, requestId, npcId, coinsSpent, JSON.stringify(record), Date.now());
+        return record;
+      });
+    } catch (err) {
+      if (err instanceof Abort) return err.value as BuyFail;
+      throw err;
+    }
+  }
+
+  async findUse(playerId: string, requestId: string): Promise<UseRecord | undefined> {
+    this.#assertOpen();
+    const row = this.#q.useById.get(playerId, requestId);
+    return row ? toUse(requestId, row) : undefined;
+  }
+
+  /** ใช้ของ 1 ชิ้นในรายการเดียว: คำขอเดิม = ผลเดิม (repeated) → กองของเรา ชนิดตรง มีของ → หัก 1 (หมด = ลบกอง) → จดคำขอ */
+  async commitUse(input: UseCommit): Promise<UseOutcome> {
+    const { requestId, playerId, stackId, itemTypeId } = input;
+    assertText(requestId, "requestId");
+    assertText(playerId, "playerId");
+    assertText(stackId, "stackId");
+    assertText(itemTypeId, "itemTypeId");
+    return this.#transaction("commitUse", (): UseOutcome => {
+      const prior = this.#q.useById.get(playerId, requestId);
+      if (prior) return { record: toUse(requestId, prior), repeated: true };
+      if (!this.#q.playerById.get(playerId)) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
+      const row = this.#q.stackOfPlayer.get(stackId, playerId);
+      if (!row || str(row, "item_type_id") !== itemTypeId || int(row, "qty") < 1) return { reason: "stack-not-found" };
+      const qtyLeft = int(row, "qty") - 1;
+      if (qtyLeft === 0) this.#q.deleteStack.run(stackId);
+      else this.#q.takeQty.run(1, stackId);
+      this.#q.insertUse.run(playerId, requestId, stackId, itemTypeId, qtyLeft, Date.now());
+      return { record: { requestId, stackId, itemTypeId, qtyLeft }, repeated: false };
+    });
+  }
+
   // ---------- ระบบเติบโต (ฐานข้อมูลรุ่น 5) ----------
 
   async loadGrowth(playerId: string): Promise<GrowthLoad> {
@@ -628,6 +705,10 @@ interface Statements {
   spendCoins: StatementSync;
   buybackById: Query;
   insertBuybackRequest: StatementSync;
+  buyById: Query;
+  insertBuyRequest: StatementSync;
+  useById: Query;
+  insertUse: StatementSync;
   questsOf: Query;
   questOf: Query;
   startQuest: StatementSync;
@@ -720,6 +801,15 @@ function prepareStatements(db: DatabaseSync): Statements {
     buybackById: q("SELECT result_json FROM buyback_requests WHERE player_id = ? AND request_id = ?"),
     insertBuybackRequest: db.prepare(
       "INSERT INTO buyback_requests (player_id, request_id, npc_id, coins_spent, result_json, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+    ),
+    // (รุ่น 6) ซื้อ และใช้ของ
+    buyById: q("SELECT result_json FROM buy_requests WHERE player_id = ? AND request_id = ?"),
+    insertBuyRequest: db.prepare(
+      "INSERT INTO buy_requests (player_id, request_id, npc_id, coins_spent, result_json, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+    ),
+    useById: q("SELECT stack_id, item_type_id, qty_left FROM use_requests WHERE player_id = ? AND request_id = ?"),
+    insertUse: db.prepare(
+      "INSERT INTO use_requests (player_id, request_id, stack_id, item_type_id, qty_left, created_at) VALUES (?, ?, ?, ?, ?, ?)",
     ),
     questsOf: q("SELECT quest_id, progress, goal FROM quest_progress WHERE player_id = ? ORDER BY rowid"),
     questOf: q("SELECT quest_id, progress, goal FROM quest_progress WHERE player_id = ? AND quest_id = ?"),
@@ -817,6 +907,10 @@ function assertWindow(w: BuybackWindow): void {
 
 function walletLine(coins: number): ItemStack {
   return { stackId: WALLET_STACK_ID, itemTypeId: ITEM.coin, qty: coins };
+}
+
+function toUse(requestId: string, row: Row): UseRecord {
+  return { requestId, stackId: str(row, "stack_id"), itemTypeId: str(row, "item_type_id"), qtyLeft: int(row, "qty_left") };
 }
 
 function toSale(row: Row): SaleRecord {

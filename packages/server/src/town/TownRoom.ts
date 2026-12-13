@@ -6,6 +6,8 @@
 //   ถือตั๋วย้ายแมพ = rejected "transferring" · บริการไม่มีร้าน (ตัวจำลองในหน่วยความจำ) = rejected "shop-unavailable"
 // ร้าน D2 (รอบ 10): เปิดร้านได้ stock (ว่าง) + รายการซื้อคืน · C2S.lockItem → S2C.lockResult · C2S.sellCart → S2C.sellCartResult
 //   C2S.buyback → S2C.buybackResult · ทุกคำตอบมีกระเป๋าและรายการซื้อคืนปัจจุบัน สำเร็จแล้วส่ง S2C.inventory ตาม · ปฏิเสธก่อนตัดสินแบบเดียวกับ sell
+// ยา (14 ธ.ค. ขั้น 3): C2S.buy → S2C.buyResult (แบบเดียวกับซื้อคืน ราคาจาก SHOP_STOCK) · C2S.useItem → S2C.useItemResult (items/room-items.ts)
+//   ร้านรับซื้อ town-buyer ขายยา · หน้าต่างร้านเห็นสินค้าเมื่อ SHOW_STOCK_IN_SHOP เปิด (ปิดอยู่ = stock ว่างเหมือนเดิม) · สัญญา coord/potions-contract.md
 // ภารกิจ: คุยกับเจ้าหน้าที่กิลด์นับ "ก้าวแรกของนักผจญภัย" (บันทึกถาวร ไม่นับซ้ำ) ส่ง S2C.quest เมื่อเปลี่ยน
 // ย้ายแมพ: เดินเข้าวงจุดเชื่อม → S2C.transfer (ตั๋วใช้ครั้งเดียว) · เข้าห้องนี้พร้อมตั๋ว → ยืนที่จุดมาถึง
 // เข้าห้อง: ตัวละครเดียวอยู่ได้ห้องเดียว และไม่มีตั๋วต้องเข้าแมพล่าสุด (world/entry.ts · ทะเบียน world/presence.ts)
@@ -31,8 +33,10 @@ import {
   type LockResult,
   type SellCartFailReason,
   type SellCartResult,
+  type BuyFailReason,
+  type BuyResult,
 } from "@upclass/shared";
-import { SELL_PRICES, shopStockOf } from "@upclass/shared/data/shop.ts";
+import { advertisedStockOf, SELL_PRICES } from "@upclass/shared/data/shop.ts";
 import { NPC_BY_ID, TALK_RANGE } from "@upclass/shared/data/npcs.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import { expToNextLevel, playerMaxHp } from "@upclass/shared/data/progression.ts";
@@ -53,8 +57,10 @@ import { questSnapshot, recordArrival, sendQuestSnapshot, worldStore } from "../
 import { currentTownRoomConfig, type TownRoomConfig } from "./config.ts";
 import { parseInteract, requestIdOf } from "./validate.ts";
 import { isRequestId, type ShopService } from "../shop/shop-service.ts";
-import type { BuybackRecord, CartSaleRecord, GrowthLoad, SaleRecord } from "../persistence/types.ts";
+import type { BuybackRecord, BuyRecord, CartSaleRecord, GrowthLoad, SaleRecord } from "../persistence/types.ts";
 import { flushGrowth, GrowthSeat, handleGrowthRequest, loadGrowthFor, sendGrowth } from "../growth/room-growth.ts";
+// (14 ธ.ค. ขั้น 3) ใช้ยา ดู ../items/room-items.ts
+import { handleUseItem, ItemSeat } from "../items/room-items.ts";
 
 /** จำคำตอบของ interact ล่าสุดต่อผู้เล่นไม่เกินเท่านี้ (requestId เดิมได้คำตอบเดิม) */
 const ANSWER_MEMORY = 64;
@@ -98,6 +104,10 @@ interface TownRuntime {
   buybacks: Map<string, Promise<BuybackDecision>>;
   /** (14 ธ.ค.) ระบบเติบโต: มานา Job สเตตัส แต้มสกิล และงานลงแต้มที่ค้าง ดู growth/room-growth.ts */
   growth: GrowthSeat;
+  /** (14 ธ.ค. ขั้น 3) ผลซื้อล่าสุดต่อ requestId · กติกาเดียวกับ sales */
+  buys: Map<string, Promise<BuyDecision>>;
+  /** (14 ธ.ค. ขั้น 3) งานใช้ยาและคูลดาวน์ยา */
+  items: ItemSeat;
 }
 
 /** ผลการขายที่ตัดสินแล้ว · ตอนตอบเติมกระเป๋าปัจจุบันทุกครั้ง */
@@ -106,6 +116,7 @@ type SellDecision = Omit<SellResult, "inventory" | "buyback">;
 type LockDecision = Omit<LockResult, "inventory">;
 type CartDecision = Omit<SellCartResult, "inventory" | "buyback">;
 type BuybackDecision = Omit<BuybackResult, "inventory" | "buyback">;
+type BuyDecision = Omit<BuyResult, "inventory" | "buyback">;
 
 export class TownRoom extends Room<{ state: FieldState }> {
   override state = new FieldState();
@@ -137,6 +148,11 @@ export class TownRoom extends Room<{ state: FieldState }> {
     // (14 ธ.ค.) ลงแต้มสเตตัส/สกิล ใช้ได้ทั้งเมืองและทุ่ง
     [C2S.allocateStats]: (client: Client, msg: unknown) => this.handleGrowth("stats", client, msg),
     [C2S.learnSkills]: (client: Client, msg: unknown) => this.handleGrowth("skills", client, msg),
+    // (14 ธ.ค. ขั้น 3) ซื้อจากร้าน (เมืองเท่านั้น) และใช้ยา (ทั้งเมืองและทุ่ง)
+    [C2S.buy]: (client: Client, msg: unknown) =>
+      this.handleShopJob(client, msg, "ซื้อ", (rt) => rt.buys, (rt, shop, raw, id) => this.answerBuy(rt, shop, raw, id),
+        (c, d, inventory, buyback) => c.send(S2C.buyResult, { ...d, inventory, buyback } satisfies BuyResult)),
+    [C2S.useItem]: (client: Client, msg: unknown) => this.handleUseItem(client, msg),
     // เมืองไม่มีการต่อสู้และไม่มีของบนพื้น ตอบปฏิเสธเพื่อให้เครื่องผู้เล่นรู้ ไม่ปล่อยเงียบ
     [C2S.attack]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "no-combat"),
     [C2S.pickup]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "no-combat"),
@@ -288,6 +304,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     return {
       sessionId, playerId: progress.playerId, state: st, move: { x: 0, y: 0 }, reconnection: null, answers: new Map(), dash: new DashMotor(),
       sales: new Map(), locks: new Map(), carts: new Map(), buybacks: new Map(), growth: new GrowthSeat(growth, progress.level),
+      buys: new Map(), items: new ItemSeat(),
     };
   }
 
@@ -410,8 +427,8 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const event: InteractionEvent = { requestId: msg.requestId, targetId: npc.id, kind: npc.role, lines: [...npc.lines] };
     if (npc.shop) {
       event.kind = "shop";
-      // (รอบ 10) สินค้า (ว่างจนเจ้าของกำหนด) และรายการซื้อคืนของผู้เล่นตอนเปิดร้าน
-      event.shop = { npcId: npc.id, offers: shopOffers(), stock: shopStockOf(npc.id), buyback: await this.buybackOf(rt.playerId) };
+      // (รอบ 10) สินค้าและรายการซื้อคืนของผู้เล่นตอนเปิดร้าน · (14 ธ.ค.) สินค้าส่งเมื่อ SHOW_STOCK_IN_SHOP เปิด (ดู data/shop.ts)
+      event.shop = { npcId: npc.id, offers: shopOffers(), stock: advertisedStockOf(npc.id), buyback: await this.buybackOf(rt.playerId) };
       return { answer: { type: S2C.interaction, payload: event }, quests: null };
     }
     let quests: QuestEvent | null = null;
@@ -444,6 +461,21 @@ export class TownRoom extends Room<{ state: FieldState }> {
       playerId: rt.playerId,
       level: rt.state.level,
       frozen: this.exits.isFrozen(rt.playerId, this.readClock()),
+      room: "TownRoom",
+    });
+  }
+
+  /** (14 ธ.ค. ขั้น 3) ใช้ยา · กติกาทั้งหมดอยู่ใน ../items/room-items.ts (เมืองไม่มีการต่อสู้ HP มักเต็ม = "already-full") */
+  private async handleUseItem(client: Client, raw: unknown) {
+    const rt = this.runtimes.get(client.sessionId);
+    if (!rt) return;
+    const playerId = rt.playerId;
+    await handleUseItem(client, rt.items, raw, {
+      playerId,
+      body: () => this.runtimeByPlayerId(playerId)?.state,
+      growth: rt.growth,
+      now: () => this.readClock(),
+      frozen: this.exits.isFrozen(playerId, this.readClock()),
       room: "TownRoom",
     });
   }
@@ -562,6 +594,22 @@ export class TownRoom extends Room<{ state: FieldState }> {
     return "bought" in outcome ? done(outcome) : fail(outcome.reason, outcome.entryId);
   }
 
+  /** (14 ธ.ค. ขั้น 3) ซื้อ: ซื้อสำเร็จแล้ว = ผลเดิมก่อนตรวจอย่างอื่น → ร้าน → ระยะ → บรรทัด สินค้า เงิน กระเป๋า */
+  private async answerBuy(rt: TownRuntime, shop: ShopService, raw: Record<string, unknown>, requestId: string): Promise<BuyDecision> {
+    const fail = (reason: BuyFailReason, itemTypeId?: string): BuyDecision => {
+      const d: BuyDecision = { requestId, ok: false, reason, bought: [], coinsSpent: 0 };
+      if (itemTypeId !== undefined) d.failedItemTypeId = itemTypeId;
+      return d;
+    };
+    const done = (r: BuyRecord): BuyDecision => ({ requestId, ok: true, bought: r.bought, coinsSpent: r.coinsSpent });
+    const stored = await shop.findBuy(rt.playerId, requestId);
+    if (stored) return done(stored);
+    const npc = this.shopNear(rt, raw.npcId);
+    if (typeof npc === "string") return fail(npc);
+    const outcome = await shop.buy({ requestId, playerId: rt.playerId, npcId: npc.id, lines: raw.lines });
+    return "bought" in outcome ? done(outcome) : fail(outcome.reason, outcome.itemTypeId);
+  }
+
   /** ร้านในเมืองนี้ที่ผู้เล่นยืนในระยะคุย (ตำแหน่งบนเซิร์ฟเวอร์ตอนได้รับคำขอ) */
   private shopNear(rt: TownRuntime, npcId: unknown) {
     const npc = typeof npcId === "string" ? NPC_BY_ID.get(npcId) : undefined;
@@ -661,7 +709,9 @@ function settleAnswers(rt: TownRuntime): Promise<void> {
     ...rt.locks.values(),
     ...rt.carts.values(),
     ...rt.buybacks.values(),
+    ...rt.buys.values(),
     rt.growth.settle(),
+    rt.items.settle(),
   ]).then(() => {});
 }
 

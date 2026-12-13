@@ -6,6 +6,8 @@ import type {
   AllocateStatsMessage,
   AllocateStatsResult,
   AttackMessage,
+  BuyMessage,
+  BuyResult,
   DashMessage,
   DropView,
   GrowthSnapshot,
@@ -24,6 +26,8 @@ import type {
   RejectedEvent,
   RewardEvent,
   TransferEvent,
+  UseItemMessage,
+  UseItemResult,
 } from "@upclass/shared";
 import type { LinkStatus } from "../logic/text-th.ts";
 import type { BuybackMessage, BuybackResult, LockItemMessage, LockResult, SellCartMessage, SellCartResult, SellMessage, SellResult } from "./shop-protocol.ts";
@@ -76,6 +80,10 @@ export interface LinkEvents {
   allocateStatsResult: (e: AllocateStatsResult) => void;
   /** (ลูกทีม ข เพิ่ม 14 ธ.ค.) ผลยืนยันแต้มสกิล (S2C.learnSkillsResult) */
   learnSkillsResult: (e: LearnSkillsResult) => void;
+  /** (ลูกทีม ข เพิ่ม 14 ธ.ค. ขั้น 3) ผลการใช้ยา (S2C.useItemResult) · ดู coord/potions-contract.md */
+  useItemResult: (e: UseItemResult) => void;
+  /** (ลูกทีม ข เพิ่ม 14 ธ.ค. ขั้น 3) ผลการซื้อจากร้าน (S2C.buyResult) */
+  buyResult: (e: BuyResult) => void;
 }
 
 export interface GameLink {
@@ -107,6 +115,14 @@ export interface GameLink {
    */
   sendAllocateStats?(msg: AllocateStatsMessage): boolean;
   sendLearnSkills?(msg: LearnSkillsMessage): boolean;
+  /**
+   * (ลูกทีม ข เพิ่ม 14 ธ.ค. ขั้น 3) ใช้ยา 1 ขวดจากกอง · ทุ่งและเมืองรับทั้งคู่ · requestId เดิมได้ผลเดิม ไม่หักซ้ำ ไม่ฟื้นซ้ำ
+   * ซื้อจากร้าน · **เมืองเท่านั้น** (ทุ่งไม่มีตัวรับ "buy" = ตัดการเชื่อมต่อ) ฉากส่งเฉพาะตอนร้านเปิดอยู่และ shop.stock มีสินค้า
+   */
+  sendUseItem?(msg: UseItemMessage): boolean;
+  sendBuy?(msg: BuyMessage): boolean;
+  /** (ลูกทีม ข เพิ่ม 14 ธ.ค. ขั้น 3) โหมดจำลองเท่านั้น: เปิดร้านจำลอง (S2C.interaction kind "shop" ที่มีสินค้า) ให้ทำแท็บซื้อได้โดยไม่ต้องมีเมือง */
+  debugOpenShop?(): void;
   /**
    * (ลูกทีม ง 13 ธ.ค.) ขอพุ่ง · ห้องที่ไม่มีตัวรับ "dash" จะตัดการเชื่อมต่อ (Colyseus 0.18 นอกโหมดพัฒนา)
    * ฉากจึงส่งเฉพาะเมื่อสถานะตัวเรามี dashReadyAt (เซิร์ฟเวอร์รองรับ)

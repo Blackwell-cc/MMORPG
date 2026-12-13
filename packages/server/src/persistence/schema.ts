@@ -180,6 +180,31 @@ const MIGRATIONS: readonly string[] = [
     PRIMARY KEY (player_id, kind, request_id)
   ) STRICT;
   `,
+  // รุ่น 6 (14 ธ.ค. ขั้น 3 ยา): ใช้ของ และซื้อจากร้าน · เพิ่มอย่างเดียว ข้อมูลเดิมอยู่ครบ (ตารางใหม่ 2 ตาราง ไม่แตะตารางเดิม)
+  // use_requests: ใช้ของสำเร็จแล้วของคำขอนี้ (ผู้เล่น + requestId ไม่ซ้ำ) ส่งซ้ำ/ต่อใหม่/ปิดเปิดเซิร์ฟเวอร์ได้ผลเดิม ไม่หักซ้ำ
+  //   qty_left = เหลือในกองหลังใช้ · HP/MP ไม่บันทึก (เข้าเกมใหม่เต็ม) ฟื้นในห้องครั้งเดียวตอนจดคำขอ
+  // buy_requests: ซื้อสำเร็จแล้วของคำขอนี้ ส่งซ้ำได้ผลเดิม ไม่หักเงินซ้ำ ไม่ได้ของซ้ำ (แบบเดียวกับ buyback_requests)
+  `
+  CREATE TABLE use_requests (
+    player_id    TEXT NOT NULL REFERENCES players (player_id),
+    request_id   TEXT NOT NULL,
+    stack_id     TEXT NOT NULL,
+    item_type_id TEXT NOT NULL,
+    qty_left     INTEGER NOT NULL CHECK (qty_left >= 0),
+    created_at   INTEGER NOT NULL,
+    PRIMARY KEY (player_id, request_id)
+  ) STRICT;
+
+  CREATE TABLE buy_requests (
+    player_id   TEXT NOT NULL REFERENCES players (player_id),
+    request_id  TEXT NOT NULL,
+    npc_id      TEXT NOT NULL,
+    coins_spent INTEGER NOT NULL CHECK (coins_spent >= 0),
+    result_json TEXT NOT NULL,
+    created_at  INTEGER NOT NULL,
+    PRIMARY KEY (player_id, request_id)
+  ) STRICT;
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

@@ -163,7 +163,7 @@ const coinsOf = (bag: ItemStack[]) => bag.filter((st) => st.itemTypeId === COIN)
 const qtyOf = (bag: ItemStack[], type: string) => bag.filter((st) => st.itemTypeId === type).reduce((sum, st) => sum + st.qty, 0);
 const strip = <T extends object>(m: T) => ({ ...m, inventory: undefined, buyback: undefined });
 
-test("เปิดร้าน: stock ว่างเสมอ (ยังไม่มีระบบซื้อ) · รายการซื้อคืนของผู้เล่นตามการขายล่าสุด ราคาและเวลาจากเซิร์ฟเวอร์", async () => {
+test("เปิดร้าน: stock ว่าง (SHOW_STOCK_IN_SHOP ปิดจนต่อปุ่มซื้อ) · รายการซื้อคืนของผู้เล่นตามการขายล่าสุด ราคาและเวลาจากเซิร์ฟเวอร์", async () => {
   const { room } = await makeTown({ layout: NEAR_BUYER });
   const p = await enter(room, "shop-d2-open");
   const a = await give(p.playerId, JELLY, 10);
@@ -391,7 +391,8 @@ test("บริการที่ไม่มีร้าน: ล็อก ต�
     assert.deepEqual((await buyback(p, "n-bb", [{ entryId: "e", qty: 1 }])).msg, { requestId: "n-bb", reason: "shop-unavailable" });
     p.sdk.send(C2S.interact, { requestId: "n-open", targetId: BUYER.id });
     await until(() => p.interactions.length === 1, "เปิดร้าน");
-    assert.deepEqual(p.interactions[0]!.shop, { npcId: BUYER.id, offers: [{ itemTypeId: JELLY, price: PRICE }], stock: [], buyback: [] });
+    // (14 ธ.ค.) ราคารับซื้อรวมยา · สินค้าว่างเพราะ SHOW_STOCK_IN_SHOP ปิด
+    assert.deepEqual(p.interactions[0]!.shop, { npcId: BUYER.id, offers: Object.entries(SELL_PRICES).map(([itemTypeId, price]) => ({ itemTypeId, price })), stock: [], buyback: [] });
   } finally {
     setServices(services);
   }

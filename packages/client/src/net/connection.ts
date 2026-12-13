@@ -28,6 +28,8 @@ import {
   C2S,
   type AllocateStatsMessage,
   type AttackMessage,
+  type BuyMessage,
+  type BuyResult,
   type DashMessage,
   type LearnSkillsMessage,
   type InputMessage,
@@ -36,6 +38,8 @@ import {
   type PickupMessage,
   type TransferEvent,
   type JoinRedirect,
+  type UseItemMessage,
+  type UseItemResult,
 } from "@upclass/shared";
 import { roomForMap, TRANSFER_TICKET_MS } from "@upclass/shared/data/world.ts";
 import { TUNING } from "../config/tuning.ts";
@@ -293,6 +297,16 @@ export class ColyseusLink implements GameLink {
     return this.send(C2S.learnSkills, msg);
   }
 
+  /** (ลูกทีม ข 14 ธ.ค. ขั้น 3) ใช้ยา (ทุ่งและเมือง) */
+  sendUseItem(msg: UseItemMessage): boolean {
+    return this.send(C2S.useItem, msg);
+  }
+
+  /** (ลูกทีม ข 14 ธ.ค. ขั้น 3) ซื้อจากร้าน · เมืองเท่านั้น (ทุ่งไม่มีตัวรับ = ตัดการเชื่อมต่อ) */
+  sendBuy(msg: BuyMessage): boolean {
+    return this.send(C2S.buy, msg);
+  }
+
   /** ห้องที่อยู่ตอนนี้ หรือห้องที่กำลังจะเข้า (ทดสอบ) */
   get currentRoomName(): string {
     return this.roomName;
@@ -415,6 +429,9 @@ export class ColyseusLink implements GameLink {
     room.onMessage(S2C.growth, (e) => this.emitter.emit("growth", e));
     room.onMessage(S2C.allocateStatsResult, (e) => this.emitter.emit("allocateStatsResult", e));
     room.onMessage(S2C.learnSkillsResult, (e) => this.emitter.emit("learnSkillsResult", e));
+    // (ลูกทีม ข 14 ธ.ค. ขั้น 3) ยาและร้าน
+    room.onMessage(S2C.useItemResult, (e: UseItemResult) => this.emitter.emit("useItemResult", e));
+    room.onMessage(S2C.buyResult, (e: BuyResult) => this.emitter.emit("buyResult", e));
     room.onMessage(S2C.transfer, (e: TransferEvent) => this.beginTransfer(room, e));
 
     room.onDrop((code) => {

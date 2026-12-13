@@ -1,7 +1,7 @@
 // ช่องต่อระหว่างระบบของ (loot) กับฐานข้อมูล เจ้าของไฟล์: ลูกทีม ข
 // ตัวที่ใช้ตอนนี้คือ SQLite (sqlite-backend.ts) ราววง 4 เพิ่มตัว PostgreSQL ที่ทำตาม interface เดียวกัน
 // แล้วระบบของและห้องแมพไม่ต้องแก้
-import type { BoughtBackLine, BuybackEntry, GrowthRecord, PickupResult, SaveStore, SoldLine, WorldStore } from "@upclass/shared";
+import type { BoughtBackLine, BoughtLine, BuybackEntry, GrowthRecord, PickupResult, SaveStore, SoldLine, WorldStore } from "@upclass/shared";
 import type { AllocateDecision, LearnDecision } from "@upclass/shared/rules/growth.ts";
 
 /** กติกากระเป๋าที่ต้องตรวจในรายการเดียวกับการเพิ่มของ */
@@ -144,6 +144,65 @@ export interface ShopLedger extends SaleLedger {
   commitBuyback(input: BuybackCommit): Promise<BuybackRecord | BuybackFail>;
   /** รายการที่ซื้อคืนได้ตอนนี้ (ยังไม่หมดอายุ) ใหม่สุดก่อน ไม่เกิน maxEntries */
   listBuyback(playerId: string, now: number, maxEntries: number): Promise<BuybackEntry[]>;
+  /** (14 ธ.ค. ขั้น 3) ผลซื้อที่สำเร็จแล้วของคำขอนี้ */
+  findBuy(playerId: string, requestId: string): Promise<BuyRecord | undefined>;
+  /** (14 ธ.ค. ขั้น 3) ซื้อทั้งตะกร้าหรือไม่ซื้อเลย · ราคามาจากร้าน (บริการร้านอ่าน SHOP_STOCK) */
+  commitBuy(input: BuyCommit): Promise<BuyRecord | BuyFail>;
+}
+
+/** (14 ธ.ค. ขั้น 3) ซื้อ 1 คำขอ · บริการร้านตรวจรูปตะกร้าและสินค้าแล้ว ราคาเป็นของเซิร์ฟเวอร์ */
+export interface BuyCommit {
+  requestId: string;
+  playerId: string;
+  npcId: string;
+  lines: { itemTypeId: string; qty: number; price: number }[];
+  /** กติกากระเป๋าของชนิดนั้น (ชุดเดียวกับเก็บของ) */
+  bagRules: (itemTypeId: string) => BagRules;
+}
+
+/** (14 ธ.ค. ขั้น 3) การซื้อที่สำเร็จแล้ว (บันทึกถาวร ส่งซ้ำได้ผลนี้) */
+export interface BuyRecord {
+  requestId: string;
+  npcId: string;
+  bought: BoughtLine[];
+  coinsSpent: number;
+}
+
+/** (14 ธ.ค. ขั้น 3) เหตุที่ซื้อไม่ได้ที่ต้องดูฐานข้อมูล · itemTypeId = บรรทัดที่ติด (ไม่มีเมื่อเป็นเรื่องทั้งตะกร้า) */
+export interface BuyFail {
+  reason: "not-enough-coins" | "bag-full";
+  itemTypeId?: string;
+}
+
+/**
+ * (14 ธ.ค. ขั้น 3) ใช้ของ 1 ชิ้น · ห้องตรวจแล้วว่า itemTypeId ใช้ได้และผู้เล่นพร้อมใช้
+ * ฐานข้อมูลตรวจซ้ำในรายการเดียว: กองเป็นของผู้เล่นนี้ เป็นชนิดนี้ และมีอย่างน้อย 1 ชิ้น
+ */
+export interface UseCommit {
+  requestId: string;
+  playerId: string;
+  stackId: string;
+  itemTypeId: string;
+}
+
+/** (14 ธ.ค. ขั้น 3) การใช้ของที่สำเร็จแล้ว (บันทึกถาวร) · qtyLeft = เหลือในกองหลังใช้ (0 = กองหายไป) */
+export interface UseRecord {
+  requestId: string;
+  stackId: string;
+  itemTypeId: string;
+  qtyLeft: number;
+}
+
+/** (14 ธ.ค. ขั้น 3) ผลการหักของ · repeated = คำขอนี้ใช้ไปแล้ว (ไม่หักซ้ำ ห้องต้องไม่ฟื้นซ้ำ) */
+export type UseOutcome = { record: UseRecord; repeated: boolean } | { reason: "stack-not-found" };
+
+/**
+ * (14 ธ.ค. ขั้น 3) ส่วนของฐานข้อมูลที่การใช้ของใช้ · ใช้สำเร็จ = หักของและจดคำขอในรายการเดียว
+ * ไม่สำเร็จไม่เปลี่ยนอะไรและไม่จด · ผู้เล่นที่ไม่มีในฐานข้อมูล = error
+ */
+export interface ItemLedger {
+  findUse(playerId: string, requestId: string): Promise<UseRecord | undefined>;
+  commitUse(input: UseCommit): Promise<UseOutcome>;
 }
 
 /** (14 ธ.ค.) ข้อมูลเติบโตที่บันทึกถาวรของผู้เล่น 1 คน (มานาไม่บันทึก) */
@@ -182,5 +241,5 @@ export interface GrowthLedger {
   commitSkills(input: GrowthCommit<LearnDecision>): Promise<GrowthOutcome<LearnDecision>>;
 }
 
-/** การบันทึกถาวรทั้งหมดของลูกทีม ข (รวมแมพล่าสุดและภารกิจตั้งแต่ฐานข้อมูลรุ่น 2 · กระเป๋าเงินและการขายรุ่น 3 · ล็อกและซื้อคืนรุ่น 4 · เติบโตรุ่น 5) */
-export interface SaveBackend extends SaveStore, PickupLedger, WorldStore, ShopLedger, GrowthLedger {}
+/** การบันทึกถาวรทั้งหมดของลูกทีม ข (รวมแมพล่าสุดและภารกิจตั้งแต่ฐานข้อมูลรุ่น 2 · กระเป๋าเงินและการขายรุ่น 3 · ล็อกและซื้อคืนรุ่น 4 · เติบโตรุ่น 5 · ใช้ของและซื้อรุ่น 6) */
+export interface SaveBackend extends SaveStore, PickupLedger, WorldStore, ShopLedger, GrowthLedger, ItemLedger {}

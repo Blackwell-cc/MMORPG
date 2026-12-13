@@ -10,20 +10,25 @@
 // (รอบ 10 ร้าน D2) ล็อกกอง · ขายทั้งตะกร้า (ระบุกอง) · ซื้อคืน · กติกาเดียวกัน: ที่นี่ตรวจรูปคำขอ (บรรทัด จำนวน ซ้ำ เพดาน)
 // แล้วฐานข้อมูลตรวจของจริง (กองของใคร ล็อกไหม พอไหม เงินพอไหม กระเป๋ามีที่ไหม) และเขียนทั้งหมดในรายการเดียว
 // กติกาซื้อคืน (จำนวนรายการ อายุ ราคา) มาจาก BUYBACK_RULES ใน shared/data/shop.ts (ข้อเสนอ รอเจ้าของ)
+//
+// (14 ธ.ค. ขั้น 3) ซื้อจากร้าน: ที่นี่ตรวจรูปตะกร้าและสินค้าของร้าน (SHOP_STOCK ราคาเป็นของเซิร์ฟเวอร์)
+// แล้วฐานข้อมูลตรวจเงินกับกระเป๋า หักเงิน ให้ของ และจดคำขอในรายการเดียว · ตัวเลขยาอยู่ shared/data/potions.ts
 import type {
   BuybackEntry,
   BuybackFailReason,
+  BuyFailReason,
   LockFailReason,
   SellCartFailReason,
   SellFailReason,
 } from "@upclass/shared";
-import { BUYBACK_MAX_LINES, BUYBACK_RULES, SELL_CART_MAX_LINES, sellPriceOf } from "@upclass/shared/data/shop.ts";
+import { BUY_CART_MAX_LINES, BUYBACK_MAX_LINES, BUYBACK_RULES, SELL_CART_MAX_LINES, sellPriceOf, shopStockOf } from "@upclass/shared/data/shop.ts";
 import { itemStackCap, type LootOptions } from "../loot/loot-service.ts";
 import { BAG_MAX_STACKS, MAX_REQUEST_ID_LENGTH } from "../loot/rules.ts";
 import { WALLET_STACK_ID } from "../persistence/sqlite-backend.ts";
 import type {
   BagRules,
   BuybackRecord,
+  BuyRecord,
   CartSaleRecord,
   SaleRecord,
   ShopLedger,
@@ -61,6 +66,20 @@ export interface BuybackRequest {
   lines: unknown;
 }
 
+/** (14 ธ.ค. ขั้น 3) ซื้อ · ห้องตรวจร้านกับระยะแล้ว · lines ยังไม่ตรวจ */
+export interface BuyRequest {
+  requestId: string;
+  playerId: string;
+  npcId: string;
+  lines: unknown;
+}
+
+/** (14 ธ.ค. ขั้น 3) เหตุที่ซื้อไม่ได้ (ไม่รวมร้านกับระยะที่ห้องตรวจ) · itemTypeId = บรรทัดที่ติด */
+export interface BuyRefusal {
+  reason: Exclude<BuyFailReason, "too-far" | "not-shop">;
+  itemTypeId?: string;
+}
+
 /** เหตุที่ขายตะกร้าไม่ได้ (ไม่รวมร้านกับระยะที่ห้องตรวจ) · stackId = บรรทัดที่ติด */
 export interface CartRefusal {
   reason: Exclude<SellCartFailReason, "too-far" | "not-shop">;
@@ -90,6 +109,10 @@ export interface ShopService {
   buyback(input: BuybackRequest): Promise<BuybackRecord | BuybackRefusal>;
   /** (รอบ 10) รายการที่ซื้อคืนได้ตอนนี้ ใหม่สุดก่อน */
   listBuyback(playerId: string): Promise<BuybackEntry[]>;
+  /** (14 ธ.ค. ขั้น 3) ผลซื้อที่สำเร็จแล้วของคำขอนี้ */
+  findBuy(playerId: string, requestId: string): Promise<BuyRecord | undefined>;
+  /** (14 ธ.ค. ขั้น 3) ซื้อทั้งตะกร้าหรือไม่ซื้อเลย ราคาจาก SHOP_STOCK ของร้าน npcId */
+  buy(input: BuyRequest): Promise<BuyRecord | BuyRefusal>;
 }
 
 /** (รอบ 10) ตัวเลือกของร้าน · ไม่ใส่ = ค่าในเกม */
@@ -114,6 +137,23 @@ export function createShopService(ledger: ShopLedger, options: ShopOptions = {})
   const bagRules = bagRulesOf(options.bag);
   const carts = new Map<string, Promise<CartSaleRecord | CartRefusal>>();
   const buybacks = new Map<string, Promise<BuybackRecord | BuybackRefusal>>();
+  const buys = new Map<string, Promise<BuyRecord | BuyRefusal>>();
+
+  async function runBuy(input: BuyRequest): Promise<BuyRecord | BuyRefusal> {
+    const parsed = parseLines(input.lines, "itemTypeId", BUY_CART_MAX_LINES);
+    if ("reason" in parsed) {
+      const reason = parsed.reason === "duplicate" ? "duplicate-item" : parsed.reason;
+      return parsed.id === undefined ? { reason } : { reason, itemTypeId: parsed.id };
+    }
+    const stock = shopStockOf(input.npcId);
+    const lines: { itemTypeId: string; qty: number; price: number }[] = [];
+    for (const { id, qty } of parsed.lines) {
+      const offer = stock.find((s) => s.itemTypeId === id);
+      if (!offer) return { reason: "not-in-stock", itemTypeId: id };
+      lines.push({ itemTypeId: id, qty, price: offer.price });
+    }
+    return ledger.commitBuy({ requestId: input.requestId, playerId: input.playerId, npcId: input.npcId, lines, bagRules });
+  }
 
   async function runCart(input: SellCartRequest): Promise<CartSaleRecord | CartRefusal> {
     const parsed = parseLines(input.lines, "stackId", SELL_CART_MAX_LINES);
@@ -180,6 +220,8 @@ export function createShopService(ledger: ShopLedger, options: ShopOptions = {})
     findBuyback: (playerId, requestId) => ledger.findBuyback(playerId, requestId),
     buyback: (input) => once(buybacks, input, runBuyback),
     listBuyback: (playerId) => ledger.listBuyback(playerId, clock(), rules.maxEntries),
+    findBuy: (playerId, requestId) => ledger.findBuy(playerId, requestId),
+    buy: (input) => once(buys, input, runBuy),
   };
 }
 
@@ -200,7 +242,7 @@ type LineProblem = "bad-cart" | "empty-cart" | "too-many-lines" | "bad-qty" | "d
  * ตรวจรูปบรรทัดของตะกร้า (ขายหรือซื้อคืน) ตามลำดับ: เป็นรายการ → ไม่ว่าง → ไม่เกินเพดาน
  * → ทีละบรรทัด: เป็น object มีรหัส (ข้อความ 1–128 ตัว) → จำนวนเต็มตั้งแต่ 1 → รหัสไม่ซ้ำบรรทัดก่อน · id = บรรทัดที่ติด
  */
-function parseLines(raw: unknown, key: "stackId" | "entryId", maxLines: number):
+function parseLines(raw: unknown, key: "stackId" | "entryId" | "itemTypeId", maxLines: number):
   | { lines: { id: string; qty: number }[] }
   | { reason: LineProblem; id?: string } {
   if (!Array.isArray(raw)) return { reason: "bad-cart" };

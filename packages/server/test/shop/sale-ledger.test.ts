@@ -9,6 +9,7 @@ import { DatabaseSync } from "node:sqlite";
 import type { ItemStack } from "@upclass/shared";
 import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { SELL_PRICES, sellPriceOf } from "@upclass/shared/data/shop.ts";
+import { POTIONS } from "@upclass/shared/data/potions.ts";
 import type { DurableServices } from "../../src/persistence/index.ts";
 import { migrate, SCHEMA_VERSION } from "../../src/persistence/schema.ts";
 import { WALLET_STACK_ID } from "../../src/persistence/sqlite-backend.ts";
@@ -40,8 +41,9 @@ async function give(s: DurableServices, playerId: string, itemTypeId: string, qt
 const sell = (s: DurableServices, playerId: string, requestId: string, itemTypeId: unknown, qty: unknown) =>
   s.shop.sell({ requestId, playerId, npcId: BUYER, itemTypeId, qty });
 
-test("ราคาที่เสนอ: เยลลี่ชิ้นละ 2 · ตารางมีแค่เยลลี่ · เหรียญและชื่อแปลก ๆ ขายไม่ได้", () => {
-  assert.deepEqual(SELL_PRICES, { [JELLY]: 2 });
+test("ราคาที่เสนอ: เยลลี่ชิ้นละ 2 · (14 ธ.ค.) ยารับซื้อคืนตามตารางยา · เหรียญและชื่อแปลก ๆ ขายไม่ได้", () => {
+  const potions = Object.fromEntries(Object.values(POTIONS).flatMap((p) => (p.sellPrice === null ? [] : [[p.itemTypeId, p.sellPrice]])));
+  assert.deepEqual(SELL_PRICES, { [JELLY]: 2, ...potions });
   assert.equal(sellPriceOf(JELLY), 2);
   for (const id of [COIN, "toString", "__proto__", "constructor", "mat.unknown", ""]) assert.equal(sellPriceOf(id), undefined, id);
 });

@@ -3,7 +3,7 @@
 // ทดสอบใส่ตัวจำลองได้ ตอนรวมงานหัวหน้าจะใส่ตัวจริงของลูกทีม ข ใน index.ts
 import type { LootService, SaveStore, WorldStore } from "@upclass/shared";
 import type { ShopService } from "./shop/shop-service.ts";
-import type { GrowthLedger } from "./persistence/types.ts";
+import type { GrowthLedger, ItemLedger } from "./persistence/types.ts";
 
 export interface ServerServices {
   save: SaveStore;
@@ -23,6 +23,11 @@ export interface ServerServices {
    * createDurableServices() ใส่ตัว SQLite ให้แล้ว (ไฟล์เดียวกับ save) · createMemoryServices() ใส่ตัวในหน่วยความจำ
    */
   growth?: GrowthLedger;
+  /**
+   * (ลูกทีม ข เพิ่ม 14 ธ.ค. ขั้น 3) ใช้ของ (ยา) · ไม่ใส่ = ใช้ของไม่ได้ (ห้องตอบ rejected "items-unavailable")
+   * createDurableServices() ใส่ตัว SQLite ให้แล้ว (ไฟล์เดียวกับ save) · createMemoryServices() ใส่ตัวในหน่วยความจำ (กระเป๋าชุดเดียวกัน)
+   */
+  items?: ItemLedger;
 }
 
 let current: ServerServices | null = null;

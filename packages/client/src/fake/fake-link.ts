@@ -14,6 +14,9 @@ import {
   type AllocateStatsResult,
   type AreaShape,
   type AttackMessage,
+  type BuyFailReason,
+  type BuyMessage,
+  type BuyResult,
   type DashMessage,
   type DropView,
   type HitEvent,
@@ -28,7 +31,14 @@ import {
   type PlayerView,
   type GrowthRecord,
   type GrowthSnapshot,
+  type InteractionEvent,
+  type UseItemFailReason,
+  type UseItemMessage,
+  type UseItemResult,
 } from "@upclass/shared";
+import { ITEM } from "@upclass/shared/data/items.ts";
+import { POTION, POTION_SHOP_NPC_ID, potionOf } from "@upclass/shared/data/potions.ts";
+import { BUY_CART_MAX_LINES, SELL_PRICES, shopStockOf } from "@upclass/shared/data/shop.ts";
 import { GROWTH } from "@upclass/shared/data/growth.ts";
 import {
   applyJobExpGain,
@@ -65,6 +75,10 @@ const CLOCK_SKEW_MS = 7_777;
 const MONSTER_COUNT = 10;
 const WALK_SPEED = GAME_RULES.walkSpeed;
 const DROP_SIM_MS = 2500;
+/** (ลูกทีม ข 14 ธ.ค. ขั้น 3) ของเริ่มต้นในโหมดจำลองเท่านั้น ให้ลองปุ่มใช้ยาและแท็บซื้อได้ทันที (เซิร์ฟเวอร์จริงเริ่มกระเป๋าว่าง) */
+const FAKE_START = { coins: 200, potions: [[POTION.hpM, 3], [POTION.mpM, 2]] as const };
+const WALLET_ID = "wallet";
+const MAX_REQUEST_ID = 128;
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -106,6 +120,17 @@ class FakeServer {
   private jobLevel = 1;
   private jobExp = 0;
   private readonly growthAnswers = new Map<string, { type: "allocateStatsResult" | "learnSkillsResult"; payload: AllocateStatsResult | LearnSkillsResult }>();
+  /**
+   * (ลูกทีม ข 14 ธ.ค. ขั้น 3) ยาและร้านจำลอง ให้ทีม ค ทำปุ่มใช้ยาและแท็บซื้อได้ก่อน · ตัวเลขจาก data/potions.ts ชุดเดียวกับเซิร์ฟเวอร์
+   * ลำดับตรวจ เหตุปฏิเสธ คูลดาวน์ และ requestId เดิมได้ผลเดิม (repeated) เหมือนเซิร์ฟเวอร์
+   * ต่างจากเซิร์ฟเวอร์ (โหมดจำลองเท่านั้น): เริ่มมีเงิน 200 ยา HP กลาง 3 ยา MP กลาง 2 และมานาครึ่งหลอด (ให้ลองยา MP ได้)
+   * กระเป๋าจำลองกองเดียวต่อชนิด ไม่มีกระเป๋าเต็ม · ไม่ตรวจระยะร้าน (เปิดร้านด้วย debugOpenShop)
+   */
+  private coins: number = FAKE_START.coins;
+  private mp = -1;
+  private readonly potionReadyAt = new Map<string, number>();
+  private readonly useAnswers = new Map<string, Omit<UseItemResult, "cooldownMs" | "hp" | "maxHp" | "mp" | "maxMp" | "inventory" | "repeated">>();
+  private readonly buyAnswers = new Map<string, Omit<BuyResult, "inventory" | "buyback">>();
   private intent = { x: 0, y: 0 };
   /** (ลูกทีม ง 13 ธ.ค.) การพุ่งที่กำลังเล่น เวลาเซิร์ฟเวอร์จำลอง */
   private dashing: { dir: { x: number; y: number }; from: number; to: number } | undefined;
@@ -128,6 +153,7 @@ class FakeServer {
     const buddy = nearestFree(WORLD, SPAWN.x + 250, SPAWN.y, PLAYER.bodyRadius);
     this.players.set(SELF, this.newPlayer(SELF_ID, selfName, me.x, me.y));
     this.players.set(BUDDY, this.newPlayer(BUDDY_ID, "เพื่อนจำลอง", buddy.x, buddy.y));
+    this.giveStarterKit();
     for (let i = 1; i <= MONSTER_COUNT; i++) this.spawnMonster(`m${i}`, now);
   }
 
@@ -200,14 +226,14 @@ class FakeServer {
   /** (ลูกทีม ข 14 ธ.ค.) S2C.growth จำลอง */
   growthView(): GrowthSnapshot {
     const me = this.players.get(SELF)!;
-    const maxMp = playerMaxMp(me.level, effectiveStats(this.growth.statsAdded));
-    return growthSnapshot({ level: me.level, jobId: GROWTH.job.startJobId, jobLevel: this.jobLevel, jobExp: this.jobExp, mp: maxMp, maxMp, record: this.growth });
+    const maxMp = this.maxMp();
+    return growthSnapshot({ level: me.level, jobId: GROWTH.job.startJobId, jobLevel: this.jobLevel, jobExp: this.jobExp, mp: this.mpNow(), maxMp, record: this.growth });
   }
 
   /** (ลูกทีม ข 14 ธ.ค.) C2S.allocateStats / C2S.learnSkills จำลอง */
   growthRequest(kind: "stats" | "skills", msg: AllocateStatsMessage | LearnSkillsMessage): void {
     const requestId = (msg as { requestId?: unknown })?.requestId;
-    if (typeof requestId !== "string" || requestId.length < 1 || requestId.length > 64) {
+    if (typeof requestId !== "string" || requestId.length < 1 || requestId.length > MAX_REQUEST_ID) {
       this.send(() => this.emit.emit("rejected", { reason: "bad-request" }));
       return;
     }
@@ -246,7 +272,160 @@ class FakeServer {
   }
 
   inventory(): ItemStack[] {
-    return [...this.bag.values()].map((s) => ({ ...s }));
+    const stacks = [...this.bag.values()].map((s) => ({ ...s }));
+    return this.coins > 0 ? [{ stackId: WALLET_ID, itemTypeId: ITEM.coin, qty: this.coins }, ...stacks] : stacks;
+  }
+
+  private maxMp(): number {
+    return playerMaxMp(this.players.get(SELF)!.level, effectiveStats(this.growth.statsAdded));
+  }
+
+  /** มานาจำลองตอนนี้ (เริ่มครึ่งหลอด) */
+  private mpNow(): number {
+    const max = this.maxMp();
+    if (this.mp < 0) this.mp = Math.floor(max / 2);
+    return Math.min(this.mp, max);
+  }
+
+  /** (ลูกทีม ข 14 ธ.ค. ขั้น 3) ของเริ่มต้นของโหมดจำลอง (เรียกครั้งเดียวตอนสร้าง) */
+  private giveStarterKit(): void {
+    for (const [itemTypeId, qty] of FAKE_START.potions) this.bag.set(`s-${itemTypeId}`, { stackId: `s-${itemTypeId}`, itemTypeId, qty });
+  }
+
+  /** (ลูกทีม ข 14 ธ.ค. ขั้น 3) C2S.useItem จำลอง · ลำดับตรวจเดียวกับเซิร์ฟเวอร์ (items/room-items.ts) */
+  useItem(msg: UseItemMessage): void {
+    const requestId = (msg as { requestId?: unknown })?.requestId;
+    if (typeof requestId !== "string" || requestId.length < 1 || requestId.length > MAX_REQUEST_ID) {
+      this.send(() => this.emit.emit("rejected", { reason: "bad-request" }));
+      return;
+    }
+    const me = this.players.get(SELF)!;
+    const now = this.now();
+    const prior = this.useAnswers.get(requestId);
+    let payload = prior;
+    let restoredMp = false;
+    if (!payload) {
+      const rawStack = (msg as { stackId?: unknown }).stackId;
+      const stackId = typeof rawStack === "string" ? rawStack.slice(0, MAX_REQUEST_ID) : "";
+      // เงินอยู่นอก bag (บรรทัด wallet) แต่เซิร์ฟเวอร์ตอบ not-usable จึงต้องเห็นเป็นกองเหมือนกัน
+      const wallet = stackId === WALLET_ID && this.coins > 0 ? { stackId, itemTypeId: ITEM.coin, qty: this.coins } : undefined;
+      const stack = wallet ?? (stackId ? this.bag.get(stackId) : undefined);
+      const potion = stack ? potionOf(stack.itemTypeId) : undefined;
+      const about = {
+        ...(stack ? { itemTypeId: stack.itemTypeId } : {}),
+        ...(potion ? { restores: potion.restores, cooldownGroup: potion.cooldownGroup } : {}),
+      };
+      const fail = (reason: UseItemFailReason) => ({ requestId, ok: false, reason, stackId, ...about, restored: 0 });
+      if (me.hp <= 0) payload = fail("dead");
+      else if (!stack || stack.qty < 1) payload = fail("stack-not-found");
+      else if (!potion) payload = fail("not-usable");
+      else if (now < (this.potionReadyAt.get(potion.cooldownGroup) ?? 0)) payload = fail("cooldown");
+      else if (potion.restores === "hp" ? me.hp >= me.maxHp : this.mpNow() >= this.maxMp()) payload = fail("already-full");
+      else {
+        stack.qty -= 1;
+        if (stack.qty === 0) this.bag.delete(stackId);
+        this.potionReadyAt.set(potion.cooldownGroup, now + potion.cooldownMs);
+        let restored: number;
+        if (potion.restores === "hp") {
+          const before = me.hp;
+          me.hp = Math.min(me.maxHp, me.hp + potion.amount);
+          restored = me.hp - before;
+        } else {
+          const before = this.mpNow();
+          this.mp = Math.min(this.maxMp(), before + potion.amount);
+          restored = this.mp - before;
+          restoredMp = true;
+        }
+        payload = { requestId, ok: true, stackId, ...about, restored };
+        this.useAnswers.set(requestId, payload);
+      }
+    }
+    const group = payload.cooldownGroup;
+    const result: UseItemResult = {
+      ...payload,
+      cooldownMs: group === undefined ? 0 : Math.max(0, (this.potionReadyAt.get(group) ?? 0) - now),
+      hp: me.hp,
+      maxHp: me.maxHp,
+      mp: this.mpNow(),
+      maxMp: this.maxMp(),
+      inventory: { stacks: this.inventory() },
+    };
+    if (prior) result.repeated = true;
+    const growth = restoredMp ? this.growthView() : undefined;
+    this.send(() => {
+      this.emit.emit("useItemResult", result);
+      if (!prior && result.ok) this.emit.emit("inventory", result.inventory);
+      if (growth) this.emit.emit("growth", growth);
+    });
+  }
+
+  /** (ลูกทีม ข 14 ธ.ค. ขั้น 3) เปิดร้านจำลอง (ร้านเดียวกับเมือง) ส่งสินค้าเสมอ ไม่ขึ้นกับ SHOW_STOCK_IN_SHOP */
+  openShop(): void {
+    const event: InteractionEvent = {
+      requestId: `fake-shop-${++this.seq}`,
+      targetId: POTION_SHOP_NPC_ID,
+      kind: "shop",
+      lines: [],
+      shop: {
+        npcId: POTION_SHOP_NPC_ID,
+        offers: Object.entries(SELL_PRICES).map(([itemTypeId, price]) => ({ itemTypeId, price })),
+        stock: shopStockOf(POTION_SHOP_NPC_ID),
+        buyback: [],
+      },
+    };
+    this.send(() => this.emit.emit("interaction", event));
+  }
+
+  /** (ลูกทีม ข 14 ธ.ค. ขั้น 3) C2S.buy จำลอง · ราคาจาก SHOP_STOCK · ทั้งตะกร้าหรือไม่ซื้อเลย · requestId เดิมได้ผลเดิม */
+  buy(msg: BuyMessage): void {
+    const requestId = (msg as { requestId?: unknown })?.requestId;
+    if (typeof requestId !== "string" || requestId.length < 1 || requestId.length > MAX_REQUEST_ID) {
+      this.send(() => this.emit.emit("rejected", { reason: "bad-request" }));
+      return;
+    }
+    let answer = this.buyAnswers.get(requestId);
+    const first = !answer;
+    if (!answer) {
+      answer = this.decideBuy(requestId, (msg as { npcId?: unknown }).npcId, (msg as { lines?: unknown }).lines);
+      if (answer.ok) this.buyAnswers.set(requestId, answer);
+    }
+    const result: BuyResult = { ...answer, inventory: { stacks: this.inventory() }, buyback: [] };
+    this.send(() => {
+      this.emit.emit("buyResult", result);
+      if (first && result.ok) this.emit.emit("inventory", result.inventory);
+    });
+  }
+
+  private decideBuy(requestId: string, npcId: unknown, raw: unknown): Omit<BuyResult, "inventory" | "buyback"> {
+    const fail = (reason: BuyFailReason, itemTypeId?: string) => ({
+      requestId, ok: false, reason, ...(itemTypeId === undefined ? {} : { failedItemTypeId: itemTypeId }), bought: [], coinsSpent: 0,
+    });
+    if (npcId !== POTION_SHOP_NPC_ID) return fail("not-shop");
+    if (!Array.isArray(raw)) return fail("bad-cart");
+    if (raw.length === 0) return fail("empty-cart");
+    if (raw.length > BUY_CART_MAX_LINES) return fail("too-many-lines");
+    const stock = shopStockOf(POTION_SHOP_NPC_ID);
+    const lines: { itemTypeId: string; qty: number; price: number }[] = [];
+    for (const line of raw as unknown[]) {
+      const id = (line as { itemTypeId?: unknown } | null)?.itemTypeId;
+      const qty = (line as { qty?: unknown } | null)?.qty;
+      if (typeof line !== "object" || line === null || typeof id !== "string" || id.length < 1 || id.length > MAX_REQUEST_ID) return fail("bad-cart");
+      if (typeof qty !== "number" || !Number.isSafeInteger(qty) || qty < 1) return fail("bad-qty", id);
+      if (lines.some((l) => l.itemTypeId === id)) return fail("duplicate-item", id);
+      const offer = stock.find((s) => s.itemTypeId === id);
+      if (!offer) return fail("not-in-stock", id);
+      lines.push({ itemTypeId: id, qty, price: offer.price });
+    }
+    const coinsSpent = lines.reduce((sum, l) => sum + l.qty * l.price, 0);
+    if (!Number.isSafeInteger(coinsSpent) || coinsSpent > this.coins) return fail("not-enough-coins");
+    this.coins -= coinsSpent;
+    for (const l of lines) {
+      const stackId = `s-${l.itemTypeId}`;
+      const stack = this.bag.get(stackId) ?? { stackId, itemTypeId: l.itemTypeId, qty: 0 };
+      stack.qty += l.qty;
+      this.bag.set(stackId, stack);
+    }
+    return { requestId, ok: true, bought: lines, coinsSpent };
   }
 
   attack(msg: AttackMessage): void {
@@ -713,6 +892,20 @@ export class FakeLink implements GameLink {
 
   sendLearnSkills(msg: LearnSkillsMessage): boolean {
     return this.toServer(() => this.server.growthRequest("skills", msg));
+  }
+
+  /** (ลูกทีม ข 14 ธ.ค. ขั้น 3) ใช้ยา / ซื้อ / เปิดร้านจำลอง (กติกาเดียวกับเซิร์ฟเวอร์ ดู FakeServer) */
+  sendUseItem(msg: UseItemMessage): boolean {
+    return this.toServer(() => this.server.useItem(msg));
+  }
+
+  sendBuy(msg: BuyMessage): boolean {
+    return this.toServer(() => this.server.buy(msg));
+  }
+
+  debugOpenShop(): void {
+    if (this._status !== "connected") return;
+    this.toServer(() => this.server.openShop());
   }
 
   /** โหมดจำลองไม่มีร้าน: ตอบปฏิเสธแบบเดียวกับเมื่อไม่พบ NPC */

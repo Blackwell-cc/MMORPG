@@ -51,6 +51,8 @@ import { recordArrival, sendQuestSnapshot } from "../world/world-services.ts";
 // (ลูกทีม ข 14 ธ.ค.) ระบบเติบโต: มานา Job สเตตัส แต้มสกิล ดู ../growth/room-growth.ts
 import { flushGrowth, GrowthSeat, handleGrowthRequest, loadGrowthFor, sendGrowth } from "../growth/room-growth.ts";
 import type { GrowthLoad } from "../persistence/types.ts";
+// (ลูกทีม ข 14 ธ.ค. ขั้น 3) ใช้ยา ดู ../items/room-items.ts
+import { handleUseItem, ItemSeat } from "../items/room-items.ts";
 import { currentFieldRoomConfig, type FieldRoomConfig } from "./config.ts";
 import { DashMotor } from "./dash.ts";
 import { MonsterBrain, layoutSpawns, moveBodyNoSink, type MonsterHost, type PendingAttack } from "./monsters.ts";
@@ -87,6 +89,8 @@ interface PlayerRuntime {
   dash: DashMotor;
   /** (ลูกทีม ข 14 ธ.ค.) มานา Job EXP สเตตัส แต้มสกิล (ส่งให้เจ้าของคนเดียว) · ทีม ก แก้ค่าแล้วเรียก markDirty() */
   growth: GrowthSeat;
+  /** (ลูกทีม ข 14 ธ.ค. ขั้น 3) งานใช้ยาและคูลดาวน์ยา */
+  items: ItemSeat;
 }
 
 /** จังหวะโดนของผู้เล่นที่รอถึงเวลา */
@@ -142,6 +146,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // (ลูกทีม ข 14 ธ.ค.) ลงแต้มสเตตัส/สกิล
     [C2S.allocateStats]: (client: Client, msg: unknown) => this.handleGrowth("stats", client, msg),
     [C2S.learnSkills]: (client: Client, msg: unknown) => this.handleGrowth("skills", client, msg),
+    // (ลูกทีม ข 14 ธ.ค. ขั้น 3) ใช้ยา
+    [C2S.useItem]: (client: Client, msg: unknown) => this.handleUseItem(client, msg),
   };
 
   // ---------- วงจรชีวิตห้อง ----------
@@ -327,6 +333,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       saves: Promise.resolve(),
       dash: new DashMotor(this.cfg.dash),
       growth: new GrowthSeat(progress.growth, progress.level),
+      items: new ItemSeat(),
     };
   }
 
@@ -818,7 +825,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
   /** งานบันทึกที่ค้างของผู้เล่น (EXP + ของที่กำลังเก็บ + ลงแต้ม) ไม่ล้ม */
   private settleOf(rt: PlayerRuntime): Promise<void> {
-    return Promise.allSettled([rt.saves, this.pickupWork.of(rt.playerId), rt.growth.settle()]).then(() => {});
+    return Promise.allSettled([rt.saves, this.pickupWork.of(rt.playerId), rt.growth.settle(), rt.items.settle()]).then(() => {});
   }
 
   /** (ลูกทีม ข 14 ธ.ค.) ลงแต้มสเตตัส/สกิล · กติกาทั้งหมดอยู่ใน ../growth/room-growth.ts */
@@ -829,6 +836,21 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       playerId: rt.playerId,
       level: rt.state.level,
       frozen: this.exits.isFrozen(rt.playerId, this.readClock()),
+      room: "FieldRoom",
+    });
+  }
+
+  /** (ลูกทีม ข 14 ธ.ค. ขั้น 3) ใช้ยา · กติกาทั้งหมดอยู่ใน ../items/room-items.ts */
+  private async handleUseItem(client: Client, raw: unknown) {
+    const rt = this.runtimes.get(client.sessionId);
+    if (!rt) return;
+    const playerId = rt.playerId;
+    await handleUseItem(client, rt.items, raw, {
+      playerId,
+      body: () => this.runtimeByPlayerId(playerId)?.state,
+      growth: rt.growth,
+      now: () => this.readClock(),
+      frozen: this.exits.isFrozen(playerId, this.readClock()),
       room: "FieldRoom",
     });
   }
