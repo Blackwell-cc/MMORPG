@@ -1,0 +1,142 @@
+{
+  "sourceBytes": 9522623,
+  "bytes": 2403394,
+  "files": [
+    {
+      "id": "warrior/run",
+      "sourceBytes": 948385,
+      "bytes": 283884,
+      "reductionPercent": 70.07,
+      "native": {
+        "alphaMismatches": 0,
+        "rgbDb": 34.8,
+        "lumaDb": 37.74
+      },
+      "screen": {
+        "cells": 8,
+        "checks": 16,
+        "minRgbDb": 40.03,
+        "lowestCell": 2,
+        "cases": [
+          {
+            "render": "right",
+            "minRgbDb": 40.03
+          },
+          {
+            "render": "left",
+            "minRgbDb": 40.03
+          }
+        ]
+      }
+    },
+    {
+      "id": "warrior/combo",
+      "sourceBytes": 1938588,
+      "bytes": 576396,
+      "reductionPercent": 70.27,
+      "native": {
+        "alphaMismatches": 0,
+        "rgbDb": 37.99,
+        "lumaDb": 42.05
+      },
+      "screen": {
+        "cells": 9,
+        "checks": 18,
+        "minRgbDb": 41.5,
+        "lowestCell": 4,
+        "cases": [
+          {
+            "render": "right",
+            "minRgbDb": 41.5
+          },
+          {
+            "render": "left",
+            "minRgbDb": 41.5
+          }
+        ]
+      }
+    },
+    {
+      "id": "warrior/between",
+      "sourceBytes": 2172120,
+      "bytes": 406378,
+      "reductionPercent": 81.29,
+      "native": {
+        "alphaMismatches": 0,
+        "rgbDb": 39.7,
+        "lumaDb": 45.01
+      },
+      "screen": {
+        "cells": 6,
+        "checks": 12,
+        "minRgbDb": 43.43,
+        "lowestCell": 2,
+        "cases": [
+          {
+            "render": "right",
+            "minRgbDb": 43.43
+          },
+          {
+            "render": "left",
+            "minRgbDb": 43.43
+          }
+        ]
+      }
+    },
+    {
+      "id": "hud/icons",
+      "sourceBytes": 2065834,
+      "bytes": 605428,
+      "reductionPercent": 70.69,
+      "native": {
+        "alphaMismatches": 0,
+        "rgbDb": 36.32,
+        "lumaDb": 42.25
+      },
+      "screen": {
+        "cells": 25,
+        "checks": 50,
+        "minRgbDb": 43.76,
+        "lowestCell": 21,
+        "cases": [
+          {
+            "render": "24px",
+            "minRgbDb": 47.07
+          },
+          {
+            "render": "52px",
+            "minRgbDb": 43.76
+          }
+        ]
+      }
+    },
+    {
+      "id": "hud/meadow",
+      "sourceBytes": 2397696,
+      "bytes": 531308,
+      "reductionPercent": 77.84,
+      "native": {
+        "alphaMismatches": 0,
+        "rgbDb": 38.71,
+        "lumaDb": 45.2
+      },
+      "screen": {
+        "cells": 1,
+        "checks": 2,
+        "minRgbDb": 43.85,
+        "lowestCell": 0,
+        "cases": [
+          {
+            "render": "1366px wide",
+            "minRgbDb": 43.86
+          },
+          {
+            "render": "1920px wide",
+            "minRgbDb": 43.85
+          }
+        ]
+      }
+    }
+  ],
+  "reductionPercent": 74.76
+}

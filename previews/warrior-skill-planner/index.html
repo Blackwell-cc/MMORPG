@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>เส้นทางนักรบ · ผังคลาสและสกิล</title>
+<style>__STYLE__</style>
+<main>
+  <header class="header">
+    <div><p class="eyebrow">MMORPG <span> / </span> ผังคลาสและสกิล</p><h1>เส้นทางนักรบ</h1></div>
+    <p class="summary">สลับคลาส ดูสกิล และจัดชุดปุ่มกดสำหรับรีวิว</p>
+  </header>
+
+  <nav class="class-map" id="class-map" aria-label="เส้นทางคลาสนักรบ"></nav>
+
+  <section class="job-banner" aria-labelledby="job-name">
+    <div class="job-copy">
+      <p class="eyebrow" id="job-stage"></p>
+      <h2 id="job-name"></h2>
+      <p class="job-line" id="job-line"></p>
+      <p id="job-role"></p>
+    </div>
+    <div class="job-count" id="job-count"></div>
+  </section>
+
+  <div class="workspace">
+    <section class="library panel" aria-labelledby="library-title">
+      <div class="panel-head"><h2 id="library-title">สมุดสกิล</h2><output id="skill-count"></output></div>
+      <div class="scopes" id="scopes" role="group" aria-label="ช่วงสกิล">
+        <button type="button" data-scope="own" aria-pressed="true">สกิลขั้นนี้</button>
+        <button type="button" data-scope="all" aria-pressed="false">รวมสกิลเดิม</button>
+      </div>
+      <div class="filters" role="group" aria-label="ประเภทสกิล">
+        <button type="button" data-filter="all" aria-pressed="true">ทั้งหมด</button>
+        <button type="button" data-filter="active" aria-pressed="false">โจมตี / คุมมอน</button>
+        <button type="button" data-filter="buff" aria-pressed="false">บัฟ</button>
+        <button type="button" data-filter="passive" aria-pressed="false">พาสซีฟ</button>
+      </div>
+      <div id="skill-list" class="skill-list" aria-label="รายชื่อสกิล"></div>
+    </section>
+
+    <div class="review">
+      <section class="detail panel" aria-labelledby="detail-name">
+        <div class="detail-top">
+          <div><p class="eyebrow" id="detail-type"></p><h2 id="detail-name"></h2><p id="detail-stage"></p></div>
+          <button type="button" class="primary-action" id="pin-skill">เลือกลงชุดกด</button>
+        </div>
+        <div class="skill-insight">
+          <div class="skill-copy">
+            <h3>ผลตอนใช้</h3><p id="detail-effect"></p>
+            <h3>ท่าและเอฟเฟกต์</h3><p id="detail-visual"></p>
+          </div>
+          <figure class="range">
+            <canvas id="range" width="396" height="204" role="img"></canvas>
+            <figcaption><span id="detail-area"></span><span id="range-kind"></span></figcaption>
+          </figure>
+        </div>
+      </section>
+      <section class="loadout panel" aria-labelledby="loadout-title">
+        <div class="panel-head"><h2 id="loadout-title">ชุดปุ่มกดทดลอง</h2><output id="loadout-count"></output></div>
+        <div id="loadout-slots" class="slot-grid" aria-label="ท่าที่เลือก"></div>
+        <p class="status" id="loadout-status" role="status"></p>
+      </section>
+      <section class="combo panel" aria-labelledby="combo-title">
+        <h2 id="combo-title">ตัวอย่างจังหวะเข้าฝูง</h2>
+        <div id="combo-skills"></div>
+      </section>
+    </div>
+  </div>
+  <footer><span>ตัวเลขและชื่อเป็นข้อเสนอสำหรับรีวิว</span><span>ฟันปกติและ Dash ใช้ร่วมกัน แยกจากจำนวนสกิลอาชีพ</span></footer>
+</main>
+<script>const embedded=__ATLAS__;</script>
+<script>__CODE__</script>
+</html>

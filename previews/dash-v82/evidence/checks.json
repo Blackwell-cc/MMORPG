@@ -1,0 +1,71 @@
+{
+  "trajectories": [
+    {
+      "id": "meadow",
+      "face": 1,
+      "distance": 180,
+      "clearance": 199.46246787838302
+    },
+    {
+      "id": "meadow",
+      "face": -1,
+      "distance": 180,
+      "clearance": 199.46246787838302
+    },
+    {
+      "id": "town",
+      "face": 1,
+      "distance": 180,
+      "clearance": 334.0059879702758
+    },
+    {
+      "id": "town",
+      "face": -1,
+      "distance": 180,
+      "clearance": 334.0059879702758
+    },
+    {
+      "id": "bank",
+      "face": 1,
+      "distance": 88,
+      "clearance": 16.00781059358212
+    },
+    {
+      "id": "bank",
+      "face": -1,
+      "distance": 88,
+      "clearance": 16.155494421403514
+    }
+  ],
+  "screens": [
+    [
+      1920,
+      1080
+    ],
+    [
+      1366,
+      768
+    ],
+    [
+      1024,
+      768
+    ],
+    [
+      740,
+      540
+    ],
+    [
+      390,
+      844
+    ],
+    [
+      844,
+      390
+    ],
+    [
+      320,
+      700
+    ]
+  ],
+  "errors": []
+}

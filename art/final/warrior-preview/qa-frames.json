@@ -1,0 +1,165 @@
+{
+  "ok": true,
+  "assets": [
+    {
+      "path": "art/final/warrior-preview/walk-0.png",
+      "format": "PNG",
+      "mode": "RGBA",
+      "width": 384,
+      "height": 256,
+      "bytes": 55660,
+      "color_count": 12958,
+      "has_alpha": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 79126,
+      "content_bounds": [
+        125,
+        13,
+        257,
+        243
+      ],
+      "problems": []
+    },
+    {
+      "path": "art/final/warrior-preview/walk-1.png",
+      "format": "PNG",
+      "mode": "RGBA",
+      "width": 384,
+      "height": 256,
+      "bytes": 51602,
+      "color_count": 12223,
+      "has_alpha": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 80498,
+      "content_bounds": [
+        127,
+        12,
+        281,
+        245
+      ],
+      "problems": []
+    },
+    {
+      "path": "art/final/warrior-preview/walk-2.png",
+      "format": "PNG",
+      "mode": "RGBA",
+      "width": 384,
+      "height": 256,
+      "bytes": 54564,
+      "color_count": 12796,
+      "has_alpha": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 79721,
+      "content_bounds": [
+        101,
+        12,
+        279,
+        242
+      ],
+      "problems": []
+    },
+    {
+      "path": "art/final/warrior-preview/walk-3.png",
+      "format": "PNG",
+      "mode": "RGBA",
+      "width": 384,
+      "height": 256,
+      "bytes": 51820,
+      "color_count": 12367,
+      "has_alpha": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 80461,
+      "content_bounds": [
+        104,
+        12,
+        270,
+        243
+      ],
+      "problems": []
+    },
+    {
+      "path": "art/final/warrior-preview/attack-0.png",
+      "format": "PNG",
+      "mode": "RGBA",
+      "width": 384,
+      "height": 256,
+      "bytes": 77683,
+      "color_count": 18603,
+      "has_alpha": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 71980,
+      "content_bounds": [
+        35,
+        7,
+        371,
+        243
+      ],
+      "problems": []
+    },
+    {
+      "path": "art/final/warrior-preview/attack-1.png",
+      "format": "PNG",
+      "mode": "RGBA",
+      "width": 384,
+      "height": 256,
+      "bytes": 68648,
+      "color_count": 16228,
+      "has_alpha": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 75038,
+      "content_bounds": [
+        34,
+        14,
+        291,
+        243
+      ],
+      "problems": []
+    },
+    {
+      "path": "art/final/warrior-preview/attack-2.png",
+      "format": "PNG",
+      "mode": "RGBA",
+      "width": 384,
+      "height": 256,
+      "bytes": 72334,
+      "color_count": 17031,
+      "has_alpha": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 73894,
+      "content_bounds": [
+        28,
+        17,
+        347,
+        243
+      ],
+      "problems": []
+    },
+    {
+      "path": "art/final/warrior-preview/attack-3.png",
+      "format": "PNG",
+      "mode": "RGBA",
+      "width": 384,
+      "height": 256,
+      "bytes": 72379,
+      "color_count": 17280,
+      "has_alpha": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 73963,
+      "content_bounds": [
+        12,
+        11,
+        259,
+        243
+      ],
+      "problems": []
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "browser": "Chrome 159.0.8154.59",
+  "sizes": [
+    [
+      1920,
+      1080
+    ],
+    [
+      1366,
+      768
+    ],
+    [
+      1280,
+      720
+    ],
+    [
+      2560,
+      1080
+    ],
+    [
+      1024,
+      600
+    ],
+    [
+      844,
+      390
+    ],
+    [
+      390,
+      844
+    ],
+    [
+      320,
+      700
+    ],
+    [
+      568,
+      320
+    ]
+  ],
+  "maps": 36,
+  "positions": 2124,
+  "clicks": 210,
+  "taps": 168,
+  "blockedCave": 18,
+  "cards": 36,
+  "portals": {
+    "gate": {
+      "x": 6060,
+      "y": 550,
+      "exit": true
+    },
+    "city": {
+      "x": 6620,
+      "y": 560,
+      "exit": true
+    },
+    "cave": {
+      "x": 960,
+      "y": 762,
+      "exit": true,
+      "closed": true
+    }
+  },
+  "arrivals": {
+    "town-01": {
+      "x": 6060,
+      "y": 785
+    },
+    "meadow-01": {
+      "x": 6620,
+      "y": 720
+    }
+  },
+  "controls": "M, Escape, X, close twice, Tab + Enter, label click, restored focus, callback order",
+  "errors": []
+}

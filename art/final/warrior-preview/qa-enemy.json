@@ -1,0 +1,25 @@
+{
+  "ok": true,
+  "assets": [
+    {
+      "path": "art/final/warrior-preview/slime.png",
+      "format": "PNG",
+      "mode": "RGBA",
+      "width": 256,
+      "height": 256,
+      "bytes": 41923,
+      "color_count": 8017,
+      "has_alpha": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 42602,
+      "content_bounds": [
+        35,
+        52,
+        220,
+        236
+      ],
+      "problems": []
+    }
+  ]
+}

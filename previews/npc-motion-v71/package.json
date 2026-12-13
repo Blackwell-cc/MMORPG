@@ -1,0 +1,16 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "art": "node source.mjs && node build.mjs",
+    "offline": "node review.mjs",
+    "preview": "node review.mjs && node serve.mjs",
+    "test": "node verify.mjs && node review.mjs && node capture.mjs"
+  },
+  "devDependencies": {
+    "sharp": "0.35.6",
+    "@napi-rs/canvas": "1.2.1",
+    "playwright": "1.66.0"
+  },
+  "name": "npc-motion-v71"
+}

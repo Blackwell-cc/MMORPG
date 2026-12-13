@@ -1,0 +1,2859 @@
+{
+  "id": "town-lite-v74",
+  "status": "proposal",
+  "source": "Image replacements only. Original IDs, geometry, placements, collision data and world units stay unchanged. Keep map namespaces separate.",
+  "sources": {
+    "town-01": {
+      "sourceId": "village-01",
+      "directory": "art/final/village-v69/",
+      "client": "v69/",
+      "commit": "11142cb4761a9fe7584d2feac5e5a820cb729136",
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "meadow-01": {
+      "sourceId": "meadow-01",
+      "directory": "art/final/meadow-v64/",
+      "client": "v64/",
+      "commit": "a3c11436e563c12ce77e9c650dc4c25d20629d3d",
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen and authored woodland composition. See coord/visual-handoff-v64.md."
+    }
+  },
+  "encoder": {
+    "sharp": "0.35.6",
+    "webp": "1.6.0",
+    "preset": "drawing",
+    "smartSubsample": true,
+    "alphaQuality": 100
+  },
+  "totals": {
+    "uniqueFiles": 45,
+    "sourceBytes": 22903817,
+    "bytes": 3988036
+  },
+  "files": {
+    "v69/guild-hall.png": {
+      "mapId": "town-01",
+      "file": "town-01-guild-hall.webp",
+      "status": "proposal",
+      "sourcePath": "art/final/village-v69/guild-hall.png",
+      "sourceBytes": 1839724,
+      "bytes": 299578,
+      "sha256": "aad489d28aeebfd90005ff8178af271d8b29b8e3038b964b46f66783698b4205",
+      "sourceSha256": "449de05e34e91ef0003355d4b60bce7d3869379f198bc2b4b410b32dc527ab32",
+      "encoding": "WebP",
+      "quality": 94,
+      "effort": 5
+    },
+    "v69/gate.png": {
+      "mapId": "town-01",
+      "file": "town-01-gate.webp",
+      "status": "proposal",
+      "sourcePath": "art/final/village-v69/gate.png",
+      "sourceBytes": 1548828,
+      "bytes": 216652,
+      "sha256": "370260d519bd1d94471fad83c83a098fb3266fc1694236d7effd463fb5a94ec6",
+      "sourceSha256": "b10acdfc111978cb7352eab429b7db8e21682cc3734e48c75786c5ef09710c2c",
+      "encoding": "WebP",
+      "quality": 94,
+      "effort": 5
+    },
+    "v69/forge.png": {
+      "mapId": "town-01",
+      "file": "town-01-forge.webp",
+      "status": "proposal",
+      "sourcePath": "art/final/village-v69/forge.png",
+      "sourceBytes": 602183,
+      "bytes": 118854,
+      "sha256": "224ece060eefc153db958db54a7563262a492c48935610f349edb6700f319f83",
+      "sourceSha256": "37710ecaa85f0d6c521274d257ad98e9162c4e5c1407664adc74219f499b335c",
+      "encoding": "WebP",
+      "quality": 90,
+      "effort": 5
+    },
+    "v69/mill.png": {
+      "mapId": "town-01",
+      "file": "town-01-mill.webp",
+      "status": "proposal",
+      "sourcePath": "art/final/village-v69/mill.png",
+      "sourceBytes": 588963,
+      "bytes": 117194,
+      "sha256": "0903df70e7c5bd11a13bd48a3ba54af63999929383613f6968d52e2a6f3157b9",
+      "sourceSha256": "c80ca54fc15b1145eeefc98d75ad1fab3b83ee800c78354848eff96e7303ebc0",
+      "encoding": "WebP",
+      "quality": 90,
+      "effort": 5
+    },
+    "v69/inn.png": {
+      "mapId": "town-01",
+      "file": "town-01-inn.webp",
+      "status": "proposal",
+      "sourcePath": "art/final/village-v69/inn.png",
+      "sourceBytes": 683770,
+      "bytes": 134736,
+      "sha256": "2151927f5220535270576366bcb7b64382f455502b0e7dee636b6ffc177f66b3",
+      "sourceSha256": "6c11e609c46f8ec2bfa0678933c5528ca9c82c32ed4070d044233150ffeda632",
+      "encoding": "WebP",
+      "quality": 90,
+      "effort": 5
+    },
+    "v69/stable.png": {
+      "mapId": "town-01",
+      "file": "town-01-stable.webp",
+      "status": "proposal",
+      "sourcePath": "art/final/village-v69/stable.png",
+      "sourceBytes": 544277,
+      "bytes": 103842,
+      "sha256": "4b81f04aeedd7375d69b85b0e14b7b52d1e79cef98b724d9550a175f97961dc6",
+      "sourceSha256": "40b06883aa730a44fd7beeda757ba8399994146c16e468470ba090884372e2b8",
+      "encoding": "WebP",
+      "quality": 90,
+      "effort": 5
+    },
+    "v69/cottage.png": {
+      "mapId": "town-01",
+      "file": "town-01-cottage.webp",
+      "status": "proposal",
+      "sourcePath": "art/final/village-v69/cottage.png",
+      "sourceBytes": 593883,
+      "bytes": 118880,
+      "sha256": "b12d6321d169cf769aad62f78291b3e7a6e9a45085f3647b4209f2793c7c04a6",
+      "sourceSha256": "d447613a9533a3efe701ca31f7b5df2597ada74568af402d5f19d7a2373ce597",
+      "encoding": "WebP",
+      "quality": 90,
+      "effort": 5
+    },
+    "v69/herbalist.png": {
+      "mapId": "town-01",
+      "file": "town-01-herbalist.webp",
+      "status": "proposal",
+      "sourcePath": "art/final/village-v69/herbalist.png",
+      "sourceBytes": 599212,
+      "bytes": 122046,
+      "sha256": "b94f0191a8eeea7aebdc5112380603d08c7893d229f2c9404456c795c0cc9e91",
+      "sourceSha256": "3d41b9f2713daf5da62558edada1e754b142b6742c59bd723e7350a9d4528117",
+      "encoding": "WebP",
+      "quality": 90,
+      "effort": 5
+    },
+    "v69/board.png": {
+      "mapId": "town-01",
+      "file": "town-01-board.webp",
+      "status": "proposal",
+      "sourcePath": "art/final/village-v69/board.png",
+      "sourceBytes": 152674,
+      "bytes": 38510,
+      "sha256": "197157ea15cefb8f9f37757bf9f64398805d3203d6c173ba4d5bdd50d4ab501a",
+      "sourceSha256": "95479b725ce16744a949b59445c74389b3759f2b846651e9585fa56ddbfbb268",
+      "encoding": "WebP",
+      "quality": 90,
+      "effort": 5
+    },
+    "v69/fruit.png": {
+      "mapId": "town-01",
+      "file": "town-01-fruit.webp",
+      "status": "proposal",
+      "sourcePath": "art/final/village-v69/fruit.png",
+      "sourceBytes": 189464,
+      "bytes": 44614,
+      "sha256": "21ac54f610064053fdc3f2df787a316b7d1e2e1740befaa2ec70c4e01f29eea2",
+      "sourceSha256": "b4623fe0fdfcc31d1c03ba7516e1173093f5c0b08e5212178a974ede650ef7d7",
+      "encoding": "WebP",
+      "quality": 90,
+      "effort": 5
+    },
+    "v69/bread.png": {
+      "mapId": "town-01",
+      "file": "town-01-bread.webp",
+      "status": "proposal",
+      "sourcePath": "art/final/village-v69/bread.png",
+      "sourceBytes": 169815,
+      "bytes": 38796,
+      "sha256": "eba608c1468c8eb7d9da7b0debb3da345949d7a8da4d7a0f37e45ab2fc3cc65e",
+      "sourceSha256": "d781897e740b7c2405644395825dd98334a5875b267388411b50103ca3b35d3f",
+      "encoding": "WebP",
+      "quality": 90,
+      "effort": 5
+    },
+    "v69/potions.png": {
+      "mapId": "town-01",
+      "file": "town-01-potions.webp",
+      "status": "proposal",
+      "sourcePath": "art/final/village-v69/potions.png",
+      "sourceBytes": 174694,
+      "bytes": 37992,
+      "sha256": "d4fdfa0fd3754d95ca7bd0544faf16b61fd83183e2c42db5ffd95cfbc8da50e2",
+      "sourceSha256": "e087f5f10fa34c540d2cff294a04662d9866e79d74f1d4065b1573663244e55e",
+      "encoding": "WebP",
+      "quality": 90,
+      "effort": 5
+    },
+    "v69/maple.png": {
+      "mapId": "town-01",
+      "file": "town-01-maple.webp",
+      "status": "proposal",
+      "sourcePath": "art/final/village-v69/maple.png",
+      "sourceBytes": 227176,
+      "bytes": 65478,
+      "sha256": "02b67c64ac90f428d67e03047950410ae65649eb157b2b48c208cc74b5573bce",
+      "sourceSha256": "6e725070ce685f19924ae81edbb24dd4341463328c7180a95ce157ae104800d6",
+      "encoding": "WebP",
+      "quality": 90,
+      "effort": 5
+    },
+    "v69/flowers.png": {
+      "mapId": "town-01",
+      "file": "town-01-flowers.webp",
+      "status": "proposal",
+      "sourcePath": "art/final/village-v69/flowers.png",
+      "sourceBytes": 111818,
+      "bytes": 35432,
+      "sha256": "82ade198143e75f645e2d1a51f47d153f7738ab1364fe2d6842d3c13222c1c85",
+      "sourceSha256": "2cbfc550399c66ccecfcce3459c3651889f6b7f777bc128f8b9ba701506cf268",
+      "encoding": "WebP",
+      "quality": 90,
+      "effort": 5
+    },
+    "v69/bench.png": {
+      "mapId": "town-01",
+      "file": "town-01-bench.webp",
+      "status": "proposal",
+      "sourcePath": "art/final/village-v69/bench.png",
+      "sourceBytes": 92634,
+      "bytes": 21758,
+      "sha256": "3dc1dfd19ec9327c6cffa222412eea3fe8312ecb288d31cf424062e24b083802",
+      "sourceSha256": "fcb7d90624ac7f4e24b65fa8d154f4e3739f6244e44183a5ffbd5c8c3bf9a742",
+      "encoding": "WebP",
+      "quality": 90,
+      "effort": 5
+    },
+    "v69/lamp.png": {
+      "mapId": "town-01",
+      "file": "town-01-lamp.webp",
+      "status": "proposal",
+      "sourcePath": "art/final/village-v69/lamp.png",
+      "sourceBytes": 84320,
+      "bytes": 25806,
+      "sha256": "9029d658862a1070c7b6628b99dd634b4ee002e573e5520739f7f29827b46d18",
+      "sourceSha256": "48ba5456e193e3153eb86b1b01c22ef290fd932736edf175d695615e7d62891d",
+      "encoding": "WebP",
+      "quality": 90,
+      "effort": 5
+    },
+    "v69/fountain.png": {
+      "mapId": "town-01",
+      "file": "town-01-fountain.webp",
+      "status": "proposal",
+      "sourcePath": "art/final/village-v69/fountain.png",
+      "sourceBytes": 147271,
+      "bytes": 38420,
+      "sha256": "319cfb1f8d233bd4087f11b7e64d31070fa7cb0ba90f00099bf61d9d9703d394",
+      "sourceSha256": "1366109ab89d78e7714fb3044633d4e60b9c6d4fb5f17e4d96674294018c0a76",
+      "encoding": "WebP",
+      "quality": 90,
+      "effort": 5
+    },
+    "v69/target.png": {
+      "mapId": "town-01",
+      "file": "town-01-target.webp",
+      "status": "proposal",
+      "sourcePath": "art/final/village-v69/target.png",
+      "sourceBytes": 100677,
+      "bytes": 27210,
+      "sha256": "990ac4e44b923747e19fe7daed4be43d2532c39e67b0cd7f2065e66825bd15ad",
+      "sourceSha256": "2671f8d43d20d70a753757aba43457abe7e0438b0f526d0d67b1f3ade3026144",
+      "encoding": "WebP",
+      "quality": 90,
+      "effort": 5
+    },
+    "v69/fence.png": {
+      "mapId": "town-01",
+      "file": "town-01-fence.webp",
+      "status": "proposal",
+      "sourcePath": "art/final/village-v69/fence.png",
+      "sourceBytes": 87057,
+      "bytes": 23794,
+      "sha256": "cce6a11e58fc1b0c55c1952bb5b89344b1aaa1e3a18a5d94b1ada162241b4e6b",
+      "sourceSha256": "6b44bedb052659e98c151fc735ff02a3408a54cb75d08254922a6b29c3a554d5",
+      "encoding": "WebP",
+      "quality": 90,
+      "effort": 5
+    },
+    "v69/hay.png": {
+      "mapId": "town-01",
+      "file": "town-01-hay.webp",
+      "status": "proposal",
+      "sourcePath": "art/final/village-v69/hay.png",
+      "sourceBytes": 153826,
+      "bytes": 38958,
+      "sha256": "f859a2fff5a111bd380bface68f2eed94740c33acbeeaa71834cf726fff32777",
+      "sourceSha256": "a9c5f3902660a69037c4468ceb0ecb4e906b11beb447f9e5ecd04add66b08f48",
+      "encoding": "WebP",
+      "quality": 90,
+      "effort": 5
+    },
+    "v69/shelter.png": {
+      "mapId": "town-01",
+      "file": "town-01-shelter.webp",
+      "status": "proposal",
+      "sourcePath": "art/final/village-v69/shelter.png",
+      "sourceBytes": 183297,
+      "bytes": 49288,
+      "sha256": "48262ac730433dac46bd60f88fb6acd6dcdfc082e8bd5249bc359d3785ae04e8",
+      "sourceSha256": "f7afb57eb21b2be6ffeb4facec9bec94b4dedac94278a667cf4c73281298ff74",
+      "encoding": "WebP",
+      "quality": 90,
+      "effort": 5
+    },
+    "v69/wagon.png": {
+      "mapId": "town-01",
+      "file": "town-01-wagon.webp",
+      "status": "proposal",
+      "sourcePath": "art/final/village-v69/wagon.png",
+      "sourceBytes": 114090,
+      "bytes": 32618,
+      "sha256": "7e449323a583d4928c03f3290c97b9ed92e428b53e8c33990d1c09c29abde292",
+      "sourceSha256": "1b642fad243cfaf57c262f6d43a16f4ab36451050972985dd94d146b2ec61461",
+      "encoding": "WebP",
+      "quality": 90,
+      "effort": 5
+    },
+    "v69/planter.png": {
+      "mapId": "town-01",
+      "file": "town-01-planter.webp",
+      "status": "proposal",
+      "sourcePath": "art/final/village-v69/planter.png",
+      "sourceBytes": 139527,
+      "bytes": 40490,
+      "sha256": "a5797f3bfd4dcce53479d304af156b886fc3d6e7bfefaa34fbccb41716d5f1b3",
+      "sourceSha256": "b057044f0c425be910eec65b2b0a6024c07dcc13366b09f54be93fb9e6a55632",
+      "encoding": "WebP",
+      "quality": 90,
+      "effort": 5
+    },
+    "v69/post.png": {
+      "mapId": "town-01",
+      "file": "town-01-post.webp",
+      "status": "proposal",
+      "sourcePath": "art/final/village-v69/post.png",
+      "sourceBytes": 87068,
+      "bytes": 27110,
+      "sha256": "702f1fc50502b20b4525d4ae27a9fa38c6e9728a8417a25b84c32eec0130c05b",
+      "sourceSha256": "6104a90809ae06fd5be2cc26b5cf215405fa3a6a60ce78c7acb57a1b67f15e7b",
+      "encoding": "WebP",
+      "quality": 90,
+      "effort": 5
+    },
+    "v69/oak.png": {
+      "mapId": "town-01",
+      "file": "town-01-oak.webp",
+      "status": "proposal",
+      "sourcePath": "art/final/village-v69/oak.png",
+      "sourceBytes": 385535,
+      "bytes": 98904,
+      "sha256": "55e80ebf18f1d7f0779e511d2b26d50dec16be84c316496f0a06d19ced97245b",
+      "sourceSha256": "3e1274526578460c7952c64914ea94c78a72cd7630711180e93a6f3c3453d107",
+      "encoding": "WebP",
+      "quality": 90,
+      "effort": 5
+    },
+    "v69/fir.png": {
+      "mapId": "town-01",
+      "file": "town-01-fir.webp",
+      "status": "proposal",
+      "sourcePath": "art/final/village-v69/fir.png",
+      "sourceBytes": 224345,
+      "bytes": 63840,
+      "sha256": "cc154f39926f77c7172d64d1e7eecd1c8026d1456038723e22ec1553097a3ba4",
+      "sourceSha256": "1f91f9a42f6108ac72c397cec5ff59bf8785bd4aa9f5d4303db2b171ec3f0395",
+      "encoding": "WebP",
+      "quality": 90,
+      "effort": 5
+    },
+    "v69/birch.png": {
+      "mapId": "town-01",
+      "file": "town-01-birch.webp",
+      "status": "proposal",
+      "sourcePath": "art/final/village-v69/birch.png",
+      "sourceBytes": 252945,
+      "bytes": 79988,
+      "sha256": "f5591a88cd17f47b582a28d27f776e6a49dbc1c4926c55a5cfd69dacf22a8348",
+      "sourceSha256": "5dd3b2ee9dc9ed19c790af9587c293f12b35e6b826889f3b0b93e6a3f4224f7a",
+      "encoding": "WebP",
+      "quality": 90,
+      "effort": 5
+    },
+    "v69/pond.png": {
+      "mapId": "town-01",
+      "file": "town-01-pond.webp",
+      "status": "proposal",
+      "sourcePath": "art/final/village-v69/pond.png",
+      "sourceBytes": 287543,
+      "bytes": 70964,
+      "sha256": "bbe0997d3d50a211150f34be343fee45ef106620948fc32ebe5cd9107d7dc849",
+      "sourceSha256": "1cde8bd32b90a723072c8222b50b7c6d5ba08df9e81343dc98f22bac5fccc475",
+      "encoding": "WebP",
+      "quality": 90,
+      "effort": 5
+    },
+    "v69/wall.png": {
+      "mapId": "town-01",
+      "file": "town-01-wall.webp",
+      "status": "proposal",
+      "sourcePath": "art/final/village-v69/wall.png",
+      "sourceBytes": 173252,
+      "bytes": 36718,
+      "sha256": "7c74ad5bc6d0a0cd5f69a4d147f1509cc6563bea081ac537419901fd2dbbf4f4",
+      "sourceSha256": "8dec209a6e6d4bf4d4d6dfb45d3ef237c8c75128c8ab79f933b2d121ffa8ea44",
+      "encoding": "WebP",
+      "quality": 90,
+      "effort": 5
+    },
+    "v69/store.png": {
+      "mapId": "town-01",
+      "file": "town-01-store.webp",
+      "status": "proposal",
+      "sourcePath": "art/final/village-v69/store.png",
+      "sourceBytes": 369684,
+      "bytes": 73546,
+      "sha256": "e1229f159754de501f88cd0f16607ee8ecb0e9a2e3a2008e3fcc9649a6cedff2",
+      "sourceSha256": "e39bce9b4c24c1fd7d88c39ddef8aac5579074837e084a769ae01bfed2600c62",
+      "encoding": "WebP",
+      "quality": 90,
+      "effort": 5
+    },
+    "v69/horse.png": {
+      "mapId": "town-01",
+      "file": "town-01-horse.webp",
+      "status": "proposal",
+      "sourcePath": "art/final/village-v69/horse.png",
+      "sourceBytes": 228580,
+      "bytes": 58798,
+      "sha256": "3b71b5b08aef5ea19ab756f9e33b6d3fc67485d63d896ec3893ddb3b55585aa7",
+      "sourceSha256": "ba272e554ebe23156efa8f4ff225a008405188b587f3b49879f59bddc1de716f",
+      "encoding": "WebP",
+      "quality": 90,
+      "effort": 5
+    },
+    "v69/bed.png": {
+      "mapId": "town-01",
+      "file": "town-01-bed.webp",
+      "status": "proposal",
+      "sourcePath": "art/final/village-v69/bed.png",
+      "sourceBytes": 189404,
+      "bytes": 51068,
+      "sha256": "4466b6b590009f20c1beb8b529b855fe4e0f2258625d7ace4522b23ae6c41859",
+      "sourceSha256": "f8d78a89fa6da9e170b34a02ecc757036083232eaac3ecddbac71597c427067f",
+      "encoding": "WebP",
+      "quality": 90,
+      "effort": 5
+    },
+    "v69/tent.png": {
+      "mapId": "town-01",
+      "file": "town-01-tent.webp",
+      "status": "proposal",
+      "sourcePath": "art/final/village-v69/tent.png",
+      "sourceBytes": 284335,
+      "bytes": 66490,
+      "sha256": "5950558bc7dc75e070958d1425d1d6de9be16b80329b0705a601dee1ceb3105e",
+      "sourceSha256": "7f6681d6e570ece5a91c27656e1b5ad77bcc49f28f30653415e42e1c59d21aaa",
+      "encoding": "WebP",
+      "quality": 90,
+      "effort": 5
+    },
+    "v69/daisy.png": {
+      "mapId": "town-01",
+      "file": "town-01-daisy.webp",
+      "status": "proposal",
+      "sourcePath": "art/final/village-v69/daisy.png",
+      "sourceBytes": 143634,
+      "bytes": 36708,
+      "sha256": "26cfe17b4e610e54a81ada4b7dece9be6799940d0df7ec6c10b7fb3395a67a92",
+      "sourceSha256": "f85115ca0586415ec71c3cf219d04af5a0958928b71cb94ec6569e99bf7f8df4",
+      "encoding": "WebP",
+      "quality": 90,
+      "effort": 5
+    },
+    "v69/iris.png": {
+      "mapId": "town-01",
+      "file": "town-01-iris.webp",
+      "status": "proposal",
+      "sourcePath": "art/final/village-v69/iris.png",
+      "sourceBytes": 155492,
+      "bytes": 49490,
+      "sha256": "613a0b28d91a5c5a13bc41a2a6d9b8e9d57eb4ed7d89bfb15ee18e4447c9d518",
+      "sourceSha256": "5371831834ae80d0f8fbc6a398d077a4337bec86e21cce8905b9f5dd9fabe11b",
+      "encoding": "WebP",
+      "quality": 90,
+      "effort": 5
+    },
+    "v69/rock.png": {
+      "mapId": "town-01",
+      "file": "town-01-rock.webp",
+      "status": "proposal",
+      "sourcePath": "art/final/village-v69/rock.png",
+      "sourceBytes": 132260,
+      "bytes": 31312,
+      "sha256": "23fe9a20561a1421bf9830ffa1790cc4d524a825753c004267d284c28fa1e69f",
+      "sourceSha256": "aa95aec026147e45131d15232f8274a0236b4cf5e9f453585798e6be9d869a52",
+      "encoding": "WebP",
+      "quality": 90,
+      "effort": 5
+    },
+    "v69/fern.png": {
+      "mapId": "town-01",
+      "file": "town-01-fern.webp",
+      "status": "proposal",
+      "sourcePath": "art/final/village-v69/fern.png",
+      "sourceBytes": 137516,
+      "bytes": 43072,
+      "sha256": "94203d223a4643927c3b13dd2486ac4a46d5d3c287c3160899bb005118556bef",
+      "sourceSha256": "38aeab615a7112f6ac3318767f020c244c6b15587d469f81207a384fe9ccd717",
+      "encoding": "WebP",
+      "quality": 90,
+      "effort": 5
+    },
+    "v69/copper.png": {
+      "mapId": "town-01",
+      "file": "town-01-copper.webp",
+      "status": "proposal",
+      "sourcePath": "art/final/village-v69/copper.png",
+      "sourceBytes": 236663,
+      "bytes": 61492,
+      "sha256": "d42f60efdda1ce1e0f2bfb1cd148c3853160e9b8e087be405cc1bdb9e33a5a3b",
+      "sourceSha256": "03fcb28f2ebfbcdbd292f55151850128abf36b129c2889cec7f487f7456dbcb0",
+      "encoding": "WebP",
+      "quality": 90,
+      "effort": 5
+    },
+    "v69/bush.png": {
+      "mapId": "town-01",
+      "file": "town-01-bush.webp",
+      "status": "proposal",
+      "sourcePath": "art/final/village-v69/bush.png",
+      "sourceBytes": 155513,
+      "bytes": 43280,
+      "sha256": "4365f798770a49938e49d91e13d30b6ac7cad556274ce4b69ae5810cd7829755",
+      "sourceSha256": "227f3c4e9754fb536b9a3cade8b72c82c877dd7f4a393a7cdc70019c16b448e2",
+      "encoding": "WebP",
+      "quality": 90,
+      "effort": 5
+    },
+    "v69/stump.png": {
+      "mapId": "town-01",
+      "file": "town-01-stump.webp",
+      "status": "proposal",
+      "sourcePath": "art/final/village-v69/stump.png",
+      "sourceBytes": 160103,
+      "bytes": 39438,
+      "sha256": "cf274eaea9c468a53151bfdf733593b221cbcd760175580523c92e7b468f5ff8",
+      "sourceSha256": "c456230710f2076d4fb03fd9c172505eb543a7aa7fd1b1ea62d4ab2ea714851d",
+      "encoding": "WebP",
+      "quality": 90,
+      "effort": 5
+    },
+    "v69/log.png": {
+      "mapId": "town-01",
+      "file": "town-01-log.webp",
+      "status": "proposal",
+      "sourcePath": "art/final/village-v69/log.png",
+      "sourceBytes": 134022,
+      "bytes": 28842,
+      "sha256": "add8cf1f996ce690744546e67f5dc335de123165dce0316c6086396a6d8a1ac2",
+      "sourceSha256": "3ef1a72a77a43e5257a8b63703cce0c5f04dc93522046bab84d413de988deeef",
+      "encoding": "WebP",
+      "quality": 90,
+      "effort": 5
+    },
+    "v69/well.png": {
+      "mapId": "town-01",
+      "file": "town-01-well.webp",
+      "status": "proposal",
+      "sourcePath": "art/final/village-v69/well.png",
+      "sourceBytes": 196866,
+      "bytes": 37670,
+      "sha256": "7d47c572c16d2bc56c5a3cc47c8dc0929ec23c14cc1dbe88646452cb84c133f5",
+      "sourceSha256": "51e401c87e528c30b025ee5432b2e4681c2801850d276a645694112711e43991",
+      "encoding": "WebP",
+      "quality": 90,
+      "effort": 5
+    },
+    "v69/prop-shadow.png": {
+      "mapId": "town-01",
+      "file": "town-01-prop-shadow.webp",
+      "status": "proposal",
+      "sourcePath": "art/final/village-v69/prop-shadow.png",
+      "sourceBytes": 67724,
+      "bytes": 32534,
+      "sha256": "cf5fbd21049361c1233124ed7003f08934f990578fc4237dfa91041955273ee9",
+      "sourceSha256": "a858f9428183c6f4d0489acb5e9770862b575448eb9c983107ad02a955848200",
+      "encoding": "lossless WebP",
+      "quality": null,
+      "effort": 6
+    },
+    "v69/minimap.png": {
+      "mapId": "town-01",
+      "file": "town-01-minimap.webp",
+      "status": "proposal",
+      "sourcePath": "art/final/village-v69/minimap.png",
+      "sourceBytes": 5331500,
+      "bytes": 594304,
+      "sha256": "17a0e0b6ceb858dd882101459857c11800dffd6b9fcbd33007a2a7f0d8cf86f4",
+      "sourceSha256": "dbce37e79cd2a3a78bdb8daabf35d78651c4125a86a06f7df36f85138b9aa4b1",
+      "encoding": "WebP",
+      "quality": 72,
+      "effort": 6
+    },
+    "v64/minimap.png": {
+      "mapId": "meadow-01",
+      "file": "meadow-01-minimap.webp",
+      "status": "proposal",
+      "sourcePath": "art/final/meadow-v64/minimap.png",
+      "sourceBytes": 4440653,
+      "bytes": 571522,
+      "sha256": "c037e755d5ea555bbcc1a9d56a06a4a1860ef68e96afc8c42fd027e094bb0d0d",
+      "sourceSha256": "e23135ee218718b5eee739ceea16c71ce8ed9d83e8c9edd231d5428a2d8d910e",
+      "encoding": "WebP",
+      "quality": 85,
+      "effort": 6
+    }
+  },
+  "sprites": {
+    "guild-hall": {
+      "id": "guild-hall",
+      "file": "town-01-guild-hall.webp",
+      "cell": [
+        1011,
+        659
+      ],
+      "anchor": [
+        506,
+        501
+      ],
+      "worldWidth": 805,
+      "worldHeight": 524.7230464886251,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -104,
+          "w": 742,
+          "h": 204
+        },
+        {
+          "shape": "rect",
+          "dx": -231,
+          "dy": -1,
+          "w": 284,
+          "h": 40
+        },
+        {
+          "shape": "rect",
+          "dx": 231,
+          "dy": -1,
+          "w": 284,
+          "h": 40
+        },
+        {
+          "shape": "rect",
+          "dx": -171,
+          "dy": 58,
+          "w": 42,
+          "h": 113
+        },
+        {
+          "shape": "rect",
+          "dx": 171,
+          "dy": 58,
+          "w": 42,
+          "h": 113
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        443,
+        86
+      ],
+      "mapId": "town-01",
+      "previous": "v69/guild-hall.png",
+      "sourceBytes": 1839724,
+      "bytes": 299578,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "gate": {
+      "id": "gate",
+      "file": "town-01-gate.webp",
+      "cell": [
+        1007,
+        639
+      ],
+      "anchor": [
+        504,
+        623
+      ],
+      "worldWidth": 750,
+      "worldHeight": 475.9185700099305,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": -245,
+          "dy": -34,
+          "w": 266,
+          "h": 91
+        },
+        {
+          "shape": "rect",
+          "dx": 245,
+          "dy": -34,
+          "w": 266,
+          "h": 91
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "mapId": "town-01",
+      "previous": "v69/gate.png",
+      "sourceBytes": 1548828,
+      "bytes": 216652,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "forge": {
+      "id": "forge",
+      "file": "town-01-forge.webp",
+      "cell": [
+        601,
+        355
+      ],
+      "anchor": [
+        301,
+        339
+      ],
+      "worldWidth": 621,
+      "worldHeight": 366.8136439267887,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -67,
+          "w": 553,
+          "h": 146
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        342,
+        65
+      ],
+      "mapId": "town-01",
+      "previous": "v69/forge.png",
+      "sourceBytes": 602183,
+      "bytes": 118854,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "mill": {
+      "id": "mill",
+      "file": "town-01-mill.webp",
+      "cell": [
+        595,
+        355
+      ],
+      "anchor": [
+        298,
+        337
+      ],
+      "worldWidth": 656,
+      "worldHeight": 391.39495798319325,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -63,
+          "w": 601,
+          "h": 138
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        361,
+        64
+      ],
+      "mapId": "town-01",
+      "previous": "v69/mill.png",
+      "sourceBytes": 588963,
+      "bytes": 117194,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "inn": {
+      "id": "inn",
+      "file": "town-01-inn.webp",
+      "cell": [
+        604,
+        380
+      ],
+      "anchor": [
+        302,
+        365
+      ],
+      "worldWidth": 664,
+      "worldHeight": 417.74834437086093,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -68.5,
+          "w": 561,
+          "h": 149
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        365,
+        68
+      ],
+      "mapId": "town-01",
+      "previous": "v69/inn.png",
+      "sourceBytes": 683770,
+      "bytes": 134736,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "stable": {
+      "id": "stable",
+      "file": "town-01-stable.webp",
+      "cell": [
+        622,
+        354
+      ],
+      "anchor": [
+        311,
+        340
+      ],
+      "worldWidth": 602,
+      "worldHeight": 342.61736334405145,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -52.5,
+          "w": 535,
+          "h": 117
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        331,
+        64
+      ],
+      "mapId": "town-01",
+      "previous": "v69/stable.png",
+      "sourceBytes": 544277,
+      "bytes": 103842,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "cottage": {
+      "id": "cottage",
+      "file": "town-01-cottage.webp",
+      "cell": [
+        589,
+        368
+      ],
+      "anchor": [
+        295,
+        349
+      ],
+      "worldWidth": 435,
+      "worldHeight": 271.78268251273346,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -51.5,
+          "w": 368,
+          "h": 115
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        239,
+        54
+      ],
+      "mapId": "town-01",
+      "previous": "v69/cottage.png",
+      "sourceBytes": 593883,
+      "bytes": 118880,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "herbalist": {
+      "id": "herbalist",
+      "file": "town-01-herbalist.webp",
+      "cell": [
+        613,
+        350
+      ],
+      "anchor": [
+        307,
+        333
+      ],
+      "worldWidth": 558,
+      "worldHeight": 318.59706362153344,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -53.5,
+          "w": 489,
+          "h": 119
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        307,
+        52
+      ],
+      "mapId": "town-01",
+      "previous": "v69/herbalist.png",
+      "sourceBytes": 599212,
+      "bytes": 122046,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "board": {
+      "id": "board",
+      "file": "town-01-board.webp",
+      "cell": [
+        264,
+        228
+      ],
+      "anchor": [
+        132,
+        217
+      ],
+      "worldWidth": 210,
+      "worldHeight": 181.36363636363637,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -9,
+          "w": 168,
+          "h": 30
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        116,
+        21
+      ],
+      "mapId": "town-01",
+      "previous": "v69/board.png",
+      "sourceBytes": 152674,
+      "bytes": 38510,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "fruit": {
+      "id": "fruit",
+      "file": "town-01-fruit.webp",
+      "cell": [
+        280,
+        233
+      ],
+      "anchor": [
+        140,
+        219
+      ],
+      "worldWidth": 246,
+      "worldHeight": 204.70714285714286,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -28.5,
+          "w": 225,
+          "h": 69
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        135,
+        21
+      ],
+      "mapId": "town-01",
+      "previous": "v69/fruit.png",
+      "sourceBytes": 189464,
+      "bytes": 44614,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "bread": {
+      "id": "bread",
+      "file": "town-01-bread.webp",
+      "cell": [
+        260,
+        231
+      ],
+      "anchor": [
+        130,
+        217
+      ],
+      "worldWidth": 247,
+      "worldHeight": 219.45,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -28.5,
+          "w": 214,
+          "h": 69
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        136,
+        21
+      ],
+      "mapId": "town-01",
+      "previous": "v69/bread.png",
+      "sourceBytes": 169815,
+      "bytes": 38796,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "potions": {
+      "id": "potions",
+      "file": "town-01-potions.webp",
+      "cell": [
+        262,
+        232
+      ],
+      "anchor": [
+        131,
+        218
+      ],
+      "worldWidth": 256,
+      "worldHeight": 226.68702290076337,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -29,
+          "w": 238,
+          "h": 70
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        141,
+        21
+      ],
+      "mapId": "town-01",
+      "previous": "v69/potions.png",
+      "sourceBytes": 174694,
+      "bytes": 37992,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "maple": {
+      "id": "maple",
+      "file": "town-01-maple.webp",
+      "cell": [
+        306,
+        283
+      ],
+      "anchor": [
+        153,
+        248
+      ],
+      "worldWidth": 355,
+      "worldHeight": 328.3169934640523,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 49
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        195,
+        46
+      ],
+      "mapId": "town-01",
+      "previous": "v69/maple.png",
+      "sourceBytes": 227176,
+      "bytes": 65478,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "flowers": {
+      "id": "flowers",
+      "file": "town-01-flowers.webp",
+      "cell": [
+        281,
+        179
+      ],
+      "anchor": [
+        141,
+        152
+      ],
+      "worldWidth": 130,
+      "worldHeight": 82.81138790035587,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 31
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        72,
+        16
+      ],
+      "mapId": "town-01",
+      "previous": "v69/flowers.png",
+      "sourceBytes": 111818,
+      "bytes": 35432,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "bench": {
+      "id": "bench",
+      "file": "town-01-bench.webp",
+      "cell": [
+        246,
+        148
+      ],
+      "anchor": [
+        123,
+        139
+      ],
+      "worldWidth": 164,
+      "worldHeight": 98.66666666666667,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -15.5,
+          "w": 138,
+          "h": 43
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        90,
+        21
+      ],
+      "mapId": "town-01",
+      "previous": "v69/bench.png",
+      "sourceBytes": 92634,
+      "bytes": 21758,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "lamp": {
+      "id": "lamp",
+      "file": "town-01-lamp.webp",
+      "cell": [
+        146,
+        294
+      ],
+      "anchor": [
+        67,
+        284
+      ],
+      "worldWidth": 102,
+      "worldHeight": 205.3972602739726,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 15
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        56,
+        13
+      ],
+      "mapId": "town-01",
+      "previous": "v69/lamp.png",
+      "sourceBytes": 84320,
+      "bytes": 25806,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "fountain": {
+      "id": "fountain",
+      "file": "town-01-fountain.webp",
+      "cell": [
+        264,
+        232
+      ],
+      "anchor": [
+        132,
+        179
+      ],
+      "worldWidth": 311,
+      "worldHeight": 273.3030303030303,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": 0,
+          "w": 222,
+          "h": 132
+        },
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": 0,
+          "w": 292,
+          "h": 78
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        171,
+        69
+      ],
+      "mapId": "town-01",
+      "previous": "v69/fountain.png",
+      "sourceBytes": 147271,
+      "bytes": 38420,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "target": {
+      "id": "target",
+      "file": "town-01-target.webp",
+      "cell": [
+        184,
+        220
+      ],
+      "anchor": [
+        92,
+        207
+      ],
+      "worldWidth": 125,
+      "worldHeight": 149.45652173913044,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -13.5,
+          "w": 94,
+          "h": 39
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        69,
+        21
+      ],
+      "mapId": "town-01",
+      "previous": "v69/target.png",
+      "sourceBytes": 100677,
+      "bytes": 27210,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "fence": {
+      "id": "fence",
+      "file": "town-01-fence.webp",
+      "cell": [
+        279,
+        129
+      ],
+      "anchor": [
+        140,
+        121
+      ],
+      "worldWidth": 176,
+      "worldHeight": 81.3763440860215,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -5,
+          "w": 168,
+          "h": 22
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        97,
+        12
+      ],
+      "mapId": "town-01",
+      "previous": "v69/fence.png",
+      "sourceBytes": 87057,
+      "bytes": 23794,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "hay": {
+      "id": "hay",
+      "file": "town-01-hay.webp",
+      "cell": [
+        277,
+        219
+      ],
+      "anchor": [
+        139,
+        194
+      ],
+      "worldWidth": 183,
+      "worldHeight": 144.68231046931407,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -28.5,
+          "w": 158,
+          "h": 69
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        101,
+        27
+      ],
+      "mapId": "town-01",
+      "previous": "v69/hay.png",
+      "sourceBytes": 153826,
+      "bytes": 38958,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "shelter": {
+      "id": "shelter",
+      "file": "town-01-shelter.webp",
+      "cell": [
+        285,
+        251
+      ],
+      "anchor": [
+        143,
+        233
+      ],
+      "worldWidth": 258,
+      "worldHeight": 227.22105263157894,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -27.5,
+          "w": 203,
+          "h": 67
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        142,
+        42
+      ],
+      "mapId": "town-01",
+      "previous": "v69/shelter.png",
+      "sourceBytes": 183297,
+      "bytes": 49288,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "wagon": {
+      "id": "wagon",
+      "file": "town-01-wagon.webp",
+      "cell": [
+        252,
+        193
+      ],
+      "anchor": [
+        126,
+        174
+      ],
+      "worldWidth": 198,
+      "worldHeight": 151.64285714285714,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -25,
+          "w": 139,
+          "h": 62
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        109,
+        38
+      ],
+      "mapId": "town-01",
+      "previous": "v69/wagon.png",
+      "sourceBytes": 114090,
+      "bytes": 32618,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "planter": {
+      "id": "planter",
+      "file": "town-01-planter.webp",
+      "cell": [
+        264,
+        201
+      ],
+      "anchor": [
+        132,
+        189
+      ],
+      "worldWidth": 151,
+      "worldHeight": 114.9659090909091,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -15,
+          "w": 137,
+          "h": 42
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        83,
+        21
+      ],
+      "mapId": "town-01",
+      "previous": "v69/planter.png",
+      "sourceBytes": 139527,
+      "bytes": 40490,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "post": {
+      "id": "post",
+      "file": "town-01-post.webp",
+      "cell": [
+        192,
+        255
+      ],
+      "anchor": [
+        96,
+        239
+      ],
+      "worldWidth": 111,
+      "worldHeight": 147.421875,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 22
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        61,
+        17
+      ],
+      "mapId": "town-01",
+      "previous": "v69/post.png",
+      "sourceBytes": 87068,
+      "bytes": 27110,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "oak": {
+      "id": "oak",
+      "file": "town-01-oak.webp",
+      "cell": [
+        403,
+        384
+      ],
+      "anchor": [
+        202,
+        333
+      ],
+      "worldWidth": 402,
+      "worldHeight": 383.0471464019851,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 53
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        221,
+        54
+      ],
+      "mapId": "town-01",
+      "previous": "v69/oak.png",
+      "sourceBytes": 385535,
+      "bytes": 98904,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "fir": {
+      "id": "fir",
+      "file": "town-01-fir.webp",
+      "cell": [
+        279,
+        389
+      ],
+      "anchor": [
+        140,
+        343
+      ],
+      "worldWidth": 233,
+      "worldHeight": 324.8637992831541,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 32
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        128,
+        37
+      ],
+      "mapId": "town-01",
+      "previous": "v69/fir.png",
+      "sourceBytes": 224345,
+      "bytes": 63840,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "birch": {
+      "id": "birch",
+      "file": "town-01-birch.webp",
+      "cell": [
+        303,
+        378
+      ],
+      "anchor": [
+        152,
+        340
+      ],
+      "worldWidth": 259,
+      "worldHeight": 323.1089108910891,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 32
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        142,
+        39
+      ],
+      "mapId": "town-01",
+      "previous": "v69/birch.png",
+      "sourceBytes": 252945,
+      "bytes": 79988,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "pond": {
+      "id": "pond",
+      "file": "town-01-pond.webp",
+      "cell": [
+        411,
+        279
+      ],
+      "anchor": [
+        206,
+        153
+      ],
+      "worldWidth": 640,
+      "worldHeight": 434.45255474452557,
+      "layer": "water",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": 26,
+          "w": 544,
+          "h": 153
+        },
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": 18,
+          "w": 397,
+          "h": 261
+        },
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": 15,
+          "w": 245,
+          "h": 318
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "mapId": "town-01",
+      "previous": "v69/pond.png",
+      "sourceBytes": 287543,
+      "bytes": 70964,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "wall": {
+      "id": "wall",
+      "file": "town-01-wall.webp",
+      "cell": [
+        365,
+        159
+      ],
+      "anchor": [
+        183,
+        154
+      ],
+      "worldWidth": 300,
+      "worldHeight": 130.68493150684932,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -12.5,
+          "w": 300,
+          "h": 37
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        165,
+        24
+      ],
+      "mapId": "town-01",
+      "previous": "v69/wall.png",
+      "sourceBytes": 173252,
+      "bytes": 36718,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "store": {
+      "id": "store",
+      "file": "town-01-store.webp",
+      "cell": [
+        410,
+        315
+      ],
+      "anchor": [
+        205,
+        297
+      ],
+      "worldWidth": 423,
+      "worldHeight": 324.9878048780488,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -49.5,
+          "w": 395,
+          "h": 111
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        233,
+        45
+      ],
+      "mapId": "town-01",
+      "previous": "v69/store.png",
+      "sourceBytes": 369684,
+      "bytes": 73546,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "horse": {
+      "id": "horse",
+      "file": "town-01-horse.webp",
+      "cell": [
+        356,
+        324
+      ],
+      "anchor": [
+        178,
+        311
+      ],
+      "worldWidth": 182,
+      "worldHeight": 165.64044943820224,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -15,
+          "w": 138,
+          "h": 42
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        100,
+        23
+      ],
+      "mapId": "town-01",
+      "previous": "v69/horse.png",
+      "sourceBytes": 228580,
+      "bytes": 58798,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "bed": {
+      "id": "bed",
+      "file": "town-01-bed.webp",
+      "cell": [
+        384,
+        175
+      ],
+      "anchor": [
+        192,
+        165
+      ],
+      "worldWidth": 245,
+      "worldHeight": 111.65364583333333,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -17.5,
+          "w": 221,
+          "h": 47
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        135,
+        21
+      ],
+      "mapId": "town-01",
+      "previous": "v69/bed.png",
+      "sourceBytes": 189404,
+      "bytes": 51068,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "tent": {
+      "id": "tent",
+      "file": "town-01-tent.webp",
+      "cell": [
+        398,
+        377
+      ],
+      "anchor": [
+        199,
+        346
+      ],
+      "worldWidth": 314,
+      "worldHeight": 297.4321608040201,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -38,
+          "w": 262,
+          "h": 88
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        173,
+        41
+      ],
+      "mapId": "town-01",
+      "previous": "v69/tent.png",
+      "sourceBytes": 284335,
+      "bytes": 66490,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "daisy": {
+      "id": "daisy",
+      "file": "town-01-daisy.webp",
+      "cell": [
+        426,
+        426
+      ],
+      "anchor": [
+        213,
+        307
+      ],
+      "worldHeight": 62,
+      "worldWidth": 62,
+      "layer": "deck",
+      "shadow": [
+        24.18,
+        6.014
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "Project v64 woodland · 601b9c4",
+      "colliders": [],
+      "mapId": "town-01",
+      "previous": "v69/daisy.png",
+      "sourceBytes": 143634,
+      "bytes": 36708,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "iris": {
+      "id": "iris",
+      "file": "town-01-iris.webp",
+      "cell": [
+        426,
+        426
+      ],
+      "anchor": [
+        196,
+        311
+      ],
+      "worldHeight": 65,
+      "worldWidth": 65,
+      "layer": "deck",
+      "shadow": [
+        25.35,
+        6.305000000000001
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "Project v64 woodland · 601b9c4",
+      "colliders": [],
+      "mapId": "town-01",
+      "previous": "v69/iris.png",
+      "sourceBytes": 155492,
+      "bytes": 49490,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "rock": {
+      "id": "rock",
+      "file": "town-01-rock.webp",
+      "cell": [
+        384,
+        260
+      ],
+      "anchor": [
+        192,
+        213
+      ],
+      "worldHeight": 92,
+      "worldWidth": 135.87692307692308,
+      "layer": "depth",
+      "shadow": [
+        68,
+        19
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v64 woodland · 601b9c4",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -7,
+          "w": 88,
+          "h": 36
+        }
+      ],
+      "mapId": "town-01",
+      "previous": "v69/rock.png",
+      "sourceBytes": 132260,
+      "bytes": 31312,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "fern": {
+      "id": "fern",
+      "file": "town-01-fern.webp",
+      "cell": [
+        386,
+        266
+      ],
+      "anchor": [
+        193,
+        229
+      ],
+      "worldHeight": 78,
+      "worldWidth": 113.18796992481202,
+      "layer": "depth",
+      "shadow": [
+        52,
+        18
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v64 woodland · 601b9c4",
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 12
+        }
+      ],
+      "mapId": "town-01",
+      "previous": "v69/fern.png",
+      "sourceBytes": 137516,
+      "bytes": 43072,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "copper": {
+      "id": "copper",
+      "file": "town-01-copper.webp",
+      "cell": [
+        426,
+        426
+      ],
+      "anchor": [
+        168,
+        368
+      ],
+      "worldHeight": 302,
+      "worldWidth": 302,
+      "layer": "depth",
+      "shadow": [
+        117.78,
+        29.294
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "Project v64 woodland · 601b9c4",
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 32
+        }
+      ],
+      "mapId": "town-01",
+      "previous": "v69/copper.png",
+      "sourceBytes": 236663,
+      "bytes": 61492,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "bush": {
+      "id": "bush",
+      "file": "town-01-bush.webp",
+      "cell": [
+        410,
+        306
+      ],
+      "anchor": [
+        205,
+        257
+      ],
+      "worldHeight": 91,
+      "worldWidth": 121.9281045751634,
+      "layer": "depth",
+      "shadow": [
+        59,
+        20
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v64 woodland · 601b9c4",
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 17
+        }
+      ],
+      "mapId": "town-01",
+      "previous": "v69/bush.png",
+      "sourceBytes": 155513,
+      "bytes": 43280,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "stump": {
+      "id": "stump",
+      "file": "town-01-stump.webp",
+      "cell": [
+        402,
+        298
+      ],
+      "anchor": [
+        201,
+        250
+      ],
+      "worldHeight": 86,
+      "worldWidth": 116.01342281879195,
+      "layer": "depth",
+      "shadow": [
+        51,
+        16
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v64 woodland · 601b9c4",
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 26
+        }
+      ],
+      "mapId": "town-01",
+      "previous": "v69/stump.png",
+      "sourceBytes": 160103,
+      "bytes": 39438,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "log": {
+      "id": "log",
+      "file": "town-01-log.webp",
+      "cell": [
+        426,
+        426
+      ],
+      "anchor": [
+        213,
+        298
+      ],
+      "worldHeight": 103,
+      "worldWidth": 103,
+      "layer": "depth",
+      "shadow": [
+        40.17,
+        9.991
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "Project v64 woodland · 601b9c4",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -8,
+          "w": 105,
+          "h": 31
+        }
+      ],
+      "mapId": "town-01",
+      "previous": "v69/log.png",
+      "sourceBytes": 134022,
+      "bytes": 28842,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "well": {
+      "id": "well",
+      "file": "town-01-well.webp",
+      "cell": [
+        426,
+        426
+      ],
+      "anchor": [
+        213,
+        364
+      ],
+      "worldHeight": 201,
+      "worldWidth": 201,
+      "layer": "depth",
+      "shadow": [
+        78.39,
+        19.497
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "Project v64 woodland · 601b9c4",
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 64
+        }
+      ],
+      "mapId": "town-01",
+      "previous": "v69/well.png",
+      "sourceBytes": 196866,
+      "bytes": 37670,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "sapling": {
+      "id": "sapling",
+      "file": "town-01-maple.webp",
+      "cell": [
+        306,
+        283
+      ],
+      "anchor": [
+        153,
+        248
+      ],
+      "worldWidth": 232,
+      "worldHeight": 214.56209150326796,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 32
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        127.43661971830986,
+        30.061971830985915
+      ],
+      "mapId": "town-01",
+      "previous": "v69/maple.png",
+      "sourceBytes": 227176,
+      "bytes": 65478,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "grove": {
+      "id": "grove",
+      "file": "town-01-oak.webp",
+      "cell": [
+        403,
+        384
+      ],
+      "anchor": [
+        202,
+        333
+      ],
+      "worldWidth": 315,
+      "worldHeight": 300.14888337468983,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 45
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        173.17164179104478,
+        42.3134328358209
+      ],
+      "mapId": "town-01",
+      "previous": "v69/oak.png",
+      "sourceBytes": 385535,
+      "bytes": 98904,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "lilac": {
+      "id": "lilac",
+      "file": "town-01-flowers.webp",
+      "cell": [
+        281,
+        179
+      ],
+      "anchor": [
+        141,
+        152
+      ],
+      "worldWidth": 84,
+      "worldHeight": 53.50889679715303,
+      "layer": "deck",
+      "colliders": [],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        46.52307692307692,
+        10.338461538461539
+      ],
+      "mapId": "town-01",
+      "previous": "v69/flowers.png",
+      "sourceBytes": 111818,
+      "bytes": 35432,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "pine": {
+      "id": "pine",
+      "file": "town-01-fir.webp",
+      "cell": [
+        279,
+        389
+      ],
+      "anchor": [
+        140,
+        343
+      ],
+      "worldWidth": 175,
+      "worldHeight": 243.99641577060927,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 23
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        96.13733905579399,
+        27.78969957081545
+      ],
+      "mapId": "town-01",
+      "previous": "v69/fir.png",
+      "sourceBytes": 224345,
+      "bytes": 63840,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "small-home": {
+      "id": "small-home",
+      "file": "town-01-cottage.webp",
+      "cell": [
+        589,
+        368
+      ],
+      "anchor": [
+        295,
+        349
+      ],
+      "worldWidth": 373,
+      "worldHeight": 233.0458404074703,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -39,
+          "w": 305,
+          "h": 90
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        204.93563218390804,
+        46.30344827586207
+      ],
+      "mapId": "town-01",
+      "previous": "v69/cottage.png",
+      "sourceBytes": 593883,
+      "bytes": 118880,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "edge-n": {
+      "id": "edge-n",
+      "file": "town-01-fern.webp",
+      "cell": [
+        386,
+        266
+      ],
+      "anchor": [
+        193,
+        229
+      ],
+      "worldHeight": 78,
+      "worldWidth": 113.18796992481202,
+      "layer": "depth",
+      "shadow": [
+        52,
+        18
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v64 woodland · 601b9c4",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -32,
+          "w": 126,
+          "h": 82
+        }
+      ],
+      "mapId": "town-01",
+      "previous": "v69/fern.png",
+      "sourceBytes": 137516,
+      "bytes": 43072,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "edge-s": {
+      "id": "edge-s",
+      "file": "town-01-fern.webp",
+      "cell": [
+        386,
+        266
+      ],
+      "anchor": [
+        193,
+        229
+      ],
+      "worldHeight": 78,
+      "worldWidth": 113.18796992481202,
+      "layer": "depth",
+      "shadow": [
+        52,
+        18
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v64 woodland · 601b9c4",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -32,
+          "w": 126,
+          "h": 82
+        }
+      ],
+      "mapId": "town-01",
+      "previous": "v69/fern.png",
+      "sourceBytes": 137516,
+      "bytes": 43072,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "edge-e": {
+      "id": "edge-e",
+      "file": "town-01-fern.webp",
+      "cell": [
+        386,
+        266
+      ],
+      "anchor": [
+        193,
+        229
+      ],
+      "worldHeight": 78,
+      "worldWidth": 113.18796992481202,
+      "layer": "depth",
+      "shadow": [
+        52,
+        18
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v64 woodland · 601b9c4",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": 0,
+          "w": 82,
+          "h": 126
+        }
+      ],
+      "mapId": "town-01",
+      "previous": "v69/fern.png",
+      "sourceBytes": 137516,
+      "bytes": 43072,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "edge-w": {
+      "id": "edge-w",
+      "file": "town-01-fern.webp",
+      "cell": [
+        386,
+        266
+      ],
+      "anchor": [
+        193,
+        229
+      ],
+      "worldHeight": 78,
+      "worldWidth": 113.18796992481202,
+      "layer": "depth",
+      "shadow": [
+        52,
+        18
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v64 woodland · 601b9c4",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": 0,
+          "w": 82,
+          "h": 126
+        }
+      ],
+      "mapId": "town-01",
+      "previous": "v69/fern.png",
+      "sourceBytes": 137516,
+      "bytes": 43072,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    }
+  },
+  "shadow": {
+    "id": "prop-shadow",
+    "file": "town-01-prop-shadow.webp",
+    "cell": [
+      512,
+      160
+    ],
+    "anchor": [
+      256,
+      80
+    ],
+    "worldHeight": 80,
+    "worldWidth": 256,
+    "layout": "row",
+    "frames": 1,
+    "frameMs": [
+      0
+    ],
+    "faces": "none",
+    "keys": {},
+    "status": "proposal",
+    "source": "Procedural contact shade. Override diameter per sprite using twice its shadow radii.",
+    "mapId": "town-01",
+    "previous": "v69/prop-shadow.png",
+    "sourceBytes": 67724,
+    "bytes": 32534,
+    "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+  },
+  "maps": {
+    "town-01": {
+      "id": "minimap",
+      "file": "town-01-minimap.webp",
+      "anchor": [
+        0,
+        0
+      ],
+      "cell": [
+        1920,
+        1080
+      ],
+      "worldWidth": 7680,
+      "worldHeight": 4320,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v69 village · authored layout and original ImageGen textures",
+      "mapId": "town-01",
+      "previous": "v69/minimap.png",
+      "sourceBytes": 5331500,
+      "bytes": 594304,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen, authored village composition and reused woodland art and shadow from v64. See coord/visual-handoff-v69.md."
+    },
+    "meadow-01": {
+      "id": "minimap",
+      "file": "meadow-01-minimap.webp",
+      "cell": [
+        1920,
+        1080
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 7680,
+      "worldHeight": 4320,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "Composite of actual v64 terrain, bridge and depth layers without markers.",
+      "mapId": "meadow-01",
+      "previous": "v64/minimap.png",
+      "sourceBytes": 4440653,
+      "bytes": 571522,
+      "rights": "Original project art for Blackwell-cc/MMORPG. OpenAI ImageGen and authored woodland composition. See coord/visual-handoff-v64.md."
+    }
+  }
+}

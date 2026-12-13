@@ -1,0 +1,11 @@
+{
+  "id": "meadow-01",
+  "width": 7680,
+  "height": 4320,
+  "spawn": {
+    "x": 3840,
+    "y": 2160,
+    "clearRadius": 220
+  },
+  "paintedInGround": false
+}
