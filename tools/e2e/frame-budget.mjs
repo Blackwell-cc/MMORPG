@@ -18,6 +18,8 @@
 //   node --import tsx tools/e2e/frame-budget.mjs --client http://localhost:5191 --port 2691 --size 1920x1080 --zoom 100 --runs 2 --out <โฟลเดอร์>
 // ตัวเลือก: --boot (วัดแค่ตอนเปิดเกม) · --window-pos x,y (headed: ตำแหน่งหน้าต่าง ค่าเริ่ม 0,0) · --where meadow,plaza · --stand <วินาที> (8) · --walk <วินาที> (8) · --trace · --headed (Chrome มีหน้าต่างจริง ใช้รอบจอจริง)
 //           --query "<k=v&...>" (ต่อท้ายที่อยู่เกม) · --label <ชื่อ> · --chrome <path> · --gl d3d11|swiftshader|auto
+//           --skill: (รอบ 20) เกิดในทุ่งแล้วกด Q --presses ครั้ง (3) ห่างกัน 2.4 วินาที วัดเฟรมช้าสุดหลังกดแต่ละครั้ง (ครั้งแรกของหน้า = โหลดภาพสกิล)
+//             + --trace: trace ครอบการกดครั้งแรก (แยกว่าเธรดไหนช้า) · เทียบไม่เตรียม: --query skillwarm=0
 // Chrome เปิดแบบไม่มีเสียง (--mute-audio) และที่อยู่เกมมี mute=1 เสมอ (กติกาเจ้าของ: เทสต์ต้องเงียบ)
 // ผล: <out>/budget-<size>-<zoom>-<headless|headed>[-label].json + ตารางบนจอ · exit 0 = วัดครบ, 1 = บางรอบวัดไม่ได้, 2 = เตรียมไม่ได้
 import { spawn } from "node:child_process";
@@ -51,6 +53,9 @@ const TRACE = flag("trace");
 const HEADED = flag("headed");
 /** --boot: วัดแค่ตอนเปิดเกม (ตั้งแต่เห็นโลกจนพื้นโหลดครบ) ไม่เดินไปจุดวัด */
 const BOOT_ONLY = flag("boot");
+/** --skill: วัดการกด Q ครั้งแรกของหน้า (ทีม ข พบเฟรมยาว 273–354 ms ทำให้ปุ่มที่กดตรงนั้นหาย) */
+const SKILL = flag("skill");
+const PRESSES = Number(opt("presses", "3"));
 /** --window-pos x,y (headed): วางหน้าต่างนอกจอได้ เช่น -2600,40 เพื่อไม่บังจอเจ้าของ (ปิดการลดงานหน้าต่างที่ถูกบังไว้แล้ว) */
 const WINDOW_POS = opt("window-pos", "0,0");
 const EXTRA_QUERY = opt("query", "");
@@ -64,7 +69,7 @@ const GL_FLAGS = {
 const STAMP = new Date().toISOString().replace(/[-:]/g, "").replace(/\..+/, "").replace("T", "-");
 const OUT = path.resolve(opt("out", path.join(os.tmpdir(), `upclass-frame-budget-${STAMP}`)));
 const MODE = HEADED ? "headed" : "headless";
-const TAG = `${SIZE}-${ZOOM}-${MODE}`;
+const TAG = `${SIZE}-${ZOOM}-${MODE}${SKILL ? "-skill" : ""}`;
 /** ลานกิลด์ (จุดวัดของ town.mjs ข้อ 9) */
 const PLAZA = { x: 3855, y: 1298 };
 
@@ -133,7 +138,9 @@ const INSTRUMENT = `(() => {
   };
   raf(tick);
   try {
-    new PerformanceObserver((l) => { for (const e of l.getEntries()) fb.loaf.push({ startTime: e.startTime, duration: e.duration, block: e.blockingDuration }); }).observe({ type: "long-animation-frame", buffered: true });
+    new PerformanceObserver((l) => { for (const e of l.getEntries()) fb.loaf.push({ startTime: e.startTime, duration: e.duration, block: e.blockingDuration,
+      render: e.renderStart ? e.startTime + e.duration - e.renderStart : 0, layout: e.styleAndLayoutStart ? e.startTime + e.duration - e.styleAndLayoutStart : 0,
+      scripts: (e.scripts ?? []).slice().sort((a, b) => b.duration - a.duration).slice(0, 3).map((x) => ({ ms: Math.round(x.duration), fn: x.sourceFunctionName, src: (x.sourceURL ?? "").split("/").pop()?.split("?")[0], inv: x.invoker })) }); }).observe({ type: "long-animation-frame", buffered: true });
   } catch {}
 })()`;
 
@@ -209,7 +216,7 @@ class Page {
   }
 
   keyEvent(type, code) {
-    const VK = { KeyW: 87, KeyA: 65, KeyS: 83, KeyD: 68 };
+    const VK = { KeyW: 87, KeyA: 65, KeyS: 83, KeyD: 68, KeyQ: 81 };
     return this.send("Input.dispatchKeyEvent", { type, code, key: code.slice(3).toLowerCase(), windowsVirtualKeyCode: VK[code] ?? 0 });
   }
 
@@ -567,6 +574,58 @@ async function measureSpot(page, where, run) {
   return { where, mapId, at: pos && { x: Math.round(pos.x), y: Math.round(pos.y) }, players, stand, walk, art: art && { tilesShown: art.tilesShown, propsDrawn: art.propsDrawn, decodedMB: art.decodedMB } };
 }
 
+/**
+ * --skill: ยืนนิ่งในทุ่งแล้วกด Q (กดค้าง 50 ms) PRESSES ครั้ง ห่างกัน 2.4 วินาที (คูลดาวน์ 1.28 วินาที)
+ * ต่อครั้ง: สกิลออกไหม (swings ของเรา warrior.skill1) · เฟรมช้าสุดใน 1.8 วินาทีหลังกด และงาน JS ในเฟรมนั้น · เฟรมยาว (LoAF) ที่มีสคริปต์ช้าสุด
+ */
+async function measureSkill(page, run) {
+  await sleep(3000);
+  const presses = [];
+  const tfile = TRACE ? path.join(OUT, `trace-${TAG}-r${run}.json`) : undefined;
+  for (let i = 1; i <= PRESSES; i++) {
+    if (tfile && i === 1) await startTrace(page);
+    const at = await page.eval(`(performance.mark("fb-from"), performance.now())`);
+    await page.keyEvent("keyDown", "KeyQ");
+    await sleep(50);
+    await page.keyEvent("keyUp", "KeyQ");
+    await sleep(1800);
+    const to = await page.eval(`(performance.mark("fb-to"), performance.now())`);
+    let trace;
+    if (tfile && i === 1) {
+      await stopTrace(page, tfile);
+      trace = summarizeTrace(tfile, 1);
+    }
+    const rows = await page.eval(`(() => { const f = globalThis.__fb.frames, out = []; for (let i = 0; i < f.length; i += 3) if (f[i] >= ${at} && f[i] <= ${to}) out.push([f[i], f[i + 1], f[i + 2]]); return out; })()`);
+    const loaf = await page.eval(`globalThis.__fb.loaf.filter((e) => e.startTime >= ${at} - 50 && e.startTime <= ${to}).sort((a, b) => b.duration - a.duration).slice(0, 3)`);
+    const swing = await page.eval(`__upclass.swings.find((s) => s.own && s.moveId === "warrior.skill1" && s.at >= ${at}) ?? null`);
+    const gaps = rows.map((r) => r[1]).sort((a, b) => b - a);
+    const worst = rows.find((r) => r[1] === gaps[0]);
+    presses.push({
+      press: i,
+      fired: !!swing,
+      firedAfterMs: swing ? Math.round(swing.at - at) : null,
+      worst: r1(gaps[0] ?? 0),
+      worstAt: worst ? Math.round(worst[0] - at) : null,
+      worstWork: worst ? r1(worst[2]) : null,
+      second: r1(gaps[1] ?? 0),
+      over50: gaps.filter((g) => g >= 50).length,
+      lostMs: Math.round(gaps.reduce((s, g) => s + Math.max(0, g - 16.7), 0)),
+      frames: rows.length,
+      loaf: loaf.map((e) => ({ at: Math.round(e.startTime - at), ms: Math.round(e.duration), render: Math.round(e.render), scripts: e.scripts })),
+      ...(trace ? { trace } : {}),
+    });
+    await sleep(600);
+  }
+  const warm = await page.eval("globalThis.__upclassSkillWarm ?? null");
+  return { presses, warm };
+}
+
+function skillLine(run, r) {
+  return r.presses
+    .map((p) => `รอบ ${run} Q ครั้งที่ ${p.press}: ${p.fired ? `ออกที่ +${p.firedAfterMs} ms` : "ไม่ออก"} · ช้าสุด ${p.worst} ms (+${p.worstAt} ms · JS ${p.worstWork}) อันดับ 2 ${p.second} · ≥50 ms ${p.over50} · เสีย ${p.lostMs} ms${p.trace?.threads ? ` · trace: ${p.trace.threads.slice(0, 3).map((x) => `${x.name} ${x.msPerFrame}`).join(", ")} ms` : ""}`)
+    .join("\n");
+}
+
 async function oneRun(run, chrome) {
   const profile = path.join(OUT, `profile-${TAG}-${run}`);
   const debugPort = await freePort();
@@ -593,6 +652,11 @@ async function oneRun(run, chrome) {
       await settledTiles(page);
     }
     const viewport = await page.eval("({ w: innerWidth, h: innerHeight, dpr: devicePixelRatio, x: screenX, y: screenY, vis: document.visibilityState })");
+    if (SKILL) {
+      const skill = await measureSkill(page, run);
+      log(skillLine(run, skill));
+      return { run, viewport, boot, skill, errors: page.errors.slice(0, 10) };
+    }
     if (WHERE.includes("meadow")) {
       const s = await measureSpot(page, "meadow", run);
       spots.push(s);
@@ -642,7 +706,7 @@ async function main() {
     console.error(`ต้องเปิดเซิร์ฟเวอร์เกม (พอร์ต ${GAME_PORT}) และหน้าเว็บ (${CLIENT}) ก่อน`);
     process.exit(2);
   }
-  log(`Chrome ${MODE} · ${W}×${H} · ซูม ${ZOOM}% · ${RUNS} รอบ · ${BOOT_ONLY ? "เปิดเกมอย่างเดียว" : WHERE.join("+")} · ยืน ${STAND_MS / 1000} วิ เดิน ${WALK_MS / 1000} วิ · ผล ${OUT}`);
+  log(`Chrome ${MODE} · ${W}×${H} · ซูม ${ZOOM}% · ${RUNS} รอบ · ${BOOT_ONLY ? "เปิดเกมอย่างเดียว" : SKILL ? `กด Q ${PRESSES} ครั้ง` : WHERE.join("+")} · ยืน ${STAND_MS / 1000} วิ เดิน ${WALK_MS / 1000} วิ · ผล ${OUT}`);
   const runs = [];
   let failed = 0;
   for (let run = 1; run <= RUNS; run++) {
