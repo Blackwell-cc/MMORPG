@@ -47,6 +47,12 @@ export type { BuyCartFailReason, BuyCartMessage, BuyCartResult } from "@upclass/
 export const BUY_CART_MESSAGE = C2S.buyCart;
 export const BUY_CART_RESULT_MESSAGE = S2C.buyCartResult;
 
+// (Session B เพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) สวมและถอด · คำตอบมีกระเป๋าและ equipped ทั้งใบ
+export type { EquipFailReason, EquipMessage, EquipResult, EquippedItem, EquipSlot, UnequipMessage } from "@upclass/shared";
+export const EQUIP_MESSAGE = C2S.equip;
+export const UNEQUIP_MESSAGE = C2S.unequip;
+export const EQUIP_RESULT_MESSAGE = S2C.equipResult;
+
 /** ชนิดการโต้ตอบที่เปิดร้าน (InteractionEvent.kind) */
 export const SHOP_KIND = "shop";
 

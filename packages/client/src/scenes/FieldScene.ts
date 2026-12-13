@@ -16,6 +16,7 @@ import {
   type AttackMessage,
   type HitEvent,
   type InteractionEvent,
+  type EquippedItem,
   type InventorySnapshot,
   type ItemStack,
   type PickupResult,
@@ -58,6 +59,7 @@ import { dropClaim } from "../logic/world-rules.ts";
 import type { FieldStateLike, GameLink } from "../net/link.ts";
 import { readShop, sellInventory, type SellResult, type ShopInfo } from "../net/shop-protocol.ts";
 import { ShopRequests } from "../logic/shop-requests.ts";
+import { EquipControl } from "./equip-control.ts";
 import { PotionControl } from "./potion-control.ts";
 import { formatCount } from "../art/hud/hud-math.ts";
 import { WorldMap, type WorldMapDot } from "../ui/world-map.ts";
@@ -180,6 +182,8 @@ export class FieldScene extends Phaser.Scene {
   private keys!: Record<KeyName, Phaser.Input.Keyboard.Key>;
   /** (ร้านยา) ซื้อในแท็บซื้อของร้าน D2 และปุ่ม 1 ใช้ยา HP */
   private potions!: PotionControl;
+  /** (Session B อุปกรณ์ขั้น B) สวม/ถอด */
+  private equips!: EquipControl;
   private followProxy!: Phaser.GameObjects.Zone;
   /** ซูมกล้อง V80 (ล้อเมาส์ 100–150% · ปุ่ม 0) · ลูกทีม ก รอบ 9 */
   private cameraZoom!: CameraZoom;
@@ -283,6 +287,8 @@ export class FieldScene extends Phaser.Scene {
   private lastMinimapAt = 0;
   private readonly newRequestId = createRequestIdFactory();
   private readonly bag = new Map<string, ItemStack>();
+  /** (อุปกรณ์ขั้น B) ของที่สวมอยู่ ตามที่เซิร์ฟเวอร์ยืนยัน (ไม่อยู่ใน bag) */
+  private equipped: EquippedItem[] = [];
   /** ของที่เพิ่งเก็บสำเร็จ แต่สถานะยังไม่ทันลบออกจากพื้น ไม่ขอเก็บซ้ำ (dropId → หมดอายุเมื่อ) */
   private readonly claimedDrops = new Map<string, number>();
   private readonly gate = new ActionGate({
@@ -378,6 +384,14 @@ export class FieldScene extends Phaser.Scene {
       serverNow: () => this.serverNow,
       selfPos: () => this.selfPos(),
     });
+    this.equips = new EquipControl({
+      link: this.link,
+      hud: this.hud,
+      newRequestId: () => this.newRequestId(),
+      applyInventory: (s) => this.onInventory(s),
+      bagItemType: (stackId) => this.bag.get(stackId)?.itemTypeId,
+      equippedType: (slot) => this.equipped.find((e) => e.slot === slot)?.itemTypeId,
+    });
     this.wireShopActions();
     this.applyMap(FIRST_MAP.id);
     if (this.flags.showFps) this.fpsBox = new FpsBox(host);
@@ -420,6 +434,7 @@ export class FieldScene extends Phaser.Scene {
       l.on("buyResult", (e) => this.potions.onBuyResult(e)),
       l.on("useItemResult", (e) => this.potions.onUseItemResult(e)),
       l.on("buyCartResult", (e) => this.potions.onBuyCartResult(e)),
+      l.on("equipResult", (e) => this.equips.onResult(e)),
     );
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.unsubscribe.splice(0).forEach((u) => u());
@@ -1034,6 +1049,7 @@ export class FieldScene extends Phaser.Scene {
     }
     this.shopReq.expire(now, TUNING.pendingTimeoutMs);
     this.potions.expire(now);
+    this.equips.expire(now);
   }
 
   // ---------- ข้อความจากเซิร์ฟเวอร์ ----------
@@ -1186,6 +1202,11 @@ export class FieldScene extends Phaser.Scene {
   private onInventory(s: InventorySnapshot): void {
     this.bag.clear();
     for (const stack of s.stacks) this.bag.set(stack.stackId, stack);
+    // ผลร้าน/ซื้อ/ใช้ยาบางทางส่งมาเฉพาะกอง: ไม่มี equipped = ของที่สวมไม่เปลี่ยน
+    if (Array.isArray(s.equipped)) {
+      this.equipped = s.equipped.map((e) => ({ ...e }));
+      this.hud.setEquipped?.(this.equipped.map((e) => ({ slot: e.slot, stackId: e.stackId, itemTypeId: e.itemTypeId, name: itemName(e.itemTypeId) })));
+    }
     this.refreshBag();
   }
 
@@ -1200,6 +1221,7 @@ export class FieldScene extends Phaser.Scene {
     }
     if (this.shopReq.onRejected(e.requestId, e.reason)) return;
     if (this.potions.onRejected(e)) return;
+    if (this.equips.onRejected(e)) return;
     if (e.requestId && this.pendingSells.take(e.requestId)) {
       this.hud.shopOutcome?.({ kind: "sell", ok: false });
       this.refreshShop();
@@ -1241,11 +1263,13 @@ export class FieldScene extends Phaser.Scene {
     }
     this.shopReq.resend();
     this.potions.resend();
+    this.equips.resend();
   }
 
   /** ได้ห้องใหม่: ล้างภาพทั้งหมด แล้วให้เฟรมถัดไปสร้างใหม่จากสถานะใหม่ */
   private onRoomChanged(): void {
     this.potions.onRoomChanged();
+    this.equips.onRoomChanged();
     if (this.transferTo) this.transferJoined = true;
     this.clearWorld();
     this.link.sendInput(this.moves.force(this.moves.current));
@@ -1927,6 +1951,8 @@ export class FieldScene extends Phaser.Scene {
       buyback: (lines) => this.shopReq.buyback(lines),
       lock: (stackId, locked) => this.shopReq.lock(stackId, locked),
       buy: (lines) => this.potions.buyLines(lines),
+      equip: (stackId) => this.equips.requestEquip(stackId),
+      unequip: (slot) => this.equips.requestUnequip(slot),
     });
   }
 
@@ -1936,6 +1962,9 @@ export class FieldScene extends Phaser.Scene {
       link: this.link,
       /** (ร้านยา) buyLog useLog requestBuy requestCart useItem useSlot slots (รอบ 2) */
       potion: () => this.potions,
+      /** (อุปกรณ์ขั้น B) log requestEquip requestUnequip */
+      equip: () => this.equips,
+      equipped: () => this.equipped,
       hits: this.hitLog,
       /** (ลูกทีม ง 14 ธ.ค.) ภาพรอยฟันที่เล่น: ทิศ เป้าที่ล็อก ของเราหรือของคนอื่น */
       swings: this.swingLog,

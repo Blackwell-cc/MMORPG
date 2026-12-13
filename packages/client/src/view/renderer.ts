@@ -201,6 +201,14 @@ export interface PlayerStats {
   maxHp: number;
 }
 
+/** (Session B เพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) ของที่สวมอยู่ 1 ช่อง ตามที่เซิร์ฟเวอร์ยืนยัน (ไม่อยู่ใน BagLine) */
+export interface EquippedLine {
+  slot: string;
+  stackId: string;
+  itemTypeId: string;
+  name: string;
+}
+
 export interface BagLine {
   stackId: string;
   name: string;
@@ -306,6 +314,9 @@ export interface ShopActions {
   lock(stackId: string, locked: boolean): boolean;
   /** (หัวหน้าเพิ่ม 13 ธ.ค. ร้านยา) ซื้อจาก shop.stock · เซิร์ฟเวอร์รับ 1 ชนิดต่อคำขอ ไม่เกิน BUY_MAX_QTY · ไม่มี = ปุ่มยืนยันซื้อปิด */
   buy?(lines: { itemTypeId: string; qty: number }[]): boolean;
+  /** (Session B เพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) สวมกองนี้ / ถอดช่องนี้ · false = ไม่ได้ส่ง (มีคำขอค้าง ไม่ได้เชื่อมต่อ เซิร์ฟเวอร์ไม่รองรับ) · ไม่มี = ไม่มีปุ่มสวม/ถอด */
+  equip?(stackId: string): boolean;
+  unequip?(slot: string): boolean;
 }
 
 export interface HudView {
@@ -356,6 +367,8 @@ export interface HudView {
   shopOutcome?(o: ShopOutcome): void;
   /** (หัวหน้าเพิ่ม 14 ธ.ค. ร้านยารอบ 2) หน้าช่องยาบนแถบลัด 3–7 (ไอคอน จำนวน จาง คูลดาวน์) · ช่องที่ไม่อยู่ในรายการ = ว่าง */
   setItemSlots?(faces: ItemSlotFace[]): void;
+  /** (Session B เพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) ของที่สวมอยู่ทั้งหมด (แทนที่ทั้งชุด) · แสดงที่ช่องในหน้าต่างตัวละคร V88 */
+  setEquipped?(lines: EquippedLine[]): void;
   /** (หัวหน้าเพิ่ม 14 ธ.ค. ร้านยารอบ 2) ผู้เล่นลากของลงช่อง/ออกจากช่อง · from "bag" = จากกระเป๋า · to undefined = ปล่อยนอกช่อง */
   onItemSlotDrop?(handler: (drop: { from: string; itemTypeId: string; to: string | undefined }) => void): void;
   /** (ลูกทีม ค เพิ่ม r8) มีหน้าต่างของ HUD เปิดอยู่ (กระเป๋า ร้าน ตั้งค่า) ฉากใช้ตัดสินว่า Esc ปิดอะไร */

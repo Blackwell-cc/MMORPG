@@ -15,6 +15,7 @@ import { TH, type LinkStatus } from "../../logic/text-th.ts";
 import { CHAT_TABS, CHAT_TAGS, ChatLog, type ChatTabId } from "../../logic/chat-log.ts";
 import type {
   BagLine,
+  EquippedLine,
   ChatLine,
   HotbarSlot,
   HudMenuId,
@@ -594,6 +595,10 @@ export class ArtHud implements HudView {
   setShopActions(actions: ShopActions): void {
     this.shopD2.setActions(actions);
     this.v88.setActions(actions);
+  }
+
+  setEquipped(lines: EquippedLine[]): void {
+    this.v88.setEquipped(lines);
   }
 
   setLockAvailable(available: boolean): void {

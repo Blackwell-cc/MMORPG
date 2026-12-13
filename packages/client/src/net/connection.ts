@@ -48,6 +48,12 @@ import {
   BUY_RESULT_MESSAGE,
   USE_ITEM_MESSAGE,
   USE_ITEM_RESULT_MESSAGE,
+  EQUIP_MESSAGE,
+  EQUIP_RESULT_MESSAGE,
+  UNEQUIP_MESSAGE,
+  type EquipMessage,
+  type EquipResult,
+  type UnequipMessage,
   type BuyCartMessage,
   type BuyCartResult,
   type BuyMessage,
@@ -306,6 +312,15 @@ export class ColyseusLink implements GameLink {
     return this.send(BUY_CART_MESSAGE, msg);
   }
 
+  /** (Session B · อุปกรณ์ขั้น B) */
+  sendEquip(msg: EquipMessage): boolean {
+    return this.send(EQUIP_MESSAGE, msg);
+  }
+
+  sendUnequip(msg: UnequipMessage): boolean {
+    return this.send(UNEQUIP_MESSAGE, msg);
+  }
+
   /** (ลูกทีม ง 13 ธ.ค.) ขอพุ่ง */
   sendDash(msg: DashMessage): boolean {
     return this.send(C2S.dash, msg);
@@ -432,6 +447,7 @@ export class ColyseusLink implements GameLink {
     room.onMessage(BUY_RESULT_MESSAGE, (e: BuyResult) => this.emitter.emit("buyResult", e));
     room.onMessage(USE_ITEM_RESULT_MESSAGE, (e: UseItemResult) => this.emitter.emit("useItemResult", e));
     room.onMessage(BUY_CART_RESULT_MESSAGE, (e: BuyCartResult) => this.emitter.emit("buyCartResult", e));
+    room.onMessage(EQUIP_RESULT_MESSAGE, (e: EquipResult) => this.emitter.emit("equipResult", e));
     room.onMessage(S2C.transfer, (e: TransferEvent) => this.beginTransfer(room, e));
 
     room.onDrop((code) => {
