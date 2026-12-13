@@ -28,6 +28,7 @@ import {
 import { NPC_BY_ID, TALK_RANGE, type NpcDef } from "@upclass/shared/data/npcs.ts";
 import { DASH } from "@upclass/shared/data/dash.ts";
 import { getMove, type MoveDef } from "@upclass/shared/data/moves.ts";
+import { pickNearestInReach } from "@upclass/shared/rules/combat.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { GAME_RULES, TUNING } from "../config/tuning.ts";
 import { mapArt } from "../art/hud/assets.ts";
@@ -115,6 +116,8 @@ interface QueuedSwing {
   at: number;
   requestId: string;
   angle: number;
+  /** เป้าที่ล็อกตอนกด (บันทึกไว้ให้เทสต์อ่าน) */
+  targetId?: string;
   spec: Omit<SwingSpec, "from" | "angle" | "own">;
 }
 
@@ -150,6 +153,18 @@ export interface HitLogEntry {
 }
 
 const HIT_LOG_MAX = 300;
+/** ภาพรอยฟันที่เล่น (ของเราและของคนอื่น) ไว้ให้เทสต์อ่านทิศ · ลูกทีม ง 14 ธ.ค. */
+interface SwingLogEntry {
+  at: number;
+  own: boolean;
+  actorId?: string;
+  moveId?: string;
+  angle: number;
+  requestId?: string;
+  actionId?: string;
+  targetId?: string;
+}
+const SWING_LOG_MAX = 40;
 /** คลิกที่ยังติดคูลดาวน์ จำไว้ใช้ทันทีที่คูลดาวน์หมดภายในเวลานี้ */
 const CLICK_BUFFER_MS = 250;
 
@@ -250,6 +265,10 @@ export class FieldScene extends Phaser.Scene {
   private readonly telegraphs = new Map<string, LiveTelegraph>();
   private readonly seenKeys = new Set<string>();
   private targetedId: string | undefined;
+  /** (ลูกทีม ง 14 ธ.ค.) มอนที่สกิลล็อกไว้ แสดงเครื่องหมายเป้าที่ตัวนี้จนท่าสกิลจบ */
+  private skillLockId: string | undefined;
+  private skillLockUntil = 0;
+  readonly swingLog: SwingLogEntry[] = [];
   private pickupCandidate: string | undefined;
 
   private readonly hitsSeen = new SeenOnce();
@@ -721,20 +740,39 @@ export class FieldScene extends Phaser.Scene {
     const mouse = pointer.positionToCamera(this.cameras.main) as Phaser.Math.Vector2;
     const me = this.selfPos();
 
+    // ตีปกติล็อกตัวที่ใกล้เมาส์ · สกิล (Q) ล็อกตัวที่ใกล้ตัวละครที่สุดในระยะสกิล (เจ้าของสั่ง 14 ธ.ค.)
     const target = me ? pickNearestTarget(this.targetCandidates(), mouse, me, TUNING.targetSearchRange) : undefined;
-    if (target !== this.targetedId) {
-      if (this.targetedId) this.monsters.get(this.targetedId)?.sprite.setTargeted(false);
-      if (target) this.monsters.get(target)?.sprite.setTargeted(true);
-      this.targetedId = target;
-    }
 
     if (Phaser.Input.Keyboard.JustDown(this.keys.F)) this.tryPickup(now, connected);
     const clickQueued = now - this.basicQueuedAt <= CLICK_BUFFER_MS;
     if (Phaser.Input.Keyboard.JustDown(this.keys.Q)) {
-      this.tryAttack("skill", mouse, target, now, connected, true);
+      this.tryAttack("skill", mouse, me ? this.skillTargetFrom(me) : undefined, now, connected, true);
     } else if (clickQueued || pointer.leftButtonDown()) {
       if (this.tryAttack("basic", mouse, target, now, connected, clickQueued)) this.basicQueuedAt = Number.NEGATIVE_INFINITY;
     }
+
+    // เครื่องหมายเป้า (ภาพเดียวกับตีปกติ): ระหว่างท่าสกิลอยู่ที่ตัวที่สกิลล็อก นอกนั้นอยู่ที่ตัวที่ตีปกติจะล็อก
+    const lock = this.skillLockId;
+    const shown = lock !== undefined && now < this.skillLockUntil && this.isAliveMonster(lock) ? lock : target;
+    if (shown !== this.targetedId) {
+      if (this.targetedId) this.monsters.get(this.targetedId)?.sprite.setTargeted(false);
+      if (shown) this.monsters.get(shown)?.sprite.setTargeted(true);
+      this.targetedId = shown;
+    }
+  }
+
+  /**
+   * เป้าของสกิล: มอนที่ยังมีชีวิตซึ่งใกล้ตัวละครที่สุดภายในระยะสกิล ไม่สนเมาส์
+   * กติกาเดียวกับเซิร์ฟเวอร์ (pickNearestInReach ใน shared/rules/combat.ts) · ไม่มีในระยะ = undefined (ฟันไปทางเมาส์)
+   */
+  private skillTargetFrom(me: Vec2): string | undefined {
+    const list = [...this.targetCandidates()].map((c) => ({ id: c.id, x: c.x, y: c.y, hp: c.alive ? 1 : 0 }));
+    return pickNearestInReach(me, list, GAME_RULES.skillLockReach)?.id;
+  }
+
+  private isAliveMonster(id: string): boolean {
+    const m = this.link.state?.monsters.get(id);
+    return this.monsters.has(id) && !!m && m.mode !== "dead" && m.hp > 0;
   }
 
   /**
@@ -905,8 +943,8 @@ export class FieldScene extends Phaser.Scene {
     const plan = this.gate.plan(kind, this.serverNow + this.link.rttMs() / 2);
     if (!plan) return false;
 
-    // ตีปกติหันไปทางเป้าที่ล็อก สกิลออกไปทางเมาส์
-    const targetPos = kind === "basic" && targetId ? this.monsters.get(targetId) : undefined;
+    // หันไปทางเป้าที่ล็อก (ตีปกติ = ตัวที่ใกล้เมาส์ · สกิล = ตัวที่ใกล้ตัวละครที่สุดในระยะ) ไม่มีเป้า = ไปทางเมาส์
+    const targetPos = targetId ? this.monsters.get(targetId) : undefined;
     const aimPoint = targetPos ? { x: targetPos.rx, y: targetPos.ry } : mouse;
     const angle = aimAngle(me, aimPoint, this.selfFacing);
     const requestId = this.newRequestId();
@@ -922,7 +960,11 @@ export class FieldScene extends Phaser.Scene {
     if (now >= this.selfAttackUntil) this.selfAttackFrom = startLocal;
     this.selfAttackUntil = startLocal + plan.move.durationMs;
     this.facingLockedUntil = this.selfAttackUntil;
-    this.queueSwing({ at: startLocal, requestId, angle, spec: this.swingSpecFor(plan.move, plan) }, now);
+    if (kind === "skill") {
+      this.skillLockId = targetId;
+      this.skillLockUntil = this.selfAttackUntil;
+    }
+    this.queueSwing({ at: startLocal, requestId, angle, spec: this.swingSpecFor(plan.move, plan), ...(targetId ? { targetId } : {}) }, now);
     return true;
   }
 
@@ -941,6 +983,7 @@ export class FieldScene extends Phaser.Scene {
     this.selfFacing = q.angle;
     const actorId = this.self?.key;
     this.world.playSwing({ ...q.spec, from, angle: q.angle, own: true, ...(actorId ? { actorId } : {}) });
+    this.noteSwing({ at: performance.now(), own: true, moveId: q.spec.moveId, angle: q.angle, requestId: q.requestId, ...(q.targetId ? { targetId: q.targetId } : {}) });
   }
 
   /** ภาพรอยฟันจากตารางท่า: ระยะไกลสุดของจังหวะในท่า ความกว้างพัดของสกิล */
@@ -1037,6 +1080,12 @@ export class FieldScene extends Phaser.Scene {
     const kind: AttackKind = e.moveId === GAME_RULES.skillMoveId ? "skill" : "basic";
     const spec = this.swingSpecFor(move, { kind, comboIndex: kind === "basic" ? (e.comboIndex ?? 0) : null });
     this.world.playSwing({ ...spec, from, angle, own, actorId: e.actorId, elapsedMs: Math.max(0, this.serverNow - e.startedAt) });
+    this.noteSwing({ at: performance.now(), own, actorId: e.actorId, moveId: e.moveId, angle, actionId: e.actionId, ...(e.targetId ? { targetId: e.targetId } : {}) });
+  }
+
+  private noteSwing(s: SwingLogEntry): void {
+    this.swingLog.push(s);
+    if (this.swingLog.length > SWING_LOG_MAX) this.swingLog.shift();
   }
 
   /** ท่าของเราที่เซิร์ฟเวอร์ประกาศ: จังหวะคอมโบ เวลาจบท่า และคูลดาวน์ที่แท้จริงมาจากตรงนี้ */
@@ -1226,6 +1275,7 @@ export class FieldScene extends Phaser.Scene {
     this.clock.reset();
     this.serverDelay.reset();
     this.targetedId = undefined;
+    this.skillLockId = undefined;
     this.pickupCandidate = undefined;
     this.actionActors.clear();
     this.levels.clear();
@@ -1887,6 +1937,8 @@ export class FieldScene extends Phaser.Scene {
       /** (ร้านยา) buyLog useLog requestBuy requestCart useItem useSlot slots (รอบ 2) */
       potion: () => this.potions,
       hits: this.hitLog,
+      /** (ลูกทีม ง 14 ธ.ค.) ภาพรอยฟันที่เล่น: ทิศ เป้าที่ล็อก ของเราหรือของคนอื่น */
+      swings: this.swingLog,
       pickups: this.pickupLog,
       /** ของที่จะเก็บถ้ากด F ตอนนี้ (อยู่ในระยะ) */
       pickupCandidate: () => this.pickupCandidate,
@@ -1996,7 +2048,7 @@ export class FieldScene extends Phaser.Scene {
         const players: unknown[] = [];
         st?.players.forEach((p, key) => {
           const drawn = key === sid ? this.selfPos() : this.remotePos(this.others.get(key));
-          players.push({ key, id: p.id, name: p.name, level: p.level, exp: p.exp, hp: p.hp, maxHp: p.maxHp, x: p.x, y: p.y, downAt: p.downAt, upAt: p.upAt, self: key === sid, drawn, screen: toScreen(drawn) });
+          players.push({ key, id: p.id, name: p.name, level: p.level, exp: p.exp, hp: p.hp, maxHp: p.maxHp, x: p.x, y: p.y, facing: p.facing, downAt: p.downAt, upAt: p.upAt, self: key === sid, drawn, screen: toScreen(drawn) });
         });
         const monsters: unknown[] = [];
         st?.monsters.forEach((m, key) => {

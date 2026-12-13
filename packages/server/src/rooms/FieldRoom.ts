@@ -33,8 +33,10 @@ import { WARRIOR_BASIC_COMBO, WARRIOR_COMBAT, WARRIOR_SKILL1, WARRIOR_SKILLS } f
 import {
   nextComboIndex,
   pickLockTarget,
+  pickNearestInReach,
   rollDrops,
   rollPlayerDamage,
+  skillReach,
   splitExpByDamage,
   topDamagePlayer,
   type AttackRejectReason,
@@ -626,15 +628,21 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       }
     } else {
       const move = WARRIOR_SKILLS[msg.skillId ?? WARRIOR_SKILL1.moveId]!;
-      p.facing = aimAngle;
+      // (ลูกทีม ง 14 ธ.ค. เจ้าของสั่ง) สกิลหันหามอนที่ใกล้ตัวที่สุดในระยะสกิล ไม่ดูเมาส์ · เป้าที่เครื่องผู้เล่นเสนอตรวจซ้ำที่นี่
+      // ไม่มีมอนในระยะ = ไปทางเมาส์เหมือนเดิม · เลือกแค่ทิศของพัด ระยะ ความกว้าง ดาเมจ และเวลาเท่าเดิม
+      const alive = [...this.monsterBrains.values()].filter((m) => m.alive).map((m) => m.state);
+      const target = pickNearestInReach(p, alive, skillReach(move), msg.targetId, WARRIOR_COMBAT.reachTolerance);
+      const angle = target ? angleTo(p, target) : aimAngle;
+      p.facing = angle;
       rt.comboIndex = null;
       rt.actionEndsAt = startAt + move.durationMs;
       rt.skillReadyAt.set(move.moveId, startAt + move.cooldownMs);
       event.moveId = move.moveId;
       event.resolvesAt = startAt + (move.beats[0]?.atMs ?? 0);
-      event.angle = aimAngle;
+      event.angle = angle;
+      if (target) event.targetId = target.id;
       move.beats.forEach((beat, hitIndex) =>
-        this.pendingHits.push({ at: startAt + beat.atMs, actionId, hitIndex, sessionId: rt.sessionId, move, beat, angle: aimAngle }),
+        this.pendingHits.push({ at: startAt + beat.atMs, actionId, hitIndex, sessionId: rt.sessionId, move, beat, angle }),
       );
     }
     this.broadcast(S2C.action, event);

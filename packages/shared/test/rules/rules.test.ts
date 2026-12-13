@@ -5,11 +5,14 @@ import { isInArea, normalizeAngle } from "../../src/rules/geometry.ts";
 import {
   nextComboIndex,
   pickLockTarget,
+  pickNearestInReach,
   rollDrops,
   rollPlayerDamage,
+  skillReach,
   splitExpByDamage,
   topDamagePlayer,
 } from "../../src/rules/combat.ts";
+import { WARRIOR_SKILL1 } from "../../src/data/warrior.ts";
 import { applyExpGain } from "../../src/rules/progression.ts";
 import { createRng, randomInt } from "../../src/rules/random.ts";
 import { EXP_TO_NEXT, MAX_LEVEL } from "../../src/data/progression.ts";
@@ -53,6 +56,54 @@ test("ตีปกติล็อกมอนที่ใกล้เมาส�
   assert.equal(pickLockTarget(me, { x: 0, y: 0 }, [{ id: "edge", x: 180, y: 0, hp: 5 }], 165, "edge", 24)?.id, "edge");
   assert.equal(pickLockTarget(me, { x: 0, y: 0 }, [{ id: "edge", x: 180, y: 0, hp: 5 }], 165)?.id, undefined);
   assert.equal(pickLockTarget(me, { x: 0, y: 0 }, [], 165), undefined);
+});
+
+test("สกิลล็อกตัวที่ใกล้ตัวที่สุด ไม่ใช่ตัวที่ใกล้เมาส์ (เจ้าของสั่ง 14 ธ.ค.) · ลูกทีม ง", () => {
+  const me = { x: 0, y: 0 };
+  const mobs = [
+    { id: "near-mouse", x: -250, y: 0, hp: 10 }, // ตีปกติเล็งเมาส์ที่ (−260, 0) จะได้ตัวนี้
+    { id: "near-me", x: 90, y: 0, hp: 10 },
+    { id: "far", x: 500, y: 0, hp: 10 },
+  ];
+  assert.equal(pickLockTarget(me, { x: -260, y: 0 }, mobs, 320)?.id, "near-mouse", "ตีปกติ: ใกล้เมาส์");
+  assert.equal(pickNearestInReach(me, mobs, 320)?.id, "near-me", "สกิล: ใกล้ตัว ไม่สนเมาส์");
+  assert.equal(skillReach(WARRIOR_SKILL1), 320, "ระยะเลือกเป้า = ระยะดาบกวาดในตาราง");
+});
+
+test("สกิลล็อกตัวใกล้สุด: ห่างเท่ากันเลือกรหัสน้อยกว่า ลำดับในรายการไม่มีผล", () => {
+  const me = { x: 100, y: 100 };
+  const a = { id: "slime-2", x: 160, y: 180, hp: 5 }; // ห่าง 100
+  const b = { id: "slime-7", x: 40, y: 20, hp: 5 }; // ห่าง 100
+  assert.equal(pickNearestInReach(me, [a, b], 320)?.id, "slime-2");
+  assert.equal(pickNearestInReach(me, [b, a], 320)?.id, "slime-2");
+});
+
+test("สกิลล็อกตัวใกล้สุด: ไม่มีตัวในระยะ = ไม่มีเป้า (ฟันไปทางเมาส์) · ตัวที่ตายข้ามไป", () => {
+  const me = { x: 0, y: 0 };
+  assert.equal(pickNearestInReach(me, [{ id: "out", x: 321, y: 0, hp: 9 }], 320), undefined, "เกินระยะ 1 px");
+  assert.equal(pickNearestInReach(me, [{ id: "edge", x: 320, y: 0, hp: 9 }], 320)?.id, "edge", "พอดีระยะ");
+  assert.equal(pickNearestInReach(me, [], 320), undefined);
+  const mobs = [
+    { id: "dead", x: 30, y: 0, hp: 0 },
+    { id: "alive", x: 200, y: 0, hp: 1 },
+  ];
+  assert.equal(pickNearestInReach(me, mobs, 320)?.id, "alive", "ตัวที่ตายแล้ว (hp 0) ไม่ถูกเลือกแม้ใกล้กว่า");
+  assert.equal(pickNearestInReach(me, [mobs[0]!], 320), undefined);
+});
+
+test("สกิลล็อกตัวใกล้สุด: เป้าที่เครื่องผู้เล่นเสนอ ใช้ได้เมื่อยังมีชีวิตและห่างไม่เกินระยะ + ระยะเผื่อ", () => {
+  const me = { x: 0, y: 0 };
+  const mobs = [
+    { id: "near", x: 100, y: 0, hp: 5 },
+    { id: "edge", x: -330, y: 0, hp: 5 },
+    { id: "beyond", x: -400, y: 0, hp: 5 },
+    { id: "dead", x: -50, y: 0, hp: 0 },
+  ];
+  assert.equal(pickNearestInReach(me, mobs, 320, "edge", 24)?.id, "edge", "330 ≤ 320 + 24");
+  assert.equal(pickNearestInReach(me, mobs, 320, "edge")?.id, "near", "ไม่มีระยะเผื่อ: 330 เกิน เลือกเอง");
+  assert.equal(pickNearestInReach(me, mobs, 320, "beyond", 24)?.id, "near", "เกินระยะ + เผื่อ: เซิร์ฟเวอร์เลือกเอง");
+  assert.equal(pickNearestInReach(me, mobs, 320, "dead", 24)?.id, "near", "เสนอตัวที่ตาย: ไม่ใช้");
+  assert.equal(pickNearestInReach(me, mobs, 320, "ghost", 24)?.id, "near", "รหัสที่ไม่มี: ไม่ใช้");
 });
 
 test("คอมโบ: คลิกในช่วงคอมโบได้จังหวะถัดไป เลยช่วงแล้วเริ่มใหม่ จังหวะสุดท้ายวนกลับ", () => {
