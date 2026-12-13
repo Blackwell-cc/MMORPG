@@ -292,7 +292,8 @@ async function launch(debugPort, chrome) {
 }
 
 function gameUrl() {
-  const q = new URLSearchParams({ slot: "1", name: NAME, fps: "1" });
+  // mute=1: เทสต์ต้องเงียบ (กติกาเจ้าของ 13 ธ.ค.) คู่กับ --mute-audio ของ Chrome · สาขาที่ยังไม่มี startMuted (8c158ac) ไม่สนค่านี้
+  const q = new URLSearchParams({ mute: "1", slot: "1", name: NAME, fps: "1" });
   if (GAME_PORT !== 2567) q.set("port", String(GAME_PORT));
   return `${CLIENT}/?${q}`;
 }
