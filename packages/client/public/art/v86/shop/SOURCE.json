@@ -15,9 +15,8 @@
   },
   "spec": "coord/visual-handoff-v86.md · coord/screens-v86/D2-*.png บนสาขาเดียวกัน · ฝั่งเกม packages/client/src/art/ui/v86-art.ts และ src/ui/shop-d2.ts",
   "jelly": {
-    "from": "art/final/shop-v83/slime-jelly.png",
-    "manifestStatus": "proposal",
-    "note": "ใช้ภายใต้การอนุมัติ D2 (เยลลี่ในภาพ D2 ที่เจ้าของเลือก 13 ธ.ค. 2026) ตามคำสั่งหัวหน้า · ไม่แก้ manifest ของ Codex · หัวหน้าขอให้ Codex เปลี่ยนเป็น approved"
+    "replacedBy": "packages/client/public/art/v93/items/ (tools/sync-visual-v93.mjs · items-v93 approved 13 ธ.ค. 2026)",
+    "note": "รอบ 11 เคยคัด art/final/shop-v83/slime-jelly.png (proposal) มาไว้ที่นี่ชั่วคราว · รอบ 12 เลิกใช้และไม่คัดแล้ว"
   },
   "coin": {
     "from": "art/final/coin-v63/coin.png",
@@ -247,12 +246,6 @@
       "from": "art/final/shop-v86/item-ore.png",
       "bytes": 7658,
       "sha256": "a0a10a61c1fda0160246f82ba40078785da094caaecf41e21bbd177070b05647"
-    },
-    {
-      "path": "slime-jelly.png",
-      "from": "art/final/shop-v83/slime-jelly.png",
-      "bytes": 14688,
-      "sha256": "55399c554f2d30a441e590111788a1aa23d45eb04bd6cdc36eeefd56188a49c3"
     }
   ]
 }

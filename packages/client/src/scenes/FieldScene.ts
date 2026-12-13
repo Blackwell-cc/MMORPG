@@ -1905,7 +1905,7 @@ export class FieldScene extends Phaser.Scene {
         const players: unknown[] = [];
         st?.players.forEach((p, key) => {
           const drawn = key === sid ? this.selfPos() : this.remotePos(this.others.get(key));
-          players.push({ key, id: p.id, name: p.name, level: p.level, exp: p.exp, hp: p.hp, x: p.x, y: p.y, downAt: p.downAt, upAt: p.upAt, self: key === sid, drawn, screen: toScreen(drawn) });
+          players.push({ key, id: p.id, name: p.name, level: p.level, exp: p.exp, hp: p.hp, maxHp: p.maxHp, x: p.x, y: p.y, downAt: p.downAt, upAt: p.upAt, self: key === sid, drawn, screen: toScreen(drawn) });
         });
         const monsters: unknown[] = [];
         st?.monsters.forEach((m, key) => {

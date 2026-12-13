@@ -29,6 +29,7 @@ import type {
   ShopView,
 } from "../../view/renderer.ts";
 import { SettingsWindow } from "../../ui/hud-windows.ts";
+import { V88Windows } from "../../ui/bag-v88.ts";
 import { D2Shop } from "../../ui/shop-d2.ts";
 import { HUD_ASSETS, ensureHudStyle, hudFontsReady, hudImage, mapArt } from "./assets.ts";
 import { mapPictureBitmap, hasMapPicture } from "../ui/map-picture.ts";
@@ -252,6 +253,8 @@ export class ArtHud implements HudView {
   private readonly perf: HTMLDivElement;
   /** (รอบ 11) กระเป๋า + ร้านแบบ D2 หน้าต่างเดียว: เปิดจากเมนูเป็นกระเป๋า เปิดที่ร้านเป็นกระเป๋า + ร้าน + ตะกร้า */
   private readonly shopD2: D2Shop;
+  /** (รอบ 12) ตัวละคร + กระเป๋า V88 ที่เปิดจากเมนู · ในร้านยังใช้กระเป๋า D2 */
+  private readonly v88: V88Windows;
   private readonly settingsWindow: SettingsWindow;
   /** ขนาด HUD: ?hud= ในลิงก์ (ทดสอบ) > ค่าที่บันทึกในเครื่อง > 85 */
   private percent: number;
@@ -404,6 +407,7 @@ export class ArtHud implements HudView {
       maxStack: (id) => ITEM_TYPES[id]?.maxStack ?? 1,
       notice: (text, tone) => this.notice(text, tone),
     });
+    this.v88 = new V88Windows(this.host, { notice: (text, tone) => this.notice(text, tone) });
     this.settingsWindow = new SettingsWindow(
       this.host,
       () => this.percent,
@@ -437,6 +441,7 @@ export class ArtHud implements HudView {
     this.statsKey = key;
     this.stats = { ...s };
     this.statusDirty = true;
+    this.v88.setStats(s);
   }
 
   setBag(lines: BagLine[]): void {
@@ -447,6 +452,7 @@ export class ArtHud implements HudView {
     }
     this.bag = lines.map((l) => ({ ...l }));
     this.shopD2.setBag(this.bag, this.coins());
+    this.v88.setBag(this.bag, this.coins());
   }
 
   setSkillText(_text: string, ready: boolean): void {
@@ -474,6 +480,7 @@ export class ArtHud implements HudView {
     this.wallet = coins;
     this.statusDirty = true;
     this.shopD2.setBag(this.bag, this.coins());
+    this.v88.setBag(this.bag, this.coins());
   }
 
   setMinimap(view: MinimapView): void {
@@ -542,6 +549,7 @@ export class ArtHud implements HudView {
   /** ร้าน D2: ปุ่มยืนยันเรียก ShopActions ที่ฉากตั้งไว้ (onSell เดิมไม่ใช้แล้ว ฉากส่งขายแบบเดิมเองถ้าเซิร์ฟเวอร์ยังไม่รองรับตะกร้า) */
   openShop(view: ShopView, _onSell?: (itemTypeId: string, qty: number) => void, onClose?: () => void): void {
     this.settingsWindow.close();
+    this.v88.close();
     this.shopD2.openShop(view, onClose);
   }
 
@@ -555,18 +563,21 @@ export class ArtHud implements HudView {
 
   setShopActions(actions: ShopActions): void {
     this.shopD2.setActions(actions);
+    this.v88.setActions(actions);
   }
 
   setLockAvailable(available: boolean): void {
     this.shopD2.setLockAvailable(available);
+    this.v88.setLockAvailable(available);
   }
 
   shopOutcome(o: ShopOutcome): void {
     this.shopD2.outcome(o);
+    this.v88.outcome(o);
   }
 
   windowOpen(): boolean {
-    return this.shopD2.isOpen || this.settingsWindow.isOpen;
+    return this.shopD2.isOpen || this.v88.isOpen || this.settingsWindow.isOpen;
   }
 
   setPerf(p: PerfStats): void {
@@ -624,6 +635,7 @@ export class ArtHud implements HudView {
     this.scene.events.off("shutdown", this.onSceneEnd);
     this.scene.events.off("destroy", this.onSceneEnd);
     this.shopD2.destroy();
+    this.v88.destroy();
     this.settingsWindow.destroy();
     this.root.remove();
     if (this.restoreHostPosition) this.host.style.position = "";
@@ -643,15 +655,22 @@ export class ArtHud implements HudView {
     if (!m) return;
     switch (m.action) {
       case "bag":
-        // ร้านเปิดอยู่ = ซ่อน/แสดงบานกระเป๋าข้างร้าน · ไม่มีร้าน = กระเป๋า D2 แบบเปิดจากเมนู
+        // ร้านเปิดอยู่ = ซ่อน/แสดงบานกระเป๋า D2 ข้างร้าน · ไม่มีร้าน = ตัวละคร + กระเป๋า V88 (รอบ 12 แทนกระเป๋า D2 จากเมนู)
         this.settingsWindow.close();
-        this.shopD2.setBag(this.bag, this.coins());
-        this.shopD2.toggleBag();
+        if (this.shopD2.shopOpen) {
+          this.shopD2.setBag(this.bag, this.coins());
+          this.shopD2.toggleBag();
+          return;
+        }
+        this.shopD2.close();
+        this.v88.setBag(this.bag, this.coins());
+        this.v88.toggle();
         return;
       case "settings":
         if (this.settingsWindow.isOpen) this.settingsWindow.close();
         else {
           this.shopD2.close();
+          this.v88.close();
           this.settingsWindow.open();
         }
         return;
@@ -659,6 +678,7 @@ export class ArtHud implements HudView {
       case "map":
         // เหมือนเดิม: ปิดกระเป๋าจากเมนู ร้านที่เปิดอยู่ไม่ปิด
         if (!this.shopD2.shopOpen) this.shopD2.close();
+        this.v88.close();
         this.settingsWindow.close();
         this.menuHandler?.(m.action);
         return;
@@ -1170,6 +1190,8 @@ export class ArtHud implements HudView {
       notices: () => this.notices.map((n) => n.text),
       miniFrame: () => this.readMiniFrame(),
       bag: () => this.shopD2.read(),
+      /** (รอบ 12) ตัวละคร + กระเป๋า V88 จากเมนู */
+      v88: () => this.v88.read(),
       shop: () => this.shopD2.read(),
       d2: () => this.shopD2.read(),
       settings: () => this.settingsWindow.read(),

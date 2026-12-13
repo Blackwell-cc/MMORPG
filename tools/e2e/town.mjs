@@ -30,6 +30,8 @@
 //      กดด้วยเมาส์จริงแล้วขึ้น "ยังไม่เปิด" และไม่ส่งข้อความใดไปเซิร์ฟเวอร์ (นับจาก link.sentByType) · 1b หน้าต่างกระเป๋า · 1s ตั้งค่าขนาด HUD
 //      8s ขายที่ร้านรับซื้อ town-buyer (ข้ามถ้าสาขานี้ยังไม่มีร้าน) ต้องรันเซิร์ฟเวอร์ทดสอบด้วย --give mat.slime-jelly:6
 //   รอบ 11 (13 ธ.ค.) ร้านและกระเป๋าแบบ D2: 1b กระเป๋า D2 จากเมนู (ลากหัว ล้อ/คลิกขวาไม่ไปถึงโลก Esc)
+//   รอบ 12 (13 ธ.ค.) V93/V88: 1b = ตัวละคร + กระเป๋า V88 จากเมนู ของผู้เล่น ข (แทนกระเป๋า D2 จากเมนู) · เซิร์ฟเวอร์ทดสอบต้องได้
+//     --give-for "เมืองข-=mat.slime-jelly:1..28,currency.coin:137" (28 กองเต็ม 6 แถว + เงิน) ไม่งั้น 1b ไม่ผ่าน
 //      8s ร้าน D2 (แท็บซื้อว่าง คลิกขวา/ลากเข้าตะกร้า ปุ่มจำนวน ล้าง ยืนยันสองครั้งส่งครั้งเดียว Esc ทีละชั้น)
 //      8c ตะกร้ากับเซิร์ฟเวอร์ที่รองรับ (ล็อก เลือกอัตโนมัติ ขายหลายกอง รหัสเดิมซ้ำ ซื้อคืน) ข้ามถ้าเซิร์ฟเวอร์ยังไม่ส่ง shop.stock/buyback
 //      ใช้ --give mat.slime-jelly:40,mat.slime-jelly:25,mat.slime-jelly:6 (3 กอง)
@@ -581,10 +583,14 @@ async function stepMiniFrame(page) {
   /** ตั้งซูม รอเลื่อนนุ่ม (160 ms) และมินิแมปรอบถัดไป (ทุก 200 ms) จนกรอบที่วาดใช้ส่วนที่กล้องเห็นตอนนี้ */
   const settleAt = async (percent) => {
     await page.eval(`__upclass.zoom.set(${percent})`);
+    // (รอบ 12) กล้องต้องถึงสเกลเป้าหมายแล้ว (ซูมจริง = targetScale ของตัวซูม) ไม่งั้นจับได้ก่อนเริ่มเลื่อน/กลางทาง
+    // ที่กรอบตรงกล้องพอดีแต่กล้องยังไม่ถึง 150% (เคยได้สัดส่วน 1.0 และ 0.83 แทน 0.667)
     const got = await waitFor(`กรอบมินิแมปตามกล้อง ${percent}%`, async () => {
       const cam = await page.eval("__upclass.cameraProbe()");
+      const z = await page.eval("__upclass.zoom.read()");
       const fr = await hudRead(page, "miniFrame()");
-      if (cam?.zoomLevel !== percent || !fr?.view) return undefined;
+      const arrived = cam && z && Math.abs(cam.zoom - z.targetScale) < 1e-6;
+      if (cam?.zoomLevel !== percent || !fr?.view || !arrived) return undefined;
       return KEYS.every((k) => near(cam.view[k], fr.view[k], 0.5)) ? { cam, fr } : undefined;
     }, 5_000).catch(() => undefined);
     return got ?? { cam: await page.eval("__upclass.cameraProbe()"), fr: await hudRead(page, "miniFrame()"), late: true };
@@ -739,40 +745,223 @@ async function dragHead(page, key, dx, dy) {
   return { ok: Math.abs(moved.x - dx) <= 2 && Math.abs(moved.y - dy) <= 2 && Math.abs(back.x) <= 2 && Math.abs(back.y) <= 2, moved, back };
 }
 
-async function stepBag(page) {
-  const NAME = "กระเป๋า D2 จากเมนู (เมาส์จริง): ของ เงิน และช่องตามเซิร์ฟเวอร์ · ลากหัวย้ายหน้าต่าง · ล้อเมาส์และคลิกขวาในหน้าต่างไม่ซูมไม่เดิน · Esc ปิด · ไม่ส่งอะไร";
+/** (รอบ 12) หน้าต่างตัวละคร + กระเป๋า V88 จากเมนู */
+const v88 = (page) => hudRead(page, "v88()");
+async function v88Wait(page, what, test, ms = 5_000) {
+  return waitFor(what, async () => {
+    const r = await v88(page);
+    return r && test(r) ? r : undefined;
+  }, ms);
+}
+/** ปลายลูกศรชี้ที่ช่อง: แนวนอนกลางช่อง · แนวตั้งแตะขอบล่าง (กล่องอยู่ใต้) หรือขอบบน (กล่องอยู่เหนือ) */
+function arrowAt(r, slot) {
+  const t = r.popup.tip;
+  if (!t || !slot) return false;
+  const cx = slot.box.x + slot.box.w / 2;
+  const edge = r.popup.side === "below" ? slot.box.y + slot.box.h : slot.box.y;
+  return Math.abs(t.x - cx) <= 2 && Math.abs(t.y - edge) <= 3;
+}
+const V88_HIDDEN_TEXT = ["MP", "Job", "UP Coin", "น้ำหนัก", "จัดอัตโนมัติ", "ความหายาก", "พลังต่อสู้", "STR", "ค่าสเตตัส"];
+
+async function stepBag(page, playerName) {
+  const NAME =
+    "ตัวละคร + กระเป๋า V88 จากเมนู (เมาส์จริง ผู้เล่น ข 28 กอง + เงิน): ช่องและจำนวนตามเซิร์ฟเวอร์ เหรียญไม่กินช่อง (อยู่ที่ป้ายเงิน) ไอคอนเยลลี่ V93 · กล่องรายละเอียดชี้ช่องแถวแรก (ใต้) และแถวสุดท้าย (เหนือ) ที่มาจากข้อมูลจริง · ล็อกจากปุ่มล็อกและจากกล่อง (ในเมือง) เซิร์ฟเวอร์ยืนยัน · หมวด ค้นหา เรียง · ล้อ คลิกขวา ลากในหน้าต่างไม่ถึงโลก · Esc ปิดกล่องก่อนแล้วจึงปิดหน้าต่าง";
   if (ART === "0") return skip("1b", NAME, "ตัววาดชั่วคราว (--art 0) ไม่มี HUD V34");
+  let stage = "เปิด";
   try {
     const before = await sentByType(page);
     const btn = ((await hudRead(page, "menuButtons()")) ?? []).find((b) => b.action === "bag");
-    const c = center(btn.box);
-    await page.click(c.x, c.y);
-    const bag = await waitFor("กระเป๋า D2 เปิด", async () => {
-      const r = await d2(page);
-      return r?.open && r.mode === "menu" && r.panels.bag ? r : undefined;
-    }, 5_000);
-    const server = await bagOf(page);
-    const art = await d2Art(page);
-    await sleep(250);
-    await page.shot("01b-bag");
-    const b = bag.panels.bag;
-    const poked = await poke(page, { x: b.x + b.w * 0.5, y: b.y + b.h * 0.45 });
-    const dragged = await dragHead(page, "bag", 120, 40);
+    const bc = center(btn.box);
+    await page.click(bc.x, bc.y);
+    const r0 = await v88Wait(page, "กระเป๋า V88 เปิด", (r) => r.open && r.slots.length > 0, 5_000);
+    // ภาพทั้งหมดโหลดล่วงหน้าแล้ว รอได้ถึง 10 วินาที
+    let art = r0;
+    for (let i = 0; i < 50 && !(art.artReady && art.slots.every((s) => s.iconLoaded)) && !art.artMissing.length; i++) {
+      await sleep(200);
+      art = await v88(page);
+    }
+    const artOk = art.artReady && art.slots.every((s) => s.iconLoaded);
+    const stacks = (await page.town("bagStacks")) ?? [];
+    const items = stacks.filter((s) => s.itemTypeId !== ITEM.coin);
+    const coins = stacks.filter((s) => s.itemTypeId === ITEM.coin).reduce((n, s) => n + s.qty, 0);
+    // ค่าที่เซิร์ฟเวอร์ยืนยัน (สถานะผู้เล่นของเราในห้อง) ไม่ใช่ค่าที่ HUD วาด
+    const self = me(await page.view());
+    const stats = { name: self?.name, level: self?.level, hp: Math.round(self?.hp ?? -1), maxHp: self?.maxHp };
+    const r = await v88(page);
+    const sameSlots = r.slots.length === items.length && items.every((s, i) => r.slots[i]?.stackId === s.stackId && r.slots[i].qty === String(s.qty));
+    const noCoinSlot = r.slots.every((s) => s.itemTypeId !== ITEM.coin);
+    const jellyArt = r.slots.filter((s) => s.itemTypeId === ITEM.slimeJelly).every((s) => s.icon === "art" && /\/v93\/items\/ui\/jelly-64@2x\.png$/.test(s.iconSrc ?? ""));
+    const moneyOk = r.wallet === String(coins) && coins > 0;
+    const capOk = r.capacity === `${items.length} / 200 ช่อง`;
+    const ch = r.character;
+    const charOk =
+      ch.name === playerName &&
+      ch.cls === `Warrior · Lv. ${stats.level}` &&
+      ch.hp === `${stats.hp} / ${stats.maxHp}` &&
+      ch.lv === `Base Lv. ${stats.level}` &&
+      ch.equip.length === 7 &&
+      ch.equip.every((e) => e.empty) &&
+      ch.hero.loaded;
+    const text = await page.eval("document.querySelector('.d2.v88').innerText");
+    const hiddenShown = V88_HIDDEN_TEXT.filter((t) => text.includes(t));
+    const rows = new Set(r.slots.filter((s) => s.visible).map((s) => s.row));
+    await sleep(200);
+    await page.shot("01b-v88");
+
+    stage = "กล่องแถวแรก";
+    // กล่องรายละเอียด แถวแรก ช่องที่ 5 (ขวาสุด) · ปิดด้วยปุ่มปิด
+    const s5 = r.slots.find((s) => s.row === 0 && s.col === 4);
+    const c5 = center(s5.box);
+    await page.click(c5.x, c5.y);
+    const p1 = await v88Wait(page, "กล่องแถวแรก", (x) => x.popup.open && x.popup.stackId === s5.stackId);
+    const slot5 = p1.slots.find((s) => s.stackId === s5.stackId);
+    const bag = p1.panels.bag;
+    const inBag = (b) => b.x >= bag.x - 1 && b.x + b.w <= bag.x + bag.w + 1;
+    const info = (p) => p.name === "เยลลี่สไลม์" && p.sub.startsWith("ของดรอป · ") && /สไลม์ใบไม้ · ทุ่งใบอ่อน/.test(p.from) && /80%/.test(p.from) && /1–2/.test(p.from) && /ชิ้นละ 2 เหรียญ/.test(p.sell) && p.desc.length > 0 && p.icon === "art";
+    const first = {
+      side: p1.popup.side,
+      arrow: arrowAt(p1, slot5),
+      inBag: inBag(p1.popup.box),
+      info: info(p1.popup) && p1.popup.sub === `ของดรอป · ${s5.qty} ชิ้น`,
+      selected: slot5?.open === true,
+    };
+    await sleep(150);
+    await page.shot("01b-pop-first");
+    await page.shotClip("01b-pop-first-bag", { x: Math.round(bag.x), y: Math.round(bag.y), width: Math.round(bag.w), height: Math.round(bag.h) });
+    const cx = center(p1.popup.close);
+    await page.click(cx.x, cx.y);
+    const closedByButton = await v88Wait(page, "ปิดกล่องด้วยปุ่มปิด", (x) => !x.popup.open && x.open, 3_000).then(() => true, () => false);
+
+    stage = "กล่องแถวสุดท้าย";
+    // แถวสุดท้ายที่เห็น (แถว 6) · ปิดด้วย Esc (หน้าต่างยังเปิด)
+    const lastSlot = [...r.slots].reverse().find((s) => s.visible);
+    const cl = center(lastSlot.box);
+    await page.click(cl.x, cl.y);
+    const p2 = await v88Wait(page, "กล่องแถวสุดท้าย", (x) => x.popup.open && x.popup.stackId === lastSlot.stackId);
+    const slotL = p2.slots.find((s) => s.stackId === lastSlot.stackId);
+    const last = { row: lastSlot.row + 1, side: p2.popup.side, arrow: arrowAt(p2, slotL), inBag: inBag(p2.popup.box), info: info(p2.popup) };
+    await sleep(150);
+    await page.shot("01b-pop-last");
+    await page.shotClip("01b-pop-last-bag", { x: Math.round(bag.x), y: Math.round(bag.y), width: Math.round(bag.w), height: Math.round(bag.h) });
     await page.key("Escape");
-    await sleep(250);
-    const closed = !(await d2(page))?.open;
+    const escPopup = await v88Wait(page, "Esc ปิดกล่องก่อน", (x) => !x.popup.open && x.open, 3_000).then(() => true, () => false);
+
+    stage = "โหมดล็อก";
+    // ล็อกจากปุ่มล็อก (โหมดล็อก) ที่ช่องแรก · เซิร์ฟเวอร์ยืนยัน
+    const target = items[0];
+    const serverLocked = async (id, want) =>
+      waitFor(`เซิร์ฟเวอร์ ${want ? "ล็อก" : "ปลดล็อก"}`, async () => {
+        const st = ((await page.town("bagStacks")) ?? []).find((s) => s.stackId === id);
+        const v = await v88(page);
+        const sl = v?.slots.find((s) => s.stackId === id);
+        return st && (st.locked === true) === want && sl && sl.locked === want && !sl.pending ? v : undefined;
+      }, 8_000).then((v) => v, () => undefined);
+    const lb = center(r.lockButton.box);
+    await page.click(lb.x, lb.y);
+    const lockMode = (await v88(page)).lockMode;
+    const t0 = center(r.slots[0].box);
+    await page.click(t0.x, t0.y);
+    const locked = await serverLocked(target.stackId, true);
+    const noPopupInLockMode = locked ? !locked.popup.open : false;
+    await sleep(150);
+    await page.shot("01b-locked");
+    await page.click(lb.x, lb.y);
+    const lockModeOff = !(await v88(page)).lockMode;
+    stage = "ปลดล็อกจากกล่อง";
+    // ปลดล็อกจากกล่องรายละเอียด
+    await page.click(t0.x, t0.y);
+    const p3 = await v88Wait(page, "กล่องของกองที่ล็อก", (x) => x.popup.open && x.popup.stackId === target.stackId);
+    const lockedPopup = p3.popup.lock.locked && p3.popup.lock.text.includes("ปลดล็อก") && p3.popup.lock.note === "ล็อกไว้" && !p3.popup.lock.disabled;
+    const ub = center(p3.popup.lock.box);
+    await page.click(ub.x, ub.y);
+    const unlocked = await serverLocked(target.stackId, false);
+    const unlockedPopup = unlocked ? unlocked.popup.open && !unlocked.popup.lock.locked && unlocked.popup.lock.text.includes("ล็อกไอเทม") : false;
+    await page.key("Escape");
+    await sleep(150);
+
+    stage = "หมวด ค้นหา เรียง";
+    // หมวด ค้นหา เรียง (คลิกเมาส์จริงที่หมวด · ช่องค้นหาและตัวเลือกเรียงตั้งค่าผ่านหน้าเว็บ)
+    const cat = async (id) => {
+      const b = (await v88(page)).categories.find((c) => c.id === id);
+      const c = center(b.box);
+      await page.click(c.x, c.y);
+      await sleep(150);
+      return (await v88(page)).slots.length;
+    };
+    const cats = { weapon: await cat("weapon"), drop: await cat("drop"), all: await cat("all") };
+    const setField = (sel, value, ev) => page.eval(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); e.value = ${JSON.stringify(value)}; e.dispatchEvent(new Event(${JSON.stringify(ev)}, { bubbles: true })); })()`);
+    await setField(".v88-bag input[type=search]", "ไม่มีของนี้", "input");
+    await sleep(100);
+    const searchNone = (await v88(page)).slots.length;
+    await setField(".v88-bag input[type=search]", "เยลลี่", "input");
+    await sleep(100);
+    const searchJelly = (await v88(page)).slots.length;
+    await setField(".v88-bag input[type=search]", "", "input");
+    await setField(".v88-bag select", "qty", "change");
+    await sleep(100);
+    const sorted = (await v88(page)).slots.map((s) => Number(s.qty));
+    await setField(".v88-bag select", "bag", "change");
+    await sleep(100);
+    const filterOk = cats.weapon === 0 && cats.drop === items.length && cats.all === items.length && searchNone === 0 && searchJelly === items.length && sorted.every((q, i) => i === 0 || sorted[i - 1] >= q);
+
+    stage = "ล้อ คลิกขวา ลาก";
+    // ล้อ คลิกขวา ลาก ในหน้าต่าง: โลกไม่ขยับ ไม่ซูม ไม่เดิน
+    // ชี้ที่กลางช่องจริง (แถว 2 คอลัมน์ 2) ไม่ใช่กลางตาราง: กลางตารางตกช่องว่างระหว่างแถว
+    const pokeSlot = (await v88(page)).slots.find((s) => s.row === 1 && s.col === 1);
+    const pokedBag = await poke(page, center(pokeSlot.box));
+    // คลิกขวาที่ช่อง = เปิดกล่องรายละเอียดของช่องนั้น (ไม่เปิดเมนูเบราว์เซอร์ ไม่เดิน) แล้ว Esc ปิดกล่อง
+    const rc = await v88(page);
+    const rightOpens = rc.popup.open && rc.popup.stackId === pokeSlot.stackId;
+    if (rc.popup.open) {
+      await page.key("Escape");
+      await sleep(150);
+    }
+    const heroBox = (await v88(page)).character.hero.box;
+    const pokedChar = await poke(page, center(heroBox));
+    const w0 = await worldState(page);
+    const sl = (await v88(page)).slots;
+    await page.drag(center(sl[0].box), center(sl[6].box));
+    await sleep(500);
+    const dragOk = sameWorld(w0, await worldState(page));
+    const stillOpen = (await v88(page)).open;
+    stage = "Esc ปิด";
+    // Esc: กล่อง (ถ้ามี) → หน้าต่าง
+    await page.key("Escape");
+    await sleep(150);
+    const after1 = await v88(page);
+    if (after1.open) {
+      await page.key("Escape");
+      await sleep(150);
+    }
+    const closed = !(await v88(page)).open;
+    // เปิดอีกครั้งจากปุ่มเมนู (เริ่มหมวดทั้งหมด) แล้วปิดด้วยปุ่ม X ของกระเป๋า
+    // (ตอนเปิด หน้าต่างกระเป๋าบังปุ่มเมนูมุมขวาล่างเหมือนภาพ V88 จึงปิดด้วย X หรือ Esc ไม่ใช่กดปุ่มเมนูซ้ำ)
+    await page.click(bc.x, bc.y);
+    const reopened = (await v88Wait(page, "เปิดอีกครั้ง", (x) => x.open, 3_000).then(() => true, () => false)) && (await v88(page)).category === "all";
+    const xBox = await page.eval("(() => { const b = document.querySelector('.d2.v88 .v88-bag .d2-close'); if (!b) return null; const r = b.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; })()");
+    const xc = center(xBox);
+    await page.click(xc.x, xc.y);
+    await sleep(200);
+    const toggledClosed = !(await v88(page)).open;
     const diff = sentDiff(before, await sentByType(page));
-    const money = Number(String(bag.walletRow).replace(/[^\d]/g, ""));
-    const cap = bag.capacity === `${server.items} / 200 ช่อง`;
+    const lockSends = diff.every((d) => /^lockItem \+2$/.test(d)) && diff.length === 1;
+
+    const pass =
+      artOk && sameSlots && noCoinSlot && jellyArt && moneyOk && capOk && charOk && hiddenShown.length === 0 && rows.size === 6 &&
+      first.side === "below" && first.arrow && first.inBag && first.info && first.selected && closedByButton &&
+      last.row === 6 && last.side === "above" && last.arrow && last.inBag && last.info && escPopup &&
+      lockMode && !!locked && noPopupInLockMode && lockModeOff && lockedPopup && !!unlocked && unlockedPopup &&
+      filterOk && pokedBag.ok && rightOpens && pokedChar.ok && dragOk && stillOpen && closed && reopened && toggledClosed && lockSends;
     record(
       "1b",
       NAME,
-      bag.bag.length === server.items && money === server.coins && cap && bag.merchant === null && art.ok && poked.ok && dragged.ok && closed && diff.length === 0,
-      `ภาพ D2 ครบ ${art.ok} (${art.ms} ms${art.missing.length ? " ขาด " + art.missing.join(",") : ""}) · ช่องที่มีของ ${bag.bag.length} (${JSON.stringify(bag.bag.map((s) => s.text))}) · ${bag.capacity} · แถวเงิน "${bag.walletRow}" · เซิร์ฟเวอร์ กอง ${server.items} เงิน ${server.coins} เจล ${server.jelly} · ล้อ+คลิกขวา โลกไม่ขยับ ${poked.ok} ${JSON.stringify(poked.w1)} · ลากหัว ${JSON.stringify(dragged)} · ปุ่มล็อก "${bag.lockButton.text}" · Esc ปิด ${closed} · ส่งออก ${diff.join(", ") || "ไม่มี"}`,
+      pass,
+      `ภาพครบ ${artOk} · ช่อง ${r.slots.length} ตรงเซิร์ฟเวอร์ ${sameSlots} (${items.length} กอง จำนวน ${items.map((s) => s.qty).join(",")}) · เหรียญไม่กินช่อง ${noCoinSlot} ป้ายเงิน "${r.wallet}" เซิร์ฟเวอร์ ${coins} · "${r.capacity}" · ไอคอน V93 ${jellyArt} · แถวที่เห็น ${rows.size} · ตัวละคร ${JSON.stringify({ name: ch.name, cls: ch.cls, hp: ch.hp, lv: ch.lv, pct: ch.lvPct })} ช่องอุปกรณ์ว่าง ${ch.equip.filter((e) => e.empty).length}/7 · ซ่อน ${hiddenShown.length ? "หลุด " + hiddenShown.join(",") : "ครบ"} · แถวแรก ${JSON.stringify(first)} ปุ่มปิด ${closedByButton} · แถว ${last.row} ${JSON.stringify(last)} Esc ปิดกล่อง ${escPopup} · ที่มา "${p1.popup.from}" ราคา "${p1.popup.sell}" · ล็อก: โหมด ${lockMode} เซิร์ฟเวอร์ล็อก ${!!locked} ไม่เปิดกล่อง ${noPopupInLockMode} ออกโหมด ${lockModeOff} กล่อง ${lockedPopup} ปลดจากกล่อง ${!!unlocked} ${unlockedPopup} · หมวด ${JSON.stringify(cats)} ค้นหา ${searchNone}/${searchJelly} เรียงจำนวน ${sorted.slice(0, 3).join(",")}… · ล้อ+คลิกขวา กระเป๋า ${pokedBag.ok} (คลิกขวาเปิดกล่อง ${rightOpens}) ตัวละคร ${pokedChar.ok} ลาก ${dragOk} · Esc ปิด ${closed} · เปิดจากเมนูอีกครั้ง ${reopened} ปุ่ม X ปิด ${toggledClosed} · ส่งออก ${diff.join(", ") || "ไม่มี"}`,
     );
   } catch (err) {
     await page.shot("01b-fail");
-    record("1b", NAME, false, err.message);
+    const st = await v88(page);
+    record("1b", NAME, false, `ช่วง "${stage}" · ${err.message} · หน้าต่าง ${st?.open} กล่อง ${JSON.stringify(st?.popup ? { open: st.popup.open, stack: st.popup.stackId, lock: st.popup.lock } : null)} โหมดล็อก ${st?.lockMode}`);
   }
 }
 
@@ -1254,7 +1443,8 @@ async function main() {
     // 1v (r10): กรอบมุมกล้องบนมินิแมป A ตรงกับกล้องจริงที่ 100% และ 150%
     await stepMiniFrame(a);
     await stepLocked(a);
-    await stepBag(a);
+    // 1b (r12): ตัวละคร + กระเป๋า V88 ของผู้เล่น ข (ของ 28 กอง + เงิน จาก --give-for)
+    await stepBag(b, NAMES.b);
     await stepSettings(a);
 
     // 2. คุยกับเจ้าหน้าที่กิลด์

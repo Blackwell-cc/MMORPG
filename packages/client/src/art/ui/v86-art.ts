@@ -3,6 +3,7 @@
 // ตัวเลขทุกตัวคัดจาก manifest.json ของชุดตรงตัว (เทสต์ v86-art.test.ts อ่านไฟล์ที่คัดมาเทียบ) สเปก: coord/visual-handoff-v86.md
 // หน่วย: ผังฐาน 1440 × 810 (จอ 1920 × 1080 = ×4/3) · ภาพ PNG 2 เท่า มีขอบโปร่ง 4 หน่วยรอบรูป
 //   วางกล่องภาพทั้งไฟล์ที่ (x−4, y−4) ขนาด (กว้าง+8, สูง+8) · ขอบยืด (slice) เป็นพิกเซลต้นฉบับ เรียง ซ้าย บน ขวา ล่าง รวมขอบโปร่งแล้ว
+import { itemUiArtUrls } from "./item-art.ts";
 import { QUEST_ART } from "./v71-art.ts";
 
 // import.meta.env มีเฉพาะตอนรันผ่าน Vite (เทสต์ node ไม่มี) ใช้ "/" แทน
@@ -104,16 +105,6 @@ export function d2Art(id: D2SpriteId): string {
   return SHOP_ART + D2_SPRITES[id].file;
 }
 
-/** ไอคอนไอเทมที่มีภาพจริง · เยลลี่ V83 (ใช้ภายใต้การอนุมัติ D2 ดู SOURCE.json) · ชนิดอื่นใช้ไอคอนของตกเดิม */
-export const ITEM_ICON_FILES: Readonly<Record<string, string>> = {
-  "mat.slime-jelly": "slime-jelly.png",
-};
-
-export function itemIconUrl(itemTypeId: string): string | undefined {
-  const f = ITEM_ICON_FILES[itemTypeId];
-  return f ? SHOP_ART + f : undefined;
-}
-
 /** border-image ของภาพ D2 (วางบนกล่องที่ขยายออกไปด้านละ 4 หน่วยแล้ว) · ไม่มีขอบยืด = ยืดทั้งภาพ */
 export function d2BorderImage(id: D2SpriteId): string {
   const s: D2Sprite = D2_SPRITES[id];
@@ -129,6 +120,9 @@ function insetImage(url: string, src: readonly number[], dst: readonly number[])
 }
 
 export const D2_BOARD_IMAGE = (): string => insetImage(`${QUEST_ART}quest-board.png`, D2_BOARD.sourceInsets, D2_BOARD.targetInsets);
+/** (รอบ 12) กระดานเดียวกันแต่ขอบเล็กลงตามสัดส่วน · ใช้กับกล่องรายละเอียดไอเทมของกระเป๋า V88 */
+export const d2BoardImageScaled = (scale: number): string =>
+  insetImage(`${QUEST_ART}quest-board.png`, D2_BOARD.sourceInsets, D2_BOARD.targetInsets.map((v) => Math.round(v * scale * 10) / 10));
 export const D2_CONFIRM_IMAGE = (file = "next.png"): string => insetImage(`${QUEST_ART}${file}`, D2_CONFIRM.sourceInsets, D2_CONFIRM.targetInsets);
 export const D2_CREST = `${QUEST_ART}guild-crest.png`;
 export const D2_CLOSE = `${QUEST_ART}close.png`;
@@ -137,7 +131,7 @@ export const D2_CLOSE = `${QUEST_ART}close.png`;
 export function d2ArtUrls(): string[] {
   const urls = [
     ...Object.keys(D2_SPRITES).map((id) => d2Art(id as D2SpriteId)),
-    ...Object.values(ITEM_ICON_FILES).map((f) => SHOP_ART + f),
+    ...itemUiArtUrls(),
     `${QUEST_ART}quest-board.png`,
     ...["next.png", "next-hover.png", "next-pressed.png"].map((f) => QUEST_ART + f),
     D2_CREST,

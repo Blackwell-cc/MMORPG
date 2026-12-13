@@ -1,8 +1,7 @@
 // คัดชุดร้านค้า D2 (V86) ของ Codex เข้าเกม โดยไม่ merge ข้ามสาขา (ลูกทีม ค รอบ 11 · 13 ธันวาคม 2026)
 // ที่มา: codex/visual-team-v71 · coord/visual-handoff-v86.md (แบบเดียวกับ tools/sync-visual-v71.mjs / v81)
 // - art/final/shop-v86/  manifest.json + ภาพ PNG 2 เท่าที่เกมใช้จริง  → packages/client/public/art/v86/shop/
-// - art/final/shop-v83/slime-jelly.png ไอคอนเยลลี่ (manifest ของ Codex ยังเป็น proposal แต่เป็นเยลลี่ในภาพ D2 ที่เจ้าของอนุมัติ
-//   หัวหน้าสั่งให้คัดพร้อมบันทึกว่าใช้ภายใต้การอนุมัติ D2 · ไม่แก้ manifest ของ Codex)  → packages/client/public/art/v86/shop/slime-jelly.png
+// - (รอบ 12) เลิกคัดเยลลี่ V83 art/final/shop-v83/slime-jelly.png แล้ว: ไอคอนเยลลี่มาจากชุด V93 ที่อนุมัติ (tools/sync-visual-v93.mjs → public/art/v93/items/)
 // ภาพที่อ้างถึงใน manifest แต่เกมมีอยู่แล้ว ไม่คัดซ้ำ: quest-ui-v71 (board crest close next) อยู่ public/art/v71/quest/
 //   ไอคอน HUD icons.png อยู่ public/art/v62/hud/ · ภาพคุยพ่อค้า V81 อยู่ public/art/v81/npc/portraits/
 // coin-v63/coin.png: คัดเมื่อ manifest เป็น "approved" เท่านั้น (13 ธ.ค. ยังเป็น proposal = ไม่คัด เกมใช้เหรียญจาก icons.png)
@@ -22,7 +21,6 @@ import { fileURLToPath } from "node:url";
 /** commit ที่อ่านในรอบ 11 (D2 อนุมัติ 13 ธ.ค. 2026 ที่ f1f614e · หัวสาขาตอนอ่าน 5721090) */
 const PINNED = "5721090";
 const SRC = "art/final/shop-v86/";
-const JELLY = { path: "art/final/shop-v83/", file: "slime-jelly.png", cell: [128, 128] };
 const COIN = { path: "art/final/coin-v63/", file: "coin.png" };
 /** ภาพของ D2 ที่เกมใช้ (ชื่อใน manifest.sprites) · item-ore = ไอคอนหมวดวัตถุดิบในแท็บหมวด */
 const USED = [
@@ -120,20 +118,6 @@ const skipped = Object.entries(sprites)
   .filter(([id]) => !USED.includes(id))
   .map(([id, s]) => ({ id, file: s.file, why: id.startsWith("item-") ? "ไอเทมตัวอย่างในภาพ D2 ยังไม่มีในเกม" : "เกมยังไม่ใช้" }));
 
-// ---------- เยลลี่ V83 (ใช้ภายใต้การอนุมัติ D2) ----------
-let jellyStatus;
-{
-  const m = JSON.parse(show(`${JELLY.path}manifest.json`).toString("utf8"));
-  jellyStatus = m.status;
-  if (m.file !== JELLY.file) fail(`${JELLY.path}manifest.json ชี้ไฟล์ ${m.file} ไม่ใช่ ${JELLY.file}`);
-  if (m.itemTypeId !== "mat.slime-jelly") fail(`${JELLY.path} itemTypeId ${m.itemTypeId} ไม่ใช่ mat.slime-jelly`);
-  if (m.status === "rejected") fail(`${JELLY.path} ถูกปฏิเสธ (rejected) ไม่คัด`);
-  const buf = show(`${JELLY.path}${JELLY.file}`);
-  const [w, h] = pngSize(buf, JELLY.file);
-  if (w !== JELLY.cell[0] || h !== JELLY.cell[1]) fail(`${JELLY.file} ขนาด ${w}×${h} ไม่ตรง ${JELLY.cell}`);
-  files.push({ file: JELLY.file, buf, from: `${JELLY.path}${JELLY.file}` });
-}
-
 // ---------- เหรียญ V63: คัดเมื่ออนุมัติเท่านั้น ----------
 let coinStatus = "missing";
 if (exists(`${COIN.path}manifest.json`)) {
@@ -142,7 +126,7 @@ if (exists(`${COIN.path}manifest.json`)) {
 }
 
 const bytes = files.reduce((n, f) => n + f.buf.length, 0);
-const summary = `${files.length - 1} ภาพ ${(bytes / 1024).toFixed(0)} KB · ไม่คัด ${skipped.length} ภาพ · เยลลี่ "${jellyStatus}" · เหรียญ V63 "${coinStatus}"${coinStatus === "approved" ? " (คัด)" : " (ไม่คัด)"}`;
+const summary = `${files.length - 1} ภาพ ${(bytes / 1024).toFixed(0)} KB · ไม่คัด ${skipped.length} ภาพ · เหรียญ V63 "${coinStatus}"${coinStatus === "approved" ? " (คัด)" : " (ไม่คัด)"}`;
 if (CHECK) {
   console.log(`ตรวจผ่าน · ${summary} · ${full}`);
   process.exit(0);
@@ -160,9 +144,8 @@ const record = {
   approval: { by: "manifest", status: manifest.status, note: manifest.approval },
   spec: "coord/visual-handoff-v86.md · coord/screens-v86/D2-*.png บนสาขาเดียวกัน · ฝั่งเกม packages/client/src/art/ui/v86-art.ts และ src/ui/shop-d2.ts",
   jelly: {
-    from: `${JELLY.path}${JELLY.file}`,
-    manifestStatus: jellyStatus,
-    note: "ใช้ภายใต้การอนุมัติ D2 (เยลลี่ในภาพ D2 ที่เจ้าของเลือก 13 ธ.ค. 2026) ตามคำสั่งหัวหน้า · ไม่แก้ manifest ของ Codex · หัวหน้าขอให้ Codex เปลี่ยนเป็น approved",
+    replacedBy: "packages/client/public/art/v93/items/ (tools/sync-visual-v93.mjs · items-v93 approved 13 ธ.ค. 2026)",
+    note: "รอบ 11 เคยคัด art/final/shop-v83/slime-jelly.png (proposal) มาไว้ที่นี่ชั่วคราว · รอบ 12 เลิกใช้และไม่คัดแล้ว",
   },
   coin: { from: `${COIN.path}${COIN.file}`, manifestStatus: coinStatus, copied: coinStatus === "approved", fallback: "เหรียญช่อง 9 ของ icons.png (HUD V34)" },
   reused: REUSED,

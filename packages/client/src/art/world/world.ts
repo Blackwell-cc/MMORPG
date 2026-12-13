@@ -59,6 +59,11 @@ import { stackPlates, type Plate } from "../../logic/nameplates.ts";
 import { startMuted } from "../../logic/debug-flags.ts";
 import { DECODE_SCALE_KEY } from "../../logic/camera-zoom.ts";
 import { TH } from "../../logic/text-th.ts";
+import { itemWorldArt } from "../ui/item-art.ts";
+
+/** (ลูกทีม ค รอบ 12) ภาพของตก V93 ที่โหลดแล้ว ตามรหัสไอเทม · ความสูงตัววุ้นเดิมของ loot.mjs ที่ s = 1 (y −18 ถึง 16) */
+const DROP_ART = new Map<string, HTMLImageElement>();
+const DROP_ICON_HEIGHT = 34;
 
 /**
  * ขนาดภาพของตกบนพื้นเทียบกับภาพเดิมของ Codex (r8 13 ธ.ค.: เจ้าของให้เล็กลงราว 60%)
@@ -1001,8 +1006,29 @@ export class ArtWorld implements WorldRenderer {
       ctx.drawImage(img.icons, sx, sy, w, h, x - size / 2, y - size / 2, size, size);
       return;
     }
-    // วุ้นสไลม์และของอื่นใช้ไอคอนวุ้นจาก loot.mjs (ไอคอน 0)
+    if (this.drawDropArt(ctx, itemTypeId, x, y, s)) return;
+    // ภาพยังโหลดไม่เสร็จ (หรือไม่มีภาพ): ไอคอนวุ้นจาก loot.mjs (ไอคอน 0)
     this.loot.icon(0, x, y, s);
+  }
+
+  /**
+   * (ลูกทีม ค รอบ 12) ของตกที่มีภาพ V93 (ตอนนี้เยลลี่ png/jelly.png): ตัวภาพสูงเท่าวุ้นที่วาดเดิม (DROP_ICON_HEIGHT × s ≈ 13 px ที่กล้องเริ่มต้น)
+   * เงาและจังหวะเด้งยังมาจาก drawDrops เหมือนเดิม · คืน false ระหว่างที่ภาพยังโหลดไม่เสร็จ ให้ใช้ตัววาดเดิมไปก่อน
+   */
+  private drawDropArt(ctx: CanvasRenderingContext2D, itemTypeId: string, x: number, y: number, s: number): boolean {
+    const art = itemWorldArt(itemTypeId);
+    if (!art) return false;
+    let im = DROP_ART.get(itemTypeId);
+    if (!im) {
+      im = new Image();
+      im.decoding = "async";
+      im.src = art.url;
+      DROP_ART.set(itemTypeId, im);
+    }
+    if (!im.complete || im.naturalWidth === 0) return false;
+    const box = (DROP_ICON_HEIGHT * s) / art.content;
+    ctx.drawImage(im, x - box / 2, y - box / 2, box, box);
+    return true;
   }
 
   /**
