@@ -1,28 +1,28 @@
 {
   "id": "walk-marker-v96",
-  "revision": "96.2",
+  "revision": "96.3",
   "status": "proposal",
   "base": "0a5ea41",
   "type": "canvas2d",
   "file": "paint-walk-marker.mjs",
-  "sha256": "4e155114b631456bdc58a39591129c8ce8cd346ec07a54c18565d2f1b80fd157",
+  "sha256": "62356cb8779249f9efed844f6e8ce200021fd8d61f596a0f6b0b1f97033f0de5",
   "hashEncoding": "UTF-8 with LF",
   "entry": "paintWalkMarker(ctx, t, {x, y, result, style}, calm)",
-  "durationS": 0.56,
+  "durationS": 0.68,
   "anchor": "world position supplied in x,y",
   "layer": "After terrain, bridges and drawDashes, before ctx.scale(UNIT, UNIT). Below actors and warning shapes.",
   "units": "world pixels, seconds elapsed from the event",
   "bounds": [
     -64,
-    -88,
+    -196,
     64,
     36
   ],
   "timing": {
-    "touchS": 0.135,
-    "expandS": 0.29,
-    "fadeStartS": 0.36,
-    "endS": 0.56
+    "touchS": 0.25,
+    "expandS": 0.43,
+    "fadeStartS": 0.46,
+    "endS": 0.68
   },
   "calm": "Static geometry with reduced glows. No splash, sparkles, orbit or descent. Fade only.",
   "results": {
@@ -41,5 +41,7 @@
   },
   "reviewDefault": "gold",
   "selectedStyle": null,
-  "reference": "https://www.pinterest.com/pin/841399142886787248/"
+  "reference": "https://www.pinterest.com/pin/841399142886787248/",
+  "dropHeight": 116,
+  "animation": "On press, show the ground ring immediately. Tip moves only on Y from -116 to zero. At contact trigger the light spread, stay planted, then fade."
 }

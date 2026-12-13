@@ -1,6 +1,8 @@
-// V96.2 • A short local flash at one world-space endpoint, not a trail.
+// V96.3 • A short local flash at one world-space endpoint, not a trail.
 // The caller supplies the route result and elapsed seconds.
-export const durationS = 0.56;
+export const durationS = 0.68;
+export const touchS = 0.25;
+export const dropHeight = 116;
 const tau = 2 * Math.PI;
 const styles = {
   gold:  { deep:'#b35b05', light:'#ffbe1a', mid:'#ffe456', hot:'#ffffc7' },
@@ -171,9 +173,9 @@ function crystal(c,p,calm) {
     facet(c,[24,-49,-7,-40,0,0],p.light+'4d');
     facet(c,[-18,-38,18,-38,0,-2],p.light+'49',p.mid+'ba',1.55);
   }
-  facet(c,[-12,-26,12,-26,0,-3],p.deep+'88',p.light,2.4);
-  facet(c,[-12,-26,12,-26,0,-3],p.mid+'7b',p.hot,1.28);
-  facet(c,[-12,-26,0,-21,0,-3],p.hot+'b8');
+  facet(c,[-12,-26,12,-26,0,0],p.deep+'88',p.light,2.4);
+  facet(c,[-12,-26,12,-26,0,0],p.mid+'7b',p.hot,1.28);
+  facet(c,[-12,-26,0,-21,0,0],p.hot+'b8');
   chevron(c,0,-28,8,8,p,1);
   if (!calm) chevron(c,0,-36,7,7,p,.8);
 }
@@ -223,29 +225,65 @@ export function paintWalkMarker(ctx, t, params, calm = false) {
   const denied = result === 'no-route' || result === 'blocked';
   if (!denied && result !== 'direct' && result !== 'adjusted') return;
 
+  // The origin stays on the chosen patch of ground for the entire event.
+  // Only the arrow translates. Its point is at local (0,0) on all styles.
+  const u = clamp(t / touchS);
+  const fall = calm ? 0 : (1-u) * (1+.42*u);
+  const after = t-touchS;
+  const wave = 1 - (1-clamp(after/.18)) ** 3;
   const phase = {
-    fall: calm ? 0 : (1 - clamp(t/.135)) ** 1.6,
-    expand: calm ? 1 : 1 - (1 - clamp(t/.29)) ** 2,
-    turn: calm ? 0 : .66 * smooth(t/.36),
-    bloom: calm ? 0 : smooth((t-.07)/.075) * (1 - smooth((t-.22)/.14)),
+    fall,
+    expand: calm ? 1 : wave,
+    turn: calm ? 0 : .58 * smooth(after/.19),
+    bloom: calm || after < 0 ? 0 : 1 - smooth((after-.065)/.135),
   };
-  const hover = calm ? 0 : smooth((t-.145)/.14);
   ctx.save();
   try {
     ctx.translate(x,y);
-    ctx.globalAlpha *= 1 - smooth((t-.36)/.20);
+    ctx.globalAlpha *= 1 - smooth((t-.46)/.22);
     ctx.lineJoin='round';
     if (denied) {
-      refused(ctx,phase,calm);
+      refused(ctx,{ fall:0, expand:calm?1:smooth(t/.12) },calm);
       return;
     }
     const p = styles[style];
-    landing(ctx,p,style,phase,calm);
-    ctx.translate(0,-3 - phase.fall*19 - hover*4);
+    if (!calm && after < 0) {
+      // An immediate quiet point of reference under the descending arrow.
+      light(ctx,0,0,36,17,p.light+'66');
+      ctx.save();
+      ctx.globalAlpha *= .71 + u*.23;
+      for (let i=0;i<2;i++) arc(ctx,25,i*Math.PI+.24,Math.PI-.31,p,1.65,false);
+      arc(ctx,4.4,0,tau,p,1.4,false);
+      ctx.restore();
+    } else {
+      landing(ctx,p,style,phase,calm);
+    }
+    ctx.translate(0,-dropHeight*fall);
+    if (!calm && u>0 && u<1) {
+      // A short vertical streak falls with the arrow. No stroke along the route.
+      const tail = result==='adjusted'?19:35;
+      const length = 20 + 19*u;
+      const beam = ctx.createLinearGradient(0,-tail,0,-tail-length);
+      beam.addColorStop(0,p.mid+'90');
+      beam.addColorStop(1,p.light+'00');
+      ctx.save();
+      ctx.globalAlpha *= Math.sin(Math.PI*u);
+      facet(ctx,[-5,-tail,-2,-tail-length,2,-tail-length,5,-tail],beam);
+      facet(ctx,[-11,-tail+4,-9,-tail+4,-9,-tail-length*.66],beam);
+      facet(ctx,[11,-tail+7,9,-tail+7,10,-tail-length*.84],beam);
+      ctx.restore();
+    }
     if (result === 'adjusted') bend(ctx,p,calm);
     else if (style === 'gold') goldPointer(ctx,p,calm);
     else if (style === 'azure') crystal(ctx,p,calm);
-    else foliage(ctx,p,calm,phase.fall);
+    else foliage(ctx,p,calm,fall);
+    if (phase.bloom>0) {
+      ctx.save();
+      ctx.globalAlpha *= phase.bloom;
+      light(ctx,0,0,27,6,p.hot+'ec');
+      glint(ctx,0,0,4.6,p);
+      ctx.restore();
+    }
   } finally {
     ctx.restore();
   }

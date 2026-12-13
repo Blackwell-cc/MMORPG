@@ -92,7 +92,7 @@ for (let i=0;i<3;i++) {
   scenes.push(scene);
   const close = await scenery(s,164,164,1.46,m.x,m.y-15);
   const medallion = createCanvas(164,164);
-  paintScene(medallion.getContext('2d'),close,s,.20,{markerOnly:true});
+  paintScene(medallion.getContext('2d'),close,s,.31,{markerOnly:true});
   insets.push(medallion);
 }
 
@@ -127,11 +127,11 @@ function draw(t,still=false,calm=false) {
     c.save();c.beginPath();c.arc(mid,y,82,0,Math.PI*2);c.clip();
     c.drawImage(insets[i],mid-82,y-82);c.restore();
   }
-  const note=calm ? 'ลดการเคลื่อนไหว   ·   วงอยู่กับที่แล้วค่อยจาง' : 'คลิกขวาเพื่อเดิน   ·   แสดงเฉพาะจุดหมาย  0.56  วินาที';
+  const note=calm ? 'ลดการเคลื่อนไหว   ·   วงอยู่กับที่แล้วค่อยจาง' : 'คลิกขวาเพื่อเดิน   ·   แสดงเฉพาะจุดหมาย  0.68  วินาที';
   text(c,note,960,1016,25,'#f9e5b6',false);
 }
 
-draw(.20,true);
+draw(.31,true);
 finish(sheet,'V96-states');
 
 // Enlarged light studies above two actual-size crops with matching endpoints.
@@ -190,10 +190,7 @@ function compare(t,still=false,calm=false,slow=false) {
     c.save();
     c.translate(x,324);
     c.scale(3.12,3.12);
-    // Keep the reference visible after the world animation has finished.
-    const hold = !still && t > .63;
-    if (hold) c.globalAlpha = Math.min(1, (t-.63)/.18);
-    paintWalkMarker(c,hold ? .18 : t,{x:0,y:0,style,result:'direct'},calm);
+    paintWalkMarker(c,t,{x:0,y:0,style,result:'direct'},calm);
     c.restore();
     for(const {pic,s,y,pc} of strips) {
       c.save();
@@ -212,27 +209,51 @@ function compare(t,still=false,calm=false,slow=false) {
       c.restore();
     }
   }
-  const desc=calm?'ลดการเคลื่อนไหว':slow?'ภาพช้า  0.5×':still?'แสดงแสงที่จุดหมาย  0.56  วินาที':'ความเร็วปกติ';
+  const desc=calm?'ลดการเคลื่อนไหว':slow?'ภาพช้า  0.5×':still?'แสดงแสงที่จุดหมาย  0.68  วินาที':'ความเร็วปกติ';
   text(c,desc,960,1035,25,'#efdaaa',false);
 }
-compare(.18,true);
+compare(.31,true);
 finish(sheet,'V96-overview');
-compare(.18,true,true);
+compare(.31,true,true);
 finish(sheet,'V96-calm');
 
 if (process.argv.includes('--motion')) {
-  const ff=spawn('ffmpeg',['-hide_banner','-loglevel','error','-y','-f','rawvideo','-pix_fmt','rgba','-s','1920x1080',
-    '-framerate','30','-i','pipe:0','-an','-c:v','libx264','-threads','4','-preset','veryfast','-crf','16',
+  const w=1280, h=720, fps=60;
+  const video=createCanvas(w,h);
+  const v=video.getContext('2d');
+  const landscapes={};
+  for (const [kind,scale] of [['bridge',1.84],['square',1.84]]) {
+    const sample=shots[kind], {origin,marker}=sample;
+    landscapes[kind]=await scenery(sample,w,h,scale,(origin.x+marker.x)/2,origin.y-66);
+  }
+  const ff=spawn('ffmpeg',['-hide_banner','-loglevel','error','-y','-f','rawvideo','-pix_fmt','rgba','-s','1280x720',
+    '-framerate',String(fps),'-i','pipe:0','-an','-c:v','libx264','-threads','4','-preset','veryfast','-crf','15',
     '-pix_fmt','yuv420p','-movflags','+faststart',out+'V96-motion.mp4'],{stdio:['pipe','inherit','inherit']});
   const closed=once(ff,'close');
-  // A/B/C at real speed, half speed and reduced movement, then the outcomes.
-  for (const [mode,frames] of [['normal',66],['slow',104],['calm',66],['result',72]]) for(let i=0;i<frames;i++) {
-    const slow = mode === 'slow';
-    const t=(i-10)/(slow?60:30);
-    if (mode==='result') draw(t);
-    else compare(t,false,mode==='calm',slow);
-    const data=Buffer.from(c.getImageData(0,0,W,H).data.buffer);
-    if(!ff.stdin.write(data)) await once(ff.stdin,'drain');
+  // Isolate the press, descent, contact and release, with no extra flash on replay.
+  for (const [key,style,slow,count] of [
+    ['bridge','gold',false,108],['square','gold',false,114],
+    ['bridge','gold',true,192],['square','azure',false,114],['bridge','leaf',false,108]
+  ]) {
+    const sample=shots[key], scene=landscapes[key];
+    for(let i=0;i<count;i++) {
+      const t=(i-16)/(slow?fps*2:fps);
+      paintScene(v,scene,sample,t,{style});
+      if (i<22) {
+        v.save();
+        const approach=Math.max(0,1-i/12)**2;
+        v.translate(scene.sx(sample.click.x)+approach*112,scene.sy(sample.click.y)+approach*74);
+        v.globalAlpha=Math.min(1,(22-i)/6);
+        mouse(v);
+        v.restore();
+      }
+      box(v,30,25,slow?250:215,50,16,'#102f2be6');
+      v.lineWidth=1.5; v.strokeStyle='#e4bd71';v.stroke();
+      const name=names[options.indexOf(style)];
+      text(v,name+(slow?'   ·   0.5×':'   ·   1×'),slow?155:137,49,23,'#fff1ce');
+      const data=Buffer.from(v.getImageData(0,0,w,h).data.buffer);
+      if(!ff.stdin.write(data)) await once(ff.stdin,'drain');
+    }
   }
   ff.stdin.end();
   if((await closed)[0]!==0) throw Error('Video export failed');
@@ -240,7 +261,7 @@ if (process.argv.includes('--motion')) {
 for (const [w,h,key,pc] of [[1920,1080,'bridge',100],[1366,768,'bank',150],[1366,768,'square',100]]) {
   const s=shots[key], field=await scenery(s,w,h,.805*pc/100,s.origin.x,s.origin.y);
   const full=createCanvas(w,h);
-  paintScene(full.getContext('2d'),field,s,.18,{still:true,style:'azure'});
+  paintScene(full.getContext('2d'),field,s,.31,{still:true,style:'gold'});
   finish(full,'V96-'+key+'-'+pc);
 }
 console.log('Exported V96 static art'+(process.argv.includes('--motion')?' and video':''));

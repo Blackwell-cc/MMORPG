@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>จุดหมายเมื่อคลิก · ทุ่งใบอ่อน</title>
+<style>
+:root {color-scheme:dark; font-family:"Leelawadee UI",Tahoma,sans-serif;color:#fff4cd;background:#0c2320}
+* {box-sizing:border-box}
+body {margin:0;overflow:hidden}
+main,canvas {position:fixed;inset:0;width:100%;height:100%;display:block}
+main {background:#122920 url('data:image/webp;base64,PLATE_WEBP') center/cover no-repeat}
+main::before {content:"";position:absolute;inset:0;background:radial-gradient(ellipse,transparent 47%,#04151766 100%);pointer-events:none}
+canvas {cursor:crosshair;touch-action:none;outline:none}
+canvas:focus-visible {box-shadow:inset 0 0 0 3px #ebc379}
+aside,nav {position:fixed;left:50%;transform:translateX(-50%);background:linear-gradient(#214e43f5,#0c2c28f5);border:2px solid #f1c778;box-shadow:0 0 0 2px #39271a,0 6px 22px #0c101486,inset 0 0 0 2px #102721;border-radius:16px;white-space:nowrap}
+aside {pointer-events:none;top:max(17px,env(safe-area-inset-top));font-size:clamp(13px,1.4vw,19px);padding:10px 22px;text-shadow:0 1px 1px #000;transition:opacity .25s}
+aside.off {opacity:0}
+nav {bottom:max(18px,env(safe-area-inset-bottom));padding:7px;display:flex;align-items:center;gap:4px}
+button {font:inherit;font-size:clamp(13px,1.27vw,18px);font-weight:600;color:inherit;min-height:43px;border:1px solid transparent;border-radius:10px;padding:6px 13px;cursor:pointer;background:none;display:flex;align-items:center;gap:8px}
+button:hover,button:focus-visible {background:#477463;color:white;outline-color:#fff4d1}
+button[aria-pressed=true] {color:#372514;background:linear-gradient(#fff3bf,#edbb60);border-color:#ffdf8a;box-shadow:inset 0 -2px 0 #935827}
+svg {width:23px;height:24px;filter:drop-shadow(0 1px 1px #19262270)}
+hr {width:1px;height:27px;border:none;margin:0 4px;background:#c7a66d88}
+#again {min-width:42px;justify-content:center;padding:4px 7px}
+@media(max-width:540px){nav{padding:4px;gap:1px}button{padding:6px 8px;gap:4px}hr{margin:0 2px}svg{width:18px}#again{min-width:30px}aside{padding:8px 16px}}
+@media(max-width:370px){button{padding:4px 6px}button[data-style] svg{display:none}}
+</style>
+<main>
+<canvas aria-label="คลิกหรือแตะเพื่อวางลูกศร กดแป้นเว้นวรรคเพื่อดูซ้ำ" tabindex="0"></canvas>
+<aside>คลิกขวาหรือแตะพื้นเพื่อวางลูกศร</aside>
+<nav aria-label="รูปแบบลูกศรและความเร็ว">
+<button data-style="gold" aria-pressed="true"><svg viewBox="0 0 24 26" aria-hidden="true"><path d="M8 3H16V12H22L12 24 2 12H8Z" fill="#ffdb59" stroke="#96621e" stroke-width="2"/><path d="M10 5V15H7L12 21V5Z" fill="#fffcd0"/></svg>ทอง</button>
+<button data-style="azure" aria-pressed="false"><svg viewBox="0 0 24 26" aria-hidden="true"><path d="M2 4H22L12 23Z" fill="#64cfff" stroke="#0074b7" stroke-width="2"/><path d="M4 5L12 9V20Z" fill="#dcfaff"/></svg>ฟ้า</button>
+<button data-style="leaf" aria-pressed="false"><svg viewBox="0 0 24 26" aria-hidden="true"><path d="M3 3L12 9 21 3V9L12 15 3 9Z M3 13L12 19 21 13V19L12 25 3 19Z" fill="#afff63" stroke="#3f8e39"/></svg>เขียว</button>
+<hr>
+<button id="slow" aria-label="ภาพช้าครึ่งความเร็ว" aria-pressed="false">0.5×</button>
+<button id="again" title="เล่นซ้ำ" aria-label="เล่นซ้ำ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10A8.5 8.5 0 1 1 5 17M4 4V10H10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+</nav>
+</main>
+<script type="module">
+/* PLACE_MARKER_HERE */
+const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d');
+const hint=document.querySelector('aside'), speedButton=document.querySelector('#slow');
+const buttons=document.querySelectorAll('[data-style]');
+let style='gold', speed=1, request=0, begun=null, triggered=false;
+const point={x:START_X,y:START_Y};
+let factor=1;
+function resize() {
+  const dpr=Math.min(2,devicePixelRatio||1);
+  canvas.width=Math.round(innerWidth*dpr);
+  canvas.height=Math.round(innerHeight*dpr);
+  factor=Math.max(.9,Math.max(innerWidth/1680,innerHeight/945)*1.62)*dpr;
+}
+function show(now) {
+  const elapsed=(now-begun)*speed/1000;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  if(elapsed>=durationS) return;
+  ctx.save();
+  ctx.translate(point.x*canvas.width,point.y*canvas.height);
+  ctx.scale(factor,factor);
+  paintWalkMarker(ctx,Math.max(0,elapsed),{x:0,y:0,result:'direct',style});
+  ctx.restore();
+  request=requestAnimationFrame(show);
+}
+function play() {
+  cancelAnimationFrame(request);
+  begun=performance.now();
+  show(begun);
+}
+function select() {
+  triggered=true;
+  hint.classList.add('off');
+  play();
+}
+canvas.addEventListener('contextmenu',event=>event.preventDefault());
+canvas.addEventListener('pointerdown',event=>{
+  if(!event.isPrimary || (event.button!==0&&event.button!==2))return;
+  event.preventDefault();
+  const r=canvas.getBoundingClientRect();
+  point.x=(event.clientX-r.left)/r.width;
+  point.y=(event.clientY-r.top)/r.height;
+  select();
+});
+canvas.addEventListener('keydown',event=>{
+  if(event.code==='Space'||event.key==='Enter'){event.preventDefault();select()}
+});
+for (const b of buttons) b.addEventListener('click',()=>{
+  style=b.dataset.style;
+  buttons.forEach(e=>e.setAttribute('aria-pressed',String(e===b)));
+  select();
+});
+speedButton.addEventListener('click',()=>{
+  speed=speed===1 ? .5 : 1;
+  speedButton.setAttribute('aria-pressed',String(speed===.5));
+  select();
+});
+document.querySelector('#again').addEventListener('click',select);
+addEventListener('resize',resize);
+resize();
+addEventListener('load',()=>{if(!triggered)play()},{once:true});
+</script>
+</html>
