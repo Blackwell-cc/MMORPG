@@ -14,7 +14,19 @@ import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { DatabaseSync, type SQLInputValue, type StatementSync } from "node:sqlite";
-import type { BoughtBackLine, BuybackEntry, ItemStack, PickupResult, PlayerProgress, QuestRecord, SoldLine } from "@upclass/shared";
+import {
+  EQUIP_SLOTS,
+  isEquipSlot,
+  type BoughtBackLine,
+  type BuybackEntry,
+  type EquippedItem,
+  type EquipSlot,
+  type ItemStack,
+  type PickupResult,
+  type PlayerProgress,
+  type QuestRecord,
+  type SoldLine,
+} from "@upclass/shared";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { migrate } from "./schema.ts";
 import type {
@@ -31,10 +43,14 @@ import type {
   CartCommit,
   CartFail,
   CartSaleRecord,
+  EquipCommit,
+  EquipFail,
+  EquipRecord,
   PickupCommit,
   SaleCommit,
   SaleRecord,
   SaveBackend,
+  UnequipCommit,
   UseCommit,
   UseRecord,
 } from "./types.ts";
@@ -461,6 +477,92 @@ class SqliteSaveBackend implements SaveBackend {
     });
   }
 
+  // ---------- อุปกรณ์ขั้น B: สวมและถอด (ฐานข้อมูลรุ่น 7) ----------
+  // ย้ายแถวระหว่าง item_stacks กับ equipped_items ด้วย stack_id เดิม ไม่สร้างของใหม่ ไม่ลบของทิ้ง (ทริกเกอร์กันอยู่สองที่พร้อมกัน)
+
+  async getEquipped(playerId: string): Promise<EquippedItem[]> {
+    this.#assertOpen();
+    return this.#q.equippedOf.all(playerId).map(toEquipped).sort((a, b) => EQUIP_SLOTS.indexOf(a.slot) - EQUIP_SLOTS.indexOf(b.slot));
+  }
+
+  async findEquip(playerId: string, requestId: string): Promise<EquipRecord | undefined> {
+    this.#assertOpen();
+    const row = this.#q.equipById.get(playerId, requestId);
+    return row ? (JSON.parse(str(row, "result_json")) as EquipRecord) : undefined;
+  }
+
+  async commitEquip(input: EquipCommit): Promise<EquipRecord | EquipFail> {
+    const { requestId, playerId, stackId, judge, maxBagStacks } = input;
+    assertText(requestId, "requestId");
+    assertText(playerId, "playerId");
+    assertText(stackId, "stackId");
+    assertInt(maxBagStacks, "maxBagStacks", 0);
+    try {
+      return this.#transaction("commitEquip", (): EquipRecord | EquipFail => {
+        const prior = this.#q.equipById.get(playerId, requestId);
+        if (prior) return JSON.parse(str(prior, "result_json")) as EquipRecord;
+        if (!this.#q.playerById.get(playerId)) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
+        // หาเฉพาะในกระเป๋าของผู้เล่นนี้: ของคนอื่น ของที่สวมอยู่แล้ว กระเป๋าเงิน = not-found
+        const row = this.#q.bagStackOf.get(stackId, playerId);
+        if (!row) return { reason: "not-found" };
+        const itemTypeId = str(row, "item_type_id");
+        const verdict = judge(itemTypeId);
+        if (verdict === "not-equippable" || verdict === "level-too-low") return { reason: verdict };
+        if (!isEquipSlot(verdict)) throw new Error(`judge คืนช่องที่ไม่รู้จัก ${String(verdict)}`);
+        // อุปกรณ์กองละ 1 ชิ้น (maxStack 1) · กองหลายชิ้นสวมทั้งกองไม่ได้
+        if (int(row, "qty") !== 1) return { reason: "not-equippable" };
+        const slot = verdict;
+        const now = Date.now();
+        this.#q.deleteStack.run(stackId);
+        const old = this.#q.equippedAt.get(playerId, slot);
+        let swappedOut: EquipRecord["swappedOut"];
+        if (old) {
+          // ชิ้นใหม่ออกจากกระเป๋าแล้วก่อนนับ · กระเป๋าเกินเพดานอยู่ก่อน = ไม่มีที่ โยน Abort แล้วรายการย้อนกลับทั้งหมด
+          if (int(this.#q.countStacks.get(playerId)!, "n") >= maxBagStacks) throw new Abort<EquipFail>({ reason: "bag-full" });
+          swappedOut = { stackId: str(old, "stack_id"), itemTypeId: str(old, "item_type_id") };
+          this.#unequipRow(playerId, slot, old);
+        }
+        this.#q.insertEquipped.run(playerId, slot, stackId, itemTypeId, int(row, "locked"), int(row, "created_at"), now);
+        const record: EquipRecord = { requestId, kind: "equip", slot, item: { stackId, itemTypeId } };
+        if (swappedOut) record.swappedOut = swappedOut;
+        this.#q.insertEquipRequest.run(playerId, requestId, "equip", slot, stackId, JSON.stringify(record), now);
+        return record;
+      });
+    } catch (err) {
+      if (err instanceof Abort) return err.value as EquipFail;
+      throw err;
+    }
+  }
+
+  async commitUnequip(input: UnequipCommit): Promise<EquipRecord | EquipFail> {
+    const { requestId, playerId, slot, maxBagStacks } = input;
+    assertText(requestId, "requestId");
+    assertText(playerId, "playerId");
+    if (!isEquipSlot(slot)) throw new TypeError(`ช่องสวมไม่ถูกต้อง ${String(slot)}`);
+    assertInt(maxBagStacks, "maxBagStacks", 0);
+    return this.#transaction("commitUnequip", (): EquipRecord | EquipFail => {
+      const prior = this.#q.equipById.get(playerId, requestId);
+      if (prior) return JSON.parse(str(prior, "result_json")) as EquipRecord;
+      if (!this.#q.playerById.get(playerId)) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
+      const old = this.#q.equippedAt.get(playerId, slot);
+      if (!old) return { reason: "slot-empty" };
+      if (int(this.#q.countStacks.get(playerId)!, "n") >= maxBagStacks) return { reason: "bag-full" };
+      const item = { stackId: str(old, "stack_id"), itemTypeId: str(old, "item_type_id") };
+      this.#unequipRow(playerId, slot, old);
+      const record: EquipRecord = { requestId, kind: "unequip", slot, item };
+      this.#q.insertEquipRequest.run(playerId, requestId, "unequip", slot, item.stackId, JSON.stringify(record), Date.now());
+      return record;
+    });
+  }
+
+  /** ย้ายชิ้นในช่องกลับเข้ากระเป๋าด้วยรหัสกองเดิม (ต้องอยู่ในรายการ ผู้เรียกตรวจที่ว่างแล้ว) · ลบจากช่องก่อนใส่ (ทริกเกอร์) */
+  #unequipRow(playerId: string, slot: EquipSlot, old: Row): void {
+    this.#q.deleteEquipped.run(playerId, slot);
+    this.#q.restoreStack.run(
+      str(old, "stack_id"), playerId, str(old, "item_type_id"), int(old, "created_at"), int(old, "locked"),
+    );
+  }
+
   // ---------- แมพล่าสุดและภารกิจ (ฐานข้อมูลรุ่น 2) ----------
 
   /** ไม่รอดิสก์ (ดูหัวไฟล์) · อ่านค่าใหม่ได้ทันทีจากการเชื่อมต่อเดียวกัน */
@@ -655,6 +757,14 @@ interface Statements {
   useById: Query;
   useTarget: Query;
   insertUse: StatementSync;
+  bagStackOf: Query;
+  equippedOf: Query;
+  equippedAt: Query;
+  insertEquipped: StatementSync;
+  deleteEquipped: StatementSync;
+  restoreStack: StatementSync;
+  equipById: Query;
+  insertEquipRequest: StatementSync;
   questsOf: Query;
   questOf: Query;
   startQuest: StatementSync;
@@ -758,6 +868,21 @@ function prepareStatements(db: DatabaseSync): Statements {
     insertUse: db.prepare(
       "INSERT INTO item_use_requests (player_id, request_id, item_type_id, stack_id, healed, hp_after, ready_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
     ),
+    bagStackOf: q("SELECT item_type_id, qty, locked, created_at FROM item_stacks WHERE stack_id = ? AND player_id = ?"),
+    equippedOf: q("SELECT slot, stack_id, item_type_id FROM equipped_items WHERE player_id = ?"),
+    equippedAt: q("SELECT stack_id, item_type_id, locked, created_at FROM equipped_items WHERE player_id = ? AND slot = ?"),
+    insertEquipped: db.prepare(
+      "INSERT INTO equipped_items (player_id, slot, stack_id, item_type_id, locked, created_at, equipped_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    ),
+    deleteEquipped: db.prepare("DELETE FROM equipped_items WHERE player_id = ? AND slot = ?"),
+    // ถอดกลับ: 1 ชิ้น รหัสกองเดิม created_at และ locked เดิม (ต่อท้ายกระเป๋าตาม rowid)
+    restoreStack: db.prepare(
+      "INSERT INTO item_stacks (stack_id, player_id, item_type_id, qty, created_at, locked) VALUES (?, ?, ?, 1, ?, ?)",
+    ),
+    equipById: q("SELECT result_json FROM equip_requests WHERE player_id = ? AND request_id = ?"),
+    insertEquipRequest: db.prepare(
+      "INSERT INTO equip_requests (player_id, request_id, kind, slot, stack_id, result_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    ),
     questsOf: q("SELECT quest_id, progress, goal FROM quest_progress WHERE player_id = ? ORDER BY rowid"),
     questOf: q("SELECT quest_id, progress, goal FROM quest_progress WHERE player_id = ? AND quest_id = ?"),
     startQuest: db.prepare(
@@ -794,6 +919,12 @@ function toStack(row: Row): ItemStack {
   const stack: ItemStack = { stackId: str(row, "stack_id"), itemTypeId: str(row, "item_type_id"), qty: int(row, "qty") };
   if (row["locked"] === 1) stack.locked = true;
   return stack;
+}
+
+function toEquipped(row: Row): EquippedItem {
+  const slot = str(row, "slot");
+  if (!isEquipSlot(slot)) throw new Error(`ช่องสวมในฐานข้อมูลไม่รู้จัก ${slot}`);
+  return { slot, stackId: str(row, "stack_id"), itemTypeId: str(row, "item_type_id") };
 }
 
 function toEntry(row: Row): BuybackEntry {

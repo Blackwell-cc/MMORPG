@@ -502,7 +502,7 @@ test("ไฟล์บันทึกรุ่น 3 → 4: ของ เงิน
   const raw = new DatabaseSync(saves.file, { readOnly: true });
   try {
     assert.equal((raw.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, SCHEMA_VERSION);
-    assert.equal(SCHEMA_VERSION, 6); // (ร้านยารอบ 2 14 ธ.ค.) รุ่น 6 = ซื้อทั้งตะกร้า
+    assert.equal(SCHEMA_VERSION, 7); // (อุปกรณ์ขั้น B 14 ธ.ค.) รุ่น 7 = สวมและถอด
     assert.deepEqual(raw.prepare("SELECT stack_id, locked FROM item_stacks ORDER BY rowid").all().map((r) => ({ ...r })), [
       { stack_id: "j1", locked: 0 },
       { stack_id: "o1", locked: 1 },

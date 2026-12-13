@@ -21,8 +21,8 @@ test("ฐานข้อมูลรุ่นล่าสุด (4 · รอบ 
   // เปิดอ่านอย่างเดียว ต้องปิดก่อนตัวช่วยลบโฟลเดอร์ (Windows ลบไฟล์ที่เปิดอยู่ไม่ได้)
   const raw = new DatabaseSync(saves.file, { readOnly: true });
   try {
-    assert.equal(SCHEMA_VERSION, 6); // (ร้านยารอบ 2 14 ธ.ค.) รุ่น 6 = ซื้อทั้งตะกร้า
-    assert.equal((raw.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, 6);
+    assert.equal(SCHEMA_VERSION, 7); // (อุปกรณ์ขั้น B 14 ธ.ค.) รุ่น 7 = สวมและถอด
+    assert.equal((raw.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, 7);
     const tables = (raw.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[]).map((r) => r.name);
     assert.deepEqual(tables.sort(), [
       "applied_rewards",
@@ -30,6 +30,8 @@ test("ฐานข้อมูลรุ่นล่าสุด (4 · รอบ 
       "buy_requests",
       "buyback_entries",
       "buyback_requests",
+      "equip_requests",
+      "equipped_items",
       "item_stacks",
       "item_use_requests",
       "pickup_requests",

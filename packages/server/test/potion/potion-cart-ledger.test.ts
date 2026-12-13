@@ -57,7 +57,7 @@ const cart = (s: DurableServices, playerId: string, requestId: string, lines: un
 test("ค่าทดลองรอบ 2: ราคา 12 / 30 / 75 · เพดาน 9,999 ต่อบรรทัด · ฐานข้อมูลรุ่น 6", () => {
   assert.deepEqual([S, M, L].map(price), [12, 30, 75]);
   assert.equal(BUY_MAX_QTY, 9999);
-  assert.equal(SCHEMA_VERSION, 6);
+  assert.equal(SCHEMA_VERSION >= 6, true); // (อุปกรณ์ขั้น B 14 ธ.ค.) รุ่นล่าสุดเป็น 7 แล้ว ตรวจใน equip-ledger.test.ts
 });
 
 test("ซื้อทั้งตะกร้าสำเร็จ: หักเงินรวม ได้ทุกบรรทัด ในรายการเดียว · บันทึกผลไว้ตอบซ้ำ", async () => {
@@ -165,7 +165,7 @@ test("อัปเดตไฟล์รุ่น 5 → 6: ข้อมูลเ�
   const db = new DatabaseSync(file);
   migrate(db, 5);
   db.prepare("INSERT INTO players (player_id, player_key, name, level, exp, created_at, updated_at) VALUES ('p', 'k', 'n', 1, 0, 0, 0)").run();
-  migrate(db);
+  migrate(db, 6);
   assert.equal((db.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, 6);
   assert.equal((db.prepare("SELECT COUNT(*) AS n FROM players").get() as { n: number }).n, 1);
   assert.ok(db.prepare("SELECT name FROM sqlite_master WHERE name = 'buy_cart_requests'").get());

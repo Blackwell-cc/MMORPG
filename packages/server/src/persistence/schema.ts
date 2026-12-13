@@ -184,6 +184,42 @@ const MIGRATIONS: readonly string[] = [
     PRIMARY KEY (player_id, request_id)
   ) STRICT;
   `,
+  // รุ่น 7 (14 ธ.ค. อุปกรณ์ขั้น B · หัวหน้า): สวมและถอด · เพิ่มอย่างเดียว ข้อมูลเดิมอยู่ครบ (ทุกคนเริ่มไม่สวมอะไร)
+  // equipped_items: ของที่สวม ช่องละ 1 ชิ้นต่อผู้เล่น · สวม = ย้ายแถวออกจาก item_stacks มาที่นี่ด้วย stack_id เดิม · ถอด = ย้ายกลับ
+  //   locked/created_at ติดตัวไปกลับ · slot ไม่มี CHECK (เพิ่มช่องประดับทีหลังได้โดยไม่ต้องสร้างตารางใหม่) โค้ดตรวจชื่อช่องเอง
+  //   ทริกเกอร์ 2 ตัว: stack_id เดียวกันอยู่ทั้งกระเป๋าและช่องสวมพร้อมกันไม่ได้ (กันของซ้ำถึงระดับฐานข้อมูล)
+  // equip_requests: สวม/ถอดสำเร็จแล้วของคำขอนี้ (ผู้เล่น + requestId ไม่ซ้ำ) ส่งซ้ำได้ผลเดิม ไม่สวม/ถอดซ้ำ (แบบ buy_cart_requests)
+  `
+  CREATE TABLE equipped_items (
+    player_id    TEXT NOT NULL REFERENCES players (player_id),
+    slot         TEXT NOT NULL,
+    stack_id     TEXT NOT NULL UNIQUE,
+    item_type_id TEXT NOT NULL,
+    locked       INTEGER NOT NULL DEFAULT 0 CHECK (locked IN (0, 1)),
+    created_at   INTEGER NOT NULL,
+    equipped_at  INTEGER NOT NULL,
+    PRIMARY KEY (player_id, slot)
+  ) STRICT;
+
+  CREATE TRIGGER equipped_not_in_bag BEFORE INSERT ON equipped_items
+  WHEN EXISTS (SELECT 1 FROM item_stacks WHERE stack_id = NEW.stack_id)
+  BEGIN SELECT RAISE(ABORT, 'stack_id is still in item_stacks'); END;
+
+  CREATE TRIGGER bag_not_equipped BEFORE INSERT ON item_stacks
+  WHEN EXISTS (SELECT 1 FROM equipped_items WHERE stack_id = NEW.stack_id)
+  BEGIN SELECT RAISE(ABORT, 'stack_id is equipped'); END;
+
+  CREATE TABLE equip_requests (
+    player_id   TEXT NOT NULL REFERENCES players (player_id),
+    request_id  TEXT NOT NULL,
+    kind        TEXT NOT NULL CHECK (kind IN ('equip', 'unequip')),
+    slot        TEXT NOT NULL,
+    stack_id    TEXT NOT NULL,
+    result_json TEXT NOT NULL,
+    created_at  INTEGER NOT NULL,
+    PRIMARY KEY (player_id, request_id)
+  ) STRICT;
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

@@ -1,7 +1,18 @@
 // ช่องต่อระหว่างระบบของ (loot) กับฐานข้อมูล เจ้าของไฟล์: ลูกทีม ข
 // ตัวที่ใช้ตอนนี้คือ SQLite (sqlite-backend.ts) ราววง 4 เพิ่มตัว PostgreSQL ที่ทำตาม interface เดียวกัน
 // แล้วระบบของและห้องแมพไม่ต้องแก้
-import type { BoughtBackLine, BoughtLine, BuybackEntry, PickupResult, SaveStore, SoldLine, WorldStore } from "@upclass/shared";
+import type {
+  BoughtBackLine,
+  BoughtLine,
+  BuybackEntry,
+  EquipFailReason,
+  EquippedItem,
+  EquipSlot,
+  PickupResult,
+  SaveStore,
+  SoldLine,
+  WorldStore,
+} from "@upclass/shared";
 
 /** กติกากระเป๋าที่ต้องตรวจในรายการเดียวกับการเพิ่มของ */
 export interface BagRules {
@@ -224,5 +235,58 @@ export interface ItemLedger {
   commitBuyCart(input: BuyCartCommit): Promise<BuyCartRecord | BuyCartFail>;
 }
 
-/** การบันทึกถาวรทั้งหมดของลูกทีม ข (รวมแมพล่าสุดและภารกิจตั้งแต่ฐานข้อมูลรุ่น 2 · กระเป๋าเงินและการขายรุ่น 3 · ล็อกและซื้อคืนรุ่น 4 · ซื้อและใช้ของรุ่น 5 · ซื้อทั้งตะกร้ารุ่น 6) */
-export interface SaveBackend extends SaveStore, PickupLedger, WorldStore, ShopLedger, ItemLedger {}
+/**
+ * (อุปกรณ์ขั้น B รุ่น 7) ห้องตัดสินว่าชนิดนี้สวมได้ไหมและลงช่องไหน (ตาราง EQUIPMENT + เลเวลผู้เล่น) · ต้องเป็นงาน synchronous
+ * คืนช่อง = สวมได้ · คืนเหตุ = ไม่สวม (ไม่มีอะไรเปลี่ยน)
+ */
+export type EquipJudge = (itemTypeId: string) => EquipSlot | "not-equippable" | "level-too-low";
+
+/** (อุปกรณ์ขั้น B รุ่น 7) สวมกอง stackId จากกระเป๋า · ช่องมีของ = สลับ ของเดิมกลับกระเป๋าด้วยรหัสกองเดิม */
+export interface EquipCommit {
+  requestId: string;
+  playerId: string;
+  stackId: string;
+  judge: EquipJudge;
+  /** เพดานกองในกระเป๋า (ใช้ตอนของที่สลับออกกลับเข้ากระเป๋า) */
+  maxBagStacks: number;
+}
+
+/** (อุปกรณ์ขั้น B รุ่น 7) ถอดช่อง slot กลับเข้ากระเป๋าด้วยรหัสกองเดิม */
+export interface UnequipCommit {
+  requestId: string;
+  playerId: string;
+  slot: EquipSlot;
+  maxBagStacks: number;
+}
+
+/** (อุปกรณ์ขั้น B รุ่น 7) การสวม/ถอดที่สำเร็จแล้ว (บันทึกถาวร) · item = ชิ้นที่สวม/ถอด · swappedOut = ชิ้นเดิมที่สลับกลับกระเป๋า */
+export interface EquipRecord {
+  requestId: string;
+  kind: "equip" | "unequip";
+  slot: EquipSlot;
+  item: { stackId: string; itemTypeId: string };
+  swappedOut?: { stackId: string; itemTypeId: string };
+}
+
+/** (อุปกรณ์ขั้น B รุ่น 7) เหตุที่สวม/ถอดไม่ได้ที่ต้องดูฐานข้อมูล (dead ห้องตอบเองก่อนถึงฐานข้อมูล) */
+export interface EquipFail {
+  reason: Exclude<EquipFailReason, "dead">;
+}
+
+/**
+ * (อุปกรณ์ขั้น B รุ่น 7) สวมและถอด · ทุก commit ทำในรายการเดียว ไม่สำเร็จไม่เปลี่ยนอะไรและไม่บันทึก
+ * คำขอที่สำเร็จแล้ว (ผู้เล่น + requestId) ส่งซ้ำได้ผลเดิม (equip/unequip ใช้ชุด requestId เดียวกัน) · ผู้เล่นที่ไม่มีในฐานข้อมูล = error
+ * ของที่สวมไม่อยู่ใน getInventory จึงขาย ล็อก ใช้ ซื้อคืนไม่ได้โดยไม่ต้องตรวจเพิ่ม
+ */
+export interface EquipLedger {
+  /** ของที่สวมอยู่ ตามลำดับ EQUIP_SLOTS */
+  getEquipped(playerId: string): Promise<EquippedItem[]>;
+  findEquip(playerId: string, requestId: string): Promise<EquipRecord | undefined>;
+  /** ไม่มีกองนี้ในกระเป๋าของผู้เล่นนี้ = not-found · judge ไม่ผ่าน = เหตุนั้น · สลับแล้วกระเป๋าไม่มีที่ = bag-full */
+  commitEquip(input: EquipCommit): Promise<EquipRecord | EquipFail>;
+  /** ช่องว่าง = slot-empty · กระเป๋าไม่มีที่ = bag-full */
+  commitUnequip(input: UnequipCommit): Promise<EquipRecord | EquipFail>;
+}
+
+/** การบันทึกถาวรทั้งหมดของลูกทีม ข (รวมแมพล่าสุดและภารกิจตั้งแต่ฐานข้อมูลรุ่น 2 · กระเป๋าเงินและการขายรุ่น 3 · ล็อกและซื้อคืนรุ่น 4 · ซื้อและใช้ของรุ่น 5 · ซื้อทั้งตะกร้ารุ่น 6 · สวมถอดรุ่น 7) */
+export interface SaveBackend extends SaveStore, PickupLedger, WorldStore, ShopLedger, ItemLedger, EquipLedger {}
