@@ -1,0 +1,166 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { BAG_MAX_STACKS } from "../../server/src/loot/rules.ts";
+import { ITEM } from "@upclass/shared/data/items.ts";
+import {
+  addAll,
+  autoSelect,
+  AUTO_DEFAULT,
+  BAG_CAPACITY,
+  balanceAfter,
+  bagSlotCount,
+  buybackSources,
+  buySources,
+  cardState,
+  cartRequestLines,
+  cartTotals,
+  categoryOf,
+  filterSources,
+  formatAutoRule,
+  parseAutoRule,
+  reconcile,
+  remove,
+  sellSources,
+  setQty,
+  sortSources,
+  toggle,
+  type CartSource,
+} from "../src/logic/shop-cart.ts";
+
+const J = ITEM.slimeJelly;
+const offers = [{ itemTypeId: J, price: 2 }];
+const bag = [
+  { stackId: "wallet", itemTypeId: ITEM.coin, name: "เหรียญ", qty: 48 },
+  { stackId: "s1", itemTypeId: J, name: "เยลลี่สไลม์", qty: 99 },
+  { stackId: "s2", itemTypeId: J, name: "เยลลี่สไลม์", qty: 21 },
+  { stackId: "s3", itemTypeId: J, name: "เยลลี่สไลม์", qty: 5, locked: true },
+  { stackId: "x1", itemTypeId: "mat.unknown-rock", name: "หิน", qty: 3 },
+];
+
+test("bag capacity matches the server's BAG_MAX_STACKS; slots drawn = capacity", () => {
+  assert.equal(BAG_CAPACITY, BAG_MAX_STACKS);
+  assert.equal(bagSlotCount(2, BAG_CAPACITY), 200);
+  assert.equal(bagSlotCount(250, 200), 250);
+});
+
+test("sell sources: one card per stack the shop buys, coins and unsold types left out, locked kept as locked", () => {
+  const s = sellSources(bag, offers, ITEM.coin);
+  assert.deepEqual(
+    s.map((x) => [x.key, x.max, x.price, x.locked]),
+    [
+      ["s1", 99, 2, false],
+      ["s2", 21, 2, false],
+      ["s3", 5, 2, true],
+    ],
+  );
+  assert.equal(categoryOf(J), "material");
+  assert.equal(categoryOf("potion.red"), "use");
+  assert.equal(categoryOf("weapon.sword"), "weapon");
+  assert.equal(categoryOf("gear.shield"), "gear");
+});
+
+test("cart: add whole stack, clamp qty 1..max, locked never enters, toggle removes", () => {
+  const [s1, s2, s3] = sellSources(bag, offers, ITEM.coin) as [CartSource, CartSource, CartSource];
+  let c = addAll(new Map(), s1);
+  assert.equal(c.get("s1"), 99);
+  c = setQty(c, s1, 500);
+  assert.equal(c.get("s1"), 99);
+  c = setQty(c, s1, 0);
+  assert.equal(c.get("s1"), 1);
+  c = setQty(c, s1, Number.NaN);
+  assert.equal(c.has("s1"), false);
+  c = addAll(c, s3);
+  assert.equal(c.has("s3"), false, "locked stack never enters the cart");
+  c = toggle(c, s2);
+  assert.equal(c.get("s2"), 21);
+  c = toggle(c, s2);
+  assert.equal(c.has("s2"), false);
+  c = remove(addAll(c, s1), "s1");
+  assert.equal(c.size, 0);
+});
+
+test("totals and balance: locked lines never counted; sell adds, buyback subtracts", () => {
+  const src = sellSources(bag, offers, ITEM.coin);
+  const cart = new Map([
+    ["s1", 10],
+    ["s2", 21],
+    ["s3", 5],
+    ["gone", 4],
+  ]);
+  assert.deepEqual(cartTotals(cart, src), { lines: 2, items: 31, total: 62 });
+  assert.deepEqual(cartRequestLines(cart, src), [
+    { key: "s1", qty: 10 },
+    { key: "s2", qty: 21 },
+  ]);
+  assert.equal(balanceAfter("sell", 48, 62), 110);
+  assert.equal(balanceAfter("buyback", 48, 62), -14);
+  assert.equal(balanceAfter("sell", undefined, 62), undefined);
+});
+
+test("reconcile after the server's inventory: sold/locked/gone lines drop, qty shrinks to what is left", () => {
+  const cart = new Map([
+    ["s1", 99],
+    ["s2", 21],
+  ]);
+  const after = sellSources(
+    [
+      { stackId: "s1", itemTypeId: J, name: "เยลลี่สไลม์", qty: 40 },
+      { stackId: "s2", itemTypeId: J, name: "เยลลี่สไลม์", qty: 21, locked: true },
+    ],
+    offers,
+    ITEM.coin,
+  );
+  assert.deepEqual([...reconcile(cart, after)], [["s1", 40]]);
+});
+
+test("auto-select: shop-bought items in chosen categories, skips locked, keeps N per type from the biggest stack", () => {
+  const src = sellSources(bag, offers, ITEM.coin);
+  assert.deepEqual([...autoSelect(new Map(), src, AUTO_DEFAULT)], [
+    ["s1", 99],
+    ["s2", 21],
+  ]);
+  // เก็บไว้ 30: เก็บจากกองใหญ่ (s1 99 → ขาย 69) กองเล็กขายหมด
+  assert.deepEqual([...autoSelect(new Map(), src, { categories: ["material"], keep: 30 })], [
+    ["s1", 69],
+    ["s2", 21],
+  ]);
+  // เก็บไว้มากกว่าที่มี = ไม่เลือก และเอาบรรทัดเดิมของชนิดนั้นออก
+  assert.deepEqual([...autoSelect(new Map([["s2", 3]]), src, { categories: ["material"], keep: 500 })], []);
+  // หมวดอื่น = ไม่เลือก · บรรทัดที่ผู้เล่นใส่เองคงไว้
+  assert.deepEqual([...autoSelect(new Map([["s2", 3]]), src, { categories: ["use"], keep: 0 })], [["s2", 3]]);
+});
+
+test("auto rule is stored locally and parsed defensively", () => {
+  assert.deepEqual(parseAutoRule(null), AUTO_DEFAULT);
+  assert.deepEqual(parseAutoRule("{bad"), AUTO_DEFAULT);
+  assert.deepEqual(parseAutoRule(formatAutoRule({ categories: ["use", "material"], keep: 12 })), { categories: ["use", "material"], keep: 12 });
+  assert.deepEqual(parseAutoRule(JSON.stringify({ categories: ["x", "gear"], keep: -5 })), { categories: ["gear"], keep: 0 });
+  assert.equal(parseAutoRule(JSON.stringify({ categories: [], keep: 1e9 })).keep, 999);
+});
+
+test("card state, filter, sort", () => {
+  const [s1, , s3] = sellSources(bag, offers, ITEM.coin) as [CartSource, CartSource, CartSource];
+  assert.equal(cardState(s1, undefined), "item");
+  assert.equal(cardState(s1, 12), "selected");
+  assert.equal(cardState(s1, 99), "full");
+  assert.equal(cardState(s3, 5), "locked");
+  const list = [
+    { itemTypeId: J, name: "เยลลี่สไลม์" },
+    { itemTypeId: "potion.red", name: "ยาฟื้นพลัง" },
+  ];
+  assert.deepEqual(filterSources(list, "all", " เยลลี่ ").map((x) => x.name), ["เยลลี่สไลม์"]);
+  assert.deepEqual(filterSources(list, "use", "").map((x) => x.name), ["ยาฟื้นพลัง"]);
+  const bb = buybackSources(
+    [
+      { entryId: "b2", itemTypeId: J, qty: 3, price: 2, soldAt: 200, expiresAt: 9_000 },
+      { entryId: "b1", itemTypeId: J, qty: 6, price: 2, soldAt: 100, expiresAt: 500 },
+      { entryId: "b0", itemTypeId: J, qty: 0, price: 2, soldAt: 50, expiresAt: 9_000 },
+    ],
+    () => "เยลลี่สไลม์",
+    1_000,
+  );
+  assert.deepEqual(bb.map((b) => b.key), ["b2"], "sold-out and expired entries hidden");
+  assert.deepEqual(sortSources(buybackSources([{ entryId: "a", itemTypeId: J, qty: 1, price: 2, soldAt: 1, expiresAt: 9 }, { entryId: "b", itemTypeId: J, qty: 9, price: 2, soldAt: 5, expiresAt: 9 }], () => "x"), "recent").map((b) => b.key), ["b", "a"]);
+  assert.deepEqual(sortSources(sellSources(bag, offers, ITEM.coin), "qty").map((s) => s.key), ["s1", "s2", "s3"]);
+  assert.deepEqual(buySources([], () => "", () => 99), [], "empty shop stock = empty buy tab");
+});

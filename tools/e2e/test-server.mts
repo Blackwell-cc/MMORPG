@@ -11,6 +11,7 @@
 //               เฉพาะโปรเซสนี้ ใช้เทสต์ลานกิลด์: เปิดเกมแบบไม่มี ?map= แล้วเซิร์ฟเวอร์พาเข้าเมืองด้วย JOIN_REDIRECT_CODE
 //               ตัวละครที่เคยเข้าแมพแล้วใช้แมพล่าสุดจริงตามกติกาของทีม ข (entry.ts ไม่แก้)
 // --give <itemTypeId:qty,...> (r8 13 ธ.ค.): ตัวละครใหม่ (เลเวล 1 EXP 0 กระเป๋าว่าง) ได้ของเหล่านี้ครั้งเดียวตอนเข้าเกมครั้งแรก
+//   ชนิดเดียวกันใส่ซ้ำได้ = แยกกอง (รอบ 11) เช่น mat.slime-jelly:40,mat.slime-jelly:25
 //               เขียนลงไฟล์บันทึกทิ้งได้ของโปรเซสนี้โดยตรง ใช้เทสต์ขายของที่ร้านรับซื้อโดยไม่ต้องล่ามอนก่อน (ของจริงได้จากการล่าเท่านั้น)
 import os from "node:os";
 import { DatabaseSync } from "node:sqlite";
@@ -83,7 +84,13 @@ if (give.length > 0) {
   save.loadOrCreatePlayer = async (playerKey, name) => {
     const p = await loadOrCreate(playerKey, name);
     if (p.level === 1 && p.exp === 0 && (await save.getInventory(p.playerId)).length === 0) {
-      for (const g of give) insert.run(`e2e-give-${p.playerId}-${g.itemTypeId}`, p.playerId, g.itemTypeId, g.qty, Date.now());
+      // ชนิดเดียวกันซ้ำ = คนละกอง (รอบ 11: ทดสอบขายหลายกองในตะกร้าเดียว) · กองแรกใช้รหัสเดิม
+      const seen = new Map<string, number>();
+      for (const g of give) {
+        const n = (seen.get(g.itemTypeId) ?? 0) + 1;
+        seen.set(g.itemTypeId, n);
+        insert.run(`e2e-give-${p.playerId}-${g.itemTypeId}${n > 1 ? `-${n}` : ""}`, p.playerId, g.itemTypeId, g.qty, Date.now());
+      }
       console.log(`ทดสอบ: ให้ของตัวละครใหม่ ${p.name} ${give.map((g) => `${g.itemTypeId}×${g.qty}`).join(", ")}`);
     }
     return p;

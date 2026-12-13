@@ -41,7 +41,24 @@ import { TH, type LinkStatus } from "../logic/text-th.ts";
 import { reconnectPlan } from "../logic/world-rules.ts";
 import { MAX_JOIN_REDIRECTS, classifyJoinError, leaveAction } from "../logic/join.ts";
 import { LinkEmitter, type FieldStateLike, type GameLink, type LinkEvents } from "./link.ts";
-import { SELL_MESSAGE, SELL_RESULT_MESSAGE, type SellMessage, type SellResult } from "./shop-protocol.ts";
+import {
+  BUYBACK_MESSAGE,
+  BUYBACK_RESULT_MESSAGE,
+  LOCK_MESSAGE,
+  LOCK_RESULT_MESSAGE,
+  SELL_CART_MESSAGE,
+  SELL_CART_RESULT_MESSAGE,
+  SELL_MESSAGE,
+  SELL_RESULT_MESSAGE,
+  type BuybackMessage,
+  type BuybackResult,
+  type LockItemMessage,
+  type LockResult,
+  type SellCartMessage,
+  type SellCartResult,
+  type SellMessage,
+  type SellResult,
+} from "./shop-protocol.ts";
 
 const KEY_STORAGE = "upclass.playerKey";
 const TOKEN_STORAGE = "upclass.reconnect";
@@ -247,6 +264,19 @@ export class ColyseusLink implements GameLink {
     return this.send(SELL_MESSAGE, msg);
   }
 
+  /** (รอบ 11 ร้าน D2) ฉากส่งเฉพาะเมื่อร้านบอกว่ารองรับ ดู GameLink.sendSellCart */
+  sendSellCart(msg: SellCartMessage): boolean {
+    return this.send(SELL_CART_MESSAGE, msg);
+  }
+
+  sendBuyback(msg: BuybackMessage): boolean {
+    return this.send(BUYBACK_MESSAGE, msg);
+  }
+
+  sendLockItem(msg: LockItemMessage): boolean {
+    return this.send(LOCK_MESSAGE, msg);
+  }
+
   /** (ลูกทีม ง 13 ธ.ค.) ขอพุ่ง */
   sendDash(msg: DashMessage): boolean {
     return this.send(C2S.dash, msg);
@@ -367,6 +397,9 @@ export class ColyseusLink implements GameLink {
     room.onMessage(S2C.interaction, (e) => this.emitter.emit("interaction", e));
     room.onMessage(S2C.quest, (e) => this.emitter.emit("quest", e));
     room.onMessage(SELL_RESULT_MESSAGE, (e: SellResult) => this.emitter.emit("sellResult", e));
+    room.onMessage(SELL_CART_RESULT_MESSAGE, (e: SellCartResult) => this.emitter.emit("sellCartResult", e));
+    room.onMessage(BUYBACK_RESULT_MESSAGE, (e: BuybackResult) => this.emitter.emit("buybackResult", e));
+    room.onMessage(LOCK_RESULT_MESSAGE, (e: LockResult) => this.emitter.emit("lockResult", e));
     room.onMessage(S2C.transfer, (e: TransferEvent) => this.beginTransfer(room, e));
 
     room.onDrop((code) => {

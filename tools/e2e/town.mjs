@@ -29,6 +29,10 @@
 //   r8 (13 ธ.ค.): 1h HUD ตามแบบ V34 ครบ 8 กลุ่ม ไม่ทับกัน ไม่ล้นจอ ค่าที่แสดงตรงกับเซิร์ฟเวอร์ · 1l ปุ่มของระบบที่ยังไม่มี 16 ปุ่ม
 //      กดด้วยเมาส์จริงแล้วขึ้น "ยังไม่เปิด" และไม่ส่งข้อความใดไปเซิร์ฟเวอร์ (นับจาก link.sentByType) · 1b หน้าต่างกระเป๋า · 1s ตั้งค่าขนาด HUD
 //      8s ขายที่ร้านรับซื้อ town-buyer (ข้ามถ้าสาขานี้ยังไม่มีร้าน) ต้องรันเซิร์ฟเวอร์ทดสอบด้วย --give mat.slime-jelly:6
+//   รอบ 11 (13 ธ.ค.) ร้านและกระเป๋าแบบ D2: 1b กระเป๋า D2 จากเมนู (ลากหัว ล้อ/คลิกขวาไม่ไปถึงโลก Esc)
+//      8s ร้าน D2 (แท็บซื้อว่าง คลิกขวา/ลากเข้าตะกร้า ปุ่มจำนวน ล้าง ยืนยันสองครั้งส่งครั้งเดียว Esc ทีละชั้น)
+//      8c ตะกร้ากับเซิร์ฟเวอร์ที่รองรับ (ล็อก เลือกอัตโนมัติ ขายหลายกอง รหัสเดิมซ้ำ ซื้อคืน) ข้ามถ้าเซิร์ฟเวอร์ยังไม่ส่ง shop.stock/buyback
+//      ใช้ --give mat.slime-jelly:40,mat.slime-jelly:25,mat.slime-jelly:6 (3 กอง)
 //   v71 (13 ธ.ค.): 2v ภาพผู้พูด = คนในฉากตรงจุด NPC (ภาพและทิศ) วาดครั้งเดียว · 4v แตะตัวติดตาม = รายการอ่านอย่างเดียว ไม่ส่งคำขอ
 //      6c ป้ายชื่อคนยืนชิดไม่ทับ · 7 การ์ดย้ายพื้นที่มีป้ายแมพทั้งสองทาง · 9v ท่าพัก NPC (เฟรมเปลี่ยนตามเวลา ต่างกันตามจุด)
 //      แผนที่ทุ่ง (ถ้ำยังไม่เปิด + กุญแจ) ตัวติดตามในทุ่ง · ข้อ 9 เพิ่มเฟรมช้า (long-animation-frame) และหน่วยความจำแผ่นท่าพัก
@@ -203,6 +207,31 @@ class Page {
     await this.send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", buttons: 1, clickCount: 1 });
     await sleep(30);
     await this.send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", buttons: 0, clickCount: 1 });
+  }
+
+  /** คลิกขวาจริง (ปุ่มขวาลงแล้วขึ้น) */
+  async rightClick(x, y) {
+    await this.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+    await this.send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "right", buttons: 2, clickCount: 1 });
+    await sleep(30);
+    await this.send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "right", buttons: 0, clickCount: 1 });
+  }
+
+  /** กดซ้ายค้างที่ from เลื่อนเป็นช่วง ๆ ไป to แล้วปล่อย */
+  async drag(from, to, steps = 8) {
+    await this.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: from.x, y: from.y });
+    await this.send("Input.dispatchMouseEvent", { type: "mousePressed", x: from.x, y: from.y, button: "left", buttons: 1, clickCount: 1 });
+    for (let i = 1; i <= steps; i++) {
+      const x = from.x + ((to.x - from.x) * i) / steps;
+      const y = from.y + ((to.y - from.y) * i) / steps;
+      await this.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y, button: "left", buttons: 1 });
+      await sleep(16);
+    }
+    await this.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: to.x, y: to.y, button: "left", buttons: 0, clickCount: 1 });
+  }
+
+  async wheel(x, y, deltaY) {
+    await this.send("Input.dispatchMouseEvent", { type: "mouseWheel", x, y, deltaX: 0, deltaY });
   }
 
   async shot(name) {
@@ -663,35 +692,376 @@ async function stepLocked(page) {
   }
 }
 
+// ---------- รอบ 11 (13 ธ.ค.): ร้านและกระเป๋าแบบ D2 ----------
+/** ตำแหน่งตัวเรา (ที่ทาย) และซูมกล้อง: ล้อเมาส์/คลิกขวาในหน้าต่างต้องไม่เปลี่ยนสองค่านี้ */
+const worldState = (page) => page.eval("(() => { const s = __upclass.scene; const p = s.selfPos(); return { x: p.x, y: p.y, zoom: s.cameras.main.zoom }; })()").catch(() => undefined);
+const sameWorld = (a, b) => !!a && !!b && Math.hypot(a.x - b.x, a.y - b.y) < 2 && Math.abs(a.zoom - b.zoom) < 1e-6;
+const d2 = (page) => hudRead(page, "d2()");
+/** ภาพ D2 ทุกไฟล์โหลดเสร็จ (เกมโหลดล่วงหน้าตั้งแต่เริ่ม) · รอได้ถึง 10 วินาทีก่อนเก็บภาพ ไม่ครบ = ไม่ผ่าน */
+async function d2Art(page) {
+  const t0 = Date.now();
+  let r = await d2(page);
+  while (!r?.artReady && !r?.artMissing?.length && Date.now() - t0 < 10_000) {
+    await sleep(200);
+    r = await d2(page);
+  }
+  return { ok: r?.artReady === true, ms: Date.now() - t0, missing: r?.artMissing ?? [] };
+}
+/** จำนวนข้อความขาย (แบบเดิม sell และตะกร้า sellCart) ที่ส่งออกจริง */
+const sellSends = (diff) => diff.filter((d) => /^(sell|sellCart) /.test(d));
+/** ล้อเมาส์ 2 ทาง + คลิกขวา ที่จุดหนึ่งในหน้าต่าง แล้วดูว่าโลกไม่ขยับ */
+async function poke(page, at) {
+  const w0 = await worldState(page);
+  // ลงก่อนแล้วขึ้น: รายการที่เลื่อนได้กลับมาบนสุดเหมือนเดิม (ขึ้นก่อนจะค้างอยู่ล่าง ของช่องแรกหลุดจอ)
+  await page.wheel(at.x, at.y, 480);
+  await sleep(120);
+  await page.wheel(at.x, at.y, -480);
+  await sleep(120);
+  await page.rightClick(at.x, at.y);
+  await sleep(700);
+  const w1 = await worldState(page);
+  return { ok: sameWorld(w0, w1), w0, w1 };
+}
+/** ลากหัวหน้าต่างไป (dx, dy) แล้วลากกลับ: ต้องขยับตามเมาส์ทั้งสองครั้ง */
+async function dragHead(page, key, dx, dy) {
+  const r0 = await d2(page);
+  const head = r0.panels[`${key}Head`];
+  const from = { x: head.x + head.w * 0.62, y: head.y + head.h * 0.5 };
+  await page.drag(from, { x: from.x + dx, y: from.y + dy });
+  await sleep(150);
+  const r1 = await d2(page);
+  await page.drag({ x: from.x + dx, y: from.y + dy }, from);
+  await sleep(150);
+  const r2 = await d2(page);
+  const p0 = r0.panels[key], p1 = r1.panels[key], p2 = r2.panels[key];
+  const moved = { x: Math.round(p1.x - p0.x), y: Math.round(p1.y - p0.y) };
+  const back = { x: Math.round(p2.x - p0.x), y: Math.round(p2.y - p0.y) };
+  return { ok: Math.abs(moved.x - dx) <= 2 && Math.abs(moved.y - dy) <= 2 && Math.abs(back.x) <= 2 && Math.abs(back.y) <= 2, moved, back };
+}
+
 async function stepBag(page) {
-  const NAME = "เมนูกระเป๋า (เมาส์จริง): หน้าต่างกระเป๋ากรอบ v71 ของและเงินตรงกับที่เซิร์ฟเวอร์ยืนยัน · Esc ปิด · ไม่ส่งอะไร";
+  const NAME = "กระเป๋า D2 จากเมนู (เมาส์จริง): ของ เงิน และช่องตามเซิร์ฟเวอร์ · ลากหัวย้ายหน้าต่าง · ล้อเมาส์และคลิกขวาในหน้าต่างไม่ซูมไม่เดิน · Esc ปิด · ไม่ส่งอะไร";
   if (ART === "0") return skip("1b", NAME, "ตัววาดชั่วคราว (--art 0) ไม่มี HUD V34");
   try {
     const before = await sentByType(page);
     const btn = ((await hudRead(page, "menuButtons()")) ?? []).find((b) => b.action === "bag");
     const c = center(btn.box);
     await page.click(c.x, c.y);
-    const bag = await waitFor("หน้าต่างกระเป๋าเปิด", async () => {
-      const r = await hudRead(page, "bag()");
-      return r?.open ? r : undefined;
+    const bag = await waitFor("กระเป๋า D2 เปิด", async () => {
+      const r = await d2(page);
+      return r?.open && r.mode === "menu" && r.panels.bag ? r : undefined;
     }, 5_000);
     const server = await bagOf(page);
-    await sleep(200);
+    const art = await d2Art(page);
+    await sleep(250);
     await page.shot("01b-bag");
+    const b = bag.panels.bag;
+    const poked = await poke(page, { x: b.x + b.w * 0.5, y: b.y + b.h * 0.45 });
+    const dragged = await dragHead(page, "bag", 120, 40);
     await page.key("Escape");
     await sleep(250);
-    const closed = !(await hudRead(page, "bag()"))?.open;
+    const closed = !(await d2(page))?.open;
     const diff = sentDiff(before, await sentByType(page));
-    const money = Number(String(bag.money).replace(/[^\d]/g, ""));
+    const money = Number(String(bag.walletRow).replace(/[^\d]/g, ""));
+    const cap = bag.capacity === `${server.items} / 200 ช่อง`;
     record(
       "1b",
       NAME,
-      bag.rows.length === server.items && money === server.coins && closed && diff.length === 0,
-      `แถวในหน้าต่าง ${JSON.stringify(bag.rows)} · เงิน "${bag.money}" · เซิร์ฟเวอร์ กอง ${server.items} เงิน ${server.coins} เจล ${server.jelly} · Esc ปิด ${closed} · ส่งออก ${diff.join(", ") || "ไม่มี"}`,
+      bag.bag.length === server.items && money === server.coins && cap && bag.merchant === null && art.ok && poked.ok && dragged.ok && closed && diff.length === 0,
+      `ภาพ D2 ครบ ${art.ok} (${art.ms} ms${art.missing.length ? " ขาด " + art.missing.join(",") : ""}) · ช่องที่มีของ ${bag.bag.length} (${JSON.stringify(bag.bag.map((s) => s.text))}) · ${bag.capacity} · แถวเงิน "${bag.walletRow}" · เซิร์ฟเวอร์ กอง ${server.items} เงิน ${server.coins} เจล ${server.jelly} · ล้อ+คลิกขวา โลกไม่ขยับ ${poked.ok} ${JSON.stringify(poked.w1)} · ลากหัว ${JSON.stringify(dragged)} · ปุ่มล็อก "${bag.lockButton.text}" · Esc ปิด ${closed} · ส่งออก ${diff.join(", ") || "ไม่มี"}`,
     );
   } catch (err) {
     await page.shot("01b-fail");
     record("1b", NAME, false, err.message);
+  }
+}
+
+async function stepSell(page) {
+  const NAME =
+    "ร้าน D2 ที่ร้านรับซื้อ (เมาส์จริง): E เปิด · แท็บซื้อว่างยืนยันไม่ได้ · คลิกขวา/ลากของจากกระเป๋าเข้าตะกร้า · ต่ำสุด − + สูงสุด · ล้าง · ตะกร้าว่างยืนยันไม่ได้ · กดยืนยันสองครั้งติดส่งครั้งเดียว เงินและของตามเซิร์ฟเวอร์ · ล้อ/คลิกขวาในหน้าต่างไม่ซูมไม่เดิน · ลากหัวย้าย · Esc ปิดป๊อปอัปก่อนแล้วจึงปิดร้าน";
+  const buyer = npcsOnMap("town-01").find((n) => n.id === "town-buyer");
+  if (!buyer) return skip("8s", NAME, "ภาษากลางและเซิร์ฟเวอร์ของสาขานี้ยังไม่มีร้าน town-buyer (รองานลูกทีม ข รวมเข้ามา)");
+  if (ART === "0") return skip("8s", NAME, "ตัววาดชั่วคราว (--art 0) ไม่มีหน้าต่างร้าน");
+  try {
+    const start = await bagOf(page);
+    if (start.jelly < 3) throw new Error(`ต้องมีเจลสไลม์อย่างน้อย 3 ชิ้น (มี ${start.jelly}) · รันเซิร์ฟเวอร์ทดสอบด้วย --give ${ITEM.slimeJelly}:40,${ITEM.slimeJelly}:25,${ITEM.slimeJelly}:6`);
+    const reached = await walkTo(page, "town-01", snap("town-01", { x: buyer.x, y: buyer.y + 80 }), 24, 60_000);
+    await sleep(300);
+    const inRange = await page.town("inRange");
+    const sent0 = await sentByType(page);
+    await page.key("KeyE");
+    const s0 = await waitFor("ร้าน D2 เปิด", async () => {
+      const r = await d2(page);
+      return r?.shopOpen && r.cards.length > 0 ? r : undefined;
+    }, 8_000);
+    const price = Number(String(s0.cards[0].price).replace(/[^\d]/g, ""));
+    const art = await d2Art(page);
+    await sleep(250);
+    await page.shot("08s-sell");
+    // แท็บซื้อ: ร้านยังไม่มีสินค้า (SHOP_STOCK ว่าง) แสดงว่าง ยืนยันไม่ได้
+    const tabTo = async (tab) => {
+      const r = await d2(page);
+      const c = center(r.tabs[tab].box);
+      await page.click(c.x, c.y);
+      return waitFor(`แท็บ ${tab}`, async () => {
+        const x = await d2(page);
+        return x?.tab === tab ? x : undefined;
+      }, 3_000);
+    };
+    const buy = await tabTo("buy");
+    await sleep(150);
+    await page.shot("08s-buy");
+    const buyOk = buy.cards.length === 0 && buy.empty === "ร้านนี้ยังไม่มีสินค้าขาย" && buy.confirm.disabled;
+    const bb0 = await tabTo("buyback");
+    await sleep(150);
+    await page.shot("08s-buyback-empty");
+    const s1 = await tabTo("sell");
+    const emptyCart = s1.cart.length === 0 && s1.confirm.disabled;
+    // คลิกขวาช่องของในกระเป๋า = ใส่ตะกร้าทั้งกอง
+    const slot = s1.bag.find((x) => x.itemTypeId === ITEM.slimeJelly && !x.locked);
+    let p = center(slot.box);
+    await page.rightClick(p.x, p.y);
+    const c1 = await waitFor("ใส่ตะกร้าด้วยคลิกขวา", async () => {
+      const r = await d2(page);
+      return r?.cart.length === 1 ? r : undefined;
+    }, 3_000);
+    const full = c1.cart[0].qty;
+    const stepQty = async (btn) => {
+      const l = (await d2(page)).cart[0];
+      const c = center(l.buttons[btn].box);
+      await page.click(c.x, c.y);
+      await sleep(150);
+      return (await d2(page)).cart[0]?.qty;
+    };
+    const q = { less: await stepQty("less"), min: await stepQty("min"), more: await stepQty("more"), max: await stepQty("max") };
+    const qOk = q.less === full - 1 && q.min === 1 && q.more === 2 && q.max === full;
+    // ล้าง
+    p = center((await d2(page)).clear.box);
+    await page.click(p.x, p.y);
+    const cleared = await waitFor("ล้างตะกร้า", async () => {
+      const r = await d2(page);
+      return r?.cart.length === 0 ? r : undefined;
+    }, 3_000);
+    // ลากช่องในกระเป๋าไปวางที่ตะกร้า
+    const slot2 = cleared.bag.find((x) => x.stackId === slot.stackId);
+    await page.drag(center(slot2.box), center(cleared.panels.cart), 10);
+    const c2 = await waitFor("ลากเข้าตะกร้า", async () => {
+      const r = await d2(page);
+      return r?.cart.length === 1 ? r : undefined;
+    }, 3_000);
+    const dragOk = c2.cart[0].key === slot.stackId && c2.cart[0].qty === full;
+    await stepQty("min");
+    const c3 = await d2(page);
+    await sleep(150);
+    await page.shot("08s-cart");
+    // กดยืนยันสองครั้งติดกัน: ส่งคำขอเดียว
+    const sentA = await sentByType(page);
+    const n0 = { sell: ((await page.town("sellLog")) ?? []).length, cart: ((await page.town("shopLog")) ?? []).length };
+    const cb = center(c3.confirm.box);
+    await page.click(cb.x, cb.y);
+    await sleep(40);
+    await page.click(cb.x, cb.y);
+    const res = await waitFor("ผลขาย", async () => {
+      if (s0.cartSupported) {
+        const l = ((await page.town("shopLog")) ?? []).slice(n0.cart).filter((e) => e.kind === "sellCart");
+        return l[0];
+      }
+      return ((await page.town("sellLog")) ?? [])[n0.sell];
+    }, 8_000);
+    await sleep(400);
+    const b1 = await bagOf(page);
+    const sends = sellSends(sentDiff(sentA, await sentByType(page)));
+    const oneSend = sends.length === 1 && sends[0] === `${s0.cartSupported ? "sellCart" : "sell"} +1`;
+    const soldOk = res?.ok === true && b1.jelly === start.jelly - 1 && b1.coins === start.coins + price;
+    const after = await d2(page);
+    const chat = await hudRead(page, "chat()");
+    await page.shot("08s-sold");
+    // เซิร์ฟเวอร์แบบเดิม (ยังไม่มีตะกร้า): ส่งรหัสเดิมซ้ำ 3 ครั้ง ขายครั้งเดียว (แบบตะกร้าตรวจใน 8c)
+    let legacy = "ตรวจใน 8c";
+    let legacyOk = true;
+    if (!s0.cartSupported) {
+      const id = `e2e-sell-${RUN}-${W}`;
+      const byId = async () => ((await page.town("sellLog")) ?? []).filter((e) => e.requestId === id);
+      await page.eval(`__upclass.town.sell(${JSON.stringify(ITEM.slimeJelly)}, 1, ${JSON.stringify(id)})`);
+      await page.eval(`__upclass.town.sell(${JSON.stringify(ITEM.slimeJelly)}, 1, ${JSON.stringify(id)})`);
+      await waitFor("ผลของรหัสเดิม 2 ครั้ง", async () => ((await byId()).length >= 2 ? true : undefined), 8_000);
+      await page.eval(`__upclass.town.sell(${JSON.stringify(ITEM.slimeJelly)}, 1, ${JSON.stringify(id)})`);
+      await waitFor("ผลของรหัสเดิมครั้งที่ 3", async () => ((await byId()).length >= 3 ? true : undefined), 8_000);
+      await sleep(300);
+      const b2 = await bagOf(page);
+      const same = await byId();
+      const fresh = same.filter((e) => !e.duplicate);
+      legacyOk = fresh.length === 1 && fresh[0].ok && b2.jelly === b1.jelly - 1 && b2.coins === b1.coins + price;
+      legacy = `รหัสเดิม 3 ครั้ง ${JSON.stringify(same.map((e) => ({ ok: e.ok, dup: e.duplicate })))} → เจล ${b2.jelly} เงิน ${b2.coins}`;
+    }
+    // ล้อเมาส์และคลิกขวาในแค็ตตาล็อก (ที่ว่าง) และในตะกร้า: โลกไม่ขยับ
+    const cat = after.panels.catalog;
+    const pokeCat = await poke(page, { x: cat.x + cat.w * 0.8, y: cat.y + cat.h * 0.85 });
+    const cart = after.panels.cart;
+    const pokeCart = await poke(page, { x: cart.x + cart.w * 0.5, y: cart.y + cart.h * 0.8 });
+    const dragged = await dragHead(page, "shop", 100, 30);
+    // Esc ทีละชั้น: ป๊อปอัปเงื่อนไขก่อน แล้วจึงปิดร้าน
+    p = center(after.gear.box);
+    await page.click(p.x, p.y);
+    await sleep(200);
+    const pop = (await d2(page))?.gear.popover === true;
+    await page.shot("08s-auto-settings");
+    await page.key("Escape");
+    await sleep(250);
+    const e1 = await d2(page);
+    const escPop = e1?.gear.popover === false && e1.shopOpen;
+    await page.key("Escape");
+    await sleep(300);
+    const closed = !(await d2(page))?.open && !(await page.town("shopOpen"));
+    const diff = sentDiff(sent0, await sentByType(page));
+    const extra = diff.filter((d) => !/^(sell|sellCart|interact) /.test(d));
+    const pass =
+      reached && art.ok && price > 0 && buyOk && emptyCart && c1.cart[0].key === slot.stackId && qOk && dragOk && c3.cart[0]?.qty === 1 &&
+      oneSend && soldOk && after.cart.length === 0 && chat?.lines.some((l) => l.includes("ขาย")) && legacyOk &&
+      pokeCat.ok && pokeCart.ok && dragged.ok && pop && escPop && closed && extra.length === 0;
+    record(
+      "8s",
+      NAME,
+      pass,
+      `ภาพ D2 ครบ ${art.ok} (${art.ms} ms) · เดินถึง ${reached} ในระยะ ${inRange} · ตะกร้าเซิร์ฟเวอร์ ${s0.cartSupported} · ราคา ${price} · แท็บซื้อ ${JSON.stringify({ empty: buy.empty, confirm: buy.confirm.disabled })} · ซื้อคืน "${bb0.empty}" · ตะกร้าว่างยืนยันไม่ได้ ${emptyCart} · คลิกขวา ${JSON.stringify(c1.cart.map((l) => l.qty))} · ปุ่มจำนวน ${JSON.stringify(q)} (เต็ม ${full}) · ล้าง ${cleared.cart.length === 0} · ลาก ${dragOk} · ยืนยัน 2 ครั้ง ส่ง ${JSON.stringify(sends)} ผล ${JSON.stringify(res)} · เริ่ม เงิน ${start.coins} เจล ${start.jelly} → เงิน ${b1.coins} เจล ${b1.jelly} · ตะกร้าหลังขาย ${after.cart.length} · ${legacy} · แชท ${JSON.stringify(chat?.lines?.slice(-2))} · ล้อ/คลิกขวา แค็ตตาล็อก ${pokeCat.ok} ตะกร้า ${pokeCart.ok} · ลากหัว ${JSON.stringify(dragged)} · ป๊อปอัป ${pop} Esc→ปิดป๊อปอัปร้านยังเปิด ${escPop} · Esc ปิด ${closed} · ส่งออก ${diff.join(", ")}`,
+    );
+  } catch (err) {
+    await page.shot("08s-fail");
+    record("8s", NAME, false, err.message);
+  }
+}
+
+async function stepCart(page) {
+  const NAME =
+    "ร้าน D2 กับเซิร์ฟเวอร์ที่รองรับตะกร้า (เมาส์จริง): ล็อกกองในเมือง แล้วการ์ดขึ้นล็อก คลิกขวาไม่เข้าตะกร้า · เลือกอัตโนมัติตามเงื่อนไข (วัตถุดิบ เก็บไว้ชนิดละ 1 ข้ามของล็อก) · ขายหลายกองในคำขอเดียว · รหัสเดิมซ้ำไม่ขายซ้ำ · ซื้อคืน 1 ชิ้นจากรายการของเซิร์ฟเวอร์ · ปลดล็อก";
+  if (ART === "0") return skip("8c", NAME, "ตัววาดชั่วคราว (--art 0) ไม่มีหน้าต่างร้าน");
+  if (!npcsOnMap("town-01").some((n) => n.id === "town-buyer")) return skip("8c", NAME, "สาขานี้ยังไม่มีร้าน town-buyer");
+  try {
+    await page.key("KeyE");
+    const s0 = await waitFor("ร้าน D2 เปิดอีกครั้ง", async () => {
+      const r = await d2(page);
+      return r?.shopOpen && r.cards.length > 0 ? r : undefined;
+    }, 8_000);
+    if (!s0.cartSupported) {
+      await page.key("Escape");
+      await sleep(250);
+      return skip("8c", NAME, "เซิร์ฟเวอร์ของสาขานี้ยังไม่ส่ง shop.stock/shop.buyback (ยังไม่มีตัวรับ sellCart/lockItem/buyback ของลูกทีม ข) หน้าต่างจึงขายได้ครั้งละ 1 บรรทัดแบบเดิมและไม่ส่งข้อความใหม่");
+    }
+    const sent0 = await sentByType(page);
+    const start = await bagOf(page);
+    const price = Number(String(s0.cards[0].price).replace(/[^\d]/g, ""));
+    const stacks0 = ((await page.town("bagStacks")) ?? []).filter((s) => s.itemTypeId === ITEM.slimeJelly);
+    if (stacks0.length < 3) throw new Error(`ต้องมีเจลอย่างน้อย 3 กอง (มี ${stacks0.length}) · --give ${ITEM.slimeJelly}:40,${ITEM.slimeJelly}:25,${ITEM.slimeJelly}:6`);
+    const target = [...stacks0].sort((a, b) => a.qty - b.qty)[0];
+    const at = async (stackId) => center((await d2(page)).bag.find((x) => x.stackId === stackId).box);
+    const press = async (box) => {
+      const c = center(box);
+      await page.click(c.x, c.y);
+      await sleep(150);
+    };
+    // ล็อกกองเล็กสุด
+    await press(s0.lockButton.box);
+    const lockMode = (await d2(page)).lockMode;
+    let p = await at(target.stackId);
+    await page.click(p.x, p.y);
+    const locked = await waitFor("ล็อกสำเร็จ", async () => {
+      const r = await d2(page);
+      const s = r?.bag.find((x) => x.stackId === target.stackId);
+      return s?.locked && r.lockPending.length === 0 ? r : undefined;
+    }, 8_000);
+    await press(locked.lockButton.box);
+    const l1 = await d2(page);
+    const card = l1.cards.find((c) => c.key === target.stackId);
+    await page.shot("08c-locked");
+    p = await at(target.stackId);
+    await page.rightClick(p.x, p.y);
+    await sleep(250);
+    const notIn = (await d2(page)).cart.length === 0;
+    // เงื่อนไขอัตโนมัติ: วัตถุดิบ เก็บไว้ชนิดละ 1
+    await press(l1.gear.box);
+    await page.eval(`(() => { const p = document.querySelector(".d2-popover"); for (const cb of p.querySelectorAll("input[type=checkbox]")) { if (cb.checked !== (cb.dataset.cat === "material")) cb.click(); } const n = p.querySelector("input[type=number]"); n.value = "1"; n.dispatchEvent(new Event("change", { bubbles: true })); })()`);
+    const saved = await page.eval(`localStorage.getItem("upclass.shopAuto")`);
+    await press(l1.gear.box);
+    await press(l1.auto.box);
+    const auto = await d2(page);
+    const unlocked = stacks0.filter((s) => s.stackId !== target.stackId);
+    const unlockedTotal = unlocked.reduce((n, s) => n + s.qty, 0);
+    const autoQty = auto.cart.reduce((n, l) => n + l.qty, 0);
+    const autoOk = auto.cart.length === unlocked.length && autoQty === unlockedTotal - 1 && !auto.cart.some((l) => l.key === target.stackId);
+    await page.shot("08c-auto");
+    // ยืนยัน: คำขอเดียวหลายบรรทัด
+    const n0 = ((await page.town("shopLog")) ?? []).length;
+    const sentA = await sentByType(page);
+    await press(auto.confirm.box);
+    const res = await waitFor("ผลขายตะกร้า", async () => ((await page.town("shopLog")) ?? []).slice(n0).find((e) => e.kind === "sellCart"), 8_000);
+    await sleep(400);
+    const b1 = await bagOf(page);
+    const sends = sellSends(sentDiff(sentA, await sentByType(page)));
+    const stacks1 = (await page.town("bagStacks")) ?? [];
+    const multiOk =
+      res.ok && res.lines === unlocked.length && sends.length === 1 && sends[0] === "sellCart +1" &&
+      b1.jelly === start.jelly - autoQty && b1.coins === start.coins + price * autoQty &&
+      stacks1.find((s) => s.stackId === target.stackId)?.qty === target.qty;
+    await page.shot("08c-sold");
+    // รหัสเดิมซ้ำ (ระหว่างรอ 2 ครั้ง + หลังได้ผล 1 ครั้ง): ขายครั้งเดียว
+    const left = stacks1.find((s) => s.itemTypeId === ITEM.slimeJelly && !s.locked && s.qty >= 1);
+    const id = `e2e-cart-${RUN}-${W}`;
+    const call = `__upclass.town.sellCart([{ stackId: ${JSON.stringify(left?.stackId)}, qty: 1 }], ${JSON.stringify(id)})`;
+    const byId = async () => ((await page.town("shopLog")) ?? []).filter((e) => e.requestId === id);
+    await page.eval(call);
+    await page.eval(call);
+    await waitFor("ผลของรหัสเดิม 2 ครั้ง", async () => ((await byId()).length >= 2 ? true : undefined), 8_000);
+    await page.eval(call);
+    await waitFor("ผลของรหัสเดิมครั้งที่ 3", async () => ((await byId()).length >= 3 ? true : undefined), 8_000);
+    await sleep(300);
+    const b2 = await bagOf(page);
+    const same = await byId();
+    const fresh = same.filter((e) => !e.duplicate);
+    const resendOk = !!left && fresh.length === 1 && fresh[0].ok && b2.jelly === b1.jelly - 1 && b2.coins === b1.coins + price;
+    // ซื้อคืน 1 ชิ้น
+    const tabRect = (await d2(page)).tabs.buyback.box;
+    await press(tabRect);
+    const bb = await waitFor("รายการซื้อคืน", async () => {
+      const r = await d2(page);
+      return r?.tab === "buyback" && r.cards.length > 0 ? r : undefined;
+    }, 3_000);
+    await press(bb.cards[0].box);
+    const line = (await d2(page)).cart[0];
+    if (line && line.qty > 1) await press(line.buttons.min.box);
+    const bbPrice = Number(String(bb.cards[0].price).replace(/[^\d]/g, ""));
+    await page.shot("08c-buyback");
+    const n1 = ((await page.town("shopLog")) ?? []).length;
+    await press((await d2(page)).confirm.box);
+    const rb = await waitFor("ผลซื้อคืน", async () => ((await page.town("shopLog")) ?? []).slice(n1).find((e) => e.kind === "buyback"), 8_000);
+    await sleep(400);
+    const b3 = await bagOf(page);
+    const buybackOk = rb.ok && b3.jelly === b2.jelly + 1 && b3.coins === b2.coins - bbPrice;
+    await page.shot("08c-bought-back");
+    // ปลดล็อก
+    const u0 = await d2(page);
+    await press(u0.lockButton.box);
+    p = await at(target.stackId);
+    await page.click(p.x, p.y);
+    const unlocked2 = await waitFor("ปลดล็อก", async () => {
+      const r = await d2(page);
+      const s = r?.bag.find((x) => x.stackId === target.stackId);
+      return s && !s.locked && r.lockPending.length === 0 ? r : undefined;
+    }, 8_000).then(() => true, () => false);
+    await press((await d2(page)).lockButton.box);
+    await page.key("Escape");
+    await sleep(300);
+    const closed = !(await d2(page))?.open;
+    const diff = sentDiff(sent0, await sentByType(page));
+    const pass = lockMode && card?.state === "locked" && notIn && saved === JSON.stringify({ categories: ["material"], keep: 1 }) && autoOk && multiOk && resendOk && buybackOk && unlocked2 && closed;
+    record(
+      "8c",
+      NAME,
+      pass,
+      `ล็อก ${target.stackId.slice(-8)} (${target.qty}) โหมดล็อก ${lockMode} การ์ด ${card?.state} คลิกขวาไม่เข้าตะกร้า ${notIn} · เงื่อนไข ${saved} · อัตโนมัติ ${JSON.stringify(auto.cart.map((l) => l.qty))} (ไม่ล็อกรวม ${unlockedTotal}) · ขาย ${JSON.stringify(res)} ส่ง ${JSON.stringify(sends)} → เงิน ${b1.coins} เจล ${b1.jelly} · รหัสเดิม ${JSON.stringify(same.map((e) => ({ ok: e.ok, dup: e.duplicate })))} → เจล ${b2.jelly} · ซื้อคืน ${JSON.stringify(rb)} ราคา ${bbPrice} → เงิน ${b3.coins} เจล ${b3.jelly} · ปลดล็อก ${unlocked2} · Esc ปิด ${closed} · ส่งออก ${diff.join(", ")}`,
+    );
+  } catch (err) {
+    await page.shot("08c-fail");
+    record("8c", NAME, false, err.message);
   }
 }
 
@@ -731,89 +1101,6 @@ async function stepSettings(page) {
   } catch (err) {
     await page.shot("01s-fail");
     record("1s", NAME, false, err.message);
-  }
-}
-
-async function stepSell(page) {
-  const NAME = "ขายที่ร้านรับซื้อ (town-buyer): เดินไป กด E เปิดร้าน · ขาย 1 (เมาส์จริง) เงินขึ้นตามราคา ของลด 1 · ส่งรหัสเดิมซ้ำ (ระหว่างรอและหลังได้ผล) ไม่ขายซ้ำ · ขายทั้งหมด · แชทขึ้น · Esc ปิด";
-  const buyer = npcsOnMap("town-01").find((n) => n.id === "town-buyer");
-  if (!buyer) return skip("8s", NAME, "ภาษากลางและเซิร์ฟเวอร์ของสาขานี้ยังไม่มีร้าน town-buyer (รองานลูกทีม ข รวมเข้ามา)");
-  if (ART === "0") return skip("8s", NAME, "ตัววาดชั่วคราว (--art 0) ไม่มีหน้าต่างร้าน");
-  try {
-    const start = await bagOf(page);
-    if (start.jelly < 3) throw new Error(`ต้องมีเจลสไลม์อย่างน้อย 3 ชิ้น (มี ${start.jelly}) · รันเซิร์ฟเวอร์ทดสอบด้วย --give ${ITEM.slimeJelly}:6`);
-    const reached = await walkTo(page, "town-01", snap("town-01", { x: buyer.x, y: buyer.y + 80 }), 24, 60_000);
-    await sleep(300);
-    const inRange = await page.town("inRange");
-    const sent0 = await sentByType(page);
-    await page.key("KeyE");
-    const shop0 = await waitFor("ร้านเปิด", async () => {
-      const r = await hudRead(page, "shop()");
-      return r?.open && r.rows.length > 0 ? r : undefined;
-    }, 8_000);
-    const row0 = shop0.rows.find((r) => r.item === ITEM.slimeJelly);
-    const price = row0?.price;
-    await sleep(200);
-    await page.shot("08s-shop");
-    const sellBtn = (kind) =>
-      page.eval(`(() => { const b = document.querySelector('.hwin-shop .hwin-row[data-item="${ITEM.slimeJelly}"] [data-sell="${kind}"]'); if (!b) return null; const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, disabled: b.disabled }; })()`);
-    const lastResult = async (n) => {
-      const l = (await page.town("sellLog")) ?? [];
-      return l.length >= n ? l[n - 1] : undefined;
-    };
-    const log0 = ((await page.town("sellLog")) ?? []).length;
-    // ขาย 1 ด้วยเมาส์จริง
-    const one = await sellBtn("1");
-    await page.click(one.x, one.y);
-    const r1 = await waitFor("ผลขาย 1 ชิ้น", () => lastResult(log0 + 1), 8_000);
-    await sleep(250);
-    const b1 = await bagOf(page);
-    // ส่งซ้ำรหัสเดิม 2 ครั้งติดกันระหว่างรอผล แล้วอีกครั้งหลังได้ผลแล้ว
-    const id = `e2e-sell-${RUN}-${W}`;
-    await page.eval(`__upclass.town.sell(${JSON.stringify(ITEM.slimeJelly)}, 1, ${JSON.stringify(id)})`);
-    await page.eval(`__upclass.town.sell(${JSON.stringify(ITEM.slimeJelly)}, 1, ${JSON.stringify(id)})`);
-    const byId = async () => ((await page.town("sellLog")) ?? []).filter((e) => e.requestId === id);
-    await waitFor("ผลของรหัสเดิม 2 ครั้ง", async () => ((await byId()).length >= 2 ? true : undefined), 8_000);
-    await sleep(300);
-    const b2 = await bagOf(page);
-    await page.eval(`__upclass.town.sell(${JSON.stringify(ITEM.slimeJelly)}, 1, ${JSON.stringify(id)})`);
-    await waitFor("ผลของรหัสเดิมครั้งที่ 3", async () => ((await byId()).length >= 3 ? true : undefined), 8_000);
-    await sleep(300);
-    const b3 = await bagOf(page);
-    const same = await byId();
-    // ขายทั้งหมดด้วยเมาส์จริง
-    const nBefore = ((await page.town("sellLog")) ?? []).length;
-    const all = await sellBtn("all");
-    await page.click(all.x, all.y);
-    const r4 = await waitFor("ผลขายทั้งหมด", () => lastResult(nBefore + 1), 8_000);
-    await sleep(300);
-    const b4 = await bagOf(page);
-    const shop4 = await hudRead(page, "shop()");
-    const chat = await hudRead(page, "chat()");
-    await page.shot("08s-sold");
-    await page.key("Escape");
-    await sleep(250);
-    const closed = !(await hudRead(page, "shop()"))?.open && !(await page.town("shopOpen"));
-    const diff = sentDiff(sent0, await sentByType(page));
-    const sells = diff.find((d) => d.startsWith("sell "));
-    const fresh = same.filter((e) => !e.duplicate);
-    const pass =
-      reached &&
-      price > 0 &&
-      r1.ok && r1.coinsGained === price && b1.coins === start.coins + price && b1.jelly === start.jelly - 1 &&
-      fresh.length === 1 && fresh[0].ok && b2.jelly === b1.jelly - 1 && b2.coins === b1.coins + price &&
-      b3.jelly === b2.jelly && b3.coins === b2.coins &&
-      r4.ok && b4.jelly === 0 && b4.coins === b2.coins + price * b2.jelly &&
-      chat?.lines.some((l) => l.includes("ขาย")) && closed && sells === "sell +5";
-    record(
-      "8s",
-      NAME,
-      pass,
-      `เดินถึง ${reached} ในระยะ ${inRange} · ราคา ${price} · เริ่ม เงิน ${start.coins} เจล ${start.jelly} · ขาย 1: ${JSON.stringify(r1)} → เงิน ${b1.coins} เจล ${b1.jelly} · รหัสเดิม 3 ครั้ง: ${JSON.stringify(same.map((e) => ({ ok: e.ok, gained: e.coinsGained, dup: e.duplicate })))} → หลัง 2 ครั้ง เงิน ${b2.coins} เจล ${b2.jelly} · หลังครั้งที่ 3 เงิน ${b3.coins} เจล ${b3.jelly} · ขายทั้งหมด ${JSON.stringify(r4)} → เงิน ${b4.coins} เจล ${b4.jelly} · แถวร้าน ${JSON.stringify(shop4?.rows)} · แชท ${JSON.stringify(chat?.lines)} · Esc ปิด ${closed} · ส่งออก ${diff.join(", ")}`,
-    );
-  } catch (err) {
-    await page.shot("08s-fail");
-    record("8s", NAME, false, err.message);
   }
 }
 
@@ -933,7 +1220,12 @@ async function main() {
       const rb = await redirects(b);
       const hudA = await a.eval(HUD_JS);
       // คนประกอบฉาก v69 (manifest.actors 45 ตำแหน่ง) วาดเป็นฉาก · ตัววาดชั่วคราวไม่มีภาพ
-      const artA = await a.eval("globalThis.__upclassMapArt?.() ?? null");
+      // ภาพคนประกอบฉากโหลดหลังเข้าแมพ (เครื่องช้า/แคชเย็นเกิน 800 ms ได้): รอได้ถึง 10 วินาทีก่อนตัดสิน
+      let artA = await a.eval("globalThis.__upclassMapArt?.() ?? null");
+      for (let i = 0; ART !== "0" && artA?.actors !== 45 && i < 40; i++) {
+        await sleep(250);
+        artA = await a.eval("globalThis.__upclassMapArt?.() ?? null");
+      }
       // ผู้เล่นใหม่เดินเข้าประตูเอง ไม่มีการพาไปห้องอื่น · แบบเดิมเซิร์ฟเวอร์พาเข้าเมืองด้วย 4310 wrong-map
       const viaRedirect = NEW_PLAYER
         ? (log) => log.length === 0
@@ -1247,8 +1539,9 @@ async function main() {
       record("6b", "แผนที่ใหญ่ในเมือง (M เปิด Esc ปิด)", false, err.message);
     }
 
-    // 8s (r8): ขายของที่ร้านรับซื้อ (ข้ามถ้าสาขานี้ยังไม่มีร้าน)
+    // 8s (r8 · รอบ 11 ร้าน D2): ขายของที่ร้านรับซื้อ (ข้ามถ้าสาขานี้ยังไม่มีร้าน) · 8c ตะกร้า ล็อก ซื้อคืน (ข้ามถ้าเซิร์ฟเวอร์ยังไม่รองรับ)
     await stepSell(a);
+    await stepCart(a);
 
     // 7. ย้ายแมพไปกลับหลายรอบผ่านประตูเมือง ↔ ประตูทุ่ง
     const tCount = async (p) => (await p.town("transferLog"))?.length ?? 0;

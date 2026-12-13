@@ -55,7 +55,8 @@ import { isTownMap, nearestInteractable, newlyCompleted, npcAt, questLines, town
 import { QuestBoard, TalkDialog, TransferScreen } from "../ui/town-panels.ts";
 import { dropClaim } from "../logic/world-rules.ts";
 import type { FieldStateLike, GameLink } from "../net/link.ts";
-import { readShop, sellInventory, type SellResult, type ShopOffer } from "../net/shop-protocol.ts";
+import { readShop, sellInventory, type SellResult, type ShopInfo } from "../net/shop-protocol.ts";
+import { ShopRequests } from "../logic/shop-requests.ts";
 import { formatCount } from "../art/hud/hud-math.ts";
 import { WorldMap, type WorldMapDot } from "../ui/world-map.ts";
 import { CameraZoom } from "./camera-zoom.ts";
@@ -276,7 +277,9 @@ export class FieldScene extends Phaser.Scene {
   private trackerLines: TrackerLine[] = [];
   private readonly pendingInteracts = new PendingRequests<{ npcId: string }>();
   /** (r8) ร้านรับซื้อที่เปิดอยู่ และคำขอขายที่รอผล (ส่งซ้ำด้วยรหัสเดิมหลังต่อใหม่ เซิร์ฟเวอร์ไม่ขายซ้ำ) */
-  private shop: { npcId: string; title: string; offers: ShopOffer[] } | undefined;
+  private shop: (ShopInfo & { title: string }) | undefined;
+  /** (รอบ 11 ร้าน D2) ขายทั้งตะกร้า ซื้อคืน และล็อกของ ที่รอผล (logic/shop-requests.ts) */
+  private readonly shopReq = this.makeShopRequests();
   private readonly pendingSells = new PendingRequests<{ npcId: string; itemTypeId: string; qty: number }>();
   /** รหัสขายที่ได้ผลแล้ว: ผลซ้ำของรหัสเดิม (ส่งซ้ำหลังจบไปแล้ว) อัปเดตกระเป๋าตามเซิร์ฟเวอร์เงียบ ๆ ไม่บอกว่าขายอีกครั้ง */
   private readonly sellsDone = new SeenOnce(256);
@@ -318,6 +321,7 @@ export class FieldScene extends Phaser.Scene {
     this.transferScreen = new TransferScreen(host);
     this.hud.onTrackerOpen?.(() => this.openQuestList());
     this.hud.onMenu?.((id) => this.onHudMenu(id));
+    this.wireShopActions();
     this.applyMap(FIRST_MAP.id);
     if (this.flags.showFps) this.fpsBox = new FpsBox(host);
 
@@ -353,6 +357,9 @@ export class FieldScene extends Phaser.Scene {
       l.on("quest", (e) => this.onQuest(e)),
       l.on("transfer", (e) => this.onTransfer(e)),
       l.on("sellResult", (e) => this.onSellResult(e)),
+      l.on("sellCartResult", (e) => this.shopReq.onSellCart(e)),
+      l.on("buybackResult", (e) => this.shopReq.onBuyback(e)),
+      l.on("lockResult", (e) => this.shopReq.onLock(e)),
     );
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.unsubscribe.splice(0).forEach((u) => u());
@@ -453,6 +460,7 @@ export class FieldScene extends Phaser.Scene {
     const help = this.town ? TH.helpTown : TH.help;
     this.hud.setHelp(this.link.isFake ? `${help}\n${TH.helpFake}` : help);
     this.hud.setCombatAvailable?.(!this.town);
+    this.hud.setLockAvailable?.(this.lockAvailable());
   }
 
   /** เก็บเวลาเฟรม และอัปเดตกล่อง ?fps=1 ทุกครึ่งวินาที */
@@ -763,7 +771,7 @@ export class FieldScene extends Phaser.Scene {
     if (!this.pendingInteracts.take(e.requestId)) return;
     this.interactLog.push({ at: performance.now(), requestId: e.requestId, npcId: e.targetId, ok: true, kind: e.kind });
     const shop = readShop(e);
-    if (shop) return this.openShop(shop.npcId, shop.offers);
+    if (shop) return this.openShop(shop);
     if (e.kind === "board") {
       this.talk?.close();
       this.board?.open(this.trackerLines, "board");
@@ -933,8 +941,10 @@ export class FieldScene extends Phaser.Scene {
     if (this.pendingInteracts.expire(now, TUNING.pendingTimeoutMs).length > 0) this.hud.notice(TH.requestTimeout, "warn");
     if (this.pendingSells.expire(now, TUNING.pendingTimeoutMs).length > 0) {
       this.hud.notice(TH.requestTimeout, "warn");
+      this.hud.shopOutcome?.({ kind: "sell", ok: false });
       this.refreshShop();
     }
+    this.shopReq.expire(now, TUNING.pendingTimeoutMs);
   }
 
   // ---------- ข้อความจากเซิร์ฟเวอร์ ----------
@@ -1093,7 +1103,9 @@ export class FieldScene extends Phaser.Scene {
       this.hud.notice(e.reason === "too-far" ? TH.town.tooFar : rejectText(e.reason), "warn");
       return;
     }
+    if (this.shopReq.onRejected(e.requestId, e.reason)) return;
     if (e.requestId && this.pendingSells.take(e.requestId)) {
+      this.hud.shopOutcome?.({ kind: "sell", ok: false });
       this.refreshShop();
       if (!QUIET_REJECTS.has(e.reason)) this.hud.notice(e.reason === "too-far" ? TH.town.tooFar : rejectText(e.reason), "warn");
       return;
@@ -1131,6 +1143,7 @@ export class FieldScene extends Phaser.Scene {
     for (const { requestId, data } of this.pendingSells.resendAll(performance.now())) {
       this.link.sendSell?.({ requestId, ...data });
     }
+    this.shopReq.resend();
   }
 
   /** ได้ห้องใหม่: ล้างภาพทั้งหมด แล้วให้เฟรมถัดไปสร้างใหม่จากสถานะใหม่ */
@@ -1278,7 +1291,7 @@ export class FieldScene extends Phaser.Scene {
     let coins = 0;
     for (const s of this.bag.values()) if (s.itemTypeId === ITEM.coin) coins += s.qty;
     this.hud.setWallet?.(coins);
-    const lines = [...this.bag.values()].map((s) => ({ stackId: s.stackId, name: itemName(s.itemTypeId), qty: s.qty, itemTypeId: s.itemTypeId }));
+    const lines = [...this.bag.values()].map((s) => ({ stackId: s.stackId, name: itemName(s.itemTypeId), qty: s.qty, itemTypeId: s.itemTypeId, ...(s.locked ? { locked: true } : {}) }));
     lines.sort((a, b) => a.name.localeCompare(b.name, "th"));
     this.hud.setBag(lines);
   }
@@ -1655,11 +1668,12 @@ export class FieldScene extends Phaser.Scene {
     }
   }
 
-  /** เปิดร้าน (เซิร์ฟเวอร์ยืนยันแล้วว่าเราอยู่ในระยะ) · แถวสร้างจากราคาที่ร้านบอกกับของในกระเป๋า */
-  private openShop(npcId: string, offers: ShopOffer[]): void {
+  /** เปิดร้าน (เซิร์ฟเวอร์ยืนยันแล้วว่าเราอยู่ในระยะ) · ราคา สินค้า และรายการซื้อคืนมาจากเซิร์ฟเวอร์ (S2C.interaction) */
+  private openShop(info: ShopInfo): void {
+    const npcId = info.npcId;
     this.talk?.close();
     this.board?.close();
-    this.shop = { npcId, title: NPC_BY_ID.get(npcId)?.name ?? TH.r8.shopTitle, offers };
+    this.shop = { ...info, title: NPC_BY_ID.get(npcId)?.name ?? TH.r8.shopTitle };
     this.hud.openShop?.(
       this.shopView(),
       (itemTypeId, qty) => this.requestSell(itemTypeId, qty),
@@ -1678,7 +1692,8 @@ export class FieldScene extends Phaser.Scene {
 
   private shopView() {
     const s = this.shop!;
-    return { npcId: s.npcId, title: s.title, offers: s.offers, pending: this.pendingSells.find(() => true) !== undefined };
+    const pending = this.pendingSells.find(() => true) !== undefined || this.shopReq.cartPending;
+    return { npcId: s.npcId, title: s.title, npcName: s.title, offers: s.offers, stock: s.stock, buyback: s.buyback, cart: s.cart, pending };
   }
 
   private refreshShop(): void {
@@ -1718,8 +1733,10 @@ export class FieldScene extends Phaser.Scene {
     if (!pending) return;
     const stacks = sellInventory(r);
     if (stacks) this.onInventory({ stacks });
+    if (Array.isArray(r.buyback) && this.shop?.npcId === pending.npcId) this.shop.buyback = r.buyback;
     this.refreshShop();
     if (!fresh) return;
+    this.hud.shopOutcome?.({ kind: "sell", ok: r.ok });
     if (!r.ok) {
       this.hud.notice((r.reason && TH.r8.sellReasons[r.reason]) || TH.r8.sellFail, "warn");
       return;
@@ -1727,6 +1744,51 @@ export class FieldScene extends Phaser.Scene {
     const name = itemName(r.itemTypeId);
     this.hud.notice(TH.r8.sold(name, r.qty, formatCount(r.coinsGained)), "good");
     this.hud.addChat?.({ kind: "trade", text: TH.r8.chatSold(name, r.qty, formatCount(r.coinsGained)) });
+  }
+
+  // ---------- ร้าน D2 (ลูกทีม ค รอบ 11) ----------
+
+  /** สร้างตอนประกาศฟิลด์ (ก่อน constructor ตั้ง link) จึงอ่าน link ผ่าน getter */
+  private makeShopRequests(): ShopRequests {
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
+    const scene = this;
+    return new ShopRequests({
+      get link() {
+        return scene.link;
+      },
+      newRequestId: () => this.newRequestId(),
+      now: () => performance.now(),
+      shop: () => (this.shop ? { npcId: this.shop.npcId, cart: this.shop.cart } : undefined),
+      lockAvailable: () => this.lockAvailable(),
+      applyInventory: (stacks) => this.onInventory({ stacks }),
+      applyBuyback: (npcId, entries) => {
+        if (this.shop?.npcId === npcId) this.shop.buyback = entries;
+      },
+      refreshShop: () => this.refreshShop(),
+      notice: (text, tone) => this.hud.notice(text, tone),
+      chat: (line) => this.hud.addChat?.(line),
+      outcome: (o) => this.hud.shopOutcome?.(o),
+      nameOf: (id) => itemName(id),
+    });
+  }
+
+  /** ล็อกของได้เฉพาะในเมืองรอบนี้ (หัวหน้ากำหนด) · ทุ่งแสดงว่าใช้ไม่ได้แทนการส่ง */
+  private lockAvailable(): boolean {
+    return this.town && typeof this.link.sendLockItem === "function";
+  }
+
+  /** ปุ่มยืนยันในหน้าต่าง D2 → คำขอ 1 ครั้ง · เซิร์ฟเวอร์ที่ยังไม่รองรับตะกร้า: ขายแบบเดิมได้ครั้งละ 1 บรรทัด */
+  private wireShopActions(): void {
+    this.hud.setShopActions?.({
+      sellCart: (lines) => {
+        if (this.shop?.cart) return this.shopReq.sellCart(lines);
+        const one = lines.length === 1 ? lines[0] : undefined;
+        const stack = one ? this.bag.get(one.stackId) : undefined;
+        return one && stack ? this.requestSell(stack.itemTypeId, one.qty) : false;
+      },
+      buyback: (lines) => this.shopReq.buyback(lines),
+      lock: (stackId, locked) => this.shopReq.lock(stackId, locked),
+    });
   }
 
   private exposeDebug(): void {
@@ -1800,6 +1862,13 @@ export class FieldScene extends Phaser.Scene {
         shopOpen: () => this.shop?.npcId,
         /** ขายด้วยรหัสที่กำหนด (ทดสอบส่งซ้ำ: รหัสเดิม 2 ครั้งต้องขายครั้งเดียว) */
         sell: (itemTypeId: string, qty: number, requestId?: string) => this.requestSell(itemTypeId, qty, requestId),
+        /** (รอบ 11 ร้าน D2) ส่งตะกร้า/ซื้อคืนด้วยรหัสที่กำหนด (ทดสอบส่งซ้ำ) และอ่านผล/คำขอที่ส่งไป */
+        sellCart: (lines: { stackId: string; qty: number }[], requestId?: string) => this.shopReq.sellCart(lines, requestId),
+        buyback: (lines: { entryId: string; qty: number }[], requestId?: string) => this.shopReq.buyback(lines, requestId),
+        shopLog: () => this.shopReq.log,
+        shopSent: () => this.shopReq.sent,
+        shopInfo: () => (this.shop ? { npcId: this.shop.npcId, cart: this.shop.cart, stock: this.shop.stock, buyback: this.shop.buyback } : undefined),
+        bagStacks: () => [...this.bag.values()].map((st) => ({ ...st })),
         transferLog: () => this.transferLog,
         transferScreen: () => this.transferScreen?.read(),
         /** จุดบนจอ (เทียบมุมซ้ายบนของผืนเกม) ของ NPC ไว้ให้สคริปต์คลิกเมาส์จริง */
