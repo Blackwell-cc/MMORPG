@@ -2,7 +2,20 @@
 // เจ้าของ 13 ธ.ค.: มอนไม่ดรอปเงิน ผู้เล่นได้เงินจากการขายของดรอปให้ร้านรับซื้อ (และตลาดกลางในอนาคต)
 // เซิร์ฟเวอร์เป็นคนคิดเงินจากตารางนี้เสมอ เครื่องผู้เล่นส่งแค่ "ขายอะไร กี่ชิ้น"
 
+import { EQUIPMENT_ITEM_IDS } from "./equipment.ts";
 import { ITEM } from "./items.ts";
+
+/**
+ * (อุปกรณ์ ขั้น B · 14 ธ.ค.) ราคาซื้ออุปกรณ์ที่ช่างตีเหล็ก (เหรียญ) · **ค่าทดลอง ยังไม่อนุมัติ** (Claude ตั้งเอง เจ้าของให้ตั้งชื่อ ราคา เลเวลเอง)
+ * ราคารับซื้อ = ครึ่งราคาปัดลง (คิดจากตารางนี้ที่เดียว)
+ */
+const EQUIPMENT_BUY_PRICES: Readonly<Record<string, number>> = {
+  [ITEM.travelerSword]: 60, [ITEM.travelerShield]: 50, [ITEM.travelerOutfit]: 55, [ITEM.travelerPants]: 40,
+  [ITEM.trackerSword]: 150, [ITEM.trackerShield]: 125, [ITEM.trackerOutfit]: 140, [ITEM.trackerPants]: 100,
+  [ITEM.azureWolfSword]: 350, [ITEM.azureWolfShield]: 300, [ITEM.azureWolfOutfit]: 330, [ITEM.azureWolfPants]: 240,
+  [ITEM.moonAlphaSword]: 800, [ITEM.moonAlphaShield]: 680, [ITEM.moonAlphaOutfit]: 750, [ITEM.moonAlphaPants]: 550,
+  [ITEM.leatherCap]: 35,
+};
 
 /**
  * ราคาที่ร้านรับซื้อต่อชิ้น (เหรียญ) · ชนิดที่ไม่อยู่ในตารางขายไม่ได้ (รวมเหรียญเอง)
@@ -15,6 +28,8 @@ export const SELL_PRICES: Readonly<Record<string, number>> = {
   [ITEM.hpPotionS]: 6,
   [ITEM.hpPotionM]: 15,
   [ITEM.hpPotionL]: 37,
+  // (อุปกรณ์ ขั้น B · 14 ธ.ค.) ครึ่งราคาซื้อปัดลง · ค่าทดลอง ยังไม่อนุมัติ
+  ...Object.fromEntries(Object.entries(EQUIPMENT_BUY_PRICES).map(([id, price]) => [id, Math.floor(price / 2)])),
 };
 
 /**
@@ -24,6 +39,8 @@ export const SELL_PRICES: Readonly<Record<string, number>> = {
 export const SHOP_BUYS: Readonly<Record<string, "all" | readonly string[]>> = {
   "town-buyer": "all",
   "potion-seller": [ITEM.hpPotionS, ITEM.hpPotionM, ITEM.hpPotionL],
+  // (อุปกรณ์ ขั้น B) ช่างตีเหล็กรับซื้อเฉพาะอุปกรณ์ 17 ชิ้น
+  smith: EQUIPMENT_ITEM_IDS,
 };
 
 // ---------- (รอบ 10 ร้าน D2) ตะกร้า ซื้อคืน สินค้า ----------
@@ -66,6 +83,8 @@ export const SHOP_STOCK: Readonly<Record<string, readonly ShopStockLine[]>> = {
     { itemTypeId: ITEM.hpPotionM, price: 30 },
     { itemTypeId: ITEM.hpPotionL, price: 75 },
   ],
+  // (อุปกรณ์ ขั้น B · 14 ธ.ค.) ช่างตีเหล็กขายอุปกรณ์ 17 ชิ้น · **ราคาทดลอง ยังไม่อนุมัติ** · ซื้อที่นี่ที่เดียว (มอนไม่ดรอป)
+  smith: EQUIPMENT_ITEM_IDS.map((itemTypeId) => ({ itemTypeId, price: EQUIPMENT_BUY_PRICES[itemTypeId]! })),
 };
 
 /**

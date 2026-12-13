@@ -83,6 +83,8 @@ export const NPCS: readonly NpcDef[] = [
   { id: "town-buyer", name: "ร้านรับซื้อ", mapId: TOWN_MAP_ID, ...merchantNear("market"), role: "talk", lines: [], shop: true },
   // (ร้านยารอบ 2 · เจ้าของเลือก 14 ธ.ค.) แม่ค้าน้ำยาที่มีป้ายในฉาก v69 เป็นร้านขายยา HP · ไม่มีบทพูด คุยแล้วเปิดร้านเลย
   { id: "potion-seller", name: "แม่ค้าน้ำยา", mapId: TOWN_MAP_ID, ...talkMarker("potion-seller"), role: "talk", lines: [], shop: true },
+  // (อุปกรณ์ ขั้น B · 14 ธ.ค.) ช่างตีเหล็กที่มีป้ายในฉาก v69 เป็นร้านขายอุปกรณ์ · ไม่มีบทพูด คุยแล้วเปิดร้านเลย
+  { id: "smith", name: "ช่างตีเหล็ก", mapId: TOWN_MAP_ID, ...talkMarker("smith"), role: "talk", lines: [], shop: true },
 ];
 
 export const NPC_BY_ID: ReadonlyMap<string, NpcDef> = new Map(NPCS.map((n) => [n.id, n]));
