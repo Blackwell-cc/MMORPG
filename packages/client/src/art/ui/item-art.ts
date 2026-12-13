@@ -3,6 +3,7 @@
 // เลือกภาพด้วยรหัสไอเทมจริงเท่านั้น: เยลลี่มีภาพ · เหรียญใช้ภาพเหรียญเดิมของ HUD · รหัสอื่นได้ภาพสำรองกลาง ๆ (ไม่ใช่เยลลี่)
 // ภาพอุปกรณ์ หมวก แหวน ยา ใน V93 ยังไม่ผูก: ไม่มีรหัสไอเทมในเกม (handoff ให้รอข้อมูลเกม)
 
+import { EQUIPMENT_ITEM_IDS } from "@upclass/shared/data/equipment.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
 
 export const ITEM_ART = `${import.meta.env?.BASE_URL ?? "/"}art/v93/items/`;
@@ -22,6 +23,27 @@ export const ITEM_ART_FILES: Readonly<Record<string, ItemArt>> = {
   [ITEM.slimeJelly]: { world: "png/jelly.png", ui48: "ui/jelly-48@2x.png", ui64: "ui/jelly-64@2x.png", content: 208 / 256 },
 };
 
+/**
+ * (หัวหน้าเพิ่ม 13 ธ.ค. ร้านยา) ภาพที่อนุมัติแล้วแต่ manifest ของ Codex ยังไม่ผูกรหัสไอเทม (ไม่มีภาพ UI 48/64)
+ * คัดมือไว้นอกโฟลเดอร์ของ sync-visual-v93 (เครื่องมือนั้นลบโฟลเดอร์ตัวเองทุกครั้ง) · ไบต์ตรง art/final/items-v93/png/hp-s.png (test/potion.test.ts)
+ * ย้ายเข้า ITEM_ART_FILES เมื่อ Codex เพิ่ม itemTypeIds["potion.hp-s"] และภาพ UI
+ * (ร้านยารอบ 2 · 14 ธ.ค.) เพิ่ม hp-m hp-l แบบเดียวกัน (ไบต์ตรง art/final/items-v93/png/hp-m.png hp-l.png)
+ */
+/** (อุปกรณ์ ขั้น B) ชื่อไฟล์ภาพใน art/final/items-v93/png ของรหัสอุปกรณ์ · weapon.traveler-sword → traveler-sword · หมวกหนังใน manifest ชื่อ cap */
+export function equipmentIconFile(itemTypeId: string): string {
+  return itemTypeId === ITEM.leatherCap ? "cap" : itemTypeId.slice(itemTypeId.indexOf(".") + 1);
+}
+
+export const EXTRA_ITEM_ICONS: Readonly<Record<string, string>> = {
+  [ITEM.hpPotionS]: `${import.meta.env?.BASE_URL ?? "/"}art/v93-extra/hp-s.png`,
+  [ITEM.hpPotionM]: `${import.meta.env?.BASE_URL ?? "/"}art/v93-extra/hp-m.png`,
+  [ITEM.hpPotionL]: `${import.meta.env?.BASE_URL ?? "/"}art/v93-extra/hp-l.png`,
+  // (อุปกรณ์ ขั้น B · 14 ธ.ค.) ไอคอนอุปกรณ์ 17 ชิ้น ไบต์ตรง art/final/items-v93/png/<id>.png (test/equipment-icons.test.ts)
+  ...Object.fromEntries(
+    EQUIPMENT_ITEM_IDS.map((type) => [type, `${import.meta.env?.BASE_URL ?? "/"}art/v93-extra/${equipmentIconFile(type)}.png`]),
+  ),
+};
+
 export type ItemIconPick = { kind: "art"; url: string } | { kind: "coin" } | { kind: "fallback" };
 
 /**
@@ -31,7 +53,10 @@ export type ItemIconPick = { kind: "art"; url: string } | { kind: "coin" } | { k
 export function pickItemIcon(itemTypeId: string | undefined, size: number, prefer?: 48 | 64): ItemIconPick {
   if (itemTypeId === ITEM.coin) return { kind: "coin" };
   const art = itemTypeId ? ITEM_ART_FILES[itemTypeId] : undefined;
-  if (!art) return { kind: "fallback" };
+  if (!art) {
+    const extra = itemTypeId && Object.hasOwn(EXTRA_ITEM_ICONS, itemTypeId) ? EXTRA_ITEM_ICONS[itemTypeId] : undefined;
+    return extra ? { kind: "art", url: extra } : { kind: "fallback" };
+  }
   const big = prefer === 64 || (prefer !== 48 && size >= 56);
   return { kind: "art", url: ITEM_ART + (big ? art.ui64 : art.ui48) };
 }

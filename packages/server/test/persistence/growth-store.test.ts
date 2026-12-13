@@ -195,7 +195,7 @@ test("ไฟล์บันทึกรุ่น 4 อัปเดตเป็�
   const raw = new DatabaseSync(saves.file, { readOnly: true });
   try {
     assert.equal((raw.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, SCHEMA_VERSION);
-    assert.equal(SCHEMA_VERSION, 5);
+    assert.ok(SCHEMA_VERSION >= 5, "อัปเดตถึงรุ่นล่าสุด (รุ่น 5 เพิ่มระบบเติบโต · รุ่นถัดไปเป็นของร้านยาและอุปกรณ์)");
     // ค่าที่ผิดกติกาเขียนไม่ได้ (CHECK ในตาราง)
   } finally {
     raw.close();

@@ -39,6 +39,16 @@ export const C2S = {
   sellCart: "sellCart",
   /** (ลูกทีม ข เพิ่ม 13 ธ.ค. รอบ 10 ร้าน D2) ซื้อคืนของที่เพิ่งขาย (หลายรายการครั้งเดียว) · คำตอบ S2C.buybackResult · ดู BuybackMessage */
   buyback: "buyback",
+  /** (หัวหน้าเพิ่ม 13 ธ.ค. ร้านยา) ซื้อสินค้าจาก SHOP_STOCK · คำตอบ S2C.buyResult · ดู BuyMessage */
+  buy: "buy",
+  /** (หัวหน้าเพิ่ม 13 ธ.ค. ร้านยา) ใช้ของ (ยา HP) · ตอนนี้ใช้ได้ในทุ่งเท่านั้น · คำตอบ S2C.useItemResult · ดู UseItemMessage */
+  useItem: "useItem",
+  /** (หัวหน้าเพิ่ม 14 ธ.ค. ร้านยารอบ 2) ซื้อทั้งตะกร้า (หลายชนิด) ครั้งเดียว ได้ครบหรือไม่ได้เลย · คำตอบ S2C.buyCartResult · ดู BuyCartMessage */
+  buyCart: "buyCart",
+  /** (หัวหน้าเพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) สวมของ 1 ชิ้นจากกระเป๋า · เซิร์ฟเวอร์หาช่องจากชนิดเอง · คำตอบ S2C.equipResult · ดู EquipMessage */
+  equip: "equip",
+  /** (หัวหน้าเพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) ถอดของจากช่อง กลับเข้ากระเป๋า · คำตอบ S2C.equipResult · ดู UnequipMessage */
+  unequip: "unequip",
   /** (ลูกทีม ข เพิ่ม 14 ธ.ค. ระบบเติบโต) ยืนยันแต้มสเตตัสที่จัดไว้ · คำตอบ S2C.allocateStatsResult · ดู AllocateStatsMessage · ใช้ได้ทั้งทุ่งและเมือง */
   allocateStats: "allocateStats",
   /** (ลูกทีม ข เพิ่ม 14 ธ.ค. ระบบเติบโต) ยืนยันแต้มสกิลที่จัดไว้ · คำตอบ S2C.learnSkillsResult · ดู LearnSkillsMessage · ใช้ได้ทั้งทุ่งและเมือง */
@@ -165,6 +175,76 @@ export interface BuybackMessage {
   lines: BuybackLine[];
 }
 
+// ---------- (หัวหน้าเพิ่ม 13 ธ.ค.) ร้านยา: ซื้อและใช้ยา HP ----------
+// ตัวเลข (ราคา ฟื้น คูลดาวน์ เพดานต่อคำขอ กองละ) เป็นค่าทดลอง ยังไม่อนุมัติ: data/shop.ts และ data/consumables.ts
+// requestId เดิมที่สำเร็จแล้ว = ผลเดิม ไม่หักเงิน/ยาซ้ำ แม้ต่อใหม่หรือปิดเปิดเซิร์ฟเวอร์ · ไม่สำเร็จไม่บันทึก แก้เหตุแล้วส่ง requestId เดิมได้
+// ปฏิเสธก่อนตัดสิน (S2C.rejected): bad-request · transferring · shop-unavailable / item-unavailable · save-error
+
+/** ซื้อสินค้าจากร้าน npcId · เซิร์ฟเวอร์ตรวจระยะ ร้าน ราคา (SHOP_STOCK) เงิน และที่ในกระเป๋า แล้วหักเงินกับใส่ของในรายการเดียว */
+export interface BuyMessage {
+  requestId: string;
+  npcId: string;
+  itemTypeId: string;
+  /** จำนวนเต็ม 1 ถึง BUY_MAX_QTY */
+  qty: number;
+}
+
+// ---------- (หัวหน้าเพิ่ม 14 ธ.ค.) ร้านยารอบ 2: ซื้อทั้งตะกร้า ----------
+// ตัวเลข (ราคา เพดานต่อบรรทัด BUY_MAX_QTY) เป็นค่าทดลอง ยังไม่อนุมัติ · กติกากันซ้ำเหมือน BuyMessage และซื้อคืน
+
+/** 1 บรรทัดในตะกร้าซื้อ */
+export interface BuyCartLine {
+  itemTypeId: string;
+  /** จำนวนเต็ม 1 ถึง BUY_MAX_QTY (ต่อบรรทัด) */
+  qty: number;
+}
+
+/**
+ * ซื้อทั้งตะกร้าจากร้าน npcId · ตรวจทุกบรรทัดก่อน: ระยะ ร้าน ชนิดที่ร้านขาย (SHOP_STOCK) จำนวน ชนิดไม่ซ้ำ
+ * แล้วหักเงินรวมกับใส่ของทุกบรรทัดในรายการเดียว (เงินไม่พอหรือกระเป๋าเต็ม = ไม่มีอะไรเปลี่ยน)
+ */
+export interface BuyCartMessage {
+  requestId: string;
+  npcId: string;
+  lines: BuyCartLine[];
+}
+
+// ---------- (หัวหน้าเพิ่ม 14 ธ.ค.) อุปกรณ์ขั้น B: สวมและถอด ----------
+// ช่อง เลเวล ราคาเป็นค่าทดลอง ยังไม่อนุมัติ · ยังไม่มีผลกับการต่อสู้ ไม่มีภาพบนตัว (เห็นแค่ไอคอนในหน้าต่างตัวละคร V88)
+// ของที่สวมออกจากกระเป๋า (คืนช่อง) รหัสกองเดิมตามไปด้วย · ขาย ล็อก ซื้อคืนไม่ได้ · ทุกอาชีพสวมได้ทุกชิ้น
+// กันซ้ำ: requestId ที่สำเร็จแล้วตอบผลเดิม ไม่สวม/ถอดซ้ำ แม้หลังปิดเปิดเซิร์ฟเวอร์ (equip และ unequip ใช้ชุด requestId เดียวกัน)
+
+/** ช่องสวม (ชุดนี้ 5 ช่อง ตรงกับรหัสช่องในหน้าต่างตัวละคร V88 · ช่องประดับยังไม่มีของ) */
+export type EquipSlot = "head" | "right-hand" | "left-hand" | "body" | "legs";
+
+export const EQUIP_SLOTS: readonly EquipSlot[] = ["head", "right-hand", "left-hand", "body", "legs"];
+
+/** ช่องนี้เป็นช่องสวมไหม (ใช้ตรวจข้อความที่ส่งมา) */
+export function isEquipSlot(value: unknown): value is EquipSlot {
+  return typeof value === "string" && (EQUIP_SLOTS as readonly string[]).includes(value);
+}
+
+/**
+ * สวมกอง stackId จากกระเป๋าของตัวเอง · ช่องมาจากชนิดของ (ข้อมูลฝั่งเซิร์ฟเวอร์) ไม่ใช่จากเครื่องผู้เล่น
+ * ช่องมีของอยู่แล้ว = สลับ ของเดิมกลับเข้ากระเป๋า (กระเป๋าไม่มีที่ = bag-full ไม่มีอะไรเปลี่ยน)
+ */
+export interface EquipMessage {
+  requestId: string;
+  stackId: string;
+}
+
+/** ถอดของในช่อง slot กลับเข้ากระเป๋า (รหัสกองเดิม) */
+export interface UnequipMessage {
+  requestId: string;
+  slot: EquipSlot;
+}
+
+/** ใช้ของ 1 ชิ้นจากกระเป๋า (ชนิดที่อยู่ใน CONSUMABLES) · เซิร์ฟเวอร์เลือกกองเอง */
+export interface UseItemMessage {
+  requestId: string;
+  itemTypeId: string;
+}
+
 // ---------- เซิร์ฟเวอร์ → เครื่องผู้เล่น (นอกจากสถานะที่ซิงก์เอง) ----------
 
 export const S2C = {
@@ -188,6 +268,14 @@ export const S2C = {
   sellCartResult: "sellCartResult",
   /** (ลูกทีม ข เพิ่ม 13 ธ.ค. รอบ 10) คำตอบของ C2S.buyback · ดู BuybackResult */
   buybackResult: "buybackResult",
+  /** (หัวหน้าเพิ่ม 13 ธ.ค. ร้านยา) คำตอบของ C2S.buy · ดู BuyResult */
+  buyResult: "buyResult",
+  /** (หัวหน้าเพิ่ม 13 ธ.ค. ร้านยา) คำตอบของ C2S.useItem · ดู UseItemResult */
+  useItemResult: "useItemResult",
+  /** (หัวหน้าเพิ่ม 14 ธ.ค. ร้านยารอบ 2) คำตอบของ C2S.buyCart · ดู BuyCartResult */
+  buyCartResult: "buyCartResult",
+  /** (หัวหน้าเพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) คำตอบของ C2S.equip และ C2S.unequip · ดู EquipResult */
+  equipResult: "equipResult",
   /**
    * (ลูกทีม ข เพิ่ม 14 ธ.ค.) ข้อมูลเติบโตของเราเอง (ส่งถึงเจ้าของตัวละครคนเดียว) · ดู GrowthSnapshot
    * ส่งตอนเข้าห้อง ต่อใหม่ หลังลงแต้มสำเร็จ และเมื่อค่าเปลี่ยน (มานา Job EXP · ทีม ก ขั้น 2)
@@ -278,6 +366,15 @@ export interface PickupResult {
 
 export interface InventorySnapshot {
   stacks: ItemStack[];
+  /** (หัวหน้าเพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) ของที่สวมอยู่ ช่องละไม่เกิน 1 ชิ้น (ไม่อยู่ใน stacks) · ไม่มีช่อง = เซิร์ฟเวอร์รุ่นก่อนหรือยังไม่ส่ง */
+  equipped?: EquippedItem[];
+}
+
+/** (หัวหน้าเพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) ของ 1 ชิ้นที่สวมอยู่ · stackId = รหัสกองเดิมตอนอยู่ในกระเป๋า */
+export interface EquippedItem {
+  slot: EquipSlot;
+  stackId: string;
+  itemTypeId: string;
 }
 
 /** เซิร์ฟเวอร์ปฏิเสธคำขอ เช่นคูลดาวน์ยังไม่หมดหรือเป้าไกลเกิน */
@@ -440,6 +537,97 @@ export interface BuybackResult {
   coinsSpent: number;
   inventory: InventorySnapshot;
   buyback: BuybackEntry[];
+}
+
+/**
+ * (หัวหน้าเพิ่ม 13 ธ.ค. ร้านยา) เหตุที่ซื้อไม่สำเร็จ (ไม่มีอะไรเปลี่ยน)
+ * too-far · not-shop: เหมือน SellFailReason · not-for-sale: ร้านนี้ไม่ขายชนิดนี้ · bad-qty: ไม่ใช่จำนวนเต็ม 1 ถึง BUY_MAX_QTY
+ * not-enough-coins: เงินไม่พอ · bag-full: กระเป๋าไม่มีที่
+ */
+export type BuyFailReason = "too-far" | "not-shop" | "not-for-sale" | "bad-qty" | "not-enough-coins" | "bag-full";
+
+/** (หัวหน้าเพิ่ม 13 ธ.ค. ร้านยา) ผลการซื้อ · inventory = กระเป๋าทั้งใบตอนตอบ (ห้ามหัก coinsSpent เอง) */
+export interface BuyResult {
+  requestId: string;
+  ok: boolean;
+  reason?: BuyFailReason;
+  itemTypeId: string;
+  qty: number;
+  /** เงินที่จ่ายในคำขอนี้ (ไม่สำเร็จ = 0) */
+  coinsSpent: number;
+  inventory: InventorySnapshot;
+}
+
+/**
+ * (หัวหน้าเพิ่ม 14 ธ.ค. ร้านยารอบ 2) เหตุที่ซื้อทั้งตะกร้าไม่สำเร็จ (ไม่มีอะไรเปลี่ยน) · failedItemTypeId บอกบรรทัดที่ติด (ถ้ารู้)
+ * too-far · not-shop · bad-cart · empty-cart · too-many-lines · bad-qty: เหมือนตะกร้าขาย · duplicate-item: ชนิดเดียวกันสองบรรทัด
+ * not-for-sale: ร้านนี้ไม่ขายชนิดนี้ · not-enough-coins: เงินไม่พอทั้งตะกร้า · bag-full: กระเป๋าไม่มีที่
+ */
+export type BuyCartFailReason =
+  | "too-far"
+  | "not-shop"
+  | "bad-cart"
+  | "empty-cart"
+  | "too-many-lines"
+  | "duplicate-item"
+  | "bad-qty"
+  | "not-for-sale"
+  | "not-enough-coins"
+  | "bag-full";
+
+/** 1 บรรทัดที่ซื้อแล้ว · price = ราคาต่อชิ้นตอนซื้อ */
+export interface BoughtLine {
+  itemTypeId: string;
+  qty: number;
+  price: number;
+}
+
+/** (หัวหน้าเพิ่ม 14 ธ.ค. ร้านยารอบ 2) ผลการซื้อทั้งตะกร้า · ไม่สำเร็จ: bought ว่าง coinsSpent 0 · inventory = กระเป๋าทั้งใบตอนตอบ */
+export interface BuyCartResult {
+  requestId: string;
+  ok: boolean;
+  reason?: BuyCartFailReason;
+  failedItemTypeId?: string;
+  bought: BoughtLine[];
+  coinsSpent: number;
+  inventory: InventorySnapshot;
+}
+
+/**
+ * (หัวหน้าเพิ่ม 13 ธ.ค. ร้านยา) เหตุที่ใช้ของไม่สำเร็จ (ไม่มีอะไรเปลี่ยน)
+ * not-usable: ไม่ใช่ของที่กดใช้ได้ · dead: ล้มอยู่ · full-hp: HP เต็มแล้ว · cooldown: ยังไม่พ้นคูลดาวน์ (ดู readyAt) · none-left: ไม่มีของชนิดนี้
+ */
+export type UseItemFailReason = "not-usable" | "dead" | "full-hp" | "cooldown" | "none-left";
+
+/** (หัวหน้าเพิ่ม 13 ธ.ค. ร้านยา) ผลการใช้ของ · HP จริงอ่านจากสถานะผู้เล่นที่ซิงก์ (hpAfter ใช้แสดงเท่านั้น) */
+export interface UseItemResult {
+  requestId: string;
+  ok: boolean;
+  reason?: UseItemFailReason;
+  itemTypeId: string;
+  /** HP ที่ฟื้นจริง (ไม่สำเร็จ = 0 · คำขอซ้ำ = ค่าของครั้งแรก) */
+  healed: number;
+  hpAfter: number;
+  /** ใช้ชนิดนี้ได้อีกเมื่อ (นาฬิกาเซิร์ฟเวอร์) */
+  readyAt: number;
+  /** กระเป๋าทั้งใบตอนตอบ */
+  inventory: InventorySnapshot;
+}
+
+/**
+ * (หัวหน้าเพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) เหตุที่สวม/ถอดไม่สำเร็จ (ไม่มีอะไรเปลี่ยน)
+ * not-found: ไม่มีกองนี้ในกระเป๋าของตัวเอง (รวมรหัสผิดรูป ของคนอื่น ของที่สวมอยู่แล้ว) · not-equippable: ชนิดนี้สวมไม่ได้
+ * level-too-low: เลเวลไม่ถึง · dead: ล้มอยู่ · bag-full: กระเป๋าไม่มีที่ให้ของที่ถอด/สลับออก · slot-empty: ช่องนี้ว่าง (รวมชื่อช่องผิด)
+ */
+export type EquipFailReason = "not-found" | "not-equippable" | "level-too-low" | "dead" | "bag-full" | "slot-empty";
+
+/** (หัวหน้าเพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) ผลการสวม/ถอด · slot = ช่องที่เปลี่ยน (สำเร็จ) · inventory มีทั้งกระเป๋าและ equipped ตอนตอบ */
+export interface EquipResult {
+  requestId: string;
+  ok: boolean;
+  reason?: EquipFailReason;
+  slot?: EquipSlot;
+  inventory: InventorySnapshot;
 }
 
 // ---------- (ลูกทีม ข เพิ่ม 14 ธ.ค.) ระบบเติบโต: มานา Job สเตตัส แต้มสกิล · สัญญาเต็มอยู่ coord/growth-contract.md ----------

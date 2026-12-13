@@ -5,6 +5,8 @@
 //
 // ปิดเซิร์ฟเวอร์ให้เรียก services.save.close() เพื่อปิดไฟล์ให้เรียบร้อย
 import { fileURLToPath } from "node:url";
+import { createEquipmentService, type EquipmentService } from "../items/equipment-service.ts";
+import { createItemService, type ItemService } from "../items/item-service.ts";
 import { createLootService, type LootOptions } from "../loot/loot-service.ts";
 import type { ServerServices } from "../services.ts";
 import { createShopService, type ShopOptions, type ShopService } from "../shop/shop-service.ts";
@@ -32,6 +34,10 @@ export interface DurableServices extends ServerServices {
   world: SaveBackend;
   /** (รอบ 8) ร้านรับซื้อ ไฟล์เดียวกับ save */
   shop: ShopService;
+  /** (ร้านยา) ซื้อและใช้ของ ไฟล์เดียวกับ save */
+  items: ItemService;
+  /** (อุปกรณ์ขั้น B) สวมและถอด ไฟล์เดียวกับ save */
+  equipment: EquipmentService;
   /** (14 ธ.ค.) ระบบเติบโต ไฟล์เดียวกับ save */
   growth: SaveBackend;
 }
@@ -40,5 +46,13 @@ export interface DurableServices extends ServerServices {
 export function createDurableServices(dbFile: string, options: DurableOptions = {}): DurableServices {
   const save = openSqliteBackend(dbFile, options.sqlite);
   const loot = createLootService(save, options.loot);
-  return { save, loot, world: save, shop: createShopService(save, { ...options.shop, bag: options.loot }), growth: save };
+  return {
+    save,
+    loot,
+    world: save,
+    shop: createShopService(save, { ...options.shop, bag: options.loot }),
+    items: createItemService(save, { bag: options.loot }),
+    equipment: createEquipmentService(save, { bag: options.loot }),
+    growth: save,
+  };
 }

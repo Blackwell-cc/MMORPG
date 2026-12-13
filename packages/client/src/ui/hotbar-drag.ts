@@ -1,0 +1,123 @@
+// ร้านยารอบ 2: ลากยาจากกระเป๋าไปวางช่องลัด 3–7 และลากออกจากช่อง · เพิ่มโดยหัวหน้า 14 ธันวาคม 2026 (เจ้าของเลือก)
+// แยกจาก art-hud (ทีม ค) ให้ HUD แก้แค่จุดเชื่อม: HUD บอกว่าช่องไหนอยู่ใต้เมาส์ ที่นี่ทำภาพที่ลากตามเมาส์และตัดสินว่าวางหรือยกเลิก
+// เริ่มลากเมื่อขยับเกิน DRAG_START_PX (คลิกเฉย ๆ ยังเปิดรายละเอียดของ/คำอธิบายช่องเหมือนเดิม) · ภาพไอคอนเดิม (V93) ไม่มีภาพใหม่
+import { pickItemIcon } from "../art/ui/item-art.ts";
+
+const DRAG_START_PX = 6;
+const GHOST_PX = 52;
+
+/** ลากมาจากไหน: กระเป๋า หรือช่องลัดที่มีของอยู่ */
+export type DragSource = { from: "bag"; itemTypeId: string } | { from: "slot"; key: string; itemTypeId: string };
+
+export interface HotbarDragHost {
+  /** ช่องลัดที่รับยา (3–7) ใต้จุดนี้บนจอ · ไม่มี = undefined */
+  slotAt(clientX: number, clientY: number): string | undefined;
+  /** ปล่อยแล้ว: to = ช่องที่วาง (undefined = ปล่อยนอกช่อง) */
+  drop(source: DragSource, to: string | undefined): void;
+}
+
+export class HotbarDrag {
+  private live: { source: DragSource; pointerId: number; x0: number; y0: number; ghost?: HTMLElement } | undefined;
+
+  constructor(
+    private readonly parent: HTMLElement,
+    private readonly host: HotbarDragHost,
+  ) {}
+
+  get dragging(): boolean {
+    return this.live?.ghost !== undefined;
+  }
+
+  /** เรียกจาก pointerdown ของช่องกระเป๋าหรือช่องลัด (ปุ่มซ้ายเท่านั้น) */
+  begin(e: PointerEvent, source: DragSource): void {
+    if (e.button !== 0 || this.live) return;
+    this.live = { source, pointerId: e.pointerId, x0: e.clientX, y0: e.clientY };
+    document.addEventListener("pointermove", this.onMove, true);
+    document.addEventListener("pointerup", this.onUp, true);
+    document.addEventListener("pointercancel", this.onUp, true);
+  }
+
+  cancel(): void {
+    const d = this.live;
+    this.live = undefined;
+    d?.ghost?.remove();
+    document.removeEventListener("pointermove", this.onMove, true);
+    document.removeEventListener("pointerup", this.onUp, true);
+    document.removeEventListener("pointercancel", this.onUp, true);
+  }
+
+  private readonly onMove = (e: PointerEvent): void => {
+    const d = this.live;
+    if (!d || e.pointerId !== d.pointerId) return;
+    if (!d.ghost) {
+      if (Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < DRAG_START_PX) return;
+      d.ghost = this.makeGhost(d.source.itemTypeId);
+    }
+    e.preventDefault();
+    d.ghost.style.transform = `translate(${e.clientX - GHOST_PX / 2}px,${e.clientY - GHOST_PX / 2}px)`;
+    d.ghost.dataset.over = this.host.slotAt(e.clientX, e.clientY) ? "1" : "";
+  };
+
+  private readonly onUp = (e: PointerEvent): void => {
+    const d = this.live;
+    if (!d || e.pointerId !== d.pointerId) return;
+    const dragged = d.ghost !== undefined;
+    this.cancel();
+    if (!dragged || e.type !== "pointerup") return;
+    // ลากแล้วปล่อย: คลิกที่ตามมา (ถ้ามี) ไม่ต้องเปิดรายละเอียดของหรือคำอธิบายช่อง
+    swallowNextClick();
+    this.host.drop(d.source, this.host.slotAt(e.clientX, e.clientY));
+  };
+
+  private makeGhost(itemTypeId: string): HTMLElement {
+    const g = document.createElement("div");
+    g.className = "hotbar-drag-ghost";
+    g.dataset.item = itemTypeId;
+    Object.assign(g.style, {
+      position: "fixed",
+      left: "0",
+      top: "0",
+      width: `${GHOST_PX}px`,
+      height: `${GHOST_PX}px`,
+      pointerEvents: "none",
+      zIndex: "10000",
+      opacity: "0.85",
+      filter: "drop-shadow(0 3px 4px rgba(0,0,0,.5))",
+    });
+    const pick = pickItemIcon(itemTypeId, GHOST_PX, 64);
+    if (pick.kind === "art") {
+      const img = document.createElement("img");
+      img.src = pick.url;
+      img.alt = "";
+      Object.assign(img.style, { width: "100%", height: "100%", objectFit: "contain" });
+      g.append(img);
+    }
+    this.parent.append(g);
+    return g;
+  }
+}
+
+function swallowNextClick(): void {
+  const stop = (e: Event) => {
+    e.stopPropagation();
+    e.preventDefault();
+  };
+  document.addEventListener("click", stop, { capture: true, once: true });
+  // ไม่มีคลิกตามมา (ปล่อยคนละที่กับที่กด): เลิกดักหลังเฟรมนี้
+  setTimeout(() => document.removeEventListener("click", stop, { capture: true }), 0);
+}
+
+/** ภาพไอคอนสำหรับวาดลง canvas ของแถบลัด (โหลดครั้งเดียวต่อชนิด) · onLoad เรียกเมื่อโหลดเสร็จ ให้ HUD วาดใหม่ */
+const iconCache = new Map<string, HTMLImageElement>();
+export function itemIconImage(itemTypeId: string, onLoad: () => void): HTMLImageElement | undefined {
+  const found = iconCache.get(itemTypeId);
+  if (found) return found.complete && found.naturalWidth > 0 ? found : undefined;
+  const pick = pickItemIcon(itemTypeId, 64, 64);
+  if (pick.kind !== "art") return undefined;
+  const img = new Image();
+  img.decoding = "async";
+  img.addEventListener("load", onLoad, { once: true });
+  img.src = pick.url;
+  iconCache.set(itemTypeId, img);
+  return undefined;
+}
