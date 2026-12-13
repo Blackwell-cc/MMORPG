@@ -50,6 +50,7 @@ import { QuestBoard, TalkDialog, TransferScreen } from "../ui/town-panels.ts";
 import { dropClaim } from "../logic/world-rules.ts";
 import type { FieldStateLike, GameLink } from "../net/link.ts";
 import { WorldMap, type WorldMapDot } from "../ui/world-map.ts";
+import { CameraZoom } from "./camera-zoom.ts";
 import type {
   DropSprite,
   HudView,
@@ -144,6 +145,8 @@ export class FieldScene extends Phaser.Scene {
   private hud!: HudView;
   private keys!: Record<KeyName, Phaser.Input.Keyboard.Key>;
   private followProxy!: Phaser.GameObjects.Zone;
+  /** ซูมกล้อง V80 (ล้อเมาส์ 100–150% · ปุ่ม 0) · ลูกทีม ก รอบ 9 */
+  private cameraZoom!: CameraZoom;
 
   private readonly clock = new ServerClock();
   private readonly moves = new InputSender();
@@ -269,10 +272,10 @@ export class FieldScene extends Phaser.Scene {
     this.applyMap(FIRST_MAP.id);
     if (this.flags.showFps) this.fpsBox = new FpsBox(host);
 
-    // กล้อง: 1 พิกเซลโลก = 1 พิกเซล CSS (ซูม 1 ฉากปรับขนาดตามหน้าต่าง) เห็นแค่ส่วนรอบตัว ไม่ย่อแมพให้พอดีจอ
-    // ตามตัวเราตลอดและหยุดที่ขอบแมพ (setBounds) ขนาดแมพเปลี่ยนตามแมพใน applyMap()
+    // กล้อง V80 (เจ้าของอนุมัติ 13 ธ.ค.): 100% = สเกล 0.805 (1 หน่วยโลก = 0.805 พิกเซล CSS) ซูมเข้าด้วยล้อได้ถึง 150% (scenes/camera-zoom.ts)
+    // ตามตัวเราตลอดและหยุดที่ขอบแมพ (setBounds) ขนาดแมพเปลี่ยนตามแมพใน applyMap() · ข้ามประตูคงระดับซูม (ฉากเดิม)
     const cam = this.cameras.main;
-    cam.setZoom(1);
+    this.cameraZoom = new CameraZoom(this, { blocked: () => this.cameraZoomBlocked() });
     this.followProxy = this.add.zone(FIRST_MAP.width / 2, FIRST_MAP.height / 2, 1, 1);
     cam.startFollow(this.followProxy, false, 0.25, 0.25);
 
@@ -358,6 +361,11 @@ export class FieldScene extends Phaser.Scene {
     if (import.meta.env.DEV && Phaser.Input.Keyboard.JustDown(this.keys.F9)) this.link.debugDrop();
     // โหมดจำลองเท่านั้น: ให้ตัวเราและเพื่อนจำลองล้มทันที ไว้ดูท่าล้ม-ลุก
     if (import.meta.env.DEV && Phaser.Input.Keyboard.JustDown(this.keys.F8)) this.link.debugKnockDown?.();
+  }
+
+  /** ไม่รับล้อซูม/ปุ่ม 0 ตอนมีหน้าต่างเปิด (บทสนทนา กระดาน แผนที่ใหญ่) หรือกำลังย้ายแมพ · ลูกทีม ก รอบ 9 */
+  private cameraZoomBlocked(): boolean {
+    return !!(this.worldMap?.isOpen || this.talk?.isOpen || this.board?.isOpen || this.transferTo !== undefined);
   }
 
   /** เปลี่ยนแมพ: ใช้โลกชนของแมพนี้ในการทายตำแหน่ง และให้ตัววาดวาดของประกอบ/เส้นขอบชน */
@@ -1142,12 +1150,14 @@ export class FieldScene extends Phaser.Scene {
     state.drops.forEach((d, key) => drops.push({ id: key, x: d.x, y: d.y }));
     const me = this.selfPos();
     const size = this.mapSize();
+    const wv = this.cameras.main.worldView;
     this.hud.setMinimap({
       mapId: this.mapId || FIRST_MAP.id,
       mapName: mapNameOf(this.mapId || FIRST_MAP.id),
       width: size.width,
       height: size.height,
       ...(me ? { self: me } : {}),
+      view: { x: wv.x, y: wv.y, width: wv.width, height: wv.height },
       players,
       monsters,
       drops,
@@ -1218,26 +1228,40 @@ export class FieldScene extends Phaser.Scene {
       serverNow: () => this.clock.now(performance.now()),
       predicted: () => this.selfPos(),
       camera: () => ({ x: this.cameras.main.scrollX, y: this.cameras.main.scrollY }),
+      /** ซูมกล้อง V80 (tools/e2e/camera.mjs): อ่านระดับ ป้าย จำนวนล้อที่รับ/ไม่รับ · ตั้งระดับหรือคืน 100% แทนการหมุนล้อ */
+      zoom: {
+        read: () => this.cameraZoom.debug(),
+        set: (percent: number) => this.cameraZoom.setPercent(percent),
+        reset: () => this.cameraZoom.reset(),
+      },
       /**
        * ตรวจกล้อง (สคริปต์ทดสอบ): ซูม ขนาดที่เห็นเทียบขนาดหน้าต่าง กลางจอเทียบตัวเรา
        * และค่าที่กล้องถูกบีบเมื่อตัวเราอยู่มุมแมพ (ใช้ clampX/clampY ของ Phaser ไม่ย้ายกล้องจริง)
+       * clamp* = ขอบซ้าย/บนของส่วนที่เห็น (worldView) ตอนกล้องชิดมุมแมพ: ซ้ายบน 0 · ขวาล่าง = ขนาดแมพ − ขนาดที่เห็น
+       * (รอบ 9 ลูกทีม ก: ซูมไม่ใช่ 1 แล้ว ค่า scroll ของ Phaser ไม่ตรงขอบที่เห็น จึงแปลงเป็นขอบที่เห็นก่อนส่ง ชื่อช่องเดิม)
        */
       cameraProbe: () => {
         const cam = this.cameras.main;
         const me = this.selfPos();
         const canvas = this.game.canvas;
         const size = this.mapSize();
+        // scroll → ขอบซ้าย/บนที่เห็น (Phaser ซูมรอบกลางกล้อง) · ปัด 3 ตำแหน่งกันเศษทศนิยม
+        const r3 = (v: number) => Math.round(v * 1000) / 1000;
+        const edgeX = (scroll: number) => r3(scroll + (cam.width - cam.displayWidth) / 2);
+        const edgeY = (scroll: number) => r3(scroll + (cam.height - cam.displayHeight) / 2);
         return {
           zoom: cam.zoom,
+          /** ระดับซูมที่ผู้เล่นเลือก (%) · สเกลกล้อง = 0.805 × ระดับ / 100 */
+          zoomLevel: this.cameraZoom.percent,
           view: { x: cam.worldView.x, y: cam.worldView.y, width: cam.worldView.width, height: cam.worldView.height },
           canvasCss: { width: canvas.clientWidth, height: canvas.clientHeight },
           window: { width: window.innerWidth, height: window.innerHeight },
           map: size,
           self: me,
           centerOffset: me ? { x: cam.worldView.centerX - me.x, y: cam.worldView.centerY - me.y } : undefined,
-          clampTopLeft: { x: cam.clampX(-1e6), y: cam.clampY(-1e6) },
-          clampBottomRight: { x: cam.clampX(1e6), y: cam.clampY(1e6) },
-          expectBottomRight: { x: size.width - cam.width, y: size.height - cam.height },
+          clampTopLeft: { x: edgeX(cam.clampX(-1e6)), y: edgeY(cam.clampY(-1e6)) },
+          clampBottomRight: { x: edgeX(cam.clampX(1e6)), y: edgeY(cam.clampY(1e6)) },
+          expectBottomRight: { x: r3(size.width - cam.displayWidth), y: r3(size.height - cam.displayHeight) },
         };
       },
       /** แผนที่ใหญ่: เปิด ปิด และอ่านสิ่งที่แสดง */

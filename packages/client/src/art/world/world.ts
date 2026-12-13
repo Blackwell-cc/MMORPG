@@ -46,7 +46,7 @@ import {
 } from "./codex/painters.js";
 import { ICON_COIN, iconRect, worldImages, type WorldImages } from "./assets.ts";
 import { makeAction, poseTime, WarriorView } from "./warrior.ts";
-import { SlimeView } from "./slime.ts";
+import { SLIME_ART_SCALE, SlimeView } from "./slime.ts";
 import { toDemo, UNIT } from "./units.ts";
 import { PropLayer } from "./props.ts";
 import { hasMapArt, MapArt, type MapArtStats } from "./map-art.ts";
@@ -55,6 +55,7 @@ import { drawTownTag } from "../town/town-tags.ts";
 import { shownMarkers } from "../../logic/town-markers.ts";
 import { stackPlates, type Plate } from "../../logic/nameplates.ts";
 import { startMuted } from "../../logic/debug-flags.ts";
+import { DECODE_SCALE_KEY } from "../../logic/camera-zoom.ts";
 
 /** มุมนอนของท่าล้มชั่วคราว (เรเดียน) เกือบราบพื้น */
 const LIE_ANGLE = Math.PI * 0.46;
@@ -211,7 +212,7 @@ export class ArtWorld implements WorldRenderer {
       old && old.layout.id === layout.id
         ? old
         : !layout.paintedInGround && hasMapArt(layout.id)
-          ? new MapArt(layout, () => Math.min(2, window.devicePixelRatio || 1) * this.scene.cameras.main.zoom)
+          ? new MapArt(layout, () => Math.min(2, window.devicePixelRatio || 1) * this.decodeScale())
           : undefined;
     if (old && old !== art) old.dispose();
     this.props = new PropLayer(layout, opts.collision, opts.showColliders, art);
@@ -229,6 +230,12 @@ export class ArtWorld implements WorldRenderer {
     const view: NpcArtView = new NpcArtView(init, () => this.npcs.delete(view));
     this.npcs.add(view);
     return view;
+  }
+
+  /** สเกลกล้องที่ใช้ถอดรหัสภาพแมพ (scenes/camera-zoom.ts ตั้งใน registry) ไม่มี = ซูมกล้องตอนนี้ */
+  private decodeScale(): number {
+    const v = this.scene.registry.get(DECODE_SCALE_KEY) as number | undefined;
+    return typeof v === "number" && v > 0 ? v : this.scene.cameras.main.zoom;
   }
 
   /** ตัวเลขการโหลดพื้นแบบเป็นชิ้น (ไว้ตรวจ FPS และหน่วยความจำ) */
@@ -598,7 +605,7 @@ export class ArtWorld implements WorldRenderer {
         }
       }
       const z = m.lift(now);
-      this.shadow(ctx, img, m.x, m.y, 61 - z * 0.24, 14 - z * 0.05, 1 - z * 0.004);
+      this.shadow(ctx, img, m.x, m.y, (61 - z * 0.24) * SLIME_ART_SCALE, (14 - z * 0.05) * SLIME_ART_SCALE, 1 - z * 0.004);
     }
     for (const p of this.players.values()) {
       if (p.isSelf) {
@@ -644,7 +651,20 @@ export class ArtWorld implements WorldRenderer {
 
     // หน้าตัวละคร: คมดาบ ประกาย เอฟเฟกต์โดน ตาย กระแทก
     for (const p of this.players.values()) this.drawBladeFront(ctx, p, now);
-    paintSparks(ctx, this.effects, now, CALM, { slime: img.slime, thrustFx: img.hitFx, hitFx: img.hitFx });
+    const sparkArt = { slime: img.slime, thrustFx: img.hitFx, hitFx: img.hitFx };
+    paintSparks(ctx, this.effects.filter((e) => e.type !== "death"), now, CALM, sparkArt);
+    for (const e of this.effects) {
+      if (e.type !== "death") continue;
+      // ชิ้นที่แตกเป็นภาพสไลม์: ย่อ 0.8 รอบโคนเท่าตัวสไลม์ (SLIME_ART_SCALE) ไม่ให้ตัวโตขึ้นตอนตาย · ลูกทีม ก รอบ 9
+      const ex = e.x as number;
+      const ey = e.y as number;
+      ctx.save();
+      ctx.translate(ex, ey);
+      ctx.scale(SLIME_ART_SCALE, SLIME_ART_SCALE);
+      ctx.translate(-ex, -ey);
+      paintSparks(ctx, [e], now, CALM, sparkArt);
+      ctx.restore();
+    }
     for (const w of this.warnings) this.drawImpact(ctx, w, now);
     for (const p of this.players.values()) this.drawLevelUp(ctx, p, now, true);
 

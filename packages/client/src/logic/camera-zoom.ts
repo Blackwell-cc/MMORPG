@@ -1,0 +1,140 @@
+// กล้อง V80 ที่เจ้าของอนุมัติ (13 ธ.ค. 2026 · Codex coord/visual-handoff-v80.md บนสาขา codex/visual-team-v71)
+// - 100% = สเกลกล้อง 0.805 เป็นค่าเริ่มต้นและมุมกว้างสุด ทั้งทุ่งใบอ่อนและหมู่บ้าน
+// - ล้อขึ้นซูมเข้า ล้อลงซูมออก 100–150% ทีละ 5% ต่อจังหวะล้อ ปรับค่าเป้าหมายให้อยู่ในช่วงก่อนเลื่อนกล้อง
+// - เลื่อนนุ่ม 160 ms (ลดการเคลื่อนไหว = เปลี่ยนทันที) ป้ายระดับซูมขึ้น 1.6 วินาที (ค่าจาก V79 ที่ V80 คงไว้)
+// สูตรล้อเมาส์และการเลื่อนนุ่มพอร์ตจาก previews/guide-v77/view.mjs ของ Codex ตรงตัว
+// ไฟล์นี้ไม่มี Phaser หรือ DOM (เทสต์ด้วย node ได้) · ตัวผูกกับฉากอยู่ที่ scenes/camera-zoom.ts · ลูกทีม ก รอบ 9
+
+export const CAMERA_ZOOM = {
+  /** สเกลกล้องที่ 100% (1 หน่วยโลก = 0.805 พิกเซล CSS) */
+  baseScale: 0.805,
+  minPercent: 100,
+  maxPercent: 150,
+  stepPercent: 5,
+  /** เวลาเลื่อนกล้องนุ่มไปยังระดับใหม่ (ms) */
+  easeMs: 160,
+  /** ป้ายระดับซูมค้างบนจอ (ms) */
+  hintMs: 1600,
+} as const;
+
+/** สเกลกล้องของ Phaser (cam.zoom) ที่ระดับซูมนี้ (%) · คูณระดับ/100 ครั้งเดียว */
+export function cameraScale(percent: number): number {
+  return (CAMERA_ZOOM.baseScale * percent) / 100;
+}
+
+export function clampPercent(percent: number): number {
+  return Math.max(CAMERA_ZOOM.minPercent, Math.min(CAMERA_ZOOM.maxPercent, percent));
+}
+
+/** สเกลกล้องสูงสุด (150%) */
+export const MAX_CAMERA_SCALE = cameraScale(CAMERA_ZOOM.maxPercent);
+
+/**
+ * ระดับที่ใช้ถอดรหัสภาพพื้นและของประกอบ: ปัดขึ้นเป็น 100 / 125 / 150%
+ * ซูมเข้าทีละ 5% จึงถอดภาพใหม่อย่างมาก 2 ครั้งต่อชิ้น ไม่ถอดใหม่ทุกจังหวะล้อ (ภาพคมที่ 150% โดยไม่จองหน่วยความจำ 150% ตลอด)
+ */
+const DECODE_PERCENTS = [100, 125, 150] as const;
+export function decodePercent(percent: number): number {
+  const p = clampPercent(percent);
+  return DECODE_PERCENTS.find((d) => p <= d + 1e-9) ?? CAMERA_ZOOM.maxPercent;
+}
+
+/**
+ * คีย์ใน scene.registry: สเกลที่ใช้ถอดรหัสภาพแมพ = cameraScale(decodePercent(ระดับปลายทาง)) ไม่รวมความละเอียดจอ
+ * ตัววาดโลก (art/world/world.ts) อ่านค่านี้ตอนโหลดภาพ ไม่ใช้ cam.zoom ระหว่างเลื่อนนุ่ม (จะถอดภาพซ้ำทุกเฟรม)
+ */
+export const DECODE_SCALE_KEY = "upclass.camera.decodeScale";
+
+/** ระดับซูมปัจจุบัน + การเลื่อนนุ่ม (ease-out ลูกบาศก์ เหมือน view.mjs) */
+export class ZoomLevel {
+  /** ระดับที่เลือก (%) หลังปรับเข้าช่วงแล้ว */
+  percent: number = CAMERA_ZOOM.minPercent;
+  /** สเกลที่ใช้วาดตอนนี้ (ระหว่างเลื่อนนุ่มอยู่ระหว่าง from กับ target) */
+  current: number = cameraScale(CAMERA_ZOOM.minPercent);
+  private from = this.current;
+  private target = this.current;
+  private elapsed = 0;
+
+  /** สเกลปลายทาง (ใช้เลือกความละเอียดภาพ ไม่ใช้ค่าระหว่างเลื่อน) */
+  get targetScale(): number {
+    return this.target;
+  }
+
+  /** ตั้งระดับใหม่ (ปรับเข้าช่วงก่อน) แล้วเริ่มเลื่อนจากสเกลปัจจุบัน · คืนระดับหลังปรับ */
+  set(percent: number): number {
+    this.percent = clampPercent(percent);
+    this.from = this.current;
+    this.target = cameraScale(this.percent);
+    this.elapsed = 0;
+    return this.percent;
+  }
+
+  /** ซูมตามจำนวนจังหวะล้อ (+ = เข้า) */
+  stepBy(notches: number): number {
+    return this.set(this.percent + notches * CAMERA_ZOOM.stepPercent);
+  }
+
+  /** กลับ 100% · instant = ไม่เลื่อนนุ่ม */
+  reset(instant = false): number {
+    const p = this.set(CAMERA_ZOOM.minPercent);
+    if (instant) this.current = this.target;
+    return p;
+  }
+
+  /** เดินเวลา dt (ms) · calm = ลดการเคลื่อนไหว (เปลี่ยนทันที) · คืน true เมื่อสเกลเปลี่ยน */
+  advance(dtMs: number, calm: boolean): boolean {
+    if (this.current === this.target) return false;
+    this.elapsed += Math.max(0, dtMs);
+    const t = calm ? 1 : Math.min(1, this.elapsed / CAMERA_ZOOM.easeMs);
+    this.current = t === 1 ? this.target : this.target + (this.from - this.target) * (1 - t) ** 3;
+    return true;
+  }
+}
+
+/** ข้อมูลล้อเมาส์ที่ใช้ (ฟิลด์เดียวกับ WheelEvent) */
+export interface WheelLike {
+  deltaX: number;
+  deltaY: number;
+  deltaMode: number;
+  timeStamp: number;
+  ctrlKey?: boolean;
+  metaKey?: boolean;
+  altKey?: boolean;
+  shiftKey?: boolean;
+}
+
+/** ล้อที่เกมไม่รับ: กดปุ่มร่วม (Ctrl+ล้อ = ซูมเบราว์เซอร์) เลื่อนแนวนอน หรือไม่มีแกนตั้ง */
+export function wheelIgnored(e: WheelLike): boolean {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return true;
+  return !e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY);
+}
+
+/**
+ * แปลงล้อเป็นจังหวะซูม (+ = ซูมเข้า) ตาม view.mjs: ล้อ 1 คลิกส่ง 100 พิกเซลหรือ 3 บรรทัด
+ * ทัชแพดส่งค่าละเอียด สะสมทีละ 64 · หยุดเกิน 220 ms หรือเปลี่ยนทิศ = เริ่มนับใหม่
+ */
+export class WheelSteps {
+  private remainder = 0;
+  private lastWheel = Number.NEGATIVE_INFINITY;
+
+  notches(e: WheelLike): number {
+    const delta = e.deltaMode === 1 ? 32 * e.deltaY : e.deltaMode === 2 ? 100 * e.deltaY : e.deltaY;
+    if (e.timeStamp - this.lastWheel > 220 || delta * this.remainder < 0) this.remainder = 0;
+    this.lastWheel = e.timeStamp;
+    let steps: number;
+    if (Math.abs(delta) >= 32) {
+      steps = Math.sign(delta) * Math.max(1, Math.round(Math.abs(delta) / 100));
+      this.remainder = 0;
+    } else {
+      this.remainder += delta;
+      steps = Math.trunc(this.remainder / 64);
+      this.remainder -= steps * 64;
+    }
+    // ล้อลง (deltaY บวก) = ซูมออก
+    return steps === 0 ? 0 : -steps;
+  }
+
+  reset(): void {
+    this.remainder = 0;
+  }
+}

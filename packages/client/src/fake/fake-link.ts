@@ -22,11 +22,11 @@ import {
   type PickupResult,
   type PlayerView,
 } from "@upclass/shared";
-import { ITEM } from "@upclass/shared/data/items.ts";
 import { getMove } from "@upclass/shared/data/moves.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import { SLIME_LEAF } from "@upclass/shared/data/slime.ts";
 import { moveBody, nearestFree } from "@upclass/shared/rules/collision.ts";
+import { rollDrops } from "@upclass/shared/rules/combat.ts";
 import { GAME_RULES } from "../config/tuning.ts";
 import { collisionFor, layoutFor } from "../logic/map-collision.ts";
 
@@ -414,13 +414,13 @@ class FakeServer {
         top = pid;
       }
     }
-    const count = Math.random() < 0.35 ? 2 : 1;
-    for (let i = 0; i < count; i++) {
+    // ตารางดรอปเดียวกับเซิร์ฟเวอร์ (SLIME_LEAF.drops): ไม่มีเหรียญตกแล้วตามเจ้าของ 13 ธ.ค. · ลูกทีม ก รอบ 9
+    for (const drop of rollDrops(SLIME_LEAF.drops, Math.random)) {
       const dropId = `d${++this.seq}`;
       this.drops.set(dropId, {
         id: dropId,
-        itemTypeId: Math.random() < 0.25 ? ITEM.coin : ITEM.slimeJelly,
-        qty: randInt(1, 3),
+        itemTypeId: drop.itemTypeId,
+        qty: drop.qty,
         x: m.x + rand(-24, 24),
         y: m.y + rand(-18, 18),
         priorityOwnerId: top ?? "",
