@@ -71,6 +71,8 @@ export class ServerDelay {
   private readonly tickGaps: number[] = [];
   /** ตัวอย่างการเริ่มเดิน (ส่วนที่มองไม่เห็น + เวลารอจังหวะ) ล่าสุด */
   readonly samples: number[] = [];
+  /** (ไว้ตรวจ) serverTime ใหม่ล่าสุด 40 ค่า กับเวลาเครื่องเราที่อ่านได้ · e2e ข้อ 14 ดูว่าเซิร์ฟเวอร์เดินจังหวะช้าตรงไหน */
+  readonly ticks: Array<{ at: number; serverTime: number }> = [];
 
   constructor(private readonly opts: ServerDelayOptions) {}
 
@@ -127,7 +129,7 @@ export class ServerDelay {
   /** ได้สถานะชุดใหม่ (อ่านตอน now): ตำแหน่งตัวเราบนเซิร์ฟเวอร์ · serverTime ของสถานะ · rttMs = ping ล่าสุด */
   observe(x: number, y: number, serverTime: number, now: number, rttMs: number): void {
     this.noteRtt(rttMs, now);
-    this.noteTick(serverTime);
+    this.noteTick(serverTime, now);
     this.lastAgeExtra = Number.isFinite(serverTime) && serverTime > 0 ? this.noteAge(now - serverTime, now) : 0;
     const last = this.lastPos;
     const moved = last !== undefined && Math.hypot(x - last.x, y - last.y) > 0.5;
@@ -155,6 +157,7 @@ export class ServerDelay {
     this.lastServerTime = Number.NaN;
     this.tickGaps.length = 0;
     this.samples.length = 0;
+    this.ticks.length = 0;
   }
 
   private sample(ms: number): void {
@@ -164,10 +167,12 @@ export class ServerDelay {
     if (this.samples.length > this.opts.keepSamples) this.samples.shift();
   }
 
-  private noteTick(serverTime: number): void {
+  private noteTick(serverTime: number, now: number): void {
     if (!Number.isFinite(serverTime) || serverTime <= 0 || serverTime === this.lastServerTime) return;
     const gap = serverTime - this.lastServerTime;
     this.lastServerTime = serverTime;
+    this.ticks.push({ at: now, serverTime });
+    if (this.ticks.length > 40) this.ticks.shift();
     if (!(gap > 0 && gap < 4 * this.opts.tickMs)) return;
     this.tickGaps.push(gap);
     if (this.tickGaps.length > 21) this.tickGaps.shift();
@@ -191,4 +196,25 @@ export class ServerDelay {
     const cutoff = now - this.opts.rttWindowMs;
     while (this.rtts.length > 1 && this.rtts[0]!.at < cutoff) this.rtts.shift();
   }
+}
+
+// ---------- เวลาเฟรมของการเดินตัวเรา (ลูกทีม ง รอบ 13: e2e ข้อ 14 ไม่ผ่านบางรอบตอนเครื่องหนัก) ----------
+// เซิร์ฟเวอร์เดินตามเวลาจริง ไม่ว่าเครื่องเราจะค้างหรือไม่ จึงต้องเดินตัวเราด้วยเวลาจริงเหมือนกัน:
+// - delta ของ Phaser เกลี่ยเฟรมย้อนหลัง 10 เฟรม เฟรมค้าง 100 ms จึงค่อย ๆ นับเข้ามาทีละ 10 ms
+//   ปล่อยปุ่มก่อนนับครบ = ตัวเราหยุดสั้นกว่าเซิร์ฟเวอร์ แล้วเลื่อนไปข้างหน้าตาม
+// - เฟรมที่ปล่อยปุ่มค้าง: ปุ่มหยุดส่งออกไปตอนเฟรมนั้น เซิร์ฟเวอร์เดินต่อตลอดช่วงค้าง แต่ตัวเราหยุดที่ปลายเฟรมก่อน
+//   ปกติส่วนนี้หักกันเองกับเฟรมแรกที่กดเดิน (เดินไปก่อนส่งปุ่มหนึ่งเฟรม) จึงเหลือเฉพาะส่วนที่ยาวกว่าเฟรมปกติ
+// จำลอง (tools/e2e/check14-sim.mts): เฟรมค้างราว 1% ของเฟรม ข้อ 14 แบบ 8 ครั้ง ไม่ผ่าน 42% → 4% · แบบ 16 ครั้ง 29% → 0%
+
+/** เวลาที่ใช้เดินตัวเราเฟรมนี้: เวลาจริงตั้งแต่เฟรมก่อน · เฟรมแรกหรือห่างเกิน maxMs (สลับแท็บ หลุด) ใช้ delta ของ Phaser */
+export function ownStepMs(now: number, lastAt: number | undefined, delta: number, maxMs = 250): number {
+  if (lastAt === undefined) return delta;
+  const raw = now - lastAt;
+  return raw >= 0 && raw <= maxMs ? raw : delta;
+}
+
+/** เฟรมที่ปล่อยปุ่มเดิน: เดินต่อทิศเดิมเท่าส่วนที่เฟรมนี้ยาวกว่าเฟรมปกติ (เซิร์ฟเวอร์ก็เดินช่วงนี้) */
+export function releaseCreditMs(frameMs: number, usualMs: number, maxMs = 200): number {
+  if (!Number.isFinite(frameMs) || !Number.isFinite(usualMs)) return 0;
+  return Math.min(maxMs, Math.max(0, frameMs - usualMs));
 }
