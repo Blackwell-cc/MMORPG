@@ -13,6 +13,46 @@ export const SELL_PRICES: Readonly<Record<string, number>> = {
   [ITEM.slimeJelly]: 2,
 };
 
+// ---------- (รอบ 10 ร้าน D2) ตะกร้า ซื้อคืน สินค้า ----------
+// เจ้าของอนุมัติ D2 (13 ธ.ค.) เฉพาะรูปแบบหน้าจอ · ราคา สินค้า ความจุ และกติกาซื้อคืนยังไม่อนุมัติ ห้ามเอาตัวเลขจากภาพตัวอย่าง
+
+/** บรรทัดสูงสุดต่อตะกร้าขาย 1 ครั้ง (กันข้อความใหญ่ผิดปกติ) · เกิน = "too-many-lines" (ข้อเสนอ) */
+export const SELL_CART_MAX_LINES = 50;
+
+/**
+ * กติกาซื้อคืน · **ข้อเสนอ รอเจ้าของ** (หัวหน้าเสนอ 13 ธ.ค.)
+ * - เก็บการขาย maxEntries บรรทัดล่าสุดต่อผู้เล่น (บรรทัดเก่ากว่านั้นหายไป) นาน windowMs หลังขาย
+ * - ซื้อคืนในราคาเดียวกับที่ขาย (ราคาต่อชิ้นตอนขาย ไม่ตามราคาปัจจุบัน) · ซื้อคืนบางส่วนได้ ไม่เกินที่ขาย
+ * - บันทึกถาวร: อยู่รอดเมื่อต่อใหม่และปิดเปิดเซิร์ฟเวอร์ · เวลาเป็นนาฬิกาเซิร์ฟเวอร์
+ */
+export const BUYBACK_RULES = {
+  status: "proposal",
+  maxEntries: 10,
+  windowMs: 30 * 60_000,
+  price: "same-as-sale",
+} as const;
+
+/** บรรทัดสูงสุดต่อการซื้อคืน 1 ครั้ง = จำนวนรายการที่เก็บได้ */
+export const BUYBACK_MAX_LINES = BUYBACK_RULES.maxEntries;
+
+/** สินค้าที่ร้านขาย 1 รายการ (แท็บซื้อ) */
+export interface ShopStockLine {
+  itemTypeId: string;
+  /** ราคาต่อชิ้น (เหรียญ) */
+  price: number;
+}
+
+/**
+ * สินค้าของแต่ละร้าน (รหัส NPC → รายการ) · **ว่างทุกร้าน**: ยังไม่มีระบบซื้อ เจ้าของยังไม่กำหนดสินค้าและราคา
+ * ห้ามเติมจากภาพตัวอย่าง D2
+ */
+export const SHOP_STOCK: Readonly<Record<string, readonly ShopStockLine[]>> = {};
+
+/** สินค้าของร้านนี้ (สำเนา) · ไม่มี = [] */
+export function shopStockOf(npcId: string): ShopStockLine[] {
+  return Object.hasOwn(SHOP_STOCK, npcId) ? SHOP_STOCK[npcId]!.map((s) => ({ ...s })) : [];
+}
+
 /** ราคาขายต่อชิ้น ไม่รับซื้อ = undefined */
 export function sellPriceOf(itemTypeId: string): number | undefined {
   return Object.hasOwn(SELL_PRICES, itemTypeId) ? SELL_PRICES[itemTypeId] : undefined;

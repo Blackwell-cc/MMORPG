@@ -33,6 +33,12 @@ export const C2S = {
   dash: "dash",
   /** (ลูกทีม ข เพิ่ม 13 ธ.ค. รอบ 8) ขายของให้ร้านรับซื้อ · คำตอบ S2C.sellResult (ถือตั๋วย้ายแมพอยู่ = S2C.rejected "transferring") */
   sell: "sell",
+  /** (ลูกทีม ข เพิ่ม 13 ธ.ค. รอบ 10 ร้าน D2) ล็อก/ปลดล็อกกองในกระเป๋า · คำตอบ S2C.lockResult · ดู LockItemMessage */
+  lockItem: "lockItem",
+  /** (ลูกทีม ข เพิ่ม 13 ธ.ค. รอบ 10 ร้าน D2) ขายทั้งตะกร้าครั้งเดียว (ระบุกอง) · คำตอบ S2C.sellCartResult · ดู SellCartMessage */
+  sellCart: "sellCart",
+  /** (ลูกทีม ข เพิ่ม 13 ธ.ค. รอบ 10 ร้าน D2) ซื้อคืนของที่เพิ่งขาย (หลายรายการครั้งเดียว) · คำตอบ S2C.buybackResult · ดู BuybackMessage */
+  buyback: "buyback",
 } as const;
 
 /** ทิศที่ผู้เล่นกดเดิน ค่า -1 ถึง 1 เซิร์ฟเวอร์คุมความเร็วเอง ส่งเมื่อทิศเปลี่ยน */
@@ -104,6 +110,57 @@ export interface SellMessage {
   qty: number;
 }
 
+// ---------- (ลูกทีม ข เพิ่ม 13 ธ.ค. รอบ 10) ร้าน D2: ล็อกของ ตะกร้าขาย ซื้อคืน ----------
+// กติการ่วม: เซิร์ฟเวอร์คิดเงินจากตารางของตัวเองเท่านั้น (data/shop.ts) · ทำทั้งคำขอหรือไม่ทำเลย (ไม่มีขายครึ่งตะกร้า)
+// requestId เดิม = ผลเดิม ไม่ทำซ้ำ แม้ต่อใหม่หรือปิดเปิดเซิร์ฟเวอร์ (ไม่สำเร็จไม่บันทึก แก้เหตุแล้วส่ง requestId เดิมได้)
+// ทุกคำตอบมี inventory = กระเป๋าทั้งใบหลังทำรายการ ให้แทนที่ของเดิมทั้งใบ ห้ามบวก coinsGained / หัก coinsSpent ซ้ำเอง
+// สำเร็จแล้วส่ง S2C.inventory ตามหลังคำตอบด้วย (เหมือน C2S.sell) ตัวที่ฟังกระเป๋าอยู่แล้วจึงอัปเดตเอง
+// ปฏิเสธก่อนตัดสิน (ส่งเป็น S2C.rejected): bad-request (ไม่มี requestId) · transferring (ถือตั๋วย้ายแมพ) · shop-unavailable · save-error
+// ใช้ได้ในเมืองเท่านั้นตอนนี้ (TownRoom) · ล็อกจากทุ่งยังไม่รองรับ
+
+/** ล็อก (locked true) หรือปลดล็อก (false) กองในกระเป๋าของตัวเอง · ตั้งค่าซ้ำค่าเดิมได้ ไม่ถือว่าผิด */
+export interface LockItemMessage {
+  requestId: string;
+  stackId: string;
+  locked: boolean;
+}
+
+/** 1 รายการในตะกร้าขาย: ขายจากกองนี้กี่ชิ้น (ไม่รวมกองตามชนิด เซิร์ฟเวอร์ไม่เลือกกองให้) */
+export interface SellCartLine {
+  stackId: string;
+  /** จำนวนเต็ม 1 ถึงจำนวนในกอง */
+  qty: number;
+}
+
+/**
+ * ขายทั้งตะกร้าให้ร้าน npcId · ตรวจทุกบรรทัดก่อน: ระยะ ร้าน กองมีจริงและเป็นของเรา ไม่ล็อก ร้านรับชนิดนั้น จำนวนไม่เกินกอง
+ * ไม่มีกองซ้ำ ไม่เกิน SELL_CART_MAX_LINES บรรทัด · ผ่านทุกข้อจึงหักของและเพิ่มเงินในรายการเดียว · ข้อใดไม่ผ่าน = ไม่ขายเลย
+ * requestId ใช้ชุดเดียวกับ C2S.sell (ใช้ซ้ำข้ามสองแบบ = ได้ผลของคำขอแรก)
+ */
+export interface SellCartMessage {
+  requestId: string;
+  npcId: string;
+  lines: SellCartLine[];
+}
+
+/** 1 รายการในตะกร้าซื้อคืน */
+export interface BuybackLine {
+  entryId: string;
+  /** จำนวนเต็ม 1 ถึงจำนวนที่ยังซื้อคืนได้ของรายการนั้น */
+  qty: number;
+}
+
+/**
+ * ซื้อคืนจากรายการที่เพิ่งขาย (BuybackEntry) · ตรวจทุกบรรทัดก่อน: ระยะ ร้าน รายการยังอยู่และไม่หมดเวลา จำนวนไม่เกินที่เหลือ
+ * ไม่มีรายการซ้ำ เงินพอ ("not-enough-coins") กระเป๋ามีที่ ("bag-full") · ผ่านทุกข้อจึงหักเงินและคืนของในรายการเดียว
+ * ของที่ซื้อคืนเข้ากระเป๋าตามกติกาเก็บของ (รวมกองเดิมได้ = รวม) ไม่ได้กองเดิมคืน
+ */
+export interface BuybackMessage {
+  requestId: string;
+  npcId: string;
+  lines: BuybackLine[];
+}
+
 // ---------- เซิร์ฟเวอร์ → เครื่องผู้เล่น (นอกจากสถานะที่ซิงก์เอง) ----------
 
 export const S2C = {
@@ -121,6 +178,12 @@ export const S2C = {
   quest: "quest",
   /** (ลูกทีม ข เพิ่ม 13 ธ.ค. รอบ 8) คำตอบของ C2S.sell (สำเร็จหรือไม่ก็ตอบด้วยข้อความนี้ พร้อมกระเป๋าปัจจุบัน) */
   sellResult: "sellResult",
+  /** (ลูกทีม ข เพิ่ม 13 ธ.ค. รอบ 10) คำตอบของ C2S.lockItem · ดู LockResult */
+  lockResult: "lockResult",
+  /** (ลูกทีม ข เพิ่ม 13 ธ.ค. รอบ 10) คำตอบของ C2S.sellCart · ดู SellCartResult */
+  sellCartResult: "sellCartResult",
+  /** (ลูกทีม ข เพิ่ม 13 ธ.ค. รอบ 10) คำตอบของ C2S.buyback · ดู BuybackResult */
+  buybackResult: "buybackResult",
 } as const;
 
 /** พื้นที่ของท่า ใช้วาดวงเตือนและตรวจการโดนฝั่งเซิร์ฟเวอร์ angle เป็นเรเดียน */
@@ -220,7 +283,17 @@ export interface InteractionEvent {
   kind: InteractionKind;
   lines?: string[];
   /** (ลูกทีม ข เพิ่ม 13 ธ.ค. รอบ 8) kind "shop": ร้านนี้รับซื้ออะไร ราคาชิ้นละเท่าไร (จาก SELL_PRICES) */
-  shop?: { npcId: string; offers: { itemTypeId: string; price: number }[] };
+  shop?: {
+    npcId: string;
+    offers: { itemTypeId: string; price: number }[];
+    /**
+     * (ลูกทีม ข เพิ่ม รอบ 10) สินค้าที่ร้านขาย (แท็บซื้อ) · เซิร์ฟเวอร์ส่งเสมอ · ตอนนี้ว่าง = ยังไม่มีระบบซื้อ (ปิดแท็บ/ปุ่ม)
+     * ห้ามเครื่องผู้เล่นเติมสินค้าหรือราคาเอง รอเจ้าของกำหนด
+     */
+    stock?: { itemTypeId: string; price: number }[];
+    /** (ลูกทีม ข เพิ่ม รอบ 10) รายการที่ซื้อคืนได้ตอนนี้ ใหม่สุดก่อน · เซิร์ฟเวอร์ส่งเสมอ */
+    buyback?: BuybackEntry[];
+  };
 }
 
 /**
@@ -240,6 +313,120 @@ export interface SellResult {
   /** เงินที่ได้จากคำขอนี้ (ไม่สำเร็จ = 0) */
   coinsGained: number;
   inventory: InventorySnapshot;
+  /** (ลูกทีม ข เพิ่ม รอบ 10) รายการซื้อคืนปัจจุบัน (การขายแบบนี้ก็เข้ารายการซื้อคืน · ข้ามกองที่ล็อก) */
+  buyback?: BuybackEntry[];
+}
+
+// ---------- (ลูกทีม ข เพิ่ม 13 ธ.ค. รอบ 10) ร้าน D2: คำตอบ ----------
+
+/** not-found: ไม่มีกองนี้ในกระเป๋าเรา · not-lockable: กองนี้ล็อกไม่ได้ (บรรทัดเงิน "wallet") · bad-request: ข้อมูลผิดรูป */
+export type LockFailReason = "not-found" | "not-lockable" | "bad-request";
+
+/** ผลการล็อก · ok = กองนี้อยู่ในสถานะ locked แล้ว (รวมกรณีเป็นอยู่แล้ว) */
+export interface LockResult {
+  requestId: string;
+  ok: boolean;
+  reason?: LockFailReason;
+  stackId: string;
+  locked: boolean;
+  inventory: InventorySnapshot;
+}
+
+/**
+ * เหตุที่ขายทั้งตะกร้าไม่สำเร็จ (ไม่มีอะไรถูกขาย) · failedStackId บอกกองที่ติดเมื่อเป็นเหตุของบรรทัดใดบรรทัดหนึ่ง
+ * too-far · not-shop: เหมือน SellFailReason · bad-cart: lines ไม่ใช่รายการ หรือบรรทัดผิดรูป · empty-cart: ไม่มีบรรทัด
+ * too-many-lines: เกิน SELL_CART_MAX_LINES · duplicate-stack: กองเดียวกันสองบรรทัด · bad-qty: จำนวนไม่ใช่จำนวนเต็มตั้งแต่ 1
+ * stack-not-found: ไม่มีกองนี้ในกระเป๋าเรา (ขายไปแล้ว/ของคนอื่น/บรรทัดเงิน) · locked: กองนี้ล็อกอยู่
+ * not-sellable: ร้านไม่รับซื้อชนิดนี้ · not-enough: จำนวนเกินที่มีในกอง
+ */
+export type SellCartFailReason =
+  | "too-far"
+  | "not-shop"
+  | "bad-cart"
+  | "empty-cart"
+  | "too-many-lines"
+  | "duplicate-stack"
+  | "bad-qty"
+  | "stack-not-found"
+  | "locked"
+  | "not-sellable"
+  | "not-enough";
+
+/** 1 บรรทัดที่ขายแล้ว · price = ราคาต่อชิ้นที่เซิร์ฟเวอร์ใช้ */
+export interface SoldLine {
+  stackId: string;
+  itemTypeId: string;
+  qty: number;
+  price: number;
+}
+
+/** ผลการขายทั้งตะกร้า · ไม่สำเร็จ: sold ว่าง coinsGained 0 · inventory และ buyback เป็นค่าปัจจุบันตอนตอบ (คำขอซ้ำก็ได้ค่าปัจจุบัน) */
+export interface SellCartResult {
+  requestId: string;
+  ok: boolean;
+  reason?: SellCartFailReason;
+  failedStackId?: string;
+  sold: SoldLine[];
+  /** เงินที่ได้จากคำขอนี้ทั้งหมด (แสดงในข้อความเท่านั้น ยอดเงินจริงอ่านจาก inventory) */
+  coinsGained: number;
+  inventory: InventorySnapshot;
+  buyback: BuybackEntry[];
+}
+
+/**
+ * รายการที่ซื้อคืนได้ 1 รายการ (เกิดจากการขาย 1 บรรทัด) · ใหม่สุดก่อน · เวลาเป็นนาฬิกาเซิร์ฟเวอร์ (ms)
+ * จำนวนรายการ เวลาที่เก็บ และราคา: BUYBACK_RULES ใน data/shop.ts (ข้อเสนอ รอเจ้าของ)
+ */
+export interface BuybackEntry {
+  entryId: string;
+  itemTypeId: string;
+  /** จำนวนที่ยังซื้อคืนได้ */
+  qty: number;
+  /** ราคาซื้อคืนต่อชิ้น */
+  price: number;
+  soldAt: number;
+  /** หลังเวลานี้รายการหายไป */
+  expiresAt: number;
+}
+
+/**
+ * เหตุที่ซื้อคืนไม่สำเร็จ (ไม่มีอะไรเปลี่ยน) · failedEntryId บอกรายการที่ติด
+ * too-far · not-shop · bad-cart · empty-cart · too-many-lines · bad-qty: เหมือนตะกร้าขาย · duplicate-entry: รายการเดียวกันสองบรรทัด
+ * entry-not-found: ไม่มีรายการนี้ (หมดเวลา ซื้อคืนหมดแล้ว หรือของคนอื่น) · not-enough-qty: เกินจำนวนที่ยังซื้อคืนได้
+ * not-enough-coins: เงินไม่พอทั้งตะกร้า ("ยอดไม่พอ") · bag-full: กระเป๋าไม่มีที่ใส่ของที่ซื้อคืน
+ */
+export type BuybackFailReason =
+  | "too-far"
+  | "not-shop"
+  | "bad-cart"
+  | "empty-cart"
+  | "too-many-lines"
+  | "duplicate-entry"
+  | "bad-qty"
+  | "entry-not-found"
+  | "not-enough-qty"
+  | "not-enough-coins"
+  | "bag-full";
+
+/** 1 บรรทัดที่ซื้อคืนแล้ว · price = ราคาต่อชิ้น */
+export interface BoughtBackLine {
+  entryId: string;
+  itemTypeId: string;
+  qty: number;
+  price: number;
+}
+
+/** ผลการซื้อคืน · ไม่สำเร็จ: bought ว่าง coinsSpent 0 · inventory และ buyback เป็นค่าปัจจุบันตอนตอบ */
+export interface BuybackResult {
+  requestId: string;
+  ok: boolean;
+  reason?: BuybackFailReason;
+  failedEntryId?: string;
+  bought: BoughtBackLine[];
+  /** เงินที่จ่ายในคำขอนี้ (แสดงเท่านั้น ยอดจริงอ่านจาก inventory) */
+  coinsSpent: number;
+  inventory: InventorySnapshot;
+  buyback: BuybackEntry[];
 }
 
 /** (ลูกทีม ข เพิ่ม 12 ธ.ค.) ตั๋วย้ายแมพ ใช้ได้ครั้งเดียวก่อน expiresAt (เวลาเซิร์ฟเวอร์) */

@@ -10,6 +10,11 @@ export interface ItemStack {
   stackId: string;
   itemTypeId: string;
   qty: number;
+  /**
+   * (ลูกทีม ข เพิ่ม 13 ธ.ค. รอบ 10) ผู้เล่นล็อกกองนี้ไว้ (C2S.lockItem) · ร้านไม่รับซื้อกองที่ล็อก (ขายทีละชนิดข้ามกองนี้ · ตะกร้าปฏิเสธ "locked")
+   * ไม่มีช่องนี้ = ไม่ล็อก · บรรทัดเงิน (stackId "wallet") ล็อกไม่ได้
+   */
+  locked?: boolean;
 }
 
 /** ความคืบหน้าที่ต้องบันทึกถาวร */
