@@ -528,10 +528,10 @@ export class ArtHud implements HudView {
     this.renderChat();
   }
 
-  openShop(view: ShopView, onSell: (itemTypeId: string, qty: number) => void): void {
+  openShop(view: ShopView, onSell: (itemTypeId: string, qty: number) => void, onClose?: () => void): void {
     this.bagWindow.close();
     this.settingsWindow.close();
-    this.shopWindow.open(view, onSell);
+    this.shopWindow.open(view, onSell, onClose);
   }
 
   updateShop(view: ShopView): void {

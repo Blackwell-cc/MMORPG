@@ -58,6 +58,8 @@ abstract class HudWindow {
   protected readonly body: HTMLDivElement;
   protected readonly noteLeft: HTMLSpanElement;
   protected readonly noteRight: HTMLSpanElement;
+  /** เรียกครั้งเดียวเมื่อหน้าต่างปิด (Esc ปุ่มปิด คลิกพื้นหลัง หรือสั่งปิด) ให้เจ้าของล้างสถานะของตัวเอง */
+  protected onClosed: (() => void) | undefined;
   private readonly onKey = (e: KeyboardEvent) => {
     if (e.key === "Escape" && this.isOpen) this.close();
   };
@@ -101,6 +103,9 @@ abstract class HudWindow {
     if (!this.isOpen) return;
     this.root.hidden = true;
     document.removeEventListener("keydown", this.onKey);
+    const done = this.onClosed;
+    this.onClosed = undefined;
+    done?.();
   }
 
   destroy(): void {
@@ -184,9 +189,10 @@ export class ShopWindow extends HudWindow {
     return this.isOpen ? this.view?.npcId : undefined;
   }
 
-  open(view: ShopView, onSell: (itemTypeId: string, qty: number) => void): void {
+  open(view: ShopView, onSell: (itemTypeId: string, qty: number) => void, onClose?: () => void): void {
     this.view = { ...view, offers: [...view.offers] };
     this.onSell = onSell;
+    this.onClosed = onClose;
     this.titleEl.textContent = view.title || TH.r8.shopTitle;
     this.render();
     this.show();

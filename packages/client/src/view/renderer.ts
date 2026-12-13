@@ -288,8 +288,9 @@ export interface HudView {
   /**
    * (ลูกทีม ค เพิ่ม r8) หน้าร้านรับซื้อ เปิดหลังเซิร์ฟเวอร์ตอบ InteractionEvent kind "shop"
    * แถวสร้างจากราคาที่ร้านบอกกับของในกระเป๋า (setBag) · กดขาย = onSell (ฉากส่งคำขอ C2S.sell เอง) · HUD ไม่ส่งอะไรเอง
+   * onClose: หน้าต่างปิดด้วยตัวเอง (Esc ปุ่มปิด คลิกพื้นหลัง) หรือถูกสั่งปิด ฉากล้างสถานะร้าน
    */
-  openShop?(view: ShopView, onSell: (itemTypeId: string, qty: number) => void): void;
+  openShop?(view: ShopView, onSell: (itemTypeId: string, qty: number) => void, onClose?: () => void): void;
   /** (ลูกทีม ค เพิ่ม r8) อัปเดตร้านที่เปิดอยู่ เช่นมีคำขอขายค้าง (ปุ่มขายกดไม่ได้) */
   updateShop?(view: ShopView): void;
   closeShop?(): void;

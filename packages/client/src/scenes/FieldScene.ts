@@ -646,6 +646,7 @@ export class FieldScene extends Phaser.Scene {
     if (esc) {
       this.talk?.close();
       this.board?.close();
+      this.closeShop();
     }
     if (Phaser.Input.Keyboard.JustDown(this.keys.E)) {
       if (this.talk?.isOpen) this.talk.next();
@@ -1278,7 +1279,14 @@ export class FieldScene extends Phaser.Scene {
     this.talk?.close();
     this.board?.close();
     this.shop = { npcId, title: NPC_BY_ID.get(npcId)?.name ?? TH.r8.shopTitle, offers };
-    this.hud.openShop?.(this.shopView(), (itemTypeId, qty) => this.requestSell(itemTypeId, qty));
+    this.hud.openShop?.(
+      this.shopView(),
+      (itemTypeId, qty) => this.requestSell(itemTypeId, qty),
+      () => {
+        // หน้าต่างปิดเอง (Esc ปุ่มปิด คลิกพื้นหลัง): ร้านนี้ปิดแล้ว ผลขายที่ค้างยังอัปเดตกระเป๋าตามปกติ
+        if (this.shop?.npcId === npcId) this.shop = undefined;
+      },
+    );
   }
 
   private closeShop(): void {
