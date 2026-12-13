@@ -517,11 +517,21 @@ async function stepHudLayout(page) {
     const honest = shown.stats?.level === self?.level && shown.stats?.hp === Math.round(self?.hp ?? -1) && shown.wallet === bag.coins;
     const keys = slots.map((s) => s.key).join(" ");
     await page.shot("01h-hud");
+    // Dash: ทีม ง เรียก hud.setDash ด้วยเวลา performance.now() · หน้าช่องต้องขึ้นคูลดาวน์ที่เหลือ และหายเมื่อส่ง null
+    await page.eval("__upclass.scene.hud.setDash({ readyAtMs: performance.now() + 2000, cooldownMs: 3000 })");
+    await sleep(250);
+    const dashOn = (await hudRead(page, "slots()"))?.[0]?.face;
+    const hb = (await hudRead(page, "blocks()"))?.hotbar;
+    if (hb) await page.shotClip("01h-dash-cooldown", { x: hb.x - 10, y: hb.y - 20, width: hb.w + 20, height: hb.h + 30 });
+    await page.eval("__upclass.scene.hud.setDash(null)");
+    await sleep(150);
+    const dashOff = (await hudRead(page, "slots()"))?.[0]?.face;
+    const dashOk = dashOn?.active === true && dashOn.fraction > 0.5 && dashOn.fraction < 0.7 && dashOff?.active === false;
     record(
       "1h",
       NAME,
-      c.ok && paintedOk && honest && layout?.percent === 85 && keys === "Shift คลิก Q 3 4 5 6 7" && chat?.lines.some((l) => l.includes("เข้าสู่")) && shown.combat === false,
-      `กล่องบนจอ ${JSON.stringify(c.blocks)} · ขาด ${c.missing.join(",") || "-"} · ทับ ${c.overlaps.join(",") || "-"} · ล้น ${c.outside.join(",") || "-"} · พื้นที่วาดจริง % ${JSON.stringify(painted)} · ขนาด ${layout?.percent}% (บน ${layout?.canvas} ล่าง ${Number(layout?.bottom).toFixed(3)}) · ค่าที่แสดง ${JSON.stringify(shown.stats)} เงิน ${shown.wallet} · เซิร์ฟเวอร์ Lv ${self?.level} HP ${Math.round(self?.hp ?? -1)} เงิน ${bag.coins} · ช่องลัด ${keys} · ช่องโจมตีในเมืองใช้ได้ ${shown.combat} · แชท ${JSON.stringify(chat?.lines)}`,
+      c.ok && paintedOk && honest && dashOk && layout?.percent === 85 && keys === "Shift คลิก Q 3 4 5 6 7" && chat?.lines.some((l) => l.includes("เข้าสู่")) && shown.combat === false,
+      `กล่องบนจอ ${JSON.stringify(c.blocks)} · ขาด ${c.missing.join(",") || "-"} · ทับ ${c.overlaps.join(",") || "-"} · ล้น ${c.outside.join(",") || "-"} · พื้นที่วาดจริง % ${JSON.stringify(painted)} · ขนาด ${layout?.percent}% (บน ${layout?.canvas} ล่าง ${Number(layout?.bottom).toFixed(3)}) · ค่าที่แสดง ${JSON.stringify(shown.stats)} เงิน ${shown.wallet} · เซิร์ฟเวอร์ Lv ${self?.level} HP ${Math.round(self?.hp ?? -1)} เงิน ${bag.coins} · ช่องลัด ${keys} · Dash setDash(เหลือ 2 จาก 3 วินาที) ${JSON.stringify(dashOn)} → null ${JSON.stringify(dashOff)} · ช่องโจมตีในเมืองใช้ได้ ${shown.combat} · แชท ${JSON.stringify(chat?.lines)}`,
     );
   } catch (err) {
     await page.shot("01h-fail");
