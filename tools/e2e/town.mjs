@@ -1533,8 +1533,21 @@ async function stepBuyPotion(page) {
 // ---------- อุปกรณ์ขั้น B (Session B 14 ธ.ค.): 8q ----------
 const equippedOf = (page) => page.eval("__upclass.equipped().map((e) => ({ ...e }))").catch(() => []);
 
+/** (V97) ภาพของช่องสวมใส่: image = ชื่อไฟล์ empty-* ที่เป็นพื้นหลัง ("" = ไม่มี) · frame = กรอบ D2 ที่แสดงจริง ("" = ไม่มี) */
+function slotArtOf(r, id) {
+  const e = r?.character?.equip?.find((x) => x.id === id);
+  const image = e?.image ? (/empty-[a-z0-9-]+\.png/.exec(e.image)?.[0] ?? "?") : "";
+  return { image, frame: /slot-(item|selected|empty)\.png/.exec(e?.frame ?? "")?.[1] ?? "" };
+}
+
+function slotArtOk(worn, off) {
+  const framed = (a) => a.image === "" && (a.frame === "item" || a.frame === "selected");
+  return framed(worn.right) && framed(worn.left) && worn.head.image === "empty-head.png" && worn.head.frame === "" &&
+    off.right.image === "empty-right-hand.png" && off.right.frame === "" && framed(off.left);
+}
+
 async function stepEquip(page) {
-  const NAME = "(อุปกรณ์ขั้น B) ช่างตีเหล็ก (เมาส์จริง): ซื้อดาบ+โล่นักเดินทางตะกร้าเดียว → เมนูเปิดกระเป๋า V88 → คลิกของ กด สวมใส่ → ไอคอนในช่องมือขวา/มือซ้าย ช่องกระเป๋าว่างลง · ขายของที่สวมไม่ได้ (ร้านไม่ลิสต์ ส่งตรงได้ not-enough) · คลิกช่องที่มีของ กด ถอด → ของกลับกระเป๋า";
+  const NAME = "(อุปกรณ์ขั้น B) ช่างตีเหล็ก (เมาส์จริง): ซื้อดาบ+โล่นักเดินทางตะกร้าเดียว → เมนูเปิดกระเป๋า V88 → คลิกของ กด สวมใส่ → ไอคอนในช่องมือขวา/มือซ้าย ช่องกระเป๋าว่างลง · ขายของที่สวมไม่ได้ (ร้านไม่ลิสต์ ส่งตรงได้ not-enough) · คลิกช่องที่มีของ กด ถอด → ของกลับกระเป๋า · ช่องที่สวมไม่มีภาพช่องว่าง V97 ได้กรอบ D2 · ถอดแล้วกลับเป็นภาพ empty-*";
   const smith = npcsOnMap("town-01").find((n) => n.id === "smith");
   const SWORD = ITEM.travelerSword;
   const SHIELD = ITEM.travelerShield;
@@ -1600,6 +1613,8 @@ async function stepEquip(page) {
     const eq = (id) => bag.character.equip.find((e) => e.id === id);
     const worn = await equippedOf(page);
     const icons = ["right-hand", "left-hand"].map((id) => ({ id, src: eq(id)?.iconSrc ?? "", loaded: eq(id)?.iconLoaded }));
+    // V97: ช่องที่สวมของไม่มีภาพช่องว่าง empty-* และได้กรอบ D2 slot-item/slot-selected · ช่องที่ยังว่าง (หัว) ยังเป็นภาพ empty-* ไม่มีกรอบ
+    const wornArt = { right: slotArtOf(bag, "right-hand"), left: slotArtOf(bag, "left-hand"), head: slotArtOf(bag, "head") };
     await page.shot("08q-equipped");
 
     // ขายของที่สวมไม่ได้: ส่งตรงต้อง not-enough · ร้าน (ช่างตีเหล็ก) ไม่ลิสต์ของที่สวมในแท็บขาย
@@ -1634,6 +1649,7 @@ async function stepEquip(page) {
     await sleep(300);
     const wornAfter = await equippedOf(page);
     const bagAfter = await bagOf(page);
+    const offArt = { right: slotArtOf(bag, "right-hand"), left: slotArtOf(bag, "left-hand") };
     const diff = sentDiff(sent0, await sentByType(page));
     await page.shot("08q-take-off");
     await page.key("Escape");
@@ -1645,6 +1661,7 @@ async function stepEquip(page) {
       swordPop.text === "สวมใส่" && !swordPop.disabled && shieldPop.text === "สวมใส่" && !shieldPop.disabled &&
       worn.length === 2 && worn.some((e) => e.slot === "right-hand" && e.itemTypeId === SWORD) && worn.some((e) => e.slot === "left-hand" && e.itemTypeId === SHIELD) &&
       icons.every((i) => i.src.includes("art/v93-extra/traveler-") && i.loaded === true) &&
+      slotArtOk(wornArt, offArt) &&
       sellRes.ok === false && sellRes.reason === "not-enough" && listed === 0 &&
       offInfo.text === "ถอด" && !offInfo.disabled &&
       wornAfter.length === 1 && wornAfter[0].slot === "left-hand" && bagAfter.items === afterBuy.items - 1 && !!stackOf(bag, SWORD) &&
@@ -1653,7 +1670,7 @@ async function stepEquip(page) {
       "8q",
       NAME,
       pass,
-      `เดินถึง ${reached} · ซื้อตะกร้า ${JSON.stringify(bought)} เงิน ${start.coins} → ${afterBuy.coins} (ราคา ${pSword}+${pShield}) · ช่องกระเป๋าก่อนสวม ${slotsBefore} · ปุ่ม ดาบ ${JSON.stringify(swordPop)} โล่ ${JSON.stringify(shieldPop)} · เซิร์ฟเวอร์ยืนยันสวม ${JSON.stringify(worn.map((e) => `${e.slot}:${e.itemTypeId}`))} · ไอคอนช่อง ${JSON.stringify(icons)} · ขายของที่สวมตรง ๆ ${JSON.stringify({ ok: sellRes.ok, reason: sellRes.reason })} ร้านลิสต์ของที่สวม ${listed} · ปุ่มถอด ${JSON.stringify(offInfo)} → ยังสวม ${JSON.stringify(wornAfter.map((e) => e.slot))} ของในกระเป๋า ${afterBuy.items} → ${bagAfter.items} · ส่งออกทั้งข้อ ${diff.join(", ")}`,
+      `เดินถึง ${reached} · ซื้อตะกร้า ${JSON.stringify(bought)} เงิน ${start.coins} → ${afterBuy.coins} (ราคา ${pSword}+${pShield}) · ช่องกระเป๋าก่อนสวม ${slotsBefore} · ปุ่ม ดาบ ${JSON.stringify(swordPop)} โล่ ${JSON.stringify(shieldPop)} · เซิร์ฟเวอร์ยืนยันสวม ${JSON.stringify(worn.map((e) => `${e.slot}:${e.itemTypeId}`))} · ไอคอนช่อง ${JSON.stringify(icons)} · ภาพช่อง V97 สวม ${JSON.stringify(wornArt)} ถอด ${JSON.stringify(offArt)} · ขายของที่สวมตรง ๆ ${JSON.stringify({ ok: sellRes.ok, reason: sellRes.reason })} ร้านลิสต์ของที่สวม ${listed} · ปุ่มถอด ${JSON.stringify(offInfo)} → ยังสวม ${JSON.stringify(wornAfter.map((e) => e.slot))} ของในกระเป๋า ${afterBuy.items} → ${bagAfter.items} · ส่งออกทั้งข้อ ${diff.join(", ")}`,
     );
   } catch (err) {
     await page.shot("08q-fail");
