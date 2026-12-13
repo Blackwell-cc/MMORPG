@@ -1,0 +1,1477 @@
+// ร้านค้า D2 และกระเป๋าแบบ D2 · เจ้าของไฟล์: ลูกทีม ค (รอบ 11 · 13 ธ.ค. 2026)
+// แบบที่เจ้าของเลือก: coord/visual-handoff-v86.md + coord/screens-v86/D2-{sell,buy,buyback}.png (สาขา codex/visual-team-v71)
+// ภาพทุกชิ้นมาจากชุดที่อนุมัติ (public/art/v86/shop · v71/quest · v62/hud/icons.png) ตัวอักษร ตัวเลข และพื้นที่กดวางด้วยโค้ด
+// ตำแหน่งทุกตัวเป็นหน่วยผัง 1440 × 810 (ทั้งจอปรับสเกลด้วย d2Fit) คัดจาก manifest.panels และวัดจากภาพอ้างอิง 1920 × 1080 (÷ 4/3)
+// หน้าต่างแสดงอย่างเดียว: ของ เงิน ราคา รายการซื้อคืน และผลการขาย มาจากเซิร์ฟเวอร์ผ่านฉาก · ปุ่มยืนยันเรียก ShopActions ให้ฉากส่งคำขอ
+// คลิกขวา การลาก ล้อเมาส์ และปุ่มคีย์บอร์ดในหน้าต่าง ไม่ส่งต่อไปเดิน/ซูมกล้อง/บังคับตัวละคร
+import { ITEM } from "@upclass/shared/data/items.ts";
+import { HUD_ASSETS, iconBackground } from "../art/hud/assets.ts";
+import { formatCount } from "../art/hud/hud-math.ts";
+import { ICON } from "../art/hud/paint.ts";
+import { makeLootPainters } from "../art/world/codex/painters.js";
+import {
+  D2_BOARD_IMAGE,
+  D2_CLOSE,
+  D2_COLORS as C,
+  D2_CONFIRM_IMAGE,
+  D2_CREST,
+  D2_PANELS,
+  D2_SPRITES,
+  D2_TYPE as T,
+  d2Art,
+  d2BorderImage,
+  d2Fit,
+  itemIconUrl,
+  type D2SpriteId,
+} from "../art/ui/v86-art.ts";
+import {
+  addAll,
+  AUTO_KEEP_MAX,
+  AUTO_RULE_KEY,
+  autoSelect,
+  BAG_CAPACITY,
+  balanceAfter,
+  bagSlotCount,
+  buybackSources,
+  buySources,
+  cardState,
+  cartable,
+  cartRequestLines,
+  cartTotals,
+  CATEGORIES,
+  categoryOf,
+  filterSources,
+  formatAutoRule,
+  parseAutoRule,
+  reconcile,
+  remove,
+  sellSources,
+  setQty,
+  sortSources,
+  toggle,
+  type AutoRule,
+  type CartSource,
+  type CategoryFilter,
+  type ItemCategory,
+  type ShopTab,
+  type SortKey,
+} from "../logic/shop-cart.ts";
+import { TH } from "../logic/text-th.ts";
+import type { BagLine, NoticeTone, ShopActions, ShopOutcome, ShopView } from "../view/renderer.ts";
+import { el, img } from "./town-panels.ts";
+
+const STYLE_ID = "upclass-shop-d2-style";
+const TABS: readonly ShopTab[] = ["buy", "sell", "buyback"];
+const SORTS: Record<ShopTab, readonly SortKey[]> = { buy: ["shop", "price", "name"], sell: ["shop", "qty", "price", "name"], buyback: ["recent", "price", "name"] };
+/** ไอคอนหมวด: icons.png ของ HUD (ยาแดง ดาบไขว้ โล่กลม) และ item-ore ของ D2 · "ทั้งหมด" ยังไม่มีภาพ (กรวย) ขอ Codex */
+const CATEGORY_ICON: Record<ItemCategory, { icon?: number; sprite?: D2SpriteId }> = {
+  use: { icon: 15 },
+  weapon: { icon: ICON.crossedSwords },
+  gear: { icon: 22 },
+  material: { sprite: "item-ore" },
+};
+/** ตำแหน่งแท็บหมวดในแผงร้าน (หน่วยผังเทียบมุมแผง) วัดจาก D2 */
+const CATEGORY_X: Record<CategoryFilter, [number, number]> = { all: [37, 86], use: [142, 69], weapon: [237, 61], gear: [322, 82], material: [434, 79] };
+const DRAG_START_PX = 5;
+
+export interface D2Deps {
+  nameOf(itemTypeId: string): string;
+  maxStack(itemTypeId: string): number;
+  notice(text: string, tone: NoticeTone): void;
+}
+
+type Mode = "closed" | "menu" | "shop";
+type Box = { x: number; y: number; w: number; h: number };
+
+/** กล่องบนจอ (พิกัด client) สำหรับสคริปต์ทดสอบ */
+function boxOf(node: Element | null | undefined): Box | null {
+  if (!node) return null;
+  const r = node.getBoundingClientRect();
+  if (r.width === 0 && r.height === 0) return null;
+  return { x: Math.round(r.x * 10) / 10, y: Math.round(r.y * 10) / 10, w: Math.round(r.width * 10) / 10, h: Math.round(r.height * 10) / 10 };
+}
+
+/** วางกล่องในหน่วยผัง (เทียบพ่อแม่) */
+function place(node: HTMLElement, x: number, y: number, w?: number, h?: number): void {
+  node.style.left = `${x}px`;
+  node.style.top = `${y}px`;
+  if (w !== undefined) node.style.width = `${w}px`;
+  if (h !== undefined) node.style.height = `${h}px`;
+}
+
+/** ใส่ภาพ D2 แบบยืด 9 ส่วนเป็นพื้นของกล่อง (ภาพทั้งไฟล์ขยายออกด้านละ 4 หน่วย) */
+function skin(node: HTMLElement, id: D2SpriteId): void {
+  node.classList.add("d2-skin");
+  node.style.setProperty("--d2-skin", d2BorderImage(id));
+}
+
+/** ภาพ D2 ที่ไม่ยืด วางที่ (x, y) ขนาดตาม manifest (รวมขอบโปร่ง) */
+function sprite(id: D2SpriteId, parent: HTMLElement, x: number, y: number, className = ""): HTMLImageElement {
+  const s = D2_SPRITES[id];
+  const i = img(d2Art(id), `d2-abs ${className}`, parent);
+  place(i, x - 4, y - 4, s.size[0] + 8, s.size[1] + 8);
+  return i;
+}
+
+/** ไอคอนจาก icons.png ของ HUD */
+function hudIcon(index: number, parent: HTMLElement, size: number, className = ""): HTMLElement {
+  const i = el("i", `d2-hud-ico ${className}`, parent);
+  i.style.width = i.style.height = `${size}px`;
+  i.style.backgroundPosition = iconBackground(index);
+  i.setAttribute("aria-hidden", "true");
+  return i;
+}
+
+function coin(parent: HTMLElement, size: number): HTMLElement {
+  return hudIcon(ICON.coin, parent, size, "d2-coin");
+}
+
+/** ไอคอนไอเทม: ภาพจริงถ้ามี (เยลลี่ V83) · ชนิดอื่นวาดไอคอนของตกเดิมของ Codex */
+function itemIcon(itemTypeId: string, parent: HTMLElement, size: number, className = ""): HTMLElement {
+  const url = itemIconUrl(itemTypeId);
+  if (url) {
+    const i = img(url, `d2-item ${className}`, parent);
+    i.style.width = i.style.height = `${size}px`;
+    return i;
+  }
+  const c = el("canvas", `d2-item ${className}`, parent);
+  const dpr = Math.min(3, globalThis.devicePixelRatio || 1) * 1.4;
+  c.width = c.height = Math.round(size * dpr);
+  c.style.width = c.style.height = `${size}px`;
+  c.setAttribute("aria-hidden", "true");
+  const ctx = c.getContext("2d");
+  if (ctx) {
+    ctx.scale((c.width / 36) * 1, (c.height / 36) * 1);
+    makeLootPainters(ctx, { checked: true }).icon(0, 18, 20, 0.95);
+  }
+  return c;
+}
+
+function infoDot(parent: HTMLElement): HTMLElement {
+  const i = el("span", "d2-info", parent);
+  i.textContent = "i";
+  i.setAttribute("aria-hidden", "true");
+  return i;
+}
+
+/** ปุ่มพื้น tab.png (ใช้กับปุ่มรองทุกปุ่ม) */
+function tabButton(parent: HTMLElement, className: string, label: string): HTMLButtonElement {
+  const b = el("button", `d2-btn ${className}`, parent);
+  b.type = "button";
+  skin(b, "tab");
+  b.textContent = label;
+  return b;
+}
+
+/** คลิก/ลาก/ล้อ/คลิกขวาในหน้าต่างไม่ส่งต่อให้เกม และปุ่มที่พิมพ์ในช่องค้นหาไม่ไปบังคับตัวละคร */
+function keepInside(node: HTMLElement): void {
+  // ปล่อยปุ่ม (pointerup/mouseup) ไม่กัน: กดค้างโจมตีบนแผนที่แล้วมาปล่อยบนหน้าต่าง เกมต้องรู้ว่าปล่อยแล้ว
+  for (const type of ["pointerdown", "mousedown", "click", "dblclick", "wheel", "touchstart"] as const) {
+    node.addEventListener(type, (e) => e.stopPropagation(), { passive: true });
+  }
+  node.addEventListener("contextmenu", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+  });
+  // พิมพ์ในช่องค้นหา/จำนวน: ตัวอักษรไม่ไปเดินหรือกดปุ่มเกม (Phaser ฟังคีย์ที่ window) · Esc ยังปิดหน้าต่างได้
+  // กันเฉพาะกดลง: ปล่อยปุ่ม (keyup) ส่งต่อเสมอ ปุ่มที่กดค้างไว้ก่อนเข้าช่องพิมพ์จะได้ไม่ค้างในเกม
+  node.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" && isTyping(e.target)) e.stopPropagation();
+  });
+}
+
+function isTyping(t: EventTarget | null): boolean {
+  return t instanceof HTMLElement && (t.tagName === "INPUT" || t.tagName === "SELECT" || t.tagName === "TEXTAREA" || t.isContentEditable);
+}
+
+export class D2Shop {
+  private readonly root: HTMLDivElement;
+  private readonly stage: HTMLDivElement;
+  private readonly bagPanel: HTMLElement;
+  private readonly shopPanel: HTMLElement;
+  private mode: Mode = "closed";
+  private bagShown = false;
+  private view: ShopView | undefined;
+  private actions: ShopActions | undefined;
+  private onClosed: (() => void) | undefined;
+  private bag: BagLine[] = [];
+  private wallet: number | undefined;
+  private tab: ShopTab = "sell";
+  private readonly carts: Record<ShopTab, Map<string, number>> = { buy: new Map(), sell: new Map(), buyback: new Map() };
+  private readonly selected: Record<ShopTab, string | undefined> = { buy: undefined, sell: undefined, buyback: undefined };
+  private readonly sorts: Record<ShopTab, SortKey> = { buy: "shop", sell: "shop", buyback: "recent" };
+  private category: CategoryFilter = "all";
+  private query = "";
+  private bagQuery = "";
+  private bagCategory: CategoryFilter = "all";
+  private lockMode = false;
+  private lockAvailable = false;
+  /** กองที่ขอล็อก/ปลดล็อกแล้วรอผล → ค่าที่ขอ */
+  private readonly lockPending = new Map<string, boolean>();
+  private failed: { tab: ShopTab; key: string } | undefined;
+  /** กดยืนยันแล้วรอฉากบอกสถานะรอ (กันกดสองครั้งก่อนวาดใหม่) */
+  private sending: ShopTab | undefined;
+  private autoRule: AutoRule;
+  private popoverOpen = false;
+  private readonly offset = { bag: { x: 0, y: 0 }, shop: { x: 0, y: 0 } };
+  private fit = { scale: 1, x: 0, y: 0 };
+  private drag: { stackId: string; startX: number; startY: number; ghost?: HTMLElement; pointerId: number } | undefined;
+  private suppressClick = false;
+  /** แสดงผลล่าสุดของแต่ละส่วน (วาดใหม่เมื่อข้อมูลเปลี่ยนเท่านั้น) */
+  /** Esc ทีละชั้น: ลากของค้าง → ป๊อปอัปเงื่อนไข → หน้าต่าง · ใช้แล้วไม่ส่งต่อให้เกม (ฉากจะได้ไม่ปิดอย่างอื่นซ้อน) */
+  private readonly onKey = (e: KeyboardEvent) => {
+    if (e.key !== "Escape" || this.mode === "closed") return;
+    e.stopPropagation();
+    if (this.drag) return this.cancelDrag();
+    if (this.popoverOpen) return this.setPopover(false);
+    this.close();
+  };
+  private readonly onResize = () => this.layout();
+
+  // ส่วนที่วาดใหม่
+  private readonly el: {
+    slots: HTMLDivElement;
+    capacity: HTMLSpanElement;
+    lockBtn: HTMLButtonElement;
+    bagSearch: HTMLInputElement;
+    bagCat: HTMLSelectElement;
+    merchant: HTMLDivElement;
+    merchantName: HTMLElement;
+    merchantLines: HTMLElement;
+    walletRow: HTMLDivElement;
+    bagTip: HTMLSpanElement;
+    title: HTMLSpanElement;
+    walletPill: HTMLSpanElement;
+    section: HTMLSpanElement;
+    sectionRight: HTMLSpanElement;
+    autoBtn: HTMLButtonElement;
+    gearBtn: HTMLButtonElement;
+    popover: HTMLDivElement;
+    tabs: Record<ShopTab, HTMLButtonElement>;
+    cats: Record<CategoryFilter, HTMLButtonElement>;
+    underline: HTMLDivElement;
+    search: HTMLInputElement;
+    sort: HTMLSelectElement;
+    catalog: HTMLDivElement;
+    detail: HTMLDivElement;
+    cartCount: HTMLSpanElement;
+    cart: HTMLDivElement;
+    cartLines: HTMLDivElement;
+    totals: HTMLDivElement;
+    note: HTMLSpanElement;
+    confirm: HTMLButtonElement;
+    clear: HTMLButtonElement;
+  };
+
+  constructor(
+    host: HTMLElement,
+    private readonly deps: D2Deps,
+  ) {
+    ensureStyle();
+    this.autoRule = parseAutoRule(safeStorage()?.getItem(AUTO_RULE_KEY));
+    this.root = el("div", "d2", host);
+    this.root.hidden = true;
+    this.stage = el("div", "d2-stage", this.root);
+    const [bx, by, bw, bh] = D2_PANELS.bag;
+    const [sx, sy, sw, sh] = D2_PANELS.shop;
+    this.bagPanel = el("section", "d2-panel d2-bag", this.stage);
+    place(this.bagPanel, bx, by, bw, bh);
+    this.shopPanel = el("section", "d2-panel d2-shop", this.stage);
+    place(this.shopPanel, sx, sy, sw, sh);
+    for (const p of [this.bagPanel, this.shopPanel]) {
+      p.style.setProperty("--d2-board", D2_BOARD_IMAGE());
+      p.setAttribute("role", "dialog");
+      keepInside(p);
+    }
+    this.bagPanel.setAttribute("aria-label", TH.d2.bagTitle);
+    this.shopPanel.setAttribute("aria-label", TH.d2.shopTitle);
+    this.el = { ...this.buildBag(), ...this.buildShop() };
+  }
+
+  // ---------- เปิด ปิด ----------
+
+  get isOpen(): boolean {
+    return this.mode !== "closed";
+  }
+
+  get shopOpen(): boolean {
+    return this.mode === "shop";
+  }
+
+  get bagOpen(): boolean {
+    return this.mode !== "closed" && this.bagShown;
+  }
+
+  get npcId(): string | undefined {
+    return this.mode === "shop" ? this.view?.npcId : undefined;
+  }
+
+  /** กระเป๋าจากเมนู (ไม่มีร้าน): กดซ้ำ = ปิด · ร้านเปิดอยู่ = ซ่อน/แสดงบานกระเป๋าข้างร้าน */
+  toggleBag(): void {
+    if (this.mode === "shop") {
+      this.bagShown = !this.bagShown;
+      this.render();
+      return;
+    }
+    if (this.mode === "menu") return this.close();
+    this.mode = "menu";
+    this.bagShown = true;
+    this.lockMode = false;
+    this.show();
+  }
+
+  openShop(view: ShopView, onClose?: () => void): void {
+    const same = this.mode === "shop" && this.view?.npcId === view.npcId;
+    this.view = copyView(view);
+    this.onClosed = onClose;
+    this.mode = "shop";
+    this.bagShown = true;
+    if (!same) {
+      this.tab = "sell";
+      this.failed = undefined;
+      this.lockMode = false;
+      for (const t of TABS) this.carts[t].clear();
+    }
+    this.show();
+  }
+
+  updateShop(view: ShopView): void {
+    this.view = copyView(view);
+    if (!view.pending) this.sending = undefined;
+    if (this.mode === "shop") this.render();
+  }
+
+  close(): void {
+    if (this.mode === "closed") return;
+    this.cancelDrag();
+    this.setPopover(false);
+    this.mode = "closed";
+    this.root.hidden = true;
+    this.lockMode = false;
+    document.removeEventListener("keydown", this.onKey);
+    window.removeEventListener("resize", this.onResize);
+    const done = this.onClosed;
+    this.onClosed = undefined;
+    done?.();
+  }
+
+  destroy(): void {
+    document.removeEventListener("keydown", this.onKey);
+    window.removeEventListener("resize", this.onResize);
+    this.root.remove();
+  }
+
+  private show(): void {
+    if (this.root.hidden) {
+      this.root.hidden = false;
+      document.addEventListener("keydown", this.onKey);
+      window.addEventListener("resize", this.onResize);
+    }
+    this.layout();
+    this.render();
+  }
+
+  // ---------- ข้อมูลจากฉาก ----------
+
+  setBag(lines: readonly BagLine[], wallet: number | undefined): void {
+    this.bag = lines.map((l) => ({ ...l }));
+    this.wallet = wallet;
+    for (const l of this.bag) if (this.lockPending.get(l.stackId) === (l.locked === true)) this.lockPending.delete(l.stackId);
+    for (const id of [...this.lockPending.keys()]) if (!this.bag.some((l) => l.stackId === id)) this.lockPending.delete(id);
+    if (this.isOpen) this.render();
+  }
+
+  setActions(a: ShopActions): void {
+    this.actions = a;
+  }
+
+  setLockAvailable(available: boolean): void {
+    this.lockAvailable = available;
+    if (!available) this.lockMode = false;
+    if (this.isOpen) this.render();
+  }
+
+  outcome(o: ShopOutcome): void {
+    if (o.kind === "lock") {
+      if (o.stackId) this.lockPending.delete(o.stackId);
+    } else {
+      const tab: ShopTab = o.kind === "sell" ? "sell" : "buyback";
+      this.sending = undefined;
+      if (o.ok) {
+        this.carts[tab].clear();
+        this.failed = undefined;
+      } else if (o.failedKey) {
+        this.failed = { tab, key: o.failedKey };
+        this.selected[tab] = o.failedKey;
+      }
+    }
+    if (this.isOpen) this.render();
+  }
+
+  // ---------- จัดวาง ----------
+
+  private layout(): void {
+    const host = this.root.parentElement;
+    if (!host) return;
+    const r = host.getBoundingClientRect();
+    this.fit = d2Fit(r.width || window.innerWidth, r.height || window.innerHeight);
+    this.stage.style.transform = `translate(${this.fit.x}px, ${this.fit.y}px) scale(${this.fit.scale})`;
+    this.clampOffsets();
+  }
+
+  /** หน้าต่างที่ลากไว้ต้องเหลือหัวบนจอเสมอ */
+  private clampOffsets(): void {
+    const host = this.root.parentElement?.getBoundingClientRect();
+    const W = (host?.width ?? window.innerWidth) / this.fit.scale;
+    const H = (host?.height ?? window.innerHeight) / this.fit.scale;
+    const ox = -this.fit.x / this.fit.scale;
+    const oy = -this.fit.y / this.fit.scale;
+    for (const [key, panel] of [
+      ["bag", D2_PANELS.bag],
+      ["shop", D2_PANELS.shop],
+    ] as const) {
+      const o = this.offset[key];
+      const [x, y, w] = panel;
+      o.x = Math.min(ox + W - 80 - x, Math.max(ox - w + 80 - x, o.x));
+      o.y = Math.min(oy + H - 60 - y, Math.max(oy - y, o.y));
+    }
+    this.bagPanel.style.translate = `${this.offset.bag.x}px ${this.offset.bag.y}px`;
+    this.shopPanel.style.translate = `${this.offset.shop.x}px ${this.offset.shop.y}px`;
+  }
+
+  /** จุดบนจอ → หน่วยผัง */
+  private toLayout(clientX: number, clientY: number): { x: number; y: number } {
+    const r = this.root.getBoundingClientRect();
+    return { x: (clientX - r.left - this.fit.x) / this.fit.scale, y: (clientY - r.top - this.fit.y) / this.fit.scale };
+  }
+
+  // ---------- สร้างบานกระเป๋า ----------
+
+  private buildBag() {
+    const p = this.bagPanel;
+    const head = el("div", "d2-head", p);
+    place(head, 0, 0, 405, 80);
+    const ico = hudIcon(ICON.bag, head, 36, "d2-abs");
+    place(ico, 30, 26);
+    const title = el("span", "d2-title d2-abs", head);
+    title.textContent = TH.d2.bagTitle;
+    place(title, 86, 26, 170, 36);
+    this.mover(head, "bag");
+    const mv = sprite("move", head, 263, 37, "d2-move");
+    mv.title = TH.d2.move;
+    const close = this.closeButton(head, () => (this.mode === "shop" ? this.hideBag() : this.close()));
+    place(close, 345, 29);
+
+    const searchBox = el("label", "d2-field d2-abs", p);
+    skin(searchBox, "search");
+    place(searchBox, 28, 106, 223, 41);
+    const bagSearch = el("input", "d2-input", searchBox);
+    bagSearch.type = "search";
+    bagSearch.placeholder = TH.d2.bagSearch;
+    bagSearch.setAttribute("aria-label", TH.d2.bagSearch);
+    bagSearch.addEventListener("input", () => {
+      this.bagQuery = bagSearch.value;
+      this.renderBag();
+    });
+    const catBox = el("label", "d2-field d2-select d2-abs", p);
+    skin(catBox, "sort");
+    place(catBox, 262, 106, 115, 41);
+    const bagCat = el("select", "d2-input", catBox);
+    bagCat.setAttribute("aria-label", TH.d2.allCategories);
+    for (const c of ["all", ...CATEGORIES] as CategoryFilter[]) {
+      const o = el("option", "", bagCat);
+      o.value = c;
+      o.textContent = c === "all" ? TH.d2.allCategories : TH.d2.categories[c]!;
+    }
+    bagCat.addEventListener("change", () => {
+      this.bagCategory = bagCat.value as CategoryFilter;
+      this.renderBag();
+    });
+
+    const capacity = el("span", "d2-capacity d2-abs", p);
+    place(capacity, 28, 163, 190, 30);
+    const lockBtn = tabButton(p, "d2-abs d2-lock", "");
+    place(lockBtn, 223, 161, 154, 35);
+    lockBtn.addEventListener("click", () => this.toggleLockMode());
+
+    const slots = el("div", "d2-slots d2-abs", p);
+    // 6 คอลัมน์ตาม manifest (349 กว้าง) + ที่ของแถบเลื่อนด้านขวา ไม่ให้คอลัมน์สุดท้ายถูกบัง
+    place(slots, 24, 209, 369, 298);
+    slots.setAttribute("role", "grid");
+    slots.setAttribute("aria-label", TH.d2.bagTitle);
+
+    const rule = el("div", "d2-rule d2-abs", p);
+    place(rule, 30, 521, 344, 1);
+
+    const merchant = el("div", "d2-merchant d2-abs", p);
+    place(merchant, 0, 530, 405, 110);
+    const portrait = sprite("merchant", merchant, 28, 15);
+    portrait.alt = "";
+    const merchantName = el("b", "d2-mname d2-abs", merchant);
+    place(merchantName, 117, 18, 270, 28);
+    const merchantLines = el("span", "d2-mlines d2-abs", merchant);
+    place(merchantLines, 117, 46, 270, 44);
+    const walletRow = el("div", "d2-wallet-row d2-abs", p);
+    place(walletRow, 28, 548, 349, 40);
+
+    const tip = el("div", "d2-tip d2-abs", p);
+    place(tip, 28, 628, 360, 24);
+    infoDot(tip);
+    const bagTip = el("span", "", tip);
+    return { slots, capacity, lockBtn, bagSearch, bagCat, merchant, merchantName, merchantLines, walletRow, bagTip };
+  }
+
+  // ---------- สร้างแผงร้าน ----------
+
+  private buildShop() {
+    const p = this.shopPanel;
+    const head = el("div", "d2-head", p);
+    place(head, 0, 0, 975, 84);
+    const crest = img(D2_CREST, "d2-abs", head);
+    place(crest, 26, 22, 48, 48);
+    const title = el("span", "d2-title d2-abs", head);
+    place(title, 91, 28, 320, 36);
+    this.mover(head, "shop");
+    const mv = sprite("move", head, 452, 38, "d2-move");
+    mv.title = TH.d2.move;
+    const pill = el("div", "d2-pill d2-abs", head);
+    skin(pill, "quantity-field");
+    place(pill, 778, 26, 97, 40);
+    coin(pill, 26);
+    const walletPill = el("span", "", pill);
+    const close = this.closeButton(head, () => this.close());
+    place(close, 908, 30);
+
+    // หัวคอลัมน์สินค้า
+    const sec = el("div", "d2-section d2-abs", p);
+    place(sec, 30, 106, 360, 34);
+    hudIcon(ICON.market, sec, 28);
+    const section = el("span", "", sec);
+    const sectionRight = el("span", "d2-section-right d2-abs", p);
+    place(sectionRight, 300, 106, 259, 34);
+    const autoBtn = tabButton(p, "d2-abs d2-auto", TH.d2.auto);
+    place(autoBtn, 378, 107, 136, 34);
+    autoBtn.addEventListener("click", () => this.runAuto());
+    const gearBtn = tabButton(p, "d2-abs d2-gear", "");
+    place(gearBtn, 521, 107, 38, 34);
+    hudIcon(ICON.settings, gearBtn, 24);
+    gearBtn.setAttribute("aria-label", TH.d2.autoSettings);
+    gearBtn.title = TH.d2.autoSettings;
+    gearBtn.addEventListener("click", () => this.setPopover(!this.popoverOpen));
+    const popover = this.buildPopover(p);
+
+    const tabs = {} as Record<ShopTab, HTMLButtonElement>;
+    TABS.forEach((t, i) => {
+      const b = el("button", "d2-tab d2-btn d2-abs", p);
+      b.type = "button";
+      b.textContent = TH.d2.tabs[t]!;
+      b.dataset.tab = t;
+      place(b, 34 + i * 178, 158, 169, 46);
+      b.addEventListener("click", () => this.setTab(t));
+      tabs[t] = b;
+    });
+
+    const cats = {} as Record<CategoryFilter, HTMLButtonElement>;
+    for (const c of ["all", ...CATEGORIES] as CategoryFilter[]) {
+      const b = el("button", "d2-cat d2-abs", p);
+      b.type = "button";
+      const [x, w] = CATEGORY_X[c];
+      place(b, x, 218, w, 34);
+      const ic = c === "all" ? undefined : CATEGORY_ICON[c];
+      if (ic?.icon !== undefined) hudIcon(ic.icon, b, 22);
+      if (ic?.sprite) img(d2Art(ic.sprite), "d2-cat-img", b);
+      el("span", "", b).textContent = TH.d2.categories[c]!;
+      b.addEventListener("click", () => {
+        this.category = c;
+        this.renderCatalog();
+      });
+      cats[c] = b;
+    }
+    const line = el("div", "d2-cat-line d2-abs", p);
+    place(line, 34, 255, 525, 1);
+    const underline = el("div", "d2-cat-under d2-abs", p);
+
+    const searchBox = el("label", "d2-field d2-abs", p);
+    skin(searchBox, "search");
+    place(searchBox, 34, 270, 343, 43);
+    const search = el("input", "d2-input", searchBox);
+    search.type = "search";
+    search.placeholder = TH.d2.search;
+    search.setAttribute("aria-label", TH.d2.search);
+    search.addEventListener("input", () => {
+      this.query = search.value;
+      this.renderCatalog();
+    });
+    const sortBox = el("label", "d2-field d2-select d2-abs", p);
+    skin(sortBox, "sort");
+    place(sortBox, 389, 271, 170, 42);
+    const sort = el("select", "d2-input", sortBox);
+    sort.setAttribute("aria-label", TH.d2.sort.shop!);
+    sort.addEventListener("change", () => {
+      this.sorts[this.tab] = sort.value as SortKey;
+      this.renderCatalog();
+    });
+
+    const catalog = el("div", "d2-catalog d2-abs", p);
+    place(catalog, 30, 325, 533, 323);
+    const detail = el("div", "d2-detail d2-abs", p);
+    skin(detail, "card-item");
+    place(detail, 34, 662, 525, 64);
+
+    const vrule = el("div", "d2-vrule d2-abs", p);
+    place(vrule, 580, 105, 1, 611);
+
+    // ตะกร้า
+    const cartHead = el("div", "d2-section d2-abs", p);
+    place(cartHead, 598, 106, 200, 34);
+    hudIcon(ICON.chest, cartHead, 28);
+    el("span", "", cartHead).textContent = TH.d2.cart;
+    const cartCount = el("span", "d2-section-right d2-abs", p);
+    place(cartCount, 700, 106, 241, 34);
+    const cart = el("div", "d2-cart d2-abs", p);
+    skin(cart, "cart");
+    place(cart, 600, 158, 342, 331);
+    const cartLines = el("div", "d2-cart-lines", cart);
+    const totals = el("div", "d2-totals d2-abs", p);
+    skin(totals, "summary");
+    place(totals, 600, 506, 342, 130);
+    const noteRow = el("div", "d2-tip d2-abs", p);
+    place(noteRow, 602, 646, 340, 24);
+    infoDot(noteRow);
+    const note = el("span", "", noteRow);
+    const confirm = el("button", "d2-confirm d2-abs", p);
+    confirm.type = "button";
+    place(confirm, 600, 679, 228, 47);
+    confirm.style.setProperty("--d2-next", D2_CONFIRM_IMAGE("next.png"));
+    confirm.style.setProperty("--d2-next-hover", D2_CONFIRM_IMAGE("next-hover.png"));
+    confirm.style.setProperty("--d2-next-pressed", D2_CONFIRM_IMAGE("next-pressed.png"));
+    confirm.addEventListener("click", () => this.confirm());
+    const clear = tabButton(p, "d2-abs d2-clear", TH.d2.clear);
+    place(clear, 839, 679, 102, 47);
+    clear.addEventListener("click", () => this.clearCart());
+
+    // ลากของจากกระเป๋ามาวางที่ตะกร้า
+    for (const zone of [cart, totals]) zone.dataset.drop = "cart";
+    return { title, walletPill, section, sectionRight, autoBtn, gearBtn, popover, tabs, cats, underline, search, sort, catalog, detail, cartCount, cart, cartLines, totals, note, confirm, clear };
+  }
+
+  private buildPopover(parent: HTMLElement): HTMLDivElement {
+    const box = el("div", "d2-popover d2-abs", parent);
+    skin(box, "cart");
+    place(box, 300, 146, 259, 196);
+    box.hidden = true;
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-label", TH.d2.autoTitle);
+    el("b", "", box).textContent = TH.d2.autoTitle;
+    const list = el("div", "d2-pop-cats", box);
+    for (const c of CATEGORIES) {
+      const lab = el("label", "d2-pop-cat", list);
+      const cb = el("input", "", lab);
+      cb.type = "checkbox";
+      cb.dataset.cat = c;
+      cb.checked = this.autoRule.categories.includes(c);
+      cb.addEventListener("change", () => {
+        const set = new Set(this.autoRule.categories);
+        if (cb.checked) set.add(c);
+        else set.delete(c);
+        this.saveAuto({ ...this.autoRule, categories: CATEGORIES.filter((x) => set.has(x)) });
+      });
+      el("span", "", lab).textContent = TH.d2.categoryName[c]!;
+    }
+    const keep = el("label", "d2-pop-keep", box);
+    el("span", "", keep).textContent = TH.d2.autoKeep;
+    const field = el("span", "d2-qty-field", keep);
+    skin(field, "quantity-field");
+    const input = el("input", "d2-input", field);
+    input.type = "number";
+    input.min = "0";
+    input.max = String(AUTO_KEEP_MAX);
+    input.value = String(this.autoRule.keep);
+    input.setAttribute("aria-label", TH.d2.autoKeep);
+    input.addEventListener("change", () => {
+      const v = Math.min(AUTO_KEEP_MAX, Math.max(0, Math.floor(Number(input.value) || 0)));
+      input.value = String(v);
+      this.saveAuto({ ...this.autoRule, keep: v });
+    });
+    el("span", "", keep).textContent = TH.d2.autoKeepUnit;
+    el("small", "", box).textContent = TH.d2.autoNote;
+    return box;
+  }
+
+  private closeButton(parent: HTMLElement, onClick: () => void): HTMLButtonElement {
+    const b = el("button", "d2-close d2-abs", parent);
+    b.type = "button";
+    b.setAttribute("aria-label", TH.d2.close);
+    img(D2_CLOSE, "", b);
+    b.addEventListener("click", onClick);
+    return b;
+  }
+
+  /** ลากหัวหน้าต่างเพื่อย้าย (ปุ่มในหัวยังกดได้ตามปกติ) */
+  private mover(head: HTMLElement, key: "bag" | "shop"): void {
+    head.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 || (e.target as HTMLElement).closest("button")) return;
+      e.preventDefault();
+      const start = { x: e.clientX, y: e.clientY, ox: this.offset[key].x, oy: this.offset[key].y };
+      head.setPointerCapture(e.pointerId);
+      head.classList.add("dragging");
+      const move = (m: PointerEvent) => {
+        this.offset[key].x = start.ox + (m.clientX - start.x) / this.fit.scale;
+        this.offset[key].y = start.oy + (m.clientY - start.y) / this.fit.scale;
+        this.clampOffsets();
+      };
+      const up = () => {
+        head.classList.remove("dragging");
+        head.removeEventListener("pointermove", move);
+        head.removeEventListener("pointerup", up);
+        head.removeEventListener("pointercancel", up);
+      };
+      head.addEventListener("pointermove", move);
+      head.addEventListener("pointerup", up);
+      head.addEventListener("pointercancel", up);
+    });
+  }
+
+  // ---------- คำสั่งของผู้เล่น ----------
+
+  private hideBag(): void {
+    this.bagShown = false;
+    this.cancelDrag();
+    this.render();
+  }
+
+  private setTab(t: ShopTab): void {
+    if (this.tab === t) return;
+    this.tab = t;
+    this.query = "";
+    this.el.search.value = "";
+    this.setPopover(false);
+    this.render();
+  }
+
+  private toggleLockMode(): void {
+    if (!this.lockAvailable) {
+      this.deps.notice(TH.d2.lockTownOnly, "info");
+      return;
+    }
+    this.lockMode = !this.lockMode;
+    this.render();
+  }
+
+  private setPopover(open: boolean): void {
+    if (this.popoverOpen === open) return;
+    this.popoverOpen = open;
+    this.el.popover.hidden = !open;
+    this.el.gearBtn.classList.toggle("on", open);
+  }
+
+  private saveAuto(rule: AutoRule): void {
+    this.autoRule = rule;
+    try {
+      safeStorage()?.setItem(AUTO_RULE_KEY, formatAutoRule(rule));
+    } catch {
+      // เก็บไม่ได้ (โหมดส่วนตัว) ใช้ค่าในหน้านี้ต่อ
+    }
+  }
+
+  private runAuto(): void {
+    if (this.tab !== "sell" || this.pending()) return;
+    const before = this.carts.sell.size;
+    const next = autoSelect(this.carts.sell, this.sources("sell"), this.autoRule);
+    this.carts.sell = next;
+    this.failed = undefined;
+    if (next.size === 0 || (next.size === before && before === 0)) this.deps.notice(TH.d2.autoNone, "info");
+    this.render();
+  }
+
+  private clearCart(): void {
+    if (this.pending()) return;
+    this.carts[this.tab].clear();
+    this.failed = undefined;
+    this.render();
+  }
+
+  /** ใส่/เอาออกจากตะกร้าแท็บปัจจุบัน (ระหว่างรอผลแก้ตะกร้าไม่ได้) */
+  private changeCart(fn: (cart: Map<string, number>) => Map<string, number>, tab: ShopTab = this.tab): void {
+    if (this.pending()) return;
+    this.carts[tab] = fn(this.carts[tab]);
+    if (this.failed?.tab === tab) this.failed = undefined;
+    this.render();
+  }
+
+  /** ของจากกระเป๋าเข้าตะกร้าขาย (คลิกขวา / ลาก) · บอกเหตุถ้าใส่ไม่ได้ */
+  private bagToCart(stackId: string, mode: "add" | "toggle"): void {
+    if (this.mode !== "shop") return;
+    const line = this.bag.find((l) => l.stackId === stackId);
+    if (!line) return;
+    const src = this.sources("sell").find((s) => s.key === stackId);
+    if (!src) {
+      this.deps.notice(TH.d2.notBought(line.name), "info");
+      return;
+    }
+    if (src.locked) {
+      this.deps.notice(TH.d2.lockedNoSell, "info");
+      return;
+    }
+    if (this.tab !== "sell") this.setTab("sell");
+    this.selected.sell = stackId;
+    this.changeCart((c) => (mode === "toggle" ? toggle(c, src) : addAll(c, src)), "sell");
+  }
+
+  private requestLock(stackId: string): void {
+    const line = this.bag.find((l) => l.stackId === stackId);
+    if (!line || line.itemTypeId === ITEM.coin || this.lockPending.has(stackId)) return;
+    if (!this.lockAvailable || !this.actions) {
+      this.deps.notice(TH.d2.lockTownOnly, "info");
+      return;
+    }
+    const want = !(line.locked === true);
+    if (this.actions.lock(stackId, want)) this.lockPending.set(stackId, want);
+    this.render();
+  }
+
+  private confirm(): void {
+    const tab = this.tab;
+    const a = this.actions;
+    if (!a || this.pending() || !this.canConfirm(tab)) return;
+    const lines = cartRequestLines(this.carts[tab], this.sources(tab));
+    if (lines.length === 0) return;
+    const sent = tab === "sell" ? a.sellCart(lines.map((l) => ({ stackId: l.key, qty: l.qty }))) : tab === "buyback" ? a.buyback(lines.map((l) => ({ entryId: l.key, qty: l.qty }))) : false;
+    if (sent) {
+      this.sending = tab;
+      this.failed = undefined;
+    }
+    this.render();
+  }
+
+  private pending(): boolean {
+    return this.sending !== undefined || this.view?.pending === true;
+  }
+
+  private canConfirm(tab: ShopTab): boolean {
+    const v = this.view;
+    if (!v || this.mode !== "shop" || tab === "buy") return false;
+    const src = this.sources(tab);
+    const t = cartTotals(this.carts[tab], src);
+    if (t.lines === 0) return false;
+    if (tab === "buyback") {
+      const after = balanceAfter(tab, this.wallet, t.total);
+      return v.cart === true && after !== undefined && after >= 0;
+    }
+    return v.cart === true || t.lines === 1;
+  }
+
+  // ---------- ข้อมูลที่แสดง ----------
+
+  private sources(tab: ShopTab): CartSource[] {
+    const v = this.view;
+    if (!v) return [];
+    if (tab === "sell") {
+      const lines = this.bag.map((l) => ({ ...l, locked: l.locked === true }));
+      return sellSources(lines, v.offers, ITEM.coin);
+    }
+    if (tab === "buyback") return v.cart ? buybackSources(v.buyback ?? [], this.deps.nameOf) : [];
+    return buySources(v.stock ?? [], this.deps.nameOf, this.deps.maxStack);
+  }
+
+  // ---------- วาด ----------
+
+  private render(): void {
+    if (this.mode === "closed") return;
+    this.root.hidden = false;
+    // ตะกร้าตามกระเป๋า/รายการล่าสุดที่เซิร์ฟเวอร์ยืนยัน (ไม่ตัดระหว่างรอผล ให้เห็นสิ่งที่ส่งไป)
+    if (!this.pending()) for (const t of TABS) this.carts[t] = reconcile(this.carts[t], this.sources(t));
+    const shop = this.mode === "shop";
+    this.bagPanel.hidden = !this.bagShown;
+    this.shopPanel.hidden = !shop;
+    this.root.classList.toggle("menu", !shop);
+    this.renderBag();
+    if (shop) this.renderShop();
+  }
+
+  private renderBag(): void {
+    if (!this.bagShown) return;
+    const shop = this.mode === "shop";
+    const items = this.bag.filter((l) => l.itemTypeId !== ITEM.coin);
+    const shown = filterSources(
+      items.map((l) => ({ ...l, itemTypeId: l.itemTypeId ?? "" })),
+      this.bagCategory,
+      this.bagQuery,
+    );
+    const shownIds = new Set(shown.map((l) => l.stackId));
+    this.el.capacity.textContent = TH.d2.slots(items.length, formatCount(BAG_CAPACITY));
+    const lb = this.el.lockBtn;
+    lb.replaceChildren();
+    img(d2Art("badge-locked"), "d2-lock-ico", lb);
+    el("span", "", lb).textContent = this.lockMode ? TH.d2.lockModeOn : TH.d2.lockMode;
+    lb.classList.toggle("on", this.lockMode);
+    lb.style.setProperty("--d2-skin", d2BorderImage(this.lockMode ? "tab-active" : "tab"));
+    lb.classList.toggle("off", !this.lockAvailable);
+    lb.title = this.lockAvailable ? "" : TH.d2.lockTownOnly;
+    lb.setAttribute("aria-pressed", String(this.lockMode));
+
+    const cart = this.carts.sell;
+    const grid = this.el.slots;
+    const count = bagSlotCount(items.length, BAG_CAPACITY);
+    while (grid.childElementCount < count) this.makeSlot(grid);
+    while (grid.childElementCount > count) grid.lastElementChild?.remove();
+    // ของที่ค้นหาเจอขึ้นก่อน ช่องที่เหลือว่าง
+    const order = [...shown, ...items.filter((l) => !shownIds.has(l.stackId)).map(() => undefined)];
+    [...grid.children].forEach((node, i) => {
+      const slot = node as HTMLElement;
+      const l = i < shown.length ? order[i] : undefined;
+      this.fillSlot(slot, l && items.find((x) => x.stackId === l.stackId), shop ? cart : undefined);
+    });
+    grid.classList.toggle("lock-mode", this.lockMode);
+
+    // พ่อค้าข้างกระเป๋าเฉพาะตอนเปิดร้าน · จากเมนูแสดงเงินแทน
+    this.el.merchant.hidden = !shop;
+    this.el.walletRow.hidden = shop;
+    if (shop) {
+      this.el.merchantName.textContent = this.view?.npcName || this.view?.title || "";
+      this.el.merchantLines.replaceChildren(...(TH.d2.merchantSays[this.tab] ?? []).map((t) => Object.assign(document.createElement("span"), { textContent: t })));
+      this.el.bagTip.textContent = TH.d2.bagTip[this.tab] ?? "";
+    } else {
+      this.el.walletRow.replaceChildren();
+      coin(this.el.walletRow, 28);
+      el("span", "", this.el.walletRow).textContent = TH.d2.wallet;
+      el("b", "", this.el.walletRow).textContent = this.wallet === undefined ? "—" : formatCount(this.wallet);
+      this.el.bagTip.textContent = this.lockAvailable ? TH.d2.menuTip : TH.d2.lockTownOnly;
+    }
+  }
+
+  private makeSlot(grid: HTMLElement): void {
+    const slot = el("div", "d2-slot", grid);
+    skin(slot, "slot-empty");
+    slot.setAttribute("role", "gridcell");
+    slot.addEventListener("click", () => {
+      if (this.suppressClick) return;
+      const id = slot.dataset.stack;
+      if (!id) return;
+      if (this.lockMode) return this.requestLock(id);
+      if (this.mode === "shop" && this.tab === "sell") {
+        this.selected.sell = id;
+        this.renderShop();
+      }
+    });
+    slot.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      const id = slot.dataset.stack;
+      if (!id || this.lockMode) return;
+      this.bagToCart(id, "toggle");
+    });
+    slot.addEventListener("pointerdown", (e) => this.beginItemDrag(e, slot));
+  }
+
+  private fillSlot(slot: HTMLElement, line: BagLine | undefined, cart: Map<string, number> | undefined): void {
+    const key = line ? `${line.stackId}|${line.qty}|${line.locked ? 1 : 0}|${cart?.get(line.stackId) ?? ""}|${this.lockPending.has(line.stackId) ? 1 : 0}` : "";
+    if (slot.dataset.key === key) return;
+    slot.dataset.key = key;
+    slot.replaceChildren();
+    if (!line) {
+      delete slot.dataset.stack;
+      delete slot.dataset.item;
+      slot.style.setProperty("--d2-skin", d2BorderImage("slot-empty"));
+      slot.className = "d2-slot d2-skin empty";
+      slot.removeAttribute("aria-label");
+      return;
+    }
+    const inCart = cart?.get(line.stackId);
+    slot.dataset.stack = line.stackId;
+    slot.dataset.item = line.itemTypeId ?? "";
+    slot.className = `d2-slot d2-skin${inCart ? " in-cart" : ""}${line.locked ? " locked" : ""}${this.lockPending.has(line.stackId) ? " lock-pending" : ""}`;
+    slot.style.setProperty("--d2-skin", d2BorderImage(inCart ? "slot-selected" : "slot-item"));
+    itemIcon(line.itemTypeId ?? "", slot, 40, "d2-slot-ico");
+    const q = el("span", "d2-slot-qty", slot);
+    q.textContent = inCart && inCart < line.qty ? `${formatCount(inCart)}/${formatCount(line.qty)}` : formatCount(line.qty);
+    if (line.locked) sprite("badge-locked", slot, 33, -4, "d2-badge");
+    else if (inCart) sprite("badge-checked", slot, 33, -4, "d2-badge");
+    slot.setAttribute("aria-label", `${line.name} ${formatCount(line.qty)}${line.locked ? ` ${TH.d2.lockedTag}` : ""}`);
+  }
+
+  private renderShop(): void {
+    const v = this.view;
+    if (!v || this.mode !== "shop") return;
+    const tab = this.tab;
+    this.el.title.textContent = TH.d2.shopTitle;
+    this.el.walletPill.textContent = this.wallet === undefined ? "—" : formatCount(this.wallet);
+    this.el.section.textContent = TH.d2.section[tab] ?? "";
+    const sell = tab === "sell";
+    this.el.autoBtn.hidden = !sell;
+    this.el.gearBtn.hidden = !sell;
+    if (!sell) this.setPopover(false);
+    const bb = this.sources("buyback").length;
+    this.el.sectionRight.textContent = tab === "buy" ? TH.d2.buyHint : tab === "buyback" ? TH.d2.buybackCount(bb) : "";
+    this.el.sectionRight.hidden = sell;
+    this.el.autoBtn.disabled = this.pending();
+    for (const t of TABS) {
+      const b = this.el.tabs[t];
+      const on = t === tab;
+      skin(b, on ? "tab-active" : "tab");
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", String(on));
+    }
+    for (const c of ["all", ...CATEGORIES] as CategoryFilter[]) this.el.cats[c].classList.toggle("on", c === this.category);
+    const [ux, uw] = CATEGORY_X[this.category];
+    place(this.el.underline, ux - 3, 252, uw + 6, 3);
+    // ตัวเลือกเรียงตามแท็บ
+    const sort = this.el.sort;
+    const keys = SORTS[tab];
+    if (sort.dataset.tab !== tab) {
+      sort.dataset.tab = tab;
+      sort.replaceChildren(...keys.map((k) => Object.assign(document.createElement("option"), { value: k, textContent: TH.d2.sort[k] ?? k })));
+    }
+    if (!keys.includes(this.sorts[tab])) this.sorts[tab] = keys[0]!;
+    sort.value = this.sorts[tab];
+    this.renderCatalog();
+    this.renderCart();
+  }
+
+  private renderCatalog(): void {
+    const v = this.view;
+    if (!v || this.mode !== "shop") return;
+    const tab = this.tab;
+    const all = this.sources(tab);
+    const list = sortSources(filterSources(all, this.category, this.query), this.sorts[tab]);
+    const cart = this.carts[tab];
+    const grid = this.el.catalog;
+    grid.replaceChildren();
+    for (const c of ["all", ...CATEGORIES] as CategoryFilter[]) this.el.cats[c].classList.toggle("on", c === this.category);
+    const [ux, uw] = CATEGORY_X[this.category];
+    place(this.el.underline, ux - 3, 252, uw + 6, 3);
+    if (list.length === 0) {
+      const empty = el("p", "d2-empty", grid);
+      empty.textContent =
+        all.length > 0 ? TH.d2.noMatch : tab === "buy" ? TH.d2.buyEmpty : tab === "buyback" ? (v.cart ? TH.d2.buybackEmpty : TH.d2.buybackOff) : TH.d2.sellEmpty;
+    }
+    for (const s of list) {
+      const inCart = cart.get(s.key);
+      const state = cardState(s, inCart);
+      const card = el("button", `d2-card ${state}`, grid);
+      card.type = "button";
+      card.dataset.key = s.key;
+      card.dataset.item = s.itemTypeId;
+      skin(card, state === "locked" ? "card-locked" : state === "full" ? "card-full" : state === "selected" ? "card-selected" : "card-item");
+      el("span", "d2-card-qty", card).textContent = tab === "buy" ? "" : `×${formatCount(s.max)}`;
+      if (state === "locked") sprite("badge-locked", card, 97.5, 5.5, "d2-badge");
+      else if (inCart) sprite("badge-checked", card, 97.5, 5.5, "d2-badge");
+      itemIcon(s.itemTypeId, card, 44, "d2-card-ico");
+      el("b", "d2-card-name", card).textContent = s.name;
+      const price = el("span", "d2-card-price", card);
+      if (state === "locked") price.textContent = TH.d2.lockedTag;
+      else {
+        coin(price, 18);
+        el("span", "", price).textContent = s.price === undefined ? "—" : formatCount(s.price);
+      }
+      card.setAttribute("aria-label", `${s.name} ×${s.max}${state === "locked" ? ` ${TH.d2.lockedTag}` : ""}`);
+      card.addEventListener("click", () => {
+        this.selected[tab] = s.key;
+        if (state === "locked") {
+          this.deps.notice(TH.d2.lockedNoSell, "info");
+          this.renderCatalog();
+          return;
+        }
+        if (!cart.has(s.key) && cartable(s)) this.changeCart((c) => addAll(c, s));
+        else this.renderCatalog();
+      });
+      card.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        if (cartable(s)) this.changeCart((c) => toggle(c, s));
+      });
+    }
+    this.renderDetail(all);
+  }
+
+  private renderDetail(all: readonly CartSource[]): void {
+    const tab = this.tab;
+    const cart = this.carts[tab];
+    const key = this.selected[tab];
+    const s = all.find((x) => x.key === key) ?? all.find((x) => cart.has(x.key)) ?? all[0];
+    const d = this.el.detail;
+    d.replaceChildren();
+    d.hidden = !s;
+    if (!s) return;
+    const box = el("span", "d2-detail-slot", d);
+    skin(box, "slot-item");
+    itemIcon(s.itemTypeId, box, 40);
+    el("b", "d2-detail-name", d).textContent = s.name;
+    const kind = tab === "buyback" ? TH.d2.soldItem : TH.d2.categoryName[categoryOf(s.itemTypeId)];
+    el("span", "d2-detail-sub", d).textContent = `${kind} · ${s.price === undefined ? "—" : TH.d2.each(formatCount(s.price))}`;
+    const n = cart.get(s.key);
+    const right = el("span", "d2-detail-in", d);
+    right.textContent = s.locked ? TH.d2.lockedTag : n ? TH.d2.inCart(n) : "";
+  }
+
+  private renderCart(): void {
+    const v = this.view;
+    if (!v) return;
+    const tab = this.tab;
+    const src = this.sources(tab);
+    const by = new Map(src.map((s) => [s.key, s]));
+    const cart = this.carts[tab];
+    const t = cartTotals(cart, src);
+    const pending = this.pending();
+    this.el.cartCount.textContent = TH.d2.cartCount(t.lines, t.items);
+    const box = this.el.cartLines;
+    box.replaceChildren();
+    if (cart.size === 0) el("p", "d2-empty d2-cart-empty", box).textContent = `${TH.d2.cartEmpty}\n${TH.d2.cartHint[tab] ?? ""}`;
+    for (const [key, qty] of cart) {
+      const s = by.get(key);
+      if (!s) continue;
+      const failed = this.failed?.tab === tab && this.failed.key === key;
+      const line = el("div", `d2-line${failed ? " failed" : ""}`, box);
+      skin(line, "cart-line");
+      line.dataset.key = key;
+      itemIcon(s.itemTypeId, line, 40, "d2-line-ico");
+      el("b", "d2-line-name", line).textContent = s.name;
+      const sum = el("span", "d2-line-sum", line);
+      coin(sum, 20);
+      el("span", "", sum).textContent = formatCount(qty * (s.price ?? 0));
+      const x = el("button", "d2-line-x", line);
+      x.type = "button";
+      skin(x, "quantity-button");
+      x.textContent = "✕";
+      x.setAttribute("aria-label", TH.d2.removeLine);
+      x.disabled = pending;
+      x.addEventListener("click", () => this.changeCart((c) => remove(c, key)));
+      const step = (cls: string, label: string, aria: string, next: () => number, disabled: boolean) => {
+        const b = el("button", `d2-step ${cls}`, line);
+        b.type = "button";
+        skin(b, "quantity-button");
+        b.textContent = label;
+        b.setAttribute("aria-label", aria);
+        b.disabled = pending || disabled;
+        b.addEventListener("click", () => this.changeCart((c) => setQty(c, s, next())));
+        return b;
+      };
+      step("min", TH.d2.min, TH.d2.min, () => 1, qty <= 1);
+      step("less", "−", TH.d2.less, () => qty - 1, qty <= 1);
+      const field = el("span", "d2-qty-field", line);
+      skin(field, "quantity-field");
+      const input = el("input", "d2-input", field);
+      input.type = "number";
+      input.min = "1";
+      input.max = String(s.max);
+      input.value = String(qty);
+      input.disabled = pending;
+      input.setAttribute("aria-label", `${TH.d2.qty} ${s.name}`);
+      input.addEventListener("change", () => this.changeCart((c) => setQty(c, s, Number(input.value) || 1)));
+      step("more", "+", TH.d2.more, () => qty + 1, qty >= s.max);
+      step("max", TH.d2.max, TH.d2.max, () => s.max, qty >= s.max);
+      el("span", "d2-line-each", line).textContent = `× ${formatCount(s.price ?? 0)}`;
+    }
+
+    // สรุปยอด
+    const after = balanceAfter(tab, this.wallet, t.total);
+    const short = tab !== "sell" && after !== undefined && after < 0;
+    const tot = this.el.totals;
+    tot.replaceChildren();
+    const row = (cls: string, label: string, value: string) => {
+      const r = el("div", `d2-sum ${cls}`, tot);
+      el("span", "", r).textContent = label;
+      const right = el("b", "", r);
+      coin(right, cls === "after" ? 26 : 20);
+      el("span", "", right).textContent = value;
+      return r;
+    };
+    row("total", TH.d2.total[tab] ?? "", `${tab === "sell" && t.total > 0 ? "+" : ""}${formatCount(t.total)}`);
+    row("wallet", TH.d2.wallet, this.wallet === undefined ? "—" : formatCount(this.wallet));
+    el("div", "d2-sum-rule", tot);
+    row(`after${short ? " short" : ""}`, TH.d2.after[tab] ?? "", after === undefined ? "—" : formatCount(after));
+
+    const oneOnly = tab === "sell" && !v.cart && t.lines > 1;
+    this.el.note.textContent = short ? TH.d2.notEnough : oneOnly ? TH.d2.oneLineOnly : (TH.d2.note[tab] ?? "");
+    this.el.note.parentElement?.classList.toggle("warn", short || oneOnly);
+    const c = this.el.confirm;
+    c.replaceChildren();
+    el("span", "d2-confirm-tick", c).textContent = "✓";
+    el("span", "", c).textContent = pending ? TH.d2.sending : (TH.d2.confirm[tab] ?? "");
+    c.disabled = pending || !this.canConfirm(tab);
+    c.classList.toggle("busy", pending);
+    this.el.clear.disabled = pending || cart.size === 0;
+  }
+
+  // ---------- ลากของจากกระเป๋า ----------
+
+  private beginItemDrag(e: PointerEvent, slot: HTMLElement): void {
+    const id = slot.dataset.stack;
+    if (e.button !== 0 || !id || this.lockMode || this.mode !== "shop") return;
+    this.drag = { stackId: id, startX: e.clientX, startY: e.clientY, pointerId: e.pointerId };
+    slot.setPointerCapture(e.pointerId);
+    const move = (m: PointerEvent) => {
+      const d = this.drag;
+      if (!d || m.pointerId !== d.pointerId) return;
+      if (!d.ghost && Math.hypot(m.clientX - d.startX, m.clientY - d.startY) < DRAG_START_PX) return;
+      if (!d.ghost) {
+        const line = this.bag.find((l) => l.stackId === d.stackId);
+        d.ghost = el("div", "d2-ghost d2-abs", this.stage);
+        itemIcon(line?.itemTypeId ?? "", d.ghost, 44);
+        this.shopPanel.classList.add("drop-ready");
+      }
+      const p = this.toLayout(m.clientX, m.clientY);
+      place(d.ghost, p.x - 22, p.y - 22);
+      const over = this.dropTarget(m.clientX, m.clientY);
+      this.el.cart.classList.toggle("drop-over", over);
+    };
+    const up = (u: PointerEvent) => {
+      const d = this.drag;
+      slot.removeEventListener("pointermove", move);
+      slot.removeEventListener("pointerup", up);
+      slot.removeEventListener("pointercancel", up);
+      if (!d) return;
+      const dragged = Boolean(d.ghost);
+      const drop = dragged && u.type === "pointerup" && this.dropTarget(u.clientX, u.clientY);
+      this.cancelDrag();
+      if (dragged) {
+        // คลิกที่ตามหลังการลากไม่นับเป็นคลิก
+        this.suppressClick = true;
+        setTimeout(() => (this.suppressClick = false), 0);
+      }
+      if (drop) this.bagToCart(d.stackId, "add");
+    };
+    slot.addEventListener("pointermove", move);
+    slot.addEventListener("pointerup", up);
+    slot.addEventListener("pointercancel", up);
+  }
+
+  /** ปล่อยบนตะกร้า (กรอบตะกร้า สรุปยอด หรือคอลัมน์ตะกร้า) */
+  private dropTarget(x: number, y: number): boolean {
+    const hit = document.elementFromPoint(x, y);
+    if (hit?.closest('[data-drop="cart"]')) return true;
+    const r = this.el.cart.getBoundingClientRect();
+    const t = this.el.totals.getBoundingClientRect();
+    return x >= r.left && x <= r.right && y >= r.top && y <= t.bottom;
+  }
+
+  private cancelDrag(): void {
+    const d = this.drag;
+    this.drag = undefined;
+    d?.ghost?.remove();
+    this.shopPanel.classList.remove("drop-ready");
+    this.el?.cart.classList.remove("drop-over");
+  }
+
+  // ---------- ทดสอบ ----------
+
+  /** สิ่งที่แสดงอยู่ พร้อมกล่องบนจอให้สคริปต์คลิกเมาส์จริง (tools/e2e/town.mjs) */
+  read() {
+    const tab = this.tab;
+    const src = this.sources(tab);
+    const t = cartTotals(this.carts[tab], src);
+    const q = <E extends Element>(root: Element, sel: string) => [...root.querySelectorAll<E>(sel)];
+    return {
+      open: this.isOpen,
+      mode: this.mode,
+      bagOpen: this.bagOpen,
+      shopOpen: this.shopOpen,
+      npcId: this.view?.npcId,
+      tab,
+      cartSupported: this.view?.cart === true,
+      pending: this.pending(),
+      lockMode: this.lockMode,
+      lockAvailable: this.lockAvailable,
+      lockPending: [...this.lockPending.keys()],
+      wallet: this.wallet,
+      capacity: this.el.capacity.textContent,
+      scale: this.fit.scale,
+      panels: { bag: this.bagShown ? boxOf(this.bagPanel) : null, shop: this.shopOpen ? boxOf(this.shopPanel) : null, bagHead: boxOf(this.bagPanel.querySelector(".d2-head")), shopHead: boxOf(this.shopPanel.querySelector(".d2-head")), cart: boxOf(this.el.cart), totals: boxOf(this.el.totals), catalog: boxOf(this.el.catalog) },
+      offset: { bag: { ...this.offset.bag }, shop: { ...this.offset.shop } },
+      bag: q<HTMLElement>(this.el.slots, ".d2-slot[data-stack]").map((s) => ({
+        stackId: s.dataset.stack!,
+        itemTypeId: s.dataset.item ?? "",
+        text: s.querySelector(".d2-slot-qty")?.textContent ?? "",
+        inCart: s.classList.contains("in-cart"),
+        locked: s.classList.contains("locked"),
+        lockPending: s.classList.contains("lock-pending"),
+        box: boxOf(s),
+      })),
+      slots: this.el.slots.childElementCount,
+      cards: q<HTMLElement>(this.el.catalog, ".d2-card").map((c) => ({
+        key: c.dataset.key!,
+        itemTypeId: c.dataset.item ?? "",
+        state: (["locked", "full", "selected", "item"] as const).find((s) => c.classList.contains(s)) ?? "item",
+        qty: c.querySelector(".d2-card-qty")?.textContent ?? "",
+        price: c.querySelector(".d2-card-price")?.textContent ?? "",
+        box: boxOf(c),
+      })),
+      empty: this.el.catalog.querySelector(".d2-empty")?.textContent ?? null,
+      cart: q<HTMLElement>(this.el.cartLines, ".d2-line").map((l) => ({
+        key: l.dataset.key!,
+        qty: Number(l.querySelector<HTMLInputElement>(".d2-input")?.value ?? 0),
+        sum: l.querySelector(".d2-line-sum")?.textContent ?? "",
+        failed: l.classList.contains("failed"),
+        box: boxOf(l),
+        buttons: Object.fromEntries(["min", "less", "more", "max"].map((k) => [k, { box: boxOf(l.querySelector(`.d2-step.${k}`)), disabled: l.querySelector<HTMLButtonElement>(`.d2-step.${k}`)?.disabled ?? true }])),
+        remove: boxOf(l.querySelector(".d2-line-x")),
+        field: boxOf(l.querySelector(".d2-qty-field")),
+      })),
+      totals: { ...t, after: balanceAfter(tab, this.wallet, t.total), text: q<HTMLElement>(this.el.totals, ".d2-sum").map((r) => r.textContent ?? "") },
+      cartCount: this.el.cartCount.textContent,
+      note: this.el.note.textContent,
+      detail: this.el.detail.hidden ? null : this.el.detail.textContent,
+      confirm: { text: this.el.confirm.textContent, disabled: this.el.confirm.disabled, box: boxOf(this.el.confirm) },
+      clear: { disabled: this.el.clear.disabled, box: boxOf(this.el.clear) },
+      auto: { box: boxOf(this.el.autoBtn), hidden: this.el.autoBtn.hidden },
+      gear: { box: boxOf(this.el.gearBtn), popover: this.popoverOpen, rule: { ...this.autoRule } },
+      lockButton: { box: boxOf(this.el.lockBtn), text: this.el.lockBtn.textContent },
+      tabs: Object.fromEntries(TABS.map((x) => [x, { box: boxOf(this.el.tabs[x]), on: x === tab }])),
+      merchant: this.el.merchant.hidden ? null : this.el.merchant.textContent,
+      walletRow: this.el.walletRow.hidden ? null : this.el.walletRow.textContent,
+      tip: this.el.bagTip.textContent,
+    };
+  }
+}
+
+function copyView(v: ShopView): ShopView {
+  return { ...v, offers: [...v.offers], ...(v.stock ? { stock: [...v.stock] } : {}), ...(v.buyback ? { buyback: v.buyback.map((b) => ({ ...b })) } : {}) };
+}
+
+function safeStorage(): Storage | undefined {
+  try {
+    return globalThis.localStorage;
+  } catch {
+    return undefined;
+  }
+}
+
+function ensureStyle(): void {
+  if (document.getElementById(STYLE_ID)) return;
+  const style = document.createElement("style");
+  style.id = STYLE_ID;
+  const font = `${T.font},Tahoma,sans-serif`;
+  style.textContent = `
+.d2{position:absolute;inset:0;z-index:6;pointer-events:none;overflow:hidden;font:${T.regular} ${T.item}px ${font};color:${C.ink};user-select:none;-webkit-user-select:none}
+.d2[hidden],.d2 [hidden]{display:none!important}
+.d2 *{box-sizing:border-box}
+.d2-stage{position:absolute;left:0;top:0;width:1440px;height:810px;transform-origin:0 0}
+.d2-abs{position:absolute}
+.d2-panel{position:absolute;pointer-events:auto;isolation:isolate;filter:drop-shadow(0 6px 8px #1e120a66)}
+.d2-panel::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border:1px solid transparent;border-image:var(--d2-board)}
+.d2-skin{position:relative;isolation:isolate}
+.d2-skin.d2-abs{position:absolute}
+.d2-skin::before{content:"";position:absolute;inset:-4px;z-index:-1;pointer-events:none;border:1px solid transparent;border-image:var(--d2-skin)}
+.d2-hud-ico{display:inline-block;flex:none;background:url("${HUD_ASSETS.icons.url}") 0 0/500% 500% no-repeat}
+.d2-head{position:absolute;cursor:grab;touch-action:none}
+.d2-head.dragging{cursor:grabbing}
+.d2-title{font:${T.emphasis} ${T.title}px ${font};color:${C.text};line-height:36px;white-space:nowrap;text-shadow:0 2px 0 #0b241c88}
+.d2-move{pointer-events:none}
+.d2-close{cursor:pointer;padding:0;border:0;background:none;width:32px;height:32px;display:grid;place-items:center}
+.d2-close img{width:32px;height:32px;display:block}
+.d2-close:hover{filter:brightness(1.1)}
+.d2-btn{cursor:pointer;border:0;background:none;padding:0 8px;font:${T.emphasis} ${T.item}px ${font};color:${C.ink};display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.d2-btn:hover:not(:disabled){filter:brightness(1.05)}
+.d2-btn:active:not(:disabled){transform:translateY(1px)}
+.d2-btn:disabled{cursor:default;opacity:.5}
+.d2 button:focus-visible,.d2 input:focus-visible,.d2 select:focus-visible{outline:3px solid #ffda80;outline-offset:2px;border-radius:8px}
+.d2-tab{font-size:${T.tab}px}
+.d2-tab.on{color:${C.text}}
+.d2-lock{font-size:16px}
+.d2-lock.on{color:${C.text}}
+.d2-lock.off{opacity:.55}
+.d2-lock-ico{width:22px;height:22px}
+.d2-gear.on{filter:brightness(.92)}
+.d2-field{display:flex;align-items:center}
+.d2-input{width:100%;height:100%;border:0;background:none;outline:0;font:${T.regular} 16px ${font};color:${C.ink};padding:0 0 0 43px;appearance:none;-webkit-appearance:none}
+.d2-input::placeholder{color:${C.sub};opacity:.85}
+.d2-input::-webkit-search-cancel-button{cursor:pointer}
+.d2-select .d2-input{padding:0 34px 0 12px;cursor:pointer;font-weight:${T.emphasis};text-overflow:ellipsis}
+.d2-select option{color:${C.ink};background:${C.paper}}
+.d2-capacity{font:${T.emphasis} ${T.qty}px ${font};color:${C.sub};line-height:30px}
+.d2-slots{display:grid;grid-template-columns:repeat(6,52px);grid-auto-rows:52px;gap:7.4px;padding:4px;scrollbar-gutter:stable;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:${C.thin} transparent;overscroll-behavior:contain}
+.d2-slot{position:relative;width:52px;height:52px;display:grid;place-items:center;cursor:default}
+.d2-slot[data-stack]{cursor:grab;touch-action:none}
+.d2-slots.lock-mode .d2-slot[data-stack]{cursor:pointer}
+.d2-slots.lock-mode .d2-slot[data-stack]:hover{outline:2px dashed ${C.focus};outline-offset:2px;border-radius:8px}
+.d2-slot-ico{width:40px;height:40px;pointer-events:none}
+.d2-slot.locked .d2-slot-ico{filter:saturate(.55) brightness(.9)}
+.d2-slot-qty{position:absolute;right:3px;bottom:0;font:${T.emphasis} ${T.step}px/1 ${font};color:#fff;pointer-events:none;text-shadow:-1px -1px 0 ${C.ink},1px -1px 0 ${C.ink},-1px 1px 0 ${C.ink},1px 1px 0 ${C.ink},0 2px 0 ${C.ink}}
+.d2-slot.lock-pending{animation:d2-pulse .8s ease-in-out infinite alternate}
+@keyframes d2-pulse{from{opacity:1}to{opacity:.5}}
+.d2-badge{pointer-events:none;z-index:1}
+.d2-rule,.d2-cat-line{background:${C.line}}
+.d2-rule::before,.d2-rule::after{content:"";position:absolute;top:-3px;width:7px;height:7px;background:${C.thin};transform:rotate(45deg)}
+.d2-rule::before{left:-3px}.d2-rule::after{right:-3px}
+.d2-vrule{background:${C.line}}
+.d2-vrule::before,.d2-vrule::after{content:"";position:absolute;left:-3px;width:7px;height:7px;background:${C.thin};transform:rotate(45deg)}
+.d2-vrule::before{top:-3px}.d2-vrule::after{bottom:-3px}
+.d2-mname{font:${T.emphasis} ${T.section}px/28px ${font};color:${C.ink};white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.d2-mlines{display:flex;flex-direction:column;font:${T.regular} ${T.item}px/22px ${font};color:${C.sub}}
+.d2-wallet-row{display:flex;align-items:center;gap:10px;font:${T.emphasis} 18px ${font};color:${C.ink}}
+.d2-wallet-row b{margin-left:auto;font-size:${T.title}px}
+.d2-tip{display:flex;align-items:center;gap:8px;font:${T.regular} 14px/24px ${font};color:${C.sub};white-space:nowrap}
+.d2-tip.warn{color:#9b2c1c}
+.d2-info{flex:none;width:18px;height:18px;border-radius:50%;background:${C.ink};color:${C.paper};font:${T.emphasis} 12px/18px ${font};text-align:center}
+.d2-pill{display:flex;align-items:center;gap:8px;padding:0 14px 0 10px;font:${T.emphasis} ${T.primary + 3}px ${font};color:${C.ink}}
+.d2-pill span{margin-left:auto}
+.d2-section{display:flex;align-items:center;gap:10px;font:${T.emphasis} ${T.section}px ${font};color:${C.ink};white-space:nowrap}
+.d2-section-right{display:flex;align-items:center;justify-content:flex-end;font:${T.emphasis} ${T.item}px ${font};color:${C.sub};white-space:nowrap;pointer-events:none}
+.d2-cat{cursor:pointer;border:0;background:none;padding:0;display:flex;align-items:center;justify-content:center;gap:6px;font:${T.emphasis} ${T.tab - 1}px ${font};color:${C.ink};white-space:nowrap}
+.d2-cat:not(.on){color:${C.sub}}
+.d2-cat:hover{color:${C.focus}}
+.d2-cat-img{width:24px;height:24px}
+.d2-cat-under{background:${C.focus};border-radius:2px}
+.d2-catalog{display:grid;grid-template-columns:repeat(4,125px);grid-auto-rows:99px;column-gap:8.33px;row-gap:9px;padding:4px;overflow-y:auto;overflow-x:hidden;align-content:start;scrollbar-width:thin;scrollbar-color:${C.thin} transparent;overscroll-behavior:contain}
+.d2-card{position:relative;width:125px;height:99px;border:0;background:none;padding:0;cursor:pointer;font:inherit;color:${C.ink}}
+.d2-card:hover{filter:brightness(1.03)}
+.d2-card.locked{cursor:default;color:${C.sub}}
+.d2-card-qty{position:absolute;left:13px;top:6px;font:${T.regular} ${T.step}px/16px ${font};color:${C.sub}}
+.d2-card-ico{position:absolute;left:40.5px;top:10px;pointer-events:none}
+.d2-card.locked .d2-card-ico{filter:grayscale(.6) opacity(.7)}
+.d2-card-name{position:absolute;left:4px;right:4px;top:54px;font:${T.emphasis} ${T.item}px/20px ${font};text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.d2-card-price{position:absolute;left:0;right:0;top:75px;display:flex;align-items:center;justify-content:center;gap:5px;font:${T.emphasis} ${T.item}px/20px ${font}}
+.d2-card.locked .d2-card-price{font-weight:${T.regular};color:${C.sub};opacity:.8}
+.d2-empty{grid-column:1/-1;margin:24px 0 0;text-align:center;font:${T.emphasis} 16px/1.6 ${font};color:${C.sub};white-space:pre-line}
+.d2-detail{display:block}
+.d2-detail-slot{position:absolute;left:10px;top:6px;width:52px;height:52px;display:grid;place-items:center}
+.d2-detail-name{position:absolute;left:75px;top:6px;font:${T.emphasis} ${T.section}px/28px ${font};color:${C.ink}}
+.d2-detail-sub{position:absolute;left:75px;top:33px;font:${T.regular} ${T.item}px/22px ${font};color:${C.sub};white-space:nowrap}
+.d2-detail-in{position:absolute;right:16px;top:20px;font:${T.emphasis} 16px/24px ${font};color:${C.focus}}
+.d2-cart{display:block}
+.d2-shop.drop-ready .d2-cart::after{content:"";position:absolute;inset:6px;border:2px dashed ${C.thin};border-radius:12px;pointer-events:none}
+.d2-cart.drop-over::after{border-color:${C.focus}!important;background:#2156381a}
+.d2-cart-lines{position:absolute;inset:3px 3px 3px 3px;padding:5px 4px;display:flex;flex-direction:column;gap:8.75px;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:${C.thin} transparent;overscroll-behavior:contain}
+.d2-cart-empty{margin-top:110px}
+.d2-line{position:relative;flex:none;width:328px;height:88px}
+.d2-line.failed{outline:3px solid #b8432c;outline-offset:-2px;border-radius:12px}
+.d2-line-ico{position:absolute;left:8px;top:24px;pointer-events:none}
+.d2-line-name{position:absolute;left:55px;top:8px;width:170px;font:${T.emphasis} 17px/26px ${font};white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.d2-line-sum{position:absolute;right:45px;top:8px;display:flex;align-items:center;gap:6px;font:${T.emphasis} 17px/26px ${font}}
+.d2-line-x{position:absolute;left:296px;top:9px;width:24px;height:24px;border:0;background:none;padding:0;cursor:pointer;font:${T.emphasis} 13px/24px ${font};color:${C.ink}}
+.d2-step{position:absolute;top:46px;height:27px;border:0;background:none;padding:0;cursor:pointer;font:${T.emphasis} ${T.step}px/27px ${font};color:${C.ink};white-space:nowrap}
+.d2-step.min{left:55px;width:52px}.d2-step.less{left:111px;width:29px;font-size:18px}.d2-step.more{left:185px;width:29px;font-size:18px}.d2-step.max{left:219px;width:52px}
+.d2-step:disabled,.d2-line-x:disabled{cursor:default;opacity:.45}
+.d2-step:active:not(:disabled),.d2-line-x:active:not(:disabled){transform:translateY(1px)}
+.d2-line .d2-qty-field{position:absolute;left:145px;top:45.5px;width:40px;height:28px}
+.d2-qty-field .d2-input{padding:0;text-align:center;font:${T.emphasis} ${T.qty}px ${font};-moz-appearance:textfield}
+.d2-qty-field .d2-input::-webkit-inner-spin-button,.d2-qty-field .d2-input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.d2-line-each{position:absolute;right:11px;top:46px;font:${T.emphasis} ${T.step}px/27px ${font};color:${C.sub}}
+.d2-totals{display:flex;flex-direction:column;padding:12px 19px 0 18px;color:${C.text}}
+.d2-sum{display:flex;align-items:center;justify-content:space-between;height:33px;font:${T.emphasis} 18px ${font}}
+.d2-sum b{display:flex;align-items:center;gap:6px;font-weight:${T.emphasis}}
+.d2-sum.wallet{font-weight:${T.regular};font-size:16px;opacity:.92}
+.d2-sum.after{height:42px;font-size:${T.section}px}
+.d2-sum.after b{font-size:${T.title}px}
+.d2-sum.after.short b{color:#ffb19e}
+.d2-sum-rule{height:1px;margin:1px 0 2px;background:${C.line};opacity:.6}
+.d2-confirm{cursor:pointer;border:0;background:none;padding:0 18px 0 30px;display:flex;align-items:center;gap:14px;font:${T.emphasis} ${T.primary}px ${font};color:${C.ink};isolation:isolate;filter:drop-shadow(0 2px 1px #421e162f)}
+.d2-confirm::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border:1px solid transparent;border-image:var(--d2-next)}
+.d2-confirm:hover:not(:disabled)::before{border-image:var(--d2-next-hover)}
+.d2-confirm:active:not(:disabled)::before{border-image:var(--d2-next-pressed)}
+.d2-confirm:disabled{cursor:default;opacity:.55}
+.d2-confirm.busy{opacity:.8}
+.d2-confirm-tick{font-size:22px}
+.d2-confirm span:last-child{flex:1;text-align:center}
+.d2-clear{font-size:${T.tab}px}
+.d2-popover{z-index:5;padding:14px 16px;display:flex;flex-direction:column;gap:8px;font:${T.regular} ${T.item}px ${font};color:${C.ink};pointer-events:auto}
+.d2-popover b{font:${T.emphasis} 16px ${font}}
+.d2-popover small{font-size:12.5px;color:${C.sub}}
+.d2-pop-cats{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px}
+.d2-pop-cat{display:flex;align-items:center;gap:6px;cursor:pointer}
+.d2-pop-cat input{accent-color:${C.focus};width:16px;height:16px}
+.d2-pop-keep{display:flex;align-items:center;gap:8px}
+.d2-pop-keep .d2-qty-field{position:relative;display:inline-block;width:52px;height:28px}
+.d2-ghost{z-index:20;pointer-events:none;width:44px;height:44px;filter:drop-shadow(0 4px 4px #0006);opacity:.92}
+.d2-coin{vertical-align:middle}
+`;
+  document.head.append(style);
+}

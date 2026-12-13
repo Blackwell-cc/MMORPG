@@ -1,0 +1,258 @@
+{
+  "set": "shop-v86-d2",
+  "tool": "tools/sync-visual-v86.mjs",
+  "use": "ชุดในเกม ห้ามแก้มือ คัดซ้ำด้วยเครื่องมือนี้เท่านั้น",
+  "source": {
+    "repo": "Blackwell-cc/MMORPG",
+    "branch": "codex/visual-team-v71",
+    "commit": "572109055cb3f4167d84682f239775b8eba6d266",
+    "path": "art/final/shop-v86/"
+  },
+  "approval": {
+    "by": "manifest",
+    "status": "approved",
+    "note": "Owner chose the D2 visual design, 2026-12-13. This covers layout and appearance only. Item availability, prices, capacity and gameplay are outside the approval."
+  },
+  "spec": "coord/visual-handoff-v86.md · coord/screens-v86/D2-*.png บนสาขาเดียวกัน · ฝั่งเกม packages/client/src/art/ui/v86-art.ts และ src/ui/shop-d2.ts",
+  "jelly": {
+    "from": "art/final/shop-v83/slime-jelly.png",
+    "manifestStatus": "proposal",
+    "note": "ใช้ภายใต้การอนุมัติ D2 (เยลลี่ในภาพ D2 ที่เจ้าของเลือก 13 ธ.ค. 2026) ตามคำสั่งหัวหน้า · ไม่แก้ manifest ของ Codex · หัวหน้าขอให้ Codex เปลี่ยนเป็น approved"
+  },
+  "coin": {
+    "from": "art/final/coin-v63/coin.png",
+    "manifestStatus": "proposal",
+    "copied": false,
+    "fallback": "เหรียญช่อง 9 ของ icons.png (HUD V34)"
+  },
+  "reused": {
+    "board": "packages/client/public/art/v71/quest/quest-board.png",
+    "crest": "packages/client/public/art/v71/quest/guild-crest.png",
+    "close": "packages/client/public/art/v71/quest/close.png",
+    "confirm": "packages/client/public/art/v71/quest/next.png",
+    "merchant": "packages/client/public/art/v81/npc/portraits/merchant.webp",
+    "icons": "packages/client/public/art/v62/hud/icons.png"
+  },
+  "notCopied": [
+    {
+      "id": "item-leaf",
+      "file": "item-leaf.png",
+      "why": "ไอเทมตัวอย่างในภาพ D2 ยังไม่มีในเกม"
+    },
+    {
+      "id": "item-mushroom",
+      "file": "item-mushroom.png",
+      "why": "ไอเทมตัวอย่างในภาพ D2 ยังไม่มีในเกม"
+    },
+    {
+      "id": "item-feather",
+      "file": "item-feather.png",
+      "why": "ไอเทมตัวอย่างในภาพ D2 ยังไม่มีในเกม"
+    },
+    {
+      "id": "item-wood",
+      "file": "item-wood.png",
+      "why": "ไอเทมตัวอย่างในภาพ D2 ยังไม่มีในเกม"
+    },
+    {
+      "id": "item-bone",
+      "file": "item-bone.png",
+      "why": "ไอเทมตัวอย่างในภาพ D2 ยังไม่มีในเกม"
+    },
+    {
+      "id": "item-cloth",
+      "file": "item-cloth.png",
+      "why": "ไอเทมตัวอย่างในภาพ D2 ยังไม่มีในเกม"
+    },
+    {
+      "id": "item-fang",
+      "file": "item-fang.png",
+      "why": "ไอเทมตัวอย่างในภาพ D2 ยังไม่มีในเกม"
+    },
+    {
+      "id": "item-gem",
+      "file": "item-gem.png",
+      "why": "ไอเทมตัวอย่างในภาพ D2 ยังไม่มีในเกม"
+    },
+    {
+      "id": "item-violet",
+      "file": "item-violet.png",
+      "why": "ไอเทมตัวอย่างในภาพ D2 ยังไม่มีในเกม"
+    },
+    {
+      "id": "item-blueGem",
+      "file": "item-blueGem.png",
+      "why": "ไอเทมตัวอย่างในภาพ D2 ยังไม่มีในเกม"
+    },
+    {
+      "id": "item-hat",
+      "file": "item-hat.png",
+      "why": "ไอเทมตัวอย่างในภาพ D2 ยังไม่มีในเกม"
+    },
+    {
+      "id": "item-shirt",
+      "file": "item-shirt.png",
+      "why": "ไอเทมตัวอย่างในภาพ D2 ยังไม่มีในเกม"
+    },
+    {
+      "id": "item-ring",
+      "file": "item-ring.png",
+      "why": "ไอเทมตัวอย่างในภาพ D2 ยังไม่มีในเกม"
+    },
+    {
+      "id": "item-pants",
+      "file": "item-pants.png",
+      "why": "ไอเทมตัวอย่างในภาพ D2 ยังไม่มีในเกม"
+    },
+    {
+      "id": "item-shield",
+      "file": "item-shield.png",
+      "why": "ไอเทมตัวอย่างในภาพ D2 ยังไม่มีในเกม"
+    },
+    {
+      "id": "item-key",
+      "file": "item-key.png",
+      "why": "ไอเทมตัวอย่างในภาพ D2 ยังไม่มีในเกม"
+    }
+  ],
+  "files": [
+    {
+      "path": "manifest.json",
+      "from": "art/final/shop-v86/manifest.json",
+      "bytes": 19794,
+      "sha256": "10c318f093f51ca6fbaabbff426cd974dc6691c3f0ba05a5fea67aecb6b2829b"
+    },
+    {
+      "path": "tab.png",
+      "from": "art/final/shop-v86/tab.png",
+      "bytes": 4186,
+      "sha256": "1d7088332e14de2e24ebce1e3e5eabc91d8aa583f2ca317429a0e49e4a22f871"
+    },
+    {
+      "path": "tab-active.png",
+      "from": "art/final/shop-v86/tab-active.png",
+      "bytes": 3831,
+      "sha256": "68490cc770ecb345546d1e78d33c1ff7e3ceefea073d3abd5c641241c44ebe76"
+    },
+    {
+      "path": "quantity-button.png",
+      "from": "art/final/shop-v86/quantity-button.png",
+      "bytes": 2716,
+      "sha256": "43e4eeb6ec749b13285281f4fed7cad8a053f826d59edcce2d0f417853a282a9"
+    },
+    {
+      "path": "quantity-field.png",
+      "from": "art/final/shop-v86/quantity-field.png",
+      "bytes": 1281,
+      "sha256": "5e6e81e890c6e38cda1b7b29c6d8221d5991be4b91ff7015c8954f1ec57fec1e"
+    },
+    {
+      "path": "search.png",
+      "from": "art/final/shop-v86/search.png",
+      "bytes": 4211,
+      "sha256": "058ddb5e0f7c5f309a4bec226afe916f42f5cfc63aad50ae7a51e753599b07ae"
+    },
+    {
+      "path": "sort.png",
+      "from": "art/final/shop-v86/sort.png",
+      "bytes": 3651,
+      "sha256": "e6f7ddaee3b78a172a3eb73b71509330da5e5cef86ae1bdd8ceeca9b60a98eee"
+    },
+    {
+      "path": "slot-empty.png",
+      "from": "art/final/shop-v86/slot-empty.png",
+      "bytes": 3468,
+      "sha256": "1145903451f558b21a1522d59019a1f559e28cf72d26fd0f4891fbdd491a88b2"
+    },
+    {
+      "path": "slot-item.png",
+      "from": "art/final/shop-v86/slot-item.png",
+      "bytes": 3475,
+      "sha256": "5044029587cde89ca08dc0c71c075d3455fa1a1c4fc53ba3e2fc857cf05b48d3"
+    },
+    {
+      "path": "slot-selected.png",
+      "from": "art/final/shop-v86/slot-selected.png",
+      "bytes": 3238,
+      "sha256": "6f187b34c2f7640b67799ede9e68bd5f446b46c5dd7d4dac832ea03381169605"
+    },
+    {
+      "path": "card-item.png",
+      "from": "art/final/shop-v86/card-item.png",
+      "bytes": 4407,
+      "sha256": "4a10f67ff42bc2c38b24564a187da26ec692c718b687973a1fafe4e13f596b52"
+    },
+    {
+      "path": "card-selected.png",
+      "from": "art/final/shop-v86/card-selected.png",
+      "bytes": 4325,
+      "sha256": "1416dd64aaa72ba848b1bb76100af17d0ab6b2fc5e1a40aafe5fc9e5c5aa68e9"
+    },
+    {
+      "path": "card-full.png",
+      "from": "art/final/shop-v86/card-full.png",
+      "bytes": 4232,
+      "sha256": "fb05585df8c07b7f2f7069502fad140eba1b5632e02d38d1ab7ba018b3266a61"
+    },
+    {
+      "path": "card-locked.png",
+      "from": "art/final/shop-v86/card-locked.png",
+      "bytes": 4329,
+      "sha256": "cc1b4984da6ad2590ae6f8cc1b2dd2cb53bf44113da1ecd22b1519cbd2eb73b5"
+    },
+    {
+      "path": "badge-locked.png",
+      "from": "art/final/shop-v86/badge-locked.png",
+      "bytes": 3103,
+      "sha256": "8fc6d3c7d93c155dcd709ede8f5d5f870104ff9ce34853f7f06f0113f110f7e0"
+    },
+    {
+      "path": "badge-checked.png",
+      "from": "art/final/shop-v86/badge-checked.png",
+      "bytes": 2400,
+      "sha256": "9abf2d6679c593327938330532fc923e8675265ed9eaf314f946c7d53c19aab7"
+    },
+    {
+      "path": "cart.png",
+      "from": "art/final/shop-v86/cart.png",
+      "bytes": 5190,
+      "sha256": "292c7d2559a3e5ec4c03adffbb5bfd26bf2790ed85ab3ffbed3b0103a673b7b9"
+    },
+    {
+      "path": "cart-line.png",
+      "from": "art/final/shop-v86/cart-line.png",
+      "bytes": 4492,
+      "sha256": "65ca1fc0d79b46dd3a5425d43a1901b7c922a9642ad538a6c9da0c86f53c9fd0"
+    },
+    {
+      "path": "summary.png",
+      "from": "art/final/shop-v86/summary.png",
+      "bytes": 9813,
+      "sha256": "721b5c3bc31e10fd94f935ac485df1d80c4ac6c6c805e413b577e61ab95abe8b"
+    },
+    {
+      "path": "move.png",
+      "from": "art/final/shop-v86/move.png",
+      "bytes": 461,
+      "sha256": "09327835a0310d8454e5b23957d7eff21be23ff470d1da9b2d1ef4f5a879408d"
+    },
+    {
+      "path": "merchant.png",
+      "from": "art/final/shop-v86/merchant.png",
+      "bytes": 42884,
+      "sha256": "5cc1fa8c1b6cc775eb5b8a94a7a630979abfc16970f5e5eb818ecd4042e8ede6"
+    },
+    {
+      "path": "item-ore.png",
+      "from": "art/final/shop-v86/item-ore.png",
+      "bytes": 7658,
+      "sha256": "a0a10a61c1fda0160246f82ba40078785da094caaecf41e21bbd177070b05647"
+    },
+    {
+      "path": "slime-jelly.png",
+      "from": "art/final/shop-v83/slime-jelly.png",
+      "bytes": 14688,
+      "sha256": "55399c554f2d30a441e590111788a1aa23d45eb04bd6cdc36eeefd56188a49c3"
+    }
+  ]
+}

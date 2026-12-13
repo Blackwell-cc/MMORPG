@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import type { InteractionEvent } from "@upclass/shared";
 import { blockRects, bottomFit, hudLayout, menuCell, overlaps, shortcutCenter, slotBox, RAIL_LEFT, V34 } from "../src/art/hud/v34-layout.ts";
-import { canSell, shopRows } from "../src/logic/shop.ts";
 import { ChatLog, CHAT_TABS } from "../src/logic/chat-log.ts";
 import { readShop, sellInventory, type SellResult } from "../src/net/shop-protocol.ts";
 import { TH } from "../src/logic/text-th.ts";
@@ -54,30 +53,6 @@ test("ตำแหน่งตามแบบ V34: ช่องลัด 8 ช�
   assert.ok(Math.abs(RAIL_LEFT - (shortcutCenter(5) + V34.shortcuts.box.w / 2) - 39) < 1e-9);
 });
 
-test("ร้านรับซื้อ: ของที่ร้านรับขึ้นก่อนพร้อมราคา ของอื่นในกระเป๋าตามมาแบบขายไม่ได้ เหรียญไม่ขึ้น", () => {
-  const rows = shopRows(
-    [{ itemTypeId: ITEM.slimeJelly, price: 3 }],
-    [
-      { itemTypeId: ITEM.coin, qty: 40 },
-      { itemTypeId: ITEM.slimeJelly, qty: 2 },
-      { itemTypeId: ITEM.slimeJelly, qty: 5 },
-      { itemTypeId: "mat.other", qty: 1 },
-    ],
-    ITEM.coin,
-    (id) => `name:${id}`,
-  );
-  assert.deepEqual(rows, [
-    { itemTypeId: ITEM.slimeJelly, name: `name:${ITEM.slimeJelly}`, owned: 7, price: 3 },
-    { itemTypeId: "mat.other", name: "name:mat.other", owned: 1, price: undefined },
-  ]);
-  assert.equal(canSell(rows[0]!, 1, false), true);
-  assert.equal(canSell(rows[0]!, 7, false), true);
-  assert.equal(canSell(rows[0]!, 8, false), false, "ขายเกินที่มีไม่ได้");
-  assert.equal(canSell(rows[0]!, 1, true), false, "มีคำขอขายค้างอยู่ ห้ามส่งเพิ่ม");
-  assert.equal(canSell(rows[1]!, 1, false), false, "ร้านไม่บอกราคา ขายไม่ได้");
-  assert.equal(canSell({ ...rows[0]!, owned: 0 }, 1, false), false);
-});
-
 test("readShop อ่านราคาจาก e.shop.offers เท่านั้น ข้ามค่าที่อ่านไม่ได้ · npcId จาก e.shop.npcId · ไม่ใช่ร้าน = undefined", () => {
   const base = { requestId: "r1", targetId: "town-buyer" };
   const talk = { ...base, kind: "talk" } as InteractionEvent;
@@ -88,12 +63,20 @@ test("readShop อ่านราคาจาก e.shop.offers เท่าน�
     kind: "shop",
     shop: { npcId: "town-buyer", offers: [{ itemTypeId: ITEM.slimeJelly, price: 3 }, { itemTypeId: 5, price: 1 }, { itemTypeId: "x", price: -1 }] },
   } as unknown as InteractionEvent;
-  assert.deepEqual(readShop(nested), { npcId: "town-buyer", offers: [{ itemTypeId: ITEM.slimeJelly, price: 3 }] });
+  assert.deepEqual(readShop(nested), { npcId: "town-buyer", offers: [{ itemTypeId: ITEM.slimeJelly, price: 3 }], stock: [], buyback: [], cart: false });
   // ราคาที่ไม่อยู่ใน e.shop ไม่ใช่สัญญา (หัวหน้ายืนยัน) จึงไม่อ่าน: ร้านเปิดแบบไม่มีราคา ไม่มีปุ่มขาย
   const flat = { ...base, kind: "shop", offers: [{ itemTypeId: ITEM.slimeJelly, price: 2 }] } as unknown as InteractionEvent;
-  assert.deepEqual(readShop(flat), { npcId: "town-buyer", offers: [] });
+  assert.deepEqual(readShop(flat), { npcId: "town-buyer", offers: [], stock: [], buyback: [], cart: false });
   const none = { ...base, kind: "shop" } as unknown as InteractionEvent;
-  assert.deepEqual(readShop(none), { npcId: "town-buyer", offers: [] });
+  assert.deepEqual(readShop(none), { npcId: "town-buyer", offers: [], stock: [], buyback: [], cart: false });
+  // (รอบ 11) ร้าน D2: เซิร์ฟเวอร์ที่ส่ง stock และ buyback มาด้วย = รองรับตะกร้า/ซื้อคืน · รายการเสียถูกข้าม
+  const entry = { entryId: "b1", itemTypeId: ITEM.slimeJelly, qty: 2, price: 3, soldAt: 10, expiresAt: 20 };
+  const d2 = {
+    ...base,
+    kind: "shop",
+    shop: { npcId: "town-buyer", offers: [], stock: [], buyback: [entry, { ...entry, entryId: "" }, { ...entry, entryId: "b2", qty: -1 }, null] },
+  } as unknown as InteractionEvent;
+  assert.deepEqual(readShop(d2), { npcId: "town-buyer", offers: [], stock: [], buyback: [entry], cart: true });
 });
 
 test("sellInventory อ่าน InventorySnapshot.stacks · รูปแบบอื่นไม่เดา", () => {

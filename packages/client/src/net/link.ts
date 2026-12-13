@@ -21,7 +21,7 @@ import type {
   TransferEvent,
 } from "@upclass/shared";
 import type { LinkStatus } from "../logic/text-th.ts";
-import type { SellMessage, SellResult } from "./shop-protocol.ts";
+import type { BuybackMessage, BuybackResult, LockItemMessage, LockResult, SellCartMessage, SellCartResult, SellMessage, SellResult } from "./shop-protocol.ts";
 
 /** สิ่งที่ทั้ง MapSchema ของ Colyseus และ Map ธรรมดามีเหมือนกัน */
 export interface ReadonlyMapLike<V> {
@@ -59,6 +59,12 @@ export interface LinkEvents {
   transfer: (e: TransferEvent) => void;
   /** (ลูกทีม ค เพิ่ม r8) ผลการขายของ (S2C.sellResult) */
   sellResult: (e: SellResult) => void;
+  /** (ลูกทีม ค เพิ่ม รอบ 11 ร้าน D2) ผลการขายทั้งตะกร้า (S2C.sellCartResult) */
+  sellCartResult: (e: SellCartResult) => void;
+  /** (ลูกทีม ค เพิ่ม รอบ 11 ร้าน D2) ผลการซื้อคืน (S2C.buybackResult) */
+  buybackResult: (e: BuybackResult) => void;
+  /** (ลูกทีม ค เพิ่ม รอบ 11 ร้าน D2) ผลการล็อก/ปลดล็อกกอง (S2C.lockResult) */
+  lockResult: (e: LockResult) => void;
 }
 
 export interface GameLink {
@@ -77,6 +83,13 @@ export interface GameLink {
   sendInteract(msg: InteractMessage): boolean;
   /** (ลูกทีม ค เพิ่ม r8) ขายของให้ร้านรับซื้อ เซิร์ฟเวอร์ตรวจระยะ ราคา และของในกระเป๋าเอง · requestId เดิมได้ผลเดิม ไม่ขายซ้ำ */
   sendSell?(msg: SellMessage): boolean;
+  /**
+   * (ลูกทีม ค เพิ่ม รอบ 11 ร้าน D2) ขายทั้งตะกร้า / ซื้อคืน / ล็อกกอง · requestId เดิมได้ผลเดิม ไม่ทำซ้ำ
+   * ห้องที่ไม่มีตัวรับข้อความเหล่านี้ตัดการเชื่อมต่อ: ฉากส่งเฉพาะเมื่อร้านบอกว่ารองรับ (shop.stock / shop.buyback) และล็อกเฉพาะในเมือง
+   */
+  sendSellCart?(msg: SellCartMessage): boolean;
+  sendBuyback?(msg: BuybackMessage): boolean;
+  sendLockItem?(msg: LockItemMessage): boolean;
   /**
    * (ลูกทีม ง 13 ธ.ค.) ขอพุ่ง · ห้องที่ไม่มีตัวรับ "dash" จะตัดการเชื่อมต่อ (Colyseus 0.18 นอกโหมดพัฒนา)
    * ฉากจึงส่งเฉพาะเมื่อสถานะตัวเรามี dashReadyAt (เซิร์ฟเวอร์รองรับ)
