@@ -38,6 +38,8 @@ export interface DurableServices extends ServerServices {
   items: ItemService;
   /** (อุปกรณ์ขั้น B) สวมและถอด ไฟล์เดียวกับ save */
   equipment: EquipmentService;
+  /** (14 ธ.ค.) ระบบเติบโต ไฟล์เดียวกับ save */
+  growth: SaveBackend;
 }
 
 /** ระบบบันทึกถาวร (SQLite) + ระบบของบนพื้น + แมพล่าสุดและภารกิจ ใช้แทน createMemoryServices() ได้ทันที */
@@ -51,5 +53,6 @@ export function createDurableServices(dbFile: string, options: DurableOptions = 
     shop: createShopService(save, { ...options.shop, bag: options.loot }),
     items: createItemService(save, { bag: options.loot }),
     equipment: createEquipmentService(save, { bag: options.loot }),
+    growth: save,
   };
 }

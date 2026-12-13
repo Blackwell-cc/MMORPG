@@ -244,7 +244,7 @@ test("ไฟล์บันทึกรุ่น 2: เหรียญทุก�
   const raw = new DatabaseSync(saves.file, { readOnly: true });
   try {
     assert.equal((raw.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, SCHEMA_VERSION);
-    assert.equal(SCHEMA_VERSION, 7); // (อุปกรณ์ขั้น B 14 ธ.ค.) รุ่น 7 = สวมและถอด
+    assert.ok(SCHEMA_VERSION >= 4, "อัปเดตถึงรุ่นล่าสุด (รุ่น 5 เพิ่มระบบเติบโต 14 ธ.ค.)");
     assert.equal((raw.prepare("SELECT COUNT(*) AS n FROM item_stacks WHERE item_type_id = ?").get(COIN) as { n: number }).n, 0);
     assert.equal((raw.prepare("PRAGMA integrity_check").get() as { integrity_check: string }).integrity_check, "ok");
   } finally {

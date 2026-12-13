@@ -160,13 +160,13 @@ test("ปิดเปิดไฟล์บันทึก: เงินและ
   assert.deepEqual([S, M, L].map((t) => qtyOf(bag, t)), [3, 2, 1]);
 });
 
-test("อัปเดตไฟล์รุ่น 5 → 6: ข้อมูลเดิมอยู่ครบ ตาราง buy_cart_requests ถูกเพิ่ม", () => {
-  const file = joinPath(dir, "v5.sqlite");
+test("อัปเดตไฟล์รุ่น 6 → 7: ข้อมูลเดิมอยู่ครบ ตาราง buy_cart_requests ถูกเพิ่ม", () => {
+  const file = joinPath(dir, "v6.sqlite");
   const db = new DatabaseSync(file);
-  migrate(db, 5);
-  db.prepare("INSERT INTO players (player_id, player_key, name, level, exp, created_at, updated_at) VALUES ('p', 'k', 'n', 1, 0, 0, 0)").run();
   migrate(db, 6);
-  assert.equal((db.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, 6);
+  db.prepare("INSERT INTO players (player_id, player_key, name, level, exp, created_at, updated_at) VALUES ('p', 'k', 'n', 1, 0, 0, 0)").run();
+  migrate(db, 7);
+  assert.equal((db.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, 7);
   assert.equal((db.prepare("SELECT COUNT(*) AS n FROM players").get() as { n: number }).n, 1);
   assert.ok(db.prepare("SELECT name FROM sqlite_master WHERE name = 'buy_cart_requests'").get());
   db.close();

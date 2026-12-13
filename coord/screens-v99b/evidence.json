@@ -1,0 +1,110 @@
+{
+  "baseline": "6704a3ce6ba85385792ce936153356eaa6a8bec2",
+  "results": {
+    "V99": {
+      "ankle": {
+        "maxStep": 175.60182231400677,
+        "maxSecondDiff": 175.60182231400677
+      },
+      "wrist": {
+        "maxStep": 21.929296834004695,
+        "maxSecondDiff": 8.862761347451695
+      },
+      "tip": {
+        "maxStep": 49.14539135796763,
+        "maxSecondDiff": 22.824231057993515
+      }
+    },
+    "V99b": {
+      "ankle": {
+        "maxStep": 16.912164484714406,
+        "maxSecondDiff": 9.244159392269728
+      },
+      "wrist": {
+        "maxStep": 19.13037412130696,
+        "maxSecondDiff": 3.3736941311634667
+      },
+      "tip": {
+        "maxStep": 32.88770971155781,
+        "maxSecondDiff": 6.00636014932047
+      }
+    }
+  },
+  "measurement": "art-pixel displacement over 1/60 second sampled every ms",
+  "targetError": 2.261491326697687e-13,
+  "contactSlip": 1.8474111129762605e-13,
+  "maxSupportAnkleDriftPx": 6.550880341146756e-14,
+  "gearCombinations": 16,
+  "directions": 2,
+  "renders": 3104,
+  "offlineChrome": [
+    {
+      "width": 1920,
+      "height": 1080,
+      "action": "walk",
+      "view": "before",
+      "ms": 316,
+      "document": [
+        1920,
+        1080
+      ]
+    },
+    {
+      "width": 1366,
+      "height": 768,
+      "action": "idle",
+      "view": "before",
+      "ms": 0,
+      "document": [
+        1366,
+        768
+      ]
+    },
+    {
+      "width": 1366,
+      "height": 768,
+      "action": "rise",
+      "view": "compare",
+      "ms": 1000,
+      "document": [
+        1366,
+        768
+      ]
+    },
+    {
+      "width": 1366,
+      "height": 768,
+      "action": "walk",
+      "view": "field",
+      "ms": 225,
+      "document": [
+        1366,
+        768
+      ]
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "action": "walk",
+      "view": "before",
+      "ms": 235,
+      "document": [
+        390,
+        844
+      ]
+    },
+    {
+      "width": 320,
+      "height": 620,
+      "action": "custom",
+      "view": "rig",
+      "ms": 0,
+      "document": [
+        320,
+        625
+      ]
+    }
+  ],
+  "independentGear": true,
+  "customPose": true
+}

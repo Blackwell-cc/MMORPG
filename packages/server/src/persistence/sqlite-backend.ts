@@ -21,13 +21,17 @@ import {
   type BuybackEntry,
   type EquippedItem,
   type EquipSlot,
+  type GrowthRecord,
   type ItemStack,
   type PickupResult,
   type PlayerProgress,
   type QuestRecord,
   type SoldLine,
+  type StatBlock,
 } from "@upclass/shared";
 import { ITEM } from "@upclass/shared/data/items.ts";
+import { STAT_IDS } from "@upclass/shared/data/growth.ts";
+import type { AllocateDecision, LearnDecision } from "@upclass/shared/rules/growth.ts";
 import { migrate } from "./schema.ts";
 import type {
   BagRules,
@@ -46,6 +50,9 @@ import type {
   EquipCommit,
   EquipFail,
   EquipRecord,
+  GrowthCommit,
+  GrowthLoad,
+  GrowthOutcome,
   PickupCommit,
   SaleCommit,
   SaleRecord,
@@ -134,13 +141,23 @@ class SqliteSaveBackend implements SaveBackend {
     expGained: number;
     newLevel: number;
     newExp: number;
+    jobExpGained?: number;
+    newJobLevel?: number;
+    newJobExp?: number;
   }): Promise<PlayerProgress> {
-    const { rewardId, playerId, expGained, newLevel, newExp } = input;
+    const { rewardId, playerId, expGained, newLevel, newExp, newJobLevel, newJobExp } = input;
     assertText(rewardId, "rewardId");
     assertText(playerId, "playerId");
     assertInt(expGained, "expGained", 0);
     assertInt(newLevel, "newLevel", 1);
     assertInt(newExp, "newExp", 0);
+    // (รุ่น 5) Job EXP ของรางวัลเดียวกัน · ใส่ต้องครบคู่
+    const withJob = newJobLevel !== undefined || newJobExp !== undefined;
+    if (withJob) {
+      assertInt(newJobLevel, "newJobLevel", 1);
+      assertInt(newJobExp, "newJobExp", 0);
+    }
+    if (input.jobExpGained !== undefined) assertInt(input.jobExpGained, "jobExpGained", 0);
     return this.#transaction("applyKillReward", () => {
       const before = this.#q.playerById.get(playerId);
       if (!before) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
@@ -149,6 +166,12 @@ class SqliteSaveBackend implements SaveBackend {
       // รางวัลใหม่เท่านั้นที่เปลี่ยนค่า และไม่ยอมให้ค่าถอยหลัง (กันรางวัลที่มาสลับลำดับทับค่าใหม่กว่า)
       if (Number(inserted.changes) === 1 && isAhead(newLevel, newExp, int(before, "level"), int(before, "exp"))) {
         this.#q.updateProgress.run(newLevel, newExp, now, playerId);
+      }
+      if (Number(inserted.changes) === 1 && withJob) {
+        const job = this.#q.jobOf.get(playerId)!;
+        if (isAhead(newJobLevel!, newJobExp!, int(job, "job_level"), int(job, "job_exp"))) {
+          this.#q.updateJob.run(newJobLevel!, newJobExp!, now, playerId);
+        }
       }
       return toProgress(this.#q.playerById.get(playerId)!);
     });
@@ -371,7 +394,7 @@ class SqliteSaveBackend implements SaveBackend {
     return this.#q.liveEntriesOf.all(playerId, now, maxEntries).map(toEntry);
   }
 
-  // ---------- ร้านยา: ซื้อและใช้ของ (ฐานข้อมูลรุ่น 5) ----------
+  // ---------- ร้านยา: ซื้อและใช้ของ (ฐานข้อมูลรุ่น 6) ----------
 
   async findBuy(playerId: string, requestId: string): Promise<BuyRecord | undefined> {
     this.#assertOpen();
@@ -407,7 +430,7 @@ class SqliteSaveBackend implements SaveBackend {
     }
   }
 
-  // ---------- ร้านยารอบ 2: ซื้อทั้งตะกร้า (ฐานข้อมูลรุ่น 6) ----------
+  // ---------- ร้านยารอบ 2: ซื้อทั้งตะกร้า (ฐานข้อมูลรุ่น 7) ----------
 
   async findBuyCart(playerId: string, requestId: string): Promise<BuyCartRecord | undefined> {
     this.#assertOpen();
@@ -477,7 +500,7 @@ class SqliteSaveBackend implements SaveBackend {
     });
   }
 
-  // ---------- อุปกรณ์ขั้น B: สวมและถอด (ฐานข้อมูลรุ่น 7) ----------
+  // ---------- อุปกรณ์ขั้น B: สวมและถอด (ฐานข้อมูลรุ่น 8) ----------
   // ย้ายแถวระหว่าง item_stacks กับ equipped_items ด้วย stack_id เดิม ไม่สร้างของใหม่ ไม่ลบของทิ้ง (ทริกเกอร์กันอยู่สองที่พร้อมกัน)
 
   async getEquipped(playerId: string): Promise<EquippedItem[]> {
@@ -561,6 +584,78 @@ class SqliteSaveBackend implements SaveBackend {
     this.#q.restoreStack.run(
       str(old, "stack_id"), playerId, str(old, "item_type_id"), int(old, "created_at"), int(old, "locked"),
     );
+  }
+
+  // ---------- ระบบเติบโต (ฐานข้อมูลรุ่น 5) ----------
+
+  async loadGrowth(playerId: string): Promise<GrowthLoad> {
+    this.#assertOpen();
+    assertText(playerId, "playerId");
+    const row = this.#q.growthOf.get(playerId);
+    if (!row) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
+    return { jobId: str(row, "job_id"), jobLevel: int(row, "job_level"), jobExp: int(row, "job_exp"), record: this.#growthRecord(playerId, row) };
+  }
+
+  /** ลงแต้มสเตตัส: คำขอเดิมที่สำเร็จแล้ว = ผลเดิม · ไม่งั้น decide จากค่าในไฟล์ สำเร็จแล้วเขียนค่าใหม่และจดคำขอในรายการเดียว */
+  async commitStats(input: GrowthCommit<AllocateDecision>): Promise<GrowthOutcome<AllocateDecision>> {
+    const { playerId, requestId } = input;
+    assertText(playerId, "playerId");
+    assertText(requestId, "requestId");
+    return this.#transaction("commitStats", () => {
+      const row = this.#q.growthOf.get(playerId);
+      if (!row) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
+      const prior = this.#q.growthRequestById.get(playerId, "stats", requestId);
+      if (prior) return this.#repeated(playerId, prior);
+      const current = this.#growthRecord(playerId, row);
+      const decision = input.decide(current);
+      if (!decision.ok) return { repeated: false, decision, record: current };
+      const s = decision.statsAdded;
+      const now = Date.now();
+      this.#q.setStatsAdded.run(s.str, s.agi, s.vit, s.int, s.dex, s.luk, now, playerId);
+      this.#q.insertGrowthRequest.run(playerId, "stats", requestId, JSON.stringify(decision.added), decision.spent, now);
+      return { repeated: false, decision, record: this.#growthRecord(playerId, this.#q.growthOf.get(playerId)!) };
+    });
+  }
+
+  /** ลงแต้มสกิล: กติกาเดียวกับ commitStats · เขียนเฉพาะสกิลที่เปลี่ยน */
+  async commitSkills(input: GrowthCommit<LearnDecision>): Promise<GrowthOutcome<LearnDecision>> {
+    const { playerId, requestId } = input;
+    assertText(playerId, "playerId");
+    assertText(requestId, "requestId");
+    return this.#transaction("commitSkills", () => {
+      const row = this.#q.growthOf.get(playerId);
+      if (!row) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
+      const prior = this.#q.growthRequestById.get(playerId, "skills", requestId);
+      if (prior) return this.#repeated(playerId, prior);
+      const current = this.#growthRecord(playerId, row);
+      const decision = input.decide(current);
+      if (!decision.ok) return { repeated: false, decision, record: current };
+      const now = Date.now();
+      for (const skillId of Object.keys(decision.ranks)) {
+        const learned = decision.skillsLearned[skillId] ?? 0;
+        if (!Number.isSafeInteger(learned) || learned < 1) throw new Error(`แต้มสกิล ${skillId} ผิด: ${learned}`);
+        this.#q.upsertSkill.run(playerId, skillId, learned, now);
+      }
+      this.#q.insertGrowthRequest.run(playerId, "skills", requestId, JSON.stringify(decision.ranks), decision.spent, now);
+      return { repeated: false, decision, record: this.#growthRecord(playerId, row) };
+    });
+  }
+
+  #growthRecord(playerId: string, row: Row): GrowthRecord {
+    const statsAdded = {} as StatBlock;
+    for (const id of STAT_IDS) statsAdded[id] = int(row, `${id}_added`);
+    const skillsLearned: Record<string, number> = {};
+    for (const s of this.#q.skillsOf.all(playerId)) skillsLearned[str(s, "skill_id")] = int(s, "learned");
+    return { statsAdded, skillsLearned };
+  }
+
+  #repeated<D>(playerId: string, prior: Row): GrowthOutcome<D> {
+    return {
+      repeated: true,
+      applied: JSON.parse(str(prior, "applied_json")) as Record<string, number>,
+      spent: int(prior, "points_spent"),
+      record: this.#growthRecord(playerId, this.#q.growthOf.get(playerId)!),
+    };
   }
 
   // ---------- แมพล่าสุดและภารกิจ (ฐานข้อมูลรุ่น 2) ----------
@@ -770,6 +865,14 @@ interface Statements {
   startQuest: StatementSync;
   insertQuestEvent: StatementSync;
   stepQuest: StatementSync;
+  jobOf: Query;
+  updateJob: StatementSync;
+  growthOf: Query;
+  skillsOf: Query;
+  setStatsAdded: StatementSync;
+  upsertSkill: StatementSync;
+  growthRequestById: Query;
+  insertGrowthRequest: StatementSync;
 }
 
 /** คำสั่ง SELECT ที่คืนแถวเป็น Row */
@@ -896,6 +999,26 @@ function prepareStatements(db: DatabaseSync): Statements {
       "UPDATE quest_progress SET progress = progress + 1," +
         " completed_at = CASE WHEN progress + 1 >= goal THEN ? ELSE NULL END, updated_at = ?" +
         " WHERE player_id = ? AND quest_id = ? AND progress < goal",
+    ),
+    // (รุ่น 5) ระบบเติบโต
+    jobOf: q("SELECT job_level, job_exp FROM players WHERE player_id = ?"),
+    updateJob: db.prepare("UPDATE players SET job_level = ?, job_exp = ?, updated_at = ? WHERE player_id = ?"),
+    growthOf: q(
+      "SELECT job_id, job_level, job_exp, str_added, agi_added, vit_added, int_added, dex_added, luk_added FROM players WHERE player_id = ?",
+    ),
+    skillsOf: q("SELECT skill_id, learned FROM skill_ranks WHERE player_id = ? ORDER BY skill_id"),
+    setStatsAdded: db.prepare(
+      "UPDATE players SET str_added = ?, agi_added = ?, vit_added = ?, int_added = ?, dex_added = ?, luk_added = ?, updated_at = ? WHERE player_id = ?",
+    ),
+    upsertSkill: db.prepare(
+      "INSERT INTO skill_ranks (player_id, skill_id, learned, updated_at) VALUES (?, ?, ?, ?)" +
+        " ON CONFLICT (player_id, skill_id) DO UPDATE SET learned = excluded.learned, updated_at = excluded.updated_at",
+    ),
+    growthRequestById: q(
+      "SELECT applied_json, points_spent FROM growth_requests WHERE player_id = ? AND kind = ? AND request_id = ?",
+    ),
+    insertGrowthRequest: db.prepare(
+      "INSERT INTO growth_requests (player_id, kind, request_id, applied_json, points_spent, created_at) VALUES (?, ?, ?, ?, ?, ?)",
     ),
   };
 }

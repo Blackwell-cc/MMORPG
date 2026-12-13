@@ -61,8 +61,8 @@ async function snapshot(s: DurableServices, playerId: string) {
   return { bag: await s.save.getInventory(playerId), equipped: await s.save.getEquipped(playerId) };
 }
 
-test("ฐานข้อมูลรุ่น 7 = สวมและถอด", () => {
-  assert.equal(SCHEMA_VERSION, 7);
+test("ฐานข้อมูลรุ่น 8 = สวมและถอด", () => {
+  assert.equal(SCHEMA_VERSION, 8);
 });
 
 test("ของกองละ 1 (maxStack 1): ซื้อ 3 ชิ้น = 3 แถว 3 รหัส กองละ 1 · ไม่รวมกองเดิม · ที่ไม่พอ = bag-full ไม่ได้สักชิ้น", async () => {
@@ -294,10 +294,10 @@ test("ฐานข้อมูลกันซ้ำเอง: ใส่รหั
   }
 });
 
-test("อัปเดตไฟล์รุ่น 6 → 7: ผู้เล่น กระเป๋า (รวมกองล็อก) เงิน คำขอเดิมอยู่ครบ · ตาราง equipped_items equip_requests ถูกเพิ่ม · สวมของเก่าได้", async () => {
-  const file = joinPath(dir, "v6.sqlite");
+test("อัปเดตไฟล์รุ่น 7 → 8: ผู้เล่น กระเป๋า (รวมกองล็อก) เงิน คำขอเดิมอยู่ครบ · ตาราง equipped_items equip_requests ถูกเพิ่ม · สวมของเก่าได้", async () => {
+  const file = joinPath(dir, "v7.sqlite");
   const db = new DatabaseSync(file);
-  migrate(db, 6);
+  migrate(db, 7);
   db.exec(`
     INSERT INTO players (player_id, player_key, name, level, exp, created_at, updated_at, coins) VALUES ('p6', 'k6', 'old', 3, 10, 0, 0, 77);
     INSERT INTO item_stacks (stack_id, player_id, item_type_id, qty, created_at, locked) VALUES ('old-sword', 'p6', '${SWORD_A}', 1, 5, 1);
@@ -305,7 +305,7 @@ test("อัปเดตไฟล์รุ่น 6 → 7: ผู้เล่น 
     INSERT INTO buy_cart_requests (player_id, request_id, npc_id, coins_spent, result_json, created_at) VALUES ('p6', 'c', 'potion-seller', 0, '{}', 0);
   `);
   migrate(db);
-  assert.equal((db.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, 7);
+  assert.equal((db.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, 8);
   assert.ok(db.prepare("SELECT name FROM sqlite_master WHERE name = 'equipped_items'").get());
   assert.ok(db.prepare("SELECT name FROM sqlite_master WHERE name = 'equip_requests'").get());
   assert.equal((db.prepare("SELECT COUNT(*) AS n FROM buy_cart_requests").get() as { n: number }).n, 1);

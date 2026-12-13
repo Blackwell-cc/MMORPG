@@ -61,8 +61,9 @@ import { parseInteract, requestIdOf } from "./validate.ts";
 import type { EquipDecision } from "../items/equipment-service.ts";
 import { inventorySnapshot } from "../items/inventory-snapshot.ts";
 import { isRequestId, type ShopService } from "../shop/shop-service.ts";
-import type { BuybackRecord, BuyCartRecord, BuyRecord, CartSaleRecord, SaleRecord } from "../persistence/types.ts";
+import type { BuybackRecord, BuyCartRecord, BuyRecord, CartSaleRecord, GrowthLoad, SaleRecord } from "../persistence/types.ts";
 import type { ItemService } from "../items/item-service.ts";
+import { flushGrowth, GrowthSeat, handleGrowthRequest, loadGrowthFor, sendGrowth } from "../growth/room-growth.ts";
 
 /** จำคำตอบของ interact ล่าสุดต่อผู้เล่นไม่เกินเท่านี้ (requestId เดิมได้คำตอบเดิม) */
 const ANSWER_MEMORY = 64;
@@ -71,6 +72,8 @@ export interface TownAuth {
   progress: PlayerProgress;
   /** ตั๋วย้ายแมพจากตัวเลือกตอนเข้าห้อง (ยังไม่ตรวจ) */
   ticket: string | null;
+  /** (14 ธ.ค.) ระบบเติบโตที่บันทึกไว้ (โหลดหลังห้องเก่าบันทึกเสร็จ) */
+  growth: GrowthLoad;
 }
 
 interface Answer {
@@ -108,6 +111,8 @@ interface TownRuntime {
   buyCarts: Map<string, Promise<BuyCartDecision>>;
   /** (อุปกรณ์ขั้น B) ผลสวม/ถอดล่าสุดต่อ requestId (equip และ unequip ใช้ชุดเดียว) · กติกาเดียวกับ sales */
   equips: Map<string, Promise<EquipDecision>>;
+  /** (14 ธ.ค.) ระบบเติบโต: มานา Job สเตตัส แต้มสกิล และงานลงแต้มที่ค้าง ดู growth/room-growth.ts */
+  growth: GrowthSeat;
 }
 
 /** ผลการขายที่ตัดสินแล้ว · ตอนตอบเติมกระเป๋าปัจจุบันทุกครั้ง */
@@ -151,6 +156,9 @@ export class TownRoom extends Room<{ state: FieldState }> {
     // (อุปกรณ์ขั้น B) สวม/ถอดได้ในเมือง (ไม่ต้องอยู่ใกล้ร้าน)
     [C2S.equip]: (client: Client, msg: unknown) => this.handleEquip(client, msg, "equip"),
     [C2S.unequip]: (client: Client, msg: unknown) => this.handleEquip(client, msg, "unequip"),
+    // (14 ธ.ค.) ลงแต้มสเตตัส/สกิล ใช้ได้ทั้งเมืองและทุ่ง
+    [C2S.allocateStats]: (client: Client, msg: unknown) => this.handleGrowth("stats", client, msg),
+    [C2S.learnSkills]: (client: Client, msg: unknown) => this.handleGrowth("skills", client, msg),
     // เมืองไม่มีการต่อสู้และไม่มีของบนพื้น ตอบปฏิเสธเพื่อให้เครื่องผู้เล่นรู้ ไม่ปล่อยเงียบ
     [C2S.attack]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "no-combat"),
     [C2S.pickup]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "no-combat"),
@@ -181,11 +189,11 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const released = await admitToMap({ playerId: progress.playerId, mapId: TOWN_MAP_ID, roomId: this.roomId, ticketId: ticket, now: this.readClock() });
     // ห้องเก่าเพิ่งปล่อยตัวละคร (บันทึกที่ค้างเสร็จแล้ว): อ่านค่าล่าสุดอีกครั้ง
     if (released) progress = await getServices().save.loadOrCreatePlayer(playerKey, name);
-    return { progress, ticket };
+    return { progress, ticket, growth: await loadGrowthFor(progress.playerId) };
   }
 
   override async onJoin(client: Client) {
-    const { progress, ticket } = client.auth as TownAuth;
+    const { progress, ticket, growth } = client.auth as TownAuth;
     this.now = this.readClock();
     // ตรวจซ้ำ (ระหว่าง onAuth กับตอนนี้อาจมีห้องอื่นรับตัวละครไป) · จากบรรทัดนี้ถึง sit ห้ามมี await
     assertNotElsewhere(progress.playerId, this.roomId);
@@ -197,7 +205,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
       // หลุดแล้วเปิดหน้าใหม่ภายในเวลารอ: รับตำแหน่งเดิม ไม่ใช้ตั๋ว (ตั๋วยังอยู่ให้ใช้ที่อื่นได้)
       rt = this.takeOver(existing, client.sessionId);
     } else {
-      rt = this.createRuntime(client.sessionId, progress, ticket);
+      rt = this.createRuntime(client.sessionId, progress, ticket, growth);
     }
     this.runtimes.set(rt.sessionId, rt);
     this.state.players.set(rt.sessionId, rt.state);
@@ -206,6 +214,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     // รับช่วงตัวละครตอนมีตั๋วค้าง: หน้าใหม่ต้องได้ตั๋วเดิม (ตัวใหม่ไม่มีตั๋วค้าง เพราะออกแล้ว forget)
     const pending = this.exits.pendingTransfer(rt.playerId, this.now);
     if (pending) client.send(S2C.transfer, pending);
+    sendGrowth(client, rt.growth, rt.state.level);
     await this.sendInventory(client, rt.playerId);
     await sendQuestSnapshot(client, rt.playerId, "TownRoom");
     if (!existing) await recordArrival(rt.playerId, TOWN_MAP_ID);
@@ -230,6 +239,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     // หลุดตอนได้ตั๋วพอดี: ส่งตั๋วเดิมซ้ำ (ยังไม่หมดอายุ)
     const pending = this.exits.pendingTransfer(rt.playerId, this.readClock());
     if (pending) client.send(S2C.transfer, pending);
+    sendGrowth(client, rt.growth, rt.state.level);
     await this.sendInventory(client, rt.playerId);
     await sendQuestSnapshot(client, rt.playerId, "TownRoom");
   }
@@ -276,8 +286,9 @@ export class TownRoom extends Room<{ state: FieldState }> {
     return nearestFree(collision, x, y, r);
   }
 
-  private createRuntime(sessionId: string, progress: PlayerProgress, ticket: string | null): TownRuntime {
+  private createRuntime(sessionId: string, progress: PlayerProgress, ticket: string | null, growth: GrowthLoad): TownRuntime {
     const st = new PlayerState();
+    st.jobLevel = growth.jobLevel;
     st.id = progress.playerId;
     st.name = progress.name;
     st.level = progress.level;
@@ -298,7 +309,11 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const at = arrival.at ?? this.spawnPoint();
     st.x = at.x;
     st.y = at.y;
-    return { sessionId, playerId: progress.playerId, state: st, move: { x: 0, y: 0 }, reconnection: null, answers: new Map(), dash: new DashMotor(), sales: new Map(), locks: new Map(), carts: new Map(), buybacks: new Map(), buys: new Map(), buyCarts: new Map(), equips: new Map() };
+    return {
+      sessionId, playerId: progress.playerId, state: st, move: { x: 0, y: 0 }, reconnection: null, answers: new Map(), dash: new DashMotor(),
+      sales: new Map(), locks: new Map(), carts: new Map(), buybacks: new Map(), buys: new Map(), buyCarts: new Map(), equips: new Map(),
+      growth: new GrowthSeat(growth, progress.level),
+    };
   }
 
   private takeOver(old: TownRuntime, sessionId: string): TownRuntime {
@@ -317,6 +332,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     // (ลูกทีม ก) เปิดหน้าใหม่แล้วคูลดาวน์ Dash ไม่เริ่มนับใหม่
     st.dashUntil = o.dashUntil;
     st.dashReadyAt = o.dashReadyAt;
+    st.jobLevel = o.jobLevel;
     const pending = old.reconnection;
     this.runtimes.delete(old.sessionId);
     this.state.players.delete(old.sessionId);
@@ -443,6 +459,18 @@ export class TownRoom extends Room<{ state: FieldState }> {
       }
     }
     return { answer: { type: S2C.interaction, payload: event }, quests };
+  }
+
+  /** (14 ธ.ค.) ลงแต้มสเตตัส/สกิล · กติกาทั้งหมดอยู่ใน growth/room-growth.ts */
+  private async handleGrowth(kind: "stats" | "skills", client: Client, raw: unknown) {
+    const rt = this.runtimes.get(client.sessionId);
+    if (!rt) return;
+    await handleGrowthRequest(kind, client, rt.growth, raw, {
+      playerId: rt.playerId,
+      level: rt.state.level,
+      frozen: this.exits.isFrozen(rt.playerId, this.readClock()),
+      room: "TownRoom",
+    });
   }
 
   private async handleSell(client: Client, raw: unknown) {
@@ -707,7 +735,11 @@ export class TownRoom extends Room<{ state: FieldState }> {
     this.now = this.readClock();
     this.state.serverTime = this.now;
     const dt = dtMs / 1000;
-    for (const rt of this.runtimes.values()) this.updatePlayer(rt, dt);
+    for (const rt of this.runtimes.values()) {
+      this.updatePlayer(rt, dt);
+      // (14 ธ.ค.) ค่าเติบโตที่เปลี่ยนรอบนี้ ส่งให้เจ้าของไม่เกินรอบละครั้ง
+      if (rt.growth.dirty) flushGrowth(this.clients.getById(rt.sessionId), rt.growth, rt.state.level);
+    }
   }
 
   private updatePlayer(rt: TownRuntime, dt: number) {
@@ -744,6 +776,7 @@ function settleAnswers(rt: TownRuntime): Promise<void> {
     ...rt.buys.values(),
     ...rt.buyCarts.values(),
     ...rt.equips.values(),
+    rt.growth.settle(),
   ]).then(() => {});
 }
 

@@ -26,8 +26,10 @@ import {
   ROOM_FIELD,
   S2C,
   C2S,
+  type AllocateStatsMessage,
   type AttackMessage,
   type DashMessage,
+  type LearnSkillsMessage,
   type InputMessage,
   type InteractMessage,
   type JoinOptions,
@@ -326,6 +328,15 @@ export class ColyseusLink implements GameLink {
     return this.send(C2S.dash, msg);
   }
 
+  /** (ลูกทีม ข 14 ธ.ค.) ยืนยันแต้มสเตตัส / สกิล */
+  sendAllocateStats(msg: AllocateStatsMessage): boolean {
+    return this.send(C2S.allocateStats, msg);
+  }
+
+  sendLearnSkills(msg: LearnSkillsMessage): boolean {
+    return this.send(C2S.learnSkills, msg);
+  }
+
   /** ห้องที่อยู่ตอนนี้ หรือห้องที่กำลังจะเข้า (ทดสอบ) */
   get currentRoomName(): string {
     return this.roomName;
@@ -448,6 +459,10 @@ export class ColyseusLink implements GameLink {
     room.onMessage(USE_ITEM_RESULT_MESSAGE, (e: UseItemResult) => this.emitter.emit("useItemResult", e));
     room.onMessage(BUY_CART_RESULT_MESSAGE, (e: BuyCartResult) => this.emitter.emit("buyCartResult", e));
     room.onMessage(EQUIP_RESULT_MESSAGE, (e: EquipResult) => this.emitter.emit("equipResult", e));
+    // (ลูกทีม ข 14 ธ.ค.) ระบบเติบโต
+    room.onMessage(S2C.growth, (e) => this.emitter.emit("growth", e));
+    room.onMessage(S2C.allocateStatsResult, (e) => this.emitter.emit("allocateStatsResult", e));
+    room.onMessage(S2C.learnSkillsResult, (e) => this.emitter.emit("learnSkillsResult", e));
     room.onMessage(S2C.transfer, (e: TransferEvent) => this.beginTransfer(room, e));
 
     room.onDrop((code) => {

@@ -5,6 +5,7 @@ import type { LootService, SaveStore, WorldStore } from "@upclass/shared";
 import type { EquipmentService } from "./items/equipment-service.ts";
 import type { ItemService } from "./items/item-service.ts";
 import type { ShopService } from "./shop/shop-service.ts";
+import type { GrowthLedger } from "./persistence/types.ts";
 
 export interface ServerServices {
   save: SaveStore;
@@ -29,6 +30,11 @@ export interface ServerServices {
    * createDurableServices() ใส่ตัว SQLite ให้แล้ว
    */
   equipment?: EquipmentService;
+  /**
+   * (ลูกทีม ข เพิ่ม 14 ธ.ค. ระบบเติบโต) แต้มสเตตัส แต้มสกิล เลเวลอาชีพ · ไม่ใส่ = ใช้ตัวในหน่วยความจำ (หายเมื่อปิดเซิร์ฟเวอร์)
+   * createDurableServices() ใส่ตัว SQLite ให้แล้ว (ไฟล์เดียวกับ save) · createMemoryServices() ใส่ตัวในหน่วยความจำ
+   */
+  growth?: GrowthLedger;
 }
 
 let current: ServerServices | null = null;
