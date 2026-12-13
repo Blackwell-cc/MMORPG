@@ -133,6 +133,19 @@ export const D2_CONFIRM_IMAGE = (file = "next.png"): string => insetImage(`${QUE
 export const D2_CREST = `${QUEST_ART}guild-crest.png`;
 export const D2_CLOSE = `${QUEST_ART}close.png`;
 
+/** ทุกภาพที่หน้าต่าง D2 ใช้ (ไม่ซ้ำ) · โหลดไว้ตั้งแต่เริ่มเกม เปิดหน้าต่างครั้งแรกจะได้ไม่เห็นตัวหนังสือลอยไม่มีกรอบ */
+export function d2ArtUrls(): string[] {
+  const urls = [
+    ...Object.keys(D2_SPRITES).map((id) => d2Art(id as D2SpriteId)),
+    ...Object.values(ITEM_ICON_FILES).map((f) => SHOP_ART + f),
+    `${QUEST_ART}quest-board.png`,
+    ...["next.png", "next-hover.png", "next-pressed.png"].map((f) => QUEST_ART + f),
+    D2_CREST,
+    D2_CLOSE,
+  ];
+  return [...new Set(urls)];
+}
+
 /** สเกลของผังบนจอขนาดนี้ (พอดีทั้งกว้างและสูง) และจุดวางมุมซ้ายบนให้อยู่กลางจอ */
 export function d2Fit(width: number, height: number): { scale: number; x: number; y: number } {
   const scale = Math.max(0.1, Math.min(width / D2_CANVAS.width, height / D2_CANVAS.height));

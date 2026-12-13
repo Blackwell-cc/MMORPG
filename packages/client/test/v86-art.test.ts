@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { D2_BOARD, D2_COLORS, D2_CONFIRM, D2_PANELS, D2_SPRITES, D2_TYPE, d2Fit, ITEM_ICON_FILES } from "../src/art/ui/v86-art.ts";
+import { D2_BOARD, D2_COLORS, D2_CONFIRM, D2_PANELS, D2_SPRITES, D2_TYPE, d2ArtUrls, d2Fit, ITEM_ICON_FILES } from "../src/art/ui/v86-art.ts";
 
 const art = (p: string) => fileURLToPath(new URL(`../public/art/${p}`, import.meta.url));
 const manifest = JSON.parse(readFileSync(art("v86/shop/manifest.json"), "utf8")) as {
@@ -67,4 +67,15 @@ test("layout fits the screen: 1920x1080 = 4/3, 1366x768 ≈ 0.95, centred", () =
   assert.ok(Math.abs(f.scale - 768 / 810) < 1e-9);
   assert.equal(f.y, 0);
   assert.ok(f.x >= 0 && f.x <= 1);
+});
+
+test("preload list covers every D2 picture once and each file exists", () => {
+  const urls = d2ArtUrls();
+  assert.equal(new Set(urls).size, urls.length);
+  // sprites + jelly + board + next/hover/pressed + crest + close
+  assert.equal(urls.length, Object.keys(D2_SPRITES).length + Object.keys(ITEM_ICON_FILES).length + 1 + 3 + 2);
+  for (const url of urls) {
+    const rel = url.replace(/^.*?\/art\//, "");
+    assert.ok(existsSync(art(rel)), `missing ${rel}`);
+  }
 });

@@ -697,6 +697,16 @@ async function stepLocked(page) {
 const worldState = (page) => page.eval("(() => { const s = __upclass.scene; const p = s.selfPos(); return { x: p.x, y: p.y, zoom: s.cameras.main.zoom }; })()").catch(() => undefined);
 const sameWorld = (a, b) => !!a && !!b && Math.hypot(a.x - b.x, a.y - b.y) < 2 && Math.abs(a.zoom - b.zoom) < 1e-6;
 const d2 = (page) => hudRead(page, "d2()");
+/** ภาพ D2 ทุกไฟล์โหลดเสร็จ (เกมโหลดล่วงหน้าตั้งแต่เริ่ม) · รอได้ถึง 10 วินาทีก่อนเก็บภาพ ไม่ครบ = ไม่ผ่าน */
+async function d2Art(page) {
+  const t0 = Date.now();
+  let r = await d2(page);
+  while (!r?.artReady && !r?.artMissing?.length && Date.now() - t0 < 10_000) {
+    await sleep(200);
+    r = await d2(page);
+  }
+  return { ok: r?.artReady === true, ms: Date.now() - t0, missing: r?.artMissing ?? [] };
+}
 /** จำนวนข้อความขาย (แบบเดิม sell และตะกร้า sellCart) ที่ส่งออกจริง */
 const sellSends = (diff) => diff.filter((d) => /^(sell|sellCart) /.test(d));
 /** ล้อเมาส์ 2 ทาง + คลิกขวา ที่จุดหนึ่งในหน้าต่าง แล้วดูว่าโลกไม่ขยับ */
@@ -742,6 +752,7 @@ async function stepBag(page) {
       return r?.open && r.mode === "menu" && r.panels.bag ? r : undefined;
     }, 5_000);
     const server = await bagOf(page);
+    const art = await d2Art(page);
     await sleep(250);
     await page.shot("01b-bag");
     const b = bag.panels.bag;
@@ -756,8 +767,8 @@ async function stepBag(page) {
     record(
       "1b",
       NAME,
-      bag.bag.length === server.items && money === server.coins && cap && bag.merchant === null && poked.ok && dragged.ok && closed && diff.length === 0,
-      `ช่องที่มีของ ${bag.bag.length} (${JSON.stringify(bag.bag.map((s) => s.text))}) · ${bag.capacity} · แถวเงิน "${bag.walletRow}" · เซิร์ฟเวอร์ กอง ${server.items} เงิน ${server.coins} เจล ${server.jelly} · ล้อ+คลิกขวา โลกไม่ขยับ ${poked.ok} ${JSON.stringify(poked.w1)} · ลากหัว ${JSON.stringify(dragged)} · ปุ่มล็อก "${bag.lockButton.text}" · Esc ปิด ${closed} · ส่งออก ${diff.join(", ") || "ไม่มี"}`,
+      bag.bag.length === server.items && money === server.coins && cap && bag.merchant === null && art.ok && poked.ok && dragged.ok && closed && diff.length === 0,
+      `ภาพ D2 ครบ ${art.ok} (${art.ms} ms${art.missing.length ? " ขาด " + art.missing.join(",") : ""}) · ช่องที่มีของ ${bag.bag.length} (${JSON.stringify(bag.bag.map((s) => s.text))}) · ${bag.capacity} · แถวเงิน "${bag.walletRow}" · เซิร์ฟเวอร์ กอง ${server.items} เงิน ${server.coins} เจล ${server.jelly} · ล้อ+คลิกขวา โลกไม่ขยับ ${poked.ok} ${JSON.stringify(poked.w1)} · ลากหัว ${JSON.stringify(dragged)} · ปุ่มล็อก "${bag.lockButton.text}" · Esc ปิด ${closed} · ส่งออก ${diff.join(", ") || "ไม่มี"}`,
     );
   } catch (err) {
     await page.shot("01b-fail");
@@ -784,6 +795,7 @@ async function stepSell(page) {
       return r?.shopOpen && r.cards.length > 0 ? r : undefined;
     }, 8_000);
     const price = Number(String(s0.cards[0].price).replace(/[^\d]/g, ""));
+    const art = await d2Art(page);
     await sleep(250);
     await page.shot("08s-sell");
     // แท็บซื้อ: ร้านยังไม่มีสินค้า (SHOP_STOCK ว่าง) แสดงว่าง ยืนยันไม่ได้
@@ -904,14 +916,14 @@ async function stepSell(page) {
     const diff = sentDiff(sent0, await sentByType(page));
     const extra = diff.filter((d) => !/^(sell|sellCart|interact) /.test(d));
     const pass =
-      reached && price > 0 && buyOk && emptyCart && c1.cart[0].key === slot.stackId && qOk && dragOk && c3.cart[0]?.qty === 1 &&
+      reached && art.ok && price > 0 && buyOk && emptyCart && c1.cart[0].key === slot.stackId && qOk && dragOk && c3.cart[0]?.qty === 1 &&
       oneSend && soldOk && after.cart.length === 0 && chat?.lines.some((l) => l.includes("ขาย")) && legacyOk &&
       pokeCat.ok && pokeCart.ok && dragged.ok && pop && escPop && closed && extra.length === 0;
     record(
       "8s",
       NAME,
       pass,
-      `เดินถึง ${reached} ในระยะ ${inRange} · ตะกร้าเซิร์ฟเวอร์ ${s0.cartSupported} · ราคา ${price} · แท็บซื้อ ${JSON.stringify({ empty: buy.empty, confirm: buy.confirm.disabled })} · ซื้อคืน "${bb0.empty}" · ตะกร้าว่างยืนยันไม่ได้ ${emptyCart} · คลิกขวา ${JSON.stringify(c1.cart.map((l) => l.qty))} · ปุ่มจำนวน ${JSON.stringify(q)} (เต็ม ${full}) · ล้าง ${cleared.cart.length === 0} · ลาก ${dragOk} · ยืนยัน 2 ครั้ง ส่ง ${JSON.stringify(sends)} ผล ${JSON.stringify(res)} · เริ่ม เงิน ${start.coins} เจล ${start.jelly} → เงิน ${b1.coins} เจล ${b1.jelly} · ตะกร้าหลังขาย ${after.cart.length} · ${legacy} · แชท ${JSON.stringify(chat?.lines?.slice(-2))} · ล้อ/คลิกขวา แค็ตตาล็อก ${pokeCat.ok} ตะกร้า ${pokeCart.ok} · ลากหัว ${JSON.stringify(dragged)} · ป๊อปอัป ${pop} Esc→ปิดป๊อปอัปร้านยังเปิด ${escPop} · Esc ปิด ${closed} · ส่งออก ${diff.join(", ")}`,
+      `ภาพ D2 ครบ ${art.ok} (${art.ms} ms) · เดินถึง ${reached} ในระยะ ${inRange} · ตะกร้าเซิร์ฟเวอร์ ${s0.cartSupported} · ราคา ${price} · แท็บซื้อ ${JSON.stringify({ empty: buy.empty, confirm: buy.confirm.disabled })} · ซื้อคืน "${bb0.empty}" · ตะกร้าว่างยืนยันไม่ได้ ${emptyCart} · คลิกขวา ${JSON.stringify(c1.cart.map((l) => l.qty))} · ปุ่มจำนวน ${JSON.stringify(q)} (เต็ม ${full}) · ล้าง ${cleared.cart.length === 0} · ลาก ${dragOk} · ยืนยัน 2 ครั้ง ส่ง ${JSON.stringify(sends)} ผล ${JSON.stringify(res)} · เริ่ม เงิน ${start.coins} เจล ${start.jelly} → เงิน ${b1.coins} เจล ${b1.jelly} · ตะกร้าหลังขาย ${after.cart.length} · ${legacy} · แชท ${JSON.stringify(chat?.lines?.slice(-2))} · ล้อ/คลิกขวา แค็ตตาล็อก ${pokeCat.ok} ตะกร้า ${pokeCart.ok} · ลากหัว ${JSON.stringify(dragged)} · ป๊อปอัป ${pop} Esc→ปิดป๊อปอัปร้านยังเปิด ${escPop} · Esc ปิด ${closed} · ส่งออก ${diff.join(", ")}`,
     );
   } catch (err) {
     await page.shot("08s-fail");

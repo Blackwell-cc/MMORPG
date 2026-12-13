@@ -19,6 +19,7 @@ import {
   D2_SPRITES,
   D2_TYPE as T,
   d2Art,
+  d2ArtUrls,
   d2BorderImage,
   d2Fit,
   itemIconUrl,
@@ -187,6 +188,13 @@ function isTyping(t: EventTarget | null): boolean {
 export class D2Shop {
   private readonly root: HTMLDivElement;
   private readonly stage: HTMLDivElement;
+  /** ภาพ D2 ที่โหลดล่วงหน้า (ถือไว้ให้โหลดจนจบ) · read().artReady บอกว่าครบหรือยัง */
+  private readonly preload: HTMLImageElement[] = d2ArtUrls().map((url) => {
+    const i = new Image();
+    i.decoding = "async";
+    i.src = url;
+    return i;
+  });
   private readonly bagPanel: HTMLElement;
   private readonly shopPanel: HTMLElement;
   private mode: Mode = "closed";
@@ -1264,6 +1272,8 @@ export class D2Shop {
     const q = <E extends Element>(root: Element, sel: string) => [...root.querySelectorAll<E>(sel)];
     return {
       open: this.isOpen,
+      artReady: this.preload.every((i) => i.complete && i.naturalWidth > 0),
+      artMissing: this.preload.filter((i) => i.complete && i.naturalWidth === 0).map((i) => i.src),
       mode: this.mode,
       bagOpen: this.bagOpen,
       shopOpen: this.shopOpen,
