@@ -29,6 +29,8 @@ export const C2S = {
   pickup: "pickup",
   /** (ลูกทีม ข เพิ่ม 12 ธ.ค.) คุยกับ NPC หรือเปิดกระดาน */
   interact: "interact",
+  /** (ลูกทีม ก เพิ่ม 13 ธ.ค.) ขอ Dash (กด Shift) ใช้ได้ทั้งทุ่งและเมือง · ค่าใน data/dash.ts · ดู DashMessage */
+  dash: "dash",
 } as const;
 
 /** ทิศที่ผู้เล่นกดเดิน ค่า -1 ถึง 1 เซิร์ฟเวอร์คุมความเร็วเอง ส่งเมื่อทิศเปลี่ยน */
@@ -52,6 +54,26 @@ export interface AttackMessage {
   /** เป้าที่เครื่องผู้เล่นเห็นว่าใกล้เมาส์ เซิร์ฟเวอร์ตรวจซ้ำเสมอ */
   targetId?: string;
 }
+
+/**
+ * (ลูกทีม ก เพิ่ม 13 ธ.ค.) ขอ Dash ไปทาง (dirX, dirY) เซิร์ฟเวอร์ทำให้ยาว 1 เอง ทิศเป็น 0 หรือไม่ใช่ตัวเลข = ปฏิเสธ
+ * seq เพิ่มทีละ 1 ต่อการกด · ส่งซ้ำด้วย seq ของ Dash ที่รับไปแล้ว = ไม่ทำซ้ำ ไม่ตอบ
+ * รับแล้ว: ไม่มีข้อความตอบ เห็นผลจาก PlayerView.dashUntil / dashReadyAt / x / y / facing
+ * ปฏิเสธ: S2C.rejected { requestId: String(seq), reason: DashRejectReason }
+ */
+export interface DashMessage {
+  seq: number;
+  dirX: number;
+  dirY: number;
+}
+
+/**
+ * (ลูกทีม ก เพิ่ม 13 ธ.ค.) เหตุผลที่ปฏิเสธ Dash ขึ้นต้นด้วย "dash-" ทุกตัว (แยกจากการปฏิเสธการตี)
+ * - dash-cooldown: ยังไม่ถึง dashReadyAt
+ * - dash-busy: ล้มอยู่ กำลังลุก ได้ตั๋วย้ายแมพแล้ว (ยืนรอเปลี่ยนห้อง) หรือกำลังพุ่งอยู่
+ * - dash-bad-direction: ทิศเป็น 0 หรือไม่ใช่ตัวเลข หรือข้อความผิดรูป
+ */
+export type DashRejectReason = "dash-cooldown" | "dash-busy" | "dash-bad-direction";
 
 /** ขอเก็บของบนพื้น */
 export interface PickupMessage {
@@ -131,6 +153,11 @@ export interface HitEvent {
   critical: boolean;
   hpAfter: number;
   killed: boolean;
+  /**
+   * (ลูกทีม ก เพิ่ม 13 ธ.ค.) ท่ามอนโดนผู้เล่นในช่วงหลบของ Dash (DASH.invulnerableMs หลังเริ่มพุ่ง): พลาด damage 0
+   * ฝั่งภาพแสดงคำว่าหลบ/MISS แทนเลขดาเมจ · ไม่มีช่องนี้ = โดนจริง
+   */
+  dodged?: boolean;
 }
 
 /** รางวัลจากการฆ่ามอน ส่งให้เจ้าของรางวัลคนเดียว */

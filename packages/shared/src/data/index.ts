@@ -6,3 +6,4 @@ export * from "./items.ts";
 export * from "./player.ts";
 export * from "./progression.ts";
 export * from "./maps.ts";
+export * from "./dash.ts";

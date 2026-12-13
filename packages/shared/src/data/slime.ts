@@ -118,10 +118,11 @@ export const SLIME_LEAF: MonsterTypeDef = {
   /** ท่าปกติคือชน ทุกท่าที่ 3 เป็นท่าทุบ · ทดลอง */
   attackCycle: [BUMP_STEP, BUMP_STEP, SLAM_STEP],
   respawnMs: 8000,
-  drops: [
-    { itemTypeId: ITEM.slimeJelly, chance: 0.8, min: 1, max: 2 },
-    { itemTypeId: ITEM.coin, chance: 0.6, min: 2, max: 6 },
-  ],
+  /**
+   * เจ้าของสั่ง 13 ธ.ค.: มอนไม่ดรอปเงิน เงินได้จากขายของที่ดรอป (ร้านรับซื้อของทีม ข) · ชนิดของเหรียญยังอยู่ใน items.ts (ร้านจ่ายเป็นเหรียญ)
+   * เดิมมีเหรียญ โอกาส 0.6 ครั้งละ 2–6 · ถอดออก 13 ธ.ค. (ลูกทีม ก) ไม่เปลี่ยนแถวเยลลี่
+   */
+  drops: [{ itemTypeId: ITEM.slimeJelly, chance: 0.8, min: 1, max: 2 }],
 };
 
 export const MONSTER_TYPES: Readonly<Record<string, MonsterTypeDef>> = {

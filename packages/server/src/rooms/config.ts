@@ -3,6 +3,7 @@
 
 import { RECONNECT_WINDOW_SECONDS } from "@upclass/shared";
 import { MEADOW_01 } from "@upclass/shared/data/maps.ts";
+import { DASH, type DashDef } from "@upclass/shared/data/dash.ts";
 import { FIELD_SLIME_COUNT } from "@upclass/shared/data/slime.ts";
 import { compileCollision, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import type { Point } from "@upclass/shared/rules/geometry.ts";
@@ -48,6 +49,8 @@ export interface FieldRoomConfig {
   collision: CollisionWorld;
   /** ตัวเลือก ข (ดู GiveUpReset) · null = ปิด */
   slimeGiveUpReset: GiveUpReset | null;
+  /** (13 ธ.ค.) ค่า Dash ของห้องทุ่ง · ค่าเริ่ม = DASH ใน shared (ข้อเสนอ รอเจ้าของอนุมัติ) · ทดสอบ/วัดภาระเปลี่ยนได้ */
+  dash: DashDef;
 }
 
 /** ผังแมพแรกแปลงครั้งเดียว ผังไม่เปลี่ยนระหว่างเซิร์ฟเวอร์ทำงาน */
@@ -64,6 +67,7 @@ function defaults(): FieldRoomConfig {
     collision: meadowCollision,
     // สวิตช์ตัวเลือก ข: ปิดอยู่ · เปิดโดยแก้บรรทัดนี้เป็น { shieldMaxMs: <ตัวเลขที่เจ้าของเลือก>, giveUpAcrossWater: true }
     slimeGiveUpReset: null,
+    dash: DASH,
   };
 }
 

@@ -19,7 +19,7 @@ import type { Point } from "@upclass/shared/rules/geometry.ts";
 import { configureFieldRoom, type FieldRoomConfig, type ManualClock } from "../../src/rooms/config.ts";
 import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
 
-/** ตัวสุ่มค่าคงที่ 0.1: ไม่ติดคริติคอล (โอกาส 5%) และดรอปครบทั้งสองแถว (เยลลี่ 1 ชิ้น เหรียญ 2) */
+/** ตัวสุ่มค่าคงที่ 0.1: ไม่ติดคริติคอล (โอกาส 5%) และดรอปเยลลี่ 1 ชิ้นทุกตัว (13 ธ.ค. มอนไม่ดรอปเหรียญแล้ว) */
 export const FIXED_RANDOM = () => 0.1;
 
 export async function makeRoom(

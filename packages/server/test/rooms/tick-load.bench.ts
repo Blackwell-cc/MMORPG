@@ -1,7 +1,7 @@
 // วัดภาระเซิร์ฟเวอร์ต่อรอบคำนวณ (tick 50 ms) บนผังทุ่งใบอ่อน v64 · เจ้าของไฟล์: ลูกทีม ก
 // ไม่อยู่ใน npm test (ชื่อไม่ลงท้าย .test.ts) · รันเอง:
 //   npx tsx --test packages/server/test/rooms/tick-load.bench.ts
-//   (เฉพาะชุดประตูเมือง: เติม --test-name-pattern="ประตูเมือง")
+//   (เฉพาะชุดประตูเมือง: เติม --test-name-pattern="ประตูเมือง" · เฉพาะชุด Dash: --test-name-pattern="Dash")
 //
 // สไลม์ 9 ตัว (เดินเล่นเอง) + ผู้เล่นจำลอง N คนเดินตลอด เปลี่ยนทิศแบบสุ่มทุก 1–3 วินาที (ชนต้นไม้ น้ำ ไถลตามขอบจริง)
 // วัดการคำนวณของห้อง (room.advance 1 รอบ) และแยกวัดการเข้ารหัสสถานะ (broadcastPatch) อีกชุด
@@ -18,7 +18,8 @@ import { performance, PerformanceObserver } from "node:perf_hooks";
 import type { ColyseusTestServer } from "@colyseus/testing";
 import type { Room as SdkRoom } from "@colyseus/sdk";
 import { bootFreePort } from "./boot-free-port.ts";
-import { ROOM_FIELD, S2C, type TransferEvent } from "@upclass/shared";
+import { C2S, ROOM_FIELD, S2C, type RejectedEvent, type TransferEvent } from "@upclass/shared";
+import { DASH } from "@upclass/shared/data/dash.ts";
 import { MEADOW_01, TOWN_01 } from "@upclass/shared/data/maps.ts";
 import { ROOM_TOWN, TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
 import { createRng } from "@upclass/shared/rules/random.ts";
@@ -398,5 +399,101 @@ test("ประตูเมืองเปิดแล้ว (เมือง v6
     await sqlite.save.close();
     await sqliteNormal.save.close();
     rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+  }
+});
+
+// ---------------------------------------------------------------------------------------------
+// (รอบ 8) Dash: ผู้เล่น 50 คนในทุ่งเดินสุ่ม และกด Dash คนละ 1 ครั้งต่อวินาที (ทิศสุ่ม ส่งข้อความจริงผ่าน SDK เหมือนเครื่องผู้เล่น)
+// เกณฑ์หัวหน้า: รอบเริ่มช้าเกิน 10 ms ต้องเป็น 0 รอบ · เดินตามนาฬิกาจริงทีละ 50 ms แบบชุดประตูเมือง
+// คูลดาวน์จริง 3 วินาที ทำให้กดทุกวินาทีพุ่งได้ราว 1 ใน 3 (ที่เหลือถูกปฏิเสธ dash-cooldown) · อีกชุดตั้งคูลดาวน์ 1 วินาที
+// (เฉพาะในตัววัดนี้) ให้ทุกครั้งที่กดได้พุ่งจริง = ภาระสูงสุดของการกดวินาทีละครั้ง
+// ---------------------------------------------------------------------------------------------
+
+async function runDash(mode: "none" | "real" | "every-press", ticks = GATE_TICKS) {
+  const tag = ++runSeq;
+  const clock = { t: 5_000_000 };
+  const dash = mode === "every-press" ? { ...DASH, cooldownMs: 1000 } : DASH;
+  configureFieldRoom({ manualClock: clock, random: createRng(7), playerSpawnJitter: 400, dash });
+  const field = (await colyseus.createRoom(ROOM_FIELD, {})) as unknown as FieldRoom;
+  field.autoDispose = false;
+  const players: { sdk: SdkRoom; sid: string; offset: number; seq: number; rejected: number }[] = [];
+  for (let i = 0; i < 50; i++) {
+    for (let k = 0; ; k++) {
+      try {
+        const tp = await join(colyseus, field, `key-dash-${tag}-${i}`, `D${i}`);
+        const entry = { sdk: tp.sdk, sid: tp.sessionId, offset: Math.floor((i * 20) / 50), seq: 0, rejected: 0 };
+        tp.sdk.onMessage(S2C.rejected, (m: RejectedEvent) => {
+          if (m.reason.startsWith("dash-")) entry.rejected++;
+        });
+        players.push(entry);
+        break;
+      } catch (e) {
+        if (k >= 3) throw e;
+        await new Promise((r) => setTimeout(r, 200));
+      }
+    }
+  }
+  const runtimes = (field as any).runtimes as Map<string, { move: { x: number; y: number } }>;
+  const rng = createRng(4343);
+  const nextTurn = new Map<string, number>();
+  const late: number[] = [];
+  const fieldMs: number[] = [];
+  let sent = 0;
+  let dashingTicks = 0;
+  const start = performance.now() + 20;
+  for (let tick = 0; tick < GATE_WARMUP + ticks; tick++) {
+    const lateness = await waitUntil(start + tick * 50);
+    for (const p of players) {
+      if ((nextTurn.get(p.sid) ?? 0) <= tick) {
+        const a = rng() * 2 * Math.PI;
+        runtimes.get(p.sid)!.move = { x: Math.cos(a), y: Math.sin(a) };
+        nextTurn.set(p.sid, tick + 20 + Math.floor(rng() * 40));
+      }
+      // กด Dash วินาทีละครั้ง (ทุก 20 รอบ) เหลื่อมกันตาม offset ไม่ให้ทุกคนกดพร้อมกัน
+      if (mode !== "none" && tick % 20 === p.offset) {
+        const a = rng() * 2 * Math.PI;
+        p.sdk.send(C2S.dash, { seq: ++p.seq, dirX: Math.cos(a), dirY: Math.sin(a) });
+        if (tick >= GATE_WARMUP) sent++;
+      }
+    }
+    const t0 = performance.now();
+    field.advance(50);
+    (field as any).broadcastPatch();
+    const t1 = performance.now();
+    if (tick >= GATE_WARMUP) {
+      late.push(lateness);
+      fieldMs.push(t1 - t0);
+      for (const st of field.state.players.values()) if (clock.t < st.dashUntil) dashingTicks++;
+    }
+  }
+  await new Promise((r) => setTimeout(r, 200));
+  const rejected = players.reduce((n, p) => n + p.rejected, 0);
+  const result = { late, fieldMs, sent, rejected, avgDashing: dashingTicks / ticks, players: field.state.players.size };
+  await field.disconnect().catch(() => {});
+  await colyseus.cleanup();
+  resetFieldRoomConfig();
+  resetPresence();
+  return result;
+}
+
+test("Dash: ผู้เล่น 50 คนในทุ่ง กด Dash คนละครั้งต่อวินาที รอบเริ่มช้าเกิน 10 ms = 0 รอบ (เทียบกับไม่มีใครกด)", async () => {
+  console.log(`เครื่อง: ${cpus()[0]?.model} · Node ${process.version} · ${GATE_TICKS} รอบต่อชุดตามนาฬิกาจริง · DASH ${JSON.stringify(DASH)}`);
+  await runDash("real", 200); // อุ่นเครื่อง ไม่นับ
+  for (const [name, mode] of [
+    ["ไม่มีใครกด Dash", "none"],
+    ["กดวินาทีละครั้ง คูลดาวน์จริง", "real"],
+    ["กดวินาทีละครั้ง ได้พุ่งทุกครั้ง (คูลดาวน์ 1 วินาทีในตัววัด)", "every-press"],
+  ] as const) {
+    const r = await runDash(mode);
+    const over = (xs: number[], ms: number) => xs.filter((v) => v > ms).length;
+    const head = `${name}`;
+    console.log(`${head} · รอบเริ่มช้า: ${show(stats(r.late))} · ช้าเกิน 10 ms ${over(r.late, 10)} รอบ เกิน 25 ms ${over(r.late, 25)} รอบ (จาก ${r.late.length})`);
+    console.log(`${" ".repeat(head.length)} · ทุ่ง คำนวณ+ส่ง: ${show(stats(r.fieldMs))}`);
+    if (mode !== "none") {
+      console.log(`${" ".repeat(head.length)} · กด ${r.sent} ครั้ง ถูกปฏิเสธ ${r.rejected} · ได้พุ่ง ${r.sent - r.rejected} · กำลังพุ่งพร้อมกันเฉลี่ย ${r.avgDashing.toFixed(1)} คนต่อรอบ`);
+      assert.ok(r.sent >= 50 * (GATE_TICKS / 20) - 50, `กดครบ (${r.sent})`);
+    }
+    assert.equal(r.players, 50);
+    assert.equal(over(r.late, 10), 0, `${name}: รอบเริ่มช้าเกิน 10 ms ต้องเป็น 0`);
   }
 });

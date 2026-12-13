@@ -16,6 +16,9 @@ export const PlayerState = schema({
   disconnected: t.boolean().default(false),
   downAt: t.number().default(0),
   upAt: t.number().default(0),
+  /** (ลูกทีม ก 13 ธ.ค.) Dash: PlayerView.dashUntil / dashReadyAt */
+  dashUntil: t.number().default(0),
+  dashReadyAt: t.number().default(0),
 });
 export type PlayerState = SchemaType<typeof PlayerState>;
 

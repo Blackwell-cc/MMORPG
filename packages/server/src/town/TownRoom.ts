@@ -28,7 +28,8 @@ import { moveBody, nearestFree } from "@upclass/shared/rules/collision.ts";
 import { clamp, distance, type Point } from "@upclass/shared/rules/geometry.ts";
 import { randomBetween, type Rng } from "@upclass/shared/rules/random.ts";
 import { FieldState, PlayerState } from "../rooms/state.ts";
-import { checkJoinOptions, parseInput } from "../rooms/validate.ts";
+import { DashMotor } from "../rooms/dash.ts";
+import { checkJoinOptions, dashSeqOf, parseDash, parseInput } from "../rooms/validate.ts";
 import { getServices } from "../services.ts";
 import { admitToMap } from "../world/entry.ts";
 import { LinkWatcher, placeArrival, readTransferTicket } from "../world/links.ts";
@@ -65,6 +66,8 @@ interface TownRuntime {
   move: Point;
   reconnection: Deferred<Client> | null;
   answers: Map<string, Promise<InteractOutcome>>;
+  /** (ลูกทีม ก 13 ธ.ค.) Dash ดู rooms/dash.ts */
+  dash: DashMotor;
 }
 
 export class TownRoom extends Room<{ state: FieldState }> {
@@ -83,6 +86,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
   override messages = {
     [C2S.input]: (client: Client, msg: unknown) => this.handleInput(client, msg),
     [C2S.interact]: (client: Client, msg: unknown) => this.handleInteract(client, msg),
+    [C2S.dash]: (client: Client, msg: unknown) => this.handleDash(client, msg),
     // เมืองไม่มีการต่อสู้และไม่มีของบนพื้น ตอบปฏิเสธเพื่อให้เครื่องผู้เล่นรู้ ไม่ปล่อยเงียบ
     [C2S.attack]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "no-combat"),
     [C2S.pickup]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "no-combat"),
@@ -228,7 +232,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const at = arrival.at ?? this.spawnPoint();
     st.x = at.x;
     st.y = at.y;
-    return { sessionId, playerId: progress.playerId, state: st, move: { x: 0, y: 0 }, reconnection: null, answers: new Map() };
+    return { sessionId, playerId: progress.playerId, state: st, move: { x: 0, y: 0 }, reconnection: null, answers: new Map(), dash: new DashMotor() };
   }
 
   private takeOver(old: TownRuntime, sessionId: string): TownRuntime {
@@ -244,6 +248,9 @@ export class TownRoom extends Room<{ state: FieldState }> {
     st.level = o.level;
     st.exp = o.exp;
     st.expToNext = o.expToNext;
+    // (ลูกทีม ก) เปิดหน้าใหม่แล้วคูลดาวน์ Dash ไม่เริ่มนับใหม่
+    st.dashUntil = o.dashUntil;
+    st.dashReadyAt = o.dashReadyAt;
     const pending = old.reconnection;
     this.runtimes.delete(old.sessionId);
     this.state.players.delete(old.sessionId);
@@ -306,6 +313,15 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const msg = parseInput(raw);
     if (!rt || !msg || rt.state.disconnected) return;
     rt.move = { x: msg.moveX, y: msg.moveY };
+  }
+
+  /** (ลูกทีม ก 13 ธ.ค.) Dash ในเมือง: ไม่ว่าง = ได้ตั๋วย้ายแมพแล้ว · กติกาทั้งหมดอยู่ใน rooms/dash.ts */
+  private handleDash(client: Client, raw: unknown) {
+    const rt = this.runtimes.get(client.sessionId);
+    if (!rt || rt.state.disconnected) return;
+    this.now = this.readClock();
+    const outcome = rt.dash.request(rt.state, parseDash(raw), this.now, this.exits.isFrozen(rt.playerId, this.now));
+    if (outcome !== "started" && outcome !== "resent") this.reject(client, dashSeqOf(raw), outcome);
   }
 
   private async handleInteract(client: Client, raw: unknown) {
@@ -372,7 +388,8 @@ export class TownRoom extends Room<{ state: FieldState }> {
     // ได้ตั๋วแล้ว: ยืนรอเปลี่ยนห้อง ไม่เดินออกจากวงจุดเชื่อม
     if (this.exits.isFrozen(rt.playerId, this.now)) return;
     const len = Math.hypot(rt.move.x, rt.move.y);
-    if (len > 0) {
+    // (ลูกทีม ก) กำลัง Dash: พุ่งแทนการเดินรอบนี้
+    if (!rt.dash.step(this.cfg.collision, p, this.now) && len > 0) {
       const speed = PLAYER.walkSpeed;
       const next = moveBody(this.cfg.collision, p.x, p.y, (rt.move.x / len) * speed * dt, (rt.move.y / len) * speed * dt, PLAYER.bodyRadius);
       p.x = next.x;
@@ -382,6 +399,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const transfer = this.exits.update(rt.playerId, p, this.now);
     if (transfer) {
       rt.move = { x: 0, y: 0 };
+      rt.dash.stop(p, this.now);
       this.clients.getById(rt.sessionId)?.send(S2C.transfer, transfer);
     }
   }
