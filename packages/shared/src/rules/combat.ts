@@ -51,6 +51,41 @@ export function pickLockTarget<T extends TargetCandidate>(
   return best;
 }
 
+/** ระยะที่สกิลใช้เลือกเป้า = ระยะไกลสุดของจังหวะในท่า (ทั้งสองฝั่งเรียกฟังก์ชันนี้ ตัวเลขจึงตรงกัน) */
+export function skillReach(move: { beats: readonly { reach: number }[] }): number {
+  return Math.max(0, ...move.beats.map((b) => b.reach));
+}
+
+/**
+ * สกิล (Q) · ลูกทีม ง เพิ่ม 14 ธ.ค. ตามที่เจ้าของสั่ง: กดสกิลแล้วตีมอนที่ใกล้ตัวละครที่สุด ไม่ใช่หันไปทางเมาส์
+ * เลือกมอนที่ยังมีชีวิตซึ่งใกล้ตัวผู้ตีที่สุด ห่างไม่เกิน reach · ห่างเท่ากันเลือกรหัสที่น้อยกว่า (เทียบตัวอักษร)
+ * เครื่องผู้เล่นเสนอเป้ามาได้ (preferredId) ใช้เป้านั้นถ้ายังมีชีวิตและห่างไม่เกิน reach + tolerance
+ * (เผื่อตำแหน่งที่เครื่องผู้เล่นเห็นช้ากว่าเซิร์ฟเวอร์ เหมือนตีปกติ)
+ * ไม่มีตัวไหนในระยะ = undefined ผู้เรียกใช้ทิศเมาส์แทน (ฟันลมได้เหมือนเดิม)
+ * เป้านี้เลือกแค่ "ทิศ" ของพัด ซึ่งเดิมผู้เล่นเลือกเองได้อิสระด้วยเมาส์ จึงไม่เพิ่มระยะหรือเป้าที่โดนได้
+ */
+export function pickNearestInReach<T extends TargetCandidate>(
+  attacker: Point,
+  candidates: Iterable<T>,
+  reach: number,
+  preferredId?: string,
+  tolerance = 0,
+): T | undefined {
+  let best: T | undefined;
+  let bestD = Infinity;
+  for (const c of candidates) {
+    if (c.hp <= 0) continue;
+    const d = distance(attacker, c);
+    if (preferredId !== undefined && c.id === preferredId && d <= reach + tolerance) return c;
+    if (d > reach) continue;
+    if (d < bestD || (d === bestD && best !== undefined && c.id < best.id)) {
+      best = c;
+      bestD = d;
+    }
+  }
+  return best;
+}
+
 /** ลำดับคอมโบตีปกติจังหวะถัดไป คลิกช้ากว่าช่วงคอมโบแล้วกลับไปจังหวะแรก จังหวะสุดท้ายแล้ววนกลับ 0 */
 export function nextComboIndex(input: {
   lastIndex: number | null;

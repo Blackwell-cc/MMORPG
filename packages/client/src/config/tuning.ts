@@ -3,6 +3,7 @@
 // (ดู GAME_RULES ด้านล่าง) ฝั่งเกมใช้ค่าเหล่านั้นแค่ "เล่นภาพไปก่อน" และกันส่งคำขอที่รู้ว่าเซิร์ฟเวอร์จะไม่รับ
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import { WARRIOR_BASIC_COMBO, WARRIOR_COMBAT, WARRIOR_SKILL1 } from "@upclass/shared/data/warrior.ts";
+import { skillReach } from "@upclass/shared/rules/combat.ts";
 
 /** ค่าจากตารางเกม รวบไว้จุดเดียวที่ฝั่งเกมอ้างถึง */
 export const GAME_RULES = {
@@ -17,6 +18,8 @@ export const GAME_RULES = {
   comboWindowMs: WARRIOR_COMBAT.comboWindowMs,
   inputBufferMs: WARRIOR_COMBAT.inputBufferMs,
   skillMoveId: WARRIOR_SKILL1.moveId,
+  /** (ลูกทีม ง 14 ธ.ค.) สกิลล็อกมอนที่ใกล้ตัวที่สุดภายในระยะนี้ (ระยะสกิลจากตาราง ค่าเดียวกับเซิร์ฟเวอร์) */
+  skillLockReach: skillReach(WARRIOR_SKILL1),
 } as const;
 
 export const TUNING = {

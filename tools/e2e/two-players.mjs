@@ -30,6 +30,9 @@
 //      15 ลานใบอ่อน ตัวเราเห็นภาพครบช่วง · 15b หน้าต่าง ข เห็นภาพของ ก ทางตรงที่เซิร์ฟเวอร์เห็น
 //      15c พุ่งเข้าน้ำทั้งสองฝั่ง เส้นลมหยุดที่ริมน้ำไม่ทับน้ำ · 15d ลดเอฟเฟกต์ (ข ตั้ง prefers-reduced-motion)
 //      15e (เซิร์ฟเวอร์เริ่มในเมือง --start-map town-01) หน้ากิลด์ใช้ฝุ่นในเมือง · 15f เวลาที่ชั้นท่าพุ่งใช้ต่อเฟรม 1 และ 10 ภาพ · 15g ซูม 150%
+//  16. (ลูกทีม ง 14 ธ.ค. เจ้าของสั่ง) สกิล Q ล็อกมอนที่ใกล้ตัวที่สุด: ยืนข้างสไลม์ เมาส์ชี้ทางตรงข้าม 180 องศา กด Q
+//      สไลม์ตัวนั้นโดน · ภาพรอยฟันของ ก หันหาสไลม์ · หน้าต่าง ข เห็นการโดนเดียวกันและภาพท่าของ ก หันทางเดียวกัน
+//      (รันเต็มรอบ: ตรวจก่อนช่วงล่า · --only skill ตรวจข้อนี้ข้อเดียว)
 // พร้อมวัด FPS เฉลี่ยและเวลาเฟรมช้าสุด 5% (p95) ของทั้งสองหน้าต่าง
 // ผลเป็นตาราง ผ่าน/ไม่ผ่าน บนจอ + results.md/results.json และภาพหน้าจอ ในโฟลเดอร์ชั่วคราว (ไม่ commit)
 //
@@ -52,6 +55,7 @@
 //   --debug-port 9341                พอร์ต DevTools ของ Chrome (ก ใช้พอร์ตนี้ ข ใช้ +1) ไม่ใส่ = เลือกพอร์ตว่างเอง
 //   --only controls                  ตรวจเฉพาะข้อ 1 และ 10–15 (คลิกขวาเดิน พุ่ง หยุดเดิน ภาพท่าพุ่ง) ไม่เดินสำรวจ ไม่ล่า
 //   --only dash                      ตรวจเฉพาะข้อ 1 และ 15 (ภาพท่าพุ่ง V82) · เซิร์ฟเวอร์เริ่มในเมือง = ตรวจหน้ากิลด์ (15e) และ 15f
+//   --only skill                     ตรวจเฉพาะข้อ 1 และ 16 (สกิล Q ล็อกมอนที่ใกล้ตัวที่สุด)
 // หมายเหตุ FPS: headless ไม่ล็อกตามจอ (vsync) ค่าที่ได้จึงสูงกว่าจอจริงได้ ใช้ดูว่ามีเฟรมสะดุดหรือไม่ ไม่ใช่ค่าบนเครื่องเจ้าของ
 // ผลออก: exit 0 = ผ่านทุกข้อ, 1 = มีข้อไม่ผ่าน, 2 = เตรียมไม่ได้ (ไม่มีเซิร์ฟเวอร์ ไม่มี Chrome)
 import { spawn } from "node:child_process";
@@ -623,6 +627,85 @@ function jumpiness(samples) {
 }
 
 /** ข้อ 10–14 · a = คนเดิน/พุ่ง · b = ดูจากอีกหน้าต่าง */
+// ---------- 16. สกิล Q ล็อกมอนที่ใกล้ตัวที่สุด (ลูกทีม ง 14 ธ.ค. เจ้าของสั่ง) ----------
+const DEG = 180 / Math.PI;
+/** ต่างกันกี่องศา (0–180) */
+const angleGap = (p, q) => Math.abs(Math.atan2(Math.sin(p - q), Math.cos(p - q))) * DEG;
+
+/**
+ * เดินไปยืนข้างสไลม์ที่ใกล้สุด ชี้เมาส์ไปทางตรงข้าม 180 องศา (ห่างตัว 150 px บนจอ) แล้วกด Q
+ * ผ่านเมื่อ: สไลม์ตัวนั้นโดน (ดาเมจ > 0) · ภาพรอยฟันของ ก หันหาสไลม์ (≤ 20 องศา) · ข ได้ผลโดนเดียวกัน
+ * และภาพท่าของ ก ในหน้าต่าง ข หันทางเดียวกับ ก (≤ 25 องศา) · ลองได้ 2 ครั้ง (สไลม์เดินหนีระหว่างกด)
+ * หาของใหม่ในบันทึกด้วยเวลา ไม่ใช่จำนวน (บันทึกภาพรอยฟันเก็บ 40 รายการล่าสุด)
+ */
+async function skillLockCheck(a, b) {
+  const name = "สกิล Q ล็อกมอนที่ใกล้ตัวที่สุด (เมาส์ชี้ทางตรงข้าม)";
+  const tries = [];
+  const end = Date.now() + 120_000;
+  while (Date.now() < end && tries.length < 2) {
+    const v = await a.view();
+    const self = me(v);
+    if (!self?.drawn || !self.screen || self.hp <= 0 || v.pose.kind !== "alive") {
+      await sleep(300);
+      continue;
+    }
+    const alive = v.monsters
+      .filter((m) => m.mode !== "dead" && m.hp > 0 && m.drawn)
+      .sort((p, q) => dist(p.drawn, self.drawn) - dist(q.drawn, self.drawn));
+    const m = alive[0];
+    if (!m) {
+      await sleep(500);
+      continue;
+    }
+    if (dist(m.drawn, self.drawn) > 85) {
+      await walkTo(a, m.drawn, 70, 8_000);
+      continue;
+    }
+    const toSlime = Math.atan2(m.drawn.y - self.drawn.y, m.drawn.x - self.drawn.x);
+    const away = { x: self.screen.x - Math.cos(toSlime) * 150, y: self.screen.y - Math.sin(toSlime) * 150 };
+    await a.move(away.x, away.y);
+    await sleep(120);
+    const ta = await a.eval("performance.now()");
+    const tb = await b.eval("performance.now()");
+    const hitsA0 = await a.eval("__upclass.hits.length");
+    await a.key("KeyQ", 40);
+    await sleep(200); // กลางท่า (ดาบเริ่มเคลื่อน 197 โดน 258): ภาพรอยฟันบอกทิศ
+    await Promise.all([a.shot(`16-swing-${tries.length + 1}`), b.shot(`16-swing-${tries.length + 1}`)]);
+    await sleep(700);
+    const own = (await a.eval(`__upclass.swings.filter((s) => s.at > ${ta} && s.own)`)).pop();
+    const hits = await a.eval(`__upclass.hits.slice(${hitsA0})`);
+    const hit = hits.find((h) => h.targetId === m.key && h.damage > 0);
+    const bHit = hit
+      ? await waitFor("ข เห็นการโดน", () =>
+          b.eval(`__upclass.hits.some((h) => h.actionId === ${JSON.stringify(hit.actionId)} && h.targetId === ${JSON.stringify(m.key)})`), 3_000).catch(() => false)
+      : false;
+    const bSwing = hit
+      ? (await b.eval(`__upclass.swings.filter((s) => s.at > ${tb} && s.actionId === ${JSON.stringify(hit.actionId)})`)).pop()
+      : undefined;
+    const bFacing = (await b.view()).players.find((p) => p.key === v.sessionId)?.facing;
+    const mouseGap = angleGap(Math.atan2(away.y - self.screen.y, away.x - self.screen.x), toSlime);
+    const ownGap = own ? angleGap(own.angle, toSlime) : undefined;
+    const bGap = own && bSwing ? angleGap(bSwing.angle, own.angle) : undefined;
+    const ok = !!hit && !!bHit && own?.targetId === m.key && ownGap !== undefined && ownGap <= 20 && bGap !== undefined && bGap <= 25 && mouseGap >= 150;
+    tries.push({
+      ok,
+      note:
+        `${m.key} ห่าง ${dist(m.drawn, self.drawn).toFixed(0)} px · เมาส์ห่างทิศสไลม์ ${mouseGap.toFixed(0)}° · ` +
+        `ก ล็อก ${own?.targetId ?? "ไม่มี"} รอยฟันห่างทิศสไลม์ ${ownGap?.toFixed(1) ?? "?"}° · ` +
+        `โดน ${hit ? `${hit.damage} (HP เหลือ ${hit.hpAfter})` : "ไม่โดน"} · ข เห็นการโดน ${bHit ? "ใช่" : "ไม่"} · ` +
+        `ภาพท่าใน ข ห่างของ ก ${bGap?.toFixed(1) ?? "?"}° · ข เห็น ก หัน ${typeof bFacing === "number" ? (bFacing * DEG).toFixed(0) : "?"}°`,
+    });
+    if (ok) {
+      await a.shot("16-skill-lock");
+      await b.shot("16-skill-lock");
+      break;
+    }
+    await sleep(1_400); // รอคูลดาวน์ 1.28 วินาทีก่อนลองอีกครั้ง
+  }
+  const pass = tries.some((t) => t.ok);
+  record(16, name, pass, tries.length ? tries.map((t, i) => `ครั้ง ${i + 1}: ${t.note}`).join(" || ") : "ไม่ได้ยืนข้างสไลม์ภายใน 2 นาที");
+}
+
 async function controlsChecks(a, b) {
   const ctl0 = await controls(a).catch(() => undefined);
   if (!ctl0) {
@@ -1331,6 +1414,11 @@ async function main() {
       await dashFxChecks(a, b);
       return await finishOnly(a, b);
     }
+    // (ลูกทีม ง 14 ธ.ค.) --only skill: ตรวจเฉพาะสกิล Q ล็อกมอนที่ใกล้ตัวที่สุด
+    if (ONLY === "skill") {
+      await skillLockCheck(a, b);
+      return await finishOnly(a, b);
+    }
     // (ลูกทีม ง รอบ 11) --only dash: ตรวจเฉพาะภาพท่าพุ่ง V82 (เซิร์ฟเวอร์เริ่มในเมือง = ตรวจหน้ากิลด์)
     if (ONLY === "dash") {
       await dashFxChecks(a, b);
@@ -1598,6 +1686,7 @@ async function main() {
     let bSawHit = false;
     const pickTries = [];
     let kills = 0;
+    await skillLockCheck(a, b);
     const huntEnd = Date.now() + HUNT_MS;
     let target;
     while (Date.now() < huntEnd && !(firstHit && expAfterKill && picked)) {
