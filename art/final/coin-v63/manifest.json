@@ -1,0 +1,23 @@
+{
+  "id": "coin",
+  "file": "coin.png",
+  "cell": [
+    128,
+    128
+  ],
+  "anchor": [
+    64,
+    128
+  ],
+  "worldHeight": 36,
+  "layout": "row",
+  "frames": 1,
+  "faces": "none",
+  "frameMs": [
+    0
+  ],
+  "keys": {},
+  "status": "proposal",
+  "rights": "Original project work for Blackwell-cc/MMORPG. Owner review pending. No third-party art pack.",
+  "source": "Original Canvas artwork in previews/field-v63/pack.mjs. No external icon."
+}

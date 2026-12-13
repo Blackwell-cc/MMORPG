@@ -1,0 +1,59 @@
+{
+  "id": "guide-v77",
+  "status": "proposal",
+  "source": "Original V77 Canvas illustration for Blackwell-cc/MMORPG. Visual references: V71 compass and guild crest from this project.",
+  "rights": "Project artwork for Blackwell-cc/MMORPG. No external images or fonts embedded.",
+  "units": "cell and anchor in source pixels. worldWidth and worldHeight in screen pixels. Rotate arrow clockwise from up around [64,64]. Pin tip at bottom centre.",
+  "sprites": {
+    "arrow": {
+      "id": "arrow",
+      "label": "ลูกศรนำทาง",
+      "file": "arrow.png",
+      "cell": [
+        128,
+        128
+      ],
+      "anchor": [
+        64,
+        64
+      ],
+      "worldWidth": 40,
+      "worldHeight": 40,
+      "faces": "up",
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "proposal",
+      "source": "Original V77 Canvas illustration for Blackwell-cc/MMORPG. Visual references: V71 compass and guild crest from this project.",
+      "rights": "Project artwork for Blackwell-cc/MMORPG. No external images or fonts embedded."
+    },
+    "pin": {
+      "id": "pin",
+      "label": "หมุดหมายตรากิลด์",
+      "file": "pin.png",
+      "cell": [
+        96,
+        112
+      ],
+      "anchor": [
+        48,
+        112
+      ],
+      "worldWidth": 34,
+      "worldHeight": 40,
+      "faces": "none",
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "proposal",
+      "source": "Original V77 Canvas illustration for Blackwell-cc/MMORPG. Visual references: V71 compass and guild crest from this project.",
+      "rights": "Project artwork for Blackwell-cc/MMORPG. No external images or fonts embedded."
+    }
+  }
+}

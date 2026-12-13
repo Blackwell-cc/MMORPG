@@ -1,0 +1,94 @@
+{
+  "placements": 45,
+  "distinctStarts": 45,
+  "samples": [
+    {
+      "id": "guild-clerk",
+      "frames": 24,
+      "cell": [
+        295,
+        494
+      ],
+      "durationS": 4.118,
+      "firstPoseExact": true,
+      "feetLocked": true
+    },
+    {
+      "id": "smith",
+      "frames": 24,
+      "cell": [
+        313,
+        494
+      ],
+      "durationS": 4.8,
+      "firstPoseExact": true,
+      "feetLocked": true
+    },
+    {
+      "id": "potion-seller",
+      "frames": 24,
+      "cell": [
+        310,
+        499
+      ],
+      "durationS": 4.439,
+      "firstPoseExact": true,
+      "feetLocked": true
+    },
+    {
+      "id": "gate-guard",
+      "frames": 24,
+      "cell": [
+        323,
+        492
+      ],
+      "durationS": 5.119,
+      "firstPoseExact": true,
+      "feetLocked": true
+    },
+    {
+      "id": "healer",
+      "frames": 24,
+      "cell": [
+        328,
+        493
+      ],
+      "durationS": 5.278,
+      "firstPoseExact": true,
+      "feetLocked": true
+    },
+    {
+      "id": "merchant",
+      "frames": 24,
+      "cell": [
+        305,
+        498
+      ],
+      "durationS": 3.881,
+      "firstPoseExact": true,
+      "feetLocked": true
+    },
+    {
+      "id": "traveler",
+      "frames": 24,
+      "cell": [
+        297,
+        501
+      ],
+      "durationS": 4.6,
+      "firstPoseExact": true,
+      "feetLocked": true
+    },
+    {
+      "id": "hunter",
+      "frames": 24,
+      "cell": [
+        335,
+        504
+      ],
+      "durationS": 4.949,
+      "firstPoseExact": true,
+      "feetLocked": true
+    }
+  ]
+}

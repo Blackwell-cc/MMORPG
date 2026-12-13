@@ -1,0 +1,23 @@
+{
+  "id": "slime-jelly",
+  "itemTypeId": "mat.slime-jelly",
+  "label": "เยลลี่สไลม์",
+  "status": "proposal",
+  "file": "slime-jelly.png",
+  "module": "paint-jelly.mjs",
+  "renderer": "paintJelly",
+  "cell": [128, 128],
+  "anchor": [0, 0],
+  "worldWidth": 44,
+  "worldHeight": 44,
+  "detailSize": [108, 108],
+  "units": "Cell and anchor in source pixels. Screen UI at 100%. x and y are the top-left corner of the square slot, size is its side in pixels.",
+  "layout": "row",
+  "frames": 1,
+  "frameMs": [0],
+  "durationS": 0,
+  "faces": "none",
+  "keys": {},
+  "source": "Original V83 Canvas illustration. Based on this project's slime jelly drop in makeLootPainters (packages/client/src/art/world/codex/painters.js) and V34 inventory icon style (previews/field-hud/icons.png).",
+  "rights": "Original project work for Blackwell-cc/MMORPG. No external artwork, fonts or icon packs."
+}

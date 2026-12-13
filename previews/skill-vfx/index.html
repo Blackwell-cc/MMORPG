@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ลานทดลองสกิล · MMORPG</title>
+<style>
+:root{color-scheme:dark;color:#f1f5ef;background:#101d24;font:15px/1.5 "Leelawadee UI","Segoe UI",system-ui,sans-serif;--line:#6e929240;--muted:#b1c5c7}
+*{box-sizing:border-box}body{margin:0}main{max-width:1280px;margin:auto;padding:clamp(12px,2.65vw,35px)}
+header,.foot,.options,.controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header{justify-content:space-between;margin-bottom:14px}h1{font-size:clamp(26px,3.5vw,42px);line-height:1.1;margin:0}p{margin:0}header p{color:var(--muted);margin-top:6px}
+button,select{font:inherit;border:1px solid var(--line);background:#20353d;color:inherit;border-radius:9px;padding:8px 12px;cursor:pointer}
+button:hover{background:#2b444c}button:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visible{outline:2px solid #bceddb;outline-offset:3px}
+button[aria-pressed=true]{border-color:#a7dccd;background:#2b484d}.primary{background:#c1e7d1;color:#132a2b;font-weight:700;border-color:#d5f0df}
+.primary:hover{background:#deefe2}.stage{border-radius:16px;overflow:hidden;border:1px solid #86b6b45c;box-shadow:0 14px 35px #081218a0;background:#1e4251;position:relative}
+canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;cursor:crosshair;touch-action:manipulation}
+.tray{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:13px}
+.skill{text-align:left;padding:10px 13px;min-height:74px;display:grid;grid-template-columns:33px 1fr;gap:9px;align-items:center;background:#192d35}
+.skill b,.skill span{display:block}.skill small{color:var(--muted);display:block;font-size:12px}
+.key{border:1px solid #8fb4ad4c;display:grid!important;place-items:center;aspect-ratio:1;border-radius:7px;background:#102028;font-weight:700;color:var(--accent)}
+.foot{justify-content:space-between;margin-top:13px;color:var(--muted)}.options{font-size:13px}
+label{display:flex;gap:5px;align-items:center}input{accent-color:#a8d9c9}
+#status{font-size:14px;min-height:21px}.controls button{touch-action:none}.move{display:none}
+@media(max-width:730px){.tray{grid-template-columns:repeat(2,1fr)}.skill{min-height:60px}.move{display:flex}.foot,.options{gap:8px}header p{font-size:13px}}
+</style>
+<main>
+<header>
+  <div><h1>ลานทดลองสกิล</h1><p>คลิกพื้นหรือมอนเพื่อเล็ง · WASD เคลื่อนที่ · 1–4 ใช้สกิล</p></div>
+  <div class="controls">
+    <button id="demo" class="primary">ดูสกิลทีละท่า</button><button id="reset">เริ่มใหม่</button>
+    <select id="camera" aria-label="มุมกล้อง"><option value="1">มุมกว้าง</option><option value="1.31">ซูมใกล้</option></select>
+  </div>
+</header>
+<div class="stage"><canvas width="1280" height="720" tabindex="0" aria-label="ลานฝึกมุมสูง คลิกเพื่อตั้งจุดเล็ง"></canvas></div>
+<nav class="tray" aria-label="สกิล">
+  <button class="skill" data-skill="0" style="--accent:#bfeaff"><span class="key">1</span><span><b>พุ่งลม</b><small>Warrior · Dash</small></span></button>
+  <button class="skill" data-skill="1" style="--accent:#9af9df"><span class="key">2</span><span><b>คมคลื่น</b><small>Warrior · ระยะประชิด</small></span></button>
+  <button class="skill" data-skill="2" style="--accent:#b2eaff"><span class="key">3</span><span><b>แนวผลึกน้ำแข็ง</b><small>เมจ · ร่ายแล้วปล่อย</small></span></button>
+  <button class="skill" data-skill="3" style="--accent:#d8bdff"><span class="key">4</span><span><b>ศรดาวตก</b><small>นักธนู · ยิงเป็นชุด</small></span></button>
+</nav>
+<footer class="foot">
+  <p id="status" aria-live="polite">กำลังเตรียมลานฝึก…</p>
+  <div class="controls move" aria-label="ควบคุมบนจอ"><button data-vector="-1,0" aria-label="ซ้าย">←</button><button data-vector="0,-1" aria-label="ขึ้น">↑</button><button data-vector="0,1" aria-label="ลง">↓</button><button data-vector="1,0" aria-label="ขวา">→</button></div>
+  <div class="options"><label><input id="audio" type="checkbox" checked>เสียง</label><label><input id="calm" type="checkbox">ลดแสง</label><label>ความเร็ว <select id="speed"><option value="1">ปกติ</option><option value=".5">ครึ่งหนึ่ง</option></select></label></div>
+</footer>
+</main>
+<script>const embedded = __ATLAS__;</script>
+<script>__CODE__</script>
+</html>

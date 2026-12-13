@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>พุ่งหลบ · พรีวิว V82</title>
+    <link rel="icon" href="/quest-art/guild-crest.png" />
+    <link rel="stylesheet" href="/ui.css" />
+    <link rel="stylesheet" href="/review.css" />
+  </head>
+  <body>
+    <canvas id="world" tabindex="0" aria-label="ตัวอย่างท่าพุ่งหลบ กด Shift เพื่อเล่นซ้ำ"></canvas>
+    <header class="plate">
+      <img alt="" src="/quest-art/guild-crest.png" />
+      <div><small>ตัวอย่างท่าพื้นฐาน · V82</small><strong>พุ่งหลบ</strong></div>
+    </header>
+    <nav class="plate" aria-label="เลือกฉาก">
+      <button data-place="meadow"><img src="/map-art/meadow-01-badge.png" alt="" />ลานใบอ่อน</button>
+      <button data-place="town"><img src="/map-art/town-01-badge.png" alt="" />หน้ากิลด์</button>
+      <button data-place="bank"><img src="/map-art/compass.png" alt="" />หยุดริมธาร</button>
+    </nav>
+    <div id="zoomHint" class="plate" hidden>ซูม <output>100%</output>　<kbd>0</kbd> คืนค่า</div>
+    <section class="plate" aria-label="ดูจังหวะพุ่งหลบ">
+      <div class="timeline">
+        <output id="phase">พุ่งตัว</output>
+        <input
+          id="time"
+          aria-label="เลือกจังหวะพุ่งหลบ"
+          type="range"
+          min="0"
+          step="1"
+          max="360"
+          value="135"
+        />
+        <output id="timeText"></output>
+      </div>
+      <div class="tools">
+        <button id="play"><kbd>Shift</kbd> เล่นท่าพุ่ง</button>
+        <button id="slow" aria-pressed="false">ช้า ¼ เท่า</button>
+        <button id="reverse">กลับทิศ</button>
+        <button id="calm" aria-pressed="false">ลดเอฟเฟกต์</button>
+      </div>
+    </section>
+    <div id="loading" role="status"><img src="/quest-art/guild-crest.png" alt="" /><b>กำลังเปิดฉาก</b></div>
+    <script type="module" src="/review.mjs"></script>
+  </body>
+</html>

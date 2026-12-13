@@ -1,0 +1,4 @@
+interface:
+  display_name: "Character Equipment"
+  short_description: "สร้างตัวละครที่เปลี่ยนอุปกรณ์ได้ทุกช่อง"
+  default_prompt: "ใช้ $character-equipment เพื่อสร้างตัวละครและภาพอุปกรณ์ที่สวมสลับได้ตามมาตรฐาน MMORPG"

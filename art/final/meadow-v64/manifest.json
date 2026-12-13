@@ -1,0 +1,4287 @@
+{
+  "id": "meadow-01",
+  "width": 7680,
+  "height": 4320,
+  "spawn": {
+    "x": 3840,
+    "y": 2160,
+    "clearRadius": 220
+  },
+  "paintedInGround": false,
+  "worldUnits": "px",
+  "worldSize": [
+    7680,
+    4320
+  ],
+  "status": "proposal",
+  "source": "Project-owned references, OpenAI ImageGen and authored layout for Blackwell-cc/MMORPG. See coord/visual-handoff-v64.md.",
+  "tiles": [
+    {
+      "file": "ground/0-0.webp",
+      "x": 0,
+      "y": 0,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "v63 woodland floor with continuous v64 paths and colour fields."
+    },
+    {
+      "file": "ground/1-0.webp",
+      "x": 960,
+      "y": 0,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "v63 woodland floor with continuous v64 paths and colour fields."
+    },
+    {
+      "file": "ground/2-0.webp",
+      "x": 1920,
+      "y": 0,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "v63 woodland floor with continuous v64 paths and colour fields."
+    },
+    {
+      "file": "ground/3-0.webp",
+      "x": 2880,
+      "y": 0,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "v63 woodland floor with continuous v64 paths and colour fields."
+    },
+    {
+      "file": "ground/4-0.webp",
+      "x": 3840,
+      "y": 0,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "v63 woodland floor with continuous v64 paths and colour fields."
+    },
+    {
+      "file": "ground/5-0.webp",
+      "x": 4800,
+      "y": 0,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "v63 woodland floor with continuous v64 paths and colour fields."
+    },
+    {
+      "file": "ground/6-0.webp",
+      "x": 5760,
+      "y": 0,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "v63 woodland floor with continuous v64 paths and colour fields."
+    },
+    {
+      "file": "ground/7-0.webp",
+      "x": 6720,
+      "y": 0,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "v63 woodland floor with continuous v64 paths and colour fields."
+    },
+    {
+      "file": "ground/0-1.webp",
+      "x": 0,
+      "y": 720,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "v63 woodland floor with continuous v64 paths and colour fields."
+    },
+    {
+      "file": "ground/1-1.webp",
+      "x": 960,
+      "y": 720,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "v63 woodland floor with continuous v64 paths and colour fields."
+    },
+    {
+      "file": "ground/2-1.webp",
+      "x": 1920,
+      "y": 720,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "v63 woodland floor with continuous v64 paths and colour fields."
+    },
+    {
+      "file": "ground/3-1.webp",
+      "x": 2880,
+      "y": 720,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "v63 woodland floor with continuous v64 paths and colour fields."
+    },
+    {
+      "file": "ground/4-1.webp",
+      "x": 3840,
+      "y": 720,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "v63 woodland floor with continuous v64 paths and colour fields."
+    },
+    {
+      "file": "ground/5-1.webp",
+      "x": 4800,
+      "y": 720,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "v63 woodland floor with continuous v64 paths and colour fields."
+    },
+    {
+      "file": "ground/6-1.webp",
+      "x": 5760,
+      "y": 720,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "v63 woodland floor with continuous v64 paths and colour fields."
+    },
+    {
+      "file": "ground/7-1.webp",
+      "x": 6720,
+      "y": 720,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "v63 woodland floor with continuous v64 paths and colour fields."
+    },
+    {
+      "file": "ground/0-2.webp",
+      "x": 0,
+      "y": 1440,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "v63 woodland floor with continuous v64 paths and colour fields."
+    },
+    {
+      "file": "ground/1-2.webp",
+      "x": 960,
+      "y": 1440,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "v63 woodland floor with continuous v64 paths and colour fields."
+    },
+    {
+      "file": "ground/2-2.webp",
+      "x": 1920,
+      "y": 1440,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "v63 woodland floor with continuous v64 paths and colour fields."
+    },
+    {
+      "file": "ground/3-2.webp",
+      "x": 2880,
+      "y": 1440,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "v63 woodland floor with continuous v64 paths and colour fields."
+    },
+    {
+      "file": "ground/4-2.webp",
+      "x": 3840,
+      "y": 1440,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "v63 woodland floor with continuous v64 paths and colour fields."
+    },
+    {
+      "file": "ground/5-2.webp",
+      "x": 4800,
+      "y": 1440,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "v63 woodland floor with continuous v64 paths and colour fields."
+    },
+    {
+      "file": "ground/6-2.webp",
+      "x": 5760,
+      "y": 1440,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "v63 woodland floor with continuous v64 paths and colour fields."
+    },
+    {
+      "file": "ground/7-2.webp",
+      "x": 6720,
+      "y": 1440,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "v63 woodland floor with continuous v64 paths and colour fields."
+    },
+    {
+      "file": "ground/0-3.webp",
+      "x": 0,
+      "y": 2160,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "v63 woodland floor with continuous v64 paths and colour fields."
+    },
+    {
+      "file": "ground/1-3.webp",
+      "x": 960,
+      "y": 2160,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "v63 woodland floor with continuous v64 paths and colour fields."
+    },
+    {
+      "file": "ground/2-3.webp",
+      "x": 1920,
+      "y": 2160,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "v63 woodland floor with continuous v64 paths and colour fields."
+    },
+    {
+      "file": "ground/3-3.webp",
+      "x": 2880,
+      "y": 2160,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "v63 woodland floor with continuous v64 paths and colour fields."
+    },
+    {
+      "file": "ground/4-3.webp",
+      "x": 3840,
+      "y": 2160,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "v63 woodland floor with continuous v64 paths and colour fields."
+    },
+    {
+      "file": "ground/5-3.webp",
+      "x": 4800,
+      "y": 2160,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "v63 woodland floor with continuous v64 paths and colour fields."
+    },
+    {
+      "file": "ground/6-3.webp",
+      "x": 5760,
+      "y": 2160,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "v63 woodland floor with continuous v64 paths and colour fields."
+    },
+    {
+      "file": "ground/7-3.webp",
+      "x": 6720,
+      "y": 2160,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "v63 woodland floor with continuous v64 paths and colour fields."
+    },
+    {
+      "file": "ground/0-4.webp",
+      "x": 0,
+      "y": 2880,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "v63 woodland floor with continuous v64 paths and colour fields."
+    },
+    {
+      "file": "ground/1-4.webp",
+      "x": 960,
+      "y": 2880,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "v63 woodland floor with continuous v64 paths and colour fields."
+    },
+    {
+      "file": "ground/2-4.webp",
+      "x": 1920,
+      "y": 2880,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "v63 woodland floor with continuous v64 paths and colour fields."
+    },
+    {
+      "file": "ground/3-4.webp",
+      "x": 2880,
+      "y": 2880,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "v63 woodland floor with continuous v64 paths and colour fields."
+    },
+    {
+      "file": "ground/4-4.webp",
+      "x": 3840,
+      "y": 2880,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "v63 woodland floor with continuous v64 paths and colour fields."
+    },
+    {
+      "file": "ground/5-4.webp",
+      "x": 4800,
+      "y": 2880,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "v63 woodland floor with continuous v64 paths and colour fields."
+    },
+    {
+      "file": "ground/6-4.webp",
+      "x": 5760,
+      "y": 2880,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "v63 woodland floor with continuous v64 paths and colour fields."
+    },
+    {
+      "file": "ground/7-4.webp",
+      "x": 6720,
+      "y": 2880,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "v63 woodland floor with continuous v64 paths and colour fields."
+    },
+    {
+      "file": "ground/0-5.webp",
+      "x": 0,
+      "y": 3600,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "v63 woodland floor with continuous v64 paths and colour fields."
+    },
+    {
+      "file": "ground/1-5.webp",
+      "x": 960,
+      "y": 3600,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "v63 woodland floor with continuous v64 paths and colour fields."
+    },
+    {
+      "file": "ground/2-5.webp",
+      "x": 1920,
+      "y": 3600,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "v63 woodland floor with continuous v64 paths and colour fields."
+    },
+    {
+      "file": "ground/3-5.webp",
+      "x": 2880,
+      "y": 3600,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "v63 woodland floor with continuous v64 paths and colour fields."
+    },
+    {
+      "file": "ground/4-5.webp",
+      "x": 3840,
+      "y": 3600,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "v63 woodland floor with continuous v64 paths and colour fields."
+    },
+    {
+      "file": "ground/5-5.webp",
+      "x": 4800,
+      "y": 3600,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "v63 woodland floor with continuous v64 paths and colour fields."
+    },
+    {
+      "file": "ground/6-5.webp",
+      "x": 5760,
+      "y": 3600,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "v63 woodland floor with continuous v64 paths and colour fields."
+    },
+    {
+      "file": "ground/7-5.webp",
+      "x": 6720,
+      "y": 3600,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "v63 woodland floor with continuous v64 paths and colour fields."
+    }
+  ],
+  "sprites": {
+    "oak": {
+      "id": "oak",
+      "file": "oak.png",
+      "cell": [
+        418,
+        410
+      ],
+      "anchor": [
+        209,
+        373
+      ],
+      "worldHeight": 316,
+      "worldWidth": 322.1658536585366,
+      "layer": "depth",
+      "shadow": [
+        145,
+        44
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Original project art. OpenAI ImageGen using project woodland ground as reference, authored layout and Canvas detailing by Codex. For Blackwell-cc/MMORPG, owner review pending.",
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 32
+        }
+      ]
+    },
+    "spruce": {
+      "id": "spruce",
+      "file": "spruce.png",
+      "cell": [
+        319,
+        389
+      ],
+      "anchor": [
+        160,
+        356
+      ],
+      "worldHeight": 260,
+      "worldWidth": 213.2133676092545,
+      "layer": "depth",
+      "shadow": [
+        104,
+        31
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Original project art. OpenAI ImageGen using project woodland ground as reference, authored layout and Canvas detailing by Codex. For Blackwell-cc/MMORPG, owner review pending.",
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 26
+        }
+      ]
+    },
+    "elm": {
+      "id": "elm",
+      "file": "elm.png",
+      "cell": [
+        416,
+        398
+      ],
+      "anchor": [
+        168,
+        362
+      ],
+      "worldHeight": 292,
+      "worldWidth": 305.20603015075375,
+      "layer": "depth",
+      "shadow": [
+        119,
+        36
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Original project art. OpenAI ImageGen using project woodland ground as reference, authored layout and Canvas detailing by Codex. For Blackwell-cc/MMORPG, owner review pending.",
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 29
+        }
+      ]
+    },
+    "fern": {
+      "id": "fern",
+      "file": "fern.png",
+      "cell": [
+        386,
+        266
+      ],
+      "anchor": [
+        193,
+        229
+      ],
+      "worldHeight": 78,
+      "worldWidth": 113.18796992481202,
+      "layer": "depth",
+      "shadow": [
+        52,
+        18
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Original project art. OpenAI ImageGen using project woodland ground as reference, authored layout and Canvas detailing by Codex. For Blackwell-cc/MMORPG, owner review pending.",
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 12
+        }
+      ]
+    },
+    "rock": {
+      "id": "rock",
+      "file": "rock.png",
+      "cell": [
+        384,
+        260
+      ],
+      "anchor": [
+        192,
+        213
+      ],
+      "worldHeight": 92,
+      "worldWidth": 135.87692307692308,
+      "layer": "depth",
+      "shadow": [
+        68,
+        19
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Original project art. OpenAI ImageGen using project woodland ground as reference, authored layout and Canvas detailing by Codex. For Blackwell-cc/MMORPG, owner review pending.",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -7,
+          "w": 88,
+          "h": 36
+        }
+      ]
+    },
+    "rail": {
+      "id": "rail",
+      "file": "rail.png",
+      "cell": [
+        414,
+        276
+      ],
+      "anchor": [
+        207,
+        235
+      ],
+      "worldHeight": 94,
+      "worldWidth": 141,
+      "layer": "depth",
+      "shadow": [
+        70,
+        13
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Original project art. OpenAI ImageGen using project woodland ground as reference, authored layout and Canvas detailing by Codex. For Blackwell-cc/MMORPG, owner review pending.",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -6,
+          "w": 125,
+          "h": 16
+        }
+      ]
+    },
+    "stump": {
+      "id": "stump",
+      "file": "stump.png",
+      "cell": [
+        402,
+        298
+      ],
+      "anchor": [
+        201,
+        250
+      ],
+      "worldHeight": 86,
+      "worldWidth": 116.01342281879195,
+      "layer": "depth",
+      "shadow": [
+        51,
+        16
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Original project art. OpenAI ImageGen using project woodland ground as reference, authored layout and Canvas detailing by Codex. For Blackwell-cc/MMORPG, owner review pending.",
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 26
+        }
+      ]
+    },
+    "bush": {
+      "id": "bush",
+      "file": "bush.png",
+      "cell": [
+        410,
+        306
+      ],
+      "anchor": [
+        205,
+        257
+      ],
+      "worldHeight": 91,
+      "worldWidth": 121.9281045751634,
+      "layer": "depth",
+      "shadow": [
+        59,
+        20
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Original project art. OpenAI ImageGen using project woodland ground as reference, authored layout and Canvas detailing by Codex. For Blackwell-cc/MMORPG, owner review pending.",
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 17
+        }
+      ]
+    },
+    "sign": {
+      "id": "sign",
+      "file": "sign.png",
+      "cell": [
+        324,
+        395
+      ],
+      "anchor": [
+        162,
+        356
+      ],
+      "worldHeight": 125,
+      "worldWidth": 102.53164556962025,
+      "layer": "depth",
+      "shadow": [
+        34,
+        10
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Original project art. OpenAI ImageGen using project woodland ground as reference, authored layout and Canvas detailing by Codex. For Blackwell-cc/MMORPG, owner review pending.",
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 21
+        }
+      ]
+    },
+    "edge-north0": {
+      "id": "edge-north0",
+      "file": "fern.png",
+      "cell": [
+        386,
+        266
+      ],
+      "anchor": [
+        193,
+        229
+      ],
+      "worldHeight": 112,
+      "worldWidth": 162.52631578947367,
+      "layer": "depth",
+      "shadow": [
+        57,
+        16
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Original project art. OpenAI ImageGen using project woodland ground as reference, authored layout and Canvas detailing by Codex. For Blackwell-cc/MMORPG, owner review pending.",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -32,
+          "w": 120,
+          "h": 64
+        }
+      ]
+    },
+    "edge-north1": {
+      "id": "edge-north1",
+      "file": "bush.png",
+      "cell": [
+        410,
+        306
+      ],
+      "anchor": [
+        205,
+        257
+      ],
+      "worldHeight": 112,
+      "worldWidth": 150.0653594771242,
+      "layer": "depth",
+      "shadow": [
+        57,
+        16
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Original project art. OpenAI ImageGen using project woodland ground as reference, authored layout and Canvas detailing by Codex. For Blackwell-cc/MMORPG, owner review pending.",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -32,
+          "w": 120,
+          "h": 64
+        }
+      ]
+    },
+    "edge-south0": {
+      "id": "edge-south0",
+      "file": "fern.png",
+      "cell": [
+        386,
+        266
+      ],
+      "anchor": [
+        193,
+        229
+      ],
+      "worldHeight": 112,
+      "worldWidth": 162.52631578947367,
+      "layer": "depth",
+      "shadow": [
+        57,
+        16
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Original project art. OpenAI ImageGen using project woodland ground as reference, authored layout and Canvas detailing by Codex. For Blackwell-cc/MMORPG, owner review pending.",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -32,
+          "w": 120,
+          "h": 64
+        }
+      ]
+    },
+    "edge-south1": {
+      "id": "edge-south1",
+      "file": "bush.png",
+      "cell": [
+        410,
+        306
+      ],
+      "anchor": [
+        205,
+        257
+      ],
+      "worldHeight": 112,
+      "worldWidth": 150.0653594771242,
+      "layer": "depth",
+      "shadow": [
+        57,
+        16
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Original project art. OpenAI ImageGen using project woodland ground as reference, authored layout and Canvas detailing by Codex. For Blackwell-cc/MMORPG, owner review pending.",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -32,
+          "w": 120,
+          "h": 64
+        }
+      ]
+    },
+    "edge-west0": {
+      "id": "edge-west0",
+      "file": "fern.png",
+      "cell": [
+        386,
+        266
+      ],
+      "anchor": [
+        193,
+        229
+      ],
+      "worldHeight": 92,
+      "worldWidth": 133.50375939849624,
+      "layer": "depth",
+      "shadow": [
+        57,
+        16
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Original project art. OpenAI ImageGen using project woodland ground as reference, authored layout and Canvas detailing by Codex. For Blackwell-cc/MMORPG, owner review pending.",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -30,
+          "w": 64,
+          "h": 80
+        }
+      ]
+    },
+    "edge-west1": {
+      "id": "edge-west1",
+      "file": "bush.png",
+      "cell": [
+        410,
+        306
+      ],
+      "anchor": [
+        205,
+        257
+      ],
+      "worldHeight": 92,
+      "worldWidth": 123.26797385620915,
+      "layer": "depth",
+      "shadow": [
+        57,
+        16
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Original project art. OpenAI ImageGen using project woodland ground as reference, authored layout and Canvas detailing by Codex. For Blackwell-cc/MMORPG, owner review pending.",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -30,
+          "w": 64,
+          "h": 80
+        }
+      ]
+    },
+    "edge-east0": {
+      "id": "edge-east0",
+      "file": "fern.png",
+      "cell": [
+        386,
+        266
+      ],
+      "anchor": [
+        193,
+        229
+      ],
+      "worldHeight": 92,
+      "worldWidth": 133.50375939849624,
+      "layer": "depth",
+      "shadow": [
+        57,
+        16
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Original project art. OpenAI ImageGen using project woodland ground as reference, authored layout and Canvas detailing by Codex. For Blackwell-cc/MMORPG, owner review pending.",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -30,
+          "w": 64,
+          "h": 80
+        }
+      ]
+    },
+    "edge-east1": {
+      "id": "edge-east1",
+      "file": "bush.png",
+      "cell": [
+        410,
+        306
+      ],
+      "anchor": [
+        205,
+        257
+      ],
+      "worldHeight": 92,
+      "worldWidth": 123.26797385620915,
+      "layer": "depth",
+      "shadow": [
+        57,
+        16
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Original project art. OpenAI ImageGen using project woodland ground as reference, authored layout and Canvas detailing by Codex. For Blackwell-cc/MMORPG, owner review pending.",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -30,
+          "w": 64,
+          "h": 80
+        }
+      ]
+    },
+    "bridge": {
+      "id": "bridge",
+      "file": "bridge.png",
+      "cell": [
+        760,
+        440
+      ],
+      "anchor": [
+        380,
+        410
+      ],
+      "worldHeight": 220,
+      "worldWidth": 380,
+      "layer": "deck",
+      "shadow": null,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Original project art. OpenAI ImageGen using project woodland ground as reference, authored layout and Canvas detailing by Codex. For Blackwell-cc/MMORPG, owner review pending.",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -186,
+          "w": 360,
+          "h": 26
+        },
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -4,
+          "w": 360,
+          "h": 26
+        }
+      ]
+    },
+    "sanctuary": {
+      "id": "sanctuary",
+      "file": "sanctuary.png",
+      "cell": [
+        642,
+        634
+      ],
+      "anchor": [
+        321,
+        585
+      ],
+      "worldHeight": 595,
+      "worldWidth": 602.5078864353312,
+      "layer": "depth",
+      "shadow": [
+        309.40000000000003,
+        59.5
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "Project-owned references, OpenAI ImageGen and authored layout for Blackwell-cc/MMORPG. See coord/visual-handoff-v64.md.",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -46,
+          "w": 482,
+          "h": 135
+        }
+      ]
+    },
+    "grotto": {
+      "id": "grotto",
+      "file": "grotto.png",
+      "cell": [
+        627,
+        634
+      ],
+      "anchor": [
+        314,
+        585
+      ],
+      "worldHeight": 477,
+      "worldWidth": 471.7334384858044,
+      "layer": "depth",
+      "shadow": [
+        248.04000000000002,
+        47.7
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "Project-owned references, OpenAI ImageGen and authored layout for Blackwell-cc/MMORPG. See coord/visual-handoff-v64.md.",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -68,
+          "w": 410,
+          "h": 158
+        }
+      ]
+    },
+    "town-gate": {
+      "id": "town-gate",
+      "file": "town-gate.png",
+      "cell": [
+        629,
+        611
+      ],
+      "anchor": [
+        315,
+        563
+      ],
+      "worldHeight": 530,
+      "worldWidth": 545.6137479541735,
+      "layer": "depth",
+      "shadow": [
+        275.6,
+        53
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "Project-owned references, OpenAI ImageGen and authored layout for Blackwell-cc/MMORPG. See coord/visual-handoff-v64.md.",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": -161,
+          "dy": -40,
+          "w": 183,
+          "h": 135
+        },
+        {
+          "shape": "rect",
+          "dx": 161,
+          "dy": -40,
+          "w": 183,
+          "h": 135
+        },
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -85,
+          "w": 150,
+          "h": 48
+        }
+      ]
+    },
+    "tent": {
+      "id": "tent",
+      "file": "tent.png",
+      "cell": [
+        635,
+        548
+      ],
+      "anchor": [
+        318,
+        477
+      ],
+      "worldHeight": 322,
+      "worldWidth": 373.1204379562044,
+      "layer": "depth",
+      "shadow": [
+        167.44,
+        32.2
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "Project-owned references, OpenAI ImageGen and authored layout for Blackwell-cc/MMORPG. See coord/visual-handoff-v64.md.",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -36,
+          "w": 306,
+          "h": 96
+        }
+      ]
+    },
+    "birch": {
+      "id": "birch",
+      "file": "birch.png",
+      "cell": [
+        426,
+        426
+      ],
+      "anchor": [
+        196,
+        368
+      ],
+      "worldHeight": 306,
+      "worldWidth": 306,
+      "layer": "depth",
+      "shadow": [
+        119.34,
+        29.682000000000002
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "Project-owned references, OpenAI ImageGen and authored layout for Blackwell-cc/MMORPG. See coord/visual-handoff-v64.md.",
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 29
+        }
+      ]
+    },
+    "copper": {
+      "id": "copper",
+      "file": "copper.png",
+      "cell": [
+        426,
+        426
+      ],
+      "anchor": [
+        168,
+        368
+      ],
+      "worldHeight": 302,
+      "worldWidth": 302,
+      "layer": "depth",
+      "shadow": [
+        117.78,
+        29.294
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "Project-owned references, OpenAI ImageGen and authored layout for Blackwell-cc/MMORPG. See coord/visual-handoff-v64.md.",
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 32
+        }
+      ]
+    },
+    "cliff": {
+      "id": "cliff",
+      "file": "cliff.png",
+      "cell": [
+        426,
+        426
+      ],
+      "anchor": [
+        222,
+        366
+      ],
+      "worldHeight": 229,
+      "worldWidth": 229,
+      "layer": "depth",
+      "shadow": [
+        89.31,
+        22.213
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "Project-owned references, OpenAI ImageGen and authored layout for Blackwell-cc/MMORPG. See coord/visual-handoff-v64.md.",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -27,
+          "w": 171,
+          "h": 80
+        }
+      ]
+    },
+    "arch": {
+      "id": "arch",
+      "file": "arch.png",
+      "cell": [
+        426,
+        426
+      ],
+      "anchor": [
+        213,
+        349
+      ],
+      "worldHeight": 345,
+      "worldWidth": 345,
+      "layer": "depth",
+      "shadow": [
+        134.55,
+        33.465
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "Project-owned references, OpenAI ImageGen and authored layout for Blackwell-cc/MMORPG. See coord/visual-handoff-v64.md.",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": -103,
+          "dy": -16,
+          "w": 94,
+          "h": 67
+        },
+        {
+          "shape": "rect",
+          "dx": 103,
+          "dy": -16,
+          "w": 94,
+          "h": 67
+        }
+      ]
+    },
+    "cart": {
+      "id": "cart",
+      "file": "cart.png",
+      "cell": [
+        426,
+        426
+      ],
+      "anchor": [
+        230,
+        316
+      ],
+      "worldHeight": 148,
+      "worldWidth": 148,
+      "layer": "depth",
+      "shadow": [
+        57.72,
+        14.356
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "Project-owned references, OpenAI ImageGen and authored layout for Blackwell-cc/MMORPG. See coord/visual-handoff-v64.md.",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 12,
+          "dy": -9,
+          "w": 124,
+          "h": 55
+        }
+      ]
+    },
+    "well": {
+      "id": "well",
+      "file": "well.png",
+      "cell": [
+        426,
+        426
+      ],
+      "anchor": [
+        213,
+        364
+      ],
+      "worldHeight": 201,
+      "worldWidth": 201,
+      "layer": "depth",
+      "shadow": [
+        78.39,
+        19.497
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "Project-owned references, OpenAI ImageGen and authored layout for Blackwell-cc/MMORPG. See coord/visual-handoff-v64.md.",
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 64
+        }
+      ]
+    },
+    "log": {
+      "id": "log",
+      "file": "log.png",
+      "cell": [
+        426,
+        426
+      ],
+      "anchor": [
+        213,
+        298
+      ],
+      "worldHeight": 103,
+      "worldWidth": 103,
+      "layer": "depth",
+      "shadow": [
+        40.17,
+        9.991
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "Project-owned references, OpenAI ImageGen and authored layout for Blackwell-cc/MMORPG. See coord/visual-handoff-v64.md.",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -8,
+          "w": 105,
+          "h": 31
+        }
+      ]
+    },
+    "iris": {
+      "id": "iris",
+      "file": "iris.png",
+      "cell": [
+        426,
+        426
+      ],
+      "anchor": [
+        196,
+        311
+      ],
+      "worldHeight": 65,
+      "worldWidth": 65,
+      "layer": "depth",
+      "shadow": [
+        25.35,
+        6.305000000000001
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "Project-owned references, OpenAI ImageGen and authored layout for Blackwell-cc/MMORPG. See coord/visual-handoff-v64.md.",
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 9
+        }
+      ]
+    },
+    "daisy": {
+      "id": "daisy",
+      "file": "daisy.png",
+      "cell": [
+        426,
+        426
+      ],
+      "anchor": [
+        213,
+        307
+      ],
+      "worldHeight": 62,
+      "worldWidth": 62,
+      "layer": "depth",
+      "shadow": [
+        24.18,
+        6.014
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "Project-owned references, OpenAI ImageGen and authored layout for Blackwell-cc/MMORPG. See coord/visual-handoff-v64.md.",
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 9
+        }
+      ]
+    },
+    "stream-0": {
+      "id": "stream-0",
+      "file": "stream-0.png",
+      "cell": [
+        2560,
+        2880
+      ],
+      "anchor": [
+        1280,
+        2880
+      ],
+      "worldHeight": 1440,
+      "worldWidth": 1280,
+      "layer": "water",
+      "shadow": null,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "Project-owned references, OpenAI ImageGen and authored layout for Blackwell-cc/MMORPG. See coord/visual-handoff-v64.md.",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 151,
+          "dy": -1432,
+          "w": 146,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 153,
+          "dy": -1416,
+          "w": 152,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 157,
+          "dy": -1400,
+          "w": 158,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 163,
+          "dy": -1384,
+          "w": 163,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 170,
+          "dy": -1368,
+          "w": 167,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 180,
+          "dy": -1352,
+          "w": 170,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 191,
+          "dy": -1336,
+          "w": 172,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 204,
+          "dy": -1320,
+          "w": 173,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 218,
+          "dy": -1304,
+          "w": 173,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 233,
+          "dy": -1288,
+          "w": 172,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 249,
+          "dy": -1272,
+          "w": 171,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 266,
+          "dy": -1256,
+          "w": 169,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 283,
+          "dy": -1240,
+          "w": 167,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 301,
+          "dy": -1224,
+          "w": 166,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 318,
+          "dy": -1208,
+          "w": 164,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 336,
+          "dy": -1192,
+          "w": 164,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 353,
+          "dy": -1176,
+          "w": 163,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 369,
+          "dy": -1160,
+          "w": 164,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 384,
+          "dy": -1144,
+          "w": 165,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 399,
+          "dy": -1128,
+          "w": 166,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 412,
+          "dy": -1112,
+          "w": 167,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 423,
+          "dy": -1096,
+          "w": 168,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 433,
+          "dy": -1080,
+          "w": 168,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 441,
+          "dy": -1064,
+          "w": 168,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 447,
+          "dy": -1048,
+          "w": 167,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 452,
+          "dy": -1032,
+          "w": 164,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 454,
+          "dy": -1016,
+          "w": 161,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 455,
+          "dy": -1000,
+          "w": 158,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 454,
+          "dy": -984,
+          "w": 157,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 451,
+          "dy": -968,
+          "w": 154,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 448,
+          "dy": -952,
+          "w": 151,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 443,
+          "dy": -936,
+          "w": 148,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 438,
+          "dy": -920,
+          "w": 145,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 431,
+          "dy": -904,
+          "w": 142,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 424,
+          "dy": -888,
+          "w": 139,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 416,
+          "dy": -872,
+          "w": 137,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 408,
+          "dy": -856,
+          "w": 135,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 400,
+          "dy": -840,
+          "w": 135,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 392,
+          "dy": -824,
+          "w": 135,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 384,
+          "dy": -808,
+          "w": 135,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 376,
+          "dy": -792,
+          "w": 136,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 370,
+          "dy": -776,
+          "w": 138,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 364,
+          "dy": -760,
+          "w": 139,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 359,
+          "dy": -744,
+          "w": 140,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 355,
+          "dy": -728,
+          "w": 141,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 352,
+          "dy": -712,
+          "w": 140,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 350,
+          "dy": -696,
+          "w": 140,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 350,
+          "dy": -680,
+          "w": 138,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 350,
+          "dy": -664,
+          "w": 137,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 350,
+          "dy": -488,
+          "w": 128,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 350,
+          "dy": -472,
+          "w": 131,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 349,
+          "dy": -456,
+          "w": 136,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 348,
+          "dy": -440,
+          "w": 142,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 345,
+          "dy": -424,
+          "w": 147,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 341,
+          "dy": -408,
+          "w": 153,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 335,
+          "dy": -392,
+          "w": 157,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 329,
+          "dy": -376,
+          "w": 161,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 321,
+          "dy": -360,
+          "w": 164,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 313,
+          "dy": -344,
+          "w": 166,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 303,
+          "dy": -328,
+          "w": 167,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 293,
+          "dy": -312,
+          "w": 167,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 282,
+          "dy": -296,
+          "w": 166,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 271,
+          "dy": -280,
+          "w": 164,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 260,
+          "dy": -264,
+          "w": 163,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 248,
+          "dy": -248,
+          "w": 161,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 236,
+          "dy": -232,
+          "w": 159,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 225,
+          "dy": -216,
+          "w": 158,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 213,
+          "dy": -200,
+          "w": 157,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 202,
+          "dy": -184,
+          "w": 157,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 192,
+          "dy": -168,
+          "w": 157,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 182,
+          "dy": -152,
+          "w": 159,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 173,
+          "dy": -136,
+          "w": 160,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 165,
+          "dy": -120,
+          "w": 162,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 158,
+          "dy": -104,
+          "w": 163,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 152,
+          "dy": -88,
+          "w": 165,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 147,
+          "dy": -72,
+          "w": 166,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 143,
+          "dy": -56,
+          "w": 166,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 141,
+          "dy": -40,
+          "w": 165,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 140,
+          "dy": -24,
+          "w": 163,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 141,
+          "dy": -8,
+          "w": 162,
+          "h": 16
+        }
+      ]
+    },
+    "stream-1": {
+      "id": "stream-1",
+      "file": "stream-1.png",
+      "cell": [
+        2560,
+        2880
+      ],
+      "anchor": [
+        1280,
+        2880
+      ],
+      "worldHeight": 1440,
+      "worldWidth": 1280,
+      "layer": "water",
+      "shadow": null,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "Project-owned references, OpenAI ImageGen and authored layout for Blackwell-cc/MMORPG. See coord/visual-handoff-v64.md.",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 142,
+          "dy": -1432,
+          "w": 161,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 145,
+          "dy": -1416,
+          "w": 159,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 149,
+          "dy": -1400,
+          "w": 157,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 154,
+          "dy": -1384,
+          "w": 154,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 160,
+          "dy": -1368,
+          "w": 150,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 168,
+          "dy": -1352,
+          "w": 147,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 176,
+          "dy": -1336,
+          "w": 144,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 184,
+          "dy": -1320,
+          "w": 142,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 194,
+          "dy": -1304,
+          "w": 140,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 204,
+          "dy": -1288,
+          "w": 140,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 214,
+          "dy": -1272,
+          "w": 140,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 224,
+          "dy": -1256,
+          "w": 140,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 235,
+          "dy": -1240,
+          "w": 141,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 245,
+          "dy": -1224,
+          "w": 143,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 255,
+          "dy": -1208,
+          "w": 144,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 264,
+          "dy": -1192,
+          "w": 146,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 273,
+          "dy": -1176,
+          "w": 147,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 281,
+          "dy": -1160,
+          "w": 147,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 289,
+          "dy": -1144,
+          "w": 147,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 295,
+          "dy": -1128,
+          "w": 145,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 300,
+          "dy": -1112,
+          "w": 143,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 305,
+          "dy": -1096,
+          "w": 140,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 308,
+          "dy": -1080,
+          "w": 137,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 309,
+          "dy": -1064,
+          "w": 133,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 310,
+          "dy": -1048,
+          "w": 129,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 307,
+          "dy": -1032,
+          "w": 130,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 302,
+          "dy": -1016,
+          "w": 130,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 293,
+          "dy": -1000,
+          "w": 132,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 282,
+          "dy": -984,
+          "w": 134,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 267,
+          "dy": -968,
+          "w": 137,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 250,
+          "dy": -952,
+          "w": 140,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 231,
+          "dy": -936,
+          "w": 144,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 210,
+          "dy": -920,
+          "w": 149,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 187,
+          "dy": -904,
+          "w": 154,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 164,
+          "dy": -888,
+          "w": 159,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 140,
+          "dy": -872,
+          "w": 163,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 115,
+          "dy": -856,
+          "w": 167,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 92,
+          "dy": -840,
+          "w": 170,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 69,
+          "dy": -824,
+          "w": 172,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 47,
+          "dy": -808,
+          "w": 173,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 27,
+          "dy": -792,
+          "w": 173,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": 9,
+          "dy": -776,
+          "w": 171,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -7,
+          "dy": -760,
+          "w": 168,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -19,
+          "dy": -744,
+          "w": 164,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -29,
+          "dy": -728,
+          "w": 160,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -36,
+          "dy": -712,
+          "w": 154,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -39,
+          "dy": -696,
+          "w": 149,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -40,
+          "dy": -680,
+          "w": 146,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -40,
+          "dy": -664,
+          "w": 145,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -40,
+          "dy": -488,
+          "w": 165,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -40,
+          "dy": -472,
+          "w": 165,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -40,
+          "dy": -456,
+          "w": 165,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -42,
+          "dy": -440,
+          "w": 165,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -46,
+          "dy": -424,
+          "w": 164,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -52,
+          "dy": -408,
+          "w": 163,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -59,
+          "dy": -392,
+          "w": 161,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -68,
+          "dy": -376,
+          "w": 158,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -78,
+          "dy": -360,
+          "w": 155,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -89,
+          "dy": -344,
+          "w": 152,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -101,
+          "dy": -328,
+          "w": 150,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -114,
+          "dy": -312,
+          "w": 148,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -128,
+          "dy": -296,
+          "w": 147,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -142,
+          "dy": -280,
+          "w": 146,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -155,
+          "dy": -264,
+          "w": 146,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -169,
+          "dy": -248,
+          "w": 147,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -182,
+          "dy": -232,
+          "w": 147,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -194,
+          "dy": -216,
+          "w": 148,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -205,
+          "dy": -200,
+          "w": 149,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -215,
+          "dy": -184,
+          "w": 149,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -223,
+          "dy": -168,
+          "w": 149,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -230,
+          "dy": -152,
+          "w": 148,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -235,
+          "dy": -136,
+          "w": 146,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -238,
+          "dy": -120,
+          "w": 143,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -240,
+          "dy": -104,
+          "w": 139,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -239,
+          "dy": -88,
+          "w": 138,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -236,
+          "dy": -72,
+          "w": 137,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -231,
+          "dy": -56,
+          "w": 136,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -224,
+          "dy": -40,
+          "w": 135,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -216,
+          "dy": -24,
+          "w": 133,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -206,
+          "dy": -8,
+          "w": 132,
+          "h": 16
+        }
+      ]
+    },
+    "stream-2": {
+      "id": "stream-2",
+      "file": "stream-2.png",
+      "cell": [
+        2560,
+        2880
+      ],
+      "anchor": [
+        1280,
+        2880
+      ],
+      "worldHeight": 1440,
+      "worldWidth": 1280,
+      "layer": "water",
+      "shadow": null,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "Project-owned references, OpenAI ImageGen and authored layout for Blackwell-cc/MMORPG. See coord/visual-handoff-v64.md.",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": -194,
+          "dy": -1432,
+          "w": 132,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -182,
+          "dy": -1416,
+          "w": 132,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -169,
+          "dy": -1400,
+          "w": 133,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -156,
+          "dy": -1384,
+          "w": 134,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -143,
+          "dy": -1368,
+          "w": 136,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -131,
+          "dy": -1352,
+          "w": 138,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -120,
+          "dy": -1336,
+          "w": 141,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -111,
+          "dy": -1320,
+          "w": 143,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -103,
+          "dy": -1304,
+          "w": 146,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -97,
+          "dy": -1288,
+          "w": 147,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -92,
+          "dy": -1272,
+          "w": 149,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -90,
+          "dy": -1256,
+          "w": 149,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -90,
+          "dy": -1240,
+          "w": 151,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -92,
+          "dy": -1224,
+          "w": 153,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -94,
+          "dy": -1208,
+          "w": 154,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -97,
+          "dy": -1192,
+          "w": 154,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -102,
+          "dy": -1176,
+          "w": 154,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -107,
+          "dy": -1160,
+          "w": 153,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -114,
+          "dy": -1144,
+          "w": 152,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -121,
+          "dy": -1128,
+          "w": 151,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -128,
+          "dy": -1112,
+          "w": 151,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -136,
+          "dy": -1096,
+          "w": 151,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -145,
+          "dy": -1080,
+          "w": 151,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -154,
+          "dy": -1064,
+          "w": 153,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -163,
+          "dy": -1048,
+          "w": 154,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -172,
+          "dy": -1032,
+          "w": 157,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -181,
+          "dy": -1016,
+          "w": 160,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -190,
+          "dy": -1000,
+          "w": 163,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -199,
+          "dy": -984,
+          "w": 166,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -207,
+          "dy": -968,
+          "w": 168,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -214,
+          "dy": -952,
+          "w": 170,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -221,
+          "dy": -936,
+          "w": 171,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -226,
+          "dy": -920,
+          "w": 171,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -231,
+          "dy": -904,
+          "w": 170,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -235,
+          "dy": -888,
+          "w": 168,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -238,
+          "dy": -872,
+          "w": 165,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -239,
+          "dy": -856,
+          "w": 161,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -240,
+          "dy": -840,
+          "w": 157,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -240,
+          "dy": -824,
+          "w": 153,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -240,
+          "dy": -808,
+          "w": 149,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -240,
+          "dy": -632,
+          "w": 142,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -240,
+          "dy": -616,
+          "w": 143,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -241,
+          "dy": -600,
+          "w": 145,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -243,
+          "dy": -584,
+          "w": 147,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -246,
+          "dy": -568,
+          "w": 148,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -252,
+          "dy": -552,
+          "w": 148,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -260,
+          "dy": -536,
+          "w": 147,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -269,
+          "dy": -520,
+          "w": 146,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -280,
+          "dy": -504,
+          "w": 144,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -292,
+          "dy": -488,
+          "w": 142,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -306,
+          "dy": -472,
+          "w": 139,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -320,
+          "dy": -456,
+          "w": 137,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -335,
+          "dy": -440,
+          "w": 136,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -350,
+          "dy": -424,
+          "w": 135,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -366,
+          "dy": -408,
+          "w": 134,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -381,
+          "dy": -392,
+          "w": 135,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -396,
+          "dy": -376,
+          "w": 136,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -411,
+          "dy": -360,
+          "w": 138,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -424,
+          "dy": -344,
+          "w": 140,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -437,
+          "dy": -328,
+          "w": 142,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -448,
+          "dy": -312,
+          "w": 145,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -458,
+          "dy": -296,
+          "w": 147,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -466,
+          "dy": -280,
+          "w": 149,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -472,
+          "dy": -264,
+          "w": 150,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -477,
+          "dy": -248,
+          "w": 150,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -479,
+          "dy": -232,
+          "w": 149,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -480,
+          "dy": -216,
+          "w": 148,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -478,
+          "dy": -200,
+          "w": 150,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -475,
+          "dy": -184,
+          "w": 150,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -471,
+          "dy": -168,
+          "w": 150,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -465,
+          "dy": -152,
+          "w": 150,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -458,
+          "dy": -136,
+          "w": 149,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -450,
+          "dy": -120,
+          "w": 148,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -442,
+          "dy": -104,
+          "w": 148,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -434,
+          "dy": -88,
+          "w": 147,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -427,
+          "dy": -72,
+          "w": 147,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -421,
+          "dy": -56,
+          "w": 148,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -416,
+          "dy": -40,
+          "w": 149,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -412,
+          "dy": -24,
+          "w": 150,
+          "h": 16
+        },
+        {
+          "shape": "rect",
+          "dx": -410,
+          "dy": -8,
+          "w": 152,
+          "h": 16
+        }
+      ]
+    }
+  },
+  "shadow": {
+    "id": "prop-shadow",
+    "file": "prop-shadow.png",
+    "cell": [
+      512,
+      160
+    ],
+    "anchor": [
+      256,
+      80
+    ],
+    "worldHeight": 80,
+    "worldWidth": 256,
+    "layout": "row",
+    "frames": 1,
+    "frameMs": [
+      0
+    ],
+    "faces": "none",
+    "keys": {},
+    "status": "proposal",
+    "source": "Procedural contact shade. Override diameter per sprite using twice its shadow radii."
+  },
+  "landmarks": [
+    {
+      "id": "glade",
+      "name": "ลานใบอ่อน",
+      "x": 3840,
+      "y": 2160
+    },
+    {
+      "id": "shrine",
+      "name": "ศาลไม้สองฤดู",
+      "x": 2450,
+      "y": 1600
+    },
+    {
+      "id": "cave",
+      "name": "ถ้ำผาหมอก",
+      "x": 960,
+      "y": 850
+    },
+    {
+      "id": "north",
+      "name": "สะพานต้นเบิร์ช",
+      "x": 4890,
+      "y": 864
+    },
+    {
+      "id": "city",
+      "name": "ประตูเมืองนักผจญภัย",
+      "x": 6620,
+      "y": 755
+    },
+    {
+      "id": "bridge",
+      "name": "สะพานกลาง",
+      "x": 4500,
+      "y": 2304
+    },
+    {
+      "id": "ruins",
+      "name": "ซุ้มศิลาเก่า",
+      "x": 6260,
+      "y": 2220
+    },
+    {
+      "id": "well",
+      "name": "บ่อน้ำสวนเก่า",
+      "x": 6350,
+      "y": 3510
+    },
+    {
+      "id": "south",
+      "name": "สะพานใต้",
+      "x": 4300,
+      "y": 3600
+    },
+    {
+      "id": "camp",
+      "name": "ค่ายชายป่า",
+      "x": 1190,
+      "y": 3390
+    },
+    {
+      "id": "west",
+      "name": "ลานดอกไม้ป่า",
+      "x": 1120,
+      "y": 2150
+    }
+  ],
+  "clearings": [
+    [
+      1340,
+      1750,
+      205
+    ],
+    [
+      2060,
+      2200,
+      190
+    ],
+    [
+      3130,
+      1210,
+      230
+    ],
+    [
+      3860,
+      1450,
+      200
+    ],
+    [
+      3290,
+      2960,
+      210
+    ],
+    [
+      1750,
+      3100,
+      212
+    ],
+    [
+      5580,
+      1600,
+      240
+    ],
+    [
+      5830,
+      2520,
+      230
+    ],
+    [
+      6600,
+      3030,
+      210
+    ],
+    [
+      5350,
+      3760,
+      180
+    ],
+    [
+      1170,
+      2170,
+      200
+    ],
+    [
+      3840,
+      2160,
+      270
+    ]
+  ],
+  "crossings": [
+    [
+      4890,
+      864
+    ],
+    [
+      4500,
+      2304
+    ],
+    [
+      4300,
+      3600
+    ]
+  ],
+  "placement": "meadow-01.layout.json",
+  "definitions": "prop-defs.json",
+  "minimap": {
+    "id": "minimap",
+    "file": "minimap.png",
+    "cell": [
+      1920,
+      1080
+    ],
+    "anchor": [
+      0,
+      0
+    ],
+    "worldWidth": 7680,
+    "worldHeight": 4320,
+    "layout": "row",
+    "frames": 1,
+    "frameMs": [
+      0
+    ],
+    "keys": {},
+    "faces": "none",
+    "status": "proposal",
+    "source": "Composite of actual v64 terrain, bridge and depth layers without markers."
+  }
+}

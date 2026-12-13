@@ -1,0 +1,83 @@
+[
+  {
+    "id": "guild-clerk",
+    "label": "เจ้าหน้าที่กิลด์",
+    "x": 4055,
+    "y": 1206,
+    "flip": true,
+    "standX": 3931,
+    "standY": 1232
+  },
+  {
+    "id": "smith",
+    "label": "ช่างตีเหล็ก",
+    "x": 1390,
+    "y": 1720,
+    "flip": false,
+    "standX": 1514,
+    "standY": 1746
+  },
+  {
+    "id": "healer",
+    "label": "เจ้าของโรงเตี๊ยม",
+    "x": 1340,
+    "y": 2670,
+    "flip": false,
+    "standX": 1464,
+    "standY": 2696
+  },
+  {
+    "id": "merchant",
+    "label": "พ่อค้าตลาด",
+    "x": 5800,
+    "y": 1710,
+    "flip": false,
+    "standX": 5924,
+    "standY": 1736
+  },
+  {
+    "id": "potion-seller",
+    "label": "แม่ค้าน้ำยา",
+    "x": 6520,
+    "y": 1580,
+    "flip": true,
+    "standX": 6644,
+    "standY": 1606
+  },
+  {
+    "id": "hunter",
+    "label": "ครูฝึก",
+    "x": 6100,
+    "y": 2640,
+    "flip": false,
+    "standX": 6224,
+    "standY": 2666
+  },
+  {
+    "id": "merchant",
+    "label": "เจ้าหน้าที่คลัง",
+    "x": 4420,
+    "y": 2990,
+    "flip": false,
+    "standX": 4544,
+    "standY": 3016
+  },
+  {
+    "id": "healer",
+    "label": "ผู้ดูแลสวน",
+    "x": 2770,
+    "y": 3390,
+    "flip": true,
+    "standX": 2646,
+    "standY": 3416
+  },
+  {
+    "id": "traveler",
+    "label": "คนดูแลคอกม้า",
+    "x": 4980,
+    "y": 3520,
+    "flip": false,
+    "standX": 5104,
+    "standY": 3546
+  }
+]
