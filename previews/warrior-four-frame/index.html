@@ -1,0 +1,66 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Warrior · ทดสอบขาสี่จังหวะ</title><style>
+*{box-sizing:border-box}body{margin:0;background:#edece5;color:#23312f;font:16px/1.5 "Leelawadee UI",sans-serif}main{max-width:1100px;margin:auto;padding:24px}h1{font-size:26px;margin:0}p{margin:7px 0 18px}canvas{width:100%;height:auto;background:#f5f3ed;border:1px solid #cecfc4;border-radius:14px}button,select{font:inherit;border:1px solid #8b9a91;border-radius:8px;padding:9px 13px;background:#fafbf6;color:#21342c;cursor:pointer}button[aria-pressed=true]{background:#244c42;color:white}.bar{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.note{font-size:14px;color:#52645b}.legend{display:flex;gap:24px;flex-wrap:wrap}.blue{color:#2674a6}.orange{color:#a56426}
+</style><main><h1>Warrior · ทดสอบขาสี่จังหวะ</h1><p>ตรวจการสลับขาและขาที่รับน้ำหนัก ก่อนเก็บรายละเอียดภาพขา</p>
+<div class="bar"><button id="play">เล่นสี่จังหวะ</button><button id="step">ทีละเฟรม</button><button id="mode" aria-pressed="true">ดู Warrior ประกอบท่า</button><select id="speed" aria-label="ความเร็ว"><option value="320">ช้า</option><option value="160">ปกติ</option></select></div>
+<canvas id="view" width="1320" height="820"></canvas>
+<div class="bar" id="frames"></div><p class="legend"><span class="blue">ขวา · ใกล้กล้อง · วาดทับเมื่อขาไขว้</span><span class="orange">ซ้าย · ไกลกล้อง · อยู่ด้านหลัง</span></p>
+<p class="note">หัว ลำตัว และอุปกรณ์ใช้ภาพเดียวตลอด ขาในตัวอย่างนี้เป็นเส้นที่กำหนดตำแหน่งข้อต่อได้ ยังเป็นร่างตรวจท่า ไม่มีการเฟดหรือซ้อนภาพตัวละคร</p></main>
+<script>
+const source="__IMAGE__";
+const im=new Image();im.src=source;
+const c=document.querySelector('canvas'),x=c.getContext('2d');
+const poses=[
+ {R:[[-13,-72],[7,-44],[28,-16]],L:[[13,-74],[-4,-44],[-28,-16]]},
+ {R:[[-13,-72],[-13,-44],[-14,-16]],L:[[13,-74],[27,-48],[9,-31]]},
+ {R:[[-13,-72],[-26,-44],[-38,-16]],L:[[13,-74],[30,-44],[39,-16]]},
+ {R:[[-13,-72],[8,-48],[-4,-31]],L:[[13,-74],[13,-44],[13,-16]]}
+];
+const names=['ขวาก้าวหน้า','ขวารับน้ำหนัก · ซ้ายยกผ่าน','ซ้ายก้าวหน้า','ซ้ายรับน้ำหนัก · ขวายกผ่าน'];
+let frame=0,playing=false,skeleton=true,last=0;
+function path(points,fill,line='#503227',width=1.6){x.fillStyle=fill;x.strokeStyle=line;x.lineWidth=width;x.beginPath();for(const p of points){x[p[0]](...p.slice(1))}x.closePath();x.fill();x.stroke()}
+function limb(key,p,index){
+ const [[hx,hy],[kx,ky],[ax,ay]]=p,near=key==='R',col=near?'#2674a6':'#ba702b';
+ if(skeleton){x.strokeStyle=col;x.lineWidth=9;x.lineCap='round';x.beginPath();x.moveTo(hx,hy);x.lineTo(kx,ky);x.lineTo(ax,ay);x.stroke();for(const [a,b]of p){x.fillStyle=col;x.beginPath();x.arc(a,b,5.2,0,7);x.fill()}x.fillStyle=col;x.fillRect(ax-7,ay,25,16);return}
+ // Continuous trouser outline around the knee, with a smooth contour.
+ const grad=x.createLinearGradient(hx-12,hy,ax+12,ay);grad.addColorStop(0,near?'#d0b399':'#ad8a72');grad.addColorStop(.55,near?'#ba987d':'#94745f');grad.addColorStop(1,'#90705e');
+ path([['moveTo',hx-11,hy-6],['quadraticCurveTo',hx+11,hy-9,hx+13,hy+3],['quadraticCurveTo',kx+16,ky-7,kx+12,ky+5],['lineTo',ax+11,ay],['quadraticCurveTo',ax,ay+7,ax-12,ay+1],['lineTo',kx-10,ky+5],['quadraticCurveTo',kx-16,ky-3,hx-11,hy-6]],grad);
+ x.strokeStyle='#80634f';x.lineWidth=1.2;x.beginPath();x.moveTo(kx-8,ky-3);x.quadraticCurveTo(kx+1,ky+2,kx+7,ky-2);x.stroke();
+ const boot=x.createLinearGradient(kx-10,ky+2,ax+14,ay+16);boot.addColorStop(0,near?'#a26747':'#81513b');boot.addColorStop(1,near?'#744532':'#623b2f');
+ path([['moveTo',kx-12,ky+4],['quadraticCurveTo',kx,ky+1,kx+13,ky+4],['lineTo',ax+10,ay+1],['quadraticCurveTo',ax+28,ay+3,ax+29,ay+13],['lineTo',ax+28,ay+17],['quadraticCurveTo',ax+3,ay+21,ax-11,ay+15],['lineTo',ax-10,ay-1],['lineTo',kx-12,ky+4]],boot);
+ path([['moveTo',kx-14,ky+1],['quadraticCurveTo',kx,ky-2,kx+15,ky+1],['lineTo',kx+12,ky+12],['lineTo',kx+3,ky+9],['lineTo',kx-6,ky+13],['lineTo',kx-14,ky+10]],near?'#ad7050':'#85543d');
+ x.strokeStyle='#3f3028';x.lineWidth=2;x.beginPath();x.moveTo(ax-10,ay+14);x.quadraticCurveTo(ax+8,ay+20,ax+28,ay+14);x.stroke();
+}
+function body(index,px,py,scale){
+ x.save();x.translate(px,py);x.scale(scale,scale);
+ x.strokeStyle='#aeb6aa';x.lineWidth=.7;x.beginPath();x.moveTo(-70,1);x.lineTo(80,1);x.stroke();
+ for(const key of ['L','R'])limb(key,poses[index][key],index);
+ if(!skeleton){
+  x.save();
+  // Static upper drawing. Clip at the tunic hem and around the sword.
+  x.beginPath();x.rect(-200,-300,400,247);
+  x.moveTo(-54,-103);x.lineTo(-37,-111);x.lineTo(24,-47);x.lineTo(14,-41);x.closePath();
+  x.clip();x.drawImage(im,0,0,300,437,-77.7,-230.9,166.5,242.535);x.restore();
+ }else{
+  x.fillStyle='#5b6860';x.fillRect(-22,-89,44,13);x.strokeStyle='#8e9890';x.lineWidth=5;x.beginPath();x.moveTo(0,-89);x.lineTo(0,-143);x.stroke();
+  x.beginPath();x.arc(0,-168,22,0,7);x.stroke();
+ }
+ x.restore();
+}
+function draw(){
+ x.clearRect(0,0,c.width,c.height);x.fillStyle='#f5f3ed';x.fillRect(0,0,c.width,c.height);
+ x.textAlign='center';x.fillStyle='#253c32';x.font='25px sans-serif';x.fillText((frame+1)+' / 4 · '+names[frame],660,46);
+ body(frame,660,414,1.42);
+ for(let i=0;i<4;i++){
+  x.fillStyle=i===frame?'#e0e8db':'#eeeee7';x.fillRect(30+i*322,480,300,300);
+  body(i,180+i*322,737,1);
+  x.fillStyle='#384a41';x.font='17px sans-serif';x.fillText((i+1)+' · '+names[i],180+i*322,772);
+ }
+ for(const b of document.querySelectorAll('[data-frame]'))b.setAttribute('aria-pressed',Number(b.dataset.frame)===frame);
+}
+for(let i=0;i<4;i++){const b=document.createElement('button');b.dataset.frame=i;b.textContent=(i+1)+' '+names[i];b.onclick=()=>{playing=false;frame=i;draw()};document.querySelector('#frames').append(b)}
+document.querySelector('#play').onclick=()=>{playing=!playing;document.querySelector('#play').textContent=playing?'พักเฟรม':'เล่นสี่จังหวะ';last=performance.now()};
+document.querySelector('#step').onclick=()=>{playing=false;frame=(frame+1)%4;draw()};
+document.querySelector('#mode').onclick=()=>{skeleton=!skeleton;document.querySelector('#mode').setAttribute('aria-pressed',skeleton);document.querySelector('#mode').textContent=skeleton?'ดู Warrior ประกอบท่า':'ดูโครงขา';draw()};
+function tick(t){if(playing&&t-last>Number(document.querySelector('#speed').value)){last=t;frame=(frame+1)%4;draw()}requestAnimationFrame(tick)}
+im.onload=()=>{draw();requestAnimationFrame(tick)};
+</script></html>

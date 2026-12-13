@@ -1,0 +1,82 @@
+/* The parchment chart reads left to right. Gold outlines indicate selection only. */
+#chart{display:flex;flex-direction:column;background:#f6ead0;color:#302922;border-color:#b99b63;border-radius:12px}
+#chart .legend{order:-1;display:flex;align-items:center;gap:6px;padding:9px 14px;background:#1d4140;color:#f9e8c7}
+#chart .legend button{font-size:14px;padding:3px 12px}
+#summary{margin-left:auto;font-size:14px;color:#d2e8df}
+#tree{display:flex;flex-direction:column;background:none;padding:0 15px}
+#tree .lane{background:none;border:0;border-bottom:1px solid #c7af84;padding:6px 0 8px;text-align:left}
+#tree .lane:last-child{border:0}
+#tree .lane:before{display:none}
+#tree h3{display:flex;align-items:center;gap:11px;background:none;border:0;color:#164b43;padding:0 0 5px;font-size:18px}
+#tree h3:before{content:"";display:block;width:9px;height:9px;background:#bd783c;transform:rotate(45deg);margin:0 1px 0 4px}
+#tree .l1 h3:before{background:#42819c}#tree .l2 h3:before{background:#589467}
+#tree h3 small,#tree h3 span{font-size:13px;color:#635744;font-weight:500}
+#tree h3 span{margin-left:auto}
+.nodes{height:151px}
+.edges{height:151px;width:100%}
+.edges path{stroke:#287766;stroke-width:2.4;stroke-linejoin:round}
+.edges .waiting{stroke:#928a79;stroke-dasharray:4 3}
+.edges .path{stroke:#bd7017;filter:none}
+.edges .arrow{stroke-dasharray:none;stroke-linecap:round}
+#tree .tile{transform:none;left:calc(var(--col)*25.935%);top:calc(var(--row)*79px);width:22.2%;height:71px;flex-direction:row;align-items:center;text-align:left;justify-content:flex-start;gap:10px;border-radius:10px;padding:5px 7px;border:1px solid #afa996;box-shadow:0 2px 0 #38230c20}
+#tree .tile.learned{background:linear-gradient(125deg,#286758,#123f3f);border-color:#0b4943;color:#fff7dc}
+#tree .tile.available{background:#fffaf0;border:2px dashed #ba7b27;color:#402e1d}
+#tree .tile.sealed{background:#e5e3d9;border-color:#bdb7a7;color:#504f4b}
+#tree .tile[aria-pressed=true]{outline:3px solid #df941d;outline-offset:1px}
+#tree .tile:hover{box-shadow:0 0 0 2px #856531}
+#tree .tile:focus-visible{outline:3px solid #2a91b2;outline-offset:1px}
+#tree .tile .sig{width:51px;height:51px;outline:none;border:1px solid #6b5242;border-radius:8px;box-shadow:none}
+#tree .tile.learned .sig{border-color:#ecc87e}
+#tree .tile.sealed .sig{filter:grayscale(1);opacity:.56}
+#tree .tile.available .sig{filter:saturate(.78)}
+.artBox{position:relative;flex:none}
+.artBox i{position:absolute;right:-5px;bottom:-4px;display:grid;place-items:center;width:22px;height:22px;border:2px solid #fff5d7;border-radius:50%;font:900 16px/1 Arial;background:#69e2a4;color:#103b32}
+.sealed .artBox i{background:#5e625f;color:white;border-color:#e5e3d9}
+.available .artBox i{background:#ffcb64;color:#562e12}
+.copy{display:flex;flex-direction:column;align-items:flex-start;gap:2px;white-space:nowrap}
+#tree .tile b{font-size:15px;margin:0;color:inherit;text-shadow:none}
+#tree .tile small{color:inherit;font-size:12px}
+#tree .learned small{color:#9ef2c4}
+#tree .available small{color:#90520d}
+#tree .sealed .tag{background:#d0d0c7;color:#484944}
+#tree .tag{font-size:12px;line-height:17px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.key{display:flex;justify-content:center;flex-wrap:wrap;gap:17px;font-size:13px;background:#ecdbb9;padding:7px;color:#413528;margin-top:auto}
+.key b{color:#155746}.key span{display:flex;align-items:center;gap:4px}
+@media(min-width:761px){
+ dialog{width:1330px;zoom:min(1,tan(atan2(96vw,1330px)),tan(atan2(96dvh,925px)))}
+}
+@media(max-width:760px){
+ #chart .legend{flex-wrap:wrap;justify-content:center}
+ #summary{margin:0;width:100%}
+ #tree .nodes{height:auto;display:grid;gap:8px;max-width:none}
+ #tree .edges{display:none}
+ #tree .tile{position:relative;top:auto;left:auto;margin-left:calc(var(--col)*12px);width:calc(100% - var(--col)*12px)}
+ #tree h3{flex-wrap:wrap;gap:5px}
+ #tree h3 small{display:none}
+}
+/* Visible heights at alpha > 120: original 451/512, each outfit 581/627.
+   Match both height and hairline, preserving the aspect ratio of each sprite. */
+.model:not(.warrior){background-size:200% 200%;transform-origin:50% 0;transform:translateY(-.126%) scale(.9506)}
+.model.paladin{background-position:0 100%}.model.royal{background-position:100% 100%}
+.model.warrior{transform:translateX(4%)}
+.career:before{top:62%}
+#detail .scene:before{filter:saturate(.9) brightness(.94)}
+#detail,.routes,#careerPage article,footer{border-radius:11px}
+#chart .tile .sig,.identity .sig,[data-slot] .sig{background-size:404% 404%}
+#chart .tile:focus:not(:focus-visible){outline-offset:1px}
+#tree .tile[aria-pressed=true]:focus-visible{outline-color:#df941d;box-shadow:0 0 0 6px #287a79}
+/* Reuse the original face and hair above the outfit collar. The polygon follows
+   the lower hair, ear and jaw outline in the original 352 x 512 canvas. */
+.model:not(.warrior):after{
+ content:"";position:absolute;left:18.5%;top:0;width:72.35%;height:105.25%;
+ background:center/100% 100% no-repeat url(../../art/final/warrior-v8/idle.png);
+ clip-path:polygon(0 0,100% 0,100% 35%,64% 35%,62% 37%,60% 38.5%,56% 39.4%,50% 39%,46% 38.1%,42% 37.5%,38% 38%,36% 38.3%,32% 38.2%,25% 38%,0 38%);
+}
+.model{position:relative}
+.model:not(.warrior){background-image:none}
+.model:not(.warrior):before{
+ content:"";position:absolute;inset:0;background-image:var(--outfits);
+ background-position:inherit;background-size:200% 200%;background-repeat:no-repeat;
+ clip-path:polygon(0 43%,31% 43%,39% 38%,46% 39%,54% 41%,62% 40%,67% 43%,100% 43%,100% 100%,0 100%);
+}

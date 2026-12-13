@@ -1,0 +1,170 @@
+{
+  "status": "proposal",
+  "bytes": {
+    "before": 2992186,
+    "after": 447334,
+    "saved": 2544852,
+    "savedPercent": 85.05
+  },
+  "placements": 45,
+  "directionsTested": 2,
+  "maxBoundsDelta": 0,
+  "reference": "Sharp Lanczos3 full-frame resize to 250 px before WebP encoding",
+  "checks": [
+    {
+      "id": "guild-clerk",
+      "cell": [
+        145,
+        250
+      ],
+      "beforeBytes": 356892,
+      "afterBytes": 54582,
+      "clear": 8782,
+      "soft": 26932,
+      "alphaDiff": 0,
+      "visibleRGBDiff": 0
+    },
+    {
+      "id": "gate-guard",
+      "cell": [
+        160,
+        250
+      ],
+      "beforeBytes": 374517,
+      "afterBytes": 53634,
+      "clear": 11824,
+      "soft": 27572,
+      "alphaDiff": 0,
+      "visibleRGBDiff": 0
+    },
+    {
+      "id": "smith",
+      "cell": [
+        155,
+        250
+      ],
+      "beforeBytes": 358198,
+      "afterBytes": 53638,
+      "clear": 10474,
+      "soft": 27770,
+      "alphaDiff": 0,
+      "visibleRGBDiff": 0
+    },
+    {
+      "id": "potion-seller",
+      "cell": [
+        151,
+        250
+      ],
+      "beforeBytes": 384288,
+      "afterBytes": 58456,
+      "clear": 9132,
+      "soft": 28101,
+      "alphaDiff": 0,
+      "visibleRGBDiff": 0
+    },
+    {
+      "id": "healer",
+      "cell": [
+        163,
+        250
+      ],
+      "beforeBytes": 396437,
+      "afterBytes": 60292,
+      "clear": 11667,
+      "soft": 28590,
+      "alphaDiff": 0,
+      "visibleRGBDiff": 0
+    },
+    {
+      "id": "merchant",
+      "cell": [
+        149,
+        250
+      ],
+      "beforeBytes": 362334,
+      "afterBytes": 55754,
+      "clear": 9066,
+      "soft": 27678,
+      "alphaDiff": 0,
+      "visibleRGBDiff": 0
+    },
+    {
+      "id": "traveler",
+      "cell": [
+        144,
+        250
+      ],
+      "beforeBytes": 358875,
+      "afterBytes": 53378,
+      "clear": 9706,
+      "soft": 25816,
+      "alphaDiff": 0,
+      "visibleRGBDiff": 0
+    },
+    {
+      "id": "hunter",
+      "cell": [
+        163,
+        250
+      ],
+      "beforeBytes": 400645,
+      "afterBytes": 57600,
+      "clear": 11153,
+      "soft": 29048,
+      "alphaDiff": 0,
+      "visibleRGBDiff": 0
+    }
+  ],
+  "display": "Chrome, createImageBitmap high, DPR 1, 125 world px high. RGB mean absolute error (0–255) over 84 × 125 px on light and dark grounds.",
+  "browser": [
+    {
+      "id": "guild-clerk",
+      "flip": true,
+      "lightMAE": 2.729,
+      "darkMAE": 2.355
+    },
+    {
+      "id": "gate-guard",
+      "flip": false,
+      "lightMAE": 4.382,
+      "darkMAE": 3.521
+    },
+    {
+      "id": "smith",
+      "flip": true,
+      "lightMAE": 3.056,
+      "darkMAE": 2.472
+    },
+    {
+      "id": "potion-seller",
+      "flip": true,
+      "lightMAE": 4.381,
+      "darkMAE": 3.507
+    },
+    {
+      "id": "healer",
+      "flip": false,
+      "lightMAE": 3.39,
+      "darkMAE": 2.842
+    },
+    {
+      "id": "merchant",
+      "flip": true,
+      "lightMAE": 2.543,
+      "darkMAE": 2.149
+    },
+    {
+      "id": "traveler",
+      "flip": true,
+      "lightMAE": 4.799,
+      "darkMAE": 3.849
+    },
+    {
+      "id": "hunter",
+      "flip": false,
+      "lightMAE": 3.158,
+      "darkMAE": 2.463
+    }
+  ]
+}

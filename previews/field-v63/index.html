@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>ทุ่งใบอ่อน · ตรวจภาพ v63</title>
+    <style>
+      @font-face {
+        font-family: Prompt;
+        src: url(__FONT__);
+        font-weight: 600;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: #f5ebd0;
+        background: #0e2227;
+        font:
+          600 15px Prompt,
+          Tahoma,
+          sans-serif;
+        display: flex;
+        flex-direction: column;
+        height: 100dvh;
+      }
+      main {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        overflow: hidden;
+        background: #0c1b20;
+      }
+      canvas {
+        display: block;
+        max-width: 100%;
+        max-height: 100%;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        aspect-ratio: 16/9;
+        touch-action: none;
+        cursor: crosshair;
+      }
+      nav,
+      footer {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        padding: 10px;
+      }
+      nav {
+        border-bottom: 1px solid #335454;
+      }
+      footer {
+        border-top: 1px solid #335454;
+        color: #bdd3c9;
+      }
+      strong {
+        font-size: 19px;
+        margin-right: 14px;
+      }
+      small {
+        font-size: 13px;
+        color: #a7c5be;
+      }
+      button,
+      select {
+        color: #e8ead8;
+        background: #214045;
+        border: 1px solid #53716b;
+        border-radius: 9px;
+        min-height: 42px;
+        font: inherit;
+        cursor: pointer;
+        padding: 6px 14px;
+      }
+      button:hover,
+      button[aria-pressed='true'] {
+        background: #e8ce92;
+        color: #163332;
+      }
+      input {
+        accent-color: #ebc272;
+        vertical-align: middle;
+      }
+      input[type='range'] {
+        width: clamp(130px, 20vw, 350px);
+      }
+      output {
+        font-variant-numeric: tabular-nums;
+        width: 92px;
+        text-align: right;
+      }
+      label {
+        padding: 7px;
+      }
+      @media (max-width: 900px) {
+        body {
+          font-size: 13px;
+        }
+        nav,
+        footer {
+          gap: 4px;
+          padding: 5px;
+        }
+        button {
+          padding: 5px 8px;
+          min-height: 36px;
+        }
+        small {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <nav aria-label="ฉากตรวจภาพ">
+      <strong>ทุ่งใบอ่อน <small>V63 · รอตรวจภาพ</small></strong> <button data-scene="field">กลางป่า</button
+      ><button data-scene="bridge">สะพาน</button><button data-scene="map">ผังทั้งแมพ</button>
+      <button data-scene="fall">ล้มและลุก</button><button data-scene="group">ป้ายชื่อซ้อน</button
+      ><button data-scene="spawn">สไลม์เกิด</button> <button data-scene="run">วิ่ง 220</button>
+    </nav>
+    <main><canvas width="1920" height="1080" aria-label="ตัวอย่างชิ้นงานทุ่งใบอ่อน"></canvas></main>
+    <footer>
+      <button id="play">เล่น</button
+      ><input id="seek" aria-label="เวลาแอนิเมชัน" type="range" min="0" max="3400" value="0" step="1" />
+      <output id="time">0.00 s</output><label><input type="checkbox" id="calm" /> ลดแสง</label>
+      <label><input id="hit" type="checkbox" /> ขอบชน</label
+      ><label><input id="bare" type="checkbox" /> พื้นล้วน</label> <small id="note">กำลังเตรียมภาพ</small>
+    </footer>
+    <script type="module">
+      /*DEMO*/
+    </script>
+  </body>
+</html>

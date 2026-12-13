@@ -1,0 +1,221 @@
+/* V71 artwork is supplied at 2×. Only the map frame and labels stretch. */
+* { box-sizing: border-box }
+dialog {
+  margin: auto;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  max-width: none;
+  max-height: none;
+  background: none;
+  color: #fff2cf;
+  font: 600 16px Prompt, Tahoma, sans-serif;
+  user-select: none;
+  isolation: isolate;
+}
+dialog::backdrop { background: #071715aa; backdrop-filter: blur(2.5px) }
+button {
+  background: none;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:disabled { cursor: not-allowed }
+button:focus-visible { outline: 3px solid #ffdd8d; outline-offset: 2px; border-radius: 50% }
+button:enabled:hover, .place:focus-visible { filter: brightness(1.14) }
+#panel {
+  --chrome: 122px;
+  --inset: 17px;
+  --port: min(1600px, calc(95vw - 36px), calc((95dvh - var(--chrome)) * 16 / 9));
+  width: calc(var(--port) + 2 * var(--inset));
+  padding-inline: var(--inset);
+  filter: drop-shadow(0 9px 16px #03120ea8);
+}
+#panel::before, .tag::before, .badge::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 48px solid transparent;
+  border-image: var(--frame) 96 fill / 48px stretch;
+  pointer-events: none;
+  z-index: -1;
+}
+header, footer, .legend, .legend span, .keys, .head { display: flex; align-items: center }
+header, footer { justify-content: space-between }
+header { height: 64px; padding: 6px 19px 0 22px }
+.head { gap: 15px; color: #efd093; font-size: 17px }
+#compass { width: 44px; height: 44px }
+.head i {
+  width: 9px;
+  height: 9px;
+  background: linear-gradient(135deg, #ffedb8, #b98542);
+  transform: rotate(45deg);
+  box-shadow: 1px 1px 0 #33240d;
+}
+h1 { margin: 0; color: #fff2cf; font: 600 24px/1.2 Prompt, sans-serif; text-shadow: 0 2px #101c14 }
+.keys { gap: 8px; font-size: 14px; color: #c1d7c6 }
+kbd {
+  font: 600 .85em Prompt, sans-serif;
+  background: linear-gradient(#fff0c8, #dfba7e);
+  color: #382614;
+  padding: 1px 7px;
+  border-radius: 5px;
+  box-shadow: 0 2px 0 #452f1f;
+}
+#close { width: 44px; height: 44px; padding: 6px; margin-left: 7px }
+#close img { width: 100%; height: 100%; display: block }
+#close:focus-visible { outline: 2px solid #ffdd8d; outline-offset: -5px }
+#close:active { transform: translateY(1px) }
+#port {
+  width: var(--port);
+  aspect-ratio: 16 / 9;
+  position: relative;
+  margin: 0 auto;
+  isolation: isolate;
+  container-type: inline-size;
+}
+#port::after {
+  content: "";
+  inset: -3px;
+  position: absolute;
+  border: 12px solid transparent;
+  border-image: var(--viewport) 24 / 12px stretch;
+  pointer-events: none;
+  z-index: 6;
+}
+#map, #shade, #places { position: absolute; width: 100%; height: 100%; inset: 0 }
+#shade {
+  background: radial-gradient(ellipse at center, #051d2009, #09191827 85%, #0b1d24a0);
+  box-shadow: inset 0 0 18px #15130888;
+}
+.place, #self { position: absolute; transform: translate(-50%, -50%) }
+.place {
+  display: grid;
+  place-items: center;
+  width: clamp(24px, 8cqw, 44px);
+  aspect-ratio: 1;
+  z-index: 1;
+}
+.pin { width: 18px; height: 18px; filter: drop-shadow(0 1px 2px #241508e8) }
+.exit .pin { width: 23px; height: 23px }
+.tag, .badge {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  width: max-content;
+  white-space: nowrap;
+  isolation: isolate;
+  visibility: hidden;
+}
+.tag {
+  height: 30px;
+  padding: 2px 13px 1px;
+  font: 600 15px/1.2 Prompt, Tahoma, sans-serif;
+  filter: drop-shadow(0 2px 2px #0c1a1377);
+  text-shadow: 0 1px #120f08;
+}
+.tag::before { border-width: 12px; border-image: var(--mark-label) 23 fill / 12px stretch }
+.exit .tag { color: #ffe19d }
+.exit .tag::before { border-image-source: var(--exit-label) }
+.badge { padding: 2px 10px 2px 7px; font: 600 13px/20px Prompt, sans-serif; gap: 4px; color: #f9d499 }
+.badge::before { border-width: 10px; border-image: var(--closed-label) 20 fill / 10px stretch }
+.badge img { width: 14px; height: 14px }
+#self {
+  width: 28px;
+  height: 28px;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 2px #0d180d);
+  z-index: 4;
+}
+footer { height: 58px; padding: 0 26px 6px 28px; font-size: 14px }
+.legend { gap: 24px }
+.legend span { gap: 7px; white-space: nowrap }
+.legend img { width: 16px; height: 16px }
+#hint { color: #efd093; font-weight: 500 }
+
+#card {
+  outline: none;
+  width: min(360px, 95vw);
+  aspect-ratio: 3.6;
+  background: var(--transfer) center/contain no-repeat;
+  container-type: inline-size;
+  filter: drop-shadow(0 6px 14px #0008);
+}
+#card::backdrop { background: #061414cc; backdrop-filter: blur(4px) }
+#badge { position: absolute; left: 5.555%; top: 21%; width: 16.1111% }
+#travelText {
+  position: absolute;
+  left: 29%;
+  top: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2cqw;
+}
+#phase { color: #eec781; font: 600 4cqw/1.14 Prompt, sans-serif }
+#destination { font: 600 5.3cqw/1.23 Prompt, sans-serif; text-shadow: 0 2px #13261d }
+#phase span {
+  display: inline-block;
+  background: #eec781;
+  width: 1.15cqw;
+  height: 1.15cqw;
+  transform: rotate(45deg);
+  margin-left: 1.9cqw;
+  animation: pulse 1.2s infinite;
+}
+#phase span:nth-child(2) { animation-delay: 150ms }
+#phase span:nth-child(3) { animation-delay: 300ms }
+@keyframes pulse { 0%, 100% { opacity: .4 } 50% { opacity: 1 } }
+@media (prefers-reduced-motion: reduce) { #phase span { animation: none } }
+
+@media (max-width: 1350px), (max-height: 790px) {
+  #panel { --chrome: 108px }
+  header { height: 56px }
+  .head { gap: 11px; font-size: 16px }
+  #compass { width: 38px; height: 38px }
+  h1 { font-size: 21px }
+  footer { height: 52px; font-size: 13px }
+  .legend { gap: 15px }
+  .tag { font-size: 14px; height: 27px; padding-inline: 10px }
+}
+@media (max-width: 1000px), (max-height: 640px) {
+  #panel {
+    --chrome: 101px;
+    --inset: 12px;
+    --port: min(calc(100vw - 38px), calc((96dvh - var(--chrome)) * 16 / 9));
+  }
+  header { height: 53px; padding: 6px 15px 0 18px }
+  .keys { font-size: 0; gap: 0 }
+  .keys kbd { display: none }
+  .head { gap: 8px }
+  #compass { width: 32px; height: 32px }
+  h1 { font-size: 18px }
+  .tag { font-size: 12px; height: 23px; padding-inline: 8px }
+  .legend span { gap: 5px }
+  .legend img { width: 14px; height: 14px }
+  footer { height: 48px; padding: 0 16px 6px; font-size: 12px }
+}
+@media (max-width: 650px), (max-height: 500px) {
+  #panel { --chrome: 116px }
+  .head i, .head span { display: none }
+  h1 { font-size: 16px }
+  footer { height: 63px; padding: 4px 10px 11px; flex-direction: column; justify-content: space-evenly }
+  .legend { gap: 10px; font-size: 11px }
+  .legend span { gap: 3px }
+  .legend img { width: 12px; height: 12px }
+  #self { width: 20px; height: 20px }
+  .tag { font-size: 11px; height: 21px }
+  .exit .pin { width: 18px; height: 18px }
+  .badge { font-size: 11px; line-height: 17px; padding-inline: 5px; gap: 2px }
+  .badge img { width: 12px; height: 12px }
+}
+@container (width < 400px) {
+  .pin { width: 16px; height: 16px }
+  .tag, .badge { font-size: 10px; padding-inline: 4px }
+  .tag { height: 20px }
+  .badge { line-height: 16px }
+}

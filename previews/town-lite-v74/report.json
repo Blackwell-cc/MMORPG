@@ -1,0 +1,379 @@
+{
+  "uniqueFiles": 45,
+  "sourceBytes": 22903817,
+  "bytes": 3988036,
+  "reductionPercent": 82.59,
+  "sprites": 51,
+  "alphaMismatches": 0,
+  "metric": "PSNR in dB of RGB and Rec.709 luma, weighted by squared alpha. Native size unless stated.",
+  "rows": [
+    {
+      "previous": "v69/guild-hall.png",
+      "file": "town-01-guild-hall.webp",
+      "sourceBytes": 1839724,
+      "bytes": 299578,
+      "rgbDb": 36.47,
+      "lumaDb": 43.53
+    },
+    {
+      "previous": "v69/gate.png",
+      "file": "town-01-gate.webp",
+      "sourceBytes": 1548828,
+      "bytes": 216652,
+      "rgbDb": 36.64,
+      "lumaDb": 43.35
+    },
+    {
+      "previous": "v69/forge.png",
+      "file": "town-01-forge.webp",
+      "sourceBytes": 602183,
+      "bytes": 118854,
+      "rgbDb": 34.13,
+      "lumaDb": 40.8
+    },
+    {
+      "previous": "v69/mill.png",
+      "file": "town-01-mill.webp",
+      "sourceBytes": 588963,
+      "bytes": 117194,
+      "rgbDb": 34.16,
+      "lumaDb": 40.9
+    },
+    {
+      "previous": "v69/inn.png",
+      "file": "town-01-inn.webp",
+      "sourceBytes": 683770,
+      "bytes": 134736,
+      "rgbDb": 33.66,
+      "lumaDb": 40.82
+    },
+    {
+      "previous": "v69/stable.png",
+      "file": "town-01-stable.webp",
+      "sourceBytes": 544277,
+      "bytes": 103842,
+      "rgbDb": 34.78,
+      "lumaDb": 41.25
+    },
+    {
+      "previous": "v69/cottage.png",
+      "file": "town-01-cottage.webp",
+      "sourceBytes": 593883,
+      "bytes": 118880,
+      "rgbDb": 34.19,
+      "lumaDb": 40.91
+    },
+    {
+      "previous": "v69/herbalist.png",
+      "file": "town-01-herbalist.webp",
+      "sourceBytes": 599212,
+      "bytes": 122046,
+      "rgbDb": 33.66,
+      "lumaDb": 40.84
+    },
+    {
+      "previous": "v69/board.png",
+      "file": "town-01-board.webp",
+      "sourceBytes": 152674,
+      "bytes": 38510,
+      "rgbDb": 33.72,
+      "lumaDb": 40.27
+    },
+    {
+      "previous": "v69/fruit.png",
+      "file": "town-01-fruit.webp",
+      "sourceBytes": 189464,
+      "bytes": 44614,
+      "rgbDb": 34.07,
+      "lumaDb": 40.68
+    },
+    {
+      "previous": "v69/bread.png",
+      "file": "town-01-bread.webp",
+      "sourceBytes": 169815,
+      "bytes": 38796,
+      "rgbDb": 34.26,
+      "lumaDb": 40.86
+    },
+    {
+      "previous": "v69/potions.png",
+      "file": "town-01-potions.webp",
+      "sourceBytes": 174694,
+      "bytes": 37992,
+      "rgbDb": 33.84,
+      "lumaDb": 40.74
+    },
+    {
+      "previous": "v69/maple.png",
+      "file": "town-01-maple.webp",
+      "sourceBytes": 227176,
+      "bytes": 65478,
+      "rgbDb": 33.32,
+      "lumaDb": 41.04
+    },
+    {
+      "previous": "v69/flowers.png",
+      "file": "town-01-flowers.webp",
+      "sourceBytes": 111818,
+      "bytes": 35432,
+      "rgbDb": 33.58,
+      "lumaDb": 40.23
+    },
+    {
+      "previous": "v69/bench.png",
+      "file": "town-01-bench.webp",
+      "sourceBytes": 92634,
+      "bytes": 21758,
+      "rgbDb": 34.01,
+      "lumaDb": 41.25
+    },
+    {
+      "previous": "v69/lamp.png",
+      "file": "town-01-lamp.webp",
+      "sourceBytes": 84320,
+      "bytes": 25806,
+      "rgbDb": 33.5,
+      "lumaDb": 40.48
+    },
+    {
+      "previous": "v69/fountain.png",
+      "file": "town-01-fountain.webp",
+      "sourceBytes": 147271,
+      "bytes": 38420,
+      "rgbDb": 34.28,
+      "lumaDb": 40.73
+    },
+    {
+      "previous": "v69/target.png",
+      "file": "town-01-target.webp",
+      "sourceBytes": 100677,
+      "bytes": 27210,
+      "rgbDb": 34.21,
+      "lumaDb": 40.22
+    },
+    {
+      "previous": "v69/fence.png",
+      "file": "town-01-fence.webp",
+      "sourceBytes": 87057,
+      "bytes": 23794,
+      "rgbDb": 34.42,
+      "lumaDb": 41.13
+    },
+    {
+      "previous": "v69/hay.png",
+      "file": "town-01-hay.webp",
+      "sourceBytes": 153826,
+      "bytes": 38958,
+      "rgbDb": 32.93,
+      "lumaDb": 40.55
+    },
+    {
+      "previous": "v69/shelter.png",
+      "file": "town-01-shelter.webp",
+      "sourceBytes": 183297,
+      "bytes": 49288,
+      "rgbDb": 33.61,
+      "lumaDb": 40.53
+    },
+    {
+      "previous": "v69/wagon.png",
+      "file": "town-01-wagon.webp",
+      "sourceBytes": 114090,
+      "bytes": 32618,
+      "rgbDb": 33.29,
+      "lumaDb": 40.36
+    },
+    {
+      "previous": "v69/planter.png",
+      "file": "town-01-planter.webp",
+      "sourceBytes": 139527,
+      "bytes": 40490,
+      "rgbDb": 33.39,
+      "lumaDb": 40.76
+    },
+    {
+      "previous": "v69/post.png",
+      "file": "town-01-post.webp",
+      "sourceBytes": 87068,
+      "bytes": 27110,
+      "rgbDb": 33.96,
+      "lumaDb": 40.51
+    },
+    {
+      "previous": "v69/oak.png",
+      "file": "town-01-oak.webp",
+      "sourceBytes": 385535,
+      "bytes": 98904,
+      "rgbDb": 33.84,
+      "lumaDb": 40.75
+    },
+    {
+      "previous": "v69/fir.png",
+      "file": "town-01-fir.webp",
+      "sourceBytes": 224345,
+      "bytes": 63840,
+      "rgbDb": 34.72,
+      "lumaDb": 41.07
+    },
+    {
+      "previous": "v69/birch.png",
+      "file": "town-01-birch.webp",
+      "sourceBytes": 252945,
+      "bytes": 79988,
+      "rgbDb": 33.96,
+      "lumaDb": 40.66
+    },
+    {
+      "previous": "v69/pond.png",
+      "file": "town-01-pond.webp",
+      "sourceBytes": 287543,
+      "bytes": 70964,
+      "rgbDb": 33.72,
+      "lumaDb": 40.89
+    },
+    {
+      "previous": "v69/wall.png",
+      "file": "town-01-wall.webp",
+      "sourceBytes": 173252,
+      "bytes": 36718,
+      "rgbDb": 36.07,
+      "lumaDb": 41.62
+    },
+    {
+      "previous": "v69/store.png",
+      "file": "town-01-store.webp",
+      "sourceBytes": 369684,
+      "bytes": 73546,
+      "rgbDb": 34.34,
+      "lumaDb": 40.96
+    },
+    {
+      "previous": "v69/horse.png",
+      "file": "town-01-horse.webp",
+      "sourceBytes": 228580,
+      "bytes": 58798,
+      "rgbDb": 34.86,
+      "lumaDb": 40.7
+    },
+    {
+      "previous": "v69/bed.png",
+      "file": "town-01-bed.webp",
+      "sourceBytes": 189404,
+      "bytes": 51068,
+      "rgbDb": 34.34,
+      "lumaDb": 41.02
+    },
+    {
+      "previous": "v69/tent.png",
+      "file": "town-01-tent.webp",
+      "sourceBytes": 284335,
+      "bytes": 66490,
+      "rgbDb": 33.99,
+      "lumaDb": 40.73
+    },
+    {
+      "previous": "v69/daisy.png",
+      "file": "town-01-daisy.webp",
+      "sourceBytes": 143634,
+      "bytes": 36708,
+      "rgbDb": 38.37,
+      "lumaDb": 40.93
+    },
+    {
+      "previous": "v69/iris.png",
+      "file": "town-01-iris.webp",
+      "sourceBytes": 155492,
+      "bytes": 49490,
+      "rgbDb": 37.84,
+      "lumaDb": 40.68
+    },
+    {
+      "previous": "v69/rock.png",
+      "file": "town-01-rock.webp",
+      "sourceBytes": 132260,
+      "bytes": 31312,
+      "rgbDb": 38.38,
+      "lumaDb": 41.22
+    },
+    {
+      "previous": "v69/fern.png",
+      "file": "town-01-fern.webp",
+      "sourceBytes": 137516,
+      "bytes": 43072,
+      "rgbDb": 38.37,
+      "lumaDb": 41.36
+    },
+    {
+      "previous": "v69/copper.png",
+      "file": "town-01-copper.webp",
+      "sourceBytes": 236663,
+      "bytes": 61492,
+      "rgbDb": 37.6,
+      "lumaDb": 40.54
+    },
+    {
+      "previous": "v69/bush.png",
+      "file": "town-01-bush.webp",
+      "sourceBytes": 155513,
+      "bytes": 43280,
+      "rgbDb": 38.07,
+      "lumaDb": 41.57
+    },
+    {
+      "previous": "v69/stump.png",
+      "file": "town-01-stump.webp",
+      "sourceBytes": 160103,
+      "bytes": 39438,
+      "rgbDb": 38.05,
+      "lumaDb": 40.81
+    },
+    {
+      "previous": "v69/log.png",
+      "file": "town-01-log.webp",
+      "sourceBytes": 134022,
+      "bytes": 28842,
+      "rgbDb": 37.87,
+      "lumaDb": 40.66
+    },
+    {
+      "previous": "v69/well.png",
+      "file": "town-01-well.webp",
+      "sourceBytes": 196866,
+      "bytes": 37670,
+      "rgbDb": 38.01,
+      "lumaDb": 40.72
+    },
+    {
+      "previous": "v69/prop-shadow.png",
+      "file": "town-01-prop-shadow.webp",
+      "sourceBytes": 67724,
+      "bytes": 32534,
+      "rgbDb": "exact",
+      "lumaDb": "exact"
+    },
+    {
+      "previous": "v69/minimap.png",
+      "file": "town-01-minimap.webp",
+      "sourceBytes": 5331500,
+      "bytes": 594304,
+      "rgbDb": 29.28,
+      "lumaDb": 33.83,
+      "at256x144": {
+        "rgbDb": 43.32,
+        "lumaDb": 51.21
+      }
+    },
+    {
+      "previous": "v64/minimap.png",
+      "file": "meadow-01-minimap.webp",
+      "sourceBytes": 4440653,
+      "bytes": 571522,
+      "rgbDb": 34.87,
+      "lumaDb": 38.86,
+      "at256x144": {
+        "rgbDb": 47.67,
+        "lumaDb": 53.77
+      }
+    }
+  ]
+}

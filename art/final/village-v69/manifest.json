@@ -1,0 +1,3792 @@
+{
+  "id": "village-01",
+  "width": 7680,
+  "height": 4320,
+  "spawn": {
+    "x": 3840,
+    "y": 1260,
+    "clearRadius": 180
+  },
+  "paintedInGround": false,
+  "landmarks": [
+    {
+      "id": "guild",
+      "name": "กิลด์นักผจญภัย",
+      "x": 3840,
+      "y": 1260
+    },
+    {
+      "id": "gate",
+      "name": "ประตูสู่ทุ่งใบอ่อน",
+      "x": 6060,
+      "y": 785
+    },
+    {
+      "id": "mill",
+      "name": "โรงสีริมน้ำ",
+      "x": 1430,
+      "y": 1050
+    },
+    {
+      "id": "forge",
+      "name": "ย่านช่าง",
+      "x": 1510,
+      "y": 1800
+    },
+    {
+      "id": "inn",
+      "name": "โรงเตี๊ยม",
+      "x": 1490,
+      "y": 2740
+    },
+    {
+      "id": "square",
+      "name": "ลานรวมพล",
+      "x": 3840,
+      "y": 2280
+    },
+    {
+      "id": "market",
+      "name": "ตลาดกลาง",
+      "x": 6060,
+      "y": 1740
+    },
+    {
+      "id": "range",
+      "name": "ลานฝึก",
+      "x": 6320,
+      "y": 2740
+    },
+    {
+      "id": "garden",
+      "name": "สวนสมุนไพร",
+      "x": 2650,
+      "y": 3480
+    },
+    {
+      "id": "stable",
+      "name": "คอกม้า",
+      "x": 5130,
+      "y": 3480
+    },
+    {
+      "id": "store",
+      "name": "คลังสินค้า",
+      "x": 4540,
+      "y": 3050
+    }
+  ],
+  "links": [
+    {
+      "id": "meadow-gate",
+      "label": "ทางไปทุ่งใบอ่อน",
+      "x": 6060,
+      "y": 550,
+      "radius": 56,
+      "arrive": {
+        "x": 6060,
+        "y": 785
+      },
+      "to": null
+    }
+  ],
+  "status": "proposal",
+  "worldUnits": "px",
+  "worldSize": [
+    7680,
+    4320
+  ],
+  "tiles": [
+    {
+      "file": "ground/0-0.webp",
+      "x": 0,
+      "y": 0,
+      "cell": [
+        960,
+        720
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v69 village · authored layout and original ImageGen textures"
+    },
+    {
+      "file": "ground/1-0.webp",
+      "x": 960,
+      "y": 0,
+      "cell": [
+        960,
+        720
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v69 village · authored layout and original ImageGen textures"
+    },
+    {
+      "file": "ground/2-0.webp",
+      "x": 1920,
+      "y": 0,
+      "cell": [
+        960,
+        720
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v69 village · authored layout and original ImageGen textures"
+    },
+    {
+      "file": "ground/3-0.webp",
+      "x": 2880,
+      "y": 0,
+      "cell": [
+        960,
+        720
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v69 village · authored layout and original ImageGen textures"
+    },
+    {
+      "file": "ground/4-0.webp",
+      "x": 3840,
+      "y": 0,
+      "cell": [
+        960,
+        720
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v69 village · authored layout and original ImageGen textures"
+    },
+    {
+      "file": "ground/5-0.webp",
+      "x": 4800,
+      "y": 0,
+      "cell": [
+        960,
+        720
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v69 village · authored layout and original ImageGen textures"
+    },
+    {
+      "file": "ground/6-0.webp",
+      "x": 5760,
+      "y": 0,
+      "cell": [
+        960,
+        720
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v69 village · authored layout and original ImageGen textures"
+    },
+    {
+      "file": "ground/7-0.webp",
+      "x": 6720,
+      "y": 0,
+      "cell": [
+        960,
+        720
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v69 village · authored layout and original ImageGen textures"
+    },
+    {
+      "file": "ground/0-1.webp",
+      "x": 0,
+      "y": 720,
+      "cell": [
+        960,
+        720
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v69 village · authored layout and original ImageGen textures"
+    },
+    {
+      "file": "ground/1-1.webp",
+      "x": 960,
+      "y": 720,
+      "cell": [
+        960,
+        720
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v69 village · authored layout and original ImageGen textures"
+    },
+    {
+      "file": "ground/2-1.webp",
+      "x": 1920,
+      "y": 720,
+      "cell": [
+        960,
+        720
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v69 village · authored layout and original ImageGen textures"
+    },
+    {
+      "file": "ground/3-1.webp",
+      "x": 2880,
+      "y": 720,
+      "cell": [
+        960,
+        720
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v69 village · authored layout and original ImageGen textures"
+    },
+    {
+      "file": "ground/4-1.webp",
+      "x": 3840,
+      "y": 720,
+      "cell": [
+        960,
+        720
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v69 village · authored layout and original ImageGen textures"
+    },
+    {
+      "file": "ground/5-1.webp",
+      "x": 4800,
+      "y": 720,
+      "cell": [
+        960,
+        720
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v69 village · authored layout and original ImageGen textures"
+    },
+    {
+      "file": "ground/6-1.webp",
+      "x": 5760,
+      "y": 720,
+      "cell": [
+        960,
+        720
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v69 village · authored layout and original ImageGen textures"
+    },
+    {
+      "file": "ground/7-1.webp",
+      "x": 6720,
+      "y": 720,
+      "cell": [
+        960,
+        720
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v69 village · authored layout and original ImageGen textures"
+    },
+    {
+      "file": "ground/0-2.webp",
+      "x": 0,
+      "y": 1440,
+      "cell": [
+        960,
+        720
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v69 village · authored layout and original ImageGen textures"
+    },
+    {
+      "file": "ground/1-2.webp",
+      "x": 960,
+      "y": 1440,
+      "cell": [
+        960,
+        720
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v69 village · authored layout and original ImageGen textures"
+    },
+    {
+      "file": "ground/2-2.webp",
+      "x": 1920,
+      "y": 1440,
+      "cell": [
+        960,
+        720
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v69 village · authored layout and original ImageGen textures"
+    },
+    {
+      "file": "ground/3-2.webp",
+      "x": 2880,
+      "y": 1440,
+      "cell": [
+        960,
+        720
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v69 village · authored layout and original ImageGen textures"
+    },
+    {
+      "file": "ground/4-2.webp",
+      "x": 3840,
+      "y": 1440,
+      "cell": [
+        960,
+        720
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v69 village · authored layout and original ImageGen textures"
+    },
+    {
+      "file": "ground/5-2.webp",
+      "x": 4800,
+      "y": 1440,
+      "cell": [
+        960,
+        720
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v69 village · authored layout and original ImageGen textures"
+    },
+    {
+      "file": "ground/6-2.webp",
+      "x": 5760,
+      "y": 1440,
+      "cell": [
+        960,
+        720
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v69 village · authored layout and original ImageGen textures"
+    },
+    {
+      "file": "ground/7-2.webp",
+      "x": 6720,
+      "y": 1440,
+      "cell": [
+        960,
+        720
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v69 village · authored layout and original ImageGen textures"
+    },
+    {
+      "file": "ground/0-3.webp",
+      "x": 0,
+      "y": 2160,
+      "cell": [
+        960,
+        720
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v69 village · authored layout and original ImageGen textures"
+    },
+    {
+      "file": "ground/1-3.webp",
+      "x": 960,
+      "y": 2160,
+      "cell": [
+        960,
+        720
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v69 village · authored layout and original ImageGen textures"
+    },
+    {
+      "file": "ground/2-3.webp",
+      "x": 1920,
+      "y": 2160,
+      "cell": [
+        960,
+        720
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v69 village · authored layout and original ImageGen textures"
+    },
+    {
+      "file": "ground/3-3.webp",
+      "x": 2880,
+      "y": 2160,
+      "cell": [
+        960,
+        720
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v69 village · authored layout and original ImageGen textures"
+    },
+    {
+      "file": "ground/4-3.webp",
+      "x": 3840,
+      "y": 2160,
+      "cell": [
+        960,
+        720
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v69 village · authored layout and original ImageGen textures"
+    },
+    {
+      "file": "ground/5-3.webp",
+      "x": 4800,
+      "y": 2160,
+      "cell": [
+        960,
+        720
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v69 village · authored layout and original ImageGen textures"
+    },
+    {
+      "file": "ground/6-3.webp",
+      "x": 5760,
+      "y": 2160,
+      "cell": [
+        960,
+        720
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v69 village · authored layout and original ImageGen textures"
+    },
+    {
+      "file": "ground/7-3.webp",
+      "x": 6720,
+      "y": 2160,
+      "cell": [
+        960,
+        720
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v69 village · authored layout and original ImageGen textures"
+    },
+    {
+      "file": "ground/0-4.webp",
+      "x": 0,
+      "y": 2880,
+      "cell": [
+        960,
+        720
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v69 village · authored layout and original ImageGen textures"
+    },
+    {
+      "file": "ground/1-4.webp",
+      "x": 960,
+      "y": 2880,
+      "cell": [
+        960,
+        720
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v69 village · authored layout and original ImageGen textures"
+    },
+    {
+      "file": "ground/2-4.webp",
+      "x": 1920,
+      "y": 2880,
+      "cell": [
+        960,
+        720
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v69 village · authored layout and original ImageGen textures"
+    },
+    {
+      "file": "ground/3-4.webp",
+      "x": 2880,
+      "y": 2880,
+      "cell": [
+        960,
+        720
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v69 village · authored layout and original ImageGen textures"
+    },
+    {
+      "file": "ground/4-4.webp",
+      "x": 3840,
+      "y": 2880,
+      "cell": [
+        960,
+        720
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v69 village · authored layout and original ImageGen textures"
+    },
+    {
+      "file": "ground/5-4.webp",
+      "x": 4800,
+      "y": 2880,
+      "cell": [
+        960,
+        720
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v69 village · authored layout and original ImageGen textures"
+    },
+    {
+      "file": "ground/6-4.webp",
+      "x": 5760,
+      "y": 2880,
+      "cell": [
+        960,
+        720
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v69 village · authored layout and original ImageGen textures"
+    },
+    {
+      "file": "ground/7-4.webp",
+      "x": 6720,
+      "y": 2880,
+      "cell": [
+        960,
+        720
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v69 village · authored layout and original ImageGen textures"
+    },
+    {
+      "file": "ground/0-5.webp",
+      "x": 0,
+      "y": 3600,
+      "cell": [
+        960,
+        720
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v69 village · authored layout and original ImageGen textures"
+    },
+    {
+      "file": "ground/1-5.webp",
+      "x": 960,
+      "y": 3600,
+      "cell": [
+        960,
+        720
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v69 village · authored layout and original ImageGen textures"
+    },
+    {
+      "file": "ground/2-5.webp",
+      "x": 1920,
+      "y": 3600,
+      "cell": [
+        960,
+        720
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v69 village · authored layout and original ImageGen textures"
+    },
+    {
+      "file": "ground/3-5.webp",
+      "x": 2880,
+      "y": 3600,
+      "cell": [
+        960,
+        720
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v69 village · authored layout and original ImageGen textures"
+    },
+    {
+      "file": "ground/4-5.webp",
+      "x": 3840,
+      "y": 3600,
+      "cell": [
+        960,
+        720
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v69 village · authored layout and original ImageGen textures"
+    },
+    {
+      "file": "ground/5-5.webp",
+      "x": 4800,
+      "y": 3600,
+      "cell": [
+        960,
+        720
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v69 village · authored layout and original ImageGen textures"
+    },
+    {
+      "file": "ground/6-5.webp",
+      "x": 5760,
+      "y": 3600,
+      "cell": [
+        960,
+        720
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v69 village · authored layout and original ImageGen textures"
+    },
+    {
+      "file": "ground/7-5.webp",
+      "x": 6720,
+      "y": 3600,
+      "cell": [
+        960,
+        720
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v69 village · authored layout and original ImageGen textures"
+    }
+  ],
+  "sprites": {
+    "guild-hall": {
+      "id": "guild-hall",
+      "file": "guild-hall.png",
+      "cell": [
+        1011,
+        659
+      ],
+      "anchor": [
+        506,
+        501
+      ],
+      "worldWidth": 805,
+      "worldHeight": 524.7230464886251,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -104,
+          "w": 742,
+          "h": 204
+        },
+        {
+          "shape": "rect",
+          "dx": -231,
+          "dy": -1,
+          "w": 284,
+          "h": 40
+        },
+        {
+          "shape": "rect",
+          "dx": 231,
+          "dy": -1,
+          "w": 284,
+          "h": 40
+        },
+        {
+          "shape": "rect",
+          "dx": -171,
+          "dy": 58,
+          "w": 42,
+          "h": 113
+        },
+        {
+          "shape": "rect",
+          "dx": 171,
+          "dy": 58,
+          "w": 42,
+          "h": 113
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        443,
+        86
+      ]
+    },
+    "gate": {
+      "id": "gate",
+      "file": "gate.png",
+      "cell": [
+        1007,
+        639
+      ],
+      "anchor": [
+        504,
+        623
+      ],
+      "worldWidth": 750,
+      "worldHeight": 475.9185700099305,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": -245,
+          "dy": -34,
+          "w": 266,
+          "h": 91
+        },
+        {
+          "shape": "rect",
+          "dx": 245,
+          "dy": -34,
+          "w": 266,
+          "h": 91
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md."
+    },
+    "forge": {
+      "id": "forge",
+      "file": "forge.png",
+      "cell": [
+        601,
+        355
+      ],
+      "anchor": [
+        301,
+        339
+      ],
+      "worldWidth": 621,
+      "worldHeight": 366.8136439267887,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -67,
+          "w": 553,
+          "h": 146
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        342,
+        65
+      ]
+    },
+    "mill": {
+      "id": "mill",
+      "file": "mill.png",
+      "cell": [
+        595,
+        355
+      ],
+      "anchor": [
+        298,
+        337
+      ],
+      "worldWidth": 656,
+      "worldHeight": 391.39495798319325,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -63,
+          "w": 601,
+          "h": 138
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        361,
+        64
+      ]
+    },
+    "inn": {
+      "id": "inn",
+      "file": "inn.png",
+      "cell": [
+        604,
+        380
+      ],
+      "anchor": [
+        302,
+        365
+      ],
+      "worldWidth": 664,
+      "worldHeight": 417.74834437086093,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -68.5,
+          "w": 561,
+          "h": 149
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        365,
+        68
+      ]
+    },
+    "stable": {
+      "id": "stable",
+      "file": "stable.png",
+      "cell": [
+        622,
+        354
+      ],
+      "anchor": [
+        311,
+        340
+      ],
+      "worldWidth": 602,
+      "worldHeight": 342.61736334405145,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -52.5,
+          "w": 535,
+          "h": 117
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        331,
+        64
+      ]
+    },
+    "cottage": {
+      "id": "cottage",
+      "file": "cottage.png",
+      "cell": [
+        589,
+        368
+      ],
+      "anchor": [
+        295,
+        349
+      ],
+      "worldWidth": 435,
+      "worldHeight": 271.78268251273346,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -51.5,
+          "w": 368,
+          "h": 115
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        239,
+        54
+      ]
+    },
+    "herbalist": {
+      "id": "herbalist",
+      "file": "herbalist.png",
+      "cell": [
+        613,
+        350
+      ],
+      "anchor": [
+        307,
+        333
+      ],
+      "worldWidth": 558,
+      "worldHeight": 318.59706362153344,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -53.5,
+          "w": 489,
+          "h": 119
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        307,
+        52
+      ]
+    },
+    "board": {
+      "id": "board",
+      "file": "board.png",
+      "cell": [
+        264,
+        228
+      ],
+      "anchor": [
+        132,
+        217
+      ],
+      "worldWidth": 210,
+      "worldHeight": 181.36363636363637,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -9,
+          "w": 168,
+          "h": 30
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        116,
+        21
+      ]
+    },
+    "fruit": {
+      "id": "fruit",
+      "file": "fruit.png",
+      "cell": [
+        280,
+        233
+      ],
+      "anchor": [
+        140,
+        219
+      ],
+      "worldWidth": 246,
+      "worldHeight": 204.70714285714286,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -28.5,
+          "w": 225,
+          "h": 69
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        135,
+        21
+      ]
+    },
+    "bread": {
+      "id": "bread",
+      "file": "bread.png",
+      "cell": [
+        260,
+        231
+      ],
+      "anchor": [
+        130,
+        217
+      ],
+      "worldWidth": 247,
+      "worldHeight": 219.45,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -28.5,
+          "w": 214,
+          "h": 69
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        136,
+        21
+      ]
+    },
+    "potions": {
+      "id": "potions",
+      "file": "potions.png",
+      "cell": [
+        262,
+        232
+      ],
+      "anchor": [
+        131,
+        218
+      ],
+      "worldWidth": 256,
+      "worldHeight": 226.68702290076337,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -29,
+          "w": 238,
+          "h": 70
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        141,
+        21
+      ]
+    },
+    "maple": {
+      "id": "maple",
+      "file": "maple.png",
+      "cell": [
+        306,
+        283
+      ],
+      "anchor": [
+        153,
+        248
+      ],
+      "worldWidth": 355,
+      "worldHeight": 328.3169934640523,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 49
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        195,
+        46
+      ]
+    },
+    "flowers": {
+      "id": "flowers",
+      "file": "flowers.png",
+      "cell": [
+        281,
+        179
+      ],
+      "anchor": [
+        141,
+        152
+      ],
+      "worldWidth": 130,
+      "worldHeight": 82.81138790035587,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 31
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        72,
+        16
+      ]
+    },
+    "bench": {
+      "id": "bench",
+      "file": "bench.png",
+      "cell": [
+        246,
+        148
+      ],
+      "anchor": [
+        123,
+        139
+      ],
+      "worldWidth": 164,
+      "worldHeight": 98.66666666666667,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -15.5,
+          "w": 138,
+          "h": 43
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        90,
+        21
+      ]
+    },
+    "lamp": {
+      "id": "lamp",
+      "file": "lamp.png",
+      "cell": [
+        146,
+        294
+      ],
+      "anchor": [
+        67,
+        284
+      ],
+      "worldWidth": 102,
+      "worldHeight": 205.3972602739726,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 15
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        56,
+        13
+      ]
+    },
+    "fountain": {
+      "id": "fountain",
+      "file": "fountain.png",
+      "cell": [
+        264,
+        232
+      ],
+      "anchor": [
+        132,
+        179
+      ],
+      "worldWidth": 311,
+      "worldHeight": 273.3030303030303,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": 0,
+          "w": 222,
+          "h": 132
+        },
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": 0,
+          "w": 292,
+          "h": 78
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        171,
+        69
+      ]
+    },
+    "target": {
+      "id": "target",
+      "file": "target.png",
+      "cell": [
+        184,
+        220
+      ],
+      "anchor": [
+        92,
+        207
+      ],
+      "worldWidth": 125,
+      "worldHeight": 149.45652173913044,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -13.5,
+          "w": 94,
+          "h": 39
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        69,
+        21
+      ]
+    },
+    "fence": {
+      "id": "fence",
+      "file": "fence.png",
+      "cell": [
+        279,
+        129
+      ],
+      "anchor": [
+        140,
+        121
+      ],
+      "worldWidth": 176,
+      "worldHeight": 81.3763440860215,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -5,
+          "w": 168,
+          "h": 22
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        97,
+        12
+      ]
+    },
+    "hay": {
+      "id": "hay",
+      "file": "hay.png",
+      "cell": [
+        277,
+        219
+      ],
+      "anchor": [
+        139,
+        194
+      ],
+      "worldWidth": 183,
+      "worldHeight": 144.68231046931407,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -28.5,
+          "w": 158,
+          "h": 69
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        101,
+        27
+      ]
+    },
+    "shelter": {
+      "id": "shelter",
+      "file": "shelter.png",
+      "cell": [
+        285,
+        251
+      ],
+      "anchor": [
+        143,
+        233
+      ],
+      "worldWidth": 258,
+      "worldHeight": 227.22105263157894,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -27.5,
+          "w": 203,
+          "h": 67
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        142,
+        42
+      ]
+    },
+    "wagon": {
+      "id": "wagon",
+      "file": "wagon.png",
+      "cell": [
+        252,
+        193
+      ],
+      "anchor": [
+        126,
+        174
+      ],
+      "worldWidth": 198,
+      "worldHeight": 151.64285714285714,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -25,
+          "w": 139,
+          "h": 62
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        109,
+        38
+      ]
+    },
+    "planter": {
+      "id": "planter",
+      "file": "planter.png",
+      "cell": [
+        264,
+        201
+      ],
+      "anchor": [
+        132,
+        189
+      ],
+      "worldWidth": 151,
+      "worldHeight": 114.9659090909091,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -15,
+          "w": 137,
+          "h": 42
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        83,
+        21
+      ]
+    },
+    "post": {
+      "id": "post",
+      "file": "post.png",
+      "cell": [
+        192,
+        255
+      ],
+      "anchor": [
+        96,
+        239
+      ],
+      "worldWidth": 111,
+      "worldHeight": 147.421875,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 22
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        61,
+        17
+      ]
+    },
+    "oak": {
+      "id": "oak",
+      "file": "oak.png",
+      "cell": [
+        403,
+        384
+      ],
+      "anchor": [
+        202,
+        333
+      ],
+      "worldWidth": 402,
+      "worldHeight": 383.0471464019851,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 53
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        221,
+        54
+      ]
+    },
+    "fir": {
+      "id": "fir",
+      "file": "fir.png",
+      "cell": [
+        279,
+        389
+      ],
+      "anchor": [
+        140,
+        343
+      ],
+      "worldWidth": 233,
+      "worldHeight": 324.8637992831541,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 32
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        128,
+        37
+      ]
+    },
+    "birch": {
+      "id": "birch",
+      "file": "birch.png",
+      "cell": [
+        303,
+        378
+      ],
+      "anchor": [
+        152,
+        340
+      ],
+      "worldWidth": 259,
+      "worldHeight": 323.1089108910891,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 32
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        142,
+        39
+      ]
+    },
+    "pond": {
+      "id": "pond",
+      "file": "pond.png",
+      "cell": [
+        411,
+        279
+      ],
+      "anchor": [
+        206,
+        153
+      ],
+      "worldWidth": 640,
+      "worldHeight": 434.45255474452557,
+      "layer": "water",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": 26,
+          "w": 544,
+          "h": 153
+        },
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": 18,
+          "w": 397,
+          "h": 261
+        },
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": 15,
+          "w": 245,
+          "h": 318
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md."
+    },
+    "wall": {
+      "id": "wall",
+      "file": "wall.png",
+      "cell": [
+        365,
+        159
+      ],
+      "anchor": [
+        183,
+        154
+      ],
+      "worldWidth": 300,
+      "worldHeight": 130.68493150684932,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -12.5,
+          "w": 300,
+          "h": 37
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        165,
+        24
+      ]
+    },
+    "store": {
+      "id": "store",
+      "file": "store.png",
+      "cell": [
+        410,
+        315
+      ],
+      "anchor": [
+        205,
+        297
+      ],
+      "worldWidth": 423,
+      "worldHeight": 324.9878048780488,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -49.5,
+          "w": 395,
+          "h": 111
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        233,
+        45
+      ]
+    },
+    "horse": {
+      "id": "horse",
+      "file": "horse.png",
+      "cell": [
+        356,
+        324
+      ],
+      "anchor": [
+        178,
+        311
+      ],
+      "worldWidth": 182,
+      "worldHeight": 165.64044943820224,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -15,
+          "w": 138,
+          "h": 42
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        100,
+        23
+      ]
+    },
+    "bed": {
+      "id": "bed",
+      "file": "bed.png",
+      "cell": [
+        384,
+        175
+      ],
+      "anchor": [
+        192,
+        165
+      ],
+      "worldWidth": 245,
+      "worldHeight": 111.65364583333333,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -17.5,
+          "w": 221,
+          "h": 47
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        135,
+        21
+      ]
+    },
+    "tent": {
+      "id": "tent",
+      "file": "tent.png",
+      "cell": [
+        398,
+        377
+      ],
+      "anchor": [
+        199,
+        346
+      ],
+      "worldWidth": 314,
+      "worldHeight": 297.4321608040201,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -38,
+          "w": 262,
+          "h": 88
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        173,
+        41
+      ]
+    },
+    "daisy": {
+      "id": "daisy",
+      "file": "daisy.png",
+      "cell": [
+        426,
+        426
+      ],
+      "anchor": [
+        213,
+        307
+      ],
+      "worldHeight": 62,
+      "worldWidth": 62,
+      "layer": "deck",
+      "shadow": [
+        24.18,
+        6.014
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "Project v64 woodland · 601b9c4",
+      "colliders": []
+    },
+    "iris": {
+      "id": "iris",
+      "file": "iris.png",
+      "cell": [
+        426,
+        426
+      ],
+      "anchor": [
+        196,
+        311
+      ],
+      "worldHeight": 65,
+      "worldWidth": 65,
+      "layer": "deck",
+      "shadow": [
+        25.35,
+        6.305000000000001
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "Project v64 woodland · 601b9c4",
+      "colliders": []
+    },
+    "rock": {
+      "id": "rock",
+      "file": "rock.png",
+      "cell": [
+        384,
+        260
+      ],
+      "anchor": [
+        192,
+        213
+      ],
+      "worldHeight": 92,
+      "worldWidth": 135.87692307692308,
+      "layer": "depth",
+      "shadow": [
+        68,
+        19
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v64 woodland · 601b9c4",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -7,
+          "w": 88,
+          "h": 36
+        }
+      ]
+    },
+    "fern": {
+      "id": "fern",
+      "file": "fern.png",
+      "cell": [
+        386,
+        266
+      ],
+      "anchor": [
+        193,
+        229
+      ],
+      "worldHeight": 78,
+      "worldWidth": 113.18796992481202,
+      "layer": "depth",
+      "shadow": [
+        52,
+        18
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v64 woodland · 601b9c4",
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 12
+        }
+      ]
+    },
+    "copper": {
+      "id": "copper",
+      "file": "copper.png",
+      "cell": [
+        426,
+        426
+      ],
+      "anchor": [
+        168,
+        368
+      ],
+      "worldHeight": 302,
+      "worldWidth": 302,
+      "layer": "depth",
+      "shadow": [
+        117.78,
+        29.294
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "Project v64 woodland · 601b9c4",
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 32
+        }
+      ]
+    },
+    "bush": {
+      "id": "bush",
+      "file": "bush.png",
+      "cell": [
+        410,
+        306
+      ],
+      "anchor": [
+        205,
+        257
+      ],
+      "worldHeight": 91,
+      "worldWidth": 121.9281045751634,
+      "layer": "depth",
+      "shadow": [
+        59,
+        20
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v64 woodland · 601b9c4",
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 17
+        }
+      ]
+    },
+    "stump": {
+      "id": "stump",
+      "file": "stump.png",
+      "cell": [
+        402,
+        298
+      ],
+      "anchor": [
+        201,
+        250
+      ],
+      "worldHeight": 86,
+      "worldWidth": 116.01342281879195,
+      "layer": "depth",
+      "shadow": [
+        51,
+        16
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v64 woodland · 601b9c4",
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 26
+        }
+      ]
+    },
+    "log": {
+      "id": "log",
+      "file": "log.png",
+      "cell": [
+        426,
+        426
+      ],
+      "anchor": [
+        213,
+        298
+      ],
+      "worldHeight": 103,
+      "worldWidth": 103,
+      "layer": "depth",
+      "shadow": [
+        40.17,
+        9.991
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "Project v64 woodland · 601b9c4",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -8,
+          "w": 105,
+          "h": 31
+        }
+      ]
+    },
+    "well": {
+      "id": "well",
+      "file": "well.png",
+      "cell": [
+        426,
+        426
+      ],
+      "anchor": [
+        213,
+        364
+      ],
+      "worldHeight": 201,
+      "worldWidth": 201,
+      "layer": "depth",
+      "shadow": [
+        78.39,
+        19.497
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "Project v64 woodland · 601b9c4",
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 64
+        }
+      ]
+    },
+    "sapling": {
+      "id": "sapling",
+      "file": "maple.png",
+      "cell": [
+        306,
+        283
+      ],
+      "anchor": [
+        153,
+        248
+      ],
+      "worldWidth": 232,
+      "worldHeight": 214.56209150326796,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 32
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        127.43661971830986,
+        30.061971830985915
+      ]
+    },
+    "grove": {
+      "id": "grove",
+      "file": "oak.png",
+      "cell": [
+        403,
+        384
+      ],
+      "anchor": [
+        202,
+        333
+      ],
+      "worldWidth": 315,
+      "worldHeight": 300.14888337468983,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 45
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        173.17164179104478,
+        42.3134328358209
+      ]
+    },
+    "lilac": {
+      "id": "lilac",
+      "file": "flowers.png",
+      "cell": [
+        281,
+        179
+      ],
+      "anchor": [
+        141,
+        152
+      ],
+      "worldWidth": 84,
+      "worldHeight": 53.50889679715303,
+      "layer": "deck",
+      "colliders": [],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        46.52307692307692,
+        10.338461538461539
+      ]
+    },
+    "pine": {
+      "id": "pine",
+      "file": "fir.png",
+      "cell": [
+        279,
+        389
+      ],
+      "anchor": [
+        140,
+        343
+      ],
+      "worldWidth": 175,
+      "worldHeight": 243.99641577060927,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 23
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        96.13733905579399,
+        27.78969957081545
+      ]
+    },
+    "small-home": {
+      "id": "small-home",
+      "file": "cottage.png",
+      "cell": [
+        589,
+        368
+      ],
+      "anchor": [
+        295,
+        349
+      ],
+      "worldWidth": 373,
+      "worldHeight": 233.0458404074703,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -39,
+          "w": 305,
+          "h": 90
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · v69 original ImageGen environment based on approved village direction v68. See coord/visual-handoff-v69.md.",
+      "shadow": [
+        204.93563218390804,
+        46.30344827586207
+      ]
+    },
+    "edge-n": {
+      "id": "edge-n",
+      "file": "fern.png",
+      "cell": [
+        386,
+        266
+      ],
+      "anchor": [
+        193,
+        229
+      ],
+      "worldHeight": 78,
+      "worldWidth": 113.18796992481202,
+      "layer": "depth",
+      "shadow": [
+        52,
+        18
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v64 woodland · 601b9c4",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -32,
+          "w": 126,
+          "h": 82
+        }
+      ]
+    },
+    "edge-s": {
+      "id": "edge-s",
+      "file": "fern.png",
+      "cell": [
+        386,
+        266
+      ],
+      "anchor": [
+        193,
+        229
+      ],
+      "worldHeight": 78,
+      "worldWidth": 113.18796992481202,
+      "layer": "depth",
+      "shadow": [
+        52,
+        18
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v64 woodland · 601b9c4",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -32,
+          "w": 126,
+          "h": 82
+        }
+      ]
+    },
+    "edge-e": {
+      "id": "edge-e",
+      "file": "fern.png",
+      "cell": [
+        386,
+        266
+      ],
+      "anchor": [
+        193,
+        229
+      ],
+      "worldHeight": 78,
+      "worldWidth": 113.18796992481202,
+      "layer": "depth",
+      "shadow": [
+        52,
+        18
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v64 woodland · 601b9c4",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": 0,
+          "w": 82,
+          "h": 126
+        }
+      ]
+    },
+    "edge-w": {
+      "id": "edge-w",
+      "file": "fern.png",
+      "cell": [
+        386,
+        266
+      ],
+      "anchor": [
+        193,
+        229
+      ],
+      "worldHeight": 78,
+      "worldWidth": 113.18796992481202,
+      "layer": "depth",
+      "shadow": [
+        52,
+        18
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "Project v64 woodland · 601b9c4",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": 0,
+          "w": 82,
+          "h": 126
+        }
+      ]
+    }
+  },
+  "shadow": {
+    "id": "prop-shadow",
+    "file": "prop-shadow.png",
+    "cell": [
+      512,
+      160
+    ],
+    "anchor": [
+      256,
+      80
+    ],
+    "worldHeight": 80,
+    "worldWidth": 256,
+    "layout": "row",
+    "frames": 1,
+    "frameMs": [
+      0
+    ],
+    "faces": "none",
+    "keys": {},
+    "status": "proposal",
+    "source": "Procedural contact shade. Override diameter per sprite using twice its shadow radii."
+  },
+  "placement": "village-01.layout.json",
+  "definitions": "prop-defs.json",
+  "cast": {
+    "guild-clerk": {
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "right",
+      "keys": {},
+      "status": "proposal",
+      "source": "Placement reference · project village cast v68 · 661a41f",
+      "id": "guild-clerk",
+      "file": "guild-clerk.png",
+      "cell": [
+        275,
+        474
+      ],
+      "anchor": [
+        137.5,
+        474
+      ],
+      "worldWidth": 72.5210970464135,
+      "worldHeight": 125
+    },
+    "smith": {
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "right",
+      "keys": {},
+      "status": "proposal",
+      "source": "Placement reference · project village cast v68 · 661a41f",
+      "id": "smith",
+      "file": "smith.png",
+      "cell": [
+        293,
+        474
+      ],
+      "anchor": [
+        146.5,
+        474
+      ],
+      "worldWidth": 77.26793248945148,
+      "worldHeight": 125
+    },
+    "potion-seller": {
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "right",
+      "keys": {},
+      "status": "proposal",
+      "source": "Placement reference · project village cast v68 · 661a41f",
+      "id": "potion-seller",
+      "file": "potion-seller.png",
+      "cell": [
+        290,
+        479
+      ],
+      "anchor": [
+        145,
+        479
+      ],
+      "worldWidth": 75.67849686847599,
+      "worldHeight": 125
+    },
+    "gate-guard": {
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "right",
+      "keys": {},
+      "status": "proposal",
+      "source": "Placement reference · project village cast v68 · 661a41f",
+      "id": "gate-guard",
+      "file": "gate-guard.png",
+      "cell": [
+        303,
+        472
+      ],
+      "anchor": [
+        151.5,
+        472
+      ],
+      "worldWidth": 80.24364406779661,
+      "worldHeight": 125
+    },
+    "healer": {
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "right",
+      "keys": {},
+      "status": "proposal",
+      "source": "Placement reference · project village cast v68 · 661a41f",
+      "id": "healer",
+      "file": "healer.png",
+      "cell": [
+        308,
+        473
+      ],
+      "anchor": [
+        154,
+        473
+      ],
+      "worldWidth": 81.3953488372093,
+      "worldHeight": 125
+    },
+    "merchant": {
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "right",
+      "keys": {},
+      "status": "proposal",
+      "source": "Placement reference · project village cast v68 · 661a41f",
+      "id": "merchant",
+      "file": "merchant.png",
+      "cell": [
+        285,
+        478
+      ],
+      "anchor": [
+        142.5,
+        478
+      ],
+      "worldWidth": 74.52928870292887,
+      "worldHeight": 125
+    },
+    "traveler": {
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "right",
+      "keys": {},
+      "status": "proposal",
+      "source": "Placement reference · project village cast v68 · 661a41f",
+      "id": "traveler",
+      "file": "traveler.png",
+      "cell": [
+        277,
+        481
+      ],
+      "anchor": [
+        138.5,
+        481
+      ],
+      "worldWidth": 71.98544698544698,
+      "worldHeight": 125
+    },
+    "hunter": {
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "right",
+      "keys": {},
+      "status": "proposal",
+      "source": "Placement reference · project village cast v68 · 661a41f",
+      "id": "hunter",
+      "file": "hunter.png",
+      "cell": [
+        315,
+        484
+      ],
+      "anchor": [
+        157.5,
+        484
+      ],
+      "worldWidth": 81.35330578512396,
+      "worldHeight": 125
+    }
+  },
+  "actors": [
+    {
+      "sprite": "gate-guard",
+      "x": 3610,
+      "y": 1021,
+      "flip": false,
+      "role": "ambient"
+    },
+    {
+      "sprite": "gate-guard",
+      "x": 4070,
+      "y": 1021,
+      "flip": true,
+      "role": "ambient"
+    },
+    {
+      "sprite": "guild-clerk",
+      "x": 4055,
+      "y": 1206,
+      "flip": true,
+      "role": "talk"
+    },
+    {
+      "sprite": "hunter",
+      "x": 3187,
+      "y": 1176,
+      "flip": false,
+      "role": "ambient"
+    },
+    {
+      "sprite": "traveler",
+      "x": 3279,
+      "y": 1205,
+      "flip": true,
+      "role": "ambient"
+    },
+    {
+      "sprite": "merchant",
+      "x": 3449,
+      "y": 1153,
+      "flip": true,
+      "role": "ambient"
+    },
+    {
+      "sprite": "potion-seller",
+      "x": 4338,
+      "y": 1155,
+      "flip": true,
+      "role": "ambient"
+    },
+    {
+      "sprite": "healer",
+      "x": 4225,
+      "y": 1195,
+      "flip": false,
+      "role": "ambient"
+    },
+    {
+      "sprite": "merchant",
+      "x": 4420,
+      "y": 1195,
+      "flip": true,
+      "role": "ambient"
+    },
+    {
+      "sprite": "traveler",
+      "x": 3489,
+      "y": 1427,
+      "flip": false,
+      "role": "ambient"
+    },
+    {
+      "sprite": "hunter",
+      "x": 3597,
+      "y": 1459,
+      "flip": true,
+      "role": "ambient"
+    },
+    {
+      "sprite": "smith",
+      "x": 4200,
+      "y": 1472,
+      "flip": true,
+      "role": "ambient"
+    },
+    {
+      "sprite": "merchant",
+      "x": 4098,
+      "y": 1441,
+      "flip": false,
+      "role": "ambient"
+    },
+    {
+      "sprite": "hunter",
+      "x": 4298,
+      "y": 1436,
+      "flip": true,
+      "role": "ambient"
+    },
+    {
+      "sprite": "healer",
+      "x": 3140,
+      "y": 1449,
+      "flip": false,
+      "role": "ambient"
+    },
+    {
+      "sprite": "merchant",
+      "x": 3231,
+      "y": 1415,
+      "flip": true,
+      "role": "ambient"
+    },
+    {
+      "sprite": "gate-guard",
+      "x": 5915,
+      "y": 714,
+      "flip": false,
+      "role": "ambient"
+    },
+    {
+      "sprite": "gate-guard",
+      "x": 6205,
+      "y": 714,
+      "flip": true,
+      "role": "ambient"
+    },
+    {
+      "sprite": "merchant",
+      "x": 1610,
+      "y": 960,
+      "flip": true,
+      "role": "ambient"
+    },
+    {
+      "sprite": "smith",
+      "x": 1390,
+      "y": 1720,
+      "flip": false,
+      "role": "talk"
+    },
+    {
+      "sprite": "traveler",
+      "x": 1735,
+      "y": 1740,
+      "flip": true,
+      "role": "ambient"
+    },
+    {
+      "sprite": "hunter",
+      "x": 1740,
+      "y": 2810,
+      "flip": true,
+      "role": "ambient"
+    },
+    {
+      "sprite": "merchant",
+      "x": 1650,
+      "y": 2845,
+      "flip": false,
+      "role": "ambient"
+    },
+    {
+      "sprite": "healer",
+      "x": 1340,
+      "y": 2670,
+      "flip": false,
+      "role": "talk"
+    },
+    {
+      "sprite": "merchant",
+      "x": 5800,
+      "y": 1710,
+      "flip": false,
+      "role": "talk"
+    },
+    {
+      "sprite": "potion-seller",
+      "x": 6520,
+      "y": 1580,
+      "flip": true,
+      "role": "talk"
+    },
+    {
+      "sprite": "healer",
+      "x": 6340,
+      "y": 1700,
+      "flip": true,
+      "role": "ambient"
+    },
+    {
+      "sprite": "traveler",
+      "x": 5720,
+      "y": 1850,
+      "flip": false,
+      "role": "ambient"
+    },
+    {
+      "sprite": "hunter",
+      "x": 6380,
+      "y": 1990,
+      "flip": false,
+      "role": "ambient"
+    },
+    {
+      "sprite": "merchant",
+      "x": 6465,
+      "y": 2020,
+      "flip": true,
+      "role": "ambient"
+    },
+    {
+      "sprite": "traveler",
+      "x": 6640,
+      "y": 1930,
+      "flip": false,
+      "role": "ambient"
+    },
+    {
+      "sprite": "hunter",
+      "x": 6100,
+      "y": 2640,
+      "flip": false,
+      "role": "talk"
+    },
+    {
+      "sprite": "traveler",
+      "x": 6515,
+      "y": 2780,
+      "flip": true,
+      "role": "ambient"
+    },
+    {
+      "sprite": "merchant",
+      "x": 4420,
+      "y": 2990,
+      "flip": false,
+      "role": "talk"
+    },
+    {
+      "sprite": "hunter",
+      "x": 3590,
+      "y": 2260,
+      "flip": false,
+      "role": "ambient"
+    },
+    {
+      "sprite": "traveler",
+      "x": 3680,
+      "y": 2300,
+      "flip": true,
+      "role": "ambient"
+    },
+    {
+      "sprite": "merchant",
+      "x": 4010,
+      "y": 2430,
+      "flip": false,
+      "role": "ambient"
+    },
+    {
+      "sprite": "smith",
+      "x": 4140,
+      "y": 2410,
+      "flip": true,
+      "role": "ambient"
+    },
+    {
+      "sprite": "potion-seller",
+      "x": 4200,
+      "y": 2170,
+      "flip": true,
+      "role": "ambient"
+    },
+    {
+      "sprite": "healer",
+      "x": 4090,
+      "y": 2150,
+      "flip": false,
+      "role": "ambient"
+    },
+    {
+      "sprite": "healer",
+      "x": 2770,
+      "y": 3390,
+      "flip": true,
+      "role": "talk"
+    },
+    {
+      "sprite": "potion-seller",
+      "x": 3100,
+      "y": 3535,
+      "flip": true,
+      "role": "ambient"
+    },
+    {
+      "sprite": "traveler",
+      "x": 4980,
+      "y": 3520,
+      "flip": false,
+      "role": "talk"
+    },
+    {
+      "sprite": "merchant",
+      "x": 2310,
+      "y": 3450,
+      "flip": false,
+      "role": "ambient"
+    },
+    {
+      "sprite": "traveler",
+      "x": 2210,
+      "y": 3410,
+      "flip": true,
+      "role": "ambient"
+    }
+  ],
+  "markers": [
+    {
+      "kind": "talk",
+      "id": "guild-clerk",
+      "label": "เจ้าหน้าที่กิลด์",
+      "x": 4055,
+      "y": 1206,
+      "offsetY": 167
+    },
+    {
+      "kind": "interact",
+      "id": "board",
+      "label": "กระดานภารกิจ",
+      "x": 3345,
+      "y": 1070,
+      "offsetY": 213
+    },
+    {
+      "kind": "exit",
+      "id": "gate",
+      "label": "ทางไปทุ่งใบอ่อน",
+      "x": 6060,
+      "y": 550,
+      "offsetY": 249
+    },
+    {
+      "kind": "talk",
+      "id": "smith",
+      "label": "ช่างตีเหล็ก",
+      "x": 1390,
+      "y": 1720,
+      "offsetY": 167
+    },
+    {
+      "kind": "talk",
+      "id": "healer",
+      "label": "เจ้าของโรงเตี๊ยม",
+      "x": 1340,
+      "y": 2670,
+      "offsetY": 167
+    },
+    {
+      "kind": "talk",
+      "id": "merchant",
+      "label": "พ่อค้าตลาด",
+      "x": 5800,
+      "y": 1710,
+      "offsetY": 167
+    },
+    {
+      "kind": "talk",
+      "id": "potion-seller",
+      "label": "แม่ค้าน้ำยา",
+      "x": 6520,
+      "y": 1580,
+      "offsetY": 167
+    },
+    {
+      "kind": "talk",
+      "id": "hunter",
+      "label": "ครูฝึก",
+      "x": 6100,
+      "y": 2640,
+      "offsetY": 167
+    },
+    {
+      "kind": "talk",
+      "id": "merchant",
+      "label": "เจ้าหน้าที่คลัง",
+      "x": 4420,
+      "y": 2990,
+      "offsetY": 167
+    },
+    {
+      "kind": "talk",
+      "id": "healer",
+      "label": "ผู้ดูแลสวน",
+      "x": 2770,
+      "y": 3390,
+      "offsetY": 167
+    },
+    {
+      "kind": "talk",
+      "id": "traveler",
+      "label": "คนดูแลคอกม้า",
+      "x": 4980,
+      "y": 3520,
+      "offsetY": 167
+    }
+  ],
+  "minimap": {
+    "id": "minimap",
+    "file": "minimap.png",
+    "anchor": [
+      0,
+      0
+    ],
+    "cell": [
+      1920,
+      1080
+    ],
+    "worldWidth": 7680,
+    "worldHeight": 4320,
+    "layout": "row",
+    "frames": 1,
+    "frameMs": [
+      0
+    ],
+    "faces": "none",
+    "keys": {},
+    "status": "proposal",
+    "source": "Project v69 village · authored layout and original ImageGen textures"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "art": "node assets.mjs",
+    "offline": "node offline.mjs",
+    "test": "node offline.mjs && node capture.mjs",
+    "preview": "node offline.mjs"
+  },
+  "devDependencies": {
+    "sharp": "0.35.6",
+    "@napi-rs/canvas": "1.2.1",
+    "playwright": "1.66.0"
+  },
+  "name": "map-ui-v71"
+}

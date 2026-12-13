@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ชาวหมู่บ้านนักผจญภัย · สีหน้า NPC</title>
+<link rel="icon" href="data:,">
+<style>
+@font-face{font-family:Prompt;font-weight:600;src:url(data:font/ttf;base64,PROMPT_FONT)}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 48% 30%,#224a41,#0e2425 69%,#0b1b1b);color:#fff2cf;font:600 16px Prompt,Tahoma,sans-serif;min-height:100vh}
+main{max-width:1332px;margin:auto;padding:24px 36px 17px}
+header,.switch,.footer,.pair{display:flex;align-items:center}
+header,.footer{justify-content:space-between;gap:15px}
+h1,h2,p{margin:0}h1{font-size:clamp(24px,2.45vw,34px);letter-spacing:-.5px;line-height:1.4}
+.kicker{color:#e6bd75;font-size:14px;margin-bottom:2px}
+.kicker::before{content:'◆';margin-right:10px;color:#ecb968}
+button{font:inherit;cursor:pointer;color:inherit}
+button:focus-visible{outline:3px solid #ffe9aa;outline-offset:2px}
+.switch{background:#0d201fac;border:1px solid #537165;border-radius:12px;padding:4px;gap:4px}
+.switch button{border:0;border-radius:8px;background:transparent;color:#b7d1bb;padding:9px 19px;font-size:15px}
+.switch [aria-pressed=true]{background:linear-gradient(#fbe1a1,#e6b666);box-shadow:inset 0 0 0 1px #ffe3a6;color:#332815}
+#grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 18px;margin:20px 0}
+.portrait{position:relative;overflow:hidden;display:block;width:100%;border:1.5px solid #b69556;background:#193a34;border-radius:20px 6px 20px 6px;padding:0;box-shadow:0 5px 14px #0003}
+.portrait:hover{border-color:#ffdf9d;box-shadow:0 0 0 2px #fcd48f}
+.art{background-size:cover;background-position:center;overflow:hidden;display:block;position:relative;isolation:isolate;height:clamp(148px,20vh,222px)}
+.art img{position:absolute;display:block;max-width:none;top:50%;left:50%;transform:translate(var(--cx),var(--cy));height:var(--size);filter:drop-shadow(1px 2px 6px #1a160c77)}
+.copy{position:relative;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:12px 15px;background:linear-gradient(100deg,#20433b,#112e2c);border-top:1px solid #bc985a;font-size:17px}
+.copy span+span{font-size:13px;text-align:right;color:#c4d7bd}
+.strip{background:linear-gradient(165deg,#edd7a3,#d4b782);padding:10px 15px 14px;border-radius:12px;box-shadow:inset 0 0 0 3px #604b28,inset 0 0 0 4px #ffedbc}
+.strip h2{color:#4e3925;text-align:center;font-size:14px;margin:1px auto 8px}
+#size{display:grid;grid-template-columns:repeat(8,1fr);gap:12px 0}
+.figure{height:125px;display:flex;position:relative;justify-content:center;isolation:isolate}
+.figure:after{content:"";position:absolute;bottom:-4px;height:16px;width:95px;border-radius:50%;background:radial-gradient(ellipse,#4b301966,transparent 70%);z-index:-1}
+.figure img{height:125px}
+.footer{font-size:13px;color:#adc6b2;margin-top:14px}
+.footer span+span{color:#d6b77b}
+dialog{max-width:96vw;border:1.5px solid #e3c38b;padding:22px;background:#183331;color:#fff2cf;border-radius:18px}
+dialog::backdrop{background:#081617d9}
+dialog h2{font-size:22px;text-align:center;margin-bottom:12px}
+.pair{gap:12px}
+.pair div{background:radial-gradient(#f8e6c5,#d2b677);color:#413222;border-radius:10px;width:min(36vw,238px);text-align:center;padding:14px 2px 4px}
+.pair img{display:block;height:min(46vh,330px,48vw);margin:0 auto 12px}
+#close{background:#efd598;color:#2b2518;padding:6px 24px;display:block;border-radius:9px;border:none;margin:16px auto 0}
+@media(max-width:1110px){main{padding:18px 20px}.copy{flex-direction:column;padding:8px 4px;gap:0}#grid{gap:12px}.art{height:162px}}
+@media(max-width:860px){#size{grid-template-columns:repeat(4,1fr)}#grid{grid-template-columns:repeat(2,1fr)}header{align-items:start;flex-direction:column;gap:8px}main{max-width:680px}.footer{flex-wrap:wrap;gap:4px}}
+@media(max-width:460px){main{padding:15px 9px}.art{height:130px}.copy{font-size:15px}.copy span+span{font-size:12px}.strip{padding:9px 3px 12px}.figure:after{width:70px}.switch button{padding:8px 13px}.strip h2{font-size:13px}#grid{gap:9px;margin:14px 0}}
+@media(max-width:366px){#size{grid-template-columns:repeat(2,1fr)}}
+</style>
+<script type="text/plain" id="license">FONT_TERMS</script></head>
+<body>
+<main>
+<header>
+<div><div class="kicker">หมู่บ้านนักผจญภัย　/　ภาพตัวละคร</div><h1>สีหน้าประจำตัวของชาวหมู่บ้าน</h1></div>
+<div class="switch" role="group" aria-label="เลือกชุดภาพ"><button aria-pressed="false">ชุดเดิม v69</button><button aria-pressed="true">สีหน้าใหม่ v70</button></div>
+</header>
+<section id="grid" aria-label="เลือกภาพเพื่อเทียบทั้งตัว"></section>
+<section class="strip"><h2>ขนาดในฉาก　·　สูง 125 พิกเซล ที่ซูม 100%</h2><div id="size"></div></section>
+<div class="footer"><span>เลือกภาพเพื่อเทียบทั้งตัว　·　กด Space เพื่อสลับชุด</span><span>ภาพเสนอสำหรับตรวจรับ</span></div>
+</main>
+<dialog id="compare"><h2></h2><div class="pair"><div><img alt="ภาพเดิม">v69</div><div><img alt="ภาพใหม่">v70</div></div><button id="close">ปิด</button></dialog>
+<script>
+const faces=/*SPRITES*/
+const grid=document.querySelector('#grid'),strip=document.querySelector('#size'),buttons=[...document.querySelectorAll('.switch button')],dialog=document.getElementById('compare')
+let version=1
+for(const [i,s] of faces.entries()){
+ const button=document.createElement('button');button.className='portrait'
+ const art=document.createElement('span');art.className='art';art.style.backgroundImage='url('+s.bg+')'
+ const image=new Image();image.alt=s.label;art.append(image)
+ image.style.setProperty('--cx',-s.cx*100+'%');image.style.setProperty('--cy',-s.cy*100+'%')
+ const copy=document.createElement('span');copy.className='copy'
+ copy.append(document.createElement('span'),document.createElement('span'))
+ copy.firstChild.textContent=s.label
+ button.append(art,copy)
+ button.onclick=()=>{
+  dialog.querySelector('h2').textContent=s.label
+  dialog.querySelectorAll('img').forEach((img,n)=>img.src=s.sources[n])
+  dialog.showModal()
+ }
+ grid.append(button)
+ const base=document.createElement('div');base.className='figure'
+ const body=new Image();body.alt=s.label;base.append(body);strip.append(base)
+}
+function fit(){
+ for(const [i,s] of faces.entries()){
+  const art=grid.children[i].firstChild,ratio=Math.min(art.clientHeight/155,art.clientWidth/184)
+  art.style.setProperty('--size',s.cell[1]*ratio+'px')
+ }
+}
+function show(v){
+ version=v
+ buttons.forEach((button,i)=>button.setAttribute('aria-pressed',i===v))
+ for(const [i,s] of faces.entries()){
+  grid.children[i].querySelector('img').src=strip.children[i].firstChild.src=s.sources[v]
+  grid.children[i].lastChild.lastChild.textContent=v?s.description:'ภาพเดิม'
+ }
+ fit()
+}
+buttons.forEach((button,i)=>button.onclick=()=>show(i))
+document.querySelector('#close').onclick=()=>dialog.close()
+addEventListener('keydown',e=>{if(e.code==='Space'&&!dialog.open&&!e.repeat){e.preventDefault();show(1-version)}})
+addEventListener('resize',fit);show(1)
+</script>
+</body></html>

@@ -1,0 +1,92 @@
+{
+  "method": "Local Chrome, requestAnimationFrame samples while moving south from the guild for 3150 ms at 220 world px/s. One pass per viewport in each run. Headless Chrome timings do not represent a physical screen. over25 counts intervals strictly longer than 25ms. firstPaintStartMs is from KeyS event to start of the first callback with changed coordinates, not display latency.",
+  "startAfterReadyMs": 350,
+  "base": "b99c29e",
+  "before": [
+    {
+      "width": 1366,
+      "height": 768,
+      "samples": 692,
+      "medianMs": 4.2,
+      "p95Ms": 4.3,
+      "cpuMedianMs": 1.2,
+      "cpuP95Ms": 1.8,
+      "over25": 2,
+      "fallback": 0,
+      "end": "3931,1907"
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "samples": 744,
+      "medianMs": 4.2,
+      "p95Ms": 4.3,
+      "cpuMedianMs": 2,
+      "cpuP95Ms": 3,
+      "over25": 1,
+      "fallback": 0,
+      "end": "3931,1928"
+    }
+  ],
+  "after": [
+    {
+      "width": 1366,
+      "height": 768,
+      "samples": 757,
+      "firstPaintStartMs": 2.6,
+      "maxMs": 4.4,
+      "medianMs": 4.2,
+      "p95Ms": 4.3,
+      "cpuMedianMs": 0.8,
+      "cpuP95Ms": 1.2,
+      "over25": 0,
+      "fallback": 0,
+      "end": "3931,1927"
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "samples": 754,
+      "firstPaintStartMs": 3,
+      "maxMs": 12.7,
+      "medianMs": 4.2,
+      "p95Ms": 4.3,
+      "cpuMedianMs": 1.2,
+      "cpuP95Ms": 1.8,
+      "over25": 0,
+      "fallback": 0,
+      "end": "3931,1927"
+    }
+  ],
+  "earlyStartAfterReadyMs": 5,
+  "early": [
+    {
+      "width": 1366,
+      "height": 768,
+      "samples": 755,
+      "firstPaintStartMs": 3.6,
+      "maxMs": 8.4,
+      "medianMs": 4.2,
+      "p95Ms": 4.3,
+      "cpuMedianMs": 0.8,
+      "cpuP95Ms": 1.2,
+      "over25": 0,
+      "fallback": 0,
+      "end": "3931,1925"
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "samples": 754,
+      "firstPaintStartMs": 1.8,
+      "maxMs": 12.5,
+      "medianMs": 4.2,
+      "p95Ms": 4.3,
+      "cpuMedianMs": 1.1,
+      "cpuP95Ms": 1.5,
+      "over25": 0,
+      "fallback": 0,
+      "end": "3931,1926"
+    }
+  ]
+}
