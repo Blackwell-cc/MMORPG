@@ -1,0 +1,145 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { BitmapDecoder, type Decode, type DecodeReply, type DecodeRequest, type WorkerLike } from "../src/art/world/bitmap-decode.ts";
+
+/** ImageBitmap ปลอม (node ไม่มี) จำว่าถูกคืนหน่วยความจำหรือยัง */
+function fakeBitmap(name: string): ImageBitmap & { closed: boolean; name: string } {
+  const b = { name, closed: false, width: 4, height: 4, close: () => (b.closed = true) };
+  return b as unknown as ImageBitmap & { closed: boolean; name: string };
+}
+
+class FakeWorker implements WorkerLike {
+  sent: DecodeRequest[] = [];
+  onmessage: ((ev: { data: DecodeReply }) => void) | null = null;
+  onerror: ((ev: unknown) => void) | null = null;
+  terminated = false;
+  postMessage(msg: DecodeRequest): void {
+    this.sent.push(msg);
+  }
+  terminate(): void {
+    this.terminated = true;
+  }
+  reply(r: DecodeReply): void {
+    this.onmessage?.({ data: r });
+  }
+  lastGo(): Extract<DecodeRequest, { t: "go" }> {
+    const go = this.sent.filter((m) => m.t === "go");
+    return go[go.length - 1] as Extract<DecodeRequest, { t: "go" }>;
+  }
+}
+
+const OPTS: ImageBitmapOptions = { resizeWidth: 1159, resizeHeight: 869, resizeQuality: "high" };
+const noMain: Decode = () => Promise.reject(new Error("ไม่ควรถอดในเธรดหลัก"));
+
+test("a job goes to the worker with the same url, options and priority, and resolves with its bitmap", async () => {
+  const w = new FakeWorker();
+  const d = new BitmapDecoder(() => w, noMain);
+  const p = d.decode("http://x/art/v69/ground/5-1.webp", OPTS, "low", new AbortController().signal);
+  const go = w.lastGo();
+  assert.equal(go.url, "http://x/art/v69/ground/5-1.webp");
+  assert.deepEqual(go.opts, OPTS);
+  assert.equal(go.priority, "low");
+  const b = fakeBitmap("5-1");
+  w.reply({ id: go.id, bitmap: b });
+  assert.equal(await p, b);
+  assert.deepEqual(d.stat, { worker: 1, main: 0 });
+  assert.equal(d.inFlight, 0);
+});
+
+test("several jobs in flight get their own replies in any order", async () => {
+  const w = new FakeWorker();
+  const d = new BitmapDecoder(() => w, noMain);
+  const sig = new AbortController().signal;
+  const pa = d.decode("a", {}, "high", sig);
+  const pb = d.decode("b", {}, "low", sig);
+  const ga = w.sent[0] as Extract<DecodeRequest, { t: "go" }>;
+  const gb = w.sent[1] as Extract<DecodeRequest, { t: "go" }>;
+  assert.notEqual(ga.id, gb.id);
+  const bb = fakeBitmap("b");
+  const ba = fakeBitmap("a");
+  w.reply({ id: gb.id, bitmap: bb });
+  w.reply({ id: ga.id, bitmap: ba });
+  assert.equal(await pa, ba);
+  assert.equal(await pb, bb);
+});
+
+test("abort rejects with AbortError, tells the worker to stop, and a late bitmap is closed", async () => {
+  const w = new FakeWorker();
+  const d = new BitmapDecoder(() => w, noMain);
+  const ac = new AbortController();
+  const p = d.decode("far-away.png", {}, "low", ac.signal);
+  const go = w.lastGo();
+  ac.abort();
+  await assert.rejects(p, (e: Error) => e.name === "AbortError");
+  assert.deepEqual(w.sent[w.sent.length - 1], { t: "stop", id: go.id });
+  const late = fakeBitmap("late");
+  w.reply({ id: go.id, bitmap: late });
+  assert.equal(late.closed, true, "a bitmap nobody waits for must be released");
+  assert.equal(d.inFlight, 0);
+});
+
+test("an already-aborted signal never reaches the worker", async () => {
+  const w = new FakeWorker();
+  const d = new BitmapDecoder(() => w, noMain);
+  const ac = new AbortController();
+  ac.abort();
+  await assert.rejects(d.decode("x.png", {}, "low", ac.signal), (e: Error) => e.name === "AbortError");
+  assert.equal(w.sent.length, 0);
+});
+
+test("a load error from the worker rejects with its message", async () => {
+  const w = new FakeWorker();
+  const d = new BitmapDecoder(() => w, noMain);
+  const p = d.decode("missing.png", {}, "low", new AbortController().signal);
+  w.reply({ id: w.lastGo().id, error: "missing.png 404" });
+  await assert.rejects(p, /missing\.png 404/);
+});
+
+test("no Worker available: every job uses the old main-thread path", async () => {
+  const calls: string[] = [];
+  const main: Decode = async (url) => {
+    calls.push(url);
+    return fakeBitmap(url);
+  };
+  const d = new BitmapDecoder(() => undefined, main);
+  const b = await d.decode("tile.webp", OPTS, "low", new AbortController().signal);
+  assert.equal((b as unknown as { name: string }).name, "tile.webp");
+  assert.deepEqual(calls, ["tile.webp"]);
+  assert.deepEqual(d.stat, { worker: 0, main: 1 });
+});
+
+test("a worker that throws on creation falls back to the main thread", async () => {
+  const main: Decode = async (url) => fakeBitmap(url);
+  const d = new BitmapDecoder(() => {
+    throw new Error("worker blocked");
+  }, main);
+  await d.decode("tile.webp", {}, "low", new AbortController().signal);
+  assert.deepEqual(d.stat, { worker: 0, main: 1 });
+});
+
+test("a worker that dies redoes its waiting jobs on the main thread and stays off", async () => {
+  const w = new FakeWorker();
+  const calls: string[] = [];
+  const main: Decode = async (url) => {
+    calls.push(url);
+    return fakeBitmap(url);
+  };
+  const d = new BitmapDecoder(() => w, main);
+  const sig = new AbortController().signal;
+  const p1 = d.decode("a.webp", {}, "low", sig);
+  const p2 = d.decode("b.webp", {}, "low", sig);
+  const warn = console.warn;
+  console.warn = () => {};
+  try {
+    w.onerror?.(new Error("script failed to load"));
+  } finally {
+    console.warn = warn;
+  }
+  assert.equal(w.terminated, true);
+  await p1;
+  await p2;
+  await d.decode("c.webp", {}, "low", sig);
+  assert.deepEqual(calls, ["a.webp", "b.webp", "c.webp"]);
+  assert.deepEqual(d.stat, { worker: 0, main: 3 });
+  assert.equal(w.sent.filter((m) => m.t === "go").length, 2, "nothing new is sent to a dead worker");
+});
