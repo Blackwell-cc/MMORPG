@@ -96,6 +96,53 @@ const MIGRATIONS: readonly string[] = [
     PRIMARY KEY (player_id, request_id)
   ) STRICT;
   `,
+  // รุ่น 4 (13 ธ.ค. รอบ 10 ร้าน D2): ล็อกกอง ตะกร้าขาย และซื้อคืน · เพิ่มอย่างเดียว ข้อมูลเดิมอยู่ครบ (ทุกกองเริ่มไม่ล็อก)
+  // sell_requests.kind: 'single' = C2S.sell (ตามชนิด) · 'cart' = C2S.sellCart (ระบุกอง) · requestId ชุดเดียวกัน
+  //   แถว cart: item_type_id = ชนิดของบรรทัดแรก qty = รวมทุกบรรทัด (รายละเอียดอยู่ sell_lines)
+  // sell_lines: บรรทัดที่ขายจริงของแต่ละคำขอ (กองไหน กี่ชิ้น ราคาต่อชิ้น) · คำขอของรุ่น 3 ไม่มีบรรทัด
+  // buyback_entries: ของที่ซื้อคืนได้ 1 รายการต่อการขาย 1 บรรทัด · qty = ที่ยังซื้อคืนได้ (หมด = ลบแถว)
+  //   เวลาเป็นนาฬิกาเซิร์ฟเวอร์ (ms) · จำนวนรายการและอายุตาม BUYBACK_RULES (ข้อเสนอ) ตัดตอนขายครั้งถัดไป
+  // buyback_requests: ซื้อคืนสำเร็จแล้วของคำขอนี้ (ผู้เล่น + requestId ไม่ซ้ำ) ส่งซ้ำได้ผลเดิม ไม่หักเงินซ้ำ ไม่ได้ของซ้ำ
+  `
+  ALTER TABLE item_stacks ADD COLUMN locked INTEGER NOT NULL DEFAULT 0 CHECK (locked IN (0, 1));
+
+  ALTER TABLE sell_requests ADD COLUMN kind TEXT NOT NULL DEFAULT 'single' CHECK (kind IN ('single', 'cart'));
+
+  CREATE TABLE sell_lines (
+    player_id    TEXT NOT NULL,
+    request_id   TEXT NOT NULL,
+    line_no      INTEGER NOT NULL CHECK (line_no >= 0),
+    stack_id     TEXT NOT NULL,
+    item_type_id TEXT NOT NULL,
+    qty          INTEGER NOT NULL CHECK (qty >= 1),
+    price        INTEGER NOT NULL CHECK (price >= 0),
+    PRIMARY KEY (player_id, request_id, line_no),
+    FOREIGN KEY (player_id, request_id) REFERENCES sell_requests (player_id, request_id)
+  ) STRICT;
+
+  CREATE TABLE buyback_entries (
+    entry_id     TEXT PRIMARY KEY,
+    player_id    TEXT NOT NULL REFERENCES players (player_id),
+    request_id   TEXT NOT NULL,
+    item_type_id TEXT NOT NULL,
+    qty          INTEGER NOT NULL CHECK (qty >= 1),
+    price        INTEGER NOT NULL CHECK (price >= 0),
+    sold_at      INTEGER NOT NULL,
+    expires_at   INTEGER NOT NULL,
+    CHECK (expires_at >= sold_at)
+  ) STRICT;
+  CREATE INDEX buyback_by_player ON buyback_entries (player_id, sold_at);
+
+  CREATE TABLE buyback_requests (
+    player_id   TEXT NOT NULL REFERENCES players (player_id),
+    request_id  TEXT NOT NULL,
+    npc_id      TEXT NOT NULL,
+    coins_spent INTEGER NOT NULL CHECK (coins_spent >= 0),
+    result_json TEXT NOT NULL,
+    created_at  INTEGER NOT NULL,
+    PRIMARY KEY (player_id, request_id)
+  ) STRICT;
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;
