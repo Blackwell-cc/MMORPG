@@ -348,13 +348,13 @@ test("ซื้อคืนผ่านห้อง: ได้ของคืน
   assert.equal(far.reason, "too-far");
   await p.sdk.leave();
 
-  // ปิดเปิดเซิร์ฟเวอร์: รายการซื้อคืนยังอยู่ · คำขอเดิมได้ผลเดิม ไม่หักเงินซ้ำ
+  // ปิดเปิดเซิร์ฟเวอร์ แล้วเข้าที่จุดเกิด (ไกลร้าน): รายการซื้อคืนยังอยู่ · คำขอที่ซื้อสำเร็จแล้วได้ผลเดิมจากที่บันทึก (ไม่ใช่ too-far) ไม่หักเงินซ้ำ
   const coinsBefore = coinsOf(await bagOf(p.playerId));
   await colyseus.cleanup();
   await services.save.close();
   services = createDurableServices(file);
   setServices(services);
-  ({ room } = await makeTown({ layout: NEAR_BUYER }));
+  ({ room } = await makeTown());
   p = await enter(room, key);
   assert.deepEqual((await services.shop.listBuyback(p.playerId)).map((e) => [e.entryId, e.qty]), [[entry!.entryId, 14]]);
   const replay = (await buyback(p, "bb-1", [{ entryId: entry!.entryId, qty: 5 }])).msg;
