@@ -15,7 +15,7 @@ import { memorySaves, tempSaves } from "./temp-save.ts";
 const Q = FIRST_STEPS_QUEST;
 const TALK = talkEventId("guild-clerk");
 
-test("ฐานข้อมูลรุ่นล่าสุด (5 · 14 ธ.ค. ระบบเติบโต) และไม่มีคอลัมน์ตำแหน่ง (x, y) ในตารางไหนเลย", (t) => {
+test("ฐานข้อมูลรุ่นล่าสุด (8 · 5 ระบบเติบโต 6 ยา 7 ตะกร้า 8 สวมและถอด) และไม่มีคอลัมน์ตำแหน่ง (x, y) ในตารางไหนเลย", (t) => {
   const saves = tempSaves(t);
   saves.open();
   // เปิดอ่านอย่างเดียว ต้องปิดก่อนตัวช่วยลบโฟลเดอร์ (Windows ลบไฟล์ที่เปิดอยู่ไม่ได้)
