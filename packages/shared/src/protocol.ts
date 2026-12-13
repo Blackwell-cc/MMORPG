@@ -5,7 +5,7 @@
 // รหัสถาวร (playerId) ใช้กับการบันทึก กระเป๋า และสิทธิ์เก็บของ
 // เจ้าของไฟล์: หัวหน้า ลูกทีมเพิ่มช่องใหม่ได้เท่านั้น ห้ามลบหรือเปลี่ยนชื่อ และต้องเขียนบอกในรายงาน
 
-import type { ItemStack, QuestRecord } from "./services.ts";
+import type { ItemStack, QuestRecord, StatBlock, StatId } from "./services.ts";
 
 /** ตัวเลือกตอนเข้าห้อง */
 export interface JoinOptions {
@@ -39,6 +39,10 @@ export const C2S = {
   sellCart: "sellCart",
   /** (ลูกทีม ข เพิ่ม 13 ธ.ค. รอบ 10 ร้าน D2) ซื้อคืนของที่เพิ่งขาย (หลายรายการครั้งเดียว) · คำตอบ S2C.buybackResult · ดู BuybackMessage */
   buyback: "buyback",
+  /** (ลูกทีม ข เพิ่ม 14 ธ.ค. ระบบเติบโต) ยืนยันแต้มสเตตัสที่จัดไว้ · คำตอบ S2C.allocateStatsResult · ดู AllocateStatsMessage · ใช้ได้ทั้งทุ่งและเมือง */
+  allocateStats: "allocateStats",
+  /** (ลูกทีม ข เพิ่ม 14 ธ.ค. ระบบเติบโต) ยืนยันแต้มสกิลที่จัดไว้ · คำตอบ S2C.learnSkillsResult · ดู LearnSkillsMessage · ใช้ได้ทั้งทุ่งและเมือง */
+  learnSkills: "learnSkills",
 } as const;
 
 /** ทิศที่ผู้เล่นกดเดิน ค่า -1 ถึง 1 เซิร์ฟเวอร์คุมความเร็วเอง ส่งเมื่อทิศเปลี่ยน */
@@ -184,6 +188,15 @@ export const S2C = {
   sellCartResult: "sellCartResult",
   /** (ลูกทีม ข เพิ่ม 13 ธ.ค. รอบ 10) คำตอบของ C2S.buyback · ดู BuybackResult */
   buybackResult: "buybackResult",
+  /**
+   * (ลูกทีม ข เพิ่ม 14 ธ.ค.) ข้อมูลเติบโตของเราเอง (ส่งถึงเจ้าของตัวละครคนเดียว) · ดู GrowthSnapshot
+   * ส่งตอนเข้าห้อง ต่อใหม่ หลังลงแต้มสำเร็จ และเมื่อค่าเปลี่ยน (มานา Job EXP · ทีม ก ขั้น 2)
+   */
+  growth: "growth",
+  /** (ลูกทีม ข เพิ่ม 14 ธ.ค.) คำตอบของ C2S.allocateStats · ดู AllocateStatsResult */
+  allocateStatsResult: "allocateStatsResult",
+  /** (ลูกทีม ข เพิ่ม 14 ธ.ค.) คำตอบของ C2S.learnSkills · ดู LearnSkillsResult */
+  learnSkillsResult: "learnSkillsResult",
 } as const;
 
 /** พื้นที่ของท่า ใช้วาดวงเตือนและตรวจการโดนฝั่งเซิร์ฟเวอร์ angle เป็นเรเดียน */
@@ -427,6 +440,97 @@ export interface BuybackResult {
   coinsSpent: number;
   inventory: InventorySnapshot;
   buyback: BuybackEntry[];
+}
+
+// ---------- (ลูกทีม ข เพิ่ม 14 ธ.ค.) ระบบเติบโต: มานา Job สเตตัส แต้มสกิล · สัญญาเต็มอยู่ coord/growth-contract.md ----------
+
+/**
+ * ข้อมูลเติบโตของเราเอง · S2C.growth ส่งถึงเจ้าของตัวละครคนเดียว (คนอื่นเห็นแค่ PlayerView.jobLevel)
+ * ตัวเลขในตาราง data/growth.ts เป็นค่าชั่วคราว · เครื่องผู้เล่นอ่านอย่างเดียว ห้ามคิดแต้มเองแล้วถือเป็นค่าจริง
+ */
+export interface GrowthSnapshot {
+  /** รหัสอาชีพ ตอนนี้ "hunter-trainee" เสมอ */
+  jobId: string;
+  jobLevel: number;
+  /** เลเวลอาชีพสูงสุดของอาชีพนี้ (ฮันเตอร์ฝึกหัด = 10) */
+  jobMaxLevel: number;
+  jobExp: number;
+  /** 0 = ถึงเลเวลอาชีพสูงสุดแล้ว */
+  jobExpToNext: number;
+  mp: number;
+  maxMp: number;
+  /** ค่าจริงบนจอ = ค่าเริ่มต้น + ที่ลง */
+  stats: StatBlock;
+  /** แต้มที่ผู้เล่นลงไปแล้วในแต่ละค่า (ใช้แสดงว่าลงไปเท่าไร และตอนรีเซ็ตภายหลัง) */
+  statsAdded: StatBlock;
+  /** แต้มสเตตัสที่ยังลงได้ */
+  statPoints: number;
+  /** ระดับจริงของทุกสกิลใน SKILLS (data/growth.ts) รวมระดับเริ่มต้น */
+  skillRanks: Record<string, number>;
+  /** แต้มสกิลที่ยังลงได้ */
+  skillPoints: number;
+}
+
+/**
+ * ยืนยันแต้มสเตตัสที่จัดไว้ (หน้าต่างจัดแต้มในเครื่องก่อน แล้วส่งครั้งเดียวตอนกดยืนยัน)
+ * requestId: 1–128 ตัวอักษร (เท่าคำขออื่น) ส่งซ้ำ (กดซ้ำ ต่อใหม่ ย้ายห้อง ปิดเปิดเซิร์ฟเวอร์) ด้วยรหัสเดิมได้ผลเดิม repeated: true ไม่หักแต้มซ้ำ
+ * คำขอที่ไม่ผ่านไม่ถูกจำ: ส่งรหัสเดิมซ้ำ = ตัดสินใหม่ (ไม่มีอะไรถูกลงไป จึงลงซ้ำไม่ได้)
+ * ปฏิเสธก่อนตัดสิน (S2C.rejected): bad-request (requestId ผิดรูป) · transferring (ถือตั๋วย้ายแมพ) · save-error
+ */
+export interface AllocateStatsMessage {
+  requestId: string;
+  /** แต้มที่จะ **เพิ่ม** ในแต่ละค่า (จำนวนเต็มตั้งแต่ 0) ค่าที่ไม่ใส่ = 0 */
+  add: Partial<StatBlock>;
+}
+
+export type AllocateStatsFailReason = "bad-request" | "unknown-stat" | "nothing-to-add" | "not-enough-points" | "over-cap";
+
+export interface AllocateStatsResult {
+  requestId: string;
+  ok: boolean;
+  reason?: AllocateStatsFailReason;
+  /** ค่าที่ติด (over-cap หรือจำนวนผิดรูป) */
+  stat?: StatId;
+  /** สำเร็จ: แต้มที่เพิ่มจริงในคำขอนี้ */
+  added?: Partial<StatBlock>;
+  /** สำเร็จ: แต้มที่ใช้ในคำขอนี้ · ไม่สำเร็จ = 0 */
+  spent: number;
+  /** คำตอบนี้มาจากคำขอที่ทำสำเร็จไปแล้ว (ส่งซ้ำ) ไม่ได้หักแต้มอีก */
+  repeated?: boolean;
+  /** ข้อมูลเติบโตปัจจุบันหลังคำขอนี้ */
+  growth: GrowthSnapshot;
+}
+
+/**
+ * ยืนยันแต้มสกิลที่จัดไว้ · กติกา requestId และการปฏิเสธก่อนตัดสินเหมือน AllocateStatsMessage
+ * ranks = **ระดับที่ต้องการหลังยืนยัน** ของแต่ละสกิล (ไม่ใช่จำนวนที่เพิ่ม) · สกิลที่ไม่เปลี่ยนไม่ต้องใส่
+ */
+export interface LearnSkillsMessage {
+  requestId: string;
+  ranks: Record<string, number>;
+}
+
+export type LearnSkillsFailReason =
+  | "bad-request"
+  | "unknown-skill"
+  | "skill-not-ready"
+  | "rank-down"
+  | "nothing-to-learn"
+  | "over-cap"
+  | "needs-prerequisite"
+  | "not-enough-points";
+
+export interface LearnSkillsResult {
+  requestId: string;
+  ok: boolean;
+  reason?: LearnSkillsFailReason;
+  /** สกิลที่ติด */
+  skillId?: string;
+  /** สำเร็จ: ระดับใหม่ของสกิลที่เปลี่ยนในคำขอนี้ */
+  ranks?: Record<string, number>;
+  spent: number;
+  repeated?: boolean;
+  growth: GrowthSnapshot;
 }
 
 /** (ลูกทีม ข เพิ่ม 12 ธ.ค.) ตั๋วย้ายแมพ ใช้ได้ครั้งเดียวก่อน expiresAt (เวลาเซิร์ฟเวอร์) */

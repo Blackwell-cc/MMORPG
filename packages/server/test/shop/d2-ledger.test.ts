@@ -499,7 +499,7 @@ test("ไฟล์บันทึกรุ่น 3 → 4: ของ เงิน
   const raw = new DatabaseSync(saves.file, { readOnly: true });
   try {
     assert.equal((raw.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, SCHEMA_VERSION);
-    assert.equal(SCHEMA_VERSION, 4);
+    assert.ok(SCHEMA_VERSION >= 4, "อัปเดตถึงรุ่นล่าสุด (รุ่น 5 เพิ่มระบบเติบโต 14 ธ.ค.)");
     assert.deepEqual(raw.prepare("SELECT stack_id, locked FROM item_stacks ORDER BY rowid").all().map((r) => ({ ...r })), [
       { stack_id: "j1", locked: 0 },
       { stack_id: "o1", locked: 1 },

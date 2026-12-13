@@ -48,6 +48,9 @@ import { linkLayoutFor } from "../world/layouts.ts";
 import { LinkWatcher, placeArrival, readTransferTicket } from "../world/links.ts";
 import { assertNotElsewhere, getPresence, PendingWork, SETTLE_WAIT_MS, waitAtMost } from "../world/presence.ts";
 import { recordArrival, sendQuestSnapshot } from "../world/world-services.ts";
+// (ลูกทีม ข 14 ธ.ค.) ระบบเติบโต: มานา Job สเตตัส แต้มสกิล ดู ../growth/room-growth.ts
+import { flushGrowth, GrowthSeat, handleGrowthRequest, loadGrowthFor, sendGrowth } from "../growth/room-growth.ts";
+import type { GrowthLoad } from "../persistence/types.ts";
 import { currentFieldRoomConfig, type FieldRoomConfig } from "./config.ts";
 import { DashMotor } from "./dash.ts";
 import { MonsterBrain, layoutSpawns, moveBodyNoSink, type MonsterHost, type PendingAttack } from "./monsters.ts";
@@ -58,7 +61,7 @@ import { checkJoinOptions, dashSeqOf, parseAttack, parseDash, parseInput, parseP
 const LOOT_SWEEP_MS = 1000;
 
 /** client.auth ของห้องนี้: ตัวละครที่โหลดแล้ว + ตั๋วย้ายแมพจากตัวเลือกตอนเข้า (ยังไม่ตรวจ) */
-type FieldAuth = PlayerProgress & { transferTicket: string | null };
+type FieldAuth = PlayerProgress & { transferTicket: string | null; growth: GrowthLoad };
 
 /** ข้อมูลของผู้เล่น 1 คนที่อยู่ฝั่งเซิร์ฟเวอร์เท่านั้น */
 interface PlayerRuntime {
@@ -82,6 +85,8 @@ interface PlayerRuntime {
   saves: Promise<unknown>;
   /** (ลูกทีม ก 13 ธ.ค.) Dash ดู rooms/dash.ts */
   dash: DashMotor;
+  /** (ลูกทีม ข 14 ธ.ค.) มานา Job EXP สเตตัส แต้มสกิล (ส่งให้เจ้าของคนเดียว) · ทีม ก แก้ค่าแล้วเรียก markDirty() */
+  growth: GrowthSeat;
 }
 
 /** จังหวะโดนของผู้เล่นที่รอถึงเวลา */
@@ -134,6 +139,9 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     [C2S.attack]: (client: Client, msg: unknown) => this.handleAttack(client, msg),
     [C2S.pickup]: (client: Client, msg: unknown) => this.handlePickup(client, msg),
     [C2S.dash]: (client: Client, msg: unknown) => this.handleDash(client, msg),
+    // (ลูกทีม ข 14 ธ.ค.) ลงแต้มสเตตัส/สกิล
+    [C2S.allocateStats]: (client: Client, msg: unknown) => this.handleGrowth("stats", client, msg),
+    [C2S.learnSkills]: (client: Client, msg: unknown) => this.handleGrowth("skills", client, msg),
   };
 
   // ---------- วงจรชีวิตห้อง ----------
@@ -169,7 +177,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const released = await admitToMap({ playerId: progress.playerId, mapId: FIRST_MAP.id, roomId: this.roomId, ticketId: transferTicket, now: this.readClock() });
     // ห้องเก่าเพิ่งปล่อยตัวละคร (บันทึกที่ค้างเสร็จแล้ว): อ่านค่าล่าสุดอีกครั้ง
     if (released) progress = await getServices().save.loadOrCreatePlayer(playerKey, name);
-    return { ...progress, transferTicket };
+    return { ...progress, transferTicket, growth: await loadGrowthFor(progress.playerId) };
   }
 
   override async onJoin(client: Client) {
@@ -192,6 +200,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     this.state.players.set(rt.sessionId, rt.state);
     this.takeSeat(rt.playerId);
     if (!existing) this.exits.arm(rt.playerId, rt.state);
+    sendGrowth(client, rt.growth, rt.state.level);
     await this.sendInventory(client, rt.playerId);
     this.resendTransfer(client, rt);
     await sendQuestSnapshot(client, rt.playerId, "FieldRoom");
@@ -218,6 +227,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     rt.state.disconnected = false;
     rt.reconnection = null;
     this.keepOutOfObstacles(rt.state);
+    sendGrowth(client, rt.growth, rt.state.level);
     await this.sendInventory(client, rt.playerId);
     this.resendTransfer(client, rt);
     await sendQuestSnapshot(client, rt.playerId, "FieldRoom");
@@ -286,8 +296,9 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     p.y = at.y;
   }
 
-  private createRuntime(sessionId: string, progress: PlayerProgress): PlayerRuntime {
+  private createRuntime(sessionId: string, progress: FieldAuth): PlayerRuntime {
     const st = new PlayerState();
+    st.jobLevel = progress.growth.jobLevel;
     st.id = progress.playerId;
     st.name = progress.name;
     st.level = progress.level;
@@ -315,6 +326,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       reconnection: null,
       saves: Promise.resolve(),
       dash: new DashMotor(this.cfg.dash),
+      growth: new GrowthSeat(progress.growth, progress.level),
     };
   }
 
@@ -337,6 +349,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // (ลูกทีม ก) เปิดหน้าใหม่แล้วคูลดาวน์ Dash ไม่เริ่มนับใหม่
     st.dashUntil = o.dashUntil;
     st.dashReadyAt = o.dashReadyAt;
+    st.jobLevel = o.jobLevel;
     this.keepOutOfObstacles(st);
     const pending = old.reconnection;
     this.removeRuntime(old);
@@ -714,6 +727,10 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       getServices().loot.expire(this.now);
       this.syncDrops();
     }
+    // (ลูกทีม ข) ค่าเติบโตที่เปลี่ยนรอบนี้ (มานา Job EXP · ทีม ก ขั้น 2) ส่งให้เจ้าของไม่เกินรอบละครั้ง
+    for (const rt of this.runtimes.values()) {
+      if (rt.growth.dirty) flushGrowth(this.clients.getById(rt.sessionId), rt.growth, rt.state.level);
+    }
   }
 
   private updatePlayer(rt: PlayerRuntime, dt: number) {
@@ -799,9 +816,21 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     await this.departing.track(playerId, this.settleOf(rt));
   }
 
-  /** งานบันทึกที่ค้างของผู้เล่น (EXP + ของที่กำลังเก็บ) ไม่ล้ม */
+  /** งานบันทึกที่ค้างของผู้เล่น (EXP + ของที่กำลังเก็บ + ลงแต้ม) ไม่ล้ม */
   private settleOf(rt: PlayerRuntime): Promise<void> {
-    return Promise.allSettled([rt.saves, this.pickupWork.of(rt.playerId)]).then(() => {});
+    return Promise.allSettled([rt.saves, this.pickupWork.of(rt.playerId), rt.growth.settle()]).then(() => {});
+  }
+
+  /** (ลูกทีม ข 14 ธ.ค.) ลงแต้มสเตตัส/สกิล · กติกาทั้งหมดอยู่ใน ../growth/room-growth.ts */
+  private async handleGrowth(kind: "stats" | "skills", client: Client, raw: unknown) {
+    const rt = this.runtimes.get(client.sessionId);
+    if (!rt) return;
+    await handleGrowthRequest(kind, client, rt.growth, raw, {
+      playerId: rt.playerId,
+      level: rt.state.level,
+      frozen: this.exits.isFrozen(rt.playerId, this.readClock()),
+      room: "FieldRoom",
+    });
   }
 
   /** ตั๋วที่ยังไม่หมดอายุส่งซ้ำ (ต่อใหม่ หรือเปิดหน้าใหม่รับช่วงตัวละคร) */

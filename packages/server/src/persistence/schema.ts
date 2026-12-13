@@ -143,6 +143,43 @@ const MIGRATIONS: readonly string[] = [
     PRIMARY KEY (player_id, request_id)
   ) STRICT;
   `,
+  // รุ่น 5 (14 ธ.ค. ระบบเติบโต): อาชีพ เลเวลอาชีพ แต้มสเตตัสและสกิลที่ลงแล้ว · เพิ่มอย่างเดียว ข้อมูลเดิมอยู่ครบ
+  // ผู้เล่นเดิมได้ค่าเริ่มต้น (ฮันเตอร์ฝึกหัด Job 1 ยังไม่ลงแต้ม) · แต้มคงเหลือไม่บันทึก เซิร์ฟเวอร์คิดจากเลเวลทุกครั้ง
+  //   จึงได้แต้มตามเลเวลที่มีอยู่ทันทีโดยไม่ต้องคำนวณในไฟล์นี้ (และตัวเลขในตารางเปลี่ยนได้โดยไม่ต้องมีรุ่นใหม่)
+  // 'hunter-trainee' พิมพ์ตรง ๆ ตั้งใจ (รุ่นที่ใช้แล้วห้ามเปลี่ยน)
+  // *_added: แต้มที่ลงในสเตตัสนั้น (ไม่รวมค่าเริ่มต้นในตาราง) · มานาไม่บันทึก (เข้าเกมใหม่เต็มเหมือน HP)
+  // skill_ranks.learned: แต้มที่ลงในสกิลนั้น (ไม่รวมระดับเริ่มต้น) · ไม่มีแถว = 0
+  // growth_requests: ลงแต้มสำเร็จแล้วของคำขอนี้ (ผู้เล่น + ชนิด + requestId ไม่ซ้ำ) ส่งซ้ำได้ผลเดิม ไม่หักแต้มซ้ำ
+  //   applied_json = แต้มที่ลงจริงของคำขอ (stats: {str: 2} · skills: ระดับใหม่ {"warrior.skill1": 3})
+  `
+  ALTER TABLE players ADD COLUMN job_id TEXT NOT NULL DEFAULT 'hunter-trainee';
+  ALTER TABLE players ADD COLUMN job_level INTEGER NOT NULL DEFAULT 1 CHECK (job_level >= 1);
+  ALTER TABLE players ADD COLUMN job_exp INTEGER NOT NULL DEFAULT 0 CHECK (job_exp >= 0);
+  ALTER TABLE players ADD COLUMN str_added INTEGER NOT NULL DEFAULT 0 CHECK (str_added >= 0);
+  ALTER TABLE players ADD COLUMN agi_added INTEGER NOT NULL DEFAULT 0 CHECK (agi_added >= 0);
+  ALTER TABLE players ADD COLUMN vit_added INTEGER NOT NULL DEFAULT 0 CHECK (vit_added >= 0);
+  ALTER TABLE players ADD COLUMN int_added INTEGER NOT NULL DEFAULT 0 CHECK (int_added >= 0);
+  ALTER TABLE players ADD COLUMN dex_added INTEGER NOT NULL DEFAULT 0 CHECK (dex_added >= 0);
+  ALTER TABLE players ADD COLUMN luk_added INTEGER NOT NULL DEFAULT 0 CHECK (luk_added >= 0);
+
+  CREATE TABLE skill_ranks (
+    player_id  TEXT NOT NULL REFERENCES players (player_id),
+    skill_id   TEXT NOT NULL,
+    learned    INTEGER NOT NULL CHECK (learned >= 1),
+    updated_at INTEGER NOT NULL,
+    PRIMARY KEY (player_id, skill_id)
+  ) STRICT;
+
+  CREATE TABLE growth_requests (
+    player_id    TEXT NOT NULL REFERENCES players (player_id),
+    kind         TEXT NOT NULL CHECK (kind IN ('stats', 'skills')),
+    request_id   TEXT NOT NULL,
+    applied_json TEXT NOT NULL,
+    points_spent INTEGER NOT NULL CHECK (points_spent >= 1),
+    created_at   INTEGER NOT NULL,
+    PRIMARY KEY (player_id, kind, request_id)
+  ) STRICT;
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

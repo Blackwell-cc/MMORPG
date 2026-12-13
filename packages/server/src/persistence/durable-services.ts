@@ -32,11 +32,13 @@ export interface DurableServices extends ServerServices {
   world: SaveBackend;
   /** (รอบ 8) ร้านรับซื้อ ไฟล์เดียวกับ save */
   shop: ShopService;
+  /** (14 ธ.ค.) ระบบเติบโต ไฟล์เดียวกับ save */
+  growth: SaveBackend;
 }
 
 /** ระบบบันทึกถาวร (SQLite) + ระบบของบนพื้น + แมพล่าสุดและภารกิจ ใช้แทน createMemoryServices() ได้ทันที */
 export function createDurableServices(dbFile: string, options: DurableOptions = {}): DurableServices {
   const save = openSqliteBackend(dbFile, options.sqlite);
   const loot = createLootService(save, options.loot);
-  return { save, loot, world: save, shop: createShopService(save, { ...options.shop, bag: options.loot }) };
+  return { save, loot, world: save, shop: createShopService(save, { ...options.shop, bag: options.loot }), growth: save };
 }
