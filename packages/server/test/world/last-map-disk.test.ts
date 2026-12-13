@@ -5,6 +5,9 @@
 //      รายการอื่น (ตัวละครใหม่ EXP ของ ภารกิจ) ยังรอดิสก์ทุกครั้งเหมือนเดิม
 // จำลองดิสก์ช้าด้วย onDiskFlush ของระบบบันทึก: ถูกเรียกตรงที่ SQLite รอดิสก์จริง (COMMIT ที่เขียนแถวในโหมด FULL)
 // แล้วบล็อกเธรดจริง 200–1,500 ms (Atomics.wait เหมือน fsync ที่ค้าง ไม่ใช่ await)
+// (รอบ 11) ตัดสินว่า "รอบเกมช้าเพราะดิสก์" รายรอบ: ดิสก์จำลองบล็อกในช่วงก่อนรอบนั้นกี่ ms (ไม่ใช่ "ช้าเกิน 10 ms" ตายตัว)
+//   ดิสก์จำลองทำให้รอบช้าได้ทางเดียวคือค้างใน onDiskFlush และค้างอย่างน้อย 200 ms (> 4 รอบ) จึงไม่มีทางหลุด
+//   ส่วนรอบที่ช้าโดยไม่มีดิสก์ค้าง = เครื่องยุ่ง (เดิมพังราวครึ่งหนึ่งตอนเครื่องมีงานอื่น: ช้า 19.4 ms ดิสก์ค้าง 0 ms) พิมพ์ไว้ดู ไม่ตัดสิน
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -130,7 +133,7 @@ async function waitUntil(target: number): Promise<number> {
   return performance.now() - target;
 }
 
-test("ดิสก์ช้า (ทุกรายการที่รอดิสก์ค้าง 200–1,500 ms): 6 คนเข้าออกประตูทุ่ง ↔ เมืองต่อเนื่อง · รอบเกมเริ่มช้าเกิน 10 ms 0 ครั้ง · เส้นทางเข้าห้องไม่รอดิสก์เลย · แมพล่าสุดถูกทุกคน ไม่มีตัวซ้ำ", async () => {
+test("ดิสก์ช้า (ทุกรายการที่รอดิสก์ค้าง 200–1,500 ms): 6 คนเข้าออกประตูทุ่ง ↔ เมืองต่อเนื่อง · ไม่มีรอบเกมที่ช้าเพราะรอดิสก์ · เส้นทางเข้าห้องไม่รอดิสก์เลย · แมพล่าสุดถูกทุกคน ไม่มีตัวซ้ำ", async () => {
   const fieldClock = { t: 7_000_000 };
   const townClock = { t: 7_000_000 };
   configureFieldRoom({ manualClock: fieldClock, slimeSpawns: [] });
@@ -193,7 +196,9 @@ test("ดิสก์ช้า (ทุกรายการที่รอดิ
     assert.ok(performance.now() - probeStart >= 200, "ดิสก์จำลองช้าจริง");
     disk.slow = false;
 
-    const late: number[] = [];
+    /** ต่อรอบที่วัด: เริ่มช้ากี่ ms และดิสก์จำลองบล็อกเธรดกี่ ms ตั้งแต่รอบก่อนหน้าเริ่มจนรอบนี้เริ่ม */
+    const late: { ms: number; stalledMs: number }[] = [];
+    let blockedAt = 0;
     const start = performance.now() + 20;
     for (tick = 0; tick < WARMUP_TICKS + MEASURE_TICKS; tick++) {
       if (tick === WARMUP_TICKS) {
@@ -201,9 +206,11 @@ test("ดิสก์ช้า (ทุกรายการที่รอดิ
         disk.slow = true;
         disk.flushes = [];
         disk.blockedMs = 0;
+        blockedAt = 0;
       }
       const lateness = await waitUntil(start + tick * 50);
-      if (measuring) late.push(lateness);
+      if (measuring) late.push({ ms: lateness, stalledMs: disk.blockedMs - blockedAt });
+      blockedAt = disk.blockedMs;
       for (const h of hoppers) {
         if (h.room === "moving" || tick !== h.walkAt) continue;
         const rt = runtimesOf(h.room === "field" ? field : town).get(h.sdk.sessionId);
@@ -215,13 +222,25 @@ test("ดิสก์ช้า (ทุกรายการที่รอดิ
       (town as any).broadcastPatch();
     }
     disk.slow = false;
-    await Promise.all([...pending]);
+    // (รอบ 11) รอให้การย้ายห้องนิ่งจริงก่อนตรวจ: ตั๋วจากรอบท้าย ๆ ถึงเครื่องผู้เล่นหลังวงจบได้ (เครื่องช้ายิ่งบ่อย)
+    //   ถ้ารอแค่งานที่เห็นตอนวงจบ คนที่เพิ่งเริ่มย้ายจะอยู่ระหว่างทางตอนตรวจ "อยู่ห้องเดียว" (แบบเดียวกับ 109/110 ใน tick-load.bench)
+    for (const until = performance.now() + 10_000; ; ) {
+      await Promise.all([...pending]);
+      await new Promise((r) => setTimeout(r, 100));
+      if (pending.size === 0) break;
+      assert.ok(performance.now() < until, `ย้ายห้องยังค้าง ${pending.size} งาน`);
+    }
     assert.deepEqual(errors, [], "ย้ายห้องไม่มีข้อผิดพลาด");
 
-    const slow = late.filter((ms) => ms > 10);
-    const worst = Math.max(...late);
+    const worst = Math.max(...late.map((t) => t.ms));
+    const busy = late.filter((t) => t.ms > 10 && t.stalledMs === 0).length;
+    const diskLate = late.filter((t) => t.stalledMs > 0);
     assert.ok(transfers >= 2 * HOPPERS, `ย้ายห้องระหว่างดิสก์ช้า ${transfers} ครั้ง`);
-    assert.equal(slow.length, 0, `รอบเริ่มช้าเกิน 10 ms ${slow.length} ครั้ง (ช้าสุด ${worst.toFixed(1)} ms · ดิสก์ค้างรวม ${disk.blockedMs} ms)`);
+    assert.equal(
+      diskLate.length,
+      0,
+      `รอบเกมช้าเพราะรอดิสก์ ${diskLate.length} รอบ (ช้าสุด ${Math.max(...diskLate.map((t) => t.ms)).toFixed(1)} ms · ดิสก์ค้างรวม ${disk.blockedMs} ms)`,
+    );
     assert.deepEqual(disk.flushes, [], "เข้าออกห้อง (โหลดตัวละคร กระเป๋า ภารกิจ แมพล่าสุด) ไม่มีรายการที่รอดิสก์");
 
     // แมพล่าสุดตรงกับห้องที่อยู่จริง · ตัวละครอยู่ห้องเดียว
@@ -235,7 +254,8 @@ test("ดิสก์ช้า (ทุกรายการที่รอดิ
     }
     console.log(
       `[last-map-disk] ย้ายห้อง ${transfers} ครั้งใน ${MEASURE_TICKS} รอบ · รอบเริ่มช้าสุด ${worst.toFixed(2)} ms · ` +
-        `p99 ${[...late].sort((a, b) => a - b)[Math.floor(late.length * 0.99)]!.toFixed(2)} ms · ดิสก์ค้างรวม ${disk.blockedMs} ms`,
+        `p99 ${late.map((t) => t.ms).sort((a, b) => a - b)[Math.floor(late.length * 0.99)]!.toFixed(2)} ms · ดิสก์ค้างรวม ${disk.blockedMs} ms · ` +
+        `ช้าเกิน 10 ms โดยดิสก์ไม่ค้าง (เครื่องยุ่ง) ${busy} รอบ`,
     );
     for (const h of hoppers) await h.sdk.leave().catch(() => {});
   } finally {

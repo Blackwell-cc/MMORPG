@@ -199,6 +199,9 @@ test("ภาระต่อรอบคำนวณ: สไลม์ 9 ตัว
 
 const GATE_WARMUP = 40;
 const GATE_TICKS = 600; // 30 วินาทีตามนาฬิกาจริง
+// (ทีม ข รอบ 11) จำลองเครื่องช้าแบบทำซ้ำได้ (ค่าเริ่ม 0 = ปิด): UPCLASS_GATE_LAG_MS=1500 → ราว 15% ของรอบบล็อกเธรด 0–1500 ms ตามตารางสุ่มที่มีเมล็ด
+//   ใช้ตรวจการนับคนตอนเครื่องช้า ไม่ใช่วัดความเร็ว (เวลาที่บล็อกนับรวมใน "รอบเริ่มช้า")
+const GATE_LAG_MS = Number(process.env.UPCLASS_GATE_LAG_MS ?? 0);
 const TOWN_GATE = MEADOW_01.links!.find((l) => l.id === "town-gate")!;
 const MEADOW_GATE = TOWN_01.links!.find((l) => l.id === "meadow-gate")!;
 // ทั้งสองฝั่งจุดมาถึงอยู่ใต้วงประตู: เดินขึ้นเหนือตรง ๆ เข้าวง (ทุ่ง 104 px เมือง 179 px)
@@ -211,6 +214,21 @@ interface Hopper {
   /** รอบที่เริ่มเดินเข้าจุดเชื่อม (ยืนรอในห้อง 1.4–2.4 วินาทีก่อน แล้วเดินอีก 0.5 วินาทีในทุ่ง 0.8 วินาทีในเมือง) */
   walkAt: number;
   hops: number;
+}
+
+/**
+ * (ทีม ข รอบ 11) รอให้การย้ายห้องนิ่งจริงก่อนนับคน: ไม่มีงานย้ายค้าง และเงียบอย่างน้อย 100 ms (ข้อความที่ส่งแล้วมาถึงครบ)
+ * หลังวงจบไม่เดินรอบเพิ่มจึงไม่มีตั๋วใหม่ แต่ตั๋วจากรอบท้าย ๆ ถึงเครื่องผู้เล่นหลังวงจบได้ (เครื่องช้ายิ่งบ่อย)
+ * เดิมรอแค่งานที่เห็นตอนวงจบ: งานที่เริ่มทีหลังออกจากห้องเก่าแล้วแต่ยังไม่นั่งห้องใหม่ตอนนับ → เคยได้ 109/110 ทั้งที่ไม่มีใครหาย
+ */
+async function settleHops(pending: Set<Promise<void>>, limitMs = 10_000): Promise<void> {
+  const until = performance.now() + limitMs;
+  for (;;) {
+    await Promise.all([...pending]);
+    await new Promise((r) => setTimeout(r, 100));
+    if (pending.size === 0) return;
+    if (performance.now() > until) throw new Error(`ย้ายห้องยังค้าง ${pending.size} งานหลังรอ ${limitMs} ms`);
+  }
 }
 
 /** รอจนถึงเวลาเป้าหมายโดยวน setImmediate (ให้งานเครือข่ายได้ทำทุกรอบวน) · คืนว่าช้ากว่าเป้ากี่ ms */
@@ -236,6 +254,7 @@ async function runGate(hop: boolean, services: ServerServices, ticks = GATE_TICK
   town.autoDispose = false;
   const runtimesOf = (r: FieldRoom | TownRoom) => (r as any).runtimes as Map<string, { move: { x: number; y: number } }>;
   const rng = createRng(4242);
+  const lagRng = createRng(777 + tag);
   const residents: string[] = [];
   for (let i = 0; i < 50; i++) residents.push(await joinRetry(field, `key-gate-${tag}-r${i}`, `R${i}`));
   // คนในเมือง 50 คน: ตัวละครใหม่เข้าเมืองตรง ๆ (ทางทดสอบของทีม ข) เกิดรอบหน้ากิลด์ ±400
@@ -325,14 +344,20 @@ async function runGate(hop: boolean, services: ServerServices, ticks = GATE_TICK
     town.advance(50);
     (town as any).broadcastPatch();
     const t2 = performance.now();
+    if (GATE_LAG_MS > 0) {
+      const r = lagRng();
+      if (r < 0.15) for (const until = performance.now() + (r / 0.15) * GATE_LAG_MS; performance.now() < until; );
+    }
     if (tick >= GATE_WARMUP) {
       late.push(lateness);
       fieldMs.push(t1 - t0);
       townMs.push(t2 - t1);
     }
   }
-  await Promise.all([...pending]);
+  await settleHops(pending);
   assert.deepEqual(errors, [], "ย้ายห้องไม่มีข้อผิดพลาด");
+  // นับรายคน: คนหายหนึ่งกับคนซ้ำหนึ่งต้องไม่หักลบกันจนยอดรวมดูถูก
+  const ids = [...field.state.players.values(), ...town.state.players.values()].map((p) => p.id);
   const result = {
     late,
     fieldMs,
@@ -342,6 +367,7 @@ async function runGate(hop: boolean, services: ServerServices, ticks = GATE_TICK
     perHopper: hoppers.map((h) => h.hops),
     fieldPlayers: field.state.players.size,
     townPlayers: town.state.players.size,
+    uniquePlayers: new Set(ids).size,
   };
   await field.disconnect().catch(() => {});
   await town.disconnect().catch(() => {});
@@ -387,6 +413,7 @@ test("ประตูเมืองเปิดแล้ว (เมือง v6
           );
           assert.ok(r.transfers >= 60, `10 คนย้ายห้องต่อเนื่องจริง (${r.transfers} ครั้งใน 30 วินาที)`);
           assert.equal(r.fieldPlayers + r.townPlayers, 110, "ไม่มีใครหายระหว่างย้ายห้อง");
+          assert.equal(r.uniquePlayers, 110, "ทุกคนอยู่ห้องเดียว ไม่ซ้ำ ไม่หาย");
         } else {
           assert.equal(r.transfers, 0);
           assert.deepEqual([r.fieldPlayers, r.townPlayers], [60, 50]);
