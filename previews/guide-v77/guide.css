@@ -6,82 +6,173 @@
     transform: none;
   }
 }
+
+/* Share the V71 parchment between two separate hit targets. Keep the original
+   title rule fixed at 37px by stretching only the area below it. */
+#trackerHost:has(> #guide:not([hidden])) {
+  border-image: url('/quest-art/tracker.png') 86 44 42 fill / 43px 22px 21px;
+  filter: drop-shadow(0 4px 6px #1e120a77);
+  padding-bottom: 9px;
+}
+#trackerHost:has(> #guide:not([hidden])) .q73-tracker {
+  height: 68px;
+  padding-bottom: 1px;
+  filter: none;
+}
+#trackerHost:has(> #guide:not([hidden])) .q73-tracker > canvas {
+  visibility: hidden;
+}
+#trackerHost .q73-tracker:focus-visible {
+  outline: 2px solid #1a5841;
+  outline-offset: -8px;
+  border-radius: 15px;
+}
+#trackerHost .q73-tracker:hover #q73-title {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: #ae8040;
+}
+
+/* The entire destination row is one button, with its action on the right. */
 #guide {
+  --action: 107px;
+  --key: 24px;
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 9px;
-  margin-top: -5px;
-  max-width: 100%;
-  min-height: 43px;
-  padding: 4px 11px 4px 8px;
-  border: 1px solid #f1c679;
-  border-radius: 14px 5px;
-  color: #fff0c7;
-  background: linear-gradient(180deg, #2d5040f7, #112e28f7);
-  box-shadow:
-    0 0 0 2px #432b19,
-    0 3px 6px #331e1599,
-    inset 0 0 0 2px #183429;
+  gap: 5px;
+  width: calc(100% - 24px);
+  min-height: 44px;
+  margin-inline: 12px;
+  padding: 3px 7px 3px 1px;
+  white-space: nowrap;
+  color: #204436;
   font-size: 14px;
+  text-align: left;
+  line-height: 1.5;
+  border-radius: 8px;
+  filter: none;
 }
 #guide img {
-  width: 25px;
+  width: 23px;
   height: auto;
+  flex: none;
 }
 #guide span {
-  white-space: nowrap;
+  flex: 1;
+  font-weight: 500;
+}
+#guide::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 3px 1px 3px auto;
+  width: var(--action);
+  border-radius: 12px 5px;
+  background: linear-gradient(#407554, #21513d 53%, #14382f) padding-box,
+    linear-gradient(150deg, #ffdf88 8%, #b38339 35%, #ffe8a2 70%, #a05f1c) border-box;
+  border: 2px solid transparent;
+  box-shadow: 0 0 0 1.5px #51311b, inset 0 0 0 1px #153a27,
+    inset 0 2px 1px #b7d9a165, 0 2px 2px #7147185e;
 }
 #guide b {
+  width: calc(var(--action) - var(--key) - 12px);
+  color: #fff1c7;
+  text-align: center;
   font: inherit;
-  color: #ffcf77;
-  border-left: 1px solid #e1c28685;
-  padding-left: 9px;
+  font-size: 15px;
+  text-shadow: 0 1px #092e23;
 }
-#guide[aria-pressed='false'] {
-  background: linear-gradient(#453d30, #2d251b);
+#guide kbd {
+  display: grid;
+  place-items: center;
+  width: var(--key);
+  height: var(--key);
+  padding: 0;
+  background: url('/quest-art/key-e.png') center / contain no-repeat;
+  color: #392616;
+  box-shadow: none;
 }
-#guide[aria-pressed='false'] img {
-  filter: saturate(0.4);
+#guide[aria-pressed='true']::before {
+  background: linear-gradient(#fff6cb, #f5cc73 60%, #df9c3c) padding-box,
+    linear-gradient(#ac722f, #885224) border-box;
+  box-shadow: 0 0 0 1px #4c3019, inset 0 0 0 1px #fff1b6;
+}
+#guide[aria-pressed='true'] b {
+  color: #402c16;
+  text-shadow: none;
+}
+#guide:hover::before {
+  filter: brightness(1.1);
+}
+#guide:active::before,
+#guide:active b,
+#guide:active kbd {
+  transform: translateY(1px);
 }
 #guide:focus-visible {
-  outline: 3px solid #ffefc5;
-  outline-offset: 4px;
+  outline: 2px solid #1a5841;
+  outline-offset: 1px;
 }
 @media (max-width: 1050px), (max-height: 660px) {
   #guide {
-    gap: 6px;
+    --action: 85px;
+    --key: 0px;
+    padding-inline: 0 2px;
     font-size: 13px;
   }
   #guide kbd {
     display: none;
   }
+  #guide b {
+    width: var(--action);
+    font-size: 14px;
+  }
 }
 @media (max-width: 700px), (max-height: 540px) {
   #guide {
+    --action: 78px;
     font-size: 12px;
-    min-height: 38px;
-    margin-top: 0;
+    gap: 3px;
   }
   #guide img {
     width: 20px;
   }
   #guide b {
-    padding-left: 6px;
+    font-size: 13px;
   }
 }
-@media (max-height: 540px) {
-  #guide {
-    max-width: 150px;
-    padding: 2px 7px;
+/* Preserve the quest and its action on short touch displays. */
+@media (max-width: 600px) and (max-height: 540px) {
+  #trackerHost {
+    display: block;
+    width: min(218px, 48vw);
+    top: auto;
+    bottom: var(--bottom);
+  }
+  #use {
+    left: auto;
+    right: var(--pad);
+    transform: none;
+  }
+}
+@media (max-width: 450px) and (max-height: 540px) {
+  #trackerHost {
+    width: min(180px, 45vw);
   }
   #guide span {
     display: none;
   }
-}
-@media (max-width: 360px) and (max-height: 680px) {
   #guide {
-    margin-top: 0;
-    gap: 4px;
+    justify-content: space-between;
+  }
+  #use {
+    max-width: calc(55vw - 28px);
+    padding-inline: 7px;
+    gap: 5px;
+    font-size: 12px;
+    white-space: normal;
+    text-wrap: balance;
   }
 }

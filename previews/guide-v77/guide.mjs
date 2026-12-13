@@ -20,26 +20,39 @@ export async function makeGuide(redraw) {
     icon('pin'),
   ]);
   const button = document.getElementById('guide');
-  let enabled = true,
+  let enabled = false,
     active = false,
     arrived = false,
     goal,
     scene,
+    currentPlayer,
     path = [],
     chain = [],
     oldKey;
+  button.setAttribute('aria-pressed', 'false');
   function reset() {
-    enabled = true;
+    enabled = active = false;
     oldKey = null;
+    path = [];
+    chain = [];
+    button.setAttribute('aria-pressed', 'false');
     redraw();
   }
+  function available() {
+    const { mode, quest } = document.body.dataset;
+    return mode === 'walk' && quest !== 'done' && !document.getElementById('hud').hidden;
+  }
   function toggle() {
-    if (button.hidden || document.body.dataset.mode !== 'walk') return;
+    if (!available()) return;
     enabled = !enabled;
+    button.setAttribute('aria-pressed', String(enabled));
+    // G can follow closing the map and precede reopening it within one animation frame.
+    if (scene) update(scene, currentPlayer, true, false);
     redraw();
   }
   button.onclick = toggle;
   function update(next, player, walk, done) {
+    currentPlayer = player;
     if (scene !== next) {
       scene = next;
       goal = scene.town ? scene.markers.find((m) => m.id === 'guild-clerk') : scene.gate;
@@ -68,20 +81,19 @@ export async function makeGuide(redraw) {
         : scene.town
           ? 'พบเจ้าหน้าที่กิลด์'
           : 'ไปประตูเมือง';
-    const state = enabled ? 'ซ่อนทาง' : 'นำทาง';
+    const state = enabled ? 'ปิดนำทาง' : 'นำทาง';
     const title = state + ' · ' + label;
     if (button.title !== title) {
       button.title = title;
       button.querySelector('span').textContent = label;
       button.querySelector('b').textContent = state;
       button.setAttribute('aria-label', title);
-      button.setAttribute('aria-pressed', String(enabled));
       button.dataset.arrived = String(arrived);
     }
   }
   function ground(c) {
     if (!active || arrived || !path.length) return;
-    paintGuide(c, 0, { path, goal, arrow, short: scene.camera.w < 600 || scene.camera.h < 540 }, true);
+    paintGuide(c, 0, { path, goal, arrow, short: innerWidth < 600 || innerHeight < 540 }, true);
   }
   function drawMap(ctx, w, h, mini) {
     if (active && !arrived)
@@ -93,6 +105,8 @@ export async function makeGuide(redraw) {
       );
   }
   function labels(points) {
+    // Opening the map can precede the first walk frame after closing a dialog.
+    if (scene && available()) update(scene, currentPlayer, true, false);
     if (!active || !scene.town) return points;
     return points.map((p) => (p.id === 'guild' ? { ...p, x: goal.x, y: goal.y, name: goal.label } : p));
   }

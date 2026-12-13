@@ -7,7 +7,7 @@ import { bake } from './bake.mjs';
 const base = fileURLToPath(new URL('.', import.meta.url));
 bake();
 types['.bin'] = 'application/octet-stream';
-for (const name of ['guide.mjs', 'trail.mjs', 'paint-guide.mjs', 'guide.css'])
+for (const name of ['guide.mjs', 'view.mjs', 'trail.mjs', 'paint-guide.mjs', 'guide.css'])
   entries.set('/' + name, base + name);
 for (const file of ['arrow.png', 'pin.png'])
   entries.set('/guide/' + file, base + '../../art/final/guide-v77/' + file);
@@ -30,42 +30,69 @@ extend('/index.html', '', [
   ['กำลังเปิดหมู่บ้านนักผจญภัย', 'กำลังเปิดทุ่งใบอ่อน'],
   [
     '<div id="trackerHost"></div>',
-    '<div id="trackerHost"></div><button id="guide" hidden type="button" aria-pressed="true" aria-keyshortcuts="G"><img src="/guide/pin.png" alt=""><span></span><b></b><kbd>G</kbd></button>',
+    '<div id="trackerHost"><button id="guide" hidden type="button" aria-pressed="false" aria-keyshortcuts="G"><img src="/guide/pin.png" alt=""><span></span><b></b><kbd>G</kbd></button></div>',
   ],
 ]);
 entries.set('/', entries.get('/index.html'));
-extend('/scene.mjs', '', [
+// Adapt the accepted renderer for this preview only. No gameplay units or anchors change.
+extend('/draw.mjs', "import { snap, slimeScale } from './view.mjs';\n", [
+  ['c.translate(Math.round(x), Math.round(y))', 'c.translate(snap(x), snap(y))'],
+  ['c.scale(x < player.x ? -1 : 1, 1);', 'c.scale(x < player.x ? -slimeScale : slimeScale, slimeScale);'],
+]);
+extend('/scene.mjs', "import { zoom, snap } from './view.mjs';\n", [
+  ['function look(x, y, w, h) {', 'function look(x, y, w, h) {\n    w /= zoom;\n    h /= zoom;'],
+  ['Math.round(x - w / 2)', 'snap(x - w / 2)'],
+  ['Math.round(y - h / 2)', 'snap(y - h / 2)'],
+  ['c.translate(-camera.x, -camera.y);', 'c.scale(zoom, zoom);\n    c.translate(-camera.x, -camera.y);'],
   ['function draw(t, calm) {', 'function draw(t, calm, paintTrail) {'],
   ['const people = [{ y: player.y', 'paintTrail(c);\n    const people = [{ y: player.y'],
 ]);
-extend('/main.mjs', "import { makeGuide } from './guide.mjs'\nlet guide\n", [
-  ["? 'ไปทุ่งใบอ่อน'", "? 'กลับทุ่งใบอ่อน'"],
+extend(
+  '/main.mjs',
+  "import { makeGuide } from './guide.mjs';\nimport { zoom } from './view.mjs';\nlet guide;\n",
   [
-    'const pending = scene.draw(clock, reduced.matches);',
-    "guide.update(scene,player,walking() && !hidden,body.dataset.quest==='done');\n  const pending = scene.draw(clock, reduced.matches,guide.ground);",
-  ],
-  ['ctx.drawImage(pin, player.x', 'guide.mini(ctx,w,h);\n  ctx.drawImage(pin, player.x'],
-  ['points: scene.labels });', 'points: guide.labels(scene.labels) });\n  guide.map();'],
-  [
-    "if (e.code === 'KeyM') mapOpen();",
-    "if (e.code === 'KeyG') guide.toggle();\n    if (e.code === 'KeyM') mapOpen();",
-  ],
-  [
-    '    updateScene(cacheTown);\n    visit(0);',
-    '    guide.reset();\n    updateScene(startScene);\n    visit(1);',
-  ],
-  [
-    '  updateScene(cacheTown);\n  const [conversation]',
-    `  const [startScene,guideUI]=await Promise.all([getScene(meadow),makeGuide(()=>{lastView='';repaint()})]);
+    [
+      'const { x, y, w, h } = scene.camera;',
+      'const { x, y } = scene.camera, { width: w, height: h } = world;',
+    ],
+    ['atX = m.x - x,', 'atX = (m.x - x) * zoom,'],
+    ['atY = m.y - y - m.offsetY;', 'atY = (m.y - y - m.offsetY) * zoom;'],
+    ['e.clientX + scene.camera.x', 'e.clientX / zoom + scene.camera.x'],
+    ['e.clientY + scene.camera.y', 'e.clientY / zoom + scene.camera.y'],
+    ['clamp(414 - world.height / 2, 0, 68)', 'clamp(414 - world.height / 2, 0, 68) / zoom'],
+    [
+      'clamp(player.y - 56 - world.height / 2, 0, world.height / 2 - 175)',
+      'clamp(player.y * zoom - 56 - world.height / 2, 0, world.height / 2 - 175) / zoom',
+    ],
+    ['Math.max(0, 237 - world.height / 2)', 'Math.max(0, 237 - world.height / 2) / zoom'],
+    ["? 'ไปทุ่งใบอ่อน'", "? 'กลับทุ่งใบอ่อน'"],
+    [
+      'const pending = scene.draw(clock, reduced.matches);',
+      "guide.update(scene,player,walking() && !hidden,body.dataset.quest==='done');\n  const pending = scene.draw(clock, reduced.matches,guide.ground);",
+    ],
+    ['ctx.drawImage(pin, player.x', 'guide.mini(ctx,w,h);\n  ctx.drawImage(pin, player.x'],
+    ['points: scene.labels });', 'points: guide.labels(scene.labels) });\n  guide.map();'],
+    [
+      "if (e.code === 'KeyM') mapOpen();",
+      "if (e.code === 'KeyG') guide.toggle();\n    if (e.code === 'KeyM') mapOpen();",
+    ],
+    [
+      '    updateScene(cacheTown);\n    visit(0);',
+      '    guide.reset();\n    updateScene(startScene);\n    visit(1);',
+    ],
+    [
+      '  updateScene(cacheTown);\n  const [conversation]',
+      `  $('trackerHost').append($('guide'));\n  const [startScene,guideUI]=await Promise.all([getScene(meadow),makeGuide(()=>{lastView='';repaint()})]);
   guide=guideUI;
   updateScene(startScene);
   place(scene.map.spawn.x,scene.map.spawn.y)
   const [conversation]`,
+    ],
+    ['initPanel({ ...scene, redraw: repaint })', 'initPanel({ ...cacheTown, redraw: repaint })'],
+    ['function bind() {', 'function bind(startScene) {'],
+    ['  bind();', '  bind(startScene);'],
   ],
-  ['initPanel({ ...scene, redraw: repaint })', 'initPanel({ ...cacheTown, redraw: repaint })'],
-  ['function bind() {', 'function bind(startScene) {'],
-  ['  bind();', '  bind(startScene);'],
-]);
+);
 export { start };
 if (process.argv[1] === fileURLToPath(import.meta.url))
   start(5277).on('listening', () => console.log('http://127.0.0.1:5277/'));
