@@ -1,0 +1,410 @@
+// คลิกขวาที่พื้นแล้วเดินไปเอง · เจ้าของไฟล์: ลูกทีม ง (ควบคุม) เพิ่ม 13 ธันวาคม 2026
+//
+// หาทางด้วย A* ตัวเดียวกับสคริปต์ทดสอบ (logic/route.ts กติกาชนเดียวกับเซิร์ฟเวอร์) แล้วบอกทิศ 8 ทิศทีละเฟรม
+// ฉากส่งทิศนี้เป็น InputMessage ธรรมดาเหมือนกดปุ่ม WASD ค้าง เซิร์ฟเวอร์ไม่รู้ว่าเป็นการคลิก กติกาไม่เปลี่ยน
+// หยุดเมื่อ: ถึงที่หมาย · เดินไม่ไปไหน (ติด) · หาทางไม่ได้ · ฉากสั่งหยุด (กด WASD ย้ายแมพ เปิดบทพูด พุ่ง ล้ม)
+import { moveBody, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
+import type { Vec2 } from "./input.ts";
+import { RouteFollower, RouteGrid, eightWay, findRoute, routeLength, type RoutePoint } from "./route.ts";
+
+/** เหตุที่หยุดเดินตามคลิก (ใช้ทดสอบและดูย้อนหลัง) */
+export type ClickMoveStop =
+  | "arrived"
+  | "blocked"
+  | "no-route"
+  | "keys"
+  | "map"
+  | "dialog"
+  | "dash"
+  | "down"
+  | "transfer"
+  | "replaced"
+  | "disconnected";
+
+export interface ClickMoveOptions {
+  /** รัศมีตัว (PLAYER.bodyRadius) */
+  radius: number;
+  /** ขนาดช่องตารางหาทาง (เท่าสคริปต์ทดสอบ) */
+  cell?: number;
+  /** ระยะเผื่อจากขอบของกีดขวาง */
+  margin?: number;
+  /** ถึงจุดเลี้ยวเมื่อห่างไม่เกินนี้ */
+  turnReach?: number;
+  /** ถึงจุดสุดท้ายเมื่อห่างไม่เกินนี้ */
+  arriveWithin?: number;
+  /** ไม่ขยับเกิน progressPx นานเท่านี้ = ติด หยุดเดิน */
+  stuckMs?: number;
+  progressPx?: number;
+  /** เป้าที่ขยับได้ (มอน): ถามตำแหน่งใหม่ทุกเท่านี้ ขยับเกิน retargetPx แล้วหาทางใหม่ */
+  retargetMs?: number;
+  retargetPx?: number;
+  /** ตำแหน่งที่เซิร์ฟเวอร์ยืนยันห่างตัวที่ทายไว้ไม่เกินนี้จึงใช้ตรวจทิศ (เกินนี้ = เพิ่งต่อใหม่/หน่วงมาก ไม่ใช้) */
+  confirmedWithin?: number;
+}
+
+/** สิ่งที่คลิก */
+export interface ClickMoveTarget {
+  x: number;
+  y: number;
+  /** เดินไปหาสิ่งนี้ (มอน/NPC): หยุดเมื่อห่างไม่เกินนี้ ไม่ใส่ = เดินไปถึงจุดที่คลิก */
+  stopWithin?: number;
+  /** ตำแหน่งล่าสุดของเป้าที่ขยับได้ · คืน undefined = เป้าหายไปแล้ว เดินต่อไปจุดล่าสุด */
+  follow?: () => RoutePoint | undefined;
+  /** ชนิดของสิ่งที่คลิก (บันทึกไว้ดูเท่านั้น) */
+  kind?: "ground" | "monster" | "npc";
+  id?: string;
+}
+
+/** บันทึกการเดินตามคลิกแต่ละครั้ง (สคริปต์ทดสอบอ่าน) */
+export interface ClickMoveRecord {
+  at: number;
+  kind: "ground" | "monster" | "npc";
+  id?: string;
+  from: RoutePoint;
+  clicked: RoutePoint;
+  route?: RoutePoint[];
+  routePx?: number;
+  planMs: number;
+  stop?: ClickMoveStop;
+  stoppedAt?: number;
+  stopPos?: RoutePoint;
+}
+
+/**
+ * คลิกขวาที่มอน/NPC: หยุดห่างเท่านี้ (มอน = ในระยะตีปกติ 165 · NPC = ในระยะคุย TALK_RANGE ลบส่วนนี้)
+ * เผื่อลึกเข้าไป: ตอนหยุด ตัวที่เซิร์ฟเวอร์ยืนยันมักขาดจากตัวที่ทายไว้ 10–30 px แล้วตัวเราค่อย ๆ ถอยไปตรงนั้น
+ * (ทดสอบในเมือง: หยุดที่ 110 แล้วจบที่ 132 เกินระยะคุยฝั่งเกม 128)
+ */
+export const CLICK_STOP = {
+  monster: 90,
+  npcInsideTalkRange: 60,
+  /** คลิกห่างตัวมอน (จุดกลางตัวหรือสูงขึ้นไปครึ่งตัว) ไม่เกินนี้นับว่าคลิกที่มอน */
+  monsterPickPx: 40,
+} as const;
+
+const ZERO: Vec2 = { x: 0, y: 0 };
+/** ก้าวที่ลองว่าเดินได้จริง: ราวหนึ่งเฟรม และหนึ่งจังหวะเซิร์ฟเวอร์ (220 px/s × 50 ms) */
+const PROBE_STEPS = [4, 11] as const;
+/** ถือทิศเดิมจนเป้าห่างจากทิศนั้นเกินครึ่งช่องทิศ (22.5°) อีก 12° */
+const HOLD_ANGLE = ((22.5 + 12) * Math.PI) / 180;
+
+export class ClickMover {
+  private readonly opts: Required<ClickMoveOptions>;
+  private readonly grids = new WeakMap<CollisionWorld, RouteGrid>();
+  private readonly areas = new WeakMap<RouteGrid, Int32Array>();
+  private world: CollisionWorld | undefined;
+  private follower: RouteFollower | undefined;
+  private target: ClickMoveTarget | undefined;
+  /** ที่หมายตอนนี้ (เป้าที่ขยับได้ = ตำแหน่งล่าสุดของเป้า) */
+  private goal: RoutePoint | undefined;
+  private progressFrom: RoutePoint | undefined;
+  private progressAt = 0;
+  private retargetAt = 0;
+  /** ทิศที่ตั้งใจเดินเฟรมก่อน (ก่อนเลี่ยงขอบ) ไว้ถือทิศเดิมเมื่อเป้าอยู่แถวเส้นแบ่งทิศ */
+  private heading: Vec2 | undefined;
+  private current: ClickMoveRecord | undefined;
+  /** การเดินตามคลิกล่าสุด (เก่าสุดถูกลบ) */
+  readonly log: ClickMoveRecord[] = [];
+
+  constructor(opts: ClickMoveOptions) {
+    this.opts = {
+      cell: 16,
+      margin: 4,
+      turnReach: 12,
+      arriveWithin: 8,
+      stuckMs: 600,
+      progressPx: 3,
+      retargetMs: 300,
+      retargetPx: 40,
+      confirmedWithin: 64,
+      ...opts,
+    };
+  }
+
+  /** โลกชนของแมพปัจจุบัน · เปลี่ยนแมพแล้วหยุดเดิน (ตารางหาทางสร้างครั้งแรกที่คลิกในแมพนั้น) */
+  setWorld(world: CollisionWorld): void {
+    if (world === this.world) return;
+    this.cancel("map", undefined, 0);
+    this.world = world;
+  }
+
+  get active(): boolean {
+    return this.follower !== undefined;
+  }
+
+  /** ทางที่กำลังเดิน (จุดเลี้ยว) */
+  get route(): readonly RoutePoint[] | undefined {
+    return this.follower?.points;
+  }
+
+  /** เหตุที่หยุดครั้งล่าสุด */
+  get lastStop(): ClickMoveStop | undefined {
+    return this.log[this.log.length - 1]?.stop;
+  }
+
+  /** ตารางหาทางของแมพนี้ (สร้างครั้งเดียวต่อแมพ) */
+  grid(): RouteGrid | undefined {
+    const world = this.world;
+    if (!world) return undefined;
+    let g = this.grids.get(world);
+    if (!g) {
+      g = new RouteGrid(world, { radius: this.opts.radius, cell: this.opts.cell, margin: this.opts.margin });
+      this.grids.set(world, g);
+    }
+    return g;
+  }
+
+  /**
+   * ป้ายพื้นที่ของแต่ละช่อง: ช่องว่างที่ป้ายเท่ากันเดินถึงกันได้ · -1 = ช่องติดของ (คำนวณครั้งเดียวต่อแมพ)
+   * A* เดินเฉียงได้เฉพาะเมื่อสองช่องข้างว่าง จึงนับแค่ช่องติดกัน 4 ทิศก็ได้ผลเดียวกัน
+   */
+  private areasOf(grid: RouteGrid): Int32Array {
+    let areas = this.areas.get(grid);
+    if (areas) return areas;
+    const { cols, rows } = grid;
+    areas = new Int32Array(cols * rows).fill(-1);
+    const queue = new Int32Array(cols * rows);
+    let label = 0;
+    for (let i = 0; i < areas.length; i++) {
+      if (areas[i] !== -1 || !grid.isFree(i)) continue;
+      let head = 0;
+      let tail = 0;
+      queue[tail++] = i;
+      areas[i] = label;
+      while (head < tail) {
+        const cur = queue[head++]!;
+        const c = cur % cols;
+        const r = (cur - c) / cols;
+        const visit = (n: number) => {
+          if (areas![n] === -1 && grid.isFree(n)) {
+            areas![n] = label;
+            queue[tail++] = n;
+          }
+        };
+        if (c > 0) visit(cur - 1);
+        if (c < cols - 1) visit(cur + 1);
+        if (r > 0) visit(cur - cols);
+        if (r < rows - 1) visit(cur + cols);
+      }
+      label++;
+    }
+    this.areas.set(grid, areas);
+    return areas;
+  }
+
+  /**
+   * จุดที่จะเดินไปจริงเมื่อคลิกที่ p: ช่องว่างที่ใกล้ p ที่สุดที่เดินจาก from ไปถึงได้
+   * (คลิกในน้ำ/ต้นไม้/ที่ปิดล้อม = ไปจุดที่ใกล้ที่สุดที่ไปได้) · ไม่มีในระยะ maxRings ช่องคืน undefined
+   * ไม่ให้ A* ค้นทั้งแมพเพื่อจะรู้ว่าไปไม่ถึง (ทุ่งทั้งแมพราว 60 ms ต่อคลิก)
+   */
+  reachableNear(from: RoutePoint, p: RoutePoint, maxRings = 24): RoutePoint | undefined {
+    const grid = this.grid();
+    if (!grid) return undefined;
+    const startCell = grid.nearestFree(from);
+    if (startCell < 0) return undefined;
+    const areas = this.areasOf(grid);
+    const want = areas[startCell]!;
+    const center = grid.cellOf(p);
+    if (areas[center] === want) return grid.centerOf(center);
+    const cc = center % grid.cols;
+    const cr = (center - cc) / grid.cols;
+    // ค้นเป็นวงสี่เหลี่ยมออกไป · เจอแล้วค้นต่ออีกจนวงถัดไปไม่มีทางใกล้กว่า (มุมวงไกลกว่ากลางขอบวง)
+    let best = -1;
+    let bestD = Infinity;
+    for (let ring = 1; ring <= maxRings; ring++) {
+      if ((ring - 1) * grid.cell > bestD) break;
+      for (let dr = -ring; dr <= ring; dr++) {
+        for (let dc = -ring; dc <= ring; dc++) {
+          if (Math.max(Math.abs(dr), Math.abs(dc)) !== ring) continue;
+          const c = cc + dc;
+          const r = cr + dr;
+          if (c < 0 || r < 0 || c >= grid.cols || r >= grid.rows) continue;
+          const i = r * grid.cols + c;
+          if (areas[i] !== want) continue;
+          const q = grid.centerOf(i);
+          const d = Math.hypot(q.x - p.x, q.y - p.y);
+          if (d < bestD) {
+            bestD = d;
+            best = i;
+          }
+        }
+      }
+    }
+    return best >= 0 ? grid.centerOf(best) : undefined;
+  }
+
+  /** ทางจาก from ไปจุดที่ไปได้ใกล้ p ที่สุด */
+  private plan(from: RoutePoint, p: RoutePoint): RoutePoint[] | undefined {
+    const grid = this.grid();
+    const reachable = this.reachableNear(from, p);
+    return grid && reachable ? findRoute(grid, from, reachable) : undefined;
+  }
+
+  /** เริ่มเดินจาก from ไปสิ่งที่คลิก · หาทางไม่ได้คืน false (ไม่เดิน) · กำลังเดินอยู่ = เปลี่ยนที่หมาย */
+  start(from: RoutePoint, target: ClickMoveTarget, now: number): boolean {
+    if (this.active) this.cancel("replaced", from, now);
+    const t0 = performance.now();
+    const goal = { x: target.x, y: target.y };
+    const route = this.plan(from, goal);
+    const record: ClickMoveRecord = {
+      at: now,
+      kind: target.kind ?? "ground",
+      from: { x: from.x, y: from.y },
+      clicked: goal,
+      planMs: Math.round((performance.now() - t0) * 10) / 10,
+      ...(target.id ? { id: target.id } : {}),
+    };
+    this.push(record);
+    if (!route) {
+      record.stop = "no-route";
+      record.stoppedAt = now;
+      record.stopPos = record.from;
+      return false;
+    }
+    record.route = route.map((p) => ({ x: p.x, y: p.y }));
+    record.routePx = Math.round(routeLength(route));
+    this.current = record;
+    this.follower = new RouteFollower(route, this.opts.turnReach);
+    this.heading = undefined;
+    this.target = target;
+    this.goal = goal;
+    this.progressFrom = { x: from.x, y: from.y };
+    this.progressAt = now;
+    this.retargetAt = now + this.opts.retargetMs;
+    return true;
+  }
+
+  /**
+   * ทิศที่ควรกดเฟรมนี้จากตำแหน่งตัวเราที่เห็นบนจอ (ตำแหน่งที่ทายไว้)
+   * confirmed = ตำแหน่งตัวเราที่เซิร์ฟเวอร์ยืนยันล่าสุด (ถ้ามี) ใช้ตรวจว่าทิศนี้ฝั่งเซิร์ฟเวอร์ก็เดินได้
+   * ไม่ได้เดินตามคลิกอยู่ หรือเพิ่งหยุด = ทิศ 0
+   */
+  steer(pos: RoutePoint, now: number, confirmed?: RoutePoint): Vec2 {
+    const f = this.follower;
+    const target = this.target;
+    if (!f || !target || !this.goal) return ZERO;
+
+    // เป้าที่ขยับได้: ตามตำแหน่งใหม่ หาทางใหม่เมื่อเป้าขยับไปไกล
+    if (target.follow && now >= this.retargetAt) {
+      this.retargetAt = now + this.opts.retargetMs;
+      const p = target.follow();
+      if (p && Math.hypot(p.x - this.goal.x, p.y - this.goal.y) > this.opts.retargetPx) {
+        const route = this.plan(pos, p);
+        if (route) {
+          this.follower = new RouteFollower(route, this.opts.turnReach);
+          this.goal = { x: p.x, y: p.y };
+          if (this.current) {
+            this.current.route = route.map((q) => ({ x: q.x, y: q.y }));
+            this.current.routePx = Math.round(routeLength(route));
+          }
+        }
+      }
+    }
+
+    const goal = this.goal;
+    if (target.stopWithin !== undefined && Math.hypot(goal.x - pos.x, goal.y - pos.y) <= target.stopWithin) {
+      this.cancel("arrived", pos, now);
+      return ZERO;
+    }
+    const route = this.follower!;
+    const last = route.points[route.points.length - 1]!;
+    if (route.done || Math.hypot(last.x - pos.x, last.y - pos.y) <= this.opts.arriveWithin) {
+      this.cancel("arrived", pos, now);
+      return ZERO;
+    }
+
+    // ติด: ไม่ขยับมานานเกิน stuckMs (ชนอะไรที่ทางไม่รู้ หรือเดินไม่ได้)
+    const from = this.progressFrom!;
+    if (Math.hypot(pos.x - from.x, pos.y - from.y) > this.opts.progressPx) {
+      this.progressFrom = { x: pos.x, y: pos.y };
+      this.progressAt = now;
+    } else if (now - this.progressAt > this.opts.stuckMs) {
+      this.cancel("blocked", pos, now);
+      return ZERO;
+    }
+
+    const aimedAt = route.target;
+    const raw = route.steer(pos);
+    if (raw.x === 0 && raw.y === 0) {
+      // ผ่านจุดสุดท้ายแล้วแต่ยังไม่ถึงระยะหยุด: เดินตรงเข้าหาจุดสุดท้ายระยะสั้น ๆ
+      const d = eightWay(last.x - pos.x, last.y - pos.y);
+      this.heading = undefined;
+      return this.passable(pos, { x: d.x, y: d.y }, last, confirmed);
+    }
+    const toward = route.target ?? last;
+    const dir = this.hold(pos, { x: raw.x, y: raw.y }, toward, toward === aimedAt);
+    this.heading = dir;
+    return this.passable(pos, dir, toward, confirmed);
+  }
+
+  /**
+   * ถือทิศเดิมไว้ถ้าเป้ายังห่างจากทิศเดิมไม่เกิน HOLD_ANGLE (ยังเป้าเดิม)
+   * ไม่ถือ: เป้าที่อยู่แถวเส้นแบ่งทิศทำให้ทิศสลับไปมาทุกเฟรม (เช่น ใต้/ตะวันออกเฉียงใต้)
+   * เซิร์ฟเวอร์อ่านทิศจังหวะละครั้ง (50 ms) เลยได้ทิศที่สลับนั้นไม่ครบ เดินเพี้ยนจากตัวที่ทายไว้จนชนมุมที่ตัวเราผ่านได้
+   */
+  private hold(pos: RoutePoint, dir: Vec2, toward: RoutePoint, sameTarget: boolean): Vec2 {
+    const had = this.heading;
+    if (!sameTarget || !had || (had.x === dir.x && had.y === dir.y)) return dir;
+    let diff = Math.abs(Math.atan2(toward.y - pos.y, toward.x - pos.x) - Math.atan2(had.y, had.x));
+    if (diff > Math.PI) diff = 2 * Math.PI - diff;
+    return diff <= HOLD_ANGLE ? had : dir;
+  }
+
+  /**
+   * ทิศ 8 ทางที่เดินไปได้จริงทั้งตัวที่ทายไว้และตัวที่เซิร์ฟเวอร์ยืนยัน
+   * ทิศตรง ๆ เข้าหาขอบของกีดขวางเดินไม่ไป (ไม่ไถล) เช่น ปลายราวสะพาน: ตัวที่ทายไว้เลี้ยวผ่านมุมได้แล้ว
+   * แต่เซิร์ฟเวอร์ (ช้ากว่าหนึ่งถึงสองจังหวะ) ได้ทิศใหม่ตอนยังชิดหน้าราว แล้วติดอยู่ตรงนั้น
+   * ทิศเดิมไปไม่ได้ฝั่งใดฝั่งหนึ่ง: ลองทิศข้าง ๆ (45° แล้ว 90°) ที่ทั้งสองฝั่งไปได้และยังเข้าใกล้จุดเลี้ยวถัดไป
+   * ลองทั้งก้าวสั้น (1 เฟรม) และก้าวยาวเท่าหนึ่งจังหวะเซิร์ฟเวอร์
+   */
+  private passable(pos: RoutePoint, dir: Vec2, toward: RoutePoint, confirmed?: RoutePoint): Vec2 {
+    const world = this.world;
+    if (!world || (dir.x === 0 && dir.y === 0)) return dir;
+    const r = this.opts.radius;
+    const moves = (from: RoutePoint, d: Vec2, needCloser: boolean) => {
+      const tx = toward.x - from.x;
+      const ty = toward.y - from.y;
+      const len = Math.hypot(d.x, d.y);
+      for (const step of PROBE_STEPS) {
+        const q = moveBody(world, from.x, from.y, (d.x / len) * step, (d.y / len) * step, r);
+        const mx = q.x - from.x;
+        const my = q.y - from.y;
+        if (Math.hypot(mx, my) < step * 0.4) return false;
+        if (needCloser && mx * tx + my * ty <= 0) return false;
+      }
+      return true;
+    };
+    // ตัวที่เซิร์ฟเวอร์ยืนยันอยู่ไกลเกิน (เพิ่งต่อใหม่ หรือหน่วงมาก) ไม่ใช้ตรวจ
+    const server = confirmed && Math.hypot(confirmed.x - pos.x, confirmed.y - pos.y) <= this.opts.confirmedWithin ? confirmed : undefined;
+    const ok = (d: Vec2, needCloser: boolean) => moves(pos, d, needCloser) && (!server || moves(server, d, needCloser));
+    if (ok(dir, false)) return dir;
+    const base = Math.atan2(dir.y, dir.x);
+    for (const k of [1, -1, 2, -2]) {
+      const a = base + (k * Math.PI) / 4;
+      const d = { x: Math.round(Math.cos(a)), y: Math.round(Math.sin(a)) };
+      if (ok(d, true)) return d;
+    }
+    return dir;
+  }
+
+  /** หยุดเดินตามคลิก (ไม่ได้เดินอยู่ไม่ทำอะไร) */
+  cancel(reason: ClickMoveStop, pos: RoutePoint | undefined, now: number): void {
+    if (!this.follower) return;
+    this.follower = undefined;
+    this.target = undefined;
+    this.goal = undefined;
+    this.progressFrom = undefined;
+    const rec = this.current;
+    this.current = undefined;
+    if (rec && rec.stop === undefined) {
+      rec.stop = reason;
+      rec.stoppedAt = now;
+      if (pos) rec.stopPos = { x: pos.x, y: pos.y };
+    }
+  }
+
+  private push(rec: ClickMoveRecord): void {
+    this.log.push(rec);
+    if (this.log.length > 30) this.log.shift();
+  }
+}

@@ -26,12 +26,15 @@ import {
   type TransferEvent,
 } from "@upclass/shared";
 import { NPC_BY_ID, TALK_RANGE, type NpcDef } from "@upclass/shared/data/npcs.ts";
+import { DASH } from "@upclass/shared/data/dash.ts";
 import { getMove, type MoveDef } from "@upclass/shared/data/moves.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { GAME_RULES, TUNING } from "../config/tuning.ts";
 import { mapArt } from "../art/hud/assets.ts";
 import { FpsBox } from "../debug/fps-box.ts";
 import { ActionGate, type ActionPlan } from "../logic/action-gate.ts";
+import { CLICK_STOP, ClickMover, type ClickMoveTarget } from "../logic/click-move.ts";
+import { DashControl, dashDirection, type DashBlock } from "../logic/dash.ts";
 import { debugFlags } from "../logic/debug-flags.ts";
 import { hitKey, rewardKey, SeenOnce } from "../logic/dedupe.ts";
 import { FrameStats } from "../logic/frame-stats.ts";
@@ -74,7 +77,7 @@ export interface FieldSceneDeps {
   preloadRenderer?: (scene: Phaser.Scene) => void;
 }
 
-type KeyName = "W" | "A" | "S" | "D" | "Q" | "F" | "E" | "M" | "ESC" | "F8" | "F9";
+type KeyName = "W" | "A" | "S" | "D" | "Q" | "F" | "E" | "M" | "ESC" | "F8" | "F9" | "SHIFT";
 
 interface Remote<S> {
   sprite: S;
@@ -133,7 +136,7 @@ export interface HitLogEntry {
   hpAfter: number;
   killed: boolean;
   shown: boolean;
-  /** ท่ามอนโดนตอนช่วงหลบของ Dash (HitEvent.dodged) */
+  /** โดนตอนพุ่ง (ช่วงหลบ HitEvent.dodged): ไม่หักเลือด ไม่มีท่าเจ็บหรือเลข 0 · ตัววาดโลกลอยคำว่า "หลบ" แทน */
   dodged?: boolean;
 }
 
@@ -156,6 +159,17 @@ export class FieldScene extends Phaser.Scene {
   private readonly moves = new InputSender();
   /** ปุ่มเดินที่ค้างมาจากก่อนย้ายแมพ ไม่นับจนกว่าจะปล่อย (13 ธ.ค.) */
   private readonly heldBlock = new HeldKeyBlock();
+  // ---------- คลิกขวาเดิน และพุ่ง (ลูกทีม ง 13 ธ.ค.) ตรรกะอยู่ใน logic/click-move.ts และ logic/dash.ts ----------
+  private readonly clickMove = new ClickMover({ radius: GAME_RULES.bodyRadius });
+  private readonly dash = new DashControl({ distance: DASH.distance, durationMs: DASH.durationMs, cooldownMs: DASH.cooldownMs });
+  /** คลิกขวาที่ยังไม่ได้ใช้ (จุดในโลกตอนคลิก) */
+  private rightClick: Vec2 | undefined;
+  /** ห้องนี้รองรับการพุ่ง (สถานะตัวเรามี dashReadyAt) · ไม่รองรับแล้วส่ง "dash" ไป ห้องจะตัดการเชื่อมต่อ */
+  private dashSupported = false;
+  private dashHudReadyAt = Number.NaN;
+  private dialogWasOpen = false;
+  /** ทดสอบ: การกด Shift แต่ละครั้ง (ส่งหรือไม่ เพราะอะไร) */
+  readonly dashLog: Array<{ at: number; sent: boolean; block?: DashBlock; seq?: number; dir?: Vec2; from?: Vec2; rejected?: string }> = [];
   private readonly predictor = new LocalPredictor({
     speed: GAME_RULES.walkSpeed,
     bounds: { width: FIRST_MAP.width, height: FIRST_MAP.height },
@@ -294,11 +308,12 @@ export class FieldScene extends Phaser.Scene {
     this.followProxy = this.add.zone(FIRST_MAP.width / 2, FIRST_MAP.height / 2, 1, 1);
     cam.startFollow(this.followProxy, false, 0.25, 0.25);
 
-    this.keys = this.input.keyboard!.addKeys("W,A,S,D,Q,F,E,M,ESC,F8,F9") as Record<KeyName, Phaser.Input.Keyboard.Key>;
+    this.keys = this.input.keyboard!.addKeys("W,A,S,D,Q,F,E,M,ESC,F8,F9,SHIFT") as Record<KeyName, Phaser.Input.Keyboard.Key>;
     this.input.mouse?.disableContextMenu();
     // จำการคลิกไว้จากเหตุการณ์ ไม่ใช่แค่ดูปุ่มตอนวาดเฟรม: คลิกเร็ว ๆ ที่กดและปล่อยระหว่างสองเฟรมจะได้ไม่หาย
     this.input.on(Phaser.Input.Events.POINTER_DOWN, (p: Phaser.Input.Pointer) => {
       if (p.leftButtonDown()) this.basicQueuedAt = performance.now();
+      if (p.rightButtonDown()) this.queueRightClick(p);
     });
 
     this.onStatus(this.link.status);
@@ -390,6 +405,7 @@ export class FieldScene extends Phaser.Scene {
     this.mapId = mapId;
     const collision = collisionFor(mapId, FIRST_MAP);
     this.predictor.setWorld(collision, GAME_RULES.bodyRadius);
+    this.clickMove.setWorld(collision);
     const layout = layoutFor(mapId);
     // พื้นตามขนาดแมพนี้ (เมือง 1920×1080 · ทุ่ง 7680×4320)
     this.world.createGround(collision.width, collision.height);
@@ -497,25 +513,29 @@ export class FieldScene extends Phaser.Scene {
     // ย้ายแมพอยู่ (ได้ตั๋วแล้วยังไม่ถึง): ไม่ส่งคำสั่งเดิน · ถึงแล้วปุ่มที่ค้างมาไม่นับจนกว่าจะปล่อย
     const usable = this.heldBlock.filter(this.rawMoveKeys());
     const canMove = connected && this.transferTo === undefined;
-    const dir = canMove ? inputVector(usable) : { x: 0, y: 0 };
+    const pose = this.poseOf(sid, mine);
+    this.selfPose = pose;
+    this.observeDash(mine, now);
+    // ปุ่ม WASD ชนะเสมอ ไม่กดปุ่มใช้ทางที่คลิกขวาไว้ (ลูกทีม ง) · ย้ายแมพอยู่/หลุด หยุดเดินตามคลิก
+    if (!canMove) this.clickMove.cancel(this.transferTo !== undefined ? "transfer" : "disconnected", this.selfPos(), now);
+    const dir = canMove ? this.controlDir(inputVector(usable), now, pose, mine) : { x: 0, y: 0 };
     if (canMove) {
       const msg = this.moves.next(dir);
       if (msg) this.link.sendInput(msg);
     }
     // กติกาเดียวกับเซิร์ฟเวอร์: ล้มอยู่หรือกำลังลุกไม่เดินและไม่ตี ระหว่างฟันเดินช้าลง
-    const pose = this.poseOf(sid, mine);
-    this.selfPose = pose;
     this.gate.lockUntil(lifeLockedUntil(mine, pose, GAME_RULES.getUpMs));
     const attacking = now >= this.selfAttackFrom && now < this.selfAttackUntil;
     const speedScale = pose.kind !== "alive" ? 0 : attacking ? GAME_RULES.attackMoveFactor : 1;
-    this.predictor.step(dir, delta, now, speedScale);
+    this.stepSelf(dir, delta, now, speedScale);
 
     // ทุกครั้งที่ได้สถานะชุดใหม่ เทียบตำแหน่งของเรากับที่เซิร์ฟเวอร์ยืนยัน
     if (state.serverTime !== this.lastReconcileTime || mine.x !== this.lastSelfX || mine.y !== this.lastSelfY) {
       this.lastReconcileTime = state.serverTime;
       this.lastSelfX = mine.x;
       this.lastSelfY = mine.y;
-      this.predictor.reconcile(mine.x, mine.y, now, this.link.rttMs() + SERVER_TICK_MS);
+      // ช่วงพุ่ง (และผลที่ยังเดินทางกลับมา) ไม่เทียบ: ตอนเลื่อนเร็วจังหวะเริ่มต่างกันนิดเดียวก็คลาดหลายพิกเซล
+      if (!this.dash.holdReconcile(now)) this.predictor.reconcile(mine.x, mine.y, now, this.link.rttMs() + SERVER_TICK_MS);
     }
 
     if ((dir.x !== 0 || dir.y !== 0) && now >= this.facingLockedUntil && pose.kind === "alive") this.selfFacing = Math.atan2(dir.y, dir.x);
@@ -745,6 +765,7 @@ export class FieldScene extends Phaser.Scene {
     // ลืมทิศที่ส่งไปแล้ว: ห้องใหม่ได้ "หยุด" ตอนเข้า ไม่ได้ทิศที่ค้างจากแมพเก่า
     this.moves.force({ x: 0, y: 0 });
     this.heldBlock.blockHeld(this.rawMoveKeys());
+    this.clickMove.cancel("transfer", this.selfPos(), performance.now());
     this.transferLog.push({ at: performance.now(), from: e.fromMapId, to: e.toMapId, roomName: e.roomName, linkId: e.linkId });
     if (this.transferLog.length > 20) this.transferLog.shift();
     this.talk?.close();
@@ -935,7 +956,7 @@ export class FieldScene extends Phaser.Scene {
     const move = this.gate.confirm(e);
     if (!move) return;
     const now = performance.now();
-    const endLocal = this.toLocal(e.startedAt + move.durationMs, now);
+    const endLocal = this.toLocal(this.gate.endOf(e, move), now);
     if (!matched) this.selfAttackFrom = Math.min(this.selfAttackFrom, this.toLocal(e.startedAt, now));
     this.selfAttackUntil = Math.max(endLocal, this.queuedSwing ? this.selfAttackUntil : endLocal);
     this.confirmedAttackUntil = endLocal;
@@ -974,7 +995,12 @@ export class FieldScene extends Phaser.Scene {
       ...(e.dodged ? { dodged: true } : {}),
     });
     if (this.hitLog.length > HIT_LOG_MAX) this.hitLog.shift();
-    if (e.dodged && onSelf) this.hud.addChat?.({ kind: "combat", text: TH.r8.chatDodged });
+    // หลบได้ตอนพุ่ง: ตัววาดโลกลอยคำว่า "หลบ" แทนท่าเจ็บ/เลข 0 ให้ทุกคนเห็น (ลูกทีม ค)
+    // คนที่หลบได้: แชท [ต่อสู้] (ลูกทีม ค) + ข้อความสั้น "หลบได้!" (ลูกทีม ง)
+    if (e.dodged && onSelf) {
+      this.hud.addChat?.({ kind: "combat", text: TH.r8.chatDodged });
+      this.hud.notice(TH.dash.dodged, "good");
+    }
     if (!at) return;
     const attackerId = this.actionActors.get(e.actionId);
     this.world.showDamage({
@@ -1027,6 +1053,7 @@ export class FieldScene extends Phaser.Scene {
   }
 
   private onRejected(e: RejectedEvent): void {
+    if (e.reason.startsWith("dash-")) this.onDashRejected(e.reason, e.requestId);
     const talk = e.requestId ? this.pendingInteracts.take(e.requestId) : undefined;
     if (talk) {
       this.interactLog.push({ at: performance.now(), requestId: e.requestId!, npcId: talk.npcId, ok: false, reason: e.reason });
@@ -1110,6 +1137,11 @@ export class FieldScene extends Phaser.Scene {
     this.seenDownAt.clear();
     this.selfPose = { kind: "alive" };
     this.lastReconcileTime = Number.NaN;
+    this.clickMove.cancel("map", undefined, performance.now());
+    this.rightClick = undefined;
+    this.dash.reset();
+    this.dashSupported = false;
+    this.dashHudReadyAt = Number.NaN;
   }
 
   // ---------- HUD ----------
@@ -1161,6 +1193,7 @@ export class FieldScene extends Phaser.Scene {
     this.hud.setSkillText(left > 0 ? TH.skillWait(formatSeconds(left)) : TH.skillReady, left === 0);
     this.hud.setCooldown?.("skill1", left, getMove(GAME_RULES.skillMoveId)?.cooldownMs ?? 0);
     this.hud.setCooldown?.("basic", 0, 0);
+    this.updateDashHud();
     if (state && now - this.lastMinimapAt >= 200) {
       this.lastMinimapAt = now;
       this.updateMinimap(state);
@@ -1213,6 +1246,182 @@ export class FieldScene extends Phaser.Scene {
     const lines = [...this.bag.values()].map((s) => ({ stackId: s.stackId, name: itemName(s.itemTypeId), qty: s.qty, itemTypeId: s.itemTypeId }));
     lines.sort((a, b) => a.name.localeCompare(b.name, "th"));
     this.hud.setBag(lines);
+  }
+
+  // ---------- คลิกขวาเดิน และพุ่ง (ลูกทีม ง 13 ธ.ค.) ----------
+
+  /** จำคลิกขวาเป็นจุดในโลกตอนคลิก ใช้ในเฟรมถัดไป (คลิกใหม่ก่อนใช้ = ใช้อันใหม่) */
+  private queueRightClick(p: Phaser.Input.Pointer): void {
+    const w = p.positionToCamera(this.cameras.main) as Phaser.Math.Vector2;
+    this.rightClick = { x: w.x, y: w.y };
+  }
+
+  /**
+   * ทิศเดินเฟรมนี้: กด WASD = ใช้ปุ่มและเลิกเดินตามคลิกทันที · ไม่กด = ทางที่คลิกขวาไว้ (ถ้ามี)
+   * Shift = พุ่งไปทางที่กำลังเดิน (ยืนนิ่ง = ทางที่หัน) แล้วเลิกเดินตามคลิก
+   */
+  private controlDir(keys: Vec2, now: number, pose: LifePose, confirmed: Vec2): Vec2 {
+    const me = this.selfPos();
+    const pressed = keys.x !== 0 || keys.y !== 0;
+    if (pressed) this.clickMove.cancel("keys", me, now);
+    else if (pose.kind !== "alive") this.clickMove.cancel("down", me, now);
+    const dialogOpen = !!(this.talk?.isOpen || this.board?.isOpen);
+    if (dialogOpen && !this.dialogWasOpen) this.clickMove.cancel("dialog", me, now);
+    this.dialogWasOpen = dialogOpen;
+    const click = this.rightClick;
+    this.rightClick = undefined;
+    if (click && me && !pressed && pose.kind === "alive") this.clickMove.start(me, this.clickTarget(click), now);
+    const route = me ? this.clickMove.steer(me, now, { x: confirmed.x, y: confirmed.y }) : { x: 0, y: 0 };
+    if (Phaser.Input.Keyboard.JustDown(this.keys.SHIFT)) this.tryDash(pressed ? keys : route, now, pose);
+    if (pressed) return keys;
+    return this.clickMove.active ? route : { x: 0, y: 0 };
+  }
+
+  /** สิ่งที่คลิกขวา: NPC (เมือง) หรือมอนที่ยังอยู่ = เดินไปหาแล้วหยุดใกล้ ๆ (ไม่คุย ไม่ตีเอง) · อื่น ๆ = พื้น */
+  private clickTarget(p: Vec2): ClickMoveTarget {
+    if (this.town) {
+      const npc = npcAt(this.npcs, p, layoutFor(this.mapId));
+      if (npc) return { x: npc.x, y: npc.y, stopWithin: TALK_RANGE - CLICK_STOP.npcInsideTalkRange, kind: "npc", id: npc.id };
+      return { x: p.x, y: p.y, kind: "ground" };
+    }
+    const state = this.link.state;
+    let best: { id: string; d: number } | undefined;
+    for (const [id, r] of this.monsters) {
+      const m = state?.monsters.get(id);
+      if (!m || m.mode === "dead" || m.hp <= 0) continue;
+      const d = Math.min(Math.hypot(p.x - r.rx, p.y - r.ry), Math.hypot(p.x - r.rx, p.y - (r.ry - 16)));
+      if (d <= CLICK_STOP.monsterPickPx && (!best || d < best.d)) best = { id, d };
+    }
+    if (!best) return { x: p.x, y: p.y, kind: "ground" };
+    const id = best.id;
+    const r = this.monsters.get(id)!;
+    const follow = () => {
+      const now = this.monsters.get(id);
+      const m = this.link.state?.monsters.get(id);
+      return now && m && m.mode !== "dead" && m.hp > 0 ? { x: now.rx, y: now.ry } : undefined;
+    };
+    return { x: r.rx, y: r.ry, stopWithin: CLICK_STOP.monster, follow, kind: "monster", id };
+  }
+
+  /** เหตุที่พุ่งไม่ได้ตอนนี้ (ไม่ส่งคำขอ) · undefined = พุ่งได้ */
+  private dashBlock(now: number, pose: LifePose): DashBlock | undefined {
+    if (this.link.status !== "connected") return "disconnected";
+    if (this.transferTo !== undefined) return "transfer";
+    if (!this.dashSupported) return "unsupported";
+    if (pose.kind !== "alive") return "down";
+    if (!this.dash.ready(now)) return "cooldown";
+    return undefined;
+  }
+
+  /** กด Shift: ส่งคำขอพุ่งและเริ่มทายการพุ่งทันที · ติดคูลดาวน์ = ไม่ทำอะไร (HUD บอกเวลาเอง) */
+  private tryDash(walk: Vec2, now: number, pose: LifePose): void {
+    const block = this.dashBlock(now, pose);
+    const from = this.selfPos();
+    if (block) {
+      if (block === "unsupported") this.hud.notice(TH.dash.unsupported, "info");
+      this.noteDash({ at: now, sent: false, block });
+      return;
+    }
+    const dir = dashDirection(walk, this.selfFacing);
+    const msg = this.dash.start(dir, now, this.link.rttMs() + SERVER_TICK_MS);
+    if (!msg) {
+      this.noteDash({ at: now, sent: false, block: "no-direction" });
+      return;
+    }
+    if (!this.link.sendDash(msg)) {
+      this.dash.reject("not-sent", now);
+      this.noteDash({ at: now, sent: false, block: "disconnected" });
+      return;
+    }
+    this.clickMove.cancel("dash", from, now);
+    this.cutAttackForDash(now);
+    // หันไปทางพุ่งจนพุ่งจบ (ภาพใช้ท่าวิ่งเดิมของนักรบ ขาวิ่งตามระยะที่เลื่อน)
+    this.selfFacing = Math.atan2(dir.y, dir.x);
+    this.facingLockedUntil = now + DASH.durationMs;
+    this.noteDash({ at: now, sent: true, seq: msg.seq, dir, ...(from ? { from } : {}) });
+  }
+
+  /**
+   * เซิร์ฟเวอร์ (ลูกทีม ก) ตัดท่าตีของเราเมื่อพุ่ง: จบท่าตอนคำขอพุ่งไปถึง ทิ้งคำขอตีที่รอคิวโดยไม่ตอบ
+   * ฝั่งเกมทำตาม: เดินเร็วปกติทันที (ไม่ช้าลงเพราะท่าตี) และลืมคำขอตีที่ถูกทิ้ง ตีต่อได้ทันทีหลังพุ่ง
+   */
+  private cutAttackForDash(now: number): void {
+    const dropped = this.gate.cutForDash(this.serverNow + this.link.rttMs() / 2);
+    if (dropped && this.pendingAttacks.take(dropped)) this.forgetAttack(dropped);
+    this.selfAttackUntil = Math.min(this.selfAttackUntil, now);
+    this.confirmedAttackUntil = Math.min(this.confirmedAttackUntil, now);
+  }
+
+  private noteDash(entry: FieldScene["dashLog"][number]): void {
+    this.dashLog.push(entry);
+    if (this.dashLog.length > 30) this.dashLog.shift();
+  }
+
+  /** เซิร์ฟเวอร์ไม่รับคำขอพุ่ง (requestId = seq): หยุดภาพพุ่ง ให้การเทียบตำแหน่งดึงตัวกลับแบบนุ่ม */
+  private onDashRejected(reason: string, requestId: string | undefined): void {
+    if (!this.dash.reject(reason, performance.now(), requestId)) return;
+    const entry = [...this.dashLog].reverse().find((d) => d.sent && (requestId === undefined || String(d.seq) === requestId));
+    if (entry && !entry.rejected) entry.rejected = reason;
+  }
+
+  /** อ่านการพุ่งจากสถานะตัวเรา: รองรับไหม ยืนยันแล้วหรือยัง พุ่งได้อีกเมื่อไร */
+  private observeDash(mine: PlayerView, now: number): void {
+    const readyAt = (mine as Partial<PlayerView>).dashReadyAt;
+    this.dashSupported = typeof readyAt === "number";
+    if (typeof readyAt !== "number") return;
+    this.dash.observe(Number(mine.dashUntil) || 0, readyAt, now, (t) => this.toLocal(t, now));
+  }
+
+  /**
+   * เดินตัวเราหนึ่งเฟรม: ช่วงที่พุ่งเลื่อนตามทิศพุ่งด้วยความเร็วพุ่ง · หลังพุ่งจบหยุดเดินราวหนึ่งจังหวะเซิร์ฟเวอร์
+   * (เซิร์ฟเวอร์ไม่เดินในจังหวะที่มีการพุ่ง) · ช่วงอื่นเดินตามปุ่ม · กติกาชนเดียวกันทุกช่วง
+   */
+  private stepSelf(dir: Vec2, delta: number, now: number, speedScale: number): void {
+    const s = this.dash.split(now, delta);
+    if ((s.dashMs <= 0 && s.pauseMs <= 0) || speedScale <= 0) {
+      this.predictor.step(dir, delta, now, speedScale);
+      return;
+    }
+    let t = now - delta;
+    const run = (d: Vec2, ms: number, scale: number) => {
+      if (ms <= 0) return;
+      t += ms;
+      this.predictor.step(d, ms, t, scale);
+    };
+    run(dir, s.beforeMs, speedScale);
+    run(s.dir, s.dashMs, this.dash.speed / GAME_RULES.walkSpeed);
+    run({ x: 0, y: 0 }, s.pauseMs, speedScale);
+    run(dir, s.afterMs, speedScale);
+  }
+
+  /** คูลดาวน์พุ่งบน HUD (ลูกทีม ค วาด) ส่งเมื่อค่าเปลี่ยน */
+  private updateDashHud(): void {
+    if (!this.dashSupported || !this.hud.setDash) return;
+    const readyAt = Number.isFinite(this.dash.readyAt) ? this.dash.readyAt : 0;
+    if (Math.abs(readyAt - this.dashHudReadyAt) < 20) return;
+    this.dashHudReadyAt = readyAt;
+    this.hud.setDash({ readyAtMs: readyAt, cooldownMs: DASH.cooldownMs });
+  }
+
+  private controlsDebug() {
+    const now = performance.now();
+    const a = this.dash.active;
+    return {
+      now,
+      clickActive: this.clickMove.active,
+      route: this.clickMove.route ? [...this.clickMove.route] : undefined,
+      clickLog: [...this.clickMove.log],
+      dash: {
+        supported: this.dashSupported,
+        readyAt: Number.isFinite(this.dash.readyAt) ? this.dash.readyAt : null,
+        ready: this.dash.ready(now),
+        dashing: this.dash.dashing(now),
+        holdReconcile: this.dash.holdReconcile(now),
+        active: a ? { ...a } : null,
+        log: [...this.dashLog],
+        hudReadyAt: Number.isFinite(this.dashHudReadyAt) ? this.dashHudReadyAt : null,
+      },
+    };
   }
 
   // ---------- ตัวช่วย ----------
@@ -1446,6 +1655,13 @@ export class FieldScene extends Phaser.Scene {
         },
       },
       targeted: () => this.targetedId,
+      /** (ลูกทีม ง) คลิกขวาเดินและพุ่ง: สถานะและบันทึก (tools/e2e/two-players.mjs) */
+      controls: () => this.controlsDebug(),
+      /** จุดบนจอ (เทียบมุมซ้ายบนของผืนเกม) ของจุดในโลก ไว้ให้สคริปต์คลิกเมาส์จริง */
+      screenOf: (x: number, y: number) => {
+        const cam = this.cameras.main;
+        return { x: (x - cam.worldView.x) * cam.zoom, y: (y - cam.worldView.y) * cam.zoom };
+      },
       /** ล้างตัววัดเฟรมก่อนเริ่มช่วงที่จะวัด */
       resetFrames: () => this.frames.reset(),
       /** โหมดจำลอง: ล้มทันที (เหมือนกด F8) */

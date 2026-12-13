@@ -4,6 +4,7 @@
 import type {
   ActionEvent,
   AttackMessage,
+  DashMessage,
   DropView,
   HitEvent,
   InputMessage,
@@ -76,6 +77,11 @@ export interface GameLink {
   sendInteract(msg: InteractMessage): boolean;
   /** (ลูกทีม ค เพิ่ม r8) ขายของให้ร้านรับซื้อ เซิร์ฟเวอร์ตรวจระยะ ราคา และของในกระเป๋าเอง · requestId เดิมได้ผลเดิม ไม่ขายซ้ำ */
   sendSell?(msg: SellMessage): boolean;
+  /**
+   * (ลูกทีม ง 13 ธ.ค.) ขอพุ่ง · ห้องที่ไม่มีตัวรับ "dash" จะตัดการเชื่อมต่อ (Colyseus 0.18 นอกโหมดพัฒนา)
+   * ฉากจึงส่งเฉพาะเมื่อสถานะตัวเรามี dashReadyAt (เซิร์ฟเวอร์รองรับ)
+   */
+  sendDash(msg: DashMessage): boolean;
   on<K extends keyof LinkEvents>(event: K, cb: LinkEvents[K]): () => void;
   /** เวลาไปกลับล่าสุด มิลลิวินาที */
   rttMs(): number;

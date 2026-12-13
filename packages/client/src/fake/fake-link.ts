@@ -12,6 +12,7 @@ import {
   type ActionEvent,
   type AreaShape,
   type AttackMessage,
+  type DashMessage,
   type DropView,
   type HitEvent,
   type InputMessage,
@@ -22,6 +23,7 @@ import {
   type PickupResult,
   type PlayerView,
 } from "@upclass/shared";
+import { DASH } from "@upclass/shared/data/dash.ts";
 import { getMove } from "@upclass/shared/data/moves.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import { SLIME_LEAF } from "@upclass/shared/data/slime.ts";
@@ -80,6 +82,9 @@ class FakeServer {
   private readonly pickupResults = new Map<string, PickupResult>();
   private readonly bag = new Map<string, ItemStack>();
   private intent = { x: 0, y: 0 };
+  /** (ลูกทีม ง 13 ธ.ค.) การพุ่งที่กำลังเล่น เวลาเซิร์ฟเวอร์จำลอง */
+  private dashing: { dir: { x: number; y: number }; from: number; to: number } | undefined;
+  private lastTickAt: number | undefined;
   private lastBasicAt = -Infinity;
   private lastSkillAt = -Infinity;
   private buddyAngle = 0;
@@ -136,6 +141,28 @@ class FakeServer {
 
   setIntent(msg: InputMessage): void {
     this.intent = { x: clamp(Number(msg.moveX) || 0, -1, 1), y: clamp(Number(msg.moveY) || 0, -1, 1) };
+  }
+
+  /**
+   * (ลูกทีม ง 13 ธ.ค.) พุ่ง: ทำตามสัญญากับลูกทีม ก (DASH ใน data/dash.ts) เพื่อให้โหมดจำลองเล่นได้
+   * ปฏิเสธด้วย requestId = String(seq): ทิศผิด "dash-bad-direction" · ล้ม/กำลังลุก/กำลังพุ่ง "dash-busy" · ติดคูลดาวน์ "dash-cooldown"
+   * จังหวะที่มีการพุ่งไม่เดินตามปุ่มเลยทั้งจังหวะ (เหมือนห้องจริง)
+   */
+  dash(msg: DashMessage): void {
+    const me = this.players.get(SELF);
+    if (!me) return;
+    const now = this.now();
+    const reject = (reason: string) => this.send(() => this.emit.emit("rejected", { requestId: String(msg.seq), reason }));
+    const x = clamp(Number(msg.dirX) || 0, -1, 1);
+    const y = clamp(Number(msg.dirY) || 0, -1, 1);
+    const len = Math.hypot(x, y);
+    if (len === 0) return reject("dash-bad-direction");
+    if (!this.canAct(me, now) || this.dashing) return reject("dash-busy");
+    if (now < me.dashReadyAt) return reject("dash-cooldown");
+    this.dashing = { dir: { x: x / len, y: y / len }, from: now, to: now + DASH.durationMs };
+    me.dashUntil = now + DASH.durationMs;
+    me.dashReadyAt = now + DASH.cooldownMs;
+    me.facing = Math.atan2(y, x);
   }
 
   /** หลุด: เซิร์ฟเวอร์หยุดเดินให้ (ห้องจริงควรทำแบบเดียวกัน) */
@@ -248,9 +275,26 @@ class FakeServer {
     const dt = dtMs / 1000;
     const me = this.players.get(SELF)!;
 
+    // (ลูกทีม ง) จังหวะที่มีการพุ่ง (รวมจังหวะที่พุ่งจบ): เลื่อนเร็วตามทิศพุ่ง ไม่เดินตามปุ่มเลย เหมือนห้องจริงของลูกทีม ก
+    let walkDt = dt;
+    const from = this.lastTickAt ?? now - dtMs;
+    this.lastTickAt = now;
+    const d = this.dashing;
+    if (d) {
+      const ms = Math.max(0, Math.min(d.to, now) - Math.max(d.from, from));
+      if (ms > 0) {
+        const step = (DASH.distance / DASH.durationMs) * ms;
+        const p = moveBody(WORLD, me.x, me.y, d.dir.x * step, d.dir.y * step, PLAYER.bodyRadius);
+        me.x = p.x;
+        me.y = p.y;
+      }
+      walkDt = 0;
+      if (now >= d.to) this.dashing = undefined;
+    }
+
     const len = Math.hypot(this.intent.x, this.intent.y);
-    if (len > 0 && this.canAct(me, now)) {
-      const p = moveBody(WORLD, me.x, me.y, (this.intent.x / len) * WALK_SPEED * dt, (this.intent.y / len) * WALK_SPEED * dt, PLAYER.bodyRadius);
+    if (len > 0 && this.canAct(me, now) && walkDt > 0) {
+      const p = moveBody(WORLD, me.x, me.y, (this.intent.x / len) * WALK_SPEED * walkDt, (this.intent.y / len) * WALK_SPEED * walkDt, PLAYER.bodyRadius);
       me.x = p.x;
       me.y = p.y;
       me.facing = Math.atan2(this.intent.y, this.intent.x);
@@ -562,6 +606,10 @@ export class FakeLink implements GameLink {
 
   sendPickup(msg: PickupMessage): boolean {
     return this.toServer(() => this.server.pickup(msg));
+  }
+
+  sendDash(msg: DashMessage): boolean {
+    return this.toServer(() => this.server.dash(msg));
   }
 
   /** โหมดจำลองเป็นทุ่งอย่างเดียว ไม่มี NPC: ตอบปฏิเสธแบบเดียวกับเซิร์ฟเวอร์จริงเมื่อไม่พบเป้า */

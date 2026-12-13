@@ -27,6 +27,7 @@ import {
   S2C,
   C2S,
   type AttackMessage,
+  type DashMessage,
   type InputMessage,
   type InteractMessage,
   type JoinOptions,
@@ -244,6 +245,11 @@ export class ColyseusLink implements GameLink {
 
   sendSell(msg: SellMessage): boolean {
     return this.send(SELL_MESSAGE, msg);
+  }
+
+  /** (ลูกทีม ง 13 ธ.ค.) ขอพุ่ง */
+  sendDash(msg: DashMessage): boolean {
+    return this.send(C2S.dash, msg);
   }
 
   /** ห้องที่อยู่ตอนนี้ หรือห้องที่กำลังจะเข้า (ทดสอบ) */
