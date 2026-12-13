@@ -14,7 +14,8 @@ export type AttackRejectReason =
   | "dead" // ตัวละครตายอยู่
   | "getting-up" // เพิ่งฟื้นและกำลังเล่นท่าลุก (PLAYER.getUpMs)
   | "busy" // ท่าเดิมยังไม่จบ และกดเร็วเกินช่วงจำคำสั่ง
-  | "cooldown"; // สกิลยังไม่พร้อม
+  | "cooldown" // สกิลยังไม่พร้อม
+  | "no-mp"; // (ลูกทีม ก 14 ธ.ค.) มานาไม่พอใช้สกิล (rules/mana.ts)
 
 export interface TargetCandidate extends Point {
   id: string;

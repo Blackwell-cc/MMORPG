@@ -262,6 +262,13 @@ export interface RewardEvent {
   exp: number;
   expToNext: number;
   leveledUp: boolean;
+  /**
+   * (ลูกทีม ก เพิ่ม 14 ธ.ค.) Job EXP ของรางวัลเดียวกัน (บันทึกในรายการเดียวกับ EXP) · ไม่มี = ไม่ได้ Job EXP จากรางวัลนี้
+   * ค่าจริงทั้งก้อน (Job EXP ตอนนี้ แต้มสกิล) อยู่ใน S2C.growth
+   */
+  jobExpGained?: number;
+  jobLevel?: number;
+  jobLeveledUp?: boolean;
 }
 
 export type PickupFailReason = "not-found" | "not-yet-yours" | "too-far" | "bag-full";

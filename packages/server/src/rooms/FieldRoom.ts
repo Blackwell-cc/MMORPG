@@ -41,6 +41,10 @@ import {
 import { isBlocked, nearestFree, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { angleTo, clamp, distance, isInArea, type Point } from "@upclass/shared/rules/geometry.ts";
 import { applyExpGain } from "@upclass/shared/rules/progression.ts";
+// (ลูกทีม ก 14 ธ.ค. ขั้น 2) มานาและ Job EXP จากการล่า · ตัวเลขอยู่ใน data/growth.ts
+import { GROWTH } from "@upclass/shared/data/growth.ts";
+import { applyJobExpGain, jobExpFromBaseExp, skillRanksOf, type JobLevelResult } from "@upclass/shared/rules/growth.ts";
+import { canPayMp, huntRefund, mpAfterRespawn, regenMp, REJECT_NO_MP, skillMpCost } from "@upclass/shared/rules/mana.ts";
 import { randomBetween, type Rng } from "@upclass/shared/rules/random.ts";
 import { getServices } from "../services.ts";
 import { admitToMap } from "../world/entry.ts";
@@ -87,6 +91,8 @@ interface PlayerRuntime {
   dash: DashMotor;
   /** (ลูกทีม ข 14 ธ.ค.) มานา Job EXP สเตตัส แต้มสกิล (ส่งให้เจ้าของคนเดียว) · ทีม ก แก้ค่าแล้วเรียก markDirty() */
   growth: GrowthSeat;
+  /** (ลูกทีม ก 14 ธ.ค.) มานาที่ฟื้นไม่ถึง 1 ยกไปรอบหน้า */
+  mpCarry: number;
 }
 
 /** จังหวะโดนของผู้เล่นที่รอถึงเวลา */
@@ -327,6 +333,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       saves: Promise.resolve(),
       dash: new DashMotor(this.cfg.dash),
       growth: new GrowthSeat(progress.growth, progress.level),
+      mpCarry: 0,
     };
   }
 
@@ -416,6 +423,9 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (this.exits.isFrozen(rt.playerId, this.now)) return this.reject(client, msg.requestId, REJECT_TRANSFERRING);
     if (msg.kind === "skill" && !WARRIOR_SKILLS[msg.skillId ?? WARRIOR_SKILL1.moveId])
       return this.reject(client, msg.requestId, "unknown-skill");
+    // (ลูกทีม ก 14 ธ.ค. ขั้น 2) มานาไม่พอ: ไม่รับเข้าคิว (ตรวจก่อนคูลดาวน์และ busy) · หักจริงตอนท่าเริ่มใน startAttack
+    if (msg.kind === "skill" && !canPayMp(rt.growth.mp, msg.skillId ?? WARRIOR_SKILL1.moveId))
+      return this.reject(client, msg.requestId, REJECT_NO_MP);
 
     this.flushBuffered(rt);
     const readyAt = this.readyAt(rt, msg);
@@ -499,6 +509,13 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   }
 
   private startAttack(rt: PlayerRuntime, msg: AttackMessage, startAt: number) {
+    // (ลูกทีม ก 14 ธ.ค. ขั้น 2) หักมานาตอนท่าเริ่มจริง ครั้งเดียวต่อคำขอ: คำขอที่รอคิวหักตอนเริ่ม · ส่ง requestId ซ้ำไม่ถึงที่นี่
+    // ตีปกติไม่ใช้มานา · ระหว่างรอคิวไม่มีอะไรหักมานาได้ จึงพอเสมอ (ตรวจซ้ำกันพลาด)
+    if (msg.kind === "skill" && !this.spendMp(rt, msg.skillId ?? WARRIOR_SKILL1.moveId)) {
+      const client = this.clients.getById(rt.sessionId);
+      if (client) this.reject(client, msg.requestId, REJECT_NO_MP);
+      return;
+    }
     const p = rt.state;
     const aim = { x: msg.aimX, y: msg.aimY };
     const aimAngle = distance(p, aim) < 1 ? p.facing : angleTo(p, aim);
@@ -557,6 +574,18 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       );
     }
     this.broadcast(S2C.action, event);
+  }
+
+  /** หักมานาของสกิล (พอ = หักแล้วคืน true · ไม่พอ = ไม่หัก คืน false) ห้องส่ง S2C.growth ท้ายรอบ */
+  private spendMp(rt: PlayerRuntime, moveId: string): boolean {
+    const g = rt.growth;
+    if (!canPayMp(g.mp, moveId)) return false;
+    const cost = skillMpCost(moveId);
+    if (cost > 0) {
+      g.mp -= cost;
+      g.markDirty();
+    }
+    return true;
   }
 
   private resolveDueHits() {
@@ -624,11 +653,16 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     m.die(this.now);
 
     // กติกาทดลอง: แบ่ง EXP ตามสัดส่วนดาเมจ คนที่ออกจากห้องไปแล้วไม่ได้ส่วนของตัวเอง
+    // (ลูกทีม ก 14 ธ.ค. ขั้น 2) Job EXP: ก้อนของมอน = EXP × อัตราในตาราง (ปัดลง) แล้วแบ่งตามดาเมจด้วยฟังก์ชันเดียวกับ EXP
+    const jobShare = new Map(splitExpByDamage(jobExpFromBaseExp(m.def.exp), shares).map((r) => [r.playerId, r.exp]));
     for (const row of splitExpByDamage(m.def.exp, shares)) {
-      if (row.exp <= 0) continue;
+      const job = jobShare.get(row.playerId) ?? 0;
+      if (row.exp <= 0 && job <= 0) continue;
       const rt = this.runtimeByPlayerId(row.playerId);
+      if (!rt) continue;
       // รหัสรางวัลรวมรหัสห้อง เพราะรหัสมอนและลำดับชีวิตเริ่มใหม่ทุกครั้งที่เปิดห้องหรือเซิร์ฟเวอร์ใหม่ (แก้ตอนรวมงาน · หัวหน้า)
-      if (rt) this.grantKillExp(rt, m.id, `${this.roomId}:${m.id}:${life}:${row.playerId}`, row.exp);
+      this.grantKillExp(rt, m.id, `${this.roomId}:${m.id}:${life}:${row.playerId}`, row.exp, job);
+      this.refundHuntMp(rt);
     }
 
     const drops = rollDrops(m.def.drops, this.rng);
@@ -646,7 +680,11 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     }
   }
 
-  private grantKillExp(rt: PlayerRuntime, monsterId: string, rewardId: string, gained: number) {
+  /**
+   * EXP และ Job EXP ของรางวัลเดียวกัน บันทึกในรายการเดียว (rewardId เดิมไม่บวกซ้ำ ค่าไม่ถอยหลัง)
+   * Job Lv ตันที่ GROWTH.job.maxLevel (applyJobExpGain) · Job ขึ้นได้แต้มสกิลเอง (คิดจาก Job Lv ใน S2C.growth)
+   */
+  private grantKillExp(rt: PlayerRuntime, monsterId: string, rewardId: string, gained: number, jobGained: number) {
     const p = rt.state;
     const r = applyExpGain(p.level, p.exp, gained);
     p.level = r.level;
@@ -656,6 +694,13 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       p.maxHp = playerMaxHp(r.level);
       if (p.hp > 0) p.hp = p.maxHp;
     }
+    let job: JobLevelResult | undefined;
+    // Job เต็มแล้ว (ฮันเตอร์ฝึกหัด Job 10): ไม่ได้ Job EXP อีก รางวัลจึงไม่บอกและไม่บันทึกส่วน Job
+    if (jobGained > 0 && rt.growth.jobLevel < GROWTH.job.maxLevel) {
+      job = applyJobExpGain(rt.growth.jobLevel, rt.growth.jobExp, jobGained);
+      // ตั้ง Job Lv ในสถานะห้องด้วย (ทุกคนเห็น) และส่ง S2C.growth ท้ายรอบ
+      rt.growth.applyJob(job, p);
+    }
     const reward: RewardEvent = {
       playerId: rt.playerId,
       monsterId,
@@ -664,13 +709,26 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       exp: r.exp,
       expToNext: r.expToNext,
       leveledUp: r.leveledUp,
+      ...(job ? { jobExpGained: jobGained, jobLevel: job.jobLevel, jobLeveledUp: job.leveledUp } : {}),
     };
+    const jobSave = job ? { jobExpGained: jobGained, newJobLevel: job.jobLevel, newJobExp: job.jobExp } : {};
     const { save } = getServices();
     const playerId = rt.playerId;
     rt.saves = rt.saves
-      .then(() => save.applyKillReward({ rewardId, playerId, expGained: gained, newLevel: r.level, newExp: r.exp }))
+      .then(() => save.applyKillReward({ rewardId, playerId, expGained: gained, newLevel: r.level, newExp: r.exp, ...jobSave }))
       .then(() => this.sendToPlayer(playerId, S2C.reward, reward))
       .catch((err) => console.error(`[FieldRoom] บันทึกรางวัล ${rewardId} ไม่สำเร็จ`, err));
+  }
+
+  /** (ลูกทีม ก 14 ธ.ค.) สกิลติดตัว "แรงใจนักล่า" คืนมานาเมื่อได้ส่วนแบ่งจากมอน · ปิดในตาราง (GROWTH.mp.huntRefund) = ไม่ทำอะไร */
+  private refundHuntMp(rt: PlayerRuntime) {
+    if (!GROWTH.mp.huntRefund.enabled) return;
+    const g = rt.growth;
+    const back = huntRefund(skillRanksOf(g.record.skillsLearned));
+    const next = Math.min(g.maxMp, g.mp + back);
+    if (next === g.mp) return;
+    g.mp = next;
+    g.markDirty();
   }
 
   // ---------- ของบนพื้น ----------
@@ -740,6 +798,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       return;
     }
     if (p.disconnected) return;
+    this.regenMana(rt, dt);
 
     const len = Math.hypot(rt.move.x, rt.move.y);
     // กำลังลุก: ยืนนิ่งจนท่าลุกจบ (ยังจำทิศที่กดค้างไว้ ลุกเสร็จแล้วเดินต่อทันที)
@@ -765,6 +824,19 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
         p.hp = Math.min(p.maxHp, p.hp + whole);
       }
     }
+  }
+
+  /**
+   * (ลูกทีม ก 14 ธ.ค. ขั้น 2) มานาฟื้นตามเวลา ตอนยืนอยู่ (ล้มหรือหลุด = ไม่ฟื้น เหมือน HP) · อัตราใน GROWTH.mp.regenPerSecond
+   * ส่ง S2C.growth เฉพาะรอบที่เลขจำนวนเต็มเปลี่ยน (ท้ายรอบ ไม่เกินรอบละครั้ง)
+   */
+  private regenMana(rt: PlayerRuntime, dt: number) {
+    const g = rt.growth;
+    const r = regenMp(g.mp, g.maxMp, rt.mpCarry, dt * 1000);
+    rt.mpCarry = r.carry;
+    if (r.mp === g.mp) return;
+    g.mp = r.mp;
+    g.markDirty();
   }
 
   // ---------- ย้ายแมพ (ระบบของลูกทีม ข ใน ../world) ----------
@@ -855,6 +927,14 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     rt.respawnAt = 0;
     rt.lastDamagedAt = this.now;
     rt.regenCarry = 0;
+    // (ลูกทีม ก 14 ธ.ค.) มานาหลังฟื้น: ตาม GROWTH.mp.refillOnRespawn (ตอนนี้เต็มเหมือน HP · รอเจ้าของ)
+    const g = rt.growth;
+    const mp = mpAfterRespawn(g.mp, g.maxMp);
+    rt.mpCarry = 0;
+    if (mp !== g.mp) {
+      g.mp = mp;
+      g.markDirty();
+    }
   }
 
   private onPlayerKilled(rt: PlayerRuntime) {

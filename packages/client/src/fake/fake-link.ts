@@ -26,6 +26,7 @@ import {
   type LearnSkillsResult,
   type PickupResult,
   type PlayerView,
+  type RewardEvent,
   type GrowthRecord,
   type GrowthSnapshot,
 } from "@upclass/shared";
@@ -39,7 +40,9 @@ import {
   growthSnapshot,
   jobExpFromBaseExp,
   playerMaxMp,
+  skillRanksOf,
 } from "@upclass/shared/rules/growth.ts";
+import { canPayMp, huntRefund, mpAfterRespawn, regenMp, REJECT_NO_MP, skillMpCost } from "@upclass/shared/rules/mana.ts";
 import { DASH } from "@upclass/shared/data/dash.ts";
 import { getMove } from "@upclass/shared/data/moves.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
@@ -105,6 +108,12 @@ class FakeServer {
   private growth: GrowthRecord = freshGrowth();
   private jobLevel = 1;
   private jobExp = 0;
+  /**
+   * (ลูกทีม ก 14 ธ.ค. ขั้น 2) มานาจำลอง กติกาเดียวกับห้องจริง (rules/mana.ts): สกิลหักตอนเริ่ม · ไม่พอ = "no-mp"
+   * ฟื้นตามเวลาตอนยืนอยู่ · ล้มแล้วฟื้นตามตาราง · ส่ง growth เฉพาะเมื่อเลขเปลี่ยน
+   */
+  private mp: number = GROWTH.mp.max;
+  private mpCarry = 0;
   private readonly growthAnswers = new Map<string, { type: "allocateStatsResult" | "learnSkillsResult"; payload: AllocateStatsResult | LearnSkillsResult }>();
   private intent = { x: 0, y: 0 };
   /** (ลูกทีม ง 13 ธ.ค.) การพุ่งที่กำลังเล่น เวลาเซิร์ฟเวอร์จำลอง */
@@ -150,6 +159,11 @@ class FakeServer {
       p.hp = p.maxHp;
       p.downAt = 0;
       p.upAt = this.now();
+      // (ลูกทีม ก) มานาหลังฟื้นตามตาราง (ตอนนี้เต็มเหมือน HP)
+      if (key === SELF) {
+        this.mpCarry = 0;
+        this.setMp(mpAfterRespawn(this.mp, this.maxMp()));
+      }
     });
   }
 
@@ -200,8 +214,21 @@ class FakeServer {
   /** (ลูกทีม ข 14 ธ.ค.) S2C.growth จำลอง */
   growthView(): GrowthSnapshot {
     const me = this.players.get(SELF)!;
-    const maxMp = playerMaxMp(me.level, effectiveStats(this.growth.statsAdded));
-    return growthSnapshot({ level: me.level, jobId: GROWTH.job.startJobId, jobLevel: this.jobLevel, jobExp: this.jobExp, mp: maxMp, maxMp, record: this.growth });
+    const maxMp = this.maxMp();
+    return growthSnapshot({ level: me.level, jobId: GROWTH.job.startJobId, jobLevel: this.jobLevel, jobExp: this.jobExp, mp: Math.min(this.mp, maxMp), maxMp, record: this.growth });
+  }
+
+  private maxMp(): number {
+    return playerMaxMp(this.players.get(SELF)!.level, effectiveStats(this.growth.statsAdded));
+  }
+
+  /** (ลูกทีม ก) มานาเปลี่ยน: ส่ง growth ทั้งก้อนเหมือนห้องจริง */
+  private setMp(mp: number): void {
+    const next = Math.max(0, Math.min(this.maxMp(), mp));
+    if (next === this.mp) return;
+    this.mp = next;
+    const growth = this.growthView();
+    this.send(() => this.emit.emit("growth", growth));
   }
 
   /** (ลูกทีม ข 14 ธ.ค.) C2S.allocateStats / C2S.learnSkills จำลอง */
@@ -259,6 +286,11 @@ class FakeServer {
       this.send(() => this.emit.emit("rejected", { requestId: msg.requestId, reason: "dead" }));
       return;
     }
+    // (ลูกทีม ก 14 ธ.ค.) มานาไม่พอ: ตอบก่อนคูลดาวน์ เหมือนห้องจริง
+    if (kind === "skill" && !canPayMp(this.mp, GAME_RULES.skillMoveId)) {
+      this.send(() => this.emit.emit("rejected", { requestId: msg.requestId, reason: REJECT_NO_MP }));
+      return;
+    }
     if (kind === "basic" ? now - this.lastBasicAt < 200 : now - this.lastSkillAt < SKILL_COOLDOWN_MS - 200) {
       this.send(() => this.emit.emit("rejected", { requestId: msg.requestId, reason: "cooldown" }));
       return;
@@ -304,6 +336,8 @@ class FakeServer {
         area,
       };
       this.send(() => this.emit.emit("action", action));
+      // (ลูกทีม ก) หักมานาตอนท่าเริ่ม ส่ง growth หลังท่า เหมือนห้องจริง (requestId ซ้ำถูกกรองไปแล้วด้านบน)
+      this.setMp(this.mp - skillMpCost(GAME_RULES.skillMoveId));
       for (const hitIndex of [0, 1]) {
         this.later(action.resolvesAt + hitIndex * 160, () => {
           for (const m of this.monsters.values()) {
@@ -375,6 +409,12 @@ class FakeServer {
       me.x = p.x;
       me.y = p.y;
       me.facing = Math.atan2(this.intent.y, this.intent.x);
+    }
+    // (ลูกทีม ก 14 ธ.ค.) มานาฟื้นตอนยืนอยู่ (ล้มหรือหลุด = ไม่ฟื้น) กติกาเดียวกับห้องจริง
+    if (me.hp > 0 && me.downAt === 0 && !me.disconnected) {
+      const r = regenMp(this.mp, this.maxMp(), this.mpCarry, dtMs);
+      this.mpCarry = r.carry;
+      this.setMp(r.mp);
     }
     this.tickBuddy(now, dt);
     for (const [id, m] of this.monsters) this.tickMonster(id, m, now, dt);
@@ -566,12 +606,21 @@ class FakeServer {
       me.hp = me.maxHp;
       leveled = true;
     }
-    const reward = { playerId: SELF_ID, monsterId, expGained: gained, level: me.level, exp: me.exp, expToNext: me.expToNext, leveledUp: leveled };
+    const reward: RewardEvent = { playerId: SELF_ID, monsterId, expGained: gained, level: me.level, exp: me.exp, expToNext: me.expToNext, leveledUp: leveled };
     // (ลูกทีม ข 14 ธ.ค.) Job EXP จำลองตามอัตราในตาราง · เลเวลขึ้นได้แต้มสเตตัส · Job ขึ้นได้แต้มสกิล
-    const job = applyJobExpGain(this.jobLevel, this.jobExp, jobExpFromBaseExp(gained));
-    this.jobLevel = job.jobLevel;
-    this.jobExp = job.jobExp;
-    me.jobLevel = job.jobLevel;
+    // (ลูกทีม ก 14 ธ.ค.) เหมือนห้องจริง: รางวัลบอก Job EXP ด้วย · Job เต็มแล้วไม่ได้เพิ่มและไม่บอก
+    const jobGained = jobExpFromBaseExp(gained);
+    if (jobGained > 0 && this.jobLevel < GROWTH.job.maxLevel) {
+      const job = applyJobExpGain(this.jobLevel, this.jobExp, jobGained);
+      this.jobLevel = job.jobLevel;
+      this.jobExp = job.jobExp;
+      me.jobLevel = job.jobLevel;
+      reward.jobExpGained = jobGained;
+      reward.jobLevel = job.jobLevel;
+      reward.jobLeveledUp = job.leveledUp;
+    }
+    // (ลูกทีม ก) สกิลติดตัวนักล่าคืนมานา (ปิดในตาราง = 0)
+    this.mp = Math.min(this.maxMp(), this.mp + huntRefund(skillRanksOf(this.growth.skillsLearned)));
     const growth = this.growthView();
     this.send(() => {
       this.emit.emit("reward", reward);
