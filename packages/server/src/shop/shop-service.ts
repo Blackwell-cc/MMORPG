@@ -222,7 +222,7 @@ function parseLines(raw: unknown, key: "stackId" | "entryId", maxLines: number):
 }
 
 /** กติกากระเป๋าตอนซื้อคืน (ค่าเริ่มต้นเดียวกับเก็บของ) */
-function bagRulesOf(bag: LootOptions = {}): (itemTypeId: string) => BagRules {
+export function bagRulesOf(bag: LootOptions = {}): (itemTypeId: string) => BagRules {
   const maxBagStacks = bag.maxBagStacks ?? BAG_MAX_STACKS;
   const cap = bag.maxStackQty;
   const maxStackQty = typeof cap === "number" ? () => cap : (cap ?? itemStackCap);

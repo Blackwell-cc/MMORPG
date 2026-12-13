@@ -23,6 +23,8 @@ import type {
   BuybackFail,
   BuybackRecord,
   BuybackWindow,
+  BuyCommit,
+  BuyRecord,
   CartCommit,
   CartFail,
   CartSaleRecord,
@@ -30,6 +32,8 @@ import type {
   SaleCommit,
   SaleRecord,
   SaveBackend,
+  UseCommit,
+  UseRecord,
 } from "./types.ts";
 
 /**
@@ -348,6 +352,70 @@ class SqliteSaveBackend implements SaveBackend {
     return this.#q.liveEntriesOf.all(playerId, now, maxEntries).map(toEntry);
   }
 
+  // ---------- ร้านยา: ซื้อและใช้ของ (ฐานข้อมูลรุ่น 5) ----------
+
+  async findBuy(playerId: string, requestId: string): Promise<BuyRecord | undefined> {
+    this.#assertOpen();
+    const row = this.#q.buyById.get(playerId, requestId);
+    return row ? toBuy(row) : undefined;
+  }
+
+  async commitBuy(input: BuyCommit): Promise<BuyRecord | "not-enough-coins" | "bag-full"> {
+    const { requestId, playerId, npcId, itemTypeId, qty, unitPrice, bagRules } = input;
+    assertText(requestId, "requestId");
+    assertText(playerId, "playerId");
+    assertText(npcId, "npcId");
+    assertText(itemTypeId, "itemTypeId");
+    assertInt(qty, "qty", 1);
+    assertInt(unitPrice, "unitPrice", 0);
+    if (itemTypeId === ITEM.coin) throw new Error("ซื้อเหรียญไม่ได้");
+    try {
+      return this.#transaction("commitBuy", (): BuyRecord | "not-enough-coins" => {
+        const prior = this.#q.buyById.get(playerId, requestId);
+        if (prior) return toBuy(prior);
+        if (!this.#q.playerById.get(playerId)) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
+        const coinsSpent = qty * unitPrice;
+        if (!Number.isSafeInteger(coinsSpent) || this.#coinsOf(playerId) < coinsSpent) return "not-enough-coins";
+        // กระเป๋าเต็มรู้ตอนใส่จริง: โยน Abort แล้วรายการย้อนกลับทั้งหมด (ไม่หักเงิน)
+        if (!this.#addManyToBag(playerId, itemTypeId, qty, bagRules)) throw new Abort("bag-full" as const);
+        if (coinsSpent > 0) this.#q.spendCoins.run(coinsSpent, Date.now(), playerId);
+        this.#q.insertBuy.run(playerId, requestId, npcId, itemTypeId, qty, coinsSpent, Date.now());
+        return { requestId, npcId, itemTypeId, qty, coinsSpent };
+      });
+    } catch (err) {
+      if (err instanceof Abort) return err.value as "bag-full";
+      throw err;
+    }
+  }
+
+  async findUse(playerId: string, requestId: string): Promise<UseRecord | undefined> {
+    this.#assertOpen();
+    const row = this.#q.useById.get(playerId, requestId);
+    return row ? toUse(row) : undefined;
+  }
+
+  async commitUse(input: UseCommit): Promise<UseRecord | "none-left"> {
+    const { requestId, playerId, itemTypeId, healed, hpAfter, readyAt } = input;
+    assertText(requestId, "requestId");
+    assertText(playerId, "playerId");
+    assertText(itemTypeId, "itemTypeId");
+    assertInt(healed, "healed", 0);
+    assertInt(hpAfter, "hpAfter", 0);
+    assertInt(readyAt, "readyAt", 0);
+    return this.#transaction("commitUse", () => {
+      const prior = this.#q.useById.get(playerId, requestId);
+      if (prior) return toUse(prior);
+      if (!this.#q.playerById.get(playerId)) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
+      const stack = this.#q.useTarget.get(playerId, itemTypeId);
+      if (!stack) return "none-left";
+      const stackId = str(stack, "stack_id");
+      if (int(stack, "qty") === 1) this.#q.deleteStack.run(stackId);
+      else this.#q.takeQty.run(1, stackId);
+      this.#q.insertUse.run(playerId, requestId, itemTypeId, stackId, healed, hpAfter, readyAt, Date.now());
+      return { requestId, itemTypeId, healed, hpAfter, readyAt };
+    });
+  }
+
   // ---------- แมพล่าสุดและภารกิจ (ฐานข้อมูลรุ่น 2) ----------
 
   /** ไม่รอดิสก์ (ดูหัวไฟล์) · อ่านค่าใหม่ได้ทันทีจากการเชื่อมต่อเดียวกัน */
@@ -535,6 +603,11 @@ interface Statements {
   spendCoins: StatementSync;
   buybackById: Query;
   insertBuybackRequest: StatementSync;
+  buyById: Query;
+  insertBuy: StatementSync;
+  useById: Query;
+  useTarget: Query;
+  insertUse: StatementSync;
   questsOf: Query;
   questOf: Query;
   startQuest: StatementSync;
@@ -619,6 +692,20 @@ function prepareStatements(db: DatabaseSync): Statements {
     buybackById: q("SELECT result_json FROM buyback_requests WHERE player_id = ? AND request_id = ?"),
     insertBuybackRequest: db.prepare(
       "INSERT INTO buyback_requests (player_id, request_id, npc_id, coins_spent, result_json, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+    ),
+    buyById: q("SELECT request_id, npc_id, item_type_id, qty, coins_spent FROM buy_requests WHERE player_id = ? AND request_id = ?"),
+    insertBuy: db.prepare(
+      "INSERT INTO buy_requests (player_id, request_id, npc_id, item_type_id, qty, coins_spent, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    ),
+    useById: q(
+      "SELECT request_id, item_type_id, healed, hp_after, ready_at FROM item_use_requests WHERE player_id = ? AND request_id = ?",
+    ),
+    // ใช้จากกองที่ไม่ล็อกก่อน (ล็อก = จำนวนในกองคงที่) แล้วกองเล็กก่อน (ช่องว่างเร็ว) · มีแต่กองล็อก = ใช้จากกองล็อก
+    useTarget: q(
+      "SELECT stack_id, qty FROM item_stacks WHERE player_id = ? AND item_type_id = ? ORDER BY locked ASC, qty ASC, rowid ASC LIMIT 1",
+    ),
+    insertUse: db.prepare(
+      "INSERT INTO item_use_requests (player_id, request_id, item_type_id, stack_id, healed, hp_after, ready_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
     ),
     questsOf: q("SELECT quest_id, progress, goal FROM quest_progress WHERE player_id = ? ORDER BY rowid"),
     questOf: q("SELECT quest_id, progress, goal FROM quest_progress WHERE player_id = ? AND quest_id = ?"),
@@ -705,6 +792,26 @@ function toSale(row: Row): SaleRecord {
     itemTypeId: str(row, "item_type_id"),
     qty: int(row, "qty"),
     coinsGained: int(row, "coins_gained"),
+  };
+}
+
+function toBuy(row: Row): BuyRecord {
+  return {
+    requestId: str(row, "request_id"),
+    npcId: str(row, "npc_id"),
+    itemTypeId: str(row, "item_type_id"),
+    qty: int(row, "qty"),
+    coinsSpent: int(row, "coins_spent"),
+  };
+}
+
+function toUse(row: Row): UseRecord {
+  return {
+    requestId: str(row, "request_id"),
+    itemTypeId: str(row, "item_type_id"),
+    healed: int(row, "healed"),
+    hpAfter: int(row, "hp_after"),
+    readyAt: int(row, "ready_at"),
   };
 }
 

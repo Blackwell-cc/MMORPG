@@ -541,6 +541,11 @@ export class ArtHud implements HudView {
     this.shopWindow.open(view, onSell, onClose);
   }
 
+  /** (ร้านยา) กดซื้อในแท็บซื้อ */
+  onShopBuy(handler: (itemTypeId: string, qty: number) => void): void {
+    this.shopWindow.setOnBuy(handler);
+  }
+
   updateShop(view: ShopView): void {
     this.shopWindow.update(view);
   }
@@ -1159,6 +1164,7 @@ export class ArtHud implements HudView {
       miniFrame: () => this.readMiniFrame(),
       bag: () => this.bagWindow.read(),
       shop: () => this.shopWindow.read(),
+      shopBuy: () => this.shopWindow.readBuy(),
       settings: () => this.settingsWindow.read(),
       press: (name: string) => {
         const node = [...this.root.querySelectorAll<HTMLElement>("button")].find((b) => b.getAttribute("aria-label") === name || b.textContent === name || b.dataset.locked === name);

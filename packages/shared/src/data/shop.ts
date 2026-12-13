@@ -43,10 +43,22 @@ export interface ShopStockLine {
 }
 
 /**
- * สินค้าของแต่ละร้าน (รหัส NPC → รายการ) · **ว่างทุกร้าน**: ยังไม่มีระบบซื้อ เจ้าของยังไม่กำหนดสินค้าและราคา
- * ห้ามเติมจากภาพตัวอย่าง D2
+ * สินค้าของแต่ละร้าน (รหัส NPC → รายการ) · ห้ามเติมจากภาพตัวอย่าง D2
+ * (หัวหน้าเพิ่ม 13 ธ.ค. ร้านยา) town-buyer ขายยา HP ไปก่อน (เจ้าของรับทราบ ไม่เพิ่ม NPC)
+ * **ราคา 12 เหรียญ = ค่าทดลอง ยังไม่อนุมัติ**
  */
-export const SHOP_STOCK: Readonly<Record<string, readonly ShopStockLine[]>> = {};
+export const SHOP_STOCK: Readonly<Record<string, readonly ShopStockLine[]>> = {
+  "town-buyer": [{ itemTypeId: ITEM.hpPotionS, price: 12 }],
+};
+
+/** (ร้านยา) ซื้อได้ไม่เกินกี่ชิ้นต่อคำขอ · เกิน = "bad-qty" · **ค่าทดลอง ยังไม่อนุมัติ** */
+export const BUY_MAX_QTY = 10;
+
+/** (ร้านยา) ราคาขายต่อชิ้นของร้านนี้ ไม่ขาย = undefined */
+export function buyPriceOf(npcId: string, itemTypeId: string): number | undefined {
+  if (!Object.hasOwn(SHOP_STOCK, npcId)) return undefined;
+  return SHOP_STOCK[npcId]!.find((s) => s.itemTypeId === itemTypeId)?.price;
+}
 
 /** สินค้าของร้านนี้ (สำเนา) · ไม่มี = [] */
 export function shopStockOf(npcId: string): ShopStockLine[] {

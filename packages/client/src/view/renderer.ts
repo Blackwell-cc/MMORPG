@@ -256,6 +256,10 @@ export interface ShopView {
   offers: { itemTypeId: string; price: number }[];
   /** มีคำขอขายรอคำตอบอยู่ */
   pending: boolean;
+  /** (หัวหน้าเพิ่ม 13 ธ.ค. ร้านยา) สินค้าที่ร้านขาย ราคาจากเซิร์ฟเวอร์ (ว่าง/ไม่มี = ไม่มีแท็บซื้อ) */
+  stock?: { itemTypeId: string; price: number }[];
+  /** (ร้านยา) มีคำขอซื้อรอคำตอบอยู่ */
+  buyPending?: boolean;
 }
 
 export interface HudView {
@@ -295,6 +299,8 @@ export interface HudView {
    * onClose: หน้าต่างปิดด้วยตัวเอง (Esc ปุ่มปิด คลิกพื้นหลัง) หรือถูกสั่งปิด ฉากล้างสถานะร้าน
    */
   openShop?(view: ShopView, onSell: (itemTypeId: string, qty: number) => void, onClose?: () => void): void;
+  /** (หัวหน้าเพิ่ม 13 ธ.ค. ร้านยา) กดซื้อในแท็บซื้อ = handler (ฉากส่ง C2S.buy เอง) · HUD ไม่ส่งอะไรเอง */
+  onShopBuy?(handler: (itemTypeId: string, qty: number) => void): void;
   /** (ลูกทีม ค เพิ่ม r8) อัปเดตร้านที่เปิดอยู่ เช่นมีคำขอขายค้าง (ปุ่มขายกดไม่ได้) */
   updateShop?(view: ShopView): void;
   closeShop?(): void;

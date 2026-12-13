@@ -1,0 +1,215 @@
+// ร้านยา ฝั่งเครื่องผู้เล่น: ซื้อในแท็บซื้อ (เมือง) และกดปุ่ม 1 ใช้ยา HP (ทุ่ง) · เพิ่มโดยหัวหน้า 13 ธันวาคม 2026
+// แยกจาก FieldScene เพื่อให้ฉากแก้น้อยที่สุด ฉากส่งต่อเหตุการณ์มาที่นี่
+// เครื่องผู้เล่นส่งคำขอได้อย่างเดียว เงิน ยา HP และคูลดาวน์มาจากเซิร์ฟเวอร์เสมอ (กระเป๋าใน BuyResult/UseItemResult แทนที่ทั้งใบ)
+// ห้องที่ไม่มีตัวรับข้อความอาจตัดการเชื่อมต่อ: ซื้อส่งเฉพาะตอนเปิดร้านในเมือง ใช้ยาส่งเฉพาะในทุ่ง
+// ปุ่ม 1 · ราคา · ค่าฟื้น · คูลดาวน์ เป็นค่าทดลอง ยังไม่อนุมัติ
+import type Phaser from "phaser";
+import type { InventorySnapshot, ItemStack, RejectedEvent } from "@upclass/shared";
+import { TUNING } from "../config/tuning.ts";
+import { SeenOnce } from "../logic/dedupe.ts";
+import { countOf, HOTKEY_POTION, useBlock } from "../logic/potion.ts";
+import { PendingRequests } from "../logic/requests.ts";
+import { itemName, QUIET_REJECTS, rejectText, TH } from "../logic/text-th.ts";
+import { formatCount } from "../art/hud/hud-math.ts";
+import type { GameLink } from "../net/link.ts";
+import type { BuyResult, ShopOffer, UseItemResult } from "../net/shop-protocol.ts";
+import { FONT } from "../placeholder/world.ts";
+import { DEPTH, type HudView, type Vec2 } from "../view/renderer.ts";
+
+const TEXT_RES = Math.min(2, globalThis.devicePixelRatio || 1);
+
+export interface PotionHost {
+  readonly link: GameLink;
+  readonly hud: HudView;
+  readonly scene: Phaser.Scene;
+  newRequestId(): string;
+  /** ร้านที่เปิดอยู่ (ไม่มี = ปิด) */
+  shopNpcId(): string | undefined;
+  refreshShop(): void;
+  applyInventory(s: InventorySnapshot): void;
+  bag(): Iterable<ItemStack>;
+  /** อยู่ในทุ่ง (ไม่ใช่เมือง) */
+  inField(): boolean;
+  serverNow(): number;
+  selfPos(): Vec2 | undefined;
+}
+
+type BuyData = { npcId: string; itemTypeId: string; qty: number };
+
+export class PotionControl {
+  private readonly pendingBuys = new PendingRequests<BuyData>();
+  private readonly pendingUses = new PendingRequests<{ itemTypeId: string }>();
+  private readonly buysDone = new SeenOnce(256);
+  private readonly usesDone = new SeenOnce(256);
+  /** สินค้าของร้านที่เปิดล่าสุด (จาก InteractionEvent.shop.stock) */
+  private stock: ShopOffer[] = [];
+  /** ใช้ยาได้อีกเมื่อ (นาฬิกาเซิร์ฟเวอร์) จากคำตอบล่าสุด */
+  private readyAt = 0;
+  /** ทดสอบ (window.__upclass.potion) */
+  readonly buyLog: Array<{ requestId: string; ok: boolean; reason?: string; qty: number; coinsSpent: number; duplicate: boolean }> = [];
+  readonly useLog: Array<{ requestId: string; ok: boolean; reason?: string; healed: number; hpAfter: number; duplicate: boolean; blocked?: string; rejected?: boolean }> = [];
+
+  constructor(private readonly host: PotionHost) {
+    host.hud.onShopBuy?.((itemTypeId, qty) => this.requestBuy(itemTypeId, qty));
+  }
+
+  setStock(stock: ShopOffer[]): void {
+    this.stock = stock;
+  }
+
+  /** ช่องเพิ่มของ ShopView */
+  shopExtras(): { stock: ShopOffer[]; buyPending: boolean } {
+    return { stock: this.stock, buyPending: this.pendingBuys.find(() => true) !== undefined };
+  }
+
+  /** ขอซื้อ 1 ครั้ง (มีคำขอซื้อค้างไม่ส่งเพิ่ม) · requestId ใส่ได้เพื่อทดสอบส่งซ้ำ */
+  requestBuy(itemTypeId: string, qty: number, requestId?: string): boolean {
+    const { link, hud } = this.host;
+    const npcId = this.host.shopNpcId();
+    if (!npcId || !link.sendBuy) return false;
+    if (link.status !== "connected") {
+      hud.notice(TH.notConnected, "warn");
+      return false;
+    }
+    const repeat = requestId !== undefined && this.pendingBuys.has(requestId);
+    if (!repeat && this.pendingBuys.find(() => true) !== undefined) return false;
+    const id = requestId ?? this.host.newRequestId();
+    if (!link.sendBuy({ requestId: id, npcId, itemTypeId, qty })) return false;
+    if (!repeat) this.pendingBuys.add(id, { npcId, itemTypeId, qty }, performance.now());
+    this.host.refreshShop();
+    return true;
+  }
+
+  /** ปุ่มใช้ยา: ตรวจสิ่งที่รู้แน่ก่อน (บอกทันที ไม่ส่ง) แล้วส่งคำขอ · requestId ใส่ได้เพื่อทดสอบส่งซ้ำ */
+  useHotkey(requestId?: string): boolean {
+    const { link, hud } = this.host;
+    const me = link.state?.players.get(link.sessionId);
+    const repeat = requestId !== undefined && this.pendingUses.has(requestId);
+    const blocked = repeat ? undefined : useBlock({
+      inField: this.host.inField(),
+      hp: me?.hp ?? 0,
+      maxHp: me?.maxHp ?? 0,
+      owned: countOf([...this.host.bag()], HOTKEY_POTION),
+      pending: this.pendingUses.find(() => true) !== undefined,
+      serverNow: this.host.serverNow(),
+      readyAt: this.readyAt,
+    });
+    if (blocked) {
+      if (blocked !== "pending") hud.notice(TH.potion.useReasons[blocked] ?? TH.potion.useFail, "warn");
+      this.useLog.push({ requestId: requestId ?? "", ok: false, healed: 0, hpAfter: me?.hp ?? 0, duplicate: false, blocked });
+      return false;
+    }
+    if (!link.sendUseItem) return false;
+    if (link.status !== "connected") {
+      hud.notice(TH.notConnected, "warn");
+      return false;
+    }
+    const id = requestId ?? this.host.newRequestId();
+    if (!link.sendUseItem({ requestId: id, itemTypeId: HOTKEY_POTION })) return false;
+    if (!repeat) this.pendingUses.add(id, { itemTypeId: HOTKEY_POTION }, performance.now());
+    return true;
+  }
+
+  onBuyResult(r: BuyResult): void {
+    const pending = this.pendingBuys.take(r.requestId);
+    const fresh = pending !== undefined && this.buysDone.first(r.requestId);
+    this.buyLog.push({ requestId: r.requestId, ok: r.ok, ...(r.reason ? { reason: r.reason } : {}), qty: r.qty, coinsSpent: r.coinsSpent, duplicate: !fresh });
+    if (this.buyLog.length > 50) this.buyLog.shift();
+    if (!pending) return;
+    if (Array.isArray(r.inventory?.stacks)) this.host.applyInventory(r.inventory);
+    this.host.refreshShop();
+    if (!fresh) return;
+    const { hud } = this.host;
+    if (!r.ok) {
+      hud.notice((r.reason && TH.potion.buyReasons[r.reason]) || TH.potion.buyFail, "warn");
+      return;
+    }
+    const name = itemName(r.itemTypeId);
+    hud.notice(TH.potion.bought(name, r.qty, formatCount(r.coinsSpent)), "good");
+    hud.addChat?.({ kind: "trade", text: TH.potion.chatBought(name, r.qty, formatCount(r.coinsSpent)) });
+  }
+
+  onUseItemResult(r: UseItemResult): void {
+    const pending = this.pendingUses.take(r.requestId);
+    const fresh = pending !== undefined && this.usesDone.first(r.requestId);
+    this.useLog.push({ requestId: r.requestId, ok: r.ok, ...(r.reason ? { reason: r.reason } : {}), healed: r.healed, hpAfter: r.hpAfter, duplicate: !fresh });
+    if (this.useLog.length > 50) this.useLog.shift();
+    if (r.readyAt > this.readyAt) this.readyAt = r.readyAt;
+    if (!pending) return;
+    if (Array.isArray(r.inventory?.stacks)) this.host.applyInventory(r.inventory);
+    if (!fresh) return;
+    const { hud } = this.host;
+    if (!r.ok) {
+      hud.notice((r.reason && TH.potion.useReasons[r.reason]) || TH.potion.useFail, "warn");
+      return;
+    }
+    hud.notice(TH.potion.used(r.healed), "good");
+    hud.addChat?.({ kind: "system", text: TH.potion.chatUsed(itemName(r.itemTypeId), r.healed) });
+    this.showHeal(r.healed);
+  }
+
+  /** ปฏิเสธก่อนตัดสินของคำขอซื้อ/ใช้ที่รออยู่ · true = จัดการแล้ว */
+  onRejected(e: RejectedEvent): boolean {
+    const { hud } = this.host;
+    if (e.requestId && this.pendingBuys.take(e.requestId)) {
+      this.host.refreshShop();
+      if (!QUIET_REJECTS.has(e.reason)) hud.notice(e.reason === "too-far" ? TH.town.tooFar : rejectText(e.reason), "warn");
+      return true;
+    }
+    if (e.requestId && this.pendingUses.take(e.requestId)) {
+      this.useLog.push({ requestId: e.requestId, ok: false, reason: e.reason, healed: 0, hpAfter: 0, duplicate: false, rejected: true });
+      if (!QUIET_REJECTS.has(e.reason)) hud.notice(TH.potion.useReasons[e.reason] ?? rejectText(e.reason), "warn");
+      return true;
+    }
+    return false;
+  }
+
+  expire(now: number): void {
+    const timedOut = this.pendingBuys.expire(now, TUNING.pendingTimeoutMs).length + this.pendingUses.expire(now, TUNING.pendingTimeoutMs).length;
+    if (timedOut > 0) {
+      this.host.hud.notice(TH.requestTimeout, "warn");
+      this.host.refreshShop();
+    }
+  }
+
+  /** กลับเข้าห้องเดิม: ส่งคำขอที่ค้างซ้ำด้วยรหัสเดิม (เซิร์ฟเวอร์ไม่หักเงิน/ยาซ้ำ) */
+  resend(): void {
+    const { link } = this.host;
+    for (const { requestId, data } of this.pendingBuys.resendAll(performance.now())) link.sendBuy?.({ requestId, ...data });
+    for (const { requestId, data } of this.pendingUses.resendAll(performance.now())) link.sendUseItem?.({ requestId, ...data });
+  }
+
+  /** ได้ห้องใหม่ (ย้ายแมพ): คำขอที่ค้างเป็นของห้องเดิม ส่งต่อไม่ได้ · คูลดาวน์ของห้องเดิมไม่ใช้ต่อ (เซิร์ฟเวอร์เริ่มใหม่ต่อห้อง) */
+  onRoomChanged(): void {
+    this.pendingBuys.expire(Number.POSITIVE_INFINITY, 0);
+    this.pendingUses.expire(Number.POSITIVE_INFINITY, 0);
+    this.readyAt = 0;
+  }
+
+  /** เลข +HP สีเขียวลอยขึ้นจากตัวเรา (รูปทรงชั่วคราว ไม่มีภาพเอฟเฟกต์ใหม่) */
+  private showHeal(amount: number): void {
+    const at = this.host.selfPos();
+    if (!at || amount <= 0) return;
+    const scene = this.host.scene;
+    const text = scene.add
+      .text(at.x, at.y - 40, `+${amount}`, {
+        fontFamily: FONT,
+        fontSize: "22px",
+        fontStyle: "bold",
+        color: "#5ee07a",
+        stroke: "#0b2e14",
+        strokeThickness: 4,
+        resolution: TEXT_RES,
+      })
+      .setOrigin(0.5, 1)
+      .setDepth(DEPTH.damage);
+    scene.tweens.add({
+      targets: text,
+      y: text.y - 42,
+      alpha: { from: 1, to: 0 },
+      duration: 900,
+      ease: "Cubic.easeOut",
+      onComplete: () => text.destroy(),
+    });
+  }
+}

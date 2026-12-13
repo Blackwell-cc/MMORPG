@@ -2,6 +2,7 @@
 // ห้องแมพ (ลูกทีม ก) เรียก getServices() เพื่อใช้ระบบของและการบันทึก (ลูกทีม ข)
 // ทดสอบใส่ตัวจำลองได้ ตอนรวมงานหัวหน้าจะใส่ตัวจริงของลูกทีม ข ใน index.ts
 import type { LootService, SaveStore, WorldStore } from "@upclass/shared";
+import type { ItemService } from "./items/item-service.ts";
 import type { ShopService } from "./shop/shop-service.ts";
 
 export interface ServerServices {
@@ -17,6 +18,11 @@ export interface ServerServices {
    * createDurableServices() ใส่ตัว SQLite ให้แล้ว (กระเป๋าเงินและบันทึกการขายอยู่ไฟล์เดียวกับ save)
    */
   shop?: ShopService;
+  /**
+   * (หัวหน้าเพิ่ม 13 ธ.ค. ร้านยา) ซื้อจากร้านและใช้ของ · ไม่ใส่ = ซื้อไม่ได้ (rejected "shop-unavailable") ใช้ของไม่ได้ (rejected "item-unavailable")
+   * createDurableServices() ใส่ตัว SQLite ให้แล้ว
+   */
+  items?: ItemService;
 }
 
 let current: ServerServices | null = null;

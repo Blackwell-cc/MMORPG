@@ -21,7 +21,7 @@ import type {
   TransferEvent,
 } from "@upclass/shared";
 import type { LinkStatus } from "../logic/text-th.ts";
-import type { SellMessage, SellResult } from "./shop-protocol.ts";
+import type { BuyMessage, BuyResult, SellMessage, SellResult, UseItemMessage, UseItemResult } from "./shop-protocol.ts";
 
 /** สิ่งที่ทั้ง MapSchema ของ Colyseus และ Map ธรรมดามีเหมือนกัน */
 export interface ReadonlyMapLike<V> {
@@ -59,6 +59,10 @@ export interface LinkEvents {
   transfer: (e: TransferEvent) => void;
   /** (ลูกทีม ค เพิ่ม r8) ผลการขายของ (S2C.sellResult) */
   sellResult: (e: SellResult) => void;
+  /** (หัวหน้าเพิ่ม 13 ธ.ค. ร้านยา) ผลการซื้อ (S2C.buyResult) */
+  buyResult: (e: BuyResult) => void;
+  /** (หัวหน้าเพิ่ม 13 ธ.ค. ร้านยา) ผลการใช้ยา (S2C.useItemResult) */
+  useItemResult: (e: UseItemResult) => void;
 }
 
 export interface GameLink {
@@ -77,6 +81,10 @@ export interface GameLink {
   sendInteract(msg: InteractMessage): boolean;
   /** (ลูกทีม ค เพิ่ม r8) ขายของให้ร้านรับซื้อ เซิร์ฟเวอร์ตรวจระยะ ราคา และของในกระเป๋าเอง · requestId เดิมได้ผลเดิม ไม่ขายซ้ำ */
   sendSell?(msg: SellMessage): boolean;
+  /** (หัวหน้าเพิ่ม 13 ธ.ค. ร้านยา) ซื้อจากร้าน (เมืองเท่านั้น) · requestId เดิมได้ผลเดิม ไม่หักเงินซ้ำ */
+  sendBuy?(msg: BuyMessage): boolean;
+  /** (หัวหน้าเพิ่ม 13 ธ.ค. ร้านยา) ใช้ยา (ทุ่งเท่านั้น) · requestId เดิมได้ผลเดิม ไม่หักยาซ้ำ */
+  sendUseItem?(msg: UseItemMessage): boolean;
   /**
    * (ลูกทีม ง 13 ธ.ค.) ขอพุ่ง · ห้องที่ไม่มีตัวรับ "dash" จะตัดการเชื่อมต่อ (Colyseus 0.18 นอกโหมดพัฒนา)
    * ฉากจึงส่งเฉพาะเมื่อสถานะตัวเรามี dashReadyAt (เซิร์ฟเวอร์รองรับ)

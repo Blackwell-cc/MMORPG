@@ -41,6 +41,27 @@ export function readShop(e: InteractionEvent): { npcId: string; offers: ShopOffe
   return { npcId, offers };
 }
 
+// ---------- (หัวหน้าเพิ่ม 13 ธ.ค. ร้านยา) แท็บซื้อ ----------
+export type { BuyFailReason, BuyMessage, BuyResult, UseItemFailReason, UseItemMessage, UseItemResult } from "@upclass/shared";
+
+export const BUY_MESSAGE = C2S.buy;
+export const BUY_RESULT_MESSAGE = S2C.buyResult;
+export const USE_ITEM_MESSAGE = C2S.useItem;
+export const USE_ITEM_RESULT_MESSAGE = S2C.useItemResult;
+
+/** สินค้าที่ร้านขาย (InteractionEvent.shop.stock) · ราคาจากเซิร์ฟเวอร์เท่านั้น อ่านไม่ได้ข้ามไป ไม่เดา · ไม่มี = [] (ปิดแท็บซื้อ) */
+export function readStock(e: InteractionEvent): ShopOffer[] {
+  const raw: unknown = e.kind === SHOP_KIND ? e.shop?.stock : undefined;
+  const stock: ShopOffer[] = [];
+  if (!Array.isArray(raw)) return stock;
+  for (const o of raw as unknown[]) {
+    if (typeof o !== "object" || o === null) continue;
+    const { itemTypeId, price } = o as { itemTypeId?: unknown; price?: unknown };
+    if (typeof itemTypeId === "string" && typeof price === "number" && Number.isFinite(price) && price >= 0) stock.push({ itemTypeId, price });
+  }
+  return stock;
+}
+
 /** กองของในกระเป๋าจาก SellResult.inventory (InventorySnapshot) · อ่านไม่ได้ = undefined (ไม่เดา) */
 export function sellInventory(r: SellResult): ItemStack[] | undefined {
   const stacks: unknown = (r.inventory as { stacks?: unknown } | undefined)?.stacks;

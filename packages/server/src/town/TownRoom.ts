@@ -6,6 +6,7 @@
 //   ถือตั๋วย้ายแมพ = rejected "transferring" · บริการไม่มีร้าน (ตัวจำลองในหน่วยความจำ) = rejected "shop-unavailable"
 // ร้าน D2 (รอบ 10): เปิดร้านได้ stock (ว่าง) + รายการซื้อคืน · C2S.lockItem → S2C.lockResult · C2S.sellCart → S2C.sellCartResult
 //   C2S.buyback → S2C.buybackResult · ทุกคำตอบมีกระเป๋าและรายการซื้อคืนปัจจุบัน สำเร็จแล้วส่ง S2C.inventory ตาม · ปฏิเสธก่อนตัดสินแบบเดียวกับ sell
+// ร้านยา (หัวหน้า 13 ธ.ค.): C2S.buy → S2C.buyResult · กติกาเดียวกับซื้อคืน (บริการ items ไม่มี = rejected "shop-unavailable")
 // ภารกิจ: คุยกับเจ้าหน้าที่กิลด์นับ "ก้าวแรกของนักผจญภัย" (บันทึกถาวร ไม่นับซ้ำ) ส่ง S2C.quest เมื่อเปลี่ยน
 // ย้ายแมพ: เดินเข้าวงจุดเชื่อม → S2C.transfer (ตั๋วใช้ครั้งเดียว) · เข้าห้องนี้พร้อมตั๋ว → ยืนที่จุดมาถึง
 // เข้าห้อง: ตัวละครเดียวอยู่ได้ห้องเดียว และไม่มีตั๋วต้องเข้าแมพล่าสุด (world/entry.ts · ทะเบียน world/presence.ts)
@@ -31,6 +32,8 @@ import {
   type LockResult,
   type SellCartFailReason,
   type SellCartResult,
+  type BuyFailReason,
+  type BuyResult,
 } from "@upclass/shared";
 import { SELL_PRICES, shopStockOf } from "@upclass/shared/data/shop.ts";
 import { NPC_BY_ID, TALK_RANGE } from "@upclass/shared/data/npcs.ts";
@@ -53,7 +56,8 @@ import { questSnapshot, recordArrival, sendQuestSnapshot, worldStore } from "../
 import { currentTownRoomConfig, type TownRoomConfig } from "./config.ts";
 import { parseInteract, requestIdOf } from "./validate.ts";
 import { isRequestId, type ShopService } from "../shop/shop-service.ts";
-import type { BuybackRecord, CartSaleRecord, SaleRecord } from "../persistence/types.ts";
+import type { BuybackRecord, BuyRecord, CartSaleRecord, SaleRecord } from "../persistence/types.ts";
+import type { ItemService } from "../items/item-service.ts";
 
 /** จำคำตอบของ interact ล่าสุดต่อผู้เล่นไม่เกินเท่านี้ (requestId เดิมได้คำตอบเดิม) */
 const ANSWER_MEMORY = 64;
@@ -93,6 +97,8 @@ interface TownRuntime {
   locks: Map<string, Promise<LockDecision>>;
   carts: Map<string, Promise<CartDecision>>;
   buybacks: Map<string, Promise<BuybackDecision>>;
+  /** (ร้านยา) ผลซื้อล่าสุดต่อ requestId · กติกาเดียวกับ sales */
+  buys: Map<string, Promise<BuyDecision>>;
 }
 
 /** ผลการขายที่ตัดสินแล้ว · ตอนตอบเติมกระเป๋าปัจจุบันทุกครั้ง */
@@ -101,6 +107,7 @@ type SellDecision = Omit<SellResult, "inventory" | "buyback">;
 type LockDecision = Omit<LockResult, "inventory">;
 type CartDecision = Omit<SellCartResult, "inventory" | "buyback">;
 type BuybackDecision = Omit<BuybackResult, "inventory" | "buyback">;
+type BuyDecision = Omit<BuyResult, "inventory">;
 
 export class TownRoom extends Room<{ state: FieldState }> {
   override state = new FieldState();
@@ -129,9 +136,12 @@ export class TownRoom extends Room<{ state: FieldState }> {
     [C2S.buyback]: (client: Client, msg: unknown) =>
       this.handleShopJob(client, msg, "ซื้อคืน", (rt) => rt.buybacks, (rt, shop, raw, id) => this.answerBuyback(rt, shop, raw, id),
         (c, d, inventory, buyback) => c.send(S2C.buybackResult, { ...d, inventory, buyback } satisfies BuybackResult)),
+    [C2S.buy]: (client: Client, msg: unknown) => this.handleBuy(client, msg),
     // เมืองไม่มีการต่อสู้และไม่มีของบนพื้น ตอบปฏิเสธเพื่อให้เครื่องผู้เล่นรู้ ไม่ปล่อยเงียบ
     [C2S.attack]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "no-combat"),
     [C2S.pickup]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "no-combat"),
+    // (ร้านยา) ใช้ยาได้ในทุ่งก่อน · มีตัวรับไว้ตอบปฏิเสธ (ห้องที่ไม่มีตัวรับข้อความจะตัดการเชื่อมต่อ)
+    [C2S.useItem]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "not-here"),
   };
 
   // ---------- วงจรชีวิตห้อง ----------
@@ -274,7 +284,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const at = arrival.at ?? this.spawnPoint();
     st.x = at.x;
     st.y = at.y;
-    return { sessionId, playerId: progress.playerId, state: st, move: { x: 0, y: 0 }, reconnection: null, answers: new Map(), dash: new DashMotor(), sales: new Map(), locks: new Map(), carts: new Map(), buybacks: new Map() };
+    return { sessionId, playerId: progress.playerId, state: st, move: { x: 0, y: 0 }, reconnection: null, answers: new Map(), dash: new DashMotor(), sales: new Map(), locks: new Map(), carts: new Map(), buybacks: new Map(), buys: new Map() };
   }
 
   private takeOver(old: TownRuntime, sessionId: string): TownRuntime {
@@ -535,6 +545,34 @@ export class TownRoom extends Room<{ state: FieldState }> {
     return "bought" in outcome ? done(outcome) : fail(outcome.reason, outcome.entryId);
   }
 
+  /** (ร้านยา) ซื้อ: ไม่มีบริการ items = shop-unavailable · ที่เหลือผ่าน handleShopJob เหมือนซื้อคืน */
+  private handleBuy(client: Client, raw: unknown) {
+    const items = getServices().items;
+    if (!items) return this.reject(client, requestIdOf(raw), "shop-unavailable");
+    return this.handleShopJob(client, raw, "ซื้อ", (rt) => rt.buys, (rt, _shop, msg, id) => this.answerBuy(rt, items, msg, id),
+      (c, d, inventory) => c.send(S2C.buyResult, { ...d, inventory } satisfies BuyResult));
+  }
+
+  /** (ร้านยา) ซื้อ: ซื้อสำเร็จแล้ว = ผลเดิมก่อนตรวจอย่างอื่น → ร้าน → ระยะ → สินค้า จำนวน เงิน กระเป๋า */
+  private async answerBuy(rt: TownRuntime, items: ItemService, raw: Record<string, unknown>, requestId: string): Promise<BuyDecision> {
+    const { itemTypeId, qty } = raw;
+    const fail = (reason: BuyFailReason): BuyDecision => ({
+      requestId,
+      ok: false,
+      reason,
+      itemTypeId: typeof itemTypeId === "string" ? itemTypeId.slice(0, 64) : "",
+      qty: typeof qty === "number" && Number.isFinite(qty) ? qty : 0,
+      coinsSpent: 0,
+    });
+    const done = (r: BuyRecord): BuyDecision => ({ requestId, ok: true, itemTypeId: r.itemTypeId, qty: r.qty, coinsSpent: r.coinsSpent });
+    const stored = await items.findBuy(rt.playerId, requestId);
+    if (stored) return done(stored);
+    const npc = this.shopNear(rt, raw.npcId);
+    if (typeof npc === "string") return fail(npc);
+    const outcome = await items.buy({ requestId, playerId: rt.playerId, npcId: npc.id, itemTypeId, qty });
+    return typeof outcome === "string" ? fail(outcome) : done(outcome);
+  }
+
   /** ร้านในเมืองนี้ที่ผู้เล่นยืนในระยะคุย (ตำแหน่งบนเซิร์ฟเวอร์ตอนได้รับคำขอ) */
   private shopNear(rt: TownRuntime, npcId: unknown) {
     const npc = typeof npcId === "string" ? NPC_BY_ID.get(npcId) : undefined;
@@ -630,6 +668,7 @@ function settleAnswers(rt: TownRuntime): Promise<void> {
     ...rt.locks.values(),
     ...rt.carts.values(),
     ...rt.buybacks.values(),
+    ...rt.buys.values(),
   ]).then(() => {});
 }
 

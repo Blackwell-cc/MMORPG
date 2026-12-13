@@ -8,6 +8,7 @@ import { formatCount, HUD_PERCENT } from "../art/hud/hud-math.ts";
 import { ICON } from "../art/hud/paint.ts";
 import { makeLootPainters } from "../art/world/codex/painters.js";
 import { borderImage, QUEST_UI, questArt } from "../art/ui/v71-art.ts";
+import { BUY_STEPS, buyRows, canBuy, type BuyRow } from "../logic/potion.ts";
 import { canSell, shopRows, type ShopRow } from "../logic/shop.ts";
 import { TH } from "../logic/text-th.ts";
 import type { BagLine, ShopView } from "../view/renderer.ts";
@@ -23,9 +24,26 @@ function iconNode(index: number, className: string, parent?: HTMLElement): HTMLE
   return i;
 }
 
-/** ไอคอนของไอเทม: เหรียญใช้ช่อง 9 ของ icons.png · วุ้นและของอื่นวาดด้วยไอคอนของตกของ Codex (loot icon 0) แบบเดียวกับบนพื้น */
+/**
+ * (หัวหน้าเพิ่ม 13 ธ.ค. ร้านยา) ไอคอนที่เจ้าของอนุมัติแล้ว (art/final/items-v93 · อนุมัติเฉพาะภาพ)
+ * คัดไว้ที่ public/art/v93/items/ · sha256 ตรวจกับ manifest ใน test/potion-icon.test.ts
+ */
+export const ITEM_ICON_FILES: Readonly<Record<string, string>> = {
+  [ITEM.hpPotionS]: "art/v93/items/hp-s.png",
+};
+
+/** ไอคอนของไอเทม: เหรียญใช้ช่อง 9 ของ icons.png · ยา HP ใช้ภาพ V93 · วุ้นและของอื่นวาดด้วยไอคอนของตกของ Codex (loot icon 0) แบบเดียวกับบนพื้น */
 function itemIcon(itemTypeId: string, parent: HTMLElement): HTMLElement {
   if (itemTypeId === ITEM.coin) return iconNode(ICON.coin, "hwin-item", parent);
+  const file = Object.hasOwn(ITEM_ICON_FILES, itemTypeId) ? ITEM_ICON_FILES[itemTypeId] : undefined;
+  if (file) {
+    const img = el("img", "hwin-item", parent);
+    img.src = `${import.meta.env?.BASE_URL ?? "/"}${file}`;
+    img.alt = "";
+    img.draggable = false;
+    img.setAttribute("aria-hidden", "true");
+    return img;
+  }
   const c = el("canvas", "hwin-item", parent);
   const dpr = Math.min(3, globalThis.devicePixelRatio || 1);
   c.width = c.height = Math.round(36 * dpr);
@@ -175,14 +193,39 @@ export class ShopWindow extends HudWindow {
   private lines: BagLine[] = [];
   private coins: number | undefined;
   private rows: ShopRow[] = [];
+  /** (ร้านยา) แท็บขาย/ซื้อ · แถบแท็บซ่อนเมื่อร้านไม่มีสินค้า (stock ว่าง) */
+  private readonly hint: HTMLElement;
+  private readonly tabs: HTMLDivElement;
+  private readonly tabButtons: Record<"sell" | "buy", HTMLButtonElement>;
+  private tab: "sell" | "buy" = "sell";
+  private onBuy: ((itemTypeId: string, qty: number) => void) | undefined;
+  private buys: BuyRow[] = [];
 
   constructor(
     host: HTMLElement,
     private readonly nameOf: (itemTypeId: string) => string,
   ) {
     super(host, "shop", ICON.market, TH.r8.shopTitle);
-    el("h3", "", this.body).textContent = TH.r8.shopHint;
+    this.hint = el("h3", "", this.body);
+    this.hint.textContent = TH.r8.shopHint;
+    this.tabs = el("div", "hwin-tabs", this.body);
+    this.tabButtons = {
+      sell: skinButton(this.tabs, TH.potion.tabSell, () => this.showTab("sell")),
+      buy: skinButton(this.tabs, TH.potion.tabBuy, () => this.showTab("buy")),
+    };
+    this.tabButtons.sell.dataset.tab = "sell";
+    this.tabButtons.buy.dataset.tab = "buy";
     this.list = el("div", "tboard-list hwin-list", this.body);
+  }
+
+  /** (ร้านยา) กดซื้อ = handler (ฉากส่งคำขอเอง) */
+  setOnBuy(handler: (itemTypeId: string, qty: number) => void): void {
+    this.onBuy = handler;
+  }
+
+  private showTab(tab: "sell" | "buy"): void {
+    this.tab = tab;
+    this.render();
   }
 
   get npcId(): string | undefined {
@@ -191,6 +234,7 @@ export class ShopWindow extends HudWindow {
 
   open(view: ShopView, onSell: (itemTypeId: string, qty: number) => void, onClose?: () => void): void {
     this.view = { ...view, offers: [...view.offers] };
+    this.tab = "sell";
     this.onSell = onSell;
     this.onClosed = onClose;
     this.titleEl.textContent = view.title || TH.r8.shopTitle;
@@ -212,6 +256,13 @@ export class ShopWindow extends HudWindow {
   private render(): void {
     const v = this.view;
     if (!v) return;
+    const hasStock = (v.stock?.length ?? 0) > 0;
+    this.tabs.hidden = !hasStock;
+    if (!hasStock) this.tab = "sell";
+    this.tabButtons.sell.classList.toggle("is-on", this.tab === "sell");
+    this.tabButtons.buy.classList.toggle("is-on", this.tab === "buy");
+    if (this.tab === "buy") return this.renderBuy(v);
+    this.hint.textContent = TH.r8.shopHint;
     this.rows = shopRows(v.offers, this.lines, ITEM.coin, this.nameOf);
     this.list.replaceChildren();
     for (const r of this.rows) {
@@ -234,6 +285,51 @@ export class ShopWindow extends HudWindow {
     iconNode(ICON.coin, "hwin-note-ico", this.noteLeft);
     this.noteLeft.append(`${TH.hud.wallet} ${this.coins === undefined ? "—" : formatCount(this.coins)}`);
     this.noteRight.textContent = v.pending ? TH.r8.selling : TH.r8.escClose;
+  }
+
+  /** (ร้านยา) แท็บซื้อ: สินค้าและราคาจากเซิร์ฟเวอร์ · ปุ่มซื้อ 1 และซื้อเพดาน · เงินไม่พอหรือมีคำขอค้าง = กดไม่ได้ */
+  private renderBuy(v: ShopView): void {
+    this.hint.textContent = TH.potion.buyHint;
+    this.buys = buyRows(v.stock ?? [], this.lines, this.nameOf);
+    this.list.replaceChildren();
+    const pending = v.buyPending ?? false;
+    for (const r of this.buys) {
+      const row = itemRow(this.list, r.itemTypeId, r.name, TH.r8.owned(formatCount(r.owned)));
+      const side = el("div", "hwin-side", row);
+      el("strong", "hwin-price", side).textContent = TH.r8.priceEach(formatCount(r.price));
+      for (const qty of BUY_STEPS) {
+        const b = skinButton(side, TH.potion.buyQty(qty), () => this.buy(r.itemTypeId, qty));
+        b.disabled = !canBuy(r, qty, this.coins, pending);
+        b.dataset.buy = String(qty);
+      }
+    }
+    if (this.buys.length === 0) el("p", "tboard-empty", this.list).textContent = TH.potion.noStock;
+    this.noteLeft.replaceChildren();
+    iconNode(ICON.coin, "hwin-note-ico", this.noteLeft);
+    this.noteLeft.append(`${TH.hud.wallet} ${this.coins === undefined ? "—" : formatCount(this.coins)}`);
+    this.noteRight.textContent = pending ? TH.potion.buying : TH.r8.escClose;
+  }
+
+  private buy(itemTypeId: string, qty: number): void {
+    const r = this.buys.find((x) => x.itemTypeId === itemTypeId);
+    if (!r || !this.view || !canBuy(r, qty, this.coins, this.view.buyPending ?? false)) return;
+    this.onBuy?.(itemTypeId, qty);
+  }
+
+  /** (ร้านยา) สถานะแท็บซื้อสำหรับสคริปต์ทดสอบ */
+  readBuy(): { tab: "sell" | "buy"; tabsShown: boolean; pending: boolean; rows: Array<{ item: string; owned: number; price: number; icon: string; buttons: Record<string, boolean> }> } {
+    return {
+      tab: this.tab,
+      tabsShown: !this.tabs.hidden,
+      pending: this.view?.buyPending ?? false,
+      rows: this.tab !== "buy" ? [] : this.buys.map((r) => {
+        const node = this.list.querySelector<HTMLElement>(`.hwin-row[data-item="${CSS.escape(r.itemTypeId)}"]`);
+        const buttons: Record<string, boolean> = {};
+        for (const b of node?.querySelectorAll<HTMLButtonElement>("[data-buy]") ?? []) buttons[b.dataset.buy!] = !b.disabled;
+        const icon = node?.querySelector<HTMLImageElement>("img.hwin-item");
+        return { item: r.itemTypeId, owned: r.owned, price: r.price, icon: icon ? `${icon.naturalWidth}x${icon.naturalHeight}` : "", buttons };
+      }),
+    };
   }
 
   private ownedOf(itemTypeId: string): number {
@@ -319,6 +415,10 @@ function ensureStyle(): void {
 .hwin-list{max-height:100%;padding:0 2px 6px}
 .hwin-row{min-height:60px;display:flex;align-items:center;gap:12px;padding:7px 14px;filter:drop-shadow(0 2px 1px #3e2a121f)}
 .hwin-item{width:36px;height:36px;flex:none}
+img.hwin-item{object-fit:contain}
+.hwin-tabs{display:flex;gap:8px;margin:0 0 8px}
+.hwin-tabs[hidden]{display:none}
+.hwin-tabs .hwin-btn.is-on{color:#205738;text-decoration:underline;text-underline-offset:4px}
 .hwin-text{display:flex;flex-direction:column;min-width:0;flex:1}
 .hwin-text b{font-weight:600;font-size:17px;color:#173c36;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hwin-text span{font-size:15px;color:#39291f}

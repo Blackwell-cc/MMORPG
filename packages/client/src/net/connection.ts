@@ -42,6 +42,16 @@ import { reconnectPlan } from "../logic/world-rules.ts";
 import { MAX_JOIN_REDIRECTS, classifyJoinError, leaveAction } from "../logic/join.ts";
 import { LinkEmitter, type FieldStateLike, type GameLink, type LinkEvents } from "./link.ts";
 import { SELL_MESSAGE, SELL_RESULT_MESSAGE, type SellMessage, type SellResult } from "./shop-protocol.ts";
+import {
+  BUY_MESSAGE,
+  BUY_RESULT_MESSAGE,
+  USE_ITEM_MESSAGE,
+  USE_ITEM_RESULT_MESSAGE,
+  type BuyMessage,
+  type BuyResult,
+  type UseItemMessage,
+  type UseItemResult,
+} from "./shop-protocol.ts";
 
 const KEY_STORAGE = "upclass.playerKey";
 const TOKEN_STORAGE = "upclass.reconnect";
@@ -247,6 +257,16 @@ export class ColyseusLink implements GameLink {
     return this.send(SELL_MESSAGE, msg);
   }
 
+  /** (ร้านยา) */
+  sendBuy(msg: BuyMessage): boolean {
+    return this.send(BUY_MESSAGE, msg);
+  }
+
+  /** (ร้านยา) */
+  sendUseItem(msg: UseItemMessage): boolean {
+    return this.send(USE_ITEM_MESSAGE, msg);
+  }
+
   /** (ลูกทีม ง 13 ธ.ค.) ขอพุ่ง */
   sendDash(msg: DashMessage): boolean {
     return this.send(C2S.dash, msg);
@@ -367,6 +387,8 @@ export class ColyseusLink implements GameLink {
     room.onMessage(S2C.interaction, (e) => this.emitter.emit("interaction", e));
     room.onMessage(S2C.quest, (e) => this.emitter.emit("quest", e));
     room.onMessage(SELL_RESULT_MESSAGE, (e: SellResult) => this.emitter.emit("sellResult", e));
+    room.onMessage(BUY_RESULT_MESSAGE, (e: BuyResult) => this.emitter.emit("buyResult", e));
+    room.onMessage(USE_ITEM_RESULT_MESSAGE, (e: UseItemResult) => this.emitter.emit("useItemResult", e));
     room.onMessage(S2C.transfer, (e: TransferEvent) => this.beginTransfer(room, e));
 
     room.onDrop((code) => {

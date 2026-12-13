@@ -20,7 +20,10 @@ import {
   type PlayerProgress,
   type RejectedEvent,
   type RewardEvent,
+  type UseItemFailReason,
+  type UseItemResult,
 } from "@upclass/shared";
+import { consumableOf } from "@upclass/shared/data/consumables.ts";
 import { MEADOW_01 } from "@upclass/shared/data/maps.ts";
 import type { MoveBeat, MoveDef } from "@upclass/shared/data/moves.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
@@ -40,7 +43,9 @@ import { isBlocked, nearestFree, type CollisionWorld } from "@upclass/shared/rul
 import { angleTo, clamp, distance, isInArea, type Point } from "@upclass/shared/rules/geometry.ts";
 import { applyExpGain } from "@upclass/shared/rules/progression.ts";
 import { randomBetween, type Rng } from "@upclass/shared/rules/random.ts";
+import type { ItemService } from "../items/item-service.ts";
 import { getServices } from "../services.ts";
+import { isRequestId } from "../shop/shop-service.ts";
 import { admitToMap } from "../world/entry.ts";
 import { linkLayoutFor } from "../world/layouts.ts";
 import { LinkWatcher, placeArrival, readTransferTicket } from "../world/links.ts";
@@ -54,6 +59,12 @@ import { checkJoinOptions, dashSeqOf, parseAttack, parseDash, parseInput, parseP
 
 /** ลบของหมดเวลาและซิงก์ของบนพื้นทุกเท่านี้ · ทดลอง */
 const LOOT_SWEEP_MS = 1000;
+
+/** (ร้านยา) จำผลใช้ของล่าสุดต่อผู้เล่นไม่เกินเท่านี้ (requestId เดิมระหว่างทำหรือเพิ่งเสร็จได้งานเดิม เก่ากว่านั้นถามฐานข้อมูล) */
+const USE_MEMORY = 64;
+
+/** (ร้านยา) ผลใช้ของที่ตัดสินแล้ว · ตอนตอบเติมกระเป๋าปัจจุบัน */
+type UseDecision = Omit<UseItemResult, "inventory">;
 
 /** client.auth ของห้องนี้: ตัวละครที่โหลดแล้ว + ตั๋วย้ายแมพจากตัวเลือกตอนเข้า (ยังไม่ตรวจ) */
 type FieldAuth = PlayerProgress & { transferTicket: string | null };
@@ -80,6 +91,10 @@ interface PlayerRuntime {
   saves: Promise<unknown>;
   /** (ลูกทีม ก 13 ธ.ค.) Dash ดู rooms/dash.ts */
   dash: DashMotor;
+  /** (ร้านยา) ใช้ของชนิดนี้ได้อีกเมื่อ (นาฬิกาเซิร์ฟเวอร์) · จองตอนรับคำขอ คืนเมื่อไม่สำเร็จ · อยู่ในห้องนี้เท่านั้น (ย้ายแมพ = เริ่มใหม่) */
+  itemReadyAt: Map<string, number>;
+  /** (ร้านยา) งานใช้ของต่อ requestId (ไม่เกิน USE_MEMORY) */
+  itemUses: Map<string, Promise<UseDecision>>;
 }
 
 /** จังหวะโดนของผู้เล่นที่รอถึงเวลา */
@@ -132,6 +147,9 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     [C2S.attack]: (client: Client, msg: unknown) => this.handleAttack(client, msg),
     [C2S.pickup]: (client: Client, msg: unknown) => this.handlePickup(client, msg),
     [C2S.dash]: (client: Client, msg: unknown) => this.handleDash(client, msg),
+    [C2S.useItem]: (client: Client, msg: unknown) => this.handleUseItem(client, msg),
+    // (ร้านยา) ทุ่งไม่มีร้าน · มีตัวรับไว้ตอบปฏิเสธ (ห้องที่ไม่มีตัวรับข้อความจะตัดการเชื่อมต่อ)
+    [C2S.buy]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "not-here"),
   };
 
   // ---------- วงจรชีวิตห้อง ----------
@@ -313,6 +331,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       reconnection: null,
       saves: Promise.resolve(),
       dash: new DashMotor(this.cfg.dash),
+      itemReadyAt: new Map(),
+      itemUses: new Map(),
     };
   }
 
@@ -460,6 +480,85 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       this.reject(client, msg.requestId, "pickup-failed");
     }
     this.syncDrops();
+  }
+
+  // ---------- (ร้านยา) ใช้ของ ----------
+
+  /**
+   * C2S.useItem: requestId ผิดรูป = bad-request · ไม่มีบริการ items = item-unavailable · คำขอใหม่ตอนถือตั๋ว = transferring
+   * requestId เดิมระหว่างทำหรือหลังเสร็จ = ผลเดิม (ไม่หักของซ้ำ ไม่ฟื้นซ้ำ) · บันทึกพัง = save-error (ลืมงาน ส่งซ้ำได้)
+   * งานจดใน pickupWork: ย้ายแมพแล้วห้องถัดไปรอให้เสร็จก่อนโหลดกระเป๋า
+   */
+  private async handleUseItem(client: Client, raw: unknown) {
+    const rt = this.runtimes.get(client.sessionId);
+    if (!rt) return;
+    const requestId = typeof raw === "object" && raw !== null ? (raw as { requestId?: unknown }).requestId : undefined;
+    if (!isRequestId(requestId)) return this.reject(client, requestIdOf(raw), "bad-request");
+    const items = getServices().items;
+    if (!items) return this.reject(client, requestId, "item-unavailable");
+    let job = rt.itemUses.get(requestId);
+    if (!job) {
+      if (this.exits.isFrozen(rt.playerId, this.readClock())) return this.reject(client, requestId, REJECT_TRANSFERRING);
+      const fresh = this.pickupWork.track(rt.playerId, this.decideUse(rt, items, raw as Record<string, unknown>, requestId));
+      job = fresh;
+      rt.itemUses.set(requestId, fresh);
+      if (rt.itemUses.size > USE_MEMORY) rt.itemUses.delete(rt.itemUses.keys().next().value!);
+      fresh.catch(() => {
+        if (rt.itemUses.get(requestId) === fresh) rt.itemUses.delete(requestId);
+      });
+    }
+    try {
+      const decision = await job;
+      const stacks = await getServices().save.getInventory(rt.playerId);
+      client.send(S2C.useItemResult, { ...decision, inventory: { stacks } } satisfies UseItemResult);
+      if (decision.ok) client.send(S2C.inventory, { stacks } satisfies InventorySnapshot);
+    } catch (err) {
+      console.error("[FieldRoom] ใช้ของไม่สำเร็จ (ระบบบันทึก)", err);
+      this.reject(client, requestId, "save-error");
+    }
+  }
+
+  /**
+   * ตัดสินการใช้ของ: ใช้สำเร็จแล้ว (requestId เดิม) = ผลเดิมก่อนตรวจอย่างอื่น
+   * แล้วตรวจ ของใช้ได้ไหม → ล้มอยู่ → HP เต็ม → คูลดาวน์ (จองทันที กันสองคำขอพร้อมกัน) → มีของไหม (ฐานข้อมูลหัก 1 ชิ้นพร้อมจดคำขอ)
+   * ฟื้นหลังบันทึกสำเร็จ ไม่เกิน HP สูงสุด · ล้มระหว่างรอบันทึก = ของหักแล้วแต่ไม่ฟื้น (คนล้มฟื้นไม่ได้)
+   */
+  private async decideUse(rt: PlayerRuntime, items: ItemService, raw: Record<string, unknown>, requestId: string): Promise<UseDecision> {
+    const itemTypeId = typeof raw.itemTypeId === "string" ? raw.itemTypeId.slice(0, 64) : "";
+    const fail = (reason: UseItemFailReason, readyAt = 0): UseDecision =>
+      ({ requestId, ok: false, reason, itemTypeId, healed: 0, hpAfter: rt.state.hp, readyAt });
+    const stored = await items.findUse(rt.playerId, requestId);
+    if (stored) return { requestId, ok: true, itemTypeId: stored.itemTypeId, healed: stored.healed, hpAfter: stored.hpAfter, readyAt: stored.readyAt };
+
+    this.now = this.readClock();
+    const def = consumableOf(itemTypeId);
+    if (!def) return fail("not-usable");
+    const p = rt.state;
+    if (p.hp <= 0) return fail("dead");
+    if (p.hp >= p.maxHp) return fail("full-hp");
+    const before = rt.itemReadyAt.get(itemTypeId) ?? 0;
+    if (this.now < before) return fail("cooldown", before);
+    const healed = Math.min(def.heal, p.maxHp - p.hp);
+    const readyAt = this.now + def.cooldownMs;
+    rt.itemReadyAt.set(itemTypeId, readyAt);
+    const undo = () => {
+      if (rt.itemReadyAt.get(itemTypeId) === readyAt) rt.itemReadyAt.set(itemTypeId, before);
+    };
+    let outcome: Awaited<ReturnType<ItemService["use"]>>;
+    try {
+      outcome = await items.use({ requestId, playerId: rt.playerId, itemTypeId, healed, hpAfter: p.hp + healed, readyAt });
+    } catch (err) {
+      undo();
+      throw err;
+    }
+    if (typeof outcome === "string") {
+      undo();
+      return fail(outcome);
+    }
+    // ระหว่างรอบันทึกอาจโดนตี หรือเปิดหน้าใหม่รับช่วงตัวละคร (สถานะเป็นตัวใหม่): ฟื้นที่ตัวปัจจุบัน
+    const live = this.runtimeByPlayerId(rt.playerId)?.state ?? p;
+    if (live.hp > 0) live.hp = Math.min(live.maxHp, live.hp + outcome.healed);
+    return { requestId, ok: true, itemTypeId, healed: outcome.healed, hpAfter: live.hp, readyAt };
   }
 
   // ---------- โจมตีของผู้เล่น ----------

@@ -29,6 +29,9 @@
 //   r8 (13 ธ.ค.): 1h HUD ตามแบบ V34 ครบ 8 กลุ่ม ไม่ทับกัน ไม่ล้นจอ ค่าที่แสดงตรงกับเซิร์ฟเวอร์ · 1l ปุ่มของระบบที่ยังไม่มี 16 ปุ่ม
 //      กดด้วยเมาส์จริงแล้วขึ้น "ยังไม่เปิด" และไม่ส่งข้อความใดไปเซิร์ฟเวอร์ (นับจาก link.sentByType) · 1b หน้าต่างกระเป๋า · 1s ตั้งค่าขนาด HUD
 //      8s ขายที่ร้านรับซื้อ town-buyer (ข้ามถ้าสาขานี้ยังไม่มีร้าน) ต้องรันเซิร์ฟเวอร์ทดสอบด้วย --give mat.slime-jelly:6
+//   ร้านยา (หัวหน้า 13 ธ.ค.): 8p แท็บซื้อที่ town-buyer (เมาส์จริง) ไอคอนยา V93 ซื้อ 1 · ส่งรหัสเดิมซ้ำไม่หักซ้ำ · กด 1 ในเมืองไม่ส่ง
+//      ใช้เงินจากข้อ 8s: รันเซิร์ฟเวอร์ทดสอบด้วย --give mat.slime-jelly:30 (ราคายาทดลอง 12 ต้องมีอย่างน้อย 2 ขวด)
+//      7p (รอบย้ายแมพรอบ 1 ตอนอยู่ทุ่ง): HP เต็มกด 1 ไม่ส่ง · ให้สไลม์ตีจน HP ลด · กด 1 ฟื้นไม่เกิน HP สูงสุด ยา −1 · กดซ้ำทันทีติดคูลดาวน์ · ส่งรหัสเดิมซ้ำไม่หักซ้ำ
 //   v71 (13 ธ.ค.): 2v ภาพผู้พูด = คนในฉากตรงจุด NPC (ภาพและทิศ) วาดครั้งเดียว · 4v แตะตัวติดตาม = รายการอ่านอย่างเดียว ไม่ส่งคำขอ
 //      6c ป้ายชื่อคนยืนชิดไม่ทับ · 7 การ์ดย้ายพื้นที่มีป้ายแมพทั้งสองทาง · 9v ท่าพัก NPC (เฟรมเปลี่ยนตามเวลา ต่างกันตามจุด)
 //      แผนที่ทุ่ง (ถ้ำยังไม่เปิด + กุญแจ) ตัวติดตามในทุ่ง · ข้อ 9 เพิ่มเฟรมช้า (long-animation-frame) และหน่วยความจำแผ่นท่าพัก
@@ -58,6 +61,8 @@ const { PLAYER } = await import("@upclass/shared/data/player.ts");
 const { TALK_RANGE, npcsOnMap } = await import("@upclass/shared/data/npcs.ts");
 const { TOWN_V69_ACTORS } = await import("@upclass/shared/data/town-v69.generated.ts");
 const { ITEM } = await import("@upclass/shared/data/items.ts");
+const { buyPriceOf } = await import("@upclass/shared/data/shop.ts");
+const { CONSUMABLES } = await import("@upclass/shared/data/consumables.ts");
 const { compileCollision, isBlocked } = await import("@upclass/shared/rules/collision.ts");
 const { RouteGrid, RouteFollower, eightWay, findRoute, routeLength } = await import(new URL("../../packages/client/src/logic/route.ts", import.meta.url).href);
 const { worldMapMarkers } = await import(new URL("../../packages/client/src/logic/world-map.ts", import.meta.url).href);
@@ -193,8 +198,8 @@ class Page {
   }
 
   keyEvent(type, code) {
-    const VK = { KeyW: 87, KeyA: 65, KeyS: 83, KeyD: 68, KeyE: 69, KeyM: 77, Escape: 27 };
-    const key = code === "Escape" ? "Escape" : code.slice(3).toLowerCase();
+    const VK = { KeyW: 87, KeyA: 65, KeyS: 83, KeyD: 68, KeyE: 69, KeyM: 77, Escape: 27, Digit1: 49 };
+    const key = code === "Escape" ? "Escape" : code.startsWith("Digit") ? code.slice(5) : code.slice(3).toLowerCase();
     return this.send("Input.dispatchKeyEvent", { type, code, key, windowsVirtualKeyCode: VK[code] ?? 0 });
   }
 
@@ -255,6 +260,8 @@ async function launch(label, debugPort, chrome) {
     chrome,
     [
       "--headless=new",
+      // (13 ธ.ค.) เทสต์ต่อ localhost อย่างเดียว: ไม่ใช้พร็อกซีของระบบ (เครื่องที่ตั้ง PAC ไว้ Chrome ค้างก่อนโหลดหน้า)
+      "--no-proxy-server",
       `--remote-debugging-port=${debugPort}`,
       `--user-data-dir=${profile}`,
       `--window-size=${W},${H}`,
@@ -817,6 +824,167 @@ async function stepSell(page) {
   }
 }
 
+// ---------- (หัวหน้าเพิ่ม 13 ธ.ค.) ร้านยา ----------
+
+const POTION = ITEM.hpPotionS;
+const potionsOf = (page) =>
+  page.eval(`[...__upclass.scene.bag.values()].filter((x) => x.itemTypeId === ${JSON.stringify(POTION)}).reduce((n, x) => n + x.qty, 0)`);
+const potionLog = (page, which) => page.eval(`__upclass.potion().${which}.map((e) => ({ ...e }))`).catch(() => []);
+const rectOf = (page, selector) =>
+  page.eval(`(() => { const b = document.querySelector(${JSON.stringify(selector)}); if (!b) return null; const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, disabled: !!b.disabled }; })()`);
+
+async function stepBuyPotion(page) {
+  const NAME = "ร้านยา (town-buyer): E เปิดร้าน → แท็บซื้อ (เมาส์จริง) ไอคอนยา V93 · ซื้อ 1 (เมาส์จริง) เงินลดตามราคา ยา +1 · ส่งรหัสเดิมซ้ำ 3 ครั้ง หักครั้งเดียว · กด 1 ในเมืองไม่ส่งคำขอ · Esc ปิด";
+  const buyer = npcsOnMap("town-01").find((n) => n.id === "town-buyer");
+  const price = buyPriceOf("town-buyer", POTION);
+  if (!buyer || price === undefined) return skip("8p", NAME, "สาขานี้ยังไม่มีร้านยา");
+  if (ART === "0") return skip("8p", NAME, "ตัววาดชั่วคราว (--art 0) ไม่มีหน้าต่างร้าน");
+  try {
+    const start = await bagOf(page);
+    const p0 = await potionsOf(page);
+    if (start.coins < price * 2) throw new Error(`ต้องมีเงินอย่างน้อย ${price * 2} (มี ${start.coins}) · รันเซิร์ฟเวอร์ทดสอบด้วย --give ${ITEM.slimeJelly}:30`);
+    const reached = await walkTo(page, "town-01", snap("town-01", { x: buyer.x, y: buyer.y + 80 }), 24, 30_000);
+    await sleep(300);
+    const sent0 = await sentByType(page);
+    await page.key("KeyE");
+    await waitFor("ร้านเปิด", async () => ((await hudRead(page, "shop()"))?.open ? true : undefined), 8_000);
+    const tab = await rectOf(page, '.hwin-shop [data-tab="buy"]');
+    if (!tab) throw new Error("ไม่มีปุ่มแท็บซื้อ");
+    await page.click(tab.x, tab.y);
+    await waitFor("แท็บซื้อ", async () => {
+      const r = await hudRead(page, "shopBuy()");
+      return r?.tab === "buy" && r.rows.length > 0 ? r : undefined;
+    }, 5_000);
+    // รอไอคอนโหลด (naturalWidth > 0)
+    const view = await waitFor("ไอคอนยาโหลด", async () => {
+      const r = await hudRead(page, "shopBuy()");
+      return r?.rows[0]?.icon && r.rows[0].icon !== "0x0" ? r : undefined;
+    }, 5_000).catch(async () => hudRead(page, "shopBuy()"));
+    await page.shot("08p-buy-tab");
+    const log0 = (await potionLog(page, "buyLog")).length;
+    const one = await rectOf(page, `.hwin-shop .hwin-row[data-item="${POTION}"] [data-buy="1"]`);
+    await page.click(one.x, one.y);
+    const r1 = await waitFor("ผลซื้อ 1 ขวด", async () => (await potionLog(page, "buyLog"))[log0], 8_000);
+    await sleep(250);
+    const b1 = await bagOf(page);
+    const p1 = await potionsOf(page);
+    await page.shot("08p-bought");
+    // ส่งรหัสเดิมซ้ำ 2 ครั้งติดกันระหว่างรอผล แล้วอีกครั้งหลังได้ผล
+    const id = `e2e-buy-${RUN}-${W}`;
+    const send = `__upclass.potion().requestBuy(${JSON.stringify(POTION)}, 1, ${JSON.stringify(id)})`;
+    await page.eval(send);
+    await page.eval(`__upclass.link.sendBuy({ requestId: ${JSON.stringify(id)}, npcId: "town-buyer", itemTypeId: ${JSON.stringify(POTION)}, qty: 1 })`);
+    const byId = async () => (await potionLog(page, "buyLog")).filter((e) => e.requestId === id);
+    await waitFor("ผลรหัสเดิม 2 ครั้ง", async () => ((await byId()).length >= 2 ? true : undefined), 8_000);
+    await page.eval(`__upclass.link.sendBuy({ requestId: ${JSON.stringify(id)}, npcId: "town-buyer", itemTypeId: ${JSON.stringify(POTION)}, qty: 1 })`);
+    await waitFor("ผลรหัสเดิมครั้งที่ 3", async () => ((await byId()).length >= 3 ? true : undefined), 8_000);
+    await sleep(300);
+    const b2 = await bagOf(page);
+    const p2 = await potionsOf(page);
+    const same = await byId();
+    // ปุ่ม 1 ในเมือง: บอกว่าใช้ได้ในทุ่ง ไม่ส่ง useItem
+    const sentMid = await sentByType(page);
+    await page.key("Digit1");
+    await sleep(250);
+    const blocked = (await potionLog(page, "useLog")).at(-1);
+    const townDiff = sentDiff(sentMid, await sentByType(page));
+    await page.key("Escape");
+    await sleep(250);
+    const closed = !(await hudRead(page, "shop()"))?.open;
+    const diff = sentDiff(sent0, await sentByType(page));
+    const fresh = same.filter((e) => !e.duplicate);
+    const pass =
+      reached &&
+      view?.tabsShown && view.rows[0]?.item === POTION && view.rows[0].price === price && /^256x256$/.test(view.rows[0].icon) &&
+      r1.ok && r1.coinsSpent === price && b1.coins === start.coins - price && p1 === p0 + 1 &&
+      fresh.length === 1 && fresh[0].ok && b2.coins === b1.coins - price && p2 === p1 + 1 &&
+      blocked?.blocked === "not-here" && townDiff.length === 0 && closed && diff.includes("buy +4");
+    record(
+      "8p",
+      NAME,
+      pass,
+      `เดินถึง ${reached} · แท็บซื้อ ${JSON.stringify(view)} · ราคา ${price} · เริ่ม เงิน ${start.coins} ยา ${p0} · ซื้อ 1: ${JSON.stringify(r1)} → เงิน ${b1.coins} ยา ${p1} · รหัสเดิม 3 ครั้ง ${JSON.stringify(same.map((e) => ({ ok: e.ok, spent: e.coinsSpent, dup: e.duplicate })))} → เงิน ${b2.coins} ยา ${p2} · กด 1 ในเมือง ${JSON.stringify(blocked)} ส่งออก ${townDiff.join(", ") || "ไม่มี"} · Esc ปิด ${closed} · ส่งออกทั้งข้อ ${diff.join(", ")}`,
+    );
+  } catch (err) {
+    await page.shot("08p-fail");
+    record("8p", NAME, false, err.message);
+  }
+}
+
+async function stepUsePotion(page) {
+  const NAME = "ใช้ยาในทุ่ง: HP เต็มกด 1 ไม่ส่ง · ให้สไลม์ตีจน HP ลด · กด 1 (ปุ่มจริง) ฟื้นไม่เกิน HP สูงสุด ยา −1 · กด 1 ซ้ำทันทีไม่ส่ง · ส่งรหัสเดิมซ้ำไม่หักซ้ำ";
+  if (ART === "0") return skip("7p", NAME, "ข้ามพร้อมข้อ 8p");
+  const heal = CONSUMABLES[POTION]?.heal;
+  const self = () => page.eval(`(() => { const p = __upclass.link.state.players.get(__upclass.link.sessionId); return p ? { hp: p.hp, maxHp: p.maxHp, x: p.x, y: p.y } : undefined; })()`);
+  try {
+    const p0 = await potionsOf(page);
+    if (p0 < 1) throw new Error(`ไม่มียาในกระเป๋า (ข้อ 8p ต้องผ่านก่อน)`);
+    const sent0 = await sentByType(page);
+    await page.key("Digit1");
+    await sleep(250);
+    const full = (await potionLog(page, "useLog")).at(-1);
+    const fullDiff = sentDiff(sent0, await sentByType(page));
+    // เดินไปหาสไลม์ตัวที่ใกล้สุด หยุดเมื่อโดนตี
+    const hurt = async () => {
+      const s = await self();
+      return s && s.hp > 0 && s.hp < s.maxHp ? s : undefined;
+    };
+    const slimes = await page.eval(`[...__upclass.link.state.monsters.values()].filter((m) => m.mode !== "dead" && m.hp > 0).map((m) => ({ x: m.x, y: m.y }))`);
+    const at = await self();
+    const target = slimes.sort((a, b) => Math.hypot(a.x - at.x, a.y - at.y) - Math.hypot(b.x - at.x, b.y - at.y))[0];
+    if (!target) throw new Error("ไม่มีสไลม์ในทุ่ง");
+    await walkTo(page, "meadow-01", snap("meadow-01", target), 60, 60_000, hurt);
+    // สไลม์ไม่ไล่เอง (aggroRadius 0): คลิกตี 1 ครั้งด้วยเมาส์จริงให้มันหันมาสู้ แล้วยืนรอให้มันตีกลับ (ไม่ตีต่อ กันสไลม์ตายก่อน)
+    let before;
+    const until = Date.now() + 40_000;
+    while (!(before = await hurt()) && Date.now() < until) {
+      const v = await page.view();
+      const s = me(v);
+      const m = (v?.monsters ?? []).filter((x) => x.screen && x.hp > 0).sort((p, q) => Math.hypot(p.drawn.x - s.drawn.x, p.drawn.y - s.drawn.y) - Math.hypot(q.drawn.x - s.drawn.x, q.drawn.y - s.drawn.y))[0];
+      if (m && Math.hypot(m.drawn.x - s.drawn.x, m.drawn.y - s.drawn.y) > 110) await walkTo(page, "meadow-01", snap("meadow-01", m.drawn), 60, 6_000, hurt);
+      else if (m) await page.click(m.screen.x, m.screen.y - 12);
+      await waitFor("สไลม์ตีกลับ", hurt, 3_000).catch(() => undefined);
+    }
+    if (!before) throw new Error(`รอ "โดนสไลม์ตีจน HP ลด" เกิน 40 วินาที · ตัวเรา ${JSON.stringify(await self())}`);
+    const log0 = (await potionLog(page, "useLog")).length;
+    const sent1 = await sentByType(page);
+    await page.key("Digit1");
+    const r = await waitFor("ผลใช้ยา", async () => (await potionLog(page, "useLog")).slice(log0).find((e) => e.requestId && !e.blocked), 8_000)
+      .catch(async () => {
+        throw new Error(`ไม่ได้ผลใช้ยาใน 8 วินาที · useLog หลังกด ${JSON.stringify((await potionLog(page, "useLog")).slice(log0))} · ส่งออก ${sentDiff(sent1, await sentByType(page)).join(", ") || "ไม่มี"} · ตัวเรา ${JSON.stringify(await self())} · ยา ${await potionsOf(page)}`);
+      });
+    // กดซ้ำทันที: คูลดาวน์ (หรือ HP เต็มแล้ว) ไม่ส่ง
+    await page.key("Digit1");
+    await sleep(200);
+    const again = (await potionLog(page, "useLog")).at(-1);
+    const useSent = sentDiff(sent1, await sentByType(page));
+    await page.shot("07p-healed");
+    await sleep(300);
+    const p1 = await potionsOf(page);
+    // ส่งรหัสเดิมตรงถึงเซิร์ฟเวอร์ 2 ครั้ง: ได้ผลเดิม ไม่หักยาซ้ำ
+    for (let i = 0; i < 2; i++) await page.eval(`__upclass.link.sendUseItem({ requestId: ${JSON.stringify(r.requestId)}, itemTypeId: ${JSON.stringify(POTION)} })`);
+    const sameId = async () => (await potionLog(page, "useLog")).filter((e) => e.requestId === r.requestId);
+    await waitFor("ผลรหัสเดิม 2 ครั้ง", async () => ((await sameId()).length >= 3 ? true : undefined), 8_000);
+    await sleep(300);
+    const p2 = await potionsOf(page);
+    const same = await sameId();
+    const pass =
+      full?.blocked === "full-hp" && fullDiff.length === 0 &&
+      r.ok && r.healed > 0 && r.healed <= heal && r.healed <= before.maxHp - before.hp + 1 && r.hpAfter <= before.maxHp &&
+      ["cooldown", "full-hp"].includes(again?.blocked) && useSent.join(",") === "useItem +1" &&
+      p1 === p0 - 1 && p2 === p1 && same.filter((e) => !e.duplicate).length === 1 && same.every((e) => e.healed === r.healed);
+    record(
+      "7p",
+      NAME,
+      pass,
+      `HP เต็มกด 1 ${JSON.stringify(full)} ส่งออก ${fullDiff.join(", ") || "ไม่มี"} · โดนตีแล้ว ${JSON.stringify(before)} · ใช้ยา ${JSON.stringify(r)} (ฟื้นสูงสุด ${heal}) · กดซ้ำทันที ${JSON.stringify(again)} · ส่งออกช่วงใช้ ${useSent.join(", ")} · ยา ${p0} → ${p1} → หลังส่งรหัสเดิม ${p2} · รหัสเดิม ${JSON.stringify(same.map((e) => ({ ok: e.ok, healed: e.healed, dup: e.duplicate })))}`,
+    );
+  } catch (err) {
+    await page.shot("07p-fail");
+    record("7p", NAME, false, err.message);
+  }
+}
+
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });
   const chrome = findChrome();
@@ -1249,6 +1417,8 @@ async function main() {
 
     // 8s (r8): ขายของที่ร้านรับซื้อ (ข้ามถ้าสาขานี้ยังไม่มีร้าน)
     await stepSell(a);
+    // 8p (ร้านยา): ซื้อยาที่ town-buyer ด้วยเงินจากข้อ 8s
+    await stepBuyPotion(a);
 
     // 7. ย้ายแมพไปกลับหลายรอบผ่านประตูเมือง ↔ ประตูทุ่ง
     const tCount = async (p) => (await p.town("transferLog"))?.length ?? 0;
@@ -1302,6 +1472,8 @@ async function main() {
             : await waitFor("ข (เมือง) เลิกเห็น ก", async () => byName(await b.view(), NAMES.a).length === 0, 8_000).catch(() => false);
           const screen1 = await a.town("transferScreen");
           await a.shot(`07-r${i}-meadow-arrive`);
+          // 7p (ร้านยา): รอบแรกตอนอยู่ทุ่ง ใช้ยาที่ซื้อในข้อ 8p
+          if (i === 1) await stepUsePotion(a);
           if (bInMeadow) await b.shot(`07-r${i}-b-sees-a-meadow`);
           const back = await cross(a, "meadow-01", MEADOW_GATE, "town-01", i === 1 ? "07-transfer-screen-back" : undefined);
           const hudTown = await a.eval(HUD_JS);

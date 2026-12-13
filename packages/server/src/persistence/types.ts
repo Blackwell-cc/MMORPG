@@ -145,5 +145,57 @@ export interface ShopLedger extends SaleLedger {
   listBuyback(playerId: string, now: number, maxEntries: number): Promise<BuybackEntry[]>;
 }
 
-/** การบันทึกถาวรทั้งหมดของลูกทีม ข (รวมแมพล่าสุดและภารกิจตั้งแต่ฐานข้อมูลรุ่น 2 · กระเป๋าเงินและการขายรุ่น 3 · ล็อกและซื้อคืนรุ่น 4) */
-export interface SaveBackend extends SaveStore, PickupLedger, WorldStore, ShopLedger {}
+/** (ร้านยา รุ่น 5) ซื้อ 1 คำขอ · ราคาต่อชิ้นมาจาก SHOP_STOCK ฝั่งเซิร์ฟเวอร์เท่านั้น */
+export interface BuyCommit {
+  requestId: string;
+  playerId: string;
+  npcId: string;
+  itemTypeId: string;
+  qty: number;
+  unitPrice: number;
+  bagRules: BagRules;
+}
+
+/** (ร้านยา รุ่น 5) การซื้อที่สำเร็จแล้ว (บันทึกถาวร) */
+export interface BuyRecord {
+  requestId: string;
+  npcId: string;
+  itemTypeId: string;
+  qty: number;
+  coinsSpent: number;
+}
+
+/** (ร้านยา รุ่น 5) ใช้ของ 1 ชิ้น · ห้องคำนวณผลก่อน (ฟื้นเท่าไร HP หลังใช้ ใช้ได้อีกเมื่อไร) ฐานข้อมูลจดพร้อมหักของ */
+export interface UseCommit {
+  requestId: string;
+  playerId: string;
+  itemTypeId: string;
+  healed: number;
+  hpAfter: number;
+  readyAt: number;
+}
+
+/** (ร้านยา รุ่น 5) การใช้ของที่สำเร็จแล้ว (บันทึกถาวร) */
+export interface UseRecord {
+  requestId: string;
+  itemTypeId: string;
+  healed: number;
+  hpAfter: number;
+  readyAt: number;
+}
+
+/**
+ * (ร้านยา รุ่น 5) ซื้อและใช้ของ · ทุก commit ทำในรายการเดียว ไม่สำเร็จไม่เปลี่ยนอะไรและไม่บันทึก
+ * คำขอที่สำเร็จแล้ว (ผู้เล่น + requestId) ส่งซ้ำได้ผลเดิม · ผู้เล่นที่ไม่มีในฐานข้อมูล = error
+ */
+export interface ItemLedger {
+  findBuy(playerId: string, requestId: string): Promise<BuyRecord | undefined>;
+  /** เงินไม่พอ = "not-enough-coins" · กระเป๋าไม่มีที่ = "bag-full" · ไม่งั้นหักเงิน ใส่ของ และจดคำขอพร้อมกัน */
+  commitBuy(input: BuyCommit): Promise<BuyRecord | "not-enough-coins" | "bag-full">;
+  findUse(playerId: string, requestId: string): Promise<UseRecord | undefined>;
+  /** ไม่มีของชนิดนี้ = "none-left" · ไม่งั้นหัก 1 ชิ้น (กองที่ไม่ล็อกและเล็กก่อน) และจดคำขอพร้อมกัน */
+  commitUse(input: UseCommit): Promise<UseRecord | "none-left">;
+}
+
+/** การบันทึกถาวรทั้งหมดของลูกทีม ข (รวมแมพล่าสุดและภารกิจตั้งแต่ฐานข้อมูลรุ่น 2 · กระเป๋าเงินและการขายรุ่น 3 · ล็อกและซื้อคืนรุ่น 4 · ซื้อและใช้ของรุ่น 5) */
+export interface SaveBackend extends SaveStore, PickupLedger, WorldStore, ShopLedger, ItemLedger {}

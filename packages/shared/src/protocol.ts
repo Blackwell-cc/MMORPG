@@ -39,6 +39,10 @@ export const C2S = {
   sellCart: "sellCart",
   /** (ลูกทีม ข เพิ่ม 13 ธ.ค. รอบ 10 ร้าน D2) ซื้อคืนของที่เพิ่งขาย (หลายรายการครั้งเดียว) · คำตอบ S2C.buybackResult · ดู BuybackMessage */
   buyback: "buyback",
+  /** (หัวหน้าเพิ่ม 13 ธ.ค. ร้านยา) ซื้อสินค้าจาก SHOP_STOCK · คำตอบ S2C.buyResult · ดู BuyMessage */
+  buy: "buy",
+  /** (หัวหน้าเพิ่ม 13 ธ.ค. ร้านยา) ใช้ของ (ยา HP) · ตอนนี้ใช้ได้ในทุ่งเท่านั้น · คำตอบ S2C.useItemResult · ดู UseItemMessage */
+  useItem: "useItem",
 } as const;
 
 /** ทิศที่ผู้เล่นกดเดิน ค่า -1 ถึง 1 เซิร์ฟเวอร์คุมความเร็วเอง ส่งเมื่อทิศเปลี่ยน */
@@ -161,6 +165,26 @@ export interface BuybackMessage {
   lines: BuybackLine[];
 }
 
+// ---------- (หัวหน้าเพิ่ม 13 ธ.ค.) ร้านยา: ซื้อและใช้ยา HP ----------
+// ตัวเลข (ราคา ฟื้น คูลดาวน์ เพดานต่อคำขอ กองละ) เป็นค่าทดลอง ยังไม่อนุมัติ: data/shop.ts และ data/consumables.ts
+// requestId เดิมที่สำเร็จแล้ว = ผลเดิม ไม่หักเงิน/ยาซ้ำ แม้ต่อใหม่หรือปิดเปิดเซิร์ฟเวอร์ · ไม่สำเร็จไม่บันทึก แก้เหตุแล้วส่ง requestId เดิมได้
+// ปฏิเสธก่อนตัดสิน (S2C.rejected): bad-request · transferring · shop-unavailable / item-unavailable · save-error
+
+/** ซื้อสินค้าจากร้าน npcId · เซิร์ฟเวอร์ตรวจระยะ ร้าน ราคา (SHOP_STOCK) เงิน และที่ในกระเป๋า แล้วหักเงินกับใส่ของในรายการเดียว */
+export interface BuyMessage {
+  requestId: string;
+  npcId: string;
+  itemTypeId: string;
+  /** จำนวนเต็ม 1 ถึง BUY_MAX_QTY */
+  qty: number;
+}
+
+/** ใช้ของ 1 ชิ้นจากกระเป๋า (ชนิดที่อยู่ใน CONSUMABLES) · เซิร์ฟเวอร์เลือกกองเอง */
+export interface UseItemMessage {
+  requestId: string;
+  itemTypeId: string;
+}
+
 // ---------- เซิร์ฟเวอร์ → เครื่องผู้เล่น (นอกจากสถานะที่ซิงก์เอง) ----------
 
 export const S2C = {
@@ -184,6 +208,10 @@ export const S2C = {
   sellCartResult: "sellCartResult",
   /** (ลูกทีม ข เพิ่ม 13 ธ.ค. รอบ 10) คำตอบของ C2S.buyback · ดู BuybackResult */
   buybackResult: "buybackResult",
+  /** (หัวหน้าเพิ่ม 13 ธ.ค. ร้านยา) คำตอบของ C2S.buy · ดู BuyResult */
+  buyResult: "buyResult",
+  /** (หัวหน้าเพิ่ม 13 ธ.ค. ร้านยา) คำตอบของ C2S.useItem · ดู UseItemResult */
+  useItemResult: "useItemResult",
 } as const;
 
 /** พื้นที่ของท่า ใช้วาดวงเตือนและตรวจการโดนฝั่งเซิร์ฟเวอร์ angle เป็นเรเดียน */
@@ -427,6 +455,46 @@ export interface BuybackResult {
   coinsSpent: number;
   inventory: InventorySnapshot;
   buyback: BuybackEntry[];
+}
+
+/**
+ * (หัวหน้าเพิ่ม 13 ธ.ค. ร้านยา) เหตุที่ซื้อไม่สำเร็จ (ไม่มีอะไรเปลี่ยน)
+ * too-far · not-shop: เหมือน SellFailReason · not-for-sale: ร้านนี้ไม่ขายชนิดนี้ · bad-qty: ไม่ใช่จำนวนเต็ม 1 ถึง BUY_MAX_QTY
+ * not-enough-coins: เงินไม่พอ · bag-full: กระเป๋าไม่มีที่
+ */
+export type BuyFailReason = "too-far" | "not-shop" | "not-for-sale" | "bad-qty" | "not-enough-coins" | "bag-full";
+
+/** (หัวหน้าเพิ่ม 13 ธ.ค. ร้านยา) ผลการซื้อ · inventory = กระเป๋าทั้งใบตอนตอบ (ห้ามหัก coinsSpent เอง) */
+export interface BuyResult {
+  requestId: string;
+  ok: boolean;
+  reason?: BuyFailReason;
+  itemTypeId: string;
+  qty: number;
+  /** เงินที่จ่ายในคำขอนี้ (ไม่สำเร็จ = 0) */
+  coinsSpent: number;
+  inventory: InventorySnapshot;
+}
+
+/**
+ * (หัวหน้าเพิ่ม 13 ธ.ค. ร้านยา) เหตุที่ใช้ของไม่สำเร็จ (ไม่มีอะไรเปลี่ยน)
+ * not-usable: ไม่ใช่ของที่กดใช้ได้ · dead: ล้มอยู่ · full-hp: HP เต็มแล้ว · cooldown: ยังไม่พ้นคูลดาวน์ (ดู readyAt) · none-left: ไม่มีของชนิดนี้
+ */
+export type UseItemFailReason = "not-usable" | "dead" | "full-hp" | "cooldown" | "none-left";
+
+/** (หัวหน้าเพิ่ม 13 ธ.ค. ร้านยา) ผลการใช้ของ · HP จริงอ่านจากสถานะผู้เล่นที่ซิงก์ (hpAfter ใช้แสดงเท่านั้น) */
+export interface UseItemResult {
+  requestId: string;
+  ok: boolean;
+  reason?: UseItemFailReason;
+  itemTypeId: string;
+  /** HP ที่ฟื้นจริง (ไม่สำเร็จ = 0 · คำขอซ้ำ = ค่าของครั้งแรก) */
+  healed: number;
+  hpAfter: number;
+  /** ใช้ชนิดนี้ได้อีกเมื่อ (นาฬิกาเซิร์ฟเวอร์) */
+  readyAt: number;
+  /** กระเป๋าทั้งใบตอนตอบ */
+  inventory: InventorySnapshot;
 }
 
 /** (ลูกทีม ข เพิ่ม 12 ธ.ค.) ตั๋วย้ายแมพ ใช้ได้ครั้งเดียวก่อน expiresAt (เวลาเซิร์ฟเวอร์) */

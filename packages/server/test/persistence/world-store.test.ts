@@ -21,14 +21,16 @@ test("ฐานข้อมูลรุ่นล่าสุด (4 · รอบ 
   // เปิดอ่านอย่างเดียว ต้องปิดก่อนตัวช่วยลบโฟลเดอร์ (Windows ลบไฟล์ที่เปิดอยู่ไม่ได้)
   const raw = new DatabaseSync(saves.file, { readOnly: true });
   try {
-    assert.equal(SCHEMA_VERSION, 4);
-    assert.equal((raw.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, 4);
+    assert.equal(SCHEMA_VERSION, 5); // (ร้านยา 13 ธ.ค.) รุ่น 5 = ซื้อและใช้ของ
+    assert.equal((raw.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, 5);
     const tables = (raw.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[]).map((r) => r.name);
     assert.deepEqual(tables.sort(), [
       "applied_rewards",
+      "buy_requests",
       "buyback_entries",
       "buyback_requests",
       "item_stacks",
+      "item_use_requests",
       "pickup_requests",
       "players",
       "quest_events",

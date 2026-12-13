@@ -27,7 +27,7 @@ import {
 import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { TOWN_01, type MapLayout } from "@upclass/shared/data/maps.ts";
 import { NPC_BY_ID } from "@upclass/shared/data/npcs.ts";
-import { BUYBACK_RULES, SELL_PRICES } from "@upclass/shared/data/shop.ts";
+import { BUYBACK_RULES, SELL_PRICES, shopStockOf } from "@upclass/shared/data/shop.ts";
 import { ROOM_TOWN, TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
 import { createServer } from "../../src/app.ts";
 import { createDurableServices, type DurableServices } from "../../src/persistence/index.ts";
@@ -173,7 +173,7 @@ test("เปิดร้าน: stock ว่างเสมอ (ยังไม�
   p.sdk.send(C2S.interact, { requestId: "open-shop", targetId: BUYER.id });
   await until(() => p.interactions.length === 1, "เปิดร้าน");
   const shop = p.interactions[0]!.shop!;
-  assert.deepEqual(shop.stock, []);
+  assert.deepEqual(shop.stock, shopStockOf(BUYER.id)); // (ร้านยา 13 ธ.ค.) ยา HP
   assert.equal(shop.buyback!.length, 1);
   const [entry] = shop.buyback!;
   assert.deepEqual([entry!.itemTypeId, entry!.qty, entry!.price], [JELLY, 4, PRICE]);
@@ -391,7 +391,7 @@ test("บริการที่ไม่มีร้าน: ล็อก ต�
     assert.deepEqual((await buyback(p, "n-bb", [{ entryId: "e", qty: 1 }])).msg, { requestId: "n-bb", reason: "shop-unavailable" });
     p.sdk.send(C2S.interact, { requestId: "n-open", targetId: BUYER.id });
     await until(() => p.interactions.length === 1, "เปิดร้าน");
-    assert.deepEqual(p.interactions[0]!.shop, { npcId: BUYER.id, offers: [{ itemTypeId: JELLY, price: PRICE }], stock: [], buyback: [] });
+    assert.deepEqual(p.interactions[0]!.shop, { npcId: BUYER.id, offers: [{ itemTypeId: JELLY, price: PRICE }], stock: shopStockOf(BUYER.id), buyback: [] });
   } finally {
     setServices(services);
   }
