@@ -155,6 +155,8 @@ export class ArtWorld implements WorldRenderer {
   private effects: DemoEffect[] = [];
   private pickups: PickupFx[] = [];
   private dodges: DodgeFx[] = [];
+  /** ซูมกล้องของเฟรมนี้ (V80 ของทีม ก: 0.805–1.5) ป้ายบนโลกใช้คงขนาดบนจอ */
+  private labelZoom = 1;
   private shakeAt = -20;
   private shakeStrength = 0;
   private audio: AudioContext | undefined;
@@ -571,6 +573,7 @@ export class ArtWorld implements WorldRenderer {
     const cam = this.scene.cameras.main;
     const view = cam.worldView;
     const zoom = cam.zoom;
+    this.labelZoom = zoom;
     const now = nowS();
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -705,7 +708,7 @@ export class ArtWorld implements WorldRenderer {
     for (const t of tags) {
       if (t.x < view.x - 240 || t.x > view.right + 240 || t.y < view.y - 40 || t.y > view.bottom + 40) continue;
       const npc = t.npcId ? npcs.find((n) => n.init.id === t.npcId) : undefined;
-      drawTownTag(ctx, t, !!npc?.inRange, now, "E");
+      atScreenSize(ctx, t.x, t.y, this.labelZoom, () => drawTownTag(ctx, t, !!npc?.inRange, now, "E"));
     }
     ctx.restore();
   }
@@ -901,7 +904,8 @@ export class ArtWorld implements WorldRenderer {
       const x = toDemo(d.wx);
       const y = toDemo(d.wy);
       const name = itemLabel(d.itemTypeId, d.qty);
-      label(d.inRange ? `F · ${name}` : name, x, y + DROP_LABEL.below, d.inRange ? "#caf9ff" : "#fffaf0", DROP_LABEL.size);
+      const ly = y + DROP_LABEL.below;
+      atScreenSize(ctx, x, ly, this.labelZoom, () => label(d.inRange ? `F · ${name}` : name, x, ly, d.inRange ? "#caf9ff" : "#fffaf0", DROP_LABEL.size));
     }
   }
 
@@ -932,8 +936,11 @@ export class ArtWorld implements WorldRenderer {
       const p = this.players.get(f.actorId);
       ctx.save();
       ctx.globalAlpha = Math.max(0, Math.min(1, (1 - u) / 0.45));
-      const top = p ? p.y - 170 / UNIT - 16 : f.y - 96;
-      label(TH.r8.dodged, p ? p.x : f.x, top - 26 * u, "#caf9ff", 18);
+      // ยึดที่ขอบล่างป้ายชื่อ (-132) แล้ววาดเหนือป้าย (สูง 38) ในหน่วยที่คงขนาดบนจอ
+      const x = p ? p.x : f.x;
+      const base = p ? p.y - 132 / UNIT : f.y - 96;
+      const y = p ? base - 38 / UNIT - 16 - 26 * u : base - 26 * u;
+      atScreenSize(ctx, x, base, this.labelZoom, () => label(TH.r8.dodged, x, y, "#caf9ff", 18));
       ctx.restore();
     }
   }
@@ -992,6 +999,8 @@ export class ArtWorld implements WorldRenderer {
     const k = 1 / UNIT;
     const list = [...this.players.values()];
     if (list.length === 0) return;
+    // V80: ป้ายคงขนาดบนจอ (s = 1/ซูม) ยึดที่ขอบล่างป้าย (-132) กรอบที่ใช้หลบกันจึงสูง 38·s
+    const s = this.labelZoom > 0 ? 1 / this.labelZoom : 1;
     let lifts: Map<string, number> | undefined;
     let plates: Plate[] = [];
     if (list.length > 1) {
@@ -999,15 +1008,18 @@ export class ArtWorld implements WorldRenderer {
       plates = list.map((p, i) => ({
         id: String(i),
         x: p.x,
-        top: p.y - 170 * k,
-        width: Math.max(103 * k, ctx.measureText(nameplateText(p)).width + 10 * k),
-        height: 38 * k,
+        top: p.y - 132 * k - 38 * k * s,
+        width: Math.max(103 * k, ctx.measureText(nameplateText(p)).width + 10 * k) * s,
+        height: 38 * k * s,
         depth: p.y,
         self: p.isSelf,
       }));
-      lifts = stackPlates(plates, 2 * k);
+      lifts = stackPlates(plates, 2 * k * s);
     }
-    list.forEach((p, i) => this.drawNameplate(ctx, p, lifts?.get(String(i)) ?? 0));
+    list.forEach((p, i) => {
+      const lift = lifts?.get(String(i)) ?? 0;
+      atScreenSize(ctx, p.x, p.y - 132 * k - lift, this.labelZoom, () => this.drawNameplate(ctx, p, lift));
+    });
     const r1 = (v: number): number => Math.round(v * 10) / 10;
     this.plateLifts = list.map((p, i) => {
       const lift = lifts?.get(String(i)) ?? 0;
@@ -1020,11 +1032,29 @@ export class ArtWorld implements WorldRenderer {
   private drawTargetName(ctx: CanvasRenderingContext2D, m: SlimeView): void {
     if (!m.targeted || m.hidden || m.hp <= 0) return;
     const name = MONSTER_TYPES[m.typeId]?.name;
-    if (name) v34Text(ctx, name, m.x, m.y - 104, 16 / UNIT, 4 / UNIT);
+    if (name) atScreenSize(ctx, m.x, m.y - 104, this.labelZoom, () => v34Text(ctx, name, m.x, m.y - 104, 16 / UNIT, 4 / UNIT));
   }
 }
 
 const V34_INK = "#36251e";
+
+/**
+ * (V80 กล้องของทีม ก) ป้ายที่ผูกกับโลกแต่คงขนาดบนจอ: ย่อ/ขยายรอบจุดยึด (ax, ay) ด้วย 1/ซูม
+ * จุดยึดตามกล้อง ตัวอักษรไม่เล็กลงตอนกล้องถอย · ซูม 1 = วาดเหมือนเดิมทุกอย่าง
+ */
+function atScreenSize(ctx: CanvasRenderingContext2D, ax: number, ay: number, zoom: number, draw: () => void): void {
+  if (zoom === 1 || !(zoom > 0)) {
+    draw();
+    return;
+  }
+  const s = 1 / zoom;
+  ctx.save();
+  ctx.translate(ax, ay);
+  ctx.scale(s, s);
+  ctx.translate(-ax, -ay);
+  draw();
+  ctx.restore();
+}
 
 function nameplateText(p: WarriorView): string {
   return `Lv. ${p.level}  ${p.name}`;
