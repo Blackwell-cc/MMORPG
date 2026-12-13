@@ -1,5 +1,6 @@
-// V79's 100% is 15% closer than V78. Scale world art, never the HUD or movement.
+// The approved V79 opening frame is both the default and the widest allowed view.
 const baseZoom = 0.805;
+const entryPercent = 100;
 export let zoom = baseZoom;
 export const slimeScale = 0.8;
 export const snap = (position) => Math.round(position * zoom) / zoom;
@@ -13,7 +14,7 @@ export function tileRect(camera, x, y, w, h) {
 
 export function bindZoom(world, hint, walking) {
   const label = hint.querySelector('output');
-  let percent = 100,
+  let percent = entryPercent,
     from = baseZoom,
     target = baseZoom,
     elapsed = 0;
@@ -22,7 +23,7 @@ export function bindZoom(world, hint, walking) {
     hideHint;
 
   function setLevel(value, announce = true) {
-    percent = Math.max(75, Math.min(150, value));
+    percent = Math.max(entryPercent, Math.min(150, value));
     from = zoom;
     target = baseZoom * (percent / 100);
     elapsed = 0;
@@ -67,7 +68,7 @@ export function bindZoom(world, hint, walking) {
   }
   function reset(announce = true) {
     remainder = 0;
-    setLevel(100, announce);
+    setLevel(entryPercent, announce);
     if (!announce) zoom = target;
   }
   return { advance, reset };

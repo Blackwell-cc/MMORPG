@@ -71,6 +71,11 @@ try {
   near(slime.shadow, 80 * 0.8 * scale(100));
 
   await page.mouse.move(683, 384);
+  const entry = await camera(100);
+  await wheel(100, 100);
+  await wheel(4000, 100);
+  assert.deepEqual(await camera(100), entry);
+  assert.equal(await page.locator('#zoomLevel:visible').innerText(), '100%');
   await wheel(-100, 105);
   assert.equal(await page.locator('#zoomLevel:visible').innerText(), '105%');
   await page.keyboard.down('Control');
@@ -90,9 +95,11 @@ try {
   for (let z = 110; z <= 155; z += 5) await wheel(-100, Math.min(z, 150));
   await key('0');
   await page.waitForFunction(() => Math.abs(window.ground.a - 0.805) < 0.001);
-  for (let z = 95; z >= 70; z -= 5) await wheel(100, Math.max(z, 75));
-  await wheel(-100, 80);
-  await camera(80);
+  await wheel(-500, 125);
+  await wheel(100, 120);
+  await wheel(2000, 100);
+  assert.deepEqual(await camera(100), entry);
+  await wheel(-500, 125);
 
   await key('1');
   await ready('meadow-01', 'city');
@@ -101,16 +108,20 @@ try {
   await key('1');
   await ready('town-01', 'guild-clerk');
   await page.locator('#zoomLevel').waitFor({ state: 'hidden' });
-  const m = await camera(80, 3931, 1232);
+  const m = await camera(125, 3931, 1232);
   // Click the clerk's torso at the projected world position, without using the E prompt.
   await page.mouse.click(m.e + 4055 * m.a, m.f + (1206 - 62) * m.d);
   await page.locator('#speech[open][data-actor="guild-clerk"][data-x="4055"]').waitFor();
   await key('Escape');
   await ready('town-01');
+  await page.mouse.move(683, 384);
+  await wheel(1500, 100);
+  await camera(100, 3931, 1232);
+  await wheel(-200, 110);
   await page.locator('#restart').click();
   await ready('meadow-01');
   await camera(100);
-  console.log('PASS zoom 75-150%, wheel guards, HUD, slime, shadow, clerk click at 80% and resets');
+  console.log('PASS zoom 100-150%, wheel guards, HUD, slime, shadow, clerk click at 125% and resets');
 } finally {
   await browser?.close();
   server.close();

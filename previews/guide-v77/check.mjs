@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 const require = createRequire(new URL('../npc-motion-v71/package.json', import.meta.url));
 const { chromium } = require('playwright');
 const dir = fileURLToPath(new URL('.', import.meta.url));
-const evidence = dir + 'evidence/v79/';
+const evidence = dir + 'evidence/v80/';
 const server = start(0);
 await once(server, 'listening');
 const browser = await chromium.launch({ channel: 'chrome' });
@@ -37,6 +37,7 @@ try {
   mkdirSync(evidence, { recursive: true });
   const shot = async (name) => {
     if (!process.argv.includes('--evidence')) return;
+    if (!['glade-1366', 'glade-1920', 'zoom-100', 'zoom-150', 'clerk'].includes(name)) return;
     await ready();
     await p.waitForTimeout(180);
     await p.screenshot({ path: evidence + name + '.jpg', type: 'jpeg', quality: 93 });
@@ -76,12 +77,17 @@ try {
   await p.emulateMedia({ reducedMotion: 'no-preference' });
   await p.mouse.move(640, 448);
   for (const [dy, level] of [
-    [500, 75],
+    [500, 100],
     [-1500, 150],
-    [0, 100],
+    [4000, 100],
   ]) {
-    if (dy) await p.mouse.wheel(0, dy);
-    else await key('0');
+    await p.mouse.wheel(0, dy);
+    await p.waitForFunction(
+      (level) =>
+        document.getElementById('zoomLevel').value === level + '%' &&
+        !document.getElementById('zoomHint').hidden,
+      level,
+    );
     await p.waitForFunction((level) => Math.abs(window.drawnZoom - (0.805 * level) / 100) < 1e-6, level);
     assert.equal(await p.locator('#zoomLevel').textContent(), level + '%');
     assert.deepEqual(await pos(), [3840, 2160]);
@@ -267,7 +273,7 @@ try {
       JSON.stringify(
         {
           mode: 'Chrome, preview only. Mouse drag follows displayed arrow. Additional tap tests at simulated sizes.',
-          zoom: 'Normal motion, 75% and 150% with the wheel, 100% after pressing 0. No player movement.',
+          zoom: 'Wheel at entry stays at 100%. Zoom in to 150%, scroll back beyond the limit and stop at 100%. No player movement.',
           guide:
             'Off by default. Click / tap inside quest tracker or press G. Single arrow, solid line on maps.',
           trip,
