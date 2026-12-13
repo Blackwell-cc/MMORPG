@@ -919,7 +919,10 @@ export class ArtWorld implements WorldRenderer {
     this.loot.icon(0, x, y, s);
   }
 
-  /** คำว่าหลบ: ใช้ตัววาดป้ายชื่อของตก (loot label) สีฟ้าเดียวกับของที่อยู่ในระยะ ลอยขึ้นแล้วจางใน 0.75 วินาที */
+  /**
+   * คำว่าหลบ: ใช้ตัววาดป้ายชื่อของตก (loot label) สีฟ้าเดียวกับของที่อยู่ในระยะ ลอยขึ้นแล้วจางใน 0.75 วินาที
+   * เริ่มเหนือขอบบนป้ายชื่อผู้เล่น (-170 หน่วยป้าย ดู drawNameplates) ไม่ทับชื่อและหลอด HP
+   */
   private drawDodges(ctx: CanvasRenderingContext2D, now: number): void {
     if (this.dodges.length === 0) return;
     this.dodges = this.dodges.filter((f) => now - f.time < 0.75);
@@ -929,7 +932,8 @@ export class ArtWorld implements WorldRenderer {
       const p = this.players.get(f.actorId);
       ctx.save();
       ctx.globalAlpha = Math.max(0, Math.min(1, (1 - u) / 0.45));
-      label(TH.r8.dodged, p ? p.x : f.x, (p ? p.y : f.y) - 96 - 34 * u, "#caf9ff", 18);
+      const top = p ? p.y - 170 / UNIT - 16 : f.y - 96;
+      label(TH.r8.dodged, p ? p.x : f.x, top - 26 * u, "#caf9ff", 18);
       ctx.restore();
     }
   }
