@@ -34,11 +34,9 @@ async function pick(s: DurableServices, playerId: string, dropId: string, now = 
   return s.loot.pickup({ requestId, playerId, playerX: 0, playerY: 0, dropId, now });
 }
 
-test("ค่าที่ทดสอบตรงกับตารางข้อมูล: สไลม์ดรอปเหรียญ 60% ครั้งละ 2–6 และเพดานกองเหรียญ 999,999", () => {
-  assert.deepEqual(
-    SLIME_LEAF.drops.find((d) => d.itemTypeId === COIN),
-    { itemTypeId: COIN, chance: 0.6, min: 2, max: 6 },
-  );
+// (ลูกทีม ก แก้ 13 ธ.ค. ตามหัวหน้า) เจ้าของสั่งให้มอนไม่ดรอปเงิน เงินได้จากขายของ (ร้านรับซื้อ) · ชนิดเหรียญและเพดานกองยังอยู่ เทสต์เก็บเหรียญข้างล่างยังใช้ได้
+test("ค่าที่ทดสอบตรงกับตารางข้อมูล: สไลม์ไม่ดรอปเหรียญแล้ว (เดิม 60% ครั้งละ 2–6) และเพดานกองเหรียญ 999,999", () => {
+  assert.equal(SLIME_LEAF.drops.find((d) => d.itemTypeId === COIN), undefined);
   assert.equal(COIN_CAP, 999_999);
 });
 
