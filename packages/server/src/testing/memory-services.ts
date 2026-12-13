@@ -14,6 +14,7 @@ import {
   type SaveStore,
 } from "@upclass/shared";
 import type { ServerServices } from "../services.ts";
+import { createMemoryGrowthLedger } from "../growth/memory-growth.ts";
 
 export function createMemoryServices(): ServerServices {
   const players = new Map<string, PlayerProgress>();
@@ -22,6 +23,8 @@ export function createMemoryServices(): ServerServices {
   const bags = new Map<string, ItemStack[]>();
   const drops = new Map<string, DropRecord>();
   const pickups = new Map<string, PickupResult>();
+  // (ลูกทีม ข เพิ่ม 14 ธ.ค.) ระบบเติบโต: Job EXP จาก applyKillReward เก็บที่นี่ด้วย ย้ายห้องแล้วไม่หาย
+  const growth = createMemoryGrowthLedger();
 
   const save: SaveStore = {
     async loadOrCreatePlayer(playerKey, name) {
@@ -32,13 +35,14 @@ export function createMemoryServices(): ServerServices {
       players.set(progress.playerId, progress);
       return { ...progress };
     },
-    async applyKillReward({ rewardId, playerId, newLevel, newExp }) {
+    async applyKillReward({ rewardId, playerId, newLevel, newExp, newJobLevel, newJobExp }) {
       const p = players.get(playerId);
       if (!p) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
       if (!rewards.has(rewardId)) {
         rewards.add(rewardId);
         p.level = newLevel;
         p.exp = newExp;
+        if (newJobLevel !== undefined && newJobExp !== undefined) growth.recordJob(playerId, newJobLevel, newJobExp);
       }
       return { ...p };
     },
@@ -96,5 +100,5 @@ export function createMemoryServices(): ServerServices {
     },
   };
 
-  return { save, loot };
+  return { save, loot, growth };
 }

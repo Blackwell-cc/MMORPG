@@ -2,7 +2,20 @@
 // เจ้าของ 13 ธ.ค.: มอนไม่ดรอปเงิน ผู้เล่นได้เงินจากการขายของดรอปให้ร้านรับซื้อ (และตลาดกลางในอนาคต)
 // เซิร์ฟเวอร์เป็นคนคิดเงินจากตารางนี้เสมอ เครื่องผู้เล่นส่งแค่ "ขายอะไร กี่ชิ้น"
 
+import { EQUIPMENT_ITEM_IDS } from "./equipment.ts";
 import { ITEM } from "./items.ts";
+
+/**
+ * (อุปกรณ์ ขั้น B · 14 ธ.ค.) ราคาซื้ออุปกรณ์ที่ช่างตีเหล็ก (เหรียญ) · **ค่าทดลอง ยังไม่อนุมัติ** (Claude ตั้งเอง เจ้าของให้ตั้งชื่อ ราคา เลเวลเอง)
+ * ราคารับซื้อ = ครึ่งราคาปัดลง (คิดจากตารางนี้ที่เดียว)
+ */
+const EQUIPMENT_BUY_PRICES: Readonly<Record<string, number>> = {
+  [ITEM.travelerSword]: 60, [ITEM.travelerShield]: 50, [ITEM.travelerOutfit]: 55, [ITEM.travelerPants]: 40,
+  [ITEM.trackerSword]: 150, [ITEM.trackerShield]: 125, [ITEM.trackerOutfit]: 140, [ITEM.trackerPants]: 100,
+  [ITEM.azureWolfSword]: 350, [ITEM.azureWolfShield]: 300, [ITEM.azureWolfOutfit]: 330, [ITEM.azureWolfPants]: 240,
+  [ITEM.moonAlphaSword]: 800, [ITEM.moonAlphaShield]: 680, [ITEM.moonAlphaOutfit]: 750, [ITEM.moonAlphaPants]: 550,
+  [ITEM.leatherCap]: 35,
+};
 
 /**
  * ราคาที่ร้านรับซื้อต่อชิ้น (เหรียญ) · ชนิดที่ไม่อยู่ในตารางขายไม่ได้ (รวมเหรียญเอง)
@@ -11,6 +24,23 @@ import { ITEM } from "./items.ts";
  */
 export const SELL_PRICES: Readonly<Record<string, number>> = {
   [ITEM.slimeJelly]: 2,
+  // (ร้านยารอบ 2 · เจ้าของเลือก 14 ธ.ค.) ขายคืนครึ่งราคาปัดลง · ค่าทดลอง ยังไม่อนุมัติ
+  [ITEM.hpPotionS]: 6,
+  [ITEM.hpPotionM]: 15,
+  [ITEM.hpPotionL]: 37,
+  // (อุปกรณ์ ขั้น B · 14 ธ.ค.) ครึ่งราคาซื้อปัดลง · ค่าทดลอง ยังไม่อนุมัติ
+  ...Object.fromEntries(Object.entries(EQUIPMENT_BUY_PRICES).map(([id, price]) => [id, Math.floor(price / 2)])),
+};
+
+/**
+ * (ร้านยารอบ 2) ร้านไหนรับซื้ออะไร (รหัส NPC → ชนิด) · "all" = ทุกชนิดที่มีราคาใน SELL_PRICES
+ * เจ้าของเลือก 14 ธ.ค.: ร้านรับซื้อรับทุกอย่างที่มีราคา · แม่ค้าน้ำยารับเฉพาะยา HP 3 ขนาด
+ */
+export const SHOP_BUYS: Readonly<Record<string, "all" | readonly string[]>> = {
+  "town-buyer": "all",
+  "potion-seller": [ITEM.hpPotionS, ITEM.hpPotionM, ITEM.hpPotionL],
+  // (อุปกรณ์ ขั้น B) ช่างตีเหล็กรับซื้อเฉพาะอุปกรณ์ 17 ชิ้น
+  smith: EQUIPMENT_ITEM_IDS,
 };
 
 // ---------- (รอบ 10 ร้าน D2) ตะกร้า ซื้อคืน สินค้า ----------
@@ -43,17 +73,54 @@ export interface ShopStockLine {
 }
 
 /**
- * สินค้าของแต่ละร้าน (รหัส NPC → รายการ) · **ว่างทุกร้าน**: ยังไม่มีระบบซื้อ เจ้าของยังไม่กำหนดสินค้าและราคา
- * ห้ามเติมจากภาพตัวอย่าง D2
+ * สินค้าของแต่ละร้าน (รหัส NPC → รายการ) · ห้ามเติมจากภาพตัวอย่าง D2
+ * (ร้านยารอบ 2 · เจ้าของเลือก 14 ธ.ค.) แม่ค้าน้ำยาขายยา HP 3 ขนาด · ร้านรับซื้อ (town-buyer) รับซื้ออย่างเดียว
+ * **ราคา 12 / 30 / 75 เหรียญ = ค่าทดลอง ยังไม่อนุมัติ**
  */
-export const SHOP_STOCK: Readonly<Record<string, readonly ShopStockLine[]>> = {};
+export const SHOP_STOCK: Readonly<Record<string, readonly ShopStockLine[]>> = {
+  "potion-seller": [
+    { itemTypeId: ITEM.hpPotionS, price: 12 },
+    { itemTypeId: ITEM.hpPotionM, price: 30 },
+    { itemTypeId: ITEM.hpPotionL, price: 75 },
+  ],
+  // (อุปกรณ์ ขั้น B · 14 ธ.ค.) ช่างตีเหล็กขายอุปกรณ์ 17 ชิ้น · **ราคาทดลอง ยังไม่อนุมัติ** · ซื้อที่นี่ที่เดียว (มอนไม่ดรอป)
+  smith: EQUIPMENT_ITEM_IDS.map((itemTypeId) => ({ itemTypeId, price: EQUIPMENT_BUY_PRICES[itemTypeId]! })),
+};
+
+/**
+ * (ร้านยา) ซื้อได้ไม่เกินกี่ชิ้นต่อคำขอ (รอบ 2: ต่อบรรทัดในตะกร้า) · เกิน = "bad-qty"
+ * **ค่าทดลอง ยังไม่อนุมัติ** เจ้าของ 14 ธ.ค. "ซื้อเท่าไหร่ก็ได้" → 9,999 กันข้อมูลผิดปกติ (ถ้าให้ทีมเลือกกลับไป 10)
+ */
+export const BUY_MAX_QTY = 9999;
+
+/** (ร้านยา) ราคาขายต่อชิ้นของร้านนี้ ไม่ขาย = undefined */
+export function buyPriceOf(npcId: string, itemTypeId: string): number | undefined {
+  if (!Object.hasOwn(SHOP_STOCK, npcId)) return undefined;
+  return SHOP_STOCK[npcId]!.find((s) => s.itemTypeId === itemTypeId)?.price;
+}
 
 /** สินค้าของร้านนี้ (สำเนา) · ไม่มี = [] */
 export function shopStockOf(npcId: string): ShopStockLine[] {
   return Object.hasOwn(SHOP_STOCK, npcId) ? SHOP_STOCK[npcId]!.map((s) => ({ ...s })) : [];
 }
 
-/** ราคาขายต่อชิ้น ไม่รับซื้อ = undefined */
+/** (ร้านยารอบ 2) ร้าน npcId รับซื้อชนิดนี้ในราคาชิ้นละเท่าไร · ร้านไม่รับ/ไม่ใช่ร้าน = undefined */
+export function sellPriceAt(npcId: string, itemTypeId: string): number | undefined {
+  if (!Object.hasOwn(SHOP_BUYS, npcId)) return undefined;
+  const buys = SHOP_BUYS[npcId]!;
+  if (buys !== "all" && !buys.includes(itemTypeId)) return undefined;
+  return sellPriceOf(itemTypeId);
+}
+
+/** (ร้านยารอบ 2) ราคารับซื้อทั้งหมดของร้าน npcId (ตามลำดับใน SELL_PRICES) */
+export function sellOffersAt(npcId: string): { itemTypeId: string; price: number }[] {
+  return Object.keys(SELL_PRICES).flatMap((itemTypeId) => {
+    const price = sellPriceAt(npcId, itemTypeId);
+    return price === undefined ? [] : [{ itemTypeId, price }];
+  });
+}
+
+/** ราคาขายต่อชิ้น ไม่รับซื้อ = undefined (ไม่ดูร้าน · ร้านจริงใช้ sellPriceAt) */
 export function sellPriceOf(itemTypeId: string): number | undefined {
   return Object.hasOwn(SELL_PRICES, itemTypeId) ? SELL_PRICES[itemTypeId] : undefined;
 }

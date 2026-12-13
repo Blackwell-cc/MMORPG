@@ -6,7 +6,10 @@
 //      → การ์ดจอค้าง ~170–240 ms หลังถึงเมือง
 //   2) จอเปลี่ยนแมพ: พื้นทึบ + เบลอฉากหลัง + เงาการ์ด (ui/town-panels.ts .tswitch) → ค้าง ~190–250 ms ตอนเหยียบประตู
 // ที่นี่วาดแบบเดียวกันครั้งหนึ่งตอนโหลดเกม (ผู้เล่นรออยู่แล้ว) บนของที่มองไม่เห็น ให้ shader พร้อมก่อนถึงเมือง
-// หน้าตาเกมไม่เปลี่ยน: แคนวาสไม่ได้แสดง · กล่องจอเปลี่ยนแมพทึบ 1% มุมซ้ายบน 0.5 วินาทีแล้วเอาออก
+// หน้าตาเกมไม่เปลี่ยน: แคนวาสไม่ได้แสดง · จอเปลี่ยนแมพจำลองเต็มจอ ทึบ 1% 0.5 วินาทีแล้วเอาออก
+// รอบ 11 (14 ธ.ค.): กล่องเล็ก 96 px ยังเหลือค้าง 40–71 ms ตอนเหยียบประตู (เครื่องใหม่) · เต็มจอ + การ์ดขนาดจริง + ข้อความ
+//   เหลือ 9–17 ms (8 รอบ มี 1 รอบ 33) และตอนเปิดเกมไม่ช้าลง (A/B ใน team-a-r11/README.md)
+//   ลองแบบไม่ใช้ opacity (สีโปร่งเกือบหมด) แล้วแย่ลงเป็น 137–146 ms: จอจริงจางเข้า/ออกด้วย opacity จึงต้องเตรียมทางนั้นด้วย
 // ?gpuwarm=0 = ไม่เตรียม (ไว้วัดเทียบ)
 
 /** ผลการเตรียม (อ่านผ่าน __upclassGpuWarm ตอนพัฒนา) */
@@ -78,18 +81,32 @@ function warmGradientUnderAlpha(): void {
   gpuWarmStat.gradientMs = ms();
 }
 
-/** กล่องเล็กใช้คลาสจริงของจอเปลี่ยนแมพ (แก้ CSS ที่นั่นแล้วที่นี่ตามเอง) ทึบ 1% แสดง 0.5 วินาที */
+/**
+ * จอเปลี่ยนแมพจำลองด้วยคลาสจริง (แก้ CSS ที่ ui/town-panels.ts แล้วที่นี่ตามเอง) เต็มจอ ทึบ 1% แสดง 0.5 วินาที
+ * กล่องเล็ก 96 px เตรียมไม่ครบ · แบบนี้ (เต็มจอ + การ์ดขนาดจริง + ข้อความ) วัดแล้วครบ แต่ยังไม่ได้แยกว่าส่วนไหนสำคัญ จึงใส่ครบทั้งสาม
+ * คลิกทะลุ (pointer-events:none) · โปรแกรมอ่านจอข้าม (aria-hidden) · ข้อความเป็นแค่ตัวอย่างให้วาดอักษรไทย มองไม่เห็น
+ */
 function warmTransferScreen(ensurePanelStyle: () => void): void {
   if (!document.body) return;
   ensurePanelStyle();
   const box = document.createElement("div");
   box.className = "tswitch";
   box.setAttribute("aria-hidden", "true");
-  box.style.cssText = "position:fixed;inset:auto;left:0;top:0;width:96px;height:96px;opacity:.01;transition:none;pointer-events:none;z-index:2147483647";
+  box.style.cssText = "position:fixed;inset:0;opacity:.01;transition:none;pointer-events:none;z-index:2147483647";
   const card = document.createElement("div");
   card.className = "tswitch-card";
-  // การ์ดจริงมีภาพพื้นหลัง: ที่นี่ใช้สีทึบแทน เงาจึงมีของให้วาด
-  card.style.cssText = "width:64px;background-color:#fff2cf";
+  // การ์ดจริงมีภาพพื้นหลัง: ที่นี่ใช้สีทึบแทน เงาการ์ดจึงมีของให้วาด
+  card.style.backgroundColor = "#fff2cf";
+  const text = document.createElement("div");
+  text.className = "tswitch-text";
+  const phase = document.createElement("div");
+  phase.className = "tswitch-phase";
+  phase.append("กำลังเดินทาง", document.createElement("i"), document.createElement("i"), document.createElement("i"));
+  const dest = document.createElement("div");
+  dest.className = "tswitch-dest";
+  dest.textContent = "ลานกิลด์";
+  text.append(phase, dest);
+  card.append(text);
   box.append(card);
   document.body.append(box);
   gpuWarmStat.transferShown = true;

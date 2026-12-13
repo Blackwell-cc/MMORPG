@@ -30,9 +30,10 @@ import {
   type V88Category,
   type V88Sort,
 } from "../logic/bag-v88.ts";
+import { equipStateOf } from "../logic/equip.ts";
 import { BAG_CAPACITY, bagSlotCount } from "../logic/shop-cart.ts";
 import { TH } from "../logic/text-th.ts";
-import type { BagLine, NoticeTone, PlayerStats, ShopActions, ShopOutcome } from "../view/renderer.ts";
+import type { BagLine, EquippedLine, NoticeTone, PlayerStats, ShopActions, ShopOutcome } from "../view/renderer.ts";
 import { itemIcon } from "./item-icon.ts";
 import { boxOf, coin, ensureStyle as ensureD2Style, hudIcon, infoDot, keepInside, place, setWallet, skin, sprite, tabButton, walletPill } from "./shop-d2.ts";
 import { el, img } from "./town-panels.ts";
@@ -45,6 +46,8 @@ export const V88_HIDDEN = ["weight", "up-coin", "auto-arrange", "rarity-filter",
 
 export interface V88Deps {
   notice(text: string, tone: NoticeTone): void;
+  /** (หัวหน้าเพิ่ม 14 ธ.ค. ร้านยารอบ 2) กดค้างที่ช่องที่มีของ: เริ่มลากไปแถบลัดได้ (ui/hotbar-drag.ts) */
+  onItemPointerDown?(e: PointerEvent, itemTypeId: string): void;
 }
 
 interface BagUi {
@@ -69,7 +72,13 @@ interface PopUi {
   sell: HTMLElement;
   lockBtn: HTMLButtonElement;
   lockNote: HTMLElement;
+  /** (อุปกรณ์ขั้น B) ปุ่มสวมใส่ / ถอด และข้อความข้างปุ่ม · ซ่อนเมื่อของชิ้นนี้ไม่ใช่อุปกรณ์ */
+  equipBtn: HTMLButtonElement;
+  equipNote: HTMLElement;
 }
+
+/** (อุปกรณ์ขั้น B) กล่องรายละเอียดของอุปกรณ์สูงขึ้นเพื่อมีแถวปุ่มสวมใส่ (หน่วยผัง) */
+const POPUP_EQUIP_EXTRA = 44;
 
 interface CharUi {
   name: HTMLElement;
@@ -107,12 +116,16 @@ export class V88Windows {
   /** กองที่ขอล็อก/ปลดล็อกแล้วรอผล → ค่าที่ขอ */
   private readonly lockPending = new Map<string, boolean>();
   /** กล่องรายละเอียดที่เปิดอยู่ (ชี้ช่องไหน) */
-  private detail: { stackId: string; at: PopupPlace; scrollTop: number } | undefined;
+  private detail: { stackId: string; at: PopupPlace; scrollTop: number; equippedSlot?: string; h: number } | undefined;
+  /** (อุปกรณ์ขั้น B) ของที่สวมอยู่ตามที่เซิร์ฟเวอร์ยืนยัน */
+  private equipped: EquippedLine[] = [];
   private fit = d2Fit(1440, 810);
   private readonly offset: Record<PanelKey, { x: number; y: number }> = { character: { x: 0, y: 0 }, bag: { x: 0, y: 0 } };
   private readonly ui: BagUi;
   private readonly pu: PopUi;
   private readonly cu: CharUi;
+  /** ข้อความคำแนะนำใต้ช่องอุปกรณ์ (ทดสอบ) */
+  private cuTip!: HTMLElement;
 
   constructor(
     host: HTMLElement,
@@ -194,7 +207,15 @@ export class V88Windows {
     this.wallet = wallet;
     for (const l of this.bag) if (this.lockPending.get(l.stackId) === (l.locked === true)) this.lockPending.delete(l.stackId);
     for (const id of [...this.lockPending.keys()]) if (!this.bag.some((l) => l.stackId === id)) this.lockPending.delete(id);
-    if (this.detail && !this.bag.some((l) => l.stackId === this.detail?.stackId)) this.closeDetail();
+    if (this.detail && !this.detail.equippedSlot && !this.bag.some((l) => l.stackId === this.detail?.stackId)) this.closeDetail();
+    if (this.opened) this.render();
+  }
+
+  /** (อุปกรณ์ขั้น B) ของที่สวมอยู่ทั้งชุด (แทนที่ของเดิม) */
+  setEquipped(lines: readonly EquippedLine[]): void {
+    this.equipped = lines.map((l) => ({ ...l }));
+    const d = this.detail;
+    if (d?.equippedSlot && !this.equipped.some((e) => e.slot === d.equippedSlot && e.stackId === d.stackId)) this.closeDetail();
     if (this.opened) this.render();
   }
 
@@ -328,6 +349,8 @@ export class V88Windows {
       place(slot, x, y, 58, 58);
       slot.dataset.slot = s.id;
       slot.setAttribute("aria-label", `${TH.v88.equip[s.id]} ${TH.v88.emptySlot}`);
+      // (อุปกรณ์ขั้น B) คลิกช่องที่มีของ = ดูรายละเอียด + ปุ่มถอด
+      slot.addEventListener("click", () => this.pressEquipSlot(slot));
       const label = el("span", "v88-equip-label d2-abs", panel);
       place(label, x - 14, y + 60, 86, 20);
       label.textContent = TH.v88.equip[s.id] ?? s.id;
@@ -355,7 +378,9 @@ export class V88Windows {
     const tip = el("div", "v88-tip d2-abs", p);
     place(tip, 31.5, 700, 361, 24);
     infoDot(tip);
-    el("span", "", tip).textContent = TH.v88.equipTip;
+    const tipText = el("span", "", tip);
+    tipText.textContent = TH.v88.equipTip;
+    this.cuTip = tipText;
     return { name, cls, hero, equip, hpFill, hpText, lv, lvPct, expFill };
   }
 
@@ -489,7 +514,13 @@ export class V88Windows {
     });
     const lockNote = el("span", "v88-pop-note d2-abs", pop);
     place(lockNote, 188, 234, 150, 34);
-    return { pop, arrow, ico, name, sub, desc, from, sell, lockBtn, lockNote };
+    const equipBtn = tabButton(pop, "d2-abs v88-pop-equip", "");
+    place(equipBtn, 22, 234 + 44, 160, 34);
+    equipBtn.hidden = true;
+    equipBtn.addEventListener("click", () => this.pressEquipButton());
+    const equipNote = el("span", "v88-pop-note d2-abs", pop);
+    place(equipNote, 188, 234 + 44, 150, 34);
+    return { pop, arrow, ico, name, sub, desc, from, sell, lockBtn, lockNote, equipBtn, equipNote };
   }
 
   private slotOf(stackId: string): HTMLElement | undefined {
@@ -508,16 +539,33 @@ export class V88Windows {
     const pad = 4 * s;
     if (sr.top < g.top + pad) grid.scrollTop -= (g.top + pad - sr.top) / s;
     else if (sr.bottom > g.bottom - pad) grid.scrollTop += (sr.bottom - g.bottom + pad) / s;
+    this.placeDetail(slot, this.panels.bag, { stackId });
+  }
+
+  /** (อุปกรณ์ขั้น B) คลิกช่องในหน้าต่างตัวละครที่มีของ: รายละเอียด + ปุ่มถอด */
+  private openEquippedDetail(slotId: string): void {
+    const slot = this.cu.equip.find((e) => e.dataset.slot === slotId);
+    const item = this.equipped.find((e) => e.slot === slotId);
+    if (!slot || !item) return;
+    this.placeDetail(slot, this.panels.character, { stackId: item.stackId, equippedSlot: slotId });
+  }
+
+  /** วางกล่องรายละเอียดชี้ที่ช่อง (ช่องกระเป๋าหรือช่องอุปกรณ์) แล้ววาดใหม่ */
+  private placeDetail(slot: HTMLElement, within: HTMLElement, who: { stackId: string; equippedSlot?: string }): void {
+    const s = this.fit.scale;
     const r = slot.getBoundingClientRect();
     const root = this.root.getBoundingClientRect();
     const rect: Rect = { x: (r.left - root.left - this.fit.x) / s, y: (r.top - root.top - this.fit.y) / s, w: r.width / s, h: r.height / s };
-    // ขอบหน้าต่างกระเป๋า (เว้นกรอบ 14 หน่วย) ใช้บีบกล่องแนวนอน
-    const bag = this.panels.bag.getBoundingClientRect();
-    const within = { x: (bag.left - root.left - this.fit.x) / s + 14, w: bag.width / s - 28 };
-    const at = placePopup(rect, V88_POPUP, this.viewBounds(), V88_POPUP, within);
-    this.detail = { stackId, at, scrollTop: this.ui.grid.scrollTop };
+    // ขอบหน้าต่างที่ช่องอยู่ (เว้นกรอบ 14 หน่วย) ใช้บีบกล่องแนวนอน
+    const panel = within.getBoundingClientRect();
+    const bounds = { x: (panel.left - root.left - this.fit.x) / s + 14, w: panel.width / s - 28 };
+    const type = who.equippedSlot ? this.equipped.find((e) => e.slot === who.equippedSlot)?.itemTypeId : this.bag.find((l) => l.stackId === who.stackId)?.itemTypeId;
+    const h = V88_POPUP.h + (who.equippedSlot || equipStateOf(type, this.stats?.level).kind !== "none" ? POPUP_EQUIP_EXTRA : 0);
+    const at = placePopup(rect, { w: V88_POPUP.w, h }, this.viewBounds(), V88_POPUP, bounds);
+    this.detail = { ...who, at, scrollTop: this.ui.grid.scrollTop, h };
     const { pop, arrow } = this.pu;
-    place(pop, at.x, at.y, V88_POPUP.w, V88_POPUP.h);
+    delete pop.dataset.key;
+    place(pop, at.x, at.y, V88_POPUP.w, h);
     pop.dataset.side = at.side;
     const up = at.side === "below";
     const src = v97Art(up ? "pointer-up" : "pointer-down");
@@ -526,24 +574,27 @@ export class V88Windows {
     const P = V97_POINTER;
     place(arrow, at.arrowX - P.half, up ? -(P.h - P.overlap) : V88_POPUP.h - P.overlap, P.w, P.h);
     pop.hidden = false;
-    this.renderBag();
+    this.render();
   }
 
   private closeDetail(): void {
     if (!this.detail) return;
     this.detail = undefined;
     this.pu.pop.hidden = true;
-    if (this.opened) this.renderBag();
+    if (this.opened) this.render();
   }
 
   private renderDetail(): void {
     const d = this.detail;
     if (!d) return;
-    const line = this.bag.find((l) => l.stackId === d.stackId);
+    const worn = d.equippedSlot ? this.equipped.find((e) => e.slot === d.equippedSlot) : undefined;
+    if (d.equippedSlot && !worn) return this.closeDetail();
+    const line: BagLine | undefined = worn ? { stackId: worn.stackId, name: worn.name, qty: 1, itemTypeId: worn.itemTypeId } : this.bag.find((l) => l.stackId === d.stackId);
     if (!line) return this.closeDetail();
     const info = itemInfo(line.itemTypeId ?? "", line.name);
     const pu = this.pu;
-    const key = `${line.stackId}|${line.qty}|${line.locked ? 1 : 0}|${this.lockPending.has(line.stackId) ? 1 : 0}|${this.lockAvailable ? 1 : 0}`;
+    const eq = equipStateOf(line.itemTypeId, this.stats?.level);
+    const key = `${line.stackId}|${line.qty}|${line.locked ? 1 : 0}|${this.lockPending.has(line.stackId) ? 1 : 0}|${this.lockAvailable ? 1 : 0}|${d.equippedSlot ?? ""}|${eq.kind}|${this.actions?.equip ? 1 : 0}`;
     if (pu.pop.dataset.key === key) return;
     pu.pop.dataset.key = key;
     pu.pop.dataset.stack = line.stackId;
@@ -554,7 +605,8 @@ export class V88Windows {
     pu.sub.textContent = `${TH.v88.categories[info.category] ?? ""} · ${TH.v88.qty(formatCount(line.qty))}`;
     pu.desc.textContent = TH.v88.describe[info.itemTypeId] ?? TH.v88.describeNone;
     pu.from.replaceChildren();
-    if (info.sources.length === 0) pu.from.textContent = TH.v88.noSource;
+    if (eq.kind !== "none") pu.from.textContent = TH.equip.sourceShop;
+    else if (info.sources.length === 0) pu.from.textContent = TH.v88.noSource;
     for (const src of info.sources) {
       const where = src.mapIds.map((m) => TH.mapNames[m] ?? m).join(", ");
       el("div", "v88-pop-where", pu.from).textContent = where ? TH.v88.sourceWhere(src.monsterName, where) : src.monsterName;
@@ -573,6 +625,19 @@ export class V88Windows {
     pu.lockBtn.title = this.lockAvailable ? "" : TH.v88.lockTownOnly;
     pu.lockBtn.dataset.locked = String(line.locked === true);
     pu.lockNote.textContent = pending ? TH.v88.lockPending : !this.lockAvailable ? TH.v88.lockTownOnly : line.locked ? TH.v88.lockedTag : "";
+    // (อุปกรณ์ขั้น B) ของที่สวมอยู่ล็อกไม่ได้ · ปุ่มสวมใส่/ถอดเฉพาะอุปกรณ์
+    const showEquip = worn !== undefined || eq.kind !== "none";
+    pu.lockBtn.style.display = worn ? "none" : "";
+    if (worn) pu.lockNote.textContent = "";
+    pu.equipBtn.hidden = !showEquip;
+    pu.equipNote.hidden = !showEquip;
+    if (showEquip) {
+      const act = worn ? this.actions?.unequip : this.actions?.equip;
+      pu.equipBtn.textContent = worn ? TH.equip.takeOff : TH.equip.wear;
+      pu.equipBtn.disabled = !act || eq.kind === "low";
+      pu.equipBtn.title = eq.kind === "low" && !worn ? TH.equip.levelTooLow(eq.minLevel) : "";
+      pu.equipNote.textContent = worn ? TH.equip.wornTag : eq.kind === "low" ? TH.equip.levelTooLow(eq.minLevel) : eq.kind === "ok" ? TH.equip.needLevel(eq.minLevel) : "";
+    }
   }
 
   // ---------- คำสั่งของผู้เล่น ----------
@@ -583,6 +648,21 @@ export class V88Windows {
     if (this.lockMode) return this.requestLock(id);
     if (this.detail?.stackId === id) return this.closeDetail();
     this.openDetail(id);
+  }
+
+  private pressEquipSlot(slot: HTMLElement): void {
+    const id = slot.dataset.slot;
+    if (!id || !slot.dataset.stack) return this.closeDetail();
+    if (this.detail?.equippedSlot === id) return this.closeDetail();
+    this.openEquippedDetail(id);
+  }
+
+  /** ปุ่มสวมใส่/ถอดในกล่องรายละเอียด: ส่งคำขอแล้วปิดกล่อง (ผลมาจากเซิร์ฟเวอร์ ไม่เดาเอง) · ส่งไม่ได้ (มีคำขอค้าง) = กล่องค้างไว้ */
+  private pressEquipButton(): void {
+    const d = this.detail;
+    if (!d || !this.actions) return;
+    const sent = d.equippedSlot ? this.actions.unequip?.(d.equippedSlot) : this.actions.equip?.(d.stackId);
+    if (sent) this.closeDetail();
   }
 
   private toggleLockMode(): void {
@@ -622,7 +702,7 @@ export class V88Windows {
   private readonly onDocPointer = (e: PointerEvent) => {
     if (!this.detail) return;
     const t = e.target as Element | null;
-    if (t && (this.pu.pop.contains(t) || t.closest?.(".v88-slot[data-stack]"))) return;
+    if (t && (this.pu.pop.contains(t) || t.closest?.(".v88-slot[data-stack]") || t.closest?.(".v88-equip[data-stack]"))) return;
     this.closeDetail();
   };
 
@@ -651,6 +731,36 @@ export class V88Windows {
     cu.lv.textContent = s ? TH.v88.baseLv(s.level) : "";
     cu.lvPct.textContent = !s ? "" : s.expToNext > 0 ? `${(Math.floor(exp * 1000) / 10).toFixed(1)}%` : TH.v88.maxLevel;
     cu.expFill.style.width = `${(s && s.expToNext <= 0 ? 1 : exp) * 100}%`;
+    this.renderEquipSlots();
+  }
+
+  /** (อุปกรณ์ขั้น B) ช่องอุปกรณ์: ไอคอนของที่สวมอยู่ (EXTRA_ITEM_ICONS) · ไม่มี = ช่องว่างเหมือนเดิม */
+  private renderEquipSlots(): void {
+    for (const slot of this.cu.equip) {
+      const id = slot.dataset.slot ?? "";
+      const item = this.equipped.find((e) => e.slot === id);
+      const open = item !== undefined && this.detail?.equippedSlot === id;
+      const key = item ? `${item.stackId}|${item.itemTypeId}|${open ? 1 : 0}` : "";
+      if (slot.dataset.key === key) continue;
+      slot.dataset.key = key;
+      slot.replaceChildren();
+      slot.style.setProperty("--d2-skin", d2BorderImage(item ? (open ? "slot-selected" : "slot-item") : "slot-empty"));
+      slot.classList.toggle("filled", item !== undefined);
+      // V97: ช่องว่างใช้ภาพ empty-<ช่อง> (ไม่มีกรอบ D2) · สวมของแล้วเอาภาพช่องว่างออก ใช้กรอบ D2 slot-item / slot-selected
+      const empty = Object.hasOwn(V97_EMPTY_SLOT, id) ? V97_EMPTY_SLOT[id as keyof typeof V97_EMPTY_SLOT] : undefined;
+      slot.style.backgroundImage = item || !empty ? "" : `url("${v97Art(empty.id)}")`;
+      slot.classList.toggle("d2-skin", item !== undefined);
+      if (!item) {
+        delete slot.dataset.stack;
+        delete slot.dataset.item;
+        slot.setAttribute("aria-label", `${TH.v88.equip[id] ?? id} ${TH.v88.emptySlot}`);
+        continue;
+      }
+      slot.dataset.stack = item.stackId;
+      slot.dataset.item = item.itemTypeId;
+      itemIcon(item.itemTypeId, slot, 48, "v88-ico", 64);
+      slot.setAttribute("aria-label", `${TH.v88.equip[id] ?? id} ${item.name}`);
+    }
   }
 
   private renderBag(): void {
@@ -691,6 +801,11 @@ export class V88Windows {
     skin(slot, "slot-empty");
     slot.setAttribute("role", "gridcell");
     slot.addEventListener("click", () => this.pressSlot(slot));
+    // (ร้านยารอบ 2) ลากยาไปแถบลัด: ขยับเกินระยะสั้น ๆ ก่อนถึงนับเป็นลาก คลิกเฉย ๆ ยังเปิดรายละเอียด
+    slot.addEventListener("pointerdown", (e) => {
+      const item = slot.dataset.item;
+      if (item && !this.lockMode) this.deps.onItemPointerDown?.(e, item);
+    });
     // คลิกขวา = ดูรายละเอียดเหมือนคลิกซ้าย (ไม่เปิดเมนูของเบราว์เซอร์ ไม่ส่งให้เกม)
     slot.addEventListener("contextmenu", (e) => {
       e.preventDefault();
@@ -803,6 +918,8 @@ export class V88Windows {
         icon: pu.ico.querySelector<HTMLElement>(".ui-item")?.dataset.icon,
         lock: { text: pu.lockBtn.textContent ?? "", disabled: pu.lockBtn.disabled, locked: pu.lockBtn.dataset.locked === "true", note: pu.lockNote.textContent ?? "", box: boxOf(pu.lockBtn) },
         close: boxOf(pu.pop.querySelector(".d2-close")),
+        equip: { shown: !pu.equipBtn.hidden, text: pu.equipBtn.textContent ?? "", disabled: pu.equipBtn.disabled, note: pu.equipNote.textContent ?? "", from: pu.from.textContent ?? "", box: pu.equipBtn.hidden ? null : boxOf(pu.equipBtn) },
+        equippedSlot: d?.equippedSlot,
       },
       character: {
         name: this.cu.name.textContent ?? "",
@@ -815,7 +932,22 @@ export class V88Windows {
         hero: { box: boxOf(this.cu.hero), loaded: this.cu.hero.complete && this.cu.hero.naturalWidth > 0 },
         glade: { box: boxOf(this.cu.hero.parentElement), image: this.cu.hero.parentElement?.style.backgroundImage ?? "" },
         shadow: boxOf(this.cu.hero.parentElement?.querySelector(".v88-hero-shadow")),
-        equip: this.cu.equip.map((e) => ({ id: e.dataset.slot, empty: e.childElementCount === 0, image: e.style.backgroundImage, box: boxOf(e) })),
+        equip: this.cu.equip.map((e) => {
+          const ico = e.querySelector<HTMLElement>(".v88-ico");
+          return {
+            id: e.dataset.slot,
+            empty: e.childElementCount === 0,
+            // V97: ช่องว่าง = ภาพ empty-<ช่อง> · ช่องที่สวมของ = ไม่มีภาพช่องว่าง ใช้กรอบ D2 (d2-skin) แทน
+            image: e.style.backgroundImage,
+            frame: e.classList.contains("d2-skin") ? e.style.getPropertyValue("--d2-skin") : "",
+            box: boxOf(e),
+            stackId: e.dataset.stack,
+            itemTypeId: e.dataset.item,
+            iconSrc: ico instanceof HTMLImageElement ? ico.currentSrc || ico.src : undefined,
+            iconLoaded: ico instanceof HTMLImageElement ? ico.complete && ico.naturalWidth > 0 : undefined,
+          };
+        }),
+        tip: this.cuTip.textContent ?? "",
       },
     };
   }
@@ -851,6 +983,10 @@ function ensureStyle(): void {
 .v88-pop-odds{color:${C.sub};font-size:14px}
 .v88-pop-sell{display:flex;align-items:center;gap:6px}
 .v88-pop-lock{font-size:15px}
+.v88-pop-equip{font-size:15px}
+.v88-pop-equip:disabled{opacity:.55;cursor:not-allowed}
+.v88-pop-equip[hidden],.v88-pop-note[hidden]{display:none}
+.v88-equip[data-stack]{cursor:pointer}
 .v88-pop-note{font:${T.regular} 13.5px/34px ${font};color:${C.sub};text-align:right;white-space:nowrap}
 .v88-section{font:${T.emphasis} ${T.section}px/32px ${font};color:${C.ink}}
 .v88-hero-panel{border-radius:12px;background:${C.grass} 0 0/100% 100% no-repeat;box-shadow:inset 0 0 0 2px #9f7536;overflow:hidden}

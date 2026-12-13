@@ -4,6 +4,7 @@
 // ภาพอุปกรณ์ หมวก แหวน ยา ใน V93 ยังไม่ผูก: ไม่มีรหัสไอเทมในเกม (handoff ให้รอข้อมูลเกม)
 // (V97 · 14 ธ.ค.) ไอเทมที่มีข้อมูลจริง (ITEM_TYPES) แต่ยังไม่มีภาพ = ป้าย unknown-48/64 ของ Codex · รหัสที่ไม่มีข้อมูลเลยยังเป็นวงกลมเส้นประ
 
+import { EQUIPMENT_ITEM_IDS } from "@upclass/shared/data/equipment.ts";
 import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { v97Art } from "./v97-art.ts";
 
@@ -24,6 +25,27 @@ export const ITEM_ART_FILES: Readonly<Record<string, ItemArt>> = {
   [ITEM.slimeJelly]: { world: "png/jelly.png", ui48: "ui/jelly-48@2x.png", ui64: "ui/jelly-64@2x.png", content: 208 / 256 },
 };
 
+/**
+ * (หัวหน้าเพิ่ม 13 ธ.ค. ร้านยา) ภาพที่อนุมัติแล้วแต่ manifest ของ Codex ยังไม่ผูกรหัสไอเทม (ไม่มีภาพ UI 48/64)
+ * คัดมือไว้นอกโฟลเดอร์ของ sync-visual-v93 (เครื่องมือนั้นลบโฟลเดอร์ตัวเองทุกครั้ง) · ไบต์ตรง art/final/items-v93/png/hp-s.png (test/potion.test.ts)
+ * ย้ายเข้า ITEM_ART_FILES เมื่อ Codex เพิ่ม itemTypeIds["potion.hp-s"] และภาพ UI
+ * (ร้านยารอบ 2 · 14 ธ.ค.) เพิ่ม hp-m hp-l แบบเดียวกัน (ไบต์ตรง art/final/items-v93/png/hp-m.png hp-l.png)
+ */
+/** (อุปกรณ์ ขั้น B) ชื่อไฟล์ภาพใน art/final/items-v93/png ของรหัสอุปกรณ์ · weapon.traveler-sword → traveler-sword · หมวกหนังใน manifest ชื่อ cap */
+export function equipmentIconFile(itemTypeId: string): string {
+  return itemTypeId === ITEM.leatherCap ? "cap" : itemTypeId.slice(itemTypeId.indexOf(".") + 1);
+}
+
+export const EXTRA_ITEM_ICONS: Readonly<Record<string, string>> = {
+  [ITEM.hpPotionS]: `${import.meta.env?.BASE_URL ?? "/"}art/v93-extra/hp-s.png`,
+  [ITEM.hpPotionM]: `${import.meta.env?.BASE_URL ?? "/"}art/v93-extra/hp-m.png`,
+  [ITEM.hpPotionL]: `${import.meta.env?.BASE_URL ?? "/"}art/v93-extra/hp-l.png`,
+  // (อุปกรณ์ ขั้น B · 14 ธ.ค.) ไอคอนอุปกรณ์ 17 ชิ้น ไบต์ตรง art/final/items-v93/png/<id>.png (test/equipment-icons.test.ts)
+  ...Object.fromEntries(
+    EQUIPMENT_ITEM_IDS.map((type) => [type, `${import.meta.env?.BASE_URL ?? "/"}art/v93-extra/${equipmentIconFile(type)}.png`]),
+  ),
+};
+
 export type ItemIconPick = { kind: "art"; url: string } | { kind: "coin" } | { kind: "unknown"; url: string } | { kind: "fallback" };
 
 /**
@@ -34,6 +56,11 @@ export type ItemIconPick = { kind: "art"; url: string } | { kind: "coin" } | { k
 export function pickItemIcon(itemTypeId: string | undefined, size: number, prefer?: 48 | 64, known: (id: string) => boolean = (id) => id in ITEM_TYPES): ItemIconPick {
   if (itemTypeId === ITEM.coin) return { kind: "coin" };
   const art = itemTypeId ? ITEM_ART_FILES[itemTypeId] : undefined;
+  if (!art) {
+    // (อุปกรณ์/ยา) ภาพที่คัดมือไว้ก่อน · ไม่มีทั้งคู่: รหัสที่มีข้อมูลจริง = ป้าย unknown ของ V97 · ไม่มีข้อมูล = วงกลมเส้นประ
+    const extra = itemTypeId && Object.hasOwn(EXTRA_ITEM_ICONS, itemTypeId) ? EXTRA_ITEM_ICONS[itemTypeId] : undefined;
+    if (extra) return { kind: "art", url: extra };
+  }
   const big = prefer === 64 || (prefer !== 48 && size >= 56);
   if (!art) return itemTypeId && known(itemTypeId) ? { kind: "unknown", url: v97Art(big ? "unknown-64" : "unknown-48") } : { kind: "fallback" };
   return { kind: "art", url: ITEM_ART + (big ? art.ui64 : art.ui48) };

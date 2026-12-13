@@ -1,0 +1,79 @@
+// ร้านยารอบ 2: ช่องลัด 3–7 ใส่ยาที่ลากมาเอง · เพิ่มโดยหัวหน้า 14 ธันวาคม 2026
+// รับเฉพาะยาที่ช่อง 3–7 (Shift / คลิก / Q ไม่รับ) · ย้าย สลับ ลากออก · จำนวนรวมทุกกอง หมดแล้วจาง · คูลดาวน์ร่วม · จำในเครื่องนี้
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { CONSUMABLES } from "@upclass/shared/data/consumables.ts";
+import { ITEM } from "@upclass/shared/data/items.ts";
+import { canAssign, HOTBAR_ITEMS_KEY, HotbarItems, ITEM_SLOT_KEYS, parseItemSlots } from "../src/logic/hotbar-items.ts";
+
+const S = ITEM.hpPotionS;
+const M = ITEM.hpPotionM;
+const L = ITEM.hpPotionL;
+
+function memory(initial?: string) {
+  const data = new Map<string, string>();
+  if (initial !== undefined) data.set(HOTBAR_ITEMS_KEY, initial);
+  return { data, getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) };
+}
+
+test("ช่องที่รับยา: เฉพาะ 3–7 · ช่อง Shift / คลิก / Q / 1 / 2 / 8 ไม่รับ · ของที่ไม่ใช่ยา (เยลลี่ เหรียญ) ไม่รับ", () => {
+  assert.deepEqual([...ITEM_SLOT_KEYS], ["3", "4", "5", "6", "7"]);
+  for (const key of ITEM_SLOT_KEYS) for (const t of [S, M, L]) assert.equal(canAssign(key, t), true, `${key} ${t}`);
+  for (const key of ["Shift", "SHIFT", "คลิก", "Q", "1", "2", "8", "", "dash", "basic", "skill1"]) assert.equal(canAssign(key, S), false, key);
+  for (const t of [ITEM.slimeJelly, ITEM.coin, "potion.unknown", undefined]) assert.equal(canAssign("3", t), false, String(t));
+  const h = new HotbarItems(memory());
+  assert.equal(h.assign("Q", S), false);
+  assert.equal(h.assign("3", ITEM.slimeJelly), false);
+  assert.deepEqual(h.all(), {});
+});
+
+test("วาง ย้าย สลับ ลากออก · ยาชนิดเดียวกันวางช่องใหม่ = ย้ายจากช่องเดิม", () => {
+  const h = new HotbarItems(memory());
+  assert.equal(h.assign("3", S), true);
+  assert.equal(h.assign("4", M), true);
+  assert.equal(h.get("3"), S);
+  assert.equal(h.assign("7", S), true);
+  assert.deepEqual(h.all(), { "4": M, "7": S });
+  assert.equal(h.move("4", "7"), true, "สลับ");
+  assert.deepEqual(h.all(), { "4": S, "7": M });
+  assert.equal(h.move("4", "5"), true, "ย้ายไปช่องว่าง");
+  assert.deepEqual(h.all(), { "5": S, "7": M });
+  assert.equal(h.move("3", "5"), false, "ช่องต้นทางว่าง");
+  assert.equal(h.clear("5"), true);
+  assert.equal(h.clear("5"), false);
+  assert.deepEqual(h.all(), { "7": M });
+});
+
+test("หน้าช่อง: จำนวนรวมทุกกอง · หมด = จาง (ช่องยังจำ) · คูลดาวน์เดียวกันทุกช่อง (ร่วมทุกขนาด)", () => {
+  const h = new HotbarItems(memory());
+  h.assign("3", S);
+  h.assign("5", L);
+  const bag = [{ itemTypeId: S, qty: 4 }, { itemTypeId: S, qty: 3 }, { itemTypeId: M, qty: 9 }];
+  const ready = h.faces(bag, 10_000, 9_000);
+  assert.deepEqual(ready.map((f) => [f.key, f.itemTypeId, f.count, f.dim, f.cooldown.active]), [["3", S, 7, false, false], ["5", L, 0, true, false]]);
+  const total = CONSUMABLES[S]!.cooldownMs;
+  const cooling = h.faces(bag, 10_000, 10_000 + total / 2);
+  for (const f of cooling) {
+    assert.equal(f.cooldown.active, true, f.key);
+    assert.equal(f.cooldown.fraction, 0.5, f.key);
+  }
+  assert.equal(h.get("5"), L, "ยาหมดแล้วช่องยังจำไว้");
+});
+
+test("จำไว้ในเครื่องนี้: เขียนทุกการเปลี่ยน อ่านกลับได้ · ค่าเสีย/ช่องผิด/ของที่ไม่ใช่ยา ทิ้งไป · ที่เก็บพัง = ใช้ได้แต่ไม่จำ", () => {
+  const store = memory();
+  const h = new HotbarItems(store);
+  h.assign("3", S);
+  h.assign("6", L);
+  assert.deepEqual(JSON.parse(store.data.get(HOTBAR_ITEMS_KEY)!), { "3": S, "6": L });
+  assert.deepEqual(new HotbarItems(store).all(), { "3": S, "6": L });
+
+  assert.deepEqual(parseItemSlots(JSON.stringify({ "3": S, Q: M, "1": L, "4": ITEM.slimeJelly, "5": 42, "7": M })), { "3": S, "7": M });
+  for (const raw of [null, undefined, "", "{", "[]", "null", "5"]) assert.deepEqual(parseItemSlots(raw), {}, String(raw));
+
+  const broken = { getItem: () => { throw new Error("blocked"); }, setItem: () => { throw new Error("blocked"); } };
+  const b = new HotbarItems(broken);
+  assert.equal(b.assign("4", M), true);
+  assert.equal(b.get("4"), M);
+  assert.deepEqual(new HotbarItems(undefined).all(), {});
+});

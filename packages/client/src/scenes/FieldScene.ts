@@ -16,6 +16,7 @@ import {
   type AttackMessage,
   type HitEvent,
   type InteractionEvent,
+  type EquippedItem,
   type InventorySnapshot,
   type ItemStack,
   type PickupResult,
@@ -58,6 +59,8 @@ import { dropClaim } from "../logic/world-rules.ts";
 import type { FieldStateLike, GameLink } from "../net/link.ts";
 import { readShop, sellInventory, type SellResult, type ShopInfo } from "../net/shop-protocol.ts";
 import { ShopRequests } from "../logic/shop-requests.ts";
+import { EquipControl } from "./equip-control.ts";
+import { PotionControl } from "./potion-control.ts";
 import { formatCount } from "../art/hud/hud-math.ts";
 import { WorldMap, type WorldMapDot } from "../ui/world-map.ts";
 import { CameraZoom } from "./camera-zoom.ts";
@@ -83,7 +86,10 @@ export interface FieldSceneDeps {
   preloadRenderer?: (scene: Phaser.Scene) => void;
 }
 
-type KeyName = "W" | "A" | "S" | "D" | "Q" | "F" | "E" | "M" | "ESC" | "F8" | "F9" | "SHIFT";
+type KeyName = "W" | "A" | "S" | "D" | "Q" | "F" | "E" | "M" | "ESC" | "F8" | "F9" | "SHIFT" | ItemSlotKeyName;
+/** (ร้านยารอบ 2) ช่องลัด 3–7 ใช้ยาที่วางไว้ · เลิกปุ่ม 1 */
+type ItemSlotKeyName = "THREE" | "FOUR" | "FIVE" | "SIX" | "SEVEN";
+const ITEM_SLOT_KEY_NAMES: ReadonlyArray<[ItemSlotKeyName, string]> = [["THREE", "3"], ["FOUR", "4"], ["FIVE", "5"], ["SIX", "6"], ["SEVEN", "7"]];
 
 interface Remote<S> {
   sprite: S;
@@ -174,6 +180,10 @@ export class FieldScene extends Phaser.Scene {
   private world!: WorldRenderer;
   private hud!: HudView;
   private keys!: Record<KeyName, Phaser.Input.Keyboard.Key>;
+  /** (ร้านยา) ซื้อในแท็บซื้อของร้าน D2 และปุ่ม 1 ใช้ยา HP */
+  private potions!: PotionControl;
+  /** (Session B อุปกรณ์ขั้น B) สวม/ถอด */
+  private equips!: EquipControl;
   private followProxy!: Phaser.GameObjects.Zone;
   /** ซูมกล้อง V80 (ล้อเมาส์ 100–150% · ปุ่ม 0) · ลูกทีม ก รอบ 9 */
   private cameraZoom!: CameraZoom;
@@ -277,6 +287,8 @@ export class FieldScene extends Phaser.Scene {
   private lastMinimapAt = 0;
   private readonly newRequestId = createRequestIdFactory();
   private readonly bag = new Map<string, ItemStack>();
+  /** (อุปกรณ์ขั้น B) ของที่สวมอยู่ ตามที่เซิร์ฟเวอร์ยืนยัน (ไม่อยู่ใน bag) */
+  private equipped: EquippedItem[] = [];
   /** ของที่เพิ่งเก็บสำเร็จ แต่สถานะยังไม่ทันลบออกจากพื้น ไม่ขอเก็บซ้ำ (dropId → หมดอายุเมื่อ) */
   private readonly claimedDrops = new Map<string, number>();
   private readonly gate = new ActionGate({
@@ -359,6 +371,27 @@ export class FieldScene extends Phaser.Scene {
     this.transferScreen = new TransferScreen(host);
     this.hud.onTrackerOpen?.(() => this.openQuestList());
     this.hud.onMenu?.((id) => this.onHudMenu(id));
+    this.potions = new PotionControl({
+      link: this.link,
+      hud: this.hud,
+      scene: this,
+      newRequestId: () => this.newRequestId(),
+      shopNpcId: () => this.shop?.npcId,
+      refreshShop: () => this.refreshShop(),
+      applyInventory: (s) => this.onInventory(s),
+      bag: () => this.bag.values(),
+      inField: () => !this.town,
+      serverNow: () => this.serverNow,
+      selfPos: () => this.selfPos(),
+    });
+    this.equips = new EquipControl({
+      link: this.link,
+      hud: this.hud,
+      newRequestId: () => this.newRequestId(),
+      applyInventory: (s) => this.onInventory(s),
+      bagItemType: (stackId) => this.bag.get(stackId)?.itemTypeId,
+      equippedType: (slot) => this.equipped.find((e) => e.slot === slot)?.itemTypeId,
+    });
     this.wireShopActions();
     this.applyMap(FIRST_MAP.id);
     if (this.flags.showFps) this.fpsBox = new FpsBox(host);
@@ -370,7 +403,7 @@ export class FieldScene extends Phaser.Scene {
     this.followProxy = this.add.zone(FIRST_MAP.width / 2, FIRST_MAP.height / 2, 1, 1);
     cam.startFollow(this.followProxy, false, 0.25, 0.25);
 
-    this.keys = this.input.keyboard!.addKeys("W,A,S,D,Q,F,E,M,ESC,F8,F9,SHIFT") as Record<KeyName, Phaser.Input.Keyboard.Key>;
+    this.keys = this.input.keyboard!.addKeys("W,A,S,D,Q,F,E,M,ESC,F8,F9,SHIFT,THREE,FOUR,FIVE,SIX,SEVEN") as Record<KeyName, Phaser.Input.Keyboard.Key>;
     this.input.mouse?.disableContextMenu();
     // จำการคลิกไว้จากเหตุการณ์ ไม่ใช่แค่ดูปุ่มตอนวาดเฟรม: คลิกเร็ว ๆ ที่กดและปล่อยระหว่างสองเฟรมจะได้ไม่หาย
     this.input.on(Phaser.Input.Events.POINTER_DOWN, (p: Phaser.Input.Pointer) => {
@@ -398,6 +431,10 @@ export class FieldScene extends Phaser.Scene {
       l.on("sellCartResult", (e) => this.shopReq.onSellCart(e)),
       l.on("buybackResult", (e) => this.shopReq.onBuyback(e)),
       l.on("lockResult", (e) => this.shopReq.onLock(e)),
+      l.on("buyResult", (e) => this.potions.onBuyResult(e)),
+      l.on("useItemResult", (e) => this.potions.onUseItemResult(e)),
+      l.on("buyCartResult", (e) => this.potions.onBuyCartResult(e)),
+      l.on("equipResult", (e) => this.equips.onResult(e)),
     );
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.unsubscribe.splice(0).forEach((u) => u());
@@ -449,6 +486,9 @@ export class FieldScene extends Phaser.Scene {
       if (esc) this.board?.close();
       this.handleCombatInput(now, connected);
     }
+    // (ร้านยารอบ 2) เลข 3–7 ใช้ยาที่วางไว้ในช่องนั้น (ในเมืองบอกว่าใช้ได้ในทุ่ง ไม่ส่งคำขอ) · ช่องว่างไม่ทำอะไร
+    for (const [name, key] of ITEM_SLOT_KEY_NAMES) if (Phaser.Input.Keyboard.JustDown(this.keys[name])) this.potions.useSlot(key);
+    this.potions.updateSlots();
     this.updateSpeaker();
     this.expirePending(now);
     this.checkArrival(connected, state);
@@ -1008,6 +1048,8 @@ export class FieldScene extends Phaser.Scene {
       this.refreshShop();
     }
     this.shopReq.expire(now, TUNING.pendingTimeoutMs);
+    this.potions.expire(now);
+    this.equips.expire(now);
   }
 
   // ---------- ข้อความจากเซิร์ฟเวอร์ ----------
@@ -1160,6 +1202,11 @@ export class FieldScene extends Phaser.Scene {
   private onInventory(s: InventorySnapshot): void {
     this.bag.clear();
     for (const stack of s.stacks) this.bag.set(stack.stackId, stack);
+    // ผลร้าน/ซื้อ/ใช้ยาบางทางส่งมาเฉพาะกอง: ไม่มี equipped = ของที่สวมไม่เปลี่ยน
+    if (Array.isArray(s.equipped)) {
+      this.equipped = s.equipped.map((e) => ({ ...e }));
+      this.hud.setEquipped?.(this.equipped.map((e) => ({ slot: e.slot, stackId: e.stackId, itemTypeId: e.itemTypeId, name: itemName(e.itemTypeId) })));
+    }
     this.refreshBag();
   }
 
@@ -1173,6 +1220,8 @@ export class FieldScene extends Phaser.Scene {
       return;
     }
     if (this.shopReq.onRejected(e.requestId, e.reason)) return;
+    if (this.potions.onRejected(e)) return;
+    if (this.equips.onRejected(e)) return;
     if (e.requestId && this.pendingSells.take(e.requestId)) {
       this.hud.shopOutcome?.({ kind: "sell", ok: false });
       this.refreshShop();
@@ -1213,10 +1262,14 @@ export class FieldScene extends Phaser.Scene {
       this.link.sendSell?.({ requestId, ...data });
     }
     this.shopReq.resend();
+    this.potions.resend();
+    this.equips.resend();
   }
 
   /** ได้ห้องใหม่: ล้างภาพทั้งหมด แล้วให้เฟรมถัดไปสร้างใหม่จากสถานะใหม่ */
   private onRoomChanged(): void {
+    this.potions.onRoomChanged();
+    this.equips.onRoomChanged();
     if (this.transferTo) this.transferJoined = true;
     this.clearWorld();
     this.link.sendInput(this.moves.force(this.moves.current));
@@ -1802,7 +1855,7 @@ export class FieldScene extends Phaser.Scene {
   private shopView() {
     const s = this.shop!;
     const pending = this.pendingSells.find(() => true) !== undefined || this.shopReq.cartPending;
-    return { npcId: s.npcId, title: s.title, npcName: s.title, offers: s.offers, stock: s.stock, buyback: s.buyback, cart: s.cart, pending };
+    return { npcId: s.npcId, title: s.title, npcName: s.title, offers: s.offers, stock: s.stock, buyback: s.buyback, cart: s.cart, pending, buyPending: this.potions.buyPending, buyCart: this.link.sendBuyCart !== undefined };
   }
 
   private refreshShop(): void {
@@ -1897,6 +1950,9 @@ export class FieldScene extends Phaser.Scene {
       },
       buyback: (lines) => this.shopReq.buyback(lines),
       lock: (stackId, locked) => this.shopReq.lock(stackId, locked),
+      buy: (lines) => this.potions.buyLines(lines),
+      equip: (stackId) => this.equips.requestEquip(stackId),
+      unequip: (slot) => this.equips.requestUnequip(slot),
     });
   }
 
@@ -1904,6 +1960,11 @@ export class FieldScene extends Phaser.Scene {
     (globalThis as Record<string, unknown>).__upclass = {
       scene: this,
       link: this.link,
+      /** (ร้านยา) buyLog useLog requestBuy requestCart useItem useSlot slots (รอบ 2) */
+      potion: () => this.potions,
+      /** (อุปกรณ์ขั้น B) log requestEquip requestUnequip */
+      equip: () => this.equips,
+      equipped: () => this.equipped,
       hits: this.hitLog,
       /** (ลูกทีม ง 14 ธ.ค.) ภาพรอยฟันที่เล่น: ทิศ เป้าที่ล็อก ของเราหรือของคนอื่น */
       swings: this.swingLog,

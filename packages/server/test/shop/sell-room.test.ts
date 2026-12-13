@@ -25,7 +25,7 @@ import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { TOWN_01, type MapLayout } from "@upclass/shared/data/maps.ts";
 import { NPC_BY_ID, TALK_RANGE } from "@upclass/shared/data/npcs.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
-import { SELL_PRICES } from "@upclass/shared/data/shop.ts";
+import { SELL_PRICES, sellOffersAt, shopStockOf } from "@upclass/shared/data/shop.ts";
 import { TOWN_V69_ACTORS, TOWN_V69_LANDMARKS } from "@upclass/shared/data/town-v69.generated.ts";
 import { TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
 import { ROOM_TOWN } from "@upclass/shared/data/world.ts";
@@ -204,7 +204,7 @@ test("คุยกับร้าน: kind shop พร้อมราคา ไ�
     kind: "shop",
     lines: [],
     // (รอบ 10) สินค้าว่าง (ยังไม่มีระบบซื้อ) · ยังไม่เคยขาย = ไม่มีรายการซื้อคืน
-    shop: { npcId: BUYER.id, offers: [{ itemTypeId: JELLY, price: PRICE }], stock: [], buyback: [] },
+    shop: { npcId: BUYER.id, offers: sellOffersAt(BUYER.id), stock: shopStockOf(BUYER.id), buyback: [] },
   });
   await sleep(40);
   assert.equal(p.quests.length, 1, "คุยกับร้านไม่เปลี่ยนภารกิจ");
@@ -247,7 +247,7 @@ test("ขายไม่ได้: too-far · not-shop · not-sellable (เห�
   await give(p.playerId, COIN, 4);
   const before = await bagOf(p.playerId);
   const fail = (requestId: string, reason: string, itemTypeId: string, qty: number) => ({
-    requestId, ok: false, reason, itemTypeId, qty, coinsGained: 0, inventory: { stacks: before }, buyback: [],
+    requestId, ok: false, reason, itemTypeId, qty, coinsGained: 0, inventory: { stacks: before, equipped: [] }, buyback: [],
   });
   assert.deepEqual(await sell(p, { ...jelly("unknown-npc", 1), npcId: "nobody" }), fail("unknown-npc", "not-shop", JELLY, 1));
   assert.deepEqual(await sell(p, { ...jelly("clerk", 1), npcId: "guild-clerk" }), fail("clerk", "not-shop", JELLY, 1));

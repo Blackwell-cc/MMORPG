@@ -20,7 +20,8 @@ export const V88_CATEGORIES: readonly V88Category[] = ["all", "weapon", "gear", 
 export function v88CategoryOf(itemTypeId: string): Exclude<V88Category, "all"> {
   const prefix = itemTypeId.split(".")[0] ?? "";
   if (prefix === "weapon") return "weapon";
-  if (prefix === "gear" || prefix === "armor" || prefix === "equip") return "gear";
+  // (อุปกรณ์ขั้น B) ดาบ = weapon · โล่ เสื้อ กางเกง หมวก (offhand. top. bottom. hat.) = อุปกรณ์
+  if (prefix === "gear" || prefix === "armor" || prefix === "equip" || prefix === "offhand" || prefix === "top" || prefix === "bottom" || prefix === "hat") return "gear";
   if (prefix === "use" || prefix === "potion" || prefix === "food") return "use";
   if (prefix === "refine") return "refine";
   if (prefix === "quest") return "quest";

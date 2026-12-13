@@ -1,0 +1,73 @@
+// สวมและถอดอุปกรณ์ · เพิ่มโดย Session B 14 ธันวาคม 2026 (ต่อจากฐานข้อมูลรุ่น 7 ของหัวหน้า)
+// ห้องตรวจสิ่งที่ห้องรู้ (ล้มอยู่ · เลเวลปัจจุบัน) ที่นี่ตรวจรูปข้อความ ชนิดสวมได้ไหม เลเวล แล้วให้ฐานข้อมูลทำรายการเดียว
+// ช่อง เลเวลต่ำสุด (data/equipment.ts) เป็นค่าทดลอง ยังไม่อนุมัติ · ยังไม่มีผลกับการต่อสู้
+//
+// กันซ้ำ: คำขอเดิม (ผู้เล่น + requestId) ที่ยังทำอยู่ได้งานเดียวกัน · สำเร็จแล้วส่งซ้ำ = ผลเดิม แม้ปิดเปิดเซิร์ฟเวอร์ (ฐานข้อมูล)
+import { isEquipSlot, type EquipFailReason, type EquippedItem, type EquipResult } from "@upclass/shared";
+import { equipmentOf } from "@upclass/shared/data/equipment.ts";
+import type { LootOptions } from "../loot/loot-service.ts";
+import type { EquipJudge, EquipLedger, EquipRecord } from "../persistence/types.ts";
+import { bagRulesOf, isRequestId } from "../shop/shop-service.ts";
+import { once } from "./item-service.ts";
+
+/** ผลที่ตัดสินแล้ว (ห้องเติมกระเป๋าปัจจุบันตอนตอบ) */
+export type EquipDecision = Omit<EquipResult, "inventory">;
+
+/** ห้องส่งสถานะที่ห้องรู้มาด้วย · stackId / slot ยังไม่ตรวจรูป */
+export interface EquipRequest {
+  requestId: string;
+  playerId: string;
+  kind: "equip" | "unequip";
+  stackId?: unknown;
+  slot?: unknown;
+  /** เลเวลปัจจุบันของผู้เล่นในห้อง */
+  level: number;
+  /** ล้มอยู่ (ห้องทุ่งรู้ · เมืองส่ง false) */
+  dead: boolean;
+}
+
+export interface EquipmentService {
+  getEquipped(playerId: string): Promise<EquippedItem[]>;
+  /** สำเร็จแล้ว = ผลเดิมก่อนตรวจอย่างอื่น → ล้มอยู่ → รูปข้อความ → ฐานข้อมูล (ชนิดสวมได้ เลเวล กระเป๋า) */
+  answer(input: EquipRequest): Promise<EquipDecision>;
+}
+
+export interface EquipmentOptions {
+  /** กติกากระเป๋า (ชุดเดียวกับเก็บของ: createDurableServices ส่ง options.loot มาให้) */
+  bag?: LootOptions;
+}
+
+export function createEquipmentService(ledger: EquipLedger, options: EquipmentOptions = {}): EquipmentService {
+  const maxBagStacks = bagRulesOf(options.bag)("").maxBagStacks;
+  const running = new Map<string, Promise<EquipDecision>>();
+
+  const done = (r: EquipRecord): EquipDecision => ({ requestId: r.requestId, ok: true, slot: r.slot });
+
+  async function run(input: EquipRequest): Promise<EquipDecision> {
+    const { requestId, playerId, level } = input;
+    const fail = (reason: EquipFailReason, slot?: EquipDecision["slot"]): EquipDecision =>
+      slot ? { requestId, ok: false, reason, slot } : { requestId, ok: false, reason };
+    const stored = await ledger.findEquip(playerId, requestId);
+    if (stored) return done(stored);
+    if (input.dead) return fail("dead");
+
+    if (input.kind === "unequip") {
+      if (!isEquipSlot(input.slot)) return fail("slot-empty");
+      const outcome = await ledger.commitUnequip({ requestId, playerId, slot: input.slot, maxBagStacks });
+      return "reason" in outcome ? fail(outcome.reason, input.slot) : done(outcome);
+    }
+    if (!isRequestId(input.stackId)) return fail("not-found");
+    const judge: EquipJudge = (itemTypeId) => {
+      const def = equipmentOf(itemTypeId);
+      if (!def) return "not-equippable";
+      return level < def.minLevel ? "level-too-low" : def.slot;
+    };
+    const outcome = await ledger.commitEquip({ requestId, playerId, stackId: input.stackId, judge, maxBagStacks });
+    return "reason" in outcome ? fail(outcome.reason) : done(outcome);
+  }
+
+  return {
+    getEquipped: (playerId) => ledger.getEquipped(playerId),
+    answer: (input) => once(running, input, run),
+  };
+}

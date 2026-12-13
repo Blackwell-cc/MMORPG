@@ -36,6 +36,23 @@ export const BUYBACK_RESULT_MESSAGE = S2C.buybackResult;
 export const LOCK_MESSAGE = C2S.lockItem;
 export const LOCK_RESULT_MESSAGE = S2C.lockResult;
 
+// (หัวหน้าเพิ่ม 13 ธ.ค. ร้านยา) ซื้อจาก shop.stock และใช้ยา
+export type { BuyFailReason, BuyMessage, BuyResult, UseItemFailReason, UseItemMessage, UseItemResult } from "@upclass/shared";
+export const BUY_MESSAGE = C2S.buy;
+export const BUY_RESULT_MESSAGE = S2C.buyResult;
+export const USE_ITEM_MESSAGE = C2S.useItem;
+export const USE_ITEM_RESULT_MESSAGE = S2C.useItemResult;
+// (หัวหน้าเพิ่ม 14 ธ.ค. ร้านยารอบ 2) ซื้อทั้งตะกร้า
+export type { BuyCartFailReason, BuyCartMessage, BuyCartResult } from "@upclass/shared";
+export const BUY_CART_MESSAGE = C2S.buyCart;
+export const BUY_CART_RESULT_MESSAGE = S2C.buyCartResult;
+
+// (Session B เพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) สวมและถอด · คำตอบมีกระเป๋าและ equipped ทั้งใบ
+export type { EquipFailReason, EquipMessage, EquipResult, EquippedItem, EquipSlot, UnequipMessage } from "@upclass/shared";
+export const EQUIP_MESSAGE = C2S.equip;
+export const UNEQUIP_MESSAGE = C2S.unequip;
+export const EQUIP_RESULT_MESSAGE = S2C.equipResult;
+
 /** ชนิดการโต้ตอบที่เปิดร้าน (InteractionEvent.kind) */
 export const SHOP_KIND = "shop";
 

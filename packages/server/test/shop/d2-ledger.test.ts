@@ -71,8 +71,13 @@ test("ข้อมูลร้าน (ข้อเสนอ): ตะกร้า
   assert.equal(SELL_CART_MAX_LINES, 50);
   assert.deepEqual(BUYBACK_RULES, { status: "proposal", maxEntries: 10, windowMs: 30 * MIN, price: "same-as-sale" });
   assert.equal(BUYBACK_MAX_LINES, 10);
-  assert.deepEqual(SHOP_STOCK, {});
-  for (const id of [BUYER, "guild-clerk", "__proto__", "toString", ""]) assert.deepEqual(shopStockOf(id), [], id);
+  // (ร้านยารอบ 2 14 ธ.ค.) แม่ค้าน้ำยาขายยา HP 3 ขนาด (ราคาทดลอง) · ร้านรับซื้อรับซื้ออย่างเดียว · ร้านอื่นยังว่าง
+  // (อุปกรณ์ ขั้น B 14 ธ.ค.) ช่างตีเหล็กขายอุปกรณ์ 17 ชิ้น (ราคาทดลอง)
+  assert.deepEqual(Object.keys(SHOP_STOCK), ["potion-seller", "smith"]);
+  assert.equal(shopStockOf("smith").length, 17);
+  assert.deepEqual(shopStockOf("potion-seller").map((s) => s.itemTypeId), [ITEM.hpPotionS, ITEM.hpPotionM, ITEM.hpPotionL]);
+  assert.deepEqual(shopStockOf(BUYER), []);
+  for (const id of ["guild-clerk", "__proto__", "toString", ""]) assert.deepEqual(shopStockOf(id), [], id);
 });
 
 // ---------- ล็อก ----------
@@ -499,7 +504,7 @@ test("ไฟล์บันทึกรุ่น 3 → 4: ของ เงิน
   const raw = new DatabaseSync(saves.file, { readOnly: true });
   try {
     assert.equal((raw.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, SCHEMA_VERSION);
-    assert.equal(SCHEMA_VERSION, 4);
+    assert.ok(SCHEMA_VERSION >= 4, "อัปเดตถึงรุ่นล่าสุด (รุ่น 5 เพิ่มระบบเติบโต 14 ธ.ค.)");
     assert.deepEqual(raw.prepare("SELECT stack_id, locked FROM item_stacks ORDER BY rowid").all().map((r) => ({ ...r })), [
       { stack_id: "j1", locked: 0 },
       { stack_id: "o1", locked: 1 },

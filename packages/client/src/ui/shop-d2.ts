@@ -7,6 +7,7 @@
 // (V97 · 14 ธ.ค.) ภาพของ Codex: ไอคอนตัวกรอง 5 ชิ้น (ตำแหน่งปุ่มใหม่) · ช่องเหรียญยืดได้ · ภาพ −/+ · แผงเงื่อนไขเลือกขายอัตโนมัติและช่องเลือก
 //   checkbox และ input ยังเป็นของจริง (เปลี่ยนแค่หน้าตา) · ไม่เพิ่มพฤติกรรมขายใหม่
 import { ITEM } from "@upclass/shared/data/items.ts";
+import { BUY_MAX_QTY } from "@upclass/shared/data/shop.ts";
 import { HUD_ASSETS, iconBackground } from "../art/hud/assets.ts";
 import { formatCount } from "../art/hud/hud-math.ts";
 import { ICON } from "../art/hud/paint.ts";
@@ -430,7 +431,7 @@ export class D2Shop {
     if (o.kind === "lock") {
       if (o.stackId) this.lockPending.delete(o.stackId);
     } else {
-      const tab: ShopTab = o.kind === "sell" ? "sell" : "buyback";
+      const tab: ShopTab = o.kind === "sell" ? "sell" : o.kind === "buy" ? "buy" : "buyback";
       this.sending = undefined;
       if (o.ok) {
         this.carts[tab].clear();
@@ -788,7 +789,13 @@ export class D2Shop {
     this.render();
   }
 
+  /** (ร้านยารอบ 2) ร้านนี้มีสินค้าขาย (แท็บซื้อ) */
+  private hasStock(): boolean {
+    return (this.view?.stock?.length ?? 0) > 0;
+  }
+
   private setTab(t: ShopTab): void {
+    if (t === "buy" && !this.hasStock()) t = "sell";
     if (this.tab === t) return;
     this.tab = t;
     this.query = "";
@@ -891,7 +898,8 @@ export class D2Shop {
     if (!a || this.pending() || !this.canConfirm(tab)) return;
     const lines = cartRequestLines(this.carts[tab], this.sources(tab));
     if (lines.length === 0) return;
-    const sent = tab === "sell" ? a.sellCart(lines.map((l) => ({ stackId: l.key, qty: l.qty }))) : tab === "buyback" ? a.buyback(lines.map((l) => ({ entryId: l.key, qty: l.qty }))) : false;
+    // (ร้านยา) แท็บซื้อ: key ของสินค้าคือ itemTypeId (buySources)
+    const sent = tab === "sell" ? a.sellCart(lines.map((l) => ({ stackId: l.key, qty: l.qty }))) : tab === "buyback" ? a.buyback(lines.map((l) => ({ entryId: l.key, qty: l.qty }))) : (a.buy?.(lines.map((l) => ({ itemTypeId: l.key, qty: l.qty }))) ?? false);
     if (sent) {
       this.sending = tab;
       this.failed = undefined;
@@ -900,15 +908,20 @@ export class D2Shop {
   }
 
   private pending(): boolean {
-    return this.sending !== undefined || this.view?.pending === true;
+    return this.sending !== undefined || this.view?.pending === true || this.view?.buyPending === true;
   }
 
   private canConfirm(tab: ShopTab): boolean {
     const v = this.view;
-    if (!v || this.mode !== "shop" || tab === "buy") return false;
+    if (!v || this.mode !== "shop") return false;
     const src = this.sources(tab);
     const t = cartTotals(this.carts[tab], src);
     if (t.lines === 0) return false;
+    // (ร้านยา) ซื้อ: ฉากรองรับ · (รอบ 2) ทั้งตะกร้าเมื่อ v.buyCart ไม่งั้น 1 ชนิดต่อคำขอ (จำนวนต่อบรรทัดถูกบีบไม่เกิน BUY_MAX_QTY ใน sources) · เงินพอ
+    if (tab === "buy") {
+      const after = balanceAfter(tab, this.wallet, t.total);
+      return typeof this.actions?.buy === "function" && (t.lines === 1 || v.buyCart === true) && after !== undefined && after >= 0;
+    }
     if (tab === "buyback") {
       const after = balanceAfter(tab, this.wallet, t.total);
       return v.cart === true && after !== undefined && after >= 0;
@@ -926,7 +939,8 @@ export class D2Shop {
       return sellSources(lines, v.offers, ITEM.coin);
     }
     if (tab === "buyback") return v.cart ? buybackSources(v.buyback ?? [], this.deps.nameOf) : [];
-    return buySources(v.stock ?? [], this.deps.nameOf, this.deps.maxStack);
+    // (ร้านยา) เซิร์ฟเวอร์รับไม่เกิน BUY_MAX_QTY ต่อคำขอ (รอบ 2: ต่อบรรทัด): ตะกร้าซื้อใส่ได้ไม่เกินนั้น
+    return buySources(v.stock ?? [], this.deps.nameOf, (id) => Math.min(this.deps.maxStack(id), BUY_MAX_QTY));
   }
 
   // ---------- วาด ----------
@@ -1059,8 +1073,13 @@ export class D2Shop {
     this.el.sectionRight.textContent = tab === "buy" ? TH.d2.buyHint : tab === "buyback" ? TH.d2.buybackCount(bb) : "";
     this.el.sectionRight.hidden = sell;
     this.el.autoBtn.disabled = this.pending();
+    // (ร้านยารอบ 2 · เจ้าของขอ 14 ธ.ค.) ร้านที่ไม่มีสินค้าขาย (ร้านรับซื้อ) ไม่มีแท็บซื้อ · แท็บที่เหลือเลื่อนมาชิดซ้าย
+    const shown = TABS.filter((t) => t !== "buy" || this.hasStock());
     for (const t of TABS) {
       const b = this.el.tabs[t];
+      const at = shown.indexOf(t);
+      b.style.display = at < 0 ? "none" : "";
+      if (at >= 0) place(b, 34 + at * 178, 158, 169, 46);
       const on = t === tab;
       skin(b, on ? "tab-active" : "tab");
       b.classList.toggle("on", on);
@@ -1124,12 +1143,15 @@ export class D2Shop {
           this.renderCatalog();
           return;
         }
-        if (!cart.has(s.key) && cartable(s)) this.changeCart((c) => addAll(c, s));
+        // (ร้านยารอบ 2 · เจ้าของขอ 14 ธ.ค.) แท็บซื้อใส่ตะกร้าทีละ 1 ชิ้น (เพดาน 9,999 ใหญ่เกินเป็นค่าเริ่ม) · แท็บอื่นใส่ทั้งกองเหมือนเดิม
+        if (!cart.has(s.key) && cartable(s)) this.changeCart((c) => (tab === "buy" ? setQty(c, s, 1) : addAll(c, s)));
         else this.renderCatalog();
       });
       card.addEventListener("contextmenu", (e) => {
         e.preventDefault();
-        if (cartable(s)) this.changeCart((c) => toggle(c, s));
+        if (!cartable(s)) return;
+        if (tab === "buy") this.changeCart((c) => (c.has(s.key) ? remove(c, s.key) : setQty(c, s, 1)));
+        else this.changeCart((c) => toggle(c, s));
       });
     }
     this.renderDetail(all);
@@ -1239,8 +1261,9 @@ export class D2Shop {
     row(`after${short ? " short" : ""}`, TH.d2.after[tab] ?? "", after === undefined ? "—" : formatCount(after));
 
     const oneOnly = tab === "sell" && !v.cart && t.lines > 1;
-    this.el.note.textContent = short ? TH.d2.notEnough : oneOnly ? TH.d2.oneLineOnly : (TH.d2.note[tab] ?? "");
-    this.el.note.parentElement?.classList.toggle("warn", short || oneOnly);
+    const oneKind = tab === "buy" && t.lines > 1 && v.buyCart !== true;
+    this.el.note.textContent = short ? TH.d2.notEnough : oneOnly ? TH.d2.oneLineOnly : oneKind ? TH.potion.oneKindOnly(BUY_MAX_QTY) : (TH.d2.note[tab] ?? "");
+    this.el.note.parentElement?.classList.toggle("warn", short || oneOnly || oneKind);
     const c = this.el.confirm;
     c.replaceChildren();
     el("span", "d2-confirm-tick", c).textContent = "✓";
@@ -1389,7 +1412,7 @@ export class D2Shop {
         checks: q<HTMLInputElement>(this.el.popover, "input[type=checkbox]").map((cb) => ({ cat: cb.dataset.cat, checked: cb.checked, image: getComputedStyle(cb).backgroundImage })),
       },
       lockButton: { box: boxOf(this.el.lockBtn), text: this.el.lockBtn.textContent },
-      tabs: Object.fromEntries(TABS.map((x) => [x, { box: boxOf(this.el.tabs[x]), on: x === tab }])),
+      tabs: Object.fromEntries(TABS.map((x) => [x, { box: boxOf(this.el.tabs[x]), on: x === tab, hidden: this.el.tabs[x].style.display === "none" }])),
       merchant: this.el.merchant.hidden ? null : this.el.merchant.textContent,
       walletRow: this.el.walletRow.hidden ? null : this.el.walletRow.textContent,
       tip: this.el.bagTip.textContent,

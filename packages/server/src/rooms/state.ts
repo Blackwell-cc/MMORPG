@@ -19,6 +19,8 @@ export const PlayerState = schema({
   /** (ลูกทีม ก 13 ธ.ค.) Dash: PlayerView.dashUntil / dashReadyAt */
   dashUntil: t.number().default(0),
   dashReadyAt: t.number().default(0),
+  /** (ลูกทีม ข 14 ธ.ค.) PlayerView.jobLevel · ค่าเติบโตส่วนตัวส่งทาง S2C.growth ไม่อยู่ในสถานะ */
+  jobLevel: t.number().default(1),
 });
 export type PlayerState = SchemaType<typeof PlayerState>;
 
