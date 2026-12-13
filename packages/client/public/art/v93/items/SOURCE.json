@@ -4,16 +4,17 @@
   "use": "ชุดในเกม ห้ามแก้มือ คัดซ้ำด้วยเครื่องมือนี้เท่านั้น",
   "source": {
     "repo": "Blackwell-cc/MMORPG",
-    "branch": "codex/visual-team-v71",
-    "commit": "b70db682686444b3778f0d951bb72c0c9bad238e",
-    "path": "art/final/items-v93/"
+    "branch": "main",
+    "path": "art/final/items-v93/",
+    "lastArtCommit": "7385bf4176377fa6bc6cada8528f91509e3ff1eb",
+    "sameBytesAs": "codex/visual-team-v71 @ b70db68"
   },
   "approval": {
     "by": "manifest",
     "status": "approved",
     "note": "2026-12-13. Approval covers icon art only. V91 supplies accessories, potions and loot. V93 supplies four looks including V92 F. No new item types, stats, levels, drop rules or set bonuses."
   },
-  "spec": "coord/visual-handoff-v93.md · coord/screens-v93/ บนสาขาเดียวกัน · ฝั่งเกม packages/client/src/art/ui/item-art.ts",
+  "spec": "coord/visual-handoff-v93.md · coord/screens-v93/ ใน main · ฝั่งเกม packages/client/src/art/ui/item-art.ts",
   "wired": [
     {
       "itemTypeId": "mat.slime-jelly",

@@ -43,6 +43,17 @@ test("V93 files in the game are byte-exact copies of the approved manifest (sha2
   assert.match(src.replaces.file, /v86\/shop\/slime-jelly\.png$/);
 });
 
+test("V93 copies in the game are byte-identical to art/final/items-v93 on main (no hand edits)", () => {
+  const repoArt = (p: string) => fileURLToPath(new URL(`../../../art/final/items-v93/${p}`, import.meta.url));
+  const src = JSON.parse(readFileSync(art("SOURCE.json"), "utf8")) as { source: { branch: string; path: string }; files: { path: string; from: string }[] };
+  assert.equal(src.source.branch, "main");
+  assert.equal(src.source.path, "art/final/items-v93/");
+  for (const f of src.files) {
+    assert.equal(f.from, `art/final/items-v93/${f.path}`);
+    assert.ok(readFileSync(art(f.path)).equals(readFileSync(repoArt(f.path))), f.path);
+  }
+});
+
 test("only real item ids are wired: every mapped id exists in ITEM_TYPES and is not the coin", () => {
   for (const id of Object.keys(ITEM_ART_FILES)) {
     assert.ok(ITEM_TYPES[id], id);

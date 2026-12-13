@@ -1,22 +1,22 @@
 // คัดไอคอนไอเทม V93 ของ Codex เข้าเกม โดยไม่ merge ข้ามสาขา (ลูกทีม ค รอบ 12 · 13 ธันวาคม 2026)
-// ที่มา: codex/visual-team-v71 · coord/visual-handoff-v93.md · art/final/items-v93/manifest.json (approved 13 ธ.ค. 2026)
+// ที่มา: art/final/items-v93/ ใน main (ไบต์ตรงกับ codex/visual-team-v71 @ b70db68) · coord/visual-handoff-v93.md · manifest approved 13 ธ.ค. 2026
+// (13 ธ.ค. main เป็นฐานร่วม: คัดจากไฟล์ art/ ของสาขาที่แตกจาก main แทนการอ่านจาก commit ของสาขา Codex)
 // คัดเฉพาะภาพที่มีรหัสไอเทมจริงในเกม (manifest.itemTypeIds ∩ ITEM_TYPES ของ packages/shared):
 //   ตอนนี้มีแค่ mat.slime-jelly → png/jelly.png (ของตกบนพื้น) · ui/jelly-48@2x.png (การ์ดร้าน D2) · ui/jelly-64@2x.png (ช่องกระเป๋า)
 // ภาพอุปกรณ์ หมวก แหวน ยา ใบไม้ หินม่วง: ยังไม่มีรหัสไอเทมในเกม (handoff ให้รอข้อมูลเกม) → ไม่คัด บันทึกไว้ใน SOURCE.json
 // แทนเยลลี่ V83 เดิม (art/final/shop-v83/slime-jelly.png ที่เคยอยู่ public/art/v86/shop/) · tools/sync-visual-v86.mjs เลิกคัดไฟล์นั้นแล้ว
 // ตรวจก่อนเขียน: manifest และภาพที่คัดเป็น "approved" · sha256 ตรง manifest ทุกไฟล์ · ขนาดภาพ = cell · ไม่แก้ไบต์ใดเลย
 //
-// ใช้: node tools/sync-visual-v93.mjs            (ใช้ commit ที่ปักไว้ด้านล่าง)
-//      node tools/sync-visual-v93.mjs <commit>   (Codex ส่งรุ่นใหม่ที่เจ้าของรับแล้ว ต้องตรวจภาพและเทสต์ซ้ำทุกครั้ง)
-//      node tools/sync-visual-v93.mjs --check [commit]   ตรวจอย่างเดียว ไม่เขียนไฟล์
+// ใช้: node tools/sync-visual-v93.mjs           คัดจาก art/final/items-v93/ ของสาขานี้ (มาจาก main)
+//      node tools/sync-visual-v93.mjs --check   ตรวจอย่างเดียว ไม่เขียนไฟล์
+// Codex ส่งรุ่นใหม่เข้า main แล้ว: ดึง main เข้าสาขา รันใหม่ ตรวจภาพและเทสต์ซ้ำทุกครั้ง
+// ไฟล์ใน art/final/items-v93/ ต้องตรงกับที่ commit แล้ว (มีไฟล์แก้ค้าง = ไม่คัด)
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-/** commit ที่อ่านในรอบ 12 (ภาพ 7385bf4 · คำแนะนำ b70db68) */
-const PINNED = "b70db68";
 const SRC = "art/final/items-v93/";
 /** รหัสไอเทมที่เกมมีจริง (packages/shared/src/data/items.ts) · เหรียญใช้ภาพเหรียญเดิมของ HUD */
 const GAME_ITEMS = ["mat.slime-jelly"];
@@ -25,7 +25,6 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 const OUT = path.join(root, "packages/client/public/art/v93/items/");
 const args = process.argv.slice(2);
 const CHECK = args.includes("--check");
-const COMMIT = args.filter((a) => !a.startsWith("--"))[0] ?? PINNED;
 
 const git = (argv, encoding) => execFileSync("git", argv, { cwd: root, encoding, maxBuffer: 1 << 27 });
 const sha256 = (buf) => createHash("sha256").update(buf).digest("hex");
@@ -40,17 +39,16 @@ function pngSize(buf, name) {
   return [buf.readUInt32BE(16), buf.readUInt32BE(20)];
 }
 
-let full;
-try {
-  full = git(["rev-parse", "--verify", `${COMMIT}^{commit}`], "utf8").trim();
-} catch {
-  fail(`ไม่พบ commit ${COMMIT} (git fetch origin codex/visual-team-v71 ก่อน)`);
-}
+// ต้นทางต้องเป็นไฟล์ที่ commit แล้ว (ไม่มีไฟล์แก้ค้าง/ไฟล์ใหม่ที่ยังไม่ commit ในโฟลเดอร์ภาพ)
+const dirty = git(["status", "--porcelain", "--", SRC], "utf8").trim();
+if (dirty) fail(`${SRC} มีไฟล์ที่ยังไม่ commit:\n${dirty}`);
+/** commit ล่าสุดที่แตะโฟลเดอร์ภาพ (บันทึกไว้ใน SOURCE.json ให้ตามที่มาได้) */
+const full = git(["log", "-1", "--format=%H", "--", SRC], "utf8").trim() || fail(`ไม่พบ ${SRC} ในประวัติของสาขานี้ (ดึง main เข้าสาขาก่อน)`);
 const show = (p) => {
   try {
-    return git(["show", `${full}:${p}`]);
+    return readFileSync(path.join(root, SRC, p.slice(SRC.length)));
   } catch {
-    return fail(`ไม่มีไฟล์ ${p} ที่ ${full}`);
+    return fail(`ไม่มีไฟล์ ${p}`);
   }
 };
 
@@ -115,9 +113,9 @@ const record = {
   set: "items-v93",
   tool: "tools/sync-visual-v93.mjs",
   use: "ชุดในเกม ห้ามแก้มือ คัดซ้ำด้วยเครื่องมือนี้เท่านั้น",
-  source: { repo: "Blackwell-cc/MMORPG", branch: "codex/visual-team-v71", commit: full, path: SRC },
+  source: { repo: "Blackwell-cc/MMORPG", branch: "main", path: SRC, lastArtCommit: full, sameBytesAs: "codex/visual-team-v71 @ b70db68" },
   approval: { by: "manifest", status: manifest.status, note: manifest.approval },
-  spec: "coord/visual-handoff-v93.md · coord/screens-v93/ บนสาขาเดียวกัน · ฝั่งเกม packages/client/src/art/ui/item-art.ts",
+  spec: "coord/visual-handoff-v93.md · coord/screens-v93/ ใน main · ฝั่งเกม packages/client/src/art/ui/item-art.ts",
   wired,
   replaces: {
     file: "packages/client/public/art/v86/shop/slime-jelly.png",
