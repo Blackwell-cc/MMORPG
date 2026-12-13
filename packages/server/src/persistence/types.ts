@@ -224,7 +224,10 @@ export interface UseCommit {
   readyAt: number;
 }
 
-/** (ร้านยา รุ่น 6) การใช้ของที่สำเร็จแล้ว (บันทึกถาวร) */
+/**
+ * (ร้านยา รุ่น 6) การใช้ของที่สำเร็จแล้ว (บันทึกถาวร)
+ * (ยา MP · ลูกทีม ข 14 ธ.ค.) ยา MP ใช้ช่องเดิม: healed = MP ที่ฟื้น · hpAfter = MP หลังใช้ (ดูชนิดจาก itemTypeId · ไม่แก้รุ่นไฟล์บันทึก)
+ */
 export interface UseRecord {
   requestId: string;
   itemTypeId: string;

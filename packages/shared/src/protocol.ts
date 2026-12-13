@@ -603,8 +603,9 @@ export interface BuyCartResult {
 /**
  * (หัวหน้าเพิ่ม 13 ธ.ค. ร้านยา) เหตุที่ใช้ของไม่สำเร็จ (ไม่มีอะไรเปลี่ยน)
  * not-usable: ไม่ใช่ของที่กดใช้ได้ · dead: ล้มอยู่ · full-hp: HP เต็มแล้ว · cooldown: ยังไม่พ้นคูลดาวน์ (ดู readyAt) · none-left: ไม่มีของชนิดนี้
+ * (ยา MP · ลูกทีม ข 14 ธ.ค.) full-mp: ใช้ยา MP ตอนมานาเต็ม
  */
-export type UseItemFailReason = "not-usable" | "dead" | "full-hp" | "cooldown" | "none-left";
+export type UseItemFailReason = "not-usable" | "dead" | "full-hp" | "cooldown" | "none-left" | "full-mp";
 
 /** (หัวหน้าเพิ่ม 13 ธ.ค. ร้านยา) ผลการใช้ของ · HP จริงอ่านจากสถานะผู้เล่นที่ซิงก์ (hpAfter ใช้แสดงเท่านั้น) */
 export interface UseItemResult {
@@ -619,6 +620,12 @@ export interface UseItemResult {
   readyAt: number;
   /** กระเป๋าทั้งใบตอนตอบ */
   inventory: InventorySnapshot;
+  /**
+   * (ยา MP · ลูกทีม ข 14 ธ.ค.) MP ที่ฟื้นจริง · มีเฉพาะยา MP ที่ใช้สำเร็จ (คำขอซ้ำ = ค่าของครั้งแรก) · ยา MP ไม่ฟื้น HP (healed = 0)
+   * มานาจริงอ่านจาก S2C.growth (mpAfter ใช้แสดงเท่านั้น) · ยา MP: hpAfter = HP ตอนตอบ (ไม่ได้บันทึก)
+   */
+  mpRestored?: number;
+  mpAfter?: number;
 }
 
 /**

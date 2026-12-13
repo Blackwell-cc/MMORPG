@@ -34,7 +34,10 @@ export interface BuyCartRefusal {
   itemTypeId?: string;
 }
 
-/** ห้องทุ่งตรวจมีชีวิต HP และคูลดาวน์แล้ว และคำนวณผลไว้ (ฟื้นเท่าไร HP หลังใช้ ใช้ได้อีกเมื่อไร) */
+/**
+ * ห้องทุ่งตรวจมีชีวิต HP และคูลดาวน์แล้ว และคำนวณผลไว้ (ฟื้นเท่าไร HP หลังใช้ ใช้ได้อีกเมื่อไร)
+ * (ยา MP · ลูกทีม ข 14 ธ.ค.) ยา MP: healed = MP ที่ฟื้น · hpAfter = MP หลังใช้ (บันทึกช่องเดิม)
+ */
 export interface UseRequest {
   requestId: string;
   playerId: string;
