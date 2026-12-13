@@ -1,0 +1,156 @@
+// แถบลัดเฟส 2 (ลูกทีม ง 14 ธันวาคม 2026): ช่อง 1–8 รับสกิล · ยาเฉพาะ 3–7 (เจ้าของเลือก) · ย้ายที่เก็บเดิมมาให้ยาที่วางไว้อยู่ต่อ
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { SKILLS } from "@upclass/shared/data/growth.ts";
+import { ITEM } from "@upclass/shared/data/items.ts";
+import { cooldownFace } from "../src/art/hud/hud-math.ts";
+import {
+  DEFAULT_SKILL_ID,
+  HOTBAR_ITEMS_KEY,
+  HOTBAR_KEYS,
+  HOTBAR_LAYOUT_KEY,
+  HotbarItems,
+  defaultHotbar,
+  isPlaceableSkill,
+  parseHotbar,
+} from "../src/logic/hotbar-items.ts";
+import { GAME_RULES } from "../src/config/tuning.ts";
+
+const S = ITEM.hpPotionS;
+const M = ITEM.hpPotionM;
+const SWEEP = DEFAULT_SKILL_ID;
+const skill = (id: string) => ({ kind: "skill" as const, id });
+const item = (id: string) => ({ kind: "item" as const, id });
+
+function memory(init: Record<string, string> = {}) {
+  const data = new Map<string, string>(Object.entries(init));
+  return { data, getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) };
+}
+
+test("ค่าเริ่มต้น: ช่อง 1 = ดาบกวาด (รหัสเดียวกับท่าที่ Q ส่ง) · ช่องอื่นว่าง · ปุ่ม 1–8", () => {
+  assert.deepEqual([...HOTBAR_KEYS], ["1", "2", "3", "4", "5", "6", "7", "8"]);
+  assert.equal(SWEEP, GAME_RULES.skillMoveId);
+  const h = new HotbarItems(memory());
+  assert.deepEqual(h.entries(), { "1": skill(SWEEP) });
+  assert.equal(h.keyOfSkill(SWEEP), "1");
+  assert.equal(h.get("1"), undefined, "get() เดิมคืนเฉพาะยา");
+  assert.deepEqual(h.all(), {});
+});
+
+test("ย้ายที่เก็บเดิม: ยาที่วางไว้ (upclass.hotbarItems) อยู่ช่องเดิม + ดาบกวาดช่อง 1 · ไม่เขียนทับ/ลบที่เก็บเดิม · มีที่เก็บใหม่แล้วไม่อ่านที่เดิมอีก", () => {
+  const old = JSON.stringify({ "3": S, "6": M, "1": M, Q: S });
+  const store = memory({ [HOTBAR_ITEMS_KEY]: old });
+  const h = new HotbarItems(store);
+  assert.deepEqual(h.entries(), { "1": skill(SWEEP), "3": item(S), "6": item(M) });
+  assert.equal(store.data.has(HOTBAR_LAYOUT_KEY), false, "แค่อ่าน ยังไม่เขียน");
+  assert.ok(h.move("1", "8"));
+  assert.deepEqual(JSON.parse(store.data.get(HOTBAR_LAYOUT_KEY)!), { "8": skill(SWEEP), "3": item(S), "6": item(M) });
+  assert.equal(store.data.get(HOTBAR_ITEMS_KEY), old, "ที่เก็บเดิมไม่ถูกแตะ");
+  // ที่เก็บเดิมเปลี่ยนภายหลัง (เช่นเปิดรุ่นเก่า) ไม่มีผล · รีโหลดได้ช่องเดิม
+  store.data.set(HOTBAR_ITEMS_KEY, JSON.stringify({ "4": S }));
+  assert.deepEqual(new HotbarItems(store).entries(), { "8": skill(SWEEP), "3": item(S), "6": item(M) });
+  assert.deepEqual(defaultHotbar(undefined), { "1": skill(SWEEP) });
+  assert.deepEqual(defaultHotbar("{"), { "1": skill(SWEEP) });
+});
+
+test("สกิลที่วางได้: มีในเกม เป็นท่ากดใช้ (ไม่ใช่ติดตัว) และเรียนแล้วเมื่อรู้ระดับ", () => {
+  assert.equal(isPlaceableSkill(SWEEP), true);
+  assert.equal(isPlaceableSkill(SWEEP, { [SWEEP]: 2 }), true);
+  assert.equal(isPlaceableSkill(SWEEP, { [SWEEP]: 0 }), false, "ยังไม่เรียน/รีเซ็ต");
+  assert.equal(isPlaceableSkill(SWEEP, {}), false);
+  for (const s of SKILLS.filter((x) => x.id !== SWEEP)) assert.equal(isPlaceableSkill(s.id, { [s.id]: 5 }), false, `${s.id} ${s.kind} inGame ${s.inGame}`);
+  for (const id of ["warrior.steadfast", "warrior.guard", "nope", "", undefined]) assert.equal(isPlaceableSkill(id), false, String(id));
+});
+
+test("วางสกิล: ช่องไหนก็ได้ 1–8 · มีช่องเดียว (วางที่ใหม่ = ย้าย) · ทับยาได้ · ช่องผิด/สกิลวางไม่ได้ = ไม่เปลี่ยน", () => {
+  const h = new HotbarItems(memory());
+  h.assign("3", S);
+  assert.equal(h.placeSkill("8", SWEEP), true);
+  assert.deepEqual(h.entries(), { "8": skill(SWEEP), "3": item(S) });
+  assert.equal(h.placeSkill("8", SWEEP), true, "วางซ้ำที่เดิม");
+  assert.equal(h.placeSkill("3", SWEEP), true, "ทับยา");
+  assert.deepEqual(h.entries(), { "3": skill(SWEEP) });
+  for (const k of ["0", "9", "Q", "Shift", ""]) assert.equal(h.placeSkill(k, SWEEP), false, k);
+  assert.equal(h.placeSkill("2", "warrior.thrust"), false, "ยังไม่มีในเกม");
+  assert.equal(h.placeSkill("2", "warrior.hunt"), false, "ติดตัว");
+  assert.equal(h.placeSkill("2", SWEEP, { [SWEEP]: 0 }), false, "ยังไม่เรียน");
+  assert.deepEqual(h.entries(), { "3": skill(SWEEP) });
+});
+
+test("ยา: เฉพาะ 3–7 · ช่องที่มีสกิล (ยังไม่มีหน้าต่างสกิล) วางยาทับไม่ได้ · บอกเหตุผล", () => {
+  const h = new HotbarItems(memory());
+  assert.equal(h.assignBlock("1", S), "potion-keys");
+  assert.equal(h.assignBlock("8", S), "potion-keys");
+  assert.equal(h.assignBlock("3", ITEM.slimeJelly), "not-usable");
+  assert.equal(h.assignBlock("3", S), undefined);
+  assert.equal(h.assign("1", S), false);
+  assert.ok(h.move("1", "5"));
+  assert.equal(h.assignBlock("5", S), "skill-kept");
+  assert.equal(h.assign("5", S), false);
+  assert.deepEqual(h.entries(), { "5": skill(SWEEP) });
+  h.keepSkills = false;
+  assert.equal(h.assign("5", S), true, "หน้าต่างสกิลมาแล้ว ทับได้");
+  assert.deepEqual(h.entries(), { "5": item(S) });
+});
+
+test("ลากช่องต่อช่อง: ย้าย/สลับ · สลับแล้วยาจะไปอยู่ 1 / 2 / 8 = ไม่ทำ", () => {
+  const h = new HotbarItems(memory());
+  h.assign("3", S);
+  h.assign("4", M);
+  assert.equal(h.move("1", "3"), false, "สกิล↔ยา: ยาจะไปช่อง 1");
+  assert.equal(h.move("3", "1"), false, "ยาไปช่อง 1");
+  assert.equal(h.move("3", "8"), false, "ยาไปช่อง 8 ที่ว่าง");
+  assert.equal(h.move("3", "3"), false);
+  assert.equal(h.move("2", "5"), false, "ต้นทางว่าง");
+  assert.deepEqual(h.entries(), { "1": skill(SWEEP), "3": item(S), "4": item(M) });
+  assert.ok(h.move("1", "5"), "สกิลไปช่องยาที่ว่าง");
+  assert.ok(h.move("5", "3"), "สกิล↔ยา ภายใน 3–7 สลับได้");
+  assert.deepEqual(h.entries(), { "3": skill(SWEEP), "4": item(M), "5": item(S) });
+  assert.ok(h.move("3", "2"));
+  assert.ok(h.move("4", "5"), "ยา↔ยา");
+  assert.deepEqual(h.entries(), { "2": skill(SWEEP), "4": item(S), "5": item(M) });
+});
+
+test("ลากออก: ยาออกได้ · สกิลออกไม่ได้จนกว่าจะมีหน้าต่างสกิล (keepSkills) ไม่งั้นเสียท่าไปถาวร", () => {
+  const h = new HotbarItems(memory());
+  h.assign("6", S);
+  assert.equal(h.clear("6"), true);
+  assert.equal(h.clear("1"), false);
+  assert.deepEqual(h.entries(), { "1": skill(SWEEP) });
+  h.keepSkills = false;
+  assert.equal(h.clear("1"), true);
+  assert.deepEqual(h.entries(), {});
+  assert.equal(h.keyOfSkill(SWEEP), undefined);
+});
+
+test("อ่านที่เก็บใหม่: ช่องผิด ยานอก 3–7 สกิลวางไม่ได้ ของซ้ำ ทิ้งไป · อ่านไม่ออก = ใช้ค่าเริ่มต้น · {} = ว่างจริง", () => {
+  const raw = JSON.stringify({
+    "1": skill(SWEEP),
+    "2": item(S),
+    "3": item(S),
+    "4": item(S),
+    "5": skill("warrior.hunt"),
+    "6": { kind: "item", id: 7 },
+    "7": "potion",
+    "8": skill(SWEEP),
+    "9": item(M),
+    Q: skill(SWEEP),
+  });
+  assert.deepEqual(parseHotbar(raw), { "1": skill(SWEEP), "3": item(S) });
+  for (const bad of [null, undefined, "", "{", "[]", "null", "5"]) assert.equal(parseHotbar(bad), undefined, String(bad));
+  assert.deepEqual(parseHotbar("{}"), {});
+  assert.deepEqual(new HotbarItems(memory({ [HOTBAR_LAYOUT_KEY]: "{" })).entries(), { "1": skill(SWEEP) });
+  assert.deepEqual(new HotbarItems(memory({ [HOTBAR_LAYOUT_KEY]: "{}", [HOTBAR_ITEMS_KEY]: JSON.stringify({ "3": S }) })).entries(), {});
+});
+
+test("หน้าช่องสกิล: ชื่อไทย คูลดาวน์จากฉาก จางเมื่อยังไม่เรียน · หน้าช่องยาเดิมไม่รวมสกิล", () => {
+  const h = new HotbarItems(memory());
+  h.assign("3", S);
+  const cd = cooldownFace(1500, 3000);
+  const asked: string[] = [];
+  const faces = h.skillFaces((id) => (asked.push(id), cd));
+  assert.deepEqual(faces, [{ key: "1", skillId: SWEEP, name: "ดาบกวาด", dim: false, cooldown: cd }]);
+  assert.deepEqual(asked, [SWEEP]);
+  assert.equal(h.skillFaces(() => cd, { [SWEEP]: 0 })[0]?.dim, true);
+  assert.deepEqual(h.faces([{ itemTypeId: S, qty: 2 }], 0, 0).map((f) => f.key), ["3"]);
+});

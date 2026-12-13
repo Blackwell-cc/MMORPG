@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CONSUMABLES } from "@upclass/shared/data/consumables.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
-import { canAssign, HOTBAR_ITEMS_KEY, HotbarItems, ITEM_SLOT_KEYS, parseItemSlots } from "../src/logic/hotbar-items.ts";
+import { canAssign, DEFAULT_SKILL_ID, HOTBAR_ITEMS_KEY, HOTBAR_LAYOUT_KEY, HotbarItems, ITEM_SLOT_KEYS, parseItemSlots } from "../src/logic/hotbar-items.ts";
 
 const S = ITEM.hpPotionS;
 const M = ITEM.hpPotionM;
@@ -65,7 +65,9 @@ test("จำไว้ในเครื่องนี้: เขียนทุ
   const h = new HotbarItems(store);
   h.assign("3", S);
   h.assign("6", L);
-  assert.deepEqual(JSON.parse(store.data.get(HOTBAR_ITEMS_KEY)!), { "3": S, "6": L });
+  // (ลูกทีม ง เฟส 2) เขียนที่เก็บใหม่ทั้ง 8 ช่อง (ช่อง 1 = ดาบกวาดตามค่าเริ่มต้น) · ที่เก็บเดิมไม่ถูกเขียน
+  assert.deepEqual(JSON.parse(store.data.get(HOTBAR_LAYOUT_KEY)!), { "1": { kind: "skill", id: DEFAULT_SKILL_ID }, "3": { kind: "item", id: S }, "6": { kind: "item", id: L } });
+  assert.equal(store.data.has(HOTBAR_ITEMS_KEY), false);
   assert.deepEqual(new HotbarItems(store).all(), { "3": S, "6": L });
 
   assert.deepEqual(parseItemSlots(JSON.stringify({ "3": S, Q: M, "1": L, "4": ITEM.slimeJelly, "5": 42, "7": M })), { "3": S, "7": M });

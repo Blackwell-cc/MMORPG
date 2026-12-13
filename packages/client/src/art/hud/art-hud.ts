@@ -32,8 +32,8 @@ import type {
 import { SettingsWindow } from "../../ui/hud-windows.ts";
 import { V88Windows } from "../../ui/bag-v88.ts";
 import { D2Shop } from "../../ui/shop-d2.ts";
-import { HotbarDrag, itemIconImage } from "../../ui/hotbar-drag.ts";
-import { canAssign, type ItemSlotFace } from "../../logic/hotbar-items.ts";
+import { HotbarDrag, isItemSource, itemIconImage, type DragSource } from "../../ui/hotbar-drag.ts";
+import { canAssign, DEFAULT_SKILL_ID, HOTBAR_KEYS, type ItemSlotFace, type SkillSlotFace } from "../../logic/hotbar-items.ts";
 import { HUD_ASSETS, ensureHudStyle, hudFontsReady, hudImage, mapArt } from "./assets.ts";
 import { mapPictureBitmap, hasMapPicture } from "../ui/map-picture.ts";
 import { QUEST_UI, questArt } from "../ui/v71-art.ts";
@@ -151,9 +151,10 @@ const keepClickFromGame = (node: HTMLElement) => {
   node.addEventListener("pointerdown", (e) => e.stopPropagation());
 };
 
-// ---------- ช่องลัด 8 ช่อง (V34 Q 1 2 3 4 5 6 7) ----------
+// ---------- ช่องลัด 8 ช่อง (V48: 1–8) + กล่อง Shift / คลิก (ลูกทีม ง เฟส 2) ----------
 
-type SlotKind = "dash" | HotbarSlot | "empty";
+/** "slot" = ช่องลัด 1–8 (ยาหรือสกิลที่ผู้เล่นวาง) · dash / basic = กล่องการกระทำแยกจากแถบ */
+type SlotKind = "dash" | "basic" | "slot";
 
 interface SlotDef {
   kind: SlotKind;
@@ -165,22 +166,39 @@ interface SlotDef {
   hint: string;
   /** ใช้ไม่ได้ในเมือง (ท่าโจมตี) */
   combat: boolean;
+  /** กล่องในพิกัดภาพ 1920 */
+  box: Box;
+  /** ชื่อสั้นใต้ป้ายปุ่มในกล่อง Shift / คลิก (V48: โจมตี / พุ่งหลบ) */
+  label?: string;
 }
 
+/**
+ * (เฟส 2) กล่อง Shift / คลิก แบบ V48 (สองช่อง ไอคอน + ป้ายปุ่ม + ชื่อ) ย้ายออกจากแถบ ไอคอนเดิมของ V34
+ * V48 วางไว้เหนือเมนูขวา แต่ส่วนนั้นเป็นของทีม ค จึงวางเหนือปลายซ้ายของแถบลัด ในแถวบัฟที่ยังว่าง (บัฟเริ่ม x 801)
+ * ไม่เลยขอบซ้ายของกลุ่ม (548) สเกลแถวล่างที่จอแคบจึงเท่าเดิม · อยู่ใต้คำแนะนำปุ่ม (ฐานคำแนะนำอยู่เหนือ y 894)
+ */
+const ACTION_BOX: Box = { x: 548, y: 893, w: 242, h: 56 };
+const actionCell = (i: number): Box => ({ x: ACTION_BOX.x + 5 + i * 117, y: ACTION_BOX.y + 4, w: 115, h: 48 });
+/** กรอบ canvas ของกลุ่มช่องลัด: V34 + ส่วนบนที่กล่อง Shift / คลิก ใช้ (ป้ายปุ่มยื่นขึ้น 5) */
+const HOTBAR_FRAME: Box = (() => {
+  const f = V34.hotbar.frame;
+  const top = ACTION_BOX.y - 10;
+  return { x: f.x, y: top, w: f.w, h: f.y + f.h - top };
+})();
+
 const SLOTS: readonly SlotDef[] = [
-  { kind: "dash", icon: ICON.boot, tint: "#247482", key: TH.r8.dashKey, name: TH.r8.dashName, hint: TH.r8.dashHint, combat: false },
-  { kind: "basic", icon: ICON.crossedSwords, tint: "#755942", key: TH.hud.basicKey, name: TH.hud.basicName, hint: TH.hud.basicHint, combat: true },
-  {
-    kind: "skill1",
-    icon: ICON.flameSword,
-    tint: "#9c4129",
-    key: TH.r8.sweepKey,
-    name: getMove(GAME_RULES.skillMoveId)?.name ?? TH.hud.skillHint,
-    hint: TH.hud.skillHint,
-    combat: true,
-  },
-  ...["3", "4", "5", "6", "7"].map((n): SlotDef => ({ kind: "empty", tint: "#273638", key: n, name: TH.r8.emptySlot(n), hint: TH.r8.notOpen, combat: false })),
+  { kind: "dash", icon: ICON.boot, tint: "#247482", key: TH.r8.dashKey, name: TH.r8.dashName, hint: TH.r8.dashHint, combat: false, box: actionCell(0), label: TH.hotbar.dashLabel },
+  { kind: "basic", icon: ICON.crossedSwords, tint: "#755942", key: TH.hud.basicKey, name: TH.hud.basicName, hint: TH.hud.basicHint, combat: true, box: actionCell(1), label: TH.hotbar.basicLabel },
+  ...HOTBAR_KEYS.map((n, i): SlotDef => ({ kind: "slot", tint: "#273638", key: n, name: TH.r8.emptySlot(n), hint: TH.hotbar.emptyHint(n), combat: false, box: slotBox(i) })),
 ];
+
+/** ไอคอนบนแผ่นไอคอน HUD ของสกิลที่วางได้ (วันนี้มีแค่ดาบกวาด) · ไม่มีในรายการ = ดาบไขว้ */
+const SKILL_ICON: Readonly<Record<string, number>> = { [DEFAULT_SKILL_ID]: ICON.flameSword };
+const skillIcon = (skillId: string): number => SKILL_ICON[skillId] ?? ICON.crossedSwords;
+/** ช่องที่ Q ใช้สกิล (หัวหน้าตกลง: Q = สกิลช่อง 1) */
+const QUICK_SKILL_KEY = "1";
+/** สีพื้นช่องที่มีสกิล (สีช่อง Q เดิมของ V34) */
+const SKILL_TINT = "#9c4129";
 
 /** ปุ่มลัดบน (V34: icon, ชื่อ) ทุกปุ่มยังไม่มีระบบ */
 const SHORTCUT_ICONS = [ICON.gift, ICON.calendar, ICON.trophy, ICON.huntBook, ICON.market, ICON.mail] as const;
@@ -296,6 +314,11 @@ export class ArtHud implements HudView {
   private itemFacesKey = "";
   private itemDropHandler: ((drop: { from: string; itemTypeId: string; to: string | undefined }) => void) | undefined;
   private readonly itemDrag: HotbarDrag;
+  /** (ลูกทีม ง เฟส 2) สกิลบนช่อง 1–8 ตามปุ่ม · ฉากส่งมาทุกเฟรม (วาดใหม่เมื่อเปลี่ยน) */
+  private skillFaces = new Map<string, SkillSlotFace>();
+  private skillFacesKey = "";
+  private skillDropHandler: ((drop: { from: string; skillId: string; to: string | undefined }) => void) | undefined;
+  private readonly slotButtons: HTMLButtonElement[] = [];
 
   private statusDirty = true;
   private hotbarDirty = true;
@@ -329,7 +352,7 @@ export class ArtHud implements HudView {
     });
 
     // ช่องลัด + AUTO
-    this.hotbar = new CanvasPanel(this.root, V34.hotbar.frame, V34.hotbar.anchor, "hotbar");
+    this.hotbar = new CanvasPanel(this.root, HOTBAR_FRAME, V34.hotbar.anchor, "hotbar");
     this.tip = el("div", "ahud-tip", this.hotbar.el);
     this.tip.hidden = true;
     SLOTS.forEach((d, i) => this.makeSlotButton(d, i));
@@ -416,9 +439,11 @@ export class ArtHud implements HudView {
       notice: (text, tone) => this.notice(text, tone),
     });
     // (ร้านยารอบ 2) ลากยาจากกระเป๋า V88 ไปวางช่อง 3–7 · ของอื่นลากไม่ได้ (คลิกยังเปิดรายละเอียด)
+    // (ลูกทีม ง เฟส 2) ตัวลากเดียวกันลากสกิลด้วย: ยาไปทางเดิม (onItemSlotDrop) สกิลไป onSkillSlotDrop
     this.itemDrag = new HotbarDrag(this.root, {
       slotAt: (x, y) => this.itemSlotAt(x, y),
-      drop: (src, to) => this.itemDropHandler?.({ from: src.from === "bag" ? "bag" : src.key, itemTypeId: src.itemTypeId, to }),
+      drop: (src, to) => this.dropOnHotbar(src, to),
+      ghostFor: (src, px) => (isItemSource(src) ? undefined : this.skillGhost(src.skillId, px)),
     });
     this.v88 = new V88Windows(this.host, {
       notice: (text, tone) => this.notice(text, tone),
@@ -499,6 +524,27 @@ export class ArtHud implements HudView {
 
   onItemSlotDrop(handler: (drop: { from: string; itemTypeId: string; to: string | undefined }) => void): void {
     this.itemDropHandler = handler;
+  }
+
+  /** (ลูกทีม ง เฟส 2) หน้าช่องสกิล 1–8 · วาดใหม่เมื่อเปลี่ยน (คูลดาวน์เปลี่ยนทุกเฟรมระหว่างนับ) */
+  setSkillSlots(faces: SkillSlotFace[]): void {
+    const key = faces.map((f) => `${f.key}|${f.skillId}|${f.dim ? 1 : 0}|${cooldownKey(f.cooldown)}`).join(";");
+    if (key === this.skillFacesKey) return;
+    this.skillFacesKey = key;
+    this.skillFaces = new Map(faces.map((f) => [f.key, f]));
+    this.hotbarDirty = true;
+  }
+
+  onSkillSlotDrop(handler: (drop: { from: string; skillId: string; to: string | undefined }) => void): void {
+    this.skillDropHandler = handler;
+  }
+
+  /**
+   * (ลูกทีม ง เฟส 2) API ให้หน้าต่างสกิล (ทีม ค): เรียกจาก pointerdown บนสกิล · ลากไปวางช่อง 1–8
+   * ผลการวางมาทาง onSkillSlotDrop { from: "skill", skillId, to } · ฉากตัดสินว่าวางได้ไหมและบอกผู้เล่น
+   */
+  beginSkillDrag(skillId: string, e: PointerEvent): void {
+    this.itemDrag.beginSkillDrag(skillId, e);
   }
 
   setDash(s: { readyAtMs: number; cooldownMs: number } | null): void {
@@ -903,14 +949,12 @@ export class ArtHud implements HudView {
     }
   }
 
-  // ---------- ช่องลัด + AUTO (hud32.mjs กลางล่าง) ----------
+  // ---------- ช่องลัด + AUTO (hud32.mjs กลางล่าง) · เฟส 2: ช่อง 1–8 + กล่อง Shift / คลิก ----------
 
   private faceFor(d: SlotDef): CooldownFace | undefined {
     if (d.kind === "dash") return this.dashFace;
-    if (d.kind === "empty") return undefined;
-    if (this.cooldownWired[d.kind]) return this.cooldowns[d.kind];
-    if (d.kind === "skill1" && !this.skillReady) return { active: true, fraction: 1, label: "" };
-    return this.cooldowns[d.kind];
+    if (d.kind === "basic") return this.cooldowns.basic;
+    return this.skillFaces.get(d.key)?.cooldown;
   }
 
   private drawHotbar(): void {
@@ -920,46 +964,13 @@ export class ArtHud implements HudView {
     const hb = V34.hotbar;
     // บัฟ: ยังไม่มีระบบบัฟ แถวเหนือช่องลัดจึงว่างตามจริง
     P.shell(hb.shell.x, hb.shell.y, hb.shell.w, hb.shell.h, P.grad(hb.shell.y, hb.shell.h, "#28544e", "#13292e"), 24);
-    SLOTS.forEach((d, i) => {
-      const { x, y, w, h } = slotBox(i);
-      const off = d.combat && !this.combat;
-      c.globalAlpha = off ? 0.45 : 1;
-      P.box(x, y, w, h, 13, P.grad(y, h, d.tint, "#201e27"), "#a68e69", 1.6);
-      if (d.icon !== undefined) P.icon(d.icon, x + 35, y + 35, 52);
-      // (ร้านยารอบ 2) ยาที่ผู้เล่นวางไว้: ไอคอน V93 จำนวน (หมดแล้วจาง) เงาคูลดาวน์แบบเดียวกับท่า
-      const item = d.kind === "empty" ? this.itemFaces.get(d.key) : undefined;
-      if (item) {
-        const img = itemIconImage(item.itemTypeId, () => {
-          this.hotbarDirty = true;
-        });
-        c.globalAlpha = item.dim ? 0.4 : 1;
-        if (img) c.drawImage(img, x + 7, y + 7, 54, 54);
-        c.globalAlpha = 1;
-      }
-      const face = off ? undefined : item ? (item.dim ? undefined : item.cooldown) : this.faceFor(d);
-      if (face?.active) {
-        P.clip(x + 1, y + 1, w - 2, h - 2, 12, () => {
-          c.fillStyle = "#06151f68";
-          c.fillRect(x, y, w, h);
-          c.beginPath();
-          c.moveTo(x + 34, y + 34);
-          c.arc(x + 34, y + 34, 54, -P.pi / 2, -P.pi / 2 + 2 * P.pi * face.fraction);
-          c.fillStyle = "#030812ae";
-          c.fill();
-        });
-        if (face.label) P.num(face.label, x + 34, y + 36, 32, WHITE, "center", 5);
-      }
-      // (ร้านยารอบ 2) จำนวนยาอยู่บนเงาคูลดาวน์ เห็นตลอด · หมดแล้วจางตามช่อง
-      if (item) {
-        c.globalAlpha = item.dim ? 0.55 : 1;
-        P.num(formatCount(item.count), x + w - 5, y + h - 11, 16, WHITE, "right", 4);
-        c.globalAlpha = 1;
-      }
-      const kw = Math.max(23, P.measure(d.key, 15) + 10);
-      P.box(x - 2, y - 5, kw, 22, 6, CREAM, INK);
-      P.num(d.key, x - 2 + kw / 2, y + 5, 15, INK);
-      c.globalAlpha = 1;
-    });
+    // (เฟส 2) กล่อง Shift / คลิก (V48) ฐานเดียวกับแถบลัด
+    const ab = ACTION_BOX;
+    P.shell(ab.x, ab.y, ab.w, ab.h, P.grad(ab.y, ab.h, "#28544e", "#13292e"), 16);
+    for (const d of SLOTS) {
+      if (d.kind === "slot") this.drawBarSlot(c, P, d);
+      else this.drawActionCell(c, P, d);
+    }
     P.sprig(554, 1048, 1, 0.87);
     // AUTO: ยังไม่มีระบบ บรรทัดสถานะบอก "ยังไม่เปิด" แทน "กำลังล่า" ของแบบ
     const a = hb.auto;
@@ -974,13 +985,97 @@ export class ArtHud implements HudView {
     P.icon(ICON.settings, hb.autoGear.x, hb.autoGear.y, 25);
   }
 
+  /** เงาคูลดาวน์แบบเดียวกับช่องลัด (วงกวาดตามเวลาที่เหลือ + ตัวเลข) */
+  private drawCooldown(c: CanvasRenderingContext2D, P: Paint, b: Box, face: CooldownFace | undefined, r: number, labelSize: number): void {
+    if (!face?.active) return;
+    const cx = b.x + b.w / 2;
+    const cy = b.y + b.h / 2;
+    P.clip(b.x + 1, b.y + 1, b.w - 2, b.h - 2, r, () => {
+      c.fillStyle = "#06151f68";
+      c.fillRect(b.x, b.y, b.w, b.h);
+      c.beginPath();
+      c.moveTo(cx, cy);
+      c.arc(cx, cy, Math.max(b.w, b.h), -P.pi / 2, -P.pi / 2 + 2 * P.pi * face.fraction);
+      c.fillStyle = "#030812ae";
+      c.fill();
+    });
+    if (face.label) P.num(face.label, cx, cy + 1, labelSize, WHITE, "center", 5);
+  }
+
+  /** ช่อง 1–8: สกิล (ไอคอนแผ่น HUD) หรือยา (ไอคอน V93 + จำนวน) หรือว่าง · ป้ายปุ่มมุมซ้ายบน */
+  private drawBarSlot(c: CanvasRenderingContext2D, P: Paint, d: SlotDef): void {
+    const { x, y, w, h } = d.box;
+    const skill = this.skillFaces.get(d.key);
+    // (ร้านยารอบ 2) ยาที่ผู้เล่นวางไว้: ไอคอน V93 จำนวน (หมดแล้วจาง) เงาคูลดาวน์แบบเดียวกับท่า
+    const item = skill ? undefined : this.itemFaces.get(d.key);
+    // สกิลใช้ในเมืองไม่ได้ (เหมือนช่อง Q เดิม) · ยายังกดได้ (ฉากบอกว่าใช้ได้ในทุ่ง)
+    const off = skill !== undefined && !this.combat;
+    const base = off ? 0.45 : 1;
+    c.globalAlpha = base;
+    P.box(x, y, w, h, 13, P.grad(y, h, skill ? SKILL_TINT : d.tint, "#201e27"), "#a68e69", 1.6);
+    if (skill) {
+      c.globalAlpha = skill.dim ? base * 0.4 : base;
+      P.icon(skillIcon(skill.skillId), x + 35, y + 35, 52);
+      c.globalAlpha = base;
+    }
+    if (item) {
+      const img = itemIconImage(item.itemTypeId, () => {
+        this.hotbarDirty = true;
+      });
+      c.globalAlpha = item.dim ? 0.4 : 1;
+      if (img) c.drawImage(img, x + 7, y + 7, 54, 54);
+      c.globalAlpha = base;
+    }
+    const face = off ? undefined : skill ? (skill.dim ? undefined : skill.cooldown) : item ? (item.dim ? undefined : item.cooldown) : undefined;
+    this.drawCooldown(c, P, { x, y, w: 68, h: 68 }, face, 12, 32);
+    // (ร้านยารอบ 2) จำนวนยาอยู่บนเงาคูลดาวน์ เห็นตลอด · หมดแล้วจางตามช่อง
+    if (item) {
+      c.globalAlpha = item.dim ? 0.55 : 1;
+      P.num(formatCount(item.count), x + w - 5, y + h - 11, 16, WHITE, "right", 4);
+      c.globalAlpha = base;
+    }
+    const kw = Math.max(23, P.measure(d.key, 15) + 10);
+    P.box(x - 2, y - 5, kw, 22, 6, CREAM, INK);
+    P.num(d.key, x - 2 + kw / 2, y + 5, 15, INK);
+    // Q ใช้สกิลช่อง 1 (หัวหน้าตกลง) · ป้าย Q เล็กมุมขวาล่าง (มุมซ้ายล่างโดนใบไม้ของกรอบบัง · สกิลไม่มีจำนวน มุมนี้ว่าง)
+    if (skill && d.key === QUICK_SKILL_KEY) {
+      P.box(x + d.box.w - 20, y + h - 19, 22, 20, 6, CREAM, INK);
+      P.num(TH.r8.sweepKey, x + d.box.w - 9, y + h - 9, 13, INK);
+    }
+    c.globalAlpha = 1;
+  }
+
+  /** กล่อง Shift / คลิก: ไอคอนในกรอบซ้าย · ป้ายปุ่มและชื่อทางขวา (V48) */
+  private drawActionCell(c: CanvasRenderingContext2D, P: Paint, d: SlotDef): void {
+    const { x, y, h } = d.box;
+    const off = d.combat && !this.combat;
+    c.globalAlpha = off ? 0.45 : 1;
+    const s = h - 4;
+    const icon: Box = { x, y: y + 2, w: s, h: s };
+    P.box(icon.x, icon.y, s, s, 10, P.grad(icon.y, s, d.tint, "#201e27"), "#a68e69", 1.4);
+    if (d.icon !== undefined) P.icon(d.icon, x + s / 2, icon.y + s / 2, 36);
+    this.drawCooldown(c, P, icon, off ? undefined : this.faceFor(d), 9, 22);
+    const tx = x + s + 6;
+    const kw = Math.max(23, P.measure(d.key, 14) + 10);
+    P.box(tx, y + 2, kw, 20, 6, CREAM, INK);
+    P.num(d.key, tx + kw / 2, y + 12, 14, INK);
+    P.txt(d.label ?? d.name, tx + 1, y + 35, 15, WHITE, "left", 4);
+    c.globalAlpha = 1;
+  }
+
   private makeSlotButton(d: SlotDef, i: number): void {
-    const b = this.hotbar.hit(slotBox(i), `${d.name} · ${d.hint}`);
+    const b = this.hotbar.hit(d.box, `${d.name} · ${d.hint}`);
+    this.slotButtons[i] = b;
     b.dataset.slot = d.kind;
-    if (d.kind === "empty") {
-      // (ร้านยารอบ 2) ช่อง 3–7 รับยา: ลากออกเพื่อเอาออก/ย้ายช่อง
+    if (d.kind === "slot") {
+      // ช่อง 1–8 รับของที่ลากมา · ลากออกเพื่อย้ายช่อง/เอาออก (ยา: ร้านยารอบ 2 · สกิล: เฟส 2)
       b.dataset.key = d.key;
       b.addEventListener("pointerdown", (e) => {
+        const skill = this.skillFaces.get(d.key);
+        if (skill) {
+          this.itemDrag.begin(e, { from: "skillSlot", key: d.key, skillId: skill.skillId });
+          return;
+        }
         const item = this.itemFaces.get(d.key);
         if (item) this.itemDrag.begin(e, { from: "slot", key: d.key, itemTypeId: item.itemTypeId });
       });
@@ -998,6 +1093,30 @@ export class ArtHud implements HudView {
     b.addEventListener("click", show);
   }
 
+  /** (เฟส 2) ปล่อยของที่ลาก: ยาไปทางเดิมของร้านยา · สกิลไปทางใหม่ (from "skill" = หน้าต่างสกิล อื่น ๆ = ปุ่มช่องเดิม) */
+  private dropOnHotbar(src: DragSource, to: string | undefined): void {
+    if (isItemSource(src)) this.itemDropHandler?.({ from: src.from === "bag" ? "bag" : src.key, itemTypeId: src.itemTypeId, to });
+    else this.skillDropHandler?.({ from: src.from === "skill" ? "skill" : src.key, skillId: src.skillId, to });
+  }
+
+  /** (เฟส 2) ภาพที่ลากของสกิล: ช่องสีเดียวกับช่องสกิล + ไอคอนเดิมจากแผ่นไอคอน HUD */
+  private skillGhost(skillId: string, px: number): HTMLElement | undefined {
+    const icons = this.images.icons;
+    if (!icons) return undefined;
+    const cv = document.createElement("canvas");
+    const dpr = Math.max(1, globalThis.devicePixelRatio || 1);
+    cv.width = cv.height = Math.ceil(px * dpr);
+    Object.assign(cv.style, { width: "100%", height: "100%" });
+    const c = cv.getContext("2d");
+    if (!c) return undefined;
+    const k = (px * dpr) / 70;
+    c.setTransform(k, 0, 0, k, 0, 0);
+    const P = makePaint(c, icons);
+    P.box(1, 1, 68, 68, 13, P.grad(1, 68, SKILL_TINT, "#201e27"), "#a68e69", 1.6);
+    P.icon(skillIcon(skillId), 35, 35, 52);
+    return cv;
+  }
+
   /** คำอธิบายช่องแบบกล่อง #tip ของ compact.html: ชื่อท่าสีทอง ปุ่มกดสีเขียวอ่อน */
   private showTip(i: number): void {
     const d = SLOTS[i];
@@ -1007,20 +1126,22 @@ export class ArtHud implements HudView {
     name.textContent = d.name;
     const hint = document.createElement("span");
     hint.textContent = d.hint;
-    if (d.kind === "empty") {
-      // (ร้านยารอบ 2) ช่องยา: ชื่อยาและวิธีใช้ · ช่องว่างบอกวิธีลากมาวาง
-      const item = this.itemFaces.get(d.key);
-      if (item) name.textContent = ITEM_TYPES[item.itemTypeId]?.name ?? item.itemTypeId;
-      hint.textContent = item ? TH.potion.slotItemHint(d.key) : TH.potion.slotHint;
+    if (d.kind === "slot") {
+      // สกิล: ชื่อสกิลและปุ่มที่กด · ยา (ร้านยารอบ 2): ชื่อยาและวิธีใช้ · ช่องว่างบอกว่าวางอะไรได้
+      const skill = this.skillFaces.get(d.key);
+      const item = skill ? undefined : this.itemFaces.get(d.key);
+      if (skill) name.textContent = skill.name;
+      else if (item) name.textContent = ITEM_TYPES[item.itemTypeId]?.name ?? item.itemTypeId;
+      hint.textContent = skill ? TH.hotbar.skillHint(d.key) : item ? TH.potion.slotItemHint(d.key) : TH.hotbar.emptyHint(d.key);
     }
     this.tip.replaceChildren(name, hint);
-    const box = slotBox(i);
+    const box = d.box;
     this.tip.style.left = `${box.x + box.w / 2 - V34.hotbar.anchor.x}px`;
     this.tip.style.top = `${box.y - 12 - V34.hotbar.anchor.y}px`;
     this.tip.hidden = false;
   }
 
-  /** (ร้านยารอบ 2) ช่อง 3–7 ใต้จุดนี้บนจอ */
+  /** ช่องลัด 1–8 ใต้จุดนี้บนจอ (ร้านยารอบ 2 ใช้ 3–7 · เฟส 2 ทั้ง 8 ช่อง ฉากตัดสินว่าวางได้ไหม) */
   private itemSlotAt(x: number, y: number): string | undefined {
     for (const b of this.hotbar.el.querySelectorAll<HTMLElement>(".ahud-hit[data-key]")) {
       const r = b.getBoundingClientRect();
@@ -1261,7 +1382,15 @@ export class ArtHud implements HudView {
       chat: () => ({ tab: this.chatTab, lines: [...this.chatLines.children].map((n) => n.textContent ?? "") }),
       locked: () => [...this.root.querySelectorAll<HTMLElement>("[data-locked]")].map((n) => ({ name: n.dataset.locked ?? "", box: rect(n) })),
       menuButtons: () => [...this.menu.el.querySelectorAll<HTMLElement>(".ahud-hit")].map((n) => ({ action: n.dataset.menu ?? "", name: n.getAttribute("aria-label") ?? "", box: rect(n) })),
-      slots: () => SLOTS.map((d, i) => ({ kind: d.kind, key: d.key, face: d.kind === "empty" ? null : (this.faceFor(d) ?? null), box: rect(this.hotbar.el.querySelectorAll(".ahud-hit")[i]), ...(d.kind === "empty" ? { item: this.itemFaces.get(d.key) ?? null } : {}) })),
+      /** (เฟส 2) กล่อง Shift / คลิก ก่อน (ช่อง 0 = Shift ตามเดิม) แล้วช่อง 1–8 · ช่องมี item (ยา) และ skill (สกิล) */
+      slots: () =>
+        SLOTS.map((d, i) => ({
+          kind: d.kind,
+          key: d.key,
+          face: this.faceFor(d) ?? null,
+          box: rect(this.slotButtons[i]),
+          ...(d.kind === "slot" ? { item: this.itemFaces.get(d.key) ?? null, skill: this.skillFaces.get(d.key) ?? null } : {}),
+        })),
       notices: () => this.notices.map((n) => n.text),
       miniFrame: () => this.readMiniFrame(),
       bag: () => this.shopD2.read(),
