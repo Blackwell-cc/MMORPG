@@ -32,6 +32,7 @@
 //   รอบ 11 (13 ธ.ค.) ร้านและกระเป๋าแบบ D2: 1b กระเป๋า D2 จากเมนู (ลากหัว ล้อ/คลิกขวาไม่ไปถึงโลก Esc)
 //   รอบ 12 (13 ธ.ค.) V93/V88: 1b = ตัวละคร + กระเป๋า V88 จากเมนู ของผู้เล่น ข (แทนกระเป๋า D2 จากเมนู) · เซิร์ฟเวอร์ทดสอบต้องได้
 //     --give-for "เมืองข-=mat.slime-jelly:1..28,currency.coin:137" (28 กองเต็ม 6 แถว + เงิน) ไม่งั้น 1b ไม่ผ่าน
+//   รอบ 13 (13 ธ.ค.): 1h เพิ่มหน้าเว็บพอดีจอ (เคยสูงเกิน 4 px) และ Dash เทียบเวลาที่วัดจริง · 8f จบรอบแล้วหน้าเว็บทั้งสองคนยังพอดีจอ
 //      8s ร้าน D2 (แท็บซื้อว่าง คลิกขวา/ลากเข้าตะกร้า ปุ่มจำนวน ล้าง ยืนยันสองครั้งส่งครั้งเดียว Esc ทีละชั้น)
 //      8c ตะกร้ากับเซิร์ฟเวอร์ที่รองรับ (ล็อก เลือกอัตโนมัติ ขายหลายกอง รหัสเดิมซ้ำ ซื้อคืน) ข้ามถ้าเซิร์ฟเวอร์ยังไม่ส่ง shop.stock/buyback
 //      ใช้ --give mat.slime-jelly:40,mat.slime-jelly:25,mat.slime-jelly:6 (3 กอง)
@@ -507,6 +508,28 @@ function skip(no, name, why) {
 }
 /** อ่านค่าจากตัวตรวจของ HUD (มีเฉพาะหน้าเว็บแบบพัฒนา) */
 const hudRead = (page, expr) => page.eval(`globalThis.__upclassHud ? __upclassHud.${expr} : undefined`).catch(() => undefined);
+/**
+ * (r13) หน้าเกมพอดีจอ: html body #game ไม่สูง/กว้างเกินหน้าต่าง และสั่งเลื่อนแล้วไม่ขยับ
+ * เคยเกิน 4 px (ผืนเกมเป็น inline วางบนเส้นฐานตัวอักษร) โฟกัสปุ่มหรือ scrollIntoView แล้วทั้งหน้าเลื่อน ฉากขยับ
+ */
+const pageFit = (page) =>
+  page.eval(`(() => {
+    const W = innerWidth, H = innerHeight;
+    const out = { W, H, scrollX, scrollY };
+    let ok = scrollX === 0 && scrollY === 0;
+    for (const [k, e] of [["html", document.documentElement], ["body", document.body], ["game", document.getElementById("game")]]) {
+      const at = [e.scrollTop, e.scrollLeft];
+      e.scrollTop = 99;
+      e.scrollLeft = 99;
+      const moved = [e.scrollTop, e.scrollLeft];
+      e.scrollTop = at[0];
+      e.scrollLeft = at[1];
+      out[k] = { h: e.scrollHeight, w: e.scrollWidth, at, moved };
+      if (e.scrollHeight > H || e.scrollWidth > W || at.some(Boolean) || moved.some(Boolean)) ok = false;
+    }
+    out.ok = ok;
+    return out;
+  })()`);
 const sentByType = (page) => page.eval("({ ...(__upclass.link.sentByType ?? {}) })").catch(() => ({}));
 const sentDiff = (before, after) =>
   [...new Set([...Object.keys(before), ...Object.keys(after)])].filter((t) => (after[t] ?? 0) !== (before[t] ?? 0)).map((t) => `${t} +${(after[t] ?? 0) - (before[t] ?? 0)}`);
@@ -532,7 +555,7 @@ async function hudBlocksCheck(page) {
 }
 
 async function stepHudLayout(page) {
-  const NAME = `HUD ตามแบบ V34 ครบ 8 กลุ่ม (ซ้ายบน ปุ่มลัดบน มินิแมป+ตัวติดตาม แชท ช่องลัด+AUTO เมนู 4×2) ไม่ทับกัน ไม่ล้นจอ ค่าจริง`;
+  const NAME = `HUD ตามแบบ V34 ครบ 8 กลุ่ม (ซ้ายบน ปุ่มลัดบน มินิแมป+ตัวติดตาม แชท ช่องลัด+AUTO เมนู 4×2) ไม่ทับกัน ไม่ล้นจอ ค่าจริง · หน้าเว็บพอดีจอ (ไม่สูงเกิน สั่งเลื่อนไม่ขยับ) · Dash นับถอยหลังตามเวลาที่วัดจริง`;
   if (ART === "0") return skip("1h", NAME, "ตัววาดชั่วคราว (--art 0) ไม่มี HUD V34");
   try {
     await waitFor("HUD วาดครบ", async () => ((await hudBlocksCheck(page)).missing.length === 0 ? true : undefined), 10_000).catch(() => false);
@@ -548,22 +571,37 @@ async function stepHudLayout(page) {
     const paintedOk = ["status", "shortcuts", "hotbar", "menu"].every((k) => painted[k] > 20);
     const honest = shown.stats?.level === self?.level && shown.stats?.hp === Math.round(self?.hp ?? -1) && shown.wallet === bag.coins;
     const keys = slots.map((s) => s.key).join(" ");
+    const fit = await pageFit(page);
     await page.shot("01h-hud");
     // Dash: ทีม ง เรียก hud.setDash ด้วยเวลา performance.now() · หน้าช่องต้องขึ้นคูลดาวน์ที่เหลือ และหายเมื่อส่ง null
-    await page.eval("__upclass.scene.hud.setDash({ readyAtMs: performance.now() + 2000, cooldownMs: 3000 })");
-    await sleep(250);
-    const dashOn = (await hudRead(page, "slots()"))?.[0]?.face;
+    // (r13) เทียบกับเวลาที่วัดจริงในหน้าเว็บ ไม่ใช่เวลาที่ตั้งใจหลับ: เครื่องช้าไม่ทำให้ตกเอง แต่ยังจับได้ถ้าเงาค้าง กลับด้าน หรือใช้นาฬิกาผิด
+    // ก. อ่านทันทีในคำสั่งเดียวกับ setDash: เงา = (2000 − เวลาที่ผ่านไปจริง) / 3000
+    const d0 = await page.eval(`(() => { const t0 = performance.now(); __upclass.scene.hud.setDash({ readyAtMs: t0 + 2000, cooldownMs: 3000 }); const f = __upclassHud.slots()[0].face; return { t0, t1: performance.now(), f }; })()`);
+    const set0 = { lo: (2000 - (d0.t1 - d0.t0)) / 3000, hi: 2000 / 3000 };
+    const dashSet = d0.f?.active === true && d0.f.fraction >= set0.lo - 1e-9 && d0.f.fraction <= set0.hi + 1e-9;
+    // ข. รอแล้วรอเฟรมใหม่ 2 เฟรม (HUD คิดเงาใหม่ทุกเฟรม) อ่านพร้อมเวลาจริง: ต้องลดลง ไม่นำหน้าเวลาจริง และตามหลังไม่เกิน 0.02 (60 ms)
+    await sleep(600);
+    const d1 = await page.eval(`new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok({ now: performance.now(), f: __upclassHud.slots()[0].face }))))`);
+    const want1 = (d0.t0 + 2000 - d1.now) / 3000;
+    const dashOn = d1.f;
+    const behind = dashOn?.active ? dashOn.fraction - want1 : null;
+    const dashTick =
+      want1 > 0.02
+        ? dashOn?.active === true && dashOn.fraction < d0.f.fraction && behind >= -0.002 && behind <= 0.02
+        : want1 <= 0
+          ? dashOn?.active === false
+          : true;
     const hb = (await hudRead(page, "blocks()"))?.hotbar;
     if (hb) await page.shotClip("01h-dash-cooldown", { x: hb.x - 10, y: hb.y - 20, width: hb.w + 20, height: hb.h + 30 });
-    await page.eval("__upclass.scene.hud.setDash(null)");
-    await sleep(150);
-    const dashOff = (await hudRead(page, "slots()"))?.[0]?.face;
-    const dashOk = dashOn?.active === true && dashOn.fraction > 0.5 && dashOn.fraction < 0.7 && dashOff?.active === false;
+    // ค. ส่ง null แล้วเงาหายทันที
+    const dashOff = await page.eval(`(() => { __upclass.scene.hud.setDash(null); return __upclassHud.slots()[0].face; })()`);
+    const dashOk = dashSet && dashTick && dashOff?.active === false;
+    const dashNote = `ตั้ง ${d0.f?.fraction?.toFixed(4)} (ควร ${set0.lo.toFixed(4)}–${set0.hi.toFixed(4)}) · ผ่านไป ${Math.round(d1.now - d0.t0)} ms เงา ${dashOn?.fraction?.toFixed(4)} ควร ${want1.toFixed(4)} ช้ากว่า ${behind === null ? "-" : behind.toFixed(4)} "${dashOn?.label ?? ""}"`;
     record(
       "1h",
       NAME,
-      c.ok && paintedOk && honest && dashOk && layout?.percent === 85 && keys === "Shift คลิก Q 3 4 5 6 7" && chat?.lines.some((l) => l.includes("เข้าสู่")) && shown.combat === false,
-      `กล่องบนจอ ${JSON.stringify(c.blocks)} · ขาด ${c.missing.join(",") || "-"} · ทับ ${c.overlaps.join(",") || "-"} · ล้น ${c.outside.join(",") || "-"} · พื้นที่วาดจริง % ${JSON.stringify(painted)} · ขนาด ${layout?.percent}% (บน ${layout?.canvas} ล่าง ${Number(layout?.bottom).toFixed(3)}) · ค่าที่แสดง ${JSON.stringify(shown.stats)} เงิน ${shown.wallet} · เซิร์ฟเวอร์ Lv ${self?.level} HP ${Math.round(self?.hp ?? -1)} เงิน ${bag.coins} · ช่องลัด ${keys} · Dash setDash(เหลือ 2 จาก 3 วินาที) ${JSON.stringify(dashOn)} → null ${JSON.stringify(dashOff)} · ช่องโจมตีในเมืองใช้ได้ ${shown.combat} · แชท ${JSON.stringify(chat?.lines)}`,
+      c.ok && fit.ok && paintedOk && honest && dashOk && layout?.percent === 85 && keys === "Shift คลิก Q 3 4 5 6 7" && chat?.lines.some((l) => l.includes("เข้าสู่")) && shown.combat === false,
+      `กล่องบนจอ ${JSON.stringify(c.blocks)} · ขาด ${c.missing.join(",") || "-"} · ทับ ${c.overlaps.join(",") || "-"} · ล้น ${c.outside.join(",") || "-"} · พื้นที่วาดจริง % ${JSON.stringify(painted)} · ขนาด ${layout?.percent}% (บน ${layout?.canvas} ล่าง ${Number(layout?.bottom).toFixed(3)}) · ค่าที่แสดง ${JSON.stringify(shown.stats)} เงิน ${shown.wallet} · เซิร์ฟเวอร์ Lv ${self?.level} HP ${Math.round(self?.hp ?? -1)} เงิน ${bag.coins} · ช่องลัด ${keys} · หน้าพอดีจอ ${fit.ok} ${JSON.stringify({ H: fit.H, html: fit.html.h, body: fit.body.h, game: fit.game.h, moved: [fit.html.moved, fit.body.moved, fit.game.moved] })} · Dash ${dashNote} → null ${JSON.stringify(dashOff)} · ช่องโจมตีในเมืองใช้ได้ ${shown.combat} · แชท ${JSON.stringify(chat?.lines)}`,
     );
   } catch (err) {
     await page.shot("01h-fail");
@@ -2027,6 +2065,19 @@ async function main() {
       } catch (err) {
         await a.shot("7e-fail");
         record("7e", name, false, err.message);
+      }
+    }
+
+    // 8f (r13). จบการทดสอบแล้วหน้าเกมทั้งสองคนยังพอดีจอ ไม่มีส่วนไหนเลื่อนค้าง (หลังกดปุ่ม HUD เปิดปิดหน้าต่างมาตลอด)
+    {
+      const NAME8F = "จบรอบแล้วหน้าเว็บทั้งสองคนยังพอดีจอ: html body #game ไม่สูงหรือกว้างเกิน ไม่มีส่วนที่เลื่อนค้าง และสั่งเลื่อนแล้วไม่ขยับ";
+      try {
+        const fa = await pageFit(A.page);
+        const fb = await pageFit(b);
+        const brief = (f) => JSON.stringify({ H: f.H, scroll: [f.scrollX, f.scrollY], html: f.html, body: f.body, game: f.game });
+        record("8f", NAME8F, fa.ok && fb.ok, `ก ${fa.ok} ${brief(fa)} · ข ${fb.ok} ${brief(fb)}`);
+      } catch (err) {
+        record("8f", NAME8F, false, err.message);
       }
     }
 
