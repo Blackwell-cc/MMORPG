@@ -11,6 +11,7 @@ import { ActionGate } from "../src/logic/action-gate.ts";
 import { DashControl, dashDirection, dashSpeed } from "../src/logic/dash.ts";
 import { normalize, type Vec2 } from "../src/logic/input.ts";
 import { LocalPredictor } from "../src/logic/prediction.ts";
+import { SERVER_DELAY_DEFAULTS, ServerDelay } from "../src/logic/server-delay.ts";
 
 const R = PLAYER.bodyRadius;
 const FRAME = 1000 / 60;
@@ -144,7 +145,7 @@ test("predicted dash covers the full distance on open ground and stops at water 
 
 /**
  * จำลองทั้งวง: เครื่องผู้เล่นทุกเฟรม 60 fps · คำขอถึงเซิร์ฟเวอร์ช้า rtt/2 · ห้องขยับทุก 50 ms แบบลูกทีม ก
- * สถานะกลับมาช้าอีก rtt/2 · ฉากเทียบตำแหน่งด้วย lag = rtt + 50 แต่หยุดเทียบช่วงพุ่ง (DashControl.holdReconcile)
+ * สถานะกลับมาช้าอีก rtt/2 · ฉากเทียบตำแหน่งแบบ FieldScene (ServerDelay: lag/lead) แต่หยุดเทียบช่วงพุ่ง (DashControl.holdReconcile)
  * ตรวจว่า: ตัวเราบนจอไม่กระโดด (ไม่มีเฟรมไหนขยับเกินความเร็วพุ่งบวกส่วนแก้เล็กน้อย) และหยุดแล้วตรงกับเซิร์ฟเวอร์
  */
 function simulate(rttMs: number, tickPhase: number, walkUntil: number) {
@@ -156,7 +157,8 @@ function simulate(rttMs: number, tickPhase: number, walkUntil: number) {
   const srv = { x: 500, y: 500, move: { x: 0, y: 0 } as Vec2 };
   const motor = new ServerDash();
   const inbox: Array<{ at: number; apply: () => void }> = [];
-  const outbox: Array<{ at: number; x: number; y: number }> = [];
+  const outbox: Array<{ at: number; x: number; y: number; serverTime: number }> = [];
+  const delay = new ServerDelay(SERVER_DELAY_DEFAULTS(TICK));
   const walkAt = (t: number): Vec2 => (t < walkUntil ? { x: 1, y: 0 } : { x: 0, y: 0 }); // เดินขวาแล้วหยุด
   const dashAt = 400;
   let lastWalk: Vec2 = { x: 0, y: 0 };
@@ -175,7 +177,7 @@ function simulate(rttMs: number, tickPhase: number, walkUntil: number) {
         srv.x = q.x;
         srv.y = q.y;
       }
-      outbox.push({ at: tick + half, x: srv.x, y: srv.y });
+      outbox.push({ at: tick + half, x: srv.x, y: srv.y, serverTime: 1_000_000 + tick });
       nextTick += TICK;
     }
     // เครื่องผู้เล่น
@@ -184,10 +186,12 @@ function simulate(rttMs: number, tickPhase: number, walkUntil: number) {
       lastWalk = walk;
       const w = { ...walk };
       inbox.push({ at: now + half, apply: () => (srv.move = w) });
+      delay.sent(w, now);
     }
     if (now >= dashAt && now - FRAME < dashAt) {
       const msg = d.start({ x: 0, y: 1 }, now, rttMs + TICK);
       assert.ok(msg);
+      delay.cancel();
       const at = now + half;
       inbox.push({ at, apply: () => motor.start({ x: msg.dirX, y: msg.dirY }, at) });
     }
@@ -195,7 +199,11 @@ function simulate(rttMs: number, tickPhase: number, walkUntil: number) {
     for (let i = 0; i < outbox.length; ) {
       if (outbox[i]!.at <= now) {
         const s = outbox.splice(i, 1)[0]!;
-        if (!d.holdReconcile(now)) p.reconcile(s.x, s.y, now, rttMs + TICK);
+        delay.observe(s.x, s.y, s.serverTime, now, rttMs);
+        if (!d.holdReconcile(now)) {
+          const w = delay.window(FRAME);
+          p.reconcile(s.x, s.y, now, w.lagMs, w.leadMs);
+        }
       } else i++;
     }
     const stepPx = Math.hypot(p.x - prev.x, p.y - prev.y);

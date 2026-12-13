@@ -45,6 +45,7 @@ import { collisionFor, layoutFor } from "../logic/map-collision.ts";
 import { LocalPredictor } from "../logic/prediction.ts";
 import { createRequestIdFactory, PendingRequests } from "../logic/requests.ts";
 import { ServerClock, telegraphProgress } from "../logic/server-clock.ts";
+import { SERVER_DELAY_DEFAULTS, ServerDelay } from "../logic/server-delay.ts";
 import { aimAngle, pickNearestDrop, pickNearestTarget, type TargetCandidate } from "../logic/targeting.ts";
 import { formatSeconds, itemName, QUIET_REJECTS, rejectText, TH, type LinkStatus } from "../logic/text-th.ts";
 import { worldMapMarkers } from "../logic/world-map.ts";
@@ -156,6 +157,8 @@ export class FieldScene extends Phaser.Scene {
   private cameraZoom!: CameraZoom;
 
   private readonly clock = new ServerClock();
+  /** สถานะเซิร์ฟเวอร์ชุดหนึ่งตรงกับทางเดินของเราตรงไหน (ลูกทีม ง รอบ 10) */
+  private readonly serverDelay = new ServerDelay(SERVER_DELAY_DEFAULTS(SERVER_TICK_MS));
   private readonly moves = new InputSender();
   /** ปุ่มเดินที่ค้างมาจากก่อนย้ายแมพ ไม่นับจนกว่าจะปล่อย (13 ธ.ค.) */
   private readonly heldBlock = new HeldKeyBlock();
@@ -170,6 +173,11 @@ export class FieldScene extends Phaser.Scene {
   private dialogWasOpen = false;
   /** ทดสอบ: การกด Shift แต่ละครั้ง (ส่งหรือไม่ เพราะอะไร) */
   readonly dashLog: Array<{ at: number; sent: boolean; block?: DashBlock; seq?: number; dir?: Vec2; from?: Vec2; rejected?: string }> = [];
+  /** ทดสอบ: ทุกครั้งที่ตัวเราหยุดเดิน (ปล่อยปุ่มหรือเดินตามคลิกจบ) ตำแหน่งที่ทายไว้ตอนหยุด ใช้วัดว่าเซิร์ฟเวอร์หยุดห่างแค่ไหน */
+  readonly stopLog: Array<{ at: number; x: number; y: number; by: "keys" | "click" }> = [];
+  private walkingBy: "keys" | "click" | undefined;
+  /** ทดสอบ: ค่าที่ใช้เทียบกับเซิร์ฟเวอร์ครั้งล่าสุด */
+  private lastReconcile = { lagMs: 0, leadMs: 0, errPx: 0 };
   private readonly predictor = new LocalPredictor({
     speed: GAME_RULES.walkSpeed,
     bounds: { width: FIRST_MAP.width, height: FIRST_MAP.height },
@@ -518,10 +526,15 @@ export class FieldScene extends Phaser.Scene {
     this.observeDash(mine, now);
     // ปุ่ม WASD ชนะเสมอ ไม่กดปุ่มใช้ทางที่คลิกขวาไว้ (ลูกทีม ง) · ย้ายแมพอยู่/หลุด หยุดเดินตามคลิก
     if (!canMove) this.clickMove.cancel(this.transferTo !== undefined ? "transfer" : "disconnected", this.selfPos(), now);
-    const dir = canMove ? this.controlDir(inputVector(usable), now, pose, mine) : { x: 0, y: 0 };
+    const keysDir = inputVector(usable);
+    const dir = canMove ? this.controlDir(keysDir, now, pose, mine) : { x: 0, y: 0 };
+    this.noteWalk(dir, keysDir, now);
     if (canMove) {
       const msg = this.moves.next(dir);
-      if (msg) this.link.sendInput(msg);
+      if (msg) {
+        this.link.sendInput(msg);
+        this.serverDelay.sent({ x: msg.moveX, y: msg.moveY }, now);
+      }
     }
     // กติกาเดียวกับเซิร์ฟเวอร์: ล้มอยู่หรือกำลังลุกไม่เดินและไม่ตี ระหว่างฟันเดินช้าลง
     this.gate.lockUntil(lifeLockedUntil(mine, pose, GAME_RULES.getUpMs));
@@ -534,8 +547,14 @@ export class FieldScene extends Phaser.Scene {
       this.lastReconcileTime = state.serverTime;
       this.lastSelfX = mine.x;
       this.lastSelfY = mine.y;
+      // ดูว่าสถานะชุดนี้เทียบกับทางเดินของเราตรงไหน (logic/server-delay.ts)
+      this.serverDelay.observe(mine.x, mine.y, state.serverTime, now, this.link.rttMs());
       // ช่วงพุ่ง (และผลที่ยังเดินทางกลับมา) ไม่เทียบ: ตอนเลื่อนเร็วจังหวะเริ่มต่างกันนิดเดียวก็คลาดหลายพิกเซล
-      if (!this.dash.holdReconcile(now)) this.predictor.reconcile(mine.x, mine.y, now, this.link.rttMs() + SERVER_TICK_MS);
+      if (!this.dash.holdReconcile(now)) {
+        const w = this.serverDelay.window(delta);
+        const errPx = this.predictor.reconcile(mine.x, mine.y, now, w.lagMs, w.leadMs);
+        this.lastReconcile = { lagMs: w.lagMs, leadMs: w.leadMs, errPx };
+      }
     }
 
     if ((dir.x !== 0 || dir.y !== 0) && now >= this.facingLockedUntil && pose.kind === "alive") this.selfFacing = Math.atan2(dir.y, dir.x);
@@ -1130,6 +1149,7 @@ export class FieldScene extends Phaser.Scene {
     this.pendingInteracts.clear();
     this.claimedDrops.clear();
     this.clock.reset();
+    this.serverDelay.reset();
     this.targetedId = undefined;
     this.pickupCandidate = undefined;
     this.actionActors.clear();
@@ -1323,7 +1343,10 @@ export class FieldScene extends Phaser.Scene {
       return;
     }
     const dir = dashDirection(walk, this.selfFacing);
-    const msg = this.dash.start(dir, now, this.link.rttMs() + SERVER_TICK_MS);
+    // ช่วงไม่เทียบตำแหน่งหลังพุ่ง ยาวอย่างน้อยเท่าที่ใช้เทียบย้อนจริง (ไม่งั้นสถานะหลังพุ่งไปเทียบกับช่วงที่ยังพุ่งอยู่)
+    const holdLagMs = Math.max(this.link.rttMs() + SERVER_TICK_MS, this.serverDelay.window(this.game.loop.delta).lagMs);
+    const msg = this.dash.start(dir, now, holdLagMs);
+    this.serverDelay.cancel();
     if (!msg) {
       this.noteDash({ at: now, sent: false, block: "no-direction" });
       return;
@@ -1403,6 +1426,16 @@ export class FieldScene extends Phaser.Scene {
     this.hud.setDash({ readyAtMs: readyAt, cooldownMs: DASH.cooldownMs });
   }
 
+  /** จดจุดที่ตัวเราหยุดเดิน (ก่อนเดินเฟรมนี้ = ตำแหน่งปลายเฟรมสุดท้ายที่ยังเดิน) */
+  private noteWalk(dir: Vec2, keys: Vec2, now: number): void {
+    const walking = dir.x !== 0 || dir.y !== 0;
+    if (!walking && this.walkingBy && this.predictor.isStarted) {
+      this.stopLog.push({ at: now, x: this.predictor.x, y: this.predictor.y, by: this.walkingBy });
+      if (this.stopLog.length > 30) this.stopLog.shift();
+    }
+    this.walkingBy = walking ? (keys.x !== 0 || keys.y !== 0 ? "keys" : "click") : undefined;
+  }
+
   private controlsDebug() {
     const now = performance.now();
     const a = this.dash.active;
@@ -1411,6 +1444,8 @@ export class FieldScene extends Phaser.Scene {
       clickActive: this.clickMove.active,
       route: this.clickMove.route ? [...this.clickMove.route] : undefined,
       clickLog: [...this.clickMove.log],
+      stops: [...this.stopLog],
+      reconcile: { ...this.lastReconcile, hiddenMs: this.serverDelay.hiddenMs(), ageExtraMs: this.serverDelay.ageExtraMs(), tickMs: this.serverDelay.tickMs(), rttMs: this.serverDelay.rttMs(), samples: [...this.serverDelay.samples] },
       dash: {
         supported: this.dashSupported,
         readyAt: Number.isFinite(this.dash.readyAt) ? this.dash.readyAt : null,
