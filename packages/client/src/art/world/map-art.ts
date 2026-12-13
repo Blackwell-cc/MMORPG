@@ -17,6 +17,8 @@
 // - ภาพรองของพื้นตอนโหลด = ภาพแผนที่ WebP v71 ของแมพ (ภาพเดียวกับมินิแมปและแผนที่ใหญ่) แทน minimap.png
 // - V81 (ลูกทีม ข รอบ 9 · 13 ธ.ค.): มีชุดท่าพักย่อ + ภาพคุยแยก (art/world/npc-lite.ts) ใช้ชุดนั้นแทนแผ่น PNG v71 ทั้งหมด
 //   ตัดช่องตาม cell/anchor ใหม่ · ภาพคุยโหลดทั้งภาพจากไฟล์ของมัน ไม่ตัดด้วย stillRect · ไม่มี/ไม่ผ่านตรวจ = v71 แบบเดิมทุกอย่าง
+// - ลูกทีม ก รอบ 10 (13 ธ.ค.): โหลด + ถอดรหัส + ย่อ/ขยายภาพทำในเธรดถอดรหัส (bitmap-decode.ts) ไม่ใช่เธรดหลัก
+//   (Chrome ย่อ/ขยายของ createImageBitmap ในเธรดที่เรียก: เข้าเมืองเคยเสียเธรดหลัก ~600 ms เฟรมค้าง 60–260 ms) ภาพที่ได้เหมือนเดิม
 //
 // ตำแหน่งและจุดยึดทั้งหมดอ่านจาก manifest.json ตรงตัว ไม่แก้ภาพหรือย้ายของเอง
 import type { MapLayout, PropPlacement } from "@upclass/shared/data/maps.ts";
@@ -24,6 +26,7 @@ import type { MarkerSpec } from "../../logic/town-markers.ts";
 import { idleFrameAt, idleFrameRect, npcPhase, SPEAKER_MATCH, stillRect, type IdleSheet } from "../../logic/npc-idle.ts";
 import { mapPicture, NPC_ART } from "../ui/v71-art.ts";
 import { litePortraitBitmap, loadNpcLite, type NpcLite } from "./npc-lite.ts";
+import { absoluteUrl, sharedBitmapDecoder } from "./bitmap-decode.ts";
 
 /** โฟลเดอร์ภาพของแต่ละแมพ แมพที่ไม่อยู่ในนี้ใช้พื้นแบบเดิม */
 const MAP_ART_DIRS: Readonly<Record<string, string>> = {
@@ -148,6 +151,8 @@ export interface MapArtStats {
   loads: number;
   /** ภาพที่ถอดรหัสใหม่ให้คมขึ้นหลังซูมเข้า (ลูกทีม ก รอบ 9) */
   redecodes: number;
+  /** ภาพที่ถอดรหัสในเธรดถอดรหัส / ในเธรดหลัก (ทั้งหน้าเกม · ลูกทีม ก รอบ 10) */
+  decodes: { worker: number; main: number };
   releases: number;
   failures: number;
   propsDrawn: number;
@@ -433,15 +438,13 @@ export class MapArt {
     this.aborts.set(file, ac);
     void (async () => {
       try {
-        const res = await fetch(this.urlOf(file), { signal: ac.signal, priority: pri <= PRI.minimap ? "high" : "low" } as RequestInit);
-        if (!res.ok) throw new Error(`${file} ${res.status}`);
-        const blob = await res.blob();
         const opts: ImageBitmapOptions = px
           ? { resizeWidth: px[0], resizeHeight: px[1], resizeQuality: "high" }
           : worldW && worldH
             ? { resizeWidth: Math.max(1, Math.round(worldW * k)), resizeHeight: Math.max(1, Math.round(worldH * k)), resizeQuality: "high" }
             : {};
-        const bitmap = await createImageBitmap(blob, opts);
+        // ย่อ/ขยายตอนถอดรหัสทำนอกเธรดหลัก (ตัวเลือกเดียวกับเดิม ภาพเหมือนเดิม)
+        const bitmap = await sharedBitmapDecoder().decode(absoluteUrl(this.urlOf(file)), opts, pri <= PRI.minimap ? "high" : "low", ac.signal);
         if (this.disposed || this.pending.get(file) !== ticket) {
           bitmap.close();
           return;
@@ -747,6 +750,7 @@ export class MapArt {
       portraits: [...this.portraits.values()].filter((p) => p instanceof ImageBitmap).length,
       npcFrames: this.frameStat,
       calm: CALM,
+      decodes: { ...sharedBitmapDecoder().stat },
     };
   }
 }

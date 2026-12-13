@@ -1,0 +1,31 @@
+{
+  "set": "dash-v82",
+  "tool": "tools/sync-visual-v82.mjs",
+  "use": "ตัววาดในเกม ห้ามแก้มือ คัดซ้ำด้วยเครื่องมือนี้เท่านั้น",
+  "source": {
+    "repo": "Blackwell-cc/MMORPG",
+    "branch": "codex/visual-team-v71",
+    "commit": "572109055cb3f4167d84682f239775b8eba6d266",
+    "path": "art/final/dash-v82/",
+    "handoff": "coord/visual-handoff-v82.md (สาขาภาพ ad0b671f1358fb32a04936a49acda210469878fb)"
+  },
+  "manifestStatus": "proposal",
+  "approval": {
+    "by": "owner",
+    "note": "2026-12-13 แชตเจ้าของ (ส่งต่อโดยหัวหน้าทีม Claude): อยากให้พัฒนาให้ตรงกับ Codex เลย ... ทั้งในส่วนของ Interface การแดชเอฟเฟกต์ต่างๆ"
+  },
+  "rollback": "ลบ packages/client/src/art/world/codex/dash-v82/ และชั้นวาดท่าพุ่งใน art/world/world.ts",
+  "spec": "coord/visual-handoff-v82.md · ฝั่งเกม packages/client/src/logic/dash-trail.ts และ art/world/world.ts (drawDashes)",
+  "files": [
+    {
+      "path": "paint-dash.mjs",
+      "bytes": 6413,
+      "sha256": "544d84f5fba0939c2a0cbd6f936dfea931b7555e94fd0abdb5a6aff8b305bb16"
+    },
+    {
+      "path": "manifest.json",
+      "bytes": 1137,
+      "sha256": "c8c1238a701b467be2255fa4a6740db16af48816acae55414688a399f7fe73e1"
+    }
+  ]
+}

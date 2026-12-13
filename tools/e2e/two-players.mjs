@@ -20,8 +20,16 @@
 //  10–13. (ลูกทีม ง 13 ธ.ค.) คลิกขวาเดินอ้อมลำธารไปอีกฝั่ง · กด WASD แล้วเลิกเดินตามคลิกทันที
 //      · Shift พุ่งบนพื้นโล่งได้ 180 px · กดซ้ำตอนคูลดาวน์ไม่ส่งอะไร · หน้าต่าง ข เห็นการพุ่ง · พุ่งเข้าน้ำแล้วหยุดที่ริมน้ำ
 //      · พุ่งระหว่างเดินตามคลิกแล้วเลิกเดินตามคลิก (เซิร์ฟเวอร์ต้องมี Dash ของลูกทีม ก ไม่มี = ข้อพุ่งไม่ผ่าน)
-//  14. (ลูกทีม ง รอบ 10) หยุดเดินแล้วไม่ไถลกลับ: ปล่อย WASD 6 ครั้ง + คลิกขวาเดิน 2 ครั้ง บนพื้นโล่ง
-//      จุดที่ตัวเราหยุดบนจอ เทียบกับจุดที่เซิร์ฟเวอร์หยุดจริง (ค่ากลาง ไม่เกิน 6 px · มากสุด ไม่เกิน 16 px · ไม่เอียงไปข้างหน้า/หลัง)
+//  14. (ลูกทีม ง รอบ 10) หยุดเดินแล้วไม่ไถลกลับ: ปล่อย WASD 6 ครั้ง + คลิกขวาเดิน 2 ครั้ง บนพื้นโล่ง (รอบ 13: สองรอบ = 16 ครั้งต่อชุด)
+//      จุดที่ตัวเราหยุดบนจอ เทียบกับจุดที่เซิร์ฟเวอร์หยุดจริง (ค่ากลาง ไม่เกิน 6 px · ไม่เอียงไปข้างหน้า/หลังเกิน 4 px
+//      · เกิน 16 px ได้ไม่เกิน 1 ครั้ง และครั้งนั้นไม่เกิน 27 px = 16 + เซิร์ฟเวอร์ 1 ก้าว)
+//      (รอบ 13) ไม่นับครั้งที่เซิร์ฟเวอร์ค้างเอง (serverTime ห่าง > 100 ms รอบจุดหยุด) ต้องเหลืออย่างน้อย 12 ครั้ง
+//      · ชุดแรกไม่ผ่าน = วัดใหม่ทั้งชุดหนึ่งครั้ง รายงานทั้งสองชุด · ครั้งที่คลาดเกิน 8 px บอกว่าเราเดิน/ถูกแก้/เซิร์ฟเวอร์เดินเท่าไร
+//      (จำลองด้วย tools/e2e/check14-sim.mts: บั๊กเดิมขนาดครึ่งหนึ่ง ค่ากลาง 7.2 px ไม่ผ่านทั้งสองชุดทุกรอบ)
+//  15. (ลูกทีม ง รอบ 11) ภาพท่าพุ่ง V82 ของ Codex (เส้นลมและฝุ่นออกตัว) · ภาพเฟรมโลก <ชื่อ>-frame-a/b.png ที่อายุภาพ ~0.12 วินาที วางเทียบหลักฐานของ Codex ได้
+//      15 ลานใบอ่อน ตัวเราเห็นภาพครบช่วง · 15b หน้าต่าง ข เห็นภาพของ ก ทางตรงที่เซิร์ฟเวอร์เห็น
+//      15c พุ่งเข้าน้ำทั้งสองฝั่ง เส้นลมหยุดที่ริมน้ำไม่ทับน้ำ · 15d ลดเอฟเฟกต์ (ข ตั้ง prefers-reduced-motion)
+//      15e (เซิร์ฟเวอร์เริ่มในเมือง --start-map town-01) หน้ากิลด์ใช้ฝุ่นในเมือง · 15f เวลาที่ชั้นท่าพุ่งใช้ต่อเฟรม 1 และ 10 ภาพ · 15g ซูม 150%
 // พร้อมวัด FPS เฉลี่ยและเวลาเฟรมช้าสุด 5% (p95) ของทั้งสองหน้าต่าง
 // ผลเป็นตาราง ผ่าน/ไม่ผ่าน บนจอ + results.md/results.json และภาพหน้าจอ ในโฟลเดอร์ชั่วคราว (ไม่ commit)
 //
@@ -42,7 +50,8 @@
 //                                    อื่น ๆ = swiftshader วาดด้วย CPU ช้ามาก ทำให้ปิงและจังหวะเพี้ยน)
 //   --keep                           ไม่ลบโปรไฟล์ Chrome ชั่วคราวหลังจบ
 //   --debug-port 9341                พอร์ต DevTools ของ Chrome (ก ใช้พอร์ตนี้ ข ใช้ +1) ไม่ใส่ = เลือกพอร์ตว่างเอง
-//   --only controls                  ตรวจเฉพาะข้อ 1 และ 10–14 (คลิกขวาเดิน พุ่ง หยุดเดิน) ไม่เดินสำรวจ ไม่ล่า
+//   --only controls                  ตรวจเฉพาะข้อ 1 และ 10–15 (คลิกขวาเดิน พุ่ง หยุดเดิน ภาพท่าพุ่ง) ไม่เดินสำรวจ ไม่ล่า
+//   --only dash                      ตรวจเฉพาะข้อ 1 และ 15 (ภาพท่าพุ่ง V82) · เซิร์ฟเวอร์เริ่มในเมือง = ตรวจหน้ากิลด์ (15e) และ 15f
 // หมายเหตุ FPS: headless ไม่ล็อกตามจอ (vsync) ค่าที่ได้จึงสูงกว่าจอจริงได้ ใช้ดูว่ามีเฟรมสะดุดหรือไม่ ไม่ใช่ค่าบนเครื่องเจ้าของ
 // ผลออก: exit 0 = ผ่านทุกข้อ, 1 = มีข้อไม่ผ่าน, 2 = เตรียมไม่ได้ (ไม่มีเซิร์ฟเวอร์ ไม่มี Chrome)
 import { spawn } from "node:child_process";
@@ -53,7 +62,7 @@ import path from "node:path";
 const path_join = path.join;
 
 // ผังแมพ กติกาชน และตัวหาทางเดิน: ไฟล์ TypeScript ของเกมตัวจริง (Node 24 อ่าน .ts ได้เองโดยตัด type ทิ้ง)
-const { MEADOW_01 } = await import("@upclass/shared/data/maps.ts");
+const { MEADOW_01, TOWN_01 } = await import("@upclass/shared/data/maps.ts");
 const { PLAYER } = await import("@upclass/shared/data/player.ts");
 const { compileCollision, isBlocked, moveBody } = await import("@upclass/shared/rules/collision.ts");
 const { DASH } = await import("@upclass/shared/data/dash.ts");
@@ -466,7 +475,7 @@ const predicted = (page) => page.eval("__upclass.predicted() ?? null").catch(() 
  * stopAt = ถึงแล้วเมื่อห่างไม่เกินนี้ · ติด (ไม่ขยับ 1.2 วินาที) หาทางใหม่จากจุดปัจจุบัน ไม่เกิน 3 ครั้ง
  * onTick(pos) เรียกทุกรอบ (ใช้เก็บค่าระหว่างเดิน)
  */
-async function walkTo(page, goal, stopAt = 70, timeoutMs = 15_000, onTick) {
+async function walkTo(page, goal, stopAt = 70, timeoutMs = 15_000, onTick, grid = GRID) {
   const end = Date.now() + timeoutMs;
   const held = new Set();
   let replans = 0;
@@ -497,7 +506,7 @@ async function walkTo(page, goal, stopAt = 70, timeoutMs = 15_000, onTick) {
       if (!follower || follower.done || stuck) {
         if (follower && (stuck || follower.done)) replans++;
         if (replans > 3) return false;
-        const route = findRoute(GRID, pos, goal);
+        const route = findRoute(grid, pos, goal);
         if (!route) return false;
         follower = new RouteFollower(route, 12);
         lastMoveAt = Date.now();
@@ -703,22 +712,33 @@ async function controlsChecks(a, b) {
   // ตัวเราเดินก่อนเซิร์ฟเวอร์ (ไม่รอ) · เดิมเทียบผิดจังหวะ ตัวเราหยุดเลยไป 10–20 px แล้วไถลกลับ
   // วัด: จุดที่ตัวเราหยุดบนจอ (__upclass.controls().stops) กับจุดที่เซิร์ฟเวอร์หยุดจริง 1.1 วินาทีต่อมา
   // ที่ยังเหลือได้: ปุ่มหยุดไปถึงตรงไหนของจังหวะเซิร์ฟเวอร์ เครื่องเรารู้ไม่ได้ (ราวครึ่งจังหวะ 5.5 px · Windows จังหวะหยาบกว่า)
+  // รอบ 13 (วัดจริง 6 รอบ ทุกครั้งที่คลาดมากมีที่มาชัด): เซิร์ฟเวอร์เดินทีละก้าว 50 ms = 11 px ตามจังหวะของมันเอง
+  //   ปุ่ม 450 ms เซิร์ฟเวอร์เดิน 88 / 99 / 110 px · ตัวเราเดินตามเวลากดจริง 98–99 px → คลาด 0 หรือ 11 px บวกส่วนแก้ไม่กี่ px
+  //   และเซิร์ฟเวอร์ค้าง (serverTime กระโดด 169 ms) เดินก้าวที่ค้างด้วยปุ่มเก่า → คลาด 28 px · ไม่ใช่ตัวเราไถลกลับ
+  //   จึงวัด 16 ครั้ง (ค่ากลาง/เอียงนิ่งขึ้น เกณฑ์เดิม) ยอมเกิน 16 px ได้ 1 ครั้งไม่เกิน 1 ก้าว และไม่นับครั้งที่เซิร์ฟเวอร์ค้างเอง
+  //   ตัวเราเฟรมค้าง: เกมเดินด้วยเวลาจริงแล้ว (logic/server-delay.ts ownStepMs / releaseCreditMs)
   {
     const spot = findDashSpot(await predicted(a), "open");
     if (!spot) record(14, "หยุดเดินแล้วไม่ไถลกลับ", false, "หาที่โล่ง 300 px ใกล้ ๆ ไม่ได้");
     else {
       await walkTo(a, spot.p, 8, 20_000);
       await sleep(800);
-      const stops = [];
+      let stops = [];
       const measure = async (what, dir, act) => {
-        const n0 = (await controls(a)).stops?.length ?? 0;
+        // หาจุดหยุดใหม่จากเวลา ไม่ใช่จากจำนวน: เกมเก็บจุดหยุดล่าสุด 30 จุด ชุดที่สอง (16 + 16 ครั้ง) เกินแล้วจำนวนไม่เพิ่ม (แก้รอบ 14)
+        const lastAt = (await controls(a)).stops?.at(-1)?.at ?? Number.NEGATIVE_INFINITY;
+        const srv0 = await serverSelf(a);
         await act();
         await sleep(1_100);
         const c = await controls(a);
-        const stop = (c.stops ?? []).slice(n0).pop();
+        const stop = (c.stops ?? []).filter((s) => s.at > lastAt).pop();
         const srv = await serverSelf(a);
         const drawn = await predicted(a);
         if (!stop || !srv || !drawn) return stops.push({ what, gap: Infinity, along: 0, slide: Infinity });
+        // serverTime ห่างกันมากสุดช่วงรอบจุดหยุด (ตามเวลาที่เครื่องเราอ่านได้)
+        const ticks = (c.reconcile?.ticks ?? []).filter((t) => t.at >= stop.at - 400 && t.at <= stop.at + 600);
+        let tickGap = 0;
+        for (let i = 1; i < ticks.length; i++) tickGap = Math.max(tickGap, ticks[i].serverTime - ticks[i - 1].serverTime);
         stops.push({
           what,
           gap: dist(stop, srv),
@@ -726,35 +746,82 @@ async function controlsChecks(a, b) {
           slide: dist(stop, drawn),
           hidden: c.reconcile?.hiddenMs,
           lag: c.reconcile?.lagMs,
+          frameMs: stop.frameMs,
+          creditMs: stop.creditMs,
+          tickGap,
+          // (ไว้ตรวจ) ตามทิศเดิน: ตัวเราไปเท่าไร (เดินเอง + ส่วนแก้) · ส่วนแก้ค้างตอนหยุด · เซิร์ฟเวอร์ไปเท่าไร · ค่าเทียบตอนหยุด
+          walkC: stop.from ? (stop.x - stop.from.x) * dir.x + (stop.y - stop.from.y) * dir.y : NaN,
+          corrC: stop.corrected ? stop.corrected.x * dir.x + stop.corrected.y * dir.y : NaN,
+          pendC: stop.pending ? stop.pending.x * dir.x + stop.pending.y * dir.y : NaN,
+          walkS: srv0 ? (srv.x - srv0.x) * dir.x + (srv.y - srv0.y) * dir.y : NaN,
+          stopLag: stop.lagMs,
+          stopLead: stop.leadMs,
         });
       };
-      const d = spot.d;
-      const back = { x: -d.x, y: -d.y };
-      for (const [dir, ms] of [[d, 450], [back, 450], [d, 700], [back, 700], [d, 250], [back, 250]]) {
-        await measure(`${keyOf(dir).slice(3)} ${ms}ms`, dir, () => a.hold([keyOf(dir)], ms));
-        await sleep(300);
-      }
-      for (const goal of [snap({ x: spot.p.x + d.x * 200, y: spot.p.y + d.y * 200 }), snap(spot.p)]) {
-        const from = await predicted(a);
-        const len = Math.max(1, dist(from, goal));
-        const dir = { x: (goal.x - from.x) / len, y: (goal.y - from.y) / len };
-        await measure(`คลิก ${len.toFixed(0)}px`, dir, async () => {
-          const at = await worldToPage(a, goal);
-          await a.rightClick(at.x, at.y);
-          await sleep(200);
-          await waitClickDone(8_000).catch(() => undefined);
-        });
-        await sleep(300);
-      }
+      const stall = (x) => (x.frameMs ?? 0) > 50 || x.tickGap > 100;
+      const f1 = (v) => (Number.isFinite(v) ? `${v >= 0 ? "+" : ""}${v.toFixed(1)}` : "?");
+      // คลาดเกิน 8 px: บอกที่มา (ตัวเราไป = เดินเอง + ส่วนแก้ระหว่างเดิน · ส่วนแก้ที่ยังค้าง · เซิร์ฟเวอร์ไป)
+      const why = (x) =>
+        x.gap > 8
+          ? ` [${x.along < 0 ? "สั้น" : "เลย"} · เรา ${f1(x.walkC)} (แก้ ${f1(x.corrC)} ค้าง ${f1(x.pendC)}) เซิร์ฟเวอร์ ${f1(x.walkS)} · ย้อน ${x.stopLag?.toFixed?.(0) ?? "?"} นำ ${x.stopLead?.toFixed?.(0) ?? "?"} ms]`
+          : "";
+      const stopText = (x) => `${x.what} ${x.gap.toFixed(1)}${why(x)}${stall(x) ? ` (ค้าง: เฟรมปล่อย ${(x.frameMs ?? 0).toFixed(0)} ms ชดเชย ${(x.creditMs ?? 0).toFixed(0)} · จังหวะห่าง ${x.tickGap.toFixed(0)} ms)` : ""}`;
+      const sets = [];
+      const STEP_PX = 11; // เซิร์ฟเวอร์เดินทีละ 50 ms × 220 px/วินาที
+      const serverStalled = (x) => x.tickGap > 100;
+      const judge = (list) => {
+        const counted = list.filter((x) => !serverStalled(x));
+        const gaps = counted.map((x) => x.gap).sort((p, q) => p - q);
+        const n = gaps.length;
+        const median = n ? gaps[Math.floor((n - 1) / 2)] : Infinity;
+        const worst = n ? gaps[n - 1] : Infinity;
+        const second = n > 1 ? gaps[n - 2] : Infinity;
+        const lean = n ? counted.reduce((sum, x) => sum + x.along, 0) / n : 0;
+        const ok = list.length === 16 && n >= 12 && median <= 6 && second <= 16 && worst <= 16 + STEP_PX && Math.abs(lean) <= 4;
+        const last = list[list.length - 1];
+        const text = `ห่างจากจุดที่เซิร์ฟเวอร์หยุด: ${list.map(stopText).join(" · ")} px · นับ ${n}/${list.length} ครั้ง (ไม่นับเซิร์ฟเวอร์ค้างเอง ${list.length - n} · ต้อง ≥ 12) · ค่ากลาง ${median.toFixed(1)} (เกณฑ์ ≤ 6) · มากสุดอันดับสอง ${second.toFixed(1)} (≤ 16) มากสุด ${worst.toFixed(1)} (≤ ${16 + STEP_PX} = 16 + 1 ก้าวเซิร์ฟเวอร์) · เอียงเฉลี่ย ${lean >= 0 ? "+" : ""}${lean.toFixed(1)} px (+ = หยุดเลยหน้า · เกณฑ์ ±4) · เทียบย้อน ${last?.lag?.toFixed?.(0) ?? "?"} ms (ส่วนคงที่ ${last?.hidden?.toFixed?.(0) ?? "?"} ms) · ค้าง ${list.filter(stall).length}/${list.length} ครั้ง`;
+        return { ok, text };
+      };
+      const runSet = async () => {
+        for (let round = 0; round < 2; round++) {
+          const d = spot.d;
+          const back = { x: -d.x, y: -d.y };
+          for (const [dir, ms] of [[d, 450], [back, 450], [d, 700], [back, 700], [d, 250], [back, 250]]) {
+            await measure(`${keyOf(dir).slice(3)} ${ms}ms`, dir, () => a.hold([keyOf(dir)], ms));
+            await sleep(300);
+          }
+          for (const goal of [snap({ x: spot.p.x + d.x * 200, y: spot.p.y + d.y * 200 }), snap(spot.p)]) {
+            const from = await predicted(a);
+            const len = Math.max(1, dist(from, goal));
+            const dir = { x: (goal.x - from.x) / len, y: (goal.y - from.y) / len };
+            await measure(`คลิก ${len.toFixed(0)}px`, dir, async () => {
+              const at = await worldToPage(a, goal);
+              await a.rightClick(at.x, at.y);
+              await sleep(200);
+              await waitClickDone(8_000).catch(() => undefined);
+            });
+            await sleep(300);
+          }
+        }
+        const set = stops;
+        stops = [];
+        sets.push(set);
+        fs.writeFileSync(path.join(OUT, "14-stops.json"), JSON.stringify(sets, null, 1));
+        return set;
+      };
+      const first = judge(await runSet());
       await a.shot("14-stop");
-      const gaps = stops.map((x) => x.gap).sort((p, q) => p - q);
-      const median = gaps[Math.floor((gaps.length - 1) / 2)];
-      const worst = gaps[gaps.length - 1];
-      const lean = stops.reduce((n, x) => n + x.along, 0) / stops.length;
-      const ok = stops.length === 8 && median <= 6 && worst <= 16 && Math.abs(lean) <= 4;
-      const last = stops[stops.length - 1];
-      record(14, "หยุดเดินแล้วไม่ไถลกลับ (จุดหยุดบนจอตรงกับเซิร์ฟเวอร์)", ok,
-        `ที่ ${fmtP(spot.p)} ทาง${dirName(d)} · ห่างจากจุดที่เซิร์ฟเวอร์หยุด: ${stops.map((x) => `${x.what} ${x.gap.toFixed(1)}`).join(" · ")} px · ค่ากลาง ${median.toFixed(1)} (เกณฑ์ ≤ 6) มากสุด ${worst.toFixed(1)} (≤ 16) · เอียงเฉลี่ย ${lean >= 0 ? "+" : ""}${lean.toFixed(1)} px (+ = หยุดเลยหน้า · เกณฑ์ ±4) · เทียบย้อน ${last?.lag?.toFixed?.(0) ?? "?"} ms (ส่วนคงที่ ${last?.hidden?.toFixed?.(0) ?? "?"} ms)`);
+      let detail = `ที่ ${fmtP(spot.p)} ทาง${dirName(spot.d)} · ${first.text}`;
+      let ok = first.ok;
+      if (!first.ok) {
+        // ชุดแรกไม่ผ่าน: วัดใหม่ทั้งชุดหนึ่งครั้ง เกณฑ์เดิม (บั๊กจริงไม่ผ่านทั้งสองชุด · เครื่องหนักชั่วคราวผ่านชุดที่สองได้)
+        await walkTo(a, spot.p, 8, 20_000);
+        await sleep(800);
+        const second = judge(await runSet());
+        ok = second.ok;
+        detail += ` || ชุดแรกไม่ผ่าน วัดใหม่ทั้งชุด: ${second.text} → ${second.ok ? "ชุดที่สองผ่าน" : "**ไม่ผ่านทั้งสองชุด**"}`;
+      }
+      record(14, "หยุดเดินแล้วไม่ไถลกลับ (จุดหยุดบนจอตรงกับเซิร์ฟเวอร์)", ok, detail);
     }
   }
 
@@ -878,7 +945,307 @@ async function controlsChecks(a, b) {
   }
 }
 
-/** --only controls: เขียนผลเฉพาะข้อที่ตรวจ */
+// ---------- 15. ภาพท่าพุ่ง V82 ของ Codex (ลูกทีม ง รอบ 11) ----------
+// อ่านจาก __upclass.dashFx(): ชั้นท่าพุ่งในตัววาดบันทึกทุกภาพที่วาด (ต่อผู้เล่น: จำนวนเฟรม t แรก/สุดท้าย ทางล่าสุด ลดเอฟเฟกต์ ในเมือง)
+// และเวลาที่ชั้นนี้ใช้ต่อเฟรม แยกตามจำนวนภาพในเฟรม · ทางที่ตรวจคือทางที่ส่งให้ตัววาดจริง
+const dashFx = (page, reset = false) => page.eval(`__upclass.dashFx(${reset ? "true" : "false"})`);
+const TOWN_WORLD = (() => {
+  try {
+    return compileCollision(TOWN_01);
+  } catch {
+    return undefined;
+  }
+})();
+const TOWN_GRID = TOWN_WORLD ? new RouteGrid(TOWN_WORLD, { radius: PLAYER.bodyRadius, cell: 16, margin: 4 }) : undefined;
+
+/**
+ * ทางทับน้ำกี่จุด และห่างน้ำน้อยสุด (เท้า) · เกณฑ์เดียวกับ test/dash-trail.test.ts:
+ * จุดกลางทาง (ตำแหน่งจริง) ห่างน้ำเท่าตัวคน (R − 1) · จุดแรก/สุดท้ายและเส้นระหว่างจุดห่างน้ำอย่างน้อยครึ่งตัว (R / 2)
+ */
+function waterHits(path) {
+  if (!WATER || !path) return { hits: Infinity, clearance: 0 };
+  let hits = 0;
+  let clearance = Infinity;
+  const near = (x, y) => {
+    let lo = 0;
+    let hi = 40;
+    for (let i = 0; i < 16; i++) {
+      const r = (lo + hi) / 2;
+      if (isBlocked(WATER, x, y, r)) hi = r;
+      else lo = r;
+    }
+    return lo;
+  };
+  for (let i = 0; i < path.length; i++) {
+    const a = path[i];
+    const inner = i > 0 && i < path.length - 1;
+    if (isBlocked(WATER, a.x, a.y, inner ? R - 1 : R / 2)) hits++;
+    clearance = Math.min(clearance, near(a.x, a.y));
+    const b = path[i + 1];
+    if (!b) continue;
+    const n = Math.ceil(dist(a, b) * 2);
+    for (let k = 1; k < n; k++) {
+      const x = a.x + ((b.x - a.x) * k) / n;
+      const y = a.y + ((b.y - a.y) * k) / n;
+      if (isBlocked(WATER, x, y, R / 2)) hits++;
+      if (k % 4 === 0) clearance = Math.min(clearance, near(x, y));
+    }
+  }
+  return { hits, clearance };
+}
+
+/** ทางที่ตัววาดได้ สรุปสั้น ๆ */
+const fxText = (e) =>
+  e ? `${e.frames} เฟรม t ${e.firstT.toFixed(3)}–${e.lastT.toFixed(3)} วินาที · ทาง ${e.path.length} จุด ${fmtP(e.path[0])}→${fmtP(e.path[e.path.length - 1])}${e.calmFrames ? ` · ลดเอฟเฟกต์ ${e.calmFrames} เฟรม` : ""}${e.town ? " · ในเมือง" : ""}` : "ไม่มีภาพ";
+
+/**
+ * ก ยืนที่ to หันไปทาง d แล้วกด Shift · ถ่ายภาพ ก กลางท่า แล้วรอจน ข เห็นภาพของ ก ราว 80 ms ค่อยถ่ายภาพ ข
+ * คืนตำแหน่งเซิร์ฟเวอร์ก่อน/หลัง และสิ่งที่ชั้นท่าพุ่งของทั้งสองหน้าต่างวาด
+ */
+/** อายุภาพท่าพุ่งตอนเก็บภาพเฟรม (ภาพของ Codex ใช้ราว 0.13–0.16 วินาที) */
+const FRAME_AGE_MS = 120;
+
+/**
+ * เตรียมเก็บภาพเฟรมโลก (แคนวาส art-world: พื้น ภาพท่าพุ่ง ตัวละคร · ไม่มี HUD) เฟรมแรกที่ภาพพุ่งของ key อายุถึง minAgeMs
+ * คัดลอกทันทีหลังโลกวาดเสร็จ (postrender ต่อจากตัววาดโลก) แล้วค่อยแปลงเป็น PNG หลังพุ่งจบ
+ * จึงไม่ขึ้นกับความช้าของการถ่ายหน้าจอ (ภาพพุ่งอยู่แค่ 0.36 วินาที) และไม่ทำให้หน้าต่างสะดุดระหว่างพุ่ง
+ */
+const armFrame = (key, minAgeMs) => `(() => { const s = __upclass.scene; const ev = s.game.events; const t0 = performance.now();
+  globalThis.__dashFrame = null;
+  const fn = () => {
+    let age = null;
+    try { age = s.dashTrails.ageOf(${JSON.stringify(key)}, performance.now()) ?? null; } catch { ev.off("postrender", fn); return; }
+    if (age !== null && age >= ${minAgeMs}) {
+      const src = document.querySelector("canvas.art-world");
+      if (src) { const c = document.createElement("canvas"); c.width = src.width; c.height = src.height; c.getContext("2d").drawImage(src, 0, 0); globalThis.__dashFrame = { ageMs: age, canvas: c }; }
+      ev.off("postrender", fn);
+      return;
+    }
+    if (performance.now() - t0 > 2500) ev.off("postrender", fn);
+  };
+  ev.on("postrender", fn);
+  return true; })()`;
+
+/** ชื่อไฟล์ภาพเฟรมและอายุภาพตอนเก็บ (ไว้วางคู่ภาพของ Codex) */
+const frameText = (fr) => (fr ? `ภาพเฟรม ${fr.file} อายุ ${fr.ageMs} ms` : "ไม่ได้ภาพเฟรม");
+
+async function saveFrame(w, name) {
+  const r = await w.eval(`(() => { const f = globalThis.__dashFrame; return f ? { ageMs: f.ageMs, src: f.canvas.toDataURL("image/png") } : null; })()`).catch(() => null);
+  const head = "data:image/png;base64,";
+  if (!r || typeof r.src !== "string" || !r.src.startsWith(head)) {
+    log(`เก็บภาพเฟรม ${name}-${w.label} ไม่ได้`);
+    return undefined;
+  }
+  const file = path.join(OUT, `${name}-frame-${w.label}.png`);
+  fs.writeFileSync(file, Buffer.from(r.src.slice(head.length), "base64"));
+  return { file: path.basename(file), ageMs: Math.round(r.ageMs) };
+}
+
+/**
+ * หน้าต่าง ข ช่วงพุ่ง (จากบันทึกทุกเฟรม): เฟรมห่างสุด · ไม่ได้สถานะใหม่นานสุด · เฟรมแรกที่ตัว ก บนจอ ข เริ่มขยับ (วินาทีของภาพพุ่ง)
+ * เครื่องหน่วง (ทีมอื่นรัน e2e พร้อมกัน) หน้าต่าง ข ได้สถานะช้า ตัว ก บนจอ ข ขยับช้า ภาพพุ่งก็เริ่มช้าตาม (แสดงตามอายุจริง ตามสเปก)
+ */
+function seenTiming(series, s0) {
+  if (!Array.isArray(series) || series.length < 2) return undefined;
+  let frameGap = 0;
+  let patchGap = 0;
+  let lastPatchAt = series[0].now;
+  let lastServerTime = series[0].serverTime;
+  let startAt;
+  let moveT;
+  for (let i = 1; i < series.length; i++) {
+    const f = series[i];
+    frameGap = Math.max(frameGap, f.now - series[i - 1].now);
+    if (f.serverTime !== lastServerTime) {
+      patchGap = Math.max(patchGap, f.now - lastPatchAt);
+      lastPatchAt = f.now;
+      lastServerTime = f.serverTime;
+    }
+    if (startAt === undefined && f.tr && Number.isFinite(f.tr.startAt)) startAt = f.tr.startAt;
+    if (startAt !== undefined && moveT === undefined && typeof f.rx === "number" && Math.hypot(f.rx - s0.x, (f.ry ?? s0.y) - s0.y) > 0.5) moveT = (f.now - startAt) / 1000;
+  }
+  patchGap = Math.max(patchGap, series[series.length - 1].now - lastPatchAt);
+  return { frameGap, patchGap, moveT };
+}
+
+/** ให้ ข ไปยืนข้างทางพุ่ง (ไม่ขวางทาง) ภาพเฟรมของ ข จะเห็นภาพพุ่งกลางจอ · ผู้เล่นไม่ชนกัน */
+async function walkBeside(b, spot) {
+  const d = spot.d;
+  const side = [
+    { x: spot.p.x - d.x * 150, y: spot.p.y - d.y * 150 },
+    { x: spot.p.x - d.y * 110, y: spot.p.y + d.x * 110 },
+    { x: spot.p.x + d.y * 110, y: spot.p.y - d.x * 110 },
+  ].find((q) => !isBlocked(WORLD, q.x, q.y, R + 4));
+  if (side) await walkTo(b, snap(side), 24, 30_000).catch(() => undefined);
+}
+
+/** ข ไม่ได้สถานะนานเกินนี้ระหว่างพุ่ง = เครื่องหน่วงจนตรวจไม่ได้ ลองพุ่งใหม่หนึ่งครั้ง */
+const STALL_PATCH_MS = 250;
+
+/** ภาพครบช่วงของ ข: เริ่มไม่ช้ากว่า 0.12 วินาที หรือไม่ช้ากว่าเฟรมที่ตัว ก บนจอ ข เริ่มขยับ (+ หนึ่งเฟรม) */
+const seenFirstMax = (r) => Math.max(0.12, (r.timing?.moveT ?? 0) + 0.04);
+
+/** พุ่งหนึ่งครั้ง ถ้าหน้าต่าง ข ไม่ได้สถานะนานเกิน STALL_PATCH_MS ระหว่างพุ่ง ลองใหม่หนึ่งครั้ง (บอกในรายงาน) */
+async function fxDashRetry(a, b, to, d, shot, grid = GRID) {
+  const first = await fxDash(a, b, to, d, shot, grid);
+  if (!(first.timing && first.timing.patchGap > STALL_PATCH_MS)) return first;
+  log(`${shot}: ข ไม่ได้สถานะ ${first.timing.patchGap.toFixed(0)} ms ระหว่างพุ่ง (เครื่องหน่วง) ลองใหม่`);
+  const again = await fxDash(a, b, to, d, shot, grid);
+  return { ...again, retried: first.timing.patchGap };
+}
+
+/** ข้อความสั้น ๆ ว่าหน้าต่าง ข ลื่นแค่ไหนช่วงพุ่ง */
+const seenTimingText = (r) =>
+  r.timing ? `ข ช่วงพุ่ง: เฟรมห่างสุด ${r.timing.frameGap.toFixed(0)} ms ไม่ได้สถานะนานสุด ${r.timing.patchGap.toFixed(0)} ms${r.timing.moveT !== undefined ? ` ตัว ก บนจอ ข เริ่มขยับที่ t ${r.timing.moveT.toFixed(3)}` : ""}${r.retried ? ` · ลองซ้ำ (ครั้งแรก ข ไม่ได้สถานะ ${r.retried.toFixed(0)} ms)` : ""}` : "";
+
+async function fxDash(a, b, to, d, shot, grid = GRID) {
+  const arrived = await walkTo(a, to, 8, 40_000, undefined, grid);
+  await a.key(keyOf(d), 70);
+  await sleep(700);
+  await waitFor("คูลดาวน์พุ่งหมด", async () => ((await controls(a)).dash.ready ? true : undefined), 5_000, 100).catch(() => undefined);
+  const s0 = await serverSelf(a);
+  const sid = (await dashFx(a, true)).self;
+  await dashFx(b, true);
+  // (ไว้หาสาเหตุเมื่อไม่ผ่าน) ข บันทึกทุกเฟรม: เวลาเครื่อง ค่าในบัฟเฟอร์ของ ก และช่วงเก็บทาง
+  await b.eval(`(() => { const s = __upclass.scene; const key = ${JSON.stringify(sid)}; const out = []; globalThis.__dashSeries = out; const t0 = performance.now();
+    const tick = () => { try { const r = s.others.get(key); const tr = s.dashTrails.debugOf(key); const st = s.link.state;
+      out.push({ now: performance.now(), serverTime: st && st.serverTime, dashUntil: st && st.players.get(key) && st.players.get(key).dashUntil,
+        last: r && r.buffer.samples.length ? r.buffer.samples[r.buffer.samples.length - 1] : null, rx: r && r.rx, ry: r && r.ry, tr: tr || null, offset: s.dashClock.offsetMs() });
+      } catch { return; }
+      if (performance.now() - t0 < 1200) requestAnimationFrame(tick); };
+    requestAnimationFrame(tick); return true; })()`);
+  await a.eval(armFrame(sid, FRAME_AGE_MS));
+  await b.eval(armFrame(sid, FRAME_AGE_MS));
+  // ไม่ถ่ายหน้าจอและไม่ถามหน้าเว็บระหว่างพุ่ง (ทำให้หน้าต่างสะดุดตอนเครื่องหน่วง) · ภาพเก็บในหน้าเว็บเอง (armFrame)
+  await a.key("ShiftLeft", 50);
+  await sleep(1_300);
+  const frames = { a: await saveFrame(a, shot), b: await saveFrame(b, shot) };
+  const s1 = await serverSelf(a);
+  const ra = await dashFx(a);
+  const rb = await dashFx(b);
+  const series = await b.eval("globalThis.__dashSeries || null").catch(() => null);
+  const timing = seenTiming(series, s0);
+  fs.writeFileSync(path.join(OUT, `${shot}-fx.json`), JSON.stringify({ s0, s1, sid, timing, ra, rb, series }, null, 1));
+  return { arrived, s0, s1, sid, own: ra.layer?.players?.[sid], seen: rb.layer?.players?.[sid], ra, rb, frames, timing };
+}
+
+/** ภาพครบช่วง: เริ่มต้นท่า ไปจนถึงช่วงจาง (t สุดท้ายเลย 0.3 วินาที จากทั้งหมด 0.36) */
+const fullFx = (e, firstMax) => !!e && e.frames >= 8 && e.firstT <= firstMax && e.lastT >= 0.3 && e.lastT < 0.36 && e.path.length >= 2;
+
+async function dashFxChecks(a, b) {
+  const probe = await dashFx(a).catch(() => undefined);
+  if (!probe || !probe.layer) {
+    record(15, "ภาพท่าพุ่ง V82", false, "ไม่มี __upclass.dashFx() หรือชั้นท่าพุ่งในตัววาด (หน้าเว็บยังไม่มีงานลูกทีม ง รอบ 11 หรือใช้ ?art=0)");
+    return;
+  }
+  const inTown = probe.town;
+  const costs = {};
+  if (inTown) {
+    // ---------- 15e. หน้ากิลด์ (เมือง): ฝุ่นสีพื้นหิน ไม่มีใบไม้ · ที่เดียวกับภาพของ Codex (guild-1920) ----------
+    const to = { x: 3790, y: 1380 };
+    const clear = TOWN_WORLD && [...Array(33).keys()].every((k) => !isBlocked(TOWN_WORLD, to.x + k * 8, to.y, R + 4));
+    const r = await fxDashRetry(a, b, to, { x: 1, y: 0 }, "15e-guild", TOWN_GRID);
+    const moved = dist(r.s0, r.s1);
+    record("15e", "ภาพท่าพุ่งในเมือง (หน้ากิลด์): ใช้ฝุ่นในเมือง ทั้งตัวเราและหน้าต่าง ข", r.arrived && fullFx(r.own, 0.06) && fullFx(r.seen, seenFirstMax(r)) && r.own.town && r.seen.town && !r.own.calmFrames && !r.seen.calmFrames,
+      `ทางข้างหน้า${clear ? "โล่ง" : "มีของกีดขวาง"} · ยืน ${fmtP(r.s0)} พุ่งขวา → ${fmtP(r.s1)} (${moved.toFixed(1)} px) · ก: ${fxText(r.own)} · ข เห็น ก: ${fxText(r.seen)} · ${seenTimingText(r)} · ${frameText(r.frames.a)} · ${frameText(r.frames.b)}`);
+    costs.real = r.ra.layer.cost;
+  } else {
+    // ---------- 15. ลานใบอ่อน: ตัวเราเห็นภาพทันทีที่กด หน้าต่าง ข เห็นภาพของ ก (ทางเริ่ม-จบตรงที่เซิร์ฟเวอร์เห็น) ----------
+    const codexSpot = { x: 3750, y: 2160 };
+    let spot = { p: codexSpot, d: { x: 1, y: 0 } };
+    const open = [...Array(38).keys()].every((k) => !isBlocked(WORLD, codexSpot.x + k * 8, codexSpot.y, R + 12));
+    if (!open) spot = findDashSpot(await predicted(a), "open") ?? spot;
+    const r = await fxDashRetry(a, b, spot.p, spot.d, "15-meadow");
+    const moved = dist(r.s0, r.s1);
+    const ownOk = fullFx(r.own, 0.06) && dist(r.own.path[0], r.s0) < 3 && dist(r.own.path[r.own.path.length - 1], r.s1) < 2 && !r.own.town && !r.own.calmFrames;
+    record(15, "ภาพท่าพุ่ง: ตัวเราเห็นเส้นลมและฝุ่นตั้งแต่กด จนจาง ทางตรงกับที่ไปจริง", r.arrived && ownOk && Math.abs(moved - DASH.distance) <= 2,
+      `${open ? "ที่เดียวกับภาพ meadow-1366 ของ Codex" : "ที่โล่งใกล้ ๆ"} ${fmtP(r.s0)} พุ่ง${dirName(spot.d)} ${moved.toFixed(1)} px · ${fxText(r.own)} · ${frameText(r.frames.a)}`);
+    const seenOk = fullFx(r.seen, seenFirstMax(r)) && dist(r.seen.path[0], r.s0) < 12 && dist(r.seen.path[r.seen.path.length - 1], r.s1) < 1 && !r.seen.calmFrames;
+    record("15b", "หน้าต่าง ข เห็นภาพท่าพุ่งของ ก ครบช่วง ทางเริ่มและจบตรงที่เซิร์ฟเวอร์เห็น", seenOk,
+      `${fxText(r.seen)} · จุดเริ่มห่างจุดยืนจริง ${r.seen ? dist(r.seen.path[0], r.s0).toFixed(1) : "?"} px · จุดจบห่างเซิร์ฟเวอร์ ${r.seen ? dist(r.seen.path[r.seen.path.length - 1], r.s1).toFixed(2) : "?"} px · ${seenTimingText(r)} · ${frameText(r.frames.b)}`);
+    costs.real = r.ra.layer.cost;
+
+    // ---------- 15c. ริมธารทั้งสองฝั่ง (ที่เดียวกับ bank-right / bank-left ของ Codex): ทางหยุดที่ริมน้ำ ไม่ทับน้ำ ----------
+    const banks = [
+      { name: "ฝั่งซ้ายพุ่งขวา", to: { x: 4380, y: 2070 }, d: { x: 1, y: 0 }, shot: "15c-bank-right" },
+      { name: "ฝั่งขวาพุ่งซ้าย", to: { x: 4798, y: 2070 }, d: { x: -1, y: 0 }, shot: "15c-bank-left" },
+    ];
+    const lines = [];
+    let ok = true;
+    for (const bank of banks) {
+      const rr = await fxDashRetry(a, b, bank.to, bank.d, bank.shot);
+      const travelled = dist(rr.s0, rr.s1);
+      const wa = waterHits(rr.own?.path);
+      const wb = waterHits(rr.seen?.path);
+      const atBank = WATER ? isBlocked(WATER, rr.s1.x + bank.d.x * 3, rr.s1.y, R) : false;
+      const pass = rr.arrived && fullFx(rr.own, 0.06) && fullFx(rr.seen, seenFirstMax(rr)) && wa.hits === 0 && wb.hits === 0 && atBank && travelled < DASH.distance - 20 &&
+        dist(rr.own.path[rr.own.path.length - 1], rr.s1) < 2 && dist(rr.seen.path[rr.seen.path.length - 1], rr.s1) < 1;
+      ok &&= pass;
+      lines.push(`${bank.name} ${fmtP(rr.s0)}→${fmtP(rr.s1)} ไป ${travelled.toFixed(1)} px ${atBank ? "ติดริมน้ำ" : "**ไม่ติดน้ำ**"} · ก: ${rr.own?.path.length ?? 0} จุด ทับน้ำ ${wa.hits} ห่างน้ำน้อยสุด ${wa.clearance.toFixed(1)} px · ข: ${rr.seen?.path.length ?? 0} จุด ทับน้ำ ${wb.hits} ห่างน้อยสุด ${wb.clearance.toFixed(1)} px · ${seenTimingText(rr)} · ${frameText(rr.frames.a)} · ${frameText(rr.frames.b)}`);
+    }
+    record("15c", "พุ่งเข้าน้ำทั้งสองฝั่ง: เส้นลมหยุดที่ริมน้ำ ไม่ลากข้ามน้ำ (ตัวเราและหน้าต่าง ข)", ok, lines.join(" · "));
+
+    // ---------- 15d. ลดเอฟเฟกต์: หน้าต่าง ข ตั้งเครื่องเป็นลดการเคลื่อนไหว (prefers-reduced-motion) เห็นภาพแบบเบา ----------
+    await b.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+    try {
+      // ที่โล่งใกล้ตัว ก ตอนนี้ (ริมธารฝั่งตะวันออก) ไกลจาก ข ที่ยืนแถวจุดเกิด ไม่เดินชน ข
+      const calmSpot = findDashSpot(await predicted(a), "open") ?? spot;
+      await walkBeside(b, calmSpot);
+      const rc = await fxDashRetry(a, b, calmSpot.p, calmSpot.d, "15d-calm");
+      const calmB = rc.seen && rc.seen.calmFrames === rc.seen.frames;
+      record("15d", "ลดเอฟเฟกต์: หน้าต่างที่ตั้งลดการเคลื่อนไหววาดแบบเบาทุกเฟรม หน้าต่างอื่นยังวาดปกติ", fullFx(rc.seen, seenFirstMax(rc)) && calmB && rc.rb.layer.calm === true && rc.own && !rc.own.calmFrames,
+        `${rc.arrived ? "" : "เดินไม่ถึงจุด · "}${fmtP(rc.s0)} พุ่ง${dirName(calmSpot.d)} ${dist(rc.s0, rc.s1).toFixed(1)} px · ข (ลดการเคลื่อนไหว) เห็น ก: ${fxText(rc.seen)} · ก (ปกติ): ${fxText(rc.own)} · ${seenTimingText(rc)} · ${frameText(rc.frames.a)} · ${frameText(rc.frames.b)}`);
+    } finally {
+      await b.send("Emulation.setEmulatedMedia", { features: [] });
+    }
+
+    // ---------- 15g. ซูม 150% (กล้อง V80): ภาพท่าพุ่งวาดในพิกัดโลกตามกล้อง ทั้งสองหน้าต่าง ----------
+    try {
+      await a.eval("__upclass.zoom.set(150)");
+      await b.eval("__upclass.zoom.set(150)");
+      await sleep(500);
+      const zoomSpot = findDashSpot(await predicted(a), "open") ?? spot;
+      await walkBeside(b, zoomSpot);
+      const rz = await fxDashRetry(a, b, zoomSpot.p, zoomSpot.d, "15g-zoom150");
+      const za = await a.eval("__upclass.zoom.read()").catch(() => undefined);
+      const zb = await b.eval("__upclass.zoom.read()").catch(() => undefined);
+      const atZoom = za?.percent === 150 && zb?.percent === 150;
+      const ok = atZoom && rz.arrived && fullFx(rz.own, 0.06) && fullFx(rz.seen, seenFirstMax(rz)) &&
+        dist(rz.own.path[rz.own.path.length - 1], rz.s1) < 2 && dist(rz.seen.path[rz.seen.path.length - 1], rz.s1) < 1;
+      record("15g", "ซูม 150%: ภาพท่าพุ่งวาดตามกล้อง ทั้งตัวเราและหน้าต่าง ข", ok,
+        `ซูม ก ${za?.percent ?? "?"}% (กล้อง ${za?.scale?.toFixed?.(3) ?? "?"}) ข ${zb?.percent ?? "?"}% · ${fmtP(rz.s0)} พุ่ง${dirName(zoomSpot.d)} ${dist(rz.s0, rz.s1).toFixed(1)} px · ก: ${fxText(rz.own)} · ข เห็น ก: ${fxText(rz.seen)} · ${seenTimingText(rz)} · ${frameText(rz.frames.a)} · ${frameText(rz.frames.b)}`);
+    } finally {
+      await a.eval("__upclass.zoom.reset()").catch(() => undefined);
+      await b.eval("__upclass.zoom.reset()").catch(() => undefined);
+    }
+  }
+
+  // ---------- 15f. เวลาที่ชั้นท่าพุ่งใช้ต่อเฟรม: 1 ภาพ (พุ่งจริง) และ 1 / 10 ภาพพร้อมกัน (ภาพปลอมรอบตัว ทางเต็มระยะ) ----------
+  const frameSummary = async () => (await a.eval("__upclass.stats()")).frames;
+  await a.eval("__upclass.resetFrames()");
+  await sleep(2_000);
+  const idle = await frameSummary();
+  const stress = async (n) => {
+    await dashFx(a, true);
+    await a.eval("__upclass.resetFrames()");
+    for (let i = 0; i < 8; i++) {
+      await a.eval(`__upclass.dashFxStress(${n})`);
+      await sleep(380);
+    }
+    await a.eval("__upclass.dashFxStress(0)");
+    return { layer: (await dashFx(a)).layer.cost[String(n)], frames: await frameSummary() };
+  };
+  const one = await stress(1);
+  const ten = await stress(10);
+  if (!inTown) await a.shot("15f-stress");
+  const f = (c) => (c ? `เฉลี่ย ${c.meanMs.toFixed(3)} ms · p95 ${c.p95Ms.toFixed(3)} ms · มากสุด ${c.maxMs.toFixed(2)} ms (${c.frames} เฟรม)` : "ไม่มีข้อมูล");
+  const fr = (s) => (s ? `ทั้งเฟรม ${s.avgFps.toFixed(0)} FPS p95 ${s.p95Ms.toFixed(1)} ms` : "?");
+  record("15f", "เวลาที่ภาพท่าพุ่งใช้ต่อเฟรม (ชั้นท่าพุ่งในตัววาด)", !!ten.layer && ten.layer.p95Ms < 4,
+    `พุ่งจริง 1 ภาพ: ${f(costs.real?.["1"])} · ภาพปลอม 1: ${f(one.layer)} · ภาพปลอม 10 พร้อมกัน: ${f(ten.layer)} · ${fr(idle)} ตอนไม่มีภาพ / ${fr(one.frames)} ตอน 1 ภาพ / ${fr(ten.frames)} ตอน 10 ภาพ`);
+  results.dashCost = { real: costs.real, one, ten, idle };
+}
+
+/** --only controls / dash: เขียนผลเฉพาะข้อที่ตรวจ */
 async function finishOnly(a, b) {
   const errors = [...a.errors.map((e) => `ก: ${e}`), ...b.errors.map((e) => `ข: ${e}`)];
   const gpu = await a.eval(GPU_NAME).catch(() => "?");
@@ -961,6 +1328,12 @@ async function main() {
     // (ลูกทีม ง) --only controls: ตรวจเฉพาะคลิกขวาเดิน และพุ่ง
     if (ONLY === "controls") {
       await controlsChecks(a, b);
+      await dashFxChecks(a, b);
+      return await finishOnly(a, b);
+    }
+    // (ลูกทีม ง รอบ 11) --only dash: ตรวจเฉพาะภาพท่าพุ่ง V82 (เซิร์ฟเวอร์เริ่มในเมือง = ตรวจหน้ากิลด์)
+    if (ONLY === "dash") {
+      await dashFxChecks(a, b);
       return await finishOnly(a, b);
     }
 
@@ -1207,8 +1580,9 @@ async function main() {
           : "อ่านแผนที่ไม่ได้");
     }
 
-    // ---------- 10–13. คลิกขวาเดิน และพุ่ง (ลูกทีม ง) ----------
+    // ---------- 10–13. คลิกขวาเดิน และพุ่ง (ลูกทีม ง) · 15. ภาพท่าพุ่ง V82 ----------
     await controlsChecks(a, b);
+    await dashFxChecks(a, b);
 
     // ---------- 3–5. ตี ฆ่า เก็บของ ----------
     await a.eval("__upclass.resetFrames()");

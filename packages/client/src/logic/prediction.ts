@@ -37,6 +37,8 @@ export class LocalPredictor {
   y = 0;
   private history: HistoryPoint[] = [];
   private pending: Vec2 = { x: 0, y: 0 };
+  /** (ไว้ตรวจ) ส่วนแก้ที่ใช้ไปแล้วรวมทั้งหมด (px) · e2e ข้อ 14 ดูว่าระหว่างเดินถูกดึงไปทางไหนเท่าไร */
+  readonly corrected: Vec2 = { x: 0, y: 0 };
   private started = false;
   private world: CollisionWorld;
   private radius: number;
@@ -55,6 +57,11 @@ export class LocalPredictor {
 
   get isStarted(): boolean {
     return this.started;
+  }
+
+  /** (ไว้ตรวจ) ส่วนแก้ที่ยังค้างอยู่ (ค่อย ๆ ใช้ในเฟรมถัด ๆ ไป) */
+  get pendingCorrection(): Vec2 {
+    return { x: this.pending.x, y: this.pending.y };
   }
 
   /** เริ่มใหม่ที่ตำแหน่งของเซิร์ฟเวอร์ (เข้าห้องครั้งแรก หรือเปลี่ยนห้อง) */
@@ -88,6 +95,8 @@ export class LocalPredictor {
     const ay = this.pending.y * frac;
     this.pending.x -= ax;
     this.pending.y -= ay;
+    this.corrected.x += ax;
+    this.corrected.y += ay;
     this.shiftHistory(ax, ay);
 
     // เดินกับส่วนที่แก้ไปพร้อมกันผ่านกติกาชน: ชนแล้วไถลตามขอบ ไม่ทะลุ ไม่ออกนอกแมพ
@@ -118,6 +127,8 @@ export class LocalPredictor {
     const err = Math.hypot(ex, ey);
     if (err > this.opts.snapDistance) {
       this.place(this.x + ex, this.y + ey);
+      this.corrected.x += ex;
+      this.corrected.y += ey;
       this.shiftHistory(ex, ey);
       this.pending = { x: 0, y: 0 };
     } else if (err < this.opts.deadZone) {

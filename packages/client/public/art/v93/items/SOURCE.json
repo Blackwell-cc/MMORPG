@@ -1,0 +1,244 @@
+{
+  "set": "items-v93",
+  "tool": "tools/sync-visual-v93.mjs",
+  "use": "ชุดในเกม ห้ามแก้มือ คัดซ้ำด้วยเครื่องมือนี้เท่านั้น",
+  "source": {
+    "repo": "Blackwell-cc/MMORPG",
+    "branch": "main",
+    "path": "art/final/items-v93/",
+    "lastArtCommit": "7385bf4176377fa6bc6cada8528f91509e3ff1eb",
+    "sameBytesAs": "codex/visual-team-v71 @ b70db68"
+  },
+  "approval": {
+    "by": "manifest",
+    "status": "approved",
+    "note": "2026-12-13. Approval covers icon art only. V91 supplies accessories, potions and loot. V93 supplies four looks including V92 F. No new item types, stats, levels, drop rules or set bonuses."
+  },
+  "spec": "coord/visual-handoff-v93.md · coord/screens-v93/ ใน main · ฝั่งเกม packages/client/src/art/ui/item-art.ts",
+  "wired": [
+    {
+      "itemTypeId": "mat.slime-jelly",
+      "id": "jelly",
+      "world": "png/jelly.png",
+      "ui": {
+        "48": "ui/jelly-48@2x.png",
+        "64": "ui/jelly-64@2x.png"
+      }
+    }
+  ],
+  "replaces": {
+    "file": "packages/client/public/art/v86/shop/slime-jelly.png",
+    "from": "art/final/shop-v83/slime-jelly.png (manifest proposal · ใช้ชั่วคราวภายใต้การอนุมัติ D2 ในรอบ 11)",
+    "note": "เยลลี่ V93 (approved) แทนเยลลี่ V83 ทุกจุด: การ์ดร้าน ช่องกระเป๋า และของตกบนพื้น · tools/sync-visual-v86.mjs เลิกคัดไฟล์เดิม"
+  },
+  "notCopied": [
+    {
+      "id": "cap",
+      "label": "หมวกหนัง",
+      "role": "hat",
+      "file": "png/cap.png",
+      "why": "ยังไม่มีรหัสไอเทมในเกม (handoff V93: รอข้อมูลเกม)"
+    },
+    {
+      "id": "amber",
+      "label": "แหวนอำพัน",
+      "role": "accessory",
+      "file": "png/amber.png",
+      "why": "ยังไม่มีรหัสไอเทมในเกม (handoff V93: รอข้อมูลเกม)"
+    },
+    {
+      "id": "leaf",
+      "label": "ใบอ่อน",
+      "role": "drop",
+      "file": "png/leaf.png",
+      "why": "ยังไม่มีรหัสไอเทมในเกม (handoff V93: รอข้อมูลเกม)"
+    },
+    {
+      "id": "violet",
+      "label": "เห็ดม่วง",
+      "role": "drop",
+      "file": "png/violet.png",
+      "why": "ยังไม่มีรหัสไอเทมในเกม (handoff V93: รอข้อมูลเกม)"
+    },
+    {
+      "id": "hp-s",
+      "label": "ยาฟื้นพลังขวดเล็ก",
+      "role": "potion",
+      "file": "png/hp-s.png",
+      "why": "ยังไม่มีรหัสไอเทมในเกม (handoff V93: รอข้อมูลเกม)"
+    },
+    {
+      "id": "hp-m",
+      "label": "ยาฟื้นพลังขวดกลาง",
+      "role": "potion",
+      "file": "png/hp-m.png",
+      "why": "ยังไม่มีรหัสไอเทมในเกม (handoff V93: รอข้อมูลเกม)"
+    },
+    {
+      "id": "hp-l",
+      "label": "ยาฟื้นพลังขวดใหญ่",
+      "role": "potion",
+      "file": "png/hp-l.png",
+      "why": "ยังไม่มีรหัสไอเทมในเกม (handoff V93: รอข้อมูลเกม)"
+    },
+    {
+      "id": "mp-s",
+      "label": "ยาฟื้นมานาขวดเล็ก",
+      "role": "potion",
+      "file": "png/mp-s.png",
+      "why": "ยังไม่มีรหัสไอเทมในเกม (handoff V93: รอข้อมูลเกม)"
+    },
+    {
+      "id": "mp-m",
+      "label": "ยาฟื้นมานาขวดกลาง",
+      "role": "potion",
+      "file": "png/mp-m.png",
+      "why": "ยังไม่มีรหัสไอเทมในเกม (handoff V93: รอข้อมูลเกม)"
+    },
+    {
+      "id": "mp-l",
+      "label": "ยาฟื้นมานาขวดใหญ่",
+      "role": "potion",
+      "file": "png/mp-l.png",
+      "why": "ยังไม่มีรหัสไอเทมในเกม (handoff V93: รอข้อมูลเกม)"
+    },
+    {
+      "id": "traveler-sword",
+      "label": "ดาบนักเดินทาง",
+      "role": "sword",
+      "file": "png/traveler-sword.png",
+      "why": "ยังไม่มีรหัสไอเทมในเกม (handoff V93: รอข้อมูลเกม)"
+    },
+    {
+      "id": "traveler-shield",
+      "label": "โล่นักเดินทาง",
+      "role": "shield",
+      "file": "png/traveler-shield.png",
+      "why": "ยังไม่มีรหัสไอเทมในเกม (handoff V93: รอข้อมูลเกม)"
+    },
+    {
+      "id": "traveler-outfit",
+      "label": "เสื้อนักเดินทาง",
+      "role": "outfit",
+      "file": "png/traveler-outfit.png",
+      "why": "ยังไม่มีรหัสไอเทมในเกม (handoff V93: รอข้อมูลเกม)"
+    },
+    {
+      "id": "traveler-pants",
+      "label": "กางเกงนักเดินทาง",
+      "role": "pants",
+      "file": "png/traveler-pants.png",
+      "why": "ยังไม่มีรหัสไอเทมในเกม (handoff V93: รอข้อมูลเกม)"
+    },
+    {
+      "id": "tracker-sword",
+      "label": "ดาบพรานป่า",
+      "role": "sword",
+      "file": "png/tracker-sword.png",
+      "why": "ยังไม่มีรหัสไอเทมในเกม (handoff V93: รอข้อมูลเกม)"
+    },
+    {
+      "id": "tracker-shield",
+      "label": "โล่พรานป่า",
+      "role": "shield",
+      "file": "png/tracker-shield.png",
+      "why": "ยังไม่มีรหัสไอเทมในเกม (handoff V93: รอข้อมูลเกม)"
+    },
+    {
+      "id": "tracker-outfit",
+      "label": "เสื้อพรานป่า",
+      "role": "outfit",
+      "file": "png/tracker-outfit.png",
+      "why": "ยังไม่มีรหัสไอเทมในเกม (handoff V93: รอข้อมูลเกม)"
+    },
+    {
+      "id": "tracker-pants",
+      "label": "กางเกงพรานป่า",
+      "role": "pants",
+      "file": "png/tracker-pants.png",
+      "why": "ยังไม่มีรหัสไอเทมในเกม (handoff V93: รอข้อมูลเกม)"
+    },
+    {
+      "id": "azure-wolf-sword",
+      "label": "ดาบหมาป่าคราม",
+      "role": "sword",
+      "file": "png/azure-wolf-sword.png",
+      "why": "ยังไม่มีรหัสไอเทมในเกม (handoff V93: รอข้อมูลเกม)"
+    },
+    {
+      "id": "azure-wolf-shield",
+      "label": "โล่หมาป่าคราม",
+      "role": "shield",
+      "file": "png/azure-wolf-shield.png",
+      "why": "ยังไม่มีรหัสไอเทมในเกม (handoff V93: รอข้อมูลเกม)"
+    },
+    {
+      "id": "azure-wolf-outfit",
+      "label": "เสื้อหมาป่าคราม",
+      "role": "outfit",
+      "file": "png/azure-wolf-outfit.png",
+      "why": "ยังไม่มีรหัสไอเทมในเกม (handoff V93: รอข้อมูลเกม)"
+    },
+    {
+      "id": "azure-wolf-pants",
+      "label": "กางเกงหมาป่าคราม",
+      "role": "pants",
+      "file": "png/azure-wolf-pants.png",
+      "why": "ยังไม่มีรหัสไอเทมในเกม (handoff V93: รอข้อมูลเกม)"
+    },
+    {
+      "id": "moon-alpha-sword",
+      "label": "ดาบจ่าฝูงจันทรา",
+      "role": "sword",
+      "file": "png/moon-alpha-sword.png",
+      "why": "ยังไม่มีรหัสไอเทมในเกม (handoff V93: รอข้อมูลเกม)"
+    },
+    {
+      "id": "moon-alpha-shield",
+      "label": "โล่จ่าฝูงจันทรา",
+      "role": "shield",
+      "file": "png/moon-alpha-shield.png",
+      "why": "ยังไม่มีรหัสไอเทมในเกม (handoff V93: รอข้อมูลเกม)"
+    },
+    {
+      "id": "moon-alpha-outfit",
+      "label": "เสื้อจ่าฝูงจันทรา",
+      "role": "outfit",
+      "file": "png/moon-alpha-outfit.png",
+      "why": "ยังไม่มีรหัสไอเทมในเกม (handoff V93: รอข้อมูลเกม)"
+    },
+    {
+      "id": "moon-alpha-pants",
+      "label": "กางเกงจ่าฝูงจันทรา",
+      "role": "pants",
+      "file": "png/moon-alpha-pants.png",
+      "why": "ยังไม่มีรหัสไอเทมในเกม (handoff V93: รอข้อมูลเกม)"
+    }
+  ],
+  "files": [
+    {
+      "path": "manifest.json",
+      "from": "art/final/items-v93/manifest.json",
+      "bytes": 17700,
+      "sha256": "dc91ca9bc3c76c8768811c9d8a7f3bebfd3f790a9d578b06c67c2a6c5a1cd80c"
+    },
+    {
+      "path": "png/jelly.png",
+      "from": "art/final/items-v93/png/jelly.png",
+      "bytes": 50566,
+      "sha256": "a4322010f80d42d306927104ea8864f76bacb586ad71a8c359869e90590b6cdf"
+    },
+    {
+      "path": "ui/jelly-48@2x.png",
+      "from": "art/final/items-v93/ui/jelly-48@2x.png",
+      "bytes": 13371,
+      "sha256": "a7a3eb34011953b46e72cf54a137a2826c1353ed79926b48c840df2ea38883f4"
+    },
+    {
+      "path": "ui/jelly-64@2x.png",
+      "from": "art/final/items-v93/ui/jelly-64@2x.png",
+      "bytes": 21709,
+      "sha256": "a945454d1101ac05bfb6286897765a4c1aca59909663090c66533a77d20a3e74"
+    }
+  ]
+}
