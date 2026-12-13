@@ -133,3 +133,19 @@ export const V97_AUTO_PANEL = { at: [320, 146], size: [259, 196], check: 20 } as
 export function v97ArtUrls(): string[] {
   return (Object.keys(V97_SIZES) as V97Id[]).map(v97Art);
 }
+
+let v97Images: HTMLImageElement[] | undefined;
+
+/**
+ * โหลดภาพ V97 ทั้งชุดครั้งเดียวเมื่อหน้าต่างแรก (กระเป๋าหรือร้าน) เปิด · ไม่โหลดตอนเริ่มเกม
+ * (ราว 880 KB รวม glade 700 KB ไม่ให้แย่งการเข้าเกมของเครื่องช้า) · ถือรูปไว้ให้โหลดจนจบ
+ */
+export function loadV97Art(): readonly HTMLImageElement[] {
+  v97Images ??= v97ArtUrls().map((url) => {
+    const i = new Image();
+    i.decoding = "async";
+    i.src = url;
+    return i;
+  });
+  return v97Images;
+}

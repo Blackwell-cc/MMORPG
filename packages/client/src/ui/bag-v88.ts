@@ -10,7 +10,7 @@ import { formatCount } from "../art/hud/hud-math.ts";
 import { HUD_ASSETS } from "../art/hud/assets.ts";
 import { ICON } from "../art/hud/paint.ts";
 import { D2_BOARD_IMAGE, D2_CLOSE, D2_COLORS as C, D2_CREST, D2_TYPE as T, d2Art, d2ArtUrls, d2BoardImageScaled, d2BorderImage, d2Fit } from "../art/ui/v86-art.ts";
-import { V97_BAG_ICON, V97_EMPTY_SLOT, V97_GLADE, V97_POINTER, V97_SHADOW, v97Art, v97ArtUrls } from "../art/ui/v97-art.ts";
+import { V97_BAG_ICON, V97_EMPTY_SLOT, V97_GLADE, V97_POINTER, V97_SHADOW, loadV97Art, v97Art } from "../art/ui/v97-art.ts";
 import {
   barFraction,
   chanceText,
@@ -96,14 +96,15 @@ export class V88Windows {
   private readonly root: HTMLDivElement;
   private readonly stage: HTMLDivElement;
   private readonly panels: Record<PanelKey, HTMLElement>;
-  /** ภาพที่หน้าต่างใช้ (โหลดไว้ตั้งแต่เริ่ม) · read().artReady */
-  private readonly preload: HTMLImageElement[] = [...d2ArtUrls(), ...v97ArtUrls(), HUD_ASSETS.hero.url, HUD_ASSETS.icons.url].map((url) => {
+  /** ภาพที่หน้าต่างใช้ (โหลดไว้ตั้งแต่เริ่ม) · ภาพ V97 โหลดตอนเปิดครั้งแรก (loadV97Art) · read().artReady */
+  private readonly preload: HTMLImageElement[] = [...d2ArtUrls(), HUD_ASSETS.hero.url, HUD_ASSETS.icons.url].map((url) => {
     const i = new Image();
     i.decoding = "async";
     i.src = url;
     return i;
   });
   private opened = false;
+  private v97Art: readonly HTMLImageElement[] = [];
   private bag: BagLine[] = [];
   private wallet: number | undefined;
   private stats: PlayerStats | undefined;
@@ -166,6 +167,7 @@ export class V88Windows {
   open(): void {
     if (this.opened) return;
     this.opened = true;
+    this.v97Art = loadV97Art();
     this.root.hidden = false;
     // เปิดใหม่ทุกครั้ง: หมวดทั้งหมด ไม่มีคำค้นค้าง ไม่อยู่ในโหมดล็อก เริ่มที่แถวบนสุด
     this.category = "all";
@@ -873,8 +875,8 @@ export class V88Windows {
     const d = this.detail;
     return {
       open: this.opened,
-      artReady: this.preload.every((i) => i.complete && i.naturalWidth > 0),
-      artMissing: this.preload.filter((i) => i.complete && i.naturalWidth === 0).map((i) => i.src),
+      artReady: [...this.preload, ...this.v97Art].every((i) => i.complete && i.naturalWidth > 0),
+      artMissing: [...this.preload, ...this.v97Art].filter((i) => i.complete && i.naturalWidth === 0).map((i) => i.src),
       fit: { ...this.fit },
       panels: { character: boxOf(this.panels.character), bag: boxOf(this.panels.bag) },
       hidden: [...V88_HIDDEN],

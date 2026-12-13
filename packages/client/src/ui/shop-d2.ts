@@ -33,8 +33,8 @@ import {
   V97_SHOP_ICON,
   V97_STEP_ICON,
   V97_WALLET,
+  loadV97Art,
   v97Art,
-  v97ArtUrls,
   walletStyle,
   walletWidth,
 } from "../art/ui/v97-art.ts";
@@ -213,8 +213,9 @@ export function isTyping(t: EventTarget | null): boolean {
 export class D2Shop {
   private readonly root: HTMLDivElement;
   private readonly stage: HTMLDivElement;
-  /** ภาพ D2 ที่โหลดล่วงหน้า (ถือไว้ให้โหลดจนจบ) · read().artReady บอกว่าครบหรือยัง */
-  private readonly preload: HTMLImageElement[] = [...d2ArtUrls(), ...v97ArtUrls()].map((url) => {
+  /** ภาพ D2 ที่โหลดล่วงหน้า (ถือไว้ให้โหลดจนจบ) · ภาพ V97 โหลดตอนเปิดครั้งแรก (loadV97Art) · read().artReady บอกว่าครบหรือยัง */
+  private v97Art: readonly HTMLImageElement[] = [];
+  private readonly preload: HTMLImageElement[] = [...d2ArtUrls()].map((url) => {
     const i = new Image();
     i.decoding = "async";
     i.src = url;
@@ -397,6 +398,7 @@ export class D2Shop {
   private show(): void {
     const opening = this.root.hidden;
     if (opening) {
+      this.v97Art = loadV97Art();
       this.root.hidden = false;
       document.addEventListener("keydown", this.onKey);
       window.addEventListener("resize", this.onResize);
@@ -947,6 +949,7 @@ export class D2Shop {
 
   private render(): void {
     if (this.mode === "closed") return;
+    if (this.root.hidden) this.v97Art = loadV97Art();
     this.root.hidden = false;
     // ตะกร้าตามกระเป๋า/รายการล่าสุดที่เซิร์ฟเวอร์ยืนยัน (ไม่ตัดระหว่างรอผล ให้เห็นสิ่งที่ส่งไป)
     if (!this.pending()) for (const t of TABS) this.carts[t] = reconcile(this.carts[t], this.sources(t));
@@ -1343,8 +1346,8 @@ export class D2Shop {
     const q = <E extends Element>(root: Element, sel: string) => [...root.querySelectorAll<E>(sel)];
     return {
       open: this.isOpen,
-      artReady: this.preload.every((i) => i.complete && i.naturalWidth > 0),
-      artMissing: this.preload.filter((i) => i.complete && i.naturalWidth === 0).map((i) => i.src),
+      artReady: [...this.preload, ...this.v97Art].every((i) => i.complete && i.naturalWidth > 0),
+      artMissing: [...this.preload, ...this.v97Art].filter((i) => i.complete && i.naturalWidth === 0).map((i) => i.src),
       mode: this.mode,
       bagOpen: this.bagOpen,
       shopOpen: this.shopOpen,

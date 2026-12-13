@@ -1943,7 +1943,9 @@ async function main() {
         const v = await p.view();
         return JSON.stringify({ status: v?.status, mapId: v?.mapId, players: v?.players.map((x) => x.name), redirects: await redirects(p) });
       };
-      record(1, STEP1, false, `${err.message} · ก ${await brief(a)} · ข ${await brief(b)}`);
+      // ข้อผิดพลาดของหน้าเว็บ (ถ้ามี) ช่วยหาสาเหตุที่ฉากไม่เปลี่ยนเป็นเมือง
+      const errs = (p) => JSON.stringify((p.errors ?? []).slice(-4));
+      record(1, STEP1, false, `${err.message} · ก ${await brief(a)} · ข ${await brief(b)} · ข้อผิดพลาดหน้าเว็บ ก ${errs(a)} ข ${errs(b)}`);
       throw err;
     }
 
