@@ -4,8 +4,9 @@
 // เซิร์ฟเวอร์: แบบ setFixedTimestep ของ Colyseus (setInterval 50 ms = ราว 62.5 ms บน Windows · สะสมเวลา เดินทีละ 50 ms
 //   ตามทันได้ไม่เกิน 5 ครั้ง) + รอบส่งสถานะอีกตัวจับเวลา (serverTime = เวลาตอนคำนวณครั้งล่าสุด)
 // เครื่องเรา: LocalPredictor + ServerDelay ตัวเดียวกับเกม · delta แบบ Phaser (เฉลี่ย 10 เฟรม)
-// ข้อ 14: เดินอุ่นเครื่อง 14 ครั้ง แล้ววัด 8 ครั้งแบบเดียวกับ e2e (ปุ่ม 450/450/700/700/250/250 ms + เดินตามคลิก 2 ครั้ง ~200 px)
-//   ไม่ผ่าน = ค่ากลาง > 6 px หรือมากสุด > 16 px หรือเอียงเฉลี่ยเกิน ±4 px
+// ข้อ 14: เดินอุ่นเครื่อง 14 ครั้ง แล้ววัด 16 ครั้งแบบเดียวกับ e2e รอบ 13 (ปุ่ม 450/450/700/700/250/250 ms + เดินตามคลิก 2 ครั้ง ~200 px · สองรอบ)
+//   ไม่ผ่าน = ค่ากลาง > 6 px หรือเอียงเฉลี่ยเกิน ±4 px หรือเกิน 16 px มากกว่า 1 ครั้ง หรือครั้งใดเกิน 27 px (16 + เซิร์ฟเวอร์ 1 ก้าว)
+//   (e2e ไม่นับครั้งที่เซิร์ฟเวอร์ค้างเอง ตัวจำลองนี้นับทุกครั้ง จึงเข้มกว่า e2e เล็กน้อย)
 //
 // ใช้: node --import tsx tools/e2e/check14-sim.mts [จำนวนรอบ ค่าเริ่มต้น 200]
 // ไม่เปิดเบราว์เซอร์ ไม่เขียนไฟล์ ไม่มีเสียง
@@ -90,7 +91,8 @@ function run(cfg: Cfg): Array<{ gap: number; along: number }> {
   }
   const d = { x: 1, y: 0 };
   const back = { x: -1, y: 0 };
-  for (const [dir, ms] of [[d, 450], [back, 450], [d, 700], [back, 700], [d, 250], [back, 250], [d, 909], [back, 909]] as Array<[Vec2, number]>) {
+  const set = [[d, 450], [back, 450], [d, 700], [back, 700], [d, 250], [back, 250], [d, 909], [back, 909]] as Array<[Vec2, number]>;
+  for (const [dir, ms] of [...set, ...set]) {
     const from = t + rnd() * 4; // ปุ่มผ่าน CDP มาถึงช้ากันเล็กน้อย
     plan.push({ from, to: from + ms + rnd() * 4, dir, measure: true });
     t = from + ms + 1_100 + 300 + 60;
@@ -169,8 +171,9 @@ function judge(s: Array<{ gap: number; along: number }>) {
   const gaps = s.map((x) => x.gap).sort((a, b) => a - b);
   const median = gaps[Math.floor((gaps.length - 1) / 2)]!;
   const worst = gaps[gaps.length - 1]!;
+  const second = gaps[gaps.length - 2]!;
   const lean = s.reduce((n, x) => n + x.along, 0) / s.length;
-  return { median, worst, lean, fail: s.length !== 8 || median > 6 || worst > 16 || Math.abs(lean) > 4 };
+  return { median, worst, lean, fail: s.length !== 16 || median > 6 || second > 16 || worst > 27 || Math.abs(lean) > 4 };
 }
 
 const LOADS: Load[] = [

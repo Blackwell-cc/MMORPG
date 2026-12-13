@@ -191,8 +191,23 @@ export class FieldScene extends Phaser.Scene {
   /** ทดสอบ: การกด Shift แต่ละครั้ง (ส่งหรือไม่ เพราะอะไร) */
   readonly dashLog: Array<{ at: number; sent: boolean; block?: DashBlock; seq?: number; dir?: Vec2; from?: Vec2; rejected?: string }> = [];
   /** ทดสอบ: ทุกครั้งที่ตัวเราหยุดเดิน (ปล่อยปุ่มหรือเดินตามคลิกจบ) ตำแหน่งที่ทายไว้ตอนหยุด ใช้วัดว่าเซิร์ฟเวอร์หยุดห่างแค่ไหน */
-  readonly stopLog: Array<{ at: number; x: number; y: number; by: "keys" | "click"; frameMs?: number; creditMs?: number }> = [];
+  readonly stopLog: Array<{
+    at: number;
+    x: number;
+    y: number;
+    by: "keys" | "click";
+    frameMs?: number;
+    creditMs?: number;
+    /** (ไว้ตรวจ ข้อ 14) จุดเริ่มเดิน · ส่วนแก้ที่ใช้ระหว่างเดิน · ส่วนแก้ที่ยังค้างตอนหยุด · ค่าเทียบล่าสุด */
+    from?: Vec2;
+    corrected?: Vec2;
+    pending?: Vec2;
+    lagMs?: number;
+    leadMs?: number;
+  }> = [];
   private walkingBy: "keys" | "click" | undefined;
+  /** (ไว้ตรวจ ข้อ 14) ตอนเริ่มเดินครั้งนี้: ตำแหน่งและส่วนแก้รวม ณ ตอนนั้น */
+  private walkStart: { x: number; y: number; cx: number; cy: number } | undefined;
   /** ทดสอบ: ค่าที่ใช้เทียบกับเซิร์ฟเวอร์ครั้งล่าสุด */
   private lastReconcile = { lagMs: 0, leadMs: 0, errPx: 0 };
   private readonly predictor = new LocalPredictor({
@@ -1590,9 +1605,27 @@ export class FieldScene extends Phaser.Scene {
   private noteWalk(dir: Vec2, keys: Vec2, now: number): void {
     const walking = dir.x !== 0 || dir.y !== 0;
     if (!walking && this.walkingBy && this.predictor.isStarted) {
-      this.stopLog.push({ at: now, x: this.predictor.x, y: this.predictor.y, by: this.walkingBy, frameMs: this.releaseNote?.frameMs, creditMs: this.releaseNote?.creditMs });
+      const ws = this.walkStart;
+      const c = this.predictor.corrected;
+      this.stopLog.push({
+        at: now,
+        x: this.predictor.x,
+        y: this.predictor.y,
+        by: this.walkingBy,
+        frameMs: this.releaseNote?.frameMs,
+        creditMs: this.releaseNote?.creditMs,
+        from: ws ? { x: ws.x, y: ws.y } : undefined,
+        corrected: ws ? { x: c.x - ws.cx, y: c.y - ws.cy } : undefined,
+        pending: this.predictor.pendingCorrection,
+        lagMs: this.lastReconcile.lagMs,
+        leadMs: this.lastReconcile.leadMs,
+      });
       this.releaseNote = undefined;
       if (this.stopLog.length > 30) this.stopLog.shift();
+    }
+    if (walking && !this.walkingBy) {
+      const c = this.predictor.corrected;
+      this.walkStart = { x: this.predictor.x, y: this.predictor.y, cx: c.x, cy: c.y };
     }
     this.walkingBy = walking ? (keys.x !== 0 || keys.y !== 0 ? "keys" : "click") : undefined;
   }
