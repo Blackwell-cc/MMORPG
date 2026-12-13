@@ -57,11 +57,13 @@ test("v69 town: every server NPC stands on a scenery actor (body drawn by the sc
   assert.ok(TOWN_01.props.some((p) => p.id === "board" && Math.hypot(p.x - board.x, p.y - board.y) <= 4), "board prop under the quest-board NPC");
 });
 
-test("v69 town: labels shown = clerk + board + the open gate; scenery-only NPCs and guards get none", () => {
+test("v69 town: labels shown = clerk + board + the open gate (+ the buy-back shop once it exists); scenery-only NPCs and guards get none", () => {
   const shown = shownMarkers(TOWN_V69_MARKERS as MarkerSpec[], npcsOnMap("town-01"), TOWN_01.links ?? []);
+  // r8: ร้านรับซื้อ (town-buyer ของทีม ข) ยืนตรงพ่อค้าตลาดในภาพ v69 ได้ป้ายชื่อของภาพตรงนั้น ให้ผู้เล่นหาร้านเจอ
+  const shop = npcsOnMap("town-01").some((n) => n.id === "town-buyer") ? ["town-buyer"] : [];
   assert.deepEqual(
     shown.map((s) => s.npcId ?? s.linkId).sort(),
-    ["guild-clerk", "meadow-gate", "quest-board"],
+    ["guild-clerk", "meadow-gate", "quest-board", ...shop].sort(),
   );
   const gate = (TOWN_01.links ?? []).find((l) => l.to === "meadow-01")!;
   const exit = shown.find((s) => s.kind === "exit")!;

@@ -40,6 +40,7 @@ import { TH, type LinkStatus } from "../logic/text-th.ts";
 import { reconnectPlan } from "../logic/world-rules.ts";
 import { MAX_JOIN_REDIRECTS, classifyJoinError, leaveAction } from "../logic/join.ts";
 import { LinkEmitter, type FieldStateLike, type GameLink, type LinkEvents } from "./link.ts";
+import { SELL_MESSAGE, SELL_RESULT_MESSAGE, type SellMessage, type SellResult } from "./shop-protocol.ts";
 
 const KEY_STORAGE = "upclass.playerKey";
 const TOKEN_STORAGE = "upclass.reconnect";
@@ -241,6 +242,10 @@ export class ColyseusLink implements GameLink {
     return this.send(C2S.interact, msg);
   }
 
+  sendSell(msg: SellMessage): boolean {
+    return this.send(SELL_MESSAGE, msg);
+  }
+
   /** ห้องที่อยู่ตอนนี้ หรือห้องที่กำลังจะเข้า (ทดสอบ) */
   get currentRoomName(): string {
     return this.roomName;
@@ -252,9 +257,13 @@ export class ColyseusLink implements GameLink {
   }
 
   /** ไม่ส่งระหว่างหลุด กัน SDK เก็บคำขอเก่าไว้ส่งทีหลังโดยที่ผู้เล่นไม่ได้ตั้งใจ */
+  /** จำนวนข้อความที่ส่งออกจริงแยกตามชนิด (ทดสอบ: ปุ่มที่ยังไม่เปิดต้องไม่ส่งอะไร) */
+  readonly sentByType: Record<string, number> = {};
+
   private send(type: string, payload: unknown): boolean {
     if (this._status !== "connected" || !this.room) return false;
     this.room.send(type, payload);
+    this.sentByType[type] = (this.sentByType[type] ?? 0) + 1;
     return true;
   }
 
@@ -351,6 +360,7 @@ export class ColyseusLink implements GameLink {
     room.onMessage(S2C.rejected, (e) => this.emitter.emit("rejected", e));
     room.onMessage(S2C.interaction, (e) => this.emitter.emit("interaction", e));
     room.onMessage(S2C.quest, (e) => this.emitter.emit("quest", e));
+    room.onMessage(SELL_RESULT_MESSAGE, (e: SellResult) => this.emitter.emit("sellResult", e));
     room.onMessage(S2C.transfer, (e: TransferEvent) => this.beginTransfer(room, e));
 
     room.onDrop((code) => {

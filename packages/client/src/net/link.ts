@@ -20,6 +20,7 @@ import type {
   TransferEvent,
 } from "@upclass/shared";
 import type { LinkStatus } from "../logic/text-th.ts";
+import type { SellMessage, SellResult } from "./shop-protocol.ts";
 
 /** สิ่งที่ทั้ง MapSchema ของ Colyseus และ Map ธรรมดามีเหมือนกัน */
 export interface ReadonlyMapLike<V> {
@@ -55,6 +56,8 @@ export interface LinkEvents {
   quest: (e: QuestEvent) => void;
   /** เซิร์ฟเวอร์ออกตั๋วย้ายแมพแล้ว link กำลังออกห้องเดิมไปเข้าห้องใหม่ (ฉากแสดงจอเปลี่ยนแมพ) */
   transfer: (e: TransferEvent) => void;
+  /** (ลูกทีม ค เพิ่ม r8) ผลการขายของ (S2C.sellResult) */
+  sellResult: (e: SellResult) => void;
 }
 
 export interface GameLink {
@@ -71,6 +74,8 @@ export interface GameLink {
   sendPickup(msg: PickupMessage): boolean;
   /** คุยกับ NPC หรือเปิดกระดาน เซิร์ฟเวอร์ตรวจระยะเอง ส่งซ้ำด้วย requestId เดิมได้คำตอบเดิม */
   sendInteract(msg: InteractMessage): boolean;
+  /** (ลูกทีม ค เพิ่ม r8) ขายของให้ร้านรับซื้อ เซิร์ฟเวอร์ตรวจระยะ ราคา และของในกระเป๋าเอง · requestId เดิมได้ผลเดิม ไม่ขายซ้ำ */
+  sendSell?(msg: SellMessage): boolean;
   on<K extends keyof LinkEvents>(event: K, cb: LinkEvents[K]): () => void;
   /** เวลาไปกลับล่าสุด มิลลิวินาที */
   rttMs(): number;

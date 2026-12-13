@@ -36,6 +36,7 @@ const WORLD = collisionFor(FIRST_MAP.id, FIRST_MAP);
 const SPAWN = layoutFor(FIRST_MAP.id)?.spawn ?? { x: FIRST_MAP.width / 2, y: FIRST_MAP.height / 2 };
 import type { LinkStatus } from "../logic/text-th.ts";
 import { LinkEmitter, type FieldStateLike, type GameLink, type LinkEvents } from "../net/link.ts";
+import type { SellMessage } from "../net/shop-protocol.ts";
 
 const SELF = "fake-self";
 const SELF_ID = "player-self";
@@ -419,8 +420,9 @@ class FakeServer {
       const dropId = `d${++this.seq}`;
       this.drops.set(dropId, {
         id: dropId,
-        itemTypeId: Math.random() < 0.25 ? ITEM.coin : ITEM.slimeJelly,
-        qty: randInt(1, 3),
+        // r8 (13 ธ.ค.): เจ้าของให้ไม่มีเงินตก ผู้เล่นได้เงินจากการขายของที่ร้าน (ตรงกับเซิร์ฟเวอร์ของทีม ก: เยลลี่ 1–2)
+        itemTypeId: ITEM.slimeJelly,
+        qty: randInt(1, 2),
         x: m.x + rand(-24, 24),
         y: m.y + rand(-18, 18),
         priorityOwnerId: top ?? "",
@@ -568,7 +570,12 @@ export class FakeLink implements GameLink {
     return this.toServer(() => this.deliver(() => this.emitter.emit("rejected", { requestId: msg.requestId, reason: "unknown-target" })));
   }
 
-  debugKnockDown(): void {
+  /** โหมดจำลองไม่มีร้าน: ตอบปฏิเสธแบบเดียวกับเมื่อไม่พบ NPC */
+  sendSell(msg: SellMessage): boolean {
+    return this.toServer(() => this.deliver(() => this.emitter.emit("rejected", { requestId: msg.requestId, reason: "unknown-target" })));
+  }
+
+    debugKnockDown(): void {
     if (this._status !== "connected") return;
     this.toServer(() => this.server.debugKnockDown());
   }

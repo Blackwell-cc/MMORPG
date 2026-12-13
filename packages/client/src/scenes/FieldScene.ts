@@ -49,6 +49,8 @@ import { isTownMap, nearestInteractable, newlyCompleted, npcAt, questLines, town
 import { QuestBoard, TalkDialog, TransferScreen } from "../ui/town-panels.ts";
 import { dropClaim } from "../logic/world-rules.ts";
 import type { FieldStateLike, GameLink } from "../net/link.ts";
+import { readShop, sellInventory, type SellResult, type ShopOffer } from "../net/shop-protocol.ts";
+import { formatCount } from "../art/hud/hud-math.ts";
 import { WorldMap, type WorldMapDot } from "../ui/world-map.ts";
 import type {
   DropSprite,
@@ -234,6 +236,16 @@ export class FieldScene extends Phaser.Scene {
   private transferJoined = false;
   private trackerLines: TrackerLine[] = [];
   private readonly pendingInteracts = new PendingRequests<{ npcId: string }>();
+  /** (r8) ร้านรับซื้อที่เปิดอยู่ และคำขอขายที่รอผล (ส่งซ้ำด้วยรหัสเดิมหลังต่อใหม่ เซิร์ฟเวอร์ไม่ขายซ้ำ) */
+  private shop: { npcId: string; title: string; offers: ShopOffer[] } | undefined;
+  private readonly pendingSells = new PendingRequests<{ npcId: string; itemTypeId: string; qty: number }>();
+  /** รหัสขายที่ได้ผลแล้ว: ผลซ้ำของรหัสเดิม (ส่งซ้ำหลังจบไปแล้ว) อัปเดตกระเป๋าตามเซิร์ฟเวอร์เงียบ ๆ ไม่บอกว่าขายอีกครั้ง */
+  private readonly sellsDone = new SeenOnce(256);
+  /** ทดสอบ: ผลขายที่ได้รับ (duplicate = ผลซ้ำของคำขอที่จบไปแล้ว ไม่นับซ้ำ) */
+  readonly sellLog: Array<{ at: number; requestId: string; ok: boolean; reason?: string; itemTypeId: string; qty: number; coinsGained: number; duplicate: boolean }> = [];
+  /** (r8) แมพล่าสุดที่บอกในแชทแล้ว และได้ความคืบหน้าภารกิจชุดแรกแล้วหรือยัง (ชุดแรกตอนเข้าห้องไม่ขึ้นแชท) */
+  private chatMapId: string | undefined;
+  private questsSeen = false;
   /** ทดสอบ: ผลการคุยที่ได้จากเซิร์ฟเวอร์ และตั๋วย้ายแมพที่ได้รับ */
   readonly interactLog: Array<{ at: number; requestId: string; npcId: string; ok: boolean; kind?: string; reason?: string }> = [];
   readonly transferLog: Array<{ at: number; from: string; to: string; roomName: string; linkId: string; arrivedAt?: number; arrivedMap?: string; heldBlocked?: boolean }> = [];
@@ -266,6 +278,7 @@ export class FieldScene extends Phaser.Scene {
     this.board = new QuestBoard(host);
     this.transferScreen = new TransferScreen(host);
     this.hud.onTrackerOpen?.(() => this.openQuestList());
+    this.hud.onMenu?.((id) => this.onHudMenu(id));
     this.applyMap(FIRST_MAP.id);
     if (this.flags.showFps) this.fpsBox = new FpsBox(host);
 
@@ -299,6 +312,7 @@ export class FieldScene extends Phaser.Scene {
       l.on("interaction", (e) => this.onInteraction(e)),
       l.on("quest", (e) => this.onQuest(e)),
       l.on("transfer", (e) => this.onTransfer(e)),
+      l.on("sellResult", (e) => this.onSellResult(e)),
     );
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.unsubscribe.splice(0).forEach((u) => u());
@@ -334,6 +348,7 @@ export class FieldScene extends Phaser.Scene {
 
     if (state) {
       if (state.mapId && state.mapId !== this.mapId) this.applyMap(state.mapId);
+      this.chatMapEntered(state.mapId, connected);
       this.syncPlayers(state, now, delta, connected);
       this.syncMonsters(state, now);
       this.syncDrops(state, serverNow);
@@ -627,6 +642,7 @@ export class FieldScene extends Phaser.Scene {
     if (this.talk?.isOpen && far(this.talk.npcId)) this.talk.close();
     // รายการที่เปิดจากตัวติดตามไม่ผูกกับกระดาน เดินไปไหนก็ยังเปิดอยู่
     if (this.board?.isOpen && this.board.source === "board" && far("quest-board")) this.board.close();
+    if (this.shop && far(this.shop.npcId)) this.closeShop();
     if (esc) {
       this.talk?.close();
       this.board?.close();
@@ -683,6 +699,8 @@ export class FieldScene extends Phaser.Scene {
     // คำตอบของคำขอที่ไม่รอแล้ว (ตอบซ้ำหลังส่งซ้ำ หรือหมดเวลารอ) ไม่เปิดแผงซ้ำ
     if (!this.pendingInteracts.take(e.requestId)) return;
     this.interactLog.push({ at: performance.now(), requestId: e.requestId, npcId: e.targetId, ok: true, kind: e.kind });
+    const shop = readShop(e);
+    if (shop) return this.openShop(shop.npcId, shop.offers);
     if (e.kind === "board") {
       this.talk?.close();
       this.board?.open(this.trackerLines, "board");
@@ -699,6 +717,7 @@ export class FieldScene extends Phaser.Scene {
     this.questLog.push({ at: performance.now(), quests: this.trackerLines });
     if (this.questLog.length > 50) this.questLog.shift();
     for (const q of newlyCompleted(before, this.trackerLines)) this.hud.notice(TH.town.questComplete(q.title), "good");
+    this.chatQuestProgress(before, this.trackerLines);
     this.hud.setQuests?.(this.trackerLines);
     if (this.board?.isOpen) this.board.update(this.trackerLines);
   }
@@ -720,6 +739,7 @@ export class FieldScene extends Phaser.Scene {
     this.talk?.close();
     this.board?.close();
     this.worldMap?.close();
+    this.closeShop();
     this.transferScreen?.show(mapNameOf(e.toMapId), e.toMapId);
   }
 
@@ -847,6 +867,10 @@ export class FieldScene extends Phaser.Scene {
     for (const { requestId } of this.pendingAttacks.expire(now, TUNING.pendingTimeoutMs)) this.forgetAttack(requestId);
     if (this.pendingPickups.expire(now, TUNING.pendingTimeoutMs).length > 0) this.hud.notice(TH.requestTimeout, "warn");
     if (this.pendingInteracts.expire(now, TUNING.pendingTimeoutMs).length > 0) this.hud.notice(TH.requestTimeout, "warn");
+    if (this.pendingSells.expire(now, TUNING.pendingTimeoutMs).length > 0) {
+      this.hud.notice(TH.requestTimeout, "warn");
+      this.refreshShop();
+    }
   }
 
   // ---------- ข้อความจากเซิร์ฟเวอร์ ----------
@@ -957,6 +981,8 @@ export class FieldScene extends Phaser.Scene {
     if (!this.rewardsSeen.first(rewardKey(e))) return;
     this.hud.notice(TH.expGained(e.expGained), "good");
     if (e.leveledUp) this.hud.notice(TH.levelUp(e.level), "good");
+    this.hud.addChat?.({ kind: "combat", text: TH.r8.chatExp(e.expGained) });
+    if (e.leveledUp) this.hud.addChat?.({ kind: "system", text: TH.r8.chatLevel(e.level) });
   }
 
   private onPickupResult(r: PickupResult): void {
@@ -973,6 +999,7 @@ export class FieldScene extends Phaser.Scene {
     if (!pending) return; // คำตอบซ้ำของคำขอเดิม ไม่แจ้งซ้ำ
     if (r.ok) {
       this.hud.notice(TH.picked(itemName(r.stack?.itemTypeId ?? pending.itemTypeId), pending.qty), "good");
+      this.hud.addChat?.({ kind: "loot", text: TH.r8.chatPicked(itemName(r.stack?.itemTypeId ?? pending.itemTypeId), pending.qty) });
       const actorId = this.self?.key;
       if (actorId) this.world.playPickup?.({ at: { x: pending.x, y: pending.y }, itemTypeId: pending.itemTypeId, actorId });
     }
@@ -991,6 +1018,11 @@ export class FieldScene extends Phaser.Scene {
       this.interactLog.push({ at: performance.now(), requestId: e.requestId!, npcId: talk.npcId, ok: false, reason: e.reason });
       if (QUIET_REJECTS.has(e.reason)) return;
       this.hud.notice(e.reason === "too-far" ? TH.town.tooFar : rejectText(e.reason), "warn");
+      return;
+    }
+    if (e.requestId && this.pendingSells.take(e.requestId)) {
+      this.refreshShop();
+      if (!QUIET_REJECTS.has(e.reason)) this.hud.notice(e.reason === "too-far" ? TH.town.tooFar : rejectText(e.reason), "warn");
       return;
     }
     if (e.requestId && this.pendingAttacks.take(e.requestId)) this.forgetAttack(e.requestId);
@@ -1021,6 +1053,10 @@ export class FieldScene extends Phaser.Scene {
     // คุยค้างอยู่: ส่งซ้ำด้วยรหัสเดิม เซิร์ฟเวอร์ตอบผลเดิม ภารกิจไม่นับซ้ำ
     for (const { requestId, data } of this.pendingInteracts.resendAll(performance.now())) {
       this.link.sendInteract({ requestId, targetId: data.npcId });
+    }
+    // ขายค้างอยู่: ส่งซ้ำด้วยรหัสเดิม เซิร์ฟเวอร์ตอบผลเดิม ไม่ขายซ้ำ
+    for (const { requestId, data } of this.pendingSells.resendAll(performance.now())) {
+      this.link.sendSell?.({ requestId, ...data });
     }
   }
 
@@ -1204,6 +1240,106 @@ export class FieldScene extends Phaser.Scene {
     return sid ? state.players.get(sid) : undefined;
   }
 
+  // ---------- r8: เมนู HUD แชทระบบ ร้านรับซื้อ (ลูกทีม ค) ----------
+
+  /** ปุ่มเมนูของ HUD ที่ฉากทำเอง (กระเป๋าและตั้งค่า HUD เปิดเอง) */
+  private onHudMenu(id: "quest" | "map"): void {
+    if (this.transferTo) return;
+    if (id === "quest") this.openQuestList();
+    else if (this.worldMap && !this.worldMap.isOpen) {
+      this.worldMap.open(this.worldMapView());
+      this.lastWorldMapAt = 0;
+    }
+  }
+
+  /** แชท: บอกครั้งเดียวต่อแมพเมื่อตัวเราอยู่ในแมพนั้นแล้วจริง (เข้าห้องสำเร็จ) */
+  private chatMapEntered(mapId: string | undefined, connected: boolean): void {
+    if (!connected || !mapId || !this.self || mapId === this.chatMapId) return;
+    this.chatMapId = mapId;
+    this.hud.addChat?.({ kind: "system", text: TH.r8.chatEntered(mapNameOf(mapId)) });
+  }
+
+  /** แชท: ความคืบหน้าภารกิจที่เปลี่ยน (ชุดแรกตอนเข้าห้องเป็นของเดิม ไม่ขึ้นแชท) */
+  private chatQuestProgress(before: readonly TrackerLine[], after: readonly TrackerLine[]): void {
+    if (!this.questsSeen) {
+      this.questsSeen = true;
+      return;
+    }
+    for (const q of after) {
+      const old = before.find((b) => b.questId === q.questId);
+      if (old && old.progress === q.progress && old.completed === q.completed) continue;
+      const text = q.completed ? TH.r8.chatQuestDone(q.title) : TH.r8.chatQuest(q.title, q.progress, q.goal);
+      this.hud.addChat?.({ kind: "system", text });
+    }
+  }
+
+  /** เปิดร้าน (เซิร์ฟเวอร์ยืนยันแล้วว่าเราอยู่ในระยะ) · แถวสร้างจากราคาที่ร้านบอกกับของในกระเป๋า */
+  private openShop(npcId: string, offers: ShopOffer[]): void {
+    this.talk?.close();
+    this.board?.close();
+    this.shop = { npcId, title: NPC_BY_ID.get(npcId)?.name ?? TH.r8.shopTitle, offers };
+    this.hud.openShop?.(this.shopView(), (itemTypeId, qty) => this.requestSell(itemTypeId, qty));
+  }
+
+  private closeShop(): void {
+    if (!this.shop) return;
+    this.shop = undefined;
+    this.hud.closeShop?.();
+  }
+
+  private shopView() {
+    const s = this.shop!;
+    return { npcId: s.npcId, title: s.title, offers: s.offers, pending: this.pendingSells.find(() => true) !== undefined };
+  }
+
+  private refreshShop(): void {
+    if (this.shop) this.hud.updateShop?.(this.shopView());
+  }
+
+  /**
+   * ขอขาย 1 ครั้ง (มีคำขอขายค้างอยู่ไม่ส่งเพิ่ม) · เหรียญและกระเป๋าเปลี่ยนเมื่อเซิร์ฟเวอร์ตอบเท่านั้น
+   * requestId ใส่ได้เพื่อทดสอบส่งซ้ำ: รหัสที่ยังรออยู่ส่งซ้ำได้ เซิร์ฟเวอร์ต้องขายครั้งเดียว
+   */
+  private requestSell(itemTypeId: string, qty: number, requestId?: string): boolean {
+    const shop = this.shop;
+    if (!shop || !this.link.sendSell) return false;
+    if (this.link.status !== "connected") {
+      this.hud.notice(TH.notConnected, "warn");
+      return false;
+    }
+    const repeat = requestId !== undefined && this.pendingSells.has(requestId);
+    if (!repeat && this.pendingSells.find(() => true) !== undefined) return false;
+    const id = requestId ?? this.newRequestId();
+    const msg = { requestId: id, npcId: shop.npcId, itemTypeId, qty };
+    if (!this.link.sendSell(msg)) return false;
+    if (!repeat) this.pendingSells.add(id, { npcId: shop.npcId, itemTypeId, qty }, performance.now());
+    this.refreshShop();
+    return true;
+  }
+
+  /**
+   * ผลการขาย: บอกผู้เล่นครั้งเดียวต่อรหัสคำขอ (ผลซ้ำจากการส่งซ้ำไม่ขึ้นแจ้งหรือแชทซ้ำ)
+   * เหรียญและของในกระเป๋ามาจากกระเป๋าที่เซิร์ฟเวอร์ส่งมาเสมอ ไม่บวกเองฝั่งเครื่องผู้เล่น
+   */
+  private onSellResult(r: SellResult): void {
+    const pending = this.pendingSells.take(r.requestId);
+    const fresh = pending !== undefined && this.sellsDone.first(r.requestId);
+    this.sellLog.push({ at: performance.now(), requestId: r.requestId, ok: r.ok, ...(r.reason ? { reason: r.reason } : {}), itemTypeId: r.itemTypeId, qty: r.qty, coinsGained: r.coinsGained, duplicate: !fresh });
+    if (this.sellLog.length > 50) this.sellLog.shift();
+    if (!pending) return;
+    const stacks = sellInventory(r);
+    if (stacks) this.onInventory({ stacks });
+    this.refreshShop();
+    if (!fresh) return;
+    if (!r.ok) {
+      this.hud.notice((r.reason && TH.r8.sellReasons[r.reason]) || TH.r8.sellFail, "warn");
+      return;
+    }
+    const name = itemName(r.itemTypeId);
+    this.hud.notice(TH.r8.sold(name, r.qty, formatCount(r.coinsGained)), "good");
+    this.hud.addChat?.({ kind: "trade", text: TH.r8.chatSold(name, r.qty, formatCount(r.coinsGained)) });
+  }
+
   private exposeDebug(): void {
     (globalThis as Record<string, unknown>).__upclass = {
       scene: this,
@@ -1257,6 +1393,10 @@ export class FieldScene extends Phaser.Scene {
         quests: () => this.trackerLines,
         questLog: () => this.questLog,
         interactLog: () => this.interactLog,
+        sellLog: () => this.sellLog,
+        shopOpen: () => this.shop?.npcId,
+        /** ขายด้วยรหัสที่กำหนด (ทดสอบส่งซ้ำ: รหัสเดิม 2 ครั้งต้องขายครั้งเดียว) */
+        sell: (itemTypeId: string, qty: number, requestId?: string) => this.requestSell(itemTypeId, qty, requestId),
         transferLog: () => this.transferLog,
         transferScreen: () => this.transferScreen?.read(),
         /** จุดบนจอ (เทียบมุมซ้ายบนของผืนเกม) ของ NPC ไว้ให้สคริปต์คลิกเมาส์จริง */

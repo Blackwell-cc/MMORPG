@@ -16,14 +16,14 @@ export const TRANSFER_SCREEN_MIN_MS = 400;
 /** ลายน้ำอาคารกิลด์บนกระดาน (ภาพอาคาร v69 ไฟล์เดียวกับในฉาก) แสดงเมื่อรายการสั้น */
 const GUILD_HALL = `${import.meta.env.BASE_URL}art/v69/guild-hall.png`;
 
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, parent?: HTMLElement): HTMLElementTagNameMap[K] {
+export function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, parent?: HTMLElement): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
   if (className) node.className = className;
   parent?.append(node);
   return node;
 }
 
-function img(src: string, className: string, parent?: HTMLElement): HTMLImageElement {
+export function img(src: string, className: string, parent?: HTMLElement): HTMLImageElement {
   const i = el("img", className, parent);
   i.alt = "";
   i.draggable = false;
@@ -33,13 +33,13 @@ function img(src: string, className: string, parent?: HTMLElement): HTMLImageEle
 }
 
 /** คลิกในแผงไม่ส่งต่อเป็นการคลิกในเกม (Phaser ฟังเมาส์ทั้งหน้า) */
-function keepFromGame(node: HTMLElement): void {
+export function keepFromGame(node: HTMLElement): void {
   node.addEventListener("mousedown", (e) => e.stopPropagation());
   node.addEventListener("pointerdown", (e) => e.stopPropagation());
 }
 
 /** ปุ่มปิด (close.png ของชุด v71) */
-function closeButton(parent: HTMLElement, label: string, onClick: () => void): HTMLButtonElement {
+export function closeButton(parent: HTMLElement, label: string, onClick: () => void): HTMLButtonElement {
   const b = el("button", "v71-close", parent);
   b.type = "button";
   b.setAttribute("aria-label", label);
@@ -80,7 +80,7 @@ export class TalkDialog {
 
   constructor(host: HTMLElement) {
     ensureHudStyle();
-    ensureStyle();
+    ensurePanelStyle();
     this.root = el("section", "tdlg v71-skin", host);
     this.root.style.setProperty("--skin", borderImage(questArt(QUEST_UI.dialog), QUEST_UI.dialog.nineSlice));
     this.root.hidden = true;
@@ -240,7 +240,7 @@ export class QuestBoard {
 
   constructor(host: HTMLElement) {
     ensureHudStyle();
-    ensureStyle();
+    ensurePanelStyle();
     this.root = el("div", "tboard", host);
     this.root.hidden = true;
     this.root.addEventListener("pointerdown", (e) => {
@@ -338,7 +338,7 @@ export class TransferScreen {
 
   constructor(host: HTMLElement) {
     ensureHudStyle();
-    ensureStyle();
+    ensurePanelStyle();
     this.root = el("div", "tswitch", host);
     this.root.hidden = true;
     keepFromGame(this.root);
@@ -418,7 +418,7 @@ export class TransferScreen {
 }
 
 /** สไตล์ร่วมของชิ้น v71: กรอบ 9-slice อยู่บนชั้นแยกใต้เนื้อหา (border-image บน ::before) */
-function ensureStyle(): void {
+export function ensurePanelStyle(): void {
   if (document.getElementById(STYLE_ID)) return;
   const style = document.createElement("style");
   style.id = STYLE_ID;

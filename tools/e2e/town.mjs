@@ -7,7 +7,7 @@
 //      → จอเปลี่ยนแมพ → ถึงลานกิลด์ที่จุดมาถึง (ไม่เดินต่อเองจากปุ่มที่ค้าง) แล้วทำข้อ 1-8 ตามปกติ
 //      (ข้อ 1 ตรวจว่าเข้าเมืองโดยเดินผ่านประตู ไม่ใช่ 4310)
 // คุมด้วยปุ่มและเมาส์จริงผ่าน DevTools protocol อ่านสถานะจาก window.__upclass แล้วตรวจ:
-//   1. เข้าเมืองทั้งคู่ผ่านการพาไปห้องอื่น (4310 wrong-map) เห็นกัน ตัวติดตามภารกิจ 0/1 · ในเมืองไม่มีช่องลัดโจมตี คำแนะนำปุ่มของเมือง
+//   1. เข้าเมืองทั้งคู่ผ่านการพาไปห้องอื่น (4310 wrong-map) เห็นกัน ตัวติดตามภารกิจ 0/1 · ในเมืองช่องโจมตีใช้ไม่ได้ คำแนะนำปุ่มของเมือง
 //   2. ก เดินไปหาเจ้าหน้าที่กิลด์ (ทางหาด้วย A* ผังเมืองจริง) ขึ้นปุ่ม E · กด E → กล่องบทพูดจากเซิร์ฟเวอร์ · ภารกิจเป็น 1/1
 //      กด E เลื่อนบรรทัดจนปิด · คุยซ้ำ ภารกิจไม่นับซ้ำ · ข ยัง 0/1 (ภารกิจแยกคน)
 //   3. คลิกยามประตู = ไม่ส่งอะไร (ยามไม่มีเป้าคลิก) · คลิกกระดานจากไกล = ไม่ส่ง (บอกว่าไกลเกิน)
@@ -26,13 +26,16 @@
 //   9. ความลื่นและการโหลดภาพ: ลานกิลด์ ตลาด (6060,1740) ประตูเมือง (ฝั่งเมือง) ประตูฝั่งทุ่ง · FPS หน่วยความจำ จำนวนภาพที่ถอดรหัสอยู่
 //   7e. ปิดแท็บระหว่างย้ายแมพ (หน่วงเน็ต 400 ms ให้ปิดทันก่อนถึง) แล้วเปิดใหม่ไม่มี ?map=: เข้าเกมได้ ตัวเดียว ภารกิจไม่หาย
 //   8. ไม่มี error ในหน้าเว็บ
+//   r8 (13 ธ.ค.): 1h HUD ตามแบบ V34 ครบ 8 กลุ่ม ไม่ทับกัน ไม่ล้นจอ ค่าที่แสดงตรงกับเซิร์ฟเวอร์ · 1l ปุ่มของระบบที่ยังไม่มี 16 ปุ่ม
+//      กดด้วยเมาส์จริงแล้วขึ้น "ยังไม่เปิด" และไม่ส่งข้อความใดไปเซิร์ฟเวอร์ (นับจาก link.sentByType) · 1b หน้าต่างกระเป๋า · 1s ตั้งค่าขนาด HUD
+//      8s ขายที่ร้านรับซื้อ town-buyer (ข้ามถ้าสาขานี้ยังไม่มีร้าน) ต้องรันเซิร์ฟเวอร์ทดสอบด้วย --give mat.slime-jelly:6
 //   v71 (13 ธ.ค.): 2v ภาพผู้พูด = คนในฉากตรงจุด NPC (ภาพและทิศ) วาดครั้งเดียว · 4v แตะตัวติดตาม = รายการอ่านอย่างเดียว ไม่ส่งคำขอ
 //      6c ป้ายชื่อคนยืนชิดไม่ทับ · 7 การ์ดย้ายพื้นที่มีป้ายแมพทั้งสองทาง · 9v ท่าพัก NPC (เฟรมเปลี่ยนตามเวลา ต่างกันตามจุด)
 //      แผนที่ทุ่ง (ถ้ำยังไม่เปิด + กุญแจ) ตัวติดตามในทุ่ง · ข้อ 9 เพิ่มเฟรมช้า (long-animation-frame) และหน่วยความจำแผ่นท่าพัก
 // ภาพหน้าจอทุกขั้นอยู่ในโฟลเดอร์ผล (ไม่ commit)
 //
 // ต้องมีเซิร์ฟเวอร์ก่อน:
-//   node --import tsx tools/e2e/test-server.mts --port 2667 --save <ไฟล์ทิ้งได้> --start-map town-01
+//   node --import tsx tools/e2e/test-server.mts --port 2667 --save <ไฟล์ทิ้งได้> --start-map town-01 --give mat.slime-jelly:6
 //   (--new-player: ไม่ใส่ --start-map · ประตูเมืองเปิดในผังจริงแล้ว ไม่ต้องใส่ --open-links)
 //   cd packages/client && npx vite --port 5174 --strictPort                                     (หน้าเว็บแบบพัฒนา)
 // แล้วรัน:
@@ -54,6 +57,7 @@ const { TOWN_01, TOWN_01_SPOTS } = await import("@upclass/shared/data/town-01.ts
 const { PLAYER } = await import("@upclass/shared/data/player.ts");
 const { TALK_RANGE, npcsOnMap } = await import("@upclass/shared/data/npcs.ts");
 const { TOWN_V69_ACTORS } = await import("@upclass/shared/data/town-v69.generated.ts");
+const { ITEM } = await import("@upclass/shared/data/items.ts");
 const { compileCollision, isBlocked } = await import("@upclass/shared/rules/collision.ts");
 const { RouteGrid, RouteFollower, eightWay, findRoute, routeLength } = await import(new URL("../../packages/client/src/logic/route.ts", import.meta.url).href);
 const { worldMapMarkers } = await import(new URL("../../packages/client/src/logic/world-map.ts", import.meta.url).href);
@@ -353,11 +357,13 @@ const PERF_JS = `(() => {
 const LOAF_JS = `(() => { if (globalThis.__e2eLoaf) return true; globalThis.__e2eLoaf = []; try { new PerformanceObserver((l) => { for (const e of l.getEntries()) globalThis.__e2eLoaf.push(e.toJSON()); }).observe({ type: "long-animation-frame", buffered: true }); } catch {} return true; })()`;
 /** กล่องตัวติดตามภารกิจบนจอ (v71) */
 const TRACKER_JS = `(() => { const b = document.querySelector(".ahud-tracker"); if (!b || b.hidden) return null; const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, w: Math.round(r.width), h: Math.round(r.height), text: b.textContent }; })()`;
-/** ช่องลัดโจมตีกับคำแนะนำปุ่มที่แสดงจริงบนจอ (HUD ภาพ = DOM · ตัววาดชั่วคราว = ข้อความ Phaser) */
+/**
+ * ช่องโจมตีใช้ได้ไหม กับคำแนะนำปุ่มที่แสดงจริงบนจอ (HUD ภาพ = DOM · ตัววาดชั่วคราว = ข้อความ Phaser)
+ * r8: HUD V34 แสดงแถบช่องลัดตลอด ในเมืองช่องโจมตีจางและใช้ไม่ได้ (hotbar = ใช้ได้)
+ */
 const HUD_JS = `(() => {
   const hud = __upclass.scene.hud;
-  const hit = document.querySelector(".ahud-hit");
-  if (hit) return { hotbar: hit.offsetParent !== null, help: document.querySelector(".ahud-help")?.textContent ?? "" };
+  if (document.querySelector(".ahud")) return { hotbar: hud.combat !== false && !!document.querySelector('.ahud-hotbar [data-slot="basic"]'), help: document.querySelector(".ahud-help")?.textContent ?? "" };
   return { hotbar: !!hud.skill?.visible, help: hud.help?.text ?? "" };
 })()`;
 const redirects = (page) => page.read("__upclass.link.redirectLog ?? []");
@@ -460,6 +466,264 @@ function record(no, name, pass, detail) {
   log(`${pass ? "ผ่าน" : "ไม่ผ่าน"} · ${no}. ${name} · ${detail}`);
 }
 
+// ---------- r8 (13 ธ.ค.): HUD V34 · ปุ่มที่ยังไม่เปิด · กระเป๋า · ตั้งค่า · ร้านรับซื้อ ----------
+const skipped = [];
+/** ข้อที่รันไม่ได้บนสาขานี้ (ไม่นับว่าผ่าน ไม่นับว่าไม่ผ่าน แสดงแยกในสรุป) */
+function skip(no, name, why) {
+  skipped.push({ no, name, why });
+  log(`ข้าม · ${no}. ${name} · ${why}`);
+}
+/** อ่านค่าจากตัวตรวจของ HUD (มีเฉพาะหน้าเว็บแบบพัฒนา) */
+const hudRead = (page, expr) => page.eval(`globalThis.__upclassHud ? __upclassHud.${expr} : undefined`).catch(() => undefined);
+const sentByType = (page) => page.eval("({ ...(__upclass.link.sentByType ?? {}) })").catch(() => ({}));
+const sentDiff = (before, after) =>
+  [...new Set([...Object.keys(before), ...Object.keys(after)])].filter((t) => (after[t] ?? 0) !== (before[t] ?? 0)).map((t) => `${t} +${(after[t] ?? 0) - (before[t] ?? 0)}`);
+const center = (b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
+const boxOverlap = (p, q) => p.x < q.x + q.w && q.x < p.x + p.w && p.y < q.y + q.h && q.y < p.y + p.h;
+/** กระเป๋าที่เซิร์ฟเวอร์ยืนยัน (ฉากเก็บจาก S2C/สถานะ ไม่ใช่ที่ HUD วาด) */
+const bagOf = (page) =>
+  page.eval(`(() => { const s = [...__upclass.scene.bag.values()]; const sum = (id) => s.filter((x) => x.itemTypeId === id).reduce((n, x) => n + x.qty, 0); return { stacks: s.length, coins: sum(${JSON.stringify(ITEM.coin)}), jelly: sum(${JSON.stringify(ITEM.slimeJelly)}), items: s.filter((x) => x.itemTypeId !== ${JSON.stringify(ITEM.coin)}).length }; })()`);
+const HUD_BLOCKS = ["status", "shortcuts", "minimap", "tracker", "chat", "hotbar", "menu"];
+
+/** กล่องบนจอของแต่ละกลุ่ม: ครบ ไม่ทับกัน ไม่ล้นจอ */
+async function hudBlocksCheck(page) {
+  const blocks = (await hudRead(page, "blocks()")) ?? {};
+  const missing = HUD_BLOCKS.filter((n) => !blocks[n]);
+  const overlaps = [];
+  for (let i = 0; i < HUD_BLOCKS.length; i++)
+    for (let j = i + 1; j < HUD_BLOCKS.length; j++) {
+      const [p, q] = [blocks[HUD_BLOCKS[i]], blocks[HUD_BLOCKS[j]]];
+      if (p && q && boxOverlap(p, q)) overlaps.push(`${HUD_BLOCKS[i]}×${HUD_BLOCKS[j]}`);
+    }
+  const outside = HUD_BLOCKS.filter((n) => blocks[n] && (blocks[n].x < 0 || blocks[n].y < 0 || blocks[n].x + blocks[n].w > W + 1 || blocks[n].y + blocks[n].h > H + 1));
+  return { blocks, missing, overlaps, outside, ok: missing.length === 0 && overlaps.length === 0 && outside.length === 0 };
+}
+
+async function stepHudLayout(page) {
+  const NAME = `HUD ตามแบบ V34 ครบ 8 กลุ่ม (ซ้ายบน ปุ่มลัดบน มินิแมป+ตัวติดตาม แชท ช่องลัด+AUTO เมนู 4×2) ไม่ทับกัน ไม่ล้นจอ ค่าจริง`;
+  if (ART === "0") return skip("1h", NAME, "ตัววาดชั่วคราว (--art 0) ไม่มี HUD V34");
+  try {
+    await waitFor("HUD วาดครบ", async () => ((await hudBlocksCheck(page)).missing.length === 0 ? true : undefined), 10_000).catch(() => false);
+    const c = await hudBlocksCheck(page);
+    const painted = (await hudRead(page, "painted()")) ?? {};
+    const layout = await hudRead(page, "layout()");
+    const chat = await hudRead(page, "chat()");
+    const slots = (await hudRead(page, "slots()")) ?? [];
+    const v = await page.view();
+    const self = me(v);
+    const shown = await page.eval("(() => { const h = __upclass.scene.hud; return { stats: h.stats && { level: h.stats.level, hp: Math.round(h.stats.hp), maxHp: h.stats.maxHp, exp: h.stats.exp }, wallet: h.wallet ?? null, combat: h.combat }; })()");
+    const bag = await bagOf(page);
+    const paintedOk = ["status", "shortcuts", "hotbar", "menu"].every((k) => painted[k] > 20);
+    const honest = shown.stats?.level === self?.level && shown.stats?.hp === Math.round(self?.hp ?? -1) && shown.wallet === bag.coins;
+    const keys = slots.map((s) => s.key).join(" ");
+    await page.shot("01h-hud");
+    record(
+      "1h",
+      NAME,
+      c.ok && paintedOk && honest && layout?.percent === 85 && keys === "Shift คลิก Q 3 4 5 6 7" && chat?.lines.some((l) => l.includes("เข้าสู่")) && shown.combat === false,
+      `กล่องบนจอ ${JSON.stringify(c.blocks)} · ขาด ${c.missing.join(",") || "-"} · ทับ ${c.overlaps.join(",") || "-"} · ล้น ${c.outside.join(",") || "-"} · พื้นที่วาดจริง % ${JSON.stringify(painted)} · ขนาด ${layout?.percent}% (บน ${layout?.canvas} ล่าง ${Number(layout?.bottom).toFixed(3)}) · ค่าที่แสดง ${JSON.stringify(shown.stats)} เงิน ${shown.wallet} · เซิร์ฟเวอร์ Lv ${self?.level} HP ${Math.round(self?.hp ?? -1)} เงิน ${bag.coins} · ช่องลัด ${keys} · ช่องโจมตีในเมืองใช้ได้ ${shown.combat} · แชท ${JSON.stringify(chat?.lines)}`,
+    );
+  } catch (err) {
+    await page.shot("01h-fail");
+    record("1h", NAME, false, err.message);
+  }
+}
+
+async function stepLocked(page) {
+  const NAME = "ปุ่มของระบบที่ยังไม่มี (ปุ่มลัดบน 6 · AUTO · แท็บแชท 3 · ช่องแชท · เมนู 4) กดด้วยเมาส์จริง ขึ้น “ยังไม่เปิด” ไม่ส่งอะไรไปเซิร์ฟเวอร์ · แท็บระบบเปิดได้";
+  if (ART === "0") return skip("1l", NAME, "ตัววาดชั่วคราว (--art 0) ไม่มี HUD V34");
+  try {
+    const list = (await hudRead(page, "locked()")) ?? [];
+    const before = await sentByType(page);
+    const bad = [];
+    for (const L of list) {
+      if (!L.box) {
+        bad.push(`${L.name}: มองไม่เห็น`);
+        continue;
+      }
+      const c = center(L.box);
+      await page.click(c.x, c.y);
+      await sleep(150);
+      const n = (await hudRead(page, "notices()")) ?? [];
+      if (!n.some((t) => t.includes("ยังไม่เปิด") && t.includes(L.name))) bad.push(`${L.name}: ไม่มีข้อความแจ้ง (${n.join(" / ")})`);
+    }
+    // แท็บแชทที่มีจริง: ระบบ แล้วกลับทั้งหมด
+    const tabs = await page.eval(`[...document.querySelectorAll(".ahud-chat-tab")].map((b) => { const r = b.getBoundingClientRect(); return { id: b.dataset.tab, x: r.x + r.width / 2, y: r.y + r.height / 2 }; })`);
+    const sys = tabs.find((t) => t.id === "system");
+    await page.click(sys.x, sys.y);
+    await sleep(150);
+    const chatSys = await hudRead(page, "chat()");
+    await page.shot("01l-locked");
+    const all = tabs.find((t) => t.id === "all");
+    await page.click(all.x, all.y);
+    await sleep(500);
+    const diff = sentDiff(before, await sentByType(page));
+    record(
+      "1l",
+      NAME,
+      list.length === 16 && bad.length === 0 && diff.length === 0 && chatSys?.tab === "system" && chatSys.lines.length > 0,
+      `ปุ่ม ${list.length} ปุ่ม (${list.map((l) => l.name).join(", ")}) · ปัญหา ${bad.join(" | ") || "-"} · ข้อความที่ส่งออกระหว่างกด ${diff.join(", ") || "ไม่มี"} · แท็บระบบ ${JSON.stringify(chatSys)}`,
+    );
+  } catch (err) {
+    await page.shot("01l-fail");
+    record("1l", NAME, false, err.message);
+  }
+}
+
+async function stepBag(page) {
+  const NAME = "เมนูกระเป๋า (เมาส์จริง): หน้าต่างกระเป๋ากรอบ v71 ของและเงินตรงกับที่เซิร์ฟเวอร์ยืนยัน · Esc ปิด · ไม่ส่งอะไร";
+  if (ART === "0") return skip("1b", NAME, "ตัววาดชั่วคราว (--art 0) ไม่มี HUD V34");
+  try {
+    const before = await sentByType(page);
+    const btn = ((await hudRead(page, "menuButtons()")) ?? []).find((b) => b.action === "bag");
+    const c = center(btn.box);
+    await page.click(c.x, c.y);
+    const bag = await waitFor("หน้าต่างกระเป๋าเปิด", async () => {
+      const r = await hudRead(page, "bag()");
+      return r?.open ? r : undefined;
+    }, 5_000);
+    const server = await bagOf(page);
+    await sleep(200);
+    await page.shot("01b-bag");
+    await page.key("Escape");
+    await sleep(250);
+    const closed = !(await hudRead(page, "bag()"))?.open;
+    const diff = sentDiff(before, await sentByType(page));
+    const money = Number(String(bag.money).replace(/[^\d]/g, ""));
+    record(
+      "1b",
+      NAME,
+      bag.rows.length === server.items && money === server.coins && closed && diff.length === 0,
+      `แถวในหน้าต่าง ${JSON.stringify(bag.rows)} · เงิน "${bag.money}" · เซิร์ฟเวอร์ กอง ${server.items} เงิน ${server.coins} เจล ${server.jelly} · Esc ปิด ${closed} · ส่งออก ${diff.join(", ") || "ไม่มี"}`,
+    );
+  } catch (err) {
+    await page.shot("01b-fail");
+    record("1b", NAME, false, err.message);
+  }
+}
+
+async function stepSettings(page) {
+  const NAME = "ตั้งค่า: ขนาด HUD 75–110% (เริ่ม 85) บันทึกในเครื่อง ใช้ทันที ไม่ทับกัน · คืนค่ากลับ 85 · ไม่ส่งอะไร";
+  if (ART === "0") return skip("1s", NAME, "ตัววาดชั่วคราว (--art 0) ไม่มี HUD V34");
+  try {
+    const before = await sentByType(page);
+    const btn = ((await hudRead(page, "menuButtons()")) ?? []).find((b) => b.action === "settings");
+    const c = center(btn.box);
+    await page.click(c.x, c.y);
+    await waitFor("หน้าต่างตั้งค่าเปิด", async () => ((await hudRead(page, "settings()"))?.open ? true : undefined), 5_000);
+    const results = {};
+    for (const p of [110, 75]) {
+      await page.eval(`(() => { const r = document.querySelector(".hwin-settings input[type=range]"); r.value = "${p}"; r.dispatchEvent(new Event("input", { bubbles: true })); })()`);
+      await waitFor(`HUD ${p}%`, async () => ((await hudRead(page, "layout()"))?.percent === p ? true : undefined), 3_000);
+      await sleep(250);
+      const chk = await hudBlocksCheck(page);
+      results[p] = { saved: await page.eval(`localStorage.getItem("upclass.hudPercent")`), ok: chk.ok, overlaps: chk.overlaps, outside: chk.outside };
+      await page.shot(`01s-hud-${p}`);
+    }
+    const reset = await page.eval(`(() => { const b = [...document.querySelectorAll(".hwin-settings button")].find((x) => x.textContent === "คืนค่า"); const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+    await page.click(reset.x, reset.y);
+    await sleep(300);
+    const after = { percent: (await hudRead(page, "layout()"))?.percent, saved: await page.eval(`localStorage.getItem("upclass.hudPercent")`) };
+    await page.shot("01s-settings");
+    await page.key("Escape");
+    await sleep(250);
+    const closed = !(await hudRead(page, "settings()"))?.open;
+    const diff = sentDiff(before, await sentByType(page));
+    record(
+      "1s",
+      NAME,
+      results[110].saved === "110" && results[110].ok && results[75].saved === "75" && results[75].ok && after.percent === 85 && after.saved === "85" && closed && diff.length === 0,
+      `110% ${JSON.stringify(results[110])} · 75% ${JSON.stringify(results[75])} · คืนค่า ${JSON.stringify(after)} · Esc ปิด ${closed} · ส่งออก ${diff.join(", ") || "ไม่มี"}`,
+    );
+  } catch (err) {
+    await page.shot("01s-fail");
+    record("1s", NAME, false, err.message);
+  }
+}
+
+async function stepSell(page) {
+  const NAME = "ขายที่ร้านรับซื้อ (town-buyer): เดินไป กด E เปิดร้าน · ขาย 1 (เมาส์จริง) เงินขึ้นตามราคา ของลด 1 · ส่งรหัสเดิมซ้ำ (ระหว่างรอและหลังได้ผล) ไม่ขายซ้ำ · ขายทั้งหมด · แชทขึ้น · Esc ปิด";
+  const buyer = npcsOnMap("town-01").find((n) => n.id === "town-buyer");
+  if (!buyer) return skip("8s", NAME, "ภาษากลางและเซิร์ฟเวอร์ของสาขานี้ยังไม่มีร้าน town-buyer (รองานลูกทีม ข รวมเข้ามา)");
+  if (ART === "0") return skip("8s", NAME, "ตัววาดชั่วคราว (--art 0) ไม่มีหน้าต่างร้าน");
+  try {
+    const start = await bagOf(page);
+    if (start.jelly < 3) throw new Error(`ต้องมีเจลสไลม์อย่างน้อย 3 ชิ้น (มี ${start.jelly}) · รันเซิร์ฟเวอร์ทดสอบด้วย --give ${ITEM.slimeJelly}:6`);
+    const reached = await walkTo(page, "town-01", snap("town-01", { x: buyer.x, y: buyer.y + 80 }), 24, 60_000);
+    await sleep(300);
+    const inRange = await page.town("inRange");
+    const sent0 = await sentByType(page);
+    await page.key("KeyE");
+    const shop0 = await waitFor("ร้านเปิด", async () => {
+      const r = await hudRead(page, "shop()");
+      return r?.open && r.rows.length > 0 ? r : undefined;
+    }, 8_000);
+    const row0 = shop0.rows.find((r) => r.item === ITEM.slimeJelly);
+    const price = row0?.price;
+    await sleep(200);
+    await page.shot("08s-shop");
+    const sellBtn = (kind) =>
+      page.eval(`(() => { const b = document.querySelector('.hwin-shop .hwin-row[data-item="${ITEM.slimeJelly}"] [data-sell="${kind}"]'); if (!b) return null; const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, disabled: b.disabled }; })()`);
+    const lastResult = async (n) => {
+      const l = (await page.town("sellLog")) ?? [];
+      return l.length >= n ? l[n - 1] : undefined;
+    };
+    const log0 = ((await page.town("sellLog")) ?? []).length;
+    // ขาย 1 ด้วยเมาส์จริง
+    const one = await sellBtn("1");
+    await page.click(one.x, one.y);
+    const r1 = await waitFor("ผลขาย 1 ชิ้น", () => lastResult(log0 + 1), 8_000);
+    await sleep(250);
+    const b1 = await bagOf(page);
+    // ส่งซ้ำรหัสเดิม 2 ครั้งติดกันระหว่างรอผล แล้วอีกครั้งหลังได้ผลแล้ว
+    const id = `e2e-sell-${RUN}-${W}`;
+    await page.eval(`__upclass.town.sell(${JSON.stringify(ITEM.slimeJelly)}, 1, ${JSON.stringify(id)})`);
+    await page.eval(`__upclass.town.sell(${JSON.stringify(ITEM.slimeJelly)}, 1, ${JSON.stringify(id)})`);
+    const byId = async () => ((await page.town("sellLog")) ?? []).filter((e) => e.requestId === id);
+    await waitFor("ผลของรหัสเดิม 2 ครั้ง", async () => ((await byId()).length >= 2 ? true : undefined), 8_000);
+    await sleep(300);
+    const b2 = await bagOf(page);
+    await page.eval(`__upclass.town.sell(${JSON.stringify(ITEM.slimeJelly)}, 1, ${JSON.stringify(id)})`);
+    await waitFor("ผลของรหัสเดิมครั้งที่ 3", async () => ((await byId()).length >= 3 ? true : undefined), 8_000);
+    await sleep(300);
+    const b3 = await bagOf(page);
+    const same = await byId();
+    // ขายทั้งหมดด้วยเมาส์จริง
+    const nBefore = ((await page.town("sellLog")) ?? []).length;
+    const all = await sellBtn("all");
+    await page.click(all.x, all.y);
+    const r4 = await waitFor("ผลขายทั้งหมด", () => lastResult(nBefore + 1), 8_000);
+    await sleep(300);
+    const b4 = await bagOf(page);
+    const shop4 = await hudRead(page, "shop()");
+    const chat = await hudRead(page, "chat()");
+    await page.shot("08s-sold");
+    await page.key("Escape");
+    await sleep(250);
+    const closed = !(await hudRead(page, "shop()"))?.open && !(await page.town("shopOpen"));
+    const diff = sentDiff(sent0, await sentByType(page));
+    const sells = diff.find((d) => d.startsWith("sell "));
+    const fresh = same.filter((e) => !e.duplicate);
+    const pass =
+      reached &&
+      price > 0 &&
+      r1.ok && r1.coinsGained === price && b1.coins === start.coins + price && b1.jelly === start.jelly - 1 &&
+      fresh.length === 1 && fresh[0].ok && b2.jelly === b1.jelly - 1 && b2.coins === b1.coins + price &&
+      b3.jelly === b2.jelly && b3.coins === b2.coins &&
+      r4.ok && b4.jelly === 0 && b4.coins === b2.coins + price * b2.jelly &&
+      chat?.lines.some((l) => l.includes("ขาย")) && closed && sells === "sell +5";
+    record(
+      "8s",
+      NAME,
+      pass,
+      `เดินถึง ${reached} ในระยะ ${inRange} · ราคา ${price} · เริ่ม เงิน ${start.coins} เจล ${start.jelly} · ขาย 1: ${JSON.stringify(r1)} → เงิน ${b1.coins} เจล ${b1.jelly} · รหัสเดิม 3 ครั้ง: ${JSON.stringify(same.map((e) => ({ ok: e.ok, gained: e.coinsGained, dup: e.duplicate })))} → หลัง 2 ครั้ง เงิน ${b2.coins} เจล ${b2.jelly} · หลังครั้งที่ 3 เงิน ${b3.coins} เจล ${b3.jelly} · ขายทั้งหมด ${JSON.stringify(r4)} → เงิน ${b4.coins} เจล ${b4.jelly} · แถวร้าน ${JSON.stringify(shop4?.rows)} · แชท ${JSON.stringify(chat?.lines)} · Esc ปิด ${closed} · ส่งออก ${diff.join(", ")}`,
+    );
+  } catch (err) {
+    await page.shot("08s-fail");
+    record("8s", NAME, false, err.message);
+  }
+}
+
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });
   const chrome = findChrome();
@@ -547,7 +811,7 @@ async function main() {
           0,
           STEP0,
           r0[0].length === 0 && r0[1].length === 0 && hud0.hotbar && hud0.help.includes("ตี") && okA && okB && ea.link === "town-gate" && eb.link === "town-gate" && ea.off < 60 && eb.off < 60,
-          `เกิดที่ ก ${JSON.stringify(spawnA)} ข ${JSON.stringify(spawnB)} (จุดเกิดผัง ${JSON.stringify({ x: MEADOW_01.spawn.x, y: MEADOW_01.spawn.y })}) · การพาไปห้องอื่น ก ${r0[0].length} ข ${r0[1].length} · ช่องลัดโจมตีในทุ่ง ${hud0.hotbar} · เดิน A* ถึงหน้าประตู ก ${okA} ข ${okB} ใน ${(walkMs / 1000).toFixed(1)} วินาที (ทาง ~${routeLen} px) · เข้าประตู ก ถึงเมืองที่ ${JSON.stringify(ea.at)} ห่างจุดมาถึง ${JSON.stringify(townArrive)} ${ea.off} px ตั๋ว ${ea.ms} ms ปุ่มค้างถูกกัน ${ea.heldBlocked} · ข ที่ ${JSON.stringify(eb.at)} ห่าง ${eb.off} px ตั๋ว ${eb.ms} ms ปุ่มค้างถูกกัน ${eb.heldBlocked} · ภาพจอเปลี่ยนแมพ ก ${ea.shot ? "เก็บได้" : "ไม่ทัน"}`,
+          `เกิดที่ ก ${JSON.stringify(spawnA)} ข ${JSON.stringify(spawnB)} (จุดเกิดผัง ${JSON.stringify({ x: MEADOW_01.spawn.x, y: MEADOW_01.spawn.y })}) · การพาไปห้องอื่น ก ${r0[0].length} ข ${r0[1].length} · ช่องโจมตีใช้ได้ในทุ่ง ${hud0.hotbar} · เดิน A* ถึงหน้าประตู ก ${okA} ข ${okB} ใน ${(walkMs / 1000).toFixed(1)} วินาที (ทาง ~${routeLen} px) · เข้าประตู ก ถึงเมืองที่ ${JSON.stringify(ea.at)} ห่างจุดมาถึง ${JSON.stringify(townArrive)} ${ea.off} px ตั๋ว ${ea.ms} ms ปุ่มค้างถูกกัน ${ea.heldBlocked} · ข ที่ ${JSON.stringify(eb.at)} ห่าง ${eb.off} px ตั๋ว ${eb.ms} ms ปุ่มค้างถูกกัน ${eb.heldBlocked} · ภาพจอเปลี่ยนแมพ ก ${ea.shot ? "เก็บได้" : "ไม่ทัน"}`,
         );
       } catch (err) {
         await a.shot("00-fail");
@@ -559,8 +823,8 @@ async function main() {
 
     // 1. เข้าเมือง เห็นกัน ภารกิจ 0/1
     const STEP1 = NEW_PLAYER
-      ? "เข้าเมือง 2 คนด้วยการเดินผ่านประตู (ไม่มี 4310) เห็นกัน ภารกิจ 0/1 ไม่มีช่องลัดโจมตี"
-      : "เข้าเมือง 2 คน (ไม่มี ?map= เซิร์ฟเวอร์พาไป 4310) เห็นกัน ภารกิจ 0/1 ไม่มีช่องลัดโจมตี";
+      ? "เข้าเมือง 2 คนด้วยการเดินผ่านประตู (ไม่มี 4310) เห็นกัน ภารกิจ 0/1 ช่องโจมตีใช้ไม่ได้"
+      : "เข้าเมือง 2 คน (ไม่มี ?map= เซิร์ฟเวอร์พาไป 4310) เห็นกัน ภารกิจ 0/1 ช่องโจมตีใช้ไม่ได้";
     try {
       const both = async () => {
         const [va, vb] = [await a.view(), await b.view()];
@@ -587,7 +851,7 @@ async function main() {
         1,
         STEP1,
         qa.progress === 0 && qa.goal === 1 && !qa.completed && qb.progress === 0 && npcs.length === npcsOnMap("town-01").length && npcs.length >= 4 && npcs.every((n) => n.drawn) && (ART === "0" || artA?.actors === 45) && viaRedirect(ra) && viaRedirect(rb) && !hudA.hotbar && hudA.help.includes("คุยกับ NPC") && !hudA.help.includes("ตี"),
-        `การพาไปห้องอื่น ก ${JSON.stringify(ra)} · ข ${JSON.stringify(rb)} · ช่องลัดโจมตีแสดง ${hudA.hotbar} · คำแนะนำ "${hudA.help}" · ก อยู่ที่ ${JSON.stringify(round(me(va)))} (จุดเกิดผัง ${JSON.stringify({ x: TOWN_01.spawn.x, y: TOWN_01.spawn.y })}) · ก ${qa.title} ${qa.progress}/${qa.goal} · ข ${qb.progress}/${qb.goal} · NPC ${npcs.map((n) => n.id).join(", ")} · คนประกอบฉาก ${artA?.actors ?? "-"}/45`,
+        `การพาไปห้องอื่น ก ${JSON.stringify(ra)} · ข ${JSON.stringify(rb)} · ช่องโจมตีใช้ได้ ${hudA.hotbar} · คำแนะนำ "${hudA.help}" · ก อยู่ที่ ${JSON.stringify(round(me(va)))} (จุดเกิดผัง ${JSON.stringify({ x: TOWN_01.spawn.x, y: TOWN_01.spawn.y })}) · ก ${qa.title} ${qa.progress}/${qa.goal} · ข ${qb.progress}/${qb.goal} · NPC ${npcs.map((n) => n.id).join(", ")} · คนประกอบฉาก ${artA?.actors ?? "-"}/45`,
       );
     } catch (err) {
       await a.shot("01-enter-fail");
@@ -599,6 +863,12 @@ async function main() {
       record(1, STEP1, false, `${err.message} · ก ${await brief(a)} · ข ${await brief(b)}`);
       throw err;
     }
+
+    // 1h, 1l, 1b, 1s (r8): HUD V34 ครบและไม่ทับกัน · ปุ่มที่ยังไม่มีระบบไม่ส่งอะไร · กระเป๋า · ตั้งค่าขนาด HUD
+    await stepHudLayout(a);
+    await stepLocked(a);
+    await stepBag(a);
+    await stepSettings(a);
 
     // 2. คุยกับเจ้าหน้าที่กิลด์
     const portrait = {};
@@ -882,6 +1152,9 @@ async function main() {
       record("6b", "แผนที่ใหญ่ในเมือง (M เปิด Esc ปิด)", false, err.message);
     }
 
+    // 8s (r8): ขายของที่ร้านรับซื้อ (ข้ามถ้าสาขานี้ยังไม่มีร้าน)
+    await stepSell(a);
+
     // 7. ย้ายแมพไปกลับหลายรอบผ่านประตูเมือง ↔ ประตูทุ่ง
     const tCount = async (p) => (await p.town("transferLog"))?.length ?? 0;
     const inMapOf = (p, mapId) => async () => {
@@ -959,7 +1232,7 @@ async function main() {
             name,
             out.got && back.got && offOut < 60 && offBack < 60 && seeOk && quests?.progress === 1 && shown1 >= 400 && shown2 >= 400 && !screen2?.shown && badges &&
               npcsInMeadow?.length === 0 && hudMeadow.hotbar && hudMeadow.help.includes("ตี") && !hudTown.hotbar && hudTown.help.includes("คุยกับ NPC"),
-            `ถึงทุ่งที่ ${JSON.stringify(out.at)} ห่างจุดมาถึง ${JSON.stringify(MEADOW_GATE.arrive)} ${offOut.toFixed(0)} px (ตั๋วถึงใน ${out.ms} ms ปุ่มค้างถูกกัน ${out.heldBlocked}) · กลับเมืองที่ ${JSON.stringify(back.at)} ห่าง ${JSON.stringify(TOWN_GATE.arrive)} ${offBack.toFixed(0)} px (${back.ms} ms ปุ่มค้างถูกกัน ${back.heldBlocked}) · ข ${bInMeadow ? `(ทุ่ง) เห็น ก ปรากฏที่ ${JSON.stringify(round(seenOut))} แล้วหาย ${seenBack}` : `(เมือง) เห็น ก หาย ${seenOut} แล้วปรากฏที่ ${JSON.stringify(round(seenBack))}`} · จอเปลี่ยนแมพ ${shown1}/${shown2} ms ปิดแล้ว ${!screen2?.shown} · ช่องลัดโจมตี ทุ่ง ${hudMeadow.hotbar} เมือง ${hudTown.hotbar} · NPC ในทุ่ง ${npcsInMeadow?.length} · ภารกิจ ${quests?.progress}/${quests?.goal}${out.shot ? " · ภาพจอเปลี่ยนแมพเก็บได้" : ""} · ป้ายแมพบนการ์ด ${String(screen1?.badge).split("/").pop()} / ${String(screen2?.badge).split("/").pop()}`,
+            `ถึงทุ่งที่ ${JSON.stringify(out.at)} ห่างจุดมาถึง ${JSON.stringify(MEADOW_GATE.arrive)} ${offOut.toFixed(0)} px (ตั๋วถึงใน ${out.ms} ms ปุ่มค้างถูกกัน ${out.heldBlocked}) · กลับเมืองที่ ${JSON.stringify(back.at)} ห่าง ${JSON.stringify(TOWN_GATE.arrive)} ${offBack.toFixed(0)} px (${back.ms} ms ปุ่มค้างถูกกัน ${back.heldBlocked}) · ข ${bInMeadow ? `(ทุ่ง) เห็น ก ปรากฏที่ ${JSON.stringify(round(seenOut))} แล้วหาย ${seenBack}` : `(เมือง) เห็น ก หาย ${seenOut} แล้วปรากฏที่ ${JSON.stringify(round(seenBack))}`} · จอเปลี่ยนแมพ ${shown1}/${shown2} ms ปิดแล้ว ${!screen2?.shown} · ช่องโจมตีใช้ได้ ทุ่ง ${hudMeadow.hotbar} เมือง ${hudTown.hotbar} · NPC ในทุ่ง ${npcsInMeadow?.length} · ภารกิจ ${quests?.progress}/${quests?.goal}${out.shot ? " · ภาพจอเปลี่ยนแมพเก็บได้" : ""} · ป้ายแมพบนการ์ด ${String(screen1?.badge).split("/").pop()} / ${String(screen2?.badge).split("/").pop()}`,
           );
         } catch (err) {
           await a.shot(`07-r${i}-fail`);
@@ -1193,10 +1466,11 @@ async function main() {
       `ผ่าน ${passed}/${results.length}`,
       "",
       ...results.map((r) => `- ${r.pass ? "ผ่าน" : "**ไม่ผ่าน**"} · ${r.no}. ${r.name} · ${r.detail}`),
+      ...(skipped.length ? ["", `ข้าม ${skipped.length} ข้อ (รันไม่ได้บนสาขานี้ ไม่นับว่าผ่าน)`, "", ...skipped.map((r) => `- ข้าม · ${r.no}. ${r.name} · ${r.why}`)] : []),
     ].join("\n");
     fs.writeFileSync(path.join(OUT, "results.md"), md);
-    fs.writeFileSync(path.join(OUT, "results.json"), JSON.stringify({ size: `${W}x${H}`, art: ART, collide: COLLIDE, newPlayer: NEW_PLAYER, results }, null, 2));
-    log(`สรุป ผ่าน ${passed}/${results.length} · ${OUT}`);
+    fs.writeFileSync(path.join(OUT, "results.json"), JSON.stringify({ size: `${W}x${H}`, art: ART, collide: COLLIDE, newPlayer: NEW_PLAYER, results, skipped }, null, 2));
+    log(`สรุป ผ่าน ${passed}/${results.length}${skipped.length ? ` · ข้าม ${skipped.length}` : ""} · ${OUT}`);
     for (const br of browsers) {
       try {
         br.page.ws.send(JSON.stringify({ id: 999_999, method: "Browser.close" }));

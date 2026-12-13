@@ -232,6 +232,28 @@ export interface QuestLine {
   completed: boolean;
 }
 
+/** (ลูกทีม ค เพิ่ม r8) ชนิดบรรทัดแชทระบบ: ระบบ (เข้าแมพ ภารกิจ) · ได้รับ (เก็บของ) · ต่อสู้ (EXP) · ขาย */
+export type ChatKind = "system" | "loot" | "combat" | "trade";
+
+export interface ChatLine {
+  kind: ChatKind;
+  text: string;
+}
+
+/** (ลูกทีม ค เพิ่ม r8) ปุ่มเมนูที่ฉากรับไปทำ */
+export type HudMenuId = "quest" | "map";
+
+/** (ลูกทีม ค เพิ่ม r8) ร้านรับซื้อที่เปิดอยู่ */
+export interface ShopView {
+  npcId: string;
+  /** ชื่อร้าน/ชื่อ NPC */
+  title: string;
+  /** ราคาต่อชิ้นที่เซิร์ฟเวอร์บอก (ว่าง = ร้านไม่ได้บอกราคา ขายไม่ได้) */
+  offers: { itemTypeId: string; price: number }[];
+  /** มีคำขอขายรอคำตอบอยู่ */
+  pending: boolean;
+}
+
 export interface HudView {
   setConnection(status: LinkStatus, text: string, hint?: string): void;
   setPlayerStats(stats: PlayerStats): void;
@@ -254,6 +276,25 @@ export interface HudView {
   setCombatAvailable?(available: boolean): void;
   /** (ลูกทีม ค เพิ่ม 13 ธ.ค. v71) แตะตัวติดตามภารกิจ = เปิดรายการภารกิจแบบอ่านอย่างเดียว (ฉากเปิดแผง ไม่ส่งคำขอ) */
   onTrackerOpen?(handler: () => void): void;
+  /**
+   * (r8 13 ธ.ค. หัวหน้ากำหนดชื่อ) Dash บนช่องลัดช่องแรก: เวลาพร้อมใช้และคูลดาวน์รวม เป็นมิลลิวินาทีของ performance.now() ในเครื่อง
+   * null = ยังไม่มีข้อมูล Dash (ช่องแสดงพร้อมใช้ไม่มีเงา) · ลูกทีม ง เป็นผู้เรียก
+   */
+  setDash?(s: { readyAtMs: number; cooldownMs: number } | null): void;
+  /** (ลูกทีม ค เพิ่ม r8) บรรทัดข้อความระบบในกล่องแชท ฉากเรียกครั้งเดียวต่อเหตุการณ์ที่เซิร์ฟเวอร์ยืนยัน */
+  addChat?(line: ChatLine): void;
+  /** (ลูกทีม ค เพิ่ม r8) ปุ่มเมนูที่ฉากต้องทำเอง: ภารกิจ = เปิดรายการภารกิจ · แผนที่ = เปิดแผนที่ใหญ่ (กระเป๋าและตั้งค่า HUD เปิดเอง) */
+  onMenu?(handler: (id: HudMenuId) => void): void;
+  /**
+   * (ลูกทีม ค เพิ่ม r8) หน้าร้านรับซื้อ เปิดหลังเซิร์ฟเวอร์ตอบ InteractionEvent kind "shop"
+   * แถวสร้างจากราคาที่ร้านบอกกับของในกระเป๋า (setBag) · กดขาย = onSell (ฉากส่งคำขอ C2S.sell เอง) · HUD ไม่ส่งอะไรเอง
+   */
+  openShop?(view: ShopView, onSell: (itemTypeId: string, qty: number) => void): void;
+  /** (ลูกทีม ค เพิ่ม r8) อัปเดตร้านที่เปิดอยู่ เช่นมีคำขอขายค้าง (ปุ่มขายกดไม่ได้) */
+  updateShop?(view: ShopView): void;
+  closeShop?(): void;
+  /** (ลูกทีม ค เพิ่ม r8) มีหน้าต่างของ HUD เปิดอยู่ (กระเป๋า ร้าน ตั้งค่า) ฉากใช้ตัดสินว่า Esc ปิดอะไร */
+  windowOpen?(): boolean;
   /** ปิดและลบของบนจอเมื่อฉากปิด */
   destroy?(): void;
 }

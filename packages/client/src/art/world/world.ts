@@ -55,6 +55,14 @@ import { drawTownTag } from "../town/town-tags.ts";
 import { shownMarkers } from "../../logic/town-markers.ts";
 import { stackPlates, type Plate } from "../../logic/nameplates.ts";
 
+/**
+ * ขนาดภาพของตกบนพื้นเทียบกับภาพเดิมของ Codex (r8 13 ธ.ค.: เจ้าของให้เล็กลงราว 60%)
+ * ใช้กับเงา วงแสง ไอคอน ระยะเด้ง และภาพลอยเข้าตัว · ระยะเก็บของไม่เกี่ยว (กติกาเซิร์ฟเวอร์)
+ */
+export const DROP_ART_SCALE = 0.4;
+/** ป้ายชื่อของตก (หน่วยเดโม): 13 = ราว 16 พิกเซลบนจอ เดิม 15 · ห่างใต้จุดของ 18 หน่วย (เดิม 31) */
+const DROP_LABEL = { size: 13, below: 18 } as const;
+
 /** มุมนอนของท่าล้มชั่วคราว (เรเดียน) เกือบราบพื้น */
 const LIE_ANGLE = Math.PI * 0.46;
 /** ช่วงล้มของท่าชั่วคราว ตรงกับที่ขอ Codex ราว 0.6 วินาที */
@@ -845,9 +853,10 @@ export class ArtWorld implements WorldRenderer {
       const u = Math.min(1, (now - d.bornAt) / 0.58);
       ctx.save();
       ctx.globalAlpha = d.claim === "other" ? 0.5 : 1;
-      glow(x, y, 30, 9, "#213331", 0.81);
-      glow(x, y - 9, 32, 23, "#ffffed", 0.68 * u);
-      ellipse(ctx, x, y, 18, 8, d.inRange ? "#ebfeff" : "#90edfbbb", 1.6);
+      const k = DROP_ART_SCALE;
+      glow(x, y, 30 * k, 9 * k, "#213331", 0.81);
+      glow(x, y - 9 * k, 32 * k, 23 * k, "#ffffed", 0.68 * u);
+      ellipse(ctx, x, y, 18 * k, 8 * k, d.inRange ? "#ebfeff" : "#90edfbbb", 1.2);
       ctx.restore();
     }
   }
@@ -861,7 +870,8 @@ export class ArtWorld implements WorldRenderer {
       const bounce = 4 * u * (1 - u) * 60 + Math.abs(Math.sin(settle * 15)) * 11 * Math.exp(-settle * 7);
       ctx.save();
       ctx.globalAlpha = d.claim === "other" ? 0.5 : 1;
-      this.drawItemIcon(ctx, d.itemTypeId, toDemo(d.wx), toDemo(d.wy) - 20 - bounce, 0.8 + 0.2 * u);
+      const k = DROP_ART_SCALE;
+      this.drawItemIcon(ctx, d.itemTypeId, toDemo(d.wx), toDemo(d.wy) - (20 + bounce) * k, (0.8 + 0.2 * u) * k);
       ctx.restore();
     }
   }
@@ -873,7 +883,7 @@ export class ArtWorld implements WorldRenderer {
       const x = toDemo(d.wx);
       const y = toDemo(d.wy);
       const name = itemLabel(d.itemTypeId, d.qty);
-      label(d.inRange ? `F · ${name}` : name, x, y + 31, d.inRange ? "#caf9ff" : "#fffaf0", 15);
+      label(d.inRange ? `F · ${name}` : name, x, y + DROP_LABEL.below, d.inRange ? "#caf9ff" : "#fffaf0", DROP_LABEL.size);
     }
   }
 
@@ -899,7 +909,8 @@ export class ArtWorld implements WorldRenderer {
       const tx = p ? p.x : f.x;
       const ty = (p ? p.y : f.y) - 46;
       const v = Math.min(1, (now - f.time) / 0.32);
-      const fly = (q: number): [number, number] => [f.x + (tx - f.x) * q, f.y - 20 + (ty - f.y + 20) * q - 44 * Math.sin(Math.PI * q)];
+      const k = DROP_ART_SCALE;
+      const fly = (q: number): [number, number] => [f.x + (tx - f.x) * q, f.y - 20 * k + (ty - f.y + 20 * k) * q - 44 * k * Math.sin(Math.PI * q)];
       const coin = f.itemTypeId === ITEM.coin;
       if (v < 1) {
         for (let j = 0; j < 12; j++) {
@@ -907,8 +918,8 @@ export class ArtWorld implements WorldRenderer {
           glow(...fly(q), 12 - j * 0.7, 9 - j * 0.6, coin ? "#ffdd67" : "#b3ffef", 0.75 - j * 0.06);
         }
         const [cx, cy] = fly(v);
-        glow(cx, cy, 25, 25, coin ? "#ffdc61" : "#efffff", 0.61);
-        this.drawItemIcon(ctx, f.itemTypeId, cx, cy, 1 - 0.72 * v);
+        glow(cx, cy, 25 * k, 25 * k, coin ? "#ffdc61" : "#efffff", 0.61);
+        this.drawItemIcon(ctx, f.itemTypeId, cx, cy, (1 - 0.72 * v) * k);
       } else {
         const g = Math.min(1, (now - f.time - 0.32) / 0.42);
         for (let j = 0; j < 10; j++) {

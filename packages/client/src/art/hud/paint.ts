@@ -19,11 +19,26 @@ const ICON_YS = [4, 259, 515, 756, 1006, 1253] as const;
 /** หมายเลขไอคอนใน icons.png ที่ HUD ใช้ (นับซ้ายไปขวา บนลงล่าง เริ่ม 0) */
 export const ICON = {
   bag: 0,
+  crossedSwords: 1,
   /** ม้วนกระดาษ ใช้กับตัวติดตามภารกิจ */
   scroll: 2,
-  crossedSwords: 1,
+  map: 3,
+  party: 4,
+  guild: 5,
+  mail: 6,
+  market: 7,
+  settings: 8,
   coin: 9,
+  gift: 10,
+  calendar: 11,
+  trophy: 12,
+  huntBook: 13,
+  chest: 14,
+  /** รองเท้ามีปีก (V34 ช่อง Q = Dash) */
+  boot: 17,
   flameSword: 20,
+  /** ลูกศรวน ปุ่ม AUTO */
+  auto: 23,
 } as const;
 
 type Fill = string | CanvasGradient;
