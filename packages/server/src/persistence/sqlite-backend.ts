@@ -14,10 +14,23 @@ import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { DatabaseSync, type SQLInputValue, type StatementSync } from "node:sqlite";
-import type { ItemStack, PickupResult, PlayerProgress, QuestRecord } from "@upclass/shared";
+import type { BoughtBackLine, BuybackEntry, ItemStack, PickupResult, PlayerProgress, QuestRecord, SoldLine } from "@upclass/shared";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { migrate } from "./schema.ts";
-import type { BagRules, PickupCommit, SaleCommit, SaleRecord, SaveBackend } from "./types.ts";
+import type {
+  BagRules,
+  BuybackCommit,
+  BuybackFail,
+  BuybackRecord,
+  BuybackWindow,
+  CartCommit,
+  CartFail,
+  CartSaleRecord,
+  PickupCommit,
+  SaleCommit,
+  SaleRecord,
+  SaveBackend,
+} from "./types.ts";
 
 /**
  * (รอบ 8) เงินอยู่ในกระเป๋าเงิน (players.coins) ไม่ใช่กองในกระเป๋าของ จึงไม่กินช่อง
@@ -184,29 +197,155 @@ class SqliteSaveBackend implements SaveBackend {
     assertInt(qty, "qty", 1);
     assertInt(unitPrice, "unitPrice", 0);
     if (itemTypeId === ITEM.coin) throw new Error("ขายเหรียญไม่ได้");
+    if (input.buyback) assertWindow(input.buyback);
     return this.#transaction("commitSale", () => {
       const prior = this.#q.saleById.get(playerId, requestId);
       if (prior) return toSale(prior);
       if (!this.#q.playerById.get(playerId)) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
 
-      // กองเล็กก่อน (ขายแล้วช่องว่างเร็ว) · หักทีละกอง กองที่หมดลบทิ้ง (qty > 0 เสมอ)
-      const stacks = this.#q.stacksOfType.all(playerId, itemTypeId);
+      // กองเล็กก่อน (ขายแล้วช่องว่างเร็ว) · (รอบ 10) ข้ามกองที่ล็อก · หักทีละกอง กองที่หมดลบทิ้ง (qty > 0 เสมอ)
+      const stacks = this.#q.unlockedOfType.all(playerId, itemTypeId);
       const owned = stacks.reduce((sum, s) => sum + int(s, "qty"), 0);
       if (owned < qty) return "not-enough";
-      let left = qty;
-      for (const s of stacks) {
-        if (left === 0) break;
-        const have = int(s, "qty");
-        const take = Math.min(have, left);
-        if (take === have) this.#q.deleteStack.run(str(s, "stack_id"));
-        else this.#q.takeQty.run(take, str(s, "stack_id"));
-        left -= take;
-      }
       const coinsGained = qty * unitPrice;
       this.#addCoins(playerId, coinsGained);
-      this.#q.insertSale.run(playerId, requestId, npcId, itemTypeId, qty, coinsGained, Date.now());
+      this.#q.insertSale.run(playerId, requestId, npcId, itemTypeId, qty, coinsGained, Date.now(), "single");
+      let left = qty;
+      let lineNo = 0;
+      for (const s of stacks) {
+        if (left === 0) break;
+        const stackId = str(s, "stack_id");
+        const have = int(s, "qty");
+        const take = Math.min(have, left);
+        if (take === have) this.#q.deleteStack.run(stackId);
+        else this.#q.takeQty.run(take, stackId);
+        this.#q.insertSellLine.run(playerId, requestId, lineNo++, stackId, itemTypeId, take, unitPrice);
+        left -= take;
+      }
+      if (input.buyback) this.#addBuyback(playerId, requestId, [{ itemTypeId, qty, price: unitPrice }], input.buyback);
       return { requestId, npcId, itemTypeId, qty, coinsGained };
     });
+  }
+
+  // ---------- ร้าน D2: ล็อก ตะกร้าขาย ซื้อคืน (ฐานข้อมูลรุ่น 4) ----------
+
+  async setLocked(playerId: string, stackId: string, locked: boolean): Promise<"ok" | "not-found"> {
+    assertText(playerId, "playerId");
+    assertText(stackId, "stackId");
+    if (typeof locked !== "boolean") throw new TypeError("locked ต้องเป็น true หรือ false");
+    return this.#transaction("setLocked", () => {
+      // SQLite นับแถวที่ตรงเงื่อนไขแม้ค่าเดิมเท่ากัน: ตั้งซ้ำค่าเดิม = "ok"
+      const saved = this.#q.setLocked.run(locked ? 1 : 0, stackId, playerId);
+      return Number(saved.changes) === 1 ? "ok" : "not-found";
+    });
+  }
+
+  async findCartSale(playerId: string, requestId: string): Promise<CartSaleRecord | undefined> {
+    this.#assertOpen();
+    const row = this.#q.saleById.get(playerId, requestId);
+    return row ? this.#cartRecord(playerId, row) : undefined;
+  }
+
+  async commitSellCart(input: CartCommit): Promise<CartSaleRecord | CartFail> {
+    const { requestId, playerId, npcId, lines, priceOf, buyback } = input;
+    assertText(requestId, "requestId");
+    assertText(playerId, "playerId");
+    assertText(npcId, "npcId");
+    assertLines(lines, "stackId");
+    assertWindow(buyback);
+    return this.#transaction("commitSellCart", () => {
+      const prior = this.#q.saleById.get(playerId, requestId);
+      if (prior) return this.#cartRecord(playerId, prior);
+      if (!this.#q.playerById.get(playerId)) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
+
+      // ตรวจทุกบรรทัดก่อนเขียนอะไร (ไม่ผ่านบรรทัดเดียว = ไม่ขายเลย ไม่มีอะไรเปลี่ยน)
+      const sold: (SoldLine & { have: number })[] = [];
+      for (const line of lines) {
+        const fail = (reason: CartFail["reason"]): CartFail => ({ reason, stackId: line.stackId });
+        const row = this.#q.stackOfPlayer.get(line.stackId, playerId);
+        if (!row) return fail("stack-not-found");
+        if (int(row, "locked") === 1) return fail("locked");
+        const itemTypeId = str(row, "item_type_id");
+        const price = itemTypeId === ITEM.coin ? undefined : priceOf(itemTypeId);
+        if (price === undefined) return fail("not-sellable");
+        assertInt(price, "price", 0);
+        const have = int(row, "qty");
+        if (line.qty > have) return fail("not-enough");
+        sold.push({ stackId: line.stackId, itemTypeId, qty: line.qty, price, have });
+      }
+      const coinsGained = sold.reduce((sum, l) => sum + l.qty * l.price, 0);
+      const totalQty = sold.reduce((sum, l) => sum + l.qty, 0);
+      this.#addCoins(playerId, coinsGained);
+      this.#q.insertSale.run(playerId, requestId, npcId, sold[0]!.itemTypeId, totalQty, coinsGained, Date.now(), "cart");
+      sold.forEach((l, lineNo) => {
+        if (l.qty === l.have) this.#q.deleteStack.run(l.stackId);
+        else this.#q.takeQty.run(l.qty, l.stackId);
+        this.#q.insertSellLine.run(playerId, requestId, lineNo, l.stackId, l.itemTypeId, l.qty, l.price);
+      });
+      const soldLines = sold.map(({ stackId, itemTypeId, qty, price }) => ({ stackId, itemTypeId, qty, price }));
+      this.#addBuyback(playerId, requestId, soldLines, buyback);
+      return { requestId, npcId, sold: soldLines, coinsGained };
+    });
+  }
+
+  async findBuyback(playerId: string, requestId: string): Promise<BuybackRecord | undefined> {
+    this.#assertOpen();
+    const row = this.#q.buybackById.get(playerId, requestId);
+    return row ? (JSON.parse(str(row, "result_json")) as BuybackRecord) : undefined;
+  }
+
+  async commitBuyback(input: BuybackCommit): Promise<BuybackRecord | BuybackFail> {
+    const { requestId, playerId, npcId, lines, now, bagRules } = input;
+    assertText(requestId, "requestId");
+    assertText(playerId, "playerId");
+    assertText(npcId, "npcId");
+    assertLines(lines, "entryId");
+    assertInt(now, "now", 0);
+    try {
+      return this.#transaction("commitBuyback", (): BuybackRecord | BuybackFail => {
+        const prior = this.#q.buybackById.get(playerId, requestId);
+        if (prior) return JSON.parse(str(prior, "result_json")) as BuybackRecord;
+        if (!this.#q.playerById.get(playerId)) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
+
+        // ตรวจทุกบรรทัดและเงินก่อนเขียน · กระเป๋าเต็มรู้ตอนใส่จริง: โยน Abort แล้วรายการย้อนกลับทั้งหมด
+        const bought: (BoughtBackLine & { left: number })[] = [];
+        for (const line of lines) {
+          const row = this.#q.liveEntryOf.get(line.entryId, playerId, now);
+          if (!row) return { reason: "entry-not-found", entryId: line.entryId };
+          const left = int(row, "qty") - line.qty;
+          if (left < 0) return { reason: "not-enough-qty", entryId: line.entryId };
+          bought.push({ entryId: line.entryId, itemTypeId: str(row, "item_type_id"), qty: line.qty, price: int(row, "price"), left });
+        }
+        const coinsSpent = bought.reduce((sum, l) => sum + l.qty * l.price, 0);
+        if (!Number.isSafeInteger(coinsSpent) || this.#coinsOf(playerId) < coinsSpent) return { reason: "not-enough-coins" };
+        for (const l of bought) {
+          if (l.left === 0) this.#q.deleteEntry.run(l.entryId);
+          else this.#q.takeEntryQty.run(l.qty, l.entryId);
+          if (!this.#addManyToBag(playerId, l.itemTypeId, l.qty, bagRules(l.itemTypeId))) {
+            throw new Abort<BuybackFail>({ reason: "bag-full", entryId: l.entryId });
+          }
+        }
+        if (coinsSpent > 0) this.#q.spendCoins.run(coinsSpent, Date.now(), playerId);
+        const record: BuybackRecord = {
+          requestId,
+          npcId,
+          bought: bought.map(({ entryId, itemTypeId, qty, price }) => ({ entryId, itemTypeId, qty, price })),
+          coinsSpent,
+        };
+        this.#q.insertBuybackRequest.run(playerId, requestId, npcId, coinsSpent, JSON.stringify(record), Date.now());
+        return record;
+      });
+    } catch (err) {
+      if (err instanceof Abort) return err.value as BuybackFail;
+      throw err;
+    }
+  }
+
+  async listBuyback(playerId: string, now: number, maxEntries: number): Promise<BuybackEntry[]> {
+    this.#assertOpen();
+    assertInt(now, "now", 0);
+    assertInt(maxEntries, "maxEntries", 0);
+    return this.#q.liveEntriesOf.all(playerId, now, maxEntries).map(toEntry);
   }
 
   // ---------- แมพล่าสุดและภารกิจ (ฐานข้อมูลรุ่น 2) ----------
@@ -291,6 +430,36 @@ class SqliteSaveBackend implements SaveBackend {
     return { stackId, itemTypeId, qty };
   }
 
+  /** (รอบ 10) ใส่ของทีละไม่เกินเพดานกอง คืน false เมื่อกระเป๋าเต็ม (ต้องอยู่ในรายการ ผู้เรียกย้อนกลับเอง) */
+  #addManyToBag(playerId: string, itemTypeId: string, qty: number, rules: BagRules): boolean {
+    assertInt(rules.maxStackQty, "maxStackQty", 1);
+    for (let left = qty; left > 0; ) {
+      const n = Math.min(left, rules.maxStackQty);
+      if (!this.#addToBag(playerId, itemTypeId, n, rules)) return false;
+      left -= n;
+    }
+    return true;
+  }
+
+  /** (รอบ 10) เพิ่มรายการซื้อคืน 1 รายการต่อบรรทัด แล้วตัดรายการที่หมดอายุและที่เกิน maxEntries ล่าสุด (ต้องอยู่ในรายการ) */
+  #addBuyback(playerId: string, requestId: string, lines: { itemTypeId: string; qty: number; price: number }[], w: BuybackWindow) {
+    const expiresAt = w.now + w.windowMs;
+    for (const l of lines) this.#q.insertEntry.run(randomUUID(), playerId, requestId, l.itemTypeId, l.qty, l.price, w.now, expiresAt);
+    this.#q.pruneEntries.run(playerId, w.now, playerId, w.now, w.maxEntries);
+  }
+
+  /** ผลขายที่บันทึกแล้วในรูปตะกร้า · คำขอรุ่น 3 (ไม่มีบรรทัด) = 1 บรรทัดไม่รู้กอง (stackId "") */
+  #cartRecord(playerId: string, row: Row): CartSaleRecord {
+    const requestId = str(row, "request_id");
+    const lines = this.#q.sellLinesOf.all(playerId, requestId).map(
+      (l): SoldLine => ({ stackId: str(l, "stack_id"), itemTypeId: str(l, "item_type_id"), qty: int(l, "qty"), price: int(l, "price") }),
+    );
+    const qty = int(row, "qty");
+    const coinsGained = int(row, "coins_gained");
+    const sold = lines.length > 0 ? lines : [{ stackId: "", itemTypeId: str(row, "item_type_id"), qty, price: coinsGained / qty }];
+    return { requestId, npcId: str(row, "npc_id"), sold, coinsGained };
+  }
+
   /** ทำทั้งก้อนหรือไม่ทำเลย fn ต้องเป็นงาน synchronous ห้ามมี await ข้างใน · operation = ชื่อรายการ (ใช้กับ onDiskFlush) */
   #transaction<T>(operation: string, fn: () => T): T {
     this.#assertOpen();
@@ -348,11 +517,24 @@ interface Statements {
   lastMapOf: Query;
   coinsOf: Query;
   addCoins: StatementSync;
-  stacksOfType: Query;
+  unlockedOfType: Query;
   takeQty: StatementSync;
   deleteStack: StatementSync;
   saleById: Query;
   insertSale: StatementSync;
+  setLocked: StatementSync;
+  stackOfPlayer: Query;
+  insertSellLine: StatementSync;
+  sellLinesOf: Query;
+  insertEntry: StatementSync;
+  pruneEntries: StatementSync;
+  liveEntryOf: Query;
+  liveEntriesOf: Query;
+  takeEntryQty: StatementSync;
+  deleteEntry: StatementSync;
+  spendCoins: StatementSync;
+  buybackById: Query;
+  insertBuybackRequest: StatementSync;
   questsOf: Query;
   questOf: Query;
   startQuest: StatementSync;
@@ -378,9 +560,10 @@ function prepareStatements(db: DatabaseSync): Statements {
       "INSERT INTO applied_rewards (player_id, reward_id, exp_gained, applied_at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING",
     ),
     updateProgress: db.prepare("UPDATE players SET level = ?, exp = ?, updated_at = ? WHERE player_id = ?"),
-    stacksOf: q("SELECT stack_id, item_type_id, qty FROM item_stacks WHERE player_id = ? ORDER BY rowid"),
+    stacksOf: q("SELECT stack_id, item_type_id, qty, locked FROM item_stacks WHERE player_id = ? ORDER BY rowid"),
+    // (รอบ 10) ของใหม่ไม่รวมเข้ากองที่ล็อก (ล็อก = จำนวนในกองนั้นคงที่) เปิดกองใหม่แทน
     mergeTarget: q(
-      "SELECT stack_id, qty FROM item_stacks WHERE player_id = ? AND item_type_id = ? AND qty <= ? ORDER BY rowid DESC LIMIT 1",
+      "SELECT stack_id, qty FROM item_stacks WHERE player_id = ? AND item_type_id = ? AND qty <= ? AND locked = 0 ORDER BY rowid DESC LIMIT 1",
     ),
     addQty: db.prepare("UPDATE item_stacks SET qty = qty + ? WHERE stack_id = ?"),
     countStacks: q("SELECT COUNT(*) AS n FROM item_stacks WHERE player_id = ?"),
@@ -397,8 +580,8 @@ function prepareStatements(db: DatabaseSync): Statements {
     lastMapOf: q("SELECT last_map_id FROM players WHERE player_id = ?"),
     coinsOf: q("SELECT coins FROM players WHERE player_id = ?"),
     addCoins: db.prepare("UPDATE players SET coins = coins + ?, updated_at = ? WHERE player_id = ?"),
-    stacksOfType: q(
-      "SELECT stack_id, qty FROM item_stacks WHERE player_id = ? AND item_type_id = ? ORDER BY qty ASC, rowid ASC",
+    unlockedOfType: q(
+      "SELECT stack_id, qty FROM item_stacks WHERE player_id = ? AND item_type_id = ? AND locked = 0 ORDER BY qty ASC, rowid ASC",
     ),
     takeQty: db.prepare("UPDATE item_stacks SET qty = qty - ? WHERE stack_id = ?"),
     deleteStack: db.prepare("DELETE FROM item_stacks WHERE stack_id = ?"),
@@ -406,7 +589,36 @@ function prepareStatements(db: DatabaseSync): Statements {
       "SELECT request_id, npc_id, item_type_id, qty, coins_gained FROM sell_requests WHERE player_id = ? AND request_id = ?",
     ),
     insertSale: db.prepare(
-      "INSERT INTO sell_requests (player_id, request_id, npc_id, item_type_id, qty, coins_gained, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO sell_requests (player_id, request_id, npc_id, item_type_id, qty, coins_gained, created_at, kind) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+    ),
+    setLocked: db.prepare("UPDATE item_stacks SET locked = ? WHERE stack_id = ? AND player_id = ?"),
+    stackOfPlayer: q("SELECT item_type_id, qty, locked FROM item_stacks WHERE stack_id = ? AND player_id = ?"),
+    insertSellLine: db.prepare(
+      "INSERT INTO sell_lines (player_id, request_id, line_no, stack_id, item_type_id, qty, price) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    ),
+    sellLinesOf: q(
+      "SELECT stack_id, item_type_id, qty, price FROM sell_lines WHERE player_id = ? AND request_id = ? ORDER BY line_no",
+    ),
+    insertEntry: db.prepare(
+      "INSERT INTO buyback_entries (entry_id, player_id, request_id, item_type_id, qty, price, sold_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+    ),
+    pruneEntries: db.prepare(
+      "DELETE FROM buyback_entries WHERE player_id = ? AND (expires_at <= ? OR entry_id NOT IN (" +
+        "SELECT entry_id FROM buyback_entries WHERE player_id = ? AND expires_at > ? ORDER BY sold_at DESC, rowid DESC LIMIT ?))",
+    ),
+    liveEntryOf: q(
+      "SELECT item_type_id, qty, price FROM buyback_entries WHERE entry_id = ? AND player_id = ? AND expires_at > ?",
+    ),
+    liveEntriesOf: q(
+      "SELECT entry_id, item_type_id, qty, price, sold_at, expires_at FROM buyback_entries" +
+        " WHERE player_id = ? AND expires_at > ? ORDER BY sold_at DESC, rowid DESC LIMIT ?",
+    ),
+    takeEntryQty: db.prepare("UPDATE buyback_entries SET qty = qty - ? WHERE entry_id = ?"),
+    deleteEntry: db.prepare("DELETE FROM buyback_entries WHERE entry_id = ?"),
+    spendCoins: db.prepare("UPDATE players SET coins = coins - ?, updated_at = ? WHERE player_id = ?"),
+    buybackById: q("SELECT result_json FROM buyback_requests WHERE player_id = ? AND request_id = ?"),
+    insertBuybackRequest: db.prepare(
+      "INSERT INTO buyback_requests (player_id, request_id, npc_id, coins_spent, result_json, created_at) VALUES (?, ?, ?, ?, ?, ?)",
     ),
     questsOf: q("SELECT quest_id, progress, goal FROM quest_progress WHERE player_id = ? ORDER BY rowid"),
     questOf: q("SELECT quest_id, progress, goal FROM quest_progress WHERE player_id = ? AND quest_id = ?"),
@@ -439,8 +651,47 @@ function toQuest(row: Row): QuestRecord {
   return { questId: str(row, "quest_id"), progress, goal, completed: progress >= goal };
 }
 
+/** (รอบ 10) ใส่ locked เฉพาะกองที่ล็อก (กองปกติหน้าตาเหมือนเดิม) */
 function toStack(row: Row): ItemStack {
-  return { stackId: str(row, "stack_id"), itemTypeId: str(row, "item_type_id"), qty: int(row, "qty") };
+  const stack: ItemStack = { stackId: str(row, "stack_id"), itemTypeId: str(row, "item_type_id"), qty: int(row, "qty") };
+  if (row["locked"] === 1) stack.locked = true;
+  return stack;
+}
+
+function toEntry(row: Row): BuybackEntry {
+  return {
+    entryId: str(row, "entry_id"),
+    itemTypeId: str(row, "item_type_id"),
+    qty: int(row, "qty"),
+    price: int(row, "price"),
+    soldAt: int(row, "sold_at"),
+    expiresAt: int(row, "expires_at"),
+  };
+}
+
+/** (รอบ 10) ยกเลิกรายการฐานข้อมูลพร้อมผล (โยนจากใน #transaction แล้วรับข้างนอก รายการย้อนกลับทั้งหมด) */
+class Abort<T> extends Error {
+  constructor(readonly value: T) {
+    super("ยกเลิกรายการ");
+  }
+}
+
+/** บรรทัดของตะกร้า: มีอย่างน้อย 1 บรรทัด รหัสเป็นข้อความไม่ว่างและไม่ซ้ำ จำนวนเต็มตั้งแต่ 1 (บริการร้านตรวจและตอบเหตุก่อนแล้ว) */
+function assertLines<K extends string>(lines: readonly ({ qty: number } & Record<K, string>)[], key: K): void {
+  if (!Array.isArray(lines) || lines.length === 0) throw new TypeError("ต้องมีอย่างน้อย 1 บรรทัด");
+  const seen = new Set<string>();
+  for (const line of lines) {
+    assertText(line[key], key);
+    assertInt(line.qty, "qty", 1);
+    if (seen.has(line[key])) throw new TypeError(`${key} ซ้ำในคำขอเดียว`);
+    seen.add(line[key]);
+  }
+}
+
+function assertWindow(w: BuybackWindow): void {
+  assertInt(w.now, "now", 0);
+  assertInt(w.maxEntries, "maxEntries", 0);
+  assertInt(w.windowMs, "windowMs", 0);
 }
 
 function walletLine(coins: number): ItemStack {

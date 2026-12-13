@@ -1,7 +1,7 @@
 // ช่องต่อระหว่างระบบของ (loot) กับฐานข้อมูล เจ้าของไฟล์: ลูกทีม ข
 // ตัวที่ใช้ตอนนี้คือ SQLite (sqlite-backend.ts) ราววง 4 เพิ่มตัว PostgreSQL ที่ทำตาม interface เดียวกัน
 // แล้วระบบของและห้องแมพไม่ต้องแก้
-import type { PickupResult, SaveStore, WorldStore } from "@upclass/shared";
+import type { BoughtBackLine, BuybackEntry, PickupResult, SaveStore, SoldLine, WorldStore } from "@upclass/shared";
 
 /** กติกากระเป๋าที่ต้องตรวจในรายการเดียวกับการเพิ่มของ */
 export interface BagRules {
@@ -44,6 +44,69 @@ export interface SaleCommit {
   itemTypeId: string;
   qty: number;
   unitPrice: number;
+  /** (รอบ 10) ใส่ = เพิ่มรายการซื้อคืนตามกติกานี้ ณ เวลา now · ไม่ใส่ = ไม่เพิ่ม */
+  buyback?: BuybackWindow;
+}
+
+/** (รอบ 10) กติกาซื้อคืนที่ฐานข้อมูลใช้ตอนเพิ่ม/ตัดรายการ (ค่ามาจาก BUYBACK_RULES ผ่านบริการร้าน) */
+export interface BuybackWindow {
+  /** เวลานาฬิกาเซิร์ฟเวอร์ตอนนี้ (ms) */
+  now: number;
+  /** เก็บกี่รายการล่าสุดต่อผู้เล่น */
+  maxEntries: number;
+  /** รายการอยู่ได้นานเท่าไรหลังขาย (ms) */
+  windowMs: number;
+}
+
+/** (รอบ 10) ขายทั้งตะกร้า · บรรทัดผ่านการตรวจรูปแล้ว (กองไม่ซ้ำ จำนวนเต็มตั้งแต่ 1 ไม่เกินเพดานบรรทัด) */
+export interface CartCommit {
+  requestId: string;
+  playerId: string;
+  npcId: string;
+  lines: { stackId: string; qty: number }[];
+  /** ราคาต่อชิ้นของชนิดนี้ ไม่รับซื้อ = undefined (ต้องเป็นงาน synchronous) */
+  priceOf: (itemTypeId: string) => number | undefined;
+  buyback: BuybackWindow;
+}
+
+/** (รอบ 10) ตะกร้าที่ขายสำเร็จแล้ว (บันทึกถาวร) */
+export interface CartSaleRecord {
+  requestId: string;
+  npcId: string;
+  sold: SoldLine[];
+  coinsGained: number;
+}
+
+/** (รอบ 10) เหตุที่ตะกร้าขายไม่ได้ที่ต้องดูของในฐานข้อมูล · stackId = บรรทัดแรกที่ติด */
+export interface CartFail {
+  reason: "stack-not-found" | "locked" | "not-sellable" | "not-enough";
+  stackId: string;
+}
+
+/** (รอบ 10) ซื้อคืน · บรรทัดผ่านการตรวจรูปแล้ว (รายการไม่ซ้ำ จำนวนเต็มตั้งแต่ 1 ไม่เกินเพดานบรรทัด) */
+export interface BuybackCommit {
+  requestId: string;
+  playerId: string;
+  npcId: string;
+  lines: { entryId: string; qty: number }[];
+  /** เวลานาฬิกาเซิร์ฟเวอร์ตอนนี้ (รายการที่ expiresAt <= now ถือว่าหายแล้ว) */
+  now: number;
+  /** กติกากระเป๋าของชนิดนี้ (ต้องเป็นงาน synchronous) */
+  bagRules: (itemTypeId: string) => BagRules;
+}
+
+/** (รอบ 10) การซื้อคืนที่สำเร็จแล้ว (บันทึกถาวร) */
+export interface BuybackRecord {
+  requestId: string;
+  npcId: string;
+  bought: BoughtBackLine[];
+  coinsSpent: number;
+}
+
+/** (รอบ 10) เหตุที่ซื้อคืนไม่ได้ที่ต้องดูฐานข้อมูล · entryId = บรรทัดแรกที่ติด (ไม่มีเมื่อเป็นเรื่องทั้งตะกร้า) */
+export interface BuybackFail {
+  reason: "entry-not-found" | "not-enough-qty" | "not-enough-coins" | "bag-full";
+  entryId?: string;
 }
 
 /** (รอบ 8) การขายที่สำเร็จแล้ว (บันทึกถาวร) */
@@ -66,5 +129,21 @@ export interface SaleLedger {
   commitSale(input: SaleCommit): Promise<SaleRecord | "not-enough">;
 }
 
-/** การบันทึกถาวรทั้งหมดของลูกทีม ข (รวมแมพล่าสุดและภารกิจตั้งแต่ฐานข้อมูลรุ่น 2 · กระเป๋าเงินและการขายรุ่น 3) */
-export interface SaveBackend extends SaveStore, PickupLedger, WorldStore, SaleLedger {}
+/**
+ * (รอบ 10) ส่วนของฐานข้อมูลที่ร้าน D2 ใช้ · ทุก commit ทำทั้งคำขอในรายการเดียว ไม่สำเร็จไม่เปลี่ยนอะไรและไม่บันทึก
+ * คำขอที่สำเร็จแล้ว (ผู้เล่น + requestId) ส่งซ้ำได้ผลเดิม · ผู้เล่นที่ไม่มีในฐานข้อมูล = error
+ */
+export interface ShopLedger extends SaleLedger {
+  /** ล็อก/ปลดล็อกกองของผู้เล่นนี้ · ไม่มีกองนี้ (หรือของคนอื่น) = "not-found" */
+  setLocked(playerId: string, stackId: string, locked: boolean): Promise<"ok" | "not-found">;
+  /** ผลขายที่สำเร็จแล้วของคำขอนี้ในรูปตะกร้า (คำขอ C2S.sell ก็ตอบได้) */
+  findCartSale(playerId: string, requestId: string): Promise<CartSaleRecord | undefined>;
+  commitSellCart(input: CartCommit): Promise<CartSaleRecord | CartFail>;
+  findBuyback(playerId: string, requestId: string): Promise<BuybackRecord | undefined>;
+  commitBuyback(input: BuybackCommit): Promise<BuybackRecord | BuybackFail>;
+  /** รายการที่ซื้อคืนได้ตอนนี้ (ยังไม่หมดอายุ) ใหม่สุดก่อน ไม่เกิน maxEntries */
+  listBuyback(playerId: string, now: number, maxEntries: number): Promise<BuybackEntry[]>;
+}
+
+/** การบันทึกถาวรทั้งหมดของลูกทีม ข (รวมแมพล่าสุดและภารกิจตั้งแต่ฐานข้อมูลรุ่น 2 · กระเป๋าเงินและการขายรุ่น 3 · ล็อกและซื้อคืนรุ่น 4) */
+export interface SaveBackend extends SaveStore, PickupLedger, WorldStore, ShopLedger {}

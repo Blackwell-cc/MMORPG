@@ -203,7 +203,8 @@ test("คุยกับร้าน: kind shop พร้อมราคา ไ�
     targetId: BUYER.id,
     kind: "shop",
     lines: [],
-    shop: { npcId: BUYER.id, offers: [{ itemTypeId: JELLY, price: PRICE }] },
+    // (รอบ 10) สินค้าว่าง (ยังไม่มีระบบซื้อ) · ยังไม่เคยขาย = ไม่มีรายการซื้อคืน
+    shop: { npcId: BUYER.id, offers: [{ itemTypeId: JELLY, price: PRICE }], stock: [], buyback: [] },
   });
   await sleep(40);
   assert.equal(p.quests.length, 1, "คุยกับร้านไม่เปลี่ยนภารกิจ");
@@ -226,9 +227,11 @@ test("ขายในระยะ: เงินตรงราคา×จำน�
   await give(p.playerId, COIN, 3);
   const invBefore = p.inventories.length;
   const r = (await sell(p, jelly("ok-1", 6))) as SellResult;
-  assert.deepEqual({ ...r, inventory: undefined }, {
-    requestId: "ok-1", ok: true, itemTypeId: JELLY, qty: 6, coinsGained: 12, inventory: undefined,
+  assert.deepEqual({ ...r, inventory: undefined, buyback: undefined }, {
+    requestId: "ok-1", ok: true, itemTypeId: JELLY, qty: 6, coinsGained: 12, inventory: undefined, buyback: undefined,
   });
+  // (รอบ 10) การขายแบบเดิมก็เข้ารายการซื้อคืน 1 รายการ ราคาเท่าที่ขาย
+  assert.deepEqual(r.buyback!.map(({ itemTypeId, qty, price }) => ({ itemTypeId, qty, price })), [{ itemTypeId: JELLY, qty: 6, price: PRICE }]);
   assert.deepEqual(r.inventory.stacks.filter((st) => st.itemTypeId === COIN), [{ stackId: WALLET_STACK_ID, itemTypeId: COIN, qty: 15 }]);
   assert.equal(qtyOf(r.inventory.stacks, JELLY), 4);
   await until(() => p.inventories.length === invBefore + 1, "ได้ inventory ใหม่");
@@ -244,7 +247,7 @@ test("ขายไม่ได้: too-far · not-shop · not-sellable (เห�
   await give(p.playerId, COIN, 4);
   const before = await bagOf(p.playerId);
   const fail = (requestId: string, reason: string, itemTypeId: string, qty: number) => ({
-    requestId, ok: false, reason, itemTypeId, qty, coinsGained: 0, inventory: { stacks: before },
+    requestId, ok: false, reason, itemTypeId, qty, coinsGained: 0, inventory: { stacks: before }, buyback: [],
   });
   assert.deepEqual(await sell(p, { ...jelly("unknown-npc", 1), npcId: "nobody" }), fail("unknown-npc", "not-shop", JELLY, 1));
   assert.deepEqual(await sell(p, { ...jelly("clerk", 1), npcId: "guild-clerk" }), fail("clerk", "not-shop", JELLY, 1));
