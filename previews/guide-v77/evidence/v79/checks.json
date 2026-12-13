@@ -1,0 +1,118 @@
+{
+  "mode": "Chrome, preview only. Mouse drag follows displayed arrow. Additional tap tests at simulated sizes.",
+  "zoom": "Normal motion, 75% and 150% with the wheel, 100% after pressing 0. No player movement.",
+  "guide": "Off by default. Click / tap inside quest tracker or press G. Single arrow, solid line on maps.",
+  "trip": [
+    {
+      "area": "meadow-01",
+      "start": [
+        3840,
+        2160
+      ],
+      "samples": [
+        [
+          3840,
+          2160
+        ],
+        [
+          4308,
+          2271
+        ],
+        [
+          4763,
+          2236
+        ],
+        [
+          5194,
+          2102
+        ],
+        [
+          5352,
+          1680
+        ],
+        [
+          5524,
+          1196
+        ],
+        [
+          6059,
+          1042
+        ],
+        [
+          6497,
+          764
+        ]
+      ],
+      "end": [
+        6497,
+        764
+      ],
+      "prompt": "city"
+    },
+    {
+      "area": "town-01",
+      "start": [
+        6060,
+        785
+      ],
+      "samples": [
+        [
+          6060,
+          785
+        ],
+        [
+          5603,
+          937
+        ],
+        [
+          5101,
+          1097
+        ],
+        [
+          4625,
+          1211
+        ],
+        [
+          4156,
+          1218
+        ]
+      ],
+      "end": [
+        4156,
+        1218
+      ],
+      "prompt": "guild-clerk"
+    }
+  ],
+  "screens": [
+    [
+      1920,
+      1080
+    ],
+    [
+      1366,
+      768
+    ],
+    [
+      1280,
+      720
+    ],
+    [
+      2560,
+      1080
+    ],
+    [
+      390,
+      844
+    ],
+    [
+      844,
+      390
+    ],
+    [
+      320,
+      700
+    ]
+  ],
+  "errors": []
+}

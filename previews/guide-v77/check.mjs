@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 const require = createRequire(new URL('../npc-motion-v71/package.json', import.meta.url));
 const { chromium } = require('playwright');
 const dir = fileURLToPath(new URL('.', import.meta.url));
-const evidence = dir + 'evidence/v78/';
+const evidence = dir + 'evidence/v79/';
 const server = start(0);
 await once(server, 'listening');
 const browser = await chromium.launch({ channel: 'chrome' });
@@ -45,7 +45,10 @@ try {
   await p.addInitScript(() => {
     const orig = CanvasRenderingContext2D.prototype.drawImage;
     CanvasRenderingContext2D.prototype.drawImage = function (img, ...args) {
-      if (this.canvas.id === 'world' && img.src?.includes('/ground/')) window.hint = null;
+      if (this.canvas.id === 'world' && img.src?.includes('/ground/')) {
+        window.hint = null;
+        window.drawnZoom = this.getTransform().a;
+      }
       if (this.canvas.id === 'world' && img.src?.endsWith('/guide/arrow.png')) {
         const m = this.getTransform();
         window.hint = { dx: -m.c, dy: -m.d, x: m.e, y: m.f };
@@ -69,6 +72,23 @@ try {
   await expectGuide(false);
   assert.equal(await button.locator('b').textContent(), 'นำทาง');
   await shot('glade-1366');
+  // Exercise the eased camera with normal motion before checking the reduced-motion journey.
+  await p.emulateMedia({ reducedMotion: 'no-preference' });
+  await p.mouse.move(640, 448);
+  for (const [dy, level] of [
+    [500, 75],
+    [-1500, 150],
+    [0, 100],
+  ]) {
+    if (dy) await p.mouse.wheel(0, dy);
+    else await key('0');
+    await p.waitForFunction((level) => Math.abs(window.drawnZoom - (0.805 * level) / 100) < 1e-6, level);
+    assert.equal(await p.locator('#zoomLevel').textContent(), level + '%');
+    assert.deepEqual(await pos(), [3840, 2160]);
+    await shot('zoom-' + level);
+  }
+  await p.locator('#zoomHint').waitFor({ state: 'hidden' });
+  await p.emulateMedia({ reducedMotion: 'reduce' });
   await button.locator('b').click();
   await expectGuide(true);
   assert.equal((await state()).mode, 'walk');
@@ -247,6 +267,7 @@ try {
       JSON.stringify(
         {
           mode: 'Chrome, preview only. Mouse drag follows displayed arrow. Additional tap tests at simulated sizes.',
+          zoom: 'Normal motion, 75% and 150% with the wheel, 100% after pressing 0. No player movement.',
           guide:
             'Off by default. Click / tap inside quest tracker or press G. Single arrow, solid line on maps.',
           trip,

@@ -176,3 +176,61 @@
     text-wrap: balance;
   }
 }
+
+/* The temporary zoom readout stays outside the world transform and never steals wheel events. */
+#zoomHint {
+  top: calc(var(--top) + 86px);
+  left: max(var(--pad), env(safe-area-inset-left));
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 13px;
+  border-radius: 14px 5px;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#zoomHint svg {
+  color: #f2cd86;
+}
+#zoomHint span {
+  margin-left: 2px;
+  border-left: 1px solid #e2c99866;
+  padding-left: 10px;
+  font-size: 13px;
+}
+#zoomHint kbd {
+  font-size: 12px;
+  margin-right: 2px;
+}
+body:not([data-mode='walk']) #zoomHint {
+  display: none;
+}
+@media (max-width: 1050px), (max-height: 660px) {
+  #zoomHint {
+    top: calc(var(--top) + 66px);
+  }
+}
+@media (max-width: 740px), (max-height: 540px) {
+  #zoomHint {
+    font-size: 14px;
+    padding: 4px 9px;
+  }
+  #zoomHint span {
+    display: none;
+  }
+}
+@media (max-height: 540px) {
+  #zoomHint {
+    left: auto;
+    right: max(var(--pad), env(safe-area-inset-right));
+    top: calc(var(--top) + 122px);
+  }
+}
+@media (max-width: 600px) and (max-height: 540px) {
+  #zoomHint {
+    top: auto;
+    bottom: calc(var(--bottom) + 68px);
+  }
+}
