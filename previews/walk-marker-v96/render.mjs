@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
+import { paintWalkMarker } from '../../art/proposals/walk-marker-v96/paint-walk-marker.mjs';
 import { samples } from './samples.mjs';
 import { root, asset, createCanvas, GlobalFonts, scenery, paintScene } from './scenery.mjs';
 
@@ -89,7 +90,7 @@ for (let i=0;i<3;i++) {
   text(bg,labels[i][1],mid,top+695,23,'#61462d',false);
   const scene = await scenery(s,winW,winH,0.805,(s.origin.x + m.x)*.5,m.y-41);
   scenes.push(scene);
-  const close = await scenery(s,164,164,2.14,m.x,m.y-2);
+  const close = await scenery(s,164,164,1.46,m.x,m.y-15);
   const medallion = createCanvas(164,164);
   paintScene(medallion.getContext('2d'),close,s,.20,{markerOnly:true});
   insets.push(medallion);
@@ -131,15 +132,105 @@ function draw(t,still=false,calm=false) {
 }
 
 draw(.20,true);
+finish(sheet,'V96-states');
+
+// Enlarged light studies above two actual-size crops with matching endpoints.
+const options = ['gold','azure','leaf'];
+const names = ['ลูกศรทอง','ผลึกฟ้า','ลูกศรซ้อน'];
+const ink = ['#ffdf82','#77eaff','#c1fc83'];
+const landscape = createCanvas(W,H), l = landscape.getContext('2d');
+l.drawImage(backdrop.floor,0,0);
+l.drawImage(backdrop.front,0,0);
+const fog = l.createLinearGradient(0,0,0,H);
+fog.addColorStop(0,'#06181deb');
+fog.addColorStop(.25,'#0b1e2bcb');
+fog.addColorStop(.47,'#091e1cf0');
+fog.addColorStop(1,'#071c19f3');
+box(l,0,0,W,H,0,fog);
+l.drawImage(crest,674,28,66,66);
+text(l,'จุดหมายเมื่อคลิกขวา',1005,61,49,'#fff3cd');
+decoration(l,618,61,-1);
+decoration(l,1302,61,1);
+const cols=[351,960,1569], rw=580, rh=238;
+const strips=[];
+for(const [key,pc,y] of [['bridge',100,490],['square',150,748]]) {
+  const s = shots[key], z=.805*pc/100;
+  const pic=await scenery(s,rw,rh,z,(s.origin.x+s.marker.x)/2,s.origin.y-(pc===100?36:43));
+  strips.push({pic,s,y,pc});
+}
+function trim(g,x,y) {
+  box(g,x-5,y-5,rw+10,rh+10,15,'#130f0b');
+  const metal = g.createLinearGradient(0,y,0,y+rh);
+  for (const [offset,tint] of [[0,'#f9d68c'],[.35,'#9e6c28'],[.8,'#d4a962'],[1,'#ffe3a0']]) metal.addColorStop(offset,tint);
+  box(g,x-3,y-3,rw+6,rh+6,13,metal);
+  box(g,x-1,y-1,rw+2,rh+2,11,'#402a16');
+}
+for(const [j,x] of cols.entries()) {
+  const a=l.createRadialGradient(x,303,5,x,303,217);
+  a.addColorStop(0,ink[j]+'1c');
+  a.addColorStop(1,ink[j]+'00');
+  box(l,x-230,80,460,450,0,a);
+  if(j<2) {
+    const d=l.createLinearGradient(0,110,0,450);
+    d.addColorStop(0,'#ffe2a000'); d.addColorStop(.65,'#ffe2a058'); d.addColorStop(1,'#ffe2a000');
+    box(l,x+304,110,1.5,340,0,d);
+  }
+  const tx=x-82;
+  l.save();l.translate(tx,438);l.rotate(Math.PI/4);
+  box(l,-16,-16,32,32,4,'#102932');
+  l.strokeStyle=ink[j];l.lineWidth=1.6;l.stroke();l.restore();
+  text(l,'ABC'[j],tx,438,21,ink[j]);
+  text(l,names[j],x+29,438,31,'#fff4d6');
+  for (const {y} of strips) trim(l,x-rw/2,y);
+}
+function compare(t,still=false,calm=false,slow=false) {
+  c.drawImage(landscape,0,0);
+  for(const [j,x] of cols.entries()) {
+    const style = options[j];
+    c.save();
+    c.translate(x,324);
+    c.scale(3.12,3.12);
+    // Keep the reference visible after the world animation has finished.
+    const hold = !still && t > .63;
+    if (hold) c.globalAlpha = Math.min(1, (t-.63)/.18);
+    paintWalkMarker(c,hold ? .18 : t,{x:0,y:0,style,result:'direct'},calm);
+    c.restore();
+    for(const {pic,s,y,pc} of strips) {
+      c.save();
+      c.translate(x-rw/2,y);
+      c.beginPath();c.roundRect(0,0,rw,rh,10);c.clip();
+      paintScene(c,pic,s,t,{still,calm,style});
+      if (!still && t<.055) {
+        c.save();
+        c.globalAlpha=Math.min(1,(.055-t)*16);
+        c.translate(pic.sx(s.click.x),pic.sy(s.click.y));
+        mouse(c);
+        c.restore();
+      }
+      box(c,rw-91,12,78,33,15,'#081915b8');
+      text(c,pc+'%',rw-52,29,18,'#fff4d7');
+      c.restore();
+    }
+  }
+  const desc=calm?'ลดการเคลื่อนไหว':slow?'ภาพช้า  0.5×':still?'แสดงแสงที่จุดหมาย  0.56  วินาที':'ความเร็วปกติ';
+  text(c,desc,960,1035,25,'#efdaaa',false);
+}
+compare(.18,true);
 finish(sheet,'V96-overview');
+compare(.18,true,true);
+finish(sheet,'V96-calm');
+
 if (process.argv.includes('--motion')) {
   const ff=spawn('ffmpeg',['-hide_banner','-loglevel','error','-y','-f','rawvideo','-pix_fmt','rgba','-s','1920x1080',
     '-framerate','30','-i','pipe:0','-an','-c:v','libx264','-threads','4','-preset','veryfast','-crf','16',
     '-pix_fmt','yuv420p','-movflags','+faststart',out+'V96-motion.mp4'],{stdio:['pipe','inherit','inherit']});
   const closed=once(ff,'close');
-  // The two passes show normal and reduced motion. Freeze at rest before a cut.
-  for (const calm of [false,true]) for(let i=0;i<81;i++) {
-    draw((i-16)/30,false,calm);
+  // A/B/C at real speed, half speed and reduced movement, then the outcomes.
+  for (const [mode,frames] of [['normal',66],['slow',104],['calm',66],['result',72]]) for(let i=0;i<frames;i++) {
+    const slow = mode === 'slow';
+    const t=(i-10)/(slow?60:30);
+    if (mode==='result') draw(t);
+    else compare(t,false,mode==='calm',slow);
     const data=Buffer.from(c.getImageData(0,0,W,H).data.buffer);
     if(!ff.stdin.write(data)) await once(ff.stdin,'drain');
   }
@@ -149,7 +240,7 @@ if (process.argv.includes('--motion')) {
 for (const [w,h,key,pc] of [[1920,1080,'bridge',100],[1366,768,'bank',150],[1366,768,'square',100]]) {
   const s=shots[key], field=await scenery(s,w,h,.805*pc/100,s.origin.x,s.origin.y);
   const full=createCanvas(w,h);
-  paintScene(full.getContext('2d'),field,s,.20,{still:true});
+  paintScene(full.getContext('2d'),field,s,.18,{still:true,style:'azure'});
   finish(full,'V96-'+key+'-'+pc);
 }
 console.log('Exported V96 static art'+(process.argv.includes('--motion')?' and video':''));

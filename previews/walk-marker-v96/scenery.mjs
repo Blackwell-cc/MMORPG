@@ -74,14 +74,14 @@ export function drawActor(c, x, y, z, distance, moving) {
 
 // For the motion study the two verified straight segments are traversed at
 // reference speed. This does not model steering, reconciliation or collisions.
-export function paintScene(c, scene, sample, t, { calm = false, still = false, markerOnly = false } = {}) {
+export function paintScene(c, scene, sample, t, { calm = false, still = false, markerOnly = false, style = 'gold' } = {}) {
   const { floor, front, z, sx, sy } = scene;
   c.drawImage(floor,0,0);
   const { marker, origin, simulated } = sample;
   c.save();
   c.translate(sx(marker.x),sy(marker.y));
   c.scale(z,z);
-  paintWalkMarker(c,t,{ x:0, y:0, result:marker.result },calm);
+  paintWalkMarker(c,t,{ x:0, y:0, result:marker.result, style },calm);
   c.restore();
   if (!markerOnly) {
     const length = simulated ? 0 : marker.x - origin.x;

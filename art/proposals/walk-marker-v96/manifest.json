@@ -1,29 +1,30 @@
 {
   "id": "walk-marker-v96",
-  "revision": 96,
+  "revision": "96.2",
   "status": "proposal",
   "base": "0a5ea41",
   "type": "canvas2d",
   "file": "paint-walk-marker.mjs",
-  "sha256": "4829593fed42b2cf4c73c9e5454f48fba68ef363d0cdeb602c89125deb6c249c",
+  "sha256": "4e155114b631456bdc58a39591129c8ce8cd346ec07a54c18565d2f1b80fd157",
   "hashEncoding": "UTF-8 with LF",
-  "entry": "paintWalkMarker(ctx, t, {x, y, result}, calm)",
+  "entry": "paintWalkMarker(ctx, t, {x, y, result, style}, calm)",
   "durationS": 0.56,
   "anchor": "world position supplied in x,y",
-  "layer": "above terrain and decks, before ctx.scale(UNIT, UNIT), below warnings and actors",
+  "layer": "After terrain, bridges and drawDashes, before ctx.scale(UNIT, UNIT). Below actors and warning shapes.",
   "units": "world pixels, seconds elapsed from the event",
   "bounds": [
-    -44,
-    -30,
-    44,
-    30
+    -64,
+    -88,
+    64,
+    36
   ],
   "timing": {
-    "settleS": 0.19,
+    "touchS": 0.135,
+    "expandS": 0.29,
     "fadeStartS": 0.36,
     "endS": 0.56
   },
-  "calm": "Use resting shape from first frame and retain alpha fade.",
+  "calm": "Static geometry with reduced glows. No splash, sparkles, orbit or descent. Fade only.",
   "results": {
     "direct": "Selected ground cell. Use route endpoint.",
     "adjusted": "Selected a different reachable cell. Use route endpoint.",
@@ -31,6 +32,14 @@
     "blocked": "Use the last intended ground destination when movement later stalls."
   },
   "policy": "One local feedback event at a time. Do not tag skipped, replaced or cancelled movement as failure. The marker never decides movement or combat.",
-  "source": "Original V96 Canvas 2D artwork by Codex for Blackwell-cc/MMORPG. Visual references from this repository: V63 click marker, V77 guide pin, V80 camera.",
-  "rights": "Project artwork. No external fonts or images required by the painter. Pending owner review."
+  "source": "Original procedural Canvas drawing by Codex for Blackwell-cc/MMORPG. Direction from the owner's attached Map track markers VFX reference. No third-party assets embedded.",
+  "rights": "Project artwork. No external fonts or images required by the painter. Pending owner review.",
+  "styles": {
+    "gold": "A • descending arrow",
+    "azure": "B • translucent crystal",
+    "leaf": "C • stacked chevrons"
+  },
+  "reviewDefault": "gold",
+  "selectedStyle": null,
+  "reference": "https://www.pinterest.com/pin/841399142886787248/"
 }
