@@ -20,6 +20,8 @@
 //  10–13. (ลูกทีม ง 13 ธ.ค.) คลิกขวาเดินอ้อมลำธารไปอีกฝั่ง · กด WASD แล้วเลิกเดินตามคลิกทันที
 //      · Shift พุ่งบนพื้นโล่งได้ 180 px · กดซ้ำตอนคูลดาวน์ไม่ส่งอะไร · หน้าต่าง ข เห็นการพุ่ง · พุ่งเข้าน้ำแล้วหยุดที่ริมน้ำ
 //      · พุ่งระหว่างเดินตามคลิกแล้วเลิกเดินตามคลิก (เซิร์ฟเวอร์ต้องมี Dash ของลูกทีม ก ไม่มี = ข้อพุ่งไม่ผ่าน)
+//  14. (ลูกทีม ง รอบ 10) หยุดเดินแล้วไม่ไถลกลับ: ปล่อย WASD 6 ครั้ง + คลิกขวาเดิน 2 ครั้ง บนพื้นโล่ง
+//      จุดที่ตัวเราหยุดบนจอ เทียบกับจุดที่เซิร์ฟเวอร์หยุดจริง (ค่ากลาง ไม่เกิน 6 px · มากสุด ไม่เกิน 16 px · ไม่เอียงไปข้างหน้า/หลัง)
 // พร้อมวัด FPS เฉลี่ยและเวลาเฟรมช้าสุด 5% (p95) ของทั้งสองหน้าต่าง
 // ผลเป็นตาราง ผ่าน/ไม่ผ่าน บนจอ + results.md/results.json และภาพหน้าจอ ในโฟลเดอร์ชั่วคราว (ไม่ commit)
 //
@@ -40,7 +42,7 @@
 //                                    อื่น ๆ = swiftshader วาดด้วย CPU ช้ามาก ทำให้ปิงและจังหวะเพี้ยน)
 //   --keep                           ไม่ลบโปรไฟล์ Chrome ชั่วคราวหลังจบ
 //   --debug-port 9341                พอร์ต DevTools ของ Chrome (ก ใช้พอร์ตนี้ ข ใช้ +1) ไม่ใส่ = เลือกพอร์ตว่างเอง
-//   --only controls                  ตรวจเฉพาะข้อ 1 และ 10–13 (คลิกขวาเดิน พุ่ง) ไม่เดินสำรวจ ไม่ล่า
+//   --only controls                  ตรวจเฉพาะข้อ 1 และ 10–14 (คลิกขวาเดิน พุ่ง หยุดเดิน) ไม่เดินสำรวจ ไม่ล่า
 // หมายเหตุ FPS: headless ไม่ล็อกตามจอ (vsync) ค่าที่ได้จึงสูงกว่าจอจริงได้ ใช้ดูว่ามีเฟรมสะดุดหรือไม่ ไม่ใช่ค่าบนเครื่องเจ้าของ
 // ผลออก: exit 0 = ผ่านทุกข้อ, 1 = มีข้อไม่ผ่าน, 2 = เตรียมไม่ได้ (ไม่มีเซิร์ฟเวอร์ ไม่มี Chrome)
 import { spawn } from "node:child_process";
@@ -611,7 +613,7 @@ function jumpiness(samples) {
   return { maxStep, excess };
 }
 
-/** ข้อ 10–13 · a = คนเดิน/พุ่ง · b = ดูจากอีกหน้าต่าง */
+/** ข้อ 10–14 · a = คนเดิน/พุ่ง · b = ดูจากอีกหน้าต่าง */
 async function controlsChecks(a, b) {
   const ctl0 = await controls(a).catch(() => undefined);
   if (!ctl0) {
@@ -695,6 +697,65 @@ async function controlsChecks(a, b) {
     const ok = mid.clickActive && !after.clickActive && rec?.stop === "keys" && still < 1 && dist(p2, far) > 100;
     record(11, "กด WASD ระหว่างเดินตามคลิก เลิกเดินตามคลิกทันที", ok,
       `คลิกขวาไป ${fmtP(far)} · ครึ่งวินาทีต่อมายังเดิน ${mid.clickActive ? "ใช่" : "ไม่"} ที่ ${fmtP(before)} · กด S 0.15 วินาที → เดินตามคลิก ${after.clickActive ? "ยังอยู่" : "หยุด"} (เหตุ ${rec?.stop ?? "?"}) · ปล่อยปุ่มแล้วขยับอีก ${still.toFixed(2)} px ใน 0.7 วินาที · ยังห่างจุดคลิก ${dist(p2, far).toFixed(0)} px`);
+  }
+
+  // ---------- 14. หยุดเดินแล้วไม่ไถลกลับ (ลูกทีม ง รอบ 10) ----------
+  // ตัวเราเดินก่อนเซิร์ฟเวอร์ (ไม่รอ) · เดิมเทียบผิดจังหวะ ตัวเราหยุดเลยไป 10–20 px แล้วไถลกลับ
+  // วัด: จุดที่ตัวเราหยุดบนจอ (__upclass.controls().stops) กับจุดที่เซิร์ฟเวอร์หยุดจริง 1.1 วินาทีต่อมา
+  // ที่ยังเหลือได้: ปุ่มหยุดไปถึงตรงไหนของจังหวะเซิร์ฟเวอร์ เครื่องเรารู้ไม่ได้ (ราวครึ่งจังหวะ 5.5 px · Windows จังหวะหยาบกว่า)
+  {
+    const spot = findDashSpot(await predicted(a), "open");
+    if (!spot) record(14, "หยุดเดินแล้วไม่ไถลกลับ", false, "หาที่โล่ง 300 px ใกล้ ๆ ไม่ได้");
+    else {
+      await walkTo(a, spot.p, 8, 20_000);
+      await sleep(800);
+      const stops = [];
+      const measure = async (what, dir, act) => {
+        const n0 = (await controls(a)).stops?.length ?? 0;
+        await act();
+        await sleep(1_100);
+        const c = await controls(a);
+        const stop = (c.stops ?? []).slice(n0).pop();
+        const srv = await serverSelf(a);
+        const drawn = await predicted(a);
+        if (!stop || !srv || !drawn) return stops.push({ what, gap: Infinity, along: 0, slide: Infinity });
+        stops.push({
+          what,
+          gap: dist(stop, srv),
+          along: (stop.x - srv.x) * dir.x + (stop.y - srv.y) * dir.y, // + = ตัวเราหยุดเลยหน้าเซิร์ฟเวอร์
+          slide: dist(stop, drawn),
+          hidden: c.reconcile?.hiddenMs,
+          lag: c.reconcile?.lagMs,
+        });
+      };
+      const d = spot.d;
+      const back = { x: -d.x, y: -d.y };
+      for (const [dir, ms] of [[d, 450], [back, 450], [d, 700], [back, 700], [d, 250], [back, 250]]) {
+        await measure(`${keyOf(dir).slice(3)} ${ms}ms`, dir, () => a.hold([keyOf(dir)], ms));
+        await sleep(300);
+      }
+      for (const goal of [snap({ x: spot.p.x + d.x * 200, y: spot.p.y + d.y * 200 }), snap(spot.p)]) {
+        const from = await predicted(a);
+        const len = Math.max(1, dist(from, goal));
+        const dir = { x: (goal.x - from.x) / len, y: (goal.y - from.y) / len };
+        await measure(`คลิก ${len.toFixed(0)}px`, dir, async () => {
+          const at = await worldToPage(a, goal);
+          await a.rightClick(at.x, at.y);
+          await sleep(200);
+          await waitClickDone(8_000).catch(() => undefined);
+        });
+        await sleep(300);
+      }
+      await a.shot("14-stop");
+      const gaps = stops.map((x) => x.gap).sort((p, q) => p - q);
+      const median = gaps[Math.floor((gaps.length - 1) / 2)];
+      const worst = gaps[gaps.length - 1];
+      const lean = stops.reduce((n, x) => n + x.along, 0) / stops.length;
+      const ok = stops.length === 8 && median <= 6 && worst <= 16 && Math.abs(lean) <= 4;
+      const last = stops[stops.length - 1];
+      record(14, "หยุดเดินแล้วไม่ไถลกลับ (จุดหยุดบนจอตรงกับเซิร์ฟเวอร์)", ok,
+        `ที่ ${fmtP(spot.p)} ทาง${dirName(d)} · ห่างจากจุดที่เซิร์ฟเวอร์หยุด: ${stops.map((x) => `${x.what} ${x.gap.toFixed(1)}`).join(" · ")} px · ค่ากลาง ${median.toFixed(1)} (เกณฑ์ ≤ 6) มากสุด ${worst.toFixed(1)} (≤ 16) · เอียงเฉลี่ย ${lean >= 0 ? "+" : ""}${lean.toFixed(1)} px (+ = หยุดเลยหน้า · เกณฑ์ ±4) · เทียบย้อน ${last?.lag?.toFixed?.(0) ?? "?"} ms (ส่วนคงที่ ${last?.hidden?.toFixed?.(0) ?? "?"} ms)`);
+    }
   }
 
   // ---------- 12. Shift พุ่งบนพื้นโล่ง · 12b กดซ้ำตอนคูลดาวน์ · 12c หน้าต่าง ข เห็น ----------
