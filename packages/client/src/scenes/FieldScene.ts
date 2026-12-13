@@ -133,6 +133,8 @@ export interface HitLogEntry {
   hpAfter: number;
   killed: boolean;
   shown: boolean;
+  /** โดนตอนพุ่ง (ช่วงหลบ): ไม่หักเลือด ไม่แสดงตัวเลขหรือท่าเจ็บ */
+  dodged?: boolean;
 }
 
 const HIT_LOG_MAX = 300;
@@ -956,9 +958,15 @@ export class FieldScene extends Phaser.Scene {
       critical: e.critical,
       hpAfter: e.hpAfter,
       killed: e.killed,
-      shown: at !== undefined,
+      shown: at !== undefined && e.dodged !== true,
+      ...(e.dodged ? { dodged: true } : {}),
     });
     if (this.hitLog.length > HIT_LOG_MAX) this.hitLog.shift();
+    // หลบได้ตอนพุ่ง (ลูกทีม ง): ไม่เล่นท่าเจ็บ/ตัวเลข 0 · คนที่หลบเห็นข้อความสั้น ๆ (ภาพหลบรอ Codex)
+    if (e.dodged) {
+      if (onSelf) this.hud.notice(TH.dash.dodged, "good");
+      return;
+    }
     if (!at) return;
     const attackerId = this.actionActors.get(e.actionId);
     this.world.showDamage({
