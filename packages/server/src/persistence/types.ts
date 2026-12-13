@@ -1,7 +1,8 @@
 // ช่องต่อระหว่างระบบของ (loot) กับฐานข้อมูล เจ้าของไฟล์: ลูกทีม ข
 // ตัวที่ใช้ตอนนี้คือ SQLite (sqlite-backend.ts) ราววง 4 เพิ่มตัว PostgreSQL ที่ทำตาม interface เดียวกัน
 // แล้วระบบของและห้องแมพไม่ต้องแก้
-import type { BoughtBackLine, BuybackEntry, PickupResult, SaveStore, SoldLine, WorldStore } from "@upclass/shared";
+import type { BoughtBackLine, BuybackEntry, GrowthRecord, PickupResult, SaveStore, SoldLine, WorldStore } from "@upclass/shared";
+import type { AllocateDecision, LearnDecision } from "@upclass/shared/rules/growth.ts";
 
 /** กติกากระเป๋าที่ต้องตรวจในรายการเดียวกับการเพิ่มของ */
 export interface BagRules {
@@ -145,5 +146,41 @@ export interface ShopLedger extends SaleLedger {
   listBuyback(playerId: string, now: number, maxEntries: number): Promise<BuybackEntry[]>;
 }
 
-/** การบันทึกถาวรทั้งหมดของลูกทีม ข (รวมแมพล่าสุดและภารกิจตั้งแต่ฐานข้อมูลรุ่น 2 · กระเป๋าเงินและการขายรุ่น 3 · ล็อกและซื้อคืนรุ่น 4) */
-export interface SaveBackend extends SaveStore, PickupLedger, WorldStore, ShopLedger {}
+/** (14 ธ.ค.) ข้อมูลเติบโตที่บันทึกถาวรของผู้เล่น 1 คน (มานาไม่บันทึก) */
+export interface GrowthLoad {
+  jobId: string;
+  jobLevel: number;
+  jobExp: number;
+  record: GrowthRecord;
+}
+
+/**
+ * (14 ธ.ค.) ลงแต้ม 1 คำขอ · decide ตัดสินจากค่าที่บันทึกอยู่ ภายในรายการเดียวกับการเขียน (ต้องเป็นงาน synchronous)
+ * ห้องส่งเลเวล/เลเวลอาชีพปัจจุบันบนเซิร์ฟเวอร์ไปใน decide (ดู rules/growth.ts decideAllocate / decideLearn)
+ */
+export interface GrowthCommit<D> {
+  playerId: string;
+  requestId: string;
+  decide: (current: GrowthRecord) => D;
+}
+
+/**
+ * (14 ธ.ค.) ผลลงแต้ม · repeated = คำขอนี้ (ผู้เล่น + ชนิด + requestId) สำเร็จไปแล้ว ไม่ได้ทำอะไรเพิ่ม ไม่เรียก decide
+ * applied = แต้มที่ลงจริงของคำขอเดิม (สเตตัส: {str: 2} · สกิล: ระดับใหม่) · record = ค่าปัจจุบันหลังคำขอนี้
+ */
+export type GrowthOutcome<D> =
+  | { repeated: false; decision: D; record: GrowthRecord }
+  | { repeated: true; applied: Record<string, number>; spent: number; record: GrowthRecord };
+
+/**
+ * (14 ธ.ค.) ส่วนของฐานข้อมูลที่ระบบเติบโตใช้ · ลงแต้มสำเร็จ = เขียนค่าใหม่และจดคำขอในรายการเดียว
+ * ไม่สำเร็จไม่เปลี่ยนอะไรและไม่จด (ส่งซ้ำแล้วตัดสินใหม่ ไม่มีทางได้แต้มซ้ำเพราะไม่เคยลง) · ผู้เล่นที่ไม่มีในฐานข้อมูล = error
+ */
+export interface GrowthLedger {
+  loadGrowth(playerId: string): Promise<GrowthLoad>;
+  commitStats(input: GrowthCommit<AllocateDecision>): Promise<GrowthOutcome<AllocateDecision>>;
+  commitSkills(input: GrowthCommit<LearnDecision>): Promise<GrowthOutcome<LearnDecision>>;
+}
+
+/** การบันทึกถาวรทั้งหมดของลูกทีม ข (รวมแมพล่าสุดและภารกิจตั้งแต่ฐานข้อมูลรุ่น 2 · กระเป๋าเงินและการขายรุ่น 3 · ล็อกและซื้อคืนรุ่น 4 · เติบโตรุ่น 5) */
+export interface SaveBackend extends SaveStore, PickupLedger, WorldStore, ShopLedger, GrowthLedger {}

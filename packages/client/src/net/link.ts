@@ -3,14 +3,19 @@
 // จึงไม่วาดซ้ำแม้สถานะถูกส่งมาใหม่ทั้งก้อนตอนต่อใหม่
 import type {
   ActionEvent,
+  AllocateStatsMessage,
+  AllocateStatsResult,
   AttackMessage,
   DashMessage,
   DropView,
+  GrowthSnapshot,
   HitEvent,
   InputMessage,
   InteractionEvent,
   InteractMessage,
   InventorySnapshot,
+  LearnSkillsMessage,
+  LearnSkillsResult,
   MonsterView,
   PickupMessage,
   PickupResult,
@@ -65,6 +70,12 @@ export interface LinkEvents {
   buybackResult: (e: BuybackResult) => void;
   /** (ลูกทีม ค เพิ่ม รอบ 11 ร้าน D2) ผลการล็อก/ปลดล็อกกอง (S2C.lockResult) */
   lockResult: (e: LockResult) => void;
+  /** (ลูกทีม ข เพิ่ม 14 ธ.ค.) ข้อมูลเติบโตของเรา (S2C.growth) ตอนเข้าห้อง ต่อใหม่ และเมื่อค่าเปลี่ยน · ดู coord/growth-contract.md */
+  growth: (e: GrowthSnapshot) => void;
+  /** (ลูกทีม ข เพิ่ม 14 ธ.ค.) ผลยืนยันแต้มสเตตัส (S2C.allocateStatsResult) */
+  allocateStatsResult: (e: AllocateStatsResult) => void;
+  /** (ลูกทีม ข เพิ่ม 14 ธ.ค.) ผลยืนยันแต้มสกิล (S2C.learnSkillsResult) */
+  learnSkillsResult: (e: LearnSkillsResult) => void;
 }
 
 export interface GameLink {
@@ -90,6 +101,12 @@ export interface GameLink {
   sendSellCart?(msg: SellCartMessage): boolean;
   sendBuyback?(msg: BuybackMessage): boolean;
   sendLockItem?(msg: LockItemMessage): boolean;
+  /**
+   * (ลูกทีม ข เพิ่ม 14 ธ.ค.) ยืนยันแต้มสเตตัส / สกิลที่จัดไว้ · requestId เดิมได้ผลเดิม ไม่หักแต้มซ้ำ (ส่งซ้ำได้หลังต่อใหม่)
+   * ทุ่งและเมืองรับทั้งคู่ · ฉากส่งเมื่อเคยได้ S2C.growth แล้ว (เซิร์ฟเวอร์รองรับ)
+   */
+  sendAllocateStats?(msg: AllocateStatsMessage): boolean;
+  sendLearnSkills?(msg: LearnSkillsMessage): boolean;
   /**
    * (ลูกทีม ง 13 ธ.ค.) ขอพุ่ง · ห้องที่ไม่มีตัวรับ "dash" จะตัดการเชื่อมต่อ (Colyseus 0.18 นอกโหมดพัฒนา)
    * ฉากจึงส่งเฉพาะเมื่อสถานะตัวเรามี dashReadyAt (เซิร์ฟเวอร์รองรับ)
