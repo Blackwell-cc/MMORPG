@@ -45,6 +45,10 @@ export const C2S = {
   useItem: "useItem",
   /** (หัวหน้าเพิ่ม 14 ธ.ค. ร้านยารอบ 2) ซื้อทั้งตะกร้า (หลายชนิด) ครั้งเดียว ได้ครบหรือไม่ได้เลย · คำตอบ S2C.buyCartResult · ดู BuyCartMessage */
   buyCart: "buyCart",
+  /** (หัวหน้าเพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) สวมของ 1 ชิ้นจากกระเป๋า · เซิร์ฟเวอร์หาช่องจากชนิดเอง · คำตอบ S2C.equipResult · ดู EquipMessage */
+  equip: "equip",
+  /** (หัวหน้าเพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) ถอดของจากช่อง กลับเข้ากระเป๋า · คำตอบ S2C.equipResult · ดู UnequipMessage */
+  unequip: "unequip",
 } as const;
 
 /** ทิศที่ผู้เล่นกดเดิน ค่า -1 ถึง 1 เซิร์ฟเวอร์คุมความเร็วเอง ส่งเมื่อทิศเปลี่ยน */
@@ -201,6 +205,36 @@ export interface BuyCartMessage {
   lines: BuyCartLine[];
 }
 
+// ---------- (หัวหน้าเพิ่ม 14 ธ.ค.) อุปกรณ์ขั้น B: สวมและถอด ----------
+// ช่อง เลเวล ราคาเป็นค่าทดลอง ยังไม่อนุมัติ · ยังไม่มีผลกับการต่อสู้ ไม่มีภาพบนตัว (เห็นแค่ไอคอนในหน้าต่างตัวละคร V88)
+// ของที่สวมออกจากกระเป๋า (คืนช่อง) รหัสกองเดิมตามไปด้วย · ขาย ล็อก ซื้อคืนไม่ได้ · ทุกอาชีพสวมได้ทุกชิ้น
+// กันซ้ำ: requestId ที่สำเร็จแล้วตอบผลเดิม ไม่สวม/ถอดซ้ำ แม้หลังปิดเปิดเซิร์ฟเวอร์ (equip และ unequip ใช้ชุด requestId เดียวกัน)
+
+/** ช่องสวม (ชุดนี้ 5 ช่อง ตรงกับรหัสช่องในหน้าต่างตัวละคร V88 · ช่องประดับยังไม่มีของ) */
+export type EquipSlot = "head" | "right-hand" | "left-hand" | "body" | "legs";
+
+export const EQUIP_SLOTS: readonly EquipSlot[] = ["head", "right-hand", "left-hand", "body", "legs"];
+
+/** ช่องนี้เป็นช่องสวมไหม (ใช้ตรวจข้อความที่ส่งมา) */
+export function isEquipSlot(value: unknown): value is EquipSlot {
+  return typeof value === "string" && (EQUIP_SLOTS as readonly string[]).includes(value);
+}
+
+/**
+ * สวมกอง stackId จากกระเป๋าของตัวเอง · ช่องมาจากชนิดของ (ข้อมูลฝั่งเซิร์ฟเวอร์) ไม่ใช่จากเครื่องผู้เล่น
+ * ช่องมีของอยู่แล้ว = สลับ ของเดิมกลับเข้ากระเป๋า (กระเป๋าไม่มีที่ = bag-full ไม่มีอะไรเปลี่ยน)
+ */
+export interface EquipMessage {
+  requestId: string;
+  stackId: string;
+}
+
+/** ถอดของในช่อง slot กลับเข้ากระเป๋า (รหัสกองเดิม) */
+export interface UnequipMessage {
+  requestId: string;
+  slot: EquipSlot;
+}
+
 /** ใช้ของ 1 ชิ้นจากกระเป๋า (ชนิดที่อยู่ใน CONSUMABLES) · เซิร์ฟเวอร์เลือกกองเอง */
 export interface UseItemMessage {
   requestId: string;
@@ -236,6 +270,8 @@ export const S2C = {
   useItemResult: "useItemResult",
   /** (หัวหน้าเพิ่ม 14 ธ.ค. ร้านยารอบ 2) คำตอบของ C2S.buyCart · ดู BuyCartResult */
   buyCartResult: "buyCartResult",
+  /** (หัวหน้าเพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) คำตอบของ C2S.equip และ C2S.unequip · ดู EquipResult */
+  equipResult: "equipResult",
 } as const;
 
 /** พื้นที่ของท่า ใช้วาดวงเตือนและตรวจการโดนฝั่งเซิร์ฟเวอร์ angle เป็นเรเดียน */
@@ -317,6 +353,15 @@ export interface PickupResult {
 
 export interface InventorySnapshot {
   stacks: ItemStack[];
+  /** (หัวหน้าเพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) ของที่สวมอยู่ ช่องละไม่เกิน 1 ชิ้น (ไม่อยู่ใน stacks) · ไม่มีช่อง = เซิร์ฟเวอร์รุ่นก่อนหรือยังไม่ส่ง */
+  equipped?: EquippedItem[];
+}
+
+/** (หัวหน้าเพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) ของ 1 ชิ้นที่สวมอยู่ · stackId = รหัสกองเดิมตอนอยู่ในกระเป๋า */
+export interface EquippedItem {
+  slot: EquipSlot;
+  stackId: string;
+  itemTypeId: string;
 }
 
 /** เซิร์ฟเวอร์ปฏิเสธคำขอ เช่นคูลดาวน์ยังไม่หมดหรือเป้าไกลเกิน */
@@ -553,6 +598,22 @@ export interface UseItemResult {
   /** ใช้ชนิดนี้ได้อีกเมื่อ (นาฬิกาเซิร์ฟเวอร์) */
   readyAt: number;
   /** กระเป๋าทั้งใบตอนตอบ */
+  inventory: InventorySnapshot;
+}
+
+/**
+ * (หัวหน้าเพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) เหตุที่สวม/ถอดไม่สำเร็จ (ไม่มีอะไรเปลี่ยน)
+ * not-found: ไม่มีกองนี้ในกระเป๋าของตัวเอง (รวมรหัสผิดรูป ของคนอื่น ของที่สวมอยู่แล้ว) · not-equippable: ชนิดนี้สวมไม่ได้
+ * level-too-low: เลเวลไม่ถึง · dead: ล้มอยู่ · bag-full: กระเป๋าไม่มีที่ให้ของที่ถอด/สลับออก · slot-empty: ช่องนี้ว่าง (รวมชื่อช่องผิด)
+ */
+export type EquipFailReason = "not-found" | "not-equippable" | "level-too-low" | "dead" | "bag-full" | "slot-empty";
+
+/** (หัวหน้าเพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) ผลการสวม/ถอด · slot = ช่องที่เปลี่ยน (สำเร็จ) · inventory มีทั้งกระเป๋าและ equipped ตอนตอบ */
+export interface EquipResult {
+  requestId: string;
+  ok: boolean;
+  reason?: EquipFailReason;
+  slot?: EquipSlot;
   inventory: InventorySnapshot;
 }
 
