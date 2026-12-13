@@ -7,7 +7,7 @@
 import { fileURLToPath } from "node:url";
 import { createLootService, type LootOptions } from "../loot/loot-service.ts";
 import type { ServerServices } from "../services.ts";
-import { createShopService, type ShopService } from "../shop/shop-service.ts";
+import { createShopService, type ShopOptions, type ShopService } from "../shop/shop-service.ts";
 import { openSqliteBackend, type SqliteBackendOptions } from "./sqlite-backend.ts";
 import type { SaveBackend } from "./types.ts";
 
@@ -22,6 +22,8 @@ export function resolveSaveFile(env: NodeJS.ProcessEnv = process.env): string {
 export interface DurableOptions {
   sqlite?: SqliteBackendOptions;
   loot?: LootOptions;
+  /** (รอบ 10) ร้าน: นาฬิกาและกติกาซื้อคืน · กติกากระเป๋าตอนซื้อคืนใช้ loot ชุดเดียวกับเก็บของ */
+  shop?: Omit<ShopOptions, "bag">;
 }
 
 export interface DurableServices extends ServerServices {
@@ -36,5 +38,5 @@ export interface DurableServices extends ServerServices {
 export function createDurableServices(dbFile: string, options: DurableOptions = {}): DurableServices {
   const save = openSqliteBackend(dbFile, options.sqlite);
   const loot = createLootService(save, options.loot);
-  return { save, loot, world: save, shop: createShopService(save) };
+  return { save, loot, world: save, shop: createShopService(save, { ...options.shop, bag: options.loot }) };
 }
