@@ -3,11 +3,14 @@
 // ข้อมูลจริงเท่านั้น: ของ เงิน และสถานะล็อกมาจากเซิร์ฟเวอร์ · ชื่อ ราคา ที่มา มาจาก packages/shared (logic/bag-v88.ts)
 // ซ่อนสิ่งที่ยังไม่มีระบบ: น้ำหนัก UP Coin จัดอัตโนมัติ ความหายาก MP Job Lv ค่าสเตตัส +/- พลังต่อสู้ โบนัสเซ็ต จำนวนช่องอุปกรณ์
 // ในร้านยังใช้กระเป๋า D2 (shop-d2.ts) · คลิก ลาก ล้อ คลิกขวาในหน้าต่างไม่ส่งต่อให้เกม (keepInside)
+// (V97 · 14 ธ.ค.) ภาพของ Codex: ฉากหลังตัวละคร glade · พื้นช่องอุปกรณ์ว่างตามรหัสช่อง · ไอคอนหมวด 7 ชิ้น · ช่องเหรียญยืดได้
+//   ลูกศรกล่องรายละเอียด · ป้ายไอเทมที่ยังไม่มีภาพ (item-icon.ts) · หน้าต่างเลื่อนเข้าหากึ่งกลาง (logic V88_PANELS)
 
 import { formatCount } from "../art/hud/hud-math.ts";
 import { HUD_ASSETS } from "../art/hud/assets.ts";
 import { ICON } from "../art/hud/paint.ts";
-import { D2_BOARD_IMAGE, D2_CLOSE, D2_COLORS as C, D2_CREST, D2_TYPE as T, d2Art, d2ArtUrls, d2BoardImageScaled, d2BorderImage, d2Fit, type D2SpriteId } from "../art/ui/v86-art.ts";
+import { D2_BOARD_IMAGE, D2_CLOSE, D2_COLORS as C, D2_CREST, D2_TYPE as T, d2Art, d2ArtUrls, d2BoardImageScaled, d2BorderImage, d2Fit } from "../art/ui/v86-art.ts";
+import { V97_BAG_ICON, V97_EMPTY_SLOT, V97_GLADE, V97_POINTER, V97_SHADOW, v97Art, v97ArtUrls } from "../art/ui/v97-art.ts";
 import {
   barFraction,
   chanceText,
@@ -31,22 +34,11 @@ import { BAG_CAPACITY, bagSlotCount } from "../logic/shop-cart.ts";
 import { TH } from "../logic/text-th.ts";
 import type { BagLine, NoticeTone, PlayerStats, ShopActions, ShopOutcome } from "../view/renderer.ts";
 import { itemIcon } from "./item-icon.ts";
-import { boxOf, coin, ensureStyle as ensureD2Style, hudIcon, infoDot, keepInside, place, skin, sprite, tabButton } from "./shop-d2.ts";
+import { boxOf, coin, ensureStyle as ensureD2Style, hudIcon, infoDot, keepInside, place, setWallet, skin, sprite, tabButton, walletPill } from "./shop-d2.ts";
 import { el, img } from "./town-panels.ts";
 
 const STYLE_ID = "upclass-v88-style";
 type PanelKey = "character" | "bag";
-
-/** ไอคอนหมวด: ใช้ภาพที่มีอยู่แล้ว (icons.png ของ HUD และ item-ore ของ D2) แทนชั่วคราว · ไอคอนหมวดของ V88 ขอ Codex */
-const CATEGORY_ICON: Record<V88Category, { icon?: number; sprite?: D2SpriteId }> = {
-  all: { icon: ICON.bag },
-  weapon: { icon: ICON.crossedSwords },
-  gear: { icon: 22 },
-  use: { icon: 15 },
-  refine: { sprite: "item-ore" },
-  drop: { icon: ICON.chest },
-  quest: { icon: ICON.scroll },
-};
 
 /** สิ่งในภาพ V88 ที่ยังไม่มีระบบ จึงไม่แสดง (รายงานเจ้าของ · read().hidden) */
 export const V88_HIDDEN = ["weight", "up-coin", "auto-arrange", "rarity-filter", "equip-button", "compare", "mp", "job-level", "stat-points", "combat-power", "set-bonus", "equip-count"] as const;
@@ -56,6 +48,7 @@ export interface V88Deps {
 }
 
 interface BagUi {
+  wallet: HTMLDivElement;
   walletText: HTMLSpanElement;
   capacity: HTMLSpanElement;
   search: HTMLInputElement;
@@ -67,7 +60,7 @@ interface BagUi {
 
 interface PopUi {
   pop: HTMLDivElement;
-  arrow: HTMLElement;
+  arrow: HTMLImageElement;
   ico: HTMLDivElement;
   name: HTMLElement;
   sub: HTMLElement;
@@ -95,7 +88,7 @@ export class V88Windows {
   private readonly stage: HTMLDivElement;
   private readonly panels: Record<PanelKey, HTMLElement>;
   /** ภาพที่หน้าต่างใช้ (โหลดไว้ตั้งแต่เริ่ม) · read().artReady */
-  private readonly preload: HTMLImageElement[] = [...d2ArtUrls(), HUD_ASSETS.hero.url, HUD_ASSETS.icons.url].map((url) => {
+  private readonly preload: HTMLImageElement[] = [...d2ArtUrls(), ...v97ArtUrls(), HUD_ASSETS.hero.url, HUD_ASSETS.icons.url].map((url) => {
     const i = new Image();
     i.decoding = "async";
     i.src = url;
@@ -310,24 +303,28 @@ export class V88Windows {
     place(sec, 26, 100, 370, 32);
     sec.textContent = TH.v88.equipTitle;
 
-    // แผงเขียวกลาง: ชื่อ อาชีพ เลเวล ตัวละคร (ภาพยืน warrior/idle.png ที่ใช้ในเกมอยู่แล้ว) และช่องอุปกรณ์ว่าง
+    // แผงกลาง: ฉากหลัง glade ของ V97 (ไม่มีตัวละครในภาพ) ชื่อ อาชีพ เลเวล ตัวละคร (ภาพยืน warrior/idle.png ที่ใช้ในเกมอยู่แล้ว)
+    // เงาย้ายไปกลางแท่น (footAnchor) · ช่องอุปกรณ์ว่างใช้ภาพพื้นตามรหัสช่อง (empty-*) เป็นพื้นหลัง ไม่เพิ่มลูก DOM
     const panel = el("div", "v88-hero-panel d2-abs", p);
-    place(panel, 25.5, 140, 370, 392);
+    const [gx, gy] = V97_GLADE.at;
+    place(panel, gx, gy, V97_GLADE.size[0], V97_GLADE.size[1]);
+    panel.style.backgroundImage = `url("${v97Art("glade")}")`;
     const name = el("b", "v88-hero-name d2-abs", panel);
     place(name, 75, 12, 220, 34);
     const cls = el("span", "v88-hero-cls d2-abs", panel);
     place(cls, 75, 46, 220, 24);
+    const [fx, fy] = V97_GLADE.foot;
+    const [sw, sh] = V97_SHADOW;
     const shadow = el("i", "v88-hero-shadow d2-abs", panel);
-    place(shadow, 100, 318, 170, 34);
+    place(shadow, fx - sw / 2, fy - sh / 2, sw, sh);
     const hero = img(HUD_ASSETS.hero.url, "v88-hero d2-abs", panel);
-    place(hero, 106, 96, 158, 230);
-    const COL = { left: 16, right: 296 } as const;
-    const ROW = [16, 108, 200, 292];
+    const [hx, hy, hw, hh] = V97_GLADE.hero;
+    place(hero, hx, hy, hw, hh);
     const equip = V88_EQUIP_SLOTS.map((s) => {
-      const x = COL[s.side];
-      const y = ROW[s.row]!;
+      const e = V97_EMPTY_SLOT[s.id];
+      const [x, y] = e.at;
       const slot = el("div", "v88-equip d2-abs", panel);
-      skin(slot, "slot-empty");
+      slot.style.backgroundImage = `url("${v97Art(e.id)}")`;
       place(slot, x, y, 58, 58);
       slot.dataset.slot = s.id;
       slot.setAttribute("aria-label", `${TH.v88.equip[s.id]} ${TH.v88.emptySlot}`);
@@ -374,11 +371,9 @@ export class V88Windows {
     place(title, 82, 26, 130, 36);
     title.textContent = TH.v88.bagTitle;
     sprite("move", head, 228, 38, "d2-move").title = TH.d2.move;
-    const pill = el("div", "d2-pill d2-abs v88-coins", head);
-    skin(pill, "quantity-field");
-    place(pill, 396, 26, 126, 40);
-    coin(pill, 26);
-    const walletText = el("span", "", pill);
+    // ช่องเหรียญ V97: เหรียญ HUD 26 + ยอดจากเกม · ยึดขอบขวา ยอดยาวขยายไปทางซ้าย (renderBag)
+    const pill = walletPill(head, "bag");
+    const walletText = pill.querySelector("span")!;
     pill.title = TH.v88.coins;
     place(this.closeButton(head, TH.d2.close, () => this.close()), 538, 30);
     this.mover(head, "bag");
@@ -426,9 +421,7 @@ export class V88Windows {
       b.type = "button";
       skin(b, "tab");
       place(b, 25.5, 252 + i * 66.5, 137, 56);
-      const ci = CATEGORY_ICON[c];
-      if (ci.icon !== undefined) hudIcon(ci.icon, b, 30);
-      else if (ci.sprite) img(d2Art(ci.sprite), "v88-cat-img", b);
+      img(v97Art(V97_BAG_ICON[c]), "v88-cat-img", b).setAttribute("aria-hidden", "true");
       el("span", "", b).textContent = TH.v88.categories[c] ?? c;
       b.dataset.cat = c;
       b.addEventListener("click", () => {
@@ -453,7 +446,7 @@ export class V88Windows {
       },
       { passive: true },
     );
-    return { walletText, capacity, search, sort, lockBtn, cats, grid };
+    return { wallet: pill, walletText, capacity, search, sort, lockBtn, cats, grid };
   }
 
   // ---------- กล่องรายละเอียด (ชี้ที่ช่อง) ----------
@@ -464,7 +457,9 @@ export class V88Windows {
     pop.setAttribute("role", "dialog");
     pop.style.setProperty("--v88-board", d2BoardImageScaled(0.84));
     keepInside(pop);
-    const arrow = el("i", "v88-arrow", pop);
+    // ลูกศร V97 (24 × 12) วางที่ arrowX − 12 · ขึ้น = ซ้อนขอบบนกรอบ 2 หน่วย · ลง = ซ้อนขอบล่าง (openDetail)
+    const arrow = img(v97Art("pointer-up"), "v88-arrow", pop);
+    arrow.setAttribute("aria-hidden", "true");
     const ico = el("div", "v88-pop-ico d2-abs", pop);
     skin(ico, "slot-item");
     place(ico, 22, 12, 52, 52);
@@ -524,8 +519,12 @@ export class V88Windows {
     const { pop, arrow } = this.pu;
     place(pop, at.x, at.y, V88_POPUP.w, V88_POPUP.h);
     pop.dataset.side = at.side;
-    arrow.className = `v88-arrow ${at.side === "below" ? "up" : "down"}`;
-    arrow.style.left = `${at.arrowX - 8.5}px`;
+    const up = at.side === "below";
+    const src = v97Art(up ? "pointer-up" : "pointer-down");
+    if (!arrow.src.endsWith(src)) arrow.src = src;
+    arrow.className = `v88-arrow ${up ? "up" : "down"}`;
+    const P = V97_POINTER;
+    place(arrow, at.arrowX - P.half, up ? -(P.h - P.overlap) : V88_POPUP.h - P.overlap, P.w, P.h);
     pop.hidden = false;
     this.renderBag();
   }
@@ -656,7 +655,7 @@ export class V88Windows {
 
   private renderBag(): void {
     const ui = this.ui;
-    ui.walletText.textContent = this.wallet === undefined ? "—" : formatCount(this.wallet);
+    setWallet(ui.wallet, "bag", this.wallet === undefined ? "—" : formatCount(this.wallet));
     const used = v88UsedSlots(this.bag);
     ui.capacity.textContent = TH.v88.slots(used, formatCount(BAG_CAPACITY));
     for (const c of V88_CATEGORIES) {
@@ -771,8 +770,18 @@ export class V88Windows {
       lockAvailable: this.lockAvailable,
       lockButton: { text: this.ui.lockBtn.textContent ?? "", off: this.ui.lockBtn.classList.contains("off"), box: boxOf(this.ui.lockBtn) },
       wallet: this.ui.walletText.textContent ?? "",
+      walletBox: boxOf(this.ui.wallet),
       capacity: this.ui.capacity.textContent ?? "",
-      categories: V88_CATEGORIES.map((c) => ({ id: c, label: this.ui.cats[c].textContent ?? "", on: this.ui.cats[c].classList.contains("on"), box: boxOf(this.ui.cats[c]) })),
+      categories: V88_CATEGORIES.map((c) => {
+        const icon = this.ui.cats[c].querySelector<HTMLImageElement>(".v88-cat-img");
+        return {
+          id: c,
+          label: this.ui.cats[c].textContent ?? "",
+          on: this.ui.cats[c].classList.contains("on"),
+          box: boxOf(this.ui.cats[c]),
+          icon: icon ? { src: icon.currentSrc || icon.src, loaded: icon.complete && icon.naturalWidth > 0, box: boxOf(icon) } : null,
+        };
+      }),
       search: boxOf(this.ui.search.parentElement),
       sortBox: boxOf(this.ui.sort.parentElement),
       grid: { box: gridBox, scrollTop: grid.scrollTop, scrollHeight: grid.scrollHeight, clientHeight: grid.clientHeight, slots: slots.length },
@@ -783,7 +792,8 @@ export class V88Windows {
         side: d?.at.side,
         box: pu.pop.hidden ? null : boxOf(pu.pop),
         arrow: arrowBox,
-        /** ปลายลูกศร (พิกัดจอ): ขึ้น = ขอบบนของกล่องลูกศร · ลง = ขอบล่าง */
+        arrowSrc: pu.arrow.currentSrc || pu.arrow.src,
+        /** ปลายลูกศร (พิกัดจอ): ขึ้น = ขอบบนของภาพ pointer-up · ลง = ขอบล่างของ pointer-down (manifest tip) */
         tip: arrowBox && d ? { x: arrowBox.x + arrowBox.w / 2, y: d.at.side === "below" ? arrowBox.y : arrowBox.y + arrowBox.h } : null,
         name: pu.name.textContent ?? "",
         sub: pu.sub.textContent ?? "",
@@ -803,7 +813,9 @@ export class V88Windows {
         lvPct: this.cu.lvPct.textContent ?? "",
         expFill: this.cu.expFill.style.width,
         hero: { box: boxOf(this.cu.hero), loaded: this.cu.hero.complete && this.cu.hero.naturalWidth > 0 },
-        equip: this.cu.equip.map((e) => ({ id: e.dataset.slot, empty: e.childElementCount === 0, box: boxOf(e) })),
+        glade: { box: boxOf(this.cu.hero.parentElement), image: this.cu.hero.parentElement?.style.backgroundImage ?? "" },
+        shadow: boxOf(this.cu.hero.parentElement?.querySelector(".v88-hero-shadow")),
+        equip: this.cu.equip.map((e) => ({ id: e.dataset.slot, empty: e.childElementCount === 0, image: e.style.backgroundImage, box: boxOf(e) })),
       },
     };
   }
@@ -829,9 +841,7 @@ function ensureStyle(): void {
 .v88-qty{position:absolute;right:7px;bottom:3px;font:${T.emphasis} ${T.qty}px/1 ${font};color:${C.ink};text-shadow:0 0 3px ${C.card},0 0 3px ${C.card},0 0 2px ${C.card};pointer-events:none}
 .v88-pop{position:absolute;pointer-events:auto;isolation:isolate;filter:drop-shadow(0 6px 10px #1e120a80);z-index:2}
 .v88-pop::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border:1px solid transparent;border-image:var(--v88-board)}
-.v88-arrow{position:absolute;width:17px;height:17px;box-sizing:border-box;transform:rotate(45deg);z-index:-2;border:2px solid ${C.line};pointer-events:none}
-.v88-arrow.up{top:-8.5px;background:${C.top}}
-.v88-arrow.down{bottom:-8.5px;background:${C.paper}}
+.v88-arrow{position:absolute;display:block;z-index:1;pointer-events:none}
 .v88-pop-ico{display:grid;place-items:center}
 .v88-pop-name{font:${T.emphasis} 20px/28px ${font};color:${C.text};white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .v88-pop-sub{font:${T.regular} 15px/22px ${font};color:#e9dcae;white-space:nowrap}
@@ -843,12 +853,12 @@ function ensureStyle(): void {
 .v88-pop-lock{font-size:15px}
 .v88-pop-note{font:${T.regular} 13.5px/34px ${font};color:${C.sub};text-align:right;white-space:nowrap}
 .v88-section{font:${T.emphasis} ${T.section}px/32px ${font};color:${C.ink}}
-.v88-hero-panel{border-radius:12px;border:2px solid ${C.line};background:radial-gradient(ellipse at 50% 58%,${C.grass2} 0%,${C.grass} 78%);overflow:hidden}
+.v88-hero-panel{border-radius:12px;background:${C.grass} 0 0/100% 100% no-repeat;box-shadow:inset 0 0 0 2px #9f7536;overflow:hidden}
 .v88-hero-name{font:${T.emphasis} 26px/34px ${font};color:${C.text};text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 0 #0b241c88}
 .v88-hero-cls{font:${T.emphasis} 17px/24px ${font};color:#f2c66d;text-align:center;white-space:nowrap}
 .v88-hero{object-fit:contain;pointer-events:none}
 .v88-hero-shadow{border-radius:50%;background:radial-gradient(closest-side,#0b241c99,#0b241c00)}
-.v88-equip{display:grid;place-items:center}
+.v88-equip{display:grid;place-items:center;background:0 0/100% 100% no-repeat}
 .v88-equip-label{font:${T.emphasis} 15px/20px ${font};color:#fff8e6;text-align:center;white-space:nowrap;text-shadow:0 1px 2px #0b241c,0 0 3px #0b241c}
 .v88-stat-label{font:${T.emphasis} 18px/26px ${font};color:${C.ink}}
 .v88-bar{border-radius:13px;background:#3b2a1c;overflow:hidden;box-shadow:inset 0 0 0 2px #2a1d12}

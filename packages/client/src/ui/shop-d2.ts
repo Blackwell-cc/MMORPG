@@ -4,6 +4,8 @@
 // ตำแหน่งทุกตัวเป็นหน่วยผัง 1440 × 810 (ทั้งจอปรับสเกลด้วย d2Fit) คัดจาก manifest.panels และวัดจากภาพอ้างอิง 1920 × 1080 (÷ 4/3)
 // หน้าต่างแสดงอย่างเดียว: ของ เงิน ราคา รายการซื้อคืน และผลการขาย มาจากเซิร์ฟเวอร์ผ่านฉาก · ปุ่มยืนยันเรียก ShopActions ให้ฉากส่งคำขอ
 // คลิกขวา การลาก ล้อเมาส์ และปุ่มคีย์บอร์ดในหน้าต่าง ไม่ส่งต่อไปเดิน/ซูมกล้อง/บังคับตัวละคร
+// (V97 · 14 ธ.ค.) ภาพของ Codex: ไอคอนตัวกรอง 5 ชิ้น (ตำแหน่งปุ่มใหม่) · ช่องเหรียญยืดได้ · ภาพ −/+ · แผงเงื่อนไขเลือกขายอัตโนมัติและช่องเลือก
+//   checkbox และ input ยังเป็นของจริง (เปลี่ยนแค่หน้าตา) · ไม่เพิ่มพฤติกรรมขายใหม่
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { HUD_ASSETS, iconBackground } from "../art/hud/assets.ts";
 import { formatCount } from "../art/hud/hud-math.ts";
@@ -23,6 +25,18 @@ import {
   d2Fit,
   type D2SpriteId,
 } from "../art/ui/v86-art.ts";
+import {
+  V97_AUTO_PANEL,
+  V97_SHOP_FILTER,
+  V97_SHOP_FILTER_Y,
+  V97_SHOP_ICON,
+  V97_STEP_ICON,
+  V97_WALLET,
+  v97Art,
+  v97ArtUrls,
+  walletStyle,
+  walletWidth,
+} from "../art/ui/v97-art.ts";
 import {
   addAll,
   AUTO_KEEP_MAX,
@@ -51,7 +65,6 @@ import {
   type AutoRule,
   type CartSource,
   type CategoryFilter,
-  type ItemCategory,
   type ShopTab,
   type SortKey,
 } from "../logic/shop-cart.ts";
@@ -63,15 +76,6 @@ import { el, img } from "./town-panels.ts";
 const STYLE_ID = "upclass-shop-d2-style";
 const TABS: readonly ShopTab[] = ["buy", "sell", "buyback"];
 const SORTS: Record<ShopTab, readonly SortKey[]> = { buy: ["shop", "price", "name"], sell: ["shop", "qty", "price", "name"], buyback: ["recent", "price", "name"] };
-/** ไอคอนหมวด: icons.png ของ HUD (ยาแดง ดาบไขว้ โล่กลม) และ item-ore ของ D2 · "ทั้งหมด" ยังไม่มีภาพ (กรวย) ขอ Codex */
-const CATEGORY_ICON: Record<ItemCategory, { icon?: number; sprite?: D2SpriteId }> = {
-  use: { icon: 15 },
-  weapon: { icon: ICON.crossedSwords },
-  gear: { icon: 22 },
-  material: { sprite: "item-ore" },
-};
-/** ตำแหน่งแท็บหมวดในแผงร้าน (หน่วยผังเทียบมุมแผง) วัดจาก D2 */
-const CATEGORY_X: Record<CategoryFilter, [number, number]> = { all: [37, 86], use: [142, 69], weapon: [237, 61], gear: [322, 82], material: [434, 79] };
 const DRAG_START_PX = 5;
 
 export interface D2Deps {
@@ -126,6 +130,43 @@ export function coin(parent: HTMLElement, size: number): HTMLElement {
   return hudIcon(ICON.coin, parent, size, "d2-coin");
 }
 
+type WalletKind = keyof typeof V97_WALLET;
+
+/** ช่องเหรียญ V97 (ร้าน 97 × 40 · กระเป๋า 126 × 40): พื้นยืดเฉพาะช่วงกลาง · เหรียญ HUD 26 + ยอดจากเกม · ยึดขอบขวา */
+export function walletPill(parent: HTMLElement, kind: WalletKind): HTMLDivElement {
+  const w = V97_WALLET[kind];
+  const pill = el("div", "d2-pill v97-wallet d2-abs", parent);
+  pill.dataset.wallet = kind;
+  const ws = walletStyle(kind);
+  pill.style.setProperty("--v97-wallet", ws.url);
+  pill.style.setProperty("--v97-wallet-w", ws.base);
+  pill.style.setProperty("--v97-wallet-cap", ws.cap);
+  place(pill, w.right - w.base, w.y, w.base, 40);
+  coin(pill, 26);
+  el("span", "", pill);
+  return pill;
+}
+
+let measureCtx: CanvasRenderingContext2D | null | undefined;
+/** ความกว้างตัวหนังสือด้วยฟอนต์จริงของช่อง (หน่วยผัง · วัดได้แม้หน้าต่างยังซ่อน) */
+function textWidth(node: HTMLElement, text: string): number {
+  measureCtx ??= document.createElement("canvas").getContext("2d");
+  if (!measureCtx) return 0;
+  const cs = getComputedStyle(node);
+  measureCtx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  return measureCtx.measureText(text).width;
+}
+
+/** ตั้งยอดเงิน แล้วปรับความกว้าง = max(ขนาดเดิม, ตัวเลขจริงปัดขึ้น + 58) โดยขอบขวาอยู่ที่เดิม (ยอดยาวขยายไปทางซ้าย) */
+export function setWallet(pill: HTMLElement, kind: WalletKind, text: string): void {
+  const span = pill.querySelector("span");
+  if (!span) return;
+  if (span.textContent !== text) span.textContent = text;
+  const w = V97_WALLET[kind];
+  const width = walletWidth(kind, textWidth(span, text));
+  place(pill, w.right - width, w.y, width, 40);
+}
+
 /** ไอคอนไอเทม (รอบ 12): ภาพ V93 ตามรหัสจริง · เหรียญ = ภาพเหรียญ HUD · รหัสอื่น = ภาพสำรองกลาง ๆ (ui/item-icon.ts) */
 function itemIcon(itemTypeId: string, parent: HTMLElement, size: number, className: string, prefer: 48 | 64): HTMLElement {
   return sharedItemIcon(itemTypeId, parent, size, `d2-item ${className}`, prefer);
@@ -172,7 +213,7 @@ export class D2Shop {
   private readonly root: HTMLDivElement;
   private readonly stage: HTMLDivElement;
   /** ภาพ D2 ที่โหลดล่วงหน้า (ถือไว้ให้โหลดจนจบ) · read().artReady บอกว่าครบหรือยัง */
-  private readonly preload: HTMLImageElement[] = d2ArtUrls().map((url) => {
+  private readonly preload: HTMLImageElement[] = [...d2ArtUrls(), ...v97ArtUrls()].map((url) => {
     const i = new Image();
     i.decoding = "async";
     i.src = url;
@@ -232,7 +273,7 @@ export class D2Shop {
     walletRow: HTMLDivElement;
     bagTip: HTMLSpanElement;
     title: HTMLSpanElement;
-    walletPill: HTMLSpanElement;
+    wallet: HTMLDivElement;
     section: HTMLSpanElement;
     sectionRight: HTMLSpanElement;
     autoBtn: HTMLButtonElement;
@@ -528,11 +569,7 @@ export class D2Shop {
     this.mover(head, "shop");
     const mv = sprite("move", head, 452, 38, "d2-move");
     mv.title = TH.d2.move;
-    const pill = el("div", "d2-pill d2-abs", head);
-    skin(pill, "quantity-field");
-    place(pill, 778, 26, 97, 40);
-    coin(pill, 26);
-    const walletPill = el("span", "", pill);
+    const wallet = walletPill(head, "shop");
     const close = this.closeButton(head, () => this.close());
     place(close, 908, 30);
 
@@ -569,12 +606,12 @@ export class D2Shop {
     for (const c of ["all", ...CATEGORIES] as CategoryFilter[]) {
       const b = el("button", "d2-cat d2-abs", p);
       b.type = "button";
-      const [x, w] = CATEGORY_X[c];
-      place(b, x, 218, w, 34);
-      const ic = c === "all" ? undefined : CATEGORY_ICON[c];
-      if (ic?.icon !== undefined) hudIcon(ic.icon, b, 22);
-      if (ic?.sprite) img(d2Art(ic.sprite), "d2-cat-img", b);
+      // V97: ปุ่ม (x, กว้าง) ที่ y 218 · ไอคอน 22 × 22 ที่ x+2 · ตัวหนังสือที่ x+29
+      const [x, w] = V97_SHOP_FILTER[c];
+      place(b, x, V97_SHOP_FILTER_Y, w, 34);
+      img(v97Art(V97_SHOP_ICON[c]), "d2-cat-img", b).setAttribute("aria-hidden", "true");
       el("span", "", b).textContent = TH.d2.categories[c]!;
+      b.dataset.cat = c;
       b.addEventListener("click", () => {
         this.category = c;
         this.renderCatalog();
@@ -646,20 +683,28 @@ export class D2Shop {
 
     // ลากของจากกระเป๋ามาวางที่ตะกร้า
     for (const zone of [cart, totals]) zone.dataset.drop = "cart";
-    return { title, walletPill, section, sectionRight, autoBtn, gearBtn, popover, tabs, cats, underline, search, sort, catalog, detail, cartCount, cart, cartLines, totals, note, confirm, clear };
+    return { title, wallet, section, sectionRight, autoBtn, gearBtn, popover, tabs, cats, underline, search, sort, catalog, detail, cartCount, cart, cartLines, totals, note, confirm, clear };
   }
 
+  /** แผงเงื่อนไขเลือกขายอัตโนมัติ V97 (259 × 196 ที่ 320,146): ภาพพื้นมีหัวเขียวและเส้นคั่นสองเส้น · ตำแหน่งตาม render.mjs ของ V97 */
   private buildPopover(parent: HTMLElement): HTMLDivElement {
-    const box = el("div", "d2-popover d2-abs", parent);
-    skin(box, "cart");
-    place(box, 300, 146, 259, 196);
+    const box = el("div", "d2-popover v97-auto d2-abs", parent);
+    const [ax, ay] = V97_AUTO_PANEL.at;
+    place(box, ax, ay, V97_AUTO_PANEL.size[0], V97_AUTO_PANEL.size[1]);
+    box.style.backgroundImage = `url("${v97Art("auto-panel")}")`;
+    box.style.setProperty("--v97-check-on", `url("${v97Art("check-on")}")`);
+    box.style.setProperty("--v97-check-off", `url("${v97Art("check-off")}")`);
     box.hidden = true;
     box.setAttribute("role", "dialog");
     box.setAttribute("aria-label", TH.d2.autoTitle);
-    el("b", "", box).textContent = TH.d2.autoTitle;
+    const title = el("b", "v97-auto-title d2-abs", box);
+    place(title, 13, 8, 233, 24);
+    title.textContent = TH.d2.autoTitle;
     const list = el("div", "d2-pop-cats", box);
-    for (const c of CATEGORIES) {
-      const lab = el("label", "d2-pop-cat", list);
+    for (const [i, c] of CATEGORIES.entries()) {
+      const lab = el("label", "d2-pop-cat d2-abs", list);
+      place(lab, 18 + (i % 2) * 114, 47 + Math.floor(i / 2) * 28, 110, 20);
+      // checkbox จริง (คลิก แป้นพิมพ์ โปรแกรมอ่านหน้าจอใช้ได้ตามเดิม) แต่วาดด้วยภาพ check-on / check-off ของ V97
       const cb = el("input", "", lab);
       cb.type = "checkbox";
       cb.dataset.cat = c;
@@ -672,10 +717,12 @@ export class D2Shop {
       });
       el("span", "", lab).textContent = TH.d2.categoryName[c]!;
     }
-    const keep = el("label", "d2-pop-keep", box);
+    const keep = el("label", "d2-pop-keep d2-abs", box);
+    place(keep, 18, 114, 223, 27);
     el("span", "", keep).textContent = TH.d2.autoKeep;
-    const field = el("span", "d2-qty-field", keep);
+    const field = el("span", "d2-qty-field d2-abs", keep);
     skin(field, "quantity-field");
+    place(field, 114, 0, 65, 27);
     const input = el("input", "d2-input", field);
     input.type = "number";
     input.min = "0";
@@ -687,8 +734,15 @@ export class D2Shop {
       input.value = String(v);
       this.saveAuto({ ...this.autoRule, keep: v });
     });
-    el("span", "", keep).textContent = TH.d2.autoKeepUnit;
-    el("small", "", box).textContent = TH.d2.autoNote;
+    const unit = el("span", "d2-abs", keep);
+    place(unit, 191, 0, 32, 27);
+    unit.textContent = TH.d2.autoKeepUnit;
+    const locked = el("small", "v97-auto-locked d2-abs", box);
+    place(locked, 13, 151, 233, 20);
+    locked.textContent = TH.d2.autoNoteLocked;
+    const saved = el("small", "v97-auto-saved d2-abs", box);
+    place(saved, 13, 170, 233, 16);
+    saved.textContent = TH.d2.autoNoteSaved;
     return box;
   }
 
@@ -752,11 +806,18 @@ export class D2Shop {
     this.render();
   }
 
+  /** เส้นเลือกใต้ตัวกรอง (V97): จาก x+2 ถึง x+กว้าง−3 ของปุ่มที่เลือก */
+  private placeUnderline(): void {
+    const [ux, uw] = V97_SHOP_FILTER[this.category];
+    place(this.el.underline, ux + 2, 252, uw - 5, 3);
+  }
+
   private setPopover(open: boolean): void {
     if (this.popoverOpen === open) return;
     this.popoverOpen = open;
     this.el.popover.hidden = !open;
     this.el.gearBtn.classList.toggle("on", open);
+    skin(this.el.gearBtn, open ? "tab-active" : "tab");
   }
 
   private saveAuto(rule: AutoRule): void {
@@ -988,7 +1049,7 @@ export class D2Shop {
     if (!v || this.mode !== "shop") return;
     const tab = this.tab;
     this.el.title.textContent = TH.d2.shopTitle;
-    this.el.walletPill.textContent = this.wallet === undefined ? "—" : formatCount(this.wallet);
+    setWallet(this.el.wallet, "shop", this.wallet === undefined ? "—" : formatCount(this.wallet));
     this.el.section.textContent = TH.d2.section[tab] ?? "";
     const sell = tab === "sell";
     this.el.autoBtn.hidden = !sell;
@@ -1006,8 +1067,7 @@ export class D2Shop {
       b.setAttribute("aria-pressed", String(on));
     }
     for (const c of ["all", ...CATEGORIES] as CategoryFilter[]) this.el.cats[c].classList.toggle("on", c === this.category);
-    const [ux, uw] = CATEGORY_X[this.category];
-    place(this.el.underline, ux - 3, 252, uw + 6, 3);
+    this.placeUnderline();
     // ตัวเลือกเรียงตามแท็บ
     const sort = this.el.sort;
     const keys = SORTS[tab];
@@ -1031,8 +1091,7 @@ export class D2Shop {
     const grid = this.el.catalog;
     grid.replaceChildren();
     for (const c of ["all", ...CATEGORIES] as CategoryFilter[]) this.el.cats[c].classList.toggle("on", c === this.category);
-    const [ux, uw] = CATEGORY_X[this.category];
-    place(this.el.underline, ux - 3, 252, uw + 6, 3);
+    this.placeUnderline();
     if (list.length === 0) {
       const empty = el("p", "d2-empty", grid);
       empty.textContent =
@@ -1133,13 +1192,19 @@ export class D2Shop {
         b.type = "button";
         skin(b, "quantity-button");
         b.textContent = label;
+        // ปุ่ม −/+ ใช้ภาพ V97 14 × 14 กลางปุ่มเดิม 29 × 27 · ชื่อปุ่มสำหรับโปรแกรมอ่านหน้าจอคงเดิม (aria-label)
+        if (cls === "less" || cls === "more") {
+          const icon = img(v97Art(cls === "less" ? "minus" : "plus"), "d2-step-ico", b);
+          icon.setAttribute("aria-hidden", "true");
+          icon.width = icon.height = V97_STEP_ICON;
+        }
         b.setAttribute("aria-label", aria);
         b.disabled = pending || disabled;
         b.addEventListener("click", () => this.changeCart((c) => setQty(c, s, next())));
         return b;
       };
       step("min", TH.d2.min, TH.d2.min, () => 1, qty <= 1);
-      step("less", "−", TH.d2.less, () => qty - 1, qty <= 1);
+      step("less", "", TH.d2.less, () => qty - 1, qty <= 1);
       const field = el("span", "d2-qty-field", line);
       skin(field, "quantity-field");
       const input = el("input", "d2-input", field);
@@ -1150,7 +1215,7 @@ export class D2Shop {
       input.disabled = pending;
       input.setAttribute("aria-label", `${TH.d2.qty} ${s.name}`);
       input.addEventListener("change", () => this.changeCart((c) => setQty(c, s, Number(input.value) || 1)));
-      step("more", "+", TH.d2.more, () => qty + 1, qty >= s.max);
+      step("more", "", TH.d2.more, () => qty + 1, qty >= s.max);
       step("max", TH.d2.max, TH.d2.max, () => s.max, qty >= s.max);
       el("span", "d2-line-each", line).textContent = `× ${formatCount(s.price ?? 0)}`;
     }
@@ -1268,6 +1333,12 @@ export class D2Shop {
       lockAvailable: this.lockAvailable,
       lockPending: [...this.lockPending.keys()],
       wallet: this.wallet,
+      walletPill: { text: this.el.wallet.textContent ?? "", box: boxOf(this.el.wallet) },
+      filters: (["all", ...CATEGORIES] as CategoryFilter[]).map((c) => {
+        const icon = this.el.cats[c].querySelector<HTMLImageElement>(".d2-cat-img");
+        return { id: c, on: this.el.cats[c].classList.contains("on"), box: boxOf(this.el.cats[c]), iconLoaded: !!icon && icon.complete && icon.naturalWidth > 0, iconSrc: icon?.src ?? "" };
+      }),
+      underline: boxOf(this.el.underline),
       capacity: this.el.capacity.textContent,
       scale: this.fit.scale,
       panels: { bag: this.bagShown ? boxOf(this.bagPanel) : null, shop: this.shopOpen ? boxOf(this.shopPanel) : null, bagHead: boxOf(this.bagPanel.querySelector(".d2-head")), shopHead: boxOf(this.shopPanel.querySelector(".d2-head")), cart: boxOf(this.el.cart), totals: boxOf(this.el.totals), catalog: boxOf(this.el.catalog) },
@@ -1298,6 +1369,7 @@ export class D2Shop {
         failed: l.classList.contains("failed"),
         box: boxOf(l),
         buttons: Object.fromEntries(["min", "less", "more", "max"].map((k) => [k, { box: boxOf(l.querySelector(`.d2-step.${k}`)), disabled: l.querySelector<HTMLButtonElement>(`.d2-step.${k}`)?.disabled ?? true }])),
+        stepIcons: q<HTMLImageElement>(l, ".d2-step-ico").map((i) => ({ src: i.src, loaded: i.complete && i.naturalWidth > 0, box: boxOf(i) })),
         remove: boxOf(l.querySelector(".d2-line-x")),
         field: boxOf(l.querySelector(".d2-qty-field")),
       })),
@@ -1308,7 +1380,14 @@ export class D2Shop {
       confirm: { text: this.el.confirm.textContent, disabled: this.el.confirm.disabled, box: boxOf(this.el.confirm) },
       clear: { disabled: this.el.clear.disabled, box: boxOf(this.el.clear) },
       auto: { box: boxOf(this.el.autoBtn), hidden: this.el.autoBtn.hidden },
-      gear: { box: boxOf(this.el.gearBtn), popover: this.popoverOpen, rule: { ...this.autoRule } },
+      gear: {
+        box: boxOf(this.el.gearBtn),
+        popover: this.popoverOpen,
+        rule: { ...this.autoRule },
+        panel: this.popoverOpen ? boxOf(this.el.popover) : null,
+        panelImage: this.el.popover.style.backgroundImage,
+        checks: q<HTMLInputElement>(this.el.popover, "input[type=checkbox]").map((cb) => ({ cat: cb.dataset.cat, checked: cb.checked, image: getComputedStyle(cb).backgroundImage })),
+      },
       lockButton: { box: boxOf(this.el.lockBtn), text: this.el.lockBtn.textContent },
       tabs: Object.fromEntries(TABS.map((x) => [x, { box: boxOf(this.el.tabs[x]), on: x === tab }])),
       merchant: this.el.merchant.hidden ? null : this.el.merchant.textContent,
@@ -1399,12 +1478,17 @@ export function ensureStyle(): void {
 .d2-info{flex:none;width:18px;height:18px;border-radius:50%;background:${C.ink};color:${C.paper};font:${T.emphasis} 12px/18px ${font};text-align:center}
 .d2-pill{display:flex;align-items:center;gap:8px;padding:0 14px 0 10px;font:${T.emphasis} ${T.primary + 3}px ${font};color:${C.ink}}
 .d2-pill span{margin-left:auto}
+.v97-wallet{isolation:isolate;padding:0 13px 0 9px;gap:10px;background:var(--v97-wallet) 0 0/100% 100% no-repeat}
+.v97-wallet::before,.v97-wallet::after{content:"";position:absolute;top:0;bottom:0;width:var(--v97-wallet-cap);z-index:-1;pointer-events:none;background:var(--v97-wallet) 0 0/var(--v97-wallet-w) 100% no-repeat}
+.v97-wallet::before{left:0}
+.v97-wallet::after{right:0;background-position:100% 0}
+.v97-wallet span{white-space:nowrap;font-variant-numeric:tabular-nums}
 .d2-section{display:flex;align-items:center;gap:10px;font:${T.emphasis} ${T.section}px ${font};color:${C.ink};white-space:nowrap}
 .d2-section-right{display:flex;align-items:center;justify-content:flex-end;font:${T.emphasis} ${T.item}px ${font};color:${C.sub};white-space:nowrap;pointer-events:none}
-.d2-cat{cursor:pointer;border:0;background:none;padding:0;display:flex;align-items:center;justify-content:center;gap:6px;font:${T.emphasis} ${T.tab - 1}px ${font};color:${C.ink};white-space:nowrap}
+.d2-cat{cursor:pointer;border:0;background:none;padding:0 0 0 2px;display:flex;align-items:center;justify-content:flex-start;gap:5px;font:${T.emphasis} 16px ${font};color:${C.ink};white-space:nowrap}
 .d2-cat:not(.on){color:${C.sub}}
 .d2-cat:hover{color:${C.focus}}
-.d2-cat-img{width:24px;height:24px}
+.d2-cat-img{width:22px;height:22px;flex:none;pointer-events:none}
 .d2-cat-under{background:${C.focus};border-radius:2px}
 .d2-catalog{display:grid;grid-template-columns:repeat(4,125px);grid-auto-rows:99px;column-gap:8.33px;row-gap:9px;padding:4px;overflow-y:auto;overflow-x:hidden;align-content:start;scrollbar-width:thin;scrollbar-color:${C.thin} transparent;overscroll-behavior:contain}
 .d2-card{position:relative;width:125px;height:99px;border:0;background:none;padding:0;cursor:pointer;font:inherit;color:${C.ink}}
@@ -1435,6 +1519,8 @@ export function ensureStyle(): void {
 .d2-line-x{position:absolute;left:296px;top:9px;width:24px;height:24px;border:0;background:none;padding:0;cursor:pointer;font:${T.emphasis} 13px/24px ${font};color:${C.ink}}
 .d2-step{position:absolute;top:46px;height:27px;border:0;background:none;padding:0;cursor:pointer;font:${T.emphasis} ${T.step}px/27px ${font};color:${C.ink};white-space:nowrap}
 .d2-step.min{left:55px;width:52px}.d2-step.less{left:111px;width:29px;font-size:18px}.d2-step.more{left:185px;width:29px;font-size:18px}.d2-step.max{left:219px;width:52px}
+.d2-step.less,.d2-step.more{display:grid;place-items:center}
+.d2-step-ico{display:block;width:14px;height:14px;pointer-events:none}
 .d2-step:disabled,.d2-line-x:disabled{cursor:default;opacity:.45}
 .d2-step:active:not(:disabled),.d2-line-x:active:not(:disabled){transform:translateY(1px)}
 .d2-line .d2-qty-field{position:absolute;left:145px;top:45.5px;width:40px;height:28px}
@@ -1458,14 +1544,14 @@ export function ensureStyle(): void {
 .d2-confirm-tick{font-size:22px}
 .d2-confirm span:last-child{flex:1;text-align:center}
 .d2-clear{font-size:${T.tab}px}
-.d2-popover{z-index:5;padding:14px 16px;display:flex;flex-direction:column;gap:8px;font:${T.regular} ${T.item}px ${font};color:${C.ink};pointer-events:auto}
-.d2-popover b{font:${T.emphasis} 16px ${font}}
-.d2-popover small{font-size:12.5px;color:${C.sub}}
-.d2-pop-cats{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px}
-.d2-pop-cat{display:flex;align-items:center;gap:6px;cursor:pointer}
-.d2-pop-cat input{accent-color:${C.focus};width:16px;height:16px}
-.d2-pop-keep{display:flex;align-items:center;gap:8px}
-.d2-pop-keep .d2-qty-field{position:relative;display:inline-block;width:52px;height:28px}
+.d2-popover{z-index:5;font:${T.emphasis} 15px ${font};color:${C.ink};pointer-events:auto;background:0 0/100% 100% no-repeat;filter:drop-shadow(0 5px 9px #281300ad)}
+.v97-auto-title{font:${T.emphasis} 16px/24px ${font};color:${C.paper};text-align:center;white-space:nowrap}
+.d2-pop-cat{display:flex;align-items:center;gap:6px;cursor:pointer;line-height:20px;white-space:nowrap}
+.d2-pop-cat input{appearance:none;-webkit-appearance:none;margin:0;flex:none;width:20px;height:20px;border:0;border-radius:4px;background:var(--v97-check-off) 0 0/100% 100% no-repeat;cursor:pointer}
+.d2-pop-cat input:checked{background-image:var(--v97-check-on)}
+.d2-pop-keep{display:block;line-height:27px;white-space:nowrap}
+.v97-auto-locked{font:${T.emphasis} 13px/20px ${font};color:${C.focus};text-align:center}
+.v97-auto-saved{font:${T.regular} 12px/16px ${font};color:${C.sub};text-align:center}
 .d2-ghost{z-index:20;pointer-events:none;width:44px;height:44px;filter:drop-shadow(0 4px 4px #0006);opacity:.92}
 .d2-coin{vertical-align:middle}
 `;

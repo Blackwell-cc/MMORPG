@@ -2,8 +2,10 @@
 // คัดด้วย tools/sync-visual-v93.mjs → public/art/v93/items/ (ไบต์ตรงต้นฉบับ ดู SOURCE.json)
 // เลือกภาพด้วยรหัสไอเทมจริงเท่านั้น: เยลลี่มีภาพ · เหรียญใช้ภาพเหรียญเดิมของ HUD · รหัสอื่นได้ภาพสำรองกลาง ๆ (ไม่ใช่เยลลี่)
 // ภาพอุปกรณ์ หมวก แหวน ยา ใน V93 ยังไม่ผูก: ไม่มีรหัสไอเทมในเกม (handoff ให้รอข้อมูลเกม)
+// (V97 · 14 ธ.ค.) ไอเทมที่มีข้อมูลจริง (ITEM_TYPES) แต่ยังไม่มีภาพ = ป้าย unknown-48/64 ของ Codex · รหัสที่ไม่มีข้อมูลเลยยังเป็นวงกลมเส้นประ
 
-import { ITEM } from "@upclass/shared/data/items.ts";
+import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
+import { v97Art } from "./v97-art.ts";
 
 export const ITEM_ART = `${import.meta.env?.BASE_URL ?? "/"}art/v93/items/`;
 
@@ -22,17 +24,18 @@ export const ITEM_ART_FILES: Readonly<Record<string, ItemArt>> = {
   [ITEM.slimeJelly]: { world: "png/jelly.png", ui48: "ui/jelly-48@2x.png", ui64: "ui/jelly-64@2x.png", content: 208 / 256 },
 };
 
-export type ItemIconPick = { kind: "art"; url: string } | { kind: "coin" } | { kind: "fallback" };
+export type ItemIconPick = { kind: "art"; url: string } | { kind: "coin" } | { kind: "unknown"; url: string } | { kind: "fallback" };
 
 /**
  * เลือกไอคอนตามรหัสไอเทมจริง · size = ขนาดที่จะวาด (หน่วยผัง/พิกเซล CSS)
  * วาดเล็กกว่า 56 ใช้ภาพ 48 (การ์ด ตะกร้า) · ตั้งแต่ 56 หรือช่องกระเป๋า (prefer 64) ใช้ภาพ 64
+ * ไม่มีภาพ: มีข้อมูลไอเทมจริง (known) = ป้าย unknown ของ V97 · ไม่มีข้อมูล = วงกลมเส้นประ (ไม่ใช้ป้ายแทนช่องว่างหรือของที่มีภาพ)
  */
-export function pickItemIcon(itemTypeId: string | undefined, size: number, prefer?: 48 | 64): ItemIconPick {
+export function pickItemIcon(itemTypeId: string | undefined, size: number, prefer?: 48 | 64, known: (id: string) => boolean = (id) => id in ITEM_TYPES): ItemIconPick {
   if (itemTypeId === ITEM.coin) return { kind: "coin" };
   const art = itemTypeId ? ITEM_ART_FILES[itemTypeId] : undefined;
-  if (!art) return { kind: "fallback" };
   const big = prefer === 64 || (prefer !== 48 && size >= 56);
+  if (!art) return itemTypeId && known(itemTypeId) ? { kind: "unknown", url: v97Art(big ? "unknown-64" : "unknown-48") } : { kind: "fallback" };
   return { kind: "art", url: ITEM_ART + (big ? art.ui64 : art.ui48) };
 }
 
