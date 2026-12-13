@@ -46,6 +46,7 @@ import {
   SKY_START,
 } from "./codex/painters.js";
 import { paintDash, durationS as DASH_FX_S } from "./codex/dash-v82/paint-dash.mjs";
+import { paintWalkMarker, durationS as WALK_FX_S } from "./codex/walk-marker-v96/paint-walk-marker.mjs";
 import { ICON_COIN, iconRect, worldImages, type WorldImages } from "./assets.ts";
 import { makeAction, poseTime, WarriorView } from "./warrior.ts";
 import { SLIME_ART_SCALE, SlimeView } from "./slime.ts";
@@ -56,6 +57,7 @@ import { NpcArtView } from "../town/npc-view.ts";
 import { drawTownTag } from "../town/town-tags.ts";
 import { shownMarkers } from "../../logic/town-markers.ts";
 import { stackPlates, type Plate } from "../../logic/nameplates.ts";
+import { WALK_MARKER, type WalkMarkerResult, type WalkMarkerView } from "../../logic/walk-marker.ts";
 import { startMuted } from "../../logic/debug-flags.ts";
 import { DECODE_SCALE_KEY } from "../../logic/camera-zoom.ts";
 import { TH } from "../../logic/text-th.ts";
@@ -163,6 +165,9 @@ export class ArtWorld implements WorldRenderer {
   /** ภาพท่าพุ่ง V82 ต่อผู้เล่น (ฉากส่งทุกเฟรมผ่าน PlayerSprite.setDash) · ชั้นท่าพุ่งของลูกทีม ง รอบ 11 */
   private readonly dashFx = new Map<string, DashFx>();
   private readonly dashLog = new DashLayerLog();
+  /** แสงจุดคลิกเดิน V96.4 ของตัวเรา (ฉากส่งทุกเฟรมผ่าน setWalkMarkers) · ลูกทีม ง 14 ธ.ค. */
+  private walkMarkers: readonly WalkMarkerView[] = [];
+  private readonly walkLog = new WalkLayerLog();
   private readonly monsters = new Map<string, SlimeView>();
   private readonly drops = new Map<string, DropView>();
   private readonly warnings = new Set<WarningView>();
@@ -631,6 +636,8 @@ export class ArtWorld implements WorldRenderer {
     }
     // ท่าพุ่ง V82: หลังพื้น ก่อนตัวละคร วาดเป็นพิกเซลโลก (ซูมตามกล้องเหมือนพื้น)
     this.drawDashes(ctx, view, now);
+    // แสงจุดคลิกเดิน V96.4: หลังพื้น สะพาน และท่าพุ่ง ใต้ตัวละครและวงเตือน พิกเซลโลก (กล้องแปลงพิกัดและซูมครั้งเดียว)
+    this.drawWalkMarkers(ctx, view, now);
 
     // จากนี้วาดในหน่วยเดโม
     ctx.scale(UNIT, UNIT);
@@ -761,6 +768,35 @@ export class ArtWorld implements WorldRenderer {
       this.dashLog.painted(id, now, t, fx, calm);
     }
     if (drawn > 0) this.dashLog.cost(drawn, performance.now() - t0);
+  }
+
+  setWalkMarkers(list: readonly WalkMarkerView[]): void {
+    this.walkMarkers = list;
+  }
+
+  /**
+   * แสงจุดคลิกเดินของ Codex (codex/walk-marker-v96/paint-walk-marker.mjs คัดไบต์ตรง) · t นับจาก startAt ของแต่ละจุด
+   * นอกกล้อง (ขอบวาด manifest [−74, −74, 74, 60]) ไม่วาด · ลดเอฟเฟกต์อ่านจากเครื่องทุกเฟรมเหมือนท่าพุ่ง
+   */
+  private drawWalkMarkers(ctx: CanvasRenderingContext2D, view: Phaser.Geom.Rectangle, now: number): void {
+    const list = this.walkMarkers;
+    if (list.length === 0) return;
+    const calm = REDUCED_MOTION ? REDUCED_MOTION.matches : CALM;
+    const [left, top, right, bottom] = WALK_MARKER.bounds;
+    for (const m of list) {
+      const t = now - m.startAt / 1000;
+      if (!(t >= 0 && t < WALK_FX_S)) continue;
+      if (m.x + right < view.x || m.x + left > view.right || m.y + bottom < view.y || m.y + top > view.bottom) continue;
+      paintWalkMarker(ctx, t, m, calm);
+      this.walkLog.painted(m, t, calm);
+    }
+  }
+
+  /** (ไว้ตรวจ) แสงจุดคลิกเดินที่วาดไป · reset = เริ่มนับใหม่ */
+  walkLayerDebug(reset = false): WalkLayerReport {
+    const report = this.walkLog.report(REDUCED_MOTION ? REDUCED_MOTION.matches : CALM);
+    if (reset) this.walkLog.reset();
+    return report;
   }
 
   /** (ไว้ตรวจ) ภาพท่าพุ่งที่วาดไป และเวลาที่ชั้นนี้ใช้ต่อเฟรม · reset = เริ่มนับใหม่ */
@@ -1209,6 +1245,37 @@ function v34Bar(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, 
 function itemLabel(itemTypeId: string, qty: number): string {
   const name = ITEM_TYPES[itemTypeId]?.name ?? itemTypeId;
   return qty > 1 ? `${name} ×${qty}` : name;
+}
+
+/** รายงานชั้นแสงจุดคลิกเดิน (ไว้ตรวจใน e2e) · ต่อแสงหนึ่งจุด: ผล พิกัด เฟรมที่วาด t แรก/สุดท้าย (วินาที) เฟรมที่วาดแบบลดเอฟเฟกต์ */
+export interface WalkLayerReport {
+  calm: boolean;
+  markers: Array<{ id: number; result: WalkMarkerResult; x: number; y: number; startAt: number; frames: number; firstT: number; lastT: number; calmFrames: number }>;
+}
+
+/** บันทึกของชั้นแสงจุดคลิกเดิน: 40 จุดล่าสุด ไม่มีผลกับภาพ */
+class WalkLayerLog {
+  private markers = new Map<number, WalkLayerReport["markers"][number]>();
+
+  painted(m: WalkMarkerView, t: number, calm: boolean): void {
+    let e = this.markers.get(m.id);
+    if (!e) {
+      e = { id: m.id, result: m.result, x: m.x, y: m.y, startAt: m.startAt, frames: 0, firstT: t, lastT: t, calmFrames: 0 };
+      this.markers.set(m.id, e);
+      if (this.markers.size > 40) this.markers.delete(this.markers.keys().next().value!);
+    }
+    e.frames++;
+    e.lastT = t;
+    if (calm) e.calmFrames++;
+  }
+
+  report(calm: boolean): WalkLayerReport {
+    return { calm, markers: [...this.markers.values()].map((e) => ({ ...e })) };
+  }
+
+  reset(): void {
+    this.markers.clear();
+  }
 }
 
 /** รายงานชั้นท่าพุ่ง (ไว้ตรวจใน e2e) */

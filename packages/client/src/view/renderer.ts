@@ -13,6 +13,7 @@ import type { CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import type { DropClaim } from "../logic/world-rules.ts";
 import type { LinkStatus } from "../logic/text-th.ts";
 import type { ItemSlotFace } from "../logic/hotbar-items.ts";
+import type { WalkMarkerView } from "../logic/walk-marker.ts";
 
 export interface Vec2 {
   x: number;
@@ -181,6 +182,11 @@ export interface WorldRenderer {
    * "loading" = กำลังเตรียม (ถามใหม่เฟรมถัดไป) · undefined = ไม่มีภาพ (ตัววาดแบบไม่มีภาพ หรือไม่มีคนยืนตรงจุด)
    */
   speakerArt?(at: Vec2): SpeakerArt | "loading" | undefined;
+  /**
+   * (ลูกทีม ง เพิ่ม 14 ธ.ค.) แสงจุดคลิกเดิน V96.4 ของตัวเราในเครื่อง (logic/walk-marker.ts) ฉากส่งรายการที่ยังจางอยู่ทุกเฟรม
+   * วาดเป็นพิกเซลโลกหลังพื้น สะพาน และท่าพุ่ง ก่อนตัวละครและวงเตือน · ภาพอย่างเดียว ไม่มีผลกับการเดิน
+   */
+  setWalkMarkers?(list: readonly WalkMarkerView[]): void;
   /** ปิดและลบของบนจอเมื่อฉากปิด */
   destroy?(): void;
 }

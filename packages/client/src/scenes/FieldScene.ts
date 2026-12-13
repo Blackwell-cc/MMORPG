@@ -37,6 +37,8 @@ import { mapArt } from "../art/hud/assets.ts";
 import { FpsBox } from "../debug/fps-box.ts";
 import { ActionGate, type ActionPlan } from "../logic/action-gate.ts";
 import { CLICK_STOP, ClickMover, type ClickMoveTarget } from "../logic/click-move.ts";
+import { WalkMarkers } from "../logic/walk-marker.ts";
+import type { CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { DashControl, dashDirection, type DashBlock } from "../logic/dash.ts";
 import { DashTrails, RoomBufferClock } from "../logic/dash-trail.ts";
 import { durationS as DASH_FX_S } from "../art/world/codex/dash-v82/paint-dash.mjs";
@@ -197,6 +199,13 @@ export class FieldScene extends Phaser.Scene {
   private readonly heldBlock = new HeldKeyBlock();
   // ---------- คลิกขวาเดิน และพุ่ง (ลูกทีม ง 13 ธ.ค.) ตรรกะอยู่ใน logic/click-move.ts และ logic/dash.ts ----------
   private readonly clickMove = new ClickMover({ radius: GAME_RULES.bodyRadius });
+  /** แสงจุดคลิกเดิน V96.4 ของตัวเรา (ลูกทีม ง 14 ธ.ค.) ภาพอย่างเดียว · ClickMover บอกเมื่อหยุด (ติดจริง = กากบาท) */
+  private readonly walkMarks = new WalkMarkers();
+  /** (ไว้ตรวจ) ตารางหาทางของคลิกขวาที่ใช้อยู่ · "map" = โลกชนจริงของแมพ */
+  private plannerMode: "map" | "open" | "boxed" = "map";
+  /** เวลาจากเฟรมก่อน (ms ของ performance.now ไม่ใช่ delta ของ Phaser ที่ถูกเกลี่ย) · แสงจุดคลิกใช้แยกหน้าเว็บค้างจากติดจริง */
+  private frameGapMs = 0;
+  private gapFrameAt: number | undefined;
   private readonly dash = new DashControl({ distance: DASH.distance, durationMs: DASH.durationMs, cooldownMs: DASH.cooldownMs });
   /** คลิกขวาที่ยังไม่ได้ใช้ (จุดในโลกตอนคลิก) */
   private rightClick: Vec2 | undefined;
@@ -460,12 +469,19 @@ export class FieldScene extends Phaser.Scene {
       this.npcSprites.clear();
     });
 
+    // ClickMover หยุดเดิน (ทุกเหตุ) → แสงจุดคลิก: ติดจริงของคำสั่งล่าสุด = กากบาทครั้งเดียว · เหตุอื่นลืมจุดหมาย
+    // เฟรมที่ห่างจากเฟรมก่อนนาน (หน้าเว็บค้าง) ทำให้ ClickMover รายงาน blocked ทั้งที่ไม่ได้ติด: ส่งช่วงห่างไปให้ไม่วาดกากบาท
+    this.clickMove.onStop = (rec) => {
+      if (rec.stop) this.walkMarks.stopped(rec, rec.stop, performance.now(), this.frameGapMs);
+    };
     if (import.meta.env.DEV) this.exposeDebug();
     this.link.start();
   }
 
   override update(_time: number, delta: number): void {
     const now = performance.now();
+    this.frameGapMs = this.gapFrameAt === undefined ? 0 : now - this.gapFrameAt;
+    this.gapFrameAt = now;
     this.measureFrame(now);
     // Colyseus สร้างวัตถุสถานะก่อนได้ข้อมูลชุดแรก (รายการผู้เล่น/มอน/ของยังไม่มี) รอจนครบก่อนใช้
     const raw = this.link.state;
@@ -520,6 +536,10 @@ export class FieldScene extends Phaser.Scene {
     const collision = collisionFor(mapId, FIRST_MAP);
     this.predictor.setWorld(collision, GAME_RULES.bodyRadius);
     this.clickMove.setWorld(collision);
+    this.plannerMode = "map";
+    // แสงจุดคลิกของแมพเดิมไม่ตามมา
+    this.walkMarks.clear();
+    this.world.setWalkMarkers?.([]);
     const layout = layoutFor(mapId);
     // พื้นตามขนาดแมพนี้ (เมือง 1920×1080 · ทุ่ง 7680×4320)
     this.world.createGround(collision.width, collision.height);
@@ -635,6 +655,7 @@ export class FieldScene extends Phaser.Scene {
     if (!canMove) this.clickMove.cancel(this.transferTo !== undefined ? "transfer" : "disconnected", this.selfPos(), now);
     const keysDir = inputVector(usable);
     const dir = canMove ? this.controlDir(keysDir, now, pose, mine) : { x: 0, y: 0 };
+    this.world.setWalkMarkers?.(this.walkMarks.live(now));
     this.creditRelease(dir, canMove && keysDir.x === 0 && keysDir.y === 0, now, delta);
     this.noteWalk(dir, keysDir, now);
     if (canMove) {
@@ -1457,11 +1478,24 @@ export class FieldScene extends Phaser.Scene {
     this.dialogWasOpen = dialogOpen;
     const click = this.rightClick;
     this.rightClick = undefined;
-    if (click && me && !pressed && pose.kind === "alive") this.clickMove.start(me, this.clickTarget(click), now);
+    if (click && me && !pressed && pose.kind === "alive") {
+      const target = this.clickTarget(click);
+      const ok = this.clickMove.start(me, target, now);
+      // แสงจุดคลิก V96.4: เฉพาะคลิกพื้นของตัวเรา หลังหาทาง ก่อน steer (คลิก NPC/มอน และคลิกที่ข้ามไปไม่มีแสง)
+      if (target.kind === "ground") this.noteWalkMarker(ok, now);
+    }
     const route = me ? this.clickMove.steer(me, now, { x: confirmed.x, y: confirmed.y }) : { x: 0, y: 0 };
     if (Phaser.Input.Keyboard.JustDown(this.keys.SHIFT)) this.tryDash(pressed ? keys : route, now, pose);
     if (pressed) return keys;
     return this.clickMove.active ? route : { x: 0, y: 0 };
+  }
+
+  /** แสงที่ปลายทางของคำสั่งเดินบนพื้นที่เพิ่งเริ่ม: ปลายทางจริงของทาง (direct/adjusted) หรือจุดคลิก (no-route) */
+  private noteWalkMarker(ok: boolean, now: number): void {
+    const rec = this.clickMove.log[this.clickMove.log.length - 1];
+    const grid = this.clickMove.grid();
+    if (!rec || !grid) return;
+    this.walkMarks.click(rec, rec.clicked, ok ? this.clickMove.route : undefined, (p) => grid.cellOf(p), now);
   }
 
   /** สิ่งที่คลิกขวา: NPC (เมือง) หรือมอนที่ยังอยู่ = เดินไปหาแล้วหยุดใกล้ ๆ (ไม่คุย ไม่ตีเอง) · อื่น ๆ = พื้น */
@@ -1655,6 +1689,52 @@ export class FieldScene extends Phaser.Scene {
     }
     world.debugDashes(list);
     return list.length;
+  }
+
+  /** (ไว้ตรวจ) แสงจุดคลิกเดิน: ที่ยังจาง จุดหมายที่รอรับ blocked บันทึก และสิ่งที่ชั้นวาดวาดไป */
+  private walkMarkerDebug(reset: boolean): unknown {
+    const now = performance.now();
+    const world = this.world as { walkLayerDebug?: (reset: boolean) => unknown };
+    return {
+      now,
+      planner: this.plannerMode,
+      live: this.walkMarks.live(now).map((m) => ({ ...m, ageS: (now - m.startAt) / 1000 })),
+      destination: this.walkMarks.destination ?? null,
+      stalledBlocked: this.walkMarks.stalledBlocked,
+      log: [...this.walkMarks.log],
+      layer: world.walkLayerDebug?.(reset) ?? null,
+    };
+  }
+
+  /**
+   * (ไว้ตรวจเท่านั้น ใช้จาก __upclass ตอนพัฒนา) เปลี่ยนตารางหาทางของคลิกขวาในเครื่องนี้ ตัวทายตำแหน่งและเซิร์ฟเวอร์ยังใช้โลกชนจริง
+   * open = หาทางแบบไม่มีของกีดขวาง (คลิกข้ามน้ำแล้วตัวติดฝั่งจริง = ทดสอบ blocked)
+   * boxed = กล่องรอบตัวเรา (คลิกไกลนอกกล่อง = หาทางไม่ได้ ทดสอบ no-route) · map = กลับโลกชนจริง · ย้ายแมพก็กลับเอง
+   */
+  private debugWalkPlanner(mode: "map" | "open" | "boxed"): string {
+    const real = collisionFor(this.mapId, FIRST_MAP);
+    const me = this.selfPos();
+    let world: CollisionWorld = real;
+    if (mode === "open") world = { width: real.width, height: real.height, circles: [], rects: [] };
+    else if (mode === "boxed" && me) {
+      const h = 160;
+      const w = 40;
+      const [x0, y0, x1, y1] = [me.x - h, me.y - h, me.x + h, me.y + h];
+      world = {
+        width: real.width,
+        height: real.height,
+        circles: [],
+        rects: [
+          { x0, y0, x1, y1: y0 + w },
+          { x0, y0: y1 - w, x1, y1 },
+          { x0, y0, x1: x0 + w, y1 },
+          { x0: x1 - w, y0, x1, y1 },
+        ],
+      };
+    }
+    this.clickMove.setWorld(world);
+    this.plannerMode = world === real ? "map" : mode;
+    return this.plannerMode;
   }
 
   /** อ่านการพุ่งจากสถานะตัวเรา: รองรับไหม ยืนยันแล้วหรือยัง พุ่งได้อีกเมื่อไร */
@@ -2073,6 +2153,9 @@ export class FieldScene extends Phaser.Scene {
       targeted: () => this.targetedId,
       /** (ลูกทีม ง) คลิกขวาเดินและพุ่ง: สถานะและบันทึก (tools/e2e/two-players.mjs) */
       controls: () => this.controlsDebug(),
+      /** แสงจุดคลิกเดิน V96.4 (ลูกทีม ง 14 ธ.ค.): ที่ยังจาง บันทึก และสิ่งที่วาด · walkPlanner ไว้ทดสอบ blocked/no-route */
+      walkMarkers: (reset = false) => this.walkMarkerDebug(reset),
+      walkPlanner: (mode: "map" | "open" | "boxed") => this.debugWalkPlanner(mode),
       /** ภาพท่าพุ่ง V82 (ลูกทีม ง รอบ 11): ทางที่เก็บ สิ่งที่วาด เวลาที่ชั้นนี้ใช้ · stress(n) ภาพปลอมไว้วัดเวลา */
       dashFx: (reset = false) => this.dashFxDebug(reset),
       dashFxStress: (n: number) => this.dashFxStress(n),
