@@ -17,6 +17,9 @@
 //      วัด FPS, หน่วยความจำ JS (performance.memory) และตัวเลขโหลดภาพแมพ (__upclassMapArt) ระหว่างเดิน
 //   8b. คน 1 รีโหลดขณะยืนบนสะพาน: กลับมาตัวเดิม ไม่ซ้ำตัว อยู่ที่ว่าง (ไม่จมในน้ำ/ของกีดขวาง) คน 2 เห็นตรงกัน
 //   9. แผนที่ใหญ่ (ปุ่ม M): เปิดได้ เห็นชื่อจุดสำคัญ ทางออกที่ยังไม่เปิด ตัวเรา ผู้เล่นอื่น · Esc ปิด
+//  10–13. (ลูกทีม ง 13 ธ.ค.) คลิกขวาเดินอ้อมลำธารไปอีกฝั่ง · กด WASD แล้วเลิกเดินตามคลิกทันที
+//      · Shift พุ่งบนพื้นโล่งได้ 180 px · กดซ้ำตอนคูลดาวน์ไม่ส่งอะไร · หน้าต่าง ข เห็นการพุ่ง · พุ่งเข้าน้ำแล้วหยุดที่ริมน้ำ
+//      · พุ่งระหว่างเดินตามคลิกแล้วเลิกเดินตามคลิก (เซิร์ฟเวอร์ต้องมี Dash ของลูกทีม ก ไม่มี = ข้อพุ่งไม่ผ่าน)
 // พร้อมวัด FPS เฉลี่ยและเวลาเฟรมช้าสุด 5% (p95) ของทั้งสองหน้าต่าง
 // ผลเป็นตาราง ผ่าน/ไม่ผ่าน บนจอ + results.md/results.json และภาพหน้าจอ ในโฟลเดอร์ชั่วคราว (ไม่ commit)
 //
@@ -37,6 +40,7 @@
 //                                    อื่น ๆ = swiftshader วาดด้วย CPU ช้ามาก ทำให้ปิงและจังหวะเพี้ยน)
 //   --keep                           ไม่ลบโปรไฟล์ Chrome ชั่วคราวหลังจบ
 //   --debug-port 9341                พอร์ต DevTools ของ Chrome (ก ใช้พอร์ตนี้ ข ใช้ +1) ไม่ใส่ = เลือกพอร์ตว่างเอง
+//   --only controls                  ตรวจเฉพาะข้อ 1 และ 10–13 (คลิกขวาเดิน พุ่ง) ไม่เดินสำรวจ ไม่ล่า
 // หมายเหตุ FPS: headless ไม่ล็อกตามจอ (vsync) ค่าที่ได้จึงสูงกว่าจอจริงได้ ใช้ดูว่ามีเฟรมสะดุดหรือไม่ ไม่ใช่ค่าบนเครื่องเจ้าของ
 // ผลออก: exit 0 = ผ่านทุกข้อ, 1 = มีข้อไม่ผ่าน, 2 = เตรียมไม่ได้ (ไม่มีเซิร์ฟเวอร์ ไม่มี Chrome)
 import { spawn } from "node:child_process";
@@ -49,7 +53,8 @@ const path_join = path.join;
 // ผังแมพ กติกาชน และตัวหาทางเดิน: ไฟล์ TypeScript ของเกมตัวจริง (Node 24 อ่าน .ts ได้เองโดยตัด type ทิ้ง)
 const { MEADOW_01 } = await import("@upclass/shared/data/maps.ts");
 const { PLAYER } = await import("@upclass/shared/data/player.ts");
-const { compileCollision, isBlocked } = await import("@upclass/shared/rules/collision.ts");
+const { compileCollision, isBlocked, moveBody } = await import("@upclass/shared/rules/collision.ts");
+const { DASH } = await import("@upclass/shared/data/dash.ts");
 const { RouteGrid, RouteFollower, eightWay, findRoute, routeLength } = await import(new URL("../../packages/client/src/logic/route.ts", import.meta.url).href);
 const { worldMapMarkers } = await import(new URL("../../packages/client/src/logic/world-map.ts", import.meta.url).href);
 
@@ -71,6 +76,7 @@ const GL_FLAGS = {
   swiftshader: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
   auto: [],
 }[GL] ?? [];
+const ONLY = opt("only", "");
 const STAMP = new Date().toISOString().replace(/[-:]/g, "").replace(/\..+/, "").replace("T", "-");
 const OUT = path.resolve(opt("out", path.join(os.tmpdir(), `upclass-e2e-${STAMP}`)));
 const RUN = String(Date.now()).slice(-4);
@@ -169,9 +175,17 @@ class Page {
   }
 
   keyEvent(type, code) {
-    const VK = { KeyW: 87, KeyA: 65, KeyS: 83, KeyD: 68, KeyQ: 81, KeyF: 70, KeyM: 77, Escape: 27 };
-    const key = code === "Escape" ? "Escape" : code.slice(3).toLowerCase();
+    const VK = { KeyW: 87, KeyA: 65, KeyS: 83, KeyD: 68, KeyQ: 81, KeyF: 70, KeyM: 77, Escape: 27, ShiftLeft: 16 };
+    const key = code === "Escape" ? "Escape" : code === "ShiftLeft" ? "Shift" : code.slice(3).toLowerCase();
     return this.send("Input.dispatchKeyEvent", { type, code, key, windowsVirtualKeyCode: VK[code] ?? 0 });
+  }
+
+  /** (ลูกทีม ง) คลิกขวาจริงที่จุดบนจอ */
+  async rightClick(x, y) {
+    await this.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+    await this.send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "right", buttons: 2, clickCount: 1 });
+    await sleep(30);
+    await this.send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "right", buttons: 0, clickCount: 1 });
   }
 
   async click(x, y) {
@@ -502,6 +516,330 @@ function record(no, name, pass, detail) {
   log(`${pass ? "ผ่าน" : "ไม่ผ่าน"} · ${no}. ${name} · ${detail}`);
 }
 
+// ---------- 10–13. คลิกขวาเดิน และพุ่ง (ลูกทีม ง 13 ธ.ค.) ----------
+const R = PLAYER.bodyRadius;
+/** น้ำ (ลำธาร) อย่างเดียว ใช้ยืนยันว่าที่พุ่งไปหยุดคือริมน้ำ */
+const WATER = (() => {
+  try {
+    return compileCollision({ ...MEADOW_01, props: MEADOW_01.props.filter((p) => /^stream/.test(p.id)) });
+  } catch {
+    return undefined;
+  }
+})();
+const CARDINAL = [{ x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }];
+const keyOf = (d) => (d.x > 0 ? "KeyD" : d.x < 0 ? "KeyA" : d.y > 0 ? "KeyS" : "KeyW");
+const dirName = (d) => (d.x > 0 ? "ขวา" : d.x < 0 ? "ซ้าย" : d.y > 0 ? "ลง" : "ขึ้น");
+const fmtP = (p) => (p ? `(${p.x.toFixed(1)}, ${p.y.toFixed(1)})` : "?");
+const controls = (page) => page.eval("__upclass.controls()");
+const serverSelf = async (page) => me(await page.view());
+
+/** พุ่งแบบห้องจริงของลูกทีม ก (rooms/dash.ts): ตำแหน่งตามเวลา ทีละจังหวะ 50 ms ผ่าน moveBody · phase = เวลาจากเริ่มพุ่งถึงจังหวะแรก */
+function serverDashEnd(world, from, d, phase) {
+  let p = { ...from };
+  let planned = 0;
+  for (let t = phase; ; t += 50) {
+    const want = DASH.distance * Math.min(1, t / DASH.durationMs);
+    if (want > planned) {
+      p = moveBody(world, p.x, p.y, d.x * (want - planned), d.y * (want - planned), R);
+      planned = want;
+    }
+    if (t >= DASH.durationMs) return p;
+  }
+}
+
+/**
+ * หาจุดยืนพุ่งใกล้ from (ทิศหลัก 4 ทิศ):
+ * open = ทางข้างหน้าว่าง 260 px เผื่อข้างละ 12 px · water = พุ่งแล้วชนน้ำตรง ๆ (ไม่ไถล) ทุกจังหวะห้องได้ที่เดียวกัน
+ * ยอมให้ตัวขยับเข้าหาก่อนพุ่งได้ถึง 30 px (แตะปุ่มให้หันหน้า)
+ * (เดินไปถึงคลาดข้างได้ถึง 8 px ริมน้ำโค้ง พุ่งจากจุดคลาดอาจไถลเล็กน้อย ข้อ 13 จึงเทียบกับทุกจังหวะห้อง)
+ */
+function findDashSpot(from, kind) {
+  const found = [];
+  for (let gx = Math.floor((from.x - 700) / 16); gx <= (from.x + 700) / 16; gx++) {
+    for (let gy = Math.floor((from.y - 450) / 16); gy <= (from.y + 450) / 16; gy++) {
+      const p = { x: gx * 16 + 8, y: gy * 16 + 8 };
+      if (isBlocked(WORLD, p.x, p.y, R + 4)) continue;
+      for (const d of CARDINAL) {
+        if (kind === "open") {
+          let clear = true;
+          for (let s = 0; s <= 300 && clear; s += 8) clear = !isBlocked(WORLD, p.x + d.x * s, p.y + d.y * s, R + 12);
+          if (clear) found.push({ p, d, score: dist(p, from) });
+          continue;
+        }
+        if (!WATER) return undefined;
+        // คัดเร็วก่อน (พุ่งครั้งเดียว) แล้วค่อยตรวจละเอียดทุกจังหวะห้อง
+        const quick = moveBody(WORLD, p.x, p.y, d.x * DASH.distance, d.y * DASH.distance, R);
+        const qt = dist(p, quick);
+        if (qt < 70 || qt > 150 || Math.abs(d.x ? quick.y - p.y : quick.x - p.x) > 0.01) continue;
+        if (!isBlocked(WATER, quick.x + d.x * 2, quick.y + d.y * 2, R)) continue;
+        let ok = true;
+        let end;
+        for (const shift of [0, 10, 20, 30]) {
+          const s = { x: p.x + d.x * shift, y: p.y + d.y * shift };
+          if (isBlocked(WORLD, s.x, s.y, R)) ok = false;
+          for (const phase of [1, 25, 50]) {
+            const e = serverDashEnd(WORLD, s, d, phase);
+            if (!end) end = e;
+            if (!ok || dist(e, end) > 0.05) ok = false;
+          }
+          if (!ok) break;
+        }
+        if (!ok) continue;
+        const travelled = dist(p, end);
+        const drift = Math.abs(d.x ? end.y - p.y : end.x - p.x);
+        const hitsWater = isBlocked(WATER, end.x + d.x * 2, end.y + d.y * 2, R);
+        if (travelled >= 70 && travelled <= 150 && drift < 0.01 && hitsWater) found.push({ p, d, end, score: dist(p, from) });
+      }
+    }
+  }
+  found.sort((p, q) => p.score - q.score);
+  return found.slice(0, 30).find((f) => findRoute(GRID, from, f.p));
+}
+
+/** ความเร็วสูงสุดบนจอเกินความเร็วพุ่ง (px ต่อเฟรมที่เกิน 1 px/ms) · ตัวกระตุก = ค่านี้สูง */
+function jumpiness(samples) {
+  let excess = 0;
+  let maxStep = 0;
+  for (let i = 1; i < samples.length; i++) {
+    const p = samples[i];
+    const q = samples[i - 1];
+    if (p.dx === null || q.dx === null) continue;
+    const step = Math.hypot(p.dx - q.dx, p.dy - q.dy);
+    maxStep = Math.max(maxStep, step);
+    excess = Math.max(excess, step - (p.t - q.t) * (DASH.distance / DASH.durationMs));
+  }
+  return { maxStep, excess };
+}
+
+/** ข้อ 10–13 · a = คนเดิน/พุ่ง · b = ดูจากอีกหน้าต่าง */
+async function controlsChecks(a, b) {
+  const ctl0 = await controls(a).catch(() => undefined);
+  if (!ctl0) {
+    record(10, "คลิกขวาเดิน/พุ่ง", false, "ไม่มี __upclass.controls() (หน้าเว็บยังไม่มีงานลูกทีม ง)");
+    return;
+  }
+  // ผืนเกม = สิ่งที่อยู่ใต้เมาส์กลางจอ (หน้าเว็บมีผืนวาดอื่นด้วย เช่นแผนที่ใหญ่) ไม่ใช่ = ผืนวาดที่ใหญ่สุด
+  const GAME_CANVAS = `(() => { const c = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+    if (c && c.tagName === "CANVAS") return c;
+    return [...document.querySelectorAll("canvas")].sort((p, q) => q.width * q.height - p.width * p.height)[0]; })()`;
+  const worldToPage = (page, p) =>
+    page.eval(`(() => { const s = __upclass.screenOf(${p.x}, ${p.y}); const r = ${GAME_CANVAS}.getBoundingClientRect(); return { x: Math.round(r.left + s.x), y: Math.round(r.top + s.y) }; })()`);
+  const waitClickDone = (timeoutMs) => waitFor("เดินตามคลิกจบ", async () => {
+    const c = await controls(a);
+    return c.clickActive ? undefined : c;
+  }, timeoutMs, 100);
+
+  // ---------- 10. คลิกขวาเดินอ้อมลำธาร (ข้ามทางสะพาน) ----------
+  const bridge = MEADOW_01.landmarks.find((l) => l.id === "bridge");
+  const west = snap({ x: bridge.x - 170, y: bridge.y - 230 });
+  const east = snap({ x: bridge.x + 260, y: bridge.y - 230 });
+  {
+    let straightBlocked = false;
+    for (let s = 0; s <= 1; s += 0.01) if (isBlocked(WORLD, west.x + (east.x - west.x) * s, west.y + (east.y - west.y) * s, R)) straightBlocked = true;
+    await walkTo(a, west, 10, 30_000);
+    await sleep(600);
+    const menu = await a.eval(`(() => {
+      const fire = (el) => { const e = new MouseEvent("contextmenu", { bubbles: true, cancelable: true }); el.dispatchEvent(e); return e.defaultPrevented; };
+      return { canvas: fire(${GAME_CANVAS}), page: fire(document.body) };
+    })()`);
+    const from = await serverSelf(a);
+    await trackStart(a, NAMES.a);
+    await trackStart(b, NAMES.a);
+    const at = await worldToPage(a, east);
+    await a.rightClick(at.x, at.y);
+    await sleep(1_300);
+    await a.shot("11-rightclick-route");
+    await b.shot("11-rightclick-route");
+    const done = await waitClickDone(20_000).catch(() => undefined);
+    await sleep(700);
+    const segA = await trackStop(a);
+    const segB = await trackStop(b);
+    const rec = done?.clickLog?.[done.clickLog.length - 1];
+    const end = await serverSelf(a);
+    const seenB = byName(await b.view(), NAMES.a)[0];
+    let walked = 0;
+    for (let i = 1; i < segA.length; i++) walked += Math.hypot(segA[i].x - segA[i - 1].x, segA[i].y - segA[i - 1].y);
+    const blocked = segA.filter((p) => !isFree(p)).length;
+    const crossed = end && end.x > bridge.x + 120;
+    const gap = end ? dist(end, east) : Infinity;
+    const bGap = seenB?.drawn && end ? dist(seenB.drawn, end) : Infinity;
+    const ok = straightBlocked && rec?.stop === "arrived" && gap <= 40 && crossed && blocked === 0 && walked > dist(west, east) * 1.15 && bGap < 2 && menu.canvas && !menu.page;
+    record(10, "คลิกขวาเดินอ้อมลำธารไปอีกฝั่ง (ทางสะพาน) · เมนูคลิกขวาปิดเฉพาะบนเกม", ok,
+      `จาก ${fmtP(from)} คลิกขวาที่ ${fmtP(east)} (เส้นตรงข้ามน้ำ ${straightBlocked ? "ใช่" : "ไม่"}) · จบ ${rec?.stop ?? "ไม่จบใน 20 วินาที"} · ทางที่หา ${rec?.routePx?.toFixed(0) ?? "?"} px ใน ${rec?.planMs?.toFixed(1) ?? "?"} ms · เดินจริง ${walked.toFixed(0)} px (เส้นตรง ${dist(west, east).toFixed(0)}) · หยุดที่ ${fmtP(end)} ห่างจุดคลิก ${gap.toFixed(1)} px · ข้ามฝั่ง ${crossed ? "ใช่" : "ไม่"} · จุดเซิร์ฟเวอร์ทับน้ำ/ของ ${blocked} · ข เห็น ก ห่างตำแหน่งจริง ${bGap.toFixed(1)} px (ข ได้ ${segB.length} ค่า) · เมนูคลิกขวา: บนเกมปิด ${menu.canvas ? "ใช่" : "ไม่"} · นอกเกมยังเปิด ${menu.page ? "ไม่" : "ใช่"}`);
+  }
+
+  // ---------- 11. กด WASD ระหว่างเดินตามคลิก: เลิกเดินตามคลิกทันที ----------
+  {
+    const here = await predicted(a);
+    let far;
+    for (const d of [{ x: 1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }, { x: -1, y: 0 }]) {
+      const p = snap({ x: here.x + d.x * 320, y: here.y + d.y * 260 });
+      if (dist(p, here) > 200 && findRoute(GRID, here, p)) {
+        far = p;
+        break;
+      }
+    }
+    const at = await worldToPage(a, far);
+    await a.rightClick(at.x, at.y);
+    await sleep(500);
+    const mid = await controls(a);
+    const before = await predicted(a);
+    await a.hold(["KeyS"], 150);
+    const after = await controls(a);
+    await sleep(700);
+    const p1 = await predicted(a);
+    await sleep(700);
+    const p2 = await predicted(a);
+    const rec = after.clickLog[after.clickLog.length - 1];
+    const still = dist(p1, p2);
+    const ok = mid.clickActive && !after.clickActive && rec?.stop === "keys" && still < 1 && dist(p2, far) > 100;
+    record(11, "กด WASD ระหว่างเดินตามคลิก เลิกเดินตามคลิกทันที", ok,
+      `คลิกขวาไป ${fmtP(far)} · ครึ่งวินาทีต่อมายังเดิน ${mid.clickActive ? "ใช่" : "ไม่"} ที่ ${fmtP(before)} · กด S 0.15 วินาที → เดินตามคลิก ${after.clickActive ? "ยังอยู่" : "หยุด"} (เหตุ ${rec?.stop ?? "?"}) · ปล่อยปุ่มแล้วขยับอีก ${still.toFixed(2)} px ใน 0.7 วินาที · ยังห่างจุดคลิก ${dist(p2, far).toFixed(0)} px`);
+  }
+
+  // ---------- 12. Shift พุ่งบนพื้นโล่ง · 12b กดซ้ำตอนคูลดาวน์ · 12c หน้าต่าง ข เห็น ----------
+  const supported = (await controls(a)).dash.supported;
+  if (!supported) {
+    record(12, "Shift พุ่ง", false, "เซิร์ฟเวอร์นี้ไม่มี Dash (PlayerView ไม่มี dashReadyAt) ต้องรวมงานลูกทีม ก ก่อน");
+    return;
+  }
+  {
+    const spot = findDashSpot(await predicted(a), "open");
+    if (!spot) {
+      record(12, "Shift พุ่งบนพื้นโล่ง", false, "หาที่โล่ง 300 px ใกล้ ๆ ไม่ได้");
+      return;
+    }
+    await walkTo(a, spot.p, 8, 20_000);
+    await a.key(keyOf(spot.d), 70); // แตะปุ่มให้หันไปทางนั้น ยืนนิ่งแล้วพุ่งไปทางที่หัน
+    await sleep(800);
+    const s0 = await serverSelf(a);
+    const log0 = (await controls(a)).dash.log.length;
+    await trackStart(a, NAMES.a);
+    await trackStart(b, NAMES.a);
+    const pressAt = Date.now();
+    await a.key("ShiftLeft", 50);
+    await sleep(900);
+    const s1 = await serverSelf(a);
+    // 12b: กดซ้ำตอนยังคูลดาวน์ (ราว 1 วินาทีหลังกดครั้งแรก) · ภาพหน้าจอถ่ายทีหลัง (ถ่ายภาพใหญ่ช้า เกินคูลดาวน์ได้)
+    const sinceFirst = Date.now() - pressAt;
+    await a.key("ShiftLeft", 50);
+    await sleep(700);
+    const s2 = await serverSelf(a);
+    const segA = await trackStop(a);
+    const segB = await trackStop(b);
+    await a.shot("12-dash-after");
+    await b.shot("12-dash-after");
+    const ctl = await controls(a);
+    const entries = ctl.dash.log.slice(log0);
+    const sent = entries.filter((e) => e.sent);
+    const second = entries[entries.length - 1];
+    const moved = dist(s0, s1);
+    const along = (s1.x - s0.x) * spot.d.x + (s1.y - s0.y) * spot.d.y;
+    const selfJ = jumpiness(segA);
+    const lastA = segA[segA.length - 1];
+    const selfGap = lastA && lastA.dx !== null ? Math.hypot(lastA.dx - s2.x, lastA.dy - s2.y) : Infinity;
+    const cooldownMs = ctl.dash.readyAt !== null && sent[0] ? ctl.dash.readyAt - sent[0].at : undefined;
+    record(12, "Shift พุ่งบนพื้นโล่ง ได้ระยะตามกติกา ภาพตัวเราไม่กระตุก", sent.length === 1 && !sent[0].rejected && Math.abs(moved - DASH.distance) <= 2 && along >= DASH.distance - 2 && selfJ.excess <= 16 && selfGap < 2,
+      `ยืนที่ ${fmtP(s0)} หัน${dirName(spot.d)} กด Shift → เซิร์ฟเวอร์ ${fmtP(s1)} ไป ${moved.toFixed(1)} px (ตามทิศ ${along.toFixed(1)} · กติกา ${DASH.distance}) · ส่งคำขอ ${sent.length} ครั้ง${sent[0]?.rejected ? ` ถูกปฏิเสธ ${sent[0].rejected}` : ""} · ภาพตัวเรา: ก้าวต่อเฟรมมากสุด ${selfJ.maxStep.toFixed(1)} px · เกินความเร็วพุ่งมากสุด ${selfJ.excess.toFixed(1)} px · จบห่างเซิร์ฟเวอร์ ${selfGap.toFixed(2)} px`);
+    record("12b", "กด Shift ซ้ำตอนคูลดาวน์ ไม่ส่งอะไร ตัวไม่ขยับ", sent.length === 1 && second && !second.sent && second.block === "cooldown" && dist(s1, s2) < 1 && cooldownMs !== undefined && Math.abs(cooldownMs - DASH.cooldownMs) < 150,
+      `กดซ้ำหลังครั้งแรก ${(sinceFirst / 1000).toFixed(1)} วินาที → ${second ? (second.sent ? "ส่งคำขอ (ผิด)" : `ไม่ส่ง (${second.block})`) : "ไม่มีบันทึก"} · ตัวขยับ ${dist(s1, s2).toFixed(2)} px · คูลดาวน์ที่ฝั่งเกมใช้ ${cooldownMs !== undefined ? (cooldownMs / 1000).toFixed(2) : "?"} วินาที (กติกา ${DASH.cooldownMs / 1000})`);
+    const bServer = segB.filter((p, i) => i === 0 || p.x !== segB[i - 1].x || p.y !== segB[i - 1].y);
+    const bLast = segB[segB.length - 1];
+    const bFinal = bLast ? dist(bLast, s2) : Infinity;
+    const bDrawnGap = bLast && bLast.dx !== null ? Math.hypot(bLast.dx - s2.x, bLast.dy - s2.y) : Infinity;
+    const bJ = jumpiness(segB);
+    const startMove = segB.find((p) => p.dx !== null && Math.hypot(p.dx - s0.x, p.dy - s0.y) > 3);
+    const arrive = segB.find((p) => p.dx !== null && Math.hypot(p.dx - s1.x, p.dy - s1.y) < 3);
+    const glideMs = startMove && arrive ? arrive.t - startMove.t : undefined;
+    const blockedB = segB.filter((p) => p.dx !== null && isBlocked(WORLD, p.dx, p.dy, R - 2)).length;
+    record("12c", "หน้าต่าง ข เห็น ก พุ่ง (ลื่น ไม่วาร์ป) และจบที่เดียวกัน", bFinal < 0.5 && bDrawnGap < 2 && glideMs !== undefined && glideMs >= 100 && glideMs <= 600 && bJ.excess <= 16 && blockedB === 0,
+      `ข ได้ตำแหน่ง ก ${bServer.length} ค่า · ค่าสุดท้ายห่างเซิร์ฟเวอร์ ${bFinal.toFixed(2)} px · ที่ ข วาดห่าง ${bDrawnGap.toFixed(2)} px · เลื่อนจากจุดเริ่มถึงจุดจบในจอ ข ${glideMs !== undefined ? glideMs.toFixed(0) : "?"} ms · ก้าวต่อเฟรมมากสุด ${bJ.maxStep.toFixed(1)} px · เกินความเร็วพุ่งมากสุด ${bJ.excess.toFixed(1)} px · เฟรมที่วาดทับของ ${blockedB}`);
+  }
+
+  // ---------- 13. พุ่งเข้าน้ำ หยุดที่ริมน้ำ · 13b พุ่งระหว่างเดินตามคลิก เลิกเดินตามคลิก ----------
+  {
+    const spot = findDashSpot(await predicted(a), "water");
+    if (!spot) {
+      record(13, "พุ่งเข้าน้ำ หยุดที่ริมน้ำ", false, "หาที่ริมน้ำที่ชนตรง ๆ ใกล้ ๆ ไม่ได้");
+    } else {
+      await walkTo(a, spot.p, 8, 25_000);
+      await a.key(keyOf(spot.d), 70);
+      await sleep(800);
+      await waitFor("คูลดาวน์พุ่งหมด", async () => ((await controls(a)).dash.ready ? true : undefined), 5_000, 100).catch(() => undefined);
+      const s0 = await serverSelf(a);
+      // จังหวะห้องเทียบกับตอนเริ่มพุ่งไม่รู้ล่วงหน้า และยืนคลาดจุดที่เลือกได้ (ไถลตามริมน้ำโค้ง ผลขึ้นกับจังหวะ)
+      // เทียบกับจุดจบตามกติกาชนที่ใกล้ที่สุดจากทุกจังหวะ 1–50 ms
+      const wants = Array.from({ length: 50 }, (_, i) => serverDashEnd(WORLD, s0, spot.d, i + 1));
+      const log0 = (await controls(a)).dash.log.length;
+      await trackStart(a, NAMES.a);
+      await a.key("ShiftLeft", 50);
+      await sleep(60);
+      await a.shot("13-dash-mid");
+      await b.shot("13-dash-mid");
+      await sleep(600);
+      const s1 = await serverSelf(a);
+      const segA = await trackStop(a);
+      await a.shot("13-dash-water");
+      await b.shot("13-dash-water");
+      const sent = (await controls(a)).dash.log.slice(log0).filter((e) => e.sent);
+      const inWater = segA.filter((p) => p.dx !== null && isBlocked(WORLD, p.dx, p.dy, R - 1)).length;
+      const travelled = dist(s0, s1);
+      const want = wants.reduce((best, w) => (dist(s1, w) < dist(s1, best) ? w : best));
+      const ok = sent.length === 1 && !sent[0].rejected && dist(s1, want) < 1 && travelled < DASH.distance - 20 && isFree(s1) && inWater === 0;
+      record(13, "พุ่งเข้าน้ำ หยุดที่ริมน้ำ ไม่ทะลุ", ok,
+        `ยืนที่ ${fmtP(s0)} พุ่ง${dirName(spot.d)} → เซิร์ฟเวอร์ ${fmtP(s1)} ไป ${travelled.toFixed(1)} px (ไม่ถึง ${DASH.distance} เพราะน้ำ) · ที่คาดตามกติกาชน ${fmtP(want)} ห่าง ${dist(s1, want).toFixed(2)} px · ภาพตัวเราทับน้ำ ${inWater} เฟรม`);
+    }
+    // 13b
+    await waitFor("คูลดาวน์พุ่งหมด", async () => ((await controls(a)).dash.ready ? true : undefined), 5_000, 100).catch(() => undefined);
+    const here = await predicted(a);
+    let far;
+    for (const d of [{ x: 1, y: 0 }, { x: 0, y: -1 }, { x: 0, y: 1 }, { x: -1, y: 0 }]) {
+      const p = snap({ x: here.x + d.x * 320, y: here.y + d.y * 260 });
+      if (dist(p, here) > 200 && findRoute(GRID, here, p)) {
+        far = p;
+        break;
+      }
+    }
+    const at = await worldToPage(a, far);
+    await a.rightClick(at.x, at.y);
+    await sleep(450);
+    const log0 = (await controls(a)).dash.log.length;
+    await a.key("ShiftLeft", 50);
+    await sleep(900);
+    const ctl = await controls(a);
+    const rec = ctl.clickLog[ctl.clickLog.length - 1];
+    const sent = ctl.dash.log.slice(log0).filter((e) => e.sent);
+    const p1 = await predicted(a);
+    await sleep(600);
+    const p2 = await predicted(a);
+    record("13b", "พุ่งระหว่างเดินตามคลิก พุ่งไปทางที่เดิน แล้วเลิกเดินตามคลิก", sent.length === 1 && !ctl.clickActive && rec?.stop === "dash" && dist(p1, p2) < 1,
+      `คลิกขวาไป ${fmtP(far)} แล้วกด Shift ระหว่างเดิน · ส่งคำขอพุ่ง ${sent.length} ครั้ง ทิศ ${sent[0]?.dir ? `(${sent[0].dir.x.toFixed(2)}, ${sent[0].dir.y.toFixed(2)})` : "?"} · เดินตามคลิก ${ctl.clickActive ? "ยังอยู่" : "หยุด"} (เหตุ ${rec?.stop ?? "?"}) · หลังพุ่งขยับอีก ${dist(p1, p2).toFixed(2)} px`);
+  }
+}
+
+/** --only controls: เขียนผลเฉพาะข้อที่ตรวจ */
+async function finishOnly(a, b) {
+  const errors = [...a.errors.map((e) => `ก: ${e}`), ...b.errors.map((e) => `ข: ${e}`)];
+  const gpu = await a.eval(GPU_NAME).catch(() => "?");
+  const md = [
+    `# ผลเทสต์ 2 หน้าต่าง (เฉพาะคลิกขวาเดิน และพุ่ง) · ${new Date().toLocaleString("th-TH")}`,
+    "",
+    `หน้าเว็บ ${CLIENT} · เกม พอร์ต ${GAME_PORT} · ${W}×${H} · ภาพ ${ART === "0" ? "ชั่วคราว (?art=0)" : "จริง"} · Chrome headless (ไม่ใช่เครื่องเจ้าของ) · WebGL: ${gpu}`,
+    "",
+    "| ข้อ | ตรวจ | ผล | รายละเอียด |",
+    "|---|---|---|---|",
+    ...results.map((r) => `| ${r.no} | ${r.name} | ${r.pass ? "ผ่าน" : "**ไม่ผ่าน**"} | ${r.detail} |`),
+    "",
+    errors.length ? `ข้อผิดพลาดในหน้าเว็บ ${errors.length} รายการ:\n${errors.slice(0, 10).map((e) => `- ${e}`).join("\n")}` : "ไม่มีข้อผิดพลาดในหน้าเว็บ",
+    "",
+    `ภาพหน้าจอ: ${OUT}`,
+  ].join("\n");
+  fs.writeFileSync(path.join(OUT, "results.md"), md);
+  fs.writeFileSync(path.join(OUT, "results.json"), JSON.stringify({ client: CLIENT, gamePort: GAME_PORT, size: [W, H], only: ONLY, results, errors }, null, 2));
+  console.log(`\n${md}\n`);
+  return results.every((r) => r.pass) && errors.length === 0 ? 0 : 1;
+}
+
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });
   const chrome = findChrome();
@@ -558,6 +896,12 @@ async function main() {
     record(1, "2 คนเข้าแล้วเห็นกัน", !!seen, seen
       ? `ก เห็น ${NAMES.b} ที่ (${seen.bInA.drawn.x.toFixed(0)}, ${seen.bInA.drawn.y.toFixed(0)}) · ข เห็น ${NAMES.a} · ผู้เล่นในห้อง ${seen.va.players.length} คน`
       : "ไม่เห็นกันภายใน 15 วินาที");
+
+    // (ลูกทีม ง) --only controls: ตรวจเฉพาะคลิกขวาเดิน และพุ่ง
+    if (ONLY === "controls") {
+      await controlsChecks(a, b);
+      return await finishOnly(a, b);
+    }
 
     // ---------- 2. คน 1 เดิน คน 2 เห็นตำแหน่งเปลี่ยน ----------
     {
@@ -799,6 +1143,9 @@ async function main() {
           ? `เปิด ${opened ? "ได้" : "ไม่ได้"} · ขนาด ${read.size.width}×${read.size.height} (16:9 ${Math.abs(ratio - 16 / 9) < 0.02 ? "ใช่" : "ไม่"}) · ชื่อ ${read.labels.length}/${landmarks} · ทางออกเปิด ${gotOpen.join(", ") || "-"} (ผัง ${wantOpen.join(", ") || "-"}) · ยังไม่เปิด ${gotClosed.join(", ") || "-"} (ผัง ${wantClosed.join(", ") || "-"}) · ผู้เล่นอื่น ${read.others} · ลูกศรตัวเราคลาด ${selfOff.toFixed(2)}% · ยืนใกล้ป้าย ${nearLabel?.name ?? "-"} · ป้ายที่หลบ ${JSON.stringify(read.dodged ?? [])} · Esc ปิด ${closed ? "ได้" : "ไม่ได้"} · Esc ตอนปุ่มค้าง (keyup หาย) ปิด ${stuckClosed ? "ได้" : "ไม่ได้"}`
           : "อ่านแผนที่ไม่ได้");
     }
+
+    // ---------- 10–13. คลิกขวาเดิน และพุ่ง (ลูกทีม ง) ----------
+    await controlsChecks(a, b);
 
     // ---------- 3–5. ตี ฆ่า เก็บของ ----------
     await a.eval("__upclass.resetFrames()");
