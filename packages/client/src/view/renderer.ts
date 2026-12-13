@@ -49,7 +49,20 @@ export interface PlayerSprite {
   setDisconnected(disconnected: boolean): void;
   /** ท่าล้มและลุก ไม่บังคับ ตัววาดที่ยังไม่รองรับยังใช้ setHp(0) แสดงสถานะตายแบบเดิมได้ */
   setLifePose?(pose: LifePose): void;
+  /** (ลูกทีม ง รอบ 11) ภาพท่าพุ่ง V82 ของคนนี้ ส่งทุกเฟรม · null = ไม่มีหรือทิ้งแล้ว · ภาพอย่างเดียว ไม่ตัดสินผล */
+  setDash?(fx: DashFx | null): void;
   destroy(): void;
+}
+
+/**
+ * ภาพท่าพุ่งหนึ่งครั้ง (logic/dash-trail.ts ทำทาง) · startAt = performance.now() ที่ภาพอยู่ที่ t = 0
+ * path = พิกัดเท้าในโลกที่ไปถึงจริงเรียงตามเวลา (ไม่มีจุดในอนาคต) · moveS = DASH.durationMs / 1000 · town = ฝุ่นสีพื้นหินในเมือง
+ */
+export interface DashFx {
+  startAt: number;
+  path: readonly Vec2[];
+  moveS: number;
+  town: boolean;
 }
 
 export interface MonsterSprite {

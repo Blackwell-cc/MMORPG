@@ -20,6 +20,7 @@ import type {
   NpcInit,
   NpcSprite,
   PlayerSprite,
+  DashFx,
   SpeakerArt,
   SwingSpec,
   TelegraphHandle,
@@ -44,6 +45,7 @@ import {
   playWarriorSound,
   SKY_START,
 } from "./codex/painters.js";
+import { paintDash, durationS as DASH_FX_S } from "./codex/dash-v82/paint-dash.mjs";
 import { ICON_COIN, iconRect, worldImages, type WorldImages } from "./assets.ts";
 import { makeAction, poseTime, WarriorView } from "./warrior.ts";
 import { SLIME_ART_SCALE, SlimeView } from "./slime.ts";
@@ -91,6 +93,8 @@ const NAME_FONT = '"Prompt", "Leelawadee UI", "Noto Sans Thai", Tahoma, sans-ser
 const nowS = (): number => performance.now() / 1000;
 /** ผู้เล่นตั้งค่าลดการเคลื่อนไหวในเครื่อง ใช้โหมดแสงเบาแบบเดียวกับกล่อง "ลดแสง" ในเดโม */
 const CALM = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** ชั้นท่าพุ่งอ่านค่านี้ทุกเฟรม (ผู้เล่นเปลี่ยนการตั้งค่าเครื่องแล้วเห็นผลทันที · e2e จำลองได้โดยไม่โหลดหน้าใหม่) */
+const REDUCED_MOTION = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : undefined;
 /** ระยะ (พิกเซลโลก) ที่ได้ยินเสียงของคนอื่นหรือมอน */
 const HEAR_RANGE = 700;
 
@@ -151,6 +155,9 @@ export class ArtWorld implements WorldRenderer {
   private worldW = 0;
   private worldH = 0;
   private readonly players = new Map<string, WarriorView>();
+  /** ภาพท่าพุ่ง V82 ต่อผู้เล่น (ฉากส่งทุกเฟรมผ่าน PlayerSprite.setDash) · ชั้นท่าพุ่งของลูกทีม ง รอบ 11 */
+  private readonly dashFx = new Map<string, DashFx>();
+  private readonly dashLog = new DashLayerLog();
   private readonly monsters = new Map<string, SlimeView>();
   private readonly drops = new Map<string, DropView>();
   private readonly warnings = new Set<WarningView>();
@@ -284,8 +291,16 @@ export class ArtWorld implements WorldRenderer {
       setLifePose: (pose: LifePose) => {
         view.life = pose;
       },
+      setDash: (fx) => {
+        if (world.players.get(init.id) !== view) return;
+        if (fx) world.dashFx.set(init.id, fx);
+        else world.dashFx.delete(init.id);
+      },
       destroy: () => {
-        if (world.players.get(init.id) === view) world.players.delete(init.id);
+        if (world.players.get(init.id) === view) {
+          world.players.delete(init.id);
+          world.dashFx.delete(init.id);
+        }
       },
     };
   }
@@ -609,6 +624,8 @@ export class ArtWorld implements WorldRenderer {
       const gh = Math.min(this.ground.height - gy, Math.ceil(view.height) + 2);
       if (gw > 0 && gh > 0) ctx.drawImage(this.ground, gx, gy, gw, gh, gx, gy, gw, gh);
     }
+    // ท่าพุ่ง V82: หลังพื้น ก่อนตัวละคร วาดเป็นพิกเซลโลก (ซูมตามกล้องเหมือนพื้น)
+    this.drawDashes(ctx, view, now);
 
     // จากนี้วาดในหน่วยเดโม
     ctx.scale(UNIT, UNIT);
@@ -708,6 +725,50 @@ export class ArtWorld implements WorldRenderer {
     paintNumbers(ctx, this.effects, now, CALM, mobs);
     this.drawDodges(ctx, now);
     this.drawPickups(ctx, now);
+  }
+
+  // ---------- ชั้นท่าพุ่ง V82 (ลูกทีม ง รอบ 11) ----------
+
+  /**
+   * เส้นลมและฝุ่นออกตัวของ Codex (codex/dash-v82/paint-dash.mjs คัดไบต์ตรง) ของทุกคนที่กำลังพุ่ง
+   * เวลา t นับจาก fx.startAt (ฉากคิดจาก dashUntil − DASH.durationMs) · ภาพเกินเวลาหรือทางสั้นกว่า 2 จุดไม่วาด (ตัววาดเช็กเอง)
+   * ลดเอฟเฟกต์อ่านจากเครื่องทุกเฟรม (prefers-reduced-motion) เปลี่ยนได้ทันทีไม่ต้องโหลดหน้าใหม่
+   */
+  private drawDashes(ctx: CanvasRenderingContext2D, view: Phaser.Geom.Rectangle, now: number): void {
+    if (this.dashFx.size === 0) return;
+    const calm = REDUCED_MOTION ? REDUCED_MOTION.matches : CALM;
+    const t0 = performance.now();
+    let drawn = 0;
+    for (const [id, fx] of this.dashFx) {
+      const t = now - fx.startAt / 1000;
+      if (!(t > 0 && t < DASH_FX_S) || fx.path.length < 2) continue;
+      // นอกกล้อง (เผื่อฝุ่นและริบบิ้นราว 120 px) ไม่ต้องวาด
+      const end = fx.path[fx.path.length - 1]!;
+      const start = fx.path[0]!;
+      const pad = 120;
+      const left = Math.min(start.x, end.x) - pad;
+      const right = Math.max(start.x, end.x) + pad;
+      const top = Math.min(start.y, end.y) - pad;
+      const bottom = Math.max(start.y, end.y) + pad;
+      if (right < view.x || left > view.right || bottom < view.y || top > view.bottom) continue;
+      paintDash(ctx, t, { path: fx.path, moveS: fx.moveS, town: fx.town }, calm);
+      drawn++;
+      this.dashLog.painted(id, now, t, fx, calm);
+    }
+    if (drawn > 0) this.dashLog.cost(drawn, performance.now() - t0);
+  }
+
+  /** (ไว้ตรวจ) ภาพท่าพุ่งที่วาดไป และเวลาที่ชั้นนี้ใช้ต่อเฟรม · reset = เริ่มนับใหม่ */
+  dashLayerDebug(reset = false): DashLayerReport {
+    const report = this.dashLog.report(REDUCED_MOTION ? REDUCED_MOTION.matches : CALM);
+    if (reset) this.dashLog.reset();
+    return report;
+  }
+
+  /** (ไว้วัดเวลาเท่านั้น ใช้จาก __upclass ตอนพัฒนา) ใส่ภาพท่าพุ่งปลอมที่ไม่ใช่ผู้เล่นจริง · [] = ล้าง */
+  debugDashes(list: ReadonlyArray<{ id: string; fx: DashFx }>): void {
+    for (const id of [...this.dashFx.keys()]) if (id.startsWith("debug-dash-")) this.dashFx.delete(id);
+    for (const { id, fx } of list) this.dashFx.set(`debug-dash-${id}`, fx);
   }
 
   /**
@@ -1124,3 +1185,58 @@ function itemLabel(itemTypeId: string, qty: number): string {
   return qty > 1 ? `${name} ×${qty}` : name;
 }
 
+/** รายงานชั้นท่าพุ่ง (ไว้ตรวจใน e2e) */
+export interface DashLayerReport {
+  calm: boolean;
+  /** ต่อผู้เล่น: เฟรมที่วาด t แรก/สุดท้าย ทางล่าสุด (พิกัดโลก) ในเมืองไหม ลดเอฟเฟกต์ไหม */
+  players: Record<string, { frames: number; firstT: number; lastT: number; calmFrames: number; town: boolean; startAt: number; path: Array<{ x: number; y: number }> }>;
+  /** เวลาที่ชั้นนี้ใช้ต่อเฟรม แยกตามจำนวนภาพที่วาดในเฟรมนั้น */
+  cost: Record<string, { frames: number; meanMs: number; p95Ms: number; maxMs: number }>;
+}
+
+/** บันทึกของชั้นท่าพุ่ง: เก็บเฉพาะตัวเลขเล็ก ๆ ไม่มีผลกับภาพ */
+class DashLayerLog {
+  private players = new Map<string, { frames: number; firstT: number; lastT: number; calmFrames: number; town: boolean; startAt: number; path: Array<{ x: number; y: number }> }>();
+  private costs = new Map<number, number[]>();
+
+  painted(id: string, _now: number, t: number, fx: DashFx, calm: boolean): void {
+    let e = this.players.get(id);
+    // ภาพครั้งใหม่ของคนเดิม (startAt เปลี่ยน) เริ่มบันทึกใหม่
+    if (!e || e.startAt !== fx.startAt) {
+      e = { frames: 0, firstT: t, lastT: t, calmFrames: 0, town: fx.town, startAt: fx.startAt, path: [] };
+      this.players.set(id, e);
+    }
+    e.frames++;
+    e.lastT = t;
+    if (calm) e.calmFrames++;
+    // ทางของคนอื่นสร้างใหม่ทุกเฟรม (จำนวนจุดเท่าเดิมได้แต่ปลายทางเลื่อน) จึงเทียบทั้งจำนวนและจุดสุดท้าย
+    const last = fx.path[fx.path.length - 1];
+    const seen = e.path[e.path.length - 1];
+    if (fx.path.length !== e.path.length || !last || !seen || last.x !== seen.x || last.y !== seen.y) e.path = fx.path.map((p) => ({ x: p.x, y: p.y }));
+  }
+
+  cost(drawn: number, ms: number): void {
+    const list = this.costs.get(drawn) ?? [];
+    if (list.length < 4000) list.push(ms);
+    this.costs.set(drawn, list);
+  }
+
+  report(calm: boolean): DashLayerReport {
+    const cost: DashLayerReport["cost"] = {};
+    for (const [n, list] of this.costs) {
+      const sorted = [...list].sort((a, b) => a - b);
+      cost[String(n)] = {
+        frames: list.length,
+        meanMs: list.reduce((a, b) => a + b, 0) / list.length,
+        p95Ms: sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))]!,
+        maxMs: sorted[sorted.length - 1]!,
+      };
+    }
+    return { calm, players: Object.fromEntries(this.players), cost };
+  }
+
+  reset(): void {
+    this.players.clear();
+    this.costs.clear();
+  }
+}
