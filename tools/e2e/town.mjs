@@ -702,9 +702,10 @@ const sellSends = (diff) => diff.filter((d) => /^(sell|sellCart) /.test(d));
 /** ล้อเมาส์ 2 ทาง + คลิกขวา ที่จุดหนึ่งในหน้าต่าง แล้วดูว่าโลกไม่ขยับ */
 async function poke(page, at) {
   const w0 = await worldState(page);
-  await page.wheel(at.x, at.y, -480);
-  await sleep(120);
+  // ลงก่อนแล้วขึ้น: รายการที่เลื่อนได้กลับมาบนสุดเหมือนเดิม (ขึ้นก่อนจะค้างอยู่ล่าง ของช่องแรกหลุดจอ)
   await page.wheel(at.x, at.y, 480);
+  await sleep(120);
+  await page.wheel(at.x, at.y, -480);
   await sleep(120);
   await page.rightClick(at.x, at.y);
   await sleep(700);
@@ -1207,7 +1208,12 @@ async function main() {
       const rb = await redirects(b);
       const hudA = await a.eval(HUD_JS);
       // คนประกอบฉาก v69 (manifest.actors 45 ตำแหน่ง) วาดเป็นฉาก · ตัววาดชั่วคราวไม่มีภาพ
-      const artA = await a.eval("globalThis.__upclassMapArt?.() ?? null");
+      // ภาพคนประกอบฉากโหลดหลังเข้าแมพ (เครื่องช้า/แคชเย็นเกิน 800 ms ได้): รอได้ถึง 10 วินาทีก่อนตัดสิน
+      let artA = await a.eval("globalThis.__upclassMapArt?.() ?? null");
+      for (let i = 0; ART !== "0" && artA?.actors !== 45 && i < 40; i++) {
+        await sleep(250);
+        artA = await a.eval("globalThis.__upclassMapArt?.() ?? null");
+      }
       // ผู้เล่นใหม่เดินเข้าประตูเอง ไม่มีการพาไปห้องอื่น · แบบเดิมเซิร์ฟเวอร์พาเข้าเมืองด้วย 4310 wrong-map
       const viaRedirect = NEW_PLAYER
         ? (log) => log.length === 0

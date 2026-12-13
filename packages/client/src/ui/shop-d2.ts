@@ -362,13 +362,16 @@ export class D2Shop {
   }
 
   private show(): void {
-    if (this.root.hidden) {
+    const opening = this.root.hidden;
+    if (opening) {
       this.root.hidden = false;
       document.addEventListener("keydown", this.onKey);
       window.addEventListener("resize", this.onResize);
     }
     this.layout();
     this.render();
+    // เปิดใหม่ทุกครั้งเริ่มที่บนสุด: ของที่มีอยู่ช่องแรก ๆ ต้องเห็นทันที ไม่ค้างตำแหน่งเลื่อนจากครั้งก่อน
+    if (opening) for (const list of [this.el.slots, this.el.catalog, this.el.cartLines]) list.scrollTop = 0;
   }
 
   // ---------- ข้อมูลจากฉาก ----------
