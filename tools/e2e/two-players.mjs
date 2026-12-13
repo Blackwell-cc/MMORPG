@@ -725,12 +725,13 @@ async function controlsChecks(a, b) {
       await sleep(800);
       let stops = [];
       const measure = async (what, dir, act) => {
-        const n0 = (await controls(a)).stops?.length ?? 0;
+        // หาจุดหยุดใหม่จากเวลา ไม่ใช่จากจำนวน: เกมเก็บจุดหยุดล่าสุด 30 จุด ชุดที่สอง (16 + 16 ครั้ง) เกินแล้วจำนวนไม่เพิ่ม (แก้รอบ 14)
+        const lastAt = (await controls(a)).stops?.at(-1)?.at ?? Number.NEGATIVE_INFINITY;
         const srv0 = await serverSelf(a);
         await act();
         await sleep(1_100);
         const c = await controls(a);
-        const stop = (c.stops ?? []).slice(n0).pop();
+        const stop = (c.stops ?? []).filter((s) => s.at > lastAt).pop();
         const srv = await serverSelf(a);
         const drawn = await predicted(a);
         if (!stop || !srv || !drawn) return stops.push({ what, gap: Infinity, along: 0, slide: Infinity });
