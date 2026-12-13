@@ -1,0 +1,25 @@
+{
+  "id": "dash-v82",
+  "label": "พุ่งหลบ · เส้นลมและฝุ่นออกตัว",
+  "status": "proposal",
+  "source": "Original V82 Canvas 2D brush paths, dust and leaves for the project's V8 Warrior. No external assets or copied sprites.",
+  "rights": "Project artwork and rendering code for Blackwell-cc/MMORPG.",
+  "file": "paint-dash.mjs",
+  "renderer": "paintDash",
+  "durationS": 0.36,
+  "timeUnit": "seconds since dash start",
+  "coordinateSpace": "world pixels",
+  "layer": "after ground, behind actor",
+  "inputs": {
+    "path": "Actual ordered foot positions [{x,y}, ...] from launch through the current or final position. No future samples.",
+    "moveS": "Movement time supplied by the caller. Preview reference 0.18 seconds from a70450d.",
+    "town": "true for stone-coloured dust without leaves"
+  },
+  "calm": "Single low-opacity stroke, one faint dust puff, no flying debris or leaves.",
+  "hit": false,
+  "preview": {
+    "moveS": 0.18,
+    "fadeS": 0.18,
+    "note": "Visual timing only. Keep the last actual path through fade-out. No motion, damage or collision decisions."
+  }
+}
