@@ -28,6 +28,13 @@ export interface PlayerView {
    * ช่วง PLAYER.getUpMs หลังจากนี้ยังเดินและตีไม่ได้ ภาพเล่นท่าลุก
    */
   upAt: number;
+  /**
+   * (ลูกทีม ก เพิ่ม 13 ธ.ค.) เวลาเซิร์ฟเวอร์ที่ Dash ครั้งล่าสุดพุ่งจบ · 0 = ยังไม่เคยพุ่ง
+   * เริ่มพุ่งที่ dashUntil - DASH.durationMs · ภาพเล่นท่าพุ่งเมื่อ serverTime < dashUntil · ทิศพุ่ง = facing
+   */
+  dashUntil: number;
+  /** (ลูกทีม ก เพิ่ม 13 ธ.ค.) เวลาเซิร์ฟเวอร์ที่ Dash ได้อีกครั้ง · 0 = พร้อมเสมอ · ใช้วาดคูลดาวน์ของตัวเอง */
+  dashReadyAt: number;
 }
 
 export type MonsterMode = "idle" | "wander" | "chase" | "windup" | "dead";

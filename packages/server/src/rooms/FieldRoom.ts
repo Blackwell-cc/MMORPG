@@ -47,9 +47,10 @@ import { LinkWatcher, placeArrival, readTransferTicket } from "../world/links.ts
 import { assertNotElsewhere, getPresence, PendingWork, SETTLE_WAIT_MS, waitAtMost } from "../world/presence.ts";
 import { recordArrival, sendQuestSnapshot } from "../world/world-services.ts";
 import { currentFieldRoomConfig, type FieldRoomConfig } from "./config.ts";
+import { DashMotor } from "./dash.ts";
 import { MonsterBrain, layoutSpawns, moveBodyNoSink, type MonsterHost, type PendingAttack } from "./monsters.ts";
 import { DropState, FieldState, PlayerState } from "./state.ts";
-import { checkJoinOptions, parseAttack, parseInput, parsePickup, RequestMemory } from "./validate.ts";
+import { checkJoinOptions, dashSeqOf, parseAttack, parseDash, parseInput, parsePickup, RequestMemory } from "./validate.ts";
 
 /** ลบของหมดเวลาและซิงก์ของบนพื้นทุกเท่านี้ · ทดลอง */
 const LOOT_SWEEP_MS = 1000;
@@ -77,6 +78,8 @@ interface PlayerRuntime {
   reconnection: Deferred<Client> | null;
   /** บันทึกรางวัลต่อคิวทีละรายการ ค่าที่บันทึกจึงเรียงตามลำดับเสมอ */
   saves: Promise<unknown>;
+  /** (ลูกทีม ก 13 ธ.ค.) Dash ดู rooms/dash.ts */
+  dash: DashMotor;
 }
 
 /** จังหวะโดนของผู้เล่นที่รอถึงเวลา */
@@ -128,6 +131,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     [C2S.input]: (client: Client, msg: unknown) => this.handleInput(client, msg),
     [C2S.attack]: (client: Client, msg: unknown) => this.handleAttack(client, msg),
     [C2S.pickup]: (client: Client, msg: unknown) => this.handlePickup(client, msg),
+    [C2S.dash]: (client: Client, msg: unknown) => this.handleDash(client, msg),
   };
 
   // ---------- วงจรชีวิตห้อง ----------
@@ -308,6 +312,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       regenCarry: 0,
       reconnection: null,
       saves: Promise.resolve(),
+      dash: new DashMotor(this.cfg.dash),
     };
   }
 
@@ -327,6 +332,9 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // ล้มอยู่หรือกำลังลุก: เปิดหน้าใหม่แล้วต้องเห็นท่าเดิมต่อ ไม่เริ่มนับใหม่
     st.downAt = o.downAt;
     st.upAt = o.upAt;
+    // (ลูกทีม ก) เปิดหน้าใหม่แล้วคูลดาวน์ Dash ไม่เริ่มนับใหม่
+    st.dashUntil = o.dashUntil;
+    st.dashReadyAt = o.dashReadyAt;
     this.keepOutOfObstacles(st);
     const pending = old.reconnection;
     this.removeRuntime(old);
@@ -404,6 +412,22 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const skillId = msg.skillId ?? WARRIOR_SKILL1.moveId;
     const onCooldown = msg.kind === "skill" && this.now < (rt.skillReadyAt.get(skillId) ?? 0);
     this.reject(client, msg.requestId, onCooldown ? "cooldown" : "busy");
+  }
+
+  /** (ลูกทีม ก 13 ธ.ค.) Dash: ไม่ว่าง = ล้ม กำลังลุก ได้ตั๋วย้ายแมพแล้ว · กติกาทั้งหมดอยู่ใน rooms/dash.ts */
+  private handleDash(client: Client, raw: unknown) {
+    const rt = this.runtimes.get(client.sessionId);
+    if (!rt || rt.state.disconnected) return;
+    this.now = this.readClock();
+    const p = rt.state;
+    const busy = p.hp <= 0 || this.isGettingUp(p) || this.exits.isFrozen(rt.playerId, this.now);
+    const outcome = rt.dash.request(p, parseDash(raw), this.now, busy);
+    if (outcome === "started") {
+      // Dash ตัดท่าตีของตัวเอง: จังหวะที่ยังไม่โดนถูกยกเลิก ไม่อย่างนั้นท่าตีจะไปโดนจากจุดที่พุ่งไปถึง (ระยะตีเพิ่มได้ถึง 180) · รอเจ้าของยืนยัน
+      this.pendingHits = this.pendingHits.filter((h) => h.sessionId !== rt.sessionId);
+      rt.buffered = null;
+      rt.actionEndsAt = Math.min(rt.actionEndsAt, this.now);
+    } else if (outcome !== "resent") this.reject(client, dashSeqOf(raw), outcome);
   }
 
   private async handlePickup(client: Client, raw: unknown) {
@@ -695,7 +719,9 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const len = Math.hypot(rt.move.x, rt.move.y);
     // กำลังลุก: ยืนนิ่งจนท่าลุกจบ (ยังจำทิศที่กดค้างไว้ ลุกเสร็จแล้วเดินต่อทันที)
     // ได้ตั๋วย้ายแมพแล้ว: ยืนรอเปลี่ยนห้องในวงจุดเชื่อม
-    if (len > 0 && !this.isGettingUp(p) && !this.exits.isFrozen(rt.playerId, this.now)) {
+    // (ลูกทีม ก) กำลัง Dash: พุ่งแทนการเดินรอบนี้ (ทิศเดินที่กดค้างยังจำไว้ พุ่งจบแล้วเดินต่อ)
+    const dashed = rt.dash.step(this.cfg.collision, p, this.now);
+    if (!dashed && len > 0 && !this.isGettingUp(p) && !this.exits.isFrozen(rt.playerId, this.now)) {
       const attacking = this.now < rt.actionEndsAt;
       const speed = PLAYER.walkSpeed * (attacking ? PLAYER.attackMoveFactor : 1);
       // ชนต้นไม้ หิน น้ำ แล้วไถลไปตามขอบ และไม่ออกนอกแมพ
@@ -733,6 +759,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (!transfer) return;
     rt.move = { x: 0, y: 0 };
     rt.buffered = null;
+    rt.dash.stop(rt.state, this.now);
     this.clients.getById(rt.sessionId)?.send(S2C.transfer, transfer);
   }
 
@@ -799,6 +826,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     rt.respawnAt = this.now + PLAYER.respawnMs;
     rt.buffered = null;
     rt.comboIndex = null;
+    rt.dash.stop(rt.state, this.now);
     this.pendingHits = this.pendingHits.filter((h) => h.sessionId !== rt.sessionId);
     for (const m of this.monsterBrains.values()) m.forget(rt.sessionId);
   }
@@ -852,6 +880,12 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
   private hitPlayer(sid: string, rt: PlayerRuntime, attack: PendingAttack, damage: number) {
     const p = rt.state;
+    // (ลูกทีม ก 13 ธ.ค.) ช่วงหลบของ Dash: ท่าพลาด ดาเมจ 0 ไม่ตัดการฟื้นเลือด ทุกคนเห็นว่าหลบ
+    if (rt.dash.dodging(this.now)) {
+      const miss: HitEvent = { actionId: attack.actionId, hitIndex: 0, targetId: sid, targetKind: "player", damage: 0, critical: false, hpAfter: p.hp, killed: false, dodged: true };
+      this.broadcast(S2C.hit, miss);
+      return;
+    }
     const dealt = Math.min(damage, p.hp);
     p.hp -= dealt;
     rt.lastDamagedAt = this.now;

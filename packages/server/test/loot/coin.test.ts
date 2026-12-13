@@ -6,6 +6,7 @@ import { LOOT_PRIORITY_MS, type ItemStack } from "@upclass/shared";
 import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { SLIME_LEAF } from "@upclass/shared/data/slime.ts";
 import type { DurableOptions, DurableServices } from "../../src/persistence/index.ts";
+import { WALLET_STACK_ID } from "../../src/persistence/sqlite-backend.ts";
 import { memorySaves, tempSaves } from "../persistence/temp-save.ts";
 
 const COIN = ITEM.coin;
@@ -34,11 +35,9 @@ async function pick(s: DurableServices, playerId: string, dropId: string, now = 
   return s.loot.pickup({ requestId, playerId, playerX: 0, playerY: 0, dropId, now });
 }
 
-test("ค่าที่ทดสอบตรงกับตารางข้อมูล: สไลม์ดรอปเหรียญ 60% ครั้งละ 2–6 และเพดานกองเหรียญ 999,999", () => {
-  assert.deepEqual(
-    SLIME_LEAF.drops.find((d) => d.itemTypeId === COIN),
-    { itemTypeId: COIN, chance: 0.6, min: 2, max: 6 },
-  );
+// (ลูกทีม ก แก้ 13 ธ.ค. ตามหัวหน้า) เจ้าของสั่งให้มอนไม่ดรอปเงิน เงินได้จากขายของ (ร้านรับซื้อ) · ชนิดเหรียญและเพดานกองยังอยู่ เทสต์เก็บเหรียญข้างล่างยังใช้ได้
+test("ค่าที่ทดสอบตรงกับตารางข้อมูล: สไลม์ไม่ดรอปเหรียญแล้ว (เดิม 60% ครั้งละ 2–6) และเพดานกองเหรียญ 999,999", () => {
+  assert.equal(SLIME_LEAF.drops.find((d) => d.itemTypeId === COIN), undefined);
   assert.equal(COIN_CAP, 999_999);
 });
 
@@ -106,37 +105,31 @@ test("ปิดเซิร์ฟเวอร์แล้วเปิดให�
   assert.equal(coinsOf(await third.save.getInventory(owner)), 12);
 });
 
-test("เพดานกองเหรียญ 999,999 ตามตารางของ: เต็มพอดีได้ เกินแล้วเปิดกองใหม่ ไม่ล้นไม่หาย", async (t) => {
+// (รอบ 8) เหรียญอยู่ในกระเป๋าเงิน (players.coins) ไม่ใช่กอง: ไม่มีเพดานต่อกอง ไม่กินช่อง ไม่มีวัน bag-full
+// เพดาน maxStack ของเหรียญเหลือความหมายเดียว = ดรอปครั้งเดียวได้ไม่เกินเท่านี้ (เทสต์ถัดไป)
+test("เหรียญเกิน 999,999 รวมในกระเป๋าเงินบรรทัดเดียว ไม่แยกกอง ไม่ล้นไม่หาย", async (t) => {
   const s = await setup(t);
   await pick(s, s.owner, coinDrop(s, COIN_CAP - 2, s.owner).dropId);
   const full = await pick(s, s.owner, coinDrop(s, 2, s.owner).dropId);
-  assert.equal(full.stack!.qty, COIN_CAP, "เติมจนเต็มเพดานพอดีในกองเดิม");
-  const spill = await pick(s, s.owner, coinDrop(s, 1, s.owner).dropId);
-  assert.equal(spill.ok, true);
-  assert.notEqual(spill.stack!.stackId, full.stack!.stackId, "เกินเพดานแล้วเปิดกองใหม่");
-  const bag = await s.save.getInventory(s.owner);
-  assert.deepEqual(bag.map((st) => st.qty), [COIN_CAP, 1]);
-  assert.equal(coinsOf(bag), COIN_CAP + 1, "ไม่มีเหรียญหาย");
-  assert.ok(bag.every((st) => st.qty <= COIN_CAP), "ไม่มีกองไหนล้นเพดาน");
+  assert.deepEqual(full.stack, { stackId: WALLET_STACK_ID, itemTypeId: COIN, qty: COIN_CAP });
+  const more = await pick(s, s.owner, coinDrop(s, 5, s.owner).dropId);
+  assert.deepEqual(more.stack, { stackId: WALLET_STACK_ID, itemTypeId: COIN, qty: COIN_CAP + 5 });
+  assert.deepEqual(await s.save.getInventory(s.owner), [{ stackId: WALLET_STACK_ID, itemTypeId: COIN, qty: COIN_CAP + 5 }]);
 });
 
-test("กองเหรียญเกือบเต็มแต่รับไม่หมด: กติกาตอนนี้เปิดกองใหม่ทั้งก้อน (ไม่เติมบางส่วน) ยอดรวมยังครบ", async (t) => {
-  const s = await setup(t);
-  await pick(s, s.owner, coinDrop(s, COIN_CAP - 1, s.owner).dropId);
-  await pick(s, s.owner, coinDrop(s, 5, s.owner).dropId);
-  const bag = await s.save.getInventory(s.owner);
-  assert.deepEqual(bag.map((st) => st.qty), [COIN_CAP - 1, 5]);
-  assert.equal(coinsOf(bag), COIN_CAP + 4);
-});
-
-test("เหรียญเกินเพดานและกระเป๋าเต็ม: ตอบ bag-full เหรียญยังอยู่บนพื้น ไม่หาย", async (t) => {
+test("กระเป๋าของเต็มทุกช่อง: เก็บเหรียญได้เสมอ (เข้ากระเป๋าเงิน) · ของอื่นยัง bag-full และอยู่บนพื้น", async (t) => {
   const s = await setup(t, { loot: { maxBagStacks: 1 } });
-  await pick(s, s.owner, coinDrop(s, COIN_CAP, s.owner).dropId);
-  const drop = coinDrop(s, 3, s.owner);
-  const result = await pick(s, s.owner, drop.dropId);
-  assert.equal(result.reason, "bag-full");
-  assert.deepEqual(s.loot.listDrops().map((d) => [d.dropId, d.qty]), [[drop.dropId, 3]]);
-  assert.equal(coinsOf(await s.save.getInventory(s.owner)), COIN_CAP);
+  const [jelly] = s.loot.spawnDrops({ monsterId: "m", x: 0, y: 0, topDamagePlayerId: s.owner, now: 0, drops: [{ itemTypeId: ITEM.slimeJelly, qty: 99 }] });
+  await pick(s, s.owner, jelly!.dropId);
+  const coin = await pick(s, s.owner, coinDrop(s, 3, s.owner).dropId);
+  assert.equal(coin.ok, true, "เหรียญไม่ต้องใช้ช่อง");
+  const [extra] = s.loot.spawnDrops({ monsterId: "m", x: 0, y: 0, topDamagePlayerId: s.owner, now: 0, drops: [{ itemTypeId: ITEM.slimeJelly, qty: 1 }] });
+  const blocked = await pick(s, s.owner, extra!.dropId);
+  assert.equal(blocked.reason, "bag-full");
+  assert.deepEqual(s.loot.listDrops().map((d) => d.dropId), [extra!.dropId]);
+  const bag = await s.save.getInventory(s.owner);
+  assert.equal(coinsOf(bag), 3);
+  assert.equal(bag.filter((st) => st.stackId !== WALLET_STACK_ID).length, 1, "ของในกระเป๋ายังเต็ม 1 ช่อง");
 });
 
 test("ดรอปเหรียญเกินเพดานกองในครั้งเดียวถูกปฏิเสธตั้งแต่ตอนสร้าง", async (t) => {

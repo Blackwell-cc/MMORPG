@@ -36,5 +36,35 @@ export interface PickupLedger {
   commitPickup(input: PickupCommit, rules: BagRules): Promise<PickupResult>;
 }
 
-/** การบันทึกถาวรทั้งหมดของลูกทีม ข (รวมแมพล่าสุดและภารกิจตั้งแต่ฐานข้อมูลรุ่น 2) */
-export interface SaveBackend extends SaveStore, PickupLedger, WorldStore {}
+/** (รอบ 8) ขายของ 1 คำขอ ราคาต่อชิ้นมาจาก SELL_PRICES ฝั่งเซิร์ฟเวอร์เท่านั้น */
+export interface SaleCommit {
+  requestId: string;
+  playerId: string;
+  npcId: string;
+  itemTypeId: string;
+  qty: number;
+  unitPrice: number;
+}
+
+/** (รอบ 8) การขายที่สำเร็จแล้ว (บันทึกถาวร) */
+export interface SaleRecord {
+  requestId: string;
+  npcId: string;
+  itemTypeId: string;
+  qty: number;
+  coinsGained: number;
+}
+
+/** (รอบ 8) ส่วนของฐานข้อมูลที่ร้านรับซื้อใช้ · บันทึกเฉพาะการขายที่สำเร็จ (ไม่สำเร็จไม่เปลี่ยนอะไร ไม่ต้องเขียนดิสก์) */
+export interface SaleLedger {
+  /** การขายที่สำเร็จแล้วของคำขอนี้ (ใช้ตอบคำขอซ้ำ แม้หลังปิดเปิดเซิร์ฟเวอร์) */
+  findSale(playerId: string, requestId: string): Promise<SaleRecord | undefined>;
+  /**
+   * รายการเดียว: คำขอนี้ขายแล้ว = คืนผลเดิม · ของไม่พอ = "not-enough" (ไม่บันทึกอะไร)
+   * ไม่งั้นหักของ เพิ่มเงินในกระเป๋าเงิน และจดคำขอ พร้อมกัน · ผู้เล่นที่ไม่มีในฐานข้อมูล = error ไม่บันทึกอะไร
+   */
+  commitSale(input: SaleCommit): Promise<SaleRecord | "not-enough">;
+}
+
+/** การบันทึกถาวรทั้งหมดของลูกทีม ข (รวมแมพล่าสุดและภารกิจตั้งแต่ฐานข้อมูลรุ่น 2 · กระเป๋าเงินและการขายรุ่น 3) */
+export interface SaveBackend extends SaveStore, PickupLedger, WorldStore, SaleLedger {}

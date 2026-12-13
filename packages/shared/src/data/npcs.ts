@@ -5,11 +5,33 @@
 // กระดานใช้โคนกระดาน (ระยะคุยวัดจากตรงนี้) ป้ายชื่อที่ลอยสูงกว่าเป็นงานฝั่งภาพ
 // เมืองเต็ม v69 (13 ธ.ค.): ยามหน้ากิลด์ 2 คน + ยามประตูเมือง 2 คน เป็นตัวประกอบ · คนในเมืองอีก ~40 ตัวเป็นภาพอย่างเดียว ไม่เป็น NPC ของเซิร์ฟเวอร์
 // รหัส gate-guard-west/east เดิม (ยืนหน้ากิลด์ตั้งแต่ v68) คงไว้ ฝั่งผู้เล่นและ e2e อ้างอยู่ · ยามประตูเมืองใช้รหัสใหม่ town-gate-guard-*
+// รอบ 8 (13 ธ.ค.): shop: true = ร้านรับซื้อ คุยแล้วเซิร์ฟเวอร์ตอบ kind "shop" (ราคาใน data/shop.ts) · role ยังเป็น "talk"
+//   (ฝั่งผู้เล่นตอนนี้รู้จักแค่ talk/board/ambient จึงกด E และคลิกร้านได้ทันทีโดยไม่ต้องแก้) · ร้านยืนทับพ่อค้าในฉาก v69 ที่ใกล้ตลาดกลางที่สุด
+//   (หาจากข้อมูลฉาก ไม่พิมพ์พิกัด ภาพหน้าคนพูดของฝั่งผู้เล่นหาตัวละครจากตำแหน่งนี้)
 
 import { TOWN_01_SPOTS } from "./maps.ts";
+import { TOWN_V69_ACTORS, TOWN_V69_LANDMARKS } from "./town-v69.generated.ts";
 import { TOWN_MAP_ID } from "./world.ts";
 
 const spot = (p: { x: number; y: number }) => ({ x: p.x, y: p.y });
+
+/** พ่อค้า (ภาพ merchant) ในฉากเมือง v69 ที่ใกล้จุดสังเกต landmarkId ที่สุด · ไม่มีในข้อมูลฉาก = error ตอนโหลด (ไม่ปล่อยให้ร้านลอยผิดที่) */
+function merchantNear(landmarkId: string): { x: number; y: number } {
+  const mark = TOWN_V69_LANDMARKS.find((l) => l.id === landmarkId);
+  if (!mark) throw new Error(`ไม่พบจุดสังเกต ${landmarkId} ในฉากเมือง v69`);
+  let best: { x: number; y: number } | undefined;
+  let bestD = Infinity;
+  for (const a of TOWN_V69_ACTORS) {
+    if (a.sprite !== "merchant") continue;
+    const d = Math.hypot(a.x - mark.x, a.y - mark.y);
+    if (d < bestD) {
+      best = { x: a.x, y: a.y };
+      bestD = d;
+    }
+  }
+  if (!best) throw new Error("ไม่พบพ่อค้าในฉากเมือง v69");
+  return best;
+}
 
 export type NpcRole = "talk" | "board" | "ambient";
 
@@ -22,6 +44,8 @@ export interface NpcDef {
   role: NpcRole;
   /** ข้อความที่แสดงเมื่อคุยหรือเปิดกระดาน (ambient ไม่มี) */
   lines: readonly string[];
+  /** (รอบ 8) ร้านรับซื้อ: คุยแล้วได้ InteractionEvent kind "shop" พร้อมราคา และรับ C2S.sell · ต้องเป็น role "talk" */
+  shop?: true;
 }
 
 /** ระยะคุยสูงสุดจากตัวผู้เล่นถึงจุดเท้า NPC (พิกเซลโลก) · ค่าทดลอง */
@@ -48,6 +72,8 @@ export const NPCS: readonly NpcDef[] = [
   { id: "gate-guard-east", name: "ยามหน้ากิลด์", mapId: TOWN_MAP_ID, ...spot(TOWN_01_SPOTS.guardEast), role: "ambient", lines: [] },
   { id: "town-gate-guard-west", name: "ยามประตูเมือง", mapId: TOWN_MAP_ID, ...spot(TOWN_01_SPOTS.gateGuardWest), role: "ambient", lines: [] },
   { id: "town-gate-guard-east", name: "ยามประตูเมือง", mapId: TOWN_MAP_ID, ...spot(TOWN_01_SPOTS.gateGuardEast), role: "ambient", lines: [] },
+  // ชื่อชั่วคราว · ไม่มีบทพูด (บทตัวอย่างรอเจ้าของอนุมัติ) คุยแล้วเปิดหน้าร้านเลย · ระยะคุยเท่าเจ้าหน้าที่ (TALK_RANGE)
+  { id: "town-buyer", name: "ร้านรับซื้อ", mapId: TOWN_MAP_ID, ...merchantNear("market"), role: "talk", lines: [], shop: true },
 ];
 
 export const NPC_BY_ID: ReadonlyMap<string, NpcDef> = new Map(NPCS.map((n) => [n.id, n]));

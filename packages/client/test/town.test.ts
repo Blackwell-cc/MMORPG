@@ -22,11 +22,10 @@ const board = NPC_BY_ID.get("quest-board")!;
 test("town-01 is a town with clerk, board and two guards; the meadow has no NPCs", () => {
   assert.equal(isTownMap("town-01"), true);
   assert.equal(isTownMap("meadow-01"), false);
-  // คุย/เปิดได้มีแค่เจ้าหน้าที่กับกระดาน (นอกจากร้าน) · ยามหน้ากิลด์ต้องมี · NPC อื่นที่เซิร์ฟเวอร์เพิ่ม (เช่นยามประตูเมืองของทีม ข) ต้องเป็นตัวประกอบ
-  // r8: ร้านรับซื้อของทีม ข (shop: true) เป็น role "talk" ที่เซิร์ฟเวอร์ตอบ kind "shop"
-  const isShop = (n: (typeof npcs)[number]) => (n as { shop?: true }).shop === true;
-  assert.deepEqual(npcs.filter((n) => n.role !== "ambient" && !isShop(n)).map((n) => n.id).sort(), ["guild-clerk", "quest-board"]);
-  for (const n of npcs.filter(isShop)) assert.equal(n.role, "talk", n.id);
+  // คุย/เปิดได้: เจ้าหน้าที่ กระดาน และร้านรับซื้อ (ทีม ข รอบ 8) · ยามหน้ากิลด์ต้องมี · NPC อื่นที่เซิร์ฟเวอร์เพิ่ม (เช่นยามประตูเมืองของทีม ข) ต้องเป็นตัวประกอบ
+  assert.deepEqual(npcs.filter((n) => n.role !== "ambient").map((n) => n.id).sort(), ["guild-clerk", "quest-board", "town-buyer"]);
+  // ร้านรับซื้อเป็น role "talk" ที่มี shop: true (เซิร์ฟเวอร์ตอบ kind "shop") ไม่ใช่บทบาทใหม่
+  assert.deepEqual(npcs.filter((n) => n.shop === true).map((n) => [n.id, n.role]), [["town-buyer", "talk"]]);
   for (const id of ["gate-guard-east", "gate-guard-west"]) assert.ok(npcs.some((n) => n.id === id && n.role === "ambient"), id);
   assert.deepEqual(townNpcs("meadow-01"), []);
   // ตำแหน่งตรงกับจุดในผัง (ที่เซิร์ฟเวอร์ใช้ตรวจระยะ)
