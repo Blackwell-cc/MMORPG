@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { ITEM } from "@upclass/shared/data/items.ts";
+import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { SHOP_STOCK } from "@upclass/shared/data/shop.ts";
 import type { InteractionEvent } from "@upclass/shared";
 import { EXTRA_ITEM_ICONS, pickItemIcon } from "../src/art/ui/item-art.ts";
@@ -31,6 +31,9 @@ test("(รอบ 2) สินค้าของแม่ค้าน้ำยา
     { itemTypeId: POTION, price: 12 },
     { itemTypeId: ITEM.hpPotionM, price: 30 },
     { itemTypeId: ITEM.hpPotionL, price: 75 },
+    // (ยา MP · ลูกทีม ข 14 ธ.ค.) ยา MP กลาง/ใหญ่ 30/75 (ค่าทดลอง รอเจ้าของ)
+    { itemTypeId: ITEM.mpPotionM, price: 30 },
+    { itemTypeId: ITEM.mpPotionL, price: 75 },
   ]);
   assert.equal(SHOP_STOCK["town-buyer"], undefined, "ร้านรับซื้อเลิกขายยา");
 });
@@ -57,6 +60,34 @@ test("(รอบ 2) ไอคอนยากลาง/ใหญ่: ไฟล์
     assert.ok(EXTRA_ITEM_ICONS[type]!.endsWith(`art/v93-extra/${id}.png`), type);
     const item = manifest.items.find((i) => i.id === id)!;
     assert.equal(item.status, "approved", id);
+    const png = readFileSync(fileURLToPath(new URL(`../public/art/v93-extra/${id}.png`, import.meta.url)));
+    assert.equal(createHash("sha256").update(png).digest("hex"), item.sha256, id);
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], item.cell, id);
+  }
+});
+
+// ---------- (ยา MP · ลูกทีม ข 14 ธ.ค.) ----------
+
+test("(ยา MP) ปุ่มใช้ยา MP: มานาเต็ม = full-mp ไม่ส่ง · HP เต็มไม่กัน · มานายังไม่รู้ = ไม่ทาย (ส่งให้เซิร์ฟเวอร์ตัดสิน) · เหตุอื่นเหมือนยา HP", () => {
+  const ok = { inField: true, hp: 100, maxHp: 100, owned: 1, pending: false, serverNow: 10_000, readyAt: 9_000, mana: { mp: 50, maxMp: 120 } };
+  assert.equal(useBlock(ok), undefined, "HP เต็มใช้ยา MP ได้");
+  assert.equal(useBlock({ ...ok, mana: { mp: 120, maxMp: 120 } }), "full-mp");
+  assert.equal(useBlock({ ...ok, mana: {} }), undefined, "ยังไม่ได้ S2C.growth: ไม่ทาย");
+  assert.equal(useBlock({ ...ok, hp: 0 }), "dead");
+  assert.equal(useBlock({ ...ok, owned: 0 }), "none-left");
+  assert.equal(useBlock({ ...ok, readyAt: 10_001 }), "cooldown");
+  assert.equal(useBlock({ ...ok, inField: false }), "not-here");
+});
+
+test("(ยา MP) ไอคอนยามานากลาง/ใหญ่: ไฟล์ใน public ไบต์ตรงภาพที่อนุมัติ (sha256 ใน manifest V93 ของ Codex) ขนาดตาม manifest · ชื่อตาม label", () => {
+  const manifestPath = fileURLToPath(new URL("../../../art/final/items-v93/manifest.json", import.meta.url));
+  const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as { items: { id: string; label: string; status: string; sha256: string; cell: number[] }[] };
+  for (const [type, id] of [[ITEM.mpPotionM, "mp-m"], [ITEM.mpPotionL, "mp-l"]] as const) {
+    assert.deepEqual(pickItemIcon(type, 48), { kind: "art", url: EXTRA_ITEM_ICONS[type] });
+    assert.ok(EXTRA_ITEM_ICONS[type]!.endsWith(`art/v93-extra/${id}.png`), type);
+    const item = manifest.items.find((i) => i.id === id)!;
+    assert.equal(item.status, "approved", id);
+    assert.equal(ITEM_TYPES[type]!.name, item.label, id);
     const png = readFileSync(fileURLToPath(new URL(`../public/art/v93-extra/${id}.png`, import.meta.url)));
     assert.equal(createHash("sha256").update(png).digest("hex"), item.sha256, id);
     assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], item.cell, id);

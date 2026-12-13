@@ -377,10 +377,14 @@ export const TH = {
     oneKindOnly: (max: number) => `ซื้อได้ครั้งละ 1 ชนิด ไม่เกิน ${max} ชิ้น`,
     used: (heal: number) => `ใช้ยาฟื้นพลัง +${heal} HP`,
     chatUsed: (name: string, heal: number) => `ใช้${name} ฟื้น ${heal} HP`,
+    /** (ยา MP · ลูกทีม ข 14 ธ.ค.) */
+    usedMp: (mp: number) => `ใช้ยาฟื้นมานา +${mp} MP`,
+    chatUsedMp: (name: string, mp: number) => `ใช้${name} ฟื้น ${mp} MP`,
     useFail: "ใช้ยาไม่สำเร็จ",
     useReasons: {
       dead: "หมดแรงอยู่ ใช้ยาไม่ได้",
       "full-hp": "HP เต็มแล้ว",
+      "full-mp": "MP เต็มแล้ว",
       cooldown: "ยายังไม่พร้อม รอคูลดาวน์",
       "none-left": "ไม่มียาฟื้นพลังในกระเป๋า",
       "not-usable": "ของชิ้นนี้ใช้ไม่ได้",

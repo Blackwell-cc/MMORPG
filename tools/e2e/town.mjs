@@ -210,7 +210,7 @@ class Page {
   }
 
   keyEvent(type, code) {
-    const VK = { KeyW: 87, KeyA: 65, KeyS: 83, KeyD: 68, KeyE: 69, KeyM: 77, Escape: 27, Digit1: 49, Digit3: 51, Digit4: 52, Digit5: 53, Digit6: 54, Digit7: 55 };
+    const VK = { KeyW: 87, KeyA: 65, KeyS: 83, KeyD: 68, KeyE: 69, KeyM: 77, KeyQ: 81, Escape: 27, Digit1: 49, Digit3: 51, Digit4: 52, Digit5: 53, Digit6: 54, Digit7: 55 };
     const key = code === "Escape" ? "Escape" : code.startsWith("Digit") ? code.slice(5) : code.slice(3).toLowerCase();
     return this.send("Input.dispatchKeyEvent", { type, code, key, windowsVirtualKeyCode: VK[code] ?? 0 });
   }
@@ -1465,6 +1465,155 @@ async function stepBuyPotion(page) {
   }
 }
 
+// ---------- (ยา MP · ลูกทีม ข 14 ธ.ค.): 8m ซื้อยา MP 1 ขวด (หลัง 8q) · 7m ลากไปช่อง 4 ใช้ในทุ่งหลังกด Q (หลัง 7p) ----------
+const MP_M = ITEM.mpPotionM;
+const MP_L = ITEM.mpPotionL;
+const manaOf = (page) => page.eval("(() => { const m = __upclass.potion().mana; return m ? { mp: m.mp, maxMp: m.maxMp } : null; })()").catch(() => null);
+
+async function stepBuyMpPotion(page) {
+  const NAME = "(ยา MP) แม่ค้าน้ำยา ร้าน D2 (เมาส์จริง): แท็บซื้อมีการ์ดยา 5 ชนิด (HP 3 + MP 2) ไอคอน V93 ยา MP 256×256 · คลิกการ์ดยามานากลาง ตะกร้า 1 ชิ้น · ยืนยัน เงินลดตามราคา (30 ค่าทดลอง) ยา MP +1 · Esc ปิด";
+  const seller = npcsOnMap("town-01").find((n) => n.id === "potion-seller");
+  const price = buyPriceOf("potion-seller", MP_M);
+  if (!seller || price === undefined) return skip("8m", NAME, "สาขานี้ยังไม่มียา MP");
+  if (ART === "0") return skip("8m", NAME, "ตัววาดชั่วคราว (--art 0) ไม่มีหน้าต่างร้าน");
+  try {
+    const start = await bagOf(page);
+    const n0 = await potionsOf(page, MP_M);
+    if (start.coins < price) throw new Error(`ต้องมีเงินอย่างน้อย ${price} (มี ${start.coins}) · เงินมาจากข้อ 8s/8c หลังซื้อในข้อ 8p/8q`);
+    const reached = await walkTo(page, "town-01", snap("town-01", { x: seller.x, y: seller.y + 80 }), 24, 40_000);
+    await sleep(300);
+    const sent0 = await sentByType(page);
+    await page.key("KeyE");
+    await waitFor("ร้าน D2 เปิด", async () => ((await d2(page))?.shopOpen ? true : undefined), 8_000);
+    const t = (await d2(page)).tabs.buy;
+    await page.click(center(t.box).x, center(t.box).y);
+    const keys = [POTION, POTION_M, POTION_L, MP_M, MP_L];
+    const v0 = await waitFor("แท็บซื้อมีการ์ดยา 5 ชนิด", async () => {
+      const x = await d2(page);
+      return x?.tab === "buy" && keys.every((k) => x.cards.some((c) => c.key === k)) ? x : undefined;
+    }, 3_000);
+    const icons = await waitFor("ไอคอนยา MP โหลด", () =>
+      page.eval(`(() => { const out = ${JSON.stringify([MP_M, MP_L])}.map((k) => { const i = document.querySelector('.d2-card[data-key="' + k + '"] img'); return i && i.naturalWidth > 0 ? i.naturalWidth + "x" + i.naturalHeight + " " + i.getAttribute("src") : null; }); return out.every(Boolean) ? out : undefined; })()`), 5_000).catch(() => ["ไม่ขึ้น"]);
+    const card = v0.cards.find((c) => c.key === MP_M);
+    await page.click(center(card.box).x, center(card.box).y);
+    const one = await waitFor("ยามานากลางเข้าตะกร้า 1 ชิ้น", async () => {
+      const x = await d2(page);
+      return x?.cart.length === 1 && x.cart[0].key === MP_M && x.cart[0].qty === 1 ? x : undefined;
+    }, 3_000);
+    await page.shot("08m-mp-cart");
+    const log0 = (await potionLog(page, "buyLog")).length;
+    await page.click(center(one.confirm.box).x, center(one.confirm.box).y);
+    const r = await waitFor("ผลซื้อยา MP", async () => (await potionLog(page, "buyLog"))[log0], 8_000);
+    await sleep(400);
+    const b1 = await bagOf(page);
+    const n1 = await potionsOf(page, MP_M);
+    await page.shot("08m-mp-bought");
+    await page.key("Escape");
+    await sleep(300);
+    if ((await d2(page))?.open) await page.key("Escape");
+    await sleep(250);
+    const closed = !(await d2(page))?.open;
+    const diff = sentDiff(sent0, await sentByType(page));
+    const pass =
+      reached && v0.cards.length >= 5 && icons.length === 2 && icons.every((i) => /^256x256 .*mp-[ml]\.png$/.test(i)) &&
+      r.ok && r.coinsSpent === price && b1.coins === start.coins - price && n1 === n0 + 1 && closed && diff.includes("buyCart +1") && !diff.some((d) => d.startsWith("buy +"));
+    record(
+      "8m",
+      NAME,
+      pass,
+      `เดินถึง ${reached} · การ์ด ${JSON.stringify(v0.cards.map((c) => c.key))} · ไอคอนยา MP ${JSON.stringify(icons)} · ตะกร้า ${JSON.stringify(one.cart.map((l) => [l.key, l.qty]))} · ผล ${JSON.stringify(r)} · ราคา ${price} · เงิน ${start.coins} → ${b1.coins} · ยามานากลาง ${n0} → ${n1} · Esc ปิด ${closed} · ส่งออก ${diff.join(", ")}`,
+    );
+  } catch (err) {
+    await page.shot("08m-fail");
+    record("8m", NAME, false, err.message);
+  }
+}
+
+async function stepUseMpPotion(page) {
+  const NAME = "(ยา MP) ใช้ยา MP ในทุ่งหลังกด Q: ลากยามานากลางจากกระเป๋าไปช่อง 4 · มานาเต็มกด 4 ไม่ส่ง (full-mp) · กด Q (ปุ่มจริง) มานาลด · กด 4 ฟื้นมานาไม่เกินสูงสุด ไม่ฟื้น HP ยา −1 เลข +MP สีฟ้า เงาคูลดาวน์ช่อง 4 · ส่งรหัสเดิมซ้ำไม่หักซ้ำ";
+  if (ART === "0") return skip("7m", NAME, "ข้ามพร้อมข้อ 8m");
+  const most = CONSUMABLES[MP_M]?.mp;
+  const self = () => page.eval(`(() => { const p = __upclass.link.state.players.get(__upclass.link.sessionId); return p ? { hp: p.hp, maxHp: p.maxHp } : undefined; })()`);
+  try {
+    const n0 = await potionsOf(page, MP_M);
+    if (n0 < 1) throw new Error(`ยามานากลาง ${n0} (ข้อ 8m ต้องผ่านก่อน)`);
+    await waitFor("ยืนอยู่ (ไม่ล้ม)", async () => ((await self())?.hp > 0 ? true : undefined), 15_000);
+    await dragPotionToSlot(page, MP_M, "4");
+    const slot4 = await waitFor("ช่อง 4 มียามานา", async () => {
+      const s = await hotSlot(page, "4");
+      return s?.item?.itemTypeId === MP_M ? s : undefined;
+    }, 3_000);
+    await page.key("Escape");
+    await sleep(250);
+    if ((await v88(page))?.open) await page.key("Escape");
+    await page.shot("07m-slot4");
+    // มานาเต็ม (ยังไม่ได้ใช้สกิลในทุ่งนี้): กด 4 ไม่ส่ง
+    const m0 = await waitFor("รู้มานา (S2C.growth)", async () => (await manaOf(page)) ?? undefined, 5_000);
+    const sent0 = await sentByType(page);
+    let fullBlock = "มานาไม่เต็ม ข้ามข้อย่อยนี้";
+    // กดค้าง 400 ms: Phaser ทิ้งการกดที่ลงและขึ้นในเฟรมยาวเฟรมเดียว (Key.onUp ล้าง _justDown) · ท่า Q ครั้งแรกโหลดเอฟเฟกต์ เฟรมยาวสุดที่เห็น 354 ms (1920)
+    if (m0.mp >= m0.maxMp) {
+      await page.key("Digit4", 400);
+      await sleep(250);
+      fullBlock = (await potionLog(page, "useLog")).at(-1)?.blocked;
+    }
+    const fullDiff = sentDiff(sent0, await sentByType(page));
+    // กด Q: ดาบกวาดหักมานาตอนท่าเริ่ม (เซิร์ฟเวอร์ส่ง growth) แล้วกด 4 ทันทีก่อนมานาฟื้นเต็ม
+    const hp0 = (await self())?.hp;
+    await page.key("KeyQ", 40);
+    const low = await waitFor("มานาลดหลังกด Q", async () => {
+      const m = await manaOf(page);
+      return m && m.mp < m.maxMp ? m : undefined;
+    }, 5_000);
+    // รอเฟรมยาวตอนโหลดเอฟเฟกต์ท่า Q ผ่านไปก่อน (มานาฟื้น 2/วินาที ยังไม่เต็ม: Q ใช้ 8) · ถ้าเกมไม่เห็นการกดเลย (ไม่มีบันทึก ไม่ส่ง) กดใหม่ได้อีก 1 ครั้งแบบคน
+    await sleep(500);
+    const log0 = (await potionLog(page, "useLog")).length;
+    const sent1 = await sentByType(page);
+    let presses = 0;
+    while (presses < 2) {
+      presses++;
+      await page.key("Digit4", 400);
+      const seen = await waitFor("เกมเห็นการกด 4", async () =>
+        (await potionLog(page, "useLog")).length > log0 || sentDiff(sent1, await sentByType(page)).some((d) => d.startsWith("useItem")) ? true : undefined, 800).catch(() => false);
+      if (seen) break;
+    }
+    const r = await waitFor("ผลใช้ยา MP", async () => (await potionLog(page, "useLog")).slice(log0).find((e) => e.requestId && !e.blocked), 8_000)
+      .catch(async () => {
+        throw new Error(`ไม่ได้ผลใช้ยา MP ใน 8 วินาที (กด 4 ${presses} ครั้ง) · useLog หลังกด ${JSON.stringify((await potionLog(page, "useLog")).slice(log0))} · ส่งออก ${sentDiff(sent1, await sentByType(page)).join(", ") || "ไม่มี"} · มานา ${JSON.stringify(await manaOf(page))}`);
+      });
+    const blue = await waitFor("เลข +MP สีฟ้า", () =>
+      page.eval(`(() => { const t = __upclass.scene.children.list.find((o) => o.type === "Text" && /^\\+\\d+ MP$/.test(o.text)); return t ? { text: t.text, color: t.style.color } : undefined; })()`), 1_500).catch(() => null);
+    const cd4 = await hotSlot(page, "4");
+    await page.shot("07m-mp-used");
+    const useSent = sentDiff(sent1, await sentByType(page));
+    await sleep(300);
+    const n1 = await potionsOf(page, MP_M);
+    const m1 = await manaOf(page);
+    // ส่งรหัสเดิมตรงถึงเซิร์ฟเวอร์ 2 ครั้ง: ได้ผลเดิม ไม่หักยาซ้ำ
+    for (let i = 0; i < 2; i++) await page.eval(`__upclass.link.sendUseItem({ requestId: ${JSON.stringify(r.requestId)}, itemTypeId: ${JSON.stringify(MP_M)} })`);
+    const sameId = async () => (await potionLog(page, "useLog")).filter((e) => e.requestId === r.requestId);
+    await waitFor("ผลรหัสเดิม 2 ครั้ง", async () => ((await sameId()).length >= 3 ? true : undefined), 8_000);
+    await sleep(300);
+    const n2 = await potionsOf(page, MP_M);
+    const same = await sameId();
+    const hp1 = (await self())?.hp;
+    const pass =
+      slot4.item.count === n0 && (m0.mp < m0.maxMp || fullBlock === "full-mp") && fullDiff.length === 0 &&
+      r.ok && r.itemTypeId === MP_M && r.mpRestored > 0 && r.mpRestored <= most && r.mpRestored <= low.maxMp - low.mp + 1 && r.mpAfter <= low.maxMp && r.healed === 0 &&
+      useSent.join(",") === "useItem +1" && blue?.color === "#5ab4ff" && cd4?.item?.cooldown?.active === true &&
+      n1 === n0 - 1 && n2 === n1 && same.filter((e) => !e.duplicate).length === 1 && same.every((e) => e.mpRestored === r.mpRestored);
+    record(
+      "7m",
+      NAME,
+      pass,
+      `ช่อง 4 ${JSON.stringify(slot4.item)} · มานาก่อน ${JSON.stringify(m0)} กด 4 ตอนเต็ม ${JSON.stringify(fullBlock)} ส่งออก ${fullDiff.join(", ") || "ไม่มี"} · หลัง Q ${JSON.stringify(low)} · กด 4 ${presses} ครั้ง · ใช้ยา ${JSON.stringify(r)} (ฟื้นสูงสุด ${most}) · เลขลอย ${JSON.stringify(blue)} · ช่อง 4 หลังใช้ ${JSON.stringify(cd4?.item)} · ส่งออกช่วงใช้ ${useSent.join(", ")} · มานาหลังใช้ ${JSON.stringify(m1)} · HP ${hp0} → ${hp1} · ยามานากลาง ${n0} → ${n1} → หลังส่งรหัสเดิม ${n2} · รหัสเดิม ${JSON.stringify(same.map((e) => ({ ok: e.ok, mp: e.mpRestored, dup: e.duplicate })))}`,
+    );
+  } catch (err) {
+    await page.shot("07m-fail");
+    record("7m", NAME, false, err.message);
+  }
+}
+
 // ---------- อุปกรณ์ขั้น B (Session B 14 ธ.ค.): 8q ----------
 const equippedOf = (page) => page.eval("__upclass.equipped().map((e) => ({ ...e }))").catch(() => []);
 
@@ -2163,6 +2312,8 @@ async function main() {
     await stepBuyPotion(a);
     // 8q (อุปกรณ์ขั้น B): ซื้อดาบ+โล่นักเดินทางที่ช่างตีเหล็ก สวม ถอด ขายของที่สวมไม่ได้ (ต้องมีเงิน ≥ 110 หลัง 8p)
     await stepEquip(a);
+    // 8m (ยา MP · ลูกทีม ข): ซื้อยามานากลาง 1 ขวดที่แม่ค้าน้ำยา (หลัง 8q ให้เงินพอซื้ออุปกรณ์ก่อน)
+    await stepBuyMpPotion(a);
 
     // 7. ย้ายแมพไปกลับหลายรอบผ่านประตูเมือง ↔ ประตูทุ่ง
     const tCount = async (p) => (await p.town("transferLog"))?.length ?? 0;
@@ -2218,6 +2369,8 @@ async function main() {
           await a.shot(`07-r${i}-meadow-arrive`);
           // 7p (ร้านยารอบ 2): รอบแรกตอนอยู่ทุ่ง ลากยาที่ซื้อในข้อ 8p ไปช่อง 3/4 แล้วกด 3 ใช้
           if (i === 1) await stepUsePotion(a);
+          // 7m (ยา MP · ลูกทีม ข): ลากยามานาที่ซื้อในข้อ 8m ไปช่อง 4 · กด Q แล้วกด 4 ใช้
+          if (i === 1) await stepUseMpPotion(a);
           if (bInMeadow) await b.shot(`07-r${i}-b-sees-a-meadow`);
           const back = await cross(a, "meadow-01", MEADOW_GATE, "town-01", i === 1 ? "07-transfer-screen-back" : undefined);
           const hudTown = await a.eval(HUD_JS);

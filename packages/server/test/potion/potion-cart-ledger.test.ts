@@ -10,7 +10,7 @@ import { join as joinPath } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type { ItemStack } from "@upclass/shared";
 import { ITEM } from "@upclass/shared/data/items.ts";
-import { BUY_MAX_QTY, buyPriceOf } from "@upclass/shared/data/shop.ts";
+import { BUY_MAX_QTY, buyPriceOf, shopStockOf } from "@upclass/shared/data/shop.ts";
 import { createDurableServices, type DurableOptions, type DurableServices } from "../../src/persistence/index.ts";
 import { migrate, SCHEMA_VERSION } from "../../src/persistence/schema.ts";
 
@@ -106,7 +106,9 @@ test("ตะกร้าผิดรูป: ไม่ใช่รายการ
   await give(s, playerId, COIN, 1000);
   assert.deepEqual(await cart(s, playerId, "b1", "nope"), { reason: "bad-cart" });
   assert.deepEqual(await cart(s, playerId, "b2", []), { reason: "empty-cart" });
-  assert.deepEqual(await cart(s, playerId, "b3", [...CART, { itemTypeId: S, qty: 1 }]), { reason: "too-many-lines" });
+  // (ยา MP · ลูกทีม ข 14 ธ.ค.) แม่ค้ามีสินค้า 5 ชนิดแล้ว: เกิน = จำนวนสินค้า + 1 บรรทัด
+  const tooMany = Array.from({ length: shopStockOf("potion-seller").length + 1 }, () => ({ itemTypeId: S, qty: 1 }));
+  assert.deepEqual(await cart(s, playerId, "b3", tooMany), { reason: "too-many-lines" });
   assert.deepEqual(await cart(s, playerId, "b4", [null]), { reason: "bad-cart" });
   assert.deepEqual(await cart(s, playerId, "b5", [{ qty: 1 }]), { reason: "bad-cart" });
   for (const qty of [0, BUY_MAX_QTY + 1, 1.5, -1, "2"]) {

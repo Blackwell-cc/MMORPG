@@ -29,7 +29,12 @@ import {
   type RewardEvent,
   type GrowthRecord,
   type GrowthSnapshot,
+  type UseItemFailReason,
+  type UseItemMessage,
+  type UseItemResult,
 } from "@upclass/shared";
+import { consumableOf, restoresMp } from "@upclass/shared/data/consumables.ts";
+import { ITEM } from "@upclass/shared/data/items.ts";
 import { GROWTH } from "@upclass/shared/data/growth.ts";
 import {
   applyJobExpGain,
@@ -115,6 +120,9 @@ class FakeServer {
   private mp: number = GROWTH.mp.max;
   private mpCarry = 0;
   private readonly growthAnswers = new Map<string, { type: "allocateStatsResult" | "learnSkillsResult"; payload: AllocateStatsResult | LearnSkillsResult }>();
+  /** (ยา MP · ลูกทีม ข 14 ธ.ค.) ใช้ยาจำลอง: ผลที่สำเร็จต่อ requestId · ใช้ได้อีกเมื่อต่อกลุ่มคูลดาวน์ (นาฬิกาเซิร์ฟเวอร์จำลอง) */
+  private readonly useAnswers = new Map<string, Omit<UseItemResult, "inventory">>();
+  private readonly itemReadyAt = new Map<string, number>();
   private intent = { x: 0, y: 0 };
   /** (ลูกทีม ง 13 ธ.ค.) การพุ่งที่กำลังเล่น เวลาเซิร์ฟเวอร์จำลอง */
   private dashing: { dir: { x: number; y: number }; from: number; to: number } | undefined;
@@ -138,6 +146,8 @@ class FakeServer {
     this.players.set(SELF, this.newPlayer(SELF_ID, selfName, me.x, me.y));
     this.players.set(BUDDY, this.newPlayer(BUDDY_ID, "เพื่อนจำลอง", buddy.x, buddy.y));
     for (let i = 1; i <= MONSTER_COUNT; i++) this.spawnMonster(`m${i}`, now);
+    // (ยา MP · ลูกทีม ข 14 ธ.ค.) โหมดจำลองไม่มีร้าน: เริ่มด้วยยา HP และ MP ไว้ลองลากลงช่องลัดและกดใช้ (ค่าสมมติ)
+    for (const [itemTypeId, qty] of [[ITEM.hpPotionS, 5], [ITEM.mpPotionM, 5]] as const) this.bag.set(`s-${itemTypeId}`, { stackId: `s-${itemTypeId}`, itemTypeId, qty });
   }
 
   /** ยืนอยู่และลุกเสร็จแล้ว (เดินและตีได้) */
@@ -274,6 +284,57 @@ class FakeServer {
 
   inventory(): ItemStack[] {
     return [...this.bag.values()].map((s) => ({ ...s }));
+  }
+
+  /**
+   * (ยา MP · ลูกทีม ข 14 ธ.ค.) C2S.useItem จำลอง ลำดับเดียวกับห้องทุ่ง: requestId เดิมที่สำเร็จ = ผลเดิม (ไม่หักซ้ำ ไม่ฟื้นซ้ำ)
+   * → ของใช้ได้ไหม → ล้มอยู่ → ยา MP มานาเต็ม / ยา HP HP เต็ม → คูลดาวน์ตามกลุ่ม → มีของไหม · หัก 1 ชิ้นจากกองเล็กสุด
+   */
+  useItem(msg: UseItemMessage): void {
+    const requestId = (msg as { requestId?: unknown })?.requestId;
+    if (typeof requestId !== "string" || requestId.length < 1 || requestId.length > 64) {
+      this.send(() => this.emit.emit("rejected", { reason: "bad-request" }));
+      return;
+    }
+    const me = this.players.get(SELF)!;
+    let answer = this.useAnswers.get(requestId);
+    if (!answer) {
+      const itemTypeId = typeof msg.itemTypeId === "string" ? msg.itemTypeId.slice(0, 64) : "";
+      const def = consumableOf(itemTypeId);
+      const forMp = restoresMp(def);
+      const now = this.now();
+      const ready = def ? (this.itemReadyAt.get(def.cooldownGroup) ?? 0) : 0;
+      const stack = [...this.bag.values()].filter((s) => s.itemTypeId === itemTypeId && s.qty > 0).sort((a, b) => a.qty - b.qty)[0];
+      const fail = (reason: UseItemFailReason, readyAt = 0) => ({ requestId, ok: false, reason, itemTypeId, healed: 0, hpAfter: me.hp, readyAt });
+      if (!def) answer = fail("not-usable");
+      else if (me.hp <= 0) answer = fail("dead");
+      else if (forMp && this.mp >= this.maxMp()) answer = fail("full-mp");
+      else if (!forMp && me.hp >= me.maxHp) answer = fail("full-hp");
+      else if (now < ready) answer = fail("cooldown", ready);
+      else if (!stack) answer = fail("none-left");
+      else {
+        stack.qty -= 1;
+        if (stack.qty <= 0) this.bag.delete(stack.stackId);
+        const readyAt = now + def.cooldownMs;
+        this.itemReadyAt.set(def.cooldownGroup, readyAt);
+        if (forMp) {
+          const gained = Math.min(def.mp!, this.maxMp() - this.mp);
+          this.setMp(this.mp + gained);
+          answer = { requestId, ok: true, itemTypeId, healed: 0, hpAfter: me.hp, readyAt, mpRestored: gained, mpAfter: this.mp };
+        } else {
+          const healed = Math.min(def.heal, me.maxHp - me.hp);
+          me.hp += healed;
+          answer = { requestId, ok: true, itemTypeId, healed, hpAfter: me.hp, readyAt };
+        }
+        this.useAnswers.set(requestId, answer);
+      }
+    }
+    const reply = answer;
+    const inventory = { stacks: this.inventory() };
+    this.send(() => {
+      this.emit.emit("useItemResult", { ...reply, inventory });
+      if (reply.ok) this.emit.emit("inventory", inventory);
+    });
   }
 
   attack(msg: AttackMessage): void {
@@ -762,6 +823,11 @@ export class FakeLink implements GameLink {
 
   sendLearnSkills(msg: LearnSkillsMessage): boolean {
     return this.toServer(() => this.server.growthRequest("skills", msg));
+  }
+
+  /** (ยา MP · ลูกทีม ข 14 ธ.ค.) ใช้ยา HP/MP จำลอง (กติกาเดียวกับห้องทุ่ง) · เริ่มมียาในกระเป๋าเพราะโหมดนี้ไม่มีร้าน */
+  sendUseItem(msg: UseItemMessage): boolean {
+    return this.toServer(() => this.server.useItem(msg));
   }
 
   /** โหมดจำลองไม่มีร้าน: ตอบปฏิเสธแบบเดียวกับเมื่อไม่พบ NPC */
