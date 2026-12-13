@@ -1,0 +1,79 @@
+{
+  "baseline": "5b6d76a4c85a037b9f4b765564d38f19e1388eb9",
+  "unchanged": {
+    "previews/warrior-rig-v99/skeleton.mjs": "6afbece2707c6cd529bdf63813d1463f2e84a9aa1e38524a29f6a38c596fed69",
+    "previews/warrior-rig-v99/wardrobe.mjs": "e00906c2910e23cb86302d03e7bb69cd0ac7aae4f6cf2d4780f7b5d0471f923f",
+    "previews/warrior-rig-v99/original.mjs": "5ea0dece29c06ed936c887f5557426ee238dfce4835f0d39f915e4774bf83b36",
+    "previews/warrior-rig-v99/io.mjs": "f2199799f511135fb0a9d587087cb85480c39911161f5327187f1d1a546b5e13",
+    "art/final/warrior-v8/idle.png": "53e6eeab116d2d94a7687ddaf0bcc8a810fc6cf2a7499529ef6badf028f1551e",
+    "art/raw/warrior-v2/rig.png": "a700261f7bb227a95db520f2021eb479bee946b6181e27a4bb8676d29a731169",
+    "art/final/items-v93/png/azure-wolf-shield.png": "474444994ce89c40fff32e812525f13d6d9d173ac4a0d1c2520bd2cd0a48aa68",
+    "art/final/warrior-v8/shadow.png": "f39dedd9c433bca41ab653134c77306ded4d022f65b776c439bf8323472edc79"
+  },
+  "newMotion": "rise.mjs",
+  "absentAtBaseline": true,
+  "poseSamplesPerMs": 2241,
+  "maxSupportAnkleDriftPx": 6.703246762680666e-14,
+  "gearCombinations": 16,
+  "directions": 2,
+  "renders": 800,
+  "offlineChrome": [
+    {
+      "width": 1920,
+      "height": 1080,
+      "action": "rise",
+      "view": "rig",
+      "ms": 935,
+      "document": [
+        1920,
+        1080
+      ]
+    },
+    {
+      "width": 1366,
+      "height": 768,
+      "action": "rise",
+      "view": "compare",
+      "ms": 1120,
+      "document": [
+        1366,
+        768
+      ]
+    },
+    {
+      "width": 1366,
+      "height": 768,
+      "action": "custom",
+      "view": "rig",
+      "ms": 0,
+      "document": [
+        1366,
+        768
+      ]
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "action": "rise",
+      "view": "rig",
+      "ms": 645,
+      "document": [
+        390,
+        844
+      ]
+    },
+    {
+      "width": 320,
+      "height": 620,
+      "action": "custom",
+      "view": "rig",
+      "ms": 0,
+      "document": [
+        320,
+        623
+      ]
+    }
+  ],
+  "independentGear": true,
+  "customPose": true
+}
