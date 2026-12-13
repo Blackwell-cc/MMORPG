@@ -93,6 +93,8 @@ const giveFor = (() => {
 if (give.length > 0 || giveFor) {
   const db = new DatabaseSync(saveFile, { timeout: 5000 });
   const insert = db.prepare("INSERT OR IGNORE INTO item_stacks (stack_id, player_id, item_type_id, qty, created_at) VALUES (?, ?, ?, ?, ?)");
+  // (รอบ 12) เหรียญอยู่ในกระเป๋าเงิน players.coins (รุ่น 3) ไม่ใช่กองของ · currency.coin:N = เพิ่มเงิน N
+  const addCoins = db.prepare("UPDATE players SET coins = coins + ? WHERE player_id = ?");
   const save = durable.save;
   const loadOrCreate = save.loadOrCreatePlayer.bind(save);
   save.loadOrCreatePlayer = async (playerKey, name) => {
@@ -102,6 +104,10 @@ if (give.length > 0 || giveFor) {
       const seen = new Map<string, number>();
       const list = giveFor && name.startsWith(giveFor.prefix) ? giveFor.give : give;
       for (const g of list) {
+        if (g.itemTypeId === "currency.coin") {
+          addCoins.run(g.qty, p.playerId);
+          continue;
+        }
         const n = (seen.get(g.itemTypeId) ?? 0) + 1;
         seen.set(g.itemTypeId, n);
         insert.run(`e2e-give-${p.playerId}-${g.itemTypeId}${n > 1 ? `-${n}` : ""}`, p.playerId, g.itemTypeId, g.qty, Date.now());
