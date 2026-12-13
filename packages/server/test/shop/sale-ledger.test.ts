@@ -7,6 +7,7 @@ import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type { ItemStack } from "@upclass/shared";
+import { EQUIPMENT_ITEM_IDS } from "@upclass/shared/data/equipment.ts";
 import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { SELL_PRICES, sellPriceOf } from "@upclass/shared/data/shop.ts";
 import type { DurableServices } from "../../src/persistence/index.ts";
@@ -40,8 +41,13 @@ async function give(s: DurableServices, playerId: string, itemTypeId: string, qt
 const sell = (s: DurableServices, playerId: string, requestId: string, itemTypeId: unknown, qty: unknown) =>
   s.shop.sell({ requestId, playerId, npcId: BUYER, itemTypeId, qty });
 
-test("ราคาที่เสนอ: เยลลี่ชิ้นละ 2 · ตารางมีแค่เยลลี่ · เหรียญและชื่อแปลก ๆ ขายไม่ได้", () => {
-  assert.deepEqual(SELL_PRICES, { [JELLY]: 2 });
+test("ราคาที่เสนอ: เยลลี่ชิ้นละ 2 (รอบ 2 ยา HP 6/15/37 ค่าทดลอง) · เหรียญและชื่อแปลก ๆ ขายไม่ได้", () => {
+  // (อุปกรณ์ ขั้น B 14 ธ.ค.) อุปกรณ์ 17 ชิ้นรับซื้อครึ่งราคาซื้อปัดลง (ราคาทดลอง · ตรวจรายตัวใน shared/test/rules/equipment-data.test.ts)
+  assert.deepEqual(
+    Object.fromEntries(Object.entries(SELL_PRICES).filter(([id]) => !EQUIPMENT_ITEM_IDS.includes(id))),
+    { [JELLY]: 2, [ITEM.hpPotionS]: 6, [ITEM.hpPotionM]: 15, [ITEM.hpPotionL]: 37 },
+  );
+  assert.equal(Object.keys(SELL_PRICES).length, 4 + 17);
   assert.equal(sellPriceOf(JELLY), 2);
   for (const id of [COIN, "toString", "__proto__", "constructor", "mat.unknown", ""]) assert.equal(sellPriceOf(id), undefined, id);
 });

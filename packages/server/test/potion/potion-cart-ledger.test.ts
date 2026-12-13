@@ -1,0 +1,173 @@
+// ร้านยารอบ 2: ซื้อทั้งตะกร้าที่ชั้นบริการ + SQLite จริง · เพิ่มโดยหัวหน้า 14 ธันวาคม 2026
+// สำเร็จ · เงินไม่พอ · กระเป๋าเต็ม (ย้อนทุกบรรทัด) · บรรทัดผิดรูป · ร้านผิด · ส่งซ้ำ (ทีละครั้งและพร้อมกัน) · ปิดเปิดไฟล์บันทึก
+// ฐานข้อมูลรุ่น 6 ต่อท้ายรุ่น 5 ได้โดยข้อมูลเดิมอยู่ครบ
+// ตัวเลข (ราคา 12/30/75 เพดาน 9,999 ต่อบรรทัด) เป็นค่าทดลอง ยังไม่อนุมัติ เทสต์อ่านจากตาราง
+import { test, after } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join as joinPath } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import type { ItemStack } from "@upclass/shared";
+import { ITEM } from "@upclass/shared/data/items.ts";
+import { BUY_MAX_QTY, buyPriceOf } from "@upclass/shared/data/shop.ts";
+import { createDurableServices, type DurableOptions, type DurableServices } from "../../src/persistence/index.ts";
+import { migrate, SCHEMA_VERSION } from "../../src/persistence/schema.ts";
+
+const dir = mkdtempSync(joinPath(tmpdir(), "upclass-potion-cart-"));
+const open: DurableServices[] = [];
+after(async () => {
+  for (const s of open) await s.save.close();
+  rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+});
+
+const S = ITEM.hpPotionS;
+const M = ITEM.hpPotionM;
+const L = ITEM.hpPotionL;
+const COIN = ITEM.coin;
+const JELLY = ITEM.slimeJelly;
+const SHOP = "potion-seller";
+const price = (t: string) => buyPriceOf(SHOP, t)!;
+const CART = [
+  { itemTypeId: S, qty: 3 },
+  { itemTypeId: M, qty: 2 },
+  { itemTypeId: L, qty: 1 },
+];
+const COST = 3 * price(S) + 2 * price(M) + price(L);
+
+let fileSeq = 0;
+function fresh(options: DurableOptions = {}): { s: DurableServices; file: string } {
+  const file = joinPath(dir, `save-${++fileSeq}.sqlite`);
+  const s = createDurableServices(file, options);
+  open.push(s);
+  return { s, file };
+}
+
+let seq = 0;
+async function give(s: DurableServices, playerId: string, itemTypeId: string, qty: number): Promise<void> {
+  const [drop] = s.loot.spawnDrops({ monsterId: "m", x: 0, y: 0, topDamagePlayerId: playerId, now: 0, drops: [{ itemTypeId, qty }] });
+  const got = await s.loot.pickup({ requestId: `cart-give-${++seq}`, playerId, playerX: 0, playerY: 0, dropId: drop!.dropId, now: 1 });
+  assert.equal(got.ok, true, `ให้ ${itemTypeId} ${qty}`);
+}
+
+const qtyOf = (bag: ItemStack[], type: string) => bag.filter((st) => st.itemTypeId === type).reduce((sum, st) => sum + st.qty, 0);
+const cart = (s: DurableServices, playerId: string, requestId: string, lines: unknown, npcId = SHOP) =>
+  s.items.buyCart({ requestId, playerId, npcId, lines });
+
+test("ค่าทดลองรอบ 2: ราคา 12 / 30 / 75 · เพดาน 9,999 ต่อบรรทัด · ฐานข้อมูลรุ่น 6", () => {
+  assert.deepEqual([S, M, L].map(price), [12, 30, 75]);
+  assert.equal(BUY_MAX_QTY, 9999);
+  assert.equal(SCHEMA_VERSION >= 6, true); // (อุปกรณ์ขั้น B 14 ธ.ค.) รุ่นล่าสุดเป็น 7 แล้ว ตรวจใน equip-ledger.test.ts
+});
+
+test("ซื้อทั้งตะกร้าสำเร็จ: หักเงินรวม ได้ทุกบรรทัด ในรายการเดียว · บันทึกผลไว้ตอบซ้ำ", async () => {
+  const { s } = fresh();
+  const { playerId } = await s.save.loadOrCreatePlayer("cart-ok", "C");
+  await give(s, playerId, COIN, 500);
+  const r = await cart(s, playerId, "c1", CART);
+  assert.deepEqual(r, { requestId: "c1", npcId: SHOP, bought: CART.map((l) => ({ ...l, price: price(l.itemTypeId) })), coinsSpent: COST });
+  const bag = await s.save.getInventory(playerId);
+  assert.equal(qtyOf(bag, COIN), 500 - COST);
+  assert.deepEqual([S, M, L].map((t) => qtyOf(bag, t)), [3, 2, 1]);
+  assert.deepEqual(await s.items.findBuyCart(playerId, "c1"), r);
+});
+
+test("เงินไม่พอทั้งตะกร้า (ขาด 1 เหรียญ): not-enough-coins ไม่ได้อะไรเลย ไม่บันทึก · เติมแล้ว requestId เดิมซื้อได้", async () => {
+  const { s } = fresh();
+  const { playerId } = await s.save.loadOrCreatePlayer("cart-poor", "P");
+  await give(s, playerId, COIN, COST - 1);
+  assert.deepEqual(await cart(s, playerId, "poor", CART), { reason: "not-enough-coins" });
+  const bag = await s.save.getInventory(playerId);
+  assert.equal(qtyOf(bag, COIN), COST - 1);
+  assert.equal(qtyOf(bag, S) + qtyOf(bag, M) + qtyOf(bag, L), 0);
+  assert.equal(await s.items.findBuyCart(playerId, "poor"), undefined);
+  await give(s, playerId, COIN, 1);
+  assert.equal((await cart(s, playerId, "poor", CART) as { coinsSpent: number }).coinsSpent, COST);
+  assert.equal(qtyOf(await s.save.getInventory(playerId), COIN), 0);
+});
+
+test("กระเป๋าเต็มที่บรรทัดหลัง: bag-full บอกชนิดที่ติด · ย้อนทุกบรรทัด (บรรทัดแรกที่ใส่ได้ก็ไม่ได้) ไม่หักเงิน", async () => {
+  // ช่อง 3 ช่อง: เงินไม่กินช่อง · เยลลี่ 1 + ยาเล็กเดิม 1 = เหลือ 1 ช่อง → ยาเล็ก (รวมกองเดิม) ยากลาง (ช่องสุดท้าย) ยาใหญ่ ไม่มีที่
+  const { s } = fresh({ loot: { maxBagStacks: 3 } });
+  const { playerId } = await s.save.loadOrCreatePlayer("cart-full", "F");
+  await give(s, playerId, COIN, 500);
+  await give(s, playerId, JELLY, 1);
+  await give(s, playerId, S, 1);
+  assert.deepEqual(await cart(s, playerId, "full", CART), { reason: "bag-full", itemTypeId: L });
+  const bag = await s.save.getInventory(playerId);
+  assert.equal(qtyOf(bag, COIN), 500);
+  assert.deepEqual([S, M, L].map((t) => qtyOf(bag, t)), [1, 0, 0]);
+  assert.equal(await s.items.findBuyCart(playerId, "full"), undefined);
+});
+
+test("ตะกร้าผิดรูป: ไม่ใช่รายการ · ว่าง · เกินจำนวนสินค้า · ไม่ใช่ object · จำนวน 0/10,000/1.5 · ชนิดซ้ำ · ไม่ขาย · ร้านผิด", async () => {
+  const { s } = fresh();
+  const { playerId } = await s.save.loadOrCreatePlayer("cart-bad", "X");
+  await give(s, playerId, COIN, 1000);
+  assert.deepEqual(await cart(s, playerId, "b1", "nope"), { reason: "bad-cart" });
+  assert.deepEqual(await cart(s, playerId, "b2", []), { reason: "empty-cart" });
+  assert.deepEqual(await cart(s, playerId, "b3", [...CART, { itemTypeId: S, qty: 1 }]), { reason: "too-many-lines" });
+  assert.deepEqual(await cart(s, playerId, "b4", [null]), { reason: "bad-cart" });
+  assert.deepEqual(await cart(s, playerId, "b5", [{ qty: 1 }]), { reason: "bad-cart" });
+  for (const qty of [0, BUY_MAX_QTY + 1, 1.5, -1, "2"]) {
+    assert.deepEqual(await cart(s, playerId, `q-${String(qty)}`, [{ itemTypeId: M, qty }]), { reason: "bad-qty", itemTypeId: M });
+  }
+  assert.deepEqual(await cart(s, playerId, "b6", [{ itemTypeId: S, qty: 1 }, { itemTypeId: S, qty: 2 }]), { reason: "duplicate-item", itemTypeId: S });
+  assert.deepEqual(await cart(s, playerId, "b7", [{ itemTypeId: JELLY, qty: 1 }]), { reason: "not-for-sale", itemTypeId: JELLY });
+  assert.deepEqual(await cart(s, playerId, "b8", [{ itemTypeId: COIN, qty: 1 }]), { reason: "not-for-sale", itemTypeId: COIN });
+  assert.deepEqual(await cart(s, playerId, "b9", CART, "town-buyer"), { reason: "not-for-sale", itemTypeId: S }, "ร้านรับซื้อเลิกขายยา");
+  assert.deepEqual(await cart(s, playerId, "b10", CART, "guild-clerk"), { reason: "not-for-sale", itemTypeId: S });
+  assert.equal(qtyOf(await s.save.getInventory(playerId), COIN), 1000);
+});
+
+test("ซื้อเต็มเพดาน 9,999 ในบรรทัดเดียว: ได้ครบ กองไม่เกิน 9,999", async () => {
+  const { s } = fresh();
+  const { playerId } = await s.save.loadOrCreatePlayer("cart-max", "Z");
+  await give(s, playerId, COIN, BUY_MAX_QTY * price(S) + 5);
+  assert.equal(typeof (await cart(s, playerId, "max", [{ itemTypeId: S, qty: BUY_MAX_QTY }])), "object");
+  const bag = await s.save.getInventory(playerId);
+  assert.equal(qtyOf(bag, S), BUY_MAX_QTY);
+  assert.equal(qtyOf(bag, COIN), 5);
+});
+
+test("ส่งซ้ำ: requestId เดิม (ทีละครั้ง ด้วยตะกร้าอื่น และ 5 ครั้งพร้อมกัน) หักเงินครั้งเดียว ได้ของครั้งเดียว", async () => {
+  const { s } = fresh();
+  const { playerId } = await s.save.loadOrCreatePlayer("cart-dup", "D");
+  await give(s, playerId, COIN, 1000);
+  const first = await cart(s, playerId, "dup", CART);
+  assert.deepEqual(await cart(s, playerId, "dup", CART), first);
+  assert.deepEqual(await cart(s, playerId, "dup", [{ itemTypeId: L, qty: 5 }]), first, "ตะกร้าอื่นแต่ requestId เดิม = ผลเดิม");
+  const burst = await Promise.all([1, 2, 3, 4, 5].map(() => cart(s, playerId, "burst", [{ itemTypeId: M, qty: 1 }])));
+  for (const r of burst) assert.deepEqual(r, burst[0]);
+  const bag = await s.save.getInventory(playerId);
+  assert.equal(qtyOf(bag, COIN), 1000 - COST - price(M));
+  assert.deepEqual([S, M, L].map((t) => qtyOf(bag, t)), [3, 3, 1]);
+});
+
+test("ปิดเปิดไฟล์บันทึก: เงินและยายังอยู่ · requestId เดิมหลังเปิดใหม่ได้ผลเดิม ไม่หักซ้ำ", async () => {
+  let { s, file } = fresh();
+  const { playerId } = await s.save.loadOrCreatePlayer("cart-restart", "R");
+  await give(s, playerId, COIN, 500);
+  const bought = await cart(s, playerId, "r-cart", CART);
+  await s.save.close();
+
+  s = createDurableServices(file);
+  open.push(s);
+  assert.deepEqual(await s.items.findBuyCart(playerId, "r-cart"), bought);
+  assert.deepEqual(await cart(s, playerId, "r-cart", CART), bought);
+  const bag = await s.save.getInventory(playerId);
+  assert.equal(qtyOf(bag, COIN), 500 - COST);
+  assert.deepEqual([S, M, L].map((t) => qtyOf(bag, t)), [3, 2, 1]);
+});
+
+test("อัปเดตไฟล์รุ่น 6 → 7: ข้อมูลเดิมอยู่ครบ ตาราง buy_cart_requests ถูกเพิ่ม", () => {
+  const file = joinPath(dir, "v6.sqlite");
+  const db = new DatabaseSync(file);
+  migrate(db, 6);
+  db.prepare("INSERT INTO players (player_id, player_key, name, level, exp, created_at, updated_at) VALUES ('p', 'k', 'n', 1, 0, 0, 0)").run();
+  migrate(db, 7);
+  assert.equal((db.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, 7);
+  assert.equal((db.prepare("SELECT COUNT(*) AS n FROM players").get() as { n: number }).n, 1);
+  assert.ok(db.prepare("SELECT name FROM sqlite_master WHERE name = 'buy_cart_requests'").get());
+  db.close();
+});

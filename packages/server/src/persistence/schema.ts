@@ -180,6 +180,83 @@ const MIGRATIONS: readonly string[] = [
     PRIMARY KEY (player_id, kind, request_id)
   ) STRICT;
   `,
+  // รุ่น 6 (13 ธ.ค. ร้านยา · หัวหน้า · เลื่อนจาก 5 เมื่อรวม growth contract ของทีม B ที่ main ใช้รุ่น 5 ไปแล้ว): ซื้อจากร้าน และใช้ของ · เพิ่มอย่างเดียว ข้อมูลเดิมอยู่ครบ
+  // buy_requests: ซื้อสำเร็จแล้วของคำขอนี้ (ผู้เล่น + requestId ไม่ซ้ำ) ส่งซ้ำได้ผลเดิม ไม่หักเงินซ้ำ ไม่ได้ของซ้ำ (แบบ sell_requests)
+  // item_use_requests: ใช้ของสำเร็จแล้วของคำขอนี้ ส่งซ้ำได้ผลเดิม ไม่หักของซ้ำ · healed/hp_after/ready_at = ผลที่ตอบไปครั้งแรก
+  `
+  CREATE TABLE buy_requests (
+    player_id    TEXT NOT NULL REFERENCES players (player_id),
+    request_id   TEXT NOT NULL,
+    npc_id       TEXT NOT NULL,
+    item_type_id TEXT NOT NULL,
+    qty          INTEGER NOT NULL CHECK (qty >= 1),
+    coins_spent  INTEGER NOT NULL CHECK (coins_spent >= 0),
+    created_at   INTEGER NOT NULL,
+    PRIMARY KEY (player_id, request_id)
+  ) STRICT;
+
+  CREATE TABLE item_use_requests (
+    player_id    TEXT NOT NULL REFERENCES players (player_id),
+    request_id   TEXT NOT NULL,
+    item_type_id TEXT NOT NULL,
+    stack_id     TEXT NOT NULL,
+    healed       INTEGER NOT NULL CHECK (healed >= 0),
+    hp_after     INTEGER NOT NULL CHECK (hp_after >= 0),
+    ready_at     INTEGER NOT NULL CHECK (ready_at >= 0),
+    created_at   INTEGER NOT NULL,
+    PRIMARY KEY (player_id, request_id)
+  ) STRICT;
+  `,
+  // รุ่น 7 (14 ธ.ค. ร้านยารอบ 2 · หัวหน้า): ซื้อทั้งตะกร้า · เพิ่มอย่างเดียว ข้อมูลเดิมอยู่ครบ
+  // buy_cart_requests: ซื้อทั้งตะกร้าสำเร็จแล้วของคำขอนี้ (ผู้เล่น + requestId ไม่ซ้ำ) ส่งซ้ำได้ผลเดิม ไม่หักเงินซ้ำ ไม่ได้ของซ้ำ
+  //   result_json = บรรทัดที่ซื้อและเงินที่จ่าย (แบบ buyback_requests)
+  `
+  CREATE TABLE buy_cart_requests (
+    player_id   TEXT NOT NULL REFERENCES players (player_id),
+    request_id  TEXT NOT NULL,
+    npc_id      TEXT NOT NULL,
+    coins_spent INTEGER NOT NULL CHECK (coins_spent >= 0),
+    result_json TEXT NOT NULL,
+    created_at  INTEGER NOT NULL,
+    PRIMARY KEY (player_id, request_id)
+  ) STRICT;
+  `,
+  // รุ่น 8 (14 ธ.ค. อุปกรณ์ขั้น B · หัวหน้า): สวมและถอด · เพิ่มอย่างเดียว ข้อมูลเดิมอยู่ครบ (ทุกคนเริ่มไม่สวมอะไร)
+  // equipped_items: ของที่สวม ช่องละ 1 ชิ้นต่อผู้เล่น · สวม = ย้ายแถวออกจาก item_stacks มาที่นี่ด้วย stack_id เดิม · ถอด = ย้ายกลับ
+  //   locked/created_at ติดตัวไปกลับ · slot ไม่มี CHECK (เพิ่มช่องประดับทีหลังได้โดยไม่ต้องสร้างตารางใหม่) โค้ดตรวจชื่อช่องเอง
+  //   ทริกเกอร์ 2 ตัว: stack_id เดียวกันอยู่ทั้งกระเป๋าและช่องสวมพร้อมกันไม่ได้ (กันของซ้ำถึงระดับฐานข้อมูล)
+  // equip_requests: สวม/ถอดสำเร็จแล้วของคำขอนี้ (ผู้เล่น + requestId ไม่ซ้ำ) ส่งซ้ำได้ผลเดิม ไม่สวม/ถอดซ้ำ (แบบ buy_cart_requests)
+  `
+  CREATE TABLE equipped_items (
+    player_id    TEXT NOT NULL REFERENCES players (player_id),
+    slot         TEXT NOT NULL,
+    stack_id     TEXT NOT NULL UNIQUE,
+    item_type_id TEXT NOT NULL,
+    locked       INTEGER NOT NULL DEFAULT 0 CHECK (locked IN (0, 1)),
+    created_at   INTEGER NOT NULL,
+    equipped_at  INTEGER NOT NULL,
+    PRIMARY KEY (player_id, slot)
+  ) STRICT;
+
+  CREATE TRIGGER equipped_not_in_bag BEFORE INSERT ON equipped_items
+  WHEN EXISTS (SELECT 1 FROM item_stacks WHERE stack_id = NEW.stack_id)
+  BEGIN SELECT RAISE(ABORT, 'stack_id is still in item_stacks'); END;
+
+  CREATE TRIGGER bag_not_equipped BEFORE INSERT ON item_stacks
+  WHEN EXISTS (SELECT 1 FROM equipped_items WHERE stack_id = NEW.stack_id)
+  BEGIN SELECT RAISE(ABORT, 'stack_id is equipped'); END;
+
+  CREATE TABLE equip_requests (
+    player_id   TEXT NOT NULL REFERENCES players (player_id),
+    request_id  TEXT NOT NULL,
+    kind        TEXT NOT NULL CHECK (kind IN ('equip', 'unequip')),
+    slot        TEXT NOT NULL,
+    stack_id    TEXT NOT NULL,
+    result_json TEXT NOT NULL,
+    created_at  INTEGER NOT NULL,
+    PRIMARY KEY (player_id, request_id)
+  ) STRICT;
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

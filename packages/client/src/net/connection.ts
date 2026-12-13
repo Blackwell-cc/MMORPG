@@ -44,6 +44,26 @@ import { reconnectPlan } from "../logic/world-rules.ts";
 import { MAX_JOIN_REDIRECTS, classifyJoinError, leaveAction } from "../logic/join.ts";
 import { LinkEmitter, type FieldStateLike, type GameLink, type LinkEvents } from "./link.ts";
 import {
+  BUY_CART_MESSAGE,
+  BUY_CART_RESULT_MESSAGE,
+  BUY_MESSAGE,
+  BUY_RESULT_MESSAGE,
+  USE_ITEM_MESSAGE,
+  USE_ITEM_RESULT_MESSAGE,
+  EQUIP_MESSAGE,
+  EQUIP_RESULT_MESSAGE,
+  UNEQUIP_MESSAGE,
+  type EquipMessage,
+  type EquipResult,
+  type UnequipMessage,
+  type BuyCartMessage,
+  type BuyCartResult,
+  type BuyMessage,
+  type BuyResult,
+  type UseItemMessage,
+  type UseItemResult,
+} from "./shop-protocol.ts";
+import {
   BUYBACK_MESSAGE,
   BUYBACK_RESULT_MESSAGE,
   LOCK_MESSAGE,
@@ -279,6 +299,30 @@ export class ColyseusLink implements GameLink {
     return this.send(LOCK_MESSAGE, msg);
   }
 
+  /** (ร้านยา) */
+  sendBuy(msg: BuyMessage): boolean {
+    return this.send(BUY_MESSAGE, msg);
+  }
+
+  /** (ร้านยา) */
+  sendUseItem(msg: UseItemMessage): boolean {
+    return this.send(USE_ITEM_MESSAGE, msg);
+  }
+
+  /** (ร้านยารอบ 2) */
+  sendBuyCart(msg: BuyCartMessage): boolean {
+    return this.send(BUY_CART_MESSAGE, msg);
+  }
+
+  /** (Session B · อุปกรณ์ขั้น B) */
+  sendEquip(msg: EquipMessage): boolean {
+    return this.send(EQUIP_MESSAGE, msg);
+  }
+
+  sendUnequip(msg: UnequipMessage): boolean {
+    return this.send(UNEQUIP_MESSAGE, msg);
+  }
+
   /** (ลูกทีม ง 13 ธ.ค.) ขอพุ่ง */
   sendDash(msg: DashMessage): boolean {
     return this.send(C2S.dash, msg);
@@ -411,6 +455,10 @@ export class ColyseusLink implements GameLink {
     room.onMessage(SELL_CART_RESULT_MESSAGE, (e: SellCartResult) => this.emitter.emit("sellCartResult", e));
     room.onMessage(BUYBACK_RESULT_MESSAGE, (e: BuybackResult) => this.emitter.emit("buybackResult", e));
     room.onMessage(LOCK_RESULT_MESSAGE, (e: LockResult) => this.emitter.emit("lockResult", e));
+    room.onMessage(BUY_RESULT_MESSAGE, (e: BuyResult) => this.emitter.emit("buyResult", e));
+    room.onMessage(USE_ITEM_RESULT_MESSAGE, (e: UseItemResult) => this.emitter.emit("useItemResult", e));
+    room.onMessage(BUY_CART_RESULT_MESSAGE, (e: BuyCartResult) => this.emitter.emit("buyCartResult", e));
+    room.onMessage(EQUIP_RESULT_MESSAGE, (e: EquipResult) => this.emitter.emit("equipResult", e));
     // (ลูกทีม ข 14 ธ.ค.) ระบบเติบโต
     room.onMessage(S2C.growth, (e) => this.emitter.emit("growth", e));
     room.onMessage(S2C.allocateStatsResult, (e) => this.emitter.emit("allocateStatsResult", e));
