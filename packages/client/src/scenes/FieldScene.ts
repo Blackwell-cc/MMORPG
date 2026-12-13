@@ -192,6 +192,9 @@ export class FieldScene extends Phaser.Scene {
   private readonly walkMarks = new WalkMarkers();
   /** (ไว้ตรวจ) ตารางหาทางของคลิกขวาที่ใช้อยู่ · "map" = โลกชนจริงของแมพ */
   private plannerMode: "map" | "open" | "boxed" = "map";
+  /** เวลาจากเฟรมก่อน (ms ของ performance.now ไม่ใช่ delta ของ Phaser ที่ถูกเกลี่ย) · แสงจุดคลิกใช้แยกหน้าเว็บค้างจากติดจริง */
+  private frameGapMs = 0;
+  private gapFrameAt: number | undefined;
   private readonly dash = new DashControl({ distance: DASH.distance, durationMs: DASH.durationMs, cooldownMs: DASH.cooldownMs });
   /** คลิกขวาที่ยังไม่ได้ใช้ (จุดในโลกตอนคลิก) */
   private rightClick: Vec2 | undefined;
@@ -422,8 +425,9 @@ export class FieldScene extends Phaser.Scene {
     });
 
     // ClickMover หยุดเดิน (ทุกเหตุ) → แสงจุดคลิก: ติดจริงของคำสั่งล่าสุด = กากบาทครั้งเดียว · เหตุอื่นลืมจุดหมาย
+    // เฟรมที่ห่างจากเฟรมก่อนนาน (หน้าเว็บค้าง) ทำให้ ClickMover รายงาน blocked ทั้งที่ไม่ได้ติด: ส่งช่วงห่างไปให้ไม่วาดกากบาท
     this.clickMove.onStop = (rec) => {
-      if (rec.stop) this.walkMarks.stopped(rec, rec.stop, performance.now());
+      if (rec.stop) this.walkMarks.stopped(rec, rec.stop, performance.now(), this.frameGapMs);
     };
     if (import.meta.env.DEV) this.exposeDebug();
     this.link.start();
@@ -431,6 +435,8 @@ export class FieldScene extends Phaser.Scene {
 
   override update(_time: number, delta: number): void {
     const now = performance.now();
+    this.frameGapMs = this.gapFrameAt === undefined ? 0 : now - this.gapFrameAt;
+    this.gapFrameAt = now;
     this.measureFrame(now);
     // Colyseus สร้างวัตถุสถานะก่อนได้ข้อมูลชุดแรก (รายการผู้เล่น/มอน/ของยังไม่มี) รอจนครบก่อนใช้
     const raw = this.link.state;
@@ -1625,6 +1631,7 @@ export class FieldScene extends Phaser.Scene {
       planner: this.plannerMode,
       live: this.walkMarks.live(now).map((m) => ({ ...m, ageS: (now - m.startAt) / 1000 })),
       destination: this.walkMarks.destination ?? null,
+      stalledBlocked: this.walkMarks.stalledBlocked,
       log: [...this.walkMarks.log],
       layer: world.walkLayerDebug?.(reset) ?? null,
     };

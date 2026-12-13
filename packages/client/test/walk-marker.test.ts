@@ -142,3 +142,53 @@ test("ต่อกับ ClickMover จริง: ตัวไม่ขยับ
   assert.equal(mover.lastStop, "arrived");
   assert.equal(w.log.filter((e) => e.result === "blocked").length, 1);
 });
+
+test("หน้าเว็บค้าง: blocked ที่มากับเฟรมห่างจากเฟรมก่อนเกิน 250 ms ไม่ใช่ติดจริง = ไม่มีกากบาท ลืมจุดหมาย นับไว้", () => {
+  assert.equal(WALK_MARKER.stallGapMs, 250);
+  const w = new WalkMarkers();
+  const token = {};
+  w.click(token, P(300, 0), [P(0, 0), P(296, 0)], cell, 0);
+  assert.equal(w.stopped(token, "blocked", 900, 700), undefined);
+  assert.equal(w.destination, undefined);
+  assert.equal(w.stalledBlocked, 1);
+  assert.deepEqual(w.log.map((e) => e.result), ["direct"]);
+  // เฟรมปกติ (16 ms) = ติดจริง กากบาทเหมือนเดิม
+  const t2 = {};
+  w.click(t2, P(300, 0), [P(0, 0), P(296, 0)], cell, 1000);
+  assert.equal(w.stopped(t2, "blocked", 1700, 16)?.result, "blocked");
+  assert.equal(w.stalledBlocked, 1);
+});
+
+test("ต่อกับ ClickMover จริง: หน้าเว็บค้าง 0.7 วินาทีกลางทาง ClickMover หยุดด้วย blocked (แบบเดิม) แต่ไม่มีกากบาท", () => {
+  const mover = new ClickMover({ radius: PLAYER.bodyRadius });
+  mover.setWorld(meadow);
+  const w = new WalkMarkers();
+  let gap = 0;
+  mover.onStop = (rec: Readonly<ClickMoveRecord>) => void w.stopped(rec, rec.stop!, rec.stoppedAt!, gap);
+  const grid = mover.grid()!;
+  let p = P(4312, 2312);
+  const to = P(4568, 2312);
+  assert.equal(mover.start(p, { ...to, kind: "ground" }, 0), true);
+  w.click(mover.log[mover.log.length - 1]!, to, mover.route, (q) => grid.cellOf(q), 0);
+  let t = 0;
+  // เดินปกติที่จอเร็ว (~240 เฟรมต่อวินาที ขยับเฟรมละ ~0.9 px น้อยกว่าเกณฑ์ขยับ 3 px ของ ClickMover)
+  // ClickMover นับว่าขยับเมื่อห่างจุดที่จำไว้เกิน 3 px: หยุดลูปหลังเฟรมที่เพิ่งจำจุดใหม่ (ค้างตอนนั้น = ขยับไม่ถึง 3 px ก่อนค้าง)
+  let mark = p;
+  for (let i = 0; i < 200; i++) {
+    t += 4;
+    gap = 4;
+    const moved = Math.hypot(p.x - mark.x, p.y - mark.y) > 3;
+    if (moved) mark = p;
+    const d = mover.steer(p, t);
+    p = P(p.x + d.x * 0.9, p.y + d.y * 0.9);
+    if (moved && i > 40) break;
+  }
+  assert.equal(mover.active, true);
+  // ค้าง 700 ms: เฟรมถัดไปยังไม่ทันขยับ ClickMover เห็นว่าไม่ขยับเกิน 600 ms
+  t += 700;
+  gap = 700;
+  mover.steer(p, t);
+  assert.equal(mover.lastStop, "blocked");
+  assert.deepEqual(w.log.map((e) => e.result), ["direct"]);
+  assert.equal(w.stalledBlocked, 1);
+});

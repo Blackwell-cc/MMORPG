@@ -34,7 +34,7 @@
 //      สไลม์ตัวนั้นโดน · ภาพรอยฟันของ ก หันหาสไลม์ · หน้าต่าง ข เห็นการโดนเดียวกันและภาพท่าของ ก หันทางเดียวกัน
 //      (รันเต็มรอบ: ตรวจก่อนช่วงล่า · --only skill ตรวจข้อนี้ข้อเดียว)
 //  17. (ลูกทีม ง 14 ธ.ค.) แสงจุดคลิกเดิน V96.4 ของ Codex: พื้น = direct ที่ปลายทางจริง จางหมดใน 0.42 วินาที · คลิกน้ำ = adjusted ที่ฝั่ง
-//      · ติดจริง = กากบาทที่จุดหมาย · หาทางไม่ได้ = กากบาทที่จุดคลิก · คลิกถี่แสงไม่เกิน 3 · ลดเอฟเฟกต์ · หน้าต่าง ข ไม่วาดอะไร
+//      · ติดจริง = กากบาทที่จุดหมาย · หาทางไม่ได้ = กากบาทที่จุดคลิก · คลิกถี่แสงไม่เกิน 3 · ลดเอฟเฟกต์ · หน้าเว็บค้างไม่มีกากบาท · หน้าต่าง ข ไม่วาดอะไร
 //      (รันเต็มรอบ: ต่อจากข้อ 15 · --only marker ตรวจข้อนี้ข้อเดียว)
 // พร้อมวัด FPS เฉลี่ยและเวลาเฟรมช้าสุด 5% (p95) ของทั้งสองหน้าต่าง
 // ผลเป็นตาราง ผ่าน/ไม่ผ่าน บนจอ + results.md/results.json และภาพหน้าจอ ในโฟลเดอร์ชั่วคราว (ไม่ commit)
@@ -768,10 +768,12 @@ async function walkMarkerCheck(a, b) {
       }
       if (!ground) break;
       const target = { x: ground.x + 3, y: ground.y + 2 };
+      await a.eval("__upclass.resetFrames()");
       const t0 = await nowA();
       await clickWorld(target);
       await sleep(700);
       const r = await wm(a);
+      const worstMs = (await a.eval("__upclass.stats()"))?.frames?.worstMs;
       const e = since(r, t0)[0];
       const rec = (await recSince(t0)).pop();
       const end = rec?.route?.[rec.route.length - 1];
@@ -779,14 +781,14 @@ async function walkMarkerCheck(a, b) {
       const placed = !!e && e.result === "direct" && same(e, end) && GRID.cellOf(e) === GRID.cellOf(rec.clicked);
       const fades = !!lay && lay.frames >= 1 && lay.lastT < DUR && !r.live.some((m) => m.id === e.id);
       const full = placed && fades && lay.frames >= 10 && lay.firstT <= 0.1 && lay.lastT >= 0.3;
-      tries.push({ target, e, end, lay, placed, fades, full, readS: e ? (r.now - e.at) / 1000 : undefined });
+      tries.push({ target, e, end, lay, placed, fades, full, worstMs, readS: e ? (r.now - e.at) / 1000 : undefined });
       await waitIdle(8_000);
       await walkTo(a, BANK_FROM, 8, 20_000);
       await sleep(300);
     }
     const ok = tries.length > 0 && tries.every((x) => x.placed && x.fades) && tries.some((x) => x.full);
     record(17, "แสงจุดคลิกเดิน V96.4: คลิกขวาพื้น = แสงที่ปลายทางจริง (direct) จางหมดใน 0.42 วินาที", ok,
-      tries.map((x, i) => `ครั้งที่ ${i + 1}: คลิก ${fmtP(x.target)} · ผล ${x.e?.result ?? "ไม่มีแสง"} ที่ ${fmtP(x.e)} · ปลายทางของทาง ${fmtP(x.end)} · ${fmtL(x.lay)} · อ่านตอน ${x.readS?.toFixed(2) ?? "?"} วินาที หายจากรายการแล้ว ${x.fades ? "ใช่" : "ไม่"}`).join(" · "));
+      tries.map((x, i) => `ครั้งที่ ${i + 1}: คลิก ${fmtP(x.target)} · ผล ${x.e?.result ?? "ไม่มีแสง"} ที่ ${fmtP(x.e)} · ปลายทางของทาง ${fmtP(x.end)} · ${fmtL(x.lay)} (เฟรมช้าสุดช่วงนี้ ${x.worstMs?.toFixed(0) ?? "?"} ms) · อ่านตอน ${x.readS?.toFixed(2) ?? "?"} วินาที หายจากรายการแล้ว ${x.fades ? "ใช่" : "ไม่"}`).join(" · "));
     // ภาพหน้าจอ (ไม่นับเวลา): คลิกพื้นอีกครั้งแล้วถ่ายทั้งสองหน้าต่าง · ทางหินฝั่งตะวันตก (ทางเหนือมีพุ่มต้นไม้ใหญ่บังแสง ซึ่งเป็นไปตามชั้นวาด)
     const here = await predicted(a);
     const shotAt = snap({ x: here.x - 180, y: here.y });
@@ -903,8 +905,10 @@ async function walkMarkerCheck(a, b) {
     const firstCut = spans[0] && list1[3] ? spans[0][1] <= list1[3].at + 1 : false;
     const lastRec1 = (await recSince(t0)).pop();
     // เปลี่ยนใจด้วยปุ่ม: คลิกไกลแล้วกด D ระหว่างเดิน
+    // จากที่ยืนตอนนี้ (ปลายทางของคลิกที่ 4) ไปทางตะวันออก ~400 px ให้ยังเดินอยู่ตอนกด D
+    const nowAt = await predicted(a);
     const t1 = await nowA();
-    const far = snap({ x: here.x - 420, y: here.y - 40 });
+    const far = snap({ x: nowAt.x + 400, y: nowAt.y - 40 });
     await clickWorld(far);
     await sleep(350);
     await a.key("KeyD", 120);
@@ -936,6 +940,33 @@ async function walkMarkerCheck(a, b) {
     const ok = !!lay && lay.frames >= 3 && lay.calmFrames === lay.frames && r.layer.calm === true;
     record("17f", "ลดเอฟเฟกต์ (prefers-reduced-motion): วงนิ่งแล้วจางทุกเฟรม", ok, `ผล ${e?.result ?? "ไม่มีแสง"} · ${fmtL(lay)} · แบบเบา ${lay?.calmFrames ?? 0}/${lay?.frames ?? 0} เฟรม`);
     await waitIdle(6_000);
+  }
+
+  // ---------- 17h. หน้าเว็บค้างกลางทาง: ไม่มีกากบาท ----------
+  // ClickMover ถือว่าติดเมื่อตัวไม่ขยับ 3 px นาน 600 ms: หน้าเว็บค้างเกินนั้นแล้วเฟรมแรกหลังค้างอาจรายงาน blocked (ขึ้นกับจังหวะเฟรม)
+  // การเดินแบบนี้เป็นของเดิม (ไม่ได้แก้ในงานนี้) · แสงจุดคลิกต้องไม่วาดกากบาท เพราะไม่ได้ติดจริง
+  {
+    const tries = [];
+    for (let i = 0; i < 3; i++) {
+      await walkTo(a, BANK_FROM, 8, 20_000);
+      await sleep(300);
+      const here = await predicted(a);
+      const far = snap({ x: here.x - 420, y: here.y - 40 });
+      const s0 = (await wm(a)).stalledBlocked ?? 0;
+      const t0 = await nowA();
+      await clickWorld(far);
+      await sleep(300);
+      await a.eval("(() => { const t = performance.now(); while (performance.now() - t < 900) {} return true; })()");
+      await sleep(400);
+      const r = await wm(a);
+      const rec = (await recSince(t0)).pop();
+      const crosses = since(r, t0).filter((x) => x.result === "blocked").length;
+      tries.push({ stop: rec?.stop ?? "เดินต่อ", crosses, counted: (r.stalledBlocked ?? 0) - s0 });
+      await waitIdle(8_000);
+    }
+    const ok = tries.every((x) => x.crosses === 0 && x.counted === (x.stop === "blocked" ? 1 : 0));
+    record("17h", "หน้าเว็บค้าง 0.9 วินาทีกลางทาง: ไม่มีกากบาท (ไม่ใช่ติดจริง)", ok,
+      tries.map((x, i) => `ครั้งที่ ${i + 1}: หลังค้าง ${x.stop === "blocked" ? "ClickMover หยุดเดิน (blocked แบบเดิม)" : x.stop === "เดินต่อ" ? "เดินต่อ" : `จบ ${x.stop}`} · กากบาท ${x.crosses} · นับเป็นค้าง ${x.counted}`).join(" · "));
   }
 
   // ---------- 17g. หน้าต่าง ข ไม่วาดแสงของ ก ----------

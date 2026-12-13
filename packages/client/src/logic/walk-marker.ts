@@ -6,6 +6,8 @@
 // - คลิกถี่: แสงเก่าจางตามเวลาของมันเอง เก็บได้ถึง 3 จุด แต่คำสั่งล่าสุดเท่านั้นเป็นจุดหมาย
 // - จุดหมายล่าสุดเก็บแยกจากภาพ: ติดจริงระหว่างเดิน (ClickMover หยุดด้วย blocked) = กากบาทครั้งเดียวที่จุดหมาย แม้แสงหายไปแล้ว
 // - หยุดด้วยเหตุอื่น (ถึงแล้ว เปลี่ยนใจ กด WASD คุย พุ่ง ล้ม หลุด ย้ายแมพ) = ลืมจุดหมาย ไม่มีกากบาท · ย้ายแมพ = ล้างภาพด้วย
+// - blocked ที่มากับเฟรมที่ห่างจากเฟรมก่อนนาน (หน้าเว็บค้าง สลับแท็บกลับมา) ไม่ใช่ติดจริง: ClickMover ไม่เห็นตัวขยับเพราะไม่มีเฟรม
+//   ลืมจุดหมาย ไม่มีกากบาท (นับไว้ใน stalledBlocked) · การเดินเป็นแบบเดิม (ClickMover หยุดเดินเอง ไม่ได้แก้ในงานนี้)
 import { durationS, touchS } from "../art/world/codex/walk-marker-v96/paint-walk-marker.mjs";
 import type { ClickMoveStop } from "./click-move.ts";
 import type { RoutePoint } from "./route.ts";
@@ -21,6 +23,8 @@ export const WALK_MARKER = {
   /** แสงที่ยังจางอยู่พร้อมกันได้มากสุด (manifest.policy) */
   maxLive: 3,
   logMax: 40,
+  /** เฟรมที่รายงาน blocked ห่างจากเฟรมก่อนเกินนี้ (ms) = หน้าเว็บค้าง ไม่ใช่ติดจริง (ClickMover ถือว่าติดเมื่อไม่ขยับ 600 ms) */
+  stallGapMs: 250,
 } as const;
 
 /** แสงหนึ่งจุด · startAt = performance.now() ตอนเกิด (ภาพอยู่ที่ t = 0) */
@@ -64,6 +68,8 @@ export class WalkMarkers {
   /** จุดหมายล่าสุดของการเดินบนพื้น · token = บันทึกของ ClickMover ของคำสั่งนั้น (กัน blocked ของคำสั่งเก่า) */
   private dest: { token: object; x: number; y: number } | undefined;
   readonly log: WalkMarkerLogEntry[] = [];
+  /** blocked ที่ไม่วาดกากบาทเพราะมากับเฟรมที่หน้าเว็บค้าง (ไว้ตรวจ) */
+  stalledBlocked = 0;
 
   /**
    * คลิกขวาที่พื้นแล้ว ClickMover หาทางเสร็จ (เรียกหลัง clickMove.start) · token = บันทึกการเดินของคำสั่งนี้
@@ -77,9 +83,9 @@ export class WalkMarkers {
 
   /**
    * ClickMover หยุดเดิน (ทุกเหตุ ทุกชนิดเป้า) · blocked ของคำสั่งล่าสุด = กากบาทครั้งเดียวที่จุดหมายล่าสุด
-   * คืนแสงที่เพิ่ม (ถ้ามี)
+   * frameGapMs = เวลาจากเฟรมก่อนถึงเฟรมที่รายงาน · เกิน stallGapMs = หน้าเว็บค้าง ไม่วาดกากบาท · คืนแสงที่เพิ่ม (ถ้ามี)
    */
-  stopped(token: object, reason: ClickMoveStop, now: number): WalkMarkerView | undefined {
+  stopped(token: object, reason: ClickMoveStop, now: number, frameGapMs = 0): WalkMarkerView | undefined {
     if (reason === "map" || reason === "transfer") {
       this.clear();
       return undefined;
@@ -87,7 +93,12 @@ export class WalkMarkers {
     const dest = this.dest;
     if (!dest || dest.token !== token) return undefined;
     this.dest = undefined;
-    return reason === "blocked" ? this.add("blocked", dest.x, dest.y, now) : undefined;
+    if (reason !== "blocked") return undefined;
+    if (frameGapMs > WALK_MARKER.stallGapMs) {
+      this.stalledBlocked++;
+      return undefined;
+    }
+    return this.add("blocked", dest.x, dest.y, now);
   }
 
   /** ล้างทั้งภาพและจุดหมาย (เปลี่ยนแมพ) */
