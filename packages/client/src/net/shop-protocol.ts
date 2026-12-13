@@ -1,37 +1,18 @@
 // ข้อความร้านค้า (ขายของ) ฝั่งเครื่องผู้เล่น · เจ้าของไฟล์: ลูกทีม ค (r8 13 ธ.ค.)
-// ชื่อและรูปแบบตามที่หัวหน้ากำหนด: C2S.sell { requestId, npcId, itemTypeId, qty }
-// และ S2C.sellResult { requestId, ok, reason?, itemTypeId, qty, coinsGained, inventory }
-// ลูกทีม ข เพิ่มชนิดเหล่านี้ใน @upclass/shared/protocol.ts (ยังไม่รวมเข้าสาขานี้) · ไฟล์นี้อ่านชื่อจากภาษากลางถ้ามีแล้ว ไม่มีใช้ชื่อเดียวกันตรง ๆ
-// รูปแบบตรงกับงานของลูกทีม ข ที่เห็นในเครื่อง 13 ธ.ค.: ราคาอยู่ที่ InteractionEvent.shop.offers · inventory เป็น InventorySnapshot
-// เมื่อภาษากลางมีครบ เปลี่ยน import มาใช้ชนิดจากภาษากลางได้โดยไม่ต้องแก้ส่วนอื่น
+// ชนิดและชื่อข้อความมาจากภาษากลางของลูกทีม ข (442f341 รวมใน slice-1-hunt f132d60):
+// C2S.sell { requestId, npcId, itemTypeId, qty } · S2C.sellResult { requestId, ok, reason?, itemTypeId, qty, coinsGained, inventory }
+// ราคาที่ร้านรับซื้ออยู่ที่ InteractionEvent.shop.offers เท่านั้น (หัวหน้ายืนยัน 13 ธ.ค.) · เซิร์ฟเวอร์คิดเงินเองเสมอ
 import { C2S, S2C } from "@upclass/shared";
-import type { InteractionEvent, InventorySnapshot } from "@upclass/shared";
+import type { InteractionEvent, SellResult } from "@upclass/shared";
 import type { ItemStack } from "@upclass/shared/services.ts";
 
-export const SELL_MESSAGE: string = (C2S as Partial<Record<"sell", string>>).sell ?? "sell";
-export const SELL_RESULT_MESSAGE: string = (S2C as Partial<Record<"sellResult", string>>).sellResult ?? "sellResult";
+export type { SellFailReason, SellMessage, SellResult } from "@upclass/shared";
+
+export const SELL_MESSAGE = C2S.sell;
+export const SELL_RESULT_MESSAGE = S2C.sellResult;
 
 /** ชนิดการโต้ตอบที่เปิดร้าน (InteractionEvent.kind) */
 export const SHOP_KIND = "shop";
-
-export interface SellMessage {
-  requestId: string;
-  npcId: string;
-  itemTypeId: string;
-  qty: number;
-}
-
-export interface SellResult {
-  requestId: string;
-  ok: boolean;
-  /** too-far · not-shop · not-sellable · not-enough · bad-qty (SellFailReason ของลูกทีม ข) */
-  reason?: string;
-  itemTypeId: string;
-  qty: number;
-  coinsGained: number;
-  /** กระเป๋าหลังขาย (ยังไม่รู้ว่าลูกทีม ข จะส่งเป็นรายการกองของ หรือ InventorySnapshot จึงรับทั้งสองแบบ) */
-  inventory: ItemStack[] | InventorySnapshot;
-}
 
 /** ของที่ร้านรับซื้อ ราคาต่อ 1 ชิ้น (เหรียญ) */
 export interface ShopOffer {
@@ -40,15 +21,16 @@ export interface ShopOffer {
 }
 
 /**
- * ร้านที่เซิร์ฟเวอร์เปิดให้ · ราคาอ่านจาก InteractionEvent.shop.offers (ลูกทีม ข) หรือ InteractionEvent.offers (ที่ถามหัวหน้าไว้)
- * ไม่มีราคา = แสดงของในกระเป๋า แต่ไม่มีราคาและไม่มีปุ่มขาย
+ * ร้านที่เซิร์ฟเวอร์เปิดให้: ราคาจาก e.shop.offers · npcId ที่ส่งใน C2S.sell จาก e.shop.npcId
+ * ไม่มี e.shop (ไม่ควรเกิด) = ร้านของ e.targetId ไม่มีราคา: หน้าร้านแสดงของในกระเป๋า แต่ไม่มีราคาและไม่มีปุ่มขาย
+ * ราคาที่อ่านไม่ได้ (ไม่ใช่ตัวเลข ติดลบ) ข้ามไป ไม่เดา
  */
 export function readShop(e: InteractionEvent): { npcId: string; offers: ShopOffer[] } | undefined {
-  if ((e.kind as string) !== SHOP_KIND) return undefined;
-  const shop = (e as { shop?: { npcId?: unknown; offers?: unknown } }).shop;
-  const raw = shop?.offers ?? (e as { offers?: unknown }).offers;
+  if (e.kind !== SHOP_KIND) return undefined;
+  const shop = e.shop;
   const npcId = typeof shop?.npcId === "string" && shop.npcId ? shop.npcId : e.targetId;
   const offers: ShopOffer[] = [];
+  const raw: unknown = shop?.offers;
   if (Array.isArray(raw)) {
     for (const o of raw as unknown[]) {
       if (typeof o !== "object" || o === null) continue;
@@ -59,10 +41,8 @@ export function readShop(e: InteractionEvent): { npcId: string; offers: ShopOffe
   return { npcId, offers };
 }
 
-/** กองของในกระเป๋าจาก SellResult.inventory (ทั้งแบบรายการและแบบ snapshot) · อ่านไม่ได้ = undefined (ไม่เดา) */
+/** กองของในกระเป๋าจาก SellResult.inventory (InventorySnapshot) · อ่านไม่ได้ = undefined (ไม่เดา) */
 export function sellInventory(r: SellResult): ItemStack[] | undefined {
-  const inv = r.inventory as unknown;
-  if (Array.isArray(inv)) return inv as ItemStack[];
-  if (typeof inv === "object" && inv !== null && Array.isArray((inv as InventorySnapshot).stacks)) return (inv as InventorySnapshot).stacks;
-  return undefined;
+  const stacks: unknown = (r.inventory as { stacks?: unknown } | undefined)?.stacks;
+  return Array.isArray(stacks) ? (stacks as ItemStack[]) : undefined;
 }

@@ -138,6 +138,9 @@ export const TH = {
     chatExp: (n: number) => `ได้รับ ${n} Base EXP`,
     chatLevel: (level: number) => `เลเวลอัปเป็น Lv. ${level}`,
     chatPicked: (name: string, qty: number) => `${name} ×${qty}`,
+    /** ท่ามอนโดนตอนช่วงหลบของ Dash (HitEvent.dodged ของทีม ก): ลอยเหนือตัวแทนเลขดาเมจ */
+    dodged: "หลบ",
+    chatDodged: "หลบการโจมตีด้วย Dash",
     chatQuest: (title: string, progress: number, goal: number) => `${title} ${progress} / ${goal}`,
     chatQuestDone: (title: string) => `${title} สำเร็จ`,
     chatSold: (name: string, qty: number, coins: string) => `${name} ×${qty} ได้ ${coins} เหรียญ`,

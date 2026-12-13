@@ -735,7 +735,7 @@ export class PlaceholderWorld implements WorldRenderer {
   showDamage(spec: DamageSpec): void {
     const color = spec.onSelf ? "#ff6b6b" : spec.critical ? "#ffd60a" : "#ffffff";
     const text = this.scene.add
-      .text(spec.at.x + (Math.random() - 0.5) * 16, spec.at.y - 28, `${spec.amount}${spec.critical ? "!" : ""}`, {
+      .text(spec.at.x + (Math.random() - 0.5) * 16, spec.at.y - 28, spec.dodged ? TH.r8.dodged : `${spec.amount}${spec.critical ? "!" : ""}`, {
         fontFamily: FONT,
         fontSize: spec.critical ? "26px" : "19px",
         fontStyle: "bold",

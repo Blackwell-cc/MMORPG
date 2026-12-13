@@ -54,6 +54,7 @@ import { NpcArtView } from "../town/npc-view.ts";
 import { drawTownTag } from "../town/town-tags.ts";
 import { shownMarkers } from "../../logic/town-markers.ts";
 import { stackPlates, type Plate } from "../../logic/nameplates.ts";
+import { TH } from "../../logic/text-th.ts";
 
 /**
  * ขนาดภาพของตกบนพื้นเทียบกับภาพเดิมของ Codex (r8 13 ธ.ค.: เจ้าของให้เล็กลงราว 60%)
@@ -113,6 +114,14 @@ interface WarningView {
   alive: boolean;
 }
 
+/** คำว่าหลบลอยเหนือตัว (HitEvent.dodged) · วาดด้วยตัววาดป้ายชื่อของตกเดิม ไม่มีภาพใหม่ */
+interface DodgeFx {
+  time: number;
+  x: number;
+  y: number;
+  actorId: string;
+}
+
 interface PickupFx {
   time: number;
   x: number;
@@ -145,6 +154,7 @@ export class ArtWorld implements WorldRenderer {
   private readonly warnings = new Set<WarningView>();
   private effects: DemoEffect[] = [];
   private pickups: PickupFx[] = [];
+  private dodges: DodgeFx[] = [];
   private shakeAt = -20;
   private shakeStrength = 0;
   private audio: AudioContext | undefined;
@@ -378,6 +388,13 @@ export class ArtWorld implements WorldRenderer {
 
   showDamage(spec: DamageSpec): void {
     const now = nowS();
+    if (spec.dodged) {
+      // หลบด้วย Dash: damage 0 ไม่มีภาพเจ็บ ไม่มีเลข มีแค่คำว่าหลบลอยขึ้น
+      const target = spec.targetId ? (this.players.get(spec.targetId) ?? this.monsters.get(spec.targetId)) : undefined;
+      this.dodges.push({ time: now, x: target ? target.x : toDemo(spec.at.x), y: target ? target.y : toDemo(spec.at.y), actorId: spec.targetId ?? "" });
+      if (this.dodges.length > 16) this.dodges.shift();
+      return;
+    }
     const attacker = spec.attackerId ? this.players.get(spec.attackerId) : undefined;
     const kind = attacker?.action?.kind === "skill" ? "sweep" : "basic";
     if (spec.targetKind === "monster") {
@@ -665,6 +682,7 @@ export class ArtWorld implements WorldRenderer {
     for (const p of this.players.values()) if (p.hurt) paintWarriorHurt(ctx, p.hurt, now, img.hurtFx, CALM);
     const mobs = [...this.monsters.values()].map((m) => [m, { visible: !m.hidden, x: m.x, y: m.y }]);
     paintNumbers(ctx, this.effects, now, CALM, mobs);
+    this.drawDodges(ctx, now);
     this.drawPickups(ctx, now);
   }
 
@@ -899,6 +917,21 @@ export class ArtWorld implements WorldRenderer {
     }
     // วุ้นสไลม์และของอื่นใช้ไอคอนวุ้นจาก loot.mjs (ไอคอน 0)
     this.loot.icon(0, x, y, s);
+  }
+
+  /** คำว่าหลบ: ใช้ตัววาดป้ายชื่อของตก (loot label) สีฟ้าเดียวกับของที่อยู่ในระยะ ลอยขึ้นแล้วจางใน 0.75 วินาที */
+  private drawDodges(ctx: CanvasRenderingContext2D, now: number): void {
+    if (this.dodges.length === 0) return;
+    this.dodges = this.dodges.filter((f) => now - f.time < 0.75);
+    const { label } = this.loot;
+    for (const f of this.dodges) {
+      const u = (now - f.time) / 0.75;
+      const p = this.players.get(f.actorId);
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, (1 - u) / 0.45));
+      label(TH.r8.dodged, p ? p.x : f.x, (p ? p.y : f.y) - 96 - 34 * u, "#caf9ff", 18);
+      ctx.restore();
+    }
   }
 
   private drawPickups(ctx: CanvasRenderingContext2D, now: number): void {

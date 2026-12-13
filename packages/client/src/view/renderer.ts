@@ -132,6 +132,8 @@ export interface DamageSpec {
   killed?: boolean;
   /** รหัสในห้องของผู้ทำท่า (ผู้เล่นหรือมอน) ใช้หาทิศกระเด็นและเล่นภาพค้างตอนโดนของผู้ตี */
   attackerId?: string;
+  /** (ลูกทีม ค เพิ่ม r8) โดนตอนช่วงหลบของ Dash (HitEvent.dodged) damage 0: วาดคำว่าหลบแทนเลข ไม่มีภาพเจ็บ */
+  dodged?: boolean;
 }
 
 export interface WorldRenderer {

@@ -132,6 +132,8 @@ export interface HitLogEntry {
   hpAfter: number;
   killed: boolean;
   shown: boolean;
+  /** ท่ามอนโดนตอนช่วงหลบของ Dash (HitEvent.dodged) */
+  dodged?: boolean;
 }
 
 const HIT_LOG_MAX = 300;
@@ -961,8 +963,10 @@ export class FieldScene extends Phaser.Scene {
       hpAfter: e.hpAfter,
       killed: e.killed,
       shown: at !== undefined,
+      ...(e.dodged ? { dodged: true } : {}),
     });
     if (this.hitLog.length > HIT_LOG_MAX) this.hitLog.shift();
+    if (e.dodged && onSelf) this.hud.addChat?.({ kind: "combat", text: TH.r8.chatDodged });
     if (!at) return;
     const attackerId = this.actionActors.get(e.actionId);
     this.world.showDamage({
@@ -974,6 +978,7 @@ export class FieldScene extends Phaser.Scene {
       targetId: e.targetId,
       killed: e.killed,
       ...(attackerId ? { attackerId } : {}),
+      ...(e.dodged ? { dodged: true } : {}),
     });
     if (e.targetKind === "monster") this.monsters.get(e.targetId)?.sprite.flashHit(e.critical);
   }

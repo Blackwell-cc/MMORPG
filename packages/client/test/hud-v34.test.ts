@@ -78,27 +78,29 @@ test("ร้านรับซื้อ: ของที่ร้านรับ
   assert.equal(canSell({ ...rows[0]!, owned: 0 }, 1, false), false);
 });
 
-test("readShop อ่านราคาจาก e.shop.offers (ลูกทีม ข) หรือ e.offers และข้ามค่าที่อ่านไม่ได้ · ไม่ใช่ร้าน = undefined", () => {
+test("readShop อ่านราคาจาก e.shop.offers เท่านั้น ข้ามค่าที่อ่านไม่ได้ · npcId จาก e.shop.npcId · ไม่ใช่ร้าน = undefined", () => {
   const base = { requestId: "r1", targetId: "town-buyer" };
   const talk = { ...base, kind: "talk" } as InteractionEvent;
   assert.equal(readShop(talk), undefined);
   const nested = {
     ...base,
+    targetId: "clicked-id",
     kind: "shop",
     shop: { npcId: "town-buyer", offers: [{ itemTypeId: ITEM.slimeJelly, price: 3 }, { itemTypeId: 5, price: 1 }, { itemTypeId: "x", price: -1 }] },
   } as unknown as InteractionEvent;
   assert.deepEqual(readShop(nested), { npcId: "town-buyer", offers: [{ itemTypeId: ITEM.slimeJelly, price: 3 }] });
+  // ราคาที่ไม่อยู่ใน e.shop ไม่ใช่สัญญา (หัวหน้ายืนยัน) จึงไม่อ่าน: ร้านเปิดแบบไม่มีราคา ไม่มีปุ่มขาย
   const flat = { ...base, kind: "shop", offers: [{ itemTypeId: ITEM.slimeJelly, price: 2 }] } as unknown as InteractionEvent;
-  assert.deepEqual(readShop(flat), { npcId: "town-buyer", offers: [{ itemTypeId: ITEM.slimeJelly, price: 2 }] });
+  assert.deepEqual(readShop(flat), { npcId: "town-buyer", offers: [] });
   const none = { ...base, kind: "shop" } as unknown as InteractionEvent;
   assert.deepEqual(readShop(none), { npcId: "town-buyer", offers: [] });
 });
 
-test("sellInventory รับทั้ง InventorySnapshot และรายการกอง · รูปแบบอื่นไม่เดา", () => {
+test("sellInventory อ่าน InventorySnapshot.stacks · รูปแบบอื่นไม่เดา", () => {
   const stacks = [{ stackId: "s1", itemTypeId: ITEM.coin, qty: 9 }];
   const r = (inventory: unknown) => ({ requestId: "r", ok: true, itemTypeId: ITEM.slimeJelly, qty: 1, coinsGained: 3, inventory }) as SellResult;
   assert.deepEqual(sellInventory(r({ stacks })), stacks);
-  assert.deepEqual(sellInventory(r(stacks)), stacks);
+  assert.equal(sellInventory(r(stacks)), undefined);
   assert.equal(sellInventory(r({ items: [] })), undefined);
   assert.equal(sellInventory(r(null)), undefined);
 });
