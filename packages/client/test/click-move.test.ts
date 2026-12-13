@@ -198,3 +198,87 @@ test("meadow bridge: turning a corner early into the end of the rail slides past
   assert.ok(Math.hypot(pos.x - to.x, pos.y - to.y) <= 24, `ended ${Math.hypot(pos.x - to.x, pos.y - to.y).toFixed(1)} px from the click`);
   for (const p of path) assert.equal(isBlocked(world, p.x, p.y, R - 0.5), false);
 });
+
+/**
+ * เกมกับเซิร์ฟเวอร์จริง: เซิร์ฟเวอร์เดินทีละจังหวะ 50 ms จากตัวจับเวลาหยาบ (Windows ราว 15.6 ms) จังหวะที่ตามไม่ทันใช้ทิศล่าสุดซ้ำ
+ * ตัวเรา = ตำแหน่งที่เซิร์ฟเวอร์ยืนยัน + เล่นทิศที่ส่งไปแต่เซิร์ฟเวอร์ยังไม่ใช้ซ้ำ (เหมือนตัวทาย)
+ * คืนตำแหน่งสุดท้ายทั้งสองฝั่ง
+ */
+function walkWithServer(
+  world: CollisionWorld,
+  mover: ClickMover,
+  from: { x: number; y: number },
+  o: { fps: number; timerMs: number; delayMs: number; phaseMs: number },
+) {
+  const TICK = 50;
+  const frame = 1000 / o.fps;
+  let server = { ...from };
+  let acc = 0;
+  let lastCb = 0;
+  let nextCb = o.phaseMs;
+  let ack = 0;
+  let seq = 0;
+  const sent: { seq: number; at: number; dir: { x: number; y: number } }[] = [];
+  const patches = [{ at: 0, pos: { ...from }, ack: 0 }];
+  const serverUntil = (t: number) => {
+    for (; nextCb <= t; nextCb += o.timerMs) {
+      acc += nextCb - lastCb;
+      lastCb = nextCb;
+      let dir = { x: 0, y: 0 };
+      for (let i = sent.length - 1; i >= 0; i--) {
+        if (sent[i]!.at + o.delayMs <= nextCb) {
+          dir = sent[i]!.dir;
+          ack = sent[i]!.seq;
+          break;
+        }
+      }
+      const n = normalize(dir);
+      for (; acc >= TICK; acc -= TICK) server = moveBody(world, server.x, server.y, (n.x * SPEED * TICK) / 1000, (n.y * SPEED * TICK) / 1000, R);
+      patches.push({ at: nextCb + o.delayMs, pos: { ...server }, ack });
+    }
+  };
+  let me = { ...from };
+  let now = 0;
+  while (now < 15_000 && mover.active) {
+    now += frame;
+    serverUntil(now);
+    const seen = patches.filter((p) => p.at <= now).at(-1)!;
+    me = { ...seen.pos };
+    for (const s of sent) {
+      if (s.seq <= seen.ack) continue;
+      const n = normalize(s.dir);
+      me = moveBody(world, me.x, me.y, (n.x * SPEED * frame) / 1000, (n.y * SPEED * frame) / 1000, R);
+    }
+    sent.push({ seq: ++seq, at: now, dir: mover.steer(me, now, seen.pos) });
+  }
+  sent.push({ seq: ++seq, at: now, dir: { x: 0, y: 0 } });
+  serverUntil(now + 1_000);
+  return { me, server };
+}
+
+test("meadow bridge with the server a tick or two behind: the server body also gets past the end of the rail", () => {
+  // พบจาก e2e: ตัวที่ทายไว้เลี้ยวผ่านมุมราวได้ แต่เซิร์ฟเวอร์ได้ทิศขวาตอนยังชิดหน้าราว (ทิศใต้/ตะวันออกเฉียงใต้สลับทุกเฟรม
+  // เซิร์ฟเวอร์อ่านได้ไม่ครบ) แล้วดันหน้าราวอยู่กับที่ · ต้องถือทิศไม่สลับทุกเฟรม และเลือกทิศที่เซิร์ฟเวอร์ก็เดินได้
+  const world = compileCollision(MEADOW_01);
+  const to = { x: 4_760, y: 2_072 };
+  const bad: string[] = [];
+  let runs = 0;
+  for (const from of [{ x: 4_287.1, y: 2_082.5 }, { x: 4_307.2, y: 2_064.6 }, { x: 4_323.6, y: 2_070.1 }]) {
+    for (const fps of [144, 230]) {
+      for (const delayMs of [1, 60]) {
+        for (const phaseMs of [0, 31, 43]) {
+          const mover = new ClickMover({ radius: R });
+          mover.setWorld(world);
+          assert.equal(mover.start(from, to, 0), true);
+          const { me, server } = walkWithServer(world, mover, from, { fps, timerMs: 62.5, delayMs, phaseMs });
+          runs++;
+          const gap = Math.hypot(server.x - to.x, server.y - to.y);
+          if (mover.lastStop !== "arrived" || gap > 30) {
+            bad.push(`(${from.x}, ${from.y}) ${fps} fps delay ${delayMs} phase ${phaseMs}: ${mover.lastStop ?? "still walking"} · me (${me.x.toFixed(1)}, ${me.y.toFixed(1)}) server (${server.x.toFixed(1)}, ${server.y.toFixed(1)})`);
+          }
+        }
+      }
+    }
+  }
+  assert.deepEqual(bad, [], `${bad.length}/${runs} stuck`);
+});

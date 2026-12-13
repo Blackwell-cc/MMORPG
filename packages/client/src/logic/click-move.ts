@@ -38,6 +38,8 @@ export interface ClickMoveOptions {
   /** เป้าที่ขยับได้ (มอน): ถามตำแหน่งใหม่ทุกเท่านี้ ขยับเกิน retargetPx แล้วหาทางใหม่ */
   retargetMs?: number;
   retargetPx?: number;
+  /** ตำแหน่งที่เซิร์ฟเวอร์ยืนยันห่างตัวที่ทายไว้ไม่เกินนี้จึงใช้ตรวจทิศ (เกินนี้ = เพิ่งต่อใหม่/หน่วงมาก ไม่ใช้) */
+  confirmedWithin?: number;
 }
 
 /** สิ่งที่คลิก */
@@ -79,6 +81,8 @@ export const CLICK_STOP = {
 const ZERO: Vec2 = { x: 0, y: 0 };
 /** ก้าวที่ลองว่าเดินได้จริง: ราวหนึ่งเฟรม และหนึ่งจังหวะเซิร์ฟเวอร์ (220 px/s × 50 ms) */
 const PROBE_STEPS = [4, 11] as const;
+/** ถือทิศเดิมจนเป้าห่างจากทิศนั้นเกินครึ่งช่องทิศ (22.5°) อีก 12° */
+const HOLD_ANGLE = ((22.5 + 12) * Math.PI) / 180;
 
 export class ClickMover {
   private readonly opts: Required<ClickMoveOptions>;
@@ -92,6 +96,8 @@ export class ClickMover {
   private progressFrom: RoutePoint | undefined;
   private progressAt = 0;
   private retargetAt = 0;
+  /** ทิศที่ตั้งใจเดินเฟรมก่อน (ก่อนเลี่ยงขอบ) ไว้ถือทิศเดิมเมื่อเป้าอยู่แถวเส้นแบ่งทิศ */
+  private heading: Vec2 | undefined;
   private current: ClickMoveRecord | undefined;
   /** การเดินตามคลิกล่าสุด (เก่าสุดถูกลบ) */
   readonly log: ClickMoveRecord[] = [];
@@ -106,6 +112,7 @@ export class ClickMover {
       progressPx: 3,
       retargetMs: 300,
       retargetPx: 40,
+      confirmedWithin: 64,
       ...opts,
     };
   }
@@ -254,6 +261,7 @@ export class ClickMover {
     record.routePx = Math.round(routeLength(route));
     this.current = record;
     this.follower = new RouteFollower(route, this.opts.turnReach);
+    this.heading = undefined;
     this.target = target;
     this.goal = goal;
     this.progressFrom = { x: from.x, y: from.y };
@@ -264,9 +272,10 @@ export class ClickMover {
 
   /**
    * ทิศที่ควรกดเฟรมนี้จากตำแหน่งตัวเราที่เห็นบนจอ (ตำแหน่งที่ทายไว้)
+   * confirmed = ตำแหน่งตัวเราที่เซิร์ฟเวอร์ยืนยันล่าสุด (ถ้ามี) ใช้ตรวจว่าทิศนี้ฝั่งเซิร์ฟเวอร์ก็เดินได้
    * ไม่ได้เดินตามคลิกอยู่ หรือเพิ่งหยุด = ทิศ 0
    */
-  steer(pos: RoutePoint, now: number): Vec2 {
+  steer(pos: RoutePoint, now: number, confirmed?: RoutePoint): Vec2 {
     const f = this.follower;
     const target = this.target;
     if (!f || !target || !this.goal) return ZERO;
@@ -310,43 +319,66 @@ export class ClickMover {
       return ZERO;
     }
 
-    const dir = route.steer(pos);
-    if (dir.x === 0 && dir.y === 0) {
+    const aimedAt = route.target;
+    const raw = route.steer(pos);
+    if (raw.x === 0 && raw.y === 0) {
       // ผ่านจุดสุดท้ายแล้วแต่ยังไม่ถึงระยะหยุด: เดินตรงเข้าหาจุดสุดท้ายระยะสั้น ๆ
       const d = eightWay(last.x - pos.x, last.y - pos.y);
-      return this.passable(pos, { x: d.x, y: d.y }, last);
+      this.heading = undefined;
+      return this.passable(pos, { x: d.x, y: d.y }, last, confirmed);
     }
-    return this.passable(pos, { x: dir.x, y: dir.y }, route.target ?? last);
+    const toward = route.target ?? last;
+    const dir = this.hold(pos, { x: raw.x, y: raw.y }, toward, toward === aimedAt);
+    this.heading = dir;
+    return this.passable(pos, dir, toward, confirmed);
   }
 
   /**
-   * ทิศ 8 ทางที่เดินไปได้จริงจากตรงนี้ · เลี้ยวก่อนถึงจุดเลี้ยวนิดหน่อยแล้วทิศใหม่ชนขอบของกีดขวางตรง ๆ (ไม่ไถล)
-   * เช่น ปลายราวสะพาน: ลองทิศข้าง ๆ (45° แล้ว 90°) ที่ยังพาเข้าใกล้จุดเลี้ยวถัดไป
-   * ลองทั้งก้าวสั้น (1 เฟรม) และก้าวยาวเท่าหนึ่งจังหวะเซิร์ฟเวอร์ ให้ทั้งฝั่งเกมและเซิร์ฟเวอร์ไปได้จริง
+   * ถือทิศเดิมไว้ถ้าเป้ายังห่างจากทิศเดิมไม่เกิน HOLD_ANGLE (ยังเป้าเดิม)
+   * ไม่ถือ: เป้าที่อยู่แถวเส้นแบ่งทิศทำให้ทิศสลับไปมาทุกเฟรม (เช่น ใต้/ตะวันออกเฉียงใต้)
+   * เซิร์ฟเวอร์อ่านทิศจังหวะละครั้ง (50 ms) เลยได้ทิศที่สลับนั้นไม่ครบ เดินเพี้ยนจากตัวที่ทายไว้จนชนมุมที่ตัวเราผ่านได้
    */
-  private passable(pos: RoutePoint, dir: Vec2, toward: RoutePoint): Vec2 {
+  private hold(pos: RoutePoint, dir: Vec2, toward: RoutePoint, sameTarget: boolean): Vec2 {
+    const had = this.heading;
+    if (!sameTarget || !had || (had.x === dir.x && had.y === dir.y)) return dir;
+    let diff = Math.abs(Math.atan2(toward.y - pos.y, toward.x - pos.x) - Math.atan2(had.y, had.x));
+    if (diff > Math.PI) diff = 2 * Math.PI - diff;
+    return diff <= HOLD_ANGLE ? had : dir;
+  }
+
+  /**
+   * ทิศ 8 ทางที่เดินไปได้จริงทั้งตัวที่ทายไว้และตัวที่เซิร์ฟเวอร์ยืนยัน
+   * ทิศตรง ๆ เข้าหาขอบของกีดขวางเดินไม่ไป (ไม่ไถล) เช่น ปลายราวสะพาน: ตัวที่ทายไว้เลี้ยวผ่านมุมได้แล้ว
+   * แต่เซิร์ฟเวอร์ (ช้ากว่าหนึ่งถึงสองจังหวะ) ได้ทิศใหม่ตอนยังชิดหน้าราว แล้วติดอยู่ตรงนั้น
+   * ทิศเดิมไปไม่ได้ฝั่งใดฝั่งหนึ่ง: ลองทิศข้าง ๆ (45° แล้ว 90°) ที่ทั้งสองฝั่งไปได้และยังเข้าใกล้จุดเลี้ยวถัดไป
+   * ลองทั้งก้าวสั้น (1 เฟรม) และก้าวยาวเท่าหนึ่งจังหวะเซิร์ฟเวอร์
+   */
+  private passable(pos: RoutePoint, dir: Vec2, toward: RoutePoint, confirmed?: RoutePoint): Vec2 {
     const world = this.world;
     if (!world || (dir.x === 0 && dir.y === 0)) return dir;
     const r = this.opts.radius;
-    const tx = toward.x - pos.x;
-    const ty = toward.y - pos.y;
-    const moves = (d: Vec2, needCloser: boolean) => {
+    const moves = (from: RoutePoint, d: Vec2, needCloser: boolean) => {
+      const tx = toward.x - from.x;
+      const ty = toward.y - from.y;
       const len = Math.hypot(d.x, d.y);
       for (const step of PROBE_STEPS) {
-        const q = moveBody(world, pos.x, pos.y, (d.x / len) * step, (d.y / len) * step, r);
-        const mx = q.x - pos.x;
-        const my = q.y - pos.y;
+        const q = moveBody(world, from.x, from.y, (d.x / len) * step, (d.y / len) * step, r);
+        const mx = q.x - from.x;
+        const my = q.y - from.y;
         if (Math.hypot(mx, my) < step * 0.4) return false;
         if (needCloser && mx * tx + my * ty <= 0) return false;
       }
       return true;
     };
-    if (moves(dir, false)) return dir;
+    // ตัวที่เซิร์ฟเวอร์ยืนยันอยู่ไกลเกิน (เพิ่งต่อใหม่ หรือหน่วงมาก) ไม่ใช้ตรวจ
+    const server = confirmed && Math.hypot(confirmed.x - pos.x, confirmed.y - pos.y) <= this.opts.confirmedWithin ? confirmed : undefined;
+    const ok = (d: Vec2, needCloser: boolean) => moves(pos, d, needCloser) && (!server || moves(server, d, needCloser));
+    if (ok(dir, false)) return dir;
     const base = Math.atan2(dir.y, dir.x);
     for (const k of [1, -1, 2, -2]) {
       const a = base + (k * Math.PI) / 4;
       const d = { x: Math.round(Math.cos(a)), y: Math.round(Math.sin(a)) };
-      if (moves(d, true)) return d;
+      if (ok(d, true)) return d;
     }
     return dir;
   }

@@ -493,7 +493,7 @@ export class FieldScene extends Phaser.Scene {
     this.observeDash(mine, now);
     // ปุ่ม WASD ชนะเสมอ ไม่กดปุ่มใช้ทางที่คลิกขวาไว้ (ลูกทีม ง) · ย้ายแมพอยู่/หลุด หยุดเดินตามคลิก
     if (!canMove) this.clickMove.cancel(this.transferTo !== undefined ? "transfer" : "disconnected", this.selfPos(), now);
-    const dir = canMove ? this.controlDir(inputVector(usable), now, pose) : { x: 0, y: 0 };
+    const dir = canMove ? this.controlDir(inputVector(usable), now, pose, mine) : { x: 0, y: 0 };
     if (canMove) {
       const msg = this.moves.next(dir);
       if (msg) this.link.sendInput(msg);
@@ -1203,7 +1203,7 @@ export class FieldScene extends Phaser.Scene {
    * ทิศเดินเฟรมนี้: กด WASD = ใช้ปุ่มและเลิกเดินตามคลิกทันที · ไม่กด = ทางที่คลิกขวาไว้ (ถ้ามี)
    * Shift = พุ่งไปทางที่กำลังเดิน (ยืนนิ่ง = ทางที่หัน) แล้วเลิกเดินตามคลิก
    */
-  private controlDir(keys: Vec2, now: number, pose: LifePose): Vec2 {
+  private controlDir(keys: Vec2, now: number, pose: LifePose, confirmed: Vec2): Vec2 {
     const me = this.selfPos();
     const pressed = keys.x !== 0 || keys.y !== 0;
     if (pressed) this.clickMove.cancel("keys", me, now);
@@ -1214,7 +1214,7 @@ export class FieldScene extends Phaser.Scene {
     const click = this.rightClick;
     this.rightClick = undefined;
     if (click && me && !pressed && pose.kind === "alive") this.clickMove.start(me, this.clickTarget(click), now);
-    const route = me ? this.clickMove.steer(me, now) : { x: 0, y: 0 };
+    const route = me ? this.clickMove.steer(me, now, { x: confirmed.x, y: confirmed.y }) : { x: 0, y: 0 };
     if (Phaser.Input.Keyboard.JustDown(this.keys.SHIFT)) this.tryDash(pressed ? keys : route, now, pose);
     if (pressed) return keys;
     return this.clickMove.active ? route : { x: 0, y: 0 };
