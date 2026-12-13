@@ -184,3 +184,17 @@ test("meadow: a click across trees and water finds a walkable route quickly (gri
   // ไม่ใช่เกณฑ์ความเร็วของเครื่องเจ้าของ แค่กันพลาดหนัก (เช่น สร้างตารางใหม่ทุกคลิก)
   assert.ok(second < first || second < 60, `second click reuses the grid (first ${first.toFixed(1)} ms, second ${second.toFixed(1)} ms)`);
 });
+
+test("meadow bridge: turning a corner early into the end of the rail slides past it instead of getting stuck", () => {
+  // เลี้ยวไกล (turnReach 40) จงใจให้เลี้ยวขวาตอนตัวยังอยู่ข้างปลายราวเหนือของสะพาน: ทิศขวาตรง ๆ ชนหน้าราว ไม่ไถล
+  const world = compileCollision(MEADOW_01);
+  const mover = new ClickMover({ radius: R, turnReach: 40 });
+  mover.setWorld(world);
+  const from = { x: 4_300, y: 2_100 };
+  const to = { x: 4_600, y: 2_300 }; // บนพื้นสะพาน
+  assert.equal(mover.start(from, to, 0), true);
+  const { pos, path } = walk(world, mover, from);
+  assert.equal(mover.lastStop, "arrived", `stopped ${mover.lastStop} at (${pos.x.toFixed(1)}, ${pos.y.toFixed(1)})`);
+  assert.ok(Math.hypot(pos.x - to.x, pos.y - to.y) <= 24, `ended ${Math.hypot(pos.x - to.x, pos.y - to.y).toFixed(1)} px from the click`);
+  for (const p of path) assert.equal(isBlocked(world, p.x, p.y, R - 0.5), false);
+});

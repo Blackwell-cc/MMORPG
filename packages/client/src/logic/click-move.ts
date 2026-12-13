@@ -3,7 +3,7 @@
 // หาทางด้วย A* ตัวเดียวกับสคริปต์ทดสอบ (logic/route.ts กติกาชนเดียวกับเซิร์ฟเวอร์) แล้วบอกทิศ 8 ทิศทีละเฟรม
 // ฉากส่งทิศนี้เป็น InputMessage ธรรมดาเหมือนกดปุ่ม WASD ค้าง เซิร์ฟเวอร์ไม่รู้ว่าเป็นการคลิก กติกาไม่เปลี่ยน
 // หยุดเมื่อ: ถึงที่หมาย · เดินไม่ไปไหน (ติด) · หาทางไม่ได้ · ฉากสั่งหยุด (กด WASD ย้ายแมพ เปิดบทพูด พุ่ง ล้ม)
-import type { CollisionWorld } from "@upclass/shared/rules/collision.ts";
+import { moveBody, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import type { Vec2 } from "./input.ts";
 import { RouteFollower, RouteGrid, eightWay, findRoute, routeLength, type RoutePoint } from "./route.ts";
 
@@ -77,6 +77,8 @@ export const CLICK_STOP = {
 } as const;
 
 const ZERO: Vec2 = { x: 0, y: 0 };
+/** ก้าวที่ลองว่าเดินได้จริง: ราวหนึ่งเฟรม และหนึ่งจังหวะเซิร์ฟเวอร์ (220 px/s × 50 ms) */
+const PROBE_STEPS = [4, 11] as const;
 
 export class ClickMover {
   private readonly opts: Required<ClickMoveOptions>;
@@ -312,9 +314,41 @@ export class ClickMover {
     if (dir.x === 0 && dir.y === 0) {
       // ผ่านจุดสุดท้ายแล้วแต่ยังไม่ถึงระยะหยุด: เดินตรงเข้าหาจุดสุดท้ายระยะสั้น ๆ
       const d = eightWay(last.x - pos.x, last.y - pos.y);
-      return { x: d.x, y: d.y };
+      return this.passable(pos, { x: d.x, y: d.y }, last);
     }
-    return { x: dir.x, y: dir.y };
+    return this.passable(pos, { x: dir.x, y: dir.y }, route.target ?? last);
+  }
+
+  /**
+   * ทิศ 8 ทางที่เดินไปได้จริงจากตรงนี้ · เลี้ยวก่อนถึงจุดเลี้ยวนิดหน่อยแล้วทิศใหม่ชนขอบของกีดขวางตรง ๆ (ไม่ไถล)
+   * เช่น ปลายราวสะพาน: ลองทิศข้าง ๆ (45° แล้ว 90°) ที่ยังพาเข้าใกล้จุดเลี้ยวถัดไป
+   * ลองทั้งก้าวสั้น (1 เฟรม) และก้าวยาวเท่าหนึ่งจังหวะเซิร์ฟเวอร์ ให้ทั้งฝั่งเกมและเซิร์ฟเวอร์ไปได้จริง
+   */
+  private passable(pos: RoutePoint, dir: Vec2, toward: RoutePoint): Vec2 {
+    const world = this.world;
+    if (!world || (dir.x === 0 && dir.y === 0)) return dir;
+    const r = this.opts.radius;
+    const tx = toward.x - pos.x;
+    const ty = toward.y - pos.y;
+    const moves = (d: Vec2, needCloser: boolean) => {
+      const len = Math.hypot(d.x, d.y);
+      for (const step of PROBE_STEPS) {
+        const q = moveBody(world, pos.x, pos.y, (d.x / len) * step, (d.y / len) * step, r);
+        const mx = q.x - pos.x;
+        const my = q.y - pos.y;
+        if (Math.hypot(mx, my) < step * 0.4) return false;
+        if (needCloser && mx * tx + my * ty <= 0) return false;
+      }
+      return true;
+    };
+    if (moves(dir, false)) return dir;
+    const base = Math.atan2(dir.y, dir.x);
+    for (const k of [1, -1, 2, -2]) {
+      const a = base + (k * Math.PI) / 4;
+      const d = { x: Math.round(Math.cos(a)), y: Math.round(Math.sin(a)) };
+      if (moves(d, true)) return d;
+    }
+    return dir;
   }
 
   /** หยุดเดินตามคลิก (ไม่ได้เดินอยู่ไม่ทำอะไร) */
