@@ -2,7 +2,9 @@
 
 สาขา `codex/visual-team-v71` · [งานภาพและการทดสอบ 8eaae59](https://github.com/Blackwell-cc/MMORPG/commit/8eaae591e38ca214288ca033d46c065074f8d409) · [ขอบเขตงาน](art-team-v78.md)
 
-**รอเจ้าของดูภาพจริงก่อนนำเข้าเกม** เจ้าของขอปุ่มในกรอบภารกิจ เอาแถวจุดบนพื้นออก ซูมออก 30% และลดขนาดสไลม์อีก 20% ทีมทำในหน้าเดิมของ V77 โดยคงรูปและจังหวะก้าว V76 ไว้ [ภาพก่อนปรับ](../previews/guide-v77/evidence/glade-1366.jpg) และ [ภาพหลังปรับที่จุดเดียวกัน](../previews/guide-v77/evidence/v78/glade-1366.jpg)
+> มุมกล้องนี้ใช้เทียบย้อนหลัง เจ้าของเลือกให้ซูมเข้าอีก 15% จาก V78 และหมุนล้อเมาส์ปรับได้ ดู [V79](visual-handoff-v79.md) สำหรับพรีวิวปัจจุบัน
+
+**คำขอรอบ V78** เจ้าของขอปุ่มในกรอบภารกิจ เอาแถวจุดบนพื้นออก ซูมออก 30% และลดขนาดสไลม์อีก 20% ทีมทำในหน้าเดิมของ V77 โดยคงรูปและจังหวะก้าว V76 ไว้ [ภาพก่อนปรับ](../previews/guide-v77/evidence/glade-1366.jpg) และ [ภาพหลังปรับที่จุดเดียวกัน](../previews/guide-v77/evidence/v78/glade-1366.jpg)
 
 [เปิดนำทาง 1366 × 768](../previews/guide-v77/evidence/v78/guide-on-1366.jpg) · [จอ 1920 × 1080](../previews/guide-v77/evidence/v78/guide-on-1920.jpg) · [มือถือจำลอง](../previews/guide-v77/evidence/v78/glade-touch.jpg) · [แผนที่](../previews/guide-v77/evidence/v78/meadow-map.jpg) · [เข้าเมือง](../previews/guide-v77/evidence/v78/town-gate.jpg) · [หน้ากิลด์](../previews/guide-v77/evidence/v78/clerk.jpg)
 
