@@ -8,7 +8,6 @@ import { ITEM } from "@upclass/shared/data/items.ts";
 import { HUD_ASSETS, iconBackground } from "../art/hud/assets.ts";
 import { formatCount } from "../art/hud/hud-math.ts";
 import { ICON } from "../art/hud/paint.ts";
-import { makeLootPainters } from "../art/world/codex/painters.js";
 import {
   D2_BOARD_IMAGE,
   D2_CLOSE,
@@ -22,7 +21,6 @@ import {
   d2ArtUrls,
   d2BorderImage,
   d2Fit,
-  itemIconUrl,
   type D2SpriteId,
 } from "../art/ui/v86-art.ts";
 import {
@@ -59,6 +57,7 @@ import {
 } from "../logic/shop-cart.ts";
 import { TH } from "../logic/text-th.ts";
 import type { BagLine, NoticeTone, ShopActions, ShopOutcome, ShopView } from "../view/renderer.ts";
+import { itemIcon as sharedItemIcon } from "./item-icon.ts";
 import { el, img } from "./town-panels.ts";
 
 const STYLE_ID = "upclass-shop-d2-style";
@@ -127,25 +126,9 @@ function coin(parent: HTMLElement, size: number): HTMLElement {
   return hudIcon(ICON.coin, parent, size, "d2-coin");
 }
 
-/** ไอคอนไอเทม: ภาพจริงถ้ามี (เยลลี่ V83) · ชนิดอื่นวาดไอคอนของตกเดิมของ Codex */
-function itemIcon(itemTypeId: string, parent: HTMLElement, size: number, className = ""): HTMLElement {
-  const url = itemIconUrl(itemTypeId);
-  if (url) {
-    const i = img(url, `d2-item ${className}`, parent);
-    i.style.width = i.style.height = `${size}px`;
-    return i;
-  }
-  const c = el("canvas", `d2-item ${className}`, parent);
-  const dpr = Math.min(3, globalThis.devicePixelRatio || 1) * 1.4;
-  c.width = c.height = Math.round(size * dpr);
-  c.style.width = c.style.height = `${size}px`;
-  c.setAttribute("aria-hidden", "true");
-  const ctx = c.getContext("2d");
-  if (ctx) {
-    ctx.scale((c.width / 36) * 1, (c.height / 36) * 1);
-    makeLootPainters(ctx, { checked: true }).icon(0, 18, 20, 0.95);
-  }
-  return c;
+/** ไอคอนไอเทม (รอบ 12): ภาพ V93 ตามรหัสจริง · เหรียญ = ภาพเหรียญ HUD · รหัสอื่น = ภาพสำรองกลาง ๆ (ui/item-icon.ts) */
+function itemIcon(itemTypeId: string, parent: HTMLElement, size: number, className: string, prefer: 48 | 64): HTMLElement {
+  return sharedItemIcon(itemTypeId, parent, size, `d2-item ${className}`, prefer);
 }
 
 function infoDot(parent: HTMLElement): HTMLElement {
@@ -992,7 +975,7 @@ export class D2Shop {
     slot.dataset.item = line.itemTypeId ?? "";
     slot.className = `d2-slot d2-skin${inCart ? " in-cart" : ""}${line.locked ? " locked" : ""}${this.lockPending.has(line.stackId) ? " lock-pending" : ""}`;
     slot.style.setProperty("--d2-skin", d2BorderImage(inCart ? "slot-selected" : "slot-item"));
-    itemIcon(line.itemTypeId ?? "", slot, 40, "d2-slot-ico");
+    itemIcon(line.itemTypeId ?? "", slot, 40, "d2-slot-ico", 64);
     const q = el("span", "d2-slot-qty", slot);
     q.textContent = inCart && inCart < line.qty ? `${formatCount(inCart)}/${formatCount(line.qty)}` : formatCount(line.qty);
     if (line.locked) sprite("badge-locked", slot, 33, -4, "d2-badge");
@@ -1066,7 +1049,7 @@ export class D2Shop {
       el("span", "d2-card-qty", card).textContent = tab === "buy" ? "" : `×${formatCount(s.max)}`;
       if (state === "locked") sprite("badge-locked", card, 97.5, 5.5, "d2-badge");
       else if (inCart) sprite("badge-checked", card, 97.5, 5.5, "d2-badge");
-      itemIcon(s.itemTypeId, card, 44, "d2-card-ico");
+      itemIcon(s.itemTypeId, card, 48, "d2-card-ico", 48);
       el("b", "d2-card-name", card).textContent = s.name;
       const price = el("span", "d2-card-price", card);
       if (state === "locked") price.textContent = TH.d2.lockedTag;
@@ -1104,7 +1087,7 @@ export class D2Shop {
     if (!s) return;
     const box = el("span", "d2-detail-slot", d);
     skin(box, "slot-item");
-    itemIcon(s.itemTypeId, box, 40);
+    itemIcon(s.itemTypeId, box, 40, "", 48);
     el("b", "d2-detail-name", d).textContent = s.name;
     const kind = tab === "buyback" ? TH.d2.soldItem : TH.d2.categoryName[categoryOf(s.itemTypeId)];
     el("span", "d2-detail-sub", d).textContent = `${kind} · ${s.price === undefined ? "—" : TH.d2.each(formatCount(s.price))}`;
@@ -1133,7 +1116,7 @@ export class D2Shop {
       const line = el("div", `d2-line${failed ? " failed" : ""}`, box);
       skin(line, "cart-line");
       line.dataset.key = key;
-      itemIcon(s.itemTypeId, line, 40, "d2-line-ico");
+      itemIcon(s.itemTypeId, line, 40, "d2-line-ico", 48);
       el("b", "d2-line-name", line).textContent = s.name;
       const sum = el("span", "d2-line-sum", line);
       coin(sum, 20);
@@ -1216,7 +1199,7 @@ export class D2Shop {
       if (!d.ghost) {
         const line = this.bag.find((l) => l.stackId === d.stackId);
         d.ghost = el("div", "d2-ghost d2-abs", this.stage);
-        itemIcon(line?.itemTypeId ?? "", d.ghost, 44);
+        itemIcon(line?.itemTypeId ?? "", d.ghost, 44, "", 64);
         this.shopPanel.classList.add("drop-ready");
       }
       const p = this.toLayout(m.clientX, m.clientY);
@@ -1428,7 +1411,7 @@ function ensureStyle(): void {
 .d2-card:hover{filter:brightness(1.03)}
 .d2-card.locked{cursor:default;color:${C.sub}}
 .d2-card-qty{position:absolute;left:13px;top:6px;font:${T.regular} ${T.step}px/16px ${font};color:${C.sub}}
-.d2-card-ico{position:absolute;left:40.5px;top:10px;pointer-events:none}
+.d2-card-ico{position:absolute;left:38.5px;top:8px;pointer-events:none}
 .d2-card.locked .d2-card-ico{filter:grayscale(.6) opacity(.7)}
 .d2-card-name{position:absolute;left:4px;right:4px;top:54px;font:${T.emphasis} ${T.item}px/20px ${font};text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .d2-card-price{position:absolute;left:0;right:0;top:75px;display:flex;align-items:center;justify-content:center;gap:5px;font:${T.emphasis} ${T.item}px/20px ${font}}

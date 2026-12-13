@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { D2_BOARD, D2_COLORS, D2_CONFIRM, D2_PANELS, D2_SPRITES, D2_TYPE, d2ArtUrls, d2Fit, ITEM_ICON_FILES } from "../src/art/ui/v86-art.ts";
+import { D2_BOARD, D2_COLORS, D2_CONFIRM, D2_PANELS, D2_SPRITES, D2_TYPE, d2ArtUrls, d2Fit } from "../src/art/ui/v86-art.ts";
+import { ITEM_ART_FILES } from "../src/art/ui/item-art.ts";
 
 const art = (p: string) => fileURLToPath(new URL(`../public/art/${p}`, import.meta.url));
 const manifest = JSON.parse(readFileSync(art("v86/shop/manifest.json"), "utf8")) as {
@@ -46,7 +47,7 @@ test("synced files are byte-exact with SOURCE.json; reused assets exist; jelly r
   const src = JSON.parse(readFileSync(art("v86/shop/SOURCE.json"), "utf8")) as {
     files: { path: string; bytes: number; sha256: string }[];
     reused: Record<string, string>;
-    jelly: { manifestStatus: string; note: string };
+    jelly: { replacedBy: string; note: string };
     coin: { copied: boolean };
   };
   for (const f of src.files) {
@@ -56,8 +57,9 @@ test("synced files are byte-exact with SOURCE.json; reused assets exist; jelly r
   }
   for (const id of Object.keys(D2_SPRITES)) assert.ok(src.files.some((f) => f.path === D2_SPRITES[id as keyof typeof D2_SPRITES].file), id);
   for (const p of Object.values(src.reused)) assert.ok(existsSync(fileURLToPath(new URL(`../../../${p}`, import.meta.url))), p);
-  assert.match(src.jelly.note, /D2/);
-  for (const f of Object.values(ITEM_ICON_FILES)) assert.ok(src.files.some((x) => x.path === f), f);
+  // รอบ 12: เยลลี่ V83 เลิกใช้ ไอคอนมาจากชุด V93
+  assert.match(src.jelly.replacedBy, /v93/);
+  assert.equal(existsSync(art("v86/shop/slime-jelly.png")), false);
   assert.equal(existsSync(art("v86/shop/coin.png")), src.coin.copied);
 });
 
@@ -73,7 +75,7 @@ test("preload list covers every D2 picture once and each file exists", () => {
   const urls = d2ArtUrls();
   assert.equal(new Set(urls).size, urls.length);
   // sprites + jelly + board + next/hover/pressed + crest + close
-  assert.equal(urls.length, Object.keys(D2_SPRITES).length + Object.keys(ITEM_ICON_FILES).length + 1 + 3 + 2);
+  assert.equal(urls.length, Object.keys(D2_SPRITES).length + Object.keys(ITEM_ART_FILES).length * 2 + 1 + 3 + 2);
   for (const url of urls) {
     const rel = url.replace(/^.*?\/art\//, "");
     assert.ok(existsSync(art(rel)), `missing ${rel}`);
