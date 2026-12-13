@@ -428,7 +428,7 @@ export class FieldScene extends Phaser.Scene {
 
     const l = this.link;
     this.unsubscribe.push(
-      l.on("status", (s, detail) => this.onStatus(s, detail)),
+      l.on("status", (s, detail, canRetry) => this.onStatus(s, detail, canRetry)),
       l.on("reconnected", () => this.onReconnected()),
       l.on("roomChanged", () => this.onRoomChanged()),
       l.on("action", (e) => this.onAction(e)),
@@ -1270,10 +1270,12 @@ export class FieldScene extends Phaser.Scene {
     this.hud.notice(rejectText(e.reason), "warn");
   }
 
-  private onStatus(status: LinkStatus, detail?: string): void {
-    const text = status === "reconnecting" && detail ? detail : TH.status[status];
+  private onStatus(status: LinkStatus, detail?: string, canRetry?: boolean): void {
+    // (ลูกทีม ก รอบ 19) เข้าห้องหมดเวลาติดกัน: ข้อความพร้อมปุ่มลองอีกครั้ง
+    const retry = status === "stopped" && canRetry && this.link.retryNow ? () => void this.link.retryNow?.() : undefined;
+    const text = retry ? TH.status.joinFailed : status === "reconnecting" && detail ? detail : TH.status[status];
     const hint = status === "offline" || status === "moved" || status === "stopped" ? detail : undefined;
-    this.hud.setConnection(status, text, hint);
+    this.hud.setConnection(status, text, hint, retry ? { label: TH.status.retry, run: retry } : undefined);
     if (status === "connected") {
       if (this.wasDisconnected) this.hud.notice(TH.status.backOnline, "good");
       this.wasDisconnected = false;

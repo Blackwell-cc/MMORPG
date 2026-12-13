@@ -3,7 +3,7 @@ import Phaser from "phaser";
 import type { LinkStatus } from "../logic/text-th.ts";
 import { TH } from "../logic/text-th.ts";
 import { TUNING } from "../config/tuning.ts";
-import { DEPTH, type BagLine, type HudView, type NoticeTone, type PerfStats, type PlayerStats, type QuestLine } from "../view/renderer.ts";
+import { DEPTH, type BagLine, type ConnectionAction, type HudView, type NoticeTone, type PerfStats, type PlayerStats, type QuestLine } from "../view/renderer.ts";
 import { FONT } from "./world.ts";
 
 const TEXT_RES = Math.min(2, globalThis.devicePixelRatio || 1);
@@ -54,16 +54,21 @@ export class PlaceholderHud implements HudView {
     this.help = t(14, "#e9edc9").setOrigin(0.5, 1).setAlign("center");
     this.overlay = scene.add.rectangle(0, 0, 10, 10, 0x000000, 0.55).setOrigin(0, 0).setScrollFactor(0).setDepth(DEPTH.overlay);
     this.overlayText = t(24).setOrigin(0.5).setAlign("center").setDepth(DEPTH.overlay + 1);
+    // (ลูกทีม ก รอบ 19) ปุ่มลองอีกครั้ง: คลิกที่ข้อความ
+    this.overlayText.setInteractive({ useHandCursor: true }).on("pointerdown", () => this.overlayAction?.());
     this.setBag([]);
     this.setSkillText(TH.skillReady, true);
   }
 
-  setConnection(status: LinkStatus, text: string, hint?: string): void {
+  private overlayAction: (() => void) | undefined;
+
+  setConnection(status: LinkStatus, text: string, hint?: string, action?: ConnectionAction): void {
     // ย้ายแมพ: ฉากแสดงจอเปลี่ยนแมพเอง
     const show = status !== "connected" && status !== "transferring";
     this.overlay.setVisible(show);
     this.overlayText.setVisible(show);
-    if (show) this.overlayText.setText(hint ? `${text}\n${hint}` : text);
+    this.overlayAction = show ? action?.run : undefined;
+    if (show) this.overlayText.setText([text, hint, action ? `[ ${action.label} ]` : ""].filter(Boolean).join("\n"));
   }
 
   setPlayerStats(s: PlayerStats): void {

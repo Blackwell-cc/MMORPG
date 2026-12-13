@@ -154,6 +154,8 @@ function hudCss(): string {
 .ahud-overlay{position:absolute;inset:0;display:grid;place-items:center;background:#06151fa6}
 .ahud-dialog{max-width:90%;padding:calc(16px*var(--t)) calc(28px*var(--t));background:#102b2dfc;border:2px solid #efc777;border-radius:13px;box-shadow:0 5px 16px #0006;text-align:center;font-weight:600;font-size:calc(22px*var(--t));line-height:1.5;color:#fff1ce}
 .ahud-dialog small{display:block;margin-top:calc(6px*var(--t));font-weight:500;font-size:calc(16px*var(--t));color:#9bf5c9}
+.ahud-dialog-btn{pointer-events:auto;cursor:pointer;margin-top:calc(12px*var(--t));padding:calc(6px*var(--t)) calc(22px*var(--t));border-radius:9px;border:2px solid #302719;background:#fff1cd;color:#2b352b;font:600 calc(17px*var(--t)) Prompt,Tahoma,sans-serif;box-shadow:0 2px #604a2b}
+.ahud-dialog-btn:focus-visible{outline:3px solid #fff2ad}
 .ahud-help{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;text-align:center;white-space:pre-line;font-size:calc(14px*var(--t));line-height:1.5;color:#fff1ce;text-shadow:0 1px 2px #102b2d,0 0 5px #102b2d}
 .ahud-perf{position:absolute;font-size:calc(12px*var(--t));color:#c5ded7;text-shadow:0 1px 2px #000c;white-space:nowrap}
 `;
