@@ -7,6 +7,7 @@ import { ensureHudStyle } from "../art/hud/assets.ts";
 import { TH } from "../logic/text-th.ts";
 import type { TrackerLine } from "../logic/town.ts";
 import { portraitPlacement, PORTRAIT_CANVAS } from "../logic/npc-idle.ts";
+import { paintLitePortrait } from "../art/world/npc-lite.ts";
 import type { SpeakerArt } from "../view/renderer.ts";
 import { borderImage, MAP_BADGES, MAP_UI, mapUiArt, QUEST_UI, questArt } from "../art/ui/v71-art.ts";
 
@@ -152,6 +153,11 @@ export class TalkDialog {
     this.speakerKey = key;
     const c = this.portraitCtx;
     if (!c || !art) return;
+    // (ลูกทีม ข รอบ 9) ภาพคุยไฟล์แยก V81 จัดวางมาแล้ว: วาดทั้งภาพ ไม่ตัดซ้ำ · ภาพนิ่ง v71 ใช้วิธีเดิมด้านล่าง
+    if (paintLitePortrait(c, art, this.portrait.width, this.portrait.height)) {
+      this.portraitPaints += 1;
+      return;
+    }
     const p = portraitPlacement(art.image.width, this.portrait.width, this.portrait.height);
     c.save();
     c.translate(this.portrait.width / 2, p.dy);

@@ -15,12 +15,15 @@
 //   ใช้เท็กซ์เจอร์ร่วมตามแบบ (8 แผ่น) ย่อแต่ละแผ่นครั้งเดียวตอนถอดรหัสเหลือ 2 เท่าของขนาดแสดง (?npcsheet=full = ไม่ย่อ ไว้วัดเทียบ)
 //   ลดการเคลื่อนไหว (prefers-reduced-motion) ใช้เฟรม 0 · ภาพผู้พูดตัดจากเฟรม 0 ความละเอียดเต็มเมื่อขอ
 // - ภาพรองของพื้นตอนโหลด = ภาพแผนที่ WebP v71 ของแมพ (ภาพเดียวกับมินิแมปและแผนที่ใหญ่) แทน minimap.png
+// - V81 (ลูกทีม ข รอบ 9 · 13 ธ.ค.): มีชุดท่าพักย่อ + ภาพคุยแยก (art/world/npc-lite.ts) ใช้ชุดนั้นแทนแผ่น PNG v71 ทั้งหมด
+//   ตัดช่องตาม cell/anchor ใหม่ · ภาพคุยโหลดทั้งภาพจากไฟล์ของมัน ไม่ตัดด้วย stillRect · ไม่มี/ไม่ผ่านตรวจ = v71 แบบเดิมทุกอย่าง
 //
 // ตำแหน่งและจุดยึดทั้งหมดอ่านจาก manifest.json ตรงตัว ไม่แก้ภาพหรือย้ายของเอง
 import type { MapLayout, PropPlacement } from "@upclass/shared/data/maps.ts";
 import type { MarkerSpec } from "../../logic/town-markers.ts";
 import { idleFrameAt, idleFrameRect, npcPhase, SPEAKER_MATCH, stillRect, type IdleSheet } from "../../logic/npc-idle.ts";
 import { mapPicture, NPC_ART } from "../ui/v71-art.ts";
+import { litePortraitBitmap, loadNpcLite, type NpcLite } from "./npc-lite.ts";
 
 /** โฟลเดอร์ภาพของแต่ละแมพ แมพที่ไม่อยู่ในนี้ใช้พื้นแบบเดิม */
 const MAP_ART_DIRS: Readonly<Record<string, string>> = {
@@ -152,6 +155,8 @@ export interface MapArtStats {
   actorsAnimated: number;
   /** แผ่นท่าพักที่ถอดรหัสอยู่ และหน่วยความจำ (MB) · ภาพผู้พูดที่ตัดไว้ */
   npcSheets: number;
+  /** ชุดภาพคนที่ใช้: v81 (อนุมัติแล้ว) · v81-proposal (ทางลัดตอนพัฒนา) · v71 · null = แมพนี้ไม่มีท่าพัก */
+  npcSet: "v81" | "v81-proposal" | "v71" | null;
   npcSheetMB: number;
   npcSheetMode: "2x" | "full";
   portraits: number;
@@ -201,6 +206,9 @@ export class MapArt {
   /** แผ่นท่าพัก v71 ตามแบบ (null = แมพนี้ไม่มี/โหลดไม่ได้ ใช้ภาพนิ่งเดิม) */
   private idle: Record<string, IdleSheet> | null = null;
   private readonly sheetFiles = new Set<string>();
+  /** ชุดท่าพัก + ภาพคุย V81 (null = ใช้แผ่น v71) และโฟลเดอร์ของแผ่นท่าพักที่ใช้อยู่ */
+  private lite: NpcLite | null = null;
+  private sheetBase = NPC_ART;
   /** ภาพผู้พูดที่ตัดแล้ว / กำลังตัด ตามแบบ */
   private readonly portraits = new Map<string, ImageBitmap | "loading" | "failed">();
   /** ภาพรองของพื้น (ภาพแผนที่ v71 ถ้ามี ไม่มีใช้ minimap ของ manifest) */
@@ -249,7 +257,7 @@ export class MapArt {
   private async loadManifest(): Promise<void> {
     try {
       const idleUrl = IDLE_MANIFESTS[this.layout.id];
-      const [res, idle] = await Promise.all([fetch(this.base + "manifest.json"), idleUrl ? this.loadIdle(idleUrl) : Promise.resolve(null)]);
+      const [res, idle] = await Promise.all([fetch(this.base + "manifest.json"), idleUrl ? this.loadSheets(idleUrl) : Promise.resolve(null)]);
       if (!res.ok) throw new Error(`manifest ${res.status}`);
       const m = (await res.json()) as Manifest;
       if (this.disposed) return;
@@ -292,7 +300,7 @@ export class MapArt {
         // มีแผ่นท่าพัก v71 ของแบบนี้: ใช้แผ่น (1 ช่อง = 1 เฟรม) ไม่โหลดภาพนิ่ง v69 ซ้ำ
         const sheet = this.idle?.[a.sprite];
         const c: CastSpec | undefined = sheet
-          ? { file: NPC_ART + sheet.file, cell: [sheet.cell[0], sheet.cell[1]], anchor: [sheet.anchor[0], sheet.anchor[1]], worldWidth: sheet.worldWidth, worldHeight: sheet.worldHeight }
+          ? { file: this.sheetBase + sheet.file, cell: [sheet.cell[0], sheet.cell[1]], anchor: [sheet.anchor[0], sheet.anchor[1]], worldWidth: sheet.worldWidth, worldHeight: sheet.worldHeight }
           : m.cast?.[a.sprite];
         if (!c) {
           console.warn(`[map-art] ไม่มีภาพคน ${a.sprite}`);
@@ -327,6 +335,18 @@ export class MapArt {
       console.warn("[map-art] โหลด manifest ไม่ได้ ใช้พื้นสีเรียบแทน", err);
       this.stat.failures += 1;
     }
+  }
+
+  /** แผ่นท่าพักของแมพนี้: ชุด V81 ก่อน (ถ้ามีและผ่านตรวจ) ไม่งั้นแผ่น v71 จาก url */
+  private async loadSheets(url: string): Promise<Record<string, IdleSheet> | null> {
+    const lite = await loadNpcLite();
+    if (this.disposed) return null;
+    if (lite) {
+      this.lite = lite;
+      this.sheetBase = lite.idleBase;
+      return lite.idle;
+    }
+    return this.loadIdle(url);
   }
 
   /** แผ่นท่าพัก v71 ของแมพนี้ (โหลดไม่ได้ = null ใช้ภาพนิ่งเดิม) */
@@ -592,16 +612,27 @@ export class MapArt {
     return "loading";
   }
 
-  /** ตัดภาพนิ่งจากเฟรม 0 ของแผ่น (ไฟล์มาจากแคชของเบราว์เซอร์ที่โหลดไว้ตอนวาดฉาก) ถอดรหัสนอกเธรดหลัก */
+  /**
+   * ตัดภาพนิ่งจากเฟรม 0 ของแผ่น (ไฟล์มาจากแคชของเบราว์เซอร์ที่โหลดไว้ตอนวาดฉาก) ถอดรหัสนอกเธรดหลัก
+   * ชุด V81: โหลดไฟล์ภาพคุยของแบบนั้นทั้งภาพแทน (ไม่ตัดจากแผ่นย่อ ไม่แตะแผ่น v71) · ไม่มีไฟล์ = ไม่มีภาพคุย
+   */
   private cutPortrait(sheet: IdleSheet): void {
     this.portraits.set(sheet.id, "loading");
-    const r = stillRect(sheet);
+    const lite = this.lite;
     void (async () => {
       try {
-        // ไฟล์เดียวกับแผ่นท่าพักที่โหลดแล้ว ใช้จากแคชของเบราว์เซอร์
-        const res = await fetch(NPC_ART + sheet.file, { cache: "force-cache" });
-        if (!res.ok) throw new Error(`${sheet.file} ${res.status}`);
-        const bitmap = await createImageBitmap(await res.blob(), r.sx, r.sy, r.sw, r.sh);
+        let bitmap: ImageBitmap;
+        if (lite) {
+          const face = await litePortraitBitmap(lite, sheet.id);
+          if (!face) throw new Error(`ชุด V81 ไม่มีภาพคุยของ ${sheet.id}`);
+          bitmap = face;
+        } else {
+          // ไฟล์เดียวกับแผ่นท่าพักที่โหลดแล้ว ใช้จากแคชของเบราว์เซอร์
+          const r = stillRect(sheet);
+          const res = await fetch(NPC_ART + sheet.file, { cache: "force-cache" });
+          if (!res.ok) throw new Error(`${sheet.file} ${res.status}`);
+          bitmap = await createImageBitmap(await res.blob(), r.sx, r.sy, r.sw, r.sh);
+        }
         if (this.disposed) {
           bitmap.close();
           return;
@@ -687,6 +718,7 @@ export class MapArt {
       actors: this.actors.length,
       actorsAnimated: this.actors.filter((o) => o.anim).length,
       npcSheets: sheets,
+      npcSet: this.lite ? (this.lite.status === "approved" ? "v81" : "v81-proposal") : this.idle ? "v71" : null,
       npcSheetMB: Math.round((sheetBytes / 1048576) * 10) / 10,
       npcSheetMode: NPC_SHEET_FULL ? "full" : "2x",
       portraits: [...this.portraits.values()].filter((p) => p instanceof ImageBitmap).length,
