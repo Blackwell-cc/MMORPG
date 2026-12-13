@@ -176,7 +176,7 @@
 
 ## 6. วิธีทำงานกับ GitHub
 
-คลัง https://github.com/Blackwell-cc/MMORPG เป็นคลังสาธารณะ อ่านได้เลย ส่วนการอัปงานขึ้นไปต้องรอให้เจ้าของเพิ่มคุณเป็น Collaborator ก่อน
+คลัง https://github.com/Blackwell-cc/MMORPG เป็นคลังสาธารณะ อ่านได้เลย ส่วนการอัปงานขึ้นไป เจ้าของเชิญบัญชี GitHub ของคุณเป็น Collaborator แล้วเมื่อ 13 ธันวาคม 2026 **กดยอมรับคำเชิญก่อน** ทางอีเมล หรือที่ https://github.com/Blackwell-cc/MMORPG/invitations ไม่งั้นจะ push ไม่ได้
 
 1. ติดตั้งบน Mac:
    - **Git:** รัน `xcode-select --install` ใน Terminal (หรือมีอยู่แล้วถ้าเคยลง Xcode)
