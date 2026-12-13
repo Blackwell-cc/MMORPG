@@ -93,6 +93,10 @@ test("ฆ่ามอนได้ EXP ตามตาราง เลเวล�
     exp: 7,
     expToNext: 90,
     leveledUp: true,
+    // (14 ธ.ค. ขั้น 2) Job EXP = EXP 12 × 0.5 · ยังไม่ถึง 60 จึงยัง Job 1
+    jobExpGained: 6,
+    jobLevel: 1,
+    jobLeveledUp: false,
   });
   assert.deepEqual([me.level, me.exp, me.expToNext, me.maxHp, me.hp], [2, 7, 90, 112, 112], "เลเวล 2 HP สูงสุด 112 และฟื้นเต็ม");
   await room.settleSaves();

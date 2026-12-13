@@ -30,6 +30,7 @@ import { NPC_BY_ID, TALK_RANGE, type NpcDef } from "@upclass/shared/data/npcs.ts
 import { DASH } from "@upclass/shared/data/dash.ts";
 import { getMove, type MoveDef } from "@upclass/shared/data/moves.ts";
 import { pickNearestInReach } from "@upclass/shared/rules/combat.ts";
+import { canPayMp, REJECT_NO_MP } from "@upclass/shared/rules/mana.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { GAME_RULES, TUNING } from "../config/tuning.ts";
 import { mapArt } from "../art/hud/assets.ts";
@@ -306,6 +307,9 @@ export class FieldScene extends Phaser.Scene {
   /** เวลาเซิร์ฟเวอร์โดยประมาณของเฟรมนี้ */
   private serverNow = 0;
   private basicQueuedAt = Number.NEGATIVE_INFINITY;
+  /** (ลูกทีม ก 14 ธ.ค.) มานาล่าสุดจาก S2C.growth · ยังไม่รู้ = ไม่ทาย ให้เซิร์ฟเวอร์ตัดสิน (แถบมานาเป็นงานทีม ค) */
+  private knownMp: number | undefined;
+  private mpBlocked = 0;
   private lastPerfAt = 0;
   private wasDisconnected = false;
   private readonly unsubscribe: Array<() => void> = [];
@@ -421,6 +425,10 @@ export class FieldScene extends Phaser.Scene {
       l.on("action", (e) => this.onAction(e)),
       l.on("hit", (e) => this.onHit(e)),
       l.on("reward", (e) => this.onReward(e)),
+      // (ลูกทีม ก 14 ธ.ค.) เก็บแค่มานาไว้ทาย "no-mp" ก่อนส่งสกิล
+      l.on("growth", (g) => {
+        this.knownMp = g.mp;
+      }),
       l.on("pickupResult", (e) => this.onPickupResult(e)),
       l.on("inventory", (e) => this.onInventory(e)),
       l.on("rejected", (e) => this.onRejected(e)),
@@ -954,6 +962,12 @@ export class FieldScene extends Phaser.Scene {
       if (fresh && this.selfPose.kind === "down") this.hud.notice(rejectText("dead"), "warn");
       return false;
     }
+    // (ลูกทีม ก 14 ธ.ค.) มานาไม่พอ: ไม่ส่ง ไม่เล่นท่าที่เซิร์ฟเวอร์จะปฏิเสธ · เซิร์ฟเวอร์ตรวจก่อนคูลดาวน์ ที่นี่จึงตรวจก่อนเหมือนกัน
+    if (kind === "skill" && this.knownMp !== undefined && !canPayMp(this.knownMp, GAME_RULES.skillMoveId)) {
+      if (fresh) this.hud.notice(rejectText(REJECT_NO_MP), "warn");
+      this.mpBlocked += 1;
+      return false;
+    }
     // ส่งเมื่อคาดว่าเซิร์ฟเวอร์จะรับ (ท่าเดิมจบ หรือเหลือไม่เกินช่วงที่เซิร์ฟเวอร์จำคำขอไว้) กดค้างไว้ก็ออกท่าเองเมื่อถึงเวลา
     const plan = this.gate.plan(kind, this.serverNow + this.link.rttMs() / 2);
     if (!plan) return false;
@@ -1271,6 +1285,8 @@ export class FieldScene extends Phaser.Scene {
     this.potions.onRoomChanged();
     this.equips.onRoomChanged();
     if (this.transferTo) this.transferJoined = true;
+    // (ลูกทีม ก) ห้องใหม่ส่ง growth ตอนเข้า · ระหว่างนั้นไม่ทายมานา
+    this.knownMp = undefined;
     this.clearWorld();
     this.link.sendInput(this.moves.force(this.moves.current));
   }
@@ -1972,6 +1988,8 @@ export class FieldScene extends Phaser.Scene {
       /** ของที่จะเก็บถ้ากด F ตอนนี้ (อยู่ในระยะ) */
       pickupCandidate: () => this.pickupCandidate,
       duplicates: () => this.duplicateHitsIgnored,
+      /** (ลูกทีม ก 14 ธ.ค.) มานาที่ฉากรู้ (S2C.growth ล่าสุด) และจำนวนครั้งที่กด Q แล้วไม่ส่งเพราะทายว่ามานาไม่พอ */
+      mana: () => ({ mp: this.knownMp, blocked: this.mpBlocked }),
       drop: () => this.link.debugDrop(),
       clockOffsetMs: () => this.clock.offsetMs,
       serverNow: () => this.clock.now(performance.now()),
