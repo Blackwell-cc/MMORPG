@@ -321,7 +321,8 @@ async function closeGame(br) {
 
 function gameUrl(slot, name) {
   // ไม่มี ?map= แบบเกมจริง: เซิร์ฟเวอร์เลือกแมพให้ (แมพล่าสุด) ผ่าน JOIN_REDIRECT_CODE
-  const q = new URLSearchParams({ slot, name, fps: "1" });
+  // mute=1: เจ้าของไม่อยากได้ยินเสียงตอนทดสอบ (เปิดเสียงปกติเมื่อเล่นจริง) · Chrome ใส่ --mute-audio อยู่แล้ว
+  const q = new URLSearchParams({ slot, name, fps: "1", mute: "1" });
   if (GAME_PORT !== 2567) q.set("port", String(GAME_PORT));
   if (ART === "0") q.set("art", "0");
   if (COLLIDE) q.set("debug", "collide");
@@ -536,6 +537,88 @@ async function stepHudLayout(page) {
   } catch (err) {
     await page.shot("01h-fail");
     record("1h", NAME, false, err.message);
+  }
+}
+
+// ---------- r10 (13 ธ.ค.): กรอบมุมกล้องบนมินิแมป A (V80) ----------
+/** ชื่อปุ่ม +/− ของมินิแมป (TH.hud.zoomIn / zoomOut ใน packages/client/src/logic/text-th.ts) */
+const TH_ZOOM_IN = "ขยายมินิแมป";
+const TH_ZOOM_OUT = "ย่อมินิแมป";
+async function stepMiniFrame(page) {
+  const NAME = "มินิแมป A มีกรอบมุมกล้อง (V80) ตรงกับส่วนที่กล้องเห็นจริง (cam.worldView) ที่ซูม 100% และ 150% · ตามปุ่ม +/− ของมินิแมป (คลิกเมาส์จริง) · เส้นสีครีมแบบ radar() ของ Codex";
+  if (ART === "0") return skip("1v", NAME, "ตัววาดชั่วคราว (--art 0) ไม่มีมินิแมป A");
+  const near = (p, q, eps) => Math.abs(p - q) <= eps;
+  const KEYS = ["x", "y", "width", "height"];
+  /** ตั้งซูม รอเลื่อนนุ่ม (160 ms) และมินิแมปรอบถัดไป (ทุก 200 ms) จนกรอบที่วาดใช้ส่วนที่กล้องเห็นตอนนี้ */
+  const settleAt = async (percent) => {
+    await page.eval(`__upclass.zoom.set(${percent})`);
+    const got = await waitFor(`กรอบมินิแมปตามกล้อง ${percent}%`, async () => {
+      const cam = await page.eval("__upclass.cameraProbe()");
+      const fr = await hudRead(page, "miniFrame()");
+      if (cam?.zoomLevel !== percent || !fr?.view) return undefined;
+      return KEYS.every((k) => near(cam.view[k], fr.view[k], 0.5)) ? { cam, fr } : undefined;
+    }, 5_000).catch(() => undefined);
+    return got ?? { cam: await page.eval("__upclass.cameraProbe()"), fr: await hudRead(page, "miniFrame()"), late: true };
+  };
+  /** กรอบที่วาด = ส่วนที่กล้องเห็นผ่านการวางแผนที่เดียวกับจุดบนมินิแมป (ox + x × scale) */
+  const matches = ({ cam, fr }) =>
+    Boolean(cam && fr?.rect && fr.view) &&
+    KEYS.every((k) => near(cam.view[k], fr.view[k], 0.5)) &&
+    near(fr.rect.x, fr.projection.ox + fr.view.x * fr.projection.scale, 0.05) &&
+    near(fr.rect.y, fr.projection.oy + fr.view.y * fr.projection.scale, 0.05) &&
+    near(fr.rect.w, fr.view.width * fr.projection.scale, 0.05) &&
+    near(fr.rect.h, fr.view.height * fr.projection.scale, 0.05);
+  /** เส้นสีครีม #f9e5aa: แดงและเขียวสูง น้ำเงินต่ำกว่า (อ่านสีที่สว่างที่สุดตรงเส้น) */
+  const cream = (c) => Array.isArray(c) && c[0] >= 150 && c[1] >= 135 && c[0] - c[2] >= 25;
+  const lineSeen = (fr) => [fr?.edgeColor?.top, fr?.edgeColor?.left].some(cream);
+  const miniShot = async (name) => {
+    const box = (await hudRead(page, "blocks()"))?.minimap;
+    if (box) await page.shotClip(name, { x: box.x - 6, y: box.y - 6, width: box.w + 12, height: box.h + 12 });
+  };
+  const buttonBox = (label) =>
+    page.eval(`(() => { const b = document.querySelector('button[aria-label="${label}"]'); if (!b || b.disabled) return null; const r = b.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; })()`);
+  try {
+    const at100 = await settleAt(100);
+    await miniShot("01v-mini-frame-100");
+    const at150 = await settleAt(150);
+    await miniShot("01v-mini-frame-150");
+    const ratio = at100.fr?.rect && at150.fr?.rect ? at150.fr.rect.w / at100.fr.rect.w : NaN;
+    const ratioH = at100.fr?.rect && at150.fr?.rect ? at150.fr.rect.h / at100.fr.rect.h : NaN;
+    // ปุ่ม + ของมินิแมป (คลิกเมาส์จริง): แผนที่ขยาย กรอบขยายตามซูมมินิแมป กล้องเท่าเดิม แล้ว − คืนค่า
+    const z0 = at150.fr?.zoom;
+    const plus = await buttonBox(TH_ZOOM_IN);
+    let zoomed;
+    let restored;
+    if (plus) {
+      await page.click(plus.x + plus.w / 2, plus.y + plus.h / 2);
+      await sleep(300);
+      zoomed = await hudRead(page, "miniFrame()");
+      await miniShot("01v-mini-frame-150-plus");
+      const minus = await buttonBox(TH_ZOOM_OUT);
+      if (minus) await page.click(minus.x + minus.w / 2, minus.y + minus.h / 2);
+      await sleep(300);
+      restored = await hudRead(page, "miniFrame()");
+    }
+    const plusOk =
+      Boolean(plus && zoomed?.rect && at150.fr?.rect) &&
+      zoomed.zoom > z0 &&
+      near(zoomed.rect.w / at150.fr.rect.w, zoomed.zoom / z0, 0.01) &&
+      matches({ cam: at150.cam, fr: zoomed }) &&
+      restored?.zoom === z0;
+    const back = await settleAt(100);
+    const pass =
+      !at100.late && !at150.late && matches(at100) && matches(at150) && near(ratio, 100 / 150, 0.005) && near(ratioH, 100 / 150, 0.005) && lineSeen(at100.fr) && lineSeen(at150.fr) && plusOk && back.cam?.zoomLevel === 100;
+    const brief = (r) => r && { zoom: r.zoom, view: r.view && Object.fromEntries(KEYS.map((k) => [k, Math.round(r.view[k])])), rect: r.rect, clipped: r.clipped, edge: r.edgeColor };
+    record(
+      "1v",
+      NAME,
+      pass,
+      `100%: กล้อง ${JSON.stringify(at100.cam?.view && Object.fromEntries(KEYS.map((k) => [k, Math.round(at100.cam.view[k])])))} กรอบ ${JSON.stringify(brief(at100.fr))}${at100.late ? " (รอเกิน 5 วินาที)" : ""} · 150%: กล้อง ${JSON.stringify(at150.cam?.view && Object.fromEntries(KEYS.map((k) => [k, Math.round(at150.cam.view[k])])))} กรอบ ${JSON.stringify(brief(at150.fr))}${at150.late ? " (รอเกิน 5 วินาที)" : ""} · กว้าง 150/100 = ${ratio.toFixed(4)} สูง ${ratioH.toFixed(4)} (ควร 0.6667) · ปุ่ม + มินิแมป ซูม ${z0} → ${zoomed?.zoom} กรอบ ${JSON.stringify(zoomed?.rect)} · ปุ่ม − กลับ ${restored?.zoom} · แบบเส้น ${JSON.stringify(at100.fr?.style)} · คืนกล้อง ${back.cam?.zoomLevel}%`,
+    );
+  } catch (err) {
+    await page.shot("01v-fail");
+    await page.eval("__upclass.zoom.reset()").catch(() => {});
+    record("1v", NAME, false, err.message);
   }
 }
 
@@ -876,6 +959,8 @@ async function main() {
 
     // 1h, 1l, 1b, 1s (r8): HUD V34 ครบและไม่ทับกัน · ปุ่มที่ยังไม่มีระบบไม่ส่งอะไร · กระเป๋า · ตั้งค่าขนาด HUD
     await stepHudLayout(a);
+    // 1v (r10): กรอบมุมกล้องบนมินิแมป A ตรงกับกล้องจริงที่ 100% และ 150%
+    await stepMiniFrame(a);
     await stepLocked(a);
     await stepBag(a);
     await stepSettings(a);

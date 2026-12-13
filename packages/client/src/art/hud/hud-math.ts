@@ -171,6 +171,40 @@ export function miniPoint(p: Vec2, pr: MiniProjection): Vec2 {
   return { x: pr.ox + p.x * pr.scale, y: pr.oy + p.y * pr.scale };
 }
 
+/**
+ * กรอบมุมกล้องบนมินิแมป A (V80 · ลูกทีม ค รอบ 10) แบบเดียวกับ radar() ใน previews/journey-v73/main.mjs ของ Codex
+ * (หน้าที่ V80 ต่อยอด): นอกกรอบทึบลง #071c2470 · เส้นสี #f9e5aa กว้าง 2 พิกเซลบนแผนที่กว้าง 512
+ * ช่องมินิแมป A กว้าง 278 จึงใช้สัดส่วนเดียวกัน 2 × 278 / 512 ≈ 1.09 หน่วยช่อง
+ */
+export const MINI_VIEW_FRAME = { line: "#f9e5aa", width: (2 * MINI_PORT.width) / 512, dim: "#071c2470" } as const;
+
+export interface MiniRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/**
+ * ส่วนที่กล้องเห็น (cam.worldView · พิกัดโลก) → สี่เหลี่ยมบนช่องมินิแมป (หน่วยช่อง ยังไม่ตัดขอบ)
+ * ค่าที่อ่านไม่ได้ (ไม่ใช่ตัวเลข กว้างหรือสูงไม่เกิน 0) = undefined ไม่วาดกรอบ
+ */
+export function miniViewRect(view: { x: number; y: number; width: number; height: number } | undefined, pr: MiniProjection): MiniRect | undefined {
+  if (!view) return undefined;
+  const { x, y, width, height } = view;
+  if (![x, y, width, height].every(Number.isFinite) || width <= 0 || height <= 0) return undefined;
+  return { x: pr.ox + x * pr.scale, y: pr.oy + y * pr.scale, w: width * pr.scale, h: height * pr.scale };
+}
+
+/** ส่วนของสี่เหลี่ยมที่อยู่ในช่องมินิแมป · อยู่นอกช่องทั้งหมด = undefined */
+export function clipToPort(r: MiniRect, port: { width: number; height: number } = MINI_PORT): MiniRect | undefined {
+  const x0 = Math.max(0, r.x);
+  const y0 = Math.max(0, r.y);
+  const x1 = Math.min(port.width, r.x + r.w);
+  const y1 = Math.min(port.height, r.y + r.h);
+  return x1 > x0 && y1 > y0 ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : undefined;
+}
+
 /** ทิศหัวลูกศรตัวเรา (ซ้าย -1 ขวา 1) จากการขยับระหว่างสองครั้งที่ได้ข้อมูล ขยับน้อยกว่าครึ่งหน่วยคงทิศเดิม */
 export function facingFrom(prevX: number | undefined, x: number, prevDir: 1 | -1): 1 | -1 {
   if (prevX === undefined) return prevDir;

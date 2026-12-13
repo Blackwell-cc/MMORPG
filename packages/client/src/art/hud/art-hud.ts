@@ -33,7 +33,9 @@ import { QUEST_UI, questArt } from "../ui/v71-art.ts";
 import {
   HUD_PERCENT,
   MINI_PORT,
+  MINI_VIEW_FRAME,
   MINI_ZOOM,
+  clipToPort,
   coinsInBag,
   cooldownFace,
   cooldownKey,
@@ -44,10 +46,13 @@ import {
   miniPoint,
   miniProjection,
   miniSourceRect,
+  miniViewRect,
   parseHudPercent,
   ratio,
   stepZoom,
   type CooldownFace,
+  type MiniProjection,
+  type MiniRect,
 } from "./hud-math.ts";
 import { BRASS, CREAM, DARK, GOLD, ICON, INK, WHITE, makePaint, type Paint } from "./paint.ts";
 import { hudLayout, menuCell, shortcutCenter, slotBox, V34, type Anchor, type Box, type HudLayout } from "./v34-layout.ts";
@@ -272,6 +277,8 @@ export class ArtHud implements HudView {
   private facing: 1 | -1 = 1;
   private lastSelfX?: number;
   private miniPx = 0;
+  /** กรอบมุมกล้องที่วาดรอบล่าสุด (หน่วยช่องมินิแมป) ไว้ให้สคริปต์ทดสอบเทียบกับกล้องจริง */
+  private miniFrameNow?: { pr: MiniProjection; view?: { x: number; y: number; width: number; height: number }; rect?: MiniRect };
   private perfKey = "";
   private tipSlot = -1;
   private layoutNow?: HudLayout;
@@ -989,6 +996,26 @@ export class ArtHud implements HudView {
     c.fillStyle = "#0b221836";
     c.fillRect(0, 0, W, H);
 
+    // กรอบมุมกล้อง (V80): ส่วนที่กล้องเห็นจริงจาก MinimapView.view (ทีม ก) ตามซูม 100–150% และปุ่ม +/− ของมินิแมป
+    // นอกกรอบทึบลง เส้นสีครีม แบบ radar() ของ Codex (MINI_VIEW_FRAME) · ตัดที่ขอบช่อง
+    const frame = miniViewRect(v.view, pr);
+    this.miniFrameNow = { pr, ...(v.view ? { view: { ...v.view } } : {}), ...(frame ? { rect: frame } : {}) };
+    if (frame) {
+      c.save();
+      c.beginPath();
+      c.rect(0, 0, W, H);
+      c.clip();
+      c.beginPath();
+      c.rect(0, 0, W, H);
+      c.rect(frame.x, frame.y, frame.w, frame.h);
+      c.fillStyle = MINI_VIEW_FRAME.dim;
+      c.fill("evenodd");
+      c.lineWidth = MINI_VIEW_FRAME.width;
+      c.strokeStyle = MINI_VIEW_FRAME.line;
+      c.strokeRect(frame.x, frame.y, frame.w, frame.h);
+      c.restore();
+    }
+
     const circle = (x: number, y: number, r: number, fill: string, line?: string, width = 1) => {
       c.beginPath();
       c.arc(x, y, r, 0, Math.PI * 2);
@@ -1050,6 +1077,40 @@ export class ArtHud implements HudView {
 
   // ---------- ตรวจ (e2e) ----------
 
+  /**
+   * กรอบมุมกล้องที่วาดอยู่: ส่วนที่กล้องเห็น การวางแผนที่ในช่อง (scale ox oy) สี่เหลี่ยมในช่อง ส่วนที่อยู่ในช่อง
+   * และสีจริงบนแคนวาสตรงกลางขอบบนและขอบซ้าย (ขอบที่ไม่ทับขอบช่อง) ไว้ยืนยันว่าเส้นถูกวาดจริง
+   */
+  private readMiniFrame() {
+    const f = this.miniFrameNow;
+    if (!f) return null;
+    const r2 = (n: number) => Math.round(n * 100) / 100;
+    const box = (r: MiniRect | undefined) => (r ? { x: r2(r.x), y: r2(r.y), w: r2(r.w), h: r2(r.h) } : null);
+    const clipped = f.rect ? clipToPort(f.rect) : undefined;
+    const px = this.miniPx;
+    // สีที่สว่างที่สุดในแถบ 7 พิกเซลขวางเส้น (เส้นบางลบรอยหยักแล้วอาจไม่ตรงพิกเซลเดียว)
+    const sample = (x: number, y: number, across: "x" | "y") => {
+      if (!px || x <= 1 || y <= 1 || x >= MINI_PORT.width - 1 || y >= MINI_PORT.height - 1) return null;
+      const cx = Math.round(x * px);
+      const cy = Math.round(y * px);
+      const d = this.miniCtx.getImageData(across === "x" ? cx - 3 : cx, across === "y" ? cy - 3 : cy, across === "x" ? 7 : 1, across === "y" ? 7 : 1).data;
+      let best = [0, 0, 0];
+      for (let i = 0; i < d.length; i += 4) if (d[i]! + d[i + 1]! + d[i + 2]! > best[0]! + best[1]! + best[2]!) best = [d[i]!, d[i + 1]!, d[i + 2]!];
+      return best;
+    };
+    const r = f.rect;
+    return {
+      zoom: this.zoom,
+      port: { ...MINI_PORT },
+      style: { ...MINI_VIEW_FRAME },
+      view: f.view ?? null,
+      projection: { scale: f.pr.scale, ox: r2(f.pr.ox), oy: r2(f.pr.oy) },
+      rect: box(r),
+      clipped: box(clipped),
+      edgeColor: r ? { top: sample(r.x + r.w / 2, r.y, "y"), left: sample(r.x, r.y + r.h / 2, "x") } : null,
+    };
+  }
+
   private debug() {
     const rect = (node: Element | null | undefined) => {
       if (!node || (node as HTMLElement).offsetParent === null) return null;
@@ -1095,6 +1156,7 @@ export class ArtHud implements HudView {
       menuButtons: () => [...this.menu.el.querySelectorAll<HTMLElement>(".ahud-hit")].map((n) => ({ action: n.dataset.menu ?? "", name: n.getAttribute("aria-label") ?? "", box: rect(n) })),
       slots: () => SLOTS.map((d, i) => ({ kind: d.kind, key: d.key, face: d.kind === "empty" ? null : (this.faceFor(d) ?? null), box: rect(this.hotbar.el.querySelectorAll(".ahud-hit")[i]) })),
       notices: () => this.notices.map((n) => n.text),
+      miniFrame: () => this.readMiniFrame(),
       bag: () => this.bagWindow.read(),
       shop: () => this.shopWindow.read(),
       settings: () => this.settingsWindow.read(),
