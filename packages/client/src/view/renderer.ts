@@ -49,7 +49,20 @@ export interface PlayerSprite {
   setDisconnected(disconnected: boolean): void;
   /** ท่าล้มและลุก ไม่บังคับ ตัววาดที่ยังไม่รองรับยังใช้ setHp(0) แสดงสถานะตายแบบเดิมได้ */
   setLifePose?(pose: LifePose): void;
+  /** (ลูกทีม ง รอบ 11) ภาพท่าพุ่ง V82 ของคนนี้ ส่งทุกเฟรม · null = ไม่มีหรือทิ้งแล้ว · ภาพอย่างเดียว ไม่ตัดสินผล */
+  setDash?(fx: DashFx | null): void;
   destroy(): void;
+}
+
+/**
+ * ภาพท่าพุ่งหนึ่งครั้ง (logic/dash-trail.ts ทำทาง) · startAt = performance.now() ที่ภาพอยู่ที่ t = 0
+ * path = พิกัดเท้าในโลกที่ไปถึงจริงเรียงตามเวลา (ไม่มีจุดในอนาคต) · moveS = DASH.durationMs / 1000 · town = ฝุ่นสีพื้นหินในเมือง
+ */
+export interface DashFx {
+  startAt: number;
+  path: readonly Vec2[];
+  moveS: number;
+  town: boolean;
 }
 
 export interface MonsterSprite {
@@ -193,6 +206,8 @@ export interface BagLine {
   qty: number;
   /** ชนิดไอเทมตาม ITEM_TYPES ใช้เลือกไอคอน */
   itemTypeId?: string;
+  /** (ลูกทีม ค เพิ่ม รอบ 11) กองนี้ล็อกอยู่ตามที่เซิร์ฟเวอร์ยืนยัน (ItemStack.locked) */
+  locked?: boolean;
 }
 
 /** ช่องลัดที่มีระบบจริงในวง 1 */
@@ -256,10 +271,38 @@ export interface ShopView {
   offers: { itemTypeId: string; price: number }[];
   /** มีคำขอขายรอคำตอบอยู่ */
   pending: boolean;
-  /** (หัวหน้าเพิ่ม 13 ธ.ค. ร้านยา) สินค้าที่ร้านขาย ราคาจากเซิร์ฟเวอร์ (ว่าง/ไม่มี = ไม่มีแท็บซื้อ) */
+  /** (ลูกทีม ค เพิ่ม รอบ 11 ร้าน D2) สินค้าแท็บซื้อจากเซิร์ฟเวอร์ (ว่าง = ร้านยังไม่มีระบบซื้อ แท็บซื้อแสดงว่าง) */
   stock?: { itemTypeId: string; price: number }[];
-  /** (ร้านยา) มีคำขอซื้อรอคำตอบอยู่ */
+  /** (ลูกทีม ค เพิ่ม รอบ 11) รายการซื้อคืนจากเซิร์ฟเวอร์ ใหม่สุดก่อน (เวลาเป็นนาฬิกาเซิร์ฟเวอร์) */
+  buyback?: { entryId: string; itemTypeId: string; qty: number; price: number; soldAt: number; expiresAt: number }[];
+  /** (ลูกทีม ค เพิ่ม รอบ 11) เซิร์ฟเวอร์รองรับตะกร้าและซื้อคืน · false = ขายได้ครั้งละ 1 รายการ ซื้อคืนปิด */
+  cart?: boolean;
+  /** (ลูกทีม ค เพิ่ม รอบ 11) ชื่อ NPC ในการ์ดพ่อค้าข้างกระเป๋า */
+  npcName?: string;
+  /** (หัวหน้าเพิ่ม 13 ธ.ค. ร้านยา) มีคำขอซื้อรอคำตอบอยู่ */
   buyPending?: boolean;
+}
+
+/** (ลูกทีม ค เพิ่ม รอบ 11) ผลคำขอร้าน/ล็อกที่หน้าต่างต้องรู้ (ข้อความแจ้งเตือนฉากขึ้นเอง) */
+export interface ShopOutcome {
+  kind: "sell" | "buyback" | "lock" | "buy";
+  ok: boolean;
+  /** ขาย/ซื้อคืนไม่สำเร็จเพราะบรรทัดหนึ่ง: stackId / entryId ที่ติด (ชี้บรรทัดในตะกร้า) */
+  failedKey?: string;
+  /** ล็อก: กองที่ขอ */
+  stackId?: string;
+}
+
+/**
+ * (ลูกทีม ค เพิ่ม รอบ 11) คำขอที่หน้าต่างร้าน/กระเป๋าให้ฉากส่ง (หน้าต่างไม่ส่งเอง)
+ * คืน false = ไม่ได้ส่ง (ไม่ได้เชื่อมต่อ มีคำขอค้าง หรือเซิร์ฟเวอร์ไม่รองรับ) · เงินและของเปลี่ยนเมื่อเซิร์ฟเวอร์ตอบเท่านั้น
+ */
+export interface ShopActions {
+  sellCart(lines: { stackId: string; qty: number }[]): boolean;
+  buyback(lines: { entryId: string; qty: number }[]): boolean;
+  lock(stackId: string, locked: boolean): boolean;
+  /** (หัวหน้าเพิ่ม 13 ธ.ค. ร้านยา) ซื้อจาก shop.stock · เซิร์ฟเวอร์รับ 1 ชนิดต่อคำขอ ไม่เกิน BUY_MAX_QTY · ไม่มี = ปุ่มยืนยันซื้อปิด */
+  buy?(lines: { itemTypeId: string; qty: number }[]): boolean;
 }
 
 export interface HudView {
@@ -299,11 +342,15 @@ export interface HudView {
    * onClose: หน้าต่างปิดด้วยตัวเอง (Esc ปุ่มปิด คลิกพื้นหลัง) หรือถูกสั่งปิด ฉากล้างสถานะร้าน
    */
   openShop?(view: ShopView, onSell: (itemTypeId: string, qty: number) => void, onClose?: () => void): void;
-  /** (หัวหน้าเพิ่ม 13 ธ.ค. ร้านยา) กดซื้อในแท็บซื้อ = handler (ฉากส่ง C2S.buy เอง) · HUD ไม่ส่งอะไรเอง */
-  onShopBuy?(handler: (itemTypeId: string, qty: number) => void): void;
   /** (ลูกทีม ค เพิ่ม r8) อัปเดตร้านที่เปิดอยู่ เช่นมีคำขอขายค้าง (ปุ่มขายกดไม่ได้) */
   updateShop?(view: ShopView): void;
   closeShop?(): void;
+  /** (ลูกทีม ค เพิ่ม รอบ 11 ร้าน D2) ฉากบอกช่องทางส่งคำขอร้านและล็อก ครั้งเดียวตอนสร้างฉาก */
+  setShopActions?(actions: ShopActions): void;
+  /** (ลูกทีม ค เพิ่ม รอบ 11) ล็อกของได้ไหมตอนนี้ (ห้องเมืองเท่านั้น ทุ่งแสดงว่าใช้ไม่ได้) */
+  setLockAvailable?(available: boolean): void;
+  /** (ลูกทีม ค เพิ่ม รอบ 11) ผลคำขอร้าน/ล็อก ครั้งเดียวต่อคำขอ */
+  shopOutcome?(o: ShopOutcome): void;
   /** (ลูกทีม ค เพิ่ม r8) มีหน้าต่างของ HUD เปิดอยู่ (กระเป๋า ร้าน ตั้งค่า) ฉากใช้ตัดสินว่า Esc ปิดอะไร */
   windowOpen?(): boolean;
   /** ปิดและลบของบนจอเมื่อฉากปิด */

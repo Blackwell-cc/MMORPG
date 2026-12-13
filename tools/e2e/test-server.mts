@@ -11,7 +11,10 @@
 //               เฉพาะโปรเซสนี้ ใช้เทสต์ลานกิลด์: เปิดเกมแบบไม่มี ?map= แล้วเซิร์ฟเวอร์พาเข้าเมืองด้วย JOIN_REDIRECT_CODE
 //               ตัวละครที่เคยเข้าแมพแล้วใช้แมพล่าสุดจริงตามกติกาของทีม ข (entry.ts ไม่แก้)
 // --give <itemTypeId:qty,...> (r8 13 ธ.ค.): ตัวละครใหม่ (เลเวล 1 EXP 0 กระเป๋าว่าง) ได้ของเหล่านี้ครั้งเดียวตอนเข้าเกมครั้งแรก
+//   ชนิดเดียวกันใส่ซ้ำได้ = แยกกอง (รอบ 11) เช่น mat.slime-jelly:40,mat.slime-jelly:25
 //               เขียนลงไฟล์บันทึกทิ้งได้ของโปรเซสนี้โดยตรง ใช้เทสต์ขายของที่ร้านรับซื้อโดยไม่ต้องล่ามอนก่อน (ของจริงได้จากการล่าเท่านั้น)
+//   (รอบ 12) จำนวนแบบช่วง itemTypeId:ต่ำ..สูง = หลายกอง จำนวน ต่ำ, ต่ำ+1, … , สูง เช่น mat.slime-jelly:1..28 = 28 กอง
+// --give-for <ชื่อขึ้นต้น=รายการ> (รอบ 12): ตัวละครใหม่ที่ชื่อขึ้นต้นแบบนี้ได้รายการนี้แทน --give (ใช้ให้ผู้เล่น ข ของ town.mjs มีของเต็ม 6 แถว)
 import os from "node:os";
 import { DatabaseSync } from "node:sqlite";
 import path from "node:path";
@@ -66,30 +69,56 @@ function startingIn(base: WorldStore, mapId: string): WorldStore {
 }
 const services = startMap ? { ...durable, world: startingIn(durable.world, startMap) } : durable;
 if (startMap) console.log(`ทดสอบ: ตัวละครใหม่เริ่มที่ ${startMap} (เฉพาะโปรเซสนี้)`);
-const give = opt("give", "")
-  .split(",")
-  .filter(Boolean)
-  .map((part) => {
-    const [itemTypeId, qty] = part.split(":");
-    const n = Number(qty);
-    if (!itemTypeId || !Number.isInteger(n) || n < 1) throw new Error(`--give ผิดรูปแบบ: ${part} (ใช้ itemTypeId:จำนวน)`);
-    return { itemTypeId, qty: n };
-  });
-if (give.length > 0) {
+type Give = { itemTypeId: string; qty: number };
+function parseGive(list: string): Give[] {
+  return list
+    .split(",")
+    .filter(Boolean)
+    .flatMap((part) => {
+      const [itemTypeId, qty = ""] = part.split(":");
+      const range = /^(\d+)\.\.(\d+)$/.exec(qty);
+      const [lo, hi] = range ? [Number(range[1]), Number(range[2])] : [Number(qty), Number(qty)];
+      if (!itemTypeId || !Number.isInteger(lo) || !Number.isInteger(hi) || lo < 1 || hi < lo) throw new Error(`--give ผิดรูปแบบ: ${part} (ใช้ itemTypeId:จำนวน หรือ itemTypeId:ต่ำ..สูง)`);
+      return Array.from({ length: hi - lo + 1 }, (_, i) => ({ itemTypeId, qty: lo + i }));
+    });
+}
+const give = parseGive(opt("give", ""));
+const giveFor = (() => {
+  const raw = opt("give-for", "");
+  if (!raw) return undefined;
+  const at = raw.indexOf("=");
+  if (at < 1) throw new Error(`--give-for ผิดรูปแบบ: ${raw} (ใช้ ชื่อขึ้นต้น=รายการ)`);
+  return { prefix: raw.slice(0, at), give: parseGive(raw.slice(at + 1)) };
+})();
+if (give.length > 0 || giveFor) {
   const db = new DatabaseSync(saveFile, { timeout: 5000 });
   const insert = db.prepare("INSERT OR IGNORE INTO item_stacks (stack_id, player_id, item_type_id, qty, created_at) VALUES (?, ?, ?, ?, ?)");
+  // (รอบ 12) เหรียญอยู่ในกระเป๋าเงิน players.coins (รุ่น 3) ไม่ใช่กองของ · currency.coin:N = เพิ่มเงิน N
+  const addCoins = db.prepare("UPDATE players SET coins = coins + ? WHERE player_id = ?");
   const save = durable.save;
   const loadOrCreate = save.loadOrCreatePlayer.bind(save);
   save.loadOrCreatePlayer = async (playerKey, name) => {
     const p = await loadOrCreate(playerKey, name);
     if (p.level === 1 && p.exp === 0 && (await save.getInventory(p.playerId)).length === 0) {
-      for (const g of give) insert.run(`e2e-give-${p.playerId}-${g.itemTypeId}`, p.playerId, g.itemTypeId, g.qty, Date.now());
-      console.log(`ทดสอบ: ให้ของตัวละครใหม่ ${p.name} ${give.map((g) => `${g.itemTypeId}×${g.qty}`).join(", ")}`);
+      // ชนิดเดียวกันซ้ำ = คนละกอง (รอบ 11: ทดสอบขายหลายกองในตะกร้าเดียว) · กองแรกใช้รหัสเดิม
+      const seen = new Map<string, number>();
+      const list = giveFor && name.startsWith(giveFor.prefix) ? giveFor.give : give;
+      for (const g of list) {
+        if (g.itemTypeId === "currency.coin") {
+          addCoins.run(g.qty, p.playerId);
+          continue;
+        }
+        const n = (seen.get(g.itemTypeId) ?? 0) + 1;
+        seen.set(g.itemTypeId, n);
+        insert.run(`e2e-give-${p.playerId}-${g.itemTypeId}${n > 1 ? `-${n}` : ""}`, p.playerId, g.itemTypeId, g.qty, Date.now());
+      }
+      if (list.length > 0) console.log(`ทดสอบ: ให้ของตัวละครใหม่ ${p.name} ${list.map((g) => `${g.itemTypeId}×${g.qty}`).join(", ")}`);
     }
     return p;
   };
   closeOnShutdown.push(() => db.close());
   console.log(`ทดสอบ: ตัวละครใหม่ได้ของ ${give.map((g) => `${g.itemTypeId}×${g.qty}`).join(", ")} (เฉพาะโปรเซสนี้)`);
+  if (giveFor) console.log(`ทดสอบ: ชื่อขึ้นต้น ${giveFor.prefix} ได้ ${giveFor.give.length} กองแทน`);
 }
 const server = createServer(services);
 server.onShutdown(() => {

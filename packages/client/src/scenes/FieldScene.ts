@@ -35,6 +35,8 @@ import { FpsBox } from "../debug/fps-box.ts";
 import { ActionGate, type ActionPlan } from "../logic/action-gate.ts";
 import { CLICK_STOP, ClickMover, type ClickMoveTarget } from "../logic/click-move.ts";
 import { DashControl, dashDirection, type DashBlock } from "../logic/dash.ts";
+import { DashTrails, RoomBufferClock } from "../logic/dash-trail.ts";
+import { durationS as DASH_FX_S } from "../art/world/codex/dash-v82/paint-dash.mjs";
 import { debugFlags } from "../logic/debug-flags.ts";
 import { hitKey, rewardKey, SeenOnce } from "../logic/dedupe.ts";
 import { FrameStats } from "../logic/frame-stats.ts";
@@ -53,12 +55,14 @@ import { isTownMap, nearestInteractable, newlyCompleted, npcAt, questLines, town
 import { QuestBoard, TalkDialog, TransferScreen } from "../ui/town-panels.ts";
 import { dropClaim } from "../logic/world-rules.ts";
 import type { FieldStateLike, GameLink } from "../net/link.ts";
-import { readShop, readStock, sellInventory, type SellResult, type ShopOffer } from "../net/shop-protocol.ts";
+import { readShop, sellInventory, type SellResult, type ShopInfo } from "../net/shop-protocol.ts";
+import { ShopRequests } from "../logic/shop-requests.ts";
 import { PotionControl } from "./potion-control.ts";
 import { formatCount } from "../art/hud/hud-math.ts";
 import { WorldMap, type WorldMapDot } from "../ui/world-map.ts";
 import { CameraZoom } from "./camera-zoom.ts";
 import type {
+  DashFx,
   DropSprite,
   HudView,
   LifePose,
@@ -146,6 +150,9 @@ const HIT_LOG_MAX = 300;
 /** คลิกที่ยังติดคูลดาวน์ จำไว้ใช้ทันทีที่คูลดาวน์หมดภายในเวลานี้ */
 const CLICK_BUFFER_MS = 250;
 
+/** เผื่อทางเดินก่อนพุ่ง (เริ่มเก็บทางคนอื่นก่อน 40 ms × เดิน 220 px/s ≈ 9 px) ในความยาวสูงสุดของเส้นลม */
+const DASH_TRAIL_LEAD_PX = 10;
+
 export class FieldScene extends Phaser.Scene {
   private readonly link: GameLink;
   private readonly createRenderer: RendererFactory;
@@ -153,7 +160,7 @@ export class FieldScene extends Phaser.Scene {
   private world!: WorldRenderer;
   private hud!: HudView;
   private keys!: Record<KeyName, Phaser.Input.Keyboard.Key>;
-  /** (ร้านยา) ซื้อในแท็บซื้อ และปุ่ม 1 ใช้ยา HP */
+  /** (ร้านยา) ซื้อในแท็บซื้อของร้าน D2 และปุ่ม 1 ใช้ยา HP */
   private potions!: PotionControl;
   private followProxy!: Phaser.GameObjects.Zone;
   /** ซูมกล้อง V80 (ล้อเมาส์ 100–150% · ปุ่ม 0) · ลูกทีม ก รอบ 9 */
@@ -173,6 +180,12 @@ export class FieldScene extends Phaser.Scene {
   /** ห้องนี้รองรับการพุ่ง (สถานะตัวเรามี dashReadyAt) · ไม่รองรับแล้วส่ง "dash" ไป ห้องจะตัดการเชื่อมต่อ */
   private dashSupported = false;
   private dashHudReadyAt = Number.NaN;
+  /** ภาพท่าพุ่ง V82 ทุกคน (ลูกทีม ง รอบ 11) ทางต่อคนต่อครั้ง ตรรกะอยู่ใน logic/dash-trail.ts */
+  private readonly dashTrails = new DashTrails({ showMs: DASH_FX_S * 1000, moveMs: DASH.durationMs, maxLengthPx: DASH.distance + DASH_TRAIL_LEAD_PX });
+  private readonly dashTrailKeys = new Set<string>();
+  private readonly dashClock = new RoomBufferClock();
+  /** เวลาเครื่องของ stepSelf ครั้งก่อน (ช่วงพุ่งใช้เวลาจริงระหว่างเฟรม) */
+  private lastSelfStepAt: number | undefined;
   private dialogWasOpen = false;
   /** ทดสอบ: การกด Shift แต่ละครั้ง (ส่งหรือไม่ เพราะอะไร) */
   readonly dashLog: Array<{ at: number; sent: boolean; block?: DashBlock; seq?: number; dir?: Vec2; from?: Vec2; rejected?: string }> = [];
@@ -267,7 +280,9 @@ export class FieldScene extends Phaser.Scene {
   private trackerLines: TrackerLine[] = [];
   private readonly pendingInteracts = new PendingRequests<{ npcId: string }>();
   /** (r8) ร้านรับซื้อที่เปิดอยู่ และคำขอขายที่รอผล (ส่งซ้ำด้วยรหัสเดิมหลังต่อใหม่ เซิร์ฟเวอร์ไม่ขายซ้ำ) */
-  private shop: { npcId: string; title: string; offers: ShopOffer[] } | undefined;
+  private shop: (ShopInfo & { title: string }) | undefined;
+  /** (รอบ 11 ร้าน D2) ขายทั้งตะกร้า ซื้อคืน และล็อกของ ที่รอผล (logic/shop-requests.ts) */
+  private readonly shopReq = this.makeShopRequests();
   private readonly pendingSells = new PendingRequests<{ npcId: string; itemTypeId: string; qty: number }>();
   /** รหัสขายที่ได้ผลแล้ว: ผลซ้ำของรหัสเดิม (ส่งซ้ำหลังจบไปแล้ว) อัปเดตกระเป๋าตามเซิร์ฟเวอร์เงียบ ๆ ไม่บอกว่าขายอีกครั้ง */
   private readonly sellsDone = new SeenOnce(256);
@@ -309,6 +324,20 @@ export class FieldScene extends Phaser.Scene {
     this.transferScreen = new TransferScreen(host);
     this.hud.onTrackerOpen?.(() => this.openQuestList());
     this.hud.onMenu?.((id) => this.onHudMenu(id));
+    this.potions = new PotionControl({
+      link: this.link,
+      hud: this.hud,
+      scene: this,
+      newRequestId: () => this.newRequestId(),
+      shopNpcId: () => this.shop?.npcId,
+      refreshShop: () => this.refreshShop(),
+      applyInventory: (s) => this.onInventory(s),
+      bag: () => this.bag.values(),
+      inField: () => !this.town,
+      serverNow: () => this.serverNow,
+      selfPos: () => this.selfPos(),
+    });
+    this.wireShopActions();
     this.applyMap(FIRST_MAP.id);
     if (this.flags.showFps) this.fpsBox = new FpsBox(host);
 
@@ -329,19 +358,6 @@ export class FieldScene extends Phaser.Scene {
 
     this.onStatus(this.link.status);
 
-    this.potions = new PotionControl({
-      link: this.link,
-      hud: this.hud,
-      scene: this,
-      newRequestId: () => this.newRequestId(),
-      shopNpcId: () => this.shop?.npcId,
-      refreshShop: () => this.refreshShop(),
-      applyInventory: (s) => this.onInventory(s),
-      bag: () => this.bag.values(),
-      inField: () => !this.town,
-      serverNow: () => this.serverNow,
-      selfPos: () => this.selfPos(),
-    });
     const l = this.link;
     this.unsubscribe.push(
       l.on("status", (s, detail) => this.onStatus(s, detail)),
@@ -357,6 +373,9 @@ export class FieldScene extends Phaser.Scene {
       l.on("quest", (e) => this.onQuest(e)),
       l.on("transfer", (e) => this.onTransfer(e)),
       l.on("sellResult", (e) => this.onSellResult(e)),
+      l.on("sellCartResult", (e) => this.shopReq.onSellCart(e)),
+      l.on("buybackResult", (e) => this.shopReq.onBuyback(e)),
+      l.on("lockResult", (e) => this.shopReq.onLock(e)),
       l.on("buyResult", (e) => this.potions.onBuyResult(e)),
       l.on("useItemResult", (e) => this.potions.onUseItemResult(e)),
     );
@@ -396,6 +415,7 @@ export class FieldScene extends Phaser.Scene {
       if (state.mapId && state.mapId !== this.mapId) this.applyMap(state.mapId);
       this.chatMapEntered(state.mapId, connected);
       this.syncPlayers(state, now, delta, connected);
+      this.stepDashTrails(state, now);
       this.syncMonsters(state, now);
       this.syncDrops(state, serverNow);
     }
@@ -460,6 +480,7 @@ export class FieldScene extends Phaser.Scene {
     const help = this.town ? TH.helpTown : TH.help;
     this.hud.setHelp(this.link.isFake ? `${help}\n${TH.helpFake}` : help);
     this.hud.setCombatAvailable?.(!this.town);
+    this.hud.setLockAvailable?.(this.lockAvailable());
   }
 
   /** เก็บเวลาเฟรม และอัปเดตกล่อง ?fps=1 ทุกครึ่งวินาที */
@@ -770,10 +791,7 @@ export class FieldScene extends Phaser.Scene {
     if (!this.pendingInteracts.take(e.requestId)) return;
     this.interactLog.push({ at: performance.now(), requestId: e.requestId, npcId: e.targetId, ok: true, kind: e.kind });
     const shop = readShop(e);
-    if (shop) {
-      this.potions.setStock(readStock(e));
-      return this.openShop(shop.npcId, shop.offers);
-    }
+    if (shop) return this.openShop(shop);
     if (e.kind === "board") {
       this.talk?.close();
       this.board?.open(this.trackerLines, "board");
@@ -941,11 +959,13 @@ export class FieldScene extends Phaser.Scene {
     for (const { requestId } of this.pendingAttacks.expire(now, TUNING.pendingTimeoutMs)) this.forgetAttack(requestId);
     if (this.pendingPickups.expire(now, TUNING.pendingTimeoutMs).length > 0) this.hud.notice(TH.requestTimeout, "warn");
     if (this.pendingInteracts.expire(now, TUNING.pendingTimeoutMs).length > 0) this.hud.notice(TH.requestTimeout, "warn");
-    this.potions.expire(now);
     if (this.pendingSells.expire(now, TUNING.pendingTimeoutMs).length > 0) {
       this.hud.notice(TH.requestTimeout, "warn");
+      this.hud.shopOutcome?.({ kind: "sell", ok: false });
       this.refreshShop();
     }
+    this.shopReq.expire(now, TUNING.pendingTimeoutMs);
+    this.potions.expire(now);
   }
 
   // ---------- ข้อความจากเซิร์ฟเวอร์ ----------
@@ -1097,7 +1117,6 @@ export class FieldScene extends Phaser.Scene {
 
   private onRejected(e: RejectedEvent): void {
     if (e.reason.startsWith("dash-")) this.onDashRejected(e.reason, e.requestId);
-    if (this.potions.onRejected(e)) return;
     const talk = e.requestId ? this.pendingInteracts.take(e.requestId) : undefined;
     if (talk) {
       this.interactLog.push({ at: performance.now(), requestId: e.requestId!, npcId: talk.npcId, ok: false, reason: e.reason });
@@ -1105,7 +1124,10 @@ export class FieldScene extends Phaser.Scene {
       this.hud.notice(e.reason === "too-far" ? TH.town.tooFar : rejectText(e.reason), "warn");
       return;
     }
+    if (this.shopReq.onRejected(e.requestId, e.reason)) return;
+    if (this.potions.onRejected(e)) return;
     if (e.requestId && this.pendingSells.take(e.requestId)) {
+      this.hud.shopOutcome?.({ kind: "sell", ok: false });
       this.refreshShop();
       if (!QUIET_REJECTS.has(e.reason)) this.hud.notice(e.reason === "too-far" ? TH.town.tooFar : rejectText(e.reason), "warn");
       return;
@@ -1143,13 +1165,14 @@ export class FieldScene extends Phaser.Scene {
     for (const { requestId, data } of this.pendingSells.resendAll(performance.now())) {
       this.link.sendSell?.({ requestId, ...data });
     }
+    this.shopReq.resend();
     this.potions.resend();
   }
 
   /** ได้ห้องใหม่: ล้างภาพทั้งหมด แล้วให้เฟรมถัดไปสร้างใหม่จากสถานะใหม่ */
   private onRoomChanged(): void {
-    if (this.transferTo) this.transferJoined = true;
     this.potions.onRoomChanged();
+    if (this.transferTo) this.transferJoined = true;
     this.clearWorld();
     this.link.sendInput(this.moves.force(this.moves.current));
   }
@@ -1189,6 +1212,8 @@ export class FieldScene extends Phaser.Scene {
     this.dash.reset();
     this.dashSupported = false;
     this.dashHudReadyAt = Number.NaN;
+    this.dashTrails.clear();
+    this.dashClock.reset();
   }
 
   // ---------- HUD ----------
@@ -1290,7 +1315,7 @@ export class FieldScene extends Phaser.Scene {
     let coins = 0;
     for (const s of this.bag.values()) if (s.itemTypeId === ITEM.coin) coins += s.qty;
     this.hud.setWallet?.(coins);
-    const lines = [...this.bag.values()].map((s) => ({ stackId: s.stackId, name: itemName(s.itemTypeId), qty: s.qty, itemTypeId: s.itemTypeId }));
+    const lines = [...this.bag.values()].map((s) => ({ stackId: s.stackId, name: itemName(s.itemTypeId), qty: s.qty, itemTypeId: s.itemTypeId, ...(s.locked ? { locked: true } : {}) }));
     lines.sort((a, b) => a.name.localeCompare(b.name, "th"));
     this.hud.setBag(lines);
   }
@@ -1389,6 +1414,7 @@ export class FieldScene extends Phaser.Scene {
     this.selfFacing = Math.atan2(dir.y, dir.x);
     this.facingLockedUntil = now + DASH.durationMs;
     this.noteDash({ at: now, sent: true, seq: msg.seq, dir, ...(from ? { from } : {}) });
+    this.startOwnDashTrail(now, from);
   }
 
   /**
@@ -1410,8 +1436,110 @@ export class FieldScene extends Phaser.Scene {
   /** เซิร์ฟเวอร์ไม่รับคำขอพุ่ง (requestId = seq): หยุดภาพพุ่ง ให้การเทียบตำแหน่งดึงตัวกลับแบบนุ่ม */
   private onDashRejected(reason: string, requestId: string | undefined): void {
     if (!this.dash.reject(reason, performance.now(), requestId)) return;
+    this.dropOwnDashTrail();
     const entry = [...this.dashLog].reverse().find((d) => d.sent && (requestId === undefined || String(d.seq) === requestId));
     if (entry && !entry.rejected) entry.rejected = reason;
+  }
+
+  // ---------- ภาพท่าพุ่ง V82 (ลูกทีม ง รอบ 11) · ภาพอย่างเดียว ไม่ตัดสินผล ----------
+
+  /** ตัวเรากดพุ่งและส่งคำขอแล้ว: ภาพเริ่มตอนกด ที่ตำแหน่งก่อนเริ่มเคลื่อน (เวลาเดียวกับที่ toLocal ชี้เวลาห้องที่เริ่มพุ่ง) */
+  private startOwnDashTrail(now: number, from: Vec2 | undefined): void {
+    const sid = this.link.sessionId;
+    if (sid && from) this.dashTrails.startOwn(sid, now, from.x, from.y);
+  }
+
+  /** เซิร์ฟเวอร์ไม่รับการพุ่งของเรา: ไม่มีการพุ่งจริง ทิ้งภาพ */
+  private dropOwnDashTrail(): void {
+    const sid = this.link.sessionId;
+    if (sid) this.dashTrails.drop(sid);
+  }
+
+  /**
+   * ทุกเฟรมหลังวางตำแหน่งผู้เล่น: เก็บทางของทุกคน ทิ้งตามกติกา (ล้ม เซิร์ฟเวอร์หยุดกลางทาง ออก) แล้วส่งให้ตัววาด
+   * ตัวเรา = ตำแหน่งที่ทายและวาดอยู่ · คนอื่น = เส้นตำแหน่งที่วาดย้อนหลังจากบัฟเฟอร์ (เริ่มจาก dashUntil − DASH.durationMs)
+   */
+  private stepDashTrails(state: FieldStateLike, now: number): void {
+    const trails = this.dashTrails;
+    const keys = this.dashTrailKeys;
+    keys.clear();
+    this.dashClock.observe(state.serverTime, now);
+    const sid = this.link.sessionId;
+    const mine = sid ? state.players.get(sid) : undefined;
+    if (sid && mine && this.self) {
+      keys.add(sid);
+      // ตัวเราเริ่มภาพจากการกด (startOwnDashTrail) ค่าจากเซิร์ฟเวอร์ใช้แค่รู้ว่าหยุดกลางทางหรือล้ม
+      if (trails.noteDashUntil(sid, Number(mine.dashUntil) || 0) === "stop" || mine.hp <= 0) trails.drop(sid);
+      if (this.predictor.isStarted) trails.recordOwn(sid, now, this.predictor.x, this.predictor.y);
+      this.self.sprite.setDash?.(this.dashFxOf(sid, now));
+    }
+    for (const [key, r] of this.others) {
+      const p = state.players.get(key);
+      if (!p) continue;
+      keys.add(key);
+      const dashUntil = Number(p.dashUntil) || 0;
+      const change = trails.noteDashUntil(key, dashUntil);
+      if (change === "new") trails.startRemote(key, dashUntil, state.serverTime, now, TUNING.interpDelayMs, this.dashClock);
+      if (change === "stop" || p.hp <= 0) trails.drop(key);
+      trails.noteRoomTime(key, state.serverTime, now);
+      trails.recordRemote(key, now, TUNING.interpDelayMs, (from, to) => r.buffer.between(from, to));
+      r.sprite.setDash?.(this.dashFxOf(key, now));
+    }
+    trails.retain(keys);
+  }
+
+  private dashFxOf(key: string, now: number): DashFx | null {
+    const v = this.dashTrails.view(key, now);
+    return v ? { startAt: v.startAt, path: v.path, moveS: DASH.durationMs / 1000, town: this.town } : null;
+  }
+
+  /** (ไว้ตรวจ) ทางที่เก็บอยู่ และสิ่งที่ชั้นท่าพุ่งวาดไป · reset = เริ่มบันทึกของตัววาดใหม่ */
+  private dashFxDebug(reset: boolean): unknown {
+    const now = performance.now();
+    const sid = this.link.sessionId;
+    const keys = [...(sid && this.self ? [sid] : []), ...this.others.keys()];
+    const world = this.world as { dashLayerDebug?: (reset: boolean) => unknown };
+    return {
+      self: sid,
+      town: this.town,
+      interpDelayMs: TUNING.interpDelayMs,
+      clockOffsetMs: this.dashClock.offsetMs() ?? null,
+      trails: keys.map((key) => ({
+        key,
+        self: key === sid,
+        ageMs: this.dashTrails.ageOf(key, now) ?? null,
+        detail: this.dashTrails.debugOf(key) ?? null,
+        recent: key === sid ? null : this.others.get(key)?.buffer.between(now - 1500, now) ?? null,
+      })),
+      now,
+      layer: world.dashLayerDebug?.(reset) ?? null,
+    };
+  }
+
+  /**
+   * (ไว้วัดเวลาเท่านั้น) ภาพท่าพุ่งปลอม n ภาพรอบตัวเราหนึ่งรอบ (ไม่ใช่ผู้เล่นจริง ไม่ส่งอะไรไปเซิร์ฟเวอร์) · n = 0 ล้าง
+   * ทางยาวเต็มระยะพุ่งตั้งแต่เฟรมแรก (หนักกว่าของจริงที่ทางค่อย ๆ ยาวขึ้น)
+   */
+  private dashFxStress(n: number): number {
+    const world = this.world as { debugDashes?: (list: ReadonlyArray<{ id: string; fx: DashFx }>) => void };
+    const me = this.selfPos();
+    if (!world.debugDashes || !me) return 0;
+    const now = performance.now();
+    const list: Array<{ id: string; fx: DashFx }> = [];
+    for (let i = 0; i < n; i++) {
+      const a = (i / Math.max(1, n)) * Math.PI * 2;
+      const ox = me.x + Math.cos(a) * 160;
+      const oy = me.y + Math.sin(a) * 110;
+      const d = { x: Math.cos(a + 1.3), y: Math.sin(a + 1.3) };
+      const path = [
+        { x: ox, y: oy },
+        { x: ox + d.x * 120, y: oy + d.y * 120 },
+        { x: ox + d.x * 120 + d.y * 25, y: oy + d.y * 120 - d.x * 25 + d.y * 55 },
+      ];
+      list.push({ id: String(i), fx: { startAt: now, path, moveS: DASH.durationMs / 1000, town: this.town } });
+    }
+    world.debugDashes(list);
+    return list.length;
   }
 
   /** อ่านการพุ่งจากสถานะตัวเรา: รองรับไหม ยืนยันแล้วหรือยัง พุ่งได้อีกเมื่อไร */
@@ -1427,12 +1555,16 @@ export class FieldScene extends Phaser.Scene {
    * (เซิร์ฟเวอร์ไม่เดินในจังหวะที่มีการพุ่ง) · ช่วงอื่นเดินตามปุ่ม · กติกาชนเดียวกันทุกช่วง
    */
   private stepSelf(dir: Vec2, delta: number, now: number, speedScale: number): void {
-    const s = this.dash.split(now, delta);
+    // ช่วงพุ่งนับเวลาจริงตั้งแต่เฟรมก่อน ไม่ใช่ delta ที่ Phaser เกลี่ยแล้ว (รอบ 11): เฟรมสะดุด (โหลด ถ่ายภาพหน้าจอ)
+    // ไม่ทำให้เวลาพุ่งบางส่วนหายไปจนระยะพุ่งที่ทายสั้นกว่าเซิร์ฟเวอร์ · ช่วงเดินปกติยังใช้ delta เหมือนเดิม
+    const real = this.lastSelfStepAt !== undefined ? Math.min(250, Math.max(0, now - this.lastSelfStepAt)) : delta;
+    this.lastSelfStepAt = now;
+    const s = this.dash.split(now, real);
     if ((s.dashMs <= 0 && s.pauseMs <= 0) || speedScale <= 0) {
       this.predictor.step(dir, delta, now, speedScale);
       return;
     }
-    let t = now - delta;
+    let t = now - real;
     const run = (d: Vec2, ms: number, scale: number) => {
       if (ms <= 0) return;
       t += ms;
@@ -1560,11 +1692,12 @@ export class FieldScene extends Phaser.Scene {
     }
   }
 
-  /** เปิดร้าน (เซิร์ฟเวอร์ยืนยันแล้วว่าเราอยู่ในระยะ) · แถวสร้างจากราคาที่ร้านบอกกับของในกระเป๋า */
-  private openShop(npcId: string, offers: ShopOffer[]): void {
+  /** เปิดร้าน (เซิร์ฟเวอร์ยืนยันแล้วว่าเราอยู่ในระยะ) · ราคา สินค้า และรายการซื้อคืนมาจากเซิร์ฟเวอร์ (S2C.interaction) */
+  private openShop(info: ShopInfo): void {
+    const npcId = info.npcId;
     this.talk?.close();
     this.board?.close();
-    this.shop = { npcId, title: NPC_BY_ID.get(npcId)?.name ?? TH.r8.shopTitle, offers };
+    this.shop = { ...info, title: NPC_BY_ID.get(npcId)?.name ?? TH.r8.shopTitle };
     this.hud.openShop?.(
       this.shopView(),
       (itemTypeId, qty) => this.requestSell(itemTypeId, qty),
@@ -1583,7 +1716,8 @@ export class FieldScene extends Phaser.Scene {
 
   private shopView() {
     const s = this.shop!;
-    return { npcId: s.npcId, title: s.title, offers: s.offers, pending: this.pendingSells.find(() => true) !== undefined, ...this.potions.shopExtras() };
+    const pending = this.pendingSells.find(() => true) !== undefined || this.shopReq.cartPending;
+    return { npcId: s.npcId, title: s.title, npcName: s.title, offers: s.offers, stock: s.stock, buyback: s.buyback, cart: s.cart, pending, buyPending: this.potions.buyPending };
   }
 
   private refreshShop(): void {
@@ -1623,8 +1757,10 @@ export class FieldScene extends Phaser.Scene {
     if (!pending) return;
     const stacks = sellInventory(r);
     if (stacks) this.onInventory({ stacks });
+    if (Array.isArray(r.buyback) && this.shop?.npcId === pending.npcId) this.shop.buyback = r.buyback;
     this.refreshShop();
     if (!fresh) return;
+    this.hud.shopOutcome?.({ kind: "sell", ok: r.ok });
     if (!r.ok) {
       this.hud.notice((r.reason && TH.r8.sellReasons[r.reason]) || TH.r8.sellFail, "warn");
       return;
@@ -1632,6 +1768,52 @@ export class FieldScene extends Phaser.Scene {
     const name = itemName(r.itemTypeId);
     this.hud.notice(TH.r8.sold(name, r.qty, formatCount(r.coinsGained)), "good");
     this.hud.addChat?.({ kind: "trade", text: TH.r8.chatSold(name, r.qty, formatCount(r.coinsGained)) });
+  }
+
+  // ---------- ร้าน D2 (ลูกทีม ค รอบ 11) ----------
+
+  /** สร้างตอนประกาศฟิลด์ (ก่อน constructor ตั้ง link) จึงอ่าน link ผ่าน getter */
+  private makeShopRequests(): ShopRequests {
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
+    const scene = this;
+    return new ShopRequests({
+      get link() {
+        return scene.link;
+      },
+      newRequestId: () => this.newRequestId(),
+      now: () => performance.now(),
+      shop: () => (this.shop ? { npcId: this.shop.npcId, cart: this.shop.cart } : undefined),
+      lockAvailable: () => this.lockAvailable(),
+      applyInventory: (stacks) => this.onInventory({ stacks }),
+      applyBuyback: (npcId, entries) => {
+        if (this.shop?.npcId === npcId) this.shop.buyback = entries;
+      },
+      refreshShop: () => this.refreshShop(),
+      notice: (text, tone) => this.hud.notice(text, tone),
+      chat: (line) => this.hud.addChat?.(line),
+      outcome: (o) => this.hud.shopOutcome?.(o),
+      nameOf: (id) => itemName(id),
+    });
+  }
+
+  /** ล็อกของได้เฉพาะในเมืองรอบนี้ (หัวหน้ากำหนด) · ทุ่งแสดงว่าใช้ไม่ได้แทนการส่ง */
+  private lockAvailable(): boolean {
+    return this.town && typeof this.link.sendLockItem === "function";
+  }
+
+  /** ปุ่มยืนยันในหน้าต่าง D2 → คำขอ 1 ครั้ง · เซิร์ฟเวอร์ที่ยังไม่รองรับตะกร้า: ขายแบบเดิมได้ครั้งละ 1 บรรทัด */
+  private wireShopActions(): void {
+    this.hud.setShopActions?.({
+      sellCart: (lines) => {
+        if (this.shop?.cart) return this.shopReq.sellCart(lines);
+        const one = lines.length === 1 ? lines[0] : undefined;
+        const stack = one ? this.bag.get(one.stackId) : undefined;
+        return one && stack ? this.requestSell(stack.itemTypeId, one.qty) : false;
+      },
+      buyback: (lines) => this.shopReq.buyback(lines),
+      lock: (stackId, locked) => this.shopReq.lock(stackId, locked),
+      buy: (lines) => this.potions.buyLines(lines),
+    });
   }
 
   private exposeDebug(): void {
@@ -1707,6 +1889,13 @@ export class FieldScene extends Phaser.Scene {
         shopOpen: () => this.shop?.npcId,
         /** ขายด้วยรหัสที่กำหนด (ทดสอบส่งซ้ำ: รหัสเดิม 2 ครั้งต้องขายครั้งเดียว) */
         sell: (itemTypeId: string, qty: number, requestId?: string) => this.requestSell(itemTypeId, qty, requestId),
+        /** (รอบ 11 ร้าน D2) ส่งตะกร้า/ซื้อคืนด้วยรหัสที่กำหนด (ทดสอบส่งซ้ำ) และอ่านผล/คำขอที่ส่งไป */
+        sellCart: (lines: { stackId: string; qty: number }[], requestId?: string) => this.shopReq.sellCart(lines, requestId),
+        buyback: (lines: { entryId: string; qty: number }[], requestId?: string) => this.shopReq.buyback(lines, requestId),
+        shopLog: () => this.shopReq.log,
+        shopSent: () => this.shopReq.sent,
+        shopInfo: () => (this.shop ? { npcId: this.shop.npcId, cart: this.shop.cart, stock: this.shop.stock, buyback: this.shop.buyback } : undefined),
+        bagStacks: () => [...this.bag.values()].map((st) => ({ ...st })),
         transferLog: () => this.transferLog,
         transferScreen: () => this.transferScreen?.read(),
         /** จุดบนจอ (เทียบมุมซ้ายบนของผืนเกม) ของ NPC ไว้ให้สคริปต์คลิกเมาส์จริง */
@@ -1721,6 +1910,9 @@ export class FieldScene extends Phaser.Scene {
       targeted: () => this.targetedId,
       /** (ลูกทีม ง) คลิกขวาเดินและพุ่ง: สถานะและบันทึก (tools/e2e/two-players.mjs) */
       controls: () => this.controlsDebug(),
+      /** ภาพท่าพุ่ง V82 (ลูกทีม ง รอบ 11): ทางที่เก็บ สิ่งที่วาด เวลาที่ชั้นนี้ใช้ · stress(n) ภาพปลอมไว้วัดเวลา */
+      dashFx: (reset = false) => this.dashFxDebug(reset),
+      dashFxStress: (n: number) => this.dashFxStress(n),
       /** จุดบนจอ (เทียบมุมซ้ายบนของผืนเกม) ของจุดในโลก ไว้ให้สคริปต์คลิกเมาส์จริง */
       screenOf: (x: number, y: number) => {
         const cam = this.cameras.main;
@@ -1740,7 +1932,7 @@ export class FieldScene extends Phaser.Scene {
         const players: unknown[] = [];
         st?.players.forEach((p, key) => {
           const drawn = key === sid ? this.selfPos() : this.remotePos(this.others.get(key));
-          players.push({ key, id: p.id, name: p.name, level: p.level, exp: p.exp, hp: p.hp, x: p.x, y: p.y, downAt: p.downAt, upAt: p.upAt, self: key === sid, drawn, screen: toScreen(drawn) });
+          players.push({ key, id: p.id, name: p.name, level: p.level, exp: p.exp, hp: p.hp, maxHp: p.maxHp, x: p.x, y: p.y, downAt: p.downAt, upAt: p.upAt, self: key === sid, drawn, screen: toScreen(drawn) });
         });
         const monsters: unknown[] = [];
         st?.monsters.forEach((m, key) => {

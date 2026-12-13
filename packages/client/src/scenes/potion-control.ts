@@ -1,4 +1,5 @@
-// ร้านยา ฝั่งเครื่องผู้เล่น: ซื้อในแท็บซื้อ (เมือง) และกดปุ่ม 1 ใช้ยา HP (ทุ่ง) · เพิ่มโดยหัวหน้า 13 ธันวาคม 2026
+// ร้านยา ฝั่งเครื่องผู้เล่น: ซื้อในแท็บซื้อของร้าน D2 (เมือง) และกดปุ่ม 1 ใช้ยา HP (ทุ่ง) · เพิ่มโดยหัวหน้า 13 ธันวาคม 2026
+// ปุ่มยืนยันซื้อของร้าน D2 เรียก ShopActions.buy → requestBuy · ผลแจ้งหน้าต่างด้วย shopOutcome kind "buy" (ล้างตะกร้าเมื่อสำเร็จ)
 // แยกจาก FieldScene เพื่อให้ฉากแก้น้อยที่สุด ฉากส่งต่อเหตุการณ์มาที่นี่
 // เครื่องผู้เล่นส่งคำขอได้อย่างเดียว เงิน ยา HP และคูลดาวน์มาจากเซิร์ฟเวอร์เสมอ (กระเป๋าใน BuyResult/UseItemResult แทนที่ทั้งใบ)
 // ห้องที่ไม่มีตัวรับข้อความอาจตัดการเชื่อมต่อ: ซื้อส่งเฉพาะตอนเปิดร้านในเมือง ใช้ยาส่งเฉพาะในทุ่ง
@@ -12,7 +13,7 @@ import { PendingRequests } from "../logic/requests.ts";
 import { itemName, QUIET_REJECTS, rejectText, TH } from "../logic/text-th.ts";
 import { formatCount } from "../art/hud/hud-math.ts";
 import type { GameLink } from "../net/link.ts";
-import type { BuyResult, ShopOffer, UseItemResult } from "../net/shop-protocol.ts";
+import type { BuyResult, UseItemResult } from "../net/shop-protocol.ts";
 import { FONT } from "../placeholder/world.ts";
 import { DEPTH, type HudView, type Vec2 } from "../view/renderer.ts";
 
@@ -41,25 +42,23 @@ export class PotionControl {
   private readonly pendingUses = new PendingRequests<{ itemTypeId: string }>();
   private readonly buysDone = new SeenOnce(256);
   private readonly usesDone = new SeenOnce(256);
-  /** สินค้าของร้านที่เปิดล่าสุด (จาก InteractionEvent.shop.stock) */
-  private stock: ShopOffer[] = [];
   /** ใช้ยาได้อีกเมื่อ (นาฬิกาเซิร์ฟเวอร์) จากคำตอบล่าสุด */
   private readyAt = 0;
   /** ทดสอบ (window.__upclass.potion) */
   readonly buyLog: Array<{ requestId: string; ok: boolean; reason?: string; qty: number; coinsSpent: number; duplicate: boolean }> = [];
   readonly useLog: Array<{ requestId: string; ok: boolean; reason?: string; healed: number; hpAfter: number; duplicate: boolean; blocked?: string; rejected?: boolean }> = [];
 
-  constructor(private readonly host: PotionHost) {
-    host.hud.onShopBuy?.((itemTypeId, qty) => this.requestBuy(itemTypeId, qty));
+  constructor(private readonly host: PotionHost) {}
+
+  /** มีคำขอซื้อรอผล (ShopView.buyPending) */
+  get buyPending(): boolean {
+    return this.pendingBuys.find(() => true) !== undefined;
   }
 
-  setStock(stock: ShopOffer[]): void {
-    this.stock = stock;
-  }
-
-  /** ช่องเพิ่มของ ShopView */
-  shopExtras(): { stock: ShopOffer[]; buyPending: boolean } {
-    return { stock: this.stock, buyPending: this.pendingBuys.find(() => true) !== undefined };
+  /** ปุ่มยืนยันซื้อของร้าน D2: เซิร์ฟเวอร์รับ 1 ชนิดต่อคำขอ */
+  buyLines(lines: { itemTypeId: string; qty: number }[]): boolean {
+    const one = lines.length === 1 ? lines[0] : undefined;
+    return one ? this.requestBuy(one.itemTypeId, one.qty) : false;
   }
 
   /** ขอซื้อ 1 ครั้ง (มีคำขอซื้อค้างไม่ส่งเพิ่ม) · requestId ใส่ได้เพื่อทดสอบส่งซ้ำ */
@@ -117,6 +116,7 @@ export class PotionControl {
     if (this.buyLog.length > 50) this.buyLog.shift();
     if (!pending) return;
     if (Array.isArray(r.inventory?.stacks)) this.host.applyInventory(r.inventory);
+    this.host.hud.shopOutcome?.({ kind: "buy", ok: r.ok, ...(r.ok ? {} : { failedKey: r.itemTypeId }) });
     this.host.refreshShop();
     if (!fresh) return;
     const { hud } = this.host;
@@ -152,6 +152,7 @@ export class PotionControl {
   onRejected(e: RejectedEvent): boolean {
     const { hud } = this.host;
     if (e.requestId && this.pendingBuys.take(e.requestId)) {
+      this.host.hud.shopOutcome?.({ kind: "buy", ok: false });
       this.host.refreshShop();
       if (!QUIET_REJECTS.has(e.reason)) hud.notice(e.reason === "too-far" ? TH.town.tooFar : rejectText(e.reason), "warn");
       return true;
@@ -165,8 +166,10 @@ export class PotionControl {
   }
 
   expire(now: number): void {
-    const timedOut = this.pendingBuys.expire(now, TUNING.pendingTimeoutMs).length + this.pendingUses.expire(now, TUNING.pendingTimeoutMs).length;
-    if (timedOut > 0) {
+    const buys = this.pendingBuys.expire(now, TUNING.pendingTimeoutMs).length;
+    const uses = this.pendingUses.expire(now, TUNING.pendingTimeoutMs).length;
+    if (buys > 0) this.host.hud.shopOutcome?.({ kind: "buy", ok: false });
+    if (buys + uses > 0) {
       this.host.hud.notice(TH.requestTimeout, "warn");
       this.host.refreshShop();
     }

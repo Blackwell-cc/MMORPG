@@ -60,6 +60,20 @@ export class SnapshotBuffer {
     return { x: first.x, y: first.y };
   }
 
+  /**
+   * เส้นตำแหน่งที่วาดตั้งแต่เวลา from ถึง to: จุดที่ from, ข้อมูลจริงทุกจุดในช่วง (จุดเลี้ยว), จุดที่ to
+   * (ลูกทีม ง รอบ 11 ใช้ทำทางของภาพท่าพุ่งคนอื่น) · to < from หรือไม่มีข้อมูล = []
+   */
+  between(from: number, to: number): Array<{ x: number; y: number }> {
+    if (!(to >= from)) return [];
+    const a = this.sample(from);
+    if (!a) return [];
+    const out = [a];
+    for (const s of this.samples) if (s.t > from && s.t < to) out.push({ x: s.x, y: s.y });
+    if (to > from) out.push(this.sample(to)!);
+    return out;
+  }
+
   /** ล้างแล้วเริ่มที่ตำแหน่งนี้ (ใช้ตอนเห็นครั้งแรกหรือวาร์ป) */
   reset(t: number, x: number, y: number): void {
     this.samples = [{ t, x, y }];
