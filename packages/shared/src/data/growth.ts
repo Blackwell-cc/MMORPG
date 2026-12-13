@@ -8,6 +8,7 @@
 // ถ้าเจ้าของไม่ให้ใช้ค่าตัวอย่าง แก้ไฟล์นี้ไฟล์เดียว (เซิร์ฟเวอร์คิดแต้มคงเหลือจากเลเวลทุกครั้ง แก้แล้วมีผลทันที)
 
 import type { StatBlock, StatId } from "../services.ts";
+import type { StatFormulaMode } from "../rules/stat-formulas.ts";
 import { EXP_TO_NEXT } from "./progression.ts";
 
 /** ลำดับสเตตัสบนจอ (ตามเดโมกระเป๋า V37/V88 ของ Codex: STR AGI VIT INT DEX LUK) */
@@ -89,6 +90,14 @@ export const GROWTH = {
      * ตัวอย่าง Codex previews/skills/rules.mjs:15 (ระดับ 1 คืน 2 · +1 ต่อระดับ) · **ปิดอยู่** เปิดเมื่อเจ้าของตกลงและสกิลมีในเกม
      */
     huntRefund: { enabled: false as boolean, skillId: "warrior.hunt", base: 2, perRank: 1 },
+  },
+  /**
+   * สูตรสเตตัส → ดาเมจ/HP (ลูกทีม ก 14 ธ.ค. · ข้อเสนอ coord/stat-formulas-proposal.md) · **ปิดอยู่ รอเจ้าของเลือกแบบ**
+   * "off" = สเตตัสไม่มีผล (เท่าวันนี้) · ตัวเลือก "relative" (ทีม ก แนะนำ) "codex" "hybrid" "codexTotal" ดูตัวเลขใน rules/stat-formulas.ts
+   * เปิดแล้วยังต้องต่อสายในเซิร์ฟเวอร์ (ดาเมจ + HP สูงสุด) ตามข้อเสนอ ตอนนี้ยังไม่มีโค้ดเกมเรียกใช้
+   */
+  statFormula: {
+    mode: "off" as StatFormulaMode,
   },
 } as const;
 
