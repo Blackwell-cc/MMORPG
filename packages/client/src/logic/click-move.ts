@@ -105,6 +105,11 @@ export class ClickMover {
   private current: ClickMoveRecord | undefined;
   /** การเดินตามคลิกล่าสุด (เก่าสุดถูกลบ) */
   readonly log: ClickMoveRecord[] = [];
+  /**
+   * (ลูกทีม ง 14 ธ.ค.) เรียกทุกครั้งที่การเดินตามคลิกหยุด (ทุกเหตุ ยกเว้นหาทางไม่ได้ตอนเริ่ม ซึ่ง start คืน false อยู่แล้ว)
+   * แสงจุดคลิก V96.4 ใช้รู้ว่าติดจริง (blocked) · อ่านอย่างเดียว ไม่มีผลกับการเดิน
+   */
+  onStop: ((rec: Readonly<ClickMoveRecord>) => void) | undefined;
 
   constructor(opts: ClickMoveOptions) {
     this.opts = {
@@ -400,6 +405,7 @@ export class ClickMover {
       rec.stop = reason;
       rec.stoppedAt = now;
       if (pos) rec.stopPos = { x: pos.x, y: pos.y };
+      this.onStop?.(rec);
     }
   }
 
