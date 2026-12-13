@@ -254,6 +254,12 @@ export interface HudView {
   setCombatAvailable?(available: boolean): void;
   /** (ลูกทีม ค เพิ่ม 13 ธ.ค. v71) แตะตัวติดตามภารกิจ = เปิดรายการภารกิจแบบอ่านอย่างเดียว (ฉากเปิดแผง ไม่ส่งคำขอ) */
   onTrackerOpen?(handler: () => void): void;
+  /**
+   * (ลูกทีม ง เพิ่ม 13 ธ.ค.) คูลดาวน์พุ่ง (Shift) · ลูกทีม ค วาด
+   * readyAtMs = เวลาเครื่อง (performance.now()) ที่พุ่งได้อีก (ผ่านไปแล้ว = พร้อม) · cooldownMs = คูลดาวน์เต็ม
+   * ฉากเรียกเมื่อค่าเปลี่ยน (กด Shift แล้ว หรือเซิร์ฟเวอร์ยืนยัน) ไม่ได้เรียกทุกเฟรม ตัววาดนับถอยหลังเอง
+   */
+  setDash?(view: { readyAtMs: number; cooldownMs: number }): void;
   /** ปิดและลบของบนจอเมื่อฉากปิด */
   destroy?(): void;
 }

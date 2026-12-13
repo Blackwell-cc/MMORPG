@@ -48,8 +48,30 @@ export class ActionGate {
   private skillReadyAt = Number.NEGATIVE_INFINITY;
   private outstanding: { requestId: string; plan: ActionPlan } | null = null;
   private lockedUntil = Number.NEGATIVE_INFINITY;
+  /** (ลูกทีม ง 13 ธ.ค.) เวลาเซิร์ฟเวอร์ที่พุ่งล่าสุดตัดท่า: ท่าที่เริ่มก่อนนี้จบไม่เกินเวลานี้ */
+  private cutAt = Number.NEGATIVE_INFINITY;
 
   constructor(private readonly cfg: ActionGateConfig) {}
+
+  /** เวลาเซิร์ฟเวอร์ที่ท่านี้จบจริง: ตามตารางท่า หรือเร็วกว่าถ้าถูกพุ่งตัด */
+  endOf(e: Pick<ConfirmedAction, "startedAt">, move: MoveDef): number {
+    const end = e.startedAt + move.durationMs;
+    return e.startedAt <= this.cutAt ? Math.min(end, this.cutAt) : end;
+  }
+
+  /**
+   * (ลูกทีม ง 13 ธ.ค.) พุ่ง: เซิร์ฟเวอร์ (ลูกทีม ก) จบท่าปัจจุบันตอนคำขอพุ่งไปถึง และทิ้งคำขอตีที่รอคิวโดยไม่ตอบอะไร
+   * arrival = เวลาเซิร์ฟเวอร์ที่คาดว่าคำขอพุ่งไปถึง · คืน requestId ของคำขอตีที่คาดว่าถูกทิ้ง (ฉากลืมภาพที่ยังรอเล่น)
+   * ไม่ทิ้งเองจะรอคำตอบที่ไม่มีวันมาจนหมดเวลา และตีต่อไม่ได้ระหว่างนั้น
+   */
+  cutForDash(arrival: number): string | undefined {
+    this.cutAt = arrival;
+    this.actionEndsAt = Math.min(this.actionEndsAt, arrival);
+    const o = this.outstanding;
+    if (!o || o.plan.startAt <= arrival) return undefined;
+    this.outstanding = null;
+    return o.requestId;
+  }
 
   /**
    * ล้มหรือกำลังลุก: ห้ามส่งคำขอตีจนถึงเวลาเซิร์ฟเวอร์นี้ (+Infinity = จนกว่าจะบอกใหม่, -Infinity = ปลดล็อก)
@@ -117,7 +139,7 @@ export class ActionGate {
     if (this.outstanding && e.requestId === this.outstanding.requestId) this.outstanding = null;
     const move = getMove(e.moveId, e.comboIndex ?? 0);
     if (!move) return undefined;
-    this.actionEndsAt = Math.max(this.actionEndsAt, e.startedAt + move.durationMs);
+    this.actionEndsAt = Math.max(this.actionEndsAt, this.endOf(e, move));
     if (e.moveId === this.cfg.basicMoveId) {
       this.comboIndex = e.comboIndex ?? 0;
       this.comboEndsAt = e.startedAt + move.durationMs;
@@ -141,5 +163,6 @@ export class ActionGate {
     this.skillReadyAt = Number.NEGATIVE_INFINITY;
     this.outstanding = null;
     this.lockedUntil = Number.NEGATIVE_INFINITY;
+    this.cutAt = Number.NEGATIVE_INFINITY;
   }
 }

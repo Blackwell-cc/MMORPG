@@ -25,9 +25,14 @@ export const TH = {
     alreadyPlaying: "ตัวละครนี้เล่นอยู่ในแท็บหรือเครื่องอื่น",
     alreadyPlayingHint: "ปิดหน้านั้นก่อน แล้วหน้านี้จะเข้าเกมให้เอง",
   } satisfies Record<LinkStatus, string> & Record<string, string>,
-  help: "WASD เดิน · คลิกซ้ายตี (กดค้างได้) · Q สกิล · F เก็บของ · M แผนที่",
+  help: "WASD หรือคลิกขวา เดิน · Shift พุ่ง · คลิกซ้ายตี (กดค้างได้) · Q สกิล · F เก็บของ · M แผนที่",
   /** ในเมืองไม่มีการต่อสู้ */
-  helpTown: "WASD เดิน · E หรือคลิก คุยกับ NPC / เปิดกระดาน · M แผนที่",
+  helpTown: "WASD หรือคลิกขวา เดิน · E หรือคลิก คุยกับ NPC / เปิดกระดาน · M แผนที่",
+  /** (ลูกทีม ง 13 ธ.ค.) พุ่ง (Shift) */
+  dash: {
+    /** เซิร์ฟเวอร์ที่ต่ออยู่ยังไม่มีระบบพุ่ง (ยังไม่ได้รวมงานของลูกทีม ก) */
+    unsupported: "เซิร์ฟเวอร์นี้ยังพุ่งไม่ได้",
+  },
   helpFake: "โหมดจำลอง (ไม่ได้ต่อเซิร์ฟเวอร์) · F9 ลองหลุดการเชื่อมต่อ",
   you: "คุณ",
   disconnectedTag: "หลุด",
@@ -139,10 +144,16 @@ const REJECT_REASONS: Record<string, string> = {
   "unknown-target": "ไม่พบคนที่จะคุยด้วย",
   "bad-request": "คำขอไม่ถูกต้อง",
   transferring: "กำลังเดินทางไปแมพอื่น",
+  "dash-cooldown": "ยังพุ่งไม่ได้ รอคูลดาวน์",
+  "dash-busy": "ตอนนี้พุ่งไม่ได้",
+  "dash-bad-direction": "ทิศพุ่งไม่ถูกต้อง",
 };
 
-/** เหตุผลที่ไม่ต้องแจ้งผู้เล่นเป็นข้อผิดพลาด: transferring = ถือตั๋วย้ายแมพอยู่ (จอเปลี่ยนแมพบอกแล้ว) */
-export const QUIET_REJECTS: ReadonlySet<string> = new Set(["transferring"]);
+/**
+ * เหตุผลที่ไม่ต้องแจ้งผู้เล่นเป็นข้อผิดพลาด: transferring = ถือตั๋วย้ายแมพอยู่ (จอเปลี่ยนแมพบอกแล้ว)
+ * dash-cooldown = ช่องพุ่งบน HUD บอกคูลดาวน์อยู่แล้ว (ฝั่งเกมไม่ส่งตอนติดคูลดาวน์ ถ้าเกิดคือนาฬิกาคลาดเล็กน้อย)
+ */
+export const QUIET_REJECTS: ReadonlySet<string> = new Set(["transferring", "dash-cooldown"]);
 
 export function rejectText(reason: string): string {
   return REJECT_REASONS[reason] ?? `เซิร์ฟเวอร์ไม่รับคำขอ (${reason})`;
