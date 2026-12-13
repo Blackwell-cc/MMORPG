@@ -81,10 +81,10 @@ export interface D2Deps {
 }
 
 type Mode = "closed" | "menu" | "shop";
-type Box = { x: number; y: number; w: number; h: number };
+export type Box = { x: number; y: number; w: number; h: number };
 
 /** กล่องบนจอ (พิกัด client) สำหรับสคริปต์ทดสอบ */
-function boxOf(node: Element | null | undefined): Box | null {
+export function boxOf(node: Element | null | undefined): Box | null {
   if (!node) return null;
   const r = node.getBoundingClientRect();
   if (r.width === 0 && r.height === 0) return null;
@@ -92,7 +92,7 @@ function boxOf(node: Element | null | undefined): Box | null {
 }
 
 /** วางกล่องในหน่วยผัง (เทียบพ่อแม่) */
-function place(node: HTMLElement, x: number, y: number, w?: number, h?: number): void {
+export function place(node: HTMLElement, x: number, y: number, w?: number, h?: number): void {
   node.style.left = `${x}px`;
   node.style.top = `${y}px`;
   if (w !== undefined) node.style.width = `${w}px`;
@@ -100,13 +100,13 @@ function place(node: HTMLElement, x: number, y: number, w?: number, h?: number):
 }
 
 /** ใส่ภาพ D2 แบบยืด 9 ส่วนเป็นพื้นของกล่อง (ภาพทั้งไฟล์ขยายออกด้านละ 4 หน่วย) */
-function skin(node: HTMLElement, id: D2SpriteId): void {
+export function skin(node: HTMLElement, id: D2SpriteId): void {
   node.classList.add("d2-skin");
   node.style.setProperty("--d2-skin", d2BorderImage(id));
 }
 
 /** ภาพ D2 ที่ไม่ยืด วางที่ (x, y) ขนาดตาม manifest (รวมขอบโปร่ง) */
-function sprite(id: D2SpriteId, parent: HTMLElement, x: number, y: number, className = ""): HTMLImageElement {
+export function sprite(id: D2SpriteId, parent: HTMLElement, x: number, y: number, className = ""): HTMLImageElement {
   const s = D2_SPRITES[id];
   const i = img(d2Art(id), `d2-abs ${className}`, parent);
   place(i, x - 4, y - 4, s.size[0] + 8, s.size[1] + 8);
@@ -114,7 +114,7 @@ function sprite(id: D2SpriteId, parent: HTMLElement, x: number, y: number, class
 }
 
 /** ไอคอนจาก icons.png ของ HUD */
-function hudIcon(index: number, parent: HTMLElement, size: number, className = ""): HTMLElement {
+export function hudIcon(index: number, parent: HTMLElement, size: number, className = ""): HTMLElement {
   const i = el("i", `d2-hud-ico ${className}`, parent);
   i.style.width = i.style.height = `${size}px`;
   i.style.backgroundPosition = iconBackground(index);
@@ -122,7 +122,7 @@ function hudIcon(index: number, parent: HTMLElement, size: number, className = "
   return i;
 }
 
-function coin(parent: HTMLElement, size: number): HTMLElement {
+export function coin(parent: HTMLElement, size: number): HTMLElement {
   return hudIcon(ICON.coin, parent, size, "d2-coin");
 }
 
@@ -131,7 +131,7 @@ function itemIcon(itemTypeId: string, parent: HTMLElement, size: number, classNa
   return sharedItemIcon(itemTypeId, parent, size, `d2-item ${className}`, prefer);
 }
 
-function infoDot(parent: HTMLElement): HTMLElement {
+export function infoDot(parent: HTMLElement): HTMLElement {
   const i = el("span", "d2-info", parent);
   i.textContent = "i";
   i.setAttribute("aria-hidden", "true");
@@ -139,7 +139,7 @@ function infoDot(parent: HTMLElement): HTMLElement {
 }
 
 /** ปุ่มพื้น tab.png (ใช้กับปุ่มรองทุกปุ่ม) */
-function tabButton(parent: HTMLElement, className: string, label: string): HTMLButtonElement {
+export function tabButton(parent: HTMLElement, className: string, label: string): HTMLButtonElement {
   const b = el("button", `d2-btn ${className}`, parent);
   b.type = "button";
   skin(b, "tab");
@@ -148,7 +148,7 @@ function tabButton(parent: HTMLElement, className: string, label: string): HTMLB
 }
 
 /** คลิก/ลาก/ล้อ/คลิกขวาในหน้าต่างไม่ส่งต่อให้เกม และปุ่มที่พิมพ์ในช่องค้นหาไม่ไปบังคับตัวละคร */
-function keepInside(node: HTMLElement): void {
+export function keepInside(node: HTMLElement): void {
   // ปล่อยปุ่ม (pointerup/mouseup) ไม่กัน: กดค้างโจมตีบนแผนที่แล้วมาปล่อยบนหน้าต่าง เกมต้องรู้ว่าปล่อยแล้ว
   for (const type of ["pointerdown", "mousedown", "click", "dblclick", "wheel", "touchstart"] as const) {
     node.addEventListener(type, (e) => e.stopPropagation(), { passive: true });
@@ -164,7 +164,7 @@ function keepInside(node: HTMLElement): void {
   });
 }
 
-function isTyping(t: EventTarget | null): boolean {
+export function isTyping(t: EventTarget | null): boolean {
   return t instanceof HTMLElement && (t.tagName === "INPUT" || t.tagName === "SELECT" || t.tagName === "TEXTAREA" || t.isContentEditable);
 }
 
@@ -1330,7 +1330,7 @@ function safeStorage(): Storage | undefined {
   }
 }
 
-function ensureStyle(): void {
+export function ensureStyle(): void {
   if (document.getElementById(STYLE_ID)) return;
   const style = document.createElement("style");
   style.id = STYLE_ID;

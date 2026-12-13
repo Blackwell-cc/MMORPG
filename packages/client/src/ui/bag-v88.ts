@@ -1,0 +1,864 @@
+// หน้าต่างตัวละคร + กระเป๋า V88 ที่เปิดจากเมนู (ลูกทีม ค รอบ 12)
+// ผังตาม coord/screens-v93/V88-shield.png (ผังเท่านั้น) · วาดด้วยชิ้น V86/V71 ที่คัดไว้แล้ว ไม่มีภาพใหม่
+// ข้อมูลจริงเท่านั้น: ของ เงิน และสถานะล็อกมาจากเซิร์ฟเวอร์ · ชื่อ ราคา ที่มา มาจาก packages/shared (logic/bag-v88.ts)
+// ซ่อนสิ่งที่ยังไม่มีระบบ: น้ำหนัก UP Coin จัดอัตโนมัติ ความหายาก MP Job Lv ค่าสเตตัส +/- พลังต่อสู้ โบนัสเซ็ต จำนวนช่องอุปกรณ์
+// ในร้านยังใช้กระเป๋า D2 (shop-d2.ts) · คลิก ลาก ล้อ คลิกขวาในหน้าต่างไม่ส่งต่อให้เกม (keepInside)
+
+import { formatCount } from "../art/hud/hud-math.ts";
+import { HUD_ASSETS } from "../art/hud/assets.ts";
+import { ICON } from "../art/hud/paint.ts";
+import { D2_BOARD_IMAGE, D2_CLOSE, D2_COLORS as C, D2_CREST, D2_TYPE as T, d2Art, d2ArtUrls, d2BoardImageScaled, d2BorderImage, d2Fit, type D2SpriteId } from "../art/ui/v86-art.ts";
+import {
+  barFraction,
+  chanceText,
+  itemInfo,
+  placePopup,
+  rangeText,
+  V88_CATEGORIES,
+  V88_EQUIP_SLOTS,
+  V88_GRID,
+  V88_PANELS,
+  V88_POPUP,
+  V88_SORTS,
+  v88UsedSlots,
+  v88View,
+  type PopupPlace,
+  type Rect,
+  type V88Category,
+  type V88Sort,
+} from "../logic/bag-v88.ts";
+import { BAG_CAPACITY, bagSlotCount } from "../logic/shop-cart.ts";
+import { TH } from "../logic/text-th.ts";
+import type { BagLine, NoticeTone, PlayerStats, ShopActions, ShopOutcome } from "../view/renderer.ts";
+import { itemIcon } from "./item-icon.ts";
+import { boxOf, coin, ensureStyle as ensureD2Style, hudIcon, infoDot, keepInside, place, skin, sprite, tabButton } from "./shop-d2.ts";
+import { el, img } from "./town-panels.ts";
+
+const STYLE_ID = "upclass-v88-style";
+type PanelKey = "character" | "bag";
+
+/** ไอคอนหมวด: ใช้ภาพที่มีอยู่แล้ว (icons.png ของ HUD และ item-ore ของ D2) แทนชั่วคราว · ไอคอนหมวดของ V88 ขอ Codex */
+const CATEGORY_ICON: Record<V88Category, { icon?: number; sprite?: D2SpriteId }> = {
+  all: { icon: ICON.bag },
+  weapon: { icon: ICON.crossedSwords },
+  gear: { icon: 22 },
+  use: { icon: 15 },
+  refine: { sprite: "item-ore" },
+  drop: { icon: ICON.chest },
+  quest: { icon: ICON.scroll },
+};
+
+/** สิ่งในภาพ V88 ที่ยังไม่มีระบบ จึงไม่แสดง (รายงานเจ้าของ · read().hidden) */
+export const V88_HIDDEN = ["weight", "up-coin", "auto-arrange", "rarity-filter", "equip-button", "compare", "mp", "job-level", "stat-points", "combat-power", "set-bonus", "equip-count"] as const;
+
+export interface V88Deps {
+  notice(text: string, tone: NoticeTone): void;
+}
+
+interface BagUi {
+  walletText: HTMLSpanElement;
+  capacity: HTMLSpanElement;
+  search: HTMLInputElement;
+  sort: HTMLSelectElement;
+  lockBtn: HTMLButtonElement;
+  cats: Record<V88Category, HTMLButtonElement>;
+  grid: HTMLDivElement;
+}
+
+interface PopUi {
+  pop: HTMLDivElement;
+  arrow: HTMLElement;
+  ico: HTMLDivElement;
+  name: HTMLElement;
+  sub: HTMLElement;
+  desc: HTMLElement;
+  from: HTMLElement;
+  sell: HTMLElement;
+  lockBtn: HTMLButtonElement;
+  lockNote: HTMLElement;
+}
+
+interface CharUi {
+  name: HTMLElement;
+  cls: HTMLElement;
+  hero: HTMLImageElement;
+  equip: HTMLElement[];
+  hpFill: HTMLElement;
+  hpText: HTMLElement;
+  lv: HTMLElement;
+  lvPct: HTMLElement;
+  expFill: HTMLElement;
+}
+
+export class V88Windows {
+  private readonly root: HTMLDivElement;
+  private readonly stage: HTMLDivElement;
+  private readonly panels: Record<PanelKey, HTMLElement>;
+  /** ภาพที่หน้าต่างใช้ (โหลดไว้ตั้งแต่เริ่ม) · read().artReady */
+  private readonly preload: HTMLImageElement[] = [...d2ArtUrls(), HUD_ASSETS.hero.url, HUD_ASSETS.icons.url].map((url) => {
+    const i = new Image();
+    i.decoding = "async";
+    i.src = url;
+    return i;
+  });
+  private opened = false;
+  private bag: BagLine[] = [];
+  private wallet: number | undefined;
+  private stats: PlayerStats | undefined;
+  private category: V88Category = "all";
+  private query = "";
+  private sort: V88Sort = "bag";
+  private lockMode = false;
+  private lockAvailable = false;
+  private actions: ShopActions | undefined;
+  /** กองที่ขอล็อก/ปลดล็อกแล้วรอผล → ค่าที่ขอ */
+  private readonly lockPending = new Map<string, boolean>();
+  /** กล่องรายละเอียดที่เปิดอยู่ (ชี้ช่องไหน) */
+  private detail: { stackId: string; at: PopupPlace; scrollTop: number } | undefined;
+  private fit = d2Fit(1440, 810);
+  private readonly offset: Record<PanelKey, { x: number; y: number }> = { character: { x: 0, y: 0 }, bag: { x: 0, y: 0 } };
+  private readonly ui: BagUi;
+  private readonly pu: PopUi;
+  private readonly cu: CharUi;
+
+  constructor(
+    host: HTMLElement,
+    private readonly deps: V88Deps,
+  ) {
+    ensureD2Style();
+    ensureStyle();
+    this.root = el("div", "d2 v88", host);
+    this.root.hidden = true;
+    this.stage = el("div", "d2-stage", this.root);
+    const mk = (key: PanelKey, label: string) => {
+      const p = el("section", `d2-panel v88-${key}`, this.stage);
+      const [x, y, w, h] = V88_PANELS[key];
+      place(p, x, y, w, h);
+      p.style.setProperty("--d2-board", D2_BOARD_IMAGE());
+      p.setAttribute("role", "dialog");
+      p.setAttribute("aria-label", label);
+      keepInside(p);
+      return p;
+    };
+    this.panels = { character: mk("character", TH.v88.charTitle), bag: mk("bag", TH.v88.bagTitle) };
+    this.cu = this.buildCharacter(this.panels.character);
+    this.ui = this.buildBag(this.panels.bag);
+    this.pu = this.buildPopup();
+  }
+
+  // ---------- เปิด ปิด ----------
+
+  get isOpen(): boolean {
+    return this.opened;
+  }
+
+  toggle(): void {
+    if (this.opened) this.close();
+    else this.open();
+  }
+
+  open(): void {
+    if (this.opened) return;
+    this.opened = true;
+    this.root.hidden = false;
+    // เปิดใหม่ทุกครั้ง: หมวดทั้งหมด ไม่มีคำค้นค้าง ไม่อยู่ในโหมดล็อก เริ่มที่แถวบนสุด
+    this.category = "all";
+    this.query = "";
+    this.ui.search.value = "";
+    this.lockMode = false;
+    document.addEventListener("keydown", this.onKey);
+    document.addEventListener("pointerdown", this.onDocPointer, true);
+    window.addEventListener("resize", this.onResize);
+    this.layout();
+    this.render();
+    this.ui.grid.scrollTop = 0;
+  }
+
+  close(): void {
+    if (!this.opened) return;
+    this.closeDetail();
+    this.opened = false;
+    this.lockMode = false;
+    this.root.hidden = true;
+    this.removeListeners();
+  }
+
+  destroy(): void {
+    this.removeListeners();
+    this.root.remove();
+  }
+
+  private removeListeners(): void {
+    document.removeEventListener("keydown", this.onKey);
+    document.removeEventListener("pointerdown", this.onDocPointer, true);
+    window.removeEventListener("resize", this.onResize);
+  }
+
+  // ---------- ข้อมูลจากฉาก ----------
+
+  setBag(lines: readonly BagLine[], wallet: number | undefined): void {
+    this.bag = lines.map((l) => ({ ...l }));
+    this.wallet = wallet;
+    for (const l of this.bag) if (this.lockPending.get(l.stackId) === (l.locked === true)) this.lockPending.delete(l.stackId);
+    for (const id of [...this.lockPending.keys()]) if (!this.bag.some((l) => l.stackId === id)) this.lockPending.delete(id);
+    if (this.detail && !this.bag.some((l) => l.stackId === this.detail?.stackId)) this.closeDetail();
+    if (this.opened) this.render();
+  }
+
+  setStats(s: PlayerStats): void {
+    this.stats = { ...s };
+    if (this.opened) this.renderCharacter();
+  }
+
+  setActions(a: ShopActions): void {
+    this.actions = a;
+  }
+
+  setLockAvailable(available: boolean): void {
+    this.lockAvailable = available;
+    if (!available) this.lockMode = false;
+    if (this.opened) this.render();
+  }
+
+  outcome(o: ShopOutcome): void {
+    if (o.kind !== "lock") return;
+    if (o.stackId) this.lockPending.delete(o.stackId);
+    if (this.opened) this.render();
+  }
+
+  // ---------- จัดวาง ----------
+
+  private layout(): void {
+    const host = this.root.parentElement;
+    if (!host) return;
+    const r = host.getBoundingClientRect();
+    this.fit = d2Fit(r.width || window.innerWidth, r.height || window.innerHeight);
+    this.stage.style.transform = `translate(${this.fit.x}px, ${this.fit.y}px) scale(${this.fit.scale})`;
+    this.clampOffsets();
+  }
+
+  /** ส่วนของผังที่อยู่บนจอ (หน่วยผัง) */
+  private viewBounds(): Rect {
+    const host = this.root.parentElement?.getBoundingClientRect();
+    const s = this.fit.scale;
+    return { x: -this.fit.x / s, y: -this.fit.y / s, w: (host?.width ?? window.innerWidth) / s, h: (host?.height ?? window.innerHeight) / s };
+  }
+
+  /** หน้าต่างที่ลากไว้ต้องเหลือหัวบนจอเสมอ */
+  private clampOffsets(): void {
+    const v = this.viewBounds();
+    for (const key of ["character", "bag"] as const) {
+      const o = this.offset[key];
+      const [x, y, w] = V88_PANELS[key];
+      o.x = Math.min(v.x + v.w - 80 - x, Math.max(v.x - w + 80 - x, o.x));
+      o.y = Math.min(v.y + v.h - 60 - y, Math.max(v.y - y, o.y));
+      this.panels[key].style.translate = `${o.x}px ${o.y}px`;
+    }
+  }
+
+  /** ลากหัวหน้าต่างเพื่อย้าย (ปุ่มในหัวยังกดได้ตามปกติ) */
+  private mover(head: HTMLElement, key: PanelKey): void {
+    head.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 || (e.target as HTMLElement).closest("button")) return;
+      e.preventDefault();
+      this.closeDetail();
+      const start = { x: e.clientX, y: e.clientY, ox: this.offset[key].x, oy: this.offset[key].y };
+      head.setPointerCapture(e.pointerId);
+      head.classList.add("dragging");
+      const move = (m: PointerEvent) => {
+        this.offset[key].x = start.ox + (m.clientX - start.x) / this.fit.scale;
+        this.offset[key].y = start.oy + (m.clientY - start.y) / this.fit.scale;
+        this.clampOffsets();
+      };
+      const up = () => {
+        head.classList.remove("dragging");
+        head.removeEventListener("pointermove", move);
+        head.removeEventListener("pointerup", up);
+        head.removeEventListener("pointercancel", up);
+      };
+      head.addEventListener("pointermove", move);
+      head.addEventListener("pointerup", up);
+      head.addEventListener("pointercancel", up);
+    });
+  }
+
+  private closeButton(parent: HTMLElement, label: string, onClick: () => void): HTMLButtonElement {
+    const b = el("button", "d2-close d2-abs", parent);
+    b.type = "button";
+    b.setAttribute("aria-label", label);
+    img(D2_CLOSE, "", b);
+    b.addEventListener("click", onClick);
+    return b;
+  }
+
+  // ---------- สร้างหน้าต่างตัวละคร ----------
+
+  private buildCharacter(p: HTMLElement): CharUi {
+    const [, , w] = V88_PANELS.character;
+    const head = el("div", "d2-head", p);
+    place(head, 0, 0, w, 80);
+    const crest = img(D2_CREST, "d2-abs", head);
+    place(crest, 26, 22, 46, 46);
+    const title = el("span", "d2-title d2-abs", head);
+    place(title, 86, 26, 170, 36);
+    title.textContent = TH.v88.charTitle;
+    sprite("move", head, 262, 38, "d2-move").title = TH.d2.move;
+    place(this.closeButton(head, TH.d2.close, () => this.close()), 366, 30);
+    this.mover(head, "character");
+
+    const sec = el("div", "v88-section d2-abs", p);
+    place(sec, 26, 100, 370, 32);
+    sec.textContent = TH.v88.equipTitle;
+
+    // แผงเขียวกลาง: ชื่อ อาชีพ เลเวล ตัวละคร (ภาพยืน warrior/idle.png ที่ใช้ในเกมอยู่แล้ว) และช่องอุปกรณ์ว่าง
+    const panel = el("div", "v88-hero-panel d2-abs", p);
+    place(panel, 25.5, 140, 370, 392);
+    const name = el("b", "v88-hero-name d2-abs", panel);
+    place(name, 75, 12, 220, 34);
+    const cls = el("span", "v88-hero-cls d2-abs", panel);
+    place(cls, 75, 46, 220, 24);
+    const shadow = el("i", "v88-hero-shadow d2-abs", panel);
+    place(shadow, 100, 318, 170, 34);
+    const hero = img(HUD_ASSETS.hero.url, "v88-hero d2-abs", panel);
+    place(hero, 106, 96, 158, 230);
+    const COL = { left: 16, right: 296 } as const;
+    const ROW = [16, 108, 200, 292];
+    const equip = V88_EQUIP_SLOTS.map((s) => {
+      const x = COL[s.side];
+      const y = ROW[s.row]!;
+      const slot = el("div", "v88-equip d2-abs", panel);
+      skin(slot, "slot-empty");
+      place(slot, x, y, 58, 58);
+      slot.dataset.slot = s.id;
+      slot.setAttribute("aria-label", `${TH.v88.equip[s.id]} ${TH.v88.emptySlot}`);
+      const label = el("span", "v88-equip-label d2-abs", panel);
+      place(label, x - 14, y + 60, 86, 20);
+      label.textContent = TH.v88.equip[s.id] ?? s.id;
+      return slot;
+    });
+
+    // HP (มีจริง) · MP ไม่มีในเกม จึงไม่แสดง
+    const hpLabel = el("span", "v88-stat-label d2-abs", p);
+    place(hpLabel, 31.5, 556, 40, 26);
+    hpLabel.textContent = TH.v88.hp;
+    const hpBar = el("div", "v88-bar d2-abs", p);
+    place(hpBar, 75.5, 556, 317, 26);
+    const hpFill = el("i", "v88-bar-fill", hpBar);
+    const hpText = el("span", "v88-bar-text", hpBar);
+
+    // EXP ของเลเวลหลัก · Job Lv ไม่มีในเกม จึงไม่แสดง
+    const lv = el("span", "v88-lv d2-abs", p);
+    place(lv, 31.5, 602, 200, 24);
+    const lvPct = el("span", "v88-lv-pct d2-abs", p);
+    place(lvPct, 232.5, 602, 160, 24);
+    const exp = el("div", "v88-exp d2-abs", p);
+    place(exp, 31.5, 630, 361, 9);
+    const expFill = el("i", "v88-exp-fill", exp);
+
+    const tip = el("div", "v88-tip d2-abs", p);
+    place(tip, 31.5, 700, 361, 24);
+    infoDot(tip);
+    el("span", "", tip).textContent = TH.v88.equipTip;
+    return { name, cls, hero, equip, hpFill, hpText, lv, lvPct, expFill };
+  }
+
+  // ---------- สร้างหน้าต่างกระเป๋า ----------
+
+  private buildBag(p: HTMLElement): BagUi {
+    const [, , w] = V88_PANELS.bag;
+    const head = el("div", "d2-head", p);
+    place(head, 0, 0, w, 80);
+    const ico = hudIcon(ICON.bag, head, 40, "d2-abs");
+    place(ico, 28, 22);
+    const title = el("span", "d2-title d2-abs", head);
+    place(title, 82, 26, 130, 36);
+    title.textContent = TH.v88.bagTitle;
+    sprite("move", head, 228, 38, "d2-move").title = TH.d2.move;
+    const pill = el("div", "d2-pill d2-abs v88-coins", head);
+    skin(pill, "quantity-field");
+    place(pill, 396, 26, 126, 40);
+    coin(pill, 26);
+    const walletText = el("span", "", pill);
+    pill.title = TH.v88.coins;
+    place(this.closeButton(head, TH.d2.close, () => this.close()), 538, 30);
+    this.mover(head, "bag");
+
+    const capacity = el("span", "v88-capacity d2-abs", p);
+    place(capacity, 300, 101, 266, 30);
+
+    const searchBox = el("label", "d2-field d2-abs", p);
+    skin(searchBox, "search");
+    place(searchBox, 25.5, 142, 540, 43);
+    const search = el("input", "d2-input", searchBox);
+    search.type = "search";
+    search.placeholder = TH.v88.search;
+    search.setAttribute("aria-label", TH.v88.search);
+    search.addEventListener("input", () => {
+      this.query = search.value;
+      this.closeDetail();
+      this.ui.grid.scrollTop = 0;
+      this.renderBag();
+    });
+
+    const sortBox = el("label", "d2-field d2-select d2-abs", p);
+    skin(sortBox, "sort");
+    place(sortBox, 25.5, 196, 200, 41);
+    const sort = el("select", "d2-input", sortBox);
+    sort.setAttribute("aria-label", TH.v88.sortLabel);
+    for (const k of V88_SORTS) {
+      const o = el("option", "", sort);
+      o.value = k;
+      o.textContent = TH.v88.sort[k] ?? k;
+    }
+    sort.addEventListener("change", () => {
+      this.sort = sort.value as V88Sort;
+      this.closeDetail();
+      this.renderBag();
+    });
+
+    const lockBtn = tabButton(p, "d2-abs d2-lock", "");
+    place(lockBtn, 408.5, 196, 157, 41);
+    lockBtn.addEventListener("click", () => this.toggleLockMode());
+
+    const cats = {} as Record<V88Category, HTMLButtonElement>;
+    V88_CATEGORIES.forEach((c, i) => {
+      const b = el("button", "d2-btn d2-abs v88-cat", p);
+      b.type = "button";
+      skin(b, "tab");
+      place(b, 25.5, 252 + i * 66.5, 137, 56);
+      const ci = CATEGORY_ICON[c];
+      if (ci.icon !== undefined) hudIcon(ci.icon, b, 30);
+      else if (ci.sprite) img(d2Art(ci.sprite), "v88-cat-img", b);
+      el("span", "", b).textContent = TH.v88.categories[c] ?? c;
+      b.dataset.cat = c;
+      b.addEventListener("click", () => {
+        if (this.category === c) return;
+        this.category = c;
+        this.closeDetail();
+        this.ui.grid.scrollTop = 0;
+        this.renderBag();
+      });
+      cats[c] = b;
+    });
+
+    const grid = el("div", "v88-slots d2-abs", p);
+    place(grid, 181, 251, 394, 2 * 4 + V88_GRID.rows * V88_GRID.slot + (V88_GRID.rows - 1) * V88_GRID.gap);
+    grid.setAttribute("role", "grid");
+    grid.setAttribute("aria-label", TH.v88.bagTitle);
+    // เลื่อนรายการ = กล่องรายละเอียดไม่ชี้ช่องเดิมแล้ว ปิดทิ้ง (ยกเว้นเลื่อนที่เกมทำเองตอนเปิดกล่อง)
+    grid.addEventListener(
+      "scroll",
+      () => {
+        if (this.detail && Math.abs(grid.scrollTop - this.detail.scrollTop) > 2) this.closeDetail();
+      },
+      { passive: true },
+    );
+    return { walletText, capacity, search, sort, lockBtn, cats, grid };
+  }
+
+  // ---------- กล่องรายละเอียด (ชี้ที่ช่อง) ----------
+
+  private buildPopup(): PopUi {
+    const pop = el("div", "v88-pop", this.stage);
+    pop.hidden = true;
+    pop.setAttribute("role", "dialog");
+    pop.style.setProperty("--v88-board", d2BoardImageScaled(0.84));
+    keepInside(pop);
+    const arrow = el("i", "v88-arrow", pop);
+    const ico = el("div", "v88-pop-ico d2-abs", pop);
+    skin(ico, "slot-item");
+    place(ico, 22, 12, 52, 52);
+    const name = el("b", "v88-pop-name d2-abs", pop);
+    place(name, 88, 12, 216, 28);
+    const sub = el("span", "v88-pop-sub d2-abs", pop);
+    place(sub, 88, 40, 216, 22);
+    place(this.closeButton(pop, TH.v88.detailClose, () => this.closeDetail()), 312, 20);
+    const desc = el("p", "v88-pop-desc d2-abs", pop);
+    place(desc, 22, 84, 316, 42);
+    const rule = el("div", "d2-rule d2-abs", pop);
+    place(rule, 26, 132, 308, 1);
+    const fromLabel = el("span", "v88-pop-label d2-abs", pop);
+    place(fromLabel, 22, 140, 88, 22);
+    fromLabel.textContent = TH.v88.from;
+    const from = el("div", "v88-pop-value d2-abs", pop);
+    place(from, 110, 140, 228, 44);
+    const sellLabel = el("span", "v88-pop-label d2-abs", pop);
+    place(sellLabel, 22, 190, 88, 24);
+    sellLabel.textContent = TH.v88.sell;
+    const sell = el("div", "v88-pop-value v88-pop-sell d2-abs", pop);
+    place(sell, 110, 190, 228, 24);
+    const lockBtn = tabButton(pop, "d2-abs d2-lock v88-pop-lock", "");
+    place(lockBtn, 22, 234, 160, 34);
+    lockBtn.addEventListener("click", () => {
+      if (this.detail) this.requestLock(this.detail.stackId);
+    });
+    const lockNote = el("span", "v88-pop-note d2-abs", pop);
+    place(lockNote, 188, 234, 150, 34);
+    return { pop, arrow, ico, name, sub, desc, from, sell, lockBtn, lockNote };
+  }
+
+  private slotOf(stackId: string): HTMLElement | undefined {
+    return [...this.ui.grid.children].find((n) => (n as HTMLElement).dataset.stack === stackId) as HTMLElement | undefined;
+  }
+
+  private openDetail(stackId: string): void {
+    const slot = this.slotOf(stackId);
+    if (!slot) return;
+    // ช่องที่โผล่ไม่เต็ม (เลื่อนค้างครึ่งแถว) เลื่อนรายการให้เห็นทั้งช่องก่อน กล่องจะได้ชี้ตรงช่อง
+    // เลื่อนเฉพาะรายการเอง ไม่ใช้ scrollIntoView (มันเลื่อนทั้งหน้าเว็บไปด้วย 4 px ทำให้ฉากเกมขยับ)
+    const s = this.fit.scale;
+    const grid = this.ui.grid;
+    const g = grid.getBoundingClientRect();
+    const sr = slot.getBoundingClientRect();
+    const pad = 4 * s;
+    if (sr.top < g.top + pad) grid.scrollTop -= (g.top + pad - sr.top) / s;
+    else if (sr.bottom > g.bottom - pad) grid.scrollTop += (sr.bottom - g.bottom + pad) / s;
+    const r = slot.getBoundingClientRect();
+    const root = this.root.getBoundingClientRect();
+    const rect: Rect = { x: (r.left - root.left - this.fit.x) / s, y: (r.top - root.top - this.fit.y) / s, w: r.width / s, h: r.height / s };
+    // ขอบหน้าต่างกระเป๋า (เว้นกรอบ 14 หน่วย) ใช้บีบกล่องแนวนอน
+    const bag = this.panels.bag.getBoundingClientRect();
+    const within = { x: (bag.left - root.left - this.fit.x) / s + 14, w: bag.width / s - 28 };
+    const at = placePopup(rect, V88_POPUP, this.viewBounds(), V88_POPUP, within);
+    this.detail = { stackId, at, scrollTop: this.ui.grid.scrollTop };
+    const { pop, arrow } = this.pu;
+    place(pop, at.x, at.y, V88_POPUP.w, V88_POPUP.h);
+    pop.dataset.side = at.side;
+    arrow.className = `v88-arrow ${at.side === "below" ? "up" : "down"}`;
+    arrow.style.left = `${at.arrowX - 8.5}px`;
+    pop.hidden = false;
+    this.renderBag();
+  }
+
+  private closeDetail(): void {
+    if (!this.detail) return;
+    this.detail = undefined;
+    this.pu.pop.hidden = true;
+    if (this.opened) this.renderBag();
+  }
+
+  private renderDetail(): void {
+    const d = this.detail;
+    if (!d) return;
+    const line = this.bag.find((l) => l.stackId === d.stackId);
+    if (!line) return this.closeDetail();
+    const info = itemInfo(line.itemTypeId ?? "", line.name);
+    const pu = this.pu;
+    const key = `${line.stackId}|${line.qty}|${line.locked ? 1 : 0}|${this.lockPending.has(line.stackId) ? 1 : 0}|${this.lockAvailable ? 1 : 0}`;
+    if (pu.pop.dataset.key === key) return;
+    pu.pop.dataset.key = key;
+    pu.pop.dataset.stack = line.stackId;
+    pu.pop.setAttribute("aria-label", info.name);
+    pu.ico.replaceChildren();
+    itemIcon(line.itemTypeId, pu.ico, 44, "v88-pop-item", 48);
+    pu.name.textContent = info.name;
+    pu.sub.textContent = `${TH.v88.categories[info.category] ?? ""} · ${TH.v88.qty(formatCount(line.qty))}`;
+    pu.desc.textContent = TH.v88.describe[info.itemTypeId] ?? TH.v88.describeNone;
+    pu.from.replaceChildren();
+    if (info.sources.length === 0) pu.from.textContent = TH.v88.noSource;
+    for (const src of info.sources) {
+      const where = src.mapIds.map((m) => TH.mapNames[m] ?? m).join(", ");
+      el("div", "v88-pop-where", pu.from).textContent = where ? TH.v88.sourceWhere(src.monsterName, where) : src.monsterName;
+      el("div", "v88-pop-odds", pu.from).textContent = TH.v88.sourceOdds(chanceText(src.chance), rangeText(src.min, src.max));
+    }
+    pu.sell.replaceChildren();
+    if (info.sellPrice !== undefined) {
+      coin(pu.sell, 22);
+      el("span", "", pu.sell).textContent = TH.v88.sellEach(formatCount(info.sellPrice));
+    } else pu.sell.textContent = TH.v88.sellNo;
+    const pending = this.lockPending.has(line.stackId);
+    pu.lockBtn.replaceChildren();
+    img(d2Art("badge-locked"), "d2-lock-ico", pu.lockBtn);
+    el("span", "", pu.lockBtn).textContent = line.locked ? TH.v88.unlock : TH.v88.lock;
+    pu.lockBtn.disabled = !this.lockAvailable || pending;
+    pu.lockBtn.title = this.lockAvailable ? "" : TH.v88.lockTownOnly;
+    pu.lockBtn.dataset.locked = String(line.locked === true);
+    pu.lockNote.textContent = pending ? TH.v88.lockPending : !this.lockAvailable ? TH.v88.lockTownOnly : line.locked ? TH.v88.lockedTag : "";
+  }
+
+  // ---------- คำสั่งของผู้เล่น ----------
+
+  private pressSlot(slot: HTMLElement): void {
+    const id = slot.dataset.stack;
+    if (!id) return this.closeDetail();
+    if (this.lockMode) return this.requestLock(id);
+    if (this.detail?.stackId === id) return this.closeDetail();
+    this.openDetail(id);
+  }
+
+  private toggleLockMode(): void {
+    if (!this.lockAvailable) {
+      this.deps.notice(TH.v88.lockTownOnly, "info");
+      return;
+    }
+    this.lockMode = !this.lockMode;
+    this.closeDetail();
+    this.render();
+  }
+
+  private requestLock(stackId: string): void {
+    const line = this.bag.find((l) => l.stackId === stackId);
+    if (!line || this.lockPending.has(stackId)) return;
+    if (!this.lockAvailable || !this.actions) {
+      this.deps.notice(TH.v88.lockTownOnly, "info");
+      return;
+    }
+    const want = !(line.locked === true);
+    if (this.actions.lock(stackId, want)) this.lockPending.set(stackId, want);
+    this.render();
+  }
+
+  private readonly onKey = (e: KeyboardEvent) => {
+    if (e.key !== "Escape" || !this.opened) return;
+    e.stopPropagation();
+    if (this.detail) return this.closeDetail();
+    if (this.lockMode) {
+      this.lockMode = false;
+      return this.render();
+    }
+    this.close();
+  };
+
+  /** กดที่อื่นนอกกล่องรายละเอียด (รวมแผนที่) = ปิดกล่อง · กดช่องอื่นเปิดกล่องของช่องนั้นแทน */
+  private readonly onDocPointer = (e: PointerEvent) => {
+    if (!this.detail) return;
+    const t = e.target as Element | null;
+    if (t && (this.pu.pop.contains(t) || t.closest?.(".v88-slot[data-stack]"))) return;
+    this.closeDetail();
+  };
+
+  private readonly onResize = () => {
+    this.closeDetail();
+    this.layout();
+  };
+
+  // ---------- วาด ----------
+
+  private render(): void {
+    if (!this.opened) return;
+    this.renderCharacter();
+    this.renderBag();
+  }
+
+  private renderCharacter(): void {
+    const s = this.stats;
+    const cu = this.cu;
+    cu.name.textContent = s?.name ?? "—";
+    cu.cls.textContent = s ? `${TH.v88.className} · ${TH.v88.level(s.level)}` : TH.v88.className;
+    const hp = barFraction(s?.hp ?? 0, s?.maxHp ?? 0);
+    cu.hpFill.style.width = `${hp * 100}%`;
+    cu.hpText.textContent = s ? `${formatCount(Math.max(0, Math.round(s.hp)))} / ${formatCount(s.maxHp)}` : "—";
+    const exp = barFraction(s?.exp ?? 0, s?.expToNext ?? 0);
+    cu.lv.textContent = s ? TH.v88.baseLv(s.level) : "";
+    cu.lvPct.textContent = !s ? "" : s.expToNext > 0 ? `${(Math.floor(exp * 1000) / 10).toFixed(1)}%` : TH.v88.maxLevel;
+    cu.expFill.style.width = `${(s && s.expToNext <= 0 ? 1 : exp) * 100}%`;
+  }
+
+  private renderBag(): void {
+    const ui = this.ui;
+    ui.walletText.textContent = this.wallet === undefined ? "—" : formatCount(this.wallet);
+    const used = v88UsedSlots(this.bag);
+    ui.capacity.textContent = TH.v88.slots(used, formatCount(BAG_CAPACITY));
+    for (const c of V88_CATEGORIES) {
+      const b = ui.cats[c];
+      const on = c === this.category;
+      b.classList.toggle("on", on);
+      b.style.setProperty("--d2-skin", d2BorderImage(on ? "tab-active" : "tab"));
+      b.setAttribute("aria-pressed", String(on));
+    }
+    ui.sort.value = this.sort;
+    const lb = ui.lockBtn;
+    lb.replaceChildren();
+    img(d2Art("badge-locked"), "d2-lock-ico", lb);
+    el("span", "", lb).textContent = this.lockMode ? TH.v88.lockOn : TH.v88.lock;
+    lb.classList.toggle("on", this.lockMode);
+    lb.style.setProperty("--d2-skin", d2BorderImage(this.lockMode ? "tab-active" : "tab"));
+    lb.classList.toggle("off", !this.lockAvailable);
+    lb.title = this.lockAvailable ? "" : TH.v88.lockTownOnly;
+    lb.setAttribute("aria-pressed", String(this.lockMode));
+
+    const shown = v88View(this.bag, this.category, this.query, this.sort);
+    const grid = ui.grid;
+    const count = bagSlotCount(used, BAG_CAPACITY);
+    while (grid.childElementCount < count) this.makeSlot(grid);
+    while (grid.childElementCount > count) grid.lastElementChild?.remove();
+    [...grid.children].forEach((node, i) => this.fillSlot(node as HTMLElement, shown[i]));
+    grid.classList.toggle("lock-mode", this.lockMode);
+    this.renderDetail();
+  }
+
+  private makeSlot(grid: HTMLElement): void {
+    const slot = el("div", "v88-slot", grid);
+    skin(slot, "slot-empty");
+    slot.setAttribute("role", "gridcell");
+    slot.addEventListener("click", () => this.pressSlot(slot));
+    // คลิกขวา = ดูรายละเอียดเหมือนคลิกซ้าย (ไม่เปิดเมนูของเบราว์เซอร์ ไม่ส่งให้เกม)
+    slot.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      this.pressSlot(slot);
+    });
+  }
+
+  private fillSlot(slot: HTMLElement, line: BagLine | undefined): void {
+    const open = line !== undefined && this.detail?.stackId === line.stackId;
+    const pending = line !== undefined && this.lockPending.has(line.stackId);
+    const key = line ? `${line.stackId}|${line.itemTypeId}|${line.qty}|${line.locked ? 1 : 0}|${pending ? 1 : 0}|${open ? 1 : 0}` : "";
+    if (slot.dataset.key === key) return;
+    slot.dataset.key = key;
+    slot.replaceChildren();
+    if (!line) {
+      delete slot.dataset.stack;
+      delete slot.dataset.item;
+      slot.className = "v88-slot d2-skin empty";
+      slot.style.setProperty("--d2-skin", d2BorderImage("slot-empty"));
+      slot.removeAttribute("aria-label");
+      return;
+    }
+    slot.dataset.stack = line.stackId;
+    slot.dataset.item = line.itemTypeId ?? "";
+    slot.className = `v88-slot d2-skin${line.locked ? " locked" : ""}${pending ? " pending" : ""}${open ? " open" : ""}`;
+    slot.style.setProperty("--d2-skin", d2BorderImage(open ? "slot-selected" : "slot-item"));
+    itemIcon(line.itemTypeId, slot, 52, "v88-ico", 64);
+    el("span", "v88-qty", slot).textContent = formatCount(line.qty);
+    if (line.locked) sprite("badge-locked", slot, 49, -4, "d2-badge");
+    slot.setAttribute("aria-label", `${line.name} ${formatCount(line.qty)}${line.locked ? ` ${TH.v88.lockedTag}` : ""}`);
+  }
+
+  // ---------- สำหรับสคริปต์ทดสอบ ----------
+
+  read() {
+    const grid = this.ui.grid;
+    const slots = [...grid.children] as HTMLElement[];
+    const gridBox = boxOf(grid);
+    const filled = slots
+      .map((s, index) => ({ s, index }))
+      .filter(({ s }) => s.dataset.stack)
+      .map(({ s, index }) => {
+        const ico = s.querySelector<HTMLElement>(".v88-ico");
+        const box = boxOf(s);
+        return {
+          index,
+          row: Math.floor(index / V88_GRID.cols),
+          col: index % V88_GRID.cols,
+          stackId: s.dataset.stack!,
+          itemTypeId: s.dataset.item,
+          qty: s.querySelector(".v88-qty")?.textContent ?? "",
+          locked: s.classList.contains("locked"),
+          pending: s.classList.contains("pending"),
+          open: s.classList.contains("open"),
+          icon: ico?.dataset.icon,
+          iconSrc: ico instanceof HTMLImageElement ? ico.currentSrc || ico.src : undefined,
+          iconLoaded: ico instanceof HTMLImageElement ? ico.complete && ico.naturalWidth > 0 : undefined,
+          box,
+          /** ช่องโผล่ในกรอบรายการทั้งช่อง (ไม่ถูกเลื่อนบัง) */
+          visible: !!box && !!gridBox && box.y >= gridBox.y - 1 && box.y + box.h <= gridBox.y + gridBox.h + 1,
+        };
+      });
+    const pu = this.pu;
+    const arrowBox = boxOf(pu.arrow);
+    const d = this.detail;
+    return {
+      open: this.opened,
+      artReady: this.preload.every((i) => i.complete && i.naturalWidth > 0),
+      artMissing: this.preload.filter((i) => i.complete && i.naturalWidth === 0).map((i) => i.src),
+      fit: { ...this.fit },
+      panels: { character: boxOf(this.panels.character), bag: boxOf(this.panels.bag) },
+      hidden: [...V88_HIDDEN],
+      category: this.category,
+      sort: this.sort,
+      query: this.query,
+      lockMode: this.lockMode,
+      lockAvailable: this.lockAvailable,
+      lockButton: { text: this.ui.lockBtn.textContent ?? "", off: this.ui.lockBtn.classList.contains("off"), box: boxOf(this.ui.lockBtn) },
+      wallet: this.ui.walletText.textContent ?? "",
+      capacity: this.ui.capacity.textContent ?? "",
+      categories: V88_CATEGORIES.map((c) => ({ id: c, label: this.ui.cats[c].textContent ?? "", on: this.ui.cats[c].classList.contains("on"), box: boxOf(this.ui.cats[c]) })),
+      search: boxOf(this.ui.search.parentElement),
+      sortBox: boxOf(this.ui.sort.parentElement),
+      grid: { box: gridBox, scrollTop: grid.scrollTop, scrollHeight: grid.scrollHeight, clientHeight: grid.clientHeight, slots: slots.length },
+      slots: filled,
+      popup: {
+        open: !!d && !pu.pop.hidden,
+        stackId: d?.stackId,
+        side: d?.at.side,
+        box: pu.pop.hidden ? null : boxOf(pu.pop),
+        arrow: arrowBox,
+        /** ปลายลูกศร (พิกัดจอ): ขึ้น = ขอบบนของกล่องลูกศร · ลง = ขอบล่าง */
+        tip: arrowBox && d ? { x: arrowBox.x + arrowBox.w / 2, y: d.at.side === "below" ? arrowBox.y : arrowBox.y + arrowBox.h } : null,
+        name: pu.name.textContent ?? "",
+        sub: pu.sub.textContent ?? "",
+        desc: pu.desc.textContent ?? "",
+        from: pu.from.textContent ?? "",
+        sell: pu.sell.textContent ?? "",
+        icon: pu.ico.querySelector<HTMLElement>(".ui-item")?.dataset.icon,
+        lock: { text: pu.lockBtn.textContent ?? "", disabled: pu.lockBtn.disabled, locked: pu.lockBtn.dataset.locked === "true", note: pu.lockNote.textContent ?? "", box: boxOf(pu.lockBtn) },
+        close: boxOf(pu.pop.querySelector(".d2-close")),
+      },
+      character: {
+        name: this.cu.name.textContent ?? "",
+        cls: this.cu.cls.textContent ?? "",
+        hp: this.cu.hpText.textContent ?? "",
+        hpFill: this.cu.hpFill.style.width,
+        lv: this.cu.lv.textContent ?? "",
+        lvPct: this.cu.lvPct.textContent ?? "",
+        expFill: this.cu.expFill.style.width,
+        hero: { box: boxOf(this.cu.hero), loaded: this.cu.hero.complete && this.cu.hero.naturalWidth > 0 },
+        equip: this.cu.equip.map((e) => ({ id: e.dataset.slot, empty: e.childElementCount === 0, box: boxOf(e) })),
+      },
+    };
+  }
+}
+
+function ensureStyle(): void {
+  if (document.getElementById(STYLE_ID)) return;
+  const style = document.createElement("style");
+  style.id = STYLE_ID;
+  const font = `${T.font},Tahoma,sans-serif`;
+  style.textContent = `
+.v88-capacity{font:${T.emphasis} ${T.qty}px/30px ${font};color:${C.sub};text-align:right}
+.v88-coins span{font-variant-numeric:tabular-nums}
+.v88-cat{justify-content:flex-start;padding:0 12px;gap:10px;font-size:17px}
+.v88-cat.on{color:${C.text}}
+.v88-cat-img{width:30px;height:30px;flex:none;pointer-events:none}
+.v88-slots{display:grid;grid-template-columns:repeat(${V88_GRID.cols},${V88_GRID.slot}px);grid-auto-rows:${V88_GRID.slot}px;gap:${V88_GRID.gap}px;padding:4px;align-content:start;scrollbar-gutter:stable;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:${C.thin} transparent;overscroll-behavior:contain}
+.v88-slot{position:relative;width:${V88_GRID.slot}px;height:${V88_GRID.slot}px;display:grid;place-items:center;cursor:pointer}
+.v88-slot.empty{cursor:default}
+.v88-slot.locked .v88-ico{filter:saturate(.55) brightness(.9)}
+.v88-slot.pending{opacity:.65}
+.v88-slots.lock-mode .v88-slot[data-stack]{cursor:pointer;outline:2px dashed ${C.thin};outline-offset:-6px}
+.v88-qty{position:absolute;right:7px;bottom:3px;font:${T.emphasis} ${T.qty}px/1 ${font};color:${C.ink};text-shadow:0 0 3px ${C.card},0 0 3px ${C.card},0 0 2px ${C.card};pointer-events:none}
+.v88-pop{position:absolute;pointer-events:auto;isolation:isolate;filter:drop-shadow(0 6px 10px #1e120a80);z-index:2}
+.v88-pop::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border:1px solid transparent;border-image:var(--v88-board)}
+.v88-arrow{position:absolute;width:17px;height:17px;box-sizing:border-box;transform:rotate(45deg);z-index:-2;border:2px solid ${C.line};pointer-events:none}
+.v88-arrow.up{top:-8.5px;background:${C.top}}
+.v88-arrow.down{bottom:-8.5px;background:${C.paper}}
+.v88-pop-ico{display:grid;place-items:center}
+.v88-pop-name{font:${T.emphasis} 20px/28px ${font};color:${C.text};white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v88-pop-sub{font:${T.regular} 15px/22px ${font};color:#e9dcae;white-space:nowrap}
+.v88-pop-desc{margin:0;font:${T.regular} 15px/21px ${font};color:${C.ink}}
+.v88-pop-label{font:${T.emphasis} 15px/22px ${font};color:${C.sub};white-space:nowrap}
+.v88-pop-value{font:${T.regular} 15px/22px ${font};color:${C.ink}}
+.v88-pop-odds{color:${C.sub};font-size:14px}
+.v88-pop-sell{display:flex;align-items:center;gap:6px}
+.v88-pop-lock{font-size:15px}
+.v88-pop-note{font:${T.regular} 13.5px/34px ${font};color:${C.sub};text-align:right;white-space:nowrap}
+.v88-section{font:${T.emphasis} ${T.section}px/32px ${font};color:${C.ink}}
+.v88-hero-panel{border-radius:12px;border:2px solid ${C.line};background:radial-gradient(ellipse at 50% 58%,${C.grass2} 0%,${C.grass} 78%);overflow:hidden}
+.v88-hero-name{font:${T.emphasis} 26px/34px ${font};color:${C.text};text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 0 #0b241c88}
+.v88-hero-cls{font:${T.emphasis} 17px/24px ${font};color:#f2c66d;text-align:center;white-space:nowrap}
+.v88-hero{object-fit:contain;pointer-events:none}
+.v88-hero-shadow{border-radius:50%;background:radial-gradient(closest-side,#0b241c99,#0b241c00)}
+.v88-equip{display:grid;place-items:center}
+.v88-equip-label{font:${T.emphasis} 15px/20px ${font};color:#fff8e6;text-align:center;white-space:nowrap;text-shadow:0 1px 2px #0b241c,0 0 3px #0b241c}
+.v88-stat-label{font:${T.emphasis} 18px/26px ${font};color:${C.ink}}
+.v88-bar{border-radius:13px;background:#3b2a1c;overflow:hidden;box-shadow:inset 0 0 0 2px #2a1d12}
+.v88-bar-fill{position:absolute;left:0;top:0;bottom:0;border-radius:13px;background:linear-gradient(#f0796b,#c63c37)}
+.v88-bar-text{position:absolute;inset:0;font:${T.emphasis} 16px/26px ${font};color:#fff;text-align:center;text-shadow:0 1px 1px #5a1a14}
+.v88-lv{font:${T.emphasis} 16px/24px ${font};color:${C.ink}}
+.v88-lv-pct{font:${T.emphasis} 16px/24px ${font};color:${C.sub};text-align:right}
+.v88-exp{border-radius:5px;background:#e3d2ac;overflow:hidden}
+.v88-exp-fill{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:#c98636}
+.v88-tip{display:flex;align-items:center;gap:8px;font:${T.regular} 14px/24px ${font};color:${C.sub}}
+`;
+  document.head.appendChild(style);
+}

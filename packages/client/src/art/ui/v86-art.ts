@@ -120,6 +120,9 @@ function insetImage(url: string, src: readonly number[], dst: readonly number[])
 }
 
 export const D2_BOARD_IMAGE = (): string => insetImage(`${QUEST_ART}quest-board.png`, D2_BOARD.sourceInsets, D2_BOARD.targetInsets);
+/** (รอบ 12) กระดานเดียวกันแต่ขอบเล็กลงตามสัดส่วน · ใช้กับกล่องรายละเอียดไอเทมของกระเป๋า V88 */
+export const d2BoardImageScaled = (scale: number): string =>
+  insetImage(`${QUEST_ART}quest-board.png`, D2_BOARD.sourceInsets, D2_BOARD.targetInsets.map((v) => Math.round(v * scale * 10) / 10));
 export const D2_CONFIRM_IMAGE = (file = "next.png"): string => insetImage(`${QUEST_ART}${file}`, D2_CONFIRM.sourceInsets, D2_CONFIRM.targetInsets);
 export const D2_CREST = `${QUEST_ART}guild-crest.png`;
 export const D2_CLOSE = `${QUEST_ART}close.png`;

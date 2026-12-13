@@ -30,7 +30,7 @@ test("V93 files in the game are byte-exact copies of the approved manifest (sha2
     const sha = (p: string) => createHash("sha256").update(readFileSync(art(p))).digest("hex");
     assert.equal(sha(a.world), entry.sha256);
     for (const [file, size] of [[a.ui48, 48], [a.ui64, 64]] as const) {
-      const v = entry.variants?.find((x) => x.file === file);
+      const v: { uiSize: number[]; sha256: string; status: string } | undefined = entry.variants?.find((x) => x.file === file);
       assert.ok(v, file);
       assert.deepEqual(v.uiSize, [size, size]);
       assert.equal(v.status, "approved");
