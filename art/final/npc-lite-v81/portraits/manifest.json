@@ -1,0 +1,291 @@
+{
+  "id": "npc-lite-v81-portraits",
+  "status": "proposal",
+  "source": "Full V71 idle sheets, frame 0, drawn unflipped with the approved V72 paintPortrait.",
+  "rights": "Original project artwork for Blackwell-cc/MMORPG. See coord/visual-handoff-v71.md and coord/visual-handoff-v72.md.",
+  "sourceCommit": "1c06a2c7d563b9b04a2bcf42c50e1e34683394f6",
+  "renderer": "art/final/npc-portraits-v72/paint-portrait.mjs",
+  "rendererSha256": "2e3f790829cd80afa77c1dec815acc40c92cc70820a5dd73e98d9f7e6d095c41",
+  "sourceFrame": 0,
+  "sourceInsets": [
+    10,
+    20,
+    10,
+    0
+  ],
+  "selection": "Use the speaking actor's sprite id and flip exactly once. Never key portraits by the translated job title.",
+  "units": "Screen UI at 100%; independent of world zoom.",
+  "encoding": {
+    "format": "webp",
+    "alphaQuality": 100,
+    "smartSubsample": true,
+    "effort": 5
+  },
+  "cast": {
+    "guild-clerk": {
+      "id": "guild-clerk",
+      "label": "เจ้าหน้าที่กิลด์",
+      "file": "guild-clerk.webp",
+      "cell": [
+        254,
+        292
+      ],
+      "anchor": [
+        127,
+        292
+      ],
+      "worldWidth": 127,
+      "worldHeight": 146,
+      "layout": "row",
+      "frames": 1,
+      "columns": 1,
+      "frameMs": [
+        0
+      ],
+      "durationS": 0,
+      "keys": {
+        "rest": 0
+      },
+      "faces": "right",
+      "status": "proposal",
+      "source": "Full V71 idle sheets, frame 0, drawn unflipped with the approved V72 paintPortrait. art/final/npc-motion-v71/guild-clerk-idle.png",
+      "sourceSha256": "0101c2f5c8927cf7158ebf71d3cd99d62ca362ff194471983b5c7eedb88ce72f",
+      "rights": "Original project artwork for Blackwell-cc/MMORPG. See coord/visual-handoff-v71.md and coord/visual-handoff-v72.md.",
+      "quality": 98,
+      "bytes": 44990,
+      "sha256": "2fdaabbe7471938c8d9073c0f0d7dc318d33cd974c3d6f825b15ee6f1de457fe"
+    },
+    "smith": {
+      "id": "smith",
+      "label": "ช่างตีเหล็ก",
+      "file": "smith.webp",
+      "cell": [
+        254,
+        292
+      ],
+      "anchor": [
+        127,
+        292
+      ],
+      "worldWidth": 127,
+      "worldHeight": 146,
+      "layout": "row",
+      "frames": 1,
+      "columns": 1,
+      "frameMs": [
+        0
+      ],
+      "durationS": 0,
+      "keys": {
+        "rest": 0
+      },
+      "faces": "right",
+      "status": "proposal",
+      "source": "Full V71 idle sheets, frame 0, drawn unflipped with the approved V72 paintPortrait. art/final/npc-motion-v71/smith-idle.png",
+      "sourceSha256": "dadc1de2ef8718c5eb248be07c3dcb4897280abe192c9e9eccc3c16db08a4ed2",
+      "rights": "Original project artwork for Blackwell-cc/MMORPG. See coord/visual-handoff-v71.md and coord/visual-handoff-v72.md.",
+      "quality": 98,
+      "bytes": 43600,
+      "sha256": "2dce0b369ef6b5bc443d5cead2d4fbb5687b3ca049e41cc4a2308dd90528d206"
+    },
+    "potion-seller": {
+      "id": "potion-seller",
+      "label": "แม่ค้าน้ำยา",
+      "file": "potion-seller.webp",
+      "cell": [
+        254,
+        292
+      ],
+      "anchor": [
+        127,
+        292
+      ],
+      "worldWidth": 127,
+      "worldHeight": 146,
+      "layout": "row",
+      "frames": 1,
+      "columns": 1,
+      "frameMs": [
+        0
+      ],
+      "durationS": 0,
+      "keys": {
+        "rest": 0
+      },
+      "faces": "left",
+      "status": "proposal",
+      "source": "Full V71 idle sheets, frame 0, drawn unflipped with the approved V72 paintPortrait. art/final/npc-motion-v71/potion-seller-idle.png",
+      "sourceSha256": "bc5be3cd65182c87d33b51d7a7a90e0fc4b3bf0bd6dc2bfff0815818c846e6cb",
+      "rights": "Original project artwork for Blackwell-cc/MMORPG. See coord/visual-handoff-v71.md and coord/visual-handoff-v72.md.",
+      "quality": 98,
+      "bytes": 46522,
+      "sha256": "6ff75ce4e924b6bbec3ca8b40905c50bfc054deb5b942fdcfca525ee52c5b0a5"
+    },
+    "gate-guard": {
+      "id": "gate-guard",
+      "label": "ยามประตู",
+      "file": "gate-guard.webp",
+      "cell": [
+        254,
+        292
+      ],
+      "anchor": [
+        127,
+        292
+      ],
+      "worldWidth": 127,
+      "worldHeight": 146,
+      "layout": "row",
+      "frames": 1,
+      "columns": 1,
+      "frameMs": [
+        0
+      ],
+      "durationS": 0,
+      "keys": {
+        "rest": 0
+      },
+      "faces": "right",
+      "status": "proposal",
+      "source": "Full V71 idle sheets, frame 0, drawn unflipped with the approved V72 paintPortrait. art/final/npc-motion-v71/gate-guard-idle.png",
+      "sourceSha256": "254cb209298d133aa558a139f681c7495dd10bef34db72ae4a5873d09c898f5b",
+      "rights": "Original project artwork for Blackwell-cc/MMORPG. See coord/visual-handoff-v71.md and coord/visual-handoff-v72.md.",
+      "quality": 98,
+      "bytes": 42840,
+      "sha256": "a2613a8dba4f0fdeaecbd5acfbb5bd6eeaa58fc918a1c803dfd7ffda6706736b"
+    },
+    "healer": {
+      "id": "healer",
+      "label": "ผู้รักษา",
+      "file": "healer.webp",
+      "cell": [
+        254,
+        292
+      ],
+      "anchor": [
+        127,
+        292
+      ],
+      "worldWidth": 127,
+      "worldHeight": 146,
+      "layout": "row",
+      "frames": 1,
+      "columns": 1,
+      "frameMs": [
+        0
+      ],
+      "durationS": 0,
+      "keys": {
+        "rest": 0
+      },
+      "faces": "right",
+      "status": "proposal",
+      "source": "Full V71 idle sheets, frame 0, drawn unflipped with the approved V72 paintPortrait. art/final/npc-motion-v71/healer-idle.png",
+      "sourceSha256": "5d06a2a18efac817c34dfb7f09cb409023a76ba9ad49aa2cfd5a09c6c9d41aca",
+      "rights": "Original project artwork for Blackwell-cc/MMORPG. See coord/visual-handoff-v71.md and coord/visual-handoff-v72.md.",
+      "quality": 98,
+      "bytes": 47614,
+      "sha256": "4a0eb8fa9c705410f26892e18220abc2808ea29e581191d35ecd45c609d19cf3"
+    },
+    "merchant": {
+      "id": "merchant",
+      "label": "พ่อค้า",
+      "file": "merchant.webp",
+      "cell": [
+        254,
+        292
+      ],
+      "anchor": [
+        127,
+        292
+      ],
+      "worldWidth": 127,
+      "worldHeight": 146,
+      "layout": "row",
+      "frames": 1,
+      "columns": 1,
+      "frameMs": [
+        0
+      ],
+      "durationS": 0,
+      "keys": {
+        "rest": 0
+      },
+      "faces": "right",
+      "status": "proposal",
+      "source": "Full V71 idle sheets, frame 0, drawn unflipped with the approved V72 paintPortrait. art/final/npc-motion-v71/merchant-idle.png",
+      "sourceSha256": "680729543b8e867260139241b26426a92d86a27b6f990182a51ed25bd41d53ab",
+      "rights": "Original project artwork for Blackwell-cc/MMORPG. See coord/visual-handoff-v71.md and coord/visual-handoff-v72.md.",
+      "quality": 98,
+      "bytes": 45728,
+      "sha256": "c6797ce72dc64b8cced669d79d2d15fbd6b164d93bfdc6be0178ad01efd0d40e"
+    },
+    "traveler": {
+      "id": "traveler",
+      "label": "นักเดินทาง",
+      "file": "traveler.webp",
+      "cell": [
+        254,
+        292
+      ],
+      "anchor": [
+        127,
+        292
+      ],
+      "worldWidth": 127,
+      "worldHeight": 146,
+      "layout": "row",
+      "frames": 1,
+      "columns": 1,
+      "frameMs": [
+        0
+      ],
+      "durationS": 0,
+      "keys": {
+        "rest": 0
+      },
+      "faces": "right",
+      "status": "proposal",
+      "source": "Full V71 idle sheets, frame 0, drawn unflipped with the approved V72 paintPortrait. art/final/npc-motion-v71/traveler-idle.png",
+      "sourceSha256": "1822582dcab6c4d594140b6341c36398172c974613f88f01545fab5384858d1f",
+      "rights": "Original project artwork for Blackwell-cc/MMORPG. See coord/visual-handoff-v71.md and coord/visual-handoff-v72.md.",
+      "quality": 98,
+      "bytes": 43758,
+      "sha256": "b42613fcab1b81216e39213d71695157dc240b4d5605d624e49e3419597b637a"
+    },
+    "hunter": {
+      "id": "hunter",
+      "label": "นักล่า",
+      "file": "hunter.webp",
+      "cell": [
+        254,
+        292
+      ],
+      "anchor": [
+        127,
+        292
+      ],
+      "worldWidth": 127,
+      "worldHeight": 146,
+      "layout": "row",
+      "frames": 1,
+      "columns": 1,
+      "frameMs": [
+        0
+      ],
+      "durationS": 0,
+      "keys": {
+        "rest": 0
+      },
+      "faces": "right",
+      "status": "proposal",
+      "source": "Full V71 idle sheets, frame 0, drawn unflipped with the approved V72 paintPortrait. art/final/npc-motion-v71/hunter-idle.png",
+      "sourceSha256": "e3166c8b3934a8a0740bf95d819948f7831b6c4f125d72732046eeefb670fd06",
+      "rights": "Original project artwork for Blackwell-cc/MMORPG. See coord/visual-handoff-v71.md and coord/visual-handoff-v72.md.",
+      "quality": 98,
+      "bytes": 47772,
+      "sha256": "16b5398af0ba3809fbaf620d4af11dc10c0489299990a7660aa86491f4ccf83b"
+    }
+  },
+  "totalBytes": 362824
+}

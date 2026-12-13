@@ -1,0 +1,13 @@
+{
+  "actors": 8,
+  "framesPerActor": 24,
+  "orientations": 2,
+  "originalBytes": 28977368,
+  "idleBytes": 3157134,
+  "portraitBytes": 362824,
+  "combinedBytes": 3519958,
+  "reductionPercent": 87.85,
+  "maxMeanAbsolutePremultipliedRGBErrorOnVisiblePixels": 8.568,
+  "matchedGameSources": 8,
+  "errors": []
+}

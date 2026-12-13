@@ -1,0 +1,70 @@
+{
+  "id": "warrior-stride-v75",
+  "status": "proposal",
+  "source": "Blackwell-cc/MMORPG Warrior V8. All eight original keys, authored breakdown poses with intact V8 boot art and hand-keyed leg joints.",
+  "rights": "Original work for Blackwell-cc/MMORPG. Retain source V8 terms.",
+  "file": "run.png",
+  "alternative": "run.webp",
+  "cell": [
+    424,
+    512
+  ],
+  "columns": 4,
+  "rows": 6,
+  "frames": 24,
+  "layout": "row-major",
+  "anchor": [
+    212,
+    460
+  ],
+  "faces": "right",
+  "flip": "mirror around anchor when facing left",
+  "worldHeight": 143.58528,
+  "loop": true,
+  "referenceSpeed": 220,
+  "cycleDistance": 148,
+  "cycleWorld": 182.04,
+  "durationS": 0.8274545454545454,
+  "frameMs": [
+    34,
+    35,
+    34,
+    35,
+    34,
+    35,
+    34,
+    35,
+    34,
+    35,
+    34,
+    35,
+    34,
+    35,
+    34,
+    35,
+    34,
+    35,
+    34,
+    35,
+    34,
+    35,
+    34,
+    34
+  ],
+  "keys": {
+    "v8": [
+      0,
+      2,
+      6,
+      9,
+      12,
+      13,
+      18,
+      21
+    ],
+    "nearLoad": 0,
+    "nearPush": 6,
+    "farLoad": 12,
+    "farPush": 18
+  }
+}

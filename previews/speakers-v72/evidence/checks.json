@@ -1,0 +1,366 @@
+{
+  "speakers": 9,
+  "illustrations": 8,
+  "checks": [
+    {
+      "width": 1920,
+      "height": 1080,
+      "label": "เจ้าหน้าที่กิลด์",
+      "id": "guild-clerk",
+      "flip": true,
+      "scroll": 0
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "label": "ช่างตีเหล็ก",
+      "id": "smith",
+      "flip": false,
+      "scroll": 0
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "label": "เจ้าของโรงเตี๊ยม",
+      "id": "healer",
+      "flip": false,
+      "scroll": 0
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "label": "พ่อค้าตลาด",
+      "id": "merchant",
+      "flip": false,
+      "scroll": 0
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "label": "แม่ค้าน้ำยา",
+      "id": "potion-seller",
+      "flip": true,
+      "scroll": 0
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "label": "ครูฝึก",
+      "id": "hunter",
+      "flip": false,
+      "scroll": 0
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "label": "เจ้าหน้าที่คลัง",
+      "id": "merchant",
+      "flip": false,
+      "scroll": 0
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "label": "ผู้ดูแลสวน",
+      "id": "healer",
+      "flip": true,
+      "scroll": 0
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "label": "คนดูแลคอกม้า",
+      "id": "traveler",
+      "flip": false,
+      "scroll": 0
+    },
+    {
+      "width": 1366,
+      "height": 768,
+      "label": "เจ้าหน้าที่กิลด์",
+      "id": "guild-clerk",
+      "flip": true,
+      "scroll": 0
+    },
+    {
+      "width": 1366,
+      "height": 768,
+      "label": "ช่างตีเหล็ก",
+      "id": "smith",
+      "flip": false,
+      "scroll": 0
+    },
+    {
+      "width": 1366,
+      "height": 768,
+      "label": "เจ้าของโรงเตี๊ยม",
+      "id": "healer",
+      "flip": false,
+      "scroll": 0
+    },
+    {
+      "width": 1366,
+      "height": 768,
+      "label": "พ่อค้าตลาด",
+      "id": "merchant",
+      "flip": false,
+      "scroll": 0
+    },
+    {
+      "width": 1366,
+      "height": 768,
+      "label": "แม่ค้าน้ำยา",
+      "id": "potion-seller",
+      "flip": true,
+      "scroll": 0
+    },
+    {
+      "width": 1366,
+      "height": 768,
+      "label": "ครูฝึก",
+      "id": "hunter",
+      "flip": false,
+      "scroll": 0
+    },
+    {
+      "width": 1366,
+      "height": 768,
+      "label": "เจ้าหน้าที่คลัง",
+      "id": "merchant",
+      "flip": false,
+      "scroll": 0
+    },
+    {
+      "width": 1366,
+      "height": 768,
+      "label": "ผู้ดูแลสวน",
+      "id": "healer",
+      "flip": true,
+      "scroll": 0
+    },
+    {
+      "width": 1366,
+      "height": 768,
+      "label": "คนดูแลคอกม้า",
+      "id": "traveler",
+      "flip": false,
+      "scroll": 0
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "label": "เจ้าหน้าที่กิลด์",
+      "id": "guild-clerk",
+      "flip": true,
+      "scroll": 0
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "label": "ช่างตีเหล็ก",
+      "id": "smith",
+      "flip": false,
+      "scroll": 0
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "label": "เจ้าของโรงเตี๊ยม",
+      "id": "healer",
+      "flip": false,
+      "scroll": 0
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "label": "พ่อค้าตลาด",
+      "id": "merchant",
+      "flip": false,
+      "scroll": 0
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "label": "แม่ค้าน้ำยา",
+      "id": "potion-seller",
+      "flip": true,
+      "scroll": 0
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "label": "ครูฝึก",
+      "id": "hunter",
+      "flip": false,
+      "scroll": 0
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "label": "เจ้าหน้าที่คลัง",
+      "id": "merchant",
+      "flip": false,
+      "scroll": 0
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "label": "ผู้ดูแลสวน",
+      "id": "healer",
+      "flip": true,
+      "scroll": 0
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "label": "คนดูแลคอกม้า",
+      "id": "traveler",
+      "flip": false,
+      "scroll": 0
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "label": "เจ้าหน้าที่กิลด์",
+      "id": "guild-clerk",
+      "flip": true,
+      "scroll": 0
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "label": "ช่างตีเหล็ก",
+      "id": "smith",
+      "flip": false,
+      "scroll": 0
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "label": "เจ้าของโรงเตี๊ยม",
+      "id": "healer",
+      "flip": false,
+      "scroll": 0
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "label": "พ่อค้าตลาด",
+      "id": "merchant",
+      "flip": false,
+      "scroll": 0
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "label": "แม่ค้าน้ำยา",
+      "id": "potion-seller",
+      "flip": true,
+      "scroll": 0
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "label": "ครูฝึก",
+      "id": "hunter",
+      "flip": false,
+      "scroll": 0
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "label": "เจ้าหน้าที่คลัง",
+      "id": "merchant",
+      "flip": false,
+      "scroll": 0
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "label": "ผู้ดูแลสวน",
+      "id": "healer",
+      "flip": true,
+      "scroll": 0
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "label": "คนดูแลคอกม้า",
+      "id": "traveler",
+      "flip": false,
+      "scroll": 0
+    },
+    {
+      "width": 320,
+      "height": 700,
+      "label": "เจ้าหน้าที่กิลด์",
+      "id": "guild-clerk",
+      "flip": true,
+      "scroll": 0
+    },
+    {
+      "width": 320,
+      "height": 700,
+      "label": "ช่างตีเหล็ก",
+      "id": "smith",
+      "flip": false,
+      "scroll": 0
+    },
+    {
+      "width": 320,
+      "height": 700,
+      "label": "เจ้าของโรงเตี๊ยม",
+      "id": "healer",
+      "flip": false,
+      "scroll": 0
+    },
+    {
+      "width": 320,
+      "height": 700,
+      "label": "พ่อค้าตลาด",
+      "id": "merchant",
+      "flip": false,
+      "scroll": 0
+    },
+    {
+      "width": 320,
+      "height": 700,
+      "label": "แม่ค้าน้ำยา",
+      "id": "potion-seller",
+      "flip": true,
+      "scroll": 0
+    },
+    {
+      "width": 320,
+      "height": 700,
+      "label": "ครูฝึก",
+      "id": "hunter",
+      "flip": false,
+      "scroll": 0
+    },
+    {
+      "width": 320,
+      "height": 700,
+      "label": "เจ้าหน้าที่คลัง",
+      "id": "merchant",
+      "flip": false,
+      "scroll": 0
+    },
+    {
+      "width": 320,
+      "height": 700,
+      "label": "ผู้ดูแลสวน",
+      "id": "healer",
+      "flip": true,
+      "scroll": 0
+    },
+    {
+      "width": 320,
+      "height": 700,
+      "label": "คนดูแลคอกม้า",
+      "id": "traveler",
+      "flip": false,
+      "scroll": 0
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+[
+  {
+    "width": 1366,
+    "height": 768,
+    "samples": 755,
+    "firstPaintStartMs": 1.6,
+    "maxMs": 8.3,
+    "medianMs": 4.2,
+    "p95Ms": 4.3,
+    "cpuMedianMs": 0.8,
+    "cpuP95Ms": 1.2,
+    "over25": 0,
+    "fallback": 0,
+    "end": "3931,1926"
+  },
+  {
+    "width": 1920,
+    "height": 1080,
+    "samples": 756,
+    "firstPaintStartMs": 1.5,
+    "maxMs": 12.5,
+    "medianMs": 4.2,
+    "p95Ms": 4.3,
+    "cpuMedianMs": 1.1,
+    "cpuP95Ms": 1.5,
+    "over25": 0,
+    "fallback": 0,
+    "end": "3931,1928"
+  }
+]

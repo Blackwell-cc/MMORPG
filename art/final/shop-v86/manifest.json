@@ -1,0 +1,1045 @@
+{
+  "id": "shop-v86-d2",
+  "status": "approved",
+  "approval": "Owner chose the D2 visual design, 2026-12-13. This covers layout and appearance only. Item availability, prices, capacity and gameplay are outside the approval.",
+  "rights": "Original Blackwell-cc/MMORPG UI composed from project art. Source credits in coord/visual-handoff-v86.md.",
+  "canvas": [
+    1440,
+    810
+  ],
+  "referenceSize": [
+    1920,
+    1080
+  ],
+  "scale": 2,
+  "units": "Screens are 4/3 of the layout coordinates. PNGs are 2x. cell, anchor, region and slice are source pixels. worldWidth/Height are logical UI units. Slice insets include transparent margins. Draw the full PNG with its anchor at the top left of the logical box.",
+  "panels": {
+    "bag": [
+      19,
+      57,
+      405,
+      692
+    ],
+    "shop": [
+      447,
+      19,
+      975,
+      772
+    ],
+    "bagSlots": [
+      47,
+      270,
+      349,
+      289.6666666666667
+    ],
+    "tabs": [
+      481,
+      177,
+      525,
+      46
+    ],
+    "catalog": [
+      481,
+      348,
+      525,
+      315
+    ],
+    "basket": [
+      1047,
+      177,
+      342,
+      331
+    ],
+    "totals": [
+      1047,
+      525,
+      342,
+      130
+    ],
+    "confirm": [
+      1047,
+      698,
+      228,
+      47
+    ]
+  },
+  "colors": {
+    "ink": "#3f2a19",
+    "grass": "#174232",
+    "grass2": "#2d6649",
+    "top": "#255548",
+    "bottom": "#123c34",
+    "line": "#c8a261",
+    "brown": "#60411f",
+    "thin": "#ae813f",
+    "sub": "#785638",
+    "paper": "#fff0cb",
+    "card": "#fffae8",
+    "glow": "#e8f0cc",
+    "mute": "#eee0bf",
+    "text": "#ffefbe",
+    "focus": "#215638"
+  },
+  "type": {
+    "font": "Prompt",
+    "regular": 500,
+    "emphasis": 600,
+    "title": 26,
+    "section": 20,
+    "tab": 18,
+    "item": 15,
+    "qty": 16,
+    "step": 13.5,
+    "primary": 19
+  },
+  "assets": {
+    "board": "../quest-ui-v71/quest-board.png",
+    "crest": "../quest-ui-v71/guild-crest.png",
+    "close": "../quest-ui-v71/close.png",
+    "confirm": "../quest-ui-v71/next.png",
+    "merchant": "../npc-lite-v81/portraits/merchant.webp",
+    "icons": "../../../previews/field-hud/icons.png",
+    "jelly": "../shop-v83/slime-jelly.png",
+    "coin": "../coin-v63/coin.png"
+  },
+  "board": {
+    "sourceInsets": [
+      96,
+      120,
+      96,
+      116
+    ],
+    "targetInsets": [
+      51,
+      88,
+      51,
+      36
+    ]
+  },
+  "confirm": {
+    "sourceInsets": [
+      30,
+      23,
+      30,
+      30
+    ],
+    "targetInsets": [
+      19,
+      13,
+      19,
+      17
+    ]
+  },
+  "sprites": {
+    "tab": {
+      "file": "tab.png",
+      "cell": [
+        354,
+        108
+      ],
+      "frames": 1,
+      "anchor": [
+        8,
+        8
+      ],
+      "worldWidth": 169,
+      "worldHeight": 46,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "D2 original UI",
+      "rights": "See parent rights. D2 UI use only.",
+      "slice": [
+        30,
+        30,
+        30,
+        30
+      ]
+    },
+    "tab-active": {
+      "file": "tab-active.png",
+      "cell": [
+        354,
+        108
+      ],
+      "frames": 1,
+      "anchor": [
+        8,
+        8
+      ],
+      "worldWidth": 169,
+      "worldHeight": 46,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "D2 original UI",
+      "rights": "See parent rights. D2 UI use only.",
+      "slice": [
+        30,
+        30,
+        30,
+        30
+      ]
+    },
+    "quantity-button": {
+      "file": "quantity-button.png",
+      "cell": [
+        120,
+        70
+      ],
+      "frames": 1,
+      "anchor": [
+        8,
+        8
+      ],
+      "worldWidth": 52,
+      "worldHeight": 27,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "D2 original UI",
+      "rights": "See parent rights. D2 UI use only.",
+      "slice": [
+        28,
+        28,
+        28,
+        28
+      ]
+    },
+    "quantity-field": {
+      "file": "quantity-field.png",
+      "cell": [
+        96,
+        72
+      ],
+      "frames": 1,
+      "anchor": [
+        8,
+        8
+      ],
+      "worldWidth": 40,
+      "worldHeight": 28,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "D2 original UI",
+      "rights": "See parent rights. D2 UI use only.",
+      "slice": [
+        26,
+        26,
+        26,
+        26
+      ]
+    },
+    "search": {
+      "file": "search.png",
+      "cell": [
+        702,
+        102
+      ],
+      "frames": 1,
+      "anchor": [
+        8,
+        8
+      ],
+      "worldWidth": 343,
+      "worldHeight": 43,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "D2 original UI",
+      "rights": "See parent rights. D2 UI use only.",
+      "slice": [
+        86,
+        28,
+        28,
+        28
+      ]
+    },
+    "sort": {
+      "file": "sort.png",
+      "cell": [
+        356,
+        100
+      ],
+      "frames": 1,
+      "anchor": [
+        8,
+        8
+      ],
+      "worldWidth": 170,
+      "worldHeight": 42,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "D2 original UI",
+      "rights": "See parent rights. D2 UI use only.",
+      "slice": [
+        28,
+        28,
+        94,
+        28
+      ]
+    },
+    "slot-empty": {
+      "file": "slot-empty.png",
+      "cell": [
+        120,
+        120
+      ],
+      "frames": 1,
+      "anchor": [
+        8,
+        8
+      ],
+      "worldWidth": 52,
+      "worldHeight": 52,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "D2 original UI",
+      "rights": "See parent rights. D2 UI use only.",
+      "slice": [
+        28,
+        28,
+        28,
+        28
+      ]
+    },
+    "slot-item": {
+      "file": "slot-item.png",
+      "cell": [
+        120,
+        120
+      ],
+      "frames": 1,
+      "anchor": [
+        8,
+        8
+      ],
+      "worldWidth": 52,
+      "worldHeight": 52,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "D2 original UI",
+      "rights": "See parent rights. D2 UI use only.",
+      "slice": [
+        28,
+        28,
+        28,
+        28
+      ]
+    },
+    "slot-selected": {
+      "file": "slot-selected.png",
+      "cell": [
+        120,
+        120
+      ],
+      "frames": 1,
+      "anchor": [
+        8,
+        8
+      ],
+      "worldWidth": 52,
+      "worldHeight": 52,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "D2 original UI",
+      "rights": "See parent rights. D2 UI use only.",
+      "slice": [
+        28,
+        28,
+        28,
+        28
+      ]
+    },
+    "card-item": {
+      "file": "card-item.png",
+      "cell": [
+        266,
+        214
+      ],
+      "frames": 1,
+      "anchor": [
+        8,
+        8
+      ],
+      "worldWidth": 125,
+      "worldHeight": 99,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "D2 original UI",
+      "rights": "See parent rights. D2 UI use only.",
+      "slice": [
+        30,
+        30,
+        30,
+        30
+      ]
+    },
+    "card-selected": {
+      "file": "card-selected.png",
+      "cell": [
+        266,
+        214
+      ],
+      "frames": 1,
+      "anchor": [
+        8,
+        8
+      ],
+      "worldWidth": 125,
+      "worldHeight": 99,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "D2 original UI",
+      "rights": "See parent rights. D2 UI use only.",
+      "slice": [
+        30,
+        30,
+        30,
+        30
+      ]
+    },
+    "card-full": {
+      "file": "card-full.png",
+      "cell": [
+        266,
+        214
+      ],
+      "frames": 1,
+      "anchor": [
+        8,
+        8
+      ],
+      "worldWidth": 125,
+      "worldHeight": 99,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "D2 original UI",
+      "rights": "See parent rights. D2 UI use only.",
+      "slice": [
+        30,
+        30,
+        30,
+        30
+      ]
+    },
+    "card-locked": {
+      "file": "card-locked.png",
+      "cell": [
+        266,
+        214
+      ],
+      "frames": 1,
+      "anchor": [
+        8,
+        8
+      ],
+      "worldWidth": 125,
+      "worldHeight": 99,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "D2 original UI",
+      "rights": "See parent rights. D2 UI use only.",
+      "slice": [
+        30,
+        30,
+        30,
+        30
+      ]
+    },
+    "badge-locked": {
+      "file": "badge-locked.png",
+      "cell": [
+        60,
+        60
+      ],
+      "frames": 1,
+      "anchor": [
+        8,
+        8
+      ],
+      "worldWidth": 22,
+      "worldHeight": 22,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "D2 and map-ui-v71/lock.png",
+      "rights": "See parent rights. D2 UI use only."
+    },
+    "badge-checked": {
+      "file": "badge-checked.png",
+      "cell": [
+        60,
+        60
+      ],
+      "frames": 1,
+      "anchor": [
+        8,
+        8
+      ],
+      "worldWidth": 22,
+      "worldHeight": 22,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "D2 original UI",
+      "rights": "See parent rights. D2 UI use only."
+    },
+    "cart": {
+      "file": "cart.png",
+      "cell": [
+        700,
+        678
+      ],
+      "frames": 1,
+      "anchor": [
+        8,
+        8
+      ],
+      "worldWidth": 342,
+      "worldHeight": 331,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "D2 original UI",
+      "rights": "See parent rights. D2 UI use only.",
+      "slice": [
+        32,
+        32,
+        32,
+        32
+      ]
+    },
+    "cart-line": {
+      "file": "cart-line.png",
+      "cell": [
+        672,
+        192
+      ],
+      "frames": 1,
+      "anchor": [
+        8,
+        8
+      ],
+      "worldWidth": 328,
+      "worldHeight": 88,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "D2 original UI",
+      "rights": "See parent rights. D2 UI use only.",
+      "slice": [
+        30,
+        30,
+        30,
+        30
+      ]
+    },
+    "summary": {
+      "file": "summary.png",
+      "cell": [
+        700,
+        276
+      ],
+      "frames": 1,
+      "anchor": [
+        8,
+        8
+      ],
+      "worldWidth": 342,
+      "worldHeight": 130,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "D2 original UI",
+      "rights": "See parent rights. D2 UI use only.",
+      "slice": [
+        34,
+        34,
+        34,
+        34
+      ]
+    },
+    "move": {
+      "file": "move.png",
+      "cell": [
+        72,
+        48
+      ],
+      "frames": 1,
+      "anchor": [
+        8,
+        8
+      ],
+      "worldWidth": 28,
+      "worldHeight": 16,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "D2 original UI",
+      "rights": "See parent rights. D2 UI use only."
+    },
+    "merchant": {
+      "file": "merchant.png",
+      "cell": [
+        164,
+        164
+      ],
+      "frames": 1,
+      "anchor": [
+        8,
+        8
+      ],
+      "worldWidth": 74,
+      "worldHeight": 74,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "village-npc-v70/merchant.png with V72 portrait crop, D2 frame",
+      "rights": "See parent rights. D2 UI use only."
+    },
+    "item-leaf": {
+      "file": "item-leaf.png",
+      "cell": [
+        144,
+        144
+      ],
+      "frames": 1,
+      "anchor": [
+        8,
+        8
+      ],
+      "worldWidth": 64,
+      "worldHeight": 64,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "previews/inventory/art.mjs with the D2 palette",
+      "rights": "See parent rights. D2 UI use only."
+    },
+    "item-mushroom": {
+      "file": "item-mushroom.png",
+      "cell": [
+        144,
+        144
+      ],
+      "frames": 1,
+      "anchor": [
+        8,
+        8
+      ],
+      "worldWidth": 64,
+      "worldHeight": 64,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "previews/inventory/art.mjs with the D2 palette",
+      "rights": "See parent rights. D2 UI use only."
+    },
+    "item-feather": {
+      "file": "item-feather.png",
+      "cell": [
+        144,
+        144
+      ],
+      "frames": 1,
+      "anchor": [
+        8,
+        8
+      ],
+      "worldWidth": 64,
+      "worldHeight": 64,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "previews/inventory/art.mjs with the D2 palette",
+      "rights": "See parent rights. D2 UI use only."
+    },
+    "item-ore": {
+      "file": "item-ore.png",
+      "cell": [
+        144,
+        144
+      ],
+      "frames": 1,
+      "anchor": [
+        8,
+        8
+      ],
+      "worldWidth": 64,
+      "worldHeight": 64,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "previews/inventory/art.mjs with the D2 palette",
+      "rights": "See parent rights. D2 UI use only."
+    },
+    "item-wood": {
+      "file": "item-wood.png",
+      "cell": [
+        144,
+        144
+      ],
+      "frames": 1,
+      "anchor": [
+        8,
+        8
+      ],
+      "worldWidth": 64,
+      "worldHeight": 64,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "previews/inventory/art.mjs with the D2 palette",
+      "rights": "See parent rights. D2 UI use only."
+    },
+    "item-bone": {
+      "file": "item-bone.png",
+      "cell": [
+        144,
+        144
+      ],
+      "frames": 1,
+      "anchor": [
+        8,
+        8
+      ],
+      "worldWidth": 64,
+      "worldHeight": 64,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "previews/inventory/art.mjs with the D2 palette",
+      "rights": "See parent rights. D2 UI use only."
+    },
+    "item-cloth": {
+      "file": "item-cloth.png",
+      "cell": [
+        144,
+        144
+      ],
+      "frames": 1,
+      "anchor": [
+        8,
+        8
+      ],
+      "worldWidth": 64,
+      "worldHeight": 64,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "previews/inventory/art.mjs with the D2 palette",
+      "rights": "See parent rights. D2 UI use only."
+    },
+    "item-fang": {
+      "file": "item-fang.png",
+      "cell": [
+        144,
+        144
+      ],
+      "frames": 1,
+      "anchor": [
+        8,
+        8
+      ],
+      "worldWidth": 64,
+      "worldHeight": 64,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "previews/inventory/art.mjs with the D2 palette",
+      "rights": "See parent rights. D2 UI use only."
+    },
+    "item-gem": {
+      "file": "item-gem.png",
+      "cell": [
+        144,
+        144
+      ],
+      "frames": 1,
+      "anchor": [
+        8,
+        8
+      ],
+      "worldWidth": 64,
+      "worldHeight": 64,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "previews/inventory/art.mjs with the D2 palette",
+      "rights": "See parent rights. D2 UI use only."
+    },
+    "item-violet": {
+      "file": "item-violet.png",
+      "cell": [
+        144,
+        144
+      ],
+      "frames": 1,
+      "anchor": [
+        8,
+        8
+      ],
+      "worldWidth": 64,
+      "worldHeight": 64,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "previews/inventory/art.mjs with the D2 palette",
+      "rights": "See parent rights. D2 UI use only."
+    },
+    "item-blueGem": {
+      "file": "item-blueGem.png",
+      "cell": [
+        144,
+        144
+      ],
+      "frames": 1,
+      "anchor": [
+        8,
+        8
+      ],
+      "worldWidth": 64,
+      "worldHeight": 64,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "previews/inventory/art.mjs with the D2 palette",
+      "rights": "See parent rights. D2 UI use only."
+    },
+    "item-hat": {
+      "file": "item-hat.png",
+      "cell": [
+        144,
+        144
+      ],
+      "frames": 1,
+      "anchor": [
+        8,
+        8
+      ],
+      "worldWidth": 64,
+      "worldHeight": 64,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "previews/inventory/art.mjs with the D2 palette",
+      "rights": "See parent rights. D2 UI use only."
+    },
+    "item-shirt": {
+      "file": "item-shirt.png",
+      "cell": [
+        144,
+        144
+      ],
+      "frames": 1,
+      "anchor": [
+        8,
+        8
+      ],
+      "worldWidth": 64,
+      "worldHeight": 64,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "previews/inventory/art.mjs with the D2 palette",
+      "rights": "See parent rights. D2 UI use only."
+    },
+    "item-ring": {
+      "file": "item-ring.png",
+      "cell": [
+        144,
+        144
+      ],
+      "frames": 1,
+      "anchor": [
+        8,
+        8
+      ],
+      "worldWidth": 64,
+      "worldHeight": 64,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "previews/inventory/art.mjs with the D2 palette",
+      "rights": "See parent rights. D2 UI use only."
+    },
+    "item-pants": {
+      "file": "item-pants.png",
+      "cell": [
+        144,
+        144
+      ],
+      "frames": 1,
+      "anchor": [
+        8,
+        8
+      ],
+      "worldWidth": 64,
+      "worldHeight": 64,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "previews/inventory/art.mjs with the D2 palette",
+      "rights": "See parent rights. D2 UI use only."
+    },
+    "item-shield": {
+      "file": "item-shield.png",
+      "cell": [
+        144,
+        144
+      ],
+      "frames": 1,
+      "anchor": [
+        8,
+        8
+      ],
+      "worldWidth": 64,
+      "worldHeight": 64,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "previews/inventory/art.mjs with the D2 palette",
+      "rights": "See parent rights. D2 UI use only."
+    },
+    "item-key": {
+      "file": "item-key.png",
+      "cell": [
+        144,
+        144
+      ],
+      "frames": 1,
+      "anchor": [
+        8,
+        8
+      ],
+      "worldWidth": 64,
+      "worldHeight": 64,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "previews/inventory/art.mjs with the D2 palette",
+      "rights": "See parent rights. D2 UI use only."
+    }
+  }
+}

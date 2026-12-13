@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": { "art": "node pack.mjs && node landscape.mjs", "test": "node check.mjs", "preview": "node serve.mjs", "capture":"node capture.mjs" },
+  "devDependencies": {"sharp":"0.35.6","@napi-rs/canvas":"1.2.1","playwright":"1.66.0"}
+}

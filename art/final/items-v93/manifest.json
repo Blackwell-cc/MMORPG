@@ -1,0 +1,720 @@
+{
+  "id": "items-v93",
+  "status": "approved",
+  "approval": "2026-12-13. Approval covers icon art only. V91 supplies accessories, potions and loot. V93 supplies four looks including V92 F. No new item types, stats, levels, drop rules or set bonuses.",
+  "rights": "Original art for Blackwell-cc/MMORPG. Built-in OpenAI ImageGen using Warrior V8 and project item designs. User-supplied references guided bottle shapes and mood only. No external reference files included.",
+  "layout": "single",
+  "units": "Pixels in source. Center anchor. UI boxes are CSS px at HUD 100%, independent of world zoom. No default world size assigned to equipment.",
+  "uiSizes": [
+    48,
+    64
+  ],
+  "itemTypeIds": {
+    "mat.slime-jelly": "jelly"
+  },
+  "items": [
+    {
+      "id": "cap",
+      "label": "หมวกหนัง",
+      "role": "hat",
+      "file": "png/cap.png",
+      "cell": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        128
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "V91 | Blackwell-cc/MMORPG. See pack rights.",
+      "sha256": "a01799b05fb0e0474d298bd79a7b3e406c997496f768ccda6d3f5e7feba1c82e"
+    },
+    {
+      "id": "amber",
+      "label": "แหวนอำพัน",
+      "role": "accessory",
+      "file": "png/amber.png",
+      "cell": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        128
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "V91 | Blackwell-cc/MMORPG. See pack rights.",
+      "sha256": "22cedcdf0e0f1db146f776fc5df6870d278f841c33bbec01ea65c7e7b8c58cf7"
+    },
+    {
+      "id": "jelly",
+      "label": "เยลลี่สไลม์",
+      "itemTypeId": "mat.slime-jelly",
+      "role": "drop",
+      "file": "png/jelly.png",
+      "cell": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        128
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "V91 | Blackwell-cc/MMORPG. See pack rights.",
+      "sha256": "a4322010f80d42d306927104ea8864f76bacb586ad71a8c359869e90590b6cdf",
+      "variants": [
+        {
+          "file": "ui/jelly-48@2x.png",
+          "status": "approved",
+          "cell": [
+            96,
+            96
+          ],
+          "anchor": [
+            48,
+            48
+          ],
+          "uiSize": [
+            48,
+            48
+          ],
+          "pixelRatio": 2,
+          "sha256": "a7a3eb34011953b46e72cf54a137a2826c1353ed79926b48c840df2ea38883f4"
+        },
+        {
+          "file": "ui/jelly-64@2x.png",
+          "status": "approved",
+          "cell": [
+            128,
+            128
+          ],
+          "anchor": [
+            64,
+            64
+          ],
+          "uiSize": [
+            64,
+            64
+          ],
+          "pixelRatio": 2,
+          "sha256": "a945454d1101ac05bfb6286897765a4c1aca59909663090c66533a77d20a3e74"
+        }
+      ]
+    },
+    {
+      "id": "leaf",
+      "label": "ใบอ่อน",
+      "role": "drop",
+      "file": "png/leaf.png",
+      "cell": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        128
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "V91 | Blackwell-cc/MMORPG. See pack rights.",
+      "sha256": "72a9e2164f72be060df499eb7b85d6f6f96ea1e01070dc794169b2c12b1e84f6"
+    },
+    {
+      "id": "violet",
+      "label": "เห็ดม่วง",
+      "role": "drop",
+      "file": "png/violet.png",
+      "cell": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        128
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "V91 | Blackwell-cc/MMORPG. See pack rights.",
+      "sha256": "bdd7172241ba5cbf28f5e427b531a0924a0bf2327e2dc7438b7a6bbd3fe96bcd"
+    },
+    {
+      "id": "hp-s",
+      "label": "ยาฟื้นพลังขวดเล็ก",
+      "role": "potion",
+      "file": "png/hp-s.png",
+      "cell": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        128
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "V91 | Blackwell-cc/MMORPG. See pack rights.",
+      "sha256": "62adb3573d21dd008175b8391d87897c8fb90dc69dc9d25708962eeb28cd9a8a"
+    },
+    {
+      "id": "hp-m",
+      "label": "ยาฟื้นพลังขวดกลาง",
+      "role": "potion",
+      "file": "png/hp-m.png",
+      "cell": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        128
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "V91 | Blackwell-cc/MMORPG. See pack rights.",
+      "sha256": "07753e61b7f39271deb111aee63bf621e81293048cd1e044bf284b136a5b008d"
+    },
+    {
+      "id": "hp-l",
+      "label": "ยาฟื้นพลังขวดใหญ่",
+      "role": "potion",
+      "file": "png/hp-l.png",
+      "cell": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        128
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "V91 | Blackwell-cc/MMORPG. See pack rights.",
+      "sha256": "ae810e3750f1d18c1f091fa14a4a5d042212d7c06f484111ee40af878e1223ad"
+    },
+    {
+      "id": "mp-s",
+      "label": "ยาฟื้นมานาขวดเล็ก",
+      "role": "potion",
+      "file": "png/mp-s.png",
+      "cell": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        128
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "V91 | Blackwell-cc/MMORPG. See pack rights.",
+      "sha256": "cbeaac414dbed2671e6c9c53d83d0b685bbc14d300673a9f40fa37d7153bde55"
+    },
+    {
+      "id": "mp-m",
+      "label": "ยาฟื้นมานาขวดกลาง",
+      "role": "potion",
+      "file": "png/mp-m.png",
+      "cell": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        128
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "V91 | Blackwell-cc/MMORPG. See pack rights.",
+      "sha256": "633912aabf8c3498aae9b1bea4522a36c7e5277f4c35c495dbfd85014f08ba63"
+    },
+    {
+      "id": "mp-l",
+      "label": "ยาฟื้นมานาขวดใหญ่",
+      "role": "potion",
+      "file": "png/mp-l.png",
+      "cell": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        128
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "V91 | Blackwell-cc/MMORPG. See pack rights.",
+      "sha256": "653a67c77807c311a4c747e50e3225f9282137d5c92a2af0d970bcc7f32c5ef6"
+    },
+    {
+      "id": "traveler-sword",
+      "label": "ดาบนักเดินทาง",
+      "role": "sword",
+      "visualTheme": "นักเดินทาง",
+      "file": "png/traveler-sword.png",
+      "cell": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        128
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "V93 | Blackwell-cc/MMORPG. See pack rights.",
+      "sha256": "0f3d7d06d1c0675c50567f3e35fbbaeacf2fec53342bf61b7a0632b5c50dfe35"
+    },
+    {
+      "id": "traveler-shield",
+      "label": "โล่นักเดินทาง",
+      "role": "shield",
+      "visualTheme": "นักเดินทาง",
+      "file": "png/traveler-shield.png",
+      "cell": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        128
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "V93 | Blackwell-cc/MMORPG. See pack rights.",
+      "sha256": "b6c38fc6ce562b83a84e9f7aa61c1f7abb872133a49e46a04694bab98475fc43"
+    },
+    {
+      "id": "traveler-outfit",
+      "label": "เสื้อนักเดินทาง",
+      "role": "outfit",
+      "visualTheme": "นักเดินทาง",
+      "file": "png/traveler-outfit.png",
+      "cell": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        128
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "V93 | Blackwell-cc/MMORPG. See pack rights.",
+      "sha256": "f99d8e2b2f163460ab48c6056c31078e45db1c4eece0b08ffdc8a30e28b1043f"
+    },
+    {
+      "id": "traveler-pants",
+      "label": "กางเกงนักเดินทาง",
+      "role": "pants",
+      "visualTheme": "นักเดินทาง",
+      "file": "png/traveler-pants.png",
+      "cell": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        128
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "V93 | Blackwell-cc/MMORPG. See pack rights.",
+      "sha256": "27899f24f663d01a59550288d75499cb887a59b4b83a1db8fbd5fc868569c96f"
+    },
+    {
+      "id": "tracker-sword",
+      "label": "ดาบพรานป่า",
+      "role": "sword",
+      "visualTheme": "พรานป่า",
+      "file": "png/tracker-sword.png",
+      "cell": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        128
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "V93 | Blackwell-cc/MMORPG. See pack rights.",
+      "sha256": "2cccdc0b036a96348a217491d83b935723daee092bc7daeb11f4ce98ffa6f4b4"
+    },
+    {
+      "id": "tracker-shield",
+      "label": "โล่พรานป่า",
+      "role": "shield",
+      "visualTheme": "พรานป่า",
+      "file": "png/tracker-shield.png",
+      "cell": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        128
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "V93 | Blackwell-cc/MMORPG. See pack rights.",
+      "sha256": "b17bd8e10b7d5bb44f98590868f041d4d585ee39403e040b61ce4ad8839c234c"
+    },
+    {
+      "id": "tracker-outfit",
+      "label": "เสื้อพรานป่า",
+      "role": "outfit",
+      "visualTheme": "พรานป่า",
+      "file": "png/tracker-outfit.png",
+      "cell": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        128
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "V93 | Blackwell-cc/MMORPG. See pack rights.",
+      "sha256": "a8bde53cd9387e7b385c1348b664595f3bbec3be830ae64fef6d45ecdbfcc4d9"
+    },
+    {
+      "id": "tracker-pants",
+      "label": "กางเกงพรานป่า",
+      "role": "pants",
+      "visualTheme": "พรานป่า",
+      "file": "png/tracker-pants.png",
+      "cell": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        128
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "V93 | Blackwell-cc/MMORPG. See pack rights.",
+      "sha256": "8e568132a3bac56e618e1bae4ca2ed0cf61c1e00b8ee538b40698a44d5ca506e"
+    },
+    {
+      "id": "azure-wolf-sword",
+      "label": "ดาบหมาป่าคราม",
+      "role": "sword",
+      "visualTheme": "หมาป่าคราม",
+      "file": "png/azure-wolf-sword.png",
+      "cell": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        128
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "V92 F, selected in V93 | Blackwell-cc/MMORPG. See pack rights.",
+      "sha256": "94340b482cd6ac3679c11bd9359b6f013f6a8a6d55b180b98de38022f83bcc05"
+    },
+    {
+      "id": "azure-wolf-shield",
+      "label": "โล่หมาป่าคราม",
+      "role": "shield",
+      "visualTheme": "หมาป่าคราม",
+      "file": "png/azure-wolf-shield.png",
+      "cell": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        128
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "V92 F, selected in V93 | Blackwell-cc/MMORPG. See pack rights.",
+      "sha256": "474444994ce89c40fff32e812525f13d6d9d173ac4a0d1c2520bd2cd0a48aa68"
+    },
+    {
+      "id": "azure-wolf-outfit",
+      "label": "เสื้อหมาป่าคราม",
+      "role": "outfit",
+      "visualTheme": "หมาป่าคราม",
+      "file": "png/azure-wolf-outfit.png",
+      "cell": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        128
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "V92 F, selected in V93 | Blackwell-cc/MMORPG. See pack rights.",
+      "sha256": "545a0cad3192a23a45b70ba1b24cb88007085323bda5f0de16991dec810e6c30"
+    },
+    {
+      "id": "azure-wolf-pants",
+      "label": "กางเกงหมาป่าคราม",
+      "role": "pants",
+      "visualTheme": "หมาป่าคราม",
+      "file": "png/azure-wolf-pants.png",
+      "cell": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        128
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "V93 | Blackwell-cc/MMORPG. See pack rights.",
+      "sha256": "dfb7d35c2e582a7c40251f676c9078ecd168804bcbfb99f8ac5af622d55858d6"
+    },
+    {
+      "id": "moon-alpha-sword",
+      "label": "ดาบจ่าฝูงจันทรา",
+      "role": "sword",
+      "visualTheme": "จ่าฝูงจันทรา",
+      "file": "png/moon-alpha-sword.png",
+      "cell": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        128
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "V93 | Blackwell-cc/MMORPG. See pack rights.",
+      "sha256": "07d3ef9222b8a78926eef0e98d716d2917a288b22ab90a9abe54a12eeebd2d48"
+    },
+    {
+      "id": "moon-alpha-shield",
+      "label": "โล่จ่าฝูงจันทรา",
+      "role": "shield",
+      "visualTheme": "จ่าฝูงจันทรา",
+      "file": "png/moon-alpha-shield.png",
+      "cell": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        128
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "V93 | Blackwell-cc/MMORPG. See pack rights.",
+      "sha256": "c3ab7d9aec3abcff7ca7e421bd0459ffa73a5909e5a458c93097eda7c65b0316"
+    },
+    {
+      "id": "moon-alpha-outfit",
+      "label": "เสื้อจ่าฝูงจันทรา",
+      "role": "outfit",
+      "visualTheme": "จ่าฝูงจันทรา",
+      "file": "png/moon-alpha-outfit.png",
+      "cell": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        128
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "V93 | Blackwell-cc/MMORPG. See pack rights.",
+      "sha256": "99e67adc0fe02397e8cd32460bd540150c909172e33c8278f970aa793ac5e113"
+    },
+    {
+      "id": "moon-alpha-pants",
+      "label": "กางเกงจ่าฝูงจันทรา",
+      "role": "pants",
+      "visualTheme": "จ่าฝูงจันทรา",
+      "file": "png/moon-alpha-pants.png",
+      "cell": [
+        256,
+        256
+      ],
+      "anchor": [
+        128,
+        128
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "approved",
+      "source": "V93 | Blackwell-cc/MMORPG. See pack rights.",
+      "sha256": "a036bd17d4e35732a10987eeb298b3bcb44cff459509974fb0480ee508bc696a"
+    }
+  ]
+}

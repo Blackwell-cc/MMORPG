@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>ผู้คนในหมู่บ้านนักผจญภัย · เทียบภาพ V81</title>
+    <link rel="icon" href="/guild-crest.png" />
+    <link rel="stylesheet" href="/compare.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <img alt="" src="/guild-crest.png" />
+        <div>
+          <h1>ผู้คนในหมู่บ้านนักผจญภัย</h1>
+          <p>เทียบท่าพักและภาพสนทนา <span>· ชุดทดลอง V81</span></p>
+        </div>
+        <div class="total">ขนาดรวม 8 คน<strong id="total"></strong></div>
+      </header>
+      <nav id="cast" aria-label="เลือกตัวละคร"></nav>
+      <section id="pair" aria-label="ภาพเปรียบเทียบ"></section>
+      <p id="selection" role="status">กำลังเปิดภาพ…</p>
+      <div class="controls">
+        <button type="button" id="play">หยุดภาพ</button>
+        <label for="frame">เฟรม <output id="count">01 / 24</output></label>
+        <input type="range" id="frame" min="1" max="24" step="1" value="1" aria-label="เลือกเฟรมท่าพัก" />
+        <button type="button" id="flip" aria-pressed="false">กลับด้าน</button>
+        <button type="button" id="zoom" aria-label="สลับขนาดตัวละครในฉาก" aria-pressed="false">
+          ฉาก 100%
+        </button>
+      </div>
+    </main>
+    <template id="panel">
+      <article>
+        <h2><span></span><small></small></h2>
+        <div class="scene">
+          <div class="hero">
+            <canvas width="180" height="210" role="img" aria-label="ท่าพักในฉาก"></canvas>
+          </div>
+          <div class="portrait">
+            <canvas width="254" height="292" role="img" aria-label="ภาพสนทนา"></canvas>
+          </div>
+        </div>
+      </article>
+    </template>
+    <script type="module" src="/compare.mjs"></script>
+  </body>
+</html>

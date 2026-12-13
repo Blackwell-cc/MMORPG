@@ -1,0 +1,21 @@
+{
+  "status": "Review draft",
+  "art": {
+    "ground": {
+      "input": "ground.png",
+      "output": "../../final/skill-vfx/ground.jpg",
+      "generator": "OpenAI built-in image generation",
+      "prompt": "Make a single polished original 2D action RPG arena ground painting for a gameplay camera, wide landscape aspect 16:9. Strongly overhead oblique 60-degree down camera, no horizon and no sky. The entire image is walkable flat dark muted teal and blue mossy meadow soil, with a wide shallow pale slate curving river of worn dirt path through the central area. At the edges only, clusters of small hand painted stones, little amber clover flowers, ferns, and sparse broad conifers with dark silhouettes, rich tasteful original painterly chibi-fantasy art, quiet moonlit dusk with flecks of pale warm reflected light. A broad open horizontal space from x20% to x80% y25% to y78% so tiny game characters and luminous magic are clearly readable. A few irregular large slabs embedded flush in the ground near edge, no dominant focal object, no town, no campfire, no altar, no figures, no magic, no letters, no straight checker grid. Cohesive garden fantasy with clear edges, richly hand painted and clean cartoon silhouettes. No border, full bleed view."
+    },
+    "roles": {
+      "input": "roles.png",
+      "output": "../../final/skill-vfx/roles.png",
+      "generator": "OpenAI built-in image generation",
+      "visualAnchor": "art/raw/warrior-v4/combo-idle.png",
+      "prompt": "Create a 2x2 spritesheet of two ORIGINAL tiny chibi fantasy game training characters from a new IP. Match the general smooth dark-outlined anime-cel style and proportions of our supplied original Warrior artwork. Neutral transparent background, strict equal 2 columns 2 rows, complete separated bodies, little margin inside each cell, all face 3/4 RIGHT, no floor shadow, no effects, no letters. TOP ROW a sea-green and indigo young mage with chestnut bob hair and short cape, white collar, original short staff with simple cyan crystal. Top left idle with staff in near hand, top right same exact mage crouches one inch and reaches staff forward with free hand guiding the cast. BOTTOM ROW a young forest scout archer with russet hair in a short high ponytail, olive cloak and violet details, wooden bow and quiver, original character. Bottom left relaxed bow idle, bottom right same exact scout raises bow to RIGHT at chest height with right hand pulling string and left holding bow, arm anatomy clear, arrow aiming right. Same scale in all four frames, visual clarity at 85px height, modern game sprite, rich clean crisp cartoon detail, no decorative card or scenery."
+    }
+  },
+  "roleFrames": "2 × 2. Mage relaxed then cast, Archer relaxed then aim. Temporary avatars for effects review.",
+  "effects": "Canvas shapes in previews/skill-vfx/effects.mjs. Sound synthesized with Web Audio.",
+  "provenance": "External references were viewed for framing, timing and readability. The distributed demo embeds the project art and original generated assets."
+}

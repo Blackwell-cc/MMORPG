@@ -1,0 +1,33 @@
+{
+  "map": "village-01",
+  "worldSize": [
+    7680,
+    4320
+  ],
+  "props": 1550,
+  "colliders": 700,
+  "tiles": 48,
+  "accessiblePercent": {
+    "0": 84.61226550443673,
+    "16": 76.58741440007717,
+    "22": 73.29688102816358
+  },
+  "spawnClearance": 315.44611267219636,
+  "roads": 16,
+  "castPositions": 45,
+  "routeClearanceLowerBound": 52.97617504660601,
+  "landmarksReached": 11,
+  "sharedCollision": {
+    "commit": "97779eb2802ab1854e912a73b6528b4c5acee25e",
+    "meadowReturnVerified": {
+      "x": 6620,
+      "y": 720
+    },
+    "radii": [
+      16,
+      22
+    ],
+    "routesPerRadius": 16,
+    "gateAndStairsBothWays": true
+  }
+}

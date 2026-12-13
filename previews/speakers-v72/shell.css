@@ -1,0 +1,32 @@
+@font-face {
+  font-family: Prompt;
+  font-weight: 500;
+  src: url(/medium.ttf);
+}
+#speech {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  inset: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  overflow: hidden;
+}
+#speech::backdrop {
+  background: transparent;
+}
+body:has(#speech[open]) :is(#help, #use, #mobile) {
+  visibility: hidden;
+}
+body:has(#speech[open]) #mini {
+  pointer-events: none;
+}
+@media (max-width: 670px) {
+  body:has(#speech[open]) #info,
+  body:has(#speech[open]) #mini {
+    visibility: hidden;
+  }
+}

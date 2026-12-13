@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>ร้านรับซื้อ · หมู่บ้านนักผจญภัย</title>
+    <link rel="icon" href="/slime-jelly.png" />
+    <link rel="stylesheet" href="/shop.css" />
+    <script type="module" src="/shop.mjs"></script>
+  </head>
+  <body>
+    <canvas id="world" aria-label="พ่อค้าและนักผจญภัยที่ตลาดกลาง"></canvas>
+    <div id="shade"></div>
+    <div id="loading" role="status">กำลังเปิดตลาดกลาง…</div>
+    <div id="zoom" hidden>มุมกล้อง <output>100%</output></div>
+    <button id="talk" hidden aria-keyshortcuts="E">
+      <img src="/quest-art/ledger.png" alt="" />ร้านรับซื้อ <kbd>E</kbd>
+    </button>
+    <dialog id="store" aria-labelledby="heading">
+      <div id="speech" role="status" aria-live="polite" aria-atomic="true"></div>
+      <section id="counter" tabindex="-1" autofocus>
+        <header>
+          <img src="/quest-art/ledger.png" alt="" id="ledger" />
+          <h1 id="heading">ร้านรับซื้อ</h1>
+          <div id="wallet">
+            <span>เงินที่มี</span><img src="/coin.png" alt="เหรียญ" /><b id="balance"></b>
+          </div>
+          <button id="close" aria-label="ปิดร้าน" aria-keyshortcuts="Escape">
+            <img src="/quest-art/close.png" alt="" />
+          </button>
+        </header>
+        <div class="paper">
+          <div class="portrait">
+            <canvas id="portrait" width="254" height="292" aria-label="พ่อค้าประจำตลาดกลาง"></canvas>
+            <i></i><i></i><i></i><i></i>
+          </div>
+          <div class="details">
+            <div class="item">
+              <div class="slot"><img src="/slime-jelly.png" alt="" /></div>
+              <div class="product">
+                <h2 id="product"></h2>
+                <div class="price">ชิ้นละ <img src="/coin.png" alt="" /><b id="price"></b> เหรียญ</div>
+              </div>
+              <div class="stock">ในกระเป๋า <b id="stock"></b> ชิ้น</div>
+            </div>
+            <div class="rule"></div>
+            <div class="choose">
+              <label for="quantity">จำนวนที่ขาย</label>
+              <div class="stepper">
+                <button id="less" aria-label="ลดจำนวน">−</button>
+                <input
+                  id="quantity"
+                  type="text"
+                  inputmode="numeric"
+                  role="spinbutton"
+                  aria-valuemin="1"
+                  autocomplete="off"
+                  maxlength="8"
+                  value="1"
+                />
+                <button id="more" aria-label="เพิ่มจำนวน">+</button>
+              </div>
+              <button id="all">ทั้งหมด</button>
+            </div>
+          </div>
+        </div>
+        <footer>
+          <div class="total">
+            <span id="totalLabel">จะได้รับ</span><img src="/coin.png" alt="" /><output
+              id="sum"
+              for="quantity"
+            ></output
+            ><span>เหรียญ</span>
+          </div>
+          <button id="sell">ขายของ</button>
+        </footer>
+      </section>
+      <div class="demo">
+        <span>ตัวอย่าง V83</span><span>ของและเงินจำลอง</span>
+        <button id="reset">
+          <svg
+            viewBox="0 0 24 24"
+            width="17"
+            height="17"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.4"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3 5v6h6M3 11a9 9 0 1 1 2.6 7.3" /></svg
+          >เริ่มใหม่
+        </button>
+      </div>
+    </dialog>
+  </body>
+</html>

@@ -1,0 +1,36 @@
+{
+  "id": "warrior-down",
+  "file": "down.png",
+  "cell": [
+    424,
+    512
+  ],
+  "layout": "row",
+  "frames": 7,
+  "anchor": [
+    212,
+    460
+  ],
+  "worldHeight": 144,
+  "faces": "right",
+  "frameMs": [
+    60,
+    85,
+    95,
+    90,
+    85,
+    85,
+    100
+  ],
+  "loopFrom": null,
+  "keys": {
+    "startMs": 0,
+    "kneelMs": 240,
+    "groundMs": 500,
+    "endMs": 600
+  },
+  "shadow": "../warrior-v8/shadow.png",
+  "source": "OpenAI ImageGen from the project Warrior v8 idle at 233379a, aligned and packed in previews/field-v63/pack.mjs. Standing endpoints reuse idle.png.",
+  "status": "proposal",
+  "rights": "Original project work for Blackwell-cc/MMORPG. Owner review pending. No third-party art pack."
+}

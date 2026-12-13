@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="UP Coin">
+ <defs>
+  <linearGradient id="gold" x1=".12" y1=".06" x2=".82" y2=".95"><stop stop-color="#fffab3"/><stop offset=".22" stop-color="#ffcf55"/><stop offset=".4" stop-color="#fff59b"/><stop offset=".59" stop-color="#e58a1b"/><stop offset=".83" stop-color="#ffd354"/><stop offset="1" stop-color="#a45b13"/></linearGradient>
+  <linearGradient id="face" x2=".3" y2="1"><stop stop-color="#76edce"/><stop offset=".42" stop-color="#159982"/><stop offset="1" stop-color="#084952"/></linearGradient>
+  <path id="up" d="M32 40H48V72Q48 87 62 87Q76 87 76 72V49H64L84 25 104 49H92V73Q92 101 62 101Q32 101 32 73Z"/>
+ </defs>
+ <g stroke-linejoin="round">
+  <circle cx="64" cy="67" r="58" fill="#c97d23" stroke="#342127" stroke-width="5"/>
+  <circle cx="64" cy="62" r="57" fill="url(#gold)" stroke="#4b3025" stroke-width="3"/>
+  <circle cx="64" cy="62" r="51.5" fill="none" stroke="#995724" stroke-width="3" stroke-dasharray="2 7"/>
+  <circle cx="64" cy="62" r="46.5" fill="url(#face)" stroke="#fff298" stroke-width="3"/>
+  <circle cx="64" cy="62" r="45" fill="none" stroke="#503220" stroke-width="3"/>
+  <use href="#up" transform="translate(4 8) scale(.9)" fill="#0a3737" stroke="#093439" stroke-width="7"/>
+  <use href="#up" transform="translate(4 5) scale(.9)" fill="url(#gold)" stroke="#ffe898" stroke-width="2"/>
+  <path fill="#fffce0" d="m57 47 3 9 8 3-8 3-3 9-3-9-8-3 8-3Z M23 8l3 12 11 3-11 3-3 12-3-12-11-3 11-3Z"/>
+ </g>
+</svg>

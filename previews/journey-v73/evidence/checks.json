@@ -1,0 +1,64 @@
+{
+  "results": [
+    {
+      "width": 1920,
+      "height": 1080,
+      "talk": true,
+      "tracker": true,
+      "board": true,
+      "townMap": true,
+      "roundTrip": true
+    },
+    {
+      "width": 1366,
+      "height": 768,
+      "talk": true,
+      "tracker": true,
+      "board": true,
+      "townMap": true,
+      "roundTrip": true
+    },
+    {
+      "width": 1280,
+      "height": 720,
+      "talk": true,
+      "tracker": true,
+      "board": true,
+      "townMap": true
+    },
+    {
+      "width": 2560,
+      "height": 1080,
+      "talk": true,
+      "tracker": true,
+      "board": true,
+      "townMap": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "talk": true,
+      "tracker": true,
+      "board": true,
+      "townMap": true,
+      "roundTrip": true
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "talk": true,
+      "tracker": true,
+      "board": true,
+      "townMap": true
+    },
+    {
+      "width": 320,
+      "height": 700,
+      "talk": true,
+      "tracker": true,
+      "board": true,
+      "townMap": true
+    }
+  ],
+  "errors": []
+}
