@@ -5,7 +5,7 @@ import { PLAYER } from "@upclass/shared/data/player.ts";
 import { emptyCollisionWorld, moveBody } from "@upclass/shared/rules/collision.ts";
 import { normalize, type Vec2 } from "../src/logic/input.ts";
 import { LocalPredictor } from "../src/logic/prediction.ts";
-import { SERVER_DELAY_DEFAULTS, ServerDelay } from "../src/logic/server-delay.ts";
+import { SERVER_DELAY_DEFAULTS, ServerDelay, ownStepMs, releaseCreditMs } from "../src/logic/server-delay.ts";
 
 const TICK = 50;
 const make = () => new ServerDelay(SERVER_DELAY_DEFAULTS(TICK));
@@ -167,6 +167,10 @@ interface LoopConfig {
   patchDelay: number;
   fps: number;
   seed: number;
+  /** เครื่องหนัก: บางเฟรมของเบราว์เซอร์ค้าง (โอกาสต่อเฟรม · นานเท่าไร ms) · ไม่ใส่ = ทุกเฟรมเท่ากัน */
+  hitch?: { p: number; min: number; max: number };
+  /** ตัวเราเดินด้วยเวลาอะไร: smoothed = delta ที่ Phaser เกลี่ย (ก่อนรอบ 13) · real = เวลาจริง + ชดเชยเฟรมที่ปล่อยปุ่ม (รอบ 13) */
+  own?: "smoothed" | "real";
 }
 interface LoopResult {
   gaps: number[];
@@ -245,17 +249,38 @@ function runLoop(cfg: LoopConfig): LoopResult {
   let last: Vec2 = { x: 0, y: 0 };
   let lastSt = Number.NaN;
   let lastSeen = { x: srv.x, y: srv.y };
-  for (let now = frame; now <= end; now += frame) {
+  // delta แบบ Phaser (TimeStep.smoothDelta: เฉลี่ย 10 เฟรมล่าสุด เฟรมเกิน 200 ms ใช้ค่าเก่าแทน)
+  const hist = new Array<number>(10).fill(frame);
+  let hi = 0;
+  const phaserDelta = (raw: number) => {
+    hist[hi] = raw > 200 ? Math.min(hist[hi]!, 200) : raw;
+    hi = (hi + 1) % hist.length;
+    return hist.reduce((a, b) => a + b, 0) / hist.length;
+  };
+  let prevAt: number | undefined;
+  let walkDir: Vec2 = { x: 0, y: 0 };
+  const h = cfg.hitch;
+  for (let now = frame; now <= end; now += frame + (h && rnd() < h.p ? h.min + rnd() * (h.max - h.min) : 0)) {
     runServer(now);
+    const raw = prevAt === undefined ? frame : now - prevAt;
+    const delta = phaserDelta(raw);
+    const stepMs = cfg.own === "smoothed" ? delta : cfg.own === "real" ? ownStepMs(now, prevAt, delta) : frame;
+    prevAt = now;
     const dir = walkAt(now);
     if (dir.x !== last.x || dir.y !== last.y) {
-      if (dir.x === 0 && dir.y === 0) stops.push({ x: p.x, y: p.y, dir: normalize(last), settleBy: now + 480 });
+      if (dir.x === 0 && dir.y === 0) {
+        // รอบ 13: เฟรมที่ปล่อยปุ่มยาวกว่าปกติ เดินทิศเดิมต่อส่วนที่เกิน (เซิร์ฟเวอร์ก็เดินช่วงนั้น)
+        const credit = cfg.own === "real" ? releaseCreditMs(raw, delta) : 0;
+        if (credit > 0) p.step(walkDir, credit, now);
+        stops.push({ x: p.x, y: p.y, dir: normalize(last), settleBy: now + 480 });
+      }
       inbox.push({ at: now + cfg.owd, dir: { ...dir } });
       delay.sent(dir, now);
       last = dir;
     }
     const before = { x: p.x, y: p.y };
-    p.step(dir, frame, now);
+    p.step(dir, stepMs, now);
+    if (dir.x !== 0 || dir.y !== 0) walkDir = dir;
     // ช่วงเริ่มเดิน 300 ms แรก: ห้ามถอยหลังสวนทางที่กด
     const w = plan.find((q) => now >= q.from && now < Math.min(q.to, q.from + 300));
     if (w) {
@@ -263,7 +288,7 @@ function runLoop(cfg: LoopConfig): LoopResult {
       result.worstBackStep = Math.max(result.worstBackStep, -((p.x - before.x) * u.x + (p.y - before.y) * u.y));
     }
     if (dir.x !== 0 || dir.y !== 0) {
-      const walked = (v * frame) / 1_000;
+      const walked = (v * stepMs) / 1_000;
       result.worstCorrection = Math.max(result.worstCorrection, Math.abs(Math.hypot(p.x - before.x, p.y - before.y) - walked));
     }
     // สถานะที่มาถึงแล้ว: เฟรมนี้อ่านชุดล่าสุดชุดเดียวแบบฉาก
@@ -277,7 +302,7 @@ function runLoop(cfg: LoopConfig): LoopResult {
         delay.observe(s.x, s.y, s.serverTime, now, rtt);
         if (cfg.formula === "old") p.reconcile(s.x, s.y, now, rtt + TICK);
         else {
-          const win = delay.window(frame);
+          const win = delay.window(delta);
           p.reconcile(s.x, s.y, now, win.lagMs, win.leadMs);
         }
       }
@@ -349,4 +374,53 @@ test("coarse Windows timer server (62.5 ms fires, double steps): still unbiased;
   assert.ok(fresh.p95 < old.p95 && old.mean >= 4, `new ${show(fresh)} · old ${show(old)}`);
   assert.ok(fresh.worstBackStep <= 0.01, `new: ${show(fresh)}`);
   assert.ok(fresh.worstCorrection <= 3, `new: ${show(fresh)}`);
+});
+
+// รอบ 13: e2e ข้อ 14 ไม่ผ่านบางรอบตอนเครื่องหนัก (ทีม ค บน main: มากสุด 16.3 px เอียง -6.0 px)
+// เหตุ: เฟรมของเบราว์เซอร์ค้าง · delta ที่ Phaser เกลี่ยนับเวลาค้างเข้ามาช้า และเฟรมที่ปล่อยปุ่มค้าง
+// ตัวเราจึงหยุดสั้นกว่าเซิร์ฟเวอร์ (เซิร์ฟเวอร์เดินตามเวลาจริง) แล้วเลื่อนไปข้างหน้าตาม
+function hitchStats(own: "smoothed" | "real") {
+  const gaps: number[] = [];
+  const signed: number[] = [];
+  let worstBackStep = 0;
+  let seed = 501;
+  for (const owd of [0.5, 20]) {
+    for (const patchDelay of [2, 27, 45]) {
+      for (const fps of [60, 144]) {
+        const r = runLoop({ formula: "new", server: "windows", owd, patchDelay, fps, seed: seed++, hitch: { p: 0.01 * (60 / fps), min: 30, max: 110 }, own });
+        gaps.push(...r.gaps);
+        signed.push(...r.signed);
+        worstBackStep = Math.max(worstBackStep, r.worstBackStep);
+      }
+    }
+  }
+  const mean = signed.reduce((a, b) => a + b, 0) / signed.length;
+  return { n: gaps.length, median: quantile(gaps, 0.5), p95: quantile(gaps, 0.95), max: Math.max(...gaps), mean, worstBackStep, worstCorrection: 0 };
+}
+
+// จำลองบนเครื่องนี้ (288 ครั้ง เฟรมค้าง 30-110 ms ราว 1% ของเฟรม): เวลาเกลี่ย ค่ากลาง 4.3 p95 13.9 สูงสุด 27.0
+// เวลาจริง + ชดเชยเฟรมปล่อยปุ่ม 4.1 / 10.9 / 14.7 (ใกล้กับไม่มีเฟรมค้าง 4.0 / 10.7 / 13.5)
+test("browser hitches: walking on real frame time + release credit keeps stops near the server (smoothed delta let one stop land 20+ px off)", () => {
+  const fresh = hitchStats("real");
+  const old = hitchStats("smoothed");
+  assert.ok(fresh.p95 <= 12 && fresh.max <= 16, `real: ${show(fresh)}`);
+  assert.ok(Math.abs(fresh.mean) <= 1.5, `real is not biased: ${show(fresh)}`);
+  assert.ok(fresh.worstBackStep <= 0.01, `real: no backward step when starting: ${show(fresh)}`);
+  assert.ok(old.max >= 20 && fresh.max < old.max && fresh.p95 < old.p95, `documents the cause: smoothed ${show(old)} · real ${show(fresh)}`);
+});
+
+test("own step time: real time between frames; first frame or a gap over 250 ms (tab switch) falls back to Phaser's delta", () => {
+  assert.equal(ownStepMs(1_000, undefined, 16.7), 16.7);
+  assert.equal(ownStepMs(1_000, 983.3, 16.7), 1_000 - 983.3);
+  assert.equal(ownStepMs(1_000, 900, 25), 100);
+  assert.equal(ownStepMs(1_000, 700, 25), 25);
+  assert.equal(ownStepMs(1_000, 1_010, 25), 25);
+});
+
+test("release credit: only the part of the release frame longer than a usual frame, at most 200 ms", () => {
+  assert.equal(releaseCreditMs(16.7, 16.7), 0);
+  assert.equal(releaseCreditMs(15, 16.7), 0);
+  assert.ok(Math.abs(releaseCreditMs(100, 25) - 75) < 1e-9);
+  assert.equal(releaseCreditMs(400, 16.7), 200);
+  assert.equal(releaseCreditMs(Number.NaN, 16.7), 0);
 });

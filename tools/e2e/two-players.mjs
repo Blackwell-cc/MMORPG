@@ -22,6 +22,8 @@
 //      · พุ่งระหว่างเดินตามคลิกแล้วเลิกเดินตามคลิก (เซิร์ฟเวอร์ต้องมี Dash ของลูกทีม ก ไม่มี = ข้อพุ่งไม่ผ่าน)
 //  14. (ลูกทีม ง รอบ 10) หยุดเดินแล้วไม่ไถลกลับ: ปล่อย WASD 6 ครั้ง + คลิกขวาเดิน 2 ครั้ง บนพื้นโล่ง
 //      จุดที่ตัวเราหยุดบนจอ เทียบกับจุดที่เซิร์ฟเวอร์หยุดจริง (ค่ากลาง ไม่เกิน 6 px · มากสุด ไม่เกิน 16 px · ไม่เอียงไปข้างหน้า/หลัง)
+//      (รอบ 13) ชุดแรก 8 ครั้งไม่ผ่าน = วัดใหม่ทั้งชุดหนึ่งครั้ง เกณฑ์เดิม รายงานทั้งสองชุด · ทุกครั้งบอกเฟรมที่ปล่อยปุ่ม/จังหวะเซิร์ฟเวอร์ที่ค้าง
+//      (จำลองด้วย tools/e2e/check14-sim.mts: บั๊กเดิมขนาดครึ่งหนึ่ง ค่ากลาง 7.2 px ไม่ผ่านทั้งสองชุดทั้ง 150 รอบ)
 //  15. (ลูกทีม ง รอบ 11) ภาพท่าพุ่ง V82 ของ Codex (เส้นลมและฝุ่นออกตัว) · ภาพเฟรมโลก <ชื่อ>-frame-a/b.png ที่อายุภาพ ~0.12 วินาที วางเทียบหลักฐานของ Codex ได้
 //      15 ลานใบอ่อน ตัวเราเห็นภาพครบช่วง · 15b หน้าต่าง ข เห็นภาพของ ก ทางตรงที่เซิร์ฟเวอร์เห็น
 //      15c พุ่งเข้าน้ำทั้งสองฝั่ง เส้นลมหยุดที่ริมน้ำไม่ทับน้ำ · 15d ลดเอฟเฟกต์ (ข ตั้ง prefers-reduced-motion)
@@ -708,13 +710,15 @@ async function controlsChecks(a, b) {
   // ตัวเราเดินก่อนเซิร์ฟเวอร์ (ไม่รอ) · เดิมเทียบผิดจังหวะ ตัวเราหยุดเลยไป 10–20 px แล้วไถลกลับ
   // วัด: จุดที่ตัวเราหยุดบนจอ (__upclass.controls().stops) กับจุดที่เซิร์ฟเวอร์หยุดจริง 1.1 วินาทีต่อมา
   // ที่ยังเหลือได้: ปุ่มหยุดไปถึงตรงไหนของจังหวะเซิร์ฟเวอร์ เครื่องเรารู้ไม่ได้ (ราวครึ่งจังหวะ 5.5 px · Windows จังหวะหยาบกว่า)
+  // รอบ 13: เครื่องหนักทำให้คลาดเกิน 16 px ได้เอง (เฟรมของเราค้าง หรือเซิร์ฟเวอร์เดินจังหวะช้า) ตัวเราแก้เฟรมค้างแล้ว (เดินด้วยเวลาจริง)
+  //   ส่วนเซิร์ฟเวอร์ค้างแก้ฝั่งเราไม่ได้ จึงวัดใหม่ทั้งชุดหนึ่งครั้งเมื่อชุดแรกไม่ผ่าน · ค้าง = เฟรมปล่อยปุ่ม > 50 ms หรือ serverTime ห่าง > 100 ms รอบจุดหยุด
   {
     const spot = findDashSpot(await predicted(a), "open");
     if (!spot) record(14, "หยุดเดินแล้วไม่ไถลกลับ", false, "หาที่โล่ง 300 px ใกล้ ๆ ไม่ได้");
     else {
       await walkTo(a, spot.p, 8, 20_000);
       await sleep(800);
-      const stops = [];
+      let stops = [];
       const measure = async (what, dir, act) => {
         const n0 = (await controls(a)).stops?.length ?? 0;
         await act();
@@ -724,6 +728,10 @@ async function controlsChecks(a, b) {
         const srv = await serverSelf(a);
         const drawn = await predicted(a);
         if (!stop || !srv || !drawn) return stops.push({ what, gap: Infinity, along: 0, slide: Infinity });
+        // serverTime ห่างกันมากสุดช่วงรอบจุดหยุด (ตามเวลาที่เครื่องเราอ่านได้)
+        const ticks = (c.reconcile?.ticks ?? []).filter((t) => t.at >= stop.at - 400 && t.at <= stop.at + 600);
+        let tickGap = 0;
+        for (let i = 1; i < ticks.length; i++) tickGap = Math.max(tickGap, ticks[i].serverTime - ticks[i - 1].serverTime);
         stops.push({
           what,
           gap: dist(stop, srv),
@@ -731,35 +739,59 @@ async function controlsChecks(a, b) {
           slide: dist(stop, drawn),
           hidden: c.reconcile?.hiddenMs,
           lag: c.reconcile?.lagMs,
+          frameMs: stop.frameMs,
+          creditMs: stop.creditMs,
+          tickGap,
         });
       };
-      const d = spot.d;
-      const back = { x: -d.x, y: -d.y };
-      for (const [dir, ms] of [[d, 450], [back, 450], [d, 700], [back, 700], [d, 250], [back, 250]]) {
-        await measure(`${keyOf(dir).slice(3)} ${ms}ms`, dir, () => a.hold([keyOf(dir)], ms));
-        await sleep(300);
-      }
-      for (const goal of [snap({ x: spot.p.x + d.x * 200, y: spot.p.y + d.y * 200 }), snap(spot.p)]) {
-        const from = await predicted(a);
-        const len = Math.max(1, dist(from, goal));
-        const dir = { x: (goal.x - from.x) / len, y: (goal.y - from.y) / len };
-        await measure(`คลิก ${len.toFixed(0)}px`, dir, async () => {
-          const at = await worldToPage(a, goal);
-          await a.rightClick(at.x, at.y);
-          await sleep(200);
-          await waitClickDone(8_000).catch(() => undefined);
-        });
-        await sleep(300);
-      }
+      const stall = (x) => (x.frameMs ?? 0) > 50 || x.tickGap > 100;
+      const stopText = (x) => `${x.what} ${x.gap.toFixed(1)}${stall(x) ? ` (ค้าง: เฟรมปล่อย ${(x.frameMs ?? 0).toFixed(0)} ms ชดเชย ${(x.creditMs ?? 0).toFixed(0)} · จังหวะห่าง ${x.tickGap.toFixed(0)} ms)` : ""}`;
+      const judge = (list) => {
+        const gaps = list.map((x) => x.gap).sort((p, q) => p - q);
+        const median = gaps[Math.floor((gaps.length - 1) / 2)];
+        const worst = gaps[gaps.length - 1];
+        const lean = list.reduce((n, x) => n + x.along, 0) / list.length;
+        const ok = list.length === 8 && median <= 6 && worst <= 16 && Math.abs(lean) <= 4;
+        const last = list[list.length - 1];
+        const text = `ห่างจากจุดที่เซิร์ฟเวอร์หยุด: ${list.map(stopText).join(" · ")} px · ค่ากลาง ${median.toFixed(1)} (เกณฑ์ ≤ 6) มากสุด ${worst.toFixed(1)} (≤ 16) · เอียงเฉลี่ย ${lean >= 0 ? "+" : ""}${lean.toFixed(1)} px (+ = หยุดเลยหน้า · เกณฑ์ ±4) · เทียบย้อน ${last?.lag?.toFixed?.(0) ?? "?"} ms (ส่วนคงที่ ${last?.hidden?.toFixed?.(0) ?? "?"} ms) · ค้าง ${list.filter(stall).length}/${list.length} ครั้ง`;
+        return { ok, text };
+      };
+      const runSet = async () => {
+        const d = spot.d;
+        const back = { x: -d.x, y: -d.y };
+        for (const [dir, ms] of [[d, 450], [back, 450], [d, 700], [back, 700], [d, 250], [back, 250]]) {
+          await measure(`${keyOf(dir).slice(3)} ${ms}ms`, dir, () => a.hold([keyOf(dir)], ms));
+          await sleep(300);
+        }
+        for (const goal of [snap({ x: spot.p.x + d.x * 200, y: spot.p.y + d.y * 200 }), snap(spot.p)]) {
+          const from = await predicted(a);
+          const len = Math.max(1, dist(from, goal));
+          const dir = { x: (goal.x - from.x) / len, y: (goal.y - from.y) / len };
+          await measure(`คลิก ${len.toFixed(0)}px`, dir, async () => {
+            const at = await worldToPage(a, goal);
+            await a.rightClick(at.x, at.y);
+            await sleep(200);
+            await waitClickDone(8_000).catch(() => undefined);
+          });
+          await sleep(300);
+        }
+        const set = stops;
+        stops = [];
+        return set;
+      };
+      const first = judge(await runSet());
       await a.shot("14-stop");
-      const gaps = stops.map((x) => x.gap).sort((p, q) => p - q);
-      const median = gaps[Math.floor((gaps.length - 1) / 2)];
-      const worst = gaps[gaps.length - 1];
-      const lean = stops.reduce((n, x) => n + x.along, 0) / stops.length;
-      const ok = stops.length === 8 && median <= 6 && worst <= 16 && Math.abs(lean) <= 4;
-      const last = stops[stops.length - 1];
-      record(14, "หยุดเดินแล้วไม่ไถลกลับ (จุดหยุดบนจอตรงกับเซิร์ฟเวอร์)", ok,
-        `ที่ ${fmtP(spot.p)} ทาง${dirName(d)} · ห่างจากจุดที่เซิร์ฟเวอร์หยุด: ${stops.map((x) => `${x.what} ${x.gap.toFixed(1)}`).join(" · ")} px · ค่ากลาง ${median.toFixed(1)} (เกณฑ์ ≤ 6) มากสุด ${worst.toFixed(1)} (≤ 16) · เอียงเฉลี่ย ${lean >= 0 ? "+" : ""}${lean.toFixed(1)} px (+ = หยุดเลยหน้า · เกณฑ์ ±4) · เทียบย้อน ${last?.lag?.toFixed?.(0) ?? "?"} ms (ส่วนคงที่ ${last?.hidden?.toFixed?.(0) ?? "?"} ms)`);
+      let detail = `ที่ ${fmtP(spot.p)} ทาง${dirName(spot.d)} · ${first.text}`;
+      let ok = first.ok;
+      if (!first.ok) {
+        // ชุดแรกไม่ผ่าน: วัดใหม่ทั้งชุดหนึ่งครั้ง เกณฑ์เดิม (บั๊กจริงไม่ผ่านทั้งสองชุด · เครื่องหนักชั่วคราวผ่านชุดที่สองได้)
+        await walkTo(a, spot.p, 8, 20_000);
+        await sleep(800);
+        const second = judge(await runSet());
+        ok = second.ok;
+        detail += ` || ชุดแรกไม่ผ่าน วัดใหม่ทั้งชุด: ${second.text} → ${second.ok ? "ชุดที่สองผ่าน" : "**ไม่ผ่านทั้งสองชุด**"}`;
+      }
+      record(14, "หยุดเดินแล้วไม่ไถลกลับ (จุดหยุดบนจอตรงกับเซิร์ฟเวอร์)", ok, detail);
     }
   }
 
