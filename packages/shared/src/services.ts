@@ -25,6 +25,23 @@ export interface PlayerProgress {
   exp: number;
 }
 
+/** (ลูกทีม ข เพิ่ม 14 ธ.ค.) รหัสสเตตัส 6 ค่า (เอกสาร 3.2) · ชื่อบนจอ STR AGI VIT INT DEX LUK */
+export type StatId = "str" | "agi" | "vit" | "int" | "dex" | "luk";
+
+/** (ลูกทีม ข เพิ่ม 14 ธ.ค.) ค่าของสเตตัสทั้ง 6 */
+export type StatBlock = Record<StatId, number>;
+
+/**
+ * (ลูกทีม ข เพิ่ม 14 ธ.ค.) แต้มที่ผู้เล่นลงไปแล้ว บันทึกถาวร · เลเวลอาชีพและ Job EXP อ่านคู่กันจากระบบเติบโตฝั่งเซิร์ฟเวอร์ (loadGrowth) · ค่าจริงบนจอ = ค่าเริ่มต้นในตาราง + ที่ลง
+ * แต้มคงเหลือไม่บันทึก คิดจากเลเวลทุกครั้ง (ได้ทั้งหมดตามเลเวล − ที่ลงไปแล้ว) ดู rules/growth.ts
+ */
+export interface GrowthRecord {
+  /** แต้มสเตตัสที่ลงในแต่ละค่า (ไม่รวมค่าเริ่มต้น) */
+  statsAdded: StatBlock;
+  /** แต้มสกิลที่ลงในแต่ละสกิล (ไม่รวมระดับเริ่มต้น) · ไม่มีคีย์ = 0 */
+  skillsLearned: Record<string, number>;
+}
+
 export interface DropSpec {
   itemTypeId: string;
   qty: number;
@@ -57,6 +74,13 @@ export interface SaveStore {
     expGained: number;
     newLevel: number;
     newExp: number;
+    /**
+     * (ลูกทีม ข เพิ่ม 14 ธ.ค.) Job EXP ของรางวัลเดียวกัน บันทึกในรายการเดียวกับ EXP (rewardId เดิมไม่บวกซ้ำ)
+     * ไม่ใส่ = ไม่แตะเลเวลอาชีพ · ใส่ newJobLevel ต้องใส่ newJobExp ด้วย · ค่าไม่ถอยหลัง (เหมือน EXP)
+     */
+    jobExpGained?: number;
+    newJobLevel?: number;
+    newJobExp?: number;
   }): Promise<PlayerProgress>;
   getInventory(playerId: string): Promise<ItemStack[]>;
   close(): Promise<void>;

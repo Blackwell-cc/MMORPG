@@ -14,8 +14,24 @@ import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { DatabaseSync, type SQLInputValue, type StatementSync } from "node:sqlite";
-import type { BoughtBackLine, BuybackEntry, ItemStack, PickupResult, PlayerProgress, QuestRecord, SoldLine } from "@upclass/shared";
+import {
+  EQUIP_SLOTS,
+  isEquipSlot,
+  type BoughtBackLine,
+  type BuybackEntry,
+  type EquippedItem,
+  type EquipSlot,
+  type GrowthRecord,
+  type ItemStack,
+  type PickupResult,
+  type PlayerProgress,
+  type QuestRecord,
+  type SoldLine,
+  type StatBlock,
+} from "@upclass/shared";
 import { ITEM } from "@upclass/shared/data/items.ts";
+import { STAT_IDS } from "@upclass/shared/data/growth.ts";
+import type { AllocateDecision, LearnDecision } from "@upclass/shared/rules/growth.ts";
 import { migrate } from "./schema.ts";
 import type {
   BagRules,
@@ -23,13 +39,27 @@ import type {
   BuybackFail,
   BuybackRecord,
   BuybackWindow,
+  BuyCartCommit,
+  BuyCartFail,
+  BuyCartRecord,
+  BuyCommit,
+  BuyRecord,
   CartCommit,
   CartFail,
   CartSaleRecord,
+  EquipCommit,
+  EquipFail,
+  EquipRecord,
+  GrowthCommit,
+  GrowthLoad,
+  GrowthOutcome,
   PickupCommit,
   SaleCommit,
   SaleRecord,
   SaveBackend,
+  UnequipCommit,
+  UseCommit,
+  UseRecord,
 } from "./types.ts";
 
 /**
@@ -111,13 +141,23 @@ class SqliteSaveBackend implements SaveBackend {
     expGained: number;
     newLevel: number;
     newExp: number;
+    jobExpGained?: number;
+    newJobLevel?: number;
+    newJobExp?: number;
   }): Promise<PlayerProgress> {
-    const { rewardId, playerId, expGained, newLevel, newExp } = input;
+    const { rewardId, playerId, expGained, newLevel, newExp, newJobLevel, newJobExp } = input;
     assertText(rewardId, "rewardId");
     assertText(playerId, "playerId");
     assertInt(expGained, "expGained", 0);
     assertInt(newLevel, "newLevel", 1);
     assertInt(newExp, "newExp", 0);
+    // (รุ่น 5) Job EXP ของรางวัลเดียวกัน · ใส่ต้องครบคู่
+    const withJob = newJobLevel !== undefined || newJobExp !== undefined;
+    if (withJob) {
+      assertInt(newJobLevel, "newJobLevel", 1);
+      assertInt(newJobExp, "newJobExp", 0);
+    }
+    if (input.jobExpGained !== undefined) assertInt(input.jobExpGained, "jobExpGained", 0);
     return this.#transaction("applyKillReward", () => {
       const before = this.#q.playerById.get(playerId);
       if (!before) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
@@ -126,6 +166,12 @@ class SqliteSaveBackend implements SaveBackend {
       // รางวัลใหม่เท่านั้นที่เปลี่ยนค่า และไม่ยอมให้ค่าถอยหลัง (กันรางวัลที่มาสลับลำดับทับค่าใหม่กว่า)
       if (Number(inserted.changes) === 1 && isAhead(newLevel, newExp, int(before, "level"), int(before, "exp"))) {
         this.#q.updateProgress.run(newLevel, newExp, now, playerId);
+      }
+      if (Number(inserted.changes) === 1 && withJob) {
+        const job = this.#q.jobOf.get(playerId)!;
+        if (isAhead(newJobLevel!, newJobExp!, int(job, "job_level"), int(job, "job_exp"))) {
+          this.#q.updateJob.run(newJobLevel!, newJobExp!, now, playerId);
+        }
       }
       return toProgress(this.#q.playerById.get(playerId)!);
     });
@@ -348,6 +394,270 @@ class SqliteSaveBackend implements SaveBackend {
     return this.#q.liveEntriesOf.all(playerId, now, maxEntries).map(toEntry);
   }
 
+  // ---------- ร้านยา: ซื้อและใช้ของ (ฐานข้อมูลรุ่น 6) ----------
+
+  async findBuy(playerId: string, requestId: string): Promise<BuyRecord | undefined> {
+    this.#assertOpen();
+    const row = this.#q.buyById.get(playerId, requestId);
+    return row ? toBuy(row) : undefined;
+  }
+
+  async commitBuy(input: BuyCommit): Promise<BuyRecord | "not-enough-coins" | "bag-full"> {
+    const { requestId, playerId, npcId, itemTypeId, qty, unitPrice, bagRules } = input;
+    assertText(requestId, "requestId");
+    assertText(playerId, "playerId");
+    assertText(npcId, "npcId");
+    assertText(itemTypeId, "itemTypeId");
+    assertInt(qty, "qty", 1);
+    assertInt(unitPrice, "unitPrice", 0);
+    if (itemTypeId === ITEM.coin) throw new Error("ซื้อเหรียญไม่ได้");
+    try {
+      return this.#transaction("commitBuy", (): BuyRecord | "not-enough-coins" => {
+        const prior = this.#q.buyById.get(playerId, requestId);
+        if (prior) return toBuy(prior);
+        if (!this.#q.playerById.get(playerId)) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
+        const coinsSpent = qty * unitPrice;
+        if (!Number.isSafeInteger(coinsSpent) || this.#coinsOf(playerId) < coinsSpent) return "not-enough-coins";
+        // กระเป๋าเต็มรู้ตอนใส่จริง: โยน Abort แล้วรายการย้อนกลับทั้งหมด (ไม่หักเงิน)
+        if (!this.#addManyToBag(playerId, itemTypeId, qty, bagRules)) throw new Abort("bag-full" as const);
+        if (coinsSpent > 0) this.#q.spendCoins.run(coinsSpent, Date.now(), playerId);
+        this.#q.insertBuy.run(playerId, requestId, npcId, itemTypeId, qty, coinsSpent, Date.now());
+        return { requestId, npcId, itemTypeId, qty, coinsSpent };
+      });
+    } catch (err) {
+      if (err instanceof Abort) return err.value as "bag-full";
+      throw err;
+    }
+  }
+
+  // ---------- ร้านยารอบ 2: ซื้อทั้งตะกร้า (ฐานข้อมูลรุ่น 7) ----------
+
+  async findBuyCart(playerId: string, requestId: string): Promise<BuyCartRecord | undefined> {
+    this.#assertOpen();
+    const row = this.#q.buyCartById.get(playerId, requestId);
+    return row ? (JSON.parse(str(row, "result_json")) as BuyCartRecord) : undefined;
+  }
+
+  async commitBuyCart(input: BuyCartCommit): Promise<BuyCartRecord | BuyCartFail> {
+    const { requestId, playerId, npcId, lines, bagRules } = input;
+    assertText(requestId, "requestId");
+    assertText(playerId, "playerId");
+    assertText(npcId, "npcId");
+    assertLines(lines, "itemTypeId");
+    for (const l of lines) {
+      assertInt(l.price, "price", 0);
+      if (l.itemTypeId === ITEM.coin) throw new Error("ซื้อเหรียญไม่ได้");
+    }
+    try {
+      return this.#transaction("commitBuyCart", (): BuyCartRecord | BuyCartFail => {
+        const prior = this.#q.buyCartById.get(playerId, requestId);
+        if (prior) return JSON.parse(str(prior, "result_json")) as BuyCartRecord;
+        if (!this.#q.playerById.get(playerId)) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
+        const coinsSpent = lines.reduce((sum, l) => sum + l.qty * l.price, 0);
+        if (!Number.isSafeInteger(coinsSpent) || this.#coinsOf(playerId) < coinsSpent) return { reason: "not-enough-coins" };
+        // กระเป๋าเต็มรู้ตอนใส่จริง: โยน Abort แล้วรายการย้อนกลับทั้งหมด (ไม่หักเงิน ไม่ได้ของบรรทัดก่อนหน้า)
+        for (const l of lines) {
+          if (!this.#addManyToBag(playerId, l.itemTypeId, l.qty, bagRules(l.itemTypeId))) {
+            throw new Abort<BuyCartFail>({ reason: "bag-full", itemTypeId: l.itemTypeId });
+          }
+        }
+        if (coinsSpent > 0) this.#q.spendCoins.run(coinsSpent, Date.now(), playerId);
+        const record: BuyCartRecord = { requestId, npcId, bought: lines.map(({ itemTypeId, qty, price }) => ({ itemTypeId, qty, price })), coinsSpent };
+        this.#q.insertBuyCart.run(playerId, requestId, npcId, coinsSpent, JSON.stringify(record), Date.now());
+        return record;
+      });
+    } catch (err) {
+      if (err instanceof Abort) return err.value as BuyCartFail;
+      throw err;
+    }
+  }
+
+  async findUse(playerId: string, requestId: string): Promise<UseRecord | undefined> {
+    this.#assertOpen();
+    const row = this.#q.useById.get(playerId, requestId);
+    return row ? toUse(row) : undefined;
+  }
+
+  async commitUse(input: UseCommit): Promise<UseRecord | "none-left"> {
+    const { requestId, playerId, itemTypeId, healed, hpAfter, readyAt } = input;
+    assertText(requestId, "requestId");
+    assertText(playerId, "playerId");
+    assertText(itemTypeId, "itemTypeId");
+    assertInt(healed, "healed", 0);
+    assertInt(hpAfter, "hpAfter", 0);
+    assertInt(readyAt, "readyAt", 0);
+    return this.#transaction("commitUse", () => {
+      const prior = this.#q.useById.get(playerId, requestId);
+      if (prior) return toUse(prior);
+      if (!this.#q.playerById.get(playerId)) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
+      const stack = this.#q.useTarget.get(playerId, itemTypeId);
+      if (!stack) return "none-left";
+      const stackId = str(stack, "stack_id");
+      if (int(stack, "qty") === 1) this.#q.deleteStack.run(stackId);
+      else this.#q.takeQty.run(1, stackId);
+      this.#q.insertUse.run(playerId, requestId, itemTypeId, stackId, healed, hpAfter, readyAt, Date.now());
+      return { requestId, itemTypeId, healed, hpAfter, readyAt };
+    });
+  }
+
+  // ---------- อุปกรณ์ขั้น B: สวมและถอด (ฐานข้อมูลรุ่น 8) ----------
+  // ย้ายแถวระหว่าง item_stacks กับ equipped_items ด้วย stack_id เดิม ไม่สร้างของใหม่ ไม่ลบของทิ้ง (ทริกเกอร์กันอยู่สองที่พร้อมกัน)
+
+  async getEquipped(playerId: string): Promise<EquippedItem[]> {
+    this.#assertOpen();
+    return this.#q.equippedOf.all(playerId).map(toEquipped).sort((a, b) => EQUIP_SLOTS.indexOf(a.slot) - EQUIP_SLOTS.indexOf(b.slot));
+  }
+
+  async findEquip(playerId: string, requestId: string): Promise<EquipRecord | undefined> {
+    this.#assertOpen();
+    const row = this.#q.equipById.get(playerId, requestId);
+    return row ? (JSON.parse(str(row, "result_json")) as EquipRecord) : undefined;
+  }
+
+  async commitEquip(input: EquipCommit): Promise<EquipRecord | EquipFail> {
+    const { requestId, playerId, stackId, judge, maxBagStacks } = input;
+    assertText(requestId, "requestId");
+    assertText(playerId, "playerId");
+    assertText(stackId, "stackId");
+    assertInt(maxBagStacks, "maxBagStacks", 0);
+    try {
+      return this.#transaction("commitEquip", (): EquipRecord | EquipFail => {
+        const prior = this.#q.equipById.get(playerId, requestId);
+        if (prior) return JSON.parse(str(prior, "result_json")) as EquipRecord;
+        if (!this.#q.playerById.get(playerId)) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
+        // หาเฉพาะในกระเป๋าของผู้เล่นนี้: ของคนอื่น ของที่สวมอยู่แล้ว กระเป๋าเงิน = not-found
+        const row = this.#q.bagStackOf.get(stackId, playerId);
+        if (!row) return { reason: "not-found" };
+        const itemTypeId = str(row, "item_type_id");
+        const verdict = judge(itemTypeId);
+        if (verdict === "not-equippable" || verdict === "level-too-low") return { reason: verdict };
+        if (!isEquipSlot(verdict)) throw new Error(`judge คืนช่องที่ไม่รู้จัก ${String(verdict)}`);
+        // อุปกรณ์กองละ 1 ชิ้น (maxStack 1) · กองหลายชิ้นสวมทั้งกองไม่ได้
+        if (int(row, "qty") !== 1) return { reason: "not-equippable" };
+        const slot = verdict;
+        const now = Date.now();
+        this.#q.deleteStack.run(stackId);
+        const old = this.#q.equippedAt.get(playerId, slot);
+        let swappedOut: EquipRecord["swappedOut"];
+        if (old) {
+          // ชิ้นใหม่ออกจากกระเป๋าแล้วก่อนนับ · กระเป๋าเกินเพดานอยู่ก่อน = ไม่มีที่ โยน Abort แล้วรายการย้อนกลับทั้งหมด
+          if (int(this.#q.countStacks.get(playerId)!, "n") >= maxBagStacks) throw new Abort<EquipFail>({ reason: "bag-full" });
+          swappedOut = { stackId: str(old, "stack_id"), itemTypeId: str(old, "item_type_id") };
+          this.#unequipRow(playerId, slot, old);
+        }
+        this.#q.insertEquipped.run(playerId, slot, stackId, itemTypeId, int(row, "locked"), int(row, "created_at"), now);
+        const record: EquipRecord = { requestId, kind: "equip", slot, item: { stackId, itemTypeId } };
+        if (swappedOut) record.swappedOut = swappedOut;
+        this.#q.insertEquipRequest.run(playerId, requestId, "equip", slot, stackId, JSON.stringify(record), now);
+        return record;
+      });
+    } catch (err) {
+      if (err instanceof Abort) return err.value as EquipFail;
+      throw err;
+    }
+  }
+
+  async commitUnequip(input: UnequipCommit): Promise<EquipRecord | EquipFail> {
+    const { requestId, playerId, slot, maxBagStacks } = input;
+    assertText(requestId, "requestId");
+    assertText(playerId, "playerId");
+    if (!isEquipSlot(slot)) throw new TypeError(`ช่องสวมไม่ถูกต้อง ${String(slot)}`);
+    assertInt(maxBagStacks, "maxBagStacks", 0);
+    return this.#transaction("commitUnequip", (): EquipRecord | EquipFail => {
+      const prior = this.#q.equipById.get(playerId, requestId);
+      if (prior) return JSON.parse(str(prior, "result_json")) as EquipRecord;
+      if (!this.#q.playerById.get(playerId)) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
+      const old = this.#q.equippedAt.get(playerId, slot);
+      if (!old) return { reason: "slot-empty" };
+      if (int(this.#q.countStacks.get(playerId)!, "n") >= maxBagStacks) return { reason: "bag-full" };
+      const item = { stackId: str(old, "stack_id"), itemTypeId: str(old, "item_type_id") };
+      this.#unequipRow(playerId, slot, old);
+      const record: EquipRecord = { requestId, kind: "unequip", slot, item };
+      this.#q.insertEquipRequest.run(playerId, requestId, "unequip", slot, item.stackId, JSON.stringify(record), Date.now());
+      return record;
+    });
+  }
+
+  /** ย้ายชิ้นในช่องกลับเข้ากระเป๋าด้วยรหัสกองเดิม (ต้องอยู่ในรายการ ผู้เรียกตรวจที่ว่างแล้ว) · ลบจากช่องก่อนใส่ (ทริกเกอร์) */
+  #unequipRow(playerId: string, slot: EquipSlot, old: Row): void {
+    this.#q.deleteEquipped.run(playerId, slot);
+    this.#q.restoreStack.run(
+      str(old, "stack_id"), playerId, str(old, "item_type_id"), int(old, "created_at"), int(old, "locked"),
+    );
+  }
+
+  // ---------- ระบบเติบโต (ฐานข้อมูลรุ่น 5) ----------
+
+  async loadGrowth(playerId: string): Promise<GrowthLoad> {
+    this.#assertOpen();
+    assertText(playerId, "playerId");
+    const row = this.#q.growthOf.get(playerId);
+    if (!row) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
+    return { jobId: str(row, "job_id"), jobLevel: int(row, "job_level"), jobExp: int(row, "job_exp"), record: this.#growthRecord(playerId, row) };
+  }
+
+  /** ลงแต้มสเตตัส: คำขอเดิมที่สำเร็จแล้ว = ผลเดิม · ไม่งั้น decide จากค่าในไฟล์ สำเร็จแล้วเขียนค่าใหม่และจดคำขอในรายการเดียว */
+  async commitStats(input: GrowthCommit<AllocateDecision>): Promise<GrowthOutcome<AllocateDecision>> {
+    const { playerId, requestId } = input;
+    assertText(playerId, "playerId");
+    assertText(requestId, "requestId");
+    return this.#transaction("commitStats", () => {
+      const row = this.#q.growthOf.get(playerId);
+      if (!row) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
+      const prior = this.#q.growthRequestById.get(playerId, "stats", requestId);
+      if (prior) return this.#repeated(playerId, prior);
+      const current = this.#growthRecord(playerId, row);
+      const decision = input.decide(current);
+      if (!decision.ok) return { repeated: false, decision, record: current };
+      const s = decision.statsAdded;
+      const now = Date.now();
+      this.#q.setStatsAdded.run(s.str, s.agi, s.vit, s.int, s.dex, s.luk, now, playerId);
+      this.#q.insertGrowthRequest.run(playerId, "stats", requestId, JSON.stringify(decision.added), decision.spent, now);
+      return { repeated: false, decision, record: this.#growthRecord(playerId, this.#q.growthOf.get(playerId)!) };
+    });
+  }
+
+  /** ลงแต้มสกิล: กติกาเดียวกับ commitStats · เขียนเฉพาะสกิลที่เปลี่ยน */
+  async commitSkills(input: GrowthCommit<LearnDecision>): Promise<GrowthOutcome<LearnDecision>> {
+    const { playerId, requestId } = input;
+    assertText(playerId, "playerId");
+    assertText(requestId, "requestId");
+    return this.#transaction("commitSkills", () => {
+      const row = this.#q.growthOf.get(playerId);
+      if (!row) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
+      const prior = this.#q.growthRequestById.get(playerId, "skills", requestId);
+      if (prior) return this.#repeated(playerId, prior);
+      const current = this.#growthRecord(playerId, row);
+      const decision = input.decide(current);
+      if (!decision.ok) return { repeated: false, decision, record: current };
+      const now = Date.now();
+      for (const skillId of Object.keys(decision.ranks)) {
+        const learned = decision.skillsLearned[skillId] ?? 0;
+        if (!Number.isSafeInteger(learned) || learned < 1) throw new Error(`แต้มสกิล ${skillId} ผิด: ${learned}`);
+        this.#q.upsertSkill.run(playerId, skillId, learned, now);
+      }
+      this.#q.insertGrowthRequest.run(playerId, "skills", requestId, JSON.stringify(decision.ranks), decision.spent, now);
+      return { repeated: false, decision, record: this.#growthRecord(playerId, row) };
+    });
+  }
+
+  #growthRecord(playerId: string, row: Row): GrowthRecord {
+    const statsAdded = {} as StatBlock;
+    for (const id of STAT_IDS) statsAdded[id] = int(row, `${id}_added`);
+    const skillsLearned: Record<string, number> = {};
+    for (const s of this.#q.skillsOf.all(playerId)) skillsLearned[str(s, "skill_id")] = int(s, "learned");
+    return { statsAdded, skillsLearned };
+  }
+
+  #repeated<D>(playerId: string, prior: Row): GrowthOutcome<D> {
+    return {
+      repeated: true,
+      applied: JSON.parse(str(prior, "applied_json")) as Record<string, number>,
+      spent: int(prior, "points_spent"),
+      record: this.#growthRecord(playerId, this.#q.growthOf.get(playerId)!),
+    };
+  }
+
   // ---------- แมพล่าสุดและภารกิจ (ฐานข้อมูลรุ่น 2) ----------
 
   /** ไม่รอดิสก์ (ดูหัวไฟล์) · อ่านค่าใหม่ได้ทันทีจากการเชื่อมต่อเดียวกัน */
@@ -535,11 +845,34 @@ interface Statements {
   spendCoins: StatementSync;
   buybackById: Query;
   insertBuybackRequest: StatementSync;
+  buyById: Query;
+  insertBuy: StatementSync;
+  buyCartById: Query;
+  insertBuyCart: StatementSync;
+  useById: Query;
+  useTarget: Query;
+  insertUse: StatementSync;
+  bagStackOf: Query;
+  equippedOf: Query;
+  equippedAt: Query;
+  insertEquipped: StatementSync;
+  deleteEquipped: StatementSync;
+  restoreStack: StatementSync;
+  equipById: Query;
+  insertEquipRequest: StatementSync;
   questsOf: Query;
   questOf: Query;
   startQuest: StatementSync;
   insertQuestEvent: StatementSync;
   stepQuest: StatementSync;
+  jobOf: Query;
+  updateJob: StatementSync;
+  growthOf: Query;
+  skillsOf: Query;
+  setStatsAdded: StatementSync;
+  upsertSkill: StatementSync;
+  growthRequestById: Query;
+  insertGrowthRequest: StatementSync;
 }
 
 /** คำสั่ง SELECT ที่คืนแถวเป็น Row */
@@ -620,6 +953,39 @@ function prepareStatements(db: DatabaseSync): Statements {
     insertBuybackRequest: db.prepare(
       "INSERT INTO buyback_requests (player_id, request_id, npc_id, coins_spent, result_json, created_at) VALUES (?, ?, ?, ?, ?, ?)",
     ),
+    buyById: q("SELECT request_id, npc_id, item_type_id, qty, coins_spent FROM buy_requests WHERE player_id = ? AND request_id = ?"),
+    insertBuy: db.prepare(
+      "INSERT INTO buy_requests (player_id, request_id, npc_id, item_type_id, qty, coins_spent, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    ),
+    buyCartById: q("SELECT result_json FROM buy_cart_requests WHERE player_id = ? AND request_id = ?"),
+    insertBuyCart: db.prepare(
+      "INSERT INTO buy_cart_requests (player_id, request_id, npc_id, coins_spent, result_json, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+    ),
+    useById: q(
+      "SELECT request_id, item_type_id, healed, hp_after, ready_at FROM item_use_requests WHERE player_id = ? AND request_id = ?",
+    ),
+    // ใช้จากกองที่ไม่ล็อกก่อน (ล็อก = จำนวนในกองคงที่) แล้วกองเล็กก่อน (ช่องว่างเร็ว) · มีแต่กองล็อก = ใช้จากกองล็อก
+    useTarget: q(
+      "SELECT stack_id, qty FROM item_stacks WHERE player_id = ? AND item_type_id = ? ORDER BY locked ASC, qty ASC, rowid ASC LIMIT 1",
+    ),
+    insertUse: db.prepare(
+      "INSERT INTO item_use_requests (player_id, request_id, item_type_id, stack_id, healed, hp_after, ready_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+    ),
+    bagStackOf: q("SELECT item_type_id, qty, locked, created_at FROM item_stacks WHERE stack_id = ? AND player_id = ?"),
+    equippedOf: q("SELECT slot, stack_id, item_type_id FROM equipped_items WHERE player_id = ?"),
+    equippedAt: q("SELECT stack_id, item_type_id, locked, created_at FROM equipped_items WHERE player_id = ? AND slot = ?"),
+    insertEquipped: db.prepare(
+      "INSERT INTO equipped_items (player_id, slot, stack_id, item_type_id, locked, created_at, equipped_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    ),
+    deleteEquipped: db.prepare("DELETE FROM equipped_items WHERE player_id = ? AND slot = ?"),
+    // ถอดกลับ: 1 ชิ้น รหัสกองเดิม created_at และ locked เดิม (ต่อท้ายกระเป๋าตาม rowid)
+    restoreStack: db.prepare(
+      "INSERT INTO item_stacks (stack_id, player_id, item_type_id, qty, created_at, locked) VALUES (?, ?, ?, 1, ?, ?)",
+    ),
+    equipById: q("SELECT result_json FROM equip_requests WHERE player_id = ? AND request_id = ?"),
+    insertEquipRequest: db.prepare(
+      "INSERT INTO equip_requests (player_id, request_id, kind, slot, stack_id, result_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    ),
     questsOf: q("SELECT quest_id, progress, goal FROM quest_progress WHERE player_id = ? ORDER BY rowid"),
     questOf: q("SELECT quest_id, progress, goal FROM quest_progress WHERE player_id = ? AND quest_id = ?"),
     startQuest: db.prepare(
@@ -633,6 +999,26 @@ function prepareStatements(db: DatabaseSync): Statements {
       "UPDATE quest_progress SET progress = progress + 1," +
         " completed_at = CASE WHEN progress + 1 >= goal THEN ? ELSE NULL END, updated_at = ?" +
         " WHERE player_id = ? AND quest_id = ? AND progress < goal",
+    ),
+    // (รุ่น 5) ระบบเติบโต
+    jobOf: q("SELECT job_level, job_exp FROM players WHERE player_id = ?"),
+    updateJob: db.prepare("UPDATE players SET job_level = ?, job_exp = ?, updated_at = ? WHERE player_id = ?"),
+    growthOf: q(
+      "SELECT job_id, job_level, job_exp, str_added, agi_added, vit_added, int_added, dex_added, luk_added FROM players WHERE player_id = ?",
+    ),
+    skillsOf: q("SELECT skill_id, learned FROM skill_ranks WHERE player_id = ? ORDER BY skill_id"),
+    setStatsAdded: db.prepare(
+      "UPDATE players SET str_added = ?, agi_added = ?, vit_added = ?, int_added = ?, dex_added = ?, luk_added = ?, updated_at = ? WHERE player_id = ?",
+    ),
+    upsertSkill: db.prepare(
+      "INSERT INTO skill_ranks (player_id, skill_id, learned, updated_at) VALUES (?, ?, ?, ?)" +
+        " ON CONFLICT (player_id, skill_id) DO UPDATE SET learned = excluded.learned, updated_at = excluded.updated_at",
+    ),
+    growthRequestById: q(
+      "SELECT applied_json, points_spent FROM growth_requests WHERE player_id = ? AND kind = ? AND request_id = ?",
+    ),
+    insertGrowthRequest: db.prepare(
+      "INSERT INTO growth_requests (player_id, kind, request_id, applied_json, points_spent, created_at) VALUES (?, ?, ?, ?, ?, ?)",
     ),
   };
 }
@@ -656,6 +1042,12 @@ function toStack(row: Row): ItemStack {
   const stack: ItemStack = { stackId: str(row, "stack_id"), itemTypeId: str(row, "item_type_id"), qty: int(row, "qty") };
   if (row["locked"] === 1) stack.locked = true;
   return stack;
+}
+
+function toEquipped(row: Row): EquippedItem {
+  const slot = str(row, "slot");
+  if (!isEquipSlot(slot)) throw new Error(`ช่องสวมในฐานข้อมูลไม่รู้จัก ${slot}`);
+  return { slot, stackId: str(row, "stack_id"), itemTypeId: str(row, "item_type_id") };
 }
 
 function toEntry(row: Row): BuybackEntry {
@@ -705,6 +1097,26 @@ function toSale(row: Row): SaleRecord {
     itemTypeId: str(row, "item_type_id"),
     qty: int(row, "qty"),
     coinsGained: int(row, "coins_gained"),
+  };
+}
+
+function toBuy(row: Row): BuyRecord {
+  return {
+    requestId: str(row, "request_id"),
+    npcId: str(row, "npc_id"),
+    itemTypeId: str(row, "item_type_id"),
+    qty: int(row, "qty"),
+    coinsSpent: int(row, "coins_spent"),
+  };
+}
+
+function toUse(row: Row): UseRecord {
+  return {
+    requestId: str(row, "request_id"),
+    itemTypeId: str(row, "item_type_id"),
+    healed: int(row, "healed"),
+    hpAfter: int(row, "hp_after"),
+    readyAt: int(row, "ready_at"),
   };
 }
 

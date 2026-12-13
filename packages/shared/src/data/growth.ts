@@ -1,0 +1,103 @@
+// ตัวเลขระบบเติบโตทั้งหมดอยู่ไฟล์นี้ไฟล์เดียว: สเตตัส แต้มสเตตัส เลเวลอาชีพ (Job) แต้มสกิล มานา และตารางสกิล
+// เจ้าของไฟล์: ลูกทีม ข (เพิ่ม 14 ธันวาคม 2026 ขั้น 1 ของ coord/codex-integration-progress.md)
+//
+// **ทุกตัวเลขในไฟล์นี้เป็นค่าชั่วคราว รอเจ้าของ** (ข้อเสนอ 3.2 ตกลงแค่ว่ามีสเตตัส 6 ค่า เลเวลให้แต้มสเตตัส
+// Job ให้แต้มสกิล และฮันเตอร์ฝึกหัด Job สูงสุด 10) ทุกค่าบอกที่มา:
+// - "ตัวอย่าง Codex <ไฟล์>:<บรรทัด>" = เลขจากเดโมของ Codex ซึ่ง Codex เขียนว่าเป็นตัวอย่าง ใช้ชั่วคราวตามที่หัวหน้าสั่ง
+// - "Claude ใส่ชั่วคราว" = Codex ไม่มีตัวอย่าง ใส่ไว้ให้ระบบทำงานได้เท่านั้น
+// ถ้าเจ้าของไม่ให้ใช้ค่าตัวอย่าง แก้ไฟล์นี้ไฟล์เดียว (เซิร์ฟเวอร์คิดแต้มคงเหลือจากเลเวลทุกครั้ง แก้แล้วมีผลทันที)
+
+import type { StatBlock, StatId } from "../services.ts";
+import { EXP_TO_NEXT } from "./progression.ts";
+
+/** ลำดับสเตตัสบนจอ (ตามเดโมกระเป๋า V37/V88 ของ Codex: STR AGI VIT INT DEX LUK) */
+export const STAT_IDS: readonly StatId[] = ["str", "agi", "vit", "int", "dex", "luk"];
+
+/** ชนิดสกิลตามเอกสาร 3.2: กดใช้ บัฟ ติดตัว */
+export type SkillKind = "active" | "buff" | "passive";
+
+export interface SkillDef {
+  /** รหัสสกิล = moveId ของท่า (สกิลที่ยังไม่มีท่าในเกมใช้รหัสที่จองไว้ ทีม ก ใช้รหัสเดียวกันตอนทำท่า) */
+  id: string;
+  /** รหัสในเดโมของ Codex (previews/warrior-skill-planner/catalog.mjs) */
+  codexId: string;
+  name: string;
+  kind: SkillKind;
+  /** ระดับที่ได้ฟรีตอนเริ่ม (ไม่ใช้แต้ม) */
+  startRank: number;
+  maxRank: number;
+  /** ต้องมีสกิลนี้ถึงระดับนี้ก่อน (ตรวจหลังลงแต้มทั้งชุด) · null = ไม่มีเงื่อนไข */
+  needs: { skillId: string; rank: number } | null;
+  /** มานาที่ใช้ต่อครั้ง (ทีม ก ใช้ในขั้น 2) · 0 = ติดตัว ไม่ใช้มานา */
+  mpCost: number;
+  /**
+   * มีท่าในเกมแล้วหรือยัง · false = ลงแต้มไม่ได้ (เซิร์ฟเวอร์ตอบ "skill-not-ready") หน้าต่างแสดงว่ายังไม่เปิด
+   * เปลี่ยนเป็น true เมื่อทีม ก ทำท่าเสร็จ (ขั้น 4 รอภาพท่าจาก Codex)
+   */
+  inGame: boolean;
+}
+
+/** ตัวเลขระบบเติบโต · ค่าชั่วคราวทั้งหมด */
+export const GROWTH = {
+  stats: {
+    /** ค่าเริ่มต้นของแต่ละสเตตัสก่อนลงแต้ม · ตัวอย่าง Codex previews/inventory/app.mjs:67 (values=[18,11,14,3,9,5]) · รอเจ้าของ */
+    base: { str: 18, agi: 11, vit: 14, int: 3, dex: 9, luk: 5 } satisfies StatBlock as StatBlock,
+    /** ค่าสูงสุดของสเตตัสหนึ่งค่า (รวมค่าเริ่มต้น) · Claude ใส่ชั่วคราว (เพดาน 99 แบบเกมแนว Ragnarok) · รอเจ้าของ */
+    max: 99,
+  },
+  statPoints: {
+    /** แต้มสเตตัสที่มีตอนเลเวล 1 · ตัวอย่าง Codex previews/inventory/app.mjs:67 (points=5) · รอเจ้าของ */
+    start: 5,
+    /** แต้มสเตตัสที่ได้ทุกครั้งที่เลเวลตัวละครขึ้น 1 ขั้น · Claude ใส่ชั่วคราว (Codex ไม่มีตัวอย่าง) · รอเจ้าของ */
+    perLevel: 3,
+  },
+  job: {
+    /** อาชีพเริ่มต้น ฮันเตอร์ฝึกหัด (เอกสาร 3.2 ตกลงแล้ว) · รหัสชั่วคราว */
+    startJobId: "hunter-trainee",
+    /** เลเวลอาชีพสูงสุดของฮันเตอร์ฝึกหัด · เอกสาร 3.2 ตกลงแล้ว (เปลี่ยนอาชีพที่ Lv 10 / Job 10 ทำภายหลัง) */
+    maxLevel: 10,
+    /**
+     * Job EXP ที่ต้องเก็บเพื่อขึ้นจาก Job Lv นั้น (ช่อง 0 = Job 1 → 2) · Claude ใส่ชั่วคราว: ยืมตาราง EXP ตัวละคร
+     * (data/progression.ts ของทีม ก) ไปก่อน เพราะ Codex ไม่มีตัวอย่าง · รอเจ้าของ
+     */
+    expToNext: [...EXP_TO_NEXT] as readonly number[],
+    /**
+     * Job EXP ที่ได้ต่อ EXP ตัวละคร 1 หน่วยเมื่อล่ามอน (ทีม ก ใช้ในขั้น 2) · ตัวอย่าง Codex
+     * previews/field-hud/hud32.mjs:73 ("ได้รับ 24 Base EXP และ 12 Job EXP" = ครึ่งหนึ่ง) · รอเจ้าของ
+     */
+    expPerBaseExp: 0.5,
+  },
+  skillPoints: {
+    /** แต้มสกิลตอน Job Lv 1 · Claude ใส่ชั่วคราว (เดโม Codex มี 12 แต้มแต่เป็นตัวละคร Lv 12 Job 4 คนละช่วง) · รอเจ้าของ */
+    start: 0,
+    /** แต้มสกิลที่ได้ทุกครั้งที่ Job Lv ขึ้น 1 ขั้น · Claude ใส่ชั่วคราว (Codex ไม่มีตัวอย่าง) · รอเจ้าของ */
+    perJobLevel: 1,
+  },
+  mp: {
+    /** มานาสูงสุด (ยังไม่คิดจากสเตตัส) · ตัวอย่าง Codex previews/field-hud/hud32.mjs:34 ("MP 84 / 120") · รอเจ้าของ */
+    max: 120,
+    /** มานาฟื้นต่อวินาที · ยังไม่มีใครกำหนด (Codex ไม่มีตัวอย่าง) ทีม ก ทำในขั้น 2 · null = ยังไม่ฟื้น */
+    regenPerSecond: null as number | null,
+  },
+} as const;
+
+/**
+ * สกิลคลาส 1 ของ Warrior ตามเดโมผังเรียน B ของ Codex · ชื่อและชนิดจาก previews/warrior-skill-planner/catalog.mjs
+ * startRank maxRank needs mpCost = ตัวอย่าง Codex previews/skills/rules.mjs:5-15 (ตาราง tuning) · รอเจ้าของ
+ * ตอนนี้มีท่าในเกมแค่ดาบกวาด (warrior.skill1) · คำถามเปิด: ฮันเตอร์ฝึกหัดควรเรียนสกิล Warrior ได้ไหม (ดู coord/growth-contract.md)
+ */
+export const SKILLS: readonly SkillDef[] = [
+  { id: "warrior.skill1", codexId: "sweep", name: "ดาบกวาด", kind: "active", startRank: 2, maxRank: 10, needs: { skillId: "warrior.thrust", rank: 1 }, mpCost: 8, inGame: true },
+  { id: "warrior.thrust", codexId: "thrust", name: "แทงเปิดทาง", kind: "active", startRank: 1, maxRank: 10, needs: null, mpCost: 12, inGame: false },
+  { id: "warrior.bash", codexId: "bash", name: "กระแทกโล่", kind: "active", startRank: 1, maxRank: 10, needs: null, mpCost: 10, inGame: false },
+  { id: "warrior.cleave", codexId: "cleave", name: "ผ่าหนัก", kind: "active", startRank: 0, maxRank: 10, needs: { skillId: "warrior.skill1", rank: 3 }, mpCost: 16, inGame: false },
+  { id: "warrior.guard", codexId: "guard", name: "ตั้งโล่", kind: "buff", startRank: 0, maxRank: 10, needs: { skillId: "warrior.bash", rank: 1 }, mpCost: 10, inGame: false },
+  { id: "warrior.rally", codexId: "rally", name: "คำรามท้ารบ", kind: "active", startRank: 0, maxRank: 10, needs: { skillId: "warrior.guard", rank: 1 }, mpCost: 14, inGame: false },
+  { id: "warrior.steadfast", codexId: "steadfast", name: "ตั้งหลัก", kind: "passive", startRank: 1, maxRank: 10, needs: null, mpCost: 0, inGame: false },
+  { id: "warrior.riposte", codexId: "riposte", name: "สวนจังหวะ", kind: "passive", startRank: 0, maxRank: 10, needs: { skillId: "warrior.bash", rank: 2 }, mpCost: 0, inGame: false },
+  { id: "warrior.breather", codexId: "breather", name: "พักหายใจ", kind: "passive", startRank: 0, maxRank: 10, needs: { skillId: "warrior.steadfast", rank: 1 }, mpCost: 0, inGame: false },
+  { id: "warrior.pace", codexId: "pace", name: "ก้าวมั่นคง", kind: "passive", startRank: 0, maxRank: 10, needs: { skillId: "warrior.guard", rank: 1 }, mpCost: 0, inGame: false },
+  { id: "warrior.hunt", codexId: "hunt", name: "แรงใจนักล่า", kind: "passive", startRank: 0, maxRank: 10, needs: { skillId: "warrior.breather", rank: 2 }, mpCost: 0, inGame: false },
+];
+
+export const SKILL_BY_ID: ReadonlyMap<string, SkillDef> = new Map(SKILLS.map((s) => [s.id, s]));

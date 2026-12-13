@@ -35,6 +35,11 @@ export interface PlayerView {
   dashUntil: number;
   /** (ลูกทีม ก เพิ่ม 13 ธ.ค.) เวลาเซิร์ฟเวอร์ที่ Dash ได้อีกครั้ง · 0 = พร้อมเสมอ · ใช้วาดคูลดาวน์ของตัวเอง */
   dashReadyAt: number;
+  /**
+   * (ลูกทีม ข เพิ่ม 14 ธ.ค.) เลเวลอาชีพ (Job Lv) ทุกคนเห็น · ค่าอื่นของระบบเติบโต (มานา สเตตัส แต้ม Job EXP)
+   * เห็นเฉพาะเจ้าของตัวละครผ่าน S2C.growth (GrowthSnapshot)
+   */
+  jobLevel: number;
 }
 
 export type MonsterMode = "idle" | "wander" | "chase" | "windup" | "dead";

@@ -15,12 +15,16 @@ import {
   type AreaShape,
   type AttackMessage,
   type HitEvent,
+  type EquipResult,
   type InventorySnapshot,
   type PickupResult,
   type PlayerProgress,
   type RejectedEvent,
   type RewardEvent,
+  type UseItemFailReason,
+  type UseItemResult,
 } from "@upclass/shared";
+import { consumableOf } from "@upclass/shared/data/consumables.ts";
 import { MEADOW_01 } from "@upclass/shared/data/maps.ts";
 import type { MoveBeat, MoveDef } from "@upclass/shared/data/moves.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
@@ -42,12 +46,19 @@ import { isBlocked, nearestFree, type CollisionWorld } from "@upclass/shared/rul
 import { angleTo, clamp, distance, isInArea, type Point } from "@upclass/shared/rules/geometry.ts";
 import { applyExpGain } from "@upclass/shared/rules/progression.ts";
 import { randomBetween, type Rng } from "@upclass/shared/rules/random.ts";
+import type { EquipDecision } from "../items/equipment-service.ts";
+import { inventorySnapshot } from "../items/inventory-snapshot.ts";
+import type { ItemService } from "../items/item-service.ts";
 import { getServices } from "../services.ts";
+import { isRequestId } from "../shop/shop-service.ts";
 import { admitToMap } from "../world/entry.ts";
 import { linkLayoutFor } from "../world/layouts.ts";
 import { LinkWatcher, placeArrival, readTransferTicket } from "../world/links.ts";
 import { assertNotElsewhere, getPresence, PendingWork, SETTLE_WAIT_MS, waitAtMost } from "../world/presence.ts";
 import { recordArrival, sendQuestSnapshot } from "../world/world-services.ts";
+// (ลูกทีม ข 14 ธ.ค.) ระบบเติบโต: มานา Job สเตตัส แต้มสกิล ดู ../growth/room-growth.ts
+import { flushGrowth, GrowthSeat, handleGrowthRequest, loadGrowthFor, sendGrowth } from "../growth/room-growth.ts";
+import type { GrowthLoad } from "../persistence/types.ts";
 import { currentFieldRoomConfig, type FieldRoomConfig } from "./config.ts";
 import { DashMotor } from "./dash.ts";
 import { MonsterBrain, layoutSpawns, moveBodyNoSink, type MonsterHost, type PendingAttack } from "./monsters.ts";
@@ -57,8 +68,14 @@ import { checkJoinOptions, dashSeqOf, parseAttack, parseDash, parseInput, parseP
 /** ลบของหมดเวลาและซิงก์ของบนพื้นทุกเท่านี้ · ทดลอง */
 const LOOT_SWEEP_MS = 1000;
 
+/** (ร้านยา) จำผลใช้ของล่าสุดต่อผู้เล่นไม่เกินเท่านี้ (requestId เดิมระหว่างทำหรือเพิ่งเสร็จได้งานเดิม เก่ากว่านั้นถามฐานข้อมูล) */
+const USE_MEMORY = 64;
+
+/** (ร้านยา) ผลใช้ของที่ตัดสินแล้ว · ตอนตอบเติมกระเป๋าปัจจุบัน */
+type UseDecision = Omit<UseItemResult, "inventory">;
+
 /** client.auth ของห้องนี้: ตัวละครที่โหลดแล้ว + ตั๋วย้ายแมพจากตัวเลือกตอนเข้า (ยังไม่ตรวจ) */
-type FieldAuth = PlayerProgress & { transferTicket: string | null };
+type FieldAuth = PlayerProgress & { transferTicket: string | null; growth: GrowthLoad };
 
 /** ข้อมูลของผู้เล่น 1 คนที่อยู่ฝั่งเซิร์ฟเวอร์เท่านั้น */
 interface PlayerRuntime {
@@ -82,6 +99,14 @@ interface PlayerRuntime {
   saves: Promise<unknown>;
   /** (ลูกทีม ก 13 ธ.ค.) Dash ดู rooms/dash.ts */
   dash: DashMotor;
+  /** (ร้านยา) ใช้ของกลุ่มนี้ (cooldownGroup · รอบ 2: ยา HP ทุกขนาดใช้ร่วมกัน) ได้อีกเมื่อ (นาฬิกาเซิร์ฟเวอร์) · จองตอนรับคำขอ คืนเมื่อไม่สำเร็จ · อยู่ในห้องนี้เท่านั้น (ย้ายแมพ = เริ่มใหม่) */
+  itemReadyAt: Map<string, number>;
+  /** (ร้านยา) งานใช้ของต่อ requestId (ไม่เกิน USE_MEMORY) */
+  itemUses: Map<string, Promise<UseDecision>>;
+  /** (อุปกรณ์ขั้น B) งานสวม/ถอดต่อ requestId (equip และ unequip ใช้ชุดเดียว ไม่เกิน USE_MEMORY) */
+  equips: Map<string, Promise<EquipDecision>>;
+  /** (ลูกทีม ข 14 ธ.ค.) มานา Job EXP สเตตัส แต้มสกิล (ส่งให้เจ้าของคนเดียว) · ทีม ก แก้ค่าแล้วเรียก markDirty() */
+  growth: GrowthSeat;
 }
 
 /** จังหวะโดนของผู้เล่นที่รอถึงเวลา */
@@ -134,6 +159,16 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     [C2S.attack]: (client: Client, msg: unknown) => this.handleAttack(client, msg),
     [C2S.pickup]: (client: Client, msg: unknown) => this.handlePickup(client, msg),
     [C2S.dash]: (client: Client, msg: unknown) => this.handleDash(client, msg),
+    [C2S.useItem]: (client: Client, msg: unknown) => this.handleUseItem(client, msg),
+    // (อุปกรณ์ขั้น B) สวม/ถอดในทุ่งได้ · ล้มอยู่ = dead
+    [C2S.equip]: (client: Client, msg: unknown) => this.handleEquip(client, msg, "equip"),
+    [C2S.unequip]: (client: Client, msg: unknown) => this.handleEquip(client, msg, "unequip"),
+    // (ร้านยา) ทุ่งไม่มีร้าน · มีตัวรับไว้ตอบปฏิเสธ (ห้องที่ไม่มีตัวรับข้อความจะตัดการเชื่อมต่อ)
+    [C2S.buy]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "not-here"),
+    [C2S.buyCart]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "not-here"),
+    // (ลูกทีม ข 14 ธ.ค.) ลงแต้มสเตตัส/สกิล
+    [C2S.allocateStats]: (client: Client, msg: unknown) => this.handleGrowth("stats", client, msg),
+    [C2S.learnSkills]: (client: Client, msg: unknown) => this.handleGrowth("skills", client, msg),
   };
 
   // ---------- วงจรชีวิตห้อง ----------
@@ -169,7 +204,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const released = await admitToMap({ playerId: progress.playerId, mapId: FIRST_MAP.id, roomId: this.roomId, ticketId: transferTicket, now: this.readClock() });
     // ห้องเก่าเพิ่งปล่อยตัวละคร (บันทึกที่ค้างเสร็จแล้ว): อ่านค่าล่าสุดอีกครั้ง
     if (released) progress = await getServices().save.loadOrCreatePlayer(playerKey, name);
-    return { ...progress, transferTicket };
+    return { ...progress, transferTicket, growth: await loadGrowthFor(progress.playerId) };
   }
 
   override async onJoin(client: Client) {
@@ -192,6 +227,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     this.state.players.set(rt.sessionId, rt.state);
     this.takeSeat(rt.playerId);
     if (!existing) this.exits.arm(rt.playerId, rt.state);
+    sendGrowth(client, rt.growth, rt.state.level);
     await this.sendInventory(client, rt.playerId);
     this.resendTransfer(client, rt);
     await sendQuestSnapshot(client, rt.playerId, "FieldRoom");
@@ -218,6 +254,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     rt.state.disconnected = false;
     rt.reconnection = null;
     this.keepOutOfObstacles(rt.state);
+    sendGrowth(client, rt.growth, rt.state.level);
     await this.sendInventory(client, rt.playerId);
     this.resendTransfer(client, rt);
     await sendQuestSnapshot(client, rt.playerId, "FieldRoom");
@@ -286,8 +323,9 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     p.y = at.y;
   }
 
-  private createRuntime(sessionId: string, progress: PlayerProgress): PlayerRuntime {
+  private createRuntime(sessionId: string, progress: FieldAuth): PlayerRuntime {
     const st = new PlayerState();
+    st.jobLevel = progress.growth.jobLevel;
     st.id = progress.playerId;
     st.name = progress.name;
     st.level = progress.level;
@@ -315,6 +353,10 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       reconnection: null,
       saves: Promise.resolve(),
       dash: new DashMotor(this.cfg.dash),
+      itemReadyAt: new Map(),
+      itemUses: new Map(),
+      equips: new Map(),
+      growth: new GrowthSeat(progress.growth, progress.level),
     };
   }
 
@@ -337,6 +379,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // (ลูกทีม ก) เปิดหน้าใหม่แล้วคูลดาวน์ Dash ไม่เริ่มนับใหม่
     st.dashUntil = o.dashUntil;
     st.dashReadyAt = o.dashReadyAt;
+    st.jobLevel = o.jobLevel;
     this.keepOutOfObstacles(st);
     const pending = old.reconnection;
     this.removeRuntime(old);
@@ -359,8 +402,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
   private async sendInventory(client: Client, playerId: string) {
     try {
-      const stacks = await getServices().save.getInventory(playerId);
-      client.send(S2C.inventory, { stacks } satisfies InventorySnapshot);
+      client.send(S2C.inventory, await inventorySnapshot(getServices(), playerId));
     } catch (err) {
       console.error("[FieldRoom] อ่านกระเป๋าไม่สำเร็จ", err);
     }
@@ -462,6 +504,125 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       this.reject(client, msg.requestId, "pickup-failed");
     }
     this.syncDrops();
+  }
+
+  // ---------- (ร้านยา) ใช้ของ ----------
+
+  /**
+   * C2S.useItem: requestId ผิดรูป = bad-request · ไม่มีบริการ items = item-unavailable · คำขอใหม่ตอนถือตั๋ว = transferring
+   * requestId เดิมระหว่างทำหรือหลังเสร็จ = ผลเดิม (ไม่หักของซ้ำ ไม่ฟื้นซ้ำ) · บันทึกพัง = save-error (ลืมงาน ส่งซ้ำได้)
+   * งานจดใน pickupWork: ย้ายแมพแล้วห้องถัดไปรอให้เสร็จก่อนโหลดกระเป๋า
+   */
+  private async handleUseItem(client: Client, raw: unknown) {
+    const rt = this.runtimes.get(client.sessionId);
+    if (!rt) return;
+    const requestId = typeof raw === "object" && raw !== null ? (raw as { requestId?: unknown }).requestId : undefined;
+    if (!isRequestId(requestId)) return this.reject(client, requestIdOf(raw), "bad-request");
+    const items = getServices().items;
+    if (!items) return this.reject(client, requestId, "item-unavailable");
+    let job = rt.itemUses.get(requestId);
+    if (!job) {
+      if (this.exits.isFrozen(rt.playerId, this.readClock())) return this.reject(client, requestId, REJECT_TRANSFERRING);
+      const fresh = this.pickupWork.track(rt.playerId, this.decideUse(rt, items, raw as Record<string, unknown>, requestId));
+      job = fresh;
+      rt.itemUses.set(requestId, fresh);
+      if (rt.itemUses.size > USE_MEMORY) rt.itemUses.delete(rt.itemUses.keys().next().value!);
+      fresh.catch(() => {
+        if (rt.itemUses.get(requestId) === fresh) rt.itemUses.delete(requestId);
+      });
+    }
+    try {
+      const decision = await job;
+      const inventory = await inventorySnapshot(getServices(), rt.playerId);
+      client.send(S2C.useItemResult, { ...decision, inventory } satisfies UseItemResult);
+      if (decision.ok) client.send(S2C.inventory, inventory);
+    } catch (err) {
+      console.error("[FieldRoom] ใช้ของไม่สำเร็จ (ระบบบันทึก)", err);
+      this.reject(client, requestId, "save-error");
+    }
+  }
+
+  /**
+   * (อุปกรณ์ขั้น B) C2S.equip / C2S.unequip: requestId ผิดรูป = bad-request · ไม่มีบริการ = item-unavailable · คำขอใหม่ตอนถือตั๋ว = transferring
+   * ล้มอยู่ = dead (บริการตรวจหลังหาผลเดิม) · requestId เดิมระหว่างทำหรือหลังเสร็จ = ผลเดิม · บันทึกพัง = save-error
+   * งานจดใน pickupWork: ย้ายแมพแล้วห้องถัดไปรอให้เสร็จก่อนโหลดกระเป๋า
+   */
+  private async handleEquip(client: Client, raw: unknown, kind: "equip" | "unequip") {
+    const rt = this.runtimes.get(client.sessionId);
+    if (!rt) return;
+    const body = typeof raw === "object" && raw !== null ? (raw as { requestId?: unknown; stackId?: unknown; slot?: unknown }) : {};
+    const requestId = body.requestId;
+    if (!isRequestId(requestId)) return this.reject(client, requestIdOf(raw), "bad-request");
+    const equipment = getServices().equipment;
+    if (!equipment) return this.reject(client, requestId, "item-unavailable");
+    let job = rt.equips.get(requestId);
+    if (!job) {
+      if (this.exits.isFrozen(rt.playerId, this.readClock())) return this.reject(client, requestId, REJECT_TRANSFERRING);
+      const fresh = this.pickupWork.track(
+        rt.playerId,
+        equipment.answer({ requestId, playerId: rt.playerId, kind, stackId: body.stackId, slot: body.slot, level: rt.state.level, dead: rt.state.hp <= 0 }),
+      );
+      job = fresh;
+      rt.equips.set(requestId, fresh);
+      if (rt.equips.size > USE_MEMORY) rt.equips.delete(rt.equips.keys().next().value!);
+      fresh.catch(() => {
+        if (rt.equips.get(requestId) === fresh) rt.equips.delete(requestId);
+      });
+    }
+    try {
+      const decision = await job;
+      const inventory = await inventorySnapshot(getServices(), rt.playerId);
+      client.send(S2C.equipResult, { ...decision, inventory } satisfies EquipResult);
+      if (decision.ok) client.send(S2C.inventory, inventory);
+    } catch (err) {
+      console.error("[FieldRoom] สวม/ถอดไม่สำเร็จ (ระบบบันทึก)", err);
+      this.reject(client, requestId, "save-error");
+    }
+  }
+
+  /**
+   * ตัดสินการใช้ของ: ใช้สำเร็จแล้ว (requestId เดิม) = ผลเดิมก่อนตรวจอย่างอื่น
+   * แล้วตรวจ ของใช้ได้ไหม → ล้มอยู่ → HP เต็ม → คูลดาวน์ (จองทันที กันสองคำขอพร้อมกัน) → มีของไหม (ฐานข้อมูลหัก 1 ชิ้นพร้อมจดคำขอ)
+   * ฟื้นหลังบันทึกสำเร็จ ไม่เกิน HP สูงสุด · ล้มระหว่างรอบันทึก = ของหักแล้วแต่ไม่ฟื้น (คนล้มฟื้นไม่ได้)
+   */
+  private async decideUse(rt: PlayerRuntime, items: ItemService, raw: Record<string, unknown>, requestId: string): Promise<UseDecision> {
+    const itemTypeId = typeof raw.itemTypeId === "string" ? raw.itemTypeId.slice(0, 64) : "";
+    const fail = (reason: UseItemFailReason, readyAt = 0): UseDecision =>
+      ({ requestId, ok: false, reason, itemTypeId, healed: 0, hpAfter: rt.state.hp, readyAt });
+    const stored = await items.findUse(rt.playerId, requestId);
+    if (stored) return { requestId, ok: true, itemTypeId: stored.itemTypeId, healed: stored.healed, hpAfter: stored.hpAfter, readyAt: stored.readyAt };
+
+    this.now = this.readClock();
+    const def = consumableOf(itemTypeId);
+    if (!def) return fail("not-usable");
+    const p = rt.state;
+    if (p.hp <= 0) return fail("dead");
+    if (p.hp >= p.maxHp) return fail("full-hp");
+    // (ร้านยารอบ 2) คูลดาวน์นับตามกลุ่ม: ใช้ยาขนาดไหนก็นับรวม
+    const group = def.cooldownGroup;
+    const before = rt.itemReadyAt.get(group) ?? 0;
+    if (this.now < before) return fail("cooldown", before);
+    const healed = Math.min(def.heal, p.maxHp - p.hp);
+    const readyAt = this.now + def.cooldownMs;
+    rt.itemReadyAt.set(group, readyAt);
+    const undo = () => {
+      if (rt.itemReadyAt.get(group) === readyAt) rt.itemReadyAt.set(group, before);
+    };
+    let outcome: Awaited<ReturnType<ItemService["use"]>>;
+    try {
+      outcome = await items.use({ requestId, playerId: rt.playerId, itemTypeId, healed, hpAfter: p.hp + healed, readyAt });
+    } catch (err) {
+      undo();
+      throw err;
+    }
+    if (typeof outcome === "string") {
+      undo();
+      return fail(outcome);
+    }
+    // ระหว่างรอบันทึกอาจโดนตี หรือเปิดหน้าใหม่รับช่วงตัวละคร (สถานะเป็นตัวใหม่): ฟื้นที่ตัวปัจจุบัน
+    const live = this.runtimeByPlayerId(rt.playerId)?.state ?? p;
+    if (live.hp > 0) live.hp = Math.min(live.maxHp, live.hp + outcome.healed);
+    return { requestId, ok: true, itemTypeId, healed: outcome.healed, hpAfter: live.hp, readyAt };
   }
 
   // ---------- โจมตีของผู้เล่น ----------
@@ -714,6 +875,10 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       getServices().loot.expire(this.now);
       this.syncDrops();
     }
+    // (ลูกทีม ข) ค่าเติบโตที่เปลี่ยนรอบนี้ (มานา Job EXP · ทีม ก ขั้น 2) ส่งให้เจ้าของไม่เกินรอบละครั้ง
+    for (const rt of this.runtimes.values()) {
+      if (rt.growth.dirty) flushGrowth(this.clients.getById(rt.sessionId), rt.growth, rt.state.level);
+    }
   }
 
   private updatePlayer(rt: PlayerRuntime, dt: number) {
@@ -799,9 +964,21 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     await this.departing.track(playerId, this.settleOf(rt));
   }
 
-  /** งานบันทึกที่ค้างของผู้เล่น (EXP + ของที่กำลังเก็บ) ไม่ล้ม */
+  /** งานบันทึกที่ค้างของผู้เล่น (EXP + ของที่กำลังเก็บ + ลงแต้ม) ไม่ล้ม */
   private settleOf(rt: PlayerRuntime): Promise<void> {
-    return Promise.allSettled([rt.saves, this.pickupWork.of(rt.playerId)]).then(() => {});
+    return Promise.allSettled([rt.saves, this.pickupWork.of(rt.playerId), rt.growth.settle()]).then(() => {});
+  }
+
+  /** (ลูกทีม ข 14 ธ.ค.) ลงแต้มสเตตัส/สกิล · กติกาทั้งหมดอยู่ใน ../growth/room-growth.ts */
+  private async handleGrowth(kind: "stats" | "skills", client: Client, raw: unknown) {
+    const rt = this.runtimes.get(client.sessionId);
+    if (!rt) return;
+    await handleGrowthRequest(kind, client, rt.growth, raw, {
+      playerId: rt.playerId,
+      level: rt.state.level,
+      frozen: this.exits.isFrozen(rt.playerId, this.readClock()),
+      room: "FieldRoom",
+    });
   }
 
   /** ตั๋วที่ยังไม่หมดอายุส่งซ้ำ (ต่อใหม่ หรือเปิดหน้าใหม่รับช่วงตัวละคร) */

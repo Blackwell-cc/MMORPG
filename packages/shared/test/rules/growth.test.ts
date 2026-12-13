@@ -1,0 +1,180 @@
+// กติการะบบเติบโต (แต้มสเตตัส แต้มสกิล Job EXP) · เจ้าของไฟล์: ลูกทีม ข (14 ธ.ค. 2026)
+// ทดสอบกติกา ไม่ได้ทดสอบตัวเลข: ตัวเลขทุกตัวอ่านจากตาราง data/growth.ts (ค่าชั่วคราว รอเจ้าของ) จึงเปลี่ยนตารางได้โดยไม่ต้องแก้ไฟล์นี้
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { GROWTH, SKILL_BY_ID, SKILLS, STAT_IDS, type SkillDef } from "../../src/data/growth.ts";
+import {
+  applyJobExpGain,
+  applyStatFormulasPending,
+  decideAllocate,
+  decideLearn,
+  effectiveStats,
+  freshGrowth,
+  growthSnapshot,
+  jobExpFromBaseExp,
+  jobExpToNext,
+  playerMaxMp,
+  skillPointsEarned,
+  skillPointsLeft,
+  skillRanksOf,
+  statPointsEarned,
+  statPointsLeft,
+  zeroStats,
+} from "../../src/rules/growth.ts";
+
+const SKILL1 = "warrior.skill1";
+const per = GROWTH.statPoints.perLevel;
+
+test("ตารางเติบโต: 6 สเตตัสตามเอกสาร 3.2 · ฮันเตอร์ฝึกหัด Job สูงสุด 10 · ทุกสกิลมีรหัสไม่ซ้ำ ระดับเริ่มไม่เกินสูงสุด เงื่อนไขชี้สกิลที่มีจริง", () => {
+  assert.deepEqual([...STAT_IDS], ["str", "agi", "vit", "int", "dex", "luk"]);
+  assert.equal(GROWTH.job.maxLevel, 10);
+  assert.equal(GROWTH.job.expToNext.length, GROWTH.job.maxLevel - 1, "Job 1→2 ถึง 9→10");
+  assert.equal(SKILL_BY_ID.size, SKILLS.length);
+  for (const s of SKILLS) {
+    assert.ok(s.startRank >= 0 && s.startRank <= s.maxRank, s.id);
+    if (s.needs) assert.ok(SKILL_BY_ID.has(s.needs.skillId), `${s.id} ต้องการ ${s.needs.skillId}`);
+    for (const id of STAT_IDS) assert.ok(GROWTH.stats.base[id] <= GROWTH.stats.max);
+  }
+  // ตอนนี้มีท่าในเกมแค่ดาบกวาด
+  assert.deepEqual(SKILLS.filter((s) => s.inGame).map((s) => s.id), [SKILL1]);
+});
+
+test("แต้มสเตตัส: Lv 1 ได้แต้มเริ่มต้น · ทุกเลเวลที่ขึ้นได้เพิ่มตามตาราง · เลเวลผิดรูปถือเป็น 1", () => {
+  assert.equal(statPointsEarned(1), GROWTH.statPoints.start);
+  assert.equal(statPointsEarned(2), GROWTH.statPoints.start + per);
+  assert.equal(statPointsEarned(10), GROWTH.statPoints.start + 9 * per);
+  assert.equal(statPointsEarned(0), GROWTH.statPoints.start);
+  assert.equal(statPointsEarned(Number.NaN), GROWTH.statPoints.start);
+  // ผู้เล่นเดิม Lv 4 ที่ยังไม่เคยลง = ได้แต้มของ 4 เลเวลครบ (แต้มคิดจากเลเวล ไม่ได้เก็บแยก)
+  assert.equal(statPointsLeft(4, zeroStats()), GROWTH.statPoints.start + 3 * per);
+  // ตารางลดลงจนน้อยกว่าที่ลงไปแล้ว = เหลือ 0 ไม่ติดลบ
+  assert.equal(statPointsLeft(1, { ...zeroStats(), str: 999 }), 0);
+});
+
+test("ลงแต้มสเตตัส: ได้ค่าใหม่และจำนวนที่ใช้ · ค่า 0 ไม่นับ · ผลคือค่าเริ่มต้น + ที่ลง", () => {
+  const d = decideAllocate(1, zeroStats(), { str: 2, vit: 1, luk: 0 });
+  assert.deepEqual(d, { ok: true, statsAdded: { ...zeroStats(), str: 2, vit: 1 }, added: { str: 2, vit: 1 }, spent: 3 });
+  assert.equal(effectiveStats(d.ok ? d.statsAdded : zeroStats()).str, GROWTH.stats.base.str + 2);
+  // ต่อจากค่าเดิม
+  const again = decideAllocate(2, { ...zeroStats(), str: 2 }, { str: 1 });
+  assert.equal(again.ok && again.statsAdded.str, 3);
+});
+
+test("ลงแต้มสเตตัส: ปฏิเสธรูปผิด รหัสไม่รู้จัก ว่าง เกินแต้ม เกินเพดาน", () => {
+  const start = GROWTH.statPoints.start;
+  const reason = (level: number, add: unknown, added = zeroStats()) => {
+    const d = decideAllocate(level, added, add);
+    return d.ok ? "ok" : d.reason;
+  };
+  for (const bad of [null, undefined, 3, "str", [1, 2], { str: -1 }, { str: 1.5 }, { str: "1" }, { str: Number.POSITIVE_INFINITY }]) {
+    assert.equal(reason(1, bad), "bad-request", JSON.stringify(bad));
+  }
+  assert.equal(reason(1, { atk: 1 }), "unknown-stat");
+  assert.equal(reason(1, { __proto__: 1 }), "nothing-to-add", "__proto__ ในวัตถุธรรมดาไม่ใช่คีย์");
+  assert.equal(reason(1, {}), "nothing-to-add");
+  assert.equal(reason(1, { str: 0 }), "nothing-to-add");
+  assert.equal(reason(1, { str: start + 1 }), "not-enough-points");
+  assert.equal(reason(1, { str: start }), "ok", "ใช้ครบพอดีได้");
+  assert.equal(reason(2, { str: 1 }, { ...zeroStats(), agi: start + per }), "not-enough-points", "ใช้หมดแล้ว");
+  // เพดาน: เลเวลสูงพอที่แต้มไม่ใช่ข้อจำกัด
+  const room = GROWTH.stats.max - GROWTH.stats.base.int;
+  const big = Math.ceil((room + 1) / per) + 1;
+  const d = decideAllocate(big, zeroStats(), { int: room + 1 });
+  assert.deepEqual(d, { ok: false, reason: "over-cap", stat: "int" });
+  assert.equal(decideAllocate(big, zeroStats(), { int: room }).ok, true, "ถึงเพดานพอดีได้");
+});
+
+test("แต้มสกิล: Job Lv 1 ได้แต้มเริ่มต้น · ทุก Job Lv ที่ขึ้นได้เพิ่ม · ไม่เกิน Job สูงสุด", () => {
+  const k = GROWTH.skillPoints.perJobLevel;
+  assert.equal(skillPointsEarned(1), GROWTH.skillPoints.start);
+  assert.equal(skillPointsEarned(3), GROWTH.skillPoints.start + 2 * k);
+  assert.equal(skillPointsEarned(99), skillPointsEarned(GROWTH.job.maxLevel));
+  // ระดับจริง = ระดับเริ่มต้นในตาราง + ที่ลง
+  const ranks = skillRanksOf({});
+  for (const s of SKILLS) assert.equal(ranks[s.id], s.startRank);
+  assert.equal(skillRanksOf({ [SKILL1]: 1 })[SKILL1], SKILL_BY_ID.get(SKILL1)!.startRank + 1);
+});
+
+test("ลงแต้มสกิล: ระบุระดับเป้าหมาย (ไม่ใช่จำนวนที่เพิ่ม) · ส่งเป้าเดิมซ้ำไม่ลงเพิ่ม", () => {
+  const def = SKILL_BY_ID.get(SKILL1)!;
+  const jobFor = (points: number) => 1 + Math.ceil((points - GROWTH.skillPoints.start) / GROWTH.skillPoints.perJobLevel);
+  const job = jobFor(2);
+  const d = decideLearn(job, {}, { [SKILL1]: def.startRank + 2 });
+  assert.deepEqual(d, { ok: true, skillsLearned: { [SKILL1]: 2 }, ranks: { [SKILL1]: def.startRank + 2 }, spent: 2 });
+  assert.equal(skillPointsLeft(job, { [SKILL1]: 2 }), skillPointsEarned(job) - 2);
+  // เป้าเดิมกับค่าปัจจุบัน = ไม่มีอะไรให้ลง (ส่งซ้ำแบบนี้ไม่หักแต้ม แม้ requestId ใหม่)
+  const same = decideLearn(job, { [SKILL1]: 2 }, { [SKILL1]: def.startRank + 2 });
+  assert.deepEqual(same, { ok: false, reason: "nothing-to-learn" });
+  // สกิลอื่นที่เท่าระดับเริ่มต้นข้ามได้ ไม่นับ
+  const skip = decideLearn(job, {}, { [SKILL1]: def.startRank + 1, "warrior.thrust": 1 });
+  assert.equal(skip.ok && skip.spent, 1);
+});
+
+test("ลงแต้มสกิล: ปฏิเสธรูปผิด สกิลไม่รู้จัก ยังไม่มีในเกม ลดระดับ เกินสูงสุด แต้มไม่พอ", () => {
+  const def = SKILL_BY_ID.get(SKILL1)!;
+  const rich = GROWTH.job.maxLevel;
+  const reason = (job: number, ranks: unknown, learned: Record<string, number> = {}) => {
+    const d = decideLearn(job, learned, ranks);
+    return d.ok ? "ok" : `${d.reason}${d.skillId ? `:${d.skillId}` : ""}`;
+  };
+  for (const bad of [null, "x", [1], 5]) assert.equal(reason(rich, bad), "bad-request");
+  assert.equal(reason(rich, { [SKILL1]: 3.5 }), `bad-request:${SKILL1}`);
+  assert.equal(reason(rich, { [SKILL1]: -1 }), `bad-request:${SKILL1}`);
+  assert.equal(reason(rich, { "warrior.fly": 1 }), "unknown-skill:warrior.fly");
+  assert.equal(reason(rich, { "warrior.cleave": 1 }), "skill-not-ready:warrior.cleave");
+  assert.equal(reason(rich, { [SKILL1]: def.startRank - 1 }), `rank-down:${SKILL1}`);
+  assert.equal(reason(rich, { [SKILL1]: def.maxRank + 1 }), `over-cap:${SKILL1}`);
+  assert.equal(reason(rich, {}), "nothing-to-learn");
+  assert.equal(reason(1, { [SKILL1]: def.startRank + skillPointsEarned(1) + 1 }), "not-enough-points");
+});
+
+test("ลงแต้มสกิล: เงื่อนไขสกิลก่อนหน้าตรวจจากผลหลังลงทั้งชุด (ตารางทดสอบ)", () => {
+  const a: SkillDef = { id: "t.a", codexId: "a", name: "A", kind: "active", startRank: 0, maxRank: 5, needs: null, mpCost: 1, inGame: true };
+  const b: SkillDef = { id: "t.b", codexId: "b", name: "B", kind: "active", startRank: 0, maxRank: 5, needs: { skillId: "t.a", rank: 2 }, mpCost: 1, inGame: true };
+  const table = new Map([a, b].map((s) => [s.id, s]));
+  const job = GROWTH.job.maxLevel;
+  assert.deepEqual(decideLearn(job, {}, { "t.b": 1 }, table), { ok: false, reason: "needs-prerequisite", skillId: "t.b" });
+  assert.deepEqual(decideLearn(job, {}, { "t.a": 1, "t.b": 1 }, table), { ok: false, reason: "needs-prerequisite", skillId: "t.b" });
+  const both = decideLearn(job, {}, { "t.a": 2, "t.b": 1 }, table);
+  assert.deepEqual(both, { ok: true, skillsLearned: { "t.a": 2, "t.b": 1 }, ranks: { "t.a": 2, "t.b": 1 }, spent: 3 }, "ลงก่อนหน้าและถัดไปในคำขอเดียว");
+  assert.equal(decideLearn(job, { "t.a": 2 }, { "t.b": 1 }, table).ok, true);
+});
+
+test("Job EXP: ขึ้น Job Lv เมื่อครบ ทบหลายขั้นได้ · ถึง Job สูงสุดแล้ว EXP เป็น 0 · ได้แต้มสกิลตาม Job Lv", () => {
+  const need1 = jobExpToNext(1);
+  assert.ok(need1 > 0);
+  assert.deepEqual(applyJobExpGain(1, 0, need1 - 1), { jobLevel: 1, jobExp: need1 - 1, jobExpToNext: need1, leveledUp: false, levelsGained: 0 });
+  const up = applyJobExpGain(1, need1 - 1, 1 + jobExpToNext(2));
+  assert.equal(up.jobLevel, 3);
+  assert.equal(up.levelsGained, 2);
+  assert.equal(up.jobExp, 0);
+  assert.equal(skillPointsEarned(up.jobLevel) - skillPointsEarned(1), 2 * GROWTH.skillPoints.perJobLevel);
+  const capped = applyJobExpGain(GROWTH.job.maxLevel - 1, 0, 10_000_000);
+  assert.deepEqual(capped, { jobLevel: GROWTH.job.maxLevel, jobExp: 0, jobExpToNext: 0, leveledUp: true, levelsGained: 1 });
+  assert.deepEqual(applyJobExpGain(GROWTH.job.maxLevel, 0, 50), { jobLevel: GROWTH.job.maxLevel, jobExp: 0, jobExpToNext: 0, leveledUp: false, levelsGained: 0 });
+  assert.equal(jobExpFromBaseExp(24), Math.floor(24 * GROWTH.job.expPerBaseExp));
+  assert.equal(jobExpFromBaseExp(-5), 0);
+});
+
+test("ข้อมูลส่งเจ้าของ (S2C.growth) คิดจากค่าบนเซิร์ฟเวอร์ทั้งหมด · มานาและสูตรสเตตัสยังคืนค่าเดิม", () => {
+  const record = { ...freshGrowth(), statsAdded: { ...zeroStats(), agi: 2 } };
+  const g = growthSnapshot({ level: 3, jobId: GROWTH.job.startJobId, jobLevel: 2, jobExp: 7, mp: 50, maxMp: 120, record });
+  assert.deepEqual(g, {
+    jobId: GROWTH.job.startJobId,
+    jobLevel: 2,
+    jobMaxLevel: GROWTH.job.maxLevel,
+    jobExp: 7,
+    jobExpToNext: jobExpToNext(2),
+    mp: 50,
+    maxMp: 120,
+    stats: effectiveStats(record.statsAdded),
+    statsAdded: record.statsAdded,
+    statPoints: statPointsEarned(3) - 2,
+    skillRanks: skillRanksOf({}),
+    skillPoints: skillPointsEarned(2),
+  });
+  assert.notEqual(g.statsAdded, record.statsAdded, "สำเนา ไม่ใช่ตัวเดียวกับที่เซิร์ฟเวอร์ถือ");
+  assert.equal(playerMaxMp(10, effectiveStats({ ...zeroStats(), int: 50 })), GROWTH.mp.max);
+  const combat = { maxHp: 208, attackMultiplier: 1 };
+  assert.deepEqual(applyStatFormulasPending(combat, effectiveStats({ ...zeroStats(), str: 30, vit: 30 })), combat);
+});

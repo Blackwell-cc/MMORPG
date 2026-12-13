@@ -10,6 +10,8 @@ import {
   PICKUP_RANGE,
   SERVER_TICK_MS,
   type ActionEvent,
+  type AllocateStatsMessage,
+  type AllocateStatsResult,
   type AreaShape,
   type AttackMessage,
   type DashMessage,
@@ -20,9 +22,24 @@ import {
   type MonsterView,
   type PickupMessage,
   type InteractMessage,
+  type LearnSkillsMessage,
+  type LearnSkillsResult,
   type PickupResult,
   type PlayerView,
+  type GrowthRecord,
+  type GrowthSnapshot,
 } from "@upclass/shared";
+import { GROWTH } from "@upclass/shared/data/growth.ts";
+import {
+  applyJobExpGain,
+  decideAllocate,
+  decideLearn,
+  effectiveStats,
+  freshGrowth,
+  growthSnapshot,
+  jobExpFromBaseExp,
+  playerMaxMp,
+} from "@upclass/shared/rules/growth.ts";
 import { DASH } from "@upclass/shared/data/dash.ts";
 import { getMove } from "@upclass/shared/data/moves.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
@@ -81,6 +98,14 @@ class FakeServer {
   private readonly attackSeen = new Set<string>();
   private readonly pickupResults = new Map<string, PickupResult>();
   private readonly bag = new Map<string, ItemStack>();
+  /**
+   * (ลูกทีม ข 14 ธ.ค.) ระบบเติบโตจำลอง: กติกาและตารางเดียวกับเซิร์ฟเวอร์ (rules/growth.ts · data/growth.ts)
+   * ล่ามอนได้ Job EXP ตามอัตราในตาราง · มานายังคงที่ (ใช้/ฟื้นมานาเป็นงานทีม ก ขั้น 2) · requestId เดิมได้ผลเดิม
+   */
+  private growth: GrowthRecord = freshGrowth();
+  private jobLevel = 1;
+  private jobExp = 0;
+  private readonly growthAnswers = new Map<string, { type: "allocateStatsResult" | "learnSkillsResult"; payload: AllocateStatsResult | LearnSkillsResult }>();
   private intent = { x: 0, y: 0 };
   /** (ลูกทีม ง 13 ธ.ค.) การพุ่งที่กำลังเล่น เวลาเซิร์ฟเวอร์จำลอง */
   private dashing: { dir: { x: number; y: number }; from: number; to: number } | undefined;
@@ -170,6 +195,54 @@ class FakeServer {
     this.intent = { x: 0, y: 0 };
     const me = this.players.get(SELF);
     if (me) me.disconnected = flag;
+  }
+
+  /** (ลูกทีม ข 14 ธ.ค.) S2C.growth จำลอง */
+  growthView(): GrowthSnapshot {
+    const me = this.players.get(SELF)!;
+    const maxMp = playerMaxMp(me.level, effectiveStats(this.growth.statsAdded));
+    return growthSnapshot({ level: me.level, jobId: GROWTH.job.startJobId, jobLevel: this.jobLevel, jobExp: this.jobExp, mp: maxMp, maxMp, record: this.growth });
+  }
+
+  /** (ลูกทีม ข 14 ธ.ค.) C2S.allocateStats / C2S.learnSkills จำลอง */
+  growthRequest(kind: "stats" | "skills", msg: AllocateStatsMessage | LearnSkillsMessage): void {
+    const requestId = (msg as { requestId?: unknown })?.requestId;
+    if (typeof requestId !== "string" || requestId.length < 1 || requestId.length > 64) {
+      this.send(() => this.emit.emit("rejected", { reason: "bad-request" }));
+      return;
+    }
+    const key = `${kind}:${requestId}`;
+    let answer = this.growthAnswers.get(key);
+    const first = !answer;
+    if (!answer) {
+      const me = this.players.get(SELF)!;
+      if (kind === "stats") {
+        const d = decideAllocate(me.level, this.growth.statsAdded, (msg as AllocateStatsMessage).add);
+        if (d.ok) this.growth = { ...this.growth, statsAdded: d.statsAdded };
+        const base = { requestId, growth: this.growthView() };
+        answer = {
+          type: "allocateStatsResult",
+          payload: d.ok ? { ...base, ok: true, added: d.added, spent: d.spent } : { ...base, ok: false, reason: d.reason, ...(d.stat ? { stat: d.stat } : {}), spent: 0 },
+        };
+      } else {
+        const d = decideLearn(this.jobLevel, this.growth.skillsLearned, (msg as LearnSkillsMessage).ranks);
+        if (d.ok) this.growth = { ...this.growth, skillsLearned: d.skillsLearned };
+        const base = { requestId, growth: this.growthView() };
+        answer = {
+          type: "learnSkillsResult",
+          payload: d.ok ? { ...base, ok: true, ranks: d.ranks, spent: d.spent } : { ...base, ok: false, reason: d.reason, ...(d.skillId ? { skillId: d.skillId } : {}), spent: 0 },
+        };
+      }
+      // ไม่สำเร็จไม่จำ (เหมือนเซิร์ฟเวอร์: ส่งซ้ำแล้วตัดสินใหม่) · สำเร็จแล้วส่งซ้ำได้ผลเดิม repeated: true
+      if (answer.payload.ok) this.growthAnswers.set(key, answer);
+    }
+    const reply = first ? answer.payload : { ...answer.payload, repeated: true, growth: this.growthView() };
+    const growth = this.growthView();
+    this.send(() => {
+      if (answer.type === "allocateStatsResult") this.emit.emit("allocateStatsResult", reply as AllocateStatsResult);
+      else this.emit.emit("learnSkillsResult", reply as LearnSkillsResult);
+      if (first && answer.payload.ok) this.emit.emit("growth", growth);
+    });
   }
 
   inventory(): ItemStack[] {
@@ -327,7 +400,7 @@ class FakeServer {
   }
 
   private newPlayer(id: string, name: string, x: number, y: number): PlayerView {
-    return { id, name, x, y, facing: 0, hp: 100, maxHp: 100, level: 1, exp: 0, expToNext: 30, disconnected: false, downAt: 0, upAt: 0, dashUntil: 0, dashReadyAt: 0 };
+    return { id, name, x, y, facing: 0, hp: 100, maxHp: 100, level: 1, exp: 0, expToNext: 30, disconnected: false, downAt: 0, upAt: 0, dashUntil: 0, dashReadyAt: 0, jobLevel: 1 };
   }
 
   private spawnMonster(id: string, now: number): void {
@@ -494,7 +567,16 @@ class FakeServer {
       leveled = true;
     }
     const reward = { playerId: SELF_ID, monsterId, expGained: gained, level: me.level, exp: me.exp, expToNext: me.expToNext, leveledUp: leveled };
-    this.send(() => this.emit.emit("reward", reward));
+    // (ลูกทีม ข 14 ธ.ค.) Job EXP จำลองตามอัตราในตาราง · เลเวลขึ้นได้แต้มสเตตัส · Job ขึ้นได้แต้มสกิล
+    const job = applyJobExpGain(this.jobLevel, this.jobExp, jobExpFromBaseExp(gained));
+    this.jobLevel = job.jobLevel;
+    this.jobExp = job.jobExp;
+    me.jobLevel = job.jobLevel;
+    const growth = this.growthView();
+    this.send(() => {
+      this.emit.emit("reward", reward);
+      this.emit.emit("growth", growth);
+    });
   }
 
   private pickBasicTarget(me: PlayerView, wanted: string | undefined): string | undefined {
@@ -576,6 +658,7 @@ export class FakeLink implements GameLink {
       this.setStatus("connected");
       this.publish();
       this.deliver(() => this.emitter.emit("inventory", { stacks: this.server.inventory() }));
+      this.deliver(() => this.emitter.emit("growth", this.server.growthView()));
     }, this.opts.lagMs + 150);
     this.lastTickAt = performance.now();
     this.timer = setInterval(() => {
@@ -588,6 +671,8 @@ export class FakeLink implements GameLink {
         this.setStatus("connected");
         this.publish();
         this.emitter.emit("reconnected");
+        // (ลูกทีม ข 14 ธ.ค.) เซิร์ฟเวอร์จริงส่ง S2C.growth ซ้ำตอนต่อใหม่
+        this.deliver(() => this.emitter.emit("growth", this.server.growthView()));
       }
     }, SERVER_TICK_MS);
   }
@@ -619,6 +704,15 @@ export class FakeLink implements GameLink {
   /** โหมดจำลองเป็นทุ่งอย่างเดียว ไม่มี NPC: ตอบปฏิเสธแบบเดียวกับเซิร์ฟเวอร์จริงเมื่อไม่พบเป้า */
   sendInteract(msg: InteractMessage): boolean {
     return this.toServer(() => this.deliver(() => this.emitter.emit("rejected", { requestId: msg.requestId, reason: "unknown-target" })));
+  }
+
+  /** (ลูกทีม ข 14 ธ.ค.) ยืนยันแต้มสเตตัส / สกิล (จำลอง กติกาเดียวกับเซิร์ฟเวอร์) */
+  sendAllocateStats(msg: AllocateStatsMessage): boolean {
+    return this.toServer(() => this.server.growthRequest("stats", msg));
+  }
+
+  sendLearnSkills(msg: LearnSkillsMessage): boolean {
+    return this.toServer(() => this.server.growthRequest("skills", msg));
   }
 
   /** โหมดจำลองไม่มีร้าน: ตอบปฏิเสธแบบเดียวกับเมื่อไม่พบ NPC */

@@ -1,7 +1,20 @@
 // ช่องต่อระหว่างระบบของ (loot) กับฐานข้อมูล เจ้าของไฟล์: ลูกทีม ข
 // ตัวที่ใช้ตอนนี้คือ SQLite (sqlite-backend.ts) ราววง 4 เพิ่มตัว PostgreSQL ที่ทำตาม interface เดียวกัน
 // แล้วระบบของและห้องแมพไม่ต้องแก้
-import type { BoughtBackLine, BuybackEntry, PickupResult, SaveStore, SoldLine, WorldStore } from "@upclass/shared";
+import type {
+  BoughtBackLine,
+  BoughtLine,
+  BuybackEntry,
+  EquipFailReason,
+  EquippedItem,
+  EquipSlot,
+  GrowthRecord,
+  PickupResult,
+  SaveStore,
+  SoldLine,
+  WorldStore,
+} from "@upclass/shared";
+import type { AllocateDecision, LearnDecision } from "@upclass/shared/rules/growth.ts";
 
 /** กติกากระเป๋าที่ต้องตรวจในรายการเดียวกับการเพิ่มของ */
 export interface BagRules {
@@ -145,5 +158,173 @@ export interface ShopLedger extends SaleLedger {
   listBuyback(playerId: string, now: number, maxEntries: number): Promise<BuybackEntry[]>;
 }
 
-/** การบันทึกถาวรทั้งหมดของลูกทีม ข (รวมแมพล่าสุดและภารกิจตั้งแต่ฐานข้อมูลรุ่น 2 · กระเป๋าเงินและการขายรุ่น 3 · ล็อกและซื้อคืนรุ่น 4) */
-export interface SaveBackend extends SaveStore, PickupLedger, WorldStore, ShopLedger {}
+/** (14 ธ.ค.) ข้อมูลเติบโตที่บันทึกถาวรของผู้เล่น 1 คน (มานาไม่บันทึก) */
+export interface GrowthLoad {
+  jobId: string;
+  jobLevel: number;
+  jobExp: number;
+  record: GrowthRecord;
+}
+
+/**
+ * (14 ธ.ค.) ลงแต้ม 1 คำขอ · decide ตัดสินจากค่าที่บันทึกอยู่ ภายในรายการเดียวกับการเขียน (ต้องเป็นงาน synchronous)
+ * ห้องส่งเลเวล/เลเวลอาชีพปัจจุบันบนเซิร์ฟเวอร์ไปใน decide (ดู rules/growth.ts decideAllocate / decideLearn)
+ */
+export interface GrowthCommit<D> {
+  playerId: string;
+  requestId: string;
+  decide: (current: GrowthRecord) => D;
+}
+
+/**
+ * (14 ธ.ค.) ผลลงแต้ม · repeated = คำขอนี้ (ผู้เล่น + ชนิด + requestId) สำเร็จไปแล้ว ไม่ได้ทำอะไรเพิ่ม ไม่เรียก decide
+ * applied = แต้มที่ลงจริงของคำขอเดิม (สเตตัส: {str: 2} · สกิล: ระดับใหม่) · record = ค่าปัจจุบันหลังคำขอนี้
+ */
+export type GrowthOutcome<D> =
+  | { repeated: false; decision: D; record: GrowthRecord }
+  | { repeated: true; applied: Record<string, number>; spent: number; record: GrowthRecord };
+
+/**
+ * (14 ธ.ค.) ส่วนของฐานข้อมูลที่ระบบเติบโตใช้ · ลงแต้มสำเร็จ = เขียนค่าใหม่และจดคำขอในรายการเดียว
+ * ไม่สำเร็จไม่เปลี่ยนอะไรและไม่จด (ส่งซ้ำแล้วตัดสินใหม่ ไม่มีทางได้แต้มซ้ำเพราะไม่เคยลง) · ผู้เล่นที่ไม่มีในฐานข้อมูล = error
+ */
+export interface GrowthLedger {
+  loadGrowth(playerId: string): Promise<GrowthLoad>;
+  commitStats(input: GrowthCommit<AllocateDecision>): Promise<GrowthOutcome<AllocateDecision>>;
+  commitSkills(input: GrowthCommit<LearnDecision>): Promise<GrowthOutcome<LearnDecision>>;
+}
+
+/** (ร้านยา รุ่น 6) ซื้อ 1 คำขอ · ราคาต่อชิ้นมาจาก SHOP_STOCK ฝั่งเซิร์ฟเวอร์เท่านั้น */
+export interface BuyCommit {
+  requestId: string;
+  playerId: string;
+  npcId: string;
+  itemTypeId: string;
+  qty: number;
+  unitPrice: number;
+  bagRules: BagRules;
+}
+
+/** (ร้านยา รุ่น 6) การซื้อที่สำเร็จแล้ว (บันทึกถาวร) */
+export interface BuyRecord {
+  requestId: string;
+  npcId: string;
+  itemTypeId: string;
+  qty: number;
+  coinsSpent: number;
+}
+
+/** (ร้านยา รุ่น 6) ใช้ของ 1 ชิ้น · ห้องคำนวณผลก่อน (ฟื้นเท่าไร HP หลังใช้ ใช้ได้อีกเมื่อไร) ฐานข้อมูลจดพร้อมหักของ */
+export interface UseCommit {
+  requestId: string;
+  playerId: string;
+  itemTypeId: string;
+  healed: number;
+  hpAfter: number;
+  readyAt: number;
+}
+
+/** (ร้านยา รุ่น 6) การใช้ของที่สำเร็จแล้ว (บันทึกถาวร) */
+export interface UseRecord {
+  requestId: string;
+  itemTypeId: string;
+  healed: number;
+  hpAfter: number;
+  readyAt: number;
+}
+
+/** (ร้านยารอบ 2 รุ่น 7) ซื้อทั้งตะกร้า · ราคาต่อชิ้นของแต่ละบรรทัดมาจาก SHOP_STOCK ฝั่งเซิร์ฟเวอร์เท่านั้น (ชนิดไม่ซ้ำ) */
+export interface BuyCartCommit {
+  requestId: string;
+  playerId: string;
+  npcId: string;
+  lines: { itemTypeId: string; qty: number; price: number }[];
+  bagRules: (itemTypeId: string) => BagRules;
+}
+
+/** (ร้านยารอบ 2 รุ่น 7) การซื้อทั้งตะกร้าที่สำเร็จแล้ว (บันทึกถาวร) */
+export interface BuyCartRecord {
+  requestId: string;
+  npcId: string;
+  bought: BoughtLine[];
+  coinsSpent: number;
+}
+
+/** (ร้านยารอบ 2 รุ่น 7) เหตุที่ซื้อทั้งตะกร้าไม่ได้ที่ต้องดูฐานข้อมูล · itemTypeId = บรรทัดที่ติด (กระเป๋าเต็ม) */
+export interface BuyCartFail {
+  reason: "not-enough-coins" | "bag-full";
+  itemTypeId?: string;
+}
+
+/**
+ * (ร้านยา รุ่น 6) ซื้อและใช้ของ · ทุก commit ทำในรายการเดียว ไม่สำเร็จไม่เปลี่ยนอะไรและไม่บันทึก
+ * คำขอที่สำเร็จแล้ว (ผู้เล่น + requestId) ส่งซ้ำได้ผลเดิม · ผู้เล่นที่ไม่มีในฐานข้อมูล = error
+ */
+export interface ItemLedger {
+  findBuy(playerId: string, requestId: string): Promise<BuyRecord | undefined>;
+  /** เงินไม่พอ = "not-enough-coins" · กระเป๋าไม่มีที่ = "bag-full" · ไม่งั้นหักเงิน ใส่ของ และจดคำขอพร้อมกัน */
+  commitBuy(input: BuyCommit): Promise<BuyRecord | "not-enough-coins" | "bag-full">;
+  findUse(playerId: string, requestId: string): Promise<UseRecord | undefined>;
+  /** ไม่มีของชนิดนี้ = "none-left" · ไม่งั้นหัก 1 ชิ้น (กองที่ไม่ล็อกและเล็กก่อน) และจดคำขอพร้อมกัน */
+  commitUse(input: UseCommit): Promise<UseRecord | "none-left">;
+  /** (รุ่น 7) ผลซื้อทั้งตะกร้าที่สำเร็จแล้วของคำขอนี้ */
+  findBuyCart(playerId: string, requestId: string): Promise<BuyCartRecord | undefined>;
+  /** (รุ่น 7) เงินไม่พอทั้งตะกร้า / กระเป๋าไม่มีที่ = ไม่มีอะไรเปลี่ยน · ไม่งั้นหักเงินรวม ใส่ของทุกบรรทัด และจดคำขอพร้อมกัน */
+  commitBuyCart(input: BuyCartCommit): Promise<BuyCartRecord | BuyCartFail>;
+}
+
+/**
+ * (อุปกรณ์ขั้น B รุ่น 8) ห้องตัดสินว่าชนิดนี้สวมได้ไหมและลงช่องไหน (ตาราง EQUIPMENT + เลเวลผู้เล่น) · ต้องเป็นงาน synchronous
+ * คืนช่อง = สวมได้ · คืนเหตุ = ไม่สวม (ไม่มีอะไรเปลี่ยน)
+ */
+export type EquipJudge = (itemTypeId: string) => EquipSlot | "not-equippable" | "level-too-low";
+
+/** (อุปกรณ์ขั้น B รุ่น 8) สวมกอง stackId จากกระเป๋า · ช่องมีของ = สลับ ของเดิมกลับกระเป๋าด้วยรหัสกองเดิม */
+export interface EquipCommit {
+  requestId: string;
+  playerId: string;
+  stackId: string;
+  judge: EquipJudge;
+  /** เพดานกองในกระเป๋า (ใช้ตอนของที่สลับออกกลับเข้ากระเป๋า) */
+  maxBagStacks: number;
+}
+
+/** (อุปกรณ์ขั้น B รุ่น 8) ถอดช่อง slot กลับเข้ากระเป๋าด้วยรหัสกองเดิม */
+export interface UnequipCommit {
+  requestId: string;
+  playerId: string;
+  slot: EquipSlot;
+  maxBagStacks: number;
+}
+
+/** (อุปกรณ์ขั้น B รุ่น 8) การสวม/ถอดที่สำเร็จแล้ว (บันทึกถาวร) · item = ชิ้นที่สวม/ถอด · swappedOut = ชิ้นเดิมที่สลับกลับกระเป๋า */
+export interface EquipRecord {
+  requestId: string;
+  kind: "equip" | "unequip";
+  slot: EquipSlot;
+  item: { stackId: string; itemTypeId: string };
+  swappedOut?: { stackId: string; itemTypeId: string };
+}
+
+/** (อุปกรณ์ขั้น B รุ่น 8) เหตุที่สวม/ถอดไม่ได้ที่ต้องดูฐานข้อมูล (dead ห้องตอบเองก่อนถึงฐานข้อมูล) */
+export interface EquipFail {
+  reason: Exclude<EquipFailReason, "dead">;
+}
+
+/**
+ * (อุปกรณ์ขั้น B รุ่น 8) สวมและถอด · ทุก commit ทำในรายการเดียว ไม่สำเร็จไม่เปลี่ยนอะไรและไม่บันทึก
+ * คำขอที่สำเร็จแล้ว (ผู้เล่น + requestId) ส่งซ้ำได้ผลเดิม (equip/unequip ใช้ชุด requestId เดียวกัน) · ผู้เล่นที่ไม่มีในฐานข้อมูล = error
+ * ของที่สวมไม่อยู่ใน getInventory จึงขาย ล็อก ใช้ ซื้อคืนไม่ได้โดยไม่ต้องตรวจเพิ่ม
+ */
+export interface EquipLedger {
+  /** ของที่สวมอยู่ ตามลำดับ EQUIP_SLOTS */
+  getEquipped(playerId: string): Promise<EquippedItem[]>;
+  findEquip(playerId: string, requestId: string): Promise<EquipRecord | undefined>;
+  /** ไม่มีกองนี้ในกระเป๋าของผู้เล่นนี้ = not-found · judge ไม่ผ่าน = เหตุนั้น · สลับแล้วกระเป๋าไม่มีที่ = bag-full */
+  commitEquip(input: EquipCommit): Promise<EquipRecord | EquipFail>;
+  /** ช่องว่าง = slot-empty · กระเป๋าไม่มีที่ = bag-full */
+  commitUnequip(input: UnequipCommit): Promise<EquipRecord | EquipFail>;
+}
+
+/** การบันทึกถาวรทั้งหมดของลูกทีม ข (รวมแมพล่าสุดและภารกิจตั้งแต่ฐานข้อมูลรุ่น 2 · กระเป๋าเงินและการขายรุ่น 3 · ล็อกและซื้อคืนรุ่น 4 · เติบโตรุ่น 5 · ซื้อและใช้ของรุ่น 6 · ซื้อทั้งตะกร้ารุ่น 7 · สวมถอดรุ่น 8) */
+export interface SaveBackend extends SaveStore, PickupLedger, WorldStore, ShopLedger, GrowthLedger, ItemLedger, EquipLedger {}
