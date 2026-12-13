@@ -1,0 +1,55 @@
+{
+  "source": "Chrome, controlled animation timestamps. Timing samples are separate.",
+  "poses": 32,
+  "lockedRows": 286,
+  "webpEqualsVisiblePng": true,
+  "contactBottomY": [
+    460,
+    461,
+    461,
+    461,
+    461,
+    461,
+    461
+  ],
+  "results": [
+    {
+      "width": 1366,
+      "height": 768,
+      "rate": 60,
+      "dx": 0,
+      "dy": 1,
+      "steps": 81,
+      "distinct": 32,
+      "maxErrorPx": 0.000041,
+      "maxAnchorDriftPx": 0.000061
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "rate": 144,
+      "dx": 1,
+      "dy": 0,
+      "steps": 193,
+      "distinct": 32,
+      "maxErrorPx": 0.000109,
+      "maxAnchorDriftPx": 0.000244
+    },
+    {
+      "width": 1366,
+      "height": 768,
+      "rate": 120,
+      "dx": 1,
+      "dy": 1,
+      "steps": 161,
+      "distinct": 32,
+      "maxErrorPx": 0.000085,
+      "maxAnchorDriftPx": 0.000252
+    }
+  ],
+  "mirror": true,
+  "changeDuringStride": true,
+  "keyboardRelease": true,
+  "pointerRelease": true,
+  "errors": []
+}

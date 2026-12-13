@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8"><title>Warrior asset preparation</title>
+<script type="module">
+import { composeRun, groundShadow } from './art.mjs';
+const source = new Image();
+source.src = '../../art/final/warrior-v7/run.png';
+await source.decode();
+const atlas = composeRun(source);
+document.body.append(atlas);
+window.rendered = { atlas, shadow: groundShadow() };
+</script>

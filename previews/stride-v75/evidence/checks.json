@@ -1,0 +1,118 @@
+{
+  "source": "Chrome, controlled animation timestamps. Timing samples are separate.",
+  "poses": 24,
+  "sourceKeysPixelIdentical": [
+    0,
+    2,
+    6,
+    9,
+    12,
+    13,
+    18,
+    21
+  ],
+  "support": [
+    {
+      "start": 0,
+      "soleBottom": [
+        463,
+        463,
+        460,
+        459,
+        459,
+        458,
+        455
+      ],
+      "soleCentre": [
+        237.5,
+        207.5,
+        178,
+        155.5,
+        135.5,
+        105,
+        77
+      ],
+      "relativeWorldX": [
+        0,
+        -0.83,
+        -1.52,
+        -0.24,
+        1.74,
+        0.77,
+        0.5
+      ]
+    },
+    {
+      "start": 12,
+      "soleBottom": [
+        465,
+        467,
+        464,
+        461,
+        461,
+        462,
+        463
+      ],
+      "soleCentre": [
+        227.5,
+        198,
+        169.5,
+        146,
+        118,
+        88,
+        63.5
+      ],
+      "relativeWorldX": [
+        0,
+        -0.69,
+        -1.1,
+        -0.1,
+        -0.37,
+        -1.2,
+        -0.48
+      ]
+    }
+  ],
+  "lockedRows": 286,
+  "webpEqualsVisiblePng": true,
+  "results": [
+    {
+      "width": 1366,
+      "height": 768,
+      "rate": 60,
+      "dx": 0,
+      "dy": 1,
+      "steps": 81,
+      "distinct": 24,
+      "maxErrorPx": 0.000041,
+      "maxAnchorDriftPx": 0.000061
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "rate": 144,
+      "dx": 1,
+      "dy": 0,
+      "steps": 193,
+      "distinct": 24,
+      "maxErrorPx": 0.000109,
+      "maxAnchorDriftPx": 0.000244
+    },
+    {
+      "width": 1366,
+      "height": 768,
+      "rate": 120,
+      "dx": 1,
+      "dy": 1,
+      "steps": 161,
+      "distinct": 24,
+      "maxErrorPx": 0.000085,
+      "maxAnchorDriftPx": 0.000252
+    }
+  ],
+  "mirror": true,
+  "changeDuringStride": true,
+  "keyboardRelease": true,
+  "pointerRelease": true,
+  "errors": []
+}

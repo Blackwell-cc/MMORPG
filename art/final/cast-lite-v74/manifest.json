@@ -1,0 +1,339 @@
+{
+  "id": "cast-lite-v74",
+  "status": "proposal",
+  "source": "Blackwell-cc/MMORPG · village-v69 @ 11142cb · v68 project cast @ 661a41f",
+  "rights": "Project artwork for Blackwell-cc/MMORPG. See coord/visual-handoff-v69.md.",
+  "sourceCommit": "11142cb4761a9fe7584d2feac5e5a820cb729136",
+  "sourceDirectory": "art/final/village-v69/",
+  "target": "Only replace manifest.cast in the v69 world renderer. Keep actors, flips, and map id.",
+  "units": "cell is the WebP image size. Both anchor axes use the v69 height scale: multiply by worldHeight / cell[1] without rounding.",
+  "encoding": {
+    "format": "webp",
+    "lossless": true,
+    "height": 250,
+    "kernel": "lanczos3",
+    "sharp": "0.35.6"
+  },
+  "mapping": {
+    "guild-clerk.png": {
+      "file": "guild-clerk.webp",
+      "sourceCell": [
+        275,
+        474
+      ],
+      "sourceAnchor": [
+        137.5,
+        474
+      ],
+      "beforeBytes": 356892,
+      "afterBytes": 54582,
+      "sourceSha256": "09f2030892f2a4ba6417c524a9014025bfcaedfaab76af76d16fd45717da9822",
+      "sha256": "08e94fb5ca2e3ad438fe2f2c49b40d9c50ed7d2838d1e572397915facf4a4068"
+    },
+    "gate-guard.png": {
+      "file": "gate-guard.webp",
+      "sourceCell": [
+        303,
+        472
+      ],
+      "sourceAnchor": [
+        151.5,
+        472
+      ],
+      "beforeBytes": 374517,
+      "afterBytes": 53634,
+      "sourceSha256": "e289f8b85e0d488082b6f02860253e015befcd5351bd7d8dd5ee6a33c99e6420",
+      "sha256": "905111886144f5faa17938268b2630927852aa0ad7e1fc52b57642f72e11664d"
+    },
+    "smith.png": {
+      "file": "smith.webp",
+      "sourceCell": [
+        293,
+        474
+      ],
+      "sourceAnchor": [
+        146.5,
+        474
+      ],
+      "beforeBytes": 358198,
+      "afterBytes": 53638,
+      "sourceSha256": "39657c57d857d7db50cf813fe3a355be534bb151a9d3b01f8dbe694550fa14aa",
+      "sha256": "4605cf632e3dc536902ed12beb4ba78af76feb504c6a1ace0b57cb07d4684bd4"
+    },
+    "potion-seller.png": {
+      "file": "potion-seller.webp",
+      "sourceCell": [
+        290,
+        479
+      ],
+      "sourceAnchor": [
+        145,
+        479
+      ],
+      "beforeBytes": 384288,
+      "afterBytes": 58456,
+      "sourceSha256": "19129125e1f6e04957672f8861d2c9100ec525d134b32b21fae94b465f7c58a5",
+      "sha256": "2af4f837d47dfaebf4834106ccbfdd618bbc34c9e4346d10ab37f4e4ad199d79"
+    },
+    "healer.png": {
+      "file": "healer.webp",
+      "sourceCell": [
+        308,
+        473
+      ],
+      "sourceAnchor": [
+        154,
+        473
+      ],
+      "beforeBytes": 396437,
+      "afterBytes": 60292,
+      "sourceSha256": "e641933f0215546608f83c109ed6984a4759ed8abed4a9c38524b2ecc5a256ee",
+      "sha256": "8b34464a0f301afd9df8423b45a6835618618990b0d3f1fd39b808ea32ea347b"
+    },
+    "merchant.png": {
+      "file": "merchant.webp",
+      "sourceCell": [
+        285,
+        478
+      ],
+      "sourceAnchor": [
+        142.5,
+        478
+      ],
+      "beforeBytes": 362334,
+      "afterBytes": 55754,
+      "sourceSha256": "8c01ba156721bf2e412c2d5d6dfd721072fc19ea3be6ff641c0f346a3398254a",
+      "sha256": "827eb08780c46e572cf7be28c88250d88affc71bda647e47469b2b1f6511f9b1"
+    },
+    "traveler.png": {
+      "file": "traveler.webp",
+      "sourceCell": [
+        277,
+        481
+      ],
+      "sourceAnchor": [
+        138.5,
+        481
+      ],
+      "beforeBytes": 358875,
+      "afterBytes": 53378,
+      "sourceSha256": "c30bfba7c7115f866f879ae0948f7556b9142ed1e0408c8a46a0be986bcc9dd2",
+      "sha256": "a588d9f59f154307d855fc3e9200c236059e88c03590b33ac874588cb9aefb80"
+    },
+    "hunter.png": {
+      "file": "hunter.webp",
+      "sourceCell": [
+        315,
+        484
+      ],
+      "sourceAnchor": [
+        157.5,
+        484
+      ],
+      "beforeBytes": 400645,
+      "afterBytes": 57600,
+      "sourceSha256": "cae92195a0e2a9e71a2343363afa72319a04d3228b20f4cbac36e912d1d951a6",
+      "sha256": "a054239626a4090158654169e701faf57d5ed636f03b95f6d5ed41c46c85264c"
+    }
+  },
+  "cast": {
+    "guild-clerk": {
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "right",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · village-v69 @ 11142cb · v68 project cast @ 661a41f · guild-clerk.png",
+      "id": "guild-clerk",
+      "file": "guild-clerk.webp",
+      "cell": [
+        145,
+        250
+      ],
+      "anchor": [
+        72.5210970464135,
+        250
+      ],
+      "worldWidth": 72.5210970464135,
+      "worldHeight": 125,
+      "rights": "Project artwork for Blackwell-cc/MMORPG. See coord/visual-handoff-v69.md."
+    },
+    "gate-guard": {
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "right",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · village-v69 @ 11142cb · v68 project cast @ 661a41f · gate-guard.png",
+      "id": "gate-guard",
+      "file": "gate-guard.webp",
+      "cell": [
+        160,
+        250
+      ],
+      "anchor": [
+        80.24364406779661,
+        250
+      ],
+      "worldWidth": 80.24364406779661,
+      "worldHeight": 125,
+      "rights": "Project artwork for Blackwell-cc/MMORPG. See coord/visual-handoff-v69.md."
+    },
+    "smith": {
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "right",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · village-v69 @ 11142cb · v68 project cast @ 661a41f · smith.png",
+      "id": "smith",
+      "file": "smith.webp",
+      "cell": [
+        155,
+        250
+      ],
+      "anchor": [
+        77.26793248945148,
+        250
+      ],
+      "worldWidth": 77.26793248945148,
+      "worldHeight": 125,
+      "rights": "Project artwork for Blackwell-cc/MMORPG. See coord/visual-handoff-v69.md."
+    },
+    "potion-seller": {
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "right",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · village-v69 @ 11142cb · v68 project cast @ 661a41f · potion-seller.png",
+      "id": "potion-seller",
+      "file": "potion-seller.webp",
+      "cell": [
+        151,
+        250
+      ],
+      "anchor": [
+        75.67849686847599,
+        250
+      ],
+      "worldWidth": 75.67849686847599,
+      "worldHeight": 125,
+      "rights": "Project artwork for Blackwell-cc/MMORPG. See coord/visual-handoff-v69.md."
+    },
+    "healer": {
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "right",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · village-v69 @ 11142cb · v68 project cast @ 661a41f · healer.png",
+      "id": "healer",
+      "file": "healer.webp",
+      "cell": [
+        163,
+        250
+      ],
+      "anchor": [
+        81.3953488372093,
+        250
+      ],
+      "worldWidth": 81.3953488372093,
+      "worldHeight": 125,
+      "rights": "Project artwork for Blackwell-cc/MMORPG. See coord/visual-handoff-v69.md."
+    },
+    "merchant": {
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "right",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · village-v69 @ 11142cb · v68 project cast @ 661a41f · merchant.png",
+      "id": "merchant",
+      "file": "merchant.webp",
+      "cell": [
+        149,
+        250
+      ],
+      "anchor": [
+        74.52928870292887,
+        250
+      ],
+      "worldWidth": 74.52928870292887,
+      "worldHeight": 125,
+      "rights": "Project artwork for Blackwell-cc/MMORPG. See coord/visual-handoff-v69.md."
+    },
+    "traveler": {
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "right",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · village-v69 @ 11142cb · v68 project cast @ 661a41f · traveler.png",
+      "id": "traveler",
+      "file": "traveler.webp",
+      "cell": [
+        144,
+        250
+      ],
+      "anchor": [
+        71.98544698544698,
+        250
+      ],
+      "worldWidth": 71.98544698544698,
+      "worldHeight": 125,
+      "rights": "Project artwork for Blackwell-cc/MMORPG. See coord/visual-handoff-v69.md."
+    },
+    "hunter": {
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "right",
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG · village-v69 @ 11142cb · v68 project cast @ 661a41f · hunter.png",
+      "id": "hunter",
+      "file": "hunter.webp",
+      "cell": [
+        163,
+        250
+      ],
+      "anchor": [
+        81.35330578512396,
+        250
+      ],
+      "worldWidth": 81.35330578512396,
+      "worldHeight": 125,
+      "rights": "Project artwork for Blackwell-cc/MMORPG. See coord/visual-handoff-v69.md."
+    }
+  },
+  "bytes": {
+    "before": 2992186,
+    "after": 447334,
+    "saved": 2544852,
+    "savedPercent": 85.05
+  }
+}

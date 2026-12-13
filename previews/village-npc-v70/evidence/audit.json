@@ -1,0 +1,90 @@
+[
+  {
+    "id": "guild-clerk",
+    "changed": 6028,
+    "changedRows": [
+      88,
+      188
+    ],
+    "alphaIdentical": true,
+    "rows200OnwardIdentical": true,
+    "placements": 1
+  },
+  {
+    "id": "smith",
+    "changed": 5026,
+    "changedRows": [
+      80,
+      146
+    ],
+    "alphaIdentical": true,
+    "rows200OnwardIdentical": true,
+    "placements": 3
+  },
+  {
+    "id": "potion-seller",
+    "changed": 5779,
+    "changedRows": [
+      102,
+      193
+    ],
+    "alphaIdentical": true,
+    "rows200OnwardIdentical": true,
+    "placements": 4
+  },
+  {
+    "id": "gate-guard",
+    "changed": 5514,
+    "changedRows": [
+      105,
+      183
+    ],
+    "alphaIdentical": true,
+    "rows200OnwardIdentical": true,
+    "placements": 4
+  },
+  {
+    "id": "healer",
+    "changed": 5572,
+    "changedRows": [
+      68,
+      163
+    ],
+    "alphaIdentical": true,
+    "rows200OnwardIdentical": true,
+    "placements": 6
+  },
+  {
+    "id": "merchant",
+    "changed": 5388,
+    "changedRows": [
+      79,
+      170
+    ],
+    "alphaIdentical": true,
+    "rows200OnwardIdentical": true,
+    "placements": 11
+  },
+  {
+    "id": "traveler",
+    "changed": 6285,
+    "changedRows": [
+      76,
+      169
+    ],
+    "alphaIdentical": true,
+    "rows200OnwardIdentical": true,
+    "placements": 9
+  },
+  {
+    "id": "hunter",
+    "changed": 6272,
+    "changedRows": [
+      85,
+      178
+    ],
+    "alphaIdentical": true,
+    "rows200OnwardIdentical": true,
+    "placements": 7
+  }
+]

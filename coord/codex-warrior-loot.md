@@ -1,0 +1,1 @@
+9 Dec 2026 · codex/warrior-loot-visual · Codex owns previews/warrior-wide-sweep reward storyboard, visuals, audio and docs/36. Claude Code owns authoritative reward grants, item ownership and pickup validation. No backend changes.

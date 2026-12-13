@@ -1,0 +1,16 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "art": "node terrain.mjs && node build.mjs",
+    "test": "node check.mjs",
+    "offline": "node offline.mjs",
+    "preview": "node serve.mjs",
+    "capture": "node capture.mjs"
+  },
+  "devDependencies": {
+    "sharp": "0.35.6",
+    "@napi-rs/canvas": "1.2.1",
+    "playwright": "1.66.0"
+  }
+}

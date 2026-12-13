@@ -1,0 +1,963 @@
+{
+  "id": "field-lite-v77",
+  "status": "proposal",
+  "rights": "Original OpenAI ImageGen assets created for Blackwell-cc/MMORPG. Retain v62 source terms and review rights before commercial release. See coord/visual-handoff-v62.md and previews/field-hud/README.md.",
+  "sourceCommit": "233379a1459d9405d5136c167f0e31f454a50f4c",
+  "sourceBranch": "codex/minimap-classic-v62",
+  "mapping": "Previous paths relative to public/art. New files relative to this manifest. Keep current keys and render logic.",
+  "coordinates": "Source pixels from upper left. Atlas rect is [x, y, width, height]. Each anchor is local to its cell.",
+  "timing": "A null frameMs indicates external timing or a static icon atlas. No movement or combat timings are replaced.",
+  "versions": {
+    "sharp": "0.35.6",
+    "webp": "1.6.0"
+  },
+  "totals": {
+    "sourceBytes": 9522623,
+    "bytes": 2403394
+  },
+  "files": {
+    "v62/warrior/run.png": {
+      "id": "warrior/run",
+      "previous": "v62/warrior/run.png",
+      "file": "warrior/run.webp",
+      "status": "proposal",
+      "rights": "Original OpenAI ImageGen assets created for Blackwell-cc/MMORPG. Retain v62 source terms and review rights before commercial release. See coord/visual-handoff-v62.md and previews/field-hud/README.md.",
+      "source": "art/final/warrior-v8/run.png",
+      "sourceSha256": "7fbde510c8ff58cf150520687cc6250952b51323931094e030ad88452b9ec5b2",
+      "faces": "right",
+      "flip": "mirror around the anchor",
+      "scale": 0.228,
+      "unit": 1.23,
+      "worldScale": 0.28044,
+      "layout": "row-major starting at top left",
+      "columns": 4,
+      "frames": 8,
+      "cell": [
+        424,
+        512
+      ],
+      "anchor": [
+        212,
+        460
+      ],
+      "worldHeight": 143.58528,
+      "cycleDistance": 148,
+      "cycleWorld": 182.04,
+      "frameMs": null,
+      "timing": "Distance-driven V76. Preserve existing frame selection and speed.",
+      "geometrySource": "art/final/warrior-v8/manifest.json (geometry); coord/art-team-v77.md (timing)",
+      "encoder": {
+        "quality": 82,
+        "preset": "drawing",
+        "effort": 6,
+        "alphaQuality": 100,
+        "smartSubsample": true
+      },
+      "size": [
+        1696,
+        1024
+      ],
+      "hasAlpha": true,
+      "sourceBytes": 948385,
+      "bytes": 283884,
+      "sha256": "bd59e61acc68323857641d6f8f6ece7c90fadf9ee0c8b403453a30f17038e5a3"
+    },
+    "v62/warrior/combo.png": {
+      "id": "warrior/combo",
+      "previous": "v62/warrior/combo.png",
+      "file": "warrior/combo.webp",
+      "status": "proposal",
+      "rights": "Original OpenAI ImageGen assets created for Blackwell-cc/MMORPG. Retain v62 source terms and review rights before commercial release. See coord/visual-handoff-v62.md and previews/field-hud/README.md.",
+      "source": "art/raw/warrior-v2/combo.png",
+      "sourceSha256": "e2f7099933d10e14c4fec37539f62b1ee64c15cd946ef3a0578356ac5d7154a6",
+      "faces": "right",
+      "flip": "mirror around the anchor",
+      "scale": 0.25,
+      "unit": 1.23,
+      "worldScale": 0.3075,
+      "frames": 9,
+      "layout": "atlas",
+      "cells": [
+        {
+          "pose": 0,
+          "rect": [
+            12,
+            9,
+            366,
+            381
+          ],
+          "cell": [
+            366,
+            381
+          ],
+          "anchor": [
+            179,
+            377
+          ],
+          "sheetAnchor": [
+            191,
+            386
+          ],
+          "worldHeight": 117.1575
+        },
+        {
+          "pose": 1,
+          "rect": [
+            440,
+            10,
+            399,
+            379
+          ],
+          "cell": [
+            399,
+            379
+          ],
+          "anchor": [
+            148,
+            369
+          ],
+          "sheetAnchor": [
+            588,
+            379
+          ],
+          "worldHeight": 116.5425
+        },
+        {
+          "pose": 2,
+          "rect": [
+            862,
+            10,
+            328,
+            377
+          ],
+          "cell": [
+            328,
+            377
+          ],
+          "anchor": [
+            136,
+            366
+          ],
+          "sheetAnchor": [
+            998,
+            376
+          ],
+          "worldHeight": 115.9275
+        },
+        {
+          "pose": 3,
+          "rect": [
+            73,
+            449,
+            284,
+            366
+          ],
+          "cell": [
+            284,
+            366
+          ],
+          "anchor": [
+            111,
+            355
+          ],
+          "sheetAnchor": [
+            184,
+            804
+          ],
+          "worldHeight": 112.545
+        },
+        {
+          "pose": 4,
+          "rect": [
+            450,
+            420,
+            369,
+            393
+          ],
+          "cell": [
+            369,
+            393
+          ],
+          "anchor": [
+            129,
+            382
+          ],
+          "sheetAnchor": [
+            579,
+            802
+          ],
+          "worldHeight": 120.8475
+        },
+        {
+          "pose": 5,
+          "rect": [
+            900,
+            391,
+            282,
+            420
+          ],
+          "cell": [
+            282,
+            420
+          ],
+          "anchor": [
+            131,
+            413
+          ],
+          "sheetAnchor": [
+            1031,
+            804
+          ],
+          "worldHeight": 129.15
+        },
+        {
+          "pose": 6,
+          "rect": [
+            22,
+            837,
+            354,
+            406
+          ],
+          "cell": [
+            354,
+            406
+          ],
+          "anchor": [
+            192,
+            396
+          ],
+          "sheetAnchor": [
+            214,
+            1233
+          ],
+          "worldHeight": 124.845
+        },
+        {
+          "pose": 7,
+          "rect": [
+            420,
+            860,
+            402,
+            381
+          ],
+          "cell": [
+            402,
+            381
+          ],
+          "anchor": [
+            139,
+            362
+          ],
+          "sheetAnchor": [
+            559,
+            1222
+          ],
+          "worldHeight": 117.1575
+        },
+        {
+          "pose": 8,
+          "rect": [
+            915,
+            817,
+            253,
+            424
+          ],
+          "cell": [
+            253,
+            424
+          ],
+          "anchor": [
+            125,
+            416
+          ],
+          "sheetAnchor": [
+            1040,
+            1233
+          ],
+          "worldHeight": 130.38
+        }
+      ],
+      "frameMs": null,
+      "timing": "Existing action timeline only. Individual cells are selected by pose ID.",
+      "geometrySource": "previews/warrior-wide-sweep/app.mjs (poses)",
+      "encoder": {
+        "quality": 91,
+        "preset": "drawing",
+        "effort": 5,
+        "alphaQuality": 100,
+        "smartSubsample": true
+      },
+      "size": [
+        1254,
+        1254
+      ],
+      "hasAlpha": true,
+      "sourceBytes": 1938588,
+      "bytes": 576396,
+      "sha256": "955575d93f09c35ff6b670f120fb012bd4f5a5ecf19eb90f45c65f755f89ea2e"
+    },
+    "v62/warrior/between.png": {
+      "id": "warrior/between",
+      "previous": "v62/warrior/between.png",
+      "file": "warrior/between.webp",
+      "status": "proposal",
+      "rights": "Original OpenAI ImageGen assets created for Blackwell-cc/MMORPG. Retain v62 source terms and review rights before commercial release. See coord/visual-handoff-v62.md and previews/field-hud/README.md.",
+      "source": "art/raw/warrior-v2/between.png",
+      "sourceSha256": "1cf2b5b505633145ab4cafb9c20c0f41e77d9ee2be09b78379a166523e5a5390",
+      "faces": "right",
+      "flip": "mirror around the anchor",
+      "scale": 0.208,
+      "unit": 1.23,
+      "worldScale": 0.25584,
+      "frames": 6,
+      "layout": "atlas",
+      "cells": [
+        {
+          "pose": 9,
+          "rect": [
+            70,
+            10,
+            350,
+            499
+          ],
+          "cell": [
+            350,
+            499
+          ],
+          "anchor": [
+            177,
+            488
+          ],
+          "sheetAnchor": [
+            247,
+            498
+          ],
+          "worldHeight": 127.66416
+        },
+        {
+          "pose": 10,
+          "rect": [
+            550,
+            10,
+            405,
+            500
+          ],
+          "cell": [
+            405,
+            500
+          ],
+          "anchor": [
+            179,
+            484
+          ],
+          "sheetAnchor": [
+            729,
+            494
+          ],
+          "worldHeight": 127.92
+        },
+        {
+          "pose": 11,
+          "rect": [
+            32,
+            547,
+            473,
+            464
+          ],
+          "cell": [
+            473,
+            464
+          ],
+          "anchor": [
+            186,
+            451
+          ],
+          "sheetAnchor": [
+            218,
+            998
+          ],
+          "worldHeight": 118.70976
+        },
+        {
+          "pose": 12,
+          "rect": [
+            581,
+            513,
+            345,
+            490
+          ],
+          "cell": [
+            345,
+            490
+          ],
+          "anchor": [
+            157,
+            478
+          ],
+          "sheetAnchor": [
+            738,
+            991
+          ],
+          "worldHeight": 125.3616
+        },
+        {
+          "pose": 13,
+          "rect": [
+            27,
+            1030,
+            480,
+            491
+          ],
+          "cell": [
+            480,
+            491
+          ],
+          "anchor": [
+            177,
+            475
+          ],
+          "sheetAnchor": [
+            204,
+            1505
+          ],
+          "worldHeight": 125.61744
+        },
+        {
+          "pose": 14,
+          "rect": [
+            540,
+            1040,
+            393,
+            475
+          ],
+          "cell": [
+            393,
+            475
+          ],
+          "anchor": [
+            196,
+            463
+          ],
+          "sheetAnchor": [
+            736,
+            1503
+          ],
+          "worldHeight": 121.524
+        }
+      ],
+      "frameMs": null,
+      "timing": "Existing action timeline only. Individual cells are selected by pose ID.",
+      "geometrySource": "previews/warrior-wide-sweep/app.mjs (poses)",
+      "encoder": {
+        "quality": 95,
+        "preset": "drawing",
+        "effort": 5,
+        "alphaQuality": 100,
+        "smartSubsample": true
+      },
+      "size": [
+        1024,
+        1536
+      ],
+      "hasAlpha": true,
+      "sourceBytes": 2172120,
+      "bytes": 406378,
+      "sha256": "d64497f872e613dc6527669bc85baaf8223c7007ff69de9b46966a4797e55bc6"
+    },
+    "v62/hud/icons.png": {
+      "id": "hud/icons",
+      "previous": "v62/hud/icons.png",
+      "file": "hud/icons.webp",
+      "status": "proposal",
+      "rights": "Original OpenAI ImageGen assets created for Blackwell-cc/MMORPG. Retain v62 source terms and review rights before commercial release. See coord/visual-handoff-v62.md and previews/field-hud/README.md.",
+      "source": "previews/field-hud/icons.png",
+      "sourceSha256": "c005abf0ff7e98a867697374cdda2c9d0b7f7b2c49db2110d9baa8a52054a7ce",
+      "layout": "atlas",
+      "faces": "none",
+      "frames": 25,
+      "frameMs": null,
+      "geometrySource": "previews/field-hud/screen.mjs (xs, ys)",
+      "cells": [
+        {
+          "id": 0,
+          "rect": [
+            3,
+            4,
+            249,
+            255
+          ],
+          "cell": [
+            249,
+            255
+          ],
+          "anchor": [
+            124.5,
+            127.5
+          ]
+        },
+        {
+          "id": 1,
+          "rect": [
+            252,
+            4,
+            251,
+            255
+          ],
+          "cell": [
+            251,
+            255
+          ],
+          "anchor": [
+            125.5,
+            127.5
+          ]
+        },
+        {
+          "id": 2,
+          "rect": [
+            503,
+            4,
+            243,
+            255
+          ],
+          "cell": [
+            243,
+            255
+          ],
+          "anchor": [
+            121.5,
+            127.5
+          ]
+        },
+        {
+          "id": 3,
+          "rect": [
+            746,
+            4,
+            240,
+            255
+          ],
+          "cell": [
+            240,
+            255
+          ],
+          "anchor": [
+            120,
+            127.5
+          ]
+        },
+        {
+          "id": 4,
+          "rect": [
+            986,
+            4,
+            267,
+            255
+          ],
+          "cell": [
+            267,
+            255
+          ],
+          "anchor": [
+            133.5,
+            127.5
+          ]
+        },
+        {
+          "id": 5,
+          "rect": [
+            3,
+            259,
+            249,
+            256
+          ],
+          "cell": [
+            249,
+            256
+          ],
+          "anchor": [
+            124.5,
+            128
+          ]
+        },
+        {
+          "id": 6,
+          "rect": [
+            252,
+            259,
+            251,
+            256
+          ],
+          "cell": [
+            251,
+            256
+          ],
+          "anchor": [
+            125.5,
+            128
+          ]
+        },
+        {
+          "id": 7,
+          "rect": [
+            503,
+            259,
+            243,
+            256
+          ],
+          "cell": [
+            243,
+            256
+          ],
+          "anchor": [
+            121.5,
+            128
+          ]
+        },
+        {
+          "id": 8,
+          "rect": [
+            746,
+            259,
+            240,
+            256
+          ],
+          "cell": [
+            240,
+            256
+          ],
+          "anchor": [
+            120,
+            128
+          ]
+        },
+        {
+          "id": 9,
+          "rect": [
+            986,
+            259,
+            267,
+            256
+          ],
+          "cell": [
+            267,
+            256
+          ],
+          "anchor": [
+            133.5,
+            128
+          ]
+        },
+        {
+          "id": 10,
+          "rect": [
+            3,
+            515,
+            249,
+            241
+          ],
+          "cell": [
+            249,
+            241
+          ],
+          "anchor": [
+            124.5,
+            120.5
+          ]
+        },
+        {
+          "id": 11,
+          "rect": [
+            252,
+            515,
+            251,
+            241
+          ],
+          "cell": [
+            251,
+            241
+          ],
+          "anchor": [
+            125.5,
+            120.5
+          ]
+        },
+        {
+          "id": 12,
+          "rect": [
+            503,
+            515,
+            243,
+            241
+          ],
+          "cell": [
+            243,
+            241
+          ],
+          "anchor": [
+            121.5,
+            120.5
+          ]
+        },
+        {
+          "id": 13,
+          "rect": [
+            746,
+            515,
+            240,
+            241
+          ],
+          "cell": [
+            240,
+            241
+          ],
+          "anchor": [
+            120,
+            120.5
+          ]
+        },
+        {
+          "id": 14,
+          "rect": [
+            986,
+            515,
+            267,
+            241
+          ],
+          "cell": [
+            267,
+            241
+          ],
+          "anchor": [
+            133.5,
+            120.5
+          ]
+        },
+        {
+          "id": 15,
+          "rect": [
+            3,
+            756,
+            249,
+            250
+          ],
+          "cell": [
+            249,
+            250
+          ],
+          "anchor": [
+            124.5,
+            125
+          ]
+        },
+        {
+          "id": 16,
+          "rect": [
+            252,
+            756,
+            251,
+            250
+          ],
+          "cell": [
+            251,
+            250
+          ],
+          "anchor": [
+            125.5,
+            125
+          ]
+        },
+        {
+          "id": 17,
+          "rect": [
+            503,
+            756,
+            243,
+            250
+          ],
+          "cell": [
+            243,
+            250
+          ],
+          "anchor": [
+            121.5,
+            125
+          ]
+        },
+        {
+          "id": 18,
+          "rect": [
+            746,
+            756,
+            240,
+            250
+          ],
+          "cell": [
+            240,
+            250
+          ],
+          "anchor": [
+            120,
+            125
+          ]
+        },
+        {
+          "id": 19,
+          "rect": [
+            986,
+            756,
+            267,
+            250
+          ],
+          "cell": [
+            267,
+            250
+          ],
+          "anchor": [
+            133.5,
+            125
+          ]
+        },
+        {
+          "id": 20,
+          "rect": [
+            3,
+            1006,
+            249,
+            247
+          ],
+          "cell": [
+            249,
+            247
+          ],
+          "anchor": [
+            124.5,
+            123.5
+          ]
+        },
+        {
+          "id": 21,
+          "rect": [
+            252,
+            1006,
+            251,
+            247
+          ],
+          "cell": [
+            251,
+            247
+          ],
+          "anchor": [
+            125.5,
+            123.5
+          ]
+        },
+        {
+          "id": 22,
+          "rect": [
+            503,
+            1006,
+            243,
+            247
+          ],
+          "cell": [
+            243,
+            247
+          ],
+          "anchor": [
+            121.5,
+            123.5
+          ]
+        },
+        {
+          "id": 23,
+          "rect": [
+            746,
+            1006,
+            240,
+            247
+          ],
+          "cell": [
+            240,
+            247
+          ],
+          "anchor": [
+            120,
+            123.5
+          ]
+        },
+        {
+          "id": 24,
+          "rect": [
+            986,
+            1006,
+            267,
+            247
+          ],
+          "cell": [
+            267,
+            247
+          ],
+          "anchor": [
+            133.5,
+            123.5
+          ]
+        }
+      ],
+      "encoder": {
+        "quality": 92,
+        "preset": "drawing",
+        "effort": 5,
+        "alphaQuality": 100,
+        "smartSubsample": true
+      },
+      "size": [
+        1254,
+        1254
+      ],
+      "hasAlpha": true,
+      "sourceBytes": 2065834,
+      "bytes": 605428,
+      "sha256": "42d7d27f12022c3a1bc5fe2cbd269fb3339c2b8b7f7b61e0d0ae1ea297d74a69"
+    },
+    "v62/hud/meadow.png": {
+      "id": "hud/meadow",
+      "previous": "v62/hud/meadow.png",
+      "file": "hud/meadow.webp",
+      "status": "proposal",
+      "rights": "Original OpenAI ImageGen assets created for Blackwell-cc/MMORPG. Retain v62 source terms and review rights before commercial release. See coord/visual-handoff-v62.md and previews/field-hud/README.md.",
+      "source": "previews/field-hud/meadow.png",
+      "sourceSha256": "6091d2f42f5c9f53eaaf6f94878ecccc78752077db88003667acd0fb054dc48d",
+      "layout": "single",
+      "faces": "none",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "cell": [
+        1672,
+        941
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "geometrySource": "previews/field-hud/screen.mjs (V34 background only)",
+      "encoder": {
+        "quality": 95,
+        "preset": "drawing",
+        "effort": 5,
+        "alphaQuality": 100,
+        "smartSubsample": true
+      },
+      "size": [
+        1672,
+        941
+      ],
+      "hasAlpha": false,
+      "sourceBytes": 2397696,
+      "bytes": 531308,
+      "sha256": "aabdbb1769d8dbf91fb0b52f6a1ced301a740e6809652ad71c55392c817be3cd"
+    }
+  }
+}

@@ -1,0 +1,11 @@
+main{margin:5px;color:#293a31;font:18px P}
+button{cursor:pointer}button:disabled{opacity:.5;cursor:default}
+button:focus-visible,.map:focus-visible{outline:3px solid #e5ac38;outline-offset:-3px}
+.map{touch-action:none;user-select:none;cursor:grab}.map:active{cursor:grabbing}
+.land{transform-origin:0 0}.row{width:100%;text-align:left;box-shadow:none}.row:hover{border-color:#216351}
+button.mark{border:0;background:none;padding:0;box-shadow:none;font:16px P}
+.player{color:#ffd447;font-size:32px;-webkit-text-stroke:1px #30291d;pointer-events:none}
+.player span{font-size:15px;color:white;-webkit-text-stroke:0}
+.tools{padding:5px;gap:9px}.tools button{padding:4px 12px;box-shadow:none}.tools b{font:18px P}
+.detail p{margin:16px 0}.label{pointer-events:none}
+

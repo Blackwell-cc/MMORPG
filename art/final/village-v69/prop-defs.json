@@ -1,0 +1,733 @@
+{
+  "guild-hall": {
+    "id": "guild-hall",
+    "label": "กิลด์นักผจญภัย",
+    "height": 525,
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": -104,
+        "w": 742,
+        "h": 204
+      },
+      {
+        "shape": "rect",
+        "dx": -231,
+        "dy": -1,
+        "w": 284,
+        "h": 40
+      },
+      {
+        "shape": "rect",
+        "dx": 231,
+        "dy": -1,
+        "w": 284,
+        "h": 40
+      },
+      {
+        "shape": "rect",
+        "dx": -171,
+        "dy": 58,
+        "w": 42,
+        "h": 113
+      },
+      {
+        "shape": "rect",
+        "dx": 171,
+        "dy": 58,
+        "w": 42,
+        "h": 113
+      }
+    ]
+  },
+  "gate": {
+    "id": "gate",
+    "label": "ซุ้มประตู",
+    "height": 476,
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": -245,
+        "dy": -34,
+        "w": 266,
+        "h": 91
+      },
+      {
+        "shape": "rect",
+        "dx": 245,
+        "dy": -34,
+        "w": 266,
+        "h": 91
+      }
+    ]
+  },
+  "forge": {
+    "id": "forge",
+    "label": "โรงตีเหล็ก",
+    "height": 367,
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": -67,
+        "w": 553,
+        "h": 146
+      }
+    ]
+  },
+  "mill": {
+    "id": "mill",
+    "label": "โรงสี",
+    "height": 391,
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": -63,
+        "w": 601,
+        "h": 138
+      }
+    ]
+  },
+  "inn": {
+    "id": "inn",
+    "label": "โรงเตี๊ยม",
+    "height": 418,
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": -68.5,
+        "w": 561,
+        "h": 149
+      }
+    ]
+  },
+  "stable": {
+    "id": "stable",
+    "label": "คอกม้า",
+    "height": 343,
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": -52.5,
+        "w": 535,
+        "h": 117
+      }
+    ]
+  },
+  "cottage": {
+    "id": "cottage",
+    "label": "บ้านพัก",
+    "height": 272,
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": -51.5,
+        "w": 368,
+        "h": 115
+      }
+    ]
+  },
+  "herbalist": {
+    "id": "herbalist",
+    "label": "ร้านสมุนไพร",
+    "height": 319,
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": -53.5,
+        "w": 489,
+        "h": 119
+      }
+    ]
+  },
+  "board": {
+    "id": "board",
+    "label": "กระดานภารกิจ",
+    "height": 181,
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": -9,
+        "w": 168,
+        "h": 30
+      }
+    ]
+  },
+  "fruit": {
+    "id": "fruit",
+    "label": "แผงผลไม้",
+    "height": 205,
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": -28.5,
+        "w": 225,
+        "h": 69
+      }
+    ]
+  },
+  "bread": {
+    "id": "bread",
+    "label": "แผงขนมปัง",
+    "height": 219,
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": -28.5,
+        "w": 214,
+        "h": 69
+      }
+    ]
+  },
+  "potions": {
+    "id": "potions",
+    "label": "แผงน้ำยา",
+    "height": 227,
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": -29,
+        "w": 238,
+        "h": 70
+      }
+    ]
+  },
+  "maple": {
+    "id": "maple",
+    "label": "ต้นเมเปิล",
+    "height": 328,
+    "colliders": [
+      {
+        "shape": "circle",
+        "dx": 0,
+        "dy": 0,
+        "r": 49
+      }
+    ]
+  },
+  "flowers": {
+    "id": "flowers",
+    "label": "พุ่มดอกไม้",
+    "height": 83,
+    "colliders": [
+      {
+        "shape": "circle",
+        "dx": 0,
+        "dy": 0,
+        "r": 31
+      }
+    ]
+  },
+  "bench": {
+    "id": "bench",
+    "label": "ม้านั่ง",
+    "height": 99,
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": -15.5,
+        "w": 138,
+        "h": 43
+      }
+    ]
+  },
+  "lamp": {
+    "id": "lamp",
+    "label": "โคมแขวน",
+    "height": 205,
+    "colliders": [
+      {
+        "shape": "circle",
+        "dx": 0,
+        "dy": 0,
+        "r": 15
+      }
+    ]
+  },
+  "fountain": {
+    "id": "fountain",
+    "label": "น้ำพุ",
+    "height": 273,
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": 0,
+        "w": 222,
+        "h": 132
+      },
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": 0,
+        "w": 292,
+        "h": 78
+      }
+    ]
+  },
+  "target": {
+    "id": "target",
+    "label": "เป้าฝึก",
+    "height": 149,
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": -13.5,
+        "w": 94,
+        "h": 39
+      }
+    ]
+  },
+  "fence": {
+    "id": "fence",
+    "label": "ราวไม้",
+    "height": 81,
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": -5,
+        "w": 168,
+        "h": 22
+      }
+    ]
+  },
+  "hay": {
+    "id": "hay",
+    "label": "ฟางและกล่อง",
+    "height": 145,
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": -28.5,
+        "w": 158,
+        "h": 69
+      }
+    ]
+  },
+  "shelter": {
+    "id": "shelter",
+    "label": "ศาลาพัก",
+    "height": 227,
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": -27.5,
+        "w": 203,
+        "h": 67
+      }
+    ]
+  },
+  "wagon": {
+    "id": "wagon",
+    "label": "รถขนของ",
+    "height": 152,
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": -25,
+        "w": 139,
+        "h": 62
+      }
+    ]
+  },
+  "planter": {
+    "id": "planter",
+    "label": "สมุนไพร",
+    "height": 115,
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": -15,
+        "w": 137,
+        "h": 42
+      }
+    ]
+  },
+  "post": {
+    "id": "post",
+    "label": "ป้ายทาง",
+    "height": 147,
+    "colliders": [
+      {
+        "shape": "circle",
+        "dx": 0,
+        "dy": 0,
+        "r": 22
+      }
+    ]
+  },
+  "oak": {
+    "id": "oak",
+    "label": "โอ๊ก",
+    "height": 383,
+    "colliders": [
+      {
+        "shape": "circle",
+        "dx": 0,
+        "dy": 0,
+        "r": 53
+      }
+    ]
+  },
+  "fir": {
+    "id": "fir",
+    "label": "สน",
+    "height": 325,
+    "colliders": [
+      {
+        "shape": "circle",
+        "dx": 0,
+        "dy": 0,
+        "r": 32
+      }
+    ]
+  },
+  "birch": {
+    "id": "birch",
+    "label": "เบิร์ช",
+    "height": 323,
+    "colliders": [
+      {
+        "shape": "circle",
+        "dx": 0,
+        "dy": 0,
+        "r": 32
+      }
+    ]
+  },
+  "pond": {
+    "id": "pond",
+    "label": "บ่อโรงสี",
+    "height": 434,
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": 26,
+        "w": 544,
+        "h": 153
+      },
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": 18,
+        "w": 397,
+        "h": 261
+      },
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": 15,
+        "w": 245,
+        "h": 318
+      }
+    ]
+  },
+  "wall": {
+    "id": "wall",
+    "label": "กำแพงไม้",
+    "height": 131,
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": -12.5,
+        "w": 300,
+        "h": 37
+      }
+    ]
+  },
+  "store": {
+    "id": "store",
+    "label": "คลังสินค้า",
+    "height": 325,
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": -49.5,
+        "w": 395,
+        "h": 111
+      }
+    ]
+  },
+  "horse": {
+    "id": "horse",
+    "label": "ม้า",
+    "height": 166,
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": -15,
+        "w": 138,
+        "h": 42
+      }
+    ]
+  },
+  "bed": {
+    "id": "bed",
+    "label": "แปลงดอกไม้",
+    "height": 112,
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": -17.5,
+        "w": 221,
+        "h": 47
+      }
+    ]
+  },
+  "tent": {
+    "id": "tent",
+    "label": "เต็นท์พัก",
+    "height": 297,
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": -38,
+        "w": 262,
+        "h": 88
+      }
+    ]
+  },
+  "daisy": {
+    "id": "daisy",
+    "label": "daisy",
+    "height": 62,
+    "colliders": []
+  },
+  "iris": {
+    "id": "iris",
+    "label": "iris",
+    "height": 65,
+    "colliders": []
+  },
+  "rock": {
+    "id": "rock",
+    "label": "rock",
+    "height": 92,
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": -7,
+        "w": 88,
+        "h": 36
+      }
+    ]
+  },
+  "fern": {
+    "id": "fern",
+    "label": "fern",
+    "height": 78,
+    "colliders": [
+      {
+        "shape": "circle",
+        "dx": 0,
+        "dy": 0,
+        "r": 12
+      }
+    ]
+  },
+  "copper": {
+    "id": "copper",
+    "label": "copper",
+    "height": 302,
+    "colliders": [
+      {
+        "shape": "circle",
+        "dx": 0,
+        "dy": 0,
+        "r": 32
+      }
+    ]
+  },
+  "bush": {
+    "id": "bush",
+    "label": "bush",
+    "height": 91,
+    "colliders": [
+      {
+        "shape": "circle",
+        "dx": 0,
+        "dy": 0,
+        "r": 17
+      }
+    ]
+  },
+  "stump": {
+    "id": "stump",
+    "label": "stump",
+    "height": 86,
+    "colliders": [
+      {
+        "shape": "circle",
+        "dx": 0,
+        "dy": 0,
+        "r": 26
+      }
+    ]
+  },
+  "log": {
+    "id": "log",
+    "label": "log",
+    "height": 103,
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": -8,
+        "w": 105,
+        "h": 31
+      }
+    ]
+  },
+  "well": {
+    "id": "well",
+    "label": "well",
+    "height": 201,
+    "colliders": [
+      {
+        "shape": "circle",
+        "dx": 0,
+        "dy": 0,
+        "r": 64
+      }
+    ]
+  },
+  "sapling": {
+    "id": "sapling",
+    "label": "ต้นเมเปิล",
+    "height": 215,
+    "colliders": [
+      {
+        "shape": "circle",
+        "dx": 0,
+        "dy": 0,
+        "r": 32
+      }
+    ]
+  },
+  "grove": {
+    "id": "grove",
+    "label": "โอ๊ก",
+    "height": 300,
+    "colliders": [
+      {
+        "shape": "circle",
+        "dx": 0,
+        "dy": 0,
+        "r": 45
+      }
+    ]
+  },
+  "lilac": {
+    "id": "lilac",
+    "label": "พุ่มดอกไม้",
+    "height": 54,
+    "colliders": []
+  },
+  "pine": {
+    "id": "pine",
+    "label": "สน",
+    "height": 244,
+    "colliders": [
+      {
+        "shape": "circle",
+        "dx": 0,
+        "dy": 0,
+        "r": 23
+      }
+    ]
+  },
+  "small-home": {
+    "id": "small-home",
+    "label": "บ้านพัก",
+    "height": 233,
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": -39,
+        "w": 305,
+        "h": 90
+      }
+    ]
+  },
+  "edge-n": {
+    "id": "edge-n",
+    "label": "ขอบป่า",
+    "height": 78,
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": -32,
+        "w": 126,
+        "h": 82
+      }
+    ]
+  },
+  "edge-s": {
+    "id": "edge-s",
+    "label": "ขอบป่า",
+    "height": 78,
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": -32,
+        "w": 126,
+        "h": 82
+      }
+    ]
+  },
+  "edge-e": {
+    "id": "edge-e",
+    "label": "ขอบป่า",
+    "height": 78,
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": 0,
+        "w": 82,
+        "h": 126
+      }
+    ]
+  },
+  "edge-w": {
+    "id": "edge-w",
+    "label": "ขอบป่า",
+    "height": 78,
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": 0,
+        "w": 82,
+        "h": 126
+      }
+    ]
+  }
+}

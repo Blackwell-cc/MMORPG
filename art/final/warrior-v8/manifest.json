@@ -1,0 +1,78 @@
+{
+  "character": "Warrior",
+  "revision": 8,
+  "coordinateSystem": "pixels from upper left",
+  "facing": "right",
+  "leftFacing": "mirror character horizontally around its anchor; draw shadow without mirroring",
+  "idle": {
+    "file": "idle.png",
+    "size": [
+      352,
+      512
+    ],
+    "anchor": [
+      176,
+      460
+    ],
+    "cycleSeconds": 3.7,
+    "upperOffsetRange": [
+      0,
+      -2.4
+    ],
+    "deformation": {
+      "moveRows": [
+        0,
+        218
+      ],
+      "stretchRows": [
+        218,
+        400
+      ],
+      "fixedRows": [
+        400,
+        512
+      ]
+    }
+  },
+  "run": {
+    "file": "run.png",
+    "size": [
+      1696,
+      1024
+    ],
+    "cell": [
+      424,
+      512
+    ],
+    "anchor": [
+      212,
+      460
+    ],
+    "order": "row-major starting at top left",
+    "frames": 8,
+    "referenceSpeed": 315,
+    "cycleDistance": 214,
+    "defaultFps": 11.77570093457944,
+    "source": "art/final/warrior-v7/run.png",
+    "upper": "Frame 0 copied into every pose. Existing leg artwork retained below tunic."
+  },
+  "shadow": {
+    "file": "shadow.png",
+    "size": [
+      160,
+      48
+    ],
+    "anchor": [
+      80,
+      24
+    ],
+    "referenceDrawSize": [
+      116,
+      30
+    ],
+    "layer": "under character",
+    "follow": "ground anchor during idle and run"
+  },
+  "transition": "Play run on directional movement and idle on release. Swap images directly.",
+  "preview": "previews/warrior-run-v8/index.html"
+}

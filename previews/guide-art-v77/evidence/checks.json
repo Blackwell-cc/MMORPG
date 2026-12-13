@@ -1,0 +1,64 @@
+{
+  "status": "proposal",
+  "viewport": [
+    1366,
+    768
+  ],
+  "dpr": 1,
+  "metrics": {
+    "arrow": {
+      "cell": [
+        128,
+        128
+      ],
+      "anchor": [
+        64,
+        64
+      ],
+      "alphaCentroid": [
+        64,
+        65.06
+      ],
+      "radiusAtAlpha4": 63.12
+    },
+    "pin": {
+      "cell": [
+        96,
+        112
+      ],
+      "anchor": [
+        48,
+        112
+      ],
+      "alphaCentroid": [
+        48,
+        50.89
+      ],
+      "bottomPixelsAtAlpha4": [
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ]
+    }
+  },
+  "rotations": [
+    {
+      "size": 36,
+      "angles": 360,
+      "minimumCenterAlpha": 255
+    },
+    {
+      "size": 40,
+      "angles": 360,
+      "minimumCenterAlpha": 255
+    },
+    {
+      "size": 44,
+      "angles": 360,
+      "minimumCenterAlpha": 255
+    }
+  ]
+}

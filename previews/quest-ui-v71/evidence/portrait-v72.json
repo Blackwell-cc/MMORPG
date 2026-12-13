@@ -1,0 +1,60 @@
+{
+  "baseline": "41b8b2a2505727cfd3915d48054f777fe8013932",
+  "unchangedPNG": 15,
+  "manifestStatusOnly": true,
+  "format": "PNG RGBA, DPR 1. Portrait [x,y,width,height]. Counts of changed pixels inside and outside.",
+  "results": [
+    {
+      "width": 1920,
+      "height": 1080,
+      "page": 1,
+      "portrait": [
+        652,
+        803,
+        127,
+        146
+      ],
+      "inside": 17262,
+      "outside": 0
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "page": 2,
+      "portrait": [
+        652,
+        803,
+        127,
+        146
+      ],
+      "inside": 17262,
+      "outside": 0
+    },
+    {
+      "width": 1366,
+      "height": 768,
+      "page": 1,
+      "portrait": [
+        375,
+        496,
+        127,
+        146
+      ],
+      "inside": 17264,
+      "outside": 0
+    },
+    {
+      "width": 1366,
+      "height": 768,
+      "page": 2,
+      "portrait": [
+        375,
+        496,
+        127,
+        146
+      ],
+      "inside": 17264,
+      "outside": 0
+    }
+  ]
+}

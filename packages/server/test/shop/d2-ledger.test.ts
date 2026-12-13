@@ -395,19 +395,27 @@ test("ซื้อคืนเก็บ 10 รายการล่าสุด:
   const { s, clock } = shopWithClock(t);
   const me = await playerOf(s);
   const a = await give(s, me, JELLY, 50);
+  const firstIds: string[] = [];
   for (let i = 0; i < 12; i++) {
     clock.t += 1000;
     await cart(s, me, `s${i}`, [{ stackId: a, qty: i + 1 > 3 ? 1 : 2 }]);
+    firstIds.push((await s.shop.listBuyback(me))[0]!.entryId);
   }
   const list = await s.shop.listBuyback(me);
   assert.equal(list.length, 10);
   assert.deepEqual(list.map((e) => e.soldAt), Array.from({ length: 10 }, (_, i) => 1_000_000 + (12 - i) * 1000));
-  // ตะกร้าเดียวหลายบรรทัดก็นับทีละบรรทัด
+  // รายการที่ถูกดันออกซื้อคืนไม่ได้จริง (ไม่ใช่แค่ซ่อนจากรายการ) แม้รู้รหัส
+  for (const old of firstIds.slice(0, 2)) {
+    assert.deepEqual(await buyback(s, me, `old-${old}`, [{ entryId: old, qty: 1 }]), { reason: "entry-not-found", entryId: old });
+  }
+  // ตะกร้าเดียวหลายบรรทัดก็นับทีละบรรทัด: ดันออกอีก 2 รายการ (ขายครั้งที่ 3 และ 4)
   const b = await give(s, me, JELLY, 99);
   await cart(s, me, "one-more", [{ stackId: b, qty: 5 }, { stackId: a, qty: 1 }]);
   const after = await s.shop.listBuyback(me);
   assert.equal(after.length, 10);
   assert.deepEqual(after.slice(0, 2).map((e) => e.qty), [1, 5], "สองบรรทัดของตะกร้าล่าสุดอยู่บนสุด");
+  assert.deepEqual(await buyback(s, me, "old-3rd", [{ entryId: firstIds[2]!, qty: 1 }]), { reason: "entry-not-found", entryId: firstIds[2] });
+  assert.equal((await buyback(s, me, "kept-5th", [{ entryId: firstIds[4]!, qty: 1 }]) as { coinsSpent: number }).coinsSpent, PRICE, "รายการที่ 5 ยังอยู่");
 });
 
 test("ซื้อคืนซ้ำ: requestId เดิม (พร้อมกัน/ทีหลัง/หลังปิดเปิด) ได้ผลเดิม หักเงินครั้งเดียว ได้ของครั้งเดียว", async (t) => {

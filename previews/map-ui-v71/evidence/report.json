@@ -1,0 +1,377 @@
+{
+  "images": [
+    {
+      "id": "frame",
+      "alpha": true,
+      "cell": [
+        384,
+        384
+      ]
+    },
+    {
+      "id": "viewport",
+      "alpha": true,
+      "cell": [
+        128,
+        128
+      ]
+    },
+    {
+      "id": "compass",
+      "alpha": true,
+      "cell": [
+        96,
+        96
+      ]
+    },
+    {
+      "id": "close",
+      "alpha": true,
+      "cell": [
+        64,
+        64
+      ]
+    },
+    {
+      "id": "self",
+      "alpha": true,
+      "cell": [
+        32,
+        32
+      ]
+    },
+    {
+      "id": "other",
+      "alpha": true,
+      "cell": [
+        32,
+        32
+      ]
+    },
+    {
+      "id": "landmark",
+      "alpha": true,
+      "cell": [
+        32,
+        32
+      ]
+    },
+    {
+      "id": "exit",
+      "alpha": true,
+      "cell": [
+        32,
+        32
+      ]
+    },
+    {
+      "id": "lock",
+      "alpha": true,
+      "cell": [
+        32,
+        32
+      ]
+    },
+    {
+      "id": "mark-label",
+      "alpha": true,
+      "cell": [
+        112,
+        58
+      ]
+    },
+    {
+      "id": "exit-label",
+      "alpha": true,
+      "cell": [
+        112,
+        58
+      ]
+    },
+    {
+      "id": "closed-label",
+      "alpha": true,
+      "cell": [
+        120,
+        48
+      ]
+    },
+    {
+      "id": "transfer",
+      "alpha": true,
+      "cell": [
+        720,
+        200
+      ]
+    },
+    {
+      "id": "town-01-badge",
+      "alpha": true,
+      "cell": [
+        116,
+        116
+      ]
+    },
+    {
+      "id": "meadow-01-badge",
+      "alpha": true,
+      "cell": [
+        116,
+        116
+      ]
+    },
+    {
+      "id": "town-01",
+      "cell": [
+        1920,
+        1080
+      ],
+      "bytes": 743948,
+      "ratio": 0.14,
+      "psnr": 30.21
+    },
+    {
+      "id": "meadow-01",
+      "cell": [
+        1920,
+        1080
+      ],
+      "bytes": 747760,
+      "ratio": 0.168,
+      "psnr": 36.04
+    }
+  ],
+  "screens": [
+    {
+      "map": "meadow-01",
+      "size": [
+        1920,
+        1080
+      ],
+      "mapPixels": [
+        1600,
+        900
+      ],
+      "aspectError": 0,
+      "inside": true,
+      "places": 11,
+      "tagCount": 12,
+      "overflow": [],
+      "overlaps": [],
+      "slice": "96 fill",
+      "legend": true
+    },
+    {
+      "map": "town-01",
+      "size": [
+        1920,
+        1080
+      ],
+      "mapPixels": [
+        1600,
+        900
+      ],
+      "aspectError": 0,
+      "inside": true,
+      "places": 11,
+      "tagCount": 11,
+      "overflow": [],
+      "overlaps": [],
+      "slice": "96 fill",
+      "legend": true
+    },
+    {
+      "map": "meadow-01",
+      "size": [
+        1366,
+        768
+      ],
+      "mapPixels": [
+        1105.0625,
+        621.59375
+      ],
+      "aspectError": 0.000011171998502979008,
+      "inside": true,
+      "places": 11,
+      "tagCount": 12,
+      "overflow": [],
+      "overlaps": [],
+      "slice": "96 fill",
+      "legend": true
+    },
+    {
+      "map": "town-01",
+      "size": [
+        1366,
+        768
+      ],
+      "mapPixels": [
+        1105.0625,
+        621.59375
+      ],
+      "aspectError": 0.000011171998502979008,
+      "inside": true,
+      "places": 11,
+      "tagCount": 11,
+      "overflow": [],
+      "overlaps": [],
+      "slice": "96 fill",
+      "legend": true
+    },
+    {
+      "map": "meadow-01",
+      "size": [
+        1280,
+        720
+      ],
+      "mapPixels": [
+        1024,
+        576
+      ],
+      "aspectError": 0,
+      "inside": true,
+      "places": 11,
+      "tagCount": 12,
+      "overflow": [],
+      "overlaps": [],
+      "slice": "96 fill",
+      "legend": true
+    },
+    {
+      "map": "town-01",
+      "size": [
+        1280,
+        720
+      ],
+      "mapPixels": [
+        1024,
+        576
+      ],
+      "aspectError": 0,
+      "inside": true,
+      "places": 11,
+      "tagCount": 11,
+      "overflow": [],
+      "overlaps": [],
+      "slice": "96 fill",
+      "legend": true
+    },
+    {
+      "map": "meadow-01",
+      "size": [
+        2560,
+        1080
+      ],
+      "mapPixels": [
+        1600,
+        900
+      ],
+      "aspectError": 0,
+      "inside": true,
+      "places": 11,
+      "tagCount": 12,
+      "overflow": [],
+      "overlaps": [],
+      "slice": "96 fill",
+      "legend": true
+    },
+    {
+      "map": "town-01",
+      "size": [
+        2560,
+        1080
+      ],
+      "mapPixels": [
+        1600,
+        900
+      ],
+      "aspectError": 0,
+      "inside": true,
+      "places": 11,
+      "tagCount": 11,
+      "overflow": [],
+      "overlaps": [],
+      "slice": "96 fill",
+      "legend": true
+    },
+    {
+      "map": "meadow-01",
+      "size": [
+        844,
+        390
+      ],
+      "mapPixels": [
+        427.375,
+        240.390625
+      ],
+      "aspectError": 0.00005777633336956356,
+      "inside": true,
+      "places": 11,
+      "tagCount": 3,
+      "overflow": [],
+      "overlaps": [],
+      "slice": "96 fill",
+      "legend": true
+    },
+    {
+      "map": "town-01",
+      "size": [
+        844,
+        390
+      ],
+      "mapPixels": [
+        427.375,
+        240.390625
+      ],
+      "aspectError": 0.00005777633336956356,
+      "inside": true,
+      "places": 11,
+      "tagCount": 1,
+      "overflow": [],
+      "overlaps": [],
+      "slice": "96 fill",
+      "legend": true
+    },
+    {
+      "map": "meadow-01",
+      "size": [
+        390,
+        844
+      ],
+      "mapPixels": [
+        352,
+        198
+      ],
+      "aspectError": 0,
+      "inside": true,
+      "places": 11,
+      "tagCount": 3,
+      "overflow": [],
+      "overlaps": [],
+      "slice": "96 fill",
+      "legend": true
+    },
+    {
+      "map": "town-01",
+      "size": [
+        390,
+        844
+      ],
+      "mapPixels": [
+        352,
+        198
+      ],
+      "aspectError": 0,
+      "inside": true,
+      "places": 11,
+      "tagCount": 1,
+      "overflow": [],
+      "overlaps": [],
+      "slice": "96 fill",
+      "legend": true
+    }
+  ],
+  "checks": [
+    "No network, no browser errors. Map controls, travel, arrival, Esc, M and T passed."
+  ]
+}
