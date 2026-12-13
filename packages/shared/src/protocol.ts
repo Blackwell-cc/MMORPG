@@ -31,6 +31,8 @@ export const C2S = {
   interact: "interact",
   /** (ลูกทีม ก เพิ่ม 13 ธ.ค.) ขอ Dash (กด Shift) ใช้ได้ทั้งทุ่งและเมือง · ค่าใน data/dash.ts · ดู DashMessage */
   dash: "dash",
+  /** (ลูกทีม ข เพิ่ม 13 ธ.ค. รอบ 8) ขายของให้ร้านรับซื้อ · คำตอบ S2C.sellResult (ถือตั๋วย้ายแมพอยู่ = S2C.rejected "transferring") */
+  sell: "sell",
 } as const;
 
 /** ทิศที่ผู้เล่นกดเดิน ค่า -1 ถึง 1 เซิร์ฟเวอร์คุมความเร็วเอง ส่งเมื่อทิศเปลี่ยน */
@@ -90,6 +92,18 @@ export interface InteractMessage {
   targetId: string;
 }
 
+/**
+ * (ลูกทีม ข เพิ่ม 13 ธ.ค. รอบ 8) ขายของให้ร้าน npcId · เซิร์ฟเวอร์ตรวจระยะ (TALK_RANGE) ชนิดร้าน ราคา (SELL_PRICES) และของที่มีจริง
+ * requestId เดิมที่ขายสำเร็จแล้ว = ได้ผลเดิม ไม่หักของซ้ำ ไม่ได้เงินซ้ำ (แม้ต่อใหม่หรือปิดเปิดเซิร์ฟเวอร์)
+ */
+export interface SellMessage {
+  requestId: string;
+  npcId: string;
+  itemTypeId: string;
+  /** จำนวนเต็มตั้งแต่ 1 */
+  qty: number;
+}
+
 // ---------- เซิร์ฟเวอร์ → เครื่องผู้เล่น (นอกจากสถานะที่ซิงก์เอง) ----------
 
 export const S2C = {
@@ -105,6 +119,8 @@ export const S2C = {
   transfer: "transfer",
   /** (ลูกทีม ข เพิ่ม 12 ธ.ค.) ความคืบหน้าภารกิจทั้งหมดของผู้เล่น ส่งตอนเข้าห้องและเมื่อเปลี่ยน */
   quest: "quest",
+  /** (ลูกทีม ข เพิ่ม 13 ธ.ค. รอบ 8) คำตอบของ C2S.sell (สำเร็จหรือไม่ก็ตอบด้วยข้อความนี้ พร้อมกระเป๋าปัจจุบัน) */
+  sellResult: "sellResult",
 } as const;
 
 /** พื้นที่ของท่า ใช้วาดวงเตือนและตรวจการโดนฝั่งเซิร์ฟเวอร์ angle เป็นเรเดียน */
@@ -194,8 +210,8 @@ export interface RejectedEvent {
   reason: string;
 }
 
-/** (ลูกทีม ข เพิ่ม 12 ธ.ค.) ชนิดของการโต้ตอบที่สำเร็จ ตรงกับ NpcRole ที่โต้ตอบได้ */
-export type InteractionKind = "talk" | "board";
+/** (ลูกทีม ข เพิ่ม 12 ธ.ค.) ชนิดของการโต้ตอบที่สำเร็จ ตรงกับ NpcRole ที่โต้ตอบได้ · "shop" เพิ่ม 13 ธ.ค. รอบ 8 */
+export type InteractionKind = "talk" | "board" | "shop";
 
 /** (ลูกทีม ข เพิ่ม 12 ธ.ค.) คุยหรือเปิดกระดานสำเร็จ */
 export interface InteractionEvent {
@@ -203,6 +219,27 @@ export interface InteractionEvent {
   targetId: string;
   kind: InteractionKind;
   lines?: string[];
+  /** (ลูกทีม ข เพิ่ม 13 ธ.ค. รอบ 8) kind "shop": ร้านนี้รับซื้ออะไร ราคาชิ้นละเท่าไร (จาก SELL_PRICES) */
+  shop?: { npcId: string; offers: { itemTypeId: string; price: number }[] };
+}
+
+/**
+ * (ลูกทีม ข เพิ่ม 13 ธ.ค. รอบ 8) เหตุที่ขายไม่สำเร็จ
+ * too-far: ไกลร้านเกิน TALK_RANGE · not-shop: ไม่ใช่ร้าน/ไม่มี NPC นี้ · not-sellable: ร้านไม่รับซื้อชนิดนี้ (รวมเหรียญ)
+ * not-enough: ของในกระเป๋าไม่พอ · bad-qty: จำนวนไม่ใช่จำนวนเต็มตั้งแต่ 1
+ */
+export type SellFailReason = "too-far" | "not-shop" | "not-sellable" | "not-enough" | "bad-qty";
+
+/** (ลูกทีม ข เพิ่ม 13 ธ.ค. รอบ 8) ผลการขาย · inventory = กระเป๋าหลังขาย (เหรียญรวมเป็นบรรทัด currency.coin บรรทัดเดียว) */
+export interface SellResult {
+  requestId: string;
+  ok: boolean;
+  reason?: SellFailReason;
+  itemTypeId: string;
+  qty: number;
+  /** เงินที่ได้จากคำขอนี้ (ไม่สำเร็จ = 0) */
+  coinsGained: number;
+  inventory: InventorySnapshot;
 }
 
 /** (ลูกทีม ข เพิ่ม 12 ธ.ค.) ตั๋วย้ายแมพ ใช้ได้ครั้งเดียวก่อน expiresAt (เวลาเซิร์ฟเวอร์) */

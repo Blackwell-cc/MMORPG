@@ -1,6 +1,6 @@
 // ตรวจข้อความจากเครื่องผู้เล่น ไม่เชื่อข้อมูลที่ส่งมา · เจ้าของไฟล์: ลูกทีม ก
 
-import type { AttackKind, AttackMessage, InputMessage, JoinOptions, PickupMessage } from "@upclass/shared";
+import type { AttackKind, AttackMessage, DashMessage, InputMessage, JoinOptions, PickupMessage } from "@upclass/shared";
 
 export const PLAYER_KEY_MIN = 8;
 export const PLAYER_KEY_MAX = 64;
@@ -46,6 +46,27 @@ export function parseAttack(msg: unknown): AttackMessage | null {
   if (typeof msg.skillId === "string") out.skillId = msg.skillId;
   if (typeof msg.targetId === "string") out.targetId = msg.targetId;
   return out;
+}
+
+/**
+ * (13 ธ.ค.) คำขอ Dash: seq เป็นจำนวนเต็ม ทิศเป็นตัวเลขจริงและไม่เป็น 0 · คืนทิศยาว 1
+ * ทิศยาวน้อยกว่า 1e-6 ถือว่าเป็น 0 (ทำให้ยาว 1 แล้วตัวเลขเพี้ยน)
+ */
+export function parseDash(msg: unknown): DashMessage | null {
+  if (!isObject(msg)) return null;
+  const seq = finite(msg.seq);
+  const dirX = finite(msg.dirX);
+  const dirY = finite(msg.dirY);
+  if (seq === null || !Number.isInteger(seq) || dirX === null || dirY === null) return null;
+  const len = Math.hypot(dirX, dirY);
+  if (!(len > 1e-6) || !Number.isFinite(len)) return null;
+  return { seq, dirX: dirX / len, dirY: dirY / len };
+}
+
+/** seq ของคำขอ Dash ที่ใช้ตอบปฏิเสธ (ข้อความผิดรูปก็ยังตอบได้ถ้ามี seq) */
+export function dashSeqOf(msg: unknown): string | undefined {
+  const seq = isObject(msg) ? finite(msg.seq) : null;
+  return seq === null ? undefined : String(seq);
 }
 
 export function parsePickup(msg: unknown): PickupMessage | null {

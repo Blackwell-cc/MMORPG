@@ -22,8 +22,8 @@ const board = NPC_BY_ID.get("quest-board")!;
 test("town-01 is a town with clerk, board and two guards; the meadow has no NPCs", () => {
   assert.equal(isTownMap("town-01"), true);
   assert.equal(isTownMap("meadow-01"), false);
-  // คุย/เปิดได้มีแค่เจ้าหน้าที่กับกระดาน · ยามหน้ากิลด์ต้องมี · NPC อื่นที่เซิร์ฟเวอร์เพิ่ม (เช่นยามประตูเมืองของทีม ข) ต้องเป็นตัวประกอบ
-  assert.deepEqual(npcs.filter((n) => n.role !== "ambient").map((n) => n.id).sort(), ["guild-clerk", "quest-board"]);
+  // คุย/เปิดได้: เจ้าหน้าที่ กระดาน และร้านรับซื้อ (ทีม ข รอบ 8) · ยามหน้ากิลด์ต้องมี · NPC อื่นที่เซิร์ฟเวอร์เพิ่ม (เช่นยามประตูเมืองของทีม ข) ต้องเป็นตัวประกอบ
+  assert.deepEqual(npcs.filter((n) => n.role !== "ambient").map((n) => n.id).sort(), ["guild-clerk", "quest-board", "town-buyer"]);
   for (const id of ["gate-guard-east", "gate-guard-west"]) assert.ok(npcs.some((n) => n.id === id && n.role === "ambient"), id);
   assert.deepEqual(townNpcs("meadow-01"), []);
   // ตำแหน่งตรงกับจุดในผัง (ที่เซิร์ฟเวอร์ใช้ตรวจระยะ)

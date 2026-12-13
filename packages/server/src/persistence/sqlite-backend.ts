@@ -15,8 +15,15 @@ import { mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { DatabaseSync, type SQLInputValue, type StatementSync } from "node:sqlite";
 import type { ItemStack, PickupResult, PlayerProgress, QuestRecord } from "@upclass/shared";
+import { ITEM } from "@upclass/shared/data/items.ts";
 import { migrate } from "./schema.ts";
-import type { BagRules, PickupCommit, SaveBackend } from "./types.ts";
+import type { BagRules, PickupCommit, SaleCommit, SaleRecord, SaveBackend } from "./types.ts";
+
+/**
+ * (รอบ 8) เงินอยู่ในกระเป๋าเงิน (players.coins) ไม่ใช่กองในกระเป๋าของ จึงไม่กินช่อง
+ * กระเป๋าที่ส่งให้ผู้เล่นยังมีเงินเป็นบรรทัด currency.coin บรรทัดเดียวเหมือนเดิม (HUD "เงิน" รวมยอดจากบรรทัดนี้) รหัสกองคงที่นี้
+ */
+export const WALLET_STACK_ID = "wallet";
 
 export interface SqliteBackendOptions {
   /**
@@ -111,9 +118,12 @@ class SqliteSaveBackend implements SaveBackend {
     });
   }
 
+  /** กองของตามลำดับที่ได้มา · มีเงิน = บรรทัดเงินบรรทัดแรก (WALLET_STACK_ID) */
   async getInventory(playerId: string): Promise<ItemStack[]> {
     this.#assertOpen();
-    return this.#q.stacksOf.all(playerId).map(toStack);
+    const stacks = this.#q.stacksOf.all(playerId).map(toStack);
+    const coins = this.#coinsOf(playerId);
+    return coins > 0 ? [walletLine(coins), ...stacks] : stacks;
   }
 
   async findPickupResult(playerId: string, requestId: string): Promise<PickupResult | undefined> {
@@ -145,7 +155,8 @@ class SqliteSaveBackend implements SaveBackend {
       if (this.#q.claimOf.get(dropId)) {
         result = { requestId, dropId, ok: false, reason: "not-found" };
       } else {
-        const stack = this.#addToBag(playerId, itemTypeId, qty, rules);
+        // เหรียญ (ของเก่าที่ยังดรอปอยู่) เข้ากระเป๋าเงิน ไม่ต้องมีช่องว่าง
+        const stack = itemTypeId === ITEM.coin ? this.#addCoins(playerId, qty) : this.#addToBag(playerId, itemTypeId, qty, rules);
         result = stack
           ? { requestId, dropId, ok: true, stack }
           : { requestId, dropId, ok: false, reason: "bag-full" };
@@ -154,6 +165,47 @@ class SqliteSaveBackend implements SaveBackend {
         playerId, requestId, dropId, result.ok ? dropId : null, result.ok ? 1 : 0, JSON.stringify(result), Date.now(),
       );
       return result;
+    });
+  }
+
+  // ---------- ร้านรับซื้อและกระเป๋าเงิน (ฐานข้อมูลรุ่น 3) ----------
+
+  async findSale(playerId: string, requestId: string): Promise<SaleRecord | undefined> {
+    this.#assertOpen();
+    const row = this.#q.saleById.get(playerId, requestId);
+    return row ? toSale(row) : undefined;
+  }
+
+  async commitSale(input: SaleCommit): Promise<SaleRecord | "not-enough"> {
+    const { requestId, playerId, npcId, itemTypeId, qty, unitPrice } = input;
+    assertText(requestId, "requestId");
+    assertText(npcId, "npcId");
+    assertText(itemTypeId, "itemTypeId");
+    assertInt(qty, "qty", 1);
+    assertInt(unitPrice, "unitPrice", 0);
+    if (itemTypeId === ITEM.coin) throw new Error("ขายเหรียญไม่ได้");
+    return this.#transaction("commitSale", () => {
+      const prior = this.#q.saleById.get(playerId, requestId);
+      if (prior) return toSale(prior);
+      if (!this.#q.playerById.get(playerId)) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
+
+      // กองเล็กก่อน (ขายแล้วช่องว่างเร็ว) · หักทีละกอง กองที่หมดลบทิ้ง (qty > 0 เสมอ)
+      const stacks = this.#q.stacksOfType.all(playerId, itemTypeId);
+      const owned = stacks.reduce((sum, s) => sum + int(s, "qty"), 0);
+      if (owned < qty) return "not-enough";
+      let left = qty;
+      for (const s of stacks) {
+        if (left === 0) break;
+        const have = int(s, "qty");
+        const take = Math.min(have, left);
+        if (take === have) this.#q.deleteStack.run(str(s, "stack_id"));
+        else this.#q.takeQty.run(take, str(s, "stack_id"));
+        left -= take;
+      }
+      const coinsGained = qty * unitPrice;
+      this.#addCoins(playerId, coinsGained);
+      this.#q.insertSale.run(playerId, requestId, npcId, itemTypeId, qty, coinsGained, Date.now());
+      return { requestId, npcId, itemTypeId, qty, coinsGained };
     });
   }
 
@@ -207,6 +259,19 @@ class SqliteSaveBackend implements SaveBackend {
     if (this.#closed) return;
     this.#closed = true;
     this.#db.close();
+  }
+
+  #coinsOf(playerId: string): number {
+    const row = this.#q.coinsOf.get(playerId);
+    return row ? int(row, "coins") : 0;
+  }
+
+  /** เพิ่มเงินในกระเป๋าเงิน (ต้องอยู่ในรายการ) คืนบรรทัดเงินหลังเพิ่ม · เกินเลขปลอดภัยของ JS = error ไม่บันทึก */
+  #addCoins(playerId: string, amount: number): ItemStack {
+    const total = this.#coinsOf(playerId) + amount;
+    if (!Number.isSafeInteger(total)) throw new Error(`เงินของ ${playerId} เกินที่นับได้`);
+    if (amount > 0) this.#q.addCoins.run(amount, Date.now(), playerId);
+    return walletLine(total);
   }
 
   /** เพิ่มของเข้ากองเดิมถ้ารวมได้ ไม่งั้นเปิดกองใหม่ คืน undefined เมื่อกระเป๋าเต็ม */
@@ -281,6 +346,13 @@ interface Statements {
   insertPickup: StatementSync;
   setLastMap: StatementSync;
   lastMapOf: Query;
+  coinsOf: Query;
+  addCoins: StatementSync;
+  stacksOfType: Query;
+  takeQty: StatementSync;
+  deleteStack: StatementSync;
+  saleById: Query;
+  insertSale: StatementSync;
   questsOf: Query;
   questOf: Query;
   startQuest: StatementSync;
@@ -323,6 +395,19 @@ function prepareStatements(db: DatabaseSync): Statements {
     ),
     setLastMap: db.prepare("UPDATE players SET last_map_id = ?, updated_at = ? WHERE player_id = ?"),
     lastMapOf: q("SELECT last_map_id FROM players WHERE player_id = ?"),
+    coinsOf: q("SELECT coins FROM players WHERE player_id = ?"),
+    addCoins: db.prepare("UPDATE players SET coins = coins + ?, updated_at = ? WHERE player_id = ?"),
+    stacksOfType: q(
+      "SELECT stack_id, qty FROM item_stacks WHERE player_id = ? AND item_type_id = ? ORDER BY qty ASC, rowid ASC",
+    ),
+    takeQty: db.prepare("UPDATE item_stacks SET qty = qty - ? WHERE stack_id = ?"),
+    deleteStack: db.prepare("DELETE FROM item_stacks WHERE stack_id = ?"),
+    saleById: q(
+      "SELECT request_id, npc_id, item_type_id, qty, coins_gained FROM sell_requests WHERE player_id = ? AND request_id = ?",
+    ),
+    insertSale: db.prepare(
+      "INSERT INTO sell_requests (player_id, request_id, npc_id, item_type_id, qty, coins_gained, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    ),
     questsOf: q("SELECT quest_id, progress, goal FROM quest_progress WHERE player_id = ? ORDER BY rowid"),
     questOf: q("SELECT quest_id, progress, goal FROM quest_progress WHERE player_id = ? AND quest_id = ?"),
     startQuest: db.prepare(
@@ -356,6 +441,20 @@ function toQuest(row: Row): QuestRecord {
 
 function toStack(row: Row): ItemStack {
   return { stackId: str(row, "stack_id"), itemTypeId: str(row, "item_type_id"), qty: int(row, "qty") };
+}
+
+function walletLine(coins: number): ItemStack {
+  return { stackId: WALLET_STACK_ID, itemTypeId: ITEM.coin, qty: coins };
+}
+
+function toSale(row: Row): SaleRecord {
+  return {
+    requestId: str(row, "request_id"),
+    npcId: str(row, "npc_id"),
+    itemTypeId: str(row, "item_type_id"),
+    qty: int(row, "qty"),
+    coinsGained: int(row, "coins_gained"),
+  };
 }
 
 function parseResult(row: Row): PickupResult {

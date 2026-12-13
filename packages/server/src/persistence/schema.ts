@@ -72,6 +72,30 @@ const MIGRATIONS: readonly string[] = [
     FOREIGN KEY (player_id, quest_id) REFERENCES quest_progress (player_id, quest_id)
   ) STRICT;
   `,
+  // รุ่น 3 (13 ธ.ค. รอบ 8 ร้านรับซื้อ): กระเป๋าเงินแยกจากกระเป๋าของ เงินไม่กินช่อง ขายของไม่มีวันล้มเพราะกระเป๋าเต็ม
+  // ย้ายเหรียญทุกกองของทุกคนเข้ากระเป๋าเงิน (รวมยอดเท่าเดิม) แล้วลบกองเหรียญ · ทำในรายการเดียวกับการเพิ่มคอลัมน์
+  // 'currency.coin' พิมพ์ตรง ๆ ตั้งใจ: รุ่นที่ใช้แล้วห้ามเปลี่ยน แม้รหัสเหรียญในโค้ดจะเปลี่ยนภายหลัง
+  // sell_requests: ขายสำเร็จแล้วของคำขอนี้ (ผู้เล่น + requestId ไม่ซ้ำ) ส่งซ้ำได้ผลเดิม ไม่หักของซ้ำ ไม่ได้เงินซ้ำ
+  `
+  ALTER TABLE players ADD COLUMN coins INTEGER NOT NULL DEFAULT 0 CHECK (coins >= 0);
+
+  UPDATE players SET coins = (
+    SELECT COALESCE(SUM(s.qty), 0) FROM item_stacks s
+    WHERE s.player_id = players.player_id AND s.item_type_id = 'currency.coin'
+  );
+  DELETE FROM item_stacks WHERE item_type_id = 'currency.coin';
+
+  CREATE TABLE sell_requests (
+    player_id    TEXT NOT NULL REFERENCES players (player_id),
+    request_id   TEXT NOT NULL,
+    npc_id       TEXT NOT NULL,
+    item_type_id TEXT NOT NULL,
+    qty          INTEGER NOT NULL CHECK (qty >= 1),
+    coins_gained INTEGER NOT NULL CHECK (coins_gained >= 0),
+    created_at   INTEGER NOT NULL,
+    PRIMARY KEY (player_id, request_id)
+  ) STRICT;
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

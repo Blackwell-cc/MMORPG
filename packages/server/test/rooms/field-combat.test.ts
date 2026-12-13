@@ -130,9 +130,10 @@ test("สองคนตีตัวเดียวกัน แบ่ง EXP �
     "rewardId = roomId:monsterId:spawnSeq:playerId",
   );
 
-  await until(() => a.state.drops.size === 2, "เห็นของดรอป 2 ชิ้น");
+  // 13 ธ.ค. เจ้าของสั่งให้มอนไม่ดรอปเหรียญ ตัวสุ่ม 0.1 จึงได้เยลลี่ชิ้นเดียว
+  await until(() => a.state.drops.size === 1, "เห็นของดรอป 1 ชิ้น");
   const drops = [...room.state.drops.values()];
-  assert.deepEqual(drops.map((d) => d.itemTypeId).sort(), [ITEM.coin, ITEM.slimeJelly].sort());
+  assert.deepEqual(drops.map((d) => d.itemTypeId), [ITEM.slimeJelly]);
   assert.ok(drops.every((d) => d.priorityOwnerId === idA), "A ทำดาเมจมากสุด ได้สิทธิ์เก็บก่อน");
 });
 
@@ -382,11 +383,11 @@ test("เก็บของดรอป: ได้ผลและกระเป
   const b = await join(colyseus, room, "key-pickup-b", "B");
   await until(() => a.inventories.length === 1, "ได้กระเป๋าตอนเข้าห้อง");
   for (let i = 0; i < 5; i++) await basicHit(room, a);
-  await until(() => room.state.drops.size === 2, "มีของดรอป 2 ชิ้น");
+  // 13 ธ.ค. มอนไม่ดรอปเหรียญแล้ว: ของชิ้นเดียว (เยลลี่) ใช้ทั้งคนอื่นขอก่อนเวลาและเจ้าของสิทธิ์เก็บ
+  await until(() => room.state.drops.size === 1, "มีของดรอป 1 ชิ้น");
   const me = room.state.players.get(a.sessionId)!;
-  const [near, far] = [...room.state.drops.values()].sort(
-    (d1, d2) => Math.hypot(d1.x - me.x, d1.y - me.y) - Math.hypot(d2.x - me.x, d2.y - me.y),
-  );
+  const [near] = [...room.state.drops.values()];
+  const far = near;
 
   await sendAndWait(room, b, C2S.pickup, { requestId: "b-pick", dropId: far!.id });
   await until(() => b.pickups.length === 1, "B ได้ผล");
@@ -401,7 +402,7 @@ test("เก็บของดรอป: ได้ผลและกระเป
   assert.deepEqual(a.pickups[1], a.pickups[0], "คำขอเดิมได้ผลเดิม");
   const bag = await services.save.getInventory(me.id);
   assert.equal(bag.length, 1, "ของในกระเป๋าไม่ซ้ำ");
-  await until(() => a.state.drops.size === 1, "ของที่เก็บแล้วหายจากพื้นในทุกเครื่อง");
+  await until(() => a.state.drops.size === 0, "ของที่เก็บแล้วหายจากพื้นในทุกเครื่อง");
 
   await sendAndWait(room, a, C2S.pickup, { requestId: "ghost", dropId: "not-in-this-room" });
   await until(() => a.pickups.length === 3, "ได้ผลของชิ้นที่ไม่มี");
