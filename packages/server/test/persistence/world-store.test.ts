@@ -15,16 +15,24 @@ import { memorySaves, tempSaves } from "./temp-save.ts";
 const Q = FIRST_STEPS_QUEST;
 const TALK = talkEventId("guild-clerk");
 
-test("ฐานข้อมูลรุ่น 2 และไม่มีคอลัมน์ตำแหน่ง (x, y) ในตารางไหนเลย", (t) => {
+test("ฐานข้อมูลรุ่นล่าสุด (3 · รอบ 8 กระเป๋าเงิน) และไม่มีคอลัมน์ตำแหน่ง (x, y) ในตารางไหนเลย", (t) => {
   const saves = tempSaves(t);
   saves.open();
   // เปิดอ่านอย่างเดียว ต้องปิดก่อนตัวช่วยลบโฟลเดอร์ (Windows ลบไฟล์ที่เปิดอยู่ไม่ได้)
   const raw = new DatabaseSync(saves.file, { readOnly: true });
   try {
-    assert.equal(SCHEMA_VERSION, 2);
-    assert.equal((raw.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, 2);
+    assert.equal(SCHEMA_VERSION, 3);
+    assert.equal((raw.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, 3);
     const tables = (raw.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[]).map((r) => r.name);
-    assert.deepEqual(tables.sort(), ["applied_rewards", "item_stacks", "pickup_requests", "players", "quest_events", "quest_progress"]);
+    assert.deepEqual(tables.sort(), [
+      "applied_rewards",
+      "item_stacks",
+      "pickup_requests",
+      "players",
+      "quest_events",
+      "quest_progress",
+      "sell_requests",
+    ]);
     for (const table of tables) {
       const cols = (raw.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((r) => r.name);
       for (const col of cols) assert.doesNotMatch(col, /^(x|y|pos|position|pos_x|pos_y|last_x|last_y)$/i, `${table}.${col}`);
@@ -102,7 +110,7 @@ test("ปิดเปิดเซิร์ฟเวอร์แล้วภา�
   assert.equal(again.changed, false);
 });
 
-test("ไฟล์บันทึกรุ่น 1 (ก่อนงานเมือง) อัปเดตเป็นรุ่น 2 ได้ ข้อมูลเดิมอยู่ครบ", async (t) => {
+test("ไฟล์บันทึกรุ่น 1 (ก่อนงานเมือง) อัปเดตเป็นรุ่นล่าสุดได้ ข้อมูลเดิมอยู่ครบ (เหรียญย้ายเข้ากระเป๋าเงิน)", async (t) => {
   const saves = tempSaves(t);
   mkdirSync(dirname(saves.file), { recursive: true });
   const v1 = new DatabaseSync(saves.file, { enableForeignKeyConstraints: true });
@@ -122,7 +130,7 @@ test("ไฟล์บันทึกรุ่น 1 (ก่อนงานเม�
   const s = saves.open();
   const p = await s.save.loadOrCreatePlayer("old-player-key", "Old");
   assert.deepEqual(p, { playerId: "old-player", name: "Old", level: 4, exp: 77 });
-  assert.deepEqual(await s.save.getInventory("old-player"), [{ stackId: "old-stack", itemTypeId: "currency.coin", qty: 42 }]);
+  assert.deepEqual(await s.save.getInventory("old-player"), [{ stackId: "wallet", itemTypeId: "currency.coin", qty: 42 }]);
   // รางวัลเดิมยังกันซ้ำได้
   const replay = await s.save.applyKillReward({ rewardId: "old-reward", playerId: "old-player", expGained: 77, newLevel: 9, newExp: 0 });
   assert.equal(replay.level, 4);
@@ -130,7 +138,7 @@ test("ไฟล์บันทึกรุ่น 1 (ก่อนงานเม�
   assert.deepEqual(await s.world.getQuests("old-player"), []);
   const raw = new DatabaseSync(saves.file, { readOnly: true });
   try {
-    assert.equal((raw.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, 2);
+    assert.equal((raw.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, SCHEMA_VERSION);
     assert.throws(() => migrate(raw, 99), RangeError);
   } finally {
     raw.close();

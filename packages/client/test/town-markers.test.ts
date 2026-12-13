@@ -61,7 +61,7 @@ test("v69 town: labels shown = clerk + board + the open gate; scenery-only NPCs 
   const shown = shownMarkers(TOWN_V69_MARKERS as MarkerSpec[], npcsOnMap("town-01"), TOWN_01.links ?? []);
   assert.deepEqual(
     shown.map((s) => s.npcId ?? s.linkId).sort(),
-    ["guild-clerk", "meadow-gate", "quest-board"],
+    ["guild-clerk", "meadow-gate", "quest-board", "town-buyer"],
   );
   const gate = (TOWN_01.links ?? []).find((l) => l.to === "meadow-01")!;
   const exit = shown.find((s) => s.kind === "exit")!;
