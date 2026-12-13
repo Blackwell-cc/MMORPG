@@ -47,7 +47,7 @@ import { collisionFor, layoutFor } from "../logic/map-collision.ts";
 import { LocalPredictor } from "../logic/prediction.ts";
 import { createRequestIdFactory, PendingRequests } from "../logic/requests.ts";
 import { ServerClock, telegraphProgress } from "../logic/server-clock.ts";
-import { SERVER_DELAY_DEFAULTS, ServerDelay } from "../logic/server-delay.ts";
+import { SERVER_DELAY_DEFAULTS, ServerDelay, ownStepMs, releaseCreditMs } from "../logic/server-delay.ts";
 import { aimAngle, pickNearestDrop, pickNearestTarget, type TargetCandidate } from "../logic/targeting.ts";
 import { formatSeconds, itemName, QUIET_REJECTS, rejectText, TH, type LinkStatus } from "../logic/text-th.ts";
 import { worldMapMarkers } from "../logic/world-map.ts";
@@ -181,14 +181,33 @@ export class FieldScene extends Phaser.Scene {
   private readonly dashTrails = new DashTrails({ showMs: DASH_FX_S * 1000, moveMs: DASH.durationMs, maxLengthPx: DASH.distance + DASH_TRAIL_LEAD_PX });
   private readonly dashTrailKeys = new Set<string>();
   private readonly dashClock = new RoomBufferClock();
-  /** เวลาเครื่องของ stepSelf ครั้งก่อน (ช่วงพุ่งใช้เวลาจริงระหว่างเฟรม) */
+  /** เวลาเครื่องของ stepSelf ครั้งก่อน (เดินและพุ่งใช้เวลาจริงระหว่างเฟรม) */
   private lastSelfStepAt: number | undefined;
+  /** ทิศและความเร็วที่ตัวเราเดินเฟรมล่าสุด (ใช้ตอนปล่อยปุ่มในเฟรมที่ค้าง · รอบ 13) */
+  private lastWalk: { dir: Vec2; scale: number } | undefined;
+  /** ทดสอบ: เฟรมที่ปล่อยปุ่มล่าสุดยาวเท่าไร เดินชดเชยไปเท่าไร (ms) */
+  private releaseNote: { frameMs: number; creditMs: number } | undefined;
   private dialogWasOpen = false;
   /** ทดสอบ: การกด Shift แต่ละครั้ง (ส่งหรือไม่ เพราะอะไร) */
   readonly dashLog: Array<{ at: number; sent: boolean; block?: DashBlock; seq?: number; dir?: Vec2; from?: Vec2; rejected?: string }> = [];
   /** ทดสอบ: ทุกครั้งที่ตัวเราหยุดเดิน (ปล่อยปุ่มหรือเดินตามคลิกจบ) ตำแหน่งที่ทายไว้ตอนหยุด ใช้วัดว่าเซิร์ฟเวอร์หยุดห่างแค่ไหน */
-  readonly stopLog: Array<{ at: number; x: number; y: number; by: "keys" | "click" }> = [];
+  readonly stopLog: Array<{
+    at: number;
+    x: number;
+    y: number;
+    by: "keys" | "click";
+    frameMs?: number;
+    creditMs?: number;
+    /** (ไว้ตรวจ ข้อ 14) จุดเริ่มเดิน · ส่วนแก้ที่ใช้ระหว่างเดิน · ส่วนแก้ที่ยังค้างตอนหยุด · ค่าเทียบล่าสุด */
+    from?: Vec2;
+    corrected?: Vec2;
+    pending?: Vec2;
+    lagMs?: number;
+    leadMs?: number;
+  }> = [];
   private walkingBy: "keys" | "click" | undefined;
+  /** (ไว้ตรวจ ข้อ 14) ตอนเริ่มเดินครั้งนี้: ตำแหน่งและส่วนแก้รวม ณ ตอนนั้น */
+  private walkStart: { x: number; y: number; cx: number; cy: number } | undefined;
   /** ทดสอบ: ค่าที่ใช้เทียบกับเซิร์ฟเวอร์ครั้งล่าสุด */
   private lastReconcile = { lagMs: 0, leadMs: 0, errPx: 0 };
   private readonly predictor = new LocalPredictor({
@@ -549,6 +568,7 @@ export class FieldScene extends Phaser.Scene {
     if (!canMove) this.clickMove.cancel(this.transferTo !== undefined ? "transfer" : "disconnected", this.selfPos(), now);
     const keysDir = inputVector(usable);
     const dir = canMove ? this.controlDir(keysDir, now, pose, mine) : { x: 0, y: 0 };
+    this.creditRelease(dir, canMove && keysDir.x === 0 && keysDir.y === 0, now, delta);
     this.noteWalk(dir, keysDir, now);
     if (canMove) {
       const msg = this.moves.next(dir);
@@ -1532,12 +1552,15 @@ export class FieldScene extends Phaser.Scene {
    */
   private stepSelf(dir: Vec2, delta: number, now: number, speedScale: number): void {
     // ช่วงพุ่งนับเวลาจริงตั้งแต่เฟรมก่อน ไม่ใช่ delta ที่ Phaser เกลี่ยแล้ว (รอบ 11): เฟรมสะดุด (โหลด ถ่ายภาพหน้าจอ)
-    // ไม่ทำให้เวลาพุ่งบางส่วนหายไปจนระยะพุ่งที่ทายสั้นกว่าเซิร์ฟเวอร์ · ช่วงเดินปกติยังใช้ delta เหมือนเดิม
+    // ไม่ทำให้เวลาพุ่งบางส่วนหายไปจนระยะพุ่งที่ทายสั้นกว่าเซิร์ฟเวอร์ · เดินปกติก็ใช้เวลาจริงแล้ว (รอบ 13 · ownStepMs)
     const real = this.lastSelfStepAt !== undefined ? Math.min(250, Math.max(0, now - this.lastSelfStepAt)) : delta;
+    const walkMs = ownStepMs(now, this.lastSelfStepAt, delta);
     this.lastSelfStepAt = now;
+    this.lastWalk = (dir.x !== 0 || dir.y !== 0) && speedScale > 0 ? { dir: { x: dir.x, y: dir.y }, scale: speedScale } : undefined;
     const s = this.dash.split(now, real);
     if ((s.dashMs <= 0 && s.pauseMs <= 0) || speedScale <= 0) {
-      this.predictor.step(dir, delta, now, speedScale);
+      // เดินปกติก็ใช้เวลาจริง (รอบ 13): เซิร์ฟเวอร์เดินตามเวลาจริง เฟรมค้างแล้วตัวเราไม่ตามหลัง
+      this.predictor.step(dir, walkMs, now, speedScale);
       return;
     }
     let t = now - real;
@@ -1561,12 +1584,48 @@ export class FieldScene extends Phaser.Scene {
     this.hud.setDash({ readyAtMs: readyAt, cooldownMs: DASH.cooldownMs });
   }
 
+  /**
+   * ปล่อยปุ่มเดินในเฟรมที่ยาวกว่าปกติ (เครื่องค้าง): ปุ่มหยุดออกไปตอนเฟรมนี้ เซิร์ฟเวอร์เดินต่อตลอดช่วงค้าง
+   * ตัวเราจึงเดินทิศเดิมต่อเท่าส่วนที่เกินเฟรมปกติก่อนหยุด (logic/server-delay.ts releaseCreditMs)
+   * เฉพาะปล่อยปุ่มเอง (released) · เดินตามคลิกถึงที่หมาย / พุ่ง / ล้ม / ย้ายแมพ ไม่ชดเชย
+   */
+  private creditRelease(dir: Vec2, released: boolean, now: number, delta: number): void {
+    const walk = this.lastWalk;
+    const stopping = dir.x === 0 && dir.y === 0 && this.walkingBy !== undefined;
+    if (!stopping) return;
+    this.releaseNote = undefined;
+    if (!released || this.walkingBy !== "keys" || !walk || !this.predictor.isStarted || this.dash.active) return;
+    const frameMs = ownStepMs(now, this.lastSelfStepAt, delta);
+    const creditMs = releaseCreditMs(frameMs, delta);
+    if (creditMs > 0) this.predictor.step(walk.dir, creditMs, now, walk.scale);
+    this.releaseNote = { frameMs, creditMs };
+  }
+
   /** จดจุดที่ตัวเราหยุดเดิน (ก่อนเดินเฟรมนี้ = ตำแหน่งปลายเฟรมสุดท้ายที่ยังเดิน) */
   private noteWalk(dir: Vec2, keys: Vec2, now: number): void {
     const walking = dir.x !== 0 || dir.y !== 0;
     if (!walking && this.walkingBy && this.predictor.isStarted) {
-      this.stopLog.push({ at: now, x: this.predictor.x, y: this.predictor.y, by: this.walkingBy });
+      const ws = this.walkStart;
+      const c = this.predictor.corrected;
+      this.stopLog.push({
+        at: now,
+        x: this.predictor.x,
+        y: this.predictor.y,
+        by: this.walkingBy,
+        frameMs: this.releaseNote?.frameMs,
+        creditMs: this.releaseNote?.creditMs,
+        from: ws ? { x: ws.x, y: ws.y } : undefined,
+        corrected: ws ? { x: c.x - ws.cx, y: c.y - ws.cy } : undefined,
+        pending: this.predictor.pendingCorrection,
+        lagMs: this.lastReconcile.lagMs,
+        leadMs: this.lastReconcile.leadMs,
+      });
+      this.releaseNote = undefined;
       if (this.stopLog.length > 30) this.stopLog.shift();
+    }
+    if (walking && !this.walkingBy) {
+      const c = this.predictor.corrected;
+      this.walkStart = { x: this.predictor.x, y: this.predictor.y, cx: c.x, cy: c.y };
     }
     this.walkingBy = walking ? (keys.x !== 0 || keys.y !== 0 ? "keys" : "click") : undefined;
   }
@@ -1580,7 +1639,7 @@ export class FieldScene extends Phaser.Scene {
       route: this.clickMove.route ? [...this.clickMove.route] : undefined,
       clickLog: [...this.clickMove.log],
       stops: [...this.stopLog],
-      reconcile: { ...this.lastReconcile, hiddenMs: this.serverDelay.hiddenMs(), ageExtraMs: this.serverDelay.ageExtraMs(), tickMs: this.serverDelay.tickMs(), rttMs: this.serverDelay.rttMs(), samples: [...this.serverDelay.samples] },
+      reconcile: { ...this.lastReconcile, hiddenMs: this.serverDelay.hiddenMs(), ageExtraMs: this.serverDelay.ageExtraMs(), tickMs: this.serverDelay.tickMs(), rttMs: this.serverDelay.rttMs(), samples: [...this.serverDelay.samples], ticks: [...this.serverDelay.ticks] },
       dash: {
         supported: this.dashSupported,
         readyAt: Number.isFinite(this.dash.readyAt) ? this.dash.readyAt : null,
