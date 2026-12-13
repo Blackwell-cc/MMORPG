@@ -54,6 +54,7 @@ import { NpcArtView } from "../town/npc-view.ts";
 import { drawTownTag } from "../town/town-tags.ts";
 import { shownMarkers } from "../../logic/town-markers.ts";
 import { stackPlates, type Plate } from "../../logic/nameplates.ts";
+import { startMuted } from "../../logic/debug-flags.ts";
 
 /** มุมนอนของท่าล้มชั่วคราว (เรเดียน) เกือบราบพื้น */
 const LIE_ANGLE = Math.PI * 0.46;
@@ -140,7 +141,7 @@ export class ArtWorld implements WorldRenderer {
   private shakeAt = -20;
   private shakeStrength = 0;
   private audio: AudioContext | undefined;
-  private muted = false;
+  private muted = typeof location !== "undefined" && startMuted(location.search);
   private lastImpactSound = -20;
   private readonly loot: ReturnType<typeof makeLootPainters>;
   private readonly onRender = (): void => this.render();

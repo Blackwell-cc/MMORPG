@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { FrameStats, percentile } from "../src/logic/frame-stats.ts";
-import { debugFlags } from "../src/logic/debug-flags.ts";
+import { debugFlags, startMuted } from "../src/logic/debug-flags.ts";
 
 test("steady 60 FPS reads as 60 average with p95 at one frame", () => {
   const s = new FrameStats(10_000);
@@ -48,4 +48,13 @@ test("debug flags come from the address bar", () => {
   assert.deepEqual(debugFlags("?debug=collide&fps=1"), { showColliders: true, showFps: true });
   assert.deepEqual(debugFlags("?art=0&debug=x,Collide"), { showColliders: true, showFps: false });
   assert.deepEqual(debugFlags("?fps=0&debug=collider"), { showColliders: false, showFps: false });
+});
+
+test("?mute=1 starts the game muted (team test runs); no flag = sound on as normal", () => {
+  assert.equal(startMuted(""), false);
+  assert.equal(startMuted("?art=0&fps=1"), false);
+  assert.equal(startMuted("?mute=0"), false);
+  assert.equal(startMuted("?mute=1"), true);
+  assert.equal(startMuted("?slot=b&mute=On"), true);
+  assert.equal(startMuted("?mute=true"), true);
 });
