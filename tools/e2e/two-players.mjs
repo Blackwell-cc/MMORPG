@@ -592,18 +592,20 @@ async function main() {
       const problems = [];
       for (const [who, p] of Object.entries(probes)) {
         const tag = who === "a" ? "ก" : "ข";
-        if (p.zoom !== 1) problems.push(`${tag} ซูม ${p.zoom}`);
-        if (Math.round(p.view.width) !== W || Math.round(p.view.height) !== H) problems.push(`${tag} เห็นโลก ${p.view.width}×${p.view.height} ไม่เท่าหน้าต่าง ${W}×${H}`);
+        // กล้อง V80 (รอบ 9 ลูกทีม ก): สเกล = 0.805 × ระดับ/100 (เริ่ม 100% = 0.805) · เห็นโลก = หน้าต่าง / สเกล · ขอบที่บีบเป็นขอบที่เห็น
+        const wantZoom = (0.805 * (p.zoomLevel ?? 100)) / 100;
+        if (Math.abs(p.zoom - wantZoom) > 1e-9) problems.push(`${tag} ซูม ${p.zoom} (ควร ${wantZoom})`);
+        if (Math.abs(p.view.width - W / p.zoom) > 0.5 || Math.abs(p.view.height - H / p.zoom) > 0.5) problems.push(`${tag} เห็นโลก ${p.view.width}×${p.view.height} ไม่เท่าหน้าต่าง/ซูม ${(W / p.zoom).toFixed(1)}×${(H / p.zoom).toFixed(1)}`);
         if (p.canvasCss.width !== W || p.canvasCss.height !== H) problems.push(`${tag} ผืนเกม ${p.canvasCss.width}×${p.canvasCss.height}`);
         if (!p.centerOffset || Math.hypot(p.centerOffset.x, p.centerOffset.y) > 2) problems.push(`${tag} กล้องไม่อยู่กลางตัว (${JSON.stringify(p.centerOffset)})`);
-        if (p.clampTopLeft.x !== 0 || p.clampTopLeft.y !== 0) problems.push(`${tag} มุมซ้ายบนบีบไป ${JSON.stringify(p.clampTopLeft)}`);
-        if (p.clampBottomRight.x !== p.expectBottomRight.x || p.clampBottomRight.y !== p.expectBottomRight.y) problems.push(`${tag} มุมขวาล่างบีบไป ${JSON.stringify(p.clampBottomRight)}`);
+        if (Math.abs(p.clampTopLeft.x) > 0.01 || Math.abs(p.clampTopLeft.y) > 0.01) problems.push(`${tag} มุมซ้ายบนบีบไป ${JSON.stringify(p.clampTopLeft)}`);
+        if (Math.abs(p.clampBottomRight.x - p.expectBottomRight.x) > 0.01 || Math.abs(p.clampBottomRight.y - p.expectBottomRight.y) > 0.01) problems.push(`${tag} มุมขวาล่างบีบไป ${JSON.stringify(p.clampBottomRight)} (ควร ${JSON.stringify(p.expectBottomRight)})`);
       }
       const p = probes.a;
-      record(7, "กล้องซูม 1 ตามตัว หยุดที่ขอบแมพ", problems.length === 0,
+      record(7, "กล้อง V80 (100% = 0.805) ตามตัว หยุดที่ขอบแมพ", problems.length === 0,
         problems.length
           ? problems.join(" · ")
-          : `ซูม 1 · เห็นโลก ${p.view.width}×${p.view.height} = หน้าต่าง · กลางจอตรงตัวเรา · แมพ ${p.map.width}×${p.map.height} กล้องเลื่อนได้ x 0–${p.clampBottomRight.x} y 0–${p.clampBottomRight.y}`);
+          : `ซูม ${p.zoom} (${p.zoomLevel ?? 100}%) · เห็นโลก ${p.view.width.toFixed(1)}×${p.view.height.toFixed(1)} = หน้าต่าง/ซูม · กลางจอตรงตัวเรา · แมพ ${p.map.width}×${p.map.height} ขอบที่เห็นเลื่อนได้ x 0–${p.clampBottomRight.x} y 0–${p.clampBottomRight.y}`);
       explore.camera = probes;
     }
 

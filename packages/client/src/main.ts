@@ -36,7 +36,8 @@ async function boot(): Promise<void> {
     ...(useArt ? { transparent: true } : { backgroundColor: "#1d2a1f" }),
     scale: { mode: Phaser.Scale.RESIZE, width: 1280, height: 720 },
     // คลิกในเกมแล้วหน้าเว็บไม่เลื่อนหรือเลือกข้อความ
-    input: { mouse: { preventDefaultDown: true } },
+    // ล้อเมาส์: Phaser ไม่ยกเลิกเอง (ค่าเดิมยกเลิกทุกครั้ง Ctrl+ล้อจึงซูมเบราว์เซอร์ไม่ได้) ตัวซูมกล้องยกเลิกเฉพาะล้อที่ใช้ซูม · ลูกทีม ก รอบ 9
+    input: { mouse: { preventDefaultDown: true, preventDefaultWheel: false } },
     scene: [new FieldScene(useArt ? { link, createRenderer, preloadRenderer: preloadArt } : { link, createRenderer })],
   });
   // ตอนพัฒนาเท่านั้น: ให้สคริปต์ทดสอบในเบราว์เซอร์อ่านตำแหน่งในเกมได้ (ไม่มีในไฟล์ที่ build จริง)

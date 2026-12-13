@@ -6,6 +6,12 @@ import { clamp, slimeSlamPose, smooth, starterSlimePose } from "./codex/painters
 import type { WorldImages } from "./assets.ts";
 import { toDemo } from "./units.ts";
 
+/**
+ * ขนาดภาพสไลม์และเงาเทียบภาพเดิม (Codex V78 "ลดขนาดสไลม์อีก 20%" · V80 คงไว้ครั้งเดียว) ยึดโคนเดิม
+ * เฉพาะภาพ: ระยะชน ระยะตี วงเตือน วงล็อกเป้า และแถบ HP ไม่เปลี่ยน · ลูกทีม ก รอบ 9
+ */
+export const SLIME_ART_SCALE = 0.8;
+
 interface SlamPlay {
   startAt: number;
   /** ฉากเวลาในรูปแบบ SLAM_STUDY (วินาที) ปรับให้กระแทกตรงเวลาโดนของเซิร์ฟเวอร์ */
@@ -191,7 +197,7 @@ export class SlimeView {
     ctx.save();
     ctx.translate(this.x + ox, this.y + oy - z);
     ctx.rotate(Math.cos(this.knockAngle) * hop * 0.19 + rock);
-    ctx.scale((this.faceRight ? -1 : 1) * (1 + hop * 0.24) * widen * sx, Math.max(0.31, 1 - hop * 0.19) * squash * sy);
+    ctx.scale((this.faceRight ? -1 : 1) * (1 + hop * 0.24) * widen * sx * SLIME_ART_SCALE, Math.max(0.31, 1 - hop * 0.19) * squash * sy * SLIME_ART_SCALE);
     if (age >= 0 && age < 0.047) ctx.filter = "brightness(0) invert(1)";
     ctx.drawImage(img.slime, -40, -73, 80, 80);
     ctx.restore();

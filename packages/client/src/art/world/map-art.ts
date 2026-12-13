@@ -129,6 +129,8 @@ interface Entry {
   bitmap?: ImageBitmap;
   failed?: boolean;
   bytes: number;
+  /** สเกลที่ใช้ถอดรหัส (ภาพที่ย่อตามขนาดโลกเท่านั้น) · ซูมเข้าเกินค่านี้ = ถอดใหม่ให้คม (ลูกทีม ก รอบ 9) */
+  k?: number;
 }
 
 /** ตัวเลขไว้ตรวจการโหลดพื้นระหว่างเดิน (?fps=1 และ e2e) */
@@ -141,6 +143,8 @@ export interface MapArtStats {
   imagesLoaded: number;
   decodedMB: number;
   loads: number;
+  /** ภาพที่ถอดรหัสใหม่ให้คมขึ้นหลังซูมเข้า (ลูกทีม ก รอบ 9) */
+  redecodes: number;
   releases: number;
   failures: number;
   propsDrawn: number;
@@ -217,7 +221,7 @@ export class MapArt {
   private groundBare = true;
   private readonly fade = new Map<number, number>();
   private lastFadeAt = 0;
-  private stat = { loads: 0, releases: 0, failures: 0, tilesShown: 0, tilesFallback: 0, propsDrawn: 0 };
+  private stat = { loads: 0, releases: 0, failures: 0, tilesShown: 0, tilesFallback: 0, propsDrawn: 0, redecodes: 0 };
   private disposed = false;
 
   constructor(
@@ -349,7 +353,9 @@ export class MapArt {
 
   /** ขอภาพ (ถ้ายังไม่มี) เข้าคิวตามลำดับความสำคัญ · ขอซ้ำด้วยเลขที่น้อยกว่า = เลื่อนคิวขึ้น · px = ย่อเป็นขนาดพิกเซลนี้ตรง ๆ */
   private request(file: string, worldW?: number, worldH?: number, pri: number = PRI.spriteNear, px?: [number, number]): void {
-    if (this.cache.has(file) || this.pending.has(file) || this.disposed) return;
+    if (this.pending.has(file) || this.disposed) return;
+    const have = this.cache.get(file);
+    if (have && !this.wantsSharper(file, have, worldW, worldH)) return;
     const queued = this.queue.get(file);
     if (queued) {
       if (pri < queued.pri) queued.pri = pri;
@@ -369,6 +375,14 @@ export class MapArt {
     const k = Math.min(1, (s.worldHeight * this.scale() * NPC_SHEET_MULT) / s.cell[1]);
     if (k >= 1) return undefined;
     return [Math.max(1, Math.round(fullW * k)), Math.max(1, Math.round(fullH * k))];
+  }
+
+  /**
+   * ซูมเข้าแล้วภาพที่ถอดไว้หยาบกว่าสเกลที่ต้องใช้ (scale() = ระดับปลายทางปัดขึ้น 100/125/150%): ถอดใหม่
+   * ภาพเดิมยังวาดอยู่จนภาพใหม่เสร็จ (ไม่กระพริบเป็นภาพรอง) · ซูมออกไม่ถอดใหม่ · ภาพรองของพื้นไม่ถอดใหม่ · ลูกทีม ก รอบ 9
+   */
+  private wantsSharper(file: string, e: Entry, worldW?: number, worldH?: number): boolean {
+    return !!(e.bitmap && e.k !== undefined && worldW && worldH && file !== this.groundPicture && e.k < this.scale() - 1e-6);
   }
 
   /** เริ่มโหลดภาพที่สำคัญที่สุดในคิวจนเต็มจำนวนที่โหลดพร้อมกันได้ */
@@ -412,13 +426,21 @@ export class MapArt {
           bitmap.close();
           return;
         }
-        this.cache.set(file, { bitmap, bytes: bitmap.width * bitmap.height * 4 });
+        const old = this.cache.get(file);
+        this.cache.set(file, { bitmap, bytes: bitmap.width * bitmap.height * 4, ...(!px && worldW && worldH ? { k } : {}) });
+        if (old?.bitmap) {
+          old.bitmap.close();
+          this.stat.redecodes += 1;
+        }
         if (this.loadedAt.length < 200) this.loadedAt.push({ file, ms: Math.round(performance.now() - this.bornAt) });
       } catch (err) {
         if (ac.signal.aborted) return; // ยกเลิกเอง (ห่างกล้องแล้ว หรือย้ายแมพ) ไม่ใช่โหลดพลาด
         console.warn("[map-art] โหลดภาพไม่ได้", file, err);
         this.stat.failures += 1;
-        if (this.pending.get(file) === ticket) this.cache.set(file, { failed: true, bytes: 0 });
+        // ถอดใหม่ให้คมไม่สำเร็จ: ใช้ภาพเดิมต่อ ไม่ลองซ้ำที่สเกลนี้
+        const old = this.cache.get(file);
+        if (old?.bitmap) old.k = k;
+        else if (this.pending.get(file) === ticket) this.cache.set(file, { failed: true, bytes: 0 });
       } finally {
         if (this.aborts.get(file) === ac) this.aborts.delete(file);
         if (this.pending.get(file) === ticket) this.pending.delete(file);
@@ -682,6 +704,7 @@ export class MapArt {
       loads: this.stat.loads,
       releases: this.stat.releases,
       failures: this.stat.failures,
+      redecodes: this.stat.redecodes,
       propsDrawn: this.stat.propsDrawn,
       propsFaded: this.fade.size,
       actors: this.actors.length,

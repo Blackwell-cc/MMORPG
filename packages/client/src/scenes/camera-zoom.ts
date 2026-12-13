@@ -1,0 +1,207 @@
+// ผูกการซูมกล้อง V80 กับฉาก Phaser: ล้อเมาส์ ปุ่ม 0 ป้ายระดับซูม และตั้ง cam.zoom ทุกเฟรม · ลูกทีม ก รอบ 9 (13 ธ.ค. 2026)
+// ค่าและสูตรอยู่ใน logic/camera-zoom.ts
+//
+// - รับล้อเฉพาะตอนเมาส์อยู่บนผืนเกมจริง (เป้าหมายของเหตุการณ์ = canvas ของ Phaser) และไม่อยู่บนแผง HUD
+//   แผง HUD (art/hud) วาดเป็น canvas ที่ pointer-events: none วางทับเกม ล้อจึงตกถึงผืนเกม ต้องเช็กกรอบแผงเอง
+//   หน้าต่างอื่น (บทสนทนา กระดาน แผนที่ใหญ่ ร้าน) เป็น DOM ที่รับเมาส์เอง ล้อไม่ถึงผืนเกมอยู่แล้ว
+// - ไม่รับเลยเมื่อ blocked() (มีหน้าต่างเปิด ย้ายแมพ) · Ctrl/⌘/Alt/Shift+ล้อ ปล่อยให้เบราว์เซอร์ (ไม่ preventDefault)
+// - ปุ่ม 0 (แถวบนหรือแป้นตัวเลข) คืน 100% · เปิดหน้าใหม่ = 100% (ค่าอยู่ในหน่วยความจำของหน้า) · ข้ามประตูคงระดับเดิม (ฉากเดิม)
+import Phaser from "phaser";
+import { CAMERA_ZOOM, DECODE_SCALE_KEY, decodePercent, cameraScale, WheelSteps, wheelIgnored, ZoomLevel } from "../logic/camera-zoom.ts";
+
+const CALM = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+export interface CameraZoomDeps {
+  /** true = ไม่รับล้อและปุ่ม 0 ตอนนี้ */
+  blocked: () => boolean;
+}
+
+export interface CameraZoomDebug {
+  percent: number;
+  scale: number;
+  targetScale: number;
+  decodeScale: number;
+  hint: { visible: boolean; text: string };
+  wheels: number;
+  ignored: number;
+}
+
+export class CameraZoom {
+  private readonly level = new ZoomLevel();
+  private readonly wheel = new WheelSteps();
+  private readonly hint: HTMLDivElement;
+  private readonly label: HTMLOutputElement;
+  private hideTimer: ReturnType<typeof setTimeout> | undefined;
+  /** นับไว้ให้ e2e: ล้อที่เกมรับ / ไม่รับ */
+  private taken = 0;
+  private skipped = 0;
+  /** สเกลถอดภาพแมพที่ส่งให้ MapArt แล้ว (registry) */
+  private published = 0;
+
+  constructor(
+    private readonly scene: Phaser.Scene,
+    private readonly deps: CameraZoomDeps,
+  ) {
+    const game = scene.game.canvas;
+    const host = game.parentElement ?? document.body;
+    this.hint = document.createElement("div");
+    this.hint.className = "camera-zoom-hint";
+    this.hint.hidden = true;
+    // แบบป้าย .plate ของ Codex (village-v69/ui.css) + #zoomHint (guide-v77/guide.css) · ไม่รับเมาส์
+    Object.assign(this.hint.style, {
+      position: "absolute",
+      left: "50%",
+      top: "18px",
+      transform: "translateX(-50%)",
+      zIndex: "3",
+      pointerEvents: "none",
+      // ซ่อน/แสดงด้วย display (display ในสไตล์ทับแอตทริบิวต์ hidden ได้ จึงตั้งทั้งสองอย่างคู่กัน)
+      display: "none",
+      alignItems: "center",
+      gap: "8px",
+      padding: "6px 13px",
+      borderRadius: "14px 5px",
+      background: "linear-gradient(170deg, #285245fa, #102e2bf7)",
+      border: "2px solid #d6ad6a",
+      boxShadow: "0 0 0 2px #39291f, 0 5px 12px #20160a58, inset 0 0 0 2px #102d2a",
+      color: "#fff1ce",
+      font: '500 15px Prompt, "Leelawadee UI", Tahoma, sans-serif',
+      fontVariantNumeric: "tabular-nums",
+      whiteSpace: "nowrap",
+      userSelect: "none",
+    } satisfies Partial<CSSStyleDeclaration>);
+    this.hint.innerHTML =
+      '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#f2cd86" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>' +
+      '<output aria-label="ระดับซูม">100%</output>' +
+      '<span style="margin-left:2px;border-left:1px solid #e2c99866;padding-left:10px;font-size:13px"><kbd style="font:inherit;font-size:12px;margin-right:4px">0</kbd>คืนค่า</span>';
+    this.label = this.hint.querySelector("output")!;
+    host.append(this.hint);
+
+    scene.cameras.main.setZoom(this.level.current);
+    this.publishDecodeScale();
+    window.addEventListener("wheel", this.onWheel, { passive: false });
+    window.addEventListener("keydown", this.onKey);
+    scene.events.on(Phaser.Scenes.Events.UPDATE, this.onUpdate);
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.destroy());
+  }
+
+  /** ระดับที่เลือก (%) */
+  get percent(): number {
+    return this.level.percent;
+  }
+
+  /** สเกลที่ใช้ถอดรหัสภาพแมพ: ระดับปลายทางปัดขึ้น 100/125/150% (ดู decodePercent) */
+  decodeScale(): number {
+    return cameraScale(decodePercent(this.level.percent));
+  }
+
+  /** ตั้งระดับ (ใช้ในสคริปต์ทดสอบและปุ่ม) · announce = แสดงป้าย */
+  setPercent(percent: number, announce = true): number {
+    const p = this.level.set(percent);
+    if (announce) this.announce();
+    return p;
+  }
+
+  /** กลับ 100% · announce = แสดงป้ายและเลื่อนนุ่ม · ไม่ announce = เปลี่ยนทันทีเงียบ ๆ */
+  reset(announce = true): void {
+    this.wheel.reset();
+    this.level.reset(!announce);
+    if (announce) this.announce();
+    else {
+      this.hideHint();
+      this.scene.cameras.main.setZoom(this.level.current);
+    }
+  }
+
+  debug(): CameraZoomDebug {
+    return {
+      percent: this.level.percent,
+      scale: this.scene.cameras.main.zoom,
+      targetScale: this.level.targetScale,
+      decodeScale: this.published,
+      // มองเห็นจริงบนจอ (ไม่ใช่แค่แอตทริบิวต์): ใช้ display ที่คำนวณแล้วและขนาดกล่อง
+      hint: { visible: getComputedStyle(this.hint).display !== "none" && this.hint.getBoundingClientRect().width > 0, text: this.label.value },
+      wheels: this.taken,
+      ignored: this.skipped,
+    };
+  }
+
+  destroy(): void {
+    window.removeEventListener("wheel", this.onWheel);
+    window.removeEventListener("keydown", this.onKey);
+    this.scene.events.off(Phaser.Scenes.Events.UPDATE, this.onUpdate);
+    clearTimeout(this.hideTimer);
+    this.hint.remove();
+  }
+
+  private readonly onUpdate = (_time: number, delta: number): void => {
+    if (this.level.advance(delta, CALM)) this.scene.cameras.main.setZoom(this.level.current);
+    // ถอดภาพแมพตามระดับใหม่เมื่อกล้องถึงระดับที่เลือกแล้วเท่านั้น: หมุนรวดเดียว 100 → 150% ถอดครั้งเดียวที่ 150 (ไม่ถอดที่ 125 ก่อน)
+    else if (this.decodeScale() !== this.published) this.publishDecodeScale();
+  };
+
+  private readonly onWheel = (e: WheelEvent): void => {
+    if (e.defaultPrevented || e.target !== this.scene.game.canvas || wheelIgnored(e) || this.deps.blocked() || this.overHud(e.clientX, e.clientY)) {
+      this.skipped += 1;
+      return;
+    }
+    e.preventDefault();
+    this.taken += 1;
+    const notches = this.wheel.notches(e);
+    if (notches !== 0) {
+      this.level.stepBy(notches);
+      this.announce();
+    }
+  };
+
+  private readonly onKey = (e: KeyboardEvent): void => {
+    if (e.code !== "Digit0" && e.code !== "Numpad0") return;
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || this.deps.blocked() || typing(e.target)) return;
+    this.reset(true);
+  };
+
+  /** จุดบนจอนี้อยู่บนแผง HUD ที่วาดทับเกม (canvas อื่นใน host ที่ไม่ใช่ผืนเกมและชั้นโลก) */
+  private overHud(x: number, y: number): boolean {
+    const game = this.scene.game.canvas;
+    const host = game.parentElement;
+    if (!host) return false;
+    for (const c of host.querySelectorAll("canvas")) {
+      if (c === game || c.classList.contains("art-world")) continue;
+      const r = c.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0 && x >= r.left && x < r.right && y >= r.top && y < r.bottom && visible(c)) return true;
+    }
+    return false;
+  }
+
+  private announce(): void {
+    this.label.value = `${this.level.percent}%`;
+    this.hint.hidden = false;
+    this.hint.style.display = "flex";
+    clearTimeout(this.hideTimer);
+    this.hideTimer = setTimeout(() => this.hideHint(), CAMERA_ZOOM.hintMs);
+  }
+
+  private hideHint(): void {
+    clearTimeout(this.hideTimer);
+    this.hint.hidden = true;
+    this.hint.style.display = "none";
+  }
+
+  private publishDecodeScale(): void {
+    this.published = this.decodeScale();
+    this.scene.registry.set(DECODE_SCALE_KEY, this.published);
+  }
+}
+
+function typing(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  return target.isContentEditable || target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement;
+}
+
+function visible(el: Element): boolean {
+  for (let n: Element | null = el; n; n = n.parentElement) {
+    const s = getComputedStyle(n);
+    if (s.display === "none" || s.visibility === "hidden" || Number(s.opacity) === 0) return false;
+  }
+  return true;
+}
