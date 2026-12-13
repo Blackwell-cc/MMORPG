@@ -33,7 +33,7 @@
 //   รอบ 12 (13 ธ.ค.) V93/V88: 1b = ตัวละคร + กระเป๋า V88 จากเมนู ของผู้เล่น ข (แทนกระเป๋า D2 จากเมนู) · เซิร์ฟเวอร์ทดสอบต้องได้
 //     --give-for "เมืองข-=mat.slime-jelly:1..28,currency.coin:137" (28 กองเต็ม 6 แถว + เงิน) ไม่งั้น 1b ไม่ผ่าน
 //   รอบ 13 (13 ธ.ค.): 1h เพิ่มหน้าเว็บพอดีจอ (เคยสูงเกิน 4 px) และ Dash เทียบเวลาที่วัดจริง · 8f จบรอบแล้วหน้าเว็บทั้งสองคนยังพอดีจอ
-//      8s ร้าน D2 (แท็บซื้อว่าง: รอบ 2 ยาย้ายไปแม่ค้าน้ำยา · ตะกร้าว่างยืนยันไม่ได้ · คลิกขวา/ลากเข้าตะกร้า ปุ่มจำนวน ล้าง ยืนยันสองครั้งส่งครั้งเดียว Esc ทีละชั้น)
+//      8s ร้าน D2 (ไม่มีแท็บซื้อ: รอบ 2 ร้านรับซื้ออย่างเดียว · ตะกร้าว่างยืนยันไม่ได้ · คลิกขวา/ลากเข้าตะกร้า ปุ่มจำนวน ล้าง ยืนยันสองครั้งส่งครั้งเดียว Esc ทีละชั้น)
 //      8c ตะกร้ากับเซิร์ฟเวอร์ที่รองรับ (ล็อก เลือกอัตโนมัติ ขายหลายกอง รหัสเดิมซ้ำ ซื้อคืน) ข้ามถ้าเซิร์ฟเวอร์ยังไม่ส่ง shop.stock/buyback
 //      ใช้ --give mat.slime-jelly:40,mat.slime-jelly:25,mat.slime-jelly:6 (3 กอง)
 //   ร้านยารอบ 2 (หัวหน้า 14 ธ.ค.): 8p ที่แม่ค้าน้ำยา ตะกร้ายาเล็ก+กลาง ซื้อทั้งตะกร้าครั้งเดียว (buyCart) · ปุ่ม 1 เลิกใช้ไม่ส่ง · ต้องมีเงิน ≥ 54
@@ -1014,7 +1014,7 @@ async function stepBag(page, playerName) {
 
 async function stepSell(page) {
   const NAME =
-    "ร้าน D2 ที่ร้านรับซื้อ (เมาส์จริง): E เปิด · แท็บซื้อว่าง (รอบ 2 ยาย้ายไปแม่ค้าน้ำยา) ตะกร้าว่างยืนยันไม่ได้ · คลิกขวา/ลากของจากกระเป๋าเข้าตะกร้า · ต่ำสุด − + สูงสุด · ล้าง · ตะกร้าว่างยืนยันไม่ได้ · กดยืนยันสองครั้งติดส่งครั้งเดียว เงินและของตามเซิร์ฟเวอร์ · ล้อ/คลิกขวาในหน้าต่างไม่ซูมไม่เดิน · ลากหัวย้าย · Esc ปิดป๊อปอัปก่อนแล้วจึงปิดร้าน";
+    "ร้าน D2 ที่ร้านรับซื้อ (เมาส์จริง): E เปิด · ไม่มีแท็บซื้อ (รอบ 2 ร้านรับซื้ออย่างเดียว) ตะกร้าว่างยืนยันไม่ได้ · คลิกขวา/ลากของจากกระเป๋าเข้าตะกร้า · ต่ำสุด − + สูงสุด · ล้าง · ตะกร้าว่างยืนยันไม่ได้ · กดยืนยันสองครั้งติดส่งครั้งเดียว เงินและของตามเซิร์ฟเวอร์ · ล้อ/คลิกขวาในหน้าต่างไม่ซูมไม่เดิน · ลากหัวย้าย · Esc ปิดป๊อปอัปก่อนแล้วจึงปิดร้าน";
   const buyer = npcsOnMap("town-01").find((n) => n.id === "town-buyer");
   if (!buyer) return skip("8s", NAME, "ภาษากลางและเซิร์ฟเวอร์ของสาขานี้ยังไม่มีร้าน town-buyer (รองานลูกทีม ข รวมเข้ามา)");
   if (ART === "0") return skip("8s", NAME, "ตัววาดชั่วคราว (--art 0) ไม่มีหน้าต่างร้าน");
@@ -1044,11 +1044,9 @@ async function stepSell(page) {
         return x?.tab === tab ? x : undefined;
       }, 3_000);
     };
-    const buy = await tabTo("buy");
-    await sleep(150);
-    await page.shot("08s-buy");
-    // (ร้านยารอบ 2) ร้านรับซื้อเลิกขายยา (ย้ายไปแม่ค้าน้ำยา): แท็บซื้อว่างเหมือนก่อนรอบ 1
-    const buyOk = buy.cards.length === 0 && buy.empty === "ร้านนี้ยังไม่มีสินค้าขาย" && buy.confirm.disabled;
+    // (ร้านยารอบ 2 · เจ้าของขอ 14 ธ.ค.) ร้านรับซื้อไม่มีสินค้าขาย: ไม่มีแท็บซื้อ แท็บขายอยู่ซ้ายสุด
+    const tabs0 = (await d2(page)).tabs;
+    const buyOk = tabs0.buy.hidden === true && !tabs0.sell.hidden && !tabs0.buyback.hidden && tabs0.sell.box.x < tabs0.buyback.box.x;
     const bb0 = await tabTo("buyback");
     await sleep(150);
     await page.shot("08s-buyback-empty");
@@ -1160,7 +1158,7 @@ async function stepSell(page) {
       "8s",
       NAME,
       pass,
-      `ภาพ D2 ครบ ${art.ok} (${art.ms} ms) · เดินถึง ${reached} ในระยะ ${inRange} · ตะกร้าเซิร์ฟเวอร์ ${s0.cartSupported} · ราคา ${price} · แท็บซื้อ ${JSON.stringify({ empty: buy.empty, confirm: buy.confirm.disabled })} · ซื้อคืน "${bb0.empty}" · ตะกร้าว่างยืนยันไม่ได้ ${emptyCart} · คลิกขวา ${JSON.stringify(c1.cart.map((l) => l.qty))} · ปุ่มจำนวน ${JSON.stringify(q)} (เต็ม ${full}) · ล้าง ${cleared.cart.length === 0} · ลาก ${dragOk} · ยืนยัน 2 ครั้ง ส่ง ${JSON.stringify(sends)} ผล ${JSON.stringify(res)} · เริ่ม เงิน ${start.coins} เจล ${start.jelly} → เงิน ${b1.coins} เจล ${b1.jelly} · ตะกร้าหลังขาย ${after.cart.length} · ${legacy} · แชท ${JSON.stringify(chat?.lines?.slice(-2))} · ล้อ/คลิกขวา แค็ตตาล็อก ${pokeCat.ok} ตะกร้า ${pokeCart.ok} · ลากหัว ${JSON.stringify(dragged)} · ป๊อปอัป ${pop} Esc→ปิดป๊อปอัปร้านยังเปิด ${escPop} · Esc ปิด ${closed} · ส่งออก ${diff.join(", ")}`,
+      `ภาพ D2 ครบ ${art.ok} (${art.ms} ms) · เดินถึง ${reached} ในระยะ ${inRange} · ตะกร้าเซิร์ฟเวอร์ ${s0.cartSupported} · ราคา ${price} · แท็บ ${JSON.stringify(Object.fromEntries(Object.entries(tabs0).map(([k, v]) => [k, v.hidden ? "ซ่อน" : Math.round(v.box.x)])))} · ซื้อคืน "${bb0.empty}" · ตะกร้าว่างยืนยันไม่ได้ ${emptyCart} · คลิกขวา ${JSON.stringify(c1.cart.map((l) => l.qty))} · ปุ่มจำนวน ${JSON.stringify(q)} (เต็ม ${full}) · ล้าง ${cleared.cart.length === 0} · ลาก ${dragOk} · ยืนยัน 2 ครั้ง ส่ง ${JSON.stringify(sends)} ผล ${JSON.stringify(res)} · เริ่ม เงิน ${start.coins} เจล ${start.jelly} → เงิน ${b1.coins} เจล ${b1.jelly} · ตะกร้าหลังขาย ${after.cart.length} · ${legacy} · แชท ${JSON.stringify(chat?.lines?.slice(-2))} · ล้อ/คลิกขวา แค็ตตาล็อก ${pokeCat.ok} ตะกร้า ${pokeCart.ok} · ลากหัว ${JSON.stringify(dragged)} · ป๊อปอัป ${pop} Esc→ปิดป๊อปอัปร้านยังเปิด ${escPop} · Esc ปิด ${closed} · ส่งออก ${diff.join(", ")}`,
     );
   } catch (err) {
     await page.shot("08s-fail");
@@ -1351,7 +1349,7 @@ const potionsOf = (page, type = POTION) =>
 const potionLog = (page, which) => page.eval(`__upclass.potion().${which}.map((e) => ({ ...e }))`).catch(() => []);
 
 async function stepBuyPotion(page) {
-  const NAME = "(รอบ 2) แม่ค้าน้ำยา ร้าน D2 (เมาส์จริง): E เปิด → แท็บซื้อ การ์ดยา 3 ขนาด ไอคอน V93 · คลิกการ์ดเล็กและกลาง ตะกร้า 2 บรรทัด ปุ่มต่ำสุดเหลือ 1 · ยืนยันสองครั้งซื้อทั้งตะกร้าครั้งเดียว เงินลดตามราคารวม ยา +1 ทั้งสองชนิด ตะกร้าว่าง · ส่งรหัสเดิมซ้ำ 3 ครั้ง หักครั้งเดียว · กด 1 (เลิกใช้แล้ว) ไม่ส่ง · Esc ปิด";
+  const NAME = "(รอบ 2) แม่ค้าน้ำยา ร้าน D2 (เมาส์จริง): E เปิด → แท็บซื้อ การ์ดยา 3 ขนาด ไอคอน V93 · คลิกการ์ดเล็กและกลาง ได้ชิ้นละ 1 · ปุ่มสูงสุด 9,999 ต่ำสุดกลับ 1 · ตะกร้า 2 บรรทัด · ยืนยันสองครั้งซื้อทั้งตะกร้าครั้งเดียว เงินลดตามราคารวม ยา +1 ทั้งสองชนิด ตะกร้าว่าง · ส่งรหัสเดิมซ้ำ 3 ครั้ง หักครั้งเดียว · กด 1 (เลิกใช้แล้ว) ไม่ส่ง · Esc ปิด";
   const seller = npcsOnMap("town-01").find((n) => n.id === "potion-seller");
   const pS = buyPriceOf("potion-seller", POTION);
   const pM = buyPriceOf("potion-seller", POTION_M);
@@ -1376,7 +1374,7 @@ async function stepBuyPotion(page) {
     }, 3_000);
     const icons = await waitFor("ไอคอนยา 3 ขนาดโหลด", () =>
       page.eval(`(() => { const out = ${JSON.stringify([POTION, POTION_M, POTION_L])}.map((k) => { const i = document.querySelector('.d2-card[data-key="' + k + '"] img'); return i && i.naturalWidth > 0 ? i.naturalWidth + "x" + i.naturalHeight + " " + i.getAttribute("src") : null; }); return out.every(Boolean) ? out : undefined; })()`), 5_000).catch(() => ["ไม่ขึ้น"]);
-    // คลิกการ์ด = ใส่ตะกร้าเต็มที่ซื้อได้ (บีบที่ BUY_MAX_QTY) · ต่ำสุด = 1 · ทำกับยาเล็กแล้วยากลาง
+    // คลิกการ์ด = ใส่ตะกร้า 1 ชิ้น (เจ้าของขอ 14 ธ.ค.) · ปุ่มสูงสุด = BUY_MAX_QTY · ต่ำสุด = 1 · ทำกับยาเล็กแล้วยากลาง
     const toOne = async (key, lines) => {
       const card = (await d2(page)).cards.find((c) => c.key === key);
       await page.click(center(card.box).x, center(card.box).y);
@@ -1386,12 +1384,19 @@ async function stepBuyPotion(page) {
       }, 3_000);
       const line = full.cart.find((l) => l.key === key);
       if (!line) throw new Error(`ไม่เห็น ${key} ในตะกร้า ${JSON.stringify(full.cart.map((l) => l.key))}`);
-      await page.click(center(line.buttons.min.box).x, center(line.buttons.min.box).y);
+      const first = line.qty;
+      await page.click(center(line.buttons.max.box).x, center(line.buttons.max.box).y);
+      const maxed = await waitFor(`${key} สูงสุด`, async () => {
+        const x = await d2(page);
+        return x?.cart.find((l) => l.key === key)?.qty === BUY_MAX_QTY ? x : undefined;
+      }, 3_000).catch(() => undefined);
+      const atMax = maxed?.cart.find((l) => l.key === key);
+      await page.click(center(atMax?.buttons.min.box ?? line.buttons.min.box).x, center(atMax?.buttons.min.box ?? line.buttons.min.box).y);
       await waitFor(`${key} เหลือ 1`, async () => {
         const x = await d2(page);
         return x?.cart.find((l) => l.key === key)?.qty === 1 ? x : undefined;
       }, 3_000);
-      return line.qty;
+      return { first, max: atMax?.qty };
     };
     const fullS = await toOne(POTION, 1);
     const fullM = await toOne(POTION_M, 2);
@@ -1441,7 +1446,7 @@ async function stepBuyPotion(page) {
     const fresh = same.filter((e) => !e.duplicate);
     const pass =
       reached && icons.length === 3 && icons.every((i) => /^256x256 /.test(i)) &&
-      fullS === BUY_MAX_QTY && fullM === BUY_MAX_QTY && two.cart.length === 2 && !two.confirm.disabled &&
+      fullS.first === 1 && fullM.first === 1 && fullS.max === BUY_MAX_QTY && fullM.max === BUY_MAX_QTY && two.cart.length === 2 && !two.confirm.disabled &&
       r1.ok && r1.lines === 2 && r1.coinsSpent === pS + pM && b1.coins === start.coins - pS - pM && s1 === s0 + 1 && m1 === m0 + 1 && after.cart.length === 0 &&
       fresh.length === 1 && fresh[0].ok && b2.coins === b1.coins - pS && s2 === s1 + 1 &&
       oneDiff.length === 0 && oneLog === 0 && closed && diff.includes("buyCart +4") && !diff.some((d) => d.startsWith("buy +"));
@@ -1449,7 +1454,7 @@ async function stepBuyPotion(page) {
       "8p",
       NAME,
       pass,
-      `เดินถึง ${reached} · ไอคอน ${JSON.stringify(icons)} · คลิกการ์ด ตะกร้า เล็ก ${fullS} กลาง ${fullM} (เพดาน ${BUY_MAX_QTY}) → 2 บรรทัด ${JSON.stringify(two.cart.map((l) => l.qty))} ยืนยันกดได้ ${!two.confirm.disabled} · ราคา ${pS}/${pM} · เริ่ม เงิน ${start.coins} ยาเล็ก ${s0} กลาง ${m0} · ยืนยัน 2 ครั้ง: ${JSON.stringify(r1)} → เงิน ${b1.coins} ยาเล็ก ${s1} กลาง ${m1} ตะกร้า ${after.cart.length} · รหัสเดิม 3 ครั้ง ${JSON.stringify(same.map((e) => ({ ok: e.ok, spent: e.coinsSpent, dup: e.duplicate })))} → เงิน ${b2.coins} ยาเล็ก ${s2} · Esc ปิด ${closed} · กด 1 ส่งออก ${oneDiff.join(", ") || "ไม่มี"} บันทึกใช้ยา +${oneLog} · ส่งออกทั้งข้อ ${diff.join(", ")}`,
+      `เดินถึง ${reached} · ไอคอน ${JSON.stringify(icons)} · คลิกการ์ด ตะกร้า เล็ก ${JSON.stringify(fullS)} กลาง ${JSON.stringify(fullM)} (คลิกได้ 1 · ปุ่มสูงสุด ${BUY_MAX_QTY}) → 2 บรรทัด ${JSON.stringify(two.cart.map((l) => l.qty))} ยืนยันกดได้ ${!two.confirm.disabled} · ราคา ${pS}/${pM} · เริ่ม เงิน ${start.coins} ยาเล็ก ${s0} กลาง ${m0} · ยืนยัน 2 ครั้ง: ${JSON.stringify(r1)} → เงิน ${b1.coins} ยาเล็ก ${s1} กลาง ${m1} ตะกร้า ${after.cart.length} · รหัสเดิม 3 ครั้ง ${JSON.stringify(same.map((e) => ({ ok: e.ok, spent: e.coinsSpent, dup: e.duplicate })))} → เงิน ${b2.coins} ยาเล็ก ${s2} · Esc ปิด ${closed} · กด 1 ส่งออก ${oneDiff.join(", ") || "ไม่มี"} บันทึกใช้ยา +${oneLog} · ส่งออกทั้งข้อ ${diff.join(", ")}`,
     );
   } catch (err) {
     await page.shot("08p-fail");
