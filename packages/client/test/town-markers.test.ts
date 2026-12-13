@@ -68,3 +68,13 @@ test("v69 town: labels shown = clerk + board + the open gate; scenery-only NPCs 
   assert.equal(exit.x, gate.x);
   assert.ok(exit.y < gate.y, "exit label floats above the gate");
 });
+
+test("v69 town: the buy-back shop stands on the market merchant spot and shows only its own label", () => {
+  const shown = shownMarkers(TOWN_V69_MARKERS as MarkerSpec[], npcsOnMap("town-01"), TOWN_01.links ?? []);
+  const merchant = TOWN_V69_MARKERS.find((m) => m.label === "พ่อค้าตลาด")!;
+  const buyer = npcsOnMap("town-01").find((n) => n.id === "town-buyer")!;
+  assert.deepEqual({ x: buyer.x, y: buyer.y }, { x: merchant.x, y: merchant.y }, "town-buyer stands where the scenery label พ่อค้าตลาด sits");
+  const atShop = shown.filter((s) => s.x === merchant.x && s.y === merchant.y - merchant.offsetY);
+  assert.deepEqual(atShop.map((s) => [s.npcId, s.label]), [["town-buyer", "ร้านรับซื้อ"]]);
+  assert.ok(!shown.some((s) => s.label === "พ่อค้าตลาด"), "the scenery name is never drawn");
+});

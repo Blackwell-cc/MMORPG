@@ -56,6 +56,15 @@ import { shownMarkers } from "../../logic/town-markers.ts";
 import { stackPlates, type Plate } from "../../logic/nameplates.ts";
 import { startMuted } from "../../logic/debug-flags.ts";
 import { DECODE_SCALE_KEY } from "../../logic/camera-zoom.ts";
+import { TH } from "../../logic/text-th.ts";
+
+/**
+ * ขนาดภาพของตกบนพื้นเทียบกับภาพเดิมของ Codex (r8 13 ธ.ค.: เจ้าของให้เล็กลงราว 60%)
+ * ใช้กับเงา วงแสง ไอคอน ระยะเด้ง และภาพลอยเข้าตัว · ระยะเก็บของไม่เกี่ยว (กติกาเซิร์ฟเวอร์)
+ */
+export const DROP_ART_SCALE = 0.4;
+/** ป้ายชื่อของตก (หน่วยเดโม): 13 = ราว 16 พิกเซลบนจอ เดิม 15 · ห่างใต้จุดของ 18 หน่วย (เดิม 31) */
+const DROP_LABEL = { size: 13, below: 18 } as const;
 
 /** มุมนอนของท่าล้มชั่วคราว (เรเดียน) เกือบราบพื้น */
 const LIE_ANGLE = Math.PI * 0.46;
@@ -107,6 +116,14 @@ interface WarningView {
   alive: boolean;
 }
 
+/** คำว่าหลบลอยเหนือตัว (HitEvent.dodged) · วาดด้วยตัววาดป้ายชื่อของตกเดิม ไม่มีภาพใหม่ */
+interface DodgeFx {
+  time: number;
+  x: number;
+  y: number;
+  actorId: string;
+}
+
 interface PickupFx {
   time: number;
   x: number;
@@ -139,6 +156,9 @@ export class ArtWorld implements WorldRenderer {
   private readonly warnings = new Set<WarningView>();
   private effects: DemoEffect[] = [];
   private pickups: PickupFx[] = [];
+  private dodges: DodgeFx[] = [];
+  /** ซูมกล้องของเฟรมนี้ (V80 ของทีม ก: 0.805–1.5) ป้ายบนโลกใช้คงขนาดบนจอ */
+  private labelZoom = 1;
   private shakeAt = -20;
   private shakeStrength = 0;
   private audio: AudioContext | undefined;
@@ -378,6 +398,13 @@ export class ArtWorld implements WorldRenderer {
 
   showDamage(spec: DamageSpec): void {
     const now = nowS();
+    if (spec.dodged) {
+      // หลบด้วย Dash: damage 0 ไม่มีภาพเจ็บ ไม่มีเลข มีแค่คำว่าหลบลอยขึ้น
+      const target = spec.targetId ? (this.players.get(spec.targetId) ?? this.monsters.get(spec.targetId)) : undefined;
+      this.dodges.push({ time: now, x: target ? target.x : toDemo(spec.at.x), y: target ? target.y : toDemo(spec.at.y), actorId: spec.targetId ?? "" });
+      if (this.dodges.length > 16) this.dodges.shift();
+      return;
+    }
     const attacker = spec.attackerId ? this.players.get(spec.attackerId) : undefined;
     const kind = attacker?.action?.kind === "skill" ? "sweep" : "basic";
     if (spec.targetKind === "monster") {
@@ -554,6 +581,7 @@ export class ArtWorld implements WorldRenderer {
     const cam = this.scene.cameras.main;
     const view = cam.worldView;
     const zoom = cam.zoom;
+    this.labelZoom = zoom;
     const now = nowS();
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -678,6 +706,7 @@ export class ArtWorld implements WorldRenderer {
     for (const p of this.players.values()) if (p.hurt) paintWarriorHurt(ctx, p.hurt, now, img.hurtFx, CALM);
     const mobs = [...this.monsters.values()].map((m) => [m, { visible: !m.hidden, x: m.x, y: m.y }]);
     paintNumbers(ctx, this.effects, now, CALM, mobs);
+    this.drawDodges(ctx, now);
     this.drawPickups(ctx, now);
   }
 
@@ -700,7 +729,7 @@ export class ArtWorld implements WorldRenderer {
     for (const t of tags) {
       if (t.x < view.x - 240 || t.x > view.right + 240 || t.y < view.y - 40 || t.y > view.bottom + 40) continue;
       const npc = t.npcId ? npcs.find((n) => n.init.id === t.npcId) : undefined;
-      drawTownTag(ctx, t, !!npc?.inRange, now, "E");
+      atScreenSize(ctx, t.x, t.y, this.labelZoom, () => drawTownTag(ctx, t, !!npc?.inRange, now, "E"));
     }
     ctx.restore();
   }
@@ -866,9 +895,10 @@ export class ArtWorld implements WorldRenderer {
       const u = Math.min(1, (now - d.bornAt) / 0.58);
       ctx.save();
       ctx.globalAlpha = d.claim === "other" ? 0.5 : 1;
-      glow(x, y, 30, 9, "#213331", 0.81);
-      glow(x, y - 9, 32, 23, "#ffffed", 0.68 * u);
-      ellipse(ctx, x, y, 18, 8, d.inRange ? "#ebfeff" : "#90edfbbb", 1.6);
+      const k = DROP_ART_SCALE;
+      glow(x, y, 30 * k, 9 * k, "#213331", 0.81);
+      glow(x, y - 9 * k, 32 * k, 23 * k, "#ffffed", 0.68 * u);
+      ellipse(ctx, x, y, 18 * k, 8 * k, d.inRange ? "#ebfeff" : "#90edfbbb", 1.2);
       ctx.restore();
     }
   }
@@ -882,7 +912,8 @@ export class ArtWorld implements WorldRenderer {
       const bounce = 4 * u * (1 - u) * 60 + Math.abs(Math.sin(settle * 15)) * 11 * Math.exp(-settle * 7);
       ctx.save();
       ctx.globalAlpha = d.claim === "other" ? 0.5 : 1;
-      this.drawItemIcon(ctx, d.itemTypeId, toDemo(d.wx), toDemo(d.wy) - 20 - bounce, 0.8 + 0.2 * u);
+      const k = DROP_ART_SCALE;
+      this.drawItemIcon(ctx, d.itemTypeId, toDemo(d.wx), toDemo(d.wy) - (20 + bounce) * k, (0.8 + 0.2 * u) * k);
       ctx.restore();
     }
   }
@@ -894,7 +925,8 @@ export class ArtWorld implements WorldRenderer {
       const x = toDemo(d.wx);
       const y = toDemo(d.wy);
       const name = itemLabel(d.itemTypeId, d.qty);
-      label(d.inRange ? `F · ${name}` : name, x, y + 31, d.inRange ? "#caf9ff" : "#fffaf0", 15);
+      const ly = y + DROP_LABEL.below;
+      atScreenSize(ctx, x, ly, this.labelZoom, () => label(d.inRange ? `F · ${name}` : name, x, ly, d.inRange ? "#caf9ff" : "#fffaf0", DROP_LABEL.size));
     }
   }
 
@@ -912,6 +944,28 @@ export class ArtWorld implements WorldRenderer {
     this.loot.icon(0, x, y, s);
   }
 
+  /**
+   * คำว่าหลบ: ใช้ตัววาดป้ายชื่อของตก (loot label) สีฟ้าเดียวกับของที่อยู่ในระยะ ลอยขึ้นแล้วจางใน 0.75 วินาที
+   * เริ่มเหนือขอบบนป้ายชื่อผู้เล่น (-170 หน่วยป้าย ดู drawNameplates) ไม่ทับชื่อและหลอด HP
+   */
+  private drawDodges(ctx: CanvasRenderingContext2D, now: number): void {
+    if (this.dodges.length === 0) return;
+    this.dodges = this.dodges.filter((f) => now - f.time < 0.75);
+    const { label } = this.loot;
+    for (const f of this.dodges) {
+      const u = (now - f.time) / 0.75;
+      const p = this.players.get(f.actorId);
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, (1 - u) / 0.45));
+      // ยึดที่ขอบล่างป้ายชื่อ (-132) แล้ววาดเหนือป้าย (สูง 38) ในหน่วยที่คงขนาดบนจอ
+      const x = p ? p.x : f.x;
+      const base = p ? p.y - 132 / UNIT : f.y - 96;
+      const y = p ? base - 38 / UNIT - 16 - 26 * u : base - 26 * u;
+      atScreenSize(ctx, x, base, this.labelZoom, () => label(TH.r8.dodged, x, y, "#caf9ff", 18));
+      ctx.restore();
+    }
+  }
+
   private drawPickups(ctx: CanvasRenderingContext2D, now: number): void {
     const { glow, star } = this.loot;
     this.pickups = this.pickups.filter((f) => now - f.time < 0.8);
@@ -920,7 +974,8 @@ export class ArtWorld implements WorldRenderer {
       const tx = p ? p.x : f.x;
       const ty = (p ? p.y : f.y) - 46;
       const v = Math.min(1, (now - f.time) / 0.32);
-      const fly = (q: number): [number, number] => [f.x + (tx - f.x) * q, f.y - 20 + (ty - f.y + 20) * q - 44 * Math.sin(Math.PI * q)];
+      const k = DROP_ART_SCALE;
+      const fly = (q: number): [number, number] => [f.x + (tx - f.x) * q, f.y - 20 * k + (ty - f.y + 20 * k) * q - 44 * k * Math.sin(Math.PI * q)];
       const coin = f.itemTypeId === ITEM.coin;
       if (v < 1) {
         for (let j = 0; j < 12; j++) {
@@ -928,8 +983,8 @@ export class ArtWorld implements WorldRenderer {
           glow(...fly(q), 12 - j * 0.7, 9 - j * 0.6, coin ? "#ffdd67" : "#b3ffef", 0.75 - j * 0.06);
         }
         const [cx, cy] = fly(v);
-        glow(cx, cy, 25, 25, coin ? "#ffdc61" : "#efffff", 0.61);
-        this.drawItemIcon(ctx, f.itemTypeId, cx, cy, 1 - 0.72 * v);
+        glow(cx, cy, 25 * k, 25 * k, coin ? "#ffdc61" : "#efffff", 0.61);
+        this.drawItemIcon(ctx, f.itemTypeId, cx, cy, (1 - 0.72 * v) * k);
       } else {
         const g = Math.min(1, (now - f.time - 0.32) / 0.42);
         for (let j = 0; j < 10; j++) {
@@ -965,6 +1020,8 @@ export class ArtWorld implements WorldRenderer {
     const k = 1 / UNIT;
     const list = [...this.players.values()];
     if (list.length === 0) return;
+    // V80: ป้ายคงขนาดบนจอ (s = 1/ซูม) ยึดที่ขอบล่างป้าย (-132) กรอบที่ใช้หลบกันจึงสูง 38·s
+    const s = this.labelZoom > 0 ? 1 / this.labelZoom : 1;
     let lifts: Map<string, number> | undefined;
     let plates: Plate[] = [];
     if (list.length > 1) {
@@ -972,15 +1029,18 @@ export class ArtWorld implements WorldRenderer {
       plates = list.map((p, i) => ({
         id: String(i),
         x: p.x,
-        top: p.y - 170 * k,
-        width: Math.max(103 * k, ctx.measureText(nameplateText(p)).width + 10 * k),
-        height: 38 * k,
+        top: p.y - 132 * k - 38 * k * s,
+        width: Math.max(103 * k, ctx.measureText(nameplateText(p)).width + 10 * k) * s,
+        height: 38 * k * s,
         depth: p.y,
         self: p.isSelf,
       }));
-      lifts = stackPlates(plates, 2 * k);
+      lifts = stackPlates(plates, 2 * k * s);
     }
-    list.forEach((p, i) => this.drawNameplate(ctx, p, lifts?.get(String(i)) ?? 0));
+    list.forEach((p, i) => {
+      const lift = lifts?.get(String(i)) ?? 0;
+      atScreenSize(ctx, p.x, p.y - 132 * k - lift, this.labelZoom, () => this.drawNameplate(ctx, p, lift));
+    });
     const r1 = (v: number): number => Math.round(v * 10) / 10;
     this.plateLifts = list.map((p, i) => {
       const lift = lifts?.get(String(i)) ?? 0;
@@ -993,11 +1053,29 @@ export class ArtWorld implements WorldRenderer {
   private drawTargetName(ctx: CanvasRenderingContext2D, m: SlimeView): void {
     if (!m.targeted || m.hidden || m.hp <= 0) return;
     const name = MONSTER_TYPES[m.typeId]?.name;
-    if (name) v34Text(ctx, name, m.x, m.y - 104, 16 / UNIT, 4 / UNIT);
+    if (name) atScreenSize(ctx, m.x, m.y - 104, this.labelZoom, () => v34Text(ctx, name, m.x, m.y - 104, 16 / UNIT, 4 / UNIT));
   }
 }
 
 const V34_INK = "#36251e";
+
+/**
+ * (V80 กล้องของทีม ก) ป้ายที่ผูกกับโลกแต่คงขนาดบนจอ: ย่อ/ขยายรอบจุดยึด (ax, ay) ด้วย 1/ซูม
+ * จุดยึดตามกล้อง ตัวอักษรไม่เล็กลงตอนกล้องถอย · ซูม 1 = วาดเหมือนเดิมทุกอย่าง
+ */
+function atScreenSize(ctx: CanvasRenderingContext2D, ax: number, ay: number, zoom: number, draw: () => void): void {
+  if (zoom === 1 || !(zoom > 0)) {
+    draw();
+    return;
+  }
+  const s = 1 / zoom;
+  ctx.save();
+  ctx.translate(ax, ay);
+  ctx.scale(s, s);
+  ctx.translate(-ax, -ay);
+  draw();
+  ctx.restore();
+}
 
 function nameplateText(p: WarriorView): string {
   return `Lv. ${p.level}  ${p.name}`;

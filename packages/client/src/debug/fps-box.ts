@@ -1,4 +1,4 @@
-// กล่องวัดความลื่น (?fps=1) มุมซ้ายล่างของจอเกม · ข้อความธรรมดาบนกล่องโปร่ง ไม่ใช่ภาพเกม ไม่รับคลิก
+// กล่องวัดความลื่น (?fps=1) ขอบซ้ายกลางจอเกม (r8: มุมซ้ายล่างเป็นแชทของ HUD V34) · ข้อความธรรมดาบนกล่องโปร่ง ไม่ใช่ภาพเกม ไม่รับคลิก
 import type { FrameSummary } from "../logic/frame-stats.ts";
 
 export class FpsBox {
@@ -11,7 +11,7 @@ export class FpsBox {
     Object.assign(el.style, {
       position: "fixed",
       left: "10px",
-      bottom: "10px",
+      top: "50%",
       zIndex: "60",
       padding: "4px 8px",
       borderRadius: "6px",

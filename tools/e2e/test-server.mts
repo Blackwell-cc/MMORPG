@@ -10,7 +10,10 @@
 // --start-map <mapId>: ตัวละครที่ยังไม่เคยเข้าแมพไหน (แมพล่าสุด = ไม่มี) เริ่มที่แมพนี้แทนทุ่ง (12 ธ.ค. รอบ 2)
 //               เฉพาะโปรเซสนี้ ใช้เทสต์ลานกิลด์: เปิดเกมแบบไม่มี ?map= แล้วเซิร์ฟเวอร์พาเข้าเมืองด้วย JOIN_REDIRECT_CODE
 //               ตัวละครที่เคยเข้าแมพแล้วใช้แมพล่าสุดจริงตามกติกาของทีม ข (entry.ts ไม่แก้)
+// --give <itemTypeId:qty,...> (r8 13 ธ.ค.): ตัวละครใหม่ (เลเวล 1 EXP 0 กระเป๋าว่าง) ได้ของเหล่านี้ครั้งเดียวตอนเข้าเกมครั้งแรก
+//               เขียนลงไฟล์บันทึกทิ้งได้ของโปรเซสนี้โดยตรง ใช้เทสต์ขายของที่ร้านรับซื้อโดยไม่ต้องล่ามอนก่อน (ของจริงได้จากการล่าเท่านั้น)
 import os from "node:os";
+import { DatabaseSync } from "node:sqlite";
 import path from "node:path";
 import { FIRST_MAP, type WorldStore } from "@upclass/shared";
 import { MEADOW_01, type MapLayout } from "@upclass/shared/data/maps.ts";
@@ -46,6 +49,7 @@ if (args.includes("open-links") || args.includes("--open-links")) {
 }
 
 const durable = createDurableServices(saveFile);
+const closeOnShutdown: Array<() => void> = [];
 const startMap = opt("start-map", "");
 if (startMap && !roomForMap(startMap)) {
   console.error(`ไม่มีห้องของแมพ ${startMap}`);
@@ -62,7 +66,35 @@ function startingIn(base: WorldStore, mapId: string): WorldStore {
 }
 const services = startMap ? { ...durable, world: startingIn(durable.world, startMap) } : durable;
 if (startMap) console.log(`ทดสอบ: ตัวละครใหม่เริ่มที่ ${startMap} (เฉพาะโปรเซสนี้)`);
+const give = opt("give", "")
+  .split(",")
+  .filter(Boolean)
+  .map((part) => {
+    const [itemTypeId, qty] = part.split(":");
+    const n = Number(qty);
+    if (!itemTypeId || !Number.isInteger(n) || n < 1) throw new Error(`--give ผิดรูปแบบ: ${part} (ใช้ itemTypeId:จำนวน)`);
+    return { itemTypeId, qty: n };
+  });
+if (give.length > 0) {
+  const db = new DatabaseSync(saveFile, { timeout: 5000 });
+  const insert = db.prepare("INSERT OR IGNORE INTO item_stacks (stack_id, player_id, item_type_id, qty, created_at) VALUES (?, ?, ?, ?, ?)");
+  const save = durable.save;
+  const loadOrCreate = save.loadOrCreatePlayer.bind(save);
+  save.loadOrCreatePlayer = async (playerKey, name) => {
+    const p = await loadOrCreate(playerKey, name);
+    if (p.level === 1 && p.exp === 0 && (await save.getInventory(p.playerId)).length === 0) {
+      for (const g of give) insert.run(`e2e-give-${p.playerId}-${g.itemTypeId}`, p.playerId, g.itemTypeId, g.qty, Date.now());
+      console.log(`ทดสอบ: ให้ของตัวละครใหม่ ${p.name} ${give.map((g) => `${g.itemTypeId}×${g.qty}`).join(", ")}`);
+    }
+    return p;
+  };
+  closeOnShutdown.push(() => db.close());
+  console.log(`ทดสอบ: ตัวละครใหม่ได้ของ ${give.map((g) => `${g.itemTypeId}×${g.qty}`).join(", ")} (เฉพาะโปรเซสนี้)`);
+}
 const server = createServer(services);
-server.onShutdown(() => durable.save.close());
+server.onShutdown(() => {
+  for (const close of closeOnShutdown) close();
+  return durable.save.close();
+});
 await server.listen(port);
 console.log(`เซิร์ฟเวอร์ทดสอบ ws://localhost:${port} · ไฟล์บันทึกทิ้งได้ ${saveFile}`);
