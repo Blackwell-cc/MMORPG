@@ -1,0 +1,32 @@
+{
+  "set": "walk-marker-v96",
+  "revision": "96.4",
+  "tool": "tools/sync-visual-v96.mjs",
+  "use": "ตัววาดในเกม ห้ามแก้มือ คัดซ้ำด้วยเครื่องมือนี้เท่านั้น",
+  "source": {
+    "repo": "Blackwell-cc/MMORPG",
+    "branch": "codex/walk-marker-v96",
+    "commit": "4175271a84d7752db660e13ce01bbceec6623306",
+    "path": "art/proposals/walk-marker-v96/",
+    "handoff": "coord/visual-handoff-v96.md (หัวข้อ การส่งให้ทีม Claude หลังอนุมัติ)"
+  },
+  "manifestStatus": "proposal",
+  "approval": {
+    "by": "owner",
+    "note": "14 ธ.ค. 2026 เจ้าของขอให้นำงานล่าสุดของ Codex เข้าเกมทุกชิ้น · หัวหน้าทีม Claude นับแสงจุดคลิกเดิน V96.4 เป็นงานที่เจ้าของขอแล้ว (coord/codex-integration-progress.md แถว 14)"
+  },
+  "rollback": "ลบ packages/client/src/art/world/codex/walk-marker-v96/ ชั้นวาด drawWalkMarkers ใน art/world/world.ts และ logic/walk-marker.ts",
+  "spec": "coord/visual-handoff-v96.md · ฝั่งเกม packages/client/src/logic/walk-marker.ts, scenes/FieldScene.ts (controlDir) และ art/world/world.ts (drawWalkMarkers)",
+  "files": [
+    {
+      "path": "paint-walk-marker.mjs",
+      "bytes": 6434,
+      "sha256": "ad89bd0d88f43a6db70cf05bf40aad078694fbe20308f6ec2100582ac18289c8"
+    },
+    {
+      "path": "manifest.json",
+      "bytes": 2011,
+      "sha256": "68d47126fcd4dbd7f3a6a68d55762bc9040cb240203b343d5012794272755753"
+    }
+  ]
+}
