@@ -2,6 +2,8 @@
 
 สาขา `codex/visual-team-v71` · [งานภาพและเทสต์ d89e585](https://github.com/Blackwell-cc/MMORPG/commit/d89e585c1148ee093ba25f3fae339bc1d8a9b69d) · [ขอบเขตทีม](art-team-v79.md)
 
+> แทนที่ด้วย [V80 ที่เจ้าของอนุมัติ](visual-handoff-v80.md) ใช้ภาพเปิด V79 เดิมเป็น 100% และมุมกว้างสุด ลิงก์ 75% ด้านล่างเป็นภาพย้อนหลังเท่านั้น
+
 เจ้าของขอซูมเข้าอีก 15% จาก V78 และกำหนดมุมใหม่นี้เป็น **100%** ทั้งสองแผนที่ ในพรีวิวกล้องจึงใช้สเกล 0.70 × 1.15 = 0.805 ที่ค่าเริ่มต้น สไลม์และเงาคงตัวคูณ 0.80 เทียบกับภาพเดิม ไม่มีการย่อสไลม์เพิ่ม ไม่มีการเปลี่ยนขนาด HUD ความเร็วเดิน ระยะก้าว หรือสมดุลเกม
 
 [มุมเดิม V78](../previews/guide-v77/evidence/v78/glade-1366.jpg) · [มุมใหม่ 100%](../previews/guide-v77/evidence/v79/zoom-100.jpg) · [ซูมออก 75%](../previews/guide-v77/evidence/v79/zoom-75.jpg) · [ซูมเข้า 150%](../previews/guide-v77/evidence/v79/zoom-150.jpg) · [ภาพ 1920 × 1080](../previews/guide-v77/evidence/v79/glade-1920.jpg) · [หน้ากิลด์](../previews/guide-v77/evidence/v79/clerk.jpg)
