@@ -161,14 +161,21 @@ export class CameraZoom {
   };
 
   /** จุดบนจอนี้อยู่บนแผง HUD ที่วาดทับเกม (canvas อื่นใน host ที่ไม่ใช่ผืนเกมและชั้นโลก) */
+  /**
+   * จุดนี้มีแผง HUD หรือหน้าต่างวาดทับเกมไหม: แผงบางส่วนปล่อยเมาส์ผ่าน (pointer-events: none) ล้อจึงถึงแคนวาสเกม
+   * นับทุกชิ้นในกล่องเกม (ยกเว้นแคนวาสเกม ผืนโลก และป้ายซูมเอง) ที่ครอบจุดนี้ มองเห็น และวาดพื้นจริง:
+   * แคนวาส/รูป หรือมีสีพื้น/ภาพพื้น/ขอบ (HUD แบบแคนวาสตอนนี้ และแผง DOM ของ V34 ทีม ค เช่นแชทและมินิแมป)
+   * ไม่นับกล่องโปร่งที่คลุมทั้งจอ (ราก HUD) และตัวหนังสือลอยที่ไม่มีพื้น
+   */
   private overHud(x: number, y: number): boolean {
     const game = this.scene.game.canvas;
     const host = game.parentElement;
     if (!host) return false;
-    for (const c of host.querySelectorAll("canvas")) {
-      if (c === game || c.classList.contains("art-world")) continue;
-      const r = c.getBoundingClientRect();
-      if (r.width > 0 && r.height > 0 && x >= r.left && x < r.right && y >= r.top && y < r.bottom && visible(c)) return true;
+    for (const el of host.querySelectorAll<HTMLElement>("*")) {
+      if (el === game || el.classList.contains("art-world") || this.hint.contains(el)) continue;
+      const r = el.getBoundingClientRect();
+      if (!(r.width > 0 && r.height > 0 && x >= r.left && x < r.right && y >= r.top && y < r.bottom)) continue;
+      if (paintsBox(el) && visible(el)) return true;
     }
     return false;
   }
@@ -196,6 +203,24 @@ export class CameraZoom {
 function typing(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   return target.isContentEditable || target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement;
+}
+
+/** ชิ้นนี้วาดพื้นของตัวเองไหม (ไม่ใช่กล่องโปร่งที่ใช้จัดตำแหน่ง) */
+function paintsBox(el: HTMLElement): boolean {
+  if (el instanceof HTMLCanvasElement || el instanceof HTMLImageElement || el instanceof SVGElement) return true;
+  const s = getComputedStyle(el);
+  if (s.backgroundImage !== "none") return true;
+  if (alphaOf(s.backgroundColor) > 0) return true;
+  return parseFloat(s.borderTopWidth) > 0 && alphaOf(s.borderTopColor) > 0;
+}
+
+/** ค่าโปร่งของสี CSS ที่คำนวณแล้ว (rgb() = 1 · rgba(..., a) = a · transparent = 0) */
+function alphaOf(color: string): number {
+  if (color === "transparent") return 0;
+  const m = /rgba?\(([^)]+)\)/.exec(color);
+  if (!m) return 1;
+  const parts = m[1]!.split(/[,\s/]+/).filter(Boolean);
+  return parts.length >= 4 ? Number(parts[3]) : 1;
 }
 
 function visible(el: Element): boolean {

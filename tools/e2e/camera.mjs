@@ -404,7 +404,18 @@ async function settle(page) {
 
 /** กรอบบนจอของแผง HUD ทุกแผ่น (canvas ใน .ahud) */
 const HUD_RECTS = `[...document.querySelectorAll(".ahud canvas")].map((c) => { const r = c.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)]; })`;
-const MINI_CENTER = `(() => { const c = [...document.querySelectorAll(".ahud canvas")].map((c) => c.getBoundingClientRect()).filter((r) => r.width > 0 && r.right > innerWidth * 0.6 && r.top < innerHeight * 0.4).sort((a, b) => b.width * b.height - a.width * a.height)[0]; return c ? { x: Math.round(c.x + c.width / 2), y: Math.round(c.y + c.height / 2) } : null; })()`;
+/** กลางแผง HUD ทุกแผ่นที่เห็น: แผงแคนวาส และแผง DOM ของ HUD V34 (แชท มินิแมป ตัวติดตามภารกิจ) ถ้ามี */
+const HUD_POINTS = `(() => {
+  const out = [];
+  for (const el of document.querySelectorAll(".ahud canvas, .ahud-chat, .ahud-mini, .ahud-tracker")) {
+    const r = el.getBoundingClientRect();
+    const s = getComputedStyle(el);
+    if (r.width < 8 || r.height < 8 || s.display === "none" || s.visibility === "hidden") continue;
+    const name = (el.className || (el.parentElement && el.parentElement.className) || el.tagName).toString().replace(/ahud-anchor /, "");
+    out.push({ name, x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) });
+  }
+  return out;
+})()`;
 
 /** ค่าที่วัดจากผืนโลกในช่วงหลังสุด (เคลียร์ก่อนวัด) */
 async function measure(page, ms = 700) {
@@ -517,15 +528,15 @@ async function main() {
       const plain = await page.eval("__cam.wheels.filter((w) => !w.ctrl).slice(-1)[0]");
       if (plain?.prevented !== true) ok = false;
       notes.push(`ล้อปกติถูกยกเลิก (หน้าไม่เลื่อน) ${plain?.prevented}`);
-      // ล้อบนมินิแมป (แผง HUD วาดทับเกม)
-      const mini = await page.eval(MINI_CENTER);
-      if (mini) {
-        z = await wheelAt(page, mini.x, mini.y, -100);
-        expect(`ล้อบนมินิแมป (${mini.x},${mini.y})`, z, 105);
-      } else {
-        ok = false;
-        notes.push("หาแผงมินิแมปไม่เจอ");
+      // ล้อบนแผง HUD ทุกแผ่น (กลางแผง): ไม่ซูม
+      const panels = await page.eval(HUD_POINTS);
+      const zoomedOn = [];
+      for (const p of panels) {
+        const zp = await wheelAt(page, p.x, p.y, -100);
+        if (zp?.percent !== 105) zoomedOn.push(`${p.name} (${p.x},${p.y}) → ${zp?.percent}%`);
       }
+      if (panels.length === 0 || zoomedOn.length) ok = false;
+      notes.push(`ล้อบนแผง HUD ${panels.length} แผ่น ไม่ซูม ${panels.length - zoomedOn.length}/${panels.length}${zoomedOn.length ? ` ซูม: ${zoomedOn.join(", ")}` : ""} [${panels.map((p) => p.name).join(", ")}]`);
       // แผนที่ใหญ่เปิดอยู่
       await page.key("KeyM");
       await waitFor("แผนที่ใหญ่เปิด", async () => (await page.read("__upclass.worldMap.read()"))?.open, 5_000).catch(() => undefined);
