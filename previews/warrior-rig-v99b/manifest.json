@@ -1,0 +1,73 @@
+{
+  "status": "proposal",
+  "format": "2D skeletal animation, no action atlases",
+  "faces": "right + mirrored left",
+  "anchor": [
+    0,
+    0
+  ],
+  "unit": "art px, angle degrees, time ms",
+  "keys": [
+    {
+      "bit": 1,
+      "slot": "เสื้อ",
+      "name": "เกราะหมาป่าคราม",
+      "id": "azure-wolf-outfit"
+    },
+    {
+      "bit": 2,
+      "slot": "กางเกง",
+      "name": "กางเกงหมาป่าคราม",
+      "id": "azure-wolf-pants"
+    },
+    {
+      "bit": 4,
+      "slot": "มือขวา",
+      "name": "ดาบหมาป่าคราม",
+      "id": "azure-wolf-sword"
+    },
+    {
+      "bit": 8,
+      "slot": "มือซ้าย",
+      "name": "โล่หมาป่าคราม",
+      "id": "azure-wolf-shield"
+    }
+  ],
+  "referenceRigCommit": "5b6d76a4c85a037b9f4b765564d38f19e1388eb9",
+  "referenceWardrobe": "../warrior-rig-v99/wardrobe.mjs",
+  "files": [
+    "wardrobe.mjs",
+    "motion.mjs",
+    "stage.mjs",
+    "io.mjs"
+  ],
+  "baseRig": "../warrior-rig-v99/skeleton.mjs",
+  "comparison": "V99, same clock, outfit and direction",
+  "step": "continuous distance phase, 182.04 world pixels in 827.45 ms",
+  "boot": "single silhouette parameterized by ankle and knee",
+  "timesMs": [
+    0,
+    645,
+    935,
+    2240
+  ],
+  "order": [
+    "start",
+    "swing",
+    "visual contact",
+    "end"
+  ],
+  "durationS": 2.24,
+  "sources": {
+    "face": "art/final/warrior-v8/idle.png",
+    "parts": "art/raw/warrior-v2/rig.png",
+    "shield": "art/final/items-v93/png/azure-wolf-shield.png",
+    "shadow": "art/final/warrior-v8/shadow.png",
+    "crest": "art/final/quest-ui-v71/guild-crest.png",
+    "town": "art/final/village-v69/",
+    "fonts": "previews/field-hud/prompt/",
+    "license": "previews/field-hud/prompt/OFL.txt"
+  },
+  "rights": "Existing project artwork, original articulated components and motion for UPCLASS Online. Prompt under SIL OFL. Preview only.",
+  "wardrobeSha256LF": "2fad17590655391ba48e4c4a51bb039f6a8193cb37bf10ecd5856c027a821f4c"
+}
