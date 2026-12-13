@@ -28,7 +28,7 @@ import { getMove } from "@upclass/shared/data/moves.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import { SLIME_LEAF } from "@upclass/shared/data/slime.ts";
 import { moveBody, nearestFree } from "@upclass/shared/rules/collision.ts";
-import { rollDrops } from "@upclass/shared/rules/combat.ts";
+import { pickNearestInReach, rollDrops, skillReach } from "@upclass/shared/rules/combat.ts";
 import { GAME_RULES } from "../config/tuning.ts";
 import { collisionFor, layoutFor } from "../logic/map-collision.ts";
 
@@ -215,7 +215,11 @@ class FakeServer {
       });
     } else {
       this.lastSkillAt = now;
-      const area: AreaShape = { shape: "cone", x: me.x, y: me.y, radius: 170, angle: facing, spread: Math.PI * 1.15 };
+      // สกิลหันหามอนที่ใกล้ตัวที่สุดในระยะสกิล (กติกาเดียวกับห้องจริง) ไม่มี = ทางเมาส์
+      const move = getMove(GAME_RULES.skillMoveId);
+      const lock = move ? pickNearestInReach(me, this.monsters.values(), skillReach(move), msg.targetId) : undefined;
+      if (lock) me.facing = Math.atan2(lock.y - me.y, lock.x - me.x);
+      const area: AreaShape = { shape: "cone", x: me.x, y: me.y, radius: 170, angle: me.facing, spread: Math.PI * 1.15 };
       const action: ActionEvent = {
         actionId,
         actorId: SELF,

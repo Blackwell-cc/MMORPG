@@ -567,6 +567,25 @@ test("ตีข้ามลำธาร (ผังจริง): น้ำกั
   assert.ok(slime.hp > 0);
 });
 
+test("(ลูกทีม ง 14 ธ.ค.) Q ล็อกตัวใกล้สุด ข้ามลำธาร: ไม่ต้องเล็งก็หันหาสไลม์อีกฝั่ง ผลเท่ากับเล็งเอง ไม่ไกลขึ้น ไม่แรงขึ้น (ช่องโหว่เดิมด้านล่าง)", async () => {
+  const { room, a, me, slime } = await crossWaterScene("key-across-water-q-lock");
+  // เมาส์ชี้ไปทางตะวันออก (ห่างน้ำ) สไลม์อยู่ฝั่งตะวันตก 210
+  await sendAndWait(room, a, C2S.attack, { requestId: newRequestId(), kind: "skill", skillId: "warrior.skill1", aimX: me.x + 200, aimY: me.y });
+  room.advance(300);
+  assert.equal(me.facing, Math.PI, "หันไปทางสไลม์ (ตะวันตก) ไม่ใช่ทางเมาส์");
+  assert.equal(slime.hp, SLIME_LEAF.maxHp - 74, "โดน 74 เท่ากับดาบกวาดที่เล็งเอง (เทสต์ ตีข้ามลำธาร ข้างบน) · สกิลเลือกแค่ทิศ ระยะ 320 เท่าเดิม");
+
+  // สไลม์ที่อยู่ไกลเกินระยะพัด (ข้ามน้ำ 360): ล็อกไม่ได้ เมาส์ชี้ทางอื่นก็ไม่โดน เล็งเองก็ไม่โดน
+  const far = await crossWaterScene("key-across-water-q-far", { player: { x: ACROSS_SLIME.x + 360, y: ACROSS_SLIME.y } });
+  await sendAndWait(far.room, far.a, C2S.attack, { requestId: newRequestId(), kind: "skill", skillId: "warrior.skill1", aimX: far.me.x + 200, aimY: far.me.y });
+  far.room.advance(300);
+  assert.equal(far.me.facing, 0, "ไม่มีตัวในระยะ: ไปทางเมาส์");
+  far.room.advance(WARRIOR_SKILL1.cooldownMs);
+  await far.sweepAtSlime();
+  far.room.advance(300);
+  assert.equal(far.slime.hp, SLIME_LEAF.maxHp, "ห่าง 360 เกิน 320 + ตัว 22 ไม่โดนทั้งสองแบบ");
+});
+
 test(
   "ช่องโหว่ที่รู้แล้ว: ผู้เล่นฆ่าสไลม์ข้ามลำธารได้โดยไม่เสียเลือด (ต้องการ: ฆ่าแบบนี้ไม่ได้ หรือต้องเสี่ยง)",
   {
