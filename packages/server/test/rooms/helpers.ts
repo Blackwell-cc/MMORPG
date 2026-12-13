@@ -8,6 +8,7 @@ import {
   ROOM_FIELD,
   S2C,
   type ActionEvent,
+  type GrowthSnapshot,
   type HitEvent,
   type InventorySnapshot,
   type PickupResult,
@@ -52,6 +53,8 @@ export interface TestPlayer {
   rejected: RejectedEvent[];
   pickups: PickupResult[];
   inventories: InventorySnapshot[];
+  /** (14 ธ.ค.) S2C.growth ทุกครั้ง (มานา Job EXP · เจ้าของคนเดียว) */
+  growths: GrowthSnapshot[];
   state: any;
 }
 
@@ -65,6 +68,7 @@ export function watch(sdk: SdkRoom): TestPlayer {
     rejected: [],
     pickups: [],
     inventories: [],
+    growths: [],
     get state() {
       return sdk.state as any;
     },
@@ -75,6 +79,7 @@ export function watch(sdk: SdkRoom): TestPlayer {
   sdk.onMessage(S2C.rejected, (m: RejectedEvent) => p.rejected.push(m));
   sdk.onMessage(S2C.pickupResult, (m: PickupResult) => p.pickups.push(m));
   sdk.onMessage(S2C.inventory, (m: InventorySnapshot) => p.inventories.push(m));
+  sdk.onMessage(S2C.growth, (m: GrowthSnapshot) => p.growths.push(m));
   return p;
 }
 
