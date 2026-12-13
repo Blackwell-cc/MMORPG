@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Warrior · โครงขยับ V99 | UPCLASS Online</title>
+<style>
+@font-face{font-family:Prompt;font-weight:500;src:url(data:font/ttf;base64,@MEDIUM)}
+@font-face{font-family:Prompt;font-weight:600;src:url(data:font/ttf;base64,@BOLD)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;display:grid;place-items:center;color:#fff2c7;background:#122823;font:500 clamp(14px,min(1.16vw,2.055vh),22px)/1.35 Prompt,sans-serif}
+body::before{content:"";position:fixed;inset:-6%;z-index:-1;background:linear-gradient(115deg,#08261ad9,#1a2419b2),url(@TOWN) center/cover;filter:blur(12px)}
+main{width:min(97vw,164vh,1920px);padding-block:1.2vh}
+header,.bar,.pair,.row,.tabs{display:flex;align-items:center;gap:.55em}
+header{margin:0 .45em .65em}
+header img{width:3.1em;height:3.1em;object-fit:contain}
+h1,h2,p{margin:0}h1{font-size:1.75em;font-weight:600}h2{font-size:1.35em}
+small{font-size:.81em;font-weight:500;color:#ffe4a4}
+.brand{margin-right:auto}.brand small{display:block;letter-spacing:.07em}
+section{display:grid;gap:.9em;grid-template-columns:minmax(0,1fr) 19.1em}
+.panel{border:2px solid #e6bb65;box-shadow:0 0 0 3px #3d2616,0 8px 19px #0006,inset 0 0 0 3px #251e15,inset 0 0 0 4px #ac8245;border-radius:1em;background:linear-gradient(130deg,#204f43,#12352d);padding:.64em}
+.left{display:flex;flex-direction:column;justify-content:space-evenly}
+.tabs{margin:.2em .18em .68em;gap:.5em}
+button,select{font:inherit;font-weight:600;cursor:pointer;border:1.5px solid #ad915f;border-radius:.55em;line-height:1.35;color:#fff2c7;background:linear-gradient(170deg,#386852,#183b32);box-shadow:0 2px 0 #281f13,inset 0 0 0 2px #164637,inset 0 0 0 3px #a2b37155;padding:.54em .94em;white-space:nowrap;touch-action:manipulation;transition:filter .12s}
+button:hover,select:hover{filter:brightness(1.15)}button:active{transform:translateY(1px)}
+:focus-visible{outline:3px solid #ffb533;outline-offset:3px}
+.tabs button{flex:1}
+.tabs [aria-pressed=true],.gold{background:linear-gradient(#fff2bf,#ffcd68 58%,#df9636);color:#482a0e;box-shadow:0 2px 0 #2b1e10,inset 0 0 0 2px #7c451e,inset 0 0 0 4px #ffecaa}
+.stage{overflow:hidden;position:relative;border:1px solid #e5be79;border-radius:.55em;background:#18392c;box-shadow:0 0 0 2px #2b1d12}
+canvas{display:block;width:100%;height:auto}
+#load{position:absolute;inset:0;display:grid;place-content:center;background:#12352d}
+#load[hidden]{display:none}
+.bar{padding:.72em .22em .21em;gap:.45em}
+.bar button{padding:.48em .67em;min-width:2.65em}
+.bar #play{min-width:5.4em}
+input{min-width:30px;flex:1;accent-color:#efbc69;cursor:pointer}
+#pose{width:9.5em;text-align:center;font-size:.92em;color:#ffedbd}
+option{color:#fff1cc;background:#193c32}
+aside{display:flex;flex-direction:column;gap:.65em}
+aside .row{justify-content:space-between;padding:.36em .42em 0}
+#total{border-radius:2em;border:1px solid #d9af5f;padding:.28em .8em;background:#102f29}
+.paper{color:#432d1b;background:radial-gradient(#d3a26920 .7px,transparent .8px) 0 0/5px 5px,linear-gradient(135deg,#fff5d7,#f7e5bd);box-shadow:inset 0 0 0 2px #69411d,inset 0 0 12px #c39759;border-radius:.55em;padding:.8em;flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:.58em}
+.paper p{font-size:.88em;text-align:center;color:#695035}
+.gear{display:flex;align-items:center;gap:.66em;text-align:left;padding:.39em .54em .39em .4em;background:linear-gradient(#fff9e4,#f4e2be);box-shadow:inset 0 0 0 2px #fff4cc,0 2px 0 #b99056;color:#634329;flex:1;max-height:5.7em}
+.gear img{width:3.3em;height:3.3em;object-fit:contain;background:linear-gradient(#edd7a2,#fff3cd);border-radius:.43em;border:1.5px solid #936937;box-shadow:inset 0 0 0 2px #ffedbf;padding:.23em}
+.gear small{display:block;color:#775631;margin-bottom:.12em}
+.gear span{font-size:.98em}
+.gear b{margin-left:auto;width:1.47em;height:1.47em;border:1.6px solid #b89057;display:grid;place-items:center;font:600 1em/1 Prompt;border-radius:50%;color:#866339;background:#fff3cd}
+.gear[aria-pressed=true]{background:linear-gradient(130deg,#2f6950,#173f34);color:#fff6cf;border-color:#382814;box-shadow:inset 0 0 0 2px #244e36,inset 0 0 0 3px #c6ab66,0 2px 0 #96703f}
+.gear[aria-pressed=true] b{background:#ffda84;color:#254335}
+.gear[aria-pressed=true] small{color:#f3d893}
+.pair>*{flex:1}.pair{margin-top:.25em}
+.pair button{padding:.65em .3em}
+footer{font-size:.8em;display:flex;justify-content:space-between;margin:.95em .6em 0;color:#e0d7b7}
+@media(max-aspect-ratio:5/4),(max-width:960px){
+  main{width:min(96vw,900px)}section{grid-template-columns:1fr}
+  .paper{display:grid;grid-template-columns:repeat(3,1fr)}.paper p{display:none}
+  .gear{padding:.45em}.gear img{width:2.55em;height:2.55em}.gear b{width:1.25em;height:1.25em}
+  .pair{flex-direction:column;margin:0;gap:.3em}.pair button{padding:.3em;width:100%}
+  .tabs button{padding-inline:.15em}
+}
+@media(max-width:720px){
+  body{font-size:13px;align-items:start}header{gap:.3em}header img{width:2.45em;height:2.45em}
+  h1{font-size:1.2em}.brand small{font-size:.7em}
+  button,select{padding:.54em .6em}
+  .paper{grid-template-columns:1fr 1fr;gap:.5em;padding:.55em}
+  .gear span{font-size:.92em}.gear{gap:.34em}.gear b{display:none}
+  .gear[aria-pressed=true] small:after{content:"  ✓"}
+  .bar{flex-wrap:wrap;gap:.32em}.bar button{min-width:2.15em;padding:.45em}
+  #pose{width:7.3em;font-size:.8em}.bar #play{min-width:4.5em}select{padding:.45em}
+  footer span:first-child{display:none}footer{justify-content:center}
+  .panel{padding:.5em}.tabs{gap:.24em;font-size:.94em}
+}
+@media(max-width:410px){.gear span{font-size:.83em}.gear img{width:2.15em;height:2.15em}
+  .paper{padding:.42em}.bar #pose{width:100%;order:3}header button{font-size:.9em}}
+[hidden]{display:none!important}
+.manual label{display:flex;align-items:center;justify-content:center;flex:1;gap:.6em}
+.manual input{width:3em;min-width:1.4em}
+.manual{min-height:3.56em}
+.tabs [data-mode=rise]{flex:1.55}
+#mirror[aria-pressed=true],#overlay[aria-pressed=true]{background:#f8dda2;color:#4a321b}
+#note{padding:.53em .25em;font-size:.82em;color:#335448;line-height:1.55;border-top:1px solid #cba575}
+@media(max-width:960px){#note{display:block;border:none;padding:0;font-size:.88em;align-self:center}}
+@media(max-width:720px){#note{display:none}header{flex-wrap:wrap}header img{width:2.28em}.brand small{font-size:.68em}h1{font-size:1.14em}header button{font-size:.9em}.tabs button{font-size:.94em}#overlay{order:3}.pair{grid-column:1/-1;flex-direction:row;gap:.66em}.pair button{padding:.59em}#pose{font-size:.82em}.manual{display:grid;grid-template-columns:1fr 1fr}.manual label{font-size:.91em}}
+@media(max-width:540px){.brand{flex-basis:70%}header button{flex:1}header{row-gap:.58em}.manual label{gap:.24em}.tabs [data-mode=rise]{flex:1.84}.manual{gap:.8em}}
+</style>
+<main>
+<header>
+<img src="@CREST" alt=""><div class="brand"><small>UPCLASS ONLINE　·　V99</small><h1>โครงขยับ Warrior</h1></div>
+<button id="compare">เทียบชุดเดิม</button><button id="overlay">ซ้อนข้อต่อ</button><button id="mirror">⇄ กลับด้าน</button>
+</header>
+<section>
+<div class="panel left">
+<div class="tabs" aria-label="เลือกท่าทาง">
+<button data-mode="rise">ท่าใหม่ · ตวัดจันทร์</button>
+<button data-mode="idle">ยืน</button><button data-mode="walk">เดิน</button>
+<button data-mode="custom">จัดท่าเอง</button></div>
+<div class="stage"><canvas width="1600" height="900" aria-label="เทียบการเคลื่อนไหวของโครงและร่างสวมชุดในจังหวะเดียวกัน"></canvas>
+<div id="load">กำลังเตรียมท่าของ Warrior…</div></div>
+<div class="bar" id="timeline">
+<button id="play">หยุด</button>
+<button id="back" title="เฟรมก่อนหน้า" aria-label="เฟรมก่อนหน้า">◀</button>
+<button id="next" title="เฟรมถัดไป" aria-label="เฟรมถัดไป">▶</button>
+<input type="range" id="seek" aria-label="เลือกจังหวะ" value="0" min="0" step="1" max="3700">
+<span id="pose"></span>
+<select id="rate" aria-label="ความเร็ว"><option value="1">1×</option><option value="0.5">0.5×</option><option value="0.25">0.25×</option></select>
+</div>
+<div class="bar manual" id="sliders" hidden>
+<label>ยกแขน<input type="range" id="lift" min="0" max="100" value="55"></label>
+<label>ย่อเข่า<input type="range" id="squat" min="0" max="100" value="28"></label>
+<label>เอนตัว<input type="range" id="turn" min="-15" max="15" value="0"></label>
+<button id="neutral">คืนท่ายืน</button>
+</div>
+</div>
+<aside class="panel">
+<div class="row"><h2>หมาป่าคราม</h2><span id="total">4 / 4</span></div>
+<div class="paper"><p>กดแต่ละชิ้นเพื่อใส่หรือคืนของเดิม</p>
+@ITEMS
+<p id="note">ลองเลือก <strong>จัดท่าเอง</strong> แล้วเลื่อนแขนกับเข่า<br>เพื่อดูชุดขยับตามข้อต่อ</p>
+<div class="pair"><button id="reset">คืนชุดเดิม</button><button id="full" class="gold">ใส่ครบชุด</button></div>
+</div>
+</aside>
+</section>
+<footer><span>Space　เล่น / หยุด　　 ←　→　เลื่อนทีละเฟรม　　 1 – 4　สลับอุปกรณ์</span><span>V99　·　ท่าใหม่ใช้ไฟล์ชุดเดิมจาก 5b6d76a</span></footer>
+</main>
+<script>
+'use strict';
+
+const urls=@URLS;
+@LIB
+@PLAYER
+</script>
+<!-- Prompt license
+@OFL
+-->
+</html>
