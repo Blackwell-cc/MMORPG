@@ -170,6 +170,20 @@ const MIGRATIONS: readonly string[] = [
     PRIMARY KEY (player_id, request_id)
   ) STRICT;
   `,
+  // รุ่น 6 (14 ธ.ค. ร้านยารอบ 2 · หัวหน้า): ซื้อทั้งตะกร้า · เพิ่มอย่างเดียว ข้อมูลเดิมอยู่ครบ
+  // buy_cart_requests: ซื้อทั้งตะกร้าสำเร็จแล้วของคำขอนี้ (ผู้เล่น + requestId ไม่ซ้ำ) ส่งซ้ำได้ผลเดิม ไม่หักเงินซ้ำ ไม่ได้ของซ้ำ
+  //   result_json = บรรทัดที่ซื้อและเงินที่จ่าย (แบบ buyback_requests)
+  `
+  CREATE TABLE buy_cart_requests (
+    player_id   TEXT NOT NULL REFERENCES players (player_id),
+    request_id  TEXT NOT NULL,
+    npc_id      TEXT NOT NULL,
+    coins_spent INTEGER NOT NULL CHECK (coins_spent >= 0),
+    result_json TEXT NOT NULL,
+    created_at  INTEGER NOT NULL,
+    PRIMARY KEY (player_id, request_id)
+  ) STRICT;
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

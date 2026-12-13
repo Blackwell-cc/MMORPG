@@ -42,10 +42,14 @@ import { reconnectPlan } from "../logic/world-rules.ts";
 import { MAX_JOIN_REDIRECTS, classifyJoinError, leaveAction } from "../logic/join.ts";
 import { LinkEmitter, type FieldStateLike, type GameLink, type LinkEvents } from "./link.ts";
 import {
+  BUY_CART_MESSAGE,
+  BUY_CART_RESULT_MESSAGE,
   BUY_MESSAGE,
   BUY_RESULT_MESSAGE,
   USE_ITEM_MESSAGE,
   USE_ITEM_RESULT_MESSAGE,
+  type BuyCartMessage,
+  type BuyCartResult,
   type BuyMessage,
   type BuyResult,
   type UseItemMessage,
@@ -297,6 +301,11 @@ export class ColyseusLink implements GameLink {
     return this.send(USE_ITEM_MESSAGE, msg);
   }
 
+  /** (ร้านยารอบ 2) */
+  sendBuyCart(msg: BuyCartMessage): boolean {
+    return this.send(BUY_CART_MESSAGE, msg);
+  }
+
   /** (ลูกทีม ง 13 ธ.ค.) ขอพุ่ง */
   sendDash(msg: DashMessage): boolean {
     return this.send(C2S.dash, msg);
@@ -422,6 +431,7 @@ export class ColyseusLink implements GameLink {
     room.onMessage(LOCK_RESULT_MESSAGE, (e: LockResult) => this.emitter.emit("lockResult", e));
     room.onMessage(BUY_RESULT_MESSAGE, (e: BuyResult) => this.emitter.emit("buyResult", e));
     room.onMessage(USE_ITEM_RESULT_MESSAGE, (e: UseItemResult) => this.emitter.emit("useItemResult", e));
+    room.onMessage(BUY_CART_RESULT_MESSAGE, (e: BuyCartResult) => this.emitter.emit("buyCartResult", e));
     room.onMessage(S2C.transfer, (e: TransferEvent) => this.beginTransfer(room, e));
 
     room.onDrop((code) => {

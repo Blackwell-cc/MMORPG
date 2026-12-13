@@ -26,9 +26,12 @@ export const ITEM_ART_FILES: Readonly<Record<string, ItemArt>> = {
  * (หัวหน้าเพิ่ม 13 ธ.ค. ร้านยา) ภาพที่อนุมัติแล้วแต่ manifest ของ Codex ยังไม่ผูกรหัสไอเทม (ไม่มีภาพ UI 48/64)
  * คัดมือไว้นอกโฟลเดอร์ของ sync-visual-v93 (เครื่องมือนั้นลบโฟลเดอร์ตัวเองทุกครั้ง) · ไบต์ตรง art/final/items-v93/png/hp-s.png (test/potion.test.ts)
  * ย้ายเข้า ITEM_ART_FILES เมื่อ Codex เพิ่ม itemTypeIds["potion.hp-s"] และภาพ UI
+ * (ร้านยารอบ 2 · 14 ธ.ค.) เพิ่ม hp-m hp-l แบบเดียวกัน (ไบต์ตรง art/final/items-v93/png/hp-m.png hp-l.png)
  */
 export const EXTRA_ITEM_ICONS: Readonly<Record<string, string>> = {
   [ITEM.hpPotionS]: `${import.meta.env?.BASE_URL ?? "/"}art/v93-extra/hp-s.png`,
+  [ITEM.hpPotionM]: `${import.meta.env?.BASE_URL ?? "/"}art/v93-extra/hp-m.png`,
+  [ITEM.hpPotionL]: `${import.meta.env?.BASE_URL ?? "/"}art/v93-extra/hp-l.png`,
 };
 
 export type ItemIconPick = { kind: "art"; url: string } | { kind: "coin" } | { kind: "fallback" };

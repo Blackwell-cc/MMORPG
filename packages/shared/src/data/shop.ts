@@ -11,6 +11,19 @@ import { ITEM } from "./items.ts";
  */
 export const SELL_PRICES: Readonly<Record<string, number>> = {
   [ITEM.slimeJelly]: 2,
+  // (ร้านยารอบ 2 · เจ้าของเลือก 14 ธ.ค.) ขายคืนครึ่งราคาปัดลง · ค่าทดลอง ยังไม่อนุมัติ
+  [ITEM.hpPotionS]: 6,
+  [ITEM.hpPotionM]: 15,
+  [ITEM.hpPotionL]: 37,
+};
+
+/**
+ * (ร้านยารอบ 2) ร้านไหนรับซื้ออะไร (รหัส NPC → ชนิด) · "all" = ทุกชนิดที่มีราคาใน SELL_PRICES
+ * เจ้าของเลือก 14 ธ.ค.: ร้านรับซื้อรับทุกอย่างที่มีราคา · แม่ค้าน้ำยารับเฉพาะยา HP 3 ขนาด
+ */
+export const SHOP_BUYS: Readonly<Record<string, "all" | readonly string[]>> = {
+  "town-buyer": "all",
+  "potion-seller": [ITEM.hpPotionS, ITEM.hpPotionM, ITEM.hpPotionL],
 };
 
 // ---------- (รอบ 10 ร้าน D2) ตะกร้า ซื้อคืน สินค้า ----------
@@ -44,15 +57,22 @@ export interface ShopStockLine {
 
 /**
  * สินค้าของแต่ละร้าน (รหัส NPC → รายการ) · ห้ามเติมจากภาพตัวอย่าง D2
- * (หัวหน้าเพิ่ม 13 ธ.ค. ร้านยา) town-buyer ขายยา HP ไปก่อน (เจ้าของรับทราบ ไม่เพิ่ม NPC)
- * **ราคา 12 เหรียญ = ค่าทดลอง ยังไม่อนุมัติ**
+ * (ร้านยารอบ 2 · เจ้าของเลือก 14 ธ.ค.) แม่ค้าน้ำยาขายยา HP 3 ขนาด · ร้านรับซื้อ (town-buyer) รับซื้ออย่างเดียว
+ * **ราคา 12 / 30 / 75 เหรียญ = ค่าทดลอง ยังไม่อนุมัติ**
  */
 export const SHOP_STOCK: Readonly<Record<string, readonly ShopStockLine[]>> = {
-  "town-buyer": [{ itemTypeId: ITEM.hpPotionS, price: 12 }],
+  "potion-seller": [
+    { itemTypeId: ITEM.hpPotionS, price: 12 },
+    { itemTypeId: ITEM.hpPotionM, price: 30 },
+    { itemTypeId: ITEM.hpPotionL, price: 75 },
+  ],
 };
 
-/** (ร้านยา) ซื้อได้ไม่เกินกี่ชิ้นต่อคำขอ · เกิน = "bad-qty" · **ค่าทดลอง ยังไม่อนุมัติ** */
-export const BUY_MAX_QTY = 10;
+/**
+ * (ร้านยา) ซื้อได้ไม่เกินกี่ชิ้นต่อคำขอ (รอบ 2: ต่อบรรทัดในตะกร้า) · เกิน = "bad-qty"
+ * **ค่าทดลอง ยังไม่อนุมัติ** เจ้าของ 14 ธ.ค. "ซื้อเท่าไหร่ก็ได้" → 9,999 กันข้อมูลผิดปกติ (ถ้าให้ทีมเลือกกลับไป 10)
+ */
+export const BUY_MAX_QTY = 9999;
 
 /** (ร้านยา) ราคาขายต่อชิ้นของร้านนี้ ไม่ขาย = undefined */
 export function buyPriceOf(npcId: string, itemTypeId: string): number | undefined {
@@ -65,7 +85,23 @@ export function shopStockOf(npcId: string): ShopStockLine[] {
   return Object.hasOwn(SHOP_STOCK, npcId) ? SHOP_STOCK[npcId]!.map((s) => ({ ...s })) : [];
 }
 
-/** ราคาขายต่อชิ้น ไม่รับซื้อ = undefined */
+/** (ร้านยารอบ 2) ร้าน npcId รับซื้อชนิดนี้ในราคาชิ้นละเท่าไร · ร้านไม่รับ/ไม่ใช่ร้าน = undefined */
+export function sellPriceAt(npcId: string, itemTypeId: string): number | undefined {
+  if (!Object.hasOwn(SHOP_BUYS, npcId)) return undefined;
+  const buys = SHOP_BUYS[npcId]!;
+  if (buys !== "all" && !buys.includes(itemTypeId)) return undefined;
+  return sellPriceOf(itemTypeId);
+}
+
+/** (ร้านยารอบ 2) ราคารับซื้อทั้งหมดของร้าน npcId (ตามลำดับใน SELL_PRICES) */
+export function sellOffersAt(npcId: string): { itemTypeId: string; price: number }[] {
+  return Object.keys(SELL_PRICES).flatMap((itemTypeId) => {
+    const price = sellPriceAt(npcId, itemTypeId);
+    return price === undefined ? [] : [{ itemTypeId, price }];
+  });
+}
+
+/** ราคาขายต่อชิ้น ไม่รับซื้อ = undefined (ไม่ดูร้าน · ร้านจริงใช้ sellPriceAt) */
 export function sellPriceOf(itemTypeId: string): number | undefined {
   return Object.hasOwn(SELL_PRICES, itemTypeId) ? SELL_PRICES[itemTypeId] : undefined;
 }

@@ -61,8 +61,10 @@ test("v69 town: labels shown = clerk + board + the open gate; scenery-only NPCs 
   const shown = shownMarkers(TOWN_V69_MARKERS as MarkerSpec[], npcsOnMap("town-01"), TOWN_01.links ?? []);
   assert.deepEqual(
     shown.map((s) => s.npcId ?? s.linkId).sort(),
-    ["guild-clerk", "meadow-gate", "quest-board", "town-buyer"],
+    ["guild-clerk", "meadow-gate", "potion-seller", "quest-board", "town-buyer"],
   );
+  // (ร้านยารอบ 2 · 14 ธ.ค.) แม่ค้าน้ำยาเป็นร้านแล้ว: ป้ายในฉากขึ้นด้วยชื่อจากเซิร์ฟเวอร์
+  assert.equal(shown.find((s) => s.npcId === "potion-seller")?.label, "แม่ค้าน้ำยา");
   const gate = (TOWN_01.links ?? []).find((l) => l.to === "meadow-01")!;
   const exit = shown.find((s) => s.kind === "exit")!;
   assert.equal(exit.x, gate.x);

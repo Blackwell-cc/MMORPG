@@ -4,11 +4,11 @@
 //
 // กันซ้ำแบบเดียวกับร้านรับซื้อ: คำขอเดิม (ผู้เล่น + requestId) ที่ยังทำอยู่ได้งานเดียวกัน
 // และฐานข้อมูลตรวจคำขอซ้ำในรายการเดียวกับการหักเงิน/หักของ (สำเร็จแล้วส่งซ้ำ = ผลเดิม แม้ปิดเปิดเซิร์ฟเวอร์)
-import type { BuyFailReason } from "@upclass/shared";
+import type { BuyCartFailReason, BuyFailReason } from "@upclass/shared";
 import { consumableOf } from "@upclass/shared/data/consumables.ts";
-import { BUY_MAX_QTY, buyPriceOf } from "@upclass/shared/data/shop.ts";
+import { BUY_MAX_QTY, buyPriceOf, shopStockOf } from "@upclass/shared/data/shop.ts";
 import type { LootOptions } from "../loot/loot-service.ts";
-import type { BuyRecord, ItemLedger, UseRecord } from "../persistence/types.ts";
+import type { BuyCartRecord, BuyRecord, ItemLedger, UseRecord } from "../persistence/types.ts";
 import { bagRulesOf, isRequestId } from "../shop/shop-service.ts";
 
 /** ห้องเมืองตรวจร้านกับระยะแล้ว · itemTypeId และ qty ยังไม่ตรวจ */
@@ -18,6 +18,20 @@ export interface BuyRequest {
   npcId: string;
   itemTypeId: unknown;
   qty: unknown;
+}
+
+/** (ร้านยารอบ 2) ซื้อทั้งตะกร้า · ห้องเมืองตรวจร้านกับระยะแล้ว · lines ยังไม่ตรวจ */
+export interface BuyCartRequest {
+  requestId: string;
+  playerId: string;
+  npcId: string;
+  lines: unknown;
+}
+
+/** ซื้อทั้งตะกร้าไม่ได้ · itemTypeId = บรรทัดที่ติด (ถ้ารู้) */
+export interface BuyCartRefusal {
+  reason: Exclude<BuyCartFailReason, "too-far" | "not-shop">;
+  itemTypeId?: string;
 }
 
 /** ห้องทุ่งตรวจมีชีวิต HP และคูลดาวน์แล้ว และคำนวณผลไว้ (ฟื้นเท่าไร HP หลังใช้ ใช้ได้อีกเมื่อไร) */
@@ -36,6 +50,9 @@ export interface ItemService {
   findUse(playerId: string, requestId: string): Promise<UseRecord | undefined>;
   /** ไม่ใช่ของใช้ = "not-usable" · ไม่มีของ = "none-left" */
   use(input: UseRequest): Promise<UseRecord | "not-usable" | "none-left">;
+  findBuyCart(playerId: string, requestId: string): Promise<BuyCartRecord | undefined>;
+  /** (ร้านยารอบ 2) ทั้งตะกร้าในรายการเดียว ได้ครบหรือไม่ได้เลย */
+  buyCart(input: BuyCartRequest): Promise<BuyCartRecord | BuyCartRefusal>;
 }
 
 export interface ItemOptions {
@@ -47,6 +64,7 @@ export function createItemService(ledger: ItemLedger, options: ItemOptions = {})
   const bagRules = bagRulesOf(options.bag);
   const buys = new Map<string, ReturnType<ItemService["buy"]>>();
   const uses = new Map<string, ReturnType<ItemService["use"]>>();
+  const carts = new Map<string, ReturnType<ItemService["buyCart"]>>();
 
   async function runBuy(input: BuyRequest): ReturnType<ItemService["buy"]> {
     const { requestId, playerId, npcId, itemTypeId, qty } = input;
@@ -54,6 +72,31 @@ export function createItemService(ledger: ItemLedger, options: ItemOptions = {})
     if (price === undefined || typeof itemTypeId !== "string") return "not-for-sale";
     if (typeof qty !== "number" || !Number.isSafeInteger(qty) || qty < 1 || qty > BUY_MAX_QTY) return "bad-qty";
     return ledger.commitBuy({ requestId, playerId, npcId, itemTypeId, qty, unitPrice: price, bagRules: bagRules(itemTypeId) });
+  }
+
+  /**
+   * ตรวจรูปตะกร้าตามลำดับ: เป็นรายการ → ไม่ว่าง → ไม่เกินจำนวนสินค้าของร้าน (ร้านไม่มีสินค้า = not-for-sale ที่บรรทัดแรก)
+   * → ทีละบรรทัด: เป็น object มีชนิด → ร้านขายชนิดนี้ → จำนวนเต็ม 1 ถึง BUY_MAX_QTY → ชนิดไม่ซ้ำบรรทัดก่อน
+   */
+  async function runCart(input: BuyCartRequest): ReturnType<ItemService["buyCart"]> {
+    const { lines: raw, npcId } = input;
+    const stock = shopStockOf(npcId);
+    if (!Array.isArray(raw)) return { reason: "bad-cart" };
+    if (raw.length === 0) return { reason: "empty-cart" };
+    if (stock.length > 0 && raw.length > stock.length) return { reason: "too-many-lines" };
+    const lines: { itemTypeId: string; qty: number; price: number }[] = [];
+    for (const item of raw as unknown[]) {
+      if (typeof item !== "object" || item === null || Array.isArray(item)) return { reason: "bad-cart" };
+      const { itemTypeId, qty } = item as Record<string, unknown>;
+      if (typeof itemTypeId !== "string" || !isRequestId(itemTypeId)) return { reason: "bad-cart" };
+      const price = buyPriceOf(npcId, itemTypeId);
+      if (price === undefined) return { reason: "not-for-sale", itemTypeId };
+      if (typeof qty !== "number" || !Number.isSafeInteger(qty) || qty < 1 || qty > BUY_MAX_QTY) return { reason: "bad-qty", itemTypeId };
+      if (lines.some((l) => l.itemTypeId === itemTypeId)) return { reason: "duplicate-item", itemTypeId };
+      lines.push({ itemTypeId, qty, price });
+    }
+    const outcome = await ledger.commitBuyCart({ requestId: input.requestId, playerId: input.playerId, npcId, lines, bagRules });
+    return outcome;
   }
 
   async function runUse(input: UseRequest): ReturnType<ItemService["use"]> {
@@ -66,6 +109,8 @@ export function createItemService(ledger: ItemLedger, options: ItemOptions = {})
     buy: (input) => once(buys, input, runBuy),
     findUse: (playerId, requestId) => ledger.findUse(playerId, requestId),
     use: (input) => once(uses, input, runUse),
+    findBuyCart: (playerId, requestId) => ledger.findBuyCart(playerId, requestId),
+    buyCart: (input) => once(carts, input, runCart),
   };
 }
 

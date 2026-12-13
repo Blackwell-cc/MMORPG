@@ -8,7 +8,7 @@ import { ITEM } from "@upclass/shared/data/items.ts";
 import { SHOP_STOCK } from "@upclass/shared/data/shop.ts";
 import type { InteractionEvent } from "@upclass/shared";
 import { EXTRA_ITEM_ICONS, pickItemIcon } from "../src/art/ui/item-art.ts";
-import { countOf, HOTKEY_POTION, useBlock } from "../src/logic/potion.ts";
+import { countOf, useBlock } from "../src/logic/potion.ts";
 import { readShop } from "../src/net/shop-protocol.ts";
 
 const POTION = ITEM.hpPotionS;
@@ -22,13 +22,17 @@ test("ปุ่มใช้ยา: บอกเหตุทันทีโดย
   assert.equal(useBlock({ ...ok, hp: 100 }), "full-hp");
   assert.equal(useBlock({ ...ok, owned: 0 }), "none-left");
   assert.equal(useBlock({ ...ok, readyAt: 10_001 }), "cooldown");
-  assert.equal(HOTKEY_POTION, POTION);
   assert.equal(countOf([{ itemTypeId: POTION, qty: 2 }, { qty: 5 }, { itemTypeId: POTION, qty: -1 }], POTION), 2);
 });
 
-test("สินค้าของ town-buyer ไปถึงแท็บซื้อของร้าน D2 ผ่าน readShop (ราคาจากเซิร์ฟเวอร์)", () => {
-  const e: InteractionEvent = { requestId: "r", targetId: "town-buyer", kind: "shop", shop: { npcId: "town-buyer", offers: [], stock: SHOP_STOCK["town-buyer"]!.map((s) => ({ ...s })), buyback: [] } };
-  assert.deepEqual(readShop(e)?.stock, [{ itemTypeId: POTION, price: 12 }]);
+test("(รอบ 2) สินค้าของแม่ค้าน้ำยา 3 ขนาดไปถึงแท็บซื้อของร้าน D2 ผ่าน readShop (ราคาจากเซิร์ฟเวอร์)", () => {
+  const e: InteractionEvent = { requestId: "r", targetId: "potion-seller", kind: "shop", shop: { npcId: "potion-seller", offers: [], stock: SHOP_STOCK["potion-seller"]!.map((s) => ({ ...s })), buyback: [] } };
+  assert.deepEqual(readShop(e)?.stock, [
+    { itemTypeId: POTION, price: 12 },
+    { itemTypeId: ITEM.hpPotionM, price: 30 },
+    { itemTypeId: ITEM.hpPotionL, price: 75 },
+  ]);
+  assert.equal(SHOP_STOCK["town-buyer"], undefined, "ร้านรับซื้อเลิกขายยา");
 });
 
 test("ไอคอนยา HP: เลือกด้วยรหัสไอเทมจริง · ไฟล์ใน public ตรงกับภาพที่อนุมัติใน art/final/items-v93 (sha256 ใน manifest) ขนาด 256×256", () => {
@@ -43,4 +47,18 @@ test("ไอคอนยา HP: เลือกด้วยรหัสไอเ
   const png = readFileSync(fileURLToPath(new URL("../public/art/v93-extra/hp-s.png", import.meta.url)));
   assert.equal(createHash("sha256").update(png).digest("hex"), item.sha256);
   assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], item.cell);
+});
+
+test("(รอบ 2) ไอคอนยากลาง/ใหญ่: ไฟล์ใน public ไบต์ตรงภาพที่อนุมัติ (sha256 ใน manifest ของ Codex) ขนาดตาม manifest", () => {
+  const manifestPath = fileURLToPath(new URL("../../../art/final/items-v93/manifest.json", import.meta.url));
+  const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as { items: { id: string; status: string; sha256: string; cell: number[] }[] };
+  for (const [type, id] of [[ITEM.hpPotionM, "hp-m"], [ITEM.hpPotionL, "hp-l"]] as const) {
+    assert.deepEqual(pickItemIcon(type, 48), { kind: "art", url: EXTRA_ITEM_ICONS[type] });
+    assert.ok(EXTRA_ITEM_ICONS[type]!.endsWith(`art/v93-extra/${id}.png`), type);
+    const item = manifest.items.find((i) => i.id === id)!;
+    assert.equal(item.status, "approved", id);
+    const png = readFileSync(fileURLToPath(new URL(`../public/art/v93-extra/${id}.png`, import.meta.url)));
+    assert.equal(createHash("sha256").update(png).digest("hex"), item.sha256, id);
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], item.cell, id);
+  }
 });

@@ -43,6 +43,8 @@ export const C2S = {
   buy: "buy",
   /** (หัวหน้าเพิ่ม 13 ธ.ค. ร้านยา) ใช้ของ (ยา HP) · ตอนนี้ใช้ได้ในทุ่งเท่านั้น · คำตอบ S2C.useItemResult · ดู UseItemMessage */
   useItem: "useItem",
+  /** (หัวหน้าเพิ่ม 14 ธ.ค. ร้านยารอบ 2) ซื้อทั้งตะกร้า (หลายชนิด) ครั้งเดียว ได้ครบหรือไม่ได้เลย · คำตอบ S2C.buyCartResult · ดู BuyCartMessage */
+  buyCart: "buyCart",
 } as const;
 
 /** ทิศที่ผู้เล่นกดเดิน ค่า -1 ถึง 1 เซิร์ฟเวอร์คุมความเร็วเอง ส่งเมื่อทิศเปลี่ยน */
@@ -179,6 +181,26 @@ export interface BuyMessage {
   qty: number;
 }
 
+// ---------- (หัวหน้าเพิ่ม 14 ธ.ค.) ร้านยารอบ 2: ซื้อทั้งตะกร้า ----------
+// ตัวเลข (ราคา เพดานต่อบรรทัด BUY_MAX_QTY) เป็นค่าทดลอง ยังไม่อนุมัติ · กติกากันซ้ำเหมือน BuyMessage และซื้อคืน
+
+/** 1 บรรทัดในตะกร้าซื้อ */
+export interface BuyCartLine {
+  itemTypeId: string;
+  /** จำนวนเต็ม 1 ถึง BUY_MAX_QTY (ต่อบรรทัด) */
+  qty: number;
+}
+
+/**
+ * ซื้อทั้งตะกร้าจากร้าน npcId · ตรวจทุกบรรทัดก่อน: ระยะ ร้าน ชนิดที่ร้านขาย (SHOP_STOCK) จำนวน ชนิดไม่ซ้ำ
+ * แล้วหักเงินรวมกับใส่ของทุกบรรทัดในรายการเดียว (เงินไม่พอหรือกระเป๋าเต็ม = ไม่มีอะไรเปลี่ยน)
+ */
+export interface BuyCartMessage {
+  requestId: string;
+  npcId: string;
+  lines: BuyCartLine[];
+}
+
 /** ใช้ของ 1 ชิ้นจากกระเป๋า (ชนิดที่อยู่ใน CONSUMABLES) · เซิร์ฟเวอร์เลือกกองเอง */
 export interface UseItemMessage {
   requestId: string;
@@ -212,6 +234,8 @@ export const S2C = {
   buyResult: "buyResult",
   /** (หัวหน้าเพิ่ม 13 ธ.ค. ร้านยา) คำตอบของ C2S.useItem · ดู UseItemResult */
   useItemResult: "useItemResult",
+  /** (หัวหน้าเพิ่ม 14 ธ.ค. ร้านยารอบ 2) คำตอบของ C2S.buyCart · ดู BuyCartResult */
+  buyCartResult: "buyCartResult",
 } as const;
 
 /** พื้นที่ของท่า ใช้วาดวงเตือนและตรวจการโดนฝั่งเซิร์ฟเวอร์ angle เป็นเรเดียน */
@@ -472,6 +496,41 @@ export interface BuyResult {
   itemTypeId: string;
   qty: number;
   /** เงินที่จ่ายในคำขอนี้ (ไม่สำเร็จ = 0) */
+  coinsSpent: number;
+  inventory: InventorySnapshot;
+}
+
+/**
+ * (หัวหน้าเพิ่ม 14 ธ.ค. ร้านยารอบ 2) เหตุที่ซื้อทั้งตะกร้าไม่สำเร็จ (ไม่มีอะไรเปลี่ยน) · failedItemTypeId บอกบรรทัดที่ติด (ถ้ารู้)
+ * too-far · not-shop · bad-cart · empty-cart · too-many-lines · bad-qty: เหมือนตะกร้าขาย · duplicate-item: ชนิดเดียวกันสองบรรทัด
+ * not-for-sale: ร้านนี้ไม่ขายชนิดนี้ · not-enough-coins: เงินไม่พอทั้งตะกร้า · bag-full: กระเป๋าไม่มีที่
+ */
+export type BuyCartFailReason =
+  | "too-far"
+  | "not-shop"
+  | "bad-cart"
+  | "empty-cart"
+  | "too-many-lines"
+  | "duplicate-item"
+  | "bad-qty"
+  | "not-for-sale"
+  | "not-enough-coins"
+  | "bag-full";
+
+/** 1 บรรทัดที่ซื้อแล้ว · price = ราคาต่อชิ้นตอนซื้อ */
+export interface BoughtLine {
+  itemTypeId: string;
+  qty: number;
+  price: number;
+}
+
+/** (หัวหน้าเพิ่ม 14 ธ.ค. ร้านยารอบ 2) ผลการซื้อทั้งตะกร้า · ไม่สำเร็จ: bought ว่าง coinsSpent 0 · inventory = กระเป๋าทั้งใบตอนตอบ */
+export interface BuyCartResult {
+  requestId: string;
+  ok: boolean;
+  reason?: BuyCartFailReason;
+  failedItemTypeId?: string;
+  bought: BoughtLine[];
   coinsSpent: number;
   inventory: InventorySnapshot;
 }

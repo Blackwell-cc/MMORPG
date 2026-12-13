@@ -42,6 +42,10 @@ export const BUY_MESSAGE = C2S.buy;
 export const BUY_RESULT_MESSAGE = S2C.buyResult;
 export const USE_ITEM_MESSAGE = C2S.useItem;
 export const USE_ITEM_RESULT_MESSAGE = S2C.useItemResult;
+// (หัวหน้าเพิ่ม 14 ธ.ค. ร้านยารอบ 2) ซื้อทั้งตะกร้า
+export type { BuyCartFailReason, BuyCartMessage, BuyCartResult } from "@upclass/shared";
+export const BUY_CART_MESSAGE = C2S.buyCart;
+export const BUY_CART_RESULT_MESSAGE = S2C.buyCartResult;
 
 /** ชนิดการโต้ตอบที่เปิดร้าน (InteractionEvent.kind) */
 export const SHOP_KIND = "shop";

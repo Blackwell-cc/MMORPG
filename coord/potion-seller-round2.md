@@ -1,6 +1,6 @@
 # ร้านยารอบ 2: แม่ค้าน้ำยา ยา 3 ขนาด ซื้อทั้งตะกร้า แถบลัดลากวาง
 
-14 ธันวาคม 2026 · เจ้าของตอบในแชตกับ Claude Code · ต่อจาก [ร้านยา HP รอบแรก](claude-hp-potion-shop.md) · สถานะ: **ตกลงแล้ว รอทำ**
+14 ธันวาคม 2026 · เจ้าของตอบในแชตกับ Claude Code · ต่อจาก [ร้านยา HP รอบแรก](claude-hp-potion-shop.md) · สถานะ: **โค้ดและเทสต์เสร็จ ลองในเกมผ่าน e2e บนเครื่องพัฒนาแล้ว** · ยังไม่ได้ให้เจ้าของลองเล่นเอง · ยังไม่ push ไม่ออนไลน์ ไม่ deploy
 
 ตัวเลขทุกตัวเป็น **ค่าทดลอง ยังไม่อนุมัติ** ต้องติดป้ายนี้ทั้งในโค้ดและเอกสาร
 
@@ -30,3 +30,41 @@
 ## วง 2 (ยังไม่ทำ)
 
 ช่างตีเหล็กและร้านอาวุธ (พร้อมระบบอุปกรณ์) · คอกม้า (พร้อมวาร์ป) · คลัง · ครูฝึก · ยา MP/SP (พร้อมระบบ MP และ Mage)
+
+## แผนและไฟล์ที่แตะ (Claude Code 14 ธ.ค. 2026 · เจ้าของตอบ "ไปได้")
+
+สาขา `claude/hp-potion-shop` (ยังไม่ push) · รวม `origin/main` `6d30b6a` แล้วที่ `ea6acc8` · เพดาน 9,999 = **ต่อบรรทัด** ในตะกร้า
+
+| ส่วน | ไฟล์ | ทำอะไร |
+|---|---|---|
+| shared | `data/items.ts` `data/consumables.ts` `data/npcs.ts` `data/shop.ts` `protocol.ts` | ยา M/L · `cooldownGroup` · NPC `potion-seller` · `SHOP_STOCK` ย้ายไปแม่ค้า · `SHOP_BUYS` ต่อร้าน + `sellPriceAt` · `C2S.buyCart` / `S2C.buyCartResult` (เพิ่มอย่างเดียว) |
+| server | `persistence/schema.ts` (รุ่น 6 ต่อท้าย) `persistence/types.ts` `persistence/sqlite-backend.ts` `items/item-service.ts` `town/TownRoom.ts` `rooms/FieldRoom.ts` `shop/shop-service.ts` (ทีม ข: ราคาตามร้าน 2 จุด) | ซื้อทั้งตะกร้าในรายการเดียว · ราคารับซื้อตามร้าน · คูลดาวน์ร่วม |
+| client | ใหม่ `logic/hotbar-items.ts` `ui/hotbar-drag.ts` · แก้ `scenes/potion-control.ts` `logic/potion.ts` `art/ui/item-art.ts` · ทีม ค (เพิ่มน้อยที่สุด) `ui/bag-v88.ts` `art/hud/art-hud.ts` `ui/shop-d2.ts` `scenes/FieldScene.ts` `logic/text-th.ts` `net/*` | ตะกร้าหลายบรรทัด · ลากยาลงช่อง 3–7 · เลิกปุ่ม 1 |
+| ภาพ | `public/art/v93-extra/hp-m.png` `hp-l.png` | คัดไบต์ตรงจาก `art/final/items-v93/png/` ตรวจ sha256 · ไม่แก้ manifest ของ Codex |
+| เทสต์ | `packages/server/test/potion/**` `packages/client/test/potion.test.ts` `hotbar-items.test.ts` `item-art.test.ts` · `tools/e2e/town.mjs` 8p/7p | ตามขอบเขตข้อ 4 |
+
+## ทำอะไรไปบ้าง (14 ธ.ค. 2026)
+
+- **shared** (เพิ่มอย่างเดียว): `ITEM.hpPotionM/L` กองละ 9,999 · `CONSUMABLES` ฟื้น 40/100/250 + `cooldownGroup: "hp"` · NPC `potion-seller` (ตำแหน่งจากป้ายฉาก v69) · `SHOP_STOCK` ย้ายไปแม่ค้า 12/30/75 · `SELL_PRICES` ยา 6/15/37 · `SHOP_BUYS` + `sellPriceAt` + `sellOffersAt` · `BUY_MAX_QTY = 9999` (ต่อบรรทัด) · `C2S.buyCart` `S2C.buyCartResult` `BuyCartMessage` `BuyCartResult` `BuyCartFailReason` `BoughtLine`
+- **server**: ฐานข้อมูลรุ่น 6 `buy_cart_requests` (ต่อท้าย) · `commitBuyCart` ในรายการเดียว กระเป๋าเต็มบรรทัดไหนก็ย้อนทั้งหมด · `ItemService.buyCart` ตรวจรูปตะกร้า (ร้านไม่มีสินค้า = `not-for-sale`) · `TownRoom` รับ `buyCart` ผ่าน `handleShopJob` เดิม ส่งราคารับซื้อตามร้าน · `FieldRoom` คูลดาวน์ตามกลุ่ม และตอบ `buyCart` ว่า `not-here` · `shop-service.ts` (ทีม ข) แก้ 2 จุดให้ราคาตามร้าน
+- **client**: `logic/hotbar-items.ts` (ใหม่ · ช่อง 3–7 รับเฉพาะยา ย้าย/สลับ/ลากออก จำใน localStorage `upclass.hotbarItems`) · `ui/hotbar-drag.ts` (ใหม่ · ลากเกิน 6 px ถึงนับเป็นลาก) · `PotionControl` ซื้อทั้งตะกร้า `useSlot` `useItem` · ไฟล์ทีม ค แก้แบบเพิ่ม: `art-hud.ts` (วาดไอคอน จำนวน เงาคูลดาวน์ จางเมื่อหมด · คำอธิบายช่อง) `bag-v88.ts` (callback ตอนกดช่อง) `shop-d2.ts` (ยืนยันได้หลายบรรทัดเมื่อ `ShopView.buyCart`) `FieldScene.ts` (เลิกปุ่ม 1 · เลข 3–7) `renderer.ts` (ช่อง optional 3 ช่อง)
+- **ภาพ**: `public/art/v93-extra/hp-m.png` `hp-l.png` ไบต์ตรงต้นฉบับ sha256 ตรง manifest (เทสต์ตรวจ) · ไม่แก้ manifest ของ Codex · ขอ Codex ผูก `potion.hp-*` ทีหลัง
+
+## ผลตรวจจริง (เครื่องพัฒนา macOS 14 ธ.ค. 2026)
+
+- `npm run typecheck` ผ่าน · `npm run build` ผ่าน
+- `npm test` 538 ข้อ: ผ่าน 535 · ไม่ผ่าน 1 · todo 2 · ข้อที่ไม่ผ่านคือ `field-collision` "ข เปิด: ลากสไลม์เกิน leash 600…" ที่รู้แล้วว่าไม่ผ่านบน `main` (รอบก่อนหน้าในวันเดียวกันข้อนี้ผ่าน 1 ครั้ง จึงน่าจะขึ้นกับจังหวะเวลา)
+- เทสต์ใหม่: `potion-cart-ledger.test.ts` 9 ข้อ · `potion-room.test.ts` เพิ่ม 7 ข้อ · `client/test/hotbar-items.test.ts` 4 ข้อ · `potion.test.ts` เพิ่ม 1 ข้อ (sha256 hp-m/hp-l)
+- เทสต์เดิมที่แก้ตามข้อตกลง: เลขรุ่นฐานข้อมูล 5 → 6 · รายการตาราง · ร้านรับซื้อไม่ขายยา · ราคารับซื้อรวมยา · ป้ายแม่ค้าน้ำยาขึ้นในเมือง
+- e2e สองหน้าต่าง (`--gl auto --rounds 1 --no-wait` · เซิร์ฟเวอร์ทดสอบ 2667 · หน้าเว็บ 5174): **4 รอบ** รอบแรก 27/28 (8s ยังตรวจว่าร้านรับซื้อมียา แก้เป็นแท็บซื้อว่างแล้ว) · 3 รอบหลัง **28/28**
+  - 8p: ไอคอน 3 ขนาด 256×256 · ตะกร้ายาเล็ก+กลาง ซื้อครั้งเดียว เงิน 128 → 86 (42) · รหัสเดิม 3 ครั้ง หักครั้งเดียว · กด 1 ไม่ส่งอะไร
+  - 7p: ลากยาเล็กไปช่อง 3 ยากลางไปช่อง 4 ด้วยเมาส์จริง (ลากไปช่อง Q ไม่รับ) · จำในเครื่อง · HP 94/100 กด 3 ฟื้น 6 · ช่อง 3 จำนวน 2 → 1 · เงาคูลดาวน์ขึ้นทั้งช่อง 3 และ 4 · ลากช่อง 4 ออกแล้วช่องว่าง
+  - **ข้อจำกัดของ e2e:** หลังฟื้น HP เต็มทุกรอบ การกด 4 ทันทีจึงถูกกันด้วย "HP เต็ม" ไม่ใช่ "คูลดาวน์" · คูลดาวน์ร่วมฝั่งเซิร์ฟเวอร์พิสูจน์ด้วย `potion-room.test.ts` ไม่ใช่ e2e
+
+## ข้อจำกัดและงานค้าง
+
+- ยาเดียวกันวางได้ช่องเดียว (วางช่องใหม่ = ย้าย) · Claude เลือกเอง เจ้าของยังไม่ได้ตัดสิน
+- ลากจากกระเป๋า V88 (เมนู) ได้ · ลากจากกระเป๋าในหน้าร้าน D2 ยังลากเข้าตะกร้าตามเดิม ไม่ลากไปแถบลัด
+- ข้อความพ่อค้าในหน้าร้าน D2 (ของทีม ค) ลงท้าย "ครับ" แม้คนขายเป็นแม่ค้า · ชื่อหน้าต่างยังเป็น "ร้านค้าหมู่บ้าน" · ข้อความต้องให้เจ้าของอนุมัติก่อนแก้
+- คูลดาวน์ยังอยู่ในหน่วยความจำของห้อง (ย้ายแมพแล้วเริ่มใหม่ เหมือนรอบ 1)
+- `package-lock.json` ที่เปลี่ยนในเครื่องไม่เกี่ยวกับงานนี้ ไม่ commit

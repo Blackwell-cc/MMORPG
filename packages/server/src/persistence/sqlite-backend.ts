@@ -23,6 +23,9 @@ import type {
   BuybackFail,
   BuybackRecord,
   BuybackWindow,
+  BuyCartCommit,
+  BuyCartFail,
+  BuyCartRecord,
   BuyCommit,
   BuyRecord,
   CartCommit,
@@ -388,6 +391,48 @@ class SqliteSaveBackend implements SaveBackend {
     }
   }
 
+  // ---------- ร้านยารอบ 2: ซื้อทั้งตะกร้า (ฐานข้อมูลรุ่น 6) ----------
+
+  async findBuyCart(playerId: string, requestId: string): Promise<BuyCartRecord | undefined> {
+    this.#assertOpen();
+    const row = this.#q.buyCartById.get(playerId, requestId);
+    return row ? (JSON.parse(str(row, "result_json")) as BuyCartRecord) : undefined;
+  }
+
+  async commitBuyCart(input: BuyCartCommit): Promise<BuyCartRecord | BuyCartFail> {
+    const { requestId, playerId, npcId, lines, bagRules } = input;
+    assertText(requestId, "requestId");
+    assertText(playerId, "playerId");
+    assertText(npcId, "npcId");
+    assertLines(lines, "itemTypeId");
+    for (const l of lines) {
+      assertInt(l.price, "price", 0);
+      if (l.itemTypeId === ITEM.coin) throw new Error("ซื้อเหรียญไม่ได้");
+    }
+    try {
+      return this.#transaction("commitBuyCart", (): BuyCartRecord | BuyCartFail => {
+        const prior = this.#q.buyCartById.get(playerId, requestId);
+        if (prior) return JSON.parse(str(prior, "result_json")) as BuyCartRecord;
+        if (!this.#q.playerById.get(playerId)) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
+        const coinsSpent = lines.reduce((sum, l) => sum + l.qty * l.price, 0);
+        if (!Number.isSafeInteger(coinsSpent) || this.#coinsOf(playerId) < coinsSpent) return { reason: "not-enough-coins" };
+        // กระเป๋าเต็มรู้ตอนใส่จริง: โยน Abort แล้วรายการย้อนกลับทั้งหมด (ไม่หักเงิน ไม่ได้ของบรรทัดก่อนหน้า)
+        for (const l of lines) {
+          if (!this.#addManyToBag(playerId, l.itemTypeId, l.qty, bagRules(l.itemTypeId))) {
+            throw new Abort<BuyCartFail>({ reason: "bag-full", itemTypeId: l.itemTypeId });
+          }
+        }
+        if (coinsSpent > 0) this.#q.spendCoins.run(coinsSpent, Date.now(), playerId);
+        const record: BuyCartRecord = { requestId, npcId, bought: lines.map(({ itemTypeId, qty, price }) => ({ itemTypeId, qty, price })), coinsSpent };
+        this.#q.insertBuyCart.run(playerId, requestId, npcId, coinsSpent, JSON.stringify(record), Date.now());
+        return record;
+      });
+    } catch (err) {
+      if (err instanceof Abort) return err.value as BuyCartFail;
+      throw err;
+    }
+  }
+
   async findUse(playerId: string, requestId: string): Promise<UseRecord | undefined> {
     this.#assertOpen();
     const row = this.#q.useById.get(playerId, requestId);
@@ -605,6 +650,8 @@ interface Statements {
   insertBuybackRequest: StatementSync;
   buyById: Query;
   insertBuy: StatementSync;
+  buyCartById: Query;
+  insertBuyCart: StatementSync;
   useById: Query;
   useTarget: Query;
   insertUse: StatementSync;
@@ -696,6 +743,10 @@ function prepareStatements(db: DatabaseSync): Statements {
     buyById: q("SELECT request_id, npc_id, item_type_id, qty, coins_spent FROM buy_requests WHERE player_id = ? AND request_id = ?"),
     insertBuy: db.prepare(
       "INSERT INTO buy_requests (player_id, request_id, npc_id, item_type_id, qty, coins_spent, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    ),
+    buyCartById: q("SELECT result_json FROM buy_cart_requests WHERE player_id = ? AND request_id = ?"),
+    insertBuyCart: db.prepare(
+      "INSERT INTO buy_cart_requests (player_id, request_id, npc_id, coins_spent, result_json, created_at) VALUES (?, ?, ?, ?, ?, ?)",
     ),
     useById: q(
       "SELECT request_id, item_type_id, healed, hp_after, ready_at FROM item_use_requests WHERE player_id = ? AND request_id = ?",

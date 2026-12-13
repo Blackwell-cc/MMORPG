@@ -1,7 +1,8 @@
 // ร้านยา: ซื้อและใช้ยา HP ที่ชั้นบริการ + SQLite จริง · เพิ่มโดยหัวหน้า 13 ธันวาคม 2026
 // ซื้อ: สำเร็จ เงินไม่พอ กระเป๋าเต็ม ไม่ขาย จำนวนผิด ส่งซ้ำ (ทีละครั้งและพร้อมกัน) · ใช้: หัก 1 ขวด ไม่มีของ ส่งซ้ำ
 // ปิดเปิดไฟล์บันทึก: เงินและยายังอยู่ คำขอเดิมยังได้ผลเดิมไม่หักซ้ำ
-// ตัวเลข (ราคา 12 ฟื้น 40 คูลดาวน์ 3000 ms เพดาน 10 กองละ 99) เป็นค่าทดลอง เทสต์อ่านจากตาราง ไม่พิมพ์ซ้ำ
+// ตัวเลข (ราคา 12 ฟื้น 40 คูลดาวน์ 3000 ms · รอบ 2: เพดาน 9,999 กองละ 9,999) เป็นค่าทดลอง เทสต์อ่านจากตาราง ไม่พิมพ์ซ้ำ
+// รอบ 2 (14 ธ.ค.): ร้านยาย้ายไปแม่ค้าน้ำยา (potion-seller) · ร้านรับซื้อเลิกขายยา
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -23,7 +24,7 @@ after(async () => {
 const POTION = ITEM.hpPotionS;
 const JELLY = ITEM.slimeJelly;
 const COIN = ITEM.coin;
-const SHOP = "town-buyer";
+const SHOP = "potion-seller";
 const PRICE = buyPriceOf(SHOP, POTION)!;
 
 let fileSeq = 0;
@@ -47,11 +48,12 @@ const buy = (s: DurableServices, playerId: string, requestId: string, qty: unkno
 const use = (s: DurableServices, playerId: string, requestId: string, itemTypeId: string = POTION) =>
   s.items.use({ requestId, playerId, itemTypeId, healed: 40, hpAfter: 90, readyAt: 5000 });
 
-test("ค่าทดลองตามที่เจ้าของรับทราบ: 12 เหรียญ ฟื้น 40 คูลดาวน์ 3000 ms ซื้อได้ 10 ต่อคำขอ กองละ 99", () => {
+test("ค่าทดลองตามที่เจ้าของรับทราบ: 12 เหรียญ ฟื้น 40 คูลดาวน์ 3000 ms (รอบ 2: ซื้อได้ 9,999 ต่อบรรทัด กองละ 9,999)", () => {
   assert.equal(PRICE, 12);
-  assert.deepEqual(CONSUMABLES[POTION], { itemTypeId: POTION, heal: 40, cooldownMs: 3000, status: "experimental" });
-  assert.equal(BUY_MAX_QTY, 10);
-  assert.equal(ITEM_TYPES[POTION]!.maxStack, 99);
+  assert.deepEqual(CONSUMABLES[POTION], { itemTypeId: POTION, heal: 40, cooldownMs: 3000, cooldownGroup: "hp", status: "experimental" });
+  assert.equal(BUY_MAX_QTY, 9999);
+  assert.equal(ITEM_TYPES[POTION]!.maxStack, 9999);
+  assert.equal(buyPriceOf("town-buyer", POTION), undefined, "ร้านรับซื้อเลิกขายยา");
 });
 
 test("ซื้อสำเร็จ: หักเงินเท่าราคา × จำนวน และได้ยาเข้ากระเป๋า ในรายการเดียว", async () => {
@@ -94,23 +96,23 @@ test("กระเป๋าเต็ม: bag-full ไม่หักเงิน
   const { s: s2 } = fresh({ loot: { maxBagStacks: 1 } });
   const other = (await s2.save.loadOrCreatePlayer("buy-merge", "M")).playerId;
   await give(s2, other, COIN, 500);
-  await give(s2, other, POTION, 80);
-  assert.equal((await buy(s2, other, "merge", 10) as { qty: number }).qty, 10, "รวมเข้ากองเดิม 80 → 90");
-  // 90 + 10 เกิน 99 ต้องเปิดกองใหม่ แต่ช่องเต็ม
+  await give(s2, other, POTION, 9980);
+  assert.equal((await buy(s2, other, "merge", 10) as { qty: number }).qty, 10, "รวมเข้ากองเดิม 9,980 → 9,990");
+  // 9,990 + 10 เกิน 9,999 ต้องเปิดกองใหม่ แต่ช่องเต็ม
   assert.equal(await buy(s2, other, "over", 10), "bag-full");
   bag = await s2.save.getInventory(other);
-  assert.equal(qtyOf(bag, POTION), 90);
+  assert.equal(qtyOf(bag, POTION), 9990);
   assert.equal(qtyOf(bag, COIN), 500 - 10 * PRICE);
 });
 
-test("กองละไม่เกิน 99: ซื้อจนเกินแล้วเปิดกองใหม่", async () => {
+test("กองละไม่เกิน 9,999: ซื้อเต็มเพดานแล้วซื้อเพิ่ม เปิดกองใหม่", async () => {
   const { s } = fresh();
   const { playerId } = await s.save.loadOrCreatePlayer("buy-stack", "S");
-  await give(s, playerId, COIN, 10_000);
-  for (let i = 0; i < 11; i++) assert.equal(typeof (await buy(s, playerId, `stack-${i}`, 10)), "object");
+  await give(s, playerId, COIN, 200_000);
+  assert.equal(typeof (await buy(s, playerId, "stack-1", BUY_MAX_QTY)), "object");
+  assert.equal(typeof (await buy(s, playerId, "stack-2", 5)), "object");
   const potions = (await s.save.getInventory(playerId)).filter((st) => st.itemTypeId === POTION);
-  assert.equal(potions.reduce((sum, st) => sum + st.qty, 0), 110);
-  assert.ok(potions.every((st) => st.qty <= 99), JSON.stringify(potions));
+  assert.deepEqual(potions.map((st) => st.qty).sort((a, b) => b - a), [9999, 5]);
 });
 
 test("ซื้อไม่ได้: ไม่ใช่สินค้า (เยลลี่ เหรียญ ชนิดแปลก) · จำนวน 0, 11, 1.5, ติดลบ, ข้อความ = bad-qty", async () => {

@@ -40,8 +40,8 @@ async function give(s: DurableServices, playerId: string, itemTypeId: string, qt
 const sell = (s: DurableServices, playerId: string, requestId: string, itemTypeId: unknown, qty: unknown) =>
   s.shop.sell({ requestId, playerId, npcId: BUYER, itemTypeId, qty });
 
-test("ราคาที่เสนอ: เยลลี่ชิ้นละ 2 · ตารางมีแค่เยลลี่ · เหรียญและชื่อแปลก ๆ ขายไม่ได้", () => {
-  assert.deepEqual(SELL_PRICES, { [JELLY]: 2 });
+test("ราคาที่เสนอ: เยลลี่ชิ้นละ 2 (รอบ 2 ยา HP 6/15/37 ค่าทดลอง) · เหรียญและชื่อแปลก ๆ ขายไม่ได้", () => {
+  assert.deepEqual(SELL_PRICES, { [JELLY]: 2, [ITEM.hpPotionS]: 6, [ITEM.hpPotionM]: 15, [ITEM.hpPotionL]: 37 });
   assert.equal(sellPriceOf(JELLY), 2);
   for (const id of [COIN, "toString", "__proto__", "constructor", "mat.unknown", ""]) assert.equal(sellPriceOf(id), undefined, id);
 });
@@ -238,7 +238,7 @@ test("ไฟล์บันทึกรุ่น 2: เหรียญทุก�
   const raw = new DatabaseSync(saves.file, { readOnly: true });
   try {
     assert.equal((raw.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, SCHEMA_VERSION);
-    assert.equal(SCHEMA_VERSION, 5); // (ร้านยา 13 ธ.ค.) รุ่น 5 = ซื้อและใช้ของ
+    assert.equal(SCHEMA_VERSION, 6); // (ร้านยารอบ 2 14 ธ.ค.) รุ่น 6 = ซื้อทั้งตะกร้า
     assert.equal((raw.prepare("SELECT COUNT(*) AS n FROM item_stacks WHERE item_type_id = ?").get(COIN) as { n: number }).n, 0);
     assert.equal((raw.prepare("PRAGMA integrity_check").get() as { integrity_check: string }).integrity_check, "ok");
   } finally {

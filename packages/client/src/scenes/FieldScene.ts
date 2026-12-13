@@ -83,7 +83,10 @@ export interface FieldSceneDeps {
   preloadRenderer?: (scene: Phaser.Scene) => void;
 }
 
-type KeyName = "W" | "A" | "S" | "D" | "Q" | "F" | "E" | "M" | "ESC" | "F8" | "F9" | "SHIFT" | "ONE";
+type KeyName = "W" | "A" | "S" | "D" | "Q" | "F" | "E" | "M" | "ESC" | "F8" | "F9" | "SHIFT" | ItemSlotKeyName;
+/** (ร้านยารอบ 2) ช่องลัด 3–7 ใช้ยาที่วางไว้ · เลิกปุ่ม 1 */
+type ItemSlotKeyName = "THREE" | "FOUR" | "FIVE" | "SIX" | "SEVEN";
+const ITEM_SLOT_KEY_NAMES: ReadonlyArray<[ItemSlotKeyName, string]> = [["THREE", "3"], ["FOUR", "4"], ["FIVE", "5"], ["SIX", "6"], ["SEVEN", "7"]];
 
 interface Remote<S> {
   sprite: S;
@@ -367,7 +370,7 @@ export class FieldScene extends Phaser.Scene {
     this.followProxy = this.add.zone(FIRST_MAP.width / 2, FIRST_MAP.height / 2, 1, 1);
     cam.startFollow(this.followProxy, false, 0.25, 0.25);
 
-    this.keys = this.input.keyboard!.addKeys("W,A,S,D,Q,F,E,M,ESC,F8,F9,SHIFT,ONE") as Record<KeyName, Phaser.Input.Keyboard.Key>;
+    this.keys = this.input.keyboard!.addKeys("W,A,S,D,Q,F,E,M,ESC,F8,F9,SHIFT,THREE,FOUR,FIVE,SIX,SEVEN") as Record<KeyName, Phaser.Input.Keyboard.Key>;
     this.input.mouse?.disableContextMenu();
     // จำการคลิกไว้จากเหตุการณ์ ไม่ใช่แค่ดูปุ่มตอนวาดเฟรม: คลิกเร็ว ๆ ที่กดและปล่อยระหว่างสองเฟรมจะได้ไม่หาย
     this.input.on(Phaser.Input.Events.POINTER_DOWN, (p: Phaser.Input.Pointer) => {
@@ -397,6 +400,7 @@ export class FieldScene extends Phaser.Scene {
       l.on("lockResult", (e) => this.shopReq.onLock(e)),
       l.on("buyResult", (e) => this.potions.onBuyResult(e)),
       l.on("useItemResult", (e) => this.potions.onUseItemResult(e)),
+      l.on("buyCartResult", (e) => this.potions.onBuyCartResult(e)),
     );
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.unsubscribe.splice(0).forEach((u) => u());
@@ -448,8 +452,9 @@ export class FieldScene extends Phaser.Scene {
       if (esc) this.board?.close();
       this.handleCombatInput(now, connected);
     }
-    // (ร้านยา) ปุ่ม 1 ใช้ยา HP (ในเมืองบอกว่าใช้ได้ในทุ่ง ไม่ส่งคำขอ)
-    if (Phaser.Input.Keyboard.JustDown(this.keys.ONE)) this.potions.useHotkey();
+    // (ร้านยารอบ 2) เลข 3–7 ใช้ยาที่วางไว้ในช่องนั้น (ในเมืองบอกว่าใช้ได้ในทุ่ง ไม่ส่งคำขอ) · ช่องว่างไม่ทำอะไร
+    for (const [name, key] of ITEM_SLOT_KEY_NAMES) if (Phaser.Input.Keyboard.JustDown(this.keys[name])) this.potions.useSlot(key);
+    this.potions.updateSlots();
     this.updateSpeaker();
     this.expirePending(now);
     this.checkArrival(connected, state);
@@ -1776,7 +1781,7 @@ export class FieldScene extends Phaser.Scene {
   private shopView() {
     const s = this.shop!;
     const pending = this.pendingSells.find(() => true) !== undefined || this.shopReq.cartPending;
-    return { npcId: s.npcId, title: s.title, npcName: s.title, offers: s.offers, stock: s.stock, buyback: s.buyback, cart: s.cart, pending, buyPending: this.potions.buyPending };
+    return { npcId: s.npcId, title: s.title, npcName: s.title, offers: s.offers, stock: s.stock, buyback: s.buyback, cart: s.cart, pending, buyPending: this.potions.buyPending, buyCart: this.link.sendBuyCart !== undefined };
   }
 
   private refreshShop(): void {
@@ -1879,7 +1884,7 @@ export class FieldScene extends Phaser.Scene {
     (globalThis as Record<string, unknown>).__upclass = {
       scene: this,
       link: this.link,
-      /** (ร้านยา) buyLog useLog requestBuy useHotkey */
+      /** (ร้านยา) buyLog useLog requestBuy requestCart useItem useSlot slots (รอบ 2) */
       potion: () => this.potions,
       hits: this.hitLog,
       pickups: this.pickupLog,

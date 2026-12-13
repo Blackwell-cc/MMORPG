@@ -850,10 +850,10 @@ export class D2Shop {
     const src = this.sources(tab);
     const t = cartTotals(this.carts[tab], src);
     if (t.lines === 0) return false;
-    // (ร้านยา) ซื้อ: ฉากรองรับ · 1 ชนิดต่อคำขอ (จำนวนถูกบีบไม่เกิน BUY_MAX_QTY ใน sources) · เงินพอ
+    // (ร้านยา) ซื้อ: ฉากรองรับ · (รอบ 2) ทั้งตะกร้าเมื่อ v.buyCart ไม่งั้น 1 ชนิดต่อคำขอ (จำนวนต่อบรรทัดถูกบีบไม่เกิน BUY_MAX_QTY ใน sources) · เงินพอ
     if (tab === "buy") {
       const after = balanceAfter(tab, this.wallet, t.total);
-      return typeof this.actions?.buy === "function" && t.lines === 1 && after !== undefined && after >= 0;
+      return typeof this.actions?.buy === "function" && (t.lines === 1 || v.buyCart === true) && after !== undefined && after >= 0;
     }
     if (tab === "buyback") {
       const after = balanceAfter(tab, this.wallet, t.total);
@@ -872,7 +872,7 @@ export class D2Shop {
       return sellSources(lines, v.offers, ITEM.coin);
     }
     if (tab === "buyback") return v.cart ? buybackSources(v.buyback ?? [], this.deps.nameOf) : [];
-    // (ร้านยา) เซิร์ฟเวอร์รับไม่เกิน BUY_MAX_QTY ต่อคำขอ: ตะกร้าซื้อใส่ได้ไม่เกินนั้น
+    // (ร้านยา) เซิร์ฟเวอร์รับไม่เกิน BUY_MAX_QTY ต่อคำขอ (รอบ 2: ต่อบรรทัด): ตะกร้าซื้อใส่ได้ไม่เกินนั้น
     return buySources(v.stock ?? [], this.deps.nameOf, (id) => Math.min(this.deps.maxStack(id), BUY_MAX_QTY));
   }
 
@@ -1182,7 +1182,7 @@ export class D2Shop {
     row(`after${short ? " short" : ""}`, TH.d2.after[tab] ?? "", after === undefined ? "—" : formatCount(after));
 
     const oneOnly = tab === "sell" && !v.cart && t.lines > 1;
-    const oneKind = tab === "buy" && t.lines > 1;
+    const oneKind = tab === "buy" && t.lines > 1 && v.buyCart !== true;
     this.el.note.textContent = short ? TH.d2.notEnough : oneOnly ? TH.d2.oneLineOnly : oneKind ? TH.potion.oneKindOnly(BUY_MAX_QTY) : (TH.d2.note[tab] ?? "");
     this.el.note.parentElement?.classList.toggle("warn", short || oneOnly || oneKind);
     const c = this.el.confirm;

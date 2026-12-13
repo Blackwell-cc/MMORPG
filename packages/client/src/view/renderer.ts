@@ -12,6 +12,7 @@ import type { MapLayout } from "@upclass/shared/data/maps.ts";
 import type { CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import type { DropClaim } from "../logic/world-rules.ts";
 import type { LinkStatus } from "../logic/text-th.ts";
+import type { ItemSlotFace } from "../logic/hotbar-items.ts";
 
 export interface Vec2 {
   x: number;
@@ -281,6 +282,8 @@ export interface ShopView {
   npcName?: string;
   /** (หัวหน้าเพิ่ม 13 ธ.ค. ร้านยา) มีคำขอซื้อรอคำตอบอยู่ */
   buyPending?: boolean;
+  /** (หัวหน้าเพิ่ม 14 ธ.ค. ร้านยารอบ 2) ซื้อทั้งตะกร้าหลายชนิดในคำขอเดียวได้ · ไม่มี = 1 ชนิดต่อคำขอ */
+  buyCart?: boolean;
 }
 
 /** (ลูกทีม ค เพิ่ม รอบ 11) ผลคำขอร้าน/ล็อกที่หน้าต่างต้องรู้ (ข้อความแจ้งเตือนฉากขึ้นเอง) */
@@ -351,6 +354,10 @@ export interface HudView {
   setLockAvailable?(available: boolean): void;
   /** (ลูกทีม ค เพิ่ม รอบ 11) ผลคำขอร้าน/ล็อก ครั้งเดียวต่อคำขอ */
   shopOutcome?(o: ShopOutcome): void;
+  /** (หัวหน้าเพิ่ม 14 ธ.ค. ร้านยารอบ 2) หน้าช่องยาบนแถบลัด 3–7 (ไอคอน จำนวน จาง คูลดาวน์) · ช่องที่ไม่อยู่ในรายการ = ว่าง */
+  setItemSlots?(faces: ItemSlotFace[]): void;
+  /** (หัวหน้าเพิ่ม 14 ธ.ค. ร้านยารอบ 2) ผู้เล่นลากของลงช่อง/ออกจากช่อง · from "bag" = จากกระเป๋า · to undefined = ปล่อยนอกช่อง */
+  onItemSlotDrop?(handler: (drop: { from: string; itemTypeId: string; to: string | undefined }) => void): void;
   /** (ลูกทีม ค เพิ่ม r8) มีหน้าต่างของ HUD เปิดอยู่ (กระเป๋า ร้าน ตั้งค่า) ฉากใช้ตัดสินว่า Esc ปิดอะไร */
   windowOpen?(): boolean;
   /** ปิดและลบของบนจอเมื่อฉากปิด */

@@ -53,6 +53,8 @@ export const V88_HIDDEN = ["weight", "up-coin", "auto-arrange", "rarity-filter",
 
 export interface V88Deps {
   notice(text: string, tone: NoticeTone): void;
+  /** (หัวหน้าเพิ่ม 14 ธ.ค. ร้านยารอบ 2) กดค้างที่ช่องที่มีของ: เริ่มลากไปแถบลัดได้ (ui/hotbar-drag.ts) */
+  onItemPointerDown?(e: PointerEvent, itemTypeId: string): void;
 }
 
 interface BagUi {
@@ -692,6 +694,11 @@ export class V88Windows {
     skin(slot, "slot-empty");
     slot.setAttribute("role", "gridcell");
     slot.addEventListener("click", () => this.pressSlot(slot));
+    // (ร้านยารอบ 2) ลากยาไปแถบลัด: ขยับเกินระยะสั้น ๆ ก่อนถึงนับเป็นลาก คลิกเฉย ๆ ยังเปิดรายละเอียด
+    slot.addEventListener("pointerdown", (e) => {
+      const item = slot.dataset.item;
+      if (item && !this.lockMode) this.deps.onItemPointerDown?.(e, item);
+    });
     // คลิกขวา = ดูรายละเอียดเหมือนคลิกซ้าย (ไม่เปิดเมนูของเบราว์เซอร์ ไม่ส่งให้เกม)
     slot.addEventListener("contextmenu", (e) => {
       e.preventDefault();

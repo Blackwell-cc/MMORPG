@@ -34,8 +34,10 @@ import {
   type SellCartResult,
   type BuyFailReason,
   type BuyResult,
+  type BuyCartFailReason,
+  type BuyCartResult,
 } from "@upclass/shared";
-import { SELL_PRICES, shopStockOf } from "@upclass/shared/data/shop.ts";
+import { sellOffersAt, shopStockOf } from "@upclass/shared/data/shop.ts";
 import { NPC_BY_ID, TALK_RANGE } from "@upclass/shared/data/npcs.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import { expToNextLevel, playerMaxHp } from "@upclass/shared/data/progression.ts";
@@ -56,7 +58,7 @@ import { questSnapshot, recordArrival, sendQuestSnapshot, worldStore } from "../
 import { currentTownRoomConfig, type TownRoomConfig } from "./config.ts";
 import { parseInteract, requestIdOf } from "./validate.ts";
 import { isRequestId, type ShopService } from "../shop/shop-service.ts";
-import type { BuybackRecord, BuyRecord, CartSaleRecord, SaleRecord } from "../persistence/types.ts";
+import type { BuybackRecord, BuyCartRecord, BuyRecord, CartSaleRecord, SaleRecord } from "../persistence/types.ts";
 import type { ItemService } from "../items/item-service.ts";
 
 /** จำคำตอบของ interact ล่าสุดต่อผู้เล่นไม่เกินเท่านี้ (requestId เดิมได้คำตอบเดิม) */
@@ -99,6 +101,8 @@ interface TownRuntime {
   buybacks: Map<string, Promise<BuybackDecision>>;
   /** (ร้านยา) ผลซื้อล่าสุดต่อ requestId · กติกาเดียวกับ sales */
   buys: Map<string, Promise<BuyDecision>>;
+  /** (ร้านยารอบ 2) ผลซื้อทั้งตะกร้าล่าสุดต่อ requestId · กติกาเดียวกับ sales */
+  buyCarts: Map<string, Promise<BuyCartDecision>>;
 }
 
 /** ผลการขายที่ตัดสินแล้ว · ตอนตอบเติมกระเป๋าปัจจุบันทุกครั้ง */
@@ -108,6 +112,7 @@ type LockDecision = Omit<LockResult, "inventory">;
 type CartDecision = Omit<SellCartResult, "inventory" | "buyback">;
 type BuybackDecision = Omit<BuybackResult, "inventory" | "buyback">;
 type BuyDecision = Omit<BuyResult, "inventory">;
+type BuyCartDecision = Omit<BuyCartResult, "inventory">;
 
 export class TownRoom extends Room<{ state: FieldState }> {
   override state = new FieldState();
@@ -137,6 +142,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
       this.handleShopJob(client, msg, "ซื้อคืน", (rt) => rt.buybacks, (rt, shop, raw, id) => this.answerBuyback(rt, shop, raw, id),
         (c, d, inventory, buyback) => c.send(S2C.buybackResult, { ...d, inventory, buyback } satisfies BuybackResult)),
     [C2S.buy]: (client: Client, msg: unknown) => this.handleBuy(client, msg),
+    [C2S.buyCart]: (client: Client, msg: unknown) => this.handleBuyCart(client, msg),
     // เมืองไม่มีการต่อสู้และไม่มีของบนพื้น ตอบปฏิเสธเพื่อให้เครื่องผู้เล่นรู้ ไม่ปล่อยเงียบ
     [C2S.attack]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "no-combat"),
     [C2S.pickup]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "no-combat"),
@@ -284,7 +290,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const at = arrival.at ?? this.spawnPoint();
     st.x = at.x;
     st.y = at.y;
-    return { sessionId, playerId: progress.playerId, state: st, move: { x: 0, y: 0 }, reconnection: null, answers: new Map(), dash: new DashMotor(), sales: new Map(), locks: new Map(), carts: new Map(), buybacks: new Map(), buys: new Map() };
+    return { sessionId, playerId: progress.playerId, state: st, move: { x: 0, y: 0 }, reconnection: null, answers: new Map(), dash: new DashMotor(), sales: new Map(), locks: new Map(), carts: new Map(), buybacks: new Map(), buys: new Map(), buyCarts: new Map() };
   }
 
   private takeOver(old: TownRuntime, sessionId: string): TownRuntime {
@@ -406,7 +412,8 @@ export class TownRoom extends Room<{ state: FieldState }> {
     if (npc.shop) {
       event.kind = "shop";
       // (รอบ 10) สินค้า (ว่างจนเจ้าของกำหนด) และรายการซื้อคืนของผู้เล่นตอนเปิดร้าน
-      event.shop = { npcId: npc.id, offers: shopOffers(), stock: shopStockOf(npc.id), buyback: await this.buybackOf(rt.playerId) };
+      // (ร้านยารอบ 2) ราคารับซื้อตามร้าน: แม่ค้าน้ำยารับเฉพาะยา
+      event.shop = { npcId: npc.id, offers: sellOffersAt(npc.id), stock: shopStockOf(npc.id), buyback: await this.buybackOf(rt.playerId) };
       return { answer: { type: S2C.interaction, payload: event }, quests: null };
     }
     let quests: QuestEvent | null = null;
@@ -573,6 +580,30 @@ export class TownRoom extends Room<{ state: FieldState }> {
     return typeof outcome === "string" ? fail(outcome) : done(outcome);
   }
 
+  /** (ร้านยารอบ 2) ซื้อทั้งตะกร้า: ไม่มีบริการ items = shop-unavailable · ที่เหลือผ่าน handleShopJob เหมือนซื้อคืน */
+  private handleBuyCart(client: Client, raw: unknown) {
+    const items = getServices().items;
+    if (!items) return this.reject(client, requestIdOf(raw), "shop-unavailable");
+    return this.handleShopJob(client, raw, "ซื้อทั้งตะกร้า", (rt) => rt.buyCarts, (rt, _shop, msg, id) => this.answerBuyCart(rt, items, msg, id),
+      (c, d, inventory) => c.send(S2C.buyCartResult, { ...d, inventory } satisfies BuyCartResult));
+  }
+
+  /** (ร้านยารอบ 2) ซื้อทั้งตะกร้า: สำเร็จแล้ว = ผลเดิมก่อนตรวจอย่างอื่น → ร้าน → ระยะ → บรรทัด เงิน กระเป๋า */
+  private async answerBuyCart(rt: TownRuntime, items: ItemService, raw: Record<string, unknown>, requestId: string): Promise<BuyCartDecision> {
+    const fail = (reason: BuyCartFailReason, itemTypeId?: string): BuyCartDecision => {
+      const d: BuyCartDecision = { requestId, ok: false, reason, bought: [], coinsSpent: 0 };
+      if (itemTypeId !== undefined) d.failedItemTypeId = itemTypeId;
+      return d;
+    };
+    const done = (r: BuyCartRecord): BuyCartDecision => ({ requestId, ok: true, bought: r.bought, coinsSpent: r.coinsSpent });
+    const stored = await items.findBuyCart(rt.playerId, requestId);
+    if (stored) return done(stored);
+    const npc = this.shopNear(rt, raw.npcId);
+    if (typeof npc === "string") return fail(npc);
+    const outcome = await items.buyCart({ requestId, playerId: rt.playerId, npcId: npc.id, lines: raw.lines });
+    return "bought" in outcome ? done(outcome) : fail(outcome.reason, outcome.itemTypeId);
+  }
+
   /** ร้านในเมืองนี้ที่ผู้เล่นยืนในระยะคุย (ตำแหน่งบนเซิร์ฟเวอร์ตอนได้รับคำขอ) */
   private shopNear(rt: TownRuntime, npcId: unknown) {
     const npc = typeof npcId === "string" ? NPC_BY_ID.get(npcId) : undefined;
@@ -669,12 +700,8 @@ function settleAnswers(rt: TownRuntime): Promise<void> {
     ...rt.carts.values(),
     ...rt.buybacks.values(),
     ...rt.buys.values(),
+    ...rt.buyCarts.values(),
   ]).then(() => {});
-}
-
-/** ราคารับซื้อทั้งหมด (ตามลำดับใน SELL_PRICES) */
-function shopOffers(): { itemTypeId: string; price: number }[] {
-  return Object.entries(SELL_PRICES).map(([itemTypeId, price]) => ({ itemTypeId, price }));
 }
 
 function rejection(requestId: string | undefined, reason: string): RejectedEvent {

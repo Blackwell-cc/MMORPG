@@ -91,7 +91,7 @@ interface PlayerRuntime {
   saves: Promise<unknown>;
   /** (ลูกทีม ก 13 ธ.ค.) Dash ดู rooms/dash.ts */
   dash: DashMotor;
-  /** (ร้านยา) ใช้ของชนิดนี้ได้อีกเมื่อ (นาฬิกาเซิร์ฟเวอร์) · จองตอนรับคำขอ คืนเมื่อไม่สำเร็จ · อยู่ในห้องนี้เท่านั้น (ย้ายแมพ = เริ่มใหม่) */
+  /** (ร้านยา) ใช้ของกลุ่มนี้ (cooldownGroup · รอบ 2: ยา HP ทุกขนาดใช้ร่วมกัน) ได้อีกเมื่อ (นาฬิกาเซิร์ฟเวอร์) · จองตอนรับคำขอ คืนเมื่อไม่สำเร็จ · อยู่ในห้องนี้เท่านั้น (ย้ายแมพ = เริ่มใหม่) */
   itemReadyAt: Map<string, number>;
   /** (ร้านยา) งานใช้ของต่อ requestId (ไม่เกิน USE_MEMORY) */
   itemUses: Map<string, Promise<UseDecision>>;
@@ -150,6 +150,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     [C2S.useItem]: (client: Client, msg: unknown) => this.handleUseItem(client, msg),
     // (ร้านยา) ทุ่งไม่มีร้าน · มีตัวรับไว้ตอบปฏิเสธ (ห้องที่ไม่มีตัวรับข้อความจะตัดการเชื่อมต่อ)
     [C2S.buy]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "not-here"),
+    [C2S.buyCart]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "not-here"),
   };
 
   // ---------- วงจรชีวิตห้อง ----------
@@ -536,13 +537,15 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const p = rt.state;
     if (p.hp <= 0) return fail("dead");
     if (p.hp >= p.maxHp) return fail("full-hp");
-    const before = rt.itemReadyAt.get(itemTypeId) ?? 0;
+    // (ร้านยารอบ 2) คูลดาวน์นับตามกลุ่ม: ใช้ยาขนาดไหนก็นับรวม
+    const group = def.cooldownGroup;
+    const before = rt.itemReadyAt.get(group) ?? 0;
     if (this.now < before) return fail("cooldown", before);
     const healed = Math.min(def.heal, p.maxHp - p.hp);
     const readyAt = this.now + def.cooldownMs;
-    rt.itemReadyAt.set(itemTypeId, readyAt);
+    rt.itemReadyAt.set(group, readyAt);
     const undo = () => {
-      if (rt.itemReadyAt.get(itemTypeId) === readyAt) rt.itemReadyAt.set(itemTypeId, before);
+      if (rt.itemReadyAt.get(group) === readyAt) rt.itemReadyAt.set(group, before);
     };
     let outcome: Awaited<ReturnType<ItemService["use"]>>;
     try {

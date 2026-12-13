@@ -8,13 +8,18 @@ export interface ConsumableDef {
   itemTypeId: string;
   /** ฟื้น HP เท่านี้ (ไม่เกิน HP สูงสุด) */
   heal: number;
-  /** ใช้ครั้งถัดไปได้หลังจากนี้ (ms นาฬิกาเซิร์ฟเวอร์) · นับรวมทุกขวดชนิดนี้ */
+  /** ใช้ครั้งถัดไปได้หลังจากนี้ (ms นาฬิกาเซิร์ฟเวอร์) · นับรวมทุกขวดในกลุ่ม cooldownGroup */
   cooldownMs: number;
+  /** (ร้านยารอบ 2) ของในกลุ่มเดียวกันใช้คูลดาวน์ร่วมกัน (ยา HP ทุกขนาด = "hp") */
+  cooldownGroup: string;
   status: "experimental";
 }
 
 export const CONSUMABLES: Readonly<Record<string, ConsumableDef>> = {
-  [ITEM.hpPotionS]: { itemTypeId: ITEM.hpPotionS, heal: 40, cooldownMs: 3000, status: "experimental" },
+  // ร้านยารอบ 2 (เจ้าของเลือก 14 ธ.ค.): ฟื้น 40 / 100 / 250 · คูลดาวน์ร่วม 3000 ms · ค่าทดลอง ยังไม่อนุมัติ
+  [ITEM.hpPotionS]: { itemTypeId: ITEM.hpPotionS, heal: 40, cooldownMs: 3000, cooldownGroup: "hp", status: "experimental" },
+  [ITEM.hpPotionM]: { itemTypeId: ITEM.hpPotionM, heal: 100, cooldownMs: 3000, cooldownGroup: "hp", status: "experimental" },
+  [ITEM.hpPotionL]: { itemTypeId: ITEM.hpPotionL, heal: 250, cooldownMs: 3000, cooldownGroup: "hp", status: "experimental" },
 };
 
 /** ใช้ได้ไหม ไม่ใช่ของใช้ = undefined */

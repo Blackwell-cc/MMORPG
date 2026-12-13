@@ -31,6 +31,8 @@ import type {
 import { SettingsWindow } from "../../ui/hud-windows.ts";
 import { V88Windows } from "../../ui/bag-v88.ts";
 import { D2Shop } from "../../ui/shop-d2.ts";
+import { HotbarDrag, itemIconImage } from "../../ui/hotbar-drag.ts";
+import { canAssign, type ItemSlotFace } from "../../logic/hotbar-items.ts";
 import { HUD_ASSETS, ensureHudStyle, hudFontsReady, hudImage, mapArt } from "./assets.ts";
 import { mapPictureBitmap, hasMapPicture } from "../ui/map-picture.ts";
 import { QUEST_UI, questArt } from "../ui/v71-art.ts";
@@ -288,6 +290,11 @@ export class ArtHud implements HudView {
   private perfKey = "";
   private tipSlot = -1;
   private layoutNow?: HudLayout;
+  /** (ร้านยารอบ 2) ยาบนช่อง 3–7 ตามปุ่ม · ลากจากกระเป๋า/ช่อง (ui/hotbar-drag.ts) */
+  private itemFaces = new Map<string, ItemSlotFace>();
+  private itemFacesKey = "";
+  private itemDropHandler: ((drop: { from: string; itemTypeId: string; to: string | undefined }) => void) | undefined;
+  private readonly itemDrag: HotbarDrag;
 
   private statusDirty = true;
   private hotbarDirty = true;
@@ -407,7 +414,17 @@ export class ArtHud implements HudView {
       maxStack: (id) => ITEM_TYPES[id]?.maxStack ?? 1,
       notice: (text, tone) => this.notice(text, tone),
     });
-    this.v88 = new V88Windows(this.host, { notice: (text, tone) => this.notice(text, tone) });
+    // (ร้านยารอบ 2) ลากยาจากกระเป๋า V88 ไปวางช่อง 3–7 · ของอื่นลากไม่ได้ (คลิกยังเปิดรายละเอียด)
+    this.itemDrag = new HotbarDrag(this.root, {
+      slotAt: (x, y) => this.itemSlotAt(x, y),
+      drop: (src, to) => this.itemDropHandler?.({ from: src.from === "bag" ? "bag" : src.key, itemTypeId: src.itemTypeId, to }),
+    });
+    this.v88 = new V88Windows(this.host, {
+      notice: (text, tone) => this.notice(text, tone),
+      onItemPointerDown: (e, itemTypeId) => {
+        if (canAssign("3", itemTypeId)) this.itemDrag.begin(e, { from: "bag", itemTypeId });
+      },
+    });
     this.settingsWindow = new SettingsWindow(
       this.host,
       () => this.percent,
@@ -468,6 +485,19 @@ export class ArtHud implements HudView {
     if (cooldownKey(face) === cooldownKey(this.cooldowns[slot])) return;
     this.cooldowns[slot] = face;
     this.hotbarDirty = true;
+  }
+
+  /** (ร้านยารอบ 2) หน้าช่องยา 3–7 · วาดใหม่เมื่อเปลี่ยน (คูลดาวน์เปลี่ยนทุกเฟรมระหว่างนับ) */
+  setItemSlots(faces: ItemSlotFace[]): void {
+    const key = faces.map((f) => `${f.key}|${f.itemTypeId}|${f.count}|${f.dim ? 1 : 0}|${cooldownKey(f.cooldown)}`).join(";");
+    if (key === this.itemFacesKey) return;
+    this.itemFacesKey = key;
+    this.itemFaces = new Map(faces.map((f) => [f.key, f]));
+    this.hotbarDirty = true;
+  }
+
+  onItemSlotDrop(handler: (drop: { from: string; itemTypeId: string; to: string | undefined }) => void): void {
+    this.itemDropHandler = handler;
   }
 
   setDash(s: { readyAtMs: number; cooldownMs: number } | null): void {
@@ -634,6 +664,7 @@ export class ArtHud implements HudView {
     this.destroyed = true;
     this.scene.events.off("shutdown", this.onSceneEnd);
     this.scene.events.off("destroy", this.onSceneEnd);
+    this.itemDrag.cancel();
     this.shopD2.destroy();
     this.v88.destroy();
     this.settingsWindow.destroy();
@@ -890,7 +921,17 @@ export class ArtHud implements HudView {
       c.globalAlpha = off ? 0.45 : 1;
       P.box(x, y, w, h, 13, P.grad(y, h, d.tint, "#201e27"), "#a68e69", 1.6);
       if (d.icon !== undefined) P.icon(d.icon, x + 35, y + 35, 52);
-      const face = off ? undefined : this.faceFor(d);
+      // (ร้านยารอบ 2) ยาที่ผู้เล่นวางไว้: ไอคอน V93 จำนวน (หมดแล้วจาง) เงาคูลดาวน์แบบเดียวกับท่า
+      const item = d.kind === "empty" ? this.itemFaces.get(d.key) : undefined;
+      if (item) {
+        const img = itemIconImage(item.itemTypeId, () => {
+          this.hotbarDirty = true;
+        });
+        c.globalAlpha = item.dim ? 0.4 : 1;
+        if (img) c.drawImage(img, x + 7, y + 7, 54, 54);
+        c.globalAlpha = 1;
+      }
+      const face = off ? undefined : item ? (item.dim ? undefined : item.cooldown) : this.faceFor(d);
       if (face?.active) {
         P.clip(x + 1, y + 1, w - 2, h - 2, 12, () => {
           c.fillStyle = "#06151f68";
@@ -902,6 +943,12 @@ export class ArtHud implements HudView {
           c.fill();
         });
         if (face.label) P.num(face.label, x + 34, y + 36, 32, WHITE, "center", 5);
+      }
+      // (ร้านยารอบ 2) จำนวนยาอยู่บนเงาคูลดาวน์ เห็นตลอด · หมดแล้วจางตามช่อง
+      if (item) {
+        c.globalAlpha = item.dim ? 0.55 : 1;
+        P.num(formatCount(item.count), x + w - 5, y + h - 11, 16, WHITE, "right", 4);
+        c.globalAlpha = 1;
       }
       const kw = Math.max(23, P.measure(d.key, 15) + 10);
       P.box(x - 2, y - 5, kw, 22, 6, CREAM, INK);
@@ -925,6 +972,14 @@ export class ArtHud implements HudView {
   private makeSlotButton(d: SlotDef, i: number): void {
     const b = this.hotbar.hit(slotBox(i), `${d.name} · ${d.hint}`);
     b.dataset.slot = d.kind;
+    if (d.kind === "empty") {
+      // (ร้านยารอบ 2) ช่อง 3–7 รับยา: ลากออกเพื่อเอาออก/ย้ายช่อง
+      b.dataset.key = d.key;
+      b.addEventListener("pointerdown", (e) => {
+        const item = this.itemFaces.get(d.key);
+        if (item) this.itemDrag.begin(e, { from: "slot", key: d.key, itemTypeId: item.itemTypeId });
+      });
+    }
     const show = () => this.showTip(i);
     const hide = () => this.hideTip(i);
     b.addEventListener("pointerenter", (e) => {
@@ -947,11 +1002,26 @@ export class ArtHud implements HudView {
     name.textContent = d.name;
     const hint = document.createElement("span");
     hint.textContent = d.hint;
+    if (d.kind === "empty") {
+      // (ร้านยารอบ 2) ช่องยา: ชื่อยาและวิธีใช้ · ช่องว่างบอกวิธีลากมาวาง
+      const item = this.itemFaces.get(d.key);
+      if (item) name.textContent = ITEM_TYPES[item.itemTypeId]?.name ?? item.itemTypeId;
+      hint.textContent = item ? TH.potion.slotItemHint(d.key) : TH.potion.slotHint;
+    }
     this.tip.replaceChildren(name, hint);
     const box = slotBox(i);
     this.tip.style.left = `${box.x + box.w / 2 - V34.hotbar.anchor.x}px`;
     this.tip.style.top = `${box.y - 12 - V34.hotbar.anchor.y}px`;
     this.tip.hidden = false;
+  }
+
+  /** (ร้านยารอบ 2) ช่อง 3–7 ใต้จุดนี้บนจอ */
+  private itemSlotAt(x: number, y: number): string | undefined {
+    for (const b of this.hotbar.el.querySelectorAll<HTMLElement>(".ahud-hit[data-key]")) {
+      const r = b.getBoundingClientRect();
+      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return b.dataset.key;
+    }
+    return undefined;
   }
 
   private hideTip(i: number): void {
@@ -1186,7 +1256,7 @@ export class ArtHud implements HudView {
       chat: () => ({ tab: this.chatTab, lines: [...this.chatLines.children].map((n) => n.textContent ?? "") }),
       locked: () => [...this.root.querySelectorAll<HTMLElement>("[data-locked]")].map((n) => ({ name: n.dataset.locked ?? "", box: rect(n) })),
       menuButtons: () => [...this.menu.el.querySelectorAll<HTMLElement>(".ahud-hit")].map((n) => ({ action: n.dataset.menu ?? "", name: n.getAttribute("aria-label") ?? "", box: rect(n) })),
-      slots: () => SLOTS.map((d, i) => ({ kind: d.kind, key: d.key, face: d.kind === "empty" ? null : (this.faceFor(d) ?? null), box: rect(this.hotbar.el.querySelectorAll(".ahud-hit")[i]) })),
+      slots: () => SLOTS.map((d, i) => ({ kind: d.kind, key: d.key, face: d.kind === "empty" ? null : (this.faceFor(d) ?? null), box: rect(this.hotbar.el.querySelectorAll(".ahud-hit")[i]), ...(d.kind === "empty" ? { item: this.itemFaces.get(d.key) ?? null } : {}) })),
       notices: () => this.notices.map((n) => n.text),
       miniFrame: () => this.readMiniFrame(),
       bag: () => this.shopD2.read(),

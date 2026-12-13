@@ -17,7 +17,7 @@ import type {
   SellCartFailReason,
   SellFailReason,
 } from "@upclass/shared";
-import { BUYBACK_MAX_LINES, BUYBACK_RULES, SELL_CART_MAX_LINES, sellPriceOf } from "@upclass/shared/data/shop.ts";
+import { BUYBACK_MAX_LINES, BUYBACK_RULES, SELL_CART_MAX_LINES, sellPriceAt } from "@upclass/shared/data/shop.ts";
 import { itemStackCap, type LootOptions } from "../loot/loot-service.ts";
 import { BAG_MAX_STACKS, MAX_REQUEST_ID_LENGTH } from "../loot/rules.ts";
 import { WALLET_STACK_ID } from "../persistence/sqlite-backend.ts";
@@ -126,7 +126,8 @@ export function createShopService(ledger: ShopLedger, options: ShopOptions = {})
       playerId: input.playerId,
       npcId: input.npcId,
       lines: parsed.lines.map(({ id, qty }) => ({ stackId: id, qty })),
-      priceOf: sellPriceOf,
+      // (ร้านยารอบ 2 · หัวหน้า) ราคาตามร้านที่ขาย: แม่ค้าน้ำยารับเฉพาะยา
+      priceOf: (itemTypeId) => sellPriceAt(input.npcId, itemTypeId),
       buyback: window(),
     });
     return "sold" in outcome ? outcome : { reason: outcome.reason, stackId: outcome.stackId };
@@ -151,7 +152,7 @@ export function createShopService(ledger: ShopLedger, options: ShopOptions = {})
 
   async function run(input: SellRequest): ReturnType<ShopService["sell"]> {
     const { requestId, playerId, npcId, itemTypeId, qty } = input;
-    const price = typeof itemTypeId === "string" ? sellPriceOf(itemTypeId) : undefined;
+    const price = typeof itemTypeId === "string" ? sellPriceAt(npcId, itemTypeId) : undefined;
     if (price === undefined || typeof itemTypeId !== "string") return "not-sellable";
     if (!Number.isSafeInteger(qty) || (qty as number) < 1) return "bad-qty";
     return ledger.commitSale({ requestId, playerId, npcId, itemTypeId, qty: qty as number, unitPrice: price, buyback: window() });

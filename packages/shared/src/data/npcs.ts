@@ -10,7 +10,7 @@
 //   (หาจากข้อมูลฉาก ไม่พิมพ์พิกัด ภาพหน้าคนพูดของฝั่งผู้เล่นหาตัวละครจากตำแหน่งนี้)
 
 import { TOWN_01_SPOTS } from "./maps.ts";
-import { TOWN_V69_ACTORS, TOWN_V69_LANDMARKS } from "./town-v69.generated.ts";
+import { TOWN_V69_ACTORS, TOWN_V69_LANDMARKS, TOWN_V69_MARKERS } from "./town-v69.generated.ts";
 import { TOWN_MAP_ID } from "./world.ts";
 
 const spot = (p: { x: number; y: number }) => ({ x: p.x, y: p.y });
@@ -31,6 +31,13 @@ function merchantNear(landmarkId: string): { x: number; y: number } {
   }
   if (!best) throw new Error("ไม่พบพ่อค้าในฉากเมือง v69");
   return best;
+}
+
+/** (ร้านยารอบ 2) จุดเท้าของคนที่มีป้ายคุยรหัส markerId ในฉากเมือง v69 · ไม่มี = error ตอนโหลด */
+function talkMarker(markerId: string): { x: number; y: number } {
+  const m = TOWN_V69_MARKERS.find((k) => k.kind === "talk" && k.id === markerId);
+  if (!m) throw new Error(`ไม่พบป้ายคุย ${markerId} ในฉากเมือง v69`);
+  return { x: m.x, y: m.y };
 }
 
 export type NpcRole = "talk" | "board" | "ambient";
@@ -74,6 +81,8 @@ export const NPCS: readonly NpcDef[] = [
   { id: "town-gate-guard-east", name: "ยามประตูเมือง", mapId: TOWN_MAP_ID, ...spot(TOWN_01_SPOTS.gateGuardEast), role: "ambient", lines: [] },
   // ชื่อชั่วคราว · ไม่มีบทพูด (บทตัวอย่างรอเจ้าของอนุมัติ) คุยแล้วเปิดหน้าร้านเลย · ระยะคุยเท่าเจ้าหน้าที่ (TALK_RANGE)
   { id: "town-buyer", name: "ร้านรับซื้อ", mapId: TOWN_MAP_ID, ...merchantNear("market"), role: "talk", lines: [], shop: true },
+  // (ร้านยารอบ 2 · เจ้าของเลือก 14 ธ.ค.) แม่ค้าน้ำยาที่มีป้ายในฉาก v69 เป็นร้านขายยา HP · ไม่มีบทพูด คุยแล้วเปิดร้านเลย
+  { id: "potion-seller", name: "แม่ค้าน้ำยา", mapId: TOWN_MAP_ID, ...talkMarker("potion-seller"), role: "talk", lines: [], shop: true },
 ];
 
 export const NPC_BY_ID: ReadonlyMap<string, NpcDef> = new Map(NPCS.map((n) => [n.id, n]));

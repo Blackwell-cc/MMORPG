@@ -1,7 +1,7 @@
 // ช่องต่อระหว่างระบบของ (loot) กับฐานข้อมูล เจ้าของไฟล์: ลูกทีม ข
 // ตัวที่ใช้ตอนนี้คือ SQLite (sqlite-backend.ts) ราววง 4 เพิ่มตัว PostgreSQL ที่ทำตาม interface เดียวกัน
 // แล้วระบบของและห้องแมพไม่ต้องแก้
-import type { BoughtBackLine, BuybackEntry, PickupResult, SaveStore, SoldLine, WorldStore } from "@upclass/shared";
+import type { BoughtBackLine, BoughtLine, BuybackEntry, PickupResult, SaveStore, SoldLine, WorldStore } from "@upclass/shared";
 
 /** กติกากระเป๋าที่ต้องตรวจในรายการเดียวกับการเพิ่มของ */
 export interface BagRules {
@@ -184,6 +184,29 @@ export interface UseRecord {
   readyAt: number;
 }
 
+/** (ร้านยารอบ 2 รุ่น 6) ซื้อทั้งตะกร้า · ราคาต่อชิ้นของแต่ละบรรทัดมาจาก SHOP_STOCK ฝั่งเซิร์ฟเวอร์เท่านั้น (ชนิดไม่ซ้ำ) */
+export interface BuyCartCommit {
+  requestId: string;
+  playerId: string;
+  npcId: string;
+  lines: { itemTypeId: string; qty: number; price: number }[];
+  bagRules: (itemTypeId: string) => BagRules;
+}
+
+/** (ร้านยารอบ 2 รุ่น 6) การซื้อทั้งตะกร้าที่สำเร็จแล้ว (บันทึกถาวร) */
+export interface BuyCartRecord {
+  requestId: string;
+  npcId: string;
+  bought: BoughtLine[];
+  coinsSpent: number;
+}
+
+/** (ร้านยารอบ 2 รุ่น 6) เหตุที่ซื้อทั้งตะกร้าไม่ได้ที่ต้องดูฐานข้อมูล · itemTypeId = บรรทัดที่ติด (กระเป๋าเต็ม) */
+export interface BuyCartFail {
+  reason: "not-enough-coins" | "bag-full";
+  itemTypeId?: string;
+}
+
 /**
  * (ร้านยา รุ่น 5) ซื้อและใช้ของ · ทุก commit ทำในรายการเดียว ไม่สำเร็จไม่เปลี่ยนอะไรและไม่บันทึก
  * คำขอที่สำเร็จแล้ว (ผู้เล่น + requestId) ส่งซ้ำได้ผลเดิม · ผู้เล่นที่ไม่มีในฐานข้อมูล = error
@@ -195,7 +218,11 @@ export interface ItemLedger {
   findUse(playerId: string, requestId: string): Promise<UseRecord | undefined>;
   /** ไม่มีของชนิดนี้ = "none-left" · ไม่งั้นหัก 1 ชิ้น (กองที่ไม่ล็อกและเล็กก่อน) และจดคำขอพร้อมกัน */
   commitUse(input: UseCommit): Promise<UseRecord | "none-left">;
+  /** (รุ่น 6) ผลซื้อทั้งตะกร้าที่สำเร็จแล้วของคำขอนี้ */
+  findBuyCart(playerId: string, requestId: string): Promise<BuyCartRecord | undefined>;
+  /** (รุ่น 6) เงินไม่พอทั้งตะกร้า / กระเป๋าไม่มีที่ = ไม่มีอะไรเปลี่ยน · ไม่งั้นหักเงินรวม ใส่ของทุกบรรทัด และจดคำขอพร้อมกัน */
+  commitBuyCart(input: BuyCartCommit): Promise<BuyCartRecord | BuyCartFail>;
 }
 
-/** การบันทึกถาวรทั้งหมดของลูกทีม ข (รวมแมพล่าสุดและภารกิจตั้งแต่ฐานข้อมูลรุ่น 2 · กระเป๋าเงินและการขายรุ่น 3 · ล็อกและซื้อคืนรุ่น 4 · ซื้อและใช้ของรุ่น 5) */
+/** การบันทึกถาวรทั้งหมดของลูกทีม ข (รวมแมพล่าสุดและภารกิจตั้งแต่ฐานข้อมูลรุ่น 2 · กระเป๋าเงินและการขายรุ่น 3 · ล็อกและซื้อคืนรุ่น 4 · ซื้อและใช้ของรุ่น 5 · ซื้อทั้งตะกร้ารุ่น 6) */
 export interface SaveBackend extends SaveStore, PickupLedger, WorldStore, ShopLedger, ItemLedger {}
