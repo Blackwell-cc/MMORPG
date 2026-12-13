@@ -10,8 +10,8 @@ try {
   const p=await browser.newPage({viewport:{width:1366,height:768},offline:true});
   const errors=[];
   p.on('pageerror',error=>errors.push(error.message));
-  await p.clock.install({time:new Date('2026-12-13T09:00:00Z')});
-  await p.clock.pauseAt(new Date('2026-12-13T09:00:01Z'));
+  await p.clock.install({time:new Date('2026-12-14T09:00:00Z')});
+  await p.clock.pauseAt(new Date('2026-12-14T09:00:01Z'));
   await p.goto(file.href);
   const tick=ms=>p.clock.runFor(ms);
   const bounds=()=>p.locator('canvas').evaluate(c=>{
@@ -25,46 +25,78 @@ try {
     }
     return {top,bottom,left,right,n};
   });
-  await tick(800);
-  if (process.env.REVIEW_OUT) await p.screenshot({path:process.env.REVIEW_OUT+'/stage.png'});
+  const alpha=(x,y)=>p.locator('canvas').evaluate((c,[x,y])=>c.getContext('2d').getImageData(x,y,1,1).data[3],[x,y]);
+  const capture=async name=>{
+    if(process.env.REVIEW_OUT) await p.screenshot({path:process.env.REVIEW_OUT+'/'+name+'.png'});
+  };
+  await tick(250);
+  await capture('stage');
+  assert.ok((await bounds()).n);
+  await tick(1460);
+  const multi=await bounds();
+  assert.ok(multi.n && multi.left<555 && multi.bottom>480);
+  await capture('sequence');
+  await tick(1360);
   assert.equal((await bounds()).n,0);
   for(const button of ['right','left']) {
     await p.mouse.click(860,470,{button});
-    const before=await bounds();
-    await tick(112);
-    const mid=await bounds();
-    await tick(168);
-    const after=await bounds();
-    assert.ok(before.n&&mid.n&&after.n);
-    assert.ok(before.top<mid.top && mid.top<after.top && after.top-before.top>115);
-    assert.ok([before,mid,after].every(a=>Math.abs((a.right+a.left)/2-860)<3 && a.bottom>470 && a.bottom<518));
-    if (process.env.REVIEW_OUT && button==='right') await p.screenshot({path:process.env.REVIEW_OUT+'/land.png'});
-    await tick(450);
+    await tick(48);
+    assert.ok(await alpha(860,470)<60);
+    assert.ok((await bounds()).n>0);
+    await tick(80);
+    if (button==='right') await capture('jump');
+    await tick(80);
+    assert.ok(await alpha(860,470)>170);
+    const impact=await bounds();
+    await tick(96);
+    const ring=await bounds();
+    assert.ok(ring.right-ring.left>impact.right-impact.left);
+    assert.ok(Math.abs((ring.right+ring.left)/2-860)<2);
+    assert.ok(Math.abs((ring.bottom+ring.top)/2-470)<2);
+    if (button==='right') await capture('land');
+    await tick(144);
     assert.equal((await bounds()).n,0);
   }
+  // A new click can interrupt autoplay. Prior manual pulses can finish.
+  await p.locator('#demo').click({force:true});
+  await tick(230);
   await p.mouse.click(340,450,{button:'right'});
-  await tick(65);
-  await p.mouse.click(715,415,{button:'right'});
-  assert.ok((await bounds()).left>615);
-  for(const style of ['leaf','azure','gold']) {
-    await p.locator('[data-style="'+style+'"]').click({force:true});
-    await tick(285);
-    assert.ok((await bounds()).n);
-  }
-  await p.locator('#slow').click({force:true});
+  await tick(240);
+  assert.ok((await bounds()).right<500);
+  await p.mouse.click(825,415,{button:'right'});
+  await tick(110);
+  const pair=await bounds();
+  assert.ok(pair.left<340 && pair.right>825);
+  await tick(110);
+  assert.ok((await bounds()).left>680);
+  await tick(540);
+  assert.equal((await bounds()).n,0);
+  await p.locator('[data-speed="0.25"]').click({force:true});
   await tick(800);
-  assert.ok((await bounds()).n);
-  await tick(600);
+  assert.ok(await alpha(825,415)>170);
+  await tick(930);
   assert.equal((await bounds()).n,0);
   await p.locator('#again').click({force:true});
-  assert.ok((await bounds()).n);
+  await tick(810);
+  assert.ok(await alpha(825,415)>170);
+  await p.locator('#demo').click({force:true});
+  assert.equal(await p.locator('[data-speed="1"]').getAttribute('aria-pressed'),'true');
+  await tick(250);
+  assert.ok((await bounds()).n>0);
   assert.deepEqual(errors,[]);
   const mobile=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,offline:true});
+  await mobile.emulateMedia({reducedMotion:'reduce'});
+  await mobile.clock.install({time:new Date('2026-12-14T10:00:00Z')});
+  await mobile.clock.pauseAt(new Date('2026-12-14T10:00:01Z'));
   await mobile.goto(file.href);
+  await mobile.clock.runFor(300);
+  assert.equal(await mobile.locator('canvas').evaluate(c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(Boolean)),false);
   await mobile.touchscreen.tap(189,476);
+  await mobile.clock.runFor(210);
+  if(process.env.REVIEW_OUT) await mobile.screenshot({path:process.env.REVIEW_OUT+'/touch.png'});
   assert.ok(await mobile.locator('canvas').evaluate(c=>c.getContext('2d').getImageData(154,435,70,72).data.some(n=>n>0)));
   assert.ok(await mobile.locator('nav').evaluate(n=>n.getBoundingClientRect().width<=innerWidth));
-  console.log('OK: offline file, left and right click, tap, vertical travel, endpoint, replacement, fade, alternative styles, half speed, replay.');
+  console.log('OK: offline file, left and right click, tap, convergence, centred ring, fading overlaps, interruption, quarter speed, replay, reduced motion.');
 } finally {
   await browser.close();
 }

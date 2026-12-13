@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { samples } from './samples.mjs';
-import { durationS, paintWalkMarker, dropHeight, touchS } from '../../art/proposals/walk-marker-v96/paint-walk-marker.mjs';
+import { durationS, paintWalkMarker, touchS } from '../../art/proposals/walk-marker-v96/paint-walk-marker.mjs';
 const { createCanvas } = createRequire(new URL('../npc-motion-v71/package.json', import.meta.url))('@napi-rs/canvas');
 const dir = new URL('../../art/proposals/walk-marker-v96/', import.meta.url);
 const src = readFileSync(new URL('paint-walk-marker.mjs',dir),'utf8');
@@ -24,17 +24,17 @@ function state() {
   const m = c.getTransform();
   return [m.a,m.b,m.c,m.d,m.e,m.f,c.lineWidth,c.lineCap,c.lineJoin,c.globalAlpha,c.strokeStyle,c.fillStyle];
 }
-function frame(t,result,calm=false,scale=1,style='gold') {
+function frame(t,result,calm=false,scale=1) {
   c.resetTransform();
   c.clearRect(0,0,size,size);
-  c.translate(160,264);
+  c.translate(160,160);
   c.scale(scale,scale);
   c.globalAlpha=0.82;
   c.lineWidth=1.75;
   c.lineJoin='bevel';
   c.lineCap='butt';
   const old=state();
-  paintWalkMarker(c,t,{x:0,y:0,result,style},calm);
+  paintWalkMarker(c,t,{x:0,y:0,result},calm);
   assert.deepEqual(state(),old,'canvas state leak on '+result);
   const raw=c.getImageData(0,0,size,size).data;
   let sum=0, width=0, height=0;
@@ -45,86 +45,82 @@ function frame(t,result,calm=false,scale=1,style='gold') {
     assert.ok(x>0 && x<size-1 && y>0 && y<size-1,'bleed beyond reserved area');
     sum+=a;
     const [left,top,right,bottom]=meta.bounds;
-    const px=(x-160)/scale, py=(y-264)/scale;
+    const px=(x-160)/scale, py=(y-160)/scale;
     assert.ok(px>=left && px<=right && py>=top && py<=bottom,'outside manifest bounds');
-    height=Math.max(height,264-y);
+    height=Math.max(height,160-y);
     width=Math.max(width,Math.abs(160-x));
   }
   return {sum, width, height, hash:createHash('sha256').update(raw).digest('hex')};
 }
-for (const style of Object.keys(meta.styles)) {
-  for (const result of outcomes) {
-    for (const z of [.805,1.2075]) {
-      for (const calm of [false,true]) {
-        for (const t of [-1,NaN,Infinity,durationS,durationS+1]) assert.equal(frame(t,result,calm,z,style).sum,0);
-        const first=frame(0,result,calm,z,style);
-        const mid=frame(.25,result,calm,z,style);
-        assert.ok(mid.sum>0);
-        assert.deepEqual(mid,frame(.25,result,calm,z,style));
-        if(calm) assert.deepEqual(first,mid);
-        else {
-          assert.notEqual(first.hash,mid.hash);
-          for(let ms=20;ms<360;ms+=20) assert.ok(frame(ms/1000,result,false,z,style).sum>0);
-        }
-        // The ring still expands at 250 ms. Compare only from fade onset.
-        const startMs=Math.round(1000*meta.timing.fadeStartS);
-        let last=frame(startMs/1000,result,calm,z,style).sum;
-        assert.ok(last>0);
-        for(let ms=startMs+10;ms<=Math.round(durationS*1000);ms+=10) {
-          const n=frame(ms/1000,result,calm,z,style).sum;
-          assert.ok(n<=last,'fade must not flicker');
-          last=n;
-        }
+for (const result of outcomes) {
+  for (const z of [.805,1.2075]) {
+    for (const calm of [false,true]) {
+      for (const t of [-1,NaN,Infinity,durationS,durationS+1]) assert.equal(frame(t,result,calm,z).sum,0);
+      const first=frame(0,result,calm,z);
+      const mid=frame(.25,result,calm,z);
+      assert.ok(mid.sum>0);
+      assert.deepEqual(mid,frame(.25,result,calm,z));
+      if(calm) assert.deepEqual(first,mid);
+      else {
+        assert.notEqual(first.hash,mid.hash);
+        for(let ms=20;ms<360;ms+=20) assert.ok(frame(ms/1000,result,false,z).sum>0);
+      }
+      // The ring still expands at 250 ms. Compare only from fade onset.
+      const startMs=Math.round(1000*meta.timing.fadeStartS);
+      let last=frame(startMs/1000,result,calm,z).sum;
+      assert.ok(last>0);
+      for(let ms=startMs+10;ms<=Math.round(durationS*1000);ms+=10) {
+        const n=frame(ms/1000,result,calm,z).sum;
+        assert.ok(n<=last,'fade must not flicker');
+        last=n;
       }
     }
   }
-  assert.equal(new Set(outcomes.map(id=>frame(.25,id,false,1,style).hash)).size,3);
 }
-assert.equal(new Set(Object.keys(meta.styles).map(id=>frame(.18,'direct',false,1,id).hash)).size,3);
-assert.equal(frame(.18,'direct',false,1,'other').sum,0);
+assert.equal(new Set(outcomes.map(id=>frame(.25,id,false,1).hash)).size,3);
 assert.equal(frame(.15,'blocked').hash,frame(.15,'no-route').hash);
 for(const key of [null,undefined,'replaced','map','arrived','npc','monster']) assert.equal(frame(.2,key).sum,0);
 const old=state();
 for (const params of [null,{}, {x:NaN,y:1,result:'direct'}, {x:12,y:Infinity,result:'adjusted'}]) paintWalkMarker(c,0,params);
 assert.deepEqual(old,state());
 assert.equal(c.getImageData(0,0,size,size).data.some(Boolean),false);
-// Inspect the actual position of the tip at each frame without altering
-// the painter. Check the approach, contact and the entire hold before fading.
-assert.equal(dropHeight,meta.dropHeight);
+// Sample the centre as the tips close and the luminous disc opens up.
 assert.equal(touchS,meta.timing.touchS);
-for (const style of Object.keys(meta.styles)) for (const result of ['direct','adjusted']) {
-  const ctx=createCanvas(200,260).getContext('2d');
-  const tip=[];
-  const proxy=new Proxy(ctx,{
-    get(target,prop) {
-      if(prop==='translate') return (x,y)=>{
-        target.translate(x,y);
-        if (depth===1) {
-          const matrix=target.getTransform();
-          tip.push({x:matrix.e,y:matrix.f});
-        }
-      };
-      if(prop==='save') return ()=>{depth++;target.save()};
-      if(prop==='restore') return ()=>{depth--;target.restore()};
-      const value=target[prop];
-      return typeof value==='function'?value.bind(target):value;
-    },
-    set(target,prop,value) { target[prop]=value;return true; },
-  });
-  let depth=0,previous=0;
-  for(let i=0;i<=39;i++) {
-    tip.length=0;
-    ctx.clearRect(0,0,200,260);
-    paintWalkMarker(proxy,i/60,{x:100,y:208,style,result});
-    assert.equal(depth,0);
-    assert.equal(tip.length,2);
-    const point=tip[1];
-    assert.equal(point.x,100);
-    assert.equal(tip[0].y,208);
-    if (!i) assert.equal(point.y,208-dropHeight);
-    if(i/60<touchS) assert.ok(point.y>previous && point.y<208);
-    else assert.equal(point.y,208);
-    previous=point.y;
+function alpha(t,x,y) {
+  frame(t,'direct');
+  return c.getImageData(x+160,y+160,1,1).data[3];
+}
+assert.ok(alpha(.04,0,0)<25,'no central flash before contact');
+assert.ok(alpha(.19,0,0)>175);
+assert.ok(alpha(.32,0,0)<alpha(.19,0,0));
+assert.ok(alpha(.32,41,0)>alpha(.205,41,0));
+assert.ok(alpha(.32,32,0)>alpha(.38,32,0));
+assert.ok(alpha(.38,42,0)>alpha(.38,32,0));
+assert.ok(frame(.21,'direct').width<frame(.29,'direct').width);
+// Track the three curves directly, independently of the glow around them.
+const ctx=createCanvas(200,200).getContext('2d');
+const tips=[];
+const proxy=new Proxy(ctx,{
+  get(target,prop) {
+    if(prop==='quadraticCurveTo') return (ax,ay,x,y)=>{
+      tips.push([x,y]);
+      target.quadraticCurveTo(ax,ay,x,y);
+    };
+    const value=target[prop];
+    return typeof value==='function'?value.bind(target):value;
+  },
+  set(target,prop,value) {target[prop]=value;return true;},
+});
+for(const t of [0,.06,.11,.145,touchS,.22,.23]) {
+  tips.length=0;
+  paintWalkMarker(proxy,t,{x:100,y:100,result:'direct'});
+  const heads=tips.filter((_,i)=>i%2===0);
+  assert.equal(heads.length,t>.221?0:3);
+  if(t<touchS) {
+    assert.equal(new Set(heads.map(([x,y])=>Math.sign(x)+','+Math.sign(y)+','+Math.round(x))).size,3);
+    assert.ok(heads.every(([x,y])=>Math.hypot(x,y)>1));
+  } else {
+    assert.ok(heads.every(([x,y])=>Math.hypot(x,y)<1e-6));
   }
 }
-console.log('OK: ground fixed, monotone descent, 15 frames to contact, no rebound, 3 styles, route results, bounds, fade and calm.');
+console.log('OK: three arcs converge, contact and expansion, inner band fades first, outcomes, bounds, fade and calm.');
