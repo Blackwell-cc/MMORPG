@@ -1,6 +1,6 @@
 // ไอคอนไอเทมใน UI (ร้าน D2 · กระเป๋า V88) · ลูกทีม ค รอบ 12
 // เลือกด้วยรหัสไอเทมจริง (pickItemIcon): ภาพ V93 · เหรียญใช้ภาพเหรียญของ HUD · รหัสที่ไม่รู้จักได้วงกลมเส้นประ "?" (รูปทรง UI ธรรมดา ไม่ใช่ภาพไอเทมใหม่)
-// ภาพสำรองของชนิดที่ไม่รู้จักเป็นรายการขอ Codex (ดูบันทึก team-c-r12)
+// (V97) ไอเทมที่มีข้อมูลจริงแต่ยังไม่มีภาพ = ป้าย unknown-48/64 ของ Codex · รหัสที่ไม่มีข้อมูลเลยยังเป็นวงกลมเส้นประ
 
 import { HUD_ASSETS, iconBackground } from "../art/hud/assets.ts";
 import { ICON } from "../art/hud/paint.ts";
@@ -30,7 +30,7 @@ export function itemIcon(itemTypeId: string | undefined, parent: HTMLElement, si
   ensureStyle();
   const pick = pickItemIcon(itemTypeId, size, prefer);
   let node: HTMLElement;
-  if (pick.kind === "art") {
+  if (pick.kind === "art" || pick.kind === "unknown") {
     node = img(pick.url, `ui-item ${className}`, parent);
     node.setAttribute("draggable", "false");
   } else if (pick.kind === "coin") {

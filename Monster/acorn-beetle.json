@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "key": "acorn-beetle",
+  "name": "ด้วงลูกโอ๊ก",
+  "english": "Acorn Beetle",
+  "asOf": "2026-12-15",
+  "concept": {
+    "file": "youngleaf-v1.png",
+    "row": 2,
+    "column": 2,
+    "version": 1
+  },
+  "approval": {
+    "design": "proposed",
+    "balance": "proposed",
+    "drops": "proposed",
+    "lore": "proposed",
+    "concept": "pending-review"
+  },
+  "runtimeSnapshot": null,
+  "design": {
+    "mapId": "meadow-01",
+    "landmarkIds": [
+      "ruins",
+      "shrine"
+    ],
+    "level": 5,
+    "element": "พืช",
+    "role": "เดินเฉียงหลบแนวพุ่ง",
+    "lore": "ใต้ซุ้มศิลาเก่ามีร่องขนานจากด้วงที่ขนลูกโอ๊กกลับรัง มันสวมเปลือกที่กลวงพอดีหัวและมักทำหมวกหล่นเมื่อหยุดกะทันหัน",
+    "visual": {
+      "identity": "ด้วงป้อมหกขา กระดองน้ำตาลทอง หมวกขั้วลูกโอ๊ก เขาสั้นมน ตาดำเป็นประกาย ใบส้มติดหลัง",
+      "heightVsWarrior": 0.55,
+      "excludeEars": false
+    },
+    "combat": {
+      "maxHp": 180,
+      "exp": 23,
+      "basicDamage": 10,
+      "aggroRadius": 0,
+      "speed": "ปกติ พุ่งเร็ว",
+      "respawnMs": null,
+      "action": "พุ่งตรงสั้น ไม่เลี้ยวตาม",
+      "avoid": "เดินออกด้านข้างได้โดยไม่ต้องพุ่ง"
+    },
+    "animations": {
+      "idle": "ดันลูกโอ๊ก",
+      "move": "วิ่งก้าวสั้น",
+      "windup": "ขูดพื้น ก้มหัวแล้วล็อกทิศ",
+      "attack": "พุ่งตรงสั้น ไม่เลี้ยวตาม",
+      "recover": "ไถลแล้วหยุดตั้งหลัก",
+      "hurt": "ขาหด เขาสะบัด",
+      "death": "หมวกกลิ้งหลุดพร้อมฝุ่นใบไม้"
+    },
+    "drops": [
+      {
+        "name": "เปลือกลูกโอ๊ก",
+        "itemTypeId": null,
+        "chance": null,
+        "min": null,
+        "max": null,
+        "sellPrice": null
+      }
+    ],
+    "note": "ต้องทดลองความเร็วและเวลาเตือนให้เดินหลบทัน"
+  },
+  "history": [
+    {
+      "date": "2026-12-15",
+      "event": "เสนอแนวคิดและค่าทดลองครั้งแรก",
+      "suggestedDrop": "เปลือกลูกโอ๊ก"
+    },
+    {
+      "date": "2026-12-15",
+      "event": "เสนอภาพทุ่งใบอ่อน V1 รอเจ้าของเลือก",
+      "file": "youngleaf-v1.png"
+    }
+  ]
+}
