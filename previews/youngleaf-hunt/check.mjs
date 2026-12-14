@@ -1,4 +1,8 @@
 import {createRequire} from 'node:module';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+const art=JSON.parse(readFileSync(new URL('../../art/final/youngleaf-icons-v1/manifest.json',import.meta.url)));
+const expected=new Map(art.items.map(row=>[row.label,row.sha256])),seen=new Set();
 import {fileURLToPath} from 'node:url';
 import {strict as assert} from 'node:assert';
 const require=createRequire(new URL('../npc-motion-v71/package.json',import.meta.url));
@@ -14,7 +18,7 @@ try{
     ws.on('close',()=>console.log('WS closed'));
   });
   const snap=async name=>p.screenshot({path:fileURLToPath(new URL('dist/'+name+'.jpg',import.meta.url)),quality:92});
-  await p.goto('http://127.0.0.1:'+(process.env.HUNT_PORT||5244)+'/');
+  await p.goto('http://127.0.0.1:'+(process.env.HUNT_PORT||5246)+'/');
   await p.waitForFunction(()=>window.__walkReview?.ready,null,{timeout:10000}).catch(()=>{});
   await p.waitForTimeout(850);
   await snap('field');
@@ -53,7 +57,16 @@ try{
       await Promise.all(list.map(img=>img.decode()));return list.every(img=>img.naturalWidth>0);
     }),true);
     assert.doesNotMatch(await ledger.locator('tbody').innerText(),/ยาฟื้น/);
+    const icons=await ledger.locator('tbody tr').evaluateAll(rows=>rows.map(r=>[r.cells[0].innerText.trim(),r.querySelector('img').src]));
+    for(const [label,src] of icons){
+      if(!expected.has(label))continue;
+      const bytes=await (await p.request.get(src)).body();
+      assert.equal(createHash('sha256').update(bytes).digest('hex'),expected.get(label),label);
+      seen.add(label);
+    }
   }
+  assert.equal(seen.size,20);
+  console.log('20 icons matched approved PNGs by label and SHA-256');
   await ledger.getByRole('button',{name:'ปรุงยา',exact:true}).click();
   assert.equal(await ledger.locator('.mix tbody tr').count(),3);
   await snap('recipes');

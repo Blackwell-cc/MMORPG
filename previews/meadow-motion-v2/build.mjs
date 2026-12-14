@@ -4,7 +4,7 @@ const read=path=>readFile(url(path),'utf8');
 const inline=async (path,type)=>'data:image/'+type+';base64,'+(await readFile(url(path))).toString('base64');
 const keys=['leaf-slime','puffcap','sprout-bun','pebble-crab','acorn-beetle','rookie-goblin'];
 const monsters=await Promise.all(keys.map(async key=>{
-  const {name,design,approval}=JSON.parse(await read('../../Monster/'+key+'.json'));
+  const {name,design,approval}=JSON.parse(await read('../../data/Monster/'+key+'.json'));
   if(approval.scale!=='confirmed'||design.visual.scaleVersion!==2)throw Error(key+' scale');
   return {key,name,ratio:design.visual.heightVsWarrior,states:design.animations};
 }));

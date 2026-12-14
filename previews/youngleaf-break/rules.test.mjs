@@ -4,7 +4,7 @@ import {records,validate,trial,Guard,Fight,moves,start} from './rules.mjs';
 import {readdirSync,readFileSync} from 'node:fs';
 
 test('every monster file, including future entries, has a full combat profile',()=>{
-  const dir=new URL('../../Monster/',import.meta.url);
+  const dir=new URL('../../data/Monster/',import.meta.url);
   for(const name of readdirSync(dir).filter(f=>f.endsWith('.json'))){
     const entry=JSON.parse(readFileSync(new URL(name,dir)));
     assert.equal(entry.key+'.json',name);

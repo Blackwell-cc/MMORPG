@@ -3,7 +3,7 @@ import {WebSocketServer} from 'ws';
 import {servePreview} from '../warrior-play-v99f/serve.mjs';
 import {Meadow} from './room.mjs';
 
-const port=Number(process.env.HUNT_PORT||5244);
+const port=Number(process.env.HUNT_PORT||5246);
 function attach(server,url){
   const sockets=new WebSocketServer({server,path:'/field',maxPayload:4096,
     verifyClient:({origin,req})=>origin===url&&req.headers.host===new URL(url).host});
