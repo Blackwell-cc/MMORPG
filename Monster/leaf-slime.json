@@ -15,7 +15,8 @@
     "balance": "runtime-trial",
     "drops": "runtime-trial",
     "lore": "proposed",
-    "concept": "pending-review"
+    "concept": "pending-review",
+    "scale": "confirmed"
   },
   "runtimeSnapshot": {
     "commit": "27c8f170e6bb57835851a37db61484afcbc10137",
@@ -129,8 +130,10 @@
     "lore": "กิลด์พบรอยเยลลี่ที่ลานใบอ่อนหลังฝนแรก ทุกเช้ามันจะหันยอดอ่อนไปทางแดด เด็กฝึกจึงตามรอยหยดใสไปพบแหล่งล่าแรกได้เสมอ",
     "visual": {
       "identity": "เยลลี่ฟ้าอมเขียว ใบอ่อนสองแฉก ตาขมวดจริงจัง ฐานแผ่เป็นคลื่น",
-      "heightVsWarrior": 0.5,
-      "excludeEars": false
+      "heightVsWarrior": 0.44,
+      "excludeEars": false,
+      "scaleVersion": 2,
+      "scaleNote": "คง SLIME_ART_SCALE 0.8 ของเกม อัตรา 0.44 เป็นขนาดที่มองเห็นโดยประมาณ ห้ามคูณซ้ำ"
     },
     "combat": {
       "maxHp": 120,
@@ -190,6 +193,17 @@
       "date": "2026-12-15",
       "event": "เสนอภาพทุ่งใบอ่อน V1 รอเจ้าของเลือก",
       "file": "youngleaf-v1.png"
+    },
+    {
+      "date": "2026-12-15",
+      "event": "เจ้าของเลือกขนาด V2",
+      "approvedBy": "แชมป์",
+      "field": "design.visual.heightVsWarrior",
+      "before": 0.5,
+      "after": 0.44,
+      "reference": "../previews/monster-scale-v2/line.png",
+      "commit": "13debaa",
+      "note": "คงภาพจริงเดิม ปรับตัวเลขประมาณให้ตรงภาพ"
     }
   ]
 }
