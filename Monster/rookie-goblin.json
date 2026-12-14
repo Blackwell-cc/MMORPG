@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "key": "rookie-goblin",
+  "name": "กอบลินฝึกหัด",
+  "english": "Rookie Goblin",
+  "asOf": "2026-12-15",
+  "concept": {
+    "file": "youngleaf-v1.png",
+    "row": 2,
+    "column": 3,
+    "version": 1
+  },
+  "approval": {
+    "design": "proposed",
+    "balance": "proposed",
+    "drops": "proposed",
+    "lore": "proposed",
+    "concept": "pending-review"
+  },
+  "runtimeSnapshot": null,
+  "design": {
+    "mapId": "meadow-01",
+    "landmarkIds": [
+      "camp",
+      "cave"
+    ],
+    "level": 6,
+    "element": "ธรรมดา",
+    "role": "สังเกตช่วงพักแล้วโจมตีสวน",
+    "lore": "กอบลินน้อยเก็บเศษผ้าจากค่ายชายป่ามาเย็บผ้าพันคอ ตั้งตัวเป็นยามทางเข้าถ้ำผาหมอกทั้งที่ยังไม่กล้าเข้าไปเอง",
+    "visual": {
+      "identity": "ผิวเขียวมะกอก หูแหลม ผมตั้งสีน้ำตาล ตาอำพัน เขี้ยวเดียว ผ้าพันคอแดงหม่น เสื้อปะ กระเป๋าหนัง กระบองไม้สั้นทรงมน",
+      "heightVsWarrior": 0.75,
+      "excludeEars": false
+    },
+    "combat": {
+      "maxHp": 230,
+      "exp": 28,
+      "basicDamage": 11,
+      "aggroRadius": 0,
+      "speed": "ปานกลาง",
+      "respawnMs": null,
+      "action": "ฟาดสั้นครั้งเดียว",
+      "avoid": "ถอยแล้วกลับเข้าช่วงพัก"
+    },
+    "animations": {
+      "idle": "ยืดอกแล้วแอบเช็กกระเป๋า",
+      "move": "วิ่งเข้าประชิด",
+      "windup": "ยกกระบองเกินหัว",
+      "attack": "ฟาดสั้นครั้งเดียว",
+      "recover": "เซแล้วรีบจัดผ้าพันคอ",
+      "hurt": "สะดุ้งหูตก",
+      "death": "นั่งแปะแล้วหายไปในกลุ่มฝุ่น"
+    },
+    "drops": [
+      {
+        "name": "เศษผ้าเก่า",
+        "itemTypeId": null,
+        "chance": null,
+        "min": null,
+        "max": null,
+        "sellPrice": null
+      }
+    ],
+    "note": "ไม่เรียกพวก ไม่กีดขวางทางเข้าถ้ำ"
+  },
+  "history": [
+    {
+      "date": "2026-12-15",
+      "event": "เสนอแนวคิดและค่าทดลองครั้งแรก",
+      "suggestedDrop": "เศษผ้าเก่า"
+    },
+    {
+      "date": "2026-12-15",
+      "event": "เสนอภาพทุ่งใบอ่อน V1 รอเจ้าของเลือก",
+      "file": "youngleaf-v1.png"
+    }
+  ]
+}

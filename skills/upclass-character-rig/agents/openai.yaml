@@ -1,0 +1,4 @@
+interface:
+  display_name: "UPCLASS Character Rig"
+  short_description: "สร้างท่าตัวละครและชุดเปลี่ยนชิ้นได้ตามแบบ V99g"
+  default_prompt: "ใช้ $upclass-character-rig ออกแบบโครงและท่าของคลาสใหม่ใน UPCLASS Online ตามวิธี V99g ให้เปลี่ยนชุดระหว่างเคลื่อนไหวได้"
