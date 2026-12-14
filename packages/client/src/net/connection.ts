@@ -19,6 +19,11 @@
 //   ครั้งที่เกินนั้นหยุดเชื่อมต่อ (สถานะ stopped) ไม่วนลองใหม่
 // - เปิดเกมใหม่ (แท็บใหม่ ไม่มีห้องที่จำไว้) จึงเข้าทุ่งก่อนแล้วถูกพาไปแมพล่าสุดเอง
 // ถูกปิดด้วย CLOSE_CODE_MOVED (4311): ตัวละครเข้าห้องใหม่จากหน้าอื่นแล้ว หน้านี้ไม่ต่อใหม่อัตโนมัติ (สถานะ moved)
+//
+// เข้าห้องค้างครึ่งทาง (ลูกทีม ก 14 ธ.ค. รอบ 19 · ../logic/join-timeout.ts): SDK ไม่มีเวลาหมดของการเข้าห้อง
+// - ทุกครั้งที่เข้าห้อง (reconnect ด้วยรหัส และ joinOrCreate) รอไม่เกิน JOIN_TIMEOUT_MS แล้วลองใหม่ ("กำลังลองเชื่อมต่อใหม่…")
+// - หมดเวลาติดกัน JOIN_TIMEOUTS_BEFORE_GIVING_UP ครั้ง: หยุด (สถานะ stopped ส่ง canRetry) ฉากขึ้นปุ่ม "ลองอีกครั้ง" → retryNow()
+// - ครั้งที่หมดเวลาไปแล้วแต่ได้ห้องทีหลัง: ออกจากห้องนั้นทันที ไม่ใช้ (กันเข้าซ้อน) · การตาม 4310 ทำงานเหมือนเดิม
 import { Client, CloseCode, type Room } from "@colyseus/sdk";
 import {
   GAME_PORT,
@@ -42,6 +47,7 @@ import { TUNING } from "../config/tuning.ts";
 import { TH, type LinkStatus } from "../logic/text-th.ts";
 import { reconnectPlan } from "../logic/world-rules.ts";
 import { MAX_JOIN_REDIRECTS, classifyJoinError, leaveAction } from "../logic/join.ts";
+import { JOIN_RETRY_DELAY_MS, JOIN_TIMEOUT_MS, JOIN_TIMEOUTS_BEFORE_GIVING_UP, afterJoinTimeout, isJoinTimeout, withJoinTimeout } from "../logic/join-timeout.ts";
 import { LinkEmitter, type FieldStateLike, type GameLink, type LinkEvents } from "./link.ts";
 import {
   BUY_CART_MESSAGE,
@@ -209,11 +215,14 @@ class RoomMemory {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/** ส่วนของ Client ที่ใช้เข้าห้อง (เทสต์ส่งตัวปลอมแทนได้) */
+export type JoinClient = Pick<Client, "joinOrCreate" | "reconnect">;
+
 export class ColyseusLink implements GameLink {
   readonly isFake = false;
   private _status: LinkStatus = "connecting";
   private room: Room | undefined;
-  private readonly client: Client;
+  private readonly client: JoinClient;
   private readonly emitter = new LinkEmitter();
   private readonly tokens: TokenStore;
   private readonly joinOptions: JoinOptions;
@@ -236,9 +245,27 @@ export class ColyseusLink implements GameLink {
   readonly redirectLog: Array<JoinRedirect & { from: string; followed: boolean }> = [];
   /** ถูกปิดด้วย CLOSE_CODE_MOVED แล้ว ไม่ต่อใหม่อีก */
   private moved = false;
+  /** (รอบ 19) เข้าห้องหมดเวลาติดกันกี่ครั้ง (เข้าได้หรือล้มแบบอื่นแล้วเริ่มนับใหม่) */
+  private timeouts = 0;
+  private readonly joinTimeoutMs: number;
+  private readonly retryDelayMs: number;
+  /** ทดสอบ: ห้องที่ได้หลังหมดเวลาแล้วออกทิ้ง (กันเข้าซ้อน) */
+  lateJoinsLeft = 0;
 
-  constructor(opts: { playerKey: string; name: string; slot: string; endpoint?: string; roomName?: string }) {
-    this.client = new Client(opts.endpoint ?? defaultEndpoint());
+  constructor(opts: {
+    playerKey: string;
+    name: string;
+    slot: string;
+    endpoint?: string;
+    roomName?: string;
+    /** เทสต์: ตัวเข้าห้องปลอม และเวลาที่สั้นลง */
+    client?: JoinClient;
+    joinTimeoutMs?: number;
+    retryDelayMs?: number;
+  }) {
+    this.client = opts.client ?? new Client(opts.endpoint ?? defaultEndpoint());
+    this.joinTimeoutMs = opts.joinTimeoutMs ?? JOIN_TIMEOUT_MS;
+    this.retryDelayMs = opts.retryDelayMs ?? JOIN_RETRY_DELAY_MS;
     this.tokens = new TokenStore(opts.slot ? `${TOKEN_STORAGE}.${opts.slot}` : TOKEN_STORAGE);
     this.rooms = new RoomMemory(opts.slot ? `${ROOM_STORAGE}.${opts.slot}` : ROOM_STORAGE);
     this.joinOptions = { playerKey: opts.playerKey, name: opts.name };
@@ -262,6 +289,19 @@ export class ColyseusLink implements GameLink {
 
   start(): void {
     void this.connectLoop(true);
+  }
+
+  /**
+   * (รอบ 19) ปุ่ม "ลองอีกครั้ง" หลังหยุดลองเองเพราะเข้าห้องหมดเวลาติดกัน
+   * false = ไม่ได้เริ่ม: กำลังเชื่อมต่ออยู่ (กดซ้ำไม่เข้าซ้อน) มีห้องอยู่แล้ว หรือตัวละครย้ายไปหน้าอื่น
+   */
+  retryNow(): boolean {
+    if (this.connecting || this.room || this.moved) return false;
+    this.timeouts = 0;
+    this.redirects = 0;
+    this.setStatus("connecting");
+    void this.connectLoop(true);
+    return true;
   }
 
   on<K extends keyof LinkEvents>(event: K, cb: LinkEvents[K]): () => void {
@@ -373,15 +413,17 @@ export class ColyseusLink implements GameLink {
     return true;
   }
 
-  private setStatus(status: LinkStatus, detail?: string): void {
+  private setStatus(status: LinkStatus, detail?: string, canRetry?: boolean): void {
     this._status = status;
-    this.emitter.emit("status", status, detail);
+    this.emitter.emit("status", status, detail, canRetry);
   }
 
   private async connectLoop(tryToken: boolean): Promise<void> {
     if (this.connecting) return;
     this.connecting = true;
     let attempt = 0;
+    /** รอบนี้เคยหมดเวลาแล้ว: already-playing ต่อจากนั้นน่าจะเป็นครั้งที่ค้างของเราเอง (ยังไม่ได้ออก) */
+    let timedOut = false;
     try {
       for (;;) {
         try {
@@ -391,6 +433,22 @@ export class ColyseusLink implements GameLink {
         } catch (err) {
           attempt++;
           if (this.moved) return;
+          if (isJoinTimeout(err)) {
+            timedOut = true;
+            this.timeouts++;
+            console.warn(`[link] ${err.message} (${this.timeouts}/${JOIN_TIMEOUTS_BEFORE_GIVING_UP})`);
+            const step = afterJoinTimeout(this.timeouts, JOIN_TIMEOUTS_BEFORE_GIVING_UP, this.retryDelayMs);
+            if (step.kind === "give-up") {
+              console.warn("[link] join keeps timing out, stopped (retry button)");
+              this.setStatus("stopped", TH.status.joinFailedHint, true);
+              return;
+            }
+            if (this.transfer) this.setStatus("transferring", TH.status.transferring);
+            else this.setStatus("reconnecting", TH.status.retryingJoin);
+            await sleep(step.delayMs);
+            continue;
+          }
+          this.timeouts = 0;
           const failure = classifyJoinError(err, this.redirects);
           if (failure.kind !== "other") {
             const redirect = failure.redirect;
@@ -416,7 +474,10 @@ export class ColyseusLink implements GameLink {
             await sleep(Math.min(2000, 300 * 2 ** Math.min(attempt, 3)));
             continue;
           }
-          if (isAlreadyPlaying(err)) {
+          if (isAlreadyPlaying(err) && timedOut) {
+            // ครั้งที่หมดเวลาของเราเองยังถือที่นั่งอยู่ (ได้ห้องเมื่อไรจะออกทันที) ไม่ใช่แท็บอื่น
+            this.setStatus("reconnecting", TH.status.retryingJoin);
+          } else if (isAlreadyPlaying(err)) {
             // เซิร์ฟเวอร์ไม่ให้ตัวละครเดียวกันเล่นสองที่ ลองต่อเรื่อย ๆ พออีกหน้าปิด หน้านี้ก็เข้าได้เอง
             this.setStatus("offline", `${TH.status.alreadyPlaying}\n${TH.status.alreadyPlayingHint}`);
           } else if (this.everJoined) this.setStatus("reconnecting", TH.status.rejoining);
@@ -433,7 +494,7 @@ export class ColyseusLink implements GameLink {
     const token = tryToken ? this.tokens.load() : undefined;
     if (token) {
       try {
-        const room = await this.client.reconnect(token);
+        const room = await this.timed(this.client.reconnect(token), "reconnect");
         console.info("[link] resumed previous session from stored token");
         return room;
       } catch (err) {
@@ -443,7 +504,18 @@ export class ColyseusLink implements GameLink {
     }
     const ticket = this.transfer?.ticket ?? this.pendingTicket;
     const options: JoinOptions = ticket ? { ...this.joinOptions, transferTicket: ticket } : this.joinOptions;
-    return this.client.joinOrCreate(this.roomName, options);
+    return this.timed(this.client.joinOrCreate(this.roomName, options), `join ${this.roomName}`);
+  }
+
+  /** (รอบ 19) รอเข้าห้องไม่เกิน joinTimeoutMs · ได้ห้องหลังหมดเวลา = ออกทันที ไม่ใช้ (กันเข้าซ้อน) */
+  private timed(join: Promise<Room>, what: string): Promise<Room> {
+    return withJoinTimeout(join, this.joinTimeoutMs, what, (late) => {
+      this.lateJoinsLeft++;
+      console.info(`[link] ${what} answered after the timeout, leaving that room (no double join)`);
+      void Promise.resolve()
+        .then(() => late.leave(true))
+        .catch((err: unknown) => console.info("[link] leaving the late room failed", err));
+    });
   }
 
   private attach(room: Room): void {
@@ -454,6 +526,7 @@ export class ColyseusLink implements GameLink {
     this.transfer = undefined;
     this.pendingTicket = undefined;
     this.redirects = 0;
+    this.timeouts = 0;
     this.rooms.save(this.roomName);
     Object.assign(room.reconnection, reconnectPlan(RECONNECT_WINDOW_SECONDS), { minUptime: 1000 });
     this.tokens.save(room.reconnectionToken);

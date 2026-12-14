@@ -327,8 +327,15 @@ export interface ShopActions {
   unequip?(slot: string): boolean;
 }
 
+/** (ลูกทีม ก รอบ 19) ปุ่มในกล่องสถานะการเชื่อมต่อ เช่น "ลองอีกครั้ง" */
+export interface ConnectionAction {
+  label: string;
+  run: () => void;
+}
+
 export interface HudView {
-  setConnection(status: LinkStatus, text: string, hint?: string): void;
+  /** action = ปุ่มในกล่องสถานะ (ไม่มี = ไม่มีปุ่ม) */
+  setConnection(status: LinkStatus, text: string, hint?: string, action?: ConnectionAction): void;
   setPlayerStats(stats: PlayerStats): void;
   setBag(lines: BagLine[]): void;
   setSkillText(text: string, ready: boolean): void;

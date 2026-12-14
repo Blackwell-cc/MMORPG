@@ -63,6 +63,7 @@
 //   --only skill                     ตรวจเฉพาะข้อ 1 และ 16 (สกิล Q ล็อกมอนที่ใกล้ตัวที่สุด)
 //   --only marker                    ตรวจเฉพาะข้อ 1 และ 17 (แสงจุดคลิกเดิน V96.4)
 //   --only hotbar                    ตรวจเฉพาะข้อ 1 และ 18 (แถบลัด 1–8 เฟส 2)
+//   --boot-timeout 120               วินาทีที่รอหน้าเว็บโหลดเสร็จ ก่อนเริ่มนับ 30 วินาทีของการเข้าห้องในข้อ 1 (ลูกทีม ก รอบ 19)
 // หมายเหตุ FPS: headless ไม่ล็อกตามจอ (vsync) ค่าที่ได้จึงสูงกว่าจอจริงได้ ใช้ดูว่ามีเฟรมสะดุดหรือไม่ ไม่ใช่ค่าบนเครื่องเจ้าของ
 // ผลออก: exit 0 = ผ่านทุกข้อ, 1 = มีข้อไม่ผ่าน, 2 = เตรียมไม่ได้ (ไม่มีเซิร์ฟเวอร์ ไม่มี Chrome)
 import { spawn } from "node:child_process";
@@ -92,6 +93,9 @@ const CLIENT = opt("client", "http://localhost:5173").replace(/\/+$/, "");
 const GAME_PORT = Number(opt("port", "2567"));
 const [W, H] = opt("size", "1366x768").split("x").map(Number);
 const ART = opt("art", "1");
+// (ลูกทีม ก 14 ธ.ค. รอบ 19 · แบบเดียวกับ town.mjs รอบ 18) เวลารอหน้าเว็บโหลดเสร็จ นับแยกจากเวลาเข้าห้องของข้อ 1
+// Vite dev ส่งสคริปต์ไม่รวมไฟล์ ~28 MB + โปรไฟล์ Chrome ใหม่ไม่มีแคช: วัดได้ 11–60 วินาทีตามภาระเครื่อง (ครั้งแรกหลัง merge ช้าสุด)
+const BOOT_MS = Number(opt("boot-timeout", "120")) * 1000;
 const HUNT_MS = Number(opt("minutes", "3")) * 60_000;
 const GL = opt("gl", process.platform === "win32" ? "d3d11" : "swiftshader");
 const GL_FLAGS = {
@@ -140,8 +144,13 @@ class Page {
     this.id = 0;
     this.pending = new Map();
     this.errors = [];
+    /** (รอบ 19) การโหลดหน้าหลักแต่ละครั้ง (เวลา + ที่อยู่) · มากกว่า 1 = หน้ารีโหลดเอง เช่น Vite สั่งรีโหลด */
+    this.navigations = [];
     ws.addEventListener("message", (m) => {
       const msg = JSON.parse(m.data);
+      if (msg.method === "Page.frameNavigated" && !msg.params.frame.parentId) {
+        this.navigations.push(`${((Date.now() - T0) / 1000).toFixed(1)}s ${msg.params.frame.url.replace(/\?.*$/, "")}`);
+      }
       if (msg.method === "Runtime.exceptionThrown") {
         this.errors.push((msg.params.exceptionDetails.exception?.description ?? msg.params.exceptionDetails.text).slice(0, 300));
       }
@@ -336,6 +345,32 @@ async function waitFor(what, fn, timeoutMs = 20_000, every = 200) {
   }
   throw new Error(`รอ "${what}" เกิน ${timeoutMs / 1000} วินาที`);
 }
+
+/**
+ * (ลูกทีม ก 14 ธ.ค. รอบ 19 · คัดจาก town.mjs รอบ 18) รอหน้าเว็บโหลดเสร็จ = ฉากสร้างแล้ว (__upclass.link มี) ยังไม่นับการเข้าห้อง
+ * เดิมข้อ 1 ให้ 30 วินาทีรวมเวลาโหลดหน้า ซึ่งรอบแรกหลัง merge หรือเครื่องหนักโหลดเกิน 30 วินาทีเอง (การเข้าห้อง + 4310 ใช้ 1–4 วินาที)
+ */
+async function waitBoot(page, tag, since = Date.now()) {
+  const booted = async () => ((await page.eval("!!globalThis.__upclass?.link").catch(() => false)) ? true : undefined);
+  try {
+    await waitFor(`${tag} หน้าเว็บโหลดเสร็จ`, booted, BOOT_MS, 250);
+  } catch (err) {
+    const res = await page.eval(RESOURCE_JS).catch(() => undefined);
+    throw new Error(`${err.message} (ยังไม่ถึงขั้นเข้าห้อง · สคริปต์ ${JSON.stringify(res?.scripts)} · ภาพ ${JSON.stringify(res?.images)} · โหลดหน้า ${page.navigations.length} ครั้ง)`);
+  }
+  const ms = Date.now() - since;
+  const res = await page.eval(RESOURCE_JS).catch(() => undefined);
+  const reloads = page.navigations.length - 1;
+  log(`${tag} หน้าเว็บโหลดเสร็จใน ${(ms / 1000).toFixed(1)} วินาที (นับจากสั่งเปิดหน้า · สคริปต์ ${res?.scripts?.n ?? "-"} ไฟล์ ช้าสุด ${res?.scripts?.slowest?.[0] ?? "-"} · ภาพ ${res?.images?.n ?? "-"} ไฟล์)${reloads > 0 ? ` · โหลดหน้าซ้ำ ${reloads} ครั้ง ${page.navigations.join(" / ")}` : ""} · เริ่มนับเวลาเข้าห้อง`);
+  return ms;
+}
+
+/** สรุปเวลาโหลดไฟล์ของหน้า (Resource Timing) ไว้บอกว่าช้าตรงไหนตอนโหลดไม่ทัน */
+const RESOURCE_JS = `(() => {
+  const r = performance.getEntriesByType("resource");
+  const sum = (a) => ({ n: a.length, endMs: Math.round(Math.max(0, ...a.map((x) => x.responseEnd))), slowest: [...a].sort((x, y) => y.duration - x.duration).slice(0, 2).map((x) => x.name.replace(location.origin, "").replace(/\\?.*$/, "") + " " + Math.round(x.duration) + "ms") });
+  return { scripts: sum(r.filter((x) => /\\.(ts|js|mjs)(\\?|$)/.test(x.name))), images: sum(r.filter((x) => /\\.(webp|png|jpg)(\\?|$)/.test(x.name))) };
+})()`;
 
 const me = (v) => v?.players.find((p) => p.self);
 const byName = (v, name) => v?.players.filter((p) => p.name === name) ?? [];
@@ -1871,8 +1906,19 @@ async function main() {
   const explore = {};
   try {
     // ---------- 1. เข้าแล้วเห็นกัน ----------
+    const navAt = Date.now();
     await a.send("Page.navigate", { url: gameUrl("e2e-a", NAMES.a) });
     await b.send("Page.navigate", { url: gameUrl("e2e-b", NAMES.b) });
+    // (รอบ 19) รอหน้าเว็บโหลดเสร็จก่อน (สูงสุด --boot-timeout 120 วินาที) แล้วค่อยนับ 30 วินาทีของการเข้าห้อง
+    // ไม่ผ่านตรงนี้ = หน้าโหลดไม่เสร็จ ไม่ใช่การเข้าห้องค้าง
+    try {
+      await Promise.all([waitBoot(a, "ก", navAt), waitBoot(b, "ข", navAt)]);
+    } catch (err) {
+      await a.shot("01-boot-fail");
+      await b.shot("01-boot-fail");
+      record(1, "2 คนเข้าแล้วเห็นกัน", false, `หน้าเว็บโหลดไม่เสร็จ: ${err.message}`);
+      throw err;
+    }
     const ready = async (p) => {
       let last = "ยังไม่มี __upclass";
       try {
@@ -1883,7 +1929,7 @@ async function main() {
         }, 30_000);
       } catch (err) {
         const url = await p.eval("location.href").catch(() => "?");
-        throw new Error(`${err.message} (${last} · ${url} · ข้อผิดพลาดในหน้า: ${p.errors.slice(0, 3).join(" | ") || "ไม่มี"})`);
+        throw new Error(`${err.message} หลังหน้าโหลดเสร็จ (${last} · ${url} · โหลดหน้า ${p.navigations.join(" / ")} · ข้อผิดพลาดในหน้า: ${p.errors.slice(0, 3).join(" | ") || "ไม่มี"})`);
       }
     };
     await ready(a);

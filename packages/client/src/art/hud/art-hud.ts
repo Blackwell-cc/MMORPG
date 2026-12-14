@@ -28,6 +28,7 @@ import type {
   ShopActions,
   ShopOutcome,
   ShopView,
+  ConnectionAction,
 } from "../../view/renderer.ts";
 import { SettingsWindow } from "../../ui/hud-windows.ts";
 import { V88Windows } from "../../ui/bag-v88.ts";
@@ -271,6 +272,9 @@ export class ArtHud implements HudView {
   private readonly overlay: HTMLDivElement;
   private readonly overlayText: HTMLDivElement;
   private readonly overlayHint: HTMLElement;
+  /** (ลูกทีม ก รอบ 19) ปุ่มในกล่องสถานะ เช่น "ลองอีกครั้ง" หลังเข้าห้องหมดเวลาติดกัน */
+  private readonly overlayButton: HTMLButtonElement;
+  private overlayAction: (() => void) | undefined;
   private readonly help: HTMLDivElement;
   private readonly perf: HTMLDivElement;
   /** (รอบ 11) กระเป๋า + ร้านแบบ D2 หน้าต่างเดียว: เปิดจากเมนูเป็นกระเป๋า เปิดที่ร้านเป็นกระเป๋า + ร้าน + ตะกร้า */
@@ -433,6 +437,10 @@ export class ArtHud implements HudView {
     const dialog = el("div", "ahud-dialog", this.overlay);
     this.overlayText = el("div", "", dialog);
     this.overlayHint = el("small", "", dialog);
+    this.overlayButton = el("button", "ahud-dialog-btn", dialog);
+    this.overlayButton.type = "button";
+    this.overlayButton.hidden = true;
+    this.overlayButton.addEventListener("click", () => this.overlayAction?.());
     this.help = el("div", "ahud-help", this.root);
     this.perf = el("div", "ahud-perf", this.root);
 
@@ -471,10 +479,13 @@ export class ArtHud implements HudView {
 
   // ---------- HudView ----------
 
-  setConnection(status: LinkStatus, text: string, hint?: string): void {
+  setConnection(status: LinkStatus, text: string, hint?: string, action?: ConnectionAction): void {
     // ย้ายแมพ: ฉากแสดงจอเปลี่ยนแมพของตัวเอง ไม่ซ้อนกล่องสถานะการเชื่อมต่อ
     const show = status !== "connected" && status !== "transferring";
     this.overlay.hidden = !show;
+    this.overlayAction = show ? action?.run : undefined;
+    this.overlayButton.hidden = !this.overlayAction;
+    if (action) this.overlayButton.textContent = action.label;
     if (!show) return;
     this.overlayText.textContent = text;
     this.overlayHint.textContent = hint ?? "";

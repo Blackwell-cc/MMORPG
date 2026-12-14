@@ -140,6 +140,29 @@ export class LocalPredictor {
     return err;
   }
 
+  /**
+   * (ลูกทีม ก 14 ธ.ค. รอบ 19) ยืนนิ่งและต่างจากเซิร์ฟเวอร์น้อยกว่า deadZone: วางตัวตรงจุดของเซิร์ฟเวอร์เลย · ใช้ตอนเริ่มพุ่ง
+   * ส่วนต่างเล็กกว่า deadZone ไม่ถูกแก้ตอนเดิน (กันตัวสั่น) แต่พุ่งชนมุมริมน้ำ ต่างกันไม่ถึง 1 px ก็ไถลคนละทางได้
+   * (e2e 15c รอบ 18: เรา y 2080.0 เซิร์ฟเวอร์ y 2080.77 → ทายว่าหยุดที่ (4689.5, 2080) เซิร์ฟเวอร์ไถลไป (4669.5, 2096) ต่าง 25.6 px)
+   * กำลังเดิน (ความเร็วไม่เป็นศูนย์) หรือต่างตั้งแต่ deadZone ขึ้นไป: ไม่ทำอะไร (การเทียบปกติดูแลเอง) · คืน true เมื่อวาง
+   */
+  settleTo(serverX: number, serverY: number, now: number): boolean {
+    if (!this.started) return false;
+    const ex = serverX - this.x;
+    const ey = serverY - this.y;
+    const err = Math.hypot(ex, ey);
+    if (err === 0 || !(err < this.opts.deadZone)) return false;
+    const v = this.velocityAt(now);
+    if (v.x !== 0 || v.y !== 0) return false;
+    this.x = serverX;
+    this.y = serverY;
+    this.corrected.x += ex;
+    this.corrected.y += ey;
+    this.shiftHistory(ex, ey);
+    this.pending = { x: 0, y: 0 };
+    return true;
+  }
+
   /** ตำแหน่งที่เราทายไว้ ณ เวลา t */
   positionAt(t: number): Vec2 {
     const h = this.history;

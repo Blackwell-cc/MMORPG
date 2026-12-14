@@ -53,8 +53,8 @@ export interface LinkEvents {
   pickupResult: (e: PickupResult) => void;
   inventory: (e: InventorySnapshot) => void;
   rejected: (e: RejectedEvent) => void;
-  /** สถานะการเชื่อมต่อเปลี่ยน detail เป็นข้อความไทยเพิ่มเติม */
-  status: (status: LinkStatus, detail?: string) => void;
+  /** สถานะการเชื่อมต่อเปลี่ยน detail เป็นข้อความไทยเพิ่มเติม · canRetry (ลูกทีม ก รอบ 19) = หยุดลองเองแล้ว ขึ้นปุ่มลองอีกครั้ง (GameLink.retryNow) ได้ */
+  status: (status: LinkStatus, detail?: string, canRetry?: boolean) => void;
   /** ต่อกลับเข้าห้องเดิมสำเร็จ (sessionId เดิม) */
   reconnected: () => void;
   /** ได้ห้องใหม่หรือ sessionId ใหม่ ฉากต้องล้างภาพทั้งหมดแล้ววาดใหม่ */
@@ -99,6 +99,8 @@ export interface GameLink {
   /** โหมดจำลองหรือไม่ */
   readonly isFake: boolean;
   start(): void;
+  /** (ลูกทีม ก รอบ 19) ปุ่มลองอีกครั้งหลังเข้าห้องหมดเวลาติดกัน · false = ไม่ได้เริ่ม (กำลังต่ออยู่ / มีห้องแล้ว) */
+  retryNow?(): boolean;
   /** คืน false เมื่อยังไม่ได้เชื่อมต่อ (ไม่ได้ส่ง) */
   sendInput(msg: InputMessage): boolean;
   sendAttack(msg: AttackMessage): boolean;

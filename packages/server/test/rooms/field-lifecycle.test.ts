@@ -83,6 +83,10 @@ test("หลุดเกินเวลารอ ตัวละครออก�
     spawn: { x: 1000, y: 800 },
     reconnectWindowSeconds: 1,
   });
+  // (ลูกทีม ก 14 ธ.ค. รอบ 19) ห้องว่างหลังนำตัวละครออก Colyseus ปิดห้องเอง (autoDispose) ภายในราว 1–3 วินาที
+  // เข้าใหม่ด้วย joinById ช้ากว่านั้น (เครื่องหนักตอนรันเทสต์ทั้งชุด) = "room not found" สุ่มพัง · เกมจริงใช้ joinOrCreate สร้างห้องใหม่ได้
+  // ลองแล้ว: รอ 3 วินาทีก่อนเข้าใหม่ พังทุกครั้ง · ปิด autoDispose ผ่าน (แบบเดียวกับ town-room.test.ts และ cross-room.test.ts)
+  room.autoDispose = false;
   const a = await join(colyseus, room, "key-window-expire", "A");
   await earnAndMove(room, a);
   await room.settleSaves();
