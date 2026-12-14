@@ -1,0 +1,95 @@
+{
+  "status": "proposal",
+  "source": "UPCLASS Online Warrior rigs V99, V99b, V99c, shared move tables, local preview only",
+  "format": "live rig",
+  "faces": "right and mirrored left",
+  "slots": [
+    "top",
+    "pants",
+    "main hand",
+    "off hand"
+  ],
+  "order": [
+    "start",
+    "swing",
+    "contact",
+    "end"
+  ],
+  "movesMs": {
+    "basic": [
+      [
+        0,
+        75,
+        105,
+        225
+      ],
+      [
+        0,
+        68,
+        105,
+        295
+      ],
+      [
+        0,
+        62,
+        105,
+        410
+      ]
+    ],
+    "skill": [
+      0,
+      197,
+      258,
+      583
+    ]
+  },
+  "dashMs": 180,
+  "art": "Original UPCLASS Online rig and painters. Internal review only, no new external assets.",
+  "effects": {
+    "bladeTrailMaxSeconds": 0.16,
+    "sealTailSeconds": 0.49,
+    "sweepSeconds": 0.76
+  },
+  "tipTravelRigPixels": [
+    [
+      665,
+      714
+    ],
+    [
+      357,
+      379
+    ],
+    [
+      726,
+      792
+    ],
+    [
+      691,
+      745
+    ]
+  ],
+  "wolfTipSpanWorldPx": [
+    {
+      "previous": 67,
+      "current": 173
+    },
+    {
+      "previous": 77,
+      "current": 97
+    },
+    {
+      "previous": 112,
+      "current": 173
+    },
+    {
+      "previous": 64,
+      "current": 169
+    }
+  ],
+  "sweep": {
+    "radius": 320,
+    "spreadRadians": 2.8623399732707,
+    "contact": "shared isInArea with monster body radius"
+  },
+  "outfitRenders": 480
+}
