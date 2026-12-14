@@ -51,6 +51,7 @@ import { ICON_COIN, iconRect, worldImages, type WorldImages } from "./assets.ts"
 import { makeAction, poseTime, WarriorView } from "./warrior.ts";
 import { SLIME_ART_SCALE, SlimeView } from "./slime.ts";
 import { toDemo, UNIT } from "./units.ts";
+import { warmSkillFx } from "../skill-warmup.ts";
 import { PropLayer } from "./props.ts";
 import { hasMapArt, MapArt, type MapArtStats } from "./map-art.ts";
 import { NpcArtView } from "../town/npc-view.ts";
@@ -99,6 +100,21 @@ function lifeTilt(life: LifePose): number | null {
 
 const NAME_FONT = '"Prompt", "Leelawadee UI", "Noto Sans Thai", Tahoma, sans-serif';
 const nowS = (): number => performance.now() / 1000;
+
+/**
+ * (ลูกทีม ก รอบ 20 · T12) ระบบเสียงที่สร้างไว้ตั้งแต่โหลดเกม: การสร้างใช้เวลา 50–200 ms (วัดใน Chrome)
+ * เดิมสร้างตอนผู้เล่นกดปุ่ม/คลิกครั้งแรก เฟรมนั้นจึงค้าง (Q ครั้งแรกของ e2e) · สร้างก่อนกดได้ แต่จะหยุดอยู่ (suspended)
+ * จนผู้เล่นกดครั้งแรก แล้ว resume() ซึ่งใช้ไม่ถึง 1 ms
+ */
+let earlyAudio: AudioContext | undefined;
+export function prepareAudio(): void {
+  if (earlyAudio || typeof AudioContext === "undefined") return;
+  try {
+    earlyAudio = new AudioContext();
+  } catch {
+    // ไม่มีเสียงก็เล่นได้
+  }
+}
 /** ผู้เล่นตั้งค่าลดการเคลื่อนไหวในเครื่อง ใช้โหมดแสงเบาแบบเดียวกับกล่อง "ลดแสง" ในเดโม */
 const CALM = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** ชั้นท่าพุ่งอ่านค่านี้ทุกเฟรม (ผู้เล่นเปลี่ยนการตั้งค่าเครื่องแล้วเห็นผลทันที · e2e จำลองได้โดยไม่โหลดหน้าใหม่) */
@@ -502,7 +518,8 @@ export class ArtWorld implements WorldRenderer {
 
   private unlockAudio(): void {
     if (this.audio || typeof AudioContext === "undefined") return;
-    this.audio = new AudioContext();
+    this.audio = earlyAudio ?? new AudioContext();
+    if (this.audio.state === "suspended") void this.audio.resume();
   }
 
   private cue(kind: string, index = 0, critical = false): void {
@@ -628,6 +645,8 @@ export class ArtWorld implements WorldRenderer {
       shakeY = Math.cos(now * 106) * force * 0.48;
     }
     const k = dpr * zoom;
+    // (ลูกทีม ก รอบ 20 · T12) วาดครั้งแรก: เตรียมการ์ดจอให้ภาพสกิล Q บนแคนวาสที่ไม่แสดง ทีละชิ้นต่อเฟรม (ครั้งเดียวต่อหน้า)
+    warmSkillFx(img, k * UNIT, CALM);
     ctx.setTransform(k, 0, 0, k, (-view.x + shakeX) * k, (-view.y + shakeY) * k);
 
     // พื้น: วาดเฉพาะส่วนที่อยู่ในกล้อง (ภาพแยกชิ้น: พื้น → น้ำ → เงาของประกอบ → สะพาน)
