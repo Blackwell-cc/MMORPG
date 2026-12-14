@@ -53,9 +53,15 @@ import {
   EQUIP_MESSAGE,
   EQUIP_RESULT_MESSAGE,
   UNEQUIP_MESSAGE,
+  STORAGE_DEPOSIT_MESSAGE,
+  STORAGE_RESULT_MESSAGE,
+  STORAGE_WITHDRAW_MESSAGE,
   type EquipMessage,
   type EquipResult,
   type UnequipMessage,
+  type StorageDepositMessage,
+  type StorageResult,
+  type StorageWithdrawMessage,
   type BuyCartMessage,
   type BuyCartResult,
   type BuyMessage,
@@ -323,6 +329,15 @@ export class ColyseusLink implements GameLink {
     return this.send(UNEQUIP_MESSAGE, msg);
   }
 
+  /** (will · คลัง N10) */
+  sendStorageDeposit(msg: StorageDepositMessage): boolean {
+    return this.send(STORAGE_DEPOSIT_MESSAGE, msg);
+  }
+
+  sendStorageWithdraw(msg: StorageWithdrawMessage): boolean {
+    return this.send(STORAGE_WITHDRAW_MESSAGE, msg);
+  }
+
   /** (ลูกทีม ง 13 ธ.ค.) ขอพุ่ง */
   sendDash(msg: DashMessage): boolean {
     return this.send(C2S.dash, msg);
@@ -459,6 +474,7 @@ export class ColyseusLink implements GameLink {
     room.onMessage(USE_ITEM_RESULT_MESSAGE, (e: UseItemResult) => this.emitter.emit("useItemResult", e));
     room.onMessage(BUY_CART_RESULT_MESSAGE, (e: BuyCartResult) => this.emitter.emit("buyCartResult", e));
     room.onMessage(EQUIP_RESULT_MESSAGE, (e: EquipResult) => this.emitter.emit("equipResult", e));
+    room.onMessage(STORAGE_RESULT_MESSAGE, (e: StorageResult) => this.emitter.emit("storageResult", e));
     // (ลูกทีม ข 14 ธ.ค.) ระบบเติบโต
     room.onMessage(S2C.growth, (e) => this.emitter.emit("growth", e));
     room.onMessage(S2C.allocateStatsResult, (e) => this.emitter.emit("allocateStatsResult", e));

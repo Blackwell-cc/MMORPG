@@ -63,7 +63,9 @@ const WORLD = collisionFor(FIRST_MAP.id, FIRST_MAP);
 const SPAWN = layoutFor(FIRST_MAP.id)?.spawn ?? { x: FIRST_MAP.width / 2, y: FIRST_MAP.height / 2 };
 import type { LinkStatus } from "../logic/text-th.ts";
 import { LinkEmitter, type FieldStateLike, type GameLink, type LinkEvents } from "../net/link.ts";
-import type { SellMessage } from "../net/shop-protocol.ts";
+import type { SellMessage, StorageDepositMessage, StorageWithdrawMessage } from "../net/shop-protocol.ts";
+import { STORAGE_NPC_ID } from "@upclass/shared/data/storage.ts";
+import { FakeStorage } from "./fake-storage.ts";
 
 const SELF = "fake-self";
 const SELF_ID = "player-self";
@@ -106,6 +108,8 @@ class FakeServer {
   private readonly attackSeen = new Set<string>();
   private readonly pickupResults = new Map<string, PickupResult>();
   private readonly bag = new Map<string, ItemStack>();
+  /** (will N10) คลังจำลอง กติกาเดียวกับเซิร์ฟเวอร์ ดู fake-storage.ts */
+  private readonly storage = new FakeStorage();
   /**
    * (ลูกทีม ข 14 ธ.ค.) ระบบเติบโตจำลอง: กติกาและตารางเดียวกับเซิร์ฟเวอร์ (rules/growth.ts · data/growth.ts)
    * ล่ามอนได้ Job EXP ตามอัตราในตาราง · มานายังคงที่ (ใช้/ฟื้นมานาเป็นงานทีม ก ขั้น 2) · requestId เดิมได้ผลเดิม
@@ -334,6 +338,27 @@ class FakeServer {
     this.send(() => {
       this.emit.emit("useItemResult", { ...reply, inventory });
       if (reply.ok) this.emit.emit("inventory", inventory);
+    });
+  }
+
+  /** (will N10) คุยกับเจ้าหน้าที่คลัง: ได้ของในคลังเหมือนเซิร์ฟเวอร์จริง (โหมดจำลองไม่มีเมือง จึงไม่ตรวจระยะ) */
+  openStorage(requestId: string): void {
+    this.send(() => this.emit.emit("interaction", { requestId, targetId: STORAGE_NPC_ID, kind: "talk", lines: [], storage: this.storage.snapshot() }));
+  }
+
+  /** (will N10) ฝาก/ถอนจำลอง · ตอบด้วยกระเป๋าและคลังทั้งใบ แล้วส่ง S2C.inventory เมื่อสำเร็จ */
+  storageRequest(kind: "deposit" | "withdraw", msg: StorageDepositMessage | StorageWithdrawMessage): void {
+    const requestId = (msg as { requestId?: unknown })?.requestId;
+    if (typeof requestId !== "string" || requestId.length < 1 || requestId.length > 64) {
+      this.send(() => this.emit.emit("rejected", { reason: "bad-request" }));
+      return;
+    }
+    const answer = this.storage.handle(kind, msg as unknown as Record<string, unknown>, this.bag);
+    const inventory = { stacks: this.inventory() };
+    const storage = this.storage.snapshot();
+    this.send(() => {
+      this.emit.emit("storageResult", { ...answer, inventory, storage });
+      if (answer.ok) this.emit.emit("inventory", inventory);
     });
   }
 
@@ -813,7 +838,18 @@ export class FakeLink implements GameLink {
 
   /** โหมดจำลองเป็นทุ่งอย่างเดียว ไม่มี NPC: ตอบปฏิเสธแบบเดียวกับเซิร์ฟเวอร์จริงเมื่อไม่พบเป้า */
   sendInteract(msg: InteractMessage): boolean {
+    // (will N10) คนเดียวที่คุยได้ในโหมดจำลองคือเจ้าหน้าที่คลัง
+    if (msg.targetId === STORAGE_NPC_ID) return this.toServer(() => this.server.openStorage(msg.requestId));
     return this.toServer(() => this.deliver(() => this.emitter.emit("rejected", { requestId: msg.requestId, reason: "unknown-target" })));
+  }
+
+  /** (will N10) ฝาก/ถอน (จำลอง กติกาเดียวกับเซิร์ฟเวอร์ ดู fake-storage.ts) */
+  sendStorageDeposit(msg: StorageDepositMessage): boolean {
+    return this.toServer(() => this.server.storageRequest("deposit", msg));
+  }
+
+  sendStorageWithdraw(msg: StorageWithdrawMessage): boolean {
+    return this.toServer(() => this.server.storageRequest("withdraw", msg));
   }
 
   /** (ลูกทีม ข 14 ธ.ค.) ยืนยันแต้มสเตตัส / สกิล (จำลอง กติกาเดียวกับเซิร์ฟเวอร์) */
