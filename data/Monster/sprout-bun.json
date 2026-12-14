@@ -1,0 +1,357 @@
+{
+  "schemaVersion": 2,
+  "key": "sprout-bun",
+  "name": "กระต่ายใบอ่อน",
+  "english": "Sprout Bun",
+  "asOf": "2026-12-15",
+  "concept": {
+    "file": "youngleaf-v1.png",
+    "row": 1,
+    "column": 3,
+    "version": 1
+  },
+  "approval": {
+    "design": "proposed",
+    "balance": "proposed",
+    "drops": "local-trial",
+    "lore": "proposed",
+    "concept": "pending-review",
+    "scale": "confirmed",
+    "breakMechanic": "confirmed",
+    "breakTuning": "trial",
+    "stunArt": "pending-review"
+  },
+  "runtimeSnapshot": null,
+  "design": {
+    "mapId": "meadow-01",
+    "landmarkIds": [
+      "west",
+      "well",
+      "south"
+    ],
+    "level": 3,
+    "element": "ลม",
+    "role": "ฝึกตามเป้าเคลื่อนที่",
+    "lore": "กระต่ายพาเมล็ดดอกไม้ที่ติดหางจากบ่อน้ำไปถึงลานดอกไม้ป่า ทุกครั้งที่มันสะบัดหูจะมีใบอ่อนที่เก็บไว้ออกจากพุ่มขน",
+    "visual": {
+      "identity": "ขนครีม หูทรงใบปลายมินต์ ดอกเหลืองข้างหู ตาสีน้ำผึ้ง เท้าหลังใหญ่ หางพู่ขาว",
+      "heightVsWarrior": 0.425,
+      "excludeEars": true,
+      "scaleVersion": 2
+    },
+    "combat": {
+      "maxHp": 130,
+      "exp": 17,
+      "basicDamage": 7,
+      "aggroRadius": 0,
+      "speed": "ค่อนข้างเร็ว",
+      "respawnMs": null,
+      "action": "กระโดดกลับมาเตะ",
+      "avoid": "ก้าวเฉียงออกจากแนวเดิม",
+      "stats": {
+        "str": 10,
+        "agi": 18,
+        "vit": 8,
+        "int": 4,
+        "dex": 14,
+        "luk": 8
+      },
+      "chaseSpeed": 118,
+      "windupMs": 360,
+      "attackPeriodMs": 1300,
+      "shield": {
+        "max": 50,
+        "stunMs": 950,
+        "bonusPct": 30
+      }
+    },
+    "animations": {
+      "idle": "ดมดอกไม้ กระดิกหู",
+      "move": "กระโดดเป็นช่วง",
+      "windup": "ถอยหนึ่งครั้งแล้วพับหู",
+      "attack": "กระโดดกลับมาเตะ",
+      "recover": "ลงพื้นแล้วหยุด ไม่หนีต่อเนื่อง",
+      "hurt": "ขนพอง หูลู่",
+      "death": "ทิ้งปุยดอกไม้ลอยตามลม",
+      "stun": "ตัวหมอบ หูทั้งสองลู่ลงคนละจังหวะ"
+    },
+    "drops": [
+      {
+        "name": "ใบอ่อน",
+        "itemTypeId": null,
+        "chance": 0.85,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 3,
+        "pool": "material"
+      },
+      {
+        "name": "กลีบชบาแดง",
+        "itemTypeId": null,
+        "chance": 0.26,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 2,
+        "pool": "herb"
+      },
+      {
+        "name": "ปุยขนนุ่ม",
+        "itemTypeId": null,
+        "chance": 0.15,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 3,
+        "pool": "trade"
+      },
+      {
+        "name": "ดอกหญ้าถัก",
+        "itemTypeId": null,
+        "chance": 0.03,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 8,
+        "pool": "collectible"
+      },
+      {
+        "name": "โคลเวอร์สี่แฉก",
+        "itemTypeId": null,
+        "chance": 0.003,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 35,
+        "pool": "treasure"
+      },
+      {
+        "name": "เสื้อนักเดินทาง",
+        "itemTypeId": "top.traveler-outfit",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 27,
+        "pool": "equipment"
+      },
+      {
+        "name": "แหวนอำพัน",
+        "itemTypeId": null,
+        "chance": 0.0005,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 150,
+        "pool": "mapRare"
+      }
+    ],
+    "note": "สัดส่วนไม่นับหู การดรอปใบอ่อนรอ G7.5"
+  },
+  "history": [
+    {
+      "date": "2026-12-15",
+      "event": "เสนอแนวคิดและค่าทดลองครั้งแรก",
+      "suggestedDrop": "ใบอ่อน"
+    },
+    {
+      "date": "2026-12-15",
+      "event": "เสนอภาพทุ่งใบอ่อน V1 รอเจ้าของเลือก",
+      "file": "youngleaf-v1.png"
+    },
+    {
+      "date": "2026-12-15",
+      "event": "เจ้าของเลือกขนาด V2",
+      "approvedBy": "แชมป์",
+      "field": "design.visual.heightVsWarrior",
+      "before": 0.5,
+      "after": 0.425,
+      "reference": "../../previews/monster-scale-v2/line.png",
+      "commit": "13debaa",
+      "note": "ย่อทั้งตัว 15% วัดถึงกระหม่อม ไม่รวมหู"
+    },
+    {
+      "date": "2026-12-15",
+      "event": "เจ้าของกำหนดระบบโล่แตก สตัน และเพิ่มความเสียหายระหว่างสตัน เพิ่มชุดสเตตัสกับค่าโล่ทดลองรอบแรก",
+      "field": "design.combat.shield",
+      "before": null,
+      "after": {
+        "max": 50,
+        "stunMs": 950,
+        "bonusPct": 30
+      },
+      "reference": "../../previews/youngleaf-break/README.md",
+      "approvedBy": "แชมป์ (เฉพาะกลไก)",
+      "trialBy": "Codex",
+      "basicNoCrit": {
+        "starter": {
+          "level": 1,
+          "breakHit": 3,
+          "killHit": 7
+        },
+        "matched": {
+          "level": 3,
+          "breakHit": 3,
+          "killHit": 6
+        }
+      }
+    },
+    {
+      "date": "2026-12-15",
+      "event": "เจ้าของขออัตราของหายากที่สุดประจำแมพประมาณ 0.05% ต่อการล่า Codex เสนอรายการ อัตราและราคารับซื้อรอบแรก รอตรวจ",
+      "field": "design.drops",
+      "before": [
+        {
+          "name": "ใบอ่อน",
+          "itemTypeId": null,
+          "chance": null,
+          "min": null,
+          "max": null,
+          "sellPrice": null
+        }
+      ],
+      "after": [
+        {
+          "name": "ใบอ่อน",
+          "itemTypeId": null,
+          "chance": 0.85,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 3,
+          "pool": "material"
+        },
+        {
+          "name": "ยาฟื้นพลังขวดเล็ก",
+          "itemTypeId": "potion.hp-s",
+          "chance": 0.08,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 6,
+          "pool": "supply"
+        },
+        {
+          "name": "เสื้อนักเดินทาง",
+          "itemTypeId": "top.traveler-outfit",
+          "chance": 0.006,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 27,
+          "pool": "equipment"
+        },
+        {
+          "name": "แหวนอำพัน",
+          "itemTypeId": null,
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 150,
+          "pool": "mapRare"
+        }
+      ],
+      "reference": "loot/meadow-01.md"
+    },
+    {
+      "date": "2026-12-15",
+      "event": "เจ้าของขอเปลี่ยนยาสำเร็จรูปเป็นวัตถุดิบปรุงยา และเพิ่มของขายหลายราคาและอัตรา Codex เสนอ 3 ระดับต่อชนิดพร้อมสูตรทดลอง",
+      "field": "design.drops",
+      "before": [
+        {
+          "name": "ใบอ่อน",
+          "itemTypeId": null,
+          "chance": 0.85,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 3,
+          "pool": "material"
+        },
+        {
+          "name": "ยาฟื้นพลังขวดเล็ก",
+          "itemTypeId": "potion.hp-s",
+          "chance": 0.08,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 6,
+          "pool": "supply"
+        },
+        {
+          "name": "เสื้อนักเดินทาง",
+          "itemTypeId": "top.traveler-outfit",
+          "chance": 0.006,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 27,
+          "pool": "equipment"
+        },
+        {
+          "name": "แหวนอำพัน",
+          "itemTypeId": null,
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 150,
+          "pool": "mapRare"
+        }
+      ],
+      "after": [
+        {
+          "name": "ใบอ่อน",
+          "itemTypeId": null,
+          "chance": 0.85,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 3,
+          "pool": "material"
+        },
+        {
+          "name": "กลีบชบาแดง",
+          "itemTypeId": null,
+          "chance": 0.26,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 2,
+          "pool": "herb"
+        },
+        {
+          "name": "ปุยขนนุ่ม",
+          "itemTypeId": null,
+          "chance": 0.15,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 3,
+          "pool": "trade"
+        },
+        {
+          "name": "ดอกหญ้าถัก",
+          "itemTypeId": null,
+          "chance": 0.03,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 8,
+          "pool": "collectible"
+        },
+        {
+          "name": "โคลเวอร์สี่แฉก",
+          "itemTypeId": null,
+          "chance": 0.003,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 35,
+          "pool": "treasure"
+        },
+        {
+          "name": "เสื้อนักเดินทาง",
+          "itemTypeId": "top.traveler-outfit",
+          "chance": 0.006,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 27,
+          "pool": "equipment"
+        },
+        {
+          "name": "แหวนอำพัน",
+          "itemTypeId": null,
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 150,
+          "pool": "mapRare"
+        }
+      ],
+      "reference": "loot/meadow-01.md"
+    }
+  ]
+}

@@ -38,7 +38,7 @@ export const summary=tables.map((rows,i)=>({
   empty:rows.reduce((p,d)=>p*(1-d.chance),1)
 }));
 export const atLeastOne=n=>-Math.expm1(n*Math.log1p(-tables[0].find(d=>d.pool==='mapRare').chance));
-const source=JSON.parse(readFileSync(new URL('../../Monster/loot/recipes.json',import.meta.url)));
+const source=JSON.parse(readFileSync(new URL('../../data/Monster/loot/recipes.json',import.meta.url)));
 export const recipes=source.recipes.map(({output,quantity,ingredients})=>{
   const def=consumableOf(output),sell=sellPriceAt('town-buyer',output),buy=buyPriceOf('potion-seller',output);
   if(!def||quantity!==1||!sell||!buy||!ingredients.length||catalog.has(output)

@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 const url=p=>new URL(p,import.meta.url);
 const {chromium}=createRequire(url('../npc-motion-v71/package.json'))(process.env.UPCLASS_PLAYWRIGHT||'playwright');
 const keys=['leaf-slime','puffcap','sprout-bun','pebble-crab','acorn-beetle','rookie-goblin'];
-const records=keys.map(k=>JSON.parse(readFileSync(url('../../Monster/'+k+'.json'))));
+const records=keys.map(k=>JSON.parse(readFileSync(url('../../data/Monster/'+k+'.json'))));
 const ids=['hibiscus','bluebell','clear-seed','dew','jelly-pearl','cap-chip','spores','glass-shroom',
   'fluff','grass-braid','clover','wave-pebble','rainbow-shell','stream-pearl','resin','jade-wing','gold-acorn',
   'copper-button','camp-pin','silver-badge'];
