@@ -319,7 +319,8 @@ export class D2Shop {
     this.mode = "shop";
     this.bagShown = true;
     if (!same) {
-      this.tab = "sell";
+      // ร้านที่มีของขายเปิดที่แท็บซื้อก่อน · ร้านรับซื้ออย่างเดียวเปิดที่แท็บขาย
+      this.tab = this.hasStock() ? "buy" : "sell";
       this.failed = undefined;
       this.lockMode = false;
       for (const t of TABS) this.carts[t].clear();
