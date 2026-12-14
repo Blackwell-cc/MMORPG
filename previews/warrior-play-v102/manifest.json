@@ -1,0 +1,44 @@
+{
+  "status": "proposal",
+  "version": "V102",
+  "moveId": "warrior.cleave",
+  "scope": "Local Phaser + FakeLink preview only",
+  "source": "Original UPCLASS Online. V99g Warrior, wardrobe and rotating cast seal, V100/V101 preview room, new poses and synthesized Web Audio. Internal game project. No new third-party media.",
+  "format": "live rig",
+  "anchor": "actor feet in world space",
+  "faces": "right or mirrored left with projected vertical aim",
+  "slots": [
+    "top",
+    "pants",
+    "main hand",
+    "off hand"
+  ],
+  "order": [
+    "start",
+    "swing",
+    "contact",
+    "end"
+  ],
+  "timesMs": [
+    0,
+    346,
+    492,
+    1035
+  ],
+  "contactHoldMs": 81,
+  "contact": "Once at 492 ms, closest eligible monster in the forward training disk. First basic attack in FakeLink for testing only. Fissures are visual.",
+  "effects": {
+    "groundS": 1.86,
+    "sealS": 0.982,
+    "contactS": 0.55
+  },
+  "sound": {
+    "common": [
+      "brace",
+      "drive"
+    ],
+    "hit": "impact",
+    "miss": "step"
+  },
+  "groundHoldMs": 42
+}

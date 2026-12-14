@@ -1,0 +1,27 @@
+#gait-review:has([data-cleave]){left:calc(50% - 188px)}
+#gait-review:has([data-cleave]) [data-bash]:not([data-casting]){background:#163e33;color:#ffedbf;border-color:#b59356;box-shadow:none}
+#gait-review [data-cleave]{background:linear-gradient(#fff5c7,#f0b24f);border-color:#ffe694;color:#462610;box-shadow:inset 0 0 0 1px #a16a27}
+#gait-review [data-cleave] b{display:inline-block;color:#ffedb9;background:#623222;border-radius:4px;padding:1px 5px;margin-right:4px;line-height:1.2}
+#gait-review [data-cleave]:hover{filter:brightness(1.12)}
+#gait-review [data-cleave][data-casting]{background:linear-gradient(#ffe4a4,#ed8141)}
+#gait-review.folded [data-cleave]{display:none}
+@media(min-width:1280px) and (max-width:1820px){
+ #gait-review:has([data-cleave]){left:calc(50% - 185px);top:20px;font-size:12px}
+ #gait-review:has([data-cleave]):not(.folded) .strip{display:grid;grid-template-columns:repeat(12,1fr);width:clamp(284px,21vw,325px);gap:3px}
+ #gait-review:has([data-cleave]) .strip button{padding:5px 2px}
+ #gait-review:has([data-cleave]) .strip [data-fold]{grid-column:span 2}
+ #gait-review:has([data-cleave]) .switches{grid-column:span 5;display:flex;gap:3px;justify-content:center}
+ #gait-review:has([data-cleave]) .strip .switches button{padding-inline:7px}
+ #gait-review:has([data-cleave]) [data-arena]{grid-column:span 3}
+ #gait-review:has([data-cleave]) [data-kit]{grid-column:span 2}
+ #gait-review:has([data-cleave]) :is([data-bash],[data-cleave],[data-thrust]){grid-row:2;grid-column:span 4}
+ #gait-review:has([data-cleave]) .strip [data-thrust]{grid-column:span 5}
+ #gait-review:has([data-cleave]) .strip [data-cleave]{grid-column:span 3}
+ #gait-review:has([data-cleave]) .strip button b{padding-inline:4px;margin-right:1px}
+ #gait-review:has([data-cleave]) .instructions{font-size:11px;width:264px;white-space:nowrap;padding:5px 8px;line-height:1.5}
+}
+@media(min-width:1280px) and (max-width:1329px){
+ #gait-review:has([data-cleave]){left:calc(50% - 180px);font-size:11.5px}
+ #gait-review:has([data-cleave]):not(.folded) .strip{width:276px}
+}
+@media(max-width:1279px){#gait-review:has([data-cleave]){left:50%;top:15%}}
