@@ -342,6 +342,11 @@ export class FieldScene extends Phaser.Scene {
   private knownMp: number | undefined;
   /** (ลูกทีม ง เฟส 2) ระดับสกิลจาก S2C.growth ล่าสุด · ยังไม่ได้ = ไม่ตัดสิน */
   private knownSkillRanks: Record<string, number> | undefined;
+  /**
+   * (ลูกทีม ง เฟส 2) ปุ่มแถบลัด (1–8 และ Q) ที่กดตั้งแต่เฟรมก่อน · จำจากเหตุการณ์กดลง ไม่ใช้ JustDown
+   * เพราะ Phaser ล้างค่า "เพิ่งกด" ตอนปล่อยปุ่ม: แตะเร็ว ๆ ที่กดและปล่อยในเฟรมเดียวกัน (เฟรมสะดุดนานกว่าการแตะ) จะหายไป
+   */
+  private hotbarTaps: string[] = [];
   private mpBlocked = 0;
   private lastPerfAt = 0;
   private wasDisconnected = false;
@@ -464,6 +469,10 @@ export class FieldScene extends Phaser.Scene {
     cam.startFollow(this.followProxy, false, 0.25, 0.25);
 
     this.keys = this.input.keyboard!.addKeys("W,A,S,D,Q,F,E,M,ESC,F8,F9,SHIFT,ONE,TWO,THREE,FOUR,FIVE,SIX,SEVEN,EIGHT") as Record<KeyName, Phaser.Input.Keyboard.Key>;
+    // (ลูกทีม ง เฟส 2) จำการกดเลข 1–8 และ Q จากเหตุการณ์ (ปุ่มค้างไม่นับซ้ำ) · ปุ่มถูกทำลายพร้อมฉาก ตัวฟังหายไปด้วย
+    this.hotbarTaps = [];
+    for (const [name, key] of HOTBAR_KEY_NAMES) this.keys[name].on(Phaser.Input.Keyboard.Events.DOWN, () => this.hotbarTaps.push(key));
+    this.keys.Q.on(Phaser.Input.Keyboard.Events.DOWN, () => this.hotbarTaps.push("Q"));
     this.input.mouse?.disableContextMenu();
     // จำการคลิกไว้จากเหตุการณ์ ไม่ใช่แค่ดูปุ่มตอนวาดเฟรม: คลิกเร็ว ๆ ที่กดและปล่อยระหว่างสองเฟรมจะได้ไม่หาย
     this.input.on(Phaser.Input.Events.POINTER_DOWN, (p: Phaser.Input.Pointer) => {
@@ -846,10 +855,12 @@ export class FieldScene extends Phaser.Scene {
       if (e?.kind === "item") this.potions.useSlot(key);
       else if (e?.kind === "skill" && !this.town) skill ??= this.hotbar.usableSkillAt(key);
     };
-    for (const [name, key] of HOTBAR_KEY_NAMES) if (Phaser.Input.Keyboard.JustDown(this.keys[name])) press(key);
-    if (Phaser.Input.Keyboard.JustDown(this.keys.Q)) {
+    const taps = this.hotbarTaps;
+    this.hotbarTaps = [];
+    for (const tap of taps) {
+      if (tap !== "Q") press(tap);
       // ผู้เล่นย้ายสกิลออกจากช่อง 1 แล้ว: Q ไม่ทำอะไร บอกสั้น ๆ ว่าทำไม (ในเมือง Q เงียบเหมือนเดิม)
-      if (!this.town && this.hotbar.skillAt(Q_SLOT_KEY) === undefined) this.hud.notice(TH.hotbar.qEmpty, "info");
+      else if (!this.town && this.hotbar.skillAt(Q_SLOT_KEY) === undefined) this.hud.notice(TH.hotbar.qEmpty, "info");
       else press(Q_SLOT_KEY);
     }
     return skill;
