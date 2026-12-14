@@ -14,10 +14,11 @@ const faults=[
   [[.67,.11],[.73,.25],[.84,.22],[.9,.36]],
   [[.56,.69],[.62,.84],[.71,.91],[.75,.98]]
 ];
-function fissures(c,age,reach,point,calm){
+function fissures(c,age,extent,point,calm,crackReach,face){
   const fade=1-ease((age-.34)/.42),hot=1-ease((age-.17)/.35);
   c.save();c.globalAlpha*=fade;c.lineJoin='round';
   faults.forEach((branch,i)=>{
+    const reach=crackReach?crackReach(age,branch[0][1]*face):extent;
     const pts=[];
     for(const [j,[r,a]] of branch.entries()){
       const p=point(r,a);
@@ -47,6 +48,7 @@ function fissures(c,age,reach,point,calm){
   if(!calm){
     for(let i=0;i<33;i++){
       const branch=faults[i%3],p=branch[1+(i*7% (branch.length-1))];
+      const reach=crackReach?crackReach(age,branch[0][1]*face):extent;
       if(p[0]>reach)continue;
       const k=clamp((age-p[0]*.09-(i%7)*.022)/.49);
       const [x,y]=point(p[0]+.03*Math.cos(i*3.2),p[1]+Math.sin(i*2)*.06);
@@ -62,21 +64,21 @@ function fissures(c,age,reach,point,calm){
   }
   c.restore();
 }
-export function paintSweep(c,t,{x,y,angle,spread,radius,originTip},calm=false){
+export function paintSweep(c,t,{x,y,angle,spread,radius,originTip,visual},calm=false){
   if(t<0||t>=durationS)return;
   const h=spread/2,face=Math.cos(angle)<0?-1:1;
   const point=(k,u)=>[Math.cos(angle+h*u)*radius*k,Math.sin(angle+h*u)*radius*k];
   const grow=ease(t/.112),reach=.25+.75*grow;
   c.save();c.translate(x,y);
   c.beginPath();c.moveTo(0,0);c.arc(0,0,radius,angle-h,angle+h);c.closePath();c.clip();
-  fissures(c,t,reach,point,calm);
+  fissures(c,t,reach,point,calm,visual?.crackReach,face);
   if(t<.438){
     const alpha=1-ease((t-.169)/.269);
     const tip=originTip??point(.24,-.22*face);
     const tail=1.06*ease((t-.148)/.267);
     const lo=-.16+1.16*ease(t/.104)-tail;
     const hi=-.22-.78*ease(t/.072);
-    const arc=(r,l=lo,b=hi)=>{
+    const arc=visual?.release?.({t,face,point,tip,grow,lo,hi})??((r,l=lo,b=hi)=>{
       const points=[];
       for(let i=0;i<=48;i++){
         const f=i/48,a=(l+(b-l)*f)*face;
@@ -85,7 +87,7 @@ export function paintSweep(c,t,{x,y,angle,spread,radius,originTip},calm=false){
         points.push([p[0]*grow+k*(tip[0]+(f-1)*16),p[1]*grow+k*(tip[1]+(1-f)*face*38)]);
       }
       return points;
-    };
+    });
     c.save();c.globalAlpha*=alpha*(calm ? .72 : 1);
     const crest=arc(1),scale=.53+.47*grow;
     brush(c,crest,43*scale,'#b6491673');

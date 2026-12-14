@@ -1,13 +1,15 @@
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 const require=createRequire(new URL('../npc-motion-v71/package.json',import.meta.url));
-const out=fileURLToPath(new URL('../../coord/screens-v99f/',import.meta.url));
+const down=process.argv.includes('--downstroke');
+const edition=down?'V99g':'V99f';
+const out=fileURLToPath(new URL('../../coord/screens-'+edition.toLowerCase()+'/',import.meta.url));
 import assert from 'node:assert/strict';
 import {writeFileSync} from 'node:fs';
 const browser=await require('playwright').chromium.launch({channel:'chrome',headless:true});
 const page=await browser.newPage({viewport:{width:1366,height:768}});
 const errors=[],results={};
-const loopback='http://127.0.0.1:'+(process.env.V99F_PORT||5201)+'/';
+const loopback='http://127.0.0.1:'+(down?process.env.V99G_PORT||5202:process.env.V99F_PORT||5201)+'/';
 page.on('websocket',()=>errors.push('unexpected WebSocket'));
 page.on('request',r=>{if(!/^(http:\/\/127\.0\.0\.1:|blob:|data:)/.test(r.url()))errors.push('external asset')});
 page.on('pageerror',e=>{console.log('Page error',e.message.slice(0,200));errors.push(e.message)});
@@ -25,8 +27,9 @@ try{
   await page.goto(loopback,{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>window.__walkReview?.ready,null,{timeout:32000});
   await waitForMap();
+  assert((await page.title()).includes(edition));
   const until=async predicate=>page.waitForFunction(predicate,null,{timeout:20000});
-  const snap=name=>page.screenshot({path:out+'V99f-'+name+'.png'});
+  const snap=name=>page.screenshot({path:out+edition+'-'+name+'.png'});
   const hp=()=>page.evaluate(()=>Object.fromEntries([...window.__upclassGame.scene.scenes[0].link.state.monsters].map(([id,m])=>[id,m.hp])));
   const monitor=async()=>page.evaluate(()=>{
     const log=window.v99fFrames=[];
@@ -34,7 +37,7 @@ try{
     window.__upclassGame.events.on('postrender',()=>{
       const w=window.__walkReview;
       log.push({now:w.now,mode:w.mode,x:w.x,action:w.action,feet:w.feet,face:w.face,
-        bits:w.bits,turn:w.rotation,lift:w.lift,combo:w.combo,wants:w.wantsMove,spin:w.seal?.spin,age:w.fan?.age});
+        handY:w.hand?.y,bits:w.bits,turn:w.rotation,lift:w.lift,combo:w.combo,wants:w.wantsMove,spin:w.seal?.spin,age:w.fan?.age});
     });
   });
   const frames=()=>page.evaluate(()=>window.v99fFrames);
@@ -83,7 +86,7 @@ try{
   await next('?practice=1');
   await page.mouse.move(1400,550);
   await page.keyboard.down('q');
-  await until(()=>window.__walkReview.seal?.age>=.066);
+  await until(()=>window.__walkReview.seal?.age>=.091);
   await page.keyboard.up('q');await snap('cast');
   // Take the large PNGs on separate casts. Image encoding can outlast the wave.
   await next('?practice=1');
@@ -97,6 +100,13 @@ try{
   assert(spin.length>2&&spin.at(-1)-spin[0]>1);
   assert(fx.some(x=>x.age>=.11&&x.spin!==undefined));
   assert(!((await read()).seal||(await read()).fan));
+  if(down){
+    const skill=fx.filter(f=>f.action==='skill');
+    const raised=skill.findIndex(f=>f.handY<-295);
+    const dropped=skill.findIndex((f,i)=>i>raised&&f.handY>-165);
+    assert(raised!==-1&&dropped>raised,'expected high then low grip');
+    results.downstroke={raised:skill[raised].handY,dropped:skill[dropped].handY};
+  }
   results.cast={frames:spin.length,angle:[spin[0],spin.at(-1)]};
   const contact=(await read()).trace.contacts[0],after=await hp();
   console.log('sweep',contact,before,after);

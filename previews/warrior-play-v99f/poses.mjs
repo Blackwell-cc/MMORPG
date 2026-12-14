@@ -61,7 +61,8 @@ export function poseAt(a,ms){
   const [s,h,end]=timing(a);
   const t=Math.max(0,Math.min(ms,end));
   const u=t<s ? .4*t/s : t<h ? .4+.2*(t-s)/(h-s):.6+.4*(t-h)/(end-h);
-  const keys=tracks[cutIndex(a)],rig=solve(track(keys,u)),yaw=turn(keys,u);
+  const keys=a.kind==='skill'&&a.visual?.skillTrack||tracks[cutIndex(a)];
+  const rig=solve(track(keys,u)),yaw=turn(keys,u);
   for(const joint of ['shoulder','elbow','hand']){
     rig.right[joint].x+=yaw;
     rig.left[joint].x-=yaw*1.43;
