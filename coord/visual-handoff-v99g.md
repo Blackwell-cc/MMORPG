@@ -1,6 +1,8 @@
 # G16.6 · Warrior V99g
 
-15 ธ.ค. 2026 · Codex · พรีวิวและภาพ `1f314148cf7f1b7bde58c7a71172e16ca251de9d` · ฐาน `3ef0501` · **proposal รอแชมป์ลองในเครื่อง**
+15 ธ.ค. 2026 · Codex · พรีวิวและภาพ `1f314148cf7f1b7bde58c7a71172e16ca251de9d` · ฐาน `3ef0501` · **approved เจ้าของรับภาพและวิธีทำ V99g ในพรีวิว**
+
+ใช้ [UPCLASS Character Rig](../skills/upclass-character-rig/SKILL.md) เป็นแนวทางสำหรับคลาสถัดไป การอนุมัติรอบนี้ครอบคลุม Warrior รุ่นข้างต้นและวิธีทำ ส่วนท่าและภาพของคลาสใหม่ต้องให้เจ้าของพิจารณาแยกกัน
 
 [เปิด Start-V99g.cmd](../previews/warrior-play-v99g/Start-V99g.cmd) หรือรัน `node previews/warrior-play-v99g/serve.mjs` ที่รากโครงการหลังติดตั้ง dependencies จากนั้นเข้า [สนามซ้อม](http://127.0.0.1:5202/) หรือ [ล่ามอน](http://127.0.0.1:5202/?hunt=1) ตั้ง V99G_PORT ได้หากต้องเปลี่ยนพอร์ต
 

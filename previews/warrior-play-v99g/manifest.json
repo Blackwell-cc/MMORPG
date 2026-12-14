@@ -1,5 +1,10 @@
 {
-  "status": "proposal",
+  "status": "approved",
+  "approval": {
+    "date": "2026-12-15",
+    "revision": "1f314148cf7f1b7bde58c7a71172e16ca251de9d",
+    "scope": "Warrior V99g preview and reusable rig workflow"
+  },
   "format": "live rig",
   "source": "Original UPCLASS Online V99f Warrior and V99g motion. Internal art preview. No added external assets.",
   "faces": "right and mirrored left",

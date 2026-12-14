@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {writeFileSync} from 'node:fs';
+import {readFileSync} from 'node:fs';
 import {createCanvas} from '../warrior-rig-v99/io.mjs';
 import {WARRIOR_SKILL1 as q,WARRIOR_BASIC_COMBO as basics} from '@upclass/shared/data/warrior.ts';
 import {profile} from './profile.mjs';
@@ -74,10 +74,14 @@ for(const angle of [0,Math.PI/2,Math.PI,-Math.PI/2]){
     assert(count>0);
   }
 }
-const manifest={status:'proposal',format:'live rig',source:'Original UPCLASS Online V99f Warrior and V99g motion. Internal art preview. No added external assets.',
+const measured={format:'live rig',source:'Original UPCLASS Online V99f Warrior and V99g motion. Internal art preview. No added external assets.',
   faces:'right and mirrored left',order:['start','swing','contact','end'],
   movesMs:[...combo,skill].map(a=>[0,...timing(a)]),
   basicPalette:colors,skillPalette:palette(skill,15),direction:'overhead to ground',
   impact:{radius:q.beats[0].reach,spread:q.spread,tailSeconds:durationS}};
-writeFileSync(new URL('manifest.json',import.meta.url),JSON.stringify(manifest,null,2)+'\n');
+// The review decision belongs to the owner. Check the motion data without rewriting it.
+const saved=JSON.parse(readFileSync(new URL('manifest.json',import.meta.url),'utf8'));
+delete saved.status;
+delete saved.approval;
+assert.deepEqual(measured,saved);
 console.log('PASS both blades, 16 kits, unchanged basics, downward swing and wave, clipping on four axes');
