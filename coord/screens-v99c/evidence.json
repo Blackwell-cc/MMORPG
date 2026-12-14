@@ -1,0 +1,102 @@
+{
+  "results": {
+    "walk": {
+      "worldPxPerSec": 82.65599999999999,
+      "cycleMs": 950,
+      "stance": 0.565,
+      "air": 0,
+      "maxTargetError": 1.1368683772161603e-13,
+      "maxFlatDrift": 9.947598300641403e-14,
+      "maxKneeSecondDiff": 3.451878644309614,
+      "maxHeadStep": 1.3418321931704404,
+      "maxKneeStep": 11.973201810936574,
+      "maxToeStep": 15.069139986006114
+    },
+    "jog": {
+      "worldPxPerSec": 220.00000000000003,
+      "cycleMs": 594.8727272727273,
+      "stance": 0.324,
+      "air": 0.3515,
+      "maxTargetError": 9.947598300641403e-14,
+      "maxFlatDrift": 6.039613253960852e-14,
+      "maxKneeSecondDiff": 6.6862853717069815,
+      "maxHeadStep": 3.075953658194773,
+      "maxKneeStep": 21.631142966405825,
+      "maxToeStep": 22.15347610722798
+    }
+  },
+  "measurement": "art pixels for target, flat stance and 60 Hz steps, sampled 4000 times per cycle",
+  "gearCombinations": 16,
+  "directions": 2,
+  "renders": 1024,
+  "offlineChrome": [
+    {
+      "width": 1920,
+      "height": 1080,
+      "action": "walk",
+      "view": "field",
+      "ms": 418,
+      "document": [
+        1920,
+        1080
+      ]
+    },
+    {
+      "width": 1366,
+      "height": 768,
+      "action": "walk",
+      "view": "compare",
+      "ms": 38,
+      "document": [
+        1366,
+        768
+      ]
+    },
+    {
+      "width": 1366,
+      "height": 768,
+      "action": "jog",
+      "view": "rig",
+      "ms": 236,
+      "document": [
+        1366,
+        768
+      ]
+    },
+    {
+      "width": 1366,
+      "height": 768,
+      "action": "walk",
+      "view": "before",
+      "ms": 441,
+      "document": [
+        1366,
+        768
+      ]
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "action": "walk",
+      "view": "field",
+      "ms": 418,
+      "document": [
+        390,
+        844
+      ]
+    },
+    {
+      "width": 320,
+      "height": 620,
+      "action": "custom",
+      "view": "rig",
+      "ms": 0,
+      "document": [
+        320,
+        625
+      ]
+    }
+  ],
+  "independentGear": true,
+  "customPose": true
+}
