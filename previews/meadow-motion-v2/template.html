@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UPCLASS Online · ทุ่งใบอ่อน</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#183c34,#081b1d 78%);color:#fff5da;font:16px Tahoma,sans-serif;min-height:100vh}
+main{width:min(97%,1280px,calc((100vh - 195px)*1.78));min-width:min(96vw,720px);margin:auto;padding:16px 0}
+header,nav,.track,.switch{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header{justify-content:space-between;margin-bottom:12px}
+strong{font:bold 20px Georgia;color:#ffdb85;letter-spacing:1.8px;margin-right:12px}
+b{font-size:17px}small{color:#a6c7b9}
+canvas{display:block;width:100%;aspect-ratio:16/9;border-radius:14px;box-shadow:0 0 0 1px #af965c,0 6px 24px #0005}
+button,select{font:inherit;font-size:15px;background:#153e36;color:#fff0ca;border:1px solid #487663;border-radius:9px;cursor:pointer;padding:8px 13px}
+button[aria-pressed=true],button:hover{background:linear-gradient(#ffe7a9,#ecb659);color:#402a19;border-color:#ffe5ad}
+nav{margin:16px auto 10px;justify-content:center}
+.track{justify-content:center}input{flex:1;accent-color:#f9cb70;min-width:70px;cursor:pointer}
+output{font-variant-numeric:tabular-nums;min-width:6em;text-align:center}
+@media(max-width:760px){main{padding-top:10px}strong{font-size:16px}button,select{padding:6px 9px;font-size:14px}nav{gap:5px}small{display:none}}
+</style>
+<main>
+<header><div><strong>UPCLASS</strong> <b>ทุ่งใบอ่อน</b> <small>· ท่ามอนสเตอร์ / ขนาด V2</small></div>
+<div class="switch"><button id="grid" aria-pressed="true">ดูใกล้</button><button id="field" aria-pressed="false">เทียบ Warrior</button></div></header>
+<canvas width="1536" height="864" aria-label="ตัวอย่างท่ามอนสเตอร์ทั้งหกตัว"></canvas>
+<nav aria-label="เลือกท่า"></nav>
+<div class="track"><button id="play">หยุด</button>
+<input type="range" id="time" min="0" max="10000" value="0" aria-label="เลื่อนดูท่า">
+<output></output>
+<select id="speed" aria-label="ความเร็ว"><option value=".25">0.25×</option><option value=".5">0.5×</option><option selected value="1">1×</option><option value="1.5">1.5×</option></select>
+</div>
+</main>
+<script type="module">
+/*SCENE*/
+</script>
+</html>
