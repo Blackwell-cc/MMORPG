@@ -8,12 +8,14 @@
 //   บนแคนวาสที่ไม่แสดง ขนาดและสเกลเดียวกับโลก ทีละชิ้นต่อเฟรม (ไม่กองเป็นเฟรมยาวเฟรมเดียว)
 //   ส่งงานวาดไปการ์ดจอด้วย createImageBitmap (เธรดหลักไม่ต้องรอ) · หน้าตาเกมไม่เปลี่ยน
 // ?skillwarm=0 = ไม่เตรียม (ไว้วัดเทียบ) · อ่านผลตอนพัฒนา: __upclassSkillWarm
+// Warrior V99g (G16.8 · แชมป์ 15 ธ.ค.): ค่าเริ่มวาดด้วยโครง ขั้นภาพท่าจึงเตรียมตัววาดของ V99g แทน (วงเวท ท่าเหวี่ยง คลื่นและรอยร้าว)
 import { getMove } from "@upclass/shared/data/moves.ts";
 import { GAME_RULES } from "../config/tuning.ts";
 import type { WorldImages } from "./world/assets.ts";
 import { ATTACK, paintBlade, paintBladeEdge, paintCharge, paintSparks, paintWarriorGround } from "./world/codex/painters.js";
 import { toDemo, UNIT } from "./world/units.ts";
 import { makeAction, WarriorView } from "./world/warrior.ts";
+import { RIG_ON } from "./world/warrior-rig.ts";
 
 /** ผลการเตรียม · mainMs = เวลาบนเธรดหลักรวมทุกขั้น · readyMs = จากเริ่มจนการ์ดจอวาดขั้นสุดท้ายเสร็จ */
 export const skillWarmStat = { steps: 0, total: 0, mainMs: 0, readyMs: -1, skipped: "", errors: 0 };
@@ -107,7 +109,8 @@ export function skillWarmSteps(img: WorldImages | undefined, cx: number, cy: num
       },
     },
   ];
-  if (img) {
+  if (img && RIG_ON) steps.push(...rigWarmSteps(img, cx, cy, calm));
+  else if (img) {
     steps.push({
       // ภาพท่าดาบกวาดทุกเฟรม (combo.png / between.png) ส่งขึ้นการ์ดจอครั้งแรก
       name: "poses",
@@ -118,6 +121,60 @@ export function skillWarmSteps(img: WorldImages | undefined, cx: number, cy: num
     });
   }
   return steps;
+}
+
+/**
+ * ขั้นของ Warrior V99g (ตัววาดเดียวกับเกม: RigState) · วงเวทที่เท้า ท่าฟันลงพร้อมแสงดาบ (ชุดเริ่มต้นและชุดหมาป่าคราม) คลื่นและรอยร้าว
+ * พื้น (วงเวท คลื่น) วาดในพิกเซลโลกเหมือน world.drawRigGround
+ */
+function rigWarmSteps(img: WorldImages, cx: number, cy: number, calm: boolean): WarmStep[] {
+  const move = getMove(GAME_RULES.skillMoveId, 0);
+  const contactS = (move?.beats[0]?.atMs ?? 0) / 1000;
+  const swingS = (move?.beats[0]?.swingAtMs ?? 0) / 1000;
+  const hero = (agoS: number, now: number, bits = 0): WarriorView => {
+    const p = new WarriorView("skill-warmup", false);
+    p.moveTo(cx * UNIT, cy * UNIT, now);
+    p.setGear(bits);
+    const a = makeAction({ moveId: GAME_RULES.skillMoveId, kind: "skill", angle: 0, startAt: now - agoS, own: false });
+    if (a) p.startAction(a);
+    return p;
+  };
+  const ground = (ctx: CanvasRenderingContext2D, p: WarriorView, now: number): void => {
+    ctx.save();
+    ctx.scale(1 / UNIT, 1 / UNIT);
+    p.rig.paintGround(ctx, p, now, calm);
+    ctx.restore();
+  };
+  return [
+    {
+      name: "rig-cast",
+      draw: (ctx, now) => {
+        for (const frac of [0.25, 0.85]) ground(ctx, hero(contactS * frac, now), now);
+      },
+    },
+    {
+      name: "rig-swing",
+      draw: (ctx, now) => {
+        for (const bits of [0, 15]) {
+          const p = hero((swingS + contactS) / 2, now, bits);
+          p.draw(ctx, img, { type: "idle" }, now, p.x, p.y, calm);
+        }
+      },
+    },
+    {
+      name: "rig-sweep",
+      draw: (ctx, now) => {
+        for (const age of [0.03, 0.12, 0.3]) {
+          const p = hero(contactS + age, now);
+          const a = p.action;
+          if (!a) continue;
+          p.rig.cancelCast();
+          p.rig.release(a, { x: p.wx, y: p.wy, angle: 0, radius: move?.beats[0]?.reach ?? 150, spread: move?.spread ?? Math.PI / 2 }, 0, now - age);
+          ground(ctx, p, now);
+        }
+      },
+    },
+  ];
 }
 
 let started = false;
