@@ -173,3 +173,27 @@ test("อัปเดตไฟล์รุ่น 6 → 7: ข้อมูลเ�
   assert.ok(db.prepare("SELECT name FROM sqlite_master WHERE name = 'buy_cart_requests'").get());
   db.close();
 });
+
+test("N5: ตะกร้าช่างตีเหล็กซื้ออุปกรณ์ชนิดเดียวกันหลายชิ้นได้ ชิ้นละกอง · กระเป๋าไม่พอย้อนทั้งตะกร้า", async () => {
+  const smithStock = shopStockOf("smith");
+  const [first, second] = smithStock;
+  assert.ok(first && second, "ช่างตีเหล็กมีสินค้าอย่างน้อย 2 ชนิด");
+  const { s } = fresh();
+  const { playerId } = await s.save.loadOrCreatePlayer("cart-gear-many", "G");
+  await give(s, playerId, COIN, 99_999);
+  const lines = [{ itemTypeId: first.itemTypeId, qty: 3 }, { itemTypeId: second.itemTypeId, qty: 2 }];
+  const r = await s.items.buyCart({ requestId: "g1", playerId, npcId: "smith", lines });
+  assert.equal("bought" in r, true, JSON.stringify(r));
+  const bag = await s.save.getInventory(playerId);
+  assert.equal(qtyOf(bag, first.itemTypeId), 3);
+  assert.equal(qtyOf(bag, second.itemTypeId), 2);
+  assert.equal(bag.filter((st) => st.itemTypeId === first.itemTypeId).length, 3, "อุปกรณ์ซ้อนกองไม่ได้ ซื้อ 3 ชิ้น = 3 กอง");
+  assert.equal(qtyOf(bag, COIN), 99_999 - 3 * first.price - 2 * second.price);
+
+  const tiny = fresh({ loot: { maxBagStacks: 3 } });
+  const p2 = (await tiny.s.save.loadOrCreatePlayer("cart-gear-full", "F")).playerId;
+  await give(tiny.s, p2, COIN, 99_999);
+  const full = await tiny.s.items.buyCart({ requestId: "g2", playerId: p2, npcId: "smith", lines: [{ itemTypeId: first.itemTypeId, qty: 4 }] });
+  assert.deepEqual(full, { reason: "bag-full", itemTypeId: first.itemTypeId }, "กระเป๋าจุ 3 กอง (เงินอยู่ในกระเป๋าเงินแยก) ซื้อ 4 ชิ้นไม่ได้");
+  assert.equal(qtyOf(await tiny.s.save.getInventory(p2), first.itemTypeId), 0, "ย้อนทั้งหมด ไม่ได้ของสักชิ้น");
+});

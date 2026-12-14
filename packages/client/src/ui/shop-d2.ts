@@ -33,6 +33,7 @@ import {
   balanceAfter,
   bagSlotCount,
   buybackSources,
+  buyLineMax,
   buySources,
   cardState,
   cartable,
@@ -879,8 +880,9 @@ export class D2Shop {
       return sellSources(lines, v.offers, ITEM.coin);
     }
     if (tab === "buyback") return v.cart ? buybackSources(v.buyback ?? [], this.deps.nameOf) : [];
-    // (ร้านยา) เซิร์ฟเวอร์รับไม่เกิน BUY_MAX_QTY ต่อคำขอ (รอบ 2: ต่อบรรทัด): ตะกร้าซื้อใส่ได้ไม่เกินนั้น
-    return buySources(v.stock ?? [], this.deps.nameOf, (id) => Math.min(this.deps.maxStack(id), BUY_MAX_QTY));
+    // (ร้านยา) เซิร์ฟเวอร์รับไม่เกิน BUY_MAX_QTY ต่อบรรทัด · (N5) อุปกรณ์ซื้อได้หลายชิ้นต่อชนิด ตามช่องกระเป๋าที่ว่าง
+    const free = Math.max(0, BAG_CAPACITY - this.bag.length);
+    return buySources(v.stock ?? [], this.deps.nameOf, (id) => buyLineMax(this.deps.maxStack(id), free, BUY_MAX_QTY));
   }
 
   // ---------- วาด ----------
