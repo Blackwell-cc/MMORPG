@@ -1,1 +1,0 @@
-Codex owns previews/warrior-four-frame, art/raw/warrior-v5, art/final/warrior-v5 and Character/13-warrior-four-frame.md. New four-frame-only locomotion review, no fades. Research authoring tools and plugins.

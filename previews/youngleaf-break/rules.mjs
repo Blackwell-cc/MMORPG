@@ -18,7 +18,7 @@ export function validate({schemaVersion,design:{level,combat:c,animations},key})
     throw Error('Incomplete monster profile: '+key);
 }
 export const records=keys.map(k=>{
-  const rec=JSON.parse(readFileSync(new URL('../../Monster/'+k+'.json',import.meta.url)));
+  const rec=JSON.parse(readFileSync(new URL('../../data/Monster/'+k+'.json',import.meta.url)));
   validate(rec);return rec;
 });
 

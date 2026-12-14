@@ -1,0 +1,356 @@
+{
+  "schemaVersion": 2,
+  "key": "puffcap",
+  "name": "เห็ดปุ๊กปิ๊ก",
+  "english": "Puffcap",
+  "asOf": "2026-12-15",
+  "concept": {
+    "file": "youngleaf-v1.png",
+    "row": 1,
+    "column": 2,
+    "version": 1
+  },
+  "approval": {
+    "design": "proposed",
+    "balance": "proposed",
+    "drops": "local-trial",
+    "lore": "proposed",
+    "concept": "pending-review",
+    "scale": "confirmed",
+    "breakMechanic": "confirmed",
+    "breakTuning": "trial",
+    "stunArt": "pending-review"
+  },
+  "runtimeSnapshot": null,
+  "design": {
+    "mapId": "meadow-01",
+    "landmarkIds": [
+      "shrine",
+      "glade"
+    ],
+    "level": 2,
+    "element": "พืช",
+    "role": "อ่านท่าง้าง",
+    "lore": "ใต้ชายคาศาลไม้สองฤดูมีเห็ดที่ชอบหลับท่ามกลางเสียงฝน พอสะดุ้งตื่นมันจะก้มทักแรงจนหมวกชนพื้น เศษหมวกที่หลุดงอกเป็นเห็ดม่วงตามทาง",
+    "visual": {
+      "identity": "แบบ A หมวกลาเวนเดอร์ทรงหมอน จุดครีมไม่สม่ำเสมอ ใบไม้ติดขอบ ลำตัวครีม ตาปรือ แก้มชมพู",
+      "heightVsWarrior": 0.55,
+      "excludeEars": false,
+      "scaleVersion": 2
+    },
+    "combat": {
+      "maxHp": 145,
+      "exp": 15,
+      "basicDamage": 6,
+      "aggroRadius": 0,
+      "speed": "ช้ามาก",
+      "respawnMs": null,
+      "action": "โขกหมวกไปด้านหน้า",
+      "avoid": "ถอยหนึ่งช่วงตัว",
+      "stats": {
+        "str": 9,
+        "agi": 4,
+        "vit": 13,
+        "int": 6,
+        "dex": 6,
+        "luk": 3
+      },
+      "chaseSpeed": 57,
+      "windupMs": 530,
+      "attackPeriodMs": 1850,
+      "shield": {
+        "max": 60,
+        "stunMs": 1250,
+        "bonusPct": 35
+      }
+    },
+    "animations": {
+      "idle": "หลับจนหมวกค่อย ๆ เอียง",
+      "move": "เดินโยกตามน้ำหนักหมวก",
+      "windup": "เบิกตาแล้วเอนตัวไปหลัง",
+      "attack": "โขกหมวกไปด้านหน้า",
+      "recover": "เซไปด้านหน้าแล้วดันหมวกขึ้น",
+      "hurt": "หมวกยุบ ตาโต",
+      "death": "สปอร์ม่วงจาง ไม่ทำให้ติดสถานะ",
+      "stun": "หมวกเห็ดเอียงตก โยกช้าเหนือดวงตา"
+    },
+    "drops": [
+      {
+        "name": "เห็ดม่วง",
+        "itemTypeId": null,
+        "chance": 0.8,
+        "min": 1,
+        "max": 2,
+        "sellPrice": 2,
+        "pool": "material"
+      },
+      {
+        "name": "ดอกระฆังฟ้า",
+        "itemTypeId": null,
+        "chance": 0.28,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 2,
+        "pool": "herb"
+      },
+      {
+        "name": "สะเก็ดหมวกเห็ด",
+        "itemTypeId": null,
+        "chance": 0.15,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 2,
+        "pool": "trade"
+      },
+      {
+        "name": "สปอร์เรืองแสง",
+        "itemTypeId": null,
+        "chance": 0.03,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 7,
+        "pool": "collectible"
+      },
+      {
+        "name": "เห็ดแก้วจิ๋ว",
+        "itemTypeId": null,
+        "chance": 0.003,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 30,
+        "pool": "treasure"
+      },
+      {
+        "name": "กางเกงนักเดินทาง",
+        "itemTypeId": "bottom.traveler-pants",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 20,
+        "pool": "equipment"
+      },
+      {
+        "name": "แหวนอำพัน",
+        "itemTypeId": null,
+        "chance": 0.0005,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 150,
+        "pool": "mapRare"
+      }
+    ],
+    "note": "ยังไม่เลือก A/B/C และการดรอปเห็ดม่วงรอ G7.5"
+  },
+  "history": [
+    {
+      "date": "2026-12-15",
+      "event": "เสนอแนวคิดและค่าทดลองครั้งแรก",
+      "suggestedDrop": "เห็ดม่วง"
+    },
+    {
+      "date": "2026-12-15",
+      "event": "เสนอภาพทุ่งใบอ่อน V1 แบบ A ตาปรือ รอเจ้าของเลือก",
+      "file": "youngleaf-v1.png"
+    },
+    {
+      "date": "2026-12-15",
+      "event": "เจ้าของเลือกขนาด V2",
+      "approvedBy": "แชมป์",
+      "field": "design.visual.heightVsWarrior",
+      "before": 0.55,
+      "after": 0.55,
+      "reference": "../../previews/monster-scale-v2/line.png",
+      "commit": "13debaa",
+      "note": "ขนาดเดิม"
+    },
+    {
+      "date": "2026-12-15",
+      "event": "เจ้าของกำหนดระบบโล่แตก สตัน และเพิ่มความเสียหายระหว่างสตัน เพิ่มชุดสเตตัสกับค่าโล่ทดลองรอบแรก",
+      "field": "design.combat.shield",
+      "before": null,
+      "after": {
+        "max": 60,
+        "stunMs": 1250,
+        "bonusPct": 35
+      },
+      "reference": "../../previews/youngleaf-break/README.md",
+      "approvedBy": "แชมป์ (เฉพาะกลไก)",
+      "trialBy": "Codex",
+      "basicNoCrit": {
+        "starter": {
+          "level": 1,
+          "breakHit": 3,
+          "killHit": 8
+        },
+        "matched": {
+          "level": 2,
+          "breakHit": 3,
+          "killHit": 7
+        }
+      }
+    },
+    {
+      "date": "2026-12-15",
+      "event": "เจ้าของขออัตราของหายากที่สุดประจำแมพประมาณ 0.05% ต่อการล่า Codex เสนอรายการ อัตราและราคารับซื้อรอบแรก รอตรวจ",
+      "field": "design.drops",
+      "before": [
+        {
+          "name": "เห็ดม่วง",
+          "itemTypeId": null,
+          "chance": null,
+          "min": null,
+          "max": null,
+          "sellPrice": null
+        }
+      ],
+      "after": [
+        {
+          "name": "เห็ดม่วง",
+          "itemTypeId": null,
+          "chance": 0.8,
+          "min": 1,
+          "max": 2,
+          "sellPrice": 2,
+          "pool": "material"
+        },
+        {
+          "name": "ยาฟื้นมานาขวดกลาง",
+          "itemTypeId": "potion.mp-m",
+          "chance": 0.04,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 15,
+          "pool": "supply"
+        },
+        {
+          "name": "กางเกงนักเดินทาง",
+          "itemTypeId": "bottom.traveler-pants",
+          "chance": 0.006,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 20,
+          "pool": "equipment"
+        },
+        {
+          "name": "แหวนอำพัน",
+          "itemTypeId": null,
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 150,
+          "pool": "mapRare"
+        }
+      ],
+      "reference": "loot/meadow-01.md"
+    },
+    {
+      "date": "2026-12-15",
+      "event": "เจ้าของขอเปลี่ยนยาสำเร็จรูปเป็นวัตถุดิบปรุงยา และเพิ่มของขายหลายราคาและอัตรา Codex เสนอ 3 ระดับต่อชนิดพร้อมสูตรทดลอง",
+      "field": "design.drops",
+      "before": [
+        {
+          "name": "เห็ดม่วง",
+          "itemTypeId": null,
+          "chance": 0.8,
+          "min": 1,
+          "max": 2,
+          "sellPrice": 2,
+          "pool": "material"
+        },
+        {
+          "name": "ยาฟื้นมานาขวดกลาง",
+          "itemTypeId": "potion.mp-m",
+          "chance": 0.04,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 15,
+          "pool": "supply"
+        },
+        {
+          "name": "กางเกงนักเดินทาง",
+          "itemTypeId": "bottom.traveler-pants",
+          "chance": 0.006,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 20,
+          "pool": "equipment"
+        },
+        {
+          "name": "แหวนอำพัน",
+          "itemTypeId": null,
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 150,
+          "pool": "mapRare"
+        }
+      ],
+      "after": [
+        {
+          "name": "เห็ดม่วง",
+          "itemTypeId": null,
+          "chance": 0.8,
+          "min": 1,
+          "max": 2,
+          "sellPrice": 2,
+          "pool": "material"
+        },
+        {
+          "name": "ดอกระฆังฟ้า",
+          "itemTypeId": null,
+          "chance": 0.28,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 2,
+          "pool": "herb"
+        },
+        {
+          "name": "สะเก็ดหมวกเห็ด",
+          "itemTypeId": null,
+          "chance": 0.15,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 2,
+          "pool": "trade"
+        },
+        {
+          "name": "สปอร์เรืองแสง",
+          "itemTypeId": null,
+          "chance": 0.03,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 7,
+          "pool": "collectible"
+        },
+        {
+          "name": "เห็ดแก้วจิ๋ว",
+          "itemTypeId": null,
+          "chance": 0.003,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 30,
+          "pool": "treasure"
+        },
+        {
+          "name": "กางเกงนักเดินทาง",
+          "itemTypeId": "bottom.traveler-pants",
+          "chance": 0.006,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 20,
+          "pool": "equipment"
+        },
+        {
+          "name": "แหวนอำพัน",
+          "itemTypeId": null,
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 150,
+          "pool": "mapRare"
+        }
+      ],
+      "reference": "loot/meadow-01.md"
+    }
+  ]
+}

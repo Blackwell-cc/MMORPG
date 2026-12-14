@@ -29,4 +29,4 @@
 
 ## งานร่วมกับ Claude Code
 
-[บันทึกส่งต่องาน](../coord/codex-warrior-skill-plan.md) ใช้ GitHub เป็นช่องกลาง ตัวอย่างภาพที่ใช้อ้างต่อได้คือ [ลานทดสอบสกิล](18-skill-vfx.md) และ [คอมโบปกติ](../Combat/17-warrior-basic-combo.md) ชุดนี้เป็นข้อเสนอในรูปข้อความ
+[บันทึกส่งต่องาน](../coord/codex-warrior-skill-plan.md) ใช้ GitHub เป็นช่องกลาง ตัวอย่างภาพที่ใช้อ้างต่อได้คือ [ลานทดสอบสกิล](18-skill-vfx.md) และ [คอมโบปกติ](../data/Combat/17-warrior-basic-combo.md) ชุดนี้เป็นข้อเสนอในรูปข้อความ
