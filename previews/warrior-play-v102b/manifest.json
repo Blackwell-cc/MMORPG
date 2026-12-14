@@ -1,0 +1,50 @@
+{
+  "version": "V102b",
+  "status": "proposal",
+  "scope": "Playable local Phaser + FakeLink demo. No production rules.",
+  "source": "Original UPCLASS Online rig, equipment, seal and Web Audio cues. New shield emblem, stars, airborne pose, quake, debris and stone audio. No third-party media.",
+  "format": "live rig + deterministic Canvas",
+  "anchor": "actor feet in world space",
+  "faces": "right or mirrored left, with projected vertical aim",
+  "slots": [
+    "top",
+    "pants",
+    "main hand",
+    "off hand"
+  ],
+  "order": [
+    "start",
+    "swing",
+    "contact",
+    "end"
+  ],
+  "bash": {
+    "moveId": "warrior.bash",
+    "key": "T",
+    "timesMs": [
+      0,
+      206,
+      302,
+      784
+    ],
+    "auraS": 0.59,
+    "stunMs": 1150,
+    "shove": "first training reach, collision limited",
+    "source": "Preview stun interval from Monster/leaf-slime.json design.combat.shield.stunMs"
+  },
+  "cleave": {
+    "moveId": "warrior.cleave",
+    "key": "G",
+    "launchMs": 164,
+    "timesMs": [
+      0,
+      506,
+      696,
+      1239
+    ],
+    "contactHoldMs": 81,
+    "groundS": 2.186,
+    "burstS": 0.958,
+    "area": "One ellipse under the caster, radius from the sweep training reach, projected Y 0.62. Skip blocked targets."
+  }
+}

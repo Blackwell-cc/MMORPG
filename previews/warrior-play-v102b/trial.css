@@ -1,0 +1,4 @@
+#gait-review:has([data-cleave]) .instructions{font-size:11px}
+#gait-review:has([data-cleave]) [data-bash]:not([data-casting]){background:linear-gradient(#dcfff0,#71d7bb);color:#113b38;border-color:#b5f4e5}
+@media(min-width:1821px){#gait-review:has([data-cleave]) .instructions{font-size:14px}}
+@media(min-width:1280px) and (max-width:1820px){#gait-review:has([data-cleave]) [data-fold]{font-size:10px}}
