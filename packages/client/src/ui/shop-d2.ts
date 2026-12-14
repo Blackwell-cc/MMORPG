@@ -1088,7 +1088,9 @@ export class D2Shop {
           return;
         }
         // (ร้านยารอบ 2 · เจ้าของขอ 14 ธ.ค.) แท็บซื้อใส่ตะกร้าทีละ 1 ชิ้น (เพดาน 9,999 ใหญ่เกินเป็นค่าเริ่ม) · แท็บอื่นใส่ทั้งกองเหมือนเดิม
-        if (!cart.has(s.key) && cartable(s)) this.changeCart((c) => (tab === "buy" ? setQty(c, s, 1) : addAll(c, s)));
+        // (N17) ติ๊กถูกอยู่แล้ว = คลิกซ้ายเอาออก เหมือนคลิกขวา
+        if (cart.has(s.key)) this.changeCart((c) => remove(c, s.key));
+        else if (cartable(s)) this.changeCart((c) => (tab === "buy" ? setQty(c, s, 1) : addAll(c, s)));
         else this.renderCatalog();
       });
       card.addEventListener("contextmenu", (e) => {
