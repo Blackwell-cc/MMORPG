@@ -1,0 +1,154 @@
+// Node-only solo room. Reuse the game's field simulator, collision geometry,
+// prediction constants and skill timing without changing the live packages.
+import {build} from 'esbuild';
+import {readFile} from 'node:fs/promises';
+import {fileURLToPath} from 'node:url';
+import {Guard,records} from '../youngleaf-break/rules.mjs';
+import {playerMaxHp,expToNextLevel} from '@upclass/shared/data/progression.ts';
+import {PLAYER} from '@upclass/shared/data/player.ts';
+import {moveBody,nearestFree} from '@upclass/shared/rules/collision.ts';
+import {simulate,interrupt,busy} from '../warrior-play-v99e/simulation.mjs';
+
+const path=new URL('../../packages/client/src/fake/',import.meta.url);
+let source=(await readFile(new URL('fake-link.ts',path),'utf8')).replaceAll('\r','');
+function edit(pattern,replacement){
+  const next=source.replace(pattern,replacement);
+  if(next===source)throw Error('Field adapter needs updating: '+pattern);
+  source=next;
+}
+edit(/this.players.set\(BUDDY,.*\n/,'');
+edit('i <= MONSTER_COUNT','i <= 18');
+edit('expToNext: 30','expToNext: 60');
+edit('let walkDt = dt;', 'let walkDt = dt * this.speedFactor(now);');
+edit('this.dashing = { dir:', 'this.cut(now); this.dashing = { dir:');
+edit(/    if \(kind === "basic" \? now - this.lastBasicAt[\s\S]*?(?=\n  \}\n\n  pickup\()/,
+  '    this.strike(me,msg,kind,now);');
+edit('this.tickBuddy(now, dt);\n    for (const [id, m] of this.monsters) this.tickMonster(id, m, now, dt);','this.recover(dt,now);');
+edit('for (let i = this.respawns.length', 'for (const m of this.monsters.values()) this.think(m,now,dt);\n    for (let i = this.respawns.length');
+edit('while (me.exp >= me.expToNext)', 'while (me.expToNext > 0 && me.exp >= me.expToNext)');
+edit('me.expToNext = 30 * me.level;', 'me.expToNext = this.nextLevel(me.level);');
+edit('me.maxHp += 10;', 'me.maxHp = this.maxHealth(me.level);');
+edit(/class VisibleState[\s\S]*/, 'export {FakeServer,WORLD,SELF,SELF_ID,SPAWN};');
+const {outputFiles}=await build({stdin:{contents:source,loader:'ts',resolveDir:fileURLToPath(path)},
+  bundle:true,platform:'node',format:'esm',write:false});
+const {FakeServer,WORLD,SELF,SELF_ID,SPAWN}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'));
+
+// First circuit around the glade, plus two more encounters per species.
+const sites=[[167,85],[-255,-78],[-274,212],[485,170],[199,-90],[-486,62],
+  [-790,455],[2440,1320],[-2470,100],[976,125],[2230,44],[-2670,-1230],
+  [-46,667],[-1130,-558],[-1070,265],[455,1390],[1100,-245],[-1790,-1050]];
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const reach=[73,86,98,88,115,103];
+const close=(p,q,v)=>Math.min(1,v/Math.max(1,dist(p,q)));
+function walk(m,to,speed,dt){
+  const fraction=close(m,to,speed*dt);
+  const dx=(to.x-m.x)*fraction,dy=(to.y-m.y)*fraction;
+  if(dx||dy)m.facing=Math.atan2(dy,dx);
+  const next=moveBody(WORLD,m.x,m.y,dx,dy,22);
+  m.moving=dist(m,next)>.01;
+  m.x=next.x;m.y=next.y;
+}
+
+export class Meadow extends FakeServer{
+  constructor(emit){
+    super('Aster',fn=>fn(),{emit});
+    this.lastHit=0;this.regen=0;
+    this.player.expToNext=expToNextLevel(1);
+  }
+  get player(){return this.players.get(SELF)}
+  maxHealth(level){return playerMaxHp(level)}
+  nextLevel(level){return expToNextLevel(level)}
+  speedFactor(now){return busy(this,now)?PLAYER.attackMoveFactor:1}
+  cut(now){interrupt(this,now)}
+  strike(me,msg,kind,now){
+    simulate(this,me,msg,kind,now,SELF,SELF_ID,{
+      start:(e,a)=>this.emit.emit('cast',[e,a]),
+      contact:(e,a,hits)=>this.emit.emit('sweep',[e,a,hits])
+    });
+  }
+  recover(dt,now){
+    const p=this.player;
+    if(!p.hp||p.hp===p.maxHp||now-this.lastHit<PLAYER.regenDelayMs)return;
+    this.regen+=dt*p.maxHp*PLAYER.regenPerSecond;
+    const whole=Math.floor(this.regen);this.regen-=whole;
+    p.hp=Math.min(p.maxHp,p.hp+whole);
+  }
+  spawnMonster(id,now){
+    const slot=Number(id.slice(1))-1,i=slot%6,r=records[i],c=r.design.combat;
+    const [x,y]=sites[slot],home=nearestFree(WORLD,SPAWN.x+x,SPAWN.y+y,32);
+    this.monsters.set(id,{id,i,typeId:r.key,...home,mode:'idle',facing:x<0?0:Math.PI,
+      maxHp:c.maxHp,hp:c.maxHp,shield:c.shield.max,maxShield:c.shield.max,
+      level:r.design.level,name:r.name,scale:r.design.visual.heightVsWarrior,bonus:c.shield.bonusPct,
+      until:0,breakAt:0,hitAt:0,attackAt:0,deadAt:0,moving:false});
+    this.brains.set(id,{home,c,guard:new Guard(c),next:0,roamAt:now+1600+slot*170,active:false});
+  }
+  damageMonster(m,damage,critical,owner,id,hitIndex){
+    const b=this.brains.get(m.id),now=this.now();
+    if(!b||this.monsters.get(m.id)!==m)return;
+    b.returning=false;
+    const h=b.guard.impact(owner+':'+id+':'+hitIndex,damage,now);
+    if(!h)return;
+    b.active=true;b.last=now;
+    m.hp=h.hp;m.shield=h.shield;m.until=h.until;m.hitAt=now;
+    if(h.broke){
+      m.breakAt=now;m.attackAt=0;b.next=h.until;m.moving=false;m.mode='idle';
+    }
+    if(!h.hp){
+      m.mode='dead';m.deadAt=now;m.moving=false;m.attackAt=0;
+      this.giveExp(m.id,b.c.exp);
+    }
+    this.emit.emit('hit',{actionId:id,hitIndex,targetId:m.id,targetKind:'monster',
+      damage:h.dealt+h.absorbed,critical,hpAfter:m.hp,killed:!m.hp,absorbed:h.absorbed,
+      dealt:h.dealt,bonus:h.bonus,broke:h.broke});
+  }
+  think(m,now,dt){
+    const b=this.brains.get(m.id),p=this.player,{home,c,guard}=b;
+    m.moving=false;
+    if(!m.hp){
+      if(now-m.deadAt>=800){
+        this.monsters.delete(m.id);this.brains.delete(m.id);
+        this.respawns.push({id:m.id,at:m.deadAt+(c.respawnMs??8000)});
+      }
+      return;
+    }
+    if(guard.stunned(now))return;
+    if(b.active&&(!p.hp||dist(m,p)>540||dist(home,m)>590||now-b.last>14000)){
+      b.active=false;b.returning=true;m.attackAt=0;m.mode='wander';b.returnAt=now;
+    }
+    if(b.returning){
+      walk(m,home,165,dt);
+      if(dist(m,home)<5||now-b.returnAt>5000)this.spawnMonster(m.id,now);
+      return;
+    }
+    if(!b.active){
+      if(now>b.roamAt){
+        const angle=Math.random()*Math.PI*2;
+        b.to={x:home.x+Math.cos(angle)*35,y:home.y+Math.sin(angle)*28};
+        b.roamAt=now+3200+Math.random()*1800;
+      }
+      if(b.to&&dist(m,b.to)>2)walk(m,b.to,c.chaseSpeed*.4,dt);
+      m.mode=m.moving?'wander':'idle';return;
+    }
+    const range=reach[m.i],d=dist(m,p);
+    if(m.attackAt){
+      if(now<m.attackAt)return;
+      m.attackAt=0;m.recoverAt=now;
+      if(d<=range+20&&dist(p,b.aim)<72&&this.canAct(p,now)&&now>=p.dashUntil){
+        const damage=Math.min(p.hp,c.basicDamage);
+        p.hp-=damage;this.lastHit=now;this.regen=0;
+        this.emit.emit('hit',{actionId:'counter-'+(++this.seq),hitIndex:0,targetId:SELF,
+          targetKind:'player',damage,critical:false,hpAfter:p.hp,killed:p.hp===0});
+        if(!p.hp){this.cut(now);this.knockDown(SELF,now)}
+      }
+      return;
+    }
+    m.mode='chase';
+    if(now-(m.recoverAt||0)<230)return;
+    if(d>range){walk(m,p,c.chaseSpeed,dt);return}
+    m.facing=Math.atan2(p.y-m.y,p.x-m.x);
+    if(now>=b.next){
+      m.windupAt=now;m.attackAt=now+c.windupMs;b.next=now+c.attackPeriodMs;
+      b.aim={x:p.x,y:p.y};
+    }
+  }
+}

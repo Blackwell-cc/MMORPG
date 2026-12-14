@@ -11,7 +11,7 @@ const client=fileURLToPath(new URL('../../packages/client/',import.meta.url));
 const review=fileURLToPath(new URL('review.mjs',import.meta.url));
 
 // Room, inputs, rendering hooks and safety checks stay identical across art revisions.
-export async function servePreview(version,port,profile,extensions=[]){
+export async function servePreview(version,port,profile,extensions=[],attachRoom){
   const label='UPCLASS-'+version,endpoint='/'+version.toLowerCase()+'-ready';
   const host='127.0.0.1';
   const url='http://'+host+':'+port;
@@ -157,6 +157,7 @@ export async function servePreview(version,port,profile,extensions=[]){
       res.end(req.method==='HEAD'?undefined:body);
     }catch{res.writeHead(404).end()}
   });
+  attachRoom?.(server,url);
   server.listen(port,host,()=>{console.log(label+' '+url);show()});
 }
 if(process.argv[1]===fileURLToPath(import.meta.url)){
