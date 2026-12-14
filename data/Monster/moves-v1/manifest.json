@@ -1,0 +1,195 @@
+{
+  "date": "2026-12-15",
+  "status": "pending-review",
+  "source": "OpenAI ImageGen · UPCLASS Online project references",
+  "license": "Project-generated concept art for UPCLASS Online. No external stock assets.",
+  "notes": "Opaque PNG, center anchor, no collision. Atlas divided in quarters, inset 3px and normalized to 128px. Review at 48px. Cave sheet is concept art, not a sprite.",
+  "sheets": [
+    {
+      "file": "mistcliff-v1.png",
+      "width": 1536,
+      "height": 1024,
+      "reference": "youngleaf-v1.png",
+      "sha256": "70368b5192facb7507a12d757215308799f0f62a1c818a1dca564f3eb7ff40b0",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "moves-v1/sheet.png",
+      "width": 1254,
+      "height": 1254,
+      "reference": "../../previews/skills/icons41.png",
+      "sha256": "b71d6409c858f95383a578d6b5dd8ddfd598f0acfaca307c87809d9d2db1e797",
+      "technical_checks_passed": true
+    }
+  ],
+  "icons": [
+    {
+      "monster": "leaf-slime",
+      "move": "slime-bump",
+      "file": "moves-v1/icons/slime-bump.png",
+      "width": 128,
+      "height": 128,
+      "reference": "moves-v1/sheet.png",
+      "sha256": "e29b7e81300f60b850f648b7de29bdffd96e5a935cd42e9d2ad8476833dd1e85",
+      "technical_checks_passed": true
+    },
+    {
+      "monster": "leaf-slime",
+      "move": "slime-slam",
+      "file": "moves-v1/icons/slime-slam.png",
+      "width": 128,
+      "height": 128,
+      "reference": "moves-v1/sheet.png",
+      "sha256": "482d3d6cc837cbf6e7e9b234bd636dcbb202a761722c3af941398aa0b27d9f56",
+      "technical_checks_passed": true
+    },
+    {
+      "monster": "puffcap",
+      "move": "cap-bonk",
+      "file": "moves-v1/icons/cap-bonk.png",
+      "width": 128,
+      "height": 128,
+      "reference": "moves-v1/sheet.png",
+      "sha256": "6308ec355f1a940fd1b182b73296a4fe8f1c1d6730118afa8c26f956626df890",
+      "technical_checks_passed": true
+    },
+    {
+      "monster": "sprout-bun",
+      "move": "bun-kick",
+      "file": "moves-v1/icons/bun-kick.png",
+      "width": 128,
+      "height": 128,
+      "reference": "moves-v1/sheet.png",
+      "sha256": "db03ddc6e5414fd3ea80f6b806c2ababb0a130e7848ab160627a85c5f3b0d6b5",
+      "technical_checks_passed": true
+    },
+    {
+      "monster": "pebble-crab",
+      "move": "crab-pinch",
+      "file": "moves-v1/icons/crab-pinch.png",
+      "width": 128,
+      "height": 128,
+      "reference": "moves-v1/sheet.png",
+      "sha256": "e4c49a1af04d6a93ac95eb27fe0fa937f768132aebe60f5fb67b11a10bcb4f12",
+      "technical_checks_passed": true
+    },
+    {
+      "monster": "acorn-beetle",
+      "move": "acorn-charge",
+      "file": "moves-v1/icons/acorn-charge.png",
+      "width": 128,
+      "height": 128,
+      "reference": "moves-v1/sheet.png",
+      "sha256": "9dcda71343dce7c3b210c8636d17149a61c0c2b0c303b3105bf997d61564dfcb",
+      "technical_checks_passed": true
+    },
+    {
+      "monster": "rookie-goblin",
+      "move": "goblin-swing",
+      "file": "moves-v1/icons/goblin-swing.png",
+      "width": 128,
+      "height": 128,
+      "reference": "moves-v1/sheet.png",
+      "sha256": "e36bf4a562bd24715ac0c02323aa6e09078115db67f0a7575a0ff0eec26766be",
+      "technical_checks_passed": true
+    },
+    {
+      "monster": "knot-mouse",
+      "move": "sack-sweep",
+      "file": "moves-v1/icons/sack-sweep.png",
+      "width": 128,
+      "height": 128,
+      "reference": "moves-v1/sheet.png",
+      "sha256": "98b8ccb1aeb86b62bf79c41661216f1518a04d2f14219a3c0fff8b2431c87802",
+      "technical_checks_passed": true
+    },
+    {
+      "monster": "sail-bat",
+      "move": "wing-dive",
+      "file": "moves-v1/icons/wing-dive.png",
+      "width": 128,
+      "height": 128,
+      "reference": "moves-v1/sheet.png",
+      "sha256": "1e2f487b9b81c16c78e2a40b9c367b7e01ee923162d02de3b3e19f401f233cf4",
+      "technical_checks_passed": true
+    },
+    {
+      "monster": "bubble-newt",
+      "move": "tail-splash",
+      "file": "moves-v1/icons/tail-splash.png",
+      "width": 128,
+      "height": 128,
+      "reference": "moves-v1/sheet.png",
+      "sha256": "605fb4d1c7495cf72700b5d4a4ade26cd07215faaf6bef0bce017db5a66b3bec",
+      "technical_checks_passed": true
+    },
+    {
+      "monster": "bubble-newt",
+      "move": "bubble-shot",
+      "file": "moves-v1/icons/bubble-shot.png",
+      "width": 128,
+      "height": 128,
+      "reference": "moves-v1/sheet.png",
+      "sha256": "1006d9397520bf6045f6fc0c5548b747cac9879da7753447ea6bdfa83f284382",
+      "technical_checks_passed": true
+    },
+    {
+      "monster": "quartz-snail",
+      "move": "spiral-roll",
+      "file": "moves-v1/icons/spiral-roll.png",
+      "width": 128,
+      "height": 128,
+      "reference": "moves-v1/sheet.png",
+      "sha256": "ab81a34387e5396e03612fde41b610e8481b542df9111fa3e1d47cc6e9a8ec08",
+      "technical_checks_passed": true
+    },
+    {
+      "monster": "moon-moth",
+      "move": "leaf-slice",
+      "file": "moves-v1/icons/leaf-slice.png",
+      "width": 128,
+      "height": 128,
+      "reference": "moves-v1/sheet.png",
+      "sha256": "00259f8ecaa1e449c8370b9778bcc0b71193d9966c8cef7713710128c513ebb4",
+      "technical_checks_passed": true
+    },
+    {
+      "monster": "moon-moth",
+      "move": "moon-pollen",
+      "file": "moves-v1/icons/moon-pollen.png",
+      "width": 128,
+      "height": 128,
+      "reference": "moves-v1/sheet.png",
+      "sha256": "17b76b18b23d96982730c48c907983b052e8551a30927d206b275673db60a84a",
+      "technical_checks_passed": true
+    },
+    {
+      "monster": "prism-keeper",
+      "move": "rock-fist",
+      "file": "moves-v1/icons/rock-fist.png",
+      "width": 128,
+      "height": 128,
+      "reference": "moves-v1/sheet.png",
+      "sha256": "deb33b0501e0bb5da466e3b5fb93b3baff0ca3a7fcc84b6d5186cd10d1a96480",
+      "technical_checks_passed": true
+    },
+    {
+      "monster": "prism-keeper",
+      "move": "prism-rise",
+      "file": "moves-v1/icons/prism-rise.png",
+      "width": 128,
+      "height": 128,
+      "reference": "moves-v1/sheet.png",
+      "sha256": "adced98c355426f8f3bd32f4775f04bf305bcac13a09be281a5e7e7daa1dffc3",
+      "technical_checks_passed": true
+    }
+  ],
+  "review": {
+    "file": "mistcliff-review.png",
+    "source": "Chrome layout of mistcliff-v1.png, icons and monster JSON",
+    "width": 1440,
+    "height": 1513,
+    "technical_checks_passed": true,
+    "sha256": "11ccef1806bfdb8e573847b42406789649c1148a33dcb15f29c5145ae5880744"
+  }
+}

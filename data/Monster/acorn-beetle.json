@@ -19,7 +19,10 @@
     "scale": "confirmed",
     "breakMechanic": "confirmed",
     "breakTuning": "trial",
-    "stunArt": "pending-review"
+    "stunArt": "pending-review",
+    "affinity": "proposed",
+    "playerLevels": "proposed",
+    "moveIcons": "pending-review"
   },
   "runtimeSnapshot": null,
   "design": {
@@ -139,7 +142,57 @@
         "pool": "mapRare"
       }
     ],
-    "note": "ต้องทดลองความเร็วและเวลาเตือนให้เดินหลบทัน"
+    "note": "ต้องทดลองความเร็วและเวลาเตือนให้เดินหลบทัน",
+    "type": "แมลง",
+    "recommendedPlayerLevels": {
+      "min": 4,
+      "max": 6
+    },
+    "affinity": {
+      "table": "standard/elements-v1.json",
+      "weakTo": [
+        "ไฟ",
+        "ลม"
+      ],
+      "resists": [
+        "น้ำ",
+        "พืช",
+        "ดิน"
+      ],
+      "strongAgainst": [
+        "น้ำ",
+        "ดิน"
+      ],
+      "weakAgainst": [
+        "ไฟ",
+        "พืช",
+        "ลม"
+      ]
+    },
+    "moves": [
+      {
+        "key": "acorn-charge",
+        "name": "เขาโอ๊กพุ่ง",
+        "icon": "moves-v1/icons/acorn-charge.png",
+        "element": "พืช",
+        "damage": 10,
+        "windupMs": 440,
+        "periodMs": 1810,
+        "area": {
+          "shape": "line",
+          "reach": 135,
+          "width": 48
+        },
+        "signal": "ขูดพื้น ก้มหัวแล้วล็อกทิศ",
+        "action": "พุ่งตรงสั้น ไม่เลี้ยวตาม",
+        "avoid": "เดินออกด้านข้างได้โดยไม่ต้องพุ่ง",
+        "recovery": "ไถลแล้วหยุดตั้งหลัก",
+        "status": "proposed"
+      }
+    ],
+    "attackCycle": [
+      "acorn-charge"
+    ]
   },
   "history": [
     {
@@ -351,6 +404,28 @@
         }
       ],
       "reference": "loot/meadow-01.md"
+    },
+    {
+      "date": "2026-12-15",
+      "batch": "mist-v1",
+      "event": "คงธาตุ เลเวล สเตตัสและดรอปเดิม เพิ่มประเภท ช่วงผู้เล่น แพ้ชนะ ท่าและไอคอนตามคำขอเจ้าของ",
+      "reference": "field-guide.md",
+      "basicTrial": [
+        {
+          "level": 1,
+          "hits": 10,
+          "remainingHp": 80,
+          "won": true,
+          "finishMs": 2895
+        },
+        {
+          "level": 5,
+          "hits": 8,
+          "remainingHp": 138,
+          "won": true,
+          "finishMs": 2190
+        }
+      ]
     }
   ]
 }

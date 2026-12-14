@@ -19,7 +19,10 @@
     "scale": "confirmed",
     "breakMechanic": "confirmed",
     "breakTuning": "trial",
-    "stunArt": "pending-review"
+    "stunArt": "pending-review",
+    "affinity": "proposed",
+    "playerLevels": "proposed",
+    "moveIcons": "pending-review"
   },
   "runtimeSnapshot": null,
   "design": {
@@ -139,7 +142,57 @@
         "pool": "mapRare"
       }
     ],
-    "note": "ยังไม่เลือก A/B/C และการดรอปเห็ดม่วงรอ G7.5"
+    "note": "ยังไม่เลือก A/B/C และการดรอปเห็ดม่วงรอ G7.5",
+    "type": "เห็ด",
+    "recommendedPlayerLevels": {
+      "min": 1,
+      "max": 3
+    },
+    "affinity": {
+      "table": "standard/elements-v1.json",
+      "weakTo": [
+        "ไฟ",
+        "ลม"
+      ],
+      "resists": [
+        "น้ำ",
+        "พืช",
+        "ดิน"
+      ],
+      "strongAgainst": [
+        "น้ำ",
+        "ดิน"
+      ],
+      "weakAgainst": [
+        "ไฟ",
+        "พืช",
+        "ลม"
+      ]
+    },
+    "moves": [
+      {
+        "key": "cap-bonk",
+        "name": "หมวกโขก",
+        "icon": "moves-v1/icons/cap-bonk.png",
+        "element": "พืช",
+        "damage": 6,
+        "windupMs": 530,
+        "periodMs": 1850,
+        "area": {
+          "shape": "cone",
+          "reach": 72,
+          "angleDeg": 80
+        },
+        "signal": "เบิกตาแล้วเอนตัวไปหลัง",
+        "action": "โขกหมวกไปด้านหน้า",
+        "avoid": "ถอยหนึ่งช่วงตัว",
+        "recovery": "เซไปด้านหน้าแล้วดันหมวกขึ้น",
+        "status": "proposed"
+      }
+    ],
+    "attackCycle": [
+      "cap-bonk"
+    ]
   },
   "history": [
     {
@@ -351,6 +404,28 @@
         }
       ],
       "reference": "loot/meadow-01.md"
+    },
+    {
+      "date": "2026-12-15",
+      "batch": "mist-v1",
+      "event": "คงธาตุ เลเวล สเตตัสและดรอปเดิม เพิ่มประเภท ช่วงผู้เล่น แพ้ชนะ ท่าและไอคอนตามคำขอเจ้าของ",
+      "reference": "field-guide.md",
+      "basicTrial": [
+        {
+          "level": 1,
+          "hits": 8,
+          "remainingHp": 100,
+          "won": true,
+          "finishMs": 2190
+        },
+        {
+          "level": 2,
+          "hits": 7,
+          "remainingHp": 112,
+          "won": true,
+          "finishMs": 1965
+        }
+      ]
     }
   ]
 }
