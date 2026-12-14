@@ -84,7 +84,8 @@
         "min": 1,
         "max": 1,
         "sellPrice": 6,
-        "pool": "material"
+        "pool": "material",
+        "catalogKey": "mist.sack-fiber"
       },
       {
         "name": "กลีบชบาแดง",
@@ -93,7 +94,8 @@
         "min": 1,
         "max": 1,
         "sellPrice": 2,
-        "pool": "herb"
+        "pool": "herb",
+        "catalogKey": "herb.hibiscus"
       },
       {
         "name": "ลูกโอ๊กแห้ง",
@@ -102,7 +104,8 @@
         "min": 1,
         "max": 1,
         "sellPrice": 5,
-        "pool": "trade"
+        "pool": "trade",
+        "catalogKey": "mist.dry-acorn"
       },
       {
         "name": "ปมผ้ากอบลิน",
@@ -111,7 +114,8 @@
         "min": 1,
         "max": 1,
         "sellPrice": 13,
-        "pool": "collectible"
+        "pool": "collectible",
+        "catalogKey": "mist.scarf-knot"
       },
       {
         "name": "กระดุมทับทิม",
@@ -120,7 +124,8 @@
         "min": 1,
         "max": 1,
         "sellPrice": 65,
-        "pool": "treasure"
+        "pool": "treasure",
+        "catalogKey": "mist.ruby-button"
       },
       {
         "name": "เสื้อนักเดินทาง",
@@ -129,7 +134,8 @@
         "min": 1,
         "max": 1,
         "sellPrice": 27,
-        "pool": "equipment"
+        "pool": "equipment",
+        "catalogKey": "top.traveler-outfit"
       },
       {
         "name": "หยาดหัวใจผา",
@@ -138,7 +144,8 @@
         "min": 1,
         "max": 1,
         "sellPrice": 180,
-        "pool": "mapRare"
+        "pool": "mapRare",
+        "catalogKey": "mist.cliff-tear"
       }
     ],
     "note": "รหัสแมพชั่วคราว ตำแหน่งเกิดรอ G9.4 ไม่มีสถานะแมพ ไม่เริ่มตีผู้เล่นก่อน",
@@ -200,6 +207,12 @@
           "finishMs": 2485
         }
       ]
+    },
+    {
+      "date": "2026-12-15",
+      "batch": "field-loot-v1",
+      "event": "ผูก catalogKey กับภาพและทะเบียนไอเทม ไม่เปลี่ยนอัตราหรือราคาเดิม",
+      "reference": "../Item/field-loot-v1/catalog.json"
     }
   ]
 }

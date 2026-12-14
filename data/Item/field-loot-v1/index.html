@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UPCLASS Online · สมุดของดรอป</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#ffdb8b;--soft:#acd0c8;--line:#325059}
+body{margin:0;background:radial-gradient(ellipse at 22% 0,#204943,#0b2028 56%,#071920);color:#fff5da;font:16px/1.45 "Leelawadee UI",Tahoma,sans-serif;min-height:100vh}
+header,main,footer{max-width:1520px;padding:0 30px;margin:auto}
+header{padding-top:30px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px}
+h1,h2,p{margin:0}
+h1{font-size:36px}h2{font-size:23px}
+small{color:var(--gold);font:700 14px 'Segoe UI',sans-serif;letter-spacing:.18em}
+nav,.controls{display:flex;gap:6px;flex-wrap:wrap}
+button{font:inherit;font-weight:600;border:1px solid #54706d;border-radius:10px;color:#dcf4f0;background:#18383d;cursor:pointer;padding:9px 16px}
+button:hover{border-color:white}
+button[aria-pressed=true],.controls button:first-child{background:var(--gold);color:#493116;border-color:var(--gold)}
+section{display:grid;gap:18px;grid-template-columns:repeat(3,minmax(0,1fr))}
+section[hidden]{display:none}
+aside{color:var(--soft);margin:12px auto 20px}
+article{background:#102c33;border-radius:18px;overflow:hidden;border:1px solid #466362;box-shadow:0 8px 22px #061c2033}
+.top{display:flex;align-items:center;gap:16px;background:#193c3e}
+.face{width:120px;aspect-ratio:1;background-size:300% 200%;flex-shrink:0}
+.info{color:var(--soft);font-size:15px}
+strong{color:var(--gold)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{padding:3px 8px 3px 0;text-align:right;white-space:nowrap}
+td:last-child,th:last-child{padding-right:16px}
+th{font-size:14px;font-weight:500;color:var(--soft);padding-block:7px}
+th:first-child,td:first-child{text-align:left;padding-left:12px}
+td{border-top:1px solid var(--line)}
+td img{height:46px;width:46px;vertical-align:middle;margin-right:7px;object-fit:contain}
+tr:last-child td{color:var(--gold);background:#35372c;font-weight:bold}
+.controls{margin:14px 14px 7px}.controls button{font-size:15px;padding:7px 10px;flex:auto}
+output{display:block;padding:4px 15px 14px;font-size:15px;color:#b8e9d8}
+footer{font-size:15px;color:var(--soft);padding-block:20px 32px}
+@media(max-width:1320px){section{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:890px){section{grid-template-columns:1fr}header,main,footer{padding-inline:10px;max-width:570px}h1{font-size:29px}}
+@media(max-width:460px){td img{width:34px;height:34px;margin-right:3px}td,th{font-size:14px;padding-right:4px}td:last-child,th:last-child{padding-right:8px}th:first-child,td:first-child{padding-left:5px}.face{width:92px}.top{gap:9px}h2{font-size:20px}.info{font-size:13px}.controls{margin-inline:6px}.controls button{font-size:13px;padding:6px}}
+</style>
+<header><div><small>UPCLASS ONLINE　/　FIELD NOTES</small><h1>สมุดของดรอป</h1></div>
+<nav aria-label="เลือกพื้นที่"><button aria-pressed="true">ถ้ำผาหมอก</button><button aria-pressed="false">ป่ารากอำพัน</button></nav></header>
+<main>
+<aside>แบบทดลอง · 7 รายการต่อชนิด สุ่มแยกกัน ครั้งละ 1 ชิ้นต่อรายการที่ออก · ราคาขายเป็นเหรียญต่อชิ้น</aside>
+<section  aria-label="ถ้ำผาหมอก">
+<article id="knot-mouse"><div class="top"><div class="face" style="background-image:url(../../Monster/mistcliff-v1.png);background-position:0% 0%"></div>
+<div><span class="info">Lv. 6　·　ธรรมดา　·　ปากถ้ำ</span><h2>หนูย่ามแดง</h2><strong>เฉลี่ย 7.09 เหรียญ / ตัว</strong></div></div>
+<table aria-label="ของจากหนูย่ามแดง"><thead><tr><th>ไอเทม</th><th>โอกาส</th><th>ขาย</th><th>สุ่มได้</th></tr></thead>
+<tbody><tr data-chance="0.8" data-sell="6"><td title="วัสดุสะสมและขาย ยังไม่มีสูตรใหม่"><img alt="" src="icons/mist.sack-fiber.png">เส้นใยย่าม</td><td>80%</td><td>6</td><td>–</td></tr>
+<tr data-chance="0.35" data-sell="2"><td title="สมุนไพรปรุงยา"><img alt="" src="../../../art/final/youngleaf-icons-v1/png/hibiscus.png">กลีบชบาแดง</td><td>35%</td><td>2</td><td>–</td></tr>
+<tr data-chance="0.15" data-sell="5"><td title="ขาย"><img alt="" src="icons/mist.dry-acorn.png">ลูกโอ๊กแห้ง</td><td>15%</td><td>5</td><td>–</td></tr>
+<tr data-chance="0.03" data-sell="13"><td title="ของสะสมขายได้"><img alt="" src="icons/mist.scarf-knot.png">ปมผ้ากอบลิน</td><td>3%</td><td>13</td><td>–</td></tr>
+<tr data-chance="0.003" data-sell="65"><td title="ของมีค่าขายได้"><img alt="" src="icons/mist.ruby-button.png">กระดุมทับทิม</td><td>0.3%</td><td>65</td><td>–</td></tr>
+<tr data-chance="0.006" data-sell="27"><td title="สวมใส่หรือขาย"><img alt="" src="../../../art/final/items-v93/png/traveler-outfit.png">เสื้อนักเดินทาง</td><td>0.6%</td><td>27</td><td>–</td></tr>
+<tr data-chance="0.0005" data-sell="180"><td title="ของสะสมหายากประจำพื้นที่ ขายได้"><img alt="" src="icons/mist.cliff-tear.png">หยาดหัวใจผา</td><td>0.05%</td><td>180</td><td>–</td></tr></tbody></table>
+<div class="controls"><button data-kills="1">สุ่ม 1 ตัว</button><button data-kills="100">+100 ตัว</button><button data-kills="2000">+2,000 ตัว</button><button data-kills="0">เริ่มใหม่</button></div>
+<output>กดจำนวนที่ต้องการลองสุ่ม</output></article>
+<article id="sail-bat"><div class="top"><div class="face" style="background-image:url(../../Monster/mistcliff-v1.png);background-position:50% 0%"></div>
+<div><span class="info">Lv. 7　·　ลม　·　ปล่องลม</span><h2>ค้างคาวปีกใบเรือ</h2><strong>เฉลี่ย 7.40 เหรียญ / ตัว</strong></div></div>
+<table aria-label="ของจากค้างคาวปีกใบเรือ"><thead><tr><th>ไอเทม</th><th>โอกาส</th><th>ขาย</th><th>สุ่มได้</th></tr></thead>
+<tbody><tr data-chance="0.78" data-sell="6"><td title="วัสดุสะสมและขาย ยังไม่มีสูตรใหม่"><img alt="" src="icons/mist.sail-membrane.png">เยื่อปีกเบา</td><td>78%</td><td>6</td><td>–</td></tr>
+<tr data-chance="0.38" data-sell="2"><td title="สมุนไพรปรุงยา"><img alt="" src="../../../art/final/youngleaf-icons-v1/png/bluebell.png">ดอกระฆังฟ้า</td><td>38%</td><td>2</td><td>–</td></tr>
+<tr data-chance="0.15" data-sell="6"><td title="ขาย"><img alt="" src="icons/mist.violet-fluff.png">ปุยขนม่วง</td><td>15%</td><td>6</td><td>–</td></tr>
+<tr data-chance="0.03" data-sell="15"><td title="ของสะสมขายได้"><img alt="" src="icons/mist.wind-chime.png">กระดิ่งลมถ้ำ</td><td>3%</td><td>15</td><td>–</td></tr>
+<tr data-chance="0.003" data-sell="70"><td title="ของมีค่าขายได้"><img alt="" src="icons/mist.sound-glass.png">แก้วเก็บเสียง</td><td>0.3%</td><td>70</td><td>–</td></tr>
+<tr data-chance="0.005" data-sell="62"><td title="สวมใส่หรือขาย"><img alt="" src="../../../art/final/items-v93/png/tracker-shield.png">โล่พรานป่า</td><td>0.5%</td><td>62</td><td>–</td></tr>
+<tr data-chance="0.0005" data-sell="180"><td title="ของสะสมหายากประจำพื้นที่ ขายได้"><img alt="" src="icons/mist.cliff-tear.png">หยาดหัวใจผา</td><td>0.05%</td><td>180</td><td>–</td></tr></tbody></table>
+<div class="controls"><button data-kills="1">สุ่ม 1 ตัว</button><button data-kills="100">+100 ตัว</button><button data-kills="2000">+2,000 ตัว</button><button data-kills="0">เริ่มใหม่</button></div>
+<output>กดจำนวนที่ต้องการลองสุ่ม</output></article>
+<article id="bubble-newt"><div class="top"><div class="face" style="background-image:url(../../Monster/mistcliff-v1.png);background-position:100% 0%"></div>
+<div><span class="info">Lv. 7　·　น้ำ　·　แอ่งสะท้อน</span><h2>แอกโซลอเติลฟองใส</h2><strong>เฉลี่ย 7.42 เหรียญ / ตัว</strong></div></div>
+<table aria-label="ของจากแอกโซลอเติลฟองใส"><thead><tr><th>ไอเทม</th><th>โอกาส</th><th>ขาย</th><th>สุ่มได้</th></tr></thead>
+<tbody><tr data-chance="0.8" data-sell="6"><td title="วัสดุสะสมและขาย ยังไม่มีสูตรใหม่"><img alt="" src="icons/mist.bubble-film.png">เยื่อฟองใส</td><td>80%</td><td>6</td><td>–</td></tr>
+<tr data-chance="0.38" data-sell="2"><td title="สมุนไพรปรุงยา"><img alt="" src="../../../art/final/youngleaf-icons-v1/png/hibiscus.png">กลีบชบาแดง</td><td>38%</td><td>2</td><td>–</td></tr>
+<tr data-chance="0.15" data-sell="6"><td title="ขาย"><img alt="" src="icons/mist.dew-scale.png">เกล็ดน้ำค้างถ้ำ</td><td>15%</td><td>6</td><td>–</td></tr>
+<tr data-chance="0.03" data-sell="16"><td title="ของสะสมขายได้"><img alt="" src="icons/mist.echo-glass.png">แก้วเสียงสะท้อน</td><td>3%</td><td>16</td><td>–</td></tr>
+<tr data-chance="0.003" data-sell="75"><td title="ของมีค่าขายได้"><img alt="" src="icons/mist.rain-pearl.png">ไข่มุกเสียงฝน</td><td>0.3%</td><td>75</td><td>–</td></tr>
+<tr data-chance="0.006" data-sell="27"><td title="สวมใส่หรือขาย"><img alt="" src="../../../art/final/items-v93/png/traveler-outfit.png">เสื้อนักเดินทาง</td><td>0.6%</td><td>27</td><td>–</td></tr>
+<tr data-chance="0.0005" data-sell="180"><td title="ของสะสมหายากประจำพื้นที่ ขายได้"><img alt="" src="icons/mist.cliff-tear.png">หยาดหัวใจผา</td><td>0.05%</td><td>180</td><td>–</td></tr></tbody></table>
+<div class="controls"><button data-kills="1">สุ่ม 1 ตัว</button><button data-kills="100">+100 ตัว</button><button data-kills="2000">+2,000 ตัว</button><button data-kills="0">เริ่มใหม่</button></div>
+<output>กดจำนวนที่ต้องการลองสุ่ม</output></article>
+<article id="quartz-snail"><div class="top"><div class="face" style="background-image:url(../../Monster/mistcliff-v1.png);background-position:0% 100%"></div>
+<div><span class="info">Lv. 8　·　ดิน　·　ตลิ่งหินงอก</span><h2>หอยทากเกลียวแก้ว</h2><strong>เฉลี่ย 8.18 เหรียญ / ตัว</strong></div></div>
+<table aria-label="ของจากหอยทากเกลียวแก้ว"><thead><tr><th>ไอเทม</th><th>โอกาส</th><th>ขาย</th><th>สุ่มได้</th></tr></thead>
+<tbody><tr data-chance="0.77" data-sell="7"><td title="วัสดุสะสมและขาย ยังไม่มีสูตรใหม่"><img alt="" src="icons/mist.shell-dust.png">ผงเปลือกหิน</td><td>77%</td><td>7</td><td>–</td></tr>
+<tr data-chance="0.37" data-sell="2"><td title="สมุนไพรปรุงยา"><img alt="" src="../../../art/final/youngleaf-icons-v1/png/bluebell.png">ดอกระฆังฟ้า</td><td>37%</td><td>2</td><td>–</td></tr>
+<tr data-chance="0.15" data-sell="6"><td title="ขาย"><img alt="" src="icons/mist.spiral-pebble.png">กรวดเกลียว</td><td>15%</td><td>6</td><td>–</td></tr>
+<tr data-chance="0.03" data-sell="17"><td title="ของสะสมขายได้"><img alt="" src="icons/mist.quartz-chip.png">เศษควอตซ์ฟ้า</td><td>3%</td><td>17</td><td>–</td></tr>
+<tr data-chance="0.003" data-sell="80"><td title="ของมีค่าขายได้"><img alt="" src="icons/mist.twin-fossil.png">ฟอสซิลเกลียวคู่</td><td>0.3%</td><td>80</td><td>–</td></tr>
+<tr data-chance="0.005" data-sell="62"><td title="สวมใส่หรือขาย"><img alt="" src="../../../art/final/items-v93/png/tracker-shield.png">โล่พรานป่า</td><td>0.5%</td><td>62</td><td>–</td></tr>
+<tr data-chance="0.0005" data-sell="180"><td title="ของสะสมหายากประจำพื้นที่ ขายได้"><img alt="" src="icons/mist.cliff-tear.png">หยาดหัวใจผา</td><td>0.05%</td><td>180</td><td>–</td></tr></tbody></table>
+<div class="controls"><button data-kills="1">สุ่ม 1 ตัว</button><button data-kills="100">+100 ตัว</button><button data-kills="2000">+2,000 ตัว</button><button data-kills="0">เริ่มใหม่</button></div>
+<output>กดจำนวนที่ต้องการลองสุ่ม</output></article>
+<article id="moon-moth"><div class="top"><div class="face" style="background-image:url(../../Monster/mistcliff-v1.png);background-position:50% 100%"></div>
+<div><span class="info">Lv. 9　·　พืช　·　สวนเฟิร์นใต้ปล่อง</span><h2>ผีเสื้อเฟิร์นจันทร์</h2><strong>เฉลี่ย 8.43 เหรียญ / ตัว</strong></div></div>
+<table aria-label="ของจากผีเสื้อเฟิร์นจันทร์"><thead><tr><th>ไอเทม</th><th>โอกาส</th><th>ขาย</th><th>สุ่มได้</th></tr></thead>
+<tbody><tr data-chance="0.79" data-sell="7"><td title="วัสดุสะสมและขาย ยังไม่มีสูตรใหม่"><img alt="" src="icons/mist.fern-silk.png">ใยรังเฟิร์น</td><td>79%</td><td>7</td><td>–</td></tr>
+<tr data-chance="0.4" data-sell="2"><td title="สมุนไพรปรุงยา"><img alt="" src="../../../art/final/youngleaf-icons-v1/png/hibiscus.png">กลีบชบาแดง</td><td>40%</td><td>2</td><td>–</td></tr>
+<tr data-chance="0.15" data-sell="7"><td title="ขาย"><img alt="" src="icons/mist.wing-down.png">ขุยปีกทอง</td><td>15%</td><td>7</td><td>–</td></tr>
+<tr data-chance="0.03" data-sell="18"><td title="ของสะสมขายได้"><img alt="" src="icons/mist.moon-pollen.png">เกสรจันทร์</td><td>3%</td><td>18</td><td>–</td></tr>
+<tr data-chance="0.003" data-sell="85"><td title="ของมีค่าขายได้"><img alt="" src="icons/mist.paired-fern.png">ใบเฟิร์นจันทร์คู่</td><td>0.3%</td><td>85</td><td>–</td></tr>
+<tr data-chance="0.006" data-sell="27"><td title="สวมใส่หรือขาย"><img alt="" src="../../../art/final/items-v93/png/traveler-outfit.png">เสื้อนักเดินทาง</td><td>0.6%</td><td>27</td><td>–</td></tr>
+<tr data-chance="0.0005" data-sell="180"><td title="ของสะสมหายากประจำพื้นที่ ขายได้"><img alt="" src="icons/mist.cliff-tear.png">หยาดหัวใจผา</td><td>0.05%</td><td>180</td><td>–</td></tr></tbody></table>
+<div class="controls"><button data-kills="1">สุ่ม 1 ตัว</button><button data-kills="100">+100 ตัว</button><button data-kills="2000">+2,000 ตัว</button><button data-kills="0">เริ่มใหม่</button></div>
+<output>กดจำนวนที่ต้องการลองสุ่ม</output></article>
+<article id="prism-keeper"><div class="top"><div class="face" style="background-image:url(../../Monster/mistcliff-v1.png);background-position:100% 100%"></div>
+<div><span class="info">Lv. 10　·　ดิน　·　โถงหัวใจผา</span><h2>โกเลมหัวใจผลึก</h2><strong>เฉลี่ย 9.38 เหรียญ / ตัว</strong></div></div>
+<table aria-label="ของจากโกเลมหัวใจผลึก"><thead><tr><th>ไอเทม</th><th>โอกาส</th><th>ขาย</th><th>สุ่มได้</th></tr></thead>
+<tbody><tr data-chance="0.78" data-sell="8"><td title="วัสดุสะสมและขาย ยังไม่มีสูตรใหม่"><img alt="" src="icons/mist.slate-plate.png">แผ่นศิลา</td><td>78%</td><td>8</td><td>–</td></tr>
+<tr data-chance="0.4" data-sell="2"><td title="สมุนไพรปรุงยา"><img alt="" src="../../../art/final/youngleaf-icons-v1/png/bluebell.png">ดอกระฆังฟ้า</td><td>40%</td><td>2</td><td>–</td></tr>
+<tr data-chance="0.15" data-sell="7"><td title="ขาย"><img alt="" src="icons/mist.damp-moss.png">มอสชุ่มน้ำ</td><td>15%</td><td>7</td><td>–</td></tr>
+<tr data-chance="0.03" data-sell="20"><td title="ของสะสมขายได้"><img alt="" src="icons/mist.core-chip.png">เสี้ยวแกนสีฟ้า</td><td>3%</td><td>20</td><td>–</td></tr>
+<tr data-chance="0.003" data-sell="95"><td title="ของมีค่าขายได้"><img alt="" src="icons/mist.tiny-heart.png">หัวใจศิลาจิ๋ว</td><td>0.3%</td><td>95</td><td>–</td></tr>
+<tr data-chance="0.005" data-sell="62"><td title="สวมใส่หรือขาย"><img alt="" src="../../../art/final/items-v93/png/tracker-shield.png">โล่พรานป่า</td><td>0.5%</td><td>62</td><td>–</td></tr>
+<tr data-chance="0.0005" data-sell="180"><td title="ของสะสมหายากประจำพื้นที่ ขายได้"><img alt="" src="icons/mist.cliff-tear.png">หยาดหัวใจผา</td><td>0.05%</td><td>180</td><td>–</td></tr></tbody></table>
+<div class="controls"><button data-kills="1">สุ่ม 1 ตัว</button><button data-kills="100">+100 ตัว</button><button data-kills="2000">+2,000 ตัว</button><button data-kills="0">เริ่มใหม่</button></div>
+<output>กดจำนวนที่ต้องการลองสุ่ม</output></article>
+</section>
+<section hidden aria-label="ป่ารากอำพัน">
+<article id="birch-beaver"><div class="top"><div class="face" style="background-image:url(../../Monster/amber-root-v1.png);background-position:0% 0%"></div>
+<div><span class="info">Lv. 7　·　ธรรมดา　·　เพิงคนตัดไม้</span><h2>บีเวอร์ช่างไม้</h2><strong>เฉลี่ย 7.37 เหรียญ / ตัว</strong></div></div>
+<table aria-label="ของจากบีเวอร์ช่างไม้"><thead><tr><th>ไอเทม</th><th>โอกาส</th><th>ขาย</th><th>สุ่มได้</th></tr></thead>
+<tbody><tr data-chance="0.8" data-sell="6"><td title="วัสดุสะสมและขาย ยังไม่มีสูตรใหม่"><img alt="" src="icons/amber.birch-splinter.png">เสี้ยนไม้เบิร์ช</td><td>80%</td><td>6</td><td>–</td></tr>
+<tr data-chance="0.38" data-sell="2"><td title="สมุนไพรปรุงยา"><img alt="" src="../../../art/final/youngleaf-icons-v1/png/hibiscus.png">กลีบชบาแดง</td><td>38%</td><td>2</td><td>–</td></tr>
+<tr data-chance="0.15" data-sell="6"><td title="ขาย"><img alt="" src="icons/amber.shavings.png">ขี้กบม้วน</td><td>15%</td><td>6</td><td>–</td></tr>
+<tr data-chance="0.03" data-sell="15"><td title="ของสะสมขายได้"><img alt="" src="icons/amber.gnawed-plank.png">แผ่นไม้ลายฟัน</td><td>3%</td><td>15</td><td>–</td></tr>
+<tr data-chance="0.003" data-sell="70"><td title="ของมีค่าขายได้"><img alt="" src="icons/amber.beaver-seal.png">ตราช่างบีเวอร์</td><td>0.3%</td><td>70</td><td>–</td></tr>
+<tr data-chance="0.006" data-sell="27"><td title="สวมใส่หรือขาย"><img alt="" src="../../../art/final/items-v93/png/traveler-outfit.png">เสื้อนักเดินทาง</td><td>0.6%</td><td>27</td><td>–</td></tr>
+<tr data-chance="0.0005" data-sell="180"><td title="ของสะสมหายากประจำพื้นที่ ขายได้"><img alt="" src="icons/amber.maple-heart.png">อำพันใบแรก</td><td>0.05%</td><td>180</td><td>–</td></tr></tbody></table>
+<div class="controls"><button data-kills="1">สุ่ม 1 ตัว</button><button data-kills="100">+100 ตัว</button><button data-kills="2000">+2,000 ตัว</button><button data-kills="0">เริ่มใหม่</button></div>
+<output>กดจำนวนที่ต้องการลองสุ่ม</output></article>
+<article id="maple-owlet"><div class="top"><div class="face" style="background-image:url(../../Monster/amber-root-v1.png);background-position:50% 0%"></div>
+<div><span class="info">Lv. 7　·　ลม　·　สะพานยอดผา</span><h2>นกฮูกเมเปิล</h2><strong>เฉลี่ย 7.50 เหรียญ / ตัว</strong></div></div>
+<table aria-label="ของจากนกฮูกเมเปิล"><thead><tr><th>ไอเทม</th><th>โอกาส</th><th>ขาย</th><th>สุ่มได้</th></tr></thead>
+<tbody><tr data-chance="0.79" data-sell="6"><td title="วัสดุสะสมและขาย ยังไม่มีสูตรใหม่"><img alt="" src="icons/amber.sky-feather.png">ขนปีกฟ้า</td><td>79%</td><td>6</td><td>–</td></tr>
+<tr data-chance="0.38" data-sell="2"><td title="สมุนไพรปรุงยา"><img alt="" src="../../../art/final/youngleaf-icons-v1/png/bluebell.png">ดอกระฆังฟ้า</td><td>38%</td><td>2</td><td>–</td></tr>
+<tr data-chance="0.15" data-sell="6"><td title="ขาย"><img alt="" src="icons/amber.red-maple.png">ใบเมเปิลแดง</td><td>15%</td><td>6</td><td>–</td></tr>
+<tr data-chance="0.03" data-sell="16"><td title="ของสะสมขายได้"><img alt="" src="icons/amber.gold-tuft.png">ขนหูแต้มทอง</td><td>3%</td><td>16</td><td>–</td></tr>
+<tr data-chance="0.003" data-sell="72"><td title="ของมีค่าขายได้"><img alt="" src="icons/amber.wing-brooch.png">เข็มกลัดปีกฤดูใบไม้ร่วง</td><td>0.3%</td><td>72</td><td>–</td></tr>
+<tr data-chance="0.005" data-sell="62"><td title="สวมใส่หรือขาย"><img alt="" src="../../../art/final/items-v93/png/tracker-shield.png">โล่พรานป่า</td><td>0.5%</td><td>62</td><td>–</td></tr>
+<tr data-chance="0.0005" data-sell="180"><td title="ของสะสมหายากประจำพื้นที่ ขายได้"><img alt="" src="icons/amber.maple-heart.png">อำพันใบแรก</td><td>0.05%</td><td>180</td><td>–</td></tr></tbody></table>
+<div class="controls"><button data-kills="1">สุ่ม 1 ตัว</button><button data-kills="100">+100 ตัว</button><button data-kills="2000">+2,000 ตัว</button><button data-kills="0">เริ่มใหม่</button></div>
+<output>กดจำนวนที่ต้องการลองสุ่ม</output></article>
+<article id="spring-frog"><div class="top"><div class="face" style="background-image:url(../../Monster/amber-root-v1.png);background-position:100% 0%"></div>
+<div><span class="info">Lv. 8　·　น้ำ　·　ท่าน้ำพุ</span><h2>กบบัวน้ำพุ</h2><strong>เฉลี่ย 8.08 เหรียญ / ตัว</strong></div></div>
+<table aria-label="ของจากกบบัวน้ำพุ"><thead><tr><th>ไอเทม</th><th>โอกาส</th><th>ขาย</th><th>สุ่มได้</th></tr></thead>
+<tbody><tr data-chance="0.78" data-sell="7"><td title="วัสดุสะสมและขาย ยังไม่มีสูตรใหม่"><img alt="" src="icons/amber.lotus-fiber.png">ใยก้านบัว</td><td>78%</td><td>7</td><td>–</td></tr>
+<tr data-chance="0.36" data-sell="2"><td title="สมุนไพรปรุงยา"><img alt="" src="../../../art/final/youngleaf-icons-v1/png/hibiscus.png">กลีบชบาแดง</td><td>36%</td><td>2</td><td>–</td></tr>
+<tr data-chance="0.15" data-sell="6"><td title="ขาย"><img alt="" src="icons/amber.pink-petal.png">กลีบบัวชมพู</td><td>15%</td><td>6</td><td>–</td></tr>
+<tr data-chance="0.03" data-sell="17"><td title="ของสะสมขายได้"><img alt="" src="icons/amber.glass-seed.png">เม็ดบัวแก้ว</td><td>3%</td><td>17</td><td>–</td></tr>
+<tr data-chance="0.003" data-sell="78"><td title="ของมีค่าขายได้"><img alt="" src="icons/amber.dew-lotus.png">บัวน้ำค้าง</td><td>0.3%</td><td>78</td><td>–</td></tr>
+<tr data-chance="0.006" data-sell="27"><td title="สวมใส่หรือขาย"><img alt="" src="../../../art/final/items-v93/png/traveler-outfit.png">เสื้อนักเดินทาง</td><td>0.6%</td><td>27</td><td>–</td></tr>
+<tr data-chance="0.0005" data-sell="180"><td title="ของสะสมหายากประจำพื้นที่ ขายได้"><img alt="" src="icons/amber.maple-heart.png">อำพันใบแรก</td><td>0.05%</td><td>180</td><td>–</td></tr></tbody></table>
+<div class="controls"><button data-kills="1">สุ่ม 1 ตัว</button><button data-kills="100">+100 ตัว</button><button data-kills="2000">+2,000 ตัว</button><button data-kills="0">เริ่มใหม่</button></div>
+<output>กดจำนวนที่ต้องการลองสุ่ม</output></article>
+<article id="pine-boar"><div class="top"><div class="face" style="background-image:url(../../Monster/amber-root-v1.png);background-position:0% 100%"></div>
+<div><span class="info">Lv. 9　·　ดิน　·　ลานใบไม้ร่วง</span><h2>หมูป่าเกราะสน</h2><strong>เฉลี่ย 8.49 เหรียญ / ตัว</strong></div></div>
+<table aria-label="ของจากหมูป่าเกราะสน"><thead><tr><th>ไอเทม</th><th>โอกาส</th><th>ขาย</th><th>สุ่มได้</th></tr></thead>
+<tbody><tr data-chance="0.78" data-sell="7"><td title="วัสดุสะสมและขาย ยังไม่มีสูตรใหม่"><img alt="" src="icons/amber.pine-scale.png">เกล็ดลูกสน</td><td>78%</td><td>7</td><td>–</td></tr>
+<tr data-chance="0.39" data-sell="2"><td title="สมุนไพรปรุงยา"><img alt="" src="../../../art/final/youngleaf-icons-v1/png/bluebell.png">ดอกระฆังฟ้า</td><td>39%</td><td>2</td><td>–</td></tr>
+<tr data-chance="0.15" data-sell="7"><td title="ขาย"><img alt="" src="icons/amber.dry-cone.png">ลูกสนแห้ง</td><td>15%</td><td>7</td><td>–</td></tr>
+<tr data-chance="0.03" data-sell="18"><td title="ของสะสมขายได้"><img alt="" src="icons/amber.grain-tusk.png">เขี้ยวลายไม้</td><td>3%</td><td>18</td><td>–</td></tr>
+<tr data-chance="0.003" data-sell="86"><td title="ของมีค่าขายได้"><img alt="" src="icons/amber.copper-cone.png">ลูกสนทองแดง</td><td>0.3%</td><td>86</td><td>–</td></tr>
+<tr data-chance="0.005" data-sell="62"><td title="สวมใส่หรือขาย"><img alt="" src="../../../art/final/items-v93/png/tracker-shield.png">โล่พรานป่า</td><td>0.5%</td><td>62</td><td>–</td></tr>
+<tr data-chance="0.0005" data-sell="180"><td title="ของสะสมหายากประจำพื้นที่ ขายได้"><img alt="" src="icons/amber.maple-heart.png">อำพันใบแรก</td><td>0.05%</td><td>180</td><td>–</td></tr></tbody></table>
+<div class="controls"><button data-kills="1">สุ่ม 1 ตัว</button><button data-kills="100">+100 ตัว</button><button data-kills="2000">+2,000 ตัว</button><button data-kills="0">เริ่มใหม่</button></div>
+<output>กดจำนวนที่ต้องการลองสุ่ม</output></article>
+<article id="lantern-fox"><div class="top"><div class="face" style="background-image:url(../../Monster/amber-root-v1.png);background-position:50% 100%"></div>
+<div><span class="info">Lv. 9　·　ไฟ　·　ศาลโคมเดี่ยว</span><h2>จิ้งจอกโคมไฟ</h2><strong>เฉลี่ย 8.47 เหรียญ / ตัว</strong></div></div>
+<table aria-label="ของจากจิ้งจอกโคมไฟ"><thead><tr><th>ไอเทม</th><th>โอกาส</th><th>ขาย</th><th>สุ่มได้</th></tr></thead>
+<tbody><tr data-chance="0.79" data-sell="7"><td title="วัสดุสะสมและขาย ยังไม่มีสูตรใหม่"><img alt="" src="icons/amber.flame-tuft.png">ขนหางเพลิง</td><td>79%</td><td>7</td><td>–</td></tr>
+<tr data-chance="0.4" data-sell="2"><td title="สมุนไพรปรุงยา"><img alt="" src="../../../art/final/youngleaf-icons-v1/png/hibiscus.png">กลีบชบาแดง</td><td>40%</td><td>2</td><td>–</td></tr>
+<tr data-chance="0.15" data-sell="7"><td title="ขาย"><img alt="" src="icons/amber.wick.png">ไส้โคมถัก</td><td>15%</td><td>7</td><td>–</td></tr>
+<tr data-chance="0.03" data-sell="19"><td title="ของสะสมขายได้"><img alt="" src="icons/amber.fox-bell.png">กระพรวนจิ้งจอก</td><td>3%</td><td>19</td><td>–</td></tr>
+<tr data-chance="0.003" data-sell="90"><td title="ของมีค่าขายได้"><img alt="" src="icons/amber.shrine-lamp.png">โคมไฟจิ๋ว</td><td>0.3%</td><td>90</td><td>–</td></tr>
+<tr data-chance="0.006" data-sell="27"><td title="สวมใส่หรือขาย"><img alt="" src="../../../art/final/items-v93/png/traveler-outfit.png">เสื้อนักเดินทาง</td><td>0.6%</td><td>27</td><td>–</td></tr>
+<tr data-chance="0.0005" data-sell="180"><td title="ของสะสมหายากประจำพื้นที่ ขายได้"><img alt="" src="icons/amber.maple-heart.png">อำพันใบแรก</td><td>0.05%</td><td>180</td><td>–</td></tr></tbody></table>
+<div class="controls"><button data-kills="1">สุ่ม 1 ตัว</button><button data-kills="100">+100 ตัว</button><button data-kills="2000">+2,000 ตัว</button><button data-kills="0">เริ่มใหม่</button></div>
+<output>กดจำนวนที่ต้องการลองสุ่ม</output></article>
+<article id="amber-stag"><div class="top"><div class="face" style="background-image:url(../../Monster/amber-root-v1.png);background-position:100% 100%"></div>
+<div><span class="info">Lv. 10　·　พืช　·　ซุ้มรากอำพัน</span><h2>กวางเขาอำพัน</h2><strong>เฉลี่ย 9.38 เหรียญ / ตัว</strong></div></div>
+<table aria-label="ของจากกวางเขาอำพัน"><thead><tr><th>ไอเทม</th><th>โอกาส</th><th>ขาย</th><th>สุ่มได้</th></tr></thead>
+<tbody><tr data-chance="0.78" data-sell="8"><td title="วัสดุสะสมและขาย ยังไม่มีสูตรใหม่"><img alt="" src="icons/amber.shed-bark.png">เปลือกเขาผลัด</td><td>78%</td><td>8</td><td>–</td></tr>
+<tr data-chance="0.4" data-sell="2"><td title="สมุนไพรปรุงยา"><img alt="" src="../../../art/final/youngleaf-icons-v1/png/bluebell.png">ดอกระฆังฟ้า</td><td>40%</td><td>2</td><td>–</td></tr>
+<tr data-chance="0.15" data-sell="7"><td title="ขาย"><img alt="" src="icons/amber.gold-leaf.png">ใบไม้สีทอง</td><td>15%</td><td>7</td><td>–</td></tr>
+<tr data-chance="0.03" data-sell="20"><td title="ของสะสมขายได้"><img alt="" src="icons/amber.antler-tip.png">กิ่งเขาอำพัน</td><td>3%</td><td>20</td><td>–</td></tr>
+<tr data-chance="0.003" data-sell="95"><td title="ของมีค่าขายได้"><img alt="" src="icons/amber.stag-seal.png">ดวงตรากวางป่า</td><td>0.3%</td><td>95</td><td>–</td></tr>
+<tr data-chance="0.005" data-sell="62"><td title="สวมใส่หรือขาย"><img alt="" src="../../../art/final/items-v93/png/tracker-shield.png">โล่พรานป่า</td><td>0.5%</td><td>62</td><td>–</td></tr>
+<tr data-chance="0.0005" data-sell="180"><td title="ของสะสมหายากประจำพื้นที่ ขายได้"><img alt="" src="icons/amber.maple-heart.png">อำพันใบแรก</td><td>0.05%</td><td>180</td><td>–</td></tr></tbody></table>
+<div class="controls"><button data-kills="1">สุ่ม 1 ตัว</button><button data-kills="100">+100 ตัว</button><button data-kills="2000">+2,000 ตัว</button><button data-kills="0">เริ่มใหม่</button></div>
+<output>กดจำนวนที่ต้องการลองสุ่ม</output></article>
+</section>
+</main>
+<footer>แถวสีทองคือของแรร์ประจำพื้นที่ สุ่มครั้งเดียวต่อมอนแต่ละตัว โอกาส 0.05% ไม่มีการันตีเมื่อครบ 2,000 ตัว<br>ค่าเฉลี่ยคิดจากการขายทุกอย่างก่อนปรับตามเลเวล ตัวเลขการสุ่มสะสมเฉพาะหน้านี้ ไม่มีผลต่อบัญชีหรือเกม</footer>
+<script>
+const tabs=document.querySelectorAll('nav button');
+function selectArea(index){
+  tabs.forEach((btn,i)=>btn.setAttribute('aria-pressed',String(i===index)));
+  document.querySelectorAll('section').forEach((section,i)=>{section.hidden=i!==index});
+}
+tabs.forEach((btn,i)=>btn.onclick=()=>selectArea(i));
+if(location.hash==='#amber')selectArea(1);
+for(const card of document.querySelectorAll('article')){
+  const rows=Array.from(card.querySelectorAll('tbody tr'));
+  let kills=0,coins=0;
+  for(const btn of card.querySelectorAll('[data-kills]')) btn.onclick=()=>{
+    const count=Number(btn.dataset.kills);
+    kills=count?kills+count:0;
+    if(!count)coins=0;
+    for(const row of rows){
+      const chance=Number(row.dataset.chance);
+      let hits=0;
+      for(let j=0;j<count;j++)if(Math.random()<chance)hits++;
+      const result=row.lastElementChild;
+      result.textContent=count?(Number(result.textContent)||0)+hits:'–';
+      coins+=hits*Number(row.dataset.sell);
+    }
+    card.querySelector('output').textContent=kills?
+      'ล่า '+kills.toLocaleString('en-US')+' ตัว · ขายรวม '+coins.toLocaleString('en-US')+' · เฉลี่ย '+(coins/kills).toFixed(2):'กดจำนวนที่ต้องการลองสุ่ม';
+  }
+}
+</script>
+</html>

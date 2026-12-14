@@ -84,7 +84,8 @@
         "min": 1,
         "max": 1,
         "sellPrice": 6,
-        "pool": "material"
+        "pool": "material",
+        "catalogKey": "mist.sail-membrane"
       },
       {
         "name": "ดอกระฆังฟ้า",
@@ -93,7 +94,8 @@
         "min": 1,
         "max": 1,
         "sellPrice": 2,
-        "pool": "herb"
+        "pool": "herb",
+        "catalogKey": "herb.bluebell"
       },
       {
         "name": "ปุยขนม่วง",
@@ -102,7 +104,8 @@
         "min": 1,
         "max": 1,
         "sellPrice": 6,
-        "pool": "trade"
+        "pool": "trade",
+        "catalogKey": "mist.violet-fluff"
       },
       {
         "name": "กระดิ่งลมถ้ำ",
@@ -111,7 +114,8 @@
         "min": 1,
         "max": 1,
         "sellPrice": 15,
-        "pool": "collectible"
+        "pool": "collectible",
+        "catalogKey": "mist.wind-chime"
       },
       {
         "name": "แก้วเก็บเสียง",
@@ -120,7 +124,8 @@
         "min": 1,
         "max": 1,
         "sellPrice": 70,
-        "pool": "treasure"
+        "pool": "treasure",
+        "catalogKey": "mist.sound-glass"
       },
       {
         "name": "โล่พรานป่า",
@@ -129,7 +134,8 @@
         "min": 1,
         "max": 1,
         "sellPrice": 62,
-        "pool": "equipment"
+        "pool": "equipment",
+        "catalogKey": "offhand.tracker-shield"
       },
       {
         "name": "หยาดหัวใจผา",
@@ -138,7 +144,8 @@
         "min": 1,
         "max": 1,
         "sellPrice": 180,
-        "pool": "mapRare"
+        "pool": "mapRare",
+        "catalogKey": "mist.cliff-tear"
       }
     ],
     "note": "รหัสแมพชั่วคราว ตำแหน่งเกิดรอ G9.4 ไม่มีสถานะแมพ ไม่เริ่มตีผู้เล่นก่อน",
@@ -210,6 +217,12 @@
           "finishMs": 2485
         }
       ]
+    },
+    {
+      "date": "2026-12-15",
+      "batch": "field-loot-v1",
+      "event": "ผูก catalogKey กับภาพและทะเบียนไอเทม ไม่เปลี่ยนอัตราหรือราคาเดิม",
+      "reference": "../Item/field-loot-v1/catalog.json"
     }
   ]
 }

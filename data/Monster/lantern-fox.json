@@ -1,0 +1,225 @@
+{
+  "schemaVersion": 2,
+  "key": "lantern-fox",
+  "name": "จิ้งจอกโคมไฟ",
+  "english": "Lantern Fox",
+  "asOf": "2026-12-15",
+  "concept": {
+    "file": "amber-root-v1.png",
+    "row": 2,
+    "column": 2,
+    "version": 1
+  },
+  "approval": {
+    "design": "proposed",
+    "balance": "proposed",
+    "drops": "proposed",
+    "lore": "proposed",
+    "concept": "pending-review",
+    "scale": "deferred",
+    "breakMechanic": "confirmed",
+    "breakTuning": "trial",
+    "stunArt": "description-only",
+    "affinity": "proposed",
+    "playerLevels": "proposed",
+    "moveIcons": "pending-review"
+  },
+  "runtimeSnapshot": null,
+  "design": {
+    "mapId": "amber-root-01",
+    "landmarkIds": [
+      "shrine"
+    ],
+    "proposedZone": "ศาลโคมเดี่ยว",
+    "level": 9,
+    "element": "ไฟ",
+    "type": "สัตว์ป่า",
+    "role": "สังเกตเสียงเตือนและเปลวหาง",
+    "lore": "คนเฝ้าศาลเคยแขวนกระพรวนให้ลูกจิ้งจอกที่หลงฝูง ทุกเย็นมันกลับมาจุดโคมด้วยปลายหาง เสียงกระพรวนนำคนหลงป่าออกจากหมอก",
+    "visual": {
+      "identity": "ขนส้ม อกขาว กระพรวนทอง ปลายหางมีไฟ"
+    },
+    "combat": {
+      "maxHp": 251,
+      "exp": 38,
+      "basicDamage": 12,
+      "aggroRadius": 0,
+      "speed": "เร็ว",
+      "respawnMs": 10000,
+      "action": "กวาดหางไฟ",
+      "avoid": "ถอยพ้นส่วนโค้งของหาง",
+      "stats": {
+        "str": 18,
+        "agi": 22,
+        "vit": 15,
+        "int": 22,
+        "dex": 21,
+        "luk": 11
+      },
+      "chaseSpeed": 126,
+      "windupMs": 505,
+      "attackPeriodMs": 1520,
+      "shield": {
+        "max": 134,
+        "stunMs": 1100,
+        "bonusPct": 40
+      }
+    },
+    "animations": {
+      "idle": "ดมลม หางเรืองแสง",
+      "move": "ย่องต่ำ",
+      "windup": "บิดสะโพก ปลายหางสว่าง",
+      "attack": "กวาดหางไฟ",
+      "recover": "หมุนคืนท่า",
+      "hurt": "หูลู่",
+      "death": "สลายเป็นสะเก็ดไฟ",
+      "stun": "หมอบคางทับหาง ไฟหรี่"
+    },
+    "drops": [
+      {
+        "name": "ขนหางเพลิง",
+        "itemTypeId": null,
+        "chance": 0.79,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 7,
+        "pool": "material",
+        "catalogKey": "amber.flame-tuft"
+      },
+      {
+        "name": "กลีบชบาแดง",
+        "itemTypeId": null,
+        "chance": 0.4,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 2,
+        "pool": "herb",
+        "catalogKey": "herb.hibiscus"
+      },
+      {
+        "name": "ไส้โคมถัก",
+        "itemTypeId": null,
+        "chance": 0.15,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 7,
+        "pool": "trade",
+        "catalogKey": "amber.wick"
+      },
+      {
+        "name": "กระพรวนจิ้งจอก",
+        "itemTypeId": null,
+        "chance": 0.03,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 19,
+        "pool": "collectible",
+        "catalogKey": "amber.fox-bell"
+      },
+      {
+        "name": "โคมไฟจิ๋ว",
+        "itemTypeId": null,
+        "chance": 0.003,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 90,
+        "pool": "treasure",
+        "catalogKey": "amber.shrine-lamp"
+      },
+      {
+        "name": "เสื้อนักเดินทาง",
+        "itemTypeId": "top.traveler-outfit",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 27,
+        "pool": "equipment",
+        "catalogKey": "top.traveler-outfit"
+      },
+      {
+        "name": "อำพันใบแรก",
+        "itemTypeId": null,
+        "chance": 0.0005,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 180,
+        "pool": "mapRare",
+        "catalogKey": "amber.maple-heart"
+      }
+    ],
+    "note": "แผนที่อ้างอิง V103 ตำแหน่งเชิงแนวคิด เว้นทางเดินและจุดวาร์ป ไม่ตีก่อน ไม่เพิ่มสถานะติดตัว",
+    "recommendedPlayerLevels": {
+      "min": 8,
+      "max": 10
+    },
+    "affinity": {
+      "table": "standard/elements-v1.json",
+      "weakTo": [
+        "น้ำ",
+        "ดิน"
+      ],
+      "resists": [
+        "ไฟ",
+        "พืช"
+      ],
+      "strongAgainst": [
+        "พืช"
+      ],
+      "weakAgainst": [
+        "ไฟ",
+        "น้ำ"
+      ]
+    },
+    "moves": [
+      {
+        "key": "ember-tail",
+        "name": "กวาดหางไฟ",
+        "icon": "amber-moves-v1/ember-tail.png",
+        "element": "ไฟ",
+        "damage": 12,
+        "windupMs": 505,
+        "periodMs": 1520,
+        "area": {
+          "shape": "cone",
+          "reach": 96,
+          "angleDeg": 130
+        },
+        "signal": "บิดสะโพก ปลายหางสว่าง",
+        "action": "กวาดหางไฟ",
+        "avoid": "ถอยพ้นส่วนโค้งของหาง",
+        "recovery": "หมุนคืนท่า",
+        "status": "proposed"
+      },
+      {
+        "key": "bell-wave",
+        "name": "กระพรวนเพลิง",
+        "icon": "amber-moves-v1/bell-wave.png",
+        "element": "ไฟ",
+        "damage": 15,
+        "windupMs": 920,
+        "periodMs": 2180,
+        "area": {
+          "shape": "circle",
+          "radius": 112
+        },
+        "signal": "กระพรวนสั่น วงไฟใต้เท้าขยาย",
+        "action": "ส่งคลื่นไฟครั้งเดียว ไม่มีเผาต่อเนื่อง",
+        "avoid": "ถอยพ้นวงแสงทันทีที่กระพรวนสั่น",
+        "recovery": "คาบกระพรวน หางหยุดไหว",
+        "status": "proposed"
+      }
+    ],
+    "attackCycle": [
+      "bell-wave",
+      "ember-tail",
+      "ember-tail"
+    ]
+  },
+  "history": [
+    {
+      "date": "2026-12-15",
+      "event": "เสนอชุดป่ารากอำพันพร้อมข้อมูลต่อสู้และตารางดรอป ข้ามการเทียบสกิลและสเกลตามคำขอเจ้าของ",
+      "reference": "amber-root.md"
+    }
+  ]
+}
