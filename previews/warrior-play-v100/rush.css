@@ -1,0 +1,7 @@
+#gait-review:has([data-thrust]){left:44%}
+#gait-review [data-thrust]{color:#402516;border-color:#ffdb74;background:linear-gradient(#fff2bb,#ecaf47);box-shadow:inset 0 0 0 1px #ac752f}
+#gait-review [data-thrust] b{display:inline-block;color:#ffebb5;background:#214534;border-radius:4px;line-height:1.2;padding:1px 5px;margin-right:3px}
+#gait-review [data-thrust]:hover{filter:brightness(1.1)}
+#gait-review [data-casting]{background:linear-gradient(#b9fff0,#65cdb4);border-color:#dcfff4}
+#gait-review.folded [data-thrust]{display:none}
+@media(max-width:1180px),(max-aspect-ratio:3/2){#gait-review:has([data-thrust]){left:50%}}
