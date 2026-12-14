@@ -1,0 +1,17 @@
+#gait-review:has([data-bash]){left:43%;font-size:clamp(12px,.92vw,16px)}
+#gait-review:has([data-bash]) [data-thrust]:not([data-casting]){background:#163e33;color:#ffedbf;border-color:#b59356;box-shadow:none}
+#gait-review [data-bash]{color:#402516;border-color:#ffda72;background:linear-gradient(#fff4c4,#edaf48);box-shadow:inset 0 0 0 1px #a16a27}
+#gait-review [data-bash] b{display:inline-block;color:#ffebb5;background:#214534;border-radius:4px;line-height:1.2;padding:1px 5px;margin-right:4px}
+#gait-review [data-bash]:hover{filter:brightness(1.09)}
+#gait-review [data-bash][data-casting]{background:linear-gradient(#dffff4,#73dcb7)}
+#gait-review.folded [data-bash]{display:none}
+@media(min-width:1330px) and (max-width:1670px){
+ #gait-review:has([data-bash]){left:calc(50% - 210px);top:20px;font-size:12px}
+ #gait-review:has([data-bash]):not(.folded) .strip{display:grid;grid-template-columns:auto 1fr auto auto;gap:3px;width:265px}
+ #gait-review:has([data-bash]) .strip button{padding:5px}
+ #gait-review:has([data-bash]) .strip .switches{display:flex;justify-content:center}
+ #gait-review:has([data-bash]) [data-thrust],#gait-review [data-bash]{grid-row:2;grid-column:span 2}
+ #gait-review:has([data-bash]) .instructions{font-size:11px;padding:5px 8px}
+}
+@media(max-width:1329px){#gait-review:has([data-bash]){left:50%;top:15%}}
+@media(max-width:700px){#gait-review:has([data-bash]) .switches{display:none}#gait-review:has([data-bash]){top:17%;font-size:11px}}
