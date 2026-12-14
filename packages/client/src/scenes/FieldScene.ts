@@ -437,6 +437,7 @@ export class FieldScene extends Phaser.Scene {
       // (ลูกทีม ก 14 ธ.ค.) เก็บแค่มานาไว้ทาย "no-mp" ก่อนส่งสกิล
       l.on("growth", (g) => {
         this.knownMp = g.mp;
+        this.hud.setGrowth?.(g);
         this.potions.onGrowth(g); // (ยา MP · ลูกทีม ข) รู้มานาไว้ทาย "full-mp"
       }),
       l.on("pickupResult", (e) => this.onPickupResult(e)),

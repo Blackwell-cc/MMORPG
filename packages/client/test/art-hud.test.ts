@@ -12,6 +12,7 @@ import {
   facingFrom,
   formatCount,
   hpText,
+  mpText,
   hudScale,
   miniPoint,
   miniProjection,
@@ -195,4 +196,15 @@ test("player arrow faces the way the player last moved", () => {
   assert.equal(facingFrom(100, 90, 1), -1);
   assert.equal(facingFrom(90, 90.2, -1), -1);
   assert.equal(facingFrom(90, 120, -1), 1);
+});
+
+test("MP / Job EXP text: maxMp 0, mp over max, jobExpToNext 0 (trial formats)", () => {
+  assert.equal(mpText(30, 50), "30 / 50");
+  assert.equal(mpText(80, 50), "50 / 50");
+  assert.equal(mpText(-3, 50), "0 / 50");
+  assert.equal(mpText(10, 0), "0 / 0");
+  assert.equal(ratio(10, 0), 0);
+  assert.equal(ratio(80, 50), 1);
+  assert.equal(expText(5, 0), "MAX");
+  assert.equal(expText(40, 100), "40.0%");
 });

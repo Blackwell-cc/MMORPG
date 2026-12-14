@@ -50,6 +50,7 @@ import {
   facingFrom,
   formatCount,
   hpText,
+  mpText,
   miniPoint,
   miniProjection,
   miniSourceRect,
@@ -268,6 +269,8 @@ export class ArtHud implements HudView {
   private readonly onSceneEnd = () => this.destroy();
 
   private stats?: PlayerStats;
+  /** มานา Job Lv Job EXP จาก setGrowth · ยังไม่มี = "—" จาง ๆ */
+  private growth?: { mp: number; maxMp: number; jobLevel: number; jobExp: number; jobExpToNext: number };
   private statsKey = "";
   /** เงินจาก setWallet (ค่าหลัก) และจากรายการกระเป๋า (ใช้ระหว่างที่ฉากยังไม่เรียก setWallet) */
   private wallet?: number;
@@ -460,6 +463,13 @@ export class ArtHud implements HudView {
     this.stats = { ...s };
     this.statusDirty = true;
     this.v88.setStats(s);
+  }
+
+  setGrowth(g: { mp: number; maxMp: number; jobLevel: number; jobExp: number; jobExpToNext: number }): void {
+    const o = this.growth;
+    if (o && o.mp === g.mp && o.maxMp === g.maxMp && o.jobLevel === g.jobLevel && o.jobExp === g.jobExp && o.jobExpToNext === g.jobExpToNext) return;
+    this.growth = { mp: g.mp, maxMp: g.maxMp, jobLevel: g.jobLevel, jobExp: g.jobExp, jobExpToNext: g.jobExpToNext };
+    this.statusDirty = true;
   }
 
   setBag(lines: BagLine[]): void {
@@ -832,27 +842,34 @@ export class ArtHud implements HudView {
     const nameMax = 353 - P.measure(lv, 22) - 12 - 145;
     P.num(P.fit(s.name, 26, nameMax), 145, 51, 26, WHITE, "left");
     P.txt(TH.r8.className, 145, 79, 15, "#cde6d6", "left");
-    dim(c, () => P.num(`${TH.r8.jobLv} —`, 353, 79, 16, "#cde6d6", "right"));
+    // (ค่าชั่วคราว รอเจ้าของ) Job Lv / MP / Job EXP ใช้รูปแบบเดียวกับ Lv / HP / Base EXP · ยังไม่มี growth = "—" จาง ๆ
+    const g = this.growth;
+    if (g) P.num(`${TH.r8.jobLv} ${g.jobLevel}`, 353, 79, 16, "#cde6d6", "right");
+    else dim(c, () => P.num(`${TH.r8.jobLv} —`, 353, 79, 16, "#cde6d6", "right"));
 
     // HP จริง · MP ยังไม่มีระบบ: แถบว่างจาง ๆ กับ "—"
     P.num("HP", 153, 105, 14, CREAM);
     P.bar(172, 96, 182, 18, ratio(s.hp, s.maxHp), "#ff9987", "#d43849");
     P.num(hpText(s.hp, s.maxHp), 263, 104, 16, WHITE, "center", 3);
-    dim(c, () => {
+    const mpRow = (): void => {
       P.num("MP", 153, 129, 14, CREAM);
-      P.bar(172, 120, 182, 18, 0, "#7edbff", "#2a7ce0");
-      P.num("—", 263, 128, 16, WHITE, "center", 3);
-    });
+      P.bar(172, 120, 182, 18, g ? ratio(g.mp, g.maxMp) : 0, "#7edbff", "#2a7ce0");
+      P.num(g ? mpText(g.mp, g.maxMp) : "—", 263, 128, 16, WHITE, "center", 3);
+    };
+    if (g) mpRow();
+    else dim(c, mpRow);
 
     // Base EXP จริง (เปอร์เซ็นต์ทศนิยม 1 ตำแหน่งแบบ V34) · Job EXP ยังไม่มีระบบ
     P.num(TH.r8.baseExp, 46, 157, 14, CREAM, "left");
     P.bar(121, 152, 166, 10, s.expToNext > 0 ? ratio(s.exp, s.expToNext) : 1, "#ffe080", "#e69728");
     P.num(expText(s.exp, s.expToNext), 354, 157, 15, WHITE, "right");
-    dim(c, () => {
+    const jobRow = (): void => {
       P.num(TH.r8.jobExp, 46, 177, 14, CREAM, "left");
-      P.bar(121, 172, 166, 10, 0, "#e0b9ff", "#a270e8");
-      P.num("—", 354, 177, 15, WHITE, "right");
-    });
+      P.bar(121, 172, 166, 10, g ? (g.jobExpToNext > 0 ? ratio(g.jobExp, g.jobExpToNext) : 1) : 0, "#e0b9ff", "#a270e8");
+      P.num(g ? expText(g.jobExp, g.jobExpToNext) : "—", 354, 177, 15, WHITE, "right");
+    };
+    if (g) jobRow();
+    else dim(c, jobRow);
 
     const coins = this.coins();
     if (coins !== undefined) this.drawWallet(P, coins);

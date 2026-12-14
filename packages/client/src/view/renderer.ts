@@ -339,6 +339,8 @@ export interface HudView {
   setCooldown?(slot: HotbarSlot, remainingMs: number, totalMs: number): void;
   /** เงิน (จำนวนเหรียญในกระเป๋าที่เซิร์ฟเวอร์ยืนยัน) */
   setWallet?(coins: number): void;
+  /** มานา Job Lv Job EXP จาก S2C.growth ล่าสุด · ยังไม่เรียก = HUD ขึ้น "—" จาง ๆ */
+  setGrowth?(g: { mp: number; maxMp: number; jobLevel: number; jobExp: number; jobExpToNext: number }): void;
   /** มินิแมป เรียกราว 5 ครั้งต่อวินาที */
   setMinimap?(view: MinimapView): void;
   /** (ลูกทีม ค เพิ่ม 12 ธ.ค.) ตัวติดตามภารกิจใต้มินิแมป เรียกเมื่อความคืบหน้าเปลี่ยน · รายการว่าง = ซ่อน */

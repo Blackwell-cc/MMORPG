@@ -80,6 +80,12 @@ export function hpText(hp: number, maxHp: number): string {
   return `${Math.max(0, Math.round(hp))} / ${Math.max(0, Math.round(maxHp))}`;
 }
 
+/** (ค่าชั่วคราว รอเจ้าของ) มานาแบบ "ปัจจุบัน / สูงสุด" เหมือน HP · ปัดลง 0 และไม่เกินสูงสุด */
+export function mpText(mp: number, maxMp: number): string {
+  const max = Math.max(0, Math.round(maxMp));
+  return `${Math.min(max, Math.max(0, Math.round(mp)))} / ${max}`;
+}
+
 export function ratio(value: number, max: number): number {
   if (!(max > 0) || !Number.isFinite(value)) return 0;
   return Math.min(1, Math.max(0, value / max));
