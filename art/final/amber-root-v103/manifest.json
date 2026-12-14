@@ -1,0 +1,2913 @@
+{
+  "id": "amber-root-01",
+  "width": 7680,
+  "height": 4320,
+  "paintedInGround": false,
+  "spawn": {
+    "x": 6991,
+    "y": 1446,
+    "clearRadius": 220
+  },
+  "worldUnits": "px",
+  "worldSize": [
+    7680,
+    4320
+  ],
+  "status": "proposal",
+  "source": "UPCLASS Online • owner-selected B concept • rebuilt layers for review • see coord/visual-handoff-v103.md",
+  "tiles": [
+    {
+      "file": "ground/0-0.webp",
+      "x": 0,
+      "y": 0,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "Amber grass tile and editable paths.json • V103"
+    },
+    {
+      "file": "ground/1-0.webp",
+      "x": 960,
+      "y": 0,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "Amber grass tile and editable paths.json • V103"
+    },
+    {
+      "file": "ground/2-0.webp",
+      "x": 1920,
+      "y": 0,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "Amber grass tile and editable paths.json • V103"
+    },
+    {
+      "file": "ground/3-0.webp",
+      "x": 2880,
+      "y": 0,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "Amber grass tile and editable paths.json • V103"
+    },
+    {
+      "file": "ground/4-0.webp",
+      "x": 3840,
+      "y": 0,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "Amber grass tile and editable paths.json • V103"
+    },
+    {
+      "file": "ground/5-0.webp",
+      "x": 4800,
+      "y": 0,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "Amber grass tile and editable paths.json • V103"
+    },
+    {
+      "file": "ground/6-0.webp",
+      "x": 5760,
+      "y": 0,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "Amber grass tile and editable paths.json • V103"
+    },
+    {
+      "file": "ground/7-0.webp",
+      "x": 6720,
+      "y": 0,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "Amber grass tile and editable paths.json • V103"
+    },
+    {
+      "file": "ground/0-1.webp",
+      "x": 0,
+      "y": 720,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "Amber grass tile and editable paths.json • V103"
+    },
+    {
+      "file": "ground/1-1.webp",
+      "x": 960,
+      "y": 720,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "Amber grass tile and editable paths.json • V103"
+    },
+    {
+      "file": "ground/2-1.webp",
+      "x": 1920,
+      "y": 720,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "Amber grass tile and editable paths.json • V103"
+    },
+    {
+      "file": "ground/3-1.webp",
+      "x": 2880,
+      "y": 720,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "Amber grass tile and editable paths.json • V103"
+    },
+    {
+      "file": "ground/4-1.webp",
+      "x": 3840,
+      "y": 720,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "Amber grass tile and editable paths.json • V103"
+    },
+    {
+      "file": "ground/5-1.webp",
+      "x": 4800,
+      "y": 720,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "Amber grass tile and editable paths.json • V103"
+    },
+    {
+      "file": "ground/6-1.webp",
+      "x": 5760,
+      "y": 720,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "Amber grass tile and editable paths.json • V103"
+    },
+    {
+      "file": "ground/7-1.webp",
+      "x": 6720,
+      "y": 720,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "Amber grass tile and editable paths.json • V103"
+    },
+    {
+      "file": "ground/0-2.webp",
+      "x": 0,
+      "y": 1440,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "Amber grass tile and editable paths.json • V103"
+    },
+    {
+      "file": "ground/1-2.webp",
+      "x": 960,
+      "y": 1440,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "Amber grass tile and editable paths.json • V103"
+    },
+    {
+      "file": "ground/2-2.webp",
+      "x": 1920,
+      "y": 1440,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "Amber grass tile and editable paths.json • V103"
+    },
+    {
+      "file": "ground/3-2.webp",
+      "x": 2880,
+      "y": 1440,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "Amber grass tile and editable paths.json • V103"
+    },
+    {
+      "file": "ground/4-2.webp",
+      "x": 3840,
+      "y": 1440,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "Amber grass tile and editable paths.json • V103"
+    },
+    {
+      "file": "ground/5-2.webp",
+      "x": 4800,
+      "y": 1440,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "Amber grass tile and editable paths.json • V103"
+    },
+    {
+      "file": "ground/6-2.webp",
+      "x": 5760,
+      "y": 1440,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "Amber grass tile and editable paths.json • V103"
+    },
+    {
+      "file": "ground/7-2.webp",
+      "x": 6720,
+      "y": 1440,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "Amber grass tile and editable paths.json • V103"
+    },
+    {
+      "file": "ground/0-3.webp",
+      "x": 0,
+      "y": 2160,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "Amber grass tile and editable paths.json • V103"
+    },
+    {
+      "file": "ground/1-3.webp",
+      "x": 960,
+      "y": 2160,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "Amber grass tile and editable paths.json • V103"
+    },
+    {
+      "file": "ground/2-3.webp",
+      "x": 1920,
+      "y": 2160,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "Amber grass tile and editable paths.json • V103"
+    },
+    {
+      "file": "ground/3-3.webp",
+      "x": 2880,
+      "y": 2160,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "Amber grass tile and editable paths.json • V103"
+    },
+    {
+      "file": "ground/4-3.webp",
+      "x": 3840,
+      "y": 2160,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "Amber grass tile and editable paths.json • V103"
+    },
+    {
+      "file": "ground/5-3.webp",
+      "x": 4800,
+      "y": 2160,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "Amber grass tile and editable paths.json • V103"
+    },
+    {
+      "file": "ground/6-3.webp",
+      "x": 5760,
+      "y": 2160,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "Amber grass tile and editable paths.json • V103"
+    },
+    {
+      "file": "ground/7-3.webp",
+      "x": 6720,
+      "y": 2160,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "Amber grass tile and editable paths.json • V103"
+    },
+    {
+      "file": "ground/0-4.webp",
+      "x": 0,
+      "y": 2880,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "Amber grass tile and editable paths.json • V103"
+    },
+    {
+      "file": "ground/1-4.webp",
+      "x": 960,
+      "y": 2880,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "Amber grass tile and editable paths.json • V103"
+    },
+    {
+      "file": "ground/2-4.webp",
+      "x": 1920,
+      "y": 2880,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "Amber grass tile and editable paths.json • V103"
+    },
+    {
+      "file": "ground/3-4.webp",
+      "x": 2880,
+      "y": 2880,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "Amber grass tile and editable paths.json • V103"
+    },
+    {
+      "file": "ground/4-4.webp",
+      "x": 3840,
+      "y": 2880,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "Amber grass tile and editable paths.json • V103"
+    },
+    {
+      "file": "ground/5-4.webp",
+      "x": 4800,
+      "y": 2880,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "Amber grass tile and editable paths.json • V103"
+    },
+    {
+      "file": "ground/6-4.webp",
+      "x": 5760,
+      "y": 2880,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "Amber grass tile and editable paths.json • V103"
+    },
+    {
+      "file": "ground/7-4.webp",
+      "x": 6720,
+      "y": 2880,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "Amber grass tile and editable paths.json • V103"
+    },
+    {
+      "file": "ground/0-5.webp",
+      "x": 0,
+      "y": 3600,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "Amber grass tile and editable paths.json • V103"
+    },
+    {
+      "file": "ground/1-5.webp",
+      "x": 960,
+      "y": 3600,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "Amber grass tile and editable paths.json • V103"
+    },
+    {
+      "file": "ground/2-5.webp",
+      "x": 1920,
+      "y": 3600,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "Amber grass tile and editable paths.json • V103"
+    },
+    {
+      "file": "ground/3-5.webp",
+      "x": 2880,
+      "y": 3600,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "Amber grass tile and editable paths.json • V103"
+    },
+    {
+      "file": "ground/4-5.webp",
+      "x": 3840,
+      "y": 3600,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "Amber grass tile and editable paths.json • V103"
+    },
+    {
+      "file": "ground/5-5.webp",
+      "x": 4800,
+      "y": 3600,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "Amber grass tile and editable paths.json • V103"
+    },
+    {
+      "file": "ground/6-5.webp",
+      "x": 5760,
+      "y": 3600,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "Amber grass tile and editable paths.json • V103"
+    },
+    {
+      "file": "ground/7-5.webp",
+      "x": 6720,
+      "y": 3600,
+      "cell": [
+        1920,
+        1440
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 960,
+      "worldHeight": 720,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "Amber grass tile and editable paths.json • V103"
+    }
+  ],
+  "sprites": {
+    "root-arch": {
+      "id": "root-arch",
+      "file": "root-arch.png",
+      "cell": [
+        1401,
+        1111
+      ],
+      "anchor": [
+        741,
+        1000
+      ],
+      "worldWidth": 1060.5229522952295,
+      "worldHeight": 841,
+      "layer": "depth",
+      "shadow": null,
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": -265,
+          "dy": -15,
+          "w": 298,
+          "h": 109
+        },
+        {
+          "shape": "rect",
+          "dx": 246,
+          "dy": -15,
+          "w": 266,
+          "h": 109
+        }
+      ],
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "sources/root-arch-hd.png",
+      "sourceRect": [
+        5,
+        4,
+        1393,
+        1103
+      ]
+    },
+    "woodcutters": {
+      "id": "woodcutters",
+      "file": "woodcutters.png",
+      "cell": [
+        574,
+        413
+      ],
+      "anchor": [
+        287,
+        359
+      ],
+      "worldWidth": 633.7627118644068,
+      "worldHeight": 456,
+      "layer": "depth",
+      "shadow": [
+        221.89999999999998,
+        51.988
+      ],
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -61,
+          "w": 455,
+          "h": 173
+        },
+        {
+          "shape": "rect",
+          "dx": 96,
+          "dy": 12,
+          "w": 119,
+          "h": 62
+        }
+      ],
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "sources/landmarks.png",
+      "sourceRect": [
+        662,
+        140,
+        566,
+        405
+      ]
+    },
+    "spring": {
+      "id": "spring",
+      "file": "spring.png",
+      "cell": [
+        1390,
+        1115
+      ],
+      "anchor": [
+        695,
+        714
+      ],
+      "worldWidth": 920.0179372197309,
+      "worldHeight": 738,
+      "layer": "water",
+      "shadow": null,
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -169,
+          "w": 604,
+          "h": 250
+        },
+        {
+          "shape": "rect",
+          "dx": -10,
+          "dy": 29,
+          "w": 738,
+          "h": 143
+        },
+        {
+          "shape": "rect",
+          "dx": -55,
+          "dy": 151,
+          "w": 484,
+          "h": 107
+        },
+        {
+          "shape": "circle",
+          "dx": -273,
+          "dy": -145,
+          "r": 91
+        },
+        {
+          "shape": "circle",
+          "dx": 277,
+          "dy": -145,
+          "r": 88
+        }
+      ],
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "sources/spring-hd.png",
+      "sourceRect": [
+        11,
+        8,
+        1382,
+        1107
+      ]
+    },
+    "stone-shrine": {
+      "id": "stone-shrine",
+      "file": "stone-shrine.png",
+      "cell": [
+        552,
+        551
+      ],
+      "anchor": [
+        276,
+        496
+      ],
+      "worldWidth": 436.79128856624317,
+      "worldHeight": 436,
+      "layer": "depth",
+      "shadow": [
+        152.95,
+        35.834
+      ],
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -62,
+          "w": 320,
+          "h": 141
+        }
+      ],
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "sources/landmarks.png",
+      "sourceRect": [
+        669,
+        639,
+        544,
+        543
+      ]
+    },
+    "red-maple": {
+      "id": "red-maple",
+      "file": "red-maple.png",
+      "cell": [
+        478,
+        462
+      ],
+      "anchor": [
+        215,
+        414
+      ],
+      "worldWidth": 367.2943722943723,
+      "worldHeight": 355,
+      "layer": "depth",
+      "shadow": [
+        128.45,
+        30.094
+      ],
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 39
+        }
+      ],
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "sources/trees.png",
+      "sourceRect": [
+        88,
+        74,
+        470,
+        454
+      ]
+    },
+    "silver-birch": {
+      "id": "silver-birch",
+      "file": "silver-birch.png",
+      "cell": [
+        440,
+        542
+      ],
+      "anchor": [
+        220,
+        487
+      ],
+      "worldWidth": 250.84870848708488,
+      "worldHeight": 309,
+      "layer": "depth",
+      "shadow": [
+        87.85,
+        20.582
+      ],
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 28
+        }
+      ],
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "sources/trees.png",
+      "sourceRect": [
+        724,
+        23,
+        432,
+        534
+      ]
+    },
+    "gold-maple": {
+      "id": "gold-maple",
+      "file": "gold-maple.png",
+      "cell": [
+        566,
+        518
+      ],
+      "anchor": [
+        293,
+        466
+      ],
+      "worldWidth": 366.04247104247105,
+      "worldHeight": 335,
+      "layer": "depth",
+      "shadow": [
+        128.1,
+        30.012
+      ],
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 37
+        }
+      ],
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "sources/trees.png",
+      "sourceRect": [
+        16,
+        636,
+        558,
+        510
+      ]
+    },
+    "old-oak": {
+      "id": "old-oak",
+      "file": "old-oak.png",
+      "cell": [
+        627,
+        556
+      ],
+      "anchor": [
+        317,
+        484
+      ],
+      "worldWidth": 463.4838129496403,
+      "worldHeight": 411,
+      "layer": "depth",
+      "shadow": [
+        162.04999999999998,
+        37.966
+      ],
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 54
+        }
+      ],
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "sources/trees.png",
+      "sourceRect": [
+        632,
+        605,
+        619,
+        548
+      ]
+    },
+    "trestle": {
+      "id": "trestle",
+      "file": "trestle.png",
+      "cell": [
+        596,
+        274
+      ],
+      "anchor": [
+        298,
+        94
+      ],
+      "worldWidth": 809.1678832116788,
+      "worldHeight": 372,
+      "layer": "deck",
+      "shadow": [
+        440,
+        97
+      ],
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -78,
+          "w": 775,
+          "h": 25
+        },
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": 103,
+          "w": 765,
+          "h": 64
+        }
+      ],
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "sources/timber.png",
+      "sourceRect": [
+        31,
+        235,
+        588,
+        266
+      ]
+    },
+    "steps": {
+      "id": "steps",
+      "file": "steps.png",
+      "cell": [
+        336,
+        435
+      ],
+      "anchor": [
+        168,
+        226
+      ],
+      "worldWidth": 238.67586206896553,
+      "worldHeight": 309,
+      "layer": "deck",
+      "shadow": [
+        155,
+        98
+      ],
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": -101,
+          "dy": 3,
+          "w": 21,
+          "h": 183
+        },
+        {
+          "shape": "rect",
+          "dx": 101,
+          "dy": 3,
+          "w": 21,
+          "h": 183
+        }
+      ],
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "sources/timber.png",
+      "sourceRect": [
+        772,
+        130,
+        328,
+        427
+      ]
+    },
+    "jetty": {
+      "id": "jetty",
+      "file": "jetty.png",
+      "cell": [
+        391,
+        314
+      ],
+      "anchor": [
+        196,
+        188
+      ],
+      "worldWidth": 287.64649681528664,
+      "worldHeight": 231,
+      "layer": "deck",
+      "shadow": [
+        146,
+        90
+      ],
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": -119,
+          "dy": 53,
+          "r": 13
+        },
+        {
+          "shape": "circle",
+          "dx": 119,
+          "dy": 53,
+          "r": 13
+        }
+      ],
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "sources/timber.png",
+      "sourceRect": [
+        122,
+        771,
+        383,
+        306
+      ]
+    },
+    "ledge": {
+      "id": "ledge",
+      "file": "ledge.png",
+      "cell": [
+        612,
+        207
+      ],
+      "anchor": [
+        306,
+        164
+      ],
+      "worldWidth": 470.0869565217391,
+      "worldHeight": 159,
+      "layer": "water",
+      "shadow": [
+        237,
+        63
+      ],
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -23,
+          "w": 440,
+          "h": 80
+        }
+      ],
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "sources/timber.png",
+      "sourceRect": [
+        631,
+        832,
+        604,
+        199
+      ]
+    },
+    "lantern": {
+      "id": "lantern",
+      "file": "lantern.png",
+      "cell": [
+        213,
+        319
+      ],
+      "anchor": [
+        107,
+        287
+      ],
+      "worldWidth": 110.84012539184953,
+      "worldHeight": 166,
+      "layer": "depth",
+      "shadow": [
+        38.849999999999994,
+        9.102
+      ],
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 34
+        }
+      ],
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "sources/details.png",
+      "sourceRect": [
+        118,
+        62,
+        205,
+        311
+      ]
+    },
+    "fence": {
+      "id": "fence",
+      "file": "fence.png",
+      "cell": [
+        383,
+        164
+      ],
+      "anchor": [
+        192,
+        141
+      ],
+      "worldWidth": 284.9146341463415,
+      "worldHeight": 122,
+      "layer": "depth",
+      "shadow": [
+        100.1,
+        23.452
+      ],
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -6,
+          "w": 263,
+          "h": 34
+        }
+      ],
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "sources/details.png",
+      "sourceRect": [
+        438,
+        161,
+        375,
+        156
+      ]
+    },
+    "logs": {
+      "id": "logs",
+      "file": "logs.png",
+      "cell": [
+        299,
+        205
+      ],
+      "anchor": [
+        150,
+        176
+      ],
+      "worldWidth": 163.3560975609756,
+      "worldHeight": 112,
+      "layer": "depth",
+      "shadow": [
+        57.05,
+        13.366000000000001
+      ],
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -11,
+          "w": 124,
+          "h": 54
+        }
+      ],
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "sources/details.png",
+      "sourceRect": [
+        890,
+        123,
+        291,
+        197
+      ]
+    },
+    "slate": {
+      "id": "slate",
+      "file": "slate.png",
+      "cell": [
+        341,
+        233
+      ],
+      "anchor": [
+        167,
+        191
+      ],
+      "worldWidth": 163.91416309012877,
+      "worldHeight": 112,
+      "layer": "depth",
+      "shadow": [
+        57.4,
+        13.448
+      ],
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 46
+        }
+      ],
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "sources/details.png",
+      "sourceRect": [
+        45,
+        518,
+        333,
+        225
+      ]
+    },
+    "mushroom-stump": {
+      "id": "mushroom-stump",
+      "file": "mushroom-stump.png",
+      "cell": [
+        313,
+        208
+      ],
+      "anchor": [
+        157,
+        179
+      ],
+      "worldWidth": 120.38461538461539,
+      "worldHeight": 80,
+      "layer": "depth",
+      "shadow": [
+        42,
+        9.84
+      ],
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 31
+        }
+      ],
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "sources/details.png",
+      "sourceRect": [
+        470,
+        534,
+        305,
+        200
+      ]
+    },
+    "bracken": {
+      "id": "bracken",
+      "file": "bracken.png",
+      "cell": [
+        365,
+        259
+      ],
+      "anchor": [
+        183,
+        220
+      ],
+      "worldWidth": 115.55984555984556,
+      "worldHeight": 82,
+      "layer": "depth",
+      "shadow": [
+        40.25,
+        9.43
+      ],
+      "colliders": [],
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "sources/details.png",
+      "sourceRect": [
+        858,
+        494,
+        357,
+        251
+      ]
+    },
+    "buttercups": {
+      "id": "buttercups",
+      "file": "buttercups.png",
+      "cell": [
+        336,
+        216
+      ],
+      "anchor": [
+        168,
+        179
+      ],
+      "worldWidth": 102.66666666666667,
+      "worldHeight": 66,
+      "layer": "deck",
+      "shadow": null,
+      "colliders": [],
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "sources/details.png",
+      "sourceRect": [
+        42,
+        927,
+        328,
+        208
+      ]
+    },
+    "blossoms": {
+      "id": "blossoms",
+      "file": "blossoms.png",
+      "cell": [
+        336,
+        208
+      ],
+      "anchor": [
+        168,
+        173
+      ],
+      "worldWidth": 90.46153846153847,
+      "worldHeight": 56,
+      "layer": "deck",
+      "shadow": null,
+      "colliders": [],
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "sources/details.png",
+      "sourceRect": [
+        459,
+        939,
+        328,
+        200
+      ]
+    },
+    "leaves": {
+      "id": "leaves",
+      "file": "leaves.png",
+      "cell": [
+        360,
+        230
+      ],
+      "anchor": [
+        180,
+        115
+      ],
+      "worldWidth": 115.82608695652173,
+      "worldHeight": 74,
+      "layer": "deck",
+      "shadow": null,
+      "colliders": [],
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "sources/details.png",
+      "sourceRect": [
+        861,
+        931,
+        352,
+        222
+      ]
+    },
+    "shelf": {
+      "id": "shelf",
+      "file": "ledge.png",
+      "cell": [
+        612,
+        207
+      ],
+      "anchor": [
+        306,
+        164
+      ],
+      "worldWidth": 348.8695652173913,
+      "worldHeight": 118,
+      "layer": "water",
+      "shadow": [
+        181,
+        46
+      ],
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -14,
+          "w": 322,
+          "h": 63
+        }
+      ],
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "layout": "row",
+      "status": "proposal",
+      "source": "sources/timber.png",
+      "sourceRect": [
+        631,
+        832,
+        604,
+        199
+      ]
+    },
+    "spruce": {
+      "id": "spruce",
+      "file": "spruce.png",
+      "cell": [
+        319,
+        389
+      ],
+      "anchor": [
+        160,
+        356
+      ],
+      "worldHeight": 260,
+      "worldWidth": 213.2133676092545,
+      "layer": "depth",
+      "shadow": [
+        104,
+        31
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "meadow-v64/spruce.png",
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 26
+        }
+      ]
+    },
+    "elm": {
+      "id": "elm",
+      "file": "elm.png",
+      "cell": [
+        416,
+        398
+      ],
+      "anchor": [
+        168,
+        362
+      ],
+      "worldHeight": 292,
+      "worldWidth": 305.20603015075375,
+      "layer": "depth",
+      "shadow": [
+        119,
+        36
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "meadow-v64/elm.png",
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 29
+        }
+      ]
+    },
+    "fern": {
+      "id": "fern",
+      "file": "fern.png",
+      "cell": [
+        386,
+        266
+      ],
+      "anchor": [
+        193,
+        229
+      ],
+      "worldHeight": 78,
+      "worldWidth": 113.18796992481202,
+      "layer": "depth",
+      "shadow": [
+        52,
+        18
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "meadow-v64/fern.png",
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 12
+        }
+      ]
+    },
+    "rock": {
+      "id": "rock",
+      "file": "rock.png",
+      "cell": [
+        384,
+        260
+      ],
+      "anchor": [
+        192,
+        213
+      ],
+      "worldHeight": 92,
+      "worldWidth": 135.87692307692308,
+      "layer": "depth",
+      "shadow": [
+        68,
+        19
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "meadow-v64/rock.png",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -7,
+          "w": 88,
+          "h": 36
+        }
+      ]
+    },
+    "bush": {
+      "id": "bush",
+      "file": "bush.png",
+      "cell": [
+        410,
+        306
+      ],
+      "anchor": [
+        205,
+        257
+      ],
+      "worldHeight": 91,
+      "worldWidth": 121.9281045751634,
+      "layer": "depth",
+      "shadow": [
+        59,
+        20
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "meadow-v64/bush.png",
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 17
+        }
+      ]
+    },
+    "edge-north0": {
+      "id": "edge-north0",
+      "file": "fern.png",
+      "cell": [
+        386,
+        266
+      ],
+      "anchor": [
+        193,
+        229
+      ],
+      "worldHeight": 112,
+      "worldWidth": 162.52631578947367,
+      "layer": "depth",
+      "shadow": [
+        57,
+        16
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "meadow-v64/fern.png",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -32,
+          "w": 120,
+          "h": 64
+        }
+      ]
+    },
+    "edge-north1": {
+      "id": "edge-north1",
+      "file": "bush.png",
+      "cell": [
+        410,
+        306
+      ],
+      "anchor": [
+        205,
+        257
+      ],
+      "worldHeight": 112,
+      "worldWidth": 150.0653594771242,
+      "layer": "depth",
+      "shadow": [
+        57,
+        16
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "meadow-v64/bush.png",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -32,
+          "w": 120,
+          "h": 64
+        }
+      ]
+    },
+    "edge-south0": {
+      "id": "edge-south0",
+      "file": "fern.png",
+      "cell": [
+        386,
+        266
+      ],
+      "anchor": [
+        193,
+        229
+      ],
+      "worldHeight": 112,
+      "worldWidth": 162.52631578947367,
+      "layer": "depth",
+      "shadow": [
+        57,
+        16
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "meadow-v64/fern.png",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -32,
+          "w": 120,
+          "h": 64
+        }
+      ]
+    },
+    "edge-south1": {
+      "id": "edge-south1",
+      "file": "bush.png",
+      "cell": [
+        410,
+        306
+      ],
+      "anchor": [
+        205,
+        257
+      ],
+      "worldHeight": 112,
+      "worldWidth": 150.0653594771242,
+      "layer": "depth",
+      "shadow": [
+        57,
+        16
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "meadow-v64/bush.png",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -32,
+          "w": 120,
+          "h": 64
+        }
+      ]
+    },
+    "edge-west0": {
+      "id": "edge-west0",
+      "file": "fern.png",
+      "cell": [
+        386,
+        266
+      ],
+      "anchor": [
+        193,
+        229
+      ],
+      "worldHeight": 92,
+      "worldWidth": 133.50375939849624,
+      "layer": "depth",
+      "shadow": [
+        57,
+        16
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "meadow-v64/fern.png",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -30,
+          "w": 64,
+          "h": 80
+        }
+      ]
+    },
+    "edge-west1": {
+      "id": "edge-west1",
+      "file": "bush.png",
+      "cell": [
+        410,
+        306
+      ],
+      "anchor": [
+        205,
+        257
+      ],
+      "worldHeight": 92,
+      "worldWidth": 123.26797385620915,
+      "layer": "depth",
+      "shadow": [
+        57,
+        16
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "meadow-v64/bush.png",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -30,
+          "w": 64,
+          "h": 80
+        }
+      ]
+    },
+    "edge-east0": {
+      "id": "edge-east0",
+      "file": "fern.png",
+      "cell": [
+        386,
+        266
+      ],
+      "anchor": [
+        193,
+        229
+      ],
+      "worldHeight": 92,
+      "worldWidth": 133.50375939849624,
+      "layer": "depth",
+      "shadow": [
+        57,
+        16
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "meadow-v64/fern.png",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -30,
+          "w": 64,
+          "h": 80
+        }
+      ]
+    },
+    "edge-east1": {
+      "id": "edge-east1",
+      "file": "bush.png",
+      "cell": [
+        410,
+        306
+      ],
+      "anchor": [
+        205,
+        257
+      ],
+      "worldHeight": 92,
+      "worldWidth": 123.26797385620915,
+      "layer": "depth",
+      "shadow": [
+        57,
+        16
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "meadow-v64/bush.png",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -30,
+          "w": 64,
+          "h": 80
+        }
+      ]
+    },
+    "grotto": {
+      "id": "grotto",
+      "file": "grotto.png",
+      "cell": [
+        627,
+        634
+      ],
+      "anchor": [
+        314,
+        585
+      ],
+      "worldHeight": 477,
+      "worldWidth": 471.7334384858044,
+      "layer": "depth",
+      "shadow": [
+        248.04000000000002,
+        47.7
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "meadow-v64/grotto.png",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -68,
+          "w": 410,
+          "h": 158
+        }
+      ]
+    },
+    "cliff": {
+      "id": "cliff",
+      "file": "cliff.png",
+      "cell": [
+        426,
+        426
+      ],
+      "anchor": [
+        222,
+        366
+      ],
+      "worldHeight": 229,
+      "worldWidth": 229,
+      "layer": "depth",
+      "shadow": [
+        89.31,
+        22.213
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "meadow-v64/cliff.png",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -27,
+          "w": 171,
+          "h": 80
+        }
+      ]
+    },
+    "log": {
+      "id": "log",
+      "file": "log.png",
+      "cell": [
+        426,
+        426
+      ],
+      "anchor": [
+        213,
+        298
+      ],
+      "worldHeight": 103,
+      "worldWidth": 103,
+      "layer": "depth",
+      "shadow": [
+        40.17,
+        9.991
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "meadow-v64/log.png",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -8,
+          "w": 105,
+          "h": 31
+        }
+      ]
+    },
+    "daisy": {
+      "id": "daisy",
+      "file": "daisy.png",
+      "cell": [
+        426,
+        426
+      ],
+      "anchor": [
+        213,
+        307
+      ],
+      "worldHeight": 62,
+      "worldWidth": 62,
+      "layer": "depth",
+      "shadow": [
+        24.18,
+        6.014
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "faces": "none",
+      "status": "proposal",
+      "source": "meadow-v64/daisy.png",
+      "colliders": [
+        {
+          "shape": "circle",
+          "dx": 0,
+          "dy": 0,
+          "r": 9
+        }
+      ]
+    }
+  },
+  "shadow": {
+    "id": "prop-shadow",
+    "file": "prop-shadow.png",
+    "cell": [
+      512,
+      160
+    ],
+    "anchor": [
+      256,
+      80
+    ],
+    "worldHeight": 80,
+    "worldWidth": 256,
+    "layout": "row",
+    "frames": 1,
+    "frameMs": [
+      0
+    ],
+    "faces": "none",
+    "keys": {},
+    "status": "proposal",
+    "source": "Procedural contact shade. Override diameter per sprite using twice its shadow radii."
+  },
+  "landmarks": [
+    {
+      "id": "return",
+      "name": "ปากถ้ำผาหมอก",
+      "x": 6991,
+      "y": 1446
+    },
+    {
+      "id": "arch",
+      "name": "ซุ้มรากอำพัน",
+      "x": 3950,
+      "y": 1019
+    },
+    {
+      "id": "trestle",
+      "name": "สะพานยอดผา",
+      "x": 4111,
+      "y": 1460
+    },
+    {
+      "id": "west",
+      "name": "ขั้นบันไดตะวันตก",
+      "x": 2035,
+      "y": 1363
+    },
+    {
+      "id": "east",
+      "name": "บันไดคู่",
+      "x": 4961,
+      "y": 1442
+    },
+    {
+      "id": "shrine",
+      "name": "ศาลโคมเดี่ยว",
+      "x": 556,
+      "y": 1878
+    },
+    {
+      "id": "spring",
+      "name": "ท่าน้ำพุ",
+      "x": 1525,
+      "y": 3572
+    },
+    {
+      "id": "hut",
+      "name": "เพิงคนตัดไม้",
+      "x": 6573,
+      "y": 2254
+    },
+    {
+      "id": "heart",
+      "name": "ลานใบไม้ร่วง",
+      "x": 3500,
+      "y": 2961
+    },
+    {
+      "id": "sun",
+      "name": "ลานแดดอุ่น",
+      "x": 6017,
+      "y": 2906
+    },
+    {
+      "id": "fork",
+      "name": "ทางแยกกลางป่า",
+      "x": 3900,
+      "y": 2465
+    }
+  ],
+  "clearings": [
+    [
+      3500,
+      2961,
+      330
+    ],
+    [
+      6017,
+      2906,
+      300
+    ],
+    [
+      1465,
+      2318,
+      193
+    ],
+    [
+      3151,
+      1974,
+      153
+    ],
+    [
+      5374,
+      3434,
+      165
+    ],
+    [
+      1847,
+      808,
+      160
+    ],
+    [
+      2774,
+      3379,
+      165
+    ],
+    [
+      5889,
+      831,
+      140
+    ],
+    [
+      3900,
+      2465,
+      160
+    ]
+  ],
+  "placement": "amber-root-01.layout.json",
+  "definitions": "prop-defs.json",
+  "paths": "paths.json",
+  "minimap": {
+    "id": "minimap",
+    "file": "minimap.png",
+    "cell": [
+      1920,
+      1080
+    ],
+    "anchor": [
+      0,
+      0
+    ],
+    "worldWidth": 7680,
+    "worldHeight": 4320,
+    "frames": 1,
+    "frameMs": [
+      0
+    ],
+    "faces": "none",
+    "keys": {},
+    "layout": "row",
+    "status": "proposal",
+    "source": "Composite of exported layers. No people, labels or pins."
+  }
+}

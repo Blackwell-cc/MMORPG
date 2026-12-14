@@ -1,0 +1,11 @@
+{
+  "id": "amber-root-01",
+  "width": 7680,
+  "height": 4320,
+  "paintedInGround": false,
+  "spawn": {
+    "x": 6991,
+    "y": 1446,
+    "clearRadius": 220
+  }
+}
