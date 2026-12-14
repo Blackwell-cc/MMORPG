@@ -178,3 +178,14 @@ test("N5: unstackable gear can be bought several per type (up to free bag slots)
   assert.deepEqual(cartRequestLines(cart, [src]), [{ key: ITEM.travelerSword, qty: 3 }]);
   assert.equal(cartTotals(cart, [src]).total, 300);
 });
+
+test("cart: a checked card clicked again leaves the cart, a buy line of qty 1 included (N17)", () => {
+  const [s1, s2] = sellSources(bag, offers, ITEM.coin) as [CartSource, CartSource];
+  let c = setQty(new Map(), s1, 1);
+  assert.equal(cardState(s1, c.get(s1.key)), "selected");
+  c = remove(c, s1.key);
+  assert.equal(c.size, 0);
+  assert.equal(cardState(s1, c.get(s1.key)), "item");
+  c = remove(addAll(new Map(), s2), s2.key);
+  assert.equal(c.size, 0);
+});
