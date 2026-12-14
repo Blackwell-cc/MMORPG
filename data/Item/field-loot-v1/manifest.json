@@ -1,0 +1,543 @@
+{
+  "version": 1,
+  "date": "2026-12-15",
+  "status": "pending-review",
+  "license": "Original generated concepts for UPCLASS Online, based on project references. No third-party stock.",
+  "references": [
+    "../../../previews/youngleaf-icons/source/grove.png",
+    "../../Monster/youngleaf-v1.png",
+    "../../Monster/moves-v1/sheet.png",
+    "../../../previews/amber-root-v103/evidence/overview.jpg"
+  ],
+  "normalization": "Drop PNGs sliced from transparent 5x5 atlases, centered in 256px. Action PNGs from opaque 3x3 sheet at 128px. Center anchor, no collision. Monster sheet is concept artwork.",
+  "assets": [
+    {
+      "file": "icons/mist.sack-fiber.png",
+      "source": "source/mist.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "f989fdcda02b7cdabf80f15b8a4aef4ad3093f0ce8b925afdcd05f7e63b1c122",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "icons/mist.dry-acorn.png",
+      "source": "source/mist.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "48f757e357158877cbbcfe0c315d42c988557ce2da9b9d595b822535d3ad2e6c",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "icons/mist.scarf-knot.png",
+      "source": "source/mist.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "4d404fdff951e5b38ff26d4fa2eeabf81c2236f73c5a3f97f8945301e3136da0",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "icons/mist.ruby-button.png",
+      "source": "source/mist.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "ec451ba35cfefdb94aa8324713fdb1b2a861c45ee2e4d805d66f476d4177b2b6",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "icons/mist.cliff-tear.png",
+      "source": "source/mist.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "cf8f9b5deb71edf72375fa322453f34a83b8bd2ddc2a639ca8f65ccb81d63772",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "icons/mist.sail-membrane.png",
+      "source": "source/mist.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "130dab05df54f1a72193548de9194e4cf924cc6b51aa7c0b29355b15a67fbee9",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "icons/mist.violet-fluff.png",
+      "source": "source/mist.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "f99b2a0c3f754a4e119c0a92bcdbeb1bdd72eba387451dcfca1230b3aec22a4c",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "icons/mist.wind-chime.png",
+      "source": "source/mist.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "163b8ff4120b6e5941f9ff932ccd91d5aed62e1246468a83e075ce4d726f92f6",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "icons/mist.sound-glass.png",
+      "source": "source/mist.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "6b86552dd8d220c730ecb4ab7072663455c33f788e23a0424c4703023d973616",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "icons/mist.bubble-film.png",
+      "source": "source/mist.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "7b953a5b650365a4b1ead15fffcd84a42d05db82493d8c67f1e5253a46a42bb1",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "icons/mist.dew-scale.png",
+      "source": "source/mist.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "d9d9b3d2877692000b4643c2c9e6fb13c79faa2ae93314778a0abd563612cc0d",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "icons/mist.echo-glass.png",
+      "source": "source/mist.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "7d92c22072d8d5b5370bfb8888e2c46eca8110c13c3f0ea878de6cdfab8c514d",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "icons/mist.rain-pearl.png",
+      "source": "source/mist.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "278c1062f6fc192f3570c3766f3fa05e18022ed0657d5c58d66f5125fc7ff25b",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "icons/mist.shell-dust.png",
+      "source": "source/mist.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "39be46583de2e5278ba150b6b684060401b77ee7a918dffd06b5ac827e284075",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "icons/mist.spiral-pebble.png",
+      "source": "source/mist.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "51be8cb0d2dc7726b48382e415266fee42f3d78de7e8020adab39339d7a95404",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "icons/mist.quartz-chip.png",
+      "source": "source/mist.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "3ccfcca386ba84c99f583709e405c9492f10f57fae63132a9edd30c155f7afea",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "icons/mist.twin-fossil.png",
+      "source": "source/mist.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "662c556712b3cf774a36bc74ae602dedd24a13214214b28014ef58efaae4e131",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "icons/mist.fern-silk.png",
+      "source": "source/mist.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "901464422b0e29c6ea86b17deb092719d298d9da707d125b720e8affb625876e",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "icons/mist.wing-down.png",
+      "source": "source/mist.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "6498ecee4fc9c1c8dc1008f2a023b7d7dfbe4fa8198bb2d0974650c1b3195a62",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "icons/mist.moon-pollen.png",
+      "source": "source/mist.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "9707da8c717f7fc87b497c7d44c9a90ceac2b81367a281d0997925fad5f57fa4",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "icons/mist.paired-fern.png",
+      "source": "source/mist.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "328bf05657d1182e283d22fec175f0bf8a62fa5bb5c6feefc3b4a7093b1a40e8",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "icons/mist.slate-plate.png",
+      "source": "source/mist.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "91b4724c07ce60878c9a891776ff80037e88fb42dcc6bc89911be5371758d673",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "icons/mist.damp-moss.png",
+      "source": "source/mist.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "dce240f85b9336d962a5383d87080cf2f575e6257ad76a010ebfae60fa9ba9db",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "icons/mist.core-chip.png",
+      "source": "source/mist.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "ea69225737ddac165832c66f546e48133bcf4b8cb57bcf02b86dbc64ccb6f19e",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "icons/mist.tiny-heart.png",
+      "source": "source/mist.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "7bcdbd99089c717f3c2eb58e1575dbc7167f0155d0be657233ba7356e1678429",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "icons/amber.birch-splinter.png",
+      "source": "source/amber.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "b9aa6fb06817a7bced14572f61fbab2c878da5fed5feeb8a20d318b42fc3b713",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "icons/amber.shavings.png",
+      "source": "source/amber.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "d4b22afdbc3dd24e2ce831f29a3d8193edd124ad0ad7b0313ada856f1e0adb55",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "icons/amber.gnawed-plank.png",
+      "source": "source/amber.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "8fca5286f7a38af1b83449fc1189168e3422103e2d1411ab1356423c7182edfe",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "icons/amber.beaver-seal.png",
+      "source": "source/amber.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "8f7c21f377123f48308ff60ee6e033b5f6fc1d17d4065efc98ad7b829b53dbd4",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "icons/amber.maple-heart.png",
+      "source": "source/amber.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "86373006170f0e683e8fecab1e0c4ebd686b65c0855ce3b1830bd63fea1fde19",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "icons/amber.sky-feather.png",
+      "source": "source/amber.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "e853f7be4fb38f81d18587e06ddbc309098c6a6bc5e1ec9aa844e42e0482daba",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "icons/amber.red-maple.png",
+      "source": "source/amber.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "3827f3d7bd5e165faa94b6ab52f52ec7b60afb16d31febf122a3d3a80c82c43a",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "icons/amber.gold-tuft.png",
+      "source": "source/amber.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "bac1fa78fe998dfb8d6b2dbce623886204561eeaea164c2a6987287757d57a26",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "icons/amber.wing-brooch.png",
+      "source": "source/amber.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "dff9efcbe749a07b1314b05d3bb90dbc72f6fe75b47038ace216bbab86e0d66a",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "icons/amber.lotus-fiber.png",
+      "source": "source/amber.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "35760fff2b599877a34fb32454b2548b100282a3d90d778d937010182916ee3c",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "icons/amber.pink-petal.png",
+      "source": "source/amber.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "f5a92f380d5e2adee1c5e42077164d7531e1eb623a763afae60c8a8e076107d1",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "icons/amber.glass-seed.png",
+      "source": "source/amber.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "af20bec7f911ee83710466607aad47973c2a2bcc36fc3a994478a858b3b38668",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "icons/amber.dew-lotus.png",
+      "source": "source/amber.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "cdaf3bc9b1767a1ef11d810b9bea47fa86a6ca17a498ed91308a17b0b100828e",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "icons/amber.pine-scale.png",
+      "source": "source/amber.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "b9486b1d47db2a19633d7ed7e94ad5a56d8d419fac72e3bcb19b45fa3a198602",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "icons/amber.dry-cone.png",
+      "source": "source/amber.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "19d2ab2938174e8697713f21bd9c0e6b8c5cb5389e38631eff3f31ad2bad2e92",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "icons/amber.grain-tusk.png",
+      "source": "source/amber.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "5134c216cc7e5656fbb9d08a4a926347e6ecd8d7c3544bf7aa7309d14f2d77ec",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "icons/amber.copper-cone.png",
+      "source": "source/amber.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "62f7663ad94085e99e9737d08ef4423edc5ac5d8beec0b2c3d10f8dbdacd9eac",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "icons/amber.flame-tuft.png",
+      "source": "source/amber.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "09dd976b7eed9f69209f2bcb470abe0fb4728c03cd7f032835c7e5052313e048",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "icons/amber.wick.png",
+      "source": "source/amber.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "180a8d11ee2437afe9bb6eb969eb1371480eb297b42273317ed5a023b8d9b2f2",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "icons/amber.fox-bell.png",
+      "source": "source/amber.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "3bf2f252d732b332eff4877cd3c0321c59a3e173a1ff3b7554a24d2c2aad6c4a",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "icons/amber.shrine-lamp.png",
+      "source": "source/amber.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "d523cc6df26ebcde1072d0255040b20bc0260955207f1cc6bf658ca09ee18a5b",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "icons/amber.shed-bark.png",
+      "source": "source/amber.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "a27a16fe64be51755fada4b17d56e767be97bd2f12bb5087b5b90f299bc29efc",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "icons/amber.gold-leaf.png",
+      "source": "source/amber.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "7afcc660ed793f1d9d64f04aebfc7019c6c7b5f38e58b0ec6caccba0c4b777f2",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "icons/amber.antler-tip.png",
+      "source": "source/amber.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "2cb9174141692a2fac5c16b833c5e0544f3bfe3af397414a2a3f77a0ea3b1e8a",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "icons/amber.stag-seal.png",
+      "source": "source/amber.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "c0c1a9b9d5453ac0798d3f56e285b162be9abc029a0d5dc1a468bc6baffa5a43",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "../../Monster/amber-moves-v1/paddle-slap.png",
+      "source": "../../Monster/amber-moves-v1/sheet.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "30002dc1338fc4294ca374ac41a2a7c5709a22a2a44155ed2ed817c09bd0fbef",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "../../Monster/amber-moves-v1/maple-gust.png",
+      "source": "../../Monster/amber-moves-v1/sheet.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "c553241d4a71fc9879c9b884f62fa2c11e8ac6da35a270c042b845a1309bd988",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "../../Monster/amber-moves-v1/tongue-snap.png",
+      "source": "../../Monster/amber-moves-v1/sheet.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "0d11ecf91e9a52dbdad3ed58f9eafb0b64c44787047ada9a9cf29740a2ebb5c3",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "../../Monster/amber-moves-v1/lily-spring.png",
+      "source": "../../Monster/amber-moves-v1/sheet.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "b644fa9700a3c8760969117245931ece52f932a23ba44331e1e8fc3ad58c1400",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "../../Monster/amber-moves-v1/cone-charge.png",
+      "source": "../../Monster/amber-moves-v1/sheet.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "4322bd2414918b231ba62bd3bd3c7b091b4c53e6da62b6cb3f77e277b910dbda",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "../../Monster/amber-moves-v1/ember-tail.png",
+      "source": "../../Monster/amber-moves-v1/sheet.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "06ee53b985ef725bf280f16b77ea7f17049538079e331dc2e818eb05bc232f74",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "../../Monster/amber-moves-v1/bell-wave.png",
+      "source": "../../Monster/amber-moves-v1/sheet.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "ee53dc1ff1638ad40bc281a6016706dd0cd5e34d72e067b992e4ec03d710d4bc",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "../../Monster/amber-moves-v1/antler-sweep.png",
+      "source": "../../Monster/amber-moves-v1/sheet.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "32ee5ddf5a77478a1728c3868d83829a84bb9f8e8ed1ef977de2a59f77740d9b",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "../../Monster/amber-moves-v1/root-rise.png",
+      "source": "../../Monster/amber-moves-v1/sheet.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "1abb2c38721b20087d8995c3cbf171c7871623b91e058ce643070e026cf4a58d",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "source/mist.png",
+      "source": "OpenAI ImageGen",
+      "width": 1254,
+      "height": 1254,
+      "sha256": "0a2fb1241ebf319375986995a2756a5bcebfcdfc05ad5322797f6270ce73f1bc",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "source/amber.png",
+      "source": "OpenAI ImageGen",
+      "width": 1254,
+      "height": 1254,
+      "sha256": "ba15a431ef2149773a827190d04ba2d3061a884b8c96aafb79ee333802876797",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "../../Monster/amber-moves-v1/sheet.png",
+      "source": "OpenAI ImageGen",
+      "width": 1254,
+      "height": 1254,
+      "sha256": "5e5b77c9550efa05639416966726e3db42ebfeb7471d7542c0805bebfd369796",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "../../Monster/amber-root-v1.png",
+      "source": "OpenAI ImageGen",
+      "width": 1536,
+      "height": 1024,
+      "sha256": "b512bd4e322228b96442db1ca5a4b54c70d5955c981ab3c4c5c89405483d5be8",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "mist-review.png",
+      "source": "Chrome layout from project data and PNGs",
+      "width": 1496,
+      "height": 1526,
+      "sha256": "e86fb715743ffdf3334c4a535b0a0347b94e07e244b64074bbbd1f08efbe4629",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "amber-review.png",
+      "source": "Chrome layout from project data and PNGs",
+      "width": 1496,
+      "height": 1526,
+      "sha256": "20fa794ca73e4945c04be61d608c9d227c9ce73d82dec1f08c3e473bd58e546c",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "../../Monster/amber-root-review.png",
+      "source": "Chrome layout from project data and PNGs",
+      "width": 1440,
+      "height": 1513,
+      "sha256": "3ba4a1b6f85bc727b33b828f39074237511060efde34613caff101e1bd143a9d",
+      "technical_checks_passed": true
+    }
+  ]
+}
