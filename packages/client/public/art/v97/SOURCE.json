@@ -1,0 +1,213 @@
+{
+  "set": "bag-shop-v97",
+  "tool": "tools/sync-visual-v97.mjs",
+  "use": "ชุดในเกม ห้ามแก้มือ คัดซ้ำด้วยเครื่องมือนี้เท่านั้น",
+  "source": {
+    "repo": "Blackwell-cc/MMORPG",
+    "branch": "main",
+    "path": "art/proposals/bag-shop-v97/",
+    "lastArtCommit": "a3e76a38173f3509a8cf4f8054d73b7101547134",
+    "codexMerge": "d5968d7",
+    "codexArtCommit": "a3e76a3"
+  },
+  "approval": {
+    "manifestStatus": "proposal",
+    "by": "เจ้าของขอใส่งานทั้งหมดของ Codex 14 ธ.ค. 2026 · หัวหน้าทีมนับ V97 เป็นงานที่เจ้าของขอ (coord/codex-integration-progress.md แถว 13)",
+    "note": "manifest ไม่ได้แก้ · ถ้า Codex/เจ้าของเปลี่ยนภาพ ให้คัดใหม่ด้วยเครื่องมือนี้"
+  },
+  "spec": "coord/visual-handoff-v97.md · coord/screens-v97/ · ฝั่งเกม packages/client/src/art/ui/v97-art.ts",
+  "files": [
+    {
+      "path": "manifest.json",
+      "from": "art/proposals/bag-shop-v97/manifest.json",
+      "bytes": 20583,
+      "sha256": "bd9e86cb78335c42b3fea5c66e9918b0f669887945a62e8245199880123026ce"
+    },
+    {
+      "path": "bag-all.png",
+      "from": "art/proposals/bag-shop-v97/bag-all.png",
+      "bytes": 6892,
+      "sha256": "0a3f4e1400b57e312fa609071368be72955c3eee47440fcc6c84fb9baea9973e"
+    },
+    {
+      "path": "bag-weapon.png",
+      "from": "art/proposals/bag-shop-v97/bag-weapon.png",
+      "bytes": 6324,
+      "sha256": "67e89c0f159588fcc08b7b6c9029bbff61ffb43ace2dbc8570b303bc14c9d31f"
+    },
+    {
+      "path": "bag-gear.png",
+      "from": "art/proposals/bag-shop-v97/bag-gear.png",
+      "bytes": 6569,
+      "sha256": "a69d25e7e85953663ed279462800c5b5cf39c97f7201b223d89cdc0830cb56c8"
+    },
+    {
+      "path": "bag-use.png",
+      "from": "art/proposals/bag-shop-v97/bag-use.png",
+      "bytes": 4664,
+      "sha256": "fe39a4aca8ec7276a2344666da17317d7835744985bca5c41ffc14977068427f"
+    },
+    {
+      "path": "bag-refine.png",
+      "from": "art/proposals/bag-shop-v97/bag-refine.png",
+      "bytes": 4656,
+      "sha256": "634a6da1a041ceb2131794ef8924773fd268e5d5cb1da393984dea91b51bb80d"
+    },
+    {
+      "path": "bag-drop.png",
+      "from": "art/proposals/bag-shop-v97/bag-drop.png",
+      "bytes": 5597,
+      "sha256": "3d31a483fe0bafdfcc41904a9e7023d638abf28f90033fa0492f172bf806ac5c"
+    },
+    {
+      "path": "bag-quest.png",
+      "from": "art/proposals/bag-shop-v97/bag-quest.png",
+      "bytes": 6706,
+      "sha256": "148c6ff44422b6055507cc4649f54340838afd00e749901bb195926ddab1af0a"
+    },
+    {
+      "path": "shop-all.png",
+      "from": "art/proposals/bag-shop-v97/shop-all.png",
+      "bytes": 2797,
+      "sha256": "10ff2cff9bbd4b525081b871484bd2cca6f07f7afa8cb2b1b1b2f7e97fa34829"
+    },
+    {
+      "path": "shop-use.png",
+      "from": "art/proposals/bag-shop-v97/shop-use.png",
+      "bytes": 2944,
+      "sha256": "0f4b34a862a6def3d0e0e946a75e8676b40202ec8b3d444617f43ac25f7a8983"
+    },
+    {
+      "path": "shop-weapon.png",
+      "from": "art/proposals/bag-shop-v97/shop-weapon.png",
+      "bytes": 3901,
+      "sha256": "48ef6882f764eefe4f0daf42dde7fe655b902606995daa124e21e2fa28172437"
+    },
+    {
+      "path": "shop-gear.png",
+      "from": "art/proposals/bag-shop-v97/shop-gear.png",
+      "bytes": 3947,
+      "sha256": "12884805caa15b41af672b78d581342c4509c32ed6b988b4f8ece768c8fadd7d"
+    },
+    {
+      "path": "shop-material.png",
+      "from": "art/proposals/bag-shop-v97/shop-material.png",
+      "bytes": 2919,
+      "sha256": "5266978a6ce413dcb8b3ac5f23a72e6e284c62a0f8ab9e3b1485963c38583805"
+    },
+    {
+      "path": "empty-head.png",
+      "from": "art/proposals/bag-shop-v97/empty-head.png",
+      "bytes": 9084,
+      "sha256": "43162c950ce1b2ce74115fb65f9b52d210c0d843028e2a20f2b7ae2c22b9f8e7"
+    },
+    {
+      "path": "empty-right-hand.png",
+      "from": "art/proposals/bag-shop-v97/empty-right-hand.png",
+      "bytes": 7819,
+      "sha256": "352e12c9d11c5893d295f64516a9f1c2f4b17e2d044d82a7ecde6f7c91048bfc"
+    },
+    {
+      "path": "empty-left-hand.png",
+      "from": "art/proposals/bag-shop-v97/empty-left-hand.png",
+      "bytes": 8698,
+      "sha256": "5b5a10392f5e0eb1007e992381562ce814d18d3b9fd56deba7d7a904e658dc04"
+    },
+    {
+      "path": "empty-accessory-1.png",
+      "from": "art/proposals/bag-shop-v97/empty-accessory-1.png",
+      "bytes": 9251,
+      "sha256": "8ba52ce670beaa08ec9f3d6d347d15038f6671e1287804dd9be96aaffaed8f6e"
+    },
+    {
+      "path": "empty-body.png",
+      "from": "art/proposals/bag-shop-v97/empty-body.png",
+      "bytes": 9136,
+      "sha256": "0de652d5d359112311b5dbff04940ec3083c03f69334f39aae2eb45a85205752"
+    },
+    {
+      "path": "empty-legs.png",
+      "from": "art/proposals/bag-shop-v97/empty-legs.png",
+      "bytes": 8116,
+      "sha256": "c6dc951621ec3b72854991e3d327d790fc8f081f85547b748978fa0514bdea60"
+    },
+    {
+      "path": "empty-accessory-2.png",
+      "from": "art/proposals/bag-shop-v97/empty-accessory-2.png",
+      "bytes": 9595,
+      "sha256": "67470a7c7c70ffd21a099a11fef558bca14dbab7948016f5dd8c0220c0116fdf"
+    },
+    {
+      "path": "unknown-48.png",
+      "from": "art/proposals/bag-shop-v97/unknown-48.png",
+      "bytes": 10211,
+      "sha256": "3ebf597169b1a1ba8a4d82a220fa3d5418c81456482e60ec3dc59dde11415a96"
+    },
+    {
+      "path": "unknown-64.png",
+      "from": "art/proposals/bag-shop-v97/unknown-64.png",
+      "bytes": 14259,
+      "sha256": "2dfbdbed1fe1cd07eb3fe8f28f415cec733d0529c8be99559252486b85bec80b"
+    },
+    {
+      "path": "pointer-up.png",
+      "from": "art/proposals/bag-shop-v97/pointer-up.png",
+      "bytes": 1792,
+      "sha256": "ba6319887adc45dac11b45f7ae187deea919232d52f362ce23b279d8ec4f06f8"
+    },
+    {
+      "path": "pointer-down.png",
+      "from": "art/proposals/bag-shop-v97/pointer-down.png",
+      "bytes": 1732,
+      "sha256": "caf6c5f402c86c1ad75a5af6f67ce2a81b93f7b455176101ed142a9957002888"
+    },
+    {
+      "path": "minus.png",
+      "from": "art/proposals/bag-shop-v97/minus.png",
+      "bytes": 325,
+      "sha256": "9c3db4eec10fb6208e03dfbe7e224153bba2150ed2862cffd49c9c6ad0fbb5b4"
+    },
+    {
+      "path": "plus.png",
+      "from": "art/proposals/bag-shop-v97/plus.png",
+      "bytes": 636,
+      "sha256": "86c48827603c16b89507883575714ebe926154cd59d490b40867a36788b42097"
+    },
+    {
+      "path": "wallet-shop.png",
+      "from": "art/proposals/bag-shop-v97/wallet-shop.png",
+      "bytes": 7668,
+      "sha256": "6890b2fe7e6206822593c39c2e4690e287fa02ba9386c4380accd20c62233ec3"
+    },
+    {
+      "path": "wallet-bag.png",
+      "from": "art/proposals/bag-shop-v97/wallet-bag.png",
+      "bytes": 7743,
+      "sha256": "cf40dfbb9808c6a89f0f7fc58b47fdf5fed4433557418bf1f0358750b26a9b7a"
+    },
+    {
+      "path": "glade.png",
+      "from": "art/proposals/bag-shop-v97/glade.png",
+      "bytes": 698594,
+      "sha256": "51fa8db72c745211c1550a82a6829a0db0686fe1450c3321539893915e11774d"
+    },
+    {
+      "path": "check-on.png",
+      "from": "art/proposals/bag-shop-v97/check-on.png",
+      "bytes": 2190,
+      "sha256": "1648a4cf96275be62a20c69ec39091a74c11513a06ef32e485bdb6ab580750db"
+    },
+    {
+      "path": "check-off.png",
+      "from": "art/proposals/bag-shop-v97/check-off.png",
+      "bytes": 1384,
+      "sha256": "3930a9fa712adbffc83ff21d2227b8d9c221867fad9d8fef3a129bb586d0d888"
+    },
+    {
+      "path": "auto-panel.png",
+      "from": "art/proposals/bag-shop-v97/auto-panel.png",
+      "bytes": 12862,
+      "sha256": "53bea1c5fd004c3aa1bb5b4e15e4f75728d5c57056c85711af5e45f30b6b1cc8"
+    }
+  ]
+}
