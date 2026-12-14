@@ -1,0 +1,64 @@
+{
+  "status": "proposal",
+  "format": "live rig",
+  "source": "Original UPCLASS Online V99f Warrior and V99g motion. Internal art preview. No added external assets.",
+  "faces": "right and mirrored left",
+  "order": [
+    "start",
+    "swing",
+    "contact",
+    "end"
+  ],
+  "movesMs": [
+    [
+      0,
+      75,
+      105,
+      225
+    ],
+    [
+      0,
+      68,
+      105,
+      295
+    ],
+    [
+      0,
+      62,
+      105,
+      410
+    ],
+    [
+      0,
+      197,
+      258,
+      583
+    ]
+  ],
+  "basicPalette": {
+    "starter": [
+      "#e36e26",
+      "#ffb731",
+      "#ffe28a",
+      "#fffdea"
+    ],
+    "wolf": [
+      "#278ea4",
+      "#49dfd3",
+      "#a0fff2",
+      "#f6ffff"
+    ]
+  },
+  "skillPalette": [
+    "#e36e26",
+    "#ffb731",
+    "#ffe28a",
+    "#fffdea"
+  ],
+  "direction": "overhead to ground",
+  "impact": {
+    "radius": 320,
+    "spread": 2.8623399732707,
+    "tailSeconds": 0.76
+  }
+}

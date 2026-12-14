@@ -6,8 +6,9 @@ import {brush,halo,jewel,ease} from './ink.mjs';
 export const durationS=.16;
 const honey=['#e36e26','#ffb731','#ffe28a','#fffdea'];
 const sea=['#278ea4','#49dfd3','#a0fff2','#f6ffff'];
-function palette(a,bits){
-  return cutIndex(a)>=2||!(bits&4)?honey:sea;
+export function palette(a,bits){
+  if(a.kind==='skill'||!(bits&4))return honey;
+  return a.combo===2&&!a.visual?.uniformBasic?honey:sea;
 }
 export function wake(a,t,bits){
   const [s,h]=timing(a),index=cutIndex(a);

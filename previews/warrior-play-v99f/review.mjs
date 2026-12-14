@@ -1,3 +1,4 @@
+import {profile} from 'virtual:warrior-profile';
 import {at,solve} from '../warrior-rig-v99/skeleton.mjs';
 import {dress} from '../warrior-rig-v99b/wardrobe.mjs';
 import {evaluate} from '../warrior-rig-v99b/motion.mjs';
@@ -58,6 +59,7 @@ export function sampledBlade(w){
   if(w.isSelf&&w.action)return bladeSample(w,w.reviewTime??w.action.startAt,bodyScale,options.bits);
 }
 export function logSwing(a){
+  a.visual=profile;
   // Trigger from the generic skill action, regardless of which hotbar slot fired.
   if(a.kind==='skill'){
     const contact=a.move.beats[0].atMs;
@@ -83,7 +85,7 @@ export function drawArea(ctx,players,now,calm){
     const age=now-fan.time;
     if(age>=durationS){fan=null;telemetry.fan=null}
     else{
-      paintSweep(ctx,age,{...fan.area,originTip:fan.originTip},calm);
+      paintSweep(ctx,age,{...fan.area,originTip:fan.originTip,visual:profile},calm);
       telemetry.fan={...fan.area,age};
     }
   }
@@ -107,14 +109,14 @@ const labels=['วิ่งเบา','เดิน'];
 const gear=[[1,'เสื้อ'],[2,'กางเกง'],[4,'มือขวา'],[8,'มือซ้าย']];
 const telemetry={ready:false,trace};
 export async function prepare(){
-  document.title='UPCLASS Online · Warrior V99f';
+  document.title='UPCLASS Online · Warrior '+profile.version;
   await Promise.all(Object.entries({face,parts,shield}).map(async ([key,url])=>{
     const img=new Image();img.src=url;await img.decode();images[key]=img;
   }));
   const ui=document.createElement('aside');
   ui.id='gait-review';
   ui.innerHTML=`<div class="strip">
-    <button data-fold aria-expanded="true" title="ย่อหรือขยายแถบทดลอง">V99f</button>
+    <button data-fold aria-expanded="true" title="ย่อหรือขยายแถบทดลอง">${profile.version}</button>
     <div class="switches">${poses.map((p,i)=>'<button data-mode="'+p+'">'+labels[i]+'</button>').join('')}</div>
     <button data-arena>${practice?'ล่ามอน':'สนามซ้อม'}</button>
     <button data-kit aria-expanded="false">ชุด ▾</button>
