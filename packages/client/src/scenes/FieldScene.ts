@@ -17,6 +17,7 @@ import {
   type HitEvent,
   type InteractionEvent,
   type EquippedItem,
+  type GrowthSnapshot,
   type InventorySnapshot,
   type ItemStack,
   type PickupResult,
@@ -70,6 +71,7 @@ import { StorageWindow } from "../ui/storage-window.ts";
 import { BAG_CAPACITY } from "../logic/shop-cart.ts";
 import { PotionControl } from "./potion-control.ts";
 import { HotbarControl } from "./hotbar-control.ts";
+import { GrowthControl } from "./growth-control.ts";
 import { cooldownFace, formatCount, type CooldownFace } from "../art/hud/hud-math.ts";
 import { WorldMap, type WorldMapDot } from "../ui/world-map.ts";
 import { CameraZoom } from "./camera-zoom.ts";
@@ -211,6 +213,8 @@ export class FieldScene extends Phaser.Scene {
   private hotbar!: HotbarControl;
   /** (Session B อุปกรณ์ขั้น B) สวม/ถอด */
   private equips!: EquipControl;
+  /** (G4.4 · แชมป์) ลงแต้มสเตตัส */
+  private growthReq!: GrowthControl;
   /** (will N10 คลัง · หน้าต่างชั่วคราว) ฝาก/ถอน */
   private storage!: StorageControl;
   private storageWin: StorageWindow | undefined;
@@ -446,6 +450,12 @@ export class FieldScene extends Phaser.Scene {
       bagItemType: (stackId) => this.bag.get(stackId)?.itemTypeId,
       equippedType: (slot) => this.equipped.find((e) => e.slot === slot)?.itemTypeId,
     });
+    this.growthReq = new GrowthControl({
+      link: this.link,
+      hud: this.hud,
+      newRequestId: () => this.newRequestId(),
+      applyGrowth: (g) => this.onGrowth(g),
+    });
     this.storage = new StorageControl({
       link: this.link,
       hud: this.hud,
@@ -497,14 +507,8 @@ export class FieldScene extends Phaser.Scene {
       l.on("hit", (e) => this.onHit(e)),
       l.on("reward", (e) => this.onReward(e)),
       // (ลูกทีม ก 14 ธ.ค.) เก็บแค่มานาไว้ทาย "no-mp" ก่อนส่งสกิล
-      l.on("growth", (g) => {
-        this.knownMp = g.mp;
-        // (ลูกทีม ง เฟส 2) ระดับสกิลใช้ตัดสินว่าสกิลไหนวางบนแถบลัดได้ (เรียนแล้ว)
-        this.knownSkillRanks = { ...g.skillRanks };
-        this.hud.setGrowth?.(g);
-        this.world.setOwnMp?.(g.mp, g.maxMp);
-        this.potions.onGrowth(g); // (ยา MP · ลูกทีม ข) รู้มานาไว้ทาย "full-mp"
-      }),
+      l.on("growth", (g) => this.onGrowth(g)),
+      l.on("allocateStatsResult", (e) => this.growthReq.onResult(e)),
       l.on("pickupResult", (e) => this.onPickupResult(e)),
       l.on("inventory", (e) => this.onInventory(e)),
       l.on("rejected", (e) => this.onRejected(e)),
@@ -1189,6 +1193,7 @@ export class FieldScene extends Phaser.Scene {
     this.shopReq.expire(now, TUNING.pendingTimeoutMs);
     this.potions.expire(now);
     this.equips.expire(now);
+    this.growthReq.expire(now);
     this.storage.expire(now);
   }
 
@@ -1350,6 +1355,17 @@ export class FieldScene extends Phaser.Scene {
     this.refreshBag();
   }
 
+  /** ข้อมูลเติบโตของเรา (S2C.growth และผลลงแต้มที่มีข้อมูลทั้งก้อน) · ทุกที่ใช้ค่าล่าสุดจากเซิร์ฟเวอร์ */
+  private onGrowth(g: GrowthSnapshot): void {
+    // (ลูกทีม ก 14 ธ.ค.) เก็บแค่มานาไว้ทาย "no-mp" ก่อนส่งสกิล
+    this.knownMp = g.mp;
+    // (ลูกทีม ง เฟส 2) ระดับสกิลใช้ตัดสินว่าสกิลไหนวางบนแถบลัดได้ (เรียนแล้ว)
+    this.knownSkillRanks = { ...g.skillRanks };
+    this.hud.setGrowth?.(g);
+    this.world.setOwnMp?.(g.mp, g.maxMp);
+    this.potions.onGrowth(g); // (ยา MP · ลูกทีม ข) รู้มานาไว้ทาย "full-mp"
+  }
+
   private onRejected(e: RejectedEvent): void {
     if (e.reason.startsWith("dash-")) this.onDashRejected(e.reason, e.requestId);
     const talk = e.requestId ? this.pendingInteracts.take(e.requestId) : undefined;
@@ -1362,6 +1378,7 @@ export class FieldScene extends Phaser.Scene {
     if (this.shopReq.onRejected(e.requestId, e.reason)) return;
     if (this.potions.onRejected(e)) return;
     if (this.equips.onRejected(e)) return;
+    if (this.growthReq.onRejected(e)) return;
     if (this.storage.onRejected(e)) return;
     if (e.requestId && this.pendingSells.take(e.requestId)) {
       this.hud.shopOutcome?.({ kind: "sell", ok: false });
@@ -1407,6 +1424,7 @@ export class FieldScene extends Phaser.Scene {
     this.shopReq.resend();
     this.potions.resend();
     this.equips.resend();
+    this.growthReq.resend();
     this.storage.resend();
   }
 
@@ -1414,6 +1432,8 @@ export class FieldScene extends Phaser.Scene {
   private onRoomChanged(): void {
     this.potions.onRoomChanged();
     this.equips.onRoomChanged();
+    // (G4.4) เซิร์ฟเวอร์จำคำขอลงแต้มที่สำเร็จข้ามห้อง: ส่งรหัสเดิมซ้ำที่ห้องใหม่ ได้ผลเดิม ไม่หักซ้ำ
+    this.growthReq.resend();
     this.storage.onRoomChanged();
     this.storageWin?.close();
     if (this.transferTo) this.transferJoined = true;
@@ -2179,6 +2199,7 @@ export class FieldScene extends Phaser.Scene {
       buy: (lines) => this.potions.buyLines(lines),
       equip: (stackId) => this.equips.requestEquip(stackId),
       unequip: (slot) => this.equips.requestUnequip(slot),
+      allocateStats: (add) => this.growthReq.requestAllocate(add),
     });
   }
 
@@ -2217,6 +2238,8 @@ export class FieldScene extends Phaser.Scene {
       },
       /** (อุปกรณ์ขั้น B) log requestEquip requestUnequip */
       equip: () => this.equips,
+      /** (G4.4) log requestAllocate */
+      growth: () => this.growthReq,
       /** (คลัง N10 · ชั่วคราว) log requestDeposit requestWithdraw current · window.read() */
       storage: () => this.storage,
       storageWindow: () => this.storageWin,

@@ -849,7 +849,8 @@ function arrowAt(r, slot) {
   const edge = r.popup.side === "below" ? slot.box.y + slot.box.h : slot.box.y;
   return Math.abs(t.x - cx) <= 2 && Math.abs(t.y - edge) <= 3;
 }
-const V88_HIDDEN_TEXT = ["MP", "Job", "UP Coin", "น้ำหนัก", "จัดอัตโนมัติ", "ความหายาก", "พลังต่อสู้", "STR", "ค่าสเตตัส"];
+// (G4.4 · แชมป์ 15 ธ.ค.) MP Job Lv ค่าสเตตัส (STR …) แสดงแล้ว · พลังต่อสู้ยังซ่อน (ยังไม่มีสูตร)
+const V88_HIDDEN_TEXT = ["UP Coin", "น้ำหนัก", "จัดอัตโนมัติ", "ความหายาก", "พลังต่อสู้"];
 
 async function stepBag(page, playerName) {
   const NAME =
@@ -1725,6 +1726,107 @@ async function stepUseMpPotion(page) {
   } catch (err) {
     await page.shot("07m-fail");
     record("7m", NAME, false, err.message);
+  }
+}
+
+// ---------- G4.4 (แชมป์ 15 ธ.ค.): หน้าต่างสเตตัสในหน้าต่างตัวละคร V88 ----------
+
+/** เปิด V88 จากปุ่มเมนู แล้วรอให้ค่าสเตตัสจากเซิร์ฟเวอร์ขึ้น */
+async function openStats(page, what) {
+  const btn = ((await hudRead(page, "menuButtons()")) ?? []).find((b) => b.action === "bag");
+  if (!btn) throw new Error("ไม่พบปุ่มกระเป๋าในเมนู");
+  const bc = center(btn.box);
+  await page.click(bc.x, bc.y);
+  return v88Wait(page, what, (r) => r.open && r.character?.stat?.rows?.length === 6 && /^\d+$/.test(r.character.stat.rows[0].value), 10_000);
+}
+async function closeStats(page) {
+  for (let i = 0; i < 3 && (await v88(page))?.open; i++) {
+    await page.key("Escape");
+    await sleep(150);
+  }
+}
+const leftOf = (st) => Number(/(\d+)/.exec(st?.left ?? "")?.[1] ?? NaN);
+
+/**
+ * 4g: เปิดหน้าต่างตัวละคร → ครึ่งขวามี 6 แถว · กด + ที่ STR (เมาส์จริง) → +1 สีเขียว แต้มเหลือลด 1 → ยืนยันการปรับ
+ * → ส่ง allocateStats 1 ครั้ง เซิร์ฟเวอร์ตอบผ่าน ใช้ 1 แต้ม · รีโหลดหน้า (ตัวเดิม) แล้วเปิดใหม่ STR ยังเป็นค่าใหม่ แต้มเหลือเท่าเดิม
+ */
+async function stepStats(page) {
+  const NAME = "หน้าต่างสเตตัส V88 (G4.4): กด + STR แล้วยืนยัน → เซิร์ฟเวอร์ลง 1 แต้ม · รีโหลดหน้าแล้ว STR ยังเป็นค่าใหม่";
+  if (ART === "0") return skip("4g", NAME, "ตัววาดชั่วคราว (--art 0) ไม่มี HUD V34");
+  let stage = "เปิด";
+  try {
+    const r0 = await openStats(page, "ค่าสเตตัสขึ้น");
+    const s0 = r0.character.stat;
+    const str0 = Number(s0.rows[0].value);
+    const left0 = leftOf(s0);
+    const panel = r0.panels.character;
+    const inside = (b) => !!b && b.x >= panel.x - 1 && b.x + b.w <= panel.x + panel.w + 1 && b.y >= panel.y - 1 && b.y + b.h <= panel.y + panel.h + 1;
+    const look = {
+      ids: s0.rows.map((x) => x.id).join(","),
+      inside: s0.rows.every((x) => inside(x.minus.box) && inside(x.plus.box)) && inside(s0.reset.box) && inside(s0.confirm.box),
+      icons: s0.rows.every((x) => x.icons),
+      idle: s0.reset.disabled && s0.confirm.disabled && s0.rows.every((x) => x.minus.disabled),
+      mp: /^\d+ \/ \d+$/.test(r0.character.mp),
+      job: /^Job Lv\. \d+$/.test(r0.character.jobLv),
+    };
+    if (!(left0 > 0)) throw new Error(`ไม่มีแต้มให้ลง (${s0.left})`);
+
+    stage = "กด + STR";
+    const plus = center(s0.rows[0].plus.box);
+    await page.click(plus.x, plus.y);
+    const r1 = await v88Wait(page, "STR +1", (r) => r.character.stat.rows[0].gain.trim() === "+1", 3_000);
+    const s1 = r1.character.stat;
+    const planned = { left: leftOf(s1) === left0 - 1, value: s1.rows[0].value === String(str0), ready: !s1.confirm.disabled && !s1.reset.disabled && !s1.rows[0].minus.disabled };
+    await page.shot("04g-planned");
+
+    stage = "ยืนยันการปรับ";
+    const before = await sentByType(page);
+    const ok = center(s1.confirm.box);
+    await page.click(ok.x, ok.y);
+    const r2 = await v88Wait(page, "ผลยืนยัน", (r) => !r.character.stat.pending && r.character.stat.rows[0].value === String(str0 + 1), 8_000);
+    const s2 = r2.character.stat;
+    const sent = sentDiff(before, await sentByType(page));
+    const last = (await page.eval("(__upclass.growth?.().log ?? []).map((x) => ({ ...x }))").catch(() => [])).at(-1);
+    const confirmed = {
+      left: leftOf(s2) === left0 - 1,
+      cleared: s2.rows[0].gain === "" && s2.confirm.disabled,
+      server: last?.ok === true && last.spent === 1 && !last.duplicate,
+      once: sent.length === 1 && sent[0] === "allocateStats +1",
+    };
+    await page.shot("04g-confirmed");
+    await closeStats(page);
+
+    stage = "รีโหลด";
+    const url = await page.eval("location.href");
+    const t = Date.now();
+    await page.send("Page.navigate", { url });
+    await sleep(500);
+    await waitBoot(page, "ข (รีโหลด 4g)", t);
+    await waitFor("ข กลับเข้าเกมหลังรีโหลด", async () => {
+      const x = await page.view();
+      return x?.status === "connected" && me(x) ? x : undefined;
+    }, 25_000);
+    await sleep(800);
+    const r3 = await openStats(page, "ค่าสเตตัสหลังรีโหลด");
+    const s3 = r3.character.stat;
+    const kept = { str: s3.rows[0].value === String(str0 + 1), left: leftOf(s3) === left0 - 1, clean: s3.rows.every((x) => x.gain === "") };
+    await page.shot("04g-after-reload");
+    await closeStats(page);
+
+    const pass = look.ids === "str,agi,vit,int,dex,luk" && look.inside && look.icons && look.idle && look.mp && look.job &&
+      Object.values(planned).every(Boolean) && Object.values(confirmed).every(Boolean) && Object.values(kept).every(Boolean);
+    record(
+      "4g",
+      NAME,
+      pass,
+      `ก่อน STR ${str0} "${s0.left}" · หน้าตา ${JSON.stringify(look)} · กด + ${JSON.stringify(planned)} "${s1.left}" · ยืนยัน ${JSON.stringify(confirmed)} ส่ง ${sent.join(", ") || "ไม่มี"} ผล ${JSON.stringify(last)} · หลังรีโหลด STR ${s3.rows[0].value} "${s3.left}" ${JSON.stringify(kept)} · MP "${r3.character.mp}" "${r3.character.jobLv}"`,
+    );
+  } catch (err) {
+    await page.shot("04g-fail");
+    const st = await v88(page);
+    record("4g", NAME, false, `ช่วง "${stage}" · ${err.message} · หน้าต่าง ${st?.open} ค่าสเตตัส ${JSON.stringify(st?.character?.stat ? { left: st.character.stat.left, pending: st.character.stat.pending, rows: st.character.stat.rows.map((x) => x.id + "=" + x.value + x.gain) } : null)}`);
+    await closeStats(page).catch(() => undefined);
   }
 }
 
@@ -2762,6 +2864,9 @@ async function main() {
         record("7e", name, false, err.message);
       }
     }
+
+    // 4g (G4.4 · แชมป์ 15 ธ.ค.): หน้าต่างสเตตัส ลง STR 1 แต้ม แล้วรีโหลดหน้า ข (ท้ายรอบ จึงไม่กระทบข้ออื่น)
+    await stepStats(b);
 
     // 8f (r13). จบการทดสอบแล้วหน้าเกมทั้งสองคนยังพอดีจอ ไม่มีส่วนไหนเลื่อนค้าง (หลังกดปุ่ม HUD เปิดปิดหน้าต่างมาตลอด)
     {

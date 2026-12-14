@@ -333,6 +333,18 @@ export const TH = {
     hp: "HP",
     maxLevel: "สูงสุด",
     equipTip: "คลิกของแล้วกด สวมใส่ · คลิกช่องเพื่อถอด",
+    // (แชมป์ 15 ธ.ค. G4.4) ครึ่งขวาค่าสเตตัส และ MP / Job Lv ฝั่งซ้าย ตามภาพ V88-shield · ข้อเสนอ รอเจ้าของอนุมัติ
+    mp: "MP",
+    jobLv: (lv: number) => `Job Lv. ${lv}`,
+    jobLvUnknown: "Job Lv. —",
+    statTitle: "ค่าสเตตัส",
+    statLeft: (n: number) => `เหลือ ${n} แต้ม`,
+    statNames: { str: "พลัง", agi: "ว่องไว", vit: "ความอึด", int: "ปัญญา", dex: "แม่นยำ", luk: "โชค" } as Record<string, string>,
+    statLess: (key: string) => `ลด ${key}`,
+    statMore: (key: string) => `เพิ่ม ${key}`,
+    statReset: "คืนแต้ม",
+    statConfirm: "ยืนยันการปรับ",
+    statSending: "กำลังส่ง…",
   },
   /**
    * (Session B 14 ธ.ค. อุปกรณ์ขั้น B) สวมและถอด · ข้อความทุกบรรทัดในส่วนนี้เป็นข้อเสนอ รอเจ้าของอนุมัติ
@@ -358,6 +370,18 @@ export const TH = {
       dead: "หมดแรงอยู่ สวมใส่ไม่ได้",
       "bag-full": "กระเป๋าเต็ม ไม่มีที่เก็บของที่ถอด",
       "slot-empty": "ช่องนี้ว่างอยู่",
+    } as Record<string, string>,
+  },
+  /** (แชมป์ 15 ธ.ค. G4.4) ผลลงแต้มสเตตัส · ข้อเสนอ รอเจ้าของอนุมัติ */
+  growth: {
+    statDone: (n: number) => `ลงแต้มสเตตัสแล้ว ${n} แต้ม`,
+    statFail: "ลงแต้มสเตตัสไม่สำเร็จ",
+    statReasons: {
+      "bad-request": "คำขอไม่ถูกต้อง",
+      "unknown-stat": "ไม่มีค่าสเตตัสนี้",
+      "nothing-to-add": "ยังไม่ได้เลือกแต้มที่จะลง",
+      "not-enough-points": "แต้มสเตตัสไม่พอ",
+      "over-cap": "ค่าสเตตัสถึงสูงสุดแล้ว",
     } as Record<string, string>,
   },
   /**

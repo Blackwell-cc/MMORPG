@@ -20,7 +20,7 @@ import {
   walletStyle,
   walletWidth,
 } from "../src/art/ui/v97-art.ts";
-import { V88_CATEGORIES, V88_EQUIP_SLOTS, V88_PANELS, V88_POPUP } from "../src/logic/bag-v88.ts";
+import { V88_CATEGORIES, V88_EQUIP_SLOTS, V88_PANELS, V88_POPUP, V97_PANELS_NARROW } from "../src/logic/bag-v88.ts";
 import { CATEGORIES } from "../src/logic/shop-cart.ts";
 
 const art = (p: string) => fileURLToPath(new URL(`../public/art/v97/${p}`, import.meta.url));
@@ -154,11 +154,15 @@ test("unknown-48/64 only for real items without art: never for art, coin or ids 
   assert.equal(pickItemIcon(ITEM.slimeJelly, 52, 64, () => true).kind, "art");
 });
 
-test("V97 moves the character and bag windows toward the centre (menu corner on the right stays free)", () => {
-  assert.deepEqual(V88_PANELS.character, [196, 21, 420, 766.5]);
-  assert.deepEqual(V88_PANELS.bag, [648, 28.5, 592.5, 755]);
+test("V97 narrow layout (kept for reference) left the menu corner free; G4.4 goes back to the V88 wide layout", () => {
+  const n = V97_PANELS_NARROW;
+  assert.ok(n.character[0] + n.character[2] < n.bag[0], "no overlap");
+  assert.ok(n.bag[0] + n.bag[2] <= 1440 - 190, "V97: ≥ 190 layout units free on the right for the menu");
+  // (G4.4 · แชมป์ 15 ธ.ค.) ค่าสเตตัสอยู่ครึ่งขวาของหน้าต่างตัวละคร ตาม V88-shield: กว้างเต็ม กระเป๋ากลับ x 822
+  assert.deepEqual(V88_PANELS.character, [25.5, 21, 765.5, 766.5]);
+  assert.deepEqual(V88_PANELS.bag, [822, 28.5, 592.5, 755]);
   const [cx, , cw] = V88_PANELS.character;
   const [bx, , bw] = V88_PANELS.bag;
   assert.ok(cx + cw < bx, "no overlap");
-  assert.ok(bx + bw <= 1440 - 190, "≥ 190 layout units free on the right for the menu");
+  assert.ok(bx + bw <= 1440, "inside the 1440 layout");
 });

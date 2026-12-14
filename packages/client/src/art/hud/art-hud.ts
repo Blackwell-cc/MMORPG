@@ -27,6 +27,8 @@ import type {
   QuestLine,
   ShopActions,
   ShopOutcome,
+  GrowthOutcome,
+  GrowthView,
   ShopView,
   ConnectionAction,
 } from "../../view/renderer.ts";
@@ -501,7 +503,9 @@ export class ArtHud implements HudView {
     this.v88.setStats(s);
   }
 
-  setGrowth(g: { mp: number; maxMp: number; jobLevel: number; jobExp: number; jobExpToNext: number }): void {
+  setGrowth(g: GrowthView): void {
+    // (G4.4 · แชมป์) หน้าต่างตัวละคร V88 ใช้ทั้งก้อน (MP Job Lv ค่าสเตตัส) · ส่งต่อก่อนเช็กว่า HUD เปลี่ยนไหม
+    this.v88.setGrowth(g);
     const o = this.growth;
     if (o && o.mp === g.mp && o.maxMp === g.maxMp && o.jobLevel === g.jobLevel && o.jobExp === g.jobExp && o.jobExpToNext === g.jobExpToNext) return;
     this.growth = { mp: g.mp, maxMp: g.maxMp, jobLevel: g.jobLevel, jobExp: g.jobExp, jobExpToNext: g.jobExpToNext };
@@ -671,6 +675,11 @@ export class ArtHud implements HudView {
   setLockAvailable(available: boolean): void {
     this.shopD2.setLockAvailable(available);
     this.v88.setLockAvailable(available);
+  }
+
+  /** (G4.4 · แชมป์) ผลคำขอลงแต้ม → หน้าต่าง V88 เลิกรอ */
+  growthOutcome(o: GrowthOutcome): void {
+    this.v88.growthOutcome(o);
   }
 
   shopOutcome(o: ShopOutcome): void {
