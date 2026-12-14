@@ -4,6 +4,9 @@ import {build} from 'esbuild';
 import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {Guard,records} from '../youngleaf-break/rules.mjs';
+import {catalog,rollLoot,tables,summary} from './loot.mjs';
+import {ITEM} from '@upclass/shared/data/items.ts';
+import {LOOT_PRIORITY_MS,DROP_LIFETIME_MS} from '@upclass/shared/constants.ts';
 import {playerMaxHp,expToNextLevel} from '@upclass/shared/data/progression.ts';
 import {PLAYER} from '@upclass/shared/data/player.ts';
 import {moveBody,nearestFree} from '@upclass/shared/rules/collision.ts';
@@ -19,6 +22,10 @@ function edit(pattern,replacement){
 edit(/this.players.set\(BUDDY,.*\n/,'');
 edit('i <= MONSTER_COUNT','i <= 18');
 edit('expToNext: 30','expToNext: 60');
+// Keep the simulator's range, ownership, duplicate request and inventory checks.
+edit(/      const stackId = [^\n]+\n      const stack = this.bag.get\(stackId\).*?;\n/,
+  '      const stack = this.lootStack(d); const stackId=stack.stackId;\n');
+edit('else if (dist(d, me) > PICKUP_RANGE)', 'else if (me.hp<=0 || dist(d, me) > PICKUP_RANGE)');
 edit('let walkDt = dt;', 'let walkDt = dt * this.speedFactor(now);');
 edit('this.dashing = { dir:', 'this.cut(now); this.dashing = { dir:');
 edit(/    if \(kind === "basic" \? now - this.lastBasicAt[\s\S]*?(?=\n  \}\n\n  pickup\()/,
@@ -53,9 +60,45 @@ export class Meadow extends FakeServer{
   constructor(emit){
     super('Aster',fn=>fn(),{emit});
     this.lastHit=0;this.regen=0;
+    this.sales=new Set();this.kills=new Array(records.length).fill(0);
     this.player.expToNext=expToNextLevel(1);
   }
   get player(){return this.players.get(SELF)}
+  drop(m,now,rng=Math.random){
+    const drops=rollLoot(m.i,rng);
+    for(const [j,d] of drops.entries()){
+      const id='loot-'+(++this.seq);
+      const dx=(j-(drops.length-1)/2)*51;
+      const at=nearestFree(WORLD,m.x+dx,m.y+16+(j%2)*30,5);
+      this.drops.set(id,{...d,id,...at,priorityOwnerId:SELF_ID,priorityUntil:now+LOOT_PRIORITY_MS});
+      this.dropExpiry.set(id,now+DROP_LIFETIME_MS);
+    }
+  }
+  lootStack(d){
+    const limit=catalog.get(d.itemTypeId).limit;
+    const existing=this.inventory().find(x=>x.stackId.startsWith('hunt-')&&
+      x.itemTypeId===d.itemTypeId&&x.qty+d.qty<=limit);
+    return existing??{stackId:'hunt-'+(++this.seq),itemTypeId:d.itemTypeId,qty:0};
+  }
+  sendLedger(){
+    const goods=this.inventory().filter(x=>x.stackId.startsWith('hunt-')).map(s=>({...s,...catalog.get(s.itemTypeId)}));
+    this.emit.emit('ledger',{goods,kills:this.kills.slice(),coins:this.bag.get('earned')?.qty??0});
+  }
+  sendCatalog(){this.emit.emit('catalog',{tables,summary});this.sendLedger()}
+  sell({requestId,stackId,qty}){
+    if(typeof requestId!=='string'||!requestId||requestId.length>80||this.sales.has(requestId))return;
+    this.sales.add(requestId);
+    const s=this.bag.get(stackId);
+    if(!s||!stackId.startsWith('hunt-')||!Number.isSafeInteger(qty)||qty<1||qty>s.qty||!this.player.hp)return;
+    const coins=this.bag.get('earned')??{stackId:'earned',itemTypeId:ITEM.coin,qty:0};
+    const gain=qty*catalog.get(s.itemTypeId).price;
+    if(coins.qty+gain>999999)return;
+    s.qty-=qty;
+    if(!s.qty)this.bag.delete(stackId);
+    coins.qty+=gain;this.bag.set('earned',coins);
+    this.emit.emit('inventory',{stacks:this.inventory()});
+    this.sendLedger();
+  }
   maxHealth(level){return playerMaxHp(level)}
   nextLevel(level){return expToNextLevel(level)}
   speedFactor(now){return busy(this,now)?PLAYER.attackMoveFactor:1}
@@ -96,6 +139,7 @@ export class Meadow extends FakeServer{
     if(!h.hp){
       m.mode='dead';m.deadAt=now;m.moving=false;m.attackAt=0;
       this.giveExp(m.id,b.c.exp);
+      this.kills[m.i]++;this.drop(m,now);this.sendLedger();
     }
     this.emit.emit('hit',{actionId:id,hitIndex,targetId:m.id,targetKind:'monster',
       damage:h.dealt+h.absorbed,critical,hpAfter:m.hp,killed:!m.hp,absorbed:h.absorbed,

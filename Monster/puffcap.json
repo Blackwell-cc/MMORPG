@@ -13,7 +13,7 @@
   "approval": {
     "design": "proposed",
     "balance": "proposed",
-    "drops": "proposed",
+    "drops": "local-trial",
     "lore": "proposed",
     "concept": "pending-review",
     "scale": "confirmed",
@@ -78,10 +78,38 @@
       {
         "name": "เห็ดม่วง",
         "itemTypeId": null,
-        "chance": null,
-        "min": null,
-        "max": null,
-        "sellPrice": null
+        "chance": 0.8,
+        "min": 1,
+        "max": 2,
+        "sellPrice": 2,
+        "pool": "material"
+      },
+      {
+        "name": "ยาฟื้นมานาขวดกลาง",
+        "itemTypeId": "potion.mp-m",
+        "chance": 0.04,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 15,
+        "pool": "supply"
+      },
+      {
+        "name": "กางเกงนักเดินทาง",
+        "itemTypeId": "bottom.traveler-pants",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 20,
+        "pool": "equipment"
+      },
+      {
+        "name": "แหวนอำพัน",
+        "itemTypeId": null,
+        "chance": 0.0005,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 150,
+        "pool": "mapRare"
       }
     ],
     "note": "ยังไม่เลือก A/B/C และการดรอปเห็ดม่วงรอ G7.5"
@@ -133,6 +161,60 @@
           "killHit": 7
         }
       }
+    },
+    {
+      "date": "2026-12-15",
+      "event": "เจ้าของขออัตราของหายากที่สุดประจำแมพประมาณ 0.05% ต่อการล่า Codex เสนอรายการ อัตราและราคารับซื้อรอบแรก รอตรวจ",
+      "field": "design.drops",
+      "before": [
+        {
+          "name": "เห็ดม่วง",
+          "itemTypeId": null,
+          "chance": null,
+          "min": null,
+          "max": null,
+          "sellPrice": null
+        }
+      ],
+      "after": [
+        {
+          "name": "เห็ดม่วง",
+          "itemTypeId": null,
+          "chance": 0.8,
+          "min": 1,
+          "max": 2,
+          "sellPrice": 2,
+          "pool": "material"
+        },
+        {
+          "name": "ยาฟื้นมานาขวดกลาง",
+          "itemTypeId": "potion.mp-m",
+          "chance": 0.04,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 15,
+          "pool": "supply"
+        },
+        {
+          "name": "กางเกงนักเดินทาง",
+          "itemTypeId": "bottom.traveler-pants",
+          "chance": 0.006,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 20,
+          "pool": "equipment"
+        },
+        {
+          "name": "แหวนอำพัน",
+          "itemTypeId": null,
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 150,
+          "pool": "mapRare"
+        }
+      ],
+      "reference": "loot/meadow-01.md"
     }
   ]
 }

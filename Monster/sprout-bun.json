@@ -13,7 +13,7 @@
   "approval": {
     "design": "proposed",
     "balance": "proposed",
-    "drops": "proposed",
+    "drops": "local-trial",
     "lore": "proposed",
     "concept": "pending-review",
     "scale": "confirmed",
@@ -79,10 +79,38 @@
       {
         "name": "ใบอ่อน",
         "itemTypeId": null,
-        "chance": null,
-        "min": null,
-        "max": null,
-        "sellPrice": null
+        "chance": 0.85,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 3,
+        "pool": "material"
+      },
+      {
+        "name": "ยาฟื้นพลังขวดเล็ก",
+        "itemTypeId": "potion.hp-s",
+        "chance": 0.08,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 6,
+        "pool": "supply"
+      },
+      {
+        "name": "เสื้อนักเดินทาง",
+        "itemTypeId": "top.traveler-outfit",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 27,
+        "pool": "equipment"
+      },
+      {
+        "name": "แหวนอำพัน",
+        "itemTypeId": null,
+        "chance": 0.0005,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 150,
+        "pool": "mapRare"
       }
     ],
     "note": "สัดส่วนไม่นับหู การดรอปใบอ่อนรอ G7.5"
@@ -134,6 +162,60 @@
           "killHit": 6
         }
       }
+    },
+    {
+      "date": "2026-12-15",
+      "event": "เจ้าของขออัตราของหายากที่สุดประจำแมพประมาณ 0.05% ต่อการล่า Codex เสนอรายการ อัตราและราคารับซื้อรอบแรก รอตรวจ",
+      "field": "design.drops",
+      "before": [
+        {
+          "name": "ใบอ่อน",
+          "itemTypeId": null,
+          "chance": null,
+          "min": null,
+          "max": null,
+          "sellPrice": null
+        }
+      ],
+      "after": [
+        {
+          "name": "ใบอ่อน",
+          "itemTypeId": null,
+          "chance": 0.85,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 3,
+          "pool": "material"
+        },
+        {
+          "name": "ยาฟื้นพลังขวดเล็ก",
+          "itemTypeId": "potion.hp-s",
+          "chance": 0.08,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 6,
+          "pool": "supply"
+        },
+        {
+          "name": "เสื้อนักเดินทาง",
+          "itemTypeId": "top.traveler-outfit",
+          "chance": 0.006,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 27,
+          "pool": "equipment"
+        },
+        {
+          "name": "แหวนอำพัน",
+          "itemTypeId": null,
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 150,
+          "pool": "mapRare"
+        }
+      ],
+      "reference": "loot/meadow-01.md"
     }
   ]
 }

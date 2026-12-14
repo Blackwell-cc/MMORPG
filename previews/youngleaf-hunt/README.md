@@ -4,9 +4,17 @@
 
 [ภาพตอนเข้าทุ่ง](field.jpg) · [ภาพขณะโล่แตก](break.jpg)
 
+## ทดลองของดรอป G7.17
+
+[ตารางและการคำนวณ](../../Monster/loot/meadow-01.md) · [ภาพดูอัตรา](rates.jpg) · [ภาพขายของ](sale.jpg)
+
+- กด F ใกล้ของในระยะ 96 พิกเซล ของหายเมื่อครบ 60 วินาที กด L เพื่อดูอัตราของแต่ละชนิดและเลือกร้านขายของ กดยืนยันเพื่อขายทั้งกองตามราคาที่เซิร์ฟเวอร์คำนวณ แยกยาตั้งต้นจากของที่เก็บมา
+- ร้านจำลองนี้เปิดจากสนามเพื่อทดสอบราคา โดยห้องยังเดินเวลาระหว่างดูตาราง ปิดด้วย L หรือ Esc รีเฟรชแล้วของและเหรียญหาย ไม่มีการเชื่อมร้านเมือง บัญชี หรือกระเป๋าออนไลน์
+- ใช้ไอคอนเดิมของเกมร่วมกับภาพทดลอง 3 ชิ้น แหวนอำพันเก็บและขายได้อย่างเดียว ยังไม่เปิดสวม
+
 ## เปิดเล่น
 
-ติดตั้ง dependencies ของโปรเจกต์ด้วย npm ที่ root ใช้ Node 24 เปิด [Start-Youngleaf.cmd](Start-Youngleaf.cmd) บน Windows หรือรัน `node previews/youngleaf-hunt/serve.mjs` แล้วเข้า http://127.0.0.1:5240/ เปลี่ยนพอร์ตได้ผ่าน HUNT_PORT
+ติดตั้ง dependencies ของโปรเจกต์ด้วย npm ที่ root ใช้ Node 24 เปิด [Start-Youngleaf.cmd](Start-Youngleaf.cmd) บน Windows หรือรัน `node previews/youngleaf-hunt/serve.mjs` แล้วเข้า http://127.0.0.1:5242/ เปลี่ยนพอร์ตได้ผ่าน HUNT_PORT
 
 - WASD หรือคลิกขวาเดิน คลิกซ้ายโจมตี กดค้างเพื่อตีต่อเนื่อง Q ดาบกวาด Shift พุ่ง M แผนที่
 - เริ่ม Warrior Lv.1 HP 100 MP 120 สไลม์อยู่ทางขวา เห็ดซ้ายบน กระต่ายซ้ายล่าง ปูใกล้สะพานด้านขวา ด้วงขวาบน กอบลินทางซ้าย รวมชนิดละ 3 ตัวบนแมพ จุดเกิดกระจายอีกสองชุดสำหรับลองเดินล่าระยะไกล
@@ -22,5 +30,5 @@
 
 ## ตรวจซ้ำ
 
-- `node --test previews/youngleaf-break/rules.test.mjs previews/youngleaf-hunt/room.test.mjs` ตรวจตารางและผลต่อสู้ รวมการขัดจังหวะ สตัน ฮิตเมื่อหมดเวลา ตาย EXP และเกิดใหม่
-- เปิดสนามแล้วรัน `node previews/youngleaf-hunt/check.mjs` ด้วย Chrome และ Playwright ใน previews/npc-motion-v71 หรือกำหนด UPCLASS_PLAYWRIGHT ให้ชี้ไปที่แพ็กเกจ ตรวจ 18 ตัว 6 ชนิด เดิน คลิกตี BREAK โบนัส สกิล Q EXP พุ่ง คลิกขวา และเกิดใหม่ เก็บภาพใน dist
+- `node --test previews/youngleaf-break/rules.test.mjs previews/youngleaf-hunt/room.test.mjs previews/youngleaf-hunt/loot.test.mjs` ตรวจตารางและผลต่อสู้ รวมการขัดจังหวะ สตัน ฮิตเมื่อหมดเวลา ตาย EXP และเกิดใหม่
+- เปิดสนามแล้วรัน `node previews/youngleaf-hunt/check.mjs` ด้วย Chrome และ Playwright ใน previews/npc-motion-v71 หรือกำหนด UPCLASS_PLAYWRIGHT ให้ชี้ไปที่แพ็กเกจ ตรวจ 18 ตัว 6 ชนิด เดิน คลิกตี BREAK โบนัส สกิล Q EXP พุ่ง คลิกขวา เกิดใหม่ เปิด L และถ้าดรอปให้ลองเก็บและขายด้วย เก็บภาพใน dist

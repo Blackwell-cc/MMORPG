@@ -2,6 +2,7 @@ import {LinkEmitter} from '../../packages/client/src/net/link.ts';
 import {FIRST_MAP} from '@upclass/shared';
 import {sweep} from 'virtual:v99f';
 import {setFrame,loadArt} from './paint.mjs';
+import {openLedger} from './ledger.mjs';
 export {paintMonster,paintHealth} from './paint.mjs';
 
 export class FieldLink{
@@ -16,6 +17,7 @@ export class FieldLink{
     if(ui)ui.remove();
     document.title='UPCLASS Online · ล่ามอนทุ่งใบอ่อน';
     await loadArt();
+    const display=openLedger(msg=>this.send('sell',msg));
     const ws=this.socket=new WebSocket('ws://'+location.host+'/field');
     ws.onmessage=({data})=>{
       const {at,players,monsters,drops,events}=JSON.parse(data);
@@ -25,7 +27,8 @@ export class FieldLink{
         this.status='connected';this.emitter.emit('status','connected');
       }
       for(const [name,payload] of events){
-        if(name==='cast')sweep.start(...payload);
+        if(name==='ledger'||name==='catalog')display(name,payload);
+        else if(name==='cast')sweep.start(...payload);
         else if(name==='sweep')sweep.contact(...payload);
         else this.emitter.emit(name,payload);
       }
