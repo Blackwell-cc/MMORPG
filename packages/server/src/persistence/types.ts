@@ -12,6 +12,8 @@ import type {
   PickupResult,
   SaveStore,
   SoldLine,
+  StorageFailReason,
+  StoredStack,
   WorldStore,
 } from "@upclass/shared";
 import type { AllocateDecision, LearnDecision } from "@upclass/shared/rules/growth.ts";
@@ -329,5 +331,55 @@ export interface EquipLedger {
   commitUnequip(input: UnequipCommit): Promise<EquipRecord | EquipFail>;
 }
 
-/** การบันทึกถาวรทั้งหมดของลูกทีม ข (รวมแมพล่าสุดและภารกิจตั้งแต่ฐานข้อมูลรุ่น 2 · กระเป๋าเงินและการขายรุ่น 3 · ล็อกและซื้อคืนรุ่น 4 · เติบโตรุ่น 5 · ซื้อและใช้ของรุ่น 6 · ซื้อทั้งตะกร้ารุ่น 7 · สวมถอดรุ่น 8) */
-export interface SaveBackend extends SaveStore, PickupLedger, WorldStore, ShopLedger, GrowthLedger, ItemLedger, EquipLedger {}
+/** (คลัง N10 รุ่น 9) ฝากของจากกอง stackId ในกระเป๋า qty ชิ้น (ผ่านการตรวจรูปแล้ว: จำนวนเต็มตั้งแต่ 1) */
+export interface StorageDepositCommit {
+  requestId: string;
+  playerId: string;
+  stackId: string;
+  qty: number;
+  /** จำนวนช่องคลังทั้งหมด (STORAGE_SLOTS) */
+  maxSlots: number;
+  /** จำนวนสูงสุดต่อช่องของชนิดนี้ (maxStack ในตารางของ · 1 = ซ้อนไม่ได้ ช่องละชิ้น) · ต้องเป็นงาน synchronous */
+  stackCap: (itemTypeId: string) => number;
+}
+
+/** (คลัง N10 รุ่น 9) ถอนของจากช่องคลัง slot qty ชิ้นเข้ากระเป๋า (ผ่านการตรวจรูปแล้ว) */
+export interface StorageWithdrawCommit {
+  requestId: string;
+  playerId: string;
+  slot: number;
+  qty: number;
+  /** กติกากระเป๋าของชนิดนี้ (ชุดเดียวกับเก็บของ) · ต้องเป็นงาน synchronous */
+  bagRules: (itemTypeId: string) => BagRules;
+}
+
+/** (คลัง N10 รุ่น 9) การฝาก/ถอนที่สำเร็จแล้ว (บันทึกถาวร) · ของที่ย้ายจริง */
+export interface StorageRecord {
+  requestId: string;
+  kind: "deposit" | "withdraw";
+  itemTypeId: string;
+  qty: number;
+}
+
+/** (คลัง N10 รุ่น 9) เหตุที่ฝาก/ถอนไม่ได้ที่ต้องดูฐานข้อมูล (ระยะ NPC และรูปข้อความ บริการ/ห้องตอบเองก่อน) */
+export interface StorageFail {
+  reason: Exclude<StorageFailReason, "too-far" | "not-storage" | "bad-qty">;
+}
+
+/**
+ * (คลัง N10 รุ่น 9) คลังของผู้เล่น · ทุก commit ย้ายของในรายการเดียว (ออกจากที่หนึ่งและเข้าอีกที่พร้อมกัน) ไม่สำเร็จไม่เปลี่ยนอะไรและไม่บันทึก
+ * คำขอที่สำเร็จแล้ว (ผู้เล่น + requestId) ส่งซ้ำได้ผลเดิม (ฝาก/ถอนใช้ชุด requestId เดียวกัน) · ผู้เล่นที่ไม่มีในฐานข้อมูล = error
+ * ผูกกับ playerId เท่านั้น ไม่ดูเลเวล อาชีพ แมพ
+ */
+export interface StorageLedger {
+  /** ของในคลัง เรียงตามเลขช่อง */
+  getStorage(playerId: string): Promise<StoredStack[]>;
+  findStorage(playerId: string, requestId: string): Promise<StorageRecord | undefined>;
+  /** ไม่มีกองนี้ในกระเป๋าของผู้เล่นนี้ = not-found · ล็อก = locked · เกินจำนวนในกอง = not-enough · ช่องไม่พอ = storage-full */
+  commitDeposit(input: StorageDepositCommit): Promise<StorageRecord | StorageFail>;
+  /** ช่องว่าง = not-found · เกินจำนวนในช่อง = not-enough · กระเป๋าไม่มีที่ = bag-full */
+  commitWithdraw(input: StorageWithdrawCommit): Promise<StorageRecord | StorageFail>;
+}
+
+/** การบันทึกถาวรทั้งหมดของลูกทีม ข (รวมแมพล่าสุดและภารกิจตั้งแต่ฐานข้อมูลรุ่น 2 · กระเป๋าเงินและการขายรุ่น 3 · ล็อกและซื้อคืนรุ่น 4 · เติบโตรุ่น 5 · ซื้อและใช้ของรุ่น 6 · ซื้อทั้งตะกร้ารุ่น 7 · สวมถอดรุ่น 8 · คลังรุ่น 9) */
+export interface SaveBackend extends SaveStore, PickupLedger, WorldStore, ShopLedger, GrowthLedger, ItemLedger, EquipLedger, StorageLedger {}

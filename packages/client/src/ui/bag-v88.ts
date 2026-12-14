@@ -934,7 +934,7 @@ export class V88Windows {
   }
 }
 
-function ensureStyle(): void {
+export function ensureStyle(): void {
   if (document.getElementById(STYLE_ID)) return;
   const style = document.createElement("style");
   style.id = STYLE_ID;

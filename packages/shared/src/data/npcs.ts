@@ -11,6 +11,7 @@
 
 import { TOWN_01_SPOTS } from "./maps.ts";
 import { TOWN_V69_ACTORS, TOWN_V69_LANDMARKS, TOWN_V69_MARKERS } from "./town-v69.generated.ts";
+import { STORAGE_NPC_ID } from "./storage.ts";
 import { TOWN_MAP_ID } from "./world.ts";
 
 const spot = (p: { x: number; y: number }) => ({ x: p.x, y: p.y });
@@ -40,6 +41,16 @@ function talkMarker(markerId: string): { x: number; y: number } {
   return { x: m.x, y: m.y };
 }
 
+/**
+ * (คลัง N10) จุดเท้าของคนที่มีป้ายคุยชื่อ label ในฉากเมือง v69 · รหัสป้ายในฉากซ้ำกันได้ (merchant/healer มีสองคน) จึงหาด้วยชื่อป้าย
+ * ไม่มี หรือมีมากกว่า 1 ป้าย = error ตอนโหลด
+ */
+function talkMarkerLabelled(label: string): { x: number; y: number } {
+  const found = TOWN_V69_MARKERS.filter((k) => k.kind === "talk" && k.label === label);
+  if (found.length !== 1) throw new Error(`ป้ายคุย "${label}" ในฉากเมือง v69 ต้องมี 1 ป้าย (พบ ${found.length})`);
+  return { x: found[0]!.x, y: found[0]!.y };
+}
+
 export type NpcRole = "talk" | "board" | "ambient";
 
 export interface NpcDef {
@@ -53,6 +64,8 @@ export interface NpcDef {
   lines: readonly string[];
   /** (รอบ 8) ร้านรับซื้อ: คุยแล้วได้ InteractionEvent kind "shop" พร้อมราคา และรับ C2S.sell · ต้องเป็น role "talk" */
   shop?: true;
+  /** (คลัง N10) เจ้าหน้าที่คลัง: คุยแล้วได้ InteractionEvent.storage และรับ C2S.storageDeposit / storageWithdraw · ต้องเป็น role "talk" */
+  storage?: true;
 }
 
 /** ระยะคุยสูงสุดจากตัวผู้เล่นถึงจุดเท้า NPC (พิกเซลโลก) · ค่าทดลอง */
@@ -85,6 +98,8 @@ export const NPCS: readonly NpcDef[] = [
   { id: "potion-seller", name: "แม่ค้าน้ำยา", mapId: TOWN_MAP_ID, ...talkMarker("potion-seller"), role: "talk", lines: [], shop: true },
   // (อุปกรณ์ ขั้น B · 14 ธ.ค.) ช่างตีเหล็กที่มีป้ายในฉาก v69 เป็นร้านขายอุปกรณ์ · ไม่มีบทพูด คุยแล้วเปิดร้านเลย
   { id: "smith", name: "ช่างตีเหล็ก", mapId: TOWN_MAP_ID, ...talkMarker("smith"), role: "talk", lines: [], shop: true },
+  // (คลัง N10 · เจ้าของเลือก 14 ธ.ค.) เจ้าหน้าที่คลังที่มีป้ายในฉาก v69 (ภาพ merchant ที่ 4420, 2990) · ไม่มีบทพูด คุยแล้วได้ของในคลัง
+  { id: STORAGE_NPC_ID, name: "เจ้าหน้าที่คลัง", mapId: TOWN_MAP_ID, ...talkMarkerLabelled("เจ้าหน้าที่คลัง"), role: "talk", lines: [], storage: true },
 ];
 
 export const NPC_BY_ID: ReadonlyMap<string, NpcDef> = new Map(NPCS.map((n) => [n.id, n]));

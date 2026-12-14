@@ -7,6 +7,7 @@
 import { fileURLToPath } from "node:url";
 import { createEquipmentService, type EquipmentService } from "../items/equipment-service.ts";
 import { createItemService, type ItemService } from "../items/item-service.ts";
+import { createStorageService, type StorageService } from "../items/storage-service.ts";
 import { createLootService, type LootOptions } from "../loot/loot-service.ts";
 import type { ServerServices } from "../services.ts";
 import { createShopService, type ShopOptions, type ShopService } from "../shop/shop-service.ts";
@@ -40,6 +41,8 @@ export interface DurableServices extends ServerServices {
   equipment: EquipmentService;
   /** (14 ธ.ค.) ระบบเติบโต ไฟล์เดียวกับ save */
   growth: SaveBackend;
+  /** (คลัง N10) ฝากและถอน ไฟล์เดียวกับ save */
+  storage: StorageService;
 }
 
 /** ระบบบันทึกถาวร (SQLite) + ระบบของบนพื้น + แมพล่าสุดและภารกิจ ใช้แทน createMemoryServices() ได้ทันที */
@@ -54,5 +57,6 @@ export function createDurableServices(dbFile: string, options: DurableOptions = 
     items: createItemService(save, { bag: options.loot }),
     equipment: createEquipmentService(save, { bag: options.loot }),
     growth: save,
+    storage: createStorageService(save, { bag: options.loot }),
   };
 }

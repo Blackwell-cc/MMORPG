@@ -27,6 +27,7 @@ import {
   type TransferEvent,
 } from "@upclass/shared";
 import { NPC_BY_ID, TALK_RANGE, type NpcDef } from "@upclass/shared/data/npcs.ts";
+import { STORAGE_NPC_ID } from "@upclass/shared/data/storage.ts";
 import { DASH } from "@upclass/shared/data/dash.ts";
 import { getMove, type MoveDef } from "@upclass/shared/data/moves.ts";
 import { pickNearestInReach } from "@upclass/shared/rules/combat.ts";
@@ -63,6 +64,9 @@ import type { FieldStateLike, GameLink } from "../net/link.ts";
 import { readShop, sellInventory, type SellResult, type ShopInfo } from "../net/shop-protocol.ts";
 import { ShopRequests } from "../logic/shop-requests.ts";
 import { EquipControl } from "./equip-control.ts";
+import { StorageControl } from "./storage-control.ts";
+import { StorageWindow } from "../ui/storage-window.ts";
+import { BAG_CAPACITY } from "../logic/shop-cart.ts";
 import { PotionControl } from "./potion-control.ts";
 import { formatCount } from "../art/hud/hud-math.ts";
 import { WorldMap, type WorldMapDot } from "../ui/world-map.ts";
@@ -187,6 +191,9 @@ export class FieldScene extends Phaser.Scene {
   private potions!: PotionControl;
   /** (Session B อุปกรณ์ขั้น B) สวม/ถอด */
   private equips!: EquipControl;
+  /** (will N10 คลัง · หน้าต่างชั่วคราว) ฝาก/ถอน */
+  private storage!: StorageControl;
+  private storageWin: StorageWindow | undefined;
   private followProxy!: Phaser.GameObjects.Zone;
   /** ซูมกล้อง V80 (ล้อเมาส์ 100–150% · ปุ่ม 0) · ลูกทีม ก รอบ 9 */
   private cameraZoom!: CameraZoom;
@@ -405,6 +412,23 @@ export class FieldScene extends Phaser.Scene {
       bagItemType: (stackId) => this.bag.get(stackId)?.itemTypeId,
       equippedType: (slot) => this.equipped.find((e) => e.slot === slot)?.itemTypeId,
     });
+    this.storage = new StorageControl({
+      link: this.link,
+      hud: this.hud,
+      newRequestId: () => this.newRequestId(),
+      applyInventory: (s) => this.onInventory(s),
+      bagLines: () => [...this.bag.values()],
+      bagCapacity: BAG_CAPACITY,
+    });
+    this.storageWin = new StorageWindow(host, {
+      onDeposit: (stackId, qty) => this.storage.requestDeposit(stackId, qty),
+      onWithdraw: (slot, qty) => this.storage.requestWithdraw(slot, qty),
+      onClose: () => this.closeStorage(),
+      onDepositAll: () => this.storage.startBulk("deposit"),
+      onWithdrawAll: () => this.storage.startBulk("withdraw"),
+      onClosed: () => this.storage.cancelBulk(),
+    });
+    this.storage.onChange((v) => this.storageWin?.update(v));
     this.wireShopActions();
     this.applyMap(FIRST_MAP.id);
     if (this.flags.showFps) this.fpsBox = new FpsBox(host);
@@ -455,6 +479,7 @@ export class FieldScene extends Phaser.Scene {
       l.on("useItemResult", (e) => this.potions.onUseItemResult(e)),
       l.on("buyCartResult", (e) => this.potions.onBuyCartResult(e)),
       l.on("equipResult", (e) => this.equips.onResult(e)),
+      l.on("storageResult", (e) => this.storage.onResult(e)),
     );
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.unsubscribe.splice(0).forEach((u) => u());
@@ -466,6 +491,8 @@ export class FieldScene extends Phaser.Scene {
       this.worldMap = undefined;
       this.talk?.destroy();
       this.board?.destroy();
+      this.storageWin?.destroy();
+      this.storageWin = undefined;
       this.transferScreen?.destroy();
       this.talk = this.board = this.transferScreen = undefined;
       for (const s of this.npcSprites.values()) s.destroy();
@@ -843,6 +870,7 @@ export class FieldScene extends Phaser.Scene {
     // รายการที่เปิดจากตัวติดตามไม่ผูกกับกระดาน เดินไปไหนก็ยังเปิดอยู่
     if (this.board?.isOpen && this.board.source === "board" && far("quest-board")) this.board.close();
     if (this.shop && far(this.shop.npcId)) this.closeShop();
+    if (this.town && this.storageWin?.isOpen && far(STORAGE_NPC_ID)) this.closeStorage();
     if (esc) {
       this.talk?.close();
       this.board?.close();
@@ -900,6 +928,8 @@ export class FieldScene extends Phaser.Scene {
     // คำตอบของคำขอที่ไม่รอแล้ว (ตอบซ้ำหลังส่งซ้ำ หรือหมดเวลารอ) ไม่เปิดแผงซ้ำ
     if (!this.pendingInteracts.take(e.requestId)) return;
     this.interactLog.push({ at: performance.now(), requestId: e.requestId, npcId: e.targetId, ok: true, kind: e.kind });
+    // (คลัง N10) คุยกับเจ้าหน้าที่คลัง: เซิร์ฟเวอร์ส่งของในคลังมาด้วย → เปิดหน้าต่างคลัง
+    if (this.storage.onInteraction(e)) return this.openStorage();
     const shop = readShop(e);
     if (shop) return this.openShop(shop);
     if (e.kind === "board") {
@@ -942,6 +972,7 @@ export class FieldScene extends Phaser.Scene {
     this.board?.close();
     this.worldMap?.close();
     this.closeShop();
+    this.closeStorage();
     this.transferScreen?.show(mapNameOf(e.toMapId), e.toMapId);
   }
 
@@ -1088,6 +1119,7 @@ export class FieldScene extends Phaser.Scene {
     this.shopReq.expire(now, TUNING.pendingTimeoutMs);
     this.potions.expire(now);
     this.equips.expire(now);
+    this.storage.expire(now);
   }
 
   // ---------- ข้อความจากเซิร์ฟเวอร์ ----------
@@ -1260,6 +1292,7 @@ export class FieldScene extends Phaser.Scene {
     if (this.shopReq.onRejected(e.requestId, e.reason)) return;
     if (this.potions.onRejected(e)) return;
     if (this.equips.onRejected(e)) return;
+    if (this.storage.onRejected(e)) return;
     if (e.requestId && this.pendingSells.take(e.requestId)) {
       this.hud.shopOutcome?.({ kind: "sell", ok: false });
       this.refreshShop();
@@ -1302,12 +1335,15 @@ export class FieldScene extends Phaser.Scene {
     this.shopReq.resend();
     this.potions.resend();
     this.equips.resend();
+    this.storage.resend();
   }
 
   /** ได้ห้องใหม่: ล้างภาพทั้งหมด แล้วให้เฟรมถัดไปสร้างใหม่จากสถานะใหม่ */
   private onRoomChanged(): void {
     this.potions.onRoomChanged();
     this.equips.onRoomChanged();
+    this.storage.onRoomChanged();
+    this.storageWin?.close();
     if (this.transferTo) this.transferJoined = true;
     // (ลูกทีม ก) ห้องใหม่ส่ง growth ตอนเข้า · ระหว่างนั้นไม่ทายมานา
     this.knownMp = undefined;
@@ -1457,6 +1493,7 @@ export class FieldScene extends Phaser.Scene {
     const lines = [...this.bag.values()].map((s) => ({ stackId: s.stackId, name: itemName(s.itemTypeId), qty: s.qty, itemTypeId: s.itemTypeId, ...(s.locked ? { locked: true } : {}) }));
     lines.sort((a, b) => a.name.localeCompare(b.name, "th"));
     this.hud.setBag(lines);
+    this.storageWin?.setBag(lines);
   }
 
   // ---------- คลิกขวาเดิน และพุ่ง (ลูกทีม ง 13 ธ.ค.) ----------
@@ -1945,6 +1982,20 @@ export class FieldScene extends Phaser.Scene {
     );
   }
 
+  /** (คลัง N10) เปิด/ปิดหน้าต่างคลัง · ผลจริงมาจากเซิร์ฟเวอร์ (StorageControl) */
+  private openStorage(): void {
+    const snapshot = this.storage.current;
+    if (!snapshot) return;
+    this.talk?.close();
+    this.board?.close();
+    this.closeShop();
+    this.storageWin?.open({ storage: snapshot, busy: this.storage.busy });
+  }
+
+  private closeStorage(): void {
+    this.storageWin?.close();
+  }
+
   private closeShop(): void {
     if (!this.shop) return;
     this.shop = undefined;
@@ -2063,6 +2114,11 @@ export class FieldScene extends Phaser.Scene {
       potion: () => this.potions,
       /** (อุปกรณ์ขั้น B) log requestEquip requestUnequip */
       equip: () => this.equips,
+      /** (คลัง N10 · ชั่วคราว) log requestDeposit requestWithdraw current · window.read() */
+      storage: () => this.storage,
+      storageWindow: () => this.storageWin,
+      /** (คลัง N10) โหมดจำลองไม่มีเมือง: เรียก __upclass.openStorage() เพื่อคุยกับเจ้าหน้าที่คลังจำลอง */
+      openStorage: () => this.requestInteract(STORAGE_NPC_ID, performance.now(), this.link.status === "connected"),
       equipped: () => this.equipped,
       hits: this.hitLog,
       /** (ลูกทีม ง 14 ธ.ค.) ภาพรอยฟันที่เล่น: ทิศ เป้าที่ล็อก ของเราหรือของคนอื่น */
