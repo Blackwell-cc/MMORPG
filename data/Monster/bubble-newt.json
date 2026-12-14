@@ -1,0 +1,237 @@
+{
+  "schemaVersion": 2,
+  "key": "bubble-newt",
+  "name": "แอกโซลอเติลฟองใส",
+  "english": "Bubble Axolotl",
+  "asOf": "2026-12-15",
+  "concept": {
+    "file": "mistcliff-v1.png",
+    "row": 1,
+    "column": 3,
+    "version": 1
+  },
+  "approval": {
+    "design": "proposed",
+    "balance": "proposed",
+    "drops": "proposed",
+    "lore": "proposed",
+    "concept": "pending-review",
+    "scale": "proposed",
+    "breakMechanic": "confirmed",
+    "breakTuning": "trial",
+    "stunArt": "description-only",
+    "affinity": "proposed",
+    "playerLevels": "proposed",
+    "moveIcons": "pending-review"
+  },
+  "runtimeSnapshot": null,
+  "design": {
+    "mapId": "mistcliff-02",
+    "landmarkIds": [],
+    "proposedZone": "แอ่งสะท้อน",
+    "level": 7,
+    "element": "น้ำ",
+    "type": "สัตว์น้ำ",
+    "role": "แยกสัญญาณหางกับฟอง",
+    "lore": "ฟองของมันเก็บเสียงได้ชั่วครู่ ฮันเตอร์ที่ได้ยินเสียงเรียกจากแอ่งน้ำจึงอาจกำลังได้ยินเสียงตัวเองเมื่อครู่ หากฟองแตกใกล้หินจะทิ้งแผ่นใสบางไว้",
+    "visual": {
+      "identity": "เหงือกปะการังชมพู ครีบหางใส ปากเป่าฟอง",
+      "heightVsWarrior": 0.45,
+      "excludeEars": false,
+      "scaleVersion": 1
+    },
+    "combat": {
+      "maxHp": 234,
+      "exp": 31,
+      "basicDamage": 10,
+      "aggroRadius": 0,
+      "speed": "ปานกลาง",
+      "respawnMs": 10000,
+      "action": "สะบัดหางน้ำ",
+      "avoid": "ถอยให้พ้นปลายหาง",
+      "stats": {
+        "str": 15,
+        "agi": 14,
+        "vit": 16,
+        "int": 17,
+        "dex": 17,
+        "luk": 8
+      },
+      "chaseSpeed": 88,
+      "windupMs": 490,
+      "attackPeriodMs": 1590,
+      "shield": {
+        "max": 110,
+        "stunMs": 1150,
+        "bonusPct": 35
+      }
+    },
+    "animations": {
+      "idle": "เป่าฟองจิ๋ว",
+      "move": "เดินส่ายหาง",
+      "windup": "งอหางเป็นตะขอ",
+      "attack": "สะบัดหางน้ำ",
+      "recover": "หางตบพื้นแล้วคลาย",
+      "hurt": "เหงือกหด",
+      "death": "ละลายเป็นฟองลอย",
+      "stun": "ตัวแบน ฟองค้างปลายจมูก"
+    },
+    "drops": [
+      {
+        "name": "เยื่อฟองใส",
+        "itemTypeId": null,
+        "chance": 0.8,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 6,
+        "pool": "material"
+      },
+      {
+        "name": "กลีบชบาแดง",
+        "itemTypeId": null,
+        "chance": 0.38,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 2,
+        "pool": "herb"
+      },
+      {
+        "name": "เกล็ดน้ำค้างถ้ำ",
+        "itemTypeId": null,
+        "chance": 0.15,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 6,
+        "pool": "trade"
+      },
+      {
+        "name": "แก้วเสียงสะท้อน",
+        "itemTypeId": null,
+        "chance": 0.03,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 16,
+        "pool": "collectible"
+      },
+      {
+        "name": "ไข่มุกเสียงฝน",
+        "itemTypeId": null,
+        "chance": 0.003,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 75,
+        "pool": "treasure"
+      },
+      {
+        "name": "เสื้อนักเดินทาง",
+        "itemTypeId": "top.traveler-outfit",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 27,
+        "pool": "equipment"
+      },
+      {
+        "name": "หยาดหัวใจผา",
+        "itemTypeId": null,
+        "chance": 0.0005,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 180,
+        "pool": "mapRare"
+      }
+    ],
+    "note": "รหัสแมพชั่วคราว ตำแหน่งเกิดรอ G9.4 ไม่มีสถานะแมพ ไม่เริ่มตีผู้เล่นก่อน",
+    "recommendedPlayerLevels": {
+      "min": 6,
+      "max": 8
+    },
+    "affinity": {
+      "table": "standard/elements-v1.json",
+      "weakTo": [
+        "พืช"
+      ],
+      "resists": [
+        "ไฟ",
+        "น้ำ"
+      ],
+      "strongAgainst": [
+        "ไฟ",
+        "ดิน"
+      ],
+      "weakAgainst": [
+        "น้ำ",
+        "พืช"
+      ]
+    },
+    "moves": [
+      {
+        "key": "tail-splash",
+        "name": "สะบัดหางน้ำ",
+        "icon": "moves-v1/icons/tail-splash.png",
+        "element": "น้ำ",
+        "damage": 10,
+        "windupMs": 490,
+        "periodMs": 1590,
+        "area": {
+          "shape": "cone",
+          "reach": 85,
+          "angleDeg": 120
+        },
+        "signal": "งอหางเป็นตะขอ",
+        "action": "สะบัดหางน้ำ",
+        "avoid": "ถอยให้พ้นปลายหาง",
+        "recovery": "หางตบพื้นแล้วคลาย",
+        "status": "proposed"
+      },
+      {
+        "key": "bubble-shot",
+        "name": "ฟองเสียงสะท้อน",
+        "icon": "moves-v1/icons/bubble-shot.png",
+        "element": "น้ำ",
+        "damage": 13,
+        "windupMs": 780,
+        "periodMs": 1980,
+        "area": {
+          "shape": "line",
+          "reach": 175,
+          "width": 54
+        },
+        "signal": "แก้มป่อง ฟองใหญ่หยุดนิ่ง ล็อกแนว",
+        "action": "ปล่อยฟองระเบิดตามแนวครั้งเดียว",
+        "avoid": "ก้าวออกด้านข้างเมื่อแก้มป่อง",
+        "recovery": "หุบเหงือกแล้วสูดลม",
+        "status": "proposed"
+      }
+    ],
+    "attackCycle": [
+      "bubble-shot",
+      "tail-splash",
+      "tail-splash"
+    ]
+  },
+  "history": [
+    {
+      "date": "2026-12-15",
+      "batch": "mist-v1",
+      "event": "Codex เสนอชุดมอนถ้ำผาหมอกตามคำขอเจ้าของ เตรียมออกแบบก่อนเปิดแมพ",
+      "reference": "field-guide.md",
+      "basicTrial": [
+        {
+          "level": 1,
+          "hits": 13,
+          "remainingHp": 80,
+          "won": true,
+          "finishMs": 3825
+        },
+        {
+          "level": 7,
+          "hits": 9,
+          "remainingHp": 162,
+          "won": true,
+          "finishMs": 2485
+        }
+      ]
+    }
+  ]
+}

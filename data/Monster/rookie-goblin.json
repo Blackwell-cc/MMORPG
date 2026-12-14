@@ -19,7 +19,10 @@
     "scale": "confirmed",
     "breakMechanic": "confirmed",
     "breakTuning": "trial",
-    "stunArt": "pending-review"
+    "stunArt": "pending-review",
+    "affinity": "proposed",
+    "playerLevels": "proposed",
+    "moveIcons": "pending-review"
   },
   "runtimeSnapshot": null,
   "design": {
@@ -139,7 +142,43 @@
         "pool": "mapRare"
       }
     ],
-    "note": "ไม่เรียกพวก ไม่กีดขวางทางเข้าถ้ำ"
+    "note": "ไม่เรียกพวก ไม่กีดขวางทางเข้าถ้ำ",
+    "type": "กอบลิน",
+    "recommendedPlayerLevels": {
+      "min": 5,
+      "max": 6
+    },
+    "affinity": {
+      "table": "standard/elements-v1.json",
+      "weakTo": [],
+      "resists": [],
+      "strongAgainst": [],
+      "weakAgainst": []
+    },
+    "moves": [
+      {
+        "key": "goblin-swing",
+        "name": "กระบองสั้น",
+        "icon": "moves-v1/icons/goblin-swing.png",
+        "element": "ธรรมดา",
+        "damage": 11,
+        "windupMs": 470,
+        "periodMs": 1480,
+        "area": {
+          "shape": "cone",
+          "reach": 76,
+          "angleDeg": 85
+        },
+        "signal": "ยกกระบองเกินหัว",
+        "action": "ฟาดสั้นครั้งเดียว",
+        "avoid": "ถอยแล้วกลับเข้าช่วงพัก",
+        "recovery": "เซแล้วรีบจัดผ้าพันคอ",
+        "status": "proposed"
+      }
+    ],
+    "attackCycle": [
+      "goblin-swing"
+    ]
   },
   "history": [
     {
@@ -351,6 +390,28 @@
         }
       ],
       "reference": "loot/meadow-01.md"
+    },
+    {
+      "date": "2026-12-15",
+      "batch": "mist-v1",
+      "event": "คงธาตุ เลเวล สเตตัสและดรอปเดิม เพิ่มประเภท ช่วงผู้เล่น แพ้ชนะ ท่าและไอคอนตามคำขอเจ้าของ",
+      "reference": "field-guide.md",
+      "basicTrial": [
+        {
+          "level": 1,
+          "hits": 12,
+          "remainingHp": 78,
+          "won": true,
+          "finishMs": 3415
+        },
+        {
+          "level": 6,
+          "hits": 9,
+          "remainingHp": 138,
+          "won": true,
+          "finishMs": 2485
+        }
+      ]
     }
   ]
 }

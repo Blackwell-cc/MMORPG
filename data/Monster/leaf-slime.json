@@ -19,7 +19,10 @@
     "scale": "confirmed",
     "breakMechanic": "confirmed",
     "breakTuning": "trial",
-    "stunArt": "pending-review"
+    "stunArt": "pending-review",
+    "affinity": "proposed",
+    "playerLevels": "proposed",
+    "moveIcons": "pending-review"
   },
   "runtimeSnapshot": {
     "commit": "27c8f170e6bb57835851a37db61484afcbc10137",
@@ -239,7 +242,78 @@
         "pool": "mapRare"
       }
     ],
-    "note": "คงท่าชนพื้นฐานตาม V25 การทุบมีวงเป็นท่าทดสอบในโค้ด จะแยกออกจากชุดเริ่มต้นเมื่อใดให้ทีมตัดสิน"
+    "note": "คงท่าชนพื้นฐานตาม V25 การทุบมีวงเป็นท่าทดสอบในโค้ด จะแยกออกจากชุดเริ่มต้นเมื่อใดให้ทีมตัดสิน",
+    "type": "วุ้น",
+    "recommendedPlayerLevels": {
+      "min": 1,
+      "max": 2
+    },
+    "affinity": {
+      "table": "standard/elements-v1.json",
+      "weakTo": [
+        "พืช"
+      ],
+      "resists": [
+        "ไฟ",
+        "น้ำ"
+      ],
+      "strongAgainst": [
+        "ไฟ",
+        "ดิน"
+      ],
+      "weakAgainst": [
+        "น้ำ",
+        "พืช"
+      ]
+    },
+    "moves": [
+      {
+        "key": "slime-bump",
+        "name": "เจลเบียดชน",
+        "icon": "moves-v1/icons/slime-bump.png",
+        "element": "น้ำ",
+        "damage": 6,
+        "windupMs": 330,
+        "periodMs": 1600,
+        "area": {
+          "shape": "lock",
+          "reach": 62
+        },
+        "signal": "ย่อตัวสั้น ๆ",
+        "action": "เบียดชน",
+        "avoid": "ถอยพ้นระยะก่อนสัมผัส",
+        "recovery": "เด้งกลับเข้าทรง",
+        "sourceMoveId": "slime.bump",
+        "status": "starter"
+      },
+      {
+        "key": "slime-slam",
+        "name": "ทุบ",
+        "icon": "moves-v1/icons/slime-slam.png",
+        "element": "น้ำ",
+        "damage": 14,
+        "windupMs": 800,
+        "periodMs": 2200,
+        "area": {
+          "shape": "circle",
+          "radius": 100
+        },
+        "signal": "ย่อตัวกลางวงเตือน",
+        "action": "ทุบพื้นรอบตัว",
+        "avoid": "ออกจากวงก่อนแตะพื้น",
+        "recovery": "เด้งคืนตัว 500 มิลลิวินาที",
+        "sourceMoveId": "slime.slam",
+        "status": "runtime-test-only"
+      }
+    ],
+    "attackCycle": [
+      "slime-bump"
+    ],
+    "testCycle": [
+      "slime-bump",
+      "slime-bump",
+      "slime-slam"
+    ]
   },
   "history": [
     {
@@ -468,6 +542,21 @@
         }
       ],
       "reference": "loot/meadow-01.md"
+    },
+    {
+      "date": "2026-12-15",
+      "batch": "mist-v1",
+      "event": "คงธาตุ เลเวล สเตตัสและดรอปเดิม เพิ่มประเภท ช่วงผู้เล่น แพ้ชนะ ท่าและไอคอนตามคำขอเจ้าของ",
+      "reference": "field-guide.md",
+      "basicTrial": [
+        {
+          "level": 1,
+          "hits": 6,
+          "remainingHp": 100,
+          "won": true,
+          "finishMs": 1555
+        }
+      ]
     }
   ]
 }
