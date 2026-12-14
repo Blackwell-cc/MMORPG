@@ -1,0 +1,79 @@
+<!doctype html><html lang="th"><meta charset="utf-8">
+<title>UPCLASS Online · ไอเทมทุ่งใบอ่อน</title>
+<style>
+@font-face{font-family:Prompt;font-weight:500;src:url('../../packages/client/public/art/v62/fonts/Prompt-Medium.ttf')}
+@font-face{font-family:Prompt;font-weight:600;src:url('../../packages/client/public/art/v62/fonts/Prompt-SemiBold.ttf')}
+*{box-sizing:border-box}body{margin:0;background:#101e20;font:500 20px/1.35 Prompt;color:#fff0ca}
+section{margin:0 auto 18px;background:radial-gradient(ellipse at center top,#31594a,#163831 65%,#122d2c);position:relative}
+section:after{content:'';position:absolute;inset:14px;border:1px solid #e2bd784e;border-radius:22px;pointer-events:none}
+#poster{width:1200px;padding:42px 45px 44px}
+header,.top,.hero,.formula,.row,.lead,.herbs,.slots,.scaleRow{display:flex;align-items:center}
+header{justify-content:space-between;margin-bottom:23px}
+.brand{font:700 16px Georgia;color:#efcd85;letter-spacing:4px}
+h1,h2,h3,p{margin:0}h1{font-size:39px;letter-spacing:-.6px;line-height:1.3;margin-top:7px}
+header .badge{border:1px solid #d4b26a87;color:#ffdda2;font-size:17px;border-radius:40px;padding:8px 23px}
+.hero{gap:28px}.brand b{color:#b3caba;font:500 16px Prompt;letter-spacing:1px}
+.herbs{gap:16px}.herb{flex:1;display:flex;align-items:center;gap:12px;background:linear-gradient(110deg,#713a34,#493631);border:2px solid #d2985a;border-radius:22px;padding:7px 18px;box-shadow:inset 0 0 0 4px #291f1b44,0 4px 0 #0d262466}
+.herb.blue{background:linear-gradient(110deg,#294f73,#273644);border-color:#93bcde}
+.herb img{width:158px;height:158px;filter:drop-shadow(0 5px 2px #140a153f)}
+.herb small{color:#ffcd98;font-size:16px}.blue small{color:#b9e3ff}.herb h2{font-size:30px;margin:4px 0}
+.herb p{font-size:17px;color:#f3e5cb}
+.row{display:grid;grid-template-columns:202px repeat(3,1fr);gap:10px}
+.columns{margin:26px 0 12px;font-size:18px;color:#eed9a9;text-align:center}
+.columns strong{margin-left:9px;font-weight:600;color:#fff6d8}
+.list{background:#102c2691;border:2px solid #ba9956;border-radius:21px;overflow:hidden}
+.list .row{gap:0;grid-template-columns:207px repeat(3,1fr)}
+.list .row+.row{border-top:2px solid #bda475}
+.cell,.mob{position:relative;display:flex;align-items:center;justify-content:center;flex-direction:column;height:179px}
+.mob{background:#1e423a;font-size:19px;gap:6px}
+.mob i{width:117px;height:117px;background-image:url('../monster-scale-v1/concepts.png');background-size:300% 200%;background-repeat:no-repeat;filter:drop-shadow(0 4px 2px #0a221f84)}
+.cell{color:#493024;background:radial-gradient(ellipse farthest-side at 50% 41%,#fffbec,#f7e5c1);border-left:1px solid #ba99568a}
+.cell:nth-child(3){background:radial-gradient(ellipse farthest-side at 50% 41%,#fffbee,#f2dfb8)}
+.cell:nth-child(4){background:radial-gradient(ellipse farthest-side at 50% 41%,#fffdf2,#f9dda4)}
+.cell img{width:132px;height:132px;filter:drop-shadow(0 4px 2px #763e1a26);cursor:zoom-in}
+.cell b{font-size:21px;font-weight:600}
+.cell em{position:absolute;left:17px;top:11px;color:#987749;font:600 15px Prompt}
+footer{font-size:16px;color:#ccdbc6;text-align:center;margin:18px 0 0}
+#scale{width:1056px;padding:40px 48px 42px}
+#scale h1{font-size:31px}
+.scaleRow{justify-content:space-between;margin:16px 0}
+.scaleRow h3{font-size:21px;font-weight:500;min-width:97px;white-space:nowrap}.scaleRow h3 small{display:block;color:#add4c3;font-size:16px}
+.slots{gap:9px}
+.slot{display:grid;place-items:center;background:radial-gradient(#fff2d3,#e9cc99);border-radius:12px;outline:2px solid #b48847;outline-offset:-2px;box-shadow:0 2px 0 #102623}
+.dark .slot{background:radial-gradient(#415951,#203731);outline-color:#789081}
+.scaleRow+.scaleRow{border-top:1px solid #ffffff22;padding-top:16px}
+#scale .ref{display:flex;gap:12px;align-items:center;justify-content:center;margin-top:23px;padding-top:18px;border-top:1px solid #b6cc9f66}
+.ref span{font-size:17px;color:#f2d495;margin-right:10px}
+dialog{border:1px solid #daa862;border-radius:20px;background:#fff1d3;text-align:center;color:#442d21;cursor:zoom-out}
+dialog::backdrop{background:#121a19b5}dialog img{width:256px;height:256px}
+</style>
+<section id="poster">
+<header><div><div class="brand">UPCLASS ONLINE　<b> /　ทุ่งใบอ่อน</b></div><h1>สมุนไพรและของขาย</h1></div>
+<div class="badge">แบบเสนอ 01　·　20 ชิ้น</div></header>
+<div class="herbs"></div>
+<div class="row columns"><div>แหล่งดรอป</div><div>ของขายทั่วไป<strong>15%</strong></div><div>ของขายราคาดี<strong>3%</strong></div><div>ของสะสม<strong>0.3%</strong></div></div>
+<div class="list"></div>
+<footer>หมายเลข 01–02 เป็นส่วนผสมปรุงยา　◆　หมายเลข 03–20 เป็นของขายเฉพาะมอนสเตอร์</footer>
+</section>
+<section id="scale">
+<header><div><div class="brand">UPCLASS ONLINE　<b> /　ทุ่งใบอ่อน</b></div><h1>เทียบขนาดในช่องไอเทม</h1></div><div class="badge">เรียงตามหมายเลข 01–20</div></header>
+<div id="rows"></div><div class="ref"></div>
+</section>
+<dialog><img><h3></h3></dialog>
+<script>
+const {data,names}={"data":[{"label":"กลีบชบาแดง","source":["สไลม์ใบไม้","กระต่ายใบอ่อน","ปูหินลำธาร"],"id":"hibiscus","number":"01","file":"png/hibiscus.png","sheet":"source/herbs.png","rect":[111,139,666,609]},{"label":"ดอกระฆังฟ้า","source":["เห็ดปุ๊กปิ๊ก","ด้วงลูกโอ๊ก","กอบลินฝึกหัด"],"id":"bluebell","number":"02","file":"png/bluebell.png","sheet":"source/herbs.png","rect":[996,138,669,614]},{"label":"เมล็ดใส","source":"สไลม์ใบไม้","price":2,"chance":0.15,"id":"clear-seed","number":"03","file":"png/clear-seed.png","sheet":"source/grove.png","rect":[81,95,306,284]},{"label":"หยดน้ำค้าง","source":"สไลม์ใบไม้","price":6,"chance":0.03,"id":"dew","number":"04","file":"png/dew.png","sheet":"source/grove.png","rect":[463,51,323,350]},{"label":"ไข่มุกวุ้น","source":"สไลม์ใบไม้","price":25,"chance":0.003,"id":"jelly-pearl","number":"05","file":"png/jelly-pearl.png","sheet":"source/grove.png","rect":[856,67,337,329]},{"label":"สะเก็ดหมวกเห็ด","source":"เห็ดปุ๊กปิ๊ก","price":2,"chance":0.15,"id":"cap-chip","number":"06","file":"png/cap-chip.png","sheet":"source/grove.png","rect":[54,499,336,274]},{"label":"สปอร์เรืองแสง","source":"เห็ดปุ๊กปิ๊ก","price":7,"chance":0.03,"id":"spores","number":"07","file":"png/spores.png","sheet":"source/grove.png","rect":[465,455,311,339]},{"label":"เห็ดแก้วจิ๋ว","source":"เห็ดปุ๊กปิ๊ก","price":30,"chance":0.003,"id":"glass-shroom","number":"08","file":"png/glass-shroom.png","sheet":"source/grove.png","rect":[862,454,335,332]},{"label":"ปุยขนนุ่ม","source":"กระต่ายใบอ่อน","price":3,"chance":0.15,"id":"fluff","number":"09","file":"png/fluff.png","sheet":"source/grove.png","rect":[50,862,339,327]},{"label":"ดอกหญ้าถัก","source":"กระต่ายใบอ่อน","price":8,"chance":0.03,"id":"grass-braid","number":"10","file":"png/grass-braid.png","sheet":"source/grove.png","rect":[444,857,350,340]},{"label":"โคลเวอร์สี่แฉก","source":"กระต่ายใบอ่อน","price":35,"chance":0.003,"id":"clover","number":"11","file":"png/clover.png","sheet":"source/grove.png","rect":[863,856,321,347]},{"label":"กรวดลายคลื่น","source":"ปูหินลำธาร","price":3,"chance":0.15,"id":"wave-pebble","number":"12","file":"png/wave-pebble.png","sheet":"source/stream.png","rect":[42,90,356,306]},{"label":"เปลือกหอยลายรุ้ง","source":"ปูหินลำธาร","price":10,"chance":0.03,"id":"rainbow-shell","number":"13","file":"png/rainbow-shell.png","sheet":"source/stream.png","rect":[435,58,381,342]},{"label":"มุกลำธาร","source":"ปูหินลำธาร","price":45,"chance":0.003,"id":"stream-pearl","number":"14","file":"png/stream-pearl.png","sheet":"source/stream.png","rect":[858,58,349,349]},{"label":"เศษยางไม้","source":"ด้วงลูกโอ๊ก","price":4,"chance":0.15,"id":"resin","number":"15","file":"png/resin.png","sheet":"source/stream.png","rect":[37,465,352,323]},{"label":"ปีกเหลือบเขียว","source":"ด้วงลูกโอ๊ก","price":11,"chance":0.03,"id":"jade-wing","number":"16","file":"png/jade-wing.png","sheet":"source/stream.png","rect":[460,466,337,320]},{"label":"ลูกโอ๊กทอง","source":"ด้วงลูกโอ๊ก","price":55,"chance":0.003,"id":"gold-acorn","number":"17","file":"png/gold-acorn.png","sheet":"source/stream.png","rect":[879,441,341,357]},{"label":"กระดุมทองแดง","source":"กอบลินฝึกหัด","price":5,"chance":0.15,"id":"copper-button","number":"18","file":"png/copper-button.png","sheet":"source/stream.png","rect":[42,864,349,343]},{"label":"เข็มกลัดค่ายเก่า","source":"กอบลินฝึกหัด","price":13,"chance":0.03,"id":"camp-pin","number":"19","file":"png/camp-pin.png","sheet":"source/stream.png","rect":[451,848,317,365]},{"label":"ตรายามเงิน","source":"กอบลินฝึกหัด","price":65,"chance":0.003,"id":"silver-badge","number":"20","file":"png/silver-badge.png","sheet":"source/stream.png","rect":[830,858,402,348]}],"names":["สไลม์ใบไม้","เห็ดปุ๊กปิ๊ก","กระต่ายใบอ่อน","ปูหินลำธาร","ด้วงลูกโอ๊ก","กอบลินฝึกหัด"]};
+const $=s=>document.querySelector(s);
+const picture=(x,n='')=>'<img '+(n?'width="'+n+'" height="'+n+'"':'')+' alt="'+x.label+'" src="'+x.file+'">';
+$('.herbs').innerHTML=data.slice(0,2).map((x,i)=>'<div class="herb '+(i?'blue':'')+'">'+picture(x)+'<div><small>'+x.number+'　/　วัตถุดิบยา '+(i?'MP':'HP')+'</small><h2>'+x.label+'</h2><p>'+(i?'เห็ด • ด้วง • กอบลิน':'สไลม์ • กระต่าย • ปู')+'</p></div></div>').join('');
+$('.list').innerHTML=names.map((n,i)=>'<div class="row"><div class="mob"><i style="background-position:'+i%3*50+'% '+Math.floor(i/3)*100+'%"></i>'+n+'</div>'+
+  data.slice(i*3+2,i*3+5).map(x=>'<div class="cell"><em>'+x.number+'</em>'+picture(x)+'<b>'+x.label+'</b></div>').join('')+'</div>').join('');
+const slots=(d,size)=>'<div class="slots">'+d.map(x=>'<div class="slot" style="width:'+(size+12)+'px;height:'+(size+12)+'px">'+picture(x,size)+'</div>').join('')+'</div>';
+for(const size of [64,48])for(const from of [0,10]){
+  $('#rows').insertAdjacentHTML('beforeend','<div class="scaleRow '+(size===48?'dark':'')+'"><h3>'+size+' px<small>'+(from?'11–20':'01–10')+'</small></h3>'+slots(data.slice(from,from+10),size)+'</div>');
+}
+$('.ref').innerHTML='<span>ชุดเดิม V93　64 px</span>'+slots(['leaf','violet','jelly','hp-s','mp-m','amber','cap'].map(k=>({file:'../../art/final/items-v93/png/'+k+'.png',label:k})),64);
+document.querySelectorAll('section img').forEach(img=>img.onclick=()=>{
+  $('dialog img').src=img.src;$('dialog h3').textContent=img.alt;$('dialog').showModal();
+});
+$('dialog').onclick=()=>$('dialog').close();
+</script></html>
