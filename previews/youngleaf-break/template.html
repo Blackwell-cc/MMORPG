@@ -1,0 +1,25 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UPCLASS Online · ทุ่งใบอ่อน | ทดลองโล่แตก</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#09191d;color:#f4f1d9;font:16px Tahoma,sans-serif}
+main{margin:auto;width:min(1200px,100%,calc((100dvh - 190px)*1.778));min-width:min(100%,680px);padding:10px}
+header,nav,footer,section{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+header{justify-content:space-between}strong{color:#fadb92;letter-spacing:2px}small{color:#adcbc8}
+canvas{width:100%;display:block;border-radius:14px;border:1px solid #647365;touch-action:manipulation}
+button,select{font:inherit;font-size:15px;border:1px solid #325256;background:#153036;color:#e2f4ed;padding:6px 12px;border-radius:9px;cursor:pointer}
+nav button{flex:1 1 auto}button:hover,select:hover{border-color:#87e5d7}
+button.chosen,#basic{background:#f6da98;color:#273337}#skill{background:#7edce4;color:#102e3c}
+button:disabled{opacity:.52}input{accent-color:#f2cb78}#seek{flex:1}label{font-size:14px}
+[hidden]{display:none!important}#count{font:14px monospace;color:#aee7da}
+</style><main>
+<header><div><strong>UPCLASS</strong>　ทุ่งใบอ่อน　/　สนามทดลองโล่แตก</div><small id="note">รีเพลย์จากเซิร์ฟเวอร์ · ปิดคริติคอล</small></header>
+<nav></nav>
+<canvas width="1440" height="810" aria-label="Warrior ต่อสู้กับมอนสเตอร์ในทุ่งใบอ่อน"></canvas>
+<section id="replay"><button id="play">หยุด</button><input id="seek" aria-label="เวลา" type="range" min="0" value="0" step="1"><span id="count"></span>
+<select id="rate" aria-label="ความเร็ว"><option value=".35">0.35×</option><option value=".6" selected>0.6×</option><option value="1">1×</option></select>
+<label><input type="checkbox" id="cycle" checked> ตัวถัดไป</label></section>
+<section id="manual" hidden><button id="basic">คลิก · โจมตี</button><button id="skill">Q · สกิล</button><button id="reset">เริ่มใหม่</button><small>คลิกที่ฉากหรือกดปุ่มโจมตีซ้ำเพื่อต่อคอมโบ</small></section>
+<footer><select id="mode" aria-label="วิธีโจมตี"><option>ตีต่อเนื่อง</option><option>ใช้ Q หลังโล่แตก</option><option>เว้นจังหวะ 0.3 วิ</option></select>
+<select id="level" aria-label="ระดับผู้เล่น"><option>Warrior เลเวล 1</option><option>เลเวลเท่ามอน</option></select>
+<label><input id="calm" type="checkbox"> ลดแสงและการเคลื่อนไหว</label>
+</footer></main><script>/*APP*/</script></html>
