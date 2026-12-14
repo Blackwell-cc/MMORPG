@@ -3,7 +3,7 @@
 import {moveBody} from '@upclass/shared/rules/collision.ts';
 import {SLIME_LEAF} from '@upclass/shared/data/slime.ts';
 import {WARRIOR_BASIC_COMBO} from '@upclass/shared/data/warrior.ts';
-import leaf from '../../Monster/leaf-slime.json' with {type:'json'};
+import leaf from '../../data/Monster/leaf-slime.json' with {type:'json'};
 import {clamp} from '../warrior-play-v99f/ink.mjs';
 
 export const stunMs=leaf.design.combat.shield.stunMs,flightMs=282;

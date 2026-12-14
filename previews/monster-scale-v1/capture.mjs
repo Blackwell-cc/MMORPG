@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 const file = name => new URL(name, import.meta.url);
 const require = createRequire(file('../npc-motion-v71/package.json'));
 const {chromium} = require(process.env.UPCLASS_PLAYWRIGHT || 'playwright');
-const read = async name => JSON.parse(await readFile(file('../../Monster/'+name+'.json'),'utf8'));
+const read = async name => JSON.parse(await readFile(file('../../data/Monster/'+name+'.json'),'utf8'));
 const keys = ['leaf-slime','puffcap','sprout-bun','pebble-crab','acorn-beetle','rookie-goblin'];
 const records = await Promise.all(keys.map(read));
 const v2 = process.argv.includes('--v2');

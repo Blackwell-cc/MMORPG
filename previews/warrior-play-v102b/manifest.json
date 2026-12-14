@@ -30,7 +30,7 @@
     "auraS": 0.59,
     "stunMs": 1150,
     "shove": "first training reach, collision limited",
-    "source": "Preview stun interval from Monster/leaf-slime.json design.combat.shield.stunMs"
+    "source": "Preview stun interval from data/Monster/leaf-slime.json design.combat.shield.stunMs"
   },
   "cleave": {
     "moveId": "warrior.cleave",

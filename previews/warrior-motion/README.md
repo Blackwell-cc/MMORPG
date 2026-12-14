@@ -6,4 +6,4 @@ Rebuild the selected whole-body walking atlas with `python previews/warrior-moti
 
 The default loop walks right, settles, walks left and settles. A/D or horizontal arrows take control. J and K introduce a target. Sound is opt-in. Slow playback, pause, reduced shake and two palettes are available. Left mirrors equipment.
 
-Movement speed is 210 world units/second and walking phase advances once per 144 units. See Character/12-warrior-fullbody.md for review limits. Combat and online scope are unchanged.
+Movement speed is 210 world units/second and walking phase advances once per 144 units. See data/Character/12-warrior-fullbody.md for review limits. Combat and online scope are unchanged.
