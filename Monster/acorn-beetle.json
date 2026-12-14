@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "key": "acorn-beetle",
   "name": "ด้วงลูกโอ๊ก",
   "english": "Acorn Beetle",
@@ -16,7 +16,10 @@
     "drops": "proposed",
     "lore": "proposed",
     "concept": "pending-review",
-    "scale": "confirmed"
+    "scale": "confirmed",
+    "breakMechanic": "confirmed",
+    "breakTuning": "trial",
+    "stunArt": "pending-review"
   },
   "runtimeSnapshot": null,
   "design": {
@@ -43,7 +46,23 @@
       "speed": "ปกติ พุ่งเร็ว",
       "respawnMs": null,
       "action": "พุ่งตรงสั้น ไม่เลี้ยวตาม",
-      "avoid": "เดินออกด้านข้างได้โดยไม่ต้องพุ่ง"
+      "avoid": "เดินออกด้านข้างได้โดยไม่ต้องพุ่ง",
+      "stats": {
+        "str": 16,
+        "agi": 12,
+        "vit": 17,
+        "int": 2,
+        "dex": 10,
+        "luk": 4
+      },
+      "chaseSpeed": 92,
+      "windupMs": 440,
+      "attackPeriodMs": 1810,
+      "shield": {
+        "max": 86,
+        "stunMs": 1150,
+        "bonusPct": 40
+      }
     },
     "animations": {
       "idle": "ดันลูกโอ๊ก",
@@ -52,7 +71,8 @@
       "attack": "พุ่งตรงสั้น ไม่เลี้ยวตาม",
       "recover": "ไถลแล้วหยุดตั้งหลัก",
       "hurt": "ขาหด เขาสะบัด",
-      "death": "หมวกกลิ้งหลุดพร้อมฝุ่นใบไม้"
+      "death": "หมวกกลิ้งหลุดพร้อมฝุ่นใบไม้",
+      "stun": "ขาพับ กระดองลูกโอ๊กโยกและทรุดตามแรง"
     },
     "drops": [
       {
@@ -87,6 +107,32 @@
       "reference": "../previews/monster-scale-v2/line.png",
       "commit": "13debaa",
       "note": "ขนาดเดิม"
+    },
+    {
+      "date": "2026-12-15",
+      "event": "เจ้าของกำหนดระบบโล่แตก สตัน และเพิ่มความเสียหายระหว่างสตัน เพิ่มชุดสเตตัสกับค่าโล่ทดลองรอบแรก",
+      "field": "design.combat.shield",
+      "before": null,
+      "after": {
+        "max": 86,
+        "stunMs": 1150,
+        "bonusPct": 40
+      },
+      "reference": "../previews/youngleaf-break/README.md",
+      "approvedBy": "แชมป์ (เฉพาะกลไก)",
+      "trialBy": "Codex",
+      "basicNoCrit": {
+        "starter": {
+          "level": 1,
+          "breakHit": 4,
+          "killHit": 10
+        },
+        "matched": {
+          "level": 5,
+          "breakHit": 3,
+          "killHit": 8
+        }
+      }
     }
   ]
 }

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "key": "rookie-goblin",
   "name": "กอบลินฝึกหัด",
   "english": "Rookie Goblin",
@@ -16,7 +16,10 @@
     "drops": "proposed",
     "lore": "proposed",
     "concept": "pending-review",
-    "scale": "confirmed"
+    "scale": "confirmed",
+    "breakMechanic": "confirmed",
+    "breakTuning": "trial",
+    "stunArt": "pending-review"
   },
   "runtimeSnapshot": null,
   "design": {
@@ -43,7 +46,23 @@
       "speed": "ปานกลาง",
       "respawnMs": null,
       "action": "ฟาดสั้นครั้งเดียว",
-      "avoid": "ถอยแล้วกลับเข้าช่วงพัก"
+      "avoid": "ถอยแล้วกลับเข้าช่วงพัก",
+      "stats": {
+        "str": 18,
+        "agi": 13,
+        "vit": 16,
+        "int": 6,
+        "dex": 16,
+        "luk": 7
+      },
+      "chaseSpeed": 101,
+      "windupMs": 470,
+      "attackPeriodMs": 1480,
+      "shield": {
+        "max": 100,
+        "stunMs": 1050,
+        "bonusPct": 40
+      }
     },
     "animations": {
       "idle": "ยืดอกแล้วแอบเช็กกระเป๋า",
@@ -52,7 +71,8 @@
       "attack": "ฟาดสั้นครั้งเดียว",
       "recover": "เซแล้วรีบจัดผ้าพันคอ",
       "hurt": "สะดุ้งหูตก",
-      "death": "นั่งแปะแล้วหายไปในกลุ่มฝุ่น"
+      "death": "นั่งแปะแล้วหายไปในกลุ่มฝุ่น",
+      "stun": "ทรุดตัวนั่ง ศีรษะโงนเงน"
     },
     "drops": [
       {
@@ -87,6 +107,32 @@
       "reference": "../previews/monster-scale-v2/line.png",
       "commit": "13debaa",
       "note": "ขนาดเดิม"
+    },
+    {
+      "date": "2026-12-15",
+      "event": "เจ้าของกำหนดระบบโล่แตก สตัน และเพิ่มความเสียหายระหว่างสตัน เพิ่มชุดสเตตัสกับค่าโล่ทดลองรอบแรก",
+      "field": "design.combat.shield",
+      "before": null,
+      "after": {
+        "max": 100,
+        "stunMs": 1050,
+        "bonusPct": 40
+      },
+      "reference": "../previews/youngleaf-break/README.md",
+      "approvedBy": "แชมป์ (เฉพาะกลไก)",
+      "trialBy": "Codex",
+      "basicNoCrit": {
+        "starter": {
+          "level": 1,
+          "breakHit": 5,
+          "killHit": 12
+        },
+        "matched": {
+          "level": 6,
+          "breakHit": 3,
+          "killHit": 9
+        }
+      }
     }
   ]
 }
