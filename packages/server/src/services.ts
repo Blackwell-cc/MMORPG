@@ -4,6 +4,7 @@
 import type { LootService, SaveStore, WorldStore } from "@upclass/shared";
 import type { EquipmentService } from "./items/equipment-service.ts";
 import type { ItemService } from "./items/item-service.ts";
+import type { StorageService } from "./items/storage-service.ts";
 import type { ShopService } from "./shop/shop-service.ts";
 import type { GrowthLedger } from "./persistence/types.ts";
 
@@ -35,6 +36,11 @@ export interface ServerServices {
    * createDurableServices() ใส่ตัว SQLite ให้แล้ว (ไฟล์เดียวกับ save) · createMemoryServices() ใส่ตัวในหน่วยความจำ
    */
   growth?: GrowthLedger;
+  /**
+   * (will เพิ่ม 14 ธ.ค. คลัง N10) ฝากและถอนของ · ไม่ใส่ = ฝาก/ถอนไม่ได้ (rejected "storage-unavailable") คุยกับเจ้าหน้าที่คลังได้แต่ไม่มีของในคลัง
+   * createDurableServices() ใส่ตัว SQLite ให้แล้ว · createMemoryServices() ใส่ตัวในหน่วยความจำ
+   */
+  storage?: StorageService;
 }
 
 let current: ServerServices | null = null;

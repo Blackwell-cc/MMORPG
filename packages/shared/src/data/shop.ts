@@ -28,6 +28,9 @@ export const SELL_PRICES: Readonly<Record<string, number>> = {
   [ITEM.hpPotionS]: 6,
   [ITEM.hpPotionM]: 15,
   [ITEM.hpPotionL]: 37,
+  // (ยา MP · ลูกทีม ข 14 ธ.ค.) ขายคืนครึ่งราคาปัดลงแบบยา HP · **ค่าทดลอง รอเจ้าของ** · ร้านรับซื้อรับ (all) แม่ค้ายังไม่รับ (เจ้าของเลือก "รับเฉพาะยา HP 3 ขนาด")
+  [ITEM.mpPotionM]: 15,
+  [ITEM.mpPotionL]: 37,
   // (อุปกรณ์ ขั้น B · 14 ธ.ค.) ครึ่งราคาซื้อปัดลง · ค่าทดลอง ยังไม่อนุมัติ
   ...Object.fromEntries(Object.entries(EQUIPMENT_BUY_PRICES).map(([id, price]) => [id, Math.floor(price / 2)])),
 };
@@ -82,6 +85,9 @@ export const SHOP_STOCK: Readonly<Record<string, readonly ShopStockLine[]>> = {
     { itemTypeId: ITEM.hpPotionS, price: 12 },
     { itemTypeId: ITEM.hpPotionM, price: 30 },
     { itemTypeId: ITEM.hpPotionL, price: 75 },
+    // (ยา MP · ลูกทีม ข 14 ธ.ค.) **ราคา 30 / 75 = ค่าทดลอง รอเจ้าของ** (แบบเดียวกับยา HP กลาง/ใหญ่)
+    { itemTypeId: ITEM.mpPotionM, price: 30 },
+    { itemTypeId: ITEM.mpPotionL, price: 75 },
   ],
   // (อุปกรณ์ ขั้น B · 14 ธ.ค.) ช่างตีเหล็กขายอุปกรณ์ 17 ชิ้น · **ราคาทดลอง ยังไม่อนุมัติ** · ซื้อที่นี่ที่เดียว (มอนไม่ดรอป)
   smith: EQUIPMENT_ITEM_IDS.map((itemTypeId) => ({ itemTypeId, price: EQUIPMENT_BUY_PRICES[itemTypeId]! })),

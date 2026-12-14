@@ -257,6 +257,33 @@ const MIGRATIONS: readonly string[] = [
     PRIMARY KEY (player_id, request_id)
   ) STRICT;
   `,
+  // รุ่น 9 (14 ธ.ค. คลัง N10 · will): ฝากและถอนของ · เพิ่มอย่างเดียว ข้อมูลเดิมอยู่ครบ (ทุกคนเริ่มคลังว่าง)
+  // storage_stacks: ของในคลัง ช่องละ 1 แถวต่อผู้เล่น · ผูกกับ player_id เท่านั้น (ไม่ผูกเลเวล อาชีพ แมพ: ต้องอยู่รอดระบบจุติ)
+  //   slot ไม่มีเพดานใน CHECK (จำนวนช่อง STORAGE_SLOTS เป็นค่าทดลอง เปลี่ยนได้โดยไม่ต้องมีรุ่นใหม่) โค้ดตรวจเอง
+  //   ไม่ใช้ stack_id ของกระเป๋า: ของที่ซ้อนได้รวมเข้าช่องเดิม ถอนแล้วได้กองตามกติกาเก็บของ (แบบซื้อคืน)
+  // storage_requests: ฝาก/ถอนสำเร็จแล้วของคำขอนี้ (ผู้เล่น + requestId ไม่ซ้ำ) ส่งซ้ำได้ผลเดิม ไม่ย้ายซ้ำ (แบบ equip_requests)
+  `
+  CREATE TABLE storage_stacks (
+    player_id    TEXT NOT NULL REFERENCES players (player_id),
+    slot         INTEGER NOT NULL CHECK (slot >= 0),
+    item_type_id TEXT NOT NULL,
+    qty          INTEGER NOT NULL CHECK (qty > 0),
+    created_at   INTEGER NOT NULL,
+    updated_at   INTEGER NOT NULL,
+    PRIMARY KEY (player_id, slot)
+  ) STRICT;
+
+  CREATE TABLE storage_requests (
+    player_id    TEXT NOT NULL REFERENCES players (player_id),
+    request_id   TEXT NOT NULL,
+    kind         TEXT NOT NULL CHECK (kind IN ('deposit', 'withdraw')),
+    item_type_id TEXT NOT NULL,
+    qty          INTEGER NOT NULL CHECK (qty >= 1),
+    result_json  TEXT NOT NULL,
+    created_at   INTEGER NOT NULL,
+    PRIMARY KEY (player_id, request_id)
+  ) STRICT;
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

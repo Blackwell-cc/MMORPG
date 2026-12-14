@@ -131,6 +131,9 @@ test("wallet: caps 40 each side, right edge fixed, width = max(base, ceil(text) 
   assert.equal(walletWidth("shop", 109.1), 168);
   assert.equal(walletWidth("bag", 109.1), 168);
   assert.equal(walletWidth("bag", Number.NaN), 126);
+  // เพดาน 380 ของ N18 (ขอบขวาตรึง จึงต้องตัดที่ความกว้างที่วาง ไม่ใช่แค่ CSS)
+  assert.equal(walletWidth("shop", 400), 380);
+  assert.equal(walletWidth("bag", 322), 380);
   assert.equal(walletWidth("shop", 0), 97);
 });
 

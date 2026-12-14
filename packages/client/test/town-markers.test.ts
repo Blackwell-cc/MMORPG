@@ -61,8 +61,11 @@ test("v69 town: labels shown = clerk + board + the open gate; scenery-only NPCs 
   const shown = shownMarkers(TOWN_V69_MARKERS as MarkerSpec[], npcsOnMap("town-01"), TOWN_01.links ?? []);
   assert.deepEqual(
     shown.map((s) => s.npcId ?? s.linkId).sort(),
-    ["guild-clerk", "meadow-gate", "potion-seller", "quest-board", "smith", "town-buyer"],
+    ["guild-clerk", "meadow-gate", "potion-seller", "quest-board", "smith", "storage-clerk", "town-buyer"],
   );
+  // (คลัง N10 · 14 ธ.ค.) เจ้าหน้าที่คลังมีป้ายแล้ว: ป้ายขึ้นที่ merchant คนที่ 4420, 2990 (ไม่ใช่พ่อค้าตลาดที่รหัสป้ายซ้ำกัน)
+  const clerk = shown.find((s) => s.npcId === "storage-clerk")!;
+  assert.deepEqual([clerk.label, clerk.x], ["เจ้าหน้าที่คลัง", 4420]);
   // (ร้านยารอบ 2 · 14 ธ.ค.) แม่ค้าน้ำยาเป็นร้านแล้ว: ป้ายในฉากขึ้นด้วยชื่อจากเซิร์ฟเวอร์
   assert.equal(shown.find((s) => s.npcId === "potion-seller")?.label, "แม่ค้าน้ำยา");
   // (อุปกรณ์ ขั้น B · 14 ธ.ค.) ช่างตีเหล็กเป็นร้านแล้ว: ป้ายในฉากขึ้นด้วยชื่อจากเซิร์ฟเวอร์

@@ -24,7 +24,7 @@ import {
   type UseItemFailReason,
   type UseItemResult,
 } from "@upclass/shared";
-import { consumableOf } from "@upclass/shared/data/consumables.ts";
+import { consumableOf, restoresMp } from "@upclass/shared/data/consumables.ts";
 import { MEADOW_01 } from "@upclass/shared/data/maps.ts";
 import type { MoveBeat, MoveDef } from "@upclass/shared/data/moves.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
@@ -172,6 +172,9 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // (ร้านยา) ทุ่งไม่มีร้าน · มีตัวรับไว้ตอบปฏิเสธ (ห้องที่ไม่มีตัวรับข้อความจะตัดการเชื่อมต่อ)
     [C2S.buy]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "not-here"),
     [C2S.buyCart]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "not-here"),
+    // (คลัง N10) ทุ่งไม่มีเจ้าหน้าที่คลัง · ตอบปฏิเสธแบบเดียวกับร้าน
+    [C2S.storageDeposit]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "not-here"),
+    [C2S.storageWithdraw]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "not-here"),
     // (ลูกทีม ข 14 ธ.ค.) ลงแต้มสเตตัส/สกิล
     [C2S.allocateStats]: (client: Client, msg: unknown) => this.handleGrowth("stats", client, msg),
     [C2S.learnSkills]: (client: Client, msg: unknown) => this.handleGrowth("skills", client, msg),
@@ -594,12 +597,16 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
    * ตัดสินการใช้ของ: ใช้สำเร็จแล้ว (requestId เดิม) = ผลเดิมก่อนตรวจอย่างอื่น
    * แล้วตรวจ ของใช้ได้ไหม → ล้มอยู่ → HP เต็ม → คูลดาวน์ (จองทันที กันสองคำขอพร้อมกัน) → มีของไหม (ฐานข้อมูลหัก 1 ชิ้นพร้อมจดคำขอ)
    * ฟื้นหลังบันทึกสำเร็จ ไม่เกิน HP สูงสุด · ล้มระหว่างรอบันทึก = ของหักแล้วแต่ไม่ฟื้น (คนล้มฟื้นไม่ได้)
+   * (ยา MP · ลูกทีม ข 14 ธ.ค.) ยา MP ตรวจ "มานาเต็ม" (full-mp) แทน HP เต็ม · เติมที่ growth.mp ไม่เกิน maxMp แล้ว markDirty (ห้องส่ง S2C.growth ท้ายรอบ)
+   *   คูลดาวน์กลุ่ม "mp" แยกจากยา HP · บันทึกในตารางเดิม (healed = MP ที่ฟื้น · hp_after = MP หลังใช้) มานาไม่บันทึก ไม่แก้รุ่นไฟล์
    */
   private async decideUse(rt: PlayerRuntime, items: ItemService, raw: Record<string, unknown>, requestId: string): Promise<UseDecision> {
     const itemTypeId = typeof raw.itemTypeId === "string" ? raw.itemTypeId.slice(0, 64) : "";
     const fail = (reason: UseItemFailReason, readyAt = 0): UseDecision =>
       ({ requestId, ok: false, reason, itemTypeId, healed: 0, hpAfter: rt.state.hp, readyAt });
     const stored = await items.findUse(rt.playerId, requestId);
+    if (stored && restoresMp(consumableOf(stored.itemTypeId)))
+      return { requestId, ok: true, itemTypeId: stored.itemTypeId, healed: 0, hpAfter: rt.state.hp, readyAt: stored.readyAt, mpRestored: stored.healed, mpAfter: stored.hpAfter };
     if (stored) return { requestId, ok: true, itemTypeId: stored.itemTypeId, healed: stored.healed, hpAfter: stored.hpAfter, readyAt: stored.readyAt };
 
     this.now = this.readClock();
@@ -607,12 +614,17 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (!def) return fail("not-usable");
     const p = rt.state;
     if (p.hp <= 0) return fail("dead");
-    if (p.hp >= p.maxHp) return fail("full-hp");
+    const forMp = restoresMp(def);
+    const g = rt.growth;
+    if (forMp && g.mp >= g.maxMp) return fail("full-mp");
+    if (!forMp && p.hp >= p.maxHp) return fail("full-hp");
     // (ร้านยารอบ 2) คูลดาวน์นับตามกลุ่ม: ใช้ยาขนาดไหนก็นับรวม
     const group = def.cooldownGroup;
     const before = rt.itemReadyAt.get(group) ?? 0;
     if (this.now < before) return fail("cooldown", before);
-    const healed = Math.min(def.heal, p.maxHp - p.hp);
+    // ยา MP: healed/hpAfter ที่ส่งให้บันทึก = MP ที่ฟื้น / MP หลังใช้
+    const healed = forMp ? Math.min(def.mp!, g.maxMp - g.mp) : Math.min(def.heal, p.maxHp - p.hp);
+    const after = (forMp ? g.mp : p.hp) + healed;
     const readyAt = this.now + def.cooldownMs;
     rt.itemReadyAt.set(group, readyAt);
     const undo = () => {
@@ -620,7 +632,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     };
     let outcome: Awaited<ReturnType<ItemService["use"]>>;
     try {
-      outcome = await items.use({ requestId, playerId: rt.playerId, itemTypeId, healed, hpAfter: p.hp + healed, readyAt });
+      outcome = await items.use({ requestId, playerId: rt.playerId, itemTypeId, healed, hpAfter: after, readyAt });
     } catch (err) {
       undo();
       throw err;
@@ -630,7 +642,16 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       return fail(outcome);
     }
     // ระหว่างรอบันทึกอาจโดนตี หรือเปิดหน้าใหม่รับช่วงตัวละคร (สถานะเป็นตัวใหม่): ฟื้นที่ตัวปัจจุบัน
-    const live = this.runtimeByPlayerId(rt.playerId)?.state ?? p;
+    const liveRt = this.runtimeByPlayerId(rt.playerId) ?? rt;
+    const live = liveRt.state;
+    if (forMp) {
+      const lg = liveRt.growth;
+      if (live.hp > 0 && lg.mp < lg.maxMp) {
+        lg.mp = Math.min(lg.maxMp, lg.mp + outcome.healed);
+        lg.markDirty();
+      }
+      return { requestId, ok: true, itemTypeId, healed: 0, hpAfter: live.hp, readyAt, mpRestored: outcome.healed, mpAfter: lg.mp };
+    }
     if (live.hp > 0) live.hp = Math.min(live.maxHp, live.hp + outcome.healed);
     return { requestId, ok: true, itemTypeId, healed: outcome.healed, hpAfter: live.hp, readyAt };
   }

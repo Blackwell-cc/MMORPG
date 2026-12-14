@@ -104,11 +104,16 @@ export const V97_WALLET = {
 export const V97_WALLET_CAP = 40;
 /** ขอบ เหรียญ 26 และระยะห่างรวม (สเปก: ความกว้างตัวเลขจริงปัดขึ้น + 58) */
 export const V97_WALLET_PAD = 58;
+/** กว้างสุดของช่องเหรียญ (N18 ของ will · CSS max-width 380 ใน shop-d2.ts) · เกินนี้ตัวเลขถูกตัดด้วย … */
+export const V97_WALLET_MAX = 380;
 
-/** ความกว้างช่องเหรียญ = มากสุดระหว่างขนาดเดิมกับ (ความกว้างตัวเลขจริงปัดขึ้น + 58) */
+/**
+ * ความกว้างช่องเหรียญ = มากสุดระหว่างขนาดเดิมกับ (ความกว้างตัวเลขจริงปัดขึ้น + 58) ไม่เกิน 380
+ * (กติกาเดียวกับ N18: ขอบขวาตรึง โตไปทางซ้าย · ตัดเพดานที่นี่ด้วยเพื่อให้ขอบขวาไม่เลื่อนตอนถึงเพดาน)
+ */
 export function walletWidth(kind: keyof typeof V97_WALLET, textWidth: number): number {
   const w = Number.isFinite(textWidth) && textWidth > 0 ? Math.ceil(textWidth) + V97_WALLET_PAD : 0;
-  return Math.max(V97_WALLET[kind].base, w);
+  return Math.min(V97_WALLET_MAX, Math.max(V97_WALLET[kind].base, w));
 }
 
 /**

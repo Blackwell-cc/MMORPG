@@ -47,6 +47,7 @@ import {
   balanceAfter,
   bagSlotCount,
   buybackSources,
+  buyLineMax,
   buySources,
   cardState,
   cartable,
@@ -361,7 +362,8 @@ export class D2Shop {
     this.mode = "shop";
     this.bagShown = true;
     if (!same) {
-      this.tab = "sell";
+      // ร้านที่มีของขายเปิดที่แท็บซื้อก่อน · ร้านรับซื้ออย่างเดียวเปิดที่แท็บขาย
+      this.tab = this.hasStock() ? "buy" : "sell";
       this.failed = undefined;
       this.lockMode = false;
       for (const t of TABS) this.carts[t].clear();
@@ -941,8 +943,9 @@ export class D2Shop {
       return sellSources(lines, v.offers, ITEM.coin);
     }
     if (tab === "buyback") return v.cart ? buybackSources(v.buyback ?? [], this.deps.nameOf) : [];
-    // (ร้านยา) เซิร์ฟเวอร์รับไม่เกิน BUY_MAX_QTY ต่อคำขอ (รอบ 2: ต่อบรรทัด): ตะกร้าซื้อใส่ได้ไม่เกินนั้น
-    return buySources(v.stock ?? [], this.deps.nameOf, (id) => Math.min(this.deps.maxStack(id), BUY_MAX_QTY));
+    // (ร้านยา) เซิร์ฟเวอร์รับไม่เกิน BUY_MAX_QTY ต่อบรรทัด · (N5) อุปกรณ์ซื้อได้หลายชิ้นต่อชนิด ตามช่องกระเป๋าที่ว่าง
+    const free = Math.max(0, BAG_CAPACITY - this.bag.length);
+    return buySources(v.stock ?? [], this.deps.nameOf, (id) => buyLineMax(this.deps.maxStack(id), free, BUY_MAX_QTY));
   }
 
   // ---------- วาด ----------
@@ -1147,7 +1150,9 @@ export class D2Shop {
           return;
         }
         // (ร้านยารอบ 2 · เจ้าของขอ 14 ธ.ค.) แท็บซื้อใส่ตะกร้าทีละ 1 ชิ้น (เพดาน 9,999 ใหญ่เกินเป็นค่าเริ่ม) · แท็บอื่นใส่ทั้งกองเหมือนเดิม
-        if (!cart.has(s.key) && cartable(s)) this.changeCart((c) => (tab === "buy" ? setQty(c, s, 1) : addAll(c, s)));
+        // (N17) ติ๊กถูกอยู่แล้ว = คลิกซ้ายเอาออก เหมือนคลิกขวา
+        if (cart.has(s.key)) this.changeCart((c) => remove(c, s.key));
+        else if (cartable(s)) this.changeCart((c) => (tab === "buy" ? setQty(c, s, 1) : addAll(c, s)));
         else this.renderCatalog();
       });
       card.addEventListener("contextmenu", (e) => {
@@ -1502,8 +1507,8 @@ export function ensureStyle(): void {
 .d2-tip{display:flex;align-items:center;gap:8px;font:${T.regular} 14px/24px ${font};color:${C.sub};white-space:nowrap}
 .d2-tip.warn{color:#9b2c1c}
 .d2-info{flex:none;width:18px;height:18px;border-radius:50%;background:${C.ink};color:${C.paper};font:${T.emphasis} 12px/18px ${font};text-align:center}
-.d2-pill{display:flex;align-items:center;gap:8px;padding:0 14px 0 10px;font:${T.emphasis} ${T.primary + 3}px ${font};color:${C.ink}}
-.d2-pill span{margin-left:auto}
+.d2-pill{width:max-content;min-width:97px;max-width:380px;white-space:nowrap;display:flex;align-items:center;gap:8px;padding:0 14px 0 10px;font:${T.emphasis} ${T.primary + 3}px ${font};color:${C.ink}}
+.d2-pill span{margin-left:auto;text-align:right;overflow:hidden;text-overflow:ellipsis}
 .v97-wallet{isolation:isolate;padding:0 13px 0 9px;gap:10px;background:var(--v97-wallet) 0 0/100% 100% no-repeat}
 .v97-wallet::before,.v97-wallet::after{content:"";position:absolute;top:0;bottom:0;width:var(--v97-wallet-cap);z-index:-1;pointer-events:none;background:var(--v97-wallet) 0 0/var(--v97-wallet-w) 100% no-repeat}
 .v97-wallet::before{left:0}
