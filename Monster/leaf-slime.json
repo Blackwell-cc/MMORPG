@@ -4,6 +4,12 @@
   "name": "สไลม์ใบไม้",
   "english": "Leaf Slime",
   "asOf": "2026-12-15",
+  "concept": {
+    "file": "youngleaf-v1.png",
+    "row": 1,
+    "column": 1,
+    "version": 1
+  },
   "approval": {
     "design": "starter-bump-confirmed",
     "balance": "runtime-trial",
@@ -179,6 +185,11 @@
       "date": "2026-12-15",
       "event": "บันทึกค่าทดลองและเสนอธาตุ เลเวล เนื้อเรื่องกับพื้นที่",
       "suggestedDrop": "เยลลี่สไลม์"
+    },
+    {
+      "date": "2026-12-15",
+      "event": "เสนอภาพทุ่งใบอ่อน V1 รอเจ้าของเลือก",
+      "file": "youngleaf-v1.png"
     }
   ]
 }

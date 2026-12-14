@@ -4,6 +4,12 @@
   "name": "ด้วงลูกโอ๊ก",
   "english": "Acorn Beetle",
   "asOf": "2026-12-15",
+  "concept": {
+    "file": "youngleaf-v1.png",
+    "row": 2,
+    "column": 2,
+    "version": 1
+  },
   "approval": {
     "design": "proposed",
     "balance": "proposed",
@@ -63,6 +69,11 @@
       "date": "2026-12-15",
       "event": "เสนอแนวคิดและค่าทดลองครั้งแรก",
       "suggestedDrop": "เปลือกลูกโอ๊ก"
+    },
+    {
+      "date": "2026-12-15",
+      "event": "เสนอภาพทุ่งใบอ่อน V1 รอเจ้าของเลือก",
+      "file": "youngleaf-v1.png"
     }
   ]
 }
