@@ -19,7 +19,10 @@
     "scale": "confirmed",
     "breakMechanic": "confirmed",
     "breakTuning": "trial",
-    "stunArt": "pending-review"
+    "stunArt": "pending-review",
+    "affinity": "proposed",
+    "playerLevels": "proposed",
+    "moveIcons": "pending-review"
   },
   "runtimeSnapshot": null,
   "design": {
@@ -140,7 +143,53 @@
         "pool": "mapRare"
       }
     ],
-    "note": "สัดส่วนไม่นับหู การดรอปใบอ่อนรอ G7.5"
+    "note": "สัดส่วนไม่นับหู การดรอปใบอ่อนรอ G7.5",
+    "type": "สัตว์เล็ก",
+    "recommendedPlayerLevels": {
+      "min": 2,
+      "max": 4
+    },
+    "affinity": {
+      "table": "standard/elements-v1.json",
+      "weakTo": [
+        "ดิน"
+      ],
+      "resists": [
+        "พืช",
+        "ลม"
+      ],
+      "strongAgainst": [
+        "พืช"
+      ],
+      "weakAgainst": [
+        "ดิน",
+        "ลม"
+      ]
+    },
+    "moves": [
+      {
+        "key": "bun-kick",
+        "name": "ดีดขาหลัง",
+        "icon": "moves-v1/icons/bun-kick.png",
+        "element": "ลม",
+        "damage": 7,
+        "windupMs": 360,
+        "periodMs": 1300,
+        "area": {
+          "shape": "line",
+          "reach": 105,
+          "width": 48
+        },
+        "signal": "ถอยหนึ่งครั้งแล้วพับหู",
+        "action": "กระโดดกลับมาเตะ",
+        "avoid": "ก้าวเฉียงออกจากแนวเดิม",
+        "recovery": "ลงพื้นแล้วหยุด ไม่หนีต่อเนื่อง",
+        "status": "proposed"
+      }
+    ],
+    "attackCycle": [
+      "bun-kick"
+    ]
   },
   "history": [
     {
@@ -352,6 +401,28 @@
         }
       ],
       "reference": "loot/meadow-01.md"
+    },
+    {
+      "date": "2026-12-15",
+      "batch": "mist-v1",
+      "event": "คงธาตุ เลเวล สเตตัสและดรอปเดิม เพิ่มประเภท ช่วงผู้เล่น แพ้ชนะ ท่าและไอคอนตามคำขอเจ้าของ",
+      "reference": "field-guide.md",
+      "basicTrial": [
+        {
+          "level": 1,
+          "hits": 7,
+          "remainingHp": 86,
+          "won": true,
+          "finishMs": 1965
+        },
+        {
+          "level": 3,
+          "hits": 6,
+          "remainingHp": 117,
+          "won": true,
+          "finishMs": 1555
+        }
+      ]
     }
   ]
 }
