@@ -1,0 +1,53 @@
+{
+  "status": "proposal",
+  "source": "UPCLASS Online Warrior rigs V99, V99b, V99c, shared move tables, local preview only",
+  "format": "live rig",
+  "faces": "right and mirrored left",
+  "slots": [
+    "top",
+    "pants",
+    "main hand",
+    "off hand"
+  ],
+  "order": [
+    "start",
+    "swing",
+    "contact",
+    "end"
+  ],
+  "movesMs": {
+    "basic": [
+      [
+        0,
+        75,
+        105,
+        225
+      ],
+      [
+        0,
+        68,
+        105,
+        295
+      ],
+      [
+        0,
+        62,
+        105,
+        410
+      ]
+    ],
+    "skill": [
+      0,
+      197,
+      258,
+      583
+    ]
+  },
+  "dashMs": 180,
+  "sweep": {
+    "radius": 320,
+    "spreadRadians": 2.8623399732707,
+    "contact": "shared isInArea with monster body radius"
+  },
+  "outfitRenders": 480
+}
