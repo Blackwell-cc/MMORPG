@@ -68,7 +68,7 @@ function attach(ui,telemetry,chain,images){
     button.title='กด '+skill.key+' หันหาตัวใกล้สุด หรือกด WASD เพื่อเลือกทิศเอง';
     ui.querySelector('[data-arena]').before(button);
     function press(){
-      if(!trace.ready||active&&cast.skill===skill)return;
+      if(!trace.ready||active&&cast.skill===skill||skill.consume?.())return;
       choice=skill;
       request=performance.now();
       // A queued input must survive the longer airborne move in V102b.
@@ -123,7 +123,7 @@ function start(scene,me,now,dir){
   scene.targetedId=near?.id;scene.monsters.get(near?.id)?.sprite.setTargeted(true);
   scene.selfFacing=me.facing=angle;
   scene.facingLockedUntil=now+skill.durationS*1000;
-  active=true;buttons.get(skill).dataset.casting='true';play('brace');
+  active=true;buttons.get(skill).dataset.casting='true';skill.begin?.(cast);play('brace');
 }
 function clear(now){
   settled=now;active=false;trace.seal=null;buttons.get(cast.skill).removeAttribute('data-casting');
@@ -138,7 +138,7 @@ function visible(m){
   }
   return true;
 }
-function resolve(scene,now){
+function resolve(scene,now,beat=0){
   const {server,owner}=local;
   const inReach=(cast.skill.area??targetsAt)(cast,server.monsters.values(),training.reach).filter(visible);
   const mobs=cast.skill.select?.(cast,inReach)??inReach;
@@ -146,7 +146,7 @@ function resolve(scene,now){
   cast.contact={time:now/1000,hits,points:mobs.map(m=>({x:m.x,y:m.y-29*UNIT}))};
   const log=trace[cast.skill.id];log.hits=hits;log.contact=now/1000-cast.start;
   // Only the fake room touches mock HP. The renderers never test for damage.
-  for(const m of mobs)server.damageMonster(m,training.damage,false,owner,cast.id,0);
+  if(!cast.skill.harmless)for(const m of mobs)server.damageMonster(m,training.damage,false,owner,cast.id,beat);
   cast.skill.afterHit?.(scene,cast,mobs,log);
   if(hits.length||cast.skill.groundStrike){
     world.shakeAt=now/1000;world.shakeStrength=cast.skill.shake*(hits.length?1:.55);
@@ -171,7 +171,11 @@ function step(scene,now,dir,alive){
   const t=now/1000-cast.start;
   if(world.muted)for(const s of cast.sinks)s.disconnect();
   if(t>=cast.skill.wind&&!cast.driven){cast.driven=true;play('drive')}
-  if(t>=cast.skill.impact&&!cast.contact)resolve(scene,now);
+  cast.skill.advance?.(cast,t,dir,me);
+  if(cast.skill.beats){
+    cast.nextBeat??=0;
+    while(t>=cast.skill.beats[cast.nextBeat])resolve(scene,now,cast.nextBeat++);
+  }else if(t>=cast.skill.impact&&!cast.contact)resolve(scene,now);
   trace[cast.skill.id].age=t;
   scene.predictor.reset(me.x,me.y,now);
   if(t>=cast.skill.durationS)clear(now);
@@ -200,7 +204,7 @@ function hero(w,c,now,x,y,images,bits,scale,calm){
   if(!active)return thrust.hero(w,c,now,x,y,images,bits,scale,calm);
   if(w.life.kind!=='alive')return false;
   const t=now-cast.start,rig=cast.skill.pose(t,cast.dy,!!cast.contact?.hits.length);
-  c.save();c.translate(x,y);c.scale(cast.face*scale,scale);
+  c.save();c.translate(x,y);c.scale(cast.face*(rig.mirror??1)*scale,scale);
   paintActor(c,cast.skill,t,rig,images,bits,calm,cast.dy);c.restore();
   Object.assign(trace,{action:cast.skill.id,now,x:w.wx,y:w.wy,bits,face:cast.face,combo:null,
     rotation:0,lift:rig.lift??0,hand:rig.right.hand,shield:rig.left.hand,feet:[rig.near.ankle.x,rig.far.ankle.x]});
@@ -220,6 +224,7 @@ function recoil(c,m,now){
   if(!h||cast.calm||!h.hits.includes(m.id))return;
   const t=now-h.time;
   if(t<0||t>=.323)return;
+  if(cast.skill.harmless)return;
   if(cast.skill.recoil)return cast.skill.recoil(c,t,cast);
   // A short compression then a decaying bounce. No edits to the monster simulation.
   const push=ease(t/.094)*(1-ease((t-.094)/.229));
