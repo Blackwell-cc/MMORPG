@@ -13,7 +13,7 @@
   "approval": {
     "design": "proposed",
     "balance": "proposed",
-    "drops": "proposed",
+    "drops": "local-trial",
     "lore": "proposed",
     "concept": "pending-review",
     "scale": "confirmed",
@@ -78,10 +78,38 @@
       {
         "name": "เศษกระดองหิน",
         "itemTypeId": null,
-        "chance": null,
-        "min": null,
-        "max": null,
-        "sellPrice": null
+        "chance": 0.76,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 5,
+        "pool": "material"
+      },
+      {
+        "name": "ยาฟื้นพลังขวดกลาง",
+        "itemTypeId": "potion.hp-m",
+        "chance": 0.05,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 15,
+        "pool": "supply"
+      },
+      {
+        "name": "โล่นักเดินทาง",
+        "itemTypeId": "offhand.traveler-shield",
+        "chance": 0.008,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 25,
+        "pool": "equipment"
+      },
+      {
+        "name": "แหวนอำพัน",
+        "itemTypeId": null,
+        "chance": 0.0005,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 150,
+        "pool": "mapRare"
       }
     ],
     "note": "ใช้ HP แทนระบบบล็อก ไม่สมมติว่าข้ามลำธารได้"
@@ -133,6 +161,60 @@
           "killHit": 9
         }
       }
+    },
+    {
+      "date": "2026-12-15",
+      "event": "เจ้าของขออัตราของหายากที่สุดประจำแมพประมาณ 0.05% ต่อการล่า Codex เสนอรายการ อัตราและราคารับซื้อรอบแรก รอตรวจ",
+      "field": "design.drops",
+      "before": [
+        {
+          "name": "เศษกระดองหิน",
+          "itemTypeId": null,
+          "chance": null,
+          "min": null,
+          "max": null,
+          "sellPrice": null
+        }
+      ],
+      "after": [
+        {
+          "name": "เศษกระดองหิน",
+          "itemTypeId": null,
+          "chance": 0.76,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 5,
+          "pool": "material"
+        },
+        {
+          "name": "ยาฟื้นพลังขวดกลาง",
+          "itemTypeId": "potion.hp-m",
+          "chance": 0.05,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 15,
+          "pool": "supply"
+        },
+        {
+          "name": "โล่นักเดินทาง",
+          "itemTypeId": "offhand.traveler-shield",
+          "chance": 0.008,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 25,
+          "pool": "equipment"
+        },
+        {
+          "name": "แหวนอำพัน",
+          "itemTypeId": null,
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 150,
+          "pool": "mapRare"
+        }
+      ],
+      "reference": "loot/meadow-01.md"
     }
   ]
 }

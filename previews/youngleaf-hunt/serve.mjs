@@ -3,14 +3,15 @@ import {WebSocketServer} from 'ws';
 import {servePreview} from '../warrior-play-v99f/serve.mjs';
 import {Meadow} from './room.mjs';
 
-const port=Number(process.env.HUNT_PORT||5240);
+const port=Number(process.env.HUNT_PORT||5242);
 function attach(server,url){
   const sockets=new WebSocketServer({server,path:'/field',maxPayload:4096,
     verifyClient:({origin,req})=>origin===url&&req.headers.host===new URL(url).host});
   sockets.on('connection',socket=>{
     const events=[],room=new Meadow((name,payload)=>events.push([name,payload]));
     events.push(['growth',room.growthView()],['inventory',{stacks:room.inventory()}]);
-    const methods=new Map([['move','setIntent'],['dash','dash'],['hit','attack'],['use','useItem'],['pickup','pickup']]);
+    room.sendCatalog();
+    const methods=new Map([['move','setIntent'],['dash','dash'],['hit','attack'],['use','useItem'],['pickup','pickup'],['sell','sell']]);
     let before=performance.now(),inputs=0;
     socket.on('message',data=>{
       if(++inputs>32)return;
@@ -20,6 +21,7 @@ function attach(server,url){
         if(cmd==='hit'&&(!Number.isFinite(m.aimX)||!Number.isFinite(m.aimY)))return;
         if(cmd==='stats'||cmd==='skills')room.growthRequest(cmd,m);
         else if(methods.has(cmd))room[methods.get(cmd)](m);
+        if(cmd==='pickup'||cmd==='use')room.sendLedger();
       }catch{socket.close(1008)}
     });
     const timer=setInterval(()=>{
@@ -36,14 +38,17 @@ function attach(server,url){
 const plugin={
   name:'youngleaf-local-room',enforce:'pre',
   resolveId(id){
+    if(id==='virtual:loot-art')return fileURLToPath(new URL('loot-art.mjs',import.meta.url));
     if(id==='virtual:meadow')return fileURLToPath(new URL('client.mjs',import.meta.url));
   },
   transform(source,id){
     const path=id.replaceAll('\\','/');
     if(path.endsWith('/fake/fake-link.ts'))return "export {FieldLink as FakeLink} from 'virtual:meadow';";
+    if(path.endsWith('/art/ui/item-art.ts'))return "import {fieldIcons} from 'virtual:loot-art';\n"+source
+      .replace('  [ITEM.hpPotionS]: ', '  ...fieldIcons, [ITEM.hpPotionS]: ')
+      .replace('  return art ? { url: ITEM_ART + art.world', '  if(EXTRA_ITEM_ICONS[itemTypeId])return {url:EXTRA_ITEM_ICONS[itemTypeId],content:.82}; return art ? { url: ITEM_ART + art.world');
     if(path.endsWith('/logic/text-th.ts'))return source
-      .replace(/helpFake: "[^"]+"/,'helpFake: "ทดสอบในเครื่อง · หลอดเทาใต้ HP คือโล่ · โล่หมดให้กด Q ระหว่างสตัน"')
-      .replace(' · F เก็บของ','');
+      .replace(/helpFake: "[^"]+"/,'helpFake: "ทดสอบในเครื่อง · L ตารางดรอปและขายของ · หลอดเทาหมดให้กด Q"');
     if(!path.endsWith('/art/world/world.ts'))return;
     function change(a,b){
       const next=source.replace(a,b);

@@ -14,7 +14,7 @@ try{
     ws.on('close',()=>console.log('WS closed'));
   });
   const snap=async name=>p.screenshot({path:fileURLToPath(new URL('dist/'+name+'.jpg',import.meta.url)),quality:92});
-  await p.goto('http://127.0.0.1:'+(process.env.HUNT_PORT||5240)+'/');
+  await p.goto('http://127.0.0.1:'+(process.env.HUNT_PORT||5242)+'/');
   await p.waitForFunction(()=>window.__walkReview?.ready,null,{timeout:10000}).catch(()=>{});
   await p.waitForTimeout(850);
   await snap('field');
@@ -41,6 +41,28 @@ try{
   assert(events.some(([k,e])=>k==='hit'&&e.broke));
   assert(events.some(([k,e])=>k==='hit'&&e.bonus));
   assert.equal(me().exp,12);
+  await p.keyboard.press('l');
+  const ledger=p.locator('#meadow-ledger');
+  await ledger.waitFor({state:'visible'});
+  assert.match(await ledger.innerText(),/0.05%/);
+  await snap('rates');
+  await p.keyboard.press('l');
+  if(frame.drops.length){
+    await p.keyboard.down('d');await p.waitForTimeout(220);await p.keyboard.up('d');
+    await p.keyboard.down('f');await p.waitForTimeout(90);await p.keyboard.up('f');
+    await until(()=>events.some(([k,e])=>k==='pickupResult'&&e.ok));
+    await p.keyboard.press('l');
+    await ledger.getByText('ขายของ',{exact:true}).click();
+    const sale=ledger.locator('section button').first();
+    await sale.waitFor({state:'visible',timeout:2000});
+    await snap('sale');
+    p.once('dialog',d=>d.accept());
+    await sale.click();
+    await until(()=>events.some(([k,e])=>k==='ledger'&&e.coins>0));
+    console.log('F pickup and server-priced sale passed');
+    await p.keyboard.press('l');
+  }else console.log('No loot on this roll');
+
   await p.keyboard.down('a');
   await p.keyboard.down('Shift');await p.waitForTimeout(75);await p.keyboard.up('Shift');
   await p.waitForTimeout(430);await p.keyboard.up('a');

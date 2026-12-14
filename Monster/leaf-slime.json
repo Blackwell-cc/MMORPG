@@ -13,7 +13,7 @@
   "approval": {
     "design": "starter-bump-confirmed",
     "balance": "runtime-trial",
-    "drops": "runtime-trial",
+    "drops": "local-trial",
     "lore": "proposed",
     "concept": "pending-review",
     "scale": "confirmed",
@@ -181,7 +181,35 @@
         "chance": 0.8,
         "min": 1,
         "max": 2,
-        "sellPrice": 2
+        "sellPrice": 2,
+        "pool": "material"
+      },
+      {
+        "name": "ยาฟื้นพลังขวดเล็ก",
+        "itemTypeId": "potion.hp-s",
+        "chance": 0.06,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 6,
+        "pool": "supply"
+      },
+      {
+        "name": "หมวกหนัง",
+        "itemTypeId": "hat.leather-cap",
+        "chance": 0.005,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 17,
+        "pool": "equipment"
+      },
+      {
+        "name": "แหวนอำพัน",
+        "itemTypeId": null,
+        "chance": 0.0005,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 150,
+        "pool": "mapRare"
       }
     ],
     "note": "คงท่าชนพื้นฐานตาม V25 การทุบมีวงเป็นท่าทดสอบในโค้ด จะแยกออกจากชุดเริ่มต้นเมื่อใดให้ทีมตัดสิน"
@@ -250,6 +278,60 @@
           "killHit": 6
         }
       }
+    },
+    {
+      "date": "2026-12-15",
+      "event": "เจ้าของขออัตราของหายากที่สุดประจำแมพประมาณ 0.05% ต่อการล่า Codex เสนอรายการ อัตราและราคารับซื้อรอบแรก รอตรวจ",
+      "field": "design.drops",
+      "before": [
+        {
+          "name": "เยลลี่สไลม์",
+          "itemTypeId": "mat.slime-jelly",
+          "chance": 0.8,
+          "min": 1,
+          "max": 2,
+          "sellPrice": 2
+        }
+      ],
+      "after": [
+        {
+          "name": "เยลลี่สไลม์",
+          "itemTypeId": "mat.slime-jelly",
+          "chance": 0.8,
+          "min": 1,
+          "max": 2,
+          "sellPrice": 2,
+          "pool": "material"
+        },
+        {
+          "name": "ยาฟื้นพลังขวดเล็ก",
+          "itemTypeId": "potion.hp-s",
+          "chance": 0.06,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 6,
+          "pool": "supply"
+        },
+        {
+          "name": "หมวกหนัง",
+          "itemTypeId": "hat.leather-cap",
+          "chance": 0.005,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 17,
+          "pool": "equipment"
+        },
+        {
+          "name": "แหวนอำพัน",
+          "itemTypeId": null,
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 150,
+          "pool": "mapRare"
+        }
+      ],
+      "reference": "loot/meadow-01.md"
     }
   ]
 }
