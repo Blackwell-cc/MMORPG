@@ -59,7 +59,7 @@ try{
       writeFileSync(url(d.file),Buffer.from(png,'base64'));
     }
   }
-  writeFileSync(url('manifest.json'),JSON.stringify({status:'pending-review',date:'2026-12-15',cell:[256,256],anchor:[128,128],items:data},null,2)+'\n');
+  writeFileSync(url('manifest.json'),JSON.stringify({status:'approved',date:'2026-12-15',cell:[256,256],anchor:[128,128],items:data},null,2)+'\n');
   if(!process.argv.includes('--cells')){
     const template=readFileSync(url('board.html'),'utf8');
     const html=template.replace('/*ITEMS*/',()=>JSON.stringify({data,names:records.map(r=>r.name)}));
