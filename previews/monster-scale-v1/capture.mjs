@@ -11,7 +11,11 @@ const keys = ['leaf-slime','puffcap','sprout-bun','pebble-crab','acorn-beetle','
 const records = await Promise.all(keys.map(read));
 const v2 = process.argv.includes('--v2');
 const output = name => file(v2 ? '../monster-scale-v2/'+name : name);
-const factors = v2 ? {'sprout-bun':0.85, 'pebble-crab':1.15} : {};
+// The catalog now stores V2 directly. Only reconstruct the old sizes for V1.
+const legacy = {'sprout-bun':0.5, 'pebble-crab':0.4};
+if (!v2) for (const record of records) {
+  if (record.key in legacy) record.design.visual.heightVsWarrior = legacy[record.key];
+}
 const sheet = 'data:image/png;base64,' + (await readFile(file('concepts.png'))).toString('base64');
 const browser = await chromium.launch({channel:'chrome',headless:true});
 try {
@@ -28,7 +32,7 @@ try {
   assert((await page.title()).endsWith('V99g'));
   await page.addStyleTag({content:'#gait-review{display:none!important}'});
   await page.mouse.move(1040,512);
-  const report = await page.evaluate(async ({sheet,records,factors,v2}) => {
+  const report = await page.evaluate(async ({sheet,records,v2}) => {
     const scene = window.__upclassGame.scene.scenes[0], world=scene.world;
     const hero=[...world.players.values()].find(p=>p.isSelf);
     const unit=hero.wx/hero.x, cam=scene.cameras.main;
@@ -72,7 +76,7 @@ try {
       const [sx,sy,w,h]=box;
       // Ears reach above the crown at cell y=211. Keep their full height.
       const bodyH=record.design.visual.excludeEars ? sy+h-211 : h;
-      const k=base*record.design.visual.heightVsWarrior*(factors[record.key]??1)/bodyH;
+      const k=base*record.design.visual.heightVsWarrior/bodyH;
       let top=k*h;
       if(i){
         if(sx<=0||sy<=0||w>=510||h>=510)throw Error(record.key+' bounds '+box);
@@ -106,7 +110,7 @@ try {
     };
     window.layoutReview(false);
     return {heroBox,unit,zoom:cam.zoom,measured};
-  },{sheet,records,factors,v2});
+  },{sheet,records,v2});
   console.log(JSON.stringify(report));
   // A position change marks a slime as moving for 150 ms. Capture the resting silhouette.
   const settle=()=>page.waitForFunction(()=> {

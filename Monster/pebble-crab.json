@@ -15,7 +15,8 @@
     "balance": "proposed",
     "drops": "proposed",
     "lore": "proposed",
-    "concept": "pending-review"
+    "concept": "pending-review",
+    "scale": "confirmed"
   },
   "runtimeSnapshot": null,
   "design": {
@@ -30,8 +31,9 @@
     "lore": "ช่างซ่อมสะพานเคยเก็บก้อนหินที่เดินหนีได้ ปูเหล่านี้เอากรวดมาติดกระดองเพื่อพรางตัว พอลอกคราบจึงทิ้งเศษแข็งไว้บนตลิ่ง",
     "visual": {
       "identity": "กระดองกรวดเทาอมฟ้าทรงกว้าง มอสกับผลึกฟ้าจิ๋ว ก้ามส้มแดงใหญ่เล็กต่างกัน ตากลมบนก้าน",
-      "heightVsWarrior": 0.4,
-      "excludeEars": false
+      "heightVsWarrior": 0.46,
+      "excludeEars": false,
+      "scaleVersion": 2
     },
     "combat": {
       "maxHp": 200,
@@ -74,6 +76,17 @@
       "date": "2026-12-15",
       "event": "เสนอภาพทุ่งใบอ่อน V1 รอเจ้าของเลือก",
       "file": "youngleaf-v1.png"
+    },
+    {
+      "date": "2026-12-15",
+      "event": "เจ้าของเลือกขนาด V2",
+      "approvedBy": "แชมป์",
+      "field": "design.visual.heightVsWarrior",
+      "before": 0.4,
+      "after": 0.46,
+      "reference": "../previews/monster-scale-v2/line.png",
+      "commit": "13debaa",
+      "note": "ขยายทั้งตัว 15%"
     }
   ]
 }
