@@ -13,11 +13,18 @@ page.on('request',r=>{if(!/^(http:\/\/127\.0\.0\.1:|blob:|data:)/.test(r.url()))
 page.on('pageerror',e=>{console.log('Page error',e.message.slice(0,200));errors.push(e.message)});
 page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())});
 page.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,150))});
+const waitForMap=async()=>{
+  await page.waitForFunction(()=>{
+    const stats=window.__upclassGame?.scene.scenes[0].world.mapArtStats();
+    return stats?.ready&&stats.tilesShown>0&&stats.tilesFallback===0&&stats.tilesPending===0;
+  },null,{timeout:45000});
+  await page.waitForTimeout(550);
+};
 const read=()=>page.evaluate(()=>({...window.__walkReview}));
 try{
   await page.goto(loopback,{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>window.__walkReview?.ready,null,{timeout:32000});
-  await page.waitForTimeout(1700);
+  await waitForMap();
   const observe=async(label)=>{
     const state=await read();
     console.log(label,state.mode,state.action,Math.round(state.x),Math.round(state.y),state.face);
@@ -67,7 +74,7 @@ try{
   await page.click('[data-mode=jog]');
   await page.click('[data-fold]');
   assert(await page.locator('.switches').isHidden());
-  await page.setViewportSize({width:1920,height:1080});await page.waitForTimeout(800);
+  await page.setViewportSize({width:1920,height:1080});await waitForMap();
   const a=await observe('before click');
   await page.mouse.click(1240,540,{button:'right'});
   await wait('jog');await page.waitForTimeout(370);await snap('V99d-field');
@@ -90,7 +97,7 @@ try{
   results.solo=await actors();assert.deepEqual(results.solo,[1,0]);
   await page.goto(loopback+'?hunt=1',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>window.__walkReview?.ready);
-  await page.waitForTimeout(1400);
+  await waitForMap();
   results.hunt=await actors();console.log('actors',results.solo,results.hunt);
   assert(results.hunt[0]===2&&results.hunt[1]>0);
   await snap('V99d-hunt');

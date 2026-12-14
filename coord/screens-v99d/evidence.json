@@ -1,35 +1,35 @@
 {
   "jog": {
-    "distance": 275.5142111384157,
-    "speed": 220.8530750608542,
+    "distance": 150.07664486916292,
+    "speed": 233.87353104151063,
     "face": 1,
     "original": false
   },
   "walk": {
-    "distance": 75.15910079998412,
-    "speed": 82.61057463178679,
+    "distance": 61.512595200027135,
+    "speed": 82.67821935487521,
     "face": -1,
     "original": false
   },
   "classic": {
-    "distance": 141.4641598446333,
-    "speed": 217.10276219262525,
+    "distance": 144.58400000004303,
+    "speed": 220.40243902445624,
     "face": -1,
     "original": true
   },
   "up": {
-    "distance": 95.98020721686353,
-    "speed": 83.14293764451888,
+    "distance": 53.84211840003081,
+    "speed": 82.65600000011823,
     "face": -1,
     "original": false
   },
   "down": {
-    "distance": 109.36215360004871,
-    "speed": 82.65600000006012,
+    "distance": 58.76015040003222,
+    "speed": 82.79575933495391,
     "face": -1,
     "original": false
   },
-  "rightClickMoved": 339.24805166104125,
+  "rightClickMoved": 393.7247503561566,
   "zoom": [
     100,
     120,
