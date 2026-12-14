@@ -84,6 +84,15 @@ export function buySources(stock: readonly { itemTypeId: string; price: number }
   return out;
 }
 
+/**
+ * จำนวนสูงสุดต่อบรรทัดในตะกร้าซื้อ: ของซ้อนกองได้ = ตามกองสูงสุด (ไม่เกินที่เซิร์ฟเวอร์รับต่อบรรทัด)
+ * ของซ้อนไม่ได้ (อุปกรณ์ maxStack 1) ซื้อได้หลายชิ้น ชิ้นละกอง = ตามช่องกระเป๋าที่ว่าง · เซิร์ฟเวอร์ตัดสินจริงและปฏิเสธ bag-full ทั้งตะกร้าถ้าไม่พอ
+ */
+export function buyLineMax(maxStack: number, freeSlots: number, serverLineMax: number): number {
+  const cap = maxStack > 1 ? maxStack : freeSlots;
+  return Math.max(1, Math.min(Math.floor(cap), serverLineMax));
+}
+
 /** ใส่ตะกร้าได้ไหม: ร้านบอกราคา ไม่ล็อก มีของ */
 export function cartable(src: CartSource): boolean {
   return src.price !== undefined && !src.locked && src.max >= 1;
