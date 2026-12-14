@@ -1,0 +1,196 @@
+{
+  "version": "V103",
+  "status": "proposal",
+  "scope": "Local Phaser + FakeLink. Skill availability, timing and training values are not production balance.",
+  "source": "Original UPCLASS rig, equipment and icon atlas from this project. Canvas art and synthesized audio for internal UPCLASS use. No new third-party media.",
+  "format": "live skeletal poses + Canvas + Web Audio",
+  "anchor": "actor feet in world space",
+  "faces": "right and mirrored left",
+  "slots": [
+    "top",
+    "pants",
+    "main hand",
+    "off hand"
+  ],
+  "order": [
+    "start",
+    "swing or wind-up",
+    "first contact or activation",
+    "end"
+  ],
+  "skills": {
+    "sweep": {
+      "name": "ดาบกวาด",
+      "roster": "shared",
+      "moveId": "warrior.skill1",
+      "kind": "active",
+      "key": "Q",
+      "timesMs": [
+        0,
+        197,
+        258,
+        583
+      ],
+      "durationS": 0.583
+    },
+    "thrust": {
+      "name": "แทงเปิดทาง",
+      "roster": "shared",
+      "moveId": "warrior.thrust",
+      "kind": "active",
+      "key": "R",
+      "timesMs": [
+        0,
+        214,
+        264,
+        794
+      ],
+      "durationS": 0.794
+    },
+    "bash": {
+      "name": "กระแทกโล่",
+      "roster": "shared",
+      "moveId": "warrior.bash",
+      "kind": "active",
+      "key": "T",
+      "timesMs": [
+        0,
+        206,
+        302,
+        784
+      ],
+      "durationS": 0.784
+    },
+    "cleave": {
+      "name": "ผ่าหนัก",
+      "roster": "shared",
+      "moveId": "warrior.cleave",
+      "kind": "active",
+      "key": "G",
+      "timesMs": [
+        0,
+        506,
+        696,
+        1239
+      ],
+      "durationS": 1.239
+    },
+    "guard": {
+      "name": "ตั้งโล่",
+      "roster": "shared",
+      "moveId": "warrior.guard",
+      "kind": "buff",
+      "key": "B",
+      "timesMs": [
+        0,
+        105,
+        232,
+        398
+      ],
+      "durationS": 0.398,
+      "groundDurationS": 0.83
+    },
+    "rally": {
+      "name": "คำรามท้ารบ",
+      "roster": "shared",
+      "moveId": "warrior.rally",
+      "kind": "active",
+      "key": "Y",
+      "timesMs": [
+        0,
+        237,
+        373,
+        922
+      ],
+      "durationS": 0.922,
+      "groundDurationS": 1.54
+    },
+    "steadfast": {
+      "name": "ตั้งหลัก",
+      "roster": "shared",
+      "moveId": "warrior.steadfast",
+      "kind": "passive"
+    },
+    "riposte": {
+      "name": "สวนจังหวะ",
+      "roster": "shared",
+      "moveId": "warrior.riposte",
+      "kind": "passive"
+    },
+    "breather": {
+      "name": "พักหายใจ",
+      "roster": "shared",
+      "moveId": "warrior.breather",
+      "kind": "passive"
+    },
+    "pace": {
+      "name": "ก้าวมั่นคง",
+      "roster": "shared",
+      "moveId": "warrior.pace",
+      "kind": "passive"
+    },
+    "hunt": {
+      "name": "แรงใจนักล่า",
+      "roster": "shared",
+      "moveId": "warrior.hunt",
+      "kind": "passive"
+    },
+    "edge": {
+      "name": "คมสายฟ้า",
+      "roster": "V53 proposal",
+      "kind": "passive"
+    },
+    "storm": {
+      "name": "พายุคมดาบ",
+      "roster": "V53 proposal",
+      "kind": "active",
+      "key": "Z",
+      "timesMs": [
+        0,
+        160,
+        293,
+        1343
+      ],
+      "beatsMs": [
+        293,
+        620,
+        947
+      ],
+      "durationS": 1.343,
+      "groundDurationS": 1.46
+    },
+    "quake": {
+      "name": "โล่สะเทือนปฐพี",
+      "roster": "V53 proposal",
+      "kind": "active",
+      "key": "X",
+      "timesMs": [
+        0,
+        302,
+        472,
+        977
+      ],
+      "durationS": 0.977,
+      "groundDurationS": 1.85
+    },
+    "heart": {
+      "name": "หัวใจเหล็ก",
+      "roster": "V53 proposal",
+      "kind": "passive"
+    },
+    "valor": {
+      "name": "ธงชัยนักรบ",
+      "roster": "V53 proposal",
+      "kind": "buff",
+      "key": "C",
+      "timesMs": [
+        0,
+        261,
+        435,
+        1021
+      ],
+      "durationS": 1.021,
+      "groundDurationS": 1.62
+    }
+  }
+}

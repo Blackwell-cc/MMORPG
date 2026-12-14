@@ -18,8 +18,8 @@ const response={
       src.replace(hook,hook+' review.recoil(ctx,this,now);');
   }
 };
-export function serveMelee(version,port,base){
-  return serveTrial(version,port,new URL('profile.mjs',base),new URL('controller.mjs',base),[response]);
+export function serveMelee(version,port,base,extra=[]){
+  return serveTrial(version,port,new URL('profile.mjs',base),new URL('controller.mjs',base),[response,...extra]);
 }
 if(process.argv[1]===fileURLToPath(import.meta.url)){
   await serveMelee('V101',Number(process.env.V101_PORT||5204),import.meta.url);

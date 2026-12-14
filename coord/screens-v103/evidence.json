@@ -1,0 +1,128 @@
+{
+  "version": "V103",
+  "scope": "local Chrome / FakeLink only",
+  "defense": {
+    "before": {
+      "counts": {
+        "heart": 1,
+        "drill": 1,
+        "guard": 1,
+        "block": 1,
+        "steadfast": 1
+      },
+      "guard": true,
+      "ready": false,
+      "chain": 0,
+      "party": 0,
+      "mp": 120,
+      "hp": 97,
+      "maxHp": 103
+    },
+    "after": {
+      "counts": {
+        "heart": 1,
+        "drill": 1,
+        "guard": 1,
+        "block": 1,
+        "steadfast": 1,
+        "pace": 1,
+        "breather": 1
+      },
+      "guard": false,
+      "ready": false,
+      "chain": 0,
+      "party": 0,
+      "mp": 120,
+      "hp": 99,
+      "maxHp": 103
+    }
+  },
+  "interrupt": {
+    "counts": {
+      "heart": 1,
+      "drill": 1,
+      "riposte": 1,
+      "counter": 1,
+      "hunt": 1,
+      "edge": 1
+    },
+    "guard": false,
+    "ready": false,
+    "chain": 0,
+    "party": 0,
+    "mp": 120,
+    "hp": 103,
+    "maxHp": 103
+  },
+  "rally": {
+    "called": 5,
+    "approached": 4
+  },
+  "valor": {
+    "at": 0.44799999999999995,
+    "gear": 15,
+    "sounds": [
+      "brace",
+      "drive",
+      "step"
+    ]
+  },
+  "quake": {
+    "at": 0.48,
+    "gear": 15,
+    "sounds": [
+      "brace",
+      "drive",
+      "impact"
+    ]
+  },
+  "waves": [
+    {
+      "at": 0.3039999999999998,
+      "hits": [
+        "m1",
+        "m6"
+      ],
+      "x": 3840,
+      "y": 2220
+    },
+    {
+      "at": 0.6239999999999997,
+      "hits": [
+        "m1"
+      ],
+      "x": 3882.24,
+      "y": 2220
+    },
+    {
+      "at": 0.96,
+      "hits": [
+        "m1"
+      ],
+      "x": 3956.1599999999994,
+      "y": 2220
+    }
+  ],
+  "storm": {
+    "at": 0.3039999999999998,
+    "gear": 15,
+    "sounds": [
+      "brace",
+      "drive",
+      "impact"
+    ]
+  },
+  "clicked": [
+    "sweep",
+    "thrust",
+    "bash",
+    "cleave",
+    "guard",
+    "rally",
+    "storm",
+    "quake",
+    "valor"
+  ],
+  "huntParty": 2,
+  "errors": []
+}
