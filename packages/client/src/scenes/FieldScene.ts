@@ -424,6 +424,9 @@ export class FieldScene extends Phaser.Scene {
       onDeposit: (stackId, qty) => this.storage.requestDeposit(stackId, qty),
       onWithdraw: (slot, qty) => this.storage.requestWithdraw(slot, qty),
       onClose: () => this.closeStorage(),
+      onDepositAll: () => this.storage.startBulk("deposit"),
+      onWithdrawAll: () => this.storage.startBulk("withdraw"),
+      onClosed: () => this.storage.cancelBulk(),
     });
     this.storage.onChange((v) => this.storageWin?.update(v));
     this.wireShopActions();

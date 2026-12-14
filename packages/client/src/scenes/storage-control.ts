@@ -8,6 +8,7 @@ import { TUNING } from "../config/tuning.ts";
 import { SeenOnce } from "../logic/dedupe.ts";
 import { PendingRequests } from "../logic/requests.ts";
 import { depositVerdict, withdrawVerdict, type StorageData } from "../logic/storage.ts";
+import { bulkCount, bulkSummary, planBulkStep, type BulkKind } from "../logic/storage-bulk.ts";
 import { itemName, QUIET_REJECTS, rejectText, TH } from "../logic/text-th.ts";
 import type { GameLink } from "../net/link.ts";
 import type { StorageResult } from "../net/shop-protocol.ts";
@@ -29,6 +30,8 @@ export interface StorageView {
   storage: StorageSnapshot;
   /** มีคำขอค้างอยู่ (หน้าต่างแสดงรอ ไม่รับคลิกเพิ่ม) */
   busy: boolean;
+  /** (N19) กำลังฝาก/เบิกทั้งหมด: ย้ายแล้วกี่กองจากทั้งหมดกี่กอง */
+  bulk?: { kind: BulkKind; done: number; total: number };
 }
 
 export class StorageControl {
@@ -37,6 +40,9 @@ export class StorageControl {
   private snapshot: StorageSnapshot | undefined;
   private clerkId = STORAGE_NPC_ID;
   private listener: ((v: StorageView) => void) | undefined;
+  /** (N19) ฝาก/เบิกทั้งหมดที่กำลังวิ่ง: ส่งทีละกอง กองถัดไปส่งเมื่อผลกองก่อนหน้ามาถึงเท่านั้น */
+  private bulk: { kind: BulkKind; total: number; moved: number; currentId: string | undefined } | undefined;
+  private stepping = false;
   /** ทดสอบ (window.__upclass.storage) */
   readonly log: Array<{ requestId: string; kind: string; ok: boolean; reason?: string; duplicate: boolean; rejected?: boolean }> = [];
 
@@ -76,7 +82,7 @@ export class StorageControl {
     }
     const repeat = requestId !== undefined && this.pending.has(requestId);
     if (!repeat) {
-      if (this.busy) return false;
+      if (this.busy || (this.bulk && !this.stepping)) return false;
       const q = Math.min(Math.max(1, Math.floor(qty)), line.qty);
       const verdict = depositVerdict(snap, line, q);
       if (verdict !== "ok") {
@@ -105,7 +111,7 @@ export class StorageControl {
     }
     const repeat = requestId !== undefined && this.pending.has(requestId);
     if (!repeat) {
-      if (this.busy) return false;
+      if (this.busy || (this.bulk && !this.stepping)) return false;
       const q = Math.min(Math.max(1, Math.floor(qty)), stack.qty);
       if (withdrawVerdict(this.host.bagLines(), this.host.bagCapacity, stack, q) !== "ok") {
         hud.notice(TH.storage.reasons["bag-full"]!, "warn");
@@ -131,6 +137,14 @@ export class StorageControl {
     if (Array.isArray(r.inventory?.stacks)) this.host.applyInventory(r.inventory);
     if (r.storage && Array.isArray(r.storage.stacks)) this.snapshot = { maxSlots: r.storage.maxSlots, stacks: r.storage.stacks.map((s) => ({ ...s })) };
     this.emit();
+    // (N19) ผลของกองที่ฝาก/เบิกทั้งหมดส่งไป: สำเร็จ = คิดกองถัดไปจากสถานะล่าสุด · ไม่สำเร็จ = หยุดและสรุปครั้งเดียว (ไม่แจ้งทีละกอง)
+    if (pending && fresh && this.bulk && this.bulk.currentId === r.requestId) {
+      if (r.ok) {
+        this.bulk.moved++;
+        this.stepBulk();
+      } else this.finishBulk((r.reason && TH.storage.reasons[r.reason]) || TH.storage.fail);
+      return;
+    }
     if (!pending || !fresh) return;
     const { hud } = this.host;
     if (!r.ok) {
@@ -145,13 +159,20 @@ export class StorageControl {
   onRejected(e: RejectedEvent): boolean {
     if (!e.requestId || !this.pending.take(e.requestId)) return false;
     this.log.push({ requestId: e.requestId, kind: "?", ok: false, reason: e.reason, duplicate: false, rejected: true });
+    if (this.bulk && this.bulk.currentId === e.requestId) {
+      this.finishBulk(TH.storage.reasons[e.reason] ?? rejectText(e.reason));
+      return true;
+    }
     if (!QUIET_REJECTS.has(e.reason)) this.host.hud.notice(TH.storage.reasons[e.reason] ?? rejectText(e.reason), "warn");
     this.emit();
     return true;
   }
 
   expire(now: number): void {
-    if (this.pending.expire(now, TUNING.pendingTimeoutMs).length > 0) {
+    const gone = this.pending.expire(now, TUNING.pendingTimeoutMs);
+    if (gone.length === 0) return;
+    if (this.bulk && gone.some((g) => g.requestId === this.bulk?.currentId)) this.finishBulk(TH.requestTimeout);
+    else {
       this.host.hud.notice(TH.requestTimeout, "warn");
       this.emit();
     }
@@ -168,11 +189,78 @@ export class StorageControl {
 
   /** ได้ห้องใหม่ (ย้ายแมพ): คำขอที่ค้างเป็นของห้องเดิม · คลังที่เปิดอยู่ปิดทิ้ง (ต้องคุยกับเจ้าหน้าที่ใหม่) */
   onRoomChanged(): void {
+    this.cancelBulk();
     this.pending.expire(Number.POSITIVE_INFINITY, 0);
     this.snapshot = undefined;
   }
 
+  // ---------- (N19) ฝากทั้งหมด / เบิกทั้งหมด ----------
+
+  get bulkRunning(): boolean {
+    return this.bulk !== undefined;
+  }
+
+  /** เริ่มฝาก/เบิกทั้งหมด · false = ไม่เริ่ม (มีงานค้าง ไม่มีอะไรให้ย้าย ไม่ได้เชื่อมต่อ) บอกเหตุแล้วถ้าผู้เล่นควรรู้ */
+  startBulk(kind: BulkKind): boolean {
+    const snap = this.snapshot;
+    if (!snap || this.bulk || this.busy) return false;
+    const total = bulkCount(kind, this.host.bagLines(), snap);
+    if (total === 0) {
+      this.host.hud.notice(bulkSummary(TH.storage.bulk, kind, 0, 0), "warn");
+      return false;
+    }
+    if (this.host.link.status !== "connected") {
+      this.host.hud.notice(TH.notConnected, "warn");
+      return false;
+    }
+    this.bulk = { kind, total, moved: 0, currentId: undefined };
+    this.stepBulk();
+    return true;
+  }
+
+  /** หยุดคิว (ปิดหน้าต่าง เดินห่าง ย้ายห้อง) · ไม่ส่งกองที่เหลืออีก · คำขอที่ส่งไปแล้วยังรอผลตามปกติ */
+  cancelBulk(): void {
+    if (this.bulk) this.finishBulk(TH.storage.bulk.cancelled);
+  }
+
+  /** ส่งกองถัดไปจากสถานะล่าสุด (กระเป๋าและคลังที่เซิร์ฟเวอร์ส่งมาล่าสุด) */
+  private stepBulk(): void {
+    const b = this.bulk;
+    const snap = this.snapshot;
+    if (!b || !snap) return;
+    const plan = planBulkStep(b.kind, this.host.bagLines(), snap, this.host.bagCapacity);
+    if ("done" in plan) return this.finishBulk();
+    if ("stop" in plan) return this.finishBulk(TH.storage.reasons[plan.stop]);
+    if (this.host.link.status !== "connected") return this.finishBulk(TH.notConnected);
+    this.stepping = true;
+    let sent: boolean;
+    try {
+      sent = plan.move.kind === "deposit" ? this.requestDeposit(plan.move.stackId, plan.move.qty) : this.requestWithdraw(plan.move.slot, plan.move.qty);
+    } finally {
+      this.stepping = false;
+    }
+    if (!sent) return this.finishBulk(TH.storage.fail);
+    b.currentId = this.pending.find(() => true);
+    this.emit();
+  }
+
+  /** จบคิว: แจ้งสรุปครั้งเดียว (reason ว่าง = ย้ายครบ) */
+  private finishBulk(reason?: string): void {
+    const b = this.bulk;
+    if (!b) return;
+    this.bulk = undefined;
+    const quietCancel = reason === TH.storage.bulk.cancelled && b.moved === 0 && b.currentId === undefined;
+    if (!quietCancel) {
+      const text = bulkSummary(TH.storage.bulk, b.kind, b.moved, b.total, reason);
+      this.host.hud.notice(text, reason === undefined && b.moved > 0 ? "good" : "warn");
+    }
+    this.emit();
+  }
+
   private emit(): void {
-    if (this.snapshot) this.listener?.({ storage: this.snapshot, busy: this.busy });
+    if (this.snapshot) {
+      const b = this.bulk;
+      this.listener?.({ storage: this.snapshot, busy: this.busy || b !== undefined, ...(b ? { bulk: { kind: b.kind, done: b.moved, total: b.total } } : {}) });
+    }
   }
 }

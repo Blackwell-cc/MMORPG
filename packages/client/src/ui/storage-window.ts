@@ -1,17 +1,18 @@
 // หน้าต่างคลัง (N10) · will 14 ธันวาคม 2026
 // **ชั่วคราว**: ใช้โครงช่องกระเป๋า V88 + กรอบช่อง/ไอคอนไอเทม V93 ที่อนุมัติแล้ว ไม่มีภาพใหม่ · รอภาพจาก Codex และเจ้าของอนุมัติคำ (TH.storage)
-// ซ้าย = ของในคลัง (จำนวนช่องมาจากเซิร์ฟเวอร์) ขวา = กระเป๋าของเรา · คลิกของ = ย้ายทั้งกอง · Shift+คลิก = 1 ชิ้น · ช่องจำนวน = ย้ายตามจำนวน
+// ซ้าย = ของในคลัง (จำนวนช่องมาจากเซิร์ฟเวอร์) ขวา = กระเป๋าของเรา · คลิกของ = ย้ายทั้งกอง · Shift+คลิก = 1 ชิ้น · 
 // ไม่มีค่าฝาก จึงไม่แสดงเหรียญ · ผลจริงมาจากเซิร์ฟเวอร์เท่านั้น (StorageControl) หน้าต่างนี้แค่วาดและส่งคำขอ
 
 import { formatCount } from "../art/hud/hud-math.ts";
 import { D2_BOARD_IMAGE, D2_CLOSE, D2_CREST, d2BorderImage, d2Fit } from "../art/ui/v86-art.ts";
 import { depositCheck, moveQty, storageCells, usedStorageSlots } from "../logic/storage.ts";
+import { bulkCount } from "../logic/storage-bulk.ts";
 import { itemName, TH } from "../logic/text-th.ts";
 import type { StorageView } from "../scenes/storage-control.ts";
 import type { BagLine } from "../view/renderer.ts";
 import { ensureStyle as ensureV88Style } from "./bag-v88.ts";
 import { itemIcon } from "./item-icon.ts";
-import { ensureStyle as ensureD2Style, keepInside, place, skin, sprite } from "./shop-d2.ts";
+import { ensureStyle as ensureD2Style, keepInside, place, skin, sprite, tabButton } from "./shop-d2.ts";
 import { el, img } from "./town-panels.ts";
 
 const STYLE_ID = "upclass-storage-style";
@@ -27,6 +28,11 @@ export interface StorageWindowDeps {
   onWithdraw(slot: number, qty: number): void;
   /** ผู้เล่นปิดเอง (Esc ปุ่มปิด) */
   onClose(): void;
+  /** (N19) ปุ่มฝากทั้งหมด / เบิกทั้งหมด */
+  onDepositAll(): void;
+  onWithdrawAll(): void;
+  /** (N19) หน้าต่างปิดไม่ว่าด้วยเหตุใด (ผู้เล่น เดินห่าง ย้ายห้อง): หยุดคิวที่ค้าง */
+  onClosed?(): void;
 }
 
 export class StorageWindow {
@@ -37,7 +43,10 @@ export class StorageWindow {
   private readonly storageGrid: HTMLDivElement;
   private readonly bagGrid: HTMLDivElement;
   private readonly slotsText: HTMLElement;
-  private readonly qtyInput: HTMLInputElement;
+  /** (N19) ปุ่มฝากทั้งหมด (ใต้ฝั่งกระเป๋า) / เบิกทั้งหมด (ใต้ฝั่งคลัง) และข้อความความคืบหน้า */
+  private readonly depositAll: HTMLButtonElement;
+  private readonly withdrawAll: HTMLButtonElement;
+  private readonly progress: HTMLElement;
   private opened = false;
   private busy = false;
   private view: StorageView | undefined;
@@ -61,17 +70,21 @@ export class StorageWindow {
     this.storageGrid = this.grid(this.storagePanel, TH.storage.title);
     this.bagGrid = this.grid(this.bagPanel, TH.storage.bagTitle);
     const foot = el("div", "storage-foot d2-abs", this.storagePanel);
-    place(foot, 25.5, 616, 541, 110);
-    const label = el("label", "storage-qty", foot);
-    el("span", "", label).textContent = TH.storage.qtyLabel;
-    this.qtyInput = el("input", "d2-input storage-qty-input", label);
-    this.qtyInput.type = "number";
-    this.qtyInput.min = "1";
-    this.qtyInput.step = "1";
-    this.qtyInput.placeholder = TH.storage.qtyHint;
-    this.qtyInput.setAttribute("aria-label", TH.storage.qtyLabel);
+    place(foot, 25.5, 680, 541, 60);
     el("p", "storage-tip", foot).textContent = TH.storage.tip;
     el("p", "storage-temp", foot).textContent = TH.storage.tempTag;
+    // (N19) ปุ่มอยู่ใต้กริดแต่ละฝั่ง ชิดขอบขวากริด: เบิกทั้งหมดใต้คลัง · ฝากทั้งหมดใต้กระเป๋า
+    this.withdrawAll = this.bulkButton(this.storagePanel, TH.storage.bulk.withdrawAll, () => this.deps.onWithdrawAll());
+    this.depositAll = this.bulkButton(this.bagPanel, TH.storage.bulk.depositAll, () => this.deps.onDepositAll());
+    this.progress = el("p", "storage-progress d2-abs", this.bagPanel);
+    place(this.progress, GRID.x, 668, GRID.w, 30);
+  }
+
+  private bulkButton(panel: HTMLElement, label: string, onClick: () => void): HTMLButtonElement {
+    const b = tabButton(panel, "d2-abs storage-bulk", label);
+    place(b, GRID.x + GRID.w - 186, 616, 186, 44);
+    b.addEventListener("click", onClick);
+    return b;
   }
 
   get isOpen(): boolean {
@@ -98,6 +111,7 @@ export class StorageWindow {
     this.view = undefined;
     document.removeEventListener("keydown", this.onKey);
     window.removeEventListener("resize", this.onResize);
+    this.deps.onClosed?.();
   }
 
   destroy(): void {
@@ -169,6 +183,11 @@ export class StorageWindow {
     const cells = storageCells(view.storage);
     this.slotsText.textContent = TH.storage.slots(usedStorageSlots(view.storage), view.storage.maxSlots);
     this.root.classList.toggle("busy", this.busy);
+    // (N19) ฝากทั้งหมด: ปิดเมื่อไม่มีอะไรฝากได้ · เบิกทั้งหมด: ปิดเมื่อคลังว่าง · ทั้งคู่ปิดขณะมีงานค้าง (ทีละกองหรือทั้งหมด)
+    this.depositAll.disabled = this.busy || bulkCount("deposit", this.bag.map((l) => ({ stackId: l.stackId, itemTypeId: l.itemTypeId ?? "", qty: l.qty, locked: l.locked })), view.storage) === 0;
+    this.withdrawAll.disabled = this.busy || view.storage.stacks.length === 0;
+    const run = view.bulk;
+    this.progress.textContent = run ? TH.storage.bulk.running(run.kind, run.done, run.total) : "";
     this.fill(this.storageGrid, cells.length, (slot, i) => {
       const st = cells[i];
       this.paint(slot, st ? { key: `s${i}`, itemTypeId: st.itemTypeId, qty: st.qty, name: itemName(st.itemTypeId) } : undefined);
@@ -178,7 +197,7 @@ export class StorageWindow {
       const n = slot.dataset.slot;
       // อ่านคลังตอนคลิก (ตัวจัดการนี้สร้างตอนเปิดครั้งแรก ห้ามใช้ view ของรอบวาดนั้น)
       const st = n === undefined ? undefined : this.view?.storage.stacks.find((s) => s.slot === Number(n));
-      if (st && !this.busy) this.deps.onWithdraw(st.slot, moveQty(st.qty, this.qtyInput.value, e.shiftKey));
+      if (st && !this.busy) this.deps.onWithdraw(st.slot, moveQty(st.qty, undefined, e.shiftKey));
     });
     this.fill(this.bagGrid, Math.max(this.bag.length, BAG_MIN_CELLS), (slot, i) => {
       const l = this.bag[i];
@@ -188,7 +207,7 @@ export class StorageWindow {
     }, (slot, e) => {
       const id = slot.dataset.stack;
       const l = id === undefined ? undefined : this.bag.find((b) => b.stackId === id);
-      if (l && !this.busy) this.deps.onDeposit(l.stackId, moveQty(l.qty, this.qtyInput.value, e.shiftKey));
+      if (l && !this.busy) this.deps.onDeposit(l.stackId, moveQty(l.qty, undefined, e.shiftKey));
     });
   }
 
@@ -246,6 +265,9 @@ export class StorageWindow {
     return {
       open: this.opened,
       busy: this.busy,
+      depositAllDisabled: this.depositAll.disabled,
+      withdrawAllDisabled: this.withdrawAll.disabled,
+      progress: this.progress.textContent ?? "",
       slotsText: this.slotsText.textContent ?? "",
       storageCells: this.storageGrid.childElementCount,
       storageFilled: this.storageGrid.querySelectorAll("[data-slot]").length,
@@ -262,8 +284,7 @@ function ensureStyle(): void {
   style.textContent = `
 .storage-win.busy .v88-slot[data-slot],.storage-win.busy .v88-slot[data-stack]{opacity:.6;cursor:progress}
 .storage-foot{display:flex;flex-direction:column;gap:8px;font:600 18px/1.3 Prompt,"Noto Sans Thai",system-ui,sans-serif;color:#4a3a22}
-.storage-qty{display:flex;align-items:center;gap:10px}
-.storage-qty-input{width:150px;height:36px;box-sizing:border-box;padding:0 10px;border:2px solid #b89a63;border-radius:6px;background:#fff8e4;color:#4a3a22;font:inherit}
+.storage-progress{margin:0;font:600 17px/30px Prompt,"Noto Sans Thai",system-ui,sans-serif;color:#4a3a22;text-align:right}
 .storage-tip{margin:0;font-weight:500;font-size:16px}
 .storage-temp{margin:0;font-weight:500;font-size:14px;color:#8b7a5c}
 `;

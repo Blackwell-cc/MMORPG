@@ -362,8 +362,6 @@ export const TH = {
     bagTitle: "กระเป๋า",
     tempTag: "หน้าต่างชั่วคราว",
     slots: (used: number, max: number) => `ช่อง ${used}/${max}`,
-    qtyLabel: "จำนวน",
-    qtyHint: "ว่าง = ทั้งกอง",
     tip: "คลิกของเพื่อย้ายทั้งกอง · Shift+คลิก ย้าย 1 ชิ้น",
     close: "ปิดคลัง",
     deposited: (name: string, qty: number) => `ฝาก ${name} ×${qty} เข้าคลังแล้ว`,
@@ -382,6 +380,18 @@ export const TH = {
       "not-here": "ฝากของได้ในเมืองเท่านั้น",
     } as Record<string, string>,
     wallet: "เงินฝากไม่ได้",
+    /** (N19) ปุ่มฝากทั้งหมด/เบิกทั้งหมด · **ชั่วคราว ข้อความเป็นข้อเสนอ รอเจ้าของอนุมัติคำ** */
+    bulk: {
+      depositAll: "ฝากทั้งหมด",
+      withdrawAll: "เบิกทั้งหมด",
+      running: (kind: "deposit" | "withdraw", done: number, total: number) => `${kind === "deposit" ? "กำลังฝาก" : "กำลังเบิก"} ${done}/${total} กอง`,
+      depositDone: (n: number) => `ฝากทั้งหมดแล้ว ${n} กอง`,
+      withdrawDone: (n: number) => `เบิกทั้งหมดแล้ว ${n} กอง`,
+      nothing: (kind: "deposit" | "withdraw", reason: string) => `${kind === "deposit" ? "ฝาก" : "เบิก"}ไม่ได้เลย: ${reason}`,
+      partial: (kind: "deposit" | "withdraw", moved: number, total: number, reason: string) => `${kind === "deposit" ? "ฝาก" : "เบิก"}ได้ ${moved} จาก ${total} กอง หยุดเพราะ ${reason}`,
+      nothingToMove: (kind: "deposit" | "withdraw") => (kind === "deposit" ? "ไม่มีของที่ฝากได้" : "คลังว่างอยู่"),
+      cancelled: "ปิดหน้าต่างหรือเดินห่างเจ้าหน้าที่",
+    },
   },
   /** (หัวหน้าเพิ่ม 13 ธ.ค. ร้านยา) ซื้อในแท็บซื้อของร้าน D2 และปุ่มใช้ยา · ราคา ฟื้น คูลดาวน์ เป็นค่าทดลอง ยังไม่อนุมัติ */
   potion: {
