@@ -1,0 +1,56 @@
+import {createRequire} from 'node:module';
+import {fileURLToPath} from 'node:url';
+import {strict as assert} from 'node:assert';
+const require=createRequire(new URL('../npc-motion-v71/package.json',import.meta.url));
+const {chromium}=require(process.env.UPCLASS_PLAYWRIGHT||'playwright');
+const browser=await chromium.launch({channel:'chrome',headless:true});
+try{
+  const p=await browser.newPage({viewport:{width:1366,height:768}});
+  const errors=[],events=[];let frame;
+  p.on('pageerror',e=>{console.log(e.message.slice(0,200));errors.push(e.message)});
+  p.on('console',e=>{if(e.type()==='error')console.log(e.text().slice(0,160))});
+  p.on('websocket',ws=>{
+    ws.on('framereceived',({payload})=>{frame=JSON.parse(payload);events.push(...frame.events)});
+    ws.on('close',()=>console.log('WS closed'));
+  });
+  const snap=async name=>p.screenshot({path:fileURLToPath(new URL('dist/'+name+'.jpg',import.meta.url)),quality:92});
+  await p.goto('http://127.0.0.1:'+(process.env.HUNT_PORT||5240)+'/');
+  await p.waitForFunction(()=>window.__walkReview?.ready,null,{timeout:10000}).catch(()=>{});
+  await p.waitForTimeout(850);
+  await snap('field');
+  console.log('Room population',frame?.monsters.length);
+  assert.equal(frame?.monsters.length,18);
+  assert.equal(new Set(frame.monsters.map(([,m])=>m.typeId)).size,6);
+  const me=()=>frame.players[0][1],slime=()=>new Map(frame.monsters).get('m1');
+  const until=async (fn,ms=2500)=>{
+    const start=Date.now();
+    while(!fn()&&Date.now()-start<ms)await p.waitForTimeout(18);
+    if(!fn())throw Error('Timeout '+fn+' '+JSON.stringify([me(),slime(),events.map(([k])=>k)]));
+  };
+  await p.keyboard.down('d');
+  await until(()=>me().x>=3900);
+  await p.keyboard.up('d');
+  await p.mouse.click(789,378);
+  await until(()=>slime()?.until>frame.at);
+  await p.waitForTimeout(85);
+  await snap('break');
+  await until(()=>frame.at-slime().breakAt>=650);
+  await p.keyboard.down('q');await p.waitForTimeout(100);await p.keyboard.up('q');
+  await until(()=>!slime()?.hp);
+  await snap('win');
+  assert(events.some(([k,e])=>k==='hit'&&e.broke));
+  assert(events.some(([k,e])=>k==='hit'&&e.bonus));
+  assert.equal(me().exp,12);
+  await p.keyboard.down('a');
+  await p.keyboard.down('Shift');await p.waitForTimeout(75);await p.keyboard.up('Shift');
+  await p.waitForTimeout(430);await p.keyboard.up('a');
+  assert(me().dashReadyAt>frame.at);
+  assert(events.some(([k])=>k==='sweep'));
+  const before=me().y;
+  await p.mouse.click(685,510,{button:'right'});
+  await until(()=>me().y>before+25);
+  await until(()=>slime()?.hp===120&&slime().shield===42,10000);
+  console.log('Right click and full respawn passed');
+  console.log('Walk, attacks, break, bonus, kill, EXP and dash passed');
+  assert.deepEqual(errors,[]);
+}finally{await browser.close()}
