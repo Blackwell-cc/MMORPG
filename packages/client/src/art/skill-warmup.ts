@@ -1,0 +1,184 @@
+// เตรียมการ์ดจอให้ภาพสกิล Q ก่อนผู้เล่นกดครั้งแรก · เจ้าของไฟล์: ลูกทีม ก (รอบ 20 · 14 ธ.ค. 2026 · กระดานงาน T12)
+//
+// ปัญหา (วัดด้วย tools/e2e/frame-budget.mjs --skill · 1366 headless 3 รอบ ผลตรงกัน):
+//   Q ครั้งแรกของหน้า: เฟรม ~235 ms ที่ +83 ms (ช่วงชาร์จ: ตราพื้น แสงปลายดาบ) และ ~205 ms ที่ +335 ms (ตอนโดน: คลื่นดาบ รอยแตก ควัน)
+//   JS ในเฟรมนั้นแค่ 1–2 ms แต่การ์ดจอไม่ว่าง ~900 ms = Chrome สร้าง shader ของการวาดแบบใหม่ครั้งแรก (แบบเดียวกับประตูเมือง gpu-warmup.ts)
+//   Q ครั้งที่ 2–3 ช้าสุด 6.6 ms · Phaser ทิ้งปุ่มที่กดและปล่อยภายในเฟรมยาวเฟรมเดียว ปุ่มลัดที่กดตอนนั้นจึงหาย (ทีม ข พบ)
+// ที่นี่: ตอนโลกวาดครั้งแรก วาดของสกิลจริงทุกชิ้นด้วยตัววาดเดียวกับเกม (painters.js ของ Codex · WarriorView)
+//   บนแคนวาสที่ไม่แสดง ขนาดและสเกลเดียวกับโลก ทีละชิ้นต่อเฟรม (ไม่กองเป็นเฟรมยาวเฟรมเดียว)
+//   ส่งงานวาดไปการ์ดจอด้วย createImageBitmap (เธรดหลักไม่ต้องรอ) · หน้าตาเกมไม่เปลี่ยน
+// ?skillwarm=0 = ไม่เตรียม (ไว้วัดเทียบ) · อ่านผลตอนพัฒนา: __upclassSkillWarm
+import { getMove } from "@upclass/shared/data/moves.ts";
+import { GAME_RULES } from "../config/tuning.ts";
+import type { WorldImages } from "./world/assets.ts";
+import { ATTACK, paintBlade, paintBladeEdge, paintCharge, paintSparks, paintWarriorGround } from "./world/codex/painters.js";
+import { toDemo, UNIT } from "./world/units.ts";
+import { makeAction, WarriorView } from "./world/warrior.ts";
+
+/** ผลการเตรียม · mainMs = เวลาบนเธรดหลักรวมทุกขั้น · readyMs = จากเริ่มจนการ์ดจอวาดขั้นสุดท้ายเสร็จ */
+export const skillWarmStat = { steps: 0, total: 0, mainMs: 0, readyMs: -1, skipped: "", errors: 0 };
+
+/** ขนาดแคนวาสเตรียม: ใหญ่พอให้ Chrome วาดด้วยการ์ดจอ (เล็กไป Chrome วาดด้วย CPU ไม่ได้เตรียมอะไร) */
+export const WARM_CANVAS = 512;
+
+export type WarmStep = { name: string; draw: (ctx: CanvasRenderingContext2D, now: number) => void };
+
+/**
+ * ขั้นการวาด (ไม่แตะ DOM เทสต์ด้วย ctx ปลอมได้) · ctx ต้องตั้งสเกลหน่วยเดโมแล้ว (เหมือนโลก: กล้อง × UNIT)
+ * cx, cy = กลางแคนวาสในหน่วยเดโม · img ไม่มี = ข้ามภาพท่าดาบ (ยังเตรียมเอฟเฟกต์ได้)
+ */
+export function skillWarmSteps(img: WorldImages | undefined, cx: number, cy: number, calm: boolean): WarmStep[] {
+  const move = getMove(GAME_RULES.skillMoveId, 0);
+  const tl = ATTACK.sweep;
+  const reach = toDemo(move?.beats[0]?.reach ?? 150);
+  const degrees = ((move?.spread ?? Math.PI / 2) * 180) / Math.PI;
+  // ผู้เล่นปลอมยืนกลางแคนวาส หันขวา (ไม่ใช่ผู้เล่นจริง ไม่อยู่ในโลก)
+  const hero = (startAgoS: number, now: number): WarriorView => {
+    const p = new WarriorView("skill-warmup", false);
+    p.moveTo(cx * UNIT, cy * UNIT, now);
+    const a = makeAction({ moveId: GAME_RULES.skillMoveId, kind: "skill", angle: 0, startAt: now - startAgoS, own: false });
+    if (a) p.startAction(a);
+    return p;
+  };
+  // เวลาในท่า (วินาทีเดโม) → เวลานาฬิกาจริงที่ต้องย้อนไป: ใช้ตารางเวลาของท่าเอง (poseTime) ผ่าน action.serverMs/demoS
+  const agoFor = (p: WarriorView, demoT: number): number => {
+    const a = p.action;
+    if (!a) return 0;
+    const { serverMs, demoS } = a;
+    for (let i = 1; i < demoS.length; i++) {
+      if (demoT <= demoS[i]!) {
+        const u = demoS[i]! > demoS[i - 1]! ? (demoT - demoS[i - 1]!) / (demoS[i]! - demoS[i - 1]!) : 1;
+        return (serverMs[i - 1]! + (serverMs[i]! - serverMs[i - 1]!) * u) / 1000;
+      }
+    }
+    return serverMs.at(-1)! / 1000;
+  };
+  const slash = (now: number, age: number, p: WarriorView) => {
+    const f = p.frame(now);
+    const tip = f.type === "attack" ? p.blade(f.index).tip : [cx, cy - 40];
+    return { type: "slash", kind: "sweep", index: 0, actionId: -1, time: now - age, x: cx, y: cy, angle: 0, radius: reach, degrees, bladeTip: tip, facing: 1 };
+  };
+  const sheets = { slime: img?.slime, thrustFx: img?.hitFx, hitFx: img?.hitFx };
+  const steps: WarmStep[] = [
+    {
+      // ช่วงชาร์จ: ตราพื้นเริ่มจาง (power ต่ำ) และเกือบเต็ม (power > .45 มีเส้นโค้งเพิ่ม) + แสงปลายดาบ
+      name: "charge",
+      draw: (ctx, now) => {
+        for (const frac of [0.25, 0.85]) {
+          const probe = hero(0, now);
+          const p = hero(agoFor(probe, tl.activeFrom * frac), now);
+          const a = p.action!;
+          paintWarriorGround(ctx, [], { kind: "sweep", contacted: false, t: tl.contact * frac, spec: a.timeline, angle: 0 }, p, now, calm);
+          const f = p.frame(now);
+          if (f.type === "attack") paintCharge(ctx, p.blade(f.index), frac, now, calm);
+        }
+      },
+    },
+    {
+      // รอยดาบกว้างระหว่างเหวี่ยง + คมดาบ
+      name: "blade",
+      draw: (ctx, now) => {
+        const probe = hero(0, now);
+        const p = hero(agoFor(probe, (tl.activeFrom + tl.activeTo) / 2), now);
+        const f = p.frame(now);
+        const i = f.type === "attack" ? f.index : (tl.poses[0]?.[1] ?? 0);
+        const b0 = p.blade(i);
+        const b1 = p.blade(Math.min(i + 1, tl.poses.at(-1)?.[1] ?? i));
+        const t1 = { root: b1.root, tip: [b1.tip[0] + 18, b1.tip[1] + 22] as [number, number] };
+        const samples = [
+          { ...b0, time: now - 0.02 },
+          { ...t1, time: now - 0.01 },
+        ];
+        paintBlade(ctx, samples, now, true, calm, 0);
+        paintBladeEdge(ctx, t1, true, calm);
+      },
+    },
+    {
+      // ตอนโดน: รอยแตกร้อน ควัน ตราพื้นจาง (scorch) + คลื่นดาบกวาด (slash) หลายช่วงอายุ
+      name: "contact",
+      draw: (ctx, now) => {
+        const probe = hero(0, now);
+        const p = hero(agoFor(probe, tl.contact), now);
+        for (const age of [0.03, 0.12, 0.3]) {
+          const e = slash(now, age, p);
+          paintWarriorGround(ctx, [e], null, p, now, calm);
+          paintSparks(ctx, [e], now, calm, sheets);
+        }
+      },
+    },
+  ];
+  if (img) {
+    steps.push({
+      // ภาพท่าดาบกวาดทุกเฟรม (combo.png / between.png) ส่งขึ้นการ์ดจอครั้งแรก
+      name: "poses",
+      draw: (ctx, now) => {
+        const p = hero(0, now);
+        for (const [, index] of tl.poses) p.draw(ctx, img, { type: "attack", index }, now);
+      },
+    });
+  }
+  return steps;
+}
+
+let started = false;
+
+/**
+ * เตรียมครั้งเดียวต่อหน้า (เรียกซ้ำได้) · scale = สเกลหน่วยเดโมของโลกตอนนี้ (dpr × ซูมกล้อง × UNIT)
+ * ขั้นละเฟรม (requestAnimationFrame) · พังเองไม่ทำให้เกมพัง
+ */
+export function warmSkillFx(img: WorldImages | undefined, scale: number, calm: boolean): void {
+  if (started) return;
+  started = true;
+  if (typeof document === "undefined" || typeof location === "undefined") {
+    skillWarmStat.skipped = "no-dom";
+    return;
+  }
+  if (new URLSearchParams(location.search).get("skillwarm") === "0") {
+    skillWarmStat.skipped = "off";
+    return;
+  }
+  if (import.meta.env?.DEV) Object.assign(globalThis, { __upclassSkillWarm: skillWarmStat });
+  const cv = document.createElement("canvas");
+  cv.width = WARM_CANVAS;
+  cv.height = WARM_CANVAS;
+  const ctx = cv.getContext("2d");
+  if (!ctx) {
+    skillWarmStat.skipped = "no-2d";
+    return;
+  }
+  const s = scale > 0 && Number.isFinite(scale) ? scale : UNIT;
+  const center = WARM_CANVAS / 2 / s;
+  const steps = skillWarmSteps(img, center, center, calm);
+  skillWarmStat.total = steps.length;
+  const t0 = performance.now();
+  const next = (i: number): void => {
+    const step = steps[i];
+    if (!step) return;
+    const s0 = performance.now();
+    try {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, WARM_CANVAS, WARM_CANVAS);
+      ctx.setTransform(s, 0, 0, s, 0, 0);
+      ctx.save();
+      step.draw(ctx, performance.now() / 1000);
+      ctx.restore();
+    } catch (err) {
+      skillWarmStat.errors++;
+      console.warn(`[skill-warmup] ${step.name} วาดไม่ได้`, err);
+    }
+    skillWarmStat.mainMs = Math.round((skillWarmStat.mainMs + performance.now() - s0) * 10) / 10;
+    skillWarmStat.steps = i + 1;
+    const last = i === steps.length - 1;
+    const flushed =
+      typeof createImageBitmap === "function"
+        ? createImageBitmap(cv).then((b) => b.close())
+        : Promise.resolve(void ctx.getImageData(0, 0, 1, 1));
+    void flushed
+      .catch(() => ctx.getImageData(0, 0, 1, 1))
+      .then(() => {
+        if (last) skillWarmStat.readyMs = Math.round(performance.now() - t0);
+      });
+    if (!last) requestAnimationFrame(() => next(i + 1));
+  };
+  requestAnimationFrame(() => next(0));
+}
