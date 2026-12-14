@@ -162,6 +162,8 @@ export interface WorldRenderer {
   playSwing(spec: SwingSpec): void;
   /** เลขดาเมจ ฉากรับประกันว่าเรียกครั้งเดียวต่อการโดน 1 ครั้ง */
   showDamage(spec: DamageSpec): void;
+  /** (U8 ข้อเสนอ) มานาตัวเราจาก S2C.growth ไว้วาดหลอด MP ใต้หลอด HP เหนือหัว · ยังไม่เรียก = ไม่มีหลอด */
+  setOwnMp?(mp: number, maxMp: number): void;
   /** แสงเลเวลอัปที่ตัวผู้เล่น เรียกครั้งเดียวต่อรางวัลที่เซิร์ฟเวอร์ยืนยัน */
   playLevelUp?(actorId: string): void;
   /** ภาพของลอยเข้าตัวหลังเซิร์ฟเวอร์ยืนยันว่าเก็บสำเร็จ เรียกครั้งเดียวต่อคำขอ */
