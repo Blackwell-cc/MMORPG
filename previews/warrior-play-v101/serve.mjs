@@ -1,4 +1,5 @@
 // Local V101 art trial. Reuse the same Phaser room, controls and offline boundary as V100.
+import {fileURLToPath} from 'node:url';
 import {serveTrial} from '../warrior-play-v100/serve.mjs';
 // Cosmetic recoil is applied within the actor's saved transform, before its own pose.
 // The simulated monster, targeting, shadow and bar keep the same world coordinates.
@@ -17,5 +18,9 @@ const response={
       src.replace(hook,hook+' review.recoil(ctx,this,now);');
   }
 };
-await serveTrial('V101',Number(process.env.V101_PORT||5204),
-  new URL('profile.mjs',import.meta.url),new URL('controller.mjs',import.meta.url),[response]);
+export function serveMelee(version,port,base){
+  return serveTrial(version,port,new URL('profile.mjs',base),new URL('controller.mjs',base),[response]);
+}
+if(process.argv[1]===fileURLToPath(import.meta.url)){
+  await serveMelee('V101',Number(process.env.V101_PORT||5204),import.meta.url);
+}
