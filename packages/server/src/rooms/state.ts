@@ -21,6 +21,11 @@ export const PlayerState = schema({
   dashReadyAt: t.number().default(0),
   /** (ลูกทีม ข 14 ธ.ค.) PlayerView.jobLevel · ค่าเติบโตส่วนตัวส่งทาง S2C.growth ไม่อยู่ในสถานะ */
   jobLevel: t.number().default(1),
+  /**
+   * (G7.16 แชมป์ 15 ธ.ค.) ของที่สวมอยู่ ทุกคนในห้องเห็น · คีย์ = ช่อง EquipSlot (head right-hand left-hand body legs) ค่า = itemTypeId
+   * มีเฉพาะช่องที่สวม ถอดแล้วลบคีย์ · เซิร์ฟเวอร์ตั้งจากของที่บันทึกไว้เท่านั้น ดู ./gear.ts · ห้ามเปลี่ยนชื่อ (ทีมภาพใช้วาดชุดบนตัวละคร)
+   */
+  gear: t.map("string"),
 });
 export type PlayerState = SchemaType<typeof PlayerState>;
 

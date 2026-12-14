@@ -23,6 +23,7 @@ import {
   type InteractionEvent,
   type InteractMessage,
   type EquipResult,
+  type EquippedItem,
   type InventorySnapshot,
   type PlayerProgress,
   type QuestEvent,
@@ -64,6 +65,7 @@ import { currentTownRoomConfig, type TownRoomConfig } from "./config.ts";
 import { parseInteract, requestIdOf } from "./validate.ts";
 import type { EquipDecision } from "../items/equipment-service.ts";
 import { inventorySnapshot } from "../items/inventory-snapshot.ts";
+import { copyGear, GearReads, loadEquipped, syncGear } from "../rooms/gear.ts";
 import { isRequestId, type ShopService } from "../shop/shop-service.ts";
 import type { BuybackRecord, BuyCartRecord, BuyRecord, CartSaleRecord, GrowthLoad, SaleRecord } from "../persistence/types.ts";
 import type { ItemService } from "../items/item-service.ts";
@@ -79,6 +81,8 @@ export interface TownAuth {
   ticket: string | null;
   /** (14 ธ.ค.) ระบบเติบโตที่บันทึกไว้ (โหลดหลังห้องเก่าบันทึกเสร็จ) */
   growth: GrowthLoad;
+  /** (G7.16) ของที่สวมที่บันทึกไว้ ใช้ตั้ง PlayerState.gear ก่อนผู้เล่นอื่นเห็นตัวละคร */
+  equipped: EquippedItem[];
 }
 
 interface Answer {
@@ -120,6 +124,8 @@ interface TownRuntime {
   stores: Map<string, Promise<StorageDecision>>;
   /** (14 ธ.ค.) ระบบเติบโต: มานา Job สเตตัส แต้มสกิล และงานลงแต้มที่ค้าง ดู growth/room-growth.ts */
   growth: GrowthSeat;
+  /** (G7.16) อ่านกระเป๋าแล้วตั้ง state.gear ตามลำดับ ดู rooms/gear.ts · รับช่วงตัวละครแล้วใช้ตัวเดิมต่อ */
+  gearReads: GearReads;
 }
 
 /** ผลการขายที่ตัดสินแล้ว · ตอนตอบเติมกระเป๋าปัจจุบันทุกครั้ง */
@@ -199,11 +205,11 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const released = await admitToMap({ playerId: progress.playerId, mapId: TOWN_MAP_ID, roomId: this.roomId, ticketId: ticket, now: this.readClock() });
     // ห้องเก่าเพิ่งปล่อยตัวละคร (บันทึกที่ค้างเสร็จแล้ว): อ่านค่าล่าสุดอีกครั้ง
     if (released) progress = await getServices().save.loadOrCreatePlayer(playerKey, name);
-    return { progress, ticket, growth: await loadGrowthFor(progress.playerId) };
+    return { progress, ticket, growth: await loadGrowthFor(progress.playerId), equipped: await loadEquipped(getServices(), progress.playerId) };
   }
 
   override async onJoin(client: Client) {
-    const { progress, ticket, growth } = client.auth as TownAuth;
+    const { progress, ticket, growth, equipped } = client.auth as TownAuth;
     this.now = this.readClock();
     // ตรวจซ้ำ (ระหว่าง onAuth กับตอนนี้อาจมีห้องอื่นรับตัวละครไป) · จากบรรทัดนี้ถึง sit ห้ามมี await
     assertNotElsewhere(progress.playerId, this.roomId);
@@ -215,7 +221,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
       // หลุดแล้วเปิดหน้าใหม่ภายในเวลารอ: รับตำแหน่งเดิม ไม่ใช้ตั๋ว (ตั๋วยังอยู่ให้ใช้ที่อื่นได้)
       rt = this.takeOver(existing, client.sessionId);
     } else {
-      rt = this.createRuntime(client.sessionId, progress, ticket, growth);
+      rt = this.createRuntime(client.sessionId, progress, ticket, growth, equipped);
     }
     this.runtimes.set(rt.sessionId, rt);
     this.state.players.set(rt.sessionId, rt.state);
@@ -296,9 +302,10 @@ export class TownRoom extends Room<{ state: FieldState }> {
     return nearestFree(collision, x, y, r);
   }
 
-  private createRuntime(sessionId: string, progress: PlayerProgress, ticket: string | null, growth: GrowthLoad): TownRuntime {
+  private createRuntime(sessionId: string, progress: PlayerProgress, ticket: string | null, growth: GrowthLoad, equipped: EquippedItem[]): TownRuntime {
     const st = new PlayerState();
     st.jobLevel = growth.jobLevel;
+    syncGear(st.gear, equipped);
     st.id = progress.playerId;
     st.name = progress.name;
     st.level = progress.level;
@@ -322,7 +329,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     return {
       sessionId, playerId: progress.playerId, state: st, move: { x: 0, y: 0 }, reconnection: null, answers: new Map(), dash: new DashMotor(),
       sales: new Map(), locks: new Map(), carts: new Map(), buybacks: new Map(), buys: new Map(), buyCarts: new Map(), equips: new Map(),
-      stores: new Map(), growth: new GrowthSeat(growth, progress.level),
+      stores: new Map(), gearReads: new GearReads(), growth: new GrowthSeat(growth, progress.level),
     };
   }
 
@@ -343,6 +350,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     st.dashUntil = o.dashUntil;
     st.dashReadyAt = o.dashReadyAt;
     st.jobLevel = o.jobLevel;
+    copyGear(o, st);
     const pending = old.reconnection;
     this.runtimes.delete(old.sessionId);
     this.state.players.delete(old.sessionId);
@@ -387,7 +395,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
 
   private async sendInventory(client: Client, playerId: string) {
     try {
-      client.send(S2C.inventory, await inventorySnapshot(getServices(), playerId));
+      client.send(S2C.inventory, await this.inventoryOf(playerId));
     } catch (err) {
       console.error("[TownRoom] อ่านกระเป๋าไม่สำเร็จ", err);
     }
@@ -790,8 +798,11 @@ export class TownRoom extends Room<{ state: FieldState }> {
     return typeof outcome === "string" ? fail(outcome) : done(outcome);
   }
 
+  /** (G7.16) กระเป๋าที่จะส่งให้เจ้าของ + ตั้ง PlayerState.gear ให้ทุกคนเห็นตาม equipped ล่าสุด · ออกจากห้องแล้ว = อ่านอย่างเดียว */
   private async inventoryOf(playerId: string): Promise<InventorySnapshot> {
-    return inventorySnapshot(getServices(), playerId);
+    const rt = this.runtimeByPlayerId(playerId);
+    if (!rt) return inventorySnapshot(getServices(), playerId);
+    return rt.gearReads.snapshot(getServices(), playerId, () => this.runtimeByPlayerId(playerId)?.state);
   }
 
   // ---------- รอบเวลาของห้อง ----------

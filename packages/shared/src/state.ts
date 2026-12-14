@@ -2,6 +2,7 @@
 // เซิร์ฟเวอร์สร้างจริงด้วย @colyseus/schema ใน packages/server/src/rooms/ โดยมีช่องตามนี้
 // ฝั่งเกมอ่านอย่างเดียว ห้ามแก้ค่าเอง
 // เจ้าของไฟล์: หัวหน้า ลูกทีมเพิ่มช่องใหม่ได้เท่านั้น ห้ามลบหรือเปลี่ยนชื่อ และต้องเขียนบอกในรายงาน
+import type { EquipSlot } from "./protocol.ts";
 
 export interface PlayerView {
   /** รหัสถาวรของผู้เล่น (playerId) ไม่ใช่ playerKey · คีย์ใน players คือ sessionId */
@@ -40,6 +41,18 @@ export interface PlayerView {
    * เห็นเฉพาะเจ้าของตัวละครผ่าน S2C.growth (GrowthSnapshot)
    */
   jobLevel: number;
+  /**
+   * (G7.16 แชมป์ 15 ธ.ค.) ของที่สวมอยู่ ทุกคนเห็น · คีย์ = ช่อง EquipSlot ค่า = itemTypeId · มีเฉพาะช่องที่สวม (ถอด = ไม่มีคีย์)
+   * ฝั่ง Colyseus เป็น MapSchema<string> (get / forEach / onAdd / onRemove) · ไม่มีช่อง = เซิร์ฟเวอร์รุ่นก่อน หรือโหมดจำลองที่ยังไม่เติม
+   */
+  gear?: GearView;
+}
+
+/** (G7.16) อ่านอย่างเดียว · ใช้ได้ทั้ง MapSchema ของ Colyseus และ Map ธรรมดา (โหมดจำลอง) */
+export interface GearView {
+  get(slot: EquipSlot): string | undefined;
+  forEach(fn: (itemTypeId: string, slot: string) => void): void;
+  readonly size: number;
 }
 
 export type MonsterMode = "idle" | "wander" | "chase" | "windup" | "dead";
