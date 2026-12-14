@@ -9,6 +9,9 @@ const {chromium} = require(process.env.UPCLASS_PLAYWRIGHT || 'playwright');
 const read = async name => JSON.parse(await readFile(file('../../Monster/'+name+'.json'),'utf8'));
 const keys = ['leaf-slime','puffcap','sprout-bun','pebble-crab','acorn-beetle','rookie-goblin'];
 const records = await Promise.all(keys.map(read));
+const v2 = process.argv.includes('--v2');
+const output = name => file(v2 ? '../monster-scale-v2/'+name : name);
+const factors = v2 ? {'sprout-bun':0.85, 'pebble-crab':1.15} : {};
 const sheet = 'data:image/png;base64,' + (await readFile(file('concepts.png'))).toString('base64');
 const browser = await chromium.launch({channel:'chrome',headless:true});
 try {
@@ -25,7 +28,7 @@ try {
   assert((await page.title()).endsWith('V99g'));
   await page.addStyleTag({content:'#gait-review{display:none!important}'});
   await page.mouse.move(1040,512);
-  const report = await page.evaluate(async ({sheet,records}) => {
+  const report = await page.evaluate(async ({sheet,records,factors,v2}) => {
     const scene = window.__upclassGame.scene.scenes[0], world=scene.world;
     const hero=[...world.players.values()].find(p=>p.isSelf);
     const unit=hero.wx/hero.x, cam=scene.cameras.main;
@@ -49,7 +52,9 @@ try {
     const heroCtx=context(320);
     heroCtx.translate(160-hero.x*unit,250-hero.y*unit); heroCtx.scale(unit,unit);
     world.drawWarrior(heroCtx,world.ensureArt(),hero,window.__walkReview.now);
-    const heroBox=bounds(heroCtx), base=heroBox[3]/unit;
+    const heroBox=bounds(heroCtx);
+    // The saved V1 frame measured 125 world pixels. Avoid idle breathing changing the comparison.
+    const base=(v2 ? 125 : heroBox[3])/unit;
     if(!(base>65&&base<150))throw Error('Check Warrior '+heroBox);
     const measured=[];
     const locations=[[-174,-36],[-296,114],[166,-74],[297,-18],[-76,142],[122,136]];
@@ -67,7 +72,7 @@ try {
       const [sx,sy,w,h]=box;
       // Ears reach above the crown at cell y=211. Keep their full height.
       const bodyH=record.design.visual.excludeEars ? sy+h-211 : h;
-      const k=base*record.design.visual.heightVsWarrior/bodyH;
+      const k=base*record.design.visual.heightVsWarrior*(factors[record.key]??1)/bodyH;
       let top=k*h;
       if(i){
         if(sx<=0||sy<=0||w>=510||h>=510)throw Error(record.key+' bounds '+box);
@@ -101,7 +106,7 @@ try {
     };
     window.layoutReview(false);
     return {heroBox,unit,zoom:cam.zoom,measured};
-  },{sheet,records});
+  },{sheet,records,factors,v2});
   console.log(JSON.stringify(report));
   // A position change marks a slime as moving for 150 ms. Capture the resting silhouette.
   const settle=()=>page.waitForFunction(()=> {
@@ -109,7 +114,7 @@ try {
     return world.monsters.size===6 && !world.monsters.get('review-leaf-slime').moving;
   });
   await settle();
-  await page.screenshot({path:fileURLToPath(file('field.png'))});
+  await page.screenshot({path:fileURLToPath(output('field.png'))});
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Emulation.setDeviceMetricsOverride',{width:1366,height:768,deviceScaleFactor:2,mobile:false});
   await page.evaluate(()=>window.layoutReview(true));
@@ -124,6 +129,6 @@ try {
     ctx.drawImage(world.canvas,188*dpr,179*dpr,990*dpr,265*dpr,0,0,1980,530);
     return canvas.toDataURL();
   });
-  await writeFile(file('line.png'),Buffer.from(png.split(',')[1],'base64'));
+  await writeFile(output('line.png'),Buffer.from(png.split(',')[1],'base64'));
   assert.deepEqual(errors,[]);
 } finally { await browser.close() }
