@@ -53,6 +53,10 @@ export const C2S = {
   allocateStats: "allocateStats",
   /** (ลูกทีม ข เพิ่ม 14 ธ.ค. ระบบเติบโต) ยืนยันแต้มสกิลที่จัดไว้ · คำตอบ S2C.learnSkillsResult · ดู LearnSkillsMessage · ใช้ได้ทั้งทุ่งและเมือง */
   learnSkills: "learnSkills",
+  /** (will เพิ่ม 14 ธ.ค. คลัง N10) ฝากของจากกระเป๋าเข้าคลัง · คำตอบ S2C.storageResult · ดู StorageDepositMessage · เมืองเท่านั้น */
+  storageDeposit: "storageDeposit",
+  /** (will เพิ่ม 14 ธ.ค. คลัง N10) ถอนของจากคลังเข้ากระเป๋า · คำตอบ S2C.storageResult · ดู StorageWithdrawMessage · เมืองเท่านั้น */
+  storageWithdraw: "storageWithdraw",
 } as const;
 
 /** ทิศที่ผู้เล่นกดเดิน ค่า -1 ถึง 1 เซิร์ฟเวอร์คุมความเร็วเอง ส่งเมื่อทิศเปลี่ยน */
@@ -239,6 +243,36 @@ export interface UnequipMessage {
   slot: EquipSlot;
 }
 
+// ---------- (will เพิ่ม 14 ธ.ค.) คลัง N10: ฝากและถอนของ ----------
+// คลังเป็นของตัวละคร (ไม่ผูกเลเวล อาชีพ แมพ) · ไม่มีค่าฝาก · จำนวนช่อง STORAGE_SLOTS (data/storage.ts) เป็นค่าทดลอง รอเจ้าของ
+// ต้องยืนในระยะ TALK_RANGE ของเจ้าหน้าที่คลัง (storage-clerk) · คุยกับเจ้าหน้าที่ได้ InteractionEvent.storage (ของในคลังตอนนั้น)
+// ย้ายของในรายการเดียว: ไม่มีจังหวะที่ของอยู่ทั้งสองที่หรือหายจากทั้งคู่ · ไม่สำเร็จไม่มีอะไรเปลี่ยน
+// กันซ้ำ: requestId ที่สำเร็จแล้วตอบผลเดิม ไม่ย้ายซ้ำ แม้หลังปิดเปิดเซิร์ฟเวอร์ (ฝากและถอนใช้ชุด requestId เดียวกัน)
+// ปฏิเสธก่อนตัดสิน (S2C.rejected): bad-request · transferring · storage-unavailable · save-error · ในทุ่ง = not-here
+
+/**
+ * ฝากของจากกอง stackId ในกระเป๋าของตัวเอง qty ชิ้น · ของที่ซ้อนได้ (maxStack > 1) รวมเข้ากองชนิดเดียวกันในคลังก่อน
+ * เกินกองละแล้วเปิดช่องใหม่ · ของที่ซ้อนไม่ได้ใช้ช่องละชิ้น · ช่องไม่พอ = storage-full ไม่มีอะไรเปลี่ยน
+ * ของที่สวมอยู่ เงิน (กระเป๋าเงิน) และกองที่ล็อกฝากไม่ได้
+ */
+export interface StorageDepositMessage {
+  requestId: string;
+  npcId: string;
+  stackId: string;
+  /** จำนวนเต็ม 1 ถึงจำนวนในกอง */
+  qty: number;
+}
+
+/** ถอนของจากช่องคลัง slot qty ชิ้นเข้ากระเป๋า (รวมกองเดิมตามกติกาเก็บของ) · กระเป๋าไม่มีที่ = bag-full ไม่มีอะไรเปลี่ยน */
+export interface StorageWithdrawMessage {
+  requestId: string;
+  npcId: string;
+  /** เลขช่องคลัง (StoredStack.slot) */
+  slot: number;
+  /** จำนวนเต็ม 1 ถึงจำนวนในช่อง */
+  qty: number;
+}
+
 /** ใช้ของ 1 ชิ้นจากกระเป๋า (ชนิดที่อยู่ใน CONSUMABLES) · เซิร์ฟเวอร์เลือกกองเอง */
 export interface UseItemMessage {
   requestId: string;
@@ -285,6 +319,8 @@ export const S2C = {
   allocateStatsResult: "allocateStatsResult",
   /** (ลูกทีม ข เพิ่ม 14 ธ.ค.) คำตอบของ C2S.learnSkills · ดู LearnSkillsResult */
   learnSkillsResult: "learnSkillsResult",
+  /** (will เพิ่ม 14 ธ.ค. คลัง N10) คำตอบของ C2S.storageDeposit และ C2S.storageWithdraw · ดู StorageResult */
+  storageResult: "storageResult",
 } as const;
 
 /** พื้นที่ของท่า ใช้วาดวงเตือนและตรวจการโดนฝั่งเซิร์ฟเวอร์ angle เป็นเรเดียน */
@@ -411,6 +447,24 @@ export interface InteractionEvent {
     /** (ลูกทีม ข เพิ่ม รอบ 10) รายการที่ซื้อคืนได้ตอนนี้ ใหม่สุดก่อน · เซิร์ฟเวอร์ส่งเสมอ */
     buyback?: BuybackEntry[];
   };
+  /**
+   * (will เพิ่ม 14 ธ.ค. คลัง N10) คุยกับเจ้าหน้าที่คลัง: ของในคลังของเราตอนนี้ (kind ยังเป็น "talk") · ส่งถึงคนที่คุยคนเดียว
+   * มีช่องนี้ = เปิดหน้าต่างคลัง · อ่านคลังไม่ได้ = ไม่มีช่องนี้ (คุยได้ตามปกติ)
+   */
+  storage?: StorageSnapshot;
+}
+
+/** (will เพิ่ม 14 ธ.ค. คลัง N10) ของ 1 ช่องในคลัง · slot = เลขช่อง 0 ถึง maxSlots - 1 */
+export interface StoredStack {
+  slot: number;
+  itemTypeId: string;
+  qty: number;
+}
+
+/** (will เพิ่ม 14 ธ.ค. คลัง N10) คลังทั้งใบ · stacks เรียงตามเลขช่อง (เฉพาะช่องที่มีของ) · maxSlots = จำนวนช่องทั้งหมด (ค่าทดลอง) */
+export interface StorageSnapshot {
+  maxSlots: number;
+  stacks: StoredStack[];
 }
 
 /**
@@ -642,6 +696,31 @@ export interface EquipResult {
   reason?: EquipFailReason;
   slot?: EquipSlot;
   inventory: InventorySnapshot;
+}
+
+/**
+ * (will เพิ่ม 14 ธ.ค. คลัง N10) เหตุที่ฝาก/ถอนไม่สำเร็จ (ไม่มีอะไรเปลี่ยน)
+ * too-far: ไกลเจ้าหน้าที่คลังเกิน TALK_RANGE · not-storage: ไม่ใช่เจ้าหน้าที่คลัง/ไม่มี NPC นี้
+ * not-found: ไม่มีกองนี้ในกระเป๋า (รวมรหัสผิดรูป ของที่สวม เงิน ของคนอื่น) หรือช่องคลังนี้ว่าง (รวมเลขช่องผิดรูป) · locked: กองนี้ล็อกอยู่ (ปลดล็อกก่อนฝาก)
+ * bad-qty: จำนวนไม่ใช่จำนวนเต็มตั้งแต่ 1 · not-enough: จำนวนเกินที่มีในกอง/ช่อง
+ * storage-full: คลังไม่มีช่องพอ · bag-full: กระเป๋าไม่มีที่ให้ของที่ถอน
+ */
+export type StorageFailReason = "too-far" | "not-storage" | "not-found" | "locked" | "bad-qty" | "not-enough" | "storage-full" | "bag-full";
+
+/**
+ * (will เพิ่ม 14 ธ.ค. คลัง N10) ผลการฝาก/ถอน · kind = ชนิดของคำขอเดิม (requestId ซ้ำข้ามชนิด = ผลของคำขอแรก)
+ * itemTypeId / qty = ของที่ย้ายจริง (ไม่สำเร็จ: qty 0 · itemTypeId ว่างถ้าไม่รู้) · inventory และ storage = ทั้งสองที่ตอนตอบ ให้แทนที่ของเดิมทั้งใบ
+ * สำเร็จแล้วส่ง S2C.inventory ตามหลังคำตอบด้วย
+ */
+export interface StorageResult {
+  requestId: string;
+  ok: boolean;
+  reason?: StorageFailReason;
+  kind: "deposit" | "withdraw";
+  itemTypeId: string;
+  qty: number;
+  inventory: InventorySnapshot;
+  storage: StorageSnapshot;
 }
 
 // ---------- (ลูกทีม ข เพิ่ม 14 ธ.ค.) ระบบเติบโต: มานา Job สเตตัส แต้มสกิล · สัญญาเต็มอยู่ coord/growth-contract.md ----------

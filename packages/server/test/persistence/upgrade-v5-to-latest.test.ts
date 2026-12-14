@@ -14,7 +14,7 @@ import { tempSaves } from "./temp-save.ts";
 const BAG = { maxBagStacks: 200, maxStackQty: 9999, stackable: true };
 
 test("ไฟล์รุ่น 5 ที่มีข้อมูลระบบเติบโต อัปเดตถึงรุ่นล่าสุด: ข้อมูลเดิมครบ ยา ตะกร้า สวมใส่ ใช้ได้ ปิดเปิดแล้วอยู่ครบ ส่งซ้ำไม่ทำซ้ำ", async (t) => {
-  assert.equal(SCHEMA_VERSION, 8, "รุ่นใหม่ต้องต่อท้าย: ถ้าเพิ่มรุ่น 9 แก้เลขนี้ได้ แต่ห้ามแทรกก่อนรุ่น 5");
+  assert.equal(SCHEMA_VERSION, 9, "รุ่นใหม่ต้องต่อท้าย: ถ้าเพิ่มรุ่น 10 แก้เลขนี้ได้ แต่ห้ามแทรกก่อนรุ่น 5");
   const saves = tempSaves(t);
   mkdirSync(dirname(saves.file), { recursive: true });
 
