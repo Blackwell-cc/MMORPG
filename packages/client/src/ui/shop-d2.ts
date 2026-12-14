@@ -533,7 +533,10 @@ export class D2Shop {
     mv.title = TH.d2.move;
     const pill = el("div", "d2-pill d2-abs", head);
     skin(pill, "quantity-field");
-    place(pill, 778, 26, 97, 40);
+    place(pill, 778, 26, undefined, 40);
+    // ขอบขวาตรึงที่ x=875 (หัว 975 − 100) แล้วโตไปทางซ้ายตามความยาวตัวเลข
+    pill.style.left = "auto";
+    pill.style.right = "100px";
     coin(pill, 26);
     const walletPill = el("span", "", pill);
     const close = this.closeButton(head, () => this.close());
@@ -1425,8 +1428,8 @@ export function ensureStyle(): void {
 .d2-tip{display:flex;align-items:center;gap:8px;font:${T.regular} 14px/24px ${font};color:${C.sub};white-space:nowrap}
 .d2-tip.warn{color:#9b2c1c}
 .d2-info{flex:none;width:18px;height:18px;border-radius:50%;background:${C.ink};color:${C.paper};font:${T.emphasis} 12px/18px ${font};text-align:center}
-.d2-pill{display:flex;align-items:center;gap:8px;padding:0 14px 0 10px;font:${T.emphasis} ${T.primary + 3}px ${font};color:${C.ink}}
-.d2-pill span{margin-left:auto}
+.d2-pill{width:max-content;min-width:97px;max-width:380px;white-space:nowrap;display:flex;align-items:center;gap:8px;padding:0 14px 0 10px;font:${T.emphasis} ${T.primary + 3}px ${font};color:${C.ink}}
+.d2-pill span{margin-left:auto;text-align:right;overflow:hidden;text-overflow:ellipsis}
 .d2-section{display:flex;align-items:center;gap:10px;font:${T.emphasis} ${T.section}px ${font};color:${C.ink};white-space:nowrap}
 .d2-section-right{display:flex;align-items:center;justify-content:flex-end;font:${T.emphasis} ${T.item}px ${font};color:${C.sub};white-space:nowrap;pointer-events:none}
 .d2-cat{cursor:pointer;border:0;background:none;padding:0;display:flex;align-items:center;justify-content:center;gap:6px;font:${T.emphasis} ${T.tab - 1}px ${font};color:${C.ink};white-space:nowrap}
