@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "key": "leaf-slime",
   "name": "สไลม์ใบไม้",
   "english": "Leaf Slime",
@@ -16,7 +16,10 @@
     "drops": "runtime-trial",
     "lore": "proposed",
     "concept": "pending-review",
-    "scale": "confirmed"
+    "scale": "confirmed",
+    "breakMechanic": "confirmed",
+    "breakTuning": "trial",
+    "stunArt": "pending-review"
   },
   "runtimeSnapshot": {
     "commit": "27c8f170e6bb57835851a37db61484afcbc10137",
@@ -143,7 +146,23 @@
       "speed": "ช้า",
       "respawnMs": 8000,
       "action": "เบียดชน",
-      "avoid": "ถอยพ้นระยะก่อนสัมผัส"
+      "avoid": "ถอยพ้นระยะก่อนสัมผัส",
+      "stats": {
+        "str": 8,
+        "agi": 5,
+        "vit": 9,
+        "int": 2,
+        "dex": 5,
+        "luk": 3
+      },
+      "chaseSpeed": 72,
+      "windupMs": 330,
+      "attackPeriodMs": 1600,
+      "shield": {
+        "max": 42,
+        "stunMs": 1150,
+        "bonusPct": 35
+      }
     },
     "animations": {
       "idle": "ยอดใบสั่นขณะอาบแดด",
@@ -152,7 +171,8 @@
       "attack": "เบียดชน",
       "recover": "เด้งกลับเข้าทรง",
       "hurt": "ผิวเยลลี่เป็นระลอก",
-      "death": "แตกเป็นหยดใส"
+      "death": "แตกเป็นหยดใส",
+      "stun": "เจลทรุด ใบอ่อนส่ายช้าหลังแรงกระแทก"
     },
     "drops": [
       {
@@ -204,6 +224,32 @@
       "reference": "../previews/monster-scale-v2/line.png",
       "commit": "13debaa",
       "note": "คงภาพจริงเดิม ปรับตัวเลขประมาณให้ตรงภาพ"
+    },
+    {
+      "date": "2026-12-15",
+      "event": "เจ้าของกำหนดระบบโล่แตก สตัน และเพิ่มความเสียหายระหว่างสตัน เพิ่มชุดสเตตัสกับค่าโล่ทดลองรอบแรก",
+      "field": "design.combat.shield",
+      "before": null,
+      "after": {
+        "max": 42,
+        "stunMs": 1150,
+        "bonusPct": 35
+      },
+      "reference": "../previews/youngleaf-break/README.md",
+      "approvedBy": "แชมป์ (เฉพาะกลไก)",
+      "trialBy": "Codex",
+      "basicNoCrit": {
+        "starter": {
+          "level": 1,
+          "breakHit": 2,
+          "killHit": 6
+        },
+        "matched": {
+          "level": 1,
+          "breakHit": 2,
+          "killHit": 6
+        }
+      }
     }
   ]
 }

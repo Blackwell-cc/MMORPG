@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "key": "pebble-crab",
   "name": "ปูหินลำธาร",
   "english": "Pebble Crab",
@@ -16,7 +16,10 @@
     "drops": "proposed",
     "lore": "proposed",
     "concept": "pending-review",
-    "scale": "confirmed"
+    "scale": "confirmed",
+    "breakMechanic": "confirmed",
+    "breakTuning": "trial",
+    "stunArt": "pending-review"
   },
   "runtimeSnapshot": null,
   "design": {
@@ -43,7 +46,23 @@
       "speed": "ช้า",
       "respawnMs": null,
       "action": "หนีบใกล้ตัว",
-      "avoid": "เว้นระยะขณะง้าง"
+      "avoid": "เว้นระยะขณะง้าง",
+      "stats": {
+        "str": 13,
+        "agi": 6,
+        "vit": 21,
+        "int": 3,
+        "dex": 8,
+        "luk": 4
+      },
+      "chaseSpeed": 62,
+      "windupMs": 620,
+      "attackPeriodMs": 1840,
+      "shield": {
+        "max": 110,
+        "stunMs": 1400,
+        "bonusPct": 50
+      }
     },
     "animations": {
       "idle": "ปัดทราย เป่าฟองน้ำ",
@@ -52,7 +71,8 @@
       "attack": "หนีบใกล้ตัว",
       "recover": "ลดก้ามลงช้า ๆ",
       "hurt": "กระดองสั่น",
-      "death": "เศษกรวดกับฟองน้ำกระจาย"
+      "death": "เศษกรวดกับฟองน้ำกระจาย",
+      "stun": "ลำตัวทรุด ก้ามสั่นไม่พร้อมกัน ตาเอียง"
     },
     "drops": [
       {
@@ -87,6 +107,32 @@
       "reference": "../previews/monster-scale-v2/line.png",
       "commit": "13debaa",
       "note": "ขยายทั้งตัว 15%"
+    },
+    {
+      "date": "2026-12-15",
+      "event": "เจ้าของกำหนดระบบโล่แตก สตัน และเพิ่มความเสียหายระหว่างสตัน เพิ่มชุดสเตตัสกับค่าโล่ทดลองรอบแรก",
+      "field": "design.combat.shield",
+      "before": null,
+      "after": {
+        "max": 110,
+        "stunMs": 1400,
+        "bonusPct": 50
+      },
+      "reference": "../previews/youngleaf-break/README.md",
+      "approvedBy": "แชมป์ (เฉพาะกลไก)",
+      "trialBy": "Codex",
+      "basicNoCrit": {
+        "starter": {
+          "level": 1,
+          "breakHit": 5,
+          "killHit": 11
+        },
+        "matched": {
+          "level": 4,
+          "breakHit": 4,
+          "killHit": 9
+        }
+      }
     }
   ]
 }

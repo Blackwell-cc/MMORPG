@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "key": "puffcap",
   "name": "เห็ดปุ๊กปิ๊ก",
   "english": "Puffcap",
@@ -16,7 +16,10 @@
     "drops": "proposed",
     "lore": "proposed",
     "concept": "pending-review",
-    "scale": "confirmed"
+    "scale": "confirmed",
+    "breakMechanic": "confirmed",
+    "breakTuning": "trial",
+    "stunArt": "pending-review"
   },
   "runtimeSnapshot": null,
   "design": {
@@ -43,7 +46,23 @@
       "speed": "ช้ามาก",
       "respawnMs": null,
       "action": "โขกหมวกไปด้านหน้า",
-      "avoid": "ถอยหนึ่งช่วงตัว"
+      "avoid": "ถอยหนึ่งช่วงตัว",
+      "stats": {
+        "str": 9,
+        "agi": 4,
+        "vit": 13,
+        "int": 6,
+        "dex": 6,
+        "luk": 3
+      },
+      "chaseSpeed": 57,
+      "windupMs": 530,
+      "attackPeriodMs": 1850,
+      "shield": {
+        "max": 60,
+        "stunMs": 1250,
+        "bonusPct": 35
+      }
     },
     "animations": {
       "idle": "หลับจนหมวกค่อย ๆ เอียง",
@@ -52,7 +71,8 @@
       "attack": "โขกหมวกไปด้านหน้า",
       "recover": "เซไปด้านหน้าแล้วดันหมวกขึ้น",
       "hurt": "หมวกยุบ ตาโต",
-      "death": "สปอร์ม่วงจาง ไม่ทำให้ติดสถานะ"
+      "death": "สปอร์ม่วงจาง ไม่ทำให้ติดสถานะ",
+      "stun": "หมวกเห็ดเอียงตก โยกช้าเหนือดวงตา"
     },
     "drops": [
       {
@@ -87,6 +107,32 @@
       "reference": "../previews/monster-scale-v2/line.png",
       "commit": "13debaa",
       "note": "ขนาดเดิม"
+    },
+    {
+      "date": "2026-12-15",
+      "event": "เจ้าของกำหนดระบบโล่แตก สตัน และเพิ่มความเสียหายระหว่างสตัน เพิ่มชุดสเตตัสกับค่าโล่ทดลองรอบแรก",
+      "field": "design.combat.shield",
+      "before": null,
+      "after": {
+        "max": 60,
+        "stunMs": 1250,
+        "bonusPct": 35
+      },
+      "reference": "../previews/youngleaf-break/README.md",
+      "approvedBy": "แชมป์ (เฉพาะกลไก)",
+      "trialBy": "Codex",
+      "basicNoCrit": {
+        "starter": {
+          "level": 1,
+          "breakHit": 3,
+          "killHit": 8
+        },
+        "matched": {
+          "level": 2,
+          "breakHit": 3,
+          "killHit": 7
+        }
+      }
     }
   ]
 }

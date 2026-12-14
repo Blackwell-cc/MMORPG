@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "key": "sprout-bun",
   "name": "กระต่ายใบอ่อน",
   "english": "Sprout Bun",
@@ -16,7 +16,10 @@
     "drops": "proposed",
     "lore": "proposed",
     "concept": "pending-review",
-    "scale": "confirmed"
+    "scale": "confirmed",
+    "breakMechanic": "confirmed",
+    "breakTuning": "trial",
+    "stunArt": "pending-review"
   },
   "runtimeSnapshot": null,
   "design": {
@@ -44,7 +47,23 @@
       "speed": "ค่อนข้างเร็ว",
       "respawnMs": null,
       "action": "กระโดดกลับมาเตะ",
-      "avoid": "ก้าวเฉียงออกจากแนวเดิม"
+      "avoid": "ก้าวเฉียงออกจากแนวเดิม",
+      "stats": {
+        "str": 10,
+        "agi": 18,
+        "vit": 8,
+        "int": 4,
+        "dex": 14,
+        "luk": 8
+      },
+      "chaseSpeed": 118,
+      "windupMs": 360,
+      "attackPeriodMs": 1300,
+      "shield": {
+        "max": 50,
+        "stunMs": 950,
+        "bonusPct": 30
+      }
     },
     "animations": {
       "idle": "ดมดอกไม้ กระดิกหู",
@@ -53,7 +72,8 @@
       "attack": "กระโดดกลับมาเตะ",
       "recover": "ลงพื้นแล้วหยุด ไม่หนีต่อเนื่อง",
       "hurt": "ขนพอง หูลู่",
-      "death": "ทิ้งปุยดอกไม้ลอยตามลม"
+      "death": "ทิ้งปุยดอกไม้ลอยตามลม",
+      "stun": "ตัวหมอบ หูทั้งสองลู่ลงคนละจังหวะ"
     },
     "drops": [
       {
@@ -88,6 +108,32 @@
       "reference": "../previews/monster-scale-v2/line.png",
       "commit": "13debaa",
       "note": "ย่อทั้งตัว 15% วัดถึงกระหม่อม ไม่รวมหู"
+    },
+    {
+      "date": "2026-12-15",
+      "event": "เจ้าของกำหนดระบบโล่แตก สตัน และเพิ่มความเสียหายระหว่างสตัน เพิ่มชุดสเตตัสกับค่าโล่ทดลองรอบแรก",
+      "field": "design.combat.shield",
+      "before": null,
+      "after": {
+        "max": 50,
+        "stunMs": 950,
+        "bonusPct": 30
+      },
+      "reference": "../previews/youngleaf-break/README.md",
+      "approvedBy": "แชมป์ (เฉพาะกลไก)",
+      "trialBy": "Codex",
+      "basicNoCrit": {
+        "starter": {
+          "level": 1,
+          "breakHit": 3,
+          "killHit": 7
+        },
+        "matched": {
+          "level": 3,
+          "breakHit": 3,
+          "killHit": 6
+        }
+      }
     }
   ]
 }
