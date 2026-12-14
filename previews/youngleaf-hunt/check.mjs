@@ -14,7 +14,7 @@ try{
     ws.on('close',()=>console.log('WS closed'));
   });
   const snap=async name=>p.screenshot({path:fileURLToPath(new URL('dist/'+name+'.jpg',import.meta.url)),quality:92});
-  await p.goto('http://127.0.0.1:'+(process.env.HUNT_PORT||5242)+'/');
+  await p.goto('http://127.0.0.1:'+(process.env.HUNT_PORT||5244)+'/');
   await p.waitForFunction(()=>window.__walkReview?.ready,null,{timeout:10000}).catch(()=>{});
   await p.waitForTimeout(850);
   await snap('field');
@@ -46,9 +46,24 @@ try{
   await ledger.waitFor({state:'visible'});
   assert.match(await ledger.innerText(),/0.05%/);
   await snap('rates');
+  for(let n=0;n<6;n++){
+    await ledger.locator('nav button').nth(n).click();
+    assert.equal(await ledger.locator('tbody tr').count(),7);
+    assert.equal(await ledger.locator('tbody img').evaluateAll(async list=>{
+      await Promise.all(list.map(img=>img.decode()));return list.every(img=>img.naturalWidth>0);
+    }),true);
+    assert.doesNotMatch(await ledger.locator('tbody').innerText(),/ยาฟื้น/);
+  }
+  await ledger.getByRole('button',{name:'ปรุงยา',exact:true}).click();
+  assert.equal(await ledger.locator('.mix tbody tr').count(),3);
+  await snap('recipes');
   await p.keyboard.press('l');
   if(frame.drops.length){
-    await p.keyboard.down('d');await p.waitForTimeout(220);await p.keyboard.up('d');
+    const drop=frame.drops[0][1];
+    const key=drop.x>=me().x?'d':'a';
+    if(Math.abs(drop.x-me().x)>50){
+      await p.keyboard.down(key);await until(()=>Math.abs(drop.x-me().x)<46);await p.keyboard.up(key);
+    }
     await p.keyboard.down('f');await p.waitForTimeout(90);await p.keyboard.up('f');
     await until(()=>events.some(([k,e])=>k==='pickupResult'&&e.ok));
     await p.keyboard.press('l');

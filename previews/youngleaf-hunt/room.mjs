@@ -4,7 +4,7 @@ import {build} from 'esbuild';
 import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {Guard,records} from '../youngleaf-break/rules.mjs';
-import {catalog,rollLoot,tables,summary} from './loot.mjs';
+import {catalog,rollLoot,tables,summary,recipes} from './loot.mjs';
 import {ITEM} from '@upclass/shared/data/items.ts';
 import {LOOT_PRIORITY_MS,DROP_LIFETIME_MS} from '@upclass/shared/constants.ts';
 import {playerMaxHp,expToNextLevel} from '@upclass/shared/data/progression.ts';
@@ -60,7 +60,7 @@ export class Meadow extends FakeServer{
   constructor(emit){
     super('Aster',fn=>fn(),{emit});
     this.lastHit=0;this.regen=0;
-    this.sales=new Set();this.kills=new Array(records.length).fill(0);
+    this.sales=new Set();this.brews=new Set();this.kills=new Array(records.length).fill(0);
     this.player.expToNext=expToNextLevel(1);
   }
   get player(){return this.players.get(SELF)}
@@ -68,8 +68,11 @@ export class Meadow extends FakeServer{
     const drops=rollLoot(m.i,rng);
     for(const [j,d] of drops.entries()){
       const id='loot-'+(++this.seq);
-      const dx=(j-(drops.length-1)/2)*51;
-      const at=nearestFree(WORLD,m.x+dx,m.y+16+(j%2)*30,5);
+      // Keep even seven simultaneous items near the kill, within a short pickup walk.
+      const columns=Math.min(3,drops.length),count=Math.min(columns,drops.length-Math.floor(j/columns)*columns);
+      const dx=(j%columns-(count-1)/2)*60;
+      const dy=14+(Math.floor(j/columns)-Math.floor((drops.length-1)/columns)/2)*52;
+      const at=nearestFree(WORLD,m.x+dx,m.y+dy,5);
       this.drops.set(id,{...d,id,...at,priorityOwnerId:SELF_ID,priorityUntil:now+LOOT_PRIORITY_MS});
       this.dropExpiry.set(id,now+DROP_LIFETIME_MS);
     }
@@ -80,11 +83,35 @@ export class Meadow extends FakeServer{
       x.itemTypeId===d.itemTypeId&&x.qty+d.qty<=limit);
     return existing??{stackId:'hunt-'+(++this.seq),itemTypeId:d.itemTypeId,qty:0};
   }
-  sendLedger(){
+  sendLedger(message=''){
     const goods=this.inventory().filter(x=>x.stackId.startsWith('hunt-')).map(s=>({...s,...catalog.get(s.itemTypeId)}));
-    this.emit.emit('ledger',{goods,kills:this.kills.slice(),coins:this.bag.get('earned')?.qty??0});
+    this.emit.emit('ledger',{goods,kills:this.kills.slice(),coins:this.bag.get('earned')?.qty??0,message});
   }
-  sendCatalog(){this.emit.emit('catalog',{tables,summary});this.sendLedger()}
+  sendCatalog(){this.emit.emit('catalog',{tables,summary,recipes});this.sendLedger()}
+  brew({requestId,output}){
+    if(typeof requestId!=='string'||!requestId||requestId.length>80||this.brews.has(requestId))return;
+    this.brews.add(requestId);
+    const recipe=recipes.find(r=>r.output===output);
+    if(!recipe||!this.player.hp)return this.sendLedger('ยังปรุงไม่ได้');
+    // Plan against server-owned quantities. No mutations until all inputs are present.
+    const take=[];
+    for(const {key,qty} of recipe.ingredients){
+      let need=qty;
+      for(const s of this.bag.values()){
+        if(s.itemTypeId!==key||!s.stackId.startsWith('hunt-'))continue;
+        const n=Math.min(s.qty,need);take.push([s,n]);need-=n;
+        if(!need)break;
+      }
+      if(need)return this.sendLedger('วัตถุดิบยังไม่ครบ');
+    }
+    const made=this.lootStack({itemTypeId:output,qty:recipe.quantity});
+    for(const [s,n] of take){
+      s.qty-=n;if(!s.qty)this.bag.delete(s.stackId);
+    }
+    made.qty+=recipe.quantity;this.bag.set(made.stackId,made);
+    this.emit.emit('inventory',{stacks:this.inventory()});
+    this.sendLedger('ปรุงสำเร็จ · '+recipe.name+' × 1');
+  }
   sell({requestId,stackId,qty}){
     if(typeof requestId!=='string'||!requestId||requestId.length>80||this.sales.has(requestId))return;
     this.sales.add(requestId);

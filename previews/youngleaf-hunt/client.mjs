@@ -17,7 +17,7 @@ export class FieldLink{
     if(ui)ui.remove();
     document.title='UPCLASS Online · ล่ามอนทุ่งใบอ่อน';
     await loadArt();
-    const display=openLedger(msg=>this.send('sell',msg));
+    const display=openLedger(msg=>this.send('sell',msg),msg=>this.send('brew',msg));
     const ws=this.socket=new WebSocket('ws://'+location.host+'/field');
     ws.onmessage=({data})=>{
       const {at,players,monsters,drops,events}=JSON.parse(data);
