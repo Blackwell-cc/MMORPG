@@ -21,6 +21,12 @@ const strikes=[{
   audio:bashSound,shake:4.2,lift:40
 }];
 export function registerStrike(skill){strikes.push(skill)}
+// Later preview entry points can opt into new visuals and FakeLink-only effects.
+export function tuneStrike(id,patch){
+  const skill=strikes.find(s=>s.id===id);
+  if(!skill)throw Error('Unknown preview strike: '+id);
+  Object.assign(skill,patch);
+}
 const buttons=new Map(),residual=[];
 let local,trace,combo,cast,world,queuedQ,queuedBasic,choice;
 let request=-Infinity,active=false,settled=-Infinity;
@@ -63,7 +69,11 @@ function attach(ui,telemetry,chain,images){
     ui.querySelector('[data-arena]').before(button);
     function press(){
       if(!trace.ready||active&&cast.skill===skill)return;
-      choice=skill;request=performance.now();combo.reset();hint.hidden=true;
+      choice=skill;
+      request=performance.now();
+      // A queued input must survive the longer airborne move in V102b.
+      if(active)request=Math.max(request,(cast.start+cast.skill.durationS)*1000-900);
+      combo.reset();hint.hidden=true;
     }
     button.addEventListener('pointerdown',()=>world?.unlockAudio());
     button.addEventListener('click',press);
@@ -107,7 +117,7 @@ function start(scene,me,now,dir){
   cast={skill,id,start:now/1000,x,y,dx,dy,angle,face,sinks:[],driven:false,contact:null};
   trace[skill.id]={id,x,y,dx,dy,face,hits:[],sounds:[],age:0};
   // Keep the temporary target marker on the selected side, even with the cursor on the test HUD.
-  const near=targetsAt(cast,server.monsters.values(),training.reach).filter(visible)
+  const near=(skill.area??targetsAt)(cast,server.monsters.values(),training.reach).filter(visible)
     .sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];
   scene.monsters.get(scene.targetedId)?.sprite.setTargeted(false);
   scene.targetedId=near?.id;scene.monsters.get(near?.id)?.sprite.setTargeted(true);
@@ -128,15 +138,16 @@ function visible(m){
   }
   return true;
 }
-function resolve(now){
+function resolve(scene,now){
   const {server,owner}=local;
-  const inReach=targetsAt(cast,server.monsters.values(),training.reach).filter(visible);
+  const inReach=(cast.skill.area??targetsAt)(cast,server.monsters.values(),training.reach).filter(visible);
   const mobs=cast.skill.select?.(cast,inReach)??inReach;
   const hits=mobs.map(m=>m.id);
   cast.contact={time:now/1000,hits,points:mobs.map(m=>({x:m.x,y:m.y-29*UNIT}))};
   const log=trace[cast.skill.id];log.hits=hits;log.contact=now/1000-cast.start;
   // Only the fake room touches mock HP. The renderers never test for damage.
   for(const m of mobs)server.damageMonster(m,training.damage,false,owner,cast.id,0);
+  cast.skill.afterHit?.(scene,cast,mobs,log);
   if(hits.length||cast.skill.groundStrike){
     world.shakeAt=now/1000;world.shakeStrength=cast.skill.shake*(hits.length?1:.55);
   }
@@ -160,7 +171,7 @@ function step(scene,now,dir,alive){
   const t=now/1000-cast.start;
   if(world.muted)for(const s of cast.sinks)s.disconnect();
   if(t>=cast.skill.wind&&!cast.driven){cast.driven=true;play('drive')}
-  if(t>=cast.skill.impact&&!cast.contact)resolve(now);
+  if(t>=cast.skill.impact&&!cast.contact)resolve(scene,now);
   trace[cast.skill.id].age=t;
   scene.predictor.reset(me.x,me.y,now);
   if(t>=cast.skill.durationS)clear(now);
@@ -192,17 +203,17 @@ function hero(w,c,now,x,y,images,bits,scale,calm){
   c.save();c.translate(x,y);c.scale(cast.face*scale,scale);
   paintActor(c,cast.skill,t,rig,images,bits,calm,cast.dy);c.restore();
   Object.assign(trace,{action:cast.skill.id,now,x:w.wx,y:w.wy,bits,face:cast.face,combo:null,
-    rotation:0,lift:0,hand:rig.right.hand,shield:rig.left.hand,feet:[rig.near.ankle.x,rig.far.ankle.x]});
+    rotation:0,lift:rig.lift??0,hand:rig.right.hand,shield:rig.left.hand,feet:[rig.near.ankle.x,rig.far.ankle.x]});
   return true;
 }
 function front(c,now,calm,unit){
   thrust.front(c,now,calm,unit);
   const contact=cast?.contact;
-  if(!contact?.point||(!cast.skill.groundStrike&&!contact.hits.length))return;
+  if(!contact?.point||(!cast.skill.groundStrike&&!cast.skill.showOnMiss&&!contact.hits.length))return;
   const age=now-contact.time;
   if(age<0||age>=cast.skill.burstS)return;
   c.save();c.scale(1/unit,1/unit);
-  cast.skill.burst(c,age,{point:contact.point,dx:cast.dx,dy:cast.dy,points:contact.points},calm);c.restore();
+  cast.skill.burst(c,age,{point:contact.point,dx:cast.dx,dy:cast.dy,points:contact.points,cast},calm);c.restore();
 }
 function recoil(c,m,now){
   const h=cast?.contact;
@@ -223,8 +234,11 @@ function coversName(m,now){
 }
 function labelLift(now,calm){
   const base=thrust.labelLift(now,calm);
-  if(!cast||calm)return base;
+  if(!cast)return base;
   const t=now-cast.start;
+  // Keep the name clear of an airborne rig even with optional shake disabled.
+  if(cast.skill.label)return Math.max(base,cast.skill.label(t));
+  if(calm)return base;
   return Math.max(base,cast.skill.lift*ease((t-.1)/.17)*(1-ease((t-cast.skill.durationS+.114)/.24)));
 }
 export const rush={get active(){return active||thrust.active},targets,bind,attach,inputs,

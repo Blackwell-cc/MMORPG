@@ -12,14 +12,14 @@ function arc(c,r,a,b,w,color){
 }
 // Every strip samples the actual equipped tip, including in the previous positions.
 // Draw behind the rig, then paint the live edge over the hand attachment.
-export function paintTrail(c,t,{bits,dy=0},calm=false){
+export function paintTrail(c,t,{bits,dy=0,sample=cleavePose},calm=false){
   if(t<=wind||t>=impact+.254)return;
   const end=Math.min(t,impact),start=wind+(impact-wind)*ease((t-impact-.02)/.24);
   if(end<=start)return;
   const line=[],inside=[],lip=[],flare=[];
   for(let i=0;i<=20;i++){
     const k=i/20,age=start+(end-start)*k;
-    const {tip,root}=socket(cleavePose(age,dy),bits);
+    const {tip,root}=socket(sample(age,dy),bits);
     const spot=(s)=>[root[0]+(tip[0]-root[0])*s,root[1]+(tip[1]-root[1])*s];
     const width=Math.sin(k*Math.PI*.82)*ease((t-wind)/.092);
     line.push(tip);lip.push(spot(1+.24*width));inside.push(spot(1-.78*width));
@@ -93,7 +93,7 @@ lower(4,[[59,73],[62,86],[72,89]],3);
 vein([[0,0],[-17,21],[-36,18],[-45,38],[-69,40],[-85,61]],7);
 vein([[0,0],[-25,-10],[-33,-33],[-51,-37],[-58,-55],[-76,-59]],8);
 vein([[0,0],[-30,3],[-53,-3],[-65,7]],5);
-function fractures(c,age,calm){
+export function fractures(c,age,calm){
   const front=232*(1-(1-Math.min(1,age/.25))**2);
   const heat=1-ease((age-.28)/.95);
   const chunks=[];
@@ -131,7 +131,7 @@ function fractures(c,age,calm){
   }
   c.restore();
 }
-function stone(c,x,y,r,angle){
+export function stone(c,x,y,r,angle){
   c.save();c.translate(x,y);c.rotate(angle);c.scale(r,r);
   fill(c,[[-1,0],[-.45,-.86],[.6,-.65],[1,.21],[.1,.88],[-.85,.52]],'#462023');
   fill(c,[[-1,0],[-.45,-.86],[.6,-.65],[.3,.03],[-.2,.24]],'#b96332');
