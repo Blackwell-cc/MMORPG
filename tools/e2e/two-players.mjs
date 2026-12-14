@@ -36,6 +36,8 @@
 //  17. (ลูกทีม ง 14 ธ.ค.) แสงจุดคลิกเดิน V96.4 ของ Codex: พื้น = direct ที่ปลายทางจริง จางหมดใน 0.42 วินาที · คลิกน้ำ = adjusted ที่ฝั่ง
 //      · ติดจริง = กากบาทที่จุดหมาย · หาทางไม่ได้ = กากบาทที่จุดคลิก · คลิกถี่แสงไม่เกิน 3 · ลดเอฟเฟกต์ · หน้าเว็บค้างไม่มีกากบาท · หน้าต่าง ข ไม่วาดอะไร
 //      (รันเต็มรอบ: ต่อจากข้อ 15 · --only marker ตรวจข้อนี้ข้อเดียว)
+//  18. (ลูกทีม ง 14 ธ.ค. เฟส 2) แถบลัด 1–8 แบบ V48: กด 1 = ดาบกวาด · ลากด้วยเมาส์จริงไปช่อง 8 แล้วกด 8 · Q = สกิลช่อง 1
+//      ยาเฉพาะ 3–7 · สลับ/ย้าย/ลากออก · ระหว่างลากไม่ตี · รีโหลดแล้วช่องเดิม (รันเต็มรอบ: ต่อจากข้อ 16 · --only hotbar ตรวจข้อนี้ข้อเดียว)
 // พร้อมวัด FPS เฉลี่ยและเวลาเฟรมช้าสุด 5% (p95) ของทั้งสองหน้าต่าง
 // ผลเป็นตาราง ผ่าน/ไม่ผ่าน บนจอ + results.md/results.json และภาพหน้าจอ ในโฟลเดอร์ชั่วคราว (ไม่ commit)
 //
@@ -60,6 +62,7 @@
 //   --only dash                      ตรวจเฉพาะข้อ 1 และ 15 (ภาพท่าพุ่ง V82) · เซิร์ฟเวอร์เริ่มในเมือง = ตรวจหน้ากิลด์ (15e) และ 15f
 //   --only skill                     ตรวจเฉพาะข้อ 1 และ 16 (สกิล Q ล็อกมอนที่ใกล้ตัวที่สุด)
 //   --only marker                    ตรวจเฉพาะข้อ 1 และ 17 (แสงจุดคลิกเดิน V96.4)
+//   --only hotbar                    ตรวจเฉพาะข้อ 1 และ 18 (แถบลัด 1–8 เฟส 2)
 // หมายเหตุ FPS: headless ไม่ล็อกตามจอ (vsync) ค่าที่ได้จึงสูงกว่าจอจริงได้ ใช้ดูว่ามีเฟรมสะดุดหรือไม่ ไม่ใช่ค่าบนเครื่องเจ้าของ
 // ผลออก: exit 0 = ผ่านทุกข้อ, 1 = มีข้อไม่ผ่าน, 2 = เตรียมไม่ได้ (ไม่มีเซิร์ฟเวอร์ ไม่มี Chrome)
 import { spawn } from "node:child_process";
@@ -74,6 +77,7 @@ const { MEADOW_01, TOWN_01 } = await import("@upclass/shared/data/maps.ts");
 const { PLAYER } = await import("@upclass/shared/data/player.ts");
 const { compileCollision, isBlocked, moveBody } = await import("@upclass/shared/rules/collision.ts");
 const { DASH } = await import("@upclass/shared/data/dash.ts");
+const { ITEM } = await import("@upclass/shared/data/items.ts");
 const { RouteGrid, RouteFollower, eightWay, findRoute, routeLength } = await import(new URL("../../packages/client/src/logic/route.ts", import.meta.url).href);
 const { worldMapMarkers } = await import(new URL("../../packages/client/src/logic/world-map.ts", import.meta.url).href);
 
@@ -194,8 +198,9 @@ class Page {
   }
 
   keyEvent(type, code) {
-    const VK = { KeyW: 87, KeyA: 65, KeyS: 83, KeyD: 68, KeyQ: 81, KeyF: 70, KeyM: 77, Escape: 27, ShiftLeft: 16 };
-    const key = code === "Escape" ? "Escape" : code === "ShiftLeft" ? "Shift" : code.slice(3).toLowerCase();
+    // (ลูกทีม ง เฟส 2) เลข 1–8 ของแถบลัด: Digit1–Digit8 (keyCode 49–56)
+    const VK = { KeyW: 87, KeyA: 65, KeyS: 83, KeyD: 68, KeyQ: 81, KeyF: 70, KeyM: 77, Escape: 27, ShiftLeft: 16, Digit1: 49, Digit2: 50, Digit3: 51, Digit4: 52, Digit5: 53, Digit6: 54, Digit7: 55, Digit8: 56 };
+    const key = code === "Escape" ? "Escape" : code === "ShiftLeft" ? "Shift" : code.startsWith("Digit") ? code.slice(5) : code.slice(3).toLowerCase();
     return this.send("Input.dispatchKeyEvent", { type, code, key, windowsVirtualKeyCode: VK[code] ?? 0 });
   }
 
@@ -205,6 +210,19 @@ class Page {
     await this.send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "right", buttons: 2, clickCount: 1 });
     await sleep(30);
     await this.send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "right", buttons: 0, clickCount: 1 });
+  }
+
+  /** (ลูกทีม ง เฟส 2) ลากด้วยเมาส์จริง: กดซ้ายที่ from ขยับทีละขั้นไป to แล้วปล่อย (แบบเดียวกับ town.mjs) */
+  async drag(from, to, steps = 8) {
+    await this.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: from.x, y: from.y });
+    await this.send("Input.dispatchMouseEvent", { type: "mousePressed", x: from.x, y: from.y, button: "left", buttons: 1, clickCount: 1 });
+    for (let i = 1; i <= steps; i++) {
+      const x = from.x + ((to.x - from.x) * i) / steps;
+      const y = from.y + ((to.y - from.y) * i) / steps;
+      await this.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y, button: "left", buttons: 1 });
+      await sleep(16);
+    }
+    await this.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: to.x, y: to.y, button: "left", buttons: 0, clickCount: 1 });
   }
 
   async click(x, y) {
@@ -708,6 +726,208 @@ async function skillLockCheck(a, b) {
   }
   const pass = tries.some((t) => t.ok);
   record(16, name, pass, tries.length ? tries.map((t, i) => `ครั้ง ${i + 1}: ${t.note}`).join(" || ") : "ไม่ได้ยืนข้างสไลม์ภายใน 2 นาที");
+}
+
+/**
+ * (ลูกทีม ง 14 ธ.ค. เฟส 2) 18. แถบลัด 1–8 แบบ V48 (หัวหน้าอนุมัติ) · ตัวเราในเครื่องเท่านั้น จำในเครื่องนี้
+ * 18  ค่าเริ่มต้น ช่อง 1 = ดาบกวาด (Q = สกิลช่อง 1) · กด 1 ข้างสไลม์ = ดาบกวาดโดนสไลม์ และ ข เห็นการโดน
+ * 18b ลากดาบกวาดด้วยเมาส์จริงไปช่อง 8 (hook armSkillDrag แทนหน้าต่างสกิลของทีม ค) ระหว่างลากไม่ตี · กด 8 = ดาบกวาดโดน
+ *     Q ตอนช่อง 1 ว่าง = ไม่ส่งสกิล และบอกว่าช่อง 1 ไม่มีสกิล
+ * 18c กติกาช่องด้วยเมาส์จริง: ยาลากไปช่อง 2 ไม่ได้ · สกิล↔ยา ที่ยาจะไปช่อง 1 ไม่ได้ · ย้าย/สลับใน 3–7 ได้ · ลากสกิลออกไม่ได้
+ * 18d รีโหลดแล้วช่องเดิม (upclass.hotbar ในเครื่องนี้) · จบแล้วคืนค่าเริ่มต้น (ช่อง 1 = ดาบกวาด ไม่มียา)
+ */
+async function hotbarCheck(a, b, ready) {
+  const SWEEP = "warrior.skill1";
+  const POTION = ITEM.hpPotionS;
+  if (ART === "0") {
+    for (const no of ["18", "18b", "18c", "18d"]) record(no, "แถบลัด 1–8", false, "ข้าม: ตัววาดชั่วคราว (--art 0) ไม่มีแถบลัด V34");
+    return;
+  }
+  const layout = () => a.eval("__upclass.hotbar.slots()");
+  const hudSlots = () => a.eval("__upclassHud.slots()");
+  const slotCenter = async (key) => {
+    const s = (await hudSlots()).find((x) => x.key === key);
+    return { x: s.box.x + s.box.w / 2, y: s.box.y + s.box.h / 2 };
+  };
+  const noticesSince = async (before) => (await a.eval("__upclassHud.notices()")).filter((n) => !before.includes(n));
+  const swingsSince = (t) => a.eval(`__upclass.swings.filter((s) => s.at > ${t} && s.own).map((s) => s.moveId)`);
+  const show = (l) => Object.entries(l ?? {}).map(([k, e]) => `${k}=${e.kind === "skill" ? "สกิล" : "ยา"}`).join(" ") || "ว่าง";
+  const barShot = async (name) => {
+    const s = await hudSlots();
+    const xs = s.map((x) => x.box.x);
+    const ys = s.map((x) => x.box.y);
+    const x0 = Math.min(...xs) - 16;
+    const y0 = Math.min(...ys) - 24;
+    const x1 = Math.max(...s.map((x) => x.box.x + x.box.w)) + 120;
+    const y1 = Math.max(...s.map((x) => x.box.y + x.box.h)) + 14;
+    try {
+      const r = await a.send("Page.captureScreenshot", { format: "png", clip: { x: x0, y: y0, width: x1 - x0, height: y1 - y0, scale: 2 } });
+      fs.writeFileSync(path.join(OUT, `${name}-a.png`), Buffer.from(r.data, "base64"));
+    } catch (err) {
+      log(`เก็บภาพ ${name} ไม่ได้: ${err.message}`);
+    }
+  };
+
+  /** ยืนข้างสไลม์ที่ใกล้สุดแล้วกดปุ่มนี้ · ผ่าน = ท่าของเราเป็นดาบกวาด สไลม์ตัวนั้นโดน และ ข เห็นการโดน (ลองได้ 3 ครั้ง) */
+  async function sweepBy(code, shot) {
+    const notes = [];
+    const end = Date.now() + 90_000;
+    while (Date.now() < end && notes.length < 3) {
+      const v = await a.view();
+      const self = me(v);
+      if (!self?.drawn || self.hp <= 0 || v.pose.kind !== "alive") {
+        await sleep(300);
+        continue;
+      }
+      const m = v.monsters.filter((x) => x.mode !== "dead" && x.hp > 0 && x.drawn).sort((p, q) => dist(p.drawn, self.drawn) - dist(q.drawn, self.drawn))[0];
+      if (!m) {
+        await sleep(500);
+        continue;
+      }
+      if (dist(m.drawn, self.drawn) > 85) {
+        await walkTo(a, m.drawn, 70, 8_000);
+        continue;
+      }
+      const ta = await a.eval("performance.now()");
+      const hits0 = await a.eval("__upclass.hits.length");
+      await a.key(code, 40);
+      await sleep(200);
+      if (shot) await a.shot(shot);
+      await sleep(700);
+      const moves = await swingsSince(ta);
+      const hit = (await a.eval(`__upclass.hits.slice(${hits0})`)).find((h) => h.targetId === m.key && h.damage > 0);
+      const bHit = hit
+        ? await waitFor("ข เห็นการโดน", () => b.eval(`__upclass.hits.some((h) => h.actionId === ${JSON.stringify(hit.actionId)})`), 3_000).catch(() => false)
+        : false;
+      const ok = moves.includes(SWEEP) && !moves.includes("warrior.basic") && !!hit && !!bHit;
+      notes.push(`กด ${code.replace("Digit", "")}: ท่า ${moves.join(",") || "ไม่มี"} · ${m.key} ${hit ? `โดน ${hit.damage}` : "ไม่โดน"} · ข เห็น ${bHit ? "ใช่" : "ไม่"}`);
+      if (ok) return { ok, note: notes.join(" / ") };
+      await sleep(1_400); // คูลดาวน์ดาบกวาด 1.28 วินาที
+    }
+    return { ok: false, note: notes.join(" / ") || "ไม่ได้ยืนข้างสไลม์ภายใน 90 วินาที" };
+  }
+
+  // ---------- 18. ค่าเริ่มต้น + กด 1 ----------
+  try {
+    const l0 = await layout();
+    const s0 = await hudSlots();
+    const keys = s0.map((s) => s.key).join(" ");
+    const slot1 = s0.find((s) => s.key === "1");
+    const r = await sweepBy("Digit1", "18-key1");
+    await barShot("18-bar-default");
+    record(
+      "18",
+      "แถบลัด 1–8: ช่อง 1 = ดาบกวาดตั้งแต่เริ่ม · กด 1 ข้างสไลม์ = ดาบกวาดโดน (ข เห็น)",
+      r.ok && keys === "Shift คลิก 1 2 3 4 5 6 7 8" && slot1?.skill?.skillId === SWEEP && JSON.stringify(l0) === JSON.stringify({ 1: { kind: "skill", id: SWEEP } }),
+      `ช่องบนจอ ${keys} · ช่อง 1 ${slot1?.skill?.name ?? "ว่าง"} · ที่จำไว้ ${show(l0)} · ${r.note}`,
+    );
+  } catch (err) {
+    await a.shot("18-fail");
+    record("18", "แถบลัด 1–8: กด 1", false, err.message);
+  }
+
+  // ---------- 18b. ลากดาบกวาดไปช่อง 8 ด้วยเมาส์จริง · กด 8 · Q ตอนช่อง 1 ว่าง ----------
+  try {
+    await sleep(1_400);
+    const self = me(await a.view());
+    const from = { x: self.screen.x + 140, y: self.screen.y - 120 };
+    const to = await slotCenter("8");
+    const t0 = await a.eval("performance.now()");
+    await a.eval(`__upclass.hotbar.armSkillDrag(${JSON.stringify(SWEEP)})`);
+    await a.drag(from, to, 14);
+    await sleep(300);
+    const dragSwings = await swingsSince(t0);
+    const l1 = await layout();
+    const drop = (await a.eval("__upclass.hotbar.drops()")).at(-1);
+    await barShot("18b-bar-slot8");
+    // Q ตอนช่อง 1 ว่าง: ไม่ส่งสกิล บอกว่าช่อง 1 ไม่มีสกิล
+    const n0 = await a.eval("__upclassHud.notices()");
+    const tq = await a.eval("performance.now()");
+    await a.key("KeyQ", 40);
+    await sleep(600);
+    const qSwings = await swingsSince(tq);
+    const qNote = await noticesSince(n0);
+    const r8 = await sweepBy("Digit8", "18b-key8");
+    const ok =
+      dragSwings.length === 0 && drop?.from === "skill" && drop?.to === "8" && drop?.ok === true &&
+      JSON.stringify(l1) === JSON.stringify({ 8: { kind: "skill", id: SWEEP } }) &&
+      qSwings.length === 0 && qNote.some((n) => n.includes("ช่อง 1")) && r8.ok;
+    record(
+      "18b",
+      "ลากดาบกวาดด้วยเมาส์จริงไปช่อง 8 (ระหว่างลากไม่ตี) · กด 8 = ดาบกวาดโดน · Q ตอนช่อง 1 ว่าง = ไม่ส่ง + บอกเหตุ",
+      ok,
+      `ผลวาง ${JSON.stringify(drop)} · ท่าระหว่างลาก ${dragSwings.join(",") || "ไม่มี"} · ที่จำไว้ ${show(l1)} · Q: ท่า ${qSwings.join(",") || "ไม่มี"} ข้อความ "${qNote.join(" | ")}" · ${r8.note}`,
+    );
+  } catch (err) {
+    await a.shot("18b-fail");
+    record("18b", "ลากดาบกวาดไปช่อง 8", false, err.message);
+  }
+
+  // ---------- 18c. กติกาช่องด้วยเมาส์จริง ----------
+  try {
+    // วางยาที่ช่อง 4 ผ่านแถบเดียวกับที่กระเป๋าใช้ (ลากยาจากกระเป๋าจริงตรวจใน town.mjs ข้อ 7p) · ยาหมดก็ยังวาดในช่อง (จาง)
+    const placed = await a.eval(`__upclass.potion().slots.assign("4", ${JSON.stringify(POTION)})`);
+    const potionOn1 = await a.eval(`__upclass.potion().slots.assignBlock("1", ${JSON.stringify(POTION)})`);
+    await sleep(200);
+    const steps = [];
+    const dragSlot = async (fromKey, toKey, want) => {
+      const n0 = await a.eval("__upclassHud.notices()");
+      const t0 = await a.eval("performance.now()");
+      const p = await slotCenter(fromKey);
+      const q = toKey === "out" ? { x: p.x, y: p.y - 260 } : await slotCenter(toKey);
+      await a.drag(p, q, 10);
+      await sleep(300);
+      const got = await layout();
+      const swings = await swingsSince(t0);
+      const note = await noticesSince(n0);
+      const ok = JSON.stringify(got) === JSON.stringify(want) && swings.length === 0;
+      steps.push({ ok, text: `${fromKey}→${toKey}: ${show(got)}${note.length ? ` ("${note.join(" | ")}")` : ""}${swings.length ? ` ท่า ${swings.join(",")}` : ""}` });
+    };
+    const S = { kind: "skill", id: SWEEP };
+    const P = { kind: "item", id: POTION };
+    await dragSlot("4", "2", { 4: P, 8: S }); // ยาไปช่อง 2 ไม่ได้
+    await dragSlot("8", "4", { 4: P, 8: S }); // สลับแล้วยาจะไปช่อง 8 ไม่ได้
+    await dragSlot("8", "5", { 4: P, 5: S }); // สกิลไปช่องว่างใน 3–7 ได้
+    await dragSlot("5", "4", { 4: S, 5: P }); // สกิล↔ยา ภายใน 3–7 สลับได้
+    await dragSlot("4", "out", { 4: S, 5: P }); // ลากสกิลออกไม่ได้ (ยังไม่มีหน้าต่างสกิล)
+    await dragSlot("4", "1", { 1: S, 5: P });
+    await barShot("18c-bar-rules");
+    const ok = placed === true && potionOn1 === "potion-keys" && steps.every((s) => s.ok);
+    record(
+      "18c",
+      "กติกาช่องด้วยเมาส์จริง: ยาเฉพาะ 3–7 · สลับที่ทำให้ยาหลุด 3–7 ไม่ทำ · ย้าย/สลับได้ · ลากสกิลออกไม่ได้ · ลากไม่ตี",
+      ok,
+      `วางยาช่อง 4 ${placed} · ยาที่ช่อง 1 ${potionOn1} · ${steps.map((s) => `${s.ok ? "" : "✗ "}${s.text}`).join(" · ")}`,
+    );
+  } catch (err) {
+    await a.shot("18c-fail");
+    record("18c", "กติกาช่อง", false, err.message);
+  }
+
+  // ---------- 18d. รีโหลดแล้วช่องเดิม · คืนค่าเริ่มต้น ----------
+  try {
+    await a.eval(`__upclass.potion().slots.move("1", "2")`);
+    const before = await layout();
+    const stored = await a.eval(`localStorage.getItem("upclass.hotbar")`);
+    await a.send("Page.reload", { ignoreCache: false });
+    await sleep(500);
+    await ready(a);
+    await waitFor("HUD แถบลัดหลังรีโหลด", async () => ((await hudSlots().catch(() => [])).find((s) => s.key === "2")?.skill ? true : undefined), 10_000).catch(() => false);
+    const after = await layout();
+    const hud = await hudSlots();
+    await barShot("18d-bar-reload");
+    // คืนค่าเริ่มต้นให้ข้ออื่นและรอบถัดไป (โปรไฟล์ Chrome อาจใช้ซ้ำ)
+    await a.eval(`(() => { const h = __upclass.potion().slots; h.move("2", "1"); h.clear("5"); return h.entries(); })()`);
+    const reset = await layout();
+    const ok =
+      JSON.stringify(after) === JSON.stringify(before) &&
+      hud.find((s) => s.key === "2")?.skill?.skillId === SWEEP && hud.find((s) => s.key === "5")?.item?.itemTypeId === POTION &&
+      JSON.stringify(reset) === JSON.stringify({ 1: { kind: "skill", id: SWEEP } });
+    record("18d", "รีโหลดแล้วช่องเดิม (จำในเครื่องนี้) · จบแล้วคืนค่าเริ่มต้น", ok, `ก่อน ${show(before)} · ที่เก็บ ${stored} · หลังรีโหลด ${show(after)} · คืนค่า ${show(reset)}`);
+  } catch (err) {
+    await a.shot("18d-fail");
+    record("18d", "รีโหลดแล้วช่องเดิม", false, err.message);
+  }
 }
 
 /**
@@ -1697,6 +1917,11 @@ async function main() {
       await skillLockCheck(a, b);
       return await finishOnly(a, b);
     }
+    // (ลูกทีม ง 14 ธ.ค. เฟส 2) --only hotbar: ตรวจเฉพาะแถบลัด 1–8
+    if (ONLY === "hotbar") {
+      await hotbarCheck(a, b, ready);
+      return await finishOnly(a, b);
+    }
     // (ลูกทีม ง รอบ 11) --only dash: ตรวจเฉพาะภาพท่าพุ่ง V82 (เซิร์ฟเวอร์เริ่มในเมือง = ตรวจหน้ากิลด์)
     if (ONLY === "dash") {
       await dashFxChecks(a, b);
@@ -1967,6 +2192,8 @@ async function main() {
     const pickTries = [];
     let kills = 0;
     await skillLockCheck(a, b);
+    // ---------- 18. แถบลัด 1–8 (ลูกทีม ง เฟส 2) ----------
+    await hotbarCheck(a, b, ready);
     const huntEnd = Date.now() + HUNT_MS;
     let target;
     while (Date.now() < huntEnd && !(firstHit && expAfterKill && picked)) {

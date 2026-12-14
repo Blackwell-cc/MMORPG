@@ -650,7 +650,7 @@ async function stepHudLayout(page) {
     record(
       "1h",
       NAME,
-      c.ok && fit.ok && paintedOk && honest && dashOk && layout?.percent === 85 && keys === "Shift คลิก Q 3 4 5 6 7" && chat?.lines.some((l) => l.includes("เข้าสู่")) && shown.combat === false,
+      c.ok && fit.ok && paintedOk && honest && dashOk && layout?.percent === 85 && keys === "Shift คลิก 1 2 3 4 5 6 7 8" && chat?.lines.some((l) => l.includes("เข้าสู่")) && shown.combat === false,
       `กล่องบนจอ ${JSON.stringify(c.blocks)} · ขาด ${c.missing.join(",") || "-"} · ทับ ${c.overlaps.join(",") || "-"} · ล้น ${c.outside.join(",") || "-"} · พื้นที่วาดจริง % ${JSON.stringify(painted)} · ขนาด ${layout?.percent}% (บน ${layout?.canvas} ล่าง ${Number(layout?.bottom).toFixed(3)}) · ค่าที่แสดง ${JSON.stringify(shown.stats)} เงิน ${shown.wallet} · เซิร์ฟเวอร์ Lv ${self?.level} HP ${Math.round(self?.hp ?? -1)} เงิน ${bag.coins} · ช่องลัด ${keys} · หน้าพอดีจอ ${fit.ok} ${JSON.stringify({ H: fit.H, html: fit.html.h, body: fit.body.h, game: fit.game.h, moved: [fit.html.moved, fit.body.moved, fit.game.moved] })} · Dash ${dashNote} → null ${JSON.stringify(dashOff)} · ช่องโจมตีในเมืองใช้ได้ ${shown.combat} · แชท ${JSON.stringify(chat?.lines)}`,
     );
   } catch (err) {
@@ -1783,7 +1783,7 @@ async function stepEquip(page) {
   }
 }
 
-/** (รอบ 2) ช่องลัดตามปุ่ม ("3"–"7", "Q") จาก HUD */
+/** (รอบ 2) ช่องลัดตามปุ่ม ("1"–"8" · เฟส 2 ลูกทีม ง: Q ไม่ใช่ช่องแล้ว ใช้สกิลช่อง 1) จาก HUD */
 const hotSlot = async (page, key) => ((await hudRead(page, "slots()")) ?? []).find((s) => s.key === key);
 
 /** (รอบ 2) เปิดกระเป๋า V88 จากเมนู ลากยาชนิดนี้ไปวางที่ช่อง key ด้วยเมาส์จริง (กระเป๋าเปิดค้างไว้) */
@@ -1802,21 +1802,22 @@ async function dragPotionToSlot(page, itemTypeId, key) {
 }
 
 async function stepUsePotion(page) {
-  const NAME = "(รอบ 2) ใช้ยาในทุ่งจากช่องลัดที่ลากวาง: ลากยาเล็กจากกระเป๋าไปช่อง 3 ยากลางไปช่อง 4 (ไอคอน จำนวน จำในเครื่อง) · ลากไปช่อง Q ไม่รับ · HP เต็มกด 3 ไม่ส่ง · ให้สไลม์ตีจน HP ลด · กด 3 (ปุ่มจริง) ฟื้นไม่เกิน HP สูงสุด ยา −1 จำนวนบนช่องลด เงาคูลดาวน์ขึ้นทั้งช่อง 3 และ 4 · กด 4 ทันทีไม่ส่ง (คูลดาวน์ร่วม) · ส่งรหัสเดิมซ้ำไม่หักซ้ำ · ลากช่อง 4 ออก ช่องว่าง";
+  const NAME = "(รอบ 2) ใช้ยาในทุ่งจากช่องลัดที่ลากวาง: ลากยาเล็กจากกระเป๋าไปช่อง 3 ยากลางไปช่อง 4 (ไอคอน จำนวน จำในเครื่อง) · ลากไปช่อง 1 (ดาบกวาด) ไม่รับ · HP เต็มกด 3 ไม่ส่ง · ให้สไลม์ตีจน HP ลด · กด 3 (ปุ่มจริง) ฟื้นไม่เกิน HP สูงสุด ยา −1 จำนวนบนช่องลด เงาคูลดาวน์ขึ้นทั้งช่อง 3 และ 4 · กด 4 ทันทีไม่ส่ง (คูลดาวน์ร่วม) · ส่งรหัสเดิมซ้ำไม่หักซ้ำ · ลากช่อง 4 ออก ช่องว่าง";
   if (ART === "0") return skip("7p", NAME, "ข้ามพร้อมข้อ 8p");
   const heal = CONSUMABLES[POTION]?.heal;
   const self = () => page.eval(`(() => { const p = __upclass.link.state.players.get(__upclass.link.sessionId); return p ? { hp: p.hp, maxHp: p.maxHp, x: p.x, y: p.y } : undefined; })()`);
-  const saved = () => page.eval(`(() => { try { return JSON.parse(localStorage.getItem("upclass.hotbarItems") ?? "{}"); } catch { return null; } })()`);
+  // (เฟส 2 ลูกทีม ง) ที่เก็บใหม่ upclass.hotbar เก็บทั้งยาและสกิล { ช่อง: { kind, id } } · อ่านเป็น { ช่อง: รหัสยา } + skill ของช่อง 1 ไว้เทียบ
+  const saved = () => page.eval(`(() => { try { const o = JSON.parse(localStorage.getItem("upclass.hotbar") ?? "{}"); const out = {}; for (const [k, e] of Object.entries(o)) out[k] = e.kind === "item" ? e.id : "skill:" + e.id; return out; } catch { return null; } })()`);
   try {
     const p0 = await potionsOf(page);
     const m0 = await potionsOf(page, POTION_M);
     if (p0 < 1 || m0 < 1) throw new Error(`ยาเล็ก ${p0} กลาง ${m0} (ข้อ 8p ต้องผ่านก่อน)`);
-    // ลากจากกระเป๋าไปช่อง 3 และ 4 · ลากยาไปช่อง Q (ท่าสกิล) ไม่รับ
+    // ลากจากกระเป๋าไปช่อง 3 และ 4 · ลากยาไปช่อง 1 (ดาบกวาด · เฟส 2 ยาเฉพาะ 3–7) ไม่รับ
     await dragPotionToSlot(page, POTION, "3");
     await dragPotionToSlot(page, POTION_M, "4");
-    const qBefore = await hotSlot(page, "Q");
-    await dragPotionToSlot(page, POTION_M, "Q");
-    const qAfter = await hotSlot(page, "Q");
+    const qBefore = await hotSlot(page, "1");
+    await dragPotionToSlot(page, POTION_M, "1");
+    const qAfter = await hotSlot(page, "1");
     const slot3 = await waitFor("ช่อง 3 มียาเล็ก", async () => {
       const s = await hotSlot(page, "3");
       return s?.item?.itemTypeId === POTION ? s : undefined;
@@ -1888,7 +1889,7 @@ async function stepUsePotion(page) {
     const store1 = await saved();
     const pass =
       slot3.item.count === p0 && slot4?.itemTypeId === POTION_M && slot4.count === m0 &&
-      store0?.["3"] === POTION && store0?.["4"] === POTION_M && JSON.stringify(qAfter) === JSON.stringify(qBefore) && !("Q" in (store0 ?? {})) &&
+      store0?.["3"] === POTION && store0?.["4"] === POTION_M && JSON.stringify(qAfter) === JSON.stringify(qBefore) && qAfter?.skill?.skillId === "warrior.skill1" && store0?.["1"] === "skill:warrior.skill1" &&
       full?.blocked === "full-hp" && fullDiff.length === 0 &&
       r.ok && r.itemTypeId === POTION && r.healed > 0 && r.healed <= heal && r.healed <= before.maxHp - before.hp + 1 && r.hpAfter <= before.maxHp &&
       cd3?.item?.count === p0 - 1 && cd3?.item?.cooldown?.active && cd4?.item?.cooldown?.active &&
@@ -1899,7 +1900,7 @@ async function stepUsePotion(page) {
       "7p",
       NAME,
       pass,
-      `ลากวาง: ช่อง 3 ${JSON.stringify(slot3.item)} ช่อง 4 ${JSON.stringify(slot4)} · ช่อง Q ก่อน/หลังลาก ${JSON.stringify(qBefore?.kind)}/${JSON.stringify(qAfter?.kind)} · จำในเครื่อง ${JSON.stringify(store0)} · HP เต็มกด 3 ${JSON.stringify(full)} ส่งออก ${fullDiff.join(", ") || "ไม่มี"} · โดนตีแล้ว ${JSON.stringify(before)} · ใช้ยา ${JSON.stringify(r)} (ฟื้นสูงสุด ${heal}) · หลังใช้ ช่อง 3 ${JSON.stringify(cd3?.item)} ช่อง 4 ${JSON.stringify(cd4?.item)} · กด 4 ทันที ${JSON.stringify(again)} · ส่งออกช่วงใช้ ${useSent.join(", ")} · ยาเล็ก ${p0} → ${p1} → หลังส่งรหัสเดิม ${p2} · รหัสเดิม ${JSON.stringify(same.map((e) => ({ ok: e.ok, healed: e.healed, dup: e.duplicate })))} · ลากช่อง 4 ออก ${JSON.stringify(cleared)} จำ ${JSON.stringify(store1)}`,
+      `ลากวาง: ช่อง 3 ${JSON.stringify(slot3.item)} ช่อง 4 ${JSON.stringify(slot4)} · ช่อง 1 ก่อน/หลังลากยา ${JSON.stringify(qBefore?.skill?.skillId ?? null)}/${JSON.stringify(qAfter?.skill?.skillId ?? null)} · จำในเครื่อง ${JSON.stringify(store0)} · HP เต็มกด 3 ${JSON.stringify(full)} ส่งออก ${fullDiff.join(", ") || "ไม่มี"} · โดนตีแล้ว ${JSON.stringify(before)} · ใช้ยา ${JSON.stringify(r)} (ฟื้นสูงสุด ${heal}) · หลังใช้ ช่อง 3 ${JSON.stringify(cd3?.item)} ช่อง 4 ${JSON.stringify(cd4?.item)} · กด 4 ทันที ${JSON.stringify(again)} · ส่งออกช่วงใช้ ${useSent.join(", ")} · ยาเล็ก ${p0} → ${p1} → หลังส่งรหัสเดิม ${p2} · รหัสเดิม ${JSON.stringify(same.map((e) => ({ ok: e.ok, healed: e.healed, dup: e.duplicate })))} · ลากช่อง 4 ออก ${JSON.stringify(cleared)} จำ ${JSON.stringify(store1)}`,
     );
   } catch (err) {
     await page.shot("07p-fail");

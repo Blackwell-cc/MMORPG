@@ -158,9 +158,14 @@ export class PotionControl {
       if (d.from !== "bag" && this.slots.clear(d.from)) hud.notice(TH.potion.slotCleared(d.from), "info");
     } else if (d.from === "bag") {
       if (this.slots.assign(d.to, d.itemTypeId)) hud.notice(TH.potion.slotSet(itemName(d.itemTypeId), d.to), "info");
-      else hud.notice(TH.potion.slotOnlyUsable, "warn");
-    } else {
-      this.slots.move(d.from, d.to);
+      else {
+        // (ลูกทีม ง เฟส 2) บอกเหตุผล: ยาวางได้แค่ 3–7 · ช่องนี้มีสกิล · ของนี้ไม่ใช่ยา
+        const why = this.slots.assignBlock(d.to, d.itemTypeId);
+        hud.notice(why === "potion-keys" ? TH.hotbar.potionKeys : why === "skill-kept" ? TH.hotbar.skillHere : TH.potion.slotOnlyUsable, "warn");
+      }
+    } else if (!this.slots.move(d.from, d.to) && d.from !== d.to) {
+      // (ลูกทีม ง เฟส 2) ย้าย/สลับแล้วยาจะไปอยู่ช่อง 1 / 2 / 8 = ไม่ทำ
+      hud.notice(TH.hotbar.potionKeys, "warn");
     }
     this.updateSlots();
   }

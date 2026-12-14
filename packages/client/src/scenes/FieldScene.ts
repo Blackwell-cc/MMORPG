@@ -68,7 +68,8 @@ import { StorageControl } from "./storage-control.ts";
 import { StorageWindow } from "../ui/storage-window.ts";
 import { BAG_CAPACITY } from "../logic/shop-cart.ts";
 import { PotionControl } from "./potion-control.ts";
-import { formatCount } from "../art/hud/hud-math.ts";
+import { HotbarControl } from "./hotbar-control.ts";
+import { cooldownFace, formatCount, type CooldownFace } from "../art/hud/hud-math.ts";
 import { WorldMap, type WorldMapDot } from "../ui/world-map.ts";
 import { CameraZoom } from "./camera-zoom.ts";
 import type {
@@ -93,10 +94,22 @@ export interface FieldSceneDeps {
   preloadRenderer?: (scene: Phaser.Scene) => void;
 }
 
-type KeyName = "W" | "A" | "S" | "D" | "Q" | "F" | "E" | "M" | "ESC" | "F8" | "F9" | "SHIFT" | ItemSlotKeyName;
+type KeyName = "W" | "A" | "S" | "D" | "Q" | "F" | "E" | "M" | "ESC" | "F8" | "F9" | "SHIFT" | HotbarKeyName;
 /** (ร้านยารอบ 2) ช่องลัด 3–7 ใช้ยาที่วางไว้ · เลิกปุ่ม 1 */
-type ItemSlotKeyName = "THREE" | "FOUR" | "FIVE" | "SIX" | "SEVEN";
-const ITEM_SLOT_KEY_NAMES: ReadonlyArray<[ItemSlotKeyName, string]> = [["THREE", "3"], ["FOUR", "4"], ["FIVE", "5"], ["SIX", "6"], ["SEVEN", "7"]];
+/** (ลูกทีม ง เฟส 2) ปุ่มเลข 1–8 ของแถบลัด (ร้านยารอบ 2 ใช้ 3–7) · ไม่ผูกเลข 0 และล้อเมาส์ */
+type HotbarKeyName = "ONE" | "TWO" | "THREE" | "FOUR" | "FIVE" | "SIX" | "SEVEN" | "EIGHT";
+const HOTBAR_KEY_NAMES: ReadonlyArray<[HotbarKeyName, string]> = [
+  ["ONE", "1"],
+  ["TWO", "2"],
+  ["THREE", "3"],
+  ["FOUR", "4"],
+  ["FIVE", "5"],
+  ["SIX", "6"],
+  ["SEVEN", "7"],
+  ["EIGHT", "8"],
+];
+/** Q = ใช้สกิลในช่อง 1 (หัวหน้าตกลงเฟส 2 · ค่าเริ่มต้นช่อง 1 = ดาบกวาด ผู้เล่นเห็นเหมือนเดิม) */
+const Q_SLOT_KEY = "1";
 
 interface Remote<S> {
   sprite: S;
@@ -189,6 +202,8 @@ export class FieldScene extends Phaser.Scene {
   private keys!: Record<KeyName, Phaser.Input.Keyboard.Key>;
   /** (ร้านยา) ซื้อในแท็บซื้อของร้าน D2 และปุ่ม 1 ใช้ยา HP */
   private potions!: PotionControl;
+  /** (ลูกทีม ง เฟส 2) ฝั่งสกิลของแถบลัด 1–8 (แถบเดียวกับยา) */
+  private hotbar!: HotbarControl;
   /** (Session B อุปกรณ์ขั้น B) สวม/ถอด */
   private equips!: EquipControl;
   /** (will N10 คลัง · หน้าต่างชั่วคราว) ฝาก/ถอน */
@@ -325,6 +340,13 @@ export class FieldScene extends Phaser.Scene {
   private basicQueuedAt = Number.NEGATIVE_INFINITY;
   /** (ลูกทีม ก 14 ธ.ค.) มานาล่าสุดจาก S2C.growth · ยังไม่รู้ = ไม่ทาย ให้เซิร์ฟเวอร์ตัดสิน (แถบมานาเป็นงานทีม ค) */
   private knownMp: number | undefined;
+  /** (ลูกทีม ง เฟส 2) ระดับสกิลจาก S2C.growth ล่าสุด · ยังไม่ได้ = ไม่ตัดสิน */
+  private knownSkillRanks: Record<string, number> | undefined;
+  /**
+   * (ลูกทีม ง เฟส 2) ปุ่มแถบลัด (1–8 และ Q) ที่กดตั้งแต่เฟรมก่อน · จำจากเหตุการณ์กดลง ไม่ใช้ JustDown
+   * เพราะ Phaser ล้างค่า "เพิ่งกด" ตอนปล่อยปุ่ม: แตะเร็ว ๆ ที่กดและปล่อยในเฟรมเดียวกัน (เฟรมสะดุดนานกว่าการแตะ) จะหายไป
+   */
+  private hotbarTaps: string[] = [];
   private mpBlocked = 0;
   private lastPerfAt = 0;
   private wasDisconnected = false;
@@ -404,6 +426,12 @@ export class FieldScene extends Phaser.Scene {
       serverNow: () => this.serverNow,
       selfPos: () => this.selfPos(),
     });
+    this.hotbar = new HotbarControl({
+      hud: this.hud,
+      slots: this.potions.slots,
+      skillCooldown: (skillId) => this.skillCooldownFace(skillId),
+      skillRanks: () => this.knownSkillRanks,
+    });
     this.equips = new EquipControl({
       link: this.link,
       hud: this.hud,
@@ -440,7 +468,11 @@ export class FieldScene extends Phaser.Scene {
     this.followProxy = this.add.zone(FIRST_MAP.width / 2, FIRST_MAP.height / 2, 1, 1);
     cam.startFollow(this.followProxy, false, 0.25, 0.25);
 
-    this.keys = this.input.keyboard!.addKeys("W,A,S,D,Q,F,E,M,ESC,F8,F9,SHIFT,THREE,FOUR,FIVE,SIX,SEVEN") as Record<KeyName, Phaser.Input.Keyboard.Key>;
+    this.keys = this.input.keyboard!.addKeys("W,A,S,D,Q,F,E,M,ESC,F8,F9,SHIFT,ONE,TWO,THREE,FOUR,FIVE,SIX,SEVEN,EIGHT") as Record<KeyName, Phaser.Input.Keyboard.Key>;
+    // (ลูกทีม ง เฟส 2) จำการกดเลข 1–8 และ Q จากเหตุการณ์ (ปุ่มค้างไม่นับซ้ำ) · ปุ่มถูกทำลายพร้อมฉาก ตัวฟังหายไปด้วย
+    this.hotbarTaps = [];
+    for (const [name, key] of HOTBAR_KEY_NAMES) this.keys[name].on(Phaser.Input.Keyboard.Events.DOWN, () => this.hotbarTaps.push(key));
+    this.keys.Q.on(Phaser.Input.Keyboard.Events.DOWN, () => this.hotbarTaps.push("Q"));
     this.input.mouse?.disableContextMenu();
     // จำการคลิกไว้จากเหตุการณ์ ไม่ใช่แค่ดูปุ่มตอนวาดเฟรม: คลิกเร็ว ๆ ที่กดและปล่อยระหว่างสองเฟรมจะได้ไม่หาย
     this.input.on(Phaser.Input.Events.POINTER_DOWN, (p: Phaser.Input.Pointer) => {
@@ -461,6 +493,8 @@ export class FieldScene extends Phaser.Scene {
       // (ลูกทีม ก 14 ธ.ค.) เก็บแค่มานาไว้ทาย "no-mp" ก่อนส่งสกิล
       l.on("growth", (g) => {
         this.knownMp = g.mp;
+        // (ลูกทีม ง เฟส 2) ระดับสกิลใช้ตัดสินว่าสกิลไหนวางบนแถบลัดได้ (เรียนแล้ว)
+        this.knownSkillRanks = { ...g.skillRanks };
         this.hud.setGrowth?.(g);
         this.world.setOwnMp?.(g.mp, g.maxMp);
         this.potions.onGrowth(g); // (ยา MP · ลูกทีม ข) รู้มานาไว้ทาย "full-mp"
@@ -534,15 +568,16 @@ export class FieldScene extends Phaser.Scene {
     this.updateTelegraphs(serverNow, now);
     // Esc อ่านครั้งเดียวต่อเฟรม (JustDown คืน true ให้ผู้อ่านคนแรกเท่านั้น) แล้วแจกให้ทุกแผงที่ปิดด้วย Esc
     const esc = Phaser.Input.Keyboard.JustDown(this.keys.ESC);
+    // (ลูกทีม ง เฟส 2) เลข 1–8 ใช้ของในช่องนั้น: ยา = ทางเดิมของร้านยา · สกิล = ทางเดียวกับ Q · Q = สกิลช่อง 1
+    const skillPressed = this.readHotbarKeys();
     if (this.town) this.handleTownInput(now, connected, esc);
     else {
       // นอกเมืองเปิดได้แค่รายการภารกิจจากตัวติดตาม (อ่านอย่างเดียว) Esc ปิด
       if (esc) this.board?.close();
-      this.handleCombatInput(now, connected);
+      this.handleCombatInput(now, connected, skillPressed);
     }
-    // (ร้านยารอบ 2) เลข 3–7 ใช้ยาที่วางไว้ในช่องนั้น (ในเมืองบอกว่าใช้ได้ในทุ่ง ไม่ส่งคำขอ) · ช่องว่างไม่ทำอะไร
-    for (const [name, key] of ITEM_SLOT_KEY_NAMES) if (Phaser.Input.Keyboard.JustDown(this.keys[name])) this.potions.useSlot(key);
     this.potions.updateSlots();
+    this.hotbar.update();
     this.updateSpeaker();
     this.expirePending(now);
     this.checkArrival(connected, state);
@@ -809,7 +844,35 @@ export class FieldScene extends Phaser.Scene {
 
   // ---------- ปุ่ม → คำขอ ----------
 
-  private handleCombatInput(now: number, connected: boolean): void {
+  /**
+   * (ลูกทีม ง เฟส 2) อ่านเลข 1–8 และ Q ครั้งเดียวต่อเฟรม · ยาใช้ทันที (ร้านยารอบ 2: ในเมืองบอกว่าใช้ได้ในทุ่ง)
+   * คืนสกิลที่กด (ฉากส่งทางเดียวกับ Q ในทุ่ง · ในเมืองไม่ทำอะไรเหมือน Q เดิม) · ช่องว่างไม่ทำอะไร
+   */
+  private readHotbarKeys(): string | undefined {
+    let skill: string | undefined;
+    const press = (key: string) => {
+      const e = this.potions.slots.entry(key);
+      if (e?.kind === "item") this.potions.useSlot(key);
+      else if (e?.kind === "skill" && !this.town) skill ??= this.hotbar.usableSkillAt(key);
+    };
+    const taps = this.hotbarTaps;
+    this.hotbarTaps = [];
+    for (const tap of taps) {
+      if (tap !== "Q") press(tap);
+      // ผู้เล่นย้ายสกิลออกจากช่อง 1 แล้ว: Q ไม่ทำอะไร บอกสั้น ๆ ว่าทำไม (ในเมือง Q เงียบเหมือนเดิม)
+      else if (!this.town && this.hotbar.skillAt(Q_SLOT_KEY) === undefined) this.hud.notice(TH.hotbar.qEmpty, "info");
+      else press(Q_SLOT_KEY);
+    }
+    return skill;
+  }
+
+  /** (ลูกทีม ง เฟส 2) หน้าคูลดาวน์ของสกิลบนแถบลัด · วันนี้มีสกิลในเกมแค่ดาบกวาด (นาฬิกาเดียวกับ Q) */
+  private skillCooldownFace(skillId: string): CooldownFace {
+    if (skillId !== GAME_RULES.skillMoveId) return cooldownFace(0, 0);
+    return cooldownFace(this.gate.skillReadyAtServer() - this.serverNow, getMove(skillId)?.cooldownMs ?? 0);
+  }
+
+  private handleCombatInput(now: number, connected: boolean, skillPressed: string | undefined): void {
     const pointer = this.input.activePointer;
     const mouse = pointer.positionToCamera(this.cameras.main) as Phaser.Math.Vector2;
     const me = this.selfPos();
@@ -819,7 +882,8 @@ export class FieldScene extends Phaser.Scene {
 
     if (Phaser.Input.Keyboard.JustDown(this.keys.F)) this.tryPickup(now, connected);
     const clickQueued = now - this.basicQueuedAt <= CLICK_BUFFER_MS;
-    if (Phaser.Input.Keyboard.JustDown(this.keys.Q)) {
+    // สกิลจากแถบลัด (เลข 1–8 หรือ Q = ช่อง 1) · วันนี้ส่งได้แค่ดาบกวาด (สกิลอื่นยังไม่มีในเกม จึงวางบนแถบไม่ได้)
+    if (skillPressed === GAME_RULES.skillMoveId) {
       this.tryAttack("skill", mouse, me ? this.skillTargetFrom(me) : undefined, now, connected, true);
     } else if (clickQueued || pointer.leftButtonDown()) {
       if (this.tryAttack("basic", mouse, target, now, connected, clickQueued)) this.basicQueuedAt = Number.NEGATIVE_INFINITY;
@@ -2112,6 +2176,33 @@ export class FieldScene extends Phaser.Scene {
       link: this.link,
       /** (ร้านยา) buyLog useLog requestBuy requestCart useItem useSlot slots (รอบ 2) */
       potion: () => this.potions,
+      /**
+       * (ลูกทีม ง เฟส 2) แถบลัด 1–8 · slots() ทุกช่อง · place(key, skillId) วางสกิลแบบหน้าต่างสกิล (ทีม ค ยังทำอยู่)
+       * armSkillDrag(skillId): pointerdown ครั้งถัดไปเริ่มลากสกิลจริง (e2e ลากด้วยเมาส์จริงได้โดยไม่มีหน้าต่าง) · drops = ผลการลากวาง
+       */
+      hotbar: {
+        slots: () => this.potions.slots.entries(),
+        keepSkills: () => this.potions.slots.keepSkills,
+        place: (key: string, skillId: string) => this.hotbar.place(key, skillId),
+        drops: () => this.hotbar.dropLog,
+        ranks: () => this.knownSkillRanks,
+        armSkillDrag: (skillId: string) => {
+          // กดครั้งนี้เป็นการหยิบสกิล ไม่ใช่การตี/เดิน: กันทั้ง pointerdown และ mousedown ที่ตามมา (Phaser อ่าน mousedown) แบบ keepClickFromGame
+          const stopMouse = (e: MouseEvent) => {
+            document.removeEventListener("mousedown", stopMouse, true);
+            e.preventDefault();
+            e.stopPropagation();
+          };
+          const start = (e: PointerEvent) => {
+            if (e.button !== 0) return;
+            document.removeEventListener("pointerdown", start, true);
+            document.addEventListener("mousedown", stopMouse, true);
+            e.stopPropagation();
+            this.hud.beginSkillDrag?.(skillId, e);
+          };
+          document.addEventListener("pointerdown", start, true);
+        },
+      },
       /** (อุปกรณ์ขั้น B) log requestEquip requestUnequip */
       equip: () => this.equips,
       /** (คลัง N10 · ชั่วคราว) log requestDeposit requestWithdraw current · window.read() */

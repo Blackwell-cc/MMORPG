@@ -1,19 +1,35 @@
 // ร้านยารอบ 2: ลากยาจากกระเป๋าไปวางช่องลัด 3–7 และลากออกจากช่อง · เพิ่มโดยหัวหน้า 14 ธันวาคม 2026 (เจ้าของเลือก)
 // แยกจาก art-hud (ทีม ค) ให้ HUD แก้แค่จุดเชื่อม: HUD บอกว่าช่องไหนอยู่ใต้เมาส์ ที่นี่ทำภาพที่ลากตามเมาส์และตัดสินว่าวางหรือยกเลิก
 // เริ่มลากเมื่อขยับเกิน DRAG_START_PX (คลิกเฉย ๆ ยังเปิดรายละเอียดของ/คำอธิบายช่องเหมือนเดิม) · ภาพไอคอนเดิม (V93) ไม่มีภาพใหม่
+// (ลูกทีม ง เฟส 2) ลากสกิลได้ด้วย: จากหน้าต่างสกิล (ทีม ค ทำ เรียก beginSkillDrag) หรือจากช่องลัดที่มีสกิล
+// ภาพที่ลากของสกิล = ไอคอนเดิมบนแผ่นไอคอน HUD ที่ HUD วาดให้ (host.ghostFor) ไม่มีภาพใหม่
 import { pickItemIcon } from "../art/ui/item-art.ts";
 
 const DRAG_START_PX = 6;
 const GHOST_PX = 52;
 
-/** ลากมาจากไหน: กระเป๋า หรือช่องลัดที่มีของอยู่ */
-export type DragSource = { from: "bag"; itemTypeId: string } | { from: "slot"; key: string; itemTypeId: string };
+/**
+ * ลากมาจากไหน: กระเป๋า หรือช่องลัดที่มียาอยู่
+ * (เฟส 2) "skill" = หน้าต่างสกิล · "skillSlot" = ช่องลัดที่มีสกิลอยู่
+ */
+export type DragSource =
+  | { from: "bag"; itemTypeId: string }
+  | { from: "slot"; key: string; itemTypeId: string }
+  | { from: "skill"; skillId: string }
+  | { from: "skillSlot"; key: string; skillId: string };
+
+/** ลากยาอยู่ไหม (ทางเดิมของร้านยารอบ 2) */
+export function isItemSource(s: DragSource): s is Extract<DragSource, { itemTypeId: string }> {
+  return s.from === "bag" || s.from === "slot";
+}
 
 export interface HotbarDragHost {
-  /** ช่องลัดที่รับยา (3–7) ใต้จุดนี้บนจอ · ไม่มี = undefined */
+  /** ช่องลัด (1–8) ใต้จุดนี้บนจอ · ไม่มี = undefined */
   slotAt(clientX: number, clientY: number): string | undefined;
   /** ปล่อยแล้ว: to = ช่องที่วาง (undefined = ปล่อยนอกช่อง) */
   drop(source: DragSource, to: string | undefined): void;
+  /** (เฟส 2) ภาพที่ลากของสกิล (ไอคอนจากแผ่นไอคอน HUD) · ไม่มี = กล่องว่าง */
+  ghostFor?(source: DragSource, px: number): HTMLElement | undefined;
 }
 
 export class HotbarDrag {
@@ -28,10 +44,20 @@ export class HotbarDrag {
     return this.live?.ghost !== undefined;
   }
 
+  /**
+   * (เฟส 2) API ให้หน้าต่างสกิลของทีม ค: เรียกจาก pointerdown บนสกิลในหน้าต่าง (ปุ่มซ้าย)
+   * ลากเกิน 6 px แล้วมีภาพตามเมาส์ · ปล่อยบนช่อง 1–8 = วาง (ฉากตัดสินว่าวางได้ไหม) · ปล่อยนอกช่อง = ไม่มีอะไรเปลี่ยน
+   * คลิกเฉย ๆ (ไม่ลาก) ไม่กินคลิก หน้าต่างยังเปิดรายละเอียดได้ตามปกติ
+   */
+  beginSkillDrag(skillId: string, e: PointerEvent): void {
+    this.begin(e, { from: "skill", skillId });
+  }
+
   /** เรียกจาก pointerdown ของช่องกระเป๋าหรือช่องลัด (ปุ่มซ้ายเท่านั้น) */
   begin(e: PointerEvent, source: DragSource): void {
     if (e.button !== 0 || this.live) return;
     this.live = { source, pointerId: e.pointerId, x0: e.clientX, y0: e.clientY };
+    document.addEventListener("mousemove", this.hideMoveFromGame, true);
     document.addEventListener("pointermove", this.onMove, true);
     document.addEventListener("pointerup", this.onUp, true);
     document.addEventListener("pointercancel", this.onUp, true);
@@ -41,17 +67,26 @@ export class HotbarDrag {
     const d = this.live;
     this.live = undefined;
     d?.ghost?.remove();
+    document.removeEventListener("mousemove", this.hideMoveFromGame, true);
     document.removeEventListener("pointermove", this.onMove, true);
     document.removeEventListener("pointerup", this.onUp, true);
     document.removeEventListener("pointercancel", this.onUp, true);
   }
+
+  /**
+   * (ลูกทีม ง เฟส 2) ระหว่างลาก เมาส์ขยับพร้อมปุ่มซ้ายค้าง: Phaser อ่านปุ่มจาก mousemove แล้วนับเป็น "กดค้างตี" (ลากผ่านทุ่ง = ฟันรัว)
+   * ทำเครื่องหมายว่าจัดการแล้ว Phaser จะข้าม event นั้น (MouseManager เช็ก defaultPrevented) · ผู้ฟังอื่นยังได้ event ตามปกติ
+   */
+  private readonly hideMoveFromGame = (e: MouseEvent): void => {
+    e.preventDefault();
+  };
 
   private readonly onMove = (e: PointerEvent): void => {
     const d = this.live;
     if (!d || e.pointerId !== d.pointerId) return;
     if (!d.ghost) {
       if (Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < DRAG_START_PX) return;
-      d.ghost = this.makeGhost(d.source.itemTypeId);
+      d.ghost = this.makeGhost(d.source);
     }
     e.preventDefault();
     d.ghost.style.transform = `translate(${e.clientX - GHOST_PX / 2}px,${e.clientY - GHOST_PX / 2}px)`;
@@ -69,10 +104,11 @@ export class HotbarDrag {
     this.host.drop(d.source, this.host.slotAt(e.clientX, e.clientY));
   };
 
-  private makeGhost(itemTypeId: string): HTMLElement {
+  private makeGhost(source: DragSource): HTMLElement {
     const g = document.createElement("div");
     g.className = "hotbar-drag-ghost";
-    g.dataset.item = itemTypeId;
+    if (isItemSource(source)) g.dataset.item = source.itemTypeId;
+    else g.dataset.skill = source.skillId;
     Object.assign(g.style, {
       position: "fixed",
       left: "0",
@@ -84,8 +120,10 @@ export class HotbarDrag {
       opacity: "0.85",
       filter: "drop-shadow(0 3px 4px rgba(0,0,0,.5))",
     });
-    const pick = pickItemIcon(itemTypeId, GHOST_PX, 64);
-    if (pick.kind === "art") {
+    const art = isItemSource(source) ? undefined : this.host.ghostFor?.(source, GHOST_PX);
+    if (art) g.append(art);
+    const pick = isItemSource(source) ? pickItemIcon(source.itemTypeId, GHOST_PX, 64) : undefined;
+    if (pick?.kind === "art") {
       const img = document.createElement("img");
       img.src = pick.url;
       img.alt = "";

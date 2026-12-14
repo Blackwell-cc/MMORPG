@@ -1,7 +1,15 @@
 // ร้านยารอบ 2: ช่องลัด 3–7 ใส่ยาที่ผู้เล่นลากมาเอง · เพิ่มโดยหัวหน้า 14 ธันวาคม 2026 (เจ้าของเลือก)
 // ตรรกะล้วน (ไม่แตะ DOM) ทดสอบได้ใน node: ช่องไหนรับอะไร หน้าช่อง (จำนวน จาง คูลดาวน์) และจำไว้ในเครื่องนี้ (localStorage)
-// ช่อง Shift / คลิก / Q เป็นท่าต่อสู้ ใส่ยาไม่ได้ · ยาหมดแล้วช่องยังจำไว้แต่จาง · จำตามตัวละครบนเซิร์ฟเวอร์เป็นงานทีหลัง
+// ยาหมดแล้วช่องยังจำไว้แต่จาง · จำตามตัวละครบนเซิร์ฟเวอร์เป็นงานทีหลัง
+//
+// (ลูกทีม ง เฟส 2 สกิลบนแถบลัด 14 ธ.ค. · หัวหน้าอนุมัติแผน) แถบลัด 8 ช่อง ปุ่ม 1–8 ตามแบบ V48 ของ Codex
+// - ช่องหนึ่งมีของได้อย่างเดียว: ยา (เฉพาะ 3–7 ตามที่เจ้าของเลือก) หรือสกิล (ช่องไหนก็ได้ 1–8)
+// - สกิลที่วางได้ = เรียนแล้ว เป็นท่ากดใช้ (active / buff ไม่ใช่ติดตัว) และมีในเกมแล้ว (วันนี้มีแค่ดาบกวาด)
+// - ค่าเริ่มต้น: ช่อง 1 = ดาบกวาด (Q ใช้สกิลช่อง 1 ผู้เล่นเห็นเหมือนเดิม) · 3–7 = ยาที่เคยวางไว้ (ย้ายมาจากที่เก็บเดิม)
+// - ยังไม่มีหน้าต่างสกิลให้ลากกลับ (ทีม ค ทำ) จึงกันสกิลหลุดออกจากแถบ (keepSkills) ไม่งั้นผู้เล่นเสียท่าไปถาวรในเครื่องนี้
 import { consumableOf } from "@upclass/shared/data/consumables.ts";
+import { SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
+import { WARRIOR_SKILL1 } from "@upclass/shared/data/warrior.ts";
 import { cooldownFace, type CooldownFace } from "../art/hud/hud-math.ts";
 import { countOf } from "./potion.ts";
 
@@ -9,11 +17,24 @@ import { countOf } from "./potion.ts";
 export const ITEM_SLOT_KEYS = ["3", "4", "5", "6", "7"] as const;
 export type ItemSlotKey = (typeof ITEM_SLOT_KEYS)[number];
 
-/** จำช่องไว้ในเครื่องนี้ (แบบเดียวกับขนาด HUD) */
+/** (เฟส 2) ปุ่มของทั้ง 8 ช่องบนแถบลัด (V48: 1–8) */
+export const HOTBAR_KEYS = ["1", "2", "3", "4", "5", "6", "7", "8"] as const;
+export type HotbarKey = (typeof HOTBAR_KEYS)[number];
+
+/** ที่เก็บเดิมของร้านยารอบ 2 (เฉพาะยา 3–7) · เฟส 2 อ่านครั้งเดียวตอนยังไม่มีที่เก็บใหม่ ไม่เขียนทับ ไม่ลบ */
 export const HOTBAR_ITEMS_KEY = "upclass.hotbarItems";
+/** (เฟส 2) ที่เก็บใหม่: ทั้ง 8 ช่อง ทั้งยาและสกิล (ในเครื่องนี้ แบบเดียวกับขนาด HUD) */
+export const HOTBAR_LAYOUT_KEY = "upclass.hotbar";
+
+/** สกิลที่อยู่ช่อง 1 ตอนเริ่ม (ดาบกวาด รหัสเดียวกับท่า) */
+export const DEFAULT_SKILL_ID = WARRIOR_SKILL1.moveId;
 
 export function isItemSlotKey(key: string): key is ItemSlotKey {
   return (ITEM_SLOT_KEYS as readonly string[]).includes(key);
+}
+
+export function isHotbarKey(key: string): key is HotbarKey {
+  return (HOTBAR_KEYS as readonly string[]).includes(key);
 }
 
 /** วางของชนิดนี้ที่ช่องนี้ได้ไหม: เฉพาะช่อง 3–7 และของที่กดใช้ได้ (ยา) */
@@ -21,7 +42,24 @@ export function canAssign(key: string, itemTypeId: string | undefined): key is I
   return isItemSlotKey(key) && typeof itemTypeId === "string" && consumableOf(itemTypeId) !== undefined;
 }
 
+/**
+ * (เฟส 2) สกิลนี้วางบนแถบลัดได้ไหม: มีในเกมแล้ว เป็นท่ากดใช้ (ไม่ใช่ติดตัว)
+ * ranks = ระดับจากเซิร์ฟเวอร์ (S2C.growth) · ยังไม่รู้ = ไม่ตัดสินเรื่องเรียนแล้วหรือยัง · รู้แล้วต้องมากกว่า 0
+ */
+export function isPlaceableSkill(skillId: string | undefined, ranks?: Readonly<Record<string, number>>): boolean {
+  const def = typeof skillId === "string" ? SKILL_BY_ID.get(skillId) : undefined;
+  if (!def || !def.inGame || def.kind === "passive") return false;
+  return ranks === undefined || (ranks[def.id] ?? 0) > 0;
+}
+
 export type ItemSlots = Partial<Record<ItemSlotKey, string>>;
+
+/** (เฟส 2) ของในช่องหนึ่ง: ยา (รหัสของ) หรือสกิล (รหัสสกิล = รหัสท่า) */
+export type HotbarEntry = { kind: "item"; id: string } | { kind: "skill"; id: string };
+export type HotbarLayout = Partial<Record<HotbarKey, HotbarEntry>>;
+
+/** ทำไมวางยาที่ช่องนี้ไม่ได้ (ให้ฉากเลือกข้อความ) */
+export type AssignBlock = "not-usable" | "potion-keys" | "skill-kept";
 
 /** หน้าช่องที่ HUD วาด */
 export interface ItemSlotFace {
@@ -30,6 +68,17 @@ export interface ItemSlotFace {
   /** จำนวนในกระเป๋าทั้งหมด (ทุกกอง) */
   count: number;
   /** ยาหมด: ช่องยังจำไว้แต่จาง */
+  dim: boolean;
+  cooldown: CooldownFace;
+}
+
+/** (เฟส 2) หน้าช่องสกิลที่ HUD วาด */
+export interface SkillSlotFace {
+  key: HotbarKey;
+  skillId: string;
+  /** ชื่อไทยจากตารางสกิล */
+  name: string;
+  /** ยังไม่ได้เรียน (ระดับ 0 หลังรีเซ็ต) = จาง กดแล้วไม่ส่ง */
   dim: boolean;
   cooldown: CooldownFace;
 }
@@ -44,37 +93,107 @@ function defaultStorage(): Storage | undefined {
   }
 }
 
-/** ช่องยาของแถบลัด · ทุกการเปลี่ยนบันทึกทันที (อ่าน/เขียนไม่ได้ = ใช้ได้ในหน้านี้ แต่ไม่จำ) */
+/** ของชนิดนี้อยู่ช่องนี้ได้ไหม (ไม่ดูว่าเรียนแล้วหรือยัง ใช้ตอนย้าย/สลับ) */
+function fits(key: HotbarKey, e: HotbarEntry): boolean {
+  return e.kind === "item" ? isItemSlotKey(key) : true;
+}
+
+const sameEntry = (a: HotbarEntry | undefined, b: HotbarEntry) => a !== undefined && a.kind === b.kind && a.id === b.id;
+
+/**
+ * แถบลัดทั้ง 8 ช่อง (ชื่อคลาสเดิมจากร้านยารอบ 2 ให้โค้ดเดิมใช้ต่อได้) · ทุกการเปลี่ยนบันทึกทันที
+ * อ่าน/เขียนไม่ได้ = ใช้ได้ในหน้านี้ แต่ไม่จำ
+ */
 export class HotbarItems {
-  private slots: ItemSlots;
+  private slots: HotbarLayout;
+  /**
+   * ยังไม่มีหน้าต่างสกิล: สกิลออกจากแถบไม่ได้ (ลากออก วางยาทับ) ย้าย/สลับช่องได้
+   * ทีม ค ตั้งเป็น false เมื่อหน้าต่างสกิลลากสกิลกลับมาวางได้แล้ว
+   */
+  keepSkills = true;
 
   constructor(private readonly storage: Storage | undefined = defaultStorage()) {
     this.slots = this.load();
   }
 
+  /** รหัสยาในช่อง (ช่องสกิล/ว่าง = undefined) · แบบเดิมของร้านยารอบ 2 */
   get(key: string): string | undefined {
-    return isItemSlotKey(key) ? this.slots[key] : undefined;
+    const e = isHotbarKey(key) ? this.slots[key] : undefined;
+    return e?.kind === "item" ? e.id : undefined;
   }
 
+  /** (เฟส 2) ของในช่อง ไม่ว่ายาหรือสกิล */
+  entry(key: string): HotbarEntry | undefined {
+    const e = isHotbarKey(key) ? this.slots[key] : undefined;
+    return e ? { ...e } : undefined;
+  }
+
+  /** (เฟส 2) ทุกช่องที่มีของ */
+  entries(): HotbarLayout {
+    const out: HotbarLayout = {};
+    for (const k of HOTBAR_KEYS) {
+      const e = this.slots[k];
+      if (e) out[k] = { ...e };
+    }
+    return out;
+  }
+
+  /** เฉพาะช่องยา (แบบเดิมของร้านยารอบ 2) */
   all(): ItemSlots {
-    return { ...this.slots };
+    const out: ItemSlots = {};
+    for (const k of ITEM_SLOT_KEYS) {
+      const e = this.slots[k];
+      if (e?.kind === "item") out[k] = e.id;
+    }
+    return out;
   }
 
-  /** วางของที่ช่อง · ไม่ผ่าน canAssign = false ไม่เปลี่ยนอะไร · ชนิดเดียวกันอยู่ช่องอื่นอยู่แล้ว = ย้ายมาช่องนี้ */
+  /** (เฟส 2) ช่องที่มีสกิลนี้ (มีได้ช่องเดียว) */
+  keyOfSkill(skillId: string): HotbarKey | undefined {
+    return HOTBAR_KEYS.find((k) => sameEntry(this.slots[k], { kind: "skill", id: skillId }));
+  }
+
+  /** วางยาที่ช่องนี้ไม่ได้เพราะอะไร · undefined = วางได้ */
+  assignBlock(key: string, itemTypeId: string | undefined): AssignBlock | undefined {
+    if (typeof itemTypeId !== "string" || consumableOf(itemTypeId) === undefined) return "not-usable";
+    if (!isItemSlotKey(key)) return "potion-keys";
+    if (this.keepSkills && this.slots[key]?.kind === "skill") return "skill-kept";
+    return undefined;
+  }
+
+  /** วางยาที่ช่อง · วางไม่ได้ = false ไม่เปลี่ยนอะไร · ชนิดเดียวกันอยู่ช่องอื่นอยู่แล้ว = ย้ายมาช่องนี้ · ทับของเดิมในช่อง */
   assign(key: string, itemTypeId: string): boolean {
-    if (!canAssign(key, itemTypeId)) return false;
-    for (const k of ITEM_SLOT_KEYS) if (this.slots[k] === itemTypeId) delete this.slots[k];
-    this.slots[key] = itemTypeId;
+    if (this.assignBlock(key, itemTypeId) !== undefined || !isItemSlotKey(key)) return false;
+    const e: HotbarEntry = { kind: "item", id: itemTypeId };
+    for (const k of HOTBAR_KEYS) if (sameEntry(this.slots[k], e)) delete this.slots[k];
+    this.slots[key] = e;
     this.save();
     return true;
   }
 
-  /** ย้ายของจากช่อง from ไปช่อง to · ช่อง to มีของอยู่ = สลับกัน */
+  /**
+   * (เฟส 2) วางสกิลที่ช่อง (ลากจากหน้าต่างสกิล หรือ hook ทดสอบ) · สกิลนี้อยู่ช่องอื่น = ย้ายมา
+   * ทับยาในช่องได้ · ทับสกิลอื่นได้เมื่อ keepSkills ปิด · ranks ดูหัวข้อ isPlaceableSkill
+   */
+  placeSkill(key: string, skillId: string, ranks?: Readonly<Record<string, number>>): boolean {
+    if (!isHotbarKey(key) || !isPlaceableSkill(skillId, ranks)) return false;
+    const e: HotbarEntry = { kind: "skill", id: skillId };
+    const here = this.slots[key];
+    if (sameEntry(here, e)) return true;
+    if (this.keepSkills && here?.kind === "skill") return false;
+    for (const k of HOTBAR_KEYS) if (sameEntry(this.slots[k], e)) delete this.slots[k];
+    this.slots[key] = e;
+    this.save();
+    return true;
+  }
+
+  /** ย้ายของจากช่อง from ไปช่อง to · ช่อง to มีของอยู่ = สลับกัน · สลับแล้วยาหลุดจาก 3–7 = ไม่ทำ (false) */
   move(from: string, to: string): boolean {
-    if (!isItemSlotKey(from) || !isItemSlotKey(to) || from === to) return false;
+    if (!isHotbarKey(from) || !isHotbarKey(to) || from === to) return false;
     const moving = this.slots[from];
     if (!moving) return false;
     const other = this.slots[to];
+    if (!fits(to, moving) || (other && !fits(from, other))) return false;
     this.slots[to] = moving;
     if (other) this.slots[from] = other;
     else delete this.slots[from];
@@ -82,20 +201,23 @@ export class HotbarItems {
     return true;
   }
 
+  /** เอาของออกจากช่อง · สกิลเอาออกไม่ได้ตอน keepSkills */
   clear(key: string): boolean {
-    if (!isItemSlotKey(key) || !this.slots[key]) return false;
+    if (!isHotbarKey(key)) return false;
+    const e = this.slots[key];
+    if (!e || (e.kind === "skill" && this.keepSkills)) return false;
     delete this.slots[key];
     this.save();
     return true;
   }
 
   /**
-   * หน้าช่องทุกช่องที่มีของ · คูลดาวน์ตามกลุ่ม (ยา HP ทุกขนาดใช้ร่วมกัน)
+   * หน้าช่องยาทุกช่องที่มียา · คูลดาวน์ตามกลุ่ม (ยา HP ทุกขนาดใช้ร่วมกัน)
    * (ยา MP · ลูกทีม ข 14 ธ.ค.) readyAt ส่งเป็นฟังก์ชันต่อชนิดได้ (ยา MP กลุ่ม "mp" แยกจากยา HP) · ตัวเลขเดียว = ทุกช่องเท่ากัน (แบบเดิม)
    */
   faces(bag: readonly { itemTypeId?: string; qty: number }[], serverNow: number, readyAt: number | ((itemTypeId: string) => number)): ItemSlotFace[] {
     return ITEM_SLOT_KEYS.flatMap((key) => {
-      const itemTypeId = this.slots[key];
+      const itemTypeId = this.get(key);
       if (!itemTypeId) return [];
       const count = countOf(bag, itemTypeId);
       const total = consumableOf(itemTypeId)?.cooldownMs ?? 0;
@@ -104,39 +226,85 @@ export class HotbarItems {
     });
   }
 
-  private load(): ItemSlots {
+  /** (เฟส 2) หน้าช่องสกิลทุกช่องที่มีสกิล · cooldownOf = คูลดาวน์ของสกิลนั้นตอนนี้ */
+  skillFaces(cooldownOf: (skillId: string) => CooldownFace, ranks?: Readonly<Record<string, number>>): SkillSlotFace[] {
+    return HOTBAR_KEYS.flatMap((key) => {
+      const e = this.slots[key];
+      if (e?.kind !== "skill") return [];
+      const name = SKILL_BY_ID.get(e.id)?.name ?? e.id;
+      return [{ key, skillId: e.id, name, dim: ranks !== undefined && (ranks[e.id] ?? 0) <= 0, cooldown: cooldownOf(e.id) }];
+    });
+  }
+
+  private load(): HotbarLayout {
     let raw: string | null | undefined;
+    let old: string | null | undefined;
     try {
-      raw = this.storage?.getItem(HOTBAR_ITEMS_KEY);
+      raw = this.storage?.getItem(HOTBAR_LAYOUT_KEY);
+      if (raw === null || raw === undefined) old = this.storage?.getItem(HOTBAR_ITEMS_KEY);
     } catch {
-      return {};
+      return defaultHotbar(undefined);
     }
-    return parseItemSlots(raw);
+    return parseHotbar(raw) ?? defaultHotbar(old);
   }
 
   private save(): void {
     try {
-      this.storage?.setItem(HOTBAR_ITEMS_KEY, JSON.stringify(this.slots));
+      this.storage?.setItem(HOTBAR_LAYOUT_KEY, JSON.stringify(this.slots));
     } catch {
       // เขียนไม่ได้ (โหมดส่วนตัว พื้นที่เต็ม) = ใช้ได้ในหน้านี้ แต่ไม่จำ
     }
   }
 }
 
-/** อ่านค่าที่บันทึกไว้ · ช่องหรือของที่ใส่ไม่ได้ (เช่นรหัสเก่า) ทิ้งไป */
+/** อ่านค่าที่บันทึกไว้แบบเดิม (ร้านยารอบ 2) · ช่องหรือของที่ใส่ไม่ได้ (เช่นรหัสเก่า) ทิ้งไป */
 export function parseItemSlots(raw: string | null | undefined): ItemSlots {
-  if (!raw) return {};
+  const data = parseObject(raw);
+  if (!data) return {};
+  const out: ItemSlots = {};
+  for (const key of ITEM_SLOT_KEYS) {
+    const v = data[key];
+    if (typeof v === "string" && canAssign(key, v)) out[key] = v;
+  }
+  return out;
+}
+
+/** (เฟส 2) ค่าเริ่มต้น: ช่อง 1 = ดาบกวาด + ยาจากที่เก็บเดิม (ช่อง 3–7 เดิม) */
+export function defaultHotbar(oldItemsRaw: string | null | undefined): HotbarLayout {
+  const out: HotbarLayout = { "1": { kind: "skill", id: DEFAULT_SKILL_ID } };
+  for (const [key, id] of Object.entries(parseItemSlots(oldItemsRaw)) as [ItemSlotKey, string][]) out[key] = { kind: "item", id };
+  return out;
+}
+
+/**
+ * (เฟส 2) อ่านที่เก็บใหม่ · อ่านไม่ออกเลย = undefined (ใช้ค่าเริ่มต้นแทน)
+ * ช่องผิด ของที่อยู่ช่องนั้นไม่ได้ สกิลที่วางไม่ได้ และของซ้ำ (เก็บช่องแรก) ทิ้งไป
+ */
+export function parseHotbar(raw: string | null | undefined): HotbarLayout | undefined {
+  const data = parseObject(raw);
+  if (!data) return undefined;
+  const out: HotbarLayout = {};
+  const seen = new Set<string>();
+  for (const key of HOTBAR_KEYS) {
+    const v = data[key];
+    if (typeof v !== "object" || v === null) continue;
+    const { kind, id } = v as { kind?: unknown; id?: unknown };
+    if (typeof id !== "string") continue;
+    const ok = kind === "item" ? canAssign(key, id) : kind === "skill" ? isPlaceableSkill(id) : false;
+    if (!ok || seen.has(`${kind}:${id}`)) continue;
+    seen.add(`${kind}:${id}`);
+    out[key] = { kind, id } as HotbarEntry;
+  }
+  return out;
+}
+
+function parseObject(raw: string | null | undefined): Record<string, unknown> | undefined {
+  if (!raw) return undefined;
   let data: unknown;
   try {
     data = JSON.parse(raw);
   } catch {
-    return {};
+    return undefined;
   }
-  if (typeof data !== "object" || data === null || Array.isArray(data)) return {};
-  const out: ItemSlots = {};
-  for (const key of ITEM_SLOT_KEYS) {
-    const v = (data as Record<string, unknown>)[key];
-    if (typeof v === "string" && canAssign(key, v)) out[key] = v;
-  }
-  return out;
+  return typeof data === "object" && data !== null && !Array.isArray(data) ? (data as Record<string, unknown>) : undefined;
 }
