@@ -10,6 +10,7 @@ import {
   balanceAfter,
   bagSlotCount,
   buybackSources,
+  buyLineMax,
   buySources,
   cardState,
   cartRequestLines,
@@ -163,4 +164,28 @@ test("card state, filter, sort", () => {
   assert.deepEqual(sortSources(buybackSources([{ entryId: "a", itemTypeId: J, qty: 1, price: 2, soldAt: 1, expiresAt: 9 }, { entryId: "b", itemTypeId: J, qty: 9, price: 2, soldAt: 5, expiresAt: 9 }], () => "x"), "recent").map((b) => b.key), ["b", "a"]);
   assert.deepEqual(sortSources(sellSources(bag, offers, ITEM.coin), "qty").map((s) => s.key), ["s1", "s2", "s3"]);
   assert.deepEqual(buySources([], () => "", () => 99), [], "empty shop stock = empty buy tab");
+});
+
+test("N5: unstackable gear can be bought several per type (up to free bag slots), stackables keep their stack cap", () => {
+  assert.equal(buyLineMax(1, 150, 9999), 150, "gear: one piece per bag slot");
+  assert.equal(buyLineMax(1, 0, 9999), 1, "full bag still shows 1 (the server answers bag-full)");
+  assert.equal(buyLineMax(1, 20_000, 9999), 9999, "never above what the server accepts per line");
+  assert.equal(buyLineMax(9999, 3, 9999), 9999, "potions are not limited by free slots");
+  assert.equal(buyLineMax(99, 3, 50), 50);
+  const src = buySources([{ itemTypeId: ITEM.travelerSword, price: 100 }], () => "sword", (id) => buyLineMax(id === ITEM.travelerSword ? 1 : 99, 5, 9999))[0]!;
+  assert.equal(src.max, 5);
+  const cart = setQty(new Map(), src, 3);
+  assert.deepEqual(cartRequestLines(cart, [src]), [{ key: ITEM.travelerSword, qty: 3 }]);
+  assert.equal(cartTotals(cart, [src]).total, 300);
+});
+
+test("cart: a checked card clicked again leaves the cart, a buy line of qty 1 included (N17)", () => {
+  const [s1, s2] = sellSources(bag, offers, ITEM.coin) as [CartSource, CartSource];
+  let c = setQty(new Map(), s1, 1);
+  assert.equal(cardState(s1, c.get(s1.key)), "selected");
+  c = remove(c, s1.key);
+  assert.equal(c.size, 0);
+  assert.equal(cardState(s1, c.get(s1.key)), "item");
+  c = remove(addAll(new Map(), s2), s2.key);
+  assert.equal(c.size, 0);
 });

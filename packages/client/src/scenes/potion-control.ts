@@ -6,8 +6,10 @@
 // ราคา · ค่าฟื้น · คูลดาวน์ เป็นค่าทดลอง ยังไม่อนุมัติ
 // รอบ 2 (14 ธ.ค. เจ้าของเลือก): ซื้อทั้งตะกร้าหลายชนิดในคำขอเดียว (C2S.buyCart) · เลิกปุ่ม 1
 //   ใช้ยาจากช่องลัด 3–7 ที่ผู้เล่นลากยาไปวางเอง (logic/hotbar-items.ts จำไว้ในเครื่องนี้) · คูลดาวน์ร่วมกันทุกขนาด
+// (ยา MP · ลูกทีม ข 14 ธ.ค.) คูลดาวน์แยกตามกลุ่ม (ยา HP "hp" · ยา MP "mp") · มานาเต็มไม่ส่ง (รู้มานาจาก S2C.growth) · เลข +MP สีฟ้า
 import type Phaser from "phaser";
-import type { InventorySnapshot, ItemStack, RejectedEvent } from "@upclass/shared";
+import type { GrowthSnapshot, InventorySnapshot, ItemStack, RejectedEvent } from "@upclass/shared";
+import { consumableOf, restoresMp } from "@upclass/shared/data/consumables.ts";
 import { TUNING } from "../config/tuning.ts";
 import { SeenOnce } from "../logic/dedupe.ts";
 import { countOf, useBlock } from "../logic/potion.ts";
@@ -50,11 +52,13 @@ export class PotionControl {
   private readonly pendingUses = new PendingRequests<{ itemTypeId: string }>();
   private readonly buysDone = new SeenOnce(256);
   private readonly usesDone = new SeenOnce(256);
-  /** ใช้ยาได้อีกเมื่อ (นาฬิกาเซิร์ฟเวอร์) จากคำตอบล่าสุด */
-  private readyAt = 0;
+  /** ใช้ยาได้อีกเมื่อ (นาฬิกาเซิร์ฟเวอร์) จากคำตอบล่าสุด ต่อกลุ่มคูลดาวน์ */
+  private readonly readyAt = new Map<string, number>();
+  /** (ยา MP) มานาล่าสุดจาก S2C.growth · ยังไม่รู้ = ไม่ทาย */
+  private mana: { mp: number; maxMp: number } | undefined;
   /** ทดสอบ (window.__upclass.potion) */
   readonly buyLog: Array<{ requestId: string; ok: boolean; reason?: string; qty: number; coinsSpent: number; duplicate: boolean; lines?: number }> = [];
-  readonly useLog: Array<{ requestId: string; itemTypeId?: string; ok: boolean; reason?: string; healed: number; hpAfter: number; duplicate: boolean; blocked?: string; rejected?: boolean }> = [];
+  readonly useLog: Array<{ requestId: string; itemTypeId?: string; ok: boolean; reason?: string; healed: number; hpAfter: number; mpRestored?: number; mpAfter?: number; duplicate: boolean; blocked?: string; rejected?: boolean }> = [];
 
   constructor(private readonly host: PotionHost) {
     host.hud.onItemSlotDrop?.((d) => this.onSlotDrop(d));
@@ -120,6 +124,7 @@ export class PotionControl {
     const { link, hud } = this.host;
     const me = link.state?.players.get(link.sessionId);
     const repeat = requestId !== undefined && this.pendingUses.has(requestId);
+    const forMp = restoresMp(consumableOf(itemTypeId));
     const blocked = repeat ? undefined : useBlock({
       inField: this.host.inField(),
       hp: me?.hp ?? 0,
@@ -127,7 +132,8 @@ export class PotionControl {
       owned: countOf([...this.host.bag()], itemTypeId),
       pending: this.pendingUses.find(() => true) !== undefined,
       serverNow: this.host.serverNow(),
-      readyAt: this.readyAt,
+      readyAt: this.readyOf(itemTypeId),
+      ...(forMp ? { mana: this.mana ?? {} } : {}),
     });
     if (blocked) {
       if (blocked !== "pending") hud.notice(TH.potion.useReasons[blocked] ?? TH.potion.useFail, "warn");
@@ -166,7 +172,21 @@ export class PotionControl {
 
   /** (รอบ 2) หน้าช่องยาบนแถบลัด · เรียกทุกเฟรม (HUD วาดใหม่เฉพาะตอนเปลี่ยน) */
   updateSlots(): void {
-    this.host.hud.setItemSlots?.(this.slots.faces([...this.host.bag()], this.host.serverNow(), this.readyAt));
+    this.host.hud.setItemSlots?.(this.slots.faces([...this.host.bag()], this.host.serverNow(), (id) => this.readyOf(id)));
+  }
+
+  /** (ยา MP) ฉากส่งต่อ S2C.growth มาให้ (รู้มานาไว้ทาย "full-mp") */
+  onGrowth(g: GrowthSnapshot): void {
+    this.mana = { mp: g.mp, maxMp: g.maxMp };
+  }
+
+  /** กลุ่มคูลดาวน์ของชนิดนี้ (ไม่ใช่ของใช้ = ชื่อชนิดเอง) */
+  private groupOf(itemTypeId: string): string {
+    return consumableOf(itemTypeId)?.cooldownGroup ?? itemTypeId;
+  }
+
+  private readyOf(itemTypeId: string): number {
+    return this.readyAt.get(this.groupOf(itemTypeId)) ?? 0;
   }
 
   onBuyResult(r: BuyResult): void {
@@ -214,15 +234,23 @@ export class PotionControl {
   onUseItemResult(r: UseItemResult): void {
     const pending = this.pendingUses.take(r.requestId);
     const fresh = pending !== undefined && this.usesDone.first(r.requestId);
-    this.useLog.push({ requestId: r.requestId, itemTypeId: r.itemTypeId, ok: r.ok, ...(r.reason ? { reason: r.reason } : {}), healed: r.healed, hpAfter: r.hpAfter, duplicate: !fresh });
+    const mp = r.mpRestored !== undefined ? { mpRestored: r.mpRestored, mpAfter: r.mpAfter ?? 0 } : {};
+    this.useLog.push({ requestId: r.requestId, itemTypeId: r.itemTypeId, ok: r.ok, ...(r.reason ? { reason: r.reason } : {}), healed: r.healed, hpAfter: r.hpAfter, ...mp, duplicate: !fresh });
     if (this.useLog.length > 50) this.useLog.shift();
-    if (r.readyAt > this.readyAt) this.readyAt = r.readyAt;
+    const group = this.groupOf(r.itemTypeId);
+    if (r.readyAt > (this.readyAt.get(group) ?? 0)) this.readyAt.set(group, r.readyAt);
     if (!pending) return;
     if (Array.isArray(r.inventory?.stacks)) this.host.applyInventory(r.inventory);
     if (!fresh) return;
     const { hud } = this.host;
     if (!r.ok) {
       hud.notice((r.reason && TH.potion.useReasons[r.reason]) || TH.potion.useFail, "warn");
+      return;
+    }
+    if (r.mpRestored !== undefined) {
+      hud.notice(TH.potion.usedMp(r.mpRestored), "good");
+      hud.addChat?.({ kind: "system", text: TH.potion.chatUsedMp(itemName(r.itemTypeId), r.mpRestored) });
+      this.showHeal(r.mpRestored, "mp");
       return;
     }
     hud.notice(TH.potion.used(r.healed), "good");
@@ -270,21 +298,22 @@ export class PotionControl {
     this.pendingBuys.expire(Number.POSITIVE_INFINITY, 0);
     this.pendingCarts.expire(Number.POSITIVE_INFINITY, 0);
     this.pendingUses.expire(Number.POSITIVE_INFINITY, 0);
-    this.readyAt = 0;
+    this.readyAt.clear();
+    this.mana = undefined;
   }
 
-  /** เลข +HP สีเขียวลอยขึ้นจากตัวเรา (รูปทรงชั่วคราว ไม่มีภาพเอฟเฟกต์ใหม่) */
-  private showHeal(amount: number): void {
+  /** เลข +HP สีเขียว (ยา MP: +MP สีฟ้า) ลอยขึ้นจากตัวเรา (รูปทรงชั่วคราว ไม่มีภาพเอฟเฟกต์ใหม่) */
+  private showHeal(amount: number, kind: "hp" | "mp" = "hp"): void {
     const at = this.host.selfPos();
     if (!at || amount <= 0) return;
     const scene = this.host.scene;
     const text = scene.add
-      .text(at.x, at.y - 40, `+${amount}`, {
+      .text(at.x, at.y - 40, kind === "mp" ? `+${amount} MP` : `+${amount}`, {
         fontFamily: FONT,
         fontSize: "22px",
         fontStyle: "bold",
-        color: "#5ee07a",
-        stroke: "#0b2e14",
+        color: kind === "mp" ? "#5ab4ff" : "#5ee07a",
+        stroke: kind === "mp" ? "#0b1e3a" : "#0b2e14",
         strokeThickness: 4,
         resolution: TEXT_RES,
       })

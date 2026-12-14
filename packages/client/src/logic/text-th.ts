@@ -353,6 +353,46 @@ export const TH = {
       "slot-empty": "ช่องนี้ว่างอยู่",
     } as Record<string, string>,
   },
+  /**
+   * (will 14 ธ.ค. คลัง N10) หน้าต่างคลัง · **ชั่วคราว ทุกข้อความเป็นข้อเสนอ รอเจ้าของอนุมัติคำและภาพจาก Codex** · ไม่มีค่าฝาก (ไม่แสดงเหรียญ)
+   * จำนวนช่องคลังเป็นค่าทดลอง มาจากเซิร์ฟเวอร์
+   */
+  storage: {
+    title: "คลังเก็บของ",
+    bagTitle: "กระเป๋า",
+    tempTag: "หน้าต่างชั่วคราว",
+    slots: (used: number, max: number) => `ช่อง ${used}/${max}`,
+    tip: "คลิกของเพื่อย้ายทั้งกอง · Shift+คลิก ย้าย 1 ชิ้น",
+    close: "ปิดคลัง",
+    deposited: (name: string, qty: number) => `ฝาก ${name} ×${qty} เข้าคลังแล้ว`,
+    withdrew: (name: string, qty: number) => `ถอน ${name} ×${qty} ออกจากคลังแล้ว`,
+    fail: "ย้ายของไม่สำเร็จ",
+    reasons: {
+      "too-far": "อยู่ไกลเจ้าหน้าที่คลังเกินไป เดินเข้าไปใกล้อีกนิด",
+      "not-storage": "ตรงนี้ไม่ใช่เจ้าหน้าที่คลัง",
+      "not-found": "ไม่พบของชิ้นนี้",
+      locked: "ของชิ้นนี้ล็อกอยู่ ปลดล็อกก่อนฝาก",
+      "bad-qty": "จำนวนไม่ถูกต้อง",
+      "not-enough": "ของไม่พอตามจำนวนที่ระบุ",
+      "storage-full": "คลังเต็ม",
+      "bag-full": "กระเป๋าเต็ม",
+      "storage-unavailable": "คลังปิดอยู่ชั่วคราว ลองใหม่อีกครั้ง",
+      "not-here": "ฝากของได้ในเมืองเท่านั้น",
+    } as Record<string, string>,
+    wallet: "เงินฝากไม่ได้",
+    /** (N19) ปุ่มฝากทั้งหมด/เบิกทั้งหมด · **ชั่วคราว ข้อความเป็นข้อเสนอ รอเจ้าของอนุมัติคำ** */
+    bulk: {
+      depositAll: "ฝากทั้งหมด",
+      withdrawAll: "เบิกทั้งหมด",
+      running: (kind: "deposit" | "withdraw", done: number, total: number) => `${kind === "deposit" ? "กำลังฝาก" : "กำลังเบิก"} ${done}/${total} กอง`,
+      depositDone: (n: number) => `ฝากทั้งหมดแล้ว ${n} กอง`,
+      withdrawDone: (n: number) => `เบิกทั้งหมดแล้ว ${n} กอง`,
+      nothing: (kind: "deposit" | "withdraw", reason: string) => `${kind === "deposit" ? "ฝาก" : "เบิก"}ไม่ได้เลย: ${reason}`,
+      partial: (kind: "deposit" | "withdraw", moved: number, total: number, reason: string) => `${kind === "deposit" ? "ฝาก" : "เบิก"}ได้ ${moved} จาก ${total} กอง หยุดเพราะ ${reason}`,
+      nothingToMove: (kind: "deposit" | "withdraw") => (kind === "deposit" ? "ไม่มีของที่ฝากได้" : "คลังว่างอยู่"),
+      cancelled: "ปิดหน้าต่างหรือเดินห่างเจ้าหน้าที่",
+    },
+  },
   /** (หัวหน้าเพิ่ม 13 ธ.ค. ร้านยา) ซื้อในแท็บซื้อของร้าน D2 และปุ่มใช้ยา · ราคา ฟื้น คูลดาวน์ เป็นค่าทดลอง ยังไม่อนุมัติ */
   potion: {
     bought: (name: string, qty: number, coins: string) => `ซื้อ ${name} ×${qty} จ่าย ${coins} เหรียญ`,
@@ -377,10 +417,14 @@ export const TH = {
     oneKindOnly: (max: number) => `ซื้อได้ครั้งละ 1 ชนิด ไม่เกิน ${max} ชิ้น`,
     used: (heal: number) => `ใช้ยาฟื้นพลัง +${heal} HP`,
     chatUsed: (name: string, heal: number) => `ใช้${name} ฟื้น ${heal} HP`,
+    /** (ยา MP · ลูกทีม ข 14 ธ.ค.) */
+    usedMp: (mp: number) => `ใช้ยาฟื้นมานา +${mp} MP`,
+    chatUsedMp: (name: string, mp: number) => `ใช้${name} ฟื้น ${mp} MP`,
     useFail: "ใช้ยาไม่สำเร็จ",
     useReasons: {
       dead: "หมดแรงอยู่ ใช้ยาไม่ได้",
       "full-hp": "HP เต็มแล้ว",
+      "full-mp": "MP เต็มแล้ว",
       cooldown: "ยายังไม่พร้อม รอคูลดาวน์",
       "none-left": "ไม่มียาฟื้นพลังในกระเป๋า",
       "not-usable": "ของชิ้นนี้ใช้ไม่ได้",

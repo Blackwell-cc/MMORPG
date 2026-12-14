@@ -75,7 +75,8 @@ test("ข้อมูลร้าน (ข้อเสนอ): ตะกร้า
   // (อุปกรณ์ ขั้น B 14 ธ.ค.) ช่างตีเหล็กขายอุปกรณ์ 17 ชิ้น (ราคาทดลอง)
   assert.deepEqual(Object.keys(SHOP_STOCK), ["potion-seller", "smith"]);
   assert.equal(shopStockOf("smith").length, 17);
-  assert.deepEqual(shopStockOf("potion-seller").map((s) => s.itemTypeId), [ITEM.hpPotionS, ITEM.hpPotionM, ITEM.hpPotionL]);
+  // (ยา MP · ลูกทีม ข 14 ธ.ค.) + ยา MP กลาง/ใหญ่ (ค่าทดลอง)
+  assert.deepEqual(shopStockOf("potion-seller").map((s) => s.itemTypeId), [ITEM.hpPotionS, ITEM.hpPotionM, ITEM.hpPotionL, ITEM.mpPotionM, ITEM.mpPotionL]);
   assert.deepEqual(shopStockOf(BUYER), []);
   for (const id of ["guild-clerk", "__proto__", "toString", ""]) assert.deepEqual(shopStockOf(id), [], id);
 });

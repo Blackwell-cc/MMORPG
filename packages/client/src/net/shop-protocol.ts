@@ -53,6 +53,12 @@ export const EQUIP_MESSAGE = C2S.equip;
 export const UNEQUIP_MESSAGE = C2S.unequip;
 export const EQUIP_RESULT_MESSAGE = S2C.equipResult;
 
+// (will เพิ่ม 14 ธ.ค. คลัง N10) ฝากและถอน · คำตอบมีกระเป๋าและคลังทั้งใบ แทนที่ของเดิมทั้งใบ
+export type { StorageDepositMessage, StorageFailReason, StorageResult, StorageSnapshot, StorageWithdrawMessage, StoredStack } from "@upclass/shared";
+export const STORAGE_DEPOSIT_MESSAGE = C2S.storageDeposit;
+export const STORAGE_WITHDRAW_MESSAGE = C2S.storageWithdraw;
+export const STORAGE_RESULT_MESSAGE = S2C.storageResult;
+
 /** ชนิดการโต้ตอบที่เปิดร้าน (InteractionEvent.kind) */
 export const SHOP_KIND = "shop";
 

@@ -162,6 +162,8 @@ export interface WorldRenderer {
   playSwing(spec: SwingSpec): void;
   /** เลขดาเมจ ฉากรับประกันว่าเรียกครั้งเดียวต่อการโดน 1 ครั้ง */
   showDamage(spec: DamageSpec): void;
+  /** (U8 ข้อเสนอ) มานาตัวเราจาก S2C.growth ไว้วาดหลอด MP ใต้หลอด HP เหนือหัว · ยังไม่เรียก = ไม่มีหลอด */
+  setOwnMp?(mp: number, maxMp: number): void;
   /** แสงเลเวลอัปที่ตัวผู้เล่น เรียกครั้งเดียวต่อรางวัลที่เซิร์ฟเวอร์ยืนยัน */
   playLevelUp?(actorId: string): void;
   /** ภาพของลอยเข้าตัวหลังเซิร์ฟเวอร์ยืนยันว่าเก็บสำเร็จ เรียกครั้งเดียวต่อคำขอ */
@@ -339,6 +341,8 @@ export interface HudView {
   setCooldown?(slot: HotbarSlot, remainingMs: number, totalMs: number): void;
   /** เงิน (จำนวนเหรียญในกระเป๋าที่เซิร์ฟเวอร์ยืนยัน) */
   setWallet?(coins: number): void;
+  /** มานา Job Lv Job EXP จาก S2C.growth ล่าสุด · ยังไม่เรียก = HUD ขึ้น "—" จาง ๆ */
+  setGrowth?(g: { mp: number; maxMp: number; jobLevel: number; jobExp: number; jobExpToNext: number }): void;
   /** มินิแมป เรียกราว 5 ครั้งต่อวินาที */
   setMinimap?(view: MinimapView): void;
   /** (ลูกทีม ค เพิ่ม 12 ธ.ค.) ตัวติดตามภารกิจใต้มินิแมป เรียกเมื่อความคืบหน้าเปลี่ยน · รายการว่าง = ซ่อน */

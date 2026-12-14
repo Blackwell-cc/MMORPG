@@ -79,3 +79,15 @@ test("จำไว้ในเครื่องนี้: เขียนทุ
   assert.equal(b.get("4"), M);
   assert.deepEqual(new HotbarItems(undefined).all(), {});
 });
+
+test("(ยา MP · ลูกทีม ข 14 ธ.ค.) ยา MP วางช่อง 3–7 ได้ · คูลดาวน์ตามกลุ่ม: ยา HP ติดคูลดาวน์ ช่องยา MP ไม่ติด (readyAt ต่อชนิด)", () => {
+  const MP = ITEM.mpPotionM;
+  for (const t of [MP, ITEM.mpPotionL]) assert.equal(canAssign("4", t), true, t);
+  const h = new HotbarItems(memory());
+  h.assign("3", S);
+  h.assign("4", MP);
+  const bag = [{ itemTypeId: S, qty: 2 }, { itemTypeId: MP, qty: 1 }];
+  const total = CONSUMABLES[S]!.cooldownMs;
+  const faces = h.faces(bag, 10_000, (id) => (CONSUMABLES[id]!.cooldownGroup === "hp" ? 10_000 + total / 2 : 0));
+  assert.deepEqual(faces.map((f) => [f.key, f.cooldown.active]), [["3", true], ["4", false]]);
+});

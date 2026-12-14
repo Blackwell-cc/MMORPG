@@ -15,6 +15,8 @@ import {
 } from "@upclass/shared";
 import type { ServerServices } from "../services.ts";
 import { createMemoryGrowthLedger } from "../growth/memory-growth.ts";
+import { createStorageService } from "../items/storage-service.ts";
+import { createMemoryStorageLedger } from "./memory-storage.ts";
 
 export function createMemoryServices(): ServerServices {
   const players = new Map<string, PlayerProgress>();
@@ -25,6 +27,8 @@ export function createMemoryServices(): ServerServices {
   const pickups = new Map<string, PickupResult>();
   // (ลูกทีม ข เพิ่ม 14 ธ.ค.) ระบบเติบโต: Job EXP จาก applyKillReward เก็บที่นี่ด้วย ย้ายห้องแล้วไม่หาย
   const growth = createMemoryGrowthLedger();
+  // (คลัง N10 · will 14 ธ.ค.) ใช้กระเป๋าชุดเดียวกับ getInventory
+  const storage = createStorageService(createMemoryStorageLedger(bags, (id) => players.has(id)));
 
   const save: SaveStore = {
     async loadOrCreatePlayer(playerKey, name) {
@@ -100,5 +104,5 @@ export function createMemoryServices(): ServerServices {
     },
   };
 
-  return { save, loot, growth };
+  return { save, loot, growth, storage };
 }

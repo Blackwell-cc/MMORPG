@@ -28,10 +28,12 @@ import {
   type QuestRecord,
   type SoldLine,
   type StatBlock,
+  type StoredStack,
 } from "@upclass/shared";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { STAT_IDS } from "@upclass/shared/data/growth.ts";
 import type { AllocateDecision, LearnDecision } from "@upclass/shared/rules/growth.ts";
+import { planDeposit } from "@upclass/shared/rules/storage.ts";
 import { migrate } from "./schema.ts";
 import type {
   BagRules,
@@ -57,6 +59,10 @@ import type {
   SaleCommit,
   SaleRecord,
   SaveBackend,
+  StorageDepositCommit,
+  StorageFail,
+  StorageRecord,
+  StorageWithdrawCommit,
   UnequipCommit,
   UseCommit,
   UseRecord,
@@ -586,6 +592,85 @@ class SqliteSaveBackend implements SaveBackend {
     );
   }
 
+  // ---------- คลัง N10: ฝากและถอน (ฐานข้อมูลรุ่น 9) ----------
+  // ย้ายของในรายการเดียว: หักจากที่หนึ่งแล้วเพิ่มอีกที่ พังตรงไหนก็ย้อนทั้งหมด (ไม่มีของซ้ำ ไม่มีของหาย)
+
+  async getStorage(playerId: string): Promise<StoredStack[]> {
+    this.#assertOpen();
+    return this.#q.storageOf.all(playerId).map(toStored);
+  }
+
+  async findStorage(playerId: string, requestId: string): Promise<StorageRecord | undefined> {
+    this.#assertOpen();
+    const row = this.#q.storageById.get(playerId, requestId);
+    return row ? (JSON.parse(str(row, "result_json")) as StorageRecord) : undefined;
+  }
+
+  async commitDeposit(input: StorageDepositCommit): Promise<StorageRecord | StorageFail> {
+    const { requestId, playerId, stackId, qty, maxSlots, stackCap } = input;
+    assertText(requestId, "requestId");
+    assertText(playerId, "playerId");
+    assertText(stackId, "stackId");
+    assertInt(qty, "qty", 1);
+    assertInt(maxSlots, "maxSlots", 0);
+    return this.#transaction("commitDeposit", (): StorageRecord | StorageFail => {
+      const prior = this.#q.storageById.get(playerId, requestId);
+      if (prior) return JSON.parse(str(prior, "result_json")) as StorageRecord;
+      if (!this.#q.playerById.get(playerId)) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
+      // หาเฉพาะในกระเป๋าของผู้เล่นนี้: ของคนอื่น ของที่สวมอยู่ กระเป๋าเงิน = not-found
+      const row = this.#q.bagStackOf.get(stackId, playerId);
+      if (!row) return { reason: "not-found" };
+      if (int(row, "locked") === 1) return { reason: "locked" };
+      const have = int(row, "qty");
+      if (qty > have) return { reason: "not-enough" };
+      const itemTypeId = str(row, "item_type_id");
+      const plan = planDeposit(this.#q.storageOf.all(playerId).map(toStored), itemTypeId, qty, stackCap(itemTypeId), maxSlots);
+      if (!plan) return { reason: "storage-full" };
+      const now = Date.now();
+      if (qty === have) this.#q.deleteStack.run(stackId);
+      else this.#q.takeQty.run(qty, stackId);
+      for (const p of plan) {
+        if (p.fresh) this.#q.insertStorage.run(playerId, p.slot, itemTypeId, p.add, now, now);
+        else this.#q.addStorageQty.run(p.add, now, playerId, p.slot);
+      }
+      const record: StorageRecord = { requestId, kind: "deposit", itemTypeId, qty };
+      this.#q.insertStorageRequest.run(playerId, requestId, "deposit", itemTypeId, qty, JSON.stringify(record), now);
+      return record;
+    });
+  }
+
+  async commitWithdraw(input: StorageWithdrawCommit): Promise<StorageRecord | StorageFail> {
+    const { requestId, playerId, slot, qty, bagRules } = input;
+    assertText(requestId, "requestId");
+    assertText(playerId, "playerId");
+    assertInt(slot, "slot", 0);
+    assertInt(qty, "qty", 1);
+    try {
+      return this.#transaction("commitWithdraw", (): StorageRecord | StorageFail => {
+        const prior = this.#q.storageById.get(playerId, requestId);
+        if (prior) return JSON.parse(str(prior, "result_json")) as StorageRecord;
+        if (!this.#q.playerById.get(playerId)) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
+        const row = this.#q.storageAt.get(playerId, slot);
+        if (!row) return { reason: "not-found" };
+        const have = int(row, "qty");
+        if (qty > have) return { reason: "not-enough" };
+        const itemTypeId = str(row, "item_type_id");
+        const rules = bagRules(itemTypeId);
+        const now = Date.now();
+        if (qty === have) this.#q.deleteStorage.run(playerId, slot);
+        else this.#q.addStorageQty.run(-qty, now, playerId, slot);
+        // กระเป๋าไม่มีที่ระหว่างทาง: โยน Abort แล้วรายการย้อนกลับทั้งหมด (ของกลับเข้าช่องคลังเดิม)
+        if (!this.#addManyToBag(playerId, itemTypeId, qty, rules)) throw new Abort<StorageFail>({ reason: "bag-full" });
+        const record: StorageRecord = { requestId, kind: "withdraw", itemTypeId, qty };
+        this.#q.insertStorageRequest.run(playerId, requestId, "withdraw", itemTypeId, qty, JSON.stringify(record), now);
+        return record;
+      });
+    } catch (err) {
+      if (err instanceof Abort) return err.value as StorageFail;
+      throw err;
+    }
+  }
+
   // ---------- ระบบเติบโต (ฐานข้อมูลรุ่น 5) ----------
 
   async loadGrowth(playerId: string): Promise<GrowthLoad> {
@@ -860,6 +945,13 @@ interface Statements {
   restoreStack: StatementSync;
   equipById: Query;
   insertEquipRequest: StatementSync;
+  storageOf: Query;
+  storageAt: Query;
+  insertStorage: StatementSync;
+  addStorageQty: StatementSync;
+  deleteStorage: StatementSync;
+  storageById: Query;
+  insertStorageRequest: StatementSync;
   questsOf: Query;
   questOf: Query;
   startQuest: StatementSync;
@@ -986,6 +1078,17 @@ function prepareStatements(db: DatabaseSync): Statements {
     insertEquipRequest: db.prepare(
       "INSERT INTO equip_requests (player_id, request_id, kind, slot, stack_id, result_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
     ),
+    storageOf: q("SELECT slot, item_type_id, qty FROM storage_stacks WHERE player_id = ? ORDER BY slot"),
+    storageAt: q("SELECT item_type_id, qty FROM storage_stacks WHERE player_id = ? AND slot = ?"),
+    insertStorage: db.prepare(
+      "INSERT INTO storage_stacks (player_id, slot, item_type_id, qty, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+    ),
+    addStorageQty: db.prepare("UPDATE storage_stacks SET qty = qty + ?, updated_at = ? WHERE player_id = ? AND slot = ?"),
+    deleteStorage: db.prepare("DELETE FROM storage_stacks WHERE player_id = ? AND slot = ?"),
+    storageById: q("SELECT result_json FROM storage_requests WHERE player_id = ? AND request_id = ?"),
+    insertStorageRequest: db.prepare(
+      "INSERT INTO storage_requests (player_id, request_id, kind, item_type_id, qty, result_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    ),
     questsOf: q("SELECT quest_id, progress, goal FROM quest_progress WHERE player_id = ? ORDER BY rowid"),
     questOf: q("SELECT quest_id, progress, goal FROM quest_progress WHERE player_id = ? AND quest_id = ?"),
     startQuest: db.prepare(
@@ -1048,6 +1151,10 @@ function toEquipped(row: Row): EquippedItem {
   const slot = str(row, "slot");
   if (!isEquipSlot(slot)) throw new Error(`ช่องสวมในฐานข้อมูลไม่รู้จัก ${slot}`);
   return { slot, stackId: str(row, "stack_id"), itemTypeId: str(row, "item_type_id") };
+}
+
+function toStored(row: Row): StoredStack {
+  return { slot: int(row, "slot"), itemTypeId: str(row, "item_type_id"), qty: int(row, "qty") };
 }
 
 function toEntry(row: Row): BuybackEntry {
