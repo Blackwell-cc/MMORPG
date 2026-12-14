@@ -86,13 +86,40 @@
         "pool": "material"
       },
       {
-        "name": "ยาฟื้นพลังขวดเล็ก",
-        "itemTypeId": "potion.hp-s",
-        "chance": 0.08,
+        "name": "กลีบชบาแดง",
+        "itemTypeId": null,
+        "chance": 0.26,
         "min": 1,
         "max": 1,
-        "sellPrice": 6,
-        "pool": "supply"
+        "sellPrice": 2,
+        "pool": "herb"
+      },
+      {
+        "name": "ปุยขนนุ่ม",
+        "itemTypeId": null,
+        "chance": 0.15,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 3,
+        "pool": "trade"
+      },
+      {
+        "name": "ดอกหญ้าถัก",
+        "itemTypeId": null,
+        "chance": 0.03,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 8,
+        "pool": "collectible"
+      },
+      {
+        "name": "โคลเวอร์สี่แฉก",
+        "itemTypeId": null,
+        "chance": 0.003,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 35,
+        "pool": "treasure"
       },
       {
         "name": "เสื้อนักเดินทาง",
@@ -195,6 +222,115 @@
           "max": 1,
           "sellPrice": 6,
           "pool": "supply"
+        },
+        {
+          "name": "เสื้อนักเดินทาง",
+          "itemTypeId": "top.traveler-outfit",
+          "chance": 0.006,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 27,
+          "pool": "equipment"
+        },
+        {
+          "name": "แหวนอำพัน",
+          "itemTypeId": null,
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 150,
+          "pool": "mapRare"
+        }
+      ],
+      "reference": "loot/meadow-01.md"
+    },
+    {
+      "date": "2026-12-15",
+      "event": "เจ้าของขอเปลี่ยนยาสำเร็จรูปเป็นวัตถุดิบปรุงยา และเพิ่มของขายหลายราคาและอัตรา Codex เสนอ 3 ระดับต่อชนิดพร้อมสูตรทดลอง",
+      "field": "design.drops",
+      "before": [
+        {
+          "name": "ใบอ่อน",
+          "itemTypeId": null,
+          "chance": 0.85,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 3,
+          "pool": "material"
+        },
+        {
+          "name": "ยาฟื้นพลังขวดเล็ก",
+          "itemTypeId": "potion.hp-s",
+          "chance": 0.08,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 6,
+          "pool": "supply"
+        },
+        {
+          "name": "เสื้อนักเดินทาง",
+          "itemTypeId": "top.traveler-outfit",
+          "chance": 0.006,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 27,
+          "pool": "equipment"
+        },
+        {
+          "name": "แหวนอำพัน",
+          "itemTypeId": null,
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 150,
+          "pool": "mapRare"
+        }
+      ],
+      "after": [
+        {
+          "name": "ใบอ่อน",
+          "itemTypeId": null,
+          "chance": 0.85,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 3,
+          "pool": "material"
+        },
+        {
+          "name": "กลีบชบาแดง",
+          "itemTypeId": null,
+          "chance": 0.26,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 2,
+          "pool": "herb"
+        },
+        {
+          "name": "ปุยขนนุ่ม",
+          "itemTypeId": null,
+          "chance": 0.15,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 3,
+          "pool": "trade"
+        },
+        {
+          "name": "ดอกหญ้าถัก",
+          "itemTypeId": null,
+          "chance": 0.03,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 8,
+          "pool": "collectible"
+        },
+        {
+          "name": "โคลเวอร์สี่แฉก",
+          "itemTypeId": null,
+          "chance": 0.003,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 35,
+          "pool": "treasure"
         },
         {
           "name": "เสื้อนักเดินทาง",

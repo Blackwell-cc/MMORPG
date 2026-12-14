@@ -85,13 +85,40 @@
         "pool": "material"
       },
       {
-        "name": "ยาฟื้นพลังขวดกลาง",
-        "itemTypeId": "potion.hp-m",
-        "chance": 0.06,
+        "name": "ดอกระฆังฟ้า",
+        "itemTypeId": null,
+        "chance": 0.36,
         "min": 1,
         "max": 1,
-        "sellPrice": 15,
-        "pool": "supply"
+        "sellPrice": 2,
+        "pool": "herb"
+      },
+      {
+        "name": "กระดุมทองแดง",
+        "itemTypeId": null,
+        "chance": 0.15,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 5,
+        "pool": "trade"
+      },
+      {
+        "name": "เข็มกลัดค่ายเก่า",
+        "itemTypeId": null,
+        "chance": 0.03,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 13,
+        "pool": "collectible"
+      },
+      {
+        "name": "ตรายามเงิน",
+        "itemTypeId": null,
+        "chance": 0.003,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 65,
+        "pool": "treasure"
       },
       {
         "name": "ดาบพรานป่า",
@@ -194,6 +221,115 @@
           "max": 1,
           "sellPrice": 15,
           "pool": "supply"
+        },
+        {
+          "name": "ดาบพรานป่า",
+          "itemTypeId": "weapon.tracker-sword",
+          "chance": 0.005,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 75,
+          "pool": "equipment"
+        },
+        {
+          "name": "แหวนอำพัน",
+          "itemTypeId": null,
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 150,
+          "pool": "mapRare"
+        }
+      ],
+      "reference": "loot/meadow-01.md"
+    },
+    {
+      "date": "2026-12-15",
+      "event": "เจ้าของขอเปลี่ยนยาสำเร็จรูปเป็นวัตถุดิบปรุงยา และเพิ่มของขายหลายราคาและอัตรา Codex เสนอ 3 ระดับต่อชนิดพร้อมสูตรทดลอง",
+      "field": "design.drops",
+      "before": [
+        {
+          "name": "เศษผ้าเก่า",
+          "itemTypeId": null,
+          "chance": 0.8,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 6,
+          "pool": "material"
+        },
+        {
+          "name": "ยาฟื้นพลังขวดกลาง",
+          "itemTypeId": "potion.hp-m",
+          "chance": 0.06,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 15,
+          "pool": "supply"
+        },
+        {
+          "name": "ดาบพรานป่า",
+          "itemTypeId": "weapon.tracker-sword",
+          "chance": 0.005,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 75,
+          "pool": "equipment"
+        },
+        {
+          "name": "แหวนอำพัน",
+          "itemTypeId": null,
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 150,
+          "pool": "mapRare"
+        }
+      ],
+      "after": [
+        {
+          "name": "เศษผ้าเก่า",
+          "itemTypeId": null,
+          "chance": 0.8,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 6,
+          "pool": "material"
+        },
+        {
+          "name": "ดอกระฆังฟ้า",
+          "itemTypeId": null,
+          "chance": 0.36,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 2,
+          "pool": "herb"
+        },
+        {
+          "name": "กระดุมทองแดง",
+          "itemTypeId": null,
+          "chance": 0.15,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 5,
+          "pool": "trade"
+        },
+        {
+          "name": "เข็มกลัดค่ายเก่า",
+          "itemTypeId": null,
+          "chance": 0.03,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 13,
+          "pool": "collectible"
+        },
+        {
+          "name": "ตรายามเงิน",
+          "itemTypeId": null,
+          "chance": 0.003,
+          "min": 1,
+          "max": 1,
+          "sellPrice": 65,
+          "pool": "treasure"
         },
         {
           "name": "ดาบพรานป่า",

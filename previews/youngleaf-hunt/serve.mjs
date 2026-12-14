@@ -3,7 +3,7 @@ import {WebSocketServer} from 'ws';
 import {servePreview} from '../warrior-play-v99f/serve.mjs';
 import {Meadow} from './room.mjs';
 
-const port=Number(process.env.HUNT_PORT||5242);
+const port=Number(process.env.HUNT_PORT||5244);
 function attach(server,url){
   const sockets=new WebSocketServer({server,path:'/field',maxPayload:4096,
     verifyClient:({origin,req})=>origin===url&&req.headers.host===new URL(url).host});
@@ -11,7 +11,7 @@ function attach(server,url){
     const events=[],room=new Meadow((name,payload)=>events.push([name,payload]));
     events.push(['growth',room.growthView()],['inventory',{stacks:room.inventory()}]);
     room.sendCatalog();
-    const methods=new Map([['move','setIntent'],['dash','dash'],['hit','attack'],['use','useItem'],['pickup','pickup'],['sell','sell']]);
+    const methods=new Map([['move','setIntent'],['dash','dash'],['hit','attack'],['use','useItem'],['pickup','pickup'],['sell','sell'],['brew','brew']]);
     let before=performance.now(),inputs=0;
     socket.on('message',data=>{
       if(++inputs>32)return;
@@ -48,7 +48,7 @@ const plugin={
       .replace('  [ITEM.hpPotionS]: ', '  ...fieldIcons, [ITEM.hpPotionS]: ')
       .replace('  return art ? { url: ITEM_ART + art.world', '  if(EXTRA_ITEM_ICONS[itemTypeId])return {url:EXTRA_ITEM_ICONS[itemTypeId],content:.82}; return art ? { url: ITEM_ART + art.world');
     if(path.endsWith('/logic/text-th.ts'))return source
-      .replace(/helpFake: "[^"]+"/,'helpFake: "ทดสอบในเครื่อง · L ตารางดรอปและขายของ · หลอดเทาหมดให้กด Q"');
+      .replace(/helpFake: "[^"]+"/,'helpFake: "ทดสอบในเครื่อง · L ดูของดรอป ปรุงยา และขายของ · โล่หมดกด Q"');
     if(!path.endsWith('/art/world/world.ts'))return;
     function change(a,b){
       const next=source.replace(a,b);

@@ -6,13 +6,13 @@ import {summary,atLeastOne,rollLoot,tables} from './loot.mjs';
 
 test('all six use exactly one 0.05% roll each, no cash, price model matches',()=>{
   assert.equal(tables.length,6);
-  assert.deepEqual(summary.map(s=>s.per100),[292,319.5,326.7,482.5,518.5,615]);
-  assert.equal(summary.reduce((n,x)=>n+x.per100,0)/6,425.7);
+  assert.deepEqual(summary.map(s=>+s.per100.toFixed(2)),[355.5,375.5,410.2,556,602,730.5]);
+  assert.equal(+(summary.reduce((n,x)=>n+x.per100,0)/6).toFixed(2),504.95);
   assert(atLeastOne(1385)<.5&&atLeastOne(1386)>.5);
   assert.equal(atLeastOne(2000).toFixed(4),'0.6322');
   for(const [i,rows] of tables.entries()){
     const all=rollLoot(i,()=>0);
-    assert.equal(all.length,4);assert.equal(all.filter(d=>d.itemTypeId==='แหวนอำพัน').length,1);
+    assert.equal(all.length,7);assert(!all.some(d=>d.itemTypeId.startsWith('potion.')));assert.equal(all.filter(d=>d.itemTypeId==='แหวนอำพัน').length,1);
     assert(!all.some(d=>d.itemTypeId===ITEM.coin));
     assert.equal(rollLoot(i,()=>.999999).length,0);
     for(const row of rows){
@@ -36,12 +36,12 @@ test('pickup distance, ownership, timeout, stack limits and replay-safe sales',(
   let now=s.now();s.now=()=>now;
   s.drop(m,now,()=>0);
   const d=[...s.drops.values()][0],pick=(dropId,requestId)=>s.pickup({dropId,requestId});
-  pick(d.id,'far');assert.equal(s.drops.size,4);
+  pick(d.id,'far');assert.equal(s.drops.size,7);
   Object.assign(s.player,{x:d.x,y:d.y});
-  d.priorityOwnerId='someone';pick(d.id,'other');assert.equal(s.drops.size,4);
+  d.priorityOwnerId='someone';pick(d.id,'other');assert.equal(s.drops.size,7);
   d.priorityOwnerId=s.player.id;
   pick(d.id,'take');pick(d.id,'take');pick(d.id,'again');
-  assert.equal(s.drops.size,3);
+  assert.equal(s.drops.size,6);
   const stack=s.inventory().find(x=>x.itemTypeId===ITEM.slimeJelly);
   assert.equal(stack.qty,1);
   s.sell({requestId:'over',stackId:stack.stackId,qty:2});
