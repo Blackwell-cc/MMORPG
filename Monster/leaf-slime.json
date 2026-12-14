@@ -1,0 +1,195 @@
+{
+  "schemaVersion": 1,
+  "key": "leaf-slime",
+  "name": "สไลม์ใบไม้",
+  "english": "Leaf Slime",
+  "asOf": "2026-12-15",
+  "concept": {
+    "file": "youngleaf-v1.png",
+    "row": 1,
+    "column": 1,
+    "version": 1
+  },
+  "approval": {
+    "design": "starter-bump-confirmed",
+    "balance": "runtime-trial",
+    "drops": "runtime-trial",
+    "lore": "proposed",
+    "concept": "pending-review"
+  },
+  "runtimeSnapshot": {
+    "commit": "27c8f170e6bb57835851a37db61484afcbc10137",
+    "source": "packages/shared/src/data/slime.ts",
+    "monster": {
+      "typeId": "slime.leaf",
+      "name": "สไลม์ใบไม้",
+      "maxHp": 120,
+      "bodyRadius": 22,
+      "exp": 12,
+      "wanderSpeed": 40,
+      "wanderRadius": 160,
+      "idleMinMs": 1200,
+      "idleMaxMs": 3200,
+      "chaseSpeed": 72,
+      "aggroRadius": 0,
+      "loseInterestDistance": 520,
+      "leashRadius": 600,
+      "attackCycle": [
+        {
+          "move": {
+            "moveId": "slime.bump",
+            "name": "ชน",
+            "actor": "monster",
+            "targeting": "lock",
+            "telegraphed": false,
+            "durationMs": 770,
+            "cooldownMs": 1600,
+            "beats": [
+              {
+                "swingAtMs": 210,
+                "atMs": 330,
+                "damage": 6,
+                "push": 10,
+                "hitStopMs": 40,
+                "reach": 62,
+                "lunge": 34
+              }
+            ]
+          },
+          "triggerRange": 54
+        },
+        {
+          "move": {
+            "moveId": "slime.bump",
+            "name": "ชน",
+            "actor": "monster",
+            "targeting": "lock",
+            "telegraphed": false,
+            "durationMs": 770,
+            "cooldownMs": 1600,
+            "beats": [
+              {
+                "swingAtMs": 210,
+                "atMs": 330,
+                "damage": 6,
+                "push": 10,
+                "hitStopMs": 40,
+                "reach": 62,
+                "lunge": 34
+              }
+            ]
+          },
+          "triggerRange": 54
+        },
+        {
+          "move": {
+            "moveId": "slime.slam",
+            "name": "ทุบ",
+            "actor": "monster",
+            "targeting": "circle",
+            "telegraphed": true,
+            "durationMs": 1300,
+            "cooldownMs": 2200,
+            "radius": 100,
+            "beats": [
+              {
+                "atMs": 800,
+                "damage": 14,
+                "reach": 100,
+                "push": 0,
+                "hitStopMs": 40,
+                "lunge": 0
+              }
+            ]
+          },
+          "triggerRange": 80
+        }
+      ],
+      "respawnMs": 8000,
+      "drops": [
+        {
+          "itemTypeId": "mat.slime-jelly",
+          "chance": 0.8,
+          "min": 1,
+          "max": 2
+        }
+      ]
+    }
+  },
+  "design": {
+    "mapId": "meadow-01",
+    "landmarkIds": [
+      "glade",
+      "bridge",
+      "city"
+    ],
+    "level": 1,
+    "element": "น้ำ",
+    "role": "ฝึกตีและเก็บของ",
+    "lore": "กิลด์พบรอยเยลลี่ที่ลานใบอ่อนหลังฝนแรก ทุกเช้ามันจะหันยอดอ่อนไปทางแดด เด็กฝึกจึงตามรอยหยดใสไปพบแหล่งล่าแรกได้เสมอ",
+    "visual": {
+      "identity": "เยลลี่ฟ้าอมเขียว ใบอ่อนสองแฉก ตาขมวดจริงจัง ฐานแผ่เป็นคลื่น",
+      "heightVsWarrior": 0.5,
+      "excludeEars": false
+    },
+    "combat": {
+      "maxHp": 120,
+      "exp": 12,
+      "basicDamage": 6,
+      "aggroRadius": 0,
+      "speed": "ช้า",
+      "respawnMs": 8000,
+      "action": "เบียดชน",
+      "avoid": "ถอยพ้นระยะก่อนสัมผัส"
+    },
+    "animations": {
+      "idle": "ยอดใบสั่นขณะอาบแดด",
+      "move": "กระดึบติดพื้น",
+      "windup": "ย่อตัวสั้น ๆ",
+      "attack": "เบียดชน",
+      "recover": "เด้งกลับเข้าทรง",
+      "hurt": "ผิวเยลลี่เป็นระลอก",
+      "death": "แตกเป็นหยดใส"
+    },
+    "drops": [
+      {
+        "name": "เยลลี่สไลม์",
+        "itemTypeId": "mat.slime-jelly",
+        "chance": 0.8,
+        "min": 1,
+        "max": 2,
+        "sellPrice": 2
+      }
+    ],
+    "note": "คงท่าชนพื้นฐานตาม V25 การทุบมีวงเป็นท่าทดสอบในโค้ด จะแยกออกจากชุดเริ่มต้นเมื่อใดให้ทีมตัดสิน"
+  },
+  "history": [
+    {
+      "date": "2026-12-13",
+      "commit": "a70450d",
+      "event": "ยกเลิกเหรียญดรอปตรง ให้กลับไปขายของในเมือง",
+      "removed": {
+        "name": "เหรียญ",
+        "chance": 0.6,
+        "min": 2,
+        "max": 6
+      },
+      "retained": {
+        "itemTypeId": "mat.slime-jelly",
+        "chance": 0.8,
+        "min": 1,
+        "max": 2
+      }
+    },
+    {
+      "date": "2026-12-15",
+      "event": "บันทึกค่าทดลองและเสนอธาตุ เลเวล เนื้อเรื่องกับพื้นที่",
+      "suggestedDrop": "เยลลี่สไลม์"
+    },
+    {
+      "date": "2026-12-15",
+      "event": "เสนอภาพทุ่งใบอ่อน V1 รอเจ้าของเลือก",
+      "file": "youngleaf-v1.png"
+    }
+  ]
+}
