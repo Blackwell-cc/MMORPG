@@ -6,8 +6,13 @@ import { ITEM } from "./items.ts";
 
 export interface ConsumableDef {
   itemTypeId: string;
-  /** ฟื้น HP เท่านี้ (ไม่เกิน HP สูงสุด) */
+  /** ฟื้น HP เท่านี้ (ไม่เกิน HP สูงสุด) · ยา MP = 0 */
   heal: number;
+  /**
+   * (ยา MP · ลูกทีม ข 14 ธ.ค.) ฟื้น MP เท่านี้ (ไม่เกิน MP สูงสุด) · ไม่มี = ยา HP
+   * ห้องทุ่งเติมที่มานาของห้อง (growth.mp) ไม่ใช่ HP · มานาไม่บันทึก ไม่ต้องแก้รุ่นไฟล์บันทึก
+   */
+  mp?: number;
   /** ใช้ครั้งถัดไปได้หลังจากนี้ (ms นาฬิกาเซิร์ฟเวอร์) · นับรวมทุกขวดในกลุ่ม cooldownGroup */
   cooldownMs: number;
   /** (ร้านยารอบ 2) ของในกลุ่มเดียวกันใช้คูลดาวน์ร่วมกัน (ยา HP ทุกขนาด = "hp") */
@@ -20,7 +25,15 @@ export const CONSUMABLES: Readonly<Record<string, ConsumableDef>> = {
   [ITEM.hpPotionS]: { itemTypeId: ITEM.hpPotionS, heal: 40, cooldownMs: 3000, cooldownGroup: "hp", status: "experimental" },
   [ITEM.hpPotionM]: { itemTypeId: ITEM.hpPotionM, heal: 100, cooldownMs: 3000, cooldownGroup: "hp", status: "experimental" },
   [ITEM.hpPotionL]: { itemTypeId: ITEM.hpPotionL, heal: 250, cooldownMs: 3000, cooldownGroup: "hp", status: "experimental" },
+  // (ยา MP · ลูกทีม ข 14 ธ.ค.) **ค่าทดลอง รอเจ้าของ**: ฟื้น 40 / 100 MP (MP สูงสุดตอนนี้ 120) · คูลดาวน์ 3000 ms กลุ่ม "mp" แยกจากยา HP
+  [ITEM.mpPotionM]: { itemTypeId: ITEM.mpPotionM, heal: 0, mp: 40, cooldownMs: 3000, cooldownGroup: "mp", status: "experimental" },
+  [ITEM.mpPotionL]: { itemTypeId: ITEM.mpPotionL, heal: 0, mp: 100, cooldownMs: 3000, cooldownGroup: "mp", status: "experimental" },
 };
+
+/** (ยา MP) ของนี้ฟื้น MP (ไม่ใช่ HP) */
+export function restoresMp(def: ConsumableDef | undefined): boolean {
+  return (def?.mp ?? 0) > 0;
+}
 
 /** ใช้ได้ไหม ไม่ใช่ของใช้ = undefined */
 export function consumableOf(itemTypeId: string): ConsumableDef | undefined {

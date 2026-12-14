@@ -57,6 +57,7 @@ import { NpcArtView } from "../town/npc-view.ts";
 import { drawTownTag } from "../town/town-tags.ts";
 import { shownMarkers } from "../../logic/town-markers.ts";
 import { stackPlates, type Plate } from "../../logic/nameplates.ts";
+import { overheadMpFraction, type OwnMp } from "../../logic/overhead-mp.ts";
 import { WALK_MARKER, type WalkMarkerResult, type WalkMarkerView } from "../../logic/walk-marker.ts";
 import { startMuted } from "../../logic/debug-flags.ts";
 import { DECODE_SCALE_KEY } from "../../logic/camera-zoom.ts";
@@ -515,6 +516,13 @@ export class ArtWorld implements WorldRenderer {
     } catch {
       // เสียงเล่นไม่ได้ไม่ควรทำให้เกมหยุด
     }
+  }
+
+  /** (U8 ข้อเสนอ) มานาตัวเรา ใช้วาดหลอด MP เหนือหัวเฉพาะตัวเรา */
+  private ownMp?: OwnMp;
+
+  setOwnMp(mp: number, maxMp: number): void {
+    this.ownMp = { mp, maxMp };
   }
 
   private selfView(): WarriorView | undefined {
@@ -1122,7 +1130,8 @@ export class ArtWorld implements WorldRenderer {
   /**
    * ป้ายชื่อและหลอด HP เหนือหัวผู้เล่น ตามแบบ HUD V34 ของ Codex (previews/field-hud/screen.mjs ที่ 233379a):
    * "Lv. N  ชื่อ" ฟอนต์ Prompt 18 ขอบเข้ม 5 หลอด HP 103 × 9 ไล่สี #acff8b → #35b35f
-   * ซ่อนป้าย AUTO และหลอด MP ไว้ก่อน เพราะยังไม่มีระบบนั้นในเกม · ขนาดใน V34 เป็นพิกเซลจอ 1920 ใช้เป็นพิกเซลโลกตรง ๆ
+   * หลอด MP 103 × 7 ไล่สี #85dfff → #388ee8 ใต้หลอด HP 2 พิกเซล (screen.mjs บรรทัด 73) · **ข้อเสนอ U8 รอเจ้าของยืนยัน**
+   * วาดเฉพาะตัวเรา หลัง S2C.growth มาแล้ว (คนอื่นไม่ได้มานา) · ซ่อนป้าย AUTO ไว้ก่อน เพราะยังไม่มีระบบนั้น · ขนาดใน V34 เป็นพิกเซลจอ 1920 ใช้เป็นพิกเซลโลกตรง ๆ
    */
   private drawNameplate(ctx: CanvasRenderingContext2D, p: WarriorView, lift = 0): void {
     const k = 1 / UNIT;
@@ -1132,6 +1141,8 @@ export class ArtWorld implements WorldRenderer {
     ctx.globalAlpha = p.disconnected ? 0.5 : 1;
     v34Text(ctx, nameplateText(p), x, y - 160 * k, 18 * k, 5 * k);
     if (p.maxHp > 0) v34Bar(ctx, x - 51.5 * k, y - 142 * k, 103 * k, 9 * k, Math.max(0, p.hp) / p.maxHp, "#acff8b", "#35b35f");
+    const mpFrac = p.isSelf ? overheadMpFraction(this.ownMp) : undefined;
+    if (mpFrac !== undefined) v34Bar(ctx, x - 51.5 * k, y - 131 * k, 103 * k, 7 * k, mpFrac, "#85dfff", "#388ee8");
     ctx.restore();
   }
 
@@ -1154,7 +1165,7 @@ export class ArtWorld implements WorldRenderer {
         x: p.x,
         top: p.y - 132 * k - 38 * k * s,
         width: Math.max(103 * k, ctx.measureText(nameplateText(p)).width + 10 * k) * s,
-        height: 38 * k * s,
+        height: (38 + (p.isSelf && overheadMpFraction(this.ownMp) !== undefined ? 8 : 0)) * k * s,
         depth: p.y,
         self: p.isSelf,
       }));

@@ -61,8 +61,8 @@ async function snapshot(s: DurableServices, playerId: string) {
   return { bag: await s.save.getInventory(playerId), equipped: await s.save.getEquipped(playerId) };
 }
 
-test("ฐานข้อมูลรุ่น 8 = สวมและถอด", () => {
-  assert.equal(SCHEMA_VERSION, 8);
+test("ฐานข้อมูลรุ่น 8 = สวมและถอด (รุ่นถัดไปต่อท้าย)", () => {
+  assert.ok(SCHEMA_VERSION >= 8);
 });
 
 test("ของกองละ 1 (maxStack 1): ซื้อ 3 ชิ้น = 3 แถว 3 รหัส กองละ 1 · ไม่รวมกองเดิม · ที่ไม่พอ = bag-full ไม่ได้สักชิ้น", async () => {
@@ -305,7 +305,7 @@ test("อัปเดตไฟล์รุ่น 7 → 8: ผู้เล่น 
     INSERT INTO buy_cart_requests (player_id, request_id, npc_id, coins_spent, result_json, created_at) VALUES ('p6', 'c', 'potion-seller', 0, '{}', 0);
   `);
   migrate(db);
-  assert.equal((db.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, 8);
+  assert.equal((db.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, SCHEMA_VERSION);
   assert.ok(db.prepare("SELECT name FROM sqlite_master WHERE name = 'equipped_items'").get());
   assert.ok(db.prepare("SELECT name FROM sqlite_master WHERE name = 'equip_requests'").get());
   assert.equal((db.prepare("SELECT COUNT(*) AS n FROM buy_cart_requests").get() as { n: number }).n, 1);

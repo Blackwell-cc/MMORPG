@@ -7,6 +7,8 @@
 // ร้าน D2 (รอบ 10): เปิดร้านได้ stock (ว่าง) + รายการซื้อคืน · C2S.lockItem → S2C.lockResult · C2S.sellCart → S2C.sellCartResult
 //   C2S.buyback → S2C.buybackResult · ทุกคำตอบมีกระเป๋าและรายการซื้อคืนปัจจุบัน สำเร็จแล้วส่ง S2C.inventory ตาม · ปฏิเสธก่อนตัดสินแบบเดียวกับ sell
 // ร้านยา (หัวหน้า 13 ธ.ค.): C2S.buy → S2C.buyResult · กติกาเดียวกับซื้อคืน (บริการ items ไม่มี = rejected "shop-unavailable")
+// คลัง N10 (will 14 ธ.ค.): คุยกับเจ้าหน้าที่คลัง → S2C.interaction (kind "talk") + storage · C2S.storageDeposit / storageWithdraw → S2C.storageResult
+//   กติกาเดียวกับสวม/ถอด (บริการ storage ไม่มี = rejected "storage-unavailable") · ต้องอยู่ในระยะ TALK_RANGE ของเจ้าหน้าที่คลัง
 // ภารกิจ: คุยกับเจ้าหน้าที่กิลด์นับ "ก้าวแรกของนักผจญภัย" (บันทึกถาวร ไม่นับซ้ำ) ส่ง S2C.quest เมื่อเปลี่ยน
 // ย้ายแมพ: เดินเข้าวงจุดเชื่อม → S2C.transfer (ตั๋วใช้ครั้งเดียว) · เข้าห้องนี้พร้อมตั๋ว → ยืนที่จุดมาถึง
 // เข้าห้อง: ตัวละครเดียวอยู่ได้ห้องเดียว และไม่มีตั๋วต้องเข้าแมพล่าสุด (world/entry.ts · ทะเบียน world/presence.ts)
@@ -37,6 +39,8 @@ import {
   type BuyResult,
   type BuyCartFailReason,
   type BuyCartResult,
+  type StorageResult,
+  type StorageSnapshot,
 } from "@upclass/shared";
 import { sellOffersAt, shopStockOf } from "@upclass/shared/data/shop.ts";
 import { NPC_BY_ID, TALK_RANGE } from "@upclass/shared/data/npcs.ts";
@@ -63,6 +67,7 @@ import { inventorySnapshot } from "../items/inventory-snapshot.ts";
 import { isRequestId, type ShopService } from "../shop/shop-service.ts";
 import type { BuybackRecord, BuyCartRecord, BuyRecord, CartSaleRecord, GrowthLoad, SaleRecord } from "../persistence/types.ts";
 import type { ItemService } from "../items/item-service.ts";
+import type { StorageDecision } from "../items/storage-service.ts";
 import { flushGrowth, GrowthSeat, handleGrowthRequest, loadGrowthFor, sendGrowth } from "../growth/room-growth.ts";
 
 /** จำคำตอบของ interact ล่าสุดต่อผู้เล่นไม่เกินเท่านี้ (requestId เดิมได้คำตอบเดิม) */
@@ -111,6 +116,8 @@ interface TownRuntime {
   buyCarts: Map<string, Promise<BuyCartDecision>>;
   /** (อุปกรณ์ขั้น B) ผลสวม/ถอดล่าสุดต่อ requestId (equip และ unequip ใช้ชุดเดียว) · กติกาเดียวกับ sales */
   equips: Map<string, Promise<EquipDecision>>;
+  /** (คลัง N10) ผลฝาก/ถอนล่าสุดต่อ requestId (ฝากและถอนใช้ชุดเดียว) · กติกาเดียวกับ sales */
+  stores: Map<string, Promise<StorageDecision>>;
   /** (14 ธ.ค.) ระบบเติบโต: มานา Job สเตตัส แต้มสกิล และงานลงแต้มที่ค้าง ดู growth/room-growth.ts */
   growth: GrowthSeat;
 }
@@ -156,6 +163,9 @@ export class TownRoom extends Room<{ state: FieldState }> {
     // (อุปกรณ์ขั้น B) สวม/ถอดได้ในเมือง (ไม่ต้องอยู่ใกล้ร้าน)
     [C2S.equip]: (client: Client, msg: unknown) => this.handleEquip(client, msg, "equip"),
     [C2S.unequip]: (client: Client, msg: unknown) => this.handleEquip(client, msg, "unequip"),
+    // (คลัง N10) ฝาก/ถอนต้องยืนใกล้เจ้าหน้าที่คลัง
+    [C2S.storageDeposit]: (client: Client, msg: unknown) => this.handleStorage(client, msg, "deposit"),
+    [C2S.storageWithdraw]: (client: Client, msg: unknown) => this.handleStorage(client, msg, "withdraw"),
     // (14 ธ.ค.) ลงแต้มสเตตัส/สกิล ใช้ได้ทั้งเมืองและทุ่ง
     [C2S.allocateStats]: (client: Client, msg: unknown) => this.handleGrowth("stats", client, msg),
     [C2S.learnSkills]: (client: Client, msg: unknown) => this.handleGrowth("skills", client, msg),
@@ -312,7 +322,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     return {
       sessionId, playerId: progress.playerId, state: st, move: { x: 0, y: 0 }, reconnection: null, answers: new Map(), dash: new DashMotor(),
       sales: new Map(), locks: new Map(), carts: new Map(), buybacks: new Map(), buys: new Map(), buyCarts: new Map(), equips: new Map(),
-      growth: new GrowthSeat(growth, progress.level),
+      stores: new Map(), growth: new GrowthSeat(growth, progress.level),
     };
   }
 
@@ -437,6 +447,12 @@ export class TownRoom extends Room<{ state: FieldState }> {
       // (รอบ 10) สินค้า (ว่างจนเจ้าของกำหนด) และรายการซื้อคืนของผู้เล่นตอนเปิดร้าน
       // (ร้านยารอบ 2) ราคารับซื้อตามร้าน: แม่ค้าน้ำยารับเฉพาะยา
       event.shop = { npcId: npc.id, offers: sellOffersAt(npc.id), stock: shopStockOf(npc.id), buyback: await this.buybackOf(rt.playerId) };
+      return { answer: { type: S2C.interaction, payload: event }, quests: null };
+    }
+    if (npc.storage) {
+      // (คลัง N10) ของในคลังตอนคุย · อ่านไม่ได้ = คุยได้ตามปกติแต่ไม่มี storage (ไม่เปิดหน้าต่างคลังว่างที่ผิด)
+      const storage = await this.storageOf(rt.playerId);
+      if (storage) event.storage = storage;
       return { answer: { type: S2C.interaction, payload: event }, quests: null };
     }
     let quests: QuestEvent | null = null;
@@ -674,6 +690,55 @@ export class TownRoom extends Room<{ state: FieldState }> {
     }
   }
 
+  /**
+   * (คลัง N10) C2S.storageDeposit / C2S.storageWithdraw: requestId ผิดรูป = bad-request · ไม่มีบริการ = storage-unavailable
+   * คำขอใหม่ตอนถือตั๋ว = transferring · requestId เดิมระหว่างทำหรือหลังเสร็จ = ผลเดิม · ระยะวัดจากตำแหน่งบนเซิร์ฟเวอร์ตอนได้รับคำขอ
+   * ตอบ S2C.storageResult พร้อมกระเป๋าและคลัง แล้วส่ง S2C.inventory เมื่อสำเร็จ · บันทึกพัง = save-error (ลืมงาน ส่งซ้ำได้)
+   */
+  private async handleStorage(client: Client, raw: unknown, kind: "deposit" | "withdraw") {
+    const rt = this.runtimes.get(client.sessionId);
+    if (!rt) return;
+    const body = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
+    const requestId = body.requestId;
+    if (!isRequestId(requestId)) return this.reject(client, requestIdOf(raw), "bad-request");
+    const storage = getServices().storage;
+    if (!storage) return this.reject(client, requestId, "storage-unavailable");
+    let job = rt.stores.get(requestId);
+    if (!job) {
+      if (this.exits.isFrozen(rt.playerId, this.readClock())) return this.reject(client, requestId, REJECT_TRANSFERRING);
+      const npc = typeof body.npcId === "string" ? NPC_BY_ID.get(body.npcId) : undefined;
+      const place = !npc || npc.mapId !== TOWN_MAP_ID || !npc.storage ? "not-storage" : distance(rt.state, npc) > TALK_RANGE ? "too-far" : null;
+      const fresh = storage.answer({ requestId, playerId: rt.playerId, kind, stackId: body.stackId, slot: body.slot, qty: body.qty, place });
+      job = fresh;
+      rt.stores.set(requestId, fresh);
+      if (rt.stores.size > ANSWER_MEMORY) rt.stores.delete(rt.stores.keys().next().value!);
+      fresh.catch(() => {
+        if (rt.stores.get(requestId) === fresh) rt.stores.delete(requestId);
+      });
+    }
+    try {
+      const decision = await job;
+      const [inventory, contents] = await Promise.all([this.inventoryOf(rt.playerId), storage.snapshot(rt.playerId)]);
+      client.send(S2C.storageResult, { ...decision, inventory, storage: contents } satisfies StorageResult);
+      if (decision.ok) client.send(S2C.inventory, inventory);
+    } catch (err) {
+      console.error("[TownRoom] ฝาก/ถอนไม่สำเร็จ (ระบบบันทึก)", err);
+      this.reject(client, requestId, "save-error");
+    }
+  }
+
+  /** (คลัง N10) ของในคลังตอนคุยกับเจ้าหน้าที่ · ไม่มีบริการหรืออ่านไม่ได้ = undefined */
+  private async storageOf(playerId: string): Promise<StorageSnapshot | undefined> {
+    const storage = getServices().storage;
+    if (!storage) return undefined;
+    try {
+      return await storage.snapshot(playerId);
+    } catch (err) {
+      console.error("[TownRoom] อ่านคลังไม่สำเร็จ", err);
+      return undefined;
+    }
+  }
+
   /** ร้านในเมืองนี้ที่ผู้เล่นยืนในระยะคุย (ตำแหน่งบนเซิร์ฟเวอร์ตอนได้รับคำขอ) */
   private shopNear(rt: TownRuntime, npcId: unknown) {
     const npc = typeof npcId === "string" ? NPC_BY_ID.get(npcId) : undefined;
@@ -776,6 +841,7 @@ function settleAnswers(rt: TownRuntime): Promise<void> {
     ...rt.buys.values(),
     ...rt.buyCarts.values(),
     ...rt.equips.values(),
+    ...rt.stores.values(),
     rt.growth.settle(),
   ]).then(() => {});
 }

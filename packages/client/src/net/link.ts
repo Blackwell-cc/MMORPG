@@ -29,6 +29,7 @@ import type { LinkStatus } from "../logic/text-th.ts";
 import type { BuybackMessage, BuybackResult, LockItemMessage, LockResult, SellCartMessage, SellCartResult, SellMessage, SellResult } from "./shop-protocol.ts";
 import type { BuyCartMessage, BuyCartResult, BuyMessage, BuyResult, UseItemMessage, UseItemResult } from "./shop-protocol.ts";
 import type { EquipMessage, EquipResult, UnequipMessage } from "./shop-protocol.ts";
+import type { StorageDepositMessage, StorageResult, StorageWithdrawMessage } from "./shop-protocol.ts";
 
 /** สิ่งที่ทั้ง MapSchema ของ Colyseus และ Map ธรรมดามีเหมือนกัน */
 export interface ReadonlyMapLike<V> {
@@ -80,6 +81,8 @@ export interface LinkEvents {
   buyCartResult: (e: BuyCartResult) => void;
   /** (Session B เพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) ผลการสวม/ถอด (S2C.equipResult) */
   equipResult: (e: EquipResult) => void;
+  /** (will เพิ่ม 14 ธ.ค. คลัง N10) ผลการฝาก/ถอน (S2C.storageResult) */
+  storageResult: (e: StorageResult) => void;
   /** (ลูกทีม ข เพิ่ม 14 ธ.ค.) ข้อมูลเติบโตของเรา (S2C.growth) ตอนเข้าห้อง ต่อใหม่ และเมื่อค่าเปลี่ยน · ดู coord/growth-contract.md */
   growth: (e: GrowthSnapshot) => void;
   /** (ลูกทีม ข เพิ่ม 14 ธ.ค.) ผลยืนยันแต้มสเตตัส (S2C.allocateStatsResult) */
@@ -113,6 +116,9 @@ export interface GameLink {
   /** (Session B เพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) สวม/ถอด (เมืองและทุ่ง) · requestId เดิมได้ผลเดิม ไม่สวม/ถอดซ้ำ */
   sendEquip?(msg: EquipMessage): boolean;
   sendUnequip?(msg: UnequipMessage): boolean;
+  /** (will เพิ่ม 14 ธ.ค. คลัง N10) ฝาก/ถอน (เมืองเท่านั้น) · requestId เดิมได้ผลเดิม ไม่ย้ายซ้ำ */
+  sendStorageDeposit?(msg: StorageDepositMessage): boolean;
+  sendStorageWithdraw?(msg: StorageWithdrawMessage): boolean;
   /**
    * (ลูกทีม ค เพิ่ม รอบ 11 ร้าน D2) ขายทั้งตะกร้า / ซื้อคืน / ล็อกกอง · requestId เดิมได้ผลเดิม ไม่ทำซ้ำ
    * ห้องที่ไม่มีตัวรับข้อความเหล่านี้ตัดการเชื่อมต่อ: ฉากส่งเฉพาะเมื่อร้านบอกว่ารองรับ (shop.stock / shop.buyback) และล็อกเฉพาะในเมือง

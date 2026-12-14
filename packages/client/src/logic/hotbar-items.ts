@@ -89,14 +89,18 @@ export class HotbarItems {
     return true;
   }
 
-  /** หน้าช่องทุกช่องที่มีของ · คูลดาวน์เดียวกันทุกช่อง (ยา HP ทุกขนาดใช้ร่วมกัน) */
-  faces(bag: readonly { itemTypeId?: string; qty: number }[], serverNow: number, readyAt: number): ItemSlotFace[] {
+  /**
+   * หน้าช่องทุกช่องที่มีของ · คูลดาวน์ตามกลุ่ม (ยา HP ทุกขนาดใช้ร่วมกัน)
+   * (ยา MP · ลูกทีม ข 14 ธ.ค.) readyAt ส่งเป็นฟังก์ชันต่อชนิดได้ (ยา MP กลุ่ม "mp" แยกจากยา HP) · ตัวเลขเดียว = ทุกช่องเท่ากัน (แบบเดิม)
+   */
+  faces(bag: readonly { itemTypeId?: string; qty: number }[], serverNow: number, readyAt: number | ((itemTypeId: string) => number)): ItemSlotFace[] {
     return ITEM_SLOT_KEYS.flatMap((key) => {
       const itemTypeId = this.slots[key];
       if (!itemTypeId) return [];
       const count = countOf(bag, itemTypeId);
       const total = consumableOf(itemTypeId)?.cooldownMs ?? 0;
-      return [{ key, itemTypeId, count, dim: count <= 0, cooldown: cooldownFace(readyAt - serverNow, total) }];
+      const ready = typeof readyAt === "function" ? readyAt(itemTypeId) : readyAt;
+      return [{ key, itemTypeId, count, dim: count <= 0, cooldown: cooldownFace(ready - serverNow, total) }];
     });
   }
 
