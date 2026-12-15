@@ -1,0 +1,60 @@
+{
+  "set": "warrior-v108-ward",
+  "tool": "tools/sync-visual-v108.mjs",
+  "use": "ท่าตั้งโล่ B แบบบัฟ DEF ในเกม (ทดลองเล่น) ห้ามแก้มือ คัดซ้ำด้วยเครื่องมือนี้เท่านั้น · ไฟล์ .mjs = บรรทัดหัว 1 บรรทัด + ไบต์ต้นฉบับ",
+  "status": "owner-requested play-test (16 Dec 2026) · V108 has no manifest · numbers and art are proposals",
+  "source": {
+    "repo": "Blackwell-cc/MMORPG",
+    "commit": "757c1a6e2cc174518732ac3f8cb89a397b8999ec",
+    "path": "previews/warrior-play-v108/",
+    "handoff": "coord/warrior-handoff-v108.md"
+  },
+  "notCopied": [
+    "controller.mjs",
+    "room.mjs",
+    "serve.mjs",
+    "profile.mjs",
+    "check.mjs",
+    "verify.mjs",
+    "Start-V108.cmd"
+  ],
+  "dependsOn": [
+    {
+      "path": "warrior-rig-v99/skeleton.mjs",
+      "tool": "tools/sync-visual-v99g.mjs"
+    },
+    {
+      "path": "warrior-play-v99f/ink.mjs",
+      "tool": "tools/sync-visual-v99g.mjs"
+    },
+    {
+      "path": "warrior-play-v101/motion.mjs",
+      "tool": "tools/sync-visual-v103.mjs"
+    },
+    {
+      "path": "warrior-play-v103/sound.mjs",
+      "tool": "tools/sync-visual-v103.mjs"
+    }
+  ],
+  "rollback": "ลบโฟลเดอร์ warrior-play-v108 และ SOURCE-v108.json · คืน guard ใน art/world/warrior-strikes.ts เป็น V103",
+  "modules": [
+    {
+      "path": "warrior-play-v108/ward.mjs",
+      "source": "previews/warrior-play-v108/ward.mjs",
+      "bytes": 1428,
+      "sha256": "e317d8e028463ad962eea121508e6e44c2cfeb21e215ac92e8300e0c327ca8d1"
+    },
+    {
+      "path": "warrior-play-v108/aegis.mjs",
+      "source": "previews/warrior-play-v108/aegis.mjs",
+      "bytes": 8112,
+      "sha256": "1fdb072460177313c5549ec03e915e61d7e87498fed6d1ca21b4acb394058786"
+    },
+    {
+      "path": "warrior-play-v108/chime.mjs",
+      "source": "previews/warrior-play-v108/chime.mjs",
+      "bytes": 1200,
+      "sha256": "1ac1540b202b218ff964a53d54b336cf221ae6bf74154d03fa846e93b26a8537"
+    }
+  ]
+}

@@ -18,10 +18,7 @@ import { durationS as SEAL_TAIL_S, paintCast } from "./codex/warrior-v99g/warrio
 import { durationS as SWEEP_S, paintSweep } from "./codex/warrior-v99g/warrior-play-v99f/sweep.mjs";
 import { profile } from "./codex/warrior-v99g/warrior-play-v99g/profile.mjs";
 import { UNIT } from "./units.ts";
-import { guarding } from "./codex/warrior-v99g/warrior-play-v103/moves.mjs";
-import { adorn } from "./codex/warrior-v99g/warrior-play-v103/passives.mjs";
-import { hexWall } from "./codex/warrior-v99g/warrior-play-v103/ornaments.mjs";
-import { ease } from "./codex/warrior-v99g/warrior-play-v99f/ink.mjs";
+import { paintShell, paintSigil, type WardParams } from "./codex/warrior-v99g/warrior-play-v108/aegis.mjs";
 import { StrikeRun, strikeOf, type StrikePathView } from "./warrior-strikes.ts";
 
 /** วาด Warrior ด้วยโครง V99g (ค่าเริ่ม) · ?warrior=old = ภาพเดิม */
@@ -36,6 +33,8 @@ const STRIDE = profiles.jog.stride * GAIT_SCALE;
 const TAKEOFF_S = 0.092;
 /** เลื่อนไกลกว่านี้ในเฟรมเดียว (พิกเซลโลก) = วาร์ปหรือย้ายจุด ไม่ใช่ก้าว */
 const JUMP_PX = 65;
+/** (V108) บัฟที่ไม่เห็นท่าร่าย: เริ่มที่เวลานี้ในบัฟ = หลังแสงพุ่งจบ (aegis paintSigil flare จบที่ 0.96) */
+const WARD_SETTLED_S = 1;
 
 /** ภาพที่โครงใช้ (จาก WorldImages) */
 export interface RigArt {
@@ -100,10 +99,12 @@ export class RigState {
   fan: { time: number; area: SweepArea; originTip: [number, number] } | undefined;
   /** (G5.19) สกิล R T G B Y ที่กำลังร่ายหรือแสงยังค้าง (warrior-strikes.ts) */
   run: StrikeRun | undefined;
-  /** (G5.19) ตั้งโล่อยู่ (PlayerView.guardUntil) · dir = ทิศโล่ · block = เวลารับแรงล่าสุด */
-  guard: { start: number; dir: { x: number; y: number } } | undefined;
-  private guardDir: { x: number; y: number } | undefined;
-  private guardRelease = -10;
+  /**
+   * (G5.19 · V108) บัฟตั้งโล่ DEF ที่ยังมีผล (PlayerView.guardUntil) · นาฬิกาวาด (วินาที)
+   * start = จังหวะเปิดบัฟของท่าร่าย (ไม่เห็นท่าร่าย = ข้ามช่วงแสงพุ่ง) · until = หมดบัฟ
+   */
+  ward: { start: number; until: number; rank: number } | undefined;
+  /** โดนตีครั้งล่าสุดระหว่างบัฟ (แสงวงสว่างขึ้นชั่วครู่) */
   private block = -10;
   /** ทางพุ่งที่เซิร์ฟเวอร์ส่งมาก่อนภาพเริ่ม (ท่าของเราที่ยังรอคิว) */
   private pendingPath: { moveId: string; path: StrikePathView; at: number } | undefined;
@@ -150,15 +151,11 @@ export class RigState {
       if (this.source && t < 1) pose = settle(this.source, pose, Math.max(0, t));
       else this.source = null;
     } else pose = evaluate("idle", (now - this.changed) * 1000);
-    // (G5.19) ตั้งโล่: ท่ายืนและเดินถือโล่ไว้ข้างหน้า สะดุ้งเมื่อรับแรง (V103 controller stance/look)
-    const guardK = !attack && !rolling && alive ? this.guardStrength(now) : 0;
-    const kick = alive ? this.recoil(now) : 0;
-    if (guardK > 0 || (kick > 0 && !attack && !rolling)) pose = guarding(pose, Math.max(guardK, kick * 0.36), kick, mode !== "idle");
+    // (V108) ตั้งโล่เป็นบัฟ: ไม่มีท่าถือโล่ค้างหลังร่าย เดิน ตี ใช้ท่าอื่นได้ตามปกติ
     this.pose = pose;
     this.foot = moving && !attack && !rolling ? Math.floor(this.phase * 2) % 2 : -1;
     const run = attack ? this.runOf(attack) : undefined;
-    const guardFace = this.guard && Math.abs(this.guard.dir.x) > 0.07 ? (this.guard.dir.x < 0 ? -1 : 1) : 0;
-    const face: 1 | -1 = rolling && roll.face ? roll.face : run ? run.cast.face : !attack && guardFace ? guardFace : v.facing;
+    const face: 1 | -1 = rolling && roll.face ? roll.face : run ? run.cast.face : v.facing;
     const bits = v.rigBits;
     this.drawnAt = now;
     this.drawnFace = face;
@@ -186,8 +183,6 @@ export class RigState {
       dress(ctx, parts, pose, bits);
       paintEdge(ctx, t, fx, calm);
     } else dress(ctx, parts, pose, bits);
-    const flash = alive ? 1 - ease((now - this.block) / 0.33) : 0;
-    if (alive && !rolling && (this.guard || flash > 0)) adorn(ctx, now, { rig: pose, bits, ready: false, guard: !!this.guard, flash }, calm);
     ctx.restore();
   }
 
@@ -195,17 +190,6 @@ export class RigState {
   private runOf(a: RigAction): StrikeRun | undefined {
     const run = this.run;
     return run && run.def.moveId === a.move.moveId && Math.abs(run.cast.start - a.startAt) < 1e-6 ? run : undefined;
-  }
-
-  /** ถือโล่แค่ไหน (ปล่อยโล่แล้วค่อย ๆ ลดใน 0.166 วินาที) */
-  private guardStrength(now: number): number {
-    return this.guard ? 1 : 1 - ease((now - this.guardRelease) / 0.166);
-  }
-
-  /** สะดุ้งตอนโล่รับแรง (V103 room recoil) */
-  private recoil(now: number): number {
-    const u = Math.min(1, Math.max(0, (now - this.block) / 0.32));
-    return u >= 1 ? 0 : Math.sin(u * Math.PI) * (1 - u * 0.5);
   }
 
   /**
@@ -221,7 +205,6 @@ export class RigState {
     if (pending && pending.moveId === def.moveId && a.startAt - pending.at < 1.5) run.setPath(pending.path);
     this.pendingPath = undefined;
     this.run = run;
-    if (def.id === "guard") this.aimGuard(run.cast.dx, run.cast.dy);
     return run;
   }
 
@@ -232,23 +215,34 @@ export class RigState {
     else this.pendingPath = { moveId, path, at: now };
   }
 
-  /** ตั้งโล่ตามสถานะของเซิร์ฟเวอร์ (guardUntil > เวลาเซิร์ฟเวอร์) */
-  setGuard(on: boolean, now: number, facing: 1 | -1): void {
-    if (on && !this.guard) this.guard = { start: now, dir: this.guardDir ?? { x: facing, y: 0 } };
-    else if (!on && this.guard) {
-      this.guard = undefined;
-      this.guardRelease = now;
+  /**
+   * (V108) บัฟตั้งโล่ตามสถานะของเซิร์ฟเวอร์ ส่งทุกเฟรม · leftS = วินาทีที่บัฟเหลือ (guardUntil − เวลาเซิร์ฟเวอร์) · ≤ 0 = ไม่มีบัฟ
+   * บัฟใหม่เริ่มแสงพุ่งที่จังหวะเปิดบัฟของท่าร่ายที่เห็น · ไม่เห็นท่าร่าย (เพิ่งเข้าระยะ) = วงนิ่งทันที
+   */
+  setWard(leftS: number, rank: number, now: number): void {
+    if (!(leftS > 0)) {
+      this.ward = undefined;
+      return;
     }
+    const run = this.run?.def.id === "guard" ? this.run : undefined;
+    const castAt = run ? run.cast.start + run.def.impact : undefined;
+    const ward = this.ward;
+    if (!ward || (castAt !== undefined && castAt > ward.start + 0.5)) {
+      this.ward = { start: castAt !== undefined && now - castAt < 1 ? castAt : now - WARD_SETTLED_S, until: now + leftS, rank };
+      return;
+    }
+    ward.until = now + leftS;
+    ward.rank = rank;
   }
 
-  private aimGuard(dx: number, dy: number): void {
-    this.guardDir = { x: dx, y: dy };
-    if (this.guard) this.guard.dir = this.guardDir;
+  /** (V108) โดนตีระหว่างบัฟ: วงเวทสว่างขึ้นชั่วครู่ (ไม่มีบัฟ = ไม่มีภาพ) */
+  struck(now: number): void {
+    if (this.ward) this.block = now;
   }
 
-  /** โล่รับแรง (HitEvent.guarded) */
-  blocked(now: number): void {
-    this.block = now;
+  private wardParams(v: RigActor, now: number): WardParams {
+    const w = this.ward!;
+    return { x: v.wx, y: v.wy, left: w.until - now, rank: w.rank, hitAge: now - this.block };
   }
 
   /** ยกป้ายชื่อ (พิกเซลโลก) ตามท่าที่ร่ายอยู่ */
@@ -256,7 +250,7 @@ export class RigState {
     const run = this.run;
     if (!run) return 0;
     const t = now - run.cast.start;
-    return t >= 0 && t < run.def.durationS + 0.4 ? Math.max(0, run.def.label(t, calm)) : 0;
+    return t >= 0 && t < (run.def.labelS ?? run.def.durationS + 0.4) ? Math.max(0, run.def.label(t, calm)) : 0;
   }
 
   /** เริ่มท่าใหม่: Q เริ่มวงเวทที่เท้า · ท่าตีปกติไม่มี */
@@ -287,7 +281,7 @@ export class RigState {
       this.fan = undefined;
       this.run?.mute();
       this.run = undefined;
-      this.guard = undefined;
+      this.ward = undefined;
       return;
     }
     const run = this.run;
@@ -314,6 +308,8 @@ export class RigState {
       if (age >= cast.contactS + SEAL_TAIL_S) this.cast = undefined;
       else paintCast(ctx, age, { x: v.wx, y: v.wy, contactS: cast.contactS }, calm);
     }
+    // (V108) วงเวทและตราใบไม้ด้านหลังตัวระหว่างบัฟตั้งโล่ (controller ground: หลังแสงพื้นของท่า)
+    if (this.ward) paintSigil(ctx, now - this.ward.start, this.wardParams(v, now), calm);
   }
 
   /**
@@ -337,17 +333,18 @@ export class RigState {
         if (age >= 0 && age < limit) run.def.contactFx(ctx, age, { x: h.x, y: h.y, dx: run.cast.dx, dy: run.cast.dy }, calm);
       }
     }
-    if (this.guard) hexWall(ctx, v.wx, v.wy, now - this.guard.start, this.guard.dir, 1 - ease((now - this.block) / 0.33), calm);
+    // (V108) ริบบิ้นและเกล็ดข้างตัวระหว่างบัฟตั้งโล่
+    if (this.ward) paintShell(ctx, now - this.ward.start, this.wardParams(v, now), calm);
   }
 
   /** มีภาพพื้นค้างอยู่ไหม (ไว้ข้ามคนที่ไม่มี) */
   get busyGround(): boolean {
-    return !!(this.cast || this.fan || this.run);
+    return !!(this.cast || this.fan || this.run || this.ward);
   }
 
   /** มีภาพหน้าตัวละครค้างอยู่ไหม */
   get busyFront(): boolean {
-    return !!(this.run || this.guard);
+    return !!(this.run || this.ward);
   }
 }
 

@@ -58,8 +58,8 @@ export interface PlayerSprite {
   setWalking?(on: boolean): void;
   /** (G16.8 แชมป์) ของที่สวม ช่อง → รหัสไอเทม (ภาพชุดบนตัว) · undefined = ยังไม่รู้ ใช้ชุดเริ่มต้น */
   setGear?(gear: Partial<Record<EquipSlot, string>> | undefined): void;
-  /** (G5.19 แชมป์) ตั้งโล่อยู่ไหม (PlayerView.guardUntil > เวลาเซิร์ฟเวอร์) ส่งทุกเฟรม · ภาพอย่างเดียว */
-  setGuard?(on: boolean): void;
+  /** (G5.19 แชมป์ · V108) บัฟตั้งโล่ DEF ส่งทุกเฟรม · leftMs = PlayerView.guardUntil − เวลาเซิร์ฟเวอร์ (≤ 0 = ไม่มีบัฟ) · rank = ระดับตั้งโล่ (ภาพประกาย) */
+  setWard?(leftMs: number, rank: number): void;
   destroy(): void;
 }
 
@@ -162,8 +162,6 @@ export interface DamageSpec {
   attackerId?: string;
   /** (ลูกทีม ค เพิ่ม r8) โดนตอนช่วงหลบของ Dash (HitEvent.dodged) damage 0: วาดคำว่าหลบแทนเลข ไม่มีภาพเจ็บ */
   dodged?: boolean;
-  /** (G5.19 แชมป์) โล่ของผู้โดนรับแรงไว้ (HitEvent.guarded) */
-  guarded?: boolean;
   /** (G6.10 แชมป์ เพิ่ม) ส่วนที่โล่ดูด (HitEvent.absorbed) · amount = ส่วนโล่ + ส่วน HP */
   absorbed?: number;
   /** (G6.10 แชมป์ เพิ่ม) ฮิตนี้ทำให้โล่แตก (HitEvent.broke) เล่นภาพแตกครั้งเดียว */

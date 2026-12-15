@@ -342,7 +342,7 @@ export class ArtWorld implements WorldRenderer {
       // (G16.8) ของที่สวม → ชุดบนโครง V99g
       setGear: (gear: WornGear | undefined) => view.setGear(lookBits(gear)),
       // (G5.19) ตั้งโล่ตามเซิร์ฟเวอร์
-      setGuard: (on: boolean) => view.rig.setGuard(on, nowS(), view.facing),
+      setWard: (leftMs: number, rank: number) => view.rig.setWard(leftMs / 1000, rank, nowS()),
       destroy: () => {
         if (world.players.get(init.id) === view) {
           world.players.delete(init.id);
@@ -518,7 +518,8 @@ export class ArtWorld implements WorldRenderer {
     // (G5.19) สกิล R T G B Y: จุดแสงตอนโดนของท่า ใช้ประกายตีปกติ (ไม่ใช้คลื่นดาบกวาด)
     const run = attacker ? this.liveStrike(attacker, now) : undefined;
     if (run && spec.targetId) this.strikeHit(attacker!, run, spec, now);
-    if (spec.guarded && spec.targetKind === "player" && spec.targetId) this.players.get(spec.targetId)?.rig.blocked(now);
+    // (V108) โดนตีระหว่างบัฟตั้งโล่: วงเวทสว่างชั่วครู่ (ไม่มีบัฟ = ไม่มีภาพ)
+    if (spec.targetKind === "player" && spec.targetId) this.players.get(spec.targetId)?.rig.struck(now);
     const kind = attacker?.action?.kind === "skill" && !run ? "sweep" : "basic";
     if (spec.targetKind === "monster") {
       const m = spec.targetId ? this.monsters.get(spec.targetId) : undefined;
@@ -677,7 +678,7 @@ export class ArtWorld implements WorldRenderer {
       if (part === "impact") {
         // เสียงโดน/ไม่โดนรอผลจากเซิร์ฟเวอร์ได้ไม่เกิน IMPACT_GRACE_S
         const hit = run.hits.length > 0;
-        if (!hit && t < at + IMPACT_GRACE_S) break;
+        if (!hit && !def.harmless && t < at + IMPACT_GRACE_S) break;
         if (this.hears(p)) this.strikeCue(p, run, hit ? "impact" : "step");
         if (p.isSelf && (hit || def.groundStrike) && def.shake > 0) {
           this.shakeAt = now;
@@ -1459,8 +1460,9 @@ export class ArtWorld implements WorldRenderer {
       lifts = stackPlates(plates, 2 * k * s);
     }
     list.forEach((p, i) => {
-      const lift = lifts?.get(String(i)) ?? 0;
-      atScreenSize(ctx, p.x, p.y - 132 * k - lift - rigLift(p), this.labelZoom, () => this.drawNameplate(ctx, p, lift));
+      // ป้ายที่ยกหนีกัน + ยกหนีท่าสกิล (G5.19) ทั้งจุดยึดและตัวป้าย
+      const lift = (lifts?.get(String(i)) ?? 0) + rigLift(p);
+      atScreenSize(ctx, p.x, p.y - 132 * k - lift, this.labelZoom, () => this.drawNameplate(ctx, p, lift));
     });
     const r1 = (v: number): number => Math.round(v * 10) / 10;
     this.plateLifts = list.map((p, i) => {

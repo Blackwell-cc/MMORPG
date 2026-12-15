@@ -22,6 +22,10 @@ import { moves as V103, origin, pose as v103Pose, type StrikeBurst, type StrikeC
 import { burst as v103Burst, edge as v103Edge, ground as v103Ground } from "./codex/warrior-v99g/warrior-play-v103/effects.mjs";
 import { cue, sample as v103Sample } from "./codex/warrior-v99g/warrior-play-v103/sound.mjs";
 import { ease } from "./codex/warrior-v99g/warrior-play-v99f/ink.mjs";
+import { shieldSocket } from "./codex/warrior-v99g/warrior-play-v101/motion.mjs";
+import { duration as wardDuration, times as WARD_TIMES, wardPose } from "./codex/warrior-v99g/warrior-play-v108/ward.mjs";
+import { paintCast as wardCast, paintEdge as wardEdge } from "./codex/warrior-v99g/warrior-play-v108/aegis.mjs";
+import { chime, shimmer } from "./codex/warrior-v99g/warrior-play-v108/chime.mjs";
 
 export type { StrikeBurst, StrikeCast, StrikeContact };
 
@@ -80,6 +84,10 @@ export interface StrikeDef {
   showOnMiss?: boolean;
   /** ยกป้ายชื่อขึ้นเท่านี้ (พิกเซลโลก) ไม่ให้ทับตัวที่กระโดดหรือชูดาบ */
   label(t: number, calm: boolean): number;
+  /** ป้ายยกได้ถึงเวลานี้ในท่า (ค่าเริ่ม durationS + 0.4) */
+  labelS?: number;
+  /** ท่าไม่มีเป้าโดน (ตั้งโล่ คำราม): เสียงจังหวะเปิดผลเล่นทันที ไม่รอผลโดนจากเซิร์ฟเวอร์ */
+  harmless?: boolean;
 }
 
 /** ป้ายลอยขึ้นตามท่า (V101 controller labelLift) */
@@ -166,7 +174,7 @@ const cleave: StrikeDef = {
   label: (t) => liftLabel(t),
 };
 
-function v103(id: "guard" | "rally", moveId: string): StrikeDef {
+function v103(id: "rally", moveId: string): StrikeDef {
   const spec = V103[id];
   const [, wind, impact, durationS] = spec.times;
   return {
@@ -191,15 +199,53 @@ function v103(id: "guard" | "rally", moveId: string): StrikeDef {
     // V103 controller: step → impact (ท่าช่วยเหลือเล่นเสียงเต็มเสมอ)
     audio: (a, part, when, pan) => cue(id, a, part === "step" ? "impact" : part, when, pan),
     showOnMiss: true,
-    label: liftBy(id === "rally" ? 157 : 41, durationS),
+    harmless: true,
+    label: liftBy(157, durationS),
   };
 }
+
+/** (V108 ก้าวมั่นคงยังไม่อยู่ในเกม) ส่วนที่ลดช่วงคืนท่า = 0 */
+const WARD_PACE = 0;
+const [, WARD_WIND, WARD_OPEN, WARD_END] = WARD_TIMES;
+
+/**
+ * (V108 · เจ้าของขอ 16 ธ.ค.) ตั้งโล่ B = บัฟ DEF ไม่มีเป้า ไม่หันหามอน · ตัวต่อตาม previews/warrior-play-v108/controller.mjs
+ * ท่าร่าย wardPose · วงร่าย paintCast จนเปิดบัฟ · แสงที่โล่ paintEdge · เสียง chime · วงและออร่าหลังเปิดบัฟอยู่ใน RigState.ward (PlayerView.guardUntil)
+ */
+const ward: StrikeDef = {
+  moveId: WARRIOR_GUARD.moveId,
+  id: "guard",
+  wind: WARD_WIND,
+  impact: WARD_OPEN,
+  durationS: wardDuration(WARD_PACE),
+  lightS: WARD_END,
+  burstS: 0,
+  shake: 0,
+  pose: (t) => wardPose(t, WARD_PACE),
+  point: (cast, bits, scale) => {
+    const h = shieldSocket(wardPose(WARD_OPEN), bits).center;
+    return { x: cast.x + h.x * cast.face * scale, y: cast.y + h.y * scale };
+  },
+  ground: (c, t, { cast }, calm) => wardCast(c, t, { cast }, calm),
+  edge: (c, t, { rig, bits }, calm) => wardEdge(c, t, { rig, bits }, calm),
+  burst: () => {},
+  cues: [
+    [0, "brace"],
+    [WARD_WIND, "drive"],
+    [WARD_OPEN, "impact"],
+  ],
+  audio: (a, part, when, pan) => chime(a, part, when, pan),
+  harmless: true,
+  // ตราลอยเหนือหัวราว 1.5 วินาที: ยกป้ายชื่อหลบ (G16.29)
+  label: (t, calm) => (calm ? 0 : 159 * ease((t - 0.18) / 0.32) * (1 - ease((t - 1.19) / 0.34))),
+  labelS: 1.53,
+};
 
 /** พิกเซลเดโมต่อพิกเซลโครง (review.mjs bodyScale = RIG_SCALE) · เงาตามทางพุ่งใช้ค่านี้ตามพรีวิว */
 const RIG_BODY_SCALE = 0.228;
 
 export const STRIKES: ReadonlyMap<string, StrikeDef> = new Map(
-  [thrust, bash, cleave, v103("guard", WARRIOR_GUARD.moveId), v103("rally", WARRIOR_RALLY.moveId)].map((s) => [s.moveId, s]),
+  [thrust, bash, cleave, ward, v103("rally", WARRIOR_RALLY.moveId)].map((s) => [s.moveId, s]),
 );
 
 /** ท่านี้มีตัววาดสกิลใหม่ไหม (ไม่มี = ดาบกวาดหรือตีปกติ ใช้ตัววาด V99g เดิม) */
@@ -291,7 +337,7 @@ export class StrikeRun {
   /** ภาพทุกอย่างของการร่ายครั้งนี้จบเมื่อไร (วินาทีหลังเริ่ม) */
   get endS(): number {
     const d = this.def;
-    return Math.max(d.durationS, d.lightS, d.impact + d.burstS, d.contactFxS ? d.durationS + d.contactFxS : 0);
+    return Math.max(d.durationS, d.lightS, d.impact + d.burstS, d.contactFxS ? d.durationS + d.contactFxS : 0, d.labelS ?? 0);
   }
 
   mute(): void {
@@ -310,4 +356,5 @@ export function warmStrikeSounds(): void {
     quakeSamples(part);
     for (const id of ["guard", "rally"]) v103Sample(id, part);
   }
+  shimmer();
 }

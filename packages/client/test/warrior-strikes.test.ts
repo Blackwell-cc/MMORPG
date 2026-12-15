@@ -46,7 +46,8 @@ test("ทางพุ่ง: ก่อนออกตัวอยู่ที่
 test("ทะเบียนท่า: 5 ท่า เวลาของ Codex ตรงกับตารางท่าของเกม (จังหวะโดน และความยาวท่า)", () => {
   assert.equal(STRIKES.size, 5);
   const ms = (s: number) => Math.round(s * 1000);
-  for (const m of FIVE) {
+  // ตั้งโล่ V108 แยกไปข้อถัดไป (รอทีม A ปรับตารางท่า)
+  for (const m of FIVE.filter((x) => x !== WARRIOR_GUARD)) {
     const def = strikeOf(m.moveId)!;
     assert.ok(def, m.moveId);
     assert.equal(ms(def.durationS), m.durationMs, `${m.moveId} durationMs`);
@@ -59,6 +60,14 @@ test("ทะเบียนท่า: 5 ท่า เวลาของ Codex �
   }
   assert.equal(strikeOf(WARRIOR_SKILL1.moveId), undefined, "ดาบกวาดใช้ตัววาด V99g เดิม");
   assert.equal(strikeOf(undefined), undefined);
+});
+
+test("ตั้งโล่ V108: ตารางท่าของเกมตรงท่าร่ายใหม่ (เปิดบัฟ 432 ms จบ 914 ms)", { todo: "รอทีม A ปรับ WARRIOR_GUARD ตาม V108 (ตอนนี้ 232/398 ms)" }, () => {
+  const def = strikeOf(WARRIOR_GUARD.moveId)!;
+  assert.equal(Math.round(def.impact * 1000), 432);
+  assert.equal(Math.round(def.durationS * 1000), 914);
+  assert.equal(WARRIOR_GUARD.beats[0]?.atMs, 432);
+  assert.equal(WARRIOR_GUARD.durationMs, 914);
 });
 
 test("การร่ายหนึ่งครั้ง: หันตามมุมเซิร์ฟเวอร์จนถึงจังหวะโดน · ทางพุ่ง · ผลโดนไม่ซ้ำตัว · จุดแสงยกกลางตัว", () => {
@@ -111,15 +120,27 @@ test("ตัวละครเริ่มท่า: สกิลใหม่ไ
   assert.equal(p.rig.run, undefined);
 });
 
-test("ตั้งโล่: เปิดตามเซิร์ฟเวอร์ หันตามทิศที่ตั้ง · ลดโล่แล้วไม่วาดกำแพง", { skip: !RIG_ON }, () => {
+test("ตั้งโล่ V108: บัฟเริ่มที่จังหวะเปิดบัฟของท่าร่าย · ตามเวลาเซิร์ฟเวอร์ · หมดแล้วไม่วาด", { skip: !RIG_ON }, () => {
   const p = new WarriorView("g", false);
   p.moveTo(0, 0, 0);
   p.startAction(makeAction({ moveId: WARRIOR_GUARD.moveId, kind: "skill", angle: Math.PI, startAt: 1, own: false })!);
-  p.rig.setGuard(true, 1.2, 1);
-  assert.deepEqual(p.rig.guard?.dir, { x: Math.cos(Math.PI), y: Math.sin(Math.PI) });
+  // ท่าร่ายตามเวลาของ Codex V108 [0, .238, .432, .914]
+  assert.equal(p.rig.run?.def.impact, 0.432);
+  assert.equal(p.rig.run?.def.harmless, true);
+  p.rig.setWard(8, 3, 1.5);
+  assert.equal(p.rig.ward?.start, 1 + 0.432);
+  assert.equal(p.rig.ward?.until, 9.5);
   assert.equal(p.rig.busyFront, true);
-  p.rig.setGuard(false, 2, 1);
-  assert.equal(p.rig.guard, undefined);
+  assert.equal(p.rig.busyGround, true);
+  p.rig.setWard(4, 3, 5.5);
+  assert.equal(p.rig.ward?.start, 1.432, "บัฟเดิมไม่เริ่มแสงพุ่งใหม่");
+  p.rig.setWard(0, 3, 9.6);
+  assert.equal(p.rig.ward, undefined);
+  // เห็นบัฟโดยไม่เห็นท่าร่าย (เพิ่งเข้าระยะ): วงนิ่งทันที ไม่เล่นแสงพุ่ง
+  const q = new WarriorView("g2", false);
+  q.moveTo(0, 0, 0);
+  q.rig.setWard(5, 1, 20);
+  assert.equal(q.rig.ward?.start, 19);
 });
 
 const fakeCtx = () => {
@@ -148,10 +169,10 @@ const fakeImages = (): WorldImages =>
 
 test("เตรียมภาพ: ทุกสกิลมีขั้นของตัวเอง วาดด้วยตัววาดจริงได้ไม่พัง (พื้น ตัว แสงตอนโดน)", { skip: !RIG_ON }, () => {
   const C = WARM_CANVAS / 2 / UNIT;
-  const steps = skillWarmSteps(fakeImages(), C, C, false).filter((s) => /^rig-(thrust|bash|cleave|guard|rally)/.test(s.name));
+  const steps = skillWarmSteps(fakeImages(), C, C, false).filter((s) => /^rig-(thrust|bash|cleave|guard|rally|ward)/.test(s.name));
   assert.deepEqual(
     steps.map((s) => s.name),
-    ["rig-thrust", "rig-bash", "rig-cleave", "rig-guard", "rig-rally", "rig-guard-stance"],
+    ["rig-thrust", "rig-bash", "rig-cleave", "rig-guard", "rig-rally", "rig-ward"],
   );
   for (const s of steps) {
     const f = fakeCtx();

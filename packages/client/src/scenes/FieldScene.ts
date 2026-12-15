@@ -715,7 +715,8 @@ export class FieldScene extends Phaser.Scene {
       r.sprite.setLifePose?.(this.poseOf(key, p));
       // (G16.8) ชุดบนตัวคนอื่นจาก PlayerState.gear (ทีม B · G7.16) · ยังไม่มีฟิลด์ = ชุดเริ่มต้น
       r.sprite.setGear?.(gearOfRemote(p));
-      r.sprite.setGuard?.((p.guardUntil ?? 0) > this.serverNow);
+      // (V108) บัฟตั้งโล่ของคนอื่น · ยังไม่มีระดับในสถานะ = ภาพระดับ 1
+      r.sprite.setWard?.((p.guardUntil ?? 0) - this.serverNow, 1);
       this.noteLevel(key, p.level);
     });
     for (const [key, r] of this.others) {
@@ -801,8 +802,8 @@ export class FieldScene extends Phaser.Scene {
     s.setLabel(mine.name, mine.level);
     s.setDisconnected(false);
     s.setLifePose?.(pose);
-    // (G5.19) ตั้งโล่ตามเซิร์ฟเวอร์ (ภาพอย่างเดียว)
-    s.setGuard?.((mine.guardUntil ?? 0) > this.serverNow);
+    // (G5.19 · V108) บัฟตั้งโล่ตามเซิร์ฟเวอร์ (ภาพอย่างเดียว) · ระดับจากหน้าต่างสกิลของเรา
+    s.setWard?.((mine.guardUntil ?? 0) - this.serverNow, Math.max(1, this.knownSkillRanks?.[WARRIOR_GUARD.moveId] ?? 1));
     // (G16.8) ท่าเดินของโครง V99g: เดินเฉพาะเฟรมที่มีคำสั่งเดินและเดินได้ ไม่มีคำสั่ง = ท่ายืนในเฟรมนี้
     s.setWalking?.(speedScale > 0 && (dir.x !== 0 || dir.y !== 0));
     this.noteLevel(sid, mine.level);
@@ -1151,10 +1152,6 @@ export class FieldScene extends Phaser.Scene {
       return false;
     }
     // (ลูกทีม ก 14 ธ.ค.) มานาไม่พอ: ไม่ส่ง ไม่เล่นท่าที่เซิร์ฟเวอร์จะปฏิเสธ · เซิร์ฟเวอร์ตรวจก่อนคูลดาวน์ ที่นี่จึงตรวจก่อนเหมือนกัน
-    // (G5.19) ตั้งโล่อยู่แล้วกด B อีกครั้ง = ลดโล่ · เซิร์ฟเวอร์ไม่ตอบ (guardUntil กลับเป็น 0) จึงไม่รอคำตอบ ไม่ล็อกท่า ไม่ใช้มานา
-    if (kind === "skill" && skillId === WARRIOR_GUARD.moveId && this.selfGuarding()) {
-      return this.link.sendAttack({ requestId: this.newRequestId(), kind, skillId, aimX: Math.round(mouse.x), aimY: Math.round(mouse.y) });
-    }
     if (kind === "skill" && this.knownMp !== undefined && !canPayMp(this.knownMp, skillId)) {
       if (fresh) this.hud.notice(rejectText(REJECT_NO_MP), "warn");
       this.mpBlocked += 1;
@@ -1390,7 +1387,6 @@ export class FieldScene extends Phaser.Scene {
       killed: e.killed,
       ...(attackerId ? { attackerId } : {}),
       ...(e.dodged ? { dodged: true } : {}),
-      ...(e.guarded ? { guarded: true } : {}),
       // (G6.10) ส่วนโล่ โล่แตก โบนัส และสตันที่เหลือ (มีเฉพาะมอนที่มีโล่)
       ...(e.absorbed !== undefined ? { absorbed: e.absorbed } : {}),
       ...(e.broke ? { broke: true } : {}),
@@ -1973,12 +1969,6 @@ export class FieldScene extends Phaser.Scene {
       return false;
     }
     return t < th.path.toAt;
-  }
-
-  /** (G5.19) ตัวเราตั้งโล่อยู่ไหม (PlayerView.guardUntil ของเซิร์ฟเวอร์) */
-  private selfGuarding(): boolean {
-    const g = this.link.state?.players.get(this.link.sessionId ?? "")?.guardUntil;
-    return typeof g === "number" && g > this.serverNow;
   }
 
   /** อ่านการพุ่งจากสถานะตัวเรา: รองรับไหม ยืนยันแล้วหรือยัง พุ่งได้อีกเมื่อไร */

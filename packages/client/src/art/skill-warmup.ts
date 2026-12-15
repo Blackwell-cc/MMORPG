@@ -18,6 +18,7 @@ import { toDemo, UNIT } from "./world/units.ts";
 import { makeAction, WarriorView } from "./world/warrior.ts";
 import { RIG_ON, type RigArt } from "./world/warrior-rig.ts";
 import { STRIKES, warmStrikeSounds } from "./world/warrior-strikes.ts";
+import { WARRIOR_GUARD } from "@upclass/shared/data/warrior.ts";
 import { markers as rallyMarkers } from "./world/codex/warrior-v99g/warrior-play-v103/effects.mjs";
 
 /** ผลการเตรียม · mainMs = เวลาบนเธรดหลักรวมทุกขั้น · readyMs = จากเริ่มจนการ์ดจอวาดขั้นสุดท้ายเสร็จ */
@@ -225,14 +226,20 @@ function rigWarmSteps(img: WorldImages, cx: number, cy: number, calm: boolean): 
       }),
     ),
     {
-      // ตั้งโล่ (ท่าถือโล่ แสงโล่ กำแพงหกเหลี่ยมตอนรับแรง) · เครื่องหมายเหนือมอนที่ถูกคำรามเรียก · คลื่นเสียงที่สังเคราะห์ล่วงหน้าได้
-      name: "rig-guard-stance",
+      // (V108) บัฟตั้งโล่: วงเวท ตราใบไม้ช่วงแสงพุ่ง ริบบิ้นข้างตัว แสงตอนโดนตี (ระดับ 5 วาดครบ) · เครื่องหมายเหนือมอนที่ถูกคำรามเรียก · คลื่นเสียงที่สังเคราะห์ล่วงหน้าได้
+      name: "rig-ward",
       draw: (ctx, now) => {
         const p = new WarriorView("skill-warmup", false);
         p.moveTo(cx * UNIT, cy * UNIT, now);
         p.setGear(15);
-        p.rig.setGuard(true, now - 0.3, 1);
-        p.rig.blocked(now - 0.1);
+        const cast = makeAction({ moveId: WARRIOR_GUARD.moveId, kind: "skill", angle: 0, startAt: now - 0.6, own: false });
+        if (cast) p.startAction(cast);
+        p.rig.setWard(8, 5, now);
+        p.rig.struck(now - 0.1);
+        ctx.save();
+        ctx.scale(1 / UNIT, 1 / UNIT);
+        p.rig.paintGround(ctx, p, now, calm, img as unknown as RigArt);
+        ctx.restore();
         p.draw(ctx, img, { type: "idle" }, now, p.x, p.y, calm);
         ctx.save();
         ctx.scale(1 / UNIT, 1 / UNIT);

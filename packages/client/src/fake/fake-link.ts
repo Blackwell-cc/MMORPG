@@ -457,14 +457,10 @@ class FakeServer {
   }
 
   /**
-   * (G5.19) สกิลใหม่ในห้องทดลอง: ตั้งโล่ซ้ำ = ลดโล่ไม่ตอบ · คูลดาวน์และมานาแยกท่า · พื้นที่จาก skillArea ของกลาง
+   * (G5.19) สกิลใหม่ในห้องทดลอง: คูลดาวน์และมานาแยกท่า · พื้นที่จาก skillArea ของกลาง · ตั้งโล่ = บัฟ DEF (V108) เปิดที่จังหวะร่าย ไม่สะสม
    * ดาเมจจากตารางท่า ไม่มีคริ ไม่มีสตัน/กระเด็น (ห้องจริงตัดสิน) · แทงเปิดทางพาตัวไปตามทางที่หยุดก่อนกำแพง
    */
   private newSkill(msg: AttackMessage, me: PlayerView, skillId: string, now: number): void {
-    if (skillId === WARRIOR_GUARD.moveId && (me.guardUntil ?? 0) > now) {
-      me.guardUntil = 0;
-      return;
-    }
     const move = getMove(skillId)!;
     if (!canPayMp(this.mp, skillId)) {
       this.send(() => this.emit.emit("rejected", { requestId: msg.requestId, reason: REJECT_NO_MP }));
@@ -475,7 +471,6 @@ class FakeServer {
       return;
     }
     this.skillStartedAt.set(skillId, now);
-    me.guardUntil = 0;
     let angle = Math.atan2(msg.aimY - me.y, msg.aimX - me.x);
     if (facesNearest(move)) {
       const lock = pickNearestInReach(me, this.monsters.values(), skillReach(move), msg.targetId);
@@ -507,7 +502,14 @@ class FakeServer {
     }
     this.send(() => this.emit.emit("action", action));
     this.setMp(this.mp - skillMpCost(skillId));
-    if (skillId === WARRIOR_GUARD.moveId) me.guardUntil = now + (WARRIOR_GUARD.guard?.durationMs ?? 4000);
+    if (skillId === WARRIOR_GUARD.moveId) {
+      // (V108 ข้อเสนอ ห้องจริงตัดสินเอง) ระดับ 1–4 = 8 วินาที ระดับ 5 ขึ้นไป = 10 วินาที นับจากจังหวะเปิดบัฟ
+      const rank = skillRanksOf(this.growth.skillsLearned)[WARRIOR_GUARD.moveId] ?? 1;
+      const opensAt = now + FAKE_WARD_OPEN_MS;
+      this.later(opensAt, () => {
+        me.guardUntil = opensAt + (rank >= 5 ? 10_000 : 8_000);
+      });
+    }
     this.later(action.resolvesAt, () => {
       for (const m of this.monsters.values()) {
         if (m.mode === "dead") continue;
@@ -942,6 +944,9 @@ function copyMap<V extends object>(from: Map<string, V>): Map<string, V> {
   for (const [k, v] of from) out.set(k, { ...v });
   return out;
 }
+
+/** (V108) ตั้งโล่เปิดบัฟที่ 0.432 วินาทีของท่าร่าย (previews/warrior-play-v108/ward.mjs times[2]) */
+const FAKE_WARD_OPEN_MS = 432;
 
 export class FakeLink implements GameLink {
   readonly isFake = true;
