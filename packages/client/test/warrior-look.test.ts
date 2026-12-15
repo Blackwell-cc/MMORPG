@@ -45,8 +45,9 @@ test("ของที่เราสวม (InventorySnapshot.equipped) → ช�
 test("ของคนอื่นจาก PlayerState.gear (MapSchema) อ่านแบบกันพัง: ยังไม่มีฟิลด์ = undefined", () => {
   assert.equal(gearOfRemote({}), undefined);
   assert.equal(gearOfRemote(null), undefined);
-  assert.equal(gearOfRemote({ gear: "x" }), undefined);
-  assert.equal(gearOfRemote({ gear: {} }), undefined);
+  // ข้อมูลเพี้ยนจากเครือข่าย (ไม่ตรงชนิด GearView) ก็ไม่พัง
+  assert.equal(gearOfRemote({ gear: "x" } as never), undefined);
+  assert.equal(gearOfRemote({ gear: {} } as never), undefined);
   const gear = new Map<string, string>([
     ["legs", ITEM.azureWolfPants],
     ["left-hand", ITEM.azureWolfShield],

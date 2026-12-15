@@ -5,6 +5,7 @@
 // ไม่วาดภาพใหม่ · ภาพของลุคอื่นต้องขอ Codex
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { EQUIP_SLOTS, equipmentOf, type EquipSlot } from "@upclass/shared/data/equipment.ts";
+import type { PlayerView } from "@upclass/shared";
 
 /** ช่องสวม → รหัสไอเทมที่สวมอยู่ (ไม่มี = ไม่ได้สวม) */
 export type WornGear = Partial<Record<EquipSlot, string>>;
@@ -39,11 +40,11 @@ export function gearOfEquipped(list: ReadonlyArray<{ slot: string; itemTypeId: s
 }
 
 /**
- * ของที่ผู้เล่นคนอื่นสวม จาก PlayerState.gear (MapSchema<string> ของทีม B · G7.16)
- * อ่านแบบกันพัง: ยังไม่มีฟิลด์ / ไม่ใช่ Map = undefined (ใช้ชุดเริ่มต้น)
+ * ของที่ผู้เล่นคนอื่นสวม จาก PlayerView.gear (GearView · MapSchema<string> ของทีม B · G7.16)
+ * อ่านแบบกันพัง: ไม่มีฟิลด์ (เซิร์ฟเวอร์รุ่นก่อน โหมดจำลอง) หรือไม่ใช่ Map = undefined (ใช้ชุดเริ่มต้น)
  */
-export function gearOfRemote(p: unknown): WornGear | undefined {
-  const gear = (p as { gear?: { get?: (slot: string) => unknown } } | null | undefined)?.gear;
+export function gearOfRemote(p: Pick<PlayerView, "gear"> | null | undefined): WornGear | undefined {
+  const gear = p?.gear;
   if (!gear || typeof gear.get !== "function") return undefined;
   const out: WornGear = {};
   for (const slot of EQUIP_SLOTS) {
