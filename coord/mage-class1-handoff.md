@@ -6,6 +6,8 @@
 
 Codex จอง `codex/mage-stills-r2` จาก `a2737e4` เฉพาะ `art/proposals/mage-stills-r2/` `coord/screens-mage-stills-r2/` เอกสารนี้และกระดาน G5.7 · G5-c5 ตาม S14
 
+Codex จอง S15 · `codex/shared-character-fit` จาก `42024d2` เฉพาะกติกาใน AGENTS.md, docs/23-character-equipment-standard.md, docs/character-creation-sop.md, skills/{character-equipment,upclass-character-rig}/SKILL.md, data/Item/24-warrior-rig-and-headwear.md, เอกสารนี้และ task-board.md ไม่มีการแก้ภาพ โค้ดเกม ข้อความ รหัสข้อมูลหรือฐานข้อมูล
+
 ## ขั้น 2 รอแชมป์ตรวจภาพนิ่ง R2
 
 [ภาพขยายเทียบ Warrior](screens-mage-stills-r2/01-lineup.png) · [ทุ่งใบอ่อน กล้อง 100%](screens-mage-stills-r2/02-field.png) · [1366×768](screens-mage-stills-r2/field-1366.png) · [1920×1080](screens-mage-stills-r2/field-1920.png)
