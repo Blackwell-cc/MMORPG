@@ -49,14 +49,14 @@ export async function mountAtlas(svg, currentMapId) {
       open.set(map.mapId, { id, anchor, name: map.name });
     } else {
       const badge = node(locks, 'g', {transform: `translate(${anchor})`, 'data-zone': id});
-      node(badge, 'circle', {r: 13.8, cy: 1.4, fill: '#10131ab0'});
-      node(badge, 'circle', {r: 12.4, fill: '#301f12', stroke: '#e7be74', 'stroke-width': 1.2});
-      node(badge, 'image', {x: -9, y: -10, width: 18, height: 19, href: lock});
+      node(badge, 'circle', {r: 18.2, cy: 1.2, fill: '#10131ac9'});
+      node(badge, 'circle', {r: 16.4, fill: '#2b1d12', stroke: '#f3cc7d', 'stroke-width': 1.8});
+      node(badge, 'image', {x: -12.5, y: -13, width: 25, height: 25, href: lock});
     }
   }
   const d = edges.slice(0, atlas.firstFrameEdge - 1).map(e => curve(e)).join('');
-  for (const [stroke, weight] of [['#302721b0', 3.8], ['#fff3d8', 2.25]]) {
-    node(borders, 'path', {d, stroke, 'stroke-width': weight, 'stroke-dasharray': '6.5 5.5', 'stroke-linecap': 'round'});
+  for (const [stroke, weight] of [['#251c19db', 6.2], ['#fff3d8', 3.4]]) {
+    node(borders, 'path', {d, stroke, 'stroke-width': weight, 'stroke-dasharray': '10 10', 'stroke-linecap': 'round'});
   }
 
   const pin = node(svg, 'g', {id: 'player', 'pointer-events': 'none'});
