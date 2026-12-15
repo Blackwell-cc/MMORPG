@@ -28,7 +28,13 @@ async function run(browser,width,height){
   }
   const click=s=>loc(s).first().click()
   try{
-    await p.goto(base)
+    // Old review links must never create progress, reset saves or open the field.
+    await p.goto(base+'&step=5')
+    await loc('#name').waitFor()
+    await press('Escape')
+    assert.equal(await loc('#menu').isVisible(),false)
+    const noShortcuts=async()=>assert.equal(await loc('#book,.chapters,[data-act=jump],[data-act=faint]').count(),0)
+    await noShortcuts()
     await loc('#name').fill('   ')
     assert(await loc('.submit').isDisabled())
     await loc('#name').fill('ใบชา')
@@ -156,7 +162,7 @@ async function run(browser,width,height){
     await op('max');await snap('sell');await op('sell')
     await stage('ส่งเควสที่กิลด์');assert.equal(await loc('#questMark').textContent(),'?')
     await clear()
-    await p.reload()
+    await p.goto(base+'&step=0')
     await stage('ส่งเควสที่กิลด์')
     await p.waitForTimeout(250)
     await snap('question')
@@ -173,9 +179,9 @@ async function run(browser,width,height){
     await press('i');await loc('.right-hand .item').waitFor()
     await press('Escape');await clear()
     await press('Escape');await snap('settings')
-    await click('[data-act=faint]');await loc('#revive').waitFor()
-    await p.waitForTimeout(940);await snap('revive')
-    await loc('#revive').waitFor({state:'hidden'})
+    await noShortcuts()
+    assert(await loc('#menu').isVisible())
+    await press('Escape')
     assert.deepEqual(faults,[])
     console.log('PASS',width,height)
   }catch(e){

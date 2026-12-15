@@ -22,7 +22,7 @@ small{display:block;font-size:17px}
 .stats .face{position:absolute;top:-7px;left:-6px;width:114px;height:114px;border-radius:50%;background:radial-gradient(#b0cc7e,#35675c);border:4px solid #ecc477;box-shadow:0 0 0 3px #112d29,inset 0 0 0 2px #564328;overflow:hidden}
 .face img{position:absolute;width:119px;left:-9px;top:0}
 .stats .who,.class,.meter{margin-left:106px}
-.who,.class,.xp,.meter,.cash,.mini strong,.task header,.obj,.progress,.tools,.hot,.nav,.row,#tip,.line,.step,.option,.bottom{display:flex;align-items:center}
+.who,.class,.xp,.meter,.cash,.mini strong,.task header,.obj,.progress,.tools,.hot,.nav,.row,#tip,.line,.option,.bottom{display:flex;align-items:center}
 .row,.who,.class,.cash,.mini strong,.task header,.progress,.option,.bottom{justify-content:space-between}
 .who{font-size:21px;color:#ffe1a0;font-weight:600}
 .who b{color:white;font-size:25px;max-width:139px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
@@ -116,12 +116,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:#27614b}
 .gold{background:linear-gradient(#ffebac,#e9a93f);min-width:132px}
 .sound{background:linear-gradient(90deg,#0b3532f5,#123e37ce 45%,#193f326b),url(../../art/final/sound-strip/ground-B-900x120.webp) center 27%/cover;border-radius:12px;border:2px solid #664724;color:#fff5ce;padding:16px 20px;box-shadow:inset 0 0 0 2px #d1ae65,0 2px #8c532b;text-shadow:0 2px 3px #162a25}
 .sound input{accent-color:#ffd17a}.option label{display:flex;gap:8px;align-items:center}
-.chapters{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0 20px}
-.step{gap:13px;text-align:left;padding:9px 16px}.step .num{width:33px;line-height:33px;border-radius:50%;background:#5d3f22;color:#fff2be;text-align:center;font-size:17px}
-.step.active{background:linear-gradient(#347059,#183a37);color:#ffefcb;box-shadow:inset 0 0 0 2px #d1af69,0 3px #56351b}.step.active .num{background:#ffdf88;color:#493118}
-.pop h3{color:#154b40;font-size:23px;margin:12px 0 0}
 .pop small{color:#75522e}
-#book{position:absolute;right:31px;bottom:27px;z-index:4;padding:9px 20px;font-size:19px}
 #game[data-calm=false] #tip svg,#game[data-calm=false] #tip kbd{animation:bob 2s ease-in-out infinite}
 @keyframes bob{50%{transform:translateY(-6px)}}
 #travel{padding:8px 14px 0;color:#285a48;font-size:16px;text-align:right}
@@ -130,9 +125,6 @@ input[type=checkbox]{width:22px;height:22px;accent-color:#27614b}
 .goalpin{position:absolute;width:14px;height:14px;transform:translate(-50%,-50%) rotate(45deg);background:#f9cc55;border:2px solid #43291d;box-shadow:inset 0 0 0 2px #fff0ab,0 0 8px 1px #ffdb62}
 .pin{z-index:1}.map button{z-index:2}
 .task header span{font-size:19px}
-#game .chapters{gap:10px;margin-bottom:16px}
-#game .step{padding:7px 12px}
-#game .step:last-child{grid-column:span 2;justify-content:center}
 #game .line{min-width:590px}
 #game .line .portrait{flex:none}
 #game .line strong{white-space:nowrap}
