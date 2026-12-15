@@ -117,6 +117,73 @@ test("not moving for a while (body held in place) stops the walk as blocked", ()
   assert.deepEqual(dir, { x: 0, y: 0 });
 });
 
+// (G2.9) เกมค้างเฟรมเดียวนาน (โหลดภาพ สลับหน้าต่าง เครื่องหนัก): steer เห็นตำแหน่งก่อนเดินของเฟรมนั้น ตัวไม่ได้ติด
+const open: CollisionWorld = { width: 2_000, height: 2_000, circles: [], rects: [] };
+
+/** เดินตามคลิกด้วยเฟรมยาวตามที่ให้ (ms ต่อเฟรม) · ตัวขยับหลัง steer ด้วยเวลาของเฟรมนั้น เหมือนเกม */
+function walkFrames(world: CollisionWorld, mover: ClickMover, from: { x: number; y: number }, frames: number[]) {
+  let pos = { ...from };
+  let now = 0;
+  for (const ms of frames) {
+    if (!mover.active) break;
+    now += ms;
+    const dir = normalize(mover.steer(pos, now));
+    pos = moveBody(world, pos.x, pos.y, (dir.x * SPEED * ms) / 1000, (dir.y * SPEED * ms) / 1000, R);
+  }
+  return { pos, now };
+}
+
+test("one long frame (700 ms) mid-walk does not stop the walk as blocked; it still arrives", () => {
+  // เฟรมเร็ว (180 fps เหมือนที่วัดในเบราว์เซอร์) เดินเฟรมละ 1.2 px ไม่ถึง progressPx 3 จึงเห็น "ขยับ" ทุก 3 เฟรม
+  const FAST = 1000 / 180;
+  const frames = [...Array(20).fill(FAST), 700, ...Array(600).fill(FAST)];
+  const from = { x: 200, y: 1_000 };
+  const to = { x: 600, y: 1_000 };
+  const mover = new ClickMover({ radius: R });
+  mover.setWorld(open);
+  assert.equal(mover.start(from, to, 0), true);
+  const { pos } = walkFrames(open, mover, from, frames);
+  assert.equal(mover.lastStop, "arrived");
+  assert.ok(Math.hypot(pos.x - to.x, pos.y - to.y) <= 16, `arrived near the click (${pos.x.toFixed(1)}, ${pos.y.toFixed(1)})`);
+  // ไม่จำกัดเฟรม (แบบเดิม) = เฟรมเดียวกันนี้หยุดเป็นติดทันทีหลังค้าง
+  const old = new ClickMover({ radius: R, frameCapMs: Infinity });
+  old.setWorld(open);
+  old.start(from, to, 0);
+  walkFrames(open, old, from, frames);
+  assert.equal(old.lastStop, "blocked");
+});
+
+test("really stuck with slow frames (150 ms each) still stops as blocked, a little later", () => {
+  const mover = new ClickMover({ radius: R });
+  mover.setWorld(open);
+  const pos = { x: 200, y: 1_000 };
+  mover.start(pos, { x: 600, y: 1_000 }, 0);
+  let now = 0;
+  while (mover.active && now < 5_000) {
+    now += 150;
+    mover.steer(pos, now); // ตัวไม่ขยับเลย
+  }
+  assert.equal(mover.lastStop, "blocked");
+  assert.ok(now > 600 && now <= 1_200, `gave up after 7 slow frames (${now} ms)`);
+});
+
+test("really stuck through one long frame still stops as blocked", () => {
+  const mover = new ClickMover({ radius: R });
+  mover.setWorld(open);
+  const pos = { x: 200, y: 1_000 };
+  mover.start(pos, { x: 600, y: 1_000 }, 0);
+  let now = 0;
+  now += 700;
+  mover.steer(pos, now); // ค้างเฟรมเดียว 700 ms นับแค่ 100 ms
+  assert.equal(mover.active, true);
+  while (mover.active && now < 5_000) {
+    now += FRAME;
+    mover.steer(pos, now);
+  }
+  assert.equal(mover.lastStop, "blocked");
+  assert.ok(now > 1_150 && now < 1_300, `gave up about 500 ms of normal frames after the long one (${now.toFixed(0)} ms)`);
+});
+
 test("cancel (WASD pressed, map change, dialog) stops at once and records why", () => {
   const mover = new ClickMover({ radius: R });
   mover.setWorld(wall);
