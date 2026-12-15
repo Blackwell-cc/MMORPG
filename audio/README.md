@@ -1,10 +1,37 @@
 # เสียงในเกม · UPCLASS Online
 
-**ผู้ดูแล:** แชมป์ (เจ้าของสั่ง 16 ธ.ค. 2026 ให้ Claude ดูแลเสียงทั้งหมด) · งานบนกระดาน [G16.31–G16.33](../task-board.md#g16-ภาพ-ท่าทาง-เอฟเฟกต์-เสียง)
+**ผู้ดูแล:** แชมป์ (เจ้าของสั่ง 16 ธ.ค. 2026 ให้ Claude ดูแลเสียงทั้งหมด) · งานบนกระดาน [G16.31–G16.37](../task-board.md#g16-ภาพ-ท่าทาง-เอฟเฟกต์-เสียง)
 
 ## ตอนนี้เกมใช้เสียงอะไร
 
-เสียงทุกเสียงในเกมตอนนี้เป็นเสียงสังเคราะห์ด้วยโค้ดของ Codex (`playWarriorSound` ใน `packages/client/src/art/world/codex/painters.js` เรียกผ่าน `cue()` ใน `world.ts`) · ยังไม่มีไฟล์เสียงจริงในเกม · F7 เปิดปิดเสียง · ทดสอบใส่ `?mute=1` เสมอ
+เกมเล่นไฟล์เสียงจริง `packages/client/public/audio/sfx/*.mp3` (30 ไฟล์ mono) ผ่าน `sfx-bank.ts` ก่อน · เหตุการณ์ที่ยังไม่มีไฟล์ (เลเวลอัป ของตก เก็บของที่ไม่ใช่เงิน สกิล G5.19) และตอนไฟล์ยังโหลดไม่เสร็จ ใช้เสียงสังเคราะห์ของ Codex (`playWarriorSound` ใน `codex/painters.js`) · F7 เปิดปิดเสียง · ทดสอบใส่ `?mute=1` เสมอ
+
+- **G16.33** (ชุดที่ 2 ด้านล่าง): เสียงโดน ต่อย มอนใหญ่ มอนร้อง มอนตาย ตัวเราโดนตี เงิน
+- **G16.35** (รอบ 4 · 16 ธ.ค. 2026): แชมป์เล่นแล้วให้เปลี่ยนเสียงเดิน BREAK ฟัน คริ และสกิล · ฟังหน้ารอบ 4 แล้วผ่าน · เสียงที่เกิดห่างตัวเราดังซ้ายหรือขวาตามตำแหน่ง (ไม่เกิน 55%) และเบาลงตามระยะ (เหลือ 35% ที่ขอบระยะได้ยิน) · สูตรผสม [game-mix-round4.json](melee-pack/game-mix-round4.json)
+
+- **G16.37** (รอบ 5 · 16 ธ.ค. 2026): แชมป์เล่นแล้วบอกว่าเสียงหลากหลายเกินไป · ตีธรรมดาเหลือเสียงเดียว (ฟัน `swing_m1` + โดน `hit_p1` ทุกจังหวะ ทุกมอน) · คริเสียงเดียว `crit_m1` · BREAK ใหม่ `break_big` (กระแทกหนัก + เหล็ก + เพ้ง + แก้วแตกสองชั้น + เศษร่วง + เสียงต่ำ) ดังกว่าเดิมราว 6 dB · สกิล Q ตรงท่า: `skill_charge` ตอนเริ่ม (ไฟเบา ๆ แล้วลมดาบดังสุดราว 235ms ช่วงฟาด 197–258ms) + `skill_burst` ตอนดาบถึง (บูม พื้นแตกร้าว ไฟ ตรงกับคลื่นและรอยร้าว) · สูตร [game-mix-round5.json](melee-pack/game-mix-round5.json) · ชั้นพื้นแตกและเศษเหล็ก/แก้วจาก [Breaking and falling SFX](https://opengameart.org/content/sfx-breaking-and-falling) (CC0) ระฆังเหล็กของตัวเลือก B จาก Kenney Impact Sounds (CC0)
+
+### รอบ 4: เสียงจาก Freesound (G16.35)
+
+ทุกเสียงเปิดหน้าของเสียงนั้นตรวจแล้วว่าเป็น CC0 (ใช้ในเกมขายได้ ไม่ต้องให้เครดิต แต่เราจดไว้) · ใช้ไฟล์ตัวอย่างคุณภาพสูงของเว็บ ตัดและผสมใหม่ · หน้าฟังเฉพาะเครื่องแชมป์ `audio/ref/round3/` และ `audio/ref/round4/` (ไม่ขึ้น GitHub)
+
+| ที่มา | ผู้ทำ | สัญญาอนุญาต | ใช้ทำอะไร |
+|---|---|---|---|
+| [Hiking Boot Footsteps on Grass](https://freesound.org/s/521587/) | Fission9 | CC0 | เดิน (ตัดทีละก้าว 6 ก้าว) |
+| [Hard Glass Impact](https://freesound.org/s/418194/) | freesound ผู้ใช้ที่ลบบัญชีแล้ว | CC0 | ชั้น "เพ้ง" ของ BREAK |
+| [Glass Break](https://freesound.org/s/221528/) | unfa | CC0 | BREAK แก้วแตก |
+| [Glass Break](https://freesound.org/s/141563/) | avrahamy | CC0 | BREAK แก้วแตก หนัก |
+| [Slash](https://freesound.org/s/442903/) | qubodup | CC0 | ฟันปกติ |
+| [swosh swinging sword 37](https://freesound.org/s/60024/) | qubodup | CC0 | ฟันปกติ |
+| [Metallic Whoosh](https://freesound.org/s/240640/) | MissCellany | CC0 | ฟันปกติ |
+| [samurai slash](https://freesound.org/s/370204/) | nekoninja | CC0 | ฟันจังหวะ 3 |
+| [Slash1](https://freesound.org/s/574821/) | Wenpire | CC0 | ฟันจังหวะ 3 |
+| [Nice anime sword hit](https://freesound.org/s/706204/) | xkeril | CC0 | คริ |
+| [Hit Impact Sword 3](https://freesound.org/s/547042/) | CogFireStudios | CC0 | คริ |
+| [Fire Magic](https://freesound.org/s/442872/) | qubodup | CC0 | ใส่สกิล Q (ไฟก่อตัว) |
+| [Fire Spell](https://freesound.org/s/442871/) | qubodup | CC0 | สกิล Q ตอนดาบกวาดถึง |
+
+ไม่อัดเสียงจาก YouTube หรือเกมอื่น เพราะเป็นงานที่มีเจ้าของ เกมขายได้และคลังเปิดสาธารณะ
 
 ## ชุดที่ 2: เสียงต่อสู้อัดจริง (G16.32 · 16 ธ.ค. 2026)
 
