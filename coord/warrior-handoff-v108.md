@@ -1,0 +1,1 @@
+| G16.27 | V108 เปลี่ยนตั้งโล่เป็นบัฟเพิ่ม DEF ตามระดับ ออกแบบท่าร่าย วงเวทและออร่า | 2 | กำลังทำ | Codex | ต่อ G16.23 · `codex/warrior-aegis-v108` · เฉพาะ `previews/warrior-play-v108/`, `coord/warrior-handoff-v108.md`, `coord/screens-warrior-v108/` · ออฟไลน์ ส่งแนวทางให้ G5.16/G5.19 |
