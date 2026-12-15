@@ -35,6 +35,11 @@ export interface ClickMoveOptions {
   /** ไม่ขยับเกิน progressPx นานเท่านี้ = ติด หยุดเดิน */
   stuckMs?: number;
   progressPx?: number;
+  /**
+   * (G2.9) เฟรมเดียวนับเป็นเวลาติดได้ไม่เกินเท่านี้: เกมค้างเฟรมเดียวนาน (โหลดภาพ สลับหน้าต่าง เครื่องหนัก)
+   * ตำแหน่งที่ steer เห็นยังเป็นก่อนเดินของเฟรมนั้น ไม่ใช่ตัวติด · เฟรมปกติ (≤ 100 ms) นับเท่าเดิม
+   */
+  frameCapMs?: number;
   /** เป้าที่ขยับได้ (มอน): ถามตำแหน่งใหม่ทุกเท่านี้ ขยับเกิน retargetPx แล้วหาทางใหม่ */
   retargetMs?: number;
   retargetPx?: number;
@@ -98,7 +103,10 @@ export class ClickMover {
   /** ที่หมายตอนนี้ (เป้าที่ขยับได้ = ตำแหน่งล่าสุดของเป้า) */
   private goal: RoutePoint | undefined;
   private progressFrom: RoutePoint | undefined;
-  private progressAt = 0;
+  /** เวลาที่ไม่ขยับสะสม (แต่ละเฟรมนับไม่เกิน frameCapMs) */
+  private stillMs = 0;
+  /** เวลาที่ steer ครั้งก่อน (หรือตอนเริ่มเดิน) */
+  private lastSteerAt = 0;
   private retargetAt = 0;
   /** ทิศที่ตั้งใจเดินเฟรมก่อน (ก่อนเลี่ยงขอบ) ไว้ถือทิศเดิมเมื่อเป้าอยู่แถวเส้นแบ่งทิศ */
   private heading: Vec2 | undefined;
@@ -119,6 +127,7 @@ export class ClickMover {
       arriveWithin: 8,
       stuckMs: 600,
       progressPx: 3,
+      frameCapMs: 100,
       retargetMs: 300,
       retargetPx: 40,
       confirmedWithin: 64,
@@ -274,7 +283,8 @@ export class ClickMover {
     this.target = target;
     this.goal = goal;
     this.progressFrom = { x: from.x, y: from.y };
-    this.progressAt = now;
+    this.stillMs = 0;
+    this.lastSteerAt = now;
     this.retargetAt = now + this.opts.retargetMs;
     return true;
   }
@@ -319,11 +329,14 @@ export class ClickMover {
     }
 
     // ติด: ไม่ขยับมานานเกิน stuckMs (ชนอะไรที่ทางไม่รู้ หรือเดินไม่ได้)
+    // (G2.9) นับเวลาทีละเฟรม เฟรมละไม่เกิน frameCapMs: เกมค้างเฟรมเดียว 0.7 วินาทีไม่ทำให้หยุดเป็น "ติด"
+    const frameMs = Math.max(0, now - this.lastSteerAt);
+    this.lastSteerAt = now;
     const from = this.progressFrom!;
     if (Math.hypot(pos.x - from.x, pos.y - from.y) > this.opts.progressPx) {
       this.progressFrom = { x: pos.x, y: pos.y };
-      this.progressAt = now;
-    } else if (now - this.progressAt > this.opts.stuckMs) {
+      this.stillMs = 0;
+    } else if ((this.stillMs += Math.min(frameMs, this.opts.frameCapMs)) > this.opts.stuckMs) {
       this.cancel("blocked", pos, now);
       return ZERO;
     }
