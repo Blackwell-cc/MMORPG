@@ -1,6 +1,6 @@
-import {initial,next,guide,steps,items,funds} from './journey.mjs'
+import {initial,next,guide,steps,items,funds,inTown} from './journey.mjs'
 import {makeWorld,background} from './world.mjs'
-import {town,register,hide,opened,complete,clearBanner} from './panels.mjs'
+import {town,guild,register,hide,opened,complete,clearBanner} from './panels.mjs'
 const $=q=>document.querySelector(q)
 const art='../../art/final/'
 const icon=i=>`<i class="ico" style="background-position:${i%5*25}% ${Math.floor(i/5)*25}%"></i>`
@@ -11,7 +11,7 @@ const mouse=`<svg class="mouse" viewBox="0 0 52 68" fill="#fff3d1" stroke="#432d
   <path d="M5 32H47"/><rect x="22" y="16" width="8" height="15" rx="4"/>
   <path d="M2 6L7 11M13 1L14 6M1 18L5 19" stroke="#ffcb52" stroke-linecap="round"/>
 </svg>`
-const key='upclass.v109.review'
+const key='upclass.v109b.guild'
 function read(){try{return JSON.parse(localStorage.getItem(key))||{}}catch{return {}}}
 const saved=read()
 let size=saved.size||85,vol=saved.vol??45,calm=saved.calm??matchMedia('(prefers-reduced-motion:reduce)').matches
@@ -43,13 +43,15 @@ function flash(text){
 function nav(i,title,op,top=false,locked=false){
   return `<button title="${title}" data-act="${op}" class="nav ${top?'':'tile'}">${top?`<i class="paper">${icon(i)}</i>`:icon(i)}${title}${locked?lock:''}</button>`
 }
-const tipData=[null,null,['F','เก็บของ'],['WASD','เดินเข้าวงแสง'],['E','เปิดร้านรับซื้อ'],['E','คุยกับแม่ค้าน้ำยา']]
+const tipData={1:['E','เจ้าหน้าที่กิลด์'],3:['E','แม่ค้าน้ำยา'],4:['WASD','ออกไปทุ่งใบอ่อน'],6:['F','เก็บเยลลี่'],7:['WASD','กลับหมู่บ้าน'],8:['E','ร้านรับซื้อ'],9:['E','ส่งเควสที่กิลด์']}
+const titles=['','ก้าวแรกของนักผจญภัย','เตรียมออกล่า','เตรียมออกล่า','เตรียมออกล่า','การล่าครั้งแรก','การล่าครั้งแรก','กลับหมู่บ้าน','กลับหมู่บ้าน','รายงานผลการล่า']
+const shortAction={1:'คุยกับกิลด์',2:'เปิดกระเป๋า',3:'เปิดร้าน',5:'โจมตี',6:'เก็บของ',8:'เปิดร้าน',9:'คุยกับกิลด์'}
 function render(){
-  const st=s.stage,town=st>=4,k=s.kills,g=guide[st],hp=100-k*6
+  const st=s.stage,town=inTown(st),k=s.kills,g=guide[st],hp=100-k*6
   const area=town?'หมู่บ้านนักผจญภัย':'ทุ่งใบอ่อน'
-  const cue=st===1?`${mouse}<div>คลิกซ้ายที่สไลม์<small>กดค้างเพื่อโจมตีต่อเนื่อง</small></div>`:
+  const cue=st===5?`${mouse}<div>คลิกซ้ายที่สไลม์<small>กดค้างเพื่อโจมตีต่อเนื่อง</small></div>`:
     tipData[st]?`<kbd>${tipData[st][0]}</kbd>${tipData[st][1]}`:''
-  $('#tag').innerHTML=cue?`<button data-act="go" id="tip">${cue}</button>`:''
+  $('#tag').innerHTML=cue?`<button data-act="interact" id="tip">${cue}</button>`:''
   $('#tag').hidden=reviving||mutedHint||!cue
   const hud=$('#hud')
   hud.innerHTML=`
@@ -71,12 +73,12 @@ function render(){
   <section class="hbox" id="corner">
     <div class="mini"><strong>${area}<span>CH 1</span></strong>
     <div class="map" style="background-image:url(${art}${town?'village-v69':'meadow-v64'}/minimap.png)">
-    <i class="pin"></i><button style="bottom:44px" data-act="zoomIn" aria-label="ซูมเข้า">+</button><button style="bottom:8px" data-act="zoomOut" aria-label="ซูมออก">−</button>
+    <i class="pin"></i><i class="goalpin" hidden></i><button style="bottom:44px" data-act="zoomIn" aria-label="ซูมเข้า">+</button><button style="bottom:8px" data-act="zoomOut" aria-label="ซูมออก">−</button>
     </div></div>
-    ${g?`<div class="task ${collapsed?'min':''}"><header>${icon(2)}<span>การล่าครั้งแรก</span><button data-act="toggle" aria-label="ย่อหรือขยายภารกิจ">${collapsed?'+':'−'}</button></header>
-    <div class="obj"><img src="${art}${g[2]}" alt=""><div>${g[0]}<small>${g[1]}</small></div><b>${st===1?k+' / 3':'0 / 1'}</b></div>
-    <div class="progress"><div class="rail"><em style="width:${st===1?100*k/3:0}%"></em></div>
-    <button data-act="go">${st===6?'เปิดกระเป๋า':'นำทาง'}</button></div></div>`:''}
+    ${g?`<div class="task ${collapsed?'min':''}"><header>${icon(2)}<span>${titles[st]}</span><button data-act="toggle" aria-label="ย่อหรือขยายภารกิจ">${collapsed?'+':'−'}</button></header>
+    <div class="obj"><img src="${art}${g[2]}" alt=""><div>${g[0]}<small>${g[1]}</small></div><b>${st===5?k+' / 3':st+' / 9'}</b></div>
+    <div class="progress"><div class="rail"><em style="width:${st===5?100*k/3:100*(st-1)/9}%"></em></div>
+    <button data-act="go">${st===2?'เปิดกระเป๋า':'นำทาง'}</button></div><div id="travel" hidden></div></div>`:''}
   </section>
   <section class="bottom hbox"><div class="chat"><div class="row"><b>ทั้งหมด</b> โลก <span>ปาร์ตี้</span> กิลด์ <span>ระบบ</span></div>
   <div><b>[ระบบ]</b> เข้าสู่${area} · ช่อง 1</div><div><span>[กิลด์]</span> ${log||(g?g[0]:'จบบทสอนแล้ว')}</div>
@@ -86,14 +88,14 @@ function render(){
     return nav([0,1,2,3,4,5,14,8][i],t,op,false,op==='lock')
   }).join('')}</nav>
   <div class="hot hbox"><div class="frame skills">
-    ${['Shift','ตี','Q','3','4','5','6','7'].map((t,i)=>`<button aria-label="${t}" class="slot ${i>2?'empty':town&&i?'off':''}" data-act="${i===1&&!town?'go':'unavailable'}">${i<=2?icon([17,1,20][i]):''}<b class="key">${t}</b></button>`).join('')}
+    ${['Shift','ตี','Q','3','4','5','6','7'].map((t,i)=>`<button aria-label="${t}" class="slot ${i>2?'empty':town&&i?'off':''}" data-act="${i===1&&st===5?'interact':'unavailable'}">${i<=2?icon([17,1,20][i]):''}<b class="key">${t}</b></button>`).join('')}
     </div><button class="frame auto" data-act="lock">${lock}<b>⟳ AUTO</b><small>• ปิดอยู่</small></button></div>
   ${g&&!mutedHint&&!reviving?`<div class="hbox line"><div class="portrait"><img src="${art}npc-lite-v81/portraits/guild-clerk.webp" alt=""></div>
   <div><b>เจ้าหน้าที่กิลด์</b><strong>${g[3]}</strong><small>${g[4]}</small></div><button data-act="hint" aria-label="ซ่อนคำแนะนำ">×</button></div>`:''}
   ${reviving?`<div id="revive"><div class="line"><div class="portrait"><img alt="" src="${art}npc-lite-v81/portraits/healer.webp"></div><div><strong id="seconds"></strong><small>ไอเทมและ EXP ยังอยู่ครบค่ะ</small><div id="timer"><i></i></div></div></div></div>`:''}`
   $('#player').textContent=s.name
 }
-const sceneFor=st=>st<3?0:st===3?1:st<6?2:3
+const sceneFor=st=>inTown(st)?'town':'field'
 function celebrate(){
   clearTimeout(toast);$('#status').textContent=''
   world.reward();sound(true);complete();clearTimeout(win);win=setTimeout(clearBanner,2800)
@@ -113,7 +115,7 @@ function review(){
       <div class="option"><label for="scale">ขนาด HUD</label><input id="scale" type="range" min="75" max="110" step="5" value="${size}"><b id="scaleval">${size}%</b><button class="soft" data-act="reset">คืนค่า</button></div>
       <div class="sound option"><label for="volume">เสียงตัวอย่าง</label><input id="volume" type="range" value="${vol}"><b id="volumeval">${vol}%</b><button class="soft" data-act="listen">ลองฟัง</button></div>
       <div class="option"><label><input type="checkbox" id="calm" ${calm?'checked':''}>ลดการเคลื่อนไหว</label><button data-act="faint" class="green">ลองล้มและฟื้น 3 วินาที</button></div>
-      <h3>การล่าครั้งแรก</h3><small>เลือกช่วงเพื่อเริ่มที่จุดนั้น บันทึกเฉพาะตัวอย่างในเครื่องนี้</small>
+      <h3>เส้นทางนักผจญภัย</h3><small>เลือกช่วงเพื่อเริ่มที่จุดนั้น บันทึกเฉพาะตัวอย่างในเครื่องนี้</small>
       <div class="chapters">${steps.map((n,i)=>`<button class="step soft ${s.stage===i?'active':''}" data-act="jump" data-stage="${i}"><b class="num">${i+1}</b>${n}</button>`).join('')}</div>
       <div class="row"><small>WASD หรือคลิกขวาเดิน · คลิกซ้ายโจมตี · I เปิดกระเป๋า</small><button class="gold" data-act="back">กลับ</button></div>
     </section></div>`
@@ -123,7 +125,7 @@ function review(){
   $('#scale').focus()
 }
 async function load(state,all=false,faint=false,jumpToEnd=false){
-  busy=true;closeMenu();clearTimeout(win);clearBanner();hide();$('#status').textContent=''
+  busy=true;closeMenu();$('#play').classList.remove('talking');clearTimeout(win);clearBanner();hide();$('#status').textContent=''
   reviving=false;mutedHint=false;collapsed=false;log='';holding=false;world?.stop()
   s=state;save();$('#play').hidden=!s.stage;$('#book').hidden=!!s.stage
   if(!s.stage){register(s.name,act);busy=false;return}
@@ -132,12 +134,12 @@ async function load(state,all=false,faint=false,jumpToEnd=false){
   try{
     const scene=await background(id)
     world??=await makeWorld($('#field'),act)
-    world.set(s,scene,all);zoom=1;world.zoom(1)
+    world.set(s,scene);zoom=1;world.zoom(1)
     if(faint){reviving=true;world.faint()}
     render()
-    if(s.stage===6&&s.equipped)town(s,act)
-    if(s.stage===7&&all&&jumpToEnd)celebrate()
-    if(id<3)background(id+1).catch(()=>{})
+    if(s.stage===2&&s.equipped)town(s,act,true)
+    if(s.stage===10&&all&&jumpToEnd)celebrate()
+    if(id==='town'&&s.stage>=3)background('field').catch(()=>{})
   }finally{busy=false;clearTimeout(delay);$('#loading').hidden=true}
 }
 function act(op,n){
@@ -146,48 +148,57 @@ function act(op,n){
   if(reviving)return
   if(op==='menu')return review()
   if(op==='back')return closeMenu()
-  if(op==='jump')return load(initial(n,s.name),true,false,n===7)
-  if(op==='faint')return load(s.stage===1?s:initial(1,s.name),true,true)
+  if(op==='jump')return load(initial(n,s.name),true,false,n===10)
+  if(op==='faint')return load(s.stage===5?s:initial(5,s.name),true,true)
   if(op==='reset'){$('#scale').value=85;$('#scale').dispatchEvent(new Event('input'));return}
   if(op==='listen')return sound(true)
   if(op==='lock')return flash('เมนูนี้ยังไม่เปิดในบทสอน')
-  if(op==='unavailable')return flash('ช่วงนี้ลองเดินและคลิกซ้ายที่สไลม์ได้ค่ะ')
+  if(op==='unavailable')return flash(inTown(s.stage)?'ในเมืองใช้ช่องนี้ไม่ได้ค่ะ':'ตัวอย่างนี้ใช้คลิกซ้ายเพื่อโจมตีค่ะ')
+  if(op==='blocked')return flash('เดินไปตรงนี้ไม่ได้ ลองกดนำทางในช่องภารกิจค่ะ')
+  if(op==='ready')return flash('ถึงแล้ว · คลิกซ้ายที่สไลม์เพื่อเริ่มโจมตี')
   if(op==='toggle'){collapsed=!collapsed;render();return}
   if(op==='hint'){mutedHint=true;render();return}
   if(op==='quest'){
-    if(s.stage===7)return flash('จบบทสอนแล้ว')
+    if(s.stage===10)return flash('จบบทสอนแล้ว')
     mutedHint=false;collapsed=false;render();return
   }
   if(op==='zoomIn'||op==='zoomOut'||op==='map'){
     zoom=Math.min(1.35,Math.max(1,op==='map'?1:zoom+(op==='zoomIn'?.05:-.05)))
     world.zoom(zoom);flash('มุมกล้อง '+Math.round(zoom*100)+'%');return
   }
-  if(op==='go'){
-    if(s.stage===6)return act('bag')
-    if(s.stage<6){mutedHint=false;render();world.target(s)}
+  if(op==='go'||op==='interact'){
+    if(s.stage===2)return act('bag')
+    if(op==='go'&&world.guiding()){world.stop();holding=false;return}
+    if(s.stage<10){
+      mutedHint=false;collapsed=false;render()
+      world.target(s,undefined,op==='go'&&s.stage===5&&!world.near(s))
+    }
     return
   }
-  if(op==='bag'&&s.stage<6)return flash('ใช้กระเป๋าได้ที่ร้านค้าและขั้นสวมอุปกรณ์')
-  if(op==='bag'||op==='trade'){
+  if(op==='bag'&&s.stage===1)return flash('สมัครที่กิลด์ก่อนนะคะ เจ้าหน้าที่จะมอบดาบให้ค่ะ')
+  if(['guild','bag','trade'].includes(op)){
     clearTimeout(toast);$('#status').textContent=''
-    holding=false;world.stop();town(s,act);return
+    holding=false;world.stop();render()
+    if(op==='guild'){
+      $('#play').classList.add('talking')
+      guild(s,act)
+    }else town(s,act,op==='bag')
+    return
   }
-  if(op==='close')hide()
+  if(op==='close'){$('#play').classList.remove('talking');hide()}
   const state=next(s,op,n)
   if(state===s)return
-  if(['name','take','enter'].includes(op)){sound();return load(state,op==='name')}
+  if(['name','depart','return'].includes(op)){sound();return load(state,true)}
   s=state;save();mutedHint=false;collapsed=false
   if(op==='hit'){log='กำจัดสไลม์ใบไม้ '+s.kills+' / 3 ตัว';sound()}
-  if(op==='buy'){
-    sound()
-    return load(s).then(()=>{log='ได้รับยาฟื้นพลังขวดเล็ก';flash(log);render()})
+  if(['join','report','buy','sell','take'].includes(op)){
+    hide();$('#play').classList.remove('talking');holding=false;world.stop()
+    log={join:'รับดาบและเงิน 12 เหรียญ',buy:'ได้รับยาฟื้นพลังขวดเล็ก',take:'เก็บเยลลี่สไลม์ 3 ชิ้น',sell:'ขายเยลลี่ +'+funds(s)+' เหรียญ',report:'ส่งเควสเรียบร้อยแล้ว'}[op]
+    if(op==='report')celebrate()
+    else {sound();flash(log)}
   }
-  if(op==='sell'){
-    hide();sound();log='ขายเยลลี่ +'+funds(s)+' เหรียญ'
-    flash(log)
-  }
-  if(op==='equip'){hide();town(s,act);sound();return}
-  if(op==='close'){log='สวมดาบนักเดินทางแล้ว';celebrate()}
+  if(op==='equip'){hide();town(s,act,true);sound();return}
+  if(op==='close'){log='สวมดาบนักเดินทางแล้ว';sound()}
   render()
 }
 const inGame=()=>!busy&&world&&s.stage&&!opened()&&$('#menu').hidden
@@ -241,8 +252,8 @@ window.addEventListener('keydown',e=>{
   const k=e.code.slice(3).toLowerCase()
   if(k==='i'){act(opened()?'close':'bag');return}
   if(!inGame())return
-  if(['w','a','s','d'].includes(k))world.keys.add(k)
-  if((k==='f'&&s.stage===2)||(k==='e'&&[4,5].includes(s.stage)))world.activate(s)
+  if(['w','a','s','d'].includes(k)){holding=false;if(world.guiding())world.stop();world.keys.add(k)}
+  if((k==='f'&&s.stage===6)||(k==='e'&&[1,3,8,9].includes(s.stage)))world.target(s)
   if(e.code==='Space'&&e.target===document.body){e.preventDefault();act('go')}
 })
 window.addEventListener('keyup',e=>world?.keys.delete(e.code.slice(3).toLowerCase()))
@@ -251,21 +262,37 @@ function tick(time){
   const dt=Math.min(50,time-last);last=time
   if(inGame()){
     const before=s
-    const {focus,map,left}=world.draw(s,dt,calm)
-    if(before===s&&!busy){
+    const {focus,map,left,dest,moving,progress}=world.draw(s,dt,calm)
+    if(before===s&&!busy&&!opened()){
       const pin=$('.pin');pin.style.left=map[0]*100+'%';pin.style.top=map[1]*100+'%'
-      const tag=$('#tag')
-      if(focus&&!tag.hidden){
-        const [x,y]=focus
-        const anchor=y-(s.stage===1?196:s.stage===3?81:199)
-        tag.style.left=Math.max(230,Math.min(1460,x))+'px'
-        tag.style.top=Math.max(185,anchor)+'px'
+      const tag=$('#tag'),task=$('.task')
+      if(dest){
+        const marker=$('.goalpin')
+        marker.hidden=false;marker.style.left=dest[0]*100+'%';marker.style.top=dest[1]*100+'%'
       }
+      if(task){
+        const b=task.querySelector('[data-act=go]'),travel=$('#travel')
+        const prompt=moving?'หยุดนำทาง':(s.stage===2||world.near(s))&&shortAction[s.stage]||'นำทาง'
+        if(b.textContent!==prompt)b.textContent=prompt
+        b.classList.toggle('stop',moving)
+        travel.hidden=!moving
+        if(moving){
+          const text='กำลังเดินไป · '+guide[s.stage][1]
+          if(travel.textContent!==text)travel.textContent=text
+        }
+      }
+      if(focus){
+        const [x,y]=focus
+        tag.hidden=reviving||mutedHint||x<190||x>1500||y<210||y>816||progress>685
+        const anchor=y-(s.stage===5?187:[4,7].includes(s.stage)?88:201)
+        tag.style.left=Math.max(230,Math.min(1460,x))+'px'
+        tag.style.top=Math.max(186,anchor)+'px'
+      }else tag.hidden=true
       if(left!==null){
         $('#seconds').textContent=left?'จะฟื้นที่จุดเกิดใน '+Math.ceil(left/1000)+' วินาที':'กำลังฟื้น…'
         $('#timer i').style.width=(left/30)+'%'
       }
-      if(holding&&s.stage===1&&!world.enRoute())world.target(s)
+      if(holding&&s.stage===5&&!world.enRoute())world.target(s)
     }
   }
   requestAnimationFrame(tick)
@@ -273,14 +300,14 @@ function tick(time){
 scale()
 const query=new URLSearchParams(location.search)
 const jump=query.get('step')
-if(jump!==null&&/^[0-7]$/.test(jump)){
+if(jump!==null&&/^(?:[0-9]|10)$/.test(jump)){
   s=initial(Number(jump),s.name)
   history.replaceState(null,'',location.pathname)
 }
 try{
   await Promise.all([menuArt(),document.fonts.load('600 20px Prompt','ไทย Aster 123'),document.fonts.load('500 20px Prompt','ไทย')])
   $('#loading').hidden=true
-  await load(s,true,false,jump==='7')
+  await load(s,true,false,jump==='10')
   document.body.dataset.ready='yes'
   requestAnimationFrame(tick)
 }catch(e){$('#loading').hidden=false;$('#loading').textContent='โหลดภาพไม่สำเร็จ กรุณาตรวจไฟล์ตัวอย่าง V109';throw e}

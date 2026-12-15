@@ -7,7 +7,7 @@
   "owner": "Blackwell-cc/MMORPG",
   "source": "Codex for Blackwell-cc/MMORPG. Original vector drawing and project components. V71 quest frame and V34 gear are part of the panel. The V71 close icon is referenced separately. No external reference images are embedded.",
   "rights": {
-    "use": "Project artwork. Thai dodge approved. Review other assets separately.",
+    "use": "Project artwork. Thai dodge, empty and disabled slot frames and lock badge approved. See G15.16 for the settings layout.",
     "fonts": [
       "previews/field-hud/prompt/OFL.txt",
       "art/final/warrior-combat-feedback/OFL.txt"
@@ -178,21 +178,11 @@
   },
   "hotbar": {
     "positions": "V34.slotBox(i)",
-    "emptyIndices": [
-      3,
-      4,
-      5,
-      6,
-      7
-    ],
-    "disabledInTown": [
-      1,
-      2
-    ],
-    "dashIndex": 0,
     "disabledFrameOpacityBaked": 0.45,
     "disabledIconAndKeyOpacity": 0.45,
-    "frameScale": "L.bottom"
+    "frameScale": "L.bottom",
+    "layout": "V48: slots 1–8. Dash and basic attack are separate. Use actual slot contents and action permissions.",
+    "scaling": "A: scale icons, key labels, quantities and cooldown digits together with the slot."
   },
   "locks": {
     "anchor": "center",
@@ -241,7 +231,7 @@
       ],
       "scale": "L.bottom"
     },
-    "note": "Show only while locked. Keep original button input and messages. No badge on the input field or second badge on the AUTO gear."
+    "note": "Scale with the parent HUD group. Use live menu availability, not the example indices. Preserve input and avoid duplicate badges."
   },
   "dodge": {
     "choices": [
@@ -513,7 +503,7 @@
     },
     "slot-empty": {
       "file": "slot-empty.png",
-      "status": "proposal",
+      "status": "approved",
       "cell": [
         136,
         138
@@ -541,7 +531,7 @@
     },
     "slot-disabled": {
       "file": "slot-disabled.png",
-      "status": "proposal",
+      "status": "approved",
       "cell": [
         136,
         138
@@ -569,7 +559,7 @@
     },
     "lock": {
       "file": "lock.png",
-      "status": "proposal",
+      "status": "approved",
       "cell": [
         44,
         44
