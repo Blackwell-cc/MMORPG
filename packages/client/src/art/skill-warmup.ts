@@ -10,6 +10,7 @@
 // ?skillwarm=0 = ไม่เตรียม (ไว้วัดเทียบ) · อ่านผลตอนพัฒนา: __upclassSkillWarm
 // Warrior V99g (G16.8 · แชมป์ 15 ธ.ค.): ค่าเริ่มวาดด้วยโครง ขั้นภาพท่าจึงเตรียมตัววาดของ V99g แทน (วงเวท ท่าเหวี่ยง คลื่นและรอยร้าว)
 import { getMove } from "@upclass/shared/data/moves.ts";
+import { DASH } from "@upclass/shared/data/dash.ts";
 import { GAME_RULES } from "../config/tuning.ts";
 import type { WorldImages } from "./world/assets.ts";
 import { ATTACK, paintBlade, paintBladeEdge, paintCharge, paintSparks, paintWarriorGround } from "./world/codex/painters.js";
@@ -128,6 +129,7 @@ export function skillWarmSteps(img: WorldImages | undefined, cx: number, cy: num
  * พื้น (วงเวท คลื่น) วาดในพิกเซลโลกเหมือน world.drawRigGround
  */
 function rigWarmSteps(img: WorldImages, cx: number, cy: number, calm: boolean): WarmStep[] {
+  const ROLL_S = DASH.durationMs / 1000;
   const move = getMove(GAME_RULES.skillMoveId, 0);
   const contactS = (move?.beats[0]?.atMs ?? 0) / 1000;
   const swingS = (move?.beats[0]?.swingAtMs ?? 0) / 1000;
@@ -158,6 +160,20 @@ function rigWarmSteps(img: WorldImages, cx: number, cy: number, calm: boolean): 
         for (const bits of [0, 15]) {
           const p = hero((swingS + contactS) / 2, now, bits);
           p.draw(ctx, img, { type: "idle" }, now, p.x, p.y, calm);
+        }
+      },
+    },
+    {
+      // ม้วนหน้า (Shift): ชุดหมุนหลายมุม ทั้งสองทิศ · การ์ดจอเตรียมการวาดภาพแบบหมุนก่อนม้วนครั้งแรก
+      name: "rig-roll",
+      draw: (ctx, now) => {
+        for (const face of [1, -1]) {
+          for (const u of [0.2, 0.45, 0.7]) {
+            const p = new WarriorView("skill-warmup", false);
+            p.moveTo(cx * UNIT, cy * UNIT, now);
+            p.dash = { startAt: (now - u * ROLL_S) * 1000, moveS: ROLL_S, path: [{ x: cx * UNIT, y: cy * UNIT }, { x: cx * UNIT + face * 180, y: cy * UNIT }], town: false } as WarriorView["dash"];
+            p.draw(ctx, img, { type: "idle" }, now, p.x, p.y, calm);
+          }
         }
       },
     },

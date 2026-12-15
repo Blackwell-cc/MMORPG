@@ -86,9 +86,9 @@ test("มีภาพ (Warrior V99g ค่าเริ่ม): เพิ่ม�
   const steps = skillWarmSteps(fakeImages(), C, C, false);
   assert.deepEqual(
     steps.map((s) => s.name),
-    ["charge", "blade", "contact", "rig-cast", "rig-swing", "rig-sweep"],
+    ["charge", "blade", "contact", "rig-cast", "rig-swing", "rig-roll", "rig-sweep"],
   );
-  const [cast, swing, sweep] = steps.slice(3).map((s) => {
+  const [cast, swing, roll, sweep] = steps.slice(3).map((s) => {
     const f = fakeCtx();
     s.draw(f.ctx, NOW);
     return f;
@@ -97,6 +97,7 @@ test("มีภาพ (Warrior V99g ค่าเริ่ม): เพิ่ม�
   const names = new Set(swing!.images.map((i) => (i as { name: string }).name));
   assert.ok(names.has("rig") && names.has("idle"), "ชุดจากภาพส่วนตัว (rig) และหน้า (idle)");
   assert.ok(names.has("wolfShield"), "ชุดหมาป่าครามก็เตรียม");
+  assert.ok(roll!.calls.filter((c) => c === "rotate").length >= 6 && roll!.images.length > 0, "ม้วนหน้า: ชุดหมุนหลายมุม ทั้งสองทิศ");
   assert.ok(sweep!.calls.filter((c) => c === "stroke" || c === "fill").length > 20, "คลื่นและรอยร้าววาดจริง");
 });
 
