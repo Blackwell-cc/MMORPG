@@ -93,7 +93,9 @@ test("ธงรอกระเป๋าปิดก่อน (G10.2: แสด�
   f.update(ev("report-guild"));
   f.setBagOpen(true);
   assert.equal(f.update(ev("done", 0, 1, true)).flag, false);
+  assert.equal(f.flagPending, true); // กล่องภารกิจเดิมยังซ่อนระหว่างรอ
   assert.equal(f.setBagOpen(false).flag, true);
+  assert.equal(f.flagPending, false);
   assert.equal(f.setBagOpen(true).flag, false);
   assert.equal(f.setBagOpen(false).flag, false);
 });

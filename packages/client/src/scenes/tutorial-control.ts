@@ -54,9 +54,14 @@ export class TutorialControl {
     window.addEventListener("resize", this.onResize);
   }
 
-  /** มีบทสอนที่ยังไม่จบ (ฉากใช้ซ่อนตัวติดตามภารกิจเดิม) */
+  /** มีบทสอนที่ยังไม่จบ */
   get active(): boolean {
     return !!this.flow.event && !this.flow.done;
+  }
+
+  /** (หัวหน้า 16 ธ.ค.) ซ่อนกล่องภารกิจเดิมระหว่างบทสอน และจนกว่าธงจบ A จะหายไป */
+  get hidesQuestCard(): boolean {
+    return this.active || this.flow.flagPending || this.screen.flagShowing;
   }
 
   onTutorial(e: TutorialEvent): void {

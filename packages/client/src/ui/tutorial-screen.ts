@@ -197,6 +197,10 @@ export class TutorialScreen {
     this.resize(window.innerWidth, window.innerHeight);
   }
 
+  get flagShowing(): boolean {
+    return !!this.flag;
+  }
+
   resize(w: number, h: number): void {
     const s = String(tutorialScale(w, h));
     this.card.style.setProperty("--tut-s", s);

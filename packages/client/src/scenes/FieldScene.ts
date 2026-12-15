@@ -524,10 +524,7 @@ export class FieldScene extends Phaser.Scene {
       l.on("roomChanged", () => this.onRoomChanged()),
       l.on("reconnected", () => this.tutorial?.onReconnected()),
       l.on("roomChanged", () => this.tutorial?.onReconnected()),
-      l.on("tutorial", (e) => {
-        this.tutorial?.onTutorial(e);
-        this.hud.setQuestCardSuppressed?.(!!this.tutorial?.active);
-      }),
+      l.on("tutorial", (e) => this.tutorial?.onTutorial(e)),
       l.on("tutorialResult", (e) => this.tutorial?.onResult(e)),
       l.on("action", (e) => this.onAction(e)),
       l.on("hit", (e) => this.onHit(e)),
@@ -586,7 +583,10 @@ export class FieldScene extends Phaser.Scene {
     this.frameGapMs = this.gapFrameAt === undefined ? 0 : now - this.gapFrameAt;
     this.gapFrameAt = now;
     this.measureFrame(now);
-    this.tutorial?.frame();
+    if (this.tutorial) {
+      this.tutorial.frame();
+      this.hud.setQuestCardSuppressed?.(this.tutorial.hidesQuestCard);
+    }
     // (แชมป์ 1.2.8) การกดตั้งแต่เฟรมก่อนเป็นของเฟรมนี้ · ต้องมาก่อนทุกที่ที่อ่านปุ่ม (syncPlayers อ่าน Shift)
     this.keyTaps.beginFrame();
     // Colyseus สร้างวัตถุสถานะก่อนได้ข้อมูลชุดแรก (รายการผู้เล่น/มอน/ของยังไม่มี) รอจนครบก่อนใช้

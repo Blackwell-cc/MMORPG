@@ -226,6 +226,11 @@ export class TutorialFlow {
     return { prompt, flag };
   }
 
+  /** ธงรอกระเป๋าปิดอยู่ */
+  get flagPending(): boolean {
+    return this.flagHeld;
+  }
+
   get done(): boolean {
     return this.event?.step === "done";
   }
