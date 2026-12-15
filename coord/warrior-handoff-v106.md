@@ -1,0 +1,1 @@
+| G16.19 | V106 ตารางสกิล Warrior คลาสแรกและแต้มฝึกไม่จำกัด | 2 | กำลังทำ | Codex | ต่อ G16.13 · `codex/warrior-skillbook-v106` · เฉพาะ `previews/warrior-play-v106/` และ `coord/warrior-handoff-v106.md`, `coord/screens-warrior-v106/` · ใช้หน้าต่างเดิมเฉพาะในเดโม ไม่แตะงานเกม G5.19 หรือเซฟ |
