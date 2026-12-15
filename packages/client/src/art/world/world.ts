@@ -944,7 +944,7 @@ export class ArtWorld implements WorldRenderer {
     // ป้ายบนหัว: แถบ HP มอน ไอคอนของตก (ลำดับเดียวกับเดโม: ของอยู่บนตัวละคร) ชื่อผู้เล่น ชื่อของ เลขดาเมจ
     for (const m of this.monsters.values()) m.drawBar(ctx, now);
     this.drawDropIcons(ctx, now);
-    for (const m of this.monsters.values()) this.drawTargetName(ctx, m);
+    for (const m of this.monsters.values()) this.drawTargetName(ctx, m, now);
     this.drawTownTags(ctx, view, now);
     this.drawNameplates(ctx);
     this.drawDropsLabels(ctx);
@@ -1473,8 +1473,10 @@ export class ArtWorld implements WorldRenderer {
   }
 
   /** ชื่อมอนที่ล็อกเป้าอยู่ แสดงเฉพาะตัวที่ล็อก ตามแบบ V34 (ไม่มีเลเวลมอนในวง 1) */
-  private drawTargetName(ctx: CanvasRenderingContext2D, m: SlimeView): void {
+  private drawTargetName(ctx: CanvasRenderingContext2D, m: SlimeView, now: number): void {
     if (!m.targeted || m.hidden || m.hp <= 0) return;
+    // (G6.23) ระหว่างสตัน ชื่อหลบให้คำ BREAK และดาววน ป้ายโบนัส/เวลาใต้เท้าแทน (แบบ paint.mjs ที่สลับชื่อเป็นป้ายสตัน)
+    if (m.stunLook(now)) return;
     const name = MONSTER_TYPES[m.typeId]?.name;
     const at = m.y - m.barOffset() - 18;
     if (name) atScreenSize(ctx, m.x, at, this.labelZoom, () => v34Text(ctx, name, m.x, at, 16 / UNIT, 4 / UNIT));
