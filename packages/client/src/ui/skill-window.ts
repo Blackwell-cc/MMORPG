@@ -177,7 +177,7 @@ export class SkillWindow {
     place(chain, 21, 238, 426, 50);
     const btn = el("button", "d2-confirm d2-abs skw-up", d);
     btn.type = "button";
-    place(btn, 21, 549, 426, 41);
+    place(btn, 21, 527, 426, 41);
     btn.style.setProperty("--d2-next", D2_CONFIRM_IMAGE("next.png"));
     btn.style.setProperty("--d2-next-hover", D2_CONFIRM_IMAGE("next-hover.png"));
     btn.style.setProperty("--d2-next-pressed", D2_CONFIRM_IMAGE("next-pressed.png"));

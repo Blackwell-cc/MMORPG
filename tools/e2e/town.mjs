@@ -805,7 +805,7 @@ async function stepMiniFrame(page) {
 }
 
 async function stepLocked(page) {
-  const NAME = "ปุ่มของระบบที่ยังไม่มี (ปุ่มลัดบน 6 · AUTO · แท็บแชท 3 · ช่องแชท · เมนู 4) กดด้วยเมาส์จริง ขึ้น “ยังไม่เปิด” ไม่ส่งอะไรไปเซิร์ฟเวอร์ · แท็บระบบเปิดได้";
+  const NAME = "ปุ่มของระบบที่ยังไม่มี (ปุ่มลัดบน 6 · AUTO · แท็บแชท 3 · ช่องแชท · เมนู 3) กดด้วยเมาส์จริง ขึ้น “ยังไม่เปิด” ไม่ส่งอะไรไปเซิร์ฟเวอร์ · แท็บระบบเปิดได้";
   if (ART === "0") return skip("1l", NAME, "ตัววาดชั่วคราว (--art 0) ไม่มี HUD V34");
   try {
     const list = (await hudRead(page, "locked()")) ?? [];
@@ -1929,13 +1929,15 @@ async function stepSkills(page) {
     const r0 = await openSkills(page, "ผังขึ้น");
     const f = r0.frame;
     const vp = await page.eval("({ w: innerWidth, h: innerHeight })");
-    const hotbar = (await hudRead(page, "blocks()"))?.hotbar;
+    // ช่องลัด 1–8 คือที่วางสกิล ต้องไม่ถูกหน้าต่างทับ (กล่อง Shift / คลิก เหนือช่องไม่ใช่ที่วาง)
+    const slotTops = ((await hudRead(page, "slots()")) ?? []).filter((s) => s.kind === "slot" && s.box).map((s) => s.box.y);
+    const hotbar = slotTops.length === 8 ? { slotTop: Math.min(...slotTops) } : undefined;
     const inside = (b) => !!b && b.x >= f.x - 1 && b.x + b.w <= f.x + f.w + 1 && b.y >= f.y - 1 && b.y + b.h <= f.y + f.h + 1;
     const sweep0 = r0.nodes.find((n) => n.id === SWEEP);
     const look = {
       onScreen: f.x >= 0 && f.y >= 0 && f.x + f.w <= vp.w && f.y + f.h <= vp.h,
       nodes: r0.nodes.every((n) => inside(n.box)) && inside(r0.detail.button.box),
-      hotbarFree: !!hotbar && f.y + f.h <= hotbar.y + 2,
+      hotbarFree: !!hotbar && f.y + f.h <= hotbar.slotTop,
       grey: r0.nodes.filter((n) => n.state === "not-in-game").length === 10,
       sweep: sweep0?.state === "learned",
       links: r0.links.length === 8,
@@ -1988,7 +1990,7 @@ async function stepSkills(page) {
       "4k",
       NAME,
       pass,
-      `ก่อน ดาบกวาด Lv ${rank0} "${r0.points}" · หน้าตา ${JSON.stringify(look)} (หน้าต่าง ${JSON.stringify(f)} แถบลัด ${JSON.stringify(hotbar)}) · อัป ${JSON.stringify(learned)} ส่ง ${sent.join(", ") || "ไม่มี"} ผล ${JSON.stringify(last)} · Esc ปิด ${closed} · หลังรีโหลด ${JSON.stringify(kept)} "${r3.points}"`,
+      `ก่อน ดาบกวาด Lv ${rank0} "${r0.points}" · หน้าตา ${JSON.stringify(look)} (หน้าต่าง ${JSON.stringify(f)} ช่องลัด 1–8 ${JSON.stringify(hotbar)}) · อัป ${JSON.stringify(learned)} ส่ง ${sent.join(", ") || "ไม่มี"} ผล ${JSON.stringify(last)} · Esc ปิด ${closed} · หลังรีโหลด ${JSON.stringify(kept)} "${r3.points}"`,
     );
   } catch (err) {
     await page.shot("04k-fail");
