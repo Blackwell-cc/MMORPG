@@ -1,5 +1,9 @@
 # งานของทีม UPCLASS Online
 
+[กติกาส่งต่องานทุกหมวด](../task-board.md#follow-ups) · ระบุรหัสงานต้นทางและงานต่อเมื่อส่งมอบ ตรวจยอดที่รากคลังด้วย `node coord/check-task-board.mjs`
+
+**[กระดานงานทีม](../task-board.md#progress)** · [ประวัติการอัปเดต](../task-board.md#updates) · [ข้อมูลเกม 18 หมวด](../data/)
+
 **ฐานร่วมคือ [main](https://github.com/Blackwell-cc/MMORPG/tree/main)** · [วิธีเริ่มและส่งงาน](../docs/github-workflow.md) · [PR ที่เปิดอยู่](https://github.com/Blackwell-cc/MMORPG/pulls) · [ผลตรวจหลังรวม](codex-main-check-2026-12-13.md)
 
 ## ภาพรวม ณ วันที่ 13 ธันวาคม 2026

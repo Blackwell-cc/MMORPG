@@ -1,0 +1,338 @@
+{
+  "status": "approved",
+  "date": "2026-12-15",
+  "cell": [
+    256,
+    256
+  ],
+  "anchor": [
+    128,
+    128
+  ],
+  "items": [
+    {
+      "label": "กลีบชบาแดง",
+      "source": [
+        "สไลม์ใบไม้",
+        "กระต่ายใบอ่อน",
+        "ปูหินลำธาร"
+      ],
+      "id": "hibiscus",
+      "number": "01",
+      "file": "png/hibiscus.png",
+      "sheet": "source/herbs.png",
+      "rect": [
+        111,
+        139,
+        666,
+        609
+      ]
+    },
+    {
+      "label": "ดอกระฆังฟ้า",
+      "source": [
+        "เห็ดปุ๊กปิ๊ก",
+        "ด้วงลูกโอ๊ก",
+        "กอบลินฝึกหัด"
+      ],
+      "id": "bluebell",
+      "number": "02",
+      "file": "png/bluebell.png",
+      "sheet": "source/herbs.png",
+      "rect": [
+        996,
+        138,
+        669,
+        614
+      ]
+    },
+    {
+      "label": "เมล็ดใส",
+      "source": "สไลม์ใบไม้",
+      "price": 2,
+      "chance": 0.15,
+      "id": "clear-seed",
+      "number": "03",
+      "file": "png/clear-seed.png",
+      "sheet": "source/grove.png",
+      "rect": [
+        81,
+        95,
+        306,
+        284
+      ]
+    },
+    {
+      "label": "หยดน้ำค้าง",
+      "source": "สไลม์ใบไม้",
+      "price": 6,
+      "chance": 0.03,
+      "id": "dew",
+      "number": "04",
+      "file": "png/dew.png",
+      "sheet": "source/grove.png",
+      "rect": [
+        463,
+        51,
+        323,
+        350
+      ]
+    },
+    {
+      "label": "ไข่มุกวุ้น",
+      "source": "สไลม์ใบไม้",
+      "price": 25,
+      "chance": 0.003,
+      "id": "jelly-pearl",
+      "number": "05",
+      "file": "png/jelly-pearl.png",
+      "sheet": "source/grove.png",
+      "rect": [
+        856,
+        67,
+        337,
+        329
+      ]
+    },
+    {
+      "label": "สะเก็ดหมวกเห็ด",
+      "source": "เห็ดปุ๊กปิ๊ก",
+      "price": 2,
+      "chance": 0.15,
+      "id": "cap-chip",
+      "number": "06",
+      "file": "png/cap-chip.png",
+      "sheet": "source/grove.png",
+      "rect": [
+        54,
+        499,
+        336,
+        274
+      ]
+    },
+    {
+      "label": "สปอร์เรืองแสง",
+      "source": "เห็ดปุ๊กปิ๊ก",
+      "price": 7,
+      "chance": 0.03,
+      "id": "spores",
+      "number": "07",
+      "file": "png/spores.png",
+      "sheet": "source/grove.png",
+      "rect": [
+        465,
+        455,
+        311,
+        339
+      ]
+    },
+    {
+      "label": "เห็ดแก้วจิ๋ว",
+      "source": "เห็ดปุ๊กปิ๊ก",
+      "price": 30,
+      "chance": 0.003,
+      "id": "glass-shroom",
+      "number": "08",
+      "file": "png/glass-shroom.png",
+      "sheet": "source/grove.png",
+      "rect": [
+        862,
+        454,
+        335,
+        332
+      ]
+    },
+    {
+      "label": "ปุยขนนุ่ม",
+      "source": "กระต่ายใบอ่อน",
+      "price": 3,
+      "chance": 0.15,
+      "id": "fluff",
+      "number": "09",
+      "file": "png/fluff.png",
+      "sheet": "source/grove.png",
+      "rect": [
+        50,
+        862,
+        339,
+        327
+      ]
+    },
+    {
+      "label": "ดอกหญ้าถัก",
+      "source": "กระต่ายใบอ่อน",
+      "price": 8,
+      "chance": 0.03,
+      "id": "grass-braid",
+      "number": "10",
+      "file": "png/grass-braid.png",
+      "sheet": "source/grove.png",
+      "rect": [
+        444,
+        857,
+        350,
+        340
+      ]
+    },
+    {
+      "label": "โคลเวอร์สี่แฉก",
+      "source": "กระต่ายใบอ่อน",
+      "price": 35,
+      "chance": 0.003,
+      "id": "clover",
+      "number": "11",
+      "file": "png/clover.png",
+      "sheet": "source/grove.png",
+      "rect": [
+        863,
+        856,
+        321,
+        347
+      ]
+    },
+    {
+      "label": "กรวดลายคลื่น",
+      "source": "ปูหินลำธาร",
+      "price": 3,
+      "chance": 0.15,
+      "id": "wave-pebble",
+      "number": "12",
+      "file": "png/wave-pebble.png",
+      "sheet": "source/stream.png",
+      "rect": [
+        42,
+        90,
+        356,
+        306
+      ]
+    },
+    {
+      "label": "เปลือกหอยลายรุ้ง",
+      "source": "ปูหินลำธาร",
+      "price": 10,
+      "chance": 0.03,
+      "id": "rainbow-shell",
+      "number": "13",
+      "file": "png/rainbow-shell.png",
+      "sheet": "source/stream.png",
+      "rect": [
+        435,
+        58,
+        381,
+        342
+      ]
+    },
+    {
+      "label": "มุกลำธาร",
+      "source": "ปูหินลำธาร",
+      "price": 45,
+      "chance": 0.003,
+      "id": "stream-pearl",
+      "number": "14",
+      "file": "png/stream-pearl.png",
+      "sheet": "source/stream.png",
+      "rect": [
+        858,
+        58,
+        349,
+        349
+      ]
+    },
+    {
+      "label": "เศษยางไม้",
+      "source": "ด้วงลูกโอ๊ก",
+      "price": 4,
+      "chance": 0.15,
+      "id": "resin",
+      "number": "15",
+      "file": "png/resin.png",
+      "sheet": "source/stream.png",
+      "rect": [
+        37,
+        465,
+        352,
+        323
+      ]
+    },
+    {
+      "label": "ปีกเหลือบเขียว",
+      "source": "ด้วงลูกโอ๊ก",
+      "price": 11,
+      "chance": 0.03,
+      "id": "jade-wing",
+      "number": "16",
+      "file": "png/jade-wing.png",
+      "sheet": "source/stream.png",
+      "rect": [
+        460,
+        466,
+        337,
+        320
+      ]
+    },
+    {
+      "label": "ลูกโอ๊กทอง",
+      "source": "ด้วงลูกโอ๊ก",
+      "price": 55,
+      "chance": 0.003,
+      "id": "gold-acorn",
+      "number": "17",
+      "file": "png/gold-acorn.png",
+      "sheet": "source/stream.png",
+      "rect": [
+        879,
+        441,
+        341,
+        357
+      ]
+    },
+    {
+      "label": "กระดุมทองแดง",
+      "source": "กอบลินฝึกหัด",
+      "price": 5,
+      "chance": 0.15,
+      "id": "copper-button",
+      "number": "18",
+      "file": "png/copper-button.png",
+      "sheet": "source/stream.png",
+      "rect": [
+        42,
+        864,
+        349,
+        343
+      ]
+    },
+    {
+      "label": "เข็มกลัดค่ายเก่า",
+      "source": "กอบลินฝึกหัด",
+      "price": 13,
+      "chance": 0.03,
+      "id": "camp-pin",
+      "number": "19",
+      "file": "png/camp-pin.png",
+      "sheet": "source/stream.png",
+      "rect": [
+        451,
+        848,
+        317,
+        365
+      ]
+    },
+    {
+      "label": "ตรายามเงิน",
+      "source": "กอบลินฝึกหัด",
+      "price": 65,
+      "chance": 0.003,
+      "id": "silver-badge",
+      "number": "20",
+      "file": "png/silver-badge.png",
+      "sheet": "source/stream.png",
+      "rect": [
+        830,
+        858,
+        402,
+        348
+      ]
+    }
+  ]
+}

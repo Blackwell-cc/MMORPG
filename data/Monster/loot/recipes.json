@@ -1,0 +1,48 @@
+{
+  "map": "meadow-01",
+  "status": "local-trial",
+  "recipes": [
+    {
+      "output": "potion.hp-s",
+      "quantity": 1,
+      "ingredients": [
+        {
+          "key": "กลีบชบาแดง",
+          "qty": 2
+        },
+        {
+          "key": "mat.slime-jelly",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "output": "potion.hp-m",
+      "quantity": 1,
+      "ingredients": [
+        {
+          "key": "กลีบชบาแดง",
+          "qty": 5
+        },
+        {
+          "key": "mat.slime-jelly",
+          "qty": 3
+        }
+      ]
+    },
+    {
+      "output": "potion.mp-m",
+      "quantity": 1,
+      "ingredients": [
+        {
+          "key": "ดอกระฆังฟ้า",
+          "qty": 5
+        },
+        {
+          "key": "เห็ดม่วง",
+          "qty": 3
+        }
+      ]
+    }
+  ]
+}

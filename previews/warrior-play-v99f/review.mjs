@@ -18,7 +18,7 @@ export {simulate,interrupt,busy} from '../warrior-play-v99e/simulation.mjs';
 
 const settings=new URLSearchParams(location.search);
 export const practice=settings.get('hunt')!=='1'&&settings.get('solo')!=='1';
-export const dummyOffsets=[[116,0],[244,-89],[393,8],[-151,37]];
+export const dummyOffsets=profile.rush?.targets??[[116,0],[244,-89],[393,8],[-151,37]];
 const trace={swings:[],contacts:[]};
 const dash={start:-Infinity,face:1};
 let wantsMove=false,fan,cast;
@@ -78,6 +78,7 @@ export const sweep={
   }
 };
 export function drawArea(ctx,players,now,calm){
+  profile.rush?.ground(ctx,now,calm,images,options.bits,bodyScale);
   if(!cast&&!fan)return;
   const hero=[...players.values()].find(p=>p.isSelf);
   if(!hero||hero.life.kind!=='alive')return;
@@ -125,6 +126,7 @@ export async function prepare(){
     <button data-bits="0">ชุดเดิม</button><button data-bits="15">หมาป่าคราม</button>
   </div>
   <div class="instructions">คลิกซ้าย คอมโบ · Q ดาบกวาด · Shift พุ่ง</div>`;
+  profile.rush?.attach(ui,telemetry,chain,images);
   document.body.appendChild(ui);
   const panel=ui.querySelector('.kit'),hint=ui.querySelector('.instructions');
   let timer;
@@ -194,6 +196,9 @@ export function drawSelf(w,ctx,frame,now,x,y){
   const distance=Math.hypot(w.wx-s.x,w.wy-s.y),dt=now-s.time;
   s.x=w.wx;s.y=w.wy;s.time=now;
   const {mode,bits}=options;
+  if(profile.rush?.hero(w,ctx,now,x,y,images,bits,bodyScale,reduced)){
+    s.action="thrust";s.pose=null;return true;
+  }
   const u=rollAt(now),rolling=u>=0&&u<1&&w.life.kind==='alive';
   const attack=!rolling&&w.action&&now>=w.action.startAt&&w.life.kind==='alive'?w.action:null;
   const moving=wantsMove&&frame.type==='run'&&distance<65&&w.life.kind==='alive';

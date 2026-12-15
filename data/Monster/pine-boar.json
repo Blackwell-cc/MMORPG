@@ -1,0 +1,206 @@
+{
+  "schemaVersion": 2,
+  "key": "pine-boar",
+  "name": "หมูป่าเกราะสน",
+  "english": "Pinecone Boar",
+  "asOf": "2026-12-15",
+  "concept": {
+    "file": "amber-root-v1.png",
+    "row": 2,
+    "column": 1,
+    "version": 1
+  },
+  "approval": {
+    "design": "proposed",
+    "balance": "proposed",
+    "drops": "proposed",
+    "lore": "proposed",
+    "concept": "pending-review",
+    "scale": "deferred",
+    "breakMechanic": "confirmed",
+    "breakTuning": "trial",
+    "stunArt": "description-only",
+    "affinity": "proposed",
+    "playerLevels": "proposed",
+    "moveIcons": "pending-review"
+  },
+  "runtimeSnapshot": null,
+  "design": {
+    "mapId": "amber-root-01",
+    "landmarkIds": [
+      "heart"
+    ],
+    "proposedZone": "ลานใบไม้ร่วง",
+    "level": 9,
+    "element": "ดิน",
+    "type": "เกราะหนา",
+    "role": "หลบแนวพุ่งแล้วตีสวน",
+    "lore": "ลูกหมูชอบกลิ้งในกองใบไม้จนเกล็ดสนติดหลัง มันพรวนดินตามหาเมล็ดสนและทิ้งร่องยาวที่ต้นกล้าใช้หลบลม",
+    "visual": {
+      "identity": "ขนสีน้ำตาลแดงลายครีม เขี้ยวสั้น เกราะเกล็ดสน"
+    },
+    "combat": {
+      "maxHp": 268,
+      "exp": 39,
+      "basicDamage": 14,
+      "aggroRadius": 0,
+      "speed": "ปานกลาง",
+      "respawnMs": 10000,
+      "action": "พุ่งเกราะสน",
+      "avoid": "เบี่ยงจากแนวตรงหลังขูดพื้น",
+      "stats": {
+        "str": 23,
+        "agi": 14,
+        "vit": 27,
+        "int": 4,
+        "dex": 15,
+        "luk": 6
+      },
+      "chaseSpeed": 102,
+      "windupMs": 740,
+      "attackPeriodMs": 1910,
+      "shield": {
+        "max": 142,
+        "stunMs": 1350,
+        "bonusPct": 45
+      }
+    },
+    "animations": {
+      "idle": "คุ้ยใบไม้",
+      "move": "วิ่งเหยาะ",
+      "windup": "ขูดพื้น เกล็ดหลังตั้ง",
+      "attack": "พุ่งเกราะสน",
+      "recover": "ไถลจนหยุด",
+      "hurt": "เกล็ดสั่น",
+      "death": "กลิ้งหายใต้ใบไม้",
+      "stun": "ขาหน้าทรุด ลูกสนหล่น"
+    },
+    "drops": [
+      {
+        "name": "เกล็ดลูกสน",
+        "itemTypeId": null,
+        "chance": 0.78,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 7,
+        "pool": "material",
+        "catalogKey": "amber.pine-scale"
+      },
+      {
+        "name": "ดอกระฆังฟ้า",
+        "itemTypeId": null,
+        "chance": 0.39,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 2,
+        "pool": "herb",
+        "catalogKey": "herb.bluebell"
+      },
+      {
+        "name": "ลูกสนแห้ง",
+        "itemTypeId": null,
+        "chance": 0.15,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 7,
+        "pool": "trade",
+        "catalogKey": "amber.dry-cone"
+      },
+      {
+        "name": "เขี้ยวลายไม้",
+        "itemTypeId": null,
+        "chance": 0.03,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 18,
+        "pool": "collectible",
+        "catalogKey": "amber.grain-tusk"
+      },
+      {
+        "name": "ลูกสนทองแดง",
+        "itemTypeId": null,
+        "chance": 0.003,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 86,
+        "pool": "treasure",
+        "catalogKey": "amber.copper-cone"
+      },
+      {
+        "name": "โล่พรานป่า",
+        "itemTypeId": "offhand.tracker-shield",
+        "chance": 0.005,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 62,
+        "pool": "equipment",
+        "catalogKey": "offhand.tracker-shield"
+      },
+      {
+        "name": "อำพันใบแรก",
+        "itemTypeId": null,
+        "chance": 0.0005,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 180,
+        "pool": "mapRare",
+        "catalogKey": "amber.maple-heart"
+      }
+    ],
+    "note": "แผนที่อ้างอิง V103 ตำแหน่งเชิงแนวคิด เว้นทางเดินและจุดวาร์ป ไม่ตีก่อน ไม่เพิ่มสถานะติดตัว",
+    "recommendedPlayerLevels": {
+      "min": 8,
+      "max": 10
+    },
+    "affinity": {
+      "table": "standard/elements-v1.json",
+      "weakTo": [
+        "น้ำ",
+        "พืช"
+      ],
+      "resists": [
+        "ดิน",
+        "ลม"
+      ],
+      "strongAgainst": [
+        "ไฟ",
+        "ลม"
+      ],
+      "weakAgainst": [
+        "พืช",
+        "ดิน"
+      ]
+    },
+    "moves": [
+      {
+        "key": "cone-charge",
+        "name": "พุ่งเกราะสน",
+        "icon": "amber-moves-v1/cone-charge.png",
+        "element": "ดิน",
+        "damage": 14,
+        "windupMs": 740,
+        "periodMs": 1910,
+        "area": {
+          "shape": "line",
+          "reach": 168,
+          "width": 68
+        },
+        "signal": "ขูดพื้น เกล็ดหลังตั้ง",
+        "action": "พุ่งเกราะสน",
+        "avoid": "เบี่ยงจากแนวตรงหลังขูดพื้น",
+        "recovery": "ไถลจนหยุด",
+        "status": "proposed"
+      }
+    ],
+    "attackCycle": [
+      "cone-charge"
+    ]
+  },
+  "history": [
+    {
+      "date": "2026-12-15",
+      "event": "เสนอชุดป่ารากอำพันพร้อมข้อมูลต่อสู้และตารางดรอป ข้ามการเทียบสกิลและสเกลตามคำขอเจ้าของ",
+      "reference": "amber-root.md"
+    }
+  ]
+}

@@ -1,0 +1,204 @@
+{
+  "schemaVersion": 2,
+  "key": "maple-owlet",
+  "name": "นกฮูกเมเปิล",
+  "english": "Maple Owlet",
+  "asOf": "2026-12-15",
+  "concept": {
+    "file": "amber-root-v1.png",
+    "row": 1,
+    "column": 2,
+    "version": 1
+  },
+  "approval": {
+    "design": "proposed",
+    "balance": "proposed",
+    "drops": "proposed",
+    "lore": "proposed",
+    "concept": "pending-review",
+    "scale": "deferred",
+    "breakMechanic": "confirmed",
+    "breakTuning": "trial",
+    "stunArt": "description-only",
+    "affinity": "proposed",
+    "playerLevels": "proposed",
+    "moveIcons": "pending-review"
+  },
+  "runtimeSnapshot": null,
+  "design": {
+    "mapId": "amber-root-01",
+    "landmarkIds": [
+      "trestle"
+    ],
+    "proposedZone": "สะพานยอดผา",
+    "level": 7,
+    "element": "ลม",
+    "type": "สัตว์บิน",
+    "role": "หลบตามทิศปีก",
+    "lore": "ลูกนกเก็บใบเมเปิลที่ลอยข้ามสะพานมาซ้อนปลายปีก ช่างไม้ดูทิศของใบที่ร่วงลงมาเพื่อรู้ว่าลมบนผาเริ่มแรงแล้ว",
+    "visual": {
+      "identity": "ปีกใบเมเปิลแดง ขนฟ้าอมเขียว ตากลมสีน้ำผึ้ง"
+    },
+    "combat": {
+      "maxHp": 221,
+      "exp": 31,
+      "basicDamage": 10,
+      "aggroRadius": 0,
+      "speed": "เร็ว",
+      "respawnMs": 10000,
+      "action": "ปีกเมเปิลตัดลม",
+      "avoid": "หลบขวางแนวลม",
+      "stats": {
+        "str": 15,
+        "agi": 23,
+        "vit": 13,
+        "int": 12,
+        "dex": 20,
+        "luk": 8
+      },
+      "chaseSpeed": 134,
+      "windupMs": 540,
+      "attackPeriodMs": 1460,
+      "shield": {
+        "max": 106,
+        "stunMs": 1050,
+        "bonusPct": 35
+      }
+    },
+    "animations": {
+      "idle": "เอียงหัวฟังลม",
+      "move": "ร่อนเหนือหญ้า",
+      "windup": "รวบปีก ใบไม้ชี้แนว",
+      "attack": "ปีกเมเปิลตัดลม",
+      "recover": "สะบัดขนตั้งหลัก",
+      "hurt": "ขนฟู",
+      "death": "หายไปในพายุใบไม้",
+      "stun": "ปีกตก ใบไม้ปิดตา"
+    },
+    "drops": [
+      {
+        "name": "ขนปีกฟ้า",
+        "itemTypeId": null,
+        "chance": 0.79,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 6,
+        "pool": "material",
+        "catalogKey": "amber.sky-feather"
+      },
+      {
+        "name": "ดอกระฆังฟ้า",
+        "itemTypeId": null,
+        "chance": 0.38,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 2,
+        "pool": "herb",
+        "catalogKey": "herb.bluebell"
+      },
+      {
+        "name": "ใบเมเปิลแดง",
+        "itemTypeId": null,
+        "chance": 0.15,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 6,
+        "pool": "trade",
+        "catalogKey": "amber.red-maple"
+      },
+      {
+        "name": "ขนหูแต้มทอง",
+        "itemTypeId": null,
+        "chance": 0.03,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 16,
+        "pool": "collectible",
+        "catalogKey": "amber.gold-tuft"
+      },
+      {
+        "name": "เข็มกลัดปีกฤดูใบไม้ร่วง",
+        "itemTypeId": null,
+        "chance": 0.003,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 72,
+        "pool": "treasure",
+        "catalogKey": "amber.wing-brooch"
+      },
+      {
+        "name": "โล่พรานป่า",
+        "itemTypeId": "offhand.tracker-shield",
+        "chance": 0.005,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 62,
+        "pool": "equipment",
+        "catalogKey": "offhand.tracker-shield"
+      },
+      {
+        "name": "อำพันใบแรก",
+        "itemTypeId": null,
+        "chance": 0.0005,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 180,
+        "pool": "mapRare",
+        "catalogKey": "amber.maple-heart"
+      }
+    ],
+    "note": "แผนที่อ้างอิง V103 ตำแหน่งเชิงแนวคิด เว้นทางเดินและจุดวาร์ป ไม่ตีก่อน ไม่เพิ่มสถานะติดตัว",
+    "recommendedPlayerLevels": {
+      "min": 6,
+      "max": 8
+    },
+    "affinity": {
+      "table": "standard/elements-v1.json",
+      "weakTo": [
+        "ดิน"
+      ],
+      "resists": [
+        "พืช",
+        "ลม"
+      ],
+      "strongAgainst": [
+        "พืช"
+      ],
+      "weakAgainst": [
+        "ดิน",
+        "ลม"
+      ]
+    },
+    "moves": [
+      {
+        "key": "maple-gust",
+        "name": "ปีกเมเปิลตัดลม",
+        "icon": "amber-moves-v1/maple-gust.png",
+        "element": "ลม",
+        "damage": 10,
+        "windupMs": 540,
+        "periodMs": 1460,
+        "area": {
+          "shape": "line",
+          "reach": 145,
+          "width": 52
+        },
+        "signal": "รวบปีก ใบไม้ชี้แนว",
+        "action": "ปีกเมเปิลตัดลม",
+        "avoid": "หลบขวางแนวลม",
+        "recovery": "สะบัดขนตั้งหลัก",
+        "status": "proposed"
+      }
+    ],
+    "attackCycle": [
+      "maple-gust"
+    ]
+  },
+  "history": [
+    {
+      "date": "2026-12-15",
+      "event": "เสนอชุดป่ารากอำพันพร้อมข้อมูลต่อสู้และตารางดรอป ข้ามการเทียบสกิลและสเกลตามคำขอเจ้าของ",
+      "reference": "amber-root.md"
+    }
+  ]
+}
