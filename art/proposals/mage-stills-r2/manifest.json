@@ -1,0 +1,92 @@
+{
+  "name": "UPCLASS Online / Mage / starter stills R2",
+  "status": "proposal",
+  "task": "G5.7 / G5-c5",
+  "stage": "S14 stills only, no animation or equipment layers",
+  "date": "2026-12-16",
+  "source": "Built-in OpenAI ImageGen, three separate concept edits for UPCLASS Online based on art/raw/characters/warrior/warrior-visual-anchor-v1.png",
+  "rights": "Original UPCLASS Online Warrior step03 reference selected by owner for this project. No additional third-party image assets.",
+  "prompts": "prompts.md",
+  "preview": "../../../coord/screens-mage-stills-r2/",
+  "scaleNote": "Illustrative placement only. Mean eye line and near sole aligned to Warrior V99g. Hat excluded from scale choice. worldHeight includes transparent padding.",
+  "camera100": 0.805,
+  "warriorRigToWorld": 0.28044,
+  "estimatedEyeHeightWorld": 86.09508000000001,
+  "files": [
+    {
+      "file": "A.png",
+      "sha256": "6a83a95c515a7cfab54464d74921dac78dbf62f193c737112d4385d1adcbf98b",
+      "status": "proposal",
+      "cell": [
+        1102,
+        1427
+      ],
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {
+        "idle": 0
+      },
+      "faces": "right",
+      "anchor": [
+        546,
+        1369
+      ],
+      "worldHeight": 140.569,
+      "visibleHatToFeetWorld": 130.719,
+      "visibleHatToFeetScreen100": 105.229,
+      "eyeY": 495
+    },
+    {
+      "file": "B.png",
+      "sha256": "d4fae4c46c2fa82016a0681f76d5aed8f17ec62e0b9cdf5e6add748603a487fd",
+      "status": "proposal",
+      "cell": [
+        1102,
+        1427
+      ],
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {
+        "idle": 0
+      },
+      "faces": "right",
+      "anchor": [
+        542,
+        1368
+      ],
+      "worldHeight": 141.541,
+      "visibleHatToFeetWorld": 129.639,
+      "visibleHatToFeetScreen100": 104.359,
+      "eyeY": 500
+    },
+    {
+      "file": "C.png",
+      "sha256": "9d62e7fef350a74e84436cdcda21610ddbad630dc24d9217ebc32ee54f4281be",
+      "status": "proposal",
+      "cell": [
+        1102,
+        1427
+      ],
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {
+        "idle": 0
+      },
+      "faces": "right",
+      "anchor": [
+        542,
+        1357
+      ],
+      "worldHeight": 143.191,
+      "visibleHatToFeetWorld": 128.741,
+      "visibleHatToFeetScreen100": 103.637,
+      "eyeY": 499
+    }
+  ]
+}
