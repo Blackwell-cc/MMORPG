@@ -69,6 +69,11 @@ import { LinkEmitter, type FieldStateLike, type GameLink, type LinkEvents } from
 import type { SellMessage, StorageDepositMessage, StorageWithdrawMessage } from "../net/shop-protocol.ts";
 import { STORAGE_NPC_ID } from "@upclass/shared/data/storage.ts";
 import { FakeStorage } from "./fake-storage.ts";
+import type { TutorialConfirmMessage, TutorialEvent, TutorialResult, TutorialStepId } from "../net/tutorial-protocol.ts";
+
+/** (แชมป์ G10.12) ?tutorial=1 จำลองข้อความบทสอนไว้ตรวจหน้าจอเท่านั้น · โหมดนี้ไม่มีเมือง ขั้นอื่นเลื่อนด้วย fakeTutorialStep */
+const FAKE_TUTORIAL = new URLSearchParams(globalThis.location?.search ?? "").get("tutorial") === "1";
+const FAKE_TUTORIAL_GOAL: Partial<Record<TutorialStepId, number>> = { "hunt-slime": 3, "collect-loot": 3 };
 
 const SELF = "fake-self";
 const SELF_ID = "player-self";
@@ -894,6 +899,7 @@ export class FakeLink implements GameLink {
       this.publish();
       this.deliver(() => this.emitter.emit("inventory", { stacks: this.server.inventory() }));
       this.deliver(() => this.emitter.emit("growth", this.server.growthView()));
+      if (FAKE_TUTORIAL) this.deliver(() => this.emitter.emit("tutorial", { ...this.tutorialState }));
     }, this.opts.lagMs + 150);
     this.lastTickAt = performance.now();
     this.timer = setInterval(() => {
@@ -908,6 +914,7 @@ export class FakeLink implements GameLink {
         this.emitter.emit("reconnected");
         // (ลูกทีม ข 14 ธ.ค.) เซิร์ฟเวอร์จริงส่ง S2C.growth ซ้ำตอนต่อใหม่
         this.deliver(() => this.emitter.emit("growth", this.server.growthView()));
+        if (FAKE_TUTORIAL) this.deliver(() => this.emitter.emit("tutorial", { ...this.tutorialState }));
       }
     }, SERVER_TICK_MS);
   }
@@ -959,6 +966,41 @@ export class FakeLink implements GameLink {
 
   sendLearnSkills(msg: LearnSkillsMessage): boolean {
     return this.toServer(() => this.server.growthRequest("skills", msg));
+  }
+
+  // ---------- (แชมป์ G10.12) บทสอนจำลอง ----------
+  private tutorialState: TutorialEvent = { step: "join-guild", progress: 0, goal: 1, finishedAt: 0 };
+  private readonly tutorialAnswers = new Map<string, TutorialResult>();
+  /** จำนวนครั้งที่ยืนยันสำเร็จจริง (ส่งซ้ำ requestId เดิมไม่นับ) */
+  tutorialGrants = 0;
+
+  sendTutorialConfirm(msg: TutorialConfirmMessage): boolean {
+    if (!FAKE_TUTORIAL || this._status !== "connected") return false;
+    this.deliver(() => {
+      let r = this.tutorialAnswers.get(msg.requestId);
+      if (!r) {
+        if (msg.step === this.tutorialState.step) {
+          r = { requestId: msg.requestId, ok: true };
+          this.tutorialGrants += 1;
+          this.tutorialState =
+            msg.step === "join-guild"
+              ? { step: "equip-sword", progress: 0, goal: 1, finishedAt: 0 }
+              : { step: "done", progress: 0, goal: 1, finishedAt: this.state?.serverTime ?? Date.now() };
+        } else r = { requestId: msg.requestId, ok: false, reason: "wrong-step" };
+        this.tutorialAnswers.set(msg.requestId, r);
+      }
+      this.emitter.emit("tutorialResult", { ...r });
+      this.emitter.emit("tutorial", { ...this.tutorialState });
+    });
+    return true;
+  }
+
+  /** ตรวจหน้าจอ: เลื่อนบทสอนไปขั้นที่ต้องการ (เหมือนเซิร์ฟเวอร์ยืนยันการกระทำของขั้นก่อน) */
+  fakeTutorialStep(step: TutorialStepId | "done", progress = 0): void {
+    const goal = step === "done" ? 1 : (FAKE_TUTORIAL_GOAL[step] ?? 1);
+    const finishedAt = step === "done" ? (this.state?.serverTime ?? Date.now()) : 0;
+    this.tutorialState = { step, progress, goal, finishedAt };
+    this.emitter.emit("tutorial", { ...this.tutorialState });
   }
 
   /** (ยา MP · ลูกทีม ข 14 ธ.ค.) ใช้ยา HP/MP จำลอง (กติกาเดียวกับห้องทุ่ง) · เริ่มมียาในกระเป๋าเพราะโหมดนี้ไม่มีร้าน */

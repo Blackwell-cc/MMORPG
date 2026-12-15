@@ -62,6 +62,7 @@ import { formatSeconds, itemName, QUIET_REJECTS, rejectText, TH, type LinkStatus
 import { worldMapMarkers } from "../logic/world-map.ts";
 import { isTownMap, nearestInteractable, newlyCompleted, npcAt, questLines, townNpcs, withinTalkRange, type TrackerLine } from "../logic/town.ts";
 import { QuestBoard, TalkDialog, TransferScreen } from "../ui/town-panels.ts";
+import { TutorialControl } from "./tutorial-control.ts";
 import { dropClaim } from "../logic/world-rules.ts";
 import type { FieldStateLike, GameLink } from "../net/link.ts";
 import { readShop, sellInventory, type SellResult, type ShopInfo } from "../net/shop-protocol.ts";
@@ -383,6 +384,8 @@ export class FieldScene extends Phaser.Scene {
   /** ได้ห้องใหม่แล้วหลังได้ตั๋ว (ห้องปลายทาง หรือห้องที่เซิร์ฟเวอร์พาไปแทน) */
   private transferJoined = false;
   private trackerLines: TrackerLine[] = [];
+  /** (แชมป์ G10.12) บทสอน V109b ฝั่งหน้าจอ · ไม่มีเมื่อ HUD ไม่มีราง */
+  private tutorial?: TutorialControl;
   private readonly pendingInteracts = new PendingRequests<{ npcId: string }>();
   /** (r8) ร้านรับซื้อที่เปิดอยู่ และคำขอขายที่รอผล (ส่งซ้ำด้วยรหัสเดิมหลังต่อใหม่ เซิร์ฟเวอร์ไม่ขายซ้ำ) */
   private shop: (ShopInfo & { title: string }) | undefined;
@@ -427,6 +430,17 @@ export class FieldScene extends Phaser.Scene {
     this.talk = new TalkDialog(host);
     this.board = new QuestBoard(host);
     this.transferScreen = new TransferScreen(host);
+    const tutorialRail = this.hud.tutorialRail?.();
+    if (tutorialRail) {
+      this.tutorial = new TutorialControl(tutorialRail, host, {
+        link: this.link,
+        newRequestId: () => this.newRequestId(),
+        serverNow: () => this.serverNow,
+        bagOpen: () => this.hud.bagOpen?.() ?? false,
+        openBag: () => this.hud.openBag?.(),
+        notice: (t) => this.hud.notice(t, "warn"),
+      });
+    }
     this.hud.onTrackerOpen?.(() => this.openQuestList());
     this.hud.onMenu?.((id) => this.onHudMenu(id));
     this.potions = new PotionControl({
@@ -509,6 +523,13 @@ export class FieldScene extends Phaser.Scene {
       l.on("status", (s, detail, canRetry) => this.onStatus(s, detail, canRetry)),
       l.on("reconnected", () => this.onReconnected()),
       l.on("roomChanged", () => this.onRoomChanged()),
+      l.on("reconnected", () => this.tutorial?.onReconnected()),
+      l.on("roomChanged", () => this.tutorial?.onReconnected()),
+      l.on("tutorial", (e) => {
+        this.tutorial?.onTutorial(e);
+        this.hud.setQuestCardSuppressed?.(!!this.tutorial?.active);
+      }),
+      l.on("tutorialResult", (e) => this.tutorial?.onResult(e)),
       l.on("action", (e) => this.onAction(e)),
       l.on("hit", (e) => this.onHit(e)),
       l.on("reward", (e) => this.onReward(e)),
@@ -546,6 +567,8 @@ export class FieldScene extends Phaser.Scene {
       this.storageWin = undefined;
       this.transferScreen?.destroy();
       this.talk = this.board = this.transferScreen = undefined;
+      this.tutorial?.destroy();
+      this.tutorial = undefined;
       for (const s of this.npcSprites.values()) s.destroy();
       this.npcSprites.clear();
     });
@@ -564,6 +587,7 @@ export class FieldScene extends Phaser.Scene {
     this.frameGapMs = this.gapFrameAt === undefined ? 0 : now - this.gapFrameAt;
     this.gapFrameAt = now;
     this.measureFrame(now);
+    this.tutorial?.frame();
     // (แชมป์ 1.2.8) การกดตั้งแต่เฟรมก่อนเป็นของเฟรมนี้ · ต้องมาก่อนทุกที่ที่อ่านปุ่ม (syncPlayers อ่าน Shift)
     this.keyTaps.beginFrame();
     // Colyseus สร้างวัตถุสถานะก่อนได้ข้อมูลชุดแรก (รายการผู้เล่น/มอน/ของยังไม่มี) รอจนครบก่อนใช้
@@ -1039,7 +1063,7 @@ export class FieldScene extends Phaser.Scene {
       return;
     }
     this.board?.close();
-    this.talk?.open(e.targetId, NPC_BY_ID.get(e.targetId)?.name ?? e.targetId, e.lines ?? []);
+    this.talk?.open(e.targetId, NPC_BY_ID.get(e.targetId)?.name ?? e.targetId, e.lines ?? [], this.tutorial?.talkAction(e.targetId));
   }
 
   /** ความคืบหน้าภารกิจจากเซิร์ฟเวอร์ (ส่งตอนเข้าห้องและเมื่อเปลี่ยน) ตัวติดตามและกระดานแสดงตามนี้อย่างเดียว */
@@ -2256,6 +2280,8 @@ export class FieldScene extends Phaser.Scene {
     (globalThis as Record<string, unknown>).__upclass = {
       scene: this,
       link: this.link,
+      /** (แชมป์ G10.12) บทสอน: read() control (confirm ส่งคำขอยืนยัน) */
+      tutorial: () => this.tutorial,
       /** (ร้านยา) buyLog useLog requestBuy requestCart useItem useSlot slots (รอบ 2) */
       potion: () => this.potions,
       /**

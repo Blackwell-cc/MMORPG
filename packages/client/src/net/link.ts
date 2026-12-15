@@ -30,6 +30,7 @@ import type { BuybackMessage, BuybackResult, LockItemMessage, LockResult, SellCa
 import type { BuyCartMessage, BuyCartResult, BuyMessage, BuyResult, UseItemMessage, UseItemResult } from "./shop-protocol.ts";
 import type { EquipMessage, EquipResult, UnequipMessage } from "./shop-protocol.ts";
 import type { StorageDepositMessage, StorageResult, StorageWithdrawMessage } from "./shop-protocol.ts";
+import type { TutorialConfirmMessage, TutorialEvent, TutorialResult } from "./tutorial-protocol.ts";
 
 /** สิ่งที่ทั้ง MapSchema ของ Colyseus และ Map ธรรมดามีเหมือนกัน */
 export interface ReadonlyMapLike<V> {
@@ -89,6 +90,10 @@ export interface LinkEvents {
   allocateStatsResult: (e: AllocateStatsResult) => void;
   /** (ลูกทีม ข เพิ่ม 14 ธ.ค.) ผลยืนยันแต้มสกิล (S2C.learnSkillsResult) */
   learnSkillsResult: (e: LearnSkillsResult) => void;
+  /** (แชมป์ G10.12) ขั้นบทสอนของเรา (S2C.tutorial) ตอนเข้าห้อง ต่อใหม่ และเมื่อเปลี่ยน · ไม่มาเลย = เซิร์ฟเวอร์นี้ไม่มีบทสอน */
+  tutorial: (e: TutorialEvent) => void;
+  /** (แชมป์ G10.12) ผลยืนยันกับเจ้าหน้าที่กิลด์ (S2C.tutorialResult) */
+  tutorialResult: (e: TutorialResult) => void;
 }
 
 export interface GameLink {
@@ -134,6 +139,11 @@ export interface GameLink {
    */
   sendAllocateStats?(msg: AllocateStatsMessage): boolean;
   sendLearnSkills?(msg: LearnSkillsMessage): boolean;
+  /**
+   * (แชมป์ G10.12) ยืนยันสมัครกิลด์ / ส่งเควสกับเจ้าหน้าที่กิลด์ · requestId เดิมได้ผลเดิม ไม่ให้ของซ้ำ
+   * ฉากส่งเฉพาะเมื่อเคยได้ S2C.tutorial แล้ว (เซิร์ฟเวอร์รองรับ) เพราะห้องที่ไม่มีตัวรับจะตัดการเชื่อมต่อ
+   */
+  sendTutorialConfirm?(msg: TutorialConfirmMessage): boolean;
   /**
    * (ลูกทีม ง 13 ธ.ค.) ขอพุ่ง · ห้องที่ไม่มีตัวรับ "dash" จะตัดการเชื่อมต่อ (Colyseus 0.18 นอกโหมดพัฒนา)
    * ฉากจึงส่งเฉพาะเมื่อสถานะตัวเรามี dashReadyAt (เซิร์ฟเวอร์รองรับ)

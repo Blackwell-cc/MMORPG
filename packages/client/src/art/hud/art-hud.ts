@@ -270,6 +270,7 @@ export class ArtHud implements HudView {
   private trackerHandler: (() => void) | undefined;
   private menuHandler: ((id: HudMenuId) => void) | undefined;
   private questKey = "";
+  private questSuppressed = false;
   /** false = ในเมือง ช่องโจมตีจางลง (Dash ยังใช้ได้) */
   private combat = true;
   private readonly noticeBox: HTMLDivElement;
@@ -643,6 +644,26 @@ export class ArtHud implements HudView {
 
   onTrackerOpen(handler: () => void): void {
     this.trackerHandler = handler;
+  }
+
+  tutorialRail(): HTMLElement {
+    return this.rail;
+  }
+
+  setQuestCardSuppressed(suppressed: boolean): void {
+    if (suppressed === this.questSuppressed) return;
+    this.questSuppressed = suppressed;
+    this.questCard.style.display = suppressed ? "none" : "";
+  }
+
+  bagOpen(): boolean {
+    return this.v88.isOpen;
+  }
+
+  openBag(): void {
+    if (this.v88.isOpen) return;
+    const i = MENU.findIndex((m) => m.action === "bag");
+    if (i >= 0) this.pressMenu(i);
   }
 
   onMenu(handler: (id: HudMenuId) => void): void {
