@@ -99,7 +99,7 @@ test("monster-per-room table mirrors the server: the field room spawns SLIME_LEA
   assert.match(room, /layoutSpawns\(this\.cfg\.slimeCount[^)]*SLIME_LEAF\)/);
   assert.match(server("config.ts"), /slimeCount: FIELD_SLIME_COUNT/);
   // (G6.3) มอนทุ่งใบอ่อนวางจากจุดของ Codex ในห้องจริง
-  assert.match(room, /planYoungleaf\(this\.cfg\.collision, this\.cfg\.playerSpawn, this\.cfg\.youngleafSites\)/);
+  assert.match(room, /planYoungleaf\(this\.cfg\.collision, this\.cfg\.playerSpawn, this\.cfg\.youngleafSites/);
   assert.match(server("config.ts"), /youngleafSites: YOUNGLEAF_SITES/);
 });
 

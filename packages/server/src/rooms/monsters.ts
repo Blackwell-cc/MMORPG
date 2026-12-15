@@ -438,6 +438,9 @@ export class MonsterBrain {
   /** (G6.3) ด้วงเริ่มพุ่งตรงตามทิศที่ล็อกตอนง้าง ไม่เลี้ยวตามเป้า */
   private startCharge(motion: Extract<MonsterMotion, { kind: "charge" }>, angle: number, now: number) {
     if (motion.distance <= 0 || motion.ms <= 0) return;
+    // แรงดันที่ค้างจากการโดนตีก่อนง้าง ไม่ดึงด้วงถอยระหว่างพุ่ง (พุ่งครบระยะเท่ากันทุกครั้ง)
+    this.push.x = 0;
+    this.push.y = 0;
     this.charge = {
       ux: Math.cos(angle),
       uy: Math.sin(angle),

@@ -207,7 +207,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       this.state.monsters.set(brain.id, brain.state);
     });
     // (G6.3 แชมป์ 15 ธ.ค.) มอนทุ่งใบอ่อน 5 ชนิด ชนิดละ 3 ตามจุดของ Codex · ห่างจุดเกิดผู้เล่นอย่างน้อย 402 ไม่ทับของกีดขวาง
-    for (const plan of planYoungleaf(this.cfg.collision, this.cfg.playerSpawn, this.cfg.youngleafSites)) {
+    for (const plan of planYoungleaf(this.cfg.collision, this.cfg.playerSpawn, this.cfg.youngleafSites, this.cfg.youngleafMinDistance)) {
       const brain = new MonsterBrain(plan.id, plan.def, plan.home, this);
       this.monsterBrains.set(brain.id, brain);
       this.state.monsters.set(brain.id, brain.state);

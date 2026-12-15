@@ -6,6 +6,7 @@
 // - ยาและเหรียญตาม PLAYTEST_START · ใช้ตารางบันทึกเดิม (applyKillReward / commitPickup) ไม่เปลี่ยนฐานข้อมูล
 // - เปิดโล่ BREAK สตัน (monsterBreak) ในห้องทุ่ง · เปิดทุกโหมดหรือไม่ หัวหน้าตัดสินตอนรวมงาน
 // **ตัวเลขทั้งหมดเป็นค่าทดลอง ยังไม่อนุมัติ**
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { PlayerProgress } from "@upclass/shared";
 import { GROWTH, SKILLS } from "@upclass/shared/data/growth.ts";
@@ -53,10 +54,16 @@ export function playtestFromEnv(env: NodeJS.ProcessEnv = process.env): boolean {
   return v === "1" || v === "true";
 }
 
-/** ไฟล์เซฟของโหมดทดลอง: UPCLASS_SAVE_FILE ถ้ามี ไม่งั้น playtest.sqlite (ห้ามเป็นไฟล์เซฟปกติ) */
+/**
+ * ไฟล์เซฟของโหมดทดลอง: UPCLASS_PLAYTEST_SAVE_FILE ถ้ามี ไม่งั้น playtest.sqlite
+ * ไม่อ่าน UPCLASS_SAVE_FILE (ที่ตั้งไว้ให้เกมปกติ) · ห้ามเป็นไฟล์เดียวกับเซฟปกติหรือ UPCLASS_SAVE_FILE
+ */
 export function resolvePlaytestSaveFile(env: NodeJS.ProcessEnv = process.env, normal: string): string {
-  const file = env.UPCLASS_SAVE_FILE?.trim() || PLAYTEST_SAVE_FILE;
-  if (file === normal) throw new Error(`โหมดทดลองห้ามใช้ไฟล์เซฟปกติ ${normal}`);
+  const file = resolve(env.UPCLASS_PLAYTEST_SAVE_FILE?.trim() || PLAYTEST_SAVE_FILE);
+  const normalSave = env.UPCLASS_SAVE_FILE?.trim();
+  for (const other of [normal, normalSave]) {
+    if (other && file.toLowerCase() === resolve(other).toLowerCase()) throw new Error(`โหมดทดลองห้ามใช้ไฟล์เซฟปกติ ${other}`);
+  }
   return file;
 }
 

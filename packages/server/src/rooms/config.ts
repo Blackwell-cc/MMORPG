@@ -5,7 +5,7 @@ import { RECONNECT_WINDOW_SECONDS } from "@upclass/shared";
 import { MEADOW_01 } from "@upclass/shared/data/maps.ts";
 import { DASH, type DashDef } from "@upclass/shared/data/dash.ts";
 import { FIELD_SLIME_COUNT } from "@upclass/shared/data/slime.ts";
-import { YOUNGLEAF_SITES, type YoungleafSite } from "@upclass/shared/data/youngleaf.ts";
+import { YOUNGLEAF_SITES, YOUNGLEAF_SPAWN_MIN_DISTANCE, type YoungleafSite } from "@upclass/shared/data/youngleaf.ts";
 import { compileCollision, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import type { Point } from "@upclass/shared/rules/geometry.ts";
 import { playtestOn } from "../playtest.ts";
@@ -63,6 +63,8 @@ export interface FieldRoomConfig {
    * [] = มีแต่สไลม์ (ชุดทดสอบเดิมใช้ค่านี้ผ่าน makeRoom)
    */
   youngleafSites: readonly YoungleafSite[];
+  /** (G6.3) จุดเกิดมอนทุ่งใบอ่อนห่างจุดเกิดผู้เล่นอย่างน้อยเท่านี้ (402) · ทดสอบท่ามอนใส่ 0 เพื่อวางมอนข้างผู้เล่น */
+  youngleafMinDistance: number;
 }
 
 /** ผังแมพแรกแปลงครั้งเดียว ผังไม่เปลี่ยนระหว่างเซิร์ฟเวอร์ทำงาน */
@@ -84,6 +86,7 @@ function defaults(): FieldRoomConfig {
     // (G18.10 แชมป์ 15 ธ.ค.) โหมดทดลองเล่น (npm run playtest) เปิดให้ก่อน · โหมดปกติยังปิด หัวหน้าตัดสินตอนรวมงาน
     monsterBreak: playtestOn(),
     youngleafSites: YOUNGLEAF_SITES,
+    youngleafMinDistance: YOUNGLEAF_SPAWN_MIN_DISTANCE,
   };
 }
 
