@@ -114,7 +114,7 @@ async function totals(r: Rig, playerId: string): Promise<Record<string, number>>
 
 test("ค่าคลัง: STORAGE_SLOTS เป็นค่าทดลอง 40 · ฐานข้อมูลรุ่น 9 = คลัง · ตัวจำลองมีบริการคลัง", () => {
   assert.equal(STORAGE_SLOTS, 40);
-  assert.equal(SCHEMA_VERSION, 9);
+  assert.ok(SCHEMA_VERSION >= 9, "รุ่น 9 = คลัง (รุ่น 10 ตั้งชื่อ G1.2 ต่อท้าย)");
   assert.ok(createMemoryServices().storage, "createMemoryServices ใส่บริการคลัง");
 });
 
@@ -381,7 +381,7 @@ test("อัปเดตไฟล์รุ่น 8 → 9: ผู้เล่น 
     INSERT INTO equip_requests (player_id, request_id, kind, slot, stack_id, result_json, created_at) VALUES ('p8', 'e', 'equip', 'head', 'old-cap', '{}', 0);
   `);
   migrate(db);
-  assert.equal((db.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, 9);
+  assert.equal((db.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, SCHEMA_VERSION);
   assert.ok(db.prepare("SELECT name FROM sqlite_master WHERE name = 'storage_stacks'").get());
   assert.ok(db.prepare("SELECT name FROM sqlite_master WHERE name = 'storage_requests'").get());
   db.close();

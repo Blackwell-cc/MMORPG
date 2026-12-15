@@ -83,6 +83,7 @@ import { planYoungleaf } from "./spawns.ts";
 import { layoutDrops } from "../loot/drop-layout.ts";
 import { DropState, FieldState, PlayerState } from "./state.ts";
 import { copyGear, GearReads, loadEquipped, syncGear } from "./gear.ts";
+import { handleChooseName, sendNameRequired } from "../naming/name-messages.ts";
 import { checkJoinOptions, dashSeqOf, parseAttack, parseDash, parseInput, parsePickup, RequestMemory } from "./validate.ts";
 
 /** ลบของหมดเวลาและซิงก์ของบนพื้นทุกเท่านี้ · ทดลอง */
@@ -218,6 +219,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // (ลูกทีม ข 14 ธ.ค.) ลงแต้มสเตตัส/สกิล
     [C2S.allocateStats]: (client: Client, msg: unknown) => this.handleGrowth("stats", client, msg),
     [C2S.learnSkills]: (client: Client, msg: unknown) => this.handleGrowth("skills", client, msg),
+    // (แชมป์ 16 ธ.ค. G1.2) ตั้งชื่อตอนเข้าเกมครั้งแรก ทั้งเมืองและทุ่ง
+    [C2S.chooseName]: (client: Client, msg: unknown) => this.handleName(client, msg),
   };
 
   // ---------- วงจรชีวิตห้อง ----------
@@ -286,6 +289,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     await this.sendInventory(client, rt.playerId);
     this.resendTransfer(client, rt);
     await sendQuestSnapshot(client, rt.playerId, "FieldRoom");
+    await sendNameRequired(client, rt.playerId, "FieldRoom");
     if (!existing) await recordArrival(rt.playerId, FIRST_MAP.id);
   }
 
@@ -313,6 +317,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     await this.sendInventory(client, rt.playerId);
     this.resendTransfer(client, rt);
     await sendQuestSnapshot(client, rt.playerId, "FieldRoom");
+    await sendNameRequired(client, rt.playerId, "FieldRoom");
   }
 
   /** ออกเอง หรือหลุดแล้วไม่กลับภายในเวลารอ: นำตัวละครออกจากห้อง (ความคืบหน้าบันทึกไว้แล้ว) */
@@ -469,6 +474,20 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const rt = this.runtimeByPlayerId(playerId);
     if (!rt) return inventorySnapshot(getServices(), playerId);
     return rt.gearReads.snapshot(getServices(), playerId, () => this.runtimeByPlayerId(playerId)?.state);
+  }
+
+  /** (แชมป์ 16 ธ.ค. G1.2) C2S.chooseName · สำเร็จแล้วเปลี่ยนชื่อบนหัวทันที (ตัวละครที่ยังอยู่ในห้อง) */
+  private handleName(client: Client, raw: unknown) {
+    const rt = this.runtimes.get(client.sessionId);
+    if (!rt) return;
+    const playerId = rt.playerId;
+    void handleChooseName(client, raw, playerId, {
+      reject: (requestId, reason) => this.reject(client, requestId, reason),
+      applyName: (name) => {
+        const now = this.runtimeByPlayerId(playerId);
+        if (now) now.state.name = name;
+      },
+    }, "FieldRoom");
   }
 
   private async sendInventory(client: Client, playerId: string) {
