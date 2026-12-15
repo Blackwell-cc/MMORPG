@@ -1,0 +1,55 @@
+// ชุดบนตัว Warrior V99g (แชมป์ · G16.8 · 15 ธ.ค. 2026) · ฟังก์ชันล้วน ภาพอย่างเดียว ไม่ตัดสินอะไรในเกม
+// ของที่สวม (ช่อง → รหัสไอเทม) → บิตชิ้นของชุด V99g ที่ wardrobe.mjs ของ Codex รับ
+//   บิต 1 เสื้อ · 2 กางเกง · 4 มือขวา (ดาบ) · 8 มือซ้าย (โล่) = ชิ้นหมาป่าคราม · บิต 0 = ชิ้นเริ่มต้นของช่องนั้น
+// V99g มีภาพบนตัวแค่ชุดเริ่มต้นกับชุดหมาป่าคราม: ของอื่น (traveler tracker moon-alpha หมวก) และช่องว่างใช้ชิ้นเริ่มต้น
+// ไม่วาดภาพใหม่ · ภาพของลุคอื่นต้องขอ Codex
+import { ITEM } from "@upclass/shared/data/items.ts";
+import { EQUIP_SLOTS, equipmentOf, type EquipSlot } from "@upclass/shared/data/equipment.ts";
+import type { PlayerView } from "@upclass/shared";
+
+/** ช่องสวม → รหัสไอเทมที่สวมอยู่ (ไม่มี = ไม่ได้สวม) */
+export type WornGear = Partial<Record<EquipSlot, string>>;
+
+export const LOOK_BIT = { body: 1, legs: 2, "right-hand": 4, "left-hand": 8 } as const;
+
+/** ชิ้นหมาป่าคราม V99g ของแต่ละช่อง (ตารางฝั่งเกม) */
+const WOLF_PIECE: Readonly<Partial<Record<EquipSlot, string>>> = {
+  body: ITEM.azureWolfOutfit,
+  legs: ITEM.azureWolfPants,
+  "right-hand": ITEM.azureWolfSword,
+  "left-hand": ITEM.azureWolfShield,
+};
+
+/** ของที่สวม → บิตชุด V99g · ไอเทมที่ไม่ใช่อุปกรณ์ของช่องนั้นไม่นับ */
+export function lookBits(gear: WornGear | undefined): number {
+  if (!gear) return 0;
+  let bits = 0;
+  for (const slot of Object.keys(LOOK_BIT) as (keyof typeof LOOK_BIT)[]) {
+    const id = gear[slot];
+    if (!id || equipmentOf(id)?.slot !== slot) continue;
+    if (WOLF_PIECE[slot] === id) bits |= LOOK_BIT[slot];
+  }
+  return bits;
+}
+
+/** ของที่สวมของเรา (equipped จาก InventorySnapshot) → ช่อง → รหัส */
+export function gearOfEquipped(list: ReadonlyArray<{ slot: string; itemTypeId: string }>): WornGear {
+  const out: WornGear = {};
+  for (const e of list) if ((EQUIP_SLOTS as readonly string[]).includes(e.slot)) out[e.slot as EquipSlot] = e.itemTypeId;
+  return out;
+}
+
+/**
+ * ของที่ผู้เล่นคนอื่นสวม จาก PlayerView.gear (GearView · MapSchema<string> ของทีม B · G7.16)
+ * อ่านแบบกันพัง: ไม่มีฟิลด์ (เซิร์ฟเวอร์รุ่นก่อน โหมดจำลอง) หรือไม่ใช่ Map = undefined (ใช้ชุดเริ่มต้น)
+ */
+export function gearOfRemote(p: Pick<PlayerView, "gear"> | null | undefined): WornGear | undefined {
+  const gear = p?.gear;
+  if (!gear || typeof gear.get !== "function") return undefined;
+  const out: WornGear = {};
+  for (const slot of EQUIP_SLOTS) {
+    const id = gear.get(slot);
+    if (typeof id === "string" && id) out[slot] = id;
+  }
+  return out;
+}

@@ -3,6 +3,8 @@
 import type Phaser from "phaser";
 
 const BASE = `${import.meta.env.BASE_URL}art/v62/`;
+/** โฟลเดอร์ภาพทั้งหมด (ภาพที่ไม่ได้อยู่ใน v62 ระบุ base เอง) */
+const ART = `${import.meta.env.BASE_URL}art/`;
 
 export const WORLD_ART = {
   idle: { key: "art.warrior.idle", file: "warrior/idle.png" },
@@ -15,14 +17,20 @@ export const WORLD_ART = {
   hurtFx: { key: "art.fx.hurt", file: "fx/blunt-hit.png" },
   meadow: { key: "art.ground.meadow", file: "hud/meadow.png" },
   icons: { key: "art.hud.icons", file: "hud/icons.png" },
+  // Warrior V99g (G16.8): ชิ้นส่วนโครงข้อต่อ (ภาพดิบที่พรีวิวที่เจ้าของรับใช้ · sha256 ใน codex/warrior-v99g/SOURCE.json)
+  // หน้าใช้ idle.png ข้างบน (ไบต์เดียวกับ art/final/warrior-v8/idle.png) · โล่หมาป่าครามใช้ไฟล์ของ V93 ที่คัดไว้แล้ว
+  rig: { key: "art.warrior.rig-v99g", file: "v99g/rig.png", base: "art" },
+  wolfShield: { key: "art.warrior.azure-wolf-shield", file: "v93-extra/azure-wolf-shield.png", base: "art" },
 } as const;
+
+const urlOf = (a: { file: string; base?: string }): string => ("base" in a && a.base === "art" ? ART : BASE) + a.file;
 
 export type WorldArtName = keyof typeof WORLD_ART;
 export type WorldImages = Record<WorldArtName, HTMLImageElement>;
 
 export function preloadWorldArt(scene: Phaser.Scene): void {
-  for (const { key, file } of Object.values(WORLD_ART)) {
-    if (!scene.textures.exists(key)) scene.load.image(key, BASE + file);
+  for (const a of Object.values(WORLD_ART)) {
+    if (!scene.textures.exists(a.key)) scene.load.image(a.key, urlOf(a));
   }
   loadCombatFont();
 }

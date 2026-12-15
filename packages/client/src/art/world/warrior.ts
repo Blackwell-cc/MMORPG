@@ -1,11 +1,13 @@
 // Warrior บนจอ: ยืนหายใจ วิ่ง 8 เฟรม และท่าโจมตีจากภาพที่เจ้าของอนุมัติ (warrior-v8 + warrior-v2)
 // วิธีวาดและตัวเลขตัดภาพมาจาก previews/warrior-wide-sweep/app.mjs ของ Codex (drawWarrior, currentBlade)
 // เวลาท่า: ลำดับภาพของเดโมถูกยืด/หดให้จังหวะเหวี่ยง โดน และจบท่า ตรงกับตารางท่าของเซิร์ฟเวอร์ (shared/data)
+// (G16.8 แชมป์ 15 ธ.ค.) ค่าเริ่มวาดด้วยโครงข้อต่อ V99g (warrior-rig.ts) · ภาพเดิมข้างล่างใช้เมื่อเปิด ?warrior=old
 import { getMove, type MoveDef } from "@upclass/shared/data/moves.ts";
 import { ATTACK, BASIC_ATTACKS, SWORD_MARKS, WARRIOR_POSES } from "./codex/painters.js";
 import type { WorldImages } from "./assets.ts";
-import type { LifePose } from "../../view/renderer.ts";
+import type { DashFx, LifePose } from "../../view/renderer.ts";
 import { toDemo } from "./units.ts";
+import { RIG_ON, RIG_PROFILE, RigState, rollOf, type RigArt } from "./warrior-rig.ts";
 
 export type Pt = [number, number];
 export interface BladeSample {
@@ -42,6 +44,8 @@ export interface WarriorAction {
   hitStopped: boolean;
   contacted: boolean;
   swung: boolean;
+  /** โปรไฟล์ท่าของโครง V99g (ท่า Q ฟันลง) · ภาพเดิมไม่ใช้ */
+  visual?: unknown;
 }
 
 export type WarriorFrame = { type: "idle" } | { type: "run"; index: number } | { type: "attack"; index: number };
@@ -107,6 +111,7 @@ export function makeAction(spec: {
     hitStopped: false,
     contacted: false,
     swung: false,
+    ...(RIG_ON ? { visual: RIG_PROFILE } : {}),
   };
 }
 
@@ -137,6 +142,14 @@ export class WarriorView {
   private placed = false;
   private lastPlaceAt = 0;
   hurt: { time: number; angle: number; amount: number; contactX: number; contactY: number; x: number; y: number } | undefined;
+  /** (G16.8) ท่าและภาพพื้นของโครง V99g */
+  readonly rig = new RigState();
+  /** (G16.8) ตัวเรา: มีคำสั่งเดินในเฟรมนี้ (ฉากส่งผ่าน setWalking) · คนอื่นใช้การเลื่อนจริง */
+  walkIntent = false;
+  /** (G16.8) บิตชุด V99g จากของที่สวม (logic/warrior-look.ts) */
+  rigBits = 0;
+  /** (G16.8) ภาพท่าพุ่งของคนนี้ (ม้วนหน้าใช้เวลาเดียวกัน) */
+  dash: DashFx | undefined;
   levelUpAt = Number.NEGATIVE_INFINITY;
   lastFoot = -1;
 
@@ -180,7 +193,23 @@ export class WarriorView {
     }
     const a = this.action;
     if (a && poseTime(a, now) >= a.timeline.end) this.action = undefined;
+    if (RIG_ON) {
+      // ม้วนหน้า: เซิร์ฟเวอร์ตัดท่าตีแล้ว ไม่วาดท่าตีต่อ เลิกวงเวทที่ยังไม่ปล่อย (review.mjs beforeTick/leap)
+      if (this.life.kind === "alive" && rollOf(this.dash, now * 1000) && this.action) {
+        this.action = undefined;
+        this.rig.cancelCast();
+      }
+      this.samples = [];
+      return;
+    }
     this.captureBlade(now);
+  }
+
+  /** (G16.8) ชุดบนตัวเปลี่ยน: ปลายดาบคิดจากชิ้นใหม่ทันที ล้างรอยเก่าที่อาจลากจากจุดเดิม */
+  setGear(bits: number): void {
+    if (bits === this.rigBits) return;
+    this.rigBits = bits;
+    this.samples = [];
   }
 
   setFacingAngle(angle: number): void {
@@ -194,6 +223,7 @@ export class WarriorView {
     this.action = a;
     this.facing = a.facing;
     this.samples = [];
+    if (RIG_ON) this.rig.startAction(a);
   }
 
   frame(now: number): WarriorFrame {
@@ -239,7 +269,12 @@ export class WarriorView {
   }
 
   /** วาดตัวละครที่ (x, y) หน่วยเดโม ctx อยู่ในพื้นที่หน่วยเดโมแล้ว */
-  draw(ctx: CanvasRenderingContext2D, img: WorldImages, frame: WarriorFrame, now: number, x = this.x, y = this.y): void {
+  draw(ctx: CanvasRenderingContext2D, img: WorldImages, frame: WarriorFrame, now: number, x = this.x, y = this.y, calm = false): void {
+    if (RIG_ON) {
+      // โครง V99g เลือกท่าเองจากท่าตี การม้วน การเดิน และท่าล้ม (frame ใช้กับภาพเดิมเท่านั้น)
+      this.rig.draw(this, ctx, img as RigArt, now, x, y, rollOf(this.dash, now * 1000), calm);
+      return;
+    }
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(this.facing, 1);

@@ -1,0 +1,59 @@
+// ชุดบนตัว Warrior V99g (G16.8 · แชมป์ 15 ธ.ค. 2026): ของที่สวม → บิตชิ้นของชุด · ของคนอื่นจาก PlayerState.gear
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { ITEM } from "@upclass/shared/data/items.ts";
+import { gearOfEquipped, gearOfRemote, lookBits, LOOK_BIT } from "../src/logic/warrior-look.ts";
+
+test("ไม่ได้สวม / ไม่รู้ = ชุดเริ่มต้นทุกช่อง", () => {
+  assert.equal(lookBits(undefined), 0);
+  assert.equal(lookBits({}), 0);
+});
+
+test("ชุดหมาป่าครามครบ 4 ช่อง = บิต 15 (เสื้อ 1 กางเกง 2 มือขวา 4 มือซ้าย 8)", () => {
+  const gear = { body: ITEM.azureWolfOutfit, legs: ITEM.azureWolfPants, "right-hand": ITEM.azureWolfSword, "left-hand": ITEM.azureWolfShield } as const;
+  assert.equal(lookBits(gear), 15);
+  assert.equal(LOOK_BIT.body | LOOK_BIT.legs | LOOK_BIT["right-hand"] | LOOK_BIT["left-hand"], 15);
+});
+
+test("ชิ้นเดียวของหมาป่าคราม = บิตของช่องนั้นเท่านั้น", () => {
+  assert.equal(lookBits({ "right-hand": ITEM.azureWolfSword }), 4);
+  assert.equal(lookBits({ "left-hand": ITEM.azureWolfShield }), 8);
+  assert.equal(lookBits({ body: ITEM.azureWolfOutfit }), 1);
+  assert.equal(lookBits({ legs: ITEM.azureWolfPants }), 2);
+});
+
+test("ลุคอื่น (traveler tracker moon-alpha) และหมวก = ชิ้นเริ่มต้น (ยังไม่มีภาพบนตัว ไม่วาดใหม่)", () => {
+  assert.equal(lookBits({ body: ITEM.travelerOutfit, legs: ITEM.trackerPants, "right-hand": ITEM.moonAlphaSword, "left-hand": ITEM.moonAlphaShield, head: ITEM.leatherCap }), 0);
+  assert.equal(lookBits({ body: ITEM.moonAlphaOutfit, "right-hand": ITEM.azureWolfSword }), 4);
+});
+
+test("รหัสที่ไม่ใช่ของช่องนั้นไม่นับ (ข้อมูลเพี้ยนไม่ทำให้ภาพผิดช่อง)", () => {
+  assert.equal(lookBits({ body: ITEM.azureWolfSword, "right-hand": ITEM.azureWolfOutfit }), 0);
+  assert.equal(lookBits({ body: "unknown.item" }), 0);
+});
+
+test("ของที่เราสวม (InventorySnapshot.equipped) → ช่อง → รหัส", () => {
+  const gear = gearOfEquipped([
+    { slot: "right-hand", itemTypeId: ITEM.azureWolfSword },
+    { slot: "body", itemTypeId: ITEM.travelerOutfit },
+    { slot: "nope", itemTypeId: ITEM.azureWolfPants },
+  ]);
+  assert.deepEqual(gear, { "right-hand": ITEM.azureWolfSword, body: ITEM.travelerOutfit });
+  assert.equal(lookBits(gear), 4);
+});
+
+test("ของคนอื่นจาก PlayerState.gear (MapSchema) อ่านแบบกันพัง: ยังไม่มีฟิลด์ = undefined", () => {
+  assert.equal(gearOfRemote({}), undefined);
+  assert.equal(gearOfRemote(null), undefined);
+  // ข้อมูลเพี้ยนจากเครือข่าย (ไม่ตรงชนิด GearView) ก็ไม่พัง
+  assert.equal(gearOfRemote({ gear: "x" } as never), undefined);
+  assert.equal(gearOfRemote({ gear: {} } as never), undefined);
+  const gear = new Map<string, string>([
+    ["legs", ITEM.azureWolfPants],
+    ["left-hand", ITEM.azureWolfShield],
+    ["bogus", ITEM.azureWolfOutfit],
+  ]);
+  const read = gearOfRemote({ gear });
+  assert.deepEqual(read, { legs: ITEM.azureWolfPants, "left-hand": ITEM.azureWolfShield });
+  assert.equal(lookBits(read), 10);
+});
