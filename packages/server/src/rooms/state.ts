@@ -21,6 +21,8 @@ export const PlayerState = schema({
   dashReadyAt: t.number().default(0),
   /** (G5.16 แชมป์) PlayerView.guardUntil · ตั้งโล่ถึงเวลานี้ 0 = ไม่ได้ตั้ง */
   guardUntil: t.number().default(0),
+  /** (G5.16 V108) PlayerView.guardDefPct · DEF ที่เพิ่มจากบัฟตั้งโล่ 0 = ไม่มี */
+  guardDefPct: t.number().default(0),
   /** (ลูกทีม ข 14 ธ.ค.) PlayerView.jobLevel · ค่าเติบโตส่วนตัวส่งทาง S2C.growth ไม่อยู่ในสถานะ */
   jobLevel: t.number().default(1),
   /**

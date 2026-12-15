@@ -269,8 +269,8 @@ test("ทุ่ง: Job Lv จากไฟล์ขึ้นสถานะห�
   const same = (await learn(back, "field-skill-2", { [SKILL1]: target })).msg;
   assert.equal(same.reason, "nothing-to-learn");
   // สกิลที่ยังไม่มีในเกม
-  const notReady = (await learn(back, "field-skill-3", { "warrior.cleave": 1 })).msg;
-  assert.deepEqual([notReady.ok, notReady.reason, notReady.skillId], [false, "skill-not-ready", "warrior.cleave"]);
+  const notReady = (await learn(back, "field-skill-3", { "warrior.steadfast": 2 })).msg;
+  assert.deepEqual([notReady.ok, notReady.reason, notReady.skillId], [false, "skill-not-ready", "warrior.steadfast"]);
   assert.deepEqual((await saved(playerId)).record.skillsLearned, { [SKILL1]: 1 }, "ลงครั้งเดียว");
 
   const stats = (await allocate(back, "field-stat-1", { luk: 1 })).msg;

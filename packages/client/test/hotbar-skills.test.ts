@@ -58,8 +58,11 @@ test("สกิลที่วางได้: มีในเกม เป็�
   assert.equal(isPlaceableSkill(SWEEP, { [SWEEP]: 2 }), true);
   assert.equal(isPlaceableSkill(SWEEP, { [SWEEP]: 0 }), false, "ยังไม่เรียน/รีเซ็ต");
   assert.equal(isPlaceableSkill(SWEEP, {}), false);
-  for (const s of SKILLS.filter((x) => x.id !== SWEEP)) assert.equal(isPlaceableSkill(s.id, { [s.id]: 5 }), false, `${s.id} ${s.kind} inGame ${s.inGame}`);
-  for (const id of ["warrior.steadfast", "warrior.guard", "nope", "", undefined]) assert.equal(isPlaceableSkill(id), false, String(id));
+  // (G5.19) ท่ากดใช้ที่มีในเกมวางได้ (รวมตั้งโล่) · ติดตัวและที่ยังไม่มีในเกมวางไม่ได้
+  for (const s of SKILLS.filter((x) => x.id !== SWEEP)) assert.equal(isPlaceableSkill(s.id, { [s.id]: 5 }), s.inGame && s.kind !== "passive", `${s.id} ${s.kind} inGame ${s.inGame}`);
+  assert.equal(isPlaceableSkill("warrior.guard", { "warrior.guard": 1 }), true);
+  assert.equal(isPlaceableSkill("warrior.guard", { "warrior.guard": 0 }), false, "ยังไม่เรียน");
+  for (const id of ["warrior.steadfast", "nope", "", undefined]) assert.equal(isPlaceableSkill(id), false, String(id));
 });
 
 test("วางสกิล: ช่องไหนก็ได้ 1–8 · มีช่องเดียว (วางที่ใหม่ = ย้าย) · ทับยาได้ · ช่องผิด/สกิลวางไม่ได้ = ไม่เปลี่ยน", () => {
@@ -71,7 +74,7 @@ test("วางสกิล: ช่องไหนก็ได้ 1–8 · ม�
   assert.equal(h.placeSkill("3", SWEEP), true, "ทับยา");
   assert.deepEqual(h.entries(), { "3": skill(SWEEP) });
   for (const k of ["0", "9", "Q", "Shift", ""]) assert.equal(h.placeSkill(k, SWEEP), false, k);
-  assert.equal(h.placeSkill("2", "warrior.thrust"), false, "ยังไม่มีในเกม");
+  assert.equal(h.placeSkill("2", "warrior.fly"), false, "ไม่มีสกิลนี้");
   assert.equal(h.placeSkill("2", "warrior.hunt"), false, "ติดตัว");
   assert.equal(h.placeSkill("2", SWEEP, { [SWEEP]: 0 }), false, "ยังไม่เรียน");
   assert.deepEqual(h.entries(), { "3": skill(SWEEP) });
