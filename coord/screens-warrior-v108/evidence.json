@@ -1,0 +1,37 @@
+{
+  "version": "V108",
+  "scope": "Chrome, offline FakeLink",
+  "max": {
+    "def": 130,
+    "duration": 10,
+    "activation": 0.4479999999999995,
+    "during": [
+      "jog",
+      "basic",
+      "skill",
+      "dash",
+      "thrust",
+      "valor",
+      "tonic"
+    ],
+    "sound": [
+      "brace",
+      "drive",
+      "step"
+    ],
+    "expired": true
+  },
+  "drill": {
+    "raw": 7,
+    "result": 5,
+    "def": 130
+  },
+  "base": {
+    "def": 110,
+    "bits": 0,
+    "face": -1,
+    "duration": 8,
+    "reducedMotion": true
+  },
+  "errors": []
+}
