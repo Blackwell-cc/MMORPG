@@ -4,12 +4,15 @@ import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import type { ColyseusTestServer } from "@colyseus/testing";
 import { C2S } from "@upclass/shared";
-import { buildCollisionGrid, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
+import { buildCollisionGrid, emptyCollisionWorld, isBlocked, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
+import { lineOfSight } from "@upclass/shared/rules/skill-area.ts";
+import { PLAYER } from "@upclass/shared/data/player.ts";
 import type { Point } from "@upclass/shared/rules/geometry.ts";
 import { bootFreePort } from "./boot-free-port.ts";
 import { createServer } from "../../src/app.ts";
 import { createMemoryServices } from "../../src/testing/memory-services.ts";
-import { resetFieldRoomConfig } from "../../src/rooms/config.ts";
+import { configureFieldRoom, currentFieldRoomConfig, resetFieldRoomConfig } from "../../src/rooms/config.ts";
+import { MEADOW_WATER } from "../../src/rooms/monsters.ts";
 import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
 import { join, makeRoom, newRequestId, sendAndWait, sleep, until, type TestPlayer } from "./helpers.ts";
 
@@ -34,7 +37,7 @@ function walls(...rects: { x0: number; y0: number; x1: number; y1: number }[]): 
   return { ...base, grid: buildCollisionGrid(base) };
 }
 
-async function setup(slimes: Point[], extra: { collision?: CollisionWorld } = {}) {
+async function setup(slimes: Point[], extra: { collision?: CollisionWorld; sight?: CollisionWorld } = {}) {
   return makeRoom(colyseus, { slimes, spawn: SPAWN, ...extra });
 }
 
@@ -284,4 +287,36 @@ test("แทงเปิดทาง: ชนกำแพงหยุด ไม�
   room.advance(900);
   assert.ok(playerOf(room, a).x <= 1184.01, "ตัวไม่ทะลุกำแพง");
   assert.equal(slime(room, 1).state.hp, 120);
+});
+
+test("แนวสายตาของสกิล: ทุ่งใบอ่อนตัดน้ำออก (ลำธารไม่บัง) ของแข็งยังบัง · ทดสอบที่ใส่ collision เองได้ sight เดียวกัน", () => {
+  resetFieldRoomConfig();
+  const cfg = currentFieldRoomConfig();
+  const count = (w: CollisionWorld) => w.rects.length + w.circles.length;
+  assert.equal(count(cfg.sight), count(cfg.collision) - count(MEADOW_WATER), "sight = ขอบชนทั้งหมดลบชิ้นน้ำ");
+  // หาแถวที่ยืนได้ทั้งสองฝั่งลำธาร: เส้นข้ามน้ำ ขอบชนเดินบัง แต่สายตาไม่บัง
+  const r = PLAYER.bodyRadius;
+  const across = MEADOW_WATER.rects
+    .map((w) => ({ a: { x: w.x0 - r - 4, y: (w.y0 + w.y1) / 2 }, b: { x: w.x1 + r + 4, y: (w.y0 + w.y1) / 2 } }))
+    .filter(({ a, b }) => !isBlocked(cfg.collision, a.x, a.y, r) && !isBlocked(cfg.collision, b.x, b.y, r) && !lineOfSight(cfg.collision, a, b));
+  assert.ok(across.length > 0, "มีจุดยืนสองฝั่งน้ำ");
+  for (const { a, b } of across) assert.ok(lineOfSight(cfg.sight, a, b), `มองข้ามน้ำได้ (${a.x.toFixed(0)}, ${a.y.toFixed(0)})`);
+  configureFieldRoom({ collision: emptyCollisionWorld(1000, 1000) });
+  assert.equal(currentFieldRoomConfig().sight, currentFieldRoomConfig().collision);
+  resetFieldRoomConfig();
+});
+
+test("ผ่าหนักฟาดข้ามน้ำได้ (น้ำไม่บังสายตา) · แทงเปิดทางยังหยุดที่ริมน้ำ (น้ำกันเดิน)", async () => {
+  const water = walls({ x0: 1100, y0: 600, x1: 1160, y1: 1000 });
+  const { room } = await setup([{ x: 1220, y: 800 }], { collision: water, sight: emptyCollisionWorld(4000, 3000) });
+  const a = await join(colyseus, room, "key-water-a", "A");
+  learn(room, a, { "warrior.cleave": 1 });
+  await cast(room, a, "warrior.cleave", { x: 1220, y: 800 });
+  room.advance(750);
+  assert.equal(slime(room, 1).state.hp, 0, "โดนข้ามน้ำ (130 เกิน HP 120)");
+  room.advance(600);
+  await cast(room, a, "warrior.thrust", { x: 1500, y: 800 });
+  await until(() => a.actions.some((e) => e.moveId === "warrior.thrust"), "ประกาศแทง");
+  const path = a.actions.find((e) => e.moveId === "warrior.thrust")!.path!;
+  assert.ok(path.toX <= 1100 - PLAYER.bodyRadius + 0.01, `แทงหยุดริมน้ำ (${path.toX})`);
 });

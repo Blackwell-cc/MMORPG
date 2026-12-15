@@ -927,13 +927,13 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     }
   }
 
-  /** (G5.14 G5.15) กระแทกโล่ (วงหน้าตัว) ผ่าหนัก (วงรีรอบตัว): ตัวในพื้นที่ที่มองเห็น (ไม่มีของกั้น) เรียงใกล้ก่อน ไม่เกิน maxTargetsPerBeat */
+  /** (G5.14 G5.15) กระแทกโล่ (วงหน้าตัว) ผ่าหนัก (วงรีรอบตัว): ตัวในพื้นที่ที่มองเห็น (ไม่มีของแข็งกั้น น้ำไม่บัง) เรียงใกล้ก่อน ไม่เกิน maxTargetsPerBeat */
   private resolveAreaHit(rt: PlayerRuntime, h: PendingHit) {
     const p = rt.state;
     const area = skillArea(h.move, p, h.angle);
     if (!area) return;
     const inside = [...this.monsterBrains.values()]
-      .filter((m) => m.alive && isInArea(area, m.state.x, m.state.y, m.def.bodyRadius) && lineOfSight(this.cfg.collision, p, m.state))
+      .filter((m) => m.alive && isInArea(area, m.state.x, m.state.y, m.def.bodyRadius) && lineOfSight(this.cfg.sight, p, m.state))
       .sort((a, b) => distance(p, a.state) - distance(p, b.state))
       .slice(0, WARRIOR_COMBAT.maxTargetsPerBeat);
     const side = h.beat.sideFactor;
@@ -991,7 +991,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const width = t.move.width ?? 0;
     const crossed = [...this.monsterBrains.values()]
       .map((m) => ({ m, along: m.alive ? inCorridor(t.from, t.angle, t.swept, d, width, m.state) : undefined }))
-      .filter((c): c is { m: MonsterBrain; along: number } => c.along !== undefined && lineOfSight(this.cfg.collision, p, c.m.state))
+      .filter((c): c is { m: MonsterBrain; along: number } => c.along !== undefined && lineOfSight(this.cfg.sight, p, c.m.state))
       .sort((a, b) => a.along - b.along);
     t.swept = d;
     const beat = t.move.beats[0]!;
