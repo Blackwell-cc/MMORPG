@@ -1,0 +1,16 @@
+#warrior-school.order .actions{align-items:center;gap:7px}
+#warrior-school .route{width:39%;text-align:center;color:#ffe4a0;line-height:1.52;font-size:1.04em}
+#warrior-school .route small{display:block;font-weight:400;color:#d7e3cb;font-size:.82em}
+#warrior-school .inherit{margin-top:10px;display:flex;gap:6px;border-top:1px solid #d8b67182;padding-top:7px}
+#warrior-school .inherit .tile{max-width:17.4%;margin:auto}
+#warrior-school.order [data-danger]{display:block;background:#864432;width:100%;margin-top:11px;padding:3px}
+#warrior-school[data-path=master] [data-danger],#warrior-school.mini .inherit{display:none}
+#warrior-school .tile.primed:after{content:'✦';position:absolute;top:-7px;right:-6px;border-radius:50%;background:#672410;border:1px solid #fde7ad;color:#ffef72;line-height:21px;width:21px;font-size:17px;box-shadow:0 0 10px #ffe2a4}
+#warrior-school .tile.primed{box-shadow:0 0 0 2px #ffbf37,0 0 11px #ffbe1b}
+#warrior-school.order .tile[data-id=laststand]:not(.lit) span{background:#bea997}
+#warrior-school.order .book,#warrior-school.order .outfit{max-height:calc(100vh - 290px)}
+#warrior-school.order .pages button{line-height:1.32;padding-block:2px}
+@media(max-width:1599px){#warrior-school.order .route{font-size:12px}#warrior-school.order .book{max-height:calc(100vh - 235px)}}
+#warrior-school.order [data-party]{display:block;width:100%;margin-top:5px;border:1px solid #b59c64;background:#154238;color:#ffe6a9}
+#warrior-school.order [data-party]:hover{background:#285746}
+#warrior-school.order[data-path=master] [data-party],#warrior-school.order[data-path=master] [data-danger]{display:none}
