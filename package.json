@@ -12,6 +12,7 @@
   },
   "scripts": {
     "dev": "node tools/dev.mjs",
+    "playtest": "node tools/dev.mjs --playtest",
     "dev:server": "npm run dev -w @upclass/server",
     "dev:client": "npm run dev -w @upclass/client",
     "build": "npm run build -w @upclass/client",

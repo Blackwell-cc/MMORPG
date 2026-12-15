@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { FIRST_MAP, ROOM_FIELD } from "@upclass/shared/constants.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { SELL_PRICES } from "@upclass/shared/data/shop.ts";
-import { FIELD_SLIME_COUNT, SLIME_LEAF } from "@upclass/shared/data/slime.ts";
+import { FIELD_MONSTER_TYPE_IDS, FIELD_SLIME_COUNT, SLIME_LEAF } from "@upclass/shared/data/slime.ts";
 import { MAP_ROOMS } from "@upclass/shared/data/world.ts";
 import {
   barFraction,
@@ -90,13 +90,17 @@ test("item info comes from real data: jelly name, stack size, sell price and sou
 
 test("monster-per-room table mirrors the server: the field room spawns SLIME_LEAF × FIELD_SLIME_COUNT on the first map", () => {
   assert.equal(MAP_ROOMS[FIRST_MAP.id], ROOM_FIELD);
-  assert.deepEqual(ROOM_MONSTERS[ROOM_FIELD], FIELD_SLIME_COUNT > 0 ? [SLIME_LEAF.typeId] : []);
+  // (G6.3 แชมป์ 15 ธ.ค. แก้ตั้งใจ) ห้องทุ่งมีสไลม์ + มอนทุ่งใบอ่อน 5 ชนิด
+  assert.deepEqual(ROOM_MONSTERS[ROOM_FIELD], FIELD_SLIME_COUNT > 0 ? FIELD_MONSTER_TYPE_IDS : FIELD_MONSTER_TYPE_IDS.slice(1));
   // ไฟล์ห้องของลูกทีม ข: ถ้าเปลี่ยนมอนหรือจำนวน เทสต์นี้ล้ม ให้แก้ ROOM_MONSTERS ตาม (หรือย้ายตารางไป shared)
   const server = (p: string) => readFileSync(fileURLToPath(new URL(`../../server/src/rooms/${p}`, import.meta.url)), "utf8");
   const room = server("FieldRoom.ts");
   assert.match(room, /new MonsterBrain\([^)]*SLIME_LEAF/);
   assert.match(room, /layoutSpawns\(this\.cfg\.slimeCount[^)]*SLIME_LEAF\)/);
   assert.match(server("config.ts"), /slimeCount: FIELD_SLIME_COUNT/);
+  // (G6.3) มอนทุ่งใบอ่อนวางจากจุดของ Codex ในห้องจริง
+  assert.match(room, /planYoungleaf\(this\.cfg\.collision, this\.cfg\.playerSpawn, this\.cfg\.youngleafSites\)/);
+  assert.match(server("config.ts"), /youngleafSites: YOUNGLEAF_SITES/);
 });
 
 test("popup points at the slot: below for the first row, above for the last row, arrow centred on the slot", () => {

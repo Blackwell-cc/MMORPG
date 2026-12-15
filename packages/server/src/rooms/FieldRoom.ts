@@ -68,6 +68,8 @@ import type { GrowthLoad } from "../persistence/types.ts";
 import { currentFieldRoomConfig, type FieldRoomConfig } from "./config.ts";
 import { DashMotor } from "./dash.ts";
 import { MonsterBrain, layoutSpawns, moveBodyNoSink, type MonsterHost, type PendingAttack } from "./monsters.ts";
+import { planYoungleaf } from "./spawns.ts";
+import { layoutDrops } from "../loot/drop-layout.ts";
 import { DropState, FieldState, PlayerState } from "./state.ts";
 import { copyGear, GearReads, loadEquipped, syncGear } from "./gear.ts";
 import { checkJoinOptions, dashSeqOf, parseAttack, parseDash, parseInput, parsePickup, RequestMemory } from "./validate.ts";
@@ -204,6 +206,12 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       this.monsterBrains.set(brain.id, brain);
       this.state.monsters.set(brain.id, brain.state);
     });
+    // (G6.3 แชมป์ 15 ธ.ค.) มอนทุ่งใบอ่อน 5 ชนิด ชนิดละ 3 ตามจุดของ Codex · ห่างจุดเกิดผู้เล่นอย่างน้อย 402 ไม่ทับของกีดขวาง
+    for (const plan of planYoungleaf(this.cfg.collision, this.cfg.playerSpawn, this.cfg.youngleafSites)) {
+      const brain = new MonsterBrain(plan.id, plan.def, plan.home, this);
+      this.monsterBrains.set(brain.id, brain);
+      this.state.monsters.set(brain.id, brain.state);
+    }
     if (!this.cfg.manualClock) this.setFixedTimestep((ctx) => this.step(ctx.dtMs), 1000 / SERVER_TICK_MS);
   }
 
@@ -892,7 +900,10 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       this.refundHuntMp(rt);
     }
 
-    const drops = rollDrops(m.def.drops, this.rng);
+    // (G7.21 แชมป์ 15 ธ.ค.) หลายรายการต่อการตาย: วางเป็นตารางรอบจุดที่ตาย ไม่ทับกันและไม่ทับของกีดขวาง
+    const rolled = rollDrops(m.def.drops, this.rng);
+    const spots = layoutDrops(this.cfg.collision, at, rolled.length);
+    const drops = rolled.map((d, i) => ({ ...d, x: spots[i]!.x, y: spots[i]!.y }));
     if (drops.length > 0) {
       const records = getServices().loot.spawnDrops({
         monsterId: m.id,
