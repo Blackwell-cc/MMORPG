@@ -2,7 +2,13 @@
   "set": "warrior-v108-ward",
   "tool": "tools/sync-visual-v108.mjs",
   "use": "ท่าตั้งโล่ B แบบบัฟ DEF ในเกม (ทดลองเล่น) ห้ามแก้มือ คัดซ้ำด้วยเครื่องมือนี้เท่านั้น · ไฟล์ .mjs = บรรทัดหัว 1 บรรทัด + ไบต์ต้นฉบับ",
-  "status": "owner-requested play-test (16 Dec 2026) · V108 has no manifest · numbers and art are proposals",
+  "status": "owner-requested play-test (16 Dec 2026) · manifest status accepted-for-playtest · DEF numbers are trial values",
+  "manifest": {
+    "path": "previews/warrior-play-v108/manifest.json",
+    "status": "accepted-for-playtest",
+    "sourceCommit": "757c1a6e2cc174518732ac3f8cb89a397b8999ec"
+  },
+  "portableKitNotCopied": "art/proposals/warrior-guard-v108 (single-file kit for other uses; this game uses these modules + RigState.setWard)",
   "source": {
     "repo": "Blackwell-cc/MMORPG",
     "commit": "757c1a6e2cc174518732ac3f8cb89a397b8999ec",

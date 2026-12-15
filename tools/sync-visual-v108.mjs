@@ -5,6 +5,8 @@
 //   ทุกไฟล์ = บรรทัดหัว 1 บรรทัด (ที่มา + commit) ตามด้วยไบต์ต้นฉบับตรงทุกตัว
 // ไม่คัด: controller.mjs room.mjs serve.mjs profile.mjs check.mjs verify.mjs · เกมเขียนตัวต่อเองใน art/world/warrior-strikes.ts
 // ตรวจเพิ่ม: โมดูลที่ V108 import (โครง V99g ink V101 motion V103 sound) ที่ 757c1a6 ต้องตรงกับที่คัดไว้แล้ว
+// ตรวจกับ manifest ของ Codex (previews/warrior-play-v108/manifest.json · G16.34 9c5d252): sourceCommit และ sha256 ของ 3 โมดูล + 4 ไฟล์ที่ import
+//   ชุดไฟล์เดียว art/proposals/warrior-guard-v108 ไม่คัดเข้าเกม (Codex: สาขา G5.19 ใช้ตัวนำเข้านี้และ RigState.setWard ห้ามลงทะเบียนตัววาดซ้ำ)
 //
 // ใช้: node tools/sync-visual-v108.mjs            คัดจาก 757c1a6
 //      node tools/sync-visual-v108.mjs --check    ตรวจอย่างเดียว: ไฟล์ในเกม = 757c1a6 = origin/main (sha256) · ไม่ตรง exit 1
@@ -25,6 +27,7 @@ const DEPENDS = {
   "warrior-play-v101/motion.mjs": "sync-visual-v103",
   "warrior-play-v103/sound.mjs": "sync-visual-v103",
 };
+const MANIFEST = "previews/warrior-play-v108/manifest.json";
 const header = (rel) => `// คัดจาก previews/${rel} @ 757c1a6 (Codex V108 · ทดลองเล่นตามที่เจ้าของขอ ยังไม่อนุมัติ) · tools/sync-visual-v108.mjs · ห้ามแก้มือ\n`;
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -69,6 +72,23 @@ for (const [rel, tool] of Object.entries(DEPENDS)) {
   }
 }
 
+// manifest ของ Codex: ที่มาและ sha256 ต้องตรงกับไฟล์ที่คัด (ถ้ามี manifest ใน ${MAIN})
+const manifestText = show(MAIN, MANIFEST)?.toString("utf8");
+const manifest = manifestText ? JSON.parse(manifestText) : undefined;
+if (!manifest) problems.push(`ไม่มี ${MANIFEST} ใน ${MAIN}`);
+else {
+  if (manifest.sourceCommit !== PINNED) problems.push(`${MANIFEST} sourceCommit ${String(manifest.sourceCommit).slice(0, 7)} ไม่ตรง ${PINNED.slice(0, 7)} · Codex ส่งรุ่นใหม่ ต้องคัดใหม่`);
+  const want = new Map([...(manifest.modules ?? []), ...(manifest.dependencies ?? [])].map((m) => [m.path, m.sha256]));
+  for (const f of files) if (want.get(f.src) !== sha256(f.pinned)) problems.push(`${f.src} sha256 ไม่ตรง manifest`);
+  for (const rel of Object.keys(DEPENDS)) {
+    const p = path.join(OUT, rel);
+    if (!existsSync(p)) continue;
+    const buf = readFileSync(p);
+    if (want.get(`previews/${rel}`) !== sha256(buf.subarray(buf.indexOf(10) + 1))) problems.push(`${rel} ในเกมไม่ตรง sha256 ใน manifest`);
+  }
+  if (want.size !== files.length + Object.keys(DEPENDS).length) problems.push(`${MANIFEST} มี ${want.size} ไฟล์ แต่เครื่องมือนี้รู้จัก ${files.length + Object.keys(DEPENDS).length} · Codex เพิ่มหรือลดไฟล์`);
+}
+
 if (CHECK) {
   for (const f of files) {
     const p = path.join(OUT, f.rel);
@@ -85,7 +105,7 @@ if (CHECK) {
     for (const p of problems) console.error(`ไม่ผ่าน: ${p}`);
     process.exit(1);
   }
-  console.log(`ตรวจผ่าน: ${files.length} โมดูลตรง ${PINNED.slice(0, 7)} และ ${MAIN} (sha256) · โมดูลที่ import ${Object.keys(DEPENDS).length} ไฟล์ตรง (ทดลองเล่น ยังไม่อนุมัติ)`);
+  console.log(`ตรวจผ่าน: ${files.length} โมดูลตรง ${PINNED.slice(0, 7)} และ ${MAIN} (sha256) · โมดูลที่ import ${Object.keys(DEPENDS).length} ไฟล์ตรง · manifest ${manifest.status} (ทดลองเล่น)`);
   process.exit(0);
 }
 
@@ -102,7 +122,9 @@ const record = {
   set: "warrior-v108-ward",
   tool: "tools/sync-visual-v108.mjs",
   use: "ท่าตั้งโล่ B แบบบัฟ DEF ในเกม (ทดลองเล่น) ห้ามแก้มือ คัดซ้ำด้วยเครื่องมือนี้เท่านั้น · ไฟล์ .mjs = บรรทัดหัว 1 บรรทัด + ไบต์ต้นฉบับ",
-  status: "owner-requested play-test (16 Dec 2026) · V108 has no manifest · numbers and art are proposals",
+  status: `owner-requested play-test (16 Dec 2026) · manifest status ${manifest.status} · DEF numbers are trial values`,
+  manifest: { path: MANIFEST, status: manifest.status, sourceCommit: manifest.sourceCommit },
+  portableKitNotCopied: "art/proposals/warrior-guard-v108 (single-file kit for other uses; this game uses these modules + RigState.setWard)",
   source: { repo: "Blackwell-cc/MMORPG", commit: PINNED, path: "previews/warrior-play-v108/", handoff: "coord/warrior-handoff-v108.md" },
   notCopied: ["controller.mjs", "room.mjs", "serve.mjs", "profile.mjs", "check.mjs", "verify.mjs", "Start-V108.cmd"],
   dependsOn: Object.entries(DEPENDS).map(([p, tool]) => ({ path: p, tool: `tools/${tool}.mjs` })),

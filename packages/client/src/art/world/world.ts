@@ -720,7 +720,7 @@ export class ArtWorld implements WorldRenderer {
   private stepStrike(p: WarriorView, a: { contacted: boolean }, run: StrikeRun, now: number): void {
     const def = run.def;
     const t = now - run.cast.start;
-    if (this.muted) run.mute();
+    if (!soundSettings.audible) run.mute();
     if (t >= def.impact) {
       run.touch();
       a.contacted = true;
@@ -744,13 +744,16 @@ export class ArtWorld implements WorldRenderer {
 
   private strikeCue(p: WarriorView, run: StrikeRun, part: string, delay = 0, index = 0): void {
     const a = this.audio;
-    if (!a || this.muted || a.state !== "running") {
+    if (!a || !soundSettings.audible || a.state !== "running") {
       if (a?.state === "suspended") void a.resume();
       return;
     }
+    // (G15.5) เสียงสกิลอยู่กลุ่มต่อสู้ · ระดับ 0 ไม่สร้างเสียง
+    const out = this.mixer?.combat;
+    if (!out || groupVolume(soundSettings.get(), "combat") <= 0) return;
     try {
       const pan = p.isSelf ? run.cast.dx : Math.max(-1, Math.min(1, (p.wx - (this.selfView()?.wx ?? p.wx)) / HEAR_RANGE));
-      run.sinks.push(run.def.audio(a, part, a.currentTime + delay, pan, index));
+      run.sinks.push(run.def.audio(out.audio, part, a.currentTime + delay, pan, index));
       if (run.sinks.length > 12) run.sinks.shift();
     } catch {
       // เสียงเล่นไม่ได้ไม่ควรทำให้เกมหยุด
