@@ -49,6 +49,12 @@ export interface FieldRoomConfig {
    * ค่าเริ่มคือผังทุ่งใบอ่อน 1 · ทดสอบที่พึ่งตำแหน่งตายตัวใช้ emptyCollisionWorld()
    */
   collision: CollisionWorld;
+  /**
+   * (G5.13–G5.15 แชมป์ · หัวหน้าตัดสิน 15 ธ.ค. 2026) ของที่บังแนวสายตาของสกิล: ของแข็งที่เดินทะลุไม่ได้ (หิน กำแพง ต้นไม้ อาคาร)
+   * ไม่รวมน้ำ (ลำธารต่ำ ผู้เล่นมองและฟาดข้ามได้) · ค่าเริ่ม = ผังทุ่งใบอ่อนตัดของที่ชื่อขึ้นต้นด้วย stream- ออก
+   * ทดสอบที่ใส่ collision เองแต่ไม่ใส่ sight จะได้ sight = collision
+   */
+  sight: CollisionWorld;
   /** ตัวเลือก ข (ดู GiveUpReset) · null = ปิด */
   slimeGiveUpReset: GiveUpReset | null;
   /** (13 ธ.ค.) ค่า Dash ของห้องทุ่ง · ค่าเริ่ม = DASH ใน shared (ข้อเสนอ รอเจ้าของอนุมัติ) · ทดสอบ/วัดภาระเปลี่ยนได้ */
@@ -69,9 +75,14 @@ export interface FieldRoomConfig {
 
 /** ผังแมพแรกแปลงครั้งเดียว ผังไม่เปลี่ยนระหว่างเซิร์ฟเวอร์ทำงาน */
 let meadowCollision: CollisionWorld | undefined;
+let meadowSight: CollisionWorld | undefined;
+
+/** ของประกอบที่เป็นน้ำ (ไม่บังสายตา) · ชื่อเดียวกับ MEADOW_WATER ใน monsters.ts */
+export const isWaterProp = (id: string): boolean => id.startsWith("stream-");
 
 function defaults(): FieldRoomConfig {
   meadowCollision ??= compileCollision(MEADOW_01);
+  meadowSight ??= compileCollision({ ...MEADOW_01, props: MEADOW_01.props.filter((p) => !isWaterProp(p.id)) });
   return {
     random: Math.random,
     slimeCount: FIELD_SLIME_COUNT,
@@ -79,6 +90,7 @@ function defaults(): FieldRoomConfig {
     playerSpawnJitter: 100,
     reconnectWindowSeconds: RECONNECT_WINDOW_SECONDS,
     collision: meadowCollision,
+    sight: meadowSight,
     // สวิตช์ตัวเลือก ข: ปิดอยู่ · เปิดโดยแก้บรรทัดนี้เป็น { shieldMaxMs: <ตัวเลขที่เจ้าของเลือก>, giveUpAcrossWater: true }
     slimeGiveUpReset: null,
     dash: DASH,
@@ -102,5 +114,7 @@ export function resetFieldRoomConfig(): void {
 }
 
 export function currentFieldRoomConfig(): FieldRoomConfig {
-  return { ...defaults(), ...overrides };
+  const cfg = { ...defaults(), ...overrides };
+  if (overrides.collision && !overrides.sight) cfg.sight = overrides.collision;
+  return cfg;
 }

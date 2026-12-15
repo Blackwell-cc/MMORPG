@@ -31,7 +31,18 @@ import type { MoveBeat, MoveDef } from "@upclass/shared/data/moves.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import { expToNextLevel, playerMaxHp } from "@upclass/shared/data/progression.ts";
 import { SLIME_LEAF } from "@upclass/shared/data/slime.ts";
-import { WARRIOR_BASIC_COMBO, WARRIOR_COMBAT, WARRIOR_SKILL1, WARRIOR_SKILLS } from "@upclass/shared/data/warrior.ts";
+import {
+  SKILL_STUN_FALLBACK_MS,
+  WARRIOR_BASIC_COMBO,
+  WARRIOR_CLEAVE,
+  WARRIOR_COMBAT,
+  WARRIOR_GUARD,
+  WARRIOR_SKILL1,
+  WARRIOR_SKILLS,
+  warriorGuardReducePct,
+  warriorSkillDamage,
+} from "@upclass/shared/data/warrior.ts";
+import { inCorridor, lineOfSight, skillArea, thrustProgress, thrustTravelLimit } from "@upclass/shared/rules/skill-area.ts";
 import {
   nextComboIndex,
   pickLockTarget,
@@ -45,7 +56,7 @@ import {
 } from "@upclass/shared/rules/combat.ts";
 import { isBlocked, nearestFree, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { angleTo, clamp, distance, isInArea, type Point } from "@upclass/shared/rules/geometry.ts";
-import { applyShieldHit, shieldHitKey, type MonsterShieldDef } from "@upclass/shared/rules/monster-shield.ts";
+import { applyShieldHit, shieldHitKey } from "@upclass/shared/rules/monster-shield.ts";
 import { applyExpGain } from "@upclass/shared/rules/progression.ts";
 // (ลูกทีม ก 14 ธ.ค. ขั้น 2) มานาและ Job EXP จากการล่า · ตัวเลขอยู่ใน data/growth.ts
 import { GROWTH } from "@upclass/shared/data/growth.ts";
@@ -121,6 +132,25 @@ interface PlayerRuntime {
   growth: GrowthSeat;
   /** (ลูกทีม ก 14 ธ.ค.) มานาที่ฟื้นไม่ถึง 1 ยกไปรอบหน้า */
   mpCarry: number;
+  /** (G5.13 แชมป์) แทงเปิดทางที่กำลังพุ่ง · null = ไม่ได้พุ่ง */
+  thrust: ThrustRun | null;
+  /** (G5.16) ตั้งโล่ลดดาเมจด้านหน้ากี่เปอร์เซ็นต์ (ตามระดับตอนตั้ง) ใช้คู่กับ state.guardUntil */
+  guardPct: number;
+}
+
+/** (G5.13) แทงเปิดทาง 1 ครั้ง: ทางพุ่งตัดสินตอนเริ่มท่า (หยุดที่กำแพงแล้ว) ตัวเคลื่อนตามเวลา โดนตัวที่ทางพุ่งผ่าน */
+interface ThrustRun {
+  from: Point;
+  angle: number;
+  /** ระยะพุ่งจริง (ไม่เกิน beats[0].reach หยุดก่อนกำแพง) */
+  limit: number;
+  fromAt: number;
+  toAt: number;
+  actionId: string;
+  move: MoveDef;
+  baseDamage: number;
+  /** ระยะตามแนวพุ่งที่ตรวจการโดนแล้ว */
+  swept: number;
 }
 
 /** จังหวะโดนของผู้เล่นที่รอถึงเวลา */
@@ -135,6 +165,8 @@ interface PendingHit {
   targetId?: string;
   /** สกิลกวาด: มุมที่ล็อกไว้ตอนเริ่มท่า */
   angle: number;
+  /** (G5.13–G5.15) ดาเมจพื้นฐานตามระดับสกิลตอนเริ่มท่า · ไม่มี = beat.damage */
+  baseDamage?: number;
 }
 
 const requestIdOf = (raw: unknown): string | undefined =>
@@ -383,6 +415,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       gearReads: new GearReads(),
       growth: new GrowthSeat(progress.growth, progress.level),
       mpCarry: 0,
+      thrust: null,
+      guardPct: 0,
     };
   }
 
@@ -482,6 +516,13 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (this.exits.isFrozen(rt.playerId, this.now)) return this.reject(client, msg.requestId, REJECT_TRANSFERRING);
     if (msg.kind === "skill" && !WARRIOR_SKILLS[msg.skillId ?? WARRIOR_SKILL1.moveId])
       return this.reject(client, msg.requestId, "unknown-skill");
+    if (msg.kind === "skill") {
+      const skillId = msg.skillId ?? WARRIOR_SKILL1.moveId;
+      // (G5.13–G5.16 แชมป์) ต้องเรียนระดับ 1 ขึ้นไป (สกิลที่เริ่มระดับ 0 ต้องลงแต้มก่อน)
+      if (this.skillRank(rt, skillId) < 1) return this.reject(client, msg.requestId, "not-learned");
+      // (G5.16) ตั้งโล่อยู่แล้วกดอีกครั้ง = ลดโล่ ไม่ใช้มานา ไม่เริ่มคูลดาวน์ใหม่ ไม่มีข้อความตอบ (เห็นจาก guardUntil เป็น 0)
+      if (skillId === WARRIOR_GUARD.moveId && rt.state.guardUntil > this.now) return this.endGuard(rt);
+    }
     // (ลูกทีม ก 14 ธ.ค. ขั้น 2) มานาไม่พอ: ไม่รับเข้าคิว (ตรวจก่อนคูลดาวน์และ busy) · หักจริงตอนท่าเริ่มใน startAttack
     if (msg.kind === "skill" && !canPayMp(rt.growth.mp, msg.skillId ?? WARRIOR_SKILL1.moveId))
       return this.reject(client, msg.requestId, REJECT_NO_MP);
@@ -511,6 +552,9 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       this.pendingHits = this.pendingHits.filter((h) => h.sessionId !== rt.sessionId);
       rt.buffered = null;
       rt.actionEndsAt = Math.min(rt.actionEndsAt, this.now);
+      // (G5.13 G5.16) Dash ตัดแทงเปิดทางที่กำลังพุ่ง และลดโล่
+      rt.thrust = null;
+      this.endGuard(rt);
     } else if (outcome !== "resent") this.reject(client, dashSeqOf(raw), outcome);
   }
 
@@ -713,6 +757,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       return;
     }
     const p = rt.state;
+    // (G5.16) ตีปกติหรือใช้สกิลอื่น = ลดโล่
+    if (!(msg.kind === "skill" && msg.skillId === WARRIOR_GUARD.moveId)) this.endGuard(rt);
     const aim = { x: msg.aimX, y: msg.aimY };
     const aimAngle = distance(p, aim) < 1 ? p.facing : angleTo(p, aim);
     const actionId = this.newActionId();
@@ -754,9 +800,12 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       const move = WARRIOR_SKILLS[msg.skillId ?? WARRIOR_SKILL1.moveId]!;
       // (ลูกทีม ง 14 ธ.ค. เจ้าของสั่ง) สกิลหันหามอนที่ใกล้ตัวที่สุดในระยะสกิล ไม่ดูเมาส์ · เป้าที่เครื่องผู้เล่นเสนอตรวจซ้ำที่นี่
       // ไม่มีมอนในระยะ = ไปทางเมาส์เหมือนเดิม · เลือกแค่ทิศของพัด ระยะ ความกว้าง ดาเมจ และเวลาเท่าเดิม
+      // (G5.13–G5.16 แชมป์) ดาบกวาด กระแทกโล่ ผ่าหนัก: หันหาตัวใกล้สุดในระยะ · แทงเปิดทาง ตั้งโล่ คำราม: ทางเล็ง
+      const faceNearest = move.targeting === "cone" || move.targeting === "disk" || move.moveId === WARRIOR_CLEAVE.moveId;
       const alive = [...this.monsterBrains.values()].filter((m) => m.alive).map((m) => m.state);
-      const target = pickNearestInReach(p, alive, skillReach(move), msg.targetId, WARRIOR_COMBAT.reachTolerance);
+      const target = faceNearest ? pickNearestInReach(p, alive, skillReach(move), msg.targetId, WARRIOR_COMBAT.reachTolerance) : undefined;
       const angle = target ? angleTo(p, target) : aimAngle;
+      const baseDamage = warriorSkillDamage(move.moveId, this.skillRank(rt, move.moveId), move.beats[0]?.damage ?? 0);
       p.facing = angle;
       rt.comboIndex = null;
       rt.actionEndsAt = startAt + move.durationMs;
@@ -765,9 +814,14 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       event.resolvesAt = startAt + (move.beats[0]?.atMs ?? 0);
       event.angle = angle;
       if (target) event.targetId = target.id;
-      move.beats.forEach((beat, hitIndex) =>
-        this.pendingHits.push({ at: startAt + beat.atMs, actionId, hitIndex, sessionId: rt.sessionId, move, beat, angle }),
-      );
+      // (G5.14 G5.15) พื้นที่ที่ภาพวาดให้ตรงกับที่ตัดสิน (ไม่ใช่วงเตือน) · ดาบกวาดคงแบบเดิม
+      const area = move.targeting === "cone" ? undefined : skillArea(move, p, angle);
+      if (area) event.area = area;
+      if (move.targeting === "corridor") this.startThrust(rt, move, actionId, startAt, angle, baseDamage, event);
+      else
+        move.beats.forEach((beat, hitIndex) =>
+          this.pendingHits.push({ at: startAt + beat.atMs, actionId, hitIndex, sessionId: rt.sessionId, move, beat, angle, baseDamage }),
+        );
     }
     this.broadcast(S2C.action, event);
   }
@@ -806,6 +860,10 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       this.hitMonster(rt, m, h);
       return;
     }
+    // (G5.16) ตั้งโล่ คำรามท้ารบ: ไม่มีดาเมจ
+    if (h.move.guard) return this.startGuard(rt, h);
+    if (h.move.taunt) return this.rally(rt, h);
+    if (h.move.targeting !== "cone") return this.resolveAreaHit(rt, h);
     const area: AreaShape = { shape: "cone", x: p.x, y: p.y, radius: h.beat.reach, angle: h.angle, spread: h.move.spread ?? Math.PI / 2 };
     const inside = [...this.monsterBrains.values()]
       .filter((m) => m.alive && isInArea(area, m.state.x, m.state.y, m.def.bodyRadius))
@@ -814,69 +872,146 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     for (const m of inside) if (m.alive) this.hitMonster(rt, m, h);
   }
 
-  private hitMonster(rt: PlayerRuntime, m: MonsterBrain, h: PendingHit) {
+  /**
+   * ผู้เล่นตีโดนมอน 1 ครั้ง · factor = สัดส่วนดาเมจ (เป้ารองของผ่าหนัก)
+   * (G6.10 แชมป์) มอนมีโล่และห้องเปิด BREAK: หักโล่ก่อน ส่วนเกินเข้า HP โล่แตก = สตัน (ใช้เวลาจังหวะโดน h.at)
+   *   เครดิต EXP = โล่ที่หักจริง + HP ที่หักจริง (ชั่วคราว รอเจ้าของ · หัวหน้าตัดสิน 15 ธ.ค. 2026)
+   * (G5.13–G5.15) ฮิตรหัสเดิม (ผู้ตี ท่า จังหวะ มอน รุ่นการเกิด) คิดครั้งเดียว · ตัวที่รอดได้ผลเสริมของจังหวะ (ขัดท่า กระเด็น สตัน)
+   */
+  private hitMonster(rt: PlayerRuntime, m: MonsterBrain, h: PendingHit, factor = 1) {
+    if (!m.acceptHit(shieldHitKey(rt.playerId, h.actionId, h.hitIndex, m.id, m.spawnSeq))) return;
     const roll = rollPlayerDamage({
-      baseDamage: h.beat.damage,
+      baseDamage: Math.round((h.baseDamage ?? h.beat.damage) * factor),
       level: rt.state.level,
       rng: this.rng,
       criticalChance: WARRIOR_COMBAT.criticalChance,
       criticalMultiplier: WARRIOR_COMBAT.criticalMultiplier,
     });
+    const s = m.state;
+    const hit: HitEvent = { actionId: h.actionId, hitIndex: h.hitIndex, targetId: m.id, targetKind: "monster", damage: 0, critical: roll.critical, hpAfter: 0, killed: false };
+    if (factor !== 1) hit.side = true;
     const shieldDef = m.shielded ? undefined : m.shieldDef;
+    let killed: boolean;
     if (shieldDef) {
-      // (G6.10) โล่ BREAK สตัน: ฮิตรหัสเดิม (ผู้ตี ท่า จังหวะ รุ่นการเกิด) ไม่คิดซ้ำ
-      if (!m.acceptHit(shieldHitKey(rt.playerId, h.actionId, h.hitIndex, m.id, m.spawnSeq))) return;
-      this.hitShieldedMonster(rt, m, h, shieldDef, roll.damage, roll.critical);
-      return;
+      const r = applyShieldHit({ hp: s.hp, shield: s.shield, stunUntil: s.stunUntil }, shieldDef, roll.damage, h.at);
+      s.hp = r.hpAfter;
+      s.shield = r.shieldAfter;
+      if (r.broke && !r.killed) m.stun(r.stunUntil);
+      else s.stunUntil = r.stunUntil;
+      m.onDamaged(rt.playerId, rt.sessionId, r.credit, rt.state, h.beat.push);
+      hit.damage = r.absorbed + r.dealt;
+      hit.absorbed = r.absorbed;
+      hit.shieldAfter = r.shieldAfter;
+      hit.broke = r.broke;
+      hit.bonusPct = r.bonusPct;
+      hit.stunUntil = r.stunUntil;
+      killed = r.killed;
+    } else {
+      const dealt = m.shielded ? 0 : Math.min(roll.damage, s.hp); // ทีม ก: ตัวเลือก ข (ปิดอยู่ shielded เป็น false เสมอ)
+      s.hp -= dealt;
+      m.onDamaged(rt.playerId, rt.sessionId, dealt, rt.state, h.beat.push);
+      hit.damage = dealt;
+      killed = s.hp <= 0;
     }
-    const dealt = m.shielded ? 0 : Math.min(roll.damage, m.state.hp); // ทีม ก: ตัวเลือก ข (ปิดอยู่ shielded เป็น false เสมอ)
-    m.state.hp -= dealt;
-    m.onDamaged(rt.playerId, rt.sessionId, dealt, rt.state, h.beat.push);
-    const killed = m.state.hp <= 0;
-    const hit: HitEvent = {
-      actionId: h.actionId,
-      hitIndex: h.hitIndex,
-      targetId: m.id,
-      targetKind: "monster",
-      damage: dealt,
-      critical: roll.critical,
-      hpAfter: m.state.hp,
-      killed,
-    };
+    hit.hpAfter = s.hp;
+    hit.killed = killed;
+    if (!killed && !m.shielded) this.applyHitEffects(rt, m, h, hit);
     this.broadcast(S2C.hit, hit);
     if (killed) this.onMonsterKilled(m);
   }
 
+  /** (G5.14 แชมป์) ผลเสริมของจังหวะกับมอนที่รอด: ขัดท่าที่ง้าง (ไม่มีดาเมจจากท่านั้น) กระเด็นชนกำแพงหยุด สตัน */
+  private applyHitEffects(rt: PlayerRuntime, m: MonsterBrain, h: PendingHit, hit: HitEvent) {
+    const b = h.beat;
+    if (b.interrupt && m.interrupt()) hit.interrupted = true;
+    if (b.knockback) {
+      const to = m.knockBack(this.cfg.collision, rt.state, b.knockback.distance, b.knockback.ms, this.now);
+      hit.knockback = { toX: to.x, toY: to.y, endsAt: this.now + b.knockback.ms };
+    }
+    if (b.stun) {
+      const until = Math.max(m.state.stunUntil, h.at + (m.def.shield?.stunMs ?? SKILL_STUN_FALLBACK_MS));
+      m.stun(until);
+      hit.stunUntil = until;
+    }
+  }
+
+  /** (G5.14 G5.15) กระแทกโล่ (วงหน้าตัว) ผ่าหนัก (วงรีรอบตัว): ตัวในพื้นที่ที่มองเห็น (ไม่มีของแข็งกั้น น้ำไม่บัง) เรียงใกล้ก่อน ไม่เกิน maxTargetsPerBeat */
+  private resolveAreaHit(rt: PlayerRuntime, h: PendingHit) {
+    const p = rt.state;
+    const area = skillArea(h.move, p, h.angle);
+    if (!area) return;
+    const inside = [...this.monsterBrains.values()]
+      .filter((m) => m.alive && isInArea(area, m.state.x, m.state.y, m.def.bodyRadius) && lineOfSight(this.cfg.sight, p, m.state))
+      .sort((a, b) => distance(p, a.state) - distance(p, b.state))
+      .slice(0, WARRIOR_COMBAT.maxTargetsPerBeat);
+    const side = h.beat.sideFactor;
+    inside.forEach((m, i) => {
+      if (m.alive) this.hitMonster(rt, m, h, i > 0 && side !== undefined ? side : 1);
+    });
+  }
+
+  /** (G5.16) ตั้งโล่เริ่มผล: นาน guard.durationMs ลดดาเมจตามระดับตอนนี้ */
+  private startGuard(rt: PlayerRuntime, h: PendingHit) {
+    rt.guardPct = warriorGuardReducePct(this.skillRank(rt, h.move.moveId));
+    rt.state.guardUntil = h.at + (h.move.guard?.durationMs ?? 0);
+  }
+
+  /** (G5.16) ลดโล่ (กดอีกครั้ง Dash ใช้ท่าอื่น ล้ม) */
+  private endGuard(rt: PlayerRuntime) {
+    if (rt.state.guardUntil !== 0) rt.state.guardUntil = 0;
+  }
+
+  /** (G5.16) คำรามท้ารบ: มอนในวงรีรอบตัวหันมาไล่ผู้ใช้ taunt.durationMs (ไม่ตรวจของกั้น · ไม่มีดาเมจ) */
+  private rally(rt: PlayerRuntime, h: PendingHit) {
+    const area = skillArea(h.move, rt.state, h.angle);
+    if (!area || !h.move.taunt) return;
+    const until = h.at + h.move.taunt.durationMs;
+    for (const m of this.monsterBrains.values())
+      if (m.alive && isInArea(area, m.state.x, m.state.y, m.def.bodyRadius)) m.taunt(rt.sessionId, until);
+  }
+
+  /** (G5.13) เริ่มแทงเปิดทาง: ทางพุ่งตัดสินตอนนี้ หยุดก้าวแรกที่ชน (ไม่ไถลอ้อม) · ส่งทางพุ่งใน ActionEvent.path */
+  private startThrust(rt: PlayerRuntime, move: MoveDef, actionId: string, startAt: number, angle: number, baseDamage: number, event: ActionEvent) {
+    const p = rt.state;
+    const from = { x: p.x, y: p.y };
+    const travel = move.travel ?? { fromMs: 0, toMs: 0 };
+    const limit = thrustTravelLimit(this.cfg.collision, from, angle, move.beats[0]?.reach ?? 0, PLAYER.bodyRadius);
+    const fromAt = startAt + travel.fromMs;
+    const toAt = startAt + travel.toMs;
+    rt.thrust = { from, angle, limit, fromAt, toAt, actionId, move, baseDamage, swept: 0 };
+    event.path = { x: from.x, y: from.y, toX: from.x + Math.cos(angle) * limit, toY: from.y + Math.sin(angle) * limit, fromAt, toAt };
+  }
+
   /**
-   * (G6.10 แชมป์) ฮิตมอนที่มีโล่ · ดาเมจหลังคริติคอลหักโล่ก่อน ส่วนเกินเข้า HP · โล่แตกและยังไม่ตาย = สตัน (ยกเลิกท่าที่ค้าง)
-   * ระหว่างสตันได้โบนัส · ฮิตที่ฆ่าล้างสตัน · ใช้เวลาจังหวะโดน (h.at) ตัดสินสตันและโบนัส
-   * เครดิต EXP = โล่ที่หักจริง + HP ที่หักจริง (ชั่วคราว รอเจ้าของ · หัวหน้าตัดสิน 15 ธ.ค. 2026)
+   * (G5.13) ทุกรอบระหว่างแทงเปิดทาง: ยืนง้างจนถึง fromAt แล้วพุ่งตามเส้นโค้ง thrustProgress ถึง toAt
+   * โดนมอนที่ทางพุ่งผ่านในรอบนี้ (ตามแนวพุ่ง ห่างเส้นกลางไม่เกิน width/2 มองเห็นจากตัว) ตัวละ 1 ครั้ง · คืน true = ห้องไม่ขยับตัวด้วยทิศเดิน
    */
-  private hitShieldedMonster(rt: PlayerRuntime, m: MonsterBrain, h: PendingHit, def: MonsterShieldDef, damage: number, critical: boolean) {
-    const s = m.state;
-    const r = applyShieldHit({ hp: s.hp, shield: s.shield, stunUntil: s.stunUntil }, def, damage, h.at);
-    s.hp = r.hpAfter;
-    s.shield = r.shieldAfter;
-    if (r.broke && !r.killed) m.stun(r.stunUntil);
-    else s.stunUntil = r.stunUntil;
-    m.onDamaged(rt.playerId, rt.sessionId, r.credit, rt.state, h.beat.push);
-    const hit: HitEvent = {
-      actionId: h.actionId,
-      hitIndex: h.hitIndex,
-      targetId: m.id,
-      targetKind: "monster",
-      damage: r.absorbed + r.dealt,
-      critical,
-      hpAfter: s.hp,
-      killed: r.killed,
-      absorbed: r.absorbed,
-      shieldAfter: r.shieldAfter,
-      broke: r.broke,
-      bonusPct: r.bonusPct,
-      stunUntil: r.stunUntil,
-    };
-    this.broadcast(S2C.hit, hit);
-    if (r.killed) this.onMonsterKilled(m);
+  private stepThrust(rt: PlayerRuntime): boolean {
+    const t = rt.thrust;
+    if (!t) return false;
+    if (this.now < t.fromAt) return true;
+    const p = rt.state;
+    const u = t.toAt > t.fromAt ? (this.now - t.fromAt) / (t.toAt - t.fromAt) : 1;
+    const d = t.limit * thrustProgress(u);
+    p.x = t.from.x + Math.cos(t.angle) * d;
+    p.y = t.from.y + Math.sin(t.angle) * d;
+    p.facing = t.angle;
+    const width = t.move.width ?? 0;
+    const crossed = [...this.monsterBrains.values()]
+      .map((m) => ({ m, along: m.alive ? inCorridor(t.from, t.angle, t.swept, d, width, m.state) : undefined }))
+      .filter((c): c is { m: MonsterBrain; along: number } => c.along !== undefined && lineOfSight(this.cfg.sight, p, c.m.state))
+      .sort((a, b) => a.along - b.along);
+    t.swept = d;
+    const beat = t.move.beats[0]!;
+    const h: PendingHit = { at: this.now, actionId: t.actionId, hitIndex: 0, sessionId: rt.sessionId, move: t.move, beat, angle: t.angle, baseDamage: t.baseDamage };
+    for (const c of crossed) if (c.m.alive) this.hitMonster(rt, c.m, h);
+    if (u >= 1) rt.thrust = null;
+    return true;
+  }
+
+  /** ระดับสกิลที่เรียนแล้ว (รวมระดับเริ่ม) */
+  private skillRank(rt: PlayerRuntime, skillId: string): number {
+    return skillRanksOf(rt.growth.record.skillsLearned)[skillId] ?? 0;
   }
 
   // ---------- มอนตาย: EXP และของดรอป ----------
@@ -1032,9 +1167,13 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   private updatePlayer(rt: PlayerRuntime, dt: number) {
     const p = rt.state;
     if (p.hp <= 0) {
+      rt.thrust = null;
+      this.endGuard(rt);
       if (rt.respawnAt > 0 && this.now >= rt.respawnAt) this.respawnPlayer(rt);
       return;
     }
+    // (G5.16) ตั้งโล่ครบเวลา
+    if (p.guardUntil > 0 && this.now >= p.guardUntil) p.guardUntil = 0;
     if (p.disconnected) return;
     this.regenMana(rt, dt);
 
@@ -1042,7 +1181,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // กำลังลุก: ยืนนิ่งจนท่าลุกจบ (ยังจำทิศที่กดค้างไว้ ลุกเสร็จแล้วเดินต่อทันที)
     // ได้ตั๋วย้ายแมพแล้ว: ยืนรอเปลี่ยนห้องในวงจุดเชื่อม
     // (ลูกทีม ก) กำลัง Dash: พุ่งแทนการเดินรอบนี้ (ทิศเดินที่กดค้างยังจำไว้ พุ่งจบแล้วเดินต่อ)
-    const dashed = rt.dash.step(this.cfg.collision, p, this.now);
+    // (G5.13) แทงเปิดทาง: เซิร์ฟเวอร์ขยับตัวเองแทนการเดินรอบนี้
+    const dashed = this.stepThrust(rt) || rt.dash.step(this.cfg.collision, p, this.now);
     if (!dashed && len > 0 && !this.isGettingUp(p) && !this.exits.isFrozen(rt.playerId, this.now)) {
       const attacking = this.now < rt.actionEndsAt;
       const speed = PLAYER.walkSpeed * (attacking ? PLAYER.attackMoveFactor : 1);
@@ -1221,19 +1361,19 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (attack.area) {
       const area = attack.area;
       for (const [sid, rt] of this.runtimes) {
-        if (this.isHittablePlayer(rt) && isInArea(area, rt.state.x, rt.state.y, PLAYER.bodyRadius)) this.hitPlayer(sid, rt, attack, beat.damage);
+        if (this.isHittablePlayer(rt) && isInArea(area, rt.state.x, rt.state.y, PLAYER.bodyRadius)) this.hitPlayer(sid, rt, attack, beat.damage, m.state);
       }
       return;
     }
     const rt = this.runtimes.get(attack.targetSession);
-    if (rt && this.isHittablePlayer(rt) && distance(m.state, rt.state) <= beat.reach) this.hitPlayer(attack.targetSession, rt, attack, beat.damage);
+    if (rt && this.isHittablePlayer(rt) && distance(m.state, rt.state) <= beat.reach) this.hitPlayer(attack.targetSession, rt, attack, beat.damage, m.state);
   }
 
   private isHittablePlayer(rt: PlayerRuntime): boolean {
     return rt.state.hp > 0 && !rt.state.disconnected;
   }
 
-  private hitPlayer(sid: string, rt: PlayerRuntime, attack: PendingAttack, damage: number) {
+  private hitPlayer(sid: string, rt: PlayerRuntime, attack: PendingAttack, damage: number, from: Point) {
     const p = rt.state;
     // (ลูกทีม ก 13 ธ.ค.) ช่วงหลบของ Dash: ท่าพลาด ดาเมจ 0 ไม่ตัดการฟื้นเลือด ทุกคนเห็นว่าหลบ
     if (rt.dash.dodging(this.now)) {
@@ -1241,7 +1381,10 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       this.broadcast(S2C.hit, miss);
       return;
     }
-    const dealt = Math.min(damage, p.hp);
+    // (G5.16) ตั้งโล่: ดาเมจจากครึ่งด้านหน้า (ทิศที่หัน) ลด guardPct เปอร์เซ็นต์
+    const guarded = p.guardUntil > this.now && Math.cos(angleTo(p, from) - p.facing) >= 0;
+    const amount = guarded ? Math.round(damage * (1 - rt.guardPct / 100)) : damage;
+    const dealt = Math.min(amount, p.hp);
     p.hp -= dealt;
     rt.lastDamagedAt = this.now;
     rt.regenCarry = 0;
@@ -1256,6 +1399,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       hpAfter: p.hp,
       killed,
     };
+    if (guarded) hit.guarded = true;
     this.broadcast(S2C.hit, hit);
     if (killed) this.onPlayerKilled(rt);
   }
