@@ -69,6 +69,8 @@ import { LinkEmitter, type FieldStateLike, type GameLink, type LinkEvents } from
 import type { SellMessage, StorageDepositMessage, StorageWithdrawMessage } from "../net/shop-protocol.ts";
 import { STORAGE_NPC_ID } from "@upclass/shared/data/storage.ts";
 import { FakeStorage } from "./fake-storage.ts";
+import type { ChooseNameMessage, NameResult } from "../net/name-protocol.ts";
+import { normalizePlayerName, playerNameProblem } from "../logic/player-name.ts";
 
 const SELF = "fake-self";
 const SELF_ID = "player-self";
@@ -894,6 +896,7 @@ export class FakeLink implements GameLink {
       this.publish();
       this.deliver(() => this.emitter.emit("inventory", { stacks: this.server.inventory() }));
       this.deliver(() => this.emitter.emit("growth", this.server.growthView()));
+      this.sendNameRequired();
     }, this.opts.lagMs + 150);
     this.lastTickAt = performance.now();
     this.timer = setInterval(() => {
@@ -908,8 +911,53 @@ export class FakeLink implements GameLink {
         this.emitter.emit("reconnected");
         // (ลูกทีม ข 14 ธ.ค.) เซิร์ฟเวอร์จริงส่ง S2C.growth ซ้ำตอนต่อใหม่
         this.deliver(() => this.emitter.emit("growth", this.server.growthView()));
+        this.sendNameRequired();
       }
     }, SERVER_TICK_MS);
+  }
+
+  // (แชมป์ G1.2) ตั้งชื่อจำลอง: ?fake=1&newname=1 ส่ง nameRequired ตอนเข้าและทุกครั้งที่ต่อใหม่จนกว่าจะตั้ง
+  // ชื่อ "taken" หรือ "ชื่อซ้ำ" = มีคนใช้แล้ว · &namefail=1 คำขอแรก = rejected save-error · requestId เดิมได้คำตอบเดิม
+  private readonly nameParams = new URLSearchParams(location.search);
+  private nameChosen = this.nameParams.get("newname") !== "1";
+  private nameFailOnce = this.nameParams.get("namefail") === "1";
+  private readonly nameAnswers = new Map<string, NameResult>();
+  /** จำนวนครั้งที่บันทึกชื่อจริง (e2e ตรวจว่าไม่บันทึกซ้ำ) */
+  nameSaves = 0;
+
+  private sendNameRequired(): void {
+    if (this.nameChosen) return;
+    const current = this.server.players.get(SELF)?.name ?? this.opts.name;
+    this.deliver(() => this.emitter.emit("nameRequired", { current, maxLength: 16 }));
+  }
+
+  sendChooseName(msg: ChooseNameMessage): boolean {
+    return this.toServer(() => {
+      const me = this.server.players.get(SELF);
+      let answer = this.nameAnswers.get(msg.requestId);
+      if (!answer) {
+        if (this.nameFailOnce) {
+          this.nameFailOnce = false;
+          this.deliver(() => this.emitter.emit("rejected", { requestId: msg.requestId, reason: "save-error" }));
+          return;
+        }
+        const name = normalizePlayerName(msg.name);
+        const now = me?.name ?? "";
+        const problem = playerNameProblem(msg.name);
+        if (this.nameChosen) answer = name === now ? { requestId: msg.requestId, ok: true, name: now } : { requestId: msg.requestId, ok: false, reason: "already-named", name: now };
+        else if (problem) answer = { requestId: msg.requestId, ok: false, reason: problem, name: now };
+        else if (["taken", "ชื่อซ้ำ"].includes(name.toLowerCase())) answer = { requestId: msg.requestId, ok: false, reason: "taken", name: now };
+        else {
+          this.nameChosen = true;
+          this.nameSaves += 1;
+          if (me) me.name = name;
+          answer = { requestId: msg.requestId, ok: true, name };
+        }
+        this.nameAnswers.set(msg.requestId, answer);
+      }
+      const reply = answer;
+      this.deliver(() => this.emitter.emit("nameResult", reply));
+    });
   }
 
   on<K extends keyof LinkEvents>(event: K, cb: LinkEvents[K]): () => void {
