@@ -1,0 +1,45 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ทุ่งใบอ่อน • ผังประตูแพตช์แรก</title>
+<link rel="stylesheet" href="style.css">
+<script src="plan.js" defer></script><script src="view.js" defer></script>
+</head><body><main>
+<header>
+<div class="brand"><img src="../../packages/client/public/art/v71/map/compass.png" alt=""><div>
+<small>UPCLASS ONLINE &nbsp; / &nbsp; แพตช์แรก &nbsp; • &nbsp; แบบเสนอ</small>
+<h1 id="heading">ทุ่งใบอ่อน · ทางออกสามด้าน</h1></div></div>
+<nav><button id="fieldTab">สำรวจทุ่งใบอ่อน</button><button id="networkTab">ผังประตู 9 เขต</button></nav>
+</header>
+<section id="field">
+<div class="spread">
+<div class="map">
+<svg viewBox="0 0 1920 1080" role="img" aria-label="ทุ่งใบอ่อน ซ้ายไปหอดูดาว ขวาไปถ้ำผลึก ล่างกลับเมือง">
+<image width="1920" height="1080" href="../../packages/client/public/art/v71/map/meadow-01.webp"/>
+<rect width="1920" height="1080" fill="#09272c" opacity=".09"/>
+<g id="traces" fill="none" stroke-linejoin="round" stroke-linecap="round"></g>
+</svg>
+<div id="points"></div>
+</div>
+<aside><h2 id="routeTitle">เส้นทางจากลานเกิด</h2>
+<div id="tracks"></div>
+<div id="steps" hidden>
+<div><h3>01 · เข้าทุ่งจากทิศใต้</h3><p>ออกจากประตูเหนือของเมือง แล้วมาถึงด้านล่างของทุ่ง หันหน้าไปทางถนน</p></div>
+<div><h3>แยกก่อนสะพานใต้</h3><p>เลี้ยวซ้ายไปตามถนน แล้วเลี้ยวขึ้นเหนือที่ทางแยก เลาะฝั่งขวาของลำน้ำจนถึงถนนสายกลาง</p></div>
+<div><h3>09 · ออกทางทิศตะวันออก</h3><p>เลี้ยวขวา ผ่านช่องผาผลึก แล้วถึงช่องผาคู่กันทางซ้ายของเขตถ้ำผลึก</p></div>
+</div>
+<div class="fixed"><h3>ถ้ำผาหมอก &nbsp;·&nbsp; ยังปิด</h3><p>อยู่ภายในทุ่ง แยกไว้พิจารณาเป็นดันเจี้ยน ถ้าเปิดให้กลับออกปากถ้ำเดิม</p></div>
+</aside>
+</div>
+<div class="bar"><div class="keys"><span>แนวเดินบนพื้นที่เดิม</span><span>ช่วงเสนอให้ต่อถนน</span></div>
+<div class="actions"><button id="example">ดูทาง 01 → 09</button><button id="toggle">ดูเฉพาะจุดเดิม</button></div></div>
+<p class="note"><b>ประตู 01</b> &nbsp; ปัจจุบันอยู่ขวาบนทั้งสองฉาก เสนอให้คงประตูเหนือของเมือง แล้วย้ายเฉพาะประตูฝั่งทุ่งลงใต้</p>
+</section>
+<section id="network" hidden>
+<div class="spread">
+<div id="board" aria-label="ผังประตูสี่ทิศ"></div>
+<aside id="info"></aside>
+</div>
+<div class="bar"><span>เลือกชื่อเขตหรือเลขประตูเพื่อดูจุดออกอีกฝั่ง</span><button id="reset">แสดงทุกทาง</button></div>
+<p class="note"><b>ผังทิศที่เสนอ</b> &nbsp; จัดทุ่งไว้เหนือเมือง หอดูดาวอยู่ซ้าย ถ้ำผลึกอยู่ขวา &nbsp;·&nbsp; เลขเดิม 02 / 04 / 06 / 08 ตัดออกจากแบบนี้</p>
+</section>
+</main></body></html>
