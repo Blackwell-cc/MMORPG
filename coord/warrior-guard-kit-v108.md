@@ -1,0 +1,1 @@
+| G16.31 | ส่งโค้ดท่าบัฟตั้งโล่ V108 ให้ทีมเกมนำเข้าได้พร้อมชนิดข้อมูลและวิธีตรวจ | 2 | กำลังทำ | Codex | ต่อ G16.27 · `codex/warrior-guard-kit-v108` · `art/proposals/warrior-guard-v108/` และ `coord/warrior-guard-kit-v108.md`, `previews/warrior-play-v108/manifest.json` · ภาพและเสียงเท่านั้น ไม่แก้แพ็กเกจเกม |
