@@ -49,6 +49,8 @@ import { paintDash, durationS as DASH_FX_S } from "./codex/dash-v82/paint-dash.m
 import { paintWalkMarker, durationS as WALK_FX_S } from "./codex/walk-marker-v96/paint-walk-marker.mjs";
 import { ICON_COIN, iconRect, worldImages, type WorldImages } from "./assets.ts";
 import { makeAction, poseTime, WarriorView } from "./warrior.ts";
+import { RIG_ON } from "./warrior-rig.ts";
+import { lookBits, type WornGear } from "../../logic/warrior-look.ts";
 import { SLIME_ART_SCALE, SlimeView } from "./slime.ts";
 import { toDemo, UNIT } from "./units.ts";
 import { warmSkillFx } from "../skill-warmup.ts";
@@ -320,9 +322,16 @@ export class ArtWorld implements WorldRenderer {
       },
       setDash: (fx) => {
         if (world.players.get(init.id) !== view) return;
+        view.dash = fx ?? undefined;
         if (fx) world.dashFx.set(init.id, fx);
         else world.dashFx.delete(init.id);
       },
+      // (G16.8) ตัวเรา: มีคำสั่งเดินในเฟรมนี้ไหม · ไม่มี = ท่ายืนในเฟรมนี้เลย
+      setWalking: (on: boolean) => {
+        view.walkIntent = on;
+      },
+      // (G16.8) ของที่สวม → ชุดบนโครง V99g
+      setGear: (gear: WornGear | undefined) => view.setGear(lookBits(gear)),
       destroy: () => {
         if (world.players.get(init.id) === view) {
           world.players.delete(init.id);
@@ -426,6 +435,31 @@ export class ArtWorld implements WorldRenderer {
     if (!a) return;
     view.startAction(a);
     if (a.kind === "skill" && this.hears(view)) this.cue("charge");
+  }
+
+  /**
+   * (G16.8) มุมของท่าที่เซิร์ฟเวอร์ใช้ตรวจโดน (ActionEvent.angle) มาหลังเริ่มภาพ: พัดคลื่นดาบกวาดใช้มุมนี้
+   * เปลี่ยนเฉพาะภาพที่ยังไม่ถึงจังหวะโดน ทิศที่ตัวละครหันไม่เปลี่ยน
+   */
+  setSwingAngle(actorId: string, moveId: string, angle: number): void {
+    const a = this.players.get(actorId)?.action;
+    if (a && a.move.moveId === moveId && !a.contacted && Number.isFinite(angle)) a.angle = angle;
+  }
+
+  /** (ไว้ตรวจ G16.8) ผู้เล่นแต่ละคนวาดด้วยโครง V99g ไหม ท่า ชุด และทิศที่วาดล่าสุด */
+  rigDebug(): Array<{ id: string; isSelf: boolean; rig: boolean; mode: string; bits: number; face: number; drawnAgoMs: number; cast: boolean; fan: boolean }> {
+    const now = nowS();
+    return [...this.players.values()].map((p) => ({
+      id: p.id,
+      isSelf: p.isSelf,
+      rig: RIG_ON,
+      mode: p.rig.mode,
+      bits: p.rigBits,
+      face: p.rig.drawnFace,
+      drawnAgoMs: Math.round((now - p.rig.drawnAt) * 1000),
+      cast: !!p.rig.cast,
+      fan: !!p.rig.fan,
+    }));
   }
 
   /** ท่าของมอนที่ไม่มีวงเตือน (เช่น สไลม์เบียด) */
@@ -674,9 +708,13 @@ export class ArtWorld implements WorldRenderer {
     this.effects = this.effects.filter((e) => now - e.time < (e.broke ? 0.92 : 0.76));
 
     // ชั้นพื้น: รอยแตกและตราดาบกวาด วงเตือน วงใต้เท้า เงา ของบนพื้น
-    const charging = [...this.players.values()].filter((p) => p.action?.kind === "skill" && !p.action.contacted && now >= p.action.startAt);
-    paintWarriorGround(ctx, this.effects, this.groundAction(charging[0], now), charging[0] ?? { x: 0, y: 0 }, now, CALM);
-    for (const p of charging.slice(1)) paintWarriorGround(ctx, [], this.groundAction(p, now), p, now, CALM);
+    const rigCalm = REDUCED_MOTION ? REDUCED_MOTION.matches : CALM;
+    if (RIG_ON) this.drawRigGround(ctx, view, now, rigCalm);
+    else {
+      const charging = [...this.players.values()].filter((p) => p.action?.kind === "skill" && !p.action.contacted && now >= p.action.startAt);
+      paintWarriorGround(ctx, this.effects, this.groundAction(charging[0], now), charging[0] ?? { x: 0, y: 0 }, now, CALM);
+      for (const p of charging.slice(1)) paintWarriorGround(ctx, [], this.groundAction(p, now), p, now, CALM);
+    }
     this.drawWarnings(ctx);
     for (const m of this.monsters.values()) {
       if (m.hidden) continue;
@@ -708,7 +746,7 @@ export class ArtWorld implements WorldRenderer {
     // ตัวละครและมอนเรียงตามแนวลึก ตัวที่อยู่ล่างจอบังตัวที่อยู่บน
     const actors: Array<{ y: number; draw: () => void }> = [];
     for (const m of this.monsters.values()) if (!m.hidden) actors.push({ y: m.y, draw: () => m.draw(ctx, img, now) });
-    for (const p of this.players.values()) actors.push({ y: p.y, draw: () => this.drawWarrior(ctx, img, p, now) });
+    for (const p of this.players.values()) actors.push({ y: p.y, draw: () => this.drawWarrior(ctx, img, p, now, rigCalm) });
     // ของประกอบและคนประกอบฉาก (เมือง v69) ที่มีภาพแยกชิ้น เรียงตามจุดยึดที่โคน วาดในพิกเซลโลก ของที่บังตัวเราโปร่งลง
     let focus: { x: number; y: number } | undefined;
     for (const p of this.players.values()) if (p.isSelf) focus = { x: p.wx, y: p.wy };
@@ -734,7 +772,8 @@ export class ArtWorld implements WorldRenderer {
     }
 
     // หน้าตัวละคร: คมดาบ ประกาย เอฟเฟกต์โดน ตาย กระแทก
-    for (const p of this.players.values()) this.drawBladeFront(ctx, p, now);
+    // (G16.8) โครง V99g วาดรอยดาบและคมดาบติดตัวเอง (warrior-rig.ts)
+    if (!RIG_ON) for (const p of this.players.values()) this.drawBladeFront(ctx, p, now);
     const sparkArt = { slime: img.slime, thrustFx: img.hitFx, hitFx: img.hitFx };
     paintSparks(ctx, this.effects.filter((e) => e.type !== "death"), now, CALM, sparkArt);
     for (const e of this.effects) {
@@ -863,6 +902,26 @@ export class ArtWorld implements WorldRenderer {
     ctx.restore();
   }
 
+  /**
+   * (G16.8) ชั้นพื้นของโครง V99g (พิกเซลโลก หลังพื้นและท่าพุ่ง ก่อนตัวละคร · review.mjs drawArea)
+   * คลื่นดาบกวาดกับรอยร้าวตรึงที่จุดโดน · วงเวทหมุนที่เท้าคนร่ายตั้งแต่เริ่มท่า · คนที่อยู่ไกลกล้องข้าม
+   */
+  private drawRigGround(ctx: CanvasRenderingContext2D, view: Phaser.Geom.Rectangle, now: number, calm: boolean): void {
+    let saved = false;
+    for (const p of this.players.values()) {
+      if (!p.rig.busyGround) continue;
+      const pad = 420;
+      if (p.wx < view.x - pad || p.wx > view.right + pad || p.wy < view.y - pad || p.wy > view.bottom + pad) continue;
+      if (!saved) {
+        ctx.save();
+        ctx.scale(1 / UNIT, 1 / UNIT);
+        saved = true;
+      }
+      p.rig.paintGround(ctx, p, now, calm);
+    }
+    if (saved) ctx.restore();
+  }
+
   private groundAction(p: WarriorView | undefined, now: number): unknown {
     const a = p?.action;
     if (!p || !a) return null;
@@ -882,6 +941,13 @@ export class ArtWorld implements WorldRenderer {
       if (!a.contacted && t >= a.timeline.contact) {
         a.contacted = true;
         if (a.kind !== "skill") continue;
+        if (RIG_ON) {
+          // (G16.8) คลื่นและรอยร้าว V99g ในพัดเดียวกับที่เซิร์ฟเวอร์ตรวจโดน: ที่ตัวคนร่าย ณ จังหวะโดน มุมของท่า ระยะ reach กว้าง spread
+          const reach = a.move.beats[0]?.reach ?? 150;
+          p.rig.release(a, { x: p.wx, y: p.wy, angle: a.angle, radius: reach, spread: a.move.spread ?? Math.PI / 2 }, p.rigBits, now);
+          if (this.hears(p)) this.cue("sweep");
+          continue;
+        }
         const f = p.frame(now);
         const tip = f.type === "attack" ? p.blade(f.index).tip : [p.x, p.y - 40];
         const beat = a.move.beats[0];
@@ -911,7 +977,7 @@ export class ArtWorld implements WorldRenderer {
     ctx.restore();
   }
 
-  private drawWarrior(ctx: CanvasRenderingContext2D, img: WorldImages, p: WarriorView, now: number): void {
+  private drawWarrior(ctx: CanvasRenderingContext2D, img: WorldImages, p: WarriorView, now: number, calm: boolean): void {
     this.drawLevelUp(ctx, p, now, false);
     const frame = p.frame(now);
     ctx.save();
@@ -925,7 +991,7 @@ export class ArtWorld implements WorldRenderer {
       }
       ctx.translate(p.x, p.y);
       ctx.rotate(-p.facing * tilt * LIE_ANGLE);
-      p.draw(ctx, img, { type: "idle" }, now, 0, 0);
+      p.draw(ctx, img, { type: "idle" }, now, 0, 0, calm);
       ctx.restore();
       return;
     }
@@ -945,15 +1011,15 @@ export class ArtWorld implements WorldRenderer {
       ctx.translate(p.x + dx * nudge, p.y + dy * nudge);
       ctx.rotate(dx * bend * (CALM ? 0.045 : 0.145));
       if (!CALM) ctx.filter = hurtAge < 0.038 ? "brightness(1.56)" : `sepia(${0.48 * bend}) saturate(1.6) hue-rotate(329deg)`;
-      p.draw(ctx, img, frame, now, 0, 0);
+      p.draw(ctx, img, frame, now, 0, 0, calm);
     } else {
-      p.draw(ctx, img, frame, now);
+      p.draw(ctx, img, frame, now, p.x, p.y, calm);
     }
     ctx.restore();
     if (hurt && hurtAge > 1) p.hurt = undefined;
     // เสียงเท้าของเราเอง ตอนวิ่ง
     if (p.isSelf) {
-      const foot = frame.type === "run" ? Math.floor((frame.index / 8) * 2) : -1;
+      const foot = RIG_ON ? p.rig.foot : frame.type === "run" ? Math.floor((frame.index / 8) * 2) : -1;
       if (foot !== -1 && foot !== p.lastFoot) this.cue("step", foot);
       p.lastFoot = foot;
     }
