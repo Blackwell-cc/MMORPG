@@ -1,0 +1,251 @@
+{
+  "schemaVersion": 2,
+  "key": "prism-keeper",
+  "name": "โกเลมหัวใจผลึก",
+  "english": "Prismheart Golem",
+  "asOf": "2026-12-15",
+  "concept": {
+    "file": "mistcliff-v1.png",
+    "row": 2,
+    "column": 3,
+    "version": 1
+  },
+  "approval": {
+    "design": "proposed",
+    "balance": "proposed",
+    "drops": "proposed",
+    "lore": "proposed",
+    "concept": "pending-review",
+    "scale": "proposed",
+    "breakMechanic": "confirmed",
+    "breakTuning": "trial",
+    "stunArt": "description-only",
+    "affinity": "proposed",
+    "playerLevels": "proposed",
+    "moveIcons": "pending-review"
+  },
+  "runtimeSnapshot": null,
+  "design": {
+    "mapId": "mistcliff-02",
+    "landmarkIds": [],
+    "proposedZone": "โถงหัวใจผา",
+    "level": 10,
+    "element": "ดิน",
+    "type": "ผู้พิทักษ์",
+    "role": "อ่านท่าหนักและเก็บคอมโบไว้ตอน BREAK",
+    "lore": "ช่างสำรวจเคยวางผลึกบนกองศิลาเพื่อทำเครื่องหมายทางน้ำ พอกลับมา กองหินนั้นกลับย้ายไปอุดรอยรั่วที่ต้นธาร มอสบนคิ้วของผู้พิทักษ์จะชื้นขึ้นทุกครั้งที่ลำธารในทุ่งเริ่มไหลแรง",
+    "visual": {
+      "identity": "หมัดหินสองข้าง คิ้วมอส ตาอำพัน แกนสี่เหลี่ยมข้าวหลามตัดสีฟ้า",
+      "heightVsWarrior": 0.95,
+      "excludeEars": false,
+      "scaleVersion": 1
+    },
+    "combat": {
+      "maxHp": 290,
+      "exp": 44,
+      "basicDamage": 14,
+      "aggroRadius": 0,
+      "speed": "ช้า",
+      "respawnMs": 10000,
+      "action": "หมัดศิลา",
+      "avoid": "หลบข้างที่ยกหมัดแล้วเข้าตีช่วงดึงหมัด",
+      "stats": {
+        "str": 25,
+        "agi": 9,
+        "vit": 31,
+        "int": 13,
+        "dex": 16,
+        "luk": 6
+      },
+      "chaseSpeed": 72,
+      "windupMs": 680,
+      "attackPeriodMs": 1880,
+      "shield": {
+        "max": 156,
+        "stunMs": 1450,
+        "bonusPct": 45
+      }
+    },
+    "animations": {
+      "idle": "ผลึกอกเต้นช้า",
+      "move": "ย่ำเท้าหนัก",
+      "windup": "ยกหมัดขึ้นทีละข้าง",
+      "attack": "หมัดศิลา",
+      "recover": "ดึงหมัดขึ้นจากพื้น",
+      "hurt": "แผ่นหินสั่น",
+      "death": "แยกเป็นก้อนหิน มอสงอก",
+      "stun": "ทรุดเข่า กำปั้นวางพื้น ผลึกดับชั่วครู่"
+    },
+    "drops": [
+      {
+        "name": "แผ่นศิลา",
+        "itemTypeId": null,
+        "chance": 0.78,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 8,
+        "pool": "material",
+        "catalogKey": "mist.slate-plate"
+      },
+      {
+        "name": "ดอกระฆังฟ้า",
+        "itemTypeId": null,
+        "chance": 0.4,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 2,
+        "pool": "herb",
+        "catalogKey": "herb.bluebell"
+      },
+      {
+        "name": "มอสชุ่มน้ำ",
+        "itemTypeId": null,
+        "chance": 0.15,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 7,
+        "pool": "trade",
+        "catalogKey": "mist.damp-moss"
+      },
+      {
+        "name": "เสี้ยวแกนสีฟ้า",
+        "itemTypeId": null,
+        "chance": 0.03,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 20,
+        "pool": "collectible",
+        "catalogKey": "mist.core-chip"
+      },
+      {
+        "name": "หัวใจศิลาจิ๋ว",
+        "itemTypeId": null,
+        "chance": 0.003,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 95,
+        "pool": "treasure",
+        "catalogKey": "mist.tiny-heart"
+      },
+      {
+        "name": "โล่พรานป่า",
+        "itemTypeId": "offhand.tracker-shield",
+        "chance": 0.005,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 62,
+        "pool": "equipment",
+        "catalogKey": "offhand.tracker-shield"
+      },
+      {
+        "name": "หยาดหัวใจผา",
+        "itemTypeId": null,
+        "chance": 0.0005,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 180,
+        "pool": "mapRare",
+        "catalogKey": "mist.cliff-tear"
+      }
+    ],
+    "note": "รหัสแมพชั่วคราว ตำแหน่งเกิดรอ G9.4 ไม่มีสถานะแมพ ไม่เริ่มตีผู้เล่นก่อน",
+    "recommendedPlayerLevels": {
+      "min": 9,
+      "max": 10
+    },
+    "affinity": {
+      "table": "standard/elements-v1.json",
+      "weakTo": [
+        "น้ำ",
+        "พืช"
+      ],
+      "resists": [
+        "ดิน",
+        "ลม"
+      ],
+      "strongAgainst": [
+        "ไฟ",
+        "ลม"
+      ],
+      "weakAgainst": [
+        "พืช",
+        "ดิน"
+      ]
+    },
+    "moves": [
+      {
+        "key": "rock-fist",
+        "name": "หมัดศิลา",
+        "icon": "moves-v1/icons/rock-fist.png",
+        "element": "ดิน",
+        "damage": 14,
+        "windupMs": 680,
+        "periodMs": 1880,
+        "area": {
+          "shape": "cone",
+          "reach": 95,
+          "angleDeg": 100
+        },
+        "signal": "ยกหมัดขึ้นทีละข้าง",
+        "action": "หมัดศิลา",
+        "avoid": "หลบข้างที่ยกหมัดแล้วเข้าตีช่วงดึงหมัด",
+        "recovery": "ดึงหมัดขึ้นจากพื้น",
+        "status": "proposed"
+      },
+      {
+        "key": "prism-rise",
+        "name": "ผลึกผุด",
+        "icon": "moves-v1/icons/prism-rise.png",
+        "element": "ดิน",
+        "damage": 18,
+        "windupMs": 1000,
+        "periodMs": 2380,
+        "area": {
+          "shape": "line",
+          "reach": 184,
+          "width": 72
+        },
+        "signal": "แกนอกสว่าง เกิดรอยร้าวตรงไปด้านหน้า",
+        "action": "ผลึกผุดพร้อมกันตลอดแนวครั้งเดียว",
+        "avoid": "เดินออกข้างแนวร้าวก่อนผลึกโผล่",
+        "recovery": "ก้มเก็บเศษหินกลับเข้าหมัด",
+        "status": "proposed"
+      }
+    ],
+    "attackCycle": [
+      "prism-rise",
+      "rock-fist",
+      "rock-fist"
+    ]
+  },
+  "history": [
+    {
+      "date": "2026-12-15",
+      "batch": "mist-v1",
+      "event": "Codex เสนอชุดมอนถ้ำผาหมอกตามคำขอเจ้าของ เตรียมออกแบบก่อนเปิดแมพ",
+      "reference": "field-guide.md",
+      "basicTrial": [
+        {
+          "level": 1,
+          "hits": 16,
+          "remainingHp": 72,
+          "won": true,
+          "finishMs": 4755
+        },
+        {
+          "level": 10,
+          "hits": 10,
+          "remainingHp": 194,
+          "won": true,
+          "finishMs": 2895
+        }
+      ]
+    },
+    {
+      "date": "2026-12-15",
+      "batch": "field-loot-v1",
+      "event": "ผูก catalogKey กับภาพและทะเบียนไอเทม ไม่เปลี่ยนอัตราหรือราคาเดิม",
+      "reference": "../Item/field-loot-v1/catalog.json"
+    }
+  ]
+}

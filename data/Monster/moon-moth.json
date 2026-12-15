@@ -1,0 +1,252 @@
+{
+  "schemaVersion": 2,
+  "key": "moon-moth",
+  "name": "ผีเสื้อเฟิร์นจันทร์",
+  "english": "Moonfern Moth",
+  "asOf": "2026-12-15",
+  "concept": {
+    "file": "mistcliff-v1.png",
+    "row": 2,
+    "column": 2,
+    "version": 1
+  },
+  "approval": {
+    "design": "proposed",
+    "balance": "proposed",
+    "drops": "proposed",
+    "lore": "proposed",
+    "concept": "pending-review",
+    "scale": "proposed",
+    "breakMechanic": "confirmed",
+    "breakTuning": "trial",
+    "stunArt": "description-only",
+    "affinity": "proposed",
+    "playerLevels": "proposed",
+    "moveIcons": "pending-review"
+  },
+  "runtimeSnapshot": null,
+  "design": {
+    "mapId": "mistcliff-02",
+    "landmarkIds": [],
+    "proposedZone": "สวนเฟิร์นใต้ปล่อง",
+    "level": 9,
+    "element": "พืช",
+    "type": "สัตว์บิน",
+    "role": "เปลี่ยนธาตุเมื่อเจอพืชคั่นฝูงดิน",
+    "lore": "แสงจากผลึกบนเปลือกหอยช่วยให้เฟิร์นใต้ปล่องชูใบ ผีเสื้อที่กินน้ำหวานที่นี่มีลายจันทร์บนปีก เมื่อมันกระพือปีก ละอองทองจะบอกแนวลมที่พัดไปถึงห้องผลึก",
+    "visual": {
+      "identity": "ขนสีครีม ปีกใบเฟิร์นแต้มจันทร์ทอง",
+      "heightVsWarrior": 0.58,
+      "excludeEars": false,
+      "scaleVersion": 1
+    },
+    "combat": {
+      "maxHp": 261,
+      "exp": 38,
+      "basicDamage": 12,
+      "aggroRadius": 0,
+      "speed": "เร็ว",
+      "respawnMs": 10000,
+      "action": "ปีกเฟิร์นเฉือน",
+      "avoid": "เดินอ้อมไปด้านหลังปีก",
+      "stats": {
+        "str": 18,
+        "agi": 21,
+        "vit": 15,
+        "int": 23,
+        "dex": 22,
+        "luk": 12
+      },
+      "chaseSpeed": 112,
+      "windupMs": 530,
+      "attackPeriodMs": 1570,
+      "shield": {
+        "max": 133,
+        "stunMs": 1150,
+        "bonusPct": 40
+      }
+    },
+    "animations": {
+      "idle": "หนวดไหว",
+      "move": "บินเป็นคลื่นต่ำ",
+      "windup": "พับปีกข้างหนึ่ง",
+      "attack": "ปีกเฟิร์นเฉือน",
+      "recover": "ค่อย ๆ กางปีก",
+      "hurt": "ละอองกระจาย",
+      "death": "กลายเป็นใบเฟิร์นปลิว",
+      "stun": "เกาะพื้น ปีกพับตก ลายจันทร์หรี่ลง"
+    },
+    "drops": [
+      {
+        "name": "ใยรังเฟิร์น",
+        "itemTypeId": null,
+        "chance": 0.79,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 7,
+        "pool": "material",
+        "catalogKey": "mist.fern-silk"
+      },
+      {
+        "name": "กลีบชบาแดง",
+        "itemTypeId": null,
+        "chance": 0.4,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 2,
+        "pool": "herb",
+        "catalogKey": "herb.hibiscus"
+      },
+      {
+        "name": "ขุยปีกทอง",
+        "itemTypeId": null,
+        "chance": 0.15,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 7,
+        "pool": "trade",
+        "catalogKey": "mist.wing-down"
+      },
+      {
+        "name": "เกสรจันทร์",
+        "itemTypeId": null,
+        "chance": 0.03,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 18,
+        "pool": "collectible",
+        "catalogKey": "mist.moon-pollen"
+      },
+      {
+        "name": "ใบเฟิร์นจันทร์คู่",
+        "itemTypeId": null,
+        "chance": 0.003,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 85,
+        "pool": "treasure",
+        "catalogKey": "mist.paired-fern"
+      },
+      {
+        "name": "เสื้อนักเดินทาง",
+        "itemTypeId": "top.traveler-outfit",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 27,
+        "pool": "equipment",
+        "catalogKey": "top.traveler-outfit"
+      },
+      {
+        "name": "หยาดหัวใจผา",
+        "itemTypeId": null,
+        "chance": 0.0005,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 180,
+        "pool": "mapRare",
+        "catalogKey": "mist.cliff-tear"
+      }
+    ],
+    "note": "รหัสแมพชั่วคราว ตำแหน่งเกิดรอ G9.4 ไม่มีสถานะแมพ ไม่เริ่มตีผู้เล่นก่อน",
+    "recommendedPlayerLevels": {
+      "min": 8,
+      "max": 10
+    },
+    "affinity": {
+      "table": "standard/elements-v1.json",
+      "weakTo": [
+        "ไฟ",
+        "ลม"
+      ],
+      "resists": [
+        "น้ำ",
+        "พืช",
+        "ดิน"
+      ],
+      "strongAgainst": [
+        "น้ำ",
+        "ดิน"
+      ],
+      "weakAgainst": [
+        "ไฟ",
+        "พืช",
+        "ลม"
+      ]
+    },
+    "moves": [
+      {
+        "key": "leaf-slice",
+        "name": "ปีกเฟิร์นเฉือน",
+        "icon": "moves-v1/icons/leaf-slice.png",
+        "element": "พืช",
+        "damage": 12,
+        "windupMs": 530,
+        "periodMs": 1570,
+        "area": {
+          "shape": "cone",
+          "reach": 88,
+          "angleDeg": 95
+        },
+        "signal": "พับปีกข้างหนึ่ง",
+        "action": "ปีกเฟิร์นเฉือน",
+        "avoid": "เดินอ้อมไปด้านหลังปีก",
+        "recovery": "ค่อย ๆ กางปีก",
+        "status": "proposed"
+      },
+      {
+        "key": "moon-pollen",
+        "name": "ฝนเกสรจันทร์",
+        "icon": "moves-v1/icons/moon-pollen.png",
+        "element": "พืช",
+        "damage": 15,
+        "windupMs": 900,
+        "periodMs": 2120,
+        "area": {
+          "shape": "circle",
+          "radius": 98
+        },
+        "signal": "ลายจันทร์ทั้งสองสว่าง วงเกสรใต้ตัว",
+        "action": "สะบัดเกสรลงพร้อมกันครั้งเดียว",
+        "avoid": "ถอยออกจากวงแล้วกลับเข้าไป",
+        "recovery": "หุบปีกพักบนพื้น",
+        "status": "proposed"
+      }
+    ],
+    "attackCycle": [
+      "moon-pollen",
+      "leaf-slice",
+      "leaf-slice"
+    ]
+  },
+  "history": [
+    {
+      "date": "2026-12-15",
+      "batch": "mist-v1",
+      "event": "Codex เสนอชุดมอนถ้ำผาหมอกตามคำขอเจ้าของ เตรียมออกแบบก่อนเปิดแมพ",
+      "reference": "field-guide.md",
+      "basicTrial": [
+        {
+          "level": 1,
+          "hits": 15,
+          "remainingHp": 76,
+          "won": true,
+          "finishMs": 4345
+        },
+        {
+          "level": 9,
+          "hits": 9,
+          "remainingHp": 184,
+          "won": true,
+          "finishMs": 2485
+        }
+      ]
+    },
+    {
+      "date": "2026-12-15",
+      "batch": "field-loot-v1",
+      "event": "ผูก catalogKey กับภาพและทะเบียนไอเทม ไม่เปลี่ยนอัตราหรือราคาเดิม",
+      "reference": "../Item/field-loot-v1/catalog.json"
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "status": "proposal",
+  "moveId": "warrior.thrust",
+  "version": "V100",
+  "scope": "local Phaser + FakeLink review only",
+  "source": "Original UPCLASS Online animation rig and canvas effects from V99g, V19 motion reference, new procedural Web Audio. Internal project use. No new third-party media.",
+  "format": "live rig",
+  "faces": "right and mirrored left with directed travel",
+  "anchor": "actor feet in world space",
+  "slots": [
+    "top",
+    "pants",
+    "main hand",
+    "off hand"
+  ],
+  "order": [
+    "start",
+    "swing",
+    "first possible contact",
+    "end"
+  ],
+  "timesMs": [
+    0,
+    214,
+    264,
+    794
+  ],
+  "travelMs": [
+    264,
+    454
+  ],
+  "contact": "Once per live target as its center crosses the swept interval. Demo stops at terrain. Mock HP uses first basic hit.",
+  "previewCorridorPx": {
+    "length": 360,
+    "halfWidth": 50
+  },
+  "durationS": 1.004,
+  "contactDurationS": 0.31,
+  "sound": [
+    "charge",
+    "release",
+    "contact",
+    "land"
+  ]
+}

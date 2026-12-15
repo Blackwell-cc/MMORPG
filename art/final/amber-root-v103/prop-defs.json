@@ -1,0 +1,563 @@
+{
+  "root-arch": {
+    "id": "root-arch",
+    "label": "ซุ้มรากอำพัน",
+    "height": 841,
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": -265,
+        "dy": -15,
+        "w": 298,
+        "h": 109
+      },
+      {
+        "shape": "rect",
+        "dx": 246,
+        "dy": -15,
+        "w": 266,
+        "h": 109
+      }
+    ]
+  },
+  "woodcutters": {
+    "id": "woodcutters",
+    "label": "เพิงคนตัดไม้",
+    "height": 456,
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": -61,
+        "w": 455,
+        "h": 173
+      },
+      {
+        "shape": "rect",
+        "dx": 96,
+        "dy": 12,
+        "w": 119,
+        "h": 62
+      }
+    ]
+  },
+  "spring": {
+    "id": "spring",
+    "label": "บ่อน้ำตก",
+    "height": 738,
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": -169,
+        "w": 604,
+        "h": 250
+      },
+      {
+        "shape": "rect",
+        "dx": -10,
+        "dy": 29,
+        "w": 738,
+        "h": 143
+      },
+      {
+        "shape": "rect",
+        "dx": -55,
+        "dy": 151,
+        "w": 484,
+        "h": 107
+      },
+      {
+        "shape": "circle",
+        "dx": -273,
+        "dy": -145,
+        "r": 91
+      },
+      {
+        "shape": "circle",
+        "dx": 277,
+        "dy": -145,
+        "r": 88
+      }
+    ]
+  },
+  "stone-shrine": {
+    "id": "stone-shrine",
+    "label": "ศาลโคมเดี่ยว",
+    "height": 436,
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": -62,
+        "w": 320,
+        "h": 141
+      }
+    ]
+  },
+  "red-maple": {
+    "id": "red-maple",
+    "label": "เมเปิลชาด",
+    "height": 355,
+    "colliders": [
+      {
+        "shape": "circle",
+        "dx": 0,
+        "dy": 0,
+        "r": 39
+      }
+    ]
+  },
+  "silver-birch": {
+    "id": "silver-birch",
+    "label": "เบิร์ชเงิน",
+    "height": 309,
+    "colliders": [
+      {
+        "shape": "circle",
+        "dx": 0,
+        "dy": 0,
+        "r": 28
+      }
+    ]
+  },
+  "gold-maple": {
+    "id": "gold-maple",
+    "label": "เมเปิลทอง",
+    "height": 335,
+    "colliders": [
+      {
+        "shape": "circle",
+        "dx": 0,
+        "dy": 0,
+        "r": 37
+      }
+    ]
+  },
+  "old-oak": {
+    "id": "old-oak",
+    "label": "โอ๊กรากใหญ่",
+    "height": 411,
+    "colliders": [
+      {
+        "shape": "circle",
+        "dx": 0,
+        "dy": 0,
+        "r": 54
+      }
+    ]
+  },
+  "trestle": {
+    "id": "trestle",
+    "label": "สะพานค้ำไม้",
+    "height": 372,
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": -78,
+        "w": 775,
+        "h": 25
+      },
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": 103,
+        "w": 765,
+        "h": 64
+      }
+    ]
+  },
+  "steps": {
+    "id": "steps",
+    "label": "บันไดไม้",
+    "height": 309,
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": -101,
+        "dy": 3,
+        "w": 21,
+        "h": 183
+      },
+      {
+        "shape": "rect",
+        "dx": 101,
+        "dy": 3,
+        "w": 21,
+        "h": 183
+      }
+    ]
+  },
+  "jetty": {
+    "id": "jetty",
+    "label": "ท่าน้ำ",
+    "height": 231,
+    "colliders": [
+      {
+        "shape": "circle",
+        "dx": -119,
+        "dy": 53,
+        "r": 13
+      },
+      {
+        "shape": "circle",
+        "dx": 119,
+        "dy": 53,
+        "r": 13
+      }
+    ]
+  },
+  "ledge": {
+    "id": "ledge",
+    "label": "แนวผาหิน",
+    "height": 159,
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": -23,
+        "w": 440,
+        "h": 80
+      }
+    ]
+  },
+  "lantern": {
+    "id": "lantern",
+    "label": "โคมหิน",
+    "height": 166,
+    "colliders": [
+      {
+        "shape": "circle",
+        "dx": 0,
+        "dy": 0,
+        "r": 34
+      }
+    ]
+  },
+  "fence": {
+    "id": "fence",
+    "label": "รั้วไม้",
+    "height": 122,
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": -6,
+        "w": 263,
+        "h": 34
+      }
+    ]
+  },
+  "logs": {
+    "id": "logs",
+    "label": "กองไม้",
+    "height": 112,
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": -11,
+        "w": 124,
+        "h": 54
+      }
+    ]
+  },
+  "slate": {
+    "id": "slate",
+    "label": "หินมอส",
+    "height": 112,
+    "colliders": [
+      {
+        "shape": "circle",
+        "dx": 0,
+        "dy": 0,
+        "r": 46
+      }
+    ]
+  },
+  "mushroom-stump": {
+    "id": "mushroom-stump",
+    "label": "ตอเห็ด",
+    "height": 80,
+    "colliders": [
+      {
+        "shape": "circle",
+        "dx": 0,
+        "dy": 0,
+        "r": 31
+      }
+    ]
+  },
+  "bracken": {
+    "id": "bracken",
+    "label": "กอเฟิร์นทอง",
+    "height": 82,
+    "colliders": []
+  },
+  "buttercups": {
+    "id": "buttercups",
+    "label": "ดอกเหลือง",
+    "height": 66,
+    "colliders": []
+  },
+  "blossoms": {
+    "id": "blossoms",
+    "label": "ดอกขาว",
+    "height": 56,
+    "colliders": []
+  },
+  "leaves": {
+    "id": "leaves",
+    "label": "ใบไม้ร่วง",
+    "height": 74,
+    "colliders": []
+  },
+  "shelf": {
+    "id": "shelf",
+    "height": 118,
+    "label": "ชั้นหินริมบันได",
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": -14,
+        "w": 322,
+        "h": 63
+      }
+    ]
+  },
+  "spruce": {
+    "id": "spruce",
+    "height": 260,
+    "label": "สน",
+    "colliders": [
+      {
+        "shape": "circle",
+        "dx": 0,
+        "dy": 0,
+        "r": 26
+      }
+    ]
+  },
+  "elm": {
+    "id": "elm",
+    "height": 292,
+    "label": "เอล์ม",
+    "colliders": [
+      {
+        "shape": "circle",
+        "dx": 0,
+        "dy": 0,
+        "r": 29
+      }
+    ]
+  },
+  "fern": {
+    "id": "fern",
+    "height": 78,
+    "label": "เฟิร์น",
+    "colliders": [
+      {
+        "shape": "circle",
+        "dx": 0,
+        "dy": 0,
+        "r": 12
+      }
+    ]
+  },
+  "rock": {
+    "id": "rock",
+    "height": 92,
+    "label": "หินมอส",
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": -7,
+        "w": 88,
+        "h": 36
+      }
+    ]
+  },
+  "bush": {
+    "id": "bush",
+    "height": 91,
+    "label": "พุ่มป่า",
+    "colliders": [
+      {
+        "shape": "circle",
+        "dx": 0,
+        "dy": 0,
+        "r": 17
+      }
+    ]
+  },
+  "edge-north0": {
+    "id": "edge-north0",
+    "height": 112,
+    "label": "แนวพุ่ม",
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": -32,
+        "w": 120,
+        "h": 64
+      }
+    ]
+  },
+  "edge-north1": {
+    "id": "edge-north1",
+    "height": 112,
+    "label": "แนวพุ่ม",
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": -32,
+        "w": 120,
+        "h": 64
+      }
+    ]
+  },
+  "edge-south0": {
+    "id": "edge-south0",
+    "height": 112,
+    "label": "แนวพุ่ม",
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": -32,
+        "w": 120,
+        "h": 64
+      }
+    ]
+  },
+  "edge-south1": {
+    "id": "edge-south1",
+    "height": 112,
+    "label": "แนวพุ่ม",
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": -32,
+        "w": 120,
+        "h": 64
+      }
+    ]
+  },
+  "edge-west0": {
+    "id": "edge-west0",
+    "height": 92,
+    "label": "แนวพุ่ม",
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": -30,
+        "w": 64,
+        "h": 80
+      }
+    ]
+  },
+  "edge-west1": {
+    "id": "edge-west1",
+    "height": 92,
+    "label": "แนวพุ่ม",
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": -30,
+        "w": 64,
+        "h": 80
+      }
+    ]
+  },
+  "edge-east0": {
+    "id": "edge-east0",
+    "height": 92,
+    "label": "แนวพุ่ม",
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": -30,
+        "w": 64,
+        "h": 80
+      }
+    ]
+  },
+  "edge-east1": {
+    "id": "edge-east1",
+    "height": 92,
+    "label": "แนวพุ่ม",
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": -30,
+        "w": 64,
+        "h": 80
+      }
+    ]
+  },
+  "grotto": {
+    "id": "grotto",
+    "height": 477,
+    "label": "ถ้ำผาหมอก",
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": -68,
+        "w": 410,
+        "h": 158
+      }
+    ]
+  },
+  "cliff": {
+    "id": "cliff",
+    "height": 229,
+    "label": "ผาหิน",
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": -27,
+        "w": 171,
+        "h": 80
+      }
+    ]
+  },
+  "log": {
+    "id": "log",
+    "height": 103,
+    "label": "ขอนไม้",
+    "colliders": [
+      {
+        "shape": "rect",
+        "dx": 0,
+        "dy": -8,
+        "w": 105,
+        "h": 31
+      }
+    ]
+  },
+  "daisy": {
+    "id": "daisy",
+    "height": 62,
+    "label": "เดซี่",
+    "colliders": [
+      {
+        "shape": "circle",
+        "dx": 0,
+        "dy": 0,
+        "r": 9
+      }
+    ]
+  }
+}

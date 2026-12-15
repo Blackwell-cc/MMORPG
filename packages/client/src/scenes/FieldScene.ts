@@ -40,6 +40,7 @@ import { ActionGate, type ActionPlan } from "../logic/action-gate.ts";
 import { CLICK_STOP, ClickMover, type ClickMoveTarget } from "../logic/click-move.ts";
 import { WalkMarkers } from "../logic/walk-marker.ts";
 import { gearOfEquipped, gearOfRemote } from "../logic/warrior-look.ts";
+import { KeyTaps } from "../logic/key-taps.ts";
 import type { CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { DashControl, dashDirection, type DashBlock } from "../logic/dash.ts";
 import { DashTrails, RoomBufferClock } from "../logic/dash-trail.ts";
@@ -111,6 +112,10 @@ const HOTBAR_KEY_NAMES: ReadonlyArray<[HotbarKeyName, string]> = [
 ];
 /** Q = ใช้สกิลในช่อง 1 (หัวหน้าตกลงเฟส 2 · ค่าเริ่มต้นช่อง 1 = ดาบกวาด ผู้เล่นเห็นเหมือนเดิม) */
 const Q_SLOT_KEY = "1";
+/** (แชมป์ 1.2.8) ปุ่มที่ทำงานครั้งต่อการกด (ไม่ใช่กดค้าง) · นับจากเหตุการณ์กดลงทั้งหมด ไม่ใช้ JustDown (logic/key-taps.ts) */
+const ONE_SHOT_KEYS = ["Q", "ESC", "F", "E", "M", "SHIFT", "F8", "F9"] as const satisfies readonly KeyName[];
+/** การกดของแถบลัด: เลขช่อง "1"–"8" และ "Q" */
+const HOTBAR_TAPS: ReadonlySet<string> = new Set([...HOTBAR_KEY_NAMES.map(([, key]) => key), "Q"]);
 
 interface Remote<S> {
   sprite: S;
@@ -346,10 +351,11 @@ export class FieldScene extends Phaser.Scene {
   /** (ลูกทีม ง เฟส 2) ระดับสกิลจาก S2C.growth ล่าสุด · ยังไม่ได้ = ไม่ตัดสิน */
   private knownSkillRanks: Record<string, number> | undefined;
   /**
-   * (ลูกทีม ง เฟส 2) ปุ่มแถบลัด (1–8 และ Q) ที่กดตั้งแต่เฟรมก่อน · จำจากเหตุการณ์กดลง ไม่ใช้ JustDown
+   * (แชมป์ 1.2.8) การกดปุ่มทุกปุ่มที่ทำงานครั้งต่อการกด (แถบลัด 1–8 Q Esc F E M Shift F8 F9) · จำจากเหตุการณ์กดลง ไม่ใช้ JustDown
    * เพราะ Phaser ล้างค่า "เพิ่งกด" ตอนปล่อยปุ่ม: แตะเร็ว ๆ ที่กดและปล่อยในเฟรมเดียวกัน (เฟรมสะดุดนานกว่าการแตะ) จะหายไป
+   * ชื่อการกด = เลขช่อง "1"–"8" หรือชื่อปุ่มใน ONE_SHOT_KEYS
    */
-  private hotbarTaps: string[] = [];
+  private readonly keyTaps = new KeyTaps<string>();
   private mpBlocked = 0;
   private lastPerfAt = 0;
   private wasDisconnected = false;
@@ -472,10 +478,10 @@ export class FieldScene extends Phaser.Scene {
     cam.startFollow(this.followProxy, false, 0.25, 0.25);
 
     this.keys = this.input.keyboard!.addKeys("W,A,S,D,Q,F,E,M,ESC,F8,F9,SHIFT,ONE,TWO,THREE,FOUR,FIVE,SIX,SEVEN,EIGHT") as Record<KeyName, Phaser.Input.Keyboard.Key>;
-    // (ลูกทีม ง เฟส 2) จำการกดเลข 1–8 และ Q จากเหตุการณ์ (ปุ่มค้างไม่นับซ้ำ) · ปุ่มถูกทำลายพร้อมฉาก ตัวฟังหายไปด้วย
-    this.hotbarTaps = [];
-    for (const [name, key] of HOTBAR_KEY_NAMES) this.keys[name].on(Phaser.Input.Keyboard.Events.DOWN, () => this.hotbarTaps.push(key));
-    this.keys.Q.on(Phaser.Input.Keyboard.Events.DOWN, () => this.hotbarTaps.push("Q"));
+    // (แชมป์ 1.2.8) จำการกดจากเหตุการณ์กดลง (ปุ่มค้างไม่นับซ้ำ) · ปุ่มถูกทำลายพร้อมฉาก ตัวฟังหายไปด้วย · WASD ยังอ่านแบบกดค้าง (isDown)
+    this.keyTaps.clear();
+    for (const [name, key] of HOTBAR_KEY_NAMES) this.keyTaps.watch(key, this.keys[name], Phaser.Input.Keyboard.Events.DOWN);
+    for (const name of ONE_SHOT_KEYS) this.keyTaps.watch(name, this.keys[name], Phaser.Input.Keyboard.Events.DOWN);
     this.input.mouse?.disableContextMenu();
     // จำการคลิกไว้จากเหตุการณ์ ไม่ใช่แค่ดูปุ่มตอนวาดเฟรม: คลิกเร็ว ๆ ที่กดและปล่อยระหว่างสองเฟรมจะได้ไม่หาย
     this.input.on(Phaser.Input.Events.POINTER_DOWN, (p: Phaser.Input.Pointer) => {
@@ -550,6 +556,8 @@ export class FieldScene extends Phaser.Scene {
     this.frameGapMs = this.gapFrameAt === undefined ? 0 : now - this.gapFrameAt;
     this.gapFrameAt = now;
     this.measureFrame(now);
+    // (แชมป์ 1.2.8) การกดตั้งแต่เฟรมก่อนเป็นของเฟรมนี้ · ต้องมาก่อนทุกที่ที่อ่านปุ่ม (syncPlayers อ่าน Shift)
+    this.keyTaps.beginFrame();
     // Colyseus สร้างวัตถุสถานะก่อนได้ข้อมูลชุดแรก (รายการผู้เล่น/มอน/ของยังไม่มี) รอจนครบก่อนใช้
     const raw = this.link.state;
     const state = raw && raw.players && raw.monsters && raw.drops ? raw : undefined;
@@ -569,8 +577,8 @@ export class FieldScene extends Phaser.Scene {
     }
     this.playQueuedSwing(now);
     this.updateTelegraphs(serverNow, now);
-    // Esc อ่านครั้งเดียวต่อเฟรม (JustDown คืน true ให้ผู้อ่านคนแรกเท่านั้น) แล้วแจกให้ทุกแผงที่ปิดด้วย Esc
-    const esc = Phaser.Input.Keyboard.JustDown(this.keys.ESC);
+    // Esc อ่านครั้งเดียวต่อเฟรม (หยิบได้ครั้งเดียวต่อการกด) แล้วแจกให้ทุกแผงที่ปิดด้วย Esc
+    const esc = this.keyTaps.take("ESC");
     // (ลูกทีม ง เฟส 2) เลข 1–8 ใช้ของในช่องนั้น: ยา = ทางเดิมของร้านยา · สกิล = ทางเดียวกับ Q · Q = สกิลช่อง 1
     const skillPressed = this.readHotbarKeys();
     if (this.town) this.handleTownInput(now, connected, esc);
@@ -588,9 +596,9 @@ export class FieldScene extends Phaser.Scene {
     this.hud.update(now, this.scale.width, this.scale.height);
     this.updateWorldMap(now, state, esc);
 
-    if (import.meta.env.DEV && Phaser.Input.Keyboard.JustDown(this.keys.F9)) this.link.debugDrop();
+    if (import.meta.env.DEV && this.keyTaps.take("F9")) this.link.debugDrop();
     // โหมดจำลองเท่านั้น: ให้ตัวเราและเพื่อนจำลองล้มทันที ไว้ดูท่าล้ม-ลุก
-    if (import.meta.env.DEV && Phaser.Input.Keyboard.JustDown(this.keys.F8)) this.link.debugKnockDown?.();
+    if (import.meta.env.DEV && this.keyTaps.take("F8")) this.link.debugKnockDown?.();
   }
 
   /** ไม่รับล้อซูม/ปุ่ม 0 ตอนมีหน้าต่างเปิด (บทสนทนา กระดาน แผนที่ใหญ่) หรือกำลังย้ายแมพ · ลูกทีม ก รอบ 9 */
@@ -863,9 +871,7 @@ export class FieldScene extends Phaser.Scene {
       if (e?.kind === "item") this.potions.useSlot(key);
       else if (e?.kind === "skill" && !this.town) skill ??= this.hotbar.usableSkillAt(key);
     };
-    const taps = this.hotbarTaps;
-    this.hotbarTaps = [];
-    for (const tap of taps) {
+    for (const tap of this.keyTaps.takeAll(HOTBAR_TAPS)) {
       if (tap !== "Q") press(tap);
       // ผู้เล่นย้ายสกิลออกจากช่อง 1 แล้ว: Q ไม่ทำอะไร บอกสั้น ๆ ว่าทำไม (ในเมือง Q เงียบเหมือนเดิม)
       else if (!this.town && this.hotbar.skillAt(Q_SLOT_KEY) === undefined) this.hud.notice(TH.hotbar.qEmpty, "info");
@@ -888,7 +894,7 @@ export class FieldScene extends Phaser.Scene {
     // ตีปกติล็อกตัวที่ใกล้เมาส์ · สกิล (Q) ล็อกตัวที่ใกล้ตัวละครที่สุดในระยะสกิล (เจ้าของสั่ง 14 ธ.ค.)
     const target = me ? pickNearestTarget(this.targetCandidates(), mouse, me, TUNING.targetSearchRange) : undefined;
 
-    if (Phaser.Input.Keyboard.JustDown(this.keys.F)) this.tryPickup(now, connected);
+    if (this.keyTaps.take("F")) this.tryPickup(now, connected);
     const clickQueued = now - this.basicQueuedAt <= CLICK_BUFFER_MS;
     // สกิลจากแถบลัด (เลข 1–8 หรือ Q = ช่อง 1) · วันนี้ส่งได้แค่ดาบกวาด (สกิลอื่นยังไม่มีในเกม จึงวางบนแถบไม่ได้)
     if (skillPressed === GAME_RULES.skillMoveId) {
@@ -948,7 +954,7 @@ export class FieldScene extends Phaser.Scene {
       this.board?.close();
       this.closeShop();
     }
-    if (Phaser.Input.Keyboard.JustDown(this.keys.E)) {
+    if (this.keyTaps.take("E")) {
       if (this.talk?.isOpen) this.talk.next();
       else if (near) this.requestInteract(near.id, now, connected);
       else this.hud.notice(TH.town.nothingNear, "info");
@@ -1484,7 +1490,7 @@ export class FieldScene extends Phaser.Scene {
   private updateWorldMap(now: number, state: FieldStateLike | undefined, esc: boolean): void {
     const map = this.worldMap;
     if (!map) return;
-    if (Phaser.Input.Keyboard.JustDown(this.keys.M)) {
+    if (this.keyTaps.take("M")) {
       map.toggle(this.worldMapView());
       this.lastWorldMapAt = 0;
     }
@@ -1606,7 +1612,7 @@ export class FieldScene extends Phaser.Scene {
       if (target.kind === "ground") this.noteWalkMarker(ok, now);
     }
     const route = me ? this.clickMove.steer(me, now, { x: confirmed.x, y: confirmed.y }) : { x: 0, y: 0 };
-    if (Phaser.Input.Keyboard.JustDown(this.keys.SHIFT)) this.tryDash(pressed ? keys : route, now, pose);
+    if (this.keyTaps.take("SHIFT")) this.tryDash(pressed ? keys : route, now, pose);
     if (pressed) return keys;
     return this.clickMove.active ? route : { x: 0, y: 0 };
   }

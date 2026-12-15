@@ -16,6 +16,7 @@ import {
   type AttackMessage,
   type HitEvent,
   type EquipResult,
+  type EquippedItem,
   type InventorySnapshot,
   type PickupResult,
   type PlayerProgress,
@@ -67,6 +68,7 @@ import { currentFieldRoomConfig, type FieldRoomConfig } from "./config.ts";
 import { DashMotor } from "./dash.ts";
 import { MonsterBrain, layoutSpawns, moveBodyNoSink, type MonsterHost, type PendingAttack } from "./monsters.ts";
 import { DropState, FieldState, PlayerState } from "./state.ts";
+import { copyGear, GearReads, loadEquipped, syncGear } from "./gear.ts";
 import { checkJoinOptions, dashSeqOf, parseAttack, parseDash, parseInput, parsePickup, RequestMemory } from "./validate.ts";
 
 /** ลบของหมดเวลาและซิงก์ของบนพื้นทุกเท่านี้ · ทดลอง */
@@ -79,7 +81,8 @@ const USE_MEMORY = 64;
 type UseDecision = Omit<UseItemResult, "inventory">;
 
 /** client.auth ของห้องนี้: ตัวละครที่โหลดแล้ว + ตั๋วย้ายแมพจากตัวเลือกตอนเข้า (ยังไม่ตรวจ) */
-type FieldAuth = PlayerProgress & { transferTicket: string | null; growth: GrowthLoad };
+/** (G7.16) equipped = ของที่สวมที่บันทึกไว้ ใช้ตั้ง PlayerState.gear ก่อนผู้เล่นอื่นเห็นตัวละคร */
+type FieldAuth = PlayerProgress & { transferTicket: string | null; growth: GrowthLoad; equipped: EquippedItem[] };
 
 /** ข้อมูลของผู้เล่น 1 คนที่อยู่ฝั่งเซิร์ฟเวอร์เท่านั้น */
 interface PlayerRuntime {
@@ -109,6 +112,8 @@ interface PlayerRuntime {
   itemUses: Map<string, Promise<UseDecision>>;
   /** (อุปกรณ์ขั้น B) งานสวม/ถอดต่อ requestId (equip และ unequip ใช้ชุดเดียว ไม่เกิน USE_MEMORY) */
   equips: Map<string, Promise<EquipDecision>>;
+  /** (G7.16) อ่านกระเป๋าแล้วตั้ง state.gear ตามลำดับ ดู ./gear.ts · รับช่วงตัวละครแล้วใช้ตัวเดิมต่อ */
+  gearReads: GearReads;
   /** (ลูกทีม ข 14 ธ.ค.) มานา Job EXP สเตตัส แต้มสกิล (ส่งให้เจ้าของคนเดียว) · ทีม ก แก้ค่าแล้วเรียก markDirty() */
   growth: GrowthSeat;
   /** (ลูกทีม ก 14 ธ.ค.) มานาที่ฟื้นไม่ถึง 1 ยกไปรอบหน้า */
@@ -213,7 +218,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const released = await admitToMap({ playerId: progress.playerId, mapId: FIRST_MAP.id, roomId: this.roomId, ticketId: transferTicket, now: this.readClock() });
     // ห้องเก่าเพิ่งปล่อยตัวละคร (บันทึกที่ค้างเสร็จแล้ว): อ่านค่าล่าสุดอีกครั้ง
     if (released) progress = await getServices().save.loadOrCreatePlayer(playerKey, name);
-    return { ...progress, transferTicket, growth: await loadGrowthFor(progress.playerId) };
+    return { ...progress, transferTicket, growth: await loadGrowthFor(progress.playerId), equipped: await loadEquipped(getServices(), progress.playerId) };
   }
 
   override async onJoin(client: Client) {
@@ -335,6 +340,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   private createRuntime(sessionId: string, progress: FieldAuth): PlayerRuntime {
     const st = new PlayerState();
     st.jobLevel = progress.growth.jobLevel;
+    syncGear(st.gear, progress.equipped);
     st.id = progress.playerId;
     st.name = progress.name;
     st.level = progress.level;
@@ -365,6 +371,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       itemReadyAt: new Map(),
       itemUses: new Map(),
       equips: new Map(),
+      gearReads: new GearReads(),
       growth: new GrowthSeat(progress.growth, progress.level),
       mpCarry: 0,
     };
@@ -390,6 +397,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     st.dashUntil = o.dashUntil;
     st.dashReadyAt = o.dashReadyAt;
     st.jobLevel = o.jobLevel;
+    copyGear(o, st);
     this.keepOutOfObstacles(st);
     const pending = old.reconnection;
     this.removeRuntime(old);
@@ -410,9 +418,19 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     return undefined;
   }
 
+  /**
+   * (G7.16) กระเป๋าที่จะส่งให้เจ้าของ + ตั้ง PlayerState.gear ให้ทุกคนเห็นตาม equipped ล่าสุด
+   * ตัวละครออกจากห้องแล้ว = อ่านอย่างเดียว
+   */
+  private inventoryOf(playerId: string): Promise<InventorySnapshot> {
+    const rt = this.runtimeByPlayerId(playerId);
+    if (!rt) return inventorySnapshot(getServices(), playerId);
+    return rt.gearReads.snapshot(getServices(), playerId, () => this.runtimeByPlayerId(playerId)?.state);
+  }
+
   private async sendInventory(client: Client, playerId: string) {
     try {
-      client.send(S2C.inventory, await inventorySnapshot(getServices(), playerId));
+      client.send(S2C.inventory, await this.inventoryOf(playerId));
     } catch (err) {
       console.error("[FieldRoom] อ่านกระเป๋าไม่สำเร็จ", err);
     }
@@ -546,7 +564,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     }
     try {
       const decision = await job;
-      const inventory = await inventorySnapshot(getServices(), rt.playerId);
+      const inventory = await this.inventoryOf(rt.playerId);
       client.send(S2C.useItemResult, { ...decision, inventory } satisfies UseItemResult);
       if (decision.ok) client.send(S2C.inventory, inventory);
     } catch (err) {
@@ -584,7 +602,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     }
     try {
       const decision = await job;
-      const inventory = await inventorySnapshot(getServices(), rt.playerId);
+      const inventory = await this.inventoryOf(rt.playerId);
       client.send(S2C.equipResult, { ...decision, inventory } satisfies EquipResult);
       if (decision.ok) client.send(S2C.inventory, inventory);
     } catch (err) {

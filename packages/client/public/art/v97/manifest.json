@@ -1,0 +1,922 @@
+{
+  "id": "bag-shop-v97",
+  "status": "proposal",
+  "date": "2026-12-14",
+  "base": "6d30b6a",
+  "rights": "Original UPCLASS Online / Blackwell-cc/MMORPG project art. Project V34 HUD atlas, approved V91/V93 icon art, V69 village sprites and new V97 procedural drawing. No external image assets.",
+  "scale": 2,
+  "units": "cell, anchor, tip and footAnchor in PNG pixels. screenSize, panelPosition, stretchCenter and heroRect in 1440 x 810 layout units. World zoom does not apply.",
+  "usage": "Only empty-* includes a slot border. No character, item data, price or text baked into the glade, wallet or auto-panel. Add real content separately.",
+  "assets": {
+    "bag-all": {
+      "label": "ทั้งหมด",
+      "file": "bag-all.png",
+      "cell": [
+        60,
+        60
+      ],
+      "screenSize": [
+        30,
+        30
+      ],
+      "frames": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG V34 and V93 project art",
+      "rights": "Project UI. See pack rights.",
+      "sha256": "0a3f4e1400b57e312fa609071368be72955c3eee47440fcc6c84fb9baea9973e",
+      "category": "all"
+    },
+    "bag-weapon": {
+      "label": "อาวุธ",
+      "file": "bag-weapon.png",
+      "cell": [
+        60,
+        60
+      ],
+      "screenSize": [
+        30,
+        30
+      ],
+      "frames": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG V34 and V93 project art",
+      "rights": "Project UI. See pack rights.",
+      "sha256": "67e89c0f159588fcc08b7b6c9029bbff61ffb43ace2dbc8570b303bc14c9d31f",
+      "category": "weapon"
+    },
+    "bag-gear": {
+      "label": "อุปกรณ์",
+      "file": "bag-gear.png",
+      "cell": [
+        60,
+        60
+      ],
+      "screenSize": [
+        30,
+        30
+      ],
+      "frames": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG V34 and V93 project art",
+      "rights": "Project UI. See pack rights.",
+      "sha256": "a69d25e7e85953663ed279462800c5b5cf39c97f7201b223d89cdc0830cb56c8",
+      "category": "gear"
+    },
+    "bag-use": {
+      "label": "ยา/ของใช้",
+      "file": "bag-use.png",
+      "cell": [
+        60,
+        60
+      ],
+      "screenSize": [
+        30,
+        30
+      ],
+      "frames": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG V34 and V93 project art",
+      "rights": "Project UI. See pack rights.",
+      "sha256": "fe39a4aca8ec7276a2344666da17317d7835744985bca5c41ffc14977068427f",
+      "category": "use"
+    },
+    "bag-refine": {
+      "label": "วัสดุตีบวก",
+      "file": "bag-refine.png",
+      "cell": [
+        60,
+        60
+      ],
+      "screenSize": [
+        30,
+        30
+      ],
+      "frames": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "proposal",
+      "source": "V97 original procedural UI for UPCLASS Online",
+      "rights": "Project UI. See pack rights.",
+      "sha256": "634a6da1a041ceb2131794ef8924773fd268e5d5cb1da393984dea91b51bb80d",
+      "category": "refine"
+    },
+    "bag-drop": {
+      "label": "ของดรอป",
+      "file": "bag-drop.png",
+      "cell": [
+        60,
+        60
+      ],
+      "screenSize": [
+        30,
+        30
+      ],
+      "frames": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG V34 and V93 project art",
+      "rights": "Project UI. See pack rights.",
+      "sha256": "3d31a483fe0bafdfcc41904a9e7023d638abf28f90033fa0492f172bf806ac5c",
+      "category": "drop"
+    },
+    "bag-quest": {
+      "label": "ของเควส",
+      "file": "bag-quest.png",
+      "cell": [
+        60,
+        60
+      ],
+      "screenSize": [
+        30,
+        30
+      ],
+      "frames": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG V34 and V93 project art",
+      "rights": "Project UI. See pack rights.",
+      "sha256": "148c6ff44422b6055507cc4649f54340838afd00e749901bb195926ddab1af0a",
+      "category": "quest"
+    },
+    "shop-all": {
+      "label": "ทั้งหมด",
+      "file": "shop-all.png",
+      "cell": [
+        44,
+        44
+      ],
+      "screenSize": [
+        22,
+        22
+      ],
+      "frames": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "proposal",
+      "source": "V97 original procedural UI for UPCLASS Online",
+      "rights": "Project UI. See pack rights.",
+      "sha256": "10ff2cff9bbd4b525081b871484bd2cca6f07f7afa8cb2b1b1b2f7e97fa34829",
+      "category": "all"
+    },
+    "shop-use": {
+      "label": "ของใช้",
+      "file": "shop-use.png",
+      "cell": [
+        44,
+        44
+      ],
+      "screenSize": [
+        22,
+        22
+      ],
+      "frames": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG V34 and V93 project art",
+      "rights": "Project UI. See pack rights.",
+      "sha256": "0f4b34a862a6def3d0e0e946a75e8676b40202ec8b3d444617f43ac25f7a8983",
+      "category": "use"
+    },
+    "shop-weapon": {
+      "label": "อาวุธ",
+      "file": "shop-weapon.png",
+      "cell": [
+        44,
+        44
+      ],
+      "screenSize": [
+        22,
+        22
+      ],
+      "frames": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG V34 and V93 project art",
+      "rights": "Project UI. See pack rights.",
+      "sha256": "48ef6882f764eefe4f0daf42dde7fe655b902606995daa124e21e2fa28172437",
+      "category": "weapon"
+    },
+    "shop-gear": {
+      "label": "อุปกรณ์",
+      "file": "shop-gear.png",
+      "cell": [
+        44,
+        44
+      ],
+      "screenSize": [
+        22,
+        22
+      ],
+      "frames": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "proposal",
+      "source": "Blackwell-cc/MMORPG V34 and V93 project art",
+      "rights": "Project UI. See pack rights.",
+      "sha256": "12884805caa15b41af672b78d581342c4509c32ed6b988b4f8ece768c8fadd7d",
+      "category": "gear"
+    },
+    "shop-material": {
+      "label": "วัตถุดิบ",
+      "file": "shop-material.png",
+      "cell": [
+        44,
+        44
+      ],
+      "screenSize": [
+        22,
+        22
+      ],
+      "frames": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "proposal",
+      "source": "V97 original procedural UI for UPCLASS Online",
+      "rights": "Project UI. See pack rights.",
+      "sha256": "5266978a6ce413dcb8b3ac5f23a72e6e284c62a0f8ab9e3b1485963c38583805",
+      "category": "material"
+    },
+    "empty-head": {
+      "label": "หมวก",
+      "file": "empty-head.png",
+      "cell": [
+        116,
+        116
+      ],
+      "screenSize": [
+        58,
+        58
+      ],
+      "frames": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "proposal",
+      "source": "V97 frame + V93 cap silhouette",
+      "rights": "Project UI. See pack rights.",
+      "sha256": "43162c950ce1b2ce74115fb65f9b52d210c0d843028e2a20f2b7ae2c22b9f8e7",
+      "slot": "head",
+      "panelPosition": [
+        16,
+        16
+      ]
+    },
+    "empty-right-hand": {
+      "label": "มือขวา",
+      "file": "empty-right-hand.png",
+      "cell": [
+        116,
+        116
+      ],
+      "screenSize": [
+        58,
+        58
+      ],
+      "frames": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "proposal",
+      "source": "V97 frame + V93 traveler-sword silhouette",
+      "rights": "Project UI. See pack rights.",
+      "sha256": "352e12c9d11c5893d295f64516a9f1c2f4b17e2d044d82a7ecde6f7c91048bfc",
+      "slot": "right-hand",
+      "panelPosition": [
+        16,
+        108
+      ]
+    },
+    "empty-left-hand": {
+      "label": "มือซ้าย",
+      "file": "empty-left-hand.png",
+      "cell": [
+        116,
+        116
+      ],
+      "screenSize": [
+        58,
+        58
+      ],
+      "frames": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "proposal",
+      "source": "V97 frame + V93 tracker-shield silhouette",
+      "rights": "Project UI. See pack rights.",
+      "sha256": "5b5a10392f5e0eb1007e992381562ce814d18d3b9fd56deba7d7a904e658dc04",
+      "slot": "left-hand",
+      "panelPosition": [
+        16,
+        200
+      ]
+    },
+    "empty-accessory-1": {
+      "label": "ประดับ 1",
+      "file": "empty-accessory-1.png",
+      "cell": [
+        116,
+        116
+      ],
+      "screenSize": [
+        58,
+        58
+      ],
+      "frames": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "proposal",
+      "source": "V97 frame + V93 amber silhouette",
+      "rights": "Project UI. See pack rights.",
+      "sha256": "8ba52ce670beaa08ec9f3d6d347d15038f6671e1287804dd9be96aaffaed8f6e",
+      "slot": "accessory-1",
+      "panelPosition": [
+        16,
+        292
+      ]
+    },
+    "empty-body": {
+      "label": "เสื้อ",
+      "file": "empty-body.png",
+      "cell": [
+        116,
+        116
+      ],
+      "screenSize": [
+        58,
+        58
+      ],
+      "frames": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "proposal",
+      "source": "V97 frame + V93 tracker-outfit silhouette",
+      "rights": "Project UI. See pack rights.",
+      "sha256": "0de652d5d359112311b5dbff04940ec3083c03f69334f39aae2eb45a85205752",
+      "slot": "body",
+      "panelPosition": [
+        296,
+        16
+      ]
+    },
+    "empty-legs": {
+      "label": "กางเกง",
+      "file": "empty-legs.png",
+      "cell": [
+        116,
+        116
+      ],
+      "screenSize": [
+        58,
+        58
+      ],
+      "frames": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "proposal",
+      "source": "V97 frame + V93 traveler-pants silhouette",
+      "rights": "Project UI. See pack rights.",
+      "sha256": "c6dc951621ec3b72854991e3d327d790fc8f081f85547b748978fa0514bdea60",
+      "slot": "legs",
+      "panelPosition": [
+        296,
+        108
+      ]
+    },
+    "empty-accessory-2": {
+      "label": "ประดับ 2",
+      "file": "empty-accessory-2.png",
+      "cell": [
+        116,
+        116
+      ],
+      "screenSize": [
+        58,
+        58
+      ],
+      "frames": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "proposal",
+      "source": "V97 frame + V93 amber silhouette",
+      "rights": "Project UI. See pack rights.",
+      "sha256": "67470a7c7c70ffd21a099a11fef558bca14dbab7948016f5dd8c0220c0116fdf",
+      "slot": "accessory-2",
+      "panelPosition": [
+        296,
+        292
+      ]
+    },
+    "unknown-48": {
+      "label": "ยังไม่มีภาพไอเทม",
+      "file": "unknown-48.png",
+      "cell": [
+        96,
+        96
+      ],
+      "screenSize": [
+        48,
+        48
+      ],
+      "frames": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "proposal",
+      "source": "V97 original procedural UI for UPCLASS Online",
+      "rights": "Project UI. See pack rights.",
+      "sha256": "3ebf597169b1a1ba8a4d82a220fa3d5418c81456482e60ec3dc59dde11415a96"
+    },
+    "unknown-64": {
+      "label": "ยังไม่มีภาพไอเทม",
+      "file": "unknown-64.png",
+      "cell": [
+        128,
+        128
+      ],
+      "screenSize": [
+        64,
+        64
+      ],
+      "frames": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "proposal",
+      "source": "V97 original procedural UI for UPCLASS Online",
+      "rights": "Project UI. See pack rights.",
+      "sha256": "2dfbdbed1fe1cd07eb3fe8f28f415cec733d0529c8be99559252486b85bec80b"
+    },
+    "pointer-up": {
+      "label": "ชี้ขึ้น",
+      "file": "pointer-up.png",
+      "cell": [
+        48,
+        24
+      ],
+      "screenSize": [
+        24,
+        12
+      ],
+      "frames": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "proposal",
+      "source": "V97 original procedural UI for UPCLASS Online",
+      "rights": "Project UI. See pack rights.",
+      "sha256": "ba6319887adc45dac11b45f7ae187deea919232d52f362ce23b279d8ec4f06f8",
+      "tip": [
+        24,
+        0
+      ]
+    },
+    "pointer-down": {
+      "label": "ชี้ลง",
+      "file": "pointer-down.png",
+      "cell": [
+        48,
+        24
+      ],
+      "screenSize": [
+        24,
+        12
+      ],
+      "frames": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "proposal",
+      "source": "V97 original procedural UI for UPCLASS Online",
+      "rights": "Project UI. See pack rights.",
+      "sha256": "caf6c5f402c86c1ad75a5af6f67ce2a81b93f7b455176101ed142a9957002888",
+      "tip": [
+        24,
+        24
+      ]
+    },
+    "minus": {
+      "label": "ลดจำนวน",
+      "file": "minus.png",
+      "cell": [
+        28,
+        28
+      ],
+      "screenSize": [
+        14,
+        14
+      ],
+      "frames": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "proposal",
+      "source": "V97 original procedural UI for UPCLASS Online",
+      "rights": "Project UI. See pack rights.",
+      "sha256": "9c3db4eec10fb6208e03dfbe7e224153bba2150ed2862cffd49c9c6ad0fbb5b4"
+    },
+    "plus": {
+      "label": "เพิ่มจำนวน",
+      "file": "plus.png",
+      "cell": [
+        28,
+        28
+      ],
+      "screenSize": [
+        14,
+        14
+      ],
+      "frames": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "proposal",
+      "source": "V97 original procedural UI for UPCLASS Online",
+      "rights": "Project UI. See pack rights.",
+      "sha256": "86c48827603c16b89507883575714ebe926154cd59d490b40867a36788b42097"
+    },
+    "wallet-shop": {
+      "label": "พื้นช่องเหรียญ",
+      "file": "wallet-shop.png",
+      "cell": [
+        194,
+        80
+      ],
+      "screenSize": [
+        97,
+        40
+      ],
+      "frames": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "proposal",
+      "source": "V97 original procedural UI for UPCLASS Online",
+      "rights": "Project UI. See pack rights.",
+      "sha256": "6890b2fe7e6206822593c39c2e4690e287fa02ba9386c4380accd20c62233ec3",
+      "stretchCenter": [
+        40,
+        57
+      ]
+    },
+    "wallet-bag": {
+      "label": "พื้นช่องเหรียญ",
+      "file": "wallet-bag.png",
+      "cell": [
+        252,
+        80
+      ],
+      "screenSize": [
+        126,
+        40
+      ],
+      "frames": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "proposal",
+      "source": "V97 original procedural UI for UPCLASS Online",
+      "rights": "Project UI. See pack rights.",
+      "sha256": "cf40dfbb9808c6a89f0f7fc58b47fdf5fed4433557418bf1f0358750b26a9b7a",
+      "stretchCenter": [
+        40,
+        86
+      ]
+    },
+    "glade": {
+      "label": "ฉากหลังและแท่นยืน แยกตัวละคร",
+      "file": "glade.png",
+      "cell": [
+        740,
+        784
+      ],
+      "screenSize": [
+        370,
+        392
+      ],
+      "frames": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "proposal",
+      "source": "V69 village foliage + V97 original painted podium and glade",
+      "rights": "Project UI. See pack rights.",
+      "sha256": "51fa8db72c745211c1550a82a6829a0db0686fe1450c3321539893915e11774d",
+      "footAnchor": [
+        370,
+        606
+      ],
+      "heroRect": [
+        106,
+        96,
+        158,
+        230
+      ]
+    },
+    "check-on": {
+      "label": "เลือก",
+      "file": "check-on.png",
+      "cell": [
+        40,
+        40
+      ],
+      "screenSize": [
+        20,
+        20
+      ],
+      "frames": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "proposal",
+      "source": "V97 original procedural UI for UPCLASS Online",
+      "rights": "Project UI. See pack rights.",
+      "sha256": "1648a4cf96275be62a20c69ec39091a74c11513a06ef32e485bdb6ab580750db"
+    },
+    "check-off": {
+      "label": "ไม่เลือก",
+      "file": "check-off.png",
+      "cell": [
+        40,
+        40
+      ],
+      "screenSize": [
+        20,
+        20
+      ],
+      "frames": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "proposal",
+      "source": "V97 original procedural UI for UPCLASS Online",
+      "rights": "Project UI. See pack rights.",
+      "sha256": "3930a9fa712adbffc83ff21d2227b8d9c221867fad9d8fef3a129bb586d0d888"
+    },
+    "auto-panel": {
+      "label": "กรอบเงื่อนไขเลือกขาย",
+      "file": "auto-panel.png",
+      "cell": [
+        518,
+        392
+      ],
+      "screenSize": [
+        259,
+        196
+      ],
+      "frames": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": {},
+      "status": "proposal",
+      "source": "V97 original procedural UI for UPCLASS Online",
+      "rights": "Project UI. See pack rights.",
+      "sha256": "53bea1c5fd004c3aa1bb5b4e15e4f75728d5c57056c85711af5e45f30b6b1cc8"
+    }
+  }
+}

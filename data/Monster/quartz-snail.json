@@ -1,0 +1,230 @@
+{
+  "schemaVersion": 2,
+  "key": "quartz-snail",
+  "name": "หอยทากเกลียวแก้ว",
+  "english": "Quartz Snail",
+  "asOf": "2026-12-15",
+  "concept": {
+    "file": "mistcliff-v1.png",
+    "row": 2,
+    "column": 1,
+    "version": 1
+  },
+  "approval": {
+    "design": "proposed",
+    "balance": "proposed",
+    "drops": "proposed",
+    "lore": "proposed",
+    "concept": "pending-review",
+    "scale": "proposed",
+    "breakMechanic": "confirmed",
+    "breakTuning": "trial",
+    "stunArt": "description-only",
+    "affinity": "proposed",
+    "playerLevels": "proposed",
+    "moveIcons": "pending-review"
+  },
+  "runtimeSnapshot": null,
+  "design": {
+    "mapId": "mistcliff-02",
+    "landmarkIds": [],
+    "proposedZone": "ตลิ่งหินงอก",
+    "level": 8,
+    "element": "ดิน",
+    "type": "เกราะหนา",
+    "role": "อ่านการกลิ้งแล้วเร่งทำลายโล่",
+    "lore": "หอยทากเล็มตะไคร่ที่เคลือบเศษผลึก แร่จึงค่อย ๆ เกาะเป็นวงตามอายุ ลายเกลียวที่ขาดตอนบอกตำแหน่งที่มันเคยชนหินจนเปลือกแตก",
+    "visual": {
+      "identity": "ตัวสีทอง เปลือกหินเกลียวฟ้า ปลายยอดผลึก",
+      "heightVsWarrior": 0.62,
+      "excludeEars": false,
+      "scaleVersion": 1
+    },
+    "combat": {
+      "maxHp": 252,
+      "exp": 35,
+      "basicDamage": 13,
+      "aggroRadius": 0,
+      "speed": "ช้า",
+      "respawnMs": 10000,
+      "action": "กลิ้งเกลียวแก้ว",
+      "avoid": "ออกข้างแนวกลิ้ง รอตอนเปลือกโยก",
+      "stats": {
+        "str": 19,
+        "agi": 7,
+        "vit": 26,
+        "int": 5,
+        "dex": 12,
+        "luk": 5
+      },
+      "chaseSpeed": 68,
+      "windupMs": 760,
+      "attackPeriodMs": 1950,
+      "shield": {
+        "max": 140,
+        "stunMs": 1350,
+        "bonusPct": 45
+      }
+    },
+    "animations": {
+      "idle": "ยืดหนวดสลับข้าง",
+      "move": "ไถลช้า",
+      "windup": "หดหนวด เปลือกหมุนอยู่กับที่",
+      "attack": "กลิ้งเกลียวแก้ว",
+      "recover": "เปลือกโยกก่อนโผล่หัว",
+      "hurt": "หดตัว",
+      "death": "ทิ้งวงเกลียวแสง",
+      "stun": "ตะแคง หนวดม้วนเข้าหากัน"
+    },
+    "drops": [
+      {
+        "name": "ผงเปลือกหิน",
+        "itemTypeId": null,
+        "chance": 0.77,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 7,
+        "pool": "material",
+        "catalogKey": "mist.shell-dust"
+      },
+      {
+        "name": "ดอกระฆังฟ้า",
+        "itemTypeId": null,
+        "chance": 0.37,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 2,
+        "pool": "herb",
+        "catalogKey": "herb.bluebell"
+      },
+      {
+        "name": "กรวดเกลียว",
+        "itemTypeId": null,
+        "chance": 0.15,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 6,
+        "pool": "trade",
+        "catalogKey": "mist.spiral-pebble"
+      },
+      {
+        "name": "เศษควอตซ์ฟ้า",
+        "itemTypeId": null,
+        "chance": 0.03,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 17,
+        "pool": "collectible",
+        "catalogKey": "mist.quartz-chip"
+      },
+      {
+        "name": "ฟอสซิลเกลียวคู่",
+        "itemTypeId": null,
+        "chance": 0.003,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 80,
+        "pool": "treasure",
+        "catalogKey": "mist.twin-fossil"
+      },
+      {
+        "name": "โล่พรานป่า",
+        "itemTypeId": "offhand.tracker-shield",
+        "chance": 0.005,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 62,
+        "pool": "equipment",
+        "catalogKey": "offhand.tracker-shield"
+      },
+      {
+        "name": "หยาดหัวใจผา",
+        "itemTypeId": null,
+        "chance": 0.0005,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 180,
+        "pool": "mapRare",
+        "catalogKey": "mist.cliff-tear"
+      }
+    ],
+    "note": "รหัสแมพชั่วคราว ตำแหน่งเกิดรอ G9.4 ไม่มีสถานะแมพ ไม่เริ่มตีผู้เล่นก่อน",
+    "recommendedPlayerLevels": {
+      "min": 7,
+      "max": 9
+    },
+    "affinity": {
+      "table": "standard/elements-v1.json",
+      "weakTo": [
+        "น้ำ",
+        "พืช"
+      ],
+      "resists": [
+        "ดิน",
+        "ลม"
+      ],
+      "strongAgainst": [
+        "ไฟ",
+        "ลม"
+      ],
+      "weakAgainst": [
+        "พืช",
+        "ดิน"
+      ]
+    },
+    "moves": [
+      {
+        "key": "spiral-roll",
+        "name": "กลิ้งเกลียวแก้ว",
+        "icon": "moves-v1/icons/spiral-roll.png",
+        "element": "ดิน",
+        "damage": 13,
+        "windupMs": 760,
+        "periodMs": 1950,
+        "area": {
+          "shape": "line",
+          "reach": 150,
+          "width": 66
+        },
+        "signal": "หดหนวด เปลือกหมุนอยู่กับที่",
+        "action": "กลิ้งเกลียวแก้ว",
+        "avoid": "ออกข้างแนวกลิ้ง รอตอนเปลือกโยก",
+        "recovery": "เปลือกโยกก่อนโผล่หัว",
+        "status": "proposed"
+      }
+    ],
+    "attackCycle": [
+      "spiral-roll"
+    ]
+  },
+  "history": [
+    {
+      "date": "2026-12-15",
+      "batch": "mist-v1",
+      "event": "Codex เสนอชุดมอนถ้ำผาหมอกตามคำขอเจ้าของ เตรียมออกแบบก่อนเปิดแมพ",
+      "reference": "field-guide.md",
+      "basicTrial": [
+        {
+          "level": 1,
+          "hits": 14,
+          "remainingHp": 74,
+          "won": true,
+          "finishMs": 4050
+        },
+        {
+          "level": 8,
+          "hits": 9,
+          "remainingHp": 171,
+          "won": true,
+          "finishMs": 2485
+        }
+      ]
+    },
+    {
+      "date": "2026-12-15",
+      "batch": "field-loot-v1",
+      "event": "ผูก catalogKey กับภาพและทะเบียนไอเทม ไม่เปลี่ยนอัตราหรือราคาเดิม",
+      "reference": "../Item/field-loot-v1/catalog.json"
+    }
+  ]
+}

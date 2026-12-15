@@ -1,0 +1,24 @@
+{
+  "map": "amber-root-01",
+  "world": [
+    7680,
+    4320
+  ],
+  "ground": 48,
+  "sources": 30,
+  "definitions": 39,
+  "placements": 1184,
+  "colliders": 766,
+  "files": 86,
+  "bytes": 35560105,
+  "spawnClearance": 240,
+  "pathClearanceLowerBound": 50,
+  "paths": 13,
+  "landmarks": 11,
+  "clearings": 9,
+  "reachablePercent4px": {
+    "16": 79.62,
+    "22": 77.01
+  },
+  "checked": "V64 geometry, placement, alpha, layer order keys, trail mask, flood, shared collision and moveBody at radii 16/22. No live game or portal changes."
+}

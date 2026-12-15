@@ -474,47 +474,104 @@ async function setKeys(page, held, dir) {
 
 const predicted = (page) => page.eval("__upclass.predicted() ?? null").catch(() => null);
 
-/** เดินไป goal ตามทาง A* ของแมพ mapId · until() คืน true = หยุดทันที (เช่น ได้ตั๋วย้ายแมพแล้ว) */
+/** (G18.9) ตัวบันทึกช่วงย้ายแมพ: แถวใหม่เมื่อตำแหน่ง ปุ่ม WASD ที่เกมเห็น หรือแมพเปลี่ยน (สูงสุด 2000 แถว) */
+const XFER_JS = `(() => { const g = (globalThis.__e2eXfer = { t0: performance.now(), rows: [] }); const tick = () => { if (globalThis.__e2eXfer !== g || g.rows.length >= 2000) return; try { const sc = __upclass.scene; const p = __upclass.predicted(); const k = sc.keys; const keys = ["W", "A", "S", "D"].filter((c) => k && k[c] && k[c].isDown).join(""); const map = (sc.link && sc.link.state && sc.link.state.mapId) || null; const row = { t: Math.round(performance.now() - g.t0), x: p ? Math.round(p.x) : null, y: p ? Math.round(p.y) : null, keys, map }; const last = g.rows[g.rows.length - 1]; if (!last || last.x !== row.x || last.y !== row.y || last.keys !== row.keys || last.map !== row.map) g.rows.push(row); } catch {} requestAnimationFrame(tick); }; requestAnimationFrame(tick); return true; })()`;
+
+/** สรุปหลังถึงแมพปลายทาง: ขยับไปกี่ px และตอนขยับเกมเห็นปุ่มอะไรกดอยู่ (ไม่มีปุ่ม = ไม่ใช่เทสต์กดเดิน) */
+function xferAfter(rows, toMap) {
+  const i = rows.findIndex((r) => r.map === toMap && r.x !== null);
+  if (i < 0) return "ไม่มีบันทึกเฟรมหลังถึง";
+  let moved = 0;
+  const keys = new Set();
+  for (let k = i + 1; k < rows.length; k++) {
+    const a = rows[k - 1];
+    const b = rows[k];
+    if (b.x === null || a.x === null) continue;
+    const d = Math.hypot(b.x - a.x, b.y - a.y);
+    if (d > 0 && d < 80) {
+      moved += d;
+      keys.add(b.keys || a.keys || "ไม่มีปุ่ม");
+    }
+  }
+  const end = rows[rows.length - 1];
+  return `หลังถึงขยับ ${moved.toFixed(0)} px จาก (${rows[i].x}, ${rows[i].y}) ถึง (${end.x}, ${end.y})${moved > 0 ? ` ตอนขยับเกมเห็นปุ่ม ${[...keys].join("/")}` : ""}`;
+}
+
+/** การเดินครั้งล่าสุดของ walkTo (ไว้บอกสาเหตุตอนไม่ถึง · G18.9) */
+let lastWalk = {};
+const walkText = (w) => `${w.why} · หาทางใหม่ ${w.replans} (ติด ${w.stuck} จบทาง ${w.done}) · อ่านตำแหน่ง ${w.polls} ครั้ง ช้าสุด ${w.pollMaxMs} ms · ห่างเป้า ${Number.isFinite(w.left) ? w.left.toFixed(0) : "?"} px · ${((w.ms ?? 0) / 1000).toFixed(1)} วินาที`;
+
+/**
+ * เดินไป goal ตามทาง A* ของแมพ mapId · until() คืน true = หยุดทันที (เช่น ได้ตั๋วย้ายแมพแล้ว)
+ * (G18.9) timeoutMs = เวลาที่ยอมให้ไม่เข้าใกล้ขึ้น ยังเข้าใกล้อยู่เดินต่อได้ถึง 2 เท่า (เครื่องหนักเดินช้าลงแต่ยังไปถึง)
+ */
 async function walkTo(page, mapId, goal, stopAt = 16, timeoutMs = 20_000, until) {
-  const end = Date.now() + timeoutMs;
+  const start = Date.now();
+  const hardEnd = start + timeoutMs * 2;
+  let progressAt = start;
   const held = new Set();
   let replans = 0;
   let follower;
   let lastMoveAt = Date.now();
   let lastPos;
+  let pollsSinceMove = 0;
+  let bestLeft = Infinity;
+  const w = { why: "หมดเวลา", replans: 0, stuck: 0, done: 0, polls: 0, pollMaxMs: 0, left: Infinity };
+  lastWalk = w;
   try {
-    while (Date.now() < end) {
-      if (until && (await until())) return true;
+    while (Date.now() < hardEnd && Date.now() - progressAt < timeoutMs) {
+      if (until && (await until())) return (w.why = "ถึง (เงื่อนไขหยุด)", true);
+      const asked = Date.now();
       const pos = await predicted(page);
+      w.polls++;
+      w.pollMaxMs = Math.max(w.pollMaxMs, Date.now() - asked);
       if (!pos) {
         await sleep(80);
         continue;
       }
       const left = dist(goal, pos);
-      if (left <= stopAt) return true;
+      w.left = left;
+      if (left <= stopAt) return (w.why = "ถึง", true);
       if (!lastPos || dist(pos, lastPos) > 3) {
         lastPos = pos;
         lastMoveAt = Date.now();
+        pollsSinceMove = 0;
+      } else pollsSinceMove++;
+      // ติด = ไม่ขยับ 1.2 วินาที และอ่านตำแหน่งได้อย่างน้อย 8 ครั้งในช่วงนั้น (หน้าเว็บค้างทั้งก้อนไม่นับเป็นติด)
+      const stuck = Date.now() - lastMoveAt > 1_200 && pollsSinceMove >= 8;
+      // เข้าใกล้เป้าขึ้นจริง (≥ 16 px): เริ่มนับโควตาหาทางใหม่และเวลาใหม่ ให้หมดเฉพาะตอนวนไม่คืบหน้า
+      if (left < bestLeft - 16) {
+        bestLeft = left;
+        replans = 0;
+        progressAt = Date.now();
       }
-      const stuck = Date.now() - lastMoveAt > 1_200;
       if (follower?.done && !stuck && left <= stopAt + 24) {
         await setKeys(page, held, eightWay(goal.x - pos.x, goal.y - pos.y));
         await sleep(30);
         continue;
       }
       if (!follower || follower.done || stuck) {
-        if (follower && (stuck || follower.done)) replans++;
-        if (replans > 3) return false;
+        if (follower && (stuck || follower.done)) {
+          replans++;
+          w.replans++;
+          if (stuck) w.stuck++;
+          else w.done++;
+        }
+        if (replans > 3) return (w.why = "หาทางใหม่เกิน 3 ครั้งโดยไม่เข้าใกล้ขึ้น", false);
         const route = findRoute(MAPS[mapId].grid, pos, goal);
-        if (!route) return false;
+        if (!route) return (w.why = "หาทางไม่ได้", false);
         follower = new RouteFollower(route, 12);
         lastMoveAt = Date.now();
+        pollsSinceMove = 0;
       }
       await setKeys(page, held, follower.steer(pos));
       await sleep(30);
     }
+    if (Date.now() >= hardEnd) w.why = "หมดเวลา (2 เท่า)";
+    else w.why = "หมดเวลา (ไม่เข้าใกล้ขึ้น)";
     return false;
   } finally {
+    w.ms = Date.now() - start;
     await setKeys(page, held, { x: 0, y: 0 });
   }
 }
@@ -853,7 +910,7 @@ const V88_HIDDEN_TEXT = ["MP", "Job", "UP Coin", "น้ำหนัก", "จ�
 
 async function stepBag(page, playerName) {
   const NAME =
-    "ตัวละคร + กระเป๋า V88 จากเมนู (เมาส์จริง ผู้เล่น ข 28 กอง + เงิน): ช่องและจำนวนตามเซิร์ฟเวอร์ เหรียญไม่กินช่อง (อยู่ที่ป้ายเงิน) ไอคอนเยลลี่ V93 · กล่องรายละเอียดชี้ช่องแถวแรก (ใต้) และแถวสุดท้าย (เหนือ) ที่มาจากข้อมูลจริง · ล็อกจากปุ่มล็อกและจากกล่อง (ในเมือง) เซิร์ฟเวอร์ยืนยัน · หมวด ค้นหา เรียง · ล้อ คลิกขวา ลากในหน้าต่างไม่ถึงโลก · Esc ปิดกล่องก่อนแล้วจึงปิดหน้าต่าง";
+    "ตัวละคร + กระเป๋า V88 จากเมนู (เมาส์จริง ผู้เล่น ข 28 กอง + เงิน): ช่องและจำนวนตามเซิร์ฟเวอร์ เหรียญไม่กินช่อง (อยู่ที่ป้ายเงิน) ไอคอนเยลลี่ V93 · กล่องรายละเอียดชี้ช่องแถวแรก (ใต้) และแถวสุดท้าย (เหนือ) ที่มาจากข้อมูลจริง · ล็อกจากปุ่มล็อกและจากกล่อง (ในเมือง) เซิร์ฟเวอร์ยืนยัน · หมวด ค้นหา เรียง · ล้อ คลิกขวา ลากในหน้าต่างไม่ถึงโลก · Esc ปิดกล่องก่อนแล้วจึงปิดหน้าต่าง · ภาพ V97 (ไอคอนหมวด ช่องอุปกรณ์ว่าง ฉาก glade เงากลางแท่น ช่องเหรียญยึดขวา ลูกศรขึ้น/ลง) · วัดว่าหน้าต่างทับปุ่มเปิดกระเป๋าในเมนูหรือไม่ (ไม่นับผล)";
   if (ART === "0") return skip("1b", NAME, "ตัววาดชั่วคราว (--art 0) ไม่มี HUD V34");
   let stage = "เปิด";
   try {
@@ -893,6 +950,25 @@ async function stepBag(page, playerName) {
     const text = await page.eval("document.querySelector('.d2.v88').innerText");
     const hiddenShown = V88_HIDDEN_TEXT.filter((t) => text.includes(t));
     const rows = new Set(r.slots.filter((s) => s.visible).map((s) => s.row));
+    // V97 (14 ธ.ค.): ไอคอนหมวด 7 ชิ้นโหลดครบ · พื้นช่องอุปกรณ์ว่างตามรหัสช่อง (ไม่เพิ่มลูก DOM) · ฉากหลัง glade
+    // เงากลางแท่น (185,303) · ช่องเหรียญยึดขอบขวา x 522
+    const k = r.fit.scale;
+    const gl = ch.glade?.box;
+    const v97 = {
+      cats: r.categories.every((c) => c.icon?.loaded && new RegExp(`/art/v97/bag-${c.id}\\.png$`).test(c.icon.src)),
+      equip: ch.equip.every((e) => e.empty && new RegExp(`/art/v97/empty-${e.id}\\.png`).test(e.image)),
+      glade: /\/art\/v97\/glade\.png/.test(ch.glade?.image ?? ""),
+      shadow: !!gl && !!ch.shadow && Math.abs(ch.shadow.x + ch.shadow.w / 2 - (gl.x + 185 * k)) <= 1.5 && Math.abs(ch.shadow.y + ch.shadow.h / 2 - (gl.y + 303 * k)) <= 1.5,
+      wallet: !!r.walletBox && Math.abs(r.walletBox.x + r.walletBox.w - (r.panels.bag.x + 522 * k)) <= 1.5 && r.walletBox.w >= 126 * k - 1,
+    };
+    // V97 ตั้งใจให้หน้าต่างไม่ทับปุ่มเปิดกระเป๋า (ช่องซ้ายบนของเมนู 4 × 2 ใน HUD V34) แต่ตำแหน่งตามเอกสาร (ขอบขวากระเป๋า x 1240.5)
+    // ยังทับปุ่มนี้ที่ HUD ขนาดปกติ · วัดเก็บไว้ในรายละเอียด ไม่นับผ่าน/ไม่ผ่าน จนกว่าหัวหน้ากับ Codex เลือกตำแหน่ง (coord/visual-integration-v97.md)
+    const menuCover = {
+      free: await page.eval(`(() => { const e = document.elementFromPoint(${bc.x}, ${bc.y}); return !!e && !e.closest(".d2.v88"); })()`),
+      button: { x: Math.round(btn.box.x), w: Math.round(btn.box.w) },
+      bagRight: Math.round(r.panels.bag.x + r.panels.bag.w),
+      scale: Math.round(k * 1e4) / 1e4,
+    };
     await sleep(200);
     await page.shot("01b-v88");
 
@@ -912,6 +988,7 @@ async function stepBag(page, playerName) {
       inBag: inBag(p1.popup.box),
       info: info(p1.popup) && p1.popup.sub === `ของดรอป · ${s5.qty} ชิ้น`,
       selected: slot5?.open === true,
+      pointer: /\/art\/v97\/pointer-up\.png$/.test(p1.popup.arrowSrc ?? ""),
     };
     await sleep(150);
     await page.shot("01b-pop-first");
@@ -927,7 +1004,7 @@ async function stepBag(page, playerName) {
     await page.click(cl.x, cl.y);
     const p2 = await v88Wait(page, "กล่องแถวสุดท้าย", (x) => x.popup.open && x.popup.stackId === lastSlot.stackId);
     const slotL = p2.slots.find((s) => s.stackId === lastSlot.stackId);
-    const last = { row: lastSlot.row + 1, side: p2.popup.side, arrow: arrowAt(p2, slotL), inBag: inBag(p2.popup.box), info: info(p2.popup) };
+    const last = { row: lastSlot.row + 1, side: p2.popup.side, arrow: arrowAt(p2, slotL), inBag: inBag(p2.popup.box), info: info(p2.popup), pointer: /\/art\/v97\/pointer-down\.png$/.test(p2.popup.arrowSrc ?? "") };
     await sleep(150);
     await page.shot("01b-pop-last");
     await page.shotClip("01b-pop-last-bag", { x: Math.round(bag.x), y: Math.round(bag.y), width: Math.round(bag.w), height: Math.round(bag.h) });
@@ -1023,7 +1100,7 @@ async function stepBag(page, playerName) {
     }
     const closed = !(await v88(page)).open;
     // เปิดอีกครั้งจากปุ่มเมนู (เริ่มหมวดทั้งหมด) แล้วปิดด้วยปุ่ม X ของกระเป๋า
-    // (ตอนเปิด หน้าต่างกระเป๋าบังปุ่มเมนูมุมขวาล่างเหมือนภาพ V88 จึงปิดด้วย X หรือ Esc ไม่ใช่กดปุ่มเมนูซ้ำ)
+    // (ตำแหน่ง V97 ยังทับปุ่มเปิดกระเป๋าในเมนูที่ HUD ขนาดปกติ (menuCover) จึงปิดด้วย X หรือ Esc ไม่ใช่กดปุ่มเมนูซ้ำ)
     await page.click(bc.x, bc.y);
     const reopened = (await v88Wait(page, "เปิดอีกครั้ง", (x) => x.open, 3_000).then(() => true, () => false)) && (await v88(page)).category === "all";
     const xBox = await page.eval("(() => { const b = document.querySelector('.d2.v88 .v88-bag .d2-close'); if (!b) return null; const r = b.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; })()");
@@ -1036,15 +1113,16 @@ async function stepBag(page, playerName) {
 
     const pass =
       artOk && sameSlots && noCoinSlot && jellyArt && moneyOk && capOk && charOk && hiddenShown.length === 0 && rows.size === 6 &&
-      first.side === "below" && first.arrow && first.inBag && first.info && first.selected && closedByButton &&
-      last.row === 6 && last.side === "above" && last.arrow && last.inBag && last.info && escPopup &&
+      Object.values(v97).every(Boolean) &&
+      first.side === "below" && first.arrow && first.inBag && first.info && first.selected && first.pointer && closedByButton &&
+      last.row === 6 && last.side === "above" && last.arrow && last.inBag && last.info && last.pointer && escPopup &&
       lockMode && !!locked && noPopupInLockMode && lockModeOff && lockedPopup && !!unlocked && unlockedPopup &&
       filterOk && pokedBag.ok && rightOpens && pokedChar.ok && dragOk && stillOpen && closed && reopened && toggledClosed && lockSends;
     record(
       "1b",
       NAME,
       pass,
-      `ภาพครบ ${artOk} · ช่อง ${r.slots.length} ตรงเซิร์ฟเวอร์ ${sameSlots} (${items.length} กอง จำนวน ${items.map((s) => s.qty).join(",")}) · เหรียญไม่กินช่อง ${noCoinSlot} ป้ายเงิน "${r.wallet}" เซิร์ฟเวอร์ ${coins} · "${r.capacity}" · ไอคอน V93 ${jellyArt} · แถวที่เห็น ${rows.size} · ตัวละคร ${JSON.stringify({ name: ch.name, cls: ch.cls, hp: ch.hp, lv: ch.lv, pct: ch.lvPct })} ช่องอุปกรณ์ว่าง ${ch.equip.filter((e) => e.empty).length}/7 · ซ่อน ${hiddenShown.length ? "หลุด " + hiddenShown.join(",") : "ครบ"} · แถวแรก ${JSON.stringify(first)} ปุ่มปิด ${closedByButton} · แถว ${last.row} ${JSON.stringify(last)} Esc ปิดกล่อง ${escPopup} · ที่มา "${p1.popup.from}" ราคา "${p1.popup.sell}" · ล็อก: โหมด ${lockMode} เซิร์ฟเวอร์ล็อก ${!!locked} ไม่เปิดกล่อง ${noPopupInLockMode} ออกโหมด ${lockModeOff} กล่อง ${lockedPopup} ปลดจากกล่อง ${!!unlocked} ${unlockedPopup} · หมวด ${JSON.stringify(cats)} ค้นหา ${searchNone}/${searchJelly} เรียงจำนวน ${sorted.slice(0, 3).join(",")}… · ล้อ+คลิกขวา กระเป๋า ${pokedBag.ok} (คลิกขวาเปิดกล่อง ${rightOpens}) ตัวละคร ${pokedChar.ok} ลาก ${dragOk} · Esc ปิด ${closed} · เปิดจากเมนูอีกครั้ง ${reopened} ปุ่ม X ปิด ${toggledClosed} · ส่งออก ${diff.join(", ") || "ไม่มี"}`,
+      `ภาพครบ ${artOk} · ช่อง ${r.slots.length} ตรงเซิร์ฟเวอร์ ${sameSlots} (${items.length} กอง จำนวน ${items.map((s) => s.qty).join(",")}) · เหรียญไม่กินช่อง ${noCoinSlot} ป้ายเงิน "${r.wallet}" เซิร์ฟเวอร์ ${coins} · "${r.capacity}" · ไอคอน V93 ${jellyArt} · แถวที่เห็น ${rows.size} · ตัวละคร ${JSON.stringify({ name: ch.name, cls: ch.cls, hp: ch.hp, lv: ch.lv, pct: ch.lvPct })} ช่องอุปกรณ์ว่าง ${ch.equip.filter((e) => e.empty).length}/7 · V97 ${JSON.stringify(v97)} ช่องเหรียญ ${JSON.stringify(r.walletBox)} · ปุ่มเปิดกระเป๋าในเมนู (ไม่นับผล) ${JSON.stringify(menuCover)} · ซ่อน ${hiddenShown.length ? "หลุด " + hiddenShown.join(",") : "ครบ"} · แถวแรก ${JSON.stringify(first)} ปุ่มปิด ${closedByButton} · แถว ${last.row} ${JSON.stringify(last)} Esc ปิดกล่อง ${escPopup} · ที่มา "${p1.popup.from}" ราคา "${p1.popup.sell}" · ล็อก: โหมด ${lockMode} เซิร์ฟเวอร์ล็อก ${!!locked} ไม่เปิดกล่อง ${noPopupInLockMode} ออกโหมด ${lockModeOff} กล่อง ${lockedPopup} ปลดจากกล่อง ${!!unlocked} ${unlockedPopup} · หมวด ${JSON.stringify(cats)} ค้นหา ${searchNone}/${searchJelly} เรียงจำนวน ${sorted.slice(0, 3).join(",")}… · ล้อ+คลิกขวา กระเป๋า ${pokedBag.ok} (คลิกขวาเปิดกล่อง ${rightOpens}) ตัวละคร ${pokedChar.ok} ลาก ${dragOk} · Esc ปิด ${closed} · เปิดจากเมนูอีกครั้ง ${reopened} ปุ่ม X ปิด ${toggledClosed} · ส่งออก ${diff.join(", ") || "ไม่มี"}`,
     );
   } catch (err) {
     await page.shot("01b-fail");
@@ -1055,7 +1133,7 @@ async function stepBag(page, playerName) {
 
 async function stepSell(page) {
   const NAME =
-    "ร้าน D2 ที่ร้านรับซื้อ (เมาส์จริง): E เปิด · ไม่มีแท็บซื้อ (รอบ 2 ร้านรับซื้ออย่างเดียว) ตะกร้าว่างยืนยันไม่ได้ · คลิกขวา/ลากของจากกระเป๋าเข้าตะกร้า · ต่ำสุด − + สูงสุด · ล้าง · ตะกร้าว่างยืนยันไม่ได้ · กดยืนยันสองครั้งติดส่งครั้งเดียว เงินและของตามเซิร์ฟเวอร์ · ล้อ/คลิกขวาในหน้าต่างไม่ซูมไม่เดิน · ลากหัวย้าย · Esc ปิดป๊อปอัปก่อนแล้วจึงปิดร้าน";
+    "ร้าน D2 ที่ร้านรับซื้อ (เมาส์จริง): E เปิด · ไม่มีแท็บซื้อ (รอบ 2 ร้านรับซื้ออย่างเดียว) ตะกร้าว่างยืนยันไม่ได้ · คลิกขวา/ลากของจากกระเป๋าเข้าตะกร้า · ต่ำสุด − + สูงสุด · ล้าง · ตะกร้าว่างยืนยันไม่ได้ · กดยืนยันสองครั้งติดส่งครั้งเดียว เงินและของตามเซิร์ฟเวอร์ · ล้อ/คลิกขวาในหน้าต่างไม่ซูมไม่เดิน · ลากหัวย้าย · Esc ปิดป๊อปอัปก่อนแล้วจึงปิดร้าน · ภาพ V97 (ช่องเหรียญยึดขวา ความกว้างยอดยาวตามเอกสาร ตัวกรอง 5 ไอคอน ภาพ −/+ แผงเงื่อนไขและช่องเลือก)";
   const buyer = npcsOnMap("town-01").find((n) => n.id === "town-buyer");
   if (!buyer) return skip("8s", NAME, "ภาษากลางและเซิร์ฟเวอร์ของสาขานี้ยังไม่มีร้าน town-buyer (รองานลูกทีม ข รวมเข้ามา)");
   if (ART === "0") return skip("8s", NAME, "ตัววาดชั่วคราว (--art 0) ไม่มีหน้าต่างร้าน");
@@ -1063,6 +1141,8 @@ async function stepSell(page) {
     const start = await bagOf(page);
     if (start.jelly < 3) throw new Error(`ต้องมีเจลสไลม์อย่างน้อย 3 ชิ้น (มี ${start.jelly}) · รันเซิร์ฟเวอร์ทดสอบด้วย --give ${ITEM.slimeJelly}:40,${ITEM.slimeJelly}:25,${ITEM.slimeJelly}:6`);
     const reached = await walkTo(page, "town-01", snap("town-01", { x: buyer.x, y: buyer.y + 80 }), 24, 60_000);
+    // (G18.9) เดินไม่ถึงแล้วกด E ไปก็ไม่มีร้านให้เปิด: บอกสาเหตุการเดินแทน "รอร้านเปิดเกินเวลา"
+    if (!reached) throw new Error(`เดินไปหน้า buyer ไม่ถึง · ${walkText(lastWalk)}`);
     await sleep(300);
     const inRange = await page.town("inRange");
     const sent0 = await sentByType(page);
@@ -1130,6 +1210,61 @@ async function stepSell(page) {
     const c3 = await d2(page);
     await sleep(150);
     await page.shot("08s-cart");
+    // V97 (14 ธ.ค.): ช่องเหรียญร้านยึดขอบขวา x 875 · ตัวกรอง 5 ไอคอน เส้นเลือกเริ่ม x+2 · ภาพ −/+ ในปุ่มเดิม
+    // แผงเงื่อนไขที่ (320,146) พื้นภาพ auto-panel ช่องเลือกเป็นภาพ check-on/off (checkbox จริง) · ภาพ 08s-rules เทียบ V97-rules
+    const ks = c3.scale;
+    const sp = c3.panels.shop;
+    const fAll = c3.filters.find((f) => f.id === "all");
+    p = center(c3.gear.box);
+    await page.click(p.x, p.y);
+    const rules = await waitFor("แผงเงื่อนไข V97 เปิด", async () => {
+      const r = await d2(page);
+      return r?.gear.popover ? r : undefined;
+    }, 3_000);
+    await sleep(150);
+    await page.shot("08s-rules");
+    await page.key("Escape");
+    await waitFor("Esc ปิดแผงเงื่อนไข ร้านยังเปิด", async () => {
+      const r = await d2(page);
+      return r && !r.gear.popover && r.shopOpen ? r : undefined;
+    }, 3_000);
+    const v97s = {
+      wallet: !!c3.walletPill.box && Math.abs(c3.walletPill.box.x + c3.walletPill.box.w - (sp.x + 875 * ks)) <= 1.5 && c3.walletPill.box.w >= 97 * ks - 1,
+      filters: c3.filters.length === 5 && c3.filters.every((f) => f.iconLoaded && new RegExp(`/art/v97/shop-${f.id}\\.png$`).test(f.iconSrc)),
+      under: !!fAll?.box && !!c3.underline && Math.abs(c3.underline.x - (fAll.box.x + 2 * ks)) <= 1.5,
+      steps: c3.cart[0]?.stepIcons.length === 2 && c3.cart[0].stepIcons.every((i) => i.loaded) && /\/minus\.png$/.test(c3.cart[0].stepIcons[0].src) && /\/plus\.png$/.test(c3.cart[0].stepIcons[1].src),
+      panel: !!rules.gear.panel && Math.abs(rules.gear.panel.x - (sp.x + 320 * ks)) <= 1.5 && /\/art\/v97\/auto-panel\.png/.test(rules.gear.panelImage),
+      checks: rules.gear.checks.length === 4 && rules.gear.checks.every((c) => (c.checked ? /\/art\/v97\/check-on\.png/ : /\/art\/v97\/check-off\.png/).test(c.image)),
+    };
+    // ยอดยาว (ตัวอย่างในเอกสาร V97 วัดด้วย Prompt SemiBold 22): ช่องเหรียญชั่วคราวจากโมดูลเดียวกับเกม (ซ่อนไว้ ลบทันที)
+    // ร้าน 137 → 97 · 1,248 → 113 · 999,999 → 147 · 9,999,999 → 168 · กระเป๋า 137 และ 1,248 → 126 (ยาวกว่านั้นใช้สูตรเดียวกัน)
+    const LONG = ["137", "1,248", "999,999", "9,999,999"];
+    // ยอดที่หัวหน้าให้ตรวจหลังรวม N18 ของ will: ขอบขวาตรึง (ร้าน 875 · กระเป๋า 522) โตไปซ้าย ไม่เกิน 380 ตัวเลขไม่ถูกตัด
+    const EDGE = ["0", "98,685", "999,999,999"];
+    const longWallet = await page.eval(`(async () => {
+      const m = await import("/src/ui/shop-d2.ts");
+      const host = document.querySelector(".v97-wallet")?.parentElement;
+      if (!host) return null;
+      const out = { edge: {} };
+      for (const kind of ["shop", "bag"]) {
+        const pill = m.walletPill(host, kind);
+        pill.style.visibility = "hidden";
+        out[kind] = ${JSON.stringify(LONG)}.map((t) => { m.setWallet(pill, kind, t); return parseFloat(pill.style.width); });
+        out.edge[kind] = ${JSON.stringify(EDGE)}.map((t) => {
+          m.setWallet(pill, kind, t);
+          const w = parseFloat(pill.style.width);
+          const span = pill.querySelector("span");
+          return { t, w, right: parseFloat(pill.style.left) + w, box: pill.offsetWidth, clipped: span.scrollWidth > span.clientWidth + 0.5 };
+        });
+        pill.remove();
+      }
+      return out;
+    })()`);
+    const near = (a, b) => !!a && a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) <= 1);
+    v97s.long = near(longWallet?.shop, [97, 113, 147, 168]) && near(longWallet?.bag, [126, 126, 147, 168]);
+    const edgeOk = (kind, right, base) => (longWallet?.edge?.[kind] ?? []).length === EDGE.length &&
+      longWallet.edge[kind].every((e) => Math.abs(e.right - right) <= 0.5 && e.w >= base && e.w <= 380 && Math.abs(e.box - e.w) <= 1 && !e.clipped);
+    v97s.edge = edgeOk("shop", 875, 97) && edgeOk("bag", 522, 126);
     // กดยืนยันสองครั้งติดกัน: ส่งคำขอเดียว
     const sentA = await sentByType(page);
     const n0 = { sell: ((await page.town("sellLog")) ?? []).length, cart: ((await page.town("shopLog")) ?? []).length };
@@ -1192,14 +1327,14 @@ async function stepSell(page) {
     const diff = sentDiff(sent0, await sentByType(page));
     const extra = diff.filter((d) => !/^(sell|sellCart|interact) /.test(d));
     const pass =
-      reached && art.ok && price > 0 && buyOk && emptyCart && c1.cart[0].key === slot.stackId && qOk && dragOk && c3.cart[0]?.qty === 1 &&
+      reached && art.ok && price > 0 && buyOk && emptyCart && c1.cart[0].key === slot.stackId && qOk && dragOk && c3.cart[0]?.qty === 1 && Object.values(v97s).every(Boolean) &&
       oneSend && soldOk && after.cart.length === 0 && chat?.lines.some((l) => l.includes("ขาย")) && legacyOk &&
       pokeCat.ok && pokeCart.ok && dragged.ok && pop && escPop && closed && extra.length === 0;
     record(
       "8s",
       NAME,
       pass,
-      `ภาพ D2 ครบ ${art.ok} (${art.ms} ms) · เดินถึง ${reached} ในระยะ ${inRange} · ตะกร้าเซิร์ฟเวอร์ ${s0.cartSupported} · ราคา ${price} · แท็บ ${JSON.stringify(Object.fromEntries(Object.entries(tabs0).map(([k, v]) => [k, v.hidden ? "ซ่อน" : Math.round(v.box.x)])))} · ซื้อคืน "${bb0.empty}" · ตะกร้าว่างยืนยันไม่ได้ ${emptyCart} · คลิกขวา ${JSON.stringify(c1.cart.map((l) => l.qty))} · ปุ่มจำนวน ${JSON.stringify(q)} (เต็ม ${full}) · ล้าง ${cleared.cart.length === 0} · ลาก ${dragOk} · ยืนยัน 2 ครั้ง ส่ง ${JSON.stringify(sends)} ผล ${JSON.stringify(res)} · เริ่ม เงิน ${start.coins} เจล ${start.jelly} → เงิน ${b1.coins} เจล ${b1.jelly} · ตะกร้าหลังขาย ${after.cart.length} · ${legacy} · แชท ${JSON.stringify(chat?.lines?.slice(-2))} · ล้อ/คลิกขวา แค็ตตาล็อก ${pokeCat.ok} ตะกร้า ${pokeCart.ok} · ลากหัว ${JSON.stringify(dragged)} · ป๊อปอัป ${pop} Esc→ปิดป๊อปอัปร้านยังเปิด ${escPop} · Esc ปิด ${closed} · ส่งออก ${diff.join(", ")}`,
+      `ภาพ D2 ครบ ${art.ok} (${art.ms} ms) · เดินถึง ${reached} ในระยะ ${inRange} · ตะกร้าเซิร์ฟเวอร์ ${s0.cartSupported} · ราคา ${price} · แท็บ ${JSON.stringify(Object.fromEntries(Object.entries(tabs0).map(([k, v]) => [k, v.hidden ? "ซ่อน" : Math.round(v.box.x)])))} · ซื้อคืน "${bb0.empty}" · ตะกร้าว่างยืนยันไม่ได้ ${emptyCart} · คลิกขวา ${JSON.stringify(c1.cart.map((l) => l.qty))} · ปุ่มจำนวน ${JSON.stringify(q)} (เต็ม ${full}) · ล้าง ${cleared.cart.length === 0} · ลาก ${dragOk} · V97 ${JSON.stringify(v97s)} ช่องเหรียญ ${JSON.stringify(c3.walletPill)} ยอดยาว ${LONG.join(" / ")} → ${JSON.stringify(longWallet)} · ยืนยัน 2 ครั้ง ส่ง ${JSON.stringify(sends)} ผล ${JSON.stringify(res)} · เริ่ม เงิน ${start.coins} เจล ${start.jelly} → เงิน ${b1.coins} เจล ${b1.jelly} · ตะกร้าหลังขาย ${after.cart.length} · ${legacy} · แชท ${JSON.stringify(chat?.lines?.slice(-2))} · ล้อ/คลิกขวา แค็ตตาล็อก ${pokeCat.ok} ตะกร้า ${pokeCart.ok} · ลากหัว ${JSON.stringify(dragged)} · ป๊อปอัป ${pop} Esc→ปิดป๊อปอัปร้านยังเปิด ${escPop} · Esc ปิด ${closed} · ส่งออก ${diff.join(", ")}`,
     );
   } catch (err) {
     await page.shot("08s-fail");
@@ -1403,6 +1538,8 @@ async function stepBuyPotion(page) {
     const need = pS * 2 + pM;
     if (start.coins < need) throw new Error(`ต้องมีเงินอย่างน้อย ${need} (มี ${start.coins}) · ข้อ 8s/8c ต้องขายเยลลี่ได้ก่อน`);
     const reached = await walkTo(page, "town-01", snap("town-01", { x: seller.x, y: seller.y + 80 }), 24, 40_000);
+    // (G18.9) เดินไม่ถึงแล้วกด E ไปก็ไม่มีร้านให้เปิด: บอกสาเหตุการเดินแทน "รอร้านเปิดเกินเวลา"
+    if (!reached) throw new Error(`เดินไปหน้า seller ไม่ถึง · ${walkText(lastWalk)}`);
     await sleep(300);
     const sent0 = await sentByType(page);
     await page.key("KeyE");
@@ -1519,6 +1656,8 @@ async function stepBuyMpPotion(page) {
     const n0 = await potionsOf(page, MP_M);
     if (start.coins < price) throw new Error(`ต้องมีเงินอย่างน้อย ${price} (มี ${start.coins}) · เงินมาจากข้อ 8s/8c หลังซื้อในข้อ 8p/8q`);
     const reached = await walkTo(page, "town-01", snap("town-01", { x: seller.x, y: seller.y + 80 }), 24, 40_000);
+    // (G18.9) เดินไม่ถึงแล้วกด E ไปก็ไม่มีร้านให้เปิด: บอกสาเหตุการเดินแทน "รอร้านเปิดเกินเวลา"
+    if (!reached) throw new Error(`เดินไปหน้า seller ไม่ถึง · ${walkText(lastWalk)}`);
     await sleep(300);
     const sent0 = await sentByType(page);
     await page.key("KeyE");
@@ -1655,8 +1794,21 @@ async function stepUseMpPotion(page) {
 // ---------- อุปกรณ์ขั้น B (Session B 14 ธ.ค.): 8q ----------
 const equippedOf = (page) => page.eval("__upclass.equipped().map((e) => ({ ...e }))").catch(() => []);
 
+/** (V97) ภาพของช่องสวมใส่: image = ชื่อไฟล์ empty-* ที่เป็นพื้นหลัง ("" = ไม่มี) · frame = กรอบ D2 ที่แสดงจริง ("" = ไม่มี) */
+function slotArtOf(r, id) {
+  const e = r?.character?.equip?.find((x) => x.id === id);
+  const image = e?.image ? (/empty-[a-z0-9-]+\.png/.exec(e.image)?.[0] ?? "?") : "";
+  return { image, frame: /slot-(item|selected|empty)\.png/.exec(e?.frame ?? "")?.[1] ?? "" };
+}
+
+function slotArtOk(worn, off) {
+  const framed = (a) => a.image === "" && (a.frame === "item" || a.frame === "selected");
+  return framed(worn.right) && framed(worn.left) && worn.head.image === "empty-head.png" && worn.head.frame === "" &&
+    off.right.image === "empty-right-hand.png" && off.right.frame === "" && framed(off.left);
+}
+
 async function stepEquip(page) {
-  const NAME = "(อุปกรณ์ขั้น B) ช่างตีเหล็ก (เมาส์จริง): ซื้อดาบ+โล่นักเดินทางตะกร้าเดียว → เมนูเปิดกระเป๋า V88 → คลิกของ กด สวมใส่ → ไอคอนในช่องมือขวา/มือซ้าย ช่องกระเป๋าว่างลง · ขายของที่สวมไม่ได้ (ร้านไม่ลิสต์ ส่งตรงได้ not-enough) · คลิกช่องที่มีของ กด ถอด → ของกลับกระเป๋า";
+  const NAME = "(อุปกรณ์ขั้น B) ช่างตีเหล็ก (เมาส์จริง): ซื้อดาบ+โล่นักเดินทางตะกร้าเดียว → เมนูเปิดกระเป๋า V88 → คลิกของ กด สวมใส่ → ไอคอนในช่องมือขวา/มือซ้าย ช่องกระเป๋าว่างลง · ขายของที่สวมไม่ได้ (ร้านไม่ลิสต์ ส่งตรงได้ not-enough) · คลิกช่องที่มีของ กด ถอด → ของกลับกระเป๋า · ช่องที่สวมไม่มีภาพช่องว่าง V97 ได้กรอบ D2 · ถอดแล้วกลับเป็นภาพ empty-*";
   const smith = npcsOnMap("town-01").find((n) => n.id === "smith");
   const SWORD = ITEM.travelerSword;
   const SHIELD = ITEM.travelerShield;
@@ -1670,6 +1822,8 @@ async function stepEquip(page) {
     const need = pSword + pShield;
     if (start.coins < need) throw new Error(`ต้องมีเงินอย่างน้อย ${need} (มี ${start.coins}) · รันเซิร์ฟเวอร์ทดสอบเพิ่ม --give ${ITEM.coin}:100`);
     const reached = await walkTo(page, "town-01", snap("town-01", { x: smith.x, y: smith.y + 80 }), 24, 60_000);
+    // (G18.9) เดินไม่ถึงแล้วกด E ไปก็ไม่มีร้านให้เปิด: บอกสาเหตุการเดินแทน "รอร้านเปิดเกินเวลา"
+    if (!reached) throw new Error(`เดินไปหน้า smith ไม่ถึง · ${walkText(lastWalk)}`);
     await sleep(300);
     const sent0 = await sentByType(page);
     await page.key("KeyE");
@@ -1722,6 +1876,8 @@ async function stepEquip(page) {
     const eq = (id) => bag.character.equip.find((e) => e.id === id);
     const worn = await equippedOf(page);
     const icons = ["right-hand", "left-hand"].map((id) => ({ id, src: eq(id)?.iconSrc ?? "", loaded: eq(id)?.iconLoaded }));
+    // V97: ช่องที่สวมของไม่มีภาพช่องว่าง empty-* และได้กรอบ D2 slot-item/slot-selected · ช่องที่ยังว่าง (หัว) ยังเป็นภาพ empty-* ไม่มีกรอบ
+    const wornArt = { right: slotArtOf(bag, "right-hand"), left: slotArtOf(bag, "left-hand"), head: slotArtOf(bag, "head") };
     await page.shot("08q-equipped");
 
     // ขายของที่สวมไม่ได้: ส่งตรงต้อง not-enough · ร้าน (ช่างตีเหล็ก) ไม่ลิสต์ของที่สวมในแท็บขาย
@@ -1756,6 +1912,7 @@ async function stepEquip(page) {
     await sleep(300);
     const wornAfter = await equippedOf(page);
     const bagAfter = await bagOf(page);
+    const offArt = { right: slotArtOf(bag, "right-hand"), left: slotArtOf(bag, "left-hand") };
     const diff = sentDiff(sent0, await sentByType(page));
     await page.shot("08q-take-off");
     await page.key("Escape");
@@ -1767,6 +1924,7 @@ async function stepEquip(page) {
       swordPop.text === "สวมใส่" && !swordPop.disabled && shieldPop.text === "สวมใส่" && !shieldPop.disabled &&
       worn.length === 2 && worn.some((e) => e.slot === "right-hand" && e.itemTypeId === SWORD) && worn.some((e) => e.slot === "left-hand" && e.itemTypeId === SHIELD) &&
       icons.every((i) => i.src.includes("art/v93-extra/traveler-") && i.loaded === true) &&
+      slotArtOk(wornArt, offArt) &&
       sellRes.ok === false && sellRes.reason === "not-enough" && listed === 0 &&
       offInfo.text === "ถอด" && !offInfo.disabled &&
       wornAfter.length === 1 && wornAfter[0].slot === "left-hand" && bagAfter.items === afterBuy.items - 1 && !!stackOf(bag, SWORD) &&
@@ -1775,7 +1933,7 @@ async function stepEquip(page) {
       "8q",
       NAME,
       pass,
-      `เดินถึง ${reached} · ซื้อตะกร้า ${JSON.stringify(bought)} เงิน ${start.coins} → ${afterBuy.coins} (ราคา ${pSword}+${pShield}) · ช่องกระเป๋าก่อนสวม ${slotsBefore} · ปุ่ม ดาบ ${JSON.stringify(swordPop)} โล่ ${JSON.stringify(shieldPop)} · เซิร์ฟเวอร์ยืนยันสวม ${JSON.stringify(worn.map((e) => `${e.slot}:${e.itemTypeId}`))} · ไอคอนช่อง ${JSON.stringify(icons)} · ขายของที่สวมตรง ๆ ${JSON.stringify({ ok: sellRes.ok, reason: sellRes.reason })} ร้านลิสต์ของที่สวม ${listed} · ปุ่มถอด ${JSON.stringify(offInfo)} → ยังสวม ${JSON.stringify(wornAfter.map((e) => e.slot))} ของในกระเป๋า ${afterBuy.items} → ${bagAfter.items} · ส่งออกทั้งข้อ ${diff.join(", ")}`,
+      `เดินถึง ${reached} · ซื้อตะกร้า ${JSON.stringify(bought)} เงิน ${start.coins} → ${afterBuy.coins} (ราคา ${pSword}+${pShield}) · ช่องกระเป๋าก่อนสวม ${slotsBefore} · ปุ่ม ดาบ ${JSON.stringify(swordPop)} โล่ ${JSON.stringify(shieldPop)} · เซิร์ฟเวอร์ยืนยันสวม ${JSON.stringify(worn.map((e) => `${e.slot}:${e.itemTypeId}`))} · ไอคอนช่อง ${JSON.stringify(icons)} · ภาพช่อง V97 สวม ${JSON.stringify(wornArt)} ถอด ${JSON.stringify(offArt)} · ขายของที่สวมตรง ๆ ${JSON.stringify({ ok: sellRes.ok, reason: sellRes.reason })} ร้านลิสต์ของที่สวม ${listed} · ปุ่มถอด ${JSON.stringify(offInfo)} → ยังสวม ${JSON.stringify(wornAfter.map((e) => e.slot))} ของในกระเป๋า ${afterBuy.items} → ${bagAfter.items} · ส่งออกทั้งข้อ ${diff.join(", ")}`,
     );
   } catch (err) {
     await page.shot("08q-fail");
@@ -1864,12 +2022,15 @@ async function stepUsePotion(page) {
         throw new Error(`ไม่ได้ผลใช้ยาใน 8 วินาที · useLog หลังกด ${JSON.stringify((await potionLog(page, "useLog")).slice(log0))} · ส่งออก ${sentDiff(sent1, await sentByType(page)).join(", ") || "ไม่มี"} · ตัวเรา ${JSON.stringify(await self())} · ยา ${await potionsOf(page)}`);
       });
     // หลังใช้: ช่อง 3 จำนวนลด · เงาคูลดาวน์ขึ้นทั้งช่อง 3 และ 4 (ร่วมกัน) · กด 4 ทันที (ยากลาง) ไม่ส่ง
+    const usedAt = Date.now();
     const cd3 = await hotSlot(page, "3");
     const cd4 = await hotSlot(page, "4");
-    await page.shot("07p-healed");
+    // (G18.9) กด 4 ก่อนถ่ายภาพ: เครื่องหนักถ่ายภาพนานหลายวินาที คูลดาวน์ 3 วินาทีหมดก่อนกด ยากลางเลยถูกใช้จริง
+    const pressLateMs = Date.now() - usedAt;
     await page.key("Digit4");
     await sleep(200);
     const again = (await potionLog(page, "useLog")).at(-1);
+    await page.shot("07p-healed");
     const useSent = sentDiff(sent1, await sentByType(page));
     await sleep(300);
     const p1 = await potionsOf(page);
@@ -1900,7 +2061,7 @@ async function stepUsePotion(page) {
       "7p",
       NAME,
       pass,
-      `ลากวาง: ช่อง 3 ${JSON.stringify(slot3.item)} ช่อง 4 ${JSON.stringify(slot4)} · ช่อง 1 ก่อน/หลังลากยา ${JSON.stringify(qBefore?.skill?.skillId ?? null)}/${JSON.stringify(qAfter?.skill?.skillId ?? null)} · จำในเครื่อง ${JSON.stringify(store0)} · HP เต็มกด 3 ${JSON.stringify(full)} ส่งออก ${fullDiff.join(", ") || "ไม่มี"} · โดนตีแล้ว ${JSON.stringify(before)} · ใช้ยา ${JSON.stringify(r)} (ฟื้นสูงสุด ${heal}) · หลังใช้ ช่อง 3 ${JSON.stringify(cd3?.item)} ช่อง 4 ${JSON.stringify(cd4?.item)} · กด 4 ทันที ${JSON.stringify(again)} · ส่งออกช่วงใช้ ${useSent.join(", ")} · ยาเล็ก ${p0} → ${p1} → หลังส่งรหัสเดิม ${p2} · รหัสเดิม ${JSON.stringify(same.map((e) => ({ ok: e.ok, healed: e.healed, dup: e.duplicate })))} · ลากช่อง 4 ออก ${JSON.stringify(cleared)} จำ ${JSON.stringify(store1)}`,
+      `ลากวาง: ช่อง 3 ${JSON.stringify(slot3.item)} ช่อง 4 ${JSON.stringify(slot4)} · ช่อง 1 ก่อน/หลังลากยา ${JSON.stringify(qBefore?.skill?.skillId ?? null)}/${JSON.stringify(qAfter?.skill?.skillId ?? null)} · จำในเครื่อง ${JSON.stringify(store0)} · HP เต็มกด 3 ${JSON.stringify(full)} ส่งออก ${fullDiff.join(", ") || "ไม่มี"} · โดนตีแล้ว ${JSON.stringify(before)} · ใช้ยา ${JSON.stringify(r)} (ฟื้นสูงสุด ${heal}) · หลังใช้ ช่อง 3 ${JSON.stringify(cd3?.item)} ช่อง 4 ${JSON.stringify(cd4?.item)} · กด 4 ทันที (${pressLateMs} ms หลังได้ผลยา) ${JSON.stringify(again)} · ส่งออกช่วงใช้ ${useSent.join(", ")} · ยาเล็ก ${p0} → ${p1} → หลังส่งรหัสเดิม ${p2} · รหัสเดิม ${JSON.stringify(same.map((e) => ({ ok: e.ok, healed: e.healed, dup: e.duplicate })))} · ลากช่อง 4 ออก ${JSON.stringify(cleared)} จำ ${JSON.stringify(store1)}`,
     );
   } catch (err) {
     await page.shot("07p-fail");
@@ -2062,7 +2223,9 @@ async function main() {
         // (รอบ 18) ข้อความ [link] ล่าสุด + การโหลดหน้าซ้ำ: บอกได้ว่าค้างตอนไหน (ยังไม่ส่งคำขอ / รอเซิร์ฟเวอร์ / หน้ารีโหลด)
         return JSON.stringify({ status: v?.status, mapId: v?.mapId, players: v?.players.map((x) => x.name), redirects: await redirects(p), link: p.linkLog.slice(-3), loads: p.navigations });
       };
-      record(1, STEP1, false, `${err.message} (นับหลังหน้าโหลดเสร็จ) · ก ${await brief(a)} · ข ${await brief(b)}`);
+      // ข้อผิดพลาดของหน้าเว็บ (ถ้ามี) ช่วยหาสาเหตุที่ฉากไม่เปลี่ยนเป็นเมือง
+      const errs = (p) => JSON.stringify((p.errors ?? []).slice(-4));
+      record(1, STEP1, false, `${err.message} (นับหลังหน้าโหลดเสร็จ) · ก ${await brief(a)} · ข ${await brief(b)} · ข้อผิดพลาดหน้าเว็บ ก ${errs(a)} ข ${errs(b)}`);
       throw err;
     }
 
@@ -2369,12 +2532,15 @@ async function main() {
 
     // 7. ย้ายแมพไปกลับหลายรอบผ่านประตูเมือง ↔ ประตูทุ่ง
     const tCount = async (p) => (await p.town("transferLog"))?.length ?? 0;
+    let xferNo = 0;
     const inMapOf = (p, mapId) => async () => {
       const v = await p.view();
       return v?.status === "connected" && v.mapId === mapId && me(v) ? v : undefined;
     };
     /** เดินเข้าวงจุดเชื่อมจนได้ตั๋ว แล้วรอถึงแมพปลายทาง (จุดมาถึงอยู่ฝั่งไหนของวง ก็เดินเข้าจากฝั่งนั้น) */
     async function cross(p, fromMap, link, toMap, shotName) {
+      // (G18.9) บันทึกทุกเฟรมช่วงย้ายแมพ: ตำแหน่งเรา ปุ่ม WASD ที่เกมเห็น และแมพ · ไว้บอกว่าหลังถึงแล้วตัวขยับเพราะอะไร
+      await p.eval(XFER_JS).catch(() => undefined);
       const before = await tCount(p);
       let shot;
       const ticket = async () => {
@@ -2398,7 +2564,10 @@ async function main() {
       const at = me(await p.view());
       const tl = (await p.town("transferLog")) ?? [];
       const t = tl[tl.length - 1];
-      return { got, at: round(at), ms: t?.arrivedAt ? Math.round(t.arrivedAt - t.at) : undefined, heldBlocked: t?.heldBlocked, shot: !!shot };
+      const rows = (await p.eval("(() => { const g = globalThis.__e2eXfer; globalThis.__e2eXfer = null; return g ? g.rows : null; })()").catch(() => null)) ?? [];
+      const after = xferAfter(rows, toMap);
+      fs.writeFileSync(path.join(OUT, `xfer-${String(++xferNo).padStart(2, "0")}-${toMap}.json`), JSON.stringify({ toMap, transfer: t, rows }, null, 0));
+      return { got, at: round(at), ms: t?.arrivedAt ? Math.round(t.arrivedAt - t.at) : undefined, heldBlocked: t?.heldBlocked, shot: !!shot, after };
     }
     if (!flag("no-transfer")) {
       const ROUNDS = Number(opt("rounds", "3"));
@@ -2448,7 +2617,7 @@ async function main() {
             name,
             out.got && back.got && offOut < 60 && offBack < 60 && seeOk && quests?.progress === 1 && shown1 >= 400 && shown2 >= 400 && !screen2?.shown && badges &&
               npcsInMeadow?.length === 0 && hudMeadow.hotbar && hudMeadow.help.includes("ตี") && !hudTown.hotbar && hudTown.help.includes("คุยกับ NPC"),
-            `ถึงทุ่งที่ ${JSON.stringify(out.at)} ห่างจุดมาถึง ${JSON.stringify(MEADOW_GATE.arrive)} ${offOut.toFixed(0)} px (ตั๋วถึงใน ${out.ms} ms ปุ่มค้างถูกกัน ${out.heldBlocked}) · กลับเมืองที่ ${JSON.stringify(back.at)} ห่าง ${JSON.stringify(TOWN_GATE.arrive)} ${offBack.toFixed(0)} px (${back.ms} ms ปุ่มค้างถูกกัน ${back.heldBlocked}) · ข ${bInMeadow ? `(ทุ่ง) เห็น ก ปรากฏที่ ${JSON.stringify(round(seenOut))} แล้วหาย ${seenBack}` : `(เมือง) เห็น ก หาย ${seenOut} แล้วปรากฏที่ ${JSON.stringify(round(seenBack))}`} · จอเปลี่ยนแมพ ${shown1}/${shown2} ms ปิดแล้ว ${!screen2?.shown} · ช่องโจมตีใช้ได้ ทุ่ง ${hudMeadow.hotbar} เมือง ${hudTown.hotbar} · NPC ในทุ่ง ${npcsInMeadow?.length} · ภารกิจ ${quests?.progress}/${quests?.goal}${out.shot ? " · ภาพจอเปลี่ยนแมพเก็บได้" : ""} · ป้ายแมพบนการ์ด ${String(screen1?.badge).split("/").pop()} / ${String(screen2?.badge).split("/").pop()}`,
+            `ถึงทุ่งที่ ${JSON.stringify(out.at)} ห่างจุดมาถึง ${JSON.stringify(MEADOW_GATE.arrive)} ${offOut.toFixed(0)} px (ตั๋วถึงใน ${out.ms} ms ปุ่มค้างถูกกัน ${out.heldBlocked} · ${out.after}) · กลับเมืองที่ ${JSON.stringify(back.at)} ห่าง ${JSON.stringify(TOWN_GATE.arrive)} ${offBack.toFixed(0)} px (${back.ms} ms ปุ่มค้างถูกกัน ${back.heldBlocked} · ${back.after}) · ข ${bInMeadow ? `(ทุ่ง) เห็น ก ปรากฏที่ ${JSON.stringify(round(seenOut))} แล้วหาย ${seenBack}` : `(เมือง) เห็น ก หาย ${seenOut} แล้วปรากฏที่ ${JSON.stringify(round(seenBack))}`} · จอเปลี่ยนแมพ ${shown1}/${shown2} ms ปิดแล้ว ${!screen2?.shown} · ช่องโจมตีใช้ได้ ทุ่ง ${hudMeadow.hotbar} เมือง ${hudTown.hotbar} · NPC ในทุ่ง ${npcsInMeadow?.length} · ภารกิจ ${quests?.progress}/${quests?.goal}${out.shot ? " · ภาพจอเปลี่ยนแมพเก็บได้" : ""} · ป้ายแมพบนการ์ด ${String(screen1?.badge).split("/").pop()} / ${String(screen2?.badge).split("/").pop()}`,
           );
         } catch (err) {
           await a.shot(`07-r${i}-fail`);

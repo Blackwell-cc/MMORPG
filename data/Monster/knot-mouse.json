@@ -1,0 +1,218 @@
+{
+  "schemaVersion": 2,
+  "key": "knot-mouse",
+  "name": "หนูย่ามแดง",
+  "english": "Redknot Mouse",
+  "asOf": "2026-12-15",
+  "concept": {
+    "file": "mistcliff-v1.png",
+    "row": 1,
+    "column": 1,
+    "version": 1
+  },
+  "approval": {
+    "design": "proposed",
+    "balance": "proposed",
+    "drops": "proposed",
+    "lore": "proposed",
+    "concept": "pending-review",
+    "scale": "proposed",
+    "breakMechanic": "confirmed",
+    "breakTuning": "trial",
+    "stunArt": "description-only",
+    "affinity": "proposed",
+    "playerLevels": "proposed",
+    "moveIcons": "pending-review"
+  },
+  "runtimeSnapshot": null,
+  "design": {
+    "mapId": "mistcliff-02",
+    "landmarkIds": [],
+    "proposedZone": "ปากถ้ำ",
+    "level": 6,
+    "element": "ธรรมดา",
+    "type": "สัตว์เล็ก",
+    "role": "ฝึกตีสวนหลังเหวี่ยงย่าม",
+    "lore": "กอบลินฝึกหัดแบ่งชายผ้าพันคอให้หนูตัวหนึ่งผูกย่าม แลกกับการขนลูกโอ๊กจากในถ้ำ รอยด้ายสีแดงที่เกี่ยวตามหินจึงเป็นทางกลับทุ่งของฮันเตอร์",
+    "visual": {
+      "identity": "ขนอบเชย แก้มครีม หางม้วน ย่ามใหญ่ผูกปมแดง",
+      "heightVsWarrior": 0.48,
+      "excludeEars": false,
+      "scaleVersion": 1
+    },
+    "combat": {
+      "maxHp": 225,
+      "exp": 28,
+      "basicDamage": 10,
+      "aggroRadius": 0,
+      "speed": "ปานกลาง",
+      "respawnMs": 10000,
+      "action": "เหวี่ยงย่ามแดง",
+      "avoid": "ถอยออกนอกวงเหวี่ยง",
+      "stats": {
+        "str": 16,
+        "agi": 16,
+        "vit": 14,
+        "int": 4,
+        "dex": 14,
+        "luk": 11
+      },
+      "chaseSpeed": 96,
+      "windupMs": 500,
+      "attackPeriodMs": 1560,
+      "shield": {
+        "max": 96,
+        "stunMs": 1100,
+        "bonusPct": 40
+      }
+    },
+    "animations": {
+      "idle": "ดมปมผ้า",
+      "move": "วิ่งสั้น ย่ามเด้งตาม",
+      "windup": "จับสายแล้วบิดเอว",
+      "attack": "เหวี่ยงย่ามแดง",
+      "recover": "ย่ามดึงตัวเซ",
+      "hurt": "สะดุ้งกอดถุง",
+      "death": "มุดหายใต้ย่ามที่แฟบลง",
+      "stun": "นั่งแปะ ย่ามคลุมหัว"
+    },
+    "drops": [
+      {
+        "name": "เส้นใยย่าม",
+        "itemTypeId": null,
+        "chance": 0.8,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 6,
+        "pool": "material",
+        "catalogKey": "mist.sack-fiber"
+      },
+      {
+        "name": "กลีบชบาแดง",
+        "itemTypeId": null,
+        "chance": 0.35,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 2,
+        "pool": "herb",
+        "catalogKey": "herb.hibiscus"
+      },
+      {
+        "name": "ลูกโอ๊กแห้ง",
+        "itemTypeId": null,
+        "chance": 0.15,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 5,
+        "pool": "trade",
+        "catalogKey": "mist.dry-acorn"
+      },
+      {
+        "name": "ปมผ้ากอบลิน",
+        "itemTypeId": null,
+        "chance": 0.03,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 13,
+        "pool": "collectible",
+        "catalogKey": "mist.scarf-knot"
+      },
+      {
+        "name": "กระดุมทับทิม",
+        "itemTypeId": null,
+        "chance": 0.003,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 65,
+        "pool": "treasure",
+        "catalogKey": "mist.ruby-button"
+      },
+      {
+        "name": "เสื้อนักเดินทาง",
+        "itemTypeId": "top.traveler-outfit",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 27,
+        "pool": "equipment",
+        "catalogKey": "top.traveler-outfit"
+      },
+      {
+        "name": "หยาดหัวใจผา",
+        "itemTypeId": null,
+        "chance": 0.0005,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 180,
+        "pool": "mapRare",
+        "catalogKey": "mist.cliff-tear"
+      }
+    ],
+    "note": "รหัสแมพชั่วคราว ตำแหน่งเกิดรอ G9.4 ไม่มีสถานะแมพ ไม่เริ่มตีผู้เล่นก่อน",
+    "recommendedPlayerLevels": {
+      "min": 6,
+      "max": 7
+    },
+    "affinity": {
+      "table": "standard/elements-v1.json",
+      "weakTo": [],
+      "resists": [],
+      "strongAgainst": [],
+      "weakAgainst": []
+    },
+    "moves": [
+      {
+        "key": "sack-sweep",
+        "name": "เหวี่ยงย่ามแดง",
+        "icon": "moves-v1/icons/sack-sweep.png",
+        "element": "ธรรมดา",
+        "damage": 10,
+        "windupMs": 500,
+        "periodMs": 1560,
+        "area": {
+          "shape": "cone",
+          "reach": 76,
+          "angleDeg": 100
+        },
+        "signal": "จับสายแล้วบิดเอว",
+        "action": "เหวี่ยงย่ามแดง",
+        "avoid": "ถอยออกนอกวงเหวี่ยง",
+        "recovery": "ย่ามดึงตัวเซ",
+        "status": "proposed"
+      }
+    ],
+    "attackCycle": [
+      "sack-sweep"
+    ]
+  },
+  "history": [
+    {
+      "date": "2026-12-15",
+      "batch": "mist-v1",
+      "event": "Codex เสนอชุดมอนถ้ำผาหมอกตามคำขอเจ้าของ เตรียมออกแบบก่อนเปิดแมพ",
+      "reference": "field-guide.md",
+      "basicTrial": [
+        {
+          "level": 1,
+          "hits": 12,
+          "remainingHp": 80,
+          "won": true,
+          "finishMs": 3415
+        },
+        {
+          "level": 6,
+          "hits": 9,
+          "remainingHp": 140,
+          "won": true,
+          "finishMs": 2485
+        }
+      ]
+    },
+    {
+      "date": "2026-12-15",
+      "batch": "field-loot-v1",
+      "event": "ผูก catalogKey กับภาพและทะเบียนไอเทม ไม่เปลี่ยนอัตราหรือราคาเดิม",
+      "reference": "../Item/field-loot-v1/catalog.json"
+    }
+  ]
+}
