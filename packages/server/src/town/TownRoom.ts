@@ -48,6 +48,7 @@ import { NPC_BY_ID, TALK_RANGE } from "@upclass/shared/data/npcs.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import { expToNextLevel, playerMaxHp } from "@upclass/shared/data/progression.ts";
 import { questsForTalk, talkEventId } from "@upclass/shared/data/quests.ts";
+import type { TutorialFact } from "@upclass/shared/data/tutorial.ts";
 import { TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
 import { moveBody, nearestFree } from "@upclass/shared/rules/collision.ts";
 import { clamp, distance, type Point } from "@upclass/shared/rules/geometry.ts";
@@ -65,6 +66,7 @@ import { currentTownRoomConfig, type TownRoomConfig } from "./config.ts";
 import { parseInteract, requestIdOf } from "./validate.ts";
 import type { EquipDecision } from "../items/equipment-service.ts";
 import { inventorySnapshot } from "../items/inventory-snapshot.ts";
+import { handleTutorialConfirm, tutorialFact } from "../tutorial/room-tutorial.ts";
 import { copyGear, GearReads, loadEquipped, syncGear } from "../rooms/gear.ts";
 import { isRequestId, type ShopService } from "../shop/shop-service.ts";
 import type { BuybackRecord, BuyCartRecord, BuyRecord, CartSaleRecord, GrowthLoad, SaleRecord } from "../persistence/types.ts";
@@ -160,7 +162,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
         (c, d, inventory) => c.send(S2C.lockResult, { ...d, inventory } satisfies LockResult)),
     [C2S.sellCart]: (client: Client, msg: unknown) =>
       this.handleShopJob(client, msg, "ขายตะกร้า", (rt) => rt.carts, (rt, shop, raw, id) => this.answerSellCart(rt, shop, raw, id),
-        (c, d, inventory, buyback) => c.send(S2C.sellCartResult, { ...d, inventory, buyback } satisfies SellCartResult)),
+        (c, d, inventory, buyback) => c.send(S2C.sellCartResult, { ...d, inventory, buyback } satisfies SellCartResult), () => [{ kind: "sell" }]),
     [C2S.buyback]: (client: Client, msg: unknown) =>
       this.handleShopJob(client, msg, "ซื้อคืน", (rt) => rt.buybacks, (rt, shop, raw, id) => this.answerBuyback(rt, shop, raw, id),
         (c, d, inventory, buyback) => c.send(S2C.buybackResult, { ...d, inventory, buyback } satisfies BuybackResult)),
@@ -172,6 +174,8 @@ export class TownRoom extends Room<{ state: FieldState }> {
     // (คลัง N10) ฝาก/ถอนต้องยืนใกล้เจ้าหน้าที่คลัง
     [C2S.storageDeposit]: (client: Client, msg: unknown) => this.handleStorage(client, msg, "deposit"),
     [C2S.storageWithdraw]: (client: Client, msg: unknown) => this.handleStorage(client, msg, "withdraw"),
+    // (G10.2 แชมป์) บทสอน: ยืนยันสมัคร/ส่งเควสที่เจ้าหน้าที่กิลด์
+    [C2S.tutorialConfirm]: (client: Client, msg: unknown) => this.handleTutorial(client, msg),
     // (14 ธ.ค.) ลงแต้มสเตตัส/สกิล ใช้ได้ทั้งเมืองและทุ่ง
     [C2S.allocateStats]: (client: Client, msg: unknown) => this.handleGrowth("stats", client, msg),
     [C2S.learnSkills]: (client: Client, msg: unknown) => this.handleGrowth("skills", client, msg),
@@ -232,6 +236,8 @@ export class TownRoom extends Room<{ state: FieldState }> {
     if (pending) client.send(S2C.transfer, pending);
     sendGrowth(client, rt.growth, rt.state.level);
     await this.sendInventory(client, rt.playerId);
+    // (G10.2) บทสอน: กลับถึงหมู่บ้าน (ขั้นกลับเมือง) ก่อนส่งภารกิจ จะได้เห็นขั้นใหม่ในชุดเดียว
+    if (!existing) await tutorialFact({ send() {} }, rt.playerId, { kind: "enter-map", mapId: TOWN_MAP_ID }, "TownRoom");
     await sendQuestSnapshot(client, rt.playerId, "TownRoom");
     if (!existing) await recordArrival(rt.playerId, TOWN_MAP_ID);
   }
@@ -485,6 +491,18 @@ export class TownRoom extends Room<{ state: FieldState }> {
     return { answer: { type: S2C.interaction, payload: event }, quests };
   }
 
+  /** (G10.2 แชมป์) C2S.tutorialConfirm: กติกาทั้งหมดอยู่ใน tutorial/room-tutorial.ts · ตำแหน่งบนเซิร์ฟเวอร์ตอนได้รับคำขอ */
+  private async handleTutorial(client: Client, raw: unknown) {
+    const rt = this.runtimes.get(client.sessionId);
+    if (!rt) return;
+    await handleTutorialConfirm(client, raw, {
+      playerId: rt.playerId,
+      position: { x: rt.state.x, y: rt.state.y },
+      frozen: this.exits.isFrozen(rt.playerId, this.readClock()),
+      room: "TownRoom",
+    });
+  }
+
   /** (14 ธ.ค.) ลงแต้มสเตตัส/สกิล · กติกาทั้งหมดอยู่ใน growth/room-growth.ts */
   private async handleGrowth(kind: "stats" | "skills", client: Client, raw: unknown) {
     const rt = this.runtimes.get(client.sessionId);
@@ -522,6 +540,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
       const buyback = await shop.listBuyback(rt.playerId);
       client.send(S2C.sellResult, { ...decision, inventory, buyback } satisfies SellResult);
       if (decision.ok) client.send(S2C.inventory, inventory);
+      if (decision.ok) await tutorialFact(client, rt.playerId, { kind: "sell" }, "TownRoom");
     } catch (err) {
       console.error("[TownRoom] ขายไม่สำเร็จ (ระบบบันทึก)", err);
       this.reject(client, requestId, "save-error");
@@ -540,6 +559,8 @@ export class TownRoom extends Room<{ state: FieldState }> {
     jobsOf: (rt: TownRuntime) => Map<string, Promise<D>>,
     decide: (rt: TownRuntime, shop: ShopService, raw: Record<string, unknown>, requestId: string) => Promise<D>,
     reply: (client: Client, decision: D, inventory: InventorySnapshot, buyback: BuybackEntry[]) => void,
+    /** (G10.2) สำเร็จแล้วนับบทสอนอะไร */
+    facts?: (decision: D) => TutorialFact[],
   ) {
     const rt = this.runtimes.get(client.sessionId);
     if (!rt) return;
@@ -565,6 +586,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
       const buyback = await shop.listBuyback(rt.playerId);
       reply(client, decision, inventory, buyback);
       if (decision.ok) client.send(S2C.inventory, inventory);
+      if (decision.ok && facts) for (const fact of facts(decision)) await tutorialFact(client, rt.playerId, fact, "TownRoom");
     } catch (err) {
       console.error(`[TownRoom] ${label}ไม่สำเร็จ (ระบบบันทึก)`, err);
       this.reject(client, requestId, "save-error");
@@ -616,7 +638,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const items = getServices().items;
     if (!items) return this.reject(client, requestIdOf(raw), "shop-unavailable");
     return this.handleShopJob(client, raw, "ซื้อ", (rt) => rt.buys, (rt, _shop, msg, id) => this.answerBuy(rt, items, msg, id),
-      (c, d, inventory) => c.send(S2C.buyResult, { ...d, inventory } satisfies BuyResult));
+      (c, d, inventory) => c.send(S2C.buyResult, { ...d, inventory } satisfies BuyResult), (d) => [{ kind: "buy", itemTypeId: d.itemTypeId }]);
   }
 
   /** (ร้านยา) ซื้อ: ซื้อสำเร็จแล้ว = ผลเดิมก่อนตรวจอย่างอื่น → ร้าน → ระยะ → สินค้า จำนวน เงิน กระเป๋า */
@@ -644,7 +666,8 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const items = getServices().items;
     if (!items) return this.reject(client, requestIdOf(raw), "shop-unavailable");
     return this.handleShopJob(client, raw, "ซื้อทั้งตะกร้า", (rt) => rt.buyCarts, (rt, _shop, msg, id) => this.answerBuyCart(rt, items, msg, id),
-      (c, d, inventory) => c.send(S2C.buyCartResult, { ...d, inventory } satisfies BuyCartResult));
+      (c, d, inventory) => c.send(S2C.buyCartResult, { ...d, inventory } satisfies BuyCartResult),
+      (d) => d.bought.map((l) => ({ kind: "buy", itemTypeId: l.itemTypeId }) as const));
   }
 
   /** (ร้านยารอบ 2) ซื้อทั้งตะกร้า: สำเร็จแล้ว = ผลเดิมก่อนตรวจอย่างอื่น → ร้าน → ระยะ → บรรทัด เงิน กระเป๋า */
@@ -692,6 +715,8 @@ export class TownRoom extends Room<{ state: FieldState }> {
       const inventory = await this.inventoryOf(rt.playerId);
       client.send(S2C.equipResult, { ...decision, inventory } satisfies EquipResult);
       if (decision.ok) client.send(S2C.inventory, inventory);
+      const worn = kind === "equip" && decision.ok ? inventory.equipped?.find((e) => e.slot === decision.slot) : undefined;
+      if (worn) await tutorialFact(client, rt.playerId, { kind: "equip", itemTypeId: worn.itemTypeId }, "TownRoom");
     } catch (err) {
       console.error("[TownRoom] สวม/ถอดไม่สำเร็จ (ระบบบันทึก)", err);
       this.reject(client, requestId, "save-error");
