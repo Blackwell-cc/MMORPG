@@ -15,6 +15,8 @@
 //               เขียนลงไฟล์บันทึกทิ้งได้ของโปรเซสนี้โดยตรง ใช้เทสต์ขายของที่ร้านรับซื้อโดยไม่ต้องล่ามอนก่อน (ของจริงได้จากการล่าเท่านั้น)
 //   (รอบ 12) จำนวนแบบช่วง itemTypeId:ต่ำ..สูง = หลายกอง จำนวน ต่ำ, ต่ำ+1, … , สูง เช่น mat.slime-jelly:1..28 = 28 กอง
 // --give-for <ชื่อขึ้นต้น=รายการ> (รอบ 12): ตัวละครใหม่ที่ชื่อขึ้นต้นแบบนี้ได้รายการนี้แทน --give (ใช้ให้ผู้เล่น ข ของ town.mjs มีของเต็ม 6 แถว)
+// --playtest (แชมป์ G6.23 · 16 ธ.ค.): โหมดเดียวกับ npm run playtest (setPlaytest(true) = เปิด monsterBreak ในห้องทุ่ง
+//               + ของตั้งต้นของโหมดทดลอง withPlaytestStart) แต่ใช้พอร์ตและไฟล์บันทึกทิ้งได้ของโปรเซสนี้ ไม่แตะ playtest.sqlite
 import os from "node:os";
 import { DatabaseSync } from "node:sqlite";
 import path from "node:path";
@@ -25,6 +27,7 @@ import { TOWN_MAP_ID, roomForMap } from "@upclass/shared/data/world.ts";
 import { createServer } from "../../packages/server/src/app.ts";
 import { createDurableServices } from "../../packages/server/src/persistence/index.ts";
 import { configureLinkLayouts } from "../../packages/server/src/world/layouts.ts";
+import { setPlaytest, withPlaytestStart } from "../../packages/server/src/playtest.ts";
 
 const args = process.argv.slice(2);
 const opt = (name: string, fallback: string): string => {
@@ -51,6 +54,9 @@ if (args.includes("open-links") || args.includes("--open-links")) {
   console.log("ทดสอบ: เปิดจุดเชื่อม ทุ่ง town-gate ↔ ลานกิลด์ meadow (เฉพาะโปรเซสนี้)");
 }
 
+const playtest = args.includes("--playtest");
+// ต้องตั้งก่อนสร้างห้อง: ค่าตั้งห้องทุ่ง (monsterBreak) อ่าน playtestOn() ตอนสร้างห้อง
+if (playtest) setPlaytest(true);
 const durable = createDurableServices(saveFile);
 const closeOnShutdown: Array<() => void> = [];
 const startMap = opt("start-map", "");
@@ -133,7 +139,8 @@ if (give.length > 0 || giveFor || jobLevelFor) {
   if (giveFor) console.log(`ทดสอบ: ชื่อขึ้นต้น ${giveFor.prefix} ได้ ${giveFor.give.length} กองแทน`);
   if (jobLevelFor) console.log(`ทดสอบ: ชื่อขึ้นต้น ${jobLevelFor.prefix} เริ่ม Job Lv ${jobLevelFor.level}`);
 }
-const server = createServer(services);
+if (playtest) console.log("ทดสอบ: โหมดทดลองเล่น (monsterBreak เปิด ตัวละครใหม่ได้ของตั้งต้น) เฉพาะโปรเซสนี้");
+const server = createServer(playtest ? withPlaytestStart(services) : services);
 server.onShutdown(() => {
   for (const close of closeOnShutdown) close();
   return durable.save.close();
