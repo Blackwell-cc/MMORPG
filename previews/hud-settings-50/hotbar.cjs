@@ -34,7 +34,7 @@ async function run(){
  header{gap:15px;margin-bottom:22px;border-bottom:1px solid #b7995d;padding-bottom:17px}h1{font-size:33px}header small{margin-left:auto;color:#ffdc8d;letter-spacing:2px}
  i{display:block;background:url(../field-hud/icons.png) 0 0/500% 500%;width:46px;height:46px}
  section{border:1px solid #c4a36b;border-radius:16px;height:171px;margin-bottom:14px;padding:0 26px;background:linear-gradient(90deg,#102e2b 15%,#0c231c9c),url(../../art/final/sound-strip/ground-B-panel.webp) center 52%/cover}
- section:nth-of-type(3){box-shadow:inset 0 0 0 2px #ffdc83;border-color:#ffcd60}
+ section:nth-of-type(2){box-shadow:inset 0 0 0 2px #ffdc83;border-color:#ffcd60}
  aside{width:245px;font-size:17px;color:#d8e9da}h2{color:#ffdf97;font-size:27px;margin-bottom:3px}
  .zone{width:748px;justify-content:center}.bar{position:relative;font-size:calc(var(--s)*1px);height:164em;align-items:end;gap:11em}
  .actions,.slots,.auto{border:2em solid #e0b16a;box-shadow:0 0 0 2em #102321,0 4em 0 2em #10181780,inset 0 0 0 3em #193b38;background:linear-gradient(#2a5b53,#122c2c);border-radius:21em}
@@ -58,13 +58,16 @@ async function run(){
  article h2{color:#174239;font-size:23px}figure{gap:16px;font-size:1px}figcaption{font-size:18px}footer{text-align:center;margin-top:14px;color:#e1eadd;font-size:16px}
  </style><header>${icon(1)}<h1>แถบสกิลและเมนูที่ยังล็อก</h1><small>UPCLASS ONLINE　 /　 HUD</small></header>
  ${row('85%　ค่าเริ่มต้น','ขนาดปกติก่อนปรับ',.85,0)}
- ${row('50%　แบบ A','ย่อทุกส่วนตามสัดส่วน',.5,0)}
+ ${row('50%　แบบ A','เลือกใช้ · ย่อตามสัดส่วน',.5,0)}
  ${row('50%　แบบ B','คงเลขปุ่มและกุญแจให้อ่านง่าย',.5,12)}
  <article><h2>สถานะช่องลัด</h2>${[['sweep','','พร้อมใช้'],['thrust','cd','รอคูลดาวน์'],[null,'','ช่องว่าง'],['off','','ใช้ในเมืองไม่ได้']].map(([art,n,label],i)=>`<figure>${slot(i+1,art,n)}<figcaption>${label}</figcaption></figure>`).join('')}</article>
  <footer>ตัวอย่างภาพที่ขนาดจอปกติ　·　ปุ่มพุ่งหลบและโจมตีอยู่แยกจากช่องลัด 1–8　·　แสดงกุญแจเฉพาะเมนูที่ยังไม่เปิด</footer></html>`))
  const widths=await page.evaluate(async()=>{
   await document.fonts.ready;await Promise.all([...document.images].map(i=>i.decode().catch(()=>{throw Error(i.src)})))
   if(document.body.scrollHeight>innerHeight||document.body.scrollWidth>innerWidth)throw Error('page overflow')
+  const selected=document.querySelector('section:nth-of-type(2)')
+  if(selected.querySelectorAll('.slot').length!==8 || parseFloat(getComputedStyle(selected.querySelector('kbd')).fontSize)!==7.5 ||
+    selected.querySelector('.menus img').getBoundingClientRect().width!==11)throw Error('check proportional scaling')
   return [...document.querySelectorAll('.slots')].map(x=>x.getBoundingClientRect().width)
  })
  assert.deepEqual(bad,[]);assert.deepEqual(widths,[561,330,330])
