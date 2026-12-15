@@ -352,8 +352,19 @@ async function attachPage(label, wsUrl) {
   await page.send("Page.enable");
   await page.send("Runtime.enable");
   await page.send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 1, mobile: false });
+  await page.send("Page.addScriptToEvaluateOnNewDocument", { source: AUTO_NAME_JS });
   return page;
 }
+
+/**
+ * (แชมป์ G1.9) เซิร์ฟเวอร์ที่มี G1.2 ส่ง nameRequired ให้ตัวละครที่ยังไม่ตั้งชื่อทุกตัว หน้าตั้งชื่อจึงคลุมเกมทุกหน้าต่าง
+ * ชุดทดสอบเมืองไม่ได้ทดสอบหน้านี้ (ดู tools/e2e/name-first-login.mjs): กดยืนยันชื่อที่ช่องเติมไว้ให้ (ชื่อเดิมจาก ?name=) ทันทีที่หน้าขึ้น
+ * ชื่อซ้ำ (ไม่ควรเกิด ชื่อมีเลขรอบ) = เติมเลขท้ายแล้วกดใหม่ · เซิร์ฟเวอร์ที่ยังไม่มี G1.2 ไม่ส่ง หน้าไม่ขึ้น ตัวนี้ไม่ทำอะไร
+ */
+const AUTO_NAME_JS = `(() => { globalThis.__e2eAutoNamed = 0; setInterval(() => { try {
+  const n = globalThis.__upclass?.naming?.(); if (!n || n.flow.phase !== "editing") return;
+  if (n.flow.error === "taken") n.flow.setText(n.flow.text + Math.floor(Math.random() * 10));
+  n.submit(); globalThis.__e2eAutoNamed += 1; } catch {} }, 150); })()`;
 
 /**
  * ออกเกม = ปิดแท็บจริง (เปิดแท็บว่างใหม่ก่อน Chrome จะได้ไม่ปิดตัว) · แท็บใหม่ไม่มีความจำของแท็บเก่า (sessionStorage)
