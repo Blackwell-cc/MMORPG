@@ -5,7 +5,7 @@
   "scale": 2,
   "source": "previews/skills/design/outputs/warrior-skill-art-v44.png",
   "sourceSha256": "3d1b878256cabcfe322a89f725fd8c1206d126102ed8aebaa50b7b6f8b6f8f68",
-  "status": "mixed",
+  "status": "approved",
   "units": "cell in pixels, screenSize and stretchCenter [start,end) in logical units",
   "assets": {
     "skill-thrust": {
@@ -343,7 +343,7 @@
         0
       ],
       "sha256": "3bcb43cae8eed460508d4ad317fb8c065e60220447f2f7a205f1ed370b769e8b",
-      "status": "proposal"
+      "status": "approved"
     },
     "skill-node-ready": {
       "file": "skill-node-ready.png",
@@ -360,7 +360,7 @@
         0
       ],
       "sha256": "94f9649f27ffa00272f4e361e6f8a46a512ebab0b2795adc2d1ef89d7e12ea24",
-      "status": "proposal"
+      "status": "approved"
     },
     "skill-node-locked": {
       "file": "skill-node-locked.png",
@@ -377,7 +377,7 @@
         0
       ],
       "sha256": "a3c07abe9d8bde2d350c8a4be172615e960c083d47d65dd3f4f9bebd4f1461c2",
-      "status": "proposal"
+      "status": "approved"
     },
     "skill-points": {
       "file": "skill-points.png",
@@ -394,7 +394,7 @@
         0
       ],
       "sha256": "d304178288dadbd562b2824d8388c74792fae803c24ab244060198648a54afd6",
-      "status": "proposal",
+      "status": "approved",
       "stretchCenter": [
         40,
         130
@@ -415,7 +415,7 @@
         0
       ],
       "sha256": "32606cb684a21f5e6451c35e2d0677692854997facb08cadd77d16e5d3e41ec8",
-      "status": "proposal"
+      "status": "approved"
     },
     "stat-btn-off": {
       "file": "stat-btn-off.png",
@@ -432,7 +432,7 @@
         0
       ],
       "sha256": "8834196ac04d68f6233577a1c9cb86eb15f972711835b57cd8722775b9cebee8",
-      "status": "proposal"
+      "status": "approved"
     },
     "btn-secondary": {
       "file": "btn-secondary.png",
@@ -449,7 +449,7 @@
         0
       ],
       "sha256": "2336d58058e1da288514c587cded3e6c993b3c349745f6582be1595b3e7bf307",
-      "status": "proposal",
+      "status": "approved",
       "stretchCenter": [
         18,
         97
@@ -470,7 +470,7 @@
         0
       ],
       "sha256": "15ff5201907e726b67e0d9dcba83983f7079c3e0784c6d6c65ea901c6f9d7873",
-      "status": "proposal",
+      "status": "approved",
       "stretchCenter": [
         18,
         157
@@ -491,7 +491,7 @@
         0
       ],
       "sha256": "95afb35b6e8be31b5b2b1db34901673c1c88c0d57b1dff20867d951e3d0a5de3",
-      "status": "proposal"
+      "status": "approved"
     },
     "icon-mp": {
       "file": "icon-mp.png",
@@ -508,7 +508,7 @@
         0
       ],
       "sha256": "35b0ed996ab3f9d6feb9ecef6bb8f13a5cf5d8af2afe6fe2b51e84760391182e",
-      "status": "proposal"
+      "status": "approved"
     },
     "icon-cooldown": {
       "file": "icon-cooldown.png",
@@ -525,7 +525,7 @@
         0
       ],
       "sha256": "9f9126d596321105b465f413a7eaf579c1c7e8ea1ad5e58f0c3cc499d895fb38",
-      "status": "proposal"
+      "status": "approved"
     },
     "icon-cast": {
       "file": "icon-cast.png",
@@ -542,7 +542,7 @@
         0
       ],
       "sha256": "2fa85bf821dbbcbdb7e493f282ae1a61c40551f36a07c7b4a46b71360b4120e9",
-      "status": "proposal"
+      "status": "approved"
     },
     "stat-atk": {
       "file": "stat-atk.png",
@@ -559,7 +559,7 @@
         0
       ],
       "sha256": "cc996f9fa526ea6b2ba85a0104a9ba485e1f242c2172b866f41407a04fd34aca",
-      "status": "proposal"
+      "status": "approved"
     },
     "stat-def": {
       "file": "stat-def.png",
@@ -576,7 +576,7 @@
         0
       ],
       "sha256": "ab479945f58358075f8f15c67d183061cf55d466f484310fe91b4c74db455bc0",
-      "status": "proposal"
+      "status": "approved"
     },
     "stat-matk": {
       "file": "stat-matk.png",
@@ -593,7 +593,7 @@
         0
       ],
       "sha256": "95606e7ec2a627ab7e494650251a3f1b7ffc1917bbb79636d3819eb39149feac",
-      "status": "proposal"
+      "status": "approved"
     },
     "stat-hit": {
       "file": "stat-hit.png",
@@ -610,7 +610,7 @@
         0
       ],
       "sha256": "7cb48dd4e12c71eee5c4ba9adb109d50b62662cdea06b7a818ad09438412752a",
-      "status": "proposal"
+      "status": "approved"
     },
     "stat-crit": {
       "file": "stat-crit.png",
@@ -627,7 +627,7 @@
         0
       ],
       "sha256": "f6da68fb1d89a7bade579f39e709e96827fb71c1ee7557b996cd0221f75bacf5",
-      "status": "proposal"
+      "status": "approved"
     },
     "stat-aspd": {
       "file": "stat-aspd.png",
@@ -644,7 +644,7 @@
         0
       ],
       "sha256": "8149d409a93a3e3058cb3679bd8fcba6034839c0185c0af053e76f7d95d33a5e",
-      "status": "proposal"
+      "status": "approved"
     },
     "stat-maxhp": {
       "file": "stat-maxhp.png",
@@ -661,7 +661,7 @@
         0
       ],
       "sha256": "0c1c06cffc1207fc6a23989a10c4cc72136ca2b4e14541cd5ba932afc8714bca",
-      "status": "proposal"
+      "status": "approved"
     }
   }
 }
