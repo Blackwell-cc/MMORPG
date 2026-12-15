@@ -8,6 +8,9 @@ import { MEADOW_01 } from "@upclass/shared/data/maps.ts";
 import { MEADOW_V64_CROSSINGS } from "@upclass/shared/data/meadow-v64.generated.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import { SLIME_LEAF } from "@upclass/shared/data/slime.ts";
+
+/** (G6.3 แชมป์ 15 ธ.ค. แก้ตั้งใจ) ห้องจริงมีมอนทุ่งใบอ่อนอีก 15 ตัว (ตรวจใน test/youngleaf) · เทสต์ในไฟล์นี้ตรวจเฉพาะสไลม์ */
+const isSlime = (id: string) => id.startsWith("slime-");
 import { WARRIOR_SKILL1 } from "@upclass/shared/data/warrior.ts";
 import { compileCollision, isBlocked, moveBody, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { createRng } from "@upclass/shared/rules/random.ts";
@@ -162,7 +165,7 @@ test("ผังแมพจริง: บ้านสไลม์ 9 ตัวอ
   const homesOf = async (seed: number) => {
     configureFieldRoom({ manualClock: { t: 1_000_000 }, random: createRng(seed) });
     const room = (await colyseus.createRoom(ROOM_FIELD, {})) as unknown as FieldRoom;
-    return [...room.state.monsters.keys()].map((id) => room.monster(id)!.home);
+    return [...room.state.monsters.keys()].filter(isSlime).map((id) => room.monster(id)!.home);
   };
   const homes = await homesOf(7);
   assert.equal(homes.length, 9, "จำนวนเท่าเดิม 9 ตัว");
@@ -282,7 +285,7 @@ test("ผังแมพจริง: สไลม์ 9 ตัวเดินเ
   configureFieldRoom({ manualClock: clock, random: createRng(7) }); // ไม่ใส่ collision = ผังทุ่งใบอ่อน 1
   const room = (await colyseus.createRoom(ROOM_FIELD, {})) as unknown as FieldRoom;
   const r = SLIME_LEAF.bodyRadius;
-  const brains = [...room.state.monsters.keys()].map((id) => room.monster(id)!);
+  const brains = [...room.state.monsters.keys()].filter(isSlime).map((id) => room.monster(id)!);
   assert.equal(brains.length, 9);
   for (const b of brains) assert.ok(!overlaps(MEADOW, b.home.x, b.home.y, r), `${b.id} จุดเกิดว่าง (${b.home.x}, ${b.home.y})`);
 
@@ -353,7 +356,7 @@ test("ผังแมพจริง: สไลม์ที่บ้านกร
   configureFieldRoom({ manualClock: { t: 1_000_000 }, random: createRng(7), slimeSpawns: oldHomes });
   const room = (await colyseus.createRoom(ROOM_FIELD, {})) as unknown as FieldRoom;
   const r = SLIME_LEAF.bodyRadius;
-  const brains = [...room.state.monsters.keys()].map((id) => room.monster(id)!);
+  const brains = [...room.state.monsters.keys()].filter(isSlime).map((id) => room.monster(id)!);
   for (let t = 0; t < 600_000; t += 250) {
     room.advance(250);
     if (t % 30_000 === 0) await new Promise((r) => setTimeout(r, 0));

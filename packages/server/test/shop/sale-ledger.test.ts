@@ -8,7 +8,7 @@ import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type { ItemStack } from "@upclass/shared";
 import { EQUIPMENT_ITEM_IDS } from "@upclass/shared/data/equipment.ts";
-import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
+import { ITEM, ITEM_TYPES, MEADOW_LOOT_ITEM_IDS } from "@upclass/shared/data/items.ts";
 import { SELL_PRICES, sellPriceOf } from "@upclass/shared/data/shop.ts";
 import type { DurableServices } from "../../src/persistence/index.ts";
 import { migrate, SCHEMA_VERSION } from "../../src/persistence/schema.ts";
@@ -44,11 +44,12 @@ const sell = (s: DurableServices, playerId: string, requestId: string, itemTypeI
 test("ราคาที่เสนอ: เยลลี่ชิ้นละ 2 (รอบ 2 ยา HP 6/15/37 ค่าทดลอง) · เหรียญและชื่อแปลก ๆ ขายไม่ได้", () => {
   // (อุปกรณ์ ขั้น B 14 ธ.ค.) อุปกรณ์ 17 ชิ้นรับซื้อครึ่งราคาซื้อปัดลง (ราคาทดลอง · ตรวจรายตัวใน shared/test/rules/equipment-data.test.ts)
   assert.deepEqual(
-    Object.fromEntries(Object.entries(SELL_PRICES).filter(([id]) => !EQUIPMENT_ITEM_IDS.includes(id))),
+    // (G7.21 แชมป์ 15 ธ.ค. แก้ตั้งใจ) ของดรอปทุ่งใบอ่อน 26 ชิ้นตรวจราคาเทียบ JSON ของ Codex ใน test/youngleaf/youngleaf-data.test.ts
+    Object.fromEntries(Object.entries(SELL_PRICES).filter(([id]) => !EQUIPMENT_ITEM_IDS.includes(id) && !MEADOW_LOOT_ITEM_IDS.includes(id))),
     // (ยา MP · ลูกทีม ข 14 ธ.ค.) ยา MP ขายคืน 15/37 (ค่าทดลอง)
     { [JELLY]: 2, [ITEM.hpPotionS]: 6, [ITEM.hpPotionM]: 15, [ITEM.hpPotionL]: 37, [ITEM.mpPotionM]: 15, [ITEM.mpPotionL]: 37 },
   );
-  assert.equal(Object.keys(SELL_PRICES).length, 6 + 17);
+  assert.equal(Object.keys(SELL_PRICES).length, 6 + 17 + 26);
   assert.equal(sellPriceOf(JELLY), 2);
   for (const id of [COIN, "toString", "__proto__", "constructor", "mat.unknown", ""]) assert.equal(sellPriceOf(id), undefined, id);
 });
