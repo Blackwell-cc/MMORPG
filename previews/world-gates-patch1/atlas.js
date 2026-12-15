@@ -25,13 +25,21 @@ function item(root,tag,attrs,key,label,focus=true){
   return el;
 }
 const place=(x,y,scale=1)=>'translate('+x+' '+y+') scale('+scale+')';
-// The nine windows sample landmarks from the existing atlas, like a tile atlas.
-// Each record is source landmark, placement, uniform zoom. No terrain file is rewritten.
-const tiles={
-  n:[880,300,619,327,1.50], ne:[1018,360,837,318,1.37], e:[1078,458,1044,329,1.39],
-  nw:[609,344,597,446,1.35], c:[831,450,824,442,1], se:[1005,555,1048,444,1.17],
-  w:[568,440,602,549,1.26], sw:[651,534,806,571,1.68], s:[770,565,1021,555,1.36]
-};
+// A continuous background spans all nine zones. Fade its apron outside
+// the common perimeter, leaving the original distant terrain in place.
+function drawTerrain(defs,layout){
+  const ground=add(scene,'g',{id:'terrain'});
+  add(ground,'use',{href:'#land'});
+  if(!aligned)return;
+  const rect={x:350,y:153,width:960,height:600};
+  const soft=add(defs,'filter',{id:'rim-fade',filterUnits:'userSpaceOnUse',...rect});
+  add(soft,'feGaussianBlur',{stdDeviation:12});
+  const mask=add(defs,'mask',{id:'rim-mask',maskUnits:'userSpaceOnUse',...rect});
+  add(mask,'path',{d:Object.values(layout.zones).join(''),fill:'white',stroke:'white',
+    'stroke-width':60,'stroke-linejoin':'round',filter:'url(#rim-fade)'});
+  add(ground,'image',{...rect,href:'../../art/final/world-atlas-seams/terrain.png',
+    preserveAspectRatio:'none',mask:'url(#rim-mask)'});
+}
 const tags={
   proposed:{n:[620,357],ne:[831,347],e:[1042,356],nw:[596,472],c:[819,482],
     se:[1045,479],w:[599,578],sw:[810,610],s:[1033,580]},
@@ -81,10 +89,10 @@ function draw(){
   svg.classList.toggle('overview',!detail);
   scene.replaceChildren();
   const defs=add(scene,'defs',{});
-  add(scene,'use',{href:'#land'});
+  drawTerrain(defs,layout);
   const all=Object.values(layout.zones).join('');
   // Dim the rest of the continent without losing the established dashed borders and locks.
-  add(scene,'path',{d:'M0 0H1672V941H0Z'+all,'fill-rule':'evenodd',fill:detail?'#051a26a8':'#07172167'});
+  add(scene,'path',{d:'M0 0H1672V941H0Z'+all,'fill-rule':'evenodd',fill:detail?'#051a2657':'#07172140'});
   const outer=add(scene,'g',{opacity:detail ? 0.58:.78});
   lines(outer,atlas.rest,'#fff4d5',detail?1.65:2.5,detail?'6 6':'9 10');
   for(const [x,y] of atlas.outside){
@@ -94,14 +102,7 @@ function draw(){
   }
   for(const key of areas){
     const d=layout.zones[key];
-    if(aligned){
-      const clip=add(defs,'clipPath',{id:'cell-'+key});
-      add(clip,'path',{d});
-      const tile=add(scene,'g',{'clip-path':'url(#cell-'+key+')'});
-      const [u,v,x,y,z]=tiles[key];
-      add(tile,'use',{href:'#land',transform:place(x,y,z)+' translate('+(-u)+' '+(-v)+')'});
-    }
-    if(!isOpen(key))add(scene,'path',{d,fill:'#1824371f'});
+    if(!isOpen(key))add(scene,'path',{d,fill:aligned?'#19283740':'#1824371f'});
   }
   const strokes=add(scene,'g',{'pointer-events':'none'});
   add(strokes,'path',{d:atlas.frame,fill:'none',stroke:'#1b1a13bb','stroke-width':detail?4:6});
@@ -176,6 +177,13 @@ select('#new').onclick=()=>{aligned=true;draw()};
 select('#old').onclick=()=>{aligned=false;draw()};
 select('#world').onclick=()=>{detail=false;draw()};
 select('#close').onclick=()=>{detail=true;draw()};
+function setArtMode(showArt){
+  select('main').classList.toggle('art-mode',showArt);
+  select('#art').setAttribute('aria-pressed',String(showArt));
+  select('#art').textContent=showArt?'แสดงผัง':'ซ่อนผัง';
+  svg.setAttribute('aria-label',showArt?'ภูมิประเทศโดยไม่มีเครื่องหมาย':'เลือกเขตหรือประตูเพื่อดูคู่ทางเข้าออก');
+}
+select('#art').onclick=()=>setArtMode(!select('main').classList.contains('art-mode'));
 select('#reset').onclick=()=>{selection=null;update();centerSelection()};
-window.addEventListener('keydown',e=>{if(e.key==='Escape'){selection=null;update();centerSelection()}});
+window.addEventListener('keydown',e=>{if(e.key==='Escape'){setArtMode(false);selection=null;update();centerSelection()}});
 document.fonts.load('600 15px Prompt','ทุ่งใบอ่อน').then(draw);
