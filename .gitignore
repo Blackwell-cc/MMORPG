@@ -24,3 +24,6 @@ __pycache__/
 packages/server/data/
 .DS_Store
 Thumbs.db
+
+# Local-only sound references (preview clips with the shop's music mixed in; see audio/README.md)
+audio/ref/

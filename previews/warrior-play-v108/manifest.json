@@ -1,0 +1,81 @@
+{
+  "version": "V108",
+  "moveId": "warrior.guard",
+  "status": "accepted-for-playtest",
+  "scope": "Warrior class 1 visual and sound handoff only. Provisional DEF and cooldown tuning belong to the server.",
+  "rights": "Original UPCLASS Online project artwork, rig, Canvas effects and synthesized audio. No new third-party media.",
+  "format": "Runtime skeletal animation and procedural Canvas2D / Web Audio, no sprite sheets.",
+  "anchor": "Actor feet in world pixels. Render the local rig mirrored for left-facing actors.",
+  "slots": [
+    "top",
+    "pants",
+    "main hand",
+    "off hand"
+  ],
+  "cast": {
+    "timesMs": [
+      0,
+      238,
+      432,
+      914
+    ],
+    "phases": [
+      "start",
+      "gather",
+      "buff onset",
+      "return"
+    ],
+    "hit": false,
+    "labelTailMs": 1530
+  },
+  "authority": "Server state controls activation, remaining duration, expiry and rank. No client-side DEF or damage calculation.",
+  "audio": [
+    "brace",
+    "drive",
+    "impact"
+  ],
+  "sourceCommit": "757c1a6e2cc174518732ac3f8cb89a397b8999ec",
+  "modules": [
+    {
+      "path": "previews/warrior-play-v108/ward.mjs",
+      "sha256": "e317d8e028463ad962eea121508e6e44c2cfeb21e215ac92e8300e0c327ca8d1"
+    },
+    {
+      "path": "previews/warrior-play-v108/aegis.mjs",
+      "sha256": "1fdb072460177313c5549ec03e915e61d7e87498fed6d1ca21b4acb394058786"
+    },
+    {
+      "path": "previews/warrior-play-v108/chime.mjs",
+      "sha256": "1ac1540b202b218ff964a53d54b336cf221ae6bf74154d03fa846e93b26a8537"
+    }
+  ],
+  "dependencies": [
+    {
+      "path": "previews/warrior-play-v101/motion.mjs",
+      "sha256": "1708aa109d8e8abdea73c8b69904fe0fc71d650d19f0575fd93776818ba969a4"
+    },
+    {
+      "path": "previews/warrior-play-v103/sound.mjs",
+      "sha256": "ced2b0a01ad78104c32bad4bf8374cc13de13c3655a8bba1bcbb587d72e0491a"
+    },
+    {
+      "path": "previews/warrior-play-v99f/ink.mjs",
+      "sha256": "3dab1ef4518018fbcf1c3daea8e182e7c6f7850722bdcc1c814cac5b2673f7bd"
+    },
+    {
+      "path": "previews/warrior-rig-v99/skeleton.mjs",
+      "sha256": "6afbece2707c6cd529bdf63813d1463f2e84a9aa1e38524a29f6a38c596fed69"
+    }
+  ],
+  "portable": [
+    {
+      "path": "art/proposals/warrior-guard-v108/guard-v108.mjs",
+      "sha256": "84738c3b53fab1828801224bef25fe0b2ebb2f9180526cfff0474894ffc484a4"
+    },
+    {
+      "path": "art/proposals/warrior-guard-v108/guard-v108.d.mts",
+      "sha256": "37d47feb60bde09e3b6a0d2e478b5c18339f6a03c97b52919a3fb21580f05dbf"
+    }
+  ],
+  "handoff": "coord/warrior-guard-kit-v108.md"
+}

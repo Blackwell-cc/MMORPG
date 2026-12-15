@@ -802,7 +802,8 @@ export class ArtHud implements HudView {
           this.shopD2.close();
           this.v88.close();
           this.skillWindow.close();
-          this.settingsWindow.open();
+          // ปิดแล้วโฟกัสกลับปุ่มเฟือง (G15.5)
+          this.settingsWindow.open(this.menu.el.querySelector<HTMLElement>('.ahud-hit[data-menu="settings"]'));
         }
         return;
       case "quest":

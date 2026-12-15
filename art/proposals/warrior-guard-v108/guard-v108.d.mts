@@ -1,0 +1,30 @@
+// V108. All times in seconds, positions in world pixels except the solved rig.
+type Point={x:number;y:number};
+type Joint=Point & {a:number};
+type Arm={shoulder:Joint;elbow:Joint;hand:Joint};
+type Leg={hip:Joint;knee:Joint;ankle:Joint};
+export type WardRig={root:Joint;chest:Joint;neck:Joint;head:Joint;left:Arm;right:Arm;near:Leg;far:Leg};
+type C=CanvasRenderingContext2D;
+type Cast=Point & {face:number};
+export type WardView=Point & {start?:number;until:number;rank:number;hitAt?:number};
+type Timed=Point & {left:number;rank:number;hitAge:number};
+export const times: readonly [0,0.238,0.432,0.914];
+export function duration(pace:number): number;
+export function wardPose(t:number,pace?:number): WardRig;
+export function paintCast(c:C,t:number,params:{cast:Point;contact?:unknown},calm?:boolean):void;
+export function paintEdge(c:C,t:number,params:{rig:WardRig;bits:number},calm?:boolean):void;
+export function paintSigil(c:C,age:number,params:Timed,calm?:boolean):void;
+export function paintShell(c:C,age:number,params:Timed,calm?:boolean):void;
+export function paintWard(c:C,layer:'ground'|'front',now:number,view:WardView,calm?:boolean):void;
+export function shimmer():Float32Array;
+export function chime(a:AudioContext,part:string,when:number,pan?:number):AudioNode;
+export function warmGuard():void;
+export const guardStrike:{
+  id:'guard';moveId:'warrior.guard';harmless:true;wind:number;impact:number;durationS:number;
+  lightS:number;burstS:number;shake:number;labelS:number;
+  pose(t:number,dy?:number,hit?:boolean):WardRig;
+  point(cast:Cast,bits:number,scale:number):Point;
+  ground:typeof paintCast;edge:typeof paintEdge;burst():void;
+  cues:readonly (readonly [number,string])[];audio:typeof chime;
+  label(t:number,calm:boolean):number;
+};

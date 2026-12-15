@@ -138,4 +138,5 @@ async function render(){
   }
  }finally{await browser.close()}
 }
-render().catch(e=>{console.error(e);process.exitCode=1})
+module.exports={scene,hud}
+if(require.main===module)render().catch(e=>{console.error(e);process.exitCode=1})
