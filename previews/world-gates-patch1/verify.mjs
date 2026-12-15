@@ -29,6 +29,10 @@ try {
     check(all('.zone').length===9 && all('.name').length===9,'zones');
     check(all('.outer-lock').length===28 && all('.name use').length===7,'locks');
     check(all('.gate').length===12,'gates');
+    check(all('#terrain image').length===(aligned?1:0) && !get('#scene clipPath'),'continuous terrain');
+    const toggle=document.getElementById('art').getBoundingClientRect();
+    const title=document.querySelector('.brand').getBoundingClientRect();
+    check(toggle.top>=title.bottom || toggle.left>title.right,'title collision');
     const point=(x,y)=>new DOMPoint(x,y).matrixTransform(root.getScreenCTM().inverse());
     const rect=e=>e.getBoundingClientRect(),els=all('.gate,.name,#player'),key=e=>e.dataset.key||'pin';
     for(const [i,el] of els.entries()){
@@ -78,6 +82,11 @@ try {
     await click('#pairs [data-key="9"]');
     assert.equal(await page.locator('.name:not(.faint)').count(),2);
     await click('#reset');
+    await click('#art');
+    assert.equal(await page.locator('.gate:visible').count(),0);
+    assert.ok(await page.locator('#terrain image').isVisible());
+    await click('#art');
+    assert.equal(await page.locator('.gate:visible').count(),12);
     console.log('Layout OK',width);
   }
   await page.setViewportSize({width:1800,height:1380});
@@ -98,7 +107,53 @@ try {
       await page.keyboard.press('Escape');
     }
   }
+  if(process.argv.includes('--compare')){
+    const {execFileSync}=await import('node:child_process');
+    const before=await browser.newPage();
+    const repo=fileURLToPath(new URL('../../',import.meta.url));
+    const base='068ab56a7b0b5328df40c44558b40568d467977f';
+    const files=['index.html','style.css','atlas.js','geometry.js','plan.js'];
+    const oldDir='previews/world-gates-patch1/';
+    const used=new Set();
+    await before.route('**/*',async route=>{
+      const url=new URL(route.request().url()),name=url.pathname.split('/').at(-1);
+      if(url.protocol!=='file:'||!files.includes(name))return route.continue();
+      const path=(name==='plan.js'?'previews/youngleaf-gate-plan/':oldDir)+name;
+      const body=execFileSync('git',['show',base+':'+path],{cwd:repo});
+      used.add(name);
+      await route.fulfill({contentType:({'index.html':'text/html','style.css':'text/css'})[name]||'text/javascript',body});
+    });
+    await before.goto(new URL('index.html',import.meta.url).href);
+    await before.locator('.gate').first().waitFor({timeout:5000});
+    assert.equal(used.size,files.length);
+    assert.equal(await before.locator('#scene clipPath').count(),9);
+    const snapshot=()=>({
+      view:document.querySelector('#atlas').getAttribute('viewBox'),
+      dashes:[...document.querySelectorAll('#scene path[stroke-dasharray]')].map(e=>e.outerHTML),
+      labels:[...document.querySelectorAll('.name')].map(e=>[e.dataset.key,e.getAttribute('transform')]),
+      gates:[...document.querySelectorAll('.gate')].map(e=>[e.dataset.key,e.getAttribute('transform')]),
+      player:document.querySelector('#player').getAttribute('transform')
+    });
+    for(const zoom of ['world','close']){
+      for(const p of [page,before])await p.evaluate(id=>{document.querySelector('#new').click();document.getElementById(id).click()},zoom);
+      const original=await before.evaluate(snapshot);
+      assert.equal(original.dashes.length,4);assert.equal(original.gates.length,12);
+      assert.deepEqual(await page.evaluate(snapshot),original);
+    }
+    await before.close();
+    console.log('Exact match to G9.18 for both map scales: all 12 markers, internal and external dashed paths, labels and avatar.');
+  }
   if(process.argv.includes('--export')){
+    await page.setViewportSize({width:1672,height:1300});
+    await click('#new');await click('#world');await click('#art');
+    await page.mouse.move(0,0);
+    // Start at an integer Y so the native atlas export does not add a row at the header boundary.
+    const hideHeader=await page.addStyleTag({content:'header{display:none!important}'});
+    const clean=await page.locator('#atlas').screenshot({path:fileURLToPath(new URL('clean.png',import.meta.url))});
+    assert.deepEqual([clean.readUInt32BE(16),clean.readUInt32BE(20)],[1672,941]);
+    await hideHeader.evaluate(el=>el.remove());
+    await click('#art');
+    await page.setViewportSize({width:1800,height:1380});
     for(const [layout,zoom,file] of [['new','world','world'],['new','close','patch'],['old','close','original']]){
       await click('#'+layout);await click('#'+zoom);
       await page.mouse.move(0,0);
