@@ -1,0 +1,42 @@
+{
+  "status": "proposal",
+  "version": "V101",
+  "moveId": "warrior.bash",
+  "scope": "Local Phaser + FakeLink preview only",
+  "source": "Original UPCLASS Online. V99g Warrior, wardrobe and rotating cast seal, V100 preview room, new poses and synthesized Web Audio. Internal game project. No new third-party media.",
+  "format": "live rig",
+  "anchor": "actor feet in world space",
+  "faces": "right or mirrored left with projected vertical aim",
+  "slots": [
+    "top",
+    "pants",
+    "main hand",
+    "off hand"
+  ],
+  "order": [
+    "start",
+    "swing",
+    "contact",
+    "end"
+  ],
+  "timesMs": [
+    0,
+    206,
+    302,
+    784
+  ],
+  "contactHoldMs": 59,
+  "contact": "Once on frame crossing 302 ms, temporary forward disk uses first basic reach, mock HP only. Recoil is visual.",
+  "effects": {
+    "sealS": 0.792,
+    "contactS": 0.38
+  },
+  "sound": {
+    "common": [
+      "brace",
+      "drive"
+    ],
+    "hit": "impact",
+    "miss": "step"
+  }
+}

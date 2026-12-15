@@ -1,0 +1,162 @@
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {readFileSync,mkdirSync,writeFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+const require=createRequire(new URL('../npc-motion-v71/package.json',import.meta.url));
+const out=fileURLToPath(new URL('../../coord/screens-v102/',import.meta.url));
+const url='http://127.0.0.1:'+(process.env.V102_PORT||5205)+'/';
+const browser=await require('playwright').chromium.launch({channel:'chrome',headless:true});
+const errors=[],results={};
+const room=async(width,height,options={})=>{
+  const page=await browser.newPage({viewport:{width,height},...options});
+  page.on('websocket',()=>errors.push('WebSocket'));
+  page.on('request',r=>{if(!/^(http:\/\/127\.0\.0\.1:|blob:|data:)/.test(r.url()))errors.push('external asset')});
+  page.on('pageerror',e=>{console.log('Page error',e.message.slice(0,140));errors.push(e.message)});
+  page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())});
+  page.setDefaultTimeout(19000);
+  return page;
+};
+async function load(p,q=''){
+  await p.goto(url+q,{waitUntil:'domcontentloaded'});
+  await p.waitForFunction(()=>window.__walkReview?.ready);
+  await p.waitForFunction(()=>{
+    const m=window.__upclassGame.scene.scenes[0].world.mapArtStats();
+    return m.ready&&m.tilesShown>0&&!m.tilesFallback&&!m.tilesPending;
+  });
+  assert((await p.title()).endsWith('V102'));
+}
+const read=p=>p.evaluate(()=>window.__walkReview);
+const hp=p=>p.evaluate(()=>Object.fromEntries([...window.__upclassGame.scene.scenes[0].link.state.monsters].map(([id,m])=>[id,m.hp])));
+const idle=p=>p.waitForFunction(()=>window.__walkReview.action==='idle');
+const snapshot=(p,n)=>p.screenshot({path:out+'V102-'+n+'.png'});
+mkdirSync(out,{recursive:true});
+try{
+  const p=await room(1366,768);
+  await load(p);
+  await p.waitForTimeout(600);
+  await p.evaluate(()=>{
+    const log=window.cleaveFrames=[];
+    window.__upclassGame.events.on('postrender',()=>{
+      const r=window.__walkReview;
+      if(r.action==='cleave')log.push({age:r.seal?.age,spin:r.seal?.spin,y:r.hand.y,bits:r.bits});
+    });
+  });
+  const before=await hp(p);
+  await p.keyboard.press('g');
+  await p.waitForFunction(()=>window.__walkReview.cleave?.contact>0);
+  await idle(p);
+  const a=await read(p),after=await hp(p);
+  assert.deepEqual(a.cleave.hits,['m1']);
+  for(const [k,v] of Object.entries(before))assert.equal(after[k]<v,k==='m1');
+  assert.deepEqual(a.cleave.sounds,['brace','drive','impact']);
+  assert(a.cleave.contact>=.492&&a.cleave.contact<.61);
+  const frames=await p.evaluate(()=>window.cleaveFrames);
+  assert(new Set(frames.map(f=>f.spin)).size>3);
+  assert(frames.some(f=>f.age<.346)&&frames.some(f=>f.age>=.492&&f.age<.573));
+  results.first={...a.cleave,frames:frames.length};
+  console.log('First G',a.cleave.contact,frames.length);
+  await p.keyboard.down('a');await p.keyboard.press('g');
+  await p.waitForFunction(()=>window.__walkReview.action==='cleave');
+  await p.keyboard.up('a');await idle(p);
+  const back=await read(p);
+  assert.equal(back.cleave.face,-1);
+  assert.deepEqual(back.cleave.hits,['m6']);
+  assert(back.cleave.point.x<back.cleave.x);
+  results.reverse=back.cleave.hits;
+  await p.keyboard.down('w');await p.keyboard.press('g');
+  await p.waitForFunction(()=>window.__walkReview.action==='cleave');
+  await p.keyboard.up('w');await idle(p);
+  const miss=await read(p);
+  assert.deepEqual(miss.cleave.hits,[]);
+  assert.deepEqual(miss.cleave.sounds,['brace','drive','step']);
+  results.miss=miss.cleave.sounds;
+  await p.keyboard.press('F7');
+  await p.click('[data-cleave]');
+  await p.waitForFunction(id=>window.__walkReview.cleave.id!==id,miss.cleave.id);
+  await idle(p);assert.deepEqual((await read(p)).cleave.sounds,[]);
+  await p.keyboard.press('F7');results.buttonMuted=true;
+  await p.keyboard.down('Shift');
+  await p.waitForFunction(()=>window.__walkReview.action==='dash');
+  await p.keyboard.up('Shift');await idle(p);results.dash=true;
+  await p.close();
+
+  const f=await room(1920,1080);
+  await f.clock.install();
+  await load(f);
+  await f.mouse.move(1680,686);
+  const at=await f.evaluate(()=>Date.now());
+  await f.clock.pauseAt(new Date(at+2100));
+  const advance=ms=>f.clock.runFor(ms);
+  await advance(160);
+  await f.keyboard.press('g');await advance(352);
+  const brace=await read(f);
+  assert( brace.action==='cleave' && brace.seal.age<.346);
+  await snapshot(f,'lift');
+  await advance(192);
+  const contact=await read(f);
+  assert(contact.seal.spin>brace.seal.spin&&contact.hand.y>brace.hand.y+170);
+  assert(contact.cleave.point.x>contact.cleave.x);
+  await snapshot(f,'impact');
+  await advance(144);
+  const wave=await read(f);assert.deepEqual(wave.cleave.point,contact.cleave.point);
+  await snapshot(f,'rift');
+  await advance(750);assert.equal((await read(f)).action,'idle');
+  results.stills=[brace.seal.age,contact.seal.age,wave.seal.age];
+  // An attack queues G. Swap only the main hand before contact. Restore it during recoil.
+  await f.mouse.click(1040,522);await advance(96);
+  await f.keyboard.press('g');await advance(320);
+  assert.equal((await read(f)).action,'cleave');
+  const swap=()=>f.evaluate(()=>document.querySelector('[data-bit="4"]').click());
+  await swap();await advance(368);
+  const starter=await read(f);assert.equal(starter.cleave.impactBits,11);
+  assert(starter.cleave.point.x<contact.cleave.point.x);
+  await swap();await advance(64);
+  const restored=await read(f);
+  assert.equal(restored.bits,15);
+  assert.deepEqual(restored.cleave.point,starter.cleave.point);
+  await advance(620);
+  results.kits=[contact.cleave.impactBits,starter.cleave.impactBits,restored.bits];
+  await f.keyboard.down('d');await f.keyboard.press('r');await advance(96);
+  await f.keyboard.up('d');
+  assert.equal((await read(f)).action,'thrust');
+  await f.keyboard.press('t');await advance(848);
+  assert.equal((await read(f)).action,'bash');
+  await f.keyboard.press('g');await advance(800);
+  assert.equal((await read(f)).action,'cleave');
+  await f.keyboard.press('q');await advance(1024);
+  const q=await read(f);
+  assert(q.action==='skill'&&q.seal?.spin>0);
+  await advance(800);
+  const end=await read(f);
+  assert(end.action==='idle'&&end.trace.contacts.length===1);
+  results.combo=['R','T','G','Q',end.action];
+  await f.close();
+  const h=await room(1366,768,{reducedMotion:'reduce'});
+  await load(h,'?hunt=1&mute=1');
+  await h.keyboard.down('w');await h.keyboard.press('g');
+  await h.waitForFunction(()=>window.__walkReview.seal?.age>0);
+  await h.keyboard.up('w');
+  const hunt=await read(h);
+  assert(hunt.cleave.dy<-.99&&hunt.seal.spin===0);
+  await idle(h);
+  assert.deepEqual((await read(h)).cleave.sounds,[]);
+  results.huntCalm=true;
+
+  // Render the impact sequence into a stereo buffer, without playing it on the desktop.
+  const src=readFileSync(new URL('./sound.mjs',import.meta.url),'utf8');
+  results.mix=await h.evaluate(async src=>{
+    const mod=await import(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
+    const a=new OfflineAudioContext(2,76800,48000);
+    for(const [kind,t] of [['brace',0],['drive',.346],['impact',.492]])mod.cleaveSound(a,kind,t,1);
+    const buffer=await a.startRendering();
+    return [0,1].map(i=>{
+      const values=buffer.getChannelData(i);
+      return {peak:values.reduce((m,x)=>Math.max(m,Math.abs(x)),0),
+        rms:Math.sqrt(values.reduce((s,x)=>s+x*x,0)/values.length)};
+    });
+  },src);
+  assert(results.mix.every(v=>v.peak<1&&v.rms>.01));
+  assert.deepEqual(errors,[]);
+  writeFileSync(out+'evidence.json',JSON.stringify(results,null,2)+'\n');
+  console.log('PASS',results.combo,results.mix);
+}finally{await browser.close()}

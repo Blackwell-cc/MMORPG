@@ -1,13 +1,13 @@
-// Install only inside the in-memory V100 preview, after the V99f preview hooks.
+// Install only inside the in-memory combat preview, after the V99f preview hooks.
 import {fileURLToPath} from 'node:url';
 import {servePreview} from '../warrior-play-v99f/serve.mjs';
-const extension={
+const extension=controller=>({
   name:'thrust-room',enforce:'pre',
-  resolveId(id){if(id==='virtual:rush')return fileURLToPath(new URL('rush.mjs',import.meta.url))},
+  resolveId(id){if(id==='virtual:rush')return fileURLToPath(controller)},
   transform(src,id){
     id=id.replaceAll('\\','/');
     const change=(before,after)=>{
-      if(src.split(before).length!==2)throw Error('V100 hook changed: '+before);
+      if(src.split(before).length!==2)throw Error('Combat preview hook changed: '+before);
       src=src.replace(before,()=>after);
     };
     if(id.endsWith('/client/src/main.ts')){
@@ -33,5 +33,10 @@ const extension={
     }else return;
     return "import {rush} from 'virtual:rush';\n"+src;
   }
-};
-await servePreview('V100',Number(process.env.V100_PORT||5203),new URL('profile.mjs',import.meta.url),[extension]);
+});
+export function serveTrial(version,port,profile,controller,extra=[]){
+  return servePreview(version,port,profile,[extension(controller),...extra]);
+}
+if(process.argv[1]===fileURLToPath(import.meta.url)){
+  await serveTrial('V100',Number(process.env.V100_PORT||5203),new URL('profile.mjs',import.meta.url),new URL('rush.mjs',import.meta.url));
+}

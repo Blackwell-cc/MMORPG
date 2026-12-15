@@ -1,0 +1,81 @@
+{
+  "bash": {
+    "before": {
+      "x": 3938,
+      "y": 2214,
+      "hp": 60,
+      "mode": "wander"
+    },
+    "flying": {
+      "x": 4086.181962991301,
+      "y": 2204.9276349189054,
+      "hp": 42,
+      "mode": "wander"
+    },
+    "pushed": {
+      "x": 4102.691620538258,
+      "y": 2203.916839558888,
+      "hp": 42,
+      "mode": "wander"
+    },
+    "at": 0.3039999999999994
+  },
+  "quake": {
+    "lift": 99.40387811634348,
+    "contact": 0.7039999999999997,
+    "hits": [
+      "m1",
+      "m2",
+      "m3",
+      "m6"
+    ],
+    "beforeHit": {
+      "m1": 42,
+      "m2": 60,
+      "m3": 60,
+      "m4": 60,
+      "m5": 60,
+      "m6": 60
+    },
+    "after": {
+      "m1": 24,
+      "m2": 42,
+      "m3": 42,
+      "m4": 60,
+      "m5": 60,
+      "m6": 42
+    }
+  },
+  "gearAndQueue": true,
+  "hunt": {
+    "windup": {
+      "x": 3925,
+      "mode": "windup",
+      "warning": true,
+      "windup": true,
+      "player": 100
+    },
+    "stopped": {
+      "x": 4090,
+      "mode": "wander",
+      "warning": false,
+      "windup": false,
+      "player": 100
+    },
+    "resumed": {
+      "x": 4069,
+      "mode": "chase",
+      "warning": false,
+      "windup": false,
+      "player": 100
+    }
+  },
+  "combo": [
+    "R",
+    "T",
+    "G",
+    "Q",
+    "idle"
+  ],
+  "buttons": true
+}

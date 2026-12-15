@@ -476,47 +476,104 @@ async function setKeys(page, held, dir) {
 
 const predicted = (page) => page.eval("__upclass.predicted() ?? null").catch(() => null);
 
-/** เดินไป goal ตามทาง A* ของแมพ mapId · until() คืน true = หยุดทันที (เช่น ได้ตั๋วย้ายแมพแล้ว) */
+/** (G18.9) ตัวบันทึกช่วงย้ายแมพ: แถวใหม่เมื่อตำแหน่ง ปุ่ม WASD ที่เกมเห็น หรือแมพเปลี่ยน (สูงสุด 2000 แถว) */
+const XFER_JS = `(() => { const g = (globalThis.__e2eXfer = { t0: performance.now(), rows: [] }); const tick = () => { if (globalThis.__e2eXfer !== g || g.rows.length >= 2000) return; try { const sc = __upclass.scene; const p = __upclass.predicted(); const k = sc.keys; const keys = ["W", "A", "S", "D"].filter((c) => k && k[c] && k[c].isDown).join(""); const map = (sc.link && sc.link.state && sc.link.state.mapId) || null; const row = { t: Math.round(performance.now() - g.t0), x: p ? Math.round(p.x) : null, y: p ? Math.round(p.y) : null, keys, map }; const last = g.rows[g.rows.length - 1]; if (!last || last.x !== row.x || last.y !== row.y || last.keys !== row.keys || last.map !== row.map) g.rows.push(row); } catch {} requestAnimationFrame(tick); }; requestAnimationFrame(tick); return true; })()`;
+
+/** สรุปหลังถึงแมพปลายทาง: ขยับไปกี่ px และตอนขยับเกมเห็นปุ่มอะไรกดอยู่ (ไม่มีปุ่ม = ไม่ใช่เทสต์กดเดิน) */
+function xferAfter(rows, toMap) {
+  const i = rows.findIndex((r) => r.map === toMap && r.x !== null);
+  if (i < 0) return "ไม่มีบันทึกเฟรมหลังถึง";
+  let moved = 0;
+  const keys = new Set();
+  for (let k = i + 1; k < rows.length; k++) {
+    const a = rows[k - 1];
+    const b = rows[k];
+    if (b.x === null || a.x === null) continue;
+    const d = Math.hypot(b.x - a.x, b.y - a.y);
+    if (d > 0 && d < 80) {
+      moved += d;
+      keys.add(b.keys || a.keys || "ไม่มีปุ่ม");
+    }
+  }
+  const end = rows[rows.length - 1];
+  return `หลังถึงขยับ ${moved.toFixed(0)} px จาก (${rows[i].x}, ${rows[i].y}) ถึง (${end.x}, ${end.y})${moved > 0 ? ` ตอนขยับเกมเห็นปุ่ม ${[...keys].join("/")}` : ""}`;
+}
+
+/** การเดินครั้งล่าสุดของ walkTo (ไว้บอกสาเหตุตอนไม่ถึง · G18.9) */
+let lastWalk = {};
+const walkText = (w) => `${w.why} · หาทางใหม่ ${w.replans} (ติด ${w.stuck} จบทาง ${w.done}) · อ่านตำแหน่ง ${w.polls} ครั้ง ช้าสุด ${w.pollMaxMs} ms · ห่างเป้า ${Number.isFinite(w.left) ? w.left.toFixed(0) : "?"} px · ${((w.ms ?? 0) / 1000).toFixed(1)} วินาที`;
+
+/**
+ * เดินไป goal ตามทาง A* ของแมพ mapId · until() คืน true = หยุดทันที (เช่น ได้ตั๋วย้ายแมพแล้ว)
+ * (G18.9) timeoutMs = เวลาที่ยอมให้ไม่เข้าใกล้ขึ้น ยังเข้าใกล้อยู่เดินต่อได้ถึง 2 เท่า (เครื่องหนักเดินช้าลงแต่ยังไปถึง)
+ */
 async function walkTo(page, mapId, goal, stopAt = 16, timeoutMs = 20_000, until) {
-  const end = Date.now() + timeoutMs;
+  const start = Date.now();
+  const hardEnd = start + timeoutMs * 2;
+  let progressAt = start;
   const held = new Set();
   let replans = 0;
   let follower;
   let lastMoveAt = Date.now();
   let lastPos;
+  let pollsSinceMove = 0;
+  let bestLeft = Infinity;
+  const w = { why: "หมดเวลา", replans: 0, stuck: 0, done: 0, polls: 0, pollMaxMs: 0, left: Infinity };
+  lastWalk = w;
   try {
-    while (Date.now() < end) {
-      if (until && (await until())) return true;
+    while (Date.now() < hardEnd && Date.now() - progressAt < timeoutMs) {
+      if (until && (await until())) return (w.why = "ถึง (เงื่อนไขหยุด)", true);
+      const asked = Date.now();
       const pos = await predicted(page);
+      w.polls++;
+      w.pollMaxMs = Math.max(w.pollMaxMs, Date.now() - asked);
       if (!pos) {
         await sleep(80);
         continue;
       }
       const left = dist(goal, pos);
-      if (left <= stopAt) return true;
+      w.left = left;
+      if (left <= stopAt) return (w.why = "ถึง", true);
       if (!lastPos || dist(pos, lastPos) > 3) {
         lastPos = pos;
         lastMoveAt = Date.now();
+        pollsSinceMove = 0;
+      } else pollsSinceMove++;
+      // ติด = ไม่ขยับ 1.2 วินาที และอ่านตำแหน่งได้อย่างน้อย 8 ครั้งในช่วงนั้น (หน้าเว็บค้างทั้งก้อนไม่นับเป็นติด)
+      const stuck = Date.now() - lastMoveAt > 1_200 && pollsSinceMove >= 8;
+      // เข้าใกล้เป้าขึ้นจริง (≥ 16 px): เริ่มนับโควตาหาทางใหม่และเวลาใหม่ ให้หมดเฉพาะตอนวนไม่คืบหน้า
+      if (left < bestLeft - 16) {
+        bestLeft = left;
+        replans = 0;
+        progressAt = Date.now();
       }
-      const stuck = Date.now() - lastMoveAt > 1_200;
       if (follower?.done && !stuck && left <= stopAt + 24) {
         await setKeys(page, held, eightWay(goal.x - pos.x, goal.y - pos.y));
         await sleep(30);
         continue;
       }
       if (!follower || follower.done || stuck) {
-        if (follower && (stuck || follower.done)) replans++;
-        if (replans > 3) return false;
+        if (follower && (stuck || follower.done)) {
+          replans++;
+          w.replans++;
+          if (stuck) w.stuck++;
+          else w.done++;
+        }
+        if (replans > 3) return (w.why = "หาทางใหม่เกิน 3 ครั้งโดยไม่เข้าใกล้ขึ้น", false);
         const route = findRoute(MAPS[mapId].grid, pos, goal);
-        if (!route) return false;
+        if (!route) return (w.why = "หาทางไม่ได้", false);
         follower = new RouteFollower(route, 12);
         lastMoveAt = Date.now();
+        pollsSinceMove = 0;
       }
       await setKeys(page, held, follower.steer(pos));
       await sleep(30);
     }
+    if (Date.now() >= hardEnd) w.why = "หมดเวลา (2 เท่า)";
+    else w.why = "หมดเวลา (ไม่เข้าใกล้ขึ้น)";
     return false;
   } finally {
+    w.ms = Date.now() - start;
     await setKeys(page, held, { x: 0, y: 0 });
   }
 }
@@ -1088,6 +1145,8 @@ async function stepSell(page) {
     const start = await bagOf(page);
     if (start.jelly < 3) throw new Error(`ต้องมีเจลสไลม์อย่างน้อย 3 ชิ้น (มี ${start.jelly}) · รันเซิร์ฟเวอร์ทดสอบด้วย --give ${ITEM.slimeJelly}:40,${ITEM.slimeJelly}:25,${ITEM.slimeJelly}:6`);
     const reached = await walkTo(page, "town-01", snap("town-01", { x: buyer.x, y: buyer.y + 80 }), 24, 60_000);
+    // (G18.9) เดินไม่ถึงแล้วกด E ไปก็ไม่มีร้านให้เปิด: บอกสาเหตุการเดินแทน "รอร้านเปิดเกินเวลา"
+    if (!reached) throw new Error(`เดินไปหน้า buyer ไม่ถึง · ${walkText(lastWalk)}`);
     await sleep(300);
     const inRange = await page.town("inRange");
     const sent0 = await sentByType(page);
@@ -1483,6 +1542,8 @@ async function stepBuyPotion(page) {
     const need = pS * 2 + pM;
     if (start.coins < need) throw new Error(`ต้องมีเงินอย่างน้อย ${need} (มี ${start.coins}) · ข้อ 8s/8c ต้องขายเยลลี่ได้ก่อน`);
     const reached = await walkTo(page, "town-01", snap("town-01", { x: seller.x, y: seller.y + 80 }), 24, 40_000);
+    // (G18.9) เดินไม่ถึงแล้วกด E ไปก็ไม่มีร้านให้เปิด: บอกสาเหตุการเดินแทน "รอร้านเปิดเกินเวลา"
+    if (!reached) throw new Error(`เดินไปหน้า seller ไม่ถึง · ${walkText(lastWalk)}`);
     await sleep(300);
     const sent0 = await sentByType(page);
     await page.key("KeyE");
@@ -1599,6 +1660,8 @@ async function stepBuyMpPotion(page) {
     const n0 = await potionsOf(page, MP_M);
     if (start.coins < price) throw new Error(`ต้องมีเงินอย่างน้อย ${price} (มี ${start.coins}) · เงินมาจากข้อ 8s/8c หลังซื้อในข้อ 8p/8q`);
     const reached = await walkTo(page, "town-01", snap("town-01", { x: seller.x, y: seller.y + 80 }), 24, 40_000);
+    // (G18.9) เดินไม่ถึงแล้วกด E ไปก็ไม่มีร้านให้เปิด: บอกสาเหตุการเดินแทน "รอร้านเปิดเกินเวลา"
+    if (!reached) throw new Error(`เดินไปหน้า seller ไม่ถึง · ${walkText(lastWalk)}`);
     await sleep(300);
     const sent0 = await sentByType(page);
     await page.key("KeyE");
@@ -1966,6 +2029,8 @@ async function stepEquip(page) {
     const need = pSword + pShield;
     if (start.coins < need) throw new Error(`ต้องมีเงินอย่างน้อย ${need} (มี ${start.coins}) · รันเซิร์ฟเวอร์ทดสอบเพิ่ม --give ${ITEM.coin}:100`);
     const reached = await walkTo(page, "town-01", snap("town-01", { x: smith.x, y: smith.y + 80 }), 24, 60_000);
+    // (G18.9) เดินไม่ถึงแล้วกด E ไปก็ไม่มีร้านให้เปิด: บอกสาเหตุการเดินแทน "รอร้านเปิดเกินเวลา"
+    if (!reached) throw new Error(`เดินไปหน้า smith ไม่ถึง · ${walkText(lastWalk)}`);
     await sleep(300);
     const sent0 = await sentByType(page);
     await page.key("KeyE");
@@ -2164,12 +2229,15 @@ async function stepUsePotion(page) {
         throw new Error(`ไม่ได้ผลใช้ยาใน 8 วินาที · useLog หลังกด ${JSON.stringify((await potionLog(page, "useLog")).slice(log0))} · ส่งออก ${sentDiff(sent1, await sentByType(page)).join(", ") || "ไม่มี"} · ตัวเรา ${JSON.stringify(await self())} · ยา ${await potionsOf(page)}`);
       });
     // หลังใช้: ช่อง 3 จำนวนลด · เงาคูลดาวน์ขึ้นทั้งช่อง 3 และ 4 (ร่วมกัน) · กด 4 ทันที (ยากลาง) ไม่ส่ง
+    const usedAt = Date.now();
     const cd3 = await hotSlot(page, "3");
     const cd4 = await hotSlot(page, "4");
-    await page.shot("07p-healed");
+    // (G18.9) กด 4 ก่อนถ่ายภาพ: เครื่องหนักถ่ายภาพนานหลายวินาที คูลดาวน์ 3 วินาทีหมดก่อนกด ยากลางเลยถูกใช้จริง
+    const pressLateMs = Date.now() - usedAt;
     await page.key("Digit4");
     await sleep(200);
     const again = (await potionLog(page, "useLog")).at(-1);
+    await page.shot("07p-healed");
     const useSent = sentDiff(sent1, await sentByType(page));
     await sleep(300);
     const p1 = await potionsOf(page);
@@ -2200,7 +2268,7 @@ async function stepUsePotion(page) {
       "7p",
       NAME,
       pass,
-      `ลากวาง: ช่อง 3 ${JSON.stringify(slot3.item)} ช่อง 4 ${JSON.stringify(slot4)} · ช่อง 1 ก่อน/หลังลากยา ${JSON.stringify(qBefore?.skill?.skillId ?? null)}/${JSON.stringify(qAfter?.skill?.skillId ?? null)} · จำในเครื่อง ${JSON.stringify(store0)} · HP เต็มกด 3 ${JSON.stringify(full)} ส่งออก ${fullDiff.join(", ") || "ไม่มี"} · โดนตีแล้ว ${JSON.stringify(before)} · ใช้ยา ${JSON.stringify(r)} (ฟื้นสูงสุด ${heal}) · หลังใช้ ช่อง 3 ${JSON.stringify(cd3?.item)} ช่อง 4 ${JSON.stringify(cd4?.item)} · กด 4 ทันที ${JSON.stringify(again)} · ส่งออกช่วงใช้ ${useSent.join(", ")} · ยาเล็ก ${p0} → ${p1} → หลังส่งรหัสเดิม ${p2} · รหัสเดิม ${JSON.stringify(same.map((e) => ({ ok: e.ok, healed: e.healed, dup: e.duplicate })))} · ลากช่อง 4 ออก ${JSON.stringify(cleared)} จำ ${JSON.stringify(store1)}`,
+      `ลากวาง: ช่อง 3 ${JSON.stringify(slot3.item)} ช่อง 4 ${JSON.stringify(slot4)} · ช่อง 1 ก่อน/หลังลากยา ${JSON.stringify(qBefore?.skill?.skillId ?? null)}/${JSON.stringify(qAfter?.skill?.skillId ?? null)} · จำในเครื่อง ${JSON.stringify(store0)} · HP เต็มกด 3 ${JSON.stringify(full)} ส่งออก ${fullDiff.join(", ") || "ไม่มี"} · โดนตีแล้ว ${JSON.stringify(before)} · ใช้ยา ${JSON.stringify(r)} (ฟื้นสูงสุด ${heal}) · หลังใช้ ช่อง 3 ${JSON.stringify(cd3?.item)} ช่อง 4 ${JSON.stringify(cd4?.item)} · กด 4 ทันที (${pressLateMs} ms หลังได้ผลยา) ${JSON.stringify(again)} · ส่งออกช่วงใช้ ${useSent.join(", ")} · ยาเล็ก ${p0} → ${p1} → หลังส่งรหัสเดิม ${p2} · รหัสเดิม ${JSON.stringify(same.map((e) => ({ ok: e.ok, healed: e.healed, dup: e.duplicate })))} · ลากช่อง 4 ออก ${JSON.stringify(cleared)} จำ ${JSON.stringify(store1)}`,
     );
   } catch (err) {
     await page.shot("07p-fail");
@@ -2671,12 +2739,15 @@ async function main() {
 
     // 7. ย้ายแมพไปกลับหลายรอบผ่านประตูเมือง ↔ ประตูทุ่ง
     const tCount = async (p) => (await p.town("transferLog"))?.length ?? 0;
+    let xferNo = 0;
     const inMapOf = (p, mapId) => async () => {
       const v = await p.view();
       return v?.status === "connected" && v.mapId === mapId && me(v) ? v : undefined;
     };
     /** เดินเข้าวงจุดเชื่อมจนได้ตั๋ว แล้วรอถึงแมพปลายทาง (จุดมาถึงอยู่ฝั่งไหนของวง ก็เดินเข้าจากฝั่งนั้น) */
     async function cross(p, fromMap, link, toMap, shotName) {
+      // (G18.9) บันทึกทุกเฟรมช่วงย้ายแมพ: ตำแหน่งเรา ปุ่ม WASD ที่เกมเห็น และแมพ · ไว้บอกว่าหลังถึงแล้วตัวขยับเพราะอะไร
+      await p.eval(XFER_JS).catch(() => undefined);
       const before = await tCount(p);
       let shot;
       const ticket = async () => {
@@ -2700,7 +2771,10 @@ async function main() {
       const at = me(await p.view());
       const tl = (await p.town("transferLog")) ?? [];
       const t = tl[tl.length - 1];
-      return { got, at: round(at), ms: t?.arrivedAt ? Math.round(t.arrivedAt - t.at) : undefined, heldBlocked: t?.heldBlocked, shot: !!shot };
+      const rows = (await p.eval("(() => { const g = globalThis.__e2eXfer; globalThis.__e2eXfer = null; return g ? g.rows : null; })()").catch(() => null)) ?? [];
+      const after = xferAfter(rows, toMap);
+      fs.writeFileSync(path.join(OUT, `xfer-${String(++xferNo).padStart(2, "0")}-${toMap}.json`), JSON.stringify({ toMap, transfer: t, rows }, null, 0));
+      return { got, at: round(at), ms: t?.arrivedAt ? Math.round(t.arrivedAt - t.at) : undefined, heldBlocked: t?.heldBlocked, shot: !!shot, after };
     }
     if (!flag("no-transfer")) {
       const ROUNDS = Number(opt("rounds", "3"));
@@ -2750,7 +2824,7 @@ async function main() {
             name,
             out.got && back.got && offOut < 60 && offBack < 60 && seeOk && quests?.progress === 1 && shown1 >= 400 && shown2 >= 400 && !screen2?.shown && badges &&
               npcsInMeadow?.length === 0 && hudMeadow.hotbar && hudMeadow.help.includes("ตี") && !hudTown.hotbar && hudTown.help.includes("คุยกับ NPC"),
-            `ถึงทุ่งที่ ${JSON.stringify(out.at)} ห่างจุดมาถึง ${JSON.stringify(MEADOW_GATE.arrive)} ${offOut.toFixed(0)} px (ตั๋วถึงใน ${out.ms} ms ปุ่มค้างถูกกัน ${out.heldBlocked}) · กลับเมืองที่ ${JSON.stringify(back.at)} ห่าง ${JSON.stringify(TOWN_GATE.arrive)} ${offBack.toFixed(0)} px (${back.ms} ms ปุ่มค้างถูกกัน ${back.heldBlocked}) · ข ${bInMeadow ? `(ทุ่ง) เห็น ก ปรากฏที่ ${JSON.stringify(round(seenOut))} แล้วหาย ${seenBack}` : `(เมือง) เห็น ก หาย ${seenOut} แล้วปรากฏที่ ${JSON.stringify(round(seenBack))}`} · จอเปลี่ยนแมพ ${shown1}/${shown2} ms ปิดแล้ว ${!screen2?.shown} · ช่องโจมตีใช้ได้ ทุ่ง ${hudMeadow.hotbar} เมือง ${hudTown.hotbar} · NPC ในทุ่ง ${npcsInMeadow?.length} · ภารกิจ ${quests?.progress}/${quests?.goal}${out.shot ? " · ภาพจอเปลี่ยนแมพเก็บได้" : ""} · ป้ายแมพบนการ์ด ${String(screen1?.badge).split("/").pop()} / ${String(screen2?.badge).split("/").pop()}`,
+            `ถึงทุ่งที่ ${JSON.stringify(out.at)} ห่างจุดมาถึง ${JSON.stringify(MEADOW_GATE.arrive)} ${offOut.toFixed(0)} px (ตั๋วถึงใน ${out.ms} ms ปุ่มค้างถูกกัน ${out.heldBlocked} · ${out.after}) · กลับเมืองที่ ${JSON.stringify(back.at)} ห่าง ${JSON.stringify(TOWN_GATE.arrive)} ${offBack.toFixed(0)} px (${back.ms} ms ปุ่มค้างถูกกัน ${back.heldBlocked} · ${back.after}) · ข ${bInMeadow ? `(ทุ่ง) เห็น ก ปรากฏที่ ${JSON.stringify(round(seenOut))} แล้วหาย ${seenBack}` : `(เมือง) เห็น ก หาย ${seenOut} แล้วปรากฏที่ ${JSON.stringify(round(seenBack))}`} · จอเปลี่ยนแมพ ${shown1}/${shown2} ms ปิดแล้ว ${!screen2?.shown} · ช่องโจมตีใช้ได้ ทุ่ง ${hudMeadow.hotbar} เมือง ${hudTown.hotbar} · NPC ในทุ่ง ${npcsInMeadow?.length} · ภารกิจ ${quests?.progress}/${quests?.goal}${out.shot ? " · ภาพจอเปลี่ยนแมพเก็บได้" : ""} · ป้ายแมพบนการ์ด ${String(screen1?.badge).split("/").pop()} / ${String(screen2?.badge).split("/").pop()}`,
           );
         } catch (err) {
           await a.shot(`07-r${i}-fail`);

@@ -1,0 +1,43 @@
+#gait-review[hidden],#warrior-school [hidden]{display:none!important}
+#warrior-school{--pine:#123c31;--edge:#f7ce75;--w:556px;--left:clamp(345px,calc(50vw - 560px),580px);font:600 14px/1.35 Prompt,Tahoma,sans-serif;color:#fff3ce;position:fixed;z-index:1200;top:22px;left:var(--left);width:var(--w);user-select:none;pointer-events:none}
+#warrior-school *{box-sizing:border-box}
+#warrior-school .frame{background:linear-gradient(158deg,#24634f,#0f382e 75%);box-shadow:0 0 0 2px #3d2517,inset 0 0 0 2px #0e3025,0 4px 11px #21110488;border:2px solid var(--edge);border-radius:14px;padding:7px 9px 10px;pointer-events:auto}
+#warrior-school button{cursor:pointer;color:inherit;font:inherit;outline-offset:1px;background:none;border:1px solid transparent;border-radius:6px;white-space:nowrap;padding:3px 7px}
+#warrior-school button:hover,#warrior-school button:focus-visible,#warrior-school button[aria-pressed=true]{border-color:#e6bf6e;color:#ffe198;background:#296654}
+#warrior-school .tools-head,#warrior-school .trait-label,#warrior-school .heading{display:flex;gap:3px;align-items:center;justify-content:space-between}
+#warrior-school [data-collapse]{color:#ffdb81;font-size:.9em}
+#warrior-school [data-drill]{color:#2b2017;background:linear-gradient(#ffe9a9,#e8ab4d);border-color:#f5d383;box-shadow:0 1px 0 1px #543215}
+#warrior-school .actions,#warrior-school .autos{display:flex;justify-content:space-between;gap:6px;margin-top:5px}
+#warrior-school .seal{display:inline-block;vertical-align:middle;background:url('../skills/design/outputs/warrior-skill-art-v44.png') no-repeat;background-size:400% 400%;width:100%;height:100%;border-radius:6px}
+#warrior-school .tile{position:relative;padding:0;border:1.5px solid #ffe09a;border-radius:8px;aspect-ratio:1;flex:1;min-width:0;box-shadow:0 0 0 1.7px #341f16,0 2px 3px #0007;background:#382220}
+#warrior-school .tile kbd{position:absolute;bottom:-4px;left:-3px;min-width:18px;line-height:16px;font:700 12px/16px Prompt,Tahoma;color:#432618;border:1px solid #492b11;border-radius:5px;background:#fff1cc;box-shadow:0 1px 0 1px #46250b90}
+#warrior-school .tile.study:after{content:"";position:absolute;right:1px;top:1px;width:6px;height:6px;background:#d8adff;border:1px solid #e8ccff;box-shadow:0 0 0 1px #441a49;transform:rotate(45deg)}
+#warrior-school .tile.lit,#warrior-school .tile:hover{filter:brightness(1.22);box-shadow:0 0 0 2px #ffe080,0 0 12px #ffcb5f}
+#warrior-school .traits{position:fixed;left:26px;top:236px;width:285px;padding:7px 11px 10px}
+#warrior-school .trait-label{padding:0 2px;font-size:13px}
+#warrior-school .proc{color:#ffe194}
+#warrior-school .auto:not(.lit){filter:saturate(.64) brightness(.79)}
+#warrior-school .auto:hover{filter:none}
+#warrior-school .book,#warrior-school .outfit{position:absolute;z-index:2;top:calc(100% + 8px);left:50%;transform:translateX(-50%);width:378px;max-width:95vw;max-height:calc(100vh - 170px);overflow-y:auto}
+#warrior-school .outfit{display:grid;grid-template-columns:1fr 1fr;width:252px;gap:5px}
+#warrior-school .outfit button{border-color:#cda763}
+#warrior-school .book{padding:8px;font-size:14px}
+#warrior-school .heading{font-size:18px;margin:0 6px 5px}
+#warrior-school .pages{background:linear-gradient(#fff7db,#f4d8a7);color:#422716;display:grid;grid-template-columns:1fr 1fr;padding:8px;border-radius:8px;gap:8px}
+#warrior-school em{display:block;color:#245241;font-style:normal;font-weight:700;margin:0 5px 4px}
+#warrior-school .pages button{display:flex;width:100%;align-items:center;gap:7px;text-align:left;margin:1px 0}
+#warrior-school .pages button:hover,#warrior-school .pages button[aria-pressed=true]{color:#fff1c1}
+#warrior-school .pages .seal{width:26px;height:26px;flex-shrink:0}
+#warrior-school .pages [data-reset]{background:#774531;color:#fff3c4;margin-top:10px;justify-content:center}
+#warrior-school .detail{padding:12px 4px 3px;display:flex;gap:12px;align-items:center}
+#warrior-school .detail .seal{width:58px;height:58px;flex-shrink:0}
+#warrior-school strong{display:block;color:#fff0b3;font-size:17px}
+#warrior-school small{color:#e5bc78}
+#warrior-school p{margin:4px 0 0;font-weight:500}
+#warrior-school .tip{position:absolute;background:#112b22ee;border:1px solid #c99c57;border-radius:10px;font-size:13px;text-align:center;padding:7px 12px;top:calc(100% + 9px);width:100%}
+#warrior-school.mini .traits,#warrior-school.mini .tools-head button:not([data-collapse]),#warrior-school.mini .actions{display:none}
+#warrior-school.mini .tools{width:fit-content;padding:3px}
+@media(max-width:1660px){#warrior-school{--w:min(475px,calc(100vw - 1074px));--left:335px;font-size:12px}#warrior-school .tools-head button{padding:3px 4px}#warrior-school .tile kbd{font-size:10px;min-width:14px;line-height:13px}#warrior-school .actions{gap:4px}}
+@media(max-width:1350px){#warrior-school{--w:clamp(266px,22.4vw,288px);--left:24.2vw;font-size:11px;top:2.8vh}#warrior-school .traits{width:21vw;left:1.85vw;top:17.5vw}#warrior-school .tools{padding-inline:6px}}
+@media(max-width:1199px){#warrior-school{--left:calc(50vw - 185px);--w:370px;top:14vh}#warrior-school .traits{width:225px;top:32vh;left:12px}}
+@media(max-width:750px){#warrior-school{transform:scale(.77);transform-origin:center top}#warrior-school .traits{display:none}}

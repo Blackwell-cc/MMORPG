@@ -1,0 +1,225 @@
+{
+  "schemaVersion": 2,
+  "key": "spring-frog",
+  "name": "กบบัวน้ำพุ",
+  "english": "Lily Spring Frog",
+  "asOf": "2026-12-15",
+  "concept": {
+    "file": "amber-root-v1.png",
+    "row": 1,
+    "column": 3,
+    "version": 1
+  },
+  "approval": {
+    "design": "proposed",
+    "balance": "proposed",
+    "drops": "proposed",
+    "lore": "proposed",
+    "concept": "pending-review",
+    "scale": "deferred",
+    "breakMechanic": "confirmed",
+    "breakTuning": "trial",
+    "stunArt": "description-only",
+    "affinity": "proposed",
+    "playerLevels": "proposed",
+    "moveIcons": "pending-review"
+  },
+  "runtimeSnapshot": null,
+  "design": {
+    "mapId": "amber-root-01",
+    "landmarkIds": [
+      "spring"
+    ],
+    "proposedZone": "ท่าน้ำพุ",
+    "level": 8,
+    "element": "น้ำ",
+    "type": "สัตว์น้ำ",
+    "role": "อ่านแนวลิ้นกับวงน้ำ",
+    "lore": "กบคาบเมล็ดบัวจากน้ำพุไปปลูกในแอ่งฝน หมวกบัวของมันกักน้ำไว้ได้ทั้งวัน พอจามทีไรก็เกิดน้ำพุจิ๋ว",
+    "visual": {
+      "identity": "ผิวเขียวคราม หมวกใบบัว ดอกบัวชมพู ตาทอง"
+    },
+    "combat": {
+      "maxHp": 242,
+      "exp": 34,
+      "basicDamage": 11,
+      "aggroRadius": 0,
+      "speed": "ปานกลาง",
+      "respawnMs": 10000,
+      "action": "ตวัดลิ้น",
+      "avoid": "หลบซ้ายหรือขวาก่อนลิ้นพุ่ง",
+      "stats": {
+        "str": 17,
+        "agi": 16,
+        "vit": 17,
+        "int": 18,
+        "dex": 19,
+        "luk": 7
+      },
+      "chaseSpeed": 94,
+      "windupMs": 520,
+      "attackPeriodMs": 1580,
+      "shield": {
+        "max": 119,
+        "stunMs": 1200,
+        "bonusPct": 40
+      }
+    },
+    "animations": {
+      "idle": "แก้มพองสลับข้าง",
+      "move": "กระโดดสั้น",
+      "windup": "จ้องนิ่ง ล็อกแนวสายตา",
+      "attack": "ตวัดลิ้น",
+      "recover": "ม้วนลิ้นกลับ",
+      "hurt": "หมวกกระดก",
+      "death": "มุดลงในหยดน้ำ",
+      "stun": "นั่งแผ่ หมวกบัวคว่ำ"
+    },
+    "drops": [
+      {
+        "name": "ใยก้านบัว",
+        "itemTypeId": null,
+        "chance": 0.78,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 7,
+        "pool": "material",
+        "catalogKey": "amber.lotus-fiber"
+      },
+      {
+        "name": "กลีบชบาแดง",
+        "itemTypeId": null,
+        "chance": 0.36,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 2,
+        "pool": "herb",
+        "catalogKey": "herb.hibiscus"
+      },
+      {
+        "name": "กลีบบัวชมพู",
+        "itemTypeId": null,
+        "chance": 0.15,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 6,
+        "pool": "trade",
+        "catalogKey": "amber.pink-petal"
+      },
+      {
+        "name": "เม็ดบัวแก้ว",
+        "itemTypeId": null,
+        "chance": 0.03,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 17,
+        "pool": "collectible",
+        "catalogKey": "amber.glass-seed"
+      },
+      {
+        "name": "บัวน้ำค้าง",
+        "itemTypeId": null,
+        "chance": 0.003,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 78,
+        "pool": "treasure",
+        "catalogKey": "amber.dew-lotus"
+      },
+      {
+        "name": "เสื้อนักเดินทาง",
+        "itemTypeId": "top.traveler-outfit",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 27,
+        "pool": "equipment",
+        "catalogKey": "top.traveler-outfit"
+      },
+      {
+        "name": "อำพันใบแรก",
+        "itemTypeId": null,
+        "chance": 0.0005,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 180,
+        "pool": "mapRare",
+        "catalogKey": "amber.maple-heart"
+      }
+    ],
+    "note": "แผนที่อ้างอิง V103 ตำแหน่งเชิงแนวคิด เว้นทางเดินและจุดวาร์ป ไม่ตีก่อน ไม่เพิ่มสถานะติดตัว",
+    "recommendedPlayerLevels": {
+      "min": 7,
+      "max": 9
+    },
+    "affinity": {
+      "table": "standard/elements-v1.json",
+      "weakTo": [
+        "พืช"
+      ],
+      "resists": [
+        "ไฟ",
+        "น้ำ"
+      ],
+      "strongAgainst": [
+        "ไฟ",
+        "ดิน"
+      ],
+      "weakAgainst": [
+        "น้ำ",
+        "พืช"
+      ]
+    },
+    "moves": [
+      {
+        "key": "tongue-snap",
+        "name": "ตวัดลิ้น",
+        "icon": "amber-moves-v1/tongue-snap.png",
+        "element": "น้ำ",
+        "damage": 11,
+        "windupMs": 520,
+        "periodMs": 1580,
+        "area": {
+          "shape": "line",
+          "reach": 138,
+          "width": 46
+        },
+        "signal": "จ้องนิ่ง ล็อกแนวสายตา",
+        "action": "ตวัดลิ้น",
+        "avoid": "หลบซ้ายหรือขวาก่อนลิ้นพุ่ง",
+        "recovery": "ม้วนลิ้นกลับ",
+        "status": "proposed"
+      },
+      {
+        "key": "lily-spring",
+        "name": "บัวพ่นน้ำ",
+        "icon": "amber-moves-v1/lily-spring.png",
+        "element": "น้ำ",
+        "damage": 14,
+        "windupMs": 850,
+        "periodMs": 2050,
+        "area": {
+          "shape": "circle",
+          "radius": 98
+        },
+        "signal": "ดอกบัวหุบ วงน้ำสว่างใต้ตัว",
+        "action": "กระแทกใบบัวให้น้ำพุ่งขึ้น",
+        "avoid": "ออกจากวงน้ำก่อนดอกบาน",
+        "recovery": "จัดใบบัวให้เข้าที่",
+        "status": "proposed"
+      }
+    ],
+    "attackCycle": [
+      "lily-spring",
+      "tongue-snap",
+      "tongue-snap"
+    ]
+  },
+  "history": [
+    {
+      "date": "2026-12-15",
+      "event": "เสนอชุดป่ารากอำพันพร้อมข้อมูลต่อสู้และตารางดรอป ข้ามการเทียบสกิลและสเกลตามคำขอเจ้าของ",
+      "reference": "amber-root.md"
+    }
+  ]
+}

@@ -1,0 +1,1220 @@
+{
+  "version": 1,
+  "asOf": "2026-12-15",
+  "status": "proposed",
+  "policy": {
+    "roll": "independent-per-row",
+    "mapRare": "one-roll-per-kill-included-in-drops",
+    "currency": "coin",
+    "keyScope": "design-only",
+    "monsterSource": "../../Monster/"
+  },
+  "items": [
+    {
+      "key": "mist.sack-fiber",
+      "itemTypeId": null,
+      "name": "เส้นใยย่าม",
+      "pool": "material",
+      "sellPrice": 6,
+      "icon": "icons/mist.sack-fiber.png",
+      "source": "source/mist.png",
+      "status": "proposed",
+      "purpose": "วัสดุสะสมและขาย ยังไม่มีสูตรใหม่",
+      "from": [
+        {
+          "monster": "knot-mouse",
+          "chance": 0.8,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "herb.hibiscus",
+      "itemTypeId": null,
+      "name": "กลีบชบาแดง",
+      "pool": "herb",
+      "sellPrice": 2,
+      "icon": "../../../art/final/youngleaf-icons-v1/png/hibiscus.png",
+      "source": "existing",
+      "status": "existing-art",
+      "purpose": "สมุนไพรปรุงยา",
+      "from": [
+        {
+          "monster": "knot-mouse",
+          "chance": 0.35,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "bubble-newt",
+          "chance": 0.38,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "moon-moth",
+          "chance": 0.4,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "birch-beaver",
+          "chance": 0.38,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "spring-frog",
+          "chance": 0.36,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "lantern-fox",
+          "chance": 0.4,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "mist.dry-acorn",
+      "itemTypeId": null,
+      "name": "ลูกโอ๊กแห้ง",
+      "pool": "trade",
+      "sellPrice": 5,
+      "icon": "icons/mist.dry-acorn.png",
+      "source": "source/mist.png",
+      "status": "proposed",
+      "purpose": "ขาย",
+      "from": [
+        {
+          "monster": "knot-mouse",
+          "chance": 0.15,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "mist.scarf-knot",
+      "itemTypeId": null,
+      "name": "ปมผ้ากอบลิน",
+      "pool": "collectible",
+      "sellPrice": 13,
+      "icon": "icons/mist.scarf-knot.png",
+      "source": "source/mist.png",
+      "status": "proposed",
+      "purpose": "ของสะสมขายได้",
+      "from": [
+        {
+          "monster": "knot-mouse",
+          "chance": 0.03,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "mist.ruby-button",
+      "itemTypeId": null,
+      "name": "กระดุมทับทิม",
+      "pool": "treasure",
+      "sellPrice": 65,
+      "icon": "icons/mist.ruby-button.png",
+      "source": "source/mist.png",
+      "status": "proposed",
+      "purpose": "ของมีค่าขายได้",
+      "from": [
+        {
+          "monster": "knot-mouse",
+          "chance": 0.003,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "top.traveler-outfit",
+      "itemTypeId": "top.traveler-outfit",
+      "name": "เสื้อนักเดินทาง",
+      "pool": "equipment",
+      "sellPrice": 27,
+      "icon": "../../../art/final/items-v93/png/traveler-outfit.png",
+      "source": "existing",
+      "status": "existing-art",
+      "purpose": "สวมใส่หรือขาย",
+      "from": [
+        {
+          "monster": "knot-mouse",
+          "chance": 0.006,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "bubble-newt",
+          "chance": 0.006,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "moon-moth",
+          "chance": 0.006,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "birch-beaver",
+          "chance": 0.006,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "spring-frog",
+          "chance": 0.006,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "lantern-fox",
+          "chance": 0.006,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "mist.cliff-tear",
+      "itemTypeId": null,
+      "name": "หยาดหัวใจผา",
+      "pool": "mapRare",
+      "sellPrice": 180,
+      "icon": "icons/mist.cliff-tear.png",
+      "source": "source/mist.png",
+      "status": "proposed",
+      "purpose": "ของสะสมหายากประจำพื้นที่ ขายได้",
+      "from": [
+        {
+          "monster": "knot-mouse",
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "sail-bat",
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "bubble-newt",
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "quartz-snail",
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "moon-moth",
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "prism-keeper",
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "mist.sail-membrane",
+      "itemTypeId": null,
+      "name": "เยื่อปีกเบา",
+      "pool": "material",
+      "sellPrice": 6,
+      "icon": "icons/mist.sail-membrane.png",
+      "source": "source/mist.png",
+      "status": "proposed",
+      "purpose": "วัสดุสะสมและขาย ยังไม่มีสูตรใหม่",
+      "from": [
+        {
+          "monster": "sail-bat",
+          "chance": 0.78,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "herb.bluebell",
+      "itemTypeId": null,
+      "name": "ดอกระฆังฟ้า",
+      "pool": "herb",
+      "sellPrice": 2,
+      "icon": "../../../art/final/youngleaf-icons-v1/png/bluebell.png",
+      "source": "existing",
+      "status": "existing-art",
+      "purpose": "สมุนไพรปรุงยา",
+      "from": [
+        {
+          "monster": "sail-bat",
+          "chance": 0.38,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "quartz-snail",
+          "chance": 0.37,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "prism-keeper",
+          "chance": 0.4,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "maple-owlet",
+          "chance": 0.38,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "pine-boar",
+          "chance": 0.39,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "amber-stag",
+          "chance": 0.4,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "mist.violet-fluff",
+      "itemTypeId": null,
+      "name": "ปุยขนม่วง",
+      "pool": "trade",
+      "sellPrice": 6,
+      "icon": "icons/mist.violet-fluff.png",
+      "source": "source/mist.png",
+      "status": "proposed",
+      "purpose": "ขาย",
+      "from": [
+        {
+          "monster": "sail-bat",
+          "chance": 0.15,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "mist.wind-chime",
+      "itemTypeId": null,
+      "name": "กระดิ่งลมถ้ำ",
+      "pool": "collectible",
+      "sellPrice": 15,
+      "icon": "icons/mist.wind-chime.png",
+      "source": "source/mist.png",
+      "status": "proposed",
+      "purpose": "ของสะสมขายได้",
+      "from": [
+        {
+          "monster": "sail-bat",
+          "chance": 0.03,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "mist.sound-glass",
+      "itemTypeId": null,
+      "name": "แก้วเก็บเสียง",
+      "pool": "treasure",
+      "sellPrice": 70,
+      "icon": "icons/mist.sound-glass.png",
+      "source": "source/mist.png",
+      "status": "proposed",
+      "purpose": "ของมีค่าขายได้",
+      "from": [
+        {
+          "monster": "sail-bat",
+          "chance": 0.003,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "offhand.tracker-shield",
+      "itemTypeId": "offhand.tracker-shield",
+      "name": "โล่พรานป่า",
+      "pool": "equipment",
+      "sellPrice": 62,
+      "icon": "../../../art/final/items-v93/png/tracker-shield.png",
+      "source": "existing",
+      "status": "existing-art",
+      "purpose": "สวมใส่หรือขาย",
+      "from": [
+        {
+          "monster": "sail-bat",
+          "chance": 0.005,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "quartz-snail",
+          "chance": 0.005,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "prism-keeper",
+          "chance": 0.005,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "maple-owlet",
+          "chance": 0.005,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "pine-boar",
+          "chance": 0.005,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "amber-stag",
+          "chance": 0.005,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "mist.bubble-film",
+      "itemTypeId": null,
+      "name": "เยื่อฟองใส",
+      "pool": "material",
+      "sellPrice": 6,
+      "icon": "icons/mist.bubble-film.png",
+      "source": "source/mist.png",
+      "status": "proposed",
+      "purpose": "วัสดุสะสมและขาย ยังไม่มีสูตรใหม่",
+      "from": [
+        {
+          "monster": "bubble-newt",
+          "chance": 0.8,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "mist.dew-scale",
+      "itemTypeId": null,
+      "name": "เกล็ดน้ำค้างถ้ำ",
+      "pool": "trade",
+      "sellPrice": 6,
+      "icon": "icons/mist.dew-scale.png",
+      "source": "source/mist.png",
+      "status": "proposed",
+      "purpose": "ขาย",
+      "from": [
+        {
+          "monster": "bubble-newt",
+          "chance": 0.15,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "mist.echo-glass",
+      "itemTypeId": null,
+      "name": "แก้วเสียงสะท้อน",
+      "pool": "collectible",
+      "sellPrice": 16,
+      "icon": "icons/mist.echo-glass.png",
+      "source": "source/mist.png",
+      "status": "proposed",
+      "purpose": "ของสะสมขายได้",
+      "from": [
+        {
+          "monster": "bubble-newt",
+          "chance": 0.03,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "mist.rain-pearl",
+      "itemTypeId": null,
+      "name": "ไข่มุกเสียงฝน",
+      "pool": "treasure",
+      "sellPrice": 75,
+      "icon": "icons/mist.rain-pearl.png",
+      "source": "source/mist.png",
+      "status": "proposed",
+      "purpose": "ของมีค่าขายได้",
+      "from": [
+        {
+          "monster": "bubble-newt",
+          "chance": 0.003,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "mist.shell-dust",
+      "itemTypeId": null,
+      "name": "ผงเปลือกหิน",
+      "pool": "material",
+      "sellPrice": 7,
+      "icon": "icons/mist.shell-dust.png",
+      "source": "source/mist.png",
+      "status": "proposed",
+      "purpose": "วัสดุสะสมและขาย ยังไม่มีสูตรใหม่",
+      "from": [
+        {
+          "monster": "quartz-snail",
+          "chance": 0.77,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "mist.spiral-pebble",
+      "itemTypeId": null,
+      "name": "กรวดเกลียว",
+      "pool": "trade",
+      "sellPrice": 6,
+      "icon": "icons/mist.spiral-pebble.png",
+      "source": "source/mist.png",
+      "status": "proposed",
+      "purpose": "ขาย",
+      "from": [
+        {
+          "monster": "quartz-snail",
+          "chance": 0.15,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "mist.quartz-chip",
+      "itemTypeId": null,
+      "name": "เศษควอตซ์ฟ้า",
+      "pool": "collectible",
+      "sellPrice": 17,
+      "icon": "icons/mist.quartz-chip.png",
+      "source": "source/mist.png",
+      "status": "proposed",
+      "purpose": "ของสะสมขายได้",
+      "from": [
+        {
+          "monster": "quartz-snail",
+          "chance": 0.03,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "mist.twin-fossil",
+      "itemTypeId": null,
+      "name": "ฟอสซิลเกลียวคู่",
+      "pool": "treasure",
+      "sellPrice": 80,
+      "icon": "icons/mist.twin-fossil.png",
+      "source": "source/mist.png",
+      "status": "proposed",
+      "purpose": "ของมีค่าขายได้",
+      "from": [
+        {
+          "monster": "quartz-snail",
+          "chance": 0.003,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "mist.fern-silk",
+      "itemTypeId": null,
+      "name": "ใยรังเฟิร์น",
+      "pool": "material",
+      "sellPrice": 7,
+      "icon": "icons/mist.fern-silk.png",
+      "source": "source/mist.png",
+      "status": "proposed",
+      "purpose": "วัสดุสะสมและขาย ยังไม่มีสูตรใหม่",
+      "from": [
+        {
+          "monster": "moon-moth",
+          "chance": 0.79,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "mist.wing-down",
+      "itemTypeId": null,
+      "name": "ขุยปีกทอง",
+      "pool": "trade",
+      "sellPrice": 7,
+      "icon": "icons/mist.wing-down.png",
+      "source": "source/mist.png",
+      "status": "proposed",
+      "purpose": "ขาย",
+      "from": [
+        {
+          "monster": "moon-moth",
+          "chance": 0.15,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "mist.moon-pollen",
+      "itemTypeId": null,
+      "name": "เกสรจันทร์",
+      "pool": "collectible",
+      "sellPrice": 18,
+      "icon": "icons/mist.moon-pollen.png",
+      "source": "source/mist.png",
+      "status": "proposed",
+      "purpose": "ของสะสมขายได้",
+      "from": [
+        {
+          "monster": "moon-moth",
+          "chance": 0.03,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "mist.paired-fern",
+      "itemTypeId": null,
+      "name": "ใบเฟิร์นจันทร์คู่",
+      "pool": "treasure",
+      "sellPrice": 85,
+      "icon": "icons/mist.paired-fern.png",
+      "source": "source/mist.png",
+      "status": "proposed",
+      "purpose": "ของมีค่าขายได้",
+      "from": [
+        {
+          "monster": "moon-moth",
+          "chance": 0.003,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "mist.slate-plate",
+      "itemTypeId": null,
+      "name": "แผ่นศิลา",
+      "pool": "material",
+      "sellPrice": 8,
+      "icon": "icons/mist.slate-plate.png",
+      "source": "source/mist.png",
+      "status": "proposed",
+      "purpose": "วัสดุสะสมและขาย ยังไม่มีสูตรใหม่",
+      "from": [
+        {
+          "monster": "prism-keeper",
+          "chance": 0.78,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "mist.damp-moss",
+      "itemTypeId": null,
+      "name": "มอสชุ่มน้ำ",
+      "pool": "trade",
+      "sellPrice": 7,
+      "icon": "icons/mist.damp-moss.png",
+      "source": "source/mist.png",
+      "status": "proposed",
+      "purpose": "ขาย",
+      "from": [
+        {
+          "monster": "prism-keeper",
+          "chance": 0.15,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "mist.core-chip",
+      "itemTypeId": null,
+      "name": "เสี้ยวแกนสีฟ้า",
+      "pool": "collectible",
+      "sellPrice": 20,
+      "icon": "icons/mist.core-chip.png",
+      "source": "source/mist.png",
+      "status": "proposed",
+      "purpose": "ของสะสมขายได้",
+      "from": [
+        {
+          "monster": "prism-keeper",
+          "chance": 0.03,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "mist.tiny-heart",
+      "itemTypeId": null,
+      "name": "หัวใจศิลาจิ๋ว",
+      "pool": "treasure",
+      "sellPrice": 95,
+      "icon": "icons/mist.tiny-heart.png",
+      "source": "source/mist.png",
+      "status": "proposed",
+      "purpose": "ของมีค่าขายได้",
+      "from": [
+        {
+          "monster": "prism-keeper",
+          "chance": 0.003,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "amber.birch-splinter",
+      "itemTypeId": null,
+      "name": "เสี้ยนไม้เบิร์ช",
+      "pool": "material",
+      "sellPrice": 6,
+      "icon": "icons/amber.birch-splinter.png",
+      "source": "source/amber.png",
+      "status": "proposed",
+      "purpose": "วัสดุสะสมและขาย ยังไม่มีสูตรใหม่",
+      "from": [
+        {
+          "monster": "birch-beaver",
+          "chance": 0.8,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "amber.shavings",
+      "itemTypeId": null,
+      "name": "ขี้กบม้วน",
+      "pool": "trade",
+      "sellPrice": 6,
+      "icon": "icons/amber.shavings.png",
+      "source": "source/amber.png",
+      "status": "proposed",
+      "purpose": "ขาย",
+      "from": [
+        {
+          "monster": "birch-beaver",
+          "chance": 0.15,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "amber.gnawed-plank",
+      "itemTypeId": null,
+      "name": "แผ่นไม้ลายฟัน",
+      "pool": "collectible",
+      "sellPrice": 15,
+      "icon": "icons/amber.gnawed-plank.png",
+      "source": "source/amber.png",
+      "status": "proposed",
+      "purpose": "ของสะสมขายได้",
+      "from": [
+        {
+          "monster": "birch-beaver",
+          "chance": 0.03,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "amber.beaver-seal",
+      "itemTypeId": null,
+      "name": "ตราช่างบีเวอร์",
+      "pool": "treasure",
+      "sellPrice": 70,
+      "icon": "icons/amber.beaver-seal.png",
+      "source": "source/amber.png",
+      "status": "proposed",
+      "purpose": "ของมีค่าขายได้",
+      "from": [
+        {
+          "monster": "birch-beaver",
+          "chance": 0.003,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "amber.maple-heart",
+      "itemTypeId": null,
+      "name": "อำพันใบแรก",
+      "pool": "mapRare",
+      "sellPrice": 180,
+      "icon": "icons/amber.maple-heart.png",
+      "source": "source/amber.png",
+      "status": "proposed",
+      "purpose": "ของสะสมหายากประจำพื้นที่ ขายได้",
+      "from": [
+        {
+          "monster": "birch-beaver",
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "maple-owlet",
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "spring-frog",
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "pine-boar",
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "lantern-fox",
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "amber-stag",
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "amber.sky-feather",
+      "itemTypeId": null,
+      "name": "ขนปีกฟ้า",
+      "pool": "material",
+      "sellPrice": 6,
+      "icon": "icons/amber.sky-feather.png",
+      "source": "source/amber.png",
+      "status": "proposed",
+      "purpose": "วัสดุสะสมและขาย ยังไม่มีสูตรใหม่",
+      "from": [
+        {
+          "monster": "maple-owlet",
+          "chance": 0.79,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "amber.red-maple",
+      "itemTypeId": null,
+      "name": "ใบเมเปิลแดง",
+      "pool": "trade",
+      "sellPrice": 6,
+      "icon": "icons/amber.red-maple.png",
+      "source": "source/amber.png",
+      "status": "proposed",
+      "purpose": "ขาย",
+      "from": [
+        {
+          "monster": "maple-owlet",
+          "chance": 0.15,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "amber.gold-tuft",
+      "itemTypeId": null,
+      "name": "ขนหูแต้มทอง",
+      "pool": "collectible",
+      "sellPrice": 16,
+      "icon": "icons/amber.gold-tuft.png",
+      "source": "source/amber.png",
+      "status": "proposed",
+      "purpose": "ของสะสมขายได้",
+      "from": [
+        {
+          "monster": "maple-owlet",
+          "chance": 0.03,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "amber.wing-brooch",
+      "itemTypeId": null,
+      "name": "เข็มกลัดปีกฤดูใบไม้ร่วง",
+      "pool": "treasure",
+      "sellPrice": 72,
+      "icon": "icons/amber.wing-brooch.png",
+      "source": "source/amber.png",
+      "status": "proposed",
+      "purpose": "ของมีค่าขายได้",
+      "from": [
+        {
+          "monster": "maple-owlet",
+          "chance": 0.003,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "amber.lotus-fiber",
+      "itemTypeId": null,
+      "name": "ใยก้านบัว",
+      "pool": "material",
+      "sellPrice": 7,
+      "icon": "icons/amber.lotus-fiber.png",
+      "source": "source/amber.png",
+      "status": "proposed",
+      "purpose": "วัสดุสะสมและขาย ยังไม่มีสูตรใหม่",
+      "from": [
+        {
+          "monster": "spring-frog",
+          "chance": 0.78,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "amber.pink-petal",
+      "itemTypeId": null,
+      "name": "กลีบบัวชมพู",
+      "pool": "trade",
+      "sellPrice": 6,
+      "icon": "icons/amber.pink-petal.png",
+      "source": "source/amber.png",
+      "status": "proposed",
+      "purpose": "ขาย",
+      "from": [
+        {
+          "monster": "spring-frog",
+          "chance": 0.15,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "amber.glass-seed",
+      "itemTypeId": null,
+      "name": "เม็ดบัวแก้ว",
+      "pool": "collectible",
+      "sellPrice": 17,
+      "icon": "icons/amber.glass-seed.png",
+      "source": "source/amber.png",
+      "status": "proposed",
+      "purpose": "ของสะสมขายได้",
+      "from": [
+        {
+          "monster": "spring-frog",
+          "chance": 0.03,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "amber.dew-lotus",
+      "itemTypeId": null,
+      "name": "บัวน้ำค้าง",
+      "pool": "treasure",
+      "sellPrice": 78,
+      "icon": "icons/amber.dew-lotus.png",
+      "source": "source/amber.png",
+      "status": "proposed",
+      "purpose": "ของมีค่าขายได้",
+      "from": [
+        {
+          "monster": "spring-frog",
+          "chance": 0.003,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "amber.pine-scale",
+      "itemTypeId": null,
+      "name": "เกล็ดลูกสน",
+      "pool": "material",
+      "sellPrice": 7,
+      "icon": "icons/amber.pine-scale.png",
+      "source": "source/amber.png",
+      "status": "proposed",
+      "purpose": "วัสดุสะสมและขาย ยังไม่มีสูตรใหม่",
+      "from": [
+        {
+          "monster": "pine-boar",
+          "chance": 0.78,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "amber.dry-cone",
+      "itemTypeId": null,
+      "name": "ลูกสนแห้ง",
+      "pool": "trade",
+      "sellPrice": 7,
+      "icon": "icons/amber.dry-cone.png",
+      "source": "source/amber.png",
+      "status": "proposed",
+      "purpose": "ขาย",
+      "from": [
+        {
+          "monster": "pine-boar",
+          "chance": 0.15,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "amber.grain-tusk",
+      "itemTypeId": null,
+      "name": "เขี้ยวลายไม้",
+      "pool": "collectible",
+      "sellPrice": 18,
+      "icon": "icons/amber.grain-tusk.png",
+      "source": "source/amber.png",
+      "status": "proposed",
+      "purpose": "ของสะสมขายได้",
+      "from": [
+        {
+          "monster": "pine-boar",
+          "chance": 0.03,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "amber.copper-cone",
+      "itemTypeId": null,
+      "name": "ลูกสนทองแดง",
+      "pool": "treasure",
+      "sellPrice": 86,
+      "icon": "icons/amber.copper-cone.png",
+      "source": "source/amber.png",
+      "status": "proposed",
+      "purpose": "ของมีค่าขายได้",
+      "from": [
+        {
+          "monster": "pine-boar",
+          "chance": 0.003,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "amber.flame-tuft",
+      "itemTypeId": null,
+      "name": "ขนหางเพลิง",
+      "pool": "material",
+      "sellPrice": 7,
+      "icon": "icons/amber.flame-tuft.png",
+      "source": "source/amber.png",
+      "status": "proposed",
+      "purpose": "วัสดุสะสมและขาย ยังไม่มีสูตรใหม่",
+      "from": [
+        {
+          "monster": "lantern-fox",
+          "chance": 0.79,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "amber.wick",
+      "itemTypeId": null,
+      "name": "ไส้โคมถัก",
+      "pool": "trade",
+      "sellPrice": 7,
+      "icon": "icons/amber.wick.png",
+      "source": "source/amber.png",
+      "status": "proposed",
+      "purpose": "ขาย",
+      "from": [
+        {
+          "monster": "lantern-fox",
+          "chance": 0.15,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "amber.fox-bell",
+      "itemTypeId": null,
+      "name": "กระพรวนจิ้งจอก",
+      "pool": "collectible",
+      "sellPrice": 19,
+      "icon": "icons/amber.fox-bell.png",
+      "source": "source/amber.png",
+      "status": "proposed",
+      "purpose": "ของสะสมขายได้",
+      "from": [
+        {
+          "monster": "lantern-fox",
+          "chance": 0.03,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "amber.shrine-lamp",
+      "itemTypeId": null,
+      "name": "โคมไฟจิ๋ว",
+      "pool": "treasure",
+      "sellPrice": 90,
+      "icon": "icons/amber.shrine-lamp.png",
+      "source": "source/amber.png",
+      "status": "proposed",
+      "purpose": "ของมีค่าขายได้",
+      "from": [
+        {
+          "monster": "lantern-fox",
+          "chance": 0.003,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "amber.shed-bark",
+      "itemTypeId": null,
+      "name": "เปลือกเขาผลัด",
+      "pool": "material",
+      "sellPrice": 8,
+      "icon": "icons/amber.shed-bark.png",
+      "source": "source/amber.png",
+      "status": "proposed",
+      "purpose": "วัสดุสะสมและขาย ยังไม่มีสูตรใหม่",
+      "from": [
+        {
+          "monster": "amber-stag",
+          "chance": 0.78,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "amber.gold-leaf",
+      "itemTypeId": null,
+      "name": "ใบไม้สีทอง",
+      "pool": "trade",
+      "sellPrice": 7,
+      "icon": "icons/amber.gold-leaf.png",
+      "source": "source/amber.png",
+      "status": "proposed",
+      "purpose": "ขาย",
+      "from": [
+        {
+          "monster": "amber-stag",
+          "chance": 0.15,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "amber.antler-tip",
+      "itemTypeId": null,
+      "name": "กิ่งเขาอำพัน",
+      "pool": "collectible",
+      "sellPrice": 20,
+      "icon": "icons/amber.antler-tip.png",
+      "source": "source/amber.png",
+      "status": "proposed",
+      "purpose": "ของสะสมขายได้",
+      "from": [
+        {
+          "monster": "amber-stag",
+          "chance": 0.03,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "amber.stag-seal",
+      "itemTypeId": null,
+      "name": "ดวงตรากวางป่า",
+      "pool": "treasure",
+      "sellPrice": 95,
+      "icon": "icons/amber.stag-seal.png",
+      "source": "source/amber.png",
+      "status": "proposed",
+      "purpose": "ของมีค่าขายได้",
+      "from": [
+        {
+          "monster": "amber-stag",
+          "chance": 0.003,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,228 @@
+{
+  "schemaVersion": 2,
+  "key": "sail-bat",
+  "name": "ค้างคาวปีกใบเรือ",
+  "english": "Sailwing Bat",
+  "asOf": "2026-12-15",
+  "concept": {
+    "file": "mistcliff-v1.png",
+    "row": 1,
+    "column": 2,
+    "version": 1
+  },
+  "approval": {
+    "design": "proposed",
+    "balance": "proposed",
+    "drops": "proposed",
+    "lore": "proposed",
+    "concept": "pending-review",
+    "scale": "proposed",
+    "breakMechanic": "confirmed",
+    "breakTuning": "trial",
+    "stunArt": "description-only",
+    "affinity": "proposed",
+    "playerLevels": "proposed",
+    "moveIcons": "pending-review"
+  },
+  "runtimeSnapshot": null,
+  "design": {
+    "mapId": "mistcliff-02",
+    "landmarkIds": [],
+    "proposedZone": "ปล่องลม",
+    "level": 7,
+    "element": "ลม",
+    "type": "สัตว์บิน",
+    "role": "หลบข้างเมื่อมอนล็อกแนว",
+    "lore": "ลมจากปล่องบนเพดานพัดเศษผ้าแดงขึ้นไปติดรัง ฝูงค้างคาวจึงเริ่มหอบผ้าไปบุรัง พอได้ยินเสียงปมผ้ากระทบหิน มันจะกางปีกเหมือนใบเรือรับลม",
+    "visual": {
+      "identity": "ขนม่วงนุ่ม หูทองกว้าง พังผืดปีกสีมิ้นต์",
+      "heightVsWarrior": 0.49,
+      "excludeEars": false,
+      "scaleVersion": 1
+    },
+    "combat": {
+      "maxHp": 215,
+      "exp": 30,
+      "basicDamage": 11,
+      "aggroRadius": 0,
+      "speed": "เร็ว",
+      "respawnMs": 10000,
+      "action": "โฉบตัดลม",
+      "avoid": "ก้าวข้างเมื่อเห็นแนวเงา",
+      "stats": {
+        "str": 17,
+        "agi": 24,
+        "vit": 12,
+        "int": 8,
+        "dex": 19,
+        "luk": 6
+      },
+      "chaseSpeed": 138,
+      "windupMs": 560,
+      "attackPeriodMs": 1470,
+      "shield": {
+        "max": 108,
+        "stunMs": 1050,
+        "bonusPct": 35
+      }
+    },
+    "animations": {
+      "idle": "หูลู่ตามลม",
+      "move": "ร่อนต่ำเหนือพื้น",
+      "windup": "ชูหูแล้วหุบปีก เงาชี้แนว",
+      "attack": "โฉบตัดลม",
+      "recover": "กางปีกเบรกค้าง",
+      "hurt": "หมุนเอียงข้าง",
+      "death": "แตกเป็นลมม่วง",
+      "stun": "ตกนั่ง ปีกพับปิดตา"
+    },
+    "drops": [
+      {
+        "name": "เยื่อปีกเบา",
+        "itemTypeId": null,
+        "chance": 0.78,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 6,
+        "pool": "material",
+        "catalogKey": "mist.sail-membrane"
+      },
+      {
+        "name": "ดอกระฆังฟ้า",
+        "itemTypeId": null,
+        "chance": 0.38,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 2,
+        "pool": "herb",
+        "catalogKey": "herb.bluebell"
+      },
+      {
+        "name": "ปุยขนม่วง",
+        "itemTypeId": null,
+        "chance": 0.15,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 6,
+        "pool": "trade",
+        "catalogKey": "mist.violet-fluff"
+      },
+      {
+        "name": "กระดิ่งลมถ้ำ",
+        "itemTypeId": null,
+        "chance": 0.03,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 15,
+        "pool": "collectible",
+        "catalogKey": "mist.wind-chime"
+      },
+      {
+        "name": "แก้วเก็บเสียง",
+        "itemTypeId": null,
+        "chance": 0.003,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 70,
+        "pool": "treasure",
+        "catalogKey": "mist.sound-glass"
+      },
+      {
+        "name": "โล่พรานป่า",
+        "itemTypeId": "offhand.tracker-shield",
+        "chance": 0.005,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 62,
+        "pool": "equipment",
+        "catalogKey": "offhand.tracker-shield"
+      },
+      {
+        "name": "หยาดหัวใจผา",
+        "itemTypeId": null,
+        "chance": 0.0005,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 180,
+        "pool": "mapRare",
+        "catalogKey": "mist.cliff-tear"
+      }
+    ],
+    "note": "รหัสแมพชั่วคราว ตำแหน่งเกิดรอ G9.4 ไม่มีสถานะแมพ ไม่เริ่มตีผู้เล่นก่อน",
+    "recommendedPlayerLevels": {
+      "min": 6,
+      "max": 8
+    },
+    "affinity": {
+      "table": "standard/elements-v1.json",
+      "weakTo": [
+        "ดิน"
+      ],
+      "resists": [
+        "พืช",
+        "ลม"
+      ],
+      "strongAgainst": [
+        "พืช"
+      ],
+      "weakAgainst": [
+        "ดิน",
+        "ลม"
+      ]
+    },
+    "moves": [
+      {
+        "key": "wing-dive",
+        "name": "โฉบตัดลม",
+        "icon": "moves-v1/icons/wing-dive.png",
+        "element": "ลม",
+        "damage": 11,
+        "windupMs": 560,
+        "periodMs": 1470,
+        "area": {
+          "shape": "line",
+          "reach": 145,
+          "width": 54
+        },
+        "signal": "ชูหูแล้วหุบปีก เงาชี้แนว",
+        "action": "โฉบตัดลม",
+        "avoid": "ก้าวข้างเมื่อเห็นแนวเงา",
+        "recovery": "กางปีกเบรกค้าง",
+        "status": "proposed"
+      }
+    ],
+    "attackCycle": [
+      "wing-dive"
+    ]
+  },
+  "history": [
+    {
+      "date": "2026-12-15",
+      "batch": "mist-v1",
+      "event": "Codex เสนอชุดมอนถ้ำผาหมอกตามคำขอเจ้าของ เตรียมออกแบบก่อนเปิดแมพ",
+      "reference": "field-guide.md",
+      "basicTrial": [
+        {
+          "level": 1,
+          "hits": 12,
+          "remainingHp": 78,
+          "won": true,
+          "finishMs": 3415
+        },
+        {
+          "level": 7,
+          "hits": 9,
+          "remainingHp": 161,
+          "won": true,
+          "finishMs": 2485
+        }
+      ]
+    },
+    {
+      "date": "2026-12-15",
+      "batch": "field-loot-v1",
+      "event": "ผูก catalogKey กับภาพและทะเบียนไอเทม ไม่เปลี่ยนอัตราหรือราคาเดิม",
+      "reference": "../Item/field-loot-v1/catalog.json"
+    }
+  ]
+}

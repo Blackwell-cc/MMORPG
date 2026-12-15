@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "UPCLASS • Monster combat v2",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "key",
+    "design"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 2
+    },
+    "key": {
+      "type": "string",
+      "minLength": 1
+    },
+    "design": {
+      "type": "object",
+      "required": [
+        "level",
+        "combat",
+        "animations"
+      ],
+      "properties": {
+        "level": { "type": "integer", "minimum": 1 },
+        "combat": {
+          "type": "object",
+          "required": [
+            "maxHp",
+            "basicDamage",
+            "exp",
+            "stats",
+            "chaseSpeed",
+            "windupMs",
+            "attackPeriodMs",
+            "shield"
+          ],
+          "properties": {
+            "maxHp": { "type": "integer", "minimum": 1 },
+            "basicDamage": { "type": "integer", "minimum": 1 },
+            "exp": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "stats": {
+              "type": "object",
+              "required": [
+                "str",
+                "agi",
+                "vit",
+                "int",
+                "dex",
+                "luk"
+              ],
+              "properties": {
+                "str": { "type": "integer", "minimum": 1 },
+                "agi": { "type": "integer", "minimum": 1 },
+                "vit": { "type": "integer", "minimum": 1 },
+                "int": { "type": "integer", "minimum": 1 },
+                "dex": { "type": "integer", "minimum": 1 },
+                "luk": { "type": "integer", "minimum": 1 }
+              },
+              "additionalProperties": false
+            },
+            "chaseSpeed": { "type": "integer", "minimum": 1 },
+            "windupMs": { "type": "integer", "minimum": 1 },
+            "attackPeriodMs": { "type": "integer", "minimum": 1 },
+            "shield": {
+              "type": "object",
+              "required": [
+                "max",
+                "stunMs",
+                "bonusPct"
+              ],
+              "properties": {
+                "max": { "type": "integer", "minimum": 1 },
+                "stunMs": { "type": "integer", "minimum": 1 },
+                "bonusPct": { "type": "integer", "minimum": 1 }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": true
+        },
+        "animations": {
+          "type": "object",
+          "required": [
+            "stun"
+          ],
+          "properties": {
+            "stun": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": true
+}

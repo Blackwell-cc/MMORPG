@@ -1,0 +1,160 @@
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {readFileSync,mkdirSync,writeFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+const require=createRequire(new URL('../npc-motion-v71/package.json',import.meta.url));
+const out=fileURLToPath(new URL('../../coord/screens-v101/',import.meta.url));
+const url='http://127.0.0.1:'+(process.env.V101_PORT||5204)+'/';
+const browser=await require('playwright').chromium.launch({channel:'chrome',headless:true});
+const errors=[],results={};
+const room=async(width,height,options={})=>{
+  const page=await browser.newPage({viewport:{width,height},...options});
+  page.on('websocket',()=>errors.push('WebSocket'));
+  page.on('request',r=>{if(!/^(http:\/\/127\.0\.0\.1:|blob:|data:)/.test(r.url()))errors.push('external asset')});
+  page.on('pageerror',e=>{console.log('Page error',e.message.slice(0,140));errors.push(e.message)});
+  page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())});
+  page.setDefaultTimeout(19000);
+  return page;
+};
+async function load(p,q=''){
+  await p.goto(url+q,{waitUntil:'domcontentloaded'});
+  await p.waitForFunction(()=>window.__walkReview?.ready);
+  await p.waitForFunction(()=>{
+    const m=window.__upclassGame.scene.scenes[0].world.mapArtStats();
+    return m.ready&&m.tilesShown>0&&!m.tilesFallback&&!m.tilesPending;
+  });
+  assert((await p.title()).endsWith('V101'));
+}
+const read=p=>p.evaluate(()=>window.__walkReview);
+const hp=p=>p.evaluate(()=>Object.fromEntries([...window.__upclassGame.scene.scenes[0].link.state.monsters].map(([id,m])=>[id,m.hp])));
+const idle=p=>p.waitForFunction(()=>window.__walkReview.action==='idle');
+const snapshot=(p,n)=>p.screenshot({path:out+'V101-'+n+'.png'});
+mkdirSync(out,{recursive:true});
+try{
+  const p=await room(1366,768);
+  await load(p);
+  await p.waitForTimeout(600);
+  await p.evaluate(()=>{
+    const log=window.shieldFrames=[];
+    window.__upclassGame.events.on('postrender',()=>{
+      const r=window.__walkReview;
+      if(r.action==='bash')log.push({age:r.seal?.age,spin:r.seal?.spin,x:r.shield.x,bits:r.bits});
+    });
+  });
+  const before=await hp(p);
+  await p.keyboard.press('t');
+  await p.waitForFunction(()=>window.__walkReview.bash?.contact>0);
+  await idle(p);
+  const a=await read(p),after=await hp(p);
+  assert.deepEqual(a.bash.hits,['m1']);
+  for(const [k,v] of Object.entries(before))assert.equal(after[k]<v,k==='m1');
+  assert.deepEqual(a.bash.sounds,['brace','drive','impact']);
+  assert(a.bash.contact>=.302&&a.bash.contact<.40);
+  const frames=await p.evaluate(()=>window.shieldFrames);
+  assert(new Set(frames.map(f=>f.spin)).size>3);
+  assert(frames.some(f=>f.age<.206)&&frames.some(f=>f.age>=.302&&f.age<.361));
+  results.first={...a.bash,frames:frames.length};
+  console.log('First T',a.bash.contact,frames.length);
+  await p.keyboard.down('a');await p.keyboard.press('t');
+  await p.waitForFunction(()=>window.__walkReview.action==='bash');
+  await p.keyboard.up('a');await idle(p);
+  const back=await read(p);
+  assert.equal(back.bash.face,-1);
+  assert.deepEqual(back.bash.hits,['m6']);
+  assert(back.bash.point.x<back.bash.x);
+  results.reverse=back.bash.hits;
+  await p.keyboard.down('w');await p.keyboard.press('t');
+  await p.waitForFunction(()=>window.__walkReview.action==='bash');
+  await p.keyboard.up('w');await idle(p);
+  const miss=await read(p);
+  assert.deepEqual(miss.bash.hits,[]);
+  assert.deepEqual(miss.bash.sounds,['brace','drive','step']);
+  results.miss=miss.bash.sounds;
+  await p.keyboard.press('F7');
+  await p.click('[data-bash]');
+  await p.waitForFunction(id=>window.__walkReview.bash.id!==id,miss.bash.id);
+  await idle(p);assert.deepEqual((await read(p)).bash.sounds,[]);
+  await p.keyboard.press('F7');results.buttonMuted=true;
+  await p.keyboard.down('Shift');
+  await p.waitForFunction(()=>window.__walkReview.action==='dash');
+  await p.keyboard.up('Shift');await idle(p);results.dash=true;
+  await p.close();
+
+  const f=await room(1920,1080);
+  await f.clock.install();
+  await load(f);
+  await f.mouse.move(1680,686);
+  const at=await f.evaluate(()=>Date.now());
+  await f.clock.pauseAt(new Date(at+2100));
+  const advance=ms=>f.clock.runFor(ms);
+  await advance(160);
+  await f.keyboard.press('t');await advance(208);
+  const brace=await read(f);
+  assert( brace.action==='bash' && brace.seal.age<.206);
+  await snapshot(f,'brace');
+  await advance(144);
+  const contact=await read(f);
+  assert(contact.seal.spin>brace.seal.spin&&contact.shield.x>brace.shield.x+130);
+  assert(contact.bash.point.x>contact.bash.x);
+  await snapshot(f,'impact');
+  await advance(96);
+  const wave=await read(f);assert.deepEqual(wave.bash.point,contact.bash.point);
+  await snapshot(f,'wave');
+  await advance(528);assert.equal((await read(f)).action,'idle');
+  results.stills=[brace.seal.age,contact.seal.age,wave.seal.age];
+  // An attack queues T. Swap only the off hand before contact. Restore it during recoil.
+  await f.mouse.click(1040,522);await advance(96);
+  await f.keyboard.press('t');await advance(320);
+  assert.equal((await read(f)).action,'bash');
+  const swap=()=>f.evaluate(()=>document.querySelector('[data-bit="8"]').click());
+  await swap();await advance(176);
+  const wood=await read(f);assert.equal(wood.bash.impactBits,7);
+  assert(wood.bash.point.x<contact.bash.point.x);
+  await swap();await advance(64);
+  const restored=await read(f);
+  assert.equal(restored.bits,15);
+  assert.deepEqual(restored.bash.point,wood.bash.point);
+  await advance(460);
+  results.kits=[contact.bash.impactBits,wood.bash.impactBits,restored.bits];
+  await f.keyboard.down('d');await f.keyboard.press('r');await advance(96);
+  await f.keyboard.up('d');
+  assert.equal((await read(f)).action,'thrust');
+  await f.keyboard.press('t');await advance(848);
+  assert.equal((await read(f)).action,'bash');
+  await f.keyboard.press('q');await advance(752);
+  const q=await read(f);
+  assert(q.action==='skill'&&q.seal?.spin>0);
+  await advance(800);
+  const end=await read(f);
+  assert(end.action==='idle'&&end.trace.contacts.length===1);
+  results.combo=['R','T','Q',end.action];
+  await f.close();
+  const h=await room(1366,768,{reducedMotion:'reduce'});
+  await load(h,'?hunt=1&mute=1');
+  await h.keyboard.down('w');await h.keyboard.press('t');
+  await h.waitForFunction(()=>window.__walkReview.seal?.age>0);
+  await h.keyboard.up('w');
+  const hunt=await read(h);
+  assert(hunt.bash.dy<-.99&&hunt.seal.spin===0);
+  await idle(h);
+  assert.deepEqual((await read(h)).bash.sounds,[]);
+  results.huntCalm=true;
+
+  // Render the impact sequence into a stereo buffer, without playing them on the desktop.
+  const src=readFileSync(new URL('./sound.mjs',import.meta.url),'utf8');
+  results.mix=await h.evaluate(async src=>{
+    const mod=await import(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
+    const a=new OfflineAudioContext(2,57600,48000);
+    for(const [kind,t] of [['brace',0],['drive',.206],['impact',.302]])mod.bashSound(a,kind,t,1);
+    const buffer=await a.startRendering();
+    return [0,1].map(i=>{
+      const values=buffer.getChannelData(i);
+      return {peak:values.reduce((m,x)=>Math.max(m,Math.abs(x)),0),
+        rms:Math.sqrt(values.reduce((s,x)=>s+x*x,0)/values.length)};
+    });
+  },src);
+  assert(results.mix.every(v=>v.peak<1&&v.rms>.01));
+  assert.deepEqual(errors,[]);
+  writeFileSync(out+'evidence.json',JSON.stringify(results,null,2)+'\n');
+  console.log('PASS',results.combo,results.mix);
+}finally{await browser.close()}
