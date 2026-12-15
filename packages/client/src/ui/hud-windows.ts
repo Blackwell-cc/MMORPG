@@ -147,6 +147,9 @@ export class SettingsWindow extends HudWindow {
   private readonly sound: Record<"master" | SoundGroup, Slider>;
   private readonly hud: Slider;
   private readonly titleIcon: HTMLElement;
+  private readonly hero: HTMLElement;
+  /** ภาพพื้นแถบเสียงรวมที่ถอดรหัสแล้ว (เก็บไว้ไม่ให้ถูกทิ้ง) · undefined = ยังไม่เริ่มโหลด */
+  private heroArt: HTMLImageElement | undefined;
   private shownOn: boolean | undefined;
   private returnFocus: Element | null = null;
   private readonly offStore: () => void;
@@ -170,7 +173,7 @@ export class SettingsWindow extends HudWindow {
 
     const list = el("div", "snd-list", this.body);
     const hero = el("div", "snd-hero", list);
-    hero.style.backgroundImage = `linear-gradient(90deg,#0b3532f5,#123e37ce 45%,#193f326b),url("${SOUND_UI_ART}")`;
+    this.hero = hero;
     const title = el("div", "snd-title", hero);
     this.titleIcon = el("span", "snd-title-ico", title);
     el("b", "", title).textContent = SND.sound;
@@ -245,6 +248,29 @@ export class SettingsWindow extends HudWindow {
     this.sync();
     this.show();
     this.toggle.focus({ preventScroll: true });
+    this.loadHeroArt();
+  }
+
+  /**
+   * แผงขึ้นทันทีด้วยพื้นเขียวเข้ม แล้วค่อยจางภาพทุ่งเข้าเมื่อโหลดและถอดรหัสเสร็จ (เปิดครั้งแรก)
+   * ภาพใหญ่ที่ยังถอดรหัสไม่เสร็จจะทำให้เบราว์เซอร์รอวาดทั้งเฟรม แผงจึงดูเหมือนค้าง
+   */
+  private loadHeroArt(): void {
+    if (this.heroArt) return;
+    const img = new Image();
+    img.decoding = "async";
+    img.src = SOUND_UI_ART;
+    this.heroArt = img;
+    img
+      .decode()
+      .then(() => {
+        this.hero.style.setProperty("--art", `url("${SOUND_UI_ART}")`);
+        this.hero.classList.add("snd-art-on");
+      })
+      .catch(() => {
+        // โหลดไม่ได้ ใช้พื้นเขียวต่อ ลองใหม่เมื่อเปิดครั้งหน้า
+        this.heroArt = undefined;
+      });
   }
 
   /** ปิดแล้วคืนโฟกัสที่เดิม (ปุ่มเฟืองของ HUD วาดบนผืนผ้าใบ จึงคืนให้หน้าเกม ให้คีย์ลัดใช้ได้ทันที) */
@@ -338,7 +364,10 @@ function ensureStyle(): void {
 .hwin-settings .tboard-body{height:auto;flex:1;min-height:0;margin:16px 0 58px;overflow:auto;text-align:left;color:#312c26}
 .snd-list{display:flex;flex-direction:column;padding:2px 2px 6px}
 .snd-svg{width:24px;height:24px;flex:none;color:#1a5c52}
-.snd-hero{padding:12px 17px;border:2px solid #62462d;border-radius:10px;box-shadow:inset 0 0 0 1px #dbb867,0 2px 0 #b4894c;background-position:center 27%;background-size:cover;color:#fff4d6;text-shadow:0 2px 2px #0c211b}
+.snd-hero{position:relative;isolation:isolate;padding:12px 17px;border:2px solid #62462d;border-radius:10px;box-shadow:inset 0 0 0 1px #dbb867,0 2px 0 #b4894c;background:linear-gradient(90deg,#0b3532,#123e37 45%,#21493b);color:#fff4d6;text-shadow:0 2px 2px #0c211b}
+.snd-hero::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:8px;pointer-events:none;background:linear-gradient(90deg,#0b3532f5,#123e37ce 45%,#193f326b),var(--art,none) center 27%/cover;opacity:0;transition:opacity .3s ease-out}
+.snd-hero.snd-art-on::before{opacity:1}
+@media (prefers-reduced-motion:reduce){.snd-hero::before{transition:none}}
 .snd-hero .snd-svg,.snd-hero .snd-out{color:inherit}
 .snd-title{display:flex;align-items:center;gap:10px;font-size:21px}
 .snd-title b{font-weight:600}
