@@ -1,6 +1,6 @@
 # ส่งต่อประตูหมู่บ้านบนฉากเดิม · G9.22
 
-16 ธันวาคม 2026 · Codex · `codex/village-gates-live` · ทดสอบกับ `a2737e4` · เจ้าของให้แก้บันไดตะวันตกและส่งต่อ Claude Code เข้างาน G9.23
+16 ธันวาคม 2026 · Codex · `codex/village-gates-live` · ทดสอบกับ `a2737e4` และ `d265e6e` · เจ้าของให้แก้บันไดตะวันตกและส่งต่อ Claude Code เข้างาน G9.23
 
 [ดูทั้งสี่ประตู](../previews/village-gates-live/four.jpg) · [เส้นทาง](../previews/village-gates-live/map.jpg) · [ชิ้นภาพ](../previews/village-gates-live/parts.png) · [หน้าทดลอง](../previews/village-gates-live/index.html) · [มินิแมป](../art/final/village-gates-live/town-01.webp)
 
