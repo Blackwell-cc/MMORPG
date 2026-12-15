@@ -12,6 +12,12 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev:client"],
       "port": 5173
+    },
+    {
+      "name": "game-playtest",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "playtest"],
+      "port": 5173
     }
   ]
 }
