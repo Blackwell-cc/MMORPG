@@ -17,7 +17,7 @@
 | G10.8 จบบทสอน | [A ธงกิลด์](../previews/tutorial-finish/A.jpg) | [designs.A](../previews/tutorial-finish/render.cjs) · [CSS](../previews/tutorial-finish/style.css) · [ตรากิลด์](../art/final/quest-ui-v71/guild-crest.png) | [G10.2](visual-handoff-tutorial-finish.md) |
 | G8.14 คลังอิสระ | [A](../previews/storage-ui/A.jpg) · [เปิดเอง](../previews/town-tutorial/04-deposit.jpg) | [ตัวสร้างภาพ](../previews/storage-ui/render.cjs) · [CSS](../previews/storage-ui/style.css) · [หน้าต่างเดิม](../packages/client/src/ui/storage-window.ts) | [G8.19](visual-handoff-storage.md) |
 | G3.4 ฟื้นในทุ่ง | [C ผู้รักษา](../previews/field-revive/C.jpg) | [ตัวสร้างภาพ](../previews/field-revive/render.cjs) · [CSS](../previews/field-revive/style.css) | [G3.6](visual-handoff-field-revive.md) |
-| G15.6 เสียง | [B แยกกลุ่ม](../previews/sound-settings/B.jpg) | [ตัวสร้างภาพ](../previews/sound-settings/render.cjs) · [CSS](../previews/sound-settings/sheet.css) | [G15.5](visual-handoff-sound-ui.md) |
+| G15.6 เสียง | [B แยกกลุ่ม](../previews/sound-settings/B.jpg) | [ตัวสร้างภาพ](../previews/sound-settings/render.cjs) · [CSS](../previews/sound-settings/sheet.css) | [G15.5 รวมแล้ว](visual-integration-g155.md) · [แถบย่อ G15.8](visual-handoff-sound-strip.md) |
 
 ภาพนิ่งเป็นแบบอ้างอิง รูปที่มี HUD และตัวเลขตัวอย่างไม่ใช่ไฟล์สำหรับทับบนเกม ใช้สถานะและราคาจากเซิร์ฟเวอร์ ตรวจ [ภารกิจเดิม](../packages/shared/src/data/quests.ts) ก่อนทำ G10.2 ค่าเวลาแสดงธง 2–3 วินาที จำนวนของเริ่มต้นและรางวัลเป็นข้อเสนอ การผ่านภาพไม่เท่ากับการรวมระบบจริง
 
