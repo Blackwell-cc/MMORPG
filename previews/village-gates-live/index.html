@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ตรวจทางออกหมู่บ้าน · UPCLASS Online</title>
+<link rel="stylesheet" href="village.css">
+<main>
+<header>
+  <img src="../../packages/client/public/art/v71/map/compass.png" width="54" height="54" alt="">
+  <div class="title"><small>UPCLASS ONLINE　·　ผังทดสอบ</small><h1>หมู่บ้านนักผจญภัย</h1></div>
+  <nav aria-label="มุมมอง"><button id="four">สี่ประตู</button><button id="map">ผังทางเดิน</button><button id="walk">เดินสำรวจ</button></nav>
+  <label for="lv">ตัวละคร <output id="level">Lv. 3</output>
+  <input type="range" id="lv" value="3" min="1" max="20" aria-label="เลเวลตัวละคร"></label>
+</header>
+<section id="stage">
+  <canvas id="scene" aria-label="แผนที่หมู่บ้าน เลือกประตูจากแถวด้านล่าง" tabindex="0"></canvas>
+  <div id="loading">กำลังเปิดหมู่บ้าน…</div>
+  <div id="here" role="status" hidden></div>
+</section>
+<div class="gates" aria-label="เลือกประตูเพื่อดูใกล้ ๆ"></div>
+<footer>
+  <div id="help"></div>
+  <div class="actions"><button id="collide" aria-pressed="false">ขอบชน</button><button id="center">กลับลาน</button><button id="auto">เดินจากลาน</button></div>
+</footer>
+</main>
+<script src="./snapshot.js"></script>
+<script src="./review-data.js"></script>
+<script src="./preview.js"></script>
+</html>
