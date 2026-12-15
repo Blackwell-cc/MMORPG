@@ -1,0 +1,87 @@
+body{isolation:isolate;background:#102b24}
+body:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#04271ed1,#06211965 40%,#061916cb),url(../hunt-return/03-market.jpg) center/cover;filter:blur(3px)}
+article{width:1600px;height:900px;flex-direction:column;justify-content:center;gap:25px}
+.panels,.track,.track>div,.guide,.wallet,.vendor,.detailrow,.btns,.cart>.row>b,.hp{display:flex;align-items:center}
+.panels{gap:18px}
+.track{border-radius:34px;border:2px solid #c79345;background:#133733;color:#d4e1d3;box-shadow:0 3px 0 #091c16,0 3px 15px #0006;padding:4px;gap:6px}
+.track>div{gap:10px;justify-content:center;width:188px;height:44px;border-radius:23px;font-size:19px}
+.track b{background:#0a2826;color:#e3d0a8;border:1px solid #b49459;border-radius:50%;text-align:center;line-height:28px;width:30px}
+.track .current{color:#48270e;font-weight:600;background:linear-gradient(#fff4c4,#f2bb5d);box-shadow:inset 0 0 0 2px #ffebad}
+.current b{background:#6b3c19;color:#fff2bd}
+.done b{background:#257460;color:#fffac6;border-color:#8dd1b7}
+.guide{height:100px;min-width:650px;padding:0 30px 0 138px;position:relative;border:3px solid #6b3e1d;background:linear-gradient(#fff9e7,#ffebc3);border-radius:18px;box-shadow:0 0 0 2px #efc27b,0 6px 0 #302318,0 7px 15px #0006}
+.guide:before{content:"";position:absolute;inset:0 auto 0 0;width:114px;border-radius:14px 0 0 14px;background:radial-gradient(#699250,#143f34);border-right:3px solid #ad8246}
+.guide img{position:absolute;left:-5px;bottom:0;width:124px;height:112px;object-fit:contain;object-position:bottom}
+.guide b{font-size:24px;color:#164538}
+.guide small{font-size:19px;color:#593a24}
+.A main{height:652px}
+.A section{height:506px;padding:18px 0}
+.A header{font-size:25px}
+.A footer{font-size:16px}
+.A .tools{margin:0 0 18px}
+.crest{width:42px;height:45px;object-fit:contain}
+.coin{width:24px;height:24px;object-fit:contain}
+.money{gap:7px;font-weight:600}
+.wallet{margin-left:auto;color:#442f1c;background:#fff3d8;box-shadow:0 0 0 2px #ab7737,0 0 0 4px #102b22;padding:4px 19px;border-radius:24px;text-shadow:none;font-size:20px}
+.A .satchel{width:445px}
+.A .satchel .grid{grid-template-columns:repeat(5,1fr);margin:14px 18px}
+.satchel .menu{width:132px}
+.vendor,.detailrow,.order{border:1px solid #c79d60;border-radius:12px;background:#fff9e9;gap:13px;padding:8px 14px}
+.vendor img{width:61px;height:58px;object-fit:contain}
+.vendor b,.detailrow{color:#194a3d;font-weight:600}
+.A .trade{width:981px}
+.A .trade section{display:grid;grid-template-columns:minmax(0,1fr) 335px;gap:22px}
+.catalog,.cart{display:flex;flex-direction:column;min-width:0;gap:16px;height:470px}
+.cart{border-left:1px solid #c3985c;padding-left:22px}
+.catalog nav b{min-width:0;flex:1}
+.A .catalog .tools{margin:0}
+.products{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 9px}
+.product{height:121px;background-color:#fff8e6;border:1px solid #ca9e5c;border-radius:10px;position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;font-size:14px}
+.product.chosen{border:2px solid #195b48;background:#e0efd2}
+.product .item{width:61px;height:61px;object-fit:contain}
+.product .coin{width:18px;height:18px}
+.check{width:24px;position:absolute;top:4px;right:4px}
+.detailrow{margin-top:auto}
+.detailrow .item,.order .item{width:52px;height:52px;object-fit:contain}
+.cart>.row>b{font-size:22px;color:#194736;gap:10px}
+.cart .hud{width:37px;height:37px}
+.order{padding:13px;font-size:16px}
+.order .row{gap:6px}
+.order .money{margin-left:auto}
+.order .stepper{justify-content:flex-end;gap:7px}
+.order .stepper b{width:40px}
+.order .stepper b:last-child{width:78px}
+.order output{min-width:70px;background:#fff;border:1px solid #b17e3a;border-radius:7px}
+.total{margin-top:auto;background:linear-gradient(#24594c,#11392f);padding:15px 19px;color:#fff8dd;border-radius:12px;border:2px solid #112f28;box-shadow:inset 0 0 0 2px #ad8652}
+.total .row{line-height:36px}
+.total .row:last-child{font-size:21px;color:#ffe499;border-top:1px solid #b29564;margin-top:8px;padding-top:7px}
+.btns{gap:16px}
+.btns .gold{flex:1}
+.btns .pale{line-height:40px}
+.A .paper{width:514px}
+.stage{height:400px;background:linear-gradient(#102e25ae,transparent 55%,#0c2b1cb0),url(../../art/proposals/bag-shop-v97/glade.png) center/cover;display:grid;grid-template-columns:72px 1fr 72px;padding:18px 13px;border-radius:13px;box-shadow:inset 0 0 0 3px #85582f;text-align:center;color:#fff6d5;text-shadow:0 2px 4px #000}
+.socket{display:grid;justify-items:center;font-size:15px;margin-bottom:10px;gap:3px}
+.socket img{background:#fff3d3;width:57px;height:57px;border:2px solid #a17941;object-fit:contain;border-radius:10px}
+.right-hand img{box-shadow:0 0 0 3px #ffde75,0 0 18px #fff09c}
+.avatar{font-size:25px;font-weight:600}
+.avatar small{color:#ffe288;font-size:17px}
+.hero{width:217px;height:283px;object-fit:contain;filter:drop-shadow(0 7px 4px #041a1377)}
+.hp{margin-top:26px;gap:18px}
+.hp div{flex:1;text-align:center;color:white;text-shadow:1px 1px 2px #31170d;border-radius:17px;border:3px solid #4b2d22;background:linear-gradient(90deg,#e45e4c 82%,#402f2b 82%)}
+.A .pack{width:710px}
+.pack .grid{grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(4,1fr);gap:8px}
+.pack .slot{aspect-ratio:auto}
+.pack .shelf{height:295px}
+.pack .detailrow{margin-top:21px;height:88px}
+.pack .gold{margin-left:auto}
+.A .pack footer{justify-content:space-between}
+.pack footer .capacity{margin:0}
+.A .vault .grid{gap:6px;margin:0 23px}
+.A .vault .actions{margin-top:13px;padding-top:11px}
+.target{position:relative;outline:4px solid #ffbd26;outline-offset:3px;box-shadow:inset 0 0 0 2px #fff0ae,0 0 0 8px #633813,0 0 24px 8px #ffc422}
+.target:after{content:"";position:absolute;z-index:5;top:-34px;left:50%;width:34px;height:23px;background:linear-gradient(#fffac4,#ffad0e);clip-path:polygon(0 0,50% 25%,100% 0,50% 100%);transform:translateX(-50%)}
+.target:before{content:"";position:absolute;top:-37px;left:50%;width:46px;height:31px;transform:translateX(-50%);background:#764104;clip-path:polygon(0 0,50% 21%,100% 0,50% 100%)}
+.btns{margin-top:20px}
+.pack .target:before,.pack .target:after{left:-26px;top:50%;transform:translate(-50%,-50%) rotate(-90deg)}
+.vault .target:before,.vault .target:after{left:50%;top:calc(100% + 28px);transform:translate(-50%,-50%) rotate(180deg)}
+.target{z-index:1}
