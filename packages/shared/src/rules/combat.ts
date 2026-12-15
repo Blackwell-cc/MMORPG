@@ -11,6 +11,7 @@ import { randomInt, type Rng } from "./random.ts";
 export type AttackRejectReason =
   | "bad-request" // ข้อความผิดรูปแบบ
   | "unknown-skill" // ไม่มีสกิลนี้
+  | "not-learned" // (G5.13–G5.16) ยังไม่ได้เรียนสกิลนี้ (ระดับ 0)
   | "dead" // ตัวละครตายอยู่
   | "getting-up" // เพิ่งฟื้นและกำลังเล่นท่าลุก (PLAYER.getUpMs)
   | "busy" // ท่าเดิมยังไม่จบ และกดเร็วเกินช่วงจำคำสั่ง
