@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { BURST_DONE_S, RigClock, RIG_MS, YOUNGLEAF_KEYS, YOUNGLEAF_LOOKS, lookFlip, lookScale, splitDamage, youngleafKey } from "../src/art/world/youngleaf-look.ts";
+import { FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
+import { BURST_DONE_S, RigClock, RIG_MS, YOUNGLEAF_KEYS, YOUNGLEAF_LOOKS, lookFlip, lookScale, splitDamage, stunMsOf, youngleafKey } from "../src/art/world/youngleaf-look.ts";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 
@@ -18,8 +19,13 @@ test("ความสูงเทียบ Warrior ตรง data/Monster/<key>.
   assert.ok(paint.includes(`const anchors=${JSON.stringify(YOUNGLEAF_KEYS.map((k) => YOUNGLEAF_LOOKS[k].anchor))}`));
 });
 
-test("รหัสชนิดในเกม → รหัส Codex", () => {
+test("รหัสชนิดในเกม → รหัส Codex (codexKey ของทีม ข) · ครบทั้ง 6 ชนิดในห้องทุ่ง · สตันตามโล่ของชนิด", () => {
+  assert.deepEqual(FIELD_MONSTER_TYPE_IDS.map(youngleafKey), [...YOUNGLEAF_KEYS]);
   assert.equal(youngleafKey("slime.leaf"), "leaf-slime");
+  assert.equal(youngleafKey("puffcap.sleepy"), "puffcap");
+  for (const id of FIELD_MONSTER_TYPE_IDS) assert.equal(stunMsOf(id), MONSTER_TYPES[id]?.shield?.stunMs, id);
+  assert.equal(stunMsOf("bun.sprout"), 950);
+  assert.equal(stunMsOf("no.such"), 1150);
   assert.equal(youngleafKey("puffcap"), "puffcap");
   assert.equal(youngleafKey("monster.rookie-goblin"), "rookie-goblin");
   assert.equal(youngleafKey("youngleaf.pebble-crab"), "pebble-crab");
@@ -97,6 +103,17 @@ test("ตายแล้วเกิดใหม่: ท่าตาย 760 ms �
   assert.equal(c.pose(9150)[0], "hurt");
   c.onState(9400, { mode: "wander", hp: 120 }, true);
   assert.equal(c.pose(9450)[0], "move");
+});
+
+test("Bash ของทีม ก: interrupted ยกเลิกท่าง้าง · สตันไม่มี broke = ท่าสตันโดยไม่มีส่วนระเบิด", () => {
+  const c = new RigClock(1150);
+  c.onAction("a4", 0, 600);
+  c.onHit(200, { interrupted: true, stunUntil: 1350 });
+  assert.equal(c.cancelledAction, "a4");
+  c.onState(200, { mode: "stunned", stunUntil: 1350, hp: 50 }, false);
+  const s = c.stun(250)!;
+  assert.ok(s.age >= BURST_DONE_S, "ไม่ใช่โล่แตก ไม่เล่นส่วนระเบิด");
+  assert.notEqual(c.pose(600)[0], "attack");
 });
 
 test("เลขดาเมจแยกโล่/HP/โบนัส · ไม่มีช่องโล่ = ตัวเลขเดียว", () => {

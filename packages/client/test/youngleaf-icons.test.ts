@@ -4,7 +4,8 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { ITEM } from "@upclass/shared/data/items.ts";
+import { ITEM, MEADOW_LOOT_ITEM_IDS } from "@upclass/shared/data/items.ts";
+import { v88CategoryOf } from "../src/logic/bag-v88.ts";
 import { EXTRA_ITEM_CONTENT, EXTRA_ITEM_ICONS, itemWorldArt, pickItemIcon } from "../src/art/ui/item-art.ts";
 import { YOUNGLEAF_ICON_BASE, YOUNGLEAF_ICON_LABELS, youngleafArt } from "../src/art/ui/youngleaf-icons.ts";
 // @ts-expect-error เครื่องมือ .mjs ไม่มีไฟล์ชนิดข้อมูล
@@ -35,6 +36,21 @@ test("จับคู่ด้วยชื่อไทยในข้อมู�
   // ชื่อที่ตรงกับคุณสมบัติของวัตถุ (toString) ไม่ทำให้พัง
   assert.equal(youngleafArt("toString", t), undefined);
   assert.ok(youngleafArt("mat.crab", types({ "mat.crab": "เศษกระดองหิน" }))?.url.startsWith("data:image/svg+xml"));
+});
+
+test("ไอเทมทุ่งใบอ่อน 26 รหัสของทีม ข มีภาพครบ (ป้ายชั่วคราว 3) · บนพื้นและในกระเป๋า · แท็บถูก", () => {
+  assert.equal(MEADOW_LOOT_ITEM_IDS.length, 26);
+  const temp = MEADOW_LOOT_ITEM_IDS.filter((id) => youngleafArt(id)?.temporary);
+  assert.deepEqual([...temp].sort(), ["meadow.acorn-husk", "meadow.old-cloth", "meadow.shell-shard"]);
+  for (const id of MEADOW_LOOT_ITEM_IDS) {
+    const art = youngleafArt(id);
+    assert.ok(art, id);
+    assert.deepEqual(pickItemIcon(id, 64), { kind: "art", url: art.url }, id);
+    assert.deepEqual(itemWorldArt(id), { url: art.url, content: art.content }, id);
+    assert.equal(v88CategoryOf(id), id === "ring.amber" ? "gear" : "drop", id);
+  }
+  // รหัสตรงชื่อไฟล์ไอคอน (herb.hibiscus → hibiscus.png) ตามสัญญาทีม ข
+  assert.equal(youngleafArt("herb.hibiscus")?.url, `${YOUNGLEAF_ICON_BASE}hibiscus.png`);
 });
 
 test("ไฟล์ภาพในเกมตรง sha256 ใน SOURCE.json ของเครื่องมือคัด", () => {

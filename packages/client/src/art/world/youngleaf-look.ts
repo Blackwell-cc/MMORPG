@@ -2,6 +2,7 @@
 // ไม่มี DOM ไม่มี canvas: เทสต์ด้วย node ได้ · ตัวเลขทั้งหมดมาจาก previews/youngleaf-hunt/paint.mjs (glue ของ Codex)
 // เครื่องเล่นไม่ตัดสินอะไรเอง: ท่าง้าง/ตี มาจาก ActionEvent · โดน/แตก/สตัน มาจาก HitEvent · ตาย/สตันต่อ มาจากสถานะห้อง
 import type { MonsterMode } from "@upclass/shared";
+import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 
 export type RigFamily = "glade" | "forest" | "shell";
 export type RigState = "idle" | "move" | "windup" | "attack" | "recover" | "hurt" | "death";
@@ -52,14 +53,23 @@ export const YOUNGLEAF_LOOKS: Readonly<Record<YoungleafKey, YoungleafLook>> = Ob
   ]),
 ) as Record<YoungleafKey, YoungleafLook>;
 
+const isKey = (k: string | undefined): k is YoungleafKey => k !== undefined && (YOUNGLEAF_KEYS as readonly string[]).includes(k);
+
 /**
- * รหัสชนิดในเกม → รหัส Codex · สไลม์ในเกมคือ "slime.leaf"
- * ชนิดใหม่ของทีม ข ยังไม่ประกาศรหัส: รับทั้งรหัส Codex ตรง ๆ และแบบมีคำนำหน้า ("puffcap", "monster.puffcap", "youngleaf.puffcap")
+ * รหัสชนิดในเกม → รหัส Codex · ใช้ MonsterTypeDef.codexKey ของข้อมูลกลาง (ทีม ข · "puffcap.sleepy" → "puffcap")
+ * ชนิดที่ไม่มีในข้อมูล: รับรหัส Codex ตรง ๆ หรือแบบมีคำนำหน้า ("monster.puffcap") ไว้สำหรับเทสต์และโหมดจำลอง
  */
 export function youngleafKey(typeId: string): YoungleafKey | undefined {
-  if (typeId === "slime.leaf") return "leaf-slime";
+  const def = Object.hasOwn(MONSTER_TYPES, typeId) ? MONSTER_TYPES[typeId] : undefined;
+  if (def) return isKey(def.codexKey) ? def.codexKey : undefined;
   const tail = typeId.slice(typeId.lastIndexOf(".") + 1);
-  return (YOUNGLEAF_KEYS as readonly string[]).includes(tail) ? (tail as YoungleafKey) : undefined;
+  return isKey(tail) ? tail : undefined;
+}
+
+/** สตันกี่ ms ต่อครั้งของชนิดนี้ (โล่ในข้อมูลกลาง · ไม่มีโล่ = 1150 เท่าสตันของ Bash ตามสัญญาทดลองเล่น) */
+export function stunMsOf(typeId: string): number {
+  const def = Object.hasOwn(MONSTER_TYPES, typeId) ? MONSTER_TYPES[typeId] : undefined;
+  return def?.shield?.stunMs ?? 1150;
 }
 
 /** ตัวคูณจากพิกัดช่อง 512 → พิกัดโลก ให้ตัวสูง heightVsWarrior × warriorHeight */
@@ -134,9 +144,13 @@ export class RigClock {
     this.attackAt = resolvesAt;
   }
 
-  /** HitEvent ที่มอนตัวนี้โดน · now = เวลาเซิร์ฟเวอร์ตอนได้ข้อความ */
-  onHit(now: number, hit: { killed?: boolean; broke?: boolean; stunUntil?: number }): void {
+  /**
+   * HitEvent ที่มอนตัวนี้โดน · now = เวลาเซิร์ฟเวอร์ตอนได้ข้อความ
+   * interrupted (Bash ของทีม ก) = ท่าง้างถูกยกเลิก ไม่มีฮิตตามมา · stunUntil ที่ไม่มี broke (สตันจาก Bash) = ท่าสตันไม่มีภาพโล่แตก
+   */
+  onHit(now: number, hit: { killed?: boolean; broke?: boolean; stunUntil?: number; interrupted?: boolean }): void {
     this.hitAt = now;
+    if (hit.interrupted) this.cancelAttack();
     if (hit.killed) this.die(now);
     else if (hit.broke && hit.stunUntil && hit.stunUntil > now) {
       this.cancelAttack();

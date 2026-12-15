@@ -51,7 +51,10 @@ import { canPayMp, huntRefund, mpAfterRespawn, regenMp, REJECT_NO_MP, skillMpCos
 import { DASH } from "@upclass/shared/data/dash.ts";
 import { getMove } from "@upclass/shared/data/moves.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
-import { SLIME_LEAF } from "@upclass/shared/data/slime.ts";
+import { MONSTER_TYPES, SLIME_LEAF } from "@upclass/shared/data/slime.ts";
+import { YOUNGLEAF_TYPES } from "@upclass/shared/data/youngleaf.ts";
+import { isInArea } from "@upclass/shared/rules/geometry.ts";
+import { applyShieldHit } from "@upclass/shared/rules/monster-shield.ts";
 import { moveBody, nearestFree } from "@upclass/shared/rules/collision.ts";
 import { pickNearestInReach, rollDrops, skillReach } from "@upclass/shared/rules/combat.ts";
 import { GAME_RULES } from "../config/tuning.ts";
@@ -73,6 +76,8 @@ const BUDDY = "fake-buddy";
 const BUDDY_ID = "player-buddy";
 const CLOCK_SKEW_MS = 7_777;
 const MONSTER_COUNT = 10;
+/** (G6.23) มอนทุ่งใบอ่อนในโหมดจำลอง: ชนิดละ 2 ตัว ข้อมูลจริงของทีม ข (HP ท่า ดรอป โล่) · ไม่เคลื่อนแบบพิเศษ (กระต่ายถอย ด้วงพุ่ง มีแต่ห้องจริง) */
+const YOUNGLEAF_PER_TYPE = 2;
 const WALK_SPEED = GAME_RULES.walkSpeed;
 const DROP_SIM_MS = 2500;
 
@@ -87,6 +92,11 @@ interface MonsterBrain {
   nextThinkAt: number;
   slamReadyAt: number;
   slam?: { actionId: string; area: Extract<AreaShape, { shape: "circle" }>; resolvesAt: number };
+  /** (G6.23) ชนิดมอน (MONSTER_TYPES) · สไลม์ใช้ slam เดิม ชนิดอื่นใช้ strike */
+  typeId: string;
+  /** (G6.23) ท่าของมอนทุ่งใบอ่อนที่กำลังง้าง: พื้นที่ล็อกตอนเริ่มง้าง · โล่แตกระหว่างง้าง = ยกเลิก ไม่มีฮิต */
+  strike?: { actionId: string; area: AreaShape; resolvesAt: number; damage: number };
+  strikeReadyAt: number;
   damageBy: Map<string, number>;
   removeAt?: number;
 }
@@ -150,6 +160,7 @@ class FakeServer {
     this.players.set(SELF, this.newPlayer(SELF_ID, selfName, me.x, me.y));
     this.players.set(BUDDY, this.newPlayer(BUDDY_ID, "เพื่อนจำลอง", buddy.x, buddy.y));
     for (let i = 1; i <= MONSTER_COUNT; i++) this.spawnMonster(`m${i}`, now);
+    for (const t of YOUNGLEAF_TYPES) for (let i = 1; i <= YOUNGLEAF_PER_TYPE; i++) this.spawnMonster(`${t.typeId}-${i}`, now, t.typeId);
     // (ยา MP · ลูกทีม ข 14 ธ.ค.) โหมดจำลองไม่มีร้าน: เริ่มด้วยยา HP และ MP ไว้ลองลากลงช่องลัดและกดใช้ (ค่าสมมติ)
     for (const [itemTypeId, qty] of [[ITEM.hpPotionS, 5], [ITEM.mpPotionM, 5]] as const) this.bag.set(`s-${itemTypeId}`, { stackId: `s-${itemTypeId}`, itemTypeId, qty });
   }
@@ -529,13 +540,16 @@ class FakeServer {
     return { id, name, x, y, facing: 0, hp: 100, maxHp: 100, level: 1, exp: 0, expToNext: 30, disconnected: false, downAt: 0, upAt: 0, dashUntil: 0, dashReadyAt: 0, jobLevel: 1 };
   }
 
-  private spawnMonster(id: string, now: number): void {
+  private spawnMonster(id: string, now: number, typeId = this.brains.get(id)?.typeId ?? SLIME_LEAF.typeId): void {
     // เกิดเป็นวงรอบกลางแมพ ไม่ทับจุดเกิดผู้เล่น
     const angle = rand(0, Math.PI * 2);
     const at = nearestFree(WORLD, SPAWN.x + Math.cos(angle) * rand(300, 750), SPAWN.y + Math.sin(angle) * rand(260, 520), SLIME_LEAF.bodyRadius);
     const { x, y } = at;
-    this.monsters.set(id, { id, typeId: "slime.leaf", x, y, facing: 0, hp: 60, maxHp: 60, mode: "wander" });
-    this.brains.set(id, { home: { x, y }, wander: { x, y }, nextThinkAt: now + rand(0, 1500), slamReadyAt: now + rand(2500, 4500), damageBy: new Map() });
+    const def = typeId === SLIME_LEAF.typeId ? undefined : MONSTER_TYPES[typeId];
+    // สไลม์คงค่าจำลองเดิม (HP 60 ไม่มีโล่) · มอนทุ่งใบอ่อนใช้ HP และโล่จริง
+    const shield = def?.shield ? { shield: def.shield.max, shieldMax: def.shield.max, stunUntil: 0 } : {};
+    this.monsters.set(id, { id, typeId, x, y, facing: 0, hp: def?.maxHp ?? 60, maxHp: def?.maxHp ?? 60, mode: "wander", ...shield });
+    this.brains.set(id, { typeId, home: { x, y }, wander: { x, y }, nextThinkAt: now + rand(0, 1500), slamReadyAt: now + rand(2500, 4500), strikeReadyAt: now, damageBy: new Map() });
   }
 
   private windingUp(): number {
@@ -576,6 +590,10 @@ class FakeServer {
     const brain = this.brains.get(id)!;
     if (m.mode === "dead") {
       if (brain.removeAt !== undefined && now >= brain.removeAt) this.killAndDrop(id, m, brain, now);
+      return;
+    }
+    if (brain.typeId !== SLIME_LEAF.typeId) {
+      this.tickYoungleaf(id, m, brain, now, dt);
       return;
     }
     if (brain.slam) {
@@ -634,19 +652,101 @@ class FakeServer {
     }
   }
 
+  /**
+   * (G6.23) มอนทุ่งใบอ่อนจำลอง: รอให้ถูกตีก่อน (aggro 0) · สตันจากโล่แตก = ยืนนิ่งจนถึง stunUntil
+   * ท่าตี: ข้อมูลท่าจริง (cone/rect ยาว 22 + reach หันล็อกตอนเริ่มง้าง) · โดนผู้เล่นที่อยู่ในพื้นที่ตอนจบง้าง
+   */
+  private tickYoungleaf(id: string, m: MonsterView, brain: MonsterBrain, now: number, dt: number): void {
+    const def = MONSTER_TYPES[brain.typeId]!;
+    if ((m.stunUntil ?? 0) > now) {
+      m.mode = "stunned";
+      return;
+    }
+    if (m.mode === "stunned") {
+      m.mode = "chase";
+      m.stunUntil = 0;
+    }
+    if (brain.strike) {
+      if (now < brain.strike.resolvesAt) return;
+      const { area, actionId, damage } = brain.strike;
+      brain.strike = undefined;
+      m.mode = "chase";
+      for (const [key, p] of this.players) {
+        if (p.hp <= 0 || !isInArea(area, p.x, p.y, PLAYER.bodyRadius)) continue;
+        p.hp = Math.max(0, p.hp - damage);
+        const hit: HitEvent = { actionId, hitIndex: 0, targetId: key, targetKind: "player", damage, critical: false, hpAfter: p.hp, killed: p.hp === 0 };
+        this.send(() => this.emit.emit("hit", hit));
+        if (p.hp === 0) this.knockDown(key, now);
+      }
+      return;
+    }
+    const step = def.attackCycle[0]!;
+    const nearest = brain.damageBy.size > 0 ? this.nearestPlayer(m, 320) : undefined;
+    if (nearest && now >= brain.strikeReadyAt && dist(nearest, m) <= step.triggerRange) {
+      const move = step.move;
+      const beat = move.beats[0]!;
+      const angle = Math.atan2(nearest.y - m.y, nearest.x - m.x);
+      const length = def.bodyRadius + beat.reach;
+      const area: AreaShape =
+        move.targeting === "cone"
+          ? { shape: "cone", x: m.x, y: m.y, radius: length, angle, spread: move.spread ?? Math.PI / 2 }
+          : { shape: "rect", x: m.x, y: m.y, angle, length, width: move.width ?? 48 };
+      const actionId = `a${++this.seq}`;
+      brain.strike = { actionId, area, resolvesAt: now + beat.atMs, damage: beat.damage };
+      brain.strikeReadyAt = now + move.cooldownMs;
+      m.mode = "windup";
+      m.facing = angle;
+      const action: ActionEvent = { actionId, actorId: id, actorKind: "monster", moveId: move.moveId, startedAt: now, resolvesAt: now + beat.atMs, area, angle };
+      this.send(() => this.emit.emit("action", action));
+      return;
+    }
+    const goal = nearest ?? brain.wander;
+    m.mode = nearest ? "chase" : "wander";
+    if (!nearest && now >= brain.nextThinkAt) {
+      brain.nextThinkAt = now + rand(1500, 3500);
+      brain.wander = { x: brain.home.x + rand(-def.wanderRadius, def.wanderRadius), y: brain.home.y + rand(-def.wanderRadius, def.wanderRadius) };
+    }
+    const dx = goal.x - m.x;
+    const dy = goal.y - m.y;
+    const d = Math.hypot(dx, dy);
+    const stopAt = nearest ? step.triggerRange * 0.8 : 4;
+    if (d > stopAt) {
+      const go = Math.min(d - stopAt, (nearest ? def.chaseSpeed : def.wanderSpeed) * dt);
+      const p = moveBody(WORLD, m.x, m.y, (dx / d) * go, (dy / d) * go, def.bodyRadius);
+      m.x = p.x;
+      m.y = p.y;
+      m.facing = Math.atan2(dy, dx);
+    }
+  }
+
   private damageMonster(m: MonsterView, damage: number, critical: boolean, byPlayerId: string, actionId: string, hitIndex: number): void {
     if (m.mode === "dead") return;
     const brain = this.brains.get(m.id)!;
-    const dealt = Math.min(damage, m.hp);
-    m.hp -= dealt;
-    brain.damageBy.set(byPlayerId, (brain.damageBy.get(byPlayerId) ?? 0) + dealt);
-    const killed = m.hp <= 0;
+    const now = this.now();
+    // (G6.23) มอนมีโล่: กติกาเดียวกับห้องจริง (rules/monster-shield.ts) · สไลม์จำลองไม่มีโล่ หัก HP ตรงแบบเดิม
+    const shieldDef = m.shieldMax ? MONSTER_TYPES[brain.typeId]?.shield : undefined;
+    const r = applyShieldHit({ hp: m.hp, shield: m.shield ?? 0, stunUntil: m.stunUntil ?? 0 }, shieldDef, damage, now);
+    m.hp = r.hpAfter;
+    brain.damageBy.set(byPlayerId, (brain.damageBy.get(byPlayerId) ?? 0) + r.credit);
+    const killed = r.killed;
+    const shieldPart: Partial<HitEvent> = {};
+    if (shieldDef) {
+      m.shield = r.shieldAfter;
+      m.stunUntil = r.stunUntil;
+      Object.assign(shieldPart, { absorbed: r.absorbed, shieldAfter: r.shieldAfter, broke: r.broke, bonusPct: r.bonusPct, stunUntil: r.stunUntil });
+      if (r.broke && !killed) {
+        // โล่แตกระหว่างง้าง = ยกเลิกท่า ไม่มีฮิตตามมา (สัญญาทีม ข)
+        brain.strike = undefined;
+        m.mode = "stunned";
+      }
+    }
     if (killed) {
       m.mode = "dead";
       brain.slam = undefined;
-      brain.removeAt = this.now() + 700;
+      brain.strike = undefined;
+      brain.removeAt = now + 700;
     }
-    const hit: HitEvent = { actionId, hitIndex, targetId: m.id, targetKind: "monster", damage, critical, hpAfter: m.hp, killed };
+    const hit: HitEvent = { actionId, hitIndex, targetId: m.id, targetKind: "monster", damage: shieldDef ? r.absorbed + r.dealt : damage, critical, hpAfter: m.hp, killed, ...shieldPart };
     this.send(() => this.emit.emit("hit", hit));
     // บางครั้งส่งซ้ำ เพื่อพิสูจน์ว่าเลขดาเมจขึ้นครั้งเดียว
     if (Math.random() < 0.2) this.send(() => this.emit.emit("hit", { ...hit }));
@@ -663,7 +763,7 @@ class FakeServer {
       }
     }
     // ตารางดรอปเดียวกับเซิร์ฟเวอร์ (SLIME_LEAF.drops): ไม่มีเหรียญตกแล้วตามเจ้าของ 13 ธ.ค. · ลูกทีม ก รอบ 9
-    for (const drop of rollDrops(SLIME_LEAF.drops, Math.random)) {
+    for (const drop of rollDrops((MONSTER_TYPES[brain.typeId] ?? SLIME_LEAF).drops, Math.random)) {
       const dropId = `d${++this.seq}`;
       this.drops.set(dropId, {
         id: dropId,
