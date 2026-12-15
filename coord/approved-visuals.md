@@ -34,6 +34,8 @@
 | Warrior V99g | [มาตรฐานและขอบเขต](visual-handoff-v99g.md) · [วิธีผูกชุด](../skills/upclass-character-rig/SKILL.md) | [พรีวิว](../previews/warrior-play-v99g/serve.mjs) · [ที่มาโค้ดในเกม](../packages/client/src/art/world/codex/warrior-v99g/SOURCE.json) · [ชุดเปลี่ยนอุปกรณ์](../docs/23-character-equipment-standard.md) |
 | ต่อสู้ มอนสเตอร์ และเอฟเฟกต์ | [เดโมการล่า](../previews/youngleaf-hunt/README.md) · [BREAK](../previews/youngleaf-break/README.md) · [ตัวอย่างต่อสู้](../previews/ring1/README.md) | [โค้ดเอฟเฟกต์](../previews/skill-vfx/effects.mjs) · [ข้อมูลมอน](../data/Monster/) · [รายการไอคอน](../art/final/youngleaf-icons-v1/manifest.json) · [งานสกิลต่อยอด](warrior-handoff-v108.md) |
 
+[เสียงในเกมและแหล่งไฟล์](../audio/README.md) อยู่ในความดูแลของ Claude Code ตาม G16.31–33 แยกจากการอนุมัติหน้าตั้งค่าเสียง B
+
 ## ไฟล์ที่นำขึ้นเพิ่ม
 
 - G16.8 ภาพประกอบการตรวจ V99g จากเครื่องทำงาน [คอมโบ](screens-v99g-ingame/01-combo-sheet.png) · [ดาบกวาด](screens-v99g-ingame/03-q-sweep-sheet.png) · [ม้วนหลบ](screens-v99g-ingame/05-roll-sheet.png) ใช้เทียบเฟรมเท่านั้น ไม่ยืนยันว่าเป็นผลทดสอบของ main ล่าสุด
