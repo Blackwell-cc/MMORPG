@@ -1,0 +1,312 @@
+{
+  "set": "youngleaf-play-test",
+  "tool": "tools/sync-visual-youngleaf.mjs",
+  "use": "ตัววาดมอนทุ่งใบอ่อน ท่าสตัน โล่แตก และไอคอนดรอปในเกม ห้ามแก้มือ คัดซ้ำด้วยเครื่องมือนี้เท่านั้น · ไฟล์ .mjs = บรรทัดหัว 1 บรรทัด + ไบต์ต้นฉบับ",
+  "note": "owner-requested play-test, manifest status unchanged · ภาพมอนและท่าสตันยังเป็นข้อเสนอของ Codex (ดู monsters[].approval) · ไอคอนอนุมัติแล้ว",
+  "source": {
+    "repo": "Blackwell-cc/MMORPG",
+    "commit": "c2d4bbc2d1b2c9d8403ad111e985f7ab0f5d1643",
+    "path": "previews/ และ art/final/"
+  },
+  "monsters": [
+    {
+      "key": "leaf-slime",
+      "name": "สไลม์ใบไม้",
+      "heightVsWarrior": 0.44,
+      "approval": {
+        "concept": "pending-review",
+        "scale": "confirmed",
+        "stunArt": "pending-review"
+      }
+    },
+    {
+      "key": "puffcap",
+      "name": "เห็ดปุ๊กปิ๊ก",
+      "heightVsWarrior": 0.55,
+      "approval": {
+        "concept": "pending-review",
+        "scale": "confirmed",
+        "stunArt": "pending-review"
+      }
+    },
+    {
+      "key": "sprout-bun",
+      "name": "กระต่ายใบอ่อน",
+      "heightVsWarrior": 0.425,
+      "approval": {
+        "concept": "pending-review",
+        "scale": "confirmed",
+        "stunArt": "pending-review"
+      }
+    },
+    {
+      "key": "pebble-crab",
+      "name": "ปูหินลำธาร",
+      "heightVsWarrior": 0.46,
+      "approval": {
+        "concept": "pending-review",
+        "scale": "confirmed",
+        "stunArt": "pending-review"
+      }
+    },
+    {
+      "key": "acorn-beetle",
+      "name": "ด้วงลูกโอ๊ก",
+      "heightVsWarrior": 0.55,
+      "approval": {
+        "concept": "pending-review",
+        "scale": "confirmed",
+        "stunArt": "pending-review"
+      }
+    },
+    {
+      "key": "rookie-goblin",
+      "name": "กอบลินฝึกหัด",
+      "heightVsWarrior": 0.75,
+      "approval": {
+        "concept": "pending-review",
+        "scale": "confirmed",
+        "stunArt": "pending-review"
+      }
+    }
+  ],
+  "iconSets": [
+    {
+      "manifest": "art/final/youngleaf-icons-v1/manifest.json",
+      "status": "approved",
+      "approvedOn": "2026-12-15",
+      "approval": "ไอคอน 01–20 เท่านั้น อัตราดรอป ราคา สูตร และหน้าสมุดมอนสเตอร์ยังแยกพิจารณา"
+    },
+    {
+      "manifest": "art/final/items-v93/manifest.json",
+      "status": "approved",
+      "approvedOn": null,
+      "approval": "2026-12-13. Approval covers icon art only. V91 supplies accessories, potions and loot. V93 supplies four looks including V92 F. No new item types, stats, levels, drop rules or set bonuses."
+    }
+  ],
+  "rollback": "ลบ codex/youngleaf/ public/art/youngleaf/ แล้วถอดจุดเรียกใน art/world และ art/ui/item-art.ts",
+  "modules": [
+    {
+      "path": "meadow-motion-v2/glade.mjs",
+      "source": "previews/meadow-motion-v2/glade.mjs",
+      "bytes": 4703,
+      "sha256": "bf3466105a8870689f4698103035099b21c51613b4eb314a79a1d89c957ea146"
+    },
+    {
+      "path": "meadow-motion-v2/forest.mjs",
+      "source": "previews/meadow-motion-v2/forest.mjs",
+      "bytes": 7727,
+      "sha256": "d0c6d793a0db9b22e6d97aa70fe637810242193b684cd738d8e3d9e20104e5c6"
+    },
+    {
+      "path": "meadow-motion-v2/shell.mjs",
+      "source": "previews/meadow-motion-v2/shell.mjs",
+      "bytes": 8182,
+      "sha256": "7fca83c8a18127160acf10401d9db92ec36e6eb45f923fad834f8b86c18fadd8"
+    },
+    {
+      "path": "youngleaf-break/stun.mjs",
+      "source": "previews/youngleaf-break/stun.mjs",
+      "bytes": 4453,
+      "sha256": "c000477afffbf23e7115a687331ba5c7aecdb19c9d0f90109a02ef2899b949a2"
+    },
+    {
+      "path": "youngleaf-break/break-fx.mjs",
+      "source": "previews/youngleaf-break/break-fx.mjs",
+      "bytes": 8563,
+      "sha256": "96f34eab09021dfe3c6a8f58041c4064f630ad3d1763c27574741ac198ef2a41"
+    }
+  ],
+  "images": [
+    {
+      "source": "previews/monster-scale-v1/concepts.png",
+      "served": "art/youngleaf/concepts.png",
+      "bytes": 1840125,
+      "sha256": "1c2f615a8487f79d802d7cc728267e831b518a927fa9900aef09edff9ecc01b6"
+    },
+    {
+      "source": "art/final/youngleaf-icons-v1/png/hibiscus.png",
+      "served": "art/youngleaf/icons/hibiscus.png",
+      "label": "กลีบชบาแดง",
+      "bytes": 67801,
+      "sha256": "e9cc7f08a7bca68f2306d7765e5243a12029c93a06fe4a866e02a9f9dddcd491",
+      "content": 0.766
+    },
+    {
+      "source": "art/final/youngleaf-icons-v1/png/bluebell.png",
+      "served": "art/youngleaf/icons/bluebell.png",
+      "label": "ดอกระฆังฟ้า",
+      "bytes": 64578,
+      "sha256": "230ffe750252a87454f6024ca2eac693ad27a118957573e207882845c38cac4b",
+      "content": 0.773
+    },
+    {
+      "source": "art/final/youngleaf-icons-v1/png/clear-seed.png",
+      "served": "art/youngleaf/icons/clear-seed.png",
+      "label": "เมล็ดใส",
+      "bytes": 69664,
+      "sha256": "48ebd72a5eb8bf60666783a4a9db1e586e956dc7c04e3aa5cce0c9218084720c",
+      "content": 0.766
+    },
+    {
+      "source": "art/final/youngleaf-icons-v1/png/dew.png",
+      "served": "art/youngleaf/icons/dew.png",
+      "label": "หยดน้ำค้าง",
+      "bytes": 57285,
+      "sha256": "8d1152f219ad3818b469db0c51c36f2a2580b20a3cb255fd20b61e9cf90e16c8",
+      "content": 0.828
+    },
+    {
+      "source": "art/final/youngleaf-icons-v1/png/jelly-pearl.png",
+      "served": "art/youngleaf/icons/jelly-pearl.png",
+      "label": "ไข่มุกวุ้น",
+      "bytes": 76914,
+      "sha256": "dc93382ca633384b6bc093823d2d3060d1e4ef71a54c7faf3c82a45062dd6107",
+      "content": 0.809
+    },
+    {
+      "source": "art/final/youngleaf-icons-v1/png/cap-chip.png",
+      "served": "art/youngleaf/icons/cap-chip.png",
+      "label": "สะเก็ดหมวกเห็ด",
+      "bytes": 52214,
+      "sha256": "76ec4106859d0ffb099e553dfab91aa3ae267e32ec41797cf53e30ccb7dbbbe5",
+      "content": 0.676
+    },
+    {
+      "source": "art/final/youngleaf-icons-v1/png/spores.png",
+      "served": "art/youngleaf/icons/spores.png",
+      "label": "สปอร์เรืองแสง",
+      "bytes": 68104,
+      "sha256": "3e2a93515471f55fc0bf9c33aabac50ce17ed01496c8c18b9fc32b8d6915bc93",
+      "content": 0.828
+    },
+    {
+      "source": "art/final/youngleaf-icons-v1/png/glass-shroom.png",
+      "served": "art/youngleaf/icons/glass-shroom.png",
+      "label": "เห็ดแก้วจิ๋ว",
+      "bytes": 83127,
+      "sha256": "c16c685293fd3095c22fda503166709c179e98f34f589c06d9a87e0d23e1efdf",
+      "content": 0.82
+    },
+    {
+      "source": "art/final/youngleaf-icons-v1/png/fluff.png",
+      "served": "art/youngleaf/icons/fluff.png",
+      "label": "ปุยขนนุ่ม",
+      "bytes": 67464,
+      "sha256": "ebbabf2f320eb5291faabedb8b2ce84fe47095328ca80795561691392c1d1acb",
+      "content": 0.801
+    },
+    {
+      "source": "art/final/youngleaf-icons-v1/png/grass-braid.png",
+      "served": "art/youngleaf/icons/grass-braid.png",
+      "label": "ดอกหญ้าถัก",
+      "bytes": 80848,
+      "sha256": "62d8d0eb01272ff0ffa8a26211e2d64cb3abee521c423a7086dd7eac6893fee7",
+      "content": 0.805
+    },
+    {
+      "source": "art/final/youngleaf-icons-v1/png/clover.png",
+      "served": "art/youngleaf/icons/clover.png",
+      "label": "โคลเวอร์สี่แฉก",
+      "bytes": 71705,
+      "sha256": "df02cf965d8ef8dd208af80afadf9d70fad30ecb2b0e499e83aabfcd63ac422f",
+      "content": 0.828
+    },
+    {
+      "source": "art/final/youngleaf-icons-v1/png/wave-pebble.png",
+      "served": "art/youngleaf/icons/wave-pebble.png",
+      "label": "กรวดลายคลื่น",
+      "bytes": 64755,
+      "sha256": "86f003c83848abae0da2686e2ff66c36c9e1a0149b8a71b57d9a69c0ed695e45",
+      "content": 0.711
+    },
+    {
+      "source": "art/final/youngleaf-icons-v1/png/rainbow-shell.png",
+      "served": "art/youngleaf/icons/rainbow-shell.png",
+      "label": "เปลือกหอยลายรุ้ง",
+      "bytes": 68158,
+      "sha256": "988c3aca6358592ead36964cc9c6c169161952a1b3fe146a4d565204c63cf6e9",
+      "content": 0.742
+    },
+    {
+      "source": "art/final/youngleaf-icons-v1/png/stream-pearl.png",
+      "served": "art/youngleaf/icons/stream-pearl.png",
+      "label": "มุกลำธาร",
+      "bytes": 86640,
+      "sha256": "4429bffca25efb6d93725bee7df51deb47c17ac16c5bdfcce1b4fadf11013695",
+      "content": 0.828
+    },
+    {
+      "source": "art/final/youngleaf-icons-v1/png/resin.png",
+      "served": "art/youngleaf/icons/resin.png",
+      "label": "เศษยางไม้",
+      "bytes": 69277,
+      "sha256": "355536449098dff13aabb7ff395b2b7c3fbc894321162e132179616c5c2f04ad",
+      "content": 0.762
+    },
+    {
+      "source": "art/final/youngleaf-icons-v1/png/jade-wing.png",
+      "served": "art/youngleaf/icons/jade-wing.png",
+      "label": "ปีกเหลือบเขียว",
+      "bytes": 73538,
+      "sha256": "8dc0775c72e38c802febb7b5845b22ccfaebd7c181c003d9d3a55dfa5c288ef8",
+      "content": 0.785
+    },
+    {
+      "source": "art/final/youngleaf-icons-v1/png/gold-acorn.png",
+      "served": "art/youngleaf/icons/gold-acorn.png",
+      "label": "ลูกโอ๊กทอง",
+      "bytes": 68730,
+      "sha256": "d33e7d1df811d7af1f6026fd082b13451021d9d99e7a9873da00a9d555a30741",
+      "content": 0.832
+    },
+    {
+      "source": "art/final/youngleaf-icons-v1/png/copper-button.png",
+      "served": "art/youngleaf/icons/copper-button.png",
+      "label": "กระดุมทองแดง",
+      "bytes": 81360,
+      "sha256": "c4289b9c6851b423eb73742220c9fa404eb50026f30a632e3188db14bbfaa4b0",
+      "content": 0.816
+    },
+    {
+      "source": "art/final/youngleaf-icons-v1/png/camp-pin.png",
+      "served": "art/youngleaf/icons/camp-pin.png",
+      "label": "เข็มกลัดค่ายเก่า",
+      "bytes": 73197,
+      "sha256": "f41cd0d745e5e75f89bc614435d2945ba9876186a23c442896a55f17b9d6f2b7",
+      "content": 0.832
+    },
+    {
+      "source": "art/final/youngleaf-icons-v1/png/silver-badge.png",
+      "served": "art/youngleaf/icons/silver-badge.png",
+      "label": "ตรายามเงิน",
+      "bytes": 67930,
+      "sha256": "c38263edf677166593bddf4efc3a42295e647a34b7521c116c1725092749f222",
+      "content": 0.723
+    },
+    {
+      "source": "art/final/items-v93/png/amber.png",
+      "served": "art/youngleaf/icons/amber.png",
+      "label": "แหวนอำพัน",
+      "bytes": 53232,
+      "sha256": "22cedcdf0e0f1db146f776fc5df6870d278f841c33bbec01ea65c7e7b8c58cf7",
+      "content": 0.75
+    },
+    {
+      "source": "art/final/items-v93/png/leaf.png",
+      "served": "art/youngleaf/icons/leaf.png",
+      "label": "ใบอ่อน",
+      "bytes": 41121,
+      "sha256": "72a9e2164f72be060df499eb7b85d6f6f96ea1e01070dc794169b2c12b1e84f6",
+      "content": 0.656
+    },
+    {
+      "source": "art/final/items-v93/png/violet.png",
+      "served": "art/youngleaf/icons/violet.png",
+      "label": "เห็ดม่วง",
+      "bytes": 50409,
+      "sha256": "bdd7172241ba5cbf28f5e427b531a0924a0bf2327e2dc7438b7a6bbd3fe96bcd",
+      "content": 0.742
+    }
+  ]
+}

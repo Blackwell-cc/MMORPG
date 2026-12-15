@@ -34,7 +34,8 @@ const jelly = (stackId: string, qty: number, extra: Partial<V88Line> = {}): V88L
 test("categories: jelly (mat.) is a monster drop; prefixes map to the V88 column; unknown ids fall back to drops", () => {
   assert.equal(v88CategoryOf(ITEM.slimeJelly), "drop");
   assert.equal(v88CategoryOf("weapon.sword"), "weapon");
-  for (const id of ["gear.cap", "armor.vest", "equip.ring"]) assert.equal(v88CategoryOf(id), "gear", id);
+  for (const id of ["gear.cap", "armor.vest", "equip.ring", "ring.amber", "accessory.amber-ring", "acc.amber"]) assert.equal(v88CategoryOf(id), "gear", id);
+  for (const id of ["mat.leaf", "herb.hibiscus", "loot.copper-button"]) assert.equal(v88CategoryOf(id), "drop", id);
   for (const id of ["use.x", "potion.red", "food.bread"]) assert.equal(v88CategoryOf(id), "use", id);
   assert.equal(v88CategoryOf("refine.ore"), "refine");
   assert.equal(v88CategoryOf("quest.letter"), "quest");

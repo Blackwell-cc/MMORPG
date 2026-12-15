@@ -7,6 +7,7 @@
 import { EQUIPMENT_ITEM_IDS } from "@upclass/shared/data/equipment.ts";
 import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { v97Art } from "./v97-art.ts";
+import { youngleafArt } from "./youngleaf-icons.ts";
 
 export const ITEM_ART = `${import.meta.env?.BASE_URL ?? "/"}art/v93/items/`;
 
@@ -63,16 +64,42 @@ export function pickItemIcon(itemTypeId: string | undefined, size: number, prefe
     // (อุปกรณ์/ยา) ภาพที่คัดมือไว้ก่อน · ไม่มีทั้งคู่: รหัสที่มีข้อมูลจริง = ป้าย unknown ของ V97 · ไม่มีข้อมูล = วงกลมเส้นประ
     const extra = itemTypeId && Object.hasOwn(EXTRA_ITEM_ICONS, itemTypeId) ? EXTRA_ITEM_ICONS[itemTypeId] : undefined;
     if (extra) return { kind: "art", url: extra };
+    // (G6.23 ทดลองเล่น) ของดรอปทุ่งใบอ่อน 23 ภาพ + ป้ายชั่วคราว 3 ชิ้น (art/ui/youngleaf-icons.ts)
+    const leaf = youngleafArt(itemTypeId);
+    if (leaf) return { kind: "art", url: leaf.url };
   }
   const big = prefer === 64 || (prefer !== 48 && size >= 56);
   if (!art) return itemTypeId && known(itemTypeId) ? { kind: "unknown", url: v97Art(big ? "unknown-64" : "unknown-48") } : { kind: "fallback" };
   return { kind: "art", url: ITEM_ART + (big ? art.ui64 : art.ui48) };
 }
 
-/** ภาพบนพื้นของรหัสนี้ (ไม่มี = ใช้ตัววาดเดิมของฉาก) */
+/**
+ * (G6.23) ความสูงตัวภาพต่อขนาดไฟล์ของภาพใน v93-extra (ไฟล์ 256 × 256 เดียวกับภาพบนพื้นของ Codex)
+ * วัดด้วย contentHeight ของ tools/sync-visual-youngleaf.mjs (test/youngleaf-icons.test.ts ตรวจซ้ำกับไฟล์จริง)
+ */
+export const EXTRA_ITEM_CONTENT: Readonly<Record<string, number>> = {
+  "azure-wolf-outfit": 0.824, "azure-wolf-pants": 0.695, "azure-wolf-shield": 0.84, "azure-wolf-sword": 0.918,
+  cap: 0.844, "hp-l": 0.883, "hp-m": 0.789, "hp-s": 0.664,
+  "moon-alpha-outfit": 0.898, "moon-alpha-pants": 0.852, "moon-alpha-shield": 0.891, "moon-alpha-sword": 0.922,
+  "mp-l": 0.883, "mp-m": 0.789,
+  "tracker-outfit": 0.766, "tracker-pants": 0.797, "tracker-shield": 0.797, "tracker-sword": 0.844,
+  "traveler-outfit": 0.727, "traveler-pants": 0.711, "traveler-shield": 0.711, "traveler-sword": 0.746,
+};
+
+/**
+ * ภาพบนพื้นของรหัสนี้ (ไม่มี = ใช้ตัววาดเดิมของฉาก)
+ * (G6.23) เพิ่มยาและอุปกรณ์ (v93-extra ภาพ 256 เดียวกับในกระเป๋า) และของดรอปทุ่งใบอ่อน · ก่อนหน้านี้ทุกอย่างนอกจากเยลลี่ตกพื้นเป็นภาพวุ้น
+ */
 export function itemWorldArt(itemTypeId: string): { url: string; content: number } | undefined {
   const art = ITEM_ART_FILES[itemTypeId];
-  return art ? { url: ITEM_ART + art.world, content: art.content } : undefined;
+  if (art) return { url: ITEM_ART + art.world, content: art.content };
+  const extra = Object.hasOwn(EXTRA_ITEM_ICONS, itemTypeId) ? EXTRA_ITEM_ICONS[itemTypeId] : undefined;
+  if (extra) {
+    const file = extra.slice(extra.lastIndexOf("/") + 1, -".png".length);
+    return { url: extra, content: EXTRA_ITEM_CONTENT[file] ?? 0.8 };
+  }
+  const leaf = youngleafArt(itemTypeId);
+  return leaf ? { url: leaf.url, content: leaf.content } : undefined;
 }
 
 /** ทุกภาพ UI ของไอเทม (โหลดล่วงหน้าพร้อมหน้าต่าง) */

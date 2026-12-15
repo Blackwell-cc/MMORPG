@@ -22,6 +22,8 @@ export function v88CategoryOf(itemTypeId: string): Exclude<V88Category, "all"> {
   if (prefix === "weapon") return "weapon";
   // (อุปกรณ์ขั้น B) ดาบ = weapon · โล่ เสื้อ กางเกง หมวก (offhand. top. bottom. hat.) = อุปกรณ์
   if (prefix === "gear" || prefix === "armor" || prefix === "equip" || prefix === "offhand" || prefix === "top" || prefix === "bottom" || prefix === "hat") return "gear";
+  // (G6.23 ทดลองเล่น) แหวนอำพันของทุ่งใบอ่อน: เครื่องประดับ = อุปกรณ์ · ของขาย สมุนไพร วัตถุดิบใหม่ = ของดรอป (ค่าเริ่ม)
+  if (prefix === "ring" || prefix === "accessory" || prefix === "acc") return "gear";
   if (prefix === "use" || prefix === "potion" || prefix === "food") return "use";
   if (prefix === "refine") return "refine";
   if (prefix === "quest") return "quest";

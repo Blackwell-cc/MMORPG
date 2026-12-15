@@ -1,0 +1,2 @@
+# คัดไบต์ตรงจาก Codex (tools/sync-visual-youngleaf.mjs): ห้ามแปลงท้ายบรรทัด
+*.mjs -text
