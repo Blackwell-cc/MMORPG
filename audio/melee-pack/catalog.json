@@ -1,0 +1,72 @@
+{
+  "pack": "Melee Combat Sound Effects Pack (100 SFX) by Riclmbr",
+  "page": "https://riclmbr.itch.io/melee-combat-sound-effects-pack-100-sword-punch-impact-sfx",
+  "license": "CC0 1.0 (public domain) per the pack page: commercial use allowed, no credit needed",
+  "status": "reference-only",
+  "statusNote": "Clips cut from the free 43 s page preview have background music under every sound. Use them only to choose sounds. Ship the clean files from the full pack (same ids) or another clean source.",
+  "groups": {
+    "attack": "เสียงโจมตี (ฟันลม ก่อนโดน)",
+    "hit": "เสียงโดนเป้า",
+    "skill": "เสียงสกิล / ท่าใหญ่",
+    "release": "เสียงปล่อย / ยิง",
+    "guard": "เสียงปะทะ / ป้องกัน",
+    "status": "เสียงสถานะ (BREAK / มึน)",
+    "object": "เสียงของแตก",
+    "misc": "อื่น ๆ (ชักดาบ ของตก ล้ม)"
+  },
+  "sounds": [
+    { "id": "swing_sword_light", "th": "ฟันดาบเบา", "group": "attack", "use": "basic", "useTh": "โจมตีปกติ (ฟันลม)" },
+    { "id": "swing_sword_heavy", "th": "ฟันดาบหนัก", "group": "attack", "use": "sweep", "useTh": "ดาบกวาด / ผ่าหนัก (ฟันลม)" },
+    { "id": "swing_katana_fast", "th": "ฟันเร็ว", "group": "attack", "use": "thrust", "useTh": "แทงเปิดทาง (ชั่วคราว จนกว่าจะได้ swing_spear_thrust)" },
+    { "id": "swing_axe", "th": "เหวี่ยงขวาน", "group": "attack", "use": "monsterAttack", "useTh": "มอนตัวใหญ่ฟาด" },
+    { "id": "swing_hammer_heavy", "th": "เหวี่ยงค้อนหนัก", "group": "attack", "use": "slamWind", "useTh": "ง้างกระโดดทุบ" },
+    { "id": "swing_big_club", "th": "เหวี่ยงกระบองใหญ่", "group": "attack", "use": "bossAttack", "useTh": "บอสฟาด" },
+    { "id": "swing_flail", "th": "เหวี่ยงลูกตุ้ม", "group": "attack", "use": "", "useTh": "สำรอง" },
+    { "id": "swing_punch_whoosh", "th": "ต่อยลม", "group": "attack", "use": "", "useTh": "สำรอง (อาชีพหมัด)" },
+    { "id": "swing_fist_heavy", "th": "ต่อยหนักลม", "group": "attack", "use": "", "useTh": "สำรอง (อาชีพหมัด)" },
+    { "id": "swing_kick_whoosh", "th": "เตะลม", "group": "attack", "use": "dash", "useTh": "พุ่ง / ม้วนหลบ (ชั่วคราว จนกว่าจะได้ swing_dodge_roll)" },
+    { "id": "swing_shield_bash", "th": "ดันโล่", "group": "attack", "use": "shieldBash", "useTh": "สกิลกระแทกโล่ (ตอนพุ่ง)" },
+
+    { "id": "sword_hit_flesh", "th": "ดาบโดนตัว", "group": "hit", "use": "basicHit", "useTh": "โจมตีปกติโดนมอน" },
+    { "id": "katana_slash_hit", "th": "ฟันเฉือนโดน", "group": "hit", "use": "sweepHit", "useTh": "ดาบกวาดโดน / แทงโดน" },
+    { "id": "axe_hit_armor", "th": "ขวานโดนเกราะ", "group": "hit", "use": "", "useTh": "สำรอง (มอนเกราะหนา)" },
+    { "id": "hammer_hit_armor", "th": "ค้อนโดนเกราะ", "group": "hit", "use": "", "useTh": "สำรอง (มอนเกราะหนา)" },
+    { "id": "shield_bash_hit", "th": "โล่กระแทกโดน", "group": "hit", "use": "shieldBashHit", "useTh": "สกิลกระแทกโล่โดน" },
+    { "id": "punch_light_1", "th": "ต่อยเบา 1", "group": "hit", "use": "", "useTh": "สำรอง (อาชีพหมัด)" },
+    { "id": "punch_light_2", "th": "ต่อยเบา 2", "group": "hit", "use": "", "useTh": "สำรอง (อาชีพหมัด)" },
+    { "id": "punch_heavy_1", "th": "ต่อยหนัก", "group": "hit", "use": "warriorHurt", "useTh": "ตัวเราโดนมอนตี" },
+    { "id": "punch_uppercut", "th": "อัปเปอร์คัต", "group": "hit", "use": "", "useTh": "สำรอง (ท่าเสยลอย)" },
+    { "id": "kick_heavy", "th": "เตะหนัก", "group": "hit", "use": "", "useTh": "สำรอง" },
+    { "id": "impact_stone", "th": "ทุบหิน", "group": "hit", "use": "", "useTh": "สำรอง (มอนหิน)" },
+
+    { "id": "swing_double_slash", "th": "ฟันสองจังหวะ", "group": "skill", "use": "", "useTh": "สกิลฟันต่อเนื่อง (ยังไม่มีในเกม)" },
+    { "id": "swing_spin_attack", "th": "ฟันหมุนรอบตัว", "group": "skill", "use": "", "useTh": "สกิลหมุนรอบตัว (ยังไม่มีในเกม)" },
+    { "id": "sword_critical_slash", "th": "ฟันคริติคอล", "group": "skill", "use": "critical", "useTh": "ตีติดคริ" },
+    { "id": "ground_pound", "th": "ทุบพื้น", "group": "skill", "use": "slamLand", "useTh": "กระโดดทุบลงพื้น / ผ่าหนักลงพื้น" },
+    { "id": "impact_combo_finisher", "th": "ปิดคอมโบ", "group": "skill", "use": "comboFinisher", "useTh": "จังหวะสุดท้ายของคอมโบ" },
+
+    { "id": "swing_whoosh_magic_blade", "th": "ปล่อยดาบเวท", "group": "release", "use": "skillRelease", "useTh": "ปล่อยสกิล (ตอนร่ายเสร็จ)" },
+    { "id": "arrow_hit_wood", "th": "ธนูปักไม้", "group": "release", "use": "", "useTh": "สำรอง (อาชีพธนู)" },
+    { "id": "arrow_hit_shield_metal", "th": "ธนูโดนโล่เหล็กเด้ง", "group": "release", "use": "", "useTh": "สำรอง (ยิงโดนโล่)" },
+    { "id": "knife_throw_hit_wood", "th": "มีดปาปักไม้", "group": "release", "use": "", "useTh": "สำรอง (อาชีพปามีด)" },
+
+    { "id": "sword_clash_1", "th": "ดาบปะทะ 1", "group": "guard", "use": "", "useTh": "สำรอง (มอนถือดาบ)" },
+    { "id": "sword_clash_2", "th": "ดาบปะทะ 2", "group": "guard", "use": "", "useTh": "สำรอง (มอนถือดาบ)" },
+    { "id": "sword_parry", "th": "ปัดดาบ", "group": "guard", "use": "", "useTh": "สำรอง (ระบบปัด ถ้ามีภายหลัง)" },
+    { "id": "sword_parry_perfect", "th": "ปัดจังหวะพอดี", "group": "guard", "use": "", "useTh": "สำรอง (ปัดจังหวะพอดี)" },
+    { "id": "sword_scrape", "th": "ดาบครูด", "group": "guard", "use": "", "useTh": "สำรอง" },
+    { "id": "sword_block_shield_metal", "th": "ดาบโดนโล่เหล็ก", "group": "guard", "use": "shieldHit", "useTh": "ตีโดนโล่ของมอน (G6.23)" },
+
+    { "id": "armor_break", "th": "เกราะแตก", "group": "status", "use": "guardBreak", "useTh": "BREAK โล่มอนแตก (G6.23)" },
+    { "id": "impact_stun", "th": "มึน", "group": "status", "use": "stun", "useTh": "มอนมึน (G6.23)" },
+
+    { "id": "crate_smash", "th": "ลังไม้แตก", "group": "object", "use": "", "useTh": "สำรอง (ของในฉากแตก)" },
+    { "id": "barrel_smash", "th": "ถังไม้แตก", "group": "object", "use": "", "useTh": "สำรอง (ของในฉากแตก)" },
+    { "id": "debris_stone_crumble", "th": "หินพัง", "group": "object", "use": "", "useTh": "สำรอง (ผ่าหนักพื้นแตก)" },
+
+    { "id": "sword_unsheathe", "th": "ชักดาบ", "group": "misc", "use": "equipWeapon", "useTh": "ใส่อาวุธ" },
+    { "id": "sword_sheathe", "th": "เก็บดาบ", "group": "misc", "use": "unequipWeapon", "useTh": "ถอดอาวุธ" },
+    { "id": "weapon_drop_metal", "th": "อาวุธตกพื้น", "group": "misc", "use": "gearDrop", "useTh": "อุปกรณ์ดรอปจากมอน" },
+    { "id": "body_fall_ground", "th": "ล้มลงพื้น", "group": "misc", "use": "monsterDeath", "useTh": "มอนตายล้ม / ตัวเราล้ม" }
+  ]
+}
