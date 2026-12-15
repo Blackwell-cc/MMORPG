@@ -1,0 +1,667 @@
+{
+  "id": "growth-v109",
+  "date": "2026-12-16",
+  "base": "4ef24ef",
+  "scale": 2,
+  "source": "previews/skills/design/outputs/warrior-skill-art-v44.png",
+  "sourceSha256": "3d1b878256cabcfe322a89f725fd8c1206d126102ed8aebaa50b7b6f8b6f8f68",
+  "status": "mixed",
+  "units": "cell in pixels, screenSize and stretchCenter [start,end) in logical units",
+  "assets": {
+    "skill-thrust": {
+      "file": "skill-thrust.png",
+      "cell": [
+        128,
+        128
+      ],
+      "screenSize": [
+        64,
+        64
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "sha256": "99ebbc6f6bb1ce1c34e467ddce09958cdd59a84c3d36004b794719c90c48b184",
+      "status": "approved",
+      "label": "แทงเปิดทาง",
+      "codexId": "thrust",
+      "gameId": "warrior.thrust"
+    },
+    "skill-sweep": {
+      "file": "skill-sweep.png",
+      "cell": [
+        128,
+        128
+      ],
+      "screenSize": [
+        64,
+        64
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "sha256": "5728cf6845db4d8b350a238b2f09f4c3514822c3fd04b129a94ce9228a076bfe",
+      "status": "approved",
+      "label": "ดาบกวาด",
+      "codexId": "sweep",
+      "gameId": "warrior.skill1"
+    },
+    "skill-cleave": {
+      "file": "skill-cleave.png",
+      "cell": [
+        128,
+        128
+      ],
+      "screenSize": [
+        64,
+        64
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "sha256": "f181e9837b0752ddc4b93605992af1ab52f544143b5186c5c86429523651e06e",
+      "status": "approved",
+      "label": "ผ่าหนัก",
+      "codexId": "cleave",
+      "gameId": "warrior.cleave"
+    },
+    "skill-storm": {
+      "file": "skill-storm.png",
+      "cell": [
+        128,
+        128
+      ],
+      "screenSize": [
+        64,
+        64
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "sha256": "0c5333984f859a35a86c8f0bd2fad08b4604f6bb538fe0d11cd370b723a102bb",
+      "status": "approved",
+      "label": "พายุคมดาบ",
+      "codexId": "storm",
+      "gameId": null
+    },
+    "skill-bash": {
+      "file": "skill-bash.png",
+      "cell": [
+        128,
+        128
+      ],
+      "screenSize": [
+        64,
+        64
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "sha256": "ec5f74e75eb44fe7e3129b802daa8847173f1d2120d20f9c792cb0cd405d44ba",
+      "status": "approved",
+      "label": "กระแทกโล่",
+      "codexId": "bash",
+      "gameId": "warrior.bash"
+    },
+    "skill-guard": {
+      "file": "skill-guard.png",
+      "cell": [
+        128,
+        128
+      ],
+      "screenSize": [
+        64,
+        64
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "sha256": "08f876c5c38bd3334f116d20b26922ccb48111e32f47a5f0017ec0f7c2d1203f",
+      "status": "approved",
+      "label": "ตั้งโล่",
+      "codexId": "guard",
+      "gameId": "warrior.guard"
+    },
+    "skill-riposte": {
+      "file": "skill-riposte.png",
+      "cell": [
+        128,
+        128
+      ],
+      "screenSize": [
+        64,
+        64
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "sha256": "6580708ef81ed80852d0f7d903a7e4e75ff597540c2e9a4bf859a50e6e779219",
+      "status": "approved",
+      "label": "สวนจังหวะ",
+      "codexId": "riposte",
+      "gameId": "warrior.riposte"
+    },
+    "skill-rally": {
+      "file": "skill-rally.png",
+      "cell": [
+        128,
+        128
+      ],
+      "screenSize": [
+        64,
+        64
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "sha256": "9d8fd28352b7e1cb702d2fbdaf2c7000ea157edc2afb250b0948c1d43838c7f5",
+      "status": "approved",
+      "label": "คำรามท้ารบ",
+      "codexId": "rally",
+      "gameId": "warrior.rally"
+    },
+    "skill-pace": {
+      "file": "skill-pace.png",
+      "cell": [
+        128,
+        128
+      ],
+      "screenSize": [
+        64,
+        64
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "sha256": "acff89e30c448eabf67731ef50c07aa762b59b7339b4c6770e01bfa54ab78883",
+      "status": "approved",
+      "label": "ก้าวมั่นคง",
+      "codexId": "pace",
+      "gameId": "warrior.pace"
+    },
+    "skill-steadfast": {
+      "file": "skill-steadfast.png",
+      "cell": [
+        128,
+        128
+      ],
+      "screenSize": [
+        64,
+        64
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "sha256": "c3bbcab775705e7bf4b826cc8424442f3057bdc68d1873aac65c6a2b680f1f6c",
+      "status": "approved",
+      "label": "ตั้งหลัก",
+      "codexId": "steadfast",
+      "gameId": "warrior.steadfast"
+    },
+    "skill-breather": {
+      "file": "skill-breather.png",
+      "cell": [
+        128,
+        128
+      ],
+      "screenSize": [
+        64,
+        64
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "sha256": "4d94a0351e5d4e2b6febefce5089188bc396e742c8fa688fb8c2984e966a232b",
+      "status": "approved",
+      "label": "พักหายใจ",
+      "codexId": "breather",
+      "gameId": "warrior.breather"
+    },
+    "skill-hunt": {
+      "file": "skill-hunt.png",
+      "cell": [
+        128,
+        128
+      ],
+      "screenSize": [
+        64,
+        64
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "sha256": "92f1ee44f85e0177b44f88c21650d34cb0e8302b3757c59072c33a2e5010fe63",
+      "status": "approved",
+      "label": "แรงใจนักล่า",
+      "codexId": "hunt",
+      "gameId": "warrior.hunt"
+    },
+    "skill-edge": {
+      "file": "skill-edge.png",
+      "cell": [
+        128,
+        128
+      ],
+      "screenSize": [
+        64,
+        64
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "sha256": "bcdbdae43a42ba081b57a56c75d72e5be64c9e7e8b2db0fa8ba1a8ba36f223e1",
+      "status": "approved",
+      "label": "คมสายฟ้า",
+      "codexId": "edge",
+      "gameId": null
+    },
+    "skill-quake": {
+      "file": "skill-quake.png",
+      "cell": [
+        128,
+        128
+      ],
+      "screenSize": [
+        64,
+        64
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "sha256": "aec009ff432b1e2313667ca3e999e849f3e611da4a3d066ac2fd27b24a090605",
+      "status": "approved",
+      "label": "โล่สะเทือนปฐพี",
+      "codexId": "quake",
+      "gameId": null
+    },
+    "skill-heart": {
+      "file": "skill-heart.png",
+      "cell": [
+        128,
+        128
+      ],
+      "screenSize": [
+        64,
+        64
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "sha256": "fe85adf27d8ff995823b222da12cd5da75fa48eca8a56d812090039d66831286",
+      "status": "approved",
+      "label": "หัวใจเหล็ก",
+      "codexId": "heart",
+      "gameId": null
+    },
+    "skill-valor": {
+      "file": "skill-valor.png",
+      "cell": [
+        128,
+        128
+      ],
+      "screenSize": [
+        64,
+        64
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "sha256": "1e41f8e12a9307b231bdf8d1a4600cdd6588ebc3e4eca8c2d9feddaa613e0b97",
+      "status": "approved",
+      "label": "ธงชัยนักรบ",
+      "codexId": "valor",
+      "gameId": null
+    },
+    "skill-node": {
+      "file": "skill-node.png",
+      "cell": [
+        104,
+        104
+      ],
+      "screenSize": [
+        52,
+        52
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "sha256": "3bcb43cae8eed460508d4ad317fb8c065e60220447f2f7a205f1ed370b769e8b",
+      "status": "proposal"
+    },
+    "skill-node-ready": {
+      "file": "skill-node-ready.png",
+      "cell": [
+        104,
+        104
+      ],
+      "screenSize": [
+        52,
+        52
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "sha256": "94f9649f27ffa00272f4e361e6f8a46a512ebab0b2795adc2d1ef89d7e12ea24",
+      "status": "proposal"
+    },
+    "skill-node-locked": {
+      "file": "skill-node-locked.png",
+      "cell": [
+        104,
+        104
+      ],
+      "screenSize": [
+        52,
+        52
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "sha256": "a3c07abe9d8bde2d350c8a4be172615e960c083d47d65dd3f4f9bebd4f1461c2",
+      "status": "proposal"
+    },
+    "skill-points": {
+      "file": "skill-points.png",
+      "cell": [
+        340,
+        80
+      ],
+      "screenSize": [
+        170,
+        40
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "sha256": "d304178288dadbd562b2824d8388c74792fae803c24ab244060198648a54afd6",
+      "status": "proposal",
+      "stretchCenter": [
+        40,
+        130
+      ]
+    },
+    "stat-btn": {
+      "file": "stat-btn.png",
+      "cell": [
+        68,
+        68
+      ],
+      "screenSize": [
+        34,
+        34
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "sha256": "32606cb684a21f5e6451c35e2d0677692854997facb08cadd77d16e5d3e41ec8",
+      "status": "proposal"
+    },
+    "stat-btn-off": {
+      "file": "stat-btn-off.png",
+      "cell": [
+        68,
+        68
+      ],
+      "screenSize": [
+        34,
+        34
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "sha256": "8834196ac04d68f6233577a1c9cb86eb15f972711835b57cd8722775b9cebee8",
+      "status": "proposal"
+    },
+    "btn-secondary": {
+      "file": "btn-secondary.png",
+      "cell": [
+        230,
+        80
+      ],
+      "screenSize": [
+        115,
+        40
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "sha256": "2336d58058e1da288514c587cded3e6c993b3c349745f6582be1595b3e7bf307",
+      "status": "proposal",
+      "stretchCenter": [
+        18,
+        97
+      ]
+    },
+    "btn-primary": {
+      "file": "btn-primary.png",
+      "cell": [
+        350,
+        80
+      ],
+      "screenSize": [
+        175,
+        40
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "sha256": "15ff5201907e726b67e0d9dcba83983f7079c3e0784c6d6c65ea901c6f9d7873",
+      "status": "proposal",
+      "stretchCenter": [
+        18,
+        157
+      ]
+    },
+    "icon-skill-point": {
+      "file": "icon-skill-point.png",
+      "cell": [
+        40,
+        40
+      ],
+      "screenSize": [
+        20,
+        20
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "sha256": "95afb35b6e8be31b5b2b1db34901673c1c88c0d57b1dff20867d951e3d0a5de3",
+      "status": "proposal"
+    },
+    "icon-mp": {
+      "file": "icon-mp.png",
+      "cell": [
+        36,
+        36
+      ],
+      "screenSize": [
+        18,
+        18
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "sha256": "35b0ed996ab3f9d6feb9ecef6bb8f13a5cf5d8af2afe6fe2b51e84760391182e",
+      "status": "proposal"
+    },
+    "icon-cooldown": {
+      "file": "icon-cooldown.png",
+      "cell": [
+        36,
+        36
+      ],
+      "screenSize": [
+        18,
+        18
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "sha256": "9f9126d596321105b465f413a7eaf579c1c7e8ea1ad5e58f0c3cc499d895fb38",
+      "status": "proposal"
+    },
+    "icon-cast": {
+      "file": "icon-cast.png",
+      "cell": [
+        36,
+        36
+      ],
+      "screenSize": [
+        18,
+        18
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "sha256": "2fa85bf821dbbcbdb7e493f282ae1a61c40551f36a07c7b4a46b71360b4120e9",
+      "status": "proposal"
+    },
+    "stat-atk": {
+      "file": "stat-atk.png",
+      "cell": [
+        44,
+        44
+      ],
+      "screenSize": [
+        22,
+        22
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "sha256": "cc996f9fa526ea6b2ba85a0104a9ba485e1f242c2172b866f41407a04fd34aca",
+      "status": "proposal"
+    },
+    "stat-def": {
+      "file": "stat-def.png",
+      "cell": [
+        44,
+        44
+      ],
+      "screenSize": [
+        22,
+        22
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "sha256": "ab479945f58358075f8f15c67d183061cf55d466f484310fe91b4c74db455bc0",
+      "status": "proposal"
+    },
+    "stat-matk": {
+      "file": "stat-matk.png",
+      "cell": [
+        44,
+        44
+      ],
+      "screenSize": [
+        22,
+        22
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "sha256": "95606e7ec2a627ab7e494650251a3f1b7ffc1917bbb79636d3819eb39149feac",
+      "status": "proposal"
+    },
+    "stat-hit": {
+      "file": "stat-hit.png",
+      "cell": [
+        44,
+        44
+      ],
+      "screenSize": [
+        22,
+        22
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "sha256": "7cb48dd4e12c71eee5c4ba9adb109d50b62662cdea06b7a818ad09438412752a",
+      "status": "proposal"
+    },
+    "stat-crit": {
+      "file": "stat-crit.png",
+      "cell": [
+        44,
+        44
+      ],
+      "screenSize": [
+        22,
+        22
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "sha256": "f6da68fb1d89a7bade579f39e709e96827fb71c1ee7557b996cd0221f75bacf5",
+      "status": "proposal"
+    },
+    "stat-aspd": {
+      "file": "stat-aspd.png",
+      "cell": [
+        44,
+        44
+      ],
+      "screenSize": [
+        22,
+        22
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "sha256": "8149d409a93a3e3058cb3679bd8fcba6034839c0185c0af053e76f7d95d33a5e",
+      "status": "proposal"
+    },
+    "stat-maxhp": {
+      "file": "stat-maxhp.png",
+      "cell": [
+        44,
+        44
+      ],
+      "screenSize": [
+        22,
+        22
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "sha256": "0c1c06cffc1207fc6a23989a10c4cc72136ca2b4e14541cd5ba932afc8714bca",
+      "status": "proposal"
+    }
+  }
+}
