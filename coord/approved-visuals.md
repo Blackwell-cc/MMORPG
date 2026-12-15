@@ -39,7 +39,7 @@
 ## ไฟล์ที่นำขึ้นเพิ่ม
 
 - G16.8 ภาพประกอบการตรวจ V99g จากเครื่องทำงาน [คอมโบ](screens-v99g-ingame/01-combo-sheet.png) · [ดาบกวาด](screens-v99g-ingame/03-q-sweep-sheet.png) · [ม้วนหลบ](screens-v99g-ingame/05-roll-sheet.png) ใช้เทียบเฟรมเท่านั้น ไม่ยืนยันว่าเป็นผลทดสอบของ main ล่าสุด
-- G15.2 [รายละเอียด HUD V95](visual-handoff-v95.md) จาก `fcacdbb` มี [PNG 14 ชิ้นและค่า SHA-256](../art/proposals/hud-v95/manifest.json) กับ [ภาพเปรียบเทียบ](screens-v95/V95-overview.png) **เลือก A หลบ** · HUD ขั้นต่ำ 50% · [ตั้งค่า A เมนูซ้าย 4 หมวด](visual-handoff-settings-50.md) · [ภาพต้นแบบ](../previews/hud-settings-50/A.jpg) ส่งต่อ G15.16 · ป้ายล็อกและช่องลัดยังรอตรวจ
+- G15.2 [รายละเอียด HUD V95](visual-handoff-v95.md) จาก `fcacdbb` มี [PNG 14 ชิ้นและค่า SHA-256](../art/proposals/hud-v95/manifest.json) กับ [ภาพเปรียบเทียบ](screens-v95/V95-overview.png) **เลือก A หลบ** · HUD ขั้นต่ำ 50% · [ตั้งค่า A เมนูซ้าย 4 หมวด](visual-handoff-settings-50.md) · [ภาพต้นแบบ](../previews/hud-settings-50/A.jpg) ส่งต่อ G15.16 · [ช่องลัดและป้ายล็อกแบบ A ย่อตามสัดส่วน](../previews/hud-settings-50/hotbar.png) ผ่านแล้ว
 
 ## ตรวจซ้ำ
 
