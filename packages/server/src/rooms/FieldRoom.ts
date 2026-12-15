@@ -45,6 +45,7 @@ import {
 } from "@upclass/shared/rules/combat.ts";
 import { isBlocked, nearestFree, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { angleTo, clamp, distance, isInArea, type Point } from "@upclass/shared/rules/geometry.ts";
+import { applyShieldHit, shieldHitKey, type MonsterShieldDef } from "@upclass/shared/rules/monster-shield.ts";
 import { applyExpGain } from "@upclass/shared/rules/progression.ts";
 // (ลูกทีม ก 14 ธ.ค. ขั้น 2) มานาและ Job EXP จากการล่า · ตัวเลขอยู่ใน data/growth.ts
 import { GROWTH } from "@upclass/shared/data/growth.ts";
@@ -813,6 +814,13 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       criticalChance: WARRIOR_COMBAT.criticalChance,
       criticalMultiplier: WARRIOR_COMBAT.criticalMultiplier,
     });
+    const shieldDef = m.shielded ? undefined : m.shieldDef;
+    if (shieldDef) {
+      // (G6.10) โล่ BREAK สตัน: ฮิตรหัสเดิม (ผู้ตี ท่า จังหวะ รุ่นการเกิด) ไม่คิดซ้ำ
+      if (!m.acceptHit(shieldHitKey(rt.playerId, h.actionId, h.hitIndex, m.id, m.spawnSeq))) return;
+      this.hitShieldedMonster(rt, m, h, shieldDef, roll.damage, roll.critical);
+      return;
+    }
     const dealt = m.shielded ? 0 : Math.min(roll.damage, m.state.hp); // ทีม ก: ตัวเลือก ข (ปิดอยู่ shielded เป็น false เสมอ)
     m.state.hp -= dealt;
     m.onDamaged(rt.playerId, rt.sessionId, dealt, rt.state, h.beat.push);
@@ -829,6 +837,38 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     };
     this.broadcast(S2C.hit, hit);
     if (killed) this.onMonsterKilled(m);
+  }
+
+  /**
+   * (G6.10 แชมป์) ฮิตมอนที่มีโล่ · ดาเมจหลังคริติคอลหักโล่ก่อน ส่วนเกินเข้า HP · โล่แตกและยังไม่ตาย = สตัน (ยกเลิกท่าที่ค้าง)
+   * ระหว่างสตันได้โบนัส · ฮิตที่ฆ่าล้างสตัน · ใช้เวลาจังหวะโดน (h.at) ตัดสินสตันและโบนัส
+   * เครดิต EXP = โล่ที่หักจริง + HP ที่หักจริง (ชั่วคราว รอเจ้าของ · หัวหน้าตัดสิน 15 ธ.ค. 2026)
+   */
+  private hitShieldedMonster(rt: PlayerRuntime, m: MonsterBrain, h: PendingHit, def: MonsterShieldDef, damage: number, critical: boolean) {
+    const s = m.state;
+    const r = applyShieldHit({ hp: s.hp, shield: s.shield, stunUntil: s.stunUntil }, def, damage, h.at);
+    s.hp = r.hpAfter;
+    s.shield = r.shieldAfter;
+    if (r.broke && !r.killed) m.stun(r.stunUntil);
+    else s.stunUntil = r.stunUntil;
+    m.onDamaged(rt.playerId, rt.sessionId, r.credit, rt.state, h.beat.push);
+    const hit: HitEvent = {
+      actionId: h.actionId,
+      hitIndex: h.hitIndex,
+      targetId: m.id,
+      targetKind: "monster",
+      damage: r.absorbed + r.dealt,
+      critical,
+      hpAfter: s.hp,
+      killed: r.killed,
+      absorbed: r.absorbed,
+      shieldAfter: r.shieldAfter,
+      broke: r.broke,
+      bonusPct: r.bonusPct,
+      stunUntil: r.stunUntil,
+    };
+    this.broadcast(S2C.hit, hit);
+    if (r.killed) this.onMonsterKilled(m);
   }
 
   // ---------- มอนตาย: EXP และของดรอป ----------
