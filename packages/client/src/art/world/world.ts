@@ -54,7 +54,7 @@ import { lookBits, type WornGear } from "../../logic/warrior-look.ts";
 import { SLIME_ART_SCALE, SlimeView } from "./slime.ts";
 import { YoungleafView } from "./youngleaf-view.ts";
 import { splitDamage, YOUNGLEAF_LOOKS, youngleafKey } from "./youngleaf-look.ts";
-import { monsterTag, SFX, sfxFor } from "./sfx-bank.ts";
+import { CENTER, monsterTag, placeFor, SFX, sfxFor, type SfxPlace } from "./sfx-bank.ts";
 import { toDemo, UNIT } from "./units.ts";
 import { warmSkillFx } from "../skill-warmup.ts";
 import { PropLayer } from "./props.ts";
@@ -458,13 +458,13 @@ export class ArtWorld implements WorldRenderer {
           started = true;
           if (slime instanceof YoungleafView) slime.startStrike(now, p * warnS, warnS, opts.actionId ?? "");
           else if (slime && area.shape === "circle") slime.startSlam(now, p * warnS, warnS, toDemo(area.radius));
-          if (opts.hostile && this.nearSelf(area.x, area.y)) this.cue("slamWind", 0, false, slime ? monsterTag(slime.typeId) : "");
+          if (opts.hostile && this.nearSelf(area.x, area.y)) this.cue("slamWind", 0, false, slime ? monsterTag(slime.typeId) : "", { wx: area.x, wy: area.y });
         }
         w.progress = p;
         if (p >= 1 && w.landedAt === null) {
           w.landedAt = now;
           const actor = opts.actorId ? this.monsters.get(opts.actorId) : undefined;
-          if (opts.hostile && (!actor || actor.alive) && this.nearSelf(area.x, area.y)) this.cue("slamLand", 0, false, actor ? monsterTag(actor.typeId) : "");
+          if (opts.hostile && (!actor || actor.alive) && this.nearSelf(area.x, area.y)) this.cue("slamLand", 0, false, actor ? monsterTag(actor.typeId) : "", { wx: area.x, wy: area.y });
         }
       },
       destroy: () => {
@@ -488,7 +488,7 @@ export class ArtWorld implements WorldRenderer {
     });
     if (!a) return;
     view.startAction(a);
-    if (a.kind === "skill" && this.hears(view)) this.cue("charge");
+    if (a.kind === "skill" && this.hears(view)) this.cue("charge", 0, false, "", view);
   }
 
   /**
@@ -582,11 +582,11 @@ export class ArtWorld implements WorldRenderer {
       }
       if (attacker?.isSelf) {
         if (now - this.lastImpactSound > 0.047) {
-          this.cue(kind === "sweep" ? "sweepHit" : "basicHit", attacker.action?.combo ?? 0, spec.critical, m ? monsterTag(m.typeId) : "");
+          this.cue(kind === "sweep" ? "sweepHit" : "basicHit", attacker.action?.combo ?? 0, spec.critical, m ? monsterTag(m.typeId) : "", m);
           this.lastImpactSound = now;
         }
         // (G16.33) โล่มอนแตก: เสียงของแข็งแตกซ้อนบนเสียงโดน
-        if (spec.broke) this.cue("guardBreak", 0, false, m ? monsterTag(m.typeId) : "");
+        if (spec.broke) this.cue("guardBreak", 0, false, m ? monsterTag(m.typeId) : "", m);
         this.shakeAt = now;
         this.shakeStrength = kind === "sweep" ? 3.2 : spec.critical ? 2.4 : 1.55;
       }
@@ -638,7 +638,8 @@ export class ArtWorld implements WorldRenderer {
   }
 
   /** tag = รหัสเสียงมอน (monsterTag) หรือ "coin" ตอนเก็บเงิน ใช้เลือกเสียงจริง (G16.33) */
-  private cue(kind: string, index = 0, critical = false, tag = ""): void {
+  /** at = ที่เกิดเสียงในโลก: ซ้ายขวาและเบาลงตามระยะจากตัวเรา · ไม่ส่ง = เสียงของตัวเราเอง ตรงกลาง */
+  private cue(kind: string, index = 0, critical = false, tag = "", at?: { wx: number; wy: number }): void {
     const a = this.audio;
     if (!a || !soundSettings.audible || a.state !== "running") {
       if (a?.state === "suspended") void a.resume();
@@ -651,7 +652,7 @@ export class ArtWorld implements WorldRenderer {
     try {
       // (G16.33) เสียงจริงที่ผสมแล้วก่อน · ยังไม่มีไฟล์/ยังโหลดไม่เสร็จ = เสียงสังเคราะห์ของ Codex
       const real = sfxFor(kind, index, critical, tag);
-      if (real && SFX.play(a, out.gain, real)) return;
+      if (real && SFX.play(a, out.gain, real, Math.random, at ? this.placeOf(at.wx, at.wy) : CENTER)) return;
       playWarriorSound(out.audio, kind, index, critical);
     } catch {
       // เสียงเล่นไม่ได้ไม่ควรทำให้เกมหยุด
@@ -677,6 +678,12 @@ export class ArtWorld implements WorldRenderer {
     return undefined;
   }
 
+  /** (G16.35) ตำแหน่งเสียงเทียบตัวเรา */
+  private placeOf(wx: number, wy: number): SfxPlace {
+    const me = this.selfView();
+    return me ? placeFor(wx - me.wx, wy - me.wy, HEAR_RANGE) : CENTER;
+  }
+
   private nearSelf(wx: number, wy: number): boolean {
     const me = this.selfView();
     return !!me && Math.hypot(me.wx - wx, me.wy - wy) < HEAR_RANGE;
@@ -700,7 +707,7 @@ export class ArtWorld implements WorldRenderer {
       angle: m.knockAngle,
       facing: me && m.x < me.x ? -1 : 1,
     });
-    if (this.nearSelf(m.wx, m.wy)) this.cue("death", 0, false, monsterTag(m.typeId));
+    if (this.nearSelf(m.wx, m.wy)) this.cue("death", 0, false, monsterTag(m.typeId), m);
   }
 
   /** (G16.33) คำรามล่าสุด: ต่อมอนห่าง 8 วินาที รวมทั้งเกมห่าง 1.5 วินาที */
@@ -715,7 +722,7 @@ export class ArtWorld implements WorldRenderer {
     if (this.roarAt.size > 64) this.roarAt.clear();
     this.roarAt.set(m.id, now);
     this.lastRoar = now;
-    this.cue("roar", 0, false, tag);
+    this.cue("roar", 0, false, tag, m);
   }
 
   // ---------- วาดทุกเฟรม ----------
@@ -1058,7 +1065,7 @@ export class ArtWorld implements WorldRenderer {
       const t = poseTime(a, now);
       if (!a.swung && t >= a.timeline.activeFrom) {
         a.swung = true;
-        if (a.kind === "basic" && this.hears(p)) this.cue("basic", a.combo);
+        if (a.kind === "basic" && this.hears(p)) this.cue("basic", a.combo, false, "", p);
       }
       if (!a.contacted && t >= a.timeline.contact) {
         a.contacted = true;
@@ -1067,7 +1074,7 @@ export class ArtWorld implements WorldRenderer {
           // (G16.8) คลื่นและรอยร้าว V99g ในพัดเดียวกับที่เซิร์ฟเวอร์ตรวจโดน: ที่ตัวคนร่าย ณ จังหวะโดน มุมของท่า ระยะ reach กว้าง spread
           const reach = a.move.beats[0]?.reach ?? 150;
           p.rig.release(a, { x: p.wx, y: p.wy, angle: a.angle, radius: reach, spread: a.move.spread ?? Math.PI / 2 }, p.rigBits, now);
-          if (this.hears(p)) this.cue("sweep");
+          if (this.hears(p)) this.cue("sweep", 0, false, "", p);
           continue;
         }
         const f = p.frame(now);
@@ -1087,7 +1094,7 @@ export class ArtWorld implements WorldRenderer {
           bladeTip: tip,
           facing: a.facing,
         });
-        if (this.hears(p)) this.cue("sweep");
+        if (this.hears(p)) this.cue("sweep", 0, false, "", p);
       }
     }
   }
