@@ -7,13 +7,18 @@ const {manifest, maps, previewMapId} = JSON.parse(read(entry));
 const base = new URL(manifest, entry);
 const atlas = JSON.parse(read(base));
 const {width, height, zones, edges, firstFrameEdge} = atlas;
-const png = readFileSync(new URL(atlas.terrain, base));
-assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [width, height]);
+for (const url of [new URL(atlas.terrain, base), new URL('default.png', import.meta.url)]) {
+  const png = readFileSync(url);
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [width, height]);
+}
 assert.ok(readFileSync(new URL(atlas.lock, base)).length);
 assert.equal(zones.length, 37);
 assert.equal(new Set(zones.map(z => z.id)).size, zones.length);
 assert.equal(zones.filter(z => z.id.startsWith('core-')).length, 9);
 assert.deepEqual(Object.keys(maps).sort(), ['core-c', 'core-ne']);
+const locked = zones.filter(zone => !Object.hasOwn(maps, zone.id));
+assert.equal(locked.length, 35);
+assert.equal(new Set(locked.map(z => z.anchor.join(','))).size, locked.length);
 assert.equal(maps['core-c'].mapId, 'town-01');
 assert.equal(maps['core-ne'].mapId, previewMapId);
 assert.equal(previewMapId, 'meadow-01');
@@ -46,4 +51,4 @@ for (const [i, signs] of used.entries()) {
   assert.deepEqual(signs.sort(), i + 1 < firstFrameEdge ? [-1, 1] : [1], 'edge ' + (i+1));
 }
 assert.equal(area, width * height);
-console.log(`${atlas.id} · ${width}×${height} · ${zones.length} closed outlines · ${firstFrameEdge-1} shared edges · 2 maps · 35 locks · cave closed`);
+console.log(`${atlas.id} · ${width}×${height} · ${zones.length} closed outlines · ${firstFrameEdge-1} shared edges · ${zones.length - locked.length} maps · ${locked.length} locks · cave closed`);
