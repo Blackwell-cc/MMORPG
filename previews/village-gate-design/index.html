@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>หมู่บ้านนักผจญภัย · UPCLASS Online</title>
+<link rel="stylesheet" href="village.css">
+<main>
+  <header>
+    <img src="../../packages/client/public/art/v71/map/compass.png" width="60" height="60" alt="">
+    <div><small>UPCLASS ONLINE &nbsp; · &nbsp; แบบเสนอ</small><h1>หมู่บ้านนักผจญภัย</h1></div>
+    <nav>
+      <button id="labels" aria-pressed="true">ซ่อนป้าย</button>
+      <a href="../../art/final/village-gate-design/gates.png" target="_blank" rel="noopener">ภาพประตูทั้งสี่ ↗</a>
+    </nav>
+  </header>
+  <section class="scene" aria-label="ทางจากลานน้ำพุ">
+    <img src="../../art/final/village-gate-design/village.png" width="1672" height="941"
+         alt="ลานน้ำพุกลางหมู่บ้าน กิลด์อยู่ด้านบน โรงตีเหล็กอยู่ทางซ้าย ตลาดอยู่ทางขวาและคอกม้าอยู่ด้านล่าง">
+    <svg viewBox="0 0 1672 941" aria-hidden="true">
+      <path id="track"></path><use href="#track"></use>
+      <circle cx="836" cy="483" r="10" fill="#fff6c6" stroke="#13453a" stroke-width="5"/>
+    </svg>
+  </section>
+  <section class="choices" aria-label="เลือกประตูเพื่อดูภาพและทางออกอีกฝั่ง"></section>
+</main>
+<dialog aria-labelledby="destination">
+  <div class="picture"></div>
+  <button id="close" aria-label="ปิดภาพ">×</button>
+  <div class="details">
+    <small id="side"></small>
+    <h2 id="destination"></h2>
+    <p id="approach"></p>
+    <div class="arrival"><strong id="landing"></strong><p id="beyond"></p></div>
+    <div class="actions"><button id="previous">‹ ก่อนหน้า</button><button id="back">กลับลานกลาง</button><button id="next">ถัดไป ›</button></div>
+  </div>
+</dialog>
+<script src="../youngleaf-gate-plan/plan.js"></script>
+<script src="village.js"></script>
+</html>

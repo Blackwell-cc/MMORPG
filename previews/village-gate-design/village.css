@@ -1,0 +1,72 @@
+@font-face{font-family:Prompt;src:url(../../packages/client/public/art/v62/fonts/Prompt-Medium.ttf);font-weight:500}
+@font-face{font-family:Prompt;src:url(../../packages/client/public/art/v62/fonts/Prompt-SemiBold.ttf);font-weight:600}
+*{box-sizing:border-box}
+body,h1,h2,p{margin:0}
+body{background:#071719;color:#fff5d9;font:500 16px/1.48 Prompt,sans-serif}
+main{width:min(100%,1672px);margin:auto;background:#102e2d}
+header,nav,.actions,.choices button,.label{display:flex;align-items:center}
+header{background:linear-gradient(115deg,#194542,#0a2022 70%);padding:13px 1.7%;gap:16px;border-bottom:2px solid #cfab65}
+header img{filter:drop-shadow(0 3px 4px #071719)}
+h1{font-size:clamp(21px,2vw,32px);line-height:1.25}
+small{display:block;color:#efca83;font-weight:500;font-size:14px}
+header small{letter-spacing:1px}
+nav{margin-left:auto;gap:10px}
+button,a{color:inherit;font:inherit;cursor:pointer;background:none;text-decoration:none;border:1px solid #70907f;border-radius:7px;padding:8px 16px}
+button:hover,a:hover,button:focus-visible{background:#22514a;border-color:#ffd586}
+:focus-visible{outline:3px solid white;outline-offset:2px}
+nav a,#back{background:#efcf88;color:#112b28;border-color:#f4de9b}
+nav a:hover,#back:hover{background:#ffe2a9}
+.scene{position:relative;container-type:inline-size}
+.scene>img{width:100%;display:block;height:auto}
+svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;visibility:hidden;filter:drop-shadow(0 1px 3px #201f12)}
+.tracing:not(.plain) svg{visibility:visible}
+svg{fill:none;stroke:#164537;stroke-width:11;stroke-linecap:round}
+use{stroke:#fff7bc;stroke-width:6;stroke-dasharray:5 13}
+.label,.hit{position:absolute;transform:translate(-50%,-50%)}
+.label{padding:.28em .9em .28em .42em;gap:.5em;border-radius:2em;border:1.5px solid #f2d59a;background:#0a2c2bf7;white-space:nowrap;font-size:clamp(14px,1.18cqw,20px);box-shadow:0 2px 5px #160e04b0}
+i{font:normal 1.22em/1.3 system-ui,sans-serif;color:#f4ce87}
+.label i{color:#122c27;font-weight:700;background:#f4ce87;border-radius:50%;width:1.42em;line-height:1.4}
+.hit,.hit:hover{width:9%;height:12%;border:0;background:transparent}
+.plain button{display:none}
+.choices{display:grid;grid-template-columns:repeat(4,1fr);padding:10px .8%;gap:6px;border-top:2px solid #cfab65}
+.choices button{text-align:left;gap:1vw;border-color:transparent;padding:7px 10px}
+.choices b{font-size:clamp(15px,1.25vw,21px);font-weight:600;display:block}
+.choices i{font-size:28px;margin-left:auto}
+.picture{display:block;background:url(../../art/final/village-gate-design/gates.png) no-repeat;background-size:200.7% 200.9%;aspect-ratio:1672/941}
+.choices .picture{width:34%;border-radius:4px;box-shadow:0 0 0 1px #c6a56f}
+dialog{padding:0;border:1px solid #dfc186;border-radius:14px;width:min(880px,94vw,102vh);max-height:94dvh;color:inherit;background:#0d2929}
+dialog::backdrop{background:#031517cc}
+.details{padding:18px 4% 22px}
+h2{font-size:clamp(20px,2.2vw,30px);margin:3px 0 7px}
+.arrival{margin-top:16px;padding:12px 18px;background:#163b36;border-left:3px solid #dbb572}
+.arrival strong{color:#f8d593;font-weight:600}
+.actions{margin-top:18px;justify-content:space-between}
+#close{position:absolute;right:12px;top:12px;border-radius:50%;background:#102e2d;border-color:#eac98b;font:28px/1 system-ui;padding:0;width:40px;height:40px}
+@media(max-width:1120px){
+  .choices button{gap:10px;padding:4px}
+  .choices i{display:none}
+  .choices .picture{width:27%}
+  small{font-size:12px}
+}
+@media(max-width:860px){
+  .choices{grid-template-columns:repeat(2,1fr);padding:10px}
+  header{gap:10px}
+  header img{width:44px;height:44px}
+  nav{gap:5px}
+  button,a{font-size:14px;padding:7px 10px}
+  .label{font-size:12px}
+}
+@media(max-width:680px){
+  header{padding:10px 12px}
+  header small{font-size:10px}
+  h1{font-size:18px}
+  .label,#labels{display:none}
+  .choices{padding:8px;gap:12px 8px}
+  .choices button{display:block;padding:0}
+  .choices .picture{width:100%;margin-bottom:7px}
+  .choices b{font-size:14px}
+  .actions button,nav a{padding:7px;font-size:12px}
+  .details{font-size:14px}
+  .arrival{padding:9px}
+}
+@media(max-width:390px){header img{display:none}}
