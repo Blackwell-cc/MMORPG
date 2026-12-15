@@ -49,7 +49,9 @@ import { paintDash, durationS as DASH_FX_S } from "./codex/dash-v82/paint-dash.m
 import { paintWalkMarker, durationS as WALK_FX_S } from "./codex/walk-marker-v96/paint-walk-marker.mjs";
 import { ICON_COIN, iconRect, worldImages, type WorldImages } from "./assets.ts";
 import { makeAction, poseTime, WarriorView } from "./warrior.ts";
-import { RIG_ON } from "./warrior-rig.ts";
+import { RIG_ON, type RigArt } from "./warrior-rig.ts";
+import { IMPACT_GRACE_S, strikeOf, type StrikeRun } from "./warrior-strikes.ts";
+import { markers as rallyMarkers } from "./codex/warrior-v99g/warrior-play-v103/effects.mjs";
 import { lookBits, type WornGear } from "../../logic/warrior-look.ts";
 import { SLIME_ART_SCALE, SlimeView } from "./slime.ts";
 import { YoungleafView } from "./youngleaf-view.ts";
@@ -235,6 +237,8 @@ export class ArtWorld implements WorldRenderer {
   private mixer: Record<SoundGroup, { gain: GainNode; audio: AudioContext }> | undefined;
   private readonly offSound: Array<() => void> = [];
   private lastImpactSound = -20;
+  /** (G5.19) มอนที่ถูกคำรามเรียก → เวลาวาดที่เห็นครั้งแรก (เครื่องหมายเหนือหัวค่อย ๆ ขึ้น) */
+  private readonly taunts = new Map<string, number>();
   private readonly loot: ReturnType<typeof makeLootPainters>;
   private readonly onRender = (): void => this.render();
   private readonly onGesture = (): void => this.unlockAudio();
@@ -378,6 +382,8 @@ export class ArtWorld implements WorldRenderer {
       },
       // (G16.8) ของที่สวม → ชุดบนโครง V99g
       setGear: (gear: WornGear | undefined) => view.setGear(lookBits(gear)),
+      // (G5.19) ตั้งโล่ตามเซิร์ฟเวอร์
+      setWard: (leftMs: number, rank: number) => view.rig.setWard(leftMs / 1000, rank, nowS()),
       destroy: () => {
         if (world.players.get(init.id) === view) {
           world.players.delete(init.id);
@@ -415,7 +421,12 @@ export class ArtWorld implements WorldRenderer {
       setTargeted: (t) => {
         view.targeted = t;
       },
+      setTaunted: (on: boolean) => {
+        if (!on) this.taunts.delete(init.id);
+        else if (!this.taunts.has(init.id)) this.taunts.set(init.id, nowS());
+      },
       destroy: () => {
+        this.taunts.delete(init.id);
         // ตายแล้วยังไม่ทันแตกตัว: ให้ภาพแตกตัวเกิดทันที ไม่หายเฉย ๆ
         if (view.deadAt !== null && !view.burst) this.burstSlime(view, nowS());
         if (this.monsters.get(init.id) === view) this.monsters.delete(init.id);
@@ -492,7 +503,13 @@ export class ArtWorld implements WorldRenderer {
     });
     if (!a) return;
     view.startAction(a);
-    if (a.kind === "skill" && this.hears(view)) this.cue("charge", 0, false, "", view);
+    // สกิล R T G B Y เล่นเสียงของท่าเอง (stepStrike)
+    if (a.kind === "skill" && !strikeOf(a.move.moveId) && this.hears(view)) this.cue("charge", 0, false, "", view);
+  }
+
+  /** (G5.19) แทงเปิดทาง: ทางพุ่งจริงจากเซิร์ฟเวอร์ */
+  setStrikePath(actorId: string, moveId: string, path: { x: number; y: number; toX: number; toY: number }): void {
+    this.players.get(actorId)?.rig.setStrikePath(moveId, path, nowS());
   }
 
   /**
@@ -500,8 +517,12 @@ export class ArtWorld implements WorldRenderer {
    * เปลี่ยนเฉพาะภาพที่ยังไม่ถึงจังหวะโดน ทิศที่ตัวละครหันไม่เปลี่ยน
    */
   setSwingAngle(actorId: string, moveId: string, angle: number): void {
-    const a = this.players.get(actorId)?.action;
+    const p = this.players.get(actorId);
+    const a = p?.action;
     if (a && a.move.moveId === moveId && !a.contacted && Number.isFinite(angle)) a.angle = angle;
+    // (G5.19) สกิลที่หันหาตัวใกล้สุด: ภาพหันตามมุมที่เซิร์ฟเวอร์ใช้จริง
+    const run = p?.rig.run;
+    if (run && run.def.moveId === moveId) run.setAngle(angle);
   }
 
   /** (ไว้ตรวจ G16.8) ผู้เล่นแต่ละคนวาดด้วยโครง V99g ไหม ท่า ชุด และทิศที่วาดล่าสุด */
@@ -540,7 +561,12 @@ export class ArtWorld implements WorldRenderer {
       return;
     }
     const attacker = spec.attackerId ? this.players.get(spec.attackerId) : undefined;
-    const kind = attacker?.action?.kind === "skill" ? "sweep" : "basic";
+    // (G5.19) สกิล R T G B Y: จุดแสงตอนโดนของท่า ใช้ประกายตีปกติ (ไม่ใช้คลื่นดาบกวาด)
+    const run = attacker ? this.liveStrike(attacker, now) : undefined;
+    if (run && spec.targetId) this.strikeHit(attacker!, run, spec, now);
+    // (V108) โดนตีระหว่างบัฟตั้งโล่: วงเวทสว่างชั่วครู่ (ไม่มีบัฟ = ไม่มีภาพ)
+    if (spec.targetKind === "player" && spec.targetId) this.players.get(spec.targetId)?.rig.struck(now);
+    const kind = attacker?.action?.kind === "skill" && !run ? "sweep" : "basic";
     if (spec.targetKind === "monster") {
       const m = spec.targetId ? this.monsters.get(spec.targetId) : undefined;
       const x = m ? m.x : toDemo(spec.at.x);
@@ -697,6 +723,94 @@ export class ArtWorld implements WorldRenderer {
     return p.isSelf || this.nearSelf(p.wx, p.wy);
   }
 
+  // ---------- (G5.19) สกิล R T G B Y ----------
+
+  /** สกิลที่ผู้เล่นนี้ร่ายอยู่ (ผลโดนของท่านี้ยังมาได้) */
+  private liveStrike(p: WarriorView, now: number): StrikeRun | undefined {
+    const run = p.rig.run;
+    if (!run) return undefined;
+    const t = now - run.cast.start;
+    return t >= 0 && t < run.def.durationS + 0.6 ? run : undefined;
+  }
+
+  /** HitEvent ของสกิล: จุดแสงที่ตัวที่โดน · แทงเปิดทางมีเสียงโดนต่อตัว */
+  private strikeHit(p: WarriorView, run: StrikeRun, spec: DamageSpec, now: number): void {
+    const target = spec.targetId ? (this.monsters.get(spec.targetId) ?? this.players.get(spec.targetId)) : undefined;
+    const x = target ? target.wx : spec.at.x;
+    const y = target ? target.wy : spec.at.y;
+    const index = run.addHit(spec.targetId ?? "", x, y, now, UNIT);
+    if (index >= 0 && run.def.hitCue && this.hears(p)) this.strikeCue(p, run, run.def.hitCue, Math.min(index, 4) * 0.024, index);
+  }
+
+  /** เวลาในท่า → เสียงตามลำดับ จังหวะโดน และจอสั่น (V101 controller step/resolve) */
+  private stepStrike(p: WarriorView, a: { contacted: boolean }, run: StrikeRun, now: number): void {
+    const def = run.def;
+    const t = now - run.cast.start;
+    if (!soundSettings.audible) run.mute();
+    if (t >= def.impact) {
+      run.touch();
+      a.contacted = true;
+    }
+    while (run.nextCue < def.cues.length) {
+      const [at, part] = def.cues[run.nextCue]!;
+      if (t < at) break;
+      if (part === "impact") {
+        // เสียงโดน/ไม่โดนรอผลจากเซิร์ฟเวอร์ได้ไม่เกิน IMPACT_GRACE_S
+        const hit = run.hits.length > 0;
+        if (!hit && !def.harmless && t < at + IMPACT_GRACE_S) break;
+        if (this.hears(p)) this.strikeCue(p, run, hit ? "impact" : "step");
+        if (p.isSelf && (hit || def.groundStrike) && def.shake > 0) {
+          this.shakeAt = now;
+          this.shakeStrength = def.shake * (hit ? 1 : 0.55);
+        }
+      } else if (this.hears(p)) this.strikeCue(p, run, part);
+      run.nextCue++;
+    }
+  }
+
+  private strikeCue(p: WarriorView, run: StrikeRun, part: string, delay = 0, index = 0): void {
+    const a = this.audio;
+    if (!a || !soundSettings.audible || a.state !== "running") {
+      if (a?.state === "suspended") void a.resume();
+      return;
+    }
+    // (G15.5) เสียงสกิลอยู่กลุ่มต่อสู้ · ระดับ 0 ไม่สร้างเสียง
+    const out = this.mixer?.combat;
+    if (!out || groupVolume(soundSettings.get(), "combat") <= 0) return;
+    try {
+      const pan = p.isSelf ? run.cast.dx : Math.max(-1, Math.min(1, (p.wx - (this.selfView()?.wx ?? p.wx)) / HEAR_RANGE));
+      run.sinks.push(run.def.audio(out.audio, part, a.currentTime + delay, pan, index));
+      if (run.sinks.length > 12) run.sinks.shift();
+    } catch {
+      // เสียงเล่นไม่ได้ไม่ควรทำให้เกมหยุด
+    }
+  }
+
+  /**
+   * ชั้นหน้าตัวละคร (พิกเซลโลก): แสงตอนโดนของสกิล กำแพงโล่ และเครื่องหมายเหนือมอนที่ถูกคำรามเรียก
+   * คนที่อยู่ไกลกล้องข้าม
+   */
+  private drawRigFront(ctx: CanvasRenderingContext2D, view: Phaser.Geom.Rectangle, now: number, calm: boolean): void {
+    ctx.save();
+    ctx.scale(1 / UNIT, 1 / UNIT);
+    for (const p of this.players.values()) {
+      if (!p.rig.busyFront) continue;
+      const pad = 420;
+      if (p.wx < view.x - pad || p.wx > view.right + pad || p.wy < view.y - pad || p.wy > view.bottom + pad) continue;
+      p.rig.paintFront(ctx, p, now, calm);
+    }
+    if (this.taunts.size > 0) {
+      const mobs = new Map<{ x: number; y: number; hp: number }, { called: number; mark: number; cracked: number }>();
+      for (const [id, mark] of this.taunts) {
+        const m = this.monsters.get(id);
+        if (!m || m.hidden || !m.alive) continue;
+        mobs.set({ x: m.wx, y: m.wy, hp: 1 }, { called: now + 1, mark, cracked: 0 });
+      }
+      rallyMarkers(ctx, { mobs, time: now, seconds: () => now }, calm);
+    }
+    ctx.restore();
+  }
+
   private burstSlime(m: SlimeView, now: number): void {
     m.burst = true;
     m.hidden = true;
@@ -831,7 +945,7 @@ export class ArtWorld implements WorldRenderer {
 
     // ชั้นพื้น: รอยแตกและตราดาบกวาด วงเตือน วงใต้เท้า เงา ของบนพื้น
     const rigCalm = REDUCED_MOTION ? REDUCED_MOTION.matches : CALM;
-    if (RIG_ON) this.drawRigGround(ctx, view, now, rigCalm);
+    if (RIG_ON) this.drawRigGround(ctx, view, now, rigCalm, img as unknown as RigArt);
     else {
       const charging = [...this.players.values()].filter((p) => p.action?.kind === "skill" && !p.action.contacted && now >= p.action.startAt);
       paintWarriorGround(ctx, this.effects, this.groundAction(charging[0], now), charging[0] ?? { x: 0, y: 0 }, now, CALM);
@@ -921,6 +1035,7 @@ export class ArtWorld implements WorldRenderer {
       ctx.restore();
     }
     for (const w of this.warnings) this.drawImpact(ctx, w, now);
+    if (RIG_ON) this.drawRigFront(ctx, view, now, rigCalm);
     for (const p of this.players.values()) this.drawLevelUp(ctx, p, now, true);
 
     // ป้ายบนหัว: แถบ HP มอน ไอคอนของตก (ลำดับเดียวกับเดโม: ของอยู่บนตัวละคร) ชื่อผู้เล่น ชื่อของ เลขดาเมจ
@@ -1059,7 +1174,7 @@ export class ArtWorld implements WorldRenderer {
    * (G16.8) ชั้นพื้นของโครง V99g (พิกเซลโลก หลังพื้นและท่าพุ่ง ก่อนตัวละคร · review.mjs drawArea)
    * คลื่นดาบกวาดกับรอยร้าวตรึงที่จุดโดน · วงเวทหมุนที่เท้าคนร่ายตั้งแต่เริ่มท่า · คนที่อยู่ไกลกล้องข้าม
    */
-  private drawRigGround(ctx: CanvasRenderingContext2D, view: Phaser.Geom.Rectangle, now: number, calm: boolean): void {
+  private drawRigGround(ctx: CanvasRenderingContext2D, view: Phaser.Geom.Rectangle, now: number, calm: boolean, art: RigArt): void {
     let saved = false;
     for (const p of this.players.values()) {
       if (!p.rig.busyGround) continue;
@@ -1070,7 +1185,7 @@ export class ArtWorld implements WorldRenderer {
         ctx.scale(1 / UNIT, 1 / UNIT);
         saved = true;
       }
-      p.rig.paintGround(ctx, p, now, calm);
+      p.rig.paintGround(ctx, p, now, calm, art);
     }
     if (saved) ctx.restore();
   }
@@ -1086,6 +1201,12 @@ export class ArtWorld implements WorldRenderer {
     for (const p of this.players.values()) {
       const a = p.action;
       if (!a || now < a.startAt) continue;
+      // (G5.19) สกิล R T G B Y: เสียงและจังหวะโดนตามเวลาท่าของ Codex (ไม่มีคลื่นดาบกวาด)
+      const run = p.rig.run;
+      if (RIG_ON && run && run.def.moveId === a.move.moveId && Math.abs(run.cast.start - a.startAt) < 1e-6) {
+        this.stepStrike(p, a, run, now);
+        continue;
+      }
       const t = poseTime(a, now);
       if (!a.swung && t >= a.timeline.activeFrom) {
         a.swung = true;
@@ -1434,6 +1555,10 @@ export class ArtWorld implements WorldRenderer {
     const k = 1 / UNIT;
     const list = [...this.players.values()];
     if (list.length === 0) return;
+    // (G5.19) ยกป้ายหนีตัวที่กระโดดหรือชูดาบตอนร่ายสกิล (พิกเซลโลก → หน่วยเดโม)
+    const now = nowS();
+    const calm = REDUCED_MOTION ? REDUCED_MOTION.matches : CALM;
+    const rigLift = (p: WarriorView): number => (RIG_ON ? toDemo(p.rig.labelLift(now, calm)) : 0);
     // V80: ป้ายคงขนาดบนจอ (s = 1/ซูม) ยึดที่ขอบล่างป้าย (-132) กรอบที่ใช้หลบกันจึงสูง 38·s
     const s = this.labelZoom > 0 ? 1 / this.labelZoom : 1;
     let lifts: Map<string, number> | undefined;
@@ -1443,7 +1568,7 @@ export class ArtWorld implements WorldRenderer {
       plates = list.map((p, i) => ({
         id: String(i),
         x: p.x,
-        top: p.y - 132 * k - 38 * k * s,
+        top: p.y - 132 * k - 38 * k * s - rigLift(p),
         width: Math.max(103 * k, ctx.measureText(nameplateText(p)).width + 10 * k) * s,
         height: (38 + (p.isSelf && overheadMpFraction(this.ownMp) !== undefined ? 8 : 0)) * k * s,
         depth: p.y,
@@ -1452,7 +1577,8 @@ export class ArtWorld implements WorldRenderer {
       lifts = stackPlates(plates, 2 * k * s);
     }
     list.forEach((p, i) => {
-      const lift = lifts?.get(String(i)) ?? 0;
+      // ป้ายที่ยกหนีกัน + ยกหนีท่าสกิล (G5.19) ทั้งจุดยึดและตัวป้าย
+      const lift = (lifts?.get(String(i)) ?? 0) + rigLift(p);
       atScreenSize(ctx, p.x, p.y - 132 * k - lift, this.labelZoom, () => this.drawNameplate(ctx, p, lift));
     });
     const r1 = (v: number): number => Math.round(v * 10) / 10;
