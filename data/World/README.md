@@ -6,7 +6,7 @@
 
 | หัวข้อ | เปิดไฟล์ |
 |---|---|
-| ภาพรวมโลกและขอบเขตแพตช์แรก | [เกาะ 9 เขตและภาพดินแดนอนาคตที่เสนอ](../../coord/visual-handoff-world-atlas.md) · G9.11–G9.13 |
+| ภาพรวมโลกและขอบเขตแพตช์แรก | [พื้นที่กลาง 9 เขตและแบบเสนอแผ่นดินต่อเนื่อง](../../coord/visual-handoff-world-atlas.md) · G9.11–G9.13 |
 | โลก | [world.ts](../../packages/shared/src/data/world.ts) · [ผังฉาก](../../packages/shared/src/data/maps.ts) · [ทางเชื่อม](../../packages/server/src/world/links.ts) |
 | ขอบชน | [collision.ts](../../packages/shared/src/rules/collision.ts) · [แผนที่ผู้เล่น](../../packages/client/src/ui/world-map.ts) · [ทดสอบเดินทาง](../../tools/e2e/map-tour.mjs) |
 | ภาพทุ่งใบอ่อน | [meadow-v64](../../art/final/meadow-v64/) · [แผนที่และมินิแมป](../../previews/maps/) · [เมือง](../Town/) |
