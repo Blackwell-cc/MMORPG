@@ -5,6 +5,10 @@ import { skillWarmSteps, skillWarmStat, warmSkillFx, WARM_CANVAS } from "../src/
 import type { WorldImages } from "../src/art/world/assets.ts";
 import { ATTACK } from "../src/art/world/codex/painters.js";
 import { UNIT } from "../src/art/world/units.ts";
+import { RIG_ON } from "../src/art/world/warrior-rig.ts";
+
+// Node ไม่มี Path2D (ชุดของ Warrior V99g ใช้) · แทนด้วยตัวจดคำสั่งที่ไม่วาดอะไร
+globalThis.Path2D ??= class { moveTo() {} lineTo() {} bezierCurveTo() {} quadraticCurveTo() {} arc() {} ellipse() {} closePath() {} rect() {} addPath() {} } as unknown as typeof Path2D;
 
 /** ctx ปลอม: จดชื่อคำสั่งวาดที่ถูกเรียก (พร้อมอาร์กิวเมนต์แรกของ drawImage) */
 function fakeCtx() {
@@ -78,7 +82,26 @@ test("ตอนโดน: คลื่นดาบ (เส้นโค้งห�
   assert.ok(calls.filter((c) => c === "fill").length > 10, "รอยแตกและประกาย");
 });
 
-test("มีภาพ: เพิ่มขั้นภาพท่าดาบกวาด วาดทุกเฟรมของท่า", () => {
+test("มีภาพ (Warrior V99g ค่าเริ่ม): เพิ่มขั้นวงเวท ท่าเหวี่ยง คลื่นและรอยร้าว ด้วยตัววาดของโครง", { skip: !RIG_ON }, () => {
+  const steps = skillWarmSteps(fakeImages(), C, C, false);
+  assert.deepEqual(
+    steps.map((s) => s.name),
+    ["charge", "blade", "contact", "rig-cast", "rig-swing", "rig-roll", "rig-sweep"],
+  );
+  const [cast, swing, roll, sweep] = steps.slice(3).map((s) => {
+    const f = fakeCtx();
+    s.draw(f.ctx, NOW);
+    return f;
+  });
+  assert.ok(cast!.calls.includes("createRadialGradient") || cast!.calls.includes("arc"), "วงเวทที่เท้า");
+  const names = new Set(swing!.images.map((i) => (i as { name: string }).name));
+  assert.ok(names.has("rig") && names.has("idle"), "ชุดจากภาพส่วนตัว (rig) และหน้า (idle)");
+  assert.ok(names.has("wolfShield"), "ชุดหมาป่าครามก็เตรียม");
+  assert.ok(roll!.calls.filter((c) => c === "rotate").length >= 6 && roll!.images.length > 0, "ม้วนหน้า: ชุดหมุนหลายมุม ทั้งสองทิศ");
+  assert.ok(sweep!.calls.filter((c) => c === "stroke" || c === "fill").length > 20, "คลื่นและรอยร้าววาดจริง");
+});
+
+test("มีภาพ (?warrior=old): เพิ่มขั้นภาพท่าดาบกวาด วาดทุกเฟรมของท่า", { skip: RIG_ON }, () => {
   const steps = skillWarmSteps(fakeImages(), C, C, false);
   assert.equal(steps.at(-1)?.name, "poses");
   const { ctx, images } = fakeCtx();

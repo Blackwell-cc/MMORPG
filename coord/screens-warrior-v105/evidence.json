@@ -1,0 +1,112 @@
+{
+  "version": "V105",
+  "scope": "local Chrome and FakeLink",
+  "skills": {
+    "maelstrom": {
+      "beats": [
+        272,
+        464,
+        688
+      ],
+      "targets": 5,
+      "cues": [
+        "brace",
+        "drive",
+        "impact",
+        "impact",
+        "impact"
+      ]
+    },
+    "royalcut": {
+      "beats": [
+        528
+      ],
+      "targets": 2,
+      "cues": [
+        "brace",
+        "drive",
+        "impact"
+      ]
+    },
+    "tempo": {
+      "beats": [
+        384
+      ],
+      "targets": 0,
+      "cues": [
+        "brace",
+        "drive",
+        "step"
+      ]
+    },
+    "sunseal": {
+      "beats": [
+        384
+      ],
+      "targets": 7,
+      "cues": [
+        "brace",
+        "drive",
+        "impact"
+      ]
+    },
+    "muster": {
+      "beats": [
+        544
+      ],
+      "targets": 7,
+      "cues": [
+        "brace",
+        "drive",
+        "impact"
+      ]
+    },
+    "oath": {
+      "beats": [
+        576
+      ],
+      "targets": 0,
+      "cues": [
+        "brace",
+        "drive",
+        "step"
+      ]
+    }
+  },
+  "poise": {
+    "tempo": 1,
+    "drill": 1,
+    "poise": 1
+  },
+  "pulled": 7,
+  "combo": {
+    "tempo": 1,
+    "maelstrom": 4,
+    "royalcut": 1,
+    "chain": 1,
+    "release": 1
+  },
+  "shards": [
+    "m2"
+  ],
+  "switch": "Swordmaster → Royal Paladin → Swordmaster",
+  "defense": {
+    "drill": 1,
+    "rampart": 1,
+    "block": 1,
+    "return": 1,
+    "wall": 1,
+    "release": 1,
+    "sunseal": 1,
+    "laststand": 1
+  },
+  "huntParty": [
+    "player-self",
+    "player-buddy"
+  ],
+  "midCastKit": [
+    15,
+    11
+  ],
+  "errors": []
+}

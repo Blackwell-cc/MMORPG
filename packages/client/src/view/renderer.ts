@@ -8,6 +8,7 @@
 // ตัววาดห้ามคำนวณดาเมจ ตำแหน่ง หรือผลใด ๆ เอง ทำหน้าที่วาดอย่างเดียว
 import type Phaser from "phaser";
 import type { AreaShape, AttackKind, MonsterMode, StatBlock } from "@upclass/shared";
+import type { EquipSlot } from "@upclass/shared/data/equipment.ts";
 import type { MapLayout } from "@upclass/shared/data/maps.ts";
 import type { CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import type { DropClaim } from "../logic/world-rules.ts";
@@ -53,6 +54,10 @@ export interface PlayerSprite {
   setLifePose?(pose: LifePose): void;
   /** (ลูกทีม ง รอบ 11) ภาพท่าพุ่ง V82 ของคนนี้ ส่งทุกเฟรม · null = ไม่มีหรือทิ้งแล้ว · ภาพอย่างเดียว ไม่ตัดสินผล */
   setDash?(fx: DashFx | null): void;
+  /** (G16.8 แชมป์) ตัวเรา: มีคำสั่งเดินในเฟรมนี้ไหม (ส่งทุกเฟรม) · ไม่มีคำสั่ง = ท่ายืนทันที · คนอื่นไม่ส่ง (ใช้การเลื่อนจริง) */
+  setWalking?(on: boolean): void;
+  /** (G16.8 แชมป์) ของที่สวม ช่อง → รหัสไอเทม (ภาพชุดบนตัว) · undefined = ยังไม่รู้ ใช้ชุดเริ่มต้น */
+  setGear?(gear: Partial<Record<EquipSlot, string>> | undefined): void;
   destroy(): void;
 }
 
@@ -189,6 +194,11 @@ export interface WorldRenderer {
    * วาดเป็นพิกเซลโลกหลังพื้น สะพาน และท่าพุ่ง ก่อนตัวละครและวงเตือน · ภาพอย่างเดียว ไม่มีผลกับการเดิน
    */
   setWalkMarkers?(list: readonly WalkMarkerView[]): void;
+  /**
+   * (G16.8 แชมป์) มุมของท่าที่เซิร์ฟเวอร์ประกาศ (ActionEvent.angle) สำหรับท่าที่เล่นภาพไปก่อนแล้ว
+   * ภาพพื้นที่โดน (พัดดาบกวาด) ใช้มุมเดียวกับที่เซิร์ฟเวอร์ตรวจ · ทิศที่ตัวละครหันไม่เปลี่ยน
+   */
+  setSwingAngle?(actorId: string, moveId: string, angle: number): void;
   /** ปิดและลบของบนจอเมื่อฉากปิด */
   destroy?(): void;
 }

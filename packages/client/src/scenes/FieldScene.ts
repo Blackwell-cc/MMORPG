@@ -40,6 +40,7 @@ import { FpsBox } from "../debug/fps-box.ts";
 import { ActionGate, type ActionPlan } from "../logic/action-gate.ts";
 import { CLICK_STOP, ClickMover, type ClickMoveTarget } from "../logic/click-move.ts";
 import { WalkMarkers } from "../logic/walk-marker.ts";
+import { gearOfEquipped, gearOfRemote } from "../logic/warrior-look.ts";
 import { KeyTaps } from "../logic/key-taps.ts";
 import type { CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { DashControl, dashDirection, type DashBlock } from "../logic/dash.ts";
@@ -148,6 +149,8 @@ interface QueuedSwing {
   /** เป้าที่ล็อกตอนกด (บันทึกไว้ให้เทสต์อ่าน) */
   targetId?: string;
   spec: Omit<SwingSpec, "from" | "angle" | "own">;
+  /** (G16.8) มุมที่เซิร์ฟเวอร์ใช้ตรวจโดน (ActionEvent.angle) ถ้าประกาศมาก่อนภาพเริ่ม */
+  hitAngle?: number;
 }
 
 interface PendingPickup {
@@ -696,6 +699,8 @@ export class FieldScene extends Phaser.Scene {
       r.sprite.setLabel(p.name, p.level);
       r.sprite.setDisconnected(p.disconnected);
       r.sprite.setLifePose?.(this.poseOf(key, p));
+      // (G16.8) ชุดบนตัวคนอื่นจาก PlayerState.gear (ทีม B · G7.16) · ยังไม่มีฟิลด์ = ชุดเริ่มต้น
+      r.sprite.setGear?.(gearOfRemote(p));
       this.noteLevel(key, p.level);
     });
     for (const [key, r] of this.others) {
@@ -717,6 +722,7 @@ export class FieldScene extends Phaser.Scene {
     if (!this.self || this.self.key !== sid) {
       this.self?.sprite.destroy();
       this.self = { key: sid, sprite: this.world.createPlayer({ id: sid, isSelf: true }) };
+      this.self.sprite.setGear?.(gearOfEquipped(this.equipped));
       this.predictor.reset(mine.x, mine.y, now);
       this.cameras.main.centerOn(mine.x, mine.y);
       this.followProxy.setPosition(mine.x, mine.y);
@@ -772,6 +778,8 @@ export class FieldScene extends Phaser.Scene {
     s.setLabel(mine.name, mine.level);
     s.setDisconnected(false);
     s.setLifePose?.(pose);
+    // (G16.8) ท่าเดินของโครง V99g: เดินเฉพาะเฟรมที่มีคำสั่งเดินและเดินได้ ไม่มีคำสั่ง = ท่ายืนในเฟรมนี้
+    s.setWalking?.(speedScale > 0 && (dir.x !== 0 || dir.y !== 0));
     this.noteLevel(sid, mine.level);
     this.followProxy.setPosition(this.predictor.x, this.predictor.y);
   }
@@ -1142,6 +1150,7 @@ export class FieldScene extends Phaser.Scene {
     this.selfFacing = q.angle;
     const actorId = this.self?.key;
     this.world.playSwing({ ...q.spec, from, angle: q.angle, own: true, ...(actorId ? { actorId } : {}) });
+    if (actorId && q.hitAngle !== undefined) this.world.setSwingAngle?.(actorId, q.spec.moveId, q.hitAngle);
     this.noteSwing({ at: performance.now(), own: true, moveId: q.spec.moveId, angle: q.angle, requestId: q.requestId, ...(q.targetId ? { targetId: q.targetId } : {}) });
   }
 
@@ -1242,6 +1251,7 @@ export class FieldScene extends Phaser.Scene {
     const kind: AttackKind = e.moveId === GAME_RULES.skillMoveId ? "skill" : "basic";
     const spec = this.swingSpecFor(move, { kind, comboIndex: kind === "basic" ? (e.comboIndex ?? 0) : null });
     this.world.playSwing({ ...spec, from, angle, own, actorId: e.actorId, elapsedMs: Math.max(0, this.serverNow - e.startedAt) });
+    if (kind === "skill" && e.angle !== undefined) this.world.setSwingAngle?.(e.actorId, e.moveId, e.angle);
     this.noteSwing({ at: performance.now(), own, actorId: e.actorId, moveId: e.moveId, angle, actionId: e.actionId, ...(e.targetId ? { targetId: e.targetId } : {}) });
   }
 
@@ -1264,6 +1274,10 @@ export class FieldScene extends Phaser.Scene {
     if (q && q.requestId === e.requestId) {
       const kind: AttackKind = e.moveId === GAME_RULES.skillMoveId ? "skill" : "basic";
       q.spec = this.swingSpecFor(move, { kind, comboIndex: kind === "basic" ? (e.comboIndex ?? 0) : null });
+      if (e.angle !== undefined) q.hitAngle = e.angle;
+    } else if (matched && e.angle !== undefined) {
+      // (G16.8) ภาพเริ่มไปแล้ว: พัดดาบกวาดใช้มุมที่เซิร์ฟเวอร์ตรวจโดน
+      this.world.setSwingAngle?.(e.actorId, e.moveId, e.angle);
     }
   }
 
@@ -1351,6 +1365,7 @@ export class FieldScene extends Phaser.Scene {
     // ผลร้าน/ซื้อ/ใช้ยาบางทางส่งมาเฉพาะกอง: ไม่มี equipped = ของที่สวมไม่เปลี่ยน
     if (Array.isArray(s.equipped)) {
       this.equipped = s.equipped.map((e) => ({ ...e }));
+      this.self?.sprite.setGear?.(gearOfEquipped(this.equipped));
       this.hud.setEquipped?.(this.equipped.map((e) => ({ slot: e.slot, stackId: e.stackId, itemTypeId: e.itemTypeId, name: itemName(e.itemTypeId) })));
     }
     this.refreshBag();
