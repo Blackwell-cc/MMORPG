@@ -27,12 +27,18 @@ test("ทุกไฟล์ในชุดเสียงมีอยู่จ�
 });
 
 test("sfxFor: เหตุการณ์หลักไปชุดเสียงที่แชมป์เลือก", () => {
-  assert.equal(sfxFor("basic", 0, false)?.pool, "swing");
-  assert.equal(sfxFor("basic", 2, false)?.pool, "swingHeavy");
+  // (G16.37) ตีธรรมดาเสียงเดียวกันทุกจังหวะและทุกมอน ไม่สุ่มสูงต่ำ · คริเท่านั้นที่เปลี่ยน
+  for (const i of [0, 1, 2]) {
+    const swing = sfxFor("basic", i, false)!;
+    assert.equal(swing.pool, "swing");
+    assert.equal(swing.jitter, 0);
+    for (const mon of Object.keys(MONSTER_SOUND)) assert.equal(sfxFor("basicHit", i, false, mon)?.pool, "hit");
+  }
+  assert.equal(SFX_POOLS.swing.length, 1);
+  assert.equal(SFX_POOLS.hit.length, 1);
+  assert.equal(SFX_POOLS.crit.length, 1);
   assert.equal(sfxFor("basicHit", 0, true, "leaf-slime")?.pool, "crit");
-  assert.equal(sfxFor("basicHit", 0, false, "rookie-goblin")?.pool, "hitBig");
-  assert.equal(sfxFor("basicHit", 0, false, "leaf-slime")?.pool, "hitSoft");
-  assert.equal(sfxFor("basicHit", 2, false, "pebble-crab")?.pool, "hitFinisher");
+  assert.ok(sfxFor("guardBreak", 0, false)!.gain > sfxFor("basicHit", 0, false)!.gain);
   assert.equal(sfxFor("guardBreak", 0, false)?.pool, "guardBreak");
   assert.equal(sfxFor("charge", 0, false)?.pool, "skillCharge");
   assert.equal(sfxFor("sweep", 0, false)?.pool, "skillBurst");
@@ -96,7 +102,7 @@ test("SfxBank: โหลดครบ · ไฟล์เสียนับแย�
   assert.equal(bank.loaded, SFX_FILES.length - 1);
   let last = "";
   for (let i = 0; i < 40; i++) {
-    const got = bank.choose("swing", () => 0)!;
+    const got = bank.choose("hurt", () => 0)!;
     assert.notEqual(got.id, last);
     last = got.id;
   }
