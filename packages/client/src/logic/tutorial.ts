@@ -1,8 +1,6 @@
 // (แชมป์ G10.12) บทสอน V109b ฝั่งหน้าจอ: คำแนะนำแต่ละขั้น ตัวติดตาม และธงจบ A
 // ลำดับตาม G10-c1 · คำพูดจากตัวอย่าง V109b (previews/hud-v109/journey.mjs) ยังรอตรวจคำ
 // ไม่ตัดสินอะไรเอง: ขั้น ความคืบหน้า และการจบมาจากเซิร์ฟเวอร์ (S2C.tutorial) เท่านั้น
-import { FIRST_MAP } from "@upclass/shared/constants.ts";
-import { TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
 import type { TutorialEvent, TutorialStepId, TutorialTarget } from "../net/tutorial-protocol.ts";
 
 export const TUTORIAL_ORDER: readonly TutorialStepId[] = [
@@ -122,8 +120,6 @@ export const FLAG_TITLE = "จบบทสอนแล้ว";
 export const FLAG_SUB = "ออกผจญภัยได้อย่างอิสระ";
 /** ธงแสดงนานเท่าไร (มิลลิวินาที) แล้วหายเอง G10.8 เสนอ 2–3 วินาที */
 export const FLAG_MS = 3000;
-/** ถ้าเข้าเกมใหม่ภายในช่วงนี้หลังส่งเควส ยังแสดงธง (หลุดตอนส่งพอดี) */
-export const FLAG_RECENT_MS = 15_000;
 
 export interface TrackerView {
   step: TutorialStepId;
@@ -133,6 +129,8 @@ export interface TrackerView {
   title: string;
   place: string;
   art: TutorialArt;
+  /** จุดหมายจากเซิร์ฟเวอร์ (null = ไม่มีที่ให้เดิน) */
+  target: TutorialTarget | null;
   progress: number;
   goal: number;
   /** 0–1 สำหรับแถบความคืบหน้า: ขั้นที่ผ่านแล้วรวมความคืบหน้าในขั้นนี้ */
@@ -143,17 +141,19 @@ export function isTutorialEvent(e: unknown): e is TutorialEvent {
   if (!e || typeof e !== "object") return false;
   const v = e as Record<string, unknown>;
   const stepOk = v.step === "done" || TUTORIAL_ORDER.includes(v.step as TutorialStepId);
-  return stepOk && Number.isFinite(v.progress) && Number.isFinite(v.goal) && Number.isFinite(v.finishedAt);
+  const targetOk = v.target === null || v.target === undefined || (typeof v.target === "object" && typeof (v.target as { kind?: unknown }).kind === "string");
+  return stepOk && targetOk && Number.isFinite(v.progress) && Number.isFinite(v.goal) && Number.isFinite(v.stepIndex) && Number.isFinite(v.totalSteps);
 }
 
 export function trackerView(e: TutorialEvent | undefined): TrackerView | undefined {
   if (!e || e.step === "done") return undefined;
-  const i = TUTORIAL_ORDER.indexOf(e.step);
-  if (i < 0) return undefined;
+  if (!TUTORIAL_ORDER.includes(e.step)) return undefined;
   const t = TUTORIAL_TEXT[e.step];
+  // ลำดับและจำนวนขั้นมาจากเซิร์ฟเวอร์ (เผื่อเพิ่มขั้นภายหลัง) ค่าผิดช่วงใช้ลำดับในเครื่องแทน
+  const total = e.totalSteps >= 1 ? Math.floor(e.totalSteps) : TUTORIAL_ORDER.length;
+  const i = e.stepIndex >= 0 && e.stepIndex < total ? Math.floor(e.stepIndex) : TUTORIAL_ORDER.indexOf(e.step);
   const goal = Math.max(1, Math.floor(e.goal));
   const progress = Math.min(goal, Math.max(0, Math.floor(e.progress)));
-  const total = TUTORIAL_ORDER.length;
   return {
     step: e.step,
     index: i + 1,
@@ -161,6 +161,7 @@ export function trackerView(e: TutorialEvent | undefined): TrackerView | undefin
     title: t.title,
     place: t.place,
     art: t.art,
+    target: e.target ?? null,
     progress,
     goal,
     fill: (i + progress / goal) / total,
@@ -178,7 +179,7 @@ export interface TutorialUpdate {
  * สถานะหน้าจอบทสอน (ไม่มี DOM) · เซิร์ฟเวอร์ส่ง S2C.tutorial มาซ้ำได้ (เข้าใหม่ ต่อใหม่ ความคืบหน้าเปลี่ยน)
  * - การ์ดคำแนะนำเปิดเมื่อขั้นเปลี่ยน (รวมครั้งแรกที่เห็นขั้นในรอบนี้) ไม่เปิดซ้ำเมื่อแค่ความคืบหน้าเปลี่ยน
  * - ระหว่างเปิดกระเป๋า เก็บการ์ดไว้ก่อน ปิดกระเป๋าแล้วจึงเปิด (V109b: สวมดาบ → ปิดกระเป๋า → เป้าหมายใหม่)
- * - ธงจบ A ขึ้นครั้งเดียว: เห็น done หลังจากเคยเห็นขั้นที่ยังไม่จบในรอบนี้ หรือ finishedAt ยังใหม่
+ * - ธงจบ A ขึ้นครั้งเดียว: ข้อความมี justFinished หรือเห็น done หลังจากเคยเห็นขั้นที่ยังไม่จบในรอบนี้
  *   ถ้ากระเป๋าเปิดอยู่ รอปิดก่อน (G10.2 "แสดงครั้งเดียวหลังสวมสำเร็จและปิดกระเป๋า")
  */
 export class TutorialFlow {
@@ -190,15 +191,13 @@ export class TutorialFlow {
   private promptHeld?: TutorialStepId;
   private bagOpen = false;
 
-  /** serverNow = เวลาเซิร์ฟเวอร์โดยประมาณ (มิลลิวินาที) ใช้ตัดสินว่า finishedAt ยังใหม่ไหม */
-  update(e: TutorialEvent, serverNow: number): TutorialUpdate {
+  update(e: TutorialEvent): TutorialUpdate {
     const prev = this.lastStep;
     this.event = e;
     this.lastStep = e.step;
     if (e.step === "done") {
       this.promptHeld = undefined;
-      const fresh = e.finishedAt > 0 && serverNow - e.finishedAt <= FLAG_RECENT_MS;
-      if (!this.flagDone && (this.sawUnfinished || fresh)) {
+      if (!this.flagDone && (this.sawUnfinished || e.justFinished === true)) {
         this.flagDone = true;
         if (this.bagOpen) {
           this.flagHeld = true;
@@ -238,27 +237,3 @@ export class TutorialFlow {
   }
 }
 
-/**
- * จุดหมายนำทางของแต่ละขั้น (ชั่วคราว จนกว่า TUTORIAL_STEPS ของทีม A จะลง shared) · ใช้รหัสเดิมทั้งหมด ไม่เพิ่มรหัสใหม่
- * ขั้นสวมดาบไม่มีจุดหมาย (ปุ่มเปิดกระเป๋าแทน)
- */
-export function tutorialTarget(step: TutorialStepId): TutorialTarget | undefined {
-  switch (step) {
-    case "join-guild":
-    case "report-guild":
-      return { kind: "npc", mapId: TOWN_MAP_ID, npcId: "guild-clerk" };
-    case "buy-potion":
-      return { kind: "npc", mapId: TOWN_MAP_ID, npcId: "potion-seller" };
-    case "sell-loot":
-      return { kind: "npc", mapId: TOWN_MAP_ID, npcId: "town-buyer" };
-    case "go-field":
-      return { kind: "gate", mapId: TOWN_MAP_ID, toMapId: FIRST_MAP.id };
-    case "return-town":
-      return { kind: "gate", mapId: FIRST_MAP.id, toMapId: TOWN_MAP_ID };
-    case "hunt-slime":
-      return { kind: "monster", mapId: FIRST_MAP.id, typeId: "slime.leaf" };
-    case "collect-loot":
-    case "equip-sword":
-      return undefined;
-  }
-}

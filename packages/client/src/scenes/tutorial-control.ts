@@ -1,9 +1,9 @@
 // (แชมป์ G10.12) ตัวคุมบทสอนฝั่งหน้าจอ: รับขั้นจากเซิร์ฟเวอร์ แสดงตัวติดตาม การ์ดคำแนะนำ ธงจบ A
 // และส่งคำขอยืนยันกับเจ้าหน้าที่กิลด์ (สมัครสมาชิก / ส่งเควส) · ไม่ให้ของ ไม่เปลี่ยนขั้นเอง
 // ส่งซ้ำหลังต่อใหม่ด้วย requestId เดิม เซิร์ฟเวอร์ตอบผลเดิม ไม่ให้ของซ้ำ
-import { CONFIRM_LABEL, isTutorialEvent, trackerView, tutorialTarget, TutorialFlow, type TutorialUpdate } from "../logic/tutorial.ts";
+import { CONFIRM_LABEL, isTutorialEvent, trackerView, TutorialFlow, type TutorialUpdate } from "../logic/tutorial.ts";
 import type { GameLink } from "../net/link.ts";
-import type { TutorialEvent, TutorialResult, TutorialStepId, TutorialTarget } from "../net/tutorial-protocol.ts";
+import type { TutorialConfirmFailReason, TutorialEvent, TutorialResult, TutorialTarget } from "../net/tutorial-protocol.ts";
 import { TutorialScreen } from "../ui/tutorial-screen.ts";
 
 /** ระบบเดินอัตโนมัติของทีมควบคุม (ยังไม่ลง: ไม่มี = ไม่แสดงปุ่มนำทาง) */
@@ -18,8 +18,6 @@ export interface AutoWalk {
 export interface TutorialControlDeps {
   link: GameLink;
   newRequestId: () => string;
-  /** เวลาเซิร์ฟเวอร์โดยประมาณ (มิลลิวินาที) */
-  serverNow: () => number;
   bagOpen: () => boolean;
   openBag: () => void;
   notice: (text: string) => void;
@@ -28,9 +26,13 @@ export interface TutorialControlDeps {
 
 type LogKind = "event" | "prompt" | "flag" | "send" | "resend" | "result" | "walk";
 
-const REASON_TEXT: Readonly<Record<NonNullable<TutorialResult["reason"]>, string>> = {
+const REASON_TEXT: Readonly<Record<TutorialConfirmFailReason, string>> = {
   "wrong-step": "ยังไม่ถึงขั้นนี้ ลองดูภารกิจที่มุมขวาอีกครั้ง",
   "too-far": "อยู่ไกลเจ้าหน้าที่กิลด์เกินไป เดินเข้าไปใกล้อีกนิดนะ",
+  "bag-full": "กระเป๋าเต็ม รับดาบไม่ได้ ลองจัดกระเป๋าก่อนนะ",
+  transferring: "กำลังย้ายพื้นที่ ลองอีกครั้งหลังเข้าแมพเสร็จ",
+  unavailable: "ตอนนี้ยืนยันกับกิลด์ไม่ได้ ลองใหม่ภายหลัง",
+  "save-error": "บันทึกไม่สำเร็จ กดยืนยันอีกครั้งได้เลย",
 };
 
 export class TutorialControl {
@@ -45,7 +47,7 @@ export class TutorialControl {
 
   constructor(rail: HTMLElement, overlayHost: HTMLElement, private readonly deps: TutorialControlDeps) {
     this.screen = new TutorialScreen(rail, overlayHost, {
-      onNavigate: (step) => this.navigate(step),
+      onNavigate: () => this.navigate(),
       onStopWalk: () => this.deps.autoWalk?.stopAutoWalk(),
       onOpenBag: () => this.deps.openBag(),
     });
@@ -62,7 +64,7 @@ export class TutorialControl {
     this.log.push({ at: performance.now(), kind: "event", step: e.step });
     // ขั้นเลยขั้นที่รอยืนยันไปแล้ว = เซิร์ฟเวอร์รับแล้ว (คำตอบอาจหายตอนหลุด) ไม่ต้องส่งซ้ำ
     if (this.pending && e.step !== this.pending.step) this.pending = undefined;
-    this.apply(this.flow.update(e, this.deps.serverNow()));
+    this.apply(this.flow.update(e));
     this.render();
   }
 
@@ -70,7 +72,7 @@ export class TutorialControl {
     if (!this.pending || r.requestId !== this.pending.requestId) return;
     this.log.push({ at: performance.now(), kind: "result", requestId: r.requestId, ok: r.ok, reason: r.reason });
     this.pending = undefined;
-    if (!r.ok) this.deps.notice(REASON_TEXT[r.reason ?? "wrong-step"] ?? REASON_TEXT["wrong-step"]);
+    if (!r.ok) this.deps.notice((r.reason && REASON_TEXT[r.reason]) || REASON_TEXT.unavailable);
   }
 
   /** ต่อใหม่หรือย้ายห้อง: ส่งคำขอที่ค้างซ้ำครั้งเดียวต่อการต่อ ด้วย requestId เดิม */
@@ -111,12 +113,13 @@ export class TutorialControl {
     return sent;
   }
 
-  private navigate(step: TutorialStepId): void {
-    const target = tutorialTarget(step);
+  private navigate(): void {
+    const target = this.flow.event?.target;
+    if (target?.kind === "bag") return this.deps.openBag();
     const walk = this.deps.autoWalk;
     if (!target || !walk) return;
     const ok = walk.startAutoWalk(target);
-    this.log.push({ at: performance.now(), kind: "walk", step, ok });
+    this.log.push({ at: performance.now(), kind: "walk", step: this.flow.event?.step, ok });
     this.screen.setWalking(ok && walk.autoWalking);
   }
 

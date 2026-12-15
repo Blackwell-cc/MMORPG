@@ -69,11 +69,24 @@ import { LinkEmitter, type FieldStateLike, type GameLink, type LinkEvents } from
 import type { SellMessage, StorageDepositMessage, StorageWithdrawMessage } from "../net/shop-protocol.ts";
 import { STORAGE_NPC_ID } from "@upclass/shared/data/storage.ts";
 import { FakeStorage } from "./fake-storage.ts";
-import type { TutorialConfirmMessage, TutorialEvent, TutorialResult, TutorialStepId } from "../net/tutorial-protocol.ts";
+import type { TutorialConfirmMessage, TutorialEvent, TutorialResult, TutorialStepId, TutorialTarget } from "../net/tutorial-protocol.ts";
+import { TUTORIAL_ORDER } from "../logic/tutorial.ts";
 
 /** (แชมป์ G10.12) ?tutorial=1 จำลองข้อความบทสอนไว้ตรวจหน้าจอเท่านั้น · โหมดนี้ไม่มีเมือง ขั้นอื่นเลื่อนด้วย fakeTutorialStep */
 const FAKE_TUTORIAL = new URLSearchParams(globalThis.location?.search ?? "").get("tutorial") === "1";
-const FAKE_TUTORIAL_GOAL: Partial<Record<TutorialStepId, number>> = { "hunt-slime": 3, "collect-loot": 3 };
+const FAKE_TUTORIAL_GOAL: Partial<Record<TutorialStepId, number>> = { "hunt-slime": 3 };
+const FAKE_TUTORIAL_TARGET: Partial<Record<TutorialStepId, TutorialTarget>> = {
+  "join-guild": { kind: "npc", mapId: "town-01", npcId: "guild-clerk" },
+  "equip-sword": { kind: "bag", itemTypeId: "weapon.traveler-sword" },
+  "hunt-slime": { kind: "monster", mapId: "meadow-01", typeId: "slime.leaf" },
+  "report-guild": { kind: "npc", mapId: "town-01", npcId: "guild-clerk" },
+};
+/** รูปเดียวกับเซิร์ฟเวอร์ G10.2 (claude/tutorial-chain) */
+function fakeTutorialEvent(step: TutorialStepId | "done", progress = 0, justFinished = false): TutorialEvent {
+  const total = TUTORIAL_ORDER.length;
+  if (step === "done") return { step, stepIndex: total, totalSteps: total, progress: 0, goal: 0, target: null, ...(justFinished ? { justFinished: true as const } : {}) };
+  return { step, stepIndex: TUTORIAL_ORDER.indexOf(step), totalSteps: total, progress, goal: FAKE_TUTORIAL_GOAL[step] ?? 1, target: FAKE_TUTORIAL_TARGET[step] ?? null };
+}
 
 const SELF = "fake-self";
 const SELF_ID = "player-self";
@@ -969,7 +982,7 @@ export class FakeLink implements GameLink {
   }
 
   // ---------- (แชมป์ G10.12) บทสอนจำลอง ----------
-  private tutorialState: TutorialEvent = { step: "join-guild", progress: 0, goal: 1, finishedAt: 0 };
+  private tutorialState: TutorialEvent = fakeTutorialEvent("join-guild");
   private readonly tutorialAnswers = new Map<string, TutorialResult>();
   /** จำนวนครั้งที่ยืนยันสำเร็จจริง (ส่งซ้ำ requestId เดิมไม่นับ) */
   tutorialGrants = 0;
@@ -979,16 +992,19 @@ export class FakeLink implements GameLink {
     this.deliver(() => {
       let r = this.tutorialAnswers.get(msg.requestId);
       if (!r) {
+        let finished = false;
         if (msg.step === this.tutorialState.step) {
-          r = { requestId: msg.requestId, ok: true };
+          r = { requestId: msg.requestId, step: msg.step, ok: true };
           this.tutorialGrants += 1;
-          this.tutorialState =
-            msg.step === "join-guild"
-              ? { step: "equip-sword", progress: 0, goal: 1, finishedAt: 0 }
-              : { step: "done", progress: 0, goal: 1, finishedAt: this.state?.serverTime ?? Date.now() };
-        } else r = { requestId: msg.requestId, ok: false, reason: "wrong-step" };
+          finished = msg.step === "report-guild";
+          this.tutorialState = fakeTutorialEvent(finished ? "done" : "equip-sword");
+        } else r = { requestId: msg.requestId, step: msg.step, ok: false, reason: "wrong-step" };
         this.tutorialAnswers.set(msg.requestId, r);
+        this.emitter.emit("tutorialResult", { ...r });
+        this.emitter.emit("tutorial", finished ? fakeTutorialEvent("done", 0, true) : { ...this.tutorialState });
+        return;
       }
+      // requestId เดิม: ผลเดิม ไม่ให้ซ้ำ
       this.emitter.emit("tutorialResult", { ...r });
       this.emitter.emit("tutorial", { ...this.tutorialState });
     });
@@ -997,10 +1013,8 @@ export class FakeLink implements GameLink {
 
   /** ตรวจหน้าจอ: เลื่อนบทสอนไปขั้นที่ต้องการ (เหมือนเซิร์ฟเวอร์ยืนยันการกระทำของขั้นก่อน) */
   fakeTutorialStep(step: TutorialStepId | "done", progress = 0): void {
-    const goal = step === "done" ? 1 : (FAKE_TUTORIAL_GOAL[step] ?? 1);
-    const finishedAt = step === "done" ? (this.state?.serverTime ?? Date.now()) : 0;
-    this.tutorialState = { step, progress, goal, finishedAt };
-    this.emitter.emit("tutorial", { ...this.tutorialState });
+    this.tutorialState = fakeTutorialEvent(step, progress);
+    this.emitter.emit("tutorial", step === "done" ? fakeTutorialEvent("done", 0, true) : { ...this.tutorialState });
   }
 
   /** (ยา MP · ลูกทีม ข 14 ธ.ค.) ใช้ยา HP/MP จำลอง (กติกาเดียวกับห้องทุ่ง) · เริ่มมียาในกระเป๋าเพราะโหมดนี้ไม่มีร้าน */

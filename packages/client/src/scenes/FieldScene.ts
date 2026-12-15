@@ -435,7 +435,6 @@ export class FieldScene extends Phaser.Scene {
       this.tutorial = new TutorialControl(tutorialRail, host, {
         link: this.link,
         newRequestId: () => this.newRequestId(),
-        serverNow: () => this.serverNow,
         bagOpen: () => this.hud.bagOpen?.() ?? false,
         openBag: () => this.hud.openBag?.(),
         notice: (t) => this.hud.notice(t, "warn"),

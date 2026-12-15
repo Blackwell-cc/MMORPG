@@ -112,7 +112,7 @@ function artNode(art: TutorialArt, parent: HTMLElement, size: number, big: boole
 
 export interface TutorialScreenHooks {
   /** กดนำทาง · คืน false ถ้าเดินไปเองไม่ได้ (ยังไม่มีระบบเดินอัตโนมัติ หรือไม่มีจุดหมาย) */
-  onNavigate(step: TutorialStepId): void;
+  onNavigate(): void;
   /** กดหยุดเดิน */
   onStopWalk(): void;
   /** ขั้นสวมดาบ: ปุ่มเปิดกระเป๋า */
@@ -237,8 +237,9 @@ export class TutorialScreen {
 
   private renderGo(): void {
     const v = this.view;
-    const bagStep = v?.step === "equip-sword";
-    const show = bagStep || this.navAvailable;
+    const bagStep = v?.target?.kind === "bag";
+    // เดินได้เมื่อมีระบบเดินอัตโนมัติและเซิร์ฟเวอร์ให้จุดหมาย
+    const show = bagStep || (this.navAvailable && !!v?.target);
     this.goBtn.hidden = !show;
     this.goBtn.classList.toggle("walking", this.walking && !bagStep);
     this.goBtn.textContent = bagStep ? "กระเป๋า" : this.walking ? "หยุด" : "นำทาง";
@@ -247,9 +248,9 @@ export class TutorialScreen {
   private pressGo(): void {
     const v = this.view;
     if (!v) return;
-    if (v.step === "equip-sword") return this.hooks.onOpenBag();
+    if (v.target?.kind === "bag") return this.hooks.onOpenBag();
     if (this.walking) return this.hooks.onStopWalk();
-    this.hooks.onNavigate(v.step);
+    this.hooks.onNavigate();
   }
 
   private fold(folded: boolean): void {
