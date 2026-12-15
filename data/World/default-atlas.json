@@ -1,0 +1,14 @@
+{
+  "manifest": "../../art/final/world-atlas-v1/manifest.json",
+  "previewMapId": "meadow-01",
+  "maps": {
+    "core-c": {
+      "mapId": "town-01",
+      "name": "หมู่บ้านนักผจญภัย"
+    },
+    "core-ne": {
+      "mapId": "meadow-01",
+      "name": "ทุ่งใบอ่อน"
+    }
+  }
+}
