@@ -1,0 +1,19 @@
+#warrior-school.order{--w:370px;--left:clamp(344px,calc(50vw - 490px),700px)}
+#warrior-school.order .seal.tier2{background-image:url('../skills/live/advanced53.png');background-size:600% 500%}
+#warrior-school.order .schools{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:5px 0 6px}
+#warrior-school.order .schools button{background:#0a2a26;border:1px solid #948363;border-radius:7px;padding:4px 0;color:#dfd3b8}
+#warrior-school.order .schools .seal{width:23px;height:23px;margin-right:3px;border:1px solid #e7bc6c;border-radius:50%}
+#warrior-school.order .schools button[aria-pressed=true]{background:linear-gradient(#ffe5a1,#eeb669);color:#462719;box-shadow:inset 0 0 0 2px #ffefbe;border-color:#542c0d}
+#warrior-school.order .traits{width:239px}
+#warrior-school.order .basics{display:flex;gap:7px;padding-top:9px;border-top:1px solid #dab87680;margin-top:11px}
+#warrior-school.order .tile[data-bar] span{display:block;position:absolute;height:5px;background:#96ffe8;box-shadow:0 -1px 3px #1b2d51;bottom:0;left:0;border-radius:4px}
+#warrior-school.order .book{width:390px}
+#warrior-school.order .tip{white-space:normal}
+#warrior-school.order.mini .schools{display:none}
+@media(max-width:1599px){#warrior-school.order{--left:25.1vw;--w:clamp(277px,21.5vw,335px)}#warrior-school.order .traits{width:180px;top:17.4vw;left:1.9vw}#warrior-school.order .schools .seal{width:19px;height:19px}}
+@media(max-width:1199px){#warrior-school.order{--left:calc(50vw - 142px);--w:284px;top:2vh;font-size:11px}#warrior-school.order .traits{width:165px;top:33vh}}
+@media(max-width:760px){#warrior-school.order{--left:calc(50vw - 140px);transform:scale(.72)}}
+#warrior-school.order .tile kbd{z-index:1}
+#warrior-school.order .trait-label{white-space:nowrap}
+@media(max-width:1599px){#warrior-school.order .traits{width:201px}#warrior-school.order .trait-label{font-size:11px}}
+@media(min-width:1200px) and (max-width:1310px){#warrior-school.order{--left:24.4vw;--w:271px}}

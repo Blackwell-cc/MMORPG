@@ -1,0 +1,151 @@
+{
+  "version": "V104",
+  "scope": "local Chrome and FakeLink",
+  "skills": {
+    "gale": {
+      "beats": [
+        256,
+        496
+      ],
+      "targets": 5,
+      "cues": [
+        "brace",
+        "drive",
+        "impact",
+        "impact"
+      ]
+    },
+    "pierce": {
+      "beats": [
+        352
+      ],
+      "targets": 3,
+      "cues": [
+        "brace",
+        "drive",
+        "impact"
+      ]
+    },
+    "finish": {
+      "beats": [
+        512
+      ],
+      "targets": 1,
+      "cues": [
+        "brace",
+        "drive",
+        "impact"
+      ]
+    },
+    "cross": {
+      "beats": [
+        336
+      ],
+      "targets": 3,
+      "cues": [
+        "brace",
+        "drive",
+        "impact"
+      ]
+    },
+    "honed": {
+      "beats": [
+        448
+      ],
+      "targets": 0,
+      "cues": [
+        "brace",
+        "drive",
+        "step"
+      ]
+    },
+    "dawn": {
+      "beats": [
+        448
+      ],
+      "targets": 5,
+      "cues": [
+        "brace",
+        "drive",
+        "impact"
+      ]
+    },
+    "command": {
+      "beats": [
+        464
+      ],
+      "targets": 7,
+      "cues": [
+        "brace",
+        "drive",
+        "impact"
+      ]
+    },
+    "rampart": {
+      "beats": [
+        320
+      ],
+      "targets": 0,
+      "cues": [
+        "brace",
+        "drive",
+        "step"
+      ]
+    },
+    "verdict": {
+      "beats": [
+        432
+      ],
+      "targets": 1,
+      "cues": [
+        "brace",
+        "drive",
+        "impact"
+      ]
+    },
+    "safeguard": {
+      "beats": [
+        528
+      ],
+      "targets": 0,
+      "cues": [
+        "brace",
+        "drive",
+        "step"
+      ]
+    }
+  },
+  "pulled": 7,
+  "block": {
+    "drill": 1,
+    "rampart": 1,
+    "block": 1,
+    "guardlight": 1,
+    "anchor": 1
+  },
+  "ward": {
+    "protect": 1,
+    "safeguard": 1,
+    "drill": 1,
+    "absorb": 1,
+    "anchor": 1
+  },
+  "finisher": {
+    "flow": 3,
+    "gale": 2,
+    "pierce": 1,
+    "pursuit": 1,
+    "finish": 1
+  },
+  "basicMs": 180,
+  "switch": "Blade Knight to Paladin",
+  "huntParty": [
+    "player-self",
+    "player-buddy"
+  ],
+  "midCastKit": [
+    15,
+    11
+  ],
+  "errors": []
+}
