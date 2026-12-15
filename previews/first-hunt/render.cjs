@@ -47,6 +47,11 @@ const views={
     <div class="copy"><b>เจ้าหน้าที่กิลด์</b><p>ลองคลิกซ้ายที่สไลม์ใบไม้ดูสิคะ</p><small>กดค้างไว้เพื่อโจมตีต่อเนื่อง</small></div>${mouse}
   </section><div class="pin"></div>`
 }
+// B gives the input cue. C explains the objective without repeating the control.
+views.BC=views.B+views.C.slice(views.C.indexOf('<section'),views.C.indexOf('</section>')+10)
+  .replace(mouse,'')
+  .replace('ลองคลิกซ้ายที่สไลม์ใบไม้ดูสิคะ','ช่วยกำจัดสไลม์ใบไม้ 3 ตัวนะคะ')
+  .replace('กดค้างไว้เพื่อโจมตีต่อเนื่อง','เริ่มจากตัวที่มีวงสีทองได้เลยค่ะ')
 async function render(){
   const browser=await chromium.launch({channel:'chrome'})
   try{
@@ -105,7 +110,7 @@ async function render(){
       }
     }
     if(errors.length)throw Error(JSON.stringify(errors))
-    console.log('PASS: A/B/C, four desktop sizes, resources, text, panel overlap and hotbar clearance')
+    console.log('PASS: A/B/C/BC, four desktop sizes, resources, text, panel overlap and hotbar clearance')
   }finally{await browser.close()}
 }
 render().catch(e=>{console.error(e);process.exitCode=1})
