@@ -847,7 +847,7 @@
 | G16.29 | V108 ตราโล่ซ้อนกับหลอดเลือด | 2 | เสร็จ | Codex | พบจาก G16.27 · `codex/warrior-aegis-v108` · `previews/warrior-play-v108/controller.mjs` · 757c1a6 หลบตราโล่ช่วงร่าย |
 | G16.30 | V108 บัฟหันเข้าเป้ามอนใกล้ตัวเอง | 2 | เสร็จ | Codex | พบจาก G16.27 · `codex/warrior-aegis-v108` · `previews/warrior-play-v108/serve.mjs` · 757c1a6 ร่ายตามทิศผู้เล่นโดยไม่เปลี่ยนเป้า |
 | G16.34 | ชุดโค้ดท่าตั้งโล่ V108 พร้อมชนิดข้อมูลและตัวตรวจ | 2 | เสร็จ | Codex | ต่อ G16.27 · `codex/warrior-guard-kit-v108` · `9c5d252` [ชุดใช้งาน](art/proposals/warrior-guard-v108/) · [manifest](previews/warrior-play-v108/manifest.json) · ภาพและเสียงสังเคราะห์เดิมสำหรับทดลอง · ส่งต่อ G5.16 G5.19 G5.20 รอยืนยันค่าจริง |
-| G16.35 | ตัวตรวจ Chrome ของชุดตั้งโล่ V108 ยังไม่ปิดเสียง | 2 | ว่าง | Codex | พบ 16 ธ.ค. ตอนรับ G16.34 ใน G5.19 · `art/proposals/warrior-guard-v108/check-browser.mjs` เปิด Chrome โดยไม่มี `--mute-audio` ขัดกฎเจ้าของ "ทดสอบทุกครั้งต้องเงียบ" · ขอเพิ่ม `--mute-audio` ใน args ของ Chrome (และ `mute=1` ถ้าโหลดหน้าเกม) · ตรวจผ่าน: แชมป์รัน `node art/proposals/warrior-guard-v108/check-browser.mjs` ได้ผล PASS แบบเงียบ · ระหว่างนี้แชมป์ไม่รันไฟล์นี้ (หัวหน้าสั่ง) |
+| G16.36 | ตัวตรวจ Chrome ของชุดตั้งโล่ V108 ยังไม่ปิดเสียง | 2 | ว่าง | Codex | พบ 16 ธ.ค. ตอนรับ G16.34 ใน G5.19 · `art/proposals/warrior-guard-v108/check-browser.mjs` เปิด Chrome โดยไม่มี `--mute-audio` ขัดกฎเจ้าของ "ทดสอบทุกครั้งต้องเงียบ" · ขอเพิ่ม `--mute-audio` ใน args ของ Chrome (และ `mute=1` ถ้าโหลดหน้าเกม) · ตรวจผ่าน: แชมป์รัน `node art/proposals/warrior-guard-v108/check-browser.mjs` ได้ผล PASS แบบเงียบ · ระหว่างนี้แชมป์ไม่รันไฟล์นี้ (หัวหน้าสั่ง) |
 
 ### เสียงในเกม (แชมป์ดูแลเสียงทั้งหมด ตามที่เจ้าของสั่ง 16 ธ.ค.)
 
