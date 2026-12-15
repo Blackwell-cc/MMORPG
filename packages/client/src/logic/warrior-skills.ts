@@ -2,7 +2,7 @@
 // เซิร์ฟเวอร์ตัดสินทุกอย่าง (แต้ม มานา คูลดาวน์ เป้า ดาเมจ ทางพุ่ง) · ไฟล์นี้แค่: ปุ่มไหนท่าไหน ท่าไหนหันหาตัวใกล้สุด และตำแหน่งบนทางพุ่ง
 import type { ActionEvent } from "@upclass/shared";
 import type { MoveDef } from "@upclass/shared/data/moves.ts";
-import { WARRIOR_BASH, WARRIOR_CLEAVE, WARRIOR_GUARD, WARRIOR_RALLY, WARRIOR_SKILLS, WARRIOR_THRUST } from "@upclass/shared/data/warrior.ts";
+import { WARRIOR_BASH, WARRIOR_CLEAVE, WARRIOR_GUARD, WARRIOR_GUARD_BUFF, WARRIOR_RALLY, WARRIOR_SKILLS, WARRIOR_THRUST } from "@upclass/shared/data/warrior.ts";
 import { thrustProgress } from "@upclass/shared/rules/skill-area.ts";
 
 /**
@@ -41,4 +41,13 @@ export function thrustPoint(path: ThrustPath, t: number): { x: number; y: number
   const u = span > 0 ? (t - path.fromAt) / span : t >= path.toAt ? 1 : 0;
   const k = thrustProgress(u);
   return { x: path.x + (path.toX - path.x) * k, y: path.y + (path.toY - path.y) * k };
+}
+
+/**
+ * (V108) ระดับตั้งโล่สำหรับภาพบัฟ จาก PlayerView.guardDefPct (ทีม A · ตาราง WARRIOR_GUARD_BUFF) · ใช้ได้กับทุกคน
+ * ระดับ 5 ขึ้นไปใช้ค่าระดับ 5 จึงได้ 5 · ไม่รู้จักค่า = 1 (ภาพเล็กสุด)
+ */
+export function wardRankOf(defPct: number | undefined): number {
+  const i = WARRIOR_GUARD_BUFF.findIndex((b) => b.defPct === defPct);
+  return i >= 0 ? i + 1 : 1;
 }

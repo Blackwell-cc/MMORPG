@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { WARRIOR_BASH, WARRIOR_CLEAVE, WARRIOR_GUARD, WARRIOR_RALLY, WARRIOR_SKILL1, WARRIOR_THRUST } from "@upclass/shared/data/warrior.ts";
-import { facesNearest, isSkillMove, SKILL_KEYS, skillKeyOf, thrustPoint } from "../src/logic/warrior-skills.ts";
+import { facesNearest, isSkillMove, SKILL_KEYS, skillKeyOf, thrustPoint, wardRankOf } from "../src/logic/warrior-skills.ts";
 import { STRIKES, strikeOf, StrikeRun } from "../src/art/world/warrior-strikes.ts";
 import { makeAction, WarriorView } from "../src/art/world/warrior.ts";
 import { RIG_ON } from "../src/art/world/warrior-rig.ts";
@@ -46,8 +46,7 @@ test("ทางพุ่ง: ก่อนออกตัวอยู่ที่
 test("ทะเบียนท่า: 5 ท่า เวลาของ Codex ตรงกับตารางท่าของเกม (จังหวะโดน และความยาวท่า)", () => {
   assert.equal(STRIKES.size, 5);
   const ms = (s: number) => Math.round(s * 1000);
-  // ตั้งโล่ V108 แยกไปข้อถัดไป (รอทีม A ปรับตารางท่า)
-  for (const m of FIVE.filter((x) => x !== WARRIOR_GUARD)) {
+  for (const m of FIVE) {
     const def = strikeOf(m.moveId)!;
     assert.ok(def, m.moveId);
     assert.equal(ms(def.durationS), m.durationMs, `${m.moveId} durationMs`);
@@ -62,12 +61,15 @@ test("ทะเบียนท่า: 5 ท่า เวลาของ Codex �
   assert.equal(strikeOf(undefined), undefined);
 });
 
-test("ตั้งโล่ V108: ตารางท่าของเกมตรงท่าร่ายใหม่ (เปิดบัฟ 432 ms จบ 914 ms)", { todo: "รอทีม A ปรับ WARRIOR_GUARD ตาม V108 (ตอนนี้ 232/398 ms)" }, () => {
+test("ตั้งโล่ V108: ตารางท่าของเกมตรงท่าร่ายใหม่ (เปิดบัฟ 432 ms จบ 914 ms) · ระดับภาพจาก guardDefPct", () => {
   const def = strikeOf(WARRIOR_GUARD.moveId)!;
   assert.equal(Math.round(def.impact * 1000), 432);
   assert.equal(Math.round(def.durationS * 1000), 914);
   assert.equal(WARRIOR_GUARD.beats[0]?.atMs, 432);
   assert.equal(WARRIOR_GUARD.durationMs, 914);
+  assert.deepEqual([10, 15, 20, 25, 30].map(wardRankOf), [1, 2, 3, 4, 5]);
+  assert.equal(wardRankOf(0), 1);
+  assert.equal(wardRankOf(undefined), 1);
 });
 
 test("การร่ายหนึ่งครั้ง: หันตามมุมเซิร์ฟเวอร์จนถึงจังหวะโดน · ทางพุ่ง · ผลโดนไม่ซ้ำตัว · จุดแสงยกกลางตัว", () => {

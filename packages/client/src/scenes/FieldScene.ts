@@ -32,7 +32,7 @@ import { STORAGE_NPC_ID } from "@upclass/shared/data/storage.ts";
 import { DASH } from "@upclass/shared/data/dash.ts";
 import { getMove, type MoveDef } from "@upclass/shared/data/moves.ts";
 import { pickNearestInReach, skillReach } from "@upclass/shared/rules/combat.ts";
-import { WARRIOR_GUARD, WARRIOR_THRUST } from "@upclass/shared/data/warrior.ts";
+import { WARRIOR_THRUST } from "@upclass/shared/data/warrior.ts";
 import { canPayMp, REJECT_NO_MP } from "@upclass/shared/rules/mana.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { GAME_RULES, TUNING } from "../config/tuning.ts";
@@ -43,7 +43,7 @@ import { CLICK_STOP, ClickMover, type ClickMoveTarget } from "../logic/click-mov
 import { WalkMarkers } from "../logic/walk-marker.ts";
 import { gearOfEquipped, gearOfRemote } from "../logic/warrior-look.ts";
 import { KeyTaps } from "../logic/key-taps.ts";
-import { facesNearest, isSkillMove, SKILL_KEYS, thrustPoint, type ThrustPath } from "../logic/warrior-skills.ts";
+import { facesNearest, isSkillMove, SKILL_KEYS, thrustPoint, wardRankOf, type ThrustPath } from "../logic/warrior-skills.ts";
 import type { CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { DashControl, dashDirection, type DashBlock } from "../logic/dash.ts";
 import { DashTrails, RoomBufferClock } from "../logic/dash-trail.ts";
@@ -715,8 +715,8 @@ export class FieldScene extends Phaser.Scene {
       r.sprite.setLifePose?.(this.poseOf(key, p));
       // (G16.8) ชุดบนตัวคนอื่นจาก PlayerState.gear (ทีม B · G7.16) · ยังไม่มีฟิลด์ = ชุดเริ่มต้น
       r.sprite.setGear?.(gearOfRemote(p));
-      // (V108) บัฟตั้งโล่ของคนอื่น · ยังไม่มีระดับในสถานะ = ภาพระดับ 1
-      r.sprite.setWard?.((p.guardUntil ?? 0) - this.serverNow, 1);
+      // (V108) บัฟตั้งโล่ของคนอื่น · ระดับภาพจาก guardDefPct
+      r.sprite.setWard?.((p.guardUntil ?? 0) - this.serverNow, wardRankOf(p.guardDefPct));
       this.noteLevel(key, p.level);
     });
     for (const [key, r] of this.others) {
@@ -802,8 +802,8 @@ export class FieldScene extends Phaser.Scene {
     s.setLabel(mine.name, mine.level);
     s.setDisconnected(false);
     s.setLifePose?.(pose);
-    // (G5.19 · V108) บัฟตั้งโล่ตามเซิร์ฟเวอร์ (ภาพอย่างเดียว) · ระดับจากหน้าต่างสกิลของเรา
-    s.setWard?.((mine.guardUntil ?? 0) - this.serverNow, Math.max(1, this.knownSkillRanks?.[WARRIOR_GUARD.moveId] ?? 1));
+    // (G5.19 · V108) บัฟตั้งโล่ตามเซิร์ฟเวอร์ (ภาพอย่างเดียว) · ระดับภาพจาก guardDefPct ของบัฟที่มีผลจริง
+    s.setWard?.((mine.guardUntil ?? 0) - this.serverNow, wardRankOf(mine.guardDefPct));
     // (G16.8) ท่าเดินของโครง V99g: เดินเฉพาะเฟรมที่มีคำสั่งเดินและเดินได้ ไม่มีคำสั่ง = ท่ายืนในเฟรมนี้
     s.setWalking?.(speedScale > 0 && (dir.x !== 0 || dir.y !== 0));
     this.noteLevel(sid, mine.level);

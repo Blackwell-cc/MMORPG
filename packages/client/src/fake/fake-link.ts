@@ -58,7 +58,7 @@ import { applyShieldHit } from "@upclass/shared/rules/monster-shield.ts";
 import { moveBody, nearestFree } from "@upclass/shared/rules/collision.ts";
 import { pickNearestInReach, rollDrops, skillReach } from "@upclass/shared/rules/combat.ts";
 import { skillArea, thrustTravelLimit } from "@upclass/shared/rules/skill-area.ts";
-import { WARRIOR_GUARD, WARRIOR_RALLY, WARRIOR_THRUST } from "@upclass/shared/data/warrior.ts";
+import { guardedDamage, WARRIOR_GUARD, WARRIOR_RALLY, WARRIOR_THRUST, warriorGuardBuff } from "@upclass/shared/data/warrior.ts";
 import { facesNearest, isSkillMove } from "../logic/warrior-skills.ts";
 import { GAME_RULES } from "../config/tuning.ts";
 import { collisionFor, layoutFor } from "../logic/map-collision.ts";
@@ -456,6 +456,18 @@ class FakeServer {
     }
   }
 
+  /** (V108 · ทีม A) ผู้เล่นโดนตี: บัฟตั้งโล่ลดดาเมจ (guardedDamage) · ล้มแล้วล้างบัฟ */
+  private hurt(p: PlayerView, raw: number): { damage: number; guarded: boolean } {
+    const guarded = (p.guardUntil ?? 0) > this.now() && (p.guardDefPct ?? 0) > 0;
+    const damage = guarded ? guardedDamage(raw, p.guardDefPct ?? 0) : raw;
+    p.hp = Math.max(0, p.hp - damage);
+    if (p.hp === 0) {
+      p.guardUntil = 0;
+      p.guardDefPct = 0;
+    }
+    return { damage, guarded };
+  }
+
   /**
    * (G5.19) สกิลใหม่ในห้องทดลอง: คูลดาวน์และมานาแยกท่า · พื้นที่จาก skillArea ของกลาง · ตั้งโล่ = บัฟ DEF (V108) เปิดที่จังหวะร่าย ไม่สะสม
    * ดาเมจจากตารางท่า ไม่มีคริ ไม่มีสตัน/กระเด็น (ห้องจริงตัดสิน) · แทงเปิดทางพาตัวไปตามทางที่หยุดก่อนกำแพง
@@ -503,11 +515,13 @@ class FakeServer {
     this.send(() => this.emit.emit("action", action));
     this.setMp(this.mp - skillMpCost(skillId));
     if (skillId === WARRIOR_GUARD.moveId) {
-      // (V108 ข้อเสนอ ห้องจริงตัดสินเอง) ระดับ 1–4 = 8 วินาที ระดับ 5 ขึ้นไป = 10 วินาที นับจากจังหวะเปิดบัฟ
-      const rank = skillRanksOf(this.growth.skillsLearned)[WARRIOR_GUARD.moveId] ?? 1;
-      const opensAt = now + FAKE_WARD_OPEN_MS;
+      // (V108 · ทีม A) บัฟ DEF ตามระดับ (warriorGuardBuff) เปิดที่จังหวะท่า · ไม่สะสม (กดซ้ำติดคูลดาวน์)
+      const buff = warriorGuardBuff(Math.max(1, skillRanksOf(this.growth.skillsLearned)[WARRIOR_GUARD.moveId] ?? 1));
+      const opensAt = action.resolvesAt;
       this.later(opensAt, () => {
-        me.guardUntil = opensAt + (rank >= 5 ? 10_000 : 8_000);
+        if (me.hp <= 0) return;
+        me.guardUntil = opensAt + buff.durationMs;
+        me.guardDefPct = buff.defPct;
       });
     }
     this.later(action.resolvesAt, () => {
@@ -685,9 +699,8 @@ class FakeServer {
       brain.slamReadyAt = now + rand(3200, 4800);
       for (const [key, p] of this.players) {
         if (p.hp <= 0 || dist(p, area) > area.radius) continue; // ล้มอยู่ หรือเดินออกจากวงทัน = ไม่โดน
-        const damage = randInt(6, 9);
-        p.hp = Math.max(0, p.hp - damage);
-        const hit: HitEvent = { actionId, hitIndex: 0, targetId: key, targetKind: "player", damage, critical: false, hpAfter: p.hp, killed: p.hp === 0 };
+        const { damage, guarded } = this.hurt(p, randInt(6, 9));
+        const hit: HitEvent = { actionId, hitIndex: 0, targetId: key, targetKind: "player", damage, critical: false, hpAfter: p.hp, killed: p.hp === 0, ...(guarded ? { guarded } : {}) };
         this.send(() => this.emit.emit("hit", hit));
         if (p.hp === 0) this.knockDown(key, now);
       }
@@ -749,13 +762,13 @@ class FakeServer {
     }
     if (brain.strike) {
       if (now < brain.strike.resolvesAt) return;
-      const { area, actionId, damage } = brain.strike;
+      const { area, actionId, damage: raw } = brain.strike;
       brain.strike = undefined;
       m.mode = "chase";
       for (const [key, p] of this.players) {
         if (p.hp <= 0 || !isInArea(area, p.x, p.y, PLAYER.bodyRadius)) continue;
-        p.hp = Math.max(0, p.hp - damage);
-        const hit: HitEvent = { actionId, hitIndex: 0, targetId: key, targetKind: "player", damage, critical: false, hpAfter: p.hp, killed: p.hp === 0 };
+        const { damage, guarded } = this.hurt(p, raw);
+        const hit: HitEvent = { actionId, hitIndex: 0, targetId: key, targetKind: "player", damage, critical: false, hpAfter: p.hp, killed: p.hp === 0, ...(guarded ? { guarded } : {}) };
         this.send(() => this.emit.emit("hit", hit));
         if (p.hp === 0) this.knockDown(key, now);
       }
@@ -944,9 +957,6 @@ function copyMap<V extends object>(from: Map<string, V>): Map<string, V> {
   for (const [k, v] of from) out.set(k, { ...v });
   return out;
 }
-
-/** (V108) ตั้งโล่เปิดบัฟที่ 0.432 วินาทีของท่าร่าย (previews/warrior-play-v108/ward.mjs times[2]) */
-const FAKE_WARD_OPEN_MS = 432;
 
 export class FakeLink implements GameLink {
   readonly isFake = true;
