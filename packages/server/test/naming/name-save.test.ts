@@ -55,6 +55,13 @@ for (const [kind, make] of kinds) {
       assert.deepEqual(await save.chooseName({ requestId: "ok", playerId, name: "a".repeat(16) }), { ok: true, name: "a".repeat(16) });
     });
 
+    test("ความยาวนับตัวที่เห็น: ชื่อไทยเครื่องหมายเยอะผ่าน · เกิน 32 จุดรหัส too-long", async () => {
+      const save = make();
+      const { playerId } = await save.loadOrCreatePlayer("k-len", "Hunter");
+      assert.deepEqual(await save.chooseName({ requestId: "over", playerId, name: "กี่".repeat(11) }), { ok: false, reason: "too-long", name: "Hunter" });
+      assert.deepEqual(await save.chooseName({ requestId: "ok", playerId, name: "ผู้ยิ่งใหญ่แห่งทุ่งหญ้า" }), { ok: true, name: "ผู้ยิ่งใหญ่แห่งทุ่งหญ้า" });
+    });
+
     test("ชื่อซ้ำ: ไม่สนตัวพิมพ์และช่องว่าง · ชื่ออัตโนมัติที่ยังไม่ตั้งไม่กันคนอื่น และซ้ำกันเองได้", async () => {
       const save = make();
       const a = (await save.loadOrCreatePlayer("k-c1", "Hunter")).playerId;
