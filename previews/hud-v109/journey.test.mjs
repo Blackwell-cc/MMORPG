@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {funds,items,initial,next,inTown} from './journey.mjs'
+import {funds,items,initial,next,inTown,objective,huntGoal,jellyId} from './journey.mjs'
 
 const amount=(s,id)=>items(s).find(([k])=>k===id)?.[1]??0
 
@@ -31,17 +31,42 @@ test('Create a character, join at the guild, equip, then buy before leaving',()=
   assert.equal(next(supplied,'buy',1),supplied)
   assert.deepEqual(next(supplied,'depart'),initial(5,'ใบชา'))
 })
-test('Three slimes, one pickup, return through the gate, sell, report exactly once',()=>{
+const jelly={id:jellyId,name:'เยลลี่สไลม์',qty:3,icon:'jelly'}
+const win={monsterId:'slime-1'}
+test('Progress measures the current task. A hit, a miss and a non-slime reward never count',()=>{
+  assert.deepEqual(objective(initial(1)),[0,1])
+  assert.deepEqual(objective(initial(3)),[0,1])
+  const s=initial(5)
+  assert.equal(next(s,'hit'),s)
+  assert.equal(next(s,'reward',{monsterId:'puffcap-1'}),s)
+  assert.equal(next(s,'pickup',{...jelly,qty:0}),s)
+  assert.deepEqual(objective(next(s,'reward',win)),[1,9])
+})
+test('Early pickups count once the hunt is complete. Keep partial sales and other drops',()=>{
+  let s=next(initial(5),'pickup',{...jelly,qty:1})
+  s=next(s,'pickup',{...jelly,id:'herb',icon:'leaf',qty:2})
+  for(let i=0;i<huntGoal;i++)s=next(s,'reward',win)
+  assert.equal(s.stage,7)
+  s=next(s,'pickup',jelly)
+  assert.equal(amount(s,'jelly'),4)
+  s=next(next(s,'return'),'sell',2)
+  assert.equal(amount(s,'jelly'),2)
+  assert.equal(amount(s,'leaf'),2)
+  assert.equal(next(s,'pickup',jelly),s)
+})
+test('Nine rewards, actual jelly pickup, return through the gate, sell, report exactly once',()=>{
   let s=initial(5)
   assert(!inTown(s.stage))
-  for(let i=0;i<3;i++){
+  for(let i=0;i<huntGoal;i++){
     assert.equal(next(s,'take'),s)
     assert.equal(next(s,'return'),s)
-    s=next(s,'hit')
+    s=next(s,'reward',win)
   }
   assert.equal(next(s,'hit'),s)
   assert.equal(amount(s,'jelly'),0)
-  s=next(s,'take')
+  assert.equal(s.stage,6)
+  assert.equal(next(s,'reward',win),s)
+  s=next(s,'pickup',jelly)
   assert.equal(amount(s,'jelly'),3)
   assert.equal(next(s,'take'),s)
   assert.equal(next(s,'sell',3),s)

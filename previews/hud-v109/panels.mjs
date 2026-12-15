@@ -1,5 +1,5 @@
 import {avatar} from './traveler.mjs'
-import {funds,items} from './journey.mjs'
+import {funds,items,jellyCount,huntGoal} from './journey.mjs'
 const a='../../art/final/',v97='../../art/proposals/bag-shop-v97/'
 const img=(file,cls='')=>`<img src="${file}" class="${cls}" alt="">`
 const art=(path,cls)=>img(a+path+'.png',cls)
@@ -110,7 +110,7 @@ function trade(s,qty){
   const left=page('satchel',hud(0)+'กระเป๋าของฉัน',
     tools('ค้นหาในกระเป๋า')+`<div class="row">${cap(data.length)}<b>${buy?'':'เลือกของดรอป'}</b></div>`+
     grid(data,20,qty?id:'')+
-    `<div class="vendor">${portrait(buy?'potion-seller':'merchant')}<div><b>${buy?'แม่ค้าน้ำยา':'ร้านรับซื้อ'}</b><small>${buy?'ซื้อยาไว้ใช้ตอนออกล่า':'ขายของดรอปเพื่อรับเหรียญ'}</small></div></div>`,
+    `<div class="vendor">${portrait(buy?'potion-seller':'merchant')}<div><b>${buy?'พริม · แม่ค้าน้ำยา':'โทบี · ร้านรับซื้อ'}</b><small>${buy?'ซื้อยาไว้ใช้ตอนออกล่า':'ขายของดรอปเพื่อรับเหรียญ'}</small></div></div>`,
     buy?'ยาที่ซื้อจะอยู่ในกระเป๋า':'เลือกจำนวนเยลลี่ที่ต้องการขาย')
   const summary=[['ยอด'+verb,(buy?'−':'+')+cost],['เงินที่มี',funds(s)],['เงินหลัง'+verb,funds(s)+(buy?-cost:cost)]]
     .map(([l,n])=>`<div class="row">${l}${money(n)}</div>`).join('')
@@ -122,7 +122,7 @@ function trade(s,qty){
     <div class="order"><div class="row">${item(id)}<b>${title}</b>${money(price)}</div>
     <div class="stepper"><button data-op="minus"><b>−</b></button><output>${qty}</output><button data-op="plus"><b>+</b></button><button data-op="max"><b>สูงสุด</b></button></div></div>
     <div class="total">${summary}</div><div class="btns">${gold(verb==='ขาย'?'sell':'buy','ยืนยัน'+verb)}<button data-op="clear" class="pale">ล้าง</button></div></div>`,
-    buy?'ตรวจเงินคงเหลือก่อนยืนยันซื้อ':`หลังขายจะเหลือเยลลี่สไลม์ ${3-qty} ชิ้นในกระเป๋า`)
+    buy?'ตรวจเงินคงเหลือก่อนยืนยันซื้อ':`หลังขายจะเหลือเยลลี่สไลม์ ${jellyCount(s)-qty} ชิ้นในกระเป๋า`)
   return left+right
 }
 function equip(s,selected,cat){
@@ -130,8 +130,8 @@ function equip(s,selected,cat){
   const sockets=[['head','หมวก'],['right-hand','มือขวา'],['left-hand','มือซ้าย'],['accessory-1','ประดับ 1'],['body','เสื้อ'],['legs','กางเกง'],['accessory-2','ประดับ 2']]
   const slots=sockets.map(([id,n])=>`<div class="socket ${id}">${id==='right-hand'&&s.equipped?item('traveler-sword'):img(v97+'empty-'+id+'.png')}${n}</div>`)
   const left=page('paper',crest+'ตัวละคร',
-    `<div class="stage"><div>${slots.slice(0,4).join('')}</div><div class="avatar"><span class="who"></span><small>ฮันเตอร์ฝึกหัด · Lv. 1</small>${hero(s.equipped)}</div><div>${slots.slice(4).join('')}</div></div>
-    <div class="hp"><b>HP</b><div style="background:linear-gradient(90deg,#e45e4c ${100-6*s.kills}%,#402f2b 0)">${100-6*s.kills} / 100</div></div>`,s.equipped?'สวมดาบนักเดินทางแล้ว':'ช่องอุปกรณ์มือขวา')
+    `<div class="stage"><div>${slots.slice(0,4).join('')}</div><div class="avatar"><span class="who"></span><small>ฮันเตอร์ฝึกหัด · Lv. ${s.vitals?.level||1}</small>${hero(s.equipped)}</div><div>${slots.slice(4).join('')}</div></div>
+    <div class="hp"><b>HP</b><div style="background:linear-gradient(90deg,#e45e4c ${100*(s.vitals?.hp??100)/(s.vitals?.maxHp||100)}%,#402f2b 0)">${s.vitals?.hp??100} / ${s.vitals?.maxHp||100}</div></div>`,s.equipped?'สวมดาบนักเดินทางแล้ว':'ช่องอุปกรณ์มือขวา')
   const pick=list.find(([id])=>id===selected)
   const detail=pick?item(pick[0])+`<div>${pick[2]}<small>${pick[3]}</small></div>`+(selected==='traveler-sword'?gold('equip','สวมใส่'):''):
     (s.equipped?'สวมดาบนักเดินทางอยู่':'เลือกไอเทมเพื่อดูรายละเอียด')+(s.equipped?gold('close','ปิดกระเป๋า'):'')
@@ -141,8 +141,8 @@ function equip(s,selected,cat){
 }
 export function town(s,act,inventory=false){
   host.className='town'
-  const buying=s.stage===3,bag=inventory||(s.stage!==3&&s.stage!==8),limit=buying?1:3
-  let qty=buying?1:3,selected='',cat=0
+  const buying=s.stage===3,bag=inventory||(s.stage!==3&&s.stage!==8),limit=buying?1:jellyCount(s)
+  let qty=buying?1:jellyCount(s),selected='',cat=0
   const render=()=>{
     const messages=[
       s.equipped?['สวมดาบเรียบร้อยแล้ว','ปิดกระเป๋าแล้วไปซื้อยาที่ตลาดกันค่ะ']:['สวมดาบนักเดินทาง','คลิกดาบที่ได้รับจากกิลด์ แล้วกดสวมใส่เพื่อย้ายไปช่องมือขวาค่ะ'],
@@ -177,7 +177,7 @@ export function town(s,act,inventory=false){
         else if(op==='clear')qty=0
         else if(op==='plus'||op==='minus')qty=Math.max(0,Math.min(limit,qty+(op==='plus'?1:-1)))
         else if(op==='max')qty=limit
-        else if(op===(buying?'hp-s':'jelly'))qty=buying?1:3
+        else if(op===(buying?'hp-s':'jelly'))qty=buying?1:jellyCount(s)
         else return hint(buying?'เลือกยาฟื้นพลังขวดเล็กในร้านค่ะ':'เก็บยาไว้ใช้ เลือกขายเยลลี่สไลม์ค่ะ')
         render()
       }
@@ -218,9 +218,9 @@ export function guild(s,act){
   </style>
   <div class="scroll" role="dialog" aria-label="เจ้าหน้าที่กิลด์">
     <div class="portrait">${portrait('guild-clerk')}</div>
-    <div class="copy"><div class="head">${crest}เจ้าหน้าที่กิลด์ <small>${start?'ใบสมัครสมาชิก':'รายงานผลการล่าครั้งแรก'}</small>${close}</div>
+    <div class="copy"><div class="head">${crest}มีนา · เจ้าหน้าที่กิลด์ <small>${start?'ใบสมัครสมาชิก':'รายงานผลการล่าครั้งแรก'}</small>${close}</div>
     <p>${start?'ยินดีต้อนรับค่ะ สมัครสมาชิกแล้วรับดาบกับเงินซื้อยาได้เลยนะคะ<br>ฉันจะสอนวิธีสวมดาบ ก่อนออกไปล่าสไลม์ใบไม้ค่ะ':'กลับมาแล้วเหรอคะ เก่งมากเลยค่ะ ทั้งล่าสไลม์และขายของได้แล้ว<br>ส่งรายงานให้กิลด์เพื่อจบการฝึกครั้งแรกกันนะคะ'}</p>
-    <div class="gifts">${start?`<span>${item('traveler-sword')}ดาบนักเดินทาง × 1</span><span>${money(12)} เหรียญ</span>`:`<span>${art('warrior-preview/slime')}สไลม์ใบไม้ 3 / 3</span><span>${item('jelly')}ขายเยลลี่ ${s.sold} ชิ้น</span><span>${money(funds(s))} เหรียญ</span>`}</div>
+    <div class="gifts">${start?`<span>${item('traveler-sword')}ดาบนักเดินทาง × 1</span><span>${money(12)} เหรียญ</span>`:`<span>${art('warrior-preview/slime')}สไลม์ใบไม้ ${s.kills} / ${huntGoal}</span><span>${item('jelly')}ขายเยลลี่ ${s.sold} ชิ้น</span><span>${money(funds(s))} เหรียญ</span>`}</div>
     <div class="actions"><button data-op="close">ไว้ก่อน</button>${gold(start?'join':'report',start?'สมัครและรับของ':'ส่งเควส')}</div></div></div>`)
   for(const b of root.querySelectorAll('[data-op]'))b.onclick=()=>act(b.dataset.op)
 }

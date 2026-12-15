@@ -1,0 +1,130 @@
+// (แชมป์ G16.33/G16.35) คลังเสียงจริง: ไฟล์ครบไม่มีเกิน เหตุการณ์ไปชุดที่ถูก ไม่สุ่มซ้ำติดกัน ซ้ายขวาและระยะ
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, readdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import {
+  CENTER,
+  FAR_GAIN,
+  MAX_PAN,
+  MONSTER_SOUND,
+  NEAR,
+  placeFor,
+  SFX_FILES,
+  SFX_POOLS,
+  SfxBank,
+  sfxFor,
+} from "../src/art/world/sfx-bank.ts";
+
+const SFX_DIR = fileURLToPath(new URL("../public/audio/sfx/", import.meta.url));
+
+test("ทุกไฟล์ในชุดเสียงมีอยู่จริง และไม่มีไฟล์ค้างที่เกมไม่ใช้", () => {
+  for (const id of SFX_FILES) assert.ok(existsSync(`${SFX_DIR}${id}.mp3`), `ไม่มีไฟล์ ${id}.mp3`);
+  const onDisk = readdirSync(SFX_DIR)
+    .filter((f) => f.endsWith(".mp3"))
+    .map((f) => f.slice(0, -4));
+  assert.deepEqual(onDisk.filter((id) => !SFX_FILES.includes(id)), []);
+});
+
+test("sfxFor: เหตุการณ์หลักไปชุดเสียงที่แชมป์เลือก", () => {
+  // (G16.37) ตีธรรมดาเสียงเดียวกันทุกจังหวะและทุกมอน ไม่สุ่มสูงต่ำ · คริเท่านั้นที่เปลี่ยน
+  for (const i of [0, 1, 2]) {
+    const swing = sfxFor("basic", i, false)!;
+    assert.equal(swing.pool, "swing");
+    assert.equal(swing.jitter, 0);
+    for (const mon of Object.keys(MONSTER_SOUND)) assert.equal(sfxFor("basicHit", i, false, mon)?.pool, "hit");
+  }
+  assert.equal(SFX_POOLS.swing.length, 1);
+  assert.equal(SFX_POOLS.hit.length, 1);
+  assert.equal(SFX_POOLS.crit.length, 1);
+  assert.equal(sfxFor("basicHit", 0, true, "leaf-slime")?.pool, "crit");
+  assert.ok(sfxFor("guardBreak", 0, false)!.gain > sfxFor("basicHit", 0, false)!.gain);
+  assert.equal(sfxFor("guardBreak", 0, false)?.pool, "guardBreak");
+  assert.equal(sfxFor("charge", 0, false)?.pool, "skillCharge");
+  assert.equal(sfxFor("sweep", 0, false)?.pool, "skillBurst");
+  assert.equal(sfxFor("step", 1, false)?.pool, "step");
+  assert.equal(sfxFor("collect", 0, false, "coin")?.pool, "coin");
+  // ยังไม่มีไฟล์ = เสียงสังเคราะห์เดิม
+  assert.equal(sfxFor("collect", 0, false, ""), undefined);
+  assert.equal(sfxFor("levelUp", 0, false), undefined);
+  // มอนที่ไม่ร้องไม่มีเสียงคำราม
+  assert.equal(sfxFor("roar", 0, false, "leaf-slime"), undefined);
+  assert.equal(sfxFor("roar", 0, false, "rookie-goblin")?.pool, "roar");
+  for (const m of Object.values(MONSTER_SOUND)) assert.ok(m.death in SFX_POOLS);
+});
+
+test("placeFor: ตรงตัวเราอยู่กลาง ซ้ายขวาตามด้าน ไม่เกิน MAX_PAN และเบาลงตามระยะ", () => {
+  assert.deepEqual(placeFor(0, 0, 700), { pan: 0, gain: 1 });
+  const right = placeFor(300, 0, 700);
+  const left = placeFor(-300, 0, 700);
+  assert.ok(right.pan > 0 && left.pan < 0);
+  assert.equal(right.pan, -left.pan);
+  assert.equal(placeFor(5000, 0, 700).pan, MAX_PAN);
+  assert.equal(placeFor(NEAR - 1, 0, 700).gain, 1);
+  assert.equal(placeFor(700, 0, 700).gain, FAR_GAIN);
+  assert.ok(placeFor(0, 400, 700).gain < 1 && placeFor(0, 400, 700).gain > FAR_GAIN);
+  assert.deepEqual(placeFor(Number.NaN, 0, 700), CENTER);
+});
+
+/** AudioContext ปลอมพอให้ SfxBank เล่นได้ (นับโหนดที่ต่อ) */
+function fakeAudio(withPanner = true) {
+  const made = { panners: [] as { pan: { value: number } }[], gains: [] as { gain: { value: number } }[] };
+  const node = () => ({ connect() {}, disconnect() {} });
+  const audio = {
+    currentTime: 0,
+    decodeAudioData: async (b: ArrayBuffer) => ({ length: b.byteLength }) as unknown as AudioBuffer,
+    createBufferSource: () => ({ ...node(), buffer: null, playbackRate: { value: 1 }, start() {}, stop() {}, onended: null }),
+    createGain: () => {
+      const g = { ...node(), gain: { value: 1, setTargetAtTime() {} } };
+      made.gains.push(g);
+      return g;
+    },
+    ...(withPanner
+      ? {
+          createStereoPanner: () => {
+            const p = { ...node(), pan: { value: 0 } };
+            made.panners.push(p);
+            return p;
+          },
+        }
+      : {}),
+  };
+  return { audio: audio as unknown as BaseAudioContext, made };
+}
+
+const okFetch = async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) });
+
+test("SfxBank: โหลดครบ · ไฟล์เสียนับแยก · สุ่มไม่ซ้ำไฟล์เดิมติดกัน", async () => {
+  const bank = new SfxBank("/x/", async (url) => (url.includes("step_g1") ? { ok: false, arrayBuffer: async () => new ArrayBuffer(0) } : okFetch()));
+  const { audio } = fakeAudio();
+  await bank.load(audio);
+  assert.equal(bank.failed, 1);
+  assert.equal(bank.loaded, SFX_FILES.length - 1);
+  let last = "";
+  for (let i = 0; i < 40; i++) {
+    const got = bank.choose("hurt", () => 0)!;
+    assert.notEqual(got.id, last);
+    last = got.id;
+  }
+  // ไฟล์ที่โหลดไม่ได้ไม่ถูกเลือก
+  for (let i = 0; i < 20; i++) assert.notEqual(bank.choose("step")!.id, "step_g1");
+});
+
+test("SfxBank.play: เสียงกลางไม่สร้างตัวแพน · เสียงด้านข้างสร้างและตั้งค่า · ระยะคูณความดัง", async () => {
+  const bank = new SfxBank("/x/", okFetch);
+  const { audio, made } = fakeAudio();
+  await bank.load(audio);
+  const choice = sfxFor("death", 0, false, "rookie-goblin")!;
+  assert.ok(bank.play(audio, audio as unknown as AudioNode, choice, () => 0.5));
+  assert.equal(made.panners.length, 0);
+  const near = made.gains.at(-1)!.gain.value;
+  assert.ok(bank.play(audio, audio as unknown as AudioNode, choice, () => 0.5, { pan: -0.4, gain: 0.5 }));
+  assert.equal(made.panners.length, 1);
+  assert.equal(made.panners[0]!.pan.value, -0.4);
+  assert.ok(Math.abs(made.gains.at(-1)!.gain.value - near * 0.5) < 1e-9);
+  // เบราว์เซอร์ไม่มี StereoPanner ยังเล่นได้
+  const old = fakeAudio(false);
+  const bank2 = new SfxBank("/x/", okFetch);
+  await bank2.load(old.audio);
+  assert.ok(bank2.play(old.audio, old.audio as unknown as AudioNode, choice, () => 0.5, { pan: 0.3, gain: 1 }));
+});
