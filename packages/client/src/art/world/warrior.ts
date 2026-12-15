@@ -223,7 +223,10 @@ export class WarriorView {
     this.action = a;
     this.facing = a.facing;
     this.samples = [];
-    if (RIG_ON) this.rig.startAction(a);
+    if (RIG_ON) {
+      this.rig.startAction(a);
+      this.rig.startStrike(a, this.wx, this.wy);
+    }
   }
 
   frame(now: number): WarriorFrame {

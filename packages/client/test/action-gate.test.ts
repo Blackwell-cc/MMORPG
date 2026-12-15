@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { WARRIOR_BASIC_COMBO, WARRIOR_COMBAT, WARRIOR_SKILL1 } from "@upclass/shared/data/warrior.ts";
+import { WARRIOR_BASH, WARRIOR_BASIC_COMBO, WARRIOR_COMBAT, WARRIOR_SKILL1, WARRIOR_THRUST } from "@upclass/shared/data/warrior.ts";
 import { ActionGate } from "../src/logic/action-gate.ts";
 
 const EARLY = WARRIOR_COMBAT.inputBufferMs - 50;
@@ -86,4 +86,24 @@ test("unknown moves and reset", () => {
   g.reset();
   assert.equal(g.busyUntil, Number.NEGATIVE_INFINITY);
   assert.equal(g.plan("basic", 0)!.comboIndex, 0);
+});
+
+// (G5.19 แชมป์) สกิล R T G B Y: คูลดาวน์แยกท่า · ท่าที่ยังติดคูลดาวน์ไม่กันท่าอื่น
+test("each skill keeps its own cooldown; one skill on cooldown does not block another", () => {
+  const g = make();
+  g.confirm({ moveId: WARRIOR_BASH.moveId, startedAt: 1_000 });
+  const free = 1_000 + WARRIOR_BASH.durationMs;
+  assert.equal(g.skillReadyAtServer(WARRIOR_BASH.moveId), 1_000 + WARRIOR_BASH.cooldownMs);
+  assert.equal(g.skillReadyAtServer(WARRIOR_THRUST.moveId), Number.NEGATIVE_INFINITY);
+  assert.equal(g.skillReadyAtServer(), Number.NEGATIVE_INFINITY, "sweep untouched");
+  assert.equal(g.plan("skill", free, WARRIOR_BASH.moveId), null, "bash still on cooldown");
+  const thrust = g.plan("skill", free, WARRIOR_THRUST.moveId)!;
+  assert.equal(thrust.moveId, WARRIOR_THRUST.moveId);
+  assert.equal(thrust.move, WARRIOR_THRUST);
+  g.sent("t1", thrust);
+  assert.equal(g.skillReadyAtServer(WARRIOR_THRUST.moveId), thrust.startAt + WARRIOR_THRUST.cooldownMs, "waiting answer counts");
+  assert.equal(g.skillReadyAtServer(WARRIOR_BASH.moveId), 1_000 + WARRIOR_BASH.cooldownMs);
+  assert.equal(g.plan("skill", free, "warrior.basic"), null, "basic is not a skill");
+  g.reset();
+  assert.equal(g.skillReadyAtServer(WARRIOR_BASH.moveId), Number.NEGATIVE_INFINITY);
 });

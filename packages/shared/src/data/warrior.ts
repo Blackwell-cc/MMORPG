@@ -75,24 +75,42 @@ export const WARRIOR_SKILL_TUNING: Readonly<Record<string, { basePct: number; st
   "warrior.thrust": { basePct: 135, stepPct: 15 },
   "warrior.bash": { basePct: 100, stepPct: 15 },
   "warrior.cleave": { basePct: 210, stepPct: 25 },
-  /** ตั้งโล่: ลดดาเมจ 20% +5 ต่อระดับ (ไม่ใช่ดาเมจ ใช้ warriorGuardReducePct) */
-  "warrior.guard": { basePct: 20, stepPct: 5 },
 };
 
 /** ดาเมจพื้นฐานของสกิลที่ระดับ rank (ก่อนคูณเลเวลและคริติคอล) · ระดับต่ำกว่า 1 = 0 · สกิลที่ไม่มีในตาราง = ดาเมจในตารางท่า */
 export function warriorSkillDamage(moveId: string, rank: number, fallback = 0): number {
   if (!(rank >= 1)) return 0;
   const t = WARRIOR_SKILL_TUNING[moveId];
-  if (!t || moveId === "warrior.guard") return fallback;
+  if (!t) return fallback;
   const pct = t.basePct + t.stepPct * (Math.floor(rank) - 1);
   return Math.round((WARRIOR_SKILL_DAMAGE_BASE.damage * pct) / WARRIOR_SKILL_DAMAGE_BASE.pct);
 }
 
-/** ตั้งโล่ลดดาเมจกี่เปอร์เซ็นต์ที่ระดับ rank (20 +5 ต่อระดับ) · ไม่เกิน 80 */
-export function warriorGuardReducePct(rank: number): number {
-  if (!(rank >= 1)) return 0;
-  const t = WARRIOR_SKILL_TUNING["warrior.guard"]!;
-  return Math.min(80, t.basePct + t.stepPct * (Math.floor(rank) - 1));
+/**
+ * (G5.16 V108 · เจ้าของขอ 16 ธ.ค. 2026) ตั้งโล่ = บัฟ DEF ของตัวเอง ตามระดับ · ค่าทดลอง ยังไม่อนุมัติ
+ * ระดับ 1–5 ตามตาราง V108 · ระดับเกิน 5 (growth.ts maxRank 10) ใช้ค่าระดับ 5 จนกว่าเจ้าของกำหนด
+ */
+export const WARRIOR_GUARD_BUFF: readonly { defPct: number; durationMs: number }[] = [
+  { defPct: 10, durationMs: 8000 },
+  { defPct: 15, durationMs: 8000 },
+  { defPct: 20, durationMs: 8000 },
+  { defPct: 25, durationMs: 8000 },
+  { defPct: 30, durationMs: 10000 },
+];
+
+/** บัฟตั้งโล่ที่ระดับ rank · ยังไม่เรียน = DEF +0 นาน 0 */
+export function warriorGuardBuff(rank: number): { defPct: number; durationMs: number } {
+  if (!(rank >= 1)) return { defPct: 0, durationMs: 0 };
+  return WARRIOR_GUARD_BUFF[Math.min(WARRIOR_GUARD_BUFF.length, Math.floor(rank)) - 1]!;
+}
+
+/**
+ * ดาเมจที่ผู้เล่นรับเมื่อมีบัฟ DEF +defPct (ดัชนี DEF ฐาน 100 แบบห้องฝึก V108 ward.mjs mitigate)
+ * = max(1, round(ดาเมจ × 100 ÷ (100 + defPct))) · DEF +30% จึงไม่ใช่ลดดาเมจตรง 30% · ดาเมจ 0 คงเป็น 0
+ */
+export function guardedDamage(damage: number, defPct: number): number {
+  if (damage <= 0 || defPct <= 0) return damage;
+  return Math.max(1, Math.round((damage * 100) / (100 + defPct)));
 }
 
 /** สตันจากกระแทกโล่เมื่อมอนชนิดนั้นไม่มีค่าโล่ (สไลม์มี stunMs 1150) */
@@ -136,14 +154,15 @@ export const WARRIOR_CLEAVE: MoveDef = {
 };
 
 /**
- * B ตั้งโล่ (สลับเปิดปิด): เริ่มผลที่ 232 นาน 4 วินาที ลดดาเมจจากครึ่งด้านหน้า (ทิศที่หัน) 20% +5 ต่อระดับ
- * จบเมื่อกด B อีกครั้ง Dash ใช้สกิลอื่น หรือตีปกติ · เดินความเร็วปกติระหว่างตั้งโล่ · คูลดาวน์ 12 วินาที (นับจากเริ่ม)
+ * B ตั้งโล่ (V108 บัฟ DEF): รวบพลัง 238 เปิดบัฟ 432 จบท่า 914 · DEF ตาม warriorGuardBuff (ระดับ 1 +10% 8 วินาที)
+ * ทุกทิศ ไม่ต้องหัน · กดซ้ำระหว่างบัฟไม่มีผล (ติดคูลดาวน์) ไม่สะสม · ตีปกติ Dash สกิลอื่นไม่ล้างบัฟ · ตาย = ล้าง
+ * คูลดาวน์ 12 วินาทีนับจากเริ่มร่าย · guard.durationMs = ระดับ 1 (ระยะจริงตามระดับ)
  */
 export const WARRIOR_GUARD: MoveDef = {
   moveId: "warrior.guard", name: "ตั้งโล่", actor: "player", targeting: "self", telegraphed: false,
-  durationMs: 398, cooldownMs: 12000,
-  guard: { durationMs: 4000 },
-  beats: [{ swingAtMs: 105, atMs: 232, damage: 0, reach: 0, push: 0, hitStopMs: 0, lunge: 0 }],
+  durationMs: 914, cooldownMs: 12000,
+  guard: { durationMs: 8000 },
+  beats: [{ swingAtMs: 238, atMs: 432, damage: 0, reach: 0, push: 0, hitStopMs: 0, lunge: 0 }],
 };
 
 /**
