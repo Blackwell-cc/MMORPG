@@ -168,6 +168,77 @@ test("ด้วงพุ่งชนกำแพง: หยุดที่ขอ
   assert.ok(m.state.x < 1010, "พุ่งไปทางเป้าแล้ว");
 });
 
+// (G5.14 × G6.3 แชมป์ 16 ธ.ค. หัวหน้าขอ) กระแทกโล่ลงระหว่างด้วงพุ่ง: เลิกพุ่ง กระเด็นออกจากผู้ตี ไม่พุ่งต่อหลังสตันหมด
+test("กระแทกโล่ใส่ด้วงที่กำลังพุ่ง: เลิกพุ่งทันที กระเด็นออกจากผู้ตี 165 ไม่พุ่งต่อ", async () => {
+  const { room } = await room1("beetle.acorn", 80);
+  const a = await join(colyseus, room, "yl-bash-charge-a", "A");
+  const m = room.monster("beetle-1")!;
+  const charging = () => (m as unknown as { charge: { left: number } | null }).charge;
+  const attack = await provoke(room, a, m);
+  const area = attack.area as Extract<AreaShape, { shape: "rect" }>;
+  // ทิศพุ่งล็อกแล้ว: A ก้าวออกข้างทาง ด้วงพุ่งเต็ม 96 ไม่ชนตัว A (ไม่โดนด้วย) แต่ยังอยู่ในระยะกระแทกโล่
+  const o = { x: m.state.x, y: m.state.y };
+  const side = local(o, area.angle, 48, 100);
+  place(room, a, side);
+  // จังหวะโดนของกระแทกโล่ (302 ms หลังเริ่ม) ตกกลางช่วงพุ่ง 160 ms
+  runTo(room, attack.resolvesAt + 80 - 302);
+  await sendAndWait(room, a, C2S.attack, { requestId: newRequestId(), kind: "skill", skillId: "warrior.bash", aimX: m.state.x, aimY: m.state.y });
+  await until(() => a.actions.some((e) => e.moveId === "warrior.bash"), "ประกาศกระแทกโล่");
+  const hitAt = a.actions.find((e) => e.moveId === "warrior.bash")!.startedAt + 302;
+  const hp = m.state.hp;
+  let seen = false;
+  while (m.state.hp === hp && room.now < hitAt + 100) {
+    if (charging()) seen = true;
+    room.advance(10);
+  }
+  assert.ok(seen, "ด้วงพุ่งอยู่ก่อนโดนกระแทก");
+  assert.equal(m.state.hp, hp - 62, "กระแทกโล่โดน 62");
+  assert.equal(charging(), null, "เลิกพุ่งทันที");
+  const travelled = distance(o, m.state);
+  assert.ok(travelled > 5 && travelled < 96 - 5, `โดนกลางทางพุ่ง (พุ่งไปแล้ว ${travelled.toFixed(1)} จาก 96)`);
+  await until(() => a.hits.some((h) => h.targetId === m.id && h.knockback), "ผลโดนมีการกระเด็น");
+  const hit = a.hits.find((h) => h.targetId === m.id && h.knockback)!;
+  const knockTo = { x: hit.knockback!.toX, y: hit.knockback!.toY };
+  assert.ok(Math.abs(distance(knockTo, { x: m.state.x, y: m.state.y }) - 165) < 1, "กระเด็น 165 จากจุดที่โดน");
+  runTo(room, hit.knockback!.endsAt + 25);
+  assert.ok(distance(m.state, knockTo) < 1, `ถึงจุดกระเด็น (${m.state.x.toFixed(1)}, ${m.state.y.toFixed(1)})`);
+  assert.ok(distance(side, m.state) > distance(side, o), "กระเด็นออกจากผู้ตี");
+  const end = { x: m.state.x, y: m.state.y };
+  runTo(room, hit.stunUntil! + 60);
+  // ด้วงพุ่ง 600 px/วินาที = 30 px ต่อรอบ 50 ms · เดินไล่ 92 px/วินาที = 4.6 px ต่อรอบ (ไม่เกิน 2 รอบในช่วงนี้)
+  const moved = distance(end, m.state);
+  assert.equal(charging(), null, "ไม่กลับมาพุ่ง");
+  assert.ok(moved <= m.def.chaseSpeed * 0.1 + 0.5, `หลังสตันขยับแค่ก้าวเดินไล่ ไม่พุ่งต่อ (${moved.toFixed(1)} px)`);
+  assert.ok(distance(m.state, side) <= distance(end, side), "หลังสตันเดินเข้าหา A");
+  assert.equal(hpOf(room, a), HP0, "ด้วงไม่โดน A (ก้าวออกข้างทางแล้ว)");
+});
+
+test("กระเด็นอย่างเดียว (ไม่สตัน) ก็หยุดด้วงพุ่ง: knockBack ล้างการพุ่ง ไม่พุ่งต่อระหว่างกระเด็น", async () => {
+  // กระแทกโล่สตันด้วย และ stun() ล้างการพุ่งอยู่แล้ว · ข้อนี้ตรวจ knockBack() เองเผื่อมีของกระเด็นที่ไม่สตันในอนาคต
+  const { room } = await room1("beetle.acorn", 80);
+  const a = await join(colyseus, room, "yl-knock-charge-a", "A");
+  const m = room.monster("beetle-1")!;
+  const charging = () => (m as unknown as { charge: { left: number } | null }).charge;
+  const attack = await provoke(room, a, m);
+  const area = attack.area as Extract<AreaShape, { shape: "rect" }>;
+  const o = { x: m.state.x, y: m.state.y };
+  const side = local(o, area.angle, 48, 100);
+  place(room, a, side);
+  while (!charging() && room.now < attack.resolvesAt + 200) room.advance(10);
+  assert.ok(charging(), "ด้วงเริ่มพุ่ง");
+  const to = m.knockBack((room as unknown as { cfg: FieldRoomConfig }).cfg.collision, side, 165, 282, room.now);
+  assert.equal(charging(), null, "knockBack ล้างการพุ่ง");
+  assert.equal(m.state.stunUntil, 0, "ไม่ได้สตัน");
+  // ช่วงกระเด็น 282 ms: ไปถึงจุดกระเด็น ไม่กลับมาพุ่ง (หลังฟื้นจากท่าแล้วเดินไล่ตามปกติ)
+  let closest = Infinity;
+  for (const end = room.now + 282 + 50; room.now < end; ) {
+    room.advance(10);
+    closest = Math.min(closest, distance(m.state, to));
+    assert.equal(charging(), null, "ไม่กลับมาพุ่ง");
+  }
+  assert.ok(closest < 1, `ถึงจุดกระเด็น (ใกล้สุด ${closest.toFixed(2)} px)`);
+});
+
 test("โล่แตกระหว่างปูหินง้างท่าหนีบ: ยกเลิกท่า ไม่มีใครโดน (สวิตช์ monsterBreak เปิด)", async () => {
   const { room } = await room1("crab.pebble", 60, { monsterBreak: true });
   const a = await join(colyseus, room, "yl-break-a", "A");

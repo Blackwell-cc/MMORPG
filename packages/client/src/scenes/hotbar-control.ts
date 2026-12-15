@@ -35,7 +35,11 @@ export class HotbarControl {
   /** สกิลในช่องนี้กดใช้ได้ไหมตอนนี้ (เรียนแล้ว) · ไม่ได้ = บอกผู้เล่นแล้วคืน undefined */
   usableSkillAt(key: string): string | undefined {
     const id = this.skillAt(key);
-    if (id === undefined) return undefined;
+    return id === undefined ? undefined : this.usableSkill(id);
+  }
+
+  /** (G5.19) สกิลนี้กดใช้ได้ไหมตอนนี้ (เรียนแล้ว) · ปุ่มตายตัว R T G B Y ใช้ทางนี้ · ไม่ได้ = บอกผู้เล่นแล้วคืน undefined */
+  usableSkill(id: string): string | undefined {
     const ranks = this.host.skillRanks();
     if (ranks !== undefined && (ranks[id] ?? 0) <= 0) {
       this.host.hud.notice(TH.hotbar.notLearned(SKILL_BY_ID.get(id)?.name ?? id), "warn");
