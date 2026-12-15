@@ -1,4 +1,4 @@
-import {initial,next,guide,steps,items,funds,inTown,objective,huntGoal} from './journey.mjs'
+import {initial,next,guide,items,funds,inTown,objective,huntGoal} from './journey.mjs'
 import {makeWorld,background} from './world.mjs'
 import {town,guild,register,hide,opened,complete,clearBanner} from './panels.mjs'
 const $=q=>document.querySelector(q)
@@ -132,19 +132,17 @@ function closeMenu(){
   $('#menu').hidden=true;$('#menu').replaceChildren()
   $('#play').inert=false;$('#paper').inert=false
 }
-function review(){
+function settings(){
   if(busy||reviving)return
   world?.stop();clearBanner()
   $('#play').inert=true;$('#paper').inert=true
   const menu=$('#menu');menu.hidden=false
-  menu.innerHTML=`<div class="pop" role="dialog" aria-modal="true" aria-label="ตั้งค่าและเลือกช่วง">
-    <header>${icon(8)}ตั้งค่าและเลือกช่วงทดลอง<button data-act="back" aria-label="ปิด"><img src="${art}quest-ui-v71/close.png" alt=""></button></header>
+  menu.innerHTML=`<div class="pop" role="dialog" aria-modal="true" aria-label="ตั้งค่า">
+    <header>${icon(8)}ตั้งค่า<button data-act="back" aria-label="ปิด"><img src="${art}quest-ui-v71/close.png" alt=""></button></header>
     <section>
       <div class="option"><label for="scale">ขนาด HUD</label><input id="scale" type="range" min="75" max="110" step="5" value="${size}"><b id="scaleval">${size}%</b><button class="soft" data-act="reset">คืนค่า</button></div>
-      <div class="sound option"><label for="volume">เสียงตัวอย่าง</label><input id="volume" type="range" value="${vol}"><b id="volumeval">${vol}%</b><button class="soft" data-act="listen">ลองฟัง</button></div>
-      <div class="option"><label><input type="checkbox" id="calm" ${calm?'checked':''}>ลดการเคลื่อนไหว</label><button data-act="faint" class="green">ลองล้มและฟื้น 3 วินาที</button></div>
-      <h3>เส้นทางนักผจญภัย</h3><small>เลือกช่วงเพื่อเริ่มที่จุดนั้น บันทึกเฉพาะตัวอย่างในเครื่องนี้</small>
-      <div class="chapters">${steps.map((n,i)=>`<button class="step soft ${s.stage===i?'active':''}" data-act="jump" data-stage="${i}"><b class="num">${i+1}</b>${n}</button>`).join('')}</div>
+      <div class="sound option"><label for="volume">ระดับเสียง</label><input id="volume" type="range" value="${vol}"><b id="volumeval">${vol}%</b><button class="soft" data-act="listen">ลองฟัง</button></div>
+      <div class="option"><label><input type="checkbox" id="calm" ${calm?'checked':''}>ลดการเคลื่อนไหว</label></div>
       <div class="row"><small>WASD หรือคลิกขวาเดิน · คลิกซ้ายโจมตี · I เปิดกระเป๋า</small><button class="gold" data-act="back">กลับ</button></div>
     </section></div>`
   $('#scale').oninput=e=>{size=Number(e.target.value);$('#scaleval').textContent=size+'%';scale();save()}
@@ -152,14 +150,14 @@ function review(){
   $('#calm').onchange=e=>{calm=e.target.checked;scale();save()}
   $('#scale').focus()
 }
-async function load(state,all=false,faint=false,jumpToEnd=false){
+async function load(state){
   busy=true;closeMenu();$('#play').classList.remove('talking');clearTimeout(win);clearBanner();hide();$('#status').textContent=''
   reviving=false;mutedHint=false;collapsed=false;log='';world?.stop()
   if(inTown(state.stage))world?.leave()
   currentVitals=null
   s=state
   if(!inTown(s.stage)&&!s.fieldKey)s.fieldKey=crypto.randomUUID()
-  save();$('#play').hidden=!s.stage;$('#book').hidden=!!s.stage
+  save();$('#play').hidden=!s.stage
   if(!s.stage){register(s.name,act);busy=false;return}
   const id=sceneFor(s.stage)
   const delay=setTimeout(()=>{$('#loading').hidden=false},120)
@@ -167,10 +165,8 @@ async function load(state,all=false,faint=false,jumpToEnd=false){
     const scene=await background(id)
     world??=await makeWorld($('#field'),act)
     await world.set(s,scene);zoom=1;world.zoom(1)
-    if(faint){reviving=true;world.faint()}
     render()
     if(s.stage===2&&s.equipped)town(s,act,true)
-    if(s.stage===10&&all&&jumpToEnd)celebrate()
     if(id==='town'&&s.stage>=3)background('field').catch(()=>{})
   }catch(e){
     console.error(e)
@@ -184,7 +180,7 @@ function act(op,n){
   if(op==='disconnected'){world.stop();$('#loading').hidden=false;$('#loading').textContent='การเชื่อมต่อขาด · คลิกเพื่อกลับเข้าทุ่ง';$('#loading').onclick=()=>location.reload();return}
   if(op==='townGate'){
     if(s.stage===7)return act('return')
-    return load(s,true).then(()=>act('gateLocked'))
+    return load(s).then(()=>act('gateLocked'))
   }
   if(op==='gateLocked')return flash('ทำภารกิจล่าและเก็บเยลลี่ก่อนกลับเมือง')
   if(op==='down'){reviving=true;hide();closeMenu();render();return}
@@ -205,10 +201,8 @@ function act(op,n){
   if(op==='attack')return world.basic()
   if(op==='noTarget')return flash('รอสไลม์เกิดใหม่สักครู่')
   if(op==='noDrop'||op==='missedDrop')return flash('ยังไม่มีของที่เก็บได้ · ล่าสไลม์ต่อได้เลย')
-  if(op==='menu')return review()
+  if(op==='menu')return settings()
   if(op==='back')return closeMenu()
-  if(op==='jump')return load(initial(n,s.name),true,false,n===10)
-  if(op==='faint')return load(s.stage===5?s:initial(5,s.name),true,true)
   if(op==='reset'){$('#scale').value=85;$('#scale').dispatchEvent(new Event('input'));return}
   if(op==='listen')return sound(true)
   if(op==='lock')return flash('เมนูนี้ยังไม่เปิดในบทสอน')
@@ -249,7 +243,7 @@ function act(op,n){
   if(state===s)return
   if(['name','depart','return'].includes(op)){
     if(op==='return')state.vitals=currentVitals
-    sound();return load(state,true).then(()=>{if(op!=='name'&&s===state)completed(previous)})
+    sound();return load(state).then(()=>{if(op!=='name'&&s===state)completed(previous)})
   }
   s=state;save();mutedHint=false;collapsed=false
   if(['join','report','buy','sell'].includes(op)){
@@ -271,14 +265,9 @@ async function menuArt(){
   ctx.drawImage(img,0,0,360,360)
   document.documentElement.style.setProperty('--sprites','url('+sheet.toDataURL()+')')
 }
-const refresh=()=>{
-  const el=document.createElement('button');el.id='book';el.className='frame';el.dataset.act='menu'
-  el.textContent='เลือกช่วงทดลอง  ·  Esc';$('#game').insertBefore(el,$('#menu'))
-}
-refresh()
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]')
-  if(b)act(b.dataset.act,Number(b.dataset.stage))
+  if(b)act(b.dataset.act)
   if(e.target===$('#menu'))closeMenu()
 })
 const canvas=$('#field')
@@ -298,7 +287,7 @@ window.addEventListener('keydown',e=>{
     e.preventDefault()
     if(!$('#menu').hidden)closeMenu()
     else if(opened()&&s.stage)act('close')
-    else review()
+    else if(s.stage)settings()
     return
   }
   if(!$('#menu').hidden){
@@ -373,15 +362,10 @@ function tick(time){
 }
 scale()
 const query=new URLSearchParams(location.search)
-const jump=query.get('step')
-if(jump!==null&&/^(?:[0-9]|10)$/.test(jump)){
-  s=initial(Number(jump),s.name)
-  history.replaceState(null,'',location.pathname)
-}
 try{
   await Promise.all([menuArt(),document.fonts.load('600 20px Prompt','ไทย Aster 123'),document.fonts.load('500 20px Prompt','ไทย')])
   $('#loading').hidden=true
-  await load(s,true,false,jump==='10')
+  await load(s)
   document.body.dataset.ready='yes'
   requestAnimationFrame(tick)
 }catch(e){$('#loading').hidden=false;$('#loading').textContent='โหลดภาพไม่สำเร็จ กรุณาตรวจไฟล์ตัวอย่าง V109';throw e}
