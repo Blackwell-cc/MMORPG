@@ -8,8 +8,8 @@
 
 import type { MonsterShieldDef } from "../rules/monster-shield.ts";
 import type { MoveDef } from "./moves.ts";
-import { ITEM } from "./items.ts";
 import { PLAYER } from "./player.ts";
+import { MEADOW_DROPS, YOUNGLEAF_TYPES } from "./youngleaf.ts";
 
 /** รัศมีตัวสไลม์ใบไม้ */
 const SLIME_BODY_RADIUS = 22;
@@ -55,13 +55,24 @@ export interface DropChance {
   chance: number;
   min: number;
   max: number;
+  /** (G7.21) กลุ่มของตามตาราง Codex: material herb trade collectible treasure equipment mapRare · ไม่มีผลกับการสุ่ม */
+  pool?: string;
 }
+
+/**
+ * (G6.3 แชมป์ 15 ธ.ค.) การขยับตัวระหว่างท่า เซิร์ฟเวอร์ขยับตัวมอนจริง (หยุดที่ของกีดขวาง) · ฝั่งภาพเห็นจากตำแหน่งในสถานะ
+ * - hop-back: ระหว่างง้างถอยหลัง distance แล้วกระโดดกลับถึงจุดเดิมตอนจังหวะโดน (กระต่าย)
+ * - charge: หลังจังหวะโดน พุ่งตรงตามทิศที่ล็อกตอนง้าง distance ภายใน ms (ด้วง)
+ */
+export type MonsterMotion = { kind: "hop-back"; distance: number } | { kind: "charge"; distance: number; ms: number };
 
 /** ท่า 1 ช่องในวงท่าโจมตีของมอน */
 export interface MonsterAttackStep {
   move: MoveDef;
   /** เป้า (จุดศูนย์กลางถึงจุดศูนย์กลาง) เข้ามาใกล้เท่านี้แล้วจึงเริ่มท่านี้ */
   triggerRange: number;
+  /** (G6.3) การขยับตัวระหว่างท่า · ไม่มี = ยืนนิ่งจนจบท่า */
+  motion?: MonsterMotion;
 }
 
 /** ชนต้องเข้าใกล้กว่าระยะชน (62) จะได้โดนถ้าผู้เล่นยืนนิ่ง · ทดลอง */
@@ -72,6 +83,10 @@ const SLAM_STEP: MonsterAttackStep = { move: SLIME_SLAM, triggerRange: 80 };
 export interface MonsterTypeDef {
   typeId: string;
   name: string;
+  /** (G6.3) เลเวลมอน (ค่าทดลองจาก data/Monster/<key>.json) · ไม่มี = ไม่แสดง */
+  level?: number;
+  /** (G6.3) รหัสในสมุดมอนของ Codex (ชื่อไฟล์ data/Monster/<key>.json) */
+  codexKey?: string;
   maxHp: number;
   /** รัศมีตัว ใช้คิดระยะตีและระยะเก็บของ */
   bodyRadius: number;
@@ -110,6 +125,8 @@ export interface MonsterTypeDef {
 export const SLIME_LEAF: MonsterTypeDef = {
   typeId: "slime.leaf",
   name: "สไลม์ใบไม้",
+  level: 1,
+  codexKey: "leaf-slime",
   maxHp: 120,
   bodyRadius: SLIME_BODY_RADIUS,
   exp: 12,
@@ -127,8 +144,9 @@ export const SLIME_LEAF: MonsterTypeDef = {
   /**
    * เจ้าของสั่ง 13 ธ.ค.: มอนไม่ดรอปเงิน เงินได้จากขายของที่ดรอป (ร้านรับซื้อของทีม ข) · ชนิดของเหรียญยังอยู่ใน items.ts (ร้านจ่ายเป็นเหรียญ)
    * เดิมมีเหรียญ โอกาส 0.6 ครั้งละ 2–6 · ถอดออก 13 ธ.ค. (ลูกทีม ก) ไม่เปลี่ยนแถวเยลลี่
+   * (G7.21 แชมป์ 15 ธ.ค.) ใช้ตาราง 7 แถวของ Codex (meadow-01.md) แถวเยลลี่เท่าเดิม · **ค่าทดลอง ยังไม่อนุมัติ**
    */
-  drops: [{ itemTypeId: ITEM.slimeJelly, chance: 0.8, min: 1, max: 2 }],
+  drops: MEADOW_DROPS["leaf-slime"]!,
   /**
    * (G6.10) ค่าทดลอง ยังไม่อนุมัติ · จาก data/Monster/leaf-slime.json design.combat.shield (Codex G6.9)
    * กลไกเจ้าของยืนยัน 15 ธ.ค. 2026 · ตัวเลขรอตรวจ: Warrior Lv.1 ตีปกติ 18 + 24 = 42 โล่แตกพอดีฮิตที่ 2
@@ -138,7 +156,12 @@ export const SLIME_LEAF: MonsterTypeDef = {
 
 export const MONSTER_TYPES: Readonly<Record<string, MonsterTypeDef>> = {
   [SLIME_LEAF.typeId]: SLIME_LEAF,
+  // (G6.3 แชมป์ 15 ธ.ค.) มอนทุ่งใบอ่อน 5 ชนิด · data/youngleaf.ts
+  ...Object.fromEntries(YOUNGLEAF_TYPES.map((t) => [t.typeId, t])),
 };
+
+/** (G6.3) ชนิดมอนที่ห้องทุ่ง (meadow-01) วาง: สไลม์ FIELD_SLIME_COUNT ตัว + มอนทุ่งใบอ่อนชนิดละ 3 (YOUNGLEAF_SITES) */
+export const FIELD_MONSTER_TYPE_IDS: readonly string[] = [SLIME_LEAF.typeId, ...YOUNGLEAF_TYPES.map((t) => t.typeId)];
 
 /** จำนวนสไลม์ในแมพแรก · ทดลอง (เกณฑ์ข้อ 9 วัดที่มอน 10 ตัว) */
 export const FIELD_SLIME_COUNT = 9;

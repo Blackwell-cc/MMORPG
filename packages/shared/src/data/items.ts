@@ -30,6 +30,37 @@ export const ITEM = {
   moonAlphaOutfit: "top.moon-alpha-outfit",
   moonAlphaPants: "bottom.moon-alpha-pants",
   leatherCap: "hat.leather-cap",
+  /**
+   * (G7.21 แชมป์ 15 ธ.ค. 2026) ของดรอปทุ่งใบอ่อน 26 ชิ้นจาก data/Monster/loot/meadow-01.md ของ Codex · **รหัสล็อกแล้ว ห้ามเปลี่ยน** (บันทึกลงเซฟ)
+   * รูปแบบตามทะเบียน data/Item/field-loot-v1/catalog.json: สมุนไพรใช้ herb. ของเฉพาะทุ่งใช้ meadow. + ชื่อไฟล์ไอคอนใน art/final/youngleaf-icons-v1/
+   * แหวนอำพันใช้ ring.amber (ขายได้อย่างเดียว สวมยังรอ G7.14) · ชื่อ ราคา อัตรา = **ค่าทดลอง ยังไม่อนุมัติ**
+   */
+  hibiscus: "herb.hibiscus",
+  bluebell: "herb.bluebell",
+  purpleMushroom: "meadow.purple-mushroom",
+  youngLeaf: "meadow.young-leaf",
+  shellShard: "meadow.shell-shard",
+  acornHusk: "meadow.acorn-husk",
+  oldCloth: "meadow.old-cloth",
+  clearSeed: "meadow.clear-seed",
+  dew: "meadow.dew",
+  jellyPearl: "meadow.jelly-pearl",
+  capChip: "meadow.cap-chip",
+  spores: "meadow.spores",
+  glassShroom: "meadow.glass-shroom",
+  fluff: "meadow.fluff",
+  grassBraid: "meadow.grass-braid",
+  clover: "meadow.clover",
+  wavePebble: "meadow.wave-pebble",
+  rainbowShell: "meadow.rainbow-shell",
+  streamPearl: "meadow.stream-pearl",
+  resin: "meadow.resin",
+  jadeWing: "meadow.jade-wing",
+  goldAcorn: "meadow.gold-acorn",
+  copperButton: "meadow.copper-button",
+  campPin: "meadow.camp-pin",
+  silverBadge: "meadow.silver-badge",
+  amberRing: "ring.amber",
 } as const;
 
 export type ItemTypeId = (typeof ITEM)[keyof typeof ITEM];
@@ -69,4 +100,29 @@ export const ITEM_TYPES: Readonly<Record<string, ItemTypeDef>> = {
   [ITEM.moonAlphaOutfit]: { itemTypeId: ITEM.moonAlphaOutfit, name: "เสื้อจ่าฝูงจันทรา", maxStack: 1 },
   [ITEM.moonAlphaPants]: { itemTypeId: ITEM.moonAlphaPants, name: "กางเกงจ่าฝูงจันทรา", maxStack: 1 },
   [ITEM.leatherCap]: { itemTypeId: ITEM.leatherCap, name: "หมวกหนัง", maxStack: 1 },
+  // (G7.21 แชมป์ 15 ธ.ค.) ของดรอปทุ่งใบอ่อน · ชื่อ = label ของ Codex · กองละ 99 แบบเยลลี่ แหวน 1 · **ค่าทดลอง ยังไม่อนุมัติ**
+  ...meadowItems([
+    [ITEM.hibiscus, "กลีบชบาแดง"], [ITEM.bluebell, "ดอกระฆังฟ้า"],
+    [ITEM.purpleMushroom, "เห็ดม่วง"], [ITEM.youngLeaf, "ใบอ่อน"], [ITEM.shellShard, "เศษกระดองหิน"],
+    [ITEM.acornHusk, "เปลือกลูกโอ๊ก"], [ITEM.oldCloth, "เศษผ้าเก่า"],
+    [ITEM.clearSeed, "เมล็ดใส"], [ITEM.dew, "หยดน้ำค้าง"], [ITEM.jellyPearl, "ไข่มุกวุ้น"],
+    [ITEM.capChip, "สะเก็ดหมวกเห็ด"], [ITEM.spores, "สปอร์เรืองแสง"], [ITEM.glassShroom, "เห็ดแก้วจิ๋ว"],
+    [ITEM.fluff, "ปุยขนนุ่ม"], [ITEM.grassBraid, "ดอกหญ้าถัก"], [ITEM.clover, "โคลเวอร์สี่แฉก"],
+    [ITEM.wavePebble, "กรวดลายคลื่น"], [ITEM.rainbowShell, "เปลือกหอยลายรุ้ง"], [ITEM.streamPearl, "มุกลำธาร"],
+    [ITEM.resin, "เศษยางไม้"], [ITEM.jadeWing, "ปีกเหลือบเขียว"], [ITEM.goldAcorn, "ลูกโอ๊กทอง"],
+    [ITEM.copperButton, "กระดุมทองแดง"], [ITEM.campPin, "เข็มกลัดค่ายเก่า"], [ITEM.silverBadge, "ตรายามเงิน"],
+  ], 99),
+  [ITEM.amberRing]: { itemTypeId: ITEM.amberRing, name: "แหวนอำพัน", maxStack: 1 },
 };
+
+/** (G7.21) รายการของดรอปทุ่งใบอ่อน 26 ชิ้น เรียงตามตารางของ Codex */
+export const MEADOW_LOOT_ITEM_IDS: readonly string[] = [
+  ITEM.hibiscus, ITEM.bluebell, ITEM.purpleMushroom, ITEM.youngLeaf, ITEM.shellShard, ITEM.acornHusk, ITEM.oldCloth,
+  ITEM.clearSeed, ITEM.dew, ITEM.jellyPearl, ITEM.capChip, ITEM.spores, ITEM.glassShroom, ITEM.fluff, ITEM.grassBraid,
+  ITEM.clover, ITEM.wavePebble, ITEM.rainbowShell, ITEM.streamPearl, ITEM.resin, ITEM.jadeWing, ITEM.goldAcorn,
+  ITEM.copperButton, ITEM.campPin, ITEM.silverBadge, ITEM.amberRing,
+];
+
+function meadowItems(rows: readonly (readonly [string, string])[], maxStack: number): Record<string, ItemTypeDef> {
+  return Object.fromEntries(rows.map(([itemTypeId, name]) => [itemTypeId, { itemTypeId, name, maxStack }]));
+}

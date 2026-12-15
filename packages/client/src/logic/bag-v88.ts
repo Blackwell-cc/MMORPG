@@ -5,7 +5,7 @@
 import { FIRST_MAP, ROOM_FIELD } from "@upclass/shared/constants.ts";
 import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { SELL_PRICES } from "@upclass/shared/data/shop.ts";
-import { FIELD_SLIME_COUNT, MONSTER_TYPES, SLIME_LEAF } from "@upclass/shared/data/slime.ts";
+import { FIELD_MONSTER_TYPE_IDS, FIELD_SLIME_COUNT, MONSTER_TYPES, SLIME_LEAF } from "@upclass/shared/data/slime.ts";
 import { MAP_ROOMS } from "@upclass/shared/data/world.ts";
 
 /** หมวดในคอลัมน์ซ้ายของกระเป๋า V88 (เรียงตามภาพ) */
@@ -76,7 +76,8 @@ export function v88UsedSlots(lines: readonly V88Line[]): number {
  * ขอลูกทีม ข ย้ายตารางนี้ไป packages/shared เมื่อมีมอนมากกว่า 1 ชนิด
  */
 export const ROOM_MONSTERS: Readonly<Record<string, readonly string[]>> = {
-  [ROOM_FIELD]: FIELD_SLIME_COUNT > 0 ? [SLIME_LEAF.typeId] : [],
+  // (G6.3 แชมป์ 15 ธ.ค.) + มอนทุ่งใบอ่อน 5 ชนิด (ตารางกลาง FIELD_MONSTER_TYPE_IDS ใน shared)
+  [ROOM_FIELD]: FIELD_MONSTER_TYPE_IDS.filter((id) => id !== SLIME_LEAF.typeId || FIELD_SLIME_COUNT > 0),
 };
 
 export interface ItemSource {
