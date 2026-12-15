@@ -44,6 +44,8 @@
 //   อุปกรณ์ขั้น B (Session B 14 ธ.ค.): 8q ที่ช่างตีเหล็ก ซื้อดาบ+โล่นักเดินทางในตะกร้าเดียว (buyCart) → เปิดกระเป๋า V88 จากเมนู คลิกของ กด "สวมใส่"
 //      → ไอคอนในช่องมือขวา/มือซ้าย ช่องในกระเป๋าว่างลง · ขายของที่สวมไม่ได้ (ส่ง sell ตรง ๆ ได้ not-enough · ร้านไม่ลิสต์) → คลิกช่องที่มีของ กด "ถอด" ของกลับกระเป๋า
 //      ต้องมีเงิน ≥ 110 (ค่าทดลอง 60 + 50) → รันเซิร์ฟเวอร์ทดสอบเพิ่ม --give currency.coin:100 (ข ใช้ --give-for ของตัวเอง ไม่กระทบ)
+//   G4.4/G4.6 (แชมป์ 15 ธ.ค.): 4g หน้าต่างสเตตัส V88 ลง STR 1 แต้ม รีโหลดแล้วค่ายังอยู่ · 4k ผังสกิลจากปุ่มสกิลในเมนู อัปดาบกวาด 1 ระดับ
+//      รีโหลดแล้วระดับยังอยู่ · ข ต้องมีแต้มสกิล → รันเซิร์ฟเวอร์ทดสอบเพิ่ม --job-level-for "เมืองข-=2" · ปุ่มที่ยังไม่เปิดใน 1l เหลือ 15
 //   v71 (13 ธ.ค.): 2v ภาพผู้พูด = คนในฉากตรงจุด NPC (ภาพและทิศ) วาดครั้งเดียว · 4v แตะตัวติดตาม = รายการอ่านอย่างเดียว ไม่ส่งคำขอ
 //      6c ป้ายชื่อคนยืนชิดไม่ทับ · 7 การ์ดย้ายพื้นที่มีป้ายแมพทั้งสองทาง · 9v ท่าพัก NPC (เฟรมเปลี่ยนตามเวลา ต่างกันตามจุด)
 //      แผนที่ทุ่ง (ถ้ำยังไม่เปิด + กุญแจ) ตัวติดตามในทุ่ง · ข้อ 9 เพิ่มเฟรมช้า (long-animation-frame) และหน่วยความจำแผ่นท่าพัก
@@ -777,7 +779,8 @@ async function stepLocked(page) {
     record(
       "1l",
       NAME,
-      list.length === 16 && bad.length === 0 && diff.length === 0 && chatSys?.tab === "system" && chatSys.lines.length > 0,
+      // (G4.6 · แชมป์ 15 ธ.ค.) ปุ่มสกิลในเมนูเปิดผังสกิลแล้ว: ปุ่มที่ยังไม่เปิดเหลือ 15 (เมนู 3)
+      list.length === 15 && bad.length === 0 && diff.length === 0 && chatSys?.tab === "system" && chatSys.lines.length > 0,
       `ปุ่ม ${list.length} ปุ่ม (${list.map((l) => l.name).join(", ")}) · ปัญหา ${bad.join(" | ") || "-"} · ข้อความที่ส่งออกระหว่างกด ${diff.join(", ") || "ไม่มี"} · แท็บระบบ ${JSON.stringify(chatSys)}`,
     );
   } catch (err) {
@@ -1830,6 +1833,108 @@ async function stepStats(page) {
   }
 }
 
+// ---------- G4.6 (แชมป์ 15 ธ.ค.): ผังสกิลแบบ B (V47) จากปุ่มสกิลในเมนู ----------
+
+const skillsRead = (page) => hudRead(page, "skills()");
+async function skillsWait(page, what, ok, ms) {
+  return waitFor(`ผังสกิล: ${what}`, async () => {
+    const r = await skillsRead(page);
+    return r && ok(r) ? r : undefined;
+  }, ms);
+}
+async function openSkills(page, what) {
+  const btn = ((await hudRead(page, "menuButtons()")) ?? []).find((b) => b.action === "skills");
+  if (!btn) throw new Error("ไม่พบปุ่มสกิลในเมนู");
+  const bc = center(btn.box);
+  await page.click(bc.x, bc.y);
+  return skillsWait(page, what, (r) => r.open && r.artReady && r.nodes.length === 11 && /\d/.test(r.points), 10_000);
+}
+const pointsOf = (r) => Number(/(\d+)/.exec(r?.points ?? "")?.[1] ?? NaN);
+
+/**
+ * 4k: ปุ่มสกิลในเมนู (เมาส์จริง) เปิดผังสกิล → 11 ช่องอยู่ในหน้าต่าง ไม่ทับแถบลัด สกิลที่ยังไม่มีท่าในเกมเป็นสีเทา
+ * → คลิกดาบกวาด กด "อัปเป็น Lv. N" → ส่ง learnSkills 1 ครั้ง เซิร์ฟเวอร์ตอบผ่าน ใช้ 1 แต้ม ระดับ +1 · Esc ปิด
+ * → รีโหลดหน้า (ตัวเดิม) เปิดใหม่ ระดับยังเป็นค่าใหม่ แต้มเหลือเท่าเดิม
+ * ตัวละครใหม่ Job Lv 1 มี 0 แต้ม: เซิร์ฟเวอร์ทดสอบต้องใส่ --job-level-for "เมืองข-=2" (ให้ 1 แต้ม)
+ */
+async function stepSkills(page) {
+  const NAME = "ผังสกิล V47 แบบ B (G4.6): ปุ่มสกิลในเมนูเปิดผัง → คลิกดาบกวาด กดอัป → เซิร์ฟเวอร์ลง 1 แต้ม ระดับ +1 · รีโหลดแล้วระดับยังอยู่";
+  if (ART === "0") return skip("4k", NAME, "ตัววาดชั่วคราว (--art 0) ไม่มี HUD V34");
+  const SWEEP = "warrior.skill1";
+  let stage = "เปิด";
+  try {
+    const r0 = await openSkills(page, "ผังขึ้น");
+    const f = r0.frame;
+    const vp = await page.eval("({ w: innerWidth, h: innerHeight })");
+    const hotbar = (await hudRead(page, "blocks()"))?.hotbar;
+    const inside = (b) => !!b && b.x >= f.x - 1 && b.x + b.w <= f.x + f.w + 1 && b.y >= f.y - 1 && b.y + b.h <= f.y + f.h + 1;
+    const sweep0 = r0.nodes.find((n) => n.id === SWEEP);
+    const look = {
+      onScreen: f.x >= 0 && f.y >= 0 && f.x + f.w <= vp.w && f.y + f.h <= vp.h,
+      nodes: r0.nodes.every((n) => inside(n.box)) && inside(r0.detail.button.box),
+      hotbarFree: !!hotbar && f.y + f.h <= hotbar.y + 2,
+      grey: r0.nodes.filter((n) => n.state === "not-in-game").length === 10,
+      sweep: sweep0?.state === "learned",
+      links: r0.links.length === 8,
+    };
+    const left0 = pointsOf(r0);
+    const rank0 = sweep0?.rank ?? NaN;
+    if (!(left0 > 0)) throw new Error(`ไม่มีแต้มสกิล ("${r0.points}") · รันเซิร์ฟเวอร์ทดสอบด้วย --job-level-for "เมืองข-=2"`);
+
+    stage = "คลิกดาบกวาด";
+    const nc = center(sweep0.box);
+    await page.click(nc.x, nc.y);
+    const r1 = await skillsWait(page, "เลือกดาบกวาด", (r) => r.selected === SWEEP && !r.detail.button.disabled, 3_000);
+    await page.shot("04k-skills");
+
+    stage = "กดอัป";
+    const before = await sentByType(page);
+    const bc = center(r1.detail.button.box);
+    await page.click(bc.x, bc.y);
+    const r2 = await skillsWait(page, "ผลอัป", (r) => !r.pending && r.nodes.find((n) => n.id === SWEEP)?.rank === rank0 + 1, 8_000);
+    const sent = sentDiff(before, await sentByType(page));
+    const last = (await page.eval("(__upclass.growth?.().log ?? []).map((x) => ({ ...x }))").catch(() => [])).filter((x) => x.kind === "skills").at(-1);
+    const learned = {
+      left: pointsOf(r2) === left0 - 1,
+      lv: r2.detail.lv === `Lv. ${rank0 + 1} / 10`,
+      server: last?.ok === true && last.spent === 1 && !last.duplicate,
+      once: sent.length === 1 && sent[0] === "learnSkills +1",
+    };
+    await page.shot("04k-learned");
+    await page.key("Escape");
+    const closed = await skillsWait(page, "Esc ปิด", (r) => !r.open, 2_000).then(() => true, () => false);
+
+    stage = "รีโหลด";
+    const url = await page.eval("location.href");
+    const t = Date.now();
+    await page.send("Page.navigate", { url });
+    await sleep(500);
+    await waitBoot(page, "ข (รีโหลด 4k)", t);
+    await waitFor("ข กลับเข้าเกมหลังรีโหลด", async () => {
+      const x = await page.view();
+      return x?.status === "connected" && me(x) ? x : undefined;
+    }, 25_000);
+    await sleep(800);
+    const r3 = await openSkills(page, "ผังหลังรีโหลด");
+    const kept = { rank: r3.nodes.find((n) => n.id === SWEEP)?.rank === rank0 + 1, left: pointsOf(r3) === left0 - 1 };
+    await page.shot("04k-after-reload");
+    await page.key("Escape");
+
+    const pass = Object.values(look).every(Boolean) && Object.values(learned).every(Boolean) && closed && Object.values(kept).every(Boolean);
+    record(
+      "4k",
+      NAME,
+      pass,
+      `ก่อน ดาบกวาด Lv ${rank0} "${r0.points}" · หน้าตา ${JSON.stringify(look)} (หน้าต่าง ${JSON.stringify(f)} แถบลัด ${JSON.stringify(hotbar)}) · อัป ${JSON.stringify(learned)} ส่ง ${sent.join(", ") || "ไม่มี"} ผล ${JSON.stringify(last)} · Esc ปิด ${closed} · หลังรีโหลด ${JSON.stringify(kept)} "${r3.points}"`,
+    );
+  } catch (err) {
+    await page.shot("04k-fail");
+    const st = await skillsRead(page);
+    record("4k", NAME, false, `ช่วง "${stage}" · ${err.message} · ผัง ${st?.open} "${st?.points}" รอ ${st?.pending} เลือก ${st?.selected} ปุ่ม ${JSON.stringify(st?.detail?.button)} สถานะ "${st?.detail?.status}"`);
+    await page.key("Escape").catch(() => undefined);
+  }
+}
+
 // ---------- อุปกรณ์ขั้น B (Session B 14 ธ.ค.): 8q ----------
 const equippedOf = (page) => page.eval("__upclass.equipped().map((e) => ({ ...e }))").catch(() => []);
 
@@ -2867,6 +2972,8 @@ async function main() {
 
     // 4g (G4.4 · แชมป์ 15 ธ.ค.): หน้าต่างสเตตัส ลง STR 1 แต้ม แล้วรีโหลดหน้า ข (ท้ายรอบ จึงไม่กระทบข้ออื่น)
     await stepStats(b);
+    // 4k (G4.6 · แชมป์ 15 ธ.ค.): ผังสกิล อัปดาบกวาด 1 ระดับ แล้วรีโหลดหน้า ข
+    await stepSkills(b);
 
     // 8f (r13). จบการทดสอบแล้วหน้าเกมทั้งสองคนยังพอดีจอ ไม่มีส่วนไหนเลื่อนค้าง (หลังกดปุ่ม HUD เปิดปิดหน้าต่างมาตลอด)
     {

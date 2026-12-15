@@ -34,6 +34,7 @@ import type {
 } from "../../view/renderer.ts";
 import { SettingsWindow } from "../../ui/hud-windows.ts";
 import { V88Windows } from "../../ui/bag-v88.ts";
+import { SkillWindow } from "../../ui/skill-window.ts";
 import { D2Shop } from "../../ui/shop-d2.ts";
 import { HotbarDrag, isItemSource, itemIconImage, type DragSource } from "../../ui/hotbar-drag.ts";
 import { canAssign, DEFAULT_SKILL_ID, HOTBAR_KEYS, type ItemSlotFace, type SkillSlotFace } from "../../logic/hotbar-items.ts";
@@ -208,9 +209,10 @@ const SKILL_TINT = "#9c4129";
 const SHORTCUT_ICONS = [ICON.gift, ICON.calendar, ICON.trophy, ICON.huntBook, ICON.market, ICON.mail] as const;
 
 /** เมนู 4 × 2 (compact.mjs menus) · open = มีของจริงให้เปิด */
-const MENU: ReadonlyArray<{ icon: number; name: string; action: "bag" | "settings" | HudMenuId | "locked" }> = [
+const MENU: ReadonlyArray<{ icon: number; name: string; action: "bag" | "skills" | "settings" | HudMenuId | "locked" }> = [
   { icon: ICON.bag, name: TH.r8.menu[0], action: "bag" },
-  { icon: ICON.crossedSwords, name: TH.r8.menu[1], action: "locked" },
+  // (G4.6 · แชมป์ 15 ธ.ค.) ปุ่มสกิลเปิดผังสกิล V47 แบบ B
+  { icon: ICON.crossedSwords, name: TH.r8.menu[1], action: "skills" },
   { icon: ICON.scroll, name: TH.r8.menu[2], action: "quest" },
   { icon: ICON.map, name: TH.r8.menu[3], action: "map" },
   { icon: ICON.party, name: TH.r8.menu[4], action: "locked" },
@@ -284,6 +286,8 @@ export class ArtHud implements HudView {
   /** (รอบ 12) ตัวละคร + กระเป๋า V88 ที่เปิดจากเมนู · ในร้านยังใช้กระเป๋า D2 */
   private readonly v88: V88Windows;
   private readonly settingsWindow: SettingsWindow;
+  /** (G4.6) ผังสกิลจากปุ่มสกิลในเมนู */
+  private readonly skillWindow: SkillWindow;
   /** ขนาด HUD: ?hud= ในลิงก์ (ทดสอบ) > ค่าที่บันทึกในเครื่อง > 85 */
   private percent: number;
   private readonly images: { icons?: CanvasImageSource; hero?: CanvasImageSource } = {};
@@ -464,6 +468,7 @@ export class ArtHud implements HudView {
         if (canAssign("3", itemTypeId)) this.itemDrag.begin(e, { from: "bag", itemTypeId });
       },
     });
+    this.skillWindow = new SkillWindow(this.host, { beginSkillDrag: (skillId, e) => this.itemDrag.beginSkillDrag(skillId, e) });
     this.settingsWindow = new SettingsWindow(
       this.host,
       () => this.percent,
@@ -506,6 +511,7 @@ export class ArtHud implements HudView {
   setGrowth(g: GrowthView): void {
     // (G4.4 · แชมป์) หน้าต่างตัวละคร V88 ใช้ทั้งก้อน (MP Job Lv ค่าสเตตัส) · ส่งต่อก่อนเช็กว่า HUD เปลี่ยนไหม
     this.v88.setGrowth(g);
+    this.skillWindow.setGrowth(g);
     const o = this.growth;
     if (o && o.mp === g.mp && o.maxMp === g.maxMp && o.jobLevel === g.jobLevel && o.jobExp === g.jobExp && o.jobExpToNext === g.jobExpToNext) return;
     this.growth = { mp: g.mp, maxMp: g.maxMp, jobLevel: g.jobLevel, jobExp: g.jobExp, jobExpToNext: g.jobExpToNext };
@@ -652,6 +658,7 @@ export class ArtHud implements HudView {
   openShop(view: ShopView, _onSell?: (itemTypeId: string, qty: number) => void, onClose?: () => void): void {
     this.settingsWindow.close();
     this.v88.close();
+    this.skillWindow.close();
     this.shopD2.openShop(view, onClose);
   }
 
@@ -666,6 +673,7 @@ export class ArtHud implements HudView {
   setShopActions(actions: ShopActions): void {
     this.shopD2.setActions(actions);
     this.v88.setActions(actions);
+    this.skillWindow.setActions(actions);
   }
 
   setEquipped(lines: EquippedLine[]): void {
@@ -677,9 +685,10 @@ export class ArtHud implements HudView {
     this.v88.setLockAvailable(available);
   }
 
-  /** (G4.4 · แชมป์) ผลคำขอลงแต้ม → หน้าต่าง V88 เลิกรอ */
+  /** (G4.4 · แชมป์) ผลคำขอลงแต้ม → หน้าต่าง V88 / ผังสกิล เลิกรอ */
   growthOutcome(o: GrowthOutcome): void {
     this.v88.growthOutcome(o);
+    this.skillWindow.growthOutcome(o);
   }
 
   shopOutcome(o: ShopOutcome): void {
@@ -688,7 +697,7 @@ export class ArtHud implements HudView {
   }
 
   windowOpen(): boolean {
-    return this.shopD2.isOpen || this.v88.isOpen || this.settingsWindow.isOpen;
+    return this.shopD2.isOpen || this.v88.isOpen || this.settingsWindow.isOpen || this.skillWindow.isOpen;
   }
 
   setPerf(p: PerfStats): void {
@@ -748,6 +757,7 @@ export class ArtHud implements HudView {
     this.itemDrag.cancel();
     this.shopD2.destroy();
     this.v88.destroy();
+    this.skillWindow.destroy();
     this.settingsWindow.destroy();
     this.root.remove();
     if (this.restoreHostPosition) this.host.style.position = "";
@@ -775,14 +785,23 @@ export class ArtHud implements HudView {
           return;
         }
         this.shopD2.close();
+        this.skillWindow.close();
         this.v88.setBag(this.bag, this.coins());
         this.v88.toggle();
+        return;
+      case "skills":
+        // ผังสกิลกว้างเกือบเต็มจอ: ปิดหน้าต่างอื่นก่อน (ร้านที่เปิดอยู่ปิดด้วย เหมือนตั้งค่า)
+        this.settingsWindow.close();
+        this.shopD2.close();
+        this.v88.close();
+        this.skillWindow.toggle();
         return;
       case "settings":
         if (this.settingsWindow.isOpen) this.settingsWindow.close();
         else {
           this.shopD2.close();
           this.v88.close();
+          this.skillWindow.close();
           this.settingsWindow.open();
         }
         return;
@@ -791,6 +810,7 @@ export class ArtHud implements HudView {
         // เหมือนเดิม: ปิดกระเป๋าจากเมนู ร้านที่เปิดอยู่ไม่ปิด
         if (!this.shopD2.shopOpen) this.shopD2.close();
         this.v88.close();
+        this.skillWindow.close();
         this.settingsWindow.close();
         this.menuHandler?.(m.action);
         return;
@@ -1433,6 +1453,8 @@ export class ArtHud implements HudView {
       bag: () => this.shopD2.read(),
       /** (รอบ 12) ตัวละคร + กระเป๋า V88 จากเมนู */
       v88: () => this.v88.read(),
+      /** (G4.6) ผังสกิล */
+      skills: () => this.skillWindow.read(),
       shop: () => this.shopD2.read(),
       d2: () => this.shopD2.read(),
       settings: () => this.settingsWindow.read(),

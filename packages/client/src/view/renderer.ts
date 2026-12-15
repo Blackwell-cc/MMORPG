@@ -351,6 +351,8 @@ export interface ShopActions {
   unequip?(slot: string): boolean;
   /** (แชมป์ เพิ่ม 15 ธ.ค. G4.4) ยืนยันแต้มสเตตัสที่จัดไว้ (C2S.allocateStats ครั้งเดียว) · add = แต้มที่เพิ่มต่อค่า */
   allocateStats?(add: Partial<StatBlock>): boolean;
+  /** (แชมป์ เพิ่ม 15 ธ.ค. G4.6) อัปสกิลจากหน้าต่างสกิล (C2S.learnSkills ครั้งเดียว) · ranks = ระดับเป้าหมายหลังยืนยัน */
+  learnSkills?(ranks: Record<string, number>): boolean;
 }
 
 /** (ลูกทีม ก รอบ 19) ปุ่มในกล่องสถานะการเชื่อมต่อ เช่น "ลองอีกครั้ง" */

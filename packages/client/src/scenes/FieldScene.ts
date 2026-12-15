@@ -509,6 +509,7 @@ export class FieldScene extends Phaser.Scene {
       // (ลูกทีม ก 14 ธ.ค.) เก็บแค่มานาไว้ทาย "no-mp" ก่อนส่งสกิล
       l.on("growth", (g) => this.onGrowth(g)),
       l.on("allocateStatsResult", (e) => this.growthReq.onResult(e)),
+      l.on("learnSkillsResult", (e) => this.growthReq.onLearnResult(e)),
       l.on("pickupResult", (e) => this.onPickupResult(e)),
       l.on("inventory", (e) => this.onInventory(e)),
       l.on("rejected", (e) => this.onRejected(e)),
@@ -2200,6 +2201,7 @@ export class FieldScene extends Phaser.Scene {
       equip: (stackId) => this.equips.requestEquip(stackId),
       unequip: (slot) => this.equips.requestUnequip(slot),
       allocateStats: (add) => this.growthReq.requestAllocate(add),
+      learnSkills: (ranks) => this.growthReq.requestLearn(ranks),
     });
   }
 
