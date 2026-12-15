@@ -64,7 +64,7 @@ import { shownMarkers } from "../../logic/town-markers.ts";
 import { stackPlates, type Plate } from "../../logic/nameplates.ts";
 import { overheadMpFraction, type OwnMp } from "../../logic/overhead-mp.ts";
 import { WALK_MARKER, type WalkMarkerResult, type WalkMarkerView } from "../../logic/walk-marker.ts";
-import { startMuted } from "../../logic/debug-flags.ts";
+import { groupVolume, PREVIEW_CUE, SOUND_GROUPS, soundGroup, soundSettings, type SoundGroup, type SoundSettings } from "../../logic/sound-settings.ts";
 import { DECODE_SCALE_KEY } from "../../logic/camera-zoom.ts";
 import { TH } from "../../logic/text-th.ts";
 import { itemWorldArt } from "../ui/item-art.ts";
@@ -119,6 +119,27 @@ export function prepareAudio(): void {
     // ไม่มีเสียงก็เล่นได้
   }
 }
+/**
+ * (G15.5) ทางเสียงของแต่ละกลุ่ม: ตัวเล่นเสียงของ Codex (playWarriorSound) ต่อเข้า audio.destination เสมอ
+ * จึงส่ง "บริบทเสียง" ที่ destination ชี้ไปยังระดับของกลุ่มแทน ส่วนอื่นเรียกบริบทจริง (ไม่ต้องแก้ไฟล์ของ Codex)
+ */
+function makeMixer(audio: AudioContext): Record<SoundGroup, { gain: GainNode; audio: AudioContext }> {
+  const out = {} as Record<SoundGroup, { gain: GainNode; audio: AudioContext }>;
+  for (const g of SOUND_GROUPS) {
+    const gain = audio.createGain();
+    gain.connect(audio.destination);
+    const routed = new Proxy(audio, {
+      get(target, prop) {
+        if (prop === "destination") return gain;
+        const v: unknown = Reflect.get(target, prop, target);
+        return typeof v === "function" ? (v as (...a: unknown[]) => unknown).bind(target) : v;
+      },
+    });
+    out[g] = { gain, audio: routed };
+  }
+  return out;
+}
+
 /** ผู้เล่นตั้งค่าลดการเคลื่อนไหวในเครื่อง ใช้โหมดแสงเบาแบบเดียวกับกล่อง "ลดแสง" ในเดโม */
 const CALM = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** ชั้นท่าพุ่งอ่านค่านี้ทุกเฟรม (ผู้เล่นเปลี่ยนการตั้งค่าเครื่องแล้วเห็นผลทันที · e2e จำลองได้โดยไม่โหลดหน้าใหม่) */
@@ -203,14 +224,16 @@ export class ArtWorld implements WorldRenderer {
   private shakeAt = -20;
   private shakeStrength = 0;
   private audio: AudioContext | undefined;
-  private muted = typeof location !== "undefined" && startMuted(location.search);
+  /** (G15.5) ทางเสียงแยกกลุ่ม: เสียงแต่ละกลุ่ม → ระดับกลุ่ม → ลำโพง (ระดับรวมคูณไว้ในระดับกลุ่มแล้ว) */
+  private mixer: Record<SoundGroup, { gain: GainNode; audio: AudioContext }> | undefined;
+  private readonly offSound: Array<() => void> = [];
   private lastImpactSound = -20;
   private readonly loot: ReturnType<typeof makeLootPainters>;
   private readonly onRender = (): void => this.render();
   private readonly onGesture = (): void => this.unlockAudio();
   private readonly onKey = (e: KeyboardEvent): void => {
-    // ปิด/เปิดเสียงชั่วคราว (เดิม M ตามเดโม Codex แต่ M เป็นแผนที่ใหญ่แล้ว) จนกว่าจะมีหน้าตั้งค่า
-    if (e.code === "F7" && !e.repeat) this.muted = !this.muted;
+    // ปุ่มลัดสวิตช์เสียงเกม (สวิตช์เดียวกับหน้าตั้งค่า บันทึกในเครื่อง ระดับเดิมยังอยู่) · ?mute=1 ยังเงียบเสมอ
+    if (e.code === "F7" && !e.repeat) soundSettings.set({ on: !soundSettings.get().on });
   };
 
   constructor(private readonly scene: Phaser.Scene) {
@@ -229,12 +252,22 @@ export class ArtWorld implements WorldRenderer {
     window.addEventListener("pointerdown", this.onGesture);
     window.addEventListener("keydown", this.onGesture);
     window.addEventListener("keydown", this.onKey);
+    this.offSound.push(
+      soundSettings.subscribe((v) => this.applyVolumes(v)),
+      soundSettings.setPlayer((g) => this.previewSound(g)),
+    );
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.destroy());
     // อ่านอย่างเดียว: ให้ e2e และ ?fps=1 ดูการโหลดพื้นระหว่างเดิน
     (globalThis as { __upclassMapArt?: () => MapArtStats | undefined }).__upclassMapArt = () => this.mapArtStats();
     // ลำดับภาพที่โหลดเสร็จของแมพปัจจุบัน (ไว้ตรวจว่าพื้นในจอมาก่อนภาพอาคาร) · 13 ธ.ค.
     (globalThis as { __upclassMapArtOrder?: () => unknown }).__upclassMapArtOrder = () => this.props?.art?.loadOrder();
     (globalThis as { __upclassPlates?: () => unknown }).__upclassPlates = () => this.plateLifts;
+    // (G15.5) อ่านอย่างเดียว: ระดับจริงของแต่ละกลุ่มเสียง ให้ทดสอบแบบ ?mute=1 ตรวจว่าค่าที่ตั้งถึงทางเสียงโดยไม่ต้องได้ยิน
+    (globalThis as { __upclassSound?: () => unknown }).__upclassSound = () => ({
+      state: this.audio?.state ?? "none",
+      audible: soundSettings.audible,
+      gains: this.mixer ? Object.fromEntries(SOUND_GROUPS.map((g) => [g, Math.round(this.mixer![g].gain.gain.value * 1000) / 1000])) : null,
+    });
   }
 
   destroy(): void {
@@ -242,6 +275,7 @@ export class ArtWorld implements WorldRenderer {
     window.removeEventListener("pointerdown", this.onGesture);
     window.removeEventListener("keydown", this.onGesture);
     window.removeEventListener("keydown", this.onKey);
+    for (const off of this.offSound.splice(0)) off();
     this.canvas.remove();
     this.props?.art?.dispose();
     void this.audio?.close();
@@ -582,19 +616,38 @@ export class ArtWorld implements WorldRenderer {
     if (this.audio || typeof AudioContext === "undefined") return;
     this.audio = earlyAudio ?? new AudioContext();
     if (this.audio.state === "suspended") void this.audio.resume();
+    this.mixer = makeMixer(this.audio);
+    this.applyVolumes(soundSettings.get());
+  }
+
+  /** ระดับกลุ่ม = เสียงรวม × กลุ่ม (ปิดสวิตช์ = 0 ค่าที่ตั้งยังอยู่ในที่เก็บ) */
+  private applyVolumes(v: SoundSettings): void {
+    if (!this.mixer) return;
+    for (const g of SOUND_GROUPS) this.mixer[g].gain.gain.value = groupVolume(v, g);
   }
 
   private cue(kind: string, index = 0, critical = false): void {
     const a = this.audio;
-    if (!a || this.muted || a.state !== "running") {
+    if (!a || !soundSettings.audible || a.state !== "running") {
       if (a?.state === "suspended") void a.resume();
       return;
     }
+    const group = soundGroup(kind);
+    const out = this.mixer?.[group];
+    // ระดับ 0 ไม่ต้องสร้างเสียงเลย (ประหยัดงานตอนปิดฝีเท้า)
+    if (!out || groupVolume(soundSettings.get(), group) <= 0) return;
     try {
-      playWarriorSound(a, kind, index, critical);
+      playWarriorSound(out.audio, kind, index, critical);
     } catch {
       // เสียงเล่นไม่ได้ไม่ควรทำให้เกมหยุด
     }
+  }
+
+  /** ปุ่มลองฟังของหน้าตั้งค่า: เสียงสั้นของกลุ่มที่ปรับล่าสุด ไม่ส่งคำสั่งเกม */
+  private previewSound(group: SoundGroup | "master"): void {
+    this.unlockAudio();
+    const c = PREVIEW_CUE[group];
+    this.cue(c.kind, c.index);
   }
 
   /** (U8 ข้อเสนอ) มานาตัวเรา ใช้วาดหลอด MP เหนือหัวเฉพาะตัวเรา */
