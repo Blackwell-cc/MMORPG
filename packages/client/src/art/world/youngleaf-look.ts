@@ -211,10 +211,12 @@ export class RigClock {
     if (!this.stunned(now) || this.breakAt === undefined) return undefined;
     const duration = Math.max(1, this.stunUntil - this.breakAt);
     const raw = (now - this.breakAt) / 1000;
+    // กลับเข้าฉากกลางสตัน: ข้ามช่วงระเบิดโดยเลื่อนทั้งอายุและความยาวไป BURST_DONE_S ดาวจึงหมุนต่อและจางตรงตอนหมดสตันจริง
+    const shift = this.sawBreak ? 0 : BURST_DONE_S;
     return {
       u: Math.min(1, Math.max(0, (now - this.breakAt) / duration)),
-      age: this.sawBreak ? raw : Math.max(raw, BURST_DONE_S),
-      duration: duration / 1000,
+      age: raw + shift,
+      duration: duration / 1000 + shift,
       leftMs: this.stunUntil - now,
     };
   }
