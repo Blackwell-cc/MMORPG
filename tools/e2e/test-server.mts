@@ -90,11 +90,21 @@ const giveFor = (() => {
   if (at < 1) throw new Error(`--give-for ผิดรูปแบบ: ${raw} (ใช้ ชื่อขึ้นต้น=รายการ)`);
   return { prefix: raw.slice(0, at), give: parseGive(raw.slice(at + 1)) };
 })();
-if (give.length > 0 || giveFor) {
+/** (G4.6 · แชมป์ 15 ธ.ค.) --job-level-for "ชื่อขึ้นต้น=N": ตัวละครใหม่ชื่อนี้เริ่ม Job Lv N (มีแต้มสกิล N − 1 แต้ม) · ทดสอบผังสกิล */
+const jobLevelFor = (() => {
+  const raw = opt("job-level-for", "");
+  if (!raw) return undefined;
+  const at = raw.indexOf("=");
+  const level = Number(raw.slice(at + 1));
+  if (at < 1 || !Number.isInteger(level) || level < 1) throw new Error(`--job-level-for ผิดรูปแบบ: ${raw} (ใช้ ชื่อขึ้นต้น=เลเวลอาชีพ)`);
+  return { prefix: raw.slice(0, at), level };
+})();
+if (give.length > 0 || giveFor || jobLevelFor) {
   const db = new DatabaseSync(saveFile, { timeout: 5000 });
   const insert = db.prepare("INSERT OR IGNORE INTO item_stacks (stack_id, player_id, item_type_id, qty, created_at) VALUES (?, ?, ?, ?, ?)");
   // (รอบ 12) เหรียญอยู่ในกระเป๋าเงิน players.coins (รุ่น 3) ไม่ใช่กองของ · currency.coin:N = เพิ่มเงิน N
   const addCoins = db.prepare("UPDATE players SET coins = coins + ? WHERE player_id = ?");
+  const setJobLevel = db.prepare("UPDATE players SET job_level = ?, job_exp = 0 WHERE player_id = ? AND job_level = 1 AND job_exp = 0");
   const save = durable.save;
   const loadOrCreate = save.loadOrCreatePlayer.bind(save);
   save.loadOrCreatePlayer = async (playerKey, name) => {
@@ -113,12 +123,15 @@ if (give.length > 0 || giveFor) {
         insert.run(`e2e-give-${p.playerId}-${g.itemTypeId}${n > 1 ? `-${n}` : ""}`, p.playerId, g.itemTypeId, g.qty, Date.now());
       }
       if (list.length > 0) console.log(`ทดสอบ: ให้ของตัวละครใหม่ ${p.name} ${list.map((g) => `${g.itemTypeId}×${g.qty}`).join(", ")}`);
+      if (jobLevelFor && name.startsWith(jobLevelFor.prefix) && setJobLevel.run(jobLevelFor.level, p.playerId).changes > 0)
+        console.log(`ทดสอบ: ตัวละครใหม่ ${p.name} เริ่ม Job Lv ${jobLevelFor.level}`);
     }
     return p;
   };
   closeOnShutdown.push(() => db.close());
   console.log(`ทดสอบ: ตัวละครใหม่ได้ของ ${give.map((g) => `${g.itemTypeId}×${g.qty}`).join(", ")} (เฉพาะโปรเซสนี้)`);
   if (giveFor) console.log(`ทดสอบ: ชื่อขึ้นต้น ${giveFor.prefix} ได้ ${giveFor.give.length} กองแทน`);
+  if (jobLevelFor) console.log(`ทดสอบ: ชื่อขึ้นต้น ${jobLevelFor.prefix} เริ่ม Job Lv ${jobLevelFor.level}`);
 }
 const server = createServer(services);
 server.onShutdown(() => {

@@ -4,13 +4,15 @@
 // ซ่อนสิ่งที่ยังไม่มีระบบ: น้ำหนัก UP Coin จัดอัตโนมัติ ความหายาก MP Job Lv ค่าสเตตัส +/- พลังต่อสู้ โบนัสเซ็ต จำนวนช่องอุปกรณ์
 // ในร้านยังใช้กระเป๋า D2 (shop-d2.ts) · คลิก ลาก ล้อ คลิกขวาในหน้าต่างไม่ส่งต่อให้เกม (keepInside)
 // (V97 · 14 ธ.ค.) ภาพของ Codex: ฉากหลังตัวละคร glade · พื้นช่องอุปกรณ์ว่างตามรหัสช่อง · ไอคอนหมวด 7 ชิ้น · ช่องเหรียญยืดได้
+// (G4.4 · แชมป์ 15 ธ.ค.) ครึ่งขวาค่าสเตตัส +/− คืนแต้ม ยืนยันการปรับ (ส่ง C2S.allocateStats ครั้งเดียว) · MP และ Job Lv ฝั่งซ้าย
+//   ค่าจริงมาจาก S2C.growth เท่านั้น · พลังต่อสู้ยังซ่อน (ยังไม่มีสูตร)
 //   ลูกศรกล่องรายละเอียด · ป้ายไอเทมที่ยังไม่มีภาพ (item-icon.ts) · หน้าต่างเลื่อนเข้าหากึ่งกลาง (logic V88_PANELS)
 
 import { formatCount } from "../art/hud/hud-math.ts";
 import { HUD_ASSETS } from "../art/hud/assets.ts";
 import { ICON } from "../art/hud/paint.ts";
-import { D2_BOARD_IMAGE, D2_CLOSE, D2_COLORS as C, D2_CREST, D2_TYPE as T, d2Art, d2ArtUrls, d2BoardImageScaled, d2BorderImage, d2Fit } from "../art/ui/v86-art.ts";
-import { V97_BAG_ICON, V97_EMPTY_SLOT, V97_GLADE, V97_POINTER, V97_SHADOW, loadV97Art, v97Art } from "../art/ui/v97-art.ts";
+import { D2_BOARD_IMAGE, D2_CLOSE, D2_CONFIRM_IMAGE, D2_COLORS as C, D2_CREST, D2_TYPE as T, d2Art, d2ArtUrls, d2BoardImageScaled, d2BorderImage, d2Fit } from "../art/ui/v86-art.ts";
+import { V97_BAG_ICON, V97_EMPTY_SLOT, V97_GLADE, V97_POINTER, V97_SHADOW, V97_STEP_ICON, loadV97Art, v97Art } from "../art/ui/v97-art.ts";
 import {
   barFraction,
   chanceText,
@@ -23,6 +25,7 @@ import {
   V88_PANELS,
   V88_POPUP,
   V88_SORTS,
+  V88_STAT,
   v88UsedSlots,
   v88View,
   type PopupPlace,
@@ -30,10 +33,13 @@ import {
   type V88Category,
   type V88Sort,
 } from "../logic/bag-v88.ts";
+import { STAT_IDS } from "@upclass/shared/data/growth.ts";
+import type { StatId } from "@upclass/shared";
 import { equipStateOf } from "../logic/equip.ts";
+import { addPoint, canAdd, canRemove, emptyPlan, fitPlan, planLeft, planToAdd, planTotal, removePoint, type StatPlan, type StatSource } from "../logic/stat-plan.ts";
 import { BAG_CAPACITY, bagSlotCount } from "../logic/shop-cart.ts";
 import { TH } from "../logic/text-th.ts";
-import type { BagLine, EquippedLine, NoticeTone, PlayerStats, ShopActions, ShopOutcome } from "../view/renderer.ts";
+import type { BagLine, EquippedLine, GrowthOutcome, GrowthView, NoticeTone, PlayerStats, ShopActions, ShopOutcome } from "../view/renderer.ts";
 import { itemIcon } from "./item-icon.ts";
 import { boxOf, coin, ensureStyle as ensureD2Style, hudIcon, infoDot, keepInside, place, setWallet, skin, sprite, tabButton, walletPill } from "./shop-d2.ts";
 import { el, img } from "./town-panels.ts";
@@ -42,7 +48,7 @@ const STYLE_ID = "upclass-v88-style";
 type PanelKey = "character" | "bag";
 
 /** สิ่งในภาพ V88 ที่ยังไม่มีระบบ จึงไม่แสดง (รายงานเจ้าของ · read().hidden) */
-export const V88_HIDDEN = ["weight", "up-coin", "auto-arrange", "rarity-filter", "equip-button", "compare", "mp", "job-level", "stat-points", "combat-power", "set-bonus", "equip-count"] as const;
+export const V88_HIDDEN = ["weight", "up-coin", "auto-arrange", "rarity-filter", "equip-button", "compare", "combat-power", "set-bonus", "equip-count"] as const;
 
 export interface V88Deps {
   notice(text: string, tone: NoticeTone): void;
@@ -90,6 +96,22 @@ interface CharUi {
   lv: HTMLElement;
   lvPct: HTMLElement;
   expFill: HTMLElement;
+  /** (G4.4) มานา และ Job Lv จาก S2C.growth */
+  mpFill: HTMLElement;
+  mpText: HTMLElement;
+  jobLv: HTMLElement;
+  jobPct: HTMLElement;
+  jobFill: HTMLElement;
+  stat: StatUi;
+}
+
+/** (G4.4) ครึ่งขวาค่าสเตตัส */
+interface StatUi {
+  left: HTMLElement;
+  rows: Array<{ id: StatId; value: HTMLElement; gain: HTMLElement; minus: HTMLButtonElement; plus: HTMLButtonElement }>;
+  reset: HTMLButtonElement;
+  confirm: HTMLButtonElement;
+  confirmText: HTMLElement;
 }
 
 export class V88Windows {
@@ -108,6 +130,12 @@ export class V88Windows {
   private bag: BagLine[] = [];
   private wallet: number | undefined;
   private stats: PlayerStats | undefined;
+  /** (G4.4) ข้อมูลเติบโตล่าสุดจากเซิร์ฟเวอร์ · ยังไม่มี = ค่าสเตตัสขึ้น "—" ปุ่มกดไม่ได้ */
+  private growth: GrowthView | undefined;
+  /** (G4.4) แต้มที่จัดไว้ในเครื่อง ยังไม่ส่ง */
+  private plan: StatPlan = emptyPlan();
+  /** (G4.4) ส่งยืนยันแล้ว รอผล (ปุ่มทั้งหมดในครึ่งขวากดไม่ได้) */
+  private statPending = false;
   private category: V88Category = "all";
   private query = "";
   private sort: V88Sort = "bag";
@@ -226,6 +254,26 @@ export class V88Windows {
     if (this.opened) this.renderCharacter();
   }
 
+  /** (G4.4) ข้อมูลเติบโตทั้งก้อน (แทนที่ของเดิม) · ตัดแต้มที่จัดไว้ให้ไม่เกินที่เหลือ */
+  setGrowth(g: GrowthView): void {
+    this.growth = { ...g, ...(g.stats ? { stats: { ...g.stats } } : {}), ...(g.statsAdded ? { statsAdded: { ...g.statsAdded } } : {}) };
+    this.plan = fitPlan(this.statSource(), this.plan);
+    if (this.opened) this.renderCharacter();
+  }
+
+  /** (G4.4) ผลคำขอลงแต้ม: เลิกรอ · สำเร็จ = ล้างที่จัดไว้ (ค่าใหม่มากับข้อมูลเติบโตแล้ว) */
+  growthOutcome(o: GrowthOutcome): void {
+    if (o.kind !== "stats") return;
+    this.statPending = false;
+    if (o.ok) this.plan = emptyPlan();
+    if (this.opened) this.renderCharacter();
+  }
+
+  private statSource(): StatSource | undefined {
+    const g = this.growth;
+    return g?.stats && typeof g.statPoints === "number" ? { stats: g.stats, statPoints: g.statPoints } : undefined;
+  }
+
   setActions(a: ShopActions): void {
     this.actions = a;
   }
@@ -318,8 +366,9 @@ export class V88Windows {
     const title = el("span", "d2-title d2-abs", head);
     place(title, 86, 26, 170, 36);
     title.textContent = TH.v88.charTitle;
-    sprite("move", head, 262, 38, "d2-move").title = TH.d2.move;
-    place(this.closeButton(head, TH.d2.close, () => this.close()), 366, 30);
+    // (G4.4) หน้าต่างกว้างตาม V88: จุดลาก 381 · ปุ่มปิดห่างขอบขวา 54 เท่าเดิม
+    sprite("move", head, 381, 38, "d2-move").title = TH.d2.move;
+    place(this.closeButton(head, TH.d2.close, () => this.close()), w - 54, 30);
     this.mover(head, "character");
 
     const sec = el("div", "v88-section d2-abs", p);
@@ -359,7 +408,7 @@ export class V88Windows {
       return slot;
     });
 
-    // HP (มีจริง) · MP ไม่มีในเกม จึงไม่แสดง
+    // HP · (G4.4) MP จาก S2C.growth ใต้ HP ตาม V88
     const hpLabel = el("span", "v88-stat-label d2-abs", p);
     place(hpLabel, 31.5, 556, 40, 26);
     hpLabel.textContent = TH.v88.hp;
@@ -367,15 +416,29 @@ export class V88Windows {
     place(hpBar, 75.5, 556, 317, 26);
     const hpFill = el("i", "v88-bar-fill", hpBar);
     const hpText = el("span", "v88-bar-text", hpBar);
+    const mpLabel = el("span", "v88-stat-label d2-abs", p);
+    place(mpLabel, 31.5, 597, 40, 26);
+    mpLabel.textContent = TH.v88.mp;
+    const mpBar = el("div", "v88-bar d2-abs", p);
+    place(mpBar, 75.5, 597, 317, 26);
+    const mpFill = el("i", "v88-bar-fill mp", mpBar);
+    const mpText = el("span", "v88-bar-text mp", mpBar);
 
-    // EXP ของเลเวลหลัก · Job Lv ไม่มีในเกม จึงไม่แสดง
+    // Base Lv (ซ้าย) และ Job Lv (ขวา) คนละครึ่งตาม V88
     const lv = el("span", "v88-lv d2-abs", p);
-    place(lv, 31.5, 602, 200, 24);
+    place(lv, 31.5, 640, 110, 24);
     const lvPct = el("span", "v88-lv-pct d2-abs", p);
-    place(lvPct, 232.5, 602, 160, 24);
+    place(lvPct, 141.5, 640, 60, 24);
     const exp = el("div", "v88-exp d2-abs", p);
-    place(exp, 31.5, 630, 361, 9);
+    place(exp, 31.5, 668, 170, 9);
     const expFill = el("i", "v88-exp-fill", exp);
+    const jobLv = el("span", "v88-lv d2-abs", p);
+    place(jobLv, 221.5, 640, 110, 24);
+    const jobPct = el("span", "v88-lv-pct d2-abs", p);
+    place(jobPct, 331.5, 640, 60, 24);
+    const jobExp = el("div", "v88-exp d2-abs", p);
+    place(jobExp, 221.5, 668, 170, 9);
+    const jobFill = el("i", "v88-exp-fill job", jobExp);
 
     const tip = el("div", "v88-tip d2-abs", p);
     place(tip, 31.5, 700, 361, 24);
@@ -383,7 +446,81 @@ export class V88Windows {
     const tipText = el("span", "", tip);
     tipText.textContent = TH.v88.equipTip;
     this.cuTip = tipText;
-    return { name, cls, hero, equip, hpFill, hpText, lv, lvPct, expFill };
+    const stat = this.buildStats(p);
+    return { name, cls, hero, equip, hpFill, hpText, lv, lvPct, expFill, mpFill, mpText, jobLv, jobPct, jobFill, stat };
+  }
+
+  /** (G4.4) ครึ่งขวา "ค่าสเตตัส" ตาม V88: หัว + แต้มเหลือ · 6 แถว − + · คืนแต้ม · ยืนยันการปรับ */
+  private buildStats(p: HTMLElement): StatUi {
+    const S = V88_STAT;
+    const divider = el("i", "v88-divider d2-abs", p);
+    place(divider, S.divider, 100, 2, 640);
+    const head = el("div", "v88-section v88-stat-head d2-abs", p);
+    place(head, S.head.x, S.head.y, S.head.w, S.head.h);
+    el("span", "", head).textContent = TH.v88.statTitle;
+    const left = el("span", "v88-stat-left", head);
+    const rule = el("i", "v88-rule d2-abs", p);
+    place(rule, S.rule.x, S.rule.y, S.rule.w, 2);
+    const R = S.rows;
+    const rows = STAT_IDS.map((id, i) => {
+      const top = R.y + i * R.gap - R.h / 2;
+      const key = id.toUpperCase();
+      const k = el("b", "v88-stat-key d2-abs", p);
+      place(k, R.key, top, 60, R.h);
+      k.textContent = key;
+      const n = el("span", "v88-stat-name d2-abs", p);
+      place(n, R.name, top, 90, R.h);
+      n.textContent = TH.v88.statNames[id] ?? id;
+      const v = el("span", "v88-stat-value d2-abs", p);
+      place(v, R.valueRight - 70, top, 70, R.h);
+      const value = el("span", "", v);
+      const gain = el("span", "v88-gain", v);
+      const minus = this.statButton(p, "less", R.minus, top, TH.v88.statLess(key), () => this.changePlan(removePoint(this.plan, id)));
+      const plus = this.statButton(p, "more", R.plus, top, TH.v88.statMore(key), () => this.changePlan(addPoint(this.statSource(), this.plan, id)));
+      minus.dataset.stat = plus.dataset.stat = id;
+      return { id, value, gain, minus, plus };
+    });
+    // คืนแต้ม = ล้างที่จัดไว้ (ยังไม่ส่ง) · ปุ่มพื้น tab.png เดิม
+    const reset = tabButton(p, "d2-abs v88-stat-reset", TH.v88.statReset);
+    place(reset, ...S.reset);
+    reset.addEventListener("click", () => this.changePlan(emptyPlan()));
+    // ยืนยันการปรับ: ใช้ปุ่มยืนยันของร้าน D2 (next.png) ไปก่อน · ปุ่มเขียว btn-primary รอภาพ Codex (coord/visual-request-growth.md)
+    const confirm = el("button", "d2-confirm d2-abs v88-stat-confirm", p);
+    confirm.type = "button";
+    place(confirm, ...S.confirm);
+    confirm.style.setProperty("--d2-next", D2_CONFIRM_IMAGE("next.png"));
+    confirm.style.setProperty("--d2-next-hover", D2_CONFIRM_IMAGE("next-hover.png"));
+    confirm.style.setProperty("--d2-next-pressed", D2_CONFIRM_IMAGE("next-pressed.png"));
+    const confirmText = el("span", "", confirm);
+    confirm.addEventListener("click", () => this.confirmStats());
+    return { left, rows, reset, confirm, confirmText };
+  }
+
+  /** ปุ่ม − / + ของแถวสเตตัส: พื้น quantity-button กับภาพ V97 minus/plus 14 × 14 (เหมือนตะกร้าร้าน) */
+  private statButton(p: HTMLElement, cls: "less" | "more", x: number, y: number, aria: string, onClick: () => void): HTMLButtonElement {
+    const b = el("button", `v88-stat-btn ${cls} d2-abs`, p);
+    b.type = "button";
+    skin(b, "quantity-button");
+    place(b, x, y, V88_STAT.rows.button, V88_STAT.rows.h);
+    const icon = img(v97Art(cls === "less" ? "minus" : "plus"), "d2-step-ico", b);
+    icon.setAttribute("aria-hidden", "true");
+    icon.width = icon.height = V97_STEP_ICON;
+    b.setAttribute("aria-label", aria);
+    b.addEventListener("click", onClick);
+    return b;
+  }
+
+  private changePlan(next: StatPlan): void {
+    if (this.statPending) return;
+    this.plan = next;
+    this.renderStats();
+  }
+
+  /** ยืนยันการปรับ: ส่งครั้งเดียว ระหว่างรอผลกดอะไรในครึ่งขวาไม่ได้ */
+  private confirmStats(): void {
+    if (this.statPending || planTotal(this.plan) === 0 || !this.statSource()) return;
+    if (this.actions?.allocateStats?.(planToAdd(this.plan))) this.statPending = true;
+    this.renderStats();
   }
 
   // ---------- สร้างหน้าต่างกระเป๋า ----------
@@ -733,7 +870,36 @@ export class V88Windows {
     cu.lv.textContent = s ? TH.v88.baseLv(s.level) : "";
     cu.lvPct.textContent = !s ? "" : s.expToNext > 0 ? `${(Math.floor(exp * 1000) / 10).toFixed(1)}%` : TH.v88.maxLevel;
     cu.expFill.style.width = `${(s && s.expToNext <= 0 ? 1 : exp) * 100}%`;
+    // (G4.4) MP และ Job Lv จาก S2C.growth · ยังไม่มี = "—"
+    const g = this.growth;
+    cu.mpFill.style.width = `${barFraction(g?.mp ?? 0, g?.maxMp ?? 0) * 100}%`;
+    cu.mpText.textContent = g ? `${formatCount(Math.max(0, Math.round(g.mp)))} / ${formatCount(g.maxMp)}` : "—";
+    const job = barFraction(g?.jobExp ?? 0, g?.jobExpToNext ?? 0);
+    cu.jobLv.textContent = g ? TH.v88.jobLv(g.jobLevel) : TH.v88.jobLvUnknown;
+    cu.jobPct.textContent = !g ? "" : g.jobExpToNext > 0 ? `${(Math.floor(job * 1000) / 10).toFixed(1)}%` : TH.v88.maxLevel;
+    cu.jobFill.style.width = `${(g && g.jobExpToNext <= 0 ? 1 : job) * 100}%`;
+    this.renderStats();
     this.renderEquipSlots();
+  }
+
+  /** (G4.4) ครึ่งขวาค่าสเตตัส: ค่าจริง + ที่จัดไว้ (สีเขียว) · ปุ่มตามกติกาเดียวกับเซิร์ฟเวอร์ */
+  private renderStats(): void {
+    const st = this.cu.stat;
+    const src = this.statSource();
+    const busy = this.statPending || !src;
+    st.left.textContent = src ? TH.v88.statLeft(planLeft(src, this.plan)) : "";
+    for (const r of st.rows) {
+      const planned = this.plan[r.id];
+      r.value.textContent = src ? `${src.stats[r.id]}` : "—";
+      r.gain.textContent = planned > 0 ? ` +${planned}` : "";
+      r.minus.disabled = busy || !canRemove(this.plan, r.id);
+      r.plus.disabled = busy || !canAdd(src, this.plan, r.id);
+    }
+    const none = planTotal(this.plan) === 0;
+    st.reset.disabled = busy || none;
+    st.confirm.disabled = busy || none || !this.actions?.allocateStats;
+    st.confirm.classList.toggle("busy", this.statPending);
+    st.confirmText.textContent = this.statPending ? TH.v88.statSending : TH.v88.statConfirm;
   }
 
   /** (อุปกรณ์ขั้น B) ช่องอุปกรณ์: ไอคอนของที่สวมอยู่ (EXTRA_ITEM_ICONS) · ไม่มี = ช่องว่างเหมือนเดิม */
@@ -950,6 +1116,27 @@ export class V88Windows {
           };
         }),
         tip: this.cuTip.textContent ?? "",
+        // (G4.4) MP Job Lv และครึ่งขวาค่าสเตตัส
+        mp: this.cu.mpText.textContent ?? "",
+        mpFill: this.cu.mpFill.style.width,
+        jobLv: this.cu.jobLv.textContent ?? "",
+        jobPct: this.cu.jobPct.textContent ?? "",
+        jobFill: this.cu.jobFill.style.width,
+        stat: {
+          left: this.cu.stat.left.textContent ?? "",
+          pending: this.statPending,
+          plan: { ...this.plan },
+          rows: this.cu.stat.rows.map((r) => ({
+            id: r.id,
+            value: r.value.textContent ?? "",
+            gain: r.gain.textContent ?? "",
+            minus: { disabled: r.minus.disabled, box: boxOf(r.minus) },
+            plus: { disabled: r.plus.disabled, box: boxOf(r.plus) },
+            icons: [...r.minus.querySelectorAll("img"), ...r.plus.querySelectorAll("img")].every((i) => i.complete && i.naturalWidth > 0),
+          })),
+          reset: { disabled: this.cu.stat.reset.disabled, text: this.cu.stat.reset.textContent ?? "", box: boxOf(this.cu.stat.reset) },
+          confirm: { disabled: this.cu.stat.confirm.disabled, text: this.cu.stat.confirmText.textContent ?? "", box: boxOf(this.cu.stat.confirm) },
+        },
       },
     };
   }
@@ -1006,6 +1193,23 @@ export function ensureStyle(): void {
 .v88-lv-pct{font:${T.emphasis} 16px/24px ${font};color:${C.sub};text-align:right}
 .v88-exp{border-radius:5px;background:#e3d2ac;overflow:hidden}
 .v88-exp-fill{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:#c98636}
+.v88-bar-fill.mp{background:linear-gradient(#6db7f2,#2f74c8)}
+.v88-bar-text.mp{text-shadow:0 1px 1px #123e6e}
+.v88-exp-fill.job{background:#3f8f7f}
+.v88-divider{border-left:2px dotted #c9a66b}
+.v88-rule{border-top:2px dotted #c9a66b}
+.v88-stat-head{display:flex;justify-content:space-between;align-items:center}
+.v88-stat-left{font:${T.emphasis} 16px/32px ${font};color:${C.sub}}
+.v88-stat-key{font:${T.emphasis} 17px/34px ${font};color:#2d6b52}
+.v88-stat-name{font:${T.regular} 16px/34px ${font};color:${C.ink}}
+.v88-stat-value{font:${T.emphasis} 17px/34px ${font};color:${C.ink};text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.v88-gain{color:#2f8a3e}
+.v88-stat-btn{display:grid;place-items:center;cursor:pointer;border:0;background:none;padding:0}
+.v88-stat-btn:disabled{cursor:default;opacity:.45}
+.v88-stat-btn:active:not(:disabled){transform:translateY(1px)}
+.v88-stat-reset{font-size:16px}
+.v88-stat-confirm{padding:0 12px;justify-content:center;font-size:16px}
+.v88-stat-confirm span{flex:1;text-align:center}
 .v88-tip{display:flex;align-items:center;gap:8px;font:${T.regular} 14px/24px ${font};color:${C.sub}}
 `;
   document.head.appendChild(style);
