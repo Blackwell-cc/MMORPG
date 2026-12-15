@@ -6,7 +6,26 @@
 
 เสียงทุกเสียงในเกมตอนนี้เป็นเสียงสังเคราะห์ด้วยโค้ดของ Codex (`playWarriorSound` ใน `packages/client/src/art/world/codex/painters.js` เรียกผ่าน `cue()` ใน `world.ts`) · ยังไม่มีไฟล์เสียงจริงในเกม · F7 เปิดปิดเสียง · ทดสอบใส่ `?mute=1` เสมอ
 
-## คลังเสียงต่อสู้ชุดแรก (G16.31)
+## ชุดที่ 2: เสียงต่อสู้อัดจริง (G16.32 · 16 ธ.ค. 2026)
+
+แชมป์ไม่ผ่านชุดแรก (เสียงแนวเกมตู้และมีเพลงปน) และไม่เอาชุดฟรีเสียงบาง ๆ ต้องการเสียงต่อสู้จริงที่หนัก: ต่อย ฟันดาบ ดาบโดนมอน ดาบฟาดกล่องแตก ของแตก ฟาดมอนตัวใหญ่
+
+**หน้าฟังเพื่อเลือก:** เฉพาะเครื่องแชมป์ `audio/ref/real-candidates/listen.html` (ไฟล์ `.wav` คุณภาพเต็มอยู่ใน `clips/` ข้างกัน) · ยังไม่ขึ้น GitHub จนกว่าแชมป์จะเลือก · สูตรของแต่ละตัวเลือกอยู่ใน [real-candidates.json](melee-pack/real-candidates.json)
+
+| ที่มา | ผู้ทำ | สัญญาอนุญาต | ใช้ทำอะไร |
+|---|---|---|---|
+| [37 hits/punches](https://opengameart.org/content/37-hitspunches) | Independent.nu | CC0 | ต่อย ฟาดมอนตัวใหญ่ ชั้นเนื้อของดาบโดนมอน |
+| [35 wooden cracks/hits/destructions](https://opengameart.org/content/35-wooden-crackshitsdestructions) | Independent.nu | CC0 | กล่องไม้แตก ชั้นทุ้มของมอนตัวใหญ่ |
+| [5 break, crunch impacts](https://opengameart.org/content/5-break-crunch-impacts) | Independent.nu | CC0 | ของแข็งแตก |
+| [2 wooden squish splatter sequences](https://opengameart.org/content/2-wooden-squish-splatter-sequences) | Independent.nu | CC0 | ชั้นเสียงเนื้อเปียกของดาบโดนมอน |
+| [100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx) | rubberduck | CC0 | ไม้หัก เหล็กกระแทก |
+| [20 Sword Sound Effects](https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes) | StarNinjas | CC0 | ชั้นเสียงคมดาบ |
+| [Medieval SFX – Weapon Textures](https://opengameart.org/content/medieval-sound-effects-weapon-textures) | Still North Media | CC0 | ดาบตัดลมของจริง |
+| [UnlockSFX Game SFX Starter Pack](https://www.unlocksfx.com/free-sfx-packs) (แชมป์หามา) | UnlockSFX (AI สร้าง) | [ใช้ในเกมขายได้ ไม่ต้องให้เครดิต ห้ามแจกหรือขายไฟล์ดิบเป็นชุดเสียง](https://www.unlocksfx.com/license) | ดาบกระทบ มอนคำราม ลูกไฟ ฝีเท้า เก็บเหรียญ คลิกปุ่ม |
+
+"ผสม" ในหน้าฟัง = ซ้อนเสียงจริงหลายชั้น (เช่น คมดาบ + หมัดโดนตัว + เนื้อเปียก) ตัดช่วงเงียบหน้าออก และปรับความดังสูงสุดเท่ากันที่ −1 dB · เสียงของ UnlockSFX เมื่อใส่เกมให้อยู่ในไฟล์ของเกมเท่านั้น อย่าแยกเป็นชุดเสียงให้โหลด และถ้าวางขายบน Steam ต้องแจ้งว่ามีเสียงที่ AI สร้าง
+
+## ชุดแรก: คลังเสียงจากตัวอย่างหน้าร้าน (G16.31 · แชมป์ไม่ผ่าน)
 
 | เรื่อง | รายละเอียด |
 |---|---|
