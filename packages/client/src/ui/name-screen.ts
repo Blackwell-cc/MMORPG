@@ -156,7 +156,7 @@ export class NameScreen {
     const live = shown === "" ? undefined : playerNameProblem(raw);
     const shownError = f.error ?? live;
     this.error.textContent = shownError ? nameErrorText(shownError, f.maxLength) : "";
-    this.input.setAttribute("aria-invalid", shownError && shownError !== "save-error" && shownError !== "offline" ? "true" : "false");
+    this.input.setAttribute("aria-invalid", shownError && (shownError === "empty" || shownError === "too-long" || shownError === "bad-chars" || shownError === "taken") ? "true" : "false");
     const sending = f.phase === "sending";
     this.input.readOnly = sending;
     this.roll.disabled = sending;

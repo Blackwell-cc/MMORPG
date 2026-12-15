@@ -45,7 +45,7 @@ test("ชื่อสุ่มไม่ซ้ำชื่อในช่อง �
 });
 
 test("ข้อความเหตุเป็นภาษาไทยทุกเหตุ", () => {
-  for (const e of ["empty", "too-long", "bad-chars", "taken", "already-named", "save-error", "bad-request", "offline"] as const) {
+  for (const e of ["empty", "too-long", "bad-chars", "taken", "already-named", "save-error", "bad-request", "name-unavailable", "offline"] as const) {
     assert.match(nameErrorText(e), /[ก-๙]/u, e);
   }
   assert.match(nameErrorText("too-long", 16), /16/);
@@ -159,6 +159,9 @@ test("ขั้นตอน: save-error กดใหม่ชื่อเดิ�
   assert.equal(f.rejected("req-2", "bad-request"), true);
   assert.equal(f.error, "bad-request");
   assert.equal(f.submit(id)?.requestId, "req-3");
+  f.rejected("req-3", "name-unavailable");
+  assert.equal(f.error, "name-unavailable");
+  assert.equal(f.submit(id)?.requestId, "req-4");
   assert.equal(f.rejected("not-mine", "save-error"), false);
   assert.equal(f.rejected(undefined, "save-error"), false);
 });

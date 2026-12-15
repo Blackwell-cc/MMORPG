@@ -35,7 +35,7 @@ export function randomName(current: string, rnd: () => number = Math.random): st
 }
 
 /** เหตุที่แสดงใต้ช่อง (ไทย) */
-export type NameError = NameFailReason | "save-error" | "bad-request" | "offline";
+export type NameError = NameFailReason | "save-error" | "bad-request" | "name-unavailable" | "offline";
 
 export function nameErrorText(e: NameError, max = NAME_MAX_DEFAULT): string {
   switch (e) {
@@ -53,6 +53,8 @@ export function nameErrorText(e: NameError, max = NAME_MAX_DEFAULT): string {
       return "บันทึกไม่สำเร็จ กดอีกครั้งได้เลย";
     case "bad-request":
       return "ส่งไม่สำเร็จ ลองอีกครั้ง";
+    case "name-unavailable":
+      return "เซิร์ฟเวอร์นี้ยังบันทึกชื่อไม่ได้";
     case "offline":
       return "ยังไม่ได้เชื่อมต่อ รอสักครู่แล้วกดอีกครั้ง";
   }
@@ -160,7 +162,8 @@ export class NameFlow {
       this.error = "save-error";
       this.retryName = this.text;
     } else {
-      this.error = "bad-request";
+      // name-unavailable = เซิร์ฟเวอร์ไม่มีที่บันทึก (ไม่มีในเกมจริง) · อย่างอื่นถือเป็นรูปข้อความผิด
+      this.error = reason === "name-unavailable" ? "name-unavailable" : "bad-request";
       this.requestId = undefined;
     }
     return true;
