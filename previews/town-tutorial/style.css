@@ -83,5 +83,4 @@ article{width:1600px;height:900px;flex-direction:column;justify-content:center;g
 .target:before{content:"";position:absolute;top:-37px;left:50%;width:46px;height:31px;transform:translateX(-50%);background:#764104;clip-path:polygon(0 0,50% 21%,100% 0,50% 100%)}
 .btns{margin-top:20px}
 .pack .target:before,.pack .target:after{left:-26px;top:50%;transform:translate(-50%,-50%) rotate(-90deg)}
-.vault .target:before,.vault .target:after{left:50%;top:calc(100% + 28px);transform:translate(-50%,-50%) rotate(180deg)}
 .target{z-index:1}

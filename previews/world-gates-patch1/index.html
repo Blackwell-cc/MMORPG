@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ประตู 12 คู่บนแผนที่โลก · UPCLASS Online</title>
+<link rel="stylesheet" href="style.css">
+<script src="../youngleaf-gate-plan/plan.js" defer></script>
+<script src="geometry.js" defer></script>
+<script src="atlas.js" defer></script>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand">
+    <img alt="" src="../../packages/client/public/art/v71/map/compass.png">
+    <div><small>UPCLASS ONLINE　·　แพตช์แรก</small><h1>แผนที่โลก <span>ประตู 12 คู่</span></h1></div>
+  </div>
+  <nav aria-label="ระยะและแนวเขต">
+    <button id="art" aria-pressed="false">ซ่อนผัง</button>
+    <div class="group"><button id="world">ทั้งทวีป</button><button id="close">ขยาย 9 เขต</button></div>
+    <div class="group"><button id="new">ผังสี่ทิศ</button><button id="old">ทาบเขตเดิม</button></div>
+  </nav>
+</header>
+<div class="scroll">
+<svg id="atlas" role="group" aria-label="เลือกเขตหรือประตูเพื่อดูคู่ทางเข้าออก" viewBox="0 0 1672 941" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <image id="land" width="1672" height="941" href="../../art/final/world-atlas-v1/terrain.png"></image>
+    <image id="padlock" width="16" height="16" x="-8" y="-8" href="../../art/final/map-ui-v71/lock.png"></image>
+    <linearGradient id="teal" x2="0" y2="1">
+      <stop stop-color="#158493"/><stop offset="1" stop-color="#073b42"/>
+    </linearGradient>
+    <linearGradient id="brass" x2="0" y2="1">
+      <stop stop-color="#60442a"/><stop offset=".5" stop-color="#392715"/><stop offset="1" stop-color="#21160e"/>
+    </linearGradient>
+    <g id="pin">
+      <path d="M0 0 C-4 -10 -17 -20 -17 -32 A17 17 0 1 1 17 -32 C17 -20 4 -10 0 0Z" stroke="#0b2a2f" stroke-width="5"/>
+      <path d="M0 0 C-4 -10 -17 -20 -17 -32 A17 17 0 1 1 17 -32 C17 -20 4 -10 0 0Z" stroke="#fff3bf" stroke-width="2" fill="url(#teal)"/>
+      <circle cy="-35" r="6" fill="#fff5d4"/>
+      <path d="M-10 -24 Q-10 -30 0 -30 Q10 -30 10 -24 Q0 -21 -10 -24" fill="#fff5d4"/>
+    </g>
+  </defs>
+  <g id="scene"></g>
+</svg>
+</div>
+<div class="caption">
+  <div class="status" id="status" aria-live="polite"></div>
+  <button id="reset">ดูทุกคู่</button>
+</div>
+<div id="pairs" aria-label="ประตูและทางเชื่อม"></div>
+<footer><span><i class="live"></i> 01 เมืองกับทุ่งเปิดแล้ว เสนอให้ย้ายประตูฝั่งทุ่ง</span>
+<span><i></i> อีก 11 คู่ยังไม่เปิด</span><span class="rule" id="rule"></span></footer>
+</main>
+</body>
+</html>

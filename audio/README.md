@@ -1,0 +1,81 @@
+# เสียงในเกม · UPCLASS Online
+
+**ผู้ดูแล:** แชมป์ (เจ้าของสั่ง 16 ธ.ค. 2026 ให้ Claude ดูแลเสียงทั้งหมด) · งานบนกระดาน [G16.31–G16.33](../task-board.md#g16-ภาพ-ท่าทาง-เอฟเฟกต์-เสียง)
+
+## ตอนนี้เกมใช้เสียงอะไร
+
+เสียงทุกเสียงในเกมตอนนี้เป็นเสียงสังเคราะห์ด้วยโค้ดของ Codex (`playWarriorSound` ใน `packages/client/src/art/world/codex/painters.js` เรียกผ่าน `cue()` ใน `world.ts`) · ยังไม่มีไฟล์เสียงจริงในเกม · F7 เปิดปิดเสียง · ทดสอบใส่ `?mute=1` เสมอ
+
+## ชุดที่ 2: เสียงต่อสู้อัดจริง (G16.32 · 16 ธ.ค. 2026)
+
+แชมป์ไม่ผ่านชุดแรก (เสียงแนวเกมตู้และมีเพลงปน) และไม่เอาชุดฟรีเสียงบาง ๆ ต้องการเสียงต่อสู้จริงที่หนัก: ต่อย ฟันดาบ ดาบโดนมอน ดาบฟาดกล่องแตก ของแตก ฟาดมอนตัวใหญ่
+
+**หน้าฟังเพื่อเลือก:** เฉพาะเครื่องแชมป์ `audio/ref/real-candidates/listen.html` (ไฟล์ `.wav` คุณภาพเต็มอยู่ใน `clips/` ข้างกัน) · ยังไม่ขึ้น GitHub จนกว่าแชมป์จะเลือก · สูตรของแต่ละตัวเลือกอยู่ใน [real-candidates.json](melee-pack/real-candidates.json)
+
+| ที่มา | ผู้ทำ | สัญญาอนุญาต | ใช้ทำอะไร |
+|---|---|---|---|
+| [37 hits/punches](https://opengameart.org/content/37-hitspunches) | Independent.nu | CC0 | ต่อย ฟาดมอนตัวใหญ่ ชั้นเนื้อของดาบโดนมอน |
+| [35 wooden cracks/hits/destructions](https://opengameart.org/content/35-wooden-crackshitsdestructions) | Independent.nu | CC0 | กล่องไม้แตก ชั้นทุ้มของมอนตัวใหญ่ |
+| [5 break, crunch impacts](https://opengameart.org/content/5-break-crunch-impacts) | Independent.nu | CC0 | ของแข็งแตก |
+| [2 wooden squish splatter sequences](https://opengameart.org/content/2-wooden-squish-splatter-sequences) | Independent.nu | CC0 | ชั้นเสียงเนื้อเปียกของดาบโดนมอน |
+| [100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx) | rubberduck | CC0 | ไม้หัก เหล็กกระแทก |
+| [20 Sword Sound Effects](https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes) | StarNinjas | CC0 | ชั้นเสียงคมดาบ |
+| [Medieval SFX – Weapon Textures](https://opengameart.org/content/medieval-sound-effects-weapon-textures) | Still North Media | CC0 | ดาบตัดลมของจริง |
+| [UnlockSFX Game SFX Starter Pack](https://www.unlocksfx.com/free-sfx-packs) (แชมป์หามา) | UnlockSFX (AI สร้าง) | [ใช้ในเกมขายได้ ไม่ต้องให้เครดิต ห้ามแจกหรือขายไฟล์ดิบเป็นชุดเสียง](https://www.unlocksfx.com/license) | ดาบกระทบ มอนคำราม ลูกไฟ ฝีเท้า เก็บเหรียญ คลิกปุ่ม |
+
+"ผสม" ในหน้าฟัง = ซ้อนเสียงจริงหลายชั้น (เช่น คมดาบ + หมัดโดนตัว + เนื้อเปียก) ตัดช่วงเงียบหน้าออก และปรับความดังสูงสุดเท่ากันที่ −1 dB · เสียงของ UnlockSFX เมื่อใส่เกมให้อยู่ในไฟล์ของเกมเท่านั้น อย่าแยกเป็นชุดเสียงให้โหลด และถ้าวางขายบน Steam ต้องแจ้งว่ามีเสียงที่ AI สร้าง
+
+## ชุดแรก: คลังเสียงจากตัวอย่างหน้าร้าน (G16.31 · แชมป์ไม่ผ่าน)
+
+| เรื่อง | รายละเอียด |
+|---|---|
+| ที่มา | [Melee Combat Sound Effects Pack โดย Riclmbr](https://riclmbr.itch.io/melee-combat-sound-effects-pack-100-sword-punch-impact-sfx) |
+| สัญญาอนุญาต | CC0 1.0 ตามหน้าร้าน: ใช้ในเกมขายได้ ไม่ต้องใส่เครดิต |
+| ชุดเต็ม | 100 เสียง WAV/OGG/MP3 ราคาขั้นต่ำ $4.54 (ลดจาก $6.99) · ยังไม่ได้ซื้อ |
+| ที่เราได้มา | 46 เสียง ตัดจากเสียงตัวอย่างฟรี 43 วินาทีบนหน้าร้าน ตามเวลาเริ่มและจบที่หน้าร้านกำหนดไว้ |
+| ปัญหา | **ร้านมิกซ์เพลงพื้นหลังไว้ใต้ทุกเสียง** ตัดออกไม่ได้ จึงใช้ฟังเพื่อเลือกเท่านั้น ยังไม่ควรใส่เกมจริง |
+| ไฟล์ฟัง | เฉพาะเครื่องแชมป์ `audio/ref/melee-preview/listen.html` (กดฟังได้ทุกเสียง) และ `clips/` · ไม่ขึ้น GitHub เพราะเพลงที่ปนอยู่ไม่ได้บอกว่าเป็น CC0 |
+| รายการเครื่องอ่านได้ | [melee-pack/catalog.json](melee-pack/catalog.json) ชื่อไฟล์ตรงกับชุดเต็ม ซื้อแล้วสลับไฟล์ได้ทันที |
+
+### 46 เสียง แบ่ง 8 กลุ่ม
+
+| กลุ่ม | จำนวน | เสียง |
+|---|---|---|
+| เสียงโจมตี (ฟันลม ก่อนโดน) | 11 | ฟันดาบเบา · ฟันดาบหนัก · ฟันเร็ว · เหวี่ยงขวาน · เหวี่ยงค้อนหนัก · เหวี่ยงกระบองใหญ่ · เหวี่ยงลูกตุ้ม · ต่อยลม · ต่อยหนักลม · เตะลม · ดันโล่ |
+| เสียงโดนเป้า | 11 | ดาบโดนตัว · ฟันเฉือนโดน · ขวานโดนเกราะ · ค้อนโดนเกราะ · โล่กระแทกโดน · ต่อยเบา 1 · ต่อยเบา 2 · ต่อยหนัก · อัปเปอร์คัต · เตะหนัก · ทุบหิน |
+| เสียงสกิล / ท่าใหญ่ | 5 | ฟันสองจังหวะ · ฟันหมุนรอบตัว · ฟันคริติคอล · ทุบพื้น · ปิดคอมโบ |
+| เสียงปล่อย / ยิง | 4 | ปล่อยดาบเวท · ธนูปักไม้ · ธนูโดนโล่เหล็กเด้ง · มีดปาปักไม้ |
+| เสียงปะทะ / ป้องกัน | 6 | ดาบปะทะ 1 · ดาบปะทะ 2 · ปัดดาบ · ปัดจังหวะพอดี · ดาบครูด · ดาบโดนโล่เหล็ก |
+| เสียงสถานะ | 2 | เกราะแตก · มึน |
+| เสียงของแตก | 3 | ลังไม้แตก · ถังไม้แตก · หินพัง |
+| อื่น ๆ | 4 | ชักดาบ · เก็บดาบ · อาวุธตกพื้น · ล้มลงพื้น |
+
+### เสนอจุดใช้ในเกม (ยังไม่ได้ใส่)
+
+| ในเกมตอนนี้ (ชื่อใน `cue()`) | เสียงที่เสนอ | หมายเหตุ |
+|---|---|---|
+| โจมตีปกติ `basic` | `swing_sword_light` ฟันดาบเบา | |
+| โจมตีปกติโดน `basicHit` | `sword_hit_flesh` ดาบโดนตัว | |
+| ตีติดคริ `critical` | `sword_critical_slash` ฟันคริติคอล | |
+| ดาบกวาด `sweep` / โดน `sweepHit` | `swing_sword_heavy` / `katana_slash_hit` | |
+| แทงเปิดทาง `thrust` / โดน `thrustHit` | `swing_katana_fast` / `katana_slash_hit` | ชุดเต็มมี `swing_spear_thrust` `sword_stab` ตรงกว่า |
+| กระโดดทุบ `slamWind` / `slamLand` | `swing_hammer_heavy` / `ground_pound` | |
+| BREAK `guardBreak` | `armor_break` เกราะแตก | ชุดเต็มมี `shield_break` ตรงกว่า |
+| พุ่ง `dash` | `swing_kick_whoosh` เตะลม | ชุดเต็มมี `swing_dodge_roll` ตรงกว่า |
+| ตัวเราโดนตี `warriorHurt` | `punch_heavy_1` ต่อยหนัก | |
+| ของตก `softDrop` (เฉพาะอุปกรณ์) | `weapon_drop_metal` อาวุธตกพื้น | |
+| ใหม่: มอนมึน (G6.23) | `impact_stun` มึน | |
+| ใหม่: ตีโดนโล่มอน (G6.23) | `sword_block_shield_metal` ดาบโดนโล่เหล็ก | |
+| ใหม่: มอนตายล้ม | `body_fall_ground` ล้มลงพื้น | |
+| ใหม่: ใส่ / ถอดอาวุธ | `sword_unsheathe` / `sword_sheathe` | |
+| เลเวลอัป เก็บของ เงิน ฝีเท้า | — | ชุดนี้ไม่มี คงเสียงสังเคราะห์เดิม |
+
+### เสียงที่มีเฉพาะชุดเต็ม (54 เสียง)
+
+ที่น่าใช้กับเกมเรา: `swing_dodge_roll` (ม้วนหลบ) · `swing_spear_thrust` (แทง) · `sword_stab` · `sword_hit_flesh_heavy` · `impact_critical` · `impact_hit_marker` · `impact_heavy_boom` · `shield_break` · `sword_break` · `swing_staff` (อาชีพเวท) · `arrow_hit_flesh` (อาชีพธนู) · ที่เหลือเป็นเสียงชนวัสดุ เศษแตก และหมัดเตะเพิ่ม
+
+## ลำดับงานต่อ
+
+1. **G16.32** แชมป์เลือกแหล่งเสียงสะอาด (D22): ซื้อชุดเต็ม หรือใช้ชุดฟรี CC0 อื่น
+2. **G16.33** ใส่เสียงกลุ่มแรกในเกม ทีละกลุ่ม: โจมตีปกติ โดนเป้า คริ BREAK มึน โดนโล่ ตัวเราโดนตี
+3. ต่อกับ **G15.5** หน้าต่างตั้งค่าเสียงแยกกลุ่ม (ต่อสู้ ฝีเท้า เก็บของ เลเวลอัป)

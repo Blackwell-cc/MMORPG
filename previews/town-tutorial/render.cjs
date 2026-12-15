@@ -25,10 +25,9 @@ function grid(size,items,pick='',index=0){
 const jelly=['jelly',1],hp=['hp-s',1],sword=['traveler-sword']
 const gold=(label,target=true)=>`<b class="gold ${target?'target':''}">${label}</b>`
 const steps=[
- ['01-sell','ขายของ','ขายเยลลี่สไลม์ 6 ชิ้น','จะได้ 12 เหรียญพอดีค่ายา เก็บอีก 1 ชิ้นไว้ฝากคลังนะคะ'],
+ ['01-sell','ขายของ','ขายเยลลี่สไลม์ 6 ชิ้น','ตรวจยอดก่อนขายนะคะ 12 เหรียญซื้อยาขวดเล็กได้พอดีค่ะ'],
  ['02-buy','ซื้อยา','ซื้อยาฟื้นพลังขวดเล็ก 1 ขวด','ดูยอดเงินหลังซื้อก่อนกดยืนยัน เก็บยาไว้ใช้ตอนออกล่าค่ะ'],
- ['03-equip','สวมอุปกรณ์','สวมดาบนักเดินทาง','เลือกดาบที่มีในกระเป๋า กดสวมใส่เพื่อย้ายไปช่องมือขวาค่ะ'],
- ['04-deposit','ฝากของ','ฝากเยลลี่สไลม์เข้าคลัง','คลิกเยลลี่ในกระเป๋าด้านขวา ยาจะยังอยู่กับคุณค่ะ']
+ ['03-equip','สวมอุปกรณ์','สวมดาบนักเดินทาง','เลือกดาบที่มีในกระเป๋า กดสวมใส่เพื่อย้ายไปช่องมือขวาค่ะ']
 ]
 function trade(buy){
  const balance=buy?12:0, name=buy?'ยาฟื้นพลังขวดเล็ก':'เยลลี่สไลม์',id=buy?'hp-s':'jelly'
@@ -37,7 +36,7 @@ function trade(buy){
    tools()+`<div class="row">${capacity(2,200)}<b class="pale">ล็อกไอเทม</b></div>`+
    grid(20,[['jelly',buy?1:'6/7'],sword],buy?'':'chosen')+
    `<div class="vendor">${npc(buy?'potion-seller':'merchant')}<div><b>${buy?'แม่ค้าน้ำยา':'ร้านรับซื้อ'}</b><small>${buy?'ยาขวดเล็กฟื้น HP ได้ 40 หน่วย':'ขายของดรอปเพื่อรับเหรียญ'}</small></div></div>`,
-   buy?'เหลือเยลลี่สำหรับฝากคลัง 1 ชิ้น':'ของที่ล็อกไว้จะขายไม่ได้')
+   buy?'ยาที่ซื้อจะอยู่ในกระเป๋า':'ของที่ล็อกไว้จะขายไม่ได้')
  const stock=buy?[
    ['hp-s',name,12],['hp-m','ยาฟื้นพลังขวดกลาง',30],['hp-l','ยาฟื้นพลังขวดใหญ่',75],
    ['mp-m','ยาฟื้นมานาขวดกลาง',30],['mp-l','ยาฟื้นมานาขวดใหญ่',75]
@@ -72,19 +71,20 @@ function equip(){
 }
 function vault(){
  return [false,true].map(bag=>frame('vault',hud(bag?0:14)+(bag?'กระเป๋า':'คลังเก็บของ')+capacity(bag?2:0,bag?200:40)+(bag?close:''),
-   tools(bag?'ค้นหาในกระเป๋า':'ค้นหาในคลัง')+grid(40,bag?[jelly,hp]:[],bag?'target':'')+
+   tools(bag?'ค้นหาในกระเป๋า':'ค้นหาในคลัง')+grid(40,bag?[jelly,hp]:[])+
    `<div class="actions"><div>${bag?'← ฝากเข้าคลัง':'ถอนเข้ากระเป๋า →'}</div>${gold(bag?'ฝากทั้งหมด':'ถอนทั้งหมด',false)}</div>`,
-   bag?'<div class="hint">'+icon('shop-v86/badge-locked','badge')+'ของที่ล็อกไว้จะอยู่ในกระเป๋า</div>':'<div class="hint">คลิกเพื่อย้ายทั้งกอง <kbd>Shift</kbd> + คลิก ย้าย 1 ชิ้น</div>')).join('')
+   bag?'กระเป๋าของฉัน':'คลังส่วนตัว')).join('')
 }
 function layout(i){
+ if(i===steps.length)return `<article><div class="panels">${vault()}</div></article>`
  const track=steps.map(([,title],j)=>`<div class="${i===j?'current':i>j?'done':''}"><b>${i>j?'✓':j+1}</b>${title}</div>`).join('')
  const guide=`<div class="guide">${npc('guild-clerk')}<div><b>${steps[i][2]}</b><small>${steps[i][3]}</small></div></div>`
- return `<article><div class="track">${track}</div><div class="panels">${i<2?trade(!!i):i===2?equip():vault()}</div>${guide}</article>`
+ return `<article><div class="track">${track}</div><div class="panels">${i<2?trade(!!i):equip()}</div>${guide}</article>`
 }
 async function render(){
  const browser=await chromium.launch({channel:'chrome'})
  try{
-  for(const [i,[id]] of steps.entries()){
+  for(const [i,[id]] of [...steps,['04-deposit']].entries()){
    const p=await browser.newPage(),failures=[]
    p.on('requestfailed',r=>failures.push(r.url()))
    p.on('pageerror',e=>failures.push(e.message))
@@ -93,7 +93,7 @@ async function render(){
    await p.evaluate(async()=>{await document.fonts.ready;await Promise.all([...document.images].map(im=>im.decode()))})
    for(const [width,height] of [[1280,720],[1366,768],[1920,1080],[2560,1080],[1600,900]]){
     await p.setViewportSize({width,height})
-    const bad=await p.evaluate(()=>{
+    const bad=await p.evaluate(isVault=>{
      const errors=[],rect=el=>el.getBoundingClientRect()
      const blocks=[...document.querySelectorAll('.track,main,.guide')].map(rect)
      for(const [i,r] of blocks.entries()){
@@ -103,9 +103,11 @@ async function render(){
      for(const el of document.querySelectorAll('section,.vendor,.product,.order,.row,.guide,.detailrow,header,.categories,.stepper,.btns,.cart,.catalog,.socket,.track,.grid,.stage,.panels')){
       if(el.scrollWidth>el.clientWidth+3||el.scrollHeight>el.clientHeight+4)errors.push([el.className||el.tagName,el.scrollWidth-el.clientWidth,el.scrollHeight-el.clientHeight])
      }
-     if(document.querySelectorAll('.target').length!==1)errors.push('target')
+     if(isVault){
+      if(document.querySelector('.guide,.target,.track,.hint')||document.querySelectorAll('main.vault').length!==2)errors.push('vault')
+     }else if(document.querySelectorAll('.track>div').length!==3||document.querySelectorAll('.target').length!==1||document.body.textContent.includes('ฝาก'))errors.push('tutorial')
      return errors
-    })
+    },id==='04-deposit')
     if(bad.length)failures.push([width,bad])
     if(width===1600)await p.screenshot({path:path.join(__dirname,id+'.jpg'),quality:96})
    }
