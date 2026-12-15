@@ -35,7 +35,7 @@ async function test(){
   const click=sel=>page.locator(sel).click()
   const shot=async id=>{
    await page.locator('#window').screenshot({path:path.join(__dirname,id+'.png')})
-   const bad=await page.evaluate(()=>[...document.querySelectorAll('section,.inside,.extra,.bar,.rules,.basic,.pot,.row,footer,.partyhead')].filter(e=>e.offsetWidth&&(e.scrollWidth>e.clientWidth+2||e.scrollHeight>e.clientHeight+2)).map(e=>[e.className,e.scrollWidth-e.clientWidth,e.scrollHeight-e.clientHeight]))
+   const bad=await page.evaluate(()=>[...document.querySelectorAll('section,.inside,.extra,.bar,.rules,.basic,.pot,.row,footer,.partyhead,.policy,.example,.member,.shortRules')].filter(e=>e.offsetWidth&&(e.scrollWidth>e.clientWidth+2||e.scrollHeight>e.clientHeight+2)).map(e=>[e.className,e.scrollWidth-e.clientWidth,e.scrollHeight-e.clientHeight]))
    if(bad.length)errors.push([id,bad])
   }
   await shot('main')
@@ -44,6 +44,36 @@ async function test(){
   await click('#monsters button:nth-child(3)');await click('#monsters button:nth-child(4)')
   await page.mouse.move(2,2)
   await click('#more');await page.mouse.move(2,2);await shot('advanced')
+  await click('#choose');await page.mouse.move(2,2);await shot('sharing')
+  const pick=async (key,n)=>click('#'+key+' .policy:nth-child('+(n+1)+')')
+  const choices=async()=>page.locator('#sharing input:checked').evaluateAll(nodes=>nodes.map(n=>Number(n.value)))
+  for(let a=0;a<3;a++){
+   await pick('xpPolicy',a)
+   for(let b=0;b<4;b++){
+    await pick('dropPolicy',b)
+    assert.deepEqual(await choices(),[a,b])
+    assert.equal(await page.locator('#shares b').evaluateAll(ns=>ns.reduce((t,n)=>t+Number(n.textContent),0)),300)
+    assert(await page.textContent('#dropExample'))
+   }
+  }
+  await page.keyboard.press('Escape')
+  assert.deepEqual(await choices(),[0,0])
+  await click('#choose');await pick('xpPolicy',1);await pick('dropPolicy',3);await click('#start')
+  assert.equal(await page.textContent('#lootName'),'แบ่งเท่ากัน')
+  await click('#members');await page.mouse.move(2,2);await shot('roster')
+  for(const badge of await page.locator('.member em').all()){
+   assert(await badge.evaluate(e=>{const r=e.getBoundingClientRect(),p=e.closest('.member').getBoundingClientRect()
+    return r.top>p.top&&r.bottom<p.bottom&&r.left>p.left&&r.right<p.right}))
+  }
+  await page.fill('#friend','Rin');await click('#invite button')
+  assert.match(await page.textContent('#inviteNote'),/แล้ว/)
+  await page.fill('#friend','Luna');await click('#invite button')
+  assert.match(await page.textContent('#inviteNote'),/Luna/)
+  await click('#teamChoose');assert.deepEqual(await choices(),[1,3])
+  await pick('dropPolicy',2);await click('#start');await click('#save')
+  assert.deepEqual(await choices(),[1,3])
+  await click('#start');await click('#save');await click('#close');await click('#open')
+  await click('#more');await click('#choose');assert.deepEqual(await choices(),[1,3]);await click('#save')
   await click('#follow')
   assert(await page.isDisabled('#back'))
   await click('#save')
@@ -63,14 +93,14 @@ async function test(){
   assert.match(await page.textContent('#picked'),/1 \/ 4/)
   for(const [width,height] of [[1366,768],[1920,1080],[1280,720]]){
    await page.setViewportSize({width,height})
-   for(const sel of ['#more','#start']){
+   for(const sel of ['#more','#members','#teamChoose','#start','#start','#start']){
     await click(sel)
     const box=await page.locator('#window').boundingBox()
     assert(box.x>=0&&box.y>=0&&box.x+box.width<=width+1&&box.y+box.height<=height+1)
    }
   }
   assert.deepEqual(errors,[])
-  console.log('PASS offline review, 2 views, three viewport sizes, hotbar swap, non-skills, damage guard, radius, party, apply and cancel')
+  console.log('PASS offline review, 4 views, 12 reward combinations, roster badges, three viewport sizes, hotbar swap, non-skills, damage guard, radius, party, apply and cancel')
  }finally{await browser.close()}
 }
 test().catch(e=>{console.error(e);process.exitCode=1})

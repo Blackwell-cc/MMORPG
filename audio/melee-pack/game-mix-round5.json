@@ -1,0 +1,359 @@
+{
+ "base": "C:/Users/Phanu/AppData/Local/Temp/claude/s/862039283890/scratchpad",
+ "groups": {
+  "game": "เสียงใหม่"
+ },
+ "recipes": [
+  {
+   "id": "break_big",
+   "group": "game",
+   "th": "BREAK ใหญ่ A (ใส่เกม)",
+   "note": "กระแทกหนัก + เหล็กโล่ + เพ้ง! แก้ว + แก้วแตก 2 ชั้น + เศษร่วง + เสียงต่ำบูม",
+   "len": 1.6,
+   "loud": -6,
+   "layers": [
+    {
+     "src": "game-sfx/hitbig_1.mp3",
+     "gain": -3
+    },
+    {
+     "src": "real2/sfx_breaking_and_falling/x/bfh1_metal_hit_02.ogg",
+     "gain": -5,
+     "at": 4
+    },
+    {
+     "src": "freesound/fs418194.mp3",
+     "gain": -1,
+     "at": 8
+    },
+    {
+     "src": "freesound/fs221528.mp3",
+     "at": 14
+    },
+    {
+     "src": "freesound/fs141563.mp3",
+     "at": 40,
+     "gain": -3
+    },
+    {
+     "src": "real2/sfx_breaking_and_falling/x/bfh1_glass_falling_02.ogg",
+     "at": 380,
+     "gain": -8
+    },
+    {
+     "sub": {
+      "f0": 80,
+      "f1": 34,
+      "ms": 520
+     },
+     "gain": -4
+    }
+   ],
+   "sat": 1.9,
+   "fadeOut": 0.45
+  },
+  {
+   "id": "break_big_b",
+   "group": "game",
+   "th": "BREAK ใหญ่ B (ตัวเลือก)",
+   "note": "แบบ A + ระฆังเหล็กกังวาน (โล่เวทแตก)",
+   "len": 1.7,
+   "loud": -6,
+   "layers": [
+    {
+     "src": "game-sfx/hitbig_1.mp3",
+     "gain": -3
+    },
+    {
+     "src": "cc0/kenney-impact/x/Audio/impactBell_heavy_002.ogg",
+     "gain": -9,
+     "at": 4
+    },
+    {
+     "src": "freesound/fs418194.mp3",
+     "gain": -1,
+     "at": 8
+    },
+    {
+     "src": "freesound/fs221528.mp3",
+     "at": 14
+    },
+    {
+     "src": "freesound/fs141563.mp3",
+     "at": 40,
+     "gain": -3
+    },
+    {
+     "src": "real2/sfx_breaking_and_falling/x/bfh1_glass_falling_02.ogg",
+     "at": 380,
+     "gain": -8
+    },
+    {
+     "sub": {
+      "f0": 80,
+      "f1": 34,
+      "ms": 520
+     },
+     "gain": -4
+    }
+   ],
+   "sat": 1.9,
+   "fadeOut": 0.45
+  },
+  {
+   "id": "skill_charge",
+   "group": "game",
+   "th": "สกิล Q ช่วงเงื้อ (เล่นตอนเริ่มท่า)",
+   "note": "ไฟก่อตัวเบา ๆ ตอนเงื้อ แล้วลมดาบหนักดังสุดราว 235ms (ฟาด 197–258ms) จบก่อนเสียงดาบถึง",
+   "len": 0.42,
+   "loud": -11,
+   "layers": [
+    {
+     "src": "freesound/fs442872.mp3",
+     "cut": 220,
+     "gain": -27
+    },
+    {
+     "src": "real/medieval-textures-1/x/Katana Swing.wav",
+     "from": 7820,
+     "pitch": 0.78,
+     "hp": 110,
+     "at": 35,
+     "gain": 6
+    }
+   ],
+   "fadeOut": 0.2
+  },
+  {
+   "id": "skill_burst",
+   "group": "game",
+   "th": "สกิล Q ตอนดาบถึง (258ms)",
+   "note": "บูมหนัก + พื้นแตกร้าว + ไฟปะทุ + หินร่วง",
+   "len": 1,
+   "loud": -8,
+   "layers": [
+    {
+     "sub": {
+      "f0": 70,
+      "f1": 30,
+      "ms": 480
+     },
+     "gain": -2
+    },
+    {
+     "src": "game-sfx/hitbig_2.mp3",
+     "gain": -4
+    },
+    {
+     "src": "real2/sfx_breaking_and_falling/x/bfh1_rock_breaking_01.ogg",
+     "gain": -2,
+     "at": 5
+    },
+    {
+     "src": "freesound/fs442871.mp3",
+     "gain": -4,
+     "at": 10
+    },
+    {
+     "src": "real2/sfx_breaking_and_falling/x/bfh1_rock_breaking_03.ogg",
+     "gain": -8,
+     "at": 120
+    }
+   ],
+   "sat": 1.7,
+   "fadeOut": 0.5
+  },
+  {
+   "id": "swing_m1",
+   "group": "game",
+   "th": "",
+   "note": "",
+   "len": 0.3,
+   "loud": -13,
+   "layers": [
+    {
+     "src": "freesound/fs442903.mp3"
+    }
+   ]
+  },
+  {
+   "id": "hit_p1",
+   "group": "game",
+   "th": "",
+   "note": "",
+   "len": 0.45,
+   "loud": -10,
+   "layers": [
+    {
+     "src": "game-sfx/hit_p1.mp3"
+    }
+   ]
+  },
+  {
+   "id": "crit_m1",
+   "group": "game",
+   "th": "",
+   "note": "",
+   "len": 0.9,
+   "loud": -7,
+   "layers": [
+    {
+     "src": "freesound/fs706204.mp3"
+    },
+    {
+     "src": "game-sfx/hit_p1.mp3",
+     "gain": -3
+    },
+    {
+     "sub": {
+      "f0": 90,
+      "f1": 42,
+      "ms": 260
+     },
+     "gain": -10
+    }
+   ],
+   "sat": 1.5,
+   "fadeOut": 0.5
+  },
+  {
+   "id": "sweep_hit_1",
+   "group": "game",
+   "th": "",
+   "note": "",
+   "len": 0.8,
+   "loud": -8,
+   "layers": [
+    {
+     "src": "game-sfx/sweep_hit_1.mp3"
+    }
+   ]
+  }
+ ],
+ "demos": [
+  {
+   "id": "d_basic",
+   "th": "ตีธรรมดา 3 ครั้ง (เสียงเดียวกันทุกครั้ง)",
+   "note": "ฟัน + โดน แบบเดิมที่ผ่านแล้ว",
+   "len": 1.5,
+   "parts": [
+    [
+     "swing_m1",
+     0
+    ],
+    [
+     "hit_p1",
+     40
+    ],
+    [
+     "swing_m1",
+     420
+    ],
+    [
+     "hit_p1",
+     460
+    ],
+    [
+     "swing_m1",
+     840
+    ],
+    [
+     "hit_p1",
+     880
+    ]
+   ]
+  },
+  {
+   "id": "d_crit",
+   "th": "ตีธรรมดา 2 ครั้ง แล้วคริ",
+   "note": "เปลี่ยนเสียงเฉพาะตอนคริ",
+   "len": 1.6,
+   "parts": [
+    [
+     "swing_m1",
+     0
+    ],
+    [
+     "hit_p1",
+     40
+    ],
+    [
+     "swing_m1",
+     420
+    ],
+    [
+     "hit_p1",
+     460
+    ],
+    [
+     "swing_m1",
+     840
+    ],
+    [
+     "crit_m1",
+     880
+    ]
+   ]
+  },
+  {
+   "id": "d_break",
+   "th": "ตีแล้วโล่มอนแตก (A)",
+   "note": "",
+   "len": 1.9,
+   "parts": [
+    [
+     "swing_m1",
+     0
+    ],
+    [
+     "hit_p1",
+     40
+    ],
+    [
+     "break_big",
+     40
+    ]
+   ]
+  },
+  {
+   "id": "d_break_b",
+   "th": "ตีแล้วโล่มอนแตก (B)",
+   "note": "",
+   "len": 2,
+   "parts": [
+    [
+     "swing_m1",
+     0
+    ],
+    [
+     "hit_p1",
+     40
+    ],
+    [
+     "break_big_b",
+     40
+    ]
+   ]
+  },
+  {
+   "id": "d_skill",
+   "th": "กด Q ตรงจังหวะท่า",
+   "note": "เงื้อ 0–197ms · ฟาด 197 · ดาบถึงและคลื่นพื้นแตก 258 · โดนมอน",
+   "len": 1.4,
+   "parts": [
+    [
+     "skill_charge",
+     0
+    ],
+    [
+     "skill_burst",
+     258
+    ],
+    [
+     "sweep_hit_1",
+     258
+    ]
+   ]
+  }
+ ]
+}
