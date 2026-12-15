@@ -244,6 +244,8 @@ async function launch(name, chrome, profile, slot) {
   await page.send("Runtime.enable");
   if (!HEADED) await page.send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 1, mobile: false });
   await page.send("Page.addScriptToEvaluateOnNewDocument", { source: INSTRUMENT });
+  // (แชมป์ G1.9) เซิร์ฟเวอร์ที่มี G1.2 ถามชื่อตัวละครใหม่ทุกตัว: กดยืนยันชื่อที่ช่องเติมไว้ทันที (ไม่มี G1.2 = ไม่ทำอะไร)
+  await page.send("Page.addScriptToEvaluateOnNewDocument", { source: `setInterval(() => { try { const n = globalThis.__upclass?.naming?.(); if (n && n.flow.phase === "editing") { if (n.flow.error === "taken") n.flow.setText(n.flow.text + Math.floor(Math.random() * 10)); n.submit(); } } catch {} }, 150)` });
   const exited = new Promise((resolve) => proc.once("exit", resolve));
   return { page, proc, exited, debugPort, profile };
 }
