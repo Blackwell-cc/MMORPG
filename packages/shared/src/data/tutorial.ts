@@ -4,7 +4,8 @@
 // เซิร์ฟเวอร์ตัดสินทุกขั้น: นับเฉพาะขั้นปัจจุบันตามลำดับ · ทำก่อนถึงขั้นไม่นับ · รางวัลให้ครั้งเดียวในรายการเดียวกับการเลื่อนขั้น
 // บันทึกในตารางภารกิจเดิม (quest_progress: progress = จำนวนขั้นที่ผ่าน, goal = จำนวนขั้น · quest_events กันนับซ้ำ) ไม่เพิ่มตาราง
 // ภารกิจแรก first-steps (คุยกับเจ้าหน้าที่กิลด์) คงเดิมทุกอย่าง · บทสอนนี้เป็นภารกิจแยก
-// ตัวเลขทั้งหมด (เงิน 12 ดาบ 1 สไลม์ 3 เยลลี่ 1) ค่าทดลอง ยังไม่อนุมัติ
+// V109c (หัวหน้าส่งต่อ 16 ธ.ค.): เก็บเยลลี่ระหว่างล่าได้ ล่าครบแล้วมีเยลลี่ = ผ่านขั้นเก็บของทันที · บอกยอดของขั้นที่เพิ่งผ่าน (passed)
+// ตัวเลขทั้งหมด (เงิน 12 ดาบ 1 สไลม์ 3 เยลลี่ 1) ค่าทดลอง ยังไม่อนุมัติ · V109c ใช้สไลม์ 9 เป็นตัวอย่างพรีวิว ยังไม่เปลี่ยน
 import { ITEM } from "./items.ts";
 import { NPC_BY_ID } from "./npcs.ts";
 import { TOWN_01 } from "./town-01.ts";
@@ -104,11 +105,11 @@ export function isTutorialPotion(itemTypeId: string): boolean {
 export type TutorialFact =
   | { kind: "confirm"; step: TutorialConfirmStep }
   | { kind: "equip"; itemTypeId: string }
-  | { kind: "buy"; itemTypeId: string }
+  | { kind: "buy"; itemTypeId: string; qty: number }
   | { kind: "enter-map"; mapId: string }
   | { kind: "kill"; typeId: string; key: string }
   | { kind: "pickup"; itemTypeId: string; key: string }
-  | { kind: "sell" };
+  | { kind: "sell"; qty: number };
 
 /** ข้อเท็จจริงนี้นับให้ขั้น step หรือไม่ */
 export function factCountsFor(step: TutorialStepDef, fact: TutorialFact): boolean {
@@ -131,6 +132,20 @@ export function factCountsFor(step: TutorialStepDef, fact: TutorialFact): boolea
     case "sell-loot":
       return fact.kind === "sell";
   }
+}
+
+/** ขั้นที่ใช้ตัวนับย่อย (tutorialCounterId) กันนับซ้ำด้วย key: ขั้นทำหลายครั้ง และขั้นเก็บของ (นับล่วงหน้าได้ระหว่างล่า) */
+export function stepUsesCounter(step: TutorialStepDef): boolean {
+  return step.goal > 1 || step.id === "collect-loot";
+}
+
+/**
+ * นับล่วงหน้าให้ขั้นถัดไป (V109c): ระหว่างขั้นล่า การเก็บเยลลี่นับเข้าตัวนับของขั้นเก็บของ
+ * เมื่อล่าครบแล้วตัวนับเก็บของครบด้วย ขั้นเก็บของผ่านทันที ไม่ต้องหาของตกใหม่
+ */
+export function earlyCountFor(step: TutorialStepDef, fact: TutorialFact): TutorialStepId | undefined {
+  if (step.id === "hunt-slime" && fact.kind === "pickup" && fact.itemTypeId === TUTORIAL_LOOT_ITEM) return "collect-loot";
+  return undefined;
 }
 
 /** รหัสกันนับซ้ำของข้อเท็จจริงในขั้นที่นับหลายครั้ง (ไม่มี = นับหลายครั้งไม่ได้) */

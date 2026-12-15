@@ -162,7 +162,8 @@ export class TownRoom extends Room<{ state: FieldState }> {
         (c, d, inventory) => c.send(S2C.lockResult, { ...d, inventory } satisfies LockResult)),
     [C2S.sellCart]: (client: Client, msg: unknown) =>
       this.handleShopJob(client, msg, "ขายตะกร้า", (rt) => rt.carts, (rt, shop, raw, id) => this.answerSellCart(rt, shop, raw, id),
-        (c, d, inventory, buyback) => c.send(S2C.sellCartResult, { ...d, inventory, buyback } satisfies SellCartResult), () => [{ kind: "sell" }]),
+        (c, d, inventory, buyback) => c.send(S2C.sellCartResult, { ...d, inventory, buyback } satisfies SellCartResult),
+        (d) => [{ kind: "sell", qty: d.sold.reduce((n, l) => n + l.qty, 0) }]),
     [C2S.buyback]: (client: Client, msg: unknown) =>
       this.handleShopJob(client, msg, "ซื้อคืน", (rt) => rt.buybacks, (rt, shop, raw, id) => this.answerBuyback(rt, shop, raw, id),
         (c, d, inventory, buyback) => c.send(S2C.buybackResult, { ...d, inventory, buyback } satisfies BuybackResult)),
@@ -540,7 +541,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
       const buyback = await shop.listBuyback(rt.playerId);
       client.send(S2C.sellResult, { ...decision, inventory, buyback } satisfies SellResult);
       if (decision.ok) client.send(S2C.inventory, inventory);
-      if (decision.ok) await tutorialFact(client, rt.playerId, { kind: "sell" }, "TownRoom");
+      if (decision.ok) await tutorialFact(client, rt.playerId, { kind: "sell", qty: decision.qty }, "TownRoom");
     } catch (err) {
       console.error("[TownRoom] ขายไม่สำเร็จ (ระบบบันทึก)", err);
       this.reject(client, requestId, "save-error");
@@ -638,7 +639,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const items = getServices().items;
     if (!items) return this.reject(client, requestIdOf(raw), "shop-unavailable");
     return this.handleShopJob(client, raw, "ซื้อ", (rt) => rt.buys, (rt, _shop, msg, id) => this.answerBuy(rt, items, msg, id),
-      (c, d, inventory) => c.send(S2C.buyResult, { ...d, inventory } satisfies BuyResult), (d) => [{ kind: "buy", itemTypeId: d.itemTypeId }]);
+      (c, d, inventory) => c.send(S2C.buyResult, { ...d, inventory } satisfies BuyResult), (d) => [{ kind: "buy", itemTypeId: d.itemTypeId, qty: d.qty }]);
   }
 
   /** (ร้านยา) ซื้อ: ซื้อสำเร็จแล้ว = ผลเดิมก่อนตรวจอย่างอื่น → ร้าน → ระยะ → สินค้า จำนวน เงิน กระเป๋า */
@@ -667,7 +668,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     if (!items) return this.reject(client, requestIdOf(raw), "shop-unavailable");
     return this.handleShopJob(client, raw, "ซื้อทั้งตะกร้า", (rt) => rt.buyCarts, (rt, _shop, msg, id) => this.answerBuyCart(rt, items, msg, id),
       (c, d, inventory) => c.send(S2C.buyCartResult, { ...d, inventory } satisfies BuyCartResult),
-      (d) => d.bought.map((l) => ({ kind: "buy", itemTypeId: l.itemTypeId }) as const));
+      (d) => d.bought.map((l) => ({ kind: "buy", itemTypeId: l.itemTypeId, qty: l.qty }) as const));
   }
 
   /** (ร้านยารอบ 2) ซื้อทั้งตะกร้า: สำเร็จแล้ว = ผลเดิมก่อนตรวจอย่างอื่น → ร้าน → ระยะ → บรรทัด เงิน กระเป๋า */

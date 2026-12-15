@@ -205,6 +205,7 @@ test("G10.2 ครบ 9 ขั้น: สมัคร → สวมดาบ →
   teleport(town, c, { x: POTIONS.x + 40, y: POTIONS.y });
   await send(town, c, C2S.buy, { requestId: "buy-potion", npcId: "potion-seller", itemTypeId: ITEM.hpPotionS, qty: 1 });
   t = await waitStep(c, "go-field", "หลังซื้อยา");
+  assert.deepEqual(t.passed, [{ step: "buy-potion", progress: 1, goal: 1 }], "V109c: ซื้อยา 1/1");
   assert.deepEqual(t.target, { kind: "gate", mapId: TOWN_MAP_ID, toMapId: FIRST_MAP.id, linkId: "meadow-gate", x: 6060, y: 550 });
   await until(() => qty(c, ITEM.hpPotionS) === 1);
   assert.equal(qty(c, ITEM.coin), 0, "หักเงิน 12 ครั้งเดียว");
@@ -249,7 +250,11 @@ test("G10.2 ครบ 9 ขั้น: สมัคร → สวมดาบ →
   const done = await confirm(town, c, "report-guild", "report-1");
   assert.deepEqual(done, { requestId: "report-1", step: "report-guild", ok: true }, "ส่งเควสไม่มีของรางวัล");
   const finished = await waitStep(c, "done", "จบ");
-  assert.deepEqual(finished, { step: "done", stepIndex: 9, totalSteps: 9, progress: 0, goal: 0, target: null, justFinished: true }, "ข้อความหลังส่งเควสมี justFinished (ธง A)");
+  assert.deepEqual(
+    finished,
+    { step: "done", stepIndex: 9, totalSteps: 9, progress: 0, goal: 0, target: null, passed: [{ step: "report-guild", progress: 1, goal: 1 }], justFinished: true },
+    "ข้อความหลังส่งเควสมี justFinished (ธง A) และยอดขั้นส่งเควส",
+  );
   const again = await confirm(town, c, "report-guild", "report-2");
   assert.ok("ok" in again && again.ok);
   assert.equal(c.tutorials.filter((e) => e.justFinished).length, 1, "ธง A ครั้งเดียว");

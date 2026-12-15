@@ -8,6 +8,7 @@ import {
   type TutorialConfirmFailReason,
   type TutorialConfirmMessage,
   type TutorialEvent,
+  type TutorialPassed,
   type TutorialResult,
 } from "@upclass/shared";
 import { NPC_BY_ID, TALK_RANGE } from "@upclass/shared/data/npcs.ts";
@@ -21,8 +22,10 @@ interface Sender {
   send(type: string, payload: unknown): void;
 }
 
-function tutorialEvent(view: TutorialEvent, justFinished: boolean): TutorialEvent {
-  return justFinished && view.step === "done" ? { ...view, justFinished: true } : view;
+/** ข้อความหลังผ่านขั้น: ยอดของขั้นที่เพิ่งผ่าน (V109c) และธง A เมื่อจบ */
+function tutorialEvent(view: TutorialEvent, passed: TutorialPassed[], justFinished: boolean): TutorialEvent {
+  const event: TutorialEvent = passed.length > 0 ? { ...view, passed } : view;
+  return justFinished && view.step === "done" ? { ...event, justFinished: true } : event;
 }
 
 /** ข้อเท็จจริงจากห้อง → นับบทสอน · เงียบเมื่อไม่มีบริการหรือไม่เกี่ยวกับขั้นปัจจุบัน · บันทึกล้ม = ไม่นับ (ทำครั้งหน้าได้) */
@@ -34,7 +37,7 @@ export async function tutorialFact(client: Sender, playerId: string, fact: Tutor
     const r = await tutorial.apply(playerId, fact);
     if (r.kind !== "counted" && r.kind !== "advanced") return;
     if (r.kind === "advanced" && r.granted) client.send(S2C.inventory, await inventorySnapshot(services, playerId));
-    client.send(S2C.tutorial, tutorialEvent(r.view, r.kind === "advanced" && r.completedNow));
+    client.send(S2C.tutorial, r.kind === "advanced" ? tutorialEvent(r.view, r.passed, r.completedNow) : r.view);
   } catch (err) {
     console.error(`[${room}] นับบทสอนไม่สำเร็จ`, err);
   }
@@ -94,7 +97,7 @@ export async function handleTutorialConfirm(
     const inventory = r.granted ? await inventorySnapshot(services, ctx.playerId) : undefined;
     answer(true, undefined, inventory);
     if (inventory) client.send(S2C.inventory, inventory);
-    client.send(S2C.tutorial, tutorialEvent(r.view, r.completedNow));
+    client.send(S2C.tutorial, tutorialEvent(r.view, r.passed, r.completedNow));
   } catch (err) {
     console.error(`[${ctx.room}] บทสอนบันทึกไม่สำเร็จ`, err);
     answer(false, "save-error");

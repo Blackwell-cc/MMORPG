@@ -887,6 +887,18 @@ export interface TutorialEvent {
   target: TutorialTarget | null;
   /** มีเฉพาะข้อความที่ส่งทันทีหลังส่งเควสสำเร็จ = แสดงธง A ครั้งเดียว · เข้าใหม่หรือต่อใหม่ภายหลังไม่มี */
   justFinished?: true;
+  /**
+   * (V109c) มีเฉพาะข้อความที่ส่งทันทีหลังผ่านขั้น: ยอดสุดท้ายของขั้นที่เพิ่งผ่าน เรียงตามลำดับ (แสดง "✓ ชื่อขั้น n/n")
+   * ปกติ 1 รายการ · ล่าครบตอนมีเยลลี่แล้ว = 2 รายการ (hunt-slime แล้ว collect-loot) · ซื้อ/ขาย progress = จำนวนชิ้นของรายการนั้น (เกิน goal ได้)
+   */
+  passed?: TutorialPassed[];
+}
+
+/** ยอดของขั้นที่เพิ่งผ่าน (V109c) */
+export interface TutorialPassed {
+  step: TutorialStepId;
+  progress: number;
+  goal: number;
 }
 
 /** ยืนยันขั้นที่ต้องกดกับเจ้าหน้าที่กิลด์ (ต้องอยู่ในระยะ TALK_RANGE) · ปิดหน้าต่างโดยไม่ยืนยัน = ไม่ส่ง */

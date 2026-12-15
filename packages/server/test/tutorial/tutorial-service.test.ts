@@ -29,12 +29,12 @@ const qtyOf = (bag: { itemTypeId: string; qty: number }[], id: string) => bag.fi
 const PASS: Record<TutorialStepId, TutorialFact[]> = {
   "join-guild": [JOIN],
   "equip-sword": [{ kind: "equip", itemTypeId: ITEM.travelerSword }],
-  "buy-potion": [{ kind: "buy", itemTypeId: ITEM.hpPotionS }],
+  "buy-potion": [{ kind: "buy", itemTypeId: ITEM.hpPotionS, qty: 1 }],
   "go-field": [{ kind: "enter-map", mapId: FIRST_MAP.id }],
   "hunt-slime": Array.from({ length: TUTORIAL_SLIME_COUNT }, (_, i) => kill(`walk-${i}`)),
   "collect-loot": [{ kind: "pickup", itemTypeId: ITEM.slimeJelly, key: "walk-drop" }],
   "return-town": [{ kind: "enter-map", mapId: TOWN_MAP_ID }],
-  "sell-loot": [{ kind: "sell" }],
+  "sell-loot": [{ kind: "sell", qty: 1 }],
   "report-guild": [REPORT],
 };
 
@@ -61,7 +61,7 @@ test("9 ขั้นตาม V109b / G10-c1 · ขั้นแรกสมั�
     target: { kind: "npc", mapId: TOWN_MAP_ID, npcId: "guild-clerk", x: 4055, y: 1206 },
   });
   const early: TutorialFact[] = [
-    { kind: "buy", itemTypeId: ITEM.hpPotionS }, kill("early"), { kind: "sell" }, REPORT,
+    { kind: "buy", itemTypeId: ITEM.hpPotionS, qty: 1 }, kill("early"), { kind: "sell", qty: 1 }, REPORT,
     { kind: "enter-map", mapId: FIRST_MAP.id }, { kind: "enter-map", mapId: TOWN_MAP_ID }, { kind: "pickup", itemTypeId: ITEM.slimeJelly, key: "d" },
   ];
   for (const f of early) assert.deepEqual(await tutorial.apply(playerId, f), { kind: "none" }, `ยังไม่ถึงขั้น: ${f.kind}`);
@@ -84,8 +84,8 @@ test("สมัคร: ได้ดาบนักเดินทาง 1 แล
   assert.deepEqual(await tutorial.apply(playerId, { kind: "equip", itemTypeId: ITEM.travelerShield }), { kind: "none" });
   assert.equal((await tutorial.apply(playerId, { kind: "equip", itemTypeId: ITEM.travelerSword })).kind, "advanced");
   // ซื้อของที่ไม่ใช่ยาไม่นับ
-  assert.deepEqual(await tutorial.apply(playerId, { kind: "buy", itemTypeId: ITEM.travelerShield }), { kind: "none" });
-  assert.equal((await tutorial.apply(playerId, { kind: "buy", itemTypeId: ITEM.hpPotionS })).kind, "advanced");
+  assert.deepEqual(await tutorial.apply(playerId, { kind: "buy", itemTypeId: ITEM.travelerShield, qty: 1 }), { kind: "none" });
+  assert.equal((await tutorial.apply(playerId, { kind: "buy", itemTypeId: ITEM.hpPotionS, qty: 1 })).kind, "advanced");
   const gate = await tutorial.view(playerId);
   assert.deepEqual([gate.step, gate.target], ["go-field", { kind: "gate", mapId: TOWN_MAP_ID, toMapId: FIRST_MAP.id, linkId: "meadow-gate", x: 6060, y: 550 }]);
   // อยู่เมืองแล้วเข้าเมืองซ้ำไม่นับ · เข้าทุ่งนับ
@@ -113,7 +113,7 @@ test("ล่าสไลม์ 3: นับต่อมอนหนึ่งต�
   assert.equal((await tutorial.apply(playerId, { kind: "pickup", itemTypeId: ITEM.slimeJelly, key: "j" })).kind, "advanced");
   const back = await tutorial.view(playerId);
   assert.deepEqual([back.step, back.target], ["return-town", { kind: "gate", mapId: FIRST_MAP.id, toMapId: TOWN_MAP_ID, linkId: "town-gate", x: 6620, y: 560 }]);
-  assert.deepEqual(await tutorial.apply(playerId, { kind: "sell" }), { kind: "none" }, "ขายก่อนกลับเมืองไม่นับ");
+  assert.deepEqual(await tutorial.apply(playerId, { kind: "sell", qty: 1 }), { kind: "none" }, "ขายก่อนกลับเมืองไม่นับ");
   assert.equal((await tutorial.apply(playerId, { kind: "enter-map", mapId: TOWN_MAP_ID })).kind, "advanced");
   assert.equal((await tutorial.view(playerId)).step, "sell-loot");
 });
@@ -192,4 +192,43 @@ test("บันทึกถาวร: ปิดเปิดเซิร์ฟเ
     [[TUTORIAL_QUEST_ID, 4, 9], [tutorialCounterId("hunt-slime"), 1, 3]],
     "ขั้นหลัก 4/9 ตัวนับย่อย 1/3",
   );
+});
+
+test("V109c: เก็บเยลลี่ระหว่างล่า = ล่าครบแล้วผ่านขั้นเก็บของทันที · passed บอกยอด ล่า 3/3 เก็บ 1/1 · ของซ้ำ/ของอื่นไม่นับ", async (t) => {
+  const { save, tutorial } = memorySaves(t);
+  const { playerId } = await save.loadOrCreatePlayer("tut-early-loot", "A");
+  await walkTo(tutorial, playerId, "hunt-slime");
+  await tutorial.apply(playerId, kill("e1"));
+  assert.deepEqual(await tutorial.apply(playerId, { kind: "pickup", itemTypeId: ITEM.coin, key: "coin" }), { kind: "none" });
+  assert.deepEqual(await tutorial.apply(playerId, { kind: "pickup", itemTypeId: ITEM.slimeJelly, key: "j1" }), { kind: "none" }, "นับล่วงหน้า ไม่เปลี่ยนสิ่งที่แสดง");
+  assert.deepEqual(await tutorial.apply(playerId, { kind: "pickup", itemTypeId: ITEM.slimeJelly, key: "j1" }), { kind: "none" });
+  const during = await tutorial.view(playerId);
+  assert.deepEqual([during.step, during.progress, during.goal], ["hunt-slime", 1, 3], "ระหว่างล่ายังแสดงยอดล่า");
+  await tutorial.apply(playerId, kill("e2"));
+  const r = await tutorial.apply(playerId, kill("e3"));
+  assert.ok(r.kind === "advanced");
+  assert.deepEqual(r.passed, [{ step: "hunt-slime", progress: 3, goal: 3 }, { step: "collect-loot", progress: 1, goal: 1 }]);
+  assert.equal(r.view.step, "return-town", "ข้ามขั้นเก็บของ ชี้ประตูกลับเมืองทันที");
+});
+
+test("V109c: ล่าครบโดยยังไม่มีเยลลี่ = ขั้นเก็บของ 0/1 รอเก็บ · เก็บแล้ว passed เก็บ 1/1 · ซื้อ/ขาย passed เป็นจำนวนชิ้น", async (t) => {
+  const { save, tutorial } = memorySaves(t);
+  const { playerId } = await save.loadOrCreatePlayer("tut-late-loot", "A");
+  await walkTo(tutorial, playerId, "buy-potion");
+  const bought = await tutorial.apply(playerId, { kind: "buy", itemTypeId: ITEM.hpPotionS, qty: 2 });
+  assert.ok(bought.kind === "advanced");
+  assert.deepEqual(bought.passed, [{ step: "buy-potion", progress: 2, goal: 1 }]);
+  await walkTo(tutorial, playerId, "hunt-slime");
+  for (const k of ["l1", "l2"]) await tutorial.apply(playerId, kill(k));
+  const hunted = await tutorial.apply(playerId, kill("l3"));
+  assert.ok(hunted.kind === "advanced");
+  assert.deepEqual(hunted.passed, [{ step: "hunt-slime", progress: 3, goal: 3 }]);
+  assert.deepEqual([hunted.view.step, hunted.view.progress, hunted.view.goal], ["collect-loot", 0, 1]);
+  const picked = await tutorial.apply(playerId, { kind: "pickup", itemTypeId: ITEM.slimeJelly, key: "late" });
+  assert.ok(picked.kind === "advanced");
+  assert.deepEqual(picked.passed, [{ step: "collect-loot", progress: 1, goal: 1 }]);
+  await tutorial.apply(playerId, { kind: "enter-map", mapId: TOWN_MAP_ID });
+  const sold = await tutorial.apply(playerId, { kind: "sell", qty: 3 });
+  assert.ok(sold.kind === "advanced");
+  assert.deepEqual(sold.passed, [{ step: "sell-loot", progress: 3, goal: 1 }], "ขาย 3 ชิ้น");
 });
