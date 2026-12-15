@@ -1,0 +1,345 @@
+{
+ "base": "C:/Users/Phanu/AppData/Local/Temp/claude/s/862039283890/scratchpad",
+ "groups": {
+  "game": "ไฟล์เกม รอบ 4"
+ },
+ "recipes": [
+  {
+   "id": "break_g1",
+   "group": "game",
+   "th": "g6 · เพ้ง! ผสม",
+   "note": "ตีแก้วแข็ง + แก้วแตก unfa + เสียงต่ำ",
+   "len": 1.1,
+   "loud": -8,
+   "layers": [
+    {
+     "src": "freesound/fs418194.mp3",
+     "gain": -2
+    },
+    {
+     "src": "freesound/fs221528.mp3",
+     "at": 12
+    },
+    {
+     "sub": {
+      "f0": 90,
+      "f1": 42,
+      "ms": 260
+     },
+     "gain": -12
+    }
+   ],
+   "sat": 1.5,
+   "fadeOut": 0.5,
+   "from_round4": "g6"
+  },
+  {
+   "id": "break_g2",
+   "group": "game",
+   "th": "g7 · เพ้ง! ผสม หนัก",
+   "note": "ฟัน + ต่อย A + แก้วแตก avrahamy",
+   "len": 1.2,
+   "loud": -8,
+   "layers": [
+    {
+     "src": "game-sfx/hit_p1.mp3",
+     "gain": -3
+    },
+    {
+     "src": "freesound/fs418194.mp3",
+     "gain": -4
+    },
+    {
+     "src": "freesound/fs141563.mp3",
+     "at": 10
+    }
+   ],
+   "sat": 1.5,
+   "fadeOut": 0.5,
+   "from_round4": "g7"
+  },
+  {
+   "id": "swing_m1",
+   "group": "game",
+   "th": "s1 · ฟันสั้นคม",
+   "note": "qubodup Slash (CC0)",
+   "len": 0.3,
+   "loud": -13,
+   "layers": [
+    {
+     "src": "freesound/fs442903.mp3"
+    }
+   ],
+   "from_round4": "s1"
+  },
+  {
+   "id": "swing_m2",
+   "group": "game",
+   "th": "s5 · ลมตัดเหล็ก",
+   "note": "MissCellany Metallic Whoosh (CC0)",
+   "len": 0.35,
+   "loud": -13,
+   "layers": [
+    {
+     "src": "freesound/fs240640.mp3"
+    }
+   ],
+   "from_round4": "s5"
+  },
+  {
+   "id": "swing_m3",
+   "group": "game",
+   "th": "s9 · ผสม ลมตัดเหล็ก + ฟันสั้น",
+   "note": "s5 + s1",
+   "len": 0.4,
+   "loud": -12,
+   "layers": [
+    {
+     "src": "freesound/fs240640.mp3"
+    },
+    {
+     "src": "freesound/fs442903.mp3",
+     "at": 20,
+     "gain": -3
+    }
+   ],
+   "from_round4": "s9"
+  },
+  {
+   "id": "swing_m4",
+   "group": "game",
+   "th": "s2 · ดาบตัดลม",
+   "note": "qubodup swosh 37 (CC0)",
+   "len": 0.45,
+   "loud": -13,
+   "layers": [
+    {
+     "src": "freesound/fs60024.mp3"
+    }
+   ],
+   "from_round4": "s2"
+  },
+  {
+   "id": "swing_mh1",
+   "group": "game",
+   "th": "s3 · ฟันซามูไร",
+   "note": "nekoninja (CC0)",
+   "len": 0.5,
+   "loud": -13,
+   "layers": [
+    {
+     "src": "freesound/fs370204.mp3"
+    }
+   ],
+   "from_round4": "s3"
+  },
+  {
+   "id": "swing_mh2",
+   "group": "game",
+   "th": "s7 · ฟันแบบเกม",
+   "note": "Wenpire Slash1 (CC0)",
+   "len": 0.6,
+   "loud": -13,
+   "layers": [
+    {
+     "src": "freesound/fs574821.mp3"
+    }
+   ],
+   "from_round4": "s7"
+  },
+  {
+   "id": "crit_m1",
+   "group": "game",
+   "th": "c4 · ผสม อนิเมะ + ต่อย A + เสียงต่ำ",
+   "note": "c1 + ฟัน + ต่อย A",
+   "len": 0.9,
+   "loud": -7,
+   "layers": [
+    {
+     "src": "freesound/fs706204.mp3"
+    },
+    {
+     "src": "game-sfx/hit_p1.mp3",
+     "gain": -3
+    },
+    {
+     "sub": {
+      "f0": 90,
+      "f1": 42,
+      "ms": 260
+     },
+     "gain": -10
+    }
+   ],
+   "sat": 1.5,
+   "fadeOut": 0.5,
+   "from_round4": "c4"
+  },
+  {
+   "id": "crit_m2",
+   "group": "game",
+   "th": "c5 · ผสม ดาบกระแทก + มอนใหญ่",
+   "note": "c2 + คริ 2 เดิม",
+   "len": 0.9,
+   "loud": -7,
+   "layers": [
+    {
+     "src": "freesound/fs547042.mp3"
+    },
+    {
+     "src": "game-sfx/crit_2.mp3",
+     "gain": -4
+    }
+   ],
+   "sat": 1.5,
+   "fadeOut": 0.5,
+   "from_round4": "c5"
+  },
+  {
+   "id": "crit_m3",
+   "group": "game",
+   "th": "c1 · ดาบโดนแบบอนิเมะ",
+   "note": "xkeril Nice anime sword hit (CC0)",
+   "len": 0.9,
+   "loud": -8,
+   "layers": [
+    {
+     "src": "freesound/fs706204.mp3"
+    }
+   ],
+   "fadeOut": 0.5,
+   "from_round4": "c1"
+  },
+  {
+   "id": "skill_charge",
+   "group": "game",
+   "th": "k10 · ผสม ไฟ + ฟันหนัก (ปุ่ม Q)",
+   "note": "k1 + ดาบตัดลมหนักเดิม",
+   "len": 1,
+   "loud": -10,
+   "layers": [
+    {
+     "src": "freesound/fs442872.mp3"
+    },
+    {
+     "src": "game-sfx/swing_h1.mp3",
+     "at": 160,
+     "gain": -2
+    }
+   ],
+   "fadeOut": 0.5,
+   "from_round4": "k10"
+  },
+  {
+   "id": "skill_burst",
+   "group": "game",
+   "th": "k2 · ไฟพุ่งสั้น",
+   "note": "qubodup Fire Spell (CC0)",
+   "len": 0.45,
+   "loud": -11,
+   "layers": [
+    {
+     "src": "freesound/fs442871.mp3"
+    }
+   ],
+   "from_round4": "k2"
+  },
+  {
+   "id": "step_g1",
+   "group": "game",
+   "th": "",
+   "note": "",
+   "len": 0.32,
+   "loud": -17,
+   "layers": [
+    {
+     "src": "freesound/fs521587.mp3",
+     "from": 85
+    }
+   ],
+   "fadeOut": 0.5,
+   "from_round4": "w3"
+  },
+  {
+   "id": "step_g2",
+   "group": "game",
+   "th": "",
+   "note": "",
+   "len": 0.32,
+   "loud": -17,
+   "layers": [
+    {
+     "src": "freesound/fs521587.mp3",
+     "from": 795
+    }
+   ],
+   "fadeOut": 0.5,
+   "from_round4": "w3"
+  },
+  {
+   "id": "step_g3",
+   "group": "game",
+   "th": "",
+   "note": "",
+   "len": 0.32,
+   "loud": -17,
+   "layers": [
+    {
+     "src": "freesound/fs521587.mp3",
+     "from": 1495
+    }
+   ],
+   "fadeOut": 0.5,
+   "from_round4": "w3"
+  },
+  {
+   "id": "step_g4",
+   "group": "game",
+   "th": "",
+   "note": "",
+   "len": 0.32,
+   "loud": -17,
+   "layers": [
+    {
+     "src": "freesound/fs521587.mp3",
+     "from": 2265
+    }
+   ],
+   "fadeOut": 0.5,
+   "from_round4": "w3"
+  },
+  {
+   "id": "step_g5",
+   "group": "game",
+   "th": "",
+   "note": "",
+   "len": 0.32,
+   "loud": -17,
+   "layers": [
+    {
+     "src": "freesound/fs521587.mp3",
+     "from": 3045
+    }
+   ],
+   "fadeOut": 0.5,
+   "from_round4": "w3"
+  },
+  {
+   "id": "step_g6",
+   "group": "game",
+   "th": "",
+   "note": "",
+   "len": 0.32,
+   "loud": -17,
+   "layers": [
+    {
+     "src": "freesound/fs521587.mp3",
+     "from": 3795
+    }
+   ],
+   "fadeOut": 0.5,
+   "from_round4": "w3"
+  }
+ ],
+ "demos": []
+}

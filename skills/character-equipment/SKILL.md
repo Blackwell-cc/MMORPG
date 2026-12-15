@@ -6,6 +6,8 @@ description: >-
 
 # Character Equipment
 
+For UPCLASS Online, follow the [character creation SOP](../../docs/character-creation-sop.md). Start with the owner’s design. Plan slots during the brief, produce layers and rig only after approval of the still, and wait for movement approval before developing attacks.
+
 For Blackwell-cc/MMORPG, read `docs/23-character-equipment-standard.md` at the repository root when available. Apply the confirmed requirements to every class. Use the project's actual item rules and engine when they are defined.
 
 ## Establish the slots before making art

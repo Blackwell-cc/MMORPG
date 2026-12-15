@@ -1,0 +1,259 @@
+// (G16.33 · แชมป์ดูแลเสียงทั้งหมด) เสียงจริงที่ผสมแล้ว เล่นแทนเสียงสังเคราะห์ของ Codex
+// (G16.35) รอบ 4: เดิน ฟัน คริ แก้วแตก สกิล จาก Freesound CC0 · เสียงดังซ้ายขวาตามตำแหน่ง และเบาลงตามระยะ
+// ไฟล์เสียง: public/audio/sfx/<id>.mp3 (mono) · สูตรผสมและที่มา: audio/melee-pack/game-mix.json, game-mix-round4.json และ audio/README.md
+// ไฟล์ยังโหลดไม่เสร็จ โหลดไม่ได้ หรือเหตุการณ์ที่ยังไม่มีไฟล์ (เลเวลอัป ของตก ฯลฯ) → world.ts ใช้เสียงสังเคราะห์เดิม
+// ไม่มี DOM: เทสต์ด้วย node ได้ (test/sfx-bank.test.ts)
+import { youngleafKey } from "./youngleaf-look.ts";
+
+/** ชุดไฟล์ของแต่ละเสียง: เล่นสุ่มสลับ ไม่ซ้ำไฟล์เดิมติดกัน */
+export const SFX_POOLS = {
+  // (G16.37) แชมป์: ตีธรรมดาเสียงเดียวกันทุกครั้ง เปลี่ยนเสียงเฉพาะตอนคริ
+  swing: ["swing_m1"],
+  hit: ["hit_p1"],
+  crit: ["crit_m1"],
+  sweepHit: ["sweep_hit_1", "sweep_hit_2"],
+  skillCharge: ["skill_charge"],
+  skillBurst: ["skill_burst"],
+  guardBreak: ["break_big"],
+  hurt: ["hurt_1", "hurt_2", "hurt_3"],
+  roar: ["roar_1"],
+  roarShort: ["roar_short"],
+  land: ["land_1", "land_2", "land_3"],
+  deathSquish: ["death_squish_1", "death_squish_2"],
+  deathSoft: ["death_soft_1"],
+  deathCrunch: ["death_crunch_1", "death_crunch_2"],
+  deathHeavy: ["death_heavy_1", "death_heavy_2"],
+  step: ["step_g1", "step_g2", "step_g3", "step_g4", "step_g5", "step_g6"],
+  coin: ["coin_1"],
+} as const satisfies Record<string, readonly string[]>;
+export type SfxPool = keyof typeof SFX_POOLS;
+
+/** ทุกไฟล์ที่เกมโหลด (ไม่ซ้ำ) */
+export const SFX_FILES: readonly string[] = [...new Set(Object.values(SFX_POOLS).flat())];
+
+/** เสียงเล่นพร้อมกันได้กี่ตัวต่อชุด เกินแล้วค่อย ๆ ตัดตัวที่เก่าสุด (ฝูงมอนไม่กลายเป็นเสียงอื้อ) */
+const MAX_VOICES: Partial<Record<SfxPool, number>> = {
+  step: 2,
+  roar: 2,
+  roarShort: 2,
+  skillCharge: 2,
+  skillBurst: 2,
+  guardBreak: 2,
+};
+const DEFAULT_VOICES = 3;
+
+/**
+ * ลดทุกเสียงจริงลง ~9 dB (วัดในเบราว์เซอร์ 16 ธ.ค. ด้วย OfflineAudioContext: ไฟล์ดังกว่าเสียงสังเคราะห์ของ Codex 14–16 dB)
+ * หลังลดแล้วเสียงโดนยังหนักกว่าเดิม ~6 dB และเข้ากับเสียงสังเคราะห์ที่ยังเหลือ (เลเวลอัป ของตก สกิล G5.19) · ปรับตามที่แชมป์ฟัง
+ */
+export const SFX_TRIM = 0.35;
+
+/** เนื้อมอนแต่ละชนิด: เลือกเสียงโดน เสียงตาย และเสียงร้อง (voice = ระดับเสียงคำราม · ไม่มี = มอนไม่ร้อง) */
+export type MonsterBody = "soft" | "flesh" | "shell" | "big";
+interface MonsterSound {
+  body: MonsterBody;
+  death: SfxPool;
+  voice?: number;
+}
+export const MONSTER_SOUND: Readonly<Record<string, MonsterSound>> = {
+  "leaf-slime": { body: "soft", death: "deathSquish" },
+  puffcap: { body: "soft", death: "deathSquish" },
+  "sprout-bun": { body: "flesh", death: "deathSoft" },
+  "pebble-crab": { body: "shell", death: "deathCrunch" },
+  "acorn-beetle": { body: "big", death: "deathCrunch", voice: 0.72 },
+  "rookie-goblin": { body: "big", death: "deathHeavy", voice: 1 },
+};
+
+/** รหัสเสียงของมอนจากรหัสชนิดในเกม (สไลม์และชนิดที่ยังไม่รู้จัก = สไลม์) */
+export function monsterTag(typeId: string): string {
+  return youngleafKey(typeId) ?? "leaf-slime";
+}
+
+export interface SfxChoice {
+  pool: SfxPool;
+  /** ความดัง (คูณกับระดับกลุ่มของหน้าตั้งค่าเสียง) */
+  gain: number;
+  /** ความเร็วเล่น 1 = เดิม · ต่ำกว่า 1 = ต่ำและหนักขึ้น */
+  pitch: number;
+  /** สุ่มขยับสูงต่ำ ± สัดส่วนนี้ทุกครั้ง ไม่ให้ซ้ำจนน่าเบื่อ */
+  jitter: number;
+}
+
+const pick = (pool: SfxPool, gain: number, pitch = 1, jitter = 0.04): SfxChoice => ({ pool, gain, pitch, jitter });
+
+/**
+ * เสียงจริงของเหตุการณ์ (ชื่อเดียวกับ cue() ใน world.ts) · tag = รหัสเสียงมอน หรือ "coin" ตอนเก็บเงิน
+ * undefined = ยังไม่มีไฟล์ ใช้เสียงสังเคราะห์เดิม
+ */
+export function sfxFor(kind: string, index: number, critical: boolean, tag = ""): SfxChoice | undefined {
+  const mon = Object.hasOwn(MONSTER_SOUND, tag) ? MONSTER_SOUND[tag] : undefined;
+  switch (kind) {
+    case "basic":
+      // ทุกจังหวะคอมโบเสียงเดียวกัน ไม่สุ่มสูงต่ำ
+      return pick("swing", 0.85, 1, 0);
+    case "basicHit":
+      return critical ? pick("crit", 1, 1, 0) : pick("hit", 1, 1, 0);
+    case "critical":
+      return pick("crit", 1, 1, 0);
+    case "sweep":
+      // ตอนดาบถึง (258ms): บูม พื้นแตกร้าว ไฟปะทุ ตรงกับคลื่นและรอยร้าวของท่า
+      return pick("skillBurst", 1, 1, 0.02);
+    case "sweepHit":
+      return pick("sweepHit", 1);
+    case "charge":
+      // ตอนเริ่มท่า: ไฟก่อตัวเบา ๆ ช่วงเงื้อ แล้วลมดาบหนักดังสุดราว 235ms (ฟาด 197–258ms)
+      return pick("skillCharge", 1, 1, 0);
+    case "guardBreak":
+      // แชมป์: เดิมเบาไป · ไฟล์ใหม่หนักขึ้น และดังกว่าเสียงโดนที่เล่นพร้อมกัน
+      return pick("guardBreak", 1.5, 1, 0.02);
+    case "warriorHurt":
+      return pick("hurt", 0.9);
+    case "roar":
+      return mon?.voice ? pick("roar", 0.7, mon.voice, 0.03) : undefined;
+    case "slamWind":
+      return mon?.voice ? pick("roarShort", 0.6, mon.voice, 0.03) : undefined;
+    case "slamLand":
+      return pick("land", 0.8, mon && mon.body !== "big" ? 1.15 : 0.95);
+    case "death":
+      return pick(mon?.death ?? "deathSquish", 0.85);
+    case "step":
+      return pick("step", 1, 1, 0.05);
+    case "collect":
+      return tag === "coin" ? pick("coin", 0.8, 1, 0.02) : undefined;
+    default:
+      return undefined;
+  }
+}
+
+/** ตำแหน่งเสียง: pan -1 ซ้ายสุด ถึง 1 ขวาสุด · gain คูณความดัง (ไกลแล้วเบาลง) */
+export interface SfxPlace {
+  pan: number;
+  gain: number;
+}
+/** เสียงของตัวเราเอง = กลางพอดี เต็มเสียง */
+export const CENTER: SfxPlace = { pan: 0, gain: 1 };
+/** ซ้ายขวาไม่เกินนี้ เสียงยังเข้าสองหูเสมอ (ไม่แยกหูจนแปลก) */
+export const MAX_PAN = 0.55;
+/** ใกล้กว่านี้ (หน่วยโลก) ยังดังเต็ม · ที่ขอบระยะได้ยินเหลือ FAR_GAIN */
+export const NEAR = 160;
+export const FAR_GAIN = 0.35;
+
+/**
+ * ตำแหน่งเสียงจากระยะห่างจากตัวเรา (dx, dy หน่วยโลก) และระยะได้ยิน
+ * ซ้ายขวาตาม dx เทียบราวครึ่งจอ (range * 0.6) · ความดังลดเป็นเส้นตรงจาก NEAR ถึงขอบระยะ
+ */
+export function placeFor(dx: number, dy: number, range: number): SfxPlace {
+  if (!Number.isFinite(dx) || !Number.isFinite(dy) || range <= NEAR) return CENTER;
+  const pan = Math.max(-1, Math.min(1, dx / (range * 0.6))) * MAX_PAN;
+  const t = Math.max(0, Math.min(1, (Math.hypot(dx, dy) - NEAR) / (range - NEAR)));
+  return { pan: Math.round(pan * 1000) / 1000, gain: 1 - (1 - FAR_GAIN) * t };
+}
+
+type Fetcher = (url: string) => Promise<{ ok: boolean; arrayBuffer(): Promise<ArrayBuffer> }>;
+interface Voice {
+  src: AudioBufferSourceNode;
+  gain: GainNode;
+  pan?: StereoPannerNode;
+}
+
+/** คลังเสียงที่ถอดรหัสแล้ว: โหลดครั้งเดียวตั้งแต่เปิดเกม แล้วเล่นทันทีไม่ต้องรอเครือข่าย */
+export class SfxBank {
+  private readonly buffers = new Map<string, AudioBuffer>();
+  private readonly lastId = new Map<SfxPool, string>();
+  private readonly voices = new Map<SfxPool, Voice[]>();
+  private loading: Promise<void> | undefined;
+  failed = 0;
+  /** นับครั้งที่เล่นต่อชุด (อ่านตอนพัฒนาผ่าน __upclassSfx) */
+  readonly played: Partial<Record<SfxPool, number>> = {};
+
+  constructor(
+    private readonly base: string,
+    private readonly fetcher: Fetcher = (url) => fetch(url),
+  ) {}
+
+  get loaded(): number {
+    return this.buffers.size;
+  }
+
+  /** โหลดและถอดรหัสทุกไฟล์ (เรียกซ้ำได้ โหลดครั้งเดียว) · ไฟล์เสียไม่ทำให้ไฟล์อื่นหยุด */
+  load(audio: BaseAudioContext): Promise<void> {
+    this.loading ??= Promise.all(
+      SFX_FILES.map(async (id) => {
+        try {
+          const res = await this.fetcher(`${this.base}${id}.mp3`);
+          if (!res.ok) throw new Error(id);
+          this.buffers.set(id, await audio.decodeAudioData(await res.arrayBuffer()));
+        } catch {
+          this.failed++;
+        }
+      }),
+    ).then(() => undefined);
+    return this.loading;
+  }
+
+  /** เลือกไฟล์ในชุดที่โหลดแล้ว ไม่ซ้ำไฟล์ล่าสุดถ้ามีให้เลือกมากกว่าหนึ่ง */
+  choose(pool: SfxPool, rand: () => number = Math.random): { id: string; buffer: AudioBuffer } | undefined {
+    const ready = SFX_POOLS[pool].filter((id) => this.buffers.has(id));
+    if (ready.length === 0) return undefined;
+    const last = this.lastId.get(pool);
+    const options = ready.length > 1 ? ready.filter((id) => id !== last) : ready;
+    const id = options[Math.min(options.length - 1, Math.floor(rand() * options.length))]!;
+    this.lastId.set(pool, id);
+    return { id, buffer: this.buffers.get(id)! };
+  }
+
+  /** เล่นเข้าทางเสียงของกลุ่ม (dest) · false = ยังไม่มีไฟล์ ให้ผู้เรียกใช้เสียงสังเคราะห์ */
+  play(
+    audio: BaseAudioContext,
+    dest: AudioNode,
+    choice: SfxChoice,
+    rand: () => number = Math.random,
+    place: SfxPlace = CENTER,
+  ): boolean {
+    const got = this.choose(choice.pool, rand);
+    if (!got) return false;
+    const now = audio.currentTime;
+    const active = this.voices.get(choice.pool) ?? [];
+    const limit = MAX_VOICES[choice.pool] ?? DEFAULT_VOICES;
+    while (active.length >= limit) {
+      // ตัดตัวเก่าสุดแบบเฟดสั้น ไม่ให้ดังคลิก
+      const old = active.shift()!;
+      old.gain.gain.setTargetAtTime(0, now, 0.012);
+      try {
+        old.src.stop(now + 0.06);
+      } catch {
+        // หยุดไปแล้ว
+      }
+    }
+    const src = audio.createBufferSource();
+    src.buffer = got.buffer;
+    src.playbackRate.value = choice.pitch * (1 + (rand() * 2 - 1) * choice.jitter);
+    const gain = audio.createGain();
+    gain.gain.value = SFX_TRIM * choice.gain * place.gain * (1 + (rand() * 2 - 1) * 0.08);
+    src.connect(gain);
+    // ซ้ายขวา: เฉพาะเสียงที่ไม่อยู่กลาง และเบราว์เซอร์มี StereoPanner
+    const pan = place.pan !== 0 && typeof audio.createStereoPanner === "function" ? audio.createStereoPanner() : undefined;
+    if (pan) {
+      pan.pan.value = place.pan;
+      gain.connect(pan);
+      pan.connect(dest);
+    } else gain.connect(dest);
+    const voice: Voice = { src, gain, pan };
+    active.push(voice);
+    this.voices.set(choice.pool, active);
+    src.onended = () => {
+      const list = this.voices.get(choice.pool);
+      const i = list ? list.indexOf(voice) : -1;
+      if (list && i !== -1) list.splice(i, 1);
+      gain.disconnect();
+      pan?.disconnect();
+    };
+    src.start(now);
+    this.played[choice.pool] = (this.played[choice.pool] ?? 0) + 1;
+    return true;
+  }
+}
+
+/** คลังเดียวของเกม */
+export const SFX = new SfxBank(`${import.meta.env?.BASE_URL ?? "/"}audio/sfx/`);
+if (import.meta.env?.DEV) Object.assign(globalThis, { __upclassSfx: SFX });
