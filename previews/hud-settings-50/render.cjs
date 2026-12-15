@@ -41,6 +41,8 @@ const options={
 }
 const panel=body=>`<header>${item(8)}ตั้งค่า<img src="${src}close.png"></header><div class="inside">${body}</div>
  <footer><span class="autosave"><img src="${src}check.png">บันทึกอัตโนมัติในเครื่องนี้</span><span class="reset">↶　คืนค่าเริ่มต้น</span><span class="ok">เสร็จสิ้น</span></footer>`
+const extra=process.argv.includes('--tabs')
+const pages=extra?require('./tabs.cjs')({tabs,header,keys,icon,item,volume,toggle,listen,row}):options
 async function render(){
  const browser=await chromium.launch({channel:'chrome'})
  try{
@@ -57,6 +59,9 @@ async function render(){
   if(file.endsWith('compact.mjs'))return route.fulfill({contentType:'text/javascript',body:fs.readFileSync(file,'utf8')
     .replace('c.drawImage(field,0,0);','c.clearRect(0,0,1920,1080);')
     .replace("document.querySelector('output')","window.ground=field;document.querySelector('output')")})
+  if(extra&&file.endsWith('hud32.mjs'))return route.fulfill({contentType:'text/javascript',body:fs.readFileSync(file,'utf8')
+    .replace("shell(548,953", "shell(548,893,242,56,grad(893,56,'#28544e','#13292e'),14);icon(17,574,921,36);txt('Shift',625,921,16,cream);icon(1,691,921,36);txt('คลิกซ้าย',750,921,16,cream);shell(548,953")
+    .replace(/const slots=.+?;/,"const slots=[[20,'1','#9c4129'],[21,'2','#187793',3,.53],[22,'3','#3d5683',8,.75],[1,'4','#755942'],[null,'5','#273638'],[null,'6','#273638'],[15,'7','#653940'],[16,'8','#294976']];")})
   if(file.endsWith('hud32.mjs'))return route.fulfill({contentType:'text/javascript',body:fs.readFileSync(file,'utf8')
     .replace("[17,'Q'","[17,'Shift'").replace("[1,'1'","[1,'คลิก'").replace("[20,'2'","[20,'Q'")
     .replace('x-2,y-5,23,22','x-2,y-5,i<2?42:23,22').replace('num(key,x+9,y+5,15,ink)','txt(key,x+(i<2?19:9),y+5,15,ink)')})
@@ -84,16 +89,18 @@ async function render(){
   document.querySelector('main').id='window'
  })
  await page.addStyleTag({url:'../hud-settings-50/style.css'})
- for(const [id,body] of Object.entries(options)){
+ if(extra)await page.addStyleTag({url:'../hud-settings-50/tabs.css'})
+ for(const [id,body] of Object.entries(pages)){
   const bad=await page.evaluate(async({id,html})=>{
    const el=document.querySelector('#window')
-   el.className=id; el.innerHTML=html
+   el.className=['sound','controls','gameplay'].includes(id)?'A '+id:id; el.innerHTML=html
    for(const c of el.querySelectorAll('canvas'))c.getContext('2d').drawImage(window.samples[c.dataset.pct],0,0)
    await Promise.all([...document.images].map(i=>i.decode())); await document.fonts.ready
-   return [...el.querySelectorAll('.row, .volume, .inside, .sample, nav b, article')].filter(x=>x.scrollWidth>x.clientWidth+2||x.scrollHeight>x.clientHeight+2).map(x=>x.className+':'+[x.scrollWidth-x.clientWidth,x.scrollHeight-x.clientHeight])
+   return [...el.querySelectorAll('.row, .volume, .inside, .sample, nav b, article, .A section, .pref, .keyhint')].filter(x=>x.scrollWidth>x.clientWidth+2||x.scrollHeight>x.clientHeight+2).map(x=>x.className+':'+[x.scrollWidth-x.clientWidth,x.scrollHeight-x.clientHeight])
   },{id,html:panel(body)})
   console.log(id,bad.length?bad:'layout OK')
   await page.screenshot({path:path.join(__dirname,id+'.jpg'),quality:95})
+  if(extra)await page.locator('#window').screenshot({path:path.join(__dirname,id+'.png')})
   if(bad.length) errors.push(id+' overflow '+bad)
  }
  assert.deepEqual(errors,[])
