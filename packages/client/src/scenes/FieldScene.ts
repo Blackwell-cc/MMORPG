@@ -1326,6 +1326,12 @@ export class FieldScene extends Phaser.Scene {
       killed: e.killed,
       shown: at !== undefined,
       ...(e.dodged ? { dodged: true } : {}),
+      // (G6.23 e2e) ส่วนโล่ โล่แตก โบนัส สตัน ตามที่ห้องส่ง
+      ...(e.absorbed !== undefined ? { absorbed: e.absorbed } : {}),
+      ...(e.shieldAfter !== undefined ? { shieldAfter: e.shieldAfter } : {}),
+      ...(e.broke ? { broke: true } : {}),
+      ...(e.bonusPct ? { bonusPct: e.bonusPct } : {}),
+      ...(e.stunUntil ? { stunUntil: e.stunUntil } : {}),
     });
     if (this.hitLog.length > HIT_LOG_MAX) this.hitLog.shift();
     // หลบได้ตอนพุ่ง: ตัววาดโลกลอยคำว่า "หลบ" แทนท่าเจ็บ/เลข 0 ให้ทุกคนเห็น (ลูกทีม ค)
@@ -2411,7 +2417,7 @@ export class FieldScene extends Phaser.Scene {
         const monsters: unknown[] = [];
         st?.monsters.forEach((m, key) => {
           const drawn = this.remotePos(this.monsters.get(key));
-          monsters.push({ key, hp: m.hp, maxHp: m.maxHp, mode: m.mode, x: m.x, y: m.y, drawn, screen: toScreen(drawn) });
+          monsters.push({ key, typeId: m.typeId, hp: m.hp, maxHp: m.maxHp, mode: m.mode, x: m.x, y: m.y, drawn, screen: toScreen(drawn), shield: m.shield, shieldMax: m.shieldMax, stunUntil: m.stunUntil });
         });
         const drops: unknown[] = [];
         st?.drops.forEach((d, key) => drops.push({ key, itemTypeId: d.itemTypeId, qty: d.qty, x: d.x, y: d.y, owner: d.priorityOwnerId, screen: toScreen(d) }));
