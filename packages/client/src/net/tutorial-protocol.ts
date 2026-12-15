@@ -1,5 +1,5 @@
-// (แชมป์ G10.12) ข้อความบทสอน V109b ชั่วคราวฝั่งหน้าจอ ตามที่ตกลงใน playtest-contract.md
-// "A (แชมป์) reply to C's G10.12 proposal" (claude/tutorial-chain) · เมื่อสาขานั้นลง main ให้ส่งต่อจาก @upclass/shared ที่เดียว
+// (แชมป์ G10.16) ข้อความบทสอน V109b ชั่วคราวฝั่งหน้าจอ ตามที่ตกลงใน playtest-contract.md
+// "A (แชมป์) reply to C's G10.12 proposal" (งานนี้เปลี่ยนเป็น G10.16) (claude/tutorial-chain) · เมื่อสาขานั้นลง main ให้ส่งต่อจาก @upclass/shared ที่เดียว
 // เซิร์ฟเวอร์ตัดสินทุกขั้น ของรางวัล และการจบ หน้าจอแค่แสดงและส่งคำขอยืนยันที่เจ้าหน้าที่กิลด์
 
 export type TutorialStepId =

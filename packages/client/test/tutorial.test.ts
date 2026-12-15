@@ -1,4 +1,4 @@
-// (แชมป์ G10.12) บทสอน V109b ฝั่งหน้าจอ: ลำดับขั้น ตัวติดตาม การ์ดคำแนะนำ และธงจบ A ครั้งเดียว
+// (แชมป์ G10.16) บทสอน V109b ฝั่งหน้าจอ: ลำดับขั้น ตัวติดตาม การ์ดคำแนะนำ และธงจบ A ครั้งเดียว
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";

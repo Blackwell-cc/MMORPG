@@ -72,7 +72,7 @@ import { FakeStorage } from "./fake-storage.ts";
 import type { TutorialConfirmMessage, TutorialEvent, TutorialResult, TutorialStepId, TutorialTarget } from "../net/tutorial-protocol.ts";
 import { TUTORIAL_ORDER } from "../logic/tutorial.ts";
 
-/** (แชมป์ G10.12) ?tutorial=1 จำลองข้อความบทสอนไว้ตรวจหน้าจอเท่านั้น · โหมดนี้ไม่มีเมือง ขั้นอื่นเลื่อนด้วย fakeTutorialStep */
+/** (แชมป์ G10.16) ?tutorial=1 จำลองข้อความบทสอนไว้ตรวจหน้าจอเท่านั้น · โหมดนี้ไม่มีเมือง ขั้นอื่นเลื่อนด้วย fakeTutorialStep */
 const FAKE_TUTORIAL = new URLSearchParams(globalThis.location?.search ?? "").get("tutorial") === "1";
 const FAKE_TUTORIAL_GOAL: Partial<Record<TutorialStepId, number>> = { "hunt-slime": 3 };
 const FAKE_TUTORIAL_TARGET: Partial<Record<TutorialStepId, TutorialTarget>> = {
@@ -981,7 +981,7 @@ export class FakeLink implements GameLink {
     return this.toServer(() => this.server.growthRequest("skills", msg));
   }
 
-  // ---------- (แชมป์ G10.12) บทสอนจำลอง ----------
+  // ---------- (แชมป์ G10.16) บทสอนจำลอง ----------
   private tutorialState: TutorialEvent = fakeTutorialEvent("join-guild");
   private readonly tutorialAnswers = new Map<string, TutorialResult>();
   /** จำนวนครั้งที่ยืนยันสำเร็จจริง (ส่งซ้ำ requestId เดิมไม่นับ) */

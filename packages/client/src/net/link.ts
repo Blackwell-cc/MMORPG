@@ -90,9 +90,9 @@ export interface LinkEvents {
   allocateStatsResult: (e: AllocateStatsResult) => void;
   /** (ลูกทีม ข เพิ่ม 14 ธ.ค.) ผลยืนยันแต้มสกิล (S2C.learnSkillsResult) */
   learnSkillsResult: (e: LearnSkillsResult) => void;
-  /** (แชมป์ G10.12) ขั้นบทสอนของเรา (S2C.tutorial) ตอนเข้าห้อง ต่อใหม่ และเมื่อเปลี่ยน · ไม่มาเลย = เซิร์ฟเวอร์นี้ไม่มีบทสอน */
+  /** (แชมป์ G10.16) ขั้นบทสอนของเรา (S2C.tutorial) ตอนเข้าห้อง ต่อใหม่ และเมื่อเปลี่ยน · ไม่มาเลย = เซิร์ฟเวอร์นี้ไม่มีบทสอน */
   tutorial: (e: TutorialEvent) => void;
-  /** (แชมป์ G10.12) ผลยืนยันกับเจ้าหน้าที่กิลด์ (S2C.tutorialResult) */
+  /** (แชมป์ G10.16) ผลยืนยันกับเจ้าหน้าที่กิลด์ (S2C.tutorialResult) */
   tutorialResult: (e: TutorialResult) => void;
 }
 
@@ -140,7 +140,7 @@ export interface GameLink {
   sendAllocateStats?(msg: AllocateStatsMessage): boolean;
   sendLearnSkills?(msg: LearnSkillsMessage): boolean;
   /**
-   * (แชมป์ G10.12) ยืนยันสมัครกิลด์ / ส่งเควสกับเจ้าหน้าที่กิลด์ · requestId เดิมได้ผลเดิม ไม่ให้ของซ้ำ
+   * (แชมป์ G10.16) ยืนยันสมัครกิลด์ / ส่งเควสกับเจ้าหน้าที่กิลด์ · requestId เดิมได้ผลเดิม ไม่ให้ของซ้ำ
    * ฉากส่งเฉพาะเมื่อเคยได้ S2C.tutorial แล้ว (เซิร์ฟเวอร์รองรับ) เพราะห้องที่ไม่มีตัวรับจะตัดการเชื่อมต่อ
    */
   sendTutorialConfirm?(msg: TutorialConfirmMessage): boolean;

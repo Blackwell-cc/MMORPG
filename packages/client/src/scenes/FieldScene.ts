@@ -384,7 +384,7 @@ export class FieldScene extends Phaser.Scene {
   /** ได้ห้องใหม่แล้วหลังได้ตั๋ว (ห้องปลายทาง หรือห้องที่เซิร์ฟเวอร์พาไปแทน) */
   private transferJoined = false;
   private trackerLines: TrackerLine[] = [];
-  /** (แชมป์ G10.12) บทสอน V109b ฝั่งหน้าจอ · ไม่มีเมื่อ HUD ไม่มีราง */
+  /** (แชมป์ G10.16) บทสอน V109b ฝั่งหน้าจอ · ไม่มีเมื่อ HUD ไม่มีราง */
   private tutorial?: TutorialControl;
   private readonly pendingInteracts = new PendingRequests<{ npcId: string }>();
   /** (r8) ร้านรับซื้อที่เปิดอยู่ และคำขอขายที่รอผล (ส่งซ้ำด้วยรหัสเดิมหลังต่อใหม่ เซิร์ฟเวอร์ไม่ขายซ้ำ) */
@@ -2279,7 +2279,7 @@ export class FieldScene extends Phaser.Scene {
     (globalThis as Record<string, unknown>).__upclass = {
       scene: this,
       link: this.link,
-      /** (แชมป์ G10.12) บทสอน: read() control (confirm ส่งคำขอยืนยัน) */
+      /** (แชมป์ G10.16) บทสอน: read() control (confirm ส่งคำขอยืนยัน) */
       tutorial: () => this.tutorial,
       /** (ร้านยา) buyLog useLog requestBuy requestCart useItem useSlot slots (รอบ 2) */
       potion: () => this.potions,
