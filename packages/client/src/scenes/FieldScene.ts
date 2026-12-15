@@ -135,6 +135,9 @@ interface LiveTelegraph {
   resolvesAt: number;
   /** ลบทิ้งแน่ ๆ เมื่อเลยเวลานี้ (เวลาเครื่องเรา) กันค้างถ้านาฬิกาเพี้ยน */
   dieAtLocal: number;
+  /** (G6.10) ผู้ทำท่า · ท่ามอนที่ถูกยกเลิกเพราะโล่แตก/สตัน ลบวงเตือนทันที */
+  actorId: string;
+  hostile: boolean;
 }
 
 interface PendingAttack {
@@ -808,6 +811,11 @@ export class FieldScene extends Phaser.Scene {
       r.sprite.setFacing(m.facing);
       r.sprite.setHp(m.hp, m.maxHp);
       r.sprite.setMode(m.mode);
+      // (G6.10) โล่และสตันจากสถานะห้อง · สตัน = ท่าที่ง้างอยู่ถูกยกเลิก (ห้องไม่ส่งฮิตตามมา) ลบวงเตือน
+      r.sprite.setShield?.(m.shield ?? 0, m.shieldMax ?? 0);
+      const stunLeft = (m.stunUntil ?? 0) - this.serverNow;
+      r.sprite.setStun?.(stunLeft > 0 ? stunLeft : 0);
+      if (m.mode === "stunned") this.cancelTelegraphsOf(key);
     });
     for (const [key, r] of this.monsters) {
       if (!seen.has(key)) {
@@ -851,6 +859,16 @@ export class FieldScene extends Phaser.Scene {
       if (!this.claimedDrops.has(key)) list.push({ id: key, x: d.x, y: d.y });
     });
     return list;
+  }
+
+  /** (G6.10) ท่ามอนที่ยังไม่ถึงจังหวะโดนของมอนตัวนี้ถูกยกเลิก (โล่แตก/สตัน): ลบวงเตือนทันที ไม่ค้างจนหมดเวลา */
+  private cancelTelegraphsOf(actorId: string): void {
+    for (const [id, t] of this.telegraphs) {
+      if (t.hostile && t.actorId === actorId && this.serverNow < t.resolvesAt) {
+        t.handle.destroy();
+        this.telegraphs.delete(id);
+      }
+    }
   }
 
   private updateTelegraphs(serverNow: number, now: number): void {
@@ -1220,10 +1238,12 @@ export class FieldScene extends Phaser.Scene {
     if (e.area) {
       const life = Math.max(0, e.resolvesAt - e.startedAt) + TUNING.telegraphLingerMs + 2000;
       this.telegraphs.set(e.actionId, {
-        handle: this.world.createTelegraph(e.area, { hostile: e.actorKind === "monster", actorId: e.actorId, moveId: e.moveId }),
+        handle: this.world.createTelegraph(e.area, { hostile: e.actorKind === "monster", actorId: e.actorId, moveId: e.moveId, actionId: e.actionId }),
         startedAt: e.startedAt,
         resolvesAt: e.resolvesAt,
         dieAtLocal: performance.now() + life,
+        actorId: e.actorId,
+        hostile: e.actorKind === "monster",
       });
     }
 
@@ -1326,8 +1346,14 @@ export class FieldScene extends Phaser.Scene {
       killed: e.killed,
       ...(attackerId ? { attackerId } : {}),
       ...(e.dodged ? { dodged: true } : {}),
+      // (G6.10) ส่วนโล่ โล่แตก โบนัส และสตันที่เหลือ (มีเฉพาะมอนที่มีโล่)
+      ...(e.absorbed !== undefined ? { absorbed: e.absorbed } : {}),
+      ...(e.broke ? { broke: true } : {}),
+      ...(e.bonusPct ? { bonusPct: e.bonusPct } : {}),
+      ...(e.stunUntil ? { stunLeftMs: Math.max(0, e.stunUntil - this.serverNow) } : {}),
     });
     if (e.targetKind === "monster") this.monsters.get(e.targetId)?.sprite.flashHit(e.critical);
+    if (e.targetKind === "monster" && (e.broke || (e.stunUntil ?? 0) > this.serverNow)) this.cancelTelegraphsOf(e.targetId);
   }
 
   private onReward(e: RewardEvent): void {

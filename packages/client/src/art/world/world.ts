@@ -52,6 +52,8 @@ import { makeAction, poseTime, WarriorView } from "./warrior.ts";
 import { RIG_ON } from "./warrior-rig.ts";
 import { lookBits, type WornGear } from "../../logic/warrior-look.ts";
 import { SLIME_ART_SCALE, SlimeView } from "./slime.ts";
+import { YoungleafView } from "./youngleaf-view.ts";
+import { splitDamage, YOUNGLEAF_LOOKS, youngleafKey } from "./youngleaf-look.ts";
 import { toDemo, UNIT } from "./units.ts";
 import { warmSkillFx } from "../skill-warmup.ts";
 import { PropLayer } from "./props.ts";
@@ -193,6 +195,9 @@ export class ArtWorld implements WorldRenderer {
   private effects: DemoEffect[] = [];
   private pickups: PickupFx[] = [];
   private dodges: DodgeFx[] = [];
+  /** (G6.10) เลขส่วนที่โล่ดูด (สีเทา) และป้ายโบนัสระหว่างสตัน ลอยข้างเลข HP */
+  private shieldNumbers: Array<{ time: number; x: number; y: number; amount: number }> = [];
+  private bonusTags: Array<{ time: number; x: number; y: number; pct: number }> = [];
   /** ซูมกล้องของเฟรมนี้ (V80 ของทีม ก: 0.805–1.5) ป้ายบนโลกใช้คงขนาดบนจอ */
   private labelZoom = 1;
   private shakeAt = -20;
@@ -342,14 +347,20 @@ export class ArtWorld implements WorldRenderer {
   }
 
   createMonster(init: { id: string; typeId: string }): MonsterSprite {
-    const view = new SlimeView(init.id, init.typeId);
+    // (G6.23) มอนทุ่งใบอ่อน 5 ชนิด = rig ของ Codex · สไลม์ (และชนิดที่ไม่รู้จัก) = ภาพสไลม์เดิมที่อนุมัติแล้ว
+    const key = youngleafKey(init.typeId);
+    const view = key && key !== "leaf-slime" ? new YoungleafView(init.id, init.typeId, YOUNGLEAF_LOOKS[key]) : new SlimeView(init.id, init.typeId);
     this.monsters.set(init.id, view);
     return {
       setPosition: (x, y) => view.moveTo(x, y, nowS()),
       setFacing: (angle) => {
         const c = Math.cos(angle);
         if (Math.abs(c) > 0.15) view.faceRight = c > 0;
+        if (Number.isFinite(angle)) view.facingAngle = angle;
       },
+      // (G6.10) โล่และสตันจากสถานะห้อง
+      setShield: (shield, shieldMax) => view.setShield(shield, shieldMax),
+      setStun: (leftMs) => view.setStun(leftMs, nowS()),
       setHp: (hp, maxHp) => view.setHp(hp, maxHp),
       setMode: (mode: MonsterMode) => view.setMode(mode, nowS()),
       flashHit: () => {
@@ -391,7 +402,7 @@ export class ArtWorld implements WorldRenderer {
     };
   }
 
-  createTelegraph(area: AreaShape, opts: { hostile: boolean; actorId?: string; moveId?: string }): TelegraphHandle {
+  createTelegraph(area: AreaShape, opts: { hostile: boolean; actorId?: string; moveId?: string; actionId?: string }): TelegraphHandle {
     const move = opts.moveId ? getMove(opts.moveId) : undefined;
     const warnS = (move?.beats[0]?.atMs ?? 800) / 1000;
     const w: WarningView = { area, actorId: opts.actorId, hostile: opts.hostile, progress: 0, landedAt: null, warnS, alive: true };
@@ -403,7 +414,8 @@ export class ArtWorld implements WorldRenderer {
         const now = nowS();
         if (!started) {
           started = true;
-          if (slime && area.shape === "circle") slime.startSlam(now, p * warnS, warnS, toDemo(area.radius));
+          if (slime instanceof YoungleafView) slime.startStrike(now, p * warnS, warnS, opts.actionId ?? "");
+          else if (slime && area.shape === "circle") slime.startSlam(now, p * warnS, warnS, toDemo(area.radius));
           if (opts.hostile && this.nearSelf(area.x, area.y)) this.cue("slamWind");
         }
         w.progress = p;
@@ -489,20 +501,36 @@ export class ArtWorld implements WorldRenderer {
       const y = m ? m.y : toDemo(spec.at.y);
       const angle = attacker ? Math.atan2(y - attacker.y, x - attacker.x) : 0;
       m?.hit(now, kind === "sweep" ? 1 : spec.critical ? 0.75 : 0.53, angle, spec.killed === true);
-      this.effects.push({
-        type: "hit",
-        kind,
-        index: attacker?.action?.combo ?? 0,
-        critical: spec.critical,
-        broke: false,
-        exposed: false,
-        time: now,
-        damage: spec.amount,
-        x,
-        y,
-        id: spec.targetId ?? "",
-        angle,
+      // (G6.10) โล่แตก/สตันจาก HitEvent: ภาพแตกเล่นครั้งเดียวตอนนี้ · กลับเข้าฉากกลางสตันอ่านจากสถานะห้อง ไม่เล่นซ้ำ
+      m?.serverHit(now, {
+        ...(spec.killed ? { killed: true } : {}),
+        ...(spec.broke ? { broke: true } : {}),
+        ...(spec.stunLeftMs !== undefined ? { stunLeftMs: spec.stunLeftMs } : {}),
       });
+      // (G6.10) เลขแยก: ส่วน HP ใช้ตัววาดเลขของ Codex · ส่วนโล่เป็นเลขเทา · โบนัสเป็นป้าย +N%
+      // คำว่า BREAK วาดโดย break-fx.mjs ของ Codex ที่ตัวมอนแล้ว จึงไม่ส่ง broke ให้ตัววาดเลข (ไม่ซ้ำสองคำ)
+      const part = splitDamage({ damage: spec.amount, ...(spec.absorbed !== undefined ? { absorbed: spec.absorbed } : {}), ...(spec.bonusPct !== undefined ? { bonusPct: spec.bonusPct } : {}) });
+      const showMain = part.hp > 0 || part.shield === 0;
+      if (showMain) {
+        this.effects.push({
+          type: "hit",
+          kind,
+          index: attacker?.action?.combo ?? 0,
+          critical: spec.critical,
+          broke: false,
+          exposed: false,
+          time: now,
+          damage: part.hp,
+          x,
+          y,
+          id: spec.targetId ?? "",
+          angle,
+        });
+      }
+      if (part.shield > 0) this.shieldNumbers.push({ time: now, x, y, amount: part.shield });
+      if (part.bonusPct > 0 && part.hp > 0) this.bonusTags.push({ time: now, x, y, pct: part.bonusPct });
+      if (this.shieldNumbers.length > 24) this.shieldNumbers.shift();
+      if (this.bonusTags.length > 24) this.bonusTags.shift();
       // ภาพค้างชั่วครู่ตอนท่าโดนครั้งแรก ใช้เวลา hitStopMs จากตารางท่า (ภาพเท่านั้น)
       const a = attacker?.action;
       if (a && !a.hitStopped) {
@@ -727,7 +755,8 @@ export class ArtWorld implements WorldRenderer {
         }
       }
       const z = m.lift(now);
-      this.shadow(ctx, img, m.x, m.y, (61 - z * 0.24) * SLIME_ART_SCALE, (14 - z * 0.05) * SLIME_ART_SCALE, 1 - z * 0.004);
+      const k = m.shadowScale();
+      this.shadow(ctx, img, m.x, m.y, (61 - z * 0.24) * k, (14 - z * 0.05) * k, 1 - z * 0.004);
     }
     for (const p of this.players.values()) {
       if (p.isSelf) {
@@ -745,7 +774,15 @@ export class ArtWorld implements WorldRenderer {
 
     // ตัวละครและมอนเรียงตามแนวลึก ตัวที่อยู่ล่างจอบังตัวที่อยู่บน
     const actors: Array<{ y: number; draw: () => void }> = [];
-    for (const m of this.monsters.values()) if (!m.hidden) actors.push({ y: m.y, draw: () => m.draw(ctx, img, now) });
+    // (G6.23) มอนนอกจอไม่วาด (เผื่อขอบ 160 หน่วยเดโมให้ตัวสูง/เอฟเฟกต์แตก)
+    const left = toDemo(view.x) - 160;
+    const right = toDemo(view.x + view.width) + 160;
+    const top = toDemo(view.y) - 60;
+    const bottom = toDemo(view.y + view.height) + 220;
+    for (const m of this.monsters.values()) {
+      if (m.hidden || m.x < left || m.x > right || m.y < top || m.y > bottom) continue;
+      actors.push({ y: m.y, draw: () => m.draw(ctx, img, now) });
+    }
     for (const p of this.players.values()) actors.push({ y: p.y, draw: () => this.drawWarrior(ctx, img, p, now, rigCalm) });
     // ของประกอบและคนประกอบฉาก (เมือง v69) ที่มีภาพแยกชิ้น เรียงตามจุดยึดที่โคน วาดในพิกเซลโลก ของที่บังตัวเราโปร่งลง
     let focus: { x: number; y: number } | undefined;
@@ -775,7 +812,8 @@ export class ArtWorld implements WorldRenderer {
     // (G16.8) โครง V99g วาดรอยดาบและคมดาบติดตัวเอง (warrior-rig.ts)
     if (!RIG_ON) for (const p of this.players.values()) this.drawBladeFront(ctx, p, now);
     const sparkArt = { slime: img.slime, thrustFx: img.hitFx, hitFx: img.hitFx };
-    paintSparks(ctx, this.effects.filter((e) => e.type !== "death"), now, CALM, sparkArt);
+    // (G6.10) ภาพโล่แตกใช้ break-fx ของ Codex ที่ตัวมอน (slime.ts/youngleaf-view.ts) · ไม่เล่นภาพ guard break เดิมของ paintSparks ซ้ำ
+    paintSparks(ctx, this.effects.filter((e) => e.type !== "death").map((e) => (e.broke ? { ...e, broke: false } : e)), now, CALM, sparkArt);
     for (const e of this.effects) {
       if (e.type !== "death") continue;
       // ชิ้นที่แตกเป็นภาพสไลม์: ย่อ 0.8 รอบโคนเท่าตัวสไลม์ (SLIME_ART_SCALE) ไม่ให้ตัวโตขึ้นตอนตาย · ลูกทีม ก รอบ 9
@@ -801,6 +839,7 @@ export class ArtWorld implements WorldRenderer {
     for (const p of this.players.values()) if (p.hurt) paintWarriorHurt(ctx, p.hurt, now, img.hurtFx, CALM);
     const mobs = [...this.monsters.values()].map((m) => [m, { visible: !m.hidden, x: m.x, y: m.y }]);
     paintNumbers(ctx, this.effects, now, CALM, mobs);
+    this.drawShieldNumbers(ctx, now);
     this.drawDodges(ctx, now);
     this.drawPickups(ctx, now);
   }
@@ -1161,6 +1200,48 @@ export class ArtWorld implements WorldRenderer {
   }
 
   /**
+   * (G6.10) เลขโล่ (เทา ซ้ายของเลข HP) และป้ายโบนัส +N% (ทอง ขวาบน) · ข้อความล้วน ลอยขึ้นแล้วจางใน 0.75 วินาทีเท่าเลขของ Codex
+   * ค่าทั้งหมดมาจาก HitEvent (absorbed bonusPct) ไม่คำนวณเอง
+   */
+  private drawShieldNumbers(ctx: CanvasRenderingContext2D, now: number): void {
+    const life = 0.75;
+    this.shieldNumbers = this.shieldNumbers.filter((n) => now - n.time < life);
+    this.bonusTags = this.bonusTags.filter((n) => now - n.time < life);
+    if (this.shieldNumbers.length === 0 && this.bonusTags.length === 0) return;
+    const rise = (t: number) => {
+      const u = Math.min(1, Math.max(0, t / life));
+      return { u, dy: 39 * (u * u * (3 - 2 * u)), alpha: 1 - Math.min(1, Math.max(0, (u - 0.42) / 0.58)) };
+    };
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = "#302438";
+    for (const n of this.shieldNumbers) {
+      const { dy, alpha } = rise(now - n.time);
+      ctx.globalAlpha = alpha;
+      ctx.font = '700 24px "Warrior Combat", sans-serif';
+      ctx.lineWidth = 4.2;
+      ctx.fillStyle = "#d4d6da";
+      const x = n.x - 26;
+      const y = n.y - 86 - dy;
+      ctx.strokeText(String(n.amount), x, y);
+      ctx.fillText(String(n.amount), x, y);
+    }
+    for (const n of this.bonusTags) {
+      const { dy, alpha } = rise(now - n.time);
+      ctx.globalAlpha = alpha;
+      ctx.font = '700 18px "Warrior Combat", sans-serif';
+      ctx.lineWidth = 4;
+      ctx.fillStyle = "#ffe293";
+      const x = n.x + 58;
+      const y = n.y - 112 - dy;
+      ctx.strokeText(`+${n.pct}%`, x, y);
+      ctx.fillText(`+${n.pct}%`, x, y);
+    }
+    ctx.restore();
+  }
+
+  /**
    * คำว่าหลบ: ใช้ตัววาดป้ายชื่อของตก (loot label) สีฟ้าเดียวกับของที่อยู่ในระยะ ลอยขึ้นแล้วจางใน 0.75 วินาที
    * เริ่มเหนือขอบบนป้ายชื่อผู้เล่น (-170 หน่วยป้าย ดู drawNameplates) ไม่ทับชื่อและหลอด HP
    */
@@ -1272,7 +1353,8 @@ export class ArtWorld implements WorldRenderer {
   private drawTargetName(ctx: CanvasRenderingContext2D, m: SlimeView): void {
     if (!m.targeted || m.hidden || m.hp <= 0) return;
     const name = MONSTER_TYPES[m.typeId]?.name;
-    if (name) atScreenSize(ctx, m.x, m.y - 104, this.labelZoom, () => v34Text(ctx, name, m.x, m.y - 104, 16 / UNIT, 4 / UNIT));
+    const at = m.y - m.barOffset() - 18;
+    if (name) atScreenSize(ctx, m.x, at, this.labelZoom, () => v34Text(ctx, name, m.x, at, 16 / UNIT, 4 / UNIT));
   }
 }
 
