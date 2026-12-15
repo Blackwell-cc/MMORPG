@@ -1,0 +1,433 @@
+{
+  "version": "V105",
+  "status": "proposal",
+  "scope": "Warrior tier 3 motion study only. Two proposed paths from the V53 catalog. No unlock, save, server or live game balance.",
+  "source": "UPCLASS Online V99g rig, V53 icon atlas and V103–104 Canvas primitives. New procedural motion, effects and Web Audio for this project. No external media added.",
+  "format": "live skeletal poses + deterministic Canvas + synthesized audio",
+  "anchor": "actor feet, world space",
+  "faces": "right and mirrored left, projected vertical aim",
+  "slots": [
+    "top",
+    "pants",
+    "main hand",
+    "off hand"
+  ],
+  "order": [
+    "start",
+    "drive",
+    "first contact or activation",
+    "end"
+  ],
+  "paths": {
+    "master": {
+      "name": "จ้าวคมดาบ",
+      "english": "Swordmaster",
+      "combo": [
+        "maelstrom",
+        "pierce",
+        "royalcut"
+      ],
+      "skills": [
+        "maelstrom",
+        "royalcut",
+        "tempo",
+        "gale",
+        "pierce",
+        "finish",
+        "cross",
+        "honed",
+        "doubleedge",
+        "chain",
+        "poise"
+      ]
+    },
+    "royal": {
+      "name": "พาลาดินหลวง",
+      "english": "Royal Paladin",
+      "combo": [
+        "muster",
+        "sunseal",
+        "verdict"
+      ],
+      "skills": [
+        "sunseal",
+        "muster",
+        "oath",
+        "rampart",
+        "verdict",
+        "dawn",
+        "command",
+        "safeguard",
+        "wall",
+        "laststand",
+        "return"
+      ]
+    }
+  },
+  "skills": {
+    "maelstrom": {
+      "name": "พายุพันคม",
+      "sourceId": "maelstrom",
+      "inherited": false,
+      "job": "master",
+      "key": "1",
+      "kind": "active",
+      "area": "fan",
+      "timesMs": [
+        0,
+        145,
+        258,
+        968
+      ],
+      "beatsMs": [
+        258,
+        463,
+        688
+      ],
+      "durationS": 0.968,
+      "groundDurationS": 1.31,
+      "releaseDurationS": 1.02
+    },
+    "royalcut": {
+      "name": "ตัดฉับจบศึก",
+      "sourceId": "royalcut",
+      "inherited": false,
+      "job": "master",
+      "key": "2",
+      "kind": "active",
+      "area": "point",
+      "timesMs": [
+        0,
+        342,
+        515,
+        1076
+      ],
+      "durationS": 1.076,
+      "groundDurationS": 1.55,
+      "releaseDurationS": 1.02
+    },
+    "tempo": {
+      "name": "เร่งจังหวะศึก",
+      "sourceId": "tempo",
+      "inherited": false,
+      "job": "master",
+      "key": "3",
+      "kind": "buff",
+      "area": "self",
+      "timesMs": [
+        0,
+        188,
+        377,
+        797
+      ],
+      "durationS": 0.797,
+      "groundDurationS": 1.19,
+      "releaseDurationS": 1.02,
+      "previewEffectS": 6
+    },
+    "gale": {
+      "name": "พายุคมดาบ",
+      "sourceId": "gale",
+      "inherited": true,
+      "job": "master",
+      "key": "4",
+      "kind": "active",
+      "area": "fan",
+      "timesMs": [
+        0,
+        142,
+        245,
+        786
+      ],
+      "beatsMs": [
+        245,
+        491
+      ],
+      "durationS": 0.786,
+      "groundDurationS": 1.08,
+      "releaseDurationS": 1.02
+    },
+    "pierce": {
+      "name": "แทงทะลวง",
+      "sourceId": "pierce",
+      "inherited": true,
+      "job": "master",
+      "key": "5",
+      "kind": "active",
+      "area": "line",
+      "timesMs": [
+        0,
+        238,
+        343,
+        778
+      ],
+      "durationS": 0.778,
+      "groundDurationS": 1.02,
+      "releaseDurationS": 1.02
+    },
+    "finish": {
+      "name": "ดาบปิดฉาก",
+      "sourceId": "finish",
+      "inherited": true,
+      "job": "master",
+      "key": "6",
+      "kind": "active",
+      "area": "point",
+      "timesMs": [
+        0,
+        315,
+        498,
+        1047
+      ],
+      "durationS": 1.047,
+      "groundDurationS": 1.43,
+      "releaseDurationS": 1.02
+    },
+    "cross": {
+      "name": "ก้าวตัดแนว",
+      "sourceId": "cross",
+      "inherited": true,
+      "job": "master",
+      "key": "7",
+      "kind": "active",
+      "area": "fan",
+      "timesMs": [
+        0,
+        126,
+        321,
+        697
+      ],
+      "durationS": 0.697,
+      "groundDurationS": 0.97,
+      "releaseDurationS": 1.02
+    },
+    "honed": {
+      "name": "เร่งคม",
+      "sourceId": "honed",
+      "inherited": true,
+      "job": "master",
+      "key": "8",
+      "kind": "buff",
+      "area": "self",
+      "timesMs": [
+        0,
+        225,
+        432,
+        890
+      ],
+      "durationS": 0.89,
+      "groundDurationS": 1.24,
+      "releaseDurationS": 1.02,
+      "previewEffectS": 6
+    },
+    "doubleedge": {
+      "name": "คมคู่ประสาน",
+      "sourceId": "doubleedge",
+      "inherited": false,
+      "job": "master",
+      "key": null,
+      "kind": "passive",
+      "durationS": 1.12,
+      "trigger": "gale connects twice on the same target"
+    },
+    "chain": {
+      "name": "ล่าต่อเนื่อง",
+      "sourceId": "chain",
+      "inherited": false,
+      "job": "master",
+      "key": null,
+      "kind": "passive",
+      "durationS": 1.12,
+      "trigger": "finish primary with royalcut then cast maelstrom"
+    },
+    "poise": {
+      "name": "ต่อเนื่องไร้สะดุด",
+      "sourceId": "poise",
+      "inherited": false,
+      "job": "master",
+      "key": null,
+      "kind": "passive",
+      "durationS": 1.12,
+      "trigger": "first incoming force during tempo"
+    },
+    "sunseal": {
+      "name": "ตราแสงกวาดล้าง",
+      "sourceId": "seal",
+      "inherited": false,
+      "job": "royal",
+      "key": "1",
+      "kind": "active",
+      "area": "ring",
+      "timesMs": [
+        0,
+        212,
+        378,
+        854
+      ],
+      "durationS": 0.854,
+      "groundDurationS": 1.245,
+      "releaseDurationS": 1.02
+    },
+    "muster": {
+      "name": "ราชโองการรวมพล",
+      "sourceId": "muster",
+      "inherited": false,
+      "job": "royal",
+      "key": "2",
+      "kind": "active",
+      "area": "ring",
+      "timesMs": [
+        0,
+        314,
+        533,
+        1073
+      ],
+      "durationS": 1.073,
+      "groundDurationS": 1.51,
+      "releaseDurationS": 1.02
+    },
+    "oath": {
+      "name": "สัตย์พิทักษ์",
+      "sourceId": "oath",
+      "inherited": false,
+      "job": "royal",
+      "key": "3",
+      "kind": "buff",
+      "area": "ward",
+      "timesMs": [
+        0,
+        294,
+        561,
+        1210
+      ],
+      "durationS": 1.21,
+      "groundDurationS": 1.93,
+      "releaseDurationS": 1.02,
+      "previewEffectS": 6
+    },
+    "rampart": {
+      "name": "กำแพงโล่",
+      "sourceId": "rampart",
+      "inherited": true,
+      "job": "royal",
+      "key": "4",
+      "kind": "buff",
+      "area": "guard",
+      "timesMs": [
+        0,
+        173,
+        309,
+        694
+      ],
+      "durationS": 0.694,
+      "groundDurationS": 1.13,
+      "releaseDurationS": 1.02,
+      "previewEffectS": 4
+    },
+    "verdict": {
+      "name": "กระแทกแสง",
+      "sourceId": "verdict",
+      "inherited": true,
+      "job": "royal",
+      "key": "5",
+      "kind": "active",
+      "area": "point",
+      "timesMs": [
+        0,
+        272,
+        421,
+        937
+      ],
+      "durationS": 0.937,
+      "groundDurationS": 1.39,
+      "releaseDurationS": 1.02
+    },
+    "dawn": {
+      "name": "คมแสงพิทักษ์",
+      "sourceId": "dawn",
+      "inherited": true,
+      "job": "royal",
+      "key": "6",
+      "kind": "active",
+      "area": "fan",
+      "timesMs": [
+        0,
+        266,
+        432,
+        928
+      ],
+      "durationS": 0.928,
+      "groundDurationS": 1.29,
+      "releaseDurationS": 1.02
+    },
+    "command": {
+      "name": "บัญชาแนวหน้า",
+      "sourceId": "command",
+      "inherited": true,
+      "job": "royal",
+      "key": "7",
+      "kind": "active",
+      "area": "ring",
+      "timesMs": [
+        0,
+        275,
+        458,
+        1017
+      ],
+      "durationS": 1.017,
+      "groundDurationS": 1.52,
+      "releaseDurationS": 1.02,
+      "previewEffectS": 3
+    },
+    "safeguard": {
+      "name": "แสงประคอง",
+      "sourceId": "safeguard",
+      "inherited": true,
+      "job": "royal",
+      "key": "8",
+      "kind": "buff",
+      "area": "ward",
+      "timesMs": [
+        0,
+        290,
+        513,
+        1165
+      ],
+      "durationS": 1.165,
+      "groundDurationS": 1.76,
+      "releaseDurationS": 1.02,
+      "previewEffectS": 6
+    },
+    "wall": {
+      "name": "โล่หลวง",
+      "sourceId": "wall",
+      "inherited": false,
+      "job": "royal",
+      "key": null,
+      "kind": "passive",
+      "durationS": 1.12,
+      "trigger": "rampart intercept with an ally behind"
+    },
+    "laststand": {
+      "name": "หลักที่มั่น",
+      "sourceId": "laststand",
+      "inherited": false,
+      "job": "royal",
+      "key": null,
+      "kind": "passive",
+      "durationS": 1.12,
+      "previewEffectS": 3,
+      "trigger": "enter low health or J preview signal while ready"
+    },
+    "return": {
+      "name": "คืนแสง",
+      "sourceId": "return",
+      "inherited": false,
+      "job": "royal",
+      "key": null,
+      "kind": "passive",
+      "durationS": 1.12,
+      "trigger": "block then cast sunseal"
+    }
+  }
+}
