@@ -7,17 +7,14 @@ import { youngleafKey } from "./youngleaf-look.ts";
 
 /** ชุดไฟล์ของแต่ละเสียง: เล่นสุ่มสลับ ไม่ซ้ำไฟล์เดิมติดกัน */
 export const SFX_POOLS = {
-  swing: ["swing_m1", "swing_m2", "swing_m3", "swing_m4"],
-  swingHeavy: ["swing_mh1", "swing_mh2"],
-  hit: ["hit_s1", "hit_s2", "hit_p1", "hit_p2", "hit_p3"],
-  hitSoft: ["hit_s2", "hit_s3", "hit_p1"],
-  hitFinisher: ["hit_f1"],
-  hitBig: ["hitbig_1", "hitbig_2", "hitbig_3"],
-  crit: ["crit_m1", "crit_m2", "crit_m3"],
+  // (G16.37) แชมป์: ตีธรรมดาเสียงเดียวกันทุกครั้ง เปลี่ยนเสียงเฉพาะตอนคริ
+  swing: ["swing_m1"],
+  hit: ["hit_p1"],
+  crit: ["crit_m1"],
   sweepHit: ["sweep_hit_1", "sweep_hit_2"],
   skillCharge: ["skill_charge"],
   skillBurst: ["skill_burst"],
-  guardBreak: ["break_g1", "break_g2"],
+  guardBreak: ["break_big"],
   hurt: ["hurt_1", "hurt_2", "hurt_3"],
   roar: ["roar_1"],
   roarShort: ["roar_short"],
@@ -92,23 +89,23 @@ export function sfxFor(kind: string, index: number, critical: boolean, tag = "")
   const mon = Object.hasOwn(MONSTER_SOUND, tag) ? MONSTER_SOUND[tag] : undefined;
   switch (kind) {
     case "basic":
-      return index >= 2 ? pick("swingHeavy", 0.9, 1.06, 0.05) : pick("swing", 0.85, 1, 0.06);
+      // ทุกจังหวะคอมโบเสียงเดียวกัน ไม่สุ่มสูงต่ำ
+      return pick("swing", 0.85, 1, 0);
     case "basicHit":
-      if (critical) return pick("crit", 1);
-      if (mon?.body === "big") return pick("hitBig", 1);
-      if (index >= 2) return pick("hitFinisher", 1);
-      return pick(mon?.body === "soft" ? "hitSoft" : "hit", 1);
+      return critical ? pick("crit", 1, 1, 0) : pick("hit", 1, 1, 0);
     case "critical":
-      return pick("crit", 1);
+      return pick("crit", 1, 1, 0);
     case "sweep":
-      // ตอนดาบกวาดถึง: ไฟปะทุสั้น (ไฟก่อตัวกับลมดาบหนักเล่นไปแล้วตอนเริ่มท่า "charge")
-      return pick("skillBurst", 0.8, 1, 0.03);
+      // ตอนดาบถึง (258ms): บูม พื้นแตกร้าว ไฟปะทุ ตรงกับคลื่นและรอยร้าวของท่า
+      return pick("skillBurst", 1, 1, 0.02);
     case "sweepHit":
       return pick("sweepHit", 1);
     case "charge":
-      return pick("skillCharge", 0.85, 1, 0.02);
+      // ตอนเริ่มท่า: ไฟก่อตัวเบา ๆ ช่วงเงื้อ แล้วลมดาบหนักดังสุดราว 235ms (ฟาด 197–258ms)
+      return pick("skillCharge", 1, 1, 0);
     case "guardBreak":
-      return pick("guardBreak", 0.95, 1, 0.03);
+      // แชมป์: เดิมเบาไป · ไฟล์ใหม่หนักขึ้น และดังกว่าเสียงโดนที่เล่นพร้อมกัน
+      return pick("guardBreak", 1.5, 1, 0.02);
     case "warriorHurt":
       return pick("hurt", 0.9);
     case "roar":
