@@ -54,6 +54,7 @@ import { lookBits, type WornGear } from "../../logic/warrior-look.ts";
 import { SLIME_ART_SCALE, SlimeView } from "./slime.ts";
 import { YoungleafView } from "./youngleaf-view.ts";
 import { splitDamage, YOUNGLEAF_LOOKS, youngleafKey } from "./youngleaf-look.ts";
+import { monsterTag, SFX, sfxFor } from "./sfx-bank.ts";
 import { toDemo, UNIT } from "./units.ts";
 import { warmSkillFx } from "../skill-warmup.ts";
 import { PropLayer } from "./props.ts";
@@ -115,6 +116,8 @@ export function prepareAudio(): void {
   if (earlyAudio || typeof AudioContext === "undefined") return;
   try {
     earlyAudio = new AudioContext();
+    // (G16.33) โหลดและถอดรหัสเสียงจริงระหว่างโหลดเกม
+    void SFX.load(earlyAudio);
   } catch {
     // ไม่มีเสียงก็เล่นได้
   }
@@ -396,7 +399,12 @@ export class ArtWorld implements WorldRenderer {
       setShield: (shield, shieldMax) => view.setShield(shield, shieldMax),
       setStun: (leftMs) => view.setStun(leftMs, nowS()),
       setHp: (hp, maxHp) => view.setHp(hp, maxHp),
-      setMode: (mode: MonsterMode) => view.setMode(mode, nowS()),
+      setMode: (mode: MonsterMode) => {
+        const was = view.mode;
+        view.setMode(mode, nowS());
+        // (G16.33) มอนที่มีเสียงร้องเริ่มไล่: คำรามครั้งเดียว
+        if (mode === "chase" && (was === "idle" || was === "wander")) this.monsterNotice(view);
+      },
       flashHit: () => {
         // การวาดตอนโดนทำใน showDamage ซึ่งรู้ชนิดท่าและผู้ตี
       },
@@ -450,13 +458,13 @@ export class ArtWorld implements WorldRenderer {
           started = true;
           if (slime instanceof YoungleafView) slime.startStrike(now, p * warnS, warnS, opts.actionId ?? "");
           else if (slime && area.shape === "circle") slime.startSlam(now, p * warnS, warnS, toDemo(area.radius));
-          if (opts.hostile && this.nearSelf(area.x, area.y)) this.cue("slamWind");
+          if (opts.hostile && this.nearSelf(area.x, area.y)) this.cue("slamWind", 0, false, slime ? monsterTag(slime.typeId) : "");
         }
         w.progress = p;
         if (p >= 1 && w.landedAt === null) {
           w.landedAt = now;
           const actor = opts.actorId ? this.monsters.get(opts.actorId) : undefined;
-          if (opts.hostile && (!actor || actor.alive) && this.nearSelf(area.x, area.y)) this.cue("slamLand");
+          if (opts.hostile && (!actor || actor.alive) && this.nearSelf(area.x, area.y)) this.cue("slamLand", 0, false, actor ? monsterTag(actor.typeId) : "");
         }
       },
       destroy: () => {
@@ -574,9 +582,11 @@ export class ArtWorld implements WorldRenderer {
       }
       if (attacker?.isSelf) {
         if (now - this.lastImpactSound > 0.047) {
-          this.cue(kind === "sweep" ? "sweepHit" : "basicHit", attacker.action?.combo ?? 0, spec.critical);
+          this.cue(kind === "sweep" ? "sweepHit" : "basicHit", attacker.action?.combo ?? 0, spec.critical, m ? monsterTag(m.typeId) : "");
           this.lastImpactSound = now;
         }
+        // (G16.33) โล่มอนแตก: เสียงของแข็งแตกซ้อนบนเสียงโดน
+        if (spec.broke) this.cue("guardBreak", 0, false, m ? monsterTag(m.typeId) : "");
         this.shakeAt = now;
         this.shakeStrength = kind === "sweep" ? 3.2 : spec.critical ? 2.4 : 1.55;
       }
@@ -607,7 +617,7 @@ export class ArtWorld implements WorldRenderer {
 
   playPickup(spec: { at: Vec2; itemTypeId: string; actorId: string }): void {
     this.pickups.push({ time: nowS(), x: toDemo(spec.at.x), y: toDemo(spec.at.y), itemTypeId: spec.itemTypeId, actorId: spec.actorId });
-    if (this.players.get(spec.actorId)?.isSelf) this.cue("collect");
+    if (this.players.get(spec.actorId)?.isSelf) this.cue("collect", 0, false, spec.itemTypeId === ITEM.coin ? "coin" : "");
   }
 
   // ---------- เสียง (Web Audio สังเคราะห์ของ Codex จาก audio.mjs) กด M เปิดปิด ----------
@@ -616,6 +626,7 @@ export class ArtWorld implements WorldRenderer {
     if (this.audio || typeof AudioContext === "undefined") return;
     this.audio = earlyAudio ?? new AudioContext();
     if (this.audio.state === "suspended") void this.audio.resume();
+    void SFX.load(this.audio);
     this.mixer = makeMixer(this.audio);
     this.applyVolumes(soundSettings.get());
   }
@@ -626,7 +637,8 @@ export class ArtWorld implements WorldRenderer {
     for (const g of SOUND_GROUPS) this.mixer[g].gain.gain.value = groupVolume(v, g);
   }
 
-  private cue(kind: string, index = 0, critical = false): void {
+  /** tag = รหัสเสียงมอน (monsterTag) หรือ "coin" ตอนเก็บเงิน ใช้เลือกเสียงจริง (G16.33) */
+  private cue(kind: string, index = 0, critical = false, tag = ""): void {
     const a = this.audio;
     if (!a || !soundSettings.audible || a.state !== "running") {
       if (a?.state === "suspended") void a.resume();
@@ -637,6 +649,9 @@ export class ArtWorld implements WorldRenderer {
     // ระดับ 0 ไม่ต้องสร้างเสียงเลย (ประหยัดงานตอนปิดฝีเท้า)
     if (!out || groupVolume(soundSettings.get(), group) <= 0) return;
     try {
+      // (G16.33) เสียงจริงที่ผสมแล้วก่อน · ยังไม่มีไฟล์/ยังโหลดไม่เสร็จ = เสียงสังเคราะห์ของ Codex
+      const real = sfxFor(kind, index, critical, tag);
+      if (real && SFX.play(a, out.gain, real)) return;
       playWarriorSound(out.audio, kind, index, critical);
     } catch {
       // เสียงเล่นไม่ได้ไม่ควรทำให้เกมหยุด
@@ -685,7 +700,22 @@ export class ArtWorld implements WorldRenderer {
       angle: m.knockAngle,
       facing: me && m.x < me.x ? -1 : 1,
     });
-    if (this.nearSelf(m.wx, m.wy)) this.cue("death");
+    if (this.nearSelf(m.wx, m.wy)) this.cue("death", 0, false, monsterTag(m.typeId));
+  }
+
+  /** (G16.33) คำรามล่าสุด: ต่อมอนห่าง 8 วินาที รวมทั้งเกมห่าง 1.5 วินาที */
+  private readonly roarAt = new Map<string, number>();
+  private lastRoar = -20;
+
+  private monsterNotice(m: SlimeView): void {
+    const now = nowS();
+    if (!this.nearSelf(m.wx, m.wy) || now - this.lastRoar < 1.5 || now - (this.roarAt.get(m.id) ?? -20) < 8) return;
+    const tag = monsterTag(m.typeId);
+    if (!sfxFor("roar", 0, false, tag)) return;
+    if (this.roarAt.size > 64) this.roarAt.clear();
+    this.roarAt.set(m.id, now);
+    this.lastRoar = now;
+    this.cue("roar", 0, false, tag);
   }
 
   // ---------- วาดทุกเฟรม ----------
