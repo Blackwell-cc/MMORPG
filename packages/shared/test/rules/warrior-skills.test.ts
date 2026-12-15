@@ -10,7 +10,8 @@ import {
   WARRIOR_RALLY,
   WARRIOR_SKILLS,
   WARRIOR_THRUST,
-  warriorGuardReducePct,
+  guardedDamage,
+  warriorGuardBuff,
   warriorSkillDamage,
 } from "../../src/data/warrior.ts";
 import { buildCollisionGrid, emptyCollisionWorld } from "../../src/rules/collision.ts";
@@ -19,12 +20,12 @@ import { inCorridor, knockbackProgress, lineOfSight, skillArea, thrustProgress, 
 
 const FIVE = [WARRIOR_THRUST, WARRIOR_BASH, WARRIOR_CLEAVE, WARRIOR_GUARD, WARRIOR_RALLY];
 
-test("5 สกิลอยู่ใน WARRIOR_SKILLS และ MOVES · เวลาตาม V103 manifest · คูลดาวน์ตาม V53 · growth.ts ยัง inGame false", () => {
+test("5 สกิลอยู่ใน WARRIOR_SKILLS และ MOVES · เวลาตาม V103 manifest · คูลดาวน์ตาม V53 · growth.ts inGame true (G5.19)", () => {
   const times: Record<string, [number, number, number]> = {
     "warrior.thrust": [264, 794, 5000],
     "warrior.bash": [302, 784, 6000],
     "warrior.cleave": [696, 1239, 7000],
-    "warrior.guard": [232, 398, 12000],
+    "warrior.guard": [432, 914, 12000],
     "warrior.rally": [373, 922, 10000],
   };
   for (const m of FIVE) {
@@ -32,7 +33,7 @@ test("5 สกิลอยู่ใน WARRIOR_SKILLS และ MOVES · เว�
     assert.equal(getMove(m.moveId), m);
     assert.ok(MOVES[m.moveId]);
     assert.deepEqual([m.beats[0]!.atMs, m.durationMs, m.cooldownMs], times[m.moveId], m.moveId);
-    assert.equal(SKILL_BY_ID.get(m.moveId)?.inGame, false, `${m.moveId} ยังไม่เปิดในเกมจนภาพพร้อม`);
+    assert.equal(SKILL_BY_ID.get(m.moveId)?.inGame, true, `${m.moveId} (G5.19) เปิดในเกมแล้ว`);
   }
 });
 
@@ -43,7 +44,13 @@ test("ดาเมจตามระดับ = round(74 × (ฐาน + เพ�
   assert.equal(warriorSkillDamage("warrior.thrust", 0), 0, "ยังไม่เรียน = 0");
   assert.equal(warriorSkillDamage("warrior.skill1", 3, 74), 74, "ดาบกวาดคงค่าเดิม");
   for (const m of [WARRIOR_THRUST, WARRIOR_BASH, WARRIOR_CLEAVE]) assert.equal(m.beats[0]!.damage, warriorSkillDamage(m.moveId, 1));
-  assert.deepEqual([0, 1, 2, 5, 100].map(warriorGuardReducePct), [0, 20, 25, 40, 80]);
+  // (V108) ตั้งโล่ = บัฟ DEF ตามระดับ · ระดับเกิน 5 ใช้ค่าระดับ 5 · ค่าทดลอง ยังไม่อนุมัติ
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 10].map(warriorGuardBuff), [
+    { defPct: 0, durationMs: 0 }, { defPct: 10, durationMs: 8000 }, { defPct: 15, durationMs: 8000 }, { defPct: 20, durationMs: 8000 },
+    { defPct: 25, durationMs: 8000 }, { defPct: 30, durationMs: 10000 }, { defPct: 30, durationMs: 10000 },
+  ]);
+  // ดาเมจ × 100 ÷ (100 + DEF%) ปัดเศษ ขั้นต่ำ 1 · ดาเมจ 0 คง 0
+  assert.deepEqual([[100, 10], [100, 30], [6, 10], [1, 30], [0, 30], [50, 0]].map(([d, p]) => guardedDamage(d!, p!)), [91, 77, 5, 1, 0, 50]);
 });
 
 test("วงรี: hypot(dx, dy / yScale) <= radius · กระแทกโล่: วงหน้าตัว · คำรามกว้างกว่าผ่าหนัก", () => {

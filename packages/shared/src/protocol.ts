@@ -400,7 +400,7 @@ export interface HitEvent {
   interrupted?: boolean;
   /** (G5.14) มอนกระเด็นไปถึง (toX, toY) ภายในเวลาเซิร์ฟเวอร์ endsAt (ชนกำแพงแล้ว) ตำแหน่งจริงตามสถานะ */
   knockback?: { toX: number; toY: number; endsAt: number };
-  /** (G5.16) ผู้เล่นตั้งโล่รับด้านหน้า ดาเมจลดแล้ว (damage คือหลังลด) */
+  /** (G5.16 V108) ผู้เล่นมีบัฟตั้งโล่ (DEF) ตอนโดน ดาเมจลดแล้ว (damage คือหลังลด) · ทุกทิศ */
   guarded?: boolean;
   /** (G5.15) เป้ารองของผ่าหนัก รับดาเมจตาม sideFactor */
   side?: boolean;

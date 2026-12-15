@@ -4,7 +4,7 @@ import type { Rig } from "../warrior-rig-v99/skeleton.mjs";
 export interface RigAction {
   kind: "basic" | "skill";
   combo: number;
-  move: { durationMs: number; beats: ReadonlyArray<{ swingAtMs?: number; atMs: number }> };
+  move: { moveId?: string; durationMs: number; beats: ReadonlyArray<{ swingAtMs?: number; atMs: number }> };
   startAt: number;
   holdUntil: number;
   hitStopped: boolean;
