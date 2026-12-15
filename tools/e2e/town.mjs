@@ -1481,7 +1481,7 @@ async function stepCart(page) {
 }
 
 async function stepSettings(page) {
-  const NAME = "ตั้งค่า: ขนาด HUD 75–110% (เริ่ม 85) บันทึกในเครื่อง ใช้ทันที ไม่ทับกัน · คืนค่ากลับ 85 · ไม่ส่งอะไร";
+  const NAME = "ตั้งค่า (แบบ B G15.5): ขนาด HUD 75–110% (เริ่ม 85) บันทึกในเครื่อง ใช้ทันที ไม่ทับกัน · เสียงแยกกลุ่มบันทึกในเครื่อง โฟกัสสวิตช์ · คืนค่าเริ่มต้น · ไม่ส่งอะไร";
   if (ART === "0") return skip("1s", NAME, "ตัววาดชั่วคราว (--art 0) ไม่มี HUD V34");
   try {
     const before = await sentByType(page);
@@ -1491,17 +1491,29 @@ async function stepSettings(page) {
     await waitFor("หน้าต่างตั้งค่าเปิด", async () => ((await hudRead(page, "settings()"))?.open ? true : undefined), 5_000);
     const results = {};
     for (const p of [110, 75]) {
-      await page.eval(`(() => { const r = document.querySelector(".hwin-settings input[type=range]"); r.value = "${p}"; r.dispatchEvent(new Event("input", { bubbles: true })); })()`);
+      await page.eval(`(() => { const r = document.querySelector(".hwin-settings input[data-setting=hud]"); r.value = "${p}"; r.dispatchEvent(new Event("input", { bubbles: true })); })()`);
       await waitFor(`HUD ${p}%`, async () => ((await hudRead(page, "layout()"))?.percent === p ? true : undefined), 3_000);
       await sleep(250);
       const chk = await hudBlocksCheck(page);
       results[p] = { saved: await page.eval(`localStorage.getItem("upclass.hudPercent")`), ok: chk.ok, overlaps: chk.overlaps, outside: chk.outside };
       await page.shot(`01s-hud-${p}`);
     }
-    const reset = await page.eval(`(() => { const b = [...document.querySelectorAll(".hwin-settings button")].find((x) => x.textContent === "คืนค่า"); const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+    // เสียง: สวิตช์ได้โฟกัสตอนเปิด · ฝีเท้า 0 และ 100 บันทึกในเครื่อง · ปิดสวิตช์แล้วระดับเดิมยังอยู่
+    const focus = (await hudRead(page, "settings()"))?.focus;
+    const setRange = (label, v) =>
+      page.eval(`(() => { const r = document.querySelector('.hwin-settings input[aria-label="${label}"]'); r.value = "${v}"; r.dispatchEvent(new Event("input", { bubbles: true })); })()`);
+    await setRange("ฝีเท้า", 0);
+    const steps0 = JSON.parse((await page.eval(`localStorage.getItem("upclass.sound")`)) ?? "{}").steps;
+    await setRange("ฝีเท้า", 100);
+    await page.eval(`document.querySelector(".hwin-settings .snd-switch").click()`);
+    const off = JSON.parse((await page.eval(`localStorage.getItem("upclass.sound")`)) ?? "{}");
+    await page.shot("01s-sound-off");
+    const sound = { focus, steps0, off: off.on === false && off.steps === 100 };
+    const reset = await page.eval(`(() => { const b = [...document.querySelectorAll(".hwin-settings button")].find((x) => x.textContent === "คืนค่าเริ่มต้น"); const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
     await page.click(reset.x, reset.y);
     await sleep(300);
     const after = { percent: (await hudRead(page, "layout()"))?.percent, saved: await page.eval(`localStorage.getItem("upclass.hudPercent")`) };
+    const soundAfter = (await hudRead(page, "settings()"))?.sound;
     await page.shot("01s-settings");
     await page.key("Escape");
     await sleep(250);
@@ -1510,8 +1522,9 @@ async function stepSettings(page) {
     record(
       "1s",
       NAME,
-      results[110].saved === "110" && results[110].ok && results[75].saved === "75" && results[75].ok && after.percent === 85 && after.saved === "85" && closed && diff.length === 0,
-      `110% ${JSON.stringify(results[110])} · 75% ${JSON.stringify(results[75])} · คืนค่า ${JSON.stringify(after)} · Esc ปิด ${closed} · ส่งออก ${diff.join(", ") || "ไม่มี"}`,
+      results[110].saved === "110" && results[110].ok && results[75].saved === "75" && results[75].ok && after.percent === 85 && after.saved === "85" &&
+        sound.focus === "เสียงเกม" && sound.steps0 === 0 && sound.off && soundAfter?.on === true && soundAfter?.steps === 50 && closed && diff.length === 0,
+      `110% ${JSON.stringify(results[110])} · 75% ${JSON.stringify(results[75])} · เสียง ${JSON.stringify(sound)} · คืนค่า ${JSON.stringify(after)} เสียง ${JSON.stringify(soundAfter)} · Esc ปิด ${closed} · ส่งออก ${diff.join(", ") || "ไม่มี"}`,
     );
   } catch (err) {
     await page.shot("01s-fail");
