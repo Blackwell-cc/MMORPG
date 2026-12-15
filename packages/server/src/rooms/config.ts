@@ -51,6 +51,11 @@ export interface FieldRoomConfig {
   slimeGiveUpReset: GiveUpReset | null;
   /** (13 ธ.ค.) ค่า Dash ของห้องทุ่ง · ค่าเริ่ม = DASH ใน shared (ข้อเสนอ รอเจ้าของอนุมัติ) · ทดสอบ/วัดภาระเปลี่ยนได้ */
   dash: DashDef;
+  /**
+   * (G6.10 แชมป์ 15 ธ.ค.) โล่มอน BREAK สตัน และโบนัส (ค่าโล่ใน MonsterTypeDef.shield ค่าทดลอง ยังไม่อนุมัติ)
+   * ค่าเริ่มปิด: เกมจริงไม่เปลี่ยนจนภาพโล่ BREAK และสตันฝั่งเครื่องผู้เล่นพร้อม (รอ G16.8) · ทดสอบเปิดได้
+   */
+  monsterBreak: boolean;
 }
 
 /** ผังแมพแรกแปลงครั้งเดียว ผังไม่เปลี่ยนระหว่างเซิร์ฟเวอร์ทำงาน */
@@ -68,6 +73,8 @@ function defaults(): FieldRoomConfig {
     // สวิตช์ตัวเลือก ข: ปิดอยู่ · เปิดโดยแก้บรรทัดนี้เป็น { shieldMaxMs: <ตัวเลขที่เจ้าของเลือก>, giveUpAcrossWater: true }
     slimeGiveUpReset: null,
     dash: DASH,
+    // สวิตช์ G6.10: ปิดอยู่ · เปิดโดยแก้เป็น true เมื่อเครื่องผู้เล่นแสดงโล่ BREAK และสตันได้แล้ว
+    monsterBreak: false,
   };
 }
 
