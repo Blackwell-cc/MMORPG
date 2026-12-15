@@ -36,6 +36,12 @@ export const SFX_FILES: readonly string[] = [...new Set(Object.values(SFX_POOLS)
 const MAX_VOICES: Partial<Record<SfxPool, number>> = { step: 2, roar: 2, roarShort: 2, fire: 2 };
 const DEFAULT_VOICES = 3;
 
+/**
+ * ลดทุกเสียงจริงลง ~9 dB (วัดในเบราว์เซอร์ 16 ธ.ค. ด้วย OfflineAudioContext: ไฟล์ดังกว่าเสียงสังเคราะห์ของ Codex 14–16 dB)
+ * หลังลดแล้วเสียงโดนยังหนักกว่าเดิม ~6 dB และเข้ากับเสียงสังเคราะห์ที่ยังเหลือ (เลเวลอัป ของตก สกิล G5.19) · ปรับตามที่แชมป์ฟัง
+ */
+export const SFX_TRIM = 0.35;
+
 /** เนื้อมอนแต่ละชนิด: เลือกเสียงโดน เสียงตาย และเสียงร้อง (voice = ระดับเสียงคำราม · ไม่มี = มอนไม่ร้อง) */
 export type MonsterBody = "soft" | "flesh" | "shell" | "big";
 interface MonsterSound {
@@ -185,7 +191,7 @@ export class SfxBank {
     src.buffer = got.buffer;
     src.playbackRate.value = choice.pitch * (1 + (rand() * 2 - 1) * choice.jitter);
     const gain = audio.createGain();
-    gain.gain.value = choice.gain * (1 + (rand() * 2 - 1) * 0.08);
+    gain.gain.value = SFX_TRIM * choice.gain * (1 + (rand() * 2 - 1) * 0.08);
     src.connect(gain);
     gain.connect(dest);
     const voice: Voice = { src, gain };
