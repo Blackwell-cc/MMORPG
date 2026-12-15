@@ -1,0 +1,1 @@
+| G16.23 | V107 ร่างแต้ม Warrior เพดาน 5/10 โบนัสและแถบบัฟ | 2 | กำลังทำ | Codex | ต่อ G16.19 · `codex/warrior-planning-v107` · เฉพาะ `previews/warrior-play-v107/`, `coord/warrior-handoff-v107.md`, `coord/screens-warrior-v107/` · เดโมออฟไลน์ |
