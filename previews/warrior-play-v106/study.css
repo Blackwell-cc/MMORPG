@@ -1,0 +1,62 @@
+/* The D2 scene fits its 1440 x 810 design surface in the real HUD. */
+.v106-open #warrior-school,#gait-review[hidden]{display:none!important}
+.v106-art{display:block;background-size:400% 400%;border-radius:8px;pointer-events:none}
+.skw .skw-board,.skw .skw-detail{color:#432914;font:500 16px/1.35 Prompt,Tahoma,sans-serif}
+.skw .skw-head .skw-points{left:991px!important;width:198px!important;justify-content:center;padding:0 8px}
+.skw .skw-star{display:none}
+.skw .skw-head .skw-sub{left:246px!important}
+.skw .v106-tools{position:absolute;right:285px;top:13px;height:38px;display:flex;align-items:center;gap:8px;font:600 15px/1.2 Prompt,Tahoma,sans-serif}
+.v106-tools b{color:#ffe6a8;margin-right:6px;font-variant-numeric:tabular-nums}
+.skw .v106-tools button,.skw .v106-row button{
+  height:36px;border:1px solid #926236;border-radius:8px;padding:0 11px;font:600 15px/1.2 Prompt,Tahoma,sans-serif;
+  box-shadow:inset 0 0 0 2px #ffffd654,0 2px 0 #573921;
+  background:linear-gradient(#fff4d4,#f1d79e);color:#412415;cursor:pointer
+}
+.skw .v106-tools button{height:32px;background:#154636;color:#ffedbb;border-color:#c2a068;box-shadow:inset 0 0 0 1px #0004;font-size:14px}
+.skw .v106-tools button:first-of-type,.skw .v106-row button[data-try]{background:linear-gradient(#36805a,#12513c);color:#fff6d8}
+.skw .v106-tools button:hover,.skw .v106-row button:hover:not(:disabled){filter:brightness(1.15)}
+.skw .v106-row button:disabled{opacity:.55;cursor:default;filter:saturate(.45)}
+.skw button:focus-visible{outline:3px solid #dd8421;outline-offset:3px}
+.skw .skw-node[data-extra]:after{content:"";position:absolute;right:-1px;top:-1px;width:9px;height:9px;background:#d8a1ff;border:1px solid #502648;transform:rotate(45deg)}
+.skw .skw-node[data-kind=passive]{cursor:pointer}
+.skw .skw-board .skw-node.selected{outline:3px solid #f5a11a;outline-offset:1px;box-shadow:0 0 13px #ec8c27;border-radius:9px}
+.skw .skw-board .skw-node[data-state=ready]{box-shadow:0 0 0 1px #e4b044;border-radius:8px}
+.skw .skw-board .skw-line{color:#16503f}
+.skw .skw-legend-item.soon i{background:#d8a1ff;transform:rotate(45deg);border:1px solid #502648}
+.skw .skw-detail .skw-detail-name{font-size:25px}
+.skw .skw-detail .skw-status{font-size:15px;top:87px!important}
+.skw .skw-detail .skw-info{top:145px!important}
+.skw .v106-paid{left:165px;width:137px}
+.skw .v106-until{left:309px;width:138px}
+.skw .skw-detail .skw-chain{display:flex;gap:6px;padding:0 8px;align-items:center;font-size:14px;color:#44603a;height:42px!important}
+.skw .skw-chain button{font:600 13px/1.3 Prompt,Tahoma,sans-serif;padding:4px 1px;color:#a1301b;cursor:pointer;background:none;border:0;white-space:nowrap}
+.skw .skw-chain button.met{color:#236441}
+.skw .skw-chain button:hover{text-decoration:underline}
+.skw .skw-chain i{font:600 16px sans-serif;color:#9d7536}
+.skw .v106-comparison{position:absolute;top:295px;left:21px;width:426px}
+.skw .v106-comparison div{display:flex;gap:9px;align-items:center;color:#fceaba;background:linear-gradient(110deg,#184736,#0c342b);padding:8px 11px;height:47px;box-sizing:border-box;border:1px solid #906237;border-radius:9px;font-size:14px;white-space:nowrap}
+.skw .v106-comparison b{margin-right:auto;font-size:14px}
+.skw .v106-comparison strong{color:#acffd0;font-size:15px}
+.skw .v106-comparison p{font-weight:500;margin:11px 4px 0;font-size:15px;line-height:1.45;color:#543b22}
+.skw .v106-row{position:absolute;top:418px;left:21px;width:426px;display:grid;grid-template-columns:110px 162px 1fr;gap:8px}
+.skw .v106-row button{height:43px}
+.skw .v106-note{position:absolute;left:22px;width:424px;top:480px;font:500 14px/24px Prompt,Tahoma,sans-serif;text-align:center;color:#714926}
+.skw .skw-up:disabled{filter:saturate(.35);opacity:.75}
+#warrior-school.v106-field{--w:370px;--left:clamp(344px,calc(50vw - 490px),700px)}
+#warrior-school.v106-field [data-book]{color:#ffdd8d}
+#warrior-school .v106-strip{display:flex;gap:5px;margin:8px 0 2px}
+#warrior-school .v106-strip button{padding:0;position:relative;flex:1;background:#182019;border:1px solid #fcd582;aspect-ratio:1}
+#warrior-school .v106-strip .v106-art{width:100%!important;height:100%!important;border-radius:5px}
+#warrior-school .v106-strip button.unlearned i{filter:grayscale(1);opacity:.57}
+#warrior-school .v106-strip button.lit{box-shadow:0 0 0 2px #ffe483,0 0 9px #ffc744}
+#warrior-school .v106-strip b:not(:empty){position:absolute;left:-2px;bottom:-5px;color:#432618;background:#fff2b8;font-size:10px;line-height:13px;min-width:14px;border-radius:4px;border:1px solid #543317}
+#warrior-school.v106-field .tip{white-space:normal}
+@media(max-width:1599px){#warrior-school.v106-field{--left:25vw;--w:clamp(260px,21.6vw,333px);font-size:12px}}
+@media(max-width:1199px){#warrior-school.v106-field{--left:calc(50vw - 143px);--w:286px;top:2vh}}
+.skw .skw-board .skw-legend{height:30px!important;line-height:30px}
+.skw .skw-board .skw-node-row{transform:translateY(-1px)}
+.skw .skw-board .skw-line{pointer-events:none}
+.skw .skw-detail .skw-up{display:flex;align-items:center;justify-content:center}
+.skw .v106-tools button:disabled{opacity:.67;cursor:default;filter:saturate(.5)}
+.skw .v106-tools button{padding-inline:10px}
+.skw .v106-tools{gap:7px}

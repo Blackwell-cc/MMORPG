@@ -1,0 +1,80 @@
+{
+  "version": "V106",
+  "scope": "offline FakeLink, Chrome",
+  "fit": [
+    {
+      "width": 1920,
+      "height": 1080,
+      "fits": true
+    },
+    {
+      "width": 1366,
+      "height": 768,
+      "fits": true
+    },
+    {
+      "width": 1280,
+      "height": 720,
+      "fits": true
+    },
+    {
+      "width": 2560,
+      "height": 1080,
+      "fits": true
+    }
+  ],
+  "ranks": {
+    "prerequisite": 5,
+    "allLearned": 20,
+    "allMax": 155,
+    "slot8": "valor"
+  },
+  "actions": [
+    "sweep",
+    "thrust",
+    "bash",
+    "cleave",
+    "guard",
+    "rally",
+    "storm",
+    "quake",
+    "valor"
+  ],
+  "defense": {
+    "heart": 1,
+    "drill": 1,
+    "guard": 1,
+    "block": 1,
+    "steadfast": 1,
+    "pace": 1,
+    "breather": 1
+  },
+  "offense": {
+    "heart": 1,
+    "drill": 1,
+    "riposte": 1,
+    "counter": 1,
+    "edge": 1,
+    "hunt": 2
+  },
+  "hunt": 2,
+  "roster": [
+    "sweep",
+    "thrust",
+    "bash",
+    "cleave",
+    "guard",
+    "rally",
+    "steadfast",
+    "riposte",
+    "breather",
+    "pace",
+    "hunt",
+    "edge",
+    "storm",
+    "quake",
+    "heart",
+    "valor"
+  ],
+  "errors": []
+}
