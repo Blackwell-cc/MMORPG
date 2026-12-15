@@ -38,6 +38,10 @@ export const MonsterState = schema({
   hp: t.number().default(1),
   maxHp: t.number().default(1),
   mode: t.string().default("idle"),
+  /** (G6.10) โล่ที่เหลือ / โล่เต็ม (0 = ไม่มีโล่ หรือห้องปิด BREAK) · สตันถึงเวลานี้ (0 = ไม่สตัน) · ไม่ได้บันทึกลงฐานข้อมูล */
+  shield: t.number().default(0),
+  shieldMax: t.number().default(0),
+  stunUntil: t.number().default(0),
 });
 export type MonsterState = SchemaType<typeof MonsterState>;
 
