@@ -1,0 +1,213 @@
+{
+  "status": "G9.22 handed off for Claude Code integration (G9.23)",
+  "reference": "G9.21",
+  "render": "world pixel, depth sorted, linear filtering, RGBA",
+  "items": [
+    {
+      "file": "north.png",
+      "id": "gate",
+      "cell": [
+        1007,
+        639
+      ],
+      "anchor": [
+        504,
+        623
+      ],
+      "worldWidth": 750,
+      "worldHeight": 475.9185700099305,
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": -245,
+          "dy": -34,
+          "w": 266,
+          "h": 91
+        },
+        {
+          "shape": "rect",
+          "dx": 245,
+          "dy": -34,
+          "w": 266,
+          "h": 91
+        }
+      ],
+      "sha256": "b10acdfc111978cb7352eab429b7db8e21682cc3734e48c75786c5ef09710c2c",
+      "technical_checks_passed": true,
+      "source": {
+        "kind": "project v69",
+        "file": "../../../packages/client/public/art/v69/gate.png"
+      },
+      "license": "UPCLASS Online project asset. No external stock or redistribution licence asserted."
+    },
+    {
+      "file": "east.png",
+      "id": "amber-gate",
+      "cell": [
+        776,
+        480
+      ],
+      "anchor": [
+        388,
+        454
+      ],
+      "worldWidth": 702,
+      "worldHeight": 434.22680412371136,
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": -193,
+          "dy": -26,
+          "w": 208,
+          "h": 94
+        },
+        {
+          "shape": "rect",
+          "dx": 193,
+          "dy": -26,
+          "w": 208,
+          "h": 94
+        }
+      ],
+      "sha256": "5ca1cebffdd0e8b7ac3d31d8f472b04f5cd574374b1cbe477c9056cd0be20a10",
+      "technical_checks_passed": true,
+      "source": {
+        "kind": "Image Gen",
+        "file": "../../raw/village-gates-live/atlas.png",
+        "extraction": "../../raw/village-gates-live/split.mjs"
+      },
+      "license": "UPCLASS Online project asset. No external stock or redistribution licence asserted."
+    },
+    {
+      "file": "south.png",
+      "id": "camp-gate",
+      "cell": [
+        784,
+        440
+      ],
+      "anchor": [
+        392,
+        408
+      ],
+      "worldWidth": 646,
+      "worldHeight": 362.55102040816325,
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": -229,
+          "dy": -24,
+          "w": 163,
+          "h": 87
+        },
+        {
+          "shape": "rect",
+          "dx": 229,
+          "dy": -24,
+          "w": 163,
+          "h": 87
+        }
+      ],
+      "sha256": "81a90af8fdf75804a76abf65828380b4123ad3200f7dc99f78fcf823210cd70d",
+      "technical_checks_passed": true,
+      "source": {
+        "kind": "Image Gen",
+        "file": "../../raw/village-gates-live/atlas.png",
+        "extraction": "../../raw/village-gates-live/split.mjs"
+      },
+      "license": "UPCLASS Online project asset. No external stock or redistribution licence asserted."
+    },
+    {
+      "file": "west.png",
+      "id": "steps-gate",
+      "cell": [
+        1509,
+        1042
+      ],
+      "anchor": [
+        1470,
+        534
+      ],
+      "worldWidth": 424,
+      "worldHeight": 292.7819748177601,
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": -45,
+          "dy": -43,
+          "w": 92,
+          "h": 62
+        },
+        {
+          "shape": "rect",
+          "dx": -32,
+          "dy": 103,
+          "w": 82,
+          "h": 59
+        },
+        {
+          "shape": "rect",
+          "dx": -221,
+          "dy": 86,
+          "w": 305,
+          "h": 62
+        },
+        {
+          "shape": "rect",
+          "dx": -221,
+          "dy": -80,
+          "w": 305,
+          "h": 57
+        }
+      ],
+      "sha256": "314bd15fa4be3d399be329be8edeb6086ae5d4f9e7e3dc977dfbd70f647465af",
+      "technical_checks_passed": true,
+      "source": {
+        "kind": "Image Gen",
+        "file": "../../raw/village-gates-live/west-stairs.png",
+        "extraction": "../../raw/village-gates-live/split.mjs"
+      },
+      "license": "UPCLASS Online project asset. No external stock or redistribution licence asserted."
+    },
+    {
+      "file": "tent.png",
+      "id": "camp-canopy",
+      "cell": [
+        536,
+        448
+      ],
+      "anchor": [
+        268,
+        418
+      ],
+      "worldWidth": 268,
+      "worldHeight": 224,
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -31,
+          "w": 196,
+          "h": 68
+        }
+      ],
+      "sha256": "63779be66de5ef23a24c69332bf8b93f3fe4b42997ca38aa8a871a09575d2191",
+      "technical_checks_passed": true,
+      "source": {
+        "kind": "Image Gen",
+        "file": "../../raw/village-gates-live/atlas.png",
+        "extraction": "../../raw/village-gates-live/split.mjs"
+      },
+      "license": "UPCLASS Online project asset. No external stock or redistribution licence asserted."
+    }
+  ],
+  "minimap": {
+    "file": "town-01.webp",
+    "size": [
+      1920,
+      1080
+    ],
+    "source": "review renderer, 48 original tiles and depth sorted props, no actors, rings or UI",
+    "license": "same project assets",
+    "technical_checks_passed": true
+  }
+}

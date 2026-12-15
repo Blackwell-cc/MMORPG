@@ -437,9 +437,7 @@ export async function makeWorld(canvas,act){
   function draw(s,dt,calm){
     clock+=dt
     walking=false
-    if(fall?.test){
-      if(clock-fall.start>=3400){fall=null;act('alive')}
-    }else if(room)fieldMove(s,dt)
+    if(room)fieldMove(s,dt)
     else townMove(s,dt)
     camX=clamp(Math.round(x),bg.x0+960,6720);camY=clamp(Math.round(y-95*clamp((4580-x)/440,0,1)),540,2340)
     c.save();c.translate(960,540);c.scale(view,view);c.translate(-camX,-camY)
@@ -466,5 +464,5 @@ export async function makeWorld(canvas,act){
   }
   return {keys,draw,target,pointer,set,stop,leave,dash,collect,basic:()=>pursue(enemy(),true),release:()=>{held=false},
     guiding:()=>!!route?.p,near:s=>goal(s)&&distance(goal(s))<=radius(s)+6,zoom:n=>view=clamp(n,1,1.35),
-    reward:()=>{glowUntil=clock+2650},faint:()=>{stop();fall={test:true,start:clock}}}
+    reward:()=>{glowUntil=clock+2650}}
 }

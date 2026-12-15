@@ -4,6 +4,11 @@ import {funds,items,initial,next,inTown,objective,huntGoal,jellyId} from './jour
 
 const amount=(s,id)=>items(s).find(([k])=>k===id)?.[1]??0
 
+// Fixtures follow the normal confirmed sequence, including the inventory close.
+function recruit(){return next(initial(),'name','ใบชา')}
+function shopping(){return next(next(next(recruit(),'join'),'equip'),'close')}
+function hunting(){return next(next(shopping(),'buy',1),'depart')}
+
 test('Create a character, join at the guild, equip, then buy before leaving',()=>{
   const blank=initial()
   assert.equal(next(blank,'name','   '),blank)
@@ -29,21 +34,21 @@ test('Create a character, join at the guild, equip, then buy before leaving',()=
   assert.equal(funds(supplied),0)
   assert.equal(amount(supplied,'hp-s'),1)
   assert.equal(next(supplied,'buy',1),supplied)
-  assert.deepEqual(next(supplied,'depart'),initial(5,'ใบชา'))
+  assert.deepEqual(next(supplied,'depart'),{stage:5,name:'ใบชา',kills:0,loot:{},sold:0,equipped:true})
 })
 const jelly={id:jellyId,name:'เยลลี่สไลม์',qty:3,icon:'jelly'}
 const win={monsterId:'slime-1'}
 test('Progress measures the current task. A hit, a miss and a non-slime reward never count',()=>{
-  assert.deepEqual(objective(initial(1)),[0,1])
-  assert.deepEqual(objective(initial(3)),[0,1])
-  const s=initial(5)
+  assert.deepEqual(objective(recruit()),[0,1])
+  assert.deepEqual(objective(shopping()),[0,1])
+  const s=hunting()
   assert.equal(next(s,'hit'),s)
   assert.equal(next(s,'reward',{monsterId:'puffcap-1'}),s)
   assert.equal(next(s,'pickup',{...jelly,qty:0}),s)
   assert.deepEqual(objective(next(s,'reward',win)),[1,9])
 })
 test('Early pickups count once the hunt is complete. Keep partial sales and other drops',()=>{
-  let s=next(initial(5),'pickup',{...jelly,qty:1})
+  let s=next(hunting(),'pickup',{...jelly,qty:1})
   s=next(s,'pickup',{...jelly,id:'herb',icon:'leaf',qty:2})
   for(let i=0;i<huntGoal;i++)s=next(s,'reward',win)
   assert.equal(s.stage,7)
@@ -55,7 +60,7 @@ test('Early pickups count once the hunt is complete. Keep partial sales and othe
   assert.equal(next(s,'pickup',jelly),s)
 })
 test('Nine rewards, actual jelly pickup, return through the gate, sell, report exactly once',()=>{
-  let s=initial(5)
+  let s=hunting()
   assert(!inTown(s.stage))
   for(let i=0;i<huntGoal;i++){
     assert.equal(next(s,'take'),s)
