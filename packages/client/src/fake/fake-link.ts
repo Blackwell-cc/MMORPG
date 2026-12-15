@@ -918,7 +918,7 @@ export class FakeLink implements GameLink {
 
   // (แชมป์ G1.2) ตั้งชื่อจำลอง: ?fake=1&newname=1 ส่ง nameRequired ตอนเข้าและทุกครั้งที่ต่อใหม่จนกว่าจะตั้ง
   // ชื่อ "taken" หรือ "ชื่อซ้ำ" = มีคนใช้แล้ว · &namefail=1 คำขอแรก = rejected save-error · requestId เดิมได้คำตอบเดิม
-  private readonly nameParams = new URLSearchParams(location.search);
+  private readonly nameParams = new URLSearchParams(globalThis.location?.search ?? "");
   private nameChosen = this.nameParams.get("newname") !== "1";
   private nameFailOnce = this.nameParams.get("namefail") === "1";
   private readonly nameAnswers = new Map<string, NameResult>();
