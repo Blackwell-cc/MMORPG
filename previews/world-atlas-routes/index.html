@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>เส้นทางเชื่อม 9 แผนที่ · UPCLASS Online</title>
+<link rel="stylesheet" href="routes.css">
+<script defer src="routes.js"></script>
+<script defer src="geometry.js"></script>
+<script defer src="view.js"></script>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand">
+    <img src="../../packages/client/public/art/v71/map/compass.png" alt="">
+    <div><div class="eyebrow">UPCLASS ONLINE <i>◆</i> แพตช์แรก</div>
+    <h1>เส้นทางเชื่อม 9 แผนที่</h1></div>
+  </div>
+  <div class="legend">
+    <span><i class="line live"></i>เปิดแล้ว 1 คู่</span>
+    <span><i class="line"></i>เสนอ 15 คู่</span>
+    <span><img src="../../art/final/map-ui-v71/lock.png" alt="">เขตยังไม่เปิด</span>
+  </div>
+</header>
+<div class="layout">
+  <section class="left">
+    <div class="map" aria-label="ผังทางเชื่อมบนแผนที่โลก">
+      <svg viewBox="470 216 720 480" aria-hidden="true">
+        <defs>
+          <mask id="focus">
+            <rect x="470" y="216" width="720" height="480" fill="white"/>
+            <g id="cutout" fill="black"></g>
+          </mask>
+        </defs>
+        <image id="land" href="../../art/final/world-atlas-v1/terrain.png" x="0" y="0"/>
+        <rect x="470" y="216" width="720" height="480" fill="#03181c" opacity=".18"/>
+        <rect x="470" y="216" width="720" height="480" fill="#061416" opacity=".69" mask="url(#focus)"/>
+        <g id="linework" fill="none" stroke-linecap="round" stroke-linejoin="round"></g>
+        <g id="trails" stroke-linecap="round" fill="none"></g>
+      </svg>
+      <div id="regions"></div>
+      <div id="gates"></div>
+    </div>
+    <nav aria-label="เลือกส่วนของผัง">
+      <button id="all">ทั้ง 16 คู่</button>
+      <button id="hub">ทางจากเมือง</button>
+      <button id="rim">วงรอบนอก</button>
+      <button id="zoom" aria-pressed="false">ขยาย</button>
+      <span>เลือกชื่อแมปหรือเลขจุดผ่านเพื่อดูสองฝั่ง</span>
+    </nav>
+  </section>
+  <aside aria-label="รายละเอียดเส้นทาง">
+    <div id="panel"></div>
+  </aside>
+</div>
+<footer>
+  <b>ถนนหลัก 4 สาย</b> แต่ละสายแยกเป็น 2 ทางก่อนถึงเขตแดน
+  <i>◆</i> <b>แมปรอบเมือง</b> มีทางกลับเมือง 1 ทาง และทางไปแมปข้างเคียงอีก 2 ทาง
+</footer>
+</main>
+</body></html>
