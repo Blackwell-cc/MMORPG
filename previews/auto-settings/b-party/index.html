@@ -1,0 +1,64 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>UPCLASS · ตัวอย่างตั้งค่า AUTO แบบ B</title>
+<link rel="stylesheet" href="../../hud-settings-50/style.css">
+<link rel="stylesheet" href="../auto.css">
+<link rel="stylesheet" href="party.css">
+<body>
+<div id="stage">
+<main id="window" class="auto variantB">
+<header><span>ทุ่งใบอ่อน</span><i data-icon="23"></i><b id="title">ตั้งค่า AUTO</b><button id="close" aria-label="ปิด"><img src="../../../art/final/quest-ui-v71/close.png" alt=""></button></header>
+<div id="home" class="inside">
+<section>
+<h2><i data-icon="18"></i>เป้าหมาย <span class="count" id="count"></span></h2>
+<div id="monsters" class="targets strip"></div>
+<div id="mode" class="seg"><button aria-pressed="true" id="local">รอบจุดที่ยืน</button><button aria-pressed="false">ทั่วทั้งพื้นที่</button></div>
+<label class="fair"><input id="fair" type="checkbox" checked>ข้ามมอนสเตอร์ที่ผู้เล่นอื่นกำลังโจมตี</label>
+<h3>สกิลอัตโนมัติจากแถบลัด <small id="picked"></small></h3>
+<div id="slots" class="bar"></div>
+<label class="basic"><i data-icon="1"></i>ใช้การโจมตีธรรมดา<input type="checkbox" id="attack" checked></label>
+</section>
+<section>
+<h2><i data-icon="15"></i>ใช้ยาอัตโนมัติ</h2>
+<label class="pot hp"><i data-icon="15"></i>เมื่อ HP ต่ำกว่า<input id="hp" type="range" min="0" max="95" step="5" value="55"><strong></strong></label>
+<label class="pot mp"><i data-icon="16"></i>เมื่อ MP ต่ำกว่า<input id="mp" type="range" min="0" max="95" step="5" value="30"><strong></strong></label>
+<h3>เก็บของและหยุดล่า</h3>
+<label class="row"><i data-icon="0"></i>เก็บวัตถุดิบ<input type="checkbox" id="loot" checked></label>
+<label class="row"><i data-icon="22"></i>เก็บอุปกรณ์<select id="gear"><option>ทุกระดับ</option><option>ดีขึ้นไป</option><option selected>หายากขึ้นไป</option><option>ไม่เก็บ</option></select></label>
+<div class="stop"><i data-icon="19"></i><div>หยุดเมื่อน้ำหนักถึง 90%<small id="stoptext">เมื่อกระเป๋าใกล้เต็มหรือยาหมด ให้ยืนรอ</small></div></div>
+<button class="extra" id="more"><i data-icon="8"></i>ตั้งค่าเพิ่มเติม<small id="brief"></small><b>›</b></button>
+</section>
+</div>
+<div id="advanced" class="inside" hidden>
+<section>
+<h2><i data-icon="18"></i>พื้นที่ล่า</h2>
+<div class="scene">
+<div class="ring" id="ring"></div>
+<img class="hero" src="../../../art/final/warrior-v8/idle.png" alt="">
+<img class="mob1" src="../../../art/final/warrior-preview/slime.png" alt="">
+<img class="mob2" src="../../../art/final/warrior-preview/slime.png" alt="">
+<div id="tag"></div>
+</div>
+<label class="pot radius">รัศมีล่า<input type="range" min="5" max="30" step="5" value="15" id="radius"><strong></strong></label>
+<label class="row"><i data-icon="18"></i>กลับจุดเริ่มเมื่อไม่มีเป้าหมาย<input type="checkbox" id="back" checked></label>
+<h3>เมื่อกระเป๋าใกล้เต็มหรือยาหมด</h3>
+<div class="seg" id="exit"><button aria-pressed="true">ยืนรอ</button><button aria-pressed="false">ใช้ม้วนกลับเมือง</button></div>
+<small id="stopnote">หากไม่มีม้วนกลับเมือง ตัวละครจะหยุดและยืนรอ</small>
+</section>
+<section>
+<h2><i data-icon="4"></i>ล่าเป็นปาร์ตี้</h2>
+<div class="partyhead"><i data-icon="4"></i><div>หัวหน้าปาร์ตี้ · Mali<small>ทุ่งใบอ่อน · สมาชิกในพื้นที่ 3 คน</small></div><b>3 / 5</b></div>
+<label class="row"><i data-icon="18"></i>ล่าใกล้หัวหน้าปาร์ตี้<input type="checkbox" id="follow"></label>
+<label class="row"><i data-icon="1"></i>ช่วยโจมตีเป้าหมายของทีม<input type="checkbox" id="assist" checked></label>
+<label class="row"><i data-icon="17"></i>หยุด AUTO เมื่อออกจากปาร์ตี้<input type="checkbox" id="leave" checked></label>
+<div class="rules">
+<h3>การแบ่ง EXP และของดรอป</h3>
+<p><b>EXP</b> แบ่งให้สมาชิกในพื้นที่เดียวกัน จำนวนที่ได้ขึ้นอยู่กับเลเวลของแต่ละคนเทียบกับมอนสเตอร์</p>
+<p><b>ของดรอป</b> สุ่มแยกให้สมาชิกแต่ละคน</p>
+</div>
+</section>
+</div>
+<footer><span class="autosave" id="message" role="status"></span><button class="reset" id="save">บันทึก</button><button class="ok" id="start">▶　เริ่มล่า</button></footer>
+</main>
+<div id="sample"><div>แถบลัดตัวอย่าง <small>เลือกสองช่องเพื่อสลับสกิล</small></div><div id="tray" class="bar"></div></div>
+<div id="resume" hidden><h2>ตัวอย่าง AUTO</h2><p id="summary"></p><button class="ok" id="open">กลับไปตั้งค่า</button></div>
+</div>
+<script src="party.js"></script></body></html>
