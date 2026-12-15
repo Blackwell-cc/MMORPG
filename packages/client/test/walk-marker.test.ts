@@ -159,7 +159,7 @@ test("หน้าเว็บค้าง: blocked ที่มากับเ�
   assert.equal(w.stalledBlocked, 1);
 });
 
-test("ต่อกับ ClickMover จริง: หน้าเว็บค้าง 0.7 วินาทีกลางทาง ClickMover หยุดด้วย blocked (แบบเดิม) แต่ไม่มีกากบาท", () => {
+test("ต่อกับ ClickMover จริง: หน้าเว็บค้าง 0.7 วินาทีกลางทาง ClickMover เดินต่อ (G2.9) ไม่หยุดและไม่มีกากบาท", () => {
   const mover = new ClickMover({ radius: PLAYER.bodyRadius });
   mover.setWorld(meadow);
   const w = new WalkMarkers();
@@ -184,11 +184,13 @@ test("ต่อกับ ClickMover จริง: หน้าเว็บค้
     if (moved && i > 40) break;
   }
   assert.equal(mover.active, true);
-  // ค้าง 700 ms: เฟรมถัดไปยังไม่ทันขยับ ClickMover เห็นว่าไม่ขยับเกิน 600 ms
+  // ค้าง 700 ms: เฟรมถัดไปยังไม่ทันขยับ · เดิม ClickMover เห็นว่าไม่ขยับเกิน 600 ms แล้วหยุดเป็น blocked
+  // (G2.9) เฟรมเดียวนับเวลาติดได้ไม่เกิน 100 ms: เดินต่อ ไม่หยุด จึงไม่มีกากบาทตั้งแต่ต้น (ตัวกันกากบาทหลังค้างของแสงจุดคลิกยังอยู่)
   t += 700;
   gap = 700;
   mover.steer(p, t);
-  assert.equal(mover.lastStop, "blocked");
+  assert.equal(mover.active, true);
+  assert.equal(mover.lastStop, undefined);
   assert.deepEqual(w.log.map((e) => e.result), ["direct"]);
-  assert.equal(w.stalledBlocked, 1);
+  assert.equal(w.stalledBlocked, 0);
 });

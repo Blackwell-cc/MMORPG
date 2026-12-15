@@ -85,6 +85,10 @@ export interface MonsterSprite {
   setTargeted(targeted: boolean): void;
   /** (G5.19 แชมป์) มอนถูกคำรามเรียก (MonsterView.tauntUntil > เวลาเซิร์ฟเวอร์) ส่งทุกเฟรม · ภาพเครื่องหมายเหนือหัว */
   setTaunted?(taunted: boolean): void;
+  /** (G6.10 แชมป์ เพิ่ม) โล่จาก MonsterView.shield/shieldMax · shieldMax 0 = ไม่มีโล่ */
+  setShield?(shield: number, shieldMax: number): void;
+  /** (G6.10 แชมป์ เพิ่ม) สตันที่เหลือ (ms) = MonsterView.stunUntil - เวลาเซิร์ฟเวอร์ตอนนี้ · 0 = ไม่สตัน */
+  setStun?(leftMs: number): void;
   destroy(): void;
 }
 
@@ -160,6 +164,14 @@ export interface DamageSpec {
   dodged?: boolean;
   /** (G5.19 แชมป์) โล่ของผู้โดนรับแรงไว้ (HitEvent.guarded) */
   guarded?: boolean;
+  /** (G6.10 แชมป์ เพิ่ม) ส่วนที่โล่ดูด (HitEvent.absorbed) · amount = ส่วนโล่ + ส่วน HP */
+  absorbed?: number;
+  /** (G6.10 แชมป์ เพิ่ม) ฮิตนี้ทำให้โล่แตก (HitEvent.broke) เล่นภาพแตกครั้งเดียว */
+  broke?: boolean;
+  /** (G6.10 แชมป์ เพิ่ม) โบนัสระหว่างสตันของฮิตนี้ (HitEvent.bonusPct) */
+  bonusPct?: number;
+  /** (G6.10 แชมป์ เพิ่ม) สตันที่เหลือ (ms) หลังฮิตนี้ = HitEvent.stunUntil - เวลาเซิร์ฟเวอร์ตอนได้ข้อความ */
+  stunLeftMs?: number;
 }
 
 export interface WorldRenderer {
@@ -168,7 +180,7 @@ export interface WorldRenderer {
   createMonster(init: { id: string; typeId: string }): MonsterSprite;
   createDrop(init: { id: string; itemTypeId: string; qty: number }): DropSprite;
   /** hostile = ท่าของมอน วาดเป็นวงเตือนสีแดง ท่าของผู้เล่นวาดจาง ๆ */
-  createTelegraph(area: AreaShape, opts: { hostile: boolean; actorId?: string; moveId?: string }): TelegraphHandle;
+  createTelegraph(area: AreaShape, opts: { hostile: boolean; actorId?: string; moveId?: string; actionId?: string }): TelegraphHandle;
   /** ภาพรอยฟัน เล่นแล้วหายเอง */
   playSwing(spec: SwingSpec): void;
   /** เลขดาเมจ ฉากรับประกันว่าเรียกครั้งเดียวต่อการโดน 1 ครั้ง */

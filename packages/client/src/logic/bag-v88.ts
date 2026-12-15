@@ -5,7 +5,7 @@
 import { FIRST_MAP, ROOM_FIELD } from "@upclass/shared/constants.ts";
 import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { SELL_PRICES } from "@upclass/shared/data/shop.ts";
-import { FIELD_SLIME_COUNT, MONSTER_TYPES, SLIME_LEAF } from "@upclass/shared/data/slime.ts";
+import { FIELD_MONSTER_TYPE_IDS, FIELD_SLIME_COUNT, MONSTER_TYPES, SLIME_LEAF } from "@upclass/shared/data/slime.ts";
 import { MAP_ROOMS } from "@upclass/shared/data/world.ts";
 
 /** หมวดในคอลัมน์ซ้ายของกระเป๋า V88 (เรียงตามภาพ) */
@@ -22,6 +22,8 @@ export function v88CategoryOf(itemTypeId: string): Exclude<V88Category, "all"> {
   if (prefix === "weapon") return "weapon";
   // (อุปกรณ์ขั้น B) ดาบ = weapon · โล่ เสื้อ กางเกง หมวก (offhand. top. bottom. hat.) = อุปกรณ์
   if (prefix === "gear" || prefix === "armor" || prefix === "equip" || prefix === "offhand" || prefix === "top" || prefix === "bottom" || prefix === "hat") return "gear";
+  // (G6.23 ทดลองเล่น) แหวนอำพันของทุ่งใบอ่อน: เครื่องประดับ = อุปกรณ์ · ของขาย สมุนไพร วัตถุดิบใหม่ = ของดรอป (ค่าเริ่ม)
+  if (prefix === "ring" || prefix === "accessory" || prefix === "acc") return "gear";
   if (prefix === "use" || prefix === "potion" || prefix === "food") return "use";
   if (prefix === "refine") return "refine";
   if (prefix === "quest") return "quest";
@@ -74,7 +76,8 @@ export function v88UsedSlots(lines: readonly V88Line[]): number {
  * ขอลูกทีม ข ย้ายตารางนี้ไป packages/shared เมื่อมีมอนมากกว่า 1 ชนิด
  */
 export const ROOM_MONSTERS: Readonly<Record<string, readonly string[]>> = {
-  [ROOM_FIELD]: FIELD_SLIME_COUNT > 0 ? [SLIME_LEAF.typeId] : [],
+  // (G6.3 แชมป์ 15 ธ.ค.) + มอนทุ่งใบอ่อน 5 ชนิด (ตารางกลาง FIELD_MONSTER_TYPE_IDS ใน shared)
+  [ROOM_FIELD]: FIELD_MONSTER_TYPE_IDS.filter((id) => id !== SLIME_LEAF.typeId || FIELD_SLIME_COUNT > 0),
 };
 
 export interface ItemSource {

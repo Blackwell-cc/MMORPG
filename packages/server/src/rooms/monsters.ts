@@ -5,7 +5,7 @@ import type { ActionEvent, AreaShape, MonsterMode } from "@upclass/shared";
 import { MEADOW_01 } from "@upclass/shared/data/maps.ts";
 import type { MoveDef } from "@upclass/shared/data/moves.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
-import type { MonsterAttackStep, MonsterTypeDef } from "@upclass/shared/data/slime.ts";
+import type { MonsterAttackStep, MonsterMotion, MonsterTypeDef } from "@upclass/shared/data/slime.ts";
 import { compileCollision, moveBody, nearestFree, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { angleTo, clamp, distance, type Point } from "@upclass/shared/rules/geometry.ts";
 import type { MonsterShieldDef } from "@upclass/shared/rules/monster-shield.ts";
@@ -57,8 +57,22 @@ export interface PendingAttack {
   resolvesAt: number;
   /** ผู้เล่นที่มอนล็อกไว้ตอนเริ่มท่า ท่า "lock" โดนได้เฉพาะคนนี้ */
   targetSession: string;
-  /** วงเตือน มีเฉพาะท่าที่ประกาศเตือน (ทุบ) */
+  /** วงเตือน มีเฉพาะท่าที่ประกาศเตือน (ทุบ) · (G6.3) ท่ากรวยและแนวตรงของมอนทุ่งใบอ่อนก็มี (ล็อกทิศตอนเริ่มง้าง) */
   area?: AreaShape;
+  /** (G6.3) จุดที่มอนยืนตอนเริ่มท่า และการขยับตัวระหว่างท่า (กระต่ายถอยแล้วกระโดดกลับ · ด้วงพุ่ง) */
+  origin?: Point;
+  motion?: MonsterMotion;
+  /** (G6.3) ทิศที่ล็อกตอนเริ่มง้าง (เรเดียน) */
+  angle?: number;
+}
+
+/** (G6.3) ด้วงกำลังพุ่ง: ทิศ (หน่วย) ระยะที่เหลือ ความเร็ว (พิกเซลต่อวินาที) และเวลาหยุดอย่างช้าสุด */
+interface ChargeRun {
+  ux: number;
+  uy: number;
+  left: number;
+  speed: number;
+  until: number;
 }
 
 /** (G5.14) ก้าวย่อยตอนกระเด็น (พิกเซล) เท่า V102b control.mjs */
@@ -96,6 +110,8 @@ export class MonsterBrain {
   private shieldUntil = 0;
   /** (G6.10) รหัสฮิตที่คิดแล้วในชีวิตนี้ (shieldHitKey) ฮิตรหัสเดิมไม่คิดซ้ำ · ล้างเมื่อเกิดใหม่ */
   private readonly hitKeys = new Set<string>();
+  /** (G6.3) ด้วงพุ่งหลังจังหวะโดน · null = ไม่ได้พุ่ง */
+  private charge: ChargeRun | null = null;
   /** (G5.14) กำลังกระเด็นจากกระแทกโล่: ทิศ ระยะทั้งหมด ระยะที่ไปแล้ว เวลาเริ่ม และนานเท่าไร */
   private knock: { dx: number; dy: number; distance: number; done: number; startedAt: number; ms: number } | null = null;
 
@@ -143,6 +159,7 @@ export class MonsterBrain {
    */
   stun(until: number) {
     this.attack = null;
+    this.charge = null;
     this.wanderTo = null;
     this.push = { x: 0, y: 0 };
     this.stuckMs = 0;
@@ -179,6 +196,8 @@ export class MonsterBrain {
       done += step;
     }
     this.knock = { dx, dy, distance: distanceTotal, done: 0, startedAt: now, ms };
+    // (G5.14 × G6.3) กระแทกโล่หยุดด้วงที่กำลังพุ่ง ไม่ให้พุ่งต่อพร้อมกระเด็น
+    this.charge = null;
     this.push = { x: 0, y: 0 };
     this.wanderTo = null;
     return { x, y };
@@ -232,6 +251,7 @@ export class MonsterBrain {
     this.damageBy.clear();
     this.targetSession = null;
     this.attack = null;
+    this.charge = null;
     this.attackCount = 0;
     this.wanderTo = null;
     this.returning = false;
@@ -276,6 +296,7 @@ export class MonsterBrain {
     this.state.hp = 0;
     this.setMode("dead");
     this.attack = null;
+    this.charge = null;
     this.targetSession = null;
     this.wanderTo = null;
     this.push = { x: 0, y: 0 };
@@ -333,13 +354,19 @@ export class MonsterBrain {
       if (now >= this.attack.resolvesAt) {
         const attack = this.attack;
         this.attack = null;
+        // (G6.3) กระต่ายกลับถึงจุดเริ่มท่าตอนเตะ (ตัดสินด้วยพื้นที่ที่ล็อกไว้ตอนเริ่มง้างอยู่แล้ว)
+        if (attack.motion?.kind === "hop-back" && attack.origin) this.moveTo(host, attack.origin);
         host.resolveMonsterAttack(this, attack);
         this.recoverUntil = Math.max(attack.resolvesAt, attack.startedAt + attack.move.durationMs);
         this.attackReadyAt = attack.startedAt + attack.move.cooldownMs;
         this.setMode("idle");
+        if (attack.motion?.kind === "charge" && attack.angle !== undefined) this.startCharge(attack.motion, attack.angle, now);
+      } else if (this.attack.motion?.kind === "hop-back") {
+        this.hopBack(host, this.attack, now);
       }
       return;
     }
+    if (this.charge) this.runCharge(host, dt, now);
 
     if (this.shieldUntil > 0 && (now >= this.shieldUntil || distance(this.home, this.state) <= this.def.wanderRadius)) {
       this.shieldUntil = 0;
@@ -361,7 +388,7 @@ export class MonsterBrain {
       const d = distance(this.state, p);
       this.state.facing = angleTo(this.state, p);
       if (d <= next.triggerRange && now >= this.attackReadyAt) {
-        this.startAttack(host, next.move, sessionId);
+        this.startAttack(host, next, sessionId);
         return;
       }
       const stopAt = Math.max(next.triggerRange * CHASE_STOP_FACTOR, this.def.bodyRadius + PLAYER.bodyRadius);
@@ -455,14 +482,19 @@ export class MonsterBrain {
    * - ทุบ (circle): ประกาศวงเตือนรอบตัว
    * - ชน (lock): ไม่มีวงเตือน ระบุเป้าใน targetId เครื่องผู้เล่นแยกภาพจาก moveId
    */
-  private startAttack(host: MonsterHost, move: MoveDef, targetSession: string) {
+  private startAttack(host: MonsterHost, step: MonsterAttackStep, targetSession: string) {
+    const move = step.move;
     const beat = move.beats[0];
     if (!beat) return;
     const now = host.now;
-    const area: AreaShape | undefined =
-      move.targeting === "circle" ? { shape: "circle", x: this.state.x, y: this.state.y, radius: move.radius ?? beat.reach } : undefined;
+    const area = attackArea(move, this.state, this.state.facing);
     const attack: PendingAttack = { actionId: host.newActionId(), move, startedAt: now, resolvesAt: now + beat.atMs, targetSession };
     if (area) attack.area = area;
+    if (step.motion) {
+      attack.motion = step.motion;
+      attack.origin = { x: this.state.x, y: this.state.y };
+      attack.angle = this.state.facing;
+    }
     this.attack = attack;
     this.attackCount += 1;
     this.wanderTo = null;
@@ -477,7 +509,53 @@ export class MonsterBrain {
       targetId: targetSession,
     };
     if (area) event.area = area;
+    if (area && (area.shape === "cone" || area.shape === "rect")) event.angle = area.angle;
     host.broadcastAction(event);
+  }
+
+  /**
+   * (G6.3) กระต่ายระหว่างง้าง: ครึ่งแรกถอยหลังตามทิศที่ล็อก (ห่างเป้า) ค้างไว้ แล้วช่วง 30% สุดท้ายกระโดดกลับถึงจุดเริ่ม
+   * ชนของแล้วหยุดที่ขอบ (ไม่ทะลุ) · ฮิตตัดสินด้วยพื้นที่ที่ล็อกไว้ตอนเริ่มง้าง ไม่ใช่ตำแหน่งระหว่างถอย
+   */
+  private hopBack(host: MonsterHost, attack: PendingAttack, now: number) {
+    if (!attack.origin || attack.angle === undefined || attack.motion?.kind !== "hop-back") return;
+    const span = Math.max(1, attack.resolvesAt - attack.startedAt);
+    const t = clamp((now - attack.startedAt) / span, 0, 1);
+    const f = t < 0.5 ? t / 0.5 : t < 0.7 ? 1 : (1 - t) / 0.3;
+    const back = attack.motion.distance * f;
+    this.moveTo(host, { x: attack.origin.x - Math.cos(attack.angle) * back, y: attack.origin.y - Math.sin(attack.angle) * back });
+  }
+
+  /** (G6.3) ด้วงเริ่มพุ่งตรงตามทิศที่ล็อกตอนง้าง ไม่เลี้ยวตามเป้า */
+  private startCharge(motion: Extract<MonsterMotion, { kind: "charge" }>, angle: number, now: number) {
+    if (motion.distance <= 0 || motion.ms <= 0) return;
+    // แรงดันที่ค้างจากการโดนตีก่อนง้าง ไม่ดึงด้วงถอยระหว่างพุ่ง (พุ่งครบระยะเท่ากันทุกครั้ง)
+    this.push.x = 0;
+    this.push.y = 0;
+    this.charge = {
+      ux: Math.cos(angle),
+      uy: Math.sin(angle),
+      left: motion.distance,
+      speed: (motion.distance * 1000) / motion.ms,
+      until: now + motion.ms * 2,
+    };
+  }
+
+  /** (G6.3) พุ่งทีละก้าว หยุดเมื่อครบระยะ ชนของกีดขวาง หรือเกินเวลา */
+  private runCharge(host: MonsterHost, dt: number, now: number) {
+    const c = this.charge;
+    if (!c) return;
+    const step = Math.min(c.left, c.speed * dt);
+    const before = { x: this.state.x, y: this.state.y };
+    this.moveBy(host, c.ux * step, c.uy * step);
+    const moved = distance(before, this.state);
+    c.left -= step;
+    if (c.left <= 0.01 || moved < step * 0.5 || now >= c.until) this.charge = null;
+  }
+
+  /** ขยับไปจุด p ตรง ๆ (ชนของแล้วไถลตามขอบ) */
+  private moveTo(host: MonsterHost, p: Point) {
+    this.moveBy(host, p.x - this.state.x, p.y - this.state.y);
   }
 
   private wander(host: MonsterHost, dt: number) {
@@ -620,6 +698,25 @@ export class MonsterBrain {
     this.moveBy(host, sx, sy);
     this.push.x -= sx;
     this.push.y -= sy;
+  }
+}
+
+/**
+ * (G6.3 แชมป์ 15 ธ.ค.) พื้นที่โดนของท่ามอน ล็อกที่ตำแหน่งและทิศตอนเริ่มง้าง · ท่าล็อกเป้า (ชน) ไม่มีพื้นที่
+ * - circle: วงรอบตัว รัศมี radius (ทุบ) · cone: พัดรัศมี reach กว้าง spread · rect: แนวตรงยาว reach กว้าง width
+ */
+export function attackArea(move: MoveDef, at: Point, facing: number): AreaShape | undefined {
+  const beat = move.beats[0];
+  if (!beat) return undefined;
+  switch (move.targeting) {
+    case "circle":
+      return { shape: "circle", x: at.x, y: at.y, radius: move.radius ?? beat.reach };
+    case "cone":
+      return { shape: "cone", x: at.x, y: at.y, radius: beat.reach, angle: facing, spread: move.spread ?? Math.PI / 2 };
+    case "rect":
+      return { shape: "rect", x: at.x, y: at.y, angle: facing, length: beat.reach, width: move.width ?? 48 };
+    default:
+      return undefined;
   }
 }
 

@@ -4,6 +4,7 @@
 
 import { WARRIOR_BASH, WARRIOR_BASIC_COMBO, WARRIOR_CLEAVE, WARRIOR_GUARD, WARRIOR_RALLY, WARRIOR_SKILL1, WARRIOR_THRUST } from "./warrior.ts";
 import { SLIME_BUMP, SLIME_SLAM } from "./slime.ts";
+import { YOUNGLEAF_MOVES } from "./youngleaf.ts";
 
 /** จังหวะโดน 1 ครั้งในท่า */
 export interface MoveBeat {
@@ -38,13 +39,14 @@ export interface MoveBeat {
  * - lock: ล็อกเป้าเดียว ผู้เล่นล็อกมอนที่ใกล้จุดเล็งที่สุดในระยะ (ตีปกติ) มอนล็อกผู้เล่นที่กำลังไล่ (ชน)
  * - cone: กวาดเป็นรูปพัดไปทางจุดเล็ง โดนทุกตัวในพัด
  * - circle: วงกลมรอบตัวผู้ทำท่า ประกาศวงเตือนก่อนโดน
+ * - rect: (G6.3 แชมป์ 15 ธ.ค.) แนวตรงจากตัวผู้ทำท่าไปทางที่หัน ยาว reach กว้าง width ล็อกทิศตอนเริ่มง้าง (มอนทุ่งใบอ่อน)
  * - (G5.13–G5.16 แชมป์ 15 ธ.ค.) ท่า Warrior รอบทดสอบ:
  *   ellipse: วงรีรอบตัว รัศมีแนวนอน radius แนวตั้ง radius × yScale (ผ่าหนัก คำรามท้ารบ)
  *   disk: วงกลมรัศมี radius ศูนย์กลางห่างหน้าตัว offset ไปทาง angle (กระแทกโล่)
  *   corridor: ผู้ทำท่าพุ่งไปทาง angle ไกลสุด beats[0].reach ช่วง travel ชนกำแพงหยุด โดนตัวที่ทางพุ่งผ่าน กว้าง width (แทงเปิดทาง)
  *   self: ไม่มีพื้นที่โดน ผลกับตัวเอง (ตั้งโล่)
  */
-export type MoveTargeting = "lock" | "cone" | "circle" | "ellipse" | "disk" | "corridor" | "self";
+export type MoveTargeting = "lock" | "cone" | "circle" | "rect" | "ellipse" | "disk" | "corridor" | "self";
 
 export interface MoveDef {
   /** รหัสท่า ตรงกับ ActionEvent.moveId */
@@ -61,6 +63,8 @@ export interface MoveDef {
   spread?: number;
   /** รัศมีวงเตือน ใช้เมื่อ targeting เป็น "circle" */
   radius?: number;
+  /** (G6.3) rect: ความกว้างแนวตรง (ความยาว = reach ของจังหวะ) · (G5.13) corridor: ความกว้างทางพุ่งทั้งหมด */
+  width?: number;
   /** ท่านี้ประกาศวงเตือนก่อนโดน */
   telegraphed: boolean;
   beats: readonly MoveBeat[];
@@ -68,8 +72,6 @@ export interface MoveDef {
   yScale?: number;
   /** (G5.14) disk: ศูนย์กลางวงอยู่หน้าตัวไกลเท่านี้ */
   offset?: number;
-  /** (G5.13) corridor: ความกว้างทางพุ่งทั้งหมด */
-  width?: number;
   /** (G5.13) corridor: ช่วงเวลาที่ตัวพุ่ง นับจากเริ่มท่า */
   travel?: { fromMs: number; toMs: number };
   /** (G5.16) ตั้งโล่: ลดดาเมจจากครึ่งด้านหน้า reducePct (ตามระดับ ดู warriorGuardReducePct) นาน durationMs */
@@ -89,6 +91,9 @@ export const MOVES: Readonly<Record<string, readonly MoveDef[]>> = {
   "warrior.rally": [WARRIOR_RALLY],
   "slime.bump": [SLIME_BUMP],
   "slime.slam": [SLIME_SLAM],
+  // ---- (G6.3 แชมป์ 15 ธ.ค. 2026) ท่ามอนทุ่งใบอ่อน 5 ชนิด data/youngleaf.ts · ทีม ก เพิ่มท่า Warrior นอกบล็อกนี้ ----
+  ...Object.fromEntries(YOUNGLEAF_MOVES.map((m) => [m.moveId, [m]])),
+  // ---- จบบล็อกมอนทุ่งใบอ่อน ----
 };
 
 /** หาท่าจากรหัสท่าและลำดับคอมโบ (ActionEvent.comboIndex) */

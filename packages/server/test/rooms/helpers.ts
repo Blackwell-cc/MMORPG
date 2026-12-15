@@ -37,6 +37,8 @@ export async function makeRoom(
     playerSpawnJitter: 0,
     // ไม่มีของกีดขวาง ตำแหน่งในเทสต์เดิมจึงไม่เปลี่ยน · เทสต์การชนใส่ collision เอง
     collision: emptyCollisionWorld(FIRST_MAP.width, FIRST_MAP.height),
+    // (G6.3 แชมป์ 15 ธ.ค.) ชุดทดสอบเดิมมีแต่สไลม์ที่วางเอง · เทสต์มอนทุ่งใบอ่อนใส่ youngleafSites เอง
+    youngleafSites: [],
     ...rest,
   });
   const room = (await colyseus.createRoom(ROOM_FIELD, {})) as unknown as FieldRoom;

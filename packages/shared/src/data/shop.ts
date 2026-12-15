@@ -33,6 +33,17 @@ export const SELL_PRICES: Readonly<Record<string, number>> = {
   [ITEM.mpPotionL]: 37,
   // (อุปกรณ์ ขั้น B · 14 ธ.ค.) ครึ่งราคาซื้อปัดลง · ค่าทดลอง ยังไม่อนุมัติ
   ...Object.fromEntries(Object.entries(EQUIPMENT_BUY_PRICES).map(([id, price]) => [id, Math.floor(price / 2)])),
+  // (G7.21 แชมป์ 15 ธ.ค. 2026) ของดรอปทุ่งใบอ่อน 26 ชิ้น · ราคา = sellPrice ใน data/Monster/*.json ของ Codex (meadow-01.md)
+  // **ค่าทดลอง ยังไม่อนุมัติ** · ร้านรับซื้อรับ (all) · ทดสอบเทียบกับไฟล์ของ Codex ทุกครั้ง (server/test/youngleaf)
+  [ITEM.hibiscus]: 2, [ITEM.bluebell]: 2,
+  [ITEM.purpleMushroom]: 2, [ITEM.youngLeaf]: 3, [ITEM.shellShard]: 5, [ITEM.acornHusk]: 5, [ITEM.oldCloth]: 6,
+  [ITEM.clearSeed]: 2, [ITEM.dew]: 6, [ITEM.jellyPearl]: 25,
+  [ITEM.capChip]: 2, [ITEM.spores]: 7, [ITEM.glassShroom]: 30,
+  [ITEM.fluff]: 3, [ITEM.grassBraid]: 8, [ITEM.clover]: 35,
+  [ITEM.wavePebble]: 3, [ITEM.rainbowShell]: 10, [ITEM.streamPearl]: 45,
+  [ITEM.resin]: 4, [ITEM.jadeWing]: 11, [ITEM.goldAcorn]: 55,
+  [ITEM.copperButton]: 5, [ITEM.campPin]: 13, [ITEM.silverBadge]: 65,
+  [ITEM.amberRing]: 150,
 };
 
 /**

@@ -5,6 +5,9 @@ import type { MonsterMode } from "@upclass/shared";
 import { clamp, slimeSlamPose, smooth, starterSlimePose } from "./codex/painters.js";
 import type { WorldImages } from "./assets.ts";
 import { toDemo } from "./units.ts";
+import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
+import { claimBurst, paintBreak, stunTitle } from "./monster-break.ts";
+import { BURST_DONE_S, RigClock, stunMsOf, type StunLook } from "./youngleaf-look.ts";
 
 /**
  * ขนาดภาพสไลม์และเงาเทียบภาพเดิม (Codex V78 "ลดขนาดสไลม์อีก 20%" · V80 คงไว้ครั้งเดียว) ยึดโคนเดิม
@@ -44,14 +47,83 @@ export class SlimeView {
   burst = false;
   slam: SlamPlay | undefined;
   bump: BumpPlay | undefined;
-  private lastMoveAt = Number.NEGATIVE_INFINITY;
+  protected lastMoveAt = Number.NEGATIVE_INFINITY;
   private placed = false;
-  private lastTick = 0;
+  protected lastTick = 0;
+  /** (G6.23) ทิศที่ห้องส่งมา (เรเดียน) · faceRight ยังใช้กับภาพสไลม์เดิม */
+  facingAngle = Math.PI;
+  /** (G6.10) โล่จากสถานะห้อง · shieldMax 0 = ไม่มีโล่ (ไม่วาดหลอด) */
+  shield = 0;
+  shieldMax = 0;
+  /** (G6.10) สตันถึงเวลานี้ (ms เวลาเครื่อง แปลงจากเวลาเซิร์ฟเวอร์) · 0 = ไม่สตัน */
+  protected stunUntilMs = 0;
+  /** (G6.23) นาฬิกาท่า/สตันจากเหตุการณ์ของห้อง (หน่วย ms เวลาเครื่อง) */
+  readonly clock: RigClock;
+  /** โบนัสระหว่างสตันของชนิดนี้ (ป้ายบนหัว) */
+  readonly bonusPct: number;
+  /** ได้โควตาเล่นช่วงระเบิดของภาพแตกครั้งล่าสุดไหม (monster-break.ts BURST_CAP) */
+  private burstSlot = true;
 
   constructor(
     readonly id: string,
     readonly typeId: string,
-  ) {}
+  ) {
+    let h = 0;
+    for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+    this.clock = new RigClock(stunMsOf(typeId), (h % 1000) / 1000);
+    this.bonusPct = MONSTER_TYPES[typeId]?.shield?.bonusPct ?? 0;
+  }
+
+  /** (G6.10) โล่จากสถานะห้อง */
+  setShield(shield: number, shieldMax: number): void {
+    this.shield = Math.max(0, shield);
+    this.shieldMax = Math.max(0, shieldMax);
+  }
+
+  /**
+   * (G6.10) สตันที่เหลือ (ms) จากสถานะห้อง ณ เวลาเครื่อง now (วินาที)
+   * แปลงเป็นเวลาเครื่องครั้งเดียว ขยับเฉพาะเมื่อห้องเปลี่ยนค่าจริง (ต่างเกิน 120 ms) กันภาพสั่นตามเวลาเครือข่าย
+   */
+  setStun(leftMs: number, now: number): void {
+    if (!(leftMs > 0)) {
+      this.stunUntilMs = 0;
+      return;
+    }
+    const until = now * 1000 + leftMs;
+    if (Math.abs(until - this.stunUntilMs) > 120) this.stunUntilMs = until;
+  }
+
+  /** (G6.10) ผลโดนจาก HitEvent: โล่แตก = เล่นภาพแตกครั้งเดียว · stunLeftMs = สตันที่เหลือตอนได้ข้อความ */
+  serverHit(now: number, hit: { killed?: boolean; broke?: boolean; stunLeftMs?: number }): void {
+    const ms = now * 1000;
+    const stunUntil = hit.stunLeftMs && hit.stunLeftMs > 0 ? ms + hit.stunLeftMs : 0;
+    if (stunUntil) this.stunUntilMs = stunUntil;
+    if (hit.broke) this.burstSlot = claimBurst(this.id, ms);
+    this.clock.onHit(ms, { ...(hit.killed ? { killed: true } : {}), ...(hit.broke ? { broke: true } : {}), stunUntil });
+  }
+
+  /** สตันอยู่ไหม (ภาพ) */
+  stunLook(now: number): StunLook | undefined {
+    const look = this.clock.stun(now * 1000);
+    // ไม่ได้โควตาระเบิด: เลื่อนไปช่วงดาววน (อายุและความยาวเลื่อนเท่ากัน ดาวยังหมุนและจางตอนหมดสตัน)
+    if (look && !this.burstSlot && look.age < BURST_DONE_S) return { ...look, age: look.age + BURST_DONE_S, duration: look.duration + BURST_DONE_S };
+    return look;
+  }
+
+  /** ความสูงตัวบนจอ (หน่วยเดโม) ใช้วางภาพโล่แตก · สไลม์: ภาพ 73 × SLIME_ART_SCALE */
+  bodyHeight(): number {
+    return 73 * SLIME_ART_SCALE;
+  }
+
+  /** ขอบบนของหลอด HP (หน่วยเดโมเทียบเท้า) */
+  barOffset(): number {
+    return 86;
+  }
+
+  /** ตัวคูณขนาดเงา */
+  shadowScale(): number {
+    return SLIME_ART_SCALE;
+  }
 
   get x(): number {
     return toDemo(this.wx);
@@ -79,10 +151,15 @@ export class SlimeView {
   setMode(mode: MonsterMode, now: number): void {
     if (mode === "dead" && this.deadAt === null) this.deadAt = now;
     if (mode !== "dead" && this.hidden && this.hp > 0) this.respawn();
+    // (G6.10) สตัน = ท่าที่ค้างถูกยกเลิก (ห้องยกเลิกแล้ว ไม่มีฮิตตามมา)
+    if (mode === "stunned") {
+      this.slam = undefined;
+      this.bump = undefined;
+    }
     this.mode = mode;
   }
 
-  private respawn(): void {
+  protected respawn(): void {
     this.hidden = false;
     this.burst = false;
     this.deadAt = null;
@@ -151,6 +228,7 @@ export class SlimeView {
     }
     if (this.slam && now - this.slam.startAt > this.slam.scene.recover + 0.7) this.slam = undefined;
     if (this.bump && now - this.bump.startAt > (this.bump.scene.recover as number) + 0.1) this.bump = undefined;
+    this.clock.onState(now * 1000, { mode: this.mode, stunUntil: this.stunUntilMs, hp: this.hp }, this.moving);
     return { burstNow };
   }
 
@@ -179,6 +257,13 @@ export class SlimeView {
       sx = pose.sx;
       sy = pose.sy;
       rock = pose.rock * (this.faceRight ? -1 : 1);
+    } else if (this.deadAt === null && this.stunLook(now)) {
+      // (G6.10) สตัน: ยุบตัวเป็นแอ่งแล้วเอียงช้า ๆ (ท่าง่ายของสไลม์เดิม ภาพโล่แตกวาดรอบตัว)
+      const st = this.stunLook(now)!;
+      const sway = Math.sin(st.u * Math.PI * 2 * 1.65);
+      sx = 1.12 + 0.03 * sway;
+      sy = 0.84 - 0.03 * sway;
+      rock = 0.07 * sway;
     } else if (this.moving && this.deadAt === null) {
       // กระดึบติดพื้นตอนเดิน (เดโม starter-slime ช่วง approach: 3 จังหวะต่อ 1.12 วินาที)
       const cycle = Math.sin((now * Math.PI * 6) / 1.12);
@@ -194,6 +279,8 @@ export class SlimeView {
     const recoil = age >= 0 && age < 0.15 ? Math.sin((Math.PI * age) / 0.15) * (1 - age / 0.15) : 0;
     const squash = 1 - 0.4 * compression - 0.19 * recoil;
     const widen = 1 + 0.2 * compression + 0.17 * recoil;
+    const stun = this.deadAt === null ? this.stunLook(now) : undefined;
+    if (stun) paintBreak(ctx, this.x, this.y, this.bodyHeight(), stun, "back");
     ctx.save();
     ctx.translate(this.x + ox, this.y + oy - z);
     ctx.rotate(Math.cos(this.knockAngle) * hop * 0.19 + rock);
@@ -201,6 +288,7 @@ export class SlimeView {
     if (age >= 0 && age < 0.047) ctx.filter = "brightness(0) invert(1)";
     ctx.drawImage(img.slime, -40, -73, 80, 80);
     ctx.restore();
+    if (stun) paintBreak(ctx, this.x, this.y, this.bodyHeight(), stun, "front");
   }
 
   /** ความสูงที่ลอยอยู่ (ใช้ย่อเงา) */
@@ -209,22 +297,54 @@ export class SlimeView {
     return slimeSlamPose(now - this.slam.startAt, this.slam.scene).z as number;
   }
 
-  /** แถบ HP เหนือหัว จาก bar() ในเดโม (ไม่มีแถบเกราะ เพราะวง 1 ยังไม่มีระบบเกราะ) */
+  /**
+   * แถบ HP เหนือหัว จาก bar() ในเดโม
+   * (G6.10) มอนมีโล่: หลอดโล่สีเทาใต้ HP (paint.mjs) · ระหว่างสตันมีป้ายโบนัสและเวลาที่เหลือเหนือหลอด
+   */
   drawBar(ctx: CanvasRenderingContext2D, now: number): void {
     if (this.hidden || this.hp <= 0) return;
     const width = 70;
     const height = 10;
     const x = this.x - width / 2;
-    const y = this.y - 86;
+    const stun = this.stunLook(now);
+    // ระหว่างสตัน หลอดย้ายลงใต้เท้า เปิดที่ให้คำ BREAK และดาววนเหนือหัว (previews/youngleaf-hunt/paint.mjs paintHealth)
+    const y = stun ? this.y + 52 : this.y - this.barOffset();
     const recent = now - this.hitAt < 0.14;
+    const shielded = this.shieldMax > 0;
+    const extra = shielded ? 6 : 0;
     ctx.save();
+    if (stun && this.bonusPct > 0) {
+      ctx.font = "bold 12px Tahoma, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "bottom";
+      ctx.lineJoin = "round";
+      const title = stunTitle(this.bonusPct, stun.leftMs);
+      ctx.strokeStyle = "#20201d";
+      ctx.lineWidth = 3;
+      ctx.strokeText(title, this.x, y - 5);
+      ctx.fillStyle = "#ffe79d";
+      ctx.fillText(title, this.x, y - 5);
+    }
     ctx.beginPath();
-    ctx.roundRect(x - 3, y - 3, width + 6, height + 6, 8);
+    ctx.roundRect(x - 3, y - 3, width + 6, height + 6 + extra, 8);
     ctx.fillStyle = "#262231";
     ctx.fill();
     ctx.strokeStyle = this.targeted ? "#ffe4a5" : "#746174";
     ctx.lineWidth = 1.35;
     ctx.stroke();
+    if (shielded) {
+      ctx.beginPath();
+      ctx.roundRect(x, y + height + 2, width, 4, 1.5);
+      ctx.fillStyle = "#45454a";
+      ctx.fill();
+      const sw = (width * Math.min(this.shield, this.shieldMax)) / this.shieldMax;
+      if (sw > 0) {
+        ctx.beginPath();
+        ctx.roundRect(x, y + height + 2, sw, 4, 1.5);
+        ctx.fillStyle = "#bcbec1";
+        ctx.fill();
+      }
+    }
     ctx.beginPath();
     ctx.roundRect(x, y, width, height, 5);
     ctx.clip();
