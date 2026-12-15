@@ -35,6 +35,7 @@ import { pickNearestInReach } from "@upclass/shared/rules/combat.ts";
 import { canPayMp, REJECT_NO_MP } from "@upclass/shared/rules/mana.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { GAME_RULES, TUNING } from "../config/tuning.ts";
+import { reviveView } from "../logic/field-revive.ts";
 import { mapArt } from "../art/hud/assets.ts";
 import { FpsBox } from "../debug/fps-box.ts";
 import { ActionGate, type ActionPlan } from "../logic/action-gate.ts";
@@ -602,6 +603,7 @@ export class FieldScene extends Phaser.Scene {
     this.checkArrival(connected, state);
     this.updateHud(now, state);
     this.hud.update(now, this.scale.width, this.scale.height);
+    this.updateRevive(state);
     this.updateWorldMap(now, state, esc);
 
     if (import.meta.env.DEV && this.keyTaps.take("F9")) this.link.debugDrop();
@@ -661,6 +663,18 @@ export class FieldScene extends Phaser.Scene {
       this.lastFpsShowAt = now;
       this.fpsBox.show(this.frames.summary());
     }
+  }
+
+  /** (G3.6 แชมป์) แผงฟื้นอัตโนมัติแบบ C: เวลาที่เหลือจาก downAt ของเซิร์ฟเวอร์ · ตัวเราเท่านั้น · ทุ่งใบอ่อนเท่านั้น */
+  private updateRevive(state: FieldStateLike | undefined): void {
+    if (!this.hud.setRevive) return;
+    const sid = this.link.sessionId;
+    const mine = sid ? state?.players.get(sid) : undefined;
+    const view = reviveView({ mapId: this.mapId, self: mine, serverNow: this.serverNow });
+    if (!view.show) return this.hud.setRevive(view, undefined);
+    const cam = this.cameras.main;
+    const p = this.selfPos() ?? (mine ? { x: mine.x, y: mine.y } : undefined);
+    this.hud.setRevive(view, p ? { x: (p.x - cam.worldView.x) * cam.zoom, y: (p.y - cam.worldView.y) * cam.zoom } : undefined);
   }
 
   /** ท่าล้ม/ลุกของผู้เล่นคนนี้ตอนนี้ จาก downAt/upAt กับนาฬิกาเซิร์ฟเวอร์ */
