@@ -6,6 +6,7 @@
 // ภาพที่เจ้าของอนุมัติ docs/34-starter-slime-visual.md: สไลม์ช่วงต้นเข้าประชิดแล้วชนตัวสั้น ๆ เป็นท่าปกติ
 // ท่าทุบมีวงเตือนเก็บไว้เป็นท่าทดสอบของวง 1 (เกณฑ์ 8) แยกจากท่าปกติ: ชน ชน ทุบ วนไป
 
+import type { MonsterShieldDef } from "../rules/monster-shield.ts";
 import type { MoveDef } from "./moves.ts";
 import { ITEM } from "./items.ts";
 import { PLAYER } from "./player.ts";
@@ -99,6 +100,11 @@ export interface MonsterTypeDef {
   /** ตายแล้วเกิดใหม่ที่จุดเดิมหลังเวลานี้ */
   respawnMs: number;
   drops: readonly DropChance[];
+  /**
+   * (G6.10) โล่ BREAK สตัน และโบนัสระหว่างสตัน · ไม่มี = ไม่มีโล่ (หัก HP ตรงแบบเดิม)
+   * ห้องใช้เมื่อเปิดสวิตช์ monsterBreak ของห้องเท่านั้น (ดู packages/server/src/rooms/config.ts)
+   */
+  shield?: MonsterShieldDef;
 }
 
 export const SLIME_LEAF: MonsterTypeDef = {
@@ -123,6 +129,11 @@ export const SLIME_LEAF: MonsterTypeDef = {
    * เดิมมีเหรียญ โอกาส 0.6 ครั้งละ 2–6 · ถอดออก 13 ธ.ค. (ลูกทีม ก) ไม่เปลี่ยนแถวเยลลี่
    */
   drops: [{ itemTypeId: ITEM.slimeJelly, chance: 0.8, min: 1, max: 2 }],
+  /**
+   * (G6.10) ค่าทดลอง ยังไม่อนุมัติ · จาก data/Monster/leaf-slime.json design.combat.shield (Codex G6.9)
+   * กลไกเจ้าของยืนยัน 15 ธ.ค. 2026 · ตัวเลขรอตรวจ: Warrior Lv.1 ตีปกติ 18 + 24 = 42 โล่แตกพอดีฮิตที่ 2
+   */
+  shield: { max: 42, stunMs: 1150, bonusPct: 35 },
 };
 
 export const MONSTER_TYPES: Readonly<Record<string, MonsterTypeDef>> = {

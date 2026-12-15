@@ -55,7 +55,8 @@ export interface GearView {
   readonly size: number;
 }
 
-export type MonsterMode = "idle" | "wander" | "chase" | "windup" | "dead";
+/** (G6.10) "stunned" = โล่แตกแล้วสตัน ไม่เดิน ไม่โจมตี จนถึง stunUntil */
+export type MonsterMode = "idle" | "wander" | "chase" | "windup" | "stunned" | "dead";
 
 export interface MonsterView {
   id: string;
@@ -67,6 +68,11 @@ export interface MonsterView {
   hp: number;
   maxHp: number;
   mode: MonsterMode;
+  /** (G6.10) โล่ที่เหลือ · ไม่มี หรือ shieldMax 0 = มอนไม่มีโล่ (ห้องปิด BREAK) */
+  shield?: number;
+  shieldMax?: number;
+  /** (G6.10) สตันถึงเวลานี้ (เวลาเซิร์ฟเวอร์) · 0 = ไม่สตัน · กลับเข้าฉากกลางสตันใช้ค่านี้เล่นท่าสตันต่อ ไม่ระเบิดซ้ำ */
+  stunUntil?: number;
 }
 
 export interface DropView {

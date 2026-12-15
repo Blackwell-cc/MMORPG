@@ -7,7 +7,7 @@
 // กติกา: ทุกค่าที่ส่งเข้ามาเป็นผลที่เซิร์ฟเวอร์ยืนยันแล้ว หรือเป็นภาพที่เล่นไปก่อน (เช่นรอยฟัน)
 // ตัววาดห้ามคำนวณดาเมจ ตำแหน่ง หรือผลใด ๆ เอง ทำหน้าที่วาดอย่างเดียว
 import type Phaser from "phaser";
-import type { AreaShape, AttackKind, MonsterMode } from "@upclass/shared";
+import type { AreaShape, AttackKind, MonsterMode, StatBlock } from "@upclass/shared";
 import type { EquipSlot } from "@upclass/shared/data/equipment.ts";
 import type { MapLayout } from "@upclass/shared/data/maps.ts";
 import type { CollisionWorld } from "@upclass/shared/rules/collision.ts";
@@ -326,6 +326,30 @@ export interface ShopOutcome {
  * (ลูกทีม ค เพิ่ม รอบ 11) คำขอที่หน้าต่างร้าน/กระเป๋าให้ฉากส่ง (หน้าต่างไม่ส่งเอง)
  * คืน false = ไม่ได้ส่ง (ไม่ได้เชื่อมต่อ มีคำขอค้าง หรือเซิร์ฟเวอร์ไม่รองรับ) · เงินและของเปลี่ยนเมื่อเซิร์ฟเวอร์ตอบเท่านั้น
  */
+/**
+ * มานา Job Lv Job EXP จาก S2C.growth · (แชมป์ เพิ่ม 15 ธ.ค. G4.4) ช่องที่เหลือเป็นตัวเลือก ฉากส่ง GrowthSnapshot ทั้งก้อนมาอยู่แล้ว
+ * หน้าต่างสเตตัส V88 ใช้ stats statsAdded statPoints · หน้าต่างสกิลใช้ skillRanks skillPoints
+ */
+export interface GrowthView {
+  mp: number;
+  maxMp: number;
+  jobLevel: number;
+  jobExp: number;
+  jobExpToNext: number;
+  jobMaxLevel?: number;
+  stats?: StatBlock;
+  statsAdded?: StatBlock;
+  statPoints?: number;
+  skillRanks?: Record<string, number>;
+  skillPoints?: number;
+}
+
+/** (แชมป์ เพิ่ม 15 ธ.ค. G4.4) ผลคำขอเติบโต: stats = ลงแต้มสเตตัส · skills = ลงแต้มสกิล */
+export interface GrowthOutcome {
+  kind: "stats" | "skills";
+  ok: boolean;
+}
+
 export interface ShopActions {
   sellCart(lines: { stackId: string; qty: number }[]): boolean;
   buyback(lines: { entryId: string; qty: number }[]): boolean;
@@ -335,6 +359,10 @@ export interface ShopActions {
   /** (Session B เพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) สวมกองนี้ / ถอดช่องนี้ · false = ไม่ได้ส่ง (มีคำขอค้าง ไม่ได้เชื่อมต่อ เซิร์ฟเวอร์ไม่รองรับ) · ไม่มี = ไม่มีปุ่มสวม/ถอด */
   equip?(stackId: string): boolean;
   unequip?(slot: string): boolean;
+  /** (แชมป์ เพิ่ม 15 ธ.ค. G4.4) ยืนยันแต้มสเตตัสที่จัดไว้ (C2S.allocateStats ครั้งเดียว) · add = แต้มที่เพิ่มต่อค่า */
+  allocateStats?(add: Partial<StatBlock>): boolean;
+  /** (แชมป์ เพิ่ม 15 ธ.ค. G4.6) อัปสกิลจากหน้าต่างสกิล (C2S.learnSkills ครั้งเดียว) · ranks = ระดับเป้าหมายหลังยืนยัน */
+  learnSkills?(ranks: Record<string, number>): boolean;
 }
 
 /** (ลูกทีม ก รอบ 19) ปุ่มในกล่องสถานะการเชื่อมต่อ เช่น "ลองอีกครั้ง" */
@@ -359,7 +387,9 @@ export interface HudView {
   /** เงิน (จำนวนเหรียญในกระเป๋าที่เซิร์ฟเวอร์ยืนยัน) */
   setWallet?(coins: number): void;
   /** มานา Job Lv Job EXP จาก S2C.growth ล่าสุด · ยังไม่เรียก = HUD ขึ้น "—" จาง ๆ */
-  setGrowth?(g: { mp: number; maxMp: number; jobLevel: number; jobExp: number; jobExpToNext: number }): void;
+  setGrowth?(g: GrowthView): void;
+  /** (แชมป์ เพิ่ม 15 ธ.ค. G4.4) ผลคำขอลงแต้มสเตตัส/สกิล ครั้งเดียวต่อคำขอ (หน้าต่างเลิกรอ) */
+  growthOutcome?(o: GrowthOutcome): void;
   /** มินิแมป เรียกราว 5 ครั้งต่อวินาที */
   setMinimap?(view: MinimapView): void;
   /** (ลูกทีม ค เพิ่ม 12 ธ.ค.) ตัวติดตามภารกิจใต้มินิแมป เรียกเมื่อความคืบหน้าเปลี่ยน · รายการว่าง = ซ่อน */

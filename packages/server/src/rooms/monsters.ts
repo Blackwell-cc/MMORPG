@@ -8,6 +8,7 @@ import { PLAYER } from "@upclass/shared/data/player.ts";
 import type { MonsterAttackStep, MonsterTypeDef } from "@upclass/shared/data/slime.ts";
 import { compileCollision, moveBody, nearestFree, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { angleTo, clamp, distance, type Point } from "@upclass/shared/rules/geometry.ts";
+import type { MonsterShieldDef } from "@upclass/shared/rules/monster-shield.ts";
 import { randomBetween, type Rng } from "@upclass/shared/rules/random.ts";
 import { currentFieldRoomConfig, type GiveUpReset } from "./config.ts";
 import { MonsterState, type PlayerState } from "./state.ts";
@@ -89,6 +90,8 @@ export class MonsterBrain {
   private passiveUntilHit = false;
   /** ตัวเลือก ข: ไม่รับดาเมจถึงเวลานี้ (0 = ไม่มี) · หมดก่อนถ้ากลับเข้าเขตเดินเล่นรอบบ้าน */
   private shieldUntil = 0;
+  /** (G6.10) รหัสฮิตที่คิดแล้วในชีวิตนี้ (shieldHitKey) ฮิตรหัสเดิมไม่คิดซ้ำ · ล้างเมื่อเกิดใหม่ */
+  private readonly hitKeys = new Set<string>();
 
   constructor(
     readonly id: string,
@@ -99,6 +102,8 @@ export class MonsterBrain {
     readonly giveUpReset: GiveUpReset | null = currentFieldRoomConfig().slimeGiveUpReset,
     /** ลำธารที่ใช้ตัดสินว่าเป้าอยู่คนละฝั่งน้ำ (giveUpAcrossWater) · ตอนนี้มีสไลม์แค่ในทุ่งใบอ่อน */
     readonly water: CollisionWorld = MEADOW_WATER,
+    /** (G6.10) เปิดโล่ BREAK สตัน · ค่าเริ่มอ่านจากค่าตั้งห้อง (ปิดอยู่) */
+    readonly breakOn: boolean = currentFieldRoomConfig().monsterBreak,
   ) {
     this.state.id = id;
     this.state.typeId = def.typeId;
@@ -112,6 +117,34 @@ export class MonsterBrain {
   /** ตัวเลือก ข: กำลังเดินกลับหลังเลิกไล่ ไม่รับดาเมจ (ห้องตัดสินดาเมจเป็น 0) */
   get shielded(): boolean {
     return this.shieldUntil > 0;
+  }
+
+  /** (G6.10) ค่าโล่ที่ใช้จริง: ห้องเปิด BREAK และชนิดนี้มีโล่ · undefined = หัก HP ตรงแบบเดิม */
+  get shieldDef(): MonsterShieldDef | undefined {
+    return this.breakOn ? this.def.shield : undefined;
+  }
+
+  /** (G6.10) จดรหัสฮิต คืน false ถ้าเคยคิดแล้ว (ห้ามคิดซ้ำ) */
+  acceptHit(key: string): boolean {
+    if (this.hitKeys.has(key)) return false;
+    this.hitKeys.add(key);
+    return true;
+  }
+
+  /**
+   * (G6.10) โล่แตก: สตันถึง until · ยกเลิกท่าที่ค้าง (ชนหรือทุบไม่โดนใคร) หยุดเดิน ล้างแรงดัน ไม่โจมตีจนถึง until
+   * ฟื้นแล้วเริ่มง้างใหม่ได้ทันทีถ้าเป้ายังอยู่ในระยะ (ตาม rules.mjs: windup ใหม่ที่เวลาสิ้นสุดสตัน)
+   */
+  stun(until: number) {
+    this.attack = null;
+    this.wanderTo = null;
+    this.push = { x: 0, y: 0 };
+    this.stuckMs = 0;
+    this.chaseWindow = { ms: 0, gained: 0, expected: 0 };
+    this.recoverUntil = until;
+    this.attackReadyAt = until;
+    this.state.stunUntil = until;
+    this.setMode("stunned");
   }
 
   private setMode(mode: MonsterMode) {
@@ -138,6 +171,8 @@ export class MonsterBrain {
     this.chaseWindow = { ms: 0, gained: 0, expected: 0 };
     this.passiveUntilHit = false;
     this.shieldUntil = 0;
+    this.refillShield();
+    this.hitKeys.clear();
     this.idleUntil = host.now + randomBetween(host.rng, this.def.idleMinMs, this.def.idleMaxMs);
   }
 
@@ -149,7 +184,8 @@ export class MonsterBrain {
     if (this.targetSession === null) this.targetSession = sessionId;
     this.returning = false;
     this.passiveUntilHit = false;
-    if (!this.attack && push > 0) {
+    // (G6.10) สตันอยู่: ไม่ถอยตามแรงดัน (หยุดการเคลื่อนที่จนฟื้น)
+    if (!this.attack && push > 0 && this.state.stunUntil === 0) {
       const d = distance(from, this.state) || 1;
       this.push.x += ((this.state.x - from.x) / d) * push;
       this.push.y += ((this.state.y - from.y) / d) * push;
@@ -171,6 +207,15 @@ export class MonsterBrain {
     this.wanderTo = null;
     this.push = { x: 0, y: 0 };
     this.respawnAt = now + this.def.respawnMs;
+    this.state.stunUntil = 0;
+  }
+
+  /** (G6.10) โล่เต็มและไม่สตัน: เกิดใหม่ หรือรีเซ็ตการต่อสู้เต็มรอบ (ตัวเลือก ข) · โล่ไม่ฟื้นระหว่างสู้ */
+  private refillShield() {
+    const max = this.shieldDef?.max ?? 0;
+    this.state.shield = max;
+    this.state.shieldMax = max;
+    this.state.stunUntil = 0;
   }
 
   /** ผู้เล่นหลุดหรือตาย เลิกไล่คนนั้น */
@@ -192,6 +237,16 @@ export class MonsterBrain {
         this.reset(host);
       }
       return;
+    }
+
+    // (G6.10) สตัน: ไม่เดิน ไม่ถอย ไม่โจมตีจนถึง stunUntil แล้วกลับมาไล่และง้างใหม่
+    if (this.state.stunUntil > 0) {
+      if (now < this.state.stunUntil) {
+        this.setMode("stunned");
+        return;
+      }
+      this.state.stunUntil = 0;
+      this.setMode("idle");
     }
 
     if (this.attack) {
@@ -404,6 +459,7 @@ export class MonsterBrain {
     const rule = this.giveUpReset;
     if (!rule) return;
     this.state.hp = this.def.maxHp;
+    this.refillShield();
     this.damageBy.clear();
     this.targetSession = null;
     this.shieldUntil = rule.shieldMaxMs > 0 ? host.now + rule.shieldMaxMs : 0;

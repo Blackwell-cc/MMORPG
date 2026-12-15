@@ -1,0 +1,281 @@
+{
+  "version": "V104",
+  "status": "proposal",
+  "scope": "Warrior tier 2 motion study only. Two proposed paths from the V53 catalog. No unlock, save, server or live game balance.",
+  "source": "UPCLASS Online V99g rig, V53 icon atlas and V103 Canvas primitives. New procedural motion, effects and Web Audio for this project. No external media added.",
+  "format": "live skeletal poses + deterministic Canvas + synthesized audio",
+  "anchor": "actor feet, world space",
+  "faces": "right and mirrored left, projected vertical aim",
+  "slots": [
+    "top",
+    "pants",
+    "main hand",
+    "off hand"
+  ],
+  "order": [
+    "start",
+    "drive",
+    "first contact or activation",
+    "end"
+  ],
+  "paths": {
+    "blade": {
+      "name": "อัศวินคมดาบ",
+      "english": "Blade Knight",
+      "combo": [
+        "gale",
+        "pierce",
+        "finish"
+      ],
+      "skills": [
+        "gale",
+        "pierce",
+        "finish",
+        "cross",
+        "honed",
+        "rhythm",
+        "pursuit",
+        "flow"
+      ]
+    },
+    "paladin": {
+      "name": "พาลาดิน",
+      "english": "Paladin",
+      "combo": [
+        "command",
+        "dawn",
+        "verdict"
+      ],
+      "skills": [
+        "dawn",
+        "command",
+        "rampart",
+        "verdict",
+        "safeguard",
+        "anchor",
+        "guardlight",
+        "protect"
+      ]
+    }
+  },
+  "skills": {
+    "gale": {
+      "name": "พายุคมดาบ",
+      "job": "blade",
+      "key": "1",
+      "kind": "active",
+      "area": "fan",
+      "timesMs": [
+        0,
+        142,
+        245,
+        786
+      ],
+      "beatsMs": [
+        245,
+        491
+      ],
+      "durationS": 0.786,
+      "groundDurationS": 1.08,
+      "releaseDurationS": 1.02
+    },
+    "pierce": {
+      "name": "แทงทะลวง",
+      "job": "blade",
+      "key": "2",
+      "kind": "active",
+      "area": "line",
+      "timesMs": [
+        0,
+        238,
+        343,
+        778
+      ],
+      "durationS": 0.778,
+      "groundDurationS": 1.02,
+      "releaseDurationS": 1.02
+    },
+    "finish": {
+      "name": "ดาบปิดฉาก",
+      "job": "blade",
+      "key": "3",
+      "kind": "active",
+      "area": "point",
+      "timesMs": [
+        0,
+        315,
+        498,
+        1047
+      ],
+      "durationS": 1.047,
+      "groundDurationS": 1.43,
+      "releaseDurationS": 1.02
+    },
+    "cross": {
+      "name": "ก้าวตัดแนว",
+      "job": "blade",
+      "key": "4",
+      "kind": "active",
+      "area": "fan",
+      "timesMs": [
+        0,
+        126,
+        321,
+        697
+      ],
+      "durationS": 0.697,
+      "groundDurationS": 0.97,
+      "releaseDurationS": 1.02
+    },
+    "honed": {
+      "name": "เร่งคม",
+      "job": "blade",
+      "key": "5",
+      "kind": "buff",
+      "area": "self",
+      "timesMs": [
+        0,
+        225,
+        432,
+        890
+      ],
+      "durationS": 0.89,
+      "groundDurationS": 1.24,
+      "releaseDurationS": 1.02,
+      "previewEffectS": 6
+    },
+    "rhythm": {
+      "name": "จังหวะดาบ",
+      "job": "blade",
+      "key": null,
+      "kind": "passive",
+      "durationS": 1.12,
+      "trigger": "three connected basics"
+    },
+    "pursuit": {
+      "name": "ไล่คม",
+      "job": "blade",
+      "key": null,
+      "kind": "passive",
+      "durationS": 1.12,
+      "previewEffectS": 2,
+      "trigger": "defeat primary with finish"
+    },
+    "flow": {
+      "name": "คมไม่ขาด",
+      "job": "blade",
+      "key": null,
+      "kind": "passive",
+      "durationS": 1.12,
+      "previewEffectS": 0.096,
+      "trigger": "connect a sword skill then chain"
+    },
+    "dawn": {
+      "name": "คมแสงพิทักษ์",
+      "job": "paladin",
+      "key": "1",
+      "kind": "active",
+      "area": "fan",
+      "timesMs": [
+        0,
+        266,
+        432,
+        928
+      ],
+      "durationS": 0.928,
+      "groundDurationS": 1.29,
+      "releaseDurationS": 1.02
+    },
+    "command": {
+      "name": "บัญชาแนวหน้า",
+      "job": "paladin",
+      "key": "2",
+      "kind": "active",
+      "area": "ring",
+      "timesMs": [
+        0,
+        275,
+        458,
+        1017
+      ],
+      "durationS": 1.017,
+      "groundDurationS": 1.52,
+      "releaseDurationS": 1.02,
+      "previewEffectS": 3
+    },
+    "rampart": {
+      "name": "กำแพงโล่",
+      "job": "paladin",
+      "key": "3",
+      "kind": "buff",
+      "area": "guard",
+      "timesMs": [
+        0,
+        173,
+        309,
+        694
+      ],
+      "durationS": 0.694,
+      "groundDurationS": 1.13,
+      "releaseDurationS": 1.02,
+      "previewEffectS": 4
+    },
+    "verdict": {
+      "name": "กระแทกแสง",
+      "job": "paladin",
+      "key": "4",
+      "kind": "active",
+      "area": "point",
+      "timesMs": [
+        0,
+        272,
+        421,
+        937
+      ],
+      "durationS": 0.937,
+      "groundDurationS": 1.39,
+      "releaseDurationS": 1.02
+    },
+    "safeguard": {
+      "name": "แสงประคอง",
+      "job": "paladin",
+      "key": "5",
+      "kind": "buff",
+      "area": "ward",
+      "timesMs": [
+        0,
+        290,
+        513,
+        1165
+      ],
+      "durationS": 1.165,
+      "groundDurationS": 1.76,
+      "releaseDurationS": 1.02,
+      "previewEffectS": 6
+    },
+    "anchor": {
+      "name": "หลักแนวหน้า",
+      "job": "paladin",
+      "key": null,
+      "kind": "passive",
+      "durationS": 1.12,
+      "trigger": "incoming impact"
+    },
+    "guardlight": {
+      "name": "แรงสะท้อนโล่",
+      "job": "paladin",
+      "key": null,
+      "kind": "passive",
+      "durationS": 1.12,
+      "trigger": "intercept with rampart"
+    },
+    "protect": {
+      "name": "ยืนเคียง",
+      "job": "paladin",
+      "key": null,
+      "kind": "passive",
+      "durationS": 1.12,
+      "trigger": "safeguard affects self or a nearby ally"
+    }
+  }
+}
