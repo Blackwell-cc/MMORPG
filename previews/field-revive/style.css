@@ -1,0 +1,43 @@
+body{height:100vh;display:grid;place-items:center;overflow:hidden;color:#fff5d7;font:500 22px/1.4 Prompt}
+article{width:1920px;height:1080px;position:relative;zoom:min(calc(100vw / 1920px),calc(100vh / 1080px))}
+canvas{filter:saturate(.52) brightness(.83)}
+article:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 48%,transparent 5%,#071a24a8 88%),linear-gradient(#0c192743,#04222d3d)}
+.aura,section{position:absolute;z-index:1;left:50%;transform:translateX(-50%)}
+.aura{width:260px;height:145px;top:432px;background:radial-gradient(ellipse at 50% 77%,#ffe3963b,transparent 67%)}
+.aura:before,.aura:after{content:"";position:absolute;inset:auto 26px 1px;height:45px;border:3px solid #ffe796;box-shadow:inset 0 0 12px #ffc448,0 0 14px #ffda72;border-radius:50%;clip-path:polygon(0 0,22% 0,22% 38%,78% 38%,78% 0,100% 0,100% 100%,0 100%);opacity:.86}
+.aura:after{inset:auto 12px -7px;height:57px;border-width:1px;opacity:.55}
+.aura i{position:absolute;width:10px;height:14px;background:#fff4b0;clip-path:polygon(50% 0,61% 39%,100% 50%,62% 60%,50% 100%,38% 60%,0 50%,38% 39%)}
+section{top:612px;white-space:nowrap;text-align:center;filter:drop-shadow(0 6px 8px #06191688)}
+.panel{display:flex;align-items:center;gap:24px;padding:19px 28px;background:linear-gradient(#205750,#122f32);border:3px solid #edc778;box-shadow:inset 0 0 0 3px #082622,0 0 0 3px #1a221b,0 5px 0 3px #17150c90;border-radius:24px 8px}
+b,span{display:block}
+b{font-size:31px;font-weight:600}
+.status{text-align:left}
+.status span{color:#d1ecda;margin-top:3px}
+.seal{display:grid;place-items:center;width:79px;height:79px;background:radial-gradient(#fbaf4a,#542924 73%);border:3px solid #e6c581;border-radius:50%;box-shadow:0 0 0 3px #142225}
+.heart{background:url(icons.png) 100% 100% /500% 500%;width:62px;height:62px;display:block}
+.count{display:flex;flex-direction:column;align-items:center;justify-content:center;width:92px;height:92px;position:relative;color:#f6eecc;font-size:16px}
+.timer{position:absolute;inset:0;z-index:-1}
+.count b{font-size:38px;line-height:1.55;margin-bottom:-11px;margin-top:-3px;color:#ffe695}
+.A .count{isolation:isolate}
+.B section{top:225px}
+.B canvas{filter:saturate(.7) brightness(.92)}
+.B article:after{background:radial-gradient(ellipse,transparent 7%,#072a30ae 85%)}
+.B .sigil{position:relative;width:280px;height:116px;margin:0 auto -4px;display:grid;place-items:center;isolation:isolate}
+.wings{position:absolute;width:265px;top:4px;filter:drop-shadow(0 2px 2px #321d09) drop-shadow(0 0 14px #ffd65d88)}
+.B .count{width:111px;height:111px;font-size:17px;isolation:isolate;filter:drop-shadow(0 0 4px #242215)}
+.B .count b{font-size:46px}
+.B .status{text-align:center;padding:12px 115px 16px;background:linear-gradient(90deg,transparent,#09292bf2 23% 77%,transparent);text-shadow:0 2px 4px #0c1d16;position:relative;z-index:-1}
+.B .status:after,.B .status:before{position:absolute;content:"";height:2px;left:35px;right:35px;bottom:0;background:linear-gradient(90deg,transparent,#ffdf88,transparent)}
+.B .status:before{bottom:auto;top:0}
+.B .status span{font-size:21px;color:#ffedb6;margin-top:0}
+.B .aura:before,.B .aura:after{border-color:#b2ffec;box-shadow:0 0 13px #53f7cd,inset 0 0 12px #67ffce}
+.B .aura i{background:#c1ffef}
+.C .panel{border-radius:18px;background:linear-gradient(#fff7e0,#f6deb0);padding:0;gap:0;color:#372415;box-shadow:0 0 0 4px #143d38,0 5px 0 4px #17150c90,inset 0 0 0 2px #80511b}
+.portrait{width:160px;height:158px;background:radial-gradient(#588974,#123934);border-radius:15px 0 0 15px;border-right:3px solid #b8894b;position:relative}
+.portrait img{position:absolute;width:170px;left:-9px;bottom:0}
+.message{padding:12px 32px;text-align:left}
+.message b{color:#16463c}
+.message strong{color:#a55319;font-size:38px;font-weight:600;line-height:1.55}
+.message span{font-size:21px;margin-top:5px}
+.bar{background:#392f29;border:3px solid #422b1c;height:18px;border-radius:12px;margin-top:15px;box-shadow:0 2px 0 #fff7cf}
+.bar i{display:block;width:66.67%;height:100%;border-radius:10px;background:linear-gradient(#a3efc7,#42ad7b 64%,#238262)}
