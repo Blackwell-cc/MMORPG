@@ -1,0 +1,1087 @@
+{
+ "base": "C:/Users/Phanu/AppData/Local/Temp/claude/s/862039283890/scratchpad",
+ "groups": {
+  "swing": "เหวี่ยงดาบ",
+  "hit": "ดาบโดนมอน",
+  "heavy": "คริ ท่าที่ 3 และฟาดมอนตัวใหญ่",
+  "skill": "ดาบกวาดไฟ",
+  "break": "BREAK โล่มอนแตก",
+  "hurt": "ตัวเราโดนตี",
+  "monster": "มอนคำราม ง้าง ฟาดพื้น",
+  "death": "มอนตาย",
+  "step": "ฝีเท้า",
+  "coin": "เก็บเงิน"
+ },
+ "recipes": [
+  {
+   "id": "swing_l1",
+   "group": "swing",
+   "th": "เหวี่ยงดาบ 1",
+   "note": "ฟันดาบ A ตัดให้เสียงลมถึงเร็วขึ้น",
+   "len": 0.32,
+   "loud": -14,
+   "layers": [
+    {
+     "src": "real/medieval-textures-1/x/Katana Swing.wav",
+     "from": 7925,
+     "hp": 160
+    }
+   ]
+  },
+  {
+   "id": "swing_l2",
+   "group": "swing",
+   "th": "เหวี่ยงดาบ 2",
+   "note": "ฟันดาบ B",
+   "len": 0.32,
+   "loud": -14,
+   "layers": [
+    {
+     "src": "real/medieval-textures-1/x/Katana Swing.wav",
+     "from": 5765,
+     "hp": 160
+    }
+   ]
+  },
+  {
+   "id": "swing_l3",
+   "group": "swing",
+   "th": "เหวี่ยงดาบ 3",
+   "note": "ดาบจริงชุดเดียวกัน อีกท่า",
+   "len": 0.32,
+   "loud": -14,
+   "layers": [
+    {
+     "src": "real/medieval-textures-1/x/Katana Swing.wav",
+     "from": 2275,
+     "hp": 160
+    }
+   ]
+  },
+  {
+   "id": "swing_l4",
+   "group": "swing",
+   "th": "เหวี่ยงดาบ 4",
+   "note": "ดาบจริงชุดเดียวกัน อีกท่า",
+   "len": 0.32,
+   "loud": -14,
+   "layers": [
+    {
+     "src": "real/medieval-textures-1/x/Katana Swing.wav",
+     "from": 6965,
+     "hp": 160
+    }
+   ]
+  },
+  {
+   "id": "swing_h1",
+   "group": "swing",
+   "th": "เหวี่ยงหนัก 1",
+   "note": "ฟันดาบ C ต่ำและหนัก (ท่าที่ 3 และดาบกวาด)",
+   "len": 0.45,
+   "loud": -12,
+   "layers": [
+    {
+     "src": "real/medieval-textures-1/x/Katana Swing.wav",
+     "from": 7925,
+     "pitch": 0.78,
+     "hp": 110
+    }
+   ]
+  },
+  {
+   "id": "swing_h2",
+   "group": "swing",
+   "th": "เหวี่ยงหนัก 2",
+   "note": "ฟันดาบ B ทำให้ต่ำลง",
+   "len": 0.45,
+   "loud": -12,
+   "layers": [
+    {
+     "src": "real/medieval-textures-1/x/Katana Swing.wav",
+     "from": 5765,
+     "pitch": 0.8,
+     "hp": 110
+    }
+   ]
+  },
+  {
+   "id": "hit_s1",
+   "group": "hit",
+   "th": "ดาบโดน 1",
+   "note": "ดาบโดนมอน A",
+   "len": 0.5,
+   "loud": -9,
+   "layers": [
+    {
+     "src": "cc0/oga-starninjas-sword/x/sword - StarNinjas/sword.8.ogg",
+     "gain": -3
+    },
+    {
+     "src": "real/hits-punches/x/hits/hit26.mp3.flac",
+     "at": 10
+    }
+   ]
+  },
+  {
+   "id": "hit_s2",
+   "group": "hit",
+   "th": "ดาบโดน 2",
+   "note": "ดาบโดนมอน B มีเสียงเนื้อเปียก",
+   "len": 0.55,
+   "loud": -9,
+   "layers": [
+    {
+     "src": "cc0/oga-starninjas-sword/x/sword - StarNinjas/sword.6.ogg",
+     "gain": -4
+    },
+    {
+     "src": "real/hits-punches/x/hits/hit28.mp3.flac",
+     "at": 8
+    },
+    {
+     "src": "real/squish-splatter/x/extreme_splatter/crack11.mp3.flac",
+     "from": 1812,
+     "at": 15,
+     "gain": -6
+    }
+   ]
+  },
+  {
+   "id": "hit_s3",
+   "group": "hit",
+   "th": "ดาบโดน 3",
+   "note": "ดาบโดนมอน C ทุ้ม",
+   "len": 0.6,
+   "loud": -9,
+   "layers": [
+    {
+     "src": "cc0/oga-starninjas-clash/x/sword_clash.1.ogg",
+     "gain": -8
+    },
+    {
+     "src": "real/hits-punches/x/hits/hit21.mp3.flac",
+     "at": 5
+    },
+    {
+     "src": "real/squish-splatter/x/extreme_splatter/crack12.mp3.flac",
+     "from": 166,
+     "at": 12,
+     "gain": -5
+    }
+   ]
+  },
+  {
+   "id": "hit_p1",
+   "group": "hit",
+   "th": "ฟัน + ต่อย A",
+   "note": "ที่แชมป์เสนอ: คมดาบ + หมัดหนัก A + เนื้อ",
+   "len": 0.45,
+   "loud": -9,
+   "layers": [
+    {
+     "src": "real/hits-punches/x/hits/hit22.mp3.flac"
+    },
+    {
+     "src": "cc0/oga-starninjas-sword/x/sword - StarNinjas/sword.8.ogg",
+     "gain": -6
+    },
+    {
+     "src": "real/squish-splatter/x/extreme_splatter/crack11.mp3.flac",
+     "from": 2251,
+     "at": 10,
+     "gain": -10
+    }
+   ]
+  },
+  {
+   "id": "hit_p2",
+   "group": "hit",
+   "th": "ฟัน + ต่อย B",
+   "note": "คมดาบ + หมัด B",
+   "len": 0.42,
+   "loud": -9,
+   "layers": [
+    {
+     "src": "real/hits-punches/x/hits/hit37.mp3.flac"
+    },
+    {
+     "src": "cc0/oga-starninjas-sword/x/sword - StarNinjas/sword.6.ogg",
+     "gain": -6
+    }
+   ]
+  },
+  {
+   "id": "hit_p3",
+   "group": "hit",
+   "th": "ฟัน + ต่อย C",
+   "note": "คมดาบ + หมัดเร็ว C",
+   "len": 0.38,
+   "loud": -10,
+   "layers": [
+    {
+     "src": "real/hits-punches/x/hits/hit10.mp3.flac"
+    },
+    {
+     "src": "cc0/oga-starninjas-sword/x/sword - StarNinjas/sword.8.ogg",
+     "gain": -7
+    }
+   ]
+  },
+  {
+   "id": "hit_f1",
+   "group": "heavy",
+   "th": "ท่าที่ 3 โดน",
+   "note": "ดาบโดน C + มอนใหญ่ A",
+   "len": 0.6,
+   "loud": -8,
+   "layers": [
+    {
+     "src": "cc0/oga-starninjas-clash/x/sword_clash.1.ogg",
+     "gain": -8
+    },
+    {
+     "src": "real/hits-punches/x/hits/hit21.mp3.flac",
+     "at": 5
+    },
+    {
+     "src": "real/squish-splatter/x/extreme_splatter/crack12.mp3.flac",
+     "from": 166,
+     "at": 12,
+     "gain": -5
+    },
+    {
+     "src": "real/hits-punches/x/hits/hit35.mp3.flac",
+     "pitch": 0.75,
+     "gain": -6
+    }
+   ]
+  },
+  {
+   "id": "crit_1",
+   "group": "heavy",
+   "th": "คริ 1",
+   "note": "ที่แชมป์เสนอ: ฟัน + มอนใหญ่ A + เสียงต่ำ",
+   "len": 0.75,
+   "loud": -7,
+   "layers": [
+    {
+     "src": "cc0/oga-starninjas-sword/x/sword - StarNinjas/sword.6.ogg",
+     "gain": -4
+    },
+    {
+     "src": "real/hits-punches/x/hits/hit28.mp3.flac",
+     "at": 8
+    },
+    {
+     "src": "real/squish-splatter/x/extreme_splatter/crack11.mp3.flac",
+     "from": 1812,
+     "at": 15,
+     "gain": -6
+    },
+    {
+     "src": "real/hits-punches/x/hits/hit35.mp3.flac",
+     "pitch": 0.75,
+     "gain": -2
+    },
+    {
+     "sub": {
+      "f0": 90,
+      "f1": 42,
+      "ms": 260
+     },
+     "gain": -10
+    }
+   ],
+   "sat": 1.6
+  },
+  {
+   "id": "crit_2",
+   "group": "heavy",
+   "th": "คริ 2",
+   "note": "ฟัน + ต่อย A + มอนใหญ่ B + เสียงต่ำ",
+   "len": 0.8,
+   "loud": -7,
+   "layers": [
+    {
+     "src": "real/hits-punches/x/hits/hit22.mp3.flac"
+    },
+    {
+     "src": "cc0/oga-starninjas-sword/x/sword - StarNinjas/sword.8.ogg",
+     "gain": -6
+    },
+    {
+     "src": "real/hits-punches/x/hits/hit21.mp3.flac",
+     "pitch": 0.8,
+     "gain": -2
+    },
+    {
+     "src": "real/wood-destruction/x/wood_impact/impactwood03.mp3.flac",
+     "pitch": 0.8,
+     "at": 5,
+     "gain": -7
+    },
+    {
+     "sub": {
+      "f0": 90,
+      "f1": 42,
+      "ms": 260
+     },
+     "gain": -10
+    }
+   ],
+   "sat": 1.6
+  },
+  {
+   "id": "hitbig_1",
+   "group": "heavy",
+   "th": "ฟาดมอนใหญ่ 1",
+   "note": "มอนใหญ่ A + คมดาบ",
+   "len": 0.7,
+   "loud": -8,
+   "layers": [
+    {
+     "src": "real/hits-punches/x/hits/hit35.mp3.flac",
+     "pitch": 0.75
+    },
+    {
+     "src": "cc0/oga-starninjas-sword/x/sword - StarNinjas/sword.8.ogg",
+     "gain": -6
+    }
+   ]
+  },
+  {
+   "id": "hitbig_2",
+   "group": "heavy",
+   "th": "ฟาดมอนใหญ่ 2",
+   "note": "มอนใหญ่ B + คมดาบ",
+   "len": 0.75,
+   "loud": -8,
+   "layers": [
+    {
+     "src": "real/hits-punches/x/hits/hit21.mp3.flac",
+     "pitch": 0.8
+    },
+    {
+     "src": "real/wood-destruction/x/wood_impact/impactwood03.mp3.flac",
+     "pitch": 0.8,
+     "gain": -5,
+     "at": 5
+    },
+    {
+     "src": "cc0/oga-starninjas-sword/x/sword - StarNinjas/sword.6.ogg",
+     "gain": -7
+    }
+   ]
+  },
+  {
+   "id": "hitbig_3",
+   "group": "heavy",
+   "th": "ฟาดมอนใหญ่ 3",
+   "note": "มอนใหญ่ C + คมดาบ",
+   "len": 0.75,
+   "loud": -8,
+   "layers": [
+    {
+     "src": "real/hits-punches/x/hits/hit22.mp3.flac",
+     "pitch": 0.8
+    },
+    {
+     "src": "real/metal-wood-100/x/wood_hit_09.ogg",
+     "pitch": 0.7,
+     "gain": -3,
+     "at": 3
+    },
+    {
+     "src": "real/metal-wood-100/x/metal_slam_01.ogg",
+     "pitch": 0.8,
+     "gain": -8,
+     "at": 6
+    },
+    {
+     "src": "cc0/oga-starninjas-sword/x/sword - StarNinjas/sword.8.ogg",
+     "gain": -7
+    }
+   ]
+  },
+  {
+   "id": "sweep_hit_1",
+   "group": "skill",
+   "th": "ดาบกวาดโดน 1",
+   "note": "ดาบโดน C + มอนใหญ่ B + เสียงต่ำ",
+   "len": 0.8,
+   "loud": -7,
+   "layers": [
+    {
+     "src": "cc0/oga-starninjas-clash/x/sword_clash.1.ogg",
+     "gain": -8
+    },
+    {
+     "src": "real/hits-punches/x/hits/hit21.mp3.flac",
+     "at": 5
+    },
+    {
+     "src": "real/squish-splatter/x/extreme_splatter/crack12.mp3.flac",
+     "from": 166,
+     "at": 12,
+     "gain": -5
+    },
+    {
+     "src": "real/hits-punches/x/hits/hit21.mp3.flac",
+     "pitch": 0.8,
+     "gain": -3
+    },
+    {
+     "src": "real/wood-destruction/x/wood_impact/impactwood03.mp3.flac",
+     "pitch": 0.8,
+     "at": 5,
+     "gain": -6
+    },
+    {
+     "sub": {
+      "f0": 90,
+      "f1": 42,
+      "ms": 260
+     },
+     "gain": -9
+    }
+   ],
+   "sat": 1.6
+  },
+  {
+   "id": "sweep_hit_2",
+   "group": "skill",
+   "th": "ดาบกวาดโดน 2",
+   "note": "ฟัน + ต่อย A + มอนใหญ่ A + เสียงต่ำ",
+   "len": 0.75,
+   "loud": -7,
+   "layers": [
+    {
+     "src": "real/hits-punches/x/hits/hit22.mp3.flac"
+    },
+    {
+     "src": "cc0/oga-starninjas-sword/x/sword - StarNinjas/sword.8.ogg",
+     "gain": -6
+    },
+    {
+     "src": "real/hits-punches/x/hits/hit35.mp3.flac",
+     "pitch": 0.75,
+     "gain": -2
+    },
+    {
+     "sub": {
+      "f0": 90,
+      "f1": 42,
+      "ms": 260
+     },
+     "gain": -9
+    }
+   ],
+   "sat": 1.6
+  },
+  {
+   "id": "fire_charge",
+   "group": "skill",
+   "th": "ไฟลุกตอนเริ่มดาบกวาด",
+   "note": "ลูกไฟของแชมป์ ตัดให้จบไวขึ้น",
+   "len": 1.4,
+   "loud": -12,
+   "layers": [
+    {
+     "src": "unlocksfx/fireball.mp3"
+    }
+   ],
+   "fadeOut": 0.5
+  },
+  {
+   "id": "break_1",
+   "group": "break",
+   "th": "BREAK 1",
+   "note": "ของแข็ง A + ดาบกระทบ",
+   "len": 0.7,
+   "loud": -8,
+   "layers": [
+    {
+     "src": "real/break-crunch/x/impcrunch/impactcrunch04.mp3.flac"
+    },
+    {
+     "src": "cc0/oga-starninjas-clash/x/sword_clash.3.ogg",
+     "gain": -8
+    }
+   ]
+  },
+  {
+   "id": "break_2",
+   "group": "break",
+   "th": "BREAK 2",
+   "note": "ของแข็ง C (เหล็ก + แตก)",
+   "len": 0.8,
+   "loud": -8,
+   "layers": [
+    {
+     "src": "real/metal-wood-100/x/metal_slam_01.ogg"
+    },
+    {
+     "src": "real/break-crunch/x/impcrunch/impactcrunch01.mp3.flac",
+     "at": 15,
+     "gain": -2
+    }
+   ]
+  },
+  {
+   "id": "break_3",
+   "group": "break",
+   "th": "BREAK 3",
+   "note": "กล่องไม้ C (ดาบฟาด + ไม้แตก)",
+   "len": 0.9,
+   "loud": -8,
+   "layers": [
+    {
+     "src": "cc0/oga-starninjas-clash/x/sword_clash.3.ogg",
+     "gain": -6
+    },
+    {
+     "src": "real/wood-destruction/x/wood_impact/impactwood22.mp3.flac",
+     "gain": -2
+    },
+    {
+     "src": "real/metal-wood-100/x/wood_breaking_01.ogg",
+     "at": 25,
+     "gain": -1
+    }
+   ]
+  },
+  {
+   "id": "hurt_1",
+   "group": "hurt",
+   "th": "ตัวเราโดนตี 1",
+   "note": "ต่อย B",
+   "len": 0.4,
+   "loud": -10,
+   "layers": [
+    {
+     "src": "real/hits-punches/x/hits/hit37.mp3.flac"
+    }
+   ]
+  },
+  {
+   "id": "hurt_2",
+   "group": "hurt",
+   "th": "ตัวเราโดนตี 2",
+   "note": "ต่อย C",
+   "len": 0.35,
+   "loud": -10,
+   "layers": [
+    {
+     "src": "real/hits-punches/x/hits/hit10.mp3.flac"
+    }
+   ]
+  },
+  {
+   "id": "hurt_3",
+   "group": "hurt",
+   "th": "ตัวเราโดนตี 3",
+   "note": "ต่อย A",
+   "len": 0.4,
+   "loud": -10,
+   "layers": [
+    {
+     "src": "real/hits-punches/x/hits/hit22.mp3.flac",
+     "pitch": 1.05
+    }
+   ]
+  },
+  {
+   "id": "roar_1",
+   "group": "monster",
+   "th": "มอนคำราม",
+   "note": "ตอนมอนเห็นเราแล้ววิ่งเข้ามา (ก็อบลิน ด้วง)",
+   "len": 1.6,
+   "loud": -12,
+   "layers": [
+    {
+     "src": "unlocksfx/monster-roar.mp3"
+    }
+   ],
+   "fadeOut": 0.4
+  },
+  {
+   "id": "roar_short",
+   "group": "monster",
+   "th": "มอนง้างโจมตี",
+   "note": "ช่วงดังสุดของเสียงคำราม",
+   "len": 0.75,
+   "loud": -12,
+   "layers": [
+    {
+     "src": "unlocksfx/monster-roar.mp3",
+     "from": 330
+    }
+   ],
+   "fadeOut": 0.5
+  },
+  {
+   "id": "land_1",
+   "group": "monster",
+   "th": "มอนฟาดพื้น 1",
+   "note": "มอนตัวใหญ่ B พื้นสะเทือน",
+   "len": 0.8,
+   "loud": -10,
+   "layers": [
+    {
+     "src": "real/hits-punches/x/hits/hit21.mp3.flac",
+     "pitch": 0.8
+    },
+    {
+     "src": "real/wood-destruction/x/wood_impact/impactwood03.mp3.flac",
+     "pitch": 0.8,
+     "gain": -5,
+     "at": 5
+    }
+   ]
+  },
+  {
+   "id": "land_2",
+   "group": "monster",
+   "th": "มอนฟาดพื้น 2",
+   "note": "มอนตัวใหญ่ C",
+   "len": 0.8,
+   "loud": -10,
+   "layers": [
+    {
+     "src": "real/hits-punches/x/hits/hit22.mp3.flac",
+     "pitch": 0.8
+    },
+    {
+     "src": "real/metal-wood-100/x/wood_hit_09.ogg",
+     "pitch": 0.7,
+     "gain": -3,
+     "at": 3
+    },
+    {
+     "src": "real/metal-wood-100/x/metal_slam_01.ogg",
+     "pitch": 0.8,
+     "gain": -8,
+     "at": 6
+    }
+   ]
+  },
+  {
+   "id": "land_3",
+   "group": "monster",
+   "th": "มอนฟาดพื้น 3",
+   "note": "มอนตัวใหญ่ A",
+   "len": 0.7,
+   "loud": -10,
+   "layers": [
+    {
+     "src": "real/hits-punches/x/hits/hit35.mp3.flac",
+     "pitch": 0.75
+    }
+   ]
+  },
+  {
+   "id": "death_squish_1",
+   "group": "death",
+   "th": "มอนนิ่มตาย 1",
+   "note": "สไลม์ เห็ด: เนื้อแตก + หมัด",
+   "len": 0.7,
+   "loud": -11,
+   "layers": [
+    {
+     "src": "real/squish-splatter/x/extreme_splatter/crack11.mp3.flac",
+     "from": 4685
+    },
+    {
+     "src": "real/hits-punches/x/hits/hit28.mp3.flac",
+     "gain": -6
+    }
+   ]
+  },
+  {
+   "id": "death_squish_2",
+   "group": "death",
+   "th": "มอนนิ่มตาย 2",
+   "note": "สไลม์ เห็ด",
+   "len": 0.7,
+   "loud": -11,
+   "layers": [
+    {
+     "src": "real/squish-splatter/x/extreme_splatter/crack12.mp3.flac",
+     "from": 1552
+    },
+    {
+     "src": "real/hits-punches/x/hits/hit26.mp3.flac",
+     "gain": -6
+    }
+   ]
+  },
+  {
+   "id": "death_soft_1",
+   "group": "death",
+   "th": "กระต่ายตาย",
+   "note": "หมัด C เบาลง + เนื้อเล็กน้อย",
+   "len": 0.5,
+   "loud": -12,
+   "layers": [
+    {
+     "src": "real/hits-punches/x/hits/hit10.mp3.flac",
+     "pitch": 1.1
+    },
+    {
+     "src": "real/squish-splatter/x/extreme_splatter/crack11.mp3.flac",
+     "from": 5434,
+     "at": 10,
+     "gain": -10
+    }
+   ]
+  },
+  {
+   "id": "death_crunch_1",
+   "group": "death",
+   "th": "เปลือกแตกตาย 1",
+   "note": "ปู ด้วง: กล่องไม้ B",
+   "len": 0.8,
+   "loud": -11,
+   "layers": [
+    {
+     "src": "real/wood-destruction/x/wood_impact/crack07.mp3.flac"
+    }
+   ]
+  },
+  {
+   "id": "death_crunch_2",
+   "group": "death",
+   "th": "เปลือกแตกตาย 2",
+   "note": "ปู ด้วง: กล่องไม้ A",
+   "len": 0.9,
+   "loud": -11,
+   "layers": [
+    {
+     "src": "real/wood-destruction/x/wood_impact/crack10.mp3.flac"
+    }
+   ]
+  },
+  {
+   "id": "death_heavy_1",
+   "group": "death",
+   "th": "มอนใหญ่ล้ม 1",
+   "note": "ก็อบลิน: มอนตัวใหญ่ C",
+   "len": 0.9,
+   "loud": -10,
+   "layers": [
+    {
+     "src": "real/hits-punches/x/hits/hit22.mp3.flac",
+     "pitch": 0.8
+    },
+    {
+     "src": "real/metal-wood-100/x/wood_hit_09.ogg",
+     "pitch": 0.7,
+     "gain": -3,
+     "at": 3
+    },
+    {
+     "src": "real/metal-wood-100/x/metal_slam_01.ogg",
+     "pitch": 0.8,
+     "gain": -8,
+     "at": 6
+    }
+   ]
+  },
+  {
+   "id": "death_heavy_2",
+   "group": "death",
+   "th": "มอนใหญ่ล้ม 2",
+   "note": "ก็อบลิน: มอนตัวใหญ่ A + ไม้หัก",
+   "len": 0.9,
+   "loud": -10,
+   "layers": [
+    {
+     "src": "real/hits-punches/x/hits/hit35.mp3.flac",
+     "pitch": 0.75
+    },
+    {
+     "src": "real/wood-destruction/x/wood_impact/crack10.mp3.flac",
+     "at": 20,
+     "gain": -10
+    }
+   ]
+  },
+  {
+   "id": "step_1",
+   "group": "step",
+   "th": "ฝีเท้า 1",
+   "note": "ฝีเท้าของแชมป์",
+   "len": 0.3,
+   "loud": -16,
+   "layers": [
+    {
+     "src": "unlocksfx/footsteps-gravel.mp3"
+    }
+   ],
+   "fadeOut": 0.5
+  },
+  {
+   "id": "step_2",
+   "group": "step",
+   "th": "ฝีเท้า 2",
+   "note": "ช่วงหลังของไฟล์เดียวกัน",
+   "len": 0.25,
+   "loud": -16,
+   "layers": [
+    {
+     "src": "unlocksfx/footsteps-gravel.mp3",
+     "from": 95
+    }
+   ],
+   "fadeOut": 0.5
+  },
+  {
+   "id": "step_3",
+   "group": "step",
+   "th": "ฝีเท้า 3",
+   "note": "ต่ำลงเล็กน้อย",
+   "len": 0.32,
+   "loud": -16,
+   "layers": [
+    {
+     "src": "unlocksfx/footsteps-gravel.mp3",
+     "pitch": 0.92
+    }
+   ],
+   "fadeOut": 0.5
+  },
+  {
+   "id": "step_4",
+   "group": "step",
+   "th": "ฝีเท้า 4",
+   "note": "สูงขึ้นเล็กน้อย",
+   "len": 0.28,
+   "loud": -16,
+   "layers": [
+    {
+     "src": "unlocksfx/footsteps-gravel.mp3",
+     "pitch": 1.07
+    }
+   ],
+   "fadeOut": 0.5
+  },
+  {
+   "id": "coin_1",
+   "group": "coin",
+   "th": "เก็บเงิน",
+   "note": "เหรียญของแชมป์",
+   "len": 0.7,
+   "loud": -13,
+   "layers": [
+    {
+     "src": "unlocksfx/coin-pickup.mp3"
+    }
+   ],
+   "fadeOut": 0.5
+  }
+ ],
+ "demos": [
+  {
+   "id": "d_combo",
+   "th": "ตีปกติ 3 จังหวะ",
+   "note": "เหวี่ยง → โดน ทีละจังหวะ ท่าที่ 3 หนักสุด",
+   "len": 1.5,
+   "parts": [
+    [
+     "swing_l1",
+     0
+    ],
+    [
+     "hit_p1",
+     40
+    ],
+    [
+     "swing_l2",
+     300
+    ],
+    [
+     "hit_s1",
+     340
+    ],
+    [
+     "swing_h1",
+     650
+    ],
+    [
+     "hit_f1",
+     705
+    ]
+   ]
+  },
+  {
+   "id": "d_swingpunch",
+   "th": "ฟัน + ต่อย A",
+   "note": "แบบที่แชมป์เสนอ",
+   "len": 0.6,
+   "parts": [
+    [
+     "swing_l1",
+     0
+    ],
+    [
+     "hit_p1",
+     40
+    ]
+   ]
+  },
+  {
+   "id": "d_crit",
+   "th": "ฟัน + มอนใหญ่ A (คริ)",
+   "note": "แบบที่แชมป์เสนอ",
+   "len": 0.9,
+   "parts": [
+    [
+     "swing_h1",
+     0
+    ],
+    [
+     "crit_1",
+     55
+    ]
+   ]
+  },
+  {
+   "id": "d_sweep",
+   "th": "ดาบกวาดไฟ",
+   "note": "ไฟลุก → เหวี่ยงหนัก → โดนหลายตัว",
+   "len": 1.6,
+   "parts": [
+    [
+     "fire_charge",
+     0
+    ],
+    [
+     "swing_h2",
+     200,
+     -2
+    ],
+    [
+     "sweep_hit_1",
+     300
+    ]
+   ]
+  },
+  {
+   "id": "d_break",
+   "th": "ตีโล่มอนแตก (BREAK)",
+   "note": "ดาบโดน + ของแข็งแตก",
+   "len": 0.95,
+   "parts": [
+    [
+     "swing_l2",
+     0
+    ],
+    [
+     "hit_s2",
+     40
+    ],
+    [
+     "break_1",
+     45
+    ]
+   ]
+  },
+  {
+   "id": "d_goblin",
+   "th": "ก็อบลินเห็นเรา แล้วฟาดใส่",
+   "note": "คำราม → ง้าง → ฟาดพื้น → เราโดน",
+   "len": 3.4,
+   "parts": [
+    [
+     "roar_1",
+     0
+    ],
+    [
+     "roar_short",
+     1700,
+     -2
+    ],
+    [
+     "land_1",
+     2450
+    ],
+    [
+     "hurt_1",
+     2470,
+     -3
+    ]
+   ]
+  },
+  {
+   "id": "d_beetle",
+   "th": "ฟันด้วงจนตาย",
+   "note": "เหวี่ยงหนัก → ฟาดมอนใหญ่ → เปลือกแตก",
+   "len": 1.3,
+   "parts": [
+    [
+     "swing_h1",
+     0
+    ],
+    [
+     "hitbig_3",
+     55
+    ],
+    [
+     "death_crunch_1",
+     230,
+     -2
+    ]
+   ]
+  },
+  {
+   "id": "d_slime",
+   "th": "ฟันสไลม์จนตาย",
+   "note": "เหวี่ยง → โดน → เนื้อแตก",
+   "len": 1,
+   "parts": [
+    [
+     "swing_l3",
+     0
+    ],
+    [
+     "hit_s2",
+     40
+    ],
+    [
+     "death_squish_1",
+     180,
+     -2
+    ]
+   ]
+  },
+  {
+   "id": "d_run",
+   "th": "วิ่ง",
+   "note": "ฝีเท้าสลับ 4 แบบ",
+   "len": 1.5,
+   "parts": [
+    [
+     "step_1",
+     0
+    ],
+    [
+     "step_2",
+     280
+    ],
+    [
+     "step_3",
+     560
+    ],
+    [
+     "step_4",
+     840
+    ],
+    [
+     "step_1",
+     1120
+    ]
+   ]
+  }
+ ]
+}
