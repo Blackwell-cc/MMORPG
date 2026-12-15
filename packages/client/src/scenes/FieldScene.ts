@@ -586,6 +586,8 @@ export class FieldScene extends Phaser.Scene {
     if (this.tutorial) {
       this.tutorial.frame();
       this.hud.setQuestCardSuppressed?.(this.tutorial.hidesQuestCard);
+      // (แชมป์ G10.17 V109c) ! / ? เหนือหัว NPC ที่ขั้นนี้ต้องไปหา (เฉพาะในเมือง)
+      this.world.setQuestMark?.(this.town ? this.tutorial.questMark : undefined);
     }
     // (แชมป์ 1.2.8) การกดตั้งแต่เฟรมก่อนเป็นของเฟรมนี้ · ต้องมาก่อนทุกที่ที่อ่านปุ่ม (syncPlayers อ่าน Shift)
     this.keyTaps.beginFrame();
@@ -1008,8 +1010,13 @@ export class FieldScene extends Phaser.Scene {
     if (now - this.basicQueuedAt <= CLICK_BUFFER_MS) {
       this.basicQueuedAt = Number.NEGATIVE_INFINITY;
       const mouse = this.input.activePointer.positionToCamera(this.cameras.main) as Phaser.Math.Vector2;
-      const hit = npcAt(this.npcs, mouse, layoutFor(this.mapId));
-      if (hit) {
+      // (แชมป์ G10.17 V109c) คลิกเครื่องหมาย ! / ? = กด E กับ NPC นั้น ไกลไป = เดินไปหา (ถ้ามีระบบเดินอัตโนมัติ)
+      const markId = this.world.questMarkAt?.(mouse);
+      const marked = markId ? NPC_BY_ID.get(markId) : undefined;
+      const hit = marked ?? npcAt(this.npcs, mouse, layoutFor(this.mapId));
+      if (marked && !withinTalkRange(marked, me)) {
+        if (!this.tutorial?.walkToMark()) this.hud.notice(TH.town.tooFar, "info");
+      } else if (hit) {
         if (withinTalkRange(hit, me)) this.requestInteract(hit.id, now, connected);
         else this.hud.notice(TH.town.tooFar, "info");
       }

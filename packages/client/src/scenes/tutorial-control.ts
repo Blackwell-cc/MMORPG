@@ -1,7 +1,7 @@
 // (แชมป์ G10.17) ตัวคุมบทสอนฝั่งหน้าจอ: รับขั้นจากเซิร์ฟเวอร์ แสดงตัวติดตาม การ์ดคำแนะนำ ธงจบ A
 // และส่งคำขอยืนยันกับเจ้าหน้าที่กิลด์ (สมัครสมาชิก / ส่งเควส) · ไม่ให้ของ ไม่เปลี่ยนขั้นเอง
 // ส่งซ้ำหลังต่อใหม่ด้วย requestId เดิม เซิร์ฟเวอร์ตอบผลเดิม ไม่ให้ของซ้ำ
-import { CONFIRM_LABEL, isTutorialEvent, trackerView, TutorialFlow, type TutorialUpdate } from "../logic/tutorial.ts";
+import { CONFIRM_LABEL, isTutorialEvent, questMark, trackerView, TutorialFlow, type QuestMarkKind, type TutorialUpdate } from "../logic/tutorial.ts";
 import type { GameLink } from "../net/link.ts";
 import type { TutorialConfirmFailReason, TutorialEvent, TutorialResult, TutorialTarget } from "../net/tutorial-protocol.ts";
 import { TutorialScreen } from "../ui/tutorial-screen.ts";
@@ -118,6 +118,18 @@ export class TutorialControl {
     return sent;
   }
 
+  /** V109c เครื่องหมาย ! / ? เหนือหัว NPC ที่ขั้นนี้ต้องไปหา */
+  get questMark(): { npcId: string; kind: QuestMarkKind } | undefined {
+    return questMark(this.flow.event);
+  }
+
+  /** คลิกเครื่องหมายตอนยังไกล: เดินไปหา (ถ้ามีระบบเดินอัตโนมัติ) · false = เดินไม่ได้ */
+  walkToMark(): boolean {
+    if (!this.deps.autoWalk || !this.questMark) return false;
+    this.navigate();
+    return this.deps.autoWalk.autoWalking;
+  }
+
   private navigate(): void {
     const target = this.flow.event?.target;
     if (target?.kind === "bag") return this.deps.openBag();
@@ -129,6 +141,7 @@ export class TutorialControl {
   }
 
   private apply(u: TutorialUpdate): void {
+    if (u.completed && !u.flag) this.screen.showDone(u.completed);
     if (u.prompt) {
       this.screen.showCard(u.prompt);
       this.log.push({ at: performance.now(), kind: "prompt", step: u.prompt });
@@ -144,8 +157,8 @@ export class TutorialControl {
     this.screen.setTracker(trackerView(this.flow.event), !!this.deps.autoWalk);
   }
 
-  read(): ReturnType<TutorialScreen["read"]> & { event?: TutorialEvent; pending?: { requestId: string; step: string }; log: TutorialControl["log"] } {
-    return { ...this.screen.read(), event: this.flow.event, pending: this.pending && { ...this.pending }, log: this.log };
+  read(): ReturnType<TutorialScreen["read"]> & { event?: TutorialEvent; mark?: string; pending?: { requestId: string; step: string }; log: TutorialControl["log"] } {
+    return { ...this.screen.read(), event: this.flow.event, mark: this.questMark && `${this.questMark.kind}:${this.questMark.npcId}`, pending: this.pending && { ...this.pending }, log: this.log };
   }
 
   destroy(): void {

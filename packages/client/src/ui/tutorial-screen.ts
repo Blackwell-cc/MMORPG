@@ -19,8 +19,11 @@ const ART = {
   slime: `${BASE}v62/slime/slime.png`,
 } as const;
 
-/** ชื่อบนหัวตัวติดตาม (ชื่อภารกิจเดิมของ G10.1 เหมือนตัวอย่าง V109b) */
+/** ชื่อบนหัวตัวติดตามก่อนรู้ขั้น (ชื่อภารกิจเดิมของ G10.1) · พอรู้ขั้นแล้วใช้หัวกลุ่มของ V109c (view.heading) */
 const TRACKER_HEAD = "ก้าวแรกของนักผจญภัย";
+/** "✓ ชื่อขั้น n/n" เหนือตัวผู้เล่น (V109c) แสดงนานเท่าไร */
+const DONE_MS = 1900;
+const DONE_FADE_MS = 350;
 
 const WING = `<svg viewBox="0 0 180 86" class="tut-wing" aria-hidden="true"><defs><linearGradient id="tut-foil" x2="0" y2="1"><stop stop-color="#fffcd0"/><stop offset=".46" stop-color="#ffc351"/><stop offset=".75" stop-color="#aa5920"/><stop offset="1" stop-color="#ffdf84"/></linearGradient></defs><g stroke="#603618" stroke-width="2" fill="url(#tut-foil)" stroke-linejoin="round"><path d="M176 42Q122 19 4 10Q41 45 158 46L176 60Z"/><path d="M170 54Q95 39 44 39Q68 64 155 61L169 67Z"/><path d="M166 66Q127 57 90 64Q128 85 166 70Z"/></g><path fill="none" stroke="#fff6c3" stroke-width="2.5" d="M14 14Q105 23 154 39M53 42Q115 46 151 54M102 65Q135 63 155 67"/></svg>`;
 /** ประกายรอบธง (ตำแหน่งในกรอบ 760×251 ของธง ย้ายจาก stars ของ render.cjs ที่ลบขอบซ้าย 420 บน 30) */
@@ -80,7 +83,13 @@ const CSS = `
 .tut-flag .sub::after{transform:scaleX(-1)}
 .tut-flag .glint{position:absolute;width:88%;top:199px;left:6%;z-index:3;height:3px;background:linear-gradient(90deg,transparent,#ffd558,#fffadc,#ffd558,transparent);filter:drop-shadow(0 0 5px #ffbb20)}
 .tut-flag .star{position:absolute;background:linear-gradient(90deg,#ffa515,#fffeda,#ffbf27);clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
-@media (prefers-reduced-motion: reduce){.tut-card,.tut-flag{animation:none;transition:none}}
+.tut-done{position:fixed;left:50%;top:calc(50% - 250px * var(--tut-s,1));transform:translateX(-50%) scale(var(--tut-s,1));transform-origin:50% 0;z-index:34;pointer-events:none;display:grid;gap:7px;min-width:236px;padding:10px 22px 12px;border-radius:9px;background:linear-gradient(#174a3b,#0f3229);border:2px solid #d8b76a;box-shadow:0 0 0 2px #2b1c0d,0 5px 9px #0d1d1888;color:#fff2c8;font:600 19px/1.3 Prompt,Tahoma,sans-serif;white-space:nowrap;animation:tut-done .25s ease-out;transition:opacity ${DONE_FADE_MS}ms ease-in}
+.tut-done.out{opacity:0}
+.tut-done b{color:#9ff0b2;margin-right:8px}
+.tut-done span{margin-left:16px}
+.tut-done i{display:block;height:7px;border-radius:4px;background:linear-gradient(#ffe48a,#e0a531);box-shadow:0 0 0 2px #2b1c0d}
+@keyframes tut-done{from{translate:0 10px}}
+@media (prefers-reduced-motion: reduce){.tut-card,.tut-flag,.tut-done{animation:none;transition:none}}
 `;
 
 let styled = false;
@@ -138,6 +147,9 @@ export class TutorialScreen {
   private readonly cardSpeaker: HTMLDivElement;
   private readonly cardSay: HTMLDivElement;
   private readonly cardHint: HTMLDivElement;
+  private readonly trackHead: HTMLSpanElement;
+  private done?: HTMLElement;
+  private doneTimer?: ReturnType<typeof setTimeout>;
   private readonly flagHost: HTMLElement;
   private flag?: HTMLElement;
   private flagTimer?: ReturnType<typeof setTimeout>;
@@ -159,7 +171,8 @@ export class TutorialScreen {
     this.track.addEventListener("mousedown", (e) => e.preventDefault());
     const head = el("div", "tut-head", this.track);
     img(ART.notice, "", head);
-    el("span", "", head).textContent = TRACKER_HEAD;
+    this.trackHead = el("span", "", head);
+    this.trackHead.textContent = TRACKER_HEAD;
     this.foldBtn = el("button", "tut-fold", head);
     this.foldBtn.type = "button";
     this.foldBtn.textContent = "−";
@@ -205,6 +218,7 @@ export class TutorialScreen {
     const s = String(tutorialScale(w, h));
     this.card.style.setProperty("--tut-s", s);
     this.flag?.style.setProperty("--tut-s", s);
+    this.done?.style.setProperty("--tut-s", s);
   }
 
   /** ตัวติดตาม: undefined = ซ่อน (ไม่มีบทสอน หรือจบแล้ว) */
@@ -222,11 +236,13 @@ export class TutorialScreen {
     if (stepChanged) {
       this.trackIcon.replaceChildren();
       artNode(view.art, this.trackIcon, 40, false);
+      this.trackHead.textContent = view.heading;
+      this.track.setAttribute("aria-label", view.heading);
       this.trackTitle.textContent = view.title;
       this.trackPlace.textContent = view.place;
     }
-    // ขั้นที่นับได้หลายครั้ง (ล่า เก็บ) แสดงจำนวนในขั้น ที่เหลือแสดงลำดับขั้น
-    this.trackCount.textContent = view.goal > 1 ? `${view.progress} / ${view.goal}` : `${view.index} / ${view.total}`;
+    // V109c: นับเป้าหมายของขั้นปัจจุบันเสมอ (ขั้นครั้งเดียว = 0 / 1) ตัวเลขจากเซิร์ฟเวอร์
+    this.trackCount.textContent = `${view.progress} / ${view.goal}`;
     this.trackBar.style.width = `${Math.round(view.fill * 1000) / 10}%`;
     this.renderGo();
     this.track.hidden = false;
@@ -278,9 +294,39 @@ export class TutorialScreen {
     this.cardStep = undefined;
   }
 
+  /** V109c "✓ ชื่อขั้น n/n" เหนือตัวผู้เล่น ไม่รับคลิก หายเอง */
+  showDone(lines: ReadonlyArray<{ title: string; progress: number; goal: number }>): void {
+    this.hideDone();
+    if (lines.length === 0) return;
+    const d = el("div", "tut-done", this.flagHost);
+    d.setAttribute("role", "status");
+    d.style.setProperty("--tut-s", String(tutorialScale(window.innerWidth, window.innerHeight)));
+    // ตัวเลขตามเซิร์ฟเวอร์ (ซื้อ/ขายเกินเป้าได้ เช่น ขาย 3 / 1)
+    for (const p of lines) {
+      const line = el("div", "", d);
+      el("b", "", line).textContent = "✓";
+      line.append(p.title);
+      el("span", "", line).textContent = `${p.progress} / ${p.goal}`;
+    }
+    el("i", "", d);
+    this.done = d;
+    this.doneTimer = setTimeout(() => {
+      d.classList.add("out");
+      this.doneTimer = setTimeout(() => this.hideDone(), DONE_FADE_MS);
+    }, DONE_MS - DONE_FADE_MS);
+  }
+
+  private hideDone(): void {
+    if (this.doneTimer) clearTimeout(this.doneTimer);
+    this.doneTimer = undefined;
+    this.done?.remove();
+    this.done = undefined;
+  }
+
   /** ธงจบ A: แสดงครั้งเดียวต่อการเรียก ไม่รับคลิก หายเองหลัง FLAG_MS */
   showFlag(): void {
     this.hideFlag();
+    this.hideDone();
     this.closeCard();
     const f = el("div", "tut-flag", this.flagHost);
     f.setAttribute("role", "status");
@@ -315,10 +361,12 @@ export class TutorialScreen {
     this.flag = undefined;
   }
 
-  read(): { tracker: boolean; step?: string; count: string; go: string; goShown: boolean; card: boolean; cardStep?: string; flag: boolean; flagShows: number; flagClickable: boolean } {
+  read(): { tracker: boolean; step?: string; head: string; done: string; count: string; go: string; goShown: boolean; card: boolean; cardStep?: string; flag: boolean; flagShows: number; flagClickable: boolean } {
     return {
       tracker: !this.track.hidden,
       step: this.view?.step,
+      head: this.trackHead.textContent ?? "",
+      done: this.done?.textContent ?? "",
       count: this.trackCount.textContent ?? "",
       go: this.goBtn.textContent ?? "",
       goShown: !this.goBtn.hidden,
@@ -332,6 +380,7 @@ export class TutorialScreen {
 
   destroy(): void {
     this.hideFlag();
+    this.hideDone();
     this.track.remove();
     this.card.remove();
   }

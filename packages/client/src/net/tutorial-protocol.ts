@@ -32,6 +32,11 @@ export interface TutorialEvent {
   target: TutorialTarget | null;
   /** มีเฉพาะข้อความที่ส่งทันทีหลังรับส่งเควส (ขึ้นธง A) · เข้าใหม่ทีหลังไม่มี */
   justFinished?: true;
+  /**
+   * (ทีม ก G10.17 V109c) ขั้นที่เพิ่งผ่าน เฉพาะข้อความสดหลังผ่านขั้น (เข้าใหม่/ต่อใหม่ไม่มี) · ล่าครบพร้อมเยลลี่ = 2 รายการ
+   * ซื้อ/ขาย progress = จำนวนชิ้นของรายการนั้น เกิน goal ได้ (ขายเยลลี่ 3 = sell-loot 3/1)
+   */
+  passed?: Array<{ step: TutorialStepId; progress: number; goal: number }>;
 }
 
 export interface TutorialConfirmMessage {

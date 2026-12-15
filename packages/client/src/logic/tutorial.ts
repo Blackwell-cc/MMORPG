@@ -121,8 +121,43 @@ export const FLAG_SUB = "ออกผจญภัยได้อย่างอ�
 /** ธงแสดงนานเท่าไร (มิลลิวินาที) แล้วหายเอง G10.8 เสนอ 2–3 วินาที */
 export const FLAG_MS = 3000;
 
+/** หัวตัวติดตามตามกลุ่มขั้นของ V109c (previews/hud-v109/main.mjs titles) */
+export const TUTORIAL_HEADING: Readonly<Record<TutorialStepId, string>> = {
+  "join-guild": "ก้าวแรกของนักผจญภัย",
+  "equip-sword": "เตรียมออกล่า",
+  "buy-potion": "เตรียมออกล่า",
+  "go-field": "เตรียมออกล่า",
+  "hunt-slime": "การล่าครั้งแรก",
+  "collect-loot": "การล่าครั้งแรก",
+  "return-town": "กลับหมู่บ้าน",
+  "sell-loot": "กลับหมู่บ้าน",
+  "report-guild": "รายงานผลการล่า",
+};
+
+/**
+ * ชื่อ NPC บนป้ายเหนือหัว (V109c "ชื่อ · บทบาท") · ชื่อมีนา พริม โทบี เป็นร่าง G8.20 ที่เจ้าของยังไม่เลือก
+ * จึงยังว่าง เติมที่นี่ที่เดียวเมื่อ G8.21 อนุมัติ · บทบาท = ชื่อ NPC ของเซิร์ฟเวอร์ (เจ้าหน้าที่กิลด์ แม่ค้าน้ำยา ร้านรับซื้อ)
+ */
+export const NPC_NAMES: Readonly<Partial<Record<string, string>>> = {};
+
+export function plateLabel(npcId: string | undefined, role: string): string {
+  const name = npcId ? NPC_NAMES[npcId] : undefined;
+  return name ? `${name} · ${role}` : role;
+}
+
+/** เครื่องหมายเหนือหัว NPC: ! ทอง = รับได้ · ? เขียว = ส่งได้ (V109c) */
+export type QuestMarkKind = "accept" | "report";
+
+/** NPC ที่ขั้นนี้ต้องไปหา (เป้าหมายจากเซิร์ฟเวอร์ชนิด npc) · ส่งเควสที่กิลด์ = ? ขั้นอื่น = ! */
+export function questMark(e: TutorialEvent | undefined): { npcId: string; kind: QuestMarkKind } | undefined {
+  if (!e || e.step === "done" || e.target?.kind !== "npc") return undefined;
+  return { npcId: e.target.npcId, kind: e.step === "report-guild" ? "report" : "accept" };
+}
+
 export interface TrackerView {
   step: TutorialStepId;
+  /** หัวกลุ่ม (V109c) */
+  heading: string;
   /** ลำดับขั้น 1–9 */
   index: number;
   total: number;
@@ -156,6 +191,7 @@ export function trackerView(e: TutorialEvent | undefined): TrackerView | undefin
   const progress = Math.min(goal, Math.max(0, Math.floor(e.progress)));
   return {
     step: e.step,
+    heading: TUTORIAL_HEADING[e.step],
     index: i + 1,
     total,
     title: t.title,
@@ -168,11 +204,32 @@ export function trackerView(e: TutorialEvent | undefined): TrackerView | undefin
   };
 }
 
+export interface PassedLine {
+  step: TutorialStepId;
+  title: string;
+  progress: number;
+  goal: number;
+}
+
+/** passed จากเซิร์ฟเวอร์ (ทีม ก) · รายการรูปผิดตัดทิ้ง · ส่งเควสไม่แสดง (ธงจบ A แทน) */
+function passedLines(e: TutorialEvent): PassedLine[] | undefined {
+  if (!Array.isArray(e.passed)) return undefined;
+  const out: PassedLine[] = [];
+  for (const p of e.passed) {
+    if (!p || !TUTORIAL_ORDER.includes(p.step) || p.step === "report-guild") continue;
+    if (!Number.isFinite(p.progress) || !Number.isFinite(p.goal)) continue;
+    out.push({ step: p.step, title: TUTORIAL_TEXT[p.step].title, progress: Math.max(0, Math.floor(p.progress)), goal: Math.max(1, Math.floor(p.goal)) });
+  }
+  return out;
+}
+
 export interface TutorialUpdate {
   /** ขั้นที่ควรเปิดการ์ดคำแนะนำตอนนี้ (ถ้ามี) */
   prompt?: TutorialStepId;
   /** ขึ้นธงจบ A ตอนนี้ */
   flag: boolean;
+  /** ขั้นที่เพิ่งผ่านในรอบนี้ (V109c "✓ ชื่อขั้น n/n" เหนือตัวผู้เล่น) · ส่งเควสใช้ธงจบแทน */
+  completed?: PassedLine[];
 }
 
 /**
@@ -193,8 +250,19 @@ export class TutorialFlow {
 
   update(e: TutorialEvent): TutorialUpdate {
     const prev = this.lastStep;
+    const prevGoal = this.event?.goal ?? 1;
     this.event = e;
     this.lastStep = e.step;
+    // เซิร์ฟเวอร์บอกขั้นที่ผ่านมา (passed) ใช้ตามนั้น · ไม่มี (เซิร์ฟเวอร์รุ่นก่อน) = ดูจากขั้นที่เปลี่ยนในรอบนี้
+    const fromServer = passedLines(e);
+    const guess = prev !== undefined && prev !== "done" && prev !== e.step && prev !== "report-guild" ? prev : undefined;
+    const g = Math.max(1, Math.floor(prevGoal));
+    const completed = fromServer ?? (guess ? [{ step: guess, title: TUTORIAL_TEXT[guess].title, progress: g, goal: g }] : []);
+    const r = this.step(e, prev);
+    return completed.length ? { ...r, completed } : r;
+  }
+
+  private step(e: TutorialEvent, prev: TutorialEvent["step"] | undefined): TutorialUpdate {
     if (e.step === "done") {
       this.promptHeld = undefined;
       if (!this.flagDone && (this.sawUnfinished || e.justFinished === true)) {
