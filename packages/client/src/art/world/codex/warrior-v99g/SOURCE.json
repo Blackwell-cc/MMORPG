@@ -1,0 +1,117 @@
+{
+  "set": "warrior-v99g",
+  "tool": "tools/sync-visual-v99g.mjs",
+  "use": "ตัววาด Warrior ในเกม ห้ามแก้มือ คัดซ้ำด้วยเครื่องมือนี้เท่านั้น · ไฟล์ .mjs = บรรทัดหัว 1 บรรทัด + ไบต์ต้นฉบับ",
+  "source": {
+    "repo": "Blackwell-cc/MMORPG",
+    "commit": "5c24a0119067fab16954d1082f66c8ad7e55995f",
+    "path": "previews/",
+    "handoff": "coord/visual-handoff-v99g.md",
+    "manifest": "previews/warrior-play-v99g/manifest.json"
+  },
+  "manifestStatus": "approved",
+  "approval": {
+    "by": "owner",
+    "date": "2026-12-15",
+    "revision": "1f314148cf7f1b7bde58c7a71172e16ca251de9d",
+    "scope": "Warrior V99g preview and reusable rig workflow"
+  },
+  "rollback": "ลบ codex/warrior-v99g/ public/art/v99g/ art/world/warrior-rig.ts แล้วถอดจุดเรียกใน warrior.ts และ world.ts · หรือเปิดเกมด้วย ?warrior=old",
+  "modules": [
+    {
+      "path": "warrior-rig-v99/skeleton.mjs",
+      "source": "previews/warrior-rig-v99/skeleton.mjs",
+      "bytes": 2610,
+      "sha256": "6afbece2707c6cd529bdf63813d1463f2e84a9aa1e38524a29f6a38c596fed69"
+    },
+    {
+      "path": "warrior-rig-v99/rise.mjs",
+      "source": "previews/warrior-rig-v99/rise.mjs",
+      "bytes": 1364,
+      "sha256": "7187d02209e543197033b1b70d92cd045f36eb80efa9eb203619a048d08e6b0a"
+    },
+    {
+      "path": "warrior-rig-v99b/wardrobe.mjs",
+      "source": "previews/warrior-rig-v99b/wardrobe.mjs",
+      "bytes": 12052,
+      "sha256": "2fad17590655391ba48e4c4a51bb039f6a8193cb37bf10ecd5856c027a821f4c"
+    },
+    {
+      "path": "warrior-rig-v99b/motion.mjs",
+      "source": "previews/warrior-rig-v99b/motion.mjs",
+      "bytes": 3179,
+      "sha256": "f10f25ff3638e3796de83c7da40236ca0cc49dd7c0f3481a41c5fc78994a1e27"
+    },
+    {
+      "path": "warrior-gait-v99c/gait.mjs",
+      "source": "previews/warrior-gait-v99c/gait.mjs",
+      "bytes": 4646,
+      "sha256": "48dd9c978e229805639ed4b9a8e009cbcf1688c833e5a524c9d771e08c950d2e"
+    },
+    {
+      "path": "warrior-play-v99e/poses.mjs",
+      "source": "previews/warrior-play-v99e/poses.mjs",
+      "bytes": 2811,
+      "sha256": "07bd7588bcbfb7b9e491bd1dad7707f644cfb64ff70a671cf5885781cfcde277"
+    },
+    {
+      "path": "warrior-play-v99f/poses.mjs",
+      "source": "previews/warrior-play-v99f/poses.mjs",
+      "bytes": 4013,
+      "sha256": "26212acfbca8f15d7d43c72164e231300088ddcc92eeafd46745bb5b72f4bb43"
+    },
+    {
+      "path": "warrior-play-v99f/ink.mjs",
+      "source": "previews/warrior-play-v99f/ink.mjs",
+      "bytes": 1874,
+      "sha256": "3dab1ef4518018fbcf1c3daea8e182e7c6f7850722bdcc1c814cac5b2673f7bd"
+    },
+    {
+      "path": "warrior-play-v99f/blade.mjs",
+      "source": "previews/warrior-play-v99f/blade.mjs",
+      "bytes": 2887,
+      "sha256": "780d3c14cf9872fefd1ba8fca040b180175316d10ff9aaf228373acc8fac76b1"
+    },
+    {
+      "path": "warrior-play-v99f/cast.mjs",
+      "source": "previews/warrior-play-v99f/cast.mjs",
+      "bytes": 2749,
+      "sha256": "6732059f98c80e70625db8a3d6a85049b5d77449f7345f36442404dc6bc46d61"
+    },
+    {
+      "path": "warrior-play-v99f/sweep.mjs",
+      "source": "previews/warrior-play-v99f/sweep.mjs",
+      "bytes": 4808,
+      "sha256": "238a1deb784a94bfd0cc75cc8e53381c493cb8a1b731cd1bebdc5bf072d443fb"
+    },
+    {
+      "path": "warrior-play-v99g/profile.mjs",
+      "source": "previews/warrior-play-v99g/profile.mjs",
+      "bytes": 2330,
+      "sha256": "83a19253e59fc8325b45a4156f5d99ca094004aaa15074e464ffa0d19f4e781d"
+    }
+  ],
+  "images": [
+    {
+      "source": "art/raw/warrior-v2/rig.png",
+      "served": "art/v99g/rig.png",
+      "bytes": 1354978,
+      "sha256": "a700261f7bb227a95db520f2021eb479bee946b6181e27a4bb8676d29a731169",
+      "copied": true
+    },
+    {
+      "source": "art/final/warrior-v8/idle.png",
+      "served": "art/v62/warrior/idle.png",
+      "bytes": 278615,
+      "sha256": "53e6eeab116d2d94a7687ddaf0bcc8a810fc6cf2a7499529ef6badf028f1551e",
+      "copied": false
+    },
+    {
+      "source": "art/final/items-v93/png/azure-wolf-shield.png",
+      "served": "art/v93-extra/azure-wolf-shield.png",
+      "bytes": 65186,
+      "sha256": "474444994ce89c40fff32e812525f13d6d9d173ac4a0d1c2520bd2cd0a48aa68",
+      "copied": false
+    }
+  ]
+}
