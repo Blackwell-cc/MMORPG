@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>สมุดบทหมู่บ้านนักผจญภัย · UPCLASS Online</title>
+<link rel="icon" href="../../art/final/quest-ui-v71/guild-crest.png">
+<link rel="stylesheet" href="reader.css">
+</head>
+<body>
+<header>
+  <div class="mast"><img src="../../art/final/quest-ui-v71/guild-crest.png" alt="">
+  <div><b>UPCLASS Online</b><span>สมุดบทสนทนา</span></div>
+  <a href="../../data/Town/dialogue.md">เปิดต้นฉบับ ↗</a></div>
+</header>
+<main>
+  <section class="cover" aria-labelledby="title">
+    <div><small>ฉบับเสนอชื่อและบทพูด　/　๑๖ ธันวาคม ๒๕๖๙</small>
+    <h1 id="title">หมู่บ้านนักผจญภัย</h1>
+    <p>พบมีนาที่กิลด์ แวะซื้อยากับพริม แล้วเอาของที่ล่าได้ไปขายให้โทบี</p></div>
+  </section>
+  <div class="layout">
+    <aside>
+      <nav id="chapters" aria-label="เลือกตอน"></nav>
+      <label for="cast">อ่านตามตัวละคร</label>
+      <select id="cast" aria-label="อ่านตามตัวละคร"><option value="">ทุกคน</option></select>
+      <label for="search">ค้นทั้งเล่ม</label>
+      <input id="search" aria-label="ค้นทั้งเล่ม" type="search" placeholder="ชื่อ ข้อความ หรือ Q03">
+      <button id="reset" type="button">กลับไปเควสแรก</button>
+    </aside>
+    <section id="script" aria-labelledby="current">
+      <div class="topline"><h2 id="current"></h2><span aria-live="polite" id="total"></span></div>
+      <p id="intro"></p>
+      <div id="scenes"></div>
+      <button type="button" id="more"></button>
+    </section>
+  </div>
+  <footer>มะลิ · ทีม Codex　 /　 G8.20　 ·　 บทสำหรับอ่านทวน ชื่อและถ้อยคำรอเจ้าของเลือก</footer>
+</main>
+<script src="book.js"></script>
+<script src="reader.js"></script>
+</body>
+</html>
