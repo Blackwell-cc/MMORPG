@@ -1,0 +1,70 @@
+@font-face{font-family:Prompt;src:url(../field-hud/prompt/Prompt-Medium.ttf);font-weight:500}
+@font-face{font-family:Prompt;src:url(../field-hud/prompt/Prompt-SemiBold.ttf);font-weight:600 800}
+*{box-sizing:border-box}
+body{margin:0;background:#112c2c;color:#37291e;display:grid;place-items:center;height:100vh;font:500 20px/1.55 Prompt;white-space:nowrap}
+article{position:relative;width:1600px;height:900px;zoom:min(calc(100vw / 1600px),calc(100vh / 900px));display:grid;place-items:center;isolation:isolate;overflow:hidden}
+article:before,article:after{position:absolute;content:"";inset:-6px;z-index:-2;background:center/cover url(../main-town/village/npc/yard.png)}
+article:before{filter:blur(2px)}
+article:after{z-index:-1;background:radial-gradient(ellipse,#13262155,#061c20bc)}
+.panel{position:relative;filter:drop-shadow(0 6px 0 #130e0b59) drop-shadow(0 15px 27px #0d151990)}
+header,footer,.entry,.roll,.row,.submit,.identity{display:flex;align-items:center;justify-content:center;gap:12px}
+p,h1,h2{margin:0}
+h1{color:#173e38;font-size:35px;line-height:1.55}
+p{color:#745337}
+label{display:block;font-weight:600;font-size:18px;margin-bottom:7px}
+.form{margin-top:24px}
+.entry,.roll,.submit{height:60px;border-radius:10px}
+.entry{flex:1;justify-content:space-between;background:#fffdf4;border:2px solid #80542b;box-shadow:0 2px #fffbeb,inset 0 3px 4px #8b501620;padding:0 17px}
+.entry span{overflow:hidden;text-overflow:ellipsis;max-width:225px;font-size:24px;font-weight:600;color:#2f261f}
+.entry span:after{content:"";display:inline-block;width:2px;height:26px;vertical-align:middle;margin-left:3px;background:#2c745e}
+small{font-size:16px;color:#7e6145}
+.roll,.submit{border:2px solid #825325;box-shadow:inset 0 0 0 2px #fff4cd,0 3px 0 #805331;background:linear-gradient(#fff8df,#f3d59e);font-weight:600}
+.roll{width:131px;gap:8px;height:57px;font-size:18px}
+.dice{width:34px;height:34px}
+.submit{margin-top:20px;background:linear-gradient(#ffeaa1,#e8ab44);color:#442911;font-size:23px;gap:16px}
+.submit i{width:11px;height:11px;border:solid #5c3718;border-width:3px 3px 0 0;transform:rotate(45deg)}
+.tag{position:absolute;display:block;z-index:2;max-width:300px;overflow:hidden;text-overflow:ellipsis;color:#fff6d5;text-shadow:0 3px 2px #372315;font-weight:600;font-size:23px;-webkit-text-stroke:5px #35251d;paint-order:stroke fill}
+.hero{display:block;filter:drop-shadow(0 6px 2px #24160952)}
+.A main{width:928px;border:solid transparent;border-width:78px 60px 74px;border-image:url(../../art/final/quest-ui-v71/quest-board.png) 120 96 116 fill;display:flex;align-items:center}
+.A header,.A footer{position:absolute;left:0;right:0;color:#ffefc6;text-shadow:0 2px #113030;font-weight:600}
+.A header{top:-70px;font-size:28px;height:63px}
+.crest{width:49px}
+.A footer{bottom:-61px;height:45px;color:#efdfba;font-size:17px}
+.A footer:before,.A footer:after{content:"";width:78px;height:1px;background:#cc9b55}
+.stage{width:326px;height:367px;border-radius:13px;border:2px solid #805024;box-shadow:inset 0 0 0 2px #ebc377,0 3px 0 #71492147;background:url(../../art/proposals/bag-shop-v97/glade.png) center/cover;margin:20px 39px 34px -20px;display:flex;justify-content:center;position:relative}
+.stage .hero{position:absolute;height:258px;bottom:49px}
+.stage .tag{top:23px}
+.A .text{flex:1;margin:0 -12px 13px 0}
+.B article:before{background-image:url(../main-town/village/scale/square.png);filter:none}
+.B article:after{background:radial-gradient(ellipse at 50% 37%,transparent 13%,#101c2160 57%,#101e20d9 100%)}
+.actor{position:absolute;top:248px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center}
+.actor:before{content:"";position:absolute;width:138px;height:28px;bottom:9px;border-radius:50%;background:#392b1e68;filter:blur(2px)}
+.actor .tag{position:relative}
+.actor .hero{height:180px}
+.B main{position:absolute;bottom:56px;width:900px;height:350px;display:grid;grid-template-columns:310px 1fr;background:linear-gradient(#fff6df,#f9e5b7);border:3px solid #e4b663;border-radius:19px;box-shadow:inset 0 0 0 2px #784821,0 0 0 4px #122e2c}
+.portrait{position:relative;background:radial-gradient(#48745a,#123633);border-radius:16px 0 0 16px;border-right:3px solid #af7c3c;display:flex;justify-content:center;align-items:flex-end}
+.portrait:before{position:absolute;content:"";inset:32px 13px 38px;border:2px solid #f9d38375;outline:1px solid #efd68733;outline-offset:8px;border-radius:50%}
+.clerk{width:305px;position:absolute;bottom:0;left:0}
+.portrait b{position:absolute;bottom:11px;padding:6px 30px;color:#ffefbd;background:#123d38;border:2px solid #d9a758;border-radius:20px;box-shadow:0 2px 0 #442616;font-size:18px}
+.B .text{padding:23px 40px}
+.B .text h1{font-size:31px}
+.B .form{margin-top:16px}
+.C article:before{background-image:url(../main-town/village/guild-yard.png);filter:blur(2px) saturate(.8)}
+.C main{width:610px;padding:16px;border-radius:23px;background:#183f39;border:3px solid #dfb868;box-shadow:0 0 0 5px #342112,inset 0 0 0 3px #1a2119}
+.corner{position:absolute;width:64px;top:-4px;left:-4px}
+.corner:nth-child(2){left:auto;right:-4px;transform:scaleX(-1)}
+.corner:nth-child(3){top:auto;bottom:-4px;transform:scaleY(-1)}
+.corner:nth-child(4){top:auto;bottom:-4px;left:auto;right:-4px;transform:scale(-1)}
+.ticket{background:radial-gradient(ellipse at 55% 32%,#fffcf0,#ffefca 75%,#ebc790);padding:33px 42px 39px;border-radius:12px;box-shadow:inset 0 0 0 2px #be8a44,inset 0 0 0 6px #f8e3b5,inset 0 0 0 7px #ceaa70}
+.C header{flex-direction:column;gap:0;padding-bottom:17px}
+.book{width:62px}
+.C header small{display:flex;align-items:center;gap:12px;color:#925c26}
+.C header small:before,.C header small:after{content:"";width:93px;height:1px;background:#bd8c48}
+.identity{position:relative;justify-content:flex-start;gap:24px;padding:18px 7px 24px;background:linear-gradient(90deg,transparent,#ecce9459,transparent);border-top:1px solid #cbab73}
+.medal{width:125px;height:125px;border:4px solid #f4c560;box-shadow:0 0 0 3px #73461f,inset 0 0 0 2px #362918;background:radial-gradient(#6e9666,#154940);border-radius:50%;overflow:hidden}
+.medal img{width:120px;margin-top:2px}
+h2{max-width:203px;text-overflow:ellipsis;overflow:hidden;color:#123c35;font-size:31px}
+.identity p{font-size:19px;font-weight:600;color:#4e3825}
+.identity .crest{margin-left:auto;width:77px;transform:rotate(10deg);filter:drop-shadow(0 3px 1px #44261666)}
+.perforation{border-bottom:2px dashed #be975d}
+.C .form{margin-top:17px}
