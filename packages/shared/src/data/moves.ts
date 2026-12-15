@@ -2,7 +2,7 @@
 // เซิร์ฟเวอร์ใช้ตารางนี้ตัดสินเวลาโดน ระยะ และดาเมจ ฝั่งภาพใช้เวลาเดียวกันเล่นท่าให้ตรงจังหวะ
 // เวลาเป็นมิลลิวินาทีนับจากเริ่มท่า ระยะเป็นพิกเซลในโลก มุมเป็นเรเดียน
 
-import { WARRIOR_BASIC_COMBO, WARRIOR_SKILL1 } from "./warrior.ts";
+import { WARRIOR_BASH, WARRIOR_BASIC_COMBO, WARRIOR_CLEAVE, WARRIOR_GUARD, WARRIOR_RALLY, WARRIOR_SKILL1, WARRIOR_THRUST } from "./warrior.ts";
 import { SLIME_BUMP, SLIME_SLAM } from "./slime.ts";
 
 /** จังหวะโดน 1 ครั้งในท่า */
@@ -23,6 +23,14 @@ export interface MoveBeat {
   swingAtMs?: number;
   /** เวลาที่รอยดาบจบ ฝั่งภาพเท่านั้น (ภาพที่อนุมัติเรียก activeTo) */
   swingEndMs?: number;
+  /** (G5.13–G5.16 แชมป์) เป้าที่รอดถูกดันออกจากผู้ทำท่า distance พิกเซลใน ms มิลลิวินาที ชนกำแพงแล้วหยุด (กระแทกโล่) */
+  knockback?: { distance: number; ms: number };
+  /** (G5.14) ขัดท่าที่มอนกำลังง้าง: ท่านั้นถูกยกเลิก ไม่มีดาเมจ (กระแทกโล่) */
+  interrupt?: boolean;
+  /** (G5.14) สตันเป้าที่รอด นานเท่า stunMs ของโล่มอนชนิดนั้น ไม่มีโล่ใช้ SKILL_STUN_FALLBACK_MS (กระแทกโล่) */
+  stun?: boolean;
+  /** (G5.15) เป้ารอง (ไม่ใช่ตัวที่ใกล้ผู้ทำท่าที่สุด) รับดาเมจสัดส่วนนี้ · ไม่มี = ทุกตัวเต็ม (ผ่าหนัก 0.5) */
+  sideFactor?: number;
 }
 
 /**
@@ -30,8 +38,13 @@ export interface MoveBeat {
  * - lock: ล็อกเป้าเดียว ผู้เล่นล็อกมอนที่ใกล้จุดเล็งที่สุดในระยะ (ตีปกติ) มอนล็อกผู้เล่นที่กำลังไล่ (ชน)
  * - cone: กวาดเป็นรูปพัดไปทางจุดเล็ง โดนทุกตัวในพัด
  * - circle: วงกลมรอบตัวผู้ทำท่า ประกาศวงเตือนก่อนโดน
+ * - (G5.13–G5.16 แชมป์ 15 ธ.ค.) ท่า Warrior รอบทดสอบ:
+ *   ellipse: วงรีรอบตัว รัศมีแนวนอน radius แนวตั้ง radius × yScale (ผ่าหนัก คำรามท้ารบ)
+ *   disk: วงกลมรัศมี radius ศูนย์กลางห่างหน้าตัว offset ไปทาง angle (กระแทกโล่)
+ *   corridor: ผู้ทำท่าพุ่งไปทาง angle ไกลสุด beats[0].reach ช่วง travel ชนกำแพงหยุด โดนตัวที่ทางพุ่งผ่าน กว้าง width (แทงเปิดทาง)
+ *   self: ไม่มีพื้นที่โดน ผลกับตัวเอง (ตั้งโล่)
  */
-export type MoveTargeting = "lock" | "cone" | "circle";
+export type MoveTargeting = "lock" | "cone" | "circle" | "ellipse" | "disk" | "corridor" | "self";
 
 export interface MoveDef {
   /** รหัสท่า ตรงกับ ActionEvent.moveId */
@@ -51,12 +64,29 @@ export interface MoveDef {
   /** ท่านี้ประกาศวงเตือนก่อนโดน */
   telegraphed: boolean;
   beats: readonly MoveBeat[];
+  /** (G5.15) ellipse: แนวตั้งยาว radius × yScale (มุมกล้องเฉียง) */
+  yScale?: number;
+  /** (G5.14) disk: ศูนย์กลางวงอยู่หน้าตัวไกลเท่านี้ */
+  offset?: number;
+  /** (G5.13) corridor: ความกว้างทางพุ่งทั้งหมด */
+  width?: number;
+  /** (G5.13) corridor: ช่วงเวลาที่ตัวพุ่ง นับจากเริ่มท่า */
+  travel?: { fromMs: number; toMs: number };
+  /** (G5.16) ตั้งโล่: ลดดาเมจจากครึ่งด้านหน้า reducePct (ตามระดับ ดู warriorGuardReducePct) นาน durationMs */
+  guard?: { durationMs: number };
+  /** (G5.16) คำรามท้ารบ: มอนในพื้นที่หันมาไล่ผู้ทำท่านาน durationMs */
+  taunt?: { durationMs: number };
 }
 
 /** ทุกท่าในวง 1 ค้นด้วย moveId · ตีปกติมีหลายจังหวะคอมโบ ใช้ getMove(moveId, comboIndex) */
 export const MOVES: Readonly<Record<string, readonly MoveDef[]>> = {
   "warrior.basic": WARRIOR_BASIC_COMBO,
   "warrior.skill1": [WARRIOR_SKILL1],
+  "warrior.thrust": [WARRIOR_THRUST],
+  "warrior.bash": [WARRIOR_BASH],
+  "warrior.cleave": [WARRIOR_CLEAVE],
+  "warrior.guard": [WARRIOR_GUARD],
+  "warrior.rally": [WARRIOR_RALLY],
   "slime.bump": [SLIME_BUMP],
   "slime.slam": [SLIME_SLAM],
 };

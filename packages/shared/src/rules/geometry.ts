@@ -48,6 +48,9 @@ export function isInArea(area: AreaShape, x: number, y: number, bodyRadius = 0):
       const across = -dx * s + dy * c;
       return along >= -bodyRadius && along <= area.length + bodyRadius && Math.abs(across) <= area.width / 2 + bodyRadius;
     }
+    case "ellipse":
+      // (G5.15) ตามภาพ V102b/V103: hypot(dx, dy / yScale) <= radius (รัศมีตัวขยายวงตามแนวนอน)
+      return Math.hypot(dx, dy / area.yScale) <= area.radius + bodyRadius;
   }
 }
 

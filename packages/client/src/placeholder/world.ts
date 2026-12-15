@@ -505,6 +505,19 @@ function traceArea(g: Phaser.GameObjects.Graphics, area: AreaShape, scale: numbe
   } else if (area.shape === "cone") {
     // สมมติว่า spread คือความกว้างทั้งหมดของกรวย (ไม่ใช่ครึ่งเดียว) และ x,y คือปลายกรวย
     g.slice(area.x, area.y, Math.max(0.5, area.radius * scale), area.angle - area.spread / 2, area.angle + area.spread / 2);
+  } else if (area.shape === "ellipse") {
+    // (G5.15 แชมป์) วงรีของผ่าหนัก/คำรามท้ารบ: แนวนอน radius แนวตั้ง radius × yScale
+    const rx = Math.max(0.5, area.radius * scale);
+    const ry = rx * area.yScale;
+    g.beginPath();
+    for (let i = 0; i <= 48; i++) {
+      const t = (i / 48) * Math.PI * 2;
+      const px = area.x + Math.cos(t) * rx;
+      const py = area.y + Math.sin(t) * ry;
+      if (i === 0) g.moveTo(px, py);
+      else g.lineTo(px, py);
+    }
+    g.closePath();
   } else {
     // สมมติว่า x,y คือจุดเริ่มของแนว ยื่นออกไปตาม angle ยาว length กว้าง width (กึ่งกลางอยู่บนแนว)
     const len = Math.max(0.5, area.length * scale);
