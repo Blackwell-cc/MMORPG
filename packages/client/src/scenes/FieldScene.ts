@@ -31,7 +31,8 @@ import { NPC_BY_ID, TALK_RANGE, type NpcDef } from "@upclass/shared/data/npcs.ts
 import { STORAGE_NPC_ID } from "@upclass/shared/data/storage.ts";
 import { DASH } from "@upclass/shared/data/dash.ts";
 import { getMove, type MoveDef } from "@upclass/shared/data/moves.ts";
-import { pickNearestInReach } from "@upclass/shared/rules/combat.ts";
+import { pickNearestInReach, skillReach } from "@upclass/shared/rules/combat.ts";
+import { WARRIOR_GUARD, WARRIOR_THRUST } from "@upclass/shared/data/warrior.ts";
 import { canPayMp, REJECT_NO_MP } from "@upclass/shared/rules/mana.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { GAME_RULES, TUNING } from "../config/tuning.ts";
@@ -42,6 +43,7 @@ import { CLICK_STOP, ClickMover, type ClickMoveTarget } from "../logic/click-mov
 import { WalkMarkers } from "../logic/walk-marker.ts";
 import { gearOfEquipped, gearOfRemote } from "../logic/warrior-look.ts";
 import { KeyTaps } from "../logic/key-taps.ts";
+import { facesNearest, isSkillMove, SKILL_KEYS, thrustPoint, type ThrustPath } from "../logic/warrior-skills.ts";
 import type { CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { DashControl, dashDirection, type DashBlock } from "../logic/dash.ts";
 import { DashTrails, RoomBufferClock } from "../logic/dash-trail.ts";
@@ -98,7 +100,9 @@ export interface FieldSceneDeps {
   preloadRenderer?: (scene: Phaser.Scene) => void;
 }
 
-type KeyName = "W" | "A" | "S" | "D" | "Q" | "F" | "E" | "M" | "ESC" | "F8" | "F9" | "SHIFT" | HotbarKeyName;
+type KeyName = "W" | "A" | "S" | "D" | "Q" | "F" | "E" | "M" | "ESC" | "F8" | "F9" | "SHIFT" | HotbarKeyName | SkillKeyName;
+/** (G5.19) ปุ่มสกิลตายตัว R T G B Y (logic/warrior-skills.ts SKILL_KEYS) */
+type SkillKeyName = (typeof SKILL_KEYS)[number][0];
 /** (ร้านยารอบ 2) ช่องลัด 3–7 ใช้ยาที่วางไว้ · เลิกปุ่ม 1 */
 /** (ลูกทีม ง เฟส 2) ปุ่มเลข 1–8 ของแถบลัด (ร้านยารอบ 2 ใช้ 3–7) · ไม่ผูกเลข 0 และล้อเมาส์ */
 type HotbarKeyName = "ONE" | "TWO" | "THREE" | "FOUR" | "FIVE" | "SIX" | "SEVEN" | "EIGHT";
@@ -118,6 +122,8 @@ const Q_SLOT_KEY = "1";
 const ONE_SHOT_KEYS = ["Q", "ESC", "F", "E", "M", "SHIFT", "F8", "F9"] as const satisfies readonly KeyName[];
 /** การกดของแถบลัด: เลขช่อง "1"–"8" และ "Q" */
 const HOTBAR_TAPS: ReadonlySet<string> = new Set([...HOTBAR_KEY_NAMES.map(([, key]) => key), "Q"]);
+/** (G5.19) การกดปุ่มสกิลตายตัว R T G B Y */
+const SKILL_TAPS: ReadonlySet<string> = new Set(SKILL_KEYS.map(([key]) => key));
 
 interface Remote<S> {
   sprite: S;
@@ -347,6 +353,10 @@ export class FieldScene extends Phaser.Scene {
   private selfAttackFrom = Number.NEGATIVE_INFINITY;
   private selfAttackUntil = Number.NEGATIVE_INFINITY;
   private confirmedAttackUntil = Number.NEGATIVE_INFINITY;
+  /** (G5.19) ท่าที่เราส่งล่าสุด (แทงเปิดทาง: ยืนนิ่งจนเซิร์ฟเวอร์ส่งทางพุ่งมา) */
+  private selfAttackMoveId: string | undefined;
+  /** (G5.19) แทงเปิดทางของเรา: ทางที่เซิร์ฟเวอร์พาตัวไป (เวลาเซิร์ฟเวอร์) · ตัวเราเลื่อนตามทางนี้ ไม่เทียบตำแหน่งจนผลกลับมา */
+  private thrust: { path: ThrustPath; holdUntil: number } | undefined;
   /** เวลาเซิร์ฟเวอร์โดยประมาณของเฟรมนี้ */
   private serverNow = 0;
   private basicQueuedAt = Number.NEGATIVE_INFINITY;
@@ -487,11 +497,12 @@ export class FieldScene extends Phaser.Scene {
     this.followProxy = this.add.zone(FIRST_MAP.width / 2, FIRST_MAP.height / 2, 1, 1);
     cam.startFollow(this.followProxy, false, 0.25, 0.25);
 
-    this.keys = this.input.keyboard!.addKeys("W,A,S,D,Q,F,E,M,ESC,F8,F9,SHIFT,ONE,TWO,THREE,FOUR,FIVE,SIX,SEVEN,EIGHT") as Record<KeyName, Phaser.Input.Keyboard.Key>;
+    this.keys = this.input.keyboard!.addKeys("W,A,S,D,Q,F,E,M,ESC,F8,F9,SHIFT,ONE,TWO,THREE,FOUR,FIVE,SIX,SEVEN,EIGHT,R,T,G,B,Y") as Record<KeyName, Phaser.Input.Keyboard.Key>;
     // (แชมป์ 1.2.8) จำการกดจากเหตุการณ์กดลง (ปุ่มค้างไม่นับซ้ำ) · ปุ่มถูกทำลายพร้อมฉาก ตัวฟังหายไปด้วย · WASD ยังอ่านแบบกดค้าง (isDown)
     this.keyTaps.clear();
     for (const [name, key] of HOTBAR_KEY_NAMES) this.keyTaps.watch(key, this.keys[name], Phaser.Input.Keyboard.Events.DOWN);
     for (const name of ONE_SHOT_KEYS) this.keyTaps.watch(name, this.keys[name], Phaser.Input.Keyboard.Events.DOWN);
+    for (const [name] of SKILL_KEYS) this.keyTaps.watch(name, this.keys[name], Phaser.Input.Keyboard.Events.DOWN);
     this.input.mouse?.disableContextMenu();
     // จำการคลิกไว้จากเหตุการณ์ ไม่ใช่แค่ดูปุ่มตอนวาดเฟรม: คลิกเร็ว ๆ ที่กดและปล่อยระหว่างสองเฟรมจะได้ไม่หาย
     this.input.on(Phaser.Input.Events.POINTER_DOWN, (p: Phaser.Input.Pointer) => {
@@ -701,6 +712,7 @@ export class FieldScene extends Phaser.Scene {
       r.sprite.setLifePose?.(this.poseOf(key, p));
       // (G16.8) ชุดบนตัวคนอื่นจาก PlayerState.gear (ทีม B · G7.16) · ยังไม่มีฟิลด์ = ชุดเริ่มต้น
       r.sprite.setGear?.(gearOfRemote(p));
+      r.sprite.setGuard?.((p.guardUntil ?? 0) > this.serverNow);
       this.noteLevel(key, p.level);
     });
     for (const [key, r] of this.others) {
@@ -738,7 +750,11 @@ export class FieldScene extends Phaser.Scene {
     // ปุ่ม WASD ชนะเสมอ ไม่กดปุ่มใช้ทางที่คลิกขวาไว้ (ลูกทีม ง) · ย้ายแมพอยู่/หลุด หยุดเดินตามคลิก
     if (!canMove) this.clickMove.cancel(this.transferTo !== undefined ? "transfer" : "disconnected", this.selfPos(), now);
     const keysDir = inputVector(usable);
-    const dir = canMove ? this.controlDir(keysDir, now, pose, mine) : { x: 0, y: 0 };
+    // (G5.19) แทงเปิดทาง: ตั้งแต่ส่งคำขอจนพุ่งถึงปลายทาง เซิร์ฟเวอร์ไม่รับคำสั่งเดิน · ตัวเราไม่เดินเอง
+    const ownT = this.serverNow + this.link.rttMs() / 2;
+    const thrusting = this.thrustActive(ownT, pose);
+    const thrustHold = thrusting || (this.selfAttackMoveId === WARRIOR_THRUST.moveId && now >= this.selfAttackFrom && now < this.selfAttackUntil);
+    const dir = canMove && !thrustHold ? this.controlDir(keysDir, now, pose, mine) : { x: 0, y: 0 };
     this.world.setWalkMarkers?.(this.walkMarks.live(now));
     this.creditRelease(dir, canMove && keysDir.x === 0 && keysDir.y === 0, now, delta);
     this.noteWalk(dir, keysDir, now);
@@ -753,7 +769,11 @@ export class FieldScene extends Phaser.Scene {
     this.gate.lockUntil(lifeLockedUntil(mine, pose, GAME_RULES.getUpMs));
     const attacking = now >= this.selfAttackFrom && now < this.selfAttackUntil;
     const speedScale = pose.kind !== "alive" ? 0 : attacking ? GAME_RULES.attackMoveFactor : 1;
-    this.stepSelf(dir, delta, now, speedScale);
+    if (thrusting && this.thrust) {
+      const at = thrustPoint(this.thrust.path, ownT);
+      this.predictor.reset(at.x, at.y, now);
+      this.lastSelfStepAt = now;
+    } else this.stepSelf(dir, delta, now, speedScale);
 
     // ทุกครั้งที่ได้สถานะชุดใหม่ เทียบตำแหน่งของเรากับที่เซิร์ฟเวอร์ยืนยัน
     if (state.serverTime !== this.lastReconcileTime || mine.x !== this.lastSelfX || mine.y !== this.lastSelfY) {
@@ -763,7 +783,7 @@ export class FieldScene extends Phaser.Scene {
       // ดูว่าสถานะชุดนี้เทียบกับทางเดินของเราตรงไหน (logic/server-delay.ts)
       this.serverDelay.observe(mine.x, mine.y, state.serverTime, now, this.link.rttMs());
       // ช่วงพุ่ง (และผลที่ยังเดินทางกลับมา) ไม่เทียบ: ตอนเลื่อนเร็วจังหวะเริ่มต่างกันนิดเดียวก็คลาดหลายพิกเซล
-      if (!this.dash.holdReconcile(now)) {
+      if (!this.dash.holdReconcile(now) && !(this.thrust && ownT < this.thrust.holdUntil)) {
         const w = this.serverDelay.window(delta);
         const errPx = this.predictor.reconcile(mine.x, mine.y, now, w.lagMs, w.leadMs);
         this.lastReconcile = { lagMs: w.lagMs, leadMs: w.leadMs, errPx };
@@ -778,6 +798,8 @@ export class FieldScene extends Phaser.Scene {
     s.setLabel(mine.name, mine.level);
     s.setDisconnected(false);
     s.setLifePose?.(pose);
+    // (G5.19) ตั้งโล่ตามเซิร์ฟเวอร์ (ภาพอย่างเดียว)
+    s.setGuard?.((mine.guardUntil ?? 0) > this.serverNow);
     // (G16.8) ท่าเดินของโครง V99g: เดินเฉพาะเฟรมที่มีคำสั่งเดินและเดินได้ ไม่มีคำสั่ง = ท่ายืนในเฟรมนี้
     s.setWalking?.(speedScale > 0 && (dir.x !== 0 || dir.y !== 0));
     this.noteLevel(sid, mine.level);
@@ -808,6 +830,7 @@ export class FieldScene extends Phaser.Scene {
       r.sprite.setFacing(m.facing);
       r.sprite.setHp(m.hp, m.maxHp);
       r.sprite.setMode(m.mode);
+      r.sprite.setTaunted?.((m.tauntUntil ?? 0) > this.serverNow);
     });
     for (const [key, r] of this.monsters) {
       if (!seen.has(key)) {
@@ -882,13 +905,18 @@ export class FieldScene extends Phaser.Scene {
       else if (!this.town && this.hotbar.skillAt(Q_SLOT_KEY) === undefined) this.hud.notice(TH.hotbar.qEmpty, "info");
       else press(Q_SLOT_KEY);
     }
+    // (G5.19) R T G B Y: สกิลตายตัว ไม่ผูกกับช่องลัด · ในเมืองเงียบเหมือน Q · ยังไม่ได้เรียน = บอกแล้วไม่ส่ง
+    for (const tap of this.keyTaps.takeAll(SKILL_TAPS)) {
+      const id = SKILL_KEYS.find(([key]) => key === tap)?.[1];
+      if (id !== undefined && !this.town) skill ??= this.hotbar.usableSkill(id);
+    }
     return skill;
   }
 
-  /** (ลูกทีม ง เฟส 2) หน้าคูลดาวน์ของสกิลบนแถบลัด · วันนี้มีสกิลในเกมแค่ดาบกวาด (นาฬิกาเดียวกับ Q) */
+  /** หน้าคูลดาวน์ของสกิลบนแถบลัด · (G5.19) คูลดาวน์แยกท่าตามที่เซิร์ฟเวอร์ยืนยัน */
   private skillCooldownFace(skillId: string): CooldownFace {
-    if (skillId !== GAME_RULES.skillMoveId) return cooldownFace(0, 0);
-    return cooldownFace(this.gate.skillReadyAtServer() - this.serverNow, getMove(skillId)?.cooldownMs ?? 0);
+    if (!isSkillMove(skillId)) return cooldownFace(0, 0);
+    return cooldownFace(this.gate.skillReadyAtServer(skillId) - this.serverNow, getMove(skillId)?.cooldownMs ?? 0);
   }
 
   private handleCombatInput(now: number, connected: boolean, skillPressed: string | undefined): void {
@@ -902,8 +930,8 @@ export class FieldScene extends Phaser.Scene {
     if (this.keyTaps.take("F")) this.tryPickup(now, connected);
     const clickQueued = now - this.basicQueuedAt <= CLICK_BUFFER_MS;
     // สกิลจากแถบลัด (เลข 1–8 หรือ Q = ช่อง 1) · วันนี้ส่งได้แค่ดาบกวาด (สกิลอื่นยังไม่มีในเกม จึงวางบนแถบไม่ได้)
-    if (skillPressed === GAME_RULES.skillMoveId) {
-      this.tryAttack("skill", mouse, me ? this.skillTargetFrom(me) : undefined, now, connected, true);
+    if (skillPressed !== undefined && isSkillMove(skillPressed)) {
+      this.tryAttack("skill", mouse, me ? this.skillTargetFrom(me, skillPressed) : undefined, now, connected, true, skillPressed);
     } else if (clickQueued || pointer.leftButtonDown()) {
       if (this.tryAttack("basic", mouse, target, now, connected, clickQueued)) this.basicQueuedAt = Number.NEGATIVE_INFINITY;
     }
@@ -921,10 +949,14 @@ export class FieldScene extends Phaser.Scene {
   /**
    * เป้าของสกิล: มอนที่ยังมีชีวิตซึ่งใกล้ตัวละครที่สุดภายในระยะสกิล ไม่สนเมาส์
    * กติกาเดียวกับเซิร์ฟเวอร์ (pickNearestInReach ใน shared/rules/combat.ts) · ไม่มีในระยะ = undefined (ฟันไปทางเมาส์)
+   * (G5.19) เฉพาะท่าที่หันหาตัวใกล้สุด (ดาบกวาด กระแทกโล่ ผ่าหนัก) ในระยะของท่านั้น · แทง ตั้งโล่ คำราม ไปทางเมาส์เสมอ
    */
-  private skillTargetFrom(me: Vec2): string | undefined {
+  private skillTargetFrom(me: Vec2, skillId: string = GAME_RULES.skillMoveId): string | undefined {
+    const move = getMove(skillId);
+    if (!move || !facesNearest(move)) return undefined;
+    const reach = skillId === GAME_RULES.skillMoveId ? GAME_RULES.skillLockReach : skillReach(move);
     const list = [...this.targetCandidates()].map((c) => ({ id: c.id, x: c.x, y: c.y, hp: c.alive ? 1 : 0 }));
-    return pickNearestInReach(me, list, GAME_RULES.skillLockReach)?.id;
+    return pickNearestInReach(me, list, reach)?.id;
   }
 
   private isAliveMonster(id: string): boolean {
@@ -1088,7 +1120,7 @@ export class FieldScene extends Phaser.Scene {
   }
 
   /** คืน true เมื่อส่งคำขอแล้ว */
-  private tryAttack(kind: AttackKind, mouse: Vec2, targetId: string | undefined, now: number, connected: boolean, fresh: boolean): boolean {
+  private tryAttack(kind: AttackKind, mouse: Vec2, targetId: string | undefined, now: number, connected: boolean, fresh: boolean, skillId: string = GAME_RULES.skillMoveId): boolean {
     const me = this.selfPos();
     if (!me) return false;
     if (!connected) {
@@ -1101,13 +1133,17 @@ export class FieldScene extends Phaser.Scene {
       return false;
     }
     // (ลูกทีม ก 14 ธ.ค.) มานาไม่พอ: ไม่ส่ง ไม่เล่นท่าที่เซิร์ฟเวอร์จะปฏิเสธ · เซิร์ฟเวอร์ตรวจก่อนคูลดาวน์ ที่นี่จึงตรวจก่อนเหมือนกัน
-    if (kind === "skill" && this.knownMp !== undefined && !canPayMp(this.knownMp, GAME_RULES.skillMoveId)) {
+    // (G5.19) ตั้งโล่อยู่แล้วกด B อีกครั้ง = ลดโล่ · เซิร์ฟเวอร์ไม่ตอบ (guardUntil กลับเป็น 0) จึงไม่รอคำตอบ ไม่ล็อกท่า ไม่ใช้มานา
+    if (kind === "skill" && skillId === WARRIOR_GUARD.moveId && this.selfGuarding()) {
+      return this.link.sendAttack({ requestId: this.newRequestId(), kind, skillId, aimX: Math.round(mouse.x), aimY: Math.round(mouse.y) });
+    }
+    if (kind === "skill" && this.knownMp !== undefined && !canPayMp(this.knownMp, skillId)) {
       if (fresh) this.hud.notice(rejectText(REJECT_NO_MP), "warn");
       this.mpBlocked += 1;
       return false;
     }
     // ส่งเมื่อคาดว่าเซิร์ฟเวอร์จะรับ (ท่าเดิมจบ หรือเหลือไม่เกินช่วงที่เซิร์ฟเวอร์จำคำขอไว้) กดค้างไว้ก็ออกท่าเองเมื่อถึงเวลา
-    const plan = this.gate.plan(kind, this.serverNow + this.link.rttMs() / 2);
+    const plan = this.gate.plan(kind, this.serverNow + this.link.rttMs() / 2, skillId);
     if (!plan) return false;
 
     // หันไปทางเป้าที่ล็อก (ตีปกติ = ตัวที่ใกล้เมาส์ · สกิล = ตัวที่ใกล้ตัวละครที่สุดในระยะ) ไม่มีเป้า = ไปทางเมาส์
@@ -1117,7 +1153,7 @@ export class FieldScene extends Phaser.Scene {
     const requestId = this.newRequestId();
     const msg: AttackMessage = { requestId, kind, aimX: Math.round(mouse.x), aimY: Math.round(mouse.y) };
     if (targetId) msg.targetId = targetId;
-    if (kind === "skill") msg.skillId = GAME_RULES.skillMoveId;
+    if (kind === "skill") msg.skillId = skillId;
     if (!this.link.sendAttack(msg)) return false;
 
     this.pendingAttacks.add(requestId, { kind }, now);
@@ -1126,6 +1162,7 @@ export class FieldScene extends Phaser.Scene {
     const startLocal = now + plan.waitMs;
     if (now >= this.selfAttackUntil) this.selfAttackFrom = startLocal;
     this.selfAttackUntil = startLocal + plan.move.durationMs;
+    this.selfAttackMoveId = plan.moveId;
     this.facingLockedUntil = this.selfAttackUntil;
     if (kind === "skill") {
       this.skillLockId = targetId;
@@ -1216,6 +1253,12 @@ export class FieldScene extends Phaser.Scene {
     const own = e.actorId === this.link.sessionId;
     const matched = own && this.pendingAttacks.take(e.requestId) !== undefined;
     if (own && e.actorKind === "player") this.confirmOwnAction(e, matched);
+    // (G5.19) แทงเปิดทางของเรา: เซิร์ฟเวอร์พาตัวไปตามทางนี้ (หยุดก่อนกำแพงแล้ว) ตัวเราเลื่อนตามโดยไม่เทียบตำแหน่ง
+    if (own && e.actorKind === "player" && e.path) {
+      this.thrust = { path: e.path, holdUntil: e.path.toAt + this.link.rttMs() + SERVER_TICK_MS + 50 };
+    }
+    // ภาพทางพุ่ง (ของทุกคน) · ภาพยังไม่เริ่มก็เก็บไว้ใช้ตอนเริ่ม
+    if (e.actorKind === "player" && e.path) this.world.setStrikePath?.(e.actorId, e.moveId, e.path);
 
     if (e.area) {
       const life = Math.max(0, e.resolvesAt - e.startedAt) + TUNING.telegraphLingerMs + 2000;
@@ -1248,10 +1291,11 @@ export class FieldScene extends Phaser.Scene {
       : (e.angle ?? (e.area && "angle" in e.area ? e.area.angle : fallback));
     const move = getMove(e.moveId, e.comboIndex ?? 0);
     if (!move) return;
-    const kind: AttackKind = e.moveId === GAME_RULES.skillMoveId ? "skill" : "basic";
+    const kind: AttackKind = isSkillMove(e.moveId) ? "skill" : "basic";
     const spec = this.swingSpecFor(move, { kind, comboIndex: kind === "basic" ? (e.comboIndex ?? 0) : null });
     this.world.playSwing({ ...spec, from, angle, own, actorId: e.actorId, elapsedMs: Math.max(0, this.serverNow - e.startedAt) });
     if (kind === "skill" && e.angle !== undefined) this.world.setSwingAngle?.(e.actorId, e.moveId, e.angle);
+    if (e.path) this.world.setStrikePath?.(e.actorId, e.moveId, e.path);
     this.noteSwing({ at: performance.now(), own, actorId: e.actorId, moveId: e.moveId, angle, actionId: e.actionId, ...(e.targetId ? { targetId: e.targetId } : {}) });
   }
 
@@ -1272,7 +1316,7 @@ export class FieldScene extends Phaser.Scene {
     // ภาพที่ยังรอเล่นของคำขอนี้: ใช้จังหวะคอมโบที่เซิร์ฟเวอร์เลือกจริง
     const q = this.queuedSwing;
     if (q && q.requestId === e.requestId) {
-      const kind: AttackKind = e.moveId === GAME_RULES.skillMoveId ? "skill" : "basic";
+      const kind: AttackKind = isSkillMove(e.moveId) ? "skill" : "basic";
       q.spec = this.swingSpecFor(move, { kind, comboIndex: kind === "basic" ? (e.comboIndex ?? 0) : null });
       if (e.angle !== undefined) q.hitAngle = e.angle;
     } else if (matched && e.angle !== undefined) {
@@ -1326,6 +1370,7 @@ export class FieldScene extends Phaser.Scene {
       killed: e.killed,
       ...(attackerId ? { attackerId } : {}),
       ...(e.dodged ? { dodged: true } : {}),
+      ...(e.guarded ? { guarded: true } : {}),
     });
     if (e.targetKind === "monster") this.monsters.get(e.targetId)?.sprite.flashHit(e.critical);
   }
@@ -1477,6 +1522,8 @@ export class FieldScene extends Phaser.Scene {
     this.selfAttackFrom = Number.NEGATIVE_INFINITY;
     this.selfAttackUntil = Number.NEGATIVE_INFINITY;
     this.confirmedAttackUntil = Number.NEGATIVE_INFINITY;
+    this.selfAttackMoveId = undefined;
+    this.thrust = undefined;
     this.pendingPickups.clear();
     this.pendingInteracts.clear();
     this.claimedDrops.clear();
@@ -1727,6 +1774,8 @@ export class FieldScene extends Phaser.Scene {
     if (dropped && this.pendingAttacks.take(dropped)) this.forgetAttack(dropped);
     this.selfAttackUntil = Math.min(this.selfAttackUntil, now);
     this.confirmedAttackUntil = Math.min(this.confirmedAttackUntil, now);
+    // (G5.19) พุ่งตัดแทงเปิดทาง (เซิร์ฟเวอร์ rt.thrust = null)
+    this.thrust = undefined;
   }
 
   private noteDash(entry: FieldScene["dashLog"][number]): void {
@@ -1887,6 +1936,23 @@ export class FieldScene extends Phaser.Scene {
     this.clickMove.setWorld(world);
     this.plannerMode = world === real ? "map" : mode;
     return this.plannerMode;
+  }
+
+  /** (G5.19) ตัวเรากำลังแทงเปิดทาง (เวลาเซิร์ฟเวอร์ของฝั่งเรา t) · หมดช่วงไม่เทียบแล้ว ล้าง · ล้ม = เลิก */
+  private thrustActive(t: number, pose: LifePose): boolean {
+    const th = this.thrust;
+    if (!th) return false;
+    if (pose.kind !== "alive" || t >= th.holdUntil) {
+      this.thrust = undefined;
+      return false;
+    }
+    return t < th.path.toAt;
+  }
+
+  /** (G5.19) ตัวเราตั้งโล่อยู่ไหม (PlayerView.guardUntil ของเซิร์ฟเวอร์) */
+  private selfGuarding(): boolean {
+    const g = this.link.state?.players.get(this.link.sessionId ?? "")?.guardUntil;
+    return typeof g === "number" && g > this.serverNow;
   }
 
   /** อ่านการพุ่งจากสถานะตัวเรา: รองรับไหม ยืนยันแล้วหรือยัง พุ่งได้อีกเมื่อไร */

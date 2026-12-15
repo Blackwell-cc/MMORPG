@@ -18,6 +18,11 @@ import { durationS as SEAL_TAIL_S, paintCast } from "./codex/warrior-v99g/warrio
 import { durationS as SWEEP_S, paintSweep } from "./codex/warrior-v99g/warrior-play-v99f/sweep.mjs";
 import { profile } from "./codex/warrior-v99g/warrior-play-v99g/profile.mjs";
 import { UNIT } from "./units.ts";
+import { guarding } from "./codex/warrior-v99g/warrior-play-v103/moves.mjs";
+import { adorn } from "./codex/warrior-v99g/warrior-play-v103/passives.mjs";
+import { hexWall } from "./codex/warrior-v99g/warrior-play-v103/ornaments.mjs";
+import { ease } from "./codex/warrior-v99g/warrior-play-v99f/ink.mjs";
+import { StrikeRun, strikeOf, type StrikePathView } from "./warrior-strikes.ts";
 
 /** วาด Warrior ด้วยโครง V99g (ค่าเริ่ม) · ?warrior=old = ภาพเดิม */
 export const RIG_ON: boolean = typeof location === "undefined" || new URLSearchParams(location.search).get("warrior") !== "old";
@@ -93,6 +98,15 @@ export class RigState {
   cast: { time: number; contactS: number } | undefined;
   /** คลื่นและรอยร้าวของ Q ณ จังหวะโดน (พิกเซลโลก) */
   fan: { time: number; area: SweepArea; originTip: [number, number] } | undefined;
+  /** (G5.19) สกิล R T G B Y ที่กำลังร่ายหรือแสงยังค้าง (warrior-strikes.ts) */
+  run: StrikeRun | undefined;
+  /** (G5.19) ตั้งโล่อยู่ (PlayerView.guardUntil) · dir = ทิศโล่ · block = เวลารับแรงล่าสุด */
+  guard: { start: number; dir: { x: number; y: number } } | undefined;
+  private guardDir: { x: number; y: number } | undefined;
+  private guardRelease = -10;
+  private block = -10;
+  /** ทางพุ่งที่เซิร์ฟเวอร์ส่งมาก่อนภาพเริ่ม (ท่าของเราที่ยังรอคิว) */
+  private pendingPath: { moveId: string; path: StrikePathView; at: number } | undefined;
 
   /** วาดตัวละคร ctx อยู่ในหน่วยเดโม (x, y) = จุดเท้า */
   draw(v: RigActor, ctx: CanvasRenderingContext2D, art: RigArt, now: number, x: number, y: number, roll: RollNow | null, calm: boolean): void {
@@ -125,6 +139,9 @@ export class RigState {
     if (rolling) {
       spin = rollPose(roll.u);
       pose = spin.pose;
+    } else if (attack && this.runOf(attack)) {
+      const run = this.run!;
+      pose = run.def.pose(now - run.cast.start, run.cast.dy, run.hits.length > 0);
     } else if (attack) pose = strike(attack, now);
     else if (moving) {
       this.phase = (this.phase + distance / STRIDE) % 1;
@@ -133,9 +150,15 @@ export class RigState {
       if (this.source && t < 1) pose = settle(this.source, pose, Math.max(0, t));
       else this.source = null;
     } else pose = evaluate("idle", (now - this.changed) * 1000);
+    // (G5.19) ตั้งโล่: ท่ายืนและเดินถือโล่ไว้ข้างหน้า สะดุ้งเมื่อรับแรง (V103 controller stance/look)
+    const guardK = !attack && !rolling && alive ? this.guardStrength(now) : 0;
+    const kick = alive ? this.recoil(now) : 0;
+    if (guardK > 0 || (kick > 0 && !attack && !rolling)) pose = guarding(pose, Math.max(guardK, kick * 0.36), kick, mode !== "idle");
     this.pose = pose;
     this.foot = moving && !attack && !rolling ? Math.floor(this.phase * 2) % 2 : -1;
-    const face: 1 | -1 = rolling && roll.face ? roll.face : v.facing;
+    const run = attack ? this.runOf(attack) : undefined;
+    const guardFace = this.guard && Math.abs(this.guard.dir.x) > 0.07 ? (this.guard.dir.x < 0 ? -1 : 1) : 0;
+    const face: 1 | -1 = rolling && roll.face ? roll.face : run ? run.cast.face : !attack && guardFace ? guardFace : v.facing;
     const bits = v.rigBits;
     this.drawnAt = now;
     this.drawnFace = face;
@@ -144,30 +167,112 @@ export class RigState {
     const parts: WardrobeImages = { face: art.idle, parts: art.rig, shield: art.wolfShield };
     ctx.save();
     ctx.translate(x, y);
-    ctx.scale(RIG_SCALE * face, RIG_SCALE);
+    ctx.scale(RIG_SCALE * face * ((pose as { mirror?: number }).mirror ?? 1), RIG_SCALE);
     if (spin) {
       ctx.translate(0, spin.center - spin.lift);
       ctx.rotate(spin.angle);
       ctx.translate(0, -spin.center);
     }
-    if (attack) {
+    if (run) {
+      const t = now - run.cast.start;
+      const params = { rig: pose, bits, dy: run.cast.dy };
+      run.def.trail?.(ctx, t, params, calm);
+      dress(ctx, parts, pose, bits);
+      run.def.edge(ctx, t, params, calm);
+    } else if (attack) {
       const fx = { action: attack, rig: pose, bits };
       const t = motionMs(attack, now) / 1000;
       paintRibbon(ctx, t, fx, calm);
       dress(ctx, parts, pose, bits);
       paintEdge(ctx, t, fx, calm);
     } else dress(ctx, parts, pose, bits);
+    const flash = alive ? 1 - ease((now - this.block) / 0.33) : 0;
+    if (alive && !rolling && (this.guard || flash > 0)) adorn(ctx, now, { rig: pose, bits, ready: false, guard: !!this.guard, flash }, calm);
     ctx.restore();
+  }
+
+  /** ท่าที่กำลังเล่นคือสกิลที่ร่ายอยู่ไหม */
+  private runOf(a: RigAction): StrikeRun | undefined {
+    const run = this.run;
+    return run && run.def.moveId === a.move.moveId && Math.abs(run.cast.start - a.startAt) < 1e-6 ? run : undefined;
+  }
+
+  /** ถือโล่แค่ไหน (ปล่อยโล่แล้วค่อย ๆ ลดใน 0.166 วินาที) */
+  private guardStrength(now: number): number {
+    return this.guard ? 1 : 1 - ease((now - this.guardRelease) / 0.166);
+  }
+
+  /** สะดุ้งตอนโล่รับแรง (V103 room recoil) */
+  private recoil(now: number): number {
+    const u = Math.min(1, Math.max(0, (now - this.block) / 0.32));
+    return u >= 1 ? 0 : Math.sin(u * Math.PI) * (1 - u * 0.5);
+  }
+
+  /**
+   * (G5.19) เริ่มสกิล R T G B Y: ภาพทั้งหมดใช้นาฬิกาเดียวกับท่า (a.startAt) · x, y = เท้าตอนเริ่ม (พิกเซลโลก)
+   * ท่าอื่น (ดาบกวาด ตีปกติ) ไม่แตะ · ท่าใหม่ทับท่าเก่า (แสงเก่าที่ยังค้างหายไป)
+   */
+  startStrike(a: RigAction & { angle: number; facing: 1 | -1 }, x: number, y: number): StrikeRun | undefined {
+    const def = strikeOf(a.move.moveId);
+    if (!def) return undefined;
+    this.run?.mute();
+    const run = new StrikeRun(def, x, y, a.angle, a.startAt, a.facing);
+    const pending = this.pendingPath;
+    if (pending && pending.moveId === def.moveId && a.startAt - pending.at < 1.5) run.setPath(pending.path);
+    this.pendingPath = undefined;
+    this.run = run;
+    if (def.id === "guard") this.aimGuard(run.cast.dx, run.cast.dy);
+    return run;
+  }
+
+  /** แทงเปิดทาง: ทางพุ่งของเซิร์ฟเวอร์ · ภาพยังไม่เริ่ม = เก็บไว้ใช้ตอนเริ่ม */
+  setStrikePath(moveId: string, path: StrikePathView, now: number): void {
+    const run = this.run;
+    if (run && run.def.moveId === moveId && !run.contact && now - run.cast.start < run.def.durationS) run.setPath(path);
+    else this.pendingPath = { moveId, path, at: now };
+  }
+
+  /** ตั้งโล่ตามสถานะของเซิร์ฟเวอร์ (guardUntil > เวลาเซิร์ฟเวอร์) */
+  setGuard(on: boolean, now: number, facing: 1 | -1): void {
+    if (on && !this.guard) this.guard = { start: now, dir: this.guardDir ?? { x: facing, y: 0 } };
+    else if (!on && this.guard) {
+      this.guard = undefined;
+      this.guardRelease = now;
+    }
+  }
+
+  private aimGuard(dx: number, dy: number): void {
+    this.guardDir = { x: dx, y: dy };
+    if (this.guard) this.guard.dir = this.guardDir;
+  }
+
+  /** โล่รับแรง (HitEvent.guarded) */
+  blocked(now: number): void {
+    this.block = now;
+  }
+
+  /** ยกป้ายชื่อ (พิกเซลโลก) ตามท่าที่ร่ายอยู่ */
+  labelLift(now: number, calm: boolean): number {
+    const run = this.run;
+    if (!run) return 0;
+    const t = now - run.cast.start;
+    return t >= 0 && t < run.def.durationS + 0.4 ? Math.max(0, run.def.label(t, calm)) : 0;
   }
 
   /** เริ่มท่าใหม่: Q เริ่มวงเวทที่เท้า · ท่าตีปกติไม่มี */
   startAction(a: RigAction): void {
-    this.cast = a.kind === "skill" ? { time: a.startAt, contactS: (a.move.beats[0]?.atMs ?? 0) / 1000 } : undefined;
+    // (G5.19) สกิล R T G B Y มีวงที่พื้นของตัวเอง (startStrike) ไม่ใช้วงเวทของ Q
+    this.cast = a.kind === "skill" && !strikeOf(a.move.moveId) ? { time: a.startAt, contactS: (a.move.beats[0]?.atMs ?? 0) / 1000 } : undefined;
   }
 
   /** ม้วน ล้ม หรือท่าถูกตัด: เลิกวงเวทที่ยังไม่ถึงจังหวะโดน (คลื่นที่ปล่อยแล้วจางต่อจนจบ) */
   cancelCast(): void {
     this.cast = undefined;
+    // สกิลที่ยังไม่ถึงจังหวะโดน: เลิกภาพและเสียง · โดนแล้วให้แสงจางต่อจนจบ
+    if (this.run && !this.run.contact) {
+      this.run.mute();
+      this.run = undefined;
+    }
   }
 
   /** Q ถึงจังหวะโดน: คลื่นและรอยร้าวในพัดเดียวกับที่เซิร์ฟเวอร์ตรวจ · ปลายดาบจากชิ้นที่สวมตอนนี้ */
@@ -176,11 +281,26 @@ export class RigState {
   }
 
   /** ชั้นพื้น (พิกเซลโลก ก่อนตัวละคร): คลื่นกับรอยร้าวตรึงที่โลก · วงเวทตามเท้าคนร่าย */
-  paintGround(ctx: CanvasRenderingContext2D, v: RigActor, now: number, calm: boolean): void {
+  paintGround(ctx: CanvasRenderingContext2D, v: RigActor, now: number, calm: boolean, art?: RigArt): void {
     if (v.life.kind !== "alive") {
       this.cast = undefined;
       this.fan = undefined;
+      this.run?.mute();
+      this.run = undefined;
+      this.guard = undefined;
       return;
+    }
+    const run = this.run;
+    if (run) {
+      const t = now - run.cast.start;
+      if (t >= run.endS) this.run = undefined;
+      else if (art && t >= 0 && t < run.def.lightS) {
+        const contact = run.contact;
+        // จุดกำเนิดแสงตรึงในโลกตอนโดน (เปลี่ยนชุดทีหลังก็ไม่เลื่อน) · พิกเซลโลกต่อพิกเซลโครง = RIG_SCALE·UNIT
+        if (contact && !contact.point) contact.point = run.def.point(run.cast, v.rigBits, RIG_SCALE * UNIT);
+        const images: WardrobeImages = { face: art.idle, parts: art.rig, shield: art.wolfShield };
+        run.def.ground(ctx, t, { cast: run.cast, contact, images, bits: v.rigBits }, calm);
+      }
     }
     const fan = this.fan;
     if (fan) {
@@ -196,9 +316,38 @@ export class RigState {
     }
   }
 
+  /**
+   * (G5.19) ชั้นหน้าตัวละคร (พิกเซลโลก): แสงตอนโดนของสกิล แสงที่ตัวที่ถูกแทง และกำแพงโล่
+   * แสงตอนโดนขึ้นเมื่อโดนจริง หรือท่าที่ขึ้นแม้ไม่โดน (V101 front)
+   */
+  paintFront(ctx: CanvasRenderingContext2D, v: RigActor, now: number, calm: boolean): void {
+    if (v.life.kind !== "alive") return;
+    const run = this.run;
+    const contact = run?.contact;
+    if (run && contact?.point && (run.def.groundStrike || run.def.showOnMiss || contact.hits.length)) {
+      const age = now - contact.time;
+      if (age >= 0 && age < run.def.burstS) {
+        run.def.burst(ctx, age, { point: contact.point, dx: run.cast.dx, dy: run.cast.dy, points: contact.points, cast: run.cast }, calm);
+      }
+    }
+    if (run?.def.contactFx) {
+      const limit = run.def.contactFxS ?? 0;
+      for (const h of run.hits) {
+        const age = now - h.time;
+        if (age >= 0 && age < limit) run.def.contactFx(ctx, age, { x: h.x, y: h.y, dx: run.cast.dx, dy: run.cast.dy }, calm);
+      }
+    }
+    if (this.guard) hexWall(ctx, v.wx, v.wy, now - this.guard.start, this.guard.dir, 1 - ease((now - this.block) / 0.33), calm);
+  }
+
   /** มีภาพพื้นค้างอยู่ไหม (ไว้ข้ามคนที่ไม่มี) */
   get busyGround(): boolean {
-    return !!(this.cast || this.fan);
+    return !!(this.cast || this.fan || this.run);
+  }
+
+  /** มีภาพหน้าตัวละครค้างอยู่ไหม */
+  get busyFront(): boolean {
+    return !!(this.run || this.guard);
   }
 }
 

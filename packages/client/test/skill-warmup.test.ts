@@ -86,7 +86,7 @@ test("มีภาพ (Warrior V99g ค่าเริ่ม): เพิ่ม�
   const steps = skillWarmSteps(fakeImages(), C, C, false);
   assert.deepEqual(
     steps.map((s) => s.name),
-    ["charge", "blade", "contact", "rig-cast", "rig-swing", "rig-roll", "rig-sweep"],
+    ["charge", "blade", "contact", "rig-cast", "rig-swing", "rig-roll", "rig-sweep", "rig-thrust", "rig-bash", "rig-cleave", "rig-guard", "rig-rally", "rig-guard-stance"],
   );
   const [cast, swing, roll, sweep] = steps.slice(3).map((s) => {
     const f = fakeCtx();

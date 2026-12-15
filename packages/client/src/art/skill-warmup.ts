@@ -16,7 +16,9 @@ import type { WorldImages } from "./world/assets.ts";
 import { ATTACK, paintBlade, paintBladeEdge, paintCharge, paintSparks, paintWarriorGround } from "./world/codex/painters.js";
 import { toDemo, UNIT } from "./world/units.ts";
 import { makeAction, WarriorView } from "./world/warrior.ts";
-import { RIG_ON } from "./world/warrior-rig.ts";
+import { RIG_ON, type RigArt } from "./world/warrior-rig.ts";
+import { STRIKES, warmStrikeSounds } from "./world/warrior-strikes.ts";
+import { markers as rallyMarkers } from "./world/codex/warrior-v99g/warrior-play-v103/effects.mjs";
 
 /** ผลการเตรียม · mainMs = เวลาบนเธรดหลักรวมทุกขั้น · readyMs = จากเริ่มจนการ์ดจอวาดขั้นสุดท้ายเสร็จ */
 export const skillWarmStat = { steps: 0, total: 0, mainMs: 0, readyMs: -1, skipped: "", errors: 0 };
@@ -188,6 +190,57 @@ function rigWarmSteps(img: WorldImages, cx: number, cy: number, calm: boolean): 
           p.rig.release(a, { x: p.wx, y: p.wy, angle: 0, radius: move?.beats[0]?.reach ?? 150, spread: move?.spread ?? Math.PI / 2 }, 0, now - age);
           ground(ctx, p, now);
         }
+      },
+    },
+    // (G5.19 แชมป์) สกิล R T G B Y: แสงพื้น ท่าโครงกับแสงติดตัว และแสงตอนโดน ช่วงชาร์จและหลังโดน (V101 controller warm)
+    ...[...STRIKES.values()].map(
+      (def): WarmStep => ({
+        name: `rig-${def.id}`,
+        draw: (ctx, now) => {
+          for (const t of [def.wind * 0.5, def.impact + 0.065]) {
+            const p = new WarriorView("skill-warmup", false);
+            p.moveTo(cx * UNIT, cy * UNIT, now);
+            p.setGear(15);
+            const a = makeAction({ moveId: def.moveId, kind: "skill", angle: 0, startAt: now - t, own: false });
+            if (!a) continue;
+            p.startAction(a);
+            const run = p.rig.run;
+            if (!run) continue;
+            run.setPath({ x: p.wx, y: p.wy, toX: p.wx + 300, toY: p.wy });
+            if (t > def.impact) {
+              run.touch();
+              run.addHit("warm", p.wx + 110, p.wy, now - 0.04, UNIT);
+            }
+            ctx.save();
+            ctx.scale(1 / UNIT, 1 / UNIT);
+            p.rig.paintGround(ctx, p, now, calm, img as unknown as RigArt);
+            ctx.restore();
+            p.draw(ctx, img, { type: "idle" }, now, p.x, p.y, calm);
+            ctx.save();
+            ctx.scale(1 / UNIT, 1 / UNIT);
+            p.rig.paintFront(ctx, p, now, calm);
+            ctx.restore();
+          }
+        },
+      }),
+    ),
+    {
+      // ตั้งโล่ (ท่าถือโล่ แสงโล่ กำแพงหกเหลี่ยมตอนรับแรง) · เครื่องหมายเหนือมอนที่ถูกคำรามเรียก · คลื่นเสียงที่สังเคราะห์ล่วงหน้าได้
+      name: "rig-guard-stance",
+      draw: (ctx, now) => {
+        const p = new WarriorView("skill-warmup", false);
+        p.moveTo(cx * UNIT, cy * UNIT, now);
+        p.setGear(15);
+        p.rig.setGuard(true, now - 0.3, 1);
+        p.rig.blocked(now - 0.1);
+        p.draw(ctx, img, { type: "idle" }, now, p.x, p.y, calm);
+        ctx.save();
+        ctx.scale(1 / UNIT, 1 / UNIT);
+        p.rig.paintFront(ctx, p, now, calm);
+        const mobs = new Map([[{ x: p.wx + 120, y: p.wy, hp: 1 }, { called: now + 1, mark: now - 0.2, cracked: 0 }]]);
+        rallyMarkers(ctx, { mobs, time: now, seconds: () => now }, calm);
+        ctx.restore();
+        warmStrikeSounds();
       },
     },
   ];

@@ -19,7 +19,7 @@ import { inCorridor, knockbackProgress, lineOfSight, skillArea, thrustProgress, 
 
 const FIVE = [WARRIOR_THRUST, WARRIOR_BASH, WARRIOR_CLEAVE, WARRIOR_GUARD, WARRIOR_RALLY];
 
-test("5 สกิลอยู่ใน WARRIOR_SKILLS และ MOVES · เวลาตาม V103 manifest · คูลดาวน์ตาม V53 · growth.ts ยัง inGame false", () => {
+test("5 สกิลอยู่ใน WARRIOR_SKILLS และ MOVES · เวลาตาม V103 manifest · คูลดาวน์ตาม V53 · growth.ts inGame true (G5.19)", () => {
   const times: Record<string, [number, number, number]> = {
     "warrior.thrust": [264, 794, 5000],
     "warrior.bash": [302, 784, 6000],
@@ -32,7 +32,7 @@ test("5 สกิลอยู่ใน WARRIOR_SKILLS และ MOVES · เว�
     assert.equal(getMove(m.moveId), m);
     assert.ok(MOVES[m.moveId]);
     assert.deepEqual([m.beats[0]!.atMs, m.durationMs, m.cooldownMs], times[m.moveId], m.moveId);
-    assert.equal(SKILL_BY_ID.get(m.moveId)?.inGame, false, `${m.moveId} ยังไม่เปิดในเกมจนภาพพร้อม`);
+    assert.equal(SKILL_BY_ID.get(m.moveId)?.inGame, true, `${m.moveId} (G5.19) เปิดในเกมแล้ว`);
   }
 });
 

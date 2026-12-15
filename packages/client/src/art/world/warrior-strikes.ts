@@ -1,0 +1,313 @@
+// สกิล Warrior R T G B Y ในเกม (แชมป์ · G5.19 · 15 ธ.ค. 2026) · ทดลองเล่นตามที่เจ้าของขอ ภาพยังไม่อนุมัติ
+// ทะเบียนท่าแบบ registerStrike ของ previews/warrior-play-v101/controller.mjs (ไม่คัด controller): ท่าทาง แสงที่พื้น แสงติดตัว แสงตอนโดน เสียง
+// ตัววาดทั้งหมดเป็นของ Codex ที่คัดไบต์ตรง (codex/warrior-v99g/warrior-play-v10x · tools/sync-visual-v103.mjs) ไฟล์นี้แค่จับคู่ท่าในเกมกับตัววาด
+// เวลาท่าของ Codex ตรงกับตารางท่าของเกม (shared/data/warrior.ts) ทุกท่า · ทดสอบใน test/warrior-strikes.test.ts
+// ภาพอย่างเดียว: เซิร์ฟเวอร์ตัดสินเป้า ดาเมจ ทางพุ่ง การขัดท่า สตัน ตั้งโล่ และการเรียกมอน · เริ่มจาก ActionEvent จุดโดนจาก HitEvent
+import { WARRIOR_BASH, WARRIOR_CLEAVE, WARRIOR_GUARD, WARRIOR_RALLY, WARRIOR_THRUST } from "@upclass/shared/data/warrior.ts";
+import type { Rig } from "./codex/warrior-v99g/warrior-rig-v99/skeleton.mjs";
+import type { WardrobeImages } from "./codex/warrior-v99g/warrior-rig-v99b/wardrobe.mjs";
+import { advance, arrival, durationS as THRUST_S, launch, thrustPose, wind as THRUST_WIND } from "./codex/warrior-v99g/warrior-play-v100/motion.mjs";
+import { durationS as RUSH_LIGHT_S, contactDurationS, paintContact, paintPoint, paintRush } from "./codex/warrior-v99g/warrior-play-v100/light.mjs";
+import { sound as thrustSound } from "./codex/warrior-v99g/warrior-play-v100/sound.mjs";
+import { bashPose, contactPoint as bashPoint, durationS as BASH_S, impact as BASH_HIT, wind as BASH_WIND } from "./codex/warrior-v99g/warrior-play-v101/motion.mjs";
+import { durationS as BASH_LIGHT_S, paintBash } from "./codex/warrior-v99g/warrior-play-v101/light.mjs";
+import { bashSound } from "./codex/warrior-v99g/warrior-play-v101/sound.mjs";
+import { contactPoint as cleavePoint } from "./codex/warrior-v99g/warrior-play-v102/motion.mjs";
+import { samples as cleaveSamples } from "./codex/warrior-v99g/warrior-play-v102/sound.mjs";
+import { durationS as CLEAVE_S, impact as CLEAVE_HIT, jumpPose, liftLabel, wind as CLEAVE_WIND } from "./codex/warrior-v99g/warrior-play-v102b/motion.mjs";
+import { blade as quakeBlade, burstS as QUAKE_BURST_S, durationS as QUAKE_LIGHT_S, paintQuake, paintRocks, trail as quakeTrail } from "./codex/warrior-v99g/warrior-play-v102b/quake.mjs";
+import { burstS as AEGIS_BURST_S, edgeShield, paintAegis } from "./codex/warrior-v99g/warrior-play-v102b/aegis.mjs";
+import { quakeSamples, quakeSound } from "./codex/warrior-v99g/warrior-play-v102b/sound.mjs";
+import { moves as V103, origin, pose as v103Pose, type StrikeBurst, type StrikeCast, type StrikeContact } from "./codex/warrior-v99g/warrior-play-v103/moves.mjs";
+import { burst as v103Burst, edge as v103Edge, ground as v103Ground } from "./codex/warrior-v99g/warrior-play-v103/effects.mjs";
+import { cue, sample as v103Sample } from "./codex/warrior-v99g/warrior-play-v103/sound.mjs";
+import { ease } from "./codex/warrior-v99g/warrior-play-v99f/ink.mjs";
+
+export type { StrikeBurst, StrikeCast, StrikeContact };
+
+/** ทางพุ่งของแทงเปิดทาง (พิกเซลโลก) ไว้วาดเงาตามทาง · limit = ระยะที่พุ่งได้จริง (จาก ActionEvent.path) */
+export interface StrikePath {
+  limit: number;
+}
+
+/** สิ่งที่ตัววาดพื้นได้: ท่าที่ร่าย จังหวะโดน ภาพชุด (เงาตามทางพุ่ง) */
+export interface StrikeGroundParams {
+  cast: StrikeCast & { limit: number };
+  contact: StrikeContact | null;
+  images: WardrobeImages;
+  bits: number;
+}
+
+/** เสียงของท่า ณ เวลาในท่า (วินาที) ตามลำดับใน controller ของ Codex · "impact" = เปลี่ยนเป็น "step" ถ้าไม่โดนใคร */
+export type StrikeCue = readonly [atS: number, part: string];
+
+export interface StrikeDef {
+  /** รหัสท่าในเกม */
+  moveId: string;
+  /** รหัสท่าของ Codex (V103 moves / เสียง) */
+  id: "thrust" | "bash" | "cleave" | "guard" | "rally";
+  wind: number;
+  impact: number;
+  durationS: number;
+  /** แสงที่พื้นอยู่ได้นานเท่านี้หลังเริ่มท่า (อาจนานกว่าท่า) */
+  lightS: number;
+  /** แสงตอนโดนอยู่นานเท่านี้หลังจังหวะโดน */
+  burstS: number;
+  /** จอสั่น (ตัวเรา) ตอนโดน · ไม่โดนใคร × 0.55 */
+  shake: number;
+  /** ท่าโครงที่เวลา t (วินาทีในท่า) dy = sin มุมท่า hit = โดนแล้ว */
+  pose(t: number, dy: number, hit: boolean): Rig & { mirror?: number };
+  /** จุดกำเนิดแสงตอนโดน (พิกเซลโลก) · scale = พิกเซลโลกต่อพิกเซลโครง */
+  point(cast: StrikeCast, bits: number, scale: number): { x: number; y: number };
+  ground(c: CanvasRenderingContext2D, t: number, p: StrikeGroundParams, calm: boolean): void;
+  /** รอยหลังตัว (วาดก่อนชุด) */
+  trail?(c: CanvasRenderingContext2D, t: number, p: { rig: Rig; bits: number; dy: number }, calm: boolean): void;
+  /** แสงติดตัว (วาดหลังชุด พื้นที่โครง) */
+  edge(c: CanvasRenderingContext2D, t: number, p: { rig: Rig; bits: number; dy: number }, calm: boolean): void;
+  /** แสงตอนโดน (พิกเซลโลก หน้าตัวละคร) */
+  burst(c: CanvasRenderingContext2D, age: number, p: StrikeBurst, calm: boolean): void;
+  /** แทงเปิดทาง: แสงที่ตัวที่โดนแต่ละตัว (ตามเวลาที่ HitEvent มา) */
+  contactFx?(c: CanvasRenderingContext2D, age: number, p: { x: number; y: number; dx: number; dy: number }, calm: boolean): void;
+  contactFxS?: number;
+  cues: readonly StrikeCue[];
+  /** เล่นเสียงหนึ่งส่วน (คืนโหนดไว้ตัดตอนปิดเสียง) */
+  audio(a: AudioContext, part: string, when: number, pan: number, index: number): AudioNode;
+  /** เสียงตอนโดนแต่ละตัว (แทงเปิดทาง) */
+  hitCue?: string;
+  /** ลงพื้นแรง: จอสั่นแม้ไม่โดนใคร (ผ่าหนัก) */
+  groundStrike?: boolean;
+  /** แสงตอนโดนขึ้นแม้ไม่โดนใคร (กระแทกโล่ ตั้งโล่ คำราม) */
+  showOnMiss?: boolean;
+  /** ยกป้ายชื่อขึ้นเท่านี้ (พิกเซลโลก) ไม่ให้ทับตัวที่กระโดดหรือชูดาบ */
+  label(t: number, calm: boolean): number;
+}
+
+/** ป้ายลอยขึ้นตามท่า (V101 controller labelLift) */
+function liftBy(lift: number, durationS: number): StrikeDef["label"] {
+  return (t, calm) => (calm ? 0 : lift * ease((t - 0.1) / 0.17) * (1 - ease((t - durationS + 0.114) / 0.24)));
+}
+
+const thrust: StrikeDef = {
+  moveId: WARRIOR_THRUST.moveId,
+  id: "thrust",
+  wind: THRUST_WIND,
+  impact: launch,
+  durationS: THRUST_S,
+  lightS: RUSH_LIGHT_S,
+  burstS: 0,
+  shake: 0,
+  pose: (t, dy) => thrustPose(t, dy),
+  point: (cast) => ({ x: cast.x, y: cast.y }),
+  ground: (c, t, { cast, images, bits }, calm) => {
+    const d = cast.limit * advance(t);
+    paintRush(c, t, { path: { x: cast.x, y: cast.y, dx: cast.dx, dy: cast.dy, d, limit: cast.limit, face: cast.face }, images, bits, scale: RIG_BODY_SCALE }, calm);
+  },
+  edge: (c, t, { rig, bits }, calm) => paintPoint(c, t, { rig, bits }, calm),
+  burst: () => {},
+  contactFx: (c, age, p, calm) => paintContact(c, age, p, calm),
+  contactFxS: contactDurationS,
+  cues: [
+    [0, "charge"],
+    [launch, "release"],
+    [arrival, "land"],
+  ],
+  audio: (a, part, when, pan, index) => thrustSound(a, part as "charge", when, pan, index),
+  hitCue: "contact",
+  label: (t, calm) => (calm ? 0 : 79 * ease((t - 0.12) / 0.19) * (1 - ease((t - 0.94) / 0.24))),
+};
+
+const bash: StrikeDef = {
+  moveId: WARRIOR_BASH.moveId,
+  id: "bash",
+  wind: BASH_WIND,
+  impact: BASH_HIT,
+  durationS: BASH_S,
+  lightS: BASH_LIGHT_S,
+  // V102b แทนแสงโล่และแสงตอนโดนของ V101 (tuneStrike bash)
+  burstS: AEGIS_BURST_S,
+  shake: 4.2,
+  pose: (t, dy, hit) => bashPose(t, dy, hit),
+  point: (cast, bits, scale) => bashPoint(cast, bits, scale),
+  ground: (c, t, { cast, contact }, calm) => paintBash(c, t, { cast, contact }, calm),
+  edge: (c, t, p, calm) => edgeShield(c, t, p, calm),
+  burst: (c, age, p, calm) => paintAegis(c, age, p, calm),
+  cues: [
+    [0, "brace"],
+    [BASH_WIND, "drive"],
+    [BASH_HIT, "impact"],
+  ],
+  audio: (a, part, when, pan) => bashSound(a, part, when, pan),
+  showOnMiss: true,
+  label: liftBy(40, BASH_S),
+};
+
+const cleave: StrikeDef = {
+  moveId: WARRIOR_CLEAVE.moveId,
+  id: "cleave",
+  wind: CLEAVE_WIND,
+  impact: CLEAVE_HIT,
+  durationS: CLEAVE_S,
+  lightS: QUAKE_LIGHT_S,
+  burstS: QUAKE_BURST_S,
+  shake: 6.8,
+  pose: (t, dy, hit) => jumpPose(t, dy, hit),
+  point: (cast, bits, scale) => cleavePoint(cast, bits, scale),
+  ground: (c, t, { cast, contact }, calm) => paintQuake(c, t, { cast, contact }, calm),
+  trail: (c, t, p, calm) => quakeTrail(c, t, p, calm),
+  edge: (c, t, p, calm) => quakeBlade(c, t, p, calm),
+  burst: (c, age, p, calm) => paintRocks(c, age, p, calm),
+  cues: [
+    [0, "brace"],
+    [CLEAVE_WIND, "drive"],
+    [CLEAVE_HIT, "impact"],
+  ],
+  audio: (a, part, when, pan) => quakeSound(a, part, when, pan),
+  groundStrike: true,
+  label: (t) => liftLabel(t),
+};
+
+function v103(id: "guard" | "rally", moveId: string): StrikeDef {
+  const spec = V103[id];
+  const [, wind, impact, durationS] = spec.times;
+  return {
+    moveId,
+    id,
+    wind,
+    impact,
+    durationS,
+    lightS: spec.tail,
+    burstS: 0.74,
+    shake: spec.shake,
+    pose: (t) => v103Pose(id, t),
+    point: (cast, bits, scale) => origin(id, cast, bits, scale),
+    ground: (c, t, { cast, contact }, calm) => v103Ground(id, c, t, { cast, contact }, calm),
+    edge: (c, t, p, calm) => v103Edge(id, c, t, p, calm),
+    burst: (c, age, p, calm) => v103Burst(id, c, age, p, calm),
+    cues: [
+      [0, "brace"],
+      [wind, "drive"],
+      [impact, "impact"],
+    ],
+    // V103 controller: step → impact (ท่าช่วยเหลือเล่นเสียงเต็มเสมอ)
+    audio: (a, part, when, pan) => cue(id, a, part === "step" ? "impact" : part, when, pan),
+    showOnMiss: true,
+    label: liftBy(id === "rally" ? 157 : 41, durationS),
+  };
+}
+
+/** พิกเซลเดโมต่อพิกเซลโครง (review.mjs bodyScale = RIG_SCALE) · เงาตามทางพุ่งใช้ค่านี้ตามพรีวิว */
+const RIG_BODY_SCALE = 0.228;
+
+export const STRIKES: ReadonlyMap<string, StrikeDef> = new Map(
+  [thrust, bash, cleave, v103("guard", WARRIOR_GUARD.moveId), v103("rally", WARRIOR_RALLY.moveId)].map((s) => [s.moveId, s]),
+);
+
+/** ท่านี้มีตัววาดสกิลใหม่ไหม (ไม่มี = ดาบกวาดหรือตีปกติ ใช้ตัววาด V99g เดิม) */
+export function strikeOf(moveId: string | undefined): StrikeDef | undefined {
+  return moveId === undefined ? undefined : STRIKES.get(moveId);
+}
+
+/** รอผลโดนจากเซิร์ฟเวอร์หลังจังหวะโดนได้นานเท่านี้ก่อนเลือกเสียง "โดน" หรือ "ไม่โดน" (HitEvent มาหลังภาพราวครึ่ง RTT) */
+export const IMPACT_GRACE_S = 0.15;
+
+/** ท่าที่วางในพื้นที่โลก (ทางพุ่งของแทงเปิดทางมาจาก ActionEvent.path) */
+export interface StrikePathView {
+  x: number;
+  y: number;
+  toX: number;
+  toY: number;
+}
+
+/**
+ * การร่ายสกิลหนึ่งครั้งของผู้เล่นหนึ่งคน (เก็บใน RigState) · นาฬิกาวาด = วินาที (nowS)
+ * ผลโดนจริงมาจาก HitEvent (addHit) · ภาพนี้ไม่ตัดสินอะไร
+ */
+export class StrikeRun {
+  readonly cast: StrikeCast & { limit: number };
+  contact: StrikeContact | null = null;
+  /** ตัวที่โดน (ตามลำดับที่ HitEvent มา) · พิกเซลโลก */
+  readonly hits: Array<{ id: string; x: number; y: number; time: number }> = [];
+  private readonly ids: string[] = [];
+  private readonly points: Array<{ x: number; y: number }> = [];
+  readonly sinks: AudioNode[] = [];
+  /** เสียงถัดไปใน def.cues */
+  nextCue = 0;
+
+  constructor(
+    readonly def: StrikeDef,
+    x: number,
+    y: number,
+    angle: number,
+    start: number,
+    face: 1 | -1,
+  ) {
+    const dx = Math.cos(angle);
+    const dy = Math.sin(angle);
+    this.cast = { x, y, dx, dy, angle, face: Math.abs(dx) > 0.15 ? (dx < 0 ? -1 : 1) : face, start, limit: 0 };
+  }
+
+  /** มุมที่เซิร์ฟเวอร์ใช้จริง (หันหาตัวใกล้สุด) มาหลังเริ่มภาพ · เปลี่ยนได้จนถึงจังหวะโดน */
+  setAngle(angle: number): void {
+    if (this.contact || !Number.isFinite(angle)) return;
+    const c = this.cast;
+    c.angle = angle;
+    c.dx = Math.cos(angle);
+    c.dy = Math.sin(angle);
+    if (Math.abs(c.dx) > 0.15) c.face = c.dx < 0 ? -1 : 1;
+  }
+
+  /** แทงเปิดทาง: ทางพุ่งจริงจากเซิร์ฟเวอร์ (หยุดก่อนกำแพงแล้ว) */
+  setPath(p: StrikePathView): void {
+    const dx = p.toX - p.x;
+    const dy = p.toY - p.y;
+    const limit = Math.hypot(dx, dy);
+    const c = this.cast;
+    c.x = p.x;
+    c.y = p.y;
+    c.limit = limit;
+    if (limit > 0.5) {
+      c.angle = Math.atan2(dy, dx);
+      c.dx = dx / limit;
+      c.dy = dy / limit;
+      if (Math.abs(c.dx) > 0.15) c.face = c.dx < 0 ? -1 : 1;
+    }
+  }
+
+  /** ถึงจังหวะโดน: เปิดภาพโดน (ตัวที่โดนเติมเข้ามาได้อีกจาก HitEvent) */
+  touch(): StrikeContact {
+    this.contact ??= { time: this.cast.start + this.def.impact, hits: this.ids, points: this.points };
+    return this.contact;
+  }
+
+  /** HitEvent ของท่านี้ · y ของจุดแสงยกขึ้นกลางตัวมอน (V101 resolve: y − 29·UNIT) */
+  addHit(id: string, x: number, y: number, time: number, unit: number): number {
+    if (this.ids.includes(id)) return -1;
+    this.ids.push(id);
+    this.points.push({ x, y: y - 29 * unit });
+    this.hits.push({ id, x, y, time });
+    return this.hits.length - 1;
+  }
+
+  /** ภาพทุกอย่างของการร่ายครั้งนี้จบเมื่อไร (วินาทีหลังเริ่ม) */
+  get endS(): number {
+    const d = this.def;
+    return Math.max(d.durationS, d.lightS, d.impact + d.burstS, d.contactFxS ? d.durationS + d.contactFxS : 0);
+  }
+
+  mute(): void {
+    for (const s of this.sinks) s.disconnect();
+    this.sinks.length = 0;
+  }
+}
+
+/**
+ * เตรียมเสียงสังเคราะห์ของทุกท่าไว้ก่อน (คำนวณคลื่นเสียงครั้งแรกหนักหลายมิลลิวินาที ไม่ต้องมี AudioContext)
+ * เรียกตอนเตรียมภาพสกิล (skill-warmup) ไม่ให้กดสกิลครั้งแรกแล้วเฟรมสะดุด
+ */
+export function warmStrikeSounds(): void {
+  for (const part of ["brace", "drive", "impact", "step"]) {
+    cleaveSamples(part);
+    quakeSamples(part);
+    for (const id of ["guard", "rally"]) v103Sample(id, part);
+  }
+}
