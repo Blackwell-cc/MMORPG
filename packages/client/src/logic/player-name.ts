@@ -1,29 +1,13 @@
-// (แชมป์ G1.2) กติกาชื่อตัวละครฝั่งหน้าจอ และขั้นตอนส่งชื่อ (ไม่มี Phaser/DOM ทดสอบได้)
-// กติกาเป็นสำเนาของที่ทีม ข ตกลง (playtest-contract.md): NFC · ตัดช่องว่างหัวท้าย · ช่องว่างกลางหลายตัวเหลือหนึ่ง
-// นับ code point · ใช้ได้ ตัวอักษรทุกภาษา (รวมสระ/วรรณยุกต์ไทย) ตัวเลข เว้นวรรค - _ .
-// เซิร์ฟเวอร์ตัดสินจริงเสมอ (ชื่อซ้ำรู้ได้จากเซิร์ฟเวอร์เท่านั้น) · เมื่อ shared มีฟังก์ชันชุดนี้แล้วให้เปลี่ยนมาใช้ของ shared
+// (แชมป์ G1.9) หน้าตั้งชื่อฝั่งเครื่องผู้เล่น: ชื่อสุ่ม ข้อความเหตุภาษาไทย และขั้นตอนส่งชื่อ (ไม่มี Phaser/DOM ทดสอบได้)
+// กติกาชื่อ (จัดรูป นับความยาว ตัวต้องห้าม) มาจาก @upclass/shared/rules/player-name.ts ของ G1.2 ที่เดียว ห้ามเขียนซ้ำที่นี่
+// เซิร์ฟเวอร์ตัดสินจริงเสมอ (ชื่อซ้ำรู้ได้จากเซิร์ฟเวอร์เท่านั้น)
+import { normalizePlayerName, PLAYER_NAME_MAX, playerNameLength, playerNameProblem } from "@upclass/shared/rules/player-name.ts";
 import type { NameFailReason, NameRequiredEvent, NameResult } from "../net/name-protocol.ts";
 
-export const NAME_MAX_DEFAULT = 16;
+export { normalizePlayerName, playerNameLength, playerNameProblem };
 
-export function normalizePlayerName(raw: string): string {
-  return raw.normalize("NFC").trim().replace(/\s+/gu, " ");
-}
-
-export function playerNameLength(raw: string): number {
-  return [...normalizePlayerName(raw)].length;
-}
-
-const ALLOWED = /^[\p{L}\p{M}\p{N} ._-]+$/u;
-
-/** ข้อที่ตรวจได้ก่อนส่ง (ชื่อซ้ำ/ตั้งแล้ว ต้องถามเซิร์ฟเวอร์) */
-export function playerNameProblem(raw: string, max = NAME_MAX_DEFAULT): "empty" | "too-long" | "bad-chars" | undefined {
-  const name = normalizePlayerName(raw);
-  if (name === "") return "empty";
-  if (!ALLOWED.test(name)) return "bad-chars";
-  if ([...name].length > max) return "too-long";
-  return undefined;
-}
+/** เพดานเมื่อเซิร์ฟเวอร์ส่งค่าแปลกมา (ใช้แสดงตัวนับเท่านั้น การตรวจใช้กติกากลาง) */
+export const NAME_MAX_DEFAULT = PLAYER_NAME_MAX;
 
 /** ชื่อสุ่ม (ปุ่มสุ่มชื่อ) เลือกในเครื่อง ไม่ส่งอะไร · ยังอาจได้ "taken" จากเซิร์ฟเวอร์ */
 export const RANDOM_NAMES: readonly string[] = [
@@ -129,7 +113,7 @@ export class NameFlow {
   /** ตรวจในเครื่องแล้วคืนข้อความที่จะส่ง · undefined = ยังส่งไม่ได้ (error บอกเหตุ) */
   submit(newRequestId: () => string): ChooseNameDraft | undefined {
     if (this.phase !== "editing") return undefined;
-    const problem = playerNameProblem(this.text, this.maxLength);
+    const problem = playerNameProblem(this.text);
     if (problem) {
       this.error = problem;
       return undefined;
@@ -184,7 +168,7 @@ export class NameFlow {
 
   /** ปุ่มเริ่มผจญภัยกดได้ไหม (IME กำลังประกอบคำ = ไม่ได้) */
   canSubmit(composing: boolean): boolean {
-    return this.phase === "editing" && !composing && playerNameProblem(this.text, this.maxLength) === undefined;
+    return this.phase === "editing" && !composing && playerNameProblem(this.text) === undefined;
   }
 }
 

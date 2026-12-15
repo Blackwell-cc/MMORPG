@@ -70,7 +70,7 @@ import type { SellMessage, StorageDepositMessage, StorageWithdrawMessage } from 
 import { STORAGE_NPC_ID } from "@upclass/shared/data/storage.ts";
 import { FakeStorage } from "./fake-storage.ts";
 import type { ChooseNameMessage, NameResult } from "../net/name-protocol.ts";
-import { normalizePlayerName, playerNameProblem } from "../logic/player-name.ts";
+import { NAME_MAX_DEFAULT, normalizePlayerName, playerNameProblem } from "../logic/player-name.ts";
 
 const SELF = "fake-self";
 const SELF_ID = "player-self";
@@ -928,7 +928,7 @@ export class FakeLink implements GameLink {
   private sendNameRequired(): void {
     if (this.nameChosen) return;
     const current = this.server.players.get(SELF)?.name ?? this.opts.name;
-    this.deliver(() => this.emitter.emit("nameRequired", { current, maxLength: 16 }));
+    this.deliver(() => this.emitter.emit("nameRequired", { current, maxLength: NAME_MAX_DEFAULT }));
   }
 
   sendChooseName(msg: ChooseNameMessage): boolean {

@@ -5,30 +5,31 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { NameFlow, nameErrorText, normalizePlayerName, playerNameLength, playerNameProblem, randomName, RANDOM_NAMES } from "../src/logic/player-name.ts";
 import { playerName } from "../src/net/connection.ts";
+import * as shared from "@upclass/shared/rules/player-name.ts";
+import { PLAYER_NAME_MAX } from "@upclass/shared/rules/player-name.ts";
+
+test("กติกาชื่อมาจาก shared ที่เดียว (หน้าจอกับเซิร์ฟเวอร์ใช้ฟังก์ชันเดียวกัน)", () => {
+  assert.equal(normalizePlayerName, shared.normalizePlayerName);
+  assert.equal(playerNameLength, shared.playerNameLength);
+  assert.equal(playerNameProblem, shared.playerNameProblem);
+});
 
 test("จัดรูปชื่อ: NFC ตัดช่องว่างหัวท้าย ช่องว่างกลางเหลือหนึ่ง", () => {
   assert.equal(normalizePlayerName("  Aster   the\tBrave  "), "Aster the Brave");
   // e + เครื่องหมายเน้นเสียงแยกตัว → ตัวเดียวแบบ NFC
   assert.equal(normalizePlayerName("Amélie"), "Amélie");
-  assert.equal(playerNameLength("Amélie"), 6);
 });
 
-test("นับ code point: สระและวรรณยุกต์ไทยนับทีละตัว · อักษรนอก BMP นับหนึ่ง", () => {
-  assert.equal(playerNameLength("ผู้กล้า"), 7);
-  assert.equal(playerNameLength("𝓐ster"), 5);
-  assert.equal("𝓐ster".length, 6);
-});
-
+// วิธีนับความยาว (code point หรือตัวที่เห็นบนจอ) เป็นของ G1.2 ใน shared: ที่นี่ทดสอบเฉพาะที่ไม่ขึ้นกับวิธีนับ
 test("16 ผ่าน 17 ยาวเกิน · ว่าง · ตัวอักษรต้องห้าม", () => {
   assert.equal(playerNameProblem("a".repeat(16)), undefined);
   assert.equal(playerNameProblem("a".repeat(17)), "too-long");
-  assert.equal(playerNameProblem("ผู้กล้าแห่งทุ่งหญ้า"), "too-long");
-  assert.equal(playerNameProblem("ผู้กล้าทุ่งหญ้า"), undefined);
   assert.equal(playerNameProblem("   "), "empty");
   assert.equal(playerNameProblem(""), "empty");
   assert.equal(playerNameProblem("a​b"), "bad-chars");
   assert.equal(playerNameProblem("😀"), "bad-chars");
   assert.equal(playerNameProblem("a<b>"), "bad-chars");
+  assert.equal(playerNameProblem("..."), "bad-chars");
   assert.equal(playerNameProblem("Leaf_01-x.y z"), undefined);
   // ขึ้นบรรทัดใหม่กลายเป็นช่องว่างหลังจัดรูป ไม่ใช่ตัวต้องห้าม
   assert.equal(playerNameProblem("a\nb"), undefined);
@@ -174,10 +175,13 @@ test("ขั้นตอน: ส่งไม่ออก (ยังไม่เ�
   assert.equal(f.submit(id)?.requestId, "req-1");
 });
 
-test("maxLength จากเซิร์ฟเวอร์ใช้ตรวจในเครื่อง · ค่าแปลกใช้ 16", () => {
+test("maxLength จากเซิร์ฟเวอร์ใช้แสดงตัวนับเท่านั้น (ตรวจด้วยกติกากลาง) · ค่าแปลกใช้เพดานกลาง", () => {
   const f = new NameFlow();
   f.required({ current: "", maxLength: 4 });
+  assert.equal(f.maxLength, 4);
   f.setText("abcde");
+  assert.equal(f.canSubmit(false), true);
+  f.setText("x".repeat(PLAYER_NAME_MAX + 1));
   assert.equal(f.canSubmit(false), false);
   const g = new NameFlow();
   g.required({ current: "", maxLength: 0 });

@@ -153,7 +153,7 @@ export class NameScreen {
     this.count.textContent = `${n} / ${f.maxLength}`;
     this.count.classList.toggle("nm-over", n > f.maxLength);
     // ยาวเกินหรือมีตัวต้องห้าม: บอกเหตุทันทีที่พิมพ์ (ช่องว่างยังไม่เตือนจนกว่าจะกด)
-    const live = shown === "" ? undefined : playerNameProblem(raw, f.maxLength);
+    const live = shown === "" ? undefined : playerNameProblem(raw);
     const shownError = f.error ?? live;
     this.error.textContent = shownError ? nameErrorText(shownError, f.maxLength) : "";
     this.input.setAttribute("aria-invalid", shownError && shownError !== "save-error" && shownError !== "offline" ? "true" : "false");
