@@ -98,7 +98,7 @@ async function run(){
    const dim=art[id]?.size??[64,64]
    const cell=[data.readUInt32BE(16),data.readUInt32BE(20)]
    assert.deepEqual(cell,dim.map(v=>2*v))
-   const item={file,cell,screenSize:dim,anchor:[0,0],sha256:sha(data),status:skill?'approved':'proposal'}
+   const item={file,cell,screenSize:dim,anchor:[0,0],sha256:sha(data),status:'approved'}
    if(skill)Object.assign(item,{label:skills[codexId].name,codexId,gameId:mapping[codexId]??null})
    if(art[id]?.stretchCenter)item.stretchCenter=art[id].stretchCenter
    assets[id]=item
@@ -107,7 +107,7 @@ async function run(){
   }
   assert.equal(Object.keys(assets).length,35)
   assert.equal(new Set(Object.values(assets).map(i=>i.sha256)).size,35)
-  const manifest={id:'growth-v109',date:'2026-12-16',base:'4ef24ef',scale:2,source,sourceSha256:sha(bytes),status:'mixed',units:'cell in pixels, screenSize and stretchCenter [start,end) in logical units',assets}
+  const manifest={id:'growth-v109',date:'2026-12-16',base:'4ef24ef',scale:2,source,sourceSha256:sha(bytes),status:'approved',units:'cell in pixels, screenSize and stretchCenter [start,end) in logical units',assets}
   const dest=path.join(out,'manifest.json')
   if(check)assert.deepEqual(JSON.parse(fs.readFileSync(dest,'utf8')),manifest)
   else fs.writeFileSync(dest,JSON.stringify(manifest,null,2)+'\n')
