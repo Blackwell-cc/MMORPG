@@ -1,0 +1,1 @@
+จอง G10.17–18 ทีม Codex `codex/quest-flow-v110` จาก main 5f0ee06 เฉพาะวิธีเล่นและชุดตรวจใน `coord/quest-flow-v110*`, `coord/approved-visuals.md`, `coord/visual-handoff-v109*.md` เฉพาะบทสอน, `previews/hud-v109/` ตัดทางลัดฝึก, `task-board.md` ส่วน G10 คงงานเกม G10.2 ให้ Claude Code ไม่มีรหัสเกม ข้อความเครือข่าย รุ่นฐานข้อมูล ภาพหรือเสียงใหม่
