@@ -26,7 +26,7 @@ import {
 } from "@upclass/shared";
 import { CONSUMABLES } from "@upclass/shared/data/consumables.ts";
 import { EQUIPMENT_ITEM_IDS } from "@upclass/shared/data/equipment.ts";
-import { ITEM } from "@upclass/shared/data/items.ts";
+import { ITEM, MEADOW_LOOT_ITEM_IDS } from "@upclass/shared/data/items.ts";
 import { TOWN_01, type MapLayout } from "@upclass/shared/data/maps.ts";
 import { NPC_BY_ID } from "@upclass/shared/data/npcs.ts";
 import { buyPriceOf, shopStockOf } from "@upclass/shared/data/shop.ts";
@@ -367,7 +367,7 @@ test("รอบ 2 คุยกับแม่ค้าน้ำยา: เปิ
   const t = (await ask<InteractionEvent>(trader.c, C2S.interact, { requestId: "open-trader", targetId: TRADER.id })).msg as InteractionEvent;
   assert.deepEqual(t.shop!.stock, []);
   // (อุปกรณ์ ขั้น B 14 ธ.ค.) ร้านรับซื้อรับทุกอย่างที่มีราคา รวมอุปกรณ์ 17 ชิ้น
-  assert.deepEqual(new Set(t.shop!.offers.map((o) => o.itemTypeId)), new Set([ITEM.slimeJelly, POTION, MID, BIG, ITEM.mpPotionM, ITEM.mpPotionL, ...EQUIPMENT_ITEM_IDS]));
+  assert.deepEqual(new Set(t.shop!.offers.map((o) => o.itemTypeId)), new Set([ITEM.slimeJelly, POTION, MID, BIG, ITEM.mpPotionM, ITEM.mpPotionL, ...EQUIPMENT_ITEM_IDS, ...MEADOW_LOOT_ITEM_IDS])); // (G7.21 แก้ตั้งใจ) + ของดรอปทุ่งใบอ่อน 26 ชิ้น
   await trader.c.sdk.leave();
 });
 

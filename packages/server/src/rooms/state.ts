@@ -19,6 +19,8 @@ export const PlayerState = schema({
   /** (ลูกทีม ก 13 ธ.ค.) Dash: PlayerView.dashUntil / dashReadyAt */
   dashUntil: t.number().default(0),
   dashReadyAt: t.number().default(0),
+  /** (G5.16 แชมป์) PlayerView.guardUntil · ตั้งโล่ถึงเวลานี้ 0 = ไม่ได้ตั้ง */
+  guardUntil: t.number().default(0),
   /** (ลูกทีม ข 14 ธ.ค.) PlayerView.jobLevel · ค่าเติบโตส่วนตัวส่งทาง S2C.growth ไม่อยู่ในสถานะ */
   jobLevel: t.number().default(1),
   /**
@@ -42,6 +44,9 @@ export const MonsterState = schema({
   shield: t.number().default(0),
   shieldMax: t.number().default(0),
   stunUntil: t.number().default(0),
+  /** (G5.16 แชมป์) คำรามท้ารบ: ถูกเรียกถึงเวลานี้ และรหัสห้องของผู้เรียก */
+  tauntUntil: t.number().default(0),
+  tauntBy: t.string().default(""),
 });
 export type MonsterState = SchemaType<typeof MonsterState>;
 

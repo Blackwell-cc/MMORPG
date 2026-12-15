@@ -298,10 +298,13 @@ test("ห้องที่เดินเวลาเอง (แบบเปิ
   configureFieldRoom({ random: createRng(42) });
   const room = (await colyseus.createRoom(ROOM_FIELD, {})) as unknown as FieldRoom;
   const a = await join(colyseus, room, "key-real-clock", "A");
-  assert.equal(room.state.monsters.size, FIELD_SLIME_COUNT);
+  // (G6.3 แชมป์ 15 ธ.ค. แก้ตั้งใจ) ห้องจริงมีมอนทุ่งใบอ่อนอีก 15 ตัว (ตรวจใน test/youngleaf) · เทสต์นี้ตรวจเฉพาะสไลม์
+  const slimes = [...room.state.monsters.values()].filter((m) => m.typeId === SLIME_LEAF.typeId);
+  assert.equal(slimes.length, FIELD_SLIME_COUNT);
+  assert.equal(room.state.monsters.size, FIELD_SLIME_COUNT + 15);
   const s = MEADOW_01.spawn;
   const w = SLIME_LEAF.wanderRadius;
-  for (const m of room.state.monsters.values()) {
+  for (const m of slimes) {
     assert.equal(m.typeId, "slime.leaf");
     const home = room.monster(m.id)!.home;
     assert.ok(home.x >= HUNT_ZONE.x0 && home.x <= HUNT_ZONE.x1 && home.y >= HUNT_ZONE.y0 && home.y <= HUNT_ZONE.y1, `${m.id} บ้านอยู่ในเขตล่า`);

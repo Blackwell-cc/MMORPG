@@ -61,9 +61,112 @@ export const WARRIOR_SKILL1: MoveDef = {
   ],
 };
 
+// ---------- (G5.13–G5.16 แชมป์ 15 ธ.ค. 2026) 5 สกิลรอบทดสอบของเจ้าของ · ค่าทดลอง ยังไม่อนุมัติ ทุกตัว ----------
+// เวลา: previews/warrior-play-v103/manifest.json timesMs [เริ่ม, ง้าง, โดน/เริ่มผล, จบ]
+// มานา คูลดาวน์ ความแรง: สมุดสกิล V53 previews/skills/rules.mjs (tuning) · มานาอยู่ใน growth.ts (SKILLS.mpCost)
+// รูปพื้นที่: coord/visual-handoff-v100 (ทางพุ่ง 360 × 100) v101/v102b (โล่ วงรีผ่าหนัก) previews/warrior-play-v103/moves.mjs (วงรีคำราม)
+// การตัดสินใจชั่วคราวของหัวหน้า (รอเจ้าของ): coord notes playtest-contract.md
+
+/** ฐานคิดดาเมจสกิล: ดาบกวาด 74 = 120% ของ V53 · ดาเมจสกิล = round(74 × เปอร์เซ็นต์ / 120) */
+export const WARRIOR_SKILL_DAMAGE_BASE = { damage: 74, pct: 120 } as const;
+
+/** เปอร์เซ็นต์ที่ระดับ 1 และเพิ่มต่อระดับ (V53 tuning) · ดาบกวาดไม่ปรับตามระดับรอบนี้ (คง 74) */
+export const WARRIOR_SKILL_TUNING: Readonly<Record<string, { basePct: number; stepPct: number }>> = {
+  "warrior.thrust": { basePct: 135, stepPct: 15 },
+  "warrior.bash": { basePct: 100, stepPct: 15 },
+  "warrior.cleave": { basePct: 210, stepPct: 25 },
+  /** ตั้งโล่: ลดดาเมจ 20% +5 ต่อระดับ (ไม่ใช่ดาเมจ ใช้ warriorGuardReducePct) */
+  "warrior.guard": { basePct: 20, stepPct: 5 },
+};
+
+/** ดาเมจพื้นฐานของสกิลที่ระดับ rank (ก่อนคูณเลเวลและคริติคอล) · ระดับต่ำกว่า 1 = 0 · สกิลที่ไม่มีในตาราง = ดาเมจในตารางท่า */
+export function warriorSkillDamage(moveId: string, rank: number, fallback = 0): number {
+  if (!(rank >= 1)) return 0;
+  const t = WARRIOR_SKILL_TUNING[moveId];
+  if (!t || moveId === "warrior.guard") return fallback;
+  const pct = t.basePct + t.stepPct * (Math.floor(rank) - 1);
+  return Math.round((WARRIOR_SKILL_DAMAGE_BASE.damage * pct) / WARRIOR_SKILL_DAMAGE_BASE.pct);
+}
+
+/** ตั้งโล่ลดดาเมจกี่เปอร์เซ็นต์ที่ระดับ rank (20 +5 ต่อระดับ) · ไม่เกิน 80 */
+export function warriorGuardReducePct(rank: number): number {
+  if (!(rank >= 1)) return 0;
+  const t = WARRIOR_SKILL_TUNING["warrior.guard"]!;
+  return Math.min(80, t.basePct + t.stepPct * (Math.floor(rank) - 1));
+}
+
+/** สตันจากกระแทกโล่เมื่อมอนชนิดนั้นไม่มีค่าโล่ (สไลม์มี stunMs 1150) */
+export const SKILL_STUN_FALLBACK_MS = 1150;
+
+/**
+ * R แทงเปิดทาง: ง้าง 214 พุ่ง 264–454 ไกลสุด 360 ทางกว้าง 100 ชนกำแพงหยุดที่ก้าวแรกที่ติด (ไม่ไถลอ้อม)
+ * โดนทุกตัวที่ทางพุ่งผ่าน ตัวละ 1 ครั้งต่อการใช้ · เซิร์ฟเวอร์ขยับตัวผู้เล่นเอง (แบบ Dash) · คูลดาวน์ 5 วินาที
+ */
+export const WARRIOR_THRUST: MoveDef = {
+  moveId: "warrior.thrust", name: "แทงเปิดทาง", actor: "player", targeting: "corridor", telegraphed: false,
+  durationMs: 794, cooldownMs: 5000,
+  width: 100,
+  travel: { fromMs: 264, toMs: 454 },
+  beats: [{ swingAtMs: 214, atMs: 264, swingEndMs: 454, damage: 83, reach: 360, push: 0, hitStopMs: 40, lunge: 0 }],
+};
+
+/**
+ * T กระแทกโล่: วงกลมเส้นผ่านศูนย์กลาง 165 (ระยะตีปกติจังหวะแรก) ศูนย์กลางห่างหน้าตัว 82.5 โดนที่ 302
+ * หันหาตัวใกล้สุดในระยะ ไม่มีเป้าใช้ทิศเล็ง · ตัวที่รอด: ขัดท่าที่ง้าง กระเด็น 165 ใน 282 ms (ชนกำแพงหยุด) สตัน · คูลดาวน์ 6 วินาที
+ */
+export const WARRIOR_BASH: MoveDef = {
+  moveId: "warrior.bash", name: "กระแทกโล่", actor: "player", targeting: "disk", telegraphed: false,
+  durationMs: 784, cooldownMs: 6000,
+  radius: 82.5, offset: 82.5,
+  beats: [{
+    swingAtMs: 206, atMs: 302, damage: 62, reach: 165, push: 0, hitStopMs: 56, lunge: 0,
+    knockback: { distance: 165, ms: 282 }, interrupt: true, stun: true,
+  }],
+};
+
+/**
+ * G ผ่าหนัก (V102b กระโดดผ่าลงวงกว้าง): วงรีรอบตัว รัศมี 320 แนวตั้ง × 0.62 โดนที่ 696
+ * ตัวที่ใกล้ที่สุดรับเต็ม ตัวอื่นรับ 50% (V53: ข้างเป้าหมาย 50%) ไม่เกิน maxTargetsPerBeat ตัว · คูลดาวน์ 7 วินาที
+ */
+export const WARRIOR_CLEAVE: MoveDef = {
+  moveId: "warrior.cleave", name: "ผ่าหนัก", actor: "player", targeting: "ellipse", telegraphed: false,
+  durationMs: 1239, cooldownMs: 7000,
+  radius: 320, yScale: 0.62,
+  beats: [{ swingAtMs: 506, atMs: 696, damage: 130, reach: 320, push: 0, hitStopMs: 70, lunge: 0, sideFactor: 0.5 }],
+};
+
+/**
+ * B ตั้งโล่ (สลับเปิดปิด): เริ่มผลที่ 232 นาน 4 วินาที ลดดาเมจจากครึ่งด้านหน้า (ทิศที่หัน) 20% +5 ต่อระดับ
+ * จบเมื่อกด B อีกครั้ง Dash ใช้สกิลอื่น หรือตีปกติ · เดินความเร็วปกติระหว่างตั้งโล่ · คูลดาวน์ 12 วินาที (นับจากเริ่ม)
+ */
+export const WARRIOR_GUARD: MoveDef = {
+  moveId: "warrior.guard", name: "ตั้งโล่", actor: "player", targeting: "self", telegraphed: false,
+  durationMs: 398, cooldownMs: 12000,
+  guard: { durationMs: 4000 },
+  beats: [{ swingAtMs: 105, atMs: 232, damage: 0, reach: 0, push: 0, hitStopMs: 0, lunge: 0 }],
+};
+
+/**
+ * Y คำรามท้ารบ: วงรีรอบตัว รัศมี 485 (ระยะดาบกวาด + ตีปกติ) แนวตั้ง × 0.68 เริ่มผลที่ 373
+ * มอนที่อยู่ในวงหันมาไล่ผู้ใช้นาน 4 วินาที ไม่มีดาเมจ · คูลดาวน์ 10 วินาที
+ */
+export const WARRIOR_RALLY: MoveDef = {
+  moveId: "warrior.rally", name: "คำรามท้ารบ", actor: "player", targeting: "ellipse", telegraphed: false,
+  durationMs: 922, cooldownMs: 10000,
+  radius: 485, yScale: 0.68,
+  taunt: { durationMs: 4000 },
+  beats: [{ swingAtMs: 237, atMs: 373, damage: 0, reach: 485, push: 0, hitStopMs: 0, lunge: 0 }],
+};
+
 /** สกิลที่ Warrior ใช้ได้ในวง 1 */
 export const WARRIOR_SKILLS: Readonly<Record<string, MoveDef>> = {
   [WARRIOR_SKILL1.moveId]: WARRIOR_SKILL1,
+  // (G5.13–G5.16) ใช้ได้เมื่อเรียนระดับ 1 ขึ้นไป (ห้องตรวจ) · growth.ts inGame ยังเป็น false จนภาพพร้อม
+  [WARRIOR_THRUST.moveId]: WARRIOR_THRUST,
+  [WARRIOR_BASH.moveId]: WARRIOR_BASH,
+  [WARRIOR_CLEAVE.moveId]: WARRIOR_CLEAVE,
+  [WARRIOR_GUARD.moveId]: WARRIOR_GUARD,
+  [WARRIOR_RALLY.moveId]: WARRIOR_RALLY,
 };
 
 export const WARRIOR_COMBAT = {

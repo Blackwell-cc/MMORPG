@@ -105,8 +105,9 @@ export function createLootService(ledger: PickupLedger, options: LootOptions = {
           dropId: randomUUID(),
           itemTypeId: spec.itemTypeId,
           qty: spec.qty,
-          x: x + i * DROP_SPACING,
-          y,
+          // (G7.21) ห้องส่งตำแหน่งที่วางแล้วมาได้ · ไม่ส่ง = เรียงแบบเดิม
+          x: Number.isFinite(spec.x) ? spec.x! : x + i * DROP_SPACING,
+          y: Number.isFinite(spec.y) ? spec.y! : y,
           priorityOwnerId: topDamagePlayerId,
           priorityUntil: topDamagePlayerId ? now + LOOT_PRIORITY_MS : now,
           expiresAt: now + DROP_LIFETIME_MS,

@@ -5,8 +5,10 @@ import { RECONNECT_WINDOW_SECONDS } from "@upclass/shared";
 import { MEADOW_01 } from "@upclass/shared/data/maps.ts";
 import { DASH, type DashDef } from "@upclass/shared/data/dash.ts";
 import { FIELD_SLIME_COUNT } from "@upclass/shared/data/slime.ts";
+import { YOUNGLEAF_SITES, YOUNGLEAF_SPAWN_MIN_DISTANCE, type YoungleafSite } from "@upclass/shared/data/youngleaf.ts";
 import { compileCollision, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import type { Point } from "@upclass/shared/rules/geometry.ts";
+import { playtestOn } from "../playtest.ts";
 
 /**
  * ตัวเลือก ข ของช่องโหว่ตีข้ามน้ำ (รอเจ้าของตัดสิน · ค่าเริ่มปิด เกมจริงไม่เปลี่ยน)
@@ -47,6 +49,12 @@ export interface FieldRoomConfig {
    * ค่าเริ่มคือผังทุ่งใบอ่อน 1 · ทดสอบที่พึ่งตำแหน่งตายตัวใช้ emptyCollisionWorld()
    */
   collision: CollisionWorld;
+  /**
+   * (G5.13–G5.15 แชมป์ · หัวหน้าตัดสิน 15 ธ.ค. 2026) ของที่บังแนวสายตาของสกิล: ของแข็งที่เดินทะลุไม่ได้ (หิน กำแพง ต้นไม้ อาคาร)
+   * ไม่รวมน้ำ (ลำธารต่ำ ผู้เล่นมองและฟาดข้ามได้) · ค่าเริ่ม = ผังทุ่งใบอ่อนตัดของที่ชื่อขึ้นต้นด้วย stream- ออก
+   * ทดสอบที่ใส่ collision เองแต่ไม่ใส่ sight จะได้ sight = collision
+   */
+  sight: CollisionWorld;
   /** ตัวเลือก ข (ดู GiveUpReset) · null = ปิด */
   slimeGiveUpReset: GiveUpReset | null;
   /** (13 ธ.ค.) ค่า Dash ของห้องทุ่ง · ค่าเริ่ม = DASH ใน shared (ข้อเสนอ รอเจ้าของอนุมัติ) · ทดสอบ/วัดภาระเปลี่ยนได้ */
@@ -56,13 +64,25 @@ export interface FieldRoomConfig {
    * ค่าเริ่มปิด: เกมจริงไม่เปลี่ยนจนภาพโล่ BREAK และสตันฝั่งเครื่องผู้เล่นพร้อม (รอ G16.8) · ทดสอบเปิดได้
    */
   monsterBreak: boolean;
+  /**
+   * (G6.3 แชมป์ 15 ธ.ค.) จุดเกิดมอนทุ่งใบอ่อน 5 ชนิด (ระยะจากจุดเกิดผู้เล่น) · ค่าเริ่ม = จุดของ Codex ชนิดละ 3
+   * [] = มีแต่สไลม์ (ชุดทดสอบเดิมใช้ค่านี้ผ่าน makeRoom)
+   */
+  youngleafSites: readonly YoungleafSite[];
+  /** (G6.3) จุดเกิดมอนทุ่งใบอ่อนห่างจุดเกิดผู้เล่นอย่างน้อยเท่านี้ (402) · ทดสอบท่ามอนใส่ 0 เพื่อวางมอนข้างผู้เล่น */
+  youngleafMinDistance: number;
 }
 
 /** ผังแมพแรกแปลงครั้งเดียว ผังไม่เปลี่ยนระหว่างเซิร์ฟเวอร์ทำงาน */
 let meadowCollision: CollisionWorld | undefined;
+let meadowSight: CollisionWorld | undefined;
+
+/** ของประกอบที่เป็นน้ำ (ไม่บังสายตา) · ชื่อเดียวกับ MEADOW_WATER ใน monsters.ts */
+export const isWaterProp = (id: string): boolean => id.startsWith("stream-");
 
 function defaults(): FieldRoomConfig {
   meadowCollision ??= compileCollision(MEADOW_01);
+  meadowSight ??= compileCollision({ ...MEADOW_01, props: MEADOW_01.props.filter((p) => !isWaterProp(p.id)) });
   return {
     random: Math.random,
     slimeCount: FIELD_SLIME_COUNT,
@@ -70,11 +90,15 @@ function defaults(): FieldRoomConfig {
     playerSpawnJitter: 100,
     reconnectWindowSeconds: RECONNECT_WINDOW_SECONDS,
     collision: meadowCollision,
+    sight: meadowSight,
     // สวิตช์ตัวเลือก ข: ปิดอยู่ · เปิดโดยแก้บรรทัดนี้เป็น { shieldMaxMs: <ตัวเลขที่เจ้าของเลือก>, giveUpAcrossWater: true }
     slimeGiveUpReset: null,
     dash: DASH,
     // สวิตช์ G6.10: ปิดอยู่ · เปิดโดยแก้เป็น true เมื่อเครื่องผู้เล่นแสดงโล่ BREAK และสตันได้แล้ว
-    monsterBreak: false,
+    // (G18.10 แชมป์ 15 ธ.ค.) โหมดทดลองเล่น (npm run playtest) เปิดให้ก่อน · โหมดปกติยังปิด หัวหน้าตัดสินตอนรวมงาน
+    monsterBreak: playtestOn(),
+    youngleafSites: YOUNGLEAF_SITES,
+    youngleafMinDistance: YOUNGLEAF_SPAWN_MIN_DISTANCE,
   };
 }
 
@@ -90,5 +114,7 @@ export function resetFieldRoomConfig(): void {
 }
 
 export function currentFieldRoomConfig(): FieldRoomConfig {
-  return { ...defaults(), ...overrides };
+  const cfg = { ...defaults(), ...overrides };
+  if (overrides.collision && !overrides.sight) cfg.sight = overrides.collision;
+  return cfg;
 }

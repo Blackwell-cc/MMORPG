@@ -63,8 +63,9 @@ export function createMemoryServices(): ServerServices {
           dropId: randomUUID(),
           itemTypeId: spec.itemTypeId,
           qty: spec.qty,
-          x: x + i * 16,
-          y,
+          // (G7.21 แชมป์ 15 ธ.ค.) ห้องส่งตำแหน่งที่วางแล้วมาได้ (เหมือนตัวจริงใน loot-service.ts)
+          x: Number.isFinite(spec.x) ? spec.x! : x + i * 16,
+          y: Number.isFinite(spec.y) ? spec.y! : y,
           priorityOwnerId: topDamagePlayerId,
           priorityUntil: now + LOOT_PRIORITY_MS,
           expiresAt: now + DROP_LIFETIME_MS,

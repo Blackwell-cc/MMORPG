@@ -327,7 +327,9 @@ export const S2C = {
 export type AreaShape =
   | { shape: "circle"; x: number; y: number; radius: number }
   | { shape: "cone"; x: number; y: number; radius: number; angle: number; spread: number }
-  | { shape: "rect"; x: number; y: number; angle: number; length: number; width: number };
+  | { shape: "rect"; x: number; y: number; angle: number; length: number; width: number }
+  /** (G5.15 แชมป์) วงรีรอบ (x, y): แนวนอน radius แนวตั้ง radius × yScale (ผ่าหนัก คำรามท้ารบ) */
+  | { shape: "ellipse"; x: number; y: number; radius: number; yScale: number };
 
 /**
  * ประกาศท่า 1 ครั้ง ทั้งของผู้เล่นและมอน ส่งก่อนผล
@@ -355,6 +357,11 @@ export interface ActionEvent {
    * เครื่องผู้เล่นอื่นใช้หันภาพท่าให้ตรงกับที่โดนจริง (ข้อความนี้มาถึงก่อนสถานะทิศหันชุดใหม่)
    */
   angle?: number;
+  /**
+   * (G5.13 แชมป์) ทางพุ่งของแทงเปิดทาง ตามที่เซิร์ฟเวอร์ตัดสินแล้ว (หยุดที่กำแพงแล้ว)
+   * ตัวผู้เล่นเคลื่อนจาก (x, y) ถึง (toX, toY) ระหว่างเวลาเซิร์ฟเวอร์ fromAt–toAt ตามเส้นโค้ง thrustProgress ใน rules/skill-area.ts
+   */
+  path?: { x: number; y: number; toX: number; toY: number; fromAt: number; toAt: number };
 }
 
 /** ผลการโดน 1 ครั้งต่อจังหวะต่อเป้าหมาย ฝั่งภาพแสดงเลขดาเมจตามข้อความนี้ครั้งเดียว */
@@ -389,6 +396,14 @@ export interface HitEvent {
   bonusPct?: number;
   /** หลังฮิตนี้ มอนสตันถึงเวลานี้ (เวลาเซิร์ฟเวอร์เดียวกับ resolvesAt) · 0 = ไม่สตัน */
   stunUntil?: number;
+  /** (G5.14 แชมป์) ฮิตนี้ขัดท่าที่มอนกำลังง้าง ท่านั้นถูกยกเลิก (ไม่มีผลโดนตามมา ฝั่งภาพซ่อนวงเตือนของท่านั้น) */
+  interrupted?: boolean;
+  /** (G5.14) มอนกระเด็นไปถึง (toX, toY) ภายในเวลาเซิร์ฟเวอร์ endsAt (ชนกำแพงแล้ว) ตำแหน่งจริงตามสถานะ */
+  knockback?: { toX: number; toY: number; endsAt: number };
+  /** (G5.16) ผู้เล่นตั้งโล่รับด้านหน้า ดาเมจลดแล้ว (damage คือหลังลด) */
+  guarded?: boolean;
+  /** (G5.15) เป้ารองของผ่าหนัก รับดาเมจตาม sideFactor */
+  side?: boolean;
 }
 
 /** รางวัลจากการฆ่ามอน ส่งให้เจ้าของรางวัลคนเดียว */

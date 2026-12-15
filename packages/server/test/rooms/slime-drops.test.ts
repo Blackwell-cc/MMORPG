@@ -4,6 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { MONSTER_TYPES, SLIME_LEAF } from "@upclass/shared/data/slime.ts";
+import { MEADOW_DROPS } from "@upclass/shared/data/youngleaf.ts";
 import { rollDrops } from "@upclass/shared/rules/combat.ts";
 import { createRng } from "@upclass/shared/rules/random.ts";
 
@@ -11,7 +12,9 @@ test("สไลม์ไม่ดรอปเหรียญ: ตารางไ
   for (const def of Object.values(MONSTER_TYPES)) {
     assert.equal(def.drops.some((d) => d.itemTypeId === ITEM.coin), false, `${def.typeId} ไม่มีแถวเหรียญ`);
   }
-  assert.deepEqual(SLIME_LEAF.drops, [{ itemTypeId: ITEM.slimeJelly, chance: 0.8, min: 1, max: 2 }], "แถวเยลลี่ไม่เปลี่ยน");
+  // (G7.21 แชมป์ 15 ธ.ค. 2026 แก้ตั้งใจ) สไลม์ใช้ตาราง 7 แถวของ Codex (meadow-01.md) แทนเยลลี่แถวเดียว · แถวเยลลี่ยังเท่าเดิม
+  assert.equal(SLIME_LEAF.drops, MEADOW_DROPS["leaf-slime"]);
+  assert.deepEqual(SLIME_LEAF.drops[0], { itemTypeId: ITEM.slimeJelly, chance: 0.8, min: 1, max: 2, pool: "material" }, "แถวเยลลี่ไม่เปลี่ยน");
   const rng = createRng(13);
   let jelly = 0;
   let coins = 0;
