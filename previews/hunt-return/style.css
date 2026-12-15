@@ -1,0 +1,19 @@
+
+aside{width:328px}
+.objective img{object-fit:contain}
+.target{position:absolute;width:0;height:0}
+.beacon{position:absolute;transform:translate(-50%,-50%);width:100px;height:39px;border-radius:50%;border:3px solid #ffeb8b;background:#fff59c24;box-shadow:0 0 0 2px #6b391a,0 0 20px #ffd850,inset 0 0 17px #ffdf53}
+.beacon:before{position:absolute;content:"";inset:-98px 5px 4px;background:linear-gradient(transparent,#fff1968f);border-radius:0 0 50% 50%/0 0 17% 17%}
+.loot{width:61px;position:absolute;left:-30px;bottom:3px;filter:drop-shadow(0 0 6px #ffffb8)}
+.focus{position:absolute;bottom:196px;transform:translateX(-50%);white-space:nowrap;text-align:center}
+.F .focus{bottom:76px;left:94px}
+.WASD .focus{bottom:62px}
+.cue{background:linear-gradient(#2a6154,#103734);color:#ffebbc;display:flex;align-items:center;justify-content:center;gap:14px;padding:10px 19px;font-size:24px;font-weight:600;border:3px solid #e8be69;box-shadow:0 0 0 3px #213526,0 5px 6px #251507a6;border-radius:12px}
+kbd{font:600 21px Prompt;min-width:41px;padding:3px 10px;color:#432b18;background:linear-gradient(#fffce5,#ffd684);border:2px solid #79481b;border-radius:9px;box-shadow:0 3px 0 #99612c,inset 0 0 0 2px #fff8d7}
+.label{margin-top:12px;color:#fff3c0;font-weight:600;font-size:20px;-webkit-text-stroke:5px #302419;paint-order:stroke fill;text-shadow:0 2px 4px #170c00}
+.F .label{margin-right:98px}
+.E .beacon{clip-path:polygon(-20% 0,22% 0,22% 62%,78% 62%,78% -30%,120% -30%,120% 140%,-20% 140%)}
+.E .beacon:before{display:none}
+.WASD .beacon{width:133px;height:50px}
+.dialog{height:145px;top:748px;min-width:536px}
+.copy{padding-right:6px}
