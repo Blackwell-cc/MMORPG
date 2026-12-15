@@ -22,6 +22,8 @@ import {
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { NPC_BY_ID } from "@upclass/shared/data/npcs.ts";
 import { FIRST_STEPS_QUEST } from "@upclass/shared/data/quests.ts";
+import { TOWN_01 } from "@upclass/shared/data/town-01.ts";
+import { TOWN_V69_LANDMARKS } from "@upclass/shared/data/town-v69.generated.ts";
 import { ROOM_TOWN, TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
 import { createServer } from "../../src/app.ts";
 import { createDurableServices, type DurableServices } from "../../src/persistence/index.ts";
@@ -32,6 +34,7 @@ import { configureTownRoom, resetTownRoomConfig } from "../../src/town/config.ts
 import type { TownRoom } from "../../src/town/TownRoom.ts";
 import { resetPresence } from "../../src/world/presence.ts";
 import { resetTransferDesk } from "../../src/world/transfer-desk.ts";
+import { configureEntry, GAME_NEW_CHARACTER_MAP, resetEntry } from "../../src/world/entry.ts";
 import { bootFreePort } from "../rooms/boot-free-port.ts";
 import { makeRoom, until } from "../rooms/helpers.ts";
 
@@ -45,6 +48,7 @@ before(async () => {
   colyseus = await bootFreePort(createServer(services));
 });
 afterEach(() => {
+  resetEntry();
   resetTownRoomConfig();
   resetFieldRoomConfig();
 });
@@ -280,4 +284,38 @@ test("G10.2 ต่อใหม่ระหว่างขั้น: ได้ข
   const bagNow = await services.save.getInventory(c.playerId);
   assert.equal(bagNow.filter((s) => s.itemTypeId === ITEM.travelerSword).length, 1, "ดาบชิ้นเดียว");
   await leave(back);
+});
+
+test("G10.2 หัวหน้าตัดสิน: เกมจริงให้ตัวละครใหม่เริ่มในหมู่บ้านหน้ากิลด์ · เข้าทุ่งตรง ๆ ถูกส่งไปเมือง · ตัวละครเดิมใช้แมพล่าสุด", async () => {
+  assert.equal(GAME_NEW_CHARACTER_MAP, TOWN_MAP_ID);
+  const guild = TOWN_V69_LANDMARKS.find((l) => l.id === "guild")!;
+  assert.deepEqual({ x: TOWN_01.spawn.x, y: TOWN_01.spawn.y }, { x: guild.x, y: guild.y }, "จุดเกิดเมือง = หน้ากิลด์");
+  configureEntry({ newCharacterMap: GAME_NEW_CHARACTER_MAP });
+
+  // ตัวใหม่เปิดเกมแล้วเข้าทุ่ง (เครื่องผู้เล่นรุ่นเดิมเข้าทุ่งก่อน): เซิร์ฟเวอร์ปฏิเสธ wrong-map พร้อมบอกเมือง
+  const { room: field } = await makeRoom(colyseus, { slimes: [], spawn: { x: 1000, y: 800 } });
+  await services.save.loadOrCreatePlayer("tutorial-newbie", "Newbie");
+  await assert.rejects(colyseus.sdk.joinById(field.roomId, { playerKey: "tutorial-newbie", name: "Newbie" }), /wrong-map.*town-01/);
+
+  // เข้าเมือง: ยืนหน้ากิลด์ ขั้นแรกคือสมัคร
+  configureTownRoom({ manualClock: { t: 3_000_000 }, random: () => 0.5, playerSpawnJitter: 0 });
+  const town = (await colyseus.createRoom(ROOM_TOWN, {})) as unknown as TownRoom;
+  const { playerId } = await services.save.loadOrCreatePlayer("tutorial-newbie", "Newbie");
+  const sdk = (await colyseus.sdk.joinById(town.roomId, { playerKey: "tutorial-newbie", name: "Newbie" })) as SdkRoom;
+  const c = watch(sdk, playerId);
+  await until(() => c.tutorials.length > 0, "ได้บทสอน");
+  const me = town.state.players.get(sdk.sessionId)!;
+  assert.ok(Math.hypot(me.x - guild.x, me.y - guild.y) < 60, `ยืนหน้ากิลด์ (${me.x.toFixed(0)}, ${me.y.toFixed(0)})`);
+  assert.equal(tutorialOf(c)!.step, "join-guild");
+  assert.ok(Math.hypot(me.x - CLERK.x, me.y - CLERK.y) < 300, "เจ้าหน้าที่กิลด์อยู่ใกล้ เดินไม่กี่ก้าว");
+  await leave(c);
+
+  // ตัวละครเดิมที่อยู่ทุ่ง: เข้าทุ่งได้ตามเดิม
+  const old = await services.save.loadOrCreatePlayer("tutorial-veteran", "Vet");
+  await services.world.setLastMap(old.playerId, FIRST_MAP.id);
+  const { room: field2 } = await makeRoom(colyseus, { slimes: [], spawn: { x: 1000, y: 800 } });
+  const vet = (await colyseus.sdk.joinById(field2.roomId, { playerKey: "tutorial-veteran", name: "Vet" })) as SdkRoom;
+  assert.ok(field2.state.players.get(vet.sessionId), "ตัวละครเดิมเข้าทุ่งได้");
+  (vet as any).reconnection.enabled = false;
+  await vet.leave(true);
 });
