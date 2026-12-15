@@ -284,6 +284,23 @@ const MIGRATIONS: readonly string[] = [
     PRIMARY KEY (player_id, request_id)
   ) STRICT;
   `,
+  // รุ่น 10 (16 ธ.ค. G1.2 ตั้งชื่อตอนเข้าเกมครั้งแรก · แชมป์): เพิ่มอย่างเดียว ชื่อเดิมของทุกคนอยู่ครบ
+  // players.name_chosen: 1 = ผู้เล่นตั้งชื่อเองแล้ว · ตัวละครเดิมทุกตัวเริ่มที่ 0 (เข้าเกมครั้งถัดไปได้หน้าตั้งชื่อ 1 ครั้ง ช่องเริ่มด้วยชื่อเดิม)
+  // players.name_key: กุญแจชื่อซ้ำ (rules/player-name.ts playerNameKey) มีเฉพาะชื่อที่ตั้งเอง · ชื่ออัตโนมัติเดิมซ้ำกันได้ (NULL ไม่ชนกัน)
+  // name_requests: ตั้งชื่อสำเร็จของคำขอนี้ ส่งรหัสเดิมซ้ำได้ผลเดิม ไม่บันทึกซ้ำ
+  `
+  ALTER TABLE players ADD COLUMN name_chosen INTEGER NOT NULL DEFAULT 0 CHECK (name_chosen IN (0, 1));
+  ALTER TABLE players ADD COLUMN name_key TEXT;
+  CREATE UNIQUE INDEX players_name_key ON players (name_key);
+
+  CREATE TABLE name_requests (
+    player_id  TEXT NOT NULL REFERENCES players (player_id),
+    request_id TEXT NOT NULL,
+    name       TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (player_id, request_id)
+  ) STRICT;
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;
