@@ -1,3 +1,6 @@
+import {enterHunt,rules,dropIcon,lootName} from './hunt.mjs'
+import {jellyId} from './journey.mjs'
+import {paintHero} from './traveler.mjs'
 // Project the existing map tiles, actors and sprite anchors into a bounded review scene.
 const art='../../art/final/'
 const images=new Map()
@@ -10,17 +13,80 @@ const image=src=>{
 }
 const json=src=>fetch(src).then(r=>{if(!r.ok)throw Error(src);return r.json()})
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x))
-const centers=[[6590,1320],[6530,795],[6150,1700],[6425,1592]]
+// 20 px cells for the tutorial districts. Account for prop colliders and the
+// foot radius, prefer the main roads and never allow diagonal corner cutting.
+export function streets(zone,layout,defs){
+  const town=zone==='town',cols=384,rows=130,weight=new Uint8Array(cols*rows)
+  const [xMin,xMax,yMin,yMax]=town?[3060,6960,460,2240]:[5480,7130,500,1610]
+  const at=(x,y)=>Math.floor(x/20)+Math.floor(y/20)*cols
+  const center=i=>[i%cols*20+10,Math.floor(i/cols)*20+10]
+  for(let i=0;i<weight.length;i++){
+    const [x,y]=center(i)
+    if(x<xMin||x>xMax||y<yMin||y>yMax)continue
+    const road=town?Math.min(Math.abs(x-6060),Math.abs(y-1260+(x-4100)*.16),Math.abs(y-1730)):Math.abs(y-1000)
+    weight[i]=10+Math.min(6,Math.floor(road/40))
+  }
+  for(const p of layout)for(const b of defs[p.id].colliders){
+    const x=p.x+(p.flip?-b.dx:b.dx),y=p.y+b.dy,hw=b.r??b.w/2,hh=b.r??b.h/2
+    for(let j=Math.max(0,Math.floor((y-hh-60)/20));j<=Math.min(rows-1,Math.floor((y+hh+60)/20));j++)
+    for(let i=Math.max(0,Math.floor((x-hw-60)/20));i<=Math.min(cols-1,Math.floor((x+hw+60)/20));i++){
+      const dx=Math.abs(i*20+10-x),dy=Math.abs(j*20+10-y),k=j*cols+i
+      const d=b.shape==='circle'?Math.hypot(dx,dy)-b.r:Math.hypot(Math.max(0,dx-hw),Math.max(0,dy-hh))
+      if(d<32)weight[k]=0
+      else if(d<54&&weight[k])weight[k]+=9
+    }
+  }
+  const safe=(x,y)=>!!weight[at(x,y)]
+  function route(start,goal,gap=0){
+    const root=at(...start),cost=new Int32Array(weight.length).fill(1e8)
+    const back=new Int32Array(weight.length).fill(-1),todo=[[root]]
+    cost[root]=0
+    const dx=[1,1,0,-1,-1,-1,0,1],dy=[0,1,1,1,0,-1,-1,-1]
+    const [gx,gy]=goal
+    for(let d=0;d<todo.length;d++)for(const k of todo[d]||[]){
+      if(cost[k]!==d)continue
+      const [a,b]=center(k)
+      if(Math.hypot(a-gx,b-gy)<=Math.max(16,gap)){
+        const path=[]
+        for(let i=k;i!==root;i=back[i])path.push(center(i))
+        path.reverse()
+        if(!gap&&safe(gx,gy))path.push(goal)
+        // Keep the ends of straight runs. Smooth small deviations inside free cells.
+        const result=[]
+        for(let i=0;i<path.length;){
+          const [x,y]=result.at(-1)||start
+          let j=Math.min(path.length-1,i+8)
+          for(;j>i;j--){
+            const [tx,ty]=path[j],n=Math.ceil(Math.hypot(tx-x,ty-y)/4)
+            let ok=true
+            for(let t=1;t<n;t++)if(!safe(x+(tx-x)*t/n,y+(ty-y)*t/n)){ok=false;break}
+            if(ok)break
+          }
+          result.push(path[j]);i=j+1
+        }
+        return result
+      }
+      for(let n=0;n<8;n++){
+        const step=dx[n]+cols*dy[n],i=k+step
+        if(!weight[i]||(n%2&&(!weight[k+dx[n]]||!weight[k+cols*dy[n]])))continue
+        const sum=d+Math.round(weight[i]*(n%2?1.414:1))
+        if(sum>=cost[i])continue
+        cost[i]=sum;back[i]=k;(todo[sum]??=[]).push(i)
+      }
+    }
+    return null
+  }
+  return {safe,route}
+}
 const scenes=new Map()
 async function terrain(zone){
-  if(!zone)return image('../youngleaf-field/ground-B.png')
-  const [cx,cy]=centers[zone],x0=cx-960,y0=cy-540
-  const dir=art+(zone===1?'meadow-v64/':'village-v69/')
+  const town=zone==='town',x0=town?1920:3840,y0=0,width=7680-x0,height=2880
+  const dir=art+(town?'village-v69/':'meadow-v64/')
   const m=await json(dir+'manifest.json'),layout=await json(dir+m.placement)
-  const parts=[]
+  const parts=[],grid=streets(zone,layout,await json(dir+m.definitions))
   function add(file,x,y,w,h,z,flip=false){
     x-=x0;y-=y0
-    if(x+w>0&&y+h>0&&x<1920&&y<1080)parts.push({file,x,y,w,h,z,flip})
+    if(x+w>0&&y+h>0&&x<width&&y<height)parts.push({file,x,y,w,h,z,flip})
   }
   for(const t of m.tiles)add(t.file,t.x,t.y,t.worldWidth,t.worldHeight,-2)
   for(const p of [...layout,...(m.actors||[])]){
@@ -33,7 +99,7 @@ async function terrain(zone){
     }
     add(sprite.file,p.x-(p.flip?w-sprite.anchor[0]*k:sprite.anchor[0]*k),p.y-sprite.anchor[1]*k,w,h,z,p.flip)
   }
-  const bg=document.createElement('canvas');bg.width=1920;bg.height=1080
+  const bg=document.createElement('canvas');bg.width=width;bg.height=height
   const ctx=bg.getContext('2d');ctx.imageSmoothingQuality='high'
   await Promise.all(parts.map(async p=>p.im=await image(dir+p.file)))
   for(const p of parts.sort((a,b)=>a.z-b.z)){
@@ -41,97 +107,230 @@ async function terrain(zone){
     ctx.drawImage(p.im,0,0,p.w,p.h);ctx.restore()
     images.delete(dir+p.file)
   }
-  return bg
+  return {bg,x0,zone,grid,people:(m.actors||[]).filter(p=>p.role==='talk')}
 }
 export const background=zone=>{
   if(!scenes.has(zone))scenes.set(zone,terrain(zone))
   return scenes.get(zone)
 }
-// Original crop/anchor coordinates from previews/warrior-wide-sweep/app.mjs.
-const poses=[
-  [12,9,366,381,191,386],[440,10,399,379,588,379],[862,10,328,377,998,376],
-  [73,449,284,366,184,804],[450,420,369,393,579,802],[900,391,282,420,1031,804],
-  [22,837,354,406,214,1233],[420,860,402,381,559,1222],[915,817,253,424,1040,1233],
-  [70,10,350,499,247,498,.208],[550,10,405,500,729,494,.208],
-  [32,547,473,464,218,998,.208],[581,513,345,490,738,991,.208],
-  [27,1030,480,491,204,1505,.208],[540,1040,393,475,736,1503,.208]
-]
-const cuts=[[0,10,1,2,8],[3,11,4,12,8],[6,13,7,14,8]]
-const spawns=[[1160,569],[745,612],[1352,453],[515,535],[1415,640],[760,420],[595,753],[1372,785]]
-const defaults=[[955,563],[1050,540],[810,596],[960,540]]
-const destinations=[null,null,[1090,549],[1050,305],[610,550],[1330,420]]
+const guild=[4055,1206]
+export const destinations={1:guild,3:[6520,1580],4:[6060,550],7:[6620,560],8:[5800,1710],9:guild}
+export const starts=[null,[3775,1270],[3950,1270],[3950,1270],[6410,1600],[6620,795],[6520,1010],[6520,1010],[6060,785],[5880,1780],[3950,1260]]
+const action={1:'guild',3:'trade',4:'depart',7:'return',8:'trade',9:'guild'}
+// Proposed town names from data/Town/dialogue.md, paired with each NPC's current role.
+const names={'guild-clerk':'มีนา · เจ้าหน้าที่กิลด์',merchant:'โทบี · ร้านรับซื้อ','potion-seller':'พริม · แม่ค้าน้ำยา'}
+const gate=s=>s.stage===4||s.stage===7
+const radius=s=>gate(s)?38:s.stage===5?120:105
+const {DASH,PLAYER,PICKUP_RANGE}=rules
+const pos=m=>[m.x,m.y]
+const unit=(a,b)=>{const d=Math.hypot(a,b)||1;return [a/d,b/d]}
 export async function makeWorld(canvas,act){
   const c=canvas.getContext('2d'),keys=new Set()
-  const [idle,run,slime,jelly,down,rise,combo,between]=await Promise.all([
-    'warrior-v8/idle.png','warrior-v8/run.png','warrior-preview/slime.png','items-v93/png/jelly.png',
-    'warrior-down-v63/down.png','warrior-rise-v63/rise.png','field-lite-v77/warrior/combo.webp','field-lite-v77/warrior/between.webp'
+  const [slime,down,rise]=await Promise.all([
+    'warrior-preview/slime.png','warrior-down-v63/down.png','warrior-rise-v63/rise.png'
   ].map(f=>image(art+f)))
-  c.imageSmoothingQuality='medium';c.lineJoin='round'
+  const icons={}
+  await Promise.all(['jelly','leaf','amber','violet','cap'].map(async k=>icons[k]=await image(art+'items-v93/png/'+k+'.png')))
+  c.imageSmoothingQuality='high';c.lineJoin='round'
   const shade=c.createRadialGradient(960,540,285,960,540,1160)
   shade.addColorStop(0,'#0f281600');shade.addColorStop(1,'#051b23a1')
-  let x,y,zone,bg,mobs,loot,face,walking,route,cut,step=0,effect,fall,clock=0,view=1,glowUntil=0
-  const point=(p)=>[960+(p[0]-960)*view,540+(p[1]-540)*view]
-  const goal=s=>s.stage===1?mobs[0]:s.stage===2?loot:destinations[s.stage]
-  const stop=()=>{keys.clear();walking=false;route=null}
-  function set(s,scene,full=false){
-    const z=s.stage<3?0:s.stage===3?1:s.stage<6?2:3
-    if(full||zone!==z){
-      zone=z;bg=scene;glowUntil=0;[x,y]=defaults[z];face=z===2?-1:1;stop()
-      if(full&&s.stage===5){x=1155;y=539;face=1}
-      mobs=spawns.slice(s.kills);loot=destinations[2];cut=effect=fall=null
-    }
-    if(zone===3)face=1
-  }
-  function target(s,p=goal(s)){
-    if(!p||fall||(cut&&!cut.hit))return
-    if(cut&&s.stage===2)cut=null
-    stop()
-    const st=s.stage
-    const gap=st===1?108:st===3?0:95
-    const side=p[0]>x?1:-1
-    route={end:[p[0]-side*gap,p[1]+(st===3?0:12)],action:st,subject:p}
-  }
+  let x,y,bg,face,walking,route,step=0,fall,clock=0,view=1,glowUntil=0,camX=0,camY=0
+  let room,snap,roll=-1,dashing,readyAt=0,locked,held=false,attackOnce=false
+  let lastMove=[1,0],stuck=0
+  const point=([a,b])=>[960+(a-camX)*view,540+(b-camY)*view]
   const distance=([a,b])=>Math.hypot(x-a,y-b)
-  function activate(s,p){
-    const dest=goal(s)
-    if(!dest||fall||(cut&&!(cut.hit&&s.stage===2)))return
-    if(s.stage===1){
-      const m=p||dest
-      if(distance(m)>153)return target(s,m)
-      face=x<m[0]?1:-1
-      cut={m,style:s.kills,start:clock,hit:false}
-    }else if(distance(dest)>(s.stage===3?55:155))target(s)
-    else {stop();act(['','','take','enter','trade','trade'][s.stage])}
+  const nearest=list=>list.reduce((best,m)=>!best||distance(pos(m))<distance(pos(best))?m:best,null)
+  const enemy=()=>snap?.mobs.find(m=>m.id===locked)||nearest(snap?.mobs||[])
+  const jelly=()=>nearest(snap?.drops.filter(d=>d.itemTypeId===jellyId)||[])
+  function goal(s){
+    if(s.stage===5||s.stage===6){
+      const m=(s.stage===6&&jelly())||enemy()
+      return m&&pos(m)
+    }
+    return destinations[s.stage]
   }
-  function pointer(s,pos,right){
-    if(fall||(cut&&!(cut.hit&&s.stage===2)))return
-    const p=[960+(pos[0]-960)/view,540+(pos[1]-540)/view]
-    if(!right && s.stage===1){
-      const m=mobs.find(([a,b])=>Math.hypot(a-p[0],b-36-p[1])<65)
-      if(m){target(s,m);return true}
+  function stop(){
+    keys.clear();walking=false;route=null;held=attackOnce=false
+    room?.move(0,0)
+  }
+  function leave(){stop();room?.leave();room=snap=null;locked=null}
+  async function set(s,scene){
+    leave();bg=scene;glowUntil=0
+    ;[x,y]=starts[s.stage];face=1;step=0;fall=dashing=null;roll=-1;readyAt=0;lastMove=[1,0]
+    if(scene.zone==='field'){
+      room=await enterHunt(s,act)
+      snap=room.sample(0);x=snap.x;y=snap.y
+    }
+  }
+  const input=()=>[Number(keys.has('d'))-Number(keys.has('a')),Number(keys.has('s'))-Number(keys.has('w'))]
+  function dash(s){
+    if(fall||dashing||snap?.ready>0||clock<readyAt)return
+    const path=route?.path?.[0]||route?.p
+    let [a,b]=input()
+    if(!a&&!b)[a,b]=path?[path[0]-x,path[1]-y]:lastMove
+    if(!a&&!b)return
+    ;[a,b]=unit(a,b)
+    if(Math.abs(a)>.05)face=Math.sign(a)
+    if(room){
+      if(route?.kind==='fight')stop()
+      // Do not dash out of the portion of the field loaded in this preview.
+      if(!bg.grid.safe(x+a*DASH.distance,y+b*DASH.distance))return act('blocked')
+      if(s.stage!==7&&Math.hypot(x+a*DASH.distance-6620,y+b*DASH.distance-560)<154)return act('gateLocked')
+      room.dash(a,b);return
+    }
+    readyAt=clock+DASH.cooldownMs
+    dashing={a,b,start:clock,travel:0}
+    roll=0
+  }
+  function arrive(s,p){
+    stop()
+    if(p){face=x<p[0]?1:-1;act(action[s.stage])}
+  }
+  function pursue(m,once){
+    if(!m||!room)return
+    stop();locked=m.id;attackOnce=once
+    route={id:m.id,p:pos(m),kind:once?'fight':'guide'}
+  }
+  function collect(s,d){
+    if(!room||fall)return
+    d??=s.stage===6?jelly():(s.stage===5&&jelly())||nearest(snap.drops)
+    if(!d)return act('noDrop')
+    stop();route={p:pos(d),id:d.id,kind:'pickup'}
+  }
+  function target(s){
+    if(fall||dashing)return
+    if(s.stage===5||s.stage===6){
+      if(s.stage===6&&jelly())return collect(s,jelly())
+      const m=enemy()
+      if(!m)return act('noTarget')
+      return pursue(m,distance(pos(m))<=radius(s))
+    }
+    const p=goal(s)
+    if(!p)return
+    stop()
+    if(!room&&distance(p)<=radius(s)+6)return arrive(s,p)
+    const path=bg.grid.route([x,y],p,radius(s))
+    if(!path)return act('blocked')
+    route={path,p,kind:'gate'}
+  }
+  function pointer(s,xy,right){
+    if(fall)return
+    const p=[camX+(xy[0]-960)/view,camY+(xy[1]-540)/view]
+    if(!right&&room){
+      const pick=(list,h,r)=>list.map(m=>[m,Math.hypot(m.x-p[0],m.y-h-p[1])]).filter(t=>t[1]<r).sort((a,b)=>a[1]-b[1])[0]?.[0]
+      const d=pick(snap.drops,23,24),m=pick(snap.mobs,37,56)
+      if(d&&!m)return collect(s,d)
+      if(m){pursue(m,true);held=true;return}
     }
     const q=goal(s)
-    if(!right&&q&&Math.hypot(q[0]-p[0],q[1]-p[1]-45)<104){target(s);return}
-    stop();route={end:[clamp(p[0],365,1550),clamp(p[1],285,814)]}
+    if(!right&&q&&s.stage!==5&&s.stage!==6&&Math.hypot(q[0]-p[0],q[1]-p[1]-(gate(s)?0:56))<100){target(s);return}
+    stop()
+    const path=bg.grid.safe(...p)&&bg.grid.route([x,y],p)
+    if(path)route={path}
+    else act('blocked')
   }
-  function move(s,dt){
-    walking=false
-    if(cut||fall)return
-    let dx=Number(keys.has('d'))-Number(keys.has('a')),dy=Number(keys.has('s'))-Number(keys.has('w'))
-    if(dx||dy)route=null
-    if(route){dx=route.end[0]-x;dy=route.end[1]-y}
-    const d=Math.hypot(dx,dy),v=dt*.22
-    if(d>0){
-      const k=route?Math.min(1,v/d):v/d
-      const nx=clamp(x+dx*k,365,1550),ny=clamp(y+dy*k,285,814)
-      step+=Math.hypot(nx-x,ny-y);walking=nx!==x||ny!==y
-      x=nx;y=ny;if(Math.abs(dx)>.01)face=Math.sign(dx)
+  function advance(a,b){
+    const d=distance([a,b])
+    step+=d
+    if(Math.abs(a-x)>.1)face=Math.sign(a-x)
+    if(d>.1)lastMove=unit(a-x,b-y)
+    walking=walking||d>.05;x=a;y=b
+  }
+  function townMove(s,dt){
+    const [vx,vy]=input()
+    let v=dt*PLAYER.walkSpeed/1000
+    if(dashing){
+      const r=dashing
+      roll=clamp((clock-r.start)/DASH.durationMs,0,1)
+      // Follow the same navigation path when Shift is pressed during auto-walk.
+      v=DASH.distance*roll-r.travel;r.travel+=v
+      if(!route||vx||vy){
+        while(v>0){
+          const len=Math.min(v,4),a=x+r.a*len,b=y+r.b*len
+          if(!bg.grid.safe(a,b))break
+          advance(a,b);v-=len
+        }
+        v=0
+      }
+      if(roll>=1){dashing=null;roll=-1}
+    }else if(vx||vy){
+      route=null
+      const k=v/Math.hypot(vx,vy)
+      const a=bg.grid.safe(x+vx*k,y)?x+vx*k:x
+      advance(a,bg.grid.safe(a,y+vy*k)?y+vy*k:y)
     }
-    if(s.stage===3&&distance(goal(s))<49){stop();act('enter');return}
-    if(route&&d<=v+.01){
-      const r=route;stop()
-      if(r.action===s.stage)activate(s,r.subject)
+    while(route?.path.length&&v>0){
+      const [a,b]=route.path[0],d=distance([a,b])
+      if(d<=v){advance(a,b);route.path.shift();v-=d}
+      else {advance(x+(a-x)*v/d,y+(b-y)*v/d);v=0}
     }
+    if(gate(s)&&distance(goal(s))<=53){arrive(s,goal(s));return}
+    if(route&&!route.path.length){dashing=null;roll=-1;arrive(s,route.p)}
+  }
+  // The guided route unlocks the return gate after a jelly has been collected.
+  function fieldInput(s,a,b){
+    if(s.stage!==7&&b<0&&snap.p.y<690&&Math.abs(snap.p.x-6620)<140)b=0
+    room.move(a,b)
+  }
+  function fieldMove(s,dt){
+    snap=room.sample(dt)
+    const {mobs,drops,now,p,cut}=snap
+    const shift=distance([snap.x,snap.y])
+    advance(snap.x,snap.y)
+    roll=snap.dash
+    if(!p.hp||p.upAt>now-PLAYER.getUpMs){
+      if(!fall){stop();fall={start:clock};act('down')}
+      return
+    }
+    if(fall){fall=null;act('alive')}
+    const [dx,dy]=input()
+    if(dx||dy){
+      route=null;held=attackOnce=false
+      const [a,b]=unit(dx,dy)
+      fieldInput(s,bg.grid.safe(x+a*26,y)?a:0,bg.grid.safe(x,y+b*26)?b:0)
+    }else{
+      if(held&&!route&&locked)route={kind:'fight',id:locked}
+      let dir=[0,0]
+      if(route){
+        const {id,kind}=route
+        const obj=id&&(kind==='pickup'?drops:mobs).find(o=>o.id===id)
+        if(id&&!obj){stop();locked=null}
+        else {
+          const gap=kind==='pickup'?PICKUP_RANGE*.8:kind==='gate'?50:120
+          const g=obj?pos(obj):route.p
+          if(kind==='gate'&&g){
+            // FieldRoom freezes movement on entry and emits S2C.transfer.
+            // Keep walking toward the gate until that event, including at the outer edge.
+            while(route.path.length&&distance(route.path[0])<19)route.path.shift()
+            const t=route.path[0]||g
+            dir=unit(t[0]-x,t[1]-y)
+          }else if(g&&distance(g)<gap){
+            if(kind==='guide')stop()
+            if(kind==='pickup'){stop();room.pickup(obj)}
+            if(kind==='fight'){
+              if(attackOnce||held){face=obj.x>x?1:-1;room.attack(obj);attackOnce=false}
+              if(!held)route=null
+            }
+          }else{
+            if(obj&&(!route.path?.length||Math.hypot(obj.x-route.p[0],obj.y-route.p[1])>42)){
+              route.p=g;route.path=bg.grid.route([x,y],g,gap-24)||[g]
+            }
+            while(route.path?.length&&distance(route.path[0])<19)route.path.shift()
+            const t=route.path?.[0]||g
+            if(!t)stop()
+            else {
+              dir=unit(t[0]-x,t[1]-y)
+              stuck=shift<.05?stuck+dt:0
+              if(stuck>600){stop();stuck=0;dir=[0,0];act('blocked')}
+            }
+          }
+        }
+      }
+      fieldInput(s,...dir)
+    }
+    const target=mobs.find(m=>m.id===cut?.target)
+    if(target)face=target.x>x?1:-1
+
   }
   function oval(a,b,w,h,color){
     c.beginPath();c.ellipse(a,b,w,h,0,0,Math.PI*2);c.fillStyle=color;c.fill()
@@ -157,6 +356,12 @@ export async function makeWorld(canvas,act){
     c.globalAlpha=1
   }
   function frame(im,i,w=424){c.drawImage(im,i%(im.width/w)*w,Math.floor(i/(im.width/w))*512,w,512,-w*.14,-128.8,w*.28,143.36)}
+  function meter(a,b,w,h,ratio,color){
+    c.beginPath();c.roundRect(a-w/2,b,w,h,h/2);c.fillStyle='#35231c';c.fill()
+    if(ratio>0){
+      c.beginPath();c.roundRect(a-w/2+2,b+2,(w-4)*Math.min(1,ratio),h-4,h/2);c.fillStyle=color;c.fill()
+    }
+  }
   function actor(s,t,calm){
     oval(x,y,43,11,'#1e251b66')
     c.save();c.translate(x,y);c.scale(face,1)
@@ -164,55 +369,102 @@ export async function makeWorld(canvas,act){
       const elapsed=t-fall.start
       if(elapsed<3000)frame(down,Math.min(6,Math.floor(elapsed/88)))
       else frame(rise,Math.min(3,Math.floor((elapsed-3000)/100)))
-    }else if(cut){
-      const d=t-cut.start,i=cuts[cut.style][d<100?0:d<163?1:d<232?2:d<360?3:4]
-      const [sx,sy,w,h,px,py,k=.25]=poses[i],scale=k*1.39
-      c.drawImage(i<9?combo:between,sx,sy,w,h,(sx-px)*scale,(sy-py)*scale,w*scale,h*scale)
-      if(d>=132&&d<=335){
-        c.globalAlpha=Math.sin(Math.PI*(d-132)/203)
-        c.beginPath();c.moveTo(2,-140);c.quadraticCurveTo(224,-57,85,2);c.quadraticCurveTo(185,-55,2,-140)
-        c.fillStyle='#d1ffff';c.shadowColor='#5fc9ff';c.shadowBlur=13;c.fill()
-      }
-    }else if(walking)frame(run,Math.floor(step/18.5)%8)
-    else c.drawImage(idle,-49.5,-129+(calm?0:Math.sin(t*.003)*1.2),99,144)
+    }else paintHero(c,s.equipped,walking,step,snap?.cut,snap?.now??t,calm,roll)
     c.restore()
     if(fall)return
-    label('Lv. 1  '+s.name,x,y-157,20)
-    c.beginPath();c.roundRect(x-52,y-148,104,10,5);c.fillStyle='#382c25';c.fill()
-    c.beginPath();c.roundRect(x-50,y-146,100-6*s.kills,6,4);c.fillStyle='#96f48c';c.fill()
+    const p=snap?.vitals||s.vitals
+    const avoid=bg.people.some(n=>Math.abs(x-n.x)<208&&Math.abs(y-n.y)<57)
+    const base=y-(avoid?215:156)
+    label('Lv. '+(p?.level||1)+'  '+s.name,x,base,20)
+    meter(x,base+9,104,10,p?p.hp/p.maxHp:1,'#96f48c')
+  }
+  function monsters(calm,g){
+    const {now,mobs,effects,drops}=snap
+    for(const m of mobs){
+      const a=m.action,area=a?.area
+      if(area&&area.shape==='circle'&&now<a.resolvesAt){
+        const f=clamp((now-a.startedAt)/(a.resolvesAt-a.startedAt),0,1)
+        oval(area.x,area.y,area.radius,area.radius,'#a92a193f')
+        c.lineWidth=3;c.strokeStyle='#ff8053';c.stroke()
+        oval(area.x,area.y,area.radius*f,area.radius*f,'#ff5e393e')
+      }
+    }
+    for(const d of drops){
+      const a=d.x,b=d.y
+      oval(a,b,20,7,'#241b1444')
+      c.save();c.shadowColor='#ffda67';c.shadowBlur=9
+      c.drawImage(icons[dropIcon(d.itemTypeId)],a-19,b-39,38,38);c.restore()
+      if(distance([a,b])<135)label(lootName(d.itemTypeId)+' ×'+d.qty,a,b-46,16,'#fff0b7')
+    }
+    for(const m of mobs){
+      const a=m.x,b=m.y
+      const active=m.id===locked||g?.[0]===a
+      const hit=effects.findLast(e=>e.targetId===m.id&&now-e.born<180)
+      const swing=m.action&&clamp((now-m.action.startedAt)/(m.action.resolvesAt-m.action.startedAt),0,1)
+      const bounce=calm?0:hit?-7*Math.sin((now-hit.born)/180*Math.PI):swing?Math.sin(swing*Math.PI*1.5)*11:Math.sin(now*.005+a*.02)*(m.mode==='chase'?7:2)
+      oval(a,b,33,8,'#23301e4a')
+      c.save();c.translate(a,b);if(Math.cos(m.facing)<0)c.scale(-1,1)
+      if(hit)c.filter='brightness(1.45)'
+      c.drawImage(slime,-42-bounce*.18,-75+bounce,84+bounce*.36,76-bounce);c.restore()
+      const crowded=active&&Math.abs(a-x)<117&&b>y-64&&b<y+160
+      const top=crowded?b+24:b-93
+      meter(a,top,active?97:70,10,m.hp/m.maxHp,'#ff786a')
+      if(m.shield>0)meter(a,top+10,active?97:70,7,m.shield/m.shieldMax,'#d1d9e5')
+      if(active){
+        label('สไลม์ใบไม้  Lv. 1',a,top-8,17,'#fff4cf')
+        label(m.hp+' / '+m.maxHp,a,crowded?top+37:b+24,17)
+      }
+      if(m.stunUntil>now)label('BREAK',a,top-33,18,'#ffe181')
+    }
+  }
+  function sparks(calm){
+    for(const e of snap.effects){
+      const f=(snap.now-e.born)/730
+      const mine=e.targetKind==='player',color=e.dodged?'#b2ffed':mine?'#ff9f98':e.critical?'#ffdb56':'#fff7cd'
+      c.save();c.globalAlpha=clamp(1.7-1.8*f,0,1)
+      if(!calm&&f<.45&&!e.dodged){
+        c.translate(e.x,e.y-(mine?70:42));c.strokeStyle='#fff5c2';c.lineWidth=3
+        c.shadowColor='#ffc454';c.shadowBlur=7
+        for(let i=0;i<10;i++){
+          c.rotate(2.4);c.beginPath();c.moveTo(60*f,0);c.lineTo(60*f+21*(1-f*2)*(1+i%2),0);c.stroke()
+        }
+        c.setTransform(view,0,0,view,960-camX*view,540-camY*view)
+      }
+      label(e.dodged?'หลบ':(mine?'−':'')+(e.damage||e.absorbed||0)+(e.critical?'!':''),e.x+(mine?-77:(e.x>=x?1:-1)*(68+25*Math.sin(e.born))),e.y-(mine?189:92)-(calm?24:135*f),e.critical?41:32,color)
+      c.restore()
+    }
   }
   function draw(s,dt,calm){
-    clock+=dt;const t=clock
-    if(fall&&t-fall.start>=3400){fall=null;[x,y]=defaults[zone];act('alive')}
-    if(cut&&!cut.hit&&t-cut.start>=163){
-      cut.hit=true;const [a,b]=cut.m;loot=[a,b];effect={a,b,t}
-      mobs=mobs.filter(p=>p!==cut.m);act('hit')
-    }
-    if(cut&&t-cut.start>=455)cut=null
-    move(s,dt)
-    c.save();c.translate(960,540);c.scale(view,view);c.translate(-960,-540)
-    c.drawImage(bg,0,0,1920,1080);c.fillStyle=shade;c.fillRect(0,0,1920,1080)
+    clock+=dt
+    walking=false
+    if(fall?.test){
+      if(clock-fall.start>=3400){fall=null;act('alive')}
+    }else if(room)fieldMove(s,dt)
+    else townMove(s,dt)
+    camX=clamp(Math.round(x),bg.x0+960,6720);camY=clamp(Math.round(y-95*clamp((4580-x)/440,0,1)),540,2340)
+    c.save();c.translate(960,540);c.scale(view,view);c.translate(-camX,-camY)
+    c.drawImage(bg.bg,camX-bg.x0-960,camY-540,1920,1080,camX-960,camY-540,1920,1080)
     const g=goal(s)
-    if(g&&!fall)ring(...g,t,s.stage===3?71:53,calm)
-    if(t<glowUntil)ring(x,y,t,67,calm)
-    if(zone===0)for(const [i,[a,b]] of mobs.entries()){
-      const bounce=calm?0:Math.sin(t*.004+i*2.4)*3
-      oval(a,b,33,8,'#23301e4a')
-      c.save();c.translate(a,b);if(a>x)c.scale(-1,1);c.drawImage(slime,-42,-75+bounce,84,76-bounce);c.restore()
-      if(i===0&&s.stage===1)label('สไลม์ใบไม้',a,b-92,18,'#ffedb2')
-      c.fillStyle='#391e17';c.fillRect(a-28,b-85,56,7);c.fillStyle='#ee7360';c.fillRect(a-26,b-83,52,3)
+    if(g&&!fall)ring(...g,clock,gate(s)?71:53,calm)
+    if(clock<glowUntil)ring(x,y,clock,67,calm)
+    if(snap)monsters(calm,g)
+    actor(s,clock,calm)
+    for(const n of bg.people){
+      if(names[n.sprite]&&Math.abs(n.x-camX)<1050&&Math.abs(n.y-camY)<790){
+        label(names[n.sprite],n.x,n.y-142,21,'#ffe495')
+      }
     }
-    if(s.stage===2)c.drawImage(jelly,loot[0]-29,loot[1]-60,58,58)
-    actor(s,t,calm)
-    if(effect&&t-effect.t<540){
-      const p=(t-effect.t)/540;c.globalAlpha=1-p
-      for(let i=0;i<10;i++)oval(effect.a+Math.cos(i*2.4)*64*p,effect.b-40+Math.sin(i*2.4)*70*p,4,4,'#eeffff')
-      c.globalAlpha=1
-    }
+    if(snap)sparks(calm)
     c.restore()
-    const [cx,cy]=centers[zone]
-    return {focus:g&&point(g),avatar:point([x,y]),map:[(cx+x-960)/7680,(cy+y-540)/4320],left:fall?Math.max(0,3000-t+fall.start):null}
+    c.fillStyle=shade;c.fillRect(0,0,1920,1080)
+    const progress=g?Math.round(distance(g)):0
+    return {focus:g&&point(g),map:[x/7680,y/4320],dest:g&&[g[0]/7680,g[1]/4320],progress,
+      moving:!!route?.p&&route.kind!=='fight',left:fall?Math.max(0,3000-clock+fall.start):null,
+      cooldown:snap?.ready??Math.max(0,readyAt-clock),vitals:snap?.vitals,loot:snap?.drops.length,
+      findJelly:s.stage===6&&!jelly(),view,
+      targetMob:snap&&enemy()?{...enemy(),at:point(pos(enemy()))}:null}
   }
-  return {keys,draw,target,activate,pointer,set,stop,enRoute:()=>!!route||!!cut,zoom:n=>view=clamp(n,1,1.35),
-    reward:()=>{glowUntil=clock+2650},faint:()=>{stop();cut=effect=null;fall={start:clock}}}
+  return {keys,draw,target,pointer,set,stop,leave,dash,collect,basic:()=>pursue(enemy(),true),release:()=>{held=false},
+    guiding:()=>!!route?.p,near:s=>goal(s)&&distance(goal(s))<=radius(s)+6,zoom:n=>view=clamp(n,1,1.35),
+    reward:()=>{glowUntil=clock+2650},faint:()=>{stop();fall={test:true,start:clock}}}
 }

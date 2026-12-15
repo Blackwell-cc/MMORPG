@@ -4,14 +4,13 @@
 :root{color-scheme:dark;--parchment:#ffefd1;--gold:#eed093;--pale:#c1d2ce;--aqua:#86ebdb}
 body{background:#071719;color:var(--parchment);margin:0;font:500 16px/1.4 Prompt,Tahoma,sans-serif}
 main{container-type:inline-size;width:min(100%,2400px);margin:auto;background:#102728}
-header,nav,.group,.brand,.caption,.status,footer,#pairs button{display:flex;align-items:center}
+header,nav,.group,.brand,.caption,.status,.status span,#pairs button{display:flex;align-items:center}
 header,.caption{justify-content:space-between}
 header{padding:.8cqw 1.72cqw;background:linear-gradient(115deg,#1a4242,#091d22 72%);border-bottom:2px solid #b09561}
 .brand{gap:1cqw}
 .brand img{width:3.8cqw;filter:drop-shadow(1px 2px 5px #0008)}
 small{display:block;color:var(--gold);font-size:max(.78cqw,11px);letter-spacing:.115em}
 h1{margin:0;font-size:1.92cqw;font-weight:600;line-height:1.28}
-h1 span{padding-left:.75em;margin-left:.4em;border-left:1px solid #9e9669;color:var(--gold);font-size:.82em}
 nav{gap:1.1cqw}
 .group{padding:.2em;border:1px solid #879a88a8;background:#0b1f22d9;border-radius:.52em}
 button{font:inherit;font-size:max(1.02cqw,14px);border:0;padding:.48em 1.12em;border-radius:.33em;cursor:pointer;background:none;color:inherit;white-space:nowrap}
@@ -23,38 +22,32 @@ button:focus-visible{outline:3px solid white;outline-offset:1px;position:relativ
 #atlas text{pointer-events:none;user-select:none;font-weight:600}
 #atlas [role=button]{cursor:pointer;outline:none}
 #atlas .faint{opacity:.34}
-#atlas .zone:hover,#atlas .zone:focus-visible{fill:#e4ffce22;stroke:#fff7c6;stroke-width:2.1}
-#atlas .gate:hover .rim,#atlas .gate:focus-visible .rim,.gate.chosen .rim{stroke:white;stroke-width:3;fill:#086263}
+#atlas .zone:hover,#atlas .zone:focus-visible{fill:#e4ffce16}
+#atlas .gate:hover .rim,#atlas .gate:focus-visible .rim,.gate.chosen .rim{stroke:white;stroke-width:2;fill:#086263}
 #atlas .name:hover rect,#atlas .name:focus-visible rect,.name.chosen rect{fill:#084242;stroke:#fff1b3;stroke-width:1.65}
 .caption{padding:.68cqw 1.75cqw;gap:12px;border-top:2px solid #bc9c63;background:#112f32}
 .status{gap:1.1em;flex-wrap:wrap;color:var(--pale);font-size:max(1.04cqw,14px)}
 .status strong{font-weight:600;color:var(--gold);font-size:1.1em}
-#reset{color:var(--gold);border:1px solid #778982;font-size:max(.89cqw,13px);padding:.32em 1em}
-#pairs{display:grid;grid-template-columns:repeat(6,1fr);gap:0 .85cqw;padding:.38cqw 1.15cqw .61cqw}
-#pairs button{text-align:left;gap:.62em;padding:.5em .68em;border-radius:0;font-size:max(1.07cqw,14px)}
-#pairs button:nth-child(n+7){border-top:1px solid #46615b}
-#pairs button[aria-pressed=true]{background:#33605a}
-#pairs button.inactive{color:#9aa8a8}
-.number{border-radius:50%;display:inline-grid;place-items:center;min-width:2.04em;aspect-ratio:1;font-weight:600;color:#ffe0a2;border:1.45px solid #efc579;background:#352619;line-height:1}
-#pairs button:first-child .number{background:#0d5558;color:#bcfff5;border-color:var(--aqua)}
-footer{padding:.65cqw 1.75cqw;border-top:1px solid #395255;gap:1.5em;color:var(--pale);background:#0b1e21;flex-wrap:wrap;font-size:max(.92cqw,13px)}
-footer span{display:flex;align-items:center;gap:.45em}
-i{width:.72em;height:.72em;border-radius:50%;background:#f4c16a}
-i.live{background:var(--aqua)}
-.rule{margin-left:auto}
+#routes{color:var(--gold);border:1px solid #778982;font-size:max(.89cqw,13px);padding:.45em 1em}
+[hidden]{display:none!important}
+#routes[aria-pressed=true]{background:#295055}
+.status span{gap:.5em}
+.status .hint{font-size:.92em;color:#b0c5bf;border-left:1px solid #4a6968;padding-left:1.2em}
+.live-mark{display:block;width:.67em;height:.67em;border-radius:50%;background:#7af1d0;box-shadow:0 0 0 .17em #5cbaa43d}
+.status img{width:1.08em;height:auto}
+#pairs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:1px;background:#38504d;border-top:1px solid #48635d}
+#pairs button{flex-wrap:wrap;gap:.2em .6em;padding:.65em 1.35em;text-align:left;border-radius:0;background:#0c2226;white-space:normal;align-content:center}
+#pairs button:hover,#pairs button[aria-pressed=true]{background:#284949}
+#pairs button span{display:block;font-size:.84em;color:var(--pale)}
+#pairs button b{color:var(--gold);font-weight:500}
 @media(max-width:1080px){
  header{padding:12px 16px}
  h1{font-size:23px}.brand img{width:44px}
- #pairs{grid-template-columns:repeat(4,1fr)}
- #pairs button:nth-child(n+5){border-top:1px solid #46615b}
- .caption,footer{padding:10px 16px}
- .status,footer{gap:.45em 1em}
- .rule{margin-left:0}
+ .caption{padding:10px 16px}
+ .status{gap:.45em 1em}
 }
-@media(max-width:840px){
+@media(max-width:890px){
  header{gap:12px;flex-wrap:wrap}
- #pairs{grid-template-columns:repeat(3,1fr)}
- #pairs button:nth-child(n+4){border-top:1px solid #46615b}
  #atlas:not(.overview){min-width:850px}
  #atlas.overview{min-width:0}
  nav button{padding:.55em .76em}
@@ -64,23 +57,24 @@ i.live{background:var(--aqua)}
  nav{width:100%;gap:8px}
  .group{flex:1;padding:2px}
  nav button{flex:1;font-size:clamp(11px,3.35vw,14px);padding:9px 3px}
- #pairs{grid-template-columns:repeat(2,1fr)}
- #pairs button:nth-child(n+3){border-top:1px solid #46615b}
- .caption{align-items:flex-start}
- .status{display:grid;gap:4px}
- footer{display:grid;font-size:12px}
- #pairs button{min-height:45px}
+ .caption{align-items:center}
+ .status{font-size:13px;gap:10px}
+ .status .hint{display:none}
+ #routes{font-size:12px;padding:.65em .8em}
+ .caption{padding:10px}
+ #pairs{grid-template-columns:1fr 1fr}
+ #pairs button{padding:.8em;min-height:45px}
  .scroll:has(#atlas:not(.overview))::after{content:"เลื่อนซ้ายขวาเพื่อดูเขตข้างเคียง";position:sticky;left:0;background:#112f32;display:block;text-align:center;font-size:12px;color:#bfcecc;padding:4px}
 }
 
 #art{border:1px solid #879a88a8;padding:.5em .86em}
-.art-mode #scene>:not(#terrain):not(defs),.art-mode :is(.caption,#pairs,footer){display:none}
+.art-mode #scene>:not(#terrain):not(defs),.art-mode :is(.caption,#pairs){display:none}
 @media(max-width:610px){
  header{position:relative}
  #art{position:absolute;right:16px;top:17px;font-size:12px;padding:.45em .65em}
 }
 @media(max-width:395px){
- .brand h1{font-size:18px}
+ .brand h1{font-size:20px}
  .brand small{letter-spacing:0;font-size:10px}
  .brand img{width:32px}
  header{padding:12px 9px}
