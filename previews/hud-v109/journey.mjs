@@ -7,7 +7,6 @@ export function objective(s){
   if(s.stage===6)return [Math.min(1,jellyCount(s)),1]
   return [Number(s.stage===2&&s.equipped),1]
 }
-export const steps=['สร้างตัวละคร','สมัครที่กิลด์','สวมดาบ','ซื้อยา','ออกจากเมือง','ล่าสไลม์','เก็บของดรอป','กลับหมู่บ้าน','ขายของ','ส่งเควส','จบบทสอน']
 const clerk='npc-lite-v81/portraits/guild-clerk.webp',crest='quest-ui-v71/guild-crest.png'
 export const guide=[
   null,
@@ -28,14 +27,13 @@ export const items=s=>[
   ['hp-s',Number(s.stage>=4),'ยาฟื้นพลังขวดเล็ก','ของใช้ · ซื้อจากแม่ค้าน้ำยา'],
   ...Object.entries(s.loot).map(([id,item])=>[item.icon,item.qty-(id===jellyId?s.sold:0),item.name,'ของดรอป · เก็บจากสไลม์ใบไม้'])
 ].filter(([,n])=>n)
-export function initial(stage=0,name='Aster'){
-  const loot=stage>=7?{[jellyId]:{name:'เยลลี่สไลม์',qty:3,icon:'jelly'}}:{}
-  return {stage,name,kills:stage>=6?huntGoal:0,loot,sold:stage>=9?3:0,equipped:stage>=3}
+export function initial(){
+  return {stage:0,name:'Aster',kills:0,loot:{},sold:0,equipped:false}
 }
 export function next(s,event,value){
   const advance=()=>({...s,stage:s.stage+1})
   switch(event){
-    case 'name': if(!s.stage&&value.trim())return initial(1,Array.from(value.trim()).slice(0,16).join(''));break
+    case 'name': if(!s.stage&&value.trim())return {...advance(),name:Array.from(value.trim()).slice(0,16).join('')};break
     case 'join': if(s.stage===1)return advance();break
     case 'equip': if(s.stage===2&&!s.equipped)return {...s,equipped:true};break
     case 'close': if(s.stage===2&&s.equipped)return advance();break
