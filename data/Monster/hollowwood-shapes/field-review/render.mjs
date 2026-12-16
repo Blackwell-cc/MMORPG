@@ -88,7 +88,7 @@ try{
    const sheet=canvas(1740,1000);
    rect(sheet,0,0,1740,1000,0,'#102625');
    text(sheet,'ป่าโพรงไม้   /   เทียบขนาดกับ Warrior',29,45,'bold 33px Tahoma');
-   text(sheet,'UPCLASS ONLINE    •    HOLLOWWOOD     /     01',1708,46,'bold 18px Tahoma','#eac88a','right');
+   text(sheet,'UPCLASS ONLINE    •    HOLLOWWOOD     /     02',1708,46,'bold 18px Tahoma','#eac88a','right');
    views.forEach((v,i)=>{
      const m=list[i],x=22+(i%3)*570,y=87+Math.floor(i/3)*444;
      const c=sheet;c.save();c.beginPath();c.roundRect(x,y,556,428,16);c.clip();

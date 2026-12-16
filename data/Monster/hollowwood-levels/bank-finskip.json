@@ -1,0 +1,171 @@
+{
+  "schemaVersion": 2,
+  "key": "bank-finskip",
+  "name": "ปลาครีบค้ำ",
+  "english": "Bank Finskip",
+  "asOf": "2026-12-16",
+  "approval": {
+    "concept": "approved",
+    "scale": "approved",
+    "abilityDesign": "approved",
+    "balance": "proposed",
+    "moveIcon": "pending-review"
+  },
+  "concept": {
+    "file": "../hollowwood-shapes/field-review/atlas.png",
+    "xywh": [
+      1013,
+      118,
+      449,
+      350
+    ]
+  },
+  "runtimeSnapshot": null,
+  "design": {
+    "mapId": "hollowwood-01",
+    "habitat": "ตลิ่งบ่อน้ำตก",
+    "previewPosition": {
+      "x": 1640,
+      "y": 934
+    },
+    "level": 12,
+    "levelRange": {
+      "min": 12,
+      "max": 14
+    },
+    "levelProfiles": [
+      {
+        "level": 12,
+        "maxHp": 453,
+        "maxShield": 143,
+        "basicDamage": 23,
+        "followupDamage": 0,
+        "exp": 45,
+        "stats": {
+          "str": 17,
+          "agi": 15,
+          "vit": 22,
+          "int": 26,
+          "dex": 23,
+          "luk": 9
+        }
+      },
+      {
+        "level": 13,
+        "maxHp": 497,
+        "maxShield": 153,
+        "basicDamage": 25,
+        "followupDamage": 0,
+        "exp": 48,
+        "stats": {
+          "str": 18,
+          "agi": 16,
+          "vit": 23,
+          "int": 26,
+          "dex": 24,
+          "luk": 9
+        }
+      },
+      {
+        "level": 14,
+        "maxHp": 542,
+        "maxShield": 163,
+        "basicDamage": 27,
+        "followupDamage": 0,
+        "exp": 51,
+        "stats": {
+          "str": 19,
+          "agi": 16,
+          "vit": 24,
+          "int": 27,
+          "dex": 25,
+          "luk": 10
+        }
+      }
+    ],
+    "element": "น้ำ",
+    "role": "โจมตีระยะไกล",
+    "lore": "ปลาตัวนี้ขึ้นมาหาแมลงบนฝั่ง ใช้ครีบยันพื้นต้านแรงน้ำจนพ่นน้ำจากกระพุ้งแก้มได้ไกล",
+    "visual": {
+      "heightVsWarrior": 0.57,
+      "lift": 0,
+      "scaleVersion": 2
+    },
+    "affinity": {
+      "table": "../standard/elements-v1.json",
+      "weakTo": [
+        "พืช"
+      ],
+      "resists": [
+        "ไฟ",
+        "น้ำ"
+      ],
+      "strongAgainst": [
+        "ไฟ",
+        "ดิน"
+      ],
+      "weakAgainst": [
+        "น้ำ",
+        "พืช"
+      ]
+    },
+    "combat": {
+      "maxHp": 453,
+      "basicDamage": 23,
+      "followupDamage": 0,
+      "exp": 45,
+      "stats": {
+        "str": 17,
+        "agi": 15,
+        "vit": 22,
+        "int": 26,
+        "dex": 23,
+        "luk": 9
+      },
+      "aggroRadius": 0,
+      "respawnMs": 8000,
+      "chaseSpeed": 84,
+      "windupMs": 760,
+      "attackPeriodMs": 1460,
+      "shield": {
+        "max": 143,
+        "stunMs": 1050,
+        "bonusPct": 40
+      }
+    },
+    "ability": null,
+    "moves": [
+      {
+        "key": "brook-shot",
+        "name": "กระสุนธารา",
+        "icon": {
+          "file": "skills.png",
+          "xywh": [
+            1024,
+            0,
+            512,
+            512
+          ]
+        },
+        "element": "น้ำ",
+        "damage": 23,
+        "windupMs": 760,
+        "periodMs": 1460,
+        "area": {
+          "shape": "projectile",
+          "reach": 340,
+          "width": 44,
+          "lockHeading": true
+        },
+        "signal": "แก้มพอง ครีบกดพื้น แล้วพ่นน้ำตรงไปนัดเดียว เดินตัดแนวยิงเข้าด้านข้าง"
+      }
+    ],
+    "attackCycle": [
+      "brook-shot"
+    ],
+    "animations": {
+      "stun": "ครีบยุบ แก้มแฟบ ตัวแผ่ลงกับพื้น"
+    },
+    "drops": null
+  }
+}
