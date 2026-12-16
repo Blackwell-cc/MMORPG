@@ -7,7 +7,7 @@ import { basename, join } from "node:path";
 import { INVITE_TEXT, normalizeInviteCode } from "@upclass/shared/beta.ts";
 import { BetaConfigError, DEFAULT_PRODUCTION_PORT, parseInviteList, readBetaConfig } from "../../src/beta/config.ts";
 import { INVITE_MAX_FAILS, INVITE_FAIL_WINDOW_MS, InviteGate } from "../../src/beta/invite.ts";
-import { corsOriginFor } from "../../src/beta/setup.ts";
+import { contextIp, corsOriginFor } from "../../src/beta/setup.ts";
 import { maskIp } from "../../src/beta/log.ts";
 
 test("ไม่ตั้งอะไรเลย = โหมดพัฒนาเหมือนเดิม: พอร์ต 2567 ไม่มีรหัสเชิญ ไม่สำรองเอง", () => {
@@ -29,6 +29,15 @@ test("โหมดจริง: พอร์ต 8080 เซฟแยก beta.sql
   assert.deepEqual(cfg.backup.everyHours, 24);
   assert.deepEqual(cfg.backup.keep, 7);
   assert.equal(basename(cfg.backup.dir), "backups");
+  // รับเฉพาะในเครื่องและจำกัด 20 คนเป็นค่าตั้งต้น (รอบเพื่อนผ่าน tunnel) · ตั้งทับได้
+  assert.equal(cfg.host, "127.0.0.1");
+  assert.equal(cfg.maxPlayers, 20);
+  const open = readBetaConfig({ UPCLASS_ENV: "production", UPCLASS_INVITE_CODES: "ABCDEFGH", UPCLASS_HOST: "0.0.0.0", UPCLASS_MAX_PLAYERS: "0" });
+  assert.equal(open.host, "0.0.0.0");
+  assert.equal(open.maxPlayers, 0);
+  // โหมดพัฒนาไม่จำกัดและไม่เปลี่ยนที่รับ (เหมือนเดิม)
+  assert.equal(readBetaConfig({}).host, undefined);
+  assert.equal(readBetaConfig({}).maxPlayers, 0);
   // PORT ของผู้ให้บริการมาก่อน UPCLASS_PORT
   assert.equal(readBetaConfig({ UPCLASS_ENV: "production", UPCLASS_INVITE_CODES: "ABCDEFGH", UPCLASS_PORT: "2901", PORT: "3000" }).port, 3000);
   assert.equal(readBetaConfig({ UPCLASS_ENV: "production", UPCLASS_INVITE_CODES: "ABCDEFGH", UPCLASS_PORT: "2901" }).port, 2901);
@@ -97,6 +106,10 @@ test("CORS โหมดจริง: ตั้ง origin ไว้ = ตอบ o
   assert.equal(corsOriginFor("http://localhost:8080", "localhost:8080", undefined), "http://localhost:8080");
   assert.equal(corsOriginFor("https://evil.example", "localhost:8080", undefined), "null");
   assert.equal(corsOriginFor(null, "localhost:8080", undefined), "null");
+  // หลังลิงก์ชั่วคราว Cloudflare: นับรหัสผิดตามที่อยู่จริงของผู้เล่น ไม่ใช่ 127.0.0.1 ของ tunnel
+  assert.equal(contextIp({ ip: "127.0.0.1", headers: new Headers({ "cf-connecting-ip": "203.0.113.9" }) }), "203.0.113.9");
+  assert.equal(contextIp({ ip: "198.51.100.7", headers: new Headers() }), "198.51.100.7");
+  assert.equal(contextIp(undefined), undefined);
 });
 
 test("บันทึกไม่เก็บ IP เต็ม", () => {

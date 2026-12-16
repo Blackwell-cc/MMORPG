@@ -29,6 +29,20 @@ export function corsOriginFor(requestOrigin: string | null, host: string | null,
 const GUARDED_METHODS = new Set(["joinOrCreate", "create", "join", "joinById"]);
 const ORIGINAL_INVOKE = Symbol("upclass.originalInvoke");
 
+/**
+ * ที่อยู่ของผู้เล่นจริงสำหรับนับรหัสผิด: หลังลิงก์ชั่วคราวของ Cloudflare ทุกคนมาจาก 127.0.0.1
+ * จึงใช้ CF-Connecting-IP ก่อน (ไม่งั้นคนเดียวพิมพ์ผิดจะล็อกทุกคน) แล้วค่อยใช้ที่ Colyseus อ่าน (X-Real-IP / X-Forwarded-For / ซ็อกเก็ต)
+ */
+export function contextIp(ctx: { ip?: string; headers?: Headers } | undefined): string | undefined {
+  try {
+    const cf = ctx?.headers?.get("cf-connecting-ip")?.trim();
+    if (cf) return cf;
+  } catch {
+    // อ่านหัวไม่ได้: ใช้ค่าเดิม
+  }
+  return ctx?.ip;
+}
+
 /** สถานะ HTTP ของคำขอที่ถูกปฏิเสธ (ตัวเลขรหัสอยู่ในเนื้อหาเสมอ ตัวเกมอ่านจากตรงนั้น) */
 export function betaHttpStatus(code: unknown): number | undefined {
   if (code === INVITE_REJECT_CODE) return 403;
@@ -46,7 +60,7 @@ export function guardMatchmaking(maxPlayers: number): void {
   const original = controller[ORIGINAL_INVOKE] ?? controller.invokeMethod;
   controller[ORIGINAL_INVOKE] = original;
   controller.invokeMethod = async function (method, roomName, clientOptions = {}, authOptions) {
-    if (GUARDED_METHODS.has(method)) admitJoin(roomName, clientOptions, authOptions?.ip, maxPlayers);
+    if (GUARDED_METHODS.has(method)) admitJoin(roomName, clientOptions, contextIp(authOptions), maxPlayers);
     return original.call(this, method, roomName, clientOptions, authOptions);
   };
   const statusOf = controller.getHttpStatus;

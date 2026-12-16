@@ -13,6 +13,10 @@ export const DEFAULT_CLIENT_DIST = fileURLToPath(new URL("../../../client/dist",
 export const DEFAULT_PRODUCTION_SAVE_FILE = fileURLToPath(new URL("../../data/beta.sqlite", import.meta.url));
 /** พอร์ตตั้งต้นของโหมดจริง (ไม่ชนกับ 2567 ของ npm run dev บนเครื่องเดียวกัน) */
 export const DEFAULT_PRODUCTION_PORT = 8080;
+/** รับเฉพาะในเครื่อง: ลิงก์ชั่วคราวหรือ reverse proxy ในเครื่องเดียวกันต่อเข้ามา (เพื่อนเบต้ารอบแรกผ่าน tunnel ของแชมป์) */
+export const DEFAULT_PRODUCTION_HOST = "127.0.0.1";
+/** ผู้เล่นพร้อมกันสูงสุดตั้งต้นของโหมดจริง (รอบเพื่อน 5–20 คน · ผลทดสอบโหลดเต็ม G18.14 ค่อยปรับ) */
+export const DEFAULT_PRODUCTION_MAX_PLAYERS = 20;
 
 export interface BetaConfig {
   production: boolean;
@@ -116,11 +120,12 @@ export function readBetaConfig(env: NodeJS.ProcessEnv = process.env): BetaConfig
     production,
     // โหมดพัฒนาใช้ GAME_PORT 2567 เสมอ (ไม่อ่าน PORT ที่เครื่องมืออื่นอาจตั้งไว้ npm run dev จึงไม่ล้มเพราะค่านี้)
     port: production ? int(env, "PORT", int(env, "UPCLASS_PORT", DEFAULT_PRODUCTION_PORT, 1, 65535), 1, 65535) : GAME_PORT,
-    host: env.UPCLASS_HOST?.trim() || undefined,
+    // โหมดจริงรับเฉพาะในเครื่อง (127.0.0.1) เป็นค่าตั้งต้น: ลิงก์ชั่วคราว (tunnel) ต่อเข้ามาทางนี้ · เซิร์ฟเวอร์เช่าตั้ง UPCLASS_HOST=0.0.0.0
+    host: env.UPCLASS_HOST?.trim() || (production ? DEFAULT_PRODUCTION_HOST : undefined),
     saveFile,
     publicOrigin: readOrigin(env),
     inviteCodes,
-    maxPlayers: int(env, "UPCLASS_MAX_PLAYERS", 0, 0, 100_000),
+    maxPlayers: int(env, "UPCLASS_MAX_PLAYERS", production ? DEFAULT_PRODUCTION_MAX_PLAYERS : 0, 0, 100_000),
     clientDist,
     backup: {
       dir: resolve(env.UPCLASS_BACKUP_DIR?.trim() || join(dirname(saveFile), "backups")),

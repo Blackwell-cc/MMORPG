@@ -81,7 +81,10 @@ function readBody(req: IncomingMessage, limit: number): Promise<string> {
 }
 
 function clientIp(req: IncomingMessage): string | undefined {
-  // หลังพร็อกซีหรือลิงก์ชั่วคราว ที่อยู่จริงอยู่ใน X-Forwarded-For ตัวแรก
+  // ลิงก์ชั่วคราวของ Cloudflare ส่งที่อยู่จริงใน CF-Connecting-IP · พร็อกซีอื่นใน X-Forwarded-For ตัวแรก
+  const cf = req.headers["cf-connecting-ip"];
+  const cfIp = (Array.isArray(cf) ? cf[0] : cf)?.trim();
+  if (cfIp) return cfIp;
   const fwd = req.headers["x-forwarded-for"];
   const first = (Array.isArray(fwd) ? fwd[0] : fwd)?.split(",")[0]?.trim();
   return first || req.socket.remoteAddress || undefined;
