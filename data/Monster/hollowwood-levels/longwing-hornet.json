@@ -1,0 +1,170 @@
+{
+  "schemaVersion": 2,
+  "key": "longwing-hornet",
+  "name": "แตนปีกยาว",
+  "english": "Longwing Hornet",
+  "asOf": "2026-12-16",
+  "approval": {
+    "concept": "approved",
+    "scale": "approved",
+    "abilityDesign": "approved",
+    "balance": "proposed",
+    "moveIcon": "pending-review"
+  },
+  "concept": {
+    "file": "../hollowwood-shapes/field-review/atlas.png",
+    "xywh": [
+      521,
+      47,
+      459,
+      400
+    ]
+  },
+  "runtimeSnapshot": null,
+  "design": {
+    "mapId": "hollowwood-01",
+    "habitat": "ดงเบิร์ช",
+    "previewPosition": {
+      "x": 5330,
+      "y": 1205
+    },
+    "level": 11,
+    "levelRange": {
+      "min": 11,
+      "max": 13
+    },
+    "levelProfiles": [
+      {
+        "level": 11,
+        "maxHp": 396,
+        "maxShield": 128,
+        "basicDamage": 19,
+        "followupDamage": 0,
+        "exp": 40,
+        "stats": {
+          "str": 20,
+          "agi": 26,
+          "vit": 17,
+          "int": 9,
+          "dex": 25,
+          "luk": 10
+        }
+      },
+      {
+        "level": 12,
+        "maxHp": 439,
+        "maxShield": 138,
+        "basicDamage": 21,
+        "followupDamage": 0,
+        "exp": 43,
+        "stats": {
+          "str": 21,
+          "agi": 27,
+          "vit": 18,
+          "int": 9,
+          "dex": 26,
+          "luk": 10
+        }
+      },
+      {
+        "level": 13,
+        "maxHp": 483,
+        "maxShield": 148,
+        "basicDamage": 23,
+        "followupDamage": 0,
+        "exp": 46,
+        "stats": {
+          "str": 22,
+          "agi": 27,
+          "vit": 19,
+          "int": 10,
+          "dex": 27,
+          "luk": 11
+        }
+      }
+    ],
+    "element": "ลม",
+    "role": "บินตัดแนว",
+    "lore": "มันแขวนตัวนิ่งใต้กิ่งเบิร์ชจนดูเหมือนเมล็ดติดปีก ตัวที่บินออกมาเดี่ยว ๆ คือยามเฝ้ารัง",
+    "visual": {
+      "heightVsWarrior": 0.528,
+      "lift": 43,
+      "scaleVersion": 2
+    },
+    "affinity": {
+      "table": "../standard/elements-v1.json",
+      "weakTo": [
+        "ดิน"
+      ],
+      "resists": [
+        "พืช",
+        "ลม"
+      ],
+      "strongAgainst": [
+        "พืช"
+      ],
+      "weakAgainst": [
+        "ดิน",
+        "ลม"
+      ]
+    },
+    "combat": {
+      "maxHp": 396,
+      "basicDamage": 19,
+      "followupDamage": 0,
+      "exp": 40,
+      "stats": {
+        "str": 20,
+        "agi": 26,
+        "vit": 17,
+        "int": 9,
+        "dex": 25,
+        "luk": 10
+      },
+      "aggroRadius": 0,
+      "respawnMs": 8000,
+      "chaseSpeed": 143,
+      "windupMs": 500,
+      "attackPeriodMs": 1170,
+      "shield": {
+        "max": 128,
+        "stunMs": 950,
+        "bonusPct": 35
+      }
+    },
+    "ability": null,
+    "moves": [
+      {
+        "key": "wind-shear",
+        "name": "ปีกตัดลม",
+        "icon": {
+          "file": "skills.png",
+          "xywh": [
+            512,
+            0,
+            512,
+            512
+          ]
+        },
+        "element": "ลม",
+        "damage": 19,
+        "windupMs": 500,
+        "periodMs": 1170,
+        "area": {
+          "shape": "dash",
+          "reach": 215,
+          "width": 66,
+          "lockHeading": true
+        },
+        "signal": "พับปีกข้างหนึ่งแล้วบินเฉียงผ่านจุดที่เล็งไว้ ก้าวข้างหลบแล้วรอตอนมันเลี้ยวกลับ"
+      }
+    ],
+    "attackCycle": [
+      "wind-shear"
+    ],
+    "animations": {
+      "stun": "ลู่ปีก หมุนตกใกล้พื้น"
+    },
+    "drops": null
+  }
+}
