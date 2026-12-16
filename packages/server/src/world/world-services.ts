@@ -42,12 +42,14 @@ export async function sendQuestSnapshot(
   client: { send(type: string, payload: unknown): void },
   playerId: string,
   room: string,
+  /** (G10.2) แมพของห้องนี้ บทสอนคำนวณงานตามตำแหน่ง */
+  mapId?: string,
 ): Promise<void> {
   try {
     client.send(S2C.quest, await questSnapshot(playerId));
     // (G10.2 แชมป์) บทสอนส่งพร้อมภารกิจตอนเข้าห้องและต่อใหม่ · ไม่มีบริการ = ไม่ส่ง (เครื่องผู้เล่นไม่แสดงตัวติดตาม)
     const tutorial = getServices().tutorial;
-    if (tutorial) client.send(S2C.tutorial, await tutorial.view(playerId));
+    if (tutorial && mapId) client.send(S2C.tutorial, await tutorial.view(playerId, mapId));
   } catch (err) {
     console.error(`[${room}] อ่านภารกิจไม่สำเร็จ`, err);
   }

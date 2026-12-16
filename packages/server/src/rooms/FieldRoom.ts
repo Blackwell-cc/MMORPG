@@ -286,9 +286,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     sendGrowth(client, rt.growth, rt.state.level);
     await this.sendInventory(client, rt.playerId);
     this.resendTransfer(client, rt);
-    // (G10.2) บทสอน: ถึงทุ่งแล้ว (ขั้นออกประตู) ก่อนส่งภารกิจ จะได้เห็นขั้นใหม่ในชุดเดียว
-    if (!existing) await tutorialFact({ send() {} }, rt.playerId, { kind: "enter-map", mapId: FIRST_MAP.id }, "FieldRoom");
-    await sendQuestSnapshot(client, rt.playerId, "FieldRoom");
+    await sendQuestSnapshot(client, rt.playerId, "FieldRoom", FIRST_MAP.id);
     if (!existing) await recordArrival(rt.playerId, FIRST_MAP.id);
   }
 
@@ -315,7 +313,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     sendGrowth(client, rt.growth, rt.state.level);
     await this.sendInventory(client, rt.playerId);
     this.resendTransfer(client, rt);
-    await sendQuestSnapshot(client, rt.playerId, "FieldRoom");
+    await sendQuestSnapshot(client, rt.playerId, "FieldRoom", FIRST_MAP.id);
   }
 
   /** ออกเอง หรือหลุดแล้วไม่กลับภายในเวลารอ: นำตัวละครออกจากห้อง (ความคืบหน้าบันทึกไว้แล้ว) */
@@ -584,7 +582,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       }));
       client.send(S2C.pickupResult, result);
       if (result.ok) await this.sendInventory(client, rt.playerId);
-      if (result.ok) await tutorialFact(client, rt.playerId, { kind: "pickup", itemTypeId: result.stack?.itemTypeId ?? "", key: msg.dropId }, "FieldRoom");
+      if (result.ok) await tutorialFact(client, rt.playerId, { kind: "pickup", itemTypeId: result.stack?.itemTypeId ?? "", qty: 1, key: msg.dropId }, "FieldRoom", FIRST_MAP.id);
     } catch (err) {
       console.error("[FieldRoom] เก็บของไม่สำเร็จ", err);
       this.reject(client, msg.requestId, "pickup-failed");
@@ -661,7 +659,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       client.send(S2C.equipResult, { ...decision, inventory } satisfies EquipResult);
       if (decision.ok) client.send(S2C.inventory, inventory);
       const worn = kind === "equip" && decision.ok ? inventory.equipped?.find((e) => e.slot === decision.slot) : undefined;
-      if (worn) await tutorialFact(client, rt.playerId, { kind: "equip", itemTypeId: worn.itemTypeId }, "FieldRoom");
+      if (worn) await tutorialFact(client, rt.playerId, { kind: "equip", itemTypeId: worn.itemTypeId }, "FieldRoom", FIRST_MAP.id);
     } catch (err) {
       console.error("[FieldRoom] สวม/ถอดไม่สำเร็จ (ระบบบันทึก)", err);
       this.reject(client, requestId, "save-error");
@@ -1041,7 +1039,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       // (G10.2) บทสอน: นับล่าหลังบันทึกรางวัล (ต่อคิวบันทึกของผู้เล่นคนนี้) · รหัสรางวัลกันนับซ้ำต่อมอนหนึ่งตัว
       const playerId = row.playerId;
       const fact = { kind: "kill", typeId: m.def.typeId, key: rewardId } as const;
-      rt.saves = rt.saves.then(() => tutorialFact({ send: (t, p) => this.sendToPlayer(playerId, t, p) }, playerId, fact, "FieldRoom"));
+      rt.saves = rt.saves.then(() => tutorialFact({ send: (t, p) => this.sendToPlayer(playerId, t, p) }, playerId, fact, "FieldRoom", FIRST_MAP.id));
     }
 
     // (G7.21 แชมป์ 15 ธ.ค.) หลายรายการต่อการตาย: วางเป็นตารางรอบจุดที่ตาย ไม่ทับกันและไม่ทับของกีดขวาง

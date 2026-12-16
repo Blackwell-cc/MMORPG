@@ -163,7 +163,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     [C2S.sellCart]: (client: Client, msg: unknown) =>
       this.handleShopJob(client, msg, "ขายตะกร้า", (rt) => rt.carts, (rt, shop, raw, id) => this.answerSellCart(rt, shop, raw, id),
         (c, d, inventory, buyback) => c.send(S2C.sellCartResult, { ...d, inventory, buyback } satisfies SellCartResult),
-        (d) => [{ kind: "sell", qty: d.sold.reduce((n, l) => n + l.qty, 0) }]),
+        (d, id) => d.sold.map((l, i) => ({ kind: "sell", itemTypeId: l.itemTypeId, qty: l.qty, key: `${id}:${i}` }) as const)),
     [C2S.buyback]: (client: Client, msg: unknown) =>
       this.handleShopJob(client, msg, "ซื้อคืน", (rt) => rt.buybacks, (rt, shop, raw, id) => this.answerBuyback(rt, shop, raw, id),
         (c, d, inventory, buyback) => c.send(S2C.buybackResult, { ...d, inventory, buyback } satisfies BuybackResult)),
@@ -237,9 +237,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     if (pending) client.send(S2C.transfer, pending);
     sendGrowth(client, rt.growth, rt.state.level);
     await this.sendInventory(client, rt.playerId);
-    // (G10.2) บทสอน: กลับถึงหมู่บ้าน (ขั้นกลับเมือง) ก่อนส่งภารกิจ จะได้เห็นขั้นใหม่ในชุดเดียว
-    if (!existing) await tutorialFact({ send() {} }, rt.playerId, { kind: "enter-map", mapId: TOWN_MAP_ID }, "TownRoom");
-    await sendQuestSnapshot(client, rt.playerId, "TownRoom");
+    await sendQuestSnapshot(client, rt.playerId, "TownRoom", TOWN_MAP_ID);
     if (!existing) await recordArrival(rt.playerId, TOWN_MAP_ID);
   }
 
@@ -264,7 +262,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     if (pending) client.send(S2C.transfer, pending);
     sendGrowth(client, rt.growth, rt.state.level);
     await this.sendInventory(client, rt.playerId);
-    await sendQuestSnapshot(client, rt.playerId, "TownRoom");
+    await sendQuestSnapshot(client, rt.playerId, "TownRoom", TOWN_MAP_ID);
   }
 
   override onLeave(client: Client) {
@@ -498,6 +496,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     if (!rt) return;
     await handleTutorialConfirm(client, raw, {
       playerId: rt.playerId,
+      mapId: TOWN_MAP_ID,
       position: { x: rt.state.x, y: rt.state.y },
       frozen: this.exits.isFrozen(rt.playerId, this.readClock()),
       room: "TownRoom",
@@ -541,7 +540,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
       const buyback = await shop.listBuyback(rt.playerId);
       client.send(S2C.sellResult, { ...decision, inventory, buyback } satisfies SellResult);
       if (decision.ok) client.send(S2C.inventory, inventory);
-      if (decision.ok) await tutorialFact(client, rt.playerId, { kind: "sell", qty: decision.qty }, "TownRoom");
+      if (decision.ok) await tutorialFact(client, rt.playerId, { kind: "sell", itemTypeId: decision.itemTypeId, qty: decision.qty, key: requestId }, "TownRoom", TOWN_MAP_ID);
     } catch (err) {
       console.error("[TownRoom] ขายไม่สำเร็จ (ระบบบันทึก)", err);
       this.reject(client, requestId, "save-error");
@@ -561,7 +560,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     decide: (rt: TownRuntime, shop: ShopService, raw: Record<string, unknown>, requestId: string) => Promise<D>,
     reply: (client: Client, decision: D, inventory: InventorySnapshot, buyback: BuybackEntry[]) => void,
     /** (G10.2) สำเร็จแล้วนับบทสอนอะไร */
-    facts?: (decision: D) => TutorialFact[],
+    facts?: (decision: D, requestId: string) => TutorialFact[],
   ) {
     const rt = this.runtimes.get(client.sessionId);
     if (!rt) return;
@@ -587,7 +586,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
       const buyback = await shop.listBuyback(rt.playerId);
       reply(client, decision, inventory, buyback);
       if (decision.ok) client.send(S2C.inventory, inventory);
-      if (decision.ok && facts) for (const fact of facts(decision)) await tutorialFact(client, rt.playerId, fact, "TownRoom");
+      if (decision.ok && facts) for (const fact of facts(decision, requestId)) await tutorialFact(client, rt.playerId, fact, "TownRoom", TOWN_MAP_ID);
     } catch (err) {
       console.error(`[TownRoom] ${label}ไม่สำเร็จ (ระบบบันทึก)`, err);
       this.reject(client, requestId, "save-error");
@@ -639,7 +638,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const items = getServices().items;
     if (!items) return this.reject(client, requestIdOf(raw), "shop-unavailable");
     return this.handleShopJob(client, raw, "ซื้อ", (rt) => rt.buys, (rt, _shop, msg, id) => this.answerBuy(rt, items, msg, id),
-      (c, d, inventory) => c.send(S2C.buyResult, { ...d, inventory } satisfies BuyResult), (d) => [{ kind: "buy", itemTypeId: d.itemTypeId, qty: d.qty }]);
+      (c, d, inventory) => c.send(S2C.buyResult, { ...d, inventory } satisfies BuyResult), (d, id) => [{ kind: "buy", itemTypeId: d.itemTypeId, qty: d.qty, key: id }]);
   }
 
   /** (ร้านยา) ซื้อ: ซื้อสำเร็จแล้ว = ผลเดิมก่อนตรวจอย่างอื่น → ร้าน → ระยะ → สินค้า จำนวน เงิน กระเป๋า */
@@ -668,7 +667,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     if (!items) return this.reject(client, requestIdOf(raw), "shop-unavailable");
     return this.handleShopJob(client, raw, "ซื้อทั้งตะกร้า", (rt) => rt.buyCarts, (rt, _shop, msg, id) => this.answerBuyCart(rt, items, msg, id),
       (c, d, inventory) => c.send(S2C.buyCartResult, { ...d, inventory } satisfies BuyCartResult),
-      (d) => d.bought.map((l) => ({ kind: "buy", itemTypeId: l.itemTypeId, qty: l.qty }) as const));
+      (d, id) => d.bought.map((l, i) => ({ kind: "buy", itemTypeId: l.itemTypeId, qty: l.qty, key: `${id}:${i}` }) as const));
   }
 
   /** (ร้านยารอบ 2) ซื้อทั้งตะกร้า: สำเร็จแล้ว = ผลเดิมก่อนตรวจอย่างอื่น → ร้าน → ระยะ → บรรทัด เงิน กระเป๋า */
@@ -717,7 +716,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
       client.send(S2C.equipResult, { ...decision, inventory } satisfies EquipResult);
       if (decision.ok) client.send(S2C.inventory, inventory);
       const worn = kind === "equip" && decision.ok ? inventory.equipped?.find((e) => e.slot === decision.slot) : undefined;
-      if (worn) await tutorialFact(client, rt.playerId, { kind: "equip", itemTypeId: worn.itemTypeId }, "TownRoom");
+      if (worn) await tutorialFact(client, rt.playerId, { kind: "equip", itemTypeId: worn.itemTypeId }, "TownRoom", TOWN_MAP_ID);
     } catch (err) {
       console.error("[TownRoom] สวม/ถอดไม่สำเร็จ (ระบบบันทึก)", err);
       this.reject(client, requestId, "save-error");
