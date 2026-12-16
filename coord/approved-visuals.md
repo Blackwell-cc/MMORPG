@@ -28,6 +28,7 @@
 | ส่วน | แบบอ้างอิง | โค้ดและทรัพยากรที่มีอยู่ |
 |---|---|---|
 | HUD V34 | [หน้าหลัก](../previews/field-hud/hud34.png) | [ตัวอย่าง](../previews/field-hud/compact.mjs) · [Prompt](../previews/field-hud/prompt/) · [หน้าต่างในเกม](../packages/client/src/ui/hud-windows.ts) |
+| แชต A · G11.13 | [กรอบ A ใต้ Party HUD C ซ้าย](../previews/party-hud/chat-A.jpg) | [ส่งต่อ G11.4 และ G11.5](visual-handoff-auto.md#party-chat) · [ต้นฉบับ](../previews/party-hud/chat.js) · [สไตล์](../previews/party-hud/chat.css) · ผ่านเฉพาะภาพ |
 | กระเป๋า อุปกรณ์ ร้าน | [กระเป๋าเดิม](../previews/inventory/README.md) · [ภาพประกอบ V97](visual-handoff-v97.md) | [กระเป๋า V88](../packages/client/src/ui/bag-v88.ts) · [ร้าน D2](../packages/client/src/ui/shop-d2.ts) · [ไอเทม V93](../art/final/items-v93/manifest.json) |
 | ผังสกิล Warrior B · เส้นทางอาชีพ A | [ผัง](../previews/skills/live/preview.png) · [V109 ผ่านครบ 35 ชิ้น · ไอคอนสกิลและส่วนประกอบ UI](visual-handoff-growth-v109.md) · [เส้นทาง](../previews/skills/live/career52.png) · [ไอคอน](../previews/skills/live/icons53-3.png) | [เดโมและวิธีเปิด](../previews/skills/live/README.md) · [ผัง](../previews/skills/live/board.js) · [คลาส](../previews/skills/live/career.js) · [หน้าต่างในเกม](../packages/client/src/ui/skill-window.ts) |
 | ภารกิจและสมุด B | [รับเควส](../previews/quests/live/offer.png) · [สมุด](../previews/quests/journal/journal-B.png) | [เดโม](../previews/quests/live/README.md) · [สมุด](../previews/quests/live/journal.js) · [ส่วนประกอบ V71](../art/final/quest-ui-v71/manifest.json) |
