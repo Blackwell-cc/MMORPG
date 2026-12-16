@@ -1,0 +1,143 @@
+@font-face{font-family:Prompt;font-weight:500;src:url(../field-hud/prompt/Prompt-Medium.ttf)}
+@font-face{font-family:Prompt;font-weight:600;src:url(../field-hud/prompt/Prompt-SemiBold.ttf)}
+*{box-sizing:border-box}
+body{margin:0;display:grid;place-items:center;height:100vh;background:linear-gradient(#071e20a1,#0d2626a9),url(../youngleaf-field/youngleaf-B.png) center/cover;color:#193c35;font:500 17px/1.42 Prompt;white-space:nowrap}
+h1,h2,h3,p{margin:0}
+b,strong,h1,h2,h3{font-weight:600}
+.window{width:1004px;border:2px solid #e6b566;border-radius:18px;box-shadow:0 0 0 4px #102a25,0 6px 0 4px #382719,0 14px 32px #0d161797;background:linear-gradient(110deg,#fff4d6,#f9e8bf);overflow:hidden}
+header,footer,nav,nav div,.button,.close,h2,.hero,.sub,.by,.meet,.ally,.role,.tr>div,.on,strong,.search,.search div,.portraits,.buttons,.seal,.pages{display:flex;align-items:center}
+header,footer{background:linear-gradient(#245549,#123b36);color:#fff4d9;gap:12px;padding:0 22px}
+header{height:72px;font-size:27px;font-weight:600;border-bottom:2px solid #e1b366}
+.ic{width:34px;height:34px;flex:none;display:inline-block;background:url(../field-hud/icons.png) 0 0/500% 500%}
+.shield{background-position:0 25%}.scroll{background-position:50% 0}.team{background-position:100% 0}.date{background-position:25% 50%}.book{background-position:75% 50%}.cog{background-position:75% 25%}
+header>.ic{width:47px;height:47px}
+nav{gap:6px;font-size:17px;font-weight:600}
+nav div{padding:0 14px;height:41px;gap:8px;border-radius:9px}
+nav .ic{height:28px;width:28px}
+nav .current,.gold{color:#422d17;background:linear-gradient(#fff1b0,#eeb953);box-shadow:inset 0 0 0 2px #fff4bd9c,0 2px #814b16;border:1px solid #a16022}
+header nav{margin:auto}
+.close{justify-content:center;width:33px;height:33px;border-radius:50%;font-size:24px;color:#412615;border:2px solid #54301c;background:#fff0c8;box-shadow:0 1px 2px #0005}
+.hero{position:relative;isolation:isolate;background:linear-gradient(90deg,#0f342f 1%,#12372cd9 35%,#17392249),url(../youngleaf-field/ground-B.png) center 35%/cover;height:166px;border-bottom:3px solid #c08e49;color:#fff3cc;padding:0 27px;gap:26px;overflow:hidden}
+.hero .hall{position:absolute;width:335px;right:235px;top:-10px;z-index:-1;filter:brightness(.89)}
+.flag{width:116px;align-self:flex-start;position:relative;background:linear-gradient(105deg,#97612a,#fff5ae,#cd8941);height:146px;clip-path:polygon(0 0,100% 0,100% 80%,50% 100%,0 80%)}
+.flag:before{content:"";position:absolute;inset:0 4px 5px;background:linear-gradient(105deg,#0c443c,#237965 42%,#15443a 85%);clip-path:inherit}
+.crest{width:96px;position:relative;filter:drop-shadow(0 3px 3px #29190892)}
+.flag .crest{display:block;margin:16px auto}
+h1{font-size:38px}
+.hero h1{text-shadow:0 2px 4px #172117}
+.sub{gap:14px;font-size:17px}
+.sub b{background:#f8cf80;color:#523318;padding:3px 11px;border-radius:18px;font-size:15px}
+.hero .sub{margin-top:9px}
+.rep{width:234px;font-size:16px}
+.hero .rep{margin-left:auto;padding:13px 16px;background:#0f332ef0;border:1px solid #e3bf75;border-radius:12px}
+.rep>div:first-child{display:flex;align-items:center;justify-content:space-between}
+.rep b{font-size:21px;color:#ffdb81}
+.rep small{display:block;text-align:right;color:#efe0be;font-size:14px}
+.track{background:#39291f;border-radius:12px;padding:2px;margin:6px 0}
+.track i{display:block;width:85.6%;background:linear-gradient(#fff1a7,#e49427);height:8px;border-radius:12px}
+.overview main{display:grid;grid-template-columns:1.15fr 1fr;gap:26px;padding:19px 24px 22px}
+h2{font-size:21px;gap:9px}
+h2 b{font-size:15px;background:#d4e7bc;border:1px solid #92b78b;border-radius:20px;padding:0 9px}
+.more{margin-left:auto;font-size:15px;color:#89511e}
+.paper{margin:11px 0 14px;padding:16px 19px;background:linear-gradient(115deg,#fffaf0,#ffefc9);border:1px solid #cca365;border-radius:12px;box-shadow:0 2px #bd8c4c47}
+h3{font-size:22px;color:#673d1d}
+p{font-size:17px;line-height:1.75;color:#503e2d;margin:8px 0 14px}
+.by{gap:9px;color:#735334;font-size:15px;border-top:1px solid #d9bc89;padding-top:12px}
+.by b{color:#1c4a3c}
+time{margin-left:auto}
+.face{width:45px;height:45px;flex:none;position:relative;border-radius:50%;overflow:hidden;background:radial-gradient(#edd391,#5c9582);box-shadow:0 0 0 1.5px #674120,0 0 0 3px #f0c474}
+.face img{position:absolute;width:134%;left:50%;transform:translateX(-50%);top:-6%}
+.face .u0{top:0;width:139%;left:47%}.face .u2{width:192%;top:-10%;left:46%}.face .u3{left:43%}.face .u4{top:-8%}.face .u5{left:56%;top:-5%;width:144%}
+.by .face{width:30px;height:30px}
+.meet{gap:17px;padding:11px 17px 11px 12px;color:#fff4ce;background:linear-gradient(90deg,#103b34 5%,#133f34ed 51%,#0d2d2a50),url(../youngleaf-field/ground-A.png) center 40%/cover;border:1px solid #8c612d;border-radius:12px}
+.meet span{font-size:15px;color:#f2ebc5}
+.day{text-align:center;background:#ffefc0;border-radius:8px;color:#774220;width:77px;padding:3px 0;font-size:14px}
+.day b{display:block;font-size:21px;color:#213d34}
+.arrow{margin-left:auto;color:#ffe9a2;font-size:30px;text-shadow:0 2px 3px #14221e}
+.roster{border-left:1px solid #ceac72;padding-left:25px}
+.roster h2{margin-bottom:9px}
+.ally{height:70px;gap:15px;border-bottom:1px solid #dabf8b;padding:0 5px}
+.ally:last-child{border:none}
+strong{gap:8px;font-size:19px}
+.ally small,.tr small{display:block;color:#795537;font-size:14px}
+strong small{font-size:13px!important;background:#dbe9ba;border-radius:12px;color:#23543f!important;padding:0 8px}
+.where{margin-left:auto;text-align:right;color:#325348;font-size:15px}
+footer{height:75px;border-top:2px solid #c69650}
+.pipe{width:1px;height:20px;background:#ffffff48;margin:0 5px}
+.grow{flex:1}
+.on{gap:8px;font-size:16px;color:#dbf5c7}
+.dot{display:inline-block;width:11px;height:11px;border-radius:100%;background:linear-gradient(#b7ff7b,#54b665);border:1px solid #39793c;flex:none}
+.button{height:43px;font-weight:600;justify-content:center;gap:8px;min-width:157px;padding:0 15px;border-radius:9px}
+.button b{font-size:22px}
+.invite{color:#25483a;background:linear-gradient(#fff9e6,#f5e0b1);border:1px solid #805329;box-shadow:inset 0 0 0 2px #fff5d6aa,0 2px #80572d}
+.directory{display:grid;grid-template-columns:252px 1fr;width:1070px}
+aside{text-align:center;background:linear-gradient(#0d3630d6,#17483e 37%,#0f312e),url(../youngleaf-field/ground-B.png) 25% top/auto 48% no-repeat;color:#fff4d4;border-right:2px solid #cf9958;padding:23px 15px}
+.seal{margin:auto;width:112px;height:112px;border:4px double #ffd379;border-radius:50%;justify-content:center;background:repeating-conic-gradient(#fff49e1e 0 10deg,transparent 10deg 20deg)}
+aside h1{font-size:26px;margin:9px 0 3px}
+aside>span{font-size:16px;color:#ffdb92}
+aside .rep{width:auto;margin:12px 3px 23px;padding-bottom:17px;border-bottom:1px solid #ffffff41}
+aside nav{flex-direction:column;gap:6px}
+aside nav div{width:100%;height:51px;padding-left:23px;gap:17px;font-size:18px}
+aside nav .ic{width:33px;height:33px}
+.directory main{padding:20px 23px 0}
+.directory h2{font-size:25px;gap:14px}
+.directory h2>span{font-size:16px;color:#815e34;font-weight:500}
+.directory .on{color:#256844;margin-left:auto;background:#e1edc7;border-radius:18px;padding:4px 12px;font-size:15px}
+.search{margin:17px 0 14px;gap:11px}
+.search>*{height:42px;border-radius:9px;background:#fffbf0;border:1px solid #ba955b;padding:9px 15px;font-size:16px}
+.search div{flex:auto;color:#826649;gap:15px}
+.search i{width:15px;height:15px;border:2px solid currentColor;border-radius:50%;position:relative}
+.search i:after{content:"";position:absolute;top:11px;left:9px;width:8px;height:2px;transform:rotate(45deg);background:currentColor}
+.search b{background:#f9e6b9;box-shadow:0 2px #b99a63}
+.table{background:#fff7e2;border:1px solid #c09962;border-radius:10px;overflow:hidden}
+.thead,.tr{display:grid;grid-template-columns:1.2fr .85fr 1.16fr .72fr 30px;align-items:center;padding:0 18px}
+.thead{height:36px;color:#fff2ce;background:#28584c;font-size:15px}
+.tr{height:64px;border-bottom:1px solid #e2c995;font-size:16px}
+.tr:last-child{border:none}
+.tr>div{gap:13px}
+.tr .face{width:40px;height:40px}
+.tr strong{font-size:17px}
+.role{font-size:15px;width:max-content;border-radius:20px;color:#46594a;background:#ebe8ce;padding:3px 12px}
+.r0{background:#ffda84;color:#77461e}.r1{background:#d0ede0;color:#28594a}
+.tr.sel{background:#ffedb6;box-shadow:inset 0 0 0 2px #d9a340}
+.tr.off{color:#786f5e;background:#f8eed6}
+.off .face{filter:grayscale(1)}
+.tr .place{gap:7px;font-size:15px}
+.tr>b{text-align:center;color:#685339;letter-spacing:1px}
+.pages{justify-content:center;height:51px}
+.pages b{padding:2px 10px;border-radius:7px;background:#1f5145;color:white}
+.directory footer{justify-content:flex-end;margin:0 -23px;background:#efdaac;border-top:1px solid #c19b62;height:69px}
+section.book{position:relative;width:1076px;margin-top:45px;background:linear-gradient(#653d25,#44281e);border-radius:21px;padding:13px;box-shadow:0 0 0 3px #d1a660,0 0 0 7px #261e16,0 13px 23px #091a1a9c}
+.book nav,.book .close{position:absolute;top:-54px;left:27px}
+.book nav div{border-radius:10px 10px 0 0;background:#e5c181;border:2px solid #925e2a;border-bottom:none;color:#4e381d;height:50px;padding:0 22px}
+.book nav .current{background:#1e5143;border-color:#e8bc6b;color:#fff0cc;box-shadow:none}
+.book .close{left:auto;right:5px;top:-46px;background:#153e35;color:white;border-color:#f6cc76}
+.leaves{display:grid;grid-template-columns:1fr 1fr;position:relative;border-radius:12px;background:linear-gradient(90deg,#edd3a3,#fff2d4 4%,#f9eac6 45%,#dfbc87 49.4%,#755337 50%,#dcb782 50.6%,#fff3d8 55%,#fff1d3 97%,#eccd94);box-shadow:0 4px #b68955,0 7px #573a23;min-height:574px}
+.left,.right{padding:25px 32px}
+.left{text-align:center;padding-right:36px}
+.left h2{justify-content:center;margin-bottom:14px;font-size:24px;color:#533921}
+.painting{height:272px;overflow:hidden;position:relative;border-radius:13px;background:url(../youngleaf-field/ground-B.png) center/cover;border:2px solid #855631;box-shadow:0 3px #deb472}
+.painting .hall{position:absolute;width:345px;top:2px;left:54px;filter:drop-shadow(0 4px 2px #23150880)}
+.cast{display:flex;position:absolute;bottom:12px;left:0;right:0;justify-content:center;align-items:flex-end}
+.cast img{height:114px;filter:drop-shadow(0 4px 2px #281a19c7);margin:0 -5px}
+.cast .u1,.cast .u3{transform:scaleX(-1)}
+.cast .u1{height:121px}.cast .u0{height:123px}
+.painting .flag{width:66px;height:87px;left:15px}
+.painting .flag .crest{width:55px;margin:0 auto;padding-top:9px}
+.left h1{color:#174b3e;font-size:33px;margin-top:15px}
+.left .sub{justify-content:center;color:#785333}
+.left .rep{margin:15px auto 0;width:89%;text-align:left}
+.left .rep b,.left .rep small{color:#8b531f}
+.right{padding-left:39px}
+.right h2{font-size:20px;margin:19px 0 12px}
+.right h2:first-child{margin-top:0}
+.right h3{font-size:20px}
+.right p{font-size:16px;margin:5px 0 10px}
+.right .by{border-top:0;padding:0 3px 13px;border-bottom:1px solid #c5a371}
+.right .meet{padding:9px 13px}
+.portraits{gap:13px;padding-left:5px}
+.portraits .on{margin-left:auto;color:#20604b}
+.buttons{border-top:1px solid #c7a471;justify-content:flex-end;gap:12px;margin-top:19px;padding-top:17px}
+.buttons .button{flex:auto}
+.rings{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-around;align-items:center}
+.rings i{border:1px solid #6e4725;box-shadow:0 2px #704424;width:37px;height:10px;border-radius:3px;background:linear-gradient(#74532a,#ffdf88 32%,#e7b663 49%,#905729)}
