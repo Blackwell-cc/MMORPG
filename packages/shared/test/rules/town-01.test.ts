@@ -66,7 +66,7 @@ test("หมู่บ้าน town-01 v69: ลงทะเบียนแล้
   assert.equal(TOWN_V69_SOURCE, "11142cb4761a9fe7584d2feac5e5a820cb729136");
   assert.deepEqual(TOWN_01.spawn, { x: 3840, y: 1260, clearRadius: 180 });
   assert.equal(isBlocked(TOWN, TOWN_01.spawn.x, TOWN_01.spawn.y, TOWN_01.spawn.clearRadius), false, "จุดเกิดว่างในรัศมี 180");
-  assert.equal(TOWN_01.props.length, 1550);
+  assert.equal(TOWN_01.props.length, 1548);
 });
 
 test("ขอบชนของเมืองแยกจากทุ่ง: ชื่อซ้ำกันได้แต่ใช้นิยามของแมพตัวเอง", () => {
@@ -123,7 +123,13 @@ test("ประตูตะวันออกเฉียงเหนือ mead
     { x: gate.x, y: gate.y, radius: gate.radius, arrive: gate.arrive, to: gate.to },
     { x: 6060, y: 550, radius: 56, arrive: { x: 6060, y: 785 }, to: "meadow-01" },
   );
-  assert.equal(TOWN_01.links?.length, 1, "ทางออกใต้ของลาน v68 ถูกยกเลิก");
+  assert.deepEqual(TOWN_01.links!.map((l) => l.id), ["meadow-gate", "amber-gate", "camp-gate", "steps-gate"]);
+  assert.deepEqual(TOWN_01.links!.map(l=>l.to), ["meadow-01",null,null,null]);
+  for (const l of TOWN_01.links!) {
+    assert.ok(fromSpawn.near(l.x,l.y,l.radius-R), l.id);
+    assert.ok(!isBlocked(TOWN,l.arrive.x,l.arrive.y,R));
+    assert.ok(Math.hypot(l.x-l.arrive.x,l.y-l.arrive.y)>l.radius+R);
+  }
   // ตรงกับที่ Codex เสนอในชุดภาพ ต่างแค่ปลายทาง
   const proposed = TOWN_V69_PROPOSED_LINKS.find((l) => l.id === "meadow-gate");
   assert.deepEqual([proposed?.x, proposed?.y, proposed?.radius, proposed?.arrive], [gate.x, gate.y, gate.radius, gate.arrive]);

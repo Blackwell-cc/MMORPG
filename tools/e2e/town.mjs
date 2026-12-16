@@ -2869,11 +2869,14 @@ async function main() {
       const gotMarks = want.filter((n) => wm.labels.includes(n)).length;
       // ทางออกบนแผนที่ใหญ่ใช้ชื่อจุดสำคัญที่ตรงกับจุดเชื่อม (ประตูสู่ทุ่งใบอ่อน) ไม่ใช่ชื่อจุดเชื่อม
       const wantExit = worldMapMarkers(TOWN_01).find((m) => m.exit?.id === TOWN_GATE.id && m.exit.open)?.name;
+      // (G9.23 แชมป์) ประตูตะวันออก ใต้ ตะวันตกยังไม่มีปลายทาง: แผนที่ใหญ่แสดงเป็นทางออกที่ยังไม่เปิด ครบทั้งสามและไม่มีอย่างอื่น
+      const wantClosed = worldMapMarkers(TOWN_01).filter((m) => m.exit && !m.exit.open).map((m) => m.name);
+      const sameSet = (x, y) => x.length === y.length && y.every((n) => x.includes(n));
       record(
         "6b",
         "แผนที่ใหญ่ในเมือง (M เปิด Esc ปิด)",
-        String(title).includes("หมู่บ้านนักผจญภัย") && want.length === 11 && gotMarks === 11 && !!wm.self && wm.others >= 1 && String(img).includes("v71/map/town-01.webp") && !!wantExit && wm.exits.includes(wantExit) && (wm.closedExits ?? []).length === 0 && !!wm.self && closed,
-        `ชื่อ "${title}" · ภาพ ${img} · จุดสำคัญ ${gotMarks}/${want.length} ${JSON.stringify(wm.labels)} · ทางออก ${JSON.stringify(wm.exits)} (ผัง ${wantExit} เปิด · ยังไม่เปิด ${JSON.stringify(wm.closedExits ?? [])}) · ตัวเรา ${!!wm.self} · ผู้เล่นอื่น ${wm.others} · ขนาด ${wm.size.width}×${wm.size.height} · Esc ปิด ${closed}`,
+        String(title).includes("หมู่บ้านนักผจญภัย") && want.length === 11 && gotMarks === 11 && !!wm.self && wm.others >= 1 && String(img).includes("v71/map/town-01.webp") && !!wantExit && wm.exits.includes(wantExit) && sameSet(wm.closedExits ?? [], wantClosed) && !!wm.self && closed,
+        `ชื่อ "${title}" · ภาพ ${img} · จุดสำคัญ ${gotMarks}/${want.length} ${JSON.stringify(wm.labels)} · ทางออก ${JSON.stringify(wm.exits)} (ผัง ${wantExit} เปิด · ยังไม่เปิด ${JSON.stringify(wm.closedExits ?? [])} ควรเป็น ${JSON.stringify(wantClosed)}) · ตัวเรา ${!!wm.self} · ผู้เล่นอื่น ${wm.others} · ขนาด ${wm.size.width}×${wm.size.height} · Esc ปิด ${closed}`,
       );
     } catch (err) {
       record("6b", "แผนที่ใหญ่ในเมือง (M เปิด Esc ปิด)", false, err.message);
