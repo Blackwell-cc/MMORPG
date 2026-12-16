@@ -2,6 +2,8 @@
 
 ## ทดลองในเกมจริง · G5.8
 
+ตรวจเข้าเกมครั้งแรกพบภาพและข้อความ Warrior เดิมในหน้าตั้งชื่อกับ HUD เพิ่มขอบเขต G5-c18 เฉพาะสถานะทดลองใน TownRoom, net/link, view/renderer, art/hud/art-hud, scenes/name-control, ui/name-screen และ ui/bag-v88 พร้อมยกเลิกร่ายด้วย mageCancel ไม่มีการเปลี่ยนชื่อตัวละครหรือข้อมูลในเซฟเดิม
+
 เจ้าของรับการโจมตีปกติใน 5f952c2 และขอลองในเกมจริง จอง `codex/mage-game` จาก `0490378` สำหรับโหมดทดสอบใน FieldRoom, FieldScene, world และการส่งสถานะที่เกี่ยวข้อง เฉพาะการโจมตีปกติ แยกจากสกิลและการเปลี่ยนอาชีพ
 
 ขอบเขต `packages/server/src/rooms/{FieldRoom,state,mage*}.ts` และ entry ทดสอบ Mage, `packages/shared/src/{state,protocol,data/mage*}.ts`, `packages/client/src/{net/connection,scenes/FieldScene,art/world/*,logic/mage*}` และภาพ Mage แยก, ชุดทดสอบ Mage ใน packages, tools/mage-*, coord/screens-mage-game, เอกสารนี้และกระดาน G5.7 G5.8 · พอร์ต 5318/2568 เซฟทดลองเฉพาะชุด ไม่มีตารางฐานข้อมูล NPC หรือรหัสไอเทมเพิ่ม ใช้ attack/action เดิมและข้อความปล่อยลูก mageBolt สำหรับการทดลอง รอหัวหน้าตรวจรวมตามขั้นตอนโค้ดเกม
