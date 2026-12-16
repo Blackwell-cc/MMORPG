@@ -6,6 +6,7 @@
 //
 // กติกา: ทุกค่าที่ส่งเข้ามาเป็นผลที่เซิร์ฟเวอร์ยืนยันแล้ว หรือเป็นภาพที่เล่นไปก่อน (เช่นรอยฟัน)
 // ตัววาดห้ามคำนวณดาเมจ ตำแหน่ง หรือผลใด ๆ เอง ทำหน้าที่วาดอย่างเดียว
+import type { ReviveView } from "../logic/field-revive.ts";
 import type Phaser from "phaser";
 import type { AreaShape, AttackKind, MonsterMode, StatBlock } from "@upclass/shared";
 import type { EquipSlot } from "@upclass/shared/data/equipment.ts";
@@ -305,7 +306,7 @@ export interface ChatLine {
 }
 
 /** (ลูกทีม ค เพิ่ม r8) ปุ่มเมนูที่ฉากรับไปทำ */
-export type HudMenuId = "quest" | "map";
+export type HudMenuId = "quest" | "map" | "party";
 
 /** (ลูกทีม ค เพิ่ม r8) ร้านรับซื้อที่เปิดอยู่ */
 export interface ShopView {
@@ -438,6 +439,8 @@ export interface HudView {
   setShopActions?(actions: ShopActions): void;
   /** (ลูกทีม ค เพิ่ม รอบ 11) ล็อกของได้ไหมตอนนี้ (ห้องเมืองเท่านั้น ทุ่งแสดงว่าใช้ไม่ได้) */
   setLockAvailable?(available: boolean): void;
+  /** (G3.6 แชมป์) แผงฟื้นอัตโนมัติแบบ C ใต้ตัวเรา (ทุ่งใบอ่อน) · view จาก reviveView · anchor = จุดเท้าตัวเราบนจอ */
+  setRevive?(view: ReviveView, anchor: Vec2 | undefined): void;
   /** (ลูกทีม ค เพิ่ม รอบ 11) ผลคำขอร้าน/ล็อก ครั้งเดียวต่อคำขอ */
   shopOutcome?(o: ShopOutcome): void;
   /** (หัวหน้าเพิ่ม 14 ธ.ค. ร้านยารอบ 2) หน้าช่องยาบนแถบลัด 3–7 (ไอคอน จำนวน จาง คูลดาวน์) · ช่องที่ไม่อยู่ในรายการ = ว่าง */
@@ -454,6 +457,8 @@ export interface HudView {
   beginSkillDrag?(skillId: string, e: PointerEvent): void;
   /** (ลูกทีม ค เพิ่ม r8) มีหน้าต่างของ HUD เปิดอยู่ (กระเป๋า ร้าน ตั้งค่า) ฉากใช้ตัดสินว่า Esc ปิดอะไร */
   windowOpen?(): boolean;
+  /** (G11.12 แชมป์ ทีม E) ขนาด HUD ที่ผู้เล่นเลือกตอนนี้ (75–110) ให้กรอบปาร์ตี้ย่อ/ขยายตาม */
+  hudPercent?(): number;
   /** ปิดและลบของบนจอเมื่อฉากปิด */
   destroy?(): void;
 }

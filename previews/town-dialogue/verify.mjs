@@ -51,7 +51,7 @@ try {
   for (const [width, height] of sizes) {
     await page.setViewportSize({width, height})
     const seen = []
-    for (let i=0; i<6; i++) {
+    for (let i=0; i<7; i++) {
       await nav.nth(i).click()
       const check = await page.evaluate(async () => {
         await Promise.all([...document.images].map(img => img.decode()))
@@ -74,6 +74,10 @@ try {
   await page.fill('#search', 'R03')
   assert.equal(await page.locator('article').count(), 1)
   assert.match(await page.locator('#R03').textContent(), /หมวกสีม่วง/)
+  await page.fill('#search', 'นาเดีย')
+  assert.match(await page.locator('#F02').textContent(), /ครูนาเดีย/)
+  await page.selectOption('#cast', 'นาเดีย')
+  assert.equal(await page.locator('#T01 .speaker').textContent(), 'นาเดีย')
   await page.fill('#search', 'ค้นหาไม่เจอ')
   assert.equal(await page.locator('article').count(), 0)
   await page.locator('#reset').focus()
@@ -82,6 +86,15 @@ try {
   await page.setViewportSize({width:1366,height:860})
   await page.reload()
   await page.evaluate(async () => { await document.fonts.ready; window.scrollTo(0,0) })
+  assert.deepEqual(errors, [])
+  assert.equal(await page.locator('#chapters button').count(), 7)
+  const stories = await browser.newPage()
+  stories.on('pageerror', e => errors.push(e.message))
+  stories.on('requestfailed', r => errors.push([r.url(), r.failure()?.errorText]))
+  await stories.goto(local('index.html#side-stories').href)
+  assert.equal(await stories.locator('article').count(), 24)
+  assert.equal(await stories.locator('#M01 .speaker').textContent(), 'นาเดีย')
+  await stories.evaluate(() => Promise.all([...document.images].map(img => img.decode())))
   assert.deepEqual(errors, [])
   if (process.argv.includes('--capture')) {
     await page.screenshot({path:fileURLToPath(local('reader.jpg')),quality:91})

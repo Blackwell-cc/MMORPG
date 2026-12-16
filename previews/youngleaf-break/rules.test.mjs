@@ -81,8 +81,8 @@ for(const [i,r] of records.entries())test(r.key+' / solo balance and break windo
       }
       if(mode==='basic'){
         const pair=[hits.indexOf(b)+1,hits.length];
-        assert.deepEqual(pair,(level===1?[[2,6],[3,8],[3,7],[5,11],[4,10],[5,12]]:
-          [[2,6],[3,7],[3,6],[4,9],[3,8],[3,9]])[i]);
+        assert.deepEqual(pair,(level===1?[[2,6],[3,8],[3,8],[4,9],[5,12],[5,15]]:
+          [[2,6],[3,7],[3,6],[4,8],[3,9],[3,10]])[i]);
       }
     }
   }

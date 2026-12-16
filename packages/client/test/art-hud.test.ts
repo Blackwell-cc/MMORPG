@@ -11,6 +11,7 @@ import {
   expText,
   facingFrom,
   formatCount,
+  hudRail,
   hpText,
   mpText,
   hudScale,
@@ -25,13 +26,37 @@ import {
 
 const COIN = "currency.coin";
 
-test("HUD size: 85% by default, ?hud= clamps to the 75–110 range of the design", () => {
+test("HUD size: 85% by default, ?hud= and saved values clamp to 50–110 (G15.16) and keep in-range values", () => {
+  assert.deepEqual(HUD_PERCENT, { default: 85, min: 50, max: 110, step: 5 });
   assert.equal(parseHudPercent(null), 85);
   assert.equal(parseHudPercent(""), 85);
   assert.equal(parseHudPercent("abc"), 85);
   assert.equal(parseHudPercent("100"), 100);
-  assert.equal(parseHudPercent("50"), HUD_PERCENT.min);
-  assert.equal(parseHudPercent("400"), HUD_PERCENT.max);
+  assert.equal(parseHudPercent("50"), 50);
+  assert.equal(parseHudPercent("45"), 50);
+  assert.equal(parseHudPercent("0"), 50);
+  assert.equal(parseHudPercent("400"), 110);
+  // ค่าที่ผู้เล่นเคยจำไว้ในช่วงเดิม 75–110 ใช้ต่อได้ตามเดิม
+  for (const old of [75, 80, 85, 90, 95, 100, 105, 110]) assert.equal(parseHudPercent(String(old)), old);
+  // 13 ระดับทีละ 5
+  const levels: number[] = [];
+  for (let p = HUD_PERCENT.min; p <= HUD_PERCENT.max; p += HUD_PERCENT.step) levels.push(p);
+  assert.equal(levels.length, 13);
+  assert.equal((HUD_PERCENT.default - HUD_PERCENT.min) % HUD_PERCENT.step, 0);
+});
+
+test("HUD rail: knob position (value − 50) / 60 like the V95 manifest", () => {
+  assert.equal(hudRail(50), 0);
+  assert.equal(hudRail(110), 1);
+  assert.ok(Math.abs(hudRail(85) - 35 / 60) < 1e-12);
+  assert.ok(Math.abs(hudRail(80) - 0.5) < 1e-12);
+});
+
+test("HUD 50%: panel scale is half of 100% on 1366–1920 screens, mini map and notices scale against 85%", () => {
+  const s = hudScale(1920, 1080, 50);
+  assert.equal(s.canvas, 0.5);
+  assert.ok(Math.abs(s.css - 50 / 85) < 1e-12);
+  assert.equal(hudScale(1366, 768, 50).canvas, 0.5);
 });
 
 test("screen factor: same size from 1366×768 to 1920×1080, grows on big screens, shrinks only on small windows", () => {

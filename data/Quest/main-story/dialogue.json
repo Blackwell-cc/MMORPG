@@ -1,0 +1,2308 @@
+{
+  "formatVersion": 1,
+  "status": "owner-approved-dialogue",
+  "cues": [
+    {
+      "id": "E1-01",
+      "episode": 1,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "มาสมัครเป็นฮันเตอร์ใช่ไหมคะ ฉันมีนา ดูแลการลงชื่ออยู่ที่นี่ค่ะ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 25
+      }
+    },
+    {
+      "id": "E1-02",
+      "episode": 1,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "ต้องทำอะไรบ้าง",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 26
+      }
+    },
+    {
+      "id": "E1-03",
+      "episode": 1,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "ลงชื่อกับฉันก่อนค่ะ กิลด์มีดาบกับเงินซื้อยาให้เริ่มต้น",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 27
+      }
+    },
+    {
+      "id": "E1-04",
+      "episode": 1,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "งานแรกไปล่าสไลม์ใบไม้ที่ทุ่งใบอ่อน เก็บเยลลี่ที่ได้กลับมาขาย แล้วมาส่งงานกับฉันนะคะ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 28
+      }
+    },
+    {
+      "id": "E1-05",
+      "episode": 1,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "ฟังดูพอไหว",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 29
+      }
+    },
+    {
+      "id": "E1-06",
+      "episode": 1,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "ค่อย ๆ ทำได้ค่ะ ถ้าพร้อมแล้ว กดสมัครสมาชิกได้เลย",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 30
+      }
+    },
+    {
+      "id": "E1-07",
+      "episode": 1,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "ได้ดาบแล้วนะคะ เปิดกระเป๋า เลือกดาบนักเดินทาง แล้วกดสวมใส่ค่ะ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 36
+      }
+    },
+    {
+      "id": "E1-08",
+      "episode": 1,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "ก่อนออกไป แวะซื้อยาที่ตลาดกลางด้วยนะคะ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 37
+      }
+    },
+    {
+      "id": "E1-09",
+      "episode": 1,
+      "kind": "main",
+      "speaker": "prim",
+      "speakerName": "พริม",
+      "text": "จะออกทุ่งครั้งแรกเหรอจ๊ะ มาดูยาก่อนสิ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 43
+      }
+    },
+    {
+      "id": "E1-10",
+      "episode": 1,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "ยังไม่รู้จะเลือกขวดไหนดี",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 44
+      }
+    },
+    {
+      "id": "E1-11",
+      "episode": 1,
+      "kind": "main",
+      "speaker": "prim",
+      "speakerName": "พริม",
+      "text": "ลองยาฟื้นพลังขวดเล็กดูจ้ะ ก่อนซื้อดูราคากับจำนวนอีกทีนะ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 45
+      }
+    },
+    {
+      "id": "E1-12",
+      "episode": 1,
+      "kind": "main",
+      "speaker": "prim",
+      "speakerName": "พริม",
+      "text": "เก็บไว้ตรงที่หยิบง่าย ๆ นะ เวลาจะใช้จะได้ไม่ต้องค้นทั้งกระเป๋า",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 51
+      }
+    },
+    {
+      "id": "E1-13",
+      "episode": 1,
+      "kind": "main",
+      "speaker": "ken",
+      "speakerName": "เคน",
+      "text": "ทางนี้ไปทุ่งใบอ่อนครับ ตอนกลับก็ใช้ประตูเดิมได้เลย",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 57
+      }
+    },
+    {
+      "id": "E1-14",
+      "episode": 1,
+      "kind": "main",
+      "speaker": "toby",
+      "speakerName": "โทบี้",
+      "text": "อ้อ เยลลี่สไลม์! ผมรับครับ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 65
+      }
+    },
+    {
+      "id": "E1-15",
+      "episode": 1,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "ขายตรงไหน",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 66
+      }
+    },
+    {
+      "id": "E1-16",
+      "episode": 1,
+      "kind": "main",
+      "speaker": "toby",
+      "speakerName": "โทบี้",
+      "text": "เลือกของกับจำนวนในกระเป๋าได้เลยครับ ดูยอดเงินก่อนยืนยันด้วยนะ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 67
+      }
+    },
+    {
+      "id": "E1-17",
+      "episode": 1,
+      "kind": "main",
+      "speaker": "toby",
+      "speakerName": "โทบี้",
+      "text": "นี่ครับ เงินค่าเยลลี่ แวะไปบอกที่กิลด์ด้วยนะว่าเสร็จงานแล้ว",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 73
+      }
+    },
+    {
+      "id": "E1-18",
+      "episode": 1,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "กลับมาแล้ว! ออกทุ่งครั้งแรกเป็นยังไงบ้างคะ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 79
+      }
+    },
+    {
+      "id": "E1-19",
+      "episode": 1,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "ตอนแรกมองเห็นแต่ใบไม้ พอเดินเข้าไปมันขยับมาหาเลย",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 80
+      }
+    },
+    {
+      "id": "E1-20",
+      "episode": 1,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "สไลม์ใบไม้เลยค่ะ ทีนี้ก็จำหน้ากันได้แล้วนะ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 81
+      }
+    },
+    {
+      "id": "E1-21",
+      "episode": 1,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "ถ้าพร้อม กดส่งเควสได้เลยค่ะ ฉันจะบันทึกงานนี้ไว้ให้",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 82
+      }
+    },
+    {
+      "id": "E1-22",
+      "episode": 1,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "งานแรกผ่านแล้วค่ะ ยินดีด้วยนะคะ {ชื่อผู้เล่น}",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 88
+      }
+    },
+    {
+      "id": "E1-23",
+      "episode": 1,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "คราวหน้าเห็นอะไรแปลก ๆ จดกลับมาด้วยนะคะ คนที่ออกตามหลังคุณอาจต้องใช้มัน",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 89
+      }
+    },
+    {
+      "id": "E2-01",
+      "episode": 2,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "วันนี้จะออกทุ่งอีกไหมคะ คราวนี้ช่วยล่าเห็ดปุ๊กปิ๊กให้หน่อยค่ะ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 103
+      }
+    },
+    {
+      "id": "E2-02",
+      "episode": 2,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "มีอะไรต้องระวังบ้าง",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 104
+      }
+    },
+    {
+      "id": "E2-03",
+      "episode": 2,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "เอารายงานทางนี้ไปดูได้ค่ะ มีคนจดทางลัดกลับเมืองไว้",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 105
+      }
+    },
+    {
+      "id": "E2-04",
+      "episode": 2,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "ถ้าของจริงไม่เหมือนที่เขียน กลับมาบอกฉันด้วยนะคะ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 106
+      }
+    },
+    {
+      "id": "E2-05",
+      "episode": 2,
+      "kind": "main",
+      "speaker": "kai",
+      "speakerName": "ไค",
+      "text": "จะออกทุ่งใช่ไหม ฉันรอตั้งนานแล้ว",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 114
+      }
+    },
+    {
+      "id": "E2-06",
+      "episode": 2,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "รอใครเหรอ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 115
+      }
+    },
+    {
+      "id": "E2-07",
+      "episode": 2,
+      "kind": "main",
+      "speaker": "kai",
+      "speakerName": "ไค",
+      "text": "คนที่ยังใหม่เหมือนกันน่ะ ไปสองคนก็น่าจะหลงยากขึ้น",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 116
+      }
+    },
+    {
+      "id": "E2-08",
+      "episode": 2,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "เคยหลงเหรอ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 117
+      }
+    },
+    {
+      "id": "E2-09",
+      "episode": 2,
+      "kind": "main",
+      "speaker": "kai",
+      "speakerName": "ไค",
+      "text": "ยัง วันนี้ฉันยังไม่ได้ออกไปเลย",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 118
+      }
+    },
+    {
+      "id": "E2-10",
+      "episode": 2,
+      "kind": "main",
+      "speaker": "ken",
+      "speakerName": "เคน",
+      "text": "เมื่อกี้เธอไปยืนประตูอีกฝั่งอยู่นานเลยนี่",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 119
+      }
+    },
+    {
+      "id": "E2-11",
+      "episode": 2,
+      "kind": "main",
+      "speaker": "kai",
+      "speakerName": "ไค",
+      "text": "ก็เลยยังไม่ได้ออกไงครับ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 120
+      }
+    },
+    {
+      "id": "E2-12",
+      "episode": 2,
+      "kind": "main",
+      "speaker": "kai",
+      "speakerName": "ไค",
+      "text": "ฉันชื่อไค เพิ่งสมัครเหมือนกัน ไว้เจอกันในทุ่งนะ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 121
+      }
+    },
+    {
+      "id": "E2-13",
+      "episode": 2,
+      "kind": "main",
+      "speaker": "kai",
+      "speakerName": "ไค",
+      "text": "กลับมาแล้วเหรอ ฉันเพิ่งเดินอ้อมมา ขาแทบลาก",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 129
+      }
+    },
+    {
+      "id": "E2-14",
+      "episode": 2,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "ไปทางไหนมา",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 130
+      }
+    },
+    {
+      "id": "E2-15",
+      "episode": 2,
+      "kind": "main",
+      "speaker": "kai",
+      "speakerName": "ไค",
+      "text": "ทางลัดข้างป้ายเก่าในรายงานนั่นแหละ มีมอนอยู่ชิดทางจนต้องเดินอ้อม",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 131
+      }
+    },
+    {
+      "id": "E2-16",
+      "episode": 2,
+      "kind": "main",
+      "speaker": "kai",
+      "speakerName": "ไค",
+      "text": "กว่าจะหาทางอ้อมได้ คนที่เดินทางปกติเข้าประตูไปก่อนฉันอีก",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 132
+      }
+    },
+    {
+      "id": "E2-17",
+      "episode": 2,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "ไปบอกมีนากันไหม",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 133
+      }
+    },
+    {
+      "id": "E2-18",
+      "episode": 2,
+      "kind": "main",
+      "speaker": "kai",
+      "speakerName": "ไค",
+      "text": "ไปสิ ก่อนมีใครเดินตามฉันอีก",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 134
+      }
+    },
+    {
+      "id": "E2-19",
+      "episode": 2,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "งานล่าเห็ดเรียบร้อยแล้วนะคะ แล้วทางกลับเป็นยังไงบ้าง",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 140
+      }
+    },
+    {
+      "id": "E2-20",
+      "episode": 2,
+      "kind": "main",
+      "speaker": "kai",
+      "speakerName": "ไค",
+      "text": "ทางลัดไม่ค่อยลัดครับ ผมต้องอ้อมหนีมอน",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 141
+      }
+    },
+    {
+      "id": "E2-21",
+      "episode": 2,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "ขอดูหน่อยค่ะ… ใบนี้คัดจากรายงานเก่า ตอนนี้ทางอาจเปลี่ยนไปแล้ว",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 142
+      }
+    },
+    {
+      "id": "E2-22",
+      "episode": 2,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "งั้นควรไปดูใหม่ไหม",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 143
+      }
+    },
+    {
+      "id": "E2-23",
+      "episode": 2,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "ดีเลยค่ะ มีคนกำลังช่วยอ่านต้นฉบับอยู่ ฉันจะให้เขาดูเรื่องป้ายด้วย",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 144
+      }
+    },
+    {
+      "id": "E2-24",
+      "episode": 2,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "บันทึกแล้วค่ะ ขอบคุณที่กลับมาบอกนะคะ คราวหน้าฉันจะได้เตือนคนอื่นทัน",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 150
+      }
+    },
+    {
+      "id": "E3-01",
+      "episode": 3,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "ลูน่า คนนี้เพิ่งกลับจากทุ่งค่ะ เรื่องทางลัดที่เล่าให้ฟังเมื่อกี้",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 166
+      }
+    },
+    {
+      "id": "E3-02",
+      "episode": 3,
+      "kind": "main",
+      "speaker": "luna",
+      "speakerName": "ลูน่า",
+      "text": "ดีเลย ขอถามหน่อยนะ เคยสังเกตป้ายไม้เก่า ๆ ข้างทางไหม",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 167
+      }
+    },
+    {
+      "id": "E3-03",
+      "episode": 3,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "ป้ายมีอะไรเหรอ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 168
+      }
+    },
+    {
+      "id": "E3-04",
+      "episode": 3,
+      "kind": "main",
+      "speaker": "luna",
+      "speakerName": "ลูน่า",
+      "text": "ในสมุดวาดไว้ข้างทาง แต่ฉันวางยังไงมันก็ไม่ตรง",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 169
+      }
+    },
+    {
+      "id": "E3-05",
+      "episode": 3,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "ลองหมุนอีกด้านหรือยัง",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 170
+      }
+    },
+    {
+      "id": "E3-06",
+      "episode": 3,
+      "kind": "main",
+      "speaker": "luna",
+      "speakerName": "ลูน่า",
+      "text": "หมุนแล้ว สามรอบ… เดี๋ยวนะ อีกทีนึง",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 171
+      }
+    },
+    {
+      "id": "E3-07",
+      "episode": 3,
+      "kind": "main",
+      "speaker": "luna",
+      "speakerName": "ลูน่า",
+      "text": "อ๋อ เขาวาดตอนเดินกลับเมือง ฉันมัวแต่คิดว่าเดินออกไป",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 172
+      }
+    },
+    {
+      "id": "E3-08",
+      "episode": 3,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "งั้นตรงที่คิดว่าเป็นทางออก…",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 173
+      }
+    },
+    {
+      "id": "E3-09",
+      "episode": 3,
+      "kind": "main",
+      "speaker": "luna",
+      "speakerName": "ลูน่า",
+      "text": "เป็นทางกลับค่ะ ฉันอ่านผิดเอง",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 174
+      }
+    },
+    {
+      "id": "E3-10",
+      "episode": 3,
+      "kind": "main",
+      "speaker": "luna",
+      "speakerName": "ลูน่า",
+      "text": "ฉันลูน่านะ กำลังช่วยมีนาอ่านบันทึกเก่าอยู่",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 175
+      }
+    },
+    {
+      "id": "E3-11",
+      "episode": 3,
+      "kind": "main",
+      "speaker": "luna",
+      "speakerName": "ลูน่า",
+      "text": "ช่วยล่ากระต่ายใบอ่อนตามงานนี้ แล้วแวะดูป้ายให้หน่อยนะ อยากรู้ว่าของจริงตรงกับในสมุดไหม",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 176
+      }
+    },
+    {
+      "id": "E3-12",
+      "episode": 3,
+      "kind": "main",
+      "speaker": "luna",
+      "speakerName": "ลูน่า",
+      "text": "กระต่ายขยับตัวไวหน่อย ลองดูจังหวะตอนมันพับหูนะ ไม่ต้องรีบตามเข้าไป",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 177
+      }
+    },
+    {
+      "id": "E3-13",
+      "episode": 3,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "ป้ายยังอยู่ แต่ตัวหนังสือซีดไปเยอะแล้ว",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 187
+      }
+    },
+    {
+      "id": "E3-14",
+      "episode": 3,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "จากตรงนี้เห็นทางกลับประตูเมืองเหมือนในแผนที่เลย",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 188
+      }
+    },
+    {
+      "id": "E3-15",
+      "episode": 3,
+      "kind": "main",
+      "speaker": "luna",
+      "speakerName": "ลูน่า",
+      "text": "งานกระต่ายเรียบร้อยแล้วนะ แล้วเจอป้ายไหม",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 194
+      }
+    },
+    {
+      "id": "E3-16",
+      "episode": 3,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "เจอแล้ว ตำแหน่งตรงกับในสมุด แต่ข้อความด้านหน้าซีดมาก",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 195
+      }
+    },
+    {
+      "id": "E3-17",
+      "episode": 3,
+      "kind": "main",
+      "speaker": "luna",
+      "speakerName": "ลูน่า",
+      "text": "งั้นแผนที่ยังใช้เทียบตำแหน่งได้ เรามาถูกจุดแล้ว",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 196
+      }
+    },
+    {
+      "id": "E3-18",
+      "episode": 3,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "แล้วเรื่องทางลัดล่ะ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 197
+      }
+    },
+    {
+      "id": "E3-19",
+      "episode": 3,
+      "kind": "main",
+      "speaker": "luna",
+      "speakerName": "ลูน่า",
+      "text": "ในหน้านี้บอกให้เดินเลียบป้าย แต่ไม่ได้บอกว่ามีอะไรข้างทาง",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 198
+      }
+    },
+    {
+      "id": "E3-20",
+      "episode": 3,
+      "kind": "main",
+      "speaker": "luna",
+      "speakerName": "ลูน่า",
+      "text": "ฉันขอเปิดดูหน้าที่เหลือก่อนนะ อาจมีคำอธิบายอีก",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 199
+      }
+    },
+    {
+      "id": "E3-21",
+      "episode": 3,
+      "kind": "main",
+      "speaker": "luna",
+      "speakerName": "ลูน่า",
+      "text": "จดตำแหน่งไว้แล้ว ขอบคุณนะ ถ้าไม่ได้ไปดูของจริง ฉันคงยังนั่งหมุนสมุดอยู่",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 205
+      }
+    },
+    {
+      "id": "E3-22",
+      "episode": 3,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "เรื่องทางลัดยังอย่าเพิ่งแนะนำคนอื่นนะคะ ขอเราตรวจให้ครบก่อน",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 206
+      }
+    },
+    {
+      "id": "E4-01",
+      "episode": 4,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "จะรบกวนให้ช่วยดูทางกลับอีกครั้งได้ไหมคะ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 220
+      }
+    },
+    {
+      "id": "E4-02",
+      "episode": 4,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "งานรอบนี้เป็นปูหินลำธารค่ะ ลองดูทางอ้อมใกล้ตลิ่งแล้วกลับมาบอกฉันด้วยนะคะ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 221
+      }
+    },
+    {
+      "id": "E4-03",
+      "episode": 4,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "แถวป้ายเก่าใช่ไหม",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 222
+      }
+    },
+    {
+      "id": "E4-04",
+      "episode": 4,
+      "kind": "main",
+      "speaker": "luna",
+      "speakerName": "ลูน่า",
+      "text": "ใช่ ถ้าดูได้ ลองอ่านอีกด้านของป้ายด้วยนะ หน้าในสมุดเหมือนจะมีลูกศรชี้ไปด้านหลัง",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 223
+      }
+    },
+    {
+      "id": "E4-05",
+      "episode": 4,
+      "kind": "main",
+      "speaker": "kai",
+      "speakerName": "ไค",
+      "text": "ฉันลองอ้อมทางด้านนอกมาแล้ว เดินไกลขึ้นหน่อย แต่เว้นจากพวกปูตรงตลิ่งได้",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 224
+      }
+    },
+    {
+      "id": "E4-06",
+      "episode": 4,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "ดูตามที่เจอในรอบนี้ก็พอค่ะ ไม่ต้องฝืนผ่านจุดที่สู้ไม่ไหว",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 225
+      }
+    },
+    {
+      "id": "E4-07",
+      "episode": 4,
+      "kind": "main",
+      "speaker": "zen",
+      "speakerName": "เซน",
+      "text": "ถ้าจะกลับเมือง เดินอ้อมออกมาหน่อย",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 233
+      }
+    },
+    {
+      "id": "E4-08",
+      "episode": 4,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "ทางข้างป้ายไปไม่ได้เหรอ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 234
+      }
+    },
+    {
+      "id": "E4-09",
+      "episode": 4,
+      "kind": "main",
+      "speaker": "zen",
+      "speakerName": "เซน",
+      "text": "ไปได้ แต่วันนี้ปูอยู่ชิดทางแถวนั้น ฉันเพิ่งเดินผ่านมา",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 235
+      }
+    },
+    {
+      "id": "E4-10",
+      "episode": 4,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "กิลด์ให้มาดูทางนี้พอดี นายก็มาดูป้ายเหรอ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 236
+      }
+    },
+    {
+      "id": "E4-11",
+      "episode": 4,
+      "kind": "main",
+      "speaker": "zen",
+      "speakerName": "เซน",
+      "text": "ดูรอยเขียน ไม้เก่าแล้ว แต่หมึกตรงนี้ยังเข้มอยู่",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 237
+      }
+    },
+    {
+      "id": "E4-12",
+      "episode": 4,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "เป็นคนเขียนหรือเปล่า",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 238
+      }
+    },
+    {
+      "id": "E4-13",
+      "episode": 4,
+      "kind": "main",
+      "speaker": "zen",
+      "speakerName": "เซน",
+      "text": "ฉันมาอ่านช้าไปหน่อย คนเขียนไปแล้ว",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 239
+      }
+    },
+    {
+      "id": "E4-14",
+      "episode": 4,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "เขาเขียนว่าอะไร",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 240
+      }
+    },
+    {
+      "id": "E4-15",
+      "episode": 4,
+      "kind": "main",
+      "speaker": "zen",
+      "speakerName": "เซน",
+      "text": "มีมอนอยู่ชิดทาง อย่าฝืนฝ่าเป็นกลุ่ม",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 241
+      }
+    },
+    {
+      "id": "E4-16",
+      "episode": 4,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "ในรายงานที่กิลด์ให้มาไม่มีประโยคนี้",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 242
+      }
+    },
+    {
+      "id": "E4-17",
+      "episode": 4,
+      "kind": "main",
+      "speaker": "zen",
+      "speakerName": "เซน",
+      "text": "งั้นเอากลับไปบอกด้วย เขาจะได้เปิดดูใหม่",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 243
+      }
+    },
+    {
+      "id": "E4-18",
+      "episode": 4,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "นายชื่ออะไร",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 244
+      }
+    },
+    {
+      "id": "E4-19",
+      "episode": 4,
+      "kind": "main",
+      "speaker": "zen",
+      "speakerName": "เซน",
+      "text": "เซน",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 245
+      }
+    },
+    {
+      "id": "E4-20",
+      "episode": 4,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "นายเคยใช้ทางนี้มาก่อนเหรอ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 253
+      }
+    },
+    {
+      "id": "E4-21",
+      "episode": 4,
+      "kind": "main",
+      "speaker": "zen",
+      "speakerName": "เซน",
+      "text": "เคย ตอนนั้นยังไม่มีป้าย",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 254
+      }
+    },
+    {
+      "id": "E4-22",
+      "episode": 4,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "แล้วรู้ได้ยังไงว่าต้องไปทางไหน",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 255
+      }
+    },
+    {
+      "id": "E4-23",
+      "episode": 4,
+      "kind": "main",
+      "speaker": "zen",
+      "speakerName": "เซน",
+      "text": "เพราะเคยหลง",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 256
+      }
+    },
+    {
+      "id": "E4-24",
+      "episode": 4,
+      "kind": "main",
+      "speaker": "zen",
+      "speakerName": "เซน",
+      "text": "กลับไปบอกตามที่เห็นก็พอ ส่วนที่ยังไม่รู้ ไม่ต้องเติม",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 257
+      }
+    },
+    {
+      "id": "E4-25",
+      "episode": 4,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "เจออะไรเพิ่มบ้างคะ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 263
+      }
+    },
+    {
+      "id": "E4-26",
+      "episode": 4,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "หลังป้ายมีคำเตือนให้เว้นจากมอน แต่ในรายงานไม่มี",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 264
+      }
+    },
+    {
+      "id": "E4-27",
+      "episode": 4,
+      "kind": "main",
+      "speaker": "luna",
+      "speakerName": "ลูน่า",
+      "text": "มีข้อความด้านหลังจริงด้วย… งั้นต้องเทียบกับต้นฉบับทั้งหน้า",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 265
+      }
+    },
+    {
+      "id": "E4-28",
+      "episode": 4,
+      "kind": "main",
+      "speaker": "kai",
+      "speakerName": "ไค",
+      "text": "แล้วทางอ้อมที่ฉันบอกล่ะ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 266
+      }
+    },
+    {
+      "id": "E4-29",
+      "episode": 4,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "รอบนี้กลับทางอ้อมได้ ไม่ต้องผ่านพวกปูตรงป้าย",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 267
+      }
+    },
+    {
+      "id": "E4-30",
+      "episode": 4,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "งั้นฉันจะลงไว้ว่าเป็นทางที่ตรวจแล้วในรอบนี้ค่ะ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 268
+      }
+    },
+    {
+      "id": "E4-31",
+      "episode": 4,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "รับรายงานแล้วค่ะ ฉันจะหยุดแจกใบทางลัดไว้ก่อน ระหว่างเทียบข้อความให้ครบ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 274
+      }
+    },
+    {
+      "id": "E5-01",
+      "episode": 5,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "ก่อนแก้รายงาน ช่วยตรวจช่วงทางตะวันตกอีกหน่อยค่ะ มีงานล่าด้วงลูกโอ๊กอยู่ด้วย",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 288
+      }
+    },
+    {
+      "id": "E5-02",
+      "episode": 5,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "ล่าให้ครบแล้วกลับมาช่วยเทียบต้นฉบับกับทางที่ไปมานะคะ จะได้แก้ประกาศให้ครบทีเดียว",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 289
+      }
+    },
+    {
+      "id": "E5-03",
+      "episode": 5,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "ได้เลย เริ่มตรงไหน",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 290
+      }
+    },
+    {
+      "id": "E5-04",
+      "episode": 5,
+      "kind": "main",
+      "speaker": "luna",
+      "speakerName": "ลูน่า",
+      "text": "ใบที่แจกเขียนว่า “ขากลับใช้ทางเลียบป้าย” แล้วก็จบเลย",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 296
+      }
+    },
+    {
+      "id": "E5-05",
+      "episode": 5,
+      "kind": "main",
+      "speaker": "luna",
+      "speakerName": "ลูน่า",
+      "text": "แต่ต้นฉบับมีต่อข้างล่าง “มีมอนอยู่ชิดทาง อย่าฝืนฝ่าเป็นกลุ่ม”",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 297
+      }
+    },
+    {
+      "id": "E5-06",
+      "episode": 5,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "ประโยคเดียวกับหลังป้ายเลย",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 298
+      }
+    },
+    {
+      "id": "E5-07",
+      "episode": 5,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "ตอนคัดคงเห็นส่วนล่างเป็นหมายเหตุ เลยไม่ได้เอามาด้วย",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 299
+      }
+    },
+    {
+      "id": "E5-08",
+      "episode": 5,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "ฉันเองก็ไม่ได้เปิดเทียบต้นฉบับ ขอโทษด้วยนะคะ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 300
+      }
+    },
+    {
+      "id": "E5-09",
+      "episode": 5,
+      "kind": "main",
+      "speaker": "kai",
+      "speakerName": "ไค",
+      "text": "ถึงว่าตามกระดาษแล้วไปเจอสไลม์เฉยเลย",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 301
+      }
+    },
+    {
+      "id": "E5-10",
+      "episode": 5,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "งั้นเพิ่มคำเตือนกับทางอ้อมที่ไปดูมาได้ไหม",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 302
+      }
+    },
+    {
+      "id": "E5-11",
+      "episode": 5,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "ได้ค่ะ แล้วฉันจะใส่วันที่ตรวจไว้ด้วย จะได้รู้ว่าข้อมูลเก่าแค่ไหน",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 303
+      }
+    },
+    {
+      "id": "E5-12",
+      "episode": 5,
+      "kind": "main",
+      "speaker": "luna",
+      "speakerName": "ลูน่า",
+      "text": "ฉันจะวาดทางอ้อมเพิ่ม ให้เห็นคู่กับป้ายเดิม",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 304
+      }
+    },
+    {
+      "id": "E5-13",
+      "episode": 5,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "ขอเช็กอีกทีนะคะ ป้ายยังอยู่ที่เดิม ข้างป้ายมีคำเตือน และรอบนี้กลับทางอ้อมได้",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 310
+      }
+    },
+    {
+      "id": "E5-14",
+      "episode": 5,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "ตามนั้นเลย",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 311
+      }
+    },
+    {
+      "id": "E5-15",
+      "episode": 5,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "งั้นยืนยันรายงานตรงนี้ได้เลยค่ะ ฉันจะใช้ข้อมูลนี้แก้ใบใหม่",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 312
+      }
+    },
+    {
+      "id": "E5-16",
+      "episode": 5,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "แก้แล้วค่ะ ต่อไปคนที่รับรายงานจะได้อ่านคำเตือนครบ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 318
+      }
+    },
+    {
+      "id": "E5-17",
+      "episode": 5,
+      "kind": "main",
+      "speaker": "kai",
+      "speakerName": "ไค",
+      "text": "งั้นดีเลย คนต่อไปจะได้ไม่เดินตามฉัน",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 319
+      }
+    },
+    {
+      "id": "E5-18",
+      "episode": 5,
+      "kind": "main",
+      "speaker": "luna",
+      "speakerName": "ลูน่า",
+      "text": "เขาก็เดินตามรายงานสิ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 320
+      }
+    },
+    {
+      "id": "E5-19",
+      "episode": 5,
+      "kind": "main",
+      "speaker": "kai",
+      "speakerName": "ไค",
+      "text": "ใช่ แต่ฉันหมายถึง… เอาเป็นว่าไม่ต้องอ้อมแบบงง ๆ แล้ว",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 321
+      }
+    },
+    {
+      "id": "E5-20",
+      "episode": 5,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "ขอบคุณทั้งสามคนนะคะ ฉันจะลงชื่อคนตรวจไว้ในรายงานฉบับนี้",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 322
+      }
+    },
+    {
+      "id": "E5-21",
+      "episode": 5,
+      "kind": "main",
+      "speaker": "luna",
+      "speakerName": "ลูน่า",
+      "text": "ยังมีอีกอย่าง ตรงขอบสมุดมีคนเขียนต่อไว้ด้วย",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 328
+      }
+    },
+    {
+      "id": "E5-22",
+      "episode": 5,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "เขียนว่าอะไร",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 329
+      }
+    },
+    {
+      "id": "E5-23",
+      "episode": 5,
+      "kind": "main",
+      "speaker": "luna",
+      "speakerName": "ลูน่า",
+      "text": "“กลับมาตรวจแล้ว” หมึกดูใหม่กว่าส่วนอื่น ฉันยังไม่รู้ว่าใครเขียน",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 330
+      }
+    },
+    {
+      "id": "E5-24",
+      "episode": 5,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "งั้นจดแยกไว้ก่อนค่ะ ในรายงานทางกลับใช้เฉพาะเรื่องที่เราตรวจแล้ว",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 331
+      }
+    },
+    {
+      "id": "E6-01",
+      "episode": 6,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "รายงานฉบับใหม่พร้อมแล้วค่ะ ช่วยตรวจจุดท้ายทางที่มีกอบลินก่อน แล้วกลับมาดูด้วยกันนะคะ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 347
+      }
+    },
+    {
+      "id": "E6-02",
+      "episode": 6,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "ใส่ชื่อฉันไว้ด้วยเหรอ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 348
+      }
+    },
+    {
+      "id": "E6-03",
+      "episode": 6,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "ค่ะ คุณเป็นคนออกไปตรวจมาเองนี่",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 349
+      }
+    },
+    {
+      "id": "E6-04",
+      "episode": 6,
+      "kind": "main",
+      "speaker": "kai",
+      "speakerName": "ไค",
+      "text": "ฉันขอลงชื่อด้วยได้ไหม ตรงคนที่หลงทางคนแรกก็ได้",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 350
+      }
+    },
+    {
+      "id": "E6-05",
+      "episode": 6,
+      "kind": "main",
+      "speaker": "luna",
+      "speakerName": "ลูน่า",
+      "text": "งั้นเผื่อที่ให้ฉันด้วย คนที่อ่านแผนที่กลับหัว",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 351
+      }
+    },
+    {
+      "id": "E6-06",
+      "episode": 6,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "จะให้เขียนแบบนั้นจริง ๆ เหรอคะ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 352
+      }
+    },
+    {
+      "id": "E6-07",
+      "episode": 6,
+      "kind": "main",
+      "speaker": "kai",
+      "speakerName": "ไค",
+      "text": "ไม่เอาก็ได้ครับ เขียนแค่ว่าช่วยตรวจทางก็พอ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 353
+      }
+    },
+    {
+      "id": "E6-08",
+      "episode": 6,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "ตอนสมัครยังไม่คิดเลยว่าจะได้มานั่งแก้แผนที่",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 354
+      }
+    },
+    {
+      "id": "E6-09",
+      "episode": 6,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "ฉันก็ไม่คิดว่าจะลืมตรวจข้อความข้างล่างเหมือนกันค่ะ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 355
+      }
+    },
+    {
+      "id": "E6-10",
+      "episode": 6,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "อ่านแล้วตรงกับที่เห็นไหมคะ ถ้าตรง กดยืนยันรายงานได้เลย",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 356
+      }
+    },
+    {
+      "id": "E6-11",
+      "episode": 6,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "บันทึกเรียบร้อยแล้วค่ะ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 362
+      }
+    },
+    {
+      "id": "E6-12",
+      "episode": 6,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "ตอนสมัคร ตรงนี้มีแค่ชื่อคุณ ตอนนี้มีเรื่องที่คนอื่นใช้ต่อได้แล้วนะคะ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 363
+      }
+    },
+    {
+      "id": "E6-13",
+      "episode": 6,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "เดี๋ยวออกไปดูมาอีก",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 364
+      }
+    },
+    {
+      "id": "E6-14",
+      "episode": 6,
+      "kind": "main",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "ได้ค่ะ แล้วกลับมาเล่าให้ฟังด้วยนะ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 365
+      }
+    },
+    {
+      "id": "E6-15",
+      "episode": 6,
+      "kind": "main",
+      "speaker": "nadia",
+      "speakerName": "นาเดีย",
+      "text": "มีนาบอกว่าได้คนช่วยแก้รายงานแล้ว ฝีมือเรานี่เอง",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 373
+      }
+    },
+    {
+      "id": "E6-16",
+      "episode": 6,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "ทีแรกแค่ออกไปล่าสไลม์น่ะ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 374
+      }
+    },
+    {
+      "id": "E6-17",
+      "episode": 6,
+      "kind": "main",
+      "speaker": "nadia",
+      "speakerName": "นาเดีย",
+      "text": "แล้วก็กลับมามองเห็นอะไรเพิ่มสินะ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 375
+      }
+    },
+    {
+      "id": "E6-18",
+      "episode": 6,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "คราวนี้อย่างน้อยก็จำทางกลับได้แล้ว",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 376
+      }
+    },
+    {
+      "id": "E6-19",
+      "episode": 6,
+      "kind": "main",
+      "speaker": "nadia",
+      "speakerName": "นาเดีย",
+      "text": "ดีเลย ครูจะได้ไม่ต้องออกไปตาม",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 377
+      }
+    },
+    {
+      "id": "E6-20",
+      "episode": 6,
+      "kind": "main",
+      "speaker": "nadia",
+      "speakerName": "นาเดีย",
+      "text": "เรื่องสายอาชีพ อยากลองดูหรือยัง",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 378
+      }
+    },
+    {
+      "id": "E6-21",
+      "episode": 6,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "ขอรู้ก่อนว่าแต่ละสายเป็นยังไง",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 379
+      }
+    },
+    {
+      "id": "E6-22",
+      "episode": 6,
+      "kind": "main",
+      "speaker": "nadia",
+      "speakerName": "นาเดีย",
+      "text": "ได้สิ มาดูสายที่เลือกได้ตอนนี้กัน",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 380
+      }
+    },
+    {
+      "id": "E6-23",
+      "episode": 6,
+      "kind": "main",
+      "speaker": "nadia",
+      "speakerName": "นาเดีย",
+      "text": "ยังมีเงื่อนไขที่ต้องฝึกให้ครบอีกหน่อย ลองดูตรงนี้นะ พร้อมเมื่อไหร่ค่อยมาหาครู",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 386
+      }
+    },
+    {
+      "id": "E6-24",
+      "episode": 6,
+      "kind": "main",
+      "speaker": "nadia",
+      "speakerName": "นาเดีย",
+      "text": "ไม่ต้องรีบเลือกเพราะใครหรอก ลองดูว่าเราชอบสู้แบบไหน",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 387
+      }
+    },
+    {
+      "id": "E6-25",
+      "episode": 6,
+      "kind": "main",
+      "speaker": "luna",
+      "speakerName": "ลูน่า",
+      "text": "จำคำว่า “กลับมาตรวจแล้ว” ในสมุดได้ไหม ฉันยังติดใจอยู่",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 395
+      }
+    },
+    {
+      "id": "E6-26",
+      "episode": 6,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "คนเขียนอาจยังอยู่แถวนี้ก็ได้",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 396
+      }
+    },
+    {
+      "id": "E6-27",
+      "episode": 6,
+      "kind": "main",
+      "speaker": "luna",
+      "speakerName": "ลูน่า",
+      "text": "ถ้าเจอเซนอีก ลองถามดูได้ไหม เขาเหมือนจะสนใจรอยเขียนพวกนี้เหมือนกัน",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 397
+      }
+    },
+    {
+      "id": "E6-28",
+      "episode": 6,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "สมุดที่กิลด์ก็มีคนเขียนเพิ่ม นายรู้ไหมว่าใคร",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 403
+      }
+    },
+    {
+      "id": "E6-29",
+      "episode": 6,
+      "kind": "main",
+      "speaker": "zen",
+      "speakerName": "เซน",
+      "text": "ยังมีคนเขียนต่ออยู่งั้นเหรอ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 404
+      }
+    },
+    {
+      "id": "E6-30",
+      "episode": 6,
+      "kind": "main",
+      "speaker": "player",
+      "speakerName": "ผู้เล่น",
+      "text": "ถ้าจะตามหา ควรเริ่มตรงไหน",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 405
+      }
+    },
+    {
+      "id": "E6-31",
+      "episode": 6,
+      "kind": "main",
+      "speaker": "zen",
+      "speakerName": "เซน",
+      "text": "คราวหน้าอย่าดูแค่ทางไป",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 406
+      }
+    },
+    {
+      "id": "R1-01",
+      "episode": 1,
+      "kind": "repeat",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "มาสมัครเมื่อไหร่ก็คุยกับฉันตรงนี้ได้เลยค่ะ",
+      "sourceCondition": "ยังไม่สมัคร ปิดหน้าต่างไปก่อน",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 418
+      }
+    },
+    {
+      "id": "R1-02",
+      "episode": 1,
+      "kind": "repeat",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "ดาบอยู่ในกระเป๋าค่ะ เลือกดาบนักเดินทางแล้วกดสวมใส่ได้เลย",
+      "sourceCondition": "สมัครแล้ว ยังไม่สวมดาบ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 419
+      }
+    },
+    {
+      "id": "R1-03",
+      "episode": 1,
+      "kind": "repeat",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "พริมขายยาอยู่ที่ตลาดกลางค่ะ มองหาหมวกสีม่วงนะคะ",
+      "sourceCondition": "ยังต้องซื้อยา",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 420
+      }
+    },
+    {
+      "id": "R1-04",
+      "episode": 1,
+      "kind": "repeat",
+      "speaker": "prim",
+      "speakerName": "พริม",
+      "text": "จะเอาเพิ่มอีกกี่ขวดดีจ๊ะ",
+      "sourceCondition": "ร้านยา ยังซื้อไม่ครบ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 421
+      }
+    },
+    {
+      "id": "R1-05",
+      "episode": 1,
+      "kind": "repeat",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "ทุ่งใบอ่อนออกทางประตูทิศเหนือค่ะ",
+      "sourceCondition": "ต้องกลับไปทุ่ง",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 422
+      }
+    },
+    {
+      "id": "R1-06",
+      "episode": 1,
+      "kind": "repeat",
+      "speaker": "system",
+      "speakerName": "ระบบ",
+      "text": "เก็บเยลลี่สไลม์ในทุ่งใบอ่อน",
+      "sourceCondition": "ยังต้องเก็บเยลลี่",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 423
+      }
+    },
+    {
+      "id": "R1-07",
+      "episode": 1,
+      "kind": "repeat",
+      "speaker": "toby",
+      "speakerName": "โทบี้",
+      "text": "ส่วนที่ขายไป ผมจดไว้แล้วครับ จะขายเพิ่มอีกไหม",
+      "sourceCondition": "ยังขายได้บางส่วนและอยู่ขั้นขาย",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 424
+      }
+    },
+    {
+      "id": "R1-08",
+      "episode": 1,
+      "kind": "repeat",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "งานพร้อมส่งแล้วค่ะ กดส่งเควสได้เลยนะคะ",
+      "sourceCondition": "พร้อมส่ง แต่ปิดก่อนยืนยัน",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 425
+      }
+    },
+    {
+      "id": "R1-09",
+      "episode": 1,
+      "kind": "repeat",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "วันนี้ไปเจออะไรมาอีกบ้างคะ ฉันเหลาดินสอรอแล้ว",
+      "sourceCondition": "หลังจบ กลับมาคุย",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 426
+      }
+    },
+    {
+      "id": "R2-01",
+      "episode": 2,
+      "kind": "repeat",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "ถ้าวันนี้จะออกทุ่ง มีงานล่าเห็ดปุ๊กปิ๊กอยู่นะคะ",
+      "sourceCondition": "ยังไม่รับงานรอบใหม่",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 427
+      }
+    },
+    {
+      "id": "R2-02",
+      "episode": 2,
+      "kind": "repeat",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "ยังเหลืองานล่าเห็ดค่ะ ดูยอดที่ต้องทำได้ในภารกิจนะคะ",
+      "sourceCondition": "รับแล้ว ยังล่าไม่ครบ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 428
+      }
+    },
+    {
+      "id": "R2-03",
+      "episode": 2,
+      "kind": "repeat",
+      "speaker": "kai",
+      "speakerName": "ไค",
+      "text": "กำลังจะไปหามีนาใช่ไหม ฉันมีเรื่องทางลัดอยากเล่า",
+      "sourceCondition": "ยังไม่ได้คุยไคขากลับ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 429
+      }
+    },
+    {
+      "id": "R2-04",
+      "episode": 2,
+      "kind": "repeat",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "พร้อมแล้วมาส่งรายงานที่ฉันได้เลยค่ะ",
+      "sourceCondition": "ได้ฟังเรื่องทางแล้ว พร้อมส่ง",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 430
+      }
+    },
+    {
+      "id": "R2-05",
+      "episode": 2,
+      "kind": "repeat",
+      "speaker": "kai",
+      "speakerName": "ไค",
+      "text": "คราวนี้ฉันจะจำทั้งทางไปกับทางกลับเลย",
+      "sourceCondition": "หลังจบ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 431
+      }
+    },
+    {
+      "id": "R3-01",
+      "episode": 3,
+      "kind": "repeat",
+      "speaker": "luna",
+      "speakerName": "ลูน่า",
+      "text": "ถ้าจะออกทุ่งอีก ช่วยงานกระต่ายแล้วแวะดูป้ายให้หน่อยได้ไหม",
+      "sourceCondition": "ยังไม่รับเรื่องป้าย",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 432
+      }
+    },
+    {
+      "id": "R3-02",
+      "episode": 3,
+      "kind": "repeat",
+      "speaker": "luna",
+      "speakerName": "ลูน่า",
+      "text": "ดูยอดกระต่ายในภารกิจได้เลยนะ แล้วอย่าลืมไปตรวจป้ายข้างทางกลับด้วย",
+      "sourceCondition": "รับแล้ว ยังไม่ตรวจป้าย",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 433
+      }
+    },
+    {
+      "id": "R3-03",
+      "episode": 3,
+      "kind": "repeat",
+      "speaker": "system",
+      "speakerName": "ระบบ",
+      "text": "กลับไปรายงานลูน่าที่กิลด์",
+      "sourceCondition": "ตรวจแล้ว พร้อมกลับ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 434
+      }
+    },
+    {
+      "id": "R3-04",
+      "episode": 3,
+      "kind": "repeat",
+      "speaker": "luna",
+      "speakerName": "ลูน่า",
+      "text": "กลับมาแล้วเหรอ ขอดูสิ่งที่จดไว้อีกทีนะ",
+      "sourceCondition": "พร้อมส่ง แต่ปิดก่อนยืนยัน",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 435
+      }
+    },
+    {
+      "id": "R3-05",
+      "episode": 3,
+      "kind": "repeat",
+      "speaker": "luna",
+      "speakerName": "ลูน่า",
+      "text": "วันนี้ทำเครื่องหมายด้านบนสมุดไว้แล้ว จะได้ไม่หมุนใหม่ทุกรอบ",
+      "sourceCondition": "หลังจบ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 436
+      }
+    },
+    {
+      "id": "R4-01",
+      "episode": 4,
+      "kind": "repeat",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "ถ้าจะไปล่าปู ช่วยดูทางกลับให้อีกรอบได้ไหมคะ",
+      "sourceCondition": "ยังไม่รับงานตรวจทาง",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 437
+      }
+    },
+    {
+      "id": "R4-02",
+      "episode": 4,
+      "kind": "repeat",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "ลองดูแถวป้ายกับทางอ้อมให้ครบก่อนนะคะ จะได้บอกทางคนอื่นถูก",
+      "sourceCondition": "รับแล้ว ยังตรวจไม่ครบ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 438
+      }
+    },
+    {
+      "id": "R4-03",
+      "episode": 4,
+      "kind": "repeat",
+      "speaker": "zen",
+      "speakerName": "เซน",
+      "text": "อ่านด้านหลังด้วย จะได้รู้ว่าฉันพูดถึงอะไร",
+      "sourceCondition": "คุยเซนแล้ว แต่ยังไม่ตรวจด้านหลังป้าย",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 439
+      }
+    },
+    {
+      "id": "R4-04",
+      "episode": 4,
+      "kind": "repeat",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "กลับมาแล้วเหรอคะ ฉันรอจดเรื่องทางอยู่พอดี",
+      "sourceCondition": "ตรวจครบ พร้อมส่ง",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 440
+      }
+    },
+    {
+      "id": "R4-05",
+      "episode": 4,
+      "kind": "repeat",
+      "speaker": "zen",
+      "speakerName": "เซน",
+      "text": "อ่านครบสองด้านแล้วใช่ไหม",
+      "sourceCondition": "หลังจบ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 441
+      }
+    },
+    {
+      "id": "R5-01",
+      "episode": 5,
+      "kind": "repeat",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "ช่วยงานด้วงลูกโอ๊กก่อนนะคะ แล้วมาดูต้นฉบับที่กิลด์ด้วยกัน",
+      "sourceCondition": "ยังไม่รับเรื่องเทียบรายงาน",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 442
+      }
+    },
+    {
+      "id": "R5-02",
+      "episode": 5,
+      "kind": "repeat",
+      "speaker": "luna",
+      "speakerName": "ลูน่า",
+      "text": "ดูยอดด้วงในภารกิจก่อนได้เลย พอครบแล้วมาลองอ่านบรรทัดข้างล่างในต้นฉบับด้วยกันนะ",
+      "sourceCondition": "รับแล้ว ยังไม่ได้เปิดดูต้นฉบับ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 443
+      }
+    },
+    {
+      "id": "R5-03",
+      "episode": 5,
+      "kind": "repeat",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "ยืนยันข้อแก้ไขได้เลยค่ะ ฉันจะได้จัดรายงานฉบับใหม่",
+      "sourceCondition": "เทียบแล้ว พร้อมส่ง",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 444
+      }
+    },
+    {
+      "id": "R5-04",
+      "episode": 5,
+      "kind": "repeat",
+      "speaker": "kai",
+      "speakerName": "ไค",
+      "text": "วันนี้ถ้าใครถามทาง ฉันจะให้ดูใบใหม่แน่นอน",
+      "sourceCondition": "หลังจบ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 445
+      }
+    },
+    {
+      "id": "R6-01",
+      "episode": 6,
+      "kind": "repeat",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "งานตรวจช่วงกอบลินอยู่ในภารกิจค่ะ ทำครบแล้วกลับมาดูรายงานฉบับใหม่ด้วยกันนะคะ",
+      "sourceCondition": "ยังไม่รับตรวจฉบับใหม่",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 446
+      }
+    },
+    {
+      "id": "R6-02",
+      "episode": 6,
+      "kind": "repeat",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "ดูเป้าหมายในภารกิจก่อนได้ค่ะ ทำครบแล้วกลับมาดูรายงานด้วยกัน",
+      "sourceCondition": "รับแล้ว ยังไม่ยืนยัน",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 447
+      }
+    },
+    {
+      "id": "R6-03",
+      "episode": 6,
+      "kind": "repeat",
+      "speaker": "mina",
+      "speakerName": "มีนา",
+      "text": "ใครมารับรายงานตอนนี้ ก็ได้อ่านเรื่องที่คุณช่วยตรวจแล้วค่ะ",
+      "sourceCondition": "หลังจบ",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 448
+      }
+    },
+    {
+      "id": "R6-04",
+      "episode": 6,
+      "kind": "repeat",
+      "speaker": "nadia",
+      "speakerName": "นาเดีย",
+      "text": "ออกไปลองมาแล้วเป็นไง ชอบสู้แบบไหนมากที่สุด",
+      "sourceCondition": "คุยนาเดียหลังฟังเรื่องอาชีพแล้ว",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 449
+      }
+    },
+    {
+      "id": "R6-05",
+      "episode": 6,
+      "kind": "repeat",
+      "speaker": "zen",
+      "speakerName": "เซน",
+      "text": "กลับเมืองทางนี้ เดินดูทางด้วยล่ะ",
+      "sourceCondition": "ถามเซนก่อนถึงเรื่องสมุด",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 450
+      }
+    },
+    {
+      "id": "R6-06",
+      "episode": 6,
+      "kind": "repeat",
+      "speaker": "zen",
+      "speakerName": "เซน",
+      "text": "เห็นอะไรเพิ่มเมื่อไหร่ ค่อยเอามาเล่า",
+      "sourceCondition": "ถามเซนหลังได้ยิน E6-31 แล้ว",
+      "source": {
+        "file": "../main-quest-dialogue.md",
+        "line": 451
+      }
+    }
+  ]
+}

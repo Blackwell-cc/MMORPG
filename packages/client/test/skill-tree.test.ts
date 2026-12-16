@@ -63,15 +63,15 @@ test("prerequisite lines go left to right and carry the rank from the skill tabl
     { skillId: "warrior.breather", rank: 2 },
   ]);
   assert.deepEqual(needChain("warrior.thrust"), []);
-  assert.deepEqual(lineCount("blade", START), { learned: 2, total: 3 });
+  assert.deepEqual(lineCount("blade", START), { learned: 2, total: 5 });
 });
 
 test("node states: learned, ready, locked, and grey for skills not in the game yet", () => {
   assert.equal(nodeState("warrior.skill1", START, 0), "learned");
-  // (G5.19) 5 สกิลของ Warrior มีท่าในเกมแล้ว · ติดตัวยังเป็นสีเทา
+  assert.equal(Object.keys(SKILL_NODES).length, 16);
   assert.equal(nodeState("warrior.thrust", START, 3), "learned");
-  assert.equal(nodeState("warrior.steadfast", START, 3), "not-in-game", "has a rank but no move in the game");
-  assert.equal(nodeState("warrior.riposte", START, 3), "not-in-game");
+  assert.equal(nodeState("warrior.steadfast", START, 3), "learned", "start rank is active");
+  assert.equal(nodeState("warrior.riposte", START, 3), "locked");
   assert.equal(rankOf(undefined, "warrior.skill1"), 2, "no data yet = table start rank");
   assert.equal(rankOf({ "warrior.skill1": 5 }, "warrior.skill1"), 5);
   assert.equal(learnBlock("warrior.skill1", undefined, undefined), "no-data");

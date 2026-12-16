@@ -4,6 +4,10 @@
 
 [ดูทั้งสี่ประตู](../previews/village-gates-live/four.jpg) · [เส้นทาง](../previews/village-gates-live/map.jpg) · [ชิ้นภาพ](../previews/village-gates-live/parts.png) · [หน้าทดลอง](../previews/village-gates-live/index.html) · [มินิแมป](../art/final/village-gates-live/town-01.webp)
 
+**G9.24 · เจ้าของรับแบบเมื่อ 16 ธ.ค. 2026** ใช้หมู่บ้านนักผจญภัยหลังแก้บันไดออกซ้ายเป็นผังหลักของ `town-01` ดู [ข้อมูลประตู](../data/Town/village-gates.json) และ [ต้นฉบับ](../art/raw/village-gates-live/) · Codex ดูแลข้อมูลอ้างอิงและการตรวจใน `codex/village-approval` ส่วน G9.23 ของ Claude Code ดูแลการรวมใน `packages`
+
+ตรวจเทียบชุดนำเข้ากับ [โค้ด G9.23](https://github.com/Blackwell-cc/MMORPG/commit/35d04a3353031cc07f2f2c47273506956c193358) ที่ [รุ่นทดสอบ a49bfae](https://github.com/Blackwell-cc/MMORPG/blob/a49bfae4cc073ce150f1446932c361618bebd4f7/tools/e2e/village-gates.mjs) ตรงกัน 13 ไฟล์ ทั้งผัง ตัววาด ภาพ มินิแมป และเทสต์ ป้ายกำกับ `proposal` ในสำเนา manifest v69 ของรุ่นนั้นเป็นข้อมูลก่อนรับแบบ ให้ยึด [สถานะภาพล่าสุด](../art/final/village-gates-live/manifest.json) สำหรับ G9.22 การรับผังไม่เปิดทางเพิ่มหรือเปลี่ยนข้อมูลผู้เล่น
+
 ## ขอบเขตที่ตกลง
 
 เจ้าของให้แยกประตูสี่ทิศตาม G9.21 และทดสอบกับหมู่บ้านเดิม ป้ายต้องมีชื่อพื้นที่กับเลเวลมอนสเตอร์ วงและป้ายเปลี่ยนตามเลเวลตัวละคร ใช้ป้ายข้อความและกุญแจแยกสถานะเส้นทางออกจากสีความเสี่ยง
@@ -35,7 +39,7 @@
 
 เปิด `previews/village-gates-live/index.html` จากสำเนาโปรเจกต์ใน Chrome ได้โดยตรง กดชื่อพื้นที่ เลื่อนเลเวล เลือกเดินจากลานหรือใช้ WASD หรือคลิกขวา กด M สลับผัง เปิดขอบชนเพื่อตรวจวงสีฟ้าและสิ่งกีดขวางสีแดง หน้าตรวจใช้ภาพตัวละครและคนประกอบฉากเดิมสำหรับดูสเกล ไม่จำลองระบบต่อสู้และบทสนทนา
 
-รันที่ราก repo ด้วย Node 24 บนฐานก่อนติดตั้ง ใช้ Playwright ที่มีอยู่ใน previews/npc-motion-v71 หรือระบุ PLAYWRIGHT_DIR และ CHROME_PATH ถ้าเก็บต่างที่
+รันที่ราก repo ด้วย Node 24 ได้ทั้งก่อนและหลังนำเข้า G9.23 ใช้ Playwright ที่มีอยู่ใน previews/npc-motion-v71 หรือระบุ PLAYWRIGHT_DIR และ CHROME_PATH ถ้าเก็บต่างที่
 
 ```
 node previews/village-gates-live/build.mjs --check
@@ -44,8 +48,10 @@ node previews/village-gates-live/browser-check.mjs
 node coord/check-task-board.mjs
 ```
 
-สำหรับ Claude Code ให้สร้างชุด 13 ไฟล์ใน `previews/village-gates-live/handoff/packages/` ด้วย `node previews/village-gates-live/prepare.mjs` ใน checkout สาขาเกมที่ยังไม่มี handoff ตัวสร้างใช้ซอร์สของ checkout นั้นและหยุดเมื่อไม่พบตำแหน่งแก้ที่คาดไว้ ไม่เขียนลง packages จริง ตรวจ diff กับฐานที่จะนำเข้า โดยเฉพาะรายการประตูและไฟล์ทดสอบที่เคยนับประตูเดียว ย้ายเฉพาะผลที่ตรวจแล้วไป path เดียวกันในสาขาเกมของหัวหน้า โค้ดใช้ manifest v69 เดิมเสริมภาพใหม่ มีมินิแมป v71 และเลี่ยงการวาดป้ายทางออกเก่าซ้ำ
+**ถ้ามี G9.23 แล้ว** รัน `node previews/village-gates-live/prepare.mjs` เพื่อตรวจผังจริง จุดรับ ทางเดิน ขอบชน และไฟล์ภาพเทียบกับชุดที่รับแล้ว คำสั่งนี้ข้ามการสร้างไฟล์เมื่อพบผังที่ติดตั้งแล้ว หากตรวจไม่ผ่านให้ดูความต่างของสาขาก่อนเสมอ
 
-`node previews/village-gates-live/verify.mjs` ทดสอบ handoff ที่สร้างไว้ในสำเนาชั่วคราว ใช้ node_modules ของ repo หรือ UPCLASS_DEPS ที่ชี้ไปรากสำเนาอื่นซึ่งติดตั้ง dependency ตรงรุ่นแล้ว ผลตรวจฐานนี้ผ่าน typecheck ของ shared และ client ผ่าน 25 กรณีด้านผัง จุดชน ป้ายและทางเชื่อม อีก 19 กรณีด้านการย้ายห้อง ไม่ได้ทดสอบทั้งเกมออนไลน์
+**เฉพาะฐานก่อน G9.23** ให้สร้างชุด 13 ไฟล์ใน `previews/village-gates-live/handoff/packages/` ด้วย `node previews/village-gates-live/prepare.mjs` ใน checkout สาขาเกมที่ยังไม่มี handoff ตัวสร้างใช้ซอร์สของ checkout นั้นและหยุดเมื่อไม่พบตำแหน่งแก้ที่คาดไว้ ไม่เขียนลง packages จริง ตรวจ diff กับฐานที่จะนำเข้า โดยเฉพาะรายการประตูและไฟล์ทดสอบที่เคยนับประตูเดียว ย้ายเฉพาะผลที่ตรวจแล้วไป path เดียวกันในสาขาเกมของหัวหน้า โค้ดใช้ manifest v69 เดิมเสริมภาพใหม่ มีมินิแมป v71 และเลี่ยงการวาดป้ายทางออกเก่าซ้ำ
+
+`node previews/village-gates-live/verify.mjs` ทดสอบในสำเนาชั่วคราว เมื่อมี G9.23 แล้วจะอ่านจากเกมโดยตรงและข้าม handoff เก่า ถ้ายังไม่มีให้สร้าง handoff ก่อน ใช้ node_modules ของ repo หรือ UPCLASS_DEPS ที่ชี้ไปรากสำเนาอื่นซึ่งติดตั้ง dependency ตรงรุ่นแล้ว ผลตรวจฐานนี้ผ่าน typecheck ของ shared และ client ผ่าน 25 กรณีด้านผัง จุดชน ป้ายและทางเชื่อม อีก 19 กรณีด้านการย้ายห้อง ไม่ได้ทดสอบทั้งเกมออนไลน์
 
 ทดสอบเดินไปกลับด้วย `moveBody` ทุกระยะไม่เกิน 4 พิกเซล ตรวจรัศมีจริง 16 และเพิ่มเป็น 33 ตลอดทางขาไป รวมจุดรับและทางออกจากวง ตรวจหน้าแยกด้วย Chrome 320, 390, 820, 1366 และ 1536 พิกเซล งานต่อ G9.23 ให้ Claude Code ตรวจและรวมชุดนี้ในสาขาเกมบนฐานล่าสุด จากนั้น G9.12 รอข้อมูลมอนและห้องจริง G9.13 ตรวจป้ายกับ HUD และมินิแมปเมื่อรวมเข้าเกม

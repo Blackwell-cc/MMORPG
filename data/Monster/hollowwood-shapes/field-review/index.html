@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="th"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ป่าโพรงไม้ • ทดลองเทียบสัดส่วน</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1600px;background:#0c1e20;color:#fff5da;padding:2.4vw;font:17px/1.65 "Leelawadee UI",Tahoma,sans-serif}
+header,nav,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:20px}
+h1,h2,h3,p{margin:0}h1{font-size:30px}h2{font-size:28px}h3{color:#ffda94;font-size:19px;margin-top:18px}
+small{color:#acd0bf}a{color:#ffda94}button{font:inherit;cursor:pointer;border:1px solid #43675d;background:#183533;color:inherit;padding:6px 14px;border-radius:10px}
+button[aria-pressed=true],button:hover{color:#142921;background:#ffda94}button:focus-visible{outline:3px solid #fff;outline-offset:2px}nav{gap:7px;margin-bottom:18px}
+main{display:grid;grid-template-columns:minmax(0,2.3fr) minmax(325px,1fr);gap:20px}
+article,aside{border:1px solid #385a50;border-radius:17px;background:#17302e;overflow:hidden;align-self:start}
+aside{padding:20px 24px}#scene{position:relative}#pic{width:100%;display:block}.pad{padding:12px 18px;justify-content:space-between}
+#scene .spot{position:absolute;width:13.125%;height:4.36%;border:0;background:none;border-radius:8px;padding:0}
+.spot:hover{outline:2px solid #f9da9a}#info img{width:32px;vertical-align:middle;margin-right:8px}
+footer{margin-top:16px;color:#a8c5bc;font-size:15px}
+#info strong{color:#9ee6ce;font-size:16px}#info p{margin-top:7px;font-size:16px}
+#detail{display:block;width:100%;aspect-ratio:2.4;object-fit:contain;margin:6px auto 14px}
+#scene.zoom{overflow:hidden}#scene.zoom #pic{transform:scale(1.65);transform-origin:50% 55%}
+@media(max-width:990px){main{grid-template-columns:1fr}h1{font-size:25px}button{font-size:15px;padding:6px 9px}#detail{max-width:400px}}
+</style>
+<header><div><small>UPCLASS ONLINE　 /　 HOLLOWWOOD　 •　 ขนาดที่เลือก V2</small><h1>ป่าโพรงไม้　เทียบสัดส่วนมอนสเตอร์</h1></div><a href="../../hollowwood-levels/index.html">ค่าสู้รายเลเวล ↗</a><a href="compare.jpg">ดูทั้งหกตัวพร้อมกัน ↗</a></header>
+<nav id="tabs"></nav>
+<main>
+<article><div id="scene"><img id="pic" src="map.jpg" alt="ป่าโพรงไม้"></div>
+<div class="row pad"><small id="caption"></small><button id="zoom" hidden>ขยายคู่เทียบ</button><a id="full" href="map.jpg" target="_blank">เปิดภาพเต็ม ↗</a></div></article>
+<aside id="info" aria-live="polite"></aside>
+</main>
+<footer>Warrior V99g = 100%　•　นับความสูงรวมใบและปีก ไม่นับระยะลอย　•　ภาพจำลองจากฉากเกม ยังไม่เปิดให้ต่อสู้</footer>
+<script src="options.js"></script>
+<script>
+const get=id=>document.getElementById(id);
+const {options}=draft;
+let selected=-1;
+const buttons=['ผังป่า',...options.map((o,i)=>'0'+(i+1)+' '+o.n)].map((t,i)=>{
+ const b=document.createElement('button');b.textContent=t;b.onclick=()=>show(i-1);get('tabs').append(b);return b;
+});
+const spots=options.map((m,i)=>{
+ const b=document.createElement('button');b.className='spot';b.setAttribute('aria-label',m.n+' '+m.zone);b.onclick=()=>{show(i);buttons[i+1].focus()};
+ b.style.left=(m.x/4-146)/19.2+'%';b.style.top=(m.y/4+13)/10.8+'%';get('scene').append(b);return b;
+});
+const reset=()=>{get('scene').classList.remove('zoom');get('zoom').textContent='ขยายคู่เทียบ'};
+get('zoom').onclick=()=>{if(get('scene').classList.toggle('zoom'))get('zoom').textContent='ดูเต็มฉาก';else reset()};
+function show(i){
+ selected=i;reset();get('zoom').hidden=i===-1;
+ buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j-1)));spots.forEach(b=>b.hidden=i!==-1);
+ const m=options[i],file=m?'site-0'+(i+1)+'.jpg':'map.jpg';
+ get('pic').src=file;get('full').href=file;get('pic').alt=m?'Warrior กับ'+m.n:'ผังป่าโพรงไม้';
+ get('caption').textContent=m?m.zone+'　·　'+m.x+', '+m.y+'　·　สูง '+m.size+'% ของ Warrior':'เลือกป้ายชื่อบนผังเพื่อดูภาพระยะใกล้';
+ if(!m){
+  get('info').innerHTML='<h2>จากทุ่งเข้าสู่ป่า</h2><p>เริ่มทางขวาที่เกาลัดหนาม แล้วเลือกไปดงเบิร์ชทางเหนือหรือลานตอไม้ตรงกลาง ตัวนิ่มอยู่ริมทางลงใต้ ส่วนเขี้ยวเมเปิลซุ่มลึกทางตะวันตกเฉียงใต้</p><h3>วิธีดูขนาด</h3><p>วาง Warrior ตัวเดิมซ้ำตามจุดเพื่อเทียบส่วนสูง แผนที่ย่อทุกตัวลงเท่ากัน ภาพแยกใช้กล้องและระยะยืนเดียวกันทั้งหกจุด</p><h3>ข้อเสนอเรื่องความยาก</h3><p>ตัวแรกเริ่มที่ Lv.10 รับช่วงกอบลิน Lv.8–12 ตัวท้ายเป็นมอนธรรมดาในลานแยก ผู้เล่นเดินอ้อมได้</p>';return;
+ }
+ get('info').innerHTML='<h2><img alt="" src="../../meadow-levels/elements/'+m.icon+'.svg">'+m.n+'</h2><strong>Lv.'+m.lvl+'　·　'+m.element+'　·　'+m.zone+'</strong><p>'+m.story+'</p><h3>'+m.move+'</h3><small>เตรียมท่า '+m.time.toFixed(2)+' วินาที</small><p>'+m.tell+'</p>'+(m.trait?'<h3>ลักษณะพิเศษ</h3><p>'+m.trait+'</p>':'');
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')show(-1);else if(e.key==='ArrowRight')show(selected===5?-1:selected+1);else if(e.key==='ArrowLeft')show(selected===-1?5:selected-1)});
+show(-1);
+</script></html>

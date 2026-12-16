@@ -1,4 +1,6 @@
-ภาพพื้นแถบเสียงรวม หน้าตั้งค่าเสียงแบบ B (G15.5) ตาม coord/visual-handoff-sound-ui.md (Codex d59e0f5)
-ground-B.png  คัดลอกตรงจาก previews/youngleaf-field/ground-B.png (bb9f70b ทุ่งใบอ่อน B ที่เจ้าของเลือก 12 ธ.ค.)
-sha256 f7023997fb467f2d9a52cd33bffad96f9588e4ad65426fdb35deb08745f81aec
-กรอบ ปุ่ม ปุ่มปิด (v71/quest) ไอคอน (v62/hud/icons.png) และฟอนต์ Prompt (v62/fonts) ใช้ไฟล์เดิมในเกม sha256 ตรงกับ art/final/quest-ui-v71 และ previews/field-hud แล้ว
+ภาพพื้นแถบเสียงและแผงตัวอย่างในหน้าตั้งค่าแบบ A (G15.9 แทน ground-B.png 3.5 MB · G15.16)
+ground-B-panel.webp  คัดลอกตรงจาก art/final/sound-strip/ground-B-panel.webp (Codex ย่อจาก previews/youngleaf-field/ground-B.png ทุ่งใบอ่อน B ที่เจ้าของเลือก 12 ธ.ค.)
+900 × 225 · 129,332 ไบต์ · sha256 65610877d2392187d13c880b92f62a9d3595369fbc822b6988f0c3c78777a0b5 ตรงกับ art/final/sound-strip/manifest.json
+ใช้ background-position center 27% / cover ตาม manifest · โหลดเมื่อเปิดหน้าตั้งค่าครั้งแรกเท่านั้น
+ต้นฉบับ ground-B.png ยังอยู่ที่ previews/youngleaf-field/ground-B.png ไม่ส่งไปกับเกมแล้ว
+กรอบ ปุ่ม ปุ่มปิด (v71/quest) ไอคอน (v62/hud/icons.png) และฟอนต์ Prompt (v62/fonts) ใช้ไฟล์เดิมในเกม

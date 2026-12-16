@@ -1,0 +1,128 @@
+{
+  "formatVersion": 1,
+  "status": "owner-approved-archived-input",
+  "runtimeEnabled": false,
+  "sourceMain": "1b6ddb8de2ca017b402b5aea1914e709ca240d4b",
+  "task": "G10.25",
+  "starter": {
+    "kind": "reuse-G10.2",
+    "coins": 12,
+    "items": [
+      {
+        "itemTypeId": "weapon.traveler-sword",
+        "qty": 1
+      }
+    ],
+    "grantOnceOnJoin": true
+  },
+  "episode01OtherGoals": {
+    "buyPotion": 1,
+    "collectJelly": 1,
+    "sellJelly": 1
+  },
+  "completionRewards": [
+    {
+      "episode": 1,
+      "kills": 3,
+      "baseExp": 30,
+      "jobExp": 15,
+      "coins": 8,
+      "id": "main-return-01",
+      "items": [
+        {
+          "itemTypeId": "potion.hp-s",
+          "qty": 2
+        }
+      ],
+      "grantOnceOnSubmit": true
+    },
+    {
+      "episode": 2,
+      "kills": 8,
+      "baseExp": 80,
+      "jobExp": 40,
+      "coins": 18,
+      "id": "main-return-02",
+      "items": [
+        {
+          "itemTypeId": "potion.hp-s",
+          "qty": 2
+        }
+      ],
+      "grantOnceOnSubmit": true
+    },
+    {
+      "episode": 3,
+      "kills": 0,
+      "baseExp": 100,
+      "jobExp": 50,
+      "coins": 12,
+      "id": "main-return-03",
+      "items": [
+        {
+          "itemTypeId": "potion.hp-s",
+          "qty": 1
+        }
+      ],
+      "grantOnceOnSubmit": true
+    },
+    {
+      "episode": 4,
+      "kills": 12,
+      "baseExp": 180,
+      "jobExp": 90,
+      "coins": 30,
+      "id": "main-return-04",
+      "items": [
+        {
+          "itemTypeId": "potion.hp-s",
+          "qty": 3
+        }
+      ],
+      "grantOnceOnSubmit": true
+    },
+    {
+      "episode": 5,
+      "kills": 0,
+      "baseExp": 160,
+      "jobExp": 80,
+      "coins": 20,
+      "id": "main-return-05",
+      "items": [
+        {
+          "itemTypeId": "potion.hp-s",
+          "qty": 1
+        }
+      ],
+      "grantOnceOnSubmit": true
+    },
+    {
+      "episode": 6,
+      "kills": 0,
+      "baseExp": 250,
+      "jobExp": 125,
+      "coins": 40,
+      "id": "main-return-06",
+      "items": [
+        {
+          "itemTypeId": "potion.hp-s",
+          "qty": 3
+        }
+      ],
+      "grantOnceOnSubmit": true
+    }
+  ],
+  "jobRewardPolicy": "Proposed quest Job EXP is half the quest Base EXP. Does not change existing monster reward formulas.",
+  "lootProtection": {
+    "status": "owner-approved",
+    "episode": 1,
+    "description": "หากเปิดใช้ ให้ได้เยลลี่สำหรับบทสอนอย่างน้อยหนึ่งชิ้นภายในสไลม์สามตัวแรกที่ได้เครดิตหลังสมัคร ไม่ให้ซ้ำจากการต่อใหม่ ไม่เพิ่มยอดขายหรือผ่านขั้นเก็บแทนผู้เล่น"
+  },
+  "scope": "Historical accepted proposal. quests.json is the integration source.",
+  "canonical": "quests.json",
+  "approval": {
+    "status": "owner-approved",
+    "date": "2026-12-16",
+    "task": "G10.26"
+  }
+}

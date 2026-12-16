@@ -27,6 +27,18 @@ export const C2S = {
   input: "input",
   attack: "attack",
   pickup: "pickup",
+  /**
+   * (G11.2 G11.3 แชมป์ ทีม E 16 ธ.ค.) ปาร์ตี้ · ใช้ได้ทั้งทุ่งและเมือง · ทุกข้อความมี requestId · คำตอบ S2C.partyResult · รูปข้อมูลใน party.ts
+   * partyCreate ตั้งปาร์ตี้ · partyInvite ชวน · partyAnswer ตอบคำเชิญ · partyLeave ออก · partyKick เชิญออก · partyLead โอนหัวหน้า · partyFollow ติดตาม · partyRules กติกา EXP/ของ
+   */
+  partyCreate: "partyCreate",
+  partyInvite: "partyInvite",
+  partyAnswer: "partyAnswer",
+  partyLeave: "partyLeave",
+  partyKick: "partyKick",
+  partyLead: "partyLead",
+  partyFollow: "partyFollow",
+  partyRules: "partyRules",
   /** (ลูกทีม ข เพิ่ม 12 ธ.ค.) คุยกับ NPC หรือเปิดกระดาน */
   interact: "interact",
   /** (ลูกทีม ก เพิ่ม 13 ธ.ค.) ขอ Dash (กด Shift) ใช้ได้ทั้งทุ่งและเมือง · ค่าใน data/dash.ts · ดู DashMessage */
@@ -57,6 +69,8 @@ export const C2S = {
   storageDeposit: "storageDeposit",
   /** (will เพิ่ม 14 ธ.ค. คลัง N10) ถอนของจากคลังเข้ากระเป๋า · คำตอบ S2C.storageResult · ดู StorageWithdrawMessage · เมืองเท่านั้น */
   storageWithdraw: "storageWithdraw",
+  /** (แชมป์ เพิ่ม 16 ธ.ค. G1.2) ตั้งชื่อตัวละครครั้งแรก (ปุ่ม "เริ่มผจญภัย") · คำตอบ S2C.nameResult · ดู ChooseNameMessage · เมืองและทุ่ง */
+  chooseName: "chooseName",
 } as const;
 
 /** ทิศที่ผู้เล่นกดเดิน ค่า -1 ถึง 1 เซิร์ฟเวอร์คุมความเร็วเอง ส่งเมื่อทิศเปลี่ยน */
@@ -286,6 +300,14 @@ export const S2C = {
   hit: "hit",
   reward: "reward",
   pickupResult: "pickupResult",
+  /**
+   * (G11.2 G11.12 แชมป์ ทีม E 16 ธ.ค.) ปาร์ตี้ · ส่งถึงสมาชิกไม่ว่าอยู่ห้องไหน · รูปข้อมูลใน party.ts
+   * party = ปาร์ตี้ของเราทั้งก้อน (PartySnapshot) · partyInvites = คำเชิญที่รอเราตอบ · partyResult = ผลคำขอ · partyEvent = เหตุการณ์สำหรับข้อความแจ้ง
+   */
+  party: "party",
+  partyInvites: "partyInvites",
+  partyResult: "partyResult",
+  partyEvent: "partyEvent",
   inventory: "inventory",
   rejected: "rejected",
   /** (ลูกทีม ข เพิ่ม 12 ธ.ค.) คำตอบของ C2S.interact · ปฏิเสธส่งเป็น rejected: too-far / not-interactive / unknown-target */
@@ -321,6 +343,10 @@ export const S2C = {
   learnSkillsResult: "learnSkillsResult",
   /** (will เพิ่ม 14 ธ.ค. คลัง N10) คำตอบของ C2S.storageDeposit และ C2S.storageWithdraw · ดู StorageResult */
   storageResult: "storageResult",
+  /** (แชมป์ เพิ่ม 16 ธ.ค. G1.2) ตัวละครนี้ยังไม่ได้ตั้งชื่อ: เปิดหน้าตั้งชื่อ · ส่งถึงเจ้าตัวหลังเข้าห้องทุกครั้งจนกว่าจะตั้งสำเร็จ · ดู NameRequiredEvent */
+  nameRequired: "nameRequired",
+  /** (แชมป์ เพิ่ม 16 ธ.ค. G1.2) คำตอบของ C2S.chooseName · ดู NameResult */
+  nameResult: "nameResult",
 } as const;
 
 /** พื้นที่ของท่า ใช้วาดวงเตือนและตรวจการโดนฝั่งเซิร์ฟเวอร์ angle เป็นเรเดียน */
@@ -751,6 +777,40 @@ export interface StorageResult {
   qty: number;
   inventory: InventorySnapshot;
   storage: StorageSnapshot;
+}
+
+// ---------- (แชมป์ เพิ่ม 16 ธ.ค. G1.2) ตั้งชื่อตัวละครตอนเข้าเกมครั้งแรก ----------
+// กติกาชื่ออยู่ที่ rules/player-name.ts (ใช้ร่วมกันทั้งเซิร์ฟเวอร์และหน้าตั้งชื่อ) · เซิร์ฟเวอร์ตัดสินและบันทึกกับตัวละคร
+// ชื่อที่ตั้งแล้วห้ามซ้ำกับคนอื่น (ไม่สนตัวพิมพ์และช่องว่าง) · ชื่ออัตโนมัติเดิม (นักล่า-xxxx, Hunter) ซ้ำกันได้
+// ปฏิเสธก่อนตัดสิน (S2C.rejected พร้อม requestId): bad-request = รูปข้อความผิด · save-error = บันทึกไม่ได้ ส่งรหัสเดิมซ้ำได้
+
+/** ตัวละครยังไม่ได้ตั้งชื่อ · current = ชื่อบนหัวตอนนี้ (ใช้เป็นค่าเริ่มของช่อง) · maxLength = เพดาน (นับตาม playerNameLength) */
+export interface NameRequiredEvent {
+  current: string;
+  maxLength: number;
+}
+
+/** ตั้งชื่อ · requestId ใหม่ต่อการกดหนึ่งครั้ง ต่อใหม่แล้วส่งรหัสเดิมซ้ำ · name = ข้อความในช่อง (เซิร์ฟเวอร์จัดรูปเอง) */
+export interface ChooseNameMessage {
+  requestId: string;
+  name: string;
+}
+
+/**
+ * empty / too-long / bad-chars: ตามกติกาใน rules/player-name.ts · taken: ตัวละครอื่นตั้งชื่อนี้แล้ว
+ * already-named: ตัวละครนี้ตั้งชื่ออื่นไปแล้ว (G1.2 ยังไม่มีการเปลี่ยนชื่อ)
+ */
+export type NameFailReason = "empty" | "too-long" | "bad-chars" | "taken" | "already-named";
+
+/**
+ * ผลตั้งชื่อ · name = สำเร็จ: ชื่อที่บันทึกจริง (แสดงอันนี้ ไม่ใช่ข้อความในช่อง) · ไม่สำเร็จ: ชื่อปัจจุบัน
+ * requestId ที่สำเร็จแล้วส่งซ้ำ = ผลเดิม ไม่บันทึกซ้ำ · ตั้งชื่อเดิมซ้ำ (รหัสใหม่) = สำเร็จ
+ */
+export interface NameResult {
+  requestId: string;
+  ok: boolean;
+  reason?: NameFailReason;
+  name: string;
 }
 
 // ---------- (ลูกทีม ข เพิ่ม 14 ธ.ค.) ระบบเติบโต: มานา Job สเตตัส แต้มสกิล · สัญญาเต็มอยู่ coord/growth-contract.md ----------

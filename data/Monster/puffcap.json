@@ -3,7 +3,7 @@
   "key": "puffcap",
   "name": "เห็ดปุ๊กปิ๊ก",
   "english": "Puffcap",
-  "asOf": "2026-12-15",
+  "asOf": "2026-12-16",
   "concept": {
     "file": "youngleaf-v1.png",
     "row": 1,
@@ -28,8 +28,8 @@
   "design": {
     "mapId": "meadow-01",
     "landmarkIds": [
-      "shrine",
-      "glade"
+      "city",
+      "south"
     ],
     "level": 2,
     "element": "พืช",
@@ -47,7 +47,7 @@
       "basicDamage": 6,
       "aggroRadius": 0,
       "speed": "ช้ามาก",
-      "respawnMs": null,
+      "respawnMs": 8000,
       "action": "โขกหมวกไปด้านหน้า",
       "avoid": "ถอยหนึ่งช่วงตัว",
       "stats": {
@@ -145,8 +145,8 @@
     "note": "ยังไม่เลือก A/B/C และการดรอปเห็ดม่วงรอ G7.5",
     "type": "เห็ด",
     "recommendedPlayerLevels": {
-      "min": 1,
-      "max": 3
+      "min": 2,
+      "max": 5
     },
     "affinity": {
       "table": "standard/elements-v1.json",
@@ -192,7 +192,74 @@
     ],
     "attackCycle": [
       "cap-bonk"
-    ]
+    ],
+    "levelRange": {
+      "min": 2,
+      "max": 5
+    },
+    "levelProfiles": [
+      {
+        "level": 2,
+        "maxHp": 145,
+        "maxShield": 60,
+        "basicDamage": 6,
+        "exp": 15,
+        "stats": {
+          "str": 9,
+          "agi": 4,
+          "vit": 13,
+          "int": 6,
+          "dex": 6,
+          "luk": 3
+        }
+      },
+      {
+        "level": 3,
+        "maxHp": 163,
+        "maxShield": 68,
+        "basicDamage": 7,
+        "exp": 17,
+        "stats": {
+          "str": 10,
+          "agi": 4,
+          "vit": 14,
+          "int": 6,
+          "dex": 6,
+          "luk": 3
+        }
+      },
+      {
+        "level": 4,
+        "maxHp": 181,
+        "maxShield": 76,
+        "basicDamage": 8,
+        "exp": 19,
+        "stats": {
+          "str": 11,
+          "agi": 5,
+          "vit": 15,
+          "int": 6,
+          "dex": 7,
+          "luk": 3
+        }
+      },
+      {
+        "level": 5,
+        "maxHp": 199,
+        "maxShield": 84,
+        "basicDamage": 9,
+        "exp": 21,
+        "stats": {
+          "str": 12,
+          "agi": 5,
+          "vit": 16,
+          "int": 6,
+          "dex": 7,
+          "luk": 3
+        }
+      }
+    ],
+    "spawnPlan": "meadow-levels/sites.json"
   },
   "history": [
     {
@@ -426,6 +493,49 @@
           "finishMs": 1965
         }
       ]
+    },
+    {
+      "date": "2026-12-16",
+      "batch": "G6.26",
+      "event": "เปลี่ยนจากเลเวลเดียวเป็นช่วงตามจุดเกิด เก็บฐานเดิมสำหรับเปรียบเทียบ",
+      "previous": {
+        "level": 2,
+        "combat": {
+          "maxHp": 145,
+          "exp": 15,
+          "basicDamage": 6,
+          "aggroRadius": 0,
+          "speed": "ช้ามาก",
+          "respawnMs": null,
+          "action": "โขกหมวกไปด้านหน้า",
+          "avoid": "ถอยหนึ่งช่วงตัว",
+          "stats": {
+            "str": 9,
+            "agi": 4,
+            "vit": 13,
+            "int": 6,
+            "dex": 6,
+            "luk": 3
+          },
+          "chaseSpeed": 57,
+          "windupMs": 530,
+          "attackPeriodMs": 1850,
+          "shield": {
+            "max": 60,
+            "stunMs": 1250,
+            "bonusPct": 35
+          }
+        },
+        "recommendedPlayerLevels": {
+          "min": 1,
+          "max": 3
+        },
+        "landmarkIds": [
+          "shrine",
+          "glade"
+        ]
+      },
+      "reference": "meadow-levels/sites.json"
     }
   ]
 }

@@ -3,7 +3,7 @@
 // ลูกทีม ก เรียกใช้ผ่าน interface นี้เท่านั้น จึงทำงานแยกกันได้
 // เจ้าของไฟล์: หัวหน้า ลูกทีมเพิ่มช่องใหม่ได้เท่านั้น ห้ามลบหรือเปลี่ยนชื่อ และต้องเขียนบอกในรายงาน
 
-import type { PickupResult } from "./protocol.ts";
+import type { NameResult, PickupResult } from "./protocol.ts";
 
 /** ของ 1 กองในกระเป๋า ทุกกองมีรหัสไม่ซ้ำ */
 export interface ItemStack {
@@ -51,6 +51,16 @@ export interface DropSpec {
    */
   x?: number;
   y?: number;
+  /**
+   * (G11.3 แชมป์ ทีม E) สิทธิ์เก็บของชิ้นนี้ตามกติกาปาร์ตี้ · ไม่ใส่ = ใช้ topDamagePlayerId แบบเดิม
+   * ownerId = ผู้มีสิทธิ์เก็บก่อน (null = ทุกคนเก็บได้ทันที) · ownerForLife = เป็นของคนนั้นจนของหมดเวลา
+   * partyId + sharedWith = สมาชิกเหล่านี้นับเป็นเจ้าของระหว่างช่วงเก็บก่อน · personal = คนอื่นไม่ต้องเห็น (ของใครของมัน)
+   */
+  ownerId?: string | null;
+  ownerForLife?: boolean;
+  partyId?: string;
+  sharedWith?: readonly string[];
+  personal?: boolean;
 }
 
 /** ของ 1 ชิ้นบนพื้น อยู่ในหน่วยความจำของเซิร์ฟเวอร์ ไม่ต้องบันทึกถาวร */
@@ -64,12 +74,24 @@ export interface DropRecord {
   priorityOwnerId: string | null;
   priorityUntil: number;
   expiresAt: number;
+  /** (G11.3) ปาร์ตี้ที่ใช้สิทธิ์ร่วม และรหัสสมาชิกที่นับเป็นเจ้าของระหว่างช่วงเก็บก่อน · ไม่มี = แบบเดิม */
+  priorityParty?: string | null;
+  sharedWith?: readonly string[];
+  /** (G11.3) ของใครของมัน: คนอื่นไม่ต้องเห็น */
+  personal?: boolean;
 }
 
 /** การบันทึกถาวร ต้องอยู่รอดเมื่อปิดเปิดเซิร์ฟเวอร์ใหม่ (เกณฑ์ข้อ 7) */
 export interface SaveStore {
   /** เข้าเกม: หาตัวละครจาก playerKey ถ้าไม่มีให้สร้างใหม่ที่เลเวล 1 */
   loadOrCreatePlayer(playerKey: string, name: string): Promise<PlayerProgress>;
+  /** (แชมป์ เพิ่ม 16 ธ.ค. G1.2) ชื่อตอนนี้ และตัวละครเลือกชื่อเองแล้วหรือยัง (ยัง = ห้องส่ง S2C.nameRequired) · ไม่มี = ไม่มีหน้าตั้งชื่อ (ตัวจำลองในเทสต์เก่า) */
+  nameChoice?(playerId: string): Promise<{ name: string; chosen: boolean }>;
+  /**
+   * (แชมป์ เพิ่ม 16 ธ.ค. G1.2) ตั้งชื่อครั้งแรก ตรวจตาม rules/player-name.ts ห้ามซ้ำกับชื่อที่ตัวละครอื่นตั้งไว้ บันทึกในรายการเดียว
+   * requestId ที่สำเร็จแล้วเรียกซ้ำ = ผลเดิม · ตั้งแล้วตั้งชื่อเดิม = สำเร็จ · ชื่ออื่น = already-named · ไม่สำเร็จไม่บันทึกอะไร
+   */
+  chooseName?(input: { requestId: string; playerId: string; name: string }): Promise<Omit<NameResult, "requestId">>;
   /**
    * บันทึก EXP และเลเวลหลังฆ่ามอน
    * rewardId ไม่ซ้ำต่อมอนหนึ่งตัวต่อผู้เล่นหนึ่งคน เรียกซ้ำด้วยรหัสเดิมแล้วไม่บวกซ้ำ

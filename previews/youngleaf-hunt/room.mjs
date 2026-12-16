@@ -1,3 +1,5 @@
+import {elementKey,elementLabel} from './elements.mjs';
+import {plan,homes} from './bands.mjs';
 // Node-only solo room. Reuse the game's field simulator, collision geometry,
 // prediction constants and skill timing without changing the live packages.
 import {build} from 'esbuild';
@@ -20,7 +22,13 @@ function edit(pattern,replacement){
   source=next;
 }
 edit(/this.players.set\(BUDDY,.*\n/,'');
-edit('i <= MONSTER_COUNT','i <= 18');
+// Only this room owns the spawn list. Skip the simulator's second species loop.
+edit(/    for \(const t of YOUNGLEAF_TYPES\) for [^\n]*this.spawnMonster[^\n]+\n/,'');
+edit('i <= MONSTER_COUNT','i <= '+homes.size);
+edit(/const SPAWN = [^\n]+/, 'const SPAWN = '+JSON.stringify(plan.arrival)+';');
+edit('SPAWN.y + 60','SPAWN.y');
+edit('me.exp += gained;', 'if (!me.expToNext) gained=0; me.exp += gained;');
+edit('const reward: RewardEvent', 'if (!me.expToNext) me.exp=0; const reward: RewardEvent');
 edit('expToNext: 30','expToNext: 60');
 // Keep the simulator's range, ownership, duplicate request and inventory checks.
 edit(/      const stackId = [^\n]+\n      const stack = this.bag.get\(stackId\).*?;\n/,
@@ -40,10 +48,6 @@ const {outputFiles}=await build({stdin:{contents:source,loader:'ts',resolveDir:f
   bundle:true,platform:'node',format:'esm',write:false});
 const {FakeServer,WORLD,SELF,SELF_ID,SPAWN}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'));
 
-// First circuit around the glade, plus two more encounters per species.
-const sites=[[167,85],[-255,-78],[-274,212],[485,170],[199,-90],[-486,62],
-  [-790,455],[2440,1320],[-2470,100],[976,125],[2230,44],[-2670,-1230],
-  [-46,667],[-1130,-558],[-1070,265],[455,1390],[1100,-245],[-1790,-1050]];
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const reach=[73,86,98,88,115,103];
 const close=(p,q,v)=>Math.min(1,v/Math.max(1,dist(p,q)));
@@ -144,10 +148,10 @@ export class Meadow extends FakeServer{
     p.hp=Math.min(p.maxHp,p.hp+whole);
   }
   spawnMonster(id,now){
-    const slot=Number(id.slice(1))-1,i=slot%6,r=records[i],c=r.design.combat;
-    const [x,y]=sites[slot],home=nearestFree(WORLD,SPAWN.x+x,SPAWN.y+y,32);
-    this.monsters.set(id,{id,i,typeId:r.key,...home,mode:'idle',facing:x<0?0:Math.PI,
+    const {slot,i,r,home}=homes.get(id),c=r.design.combat;
+    this.monsters.set(id,{id,i,typeId:r.key,...home,mode:'idle',facing:home.x<SPAWN.x?0:Math.PI,
       maxHp:c.maxHp,hp:c.maxHp,shield:c.shield.max,maxShield:c.shield.max,
+      element:elementKey(r.design.element),elementLabel:elementLabel(r.design.element),
       level:r.design.level,name:r.name,scale:r.design.visual.heightVsWarrior,bonus:c.shield.bonusPct,
       until:0,breakAt:0,hitAt:0,attackAt:0,deadAt:0,moving:false});
     this.brains.set(id,{home,c,guard:new Guard(c),next:0,roamAt:now+1600+slot*170,active:false});

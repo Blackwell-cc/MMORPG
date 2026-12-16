@@ -59,6 +59,8 @@ import { getServices } from "../services.ts";
 import { admitToMap } from "../world/entry.ts";
 import { LinkWatcher, placeArrival, readTransferTicket } from "../world/links.ts";
 import { assertNotElsewhere, getPresence, PendingWork, SETTLE_WAIT_MS, waitAtMost } from "../world/presence.ts";
+// (G11.2 แชมป์ ทีม E) ปาร์ตี้อยู่รอดข้ามแมพ: เมืองรับข้อความปาร์ตี้เหมือนทุ่ง
+import { attachPartyRoom, type PartyRoomHandle } from "../party/party-room.ts";
 import { getTransferDesk, type RedeemResult, type TransferDesk } from "../world/transfer-desk.ts";
 import { questSnapshot, recordArrival, sendQuestSnapshot, worldStore } from "../world/world-services.ts";
 import { currentTownRoomConfig, type TownRoomConfig } from "./config.ts";
@@ -71,6 +73,7 @@ import type { BuybackRecord, BuyCartRecord, BuyRecord, CartSaleRecord, GrowthLoa
 import type { ItemService } from "../items/item-service.ts";
 import type { StorageDecision } from "../items/storage-service.ts";
 import { flushGrowth, GrowthSeat, handleGrowthRequest, loadGrowthFor, sendGrowth } from "../growth/room-growth.ts";
+import { handleChooseName, sendNameRequired } from "../naming/name-messages.ts";
 
 /** จำคำตอบของ interact ล่าสุดต่อผู้เล่นไม่เกินเท่านี้ (requestId เดิมได้คำตอบเดิม) */
 const ANSWER_MEMORY = 64;
@@ -175,6 +178,8 @@ export class TownRoom extends Room<{ state: FieldState }> {
     // (14 ธ.ค.) ลงแต้มสเตตัส/สกิล ใช้ได้ทั้งเมืองและทุ่ง
     [C2S.allocateStats]: (client: Client, msg: unknown) => this.handleGrowth("stats", client, msg),
     [C2S.learnSkills]: (client: Client, msg: unknown) => this.handleGrowth("skills", client, msg),
+    // (แชมป์ 16 ธ.ค. G1.2) ตั้งชื่อตอนเข้าเกมครั้งแรก ทั้งเมืองและทุ่ง
+    [C2S.chooseName]: (client: Client, msg: unknown) => this.handleName(client, msg),
     // เมืองไม่มีการต่อสู้และไม่มีของบนพื้น ตอบปฏิเสธเพื่อให้เครื่องผู้เล่นรู้ ไม่ปล่อยเงียบ
     [C2S.attack]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "no-combat"),
     [C2S.pickup]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "no-combat"),
@@ -193,7 +198,17 @@ export class TownRoom extends Room<{ state: FieldState }> {
     this.state.mapId = TOWN_MAP_ID;
     this.state.serverTime = this.now;
     if (!this.cfg.manualClock) this.setFixedTimestep((ctx) => this.step(ctx.dtMs), 1000 / SERVER_TICK_MS);
+    // (G11.2) รับข้อความ C2S.party* และลงทะเบียนห้องกับบริการปาร์ตี้
+    this.party = attachPartyRoom(this, {
+      mpOf: (id) => {
+        const rt = this.runtimeByPlayerId(id);
+        return rt ? { mp: rt.growth.mp, maxMp: rt.growth.maxMp } : undefined;
+      },
+    });
   }
+
+  /** (G11.2) ปาร์ตี้ (บริการกลาง ../party/) */
+  private party?: PartyRoomHandle;
 
   /** ตรวจตัวเลือกและโหลดตัวละครก่อนให้ที่นั่ง (กติกาเดียวกับทุ่ง) ผลเก็บใน client.auth */
   override async onAuth(_client: Client, options: unknown): Promise<TownAuth> {
@@ -233,6 +248,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     sendGrowth(client, rt.growth, rt.state.level);
     await this.sendInventory(client, rt.playerId);
     await sendQuestSnapshot(client, rt.playerId, "TownRoom");
+    await sendNameRequired(client, rt.playerId, "TownRoom");
     if (!existing) await recordArrival(rt.playerId, TOWN_MAP_ID);
   }
 
@@ -258,6 +274,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     sendGrowth(client, rt.growth, rt.state.level);
     await this.sendInventory(client, rt.playerId);
     await sendQuestSnapshot(client, rt.playerId, "TownRoom");
+    await sendNameRequired(client, rt.playerId, "TownRoom");
   }
 
   override onLeave(client: Client) {
@@ -273,6 +290,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
    * ตอนนี้ทุกคนผ่าน onLeave แล้ว (ห้องกำลังปิด Colyseus ไม่รอต่อใหม่) งานทั้งหมดจึงอยู่ใน departing
    */
   override async onDispose() {
+    this.party?.detach();
     getPresence().standRoom(this.roomId);
     await waitAtMost(this.departing.all(), SETTLE_WAIT_MS, `[TownRoom ${this.roomId}] ปิดห้อง`);
   }
@@ -391,6 +409,20 @@ export class TownRoom extends Room<{ state: FieldState }> {
   private runtimeByPlayerId(playerId: string): TownRuntime | undefined {
     for (const rt of this.runtimes.values()) if (rt.playerId === playerId) return rt;
     return undefined;
+  }
+
+  /** (แชมป์ 16 ธ.ค. G1.2) C2S.chooseName · สำเร็จแล้วเปลี่ยนชื่อบนหัวทันที (ตัวละครที่ยังอยู่ในห้อง) */
+  private handleName(client: Client, raw: unknown) {
+    const rt = this.runtimes.get(client.sessionId);
+    if (!rt) return;
+    const playerId = rt.playerId;
+    void handleChooseName(client, raw, playerId, {
+      reject: (requestId, reason) => this.reject(client, requestId, reason),
+      applyName: (name) => {
+        const now = this.runtimeByPlayerId(playerId);
+        if (now) now.state.name = name;
+      },
+    }, "TownRoom");
   }
 
   private async sendInventory(client: Client, playerId: string) {

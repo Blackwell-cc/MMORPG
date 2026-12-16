@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UPCLASS Online · Mage B | ทดลองสลับชุด</title>
+<style>
+@font-face{font-family:Prompt;src:url('FONT_URL');font-weight:600;font-display:swap}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;align-content:center;background:radial-gradient(ellipse at 50% 30%,#26554e,#0b2425 90%);font:600 16px Prompt,sans-serif;color:#f7e9c7}
+main{width:min(calc(100% - 32px),1280px,calc((100vh - 236px)*1.778));min-width:min(100% - 24px,880px);margin:10px auto}
+.box{border-radius:16px;border:1px solid #bfa373a3;box-shadow:0 20px 68px #00141173;background:#123a35;overflow:hidden}
+canvas{width:100%;height:auto;display:block;aspect-ratio:16/9}
+.controls{padding:13px 20px 16px;border-top:2px solid #b99b61;display:flex;flex-direction:column;gap:10px}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+button{font:inherit;line-height:1.2;font-size:15px;cursor:pointer;text-align:center;color:#f4f1df;border:1px solid #467369;border-radius:9px;background:#1e4b45;padding:10px 16px;transition:background .12s;white-space:nowrap}
+button:hover{background:#336056;border-color:#acd3b4}
+button[aria-pressed=true]{color:#103b33;border-color:#deebcb;background:#d7e7c7}
+button.primary{background:#f7cb7f;color:#392b21;border-color:#ffe2aa}
+button.primary:hover{background:#ffdf9e}
+button:focus-visible{outline:3px solid #ffe9c4;outline-offset:2px}
+.label{color:#d4dbb8;min-width:76px;font-size:14px}
+#slotList{display:contents}
+.fill{flex:1}
+#play{min-width:95px}
+.controls input{accent-color:#f3c777;flex:1;min-width:64px;cursor:pointer}
+#timer{font-size:14px;font-variant-numeric:tabular-nums;min-width:90px;text-align:right}
+footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:10px 3px 0;color:#d1dfd0;font-size:13px}
+kbd{border:1px solid #628581;border-radius:4px;padding:1px 5px;font-family:inherit;color:#fff3d7}
+@media(max-width:970px){.controls{padding:10px}button{padding:9px 12px;font-size:14px}.row{gap:6px}.label{min-width:55px}}
+@media(max-width:670px){main{width:calc(100% - 12px)}.label{width:100%}.fill{display:none}button{font-size:13px;padding:8px 10px}footer{font-size:12px;justify-content:center}footer span:first-child{display:none}.row:first-child input{order:5;flex-basis:100%}.row:nth-child(2) .primary{margin-left:0}.row:nth-child(2) button:nth-last-child(-n+2){width:calc(50% - 3px)}#all{width:100%}.controls{gap:9px}}
+</style>
+<main><div class="box">
+<canvas id="screen" width="1280" height="720" aria-label="Mage และ Warrior ขณะยืน เดิน หันและเปลี่ยนชุด"></canvas>
+<div class="controls">
+<div class="row">
+<button id="play" class="primary">หยุดภาพ</button>
+<button id="demo">ดูอัตโนมัติ</button>
+<input id="timeline" type="range" min="0" max="15.199" step=".001" value="0" aria-label="เลื่อนดูจังหวะในตัวอย่างอัตโนมัติ">
+<span id="timer"></span><button id="slow">ช้า ½×</button>
+</div>
+<div class="row">
+<span class="label">การเคลื่อนไหว</span>
+<button id="idle">ยืนพัก</button><button id="walk">เดิน</button><button id="turn">หันกลับ</button>
+<button id="bones">ดูข้อต่อ</button><span class="fill"></span>
+<button class="primary" id="swap">สลับชุด</button><button id="reset">คืนของเดิม</button>
+</div>
+<div class="row">
+<span class="label">สลับทีละชิ้น</span>
+<span id="slotList"></span><span class="fill"></span><button id="all">สลับครบ 5 ชิ้น</button>
+</div>
+</div></div>
+<footer><span><kbd>A</kbd> <kbd>D</kbd> กดค้างเพื่อเดิน ปล่อยเพื่อหยุด　 <kbd>Space</kbd> หยุดภาพ　 <kbd>R</kbd> สลับชุด</span><span>UPCLASS ONLINE　 /　 ภาพทดลองออฟไลน์</span></footer>
+</main>
+<script type="application/json" id="assets">/*DATA*/</script>
+<script>/*APP*/</script>
+<!-- FONT_LICENSE -->
+</html>

@@ -45,14 +45,18 @@
 //      → ไอคอนในช่องมือขวา/มือซ้าย ช่องในกระเป๋าว่างลง · ขายของที่สวมไม่ได้ (ส่ง sell ตรง ๆ ได้ not-enough · ร้านไม่ลิสต์) → คลิกช่องที่มีของ กด "ถอด" ของกลับกระเป๋า
 //      ต้องมีเงิน ≥ 110 (ค่าทดลอง 60 + 50) → รันเซิร์ฟเวอร์ทดสอบเพิ่ม --give currency.coin:100 (ข ใช้ --give-for ของตัวเอง ไม่กระทบ)
 //   G4.4/G4.6 (แชมป์ 15 ธ.ค.): 4g หน้าต่างสเตตัส V88 ลง STR 1 แต้ม รีโหลดแล้วค่ายังอยู่ · 4k ผังสกิลจากปุ่มสกิลในเมนู อัปดาบกวาด 1 ระดับ
-//      รีโหลดแล้วระดับยังอยู่ · ข ต้องมีแต้มสกิล → รันเซิร์ฟเวอร์ทดสอบเพิ่ม --job-level-for "เมืองข-=2" · ปุ่มที่ยังไม่เปิดใน 1l เหลือ 15
+//      รีโหลดแล้วระดับยังอยู่ · ข ต้องมีแต้มสกิล → รันเซิร์ฟเวอร์ทดสอบเพิ่ม --job-level-for "เมืองข-=2" · ปุ่มที่ยังไม่เปิดใน 1l เหลือ 15 (G11.2 16 ธ.ค.: ปุ่มปาร์ตี้ในเมนูเปิดแล้ว เหลือ 14)
 //   v71 (13 ธ.ค.): 2v ภาพผู้พูด = คนในฉากตรงจุด NPC (ภาพและทิศ) วาดครั้งเดียว · 4v แตะตัวติดตาม = รายการอ่านอย่างเดียว ไม่ส่งคำขอ
 //      6c ป้ายชื่อคนยืนชิดไม่ทับ · 7 การ์ดย้ายพื้นที่มีป้ายแมพทั้งสองทาง · 9v ท่าพัก NPC (เฟรมเปลี่ยนตามเวลา ต่างกันตามจุด)
 //      แผนที่ทุ่ง (ถ้ำยังไม่เปิด + กุญแจ) ตัวติดตามในทุ่ง · ข้อ 9 เพิ่มเฟรมช้า (long-animation-frame) และหน่วยความจำแผ่นท่าพัก
 // ภาพหน้าจอทุกขั้นอยู่ในโฟลเดอร์ผล (ไม่ commit)
 //
 // ต้องมีเซิร์ฟเวอร์ก่อน:
-//   node --import tsx tools/e2e/test-server.mts --port 2667 --save <ไฟล์ทิ้งได้> --start-map town-01 --give mat.slime-jelly:6
+//   node --import tsx tools/e2e/test-server.mts --port 2667 --save <ไฟล์ทิ้งได้ ใหม่ทุกรอบ> --start-map town-01 \
+//     --give mat.slime-jelly:40,mat.slime-jelly:25,mat.slime-jelly:6,currency.coin:100 \
+//     --give-for "เมืองข-=mat.slime-jelly:1..28,currency.coin:137" --job-level-for "เมืองข-=2"
+//   (ครบทุกตัวเลือกนี้ถึงจะผ่านทุกข้อ: เจล 3 กองของ ก = 8s/1b · เงิน ก ≥ 110 = ค่าทดลอง · ของ 28 กองและเงินของ ข = 1b/คลัง
+//    · Job Lv 2 ของ ข = แต้มสกิล · ขาดตัวไหนจะล้มกลางทาง ไฟล์บันทึกต้องใหม่ เพราะตัวละครเดิมไม่ได้ของซ้ำ)
 //   (--new-player: ไม่ใส่ --start-map · ประตูเมืองเปิดในผังจริงแล้ว ไม่ต้องใส่ --open-links)
 //   cd packages/client && npx vite --port 5174 --strictPort                                     (หน้าเว็บแบบพัฒนา)
 // แล้วรัน:
@@ -230,11 +234,12 @@ class Page {
     return this.send("Input.dispatchKeyEvent", { type, code, key, windowsVirtualKeyCode: VK[code] ?? 0 });
   }
 
-  async click(x, y) {
-    await this.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
-    await this.send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", buttons: 1, clickCount: 1 });
+  /** modifiers: 8 = Shift (G8.19 · แชมป์ 16 ธ.ค.) · ไม่ใส่ = คลิกธรรมดาเหมือนเดิม */
+  async click(x, y, modifiers = 0) {
+    await this.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y, modifiers });
+    await this.send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", buttons: 1, clickCount: 1, modifiers });
     await sleep(30);
-    await this.send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", buttons: 0, clickCount: 1 });
+    await this.send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", buttons: 0, clickCount: 1, modifiers });
   }
 
   /** คลิกขวาจริง (ปุ่มขวาลงแล้วขึ้น) */
@@ -355,8 +360,19 @@ async function attachPage(label, wsUrl) {
   await page.send("Page.enable");
   await page.send("Runtime.enable");
   await page.send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 1, mobile: false });
+  await page.send("Page.addScriptToEvaluateOnNewDocument", { source: AUTO_NAME_JS });
   return page;
 }
+
+/**
+ * (แชมป์ G1.9) เซิร์ฟเวอร์ที่มี G1.2 ส่ง nameRequired ให้ตัวละครที่ยังไม่ตั้งชื่อทุกตัว หน้าตั้งชื่อจึงคลุมเกมทุกหน้าต่าง
+ * ชุดทดสอบเมืองไม่ได้ทดสอบหน้านี้ (ดู tools/e2e/name-first-login.mjs): กดยืนยันชื่อที่ช่องเติมไว้ให้ (ชื่อเดิมจาก ?name=) ทันทีที่หน้าขึ้น
+ * ชื่อซ้ำ (ไม่ควรเกิด ชื่อมีเลขรอบ) = เติมเลขท้ายแล้วกดใหม่ · เซิร์ฟเวอร์ที่ยังไม่มี G1.2 ไม่ส่ง หน้าไม่ขึ้น ตัวนี้ไม่ทำอะไร
+ */
+const AUTO_NAME_JS = `(() => { globalThis.__e2eAutoNamed = 0; setInterval(() => { try {
+  const n = globalThis.__upclass?.naming?.(); if (!n || n.flow.phase !== "editing") return;
+  if (n.flow.error === "taken") n.flow.setText(n.flow.text + Math.floor(Math.random() * 10));
+  n.submit(); globalThis.__e2eAutoNamed += 1; } catch {} }, 150); })()`;
 
 /**
  * ออกเกม = ปิดแท็บจริง (เปิดแท็บว่างใหม่ก่อน Chrome จะได้ไม่ปิดตัว) · แท็บใหม่ไม่มีความจำของแท็บเก่า (sessionStorage)
@@ -824,7 +840,7 @@ async function stepMiniFrame(page) {
 }
 
 async function stepLocked(page) {
-  const NAME = "ปุ่มของระบบที่ยังไม่มี (ปุ่มลัดบน 6 · AUTO · แท็บแชท 3 · ช่องแชท · เมนู 3) กดด้วยเมาส์จริง ขึ้น “ยังไม่เปิด” ไม่ส่งอะไรไปเซิร์ฟเวอร์ · แท็บระบบเปิดได้";
+  const NAME = "ปุ่มของระบบที่ยังไม่มี (ปุ่มลัดบน 6 · AUTO · แท็บแชท 3 · ช่องแชท · เมนู 2) กดด้วยเมาส์จริง ขึ้น “ยังไม่เปิด” ไม่ส่งอะไรไปเซิร์ฟเวอร์ · แท็บระบบเปิดได้";
   if (ART === "0") return skip("1l", NAME, "ตัววาดชั่วคราว (--art 0) ไม่มี HUD V34");
   try {
     const list = (await hudRead(page, "locked()")) ?? [];
@@ -856,7 +872,8 @@ async function stepLocked(page) {
       "1l",
       NAME,
       // (G4.6 · แชมป์ 15 ธ.ค.) ปุ่มสกิลในเมนูเปิดผังสกิลแล้ว: ปุ่มที่ยังไม่เปิดเหลือ 15 (เมนู 3)
-      list.length === 15 && bad.length === 0 && diff.length === 0 && chatSys?.tab === "system" && chatSys.lines.length > 0,
+      // (G11.2 · แชมป์ 16 ธ.ค.) ปุ่มปาร์ตี้ในเมนูเปิดหน้าต่างปาร์ตี้แล้ว: เหลือ 14 (เมนู 2) · แท็บแชท "ปาร์ตี้" ยังไม่เปิด (G11.13)
+      list.length === 14 && bad.length === 0 && diff.length === 0 && chatSys?.tab === "system" && chatSys.lines.length > 0,
       `ปุ่ม ${list.length} ปุ่ม (${list.map((l) => l.name).join(", ")}) · ปัญหา ${bad.join(" | ") || "-"} · ข้อความที่ส่งออกระหว่างกด ${diff.join(", ") || "ไม่มี"} · แท็บระบบ ${JSON.stringify(chatSys)}`,
     );
   } catch (err) {
@@ -1500,39 +1517,60 @@ async function stepCart(page) {
 }
 
 async function stepSettings(page) {
-  const NAME = "ตั้งค่า (แบบ B G15.5): ขนาด HUD 75–110% (เริ่ม 85) บันทึกในเครื่อง ใช้ทันที ไม่ทับกัน · เสียงแยกกลุ่มบันทึกในเครื่อง โฟกัสสวิตช์ · คืนค่าเริ่มต้น · ไม่ส่งอะไร";
+  const NAME = "ตั้งค่าแบบ A (G15.16): เปิดที่หมวดหน้าจอ 4 หมวด · ขนาด HUD 50–110% (เริ่ม 85) ตัวอย่างแถบสกิล 85% คู่ค่าที่เลือก บันทึกในเครื่อง ใช้ทันที ไม่ทับกัน · หมวดเสียงแยกกลุ่มบันทึกได้ · หมวดการเล่นปิดวงแหวนเป้าหมายแล้วจำค่า · คืนค่าเริ่มต้นกลับครบทุกหมวด · Esc ปิด · ไม่ส่งข้อความถึงเซิร์ฟเวอร์";
   if (ART === "0") return skip("1s", NAME, "ตัววาดชั่วคราว (--art 0) ไม่มี HUD V34");
   try {
     const before = await sentByType(page);
     const btn = ((await hudRead(page, "menuButtons()")) ?? []).find((b) => b.action === "settings");
     const c = center(btn.box);
     await page.click(c.x, c.y);
-    await waitFor("หน้าต่างตั้งค่าเปิด", async () => ((await hudRead(page, "settings()"))?.open ? true : undefined), 5_000);
+    const opened = await waitFor("หน้าต่างตั้งค่าเปิด", async () => {
+      const s = await hudRead(page, "settings()");
+      return s?.open ? s : undefined;
+    }, 5_000);
+    const first = { tab: opened.tab, focus: opened.focus, tabs: opened.tabs.join(" ") };
     const results = {};
-    for (const p of [110, 75]) {
+    for (const p of [110, 50]) {
       await page.eval(`(() => { const r = document.querySelector(".hwin-settings input[data-setting=hud]"); r.value = "${p}"; r.dispatchEvent(new Event("input", { bubbles: true })); })()`);
       await waitFor(`HUD ${p}%`, async () => ((await hudRead(page, "layout()"))?.percent === p ? true : undefined), 3_000);
       await sleep(250);
       const chk = await hudBlocksCheck(page);
-      results[p] = { saved: await page.eval(`localStorage.getItem("upclass.hudPercent")`), ok: chk.ok, overlaps: chk.overlaps, outside: chk.outside };
+      const samples = ((await hudRead(page, "settings()"))?.samples ?? []).map((s) => s.percent).join("/");
+      results[p] = { saved: await page.eval(`localStorage.getItem("upclass.hudPercent")`), ok: chk.ok, overlaps: chk.overlaps, outside: chk.outside, samples };
       await page.shot(`01s-hud-${p}`);
     }
-    // เสียง: สวิตช์ได้โฟกัสตอนเปิด · ฝีเท้า 0 และ 100 บันทึกในเครื่อง · ปิดสวิตช์แล้วระดับเดิมยังอยู่
-    const focus = (await hudRead(page, "settings()"))?.focus;
+    // เปลี่ยนหมวดด้วยเมาส์จริง (ปุ่มเมนูซ้าย)
+    const tabAt = (tab) => page.eval(`(() => { const r = document.querySelector('.hwin-settings .set-tab[data-tab="${tab}"]').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+    const openTab = async (tab) => {
+      const at = await tabAt(tab);
+      await page.click(at.x, at.y);
+      return waitFor(`หมวด ${tab}`, async () => ((await hudRead(page, "settings()"))?.tab === tab ? true : undefined), 3_000).catch(() => false);
+    };
+    // เสียง: ฝีเท้า 0 และ 100 บันทึกในเครื่อง · ปิดสวิตช์แล้วระดับเดิมยังอยู่
+    const soundTab = await openTab("sound");
     const setRange = (label, v) =>
       page.eval(`(() => { const r = document.querySelector('.hwin-settings input[aria-label="${label}"]'); r.value = "${v}"; r.dispatchEvent(new Event("input", { bubbles: true })); })()`);
     await setRange("ฝีเท้า", 0);
     const steps0 = JSON.parse((await page.eval(`localStorage.getItem("upclass.sound")`)) ?? "{}").steps;
     await setRange("ฝีเท้า", 100);
-    await page.eval(`document.querySelector(".hwin-settings .snd-switch").click()`);
+    await page.eval(`document.querySelector(".hwin-settings .set-sound .snd-switch").click()`);
     const off = JSON.parse((await page.eval(`localStorage.getItem("upclass.sound")`)) ?? "{}");
     await page.shot("01s-sound-off");
-    const sound = { focus, steps0, off: off.on === false && off.steps === 100 };
-    const reset = await page.eval(`(() => { const b = [...document.querySelectorAll(".hwin-settings button")].find((x) => x.textContent === "คืนค่าเริ่มต้น"); const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+    const sound = { tab: soundTab, steps0, off: off.on === false && off.steps === 100 };
+    // การเล่น: กดสวิตช์วงแหวนเป้าหมายด้วยเมาส์จริง ต้องบันทึกและภาพตัวอย่างซ่อนวงแหวน
+    const playTab = await openTab("gameplay");
+    const ring = await page.eval(`(() => { const r = document.querySelector('.hwin-settings [data-display="targetRing"]').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+    await page.click(ring.x, ring.y);
+    await sleep(200);
+    const ringOff = await page.eval(`(() => ({ saved: JSON.parse(localStorage.getItem("upclass.display") ?? "{}").targetRing, field: document.querySelector(".hwin-settings .set-field").classList.contains("no-ring"), live: __upclassHud.settings().display.targetRing }))()`);
+    await page.shot("01s-gameplay");
+    const reset = await page.eval(`(() => { const r = document.querySelector(".hwin-settings .set-reset").getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
     await page.click(reset.x, reset.y);
     await sleep(300);
     const after = { percent: (await hudRead(page, "layout()"))?.percent, saved: await page.eval(`localStorage.getItem("upclass.hudPercent")`) };
-    const soundAfter = (await hudRead(page, "settings()"))?.sound;
+    const back = (await hudRead(page, "settings()")) ?? {};
+    const soundAfter = back.sound;
+    const displayAfter = Object.values(back.display ?? {}).every((v) => v === true);
     await page.shot("01s-settings");
     await page.key("Escape");
     await sleep(250);
@@ -1541,9 +1579,14 @@ async function stepSettings(page) {
     record(
       "1s",
       NAME,
-      results[110].saved === "110" && results[110].ok && results[75].saved === "75" && results[75].ok && after.percent === 85 && after.saved === "85" &&
-        sound.focus === "เสียงเกม" && sound.steps0 === 0 && sound.off && soundAfter?.on === true && soundAfter?.steps === 50 && closed && diff.length === 0,
-      `110% ${JSON.stringify(results[110])} · 75% ${JSON.stringify(results[75])} · เสียง ${JSON.stringify(sound)} · คืนค่า ${JSON.stringify(after)} เสียง ${JSON.stringify(soundAfter)} · Esc ปิด ${closed} · ส่งออก ${diff.join(", ") || "ไม่มี"}`,
+      first.tab === "screen" && first.tabs === "หน้าจอ เสียง การควบคุม การเล่น" &&
+        results[110].saved === "110" && results[110].ok && results[110].samples === "85/110" &&
+        results[50].saved === "50" && results[50].ok && results[50].samples === "85/50" &&
+        after.percent === 85 && after.saved === "85" &&
+        sound.tab === true && sound.steps0 === 0 && sound.off && soundAfter?.on === true && soundAfter?.steps === 50 &&
+        playTab === true && ringOff.saved === false && ringOff.field && ringOff.live === false && displayAfter &&
+        closed && diff.length === 0,
+      `เปิด ${JSON.stringify(first)} · 110% ${JSON.stringify(results[110])} · 50% ${JSON.stringify(results[50])} · เสียง ${JSON.stringify(sound)} · ปิดวงแหวน ${JSON.stringify(ringOff)} · คืนค่า ${JSON.stringify(after)} เสียง ${JSON.stringify(soundAfter)} สวิตช์เปิดครบ ${displayAfter} · Esc ปิด ${closed} · ส่ง ${diff.join(", ") || "ไม่มี"}`,
     );
   } catch (err) {
     await page.shot("01s-fail");
@@ -1953,7 +1996,7 @@ const pointsOf = (r) => Number(/(\d+)/.exec(r?.points ?? "")?.[1] ?? NaN);
  * ตัวละครใหม่ Job Lv 1 มี 0 แต้ม: เซิร์ฟเวอร์ทดสอบต้องใส่ --job-level-for "เมืองข-=2" (ให้ 1 แต้ม)
  */
 async function stepSkills(page) {
-  const NAME = "ผังสกิล V47 แบบ B (G4.6): ปุ่มสกิลในเมนูเปิดผัง → คลิกดาบกวาด กดอัป → เซิร์ฟเวอร์ลง 1 แต้ม ระดับ +1 · รีโหลดแล้วระดับยังอยู่";
+  const NAME = "ผังสกิล V47 แบบ B (G4.6): ปุ่มสกิลในเมนูเปิดผัง → คลิกดาบกวาด วางแต้มและยืนยัน → เซิร์ฟเวอร์ลง 1 แต้ม ระดับ +1 · รีโหลดแล้วระดับยังอยู่";
   if (ART === "0") return skip("4k", NAME, "ตัววาดชั่วคราว (--art 0) ไม่มี HUD V34");
   const SWEEP = "warrior.skill1";
   let stage = "เปิด";
@@ -1988,6 +2031,10 @@ async function stepSkills(page) {
     const before = await sentByType(page);
     const bc = center(r1.detail.button.box);
     await page.click(bc.x, bc.y);
+    const draft = await skillsWait(page, "วางแต้ม", (r) => r.plan[SWEEP] === rank0 + 1 && !r.confirm.disabled, 3000);
+    if (sentDiff(before, await sentByType(page)).some((s) => s.startsWith("learnSkills"))) throw new Error("ส่งก่อนยืนยัน");
+    const confirm = center(draft.confirm.box);
+    await page.click(confirm.x, confirm.y);
     const r2 = await skillsWait(page, "ผลอัป", (r) => !r.pending && r.nodes.find((n) => n.id === SWEEP)?.rank === rank0 + 1, 8_000);
     const sent = sentDiff(before, await sentByType(page));
     const last = (await page.eval("(__upclass.growth?.().log ?? []).map((x) => ({ ...x }))").catch(() => [])).filter((x) => x.kind === "skills").at(-1);
@@ -2309,6 +2356,137 @@ async function stepUsePotion(page) {
   } catch (err) {
     await page.shot("07p-fail");
     record("7p", NAME, false, err.message);
+  }
+}
+
+// ---------- (G8.19 · แชมป์ 16 ธ.ค.) 8k คลังแบบ A กับเซิร์ฟเวอร์จริง สองหน้าต่าง ----------
+// ข (เยลลี่ 28 กองจาก --give-for) คุยเจ้าหน้าที่คลัง → ฝากทั้งหมด: กล่องยืนยันขึ้น Esc ปิดแค่กล่อง · กดใหม่ ยืนยัน → ของย้ายครบ เงินไม่ย้าย
+// → Shift+คลิกช่องคลัง ถอน 1 ชิ้น → Esc ปิด รีโหลดหน้า ข → เปิดคลังใหม่ ของเท่าเดิม (บันทึกที่เซิร์ฟเวอร์)
+// → ก เปิดคลังของตัวเองพร้อมกัน ไม่เห็นของ ข · ข ถอนทั้งหมด ของกลับกระเป๋าครบ · ส่งแค่ storageDeposit/storageWithdraw
+const STORAGE_CLERK = npcsOnMap("town-01").find((n) => n.storage);
+const storageRead = (page) => page.eval("__upclass.storageWindow().read()").catch(() => undefined);
+const storageNow = (page) =>
+  page.eval(`(() => { const s = __upclass.storage().current; if (!s) return null; const j = s.stacks.filter((x) => x.itemTypeId === ${JSON.stringify(ITEM.slimeJelly)}); return { max: s.maxSlots, used: s.stacks.length, jelly: j.reduce((n, x) => n + x.qty, 0), items: s.stacks.reduce((n, x) => n + x.qty, 0) }; })()`).catch(() => null);
+const rectOf = (page, sel) =>
+  page.eval(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; const r = e.getBoundingClientRect(); return r.width > 0 ? { x: r.x, y: r.y, w: r.width, h: r.height } : null; })()`);
+const STA = { depositAll: ".sta-bag .sta-actions .sta-gold", withdrawAll: ".sta-storage .sta-actions .sta-gold", yes: ".sta-confirm-card .sta-gold", firstStored: ".sta-storage .sta-grid [data-slot]" };
+
+async function clickSel(page, sel, modifiers = 0) {
+  const r = await waitFor(`ปุ่ม ${sel}`, () => rectOf(page, sel), 5_000);
+  const c = center(r);
+  await page.click(c.x, c.y, modifiers);
+}
+
+async function openClerk(page, who) {
+  const reached = await walkTo(page, "town-01", snap("town-01", { x: STORAGE_CLERK.x, y: STORAGE_CLERK.y + 80 }), 24, 40_000);
+  if (!reached) throw new Error(`${who} เดินไปหน้าเจ้าหน้าที่คลังไม่ถึง · ${walkText(lastWalk)}`);
+  await sleep(300);
+  await page.key("KeyE");
+  await waitFor(`${who} หน้าต่างคลังเปิด`, async () => ((await storageRead(page))?.open && (await storageNow(page)) ? true : undefined), 8_000);
+  await sleep(300);
+}
+
+async function bulkAll(page, sel, what, done) {
+  await clickSel(page, sel);
+  const asked = await waitFor(`${what}: กล่องยืนยัน`, async () => { const r = await storageRead(page); return r?.confirmOpen ? r : undefined; }, 3_000);
+  await clickSel(page, STA.yes);
+  await waitFor(`${what} เสร็จ`, async () => { const r = await storageRead(page); return r && !r.busy && !r.confirmOpen && (await done()) ? true : undefined; }, 60_000);
+  await sleep(300);
+  return asked.confirmText;
+}
+
+/** toTown(page): พาผู้เล่นที่อยู่ทุ่งกลับเมือง (ท้ายรอบ ก อาจค้างที่ทุ่งจากข้อ 7) */
+async function stepStorage(b, a, toTown = async () => {}) {
+  const NAME = "(G8.19) คลังแบบ A กับเซิร์ฟเวอร์จริง: ข ฝากทั้งหมด (Esc ปิดกล่องยืนยันก่อน) · Shift+คลิกถอน 1 · รีโหลดแล้วของอยู่ · ก เปิดคลังตัวเองพร้อมกันไม่เห็นของ ข · ข ถอนทั้งหมดกลับครบ";
+  if (!STORAGE_CLERK) return skip("8k", NAME, "สาขานี้ยังไม่มีเจ้าหน้าที่คลัง");
+  if (ART === "0") return skip("8k", NAME, "ตัววาดชั่วคราว (--art 0) ไม่มีหน้าต่างคลัง");
+  let stage = "เปิดคลัง ข";
+  try {
+    if ((await b.view())?.mapId !== "town-01") throw new Error("ข ไม่ได้อยู่ในเมือง");
+    await openClerk(b, "ข");
+    const sent0 = await sentByType(b);
+    const bag0 = await bagOf(b);
+    const st0 = await storageNow(b);
+    const win0 = await storageRead(b);
+    if (bag0.items < 2) throw new Error(`ข ต้องมีของในกระเป๋าอย่างน้อย 2 กอง (มี ${bag0.items}) · รันเซิร์ฟเวอร์ทดสอบด้วย --give-for "เมืองข-=mat.slime-jelly:1..28,..."`);
+    await b.shot("08k-open");
+
+    stage = "Esc ปิดกล่องยืนยันก่อน";
+    await clickSel(b, STA.depositAll);
+    await waitFor("กล่องยืนยันฝาก", async () => ((await storageRead(b))?.confirmOpen ? true : undefined), 3_000);
+    await b.key("Escape");
+    await sleep(250);
+    const afterEsc = await storageRead(b);
+    const escOk = afterEsc?.open === true && afterEsc.confirmOpen === false && sentDiff(sent0, await sentByType(b)).length === 0;
+
+    stage = "ฝากทั้งหมด";
+    const depositText = await bulkAll(b, STA.depositAll, "ฝากทั้งหมด", async () => (await bagOf(b)).items === 0);
+    const bag1 = await bagOf(b);
+    const st1 = await storageNow(b);
+    await b.shot("08k-deposited");
+    const deposited = bag1.items === 0 && bag1.coins === bag0.coins && st1.jelly === st0.jelly + bag0.jelly && st1.used <= st1.max;
+
+    stage = "Shift+คลิกถอน 1";
+    await clickSel(b, STA.firstStored, 8);
+    await waitFor("ถอน 1 ชิ้น", async () => ((await bagOf(b)).jelly === 1 ? true : undefined), 5_000);
+    const st2 = await storageNow(b);
+    const one = (await bagOf(b)).jelly === 1 && st2.jelly === st1.jelly - 1;
+
+    stage = "Esc ปิดหน้าต่าง แล้วรีโหลด ข";
+    await b.key("Escape");
+    await sleep(250);
+    const closed = !(await storageRead(b))?.open;
+    const url = await b.eval("location.href");
+    const t = Date.now();
+    await b.send("Page.navigate", { url });
+    await sleep(500);
+    await waitBoot(b, "ข (รีโหลด 8k)", t);
+    await waitFor("ข กลับเข้าเกมหลังรีโหลด", async () => { const x = await b.view(); return x?.status === "connected" && me(x) ? x : undefined; }, 25_000);
+    await sleep(800);
+    await openClerk(b, "ข หลังรีโหลด");
+    const st3 = await storageNow(b);
+    const kept = st3.jelly === st2.jelly && st3.used === st2.used && (await bagOf(b)).jelly === 1;
+    await b.shot("08k-after-reload");
+
+    stage = "ก เปิดคลังของตัวเองพร้อมกัน";
+    let other = { skipped: "ก ไม่อยู่ในเมือง" };
+    if ((await a.view())?.mapId !== "town-01") await toTown(a).catch(() => undefined);
+    if ((await a.view())?.mapId === "town-01") {
+      const aSt0 = await storageNow(a).catch(() => null);
+      await openClerk(a, "ก");
+      const aSt = await storageNow(a);
+      other = { open: (await storageRead(a))?.open === true, jelly: aSt.jelly, bOpen: (await storageRead(b))?.open === true, before: aSt0 };
+      await a.shot("08k-a-own-storage");
+      await a.key("Escape");
+      await sleep(250);
+      other.closed = !(await storageRead(a))?.open;
+    }
+    const otherOk = other.skipped ? false : other.open && other.bOpen && other.jelly === 0 && other.closed;
+
+    stage = "ข ถอนทั้งหมด";
+    const withdrawText = await bulkAll(b, STA.withdrawAll, "ถอนทั้งหมด", async () => (await storageNow(b))?.items === st0.items);
+    const bag4 = await bagOf(b);
+    const st4 = await storageNow(b);
+    await b.shot("08k-withdrawn");
+    const back = bag4.jelly === bag0.jelly && bag4.coins === bag0.coins && st4.jelly === st0.jelly;
+    await b.key("Escape");
+    await sleep(250);
+    const closed2 = !(await storageRead(b))?.open;
+    const sentAll = sentDiff(sent0, await sentByType(b));
+    // ข รีโหลดกลางทาง ตัวนับส่งออกเริ่มใหม่: ตรวจว่าไม่มีคำขอของระบบอื่นที่ย้ายของ ไม่นับจำนวน
+    const foreign = sentAll.filter((d) => /^(sell|sellCart|buy|buyCart|buyback|equip|unequip|useItem|pickup|attack|lock) \+/.test(d));
+    const onlyStorage = foreign.length === 0 && sentAll.some((d) => d.startsWith("storageWithdraw +"));
+
+    const pass = escOk && deposited && one && closed && kept && otherOk && back && closed2 && onlyStorage && win0.open;
+    record(
+      "8k",
+      NAME,
+      pass,
+      `กระเป๋าเริ่ม ${JSON.stringify(bag0)} คลังเริ่ม ${JSON.stringify(st0)} "${win0.slotsText}" · Esc ปิดกล่องก่อน ${escOk} · ฝากทั้งหมด "${depositText}" → กระเป๋า ${JSON.stringify(bag1)} คลัง ${JSON.stringify(st1)} ผ่าน ${deposited} · Shift+คลิก ${one} ${JSON.stringify(st2)} · Esc ปิด ${closed} · รีโหลดแล้ว ${JSON.stringify(st3)} อยู่ครบ ${kept} · ก ${JSON.stringify(other)} · ถอนทั้งหมด "${withdrawText}" → กระเป๋า ${JSON.stringify(bag4)} คลัง ${JSON.stringify(st4)} ครบ ${back} · Esc ปิด ${closed2} · ส่งออก (หลังรีโหลด) ${sentAll.join(", ") || "ไม่มี"}`,
+    );
+  } catch (err) {
+    await b.shot("08k-fail");
+    record("8k", NAME, false, `${stage}: ${err.message}`);
   }
 }
 
@@ -2753,11 +2931,14 @@ async function main() {
       const gotMarks = want.filter((n) => wm.labels.includes(n)).length;
       // ทางออกบนแผนที่ใหญ่ใช้ชื่อจุดสำคัญที่ตรงกับจุดเชื่อม (ประตูสู่ทุ่งใบอ่อน) ไม่ใช่ชื่อจุดเชื่อม
       const wantExit = worldMapMarkers(TOWN_01).find((m) => m.exit?.id === TOWN_GATE.id && m.exit.open)?.name;
+      // (G9.23 แชมป์) ประตูตะวันออก ใต้ ตะวันตกยังไม่มีปลายทาง: แผนที่ใหญ่แสดงเป็นทางออกที่ยังไม่เปิด ครบทั้งสามและไม่มีอย่างอื่น
+      const wantClosed = worldMapMarkers(TOWN_01).filter((m) => m.exit && !m.exit.open).map((m) => m.name);
+      const sameSet = (x, y) => x.length === y.length && y.every((n) => x.includes(n));
       record(
         "6b",
         "แผนที่ใหญ่ในเมือง (M เปิด Esc ปิด)",
-        String(title).includes("หมู่บ้านนักผจญภัย") && want.length === 11 && gotMarks === 11 && !!wm.self && wm.others >= 1 && String(img).includes("v71/map/town-01.webp") && !!wantExit && wm.exits.includes(wantExit) && (wm.closedExits ?? []).length === 0 && !!wm.self && closed,
-        `ชื่อ "${title}" · ภาพ ${img} · จุดสำคัญ ${gotMarks}/${want.length} ${JSON.stringify(wm.labels)} · ทางออก ${JSON.stringify(wm.exits)} (ผัง ${wantExit} เปิด · ยังไม่เปิด ${JSON.stringify(wm.closedExits ?? [])}) · ตัวเรา ${!!wm.self} · ผู้เล่นอื่น ${wm.others} · ขนาด ${wm.size.width}×${wm.size.height} · Esc ปิด ${closed}`,
+        String(title).includes("หมู่บ้านนักผจญภัย") && want.length === 11 && gotMarks === 11 && !!wm.self && wm.others >= 1 && String(img).includes("v71/map/town-01.webp") && !!wantExit && wm.exits.includes(wantExit) && sameSet(wm.closedExits ?? [], wantClosed) && !!wm.self && closed,
+        `ชื่อ "${title}" · ภาพ ${img} · จุดสำคัญ ${gotMarks}/${want.length} ${JSON.stringify(wm.labels)} · ทางออก ${JSON.stringify(wm.exits)} (ผัง ${wantExit} เปิด · ยังไม่เปิด ${JSON.stringify(wm.closedExits ?? [])} ควรเป็น ${JSON.stringify(wantClosed)}) · ตัวเรา ${!!wm.self} · ผู้เล่นอื่น ${wm.others} · ขนาด ${wm.size.width}×${wm.size.height} · Esc ปิด ${closed}`,
       );
     } catch (err) {
       record("6b", "แผนที่ใหญ่ในเมือง (M เปิด Esc ปิด)", false, err.message);
@@ -3085,6 +3266,10 @@ async function main() {
     await stepStats(b);
     // 4k (G4.6 · แชมป์ 15 ธ.ค.): ผังสกิล อัปดาบกวาด 1 ระดับ แล้วรีโหลดหน้า ข
     await stepSkills(b);
+    // 8k (G8.19 · แชมป์ 16 ธ.ค.): คลังแบบ A สองหน้าต่าง ข ฝาก/ถอน รีโหลด · ก เปิดคลังตัวเองพร้อมกัน
+    await stepStorage(b, a, async (p) => {
+      if ((await p.view())?.mapId === "meadow-01") await cross(p, "meadow-01", MEADOW_GATE, "town-01");
+    });
 
     // 8f (r13). จบการทดสอบแล้วหน้าเกมทั้งสองคนยังพอดีจอ ไม่มีส่วนไหนเลื่อนค้าง (หลังกดปุ่ม HUD เปิดปิดหน้าต่างมาตลอด)
     {

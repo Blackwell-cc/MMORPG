@@ -17,6 +17,7 @@ import type { ServerServices } from "../services.ts";
 import { createMemoryGrowthLedger } from "../growth/memory-growth.ts";
 import { createStorageService } from "../items/storage-service.ts";
 import { createMemoryStorageLedger } from "./memory-storage.ts";
+import { decideName } from "../persistence/name-choice.ts";
 
 export function createMemoryServices(): ServerServices {
   const players = new Map<string, PlayerProgress>();
@@ -29,6 +30,10 @@ export function createMemoryServices(): ServerServices {
   const growth = createMemoryGrowthLedger();
   // (คลัง N10 · will 14 ธ.ค.) ใช้กระเป๋าชุดเดียวกับ getInventory
   const storage = createStorageService(createMemoryStorageLedger(bags, (id) => players.has(id)));
+
+  // (แชมป์ 16 ธ.ค. G1.2) ชื่อที่ตั้งเอง: playerId → กุญแจชื่อ · คำขอที่สำเร็จ: playerId|requestId → ชื่อ
+  const chosenKeys = new Map<string, string>();
+  const nameRequests = new Map<string, string>();
 
   const save: SaveStore = {
     async loadOrCreatePlayer(playerKey, name) {
@@ -52,6 +57,25 @@ export function createMemoryServices(): ServerServices {
     },
     async getInventory(playerId) {
       return (bags.get(playerId) ?? []).map((s) => ({ ...s }));
+    },
+    async nameChoice(playerId) {
+      const p = players.get(playerId);
+      if (!p) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
+      return { name: p.name, chosen: chosenKeys.has(playerId) };
+    },
+    async chooseName({ requestId, playerId, name }) {
+      const p = players.get(playerId);
+      if (!p) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
+      const prior = nameRequests.get(`${playerId}|${requestId}`);
+      if (prior !== undefined) return { ok: true, name: prior };
+      const d = decideName({ name: p.name, chosen: chosenKeys.has(playerId) }, name, (key) => [...chosenKeys].some(([id, k]) => k === key && id !== playerId));
+      if (!d.ok) return { ok: false, reason: d.reason, name: d.name };
+      if (d.write) {
+        p.name = d.name;
+        chosenKeys.set(playerId, d.key);
+      }
+      nameRequests.set(`${playerId}|${requestId}`, d.name);
+      return { ok: true, name: d.name };
     },
     async close() {},
   };

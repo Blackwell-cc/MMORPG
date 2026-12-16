@@ -1,4 +1,5 @@
-// G11.11. Offline stills only. Draw the same approved field HUD once for all three compositions.
+// Default: approved C on the left. --options renders the original vote. --chat renders G11.13.
+const chat=process.argv.includes('--chat'),old=!chat&&process.argv.includes('--options')
 const fs=require('node:fs'), path=require('node:path'), assert=require('node:assert/strict')
 const {chromium}=require('playwright')
 const root=path.resolve(__dirname,'../..')
@@ -31,6 +32,12 @@ async function run(){
     body=body.replace("'โลก','Mali   มีใครไปล่าสไลม์ด้วยกันไหม'","'ปาร์ตี้','Mali   ฉันจะไปช่วย Theo เอง'")
      .replace("shell(548,953","shell(548,893,242,56,grad(893,56,'#28544e','#13292e'),14);icon(17,574,921,36);txt('Shift',625,921,16,cream);icon(1,691,921,36);txt('คลิกซ้าย',750,921,16,cream);shell(548,953")
      .replace(/const slots=.+?;/,"const slots=[[20,'1','#9c4129'],[21,'2','#187793',3,.53],[22,'3','#3d5683'],[1,'4','#755942',8,.73],[null,'5','#273638'],[null,'6','#273638'],[15,'7','#653940'],[16,'8','#294976']];")
+   }
+   if(chat&&file.endsWith('hud32.mjs')){
+    // Replace just the existing text feed for the three review stills.
+    const a=body.indexOf('anchor(24,1056);'),b=body.indexOf('anchor(1896,1056);',a)
+    assert(a>0&&b>a)
+    body=body.slice(0,a)+body.slice(b)
    }
    return route.fulfill({contentType:'text/javascript',body})
   })
@@ -76,9 +83,16 @@ async function run(){
     await document.fonts.ready
    }
   },{portraits,members})
-  for(const k of ['A','B','C']){
-   const box=await page.evaluate(async k=>{
-    await window.layout(k)
+  if(chat){
+   await page.addStyleTag({path:path.join(__dirname,'chat.css')})
+   await page.addScriptTag({path:path.join(__dirname,'chat.js')})
+  }
+  const variants=chat?['A','B','C']:old?['A','B','C']:['C-left']
+  for(const k of variants){
+   const box=await page.evaluate(async({k,old,chat})=>{
+    await window.layout(old?k:'C')
+    if(!old)document.querySelector('aside').classList.add('left')
+    if(chat)await window.placeChat(k)
     const p=document.querySelector('aside').getBoundingClientRect()
     const over=[...document.querySelectorAll('aside,.info,.line,.foot,.title,.meter,.state,.range,.name,section')].filter(el=>el.offsetWidth&&(el.scrollWidth>el.clientWidth+1||el.scrollHeight>el.clientHeight+1)).map(el=>[el.className,el.scrollWidth-el.clientWidth,el.scrollHeight-el.clientHeight])
     if(!document.fonts.check("600 20px Prompt"))throw Error("font")
@@ -86,12 +100,17 @@ async function run(){
      if(e.offsetHeight<3||e.offsetWidth<50)throw Error('field ally gauge')
     }
     return {x:p.x,y:p.y,right:p.right,bottom:p.bottom,over,count:document.querySelectorAll('section').length}
-   },k)
+   },{k,old,chat})
    console.log(k,box)
    assert.equal(box.count,4)
-   assert(k==='A'?box.y>=222&&box.bottom<866&&box.right<=386:k==='B'?box.x>=353&&box.right<1224&&box.bottom<200:box.x>1540&&box.y>364&&box.bottom<880)
+   if(!old)assert(box.x===25&&box.y===231&&box.bottom<740&&box.right<=324)
+   else assert(k==='A'?box.y>=222&&box.bottom<866&&box.right<=386:k==='B'?box.x>=353&&box.right<1224&&box.bottom<200:box.x>1540&&box.y>364&&box.bottom<880)
    if(box.over.length)errors.push([k,box.over])
-   await page.screenshot({path:path.join(__dirname,k+'.jpg'),quality:96})
+   await page.screenshot({path:path.join(__dirname,(chat?'chat-':'')+k+'.jpg'),quality:96})
+  }
+  if(chat){
+   await page.evaluate(()=>window.compareChat())
+   await page.locator('#compare').screenshot({path:path.join(__dirname,'comparison.jpg'),quality:96})
   }
   assert.deepEqual(errors,[])
  }finally{await browser.close()}
