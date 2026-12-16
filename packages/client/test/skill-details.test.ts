@@ -11,10 +11,8 @@ test("unknown skills and rank zero never invent current effects", () => {
     assert.deepEqual(view.columns.map(c => c.rank), [0, 1]);
     assert.equal(view.columns[0]!.value, "ยังไม่เรียน");
     assert.deepEqual(view.bonuses.map(b => b.level), [5, 10]);
-    if (!skill.inGame) {
-      assert.match(view.label, /ตัวอย่าง/);
-      assert.equal(view.delta, "ยังไม่เปิดใช้");
-    }
+    assert.ok(skill.inGame);
+    assert.notEqual(view.columns[1]!.value, "—");
   }
 });
 
@@ -28,7 +26,7 @@ test("physical damage uses combat tuning at every rank, including a multi-point 
   }
   const sweep = skillDetails("warrior.skill1", 2, 2)!;
   assert.equal(sweep.delta, "ค่าเดิม");
-  assert.deepEqual(sweep.unlock, { name: "ผ่าหนัก", rank: 3 });
+  assert.equal("unlock" in sweep, false);
   assert.equal(skillDetails("warrior.rally", 1, 1)!.columns[0]!.value, "4 วินาที");
 });
 

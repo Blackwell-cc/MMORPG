@@ -1,0 +1,14 @@
+.req-title{margin:10px 0 7px}
+summary h3:not(.req-title){margin:13px 0 8px}
+.needs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.req{display:flex;align-items:center;padding:9px 11px;gap:10px;background:#213b3d;border:1px solid #59716a;border-radius:9px;white-space:nowrap;font-size:16px}
+.req .icon{box-shadow:0 0 0 1px #c79b52;border-radius:7px}
+.req span{color:#ffda96;font-size:16px;font-weight:600}
+.req .tick{margin-left:auto;display:grid;place-items:center;width:22px;height:22px;border:2px solid #daba80;background:#17292c;border-radius:5px}
+.met{background:#1b403b;border-color:#427b69}
+.met span{color:#96e5bb}
+.met .tick{background:#88e5b7;border-color:#88e5b7;color:#0f4133}
+.B .upgrade.disabled{background:linear-gradient(#394d4e,#2e4244);box-shadow:inset 0 0 0 1px #63746f,0 2px #0f2023;color:#b6c3bd}
+.B .upgrade.disabled small{color:#b6c3bd;border-color:#60736f}
+.horizontal .board .ready .badge{display:none}
+.legend .can i{display:inline-block;width:14px;height:14px;border:2px solid #edbd63;border-radius:4px;background:#596059}

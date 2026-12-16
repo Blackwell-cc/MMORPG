@@ -1,0 +1,1954 @@
+{
+  "id": "amber-root-01",
+  "width": 8416,
+  "height": 4734,
+  "spawn": {
+    "x": 4243,
+    "y": 2772,
+    "clearRadius": 170
+  },
+  "defs": {
+    "grove-0": {
+      "id": "grove-0",
+      "label": "ชายป่า",
+      "height": 211,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 8416,
+          "h": 211,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-1": {
+      "id": "grove-1",
+      "label": "ชายป่า",
+      "height": 382,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 654,
+          "h": 382,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-2": {
+      "id": "grove-2",
+      "label": "ชายป่า",
+      "height": 1766,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 262,
+          "h": 1766,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-3": {
+      "id": "grove-3",
+      "label": "ชายป่า",
+      "height": 513,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 206,
+          "h": 513,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-4": {
+      "id": "grove-4",
+      "label": "ชายป่า",
+      "height": 277,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 443,
+          "h": 277,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-5": {
+      "id": "grove-5",
+      "label": "ชายป่า",
+      "height": 518,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 287,
+          "h": 518,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-6": {
+      "id": "grove-6",
+      "label": "ชายป่า",
+      "height": 161,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 393,
+          "h": 161,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-7": {
+      "id": "grove-7",
+      "label": "ชายป่า",
+      "height": 1665,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 232,
+          "h": 1665,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-8": {
+      "id": "grove-8",
+      "label": "ชายป่า",
+      "height": 433,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 413,
+          "h": 433,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-9": {
+      "id": "grove-9",
+      "label": "ชายป่า",
+      "height": 463,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 8416,
+          "h": 463,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-10": {
+      "id": "grove-10",
+      "label": "ชายป่า",
+      "height": 201,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 332,
+          "h": 201,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-11": {
+      "id": "grove-11",
+      "label": "ชายป่า",
+      "height": 156,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 428,
+          "h": 156,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-12": {
+      "id": "grove-12",
+      "label": "ชายป่า",
+      "height": 161,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 357,
+          "h": 161,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-13": {
+      "id": "grove-13",
+      "label": "ชายป่า",
+      "height": 151,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 393,
+          "h": 151,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-14": {
+      "id": "grove-14",
+      "label": "ชายป่า",
+      "height": 121,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 166,
+          "h": 121,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-15": {
+      "id": "grove-15",
+      "label": "ชายป่า",
+      "height": 206,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 398,
+          "h": 206,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-16": {
+      "id": "grove-16",
+      "label": "ชายป่า",
+      "height": 267,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 428,
+          "h": 267,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-17": {
+      "id": "grove-17",
+      "label": "ชายป่า",
+      "height": 458,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 800,
+          "h": 458,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-18": {
+      "id": "grove-18",
+      "label": "ชายป่า",
+      "height": 589,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 463,
+          "h": 589,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-19": {
+      "id": "grove-19",
+      "label": "ชายป่า",
+      "height": 1102,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 277,
+          "h": 1102,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-20": {
+      "id": "grove-20",
+      "label": "ชายป่า",
+      "height": 2219,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 181,
+          "h": 2219,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-21": {
+      "id": "grove-21",
+      "label": "ชายป่า",
+      "height": 714,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 513,
+          "h": 714,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-22": {
+      "id": "grove-22",
+      "label": "ชายป่า",
+      "height": 186,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 1158,
+          "h": 186,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-23": {
+      "id": "grove-23",
+      "label": "ชายป่า",
+      "height": 146,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 534,
+          "h": 146,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-24": {
+      "id": "grove-24",
+      "label": "ชายป่า",
+      "height": 181,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 846,
+          "h": 181,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-25": {
+      "id": "grove-25",
+      "label": "ชายป่า",
+      "height": 146,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 393,
+          "h": 146,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-26": {
+      "id": "grove-26",
+      "label": "ชายป่า",
+      "height": 171,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 327,
+          "h": 171,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-27": {
+      "id": "grove-27",
+      "label": "ชายป่า",
+      "height": 241,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 347,
+          "h": 241,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-28": {
+      "id": "grove-28",
+      "label": "ชายป่า",
+      "height": 131,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 357,
+          "h": 131,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-29": {
+      "id": "grove-29",
+      "label": "ต้นไม้",
+      "height": 50,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 25,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-30": {
+      "id": "grove-30",
+      "label": "ต้นไม้",
+      "height": 50,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 25,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-31": {
+      "id": "grove-31",
+      "label": "ต้นไม้",
+      "height": 60,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 30,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-32": {
+      "id": "grove-32",
+      "label": "ต้นไม้",
+      "height": 50,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 25,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-33": {
+      "id": "grove-33",
+      "label": "ต้นไม้",
+      "height": 40,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 20,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-34": {
+      "id": "grove-34",
+      "label": "ต้นไม้",
+      "height": 50,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 25,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-35": {
+      "id": "grove-35",
+      "label": "ต้นไม้",
+      "height": 50,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 25,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-36": {
+      "id": "grove-36",
+      "label": "ต้นไม้",
+      "height": 40,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 20,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-37": {
+      "id": "grove-37",
+      "label": "ต้นไม้",
+      "height": 60,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 30,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-38": {
+      "id": "grove-38",
+      "label": "ต้นไม้",
+      "height": 50,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 25,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-39": {
+      "id": "grove-39",
+      "label": "ต้นไม้",
+      "height": 30,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 15,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-40": {
+      "id": "grove-40",
+      "label": "ต้นไม้",
+      "height": 40,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 20,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-41": {
+      "id": "grove-41",
+      "label": "ต้นไม้",
+      "height": 60,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 30,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-42": {
+      "id": "grove-42",
+      "label": "ต้นไม้",
+      "height": 50,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 25,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-43": {
+      "id": "grove-43",
+      "label": "ต้นไม้",
+      "height": 50,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 25,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-44": {
+      "id": "grove-44",
+      "label": "ต้นไม้",
+      "height": 40,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 20,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-45": {
+      "id": "grove-45",
+      "label": "ต้นไม้",
+      "height": 60,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 30,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-46": {
+      "id": "grove-46",
+      "label": "ต้นไม้",
+      "height": 40,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 20,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-47": {
+      "id": "grove-47",
+      "label": "ต้นไม้",
+      "height": 50,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 25,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-48": {
+      "id": "grove-48",
+      "label": "ต้นไม้",
+      "height": 50,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 25,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-49": {
+      "id": "grove-49",
+      "label": "ต้นไม้",
+      "height": 50,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 25,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-50": {
+      "id": "grove-50",
+      "label": "ต้นไม้",
+      "height": 50,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 25,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-51": {
+      "id": "grove-51",
+      "label": "ต้นไม้",
+      "height": 50,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 25,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-52": {
+      "id": "grove-52",
+      "label": "ต้นไม้",
+      "height": 40,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 20,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-53": {
+      "id": "grove-53",
+      "label": "ต้นไม้",
+      "height": 60,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 30,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-54": {
+      "id": "grove-54",
+      "label": "ต้นไม้",
+      "height": 40,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 20,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-55": {
+      "id": "grove-55",
+      "label": "ต้นไม้",
+      "height": 50,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 25,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-56": {
+      "id": "grove-56",
+      "label": "ต้นไม้",
+      "height": 50,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 25,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-57": {
+      "id": "grove-57",
+      "label": "ต้นไม้",
+      "height": 50,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 25,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-58": {
+      "id": "grove-58",
+      "label": "ต้นไม้",
+      "height": 91,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 45,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-59": {
+      "id": "grove-59",
+      "label": "ต้นไม้",
+      "height": 50,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 25,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-60": {
+      "id": "grove-60",
+      "label": "ต้นไม้",
+      "height": 50,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 25,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-61": {
+      "id": "grove-61",
+      "label": "ต้นไม้",
+      "height": 60,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 30,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-62": {
+      "id": "grove-62",
+      "label": "ต้นไม้",
+      "height": 50,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 25,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-63": {
+      "id": "grove-63",
+      "label": "ต้นไม้",
+      "height": 40,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 20,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-64": {
+      "id": "grove-64",
+      "label": "ต้นไม้",
+      "height": 50,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 25,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-65": {
+      "id": "grove-65",
+      "label": "ต้นไม้",
+      "height": 50,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 25,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-66": {
+      "id": "grove-66",
+      "label": "ต้นไม้",
+      "height": 40,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 20,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-67": {
+      "id": "grove-67",
+      "label": "ต้นไม้",
+      "height": 40,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 20,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-68": {
+      "id": "grove-68",
+      "label": "ต้นไม้",
+      "height": 60,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 30,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-69": {
+      "id": "grove-69",
+      "label": "โคนต้นอำพัน",
+      "height": 322,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 161,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-70": {
+      "id": "grove-70",
+      "label": "รากซ้าย",
+      "height": 70,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 237,
+          "h": 70,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-71": {
+      "id": "grove-71",
+      "label": "รากขวา",
+      "height": 70,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 191,
+          "h": 70,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-72": {
+      "id": "grove-72",
+      "label": "ซุ้มรากไม้",
+      "height": 70,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 141,
+          "h": 70,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-73": {
+      "id": "grove-73",
+      "label": "โคมหิน",
+      "height": 91,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 45,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-74": {
+      "id": "grove-74",
+      "label": "โคมหิน",
+      "height": 80,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 40,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-75": {
+      "id": "grove-75",
+      "label": "เสาสะพาน",
+      "height": 101,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 50,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-76": {
+      "id": "grove-76",
+      "label": "เสาสะพาน",
+      "height": 101,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 50,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-77": {
+      "id": "grove-77",
+      "label": "ผลึก",
+      "height": 141,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 70,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-78": {
+      "id": "grove-78",
+      "label": "ผลึก",
+      "height": 131,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 65,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-79": {
+      "id": "grove-79",
+      "label": "ศิลาซ้าย",
+      "height": 101,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 50,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-80": {
+      "id": "grove-80",
+      "label": "ศิลาขวา",
+      "height": 101,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 50,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-81": {
+      "id": "grove-81",
+      "label": "กวางศิลา",
+      "height": 60,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 86,
+          "h": 60,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-82": {
+      "id": "grove-82",
+      "label": "ขอนไม้",
+      "height": 106,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 327,
+          "h": 106,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-83": {
+      "id": "grove-83",
+      "label": "ตอเห็ด",
+      "height": 141,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 70,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-84": {
+      "id": "grove-84",
+      "label": "ขอนไม้ล้ม",
+      "height": 70,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 312,
+          "h": 70,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-85": {
+      "id": "grove-85",
+      "label": "หิน",
+      "height": 141,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 70,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-86": {
+      "id": "grove-86",
+      "label": "หิน",
+      "height": 121,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 60,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-87": {
+      "id": "grove-87",
+      "label": "เพิงคนตัดไม้",
+      "height": 116,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 317,
+          "h": 116,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-88": {
+      "id": "grove-88",
+      "label": "รั้ว",
+      "height": 40,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 337,
+          "h": 40,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-89": {
+      "id": "grove-89",
+      "label": "รถไม้",
+      "height": 55,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 86,
+          "h": 55,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-90": {
+      "id": "grove-90",
+      "label": "ถัง",
+      "height": 70,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 106,
+          "h": 70,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-91": {
+      "id": "grove-91",
+      "label": "ฟืน",
+      "height": 50,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 111,
+          "h": 50,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-92": {
+      "id": "grove-92",
+      "label": "ตอไม้",
+      "height": 45,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 65,
+          "h": 45,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-93": {
+      "id": "grove-93",
+      "label": "แร่อำพัน",
+      "height": 101,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 272,
+          "h": 101,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-94": {
+      "id": "grove-94",
+      "label": "โขดหิน",
+      "height": 91,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 221,
+          "h": 91,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-95": {
+      "id": "grove-95",
+      "label": "โขดหิน",
+      "height": 60,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 161,
+          "h": 60,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-96": {
+      "id": "grove-96",
+      "label": "น้ำพุ",
+      "height": 614,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 307,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-97": {
+      "id": "grove-97",
+      "label": "หินริมน้ำ",
+      "height": 241,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 121,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-98": {
+      "id": "grove-98",
+      "label": "หินริมน้ำ",
+      "height": 181,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 91,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-99": {
+      "id": "grove-99",
+      "label": "ตลิ่ง",
+      "height": 70,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 171,
+          "h": 70,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "grove-100": {
+      "id": "grove-100",
+      "label": "ตะกร้า",
+      "height": 91,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 45,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    }
+  },
+  "props": [
+    {
+      "id": "grove-0",
+      "x": 4208,
+      "y": 106
+    },
+    {
+      "id": "grove-1",
+      "x": 327,
+      "y": 342
+    },
+    {
+      "id": "grove-2",
+      "x": 131,
+      "y": 1280
+    },
+    {
+      "id": "grove-3",
+      "x": 279,
+      "y": 1675
+    },
+    {
+      "id": "grove-4",
+      "x": 408,
+      "y": 2105
+    },
+    {
+      "id": "grove-5",
+      "x": 143,
+      "y": 2417
+    },
+    {
+      "id": "grove-6",
+      "x": 362,
+      "y": 2556
+    },
+    {
+      "id": "grove-7",
+      "x": 116,
+      "y": 3388
+    },
+    {
+      "id": "grove-8",
+      "x": 206,
+      "y": 4085
+    },
+    {
+      "id": "grove-9",
+      "x": 4208,
+      "y": 4503
+    },
+    {
+      "id": "grove-10",
+      "x": 1087,
+      "y": 4231
+    },
+    {
+      "id": "grove-11",
+      "x": 1729,
+      "y": 4299
+    },
+    {
+      "id": "grove-12",
+      "x": 3068,
+      "y": 4276
+    },
+    {
+      "id": "grove-13",
+      "x": 4132,
+      "y": 4316
+    },
+    {
+      "id": "grove-14",
+      "x": 4729,
+      "y": 4271
+    },
+    {
+      "id": "grove-15",
+      "x": 6028,
+      "y": 4228
+    },
+    {
+      "id": "grove-16",
+      "x": 7080,
+      "y": 4218
+    },
+    {
+      "id": "grove-17",
+      "x": 8016,
+      "y": 4168
+    },
+    {
+      "id": "grove-18",
+      "x": 8184,
+      "y": 3821
+    },
+    {
+      "id": "grove-19",
+      "x": 8278,
+      "y": 3222
+    },
+    {
+      "id": "grove-20",
+      "x": 8325,
+      "y": 1768
+    },
+    {
+      "id": "grove-21",
+      "x": 8159,
+      "y": 498
+    },
+    {
+      "id": "grove-22",
+      "x": 7575,
+      "y": 249
+    },
+    {
+      "id": "grove-23",
+      "x": 5909,
+      "y": 264
+    },
+    {
+      "id": "grove-24",
+      "x": 4248,
+      "y": 262
+    },
+    {
+      "id": "grove-25",
+      "x": 3790,
+      "y": 254
+    },
+    {
+      "id": "grove-26",
+      "x": 4724,
+      "y": 272
+    },
+    {
+      "id": "grove-27",
+      "x": 2595,
+      "y": 272
+    },
+    {
+      "id": "grove-28",
+      "x": 1281,
+      "y": 231
+    },
+    {
+      "id": "grove-29",
+      "x": 841,
+      "y": 488
+    },
+    {
+      "id": "grove-30",
+      "x": 2320,
+      "y": 533
+    },
+    {
+      "id": "grove-31",
+      "x": 3065,
+      "y": 890
+    },
+    {
+      "id": "grove-32",
+      "x": 1389,
+      "y": 961
+    },
+    {
+      "id": "grove-33",
+      "x": 2215,
+      "y": 1308
+    },
+    {
+      "id": "grove-34",
+      "x": 503,
+      "y": 1605
+    },
+    {
+      "id": "grove-35",
+      "x": 775,
+      "y": 1801
+    },
+    {
+      "id": "grove-36",
+      "x": 1042,
+      "y": 2043
+    },
+    {
+      "id": "grove-37",
+      "x": 1737,
+      "y": 2133
+    },
+    {
+      "id": "grove-38",
+      "x": 2331,
+      "y": 2188
+    },
+    {
+      "id": "grove-39",
+      "x": 2557,
+      "y": 2138
+    },
+    {
+      "id": "grove-40",
+      "x": 3050,
+      "y": 1882
+    },
+    {
+      "id": "grove-41",
+      "x": 3428,
+      "y": 1580
+    },
+    {
+      "id": "grove-42",
+      "x": 4983,
+      "y": 1464
+    },
+    {
+      "id": "grove-43",
+      "x": 5215,
+      "y": 1756
+    },
+    {
+      "id": "grove-44",
+      "x": 5683,
+      "y": 1056
+    },
+    {
+      "id": "grove-45",
+      "x": 5829,
+      "y": 669
+    },
+    {
+      "id": "grove-46",
+      "x": 7344,
+      "y": 579
+    },
+    {
+      "id": "grove-47",
+      "x": 6518,
+      "y": 1258
+    },
+    {
+      "id": "grove-48",
+      "x": 6664,
+      "y": 1233
+    },
+    {
+      "id": "grove-49",
+      "x": 7696,
+      "y": 1620
+    },
+    {
+      "id": "grove-50",
+      "x": 8044,
+      "y": 1670
+    },
+    {
+      "id": "grove-51",
+      "x": 6876,
+      "y": 1927
+    },
+    {
+      "id": "grove-52",
+      "x": 7827,
+      "y": 2068
+    },
+    {
+      "id": "grove-53",
+      "x": 8205,
+      "y": 2224
+    },
+    {
+      "id": "grove-54",
+      "x": 5778,
+      "y": 2566
+    },
+    {
+      "id": "grove-55",
+      "x": 6448,
+      "y": 2893
+    },
+    {
+      "id": "grove-56",
+      "x": 7465,
+      "y": 3104
+    },
+    {
+      "id": "grove-57",
+      "x": 7691,
+      "y": 3280
+    },
+    {
+      "id": "grove-58",
+      "x": 6961,
+      "y": 3592
+    },
+    {
+      "id": "grove-59",
+      "x": 5396,
+      "y": 3597
+    },
+    {
+      "id": "grove-60",
+      "x": 3161,
+      "y": 2787
+    },
+    {
+      "id": "grove-61",
+      "x": 1540,
+      "y": 2757
+    },
+    {
+      "id": "grove-62",
+      "x": 2466,
+      "y": 3190
+    },
+    {
+      "id": "grove-63",
+      "x": 529,
+      "y": 3290
+    },
+    {
+      "id": "grove-64",
+      "x": 176,
+      "y": 3969
+    },
+    {
+      "id": "grove-65",
+      "x": 7742,
+      "y": 4085
+    },
+    {
+      "id": "grove-66",
+      "x": 6770,
+      "y": 4316
+    },
+    {
+      "id": "grove-67",
+      "x": 5069,
+      "y": 4472
+    },
+    {
+      "id": "grove-68",
+      "x": 1842,
+      "y": 4543
+    },
+    {
+      "id": "grove-69",
+      "x": 4258,
+      "y": 2354
+    },
+    {
+      "id": "grove-70",
+      "x": 4002,
+      "y": 2395
+    },
+    {
+      "id": "grove-71",
+      "x": 4460,
+      "y": 2405
+    },
+    {
+      "id": "grove-72",
+      "x": 458,
+      "y": 2490
+    },
+    {
+      "id": "grove-73",
+      "x": 549,
+      "y": 2576
+    },
+    {
+      "id": "grove-74",
+      "x": 242,
+      "y": 2269
+    },
+    {
+      "id": "grove-75",
+      "x": 4052,
+      "y": 4266
+    },
+    {
+      "id": "grove-76",
+      "x": 4248,
+      "y": 4266
+    },
+    {
+      "id": "grove-77",
+      "x": 3886,
+      "y": 392
+    },
+    {
+      "id": "grove-78",
+      "x": 4611,
+      "y": 392
+    },
+    {
+      "id": "grove-79",
+      "x": 1419,
+      "y": 1016
+    },
+    {
+      "id": "grove-80",
+      "x": 1757,
+      "y": 1087
+    },
+    {
+      "id": "grove-81",
+      "x": 1555,
+      "y": 1112
+    },
+    {
+      "id": "grove-82",
+      "x": 6901,
+      "y": 1187
+    },
+    {
+      "id": "grove-83",
+      "x": 7087,
+      "y": 1082
+    },
+    {
+      "id": "grove-84",
+      "x": 3448,
+      "y": 3517
+    },
+    {
+      "id": "grove-85",
+      "x": 1520,
+      "y": 2812
+    },
+    {
+      "id": "grove-86",
+      "x": 4012,
+      "y": 1268
+    },
+    {
+      "id": "grove-87",
+      "x": 7485,
+      "y": 2244
+    },
+    {
+      "id": "grove-88",
+      "x": 7148,
+      "y": 2244
+    },
+    {
+      "id": "grove-89",
+      "x": 7037,
+      "y": 2405
+    },
+    {
+      "id": "grove-90",
+      "x": 7706,
+      "y": 2349
+    },
+    {
+      "id": "grove-91",
+      "x": 7530,
+      "y": 2420
+    },
+    {
+      "id": "grove-92",
+      "x": 7278,
+      "y": 2445
+    },
+    {
+      "id": "grove-93",
+      "x": 6599,
+      "y": 3496
+    },
+    {
+      "id": "grove-94",
+      "x": 6398,
+      "y": 3582
+    },
+    {
+      "id": "grove-95",
+      "x": 6252,
+      "y": 3657
+    },
+    {
+      "id": "grove-96",
+      "x": 1304,
+      "y": 3517
+    },
+    {
+      "id": "grove-97",
+      "x": 1012,
+      "y": 3567
+    },
+    {
+      "id": "grove-98",
+      "x": 1611,
+      "y": 3476
+    },
+    {
+      "id": "grove-99",
+      "x": 1143,
+      "y": 3678
+    },
+    {
+      "id": "grove-100",
+      "x": 1636,
+      "y": 3683
+    }
+  ],
+  "paintedInGround": true,
+  "links": [
+    {
+      "id": "mill-bridge",
+      "label": "กังหันกลางผา",
+      "x": 4148,
+      "y": 4145,
+      "radius": 74,
+      "arrive": {
+        "x": 4253,
+        "y": 3778
+      },
+      "to": "windmill-bluff-01"
+    },
+    {
+      "id": "market-arch",
+      "label": "หมู่บ้านนักผจญภัย",
+      "x": 820,
+      "y": 2380,
+      "radius": 74,
+      "arrive": {
+        "x": 1188,
+        "y": 2339
+      },
+      "to": "town-01"
+    },
+    {
+      "id": "crystal-cave",
+      "label": "ถ้ำผลึก",
+      "x": 4248,
+      "y": 463,
+      "radius": 74,
+      "arrive": {
+        "x": 4248,
+        "y": 775
+      },
+      "to": null
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "heart",
+      "name": "ต้นหัวใจอำพัน",
+      "x": 4263,
+      "y": 2646
+    },
+    {
+      "id": "deer",
+      "name": "ลานกวางศิลา",
+      "x": 1560,
+      "y": 1278
+    },
+    {
+      "id": "birch",
+      "name": "ดงเบิร์ช",
+      "x": 6700,
+      "y": 1394
+    },
+    {
+      "id": "hut",
+      "name": "เพิงคนตัดไม้",
+      "x": 7288,
+      "y": 2561
+    },
+    {
+      "id": "ore",
+      "name": "สายแร่อำพัน",
+      "x": 6614,
+      "y": 3270
+    },
+    {
+      "id": "spring",
+      "name": "บ่อน้ำตก",
+      "x": 1525,
+      "y": 3854
+    }
+  ]
+}
