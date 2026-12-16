@@ -1,0 +1,51 @@
+import {createRequire} from 'node:module'
+import {existsSync} from 'node:fs'
+import assert from 'node:assert/strict'
+const {chromium}=createRequire(new URL('../npc-motion-v71/package.json',import.meta.url))('playwright')
+const browser=await chromium.launch({headless:true,...(existsSync(chromium.executablePath())?{}:{channel:'chrome'})})
+try{
+ const page=await browser.newPage({viewport:{width:1366,height:768}})
+ const errors=[],external=[]
+ page.on('pageerror',e=>errors.push(e.message))
+ page.on('request',r=>{if(!/^(file|data|blob):/.test(r.url()))external.push(r.url())})
+ const el=id=>page.locator('#'+id),click=id=>el(id).click({timeout:5000})
+ const state=()=>el('view').getAttribute('data-review')
+ await page.goto(new URL('../../coord/screens-mage-folio/Mage-Folio.html',import.meta.url).href)
+ await page.waitForSelector('canvas[data-review]',{timeout:8000})
+ await click('play')
+ const val=id=>el(id).inputValue()
+ const gear=()=>page.locator('select').evaluateAll(els=>els.map(e=>e.value))
+ const original=await gear()
+ const widths=[[1366,768],[1920,1080],[390,844]]
+ for(const [width,height] of widths){
+   await page.setViewportSize({width,height})
+   const size=await page.evaluate(()=>[document.documentElement.scrollWidth,document.documentElement.scrollHeight])
+   console.log(width,size);assert.ok(size[0]<=width)
+   if(process.env.MAGE_CHECK)await page.screenshot({path:process.env.MAGE_CHECK+'-'+width+'.png',fullPage:true})
+ }
+ await page.setViewportSize({width:1366,height:768})
+ await click('swap-left-hand');assert.equal(await val('mage-left-hand'),'shield');assert.equal(await val('warrior-left-hand'),'book')
+ assert.equal(await val('mage-right-hand'),'staff')
+ await click('swap-left-hand');assert.deepEqual(await gear(),original)
+ await click('clear');assert.ok((await gear()).every(v=>v==='none'))
+ await click('reset');await click('swap');assert.equal(await val('mage-right-hand'),'blade')
+ await click('swap');assert.deepEqual(await gear(),original)
+ await click('release');assert.equal(await state(),'cast/500/1/0/0/staff/book/true')
+ await page.keyboard.press('ArrowLeft');assert.match(await state(),/^cast\/483/)
+ await el('mage-right-hand').selectOption('none')
+ await click('release');assert.match(await state(),/none\/book\/false$/)
+ await el('mage-right-hand').selectOption('staff')
+ assert.match(await state(),/staff\/book\/false$/)
+ await click('release');await click('swap-left-hand');await click('swap-body')
+ assert.equal(await state(),'cast/500/1/0/0/staff/shield/true')
+ await click('swap-right-hand');assert.match(await state(),/blade\/shield\/true$/)
+ await click('reset');await click('turn');await click('slow');await click('guide');await click('fx')
+ assert.equal(await state(),'cast/500/-1/0/1/staff/book/true')
+ await click('scale');assert.equal((await el('row').boundingBox()).width,560)
+ await click('scale');await click('slow');await click('walk')
+ await page.waitForFunction(()=>+document.querySelector('canvas').dataset.review.split('/')[1]>260,null,{timeout:5000})
+ await click('swap');assert.match(await state(),/^walk\/\d+\/-1\/1\/0\/blade\/shield/)
+ await click('idle');await click('reset')
+ assert.deepEqual(errors,[]);assert.deepEqual(external,[])
+ console.log('PASS offline browser • 12 selectors • swap/unequip/reset • action time • projectile latch • turn and walk')
+}finally{await browser.close()}
