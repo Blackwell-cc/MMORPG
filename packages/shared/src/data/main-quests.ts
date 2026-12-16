@@ -11,6 +11,7 @@ export interface MainQuestView {
 }
 export interface MainQuestAction {requestId:string;questId:string;action:"accept"|"interact"|"submit"}
 export interface MainQuestResult {requestId:string;ok:boolean;reason?:string}
+export const MAIN_QUEST_GOALS: Readonly<Record<string, number>> = {"episode02.monsterGoal":5,"episode03.monsterGoal":5,"episode04.monsterGoal":6,"episode05.monsterGoal":5,"episode06.monsterGoal":3};
 export const MAIN_QUEST_DATA = [
   {
     "id": "main-return-02",
@@ -1905,7 +1906,7 @@ export const MAIN_QUEST_POINTS:Record<string,MainQuestPoint>={
  "kai-return":{id:"kai-return",mapId:"town-01",x:clerk.x+90,y:clerk.y,label:"ไค"},
  "old-sign-front":{id:"old-sign-front",mapId:"meadow-01",x:5050,y:3700,label:"ป้ายเก่า"},
  "old-sign-back":{id:"old-sign-back",mapId:"meadow-01",x:5050,y:3700,label:"ด้านหลังป้าย"},
- "return-route-observation":{id:"return-route-observation",mapId:"meadow-01",x:4300,y:2900,label:"ทางอ้อม"},
+ "return-route-observation":{id:"return-route-observation",mapId:"meadow-01",x:4276,y:2922,label:"ทางอ้อม"},
  "guild-original-report":{id:"guild-original-report",mapId:"town-01",x:clerk.x,y:clerk.y,label:"ต้นฉบับรายงาน"},
  "guild-revised-report":{id:"guild-revised-report",mapId:"town-01",x:clerk.x,y:clerk.y,label:"รายงานฉบับใหม่"}
 };

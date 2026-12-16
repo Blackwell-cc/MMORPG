@@ -1,10 +1,9 @@
-import { MAIN_QUEST_DATA, MAIN_QUEST_CUES, MAIN_QUEST_SITES, mainQuestPoint, type MainQuestView, type MainQuestAction, type MainQuestPoint } from "@upclass/shared/data/main-quests.ts";
+import { MAIN_QUEST_DATA, MAIN_QUEST_GOALS, MAIN_QUEST_CUES, MAIN_QUEST_SITES, mainQuestPoint, type MainQuestView, type MainQuestAction, type MainQuestPoint } from "@upclass/shared/data/main-quests.ts";
 import type { SaveBackend } from "../persistence/types.ts";
 import { bagRulesOf } from "../shop/shop-service.ts";
-const rules=bagRulesOf();
 const data=MAIN_QUEST_DATA as readonly any[];
 const cues=new Map<string,{speaker:string;text:string}>(MAIN_QUEST_CUES.map(c=>[c.id,c]));
-export function createMainQuestService(store:SaveBackend){
+export function createMainQuestService(store:SaveBackend,rules=bagRulesOf()){
  const value=(rows:Awaited<ReturnType<SaveBackend["getQuests"]>>,id:string)=>rows.find(r=>r.questId===id)?.progress??0;
  const lines=(ids:readonly string[])=>ids.map(id=>cues.get(id)).filter((c):c is {speaker:string;text:string}=>!!c);
  async function snapshot(playerId:string){
@@ -27,7 +26,7 @@ export function createMainQuestService(store:SaveBackend){
    ...(objective&&status==="active"?{objective:{key:objective.key,label:target.label,progress:value(rows,q.id+"."+objective.key),goal:objective.goal??goals[objective.goalParameter]??1,target}}:{})};
   return {rows,q,objective,view};
  }
- const goals:Record<string,number>={"episode02.monsterGoal":5,"episode03.monsterGoal":5,"episode04.monsterGoal":6,"episode05.monsterGoal":5,"episode06.monsterGoal":3};
+ const goals=MAIN_QUEST_GOALS;
  async function act(playerId:string,msg:MainQuestAction,mapId:string,position:{x:number;y:number}){
   const s=await snapshot(playerId),q=data.find(q=>q.id===msg.questId);
   if(!q)return {ok:false,reason:"unknown-quest"};
