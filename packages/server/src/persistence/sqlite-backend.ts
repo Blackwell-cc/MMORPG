@@ -264,6 +264,16 @@ class SqliteSaveBackend implements SaveBackend {
           ? { requestId, dropId, ok: true, stack }
           : { requestId, dropId, ok: false, reason: "bag-full" };
       }
+      // Persist the eligible pickup with its item/claim, including shared party loot.
+      // A lost room callback must not cause compensation on the third kill.
+      const tutorial = this.#q.questOf.get(playerId, "guild-journey");
+      if (result.ok && itemTypeId === ITEM.slimeJelly && tutorial && int(tutorial, "progress") >= 1 && int(tutorial, "progress") < 3) {
+        const now = Date.now(), quest = "guild-journey.jelly-received";
+        this.#q.startQuest.run(playerId, quest, 1, now);
+        if (Number(this.#q.insertQuestEvent.run(playerId, quest, "pickup:" + dropId + "#0", now).changes) === 1) {
+          this.#q.stepQuest.run(now, now, playerId, quest);
+        }
+      }
       this.#q.insertPickup.run(
         playerId, requestId, dropId, result.ok ? dropId : null, result.ok ? 1 : 0, JSON.stringify(result), Date.now(),
       );
@@ -874,7 +884,7 @@ class SqliteSaveBackend implements SaveBackend {
     }
   }
 
-  async tutorialJellyClaimed(playerId:string):Promise<boolean>{this.#assertOpen();return Boolean(this.#q.claimOf.get("tutorial-jelly:"+playerId));}
+  async tutorialJellyClaimed(playerId:string):Promise<boolean>{this.#assertOpen();return Boolean(this.#q.claimOf.get("tutorial-jelly:"+playerId)) || Boolean(this.#q.questOf.get(playerId,"guild-journey.jelly-received"));}
   async tutorialProgress(playerId:string):Promise<{level:number;exp:number;jobLevel:number;jobExp:number}> {
     this.#assertOpen();const p=this.#q.playerById.get(playerId),j=this.#q.jobOf.get(playerId);
     if(!p||!j)throw new Error("Unknown player");
@@ -894,6 +904,8 @@ class SqliteSaveBackend implements SaveBackend {
       if(Number(this.#q.insertQuestEvent.run(playerId,id,killId,now).changes)!==1)return {consumedNatural:false};
       const count=int(row,"progress")+1;
       this.#q.stepQuest.run(now,now,playerId,id);
+      const picked = this.#q.questOf.get(playerId, "guild-journey.jelly-received");
+      if (picked && int(picked, "progress") >= 1) return {consumedNatural:false};
       const key="guild-journey.jelly-entitlement";
       if(this.#q.questOf.get(playerId,key))return {consumedNatural:false};
       const qty=naturalQty>0?naturalQty:count===3?1:0;

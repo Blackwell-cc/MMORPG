@@ -247,6 +247,6 @@ test("ตรวจรับ V110: ปิดเปิดเซิร์ฟเว�
   assert.deepEqual([qtyOf(bag, ITEM.travelerSword), qtyOf(bag, ITEM.coin)], [1, 12 + 2 + 8], "ของเริ่มต้นครั้งเดียวตลอดการปิดเปิด (เงิน 12 จากกิลด์ + 2 จากขายเยลลี่ 1 ชิ้น การซื้อในเทสต์นี้เป็นข้อเท็จจริงจำลอง ไม่หักเงิน)");
   const counters = (await s.save.getQuests(p)).filter((q) => q.questId.startsWith(`${TUTORIAL_QUEST_ID}.`)).map((q) => [q.questId, q.progress]);
   assert.deepEqual(new Map(counters as [string, number][]), new Map([
-    [tutorialCounterId("bought"), 1], [tutorialCounterId("defeats"), 3], [tutorialCounterId("picked"), 1], [tutorialCounterId("sold"), 1],
+    [tutorialCounterId("bought"), 1], [tutorialCounterId("defeats"), 3], [tutorialCounterId("picked"), 1], [tutorialCounterId("sold"), 1], ["guild-journey.jelly-received",1],
   ]));
 });

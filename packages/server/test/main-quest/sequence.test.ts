@@ -98,8 +98,23 @@ test('delayed inspect retry cannot complete the next point without another confi
 });
 
 test('accept and submit use their respective NPC points at range boundary',async t=>{
- const s=tempSaves(t).open(),id=await seed(s),v=await s.mainQuest!.view(id);assert.equal(v.npc.id,'luna');
+ const s=tempSaves(t).open(),id=await seed(s),v=await s.mainQuest!.view(id);assert.equal(v.npc.id,MAIN_QUEST_DATA[0]!.acceptor);
  const edge={x:v.npc.x-130,y:v.npc.y};assert.equal((await s.mainQuest!.act(id,request(v.questId,'accept'),v.npc.mapId,edge)).ok,true);
- await finishObjectives(s,id);const ready=await s.mainQuest!.view(id);assert.equal(ready.npc.id,'mina');
+ await finishObjectives(s,id);const ready=await s.mainQuest!.view(id);assert.equal(ready.npc.id,MAIN_QUEST_DATA[0]!.submitTo);
  assert.equal((await s.mainQuest!.act(id,request(v.questId,'submit'),ready.npc.mapId,{x:ready.npc.x+130,y:ready.npc.y})).ok,true);
+});
+
+test('restart after every kill, inspection and milestone preserves all five episodes',async t=>{
+ const db=tempSaves(t);let s=db.open();const id=await seed(s);
+ async function restart(){const before=await s.mainQuest!.view(id);await s.save.close();s=db.open();assert.deepEqual(await s.mainQuest!.view(id),before);}
+ for(const q of MAIN_QUEST_DATA){
+  const initial=await s.mainQuest!.view(id);await s.mainQuest!.act(id,request(q.id,'accept'),initial.npc.mapId,initial.npc);await restart();
+  while(true){const v=await s.mainQuest!.view(id);if(v.status!=='active')break;const o=v.objective!;
+   if(o.key==='hunt'){const target=q.objectives[0]!.target as any;await s.mainQuest!.kill(id,{key:q.id+'-restart-'+o.progress,typeId:target.typeId,level:target.minLevel,mapId:target.mapId});}
+   else{assert.equal((await s.mainQuest!.act(id,{...request(q.id,'interact'),objectiveKey:o.key},o.target.mapId,{x:o.target.x+141,y:o.target.y})).ok,false);await s.mainQuest!.act(id,{...request(q.id,'interact'),objectiveKey:o.key},o.target.mapId,o.target);}
+   await restart();
+  }
+  const ready=await s.mainQuest!.view(id);await s.mainQuest!.act(id,request(q.id,'submit'),ready.npc.mapId,ready.npc);await restart();
+ }
+ assert.equal((await s.mainQuest!.view(id)).status,'complete');
 });

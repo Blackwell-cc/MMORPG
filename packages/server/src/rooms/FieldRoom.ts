@@ -612,10 +612,13 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
   private async handleMainQuestAction(client:Client,raw:unknown){
  const rt=this.runtimes.get(client.sessionId);if(!rt)return;
+ rt.saves=rt.saves.catch(err=>console.error("[mainQuest] previous save",err)).then(async()=>{
  await handleMainQuest(client,raw,{playerId:rt.playerId,mapId:FIRST_MAP.id,position:{x:rt.state.x,y:rt.state.y},frozen:this.exits.isFrozen(rt.playerId,this.readClock())});
  const tutorial=getServices().tutorial;
  if(tutorial){const p=await tutorial.progress(rt.playerId);rt.state.level=p.level;rt.state.exp=p.exp;rt.state.expToNext=expToNextLevel(p.level);rt.state.maxHp=playerMaxHp(p.level);
  rt.growth.applyJob(applyJobExpGain(p.jobLevel,p.jobExp,0),rt.state);sendGrowth(client,rt.growth,p.level);}
+ }).catch(err=>console.error("[mainQuest] action save",err));
+ await rt.saves;
  }
   private async handlePickup(client: Client, raw: unknown) {
     const rt = this.runtimes.get(client.sessionId);
