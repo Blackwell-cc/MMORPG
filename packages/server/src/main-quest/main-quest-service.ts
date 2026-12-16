@@ -22,7 +22,7 @@ export function createMainQuestService(store:SaveBackend,rules=bagRulesOf()){
   }
   const scene=q.scenes.find((s:any)=>s.objective===objective?.key);
   const ids=status==="available"?q.acceptCues:status==="ready"?q.readyCues:status==="complete"?q.completedCues:scene?.cues??[];
-  const view:MainQuestView={questId:q.id,episode:q.episode,title:q.title,status,npc:mainQuestPoint(q.submitTo),canAccept:status==="available",canSubmit:status==="ready",dialogue:lines(ids),
+  const view:MainQuestView={questId:q.id,episode:q.episode,title:q.title,status,npc:mainQuestPoint(status==="available"?q.acceptor:q.submitTo),canAccept:status==="available",canSubmit:status==="ready",dialogue:lines(ids),
    ...(objective&&status==="active"?{objective:{key:objective.key,label:target.label,progress:value(rows,q.id+"."+objective.key),goal:objective.goal??goals[objective.goalParameter]??1,target}}:{})};
   return {rows,q,objective,view};
  }
@@ -36,7 +36,7 @@ export function createMainQuestService(store:SaveBackend,rules=bagRulesOf()){
    const old=q.objectives.find((o:any)=>o.key===msg.objectiveKey);
    return old&&value(s.rows,q.id+"."+old.key)>=1?{ok:true,repeated:true}:{ok:false,reason:"wrong-step"};
   }
-  const point=msg.action==="interact"?s.view.objective?.target:mainQuestPoint(q.acceptor);
+  const point=msg.action==="interact"?s.view.objective?.target:mainQuestPoint(msg.action==="submit"?q.submitTo:q.acceptor);
   if(!point||point.mapId!==mapId||Math.hypot(point.x-position.x,point.y-position.y)>140)return {ok:false,reason:"too-far"};
   if(msg.action==="accept"){
    if(s.view.status!=="available")return {ok:true,repeated:true};
