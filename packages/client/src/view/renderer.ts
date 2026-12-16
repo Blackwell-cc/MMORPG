@@ -310,7 +310,7 @@ export interface ChatLine {
 }
 
 /** (ลูกทีม ค เพิ่ม r8) ปุ่มเมนูที่ฉากรับไปทำ */
-export type HudMenuId = "quest" | "map";
+export type HudMenuId = "quest" | "map" | "party";
 
 /** (ลูกทีม ค เพิ่ม r8) ร้านรับซื้อที่เปิดอยู่ */
 export interface ShopView {
@@ -463,6 +463,8 @@ export interface HudView {
   beginSkillDrag?(skillId: string, e: PointerEvent): void;
   /** (ลูกทีม ค เพิ่ม r8) มีหน้าต่างของ HUD เปิดอยู่ (กระเป๋า ร้าน ตั้งค่า) ฉากใช้ตัดสินว่า Esc ปิดอะไร */
   windowOpen?(): boolean;
+  /** (G11.12 แชมป์ ทีม E) ขนาด HUD ที่ผู้เล่นเลือกตอนนี้ (75–110) ให้กรอบปาร์ตี้ย่อ/ขยายตาม */
+  hudPercent?(): number;
   /** ปิดและลบของบนจอเมื่อฉากปิด */
   destroy?(): void;
 }

@@ -1,0 +1,95 @@
+// ตะขอปาร์ตี้ของห้องแมพ (G11.2) · เจ้าของไฟล์: แชมป์ ทีม E (16 ธ.ค. 2026)
+// ห้องเรียก attachPartyRoom(this, ...) ใน onCreate และ detach() ใน onDispose เท่านั้น
+// ตะขอนี้รับข้อความ C2S.party* (ห้องที่ไม่มีตัวรับข้อความจะตัดการเชื่อมต่อ จึงต้องรับทุกห้อง) และอ่านที่นั่งจากสถานะห้อง
+// ไม่แตะ onJoin onLeave onDrop: บริการเห็นการเข้า ออก หลุด และย้ายแมพจาก state.players เอง
+import { C2S, type PartyAction } from "@upclass/shared";
+import type { PartyOf } from "@upclass/shared/rules/party.ts";
+import { getPartyService, type PartyRoomLink, type PartyService, type SeatView } from "./party-service.ts";
+
+/** ผู้เล่นในสถานะห้อง (PlayerState ของ rooms/state.ts) ส่วนที่ปาร์ตี้อ่าน */
+interface SeatState {
+  id: string;
+  name: string;
+  level: number;
+  jobLevel: number;
+  hp: number;
+  maxHp: number;
+  disconnected: boolean;
+  downAt: number;
+  x: number;
+  y: number;
+}
+
+/** ส่วนของห้อง Colyseus ที่ตะขอใช้ (FieldRoom และ TownRoom มีครบ) */
+export interface PartyHostRoom {
+  roomId: string;
+  state: { mapId: string; players: { forEach(cb: (p: SeatState, sessionId: string) => void): void } };
+  clients: { getById(sessionId: string): { send(type: string, payload: unknown): void } | undefined };
+  onMessage(type: string, cb: (client: { sessionId: string }, message: unknown) => unknown): unknown;
+}
+
+export interface PartyRoomOptions {
+  /** มานาของผู้เล่น (ห้องเก็บใน GrowthSeat ไม่อยู่ในสถานะ) · ไม่ส่ง = แสดง "—" */
+  mpOf?(playerId: string): { mp: number; maxMp: number } | undefined;
+  service?: PartyService;
+}
+
+export interface PartyRoomHandle {
+  readonly link: PartyRoomLink;
+  /** ข้อมูลปาร์ตี้ตอนมอนตาย: สมาชิกที่มีสิทธิ์ = อยู่ห้องนี้และเชื่อมต่ออยู่ */
+  killPartyOf(): PartyOf;
+  detach(): void;
+}
+
+const MESSAGES: ReadonlyArray<[string, PartyAction]> = [
+  [C2S.partyCreate, "create"],
+  [C2S.partyInvite, "invite"],
+  [C2S.partyAnswer, "answer"],
+  [C2S.partyLeave, "leave"],
+  [C2S.partyKick, "kick"],
+  [C2S.partyLead, "lead"],
+  [C2S.partyFollow, "follow"],
+  [C2S.partyRules, "rules"],
+];
+
+export function attachPartyRoom(room: PartyHostRoom, options: PartyRoomOptions = {}): PartyRoomHandle {
+  const service = options.service ?? getPartyService();
+  const link: PartyRoomLink = {
+    get roomId() {
+      return room.roomId;
+    },
+    mapId: () => room.state.mapId,
+    *seats(): Iterable<SeatView> {
+      const out: SeatView[] = [];
+      room.state.players.forEach((p, sessionId) => {
+        out.push({ sessionId, playerId: p.id, name: p.name, level: p.level, jobLevel: p.jobLevel, hp: p.hp, maxHp: p.maxHp, disconnected: p.disconnected, downAt: p.downAt, x: p.x, y: p.y });
+      });
+      yield* out;
+    },
+    mp: (playerId) => options.mpOf?.(playerId),
+    send: (sessionId, type, payload) => room.clients.getById(sessionId)?.send(type, payload),
+  };
+  for (const [type, action] of MESSAGES) {
+    room.onMessage(type, (client, message) => {
+      try {
+        service.handle(action, link, client.sessionId, message);
+      } catch (err) {
+        console.error(`[party] ${action} ไม่สำเร็จ`, err);
+      }
+    });
+  }
+  service.addRoom(link);
+  return {
+    link,
+    killPartyOf() {
+      const live = new Set<string>();
+      room.state.players.forEach((p) => {
+        if (!p.disconnected && p.id) live.add(p.id);
+      });
+      return service.killPartyOf((playerId) => live.has(playerId));
+    },
+    detach() {
+      service.removeRoom(link);
+    },
+  };
+}

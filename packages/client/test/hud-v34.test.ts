@@ -13,9 +13,10 @@ const SIZES = [
   [1600, 900],
   [1366, 768],
 ] as const;
-const PERCENTS = [75, 80, 85, 90, 95, 100, 105, 110];
+/** (G15.16) ทุกระดับที่ตั้งได้ 50–110% ทีละ 5 (13 ระดับ) */
+const PERCENTS = [50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 105, 110];
 
-test("แปดกลุ่มของ HUD ไม่ทับกันและไม่ล้นจอ ทุกขนาดที่ตั้งได้ (75–110%) ที่ 1920, 1600, 1366", () => {
+test("แปดกลุ่มของ HUD ไม่ทับกันและไม่ล้นจอ ทุกขนาดที่ตั้งได้ (50–110%) ที่ 1920, 1600, 1366", () => {
   for (const [w, h] of SIZES) {
     for (const p of PERCENTS) {
       const r = blockRects(w, h, p);
@@ -114,4 +115,20 @@ test("ข้อความ r8: ปุ่มที่ยังไม่มีร
   for (const r of ["too-far", "not-shop", "not-sellable", "not-enough", "bad-qty"]) assert.ok(TH.r8.sellReasons[r], r);
   assert.equal(TH.r8.shortcuts.length, 6);
   assert.equal(TH.r8.menu.length, 8);
+});
+
+test("(G15.16) HUD 50%: ทุกกลุ่มย่อเข้าหาจุดยึดของตัวเอง ขนาดครึ่งหนึ่งของ 100% และยังชิดขอบเดิม", () => {
+  for (const [w, h] of SIZES) {
+    const half = blockRects(w, h, 50);
+    const full = blockRects(w, h, 100);
+    const L50 = hudLayout(w, h, 50);
+    // ซ้ายบนยึดมุมซ้ายบน · ขวาบนยึดขวา · ช่องลัดยึดกลางล่าง · เมนูยึดขวาล่าง
+    assert.equal(half.status.x, full.status.x - (full.status.x - L50.margin) / 2);
+    assert.ok(Math.abs(half.status.w - full.status.w / 2) < 0.01);
+    assert.ok(Math.abs(half.shortcuts.x + half.shortcuts.w - (full.shortcuts.x + full.shortcuts.w + (w - L50.margin - (full.shortcuts.x + full.shortcuts.w)) / 2)) < 0.01);
+    assert.ok(Math.abs(half.hotbar.x + half.hotbar.w / 2 - (w / 2 + (full.hotbar.x + full.hotbar.w / 2 - w / 2) * (L50.bottom / hudLayout(w, h, 100).bottom))) < 0.01);
+    assert.ok(Math.abs(half.menu.x + half.menu.w - (w - L50.margin - (w - L50.margin - full.menu.x - full.menu.w) * (L50.bottom / hudLayout(w, h, 100).bottom))) < 0.01);
+    // ช่องลัด 68 พิกเซลที่ 100% เหลือครึ่งเดียว (แถวล่างที่ 1366 ย่อตามพื้นที่อยู่แล้ว)
+    assert.ok(L50.bottom <= 0.5 + 1e-9 && L50.bottom > 0.4, `แถวล่าง ${w}: ${L50.bottom}`);
+  }
 });

@@ -34,7 +34,7 @@ for(const file of ["A.jpg","B.jpg","member-actions.jpg","roles.jpg","review.jpg"
  if(fs.existsSync(path.join(view,file)))copy("previews/guild-window/"+file,"reference/"+file)
 }
 if(fs.existsSync(path.join(kit,"README.md")))copy("previews/guild-window/kit/README.md","README.md")
-// Keep proposed stills outside the approved UI. Reuse the packaged files by source.
+// Keep approved form stills separate from reusable UI. Reuse the packaged files by source.
 const {screen}=require("../bulletin.cjs")
 const relink=s=>s.replace(/(src="|url\()([.][.][^")]+)(?=["\)])/g,(_,prefix,url)=>{
  const source=path.relative(repo,path.resolve(view,url)).split(path.sep).join("/")
@@ -45,13 +45,13 @@ const relink=s=>s.replace(/(src="|url\()([.][.][^")]+)(?=["\)])/g,(_,prefix,url)
 const {compose}=require("../compose.cjs")
 const approvedCSS=relink(read("../guild.css")+"\n"+read("../bulletin.css"))
 write("reference/bulletin/bulletin.css",approvedCSS,"guild.css + bulletin.css")
-write("reference/proposals/compose.css",approvedCSS+"\n"+relink(read("../compose.css")),"guild.css + bulletin.css + compose.css")
-for(const [name,approved,html] of [
+write("reference/compose/compose.css",approvedCSS+"\n"+relink(read("../compose.css")),"guild.css + bulletin.css + compose.css")
+for(const [name,isBulletin,html] of [
  ["notices",true,screen(false)],["events",true,screen(true)],
  ["write-notice",false,compose(false)],["create-event",false,compose(true)]
 ]){
- const dest=(approved?"reference/bulletin/":"reference/proposals/")+name
- const source=approved?"bulletin":"compose"
+ const dest=(isBulletin?"reference/bulletin/":"reference/compose/")+name
+ const source=isBulletin?"bulletin":"compose"
  copy("previews/guild-window/"+name+".jpg",dest+".jpg")
  const markup='<!doctype html><html lang="th"><meta charset="utf-8"><title>'+name+'</title><link rel="stylesheet" href="'+source+'.css"><body>'+relink(html)+'</body></html>'
  write(dest+".html",markup,source+".cjs")

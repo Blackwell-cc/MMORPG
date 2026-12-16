@@ -1,5 +1,5 @@
 // Still artwork only. Renders the existing V34 fixture in an isolated browser.
-const {chromium}=require('playwright')
+
 const fs=require('node:fs'), path=require('node:path'),assert=require('node:assert/strict')
 const root=path.resolve(__dirname,'../..')
 const src='../../art/final/quest-ui-v71/'
@@ -44,6 +44,7 @@ const panel=body=>`<header>${item(8)}ตั้งค่า<img src="${src}close.
 const extra=process.argv.includes('--tabs')
 const pages=extra?require('./tabs.cjs')({tabs,header,keys,icon,item,volume,toggle,listen,row}):options
 async function render(){
+ const {chromium}=require('playwright')
  const browser=await chromium.launch({channel:'chrome'})
  try{
  const page=await browser.newPage({viewport:{width:1920,height:1080}})
@@ -106,4 +107,5 @@ async function render(){
  assert.deepEqual(errors,[])
  }finally{await browser.close()}
 }
-render().catch(e=>{console.error(e);process.exitCode=1})
+module.exports={pages:[options.A,...Object.values(require('./tabs.cjs')({tabs,header,keys,icon,item,volume,toggle,listen,row}))].map(panel)}
+if(require.main===module)render().catch(e=>{console.error(e);process.exitCode=1})

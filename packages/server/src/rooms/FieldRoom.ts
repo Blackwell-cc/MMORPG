@@ -48,10 +48,8 @@ import {
   nextComboIndex,
   pickLockTarget,
   pickNearestInReach,
-  rollDrops,
   rollPlayerDamage,
   skillReach,
-  splitExpByDamage,
   topDamagePlayer,
   type AttackRejectReason,
 } from "@upclass/shared/rules/combat.ts";
@@ -83,6 +81,10 @@ import { MonsterBrain, layoutSpawns, moveBodyNoSink, type MonsterHost, type Pend
 import { planYoungleaf } from "./spawns.ts";
 import { layoutDrops } from "../loot/drop-layout.ts";
 import { DropState, FieldState, PlayerState } from "./state.ts";
+// (G11.2 G11.3 แชมป์ ทีม E) ปาร์ตี้: ตะขอห้อง และกติกาแบ่ง EXP/ของ
+import { attachPartyRoom, type PartyRoomHandle } from "../party/party-room.ts";
+import { planKillDrops, splitKillExp } from "@upclass/shared/rules/party.ts";
+import { itemStackCap } from "../loot/loot-service.ts";
 import { copyGear, GearReads, loadEquipped, syncGear } from "./gear.ts";
 import { handleChooseName, sendNameRequired } from "../naming/name-messages.ts";
 import { attachChatRoom, type ChatRoomHandle } from "../chat/chat-room.ts";
@@ -200,6 +202,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   private readonly pickupWork = new PendingWork();
   /** งานบันทึกของผู้เล่นที่ออกไปแล้วแต่ยังไม่เสร็จ (ปิดห้องต้องรอ) */
   private readonly departing = new PendingWork();
+  /** (G11.2) ปาร์ตี้ (บริการกลาง ../party/) */
+  private party?: PartyRoomHandle;
 
   /** (แชมป์ G11.4) ตะขอแชต · ต่อใน onCreate ถอดใน onDispose */
   private chat: ChatRoomHandle | undefined;
@@ -252,6 +256,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       this.state.monsters.set(brain.id, brain.state);
     }
     if (!this.cfg.manualClock) this.setFixedTimestep((ctx) => this.step(ctx.dtMs), 1000 / SERVER_TICK_MS);
+    // (G11.2) รับข้อความ C2S.party* และลงทะเบียนห้องกับบริการปาร์ตี้ · มานาอยู่ใน GrowthSeat
+    this.party = attachPartyRoom(this, { mpOf: (id) => this.mpOf(id) });
   }
 
   /** ตรวจตัวเลือกและโหลดตัวละครก่อนให้ที่นั่ง ผลเก็บใน client.auth */
@@ -339,8 +345,15 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
    */
   override async onDispose() {
     this.chat?.detach();
+    this.party?.detach();
     getPresence().standRoom(this.roomId);
     await waitAtMost(this.departing.all(), SETTLE_WAIT_MS, `[FieldRoom ${this.roomId}] ปิดห้อง`);
+  }
+
+  /** (G11.12) มานาของผู้เล่นในห้องนี้ ให้กรอบปาร์ตี้ */
+  private mpOf(playerId: string): { mp: number; maxMp: number } | undefined {
+    const rt = this.runtimeByPlayerId(playerId);
+    return rt ? { mp: rt.growth.mp, maxMp: rt.growth.maxMp } : undefined;
   }
 
   /** ทดสอบเท่านั้น: เดินเวลาทีละ SERVER_TICK_MS เมื่อตั้ง manualClock */
@@ -937,7 +950,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     hit.killed = killed;
     if (!killed && !m.shielded) this.applyHitEffects(rt, m, h, hit);
     this.broadcast(S2C.hit, hit);
-    if (killed) this.onMonsterKilled(m);
+    if (killed) this.onMonsterKilled(m, rt.playerId);
   }
 
   /** (G5.14 แชมป์) ผลเสริมของจังหวะกับมอนที่รอด: ขัดท่าที่ง้าง (ไม่มีดาเมจจากท่านั้น) กระเด็นชนกำแพงหยุด สตัน */
@@ -1038,7 +1051,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
   // ---------- มอนตาย: EXP และของดรอป ----------
 
-  private onMonsterKilled(m: MonsterBrain) {
+  /** killerId = คนที่ตีปิด (G11.3 กติกาแยกตามผู้สังหาร) */
+  private onMonsterKilled(m: MonsterBrain, killerId?: string) {
     const shares = [...m.damageBy].map(([playerId, damage]) => ({ playerId, damage }));
     const life = m.spawnSeq;
     const at = { x: m.state.x, y: m.state.y };
@@ -1046,19 +1060,23 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
     // กติกาทดลอง: แบ่ง EXP ตามสัดส่วนดาเมจ คนที่ออกจากห้องไปแล้วไม่ได้ส่วนของตัวเอง
     // (ลูกทีม ก 14 ธ.ค. ขั้น 2) Job EXP: ก้อนของมอน = EXP × อัตราในตาราง (ปัดลง) แล้วแบ่งตามดาเมจด้วยฟังก์ชันเดียวกับ EXP
-    const jobShare = new Map(splitExpByDamage(jobExpFromBaseExp(m.def.exp), shares).map((r) => [r.playerId, r.exp]));
-    for (const row of splitExpByDamage(m.def.exp, shares)) {
+    // (G11.3) ปาร์ตี้: ส่วนของปาร์ตี้แบ่งตามกติกา EXP ของปาร์ตี้ · ไม่มีปาร์ตี้ = แบ่งตามดาเมจแบบเดิมทุกประการ
+    const partyOf = this.party?.killPartyOf() ?? (() => undefined);
+    const jobShare = new Map(splitKillExp(jobExpFromBaseExp(m.def.exp), shares, partyOf, killerId).map((r) => [r.playerId, r.exp]));
+    for (const row of splitKillExp(m.def.exp, shares, partyOf, killerId)) {
       const job = jobShare.get(row.playerId) ?? 0;
       if (row.exp <= 0 && job <= 0) continue;
       const rt = this.runtimeByPlayerId(row.playerId);
       if (!rt) continue;
       // รหัสรางวัลรวมรหัสห้อง เพราะรหัสมอนและลำดับชีวิตเริ่มใหม่ทุกครั้งที่เปิดห้องหรือเซิร์ฟเวอร์ใหม่ (แก้ตอนรวมงาน · หัวหน้า)
       this.grantKillExp(rt, m.id, `${this.roomId}:${m.id}:${life}:${row.playerId}`, row.exp, job);
-      this.refundHuntMp(rt);
+      // (G11.3) คืนมานาจากการล่าเฉพาะคนที่ตีเอง · ส่วนแบ่งปาร์ตี้ได้ EXP อย่างเดียว (ไม่มีปาร์ตี้ = ทุกแถวตีเอง เหมือนเดิม)
+      if (row.byDamage) this.refundHuntMp(rt);
     }
 
     // (G7.21 แชมป์ 15 ธ.ค.) หลายรายการต่อการตาย: วางเป็นตารางรอบจุดที่ตาย ไม่ทับกันและไม่ทับของกีดขวาง
-    const rolled = rollDrops(m.def.drops, this.rng);
+    // (G11.3) สิทธิ์เก็บต่อกองตามกติกาของปาร์ตี้ที่ทำดาเมจรวมมากที่สุด · กลุ่มเดี่ยว = สุ่มครั้งเดียว คนทำดาเมจมากสุดเก็บก่อนแบบเดิม
+    const rolled = planKillDrops({ table: m.def.drops, shares, partyOf, rng: this.rng, stackCap: itemStackCap });
     const spots = layoutDrops(this.cfg.collision, at, rolled.length);
     const drops = rolled.map((d, i) => ({ ...d, x: spots[i]!.x, y: spots[i]!.y }));
     if (drops.length > 0) {
@@ -1144,6 +1162,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
         s.y = d.y;
         s.priorityOwnerId = d.priorityOwnerId ?? "";
         s.priorityUntil = d.priorityUntil;
+        s.priorityParty = d.priorityParty ?? "";
+        s.personal = d.personal === true;
         this.state.drops.set(d.dropId, s);
         this.visibleDrops.add(d.dropId);
         continue;

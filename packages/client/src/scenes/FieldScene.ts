@@ -50,6 +50,7 @@ import { DashControl, dashDirection, type DashBlock } from "../logic/dash.ts";
 import { DashTrails, RoomBufferClock } from "../logic/dash-trail.ts";
 import { durationS as DASH_FX_S } from "../art/world/codex/dash-v82/paint-dash.mjs";
 import { debugFlags } from "../logic/debug-flags.ts";
+import { displaySettings } from "../logic/display-settings.ts";
 import { hitKey, rewardKey, SeenOnce } from "../logic/dedupe.ts";
 import { FrameStats } from "../logic/frame-stats.ts";
 import { HeldKeyBlock, inputVector, InputSender, type MoveKeys, type Vec2 } from "../logic/input.ts";
@@ -65,12 +66,15 @@ import { formatSeconds, itemName, QUIET_REJECTS, rejectText, TH, type LinkStatus
 import { worldMapMarkers } from "../logic/world-map.ts";
 import { isTownMap, nearestInteractable, newlyCompleted, npcAt, questLines, townNpcs, withinTalkRange, type TrackerLine } from "../logic/town.ts";
 import { QuestBoard, TalkDialog, TransferScreen } from "../ui/town-panels.ts";
-import { dropClaim } from "../logic/world-rules.ts";
+import { dropClaim, dropHidden } from "../logic/world-rules.ts";
 import type { FieldStateLike, GameLink } from "../net/link.ts";
 import { readShop, sellInventory, type SellResult, type ShopInfo } from "../net/shop-protocol.ts";
 import { ShopRequests } from "../logic/shop-requests.ts";
 import { EquipControl } from "./equip-control.ts";
 import { StorageControl } from "./storage-control.ts";
+// (G11.2 G11.12 แชมป์ ทีม E) ปาร์ตี้: หน้าต่าง กรอบ HUD คำเชิญ ติดตาม
+import { PartyControl } from "./party-control.ts";
+import { PARTY } from "@upclass/shared/data/party.ts";
 import { NameControl } from "./name-control.ts";
 import { ChatControl } from "./chat-control.ts";
 import { StorageWindow } from "../ui/storage-window.ts";
@@ -84,6 +88,7 @@ import { CameraZoom } from "./camera-zoom.ts";
 import type {
   DashFx,
   DropSprite,
+  HudMenuId,
   HudView,
   LifePose,
   MinimapDot,
@@ -232,6 +237,10 @@ export class FieldScene extends Phaser.Scene {
   private growthReq!: GrowthControl;
   /** (will N10 คลัง · หน้าต่างชั่วคราว) ฝาก/ถอน */
   private storage!: StorageControl;
+  /** (G11.2 แชมป์ ทีม E) ปาร์ตี้ */
+  private party!: PartyControl;
+  /** (G11.2) ทางเดินตามคลิกตอนนี้มาจากการติดตามสมาชิก */
+  private followSteering = false;
   /** (แชมป์ G1.2) หน้าตั้งชื่อครั้งแรก */
   private naming?: NameControl;
   /** (แชมป์ G11.4) แชตผู้เล่น · ต่อเมื่อ HUD มีแผงแชต A */
@@ -513,6 +522,19 @@ export class FieldScene extends Phaser.Scene {
       onClosed: () => this.storage.cancelBulk(),
     });
     this.storage.onChange((v) => this.storageWin?.update(v));
+    this.party = new PartyControl({
+      link: this.link,
+      hud: this.hud,
+      host,
+      newRequestId: () => this.newRequestId(),
+      selfId: () => (this.link.sessionId ? this.link.state?.players?.get(this.link.sessionId)?.id : undefined) || undefined,
+      mapId: () => this.mapId,
+      serverNow: () => this.serverNow,
+      selfPos: () => this.selfPos(),
+      posOf: (id) => this.partyMemberPos(id),
+      mapName: (id) => mapNameOf(id),
+      hudPercent: () => this.hud.hudPercent?.() ?? 85,
+    });
     this.wireShopActions();
     this.applyMap(FIRST_MAP.id);
     if (this.flags.showFps) this.fpsBox = new FpsBox(host);
@@ -566,6 +588,12 @@ export class FieldScene extends Phaser.Scene {
       l.on("buyCartResult", (e) => this.potions.onBuyCartResult(e)),
       l.on("equipResult", (e) => this.equips.onResult(e)),
       l.on("storageResult", (e) => this.storage.onResult(e)),
+      l.on("party", (e) => this.party.onSnapshot(e)),
+      l.on("partyInvites", (e) => this.party.onInvites(e)),
+      l.on("partyResult", (e) => this.party.onResult(e)),
+      l.on("partyEvent", (e) => this.party.onEvent(e)),
+      l.on("reconnected", () => this.party.resend()),
+      l.on("roomChanged", () => this.party.resend()),
       l.on("nameRequired", (e) => this.naming?.onRequired(e)),
       l.on("reconnected", () => this.naming?.onReconnected()),
       l.on("roomChanged", () => this.naming?.onReconnected()),
@@ -583,6 +611,7 @@ export class FieldScene extends Phaser.Scene {
       this.board?.destroy();
       this.storageWin?.destroy();
       this.storageWin = undefined;
+      this.party.destroy();
       this.naming?.destroy();
       this.chat?.destroy();
       this.naming = undefined;
@@ -628,7 +657,8 @@ export class FieldScene extends Phaser.Scene {
     this.playQueuedSwing(now);
     this.updateTelegraphs(serverNow, now);
     // Esc อ่านครั้งเดียวต่อเฟรม (หยิบได้ครั้งเดียวต่อการกด) แล้วแจกให้ทุกแผงที่ปิดด้วย Esc
-    const esc = this.keyTaps.take("ESC");
+    // (G11.2) หน้าต่าง/เมนูปาร์ตี้ที่เปิดอยู่ใช้ Esc ก่อน
+    const esc = this.keyTaps.take("ESC") && !this.party.escape();
     // (ลูกทีม ง เฟส 2) เลข 1–8 ใช้ของในช่องนั้น: ยา = ทางเดิมของร้านยา · สกิล = ทางเดียวกับ Q · Q = สกิลช่อง 1
     const skillPressed = this.readHotbarKeys();
     if (this.town) this.handleTownInput(now, connected, esc);
@@ -644,6 +674,7 @@ export class FieldScene extends Phaser.Scene {
     this.checkArrival(connected, state);
     this.updateHud(now, state);
     this.hud.update(now, this.scale.width, this.scale.height);
+    this.party.update(now, this.scale.width, this.scale.height);
     this.updateRevive(state);
     this.updateWorldMap(now, state, esc);
 
@@ -896,13 +927,16 @@ export class FieldScene extends Phaser.Scene {
 
   private syncDrops(state: FieldStateLike, serverNow: number): void {
     const myId = this.myView(state)?.id || undefined;
+    const partyId = this.party.partyId();
     const me = this.selfPos();
     this.pickupCandidate = me
-      ? pickNearestDrop(this.iterDrops(state), me, PICKUP_RANGE)
+      ? pickNearestDrop(this.iterDrops(state, myId), me, PICKUP_RANGE)
       : undefined;
     const seen = this.seenKeys;
     seen.clear();
     state.drops.forEach((d, key) => {
+      // (G11.3) ของ "ใครของมัน" ของเพื่อน ไม่แสดงบนจอเรา
+      if (dropHidden(d, myId)) return;
       seen.add(key);
       let sprite = this.drops.get(key);
       if (!sprite) {
@@ -910,7 +944,7 @@ export class FieldScene extends Phaser.Scene {
         this.drops.set(key, sprite);
       }
       sprite.setPosition(d.x, d.y);
-      sprite.setClaim(dropClaim(d, myId, serverNow));
+      sprite.setClaim(dropClaim(d, myId, serverNow, partyId));
       sprite.setInRange(key === this.pickupCandidate);
     });
     for (const [key, sprite] of this.drops) {
@@ -921,10 +955,10 @@ export class FieldScene extends Phaser.Scene {
     }
   }
 
-  private iterDrops(state: FieldStateLike): Array<{ id: string; x: number; y: number }> {
+  private iterDrops(state: FieldStateLike, myId: string | undefined): Array<{ id: string; x: number; y: number }> {
     const list: Array<{ id: string; x: number; y: number }> = [];
     state.drops.forEach((d, key) => {
-      if (!this.claimedDrops.has(key)) list.push({ id: key, x: d.x, y: d.y });
+      if (!this.claimedDrops.has(key) && !dropHidden(d, myId)) list.push({ id: key, x: d.x, y: d.y });
     });
     return list;
   }
@@ -1423,7 +1457,8 @@ export class FieldScene extends Phaser.Scene {
     // คนที่หลบได้: แชท [ต่อสู้] (ลูกทีม ค) + ข้อความสั้น "หลบได้!" (ลูกทีม ง)
     if (e.dodged && onSelf) {
       this.hud.addChat?.({ kind: "combat", text: TH.r8.chatDodged });
-      this.hud.notice(TH.dash.dodged, "good");
+      // (G15.16) สวิตช์ "แจ้งเตือนเมื่อหลบสำเร็จ" ปิด = ไม่มีข้อความเด้ง (แชทต่อสู้ยังบันทึก)
+      if (displaySettings.on("dodgeText")) this.hud.notice(TH.dash.dodged, "good");
     }
     if (!at) return;
     const attackerId = this.actionActors.get(e.actionId);
@@ -1746,6 +1781,12 @@ export class FieldScene extends Phaser.Scene {
     this.dialogWasOpen = dialogOpen;
     const click = this.rightClick;
     this.rightClick = undefined;
+    // (G11.2) ขยับเอง = หยุดติดตามสมาชิก · ไม่ขยับ = เดินตามสมาชิกที่ติดตาม (ระบบเดินตามคลิก)
+    if (pressed || click) {
+      this.party.ownMove();
+      this.followSteering = false;
+    }
+    else if (me && pose.kind === "alive" && !dialogOpen) this.steerFollow(me, now);
     if (click && me && !pressed && pose.kind === "alive") {
       const target = this.clickTarget(click);
       const ok = this.clickMove.start(me, target, now);
@@ -2164,6 +2205,34 @@ export class FieldScene extends Phaser.Scene {
     return r ? { x: r.rx, y: r.ry } : undefined;
   }
 
+  /** (G11.2 แชมป์ ทีม E) ตำแหน่งสมาชิกปาร์ตี้ในห้องนี้ (ภาพที่เห็น · ค่าจากสถานะห้อง) */
+  private partyMemberPos(playerId: string): Vec2 | undefined {
+    const st = this.link.state;
+    const sid = this.link.sessionId;
+    if (!st?.players) return undefined;
+    let found: Vec2 | undefined;
+    st.players.forEach((p, key) => {
+      if (found || key === sid || p.id !== playerId || p.disconnected) return;
+      found = this.remotePos(this.others.get(key)) ?? { x: p.x, y: p.y };
+    });
+    return found;
+  }
+
+  /** (G11.2) ติดตามสมาชิก: ห่างเกิน followGap × 1.5 และไม่ได้เดินอยู่ = เดินไปหาแล้วหยุดใกล้ ๆ (เป้าหมายขยับ ทางปรับตาม) */
+  private steerFollow(me: Vec2, now: number): void {
+    const t = this.party.followPos();
+    // เลิกติดตาม (ปุ่มหยุด เป้าหมายออกจากพื้นที่): หยุดทางที่เดินตามอยู่ ไม่เดินต่อไปจุดเดิม
+    if (!t) {
+      if (this.followSteering && this.clickMove.active) this.clickMove.cancel("replaced", me, now);
+      this.followSteering = false;
+      return;
+    }
+    if (this.clickMove.active) return;
+    this.followSteering = true;
+    if (Math.hypot(t.x - me.x, t.y - me.y) <= PARTY.followGap * 1.5) return;
+    this.clickMove.start(me, { x: t.x, y: t.y, stopWithin: PARTY.followGap, follow: () => this.party.followPos() }, now);
+  }
+
   private selfPos(): Vec2 | undefined {
     return this.self && this.predictor.isStarted ? { x: this.predictor.x, y: this.predictor.y } : undefined;
   }
@@ -2181,9 +2250,10 @@ export class FieldScene extends Phaser.Scene {
   // ---------- r8: เมนู HUD แชทระบบ ร้านรับซื้อ (ลูกทีม ค) ----------
 
   /** ปุ่มเมนูของ HUD ที่ฉากทำเอง (กระเป๋าและตั้งค่า HUD เปิดเอง) */
-  private onHudMenu(id: "quest" | "map"): void {
+  private onHudMenu(id: HudMenuId): void {
     if (this.transferTo) return;
-    if (id === "quest") this.openQuestList();
+    if (id === "party") this.party.toggleWindow();
+    else if (id === "quest") this.openQuestList();
     else if (this.worldMap && !this.worldMap.isOpen) {
       this.worldMap.open(this.worldMapView());
       this.lastWorldMapAt = 0;
@@ -2359,6 +2429,8 @@ export class FieldScene extends Phaser.Scene {
       link: this.link,
       /** (ร้านยา) buyLog useLog requestBuy requestCart useItem useSlot slots (รอบ 2) */
       potion: () => this.potions,
+      /** (G11.2 แชมป์ ทีม E) ปาร์ตี้: debug() = สถานะ คำเชิญ แถว คำขอ log · toggle() เปิด/ปิดหน้าต่าง */
+      party: { debug: () => this.party.debug(), toggle: () => this.party.toggleWindow() },
       /**
        * (ลูกทีม ง เฟส 2) แถบลัด 1–8 · slots() ทุกช่อง · place(key, skillId) วางสกิลแบบหน้าต่างสกิล (ทีม ค ยังทำอยู่)
        * armSkillDrag(skillId): pointerdown ครั้งถัดไปเริ่มลากสกิลจริง (e2e ลากด้วยเมาส์จริงได้โดยไม่มีหน้าต่าง) · drops = ผลการลากวาง

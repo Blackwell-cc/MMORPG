@@ -20,6 +20,7 @@ import {
   type ChatResult,
   type ChatSendMessage,
 } from "@upclass/shared";
+import { getPartyService } from "../party/party-service.ts";
 import { CHAT_RAW_LIMIT, ChatRate, chatNameKey, checkChatText } from "@upclass/shared/rules/chat.ts";
 import { isRequestId } from "../shop/shop-service.ts";
 
@@ -356,8 +357,11 @@ function parseReport(raw: unknown): ChatReportMessage | undefined {
 
 let shared: ChatService | undefined;
 
+/** ช่องปาร์ตี้ใช้สมาชิกจริงของ G11.2 (ทีม E) · อ่านบริการปาร์ตี้ทุกครั้ง เพราะเทสต์เปลี่ยนตัวได้ (resetPartyService) */
+export const LIVE_PARTY_LOOKUP: ChatPartyLookup = { partyIdOf: (playerId) => getPartyService().partyIdOf(playerId) };
+
 export function getChatService(): ChatService {
-  return (shared ??= new ChatService());
+  return (shared ??= new ChatService({ party: LIVE_PARTY_LOOKUP }));
 }
 
 /** ทดสอบเท่านั้น */
