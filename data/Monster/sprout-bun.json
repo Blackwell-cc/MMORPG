@@ -3,7 +3,7 @@
   "key": "sprout-bun",
   "name": "กระต่ายใบอ่อน",
   "english": "Sprout Bun",
-  "asOf": "2026-12-15",
+  "asOf": "2026-12-16",
   "concept": {
     "file": "youngleaf-v1.png",
     "row": 1,
@@ -28,9 +28,8 @@
   "design": {
     "mapId": "meadow-01",
     "landmarkIds": [
-      "west",
-      "well",
-      "south"
+      "south",
+      "glade"
     ],
     "level": 3,
     "element": "ลม",
@@ -43,12 +42,12 @@
       "scaleVersion": 2
     },
     "combat": {
-      "maxHp": 130,
-      "exp": 17,
+      "maxHp": 144,
+      "exp": 16,
       "basicDamage": 7,
       "aggroRadius": 0,
       "speed": "ค่อนข้างเร็ว",
-      "respawnMs": null,
+      "respawnMs": 8000,
       "action": "กระโดดกลับมาเตะ",
       "avoid": "ก้าวเฉียงออกจากแนวเดิม",
       "stats": {
@@ -63,7 +62,7 @@
       "windupMs": 360,
       "attackPeriodMs": 1300,
       "shield": {
-        "max": 50,
+        "max": 54,
         "stunMs": 950,
         "bonusPct": 30
       }
@@ -146,8 +145,8 @@
     "note": "สัดส่วนไม่นับหู การดรอปใบอ่อนรอ G7.5",
     "type": "สัตว์เล็ก",
     "recommendedPlayerLevels": {
-      "min": 2,
-      "max": 4
+      "min": 3,
+      "max": 6
     },
     "affinity": {
       "table": "standard/elements-v1.json",
@@ -189,7 +188,74 @@
     ],
     "attackCycle": [
       "bun-kick"
-    ]
+    ],
+    "levelRange": {
+      "min": 3,
+      "max": 6
+    },
+    "levelProfiles": [
+      {
+        "level": 3,
+        "maxHp": 144,
+        "maxShield": 54,
+        "basicDamage": 7,
+        "exp": 16,
+        "stats": {
+          "str": 10,
+          "agi": 18,
+          "vit": 8,
+          "int": 4,
+          "dex": 14,
+          "luk": 8
+        }
+      },
+      {
+        "level": 4,
+        "maxHp": 165,
+        "maxShield": 61,
+        "basicDamage": 8,
+        "exp": 18,
+        "stats": {
+          "str": 11,
+          "agi": 19,
+          "vit": 9,
+          "int": 4,
+          "dex": 14,
+          "luk": 8
+        }
+      },
+      {
+        "level": 5,
+        "maxHp": 186,
+        "maxShield": 68,
+        "basicDamage": 9,
+        "exp": 20,
+        "stats": {
+          "str": 12,
+          "agi": 20,
+          "vit": 10,
+          "int": 4,
+          "dex": 15,
+          "luk": 8
+        }
+      },
+      {
+        "level": 6,
+        "maxHp": 207,
+        "maxShield": 75,
+        "basicDamage": 10,
+        "exp": 22,
+        "stats": {
+          "str": 13,
+          "agi": 21,
+          "vit": 11,
+          "int": 4,
+          "dex": 15,
+          "luk": 8
+        }
+      }
+    ],
+    "spawnPlan": "meadow-levels/sites.json"
   },
   "history": [
     {
@@ -423,6 +489,50 @@
           "finishMs": 1555
         }
       ]
+    },
+    {
+      "date": "2026-12-16",
+      "batch": "G6.26",
+      "event": "เปลี่ยนจากเลเวลเดียวเป็นช่วงตามจุดเกิด เก็บฐานเดิมสำหรับเปรียบเทียบ",
+      "previous": {
+        "level": 3,
+        "combat": {
+          "maxHp": 130,
+          "exp": 17,
+          "basicDamage": 7,
+          "aggroRadius": 0,
+          "speed": "ค่อนข้างเร็ว",
+          "respawnMs": null,
+          "action": "กระโดดกลับมาเตะ",
+          "avoid": "ก้าวเฉียงออกจากแนวเดิม",
+          "stats": {
+            "str": 10,
+            "agi": 18,
+            "vit": 8,
+            "int": 4,
+            "dex": 14,
+            "luk": 8
+          },
+          "chaseSpeed": 118,
+          "windupMs": 360,
+          "attackPeriodMs": 1300,
+          "shield": {
+            "max": 50,
+            "stunMs": 950,
+            "bonusPct": 30
+          }
+        },
+        "recommendedPlayerLevels": {
+          "min": 2,
+          "max": 4
+        },
+        "landmarkIds": [
+          "west",
+          "well",
+          "south"
+        ]
+      },
+      "reference": "meadow-levels/sites.json"
     }
   ]
 }

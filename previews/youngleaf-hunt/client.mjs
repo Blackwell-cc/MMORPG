@@ -1,6 +1,5 @@
 import {LinkEmitter} from '../../packages/client/src/net/link.ts';
 import {FIRST_MAP} from '@upclass/shared';
-import {sweep} from 'virtual:v99f';
 import {setFrame,loadArt} from './paint.mjs';
 import {openLedger} from './ledger.mjs';
 export {paintMonster,paintHealth} from './paint.mjs';
@@ -24,13 +23,11 @@ export class FieldLink{
       this.state={serverTime:at,mapId:FIRST_MAP.id,players:new Map(players),monsters:new Map(monsters),drops:new Map(drops)};
       setFrame(this.state);
       if(this.status!=='connected'){
-        this.status='connected';this.emitter.emit('status','connected');
+        window.__walkReview={ready:true};this.status='connected';this.emitter.emit('status','connected');
       }
       for(const [name,payload] of events){
         if(name==='ledger'||name==='catalog')display(name,payload);
-        else if(name==='cast')sweep.start(...payload);
-        else if(name==='sweep')sweep.contact(...payload);
-        else this.emitter.emit(name,payload);
+        else if(name!=='cast'&&name!=='sweep')this.emitter.emit(name,payload);
       }
     };
     ws.onclose=()=>{
