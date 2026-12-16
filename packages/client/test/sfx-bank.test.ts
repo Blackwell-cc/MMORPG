@@ -39,6 +39,11 @@ test("sfxFor: เหตุการณ์หลักไปชุดเสีย
   assert.equal(SFX_POOLS.crit.length, 1);
   assert.equal(sfxFor("basicHit", 0, true, "leaf-slime")?.pool, "crit");
   assert.ok(sfxFor("guardBreak", 0, false)!.gain > sfxFor("basicHit", 0, false)!.gain);
+  // (G16.39) ฟันไม่โดน = S2 เต็ม · ตีโดนหรือคริ = ตัดเสียงฟันลมก่อน
+  assert.equal(sfxFor("basic", 0, false)?.cut, undefined);
+  assert.deepEqual(sfxFor("basicHit", 0, false)?.cut, ["swing"]);
+  assert.deepEqual(sfxFor("basicHit", 0, true)?.cut, ["swing"]);
+  assert.deepEqual([...SFX_POOLS.swing, ...SFX_POOLS.hit, ...SFX_POOLS.crit, ...SFX_POOLS.guardBreak], ["swing_s2", "hit_s3", "crit_c3", "break_g1"]);
   assert.equal(sfxFor("guardBreak", 0, false)?.pool, "guardBreak");
   assert.equal(sfxFor("charge", 0, false)?.pool, "skillCharge");
   assert.equal(sfxFor("sweep", 0, false)?.pool, "skillBurst");
@@ -127,4 +132,26 @@ test("SfxBank.play: เสียงกลางไม่สร้างตัว
   const bank2 = new SfxBank("/x/", okFetch);
   await bank2.load(old.audio);
   assert.ok(bank2.play(old.audio, old.audio as unknown as AudioNode, choice, () => 0.5, { pan: 0.3, gain: 1 }));
+});
+
+test("SfxBank.play: ตีโดนเฟดหยุดเสียงฟันลมที่ยังดังอยู่ แล้วเล่นเสียงโดน", async () => {
+  const bank = new SfxBank("/x/", okFetch);
+  const { audio, made } = fakeAudio();
+  await bank.load(audio);
+  const stops: number[] = [];
+  const base = audio.createBufferSource.bind(audio);
+  (audio as unknown as { createBufferSource: () => unknown }).createBufferSource = () => {
+    const src = base() as unknown as { stop(t: number): void };
+    src.stop = (t: number) => void stops.push(t);
+    return src;
+  };
+  assert.ok(bank.play(audio, audio as unknown as AudioNode, sfxFor("basic", 0, false)!, () => 0.5));
+  const swingGain = made.gains.at(-1)!.gain as unknown as { setTargetAtTime: (v: number) => void };
+  let faded = -1;
+  swingGain.setTargetAtTime = (v: number) => void (faded = v);
+  assert.ok(bank.play(audio, audio as unknown as AudioNode, sfxFor("basicHit", 0, false)!, () => 0.5));
+  assert.equal(faded, 0);
+  assert.equal(stops.length, 1);
+  assert.equal(bank.played.swing, 1);
+  assert.equal(bank.played.hit, 1);
 });
