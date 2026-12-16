@@ -76,6 +76,7 @@ interface TileSpec {
 }
 
 interface SpriteSpec {
+  spin?: boolean; // detached mill sails, centered on their bearing
   id: string;
   file: string;
   cell: [number, number];
@@ -105,6 +106,7 @@ interface ActorSpec {
 }
 
 interface Manifest {
+  groundPreview?: string; // Terrain-only fallback while nearby tiles stream in.
   width: number;
   height: number;
   tiles: TileSpec[];
@@ -303,6 +305,13 @@ export class MapArt {
         let bottom = top + spec.worldHeight;
         let l = left;
         let r = left + spec.worldWidth;
+        if (spec.spin) {
+          const pad = Math.hypot(spec.worldWidth, spec.worldHeight) / 2;
+          l -= pad - spec.worldWidth / 2;
+          r += pad - spec.worldWidth / 2;
+          top -= pad - spec.worldHeight / 2;
+          bottom += pad - spec.worldHeight / 2;
+        }
         if (spec.shadow) {
           const [sw, sh] = spec.shadow;
           l = Math.min(l, p.x - sw);
@@ -350,7 +359,7 @@ export class MapArt {
       this.actors = actors.sort(byY);
       this.markerList = m.markers ?? [];
       this.manifest = m;
-      this.groundPicture = mapPicture(this.layout.id) ?? m.minimap.file;
+      this.groundPicture = m.groundPreview ?? mapPicture(this.layout.id) ?? m.minimap.file;
       if (this.layout.paintedInGround) {
         // The full painting doubles as the map. Decode it once at source resolution.
         this.request(this.groundPicture, undefined, undefined, PRI.minimap);
@@ -753,7 +762,7 @@ export class MapArt {
     const s = o.spec;
     const top = o.p.y - o.ay;
     const left = o.p.flip ? o.p.x - (s.worldWidth - o.ax) : o.p.x - o.ax;
-    if (!intersects(view, left, top, left + s.worldWidth, top + s.worldHeight, 12)) return;
+    if (!s.spin && !intersects(view, left, top, left + s.worldWidth, top + s.worldHeight, 12)) return;
     const img = this.bitmap(s.file);
     if (!img) return;
     this.stat.propsDrawn += 1;
@@ -761,6 +770,13 @@ export class MapArt {
     if (alpha < 1) ctx.globalAlpha = alpha;
     ctx.translate(o.p.x, o.p.y);
     if (o.p.flip) ctx.scale(-1, 1);
+    if (s.spin && !CALM) {
+      const cx = s.worldWidth / 2 - o.ax;
+      const cy = s.worldHeight / 2 - o.ay;
+      ctx.translate(cx, cy);
+      ctx.rotate(performance.now() * Math.PI / 14000);
+      ctx.translate(-cx, -cy);
+    }
     if (o.anim) {
       // แผ่นอาจถูกย่อตอนถอดรหัส: คิดกรอบเฟรมตามสัดส่วนแผ่นจริง
       const sheet = o.anim.sheet;

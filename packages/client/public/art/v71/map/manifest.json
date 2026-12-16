@@ -488,10 +488,10 @@
       "faces": "none",
       "keys": {},
       "status": "proposal",
-      "source": "G9.35 · art/final/west-fields/forest-stairs-01/layout.json",
+      "source": "G9.49 · art/final/six-fields/forest-stairs-01/layout.json",
       "sourceId": "forest-stairs-01",
-      "bytes": 1096798,
-      "quality": 98
+      "bytes": 1040798,
+      "quality": 94
     },
     "watchtower-01": {
       "file": "watchtower-01.webp",
@@ -512,10 +512,10 @@
       "faces": "none",
       "keys": {},
       "status": "proposal",
-      "source": "G9.35 · art/final/west-fields/watchtower-01/layout.json",
+      "source": "G9.49 · art/final/six-fields/watchtower-01/layout.json",
       "sourceId": "watchtower-01",
-      "bytes": 1175126,
-      "quality": 98
+      "bytes": 1077674,
+      "quality": 94
     },
     "caravan-camp-01": {
       "file": "caravan-camp-01.webp",
@@ -536,10 +536,10 @@
       "faces": "none",
       "keys": {},
       "status": "proposal",
-      "source": "G9.39 · art/final/caravan-camp/layout.json",
+      "source": "G9.49 · art/final/six-fields/caravan-camp-01/layout.json",
       "sourceId": "caravan-camp-01",
-      "bytes": 1289142,
-      "quality": 98
+      "bytes": 1078420,
+      "quality": 94
     },
     "windmill-bluff-01": {
       "file": "windmill-bluff-01.webp",
@@ -560,10 +560,10 @@
       "faces": "none",
       "keys": {},
       "status": "proposal",
-      "source": "G9.42 · previews/windmill-bluff/plan.mjs",
+      "source": "G9.49 · art/final/six-fields/windmill-bluff-01/layout.json",
       "sourceId": "windmill-bluff-01",
-      "bytes": 1287762,
-      "quality": 98
+      "bytes": 1080548,
+      "quality": 94
     },
     "amber-root-01": {
       "file": "amber-root-01.webp",
@@ -584,10 +584,10 @@
       "faces": "none",
       "keys": {},
       "status": "proposal",
-      "source": "G9.45 · art/final/amber-grove/layout.json",
+      "source": "G9.49 · art/final/six-fields/amber-root-01/layout.json",
       "sourceId": "amber-root-01",
-      "bytes": 1229016,
-      "quality": 98
+      "bytes": 1075638,
+      "quality": 94
     },
     "crystal-cavern-01": {
       "file": "crystal-cavern-01.webp",
@@ -608,10 +608,10 @@
       "faces": "none",
       "keys": {},
       "status": "approved",
-      "source": "G9.47 · art/final/crystal-cavern/layout.json",
+      "source": "G9.49 · art/final/six-fields/crystal-cavern-01/layout.json",
       "sourceId": "crystal-cavern-01",
-      "bytes": 1099486,
-      "quality": 98
+      "bytes": 992418,
+      "quality": 94
     }
   }
 }

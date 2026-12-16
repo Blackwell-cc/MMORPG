@@ -10,7 +10,8 @@ import {resolve,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createServer} from 'vite';
 // --forest opts only the disposable server and its Vite client into G9.32.
-const crystal=process.argv.includes("--crystal");
+const layers=process.argv.includes("--layers");
+const crystal=layers || process.argv.includes("--crystal");
 process.env.UPCLASS_CRYSTAL_CAVERN=crystal?"1":"0";
 const grove=crystal || process.argv.includes("--grove");
 const mill=grove || process.argv.includes("--mill");
@@ -112,7 +113,33 @@ try {
       }
       await page.keyboard.press("m");
     };
-    if (crystal) {
+    if (layers) {
+      // Walk the chain of six rebuilt fields in both directions on one save.
+      const maps=[CRYSTAL_CAVERN,AMBER_ROOT,WINDMILL_BLUFF,CARAVAN_CAMP,WATCHTOWER,FOREST_STAIRS];
+      const focus=[[2825,1682],[4253,2646],[3060,1675],[3404,2180],[1180,1690],[2907,1700]];
+      const visit=async i=>{
+        const area=maps[i], [x,y]=focus[i];
+        assert(!area.paintedInGround);
+        await reach({x,y},area.id+"-play");
+        await page.waitForFunction(()=>{
+          const s=window.__upclassMapArt?.();
+          return s?.ready && s.tilesLoaded>=s.tilesShown && s.tilesShown>=2 && !s.tilesFallback && s.propsDrawn>0;
+        },null,{timeout:45000});
+        const stats=await page.evaluate(()=>window.__upclassMapArt());
+        console.log(area.id,stats.tilesShown,"visible tiles",stats.propsDrawn,"props",stats.failures,"failures");
+        assert.equal(stats.failures,0);
+        await inspect(area,0);
+      };
+      const cross=async(i,j)=>{
+        const a=maps[i],b=maps[j];
+        await transfer(a.links.find(g=>g.to===b.id),b.links.find(g=>g.to===a.id),b.id+"-from-"+a.id);
+      };
+      await visit(0);
+      for(let i=1;i<maps.length;i++){await cross(i-1,i);await visit(i)}
+      for(let i=maps.length-1;i>0;i--)await cross(i,i-1);
+      await page.reload();await checkArrival(maps[0].id,maps[0].links[1].arrive);
+      console.log("G9.49 six playable maps, six panels, ten transfers and reconnect OK");
+    } else if (crystal) {
       const [west,south]=CRYSTAL_CAVERN.links;
       const east=MEADOW_01.links.find(g=>g.id==="crystal-gate");
       const northGate=AMBER_ROOT.links.find(g=>g.id==="crystal-cave");

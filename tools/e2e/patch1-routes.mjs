@@ -1,7 +1,7 @@
 // G9.47. Run in its own process on the gameplay branch. No player data.
 import assert from "node:assert/strict";
 import {readFileSync as read} from "node:fs";
-import {layout} from "../../previews/crystal-cavern/plan.mjs";
+import {root,source} from "../../previews/six-fields/common.mjs";
 for(const key of ["HOLLOWWOOD","WEST_FIELDS","CARAVAN_CAMP","WINDMILL","AMBER_BRIDGE","CRYSTAL_CAVERN"])
   process.env["UPCLASS_"+key]="1";
 const {MAP_ROOMS,layoutForMap}=await import("@upclass/shared/data/world.ts");
@@ -9,9 +9,18 @@ const {PLAYER}=await import("@upclass/shared/data/player.ts");
 const {compileCollision,isBlocked}=await import("@upclass/shared/rules/collision.ts");
 const {checkLinks,arrivalPoint}=await import("../../packages/server/src/world/links.ts");
 const {RouteGrid,findRoute}=await import("../../packages/client/src/logic/route.ts");
-assert.deepEqual(layoutForMap(layout.id),layout);
-for(const [file,dest] of [["manifest.json",layout.id+"/manifest.json"],[layout.id+".webp","v71/map/"+layout.id+".webp"]])
-  assert(read("art/final/crystal-cavern/"+file).equals(read("packages/client/public/art/"+dest)),file);
+for(let n=0;n<6;n++){
+  const id=source(n).id,dir=root+id+"/",actual=layoutForMap(id);
+  const layout=JSON.parse(read(dir+"layout.json"));
+  assert.deepEqual({...actual,links:undefined},{...layout,links:undefined},id);
+  assert.deepEqual(actual.links.map(({to,...g})=>g),layout.links.map(({to,...g})=>g));
+  const manifest=JSON.parse(read(dir+"manifest.json"));
+  for(const [file,dest] of [["manifest.json",id+"/manifest.json"],["map.webp","v71/map/"+id+".webp"],
+    ...[manifest.groundPreview,...manifest.tiles.map(t=>t.file)].map(f=>[f,id+"/"+f])])
+    assert(read(dir+file).equals(read("packages/client/public/art/"+dest)),file);
+  for(const file of new Set(Object.values(manifest.sprites).map(s=>s.file.split("/").pop())))
+    assert(read(root+"props/"+file).equals(read("packages/client/public/art/six-fields/"+file)),file);
+}
 const ids=Object.keys(MAP_ROOMS),seen=new Set(),r=PLAYER.bodyRadius;
 assert.equal(ids.length,9);
 let trips=0;
