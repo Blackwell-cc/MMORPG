@@ -1,5 +1,5 @@
 // ประกอบเซิร์ฟเวอร์ เจ้าของไฟล์: หัวหน้า
-import { defineServer, defineRoom } from "colyseus";
+import { defineServer, defineRoom, type Room, type ServerOptions } from "colyseus";
 import { ROOM_FIELD } from "@upclass/shared";
 import { ROOM_TOWN } from "@upclass/shared/data/world.ts";
 import { FieldRoom } from "./rooms/FieldRoom.ts";
@@ -7,12 +7,23 @@ import { TownRoom } from "./town/TownRoom.ts";
 import { setServices, type ServerServices } from "./services.ts";
 import { createMemoryServices } from "./testing/memory-services.ts";
 
-export function createServer(services: ServerServices = createMemoryServices()) {
+/**
+ * (G17.7 แชมป์ ทีม F 16 ธ.ค.) ตัวเลือกเสริมของโหมดจริง (beta/setup.ts) · ไม่ส่ง = เหมือนเดิมทุกอย่าง (dev เทสต์ playtest)
+ * ห้องใหม่ให้ใส่ผ่าน room(...) ด้านล่างเสมอ โหมดจริงจึงห่อห้องนั้นด้วย (รหัสเชิญ จับเวลา บันทึก) · เทสต์ beta ตรวจว่าครบทุกห้อง
+ */
+export interface CreateServerOptions {
+  wrapRoom?: <T extends new (...args: any[]) => Room>(klass: T, roomName: string) => T;
+  server?: Pick<ServerOptions, "express" | "greet">;
+}
+
+export function createServer(services: ServerServices = createMemoryServices(), options: CreateServerOptions = {}) {
   setServices(services);
+  const room: NonNullable<CreateServerOptions["wrapRoom"]> = options.wrapRoom ?? ((klass) => klass);
   return defineServer({
+    ...options.server,
     rooms: {
-      [ROOM_FIELD]: defineRoom(FieldRoom),
-      [ROOM_TOWN]: defineRoom(TownRoom),
+      [ROOM_FIELD]: defineRoom(room(FieldRoom, ROOM_FIELD)),
+      [ROOM_TOWN]: defineRoom(room(TownRoom, ROOM_TOWN)),
     },
   });
 }
