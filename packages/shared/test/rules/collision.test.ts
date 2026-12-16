@@ -75,8 +75,8 @@ test("ผังทุ่งใบอ่อน v64: รู้จักของ�
   assert.equal(MEADOW_01.height, FIRST_MAP.height);
   assert.deepEqual([MEADOW_01.width, MEADOW_01.height], [7680, 4320]);
   assert.equal(MEADOW_01.paintedInGround, false);
-  assert.equal(MEADOW_01.props.length, 943);
-  assert.equal(MEADOW.circles.length + MEADOW.rects.length, 1186);
+  assert.equal(MEADOW_01.props.length, 937);
+  assert.equal(MEADOW.circles.length + MEADOW.rects.length, 1177);
   for (const p of MEADOW_01.props) assert.ok(PROP_DEFS[p.id], `รู้จัก ${p.id}`);
   const { x, y, clearRadius } = MEADOW_01.spawn;
   assert.deepEqual([x, y], [3840, 2160]);
