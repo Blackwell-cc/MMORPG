@@ -243,7 +243,7 @@ test("โล่แตกระหว่างปูหินง้างท่�
   const { room } = await room1("crab.pebble", 60, { monsterBreak: true });
   const a = await join(colyseus, room, "yl-break-a", "A");
   const m = room.monster("crab-1")!;
-  assert.deepEqual([m.state.shield, m.state.shieldMax], [110, 110], "โล่ปูหิน 110");
+  assert.deepEqual([m.state.shield, m.state.shieldMax], [96, 96], "โล่ปูหิน 96 ตาม level4 profile ที่ปรับแล้ว");
   m.state.shield = 30; // ให้ตี 2 ครั้งแตก (18 + 24) ระหว่างง้าง 620
   const t0 = room.now;
   const attack = await provoke(room, a, m);

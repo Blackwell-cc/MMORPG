@@ -5,6 +5,7 @@ import { createServer } from "./app.ts";
 import { createDurableServices, resolveSaveFile } from "./persistence/index.ts";
 import { DEFAULT_SAVE_FILE } from "./persistence/durable-services.ts";
 import { playtestFromEnv, resolvePlaytestSaveFile, setPlaytest, withPlaytestStart } from "./playtest.ts";
+import { configureEntry, GAME_NEW_CHARACTER_MAP } from "./world/entry.ts";
 import { loadBetaConfigOrExit, startBetaRuntime } from "./beta/runtime.ts";
 import { betaServerSetup } from "./beta/setup.ts";
 
@@ -12,6 +13,9 @@ import { betaServerSetup } from "./beta/setup.ts";
 // ไม่ตั้ง = โหมดพัฒนาเหมือนเดิม (พอร์ต 2567 เซฟเดิม) ยกเว้นตั้งรหัสเชิญไว้: เปิดประตูรหัสเชิญให้ลองในเครื่องได้
 const beta = loadBetaConfigOrExit();
 const betaOn = beta.production || beta.inviteCodes.size > 0;
+
+// (G10.2 แชมป์ 16 ธ.ค. หัวหน้าตัดสิน) ตัวละครใหม่เริ่มในหมู่บ้านหน้ากิลด์ (บทสอนเริ่มที่สมัครกิลด์) · ตัวละครเดิมใช้แมพล่าสุดตามเดิม
+configureEntry({ newCharacterMap: GAME_NEW_CHARACTER_MAP });
 
 // (G18.10 แชมป์ 15 ธ.ค.) npm run playtest ตั้ง UPCLASS_PLAYTEST=1: เซฟแยกไฟล์ ตัวละครใหม่ได้ของตั้งต้น เปิดโล่ BREAK · โหมดปกติไม่เปลี่ยน
 // โหมดจริงไม่มีทางเปิดโหมดทดลอง (readBetaConfig ไม่ยอมตั้งแต่ต้น)

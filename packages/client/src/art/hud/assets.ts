@@ -133,6 +133,11 @@ function hudCss(): string {
 .ahud-tracker-line b{display:flex;align-items:center;gap:3px;font-weight:600;color:#39291f;flex:none}
 .ahud-tracker-line.done b{color:#1a5933}
 .ahud-tracker-line b img{width:25px;height:25px;margin:-4px 0}
+.ahud-quest-go{justify-self:end;align-self:flex-end;margin:-2px 8px 0 auto;height:32px;padding:0 16px;border:2px solid #0d3b31;border-radius:9px;background:linear-gradient(#2f7a63,#18503f);color:#fff3cf;font:600 15px Prompt,Tahoma,sans-serif;box-shadow:inset 0 0 0 1px #8fd1b2,0 2px 0 #0b2a22;cursor:pointer;pointer-events:auto}
+.ahud-quest-go[hidden]{display:none}
+.ahud-quest-go:hover{filter:brightness(1.1)}
+.ahud-quest-go:focus-visible{outline:3px solid #fff2ad;outline-offset:2px}
+.ahud-quest-go.walking{background:linear-gradient(#a8743a,#7a4f23);border-color:#4a2c12;box-shadow:inset 0 0 0 1px #e8c48a,0 2px 0 #3a210d}
 .ahud-chat{position:absolute;border-radius:16px;background:#10292be8;border:2px solid #253331;color:#fffaf0;overflow:hidden}
 .ahud-chat-tabs{position:absolute;left:0;right:0;top:0;height:42px}
 .ahud-chat-tabs::after{content:"";position:absolute;left:12px;right:12px;top:40px;height:1px;background:#73948b}
