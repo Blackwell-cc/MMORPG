@@ -1,13 +1,13 @@
 // หน้าต่างสกิลแบบ B (G4.6 · แชมป์ 15 ธ.ค. 2026) เปิดจากปุ่ม "สกิล" ในเมนู
 // ผังตาม previews/skills/design/outputs/v47-skill-layout-B-lv5.png (เจ้าของอนุมัติแบบ B 10 ธ.ค.) · วางบนผัง D2 1440 × 810
 // ข้อมูลจริงเท่านั้น: ระดับ แต้มสกิล มาจาก S2C.growth · ปุ่มอัปส่ง C2S.learnSkills ครั้งละ 1 ระดับ (ระดับเป้าหมาย) แล้วรอผล
-// ไม่แสดงสิ่งที่เกมยังไม่มีข้อมูล: คำอธิบาย ความเสียหาย คูลดาวน์ โบนัสตามระดับ ปุ่มเส้นทางอาชีพ และ 5 สกิลในภาพที่ไม่มีในตารางเกม
-// ภาพ: ใช้ของที่มีอยู่ (กรอบ D2 ไอคอนแผ่น HUD ปุ่มยืนยันทอง) · ไอคอนสกิลของ Codex ยังไม่ส่งเข้าเกม สกิลอื่นนอกจากดาบกวาดใช้ไอคอนดาบไขว้ชั่วคราว
+// G4.11 · ภาพ V109 · ค่าเวลาอ่านจากตารางท่าจริงเท่านั้น ไม่มีท่าไม่แสดงตัวเลข
 // ลากสกิลที่เรียนแล้วไปแถบลัด: เรียก deps.beginSkillDrag (API ของทีมแถบลัดใน ui/hotbar-drag.ts) ไม่มีระบบลากของตัวเอง
 
 import { SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
-import { ICON } from "../art/hud/paint.ts";
-import { D2_BOARD_IMAGE, D2_CLOSE, D2_COLORS as C, D2_CONFIRM_IMAGE, D2_CREST, D2_TYPE as T, d2BorderImage, d2Fit } from "../art/ui/v86-art.ts";
+import { getMove } from "@upclass/shared/data/moves.ts";
+import { skillArt, skillChrome, skillLock, v109Art } from "../art/ui/v109-art.ts";
+import { D2_BOARD_IMAGE, D2_CLOSE, D2_COLORS as C, D2_CONFIRM_IMAGE, D2_CREST, D2_TYPE as T, d2Fit } from "../art/ui/v86-art.ts";
 import {
   learnBlock,
   lineCount,
@@ -19,20 +19,28 @@ import {
   SKILL_NODES,
   SKILL_WINDOW as W,
   skillLinks,
-  type NodeState,
   type SkillLineId,
 } from "../logic/skill-tree.ts";
 import { TH } from "../logic/text-th.ts";
 import type { GrowthOutcome, GrowthView, ShopActions } from "../view/renderer.ts";
-import { boxOf, ensureStyle as ensureD2Style, hudIcon, keepInside, place, skin } from "./shop-d2.ts";
+import { boxOf, ensureStyle as ensureD2Style, keepInside, place, skin } from "./shop-d2.ts";
 import { el, img } from "./town-panels.ts";
 
 const STYLE_ID = "upclass-skill-window-style";
-/** ไอคอนสกิลจากแผ่นไอคอน HUD (ชั่วคราว จนกว่าภาพสกิล V44 ของ Codex จะเข้าเกม) */
-const SKILL_ICON: Readonly<Record<string, number>> = { "warrior.skill1": ICON.flameSword };
-const iconOf = (id: string): number => SKILL_ICON[id] ?? ICON.crossedSwords;
+const seconds = (ms?: number) => ms === undefined ? "—" : `${Number((ms / 1000).toFixed(2))} วินาที`;
+
+// อธิบายเฉพาะผลของท่าที่มีจริงใน shared/data/warrior.ts
+const effects: Readonly<Record<string, string>> = {
+  "warrior.thrust": "พุ่งเป็นเส้นตรงผ่านศัตรู โจมตีทุกตัวบนเส้นทางจนถึงระยะสูงสุดหรือชนสิ่งกีดขวาง",
+  "warrior.skill1": "กวาดดาบเป็นวงกว้างด้านหน้า โจมตีศัตรูหลายตัวพร้อมกันและผลักให้ถอยออกไป",
+  "warrior.cleave": "ฟันหนักใส่เป้าหมาย ศัตรูที่อยู่ข้างเคียงได้รับความเสียหายครึ่งหนึ่ง",
+  "warrior.bash": "กระแทกโล่ใส่ศัตรูระยะประชิด ขัดจังหวะการโจมตี ผลักให้ถอยและทำให้มึนงง",
+  "warrior.guard": "ยกโล่เพิ่มพลังป้องกันให้ตัวเองชั่วคราว ยังใช้สกิลอื่นและพุ่งหลบได้",
+  "warrior.rally": "ดึงความสนใจของศัตรูรอบตัวให้ไล่ตามคุณ โดยไม่สร้างความเสียหาย",
+};
 
 export interface SkillWindowDeps {
+  onArtLoad?(): void;
   /** เริ่มลากสกิลไปแถบลัด (ทีมแถบลัด) · ไม่มี = ลากไม่ได้ */
   beginSkillDrag?(skillId: string, e: PointerEvent): void;
 }
@@ -60,13 +68,25 @@ export class SkillWindow {
     name: HTMLElement;
     lv: HTMLElement;
     pips: HTMLElement;
+    effect: HTMLElement;
     status: HTMLElement;
+    related: HTMLElement;
+    relatedTitle: HTMLElement;
     mana: HTMLElement;
+    cooldown: HTMLElement;
+    cast: HTMLElement;
     chain: HTMLElement;
     btn: HTMLButtonElement;
     btnMain: HTMLElement;
     btnCost: HTMLElement;
   };
+  private readonly images = new Map<string, HTMLImageElement>();
+
+  /** ใช้ภาพสีต้นฉบับเดียวกันใน Canvas ของช่องลัดและระหว่างลาก */
+  skillImage(id: string): HTMLImageElement | undefined {
+    return this.images.get(id);
+  }
+
   private readonly preload: HTMLImageElement[];
   private opened = false;
   private growth: GrowthView | undefined;
@@ -82,7 +102,7 @@ export class SkillWindow {
   ) {
     ensureD2Style();
     ensureStyle();
-    this.preload = [D2_CREST, D2_CLOSE].map((url) => {
+    this.preload = [D2_CREST, D2_CLOSE, skillLock, ...skillChrome.map(v109Art)].map((url) => {
       const i = new Image();
       i.src = url;
       return i;
@@ -109,8 +129,8 @@ export class SkillWindow {
     place(sub, 272, 14, 220, 36);
     sub.textContent = TH.skills.sub;
     const pill = el("div", "skw-points d2-abs", head);
-    place(pill, 904, 14, 230, 36);
-    el("span", "skw-star", pill).textContent = "✦";
+    place(pill, 904, 12, 230, 40);
+    img(v109Art("icon-skill-point"), "skw-star", pill);
     this.points = el("span", "", pill);
     const close = el("button", "d2-close d2-abs", head);
     close.type = "button";
@@ -128,6 +148,7 @@ export class SkillWindow {
     place(this.links, 0, 0, bw, bh);
     for (const line of SKILL_LINES) {
       const h = el("div", "skw-line d2-abs", this.board);
+      h.dataset.line = line.id;
       place(h, 30, line.y - 14, 220, 28);
       el("span", "skw-line-name", h).textContent = TH.skills.lines[line.id] ?? line.id;
       this.lineCounts.set(line.id, el("span", "skw-line-count", h));
@@ -150,10 +171,8 @@ export class SkillWindow {
     const [dx, dy, dw, dh] = W.detail;
     const d = el("div", "skw-detail d2-abs", this.frame);
     place(d, dx, dy, dw, dh);
-    skin(d, "cart");
-    const ico = el("div", "skw-detail-ico d2-skin d2-abs", d);
+    const ico = el("div", "skw-detail-ico skw-art d2-abs", d);
     place(ico, 20, 17, 56, 56);
-    skin(ico, "slot-selected");
     const line = el("span", "skw-detail-line d2-abs", d);
     place(line, 88, 16, 60, 22);
     const kind = el("span", "skw-tag d2-abs", d);
@@ -164,17 +183,29 @@ export class SkillWindow {
     place(lv, 318, 26, 130, 30);
     const pips = el("div", "skw-pips d2-abs", d);
     place(pips, 338, 60, 110, 8);
-    const status = el("p", "skw-status d2-abs", d);
-    place(status, 21, 92, 426, 44);
-    const manaBox = el("div", "skw-info d2-abs", d);
-    place(manaBox, 21, 141, 137, 50);
-    el("span", "skw-info-label", manaBox).textContent = TH.skills.mana;
-    const mana = el("b", "skw-info-value", manaBox);
+    const effect = el("p", "skw-status d2-abs", d);
+    place(effect, 21, 86, 426, 46);
+    const status = el("p", "skw-status skw-tip d2-abs", d);
+    place(status, 21, 469, 426, 44);
+    const info = (x: number, icon: "icon-mp" | "icon-cooldown" | "icon-cast", label: string) => {
+      const box = el("div", "skw-info d2-abs", d);
+      place(box, x, 141, 137, 50);
+      img(v109Art(icon), "skw-info-icon", box);
+      el("span", "skw-info-label", box).textContent = label;
+      return el("b", "skw-info-value", box);
+    };
+    const mana = info(21, "icon-mp", TH.skills.mana);
+    const cooldown = info(165, "icon-cooldown", "คูลดาวน์");
+    const cast = info(309, "icon-cast", "ออกท่า");
     const needsTitle = el("span", "skw-section d2-abs", d);
     place(needsTitle, 21, 206, 200, 26);
     needsTitle.textContent = TH.skills.needsTitle;
     const chain = el("div", "skw-chain d2-abs", d);
     place(chain, 21, 238, 426, 50);
+    const relatedTitle = el("span", "skw-section d2-abs", d);
+    place(relatedTitle, 21, 310, 426, 26);
+    const related = el("div", "skw-related d2-abs", d);
+    place(related, 21, 346, 426, 106);
     const btn = el("button", "d2-confirm d2-abs skw-up", d);
     btn.type = "button";
     place(btn, 21, 527, 426, 41);
@@ -184,7 +215,7 @@ export class SkillWindow {
     const btnMain = el("span", "skw-up-main", btn);
     const btnCost = el("span", "skw-up-cost", btn);
     btn.addEventListener("click", () => this.learnSelected());
-    this.dt = { ico, line, kind, name, lv, pips, status, mana, chain, btn, btnMain, btnCost };
+    this.dt = { ico, line, kind, name, lv, pips, effect, status, related, relatedTitle, mana, cooldown, cast, chain, btn, btnMain, btnCost };
     this.render();
   }
 
@@ -219,6 +250,7 @@ export class SkillWindow {
 
   destroy(): void {
     this.close();
+    for (const image of this.images.values()) image.onload = null;
     this.root.remove();
   }
 
@@ -245,11 +277,17 @@ export class SkillWindow {
   private buildNode(id: string, x: number, y: number): NodeUi {
     const def = SKILL_BY_ID.get(id);
     const half = W.node / 2;
-    const btn = el("button", "skw-node d2-skin d2-abs", this.board);
+    const btn = el("button", "skw-node skw-art d2-abs", this.board);
     btn.type = "button";
     place(btn, x - half, y - half, W.node, W.node);
     btn.dataset.skill = id;
-    hudIcon(iconOf(id), btn, W.icon, "skw-node-ico");
+    const url = skillArt(id);
+    if (url) {
+      const image = img(url, "skw-node-ico", btn);
+      image.onload = () => this.deps.onArtLoad?.();
+      this.images.set(id, image);
+      this.preload.push(image);
+    }
     btn.addEventListener("click", () => {
       this.selected = id;
       this.render();
@@ -304,7 +342,7 @@ export class SkillWindow {
       const rank = rankOf(ranks, n.id);
       n.btn.dataset.state = state;
       n.btn.classList.toggle("selected", n.id === this.selected);
-      n.btn.style.setProperty("--d2-skin", skinVar(state, n.id === this.selected));
+      n.btn.setAttribute("aria-pressed", String(n.id === this.selected));
       n.btn.setAttribute("aria-label", `${SKILL_BY_ID.get(n.id)?.name ?? n.id} ${TH.skills.lv(rank)}`);
       n.lv.textContent = state === "ready" ? TH.skills.learnable : rank > 0 ? TH.skills.lv(rank) : "";
     }
@@ -340,8 +378,12 @@ export class SkillWindow {
     const ranks = g?.skillRanks;
     const rank = rankOf(ranks, id);
     const dt = this.dt;
-    dt.ico.replaceChildren();
-    hudIcon(iconOf(id), dt.ico, 48, "skw-node-ico");
+    if (dt.ico.dataset.skill !== id) {
+      dt.ico.dataset.skill = id;
+      dt.ico.replaceChildren();
+      const url = skillArt(id);
+      if (url) img(url, "skw-node-ico", dt.ico);
+    }
     dt.ico.dataset.state = nodeState(id, ranks, g?.skillPoints);
     const node = SKILL_NODES[id];
     dt.line.textContent = node ? (TH.skills.lines[node.line] ?? "") : "";
@@ -352,8 +394,35 @@ export class SkillWindow {
     dt.pips.replaceChildren();
     for (let i = 0; i < (def?.maxRank ?? 0); i++) el("i", i < rank ? "on" : "", dt.pips);
     const block = learnBlock(id, ranks, g?.skillPoints);
-    dt.status.textContent = block ? (TH.skills.block[block] ?? "") : TH.skills.dragTip;
+    dt.effect.textContent = effects[id] ?? "สกิลติดตัวของนักรบ ไม่ต้องวางลงแถบลัด";
+    dt.status.textContent = block ? (TH.skills.block[block] ?? "") : rank > 0 ? TH.skills.dragTip : "ครบเงื่อนไขแล้ว ใช้ 1 แต้มเพื่อเรียนสกิลนี้";
+    if (node) {
+      dt.relatedTitle.textContent = "สกิลสาย" + dt.line.textContent;
+      const siblings = this.nodes.filter(n => SKILL_NODES[n.id]?.line === node.line);
+      // คงปุ่มเดิมไว้เมื่อได้รับข้อมูลซ้ำ เพื่อรักษาโฟกัสแป้นพิมพ์
+      if (dt.related.dataset.line !== node.line) {
+        dt.related.dataset.line = node.line;
+        dt.related.replaceChildren();
+        for (const n of siblings) {
+          const shortcut = el("button", "skw-shortcut", dt.related);
+          shortcut.type = "button";
+          shortcut.addEventListener("click", () => n.btn.click());
+          const art = el("span", "skw-art", shortcut);
+          const url = skillArt(n.id);
+          if (url) img(url, "skw-node-ico", art);
+          el("span", "", shortcut).textContent = SKILL_BY_ID.get(n.id)?.name ?? n.id;
+        }
+      }
+      siblings.forEach((n, index) => {
+        const shortcut = dt.related.children[index]!;
+        shortcut.setAttribute("aria-pressed", String(n.id === id));
+        shortcut.firstElementChild!.setAttribute("data-state", n.btn.dataset.state!);
+      });
+    }
     dt.status.dataset.block = block ?? "";
+    const move = def?.inGame ? getMove(id) : undefined;
+    dt.cooldown.textContent = seconds(move?.cooldownMs);
+    dt.cast.textContent = seconds(move?.beats[0]?.swingAtMs);
     dt.mana.textContent = TH.skills.manaValue(def?.mpCost ?? 0);
     // ห่วงโซ่เงื่อนไข: ผ่านแล้ว (ทึบ) / ยังไม่ผ่าน (จาง)
     dt.chain.replaceChildren();
@@ -414,11 +483,6 @@ export class SkillWindow {
   }
 }
 
-/** กรอบช่องสกิลตามสถานะ: เรียนแล้ว/เลือกอยู่ = slot-selected · เรียนได้ = slot-item · อื่น ๆ = slot-empty (ภาพเทาทำด้วยโค้ด) */
-function skinVar(state: NodeState, selected: boolean): string {
-  return d2BorderImage(selected || state === "learned" ? "slot-selected" : state === "ready" ? "slot-item" : "slot-empty");
-}
-
 export function ensureStyle(): void {
   if (document.getElementById(STYLE_ID)) return;
   const style = document.createElement("style");
@@ -427,8 +491,8 @@ export function ensureStyle(): void {
   style.textContent = `
 .skw-head{color:${C.text}}
 .skw-sub{font:${T.emphasis} 17px/36px ${font};color:#e9dcae;white-space:nowrap;border-left:1px solid #c8a26188;padding-left:14px}
-.skw-points{display:flex;align-items:center;gap:8px;padding:0 14px;border-radius:8px;border:1px solid #c8a261;background:#0f2f27;font:${T.emphasis} 16px/34px ${font};color:#fff4d6;white-space:nowrap;box-sizing:border-box}
-.skw-star{color:#f2c66d;font-size:18px}
+.skw-points{display:flex;align-items:center;gap:8px;justify-content:center;border-image:url("${v109Art("skill-points")}") 0 80 fill / 0 40px stretch;font:${T.emphasis} 16px/34px ${font};color:#fff4d6;white-space:nowrap;box-sizing:border-box}
+.skw-star{width:20px;height:20px}
 .skw-board,.skw-detail{box-sizing:border-box}
 .skw-links{pointer-events:none}
 .skw-link{position:absolute;display:block;background:repeating-linear-gradient(90deg,#9b7a48 0 5px,transparent 5px 9px)}
@@ -438,11 +502,23 @@ export function ensureStyle(): void {
 .skw-link-lv.met{background:#c0612a;border-color:#8a3f17;color:#fff4d6}
 .skw-line{display:flex;align-items:baseline;gap:8px;font:${T.emphasis} 20px/28px ${font};color:#b5532a;white-space:nowrap}
 .skw-line-count{font-size:15px;color:${C.sub}}
-.skw-node{cursor:pointer;border:0;background:none;padding:0;display:grid;place-items:center}
-.skw-node[data-state="locked"] .skw-node-ico,.skw-node[data-state="not-in-game"] .skw-node-ico,.skw-detail-ico[data-state="locked"] .skw-node-ico,.skw-detail-ico[data-state="not-in-game"] .skw-node-ico{filter:grayscale(1) brightness(.85);opacity:.7}
-.skw-node[data-state="learned"]{cursor:grab}
+.skw-line[data-line=shield]{color:#32638b}
+.skw-line[data-line=heart]{color:#22735b}
+.skw-node{cursor:pointer;border:0;padding:0}
+.skw-art{background:#233331;border-radius:10px;box-shadow:0 2px 4px #3d231a44}
+.skw-art .skw-node-ico{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 8px);border-radius:7px;pointer-events:none}
+.skw-art::before,.skw-art::after{content:"";position:absolute;pointer-events:none}
+.skw-art::after{inset:0;background:url("${v109Art("skill-node-locked")}") center/100% 100% no-repeat}
+.skw-art[data-state=learned]::after{background-image:url("${v109Art("skill-node")}")}
+.skw-art[data-state=ready]::after{background-image:url("${v109Art("skill-node-ready")}")}
+.skw-art[data-state=ready] .skw-node-ico{filter:grayscale(1)}
+.skw-art:is([data-state=locked],[data-state=not-in-game]) .skw-node-ico{filter:grayscale(1) brightness(.65)}
+.skw-art[data-state=locked]::before{z-index:1;right:-4px;bottom:-1px;width:22px;height:22px;border-radius:50%;background:#252726 url("${skillLock}") center/contain no-repeat}
+.skw-art[data-state=not-in-game]::before{content:"…";z-index:1;bottom:3px;right:3px;color:white;background:#404040;border-radius:6px;font:700 14px/12px sans-serif;padding:0 3px 4px}
+.skw-node[data-state=learned]{cursor:grab}
+.skw-node:hover{filter:brightness(1.12)}
+.skw-node.selected{outline:2px solid #11765b;outline-offset:2px;box-shadow:0 0 10px #33887399}
 .skw-node:active{transform:translateY(1px)}
-.skw-node-ico{pointer-events:none}
 .skw-node-name{font:${T.emphasis} 15px/18px ${font};color:${C.ink};text-align:center;white-space:nowrap}
 .skw-node-row{display:flex;justify-content:center;align-items:center;gap:6px}
 .skw-node-lv{font:${T.emphasis} 13px/18px ${font};color:${C.sub};white-space:nowrap}
@@ -456,23 +532,31 @@ export function ensureStyle(): void {
 .skw-legend-item.locked i{background:#b7a58a}
 .skw-legend-item.soon i{background:#8f8f8f}
 .skw-legend-note{margin-left:auto;font-size:13px;color:${C.sub}}
-.skw-detail-ico{display:grid;place-items:center}
-.skw-detail-line{font:${T.emphasis} 14px/22px ${font};color:${C.sub};white-space:nowrap}
-.skw-detail-name{font:${T.emphasis} 28px/38px ${font};color:#b5532a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.skw-detail-lv{font:${T.emphasis} 20px/30px ${font};color:${C.ink};text-align:right;white-space:nowrap}
+.skw-detail{border-radius:12px;border:1px solid #997440;background:#142c2e;color:#fff1cd;box-shadow:inset 0 0 28px #0002}
+.skw-detail-line{font:${T.emphasis} 14px/22px ${font};color:#cfddda;white-space:nowrap}
+.skw-detail-name{font:${T.emphasis} 28px/38px ${font};color:#ffdc95;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.skw-detail-lv{font:${T.emphasis} 20px/30px ${font};text-align:right;white-space:nowrap}
 .skw-pips{display:flex;gap:3px}
-.skw-pips i{flex:1;border-radius:2px;background:#d8c7a3}
-.skw-pips i.on{background:#e0892f}
-.skw-status{margin:0;font:${T.regular} 15px/22px ${font};color:${C.ink}}
-.skw-status[data-block="not-in-game"],.skw-status[data-block="needs"],.skw-status[data-block="no-points"]{color:#a4472a}
-.skw-info{display:flex;flex-direction:column;justify-content:center;padding:0 12px;border-radius:8px;background:#f3e4c2;border:1px solid #d9bf8f;box-sizing:border-box}
-.skw-info-label{font:${T.regular} 13px/18px ${font};color:${C.sub}}
-.skw-info-value{font:${T.emphasis} 17px/22px ${font};color:${C.ink}}
-.skw-section{font:${T.emphasis} 17px/26px ${font};color:#b5532a}
-.skw-chain{display:flex;align-items:center;gap:10px;padding:0 12px;border-radius:8px;background:#f3e4c2;border:1px solid #d9bf8f;box-sizing:border-box;overflow:hidden}
-.skw-chain-item{font:${T.emphasis} 13.5px/18px ${font};color:#a4472a;white-space:nowrap}
-.skw-chain-item.done{color:#2f8a3e}
-.skw-chain-item+.skw-chain-item::before{content:"→";margin-right:10px;color:${C.sub}}
+.skw-pips i{flex:1;border-radius:2px;background:#425a57}
+.skw-pips i.on{background:#ffd581}
+.skw-status{margin:0;font:${T.regular} 16px/22px ${font}}
+.skw-status[data-block="not-in-game"],.skw-status[data-block="needs"],.skw-status[data-block="no-points"]{color:#ffc79b}
+.skw-info,.skw-chain{border-radius:8px;background:#213d3d;border:1px solid #45605a;box-sizing:border-box}
+.skw-info{display:grid;grid-template-columns:18px 1fr;column-gap:8px;align-content:center;padding:0 10px}
+.skw-info-icon{grid-row:1/3;align-self:center;width:18px;height:18px}
+.skw-info-label{font:${T.regular} 13px/18px ${font};color:#c7dddb}
+.skw-info-value{font:${T.emphasis} 16px/22px ${font};white-space:nowrap}
+.skw-section{font:${T.emphasis} 17px/26px ${font};color:#ffdc95}
+.skw-chain{display:flex;align-items:center;flex-wrap:wrap;gap:0 8px;padding:0 10px}
+.skw-chain-item{font:${T.emphasis} 13.5px/18px ${font};color:#ffc79b;white-space:nowrap}
+.skw-chain-item.done{color:#89e4bc}
+.skw-chain-item+.skw-chain-item::before{content:"→";margin-right:8px;color:#b6cac6}
+.skw-related{display:flex;gap:4px;border-block:1px solid #47615b;padding:8px 0;box-sizing:border-box}
+.skw-shortcut{flex:1;display:grid;justify-items:center;align-content:center;gap:8px;cursor:pointer;border-radius:8px;border:1px solid transparent;background:transparent;color:#d8e6dc;font:${T.emphasis} 13px/18px ${font};padding:0;white-space:nowrap}
+.skw-shortcut .skw-art{position:relative;width:44px;height:44px}
+.skw-shortcut:hover{background:#335353}
+.skw-shortcut[aria-pressed=true]{color:#ffdf97;background:#304946;border-color:#ad8f56}
+.skw-tip{display:grid;align-content:center;text-align:center;color:#c9e7dc}
 .skw-up{padding:0 18px;justify-content:center;gap:16px}
 .skw-up-main{font:${T.emphasis} 18px ${font}}
 .skw-up-cost{font:${T.emphasis} 14px ${font};color:${C.sub}}
