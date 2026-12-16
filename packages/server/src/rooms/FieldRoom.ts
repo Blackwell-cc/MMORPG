@@ -48,10 +48,8 @@ import {
   nextComboIndex,
   pickLockTarget,
   pickNearestInReach,
-  rollDrops,
   rollPlayerDamage,
   skillReach,
-  splitExpByDamage,
   topDamagePlayer,
   type AttackRejectReason,
 } from "@upclass/shared/rules/combat.ts";
@@ -75,6 +73,7 @@ import { LinkWatcher, placeArrival, readTransferTicket } from "../world/links.ts
 import { assertNotElsewhere, getPresence, PendingWork, SETTLE_WAIT_MS, waitAtMost } from "../world/presence.ts";
 import { recordArrival, sendQuestSnapshot } from "../world/world-services.ts";
 import { tutorialFact } from "../tutorial/room-tutorial.ts";
+import { TUTORIAL_LOOT_ITEM } from "@upclass/shared/data/tutorial.ts";
 // (ลูกทีม ข 14 ธ.ค.) ระบบเติบโต: มานา Job สเตตัส แต้มสกิล ดู ../growth/room-growth.ts
 import { flushGrowth, GrowthSeat, handleGrowthRequest, loadGrowthFor, sendGrowth } from "../growth/room-growth.ts";
 import type { GrowthLoad } from "../persistence/types.ts";
@@ -84,6 +83,10 @@ import { MonsterBrain, layoutSpawns, moveBodyNoSink, type MonsterHost, type Pend
 import { planYoungleaf } from "./spawns.ts";
 import { layoutDrops } from "../loot/drop-layout.ts";
 import { DropState, FieldState, PlayerState } from "./state.ts";
+// (G11.2 G11.3 แชมป์ ทีม E) ปาร์ตี้: ตะขอห้อง และกติกาแบ่ง EXP/ของ
+import { attachPartyRoom, type PartyRoomHandle } from "../party/party-room.ts";
+import { planKillDrops, splitKillExp } from "@upclass/shared/rules/party.ts";
+import { itemStackCap } from "../loot/loot-service.ts";
 import { copyGear, GearReads, loadEquipped, syncGear } from "./gear.ts";
 import { handleChooseName, sendNameRequired } from "../naming/name-messages.ts";
 import { checkJoinOptions, dashSeqOf, parseAttack, parseDash, parseInput, parsePickup, RequestMemory } from "./validate.ts";
@@ -200,6 +203,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   private readonly pickupWork = new PendingWork();
   /** งานบันทึกของผู้เล่นที่ออกไปแล้วแต่ยังไม่เสร็จ (ปิดห้องต้องรอ) */
   private readonly departing = new PendingWork();
+  /** (G11.2) ปาร์ตี้ (บริการกลาง ../party/) */
+  private party?: PartyRoomHandle;
 
   override messages = {
     [C2S.input]: (client: Client, msg: unknown) => this.handleInput(client, msg),
@@ -249,6 +254,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       this.state.monsters.set(brain.id, brain.state);
     }
     if (!this.cfg.manualClock) this.setFixedTimestep((ctx) => this.step(ctx.dtMs), 1000 / SERVER_TICK_MS);
+    // (G11.2) รับข้อความ C2S.party* และลงทะเบียนห้องกับบริการปาร์ตี้ · มานาอยู่ใน GrowthSeat
+    this.party = attachPartyRoom(this, { mpOf: (id) => this.mpOf(id) });
   }
 
   /** ตรวจตัวเลือกและโหลดตัวละครก่อนให้ที่นั่ง ผลเก็บใน client.auth */
@@ -337,8 +344,15 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
    * ตอนนี้ทุกคนผ่าน onLeave แล้ว (ห้องกำลังปิด Colyseus ไม่รอต่อใหม่) งานทั้งหมดจึงอยู่ใน departing
    */
   override async onDispose() {
+    this.party?.detach();
     getPresence().standRoom(this.roomId);
     await waitAtMost(this.departing.all(), SETTLE_WAIT_MS, `[FieldRoom ${this.roomId}] ปิดห้อง`);
+  }
+
+  /** (G11.12) มานาของผู้เล่นในห้องนี้ ให้กรอบปาร์ตี้ */
+  private mpOf(playerId: string): { mp: number; maxMp: number } | undefined {
+    const rt = this.runtimeByPlayerId(playerId);
+    return rt ? { mp: rt.growth.mp, maxMp: rt.growth.maxMp } : undefined;
   }
 
   /** ทดสอบเท่านั้น: เดินเวลาทีละ SERVER_TICK_MS เมื่อตั้ง manualClock */
@@ -938,7 +952,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     hit.killed = killed;
     if (!killed && !m.shielded) this.applyHitEffects(rt, m, h, hit);
     this.broadcast(S2C.hit, hit);
-    if (killed) this.onMonsterKilled(m);
+    if (killed) this.onMonsterKilled(m, rt.playerId);
   }
 
   /** (G5.14 แชมป์) ผลเสริมของจังหวะกับมอนที่รอด: ขัดท่าที่ง้าง (ไม่มีดาเมจจากท่านั้น) กระเด็นชนกำแพงหยุด สตัน */
@@ -1039,48 +1053,94 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
   // ---------- มอนตาย: EXP และของดรอป ----------
 
-  private spawnTutorialJelly(rt:PlayerRuntime, pending:{dropId:string;qty:number}|undefined) {
-    if(!pending)return;
-    const loot=getServices().loot;
-    if(loot.listDrops().some(d=>d.dropId===pending.dropId)){this.spawnedDrops.add(pending.dropId);this.syncDrops();return;}
-    const [drop]=loot.spawnDrops({monsterId:"tutorial",x:rt.state.x,y:rt.state.y,topDamagePlayerId:rt.playerId,now:this.now,
-      drops:[{itemTypeId:"mat.slime-jelly",qty:pending.qty,persistentId:pending.dropId,exclusive:true}]});
-    this.spawnedDrops.add(drop!.dropId);this.syncDrops();
+  /** (G10.27 Codex) สิทธิ์เยลลี่บทสอน: กองถาวรของผู้เล่นคนนี้ (รหัส tutorial-jelly:<playerId>) · มีกองนี้อยู่แล้ว = ซิงก์เฉย ๆ */
+  private spawnTutorialJelly(rt: PlayerRuntime, pending: { dropId: string; qty: number } | undefined) {
+    if (!pending) return;
+    const loot = getServices().loot;
+    if (loot.listDrops().some((d) => d.dropId === pending.dropId)) {
+      this.spawnedDrops.add(pending.dropId);
+      this.syncDrops();
+      return;
+    }
+    const [drop] = loot.spawnDrops({
+      monsterId: "tutorial",
+      x: rt.state.x,
+      y: rt.state.y,
+      topDamagePlayerId: rt.playerId,
+      now: this.now,
+      drops: [{ itemTypeId: TUTORIAL_LOOT_ITEM, qty: pending.qty, persistentId: pending.dropId, exclusive: true }],
+    });
+    this.spawnedDrops.add(drop!.dropId);
+    this.syncDrops();
   }
 
-  private onMonsterKilled(m: MonsterBrain) {
-    const shares=[...m.damageBy].map(([playerId,damage])=>({playerId,damage})),life=m.spawnSeq;
-    const at={x:m.state.x,y:m.state.y};m.die(this.now);
-    const top=topDamagePlayer(shares),rolled=rollDrops(m.def.drops,this.rng);
-    const natural=rolled.filter(d=>d.itemTypeId==="mat.slime-jelly").reduce((n,d)=>n+d.qty,0);
-    let converted=false;
-    const jobs:Promise<unknown>[]=[];
-    const jobShare=new Map(splitExpByDamage(jobExpFromBaseExp(m.def.exp),shares).map(r=>[r.playerId,r.exp]));
-    for(const row of splitExpByDamage(m.def.exp,shares)){
-      const job=jobShare.get(row.playerId)??0;if(row.exp<=0&&job<=0)continue;
-      const rt=this.runtimeByPlayerId(row.playerId);if(!rt)continue;
-      const rewardId=`${this.roomId}:${m.id}:${life}:${row.playerId}`;
-      this.grantKillExp(rt,m.id,rewardId,row.exp,job);this.refundHuntMp(rt);
-      const tutorial=getServices().tutorial;
-      const lootJob=tutorial&&m.def.typeId==="slime.leaf"
-        ? tutorial.killLoot(rt.playerId,rewardId,rt.playerId===top?natural:0).then(r=>{
-          if(r.consumedNatural)converted=true;
-          this.spawnTutorialJelly(rt,r.pending);
-        }):Promise.resolve();
-      jobs.push(lootJob);
-      rt.saves=rt.saves.then(async()=>{
-        await tutorialFact({send:(t,p)=>this.sendToPlayer(rt.playerId,t,p)},rt.playerId,{kind:"kill",typeId:m.def.typeId,key:rewardId},"FieldRoom",FIRST_MAP.id);
-      });
+  /** killerId = คนที่ตีปิด (G11.3 กติกาแยกตามผู้สังหาร) */
+  private onMonsterKilled(m: MonsterBrain, killerId?: string) {
+    const shares = [...m.damageBy].map(([playerId, damage]) => ({ playerId, damage }));
+    const life = m.spawnSeq;
+    const at = { x: m.state.x, y: m.state.y };
+    m.die(this.now);
 
-      rt.saves=rt.saves.catch(err=>console.error("[FieldRoom] tutorial credit",err));
+    // (G7.21 · G11.3) ของตก: สิทธิ์ต่อกองตามกติกาของปาร์ตี้ที่ทำดาเมจรวมมากที่สุด · กลุ่มเดี่ยว = คนทำดาเมจมากสุด
+    const partyOf = this.party?.killPartyOf() ?? (() => undefined);
+    const rolled = planKillDrops({ table: m.def.drops, shares, partyOf, rng: this.rng, stackCap: itemStackCap });
+    /** (G10.27) เยลลี่ธรรมดาที่เป็นสิทธิ์ของผู้เล่นคนนี้ในการตายครั้งนี้ */
+    const naturalJellyOf = (playerId: string) =>
+      rolled.filter((d) => d.itemTypeId === TUTORIAL_LOOT_ITEM && d.ownerId === playerId).reduce((n, d) => n + d.qty, 0);
+    /** (G10.27) ผู้เล่นที่เยลลี่ธรรมดาถูกเปลี่ยนเป็นกองถาวรของบทสอนแล้ว: ไม่วางกองธรรมดาของคนนั้นซ้ำ */
+    const converted = new Set<string>();
+    const lootJobs: Promise<unknown>[] = [];
+
+    // กติกาทดลอง: แบ่ง EXP ตามสัดส่วนดาเมจ คนที่ออกจากห้องไปแล้วไม่ได้ส่วนของตัวเอง
+    // (ลูกทีม ก 14 ธ.ค. ขั้น 2) Job EXP: ก้อนของมอน = EXP × อัตราในตาราง (ปัดลง) แล้วแบ่งตามดาเมจด้วยฟังก์ชันเดียวกัน
+    // (G11.3) ปาร์ตี้: ส่วนของปาร์ตี้แบ่งตามกติกา EXP ของปาร์ตี้ · ไม่มีปาร์ตี้ = แบ่งตามดาเมจแบบเดิมทุกอย่าง
+    const jobShare = new Map(splitKillExp(jobExpFromBaseExp(m.def.exp), shares, partyOf, killerId).map((r) => [r.playerId, r.exp]));
+    for (const row of splitKillExp(m.def.exp, shares, partyOf, killerId)) {
+      const job = jobShare.get(row.playerId) ?? 0;
+      if (row.exp <= 0 && job <= 0) continue;
+      const rt = this.runtimeByPlayerId(row.playerId);
+      if (!rt) continue;
+      // รหัสรางวัลรวมรหัสห้อง เพราะรหัสมอนและลำดับชีวิตเริ่มใหม่ทุกครั้งที่เปิดห้องหรือเซิร์ฟเวอร์
+      const rewardId = `${this.roomId}:${m.id}:${life}:${row.playerId}`;
+      this.grantKillExp(rt, m.id, rewardId, row.exp, job);
+      // (G11.3) คืนมานาจากการล่าเฉพาะคนที่ตีเอง · ส่วนแบ่งปาร์ตี้ได้ EXP อย่างเดียว (ไม่มีปาร์ตี้ = ทุกแถวตีเอง)
+      if (!row.byDamage) continue;
+      this.refundHuntMp(rt);
+      // (G10.2 · ตกลงกับทีม E) บทสอนนับล่าและสิทธิ์เยลลี่เฉพาะคนที่ตีเอง: สมาชิกปาร์ตี้ที่ไม่ได้ตีได้ EXP แต่ไม่ได้ยอดบทสอน
+      const tutorial = getServices().tutorial;
+      if (tutorial && m.def.typeId === SLIME_LEAF.typeId) {
+        const natural = naturalJellyOf(rt.playerId);
+        lootJobs.push(
+          tutorial.killLoot(rt.playerId, rewardId, natural).then((r) => {
+            if (r.consumedNatural && natural > 0) converted.add(rt.playerId);
+            this.spawnTutorialJelly(rt, r.pending);
+          }),
+        );
+      }
+      // (G10.2) นับล่าหลังบันทึกรางวัล (ต่อคิวบันทึกของผู้เล่นคนนี้) · รหัสรางวัลกันนับซ้ำ
+      const playerId = rt.playerId;
+      const fact = { kind: "kill", typeId: m.def.typeId, key: rewardId } as const;
+      rt.saves = rt.saves.then(() => tutorialFact({ send: (t, p) => this.sendToPlayer(playerId, t, p) }, playerId, fact, "FieldRoom", FIRST_MAP.id));
     }
-    void Promise.allSettled(jobs).then(()=>{
-      const remaining=converted?rolled.filter(d=>d.itemTypeId!=="mat.slime-jelly"):rolled;
-      const spots=layoutDrops(this.cfg.collision,at,remaining.length);
-      const records=getServices().loot.spawnDrops({monsterId:m.id,...at,topDamagePlayerId:top,now:this.now,
-        drops:remaining.map((d,i)=>({...d,x:spots[i]!.x,y:spots[i]!.y}))});
-      for(const r of records)this.spawnedDrops.add(r.dropId);this.syncDrops();
-    }).catch(err=>console.error("[FieldRoom] persistent tutorial loot",err));
+
+    // (G10.27) วางของตกหลังรู้ผลสิทธิ์เยลลี่ (ไม่มีงานบทสอน = รอบถัดไปทันที) · เยลลี่ที่ถูกเปลี่ยนเป็นกองถาวรไม่วางซ้ำ
+    void Promise.allSettled(lootJobs)
+      .then(() => {
+        const remaining = rolled.filter((d) => !(d.itemTypeId === TUTORIAL_LOOT_ITEM && d.ownerId && converted.has(d.ownerId)));
+        if (remaining.length === 0) return;
+        const spots = layoutDrops(this.cfg.collision, at, remaining.length);
+        const records = getServices().loot.spawnDrops({
+          monsterId: m.id,
+          x: at.x,
+          y: at.y,
+          topDamagePlayerId: topDamagePlayer(shares),
+          drops: remaining.map((d, i) => ({ ...d, x: spots[i]!.x, y: spots[i]!.y })),
+          now: this.now,
+        });
+        for (const r of records) this.spawnedDrops.add(r.dropId);
+        this.syncDrops();
+      })
+      .catch((err) => console.error("[FieldRoom] วางของตกไม่สำเร็จ", err));
   }
 
   /**
@@ -1152,6 +1212,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
         s.y = d.y;
         s.priorityOwnerId = d.priorityOwnerId ?? "";
         s.priorityUntil = d.priorityUntil;
+        s.priorityParty = d.priorityParty ?? "";
+        s.personal = d.personal === true;
         this.state.drops.set(d.dropId, s);
         this.visibleDrops.add(d.dropId);
         continue;

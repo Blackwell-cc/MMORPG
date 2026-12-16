@@ -1,0 +1,137 @@
+// ปาร์ตี้ในห้องแมพจริง (G11.2 G11.3) · เจ้าของไฟล์: แชมป์ ทีม E (16 ธ.ค. 2026)
+// ชวน ตอบรับ ผ่านข้อความจริง แล้วตีสไลม์ตัวเดียวกัน: EXP แบ่งตามกติกาปาร์ตี้ ของดรอปมีสิทธิ์ตามกติกา
+import { test, before, after, afterEach, beforeEach } from "node:test";
+import assert from "node:assert/strict";
+import type { ColyseusTestServer } from "@colyseus/testing";
+import { C2S, S2C, type PartyInvitesEvent, type PartyResult, type PartySnapshot } from "@upclass/shared";
+import { ITEM } from "@upclass/shared/data/items.ts";
+import { createServer } from "../../src/app.ts";
+import { createDurableServices } from "../../src/persistence/index.ts";
+import type { DurableServices } from "../../src/persistence/index.ts";
+import { resetFieldRoomConfig } from "../../src/rooms/config.ts";
+import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
+import { resetPartyService } from "../../src/party/party-service.ts";
+import { bootFreePort } from "../rooms/boot-free-port.ts";
+import { join, makeRoom, newRequestId, sendAndWait, until, type TestPlayer } from "../rooms/helpers.ts";
+
+let colyseus: ColyseusTestServer;
+let services: DurableServices;
+
+before(async () => {
+  // ของบนพื้นตัวจริง (loot-service.ts) แบบเดียวกับเซิร์ฟเวอร์ที่เล่นจริง · บันทึกในหน่วยความจำ
+  services = createDurableServices(":memory:");
+  colyseus = await bootFreePort(createServer(services));
+});
+beforeEach(() => {
+  resetPartyService();
+});
+afterEach(async () => {
+  resetFieldRoomConfig();
+  await colyseus.cleanup();
+});
+after(async () => {
+  await colyseus.shutdown();
+  services.save.close();
+});
+
+const SLIME = "slime-1";
+
+interface PartyWatch {
+  results: PartyResult[];
+  snaps: PartySnapshot[];
+  invites: PartyInvitesEvent[];
+}
+
+function watchParty(p: TestPlayer): PartyWatch {
+  const w: PartyWatch = { results: [], snaps: [], invites: [] };
+  p.sdk.onMessage(S2C.partyResult, (m: PartyResult) => w.results.push(m));
+  p.sdk.onMessage(S2C.party, (m: PartySnapshot) => w.snaps.push(m));
+  p.sdk.onMessage(S2C.partyInvites, (m: PartyInvitesEvent) => w.invites.push(m));
+  p.sdk.onMessage(S2C.partyEvent, () => {});
+  return w;
+}
+
+async function ask(room: FieldRoom, p: TestPlayer, w: PartyWatch, type: string, body: Record<string, unknown>): Promise<PartyResult> {
+  const requestId = newRequestId("party");
+  await sendAndWait(room, p, type, { requestId, ...body });
+  await until(() => w.results.some((r) => r.requestId === requestId), `ผล ${type}`);
+  return w.results.find((r) => r.requestId === requestId)!;
+}
+
+async function basicHit(room: FieldRoom, p: TestPlayer) {
+  const m = room.monster(SLIME)!.state;
+  await sendAndWait(room, p, C2S.attack, { requestId: newRequestId(), kind: "basic", aimX: m.x, aimY: m.y });
+  room.advance(450);
+}
+
+async function partyOfTwo(tag: string) {
+  const { room } = await makeRoom(colyseus, { slimes: [{ x: 1100, y: 800 }], spawn: { x: 1000, y: 800 } });
+  const a = await join(colyseus, room, `party-${tag}-a`, "Mali");
+  const b = await join(colyseus, room, `party-${tag}-b`, "Rin");
+  const wa = watchParty(a);
+  const wb = watchParty(b);
+  const idA = room.state.players.get(a.sessionId)!.id;
+  const idB = room.state.players.get(b.sessionId)!.id;
+  assert.equal((await ask(room, a, wa, C2S.partyInvite, { targetName: "Rin" })).ok, true);
+  await until(() => (wb.invites.at(-1)?.invites.length ?? 0) === 1, "B เห็นคำเชิญ");
+  const inv = wb.invites.at(-1)!.invites[0]!;
+  assert.equal(inv.fromName, "Mali");
+  assert.equal((await ask(room, b, wb, C2S.partyAnswer, { inviteId: inv.inviteId, accept: true, rulesVersion: inv.rules.version })).ok, true);
+  await until(() => wa.snaps.at(-1)?.party?.members.length === 2, "A เห็นสมาชิก 2 คน");
+  return { room, a, b, wa, wb, idA, idB };
+}
+
+/** A ตี 78 B ตี 42 (เหมือน field-combat) สไลม์ EXP 12 ตาย */
+async function killTogether(room: FieldRoom, a: TestPlayer, b: TestPlayer) {
+  await basicHit(room, a);
+  await basicHit(room, a);
+  await basicHit(room, a);
+  await basicHit(room, b);
+  await basicHit(room, b);
+  await until(() => a.rewards.length === 1 && b.rewards.length === 1, "ทั้งสองได้รางวัล");
+}
+
+test("ปาร์ตี้ค่าเริ่มต้น (EXP เท่ากัน ของใครของมัน): 12 × 1.1 = 13 แบ่ง 7/6 · แต่ละคนได้กองของตัวเองจนของหาย", async () => {
+  const { room, a, b, wa, idA, idB } = await partyOfTwo("default");
+  assert.deepEqual(wa.snaps.at(-1)!.party!.rules, { exp: "equal", loot: "personal", version: 1 });
+  await killTogether(room, a, b);
+  assert.equal(a.rewards[0]!.expGained, 7, "13 หาร 2 เศษให้คนตีมากกว่า");
+  assert.equal(b.rewards[0]!.expGained, 6);
+  // ตัวสุ่ม 0.1: แต่ละคนสุ่มตารางเอง โอกาส × 0.55 → เยลลี่ (44%) และกลีบชบา (12.1%) ตก เมล็ดใส (8.25%) ไม่ตก
+  await until(() => room.state.drops.size === 4, "ของ 4 กอง");
+  const drops = [...room.state.drops.values()];
+  const pid = wa.snaps.at(-1)!.party!.partyId;
+  for (const owner of [idA, idB]) {
+    const mine = drops.filter((d) => d.priorityOwnerId === owner);
+    assert.deepEqual(mine.map((d) => d.itemTypeId).sort(), [ITEM.slimeJelly, ITEM.hibiscus].sort(), `ของของ ${owner}`);
+  }
+  assert.ok(drops.every((d) => d.personal && d.priorityParty === pid));
+  const record = services.loot.listDrops().find((d) => room.state.drops.has(d.dropId) && d.priorityOwnerId === idB)!;
+  assert.equal(record.priorityUntil, record.expiresAt, "เป็นของ B จนของหาย");
+});
+
+test("หัวหน้าเปลี่ยนกติกา (ตามส่วนร่วม ใครเก็บก่อนได้ก่อน): 13 แบ่งตามดาเมจ 8/5 · ของสุ่มครั้งเดียว สมาชิกเก็บได้ทุกคน", async () => {
+  const { room, a, b, wa, wb, idA, idB } = await partyOfTwo("rules");
+  assert.equal((await ask(room, b, wb, C2S.partyRules, { exp: "contribution", loot: "first-come", rulesVersion: 1 })).reason, "not-leader");
+  assert.equal((await ask(room, a, wa, C2S.partyRules, { exp: "contribution", loot: "first-come", rulesVersion: 1 })).ok, true);
+  await until(() => wb.snaps.at(-1)?.party?.rules.version === 2, "B เห็นกติกาใหม่");
+  await killTogether(room, a, b);
+  assert.equal(a.rewards[0]!.expGained, 8, "13 × 78/120 = 8.45");
+  assert.equal(b.rewards[0]!.expGained, 5, "13 × 42/120 = 4.55 เศษมากกว่าได้ 1");
+  await until(() => room.state.drops.size === 3, "ของ 3 กอง (สุ่มครั้งเดียวเหมือนคนเดียว)");
+  // บริการของบนพื้นใช้ร่วมกันทุกเทสต์ในไฟล์นี้: ดูเฉพาะกองของห้องนี้
+  for (const d of services.loot.listDrops().filter((r) => room.state.drops.has(r.dropId))) {
+    assert.equal(d.priorityOwnerId, idA);
+    assert.deepEqual([...(d.sharedWith ?? [])].sort(), [idA, idB].sort());
+    assert.equal(d.personal, undefined);
+  }
+});
+
+test("ออกจากปาร์ตี้แล้ว: ตีด้วยกันกลับไปแบ่งตามดาเมจแบบเดิม 8/4", async () => {
+  const { room, a, b, wb } = await partyOfTwo("leave");
+  assert.equal((await ask(room, b, wb, C2S.partyLeave, {})).ok, true);
+  await until(() => wb.snaps.at(-1)?.party === null, "B ไม่มีปาร์ตี้");
+  await killTogether(room, a, b);
+  assert.equal(a.rewards[0]!.expGained, 8);
+  assert.equal(b.rewards[0]!.expGained, 4);
+});

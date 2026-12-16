@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UPCLASS Online · Mage | คทาคริสตัล</title>
+<style>
+@font-face{font-family:Prompt;src:url('FONT_URL');font-weight:600;font-display:swap}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 37% 15%,#24324b,#0d1323 80%);min-height:100vh;color:#f6e9cd;display:grid;place-items:center;padding:12px;font:600 15px Prompt,sans-serif}
+main{width:min(100%,1280px,calc((100vh - 244px)*1.92));min-width:min(100%,820px);max-width:calc(100vw - 24px)}
+header,section,nav{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+header{margin-bottom:11px}
+h1{margin:0;color:#f7db9d;font:700 25px Georgia,serif;letter-spacing:.06em}h1 i{font:600 15px Prompt,sans-serif;letter-spacing:0;color:#d5def6}
+aside{font-size:13px;color:#aec2da}
+figure{margin:0;border-radius:15px;overflow:hidden;border:1px solid #b69c6677;background:#102634;box-shadow:0 8px 32px #04081340}
+canvas{display:block;width:100%;height:auto}
+#row{display:none;width:1280px;max-width:none}
+#strip{overflow:auto}
+main.native #strip{display:flex;justify-content:safe center}
+main.native #row{display:block}
+main.native #screen{display:none}
+section{margin:10px 0}#time{font-variant-numeric:tabular-nums;color:#9ff6ea}#status{color:#f3d797}
+input{min-width:130px;flex:1;accent-color:#76e5d2;cursor:pointer}
+nav{justify-content:flex-start;margin:8px 0}
+button,select{appearance:none;font:inherit;font-size:14px;cursor:pointer;background:#22324c;padding:7px 13px;color:#f2ebdd;border-radius:8px;border:1px solid #3a4b63}
+button:hover,select:hover{border-color:#ffdd97}
+button[aria-pressed=true]{background:#18474d;color:#a2ffed;border-color:#3caea7}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #ffe5a6}
+#play{color:#171a30;background:#f8d99b;min-width:100px}#release{color:#ffe2a1}
+option{background:#1d2b43}
+@media(max-width:710px){body{display:block;padding:12px}main{width:100%}h1{font-size:19px}h1 i{font-size:13px}aside{font-size:11px}nav{gap:6px}button,select{font-size:13px;padding:8px}section{font-size:13px}input{flex-basis:100%;order:3}}
+</style>
+<main>
+<header><h1>MAGE　<i>คทาคริสตัล · โจมตีปกติ</i></h1><aside>UPCLASS ONLINE　 /　 ตัวอย่างท่าและแสง</aside></header>
+<figure><canvas id="screen" width="1280" height="576" aria-label="ภาพขยายท่าโจมตี"></canvas><div id="strip"><canvas id="row" width="1280" height="188" aria-label="ภาพที่กล้อง 100% และ Warrior เทียบสเกล"></canvas></div></figure>
+<section><span id="status"></span><input type="range" id="timeline" min="0" max="1250" value="0" aria-label="เวลาของท่า"><span id="time"></span></section>
+<nav aria-label="เล่นภาพ">
+<button id="play">เล่น</button><button id="replay">เริ่มใหม่</button><button id="prev" title="ก่อนหน้า 1 เฟรม">−1 เฟรม</button><button id="next" title="ถัดไป 1 เฟรม">+1 เฟรม</button><button id="release">จังหวะปล่อย</button><button id="normal">1×</button><button id="slow">¼×</button><button id="burst">ยิงต่อเนื่อง 3 ลูก</button>
+<select id="result" aria-label="ผลจำลอง"><option value="hit">โดนเป้า ▾</option><option value="miss">พลาดเป้า ▾</option><option value="cancel">ยกเลิกก่อนยิง ▾</option></select></nav>
+<nav aria-label="ตรวจภาพ"><button id="fx">แสงเวท</button><button id="scale">กล้อง 100%</button><button id="mirror">หันซ้าย</button><button id="turn">หันกลับหลังยิง</button><button id="armor">ชุด Warrior</button><button id="dark">ฉากมืด</button><button id="calm">ลดประกาย</button><button id="guide">ดูโครง</button></nav>
+</main>
+<script>const embedded=/*DATA*/;</script><script>/*APP*/</script>
+<!-- FONT_LICENSE -->
+</html>
