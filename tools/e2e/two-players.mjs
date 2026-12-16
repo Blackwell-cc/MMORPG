@@ -64,6 +64,7 @@
 //   --only skill                     ตรวจเฉพาะข้อ 1 และ 16 (สกิล Q ล็อกมอนที่ใกล้ตัวที่สุด)
 //   --only marker                    ตรวจเฉพาะข้อ 1 และ 17 (แสงจุดคลิกเดิน V96.4)
 //   --only hotbar                    ตรวจเฉพาะข้อ 1 และ 18 (แถบลัด 1–8 เฟส 2)
+//   --only revive                    (แชมป์ G3.6 16 ธ.ค.) ตรวจเฉพาะข้อ 1 และ 19 (แผงฟื้นอัตโนมัติแบบ C ในทุ่งใบอ่อน)
 //   --boot-timeout 120               วินาทีที่รอหน้าเว็บโหลดเสร็จ ก่อนเริ่มนับ 30 วินาทีของการเข้าห้องในข้อ 1 (ลูกทีม ก รอบ 19)
 // หมายเหตุ FPS: headless ไม่ล็อกตามจอ (vsync) ค่าที่ได้จึงสูงกว่าจอจริงได้ ใช้ดูว่ามีเฟรมสะดุดหรือไม่ ไม่ใช่ค่าบนเครื่องเจ้าของ
 // ผลออก: exit 0 = ผ่านทุกข้อ, 1 = มีข้อไม่ผ่าน, 2 = เตรียมไม่ได้ (ไม่มีเซิร์ฟเวอร์ ไม่มี Chrome)
@@ -752,6 +753,135 @@ const angleGap = (p, q) => Math.abs(Math.atan2(Math.sin(p - q), Math.cos(p - q))
  * และภาพท่าของ ก ในหน้าต่าง ข หันทางเดียวกับ ก (≤ 25 องศา) · ลองได้ 2 ครั้ง (สไลม์เดินหนีระหว่างกด)
  * หาของใหม่ในบันทึกด้วยเวลา ไม่ใช่จำนวน (บันทึกภาพรอยฟันเก็บ 40 รายการล่าสุด)
  */
+/**
+ * (แชมป์ G3.6 16 ธ.ค.) 19. แผงฟื้นอัตโนมัติแบบ C (ผู้รักษา) ในทุ่งใบอ่อน · เวลาและแถบจาก downAt ของเซิร์ฟเวอร์
+ * ยั่วสไลม์ (ตีครั้งเดียวแล้วยืนให้สไลม์ตีกลับ) จนตัวเราล้ม แล้วตรวจ
+ * 19  ก เห็นแผง วินาทีนับลง (ปัดขึ้น) แถบลดลงตามเวลาที่เหลือ ตรงกับ downAt + PLAYER.respawnMs ของเซิร์ฟเวอร์
+ * 19b ข ไม่เห็นแผงตลอดเวลาที่ ก ล้ม (แผงเป็นของตัวเราเท่านั้น)
+ * 19c กลับเข้าจอระหว่างล้ม: หน้า ก ไม่ได้วาด 1.2 วินาที (ค้างเธรดหลัก แทนการสลับแท็บ) แล้ววาดต่อ เวลาบนแผงต้องตรงเวลาจริง ไม่เริ่มนับใหม่
+ *     (Chrome ของชุดนี้ปิดการพักแท็บเบื้องหลัง และ Page.setWebLifecycleState frozen ทำให้ Vite รีโหลดหน้า จึงใช้วิธีนี้)
+ * 19d ฟื้นแล้วแผงหาย ของในกระเป๋าและ EXP เท่าก่อนล้ม (ช่วงฮันเตอร์ฝึกหัดไม่มีโทษ)
+ */
+async function reviveCardCheck(a, b) {
+  const card = (page) =>
+    page.eval(`(() => { const el = document.querySelector(".frevive"); if (!el) return { exists: false, shown: false, title: "", barPct: 0 };
+      const bar = el.querySelector(".frevive-bar i"); return { exists: true, shown: !el.hidden && getComputedStyle(el).display !== "none",
+      title: el.querySelector(".frevive-title")?.textContent?.trim() ?? "", barPct: parseFloat(bar?.style.width ?? "") || 0 }; })()`).catch(() => ({ exists: false, shown: false, title: "", barPct: 0 }));
+  const bagOf = () => a.eval("[...__upclass.scene.bag.values()].map((s) => s.itemTypeId + ':' + s.qty).sort().join(',')");
+  const serverNow = () => a.eval("__upclass.serverNow()").catch(() => 0);
+  const total = PLAYER.respawnMs;
+  const secs = (t) => Number((String(t).match(/\d+/) ?? [])[0]);
+
+  /** ยั่วสไลม์ (ตีเบา ๆ ทุก 5 วินาที ไม่รีบฆ่า) จนตัวเราล้ม · คืนของ/EXP ล่าสุดก่อนล้ม */
+  async function knockDown(label) {
+    let before;
+    let lastPoke = 0;
+    const end = Date.now() + 180_000;
+    while (Date.now() < end) {
+      const v = await a.view();
+      const self = me(v);
+      if (!self?.drawn || !self.screen) {
+        await sleep(200);
+        continue;
+      }
+      if (self.downAt > 0 || self.hp <= 0) return { before, at: Date.now() };
+      if (v.pose.kind === "alive") before = { bag: await bagOf(), exp: self.exp, level: self.level };
+      const m = v.monsters
+        .filter((x) => x.mode !== "dead" && x.hp > 0 && x.drawn)
+        .sort((p, q) => dist(p.drawn, self.drawn) - dist(q.drawn, self.drawn))[0];
+      if (!m) {
+        await sleep(400);
+        continue;
+      }
+      if (dist(m.drawn, self.drawn) > 90) {
+        await walkTo(a, m.drawn, 70, 8_000);
+        continue;
+      }
+      if (Date.now() - lastPoke > 5_000) {
+        await a.click(self.screen.x + (m.drawn.x - self.drawn.x), self.screen.y + (m.drawn.y - self.drawn.y));
+        lastPoke = Date.now();
+      }
+      await sleep(120);
+    }
+    log(`${label}: ตัวเราไม่ล้มภายใน 3 นาที`);
+    return undefined;
+  }
+  const waitUp = () =>
+    waitFor("ก ฟื้น", async () => {
+      const self = me(await a.view());
+      return self && self.hp > 0 && !(self.downAt > 0) ? self : undefined;
+    }, 12_000).catch(() => undefined);
+
+  // ---------- ล้มครั้งที่ 1: 19 นับลง · 19b ข ไม่เห็น · 19d ฟื้นแล้ว ----------
+  const first = await knockDown("ล้มครั้งที่ 1");
+  if (!first) {
+    for (const no of ["19", "19b", "19c", "19d"]) record(no, "แผงฟื้นอัตโนมัติแบบ C", false, "ตัวเราไม่ล้มภายใน 3 นาที (สไลม์ไม่ตีกลับพอ)");
+    return;
+  }
+  const samples = [];
+  const bSeen = [];
+  let shot = false;
+  for (let i = 0; i < 40; i++) {
+    const [ca, cb, now, v] = await Promise.all([card(a), card(b), serverNow(), a.view()]);
+    const self = me(v);
+    const downAt = self?.downAt ?? 0;
+    samples.push({ ca, left: downAt > 0 && now > 0 ? downAt + total - now : undefined });
+    bSeen.push(cb.shown);
+    // ภาพหน้าจอใช้เวลาราว 1 วินาที: ถ่ายครั้งเดียวหลังได้ค่าแรกสองสามครั้ง
+    if (!shot && samples.length === 3) {
+      shot = true;
+      await Promise.all([a.shot("19-revive-a"), b.shot("19-revive-b")]);
+    }
+    if (downAt === 0 && (self?.hp ?? 0) > 0) break;
+    await sleep(120);
+  }
+  const counting = samples.filter((x) => x.ca.shown && x.left !== undefined && x.left > 0);
+  const consistent = counting.filter((x) => Math.abs(secs(x.ca.title) - Math.ceil(x.left / 1000)) <= 1 && Math.abs(x.ca.barPct - (x.left / total) * 100) <= 12);
+  const bars = counting.map((x) => x.ca.barPct);
+  const falling = bars.length >= 2 && bars.at(-1) < bars[0];
+  record(19, "แผงฟื้นแบบ C ของตัวเรา: วินาทีนับลงและแถบตรงเวลาที่เซิร์ฟเวอร์กำหนด", counting.length >= 3 && consistent.length === counting.length && falling,
+    `เห็นแผง ${counting.length} ครั้งระหว่างนับ · ตรงเวลาเซิร์ฟเวอร์ ${consistent.length}/${counting.length} · แถบ ${bars.map((x) => x.toFixed(0)).join("→")}% · ข้อความ ${[...new Set(counting.map((x) => x.ca.title))].map((t) => `"${t}"`).join(" → ")}`);
+  record("19b", "หน้าต่าง ข ไม่เห็นแผงของ ก", bSeen.length > 0 && bSeen.every((x) => !x), `ตรวจ ${bSeen.length} ครั้ง ข เห็นแผง ${bSeen.filter(Boolean).length} ครั้ง`);
+  const up = await waitUp();
+  await sleep(700);
+  const cardAfter = await card(a);
+  const after = up ? { bag: await bagOf(), exp: up.exp, level: up.level } : undefined;
+  await a.shot("19d-after-revive");
+  const before = first.before;
+  const same = !!after && !!before && after.bag === before.bag && after.exp === before.exp && after.level === before.level;
+  record("19d", "ฟื้นแล้วแผงหาย ของและ EXP เท่าก่อนล้ม", !!up && !cardAfter.shown && same,
+    `ฟื้น ${up ? "แล้ว" : "ไม่ฟื้นใน 12 วินาที"} · แผงหลังฟื้น ${cardAfter.shown ? "ยังอยู่" : "หาย"} · ก่อนล้ม เลเวล ${before?.level} EXP ${before?.exp} ของ [${before?.bag}] · หลังฟื้น เลเวล ${after?.level} EXP ${after?.exp} ของ [${after?.bag}]`);
+
+  // ---------- ล้มครั้งที่ 2: 19c แช่หน้าระหว่างล้มแล้วปลุก ----------
+  const second = await knockDown("ล้มครั้งที่ 2");
+  if (!second) {
+    record("19c", "กลับเข้าจอระหว่างล้ม", false, "ล้มครั้งที่ 2 ไม่สำเร็จภายใน 3 นาที");
+    return;
+  }
+  const origin0 = await a.eval("performance.timeOrigin");
+  const t0 = Date.now();
+  // ไม่วาด 1.2 วินาที แล้วรอให้วาดใหม่ 2 เฟรมก่อนอ่าน
+  await a.eval("(() => { const t = performance.now(); while (performance.now() - t < 1200) {} return true; })()");
+  await a.eval("new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))");
+  // อ่านทันทีและอ่านซ้ำทุก 100 ms จนฟื้น · timeOrigin เปลี่ยน = หน้าโหลดใหม่
+  const reads = [];
+  for (let i = 0; i < 30; i++) {
+    const [ca, now, v] = await Promise.all([card(a), serverNow(), a.view()]);
+    const d = me(v)?.downAt ?? 0;
+    reads.push({ ms: Date.now() - t0, ca, left: d > 0 && now > 0 ? d + total - now : undefined, hp: me(v)?.hp });
+    if (d === 0 && (me(v)?.hp ?? 0) > 0) break;
+    await sleep(100);
+  }
+  const reloaded = (await a.eval("performance.timeOrigin").catch(() => origin0)) !== origin0;
+  const whileDown = reads.filter((r) => r.left !== undefined && r.left > 250);
+  const okReads = whileDown.filter((r) => r.ca.shown && Math.abs(secs(r.ca.title) - Math.ceil(r.left / 1000)) <= 1 && Math.abs(r.ca.barPct - (r.left / total) * 100) <= 15);
+  const pass19c = !reloaded && whileDown.length > 0 && okReads.length === whileDown.length;
+  record("19c", "กลับเข้าจอระหว่างล้ม: แผงต่อเวลาจริง ไม่เริ่มนับใหม่", pass19c,
+    `ไม่วาด 1.2 วินาที${reloaded ? " · หน้าโหลดใหม่" : ""} · อ่านหลังปลุกระหว่างยังล้ม ${whileDown.length} ครั้ง ตรง ${okReads.length} · ` +
+      whileDown.slice(0, 4).map((r) => `+${r.ms}ms เหลือ ${(r.left / 1000).toFixed(2)}s แผง "${r.ca.title}" ${r.ca.barPct.toFixed(0)}%${r.ca.exists ? "" : " (ไม่มีแผง)"}`).join(" · "));
+  await waitUp();
+}
+
 async function skillLockCheck(a, b) {
   const name = "สกิล Q ล็อกมอนที่ใกล้ตัวที่สุด (เมาส์ชี้ทางตรงข้าม)";
   const tries = [];
@@ -2059,6 +2189,11 @@ async function main() {
     // (ลูกทีม ง 14 ธ.ค. เฟส 2) --only hotbar: ตรวจเฉพาะแถบลัด 1–8
     if (ONLY === "hotbar") {
       await hotbarCheck(a, b, ready);
+      return await finishOnly(a, b);
+    }
+    // (แชมป์ G3.6) --only revive: ตรวจเฉพาะแผงฟื้นอัตโนมัติแบบ C
+    if (ONLY === "revive") {
+      await reviveCardCheck(a, b);
       return await finishOnly(a, b);
     }
     // (ลูกทีม ง รอบ 11) --only dash: ตรวจเฉพาะภาพท่าพุ่ง V82 (เซิร์ฟเวอร์เริ่มในเมือง = ตรวจหน้ากิลด์)
