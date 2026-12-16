@@ -24,7 +24,7 @@ export function gateStatus(level:number, range?:Range) {
   return {key:"match",ink:"#99ffbd",light:"#39ffad",text:"เหมาะสม"};
 }
 
-function ring(ctx:Ctx,r:number,light:string,seconds:number,active:boolean) {
+export function ring(ctx:Ctx,r:number,light:string,seconds:number,active:boolean) {
   ctx.save();
   ctx.scale(1,0.57);
   const glow=ctx.createRadialGradient(0,0,0,0,0,r*1.46);

@@ -89,7 +89,7 @@ test("ขอบชนของเมืองแยกจากทุ่ง: ช
   );
   // ทุ่งไม่เปลี่ยน
   const meadowWorld = compileCollision(MEADOW_01);
-  assert.equal(meadowWorld.circles.length + meadowWorld.rects.length, 1186);
+  assert.equal(meadowWorld.circles.length + meadowWorld.rects.length, 1177);
 });
 
 test("เดินถึงได้เกิน 70% ของเมือง จุดสำคัญครบ 11 จุด และคนประกอบฉากทั้ง 45 ตำแหน่ง", () => {
@@ -134,7 +134,7 @@ test("ประตูตะวันออกเฉียงเหนือ mead
   const proposed = TOWN_V69_PROPOSED_LINKS.find((l) => l.id === "meadow-gate");
   assert.deepEqual([proposed?.x, proposed?.y, proposed?.radius, proposed?.arrive], [gate.x, gate.y, gate.radius, gate.arrive]);
   const field = MEADOW_01.links?.find((l) => l.id === "town-gate");
-  assert.deepEqual([field?.x, field?.y, field?.radius, field?.arrive, field?.to], [6620, 560, 56, { x: 6620, y: 720 }, "town-01"]);
+  assert.deepEqual([field?.x, field?.y, field?.radius, field?.arrive, field?.to], [5500, 3990, 56, { x: 5500, y: 3808 }, "town-01"]);
   assert.equal(MEADOW_01.links?.find((l) => l.id === "cave")?.to, null);
   assert.equal(isBlocked(TOWN, gate.arrive.x, gate.arrive.y, R), false, "จุดมาถึงในเมืองยืนได้");
   assert.ok(Math.hypot(gate.arrive.x - gate.x, gate.arrive.y - gate.y) > gate.radius + R, "จุดมาถึงอยู่นอกวงประตู ไม่เด้งกลับ");
@@ -142,7 +142,7 @@ test("ประตูตะวันออกเฉียงเหนือ mead
   assert.ok(fromSpawn.near(gate.arrive.x, gate.arrive.y, 8), "จุดมาถึงต่อกับเมืองทั้งผืน");
 });
 
-test("เดินจริงด้วย moveBody: จากจุดมาถึงขึ้นเหนือเข้าวงประตูได้ทั้งสองฝั่ง", () => {
+test("เดินจริงด้วย moveBody: เดินลงใต้จากทุ่งและขึ้นเหนือจากเมืองเข้าวงได้", () => {
   const walkInto = (w: CollisionWorld, from: { x: number; y: number }, link: { x: number; y: number; radius: number }) => {
     let p = { ...from };
     for (let i = 0; i < 400; i++) {
@@ -159,5 +159,5 @@ test("เดินจริงด้วย moveBody: จากจุดมาถ
   const meadowWorld = compileCollision(MEADOW_01);
   const field = MEADOW_01.links!.find((l) => l.id === "town-gate")!;
   const meadow = walkInto(meadowWorld, field.arrive, field);
-  assert.ok(meadow.ok, `ทุ่ง: เดินจาก (6620,720) ไม่ถึงวงประตู ค้างที่ (${meadow.p.x.toFixed(0)},${meadow.p.y.toFixed(0)})`);
+  assert.ok(meadow.ok, `ทุ่ง: เดินจาก (5500,3808) ไม่ถึงวงประตู ค้างที่ (${meadow.p.x.toFixed(0)},${meadow.p.y.toFixed(0)})`);
 });
