@@ -39,6 +39,8 @@ import {
   type InteractMessage,
   type JoinOptions,
   type PartyAction,
+  type FriendMessage,
+  type ProfileMessage,
   type PickupMessage,
   type TransferEvent,
   type JoinRedirect,
@@ -411,6 +413,16 @@ export class ColyseusLink implements GameLink {
     return this.send(PARTY_MESSAGE[action], msg);
   }
 
+  /** (G11.17 G11.19 แชมป์ ทีม E) คำขอเพื่อน */
+  sendFriend(msg: FriendMessage): boolean {
+    return this.send(C2S.friend, msg);
+  }
+
+  /** (G11.16) ดูโปรไฟล์ */
+  sendProfile(msg: ProfileMessage): boolean {
+    return this.send(C2S.profile, msg);
+  }
+
   /** (แชมป์ G1.2) ตั้งชื่อตัวละคร · ฉากส่งเฉพาะหลังได้ nameRequired */
   sendChooseName(msg: ChooseNameMessage): boolean {
     return this.send(CHOOSE_NAME_MESSAGE, msg);
@@ -584,6 +596,11 @@ export class ColyseusLink implements GameLink {
     room.onMessage(S2C.partyInvites, (e) => this.emitter.emit("partyInvites", e));
     room.onMessage(S2C.partyResult, (e) => this.emitter.emit("partyResult", e));
     room.onMessage(S2C.partyEvent, (e) => this.emitter.emit("partyEvent", e));
+    // (G11.16 G11.17 G11.19 แชมป์ ทีม E) เพื่อนและโปรไฟล์
+    room.onMessage(S2C.friends, (e) => this.emitter.emit("friends", e));
+    room.onMessage(S2C.friendResult, (e) => this.emitter.emit("friendResult", e));
+    room.onMessage(S2C.friendEvent, (e) => this.emitter.emit("friendEvent", e));
+    room.onMessage(S2C.profileResult, (e) => this.emitter.emit("profileResult", e));
     room.onMessage(S2C.transfer, (e: TransferEvent) => this.beginTransfer(room, e));
 
     room.onDrop((code) => {

@@ -22,6 +22,12 @@ import type {
   PartyInvitesEvent,
   PartyResult,
   PartySnapshot,
+  FriendEvent,
+  FriendMessage,
+  FriendResult,
+  FriendsSnapshot,
+  ProfileMessage,
+  ProfileResult,
   PickupMessage,
   PickupResult,
   PlayerView,
@@ -103,6 +109,14 @@ export interface LinkEvents {
   partyResult: (e: PartyResult) => void;
   /** (G11.2) เหตุการณ์สั้นสำหรับแชท (S2C.partyEvent) */
   partyEvent: (e: PartyEvent) => void;
+  /** (G11.17 G11.19 แชมป์ ทีม E) รายชื่อเพื่อนและคำขอทั้งก้อน (S2C.friends) ตอนเปลี่ยนและตอนได้ที่นั่งใหม่ */
+  friends: (e: FriendsSnapshot) => void;
+  /** (G11.17) ผลคำขอเพื่อน (S2C.friendResult) */
+  friendResult: (e: FriendResult) => void;
+  /** (G11.17) แจ้งสั้น: มีคำขอใหม่ คำขอของเราได้รับการตอบรับ (S2C.friendEvent) */
+  friendEvent: (e: FriendEvent) => void;
+  /** (G11.16) โปรไฟล์ (S2C.profileResult) */
+  profileResult: (e: ProfileResult) => void;
   /** (แชมป์ G1.2) ตัวละครยังไม่ได้เลือกชื่อ (S2C.nameRequired) ตอนเข้าห้องและทุกครั้งที่ต่อใหม่จนกว่าจะบันทึก */
   nameRequired: (e: NameRequiredEvent) => void;
   /** (แชมป์ G1.2) ผลการตั้งชื่อ (S2C.nameResult) */
@@ -157,6 +171,10 @@ export interface GameLink {
    * ไม่มีเมธอดนี้ (โหมดจำลอง) = ปาร์ตี้ใช้ไม่ได้
    */
   sendParty?(action: PartyAction, msg: { requestId: string } & Record<string, unknown>): boolean;
+  /** (G11.17 G11.19 แชมป์ ทีม E) คำขอเพื่อน (C2S.friend) · requestId เดิมได้ผลเดิม ไม่ทำซ้ำ · ไม่มี = โหมดจำลอง (ปิดปุ่มเพื่อน) */
+  sendFriend?(msg: FriendMessage): boolean;
+  /** (G11.16) ดูโปรไฟล์ (C2S.profile) */
+  sendProfile?(msg: ProfileMessage): boolean;
 
   /**
    * (แชมป์ G1.2) ตั้งชื่อตัวละคร (C2S.chooseName) · requestId เดิมได้ผลเดิม ไม่บันทึกซ้ำ
