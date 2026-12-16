@@ -1,0 +1,178 @@
+{
+  "schemaVersion": 2,
+  "key": "log-grub",
+  "name": "หนอนขอนไม้",
+  "english": "Hollow Log Grub",
+  "asOf": "2026-12-16",
+  "approval": {
+    "concept": "approved",
+    "scale": "approved",
+    "abilityDesign": "approved",
+    "balance": "proposed",
+    "moveIcon": "pending-review"
+  },
+  "concept": {
+    "file": "../hollowwood-shapes/field-review/atlas.png",
+    "xywh": [
+      37,
+      592,
+      434,
+      328
+    ]
+  },
+  "runtimeSnapshot": null,
+  "design": {
+    "mapId": "hollowwood-01",
+    "habitat": "โคนตอไม้ยักษ์",
+    "previewPosition": {
+      "x": 2680,
+      "y": 2120
+    },
+    "level": 13,
+    "levelRange": {
+      "min": 13,
+      "max": 15
+    },
+    "levelProfiles": [
+      {
+        "level": 13,
+        "maxHp": 499,
+        "maxShield": 180,
+        "basicDamage": 26,
+        "followupDamage": 0,
+        "exp": 50,
+        "stats": {
+          "str": 27,
+          "agi": 10,
+          "vit": 31,
+          "int": 7,
+          "dex": 17,
+          "luk": 8
+        }
+      },
+      {
+        "level": 14,
+        "maxHp": 544,
+        "maxShield": 190,
+        "basicDamage": 28,
+        "followupDamage": 0,
+        "exp": 53,
+        "stats": {
+          "str": 28,
+          "agi": 11,
+          "vit": 32,
+          "int": 7,
+          "dex": 18,
+          "luk": 8
+        }
+      },
+      {
+        "level": 15,
+        "maxHp": 590,
+        "maxShield": 200,
+        "basicDamage": 30,
+        "followupDamage": 0,
+        "exp": 56,
+        "stats": {
+          "str": 29,
+          "agi": 11,
+          "vit": 33,
+          "int": 8,
+          "dex": 19,
+          "luk": 9
+        }
+      }
+    ],
+    "element": "พืช",
+    "role": "คุมพื้นที่รอบตัว",
+    "lore": "มันกัดขอนไม้หล่นจากตอยักษ์ให้กลวงแล้วใช้เป็นบ้าน เห็ดบนหลังโตตามอายุของขอนที่มันเลือก",
+    "visual": {
+      "heightVsWarrior": 0.65,
+      "lift": 0,
+      "scaleVersion": 2
+    },
+    "affinity": {
+      "table": "../standard/elements-v1.json",
+      "weakTo": [
+        "ไฟ",
+        "ลม"
+      ],
+      "resists": [
+        "น้ำ",
+        "พืช",
+        "ดิน"
+      ],
+      "strongAgainst": [
+        "น้ำ",
+        "ดิน"
+      ],
+      "weakAgainst": [
+        "ไฟ",
+        "พืช",
+        "ลม"
+      ]
+    },
+    "combat": {
+      "maxHp": 499,
+      "basicDamage": 26,
+      "followupDamage": 0,
+      "exp": 50,
+      "stats": {
+        "str": 27,
+        "agi": 10,
+        "vit": 31,
+        "int": 7,
+        "dex": 17,
+        "luk": 8
+      },
+      "aggroRadius": 0,
+      "respawnMs": 8000,
+      "chaseSpeed": 67,
+      "windupMs": 880,
+      "attackPeriodMs": 1640,
+      "shield": {
+        "max": 180,
+        "stunMs": 1200,
+        "bonusPct": 45
+      }
+    },
+    "ability": {
+      "id": "log-camouflage",
+      "idleOnly": true,
+      "keepNameplate": true,
+      "ambushMultiplier": 1,
+      "description": "พรางเป็นขอนเก่า เมื่อพักจะเก็บขาไว้ เหลือดวงตากับป้ายชื่อให้เห็น ไม่มีโบนัสลอบโจมตี"
+    },
+    "moves": [
+      {
+        "key": "log-slam",
+        "name": "ขอนกระแทก",
+        "icon": {
+          "file": "skills.png",
+          "xywh": [
+            0,
+            512,
+            512,
+            512
+          ]
+        },
+        "element": "พืช",
+        "damage": 26,
+        "windupMs": 880,
+        "periodMs": 1640,
+        "area": {
+          "shape": "circle",
+          "radius": 145
+        },
+        "signal": "หดขาแล้วทิ้งน้ำหนักกระแทกพื้นเป็นวงรอบตัว ถอยพ้นวงก่อนขาคู่สุดท้ายจะหายเข้าไปในขอน"
+      }
+    ],
+    "attackCycle": [
+      "log-slam"
+    ],
+    "animations": {
+      "stun": "ขอนเอียงตะแคง ขาแกว่งช้า ๆ"
+    },
+    "drops": null
+  }
+}
