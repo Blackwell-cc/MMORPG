@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
   decideAccept,
+  decideJellyKill,
   decideObjective,
   decideSubmit,
   episodeGate,
@@ -201,6 +202,28 @@ test("ส่งงาน: ครบทุกขั้นเท่านั้น
   assert.deepEqual(decideSubmit(s, "main-return-06", ctx([1, 1])), { ok: true });
   assert.deepEqual(decideSubmit(s, "main-return-06", ctx([1, 1], "completed")), { ok: false, reason: "completed" });
   assert.deepEqual(decideSubmit(s, "main-return-05", ctxOf(all.slice(0, 3))), { ok: false, reason: "not-active" });
+});
+
+test("(G10.26) รับประกันเยลลี่: อ่านกติกาที่เจ้าของรับ · ตัดสินตัวที่ 1–3 · ปิดช่วงแล้วไม่นับ · ข้อมูลผิดกติกาถูกปฏิเสธ", () => {
+  const rule = loadMainStory().jelly;
+  assert.deepEqual(rule, { monsterTypeId: "slime.leaf", itemTypeId: "mat.slime-jelly", minQty: 1, withinKills: 3, topUpAtKill: 3 });
+  const start = { kills: 0, outcome: null };
+  assert.deepEqual(decideJellyKill(rule, start, false), { next: { kills: 1, outcome: null }, topUp: false });
+  assert.deepEqual(decideJellyKill(rule, { kills: 2, outcome: null }, false), { next: { kills: 3, outcome: "top-up" }, topUp: true });
+  assert.deepEqual(decideJellyKill(rule, { kills: 2, outcome: null }, true), { next: { kills: 3, outcome: "natural" }, topUp: false }, "ผลสุ่มตัวที่ 3 ตรวจก่อนชดเชย");
+  assert.equal(decideJellyKill(rule, { kills: 1, outcome: "natural" }, false), null);
+  assert.equal(decideJellyKill(rule, { kills: 3, outcome: "top-up" }, false), null);
+  for (const [mutate, pattern] of [
+    [(g: any) => (g.topUpAtKill = 2), /topUpAtKill/],
+    [(g: any) => (g.itemTypeId = "mat.fake"), /ไม่มีไอเทม/],
+    [(g: any) => (g.persistentEntitlement = false), /persistentEntitlement/],
+    [(g: any) => (g.approval.status = "proposed"), /เจ้าของรับ/],
+  ] as const) {
+    const raw = structuredClone(MAIN_STORY_RAW) as any;
+    mutate(raw.tutorialJellyGuarantee);
+    const { errors } = validateMainStory(raw, { cueIds: MAIN_STORY_CUE_IDS });
+    assert.ok(errors.some((e) => pattern.test(e)), String(pattern));
+  }
 });
 
 test("เครดิตล่า: เฉพาะคนที่ตีโดนจริง (ดาเมจมากกว่า 0) ไม่ซ้ำ เรียงคงที่", () => {

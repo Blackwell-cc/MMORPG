@@ -309,6 +309,11 @@ const MIGRATIONS: readonly string[] = [
   // story_events: เหตุการณ์ที่นับแล้ว (รหัสรางวัลการฆ่า รหัสคำขอยืนยัน) นับได้ครั้งเดียวต่อตอน กันซ้ำถึงระดับฐานข้อมูล
   // story_flags: ฉากครั้งเดียวและเรื่องที่ตัวละครรู้แล้ว (onceGroup facts) ต่อตัวละคร ไม่เปลี่ยนของคนอื่น
   // story_requests: รับ ยืนยัน ส่ง ที่สำเร็จแล้วของคำขอนี้ ส่งรหัสเดิมซ้ำได้ผลเดิม ไม่นับซ้ำ ไม่ให้รางวัลซ้ำ
+  // tutorial_jelly: (G10.26) รับประกันเยลลี่ในสไลม์ 3 ตัวแรกหลังสมัครกิลด์ ต่อตัวละคร ครั้งเดียวตลอดไป · kills = ตัวที่ได้เครดิตจริง
+  //   outcome natural = มีเยลลี่ปกติที่ตัวเองมีสิทธิ์เก็บแล้ว · top-up = สร้างสิทธิ์ชดเชย 1 ชิ้น (ของบนพื้นรหัสคงที่ tutorial-jelly:<player>)
+  //   เก็บแล้วหรือยังอ่านจาก pickup_requests.claimed_drop_id (UNIQUE) จึงเข้ากระเป๋าและปิดสิทธิ์ในรายการเดียว
+  // tutorial_jelly_kills: รหัสการฆ่าที่นับแล้ว (ส่งซ้ำไม่นับเป็นตัวใหม่)
+  // (เลขรุ่น: ต่อจากรุ่น 10 · ทีมที่รวม main ก่อนได้เลขก่อน ทีมที่ยังไม่รวมย้ายรายการไปท้ายตอนรวม)
   `
   CREATE TABLE story_quests (
     player_id    TEXT NOT NULL REFERENCES players (player_id),
@@ -358,6 +363,20 @@ const MIGRATIONS: readonly string[] = [
     result_json TEXT NOT NULL,
     created_at  INTEGER NOT NULL,
     PRIMARY KEY (player_id, request_id)
+  ) STRICT;
+
+  CREATE TABLE tutorial_jelly (
+    player_id  TEXT PRIMARY KEY REFERENCES players (player_id),
+    kills      INTEGER NOT NULL CHECK (kills >= 0),
+    outcome    TEXT CHECK (outcome IN ('natural', 'top-up')),
+    updated_at INTEGER NOT NULL
+  ) STRICT;
+
+  CREATE TABLE tutorial_jelly_kills (
+    player_id  TEXT NOT NULL REFERENCES players (player_id),
+    event_id   TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (player_id, event_id)
   ) STRICT;
   `,
 ];

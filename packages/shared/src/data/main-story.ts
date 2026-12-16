@@ -119,6 +119,18 @@ export interface MainStory {
   points: ReadonlyMap<string, StoryPoint>;
   quests: readonly StoryQuestDef[];
   byId: ReadonlyMap<MainStoryId, StoryQuestDef>;
+  /** (G10.26) รับประกันเยลลี่ในบทสอน */
+  jelly: JellyGuaranteeRule;
+}
+
+/** (G10.26 เจ้าของรับ) เยลลี่ที่ตัวละครมีสิทธิ์เก็บอย่างน้อย minQty ชิ้นในสไลม์ withinKills ตัวแรกที่ได้เครดิตหลังสมัครกิลด์ */
+export interface JellyGuaranteeRule {
+  monsterTypeId: string;
+  itemTypeId: string;
+  minQty: number;
+  withinKills: number;
+  /** ตัวที่ตรวจและชดเชย (= withinKills) */
+  topUpAtKill: number;
 }
 
 export interface ValidateOptions {
@@ -332,6 +344,8 @@ export function validateMainStory(raw: unknown, options: ValidateOptions = {}): 
     });
   });
 
+  const jelly = parseJelly(raw.tutorialJellyGuarantee, err, monsters, items);
+
   if (errors.length > 0) return { story: null, errors };
   return {
     story: {
@@ -343,6 +357,7 @@ export function validateMainStory(raw: unknown, options: ValidateOptions = {}): 
       points,
       quests,
       byId: new Map(quests.map((q) => [q.id, q])),
+      jelly,
     },
     errors,
   };
@@ -386,6 +401,47 @@ function parseReward(v: unknown, where: string, err: (w: string, m: string) => v
   }
   if (authority !== "G10.22/quest-completion") err(at, `authority ต้องเป็น G10.22/quest-completion ได้ ${authority}`);
   return { kind: "configured", authority, ...grant };
+}
+
+function parseJelly(v: unknown, err: (w: string, m: string) => void, monsters: ReadonlySet<string>, items: ReadonlySet<string>): JellyGuaranteeRule {
+  const at = "tutorialJellyGuarantee";
+  const g = isObj(v) ? v : (err(at, "ไม่มี"), {} as Obj);
+  if (!isObj(g.approval) || g.approval.status !== "owner-approved") err(at, "ต้องเป็นค่าที่เจ้าของรับ");
+  if (g.questId !== "guild-journey") err(at, "ผูกกับบทสอน guild-journey เท่านั้น");
+  if (typeof g.monsterTypeId !== "string" || !monsters.has(g.monsterTypeId)) err(at, `ไม่มีมอน ${String(g.monsterTypeId)}`);
+  if (typeof g.itemTypeId !== "string" || !items.has(g.itemTypeId)) err(at, `ไม่มีไอเทม ${String(g.itemTypeId)}`);
+  const pos = (k: string) => (isPosInt(g[k]) ? (g[k] as number) : (err(`${at}.${k}`, "ต้องเป็นจำนวนเต็มตั้งแต่ 1"), 1));
+  const rule: JellyGuaranteeRule = {
+    monsterTypeId: String(g.monsterTypeId),
+    itemTypeId: String(g.itemTypeId),
+    minQty: pos("minimumEligibleQty"),
+    withinKills: pos("withinFirstCreditedKills"),
+    topUpAtKill: pos("topUpAtKill"),
+  };
+  // โค้ดนี้รองรับเฉพาะกติกาที่รับแล้ว: ชดเชยตอนตัวสุดท้ายของช่วง เติมให้ถึง 1 ชิ้น นับเฉพาะเครดิตไม่ซ้ำ ของปกติก็นับ เก็บสิทธิ์ถาวร
+  if (rule.topUpAtKill !== rule.withinKills) err(at, "topUpAtKill ต้องเท่ากับ withinFirstCreditedKills");
+  if (rule.minQty !== 1 || g.topUp !== "only-shortfall-to-1") err(at, "รองรับเฉพาะเติมให้ถึง 1 ชิ้น");
+  for (const k of ["countOnlyUniqueCreditedKills", "naturalDropCounts", "checkCurrentNaturalRollBeforeTopUp", "persistentEntitlement", "normalLootTableUnchanged"])
+    if (g[k] !== true) err(`${at}.${k}`, "ต้องเป็น true (กติกาที่เจ้าของรับ)");
+  return rule;
+}
+
+/** ความคืบหน้ารับประกันเยลลี่ของตัวละคร (บันทึกถาวร) · outcome null = ยังอยู่ในช่วงนับ */
+export interface JellyProgress {
+  kills: number;
+  outcome: "natural" | "top-up" | null;
+}
+
+/**
+ * ล่าสไลม์ที่ได้เครดิต 1 ตัว (หลังสมัครกิลด์ รหัสการฆ่าไม่ซ้ำ) · naturalJelly = ผลสุ่มของตัวนี้มีเยลลี่ที่ตัวละครนี้มีสิทธิ์เก็บ
+ * คืน null = ปิดช่วงแล้ว (เคยได้เยลลี่หรือเคยชดเชย หรือนับครบแล้ว) ไม่นับเพิ่ม · topUp = ต้องวางเยลลี่ชดเชย 1 ชิ้นตอนนี้
+ */
+export function decideJellyKill(rule: JellyGuaranteeRule, state: JellyProgress, naturalJelly: boolean): { next: JellyProgress; topUp: boolean } | null {
+  if (state.outcome !== null || state.kills >= rule.withinKills) return null;
+  const kills = state.kills + 1;
+  if (naturalJelly) return { next: { kills, outcome: "natural" }, topUp: false };
+  if (kills >= rule.topUpAtKill) return { next: { kills, outcome: "top-up" }, topUp: true };
+  return { next: { kills, outcome: null }, topUp: false };
 }
 
 let cached: MainStory | undefined;

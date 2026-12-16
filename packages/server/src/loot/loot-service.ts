@@ -117,6 +117,22 @@ export function createLootService(ledger: PickupLedger, options: LootOptions = {
       });
     },
 
+    spawnOwnedDrop({ dropId, ownerId, itemTypeId, qty, x, y, now }) {
+      assertFinite(x, "x");
+      assertFinite(y, "y");
+      assertFinite(now, "now");
+      if (typeof dropId !== "string" || dropId.length === 0) throw new TypeError("dropId ต้องเป็นข้อความที่ไม่ว่าง");
+      if (typeof ownerId !== "string" || ownerId.length === 0) throw new TypeError("ownerId ต้องเป็นรหัสถาวรของผู้เล่น");
+      const limit = maxStackQty(itemTypeId);
+      if (!Number.isSafeInteger(qty) || qty < 1 || qty > limit) throw new TypeError(`qty ของ ${itemTypeId} ต้องเป็นจำนวนเต็ม 1 ถึง ${limit}`);
+      const existing = drops.get(dropId);
+      if (existing && now < existing.expiresAt) return { ...existing };
+      // (G10.26) สิทธิ์ของคนเดียว: priorityUntil ไม่หมด · หมดอายุบนพื้นแล้ววางรหัสเดิมใหม่ได้ (สิทธิ์อยู่ในฐานข้อมูล)
+      const record: DropRecord = { dropId, itemTypeId, qty, x, y, priorityOwnerId: ownerId, priorityUntil: Number.MAX_SAFE_INTEGER, expiresAt: now + DROP_LIFETIME_MS };
+      drops.set(dropId, record);
+      return { ...record };
+    },
+
     pickup(input) {
       const { requestId, playerId } = input;
       if (typeof requestId !== "string" || requestId.length === 0 || requestId.length > MAX_REQUEST_ID_LENGTH) {

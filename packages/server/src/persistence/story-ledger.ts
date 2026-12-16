@@ -2,7 +2,7 @@
 // ทุก commit ทำในรายการเดียว (SqliteSaveBackend.#transaction) ไม่สำเร็จไม่เปลี่ยนอะไร · คำขอที่สำเร็จแล้วส่งรหัสเดิมซ้ำได้ผลเดิม
 // การตัดสินว่ารับ นับ ส่งได้ไหม อยู่ที่ shared/data/main-story.ts และ server/src/story/story-service.ts · ที่นี่ตรวจซ้ำเฉพาะสิ่งที่ต้องดูฐานข้อมูล
 import type { DatabaseSync, SQLInputValue, StatementSync } from "node:sqlite";
-import type { MainStoryId, StoryGrant, StoryQuestSave } from "@upclass/shared/data/main-story.ts";
+import type { JellyGuaranteeRule, JellyProgress, MainStoryId, StoryGrant, StoryQuestSave } from "@upclass/shared/data/main-story.ts";
 import type { BagRules } from "./types.ts";
 
 export interface StoryRecord {
@@ -98,6 +98,15 @@ export interface StoryLedger {
   commitStoryComplete(input: StoryCompleteCommit): Promise<StoryCompleteOutcome>;
   /** จดฉากครั้งเดียวหรือเรื่องที่รู้ · true = จดใหม่ · false = มีอยู่แล้ว */
   addStoryFlag(playerId: string, flag: string): Promise<boolean>;
+  /**
+   * (G10.26) รับประกันเยลลี่: ความคืบหน้า และของชดเชย dropId นี้ถูกเก็บเข้ากระเป๋าแล้วหรือยัง (pickup_requests.claimed_drop_id)
+   * ไม่มีแถว = { kills: 0, outcome: null }
+   */
+  jellyOf(playerId: string, dropId: string): Promise<JellyProgress & { claimed: boolean }>;
+  /** นับสไลม์ที่ได้เครดิต 1 ตัว (ตัดสินด้วย decideJellyKill ในรายการเดียว) · รหัสการฆ่าเดิม = duplicate · ปิดช่วงแล้ว = closed ไม่จดรหัส */
+  commitJellyKill(input: { playerId: string; eventId: string; naturalJelly: boolean; rule: JellyGuaranteeRule }): Promise<
+    { outcome: "counted"; progress: JellyProgress; topUp: boolean } | { outcome: "duplicate" } | { outcome: "closed" }
+  >;
 }
 
 type Row = Record<string, unknown>;
@@ -120,6 +129,11 @@ export interface StoryStatements {
   completeQuest: Query;
   insertRequest: Query;
   insertFlag: Query;
+  jellyOf: Query;
+  upsertJelly: Query;
+  insertJellyKill: Query;
+  jellyKillOf: Query;
+  claimOf: Query;
 }
 
 export function prepareStoryStatements(db: DatabaseSync): StoryStatements {
@@ -145,6 +159,14 @@ export function prepareStoryStatements(db: DatabaseSync): StoryStatements {
     ),
     insertRequest: q("INSERT INTO story_requests (player_id, request_id, kind, quest_id, result_json, created_at) VALUES (?, ?, ?, ?, ?, ?)"),
     insertFlag: q("INSERT INTO story_flags (player_id, flag, created_at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING"),
+    jellyOf: q("SELECT kills, outcome FROM tutorial_jelly WHERE player_id = ?"),
+    upsertJelly: q(
+      `INSERT INTO tutorial_jelly (player_id, kills, outcome, updated_at) VALUES (?, ?, ?, ?)
+       ON CONFLICT (player_id) DO UPDATE SET kills = excluded.kills, outcome = excluded.outcome, updated_at = excluded.updated_at`,
+    ),
+    insertJellyKill: q("INSERT INTO tutorial_jelly_kills (player_id, event_id, created_at) VALUES (?, ?, ?)"),
+    jellyKillOf: q("SELECT 1 FROM tutorial_jelly_kills WHERE player_id = ? AND event_id = ?"),
+    claimOf: q("SELECT player_id FROM pickup_requests WHERE claimed_drop_id = ?"),
   };
 }
 

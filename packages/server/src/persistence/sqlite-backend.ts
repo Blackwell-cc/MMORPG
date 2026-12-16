@@ -40,6 +40,7 @@ import { expToNextLevel } from "@upclass/shared/data/progression.ts";
 import { applyJobExpGain, jobExpToNext } from "@upclass/shared/rules/growth.ts";
 import { decideName } from "./name-choice.ts";
 import { migrate } from "./schema.ts";
+import { decideJellyKill, type JellyGuaranteeRule, type JellyProgress } from "@upclass/shared/data/main-story.ts";
 import {
   prepareStoryStatements,
   toStoryRecord,
@@ -985,6 +986,37 @@ class SqliteSaveBackend implements SaveBackend {
       baseExpGained: gained(level0, exp0, base.level, base.exp, expToNextLevel),
       jobExpGained: gained(jobLevel0, jobExp0, jobR.jobLevel, jobR.jobExp, jobExpToNext),
     };
+  }
+
+  async jellyOf(playerId: string, dropId: string): Promise<JellyProgress & { claimed: boolean }> {
+    this.#assertOpen();
+    assertText(playerId, "playerId");
+    assertText(dropId, "dropId");
+    const row = this.#s.jellyOf.get(playerId);
+    const outcome = row?.outcome === "natural" || row?.outcome === "top-up" ? row.outcome : null;
+    return { kills: row ? int(row, "kills") : 0, outcome, claimed: this.#s.claimOf.get(dropId)?.player_id === playerId };
+  }
+
+  async commitJellyKill(input: { playerId: string; eventId: string; naturalJelly: boolean; rule: JellyGuaranteeRule }) {
+    const { playerId, eventId, naturalJelly, rule } = input;
+    assertText(playerId, "playerId");
+    assertText(eventId, "eventId");
+    type Out = { outcome: "counted"; progress: JellyProgress; topUp: boolean } | { outcome: "duplicate" } | { outcome: "closed" };
+    return this.#transaction("commitJellyKill", (): Out => {
+      if (!this.#q.playerById.get(playerId)) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
+      if (this.#s.jellyKillOf.get(playerId, eventId)) return { outcome: "duplicate" };
+      const row = this.#s.jellyOf.get(playerId);
+      const state: JellyProgress = {
+        kills: row ? int(row, "kills") : 0,
+        outcome: row?.outcome === "natural" || row?.outcome === "top-up" ? row.outcome : null,
+      };
+      const decision = decideJellyKill(rule, state, naturalJelly);
+      if (!decision) return { outcome: "closed" };
+      const now = Date.now();
+      this.#s.insertJellyKill.run(playerId, eventId, now);
+      this.#s.upsertJelly.run(playerId, decision.next.kills, decision.next.outcome, now);
+      return { outcome: "counted", progress: decision.next, topUp: decision.topUp };
+    });
   }
 
   async addStoryFlag(playerId: string, flag: string): Promise<boolean> {

@@ -1,4 +1,4 @@
-// (G10.22 แชมป์ 16 ธ.ค. 2026) บริการและการบันทึกเควสหลัก (ฐานข้อมูลรุ่น 11)
+// (G10.22 แชมป์ 16 ธ.ค. 2026) บริการและการบันทึกเควสหลัก (ฐานข้อมูลรุ่นที่เพิ่มตาราง story_* · เลขรุ่นจริงกำหนดตอนรวม main ตามลำดับที่รวมก่อน)
 // ครอบคลุม acceptance Q03 ล็อก · Q04 ผิดแมพหรือไกล · Q05 ไม่ยกยอด · Q06/Q13 ผู้เล่นแยกกัน · Q07/Q09 ลำดับ · Q11 พร้อมส่งไม่จบเอง
 // · Q14 ปิดเปิดยังอยู่ · Q15 ส่งซ้ำพร้อมกันไม่ซ้ำผล · Q23 ย้ายรุ่นเก็บข้อมูลเดิม · ค่ารอกำหนดรับไม่ได้
 // ใช้ข้อมูลจริงของ Codex (เป้าล่าและรางวัลที่เจ้าของรับ G10.26) · เติมด้วยค่าทดสอบเฉพาะรหัสคนใหม่ พิกัดจุด และการเปิดใช้ที่ยังรอ
@@ -224,18 +224,33 @@ test("บันทึก: กระเป๋าเต็มตอนส่ง = 
   await assert.rejects(save.commitStoryAccept({ playerId: p, requestId: "x", questId: "main-return-02", format: 1, objectives: [{ key: "hunt", goal: 0 }], result: {} }), "เป้า 0 ไม่ถูกบันทึก");
 });
 
-test("Q23 ไฟล์รุ่น 10 อัปเดตเป็นรุ่น 11: ผู้เล่น ของ และภารกิจเดิมอยู่ครบ ทุกคนยังไม่รับเควสหลัก", async (t) => {
-  assert.equal(SCHEMA_VERSION, 11);
+/** รุ่นที่เพิ่มตาราง story_quests (ไม่ผูกเลข: ทีมอื่นอาจรวมรุ่นของตัวเองก่อน) */
+function storyVersion(): number {
+  for (let v = 1; v <= SCHEMA_VERSION; v++) {
+    const db = new DatabaseSync(":memory:");
+    try {
+      migrate(db, v);
+      if (db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'story_quests'").get()) return v;
+    } finally {
+      db.close();
+    }
+  }
+  throw new Error("ไม่มีรุ่นที่เพิ่ม story_quests");
+}
+
+test("Q23 ไฟล์รุ่นก่อนเควสหลักอัปเดตถึงรุ่นล่าสุด: ผู้เล่น ของ และภารกิจเดิมอยู่ครบ ทุกคนยังไม่รับเควสหลัก", async (t) => {
+  const before = storyVersion() - 1;
+  assert.ok(before >= 10, "เควสหลักต่อท้ายหลังรุ่น 10 (ตั้งชื่อ)");
   const saves = tempSaves(t);
   mkdirSync(dirname(saves.file), { recursive: true });
   const db = new DatabaseSync(saves.file);
-  migrate(db, 10);
+  migrate(db, before);
   db.exec(`
     INSERT INTO players (player_id, player_key, name, level, exp, created_at, updated_at) VALUES ('p1', 'k1', 'Old', 4, 7, 0, 0);
     INSERT INTO quest_progress (player_id, quest_id, progress, goal, completed_at, updated_at) VALUES ('p1', 'first-steps', 1, 1, 5, 5);
   `);
   migrate(db);
-  assert.equal((db.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, 11);
+  assert.equal((db.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, SCHEMA_VERSION);
   db.close();
   const s = saves.open();
   const old = await s.save.loadOrCreatePlayer("k1", "x");
