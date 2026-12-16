@@ -15,7 +15,7 @@ test("real FieldRoom creates 32 authoritative level variants at collision-safe h
  assert.equal(room.state.monsters.size,32);
  for(const site of MAIN_QUEST_SITES){
  const m=room.state.monsters.get("band-"+site.id);assert.ok(m);assert.equal(m.level,site.level);
- assert.ok(!isBlocked(currentFieldRoomConfig().collision,m.x,m.y,12),site.id);
+ assert.ok(!isBlocked(currentFieldRoomConfig().collision,m.x,m.y,room.monster("band-"+site.id).def.bodyRadius),site.id);
  }
 });
 test("prototype quest points are not inside world collision",()=>{
@@ -23,4 +23,10 @@ test("prototype quest points are not inside world collision",()=>{
  const world=p.mapId==="town-01"?currentTownRoomConfig().collision:currentFieldRoomConfig().collision;
  assert.ok(!isBlocked(world,p.x,p.y,18),p.id);
  }
+});
+
+test('normal FieldRoom with real clock uses the 32 level-band sites by default',async t=>{
+ resetFieldRoomConfig();const services=memorySaves(t),server=await bootFreePort(createServer(services));t.after(()=>server.shutdown());t.after(resetFieldRoomConfig);
+ const room:any=await server.createRoom(ROOM_FIELD,{});assert.equal(room.state.monsters.size,32);
+ for(const site of MAIN_QUEST_SITES)assert.equal(room.state.monsters.get('band-'+site.id)?.level,site.level);
 });
