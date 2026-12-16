@@ -32,6 +32,10 @@ export function createMainQuestService(store:SaveBackend,rules=bagRulesOf()){
   if(!q)return {ok:false,reason:"unknown-quest"};
   if(value(s.rows,q.id)>=2)return {ok:true,repeated:true};
   if(s.q.id!==q.id||s.view.status==="locked")return {ok:false,reason:"locked"};
+  if(msg.action==="interact"&&msg.objectiveKey!==s.objective?.key){
+   const old=q.objectives.find((o:any)=>o.key===msg.objectiveKey);
+   return old&&value(s.rows,q.id+"."+old.key)>=1?{ok:true,repeated:true}:{ok:false,reason:"wrong-step"};
+  }
   const point=msg.action==="interact"?s.view.objective?.target:mainQuestPoint(q.acceptor);
   if(!point||point.mapId!==mapId||Math.hypot(point.x-position.x,point.y-position.y)>140)return {ok:false,reason:"too-far"};
   if(msg.action==="accept"){
