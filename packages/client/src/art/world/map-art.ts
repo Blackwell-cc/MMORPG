@@ -577,12 +577,13 @@ export class MapArt {
     const uy = under ? under.height / m.height : 0;
     let shown = 0;
     let fallback = 0;
+    // Overlap by at least one screen pixel, even for a fractional camera or a zoomed-out review.
+    const pad = m.groundPreview ? 0.6 / Math.max(0.2, Math.abs(ctx.getTransform().a))
+      : this.layout.id === "hollowwood-01" ? 0.8 : 0.25;
     for (const t of m.tiles) {
       if (!intersects(view, t.x, t.y, t.x + t.worldWidth, t.y + t.worldHeight)) continue;
       shown += 1;
       const tex = this.bitmap(t.file);
-      // ป่าใช้พื้น 1:1 ซ้อนขอบให้เกินหนึ่งพิกเซลจอที่ซูม 0.805 กันช่องว่างเวลาเลื่อนกล้อง
-      const pad = this.layout.id === "hollowwood-01" ? 0.8 : 0.25;
       if (tex) ctx.drawImage(tex, t.x - pad, t.y - pad, t.worldWidth + 2*pad, t.worldHeight + 2*pad);
       else {
         fallback += 1;
