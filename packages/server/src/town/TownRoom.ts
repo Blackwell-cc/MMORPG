@@ -54,6 +54,7 @@ import { clamp, distance, type Point } from "@upclass/shared/rules/geometry.ts";
 import { randomBetween, type Rng } from "@upclass/shared/rules/random.ts";
 import { FieldState, PlayerState } from "../rooms/state.ts";
 import { DashMotor } from "../rooms/dash.ts";
+import { mageTrial } from "../rooms/mage.ts";
 import { checkJoinOptions, dashSeqOf, parseDash, parseInput } from "../rooms/validate.ts";
 import { getServices } from "../services.ts";
 import { admitToMap } from "../world/entry.ts";
@@ -79,6 +80,7 @@ import { handleChooseName, sendNameRequired } from "../naming/name-messages.ts";
 const ANSWER_MEMORY = 64;
 
 export interface TownAuth {
+  mageTrial: boolean;
   progress: PlayerProgress;
   /** ตั๋วย้ายแมพจากตัวเลือกตอนเข้าห้อง (ยังไม่ตรวจ) */
   ticket: string | null;
@@ -220,11 +222,11 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const released = await admitToMap({ playerId: progress.playerId, mapId: TOWN_MAP_ID, roomId: this.roomId, ticketId: ticket, now: this.readClock() });
     // ห้องเก่าเพิ่งปล่อยตัวละคร (บันทึกที่ค้างเสร็จแล้ว): อ่านค่าล่าสุดอีกครั้ง
     if (released) progress = await getServices().save.loadOrCreatePlayer(playerKey, name);
-    return { progress, ticket, growth: await loadGrowthFor(progress.playerId), equipped: await loadEquipped(getServices(), progress.playerId) };
+    return { progress, ticket, mageTrial: mageTrial(options), growth: await loadGrowthFor(progress.playerId), equipped: await loadEquipped(getServices(), progress.playerId) };
   }
 
   override async onJoin(client: Client) {
-    const { progress, ticket, growth, equipped } = client.auth as TownAuth;
+    const { progress, ticket, growth, equipped, mageTrial } = client.auth as TownAuth;
     this.now = this.readClock();
     // ตรวจซ้ำ (ระหว่าง onAuth กับตอนนี้อาจมีห้องอื่นรับตัวละครไป) · จากบรรทัดนี้ถึง sit ห้ามมี await
     assertNotElsewhere(progress.playerId, this.roomId);
@@ -237,6 +239,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
       rt = this.takeOver(existing, client.sessionId);
     } else {
       rt = this.createRuntime(client.sessionId, progress, ticket, growth, equipped);
+      rt.state.mageTrial = mageTrial;
     }
     this.runtimes.set(rt.sessionId, rt);
     this.state.players.set(rt.sessionId, rt.state);
@@ -355,6 +358,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const st = new PlayerState();
     const o = old.state;
     st.id = o.id;
+    st.mageTrial = o.mageTrial;
     st.name = o.name;
     st.x = o.x;
     st.y = o.y;

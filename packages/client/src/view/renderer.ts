@@ -44,6 +44,7 @@ export const DEPTH = {
 export type LifePose = { kind: "alive" } | { kind: "down"; elapsedMs: number } | { kind: "getUp"; elapsedMs: number };
 
 export interface PlayerSprite {
+  setMageTrial?(enabled: boolean): void;
   setPosition(x: number, y: number): void;
   /** ทิศที่หัน เรเดียน */
   setFacing(angle: number): void;
@@ -174,6 +175,11 @@ export interface DamageSpec {
 }
 
 export interface WorldRenderer {
+  magePortrait?(): PlayerStats["magePortrait"];
+  mageCast?(e: import("@upclass/shared").ActionEvent, elapsed: number): void;
+  mageBolt?(e: import("@upclass/shared").MageBoltEvent, elapsed: number): void;
+  mageImpact?(actionId: string): void;
+  cancelMage?(id: string): void;
   createGround(width: number, height: number): void;
   createPlayer(init: { id: string; isSelf: boolean }): PlayerSprite;
   createMonster(init: { id: string; typeId: string }): MonsterSprite;
@@ -230,6 +236,7 @@ export interface SpeakerArt {
 }
 
 export interface PlayerStats {
+  magePortrait?: { url: string; canvas: HTMLCanvasElement };
   name: string;
   level: number;
   exp: number;

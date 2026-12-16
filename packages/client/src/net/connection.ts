@@ -291,6 +291,9 @@ export class ColyseusLink implements GameLink {
     this.tokens = new TokenStore(opts.slot ? `${TOKEN_STORAGE}.${opts.slot}` : TOKEN_STORAGE);
     this.rooms = new RoomMemory(opts.slot ? `${ROOM_STORAGE}.${opts.slot}` : ROOM_STORAGE);
     this.joinOptions = opts.inviteCode ? { playerKey: opts.playerKey, name: opts.name, inviteCode: opts.inviteCode } : { playerKey: opts.playerKey, name: opts.name };
+    if (typeof location !== "undefined" && new URLSearchParams(location.search).get("mage") === "1") {
+      this.joinOptions.mageTrial = true;
+    }
     const remembered = this.rooms.load();
     this.roomName = opts.roomName ?? testMapRoom() ?? remembered?.roomName ?? ROOM_FIELD;
     // รีเฟรชกลางทางย้ายแมพ: ใช้ตั๋วเดิมเข้าห้องปลายทาง (ยังไม่หมดอายุ)
@@ -337,6 +340,8 @@ export class ColyseusLink implements GameLink {
   sendInput(msg: InputMessage): boolean {
     return this.send(C2S.input, msg);
   }
+
+  cancelMage(): void { this.send(C2S.mageCancel, {}); }
 
   sendAttack(msg: AttackMessage): boolean {
     return this.send(C2S.attack, msg);
@@ -576,6 +581,7 @@ export class ColyseusLink implements GameLink {
     this.tokens.save(room.reconnectionToken);
 
     room.onMessage(S2C.action, (e) => this.emitter.emit("action", e));
+    room.onMessage(S2C.mageBolt, (e) => this.emitter.emit("mageBolt", e));
     room.onMessage(S2C.hit, (e) => this.emitter.emit("hit", e));
     room.onMessage(S2C.reward, (e) => this.emitter.emit("reward", e));
     room.onMessage(S2C.pickupResult, (e) => this.emitter.emit("pickupResult", e));

@@ -29,6 +29,13 @@ export class NameControl {
   readonly flow = new NameFlow();
   readonly log: NameLogEntry[] = [];
   private readonly screen: NameScreen;
+  private portrait?: string;
+
+  setMageImage(url: string) {
+    if (this.portrait === url) return;
+    this.portrait = url;
+    this.screen.setPortrait(url);
+  }
   private current = "";
   /** นับการต่อใหม่/ย้ายห้อง: ส่งซ้ำครั้งเดียวต่อรอบ (nameRequired กับ reconnected มาคู่กันได้) */
   private epoch = 0;
