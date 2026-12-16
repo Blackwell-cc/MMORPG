@@ -68,6 +68,7 @@ import type {
   UnequipCommit,
   UseCommit,
   UseRecord,
+  QuestStepCommit,
 } from "./types.ts";
 
 /**
@@ -820,6 +821,45 @@ class SqliteSaveBackend implements SaveBackend {
       if (Number(counted.changes) === 1) changed = Number(this.#q.stepQuest.run(now, now, playerId, questId).changes) === 1;
       return { quest: toQuest(this.#q.questOf.get(playerId, questId)!), changed };
     });
+  }
+
+  /** (G10.2 แชมป์) เลื่อนขั้นบทสอนพร้อมรางวัลของขั้นในรายการเดียว · ดู TutorialLedger */
+  async commitQuestStep(input: QuestStepCommit): Promise<"advanced" | "stale" | "bag-full"> {
+    const { playerId, questId, goal, expectProgress, eventId, grant, bagRules } = input;
+    assertText(playerId, "playerId");
+    assertText(questId, "questId");
+    assertText(eventId, "eventId");
+    assertInt(goal, "goal", 1);
+    assertInt(expectProgress, "expectProgress", 0);
+    if (grant) {
+      assertInt(grant.coins, "grant.coins", 0);
+      for (const it of grant.items) {
+        assertText(it.itemTypeId, "grant.itemTypeId");
+        assertInt(it.qty, "grant.qty", 1);
+        if (it.itemTypeId === ITEM.coin) throw new Error("ให้เหรียญผ่าน grant.coins");
+      }
+    }
+    try {
+      return this.#transaction("commitQuestStep", (): "advanced" | "stale" => {
+        if (!this.#q.playerById.get(playerId)) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
+        const now = Date.now();
+        this.#q.startQuest.run(playerId, questId, goal, now);
+        const row = this.#q.questOf.get(playerId, questId)!;
+        if (int(row, "progress") !== expectProgress) return "stale";
+        if (Number(this.#q.insertQuestEvent.run(playerId, questId, eventId, now).changes) !== 1) return "stale";
+        if (grant) {
+          if (grant.coins > 0) this.#addCoins(playerId, grant.coins);
+          for (const it of grant.items) {
+            if (!this.#addManyToBag(playerId, it.itemTypeId, it.qty, bagRules(it.itemTypeId))) throw new Abort("bag-full" as const);
+          }
+        }
+        if (Number(this.#q.stepQuest.run(now, now, playerId, questId).changes) !== 1) throw new Error("เลื่อนขั้นไม่สำเร็จ");
+        return "advanced";
+      });
+    } catch (err) {
+      if (err instanceof Abort) return err.value as "bag-full";
+      throw err;
+    }
   }
 
   async close(): Promise<void> {

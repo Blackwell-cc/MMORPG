@@ -74,6 +74,7 @@ import { linkLayoutFor } from "../world/layouts.ts";
 import { LinkWatcher, placeArrival, readTransferTicket } from "../world/links.ts";
 import { assertNotElsewhere, getPresence, PendingWork, SETTLE_WAIT_MS, waitAtMost } from "../world/presence.ts";
 import { recordArrival, sendQuestSnapshot } from "../world/world-services.ts";
+import { tutorialFact } from "../tutorial/room-tutorial.ts";
 // (ลูกทีม ข 14 ธ.ค.) ระบบเติบโต: มานา Job สเตตัส แต้มสกิล ดู ../growth/room-growth.ts
 import { flushGrowth, GrowthSeat, handleGrowthRequest, loadGrowthFor, sendGrowth } from "../growth/room-growth.ts";
 import type { GrowthLoad } from "../persistence/types.ts";
@@ -215,6 +216,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // (คลัง N10) ทุ่งไม่มีเจ้าหน้าที่คลัง · ตอบปฏิเสธแบบเดียวกับร้าน
     [C2S.storageDeposit]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "not-here"),
     [C2S.storageWithdraw]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "not-here"),
+    [C2S.tutorialConfirm]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "not-here"),
     // (ลูกทีม ข 14 ธ.ค.) ลงแต้มสเตตัส/สกิล
     [C2S.allocateStats]: (client: Client, msg: unknown) => this.handleGrowth("stats", client, msg),
     [C2S.learnSkills]: (client: Client, msg: unknown) => this.handleGrowth("skills", client, msg),
@@ -287,7 +289,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     sendGrowth(client, rt.growth, rt.state.level);
     await this.sendInventory(client, rt.playerId);
     this.resendTransfer(client, rt);
-    await sendQuestSnapshot(client, rt.playerId, "FieldRoom");
+    await sendQuestSnapshot(client, rt.playerId, "FieldRoom", FIRST_MAP.id);
     await sendNameRequired(client, rt.playerId, "FieldRoom");
     if (!existing) await recordArrival(rt.playerId, FIRST_MAP.id);
   }
@@ -315,7 +317,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     sendGrowth(client, rt.growth, rt.state.level);
     await this.sendInventory(client, rt.playerId);
     this.resendTransfer(client, rt);
-    await sendQuestSnapshot(client, rt.playerId, "FieldRoom");
+    await sendQuestSnapshot(client, rt.playerId, "FieldRoom", FIRST_MAP.id);
     await sendNameRequired(client, rt.playerId, "FieldRoom");
   }
 
@@ -599,6 +601,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       }));
       client.send(S2C.pickupResult, result);
       if (result.ok) await this.sendInventory(client, rt.playerId);
+      if (result.ok) await tutorialFact(client, rt.playerId, { kind: "pickup", itemTypeId: result.stack?.itemTypeId ?? "", qty: 1, key: msg.dropId }, "FieldRoom", FIRST_MAP.id);
     } catch (err) {
       console.error("[FieldRoom] เก็บของไม่สำเร็จ", err);
       this.reject(client, msg.requestId, "pickup-failed");
@@ -674,6 +677,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       const inventory = await this.inventoryOf(rt.playerId);
       client.send(S2C.equipResult, { ...decision, inventory } satisfies EquipResult);
       if (decision.ok) client.send(S2C.inventory, inventory);
+      const worn = kind === "equip" && decision.ok ? inventory.equipped?.find((e) => e.slot === decision.slot) : undefined;
+      if (worn) await tutorialFact(client, rt.playerId, { kind: "equip", itemTypeId: worn.itemTypeId }, "FieldRoom", FIRST_MAP.id);
     } catch (err) {
       console.error("[FieldRoom] สวม/ถอดไม่สำเร็จ (ระบบบันทึก)", err);
       this.reject(client, requestId, "save-error");
@@ -1047,8 +1052,13 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       const rt = this.runtimeByPlayerId(row.playerId);
       if (!rt) continue;
       // รหัสรางวัลรวมรหัสห้อง เพราะรหัสมอนและลำดับชีวิตเริ่มใหม่ทุกครั้งที่เปิดห้องหรือเซิร์ฟเวอร์ใหม่ (แก้ตอนรวมงาน · หัวหน้า)
-      this.grantKillExp(rt, m.id, `${this.roomId}:${m.id}:${life}:${row.playerId}`, row.exp, job);
+      const rewardId = `${this.roomId}:${m.id}:${life}:${row.playerId}`;
+      this.grantKillExp(rt, m.id, rewardId, row.exp, job);
       this.refundHuntMp(rt);
+      // (G10.2) บทสอน: นับล่าหลังบันทึกรางวัล (ต่อคิวบันทึกของผู้เล่นคนนี้) · รหัสรางวัลกันนับซ้ำต่อมอนหนึ่งตัว
+      const playerId = row.playerId;
+      const fact = { kind: "kill", typeId: m.def.typeId, key: rewardId } as const;
+      rt.saves = rt.saves.then(() => tutorialFact({ send: (t, p) => this.sendToPlayer(playerId, t, p) }, playerId, fact, "FieldRoom", FIRST_MAP.id));
     }
 
     // (G7.21 แชมป์ 15 ธ.ค.) หลายรายการต่อการตาย: วางเป็นตารางรอบจุดที่ตาย ไม่ทับกันและไม่ทับของกีดขวาง
