@@ -204,6 +204,8 @@ const CLICK_BUFFER_MS = 250;
 const DASH_TRAIL_LEAD_PX = 10;
 
 export class FieldScene extends Phaser.Scene {
+  private autoRangeMarker: Phaser.GameObjects.Graphics | undefined;
+  private autoWalkUntil = 0;
   private readonly link: GameLink;
   private readonly createRenderer: RendererFactory;
   private readonly preloadRenderer: ((scene: Phaser.Scene) => void) | undefined;
@@ -426,6 +428,15 @@ export class FieldScene extends Phaser.Scene {
     this.transferScreen = new TransferScreen(host);
     this.hud.onTrackerOpen?.(() => this.openQuestList());
     this.hud.onMenu?.((id) => this.onHudMenu(id));
+        this.hud.onAutoSkillChange?.((skillId) => {
+      if (!this.town) this.link.sendAutoSkill?.(skillId);
+    });
+        this.hud.onAutoRadiusChange?.((radius) => {
+      if (!this.town) this.link.sendAutoRadius?.(radius);
+    });
+    this.hud.onAutoToggle?.(() => {
+      this.link.sendToggleAuto();
+    });
     this.potions = new PotionControl({
       link: this.link,
       hud: this.hud,
@@ -508,6 +519,23 @@ export class FieldScene extends Phaser.Scene {
       l.on("roomChanged", () => this.onRoomChanged()),
       l.on("action", (e) => this.onAction(e)),
       l.on("hit", (e) => this.onHit(e)),
+            l.on("autoState", ({ enabled, origin, radius, radiusOnly }) => {
+        this.hud.setAutoEnabled?.(enabled);
+        this.hud.setAutoRadius?.(radius);
+        if (!radiusOnly) {
+          this.hud.notice(enabled ? "เปิด AUTO แล้ว" : "ปิด AUTO แล้ว", "info");
+        }
+
+        this.autoRangeMarker?.destroy();
+        this.autoRangeMarker = undefined;
+        if (!enabled || !origin) return;
+
+        this.autoRangeMarker = this.add.graphics().setDepth(4);
+        this.autoRangeMarker.fillStyle(0x72e5a5, 0.08);
+        this.autoRangeMarker.fillCircle(origin.x, origin.y, radius);
+        this.autoRangeMarker.lineStyle(2, 0x72e5a5, 0.35);
+        this.autoRangeMarker.strokeCircle(origin.x, origin.y, radius);
+      }),
       l.on("reward", (e) => this.onReward(e)),
       // (ลูกทีม ก 14 ธ.ค.) เก็บแค่มานาไว้ทาย "no-mp" ก่อนส่งสกิล
       l.on("growth", (g) => this.onGrowth(g)),
@@ -530,6 +558,8 @@ export class FieldScene extends Phaser.Scene {
       l.on("storageResult", (e) => this.storage.onResult(e)),
     );
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.autoRangeMarker?.destroy();
+      this.autoRangeMarker = undefined;
       this.unsubscribe.splice(0).forEach((u) => u());
       this.world.destroy?.();
       this.hud.destroy?.();
@@ -599,6 +629,9 @@ export class FieldScene extends Phaser.Scene {
     this.checkArrival(connected, state);
     this.updateHud(now, state);
     this.hud.update(now, this.scale.width, this.scale.height);
+        this.hud.setAutoRadiusMax?.(
+      Math.hypot(this.scale.width, this.scale.height) / (2 * this.cameras.main.zoom),
+    );
     this.updateWorldMap(now, state, esc);
 
     if (import.meta.env.DEV && this.keyTaps.take("F9")) this.link.debugDrop();
@@ -743,7 +776,8 @@ export class FieldScene extends Phaser.Scene {
     this.creditRelease(dir, canMove && keysDir.x === 0 && keysDir.y === 0, now, delta);
     this.noteWalk(dir, keysDir, now);
     if (canMove) {
-      const msg = this.moves.next(dir);
+            const keyboardMove = keysDir.x !== 0 || keysDir.y !== 0;
+      const msg = this.moves.next(dir, keyboardMove);
       if (msg) {
         this.link.sendInput(msg);
         this.serverDelay.sent({ x: msg.moveX, y: msg.moveY }, now);
@@ -757,6 +791,16 @@ export class FieldScene extends Phaser.Scene {
 
     // ทุกครั้งที่ได้สถานะชุดใหม่ เทียบตำแหน่งของเรากับที่เซิร์ฟเวอร์ยืนยัน
     if (state.serverTime !== this.lastReconcileTime || mine.x !== this.lastSelfX || mine.y !== this.lastSelfY) {
+          if (
+        this.autoRangeMarker &&
+        dir.x === 0 && dir.y === 0 &&
+        Number.isFinite(this.lastSelfX) &&
+        Number.isFinite(this.lastSelfY) &&
+        Math.hypot(mine.x - this.lastSelfX, mine.y - this.lastSelfY) > 0.5
+      ) {
+        this.autoWalkUntil = now + 150;
+        if (now >= this.facingLockedUntil) this.selfFacing = mine.facing;
+      }
       this.lastReconcileTime = state.serverTime;
       this.lastSelfX = mine.x;
       this.lastSelfY = mine.y;
@@ -779,7 +823,8 @@ export class FieldScene extends Phaser.Scene {
     s.setDisconnected(false);
     s.setLifePose?.(pose);
     // (G16.8) ท่าเดินของโครง V99g: เดินเฉพาะเฟรมที่มีคำสั่งเดินและเดินได้ ไม่มีคำสั่ง = ท่ายืนในเฟรมนี้
-    s.setWalking?.(speedScale > 0 && (dir.x !== 0 || dir.y !== 0));
+        const autoWalking = this.autoRangeMarker !== undefined && now < this.autoWalkUntil;
+    s.setWalking?.(speedScale > 0 && (dir.x !== 0 || dir.y !== 0 || autoWalking));
     this.noteLevel(sid, mine.level);
     this.followProxy.setPosition(this.predictor.x, this.predictor.y);
   }
@@ -1446,6 +1491,10 @@ export class FieldScene extends Phaser.Scene {
 
   /** ได้ห้องใหม่: ล้างภาพทั้งหมด แล้วให้เฟรมถัดไปสร้างใหม่จากสถานะใหม่ */
   private onRoomChanged(): void {
+    this.hud.resetAutoSkill?.();
+    this.autoRangeMarker?.destroy();
+    this.autoRangeMarker = undefined;
+    this.hud.setAutoEnabled?.(false);
     this.potions.onRoomChanged();
     this.equips.onRoomChanged();
     // (G4.4) เซิร์ฟเวอร์จำคำขอลงแต้มที่สำเร็จข้ามห้อง: ส่งรหัสเดิมซ้ำที่ห้องใหม่ ได้ผลเดิม ไม่หักซ้ำ

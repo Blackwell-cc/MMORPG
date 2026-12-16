@@ -315,6 +315,16 @@ export class ColyseusLink implements GameLink {
   sendInput(msg: InputMessage): boolean {
     return this.send(C2S.input, msg);
   }
+    sendAutoSkill(skillId: string): boolean {
+    return this.send(C2S.setAutoSkill, skillId);
+  }
+
+  sendAutoRadius(radius: number): boolean {
+    return this.send(C2S.setAutoRadius, radius);
+  }
+    sendToggleAuto(): boolean {
+    return this.send(C2S.toggleAuto, {});
+  }
 
   sendAttack(msg: AttackMessage): boolean {
     return this.send(C2S.attack, msg);
@@ -533,6 +543,7 @@ export class ColyseusLink implements GameLink {
 
     room.onMessage(S2C.action, (e) => this.emitter.emit("action", e));
     room.onMessage(S2C.hit, (e) => this.emitter.emit("hit", e));
+    room.onMessage(S2C.autoState, (e) => this.emitter.emit("autoState", e));
     room.onMessage(S2C.reward, (e) => this.emitter.emit("reward", e));
     room.onMessage(S2C.pickupResult, (e) => this.emitter.emit("pickupResult", e));
     room.onMessage(S2C.inventory, (e) => this.emitter.emit("inventory", e));

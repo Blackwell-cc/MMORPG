@@ -93,6 +93,12 @@ interface PlayerRuntime {
   move: Point;
   /** ท่าปัจจุบันจบเวลานี้ ก่อนหน้านั้นเริ่มท่าใหม่ไม่ได้ */
   actionEndsAt: number;
+  autoEnabled: boolean;
+  autoOrigin: { x: number; y: number } | null;
+    autoSkillId?: string;
+  autoDetourSide: -1 | 1 | undefined;
+  moveAutoOrigin?: boolean;
+  autoRadius: number;
   comboIndex: number | null;
   comboEndsAt: number;
   skillReadyAt: Map<string, number>;
@@ -141,6 +147,7 @@ const requestIdOf = (raw: unknown): string | undefined =>
     : undefined;
 
 export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHost {
+  private static readonly autoRadius = 160;
   override state = new FieldState();
   /** เวลาเซิร์ฟเวอร์ล่าสุดที่ห้องใช้ตัดสิน */
   now = 0;
@@ -168,6 +175,43 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
   override messages = {
     [C2S.input]: (client: Client, msg: unknown) => this.handleInput(client, msg),
+     [C2S.toggleAuto]: (client: Client) => {
+      const rt = this.runtimes.get(client.sessionId);
+      if (!rt) return;
+
+      rt.autoEnabled = !rt.autoEnabled;
+            rt.autoOrigin = rt.autoEnabled
+        ? { x: rt.state.x, y: rt.state.y }
+        : null;
+            client.send(S2C.autoState, {
+        enabled: rt.autoEnabled,
+        origin: rt.autoOrigin,
+        radius: rt.autoRadius,
+      });
+    },
+        [C2S.setAutoSkill]: (client: Client, msg: unknown) => {
+      const rt = this.runtimes.get(client.sessionId);
+      if (!rt) return;
+
+      if (msg === "basic") {
+        delete rt.autoSkillId;
+      } else if (typeof msg === "string" && Object.hasOwn(WARRIOR_SKILLS, msg)) {
+        rt.autoSkillId = msg;
+      }
+    },
+        [C2S.setAutoRadius]: (client: Client, msg: unknown) => {
+      const rt = this.runtimes.get(client.sessionId);
+      if (!rt || typeof msg !== "number" || !Number.isFinite(msg)) return;
+
+           const maxRadius = Math.ceil(Math.hypot(FIRST_MAP.width, FIRST_MAP.height) / 10) * 10;
+      rt.autoRadius = Math.max(80, Math.min(maxRadius, Math.round(msg / 10) * 10));
+      client.send(S2C.autoState, {
+        enabled: rt.autoEnabled,
+        origin: rt.autoOrigin,
+        radius: rt.autoRadius,
+        radiusOnly: true,
+      });
+    },
     [C2S.attack]: (client: Client, msg: unknown) => this.handleAttack(client, msg),
     [C2S.pickup]: (client: Client, msg: unknown) => this.handlePickup(client, msg),
     [C2S.dash]: (client: Client, msg: unknown) => this.handleDash(client, msg),
@@ -358,6 +402,10 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       state: st,
       move: { x: 0, y: 0 },
       actionEndsAt: 0,
+      autoEnabled: false,
+      autoOrigin: null,
+      autoDetourSide: undefined,
+      autoRadius: FieldRoom.autoRadius,
       comboIndex: null,
       comboEndsAt: 0,
       skillReadyAt: new Map(),
@@ -457,6 +505,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // เก็บทิศไว้แม้ตายอยู่ ฟื้นแล้วเดินต่อได้ทันทีถ้ายังกดค้าง (เครื่องผู้เล่นส่งเฉพาะตอนทิศเปลี่ยน)
     if (!rt || !msg || rt.state.disconnected) return;
     rt.move = { x: msg.moveX, y: msg.moveY };
+    rt.moveAutoOrigin = msg.moveAutoOrigin === true;
   }
 
   private handleAttack(client: Client, raw: unknown) {
@@ -997,6 +1046,93 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   // ---------- รอบคำนวณ ----------
 
   /** 1 รอบคำนวณ ห้องเรียกเองทุก SERVER_TICK_MS (หรือทดสอบเรียกผ่าน advance) */
+  private tryAutoAttack(rt: PlayerRuntime, dt: number) {
+    const player = rt.state;
+    const origin = rt.autoOrigin;
+    const radius = rt.autoRadius;
+    if (
+      !rt.autoEnabled ||
+      !origin ||
+      player.hp <= 0 ||
+      player.disconnected ||
+      this.isGettingUp(player) ||
+      this.exits.isFrozen(rt.playerId, this.now) ||
+      rt.buffered ||
+      this.now < rt.actionEndsAt ||
+      rt.move.x !== 0 ||
+      rt.move.y !== 0 ||
+      distance(player, origin) > radius
+    ) {
+      return;
+    }
+
+    const monsters = [...this.monsterBrains.values()]
+      .filter((monster) => monster.alive && distance(monster.state, origin) <= radius)
+      .map((monster) => monster.state);
+    const target = pickNearestInReach(player, monsters, radius * 2);
+    if (!target) return;
+
+    const comboIndex = nextComboIndex({
+      lastIndex: rt.comboIndex,
+      lastEndsAt: rt.comboEndsAt,
+      now: this.now,
+      stageCount: WARRIOR_BASIC_COMBO.length,
+      windowMs: WARRIOR_COMBAT.comboWindowMs,
+    });
+    const beat = WARRIOR_BASIC_COMBO[comboIndex]!.beats[0]!;
+    const gap = distance(player, target);
+
+    const approachRange = Math.min(90, beat.reach);
+    if (gap > approachRange) {
+      const travel = Math.min(PLAYER.walkSpeed * dt, gap - approachRange + 4);
+      const heading = Math.atan2(target.y - player.y, target.x - player.x);
+      const side = rt.autoDetourSide ?? 1;
+
+      // TODO(G12.1): ใช้ระบบหาเส้นทางร่วมกับคลิกขวาเดิน
+      // การเบี่ยงเฉพาะหน้าด้านล่างอาจติดเมื่อมีสิ่งกีดขวางหลายชิ้นหรือกำแพงยาว
+      const turns = [0, side * 60, side * 90, side * 120, -side * 60, -side * 90, -side * 120];
+
+      for (const turn of turns) {
+        const angle = heading + (turn * Math.PI) / 180;
+        const next = moveBodyNoSink(
+          this.cfg.collision,
+          player.x,
+          player.y,
+          Math.cos(angle) * travel,
+          Math.sin(angle) * travel,
+          PLAYER.bodyRadius,
+        );
+
+        if (distance(next, origin) > radius) continue;
+        if (distance(player, next) < travel * 0.7) continue;
+        if (turn === 0 && gap - distance(next, target) < travel * 0.85) continue;
+
+        rt.autoDetourSide = turn < 0 ? -1 : turn > 0 ? 1 : undefined;
+        player.facing = Math.atan2(next.y - player.y, next.x - player.x);
+        player.x = next.x;
+        player.y = next.y;
+        break;
+      }
+      return;
+    }
+
+    rt.autoDetourSide = undefined;
+
+       const skillId = rt.autoSkillId;
+    const useSkill = skillId !== undefined &&
+      this.now >= (rt.skillReadyAt.get(skillId) ?? 0) &&
+      canPayMp(rt.growth.mp, skillId);
+
+    this.startAttack(rt, {
+      requestId: `auto-${rt.sessionId}-${this.now}`,
+      kind: useSkill ? "skill" : "basic",
+      ...(useSkill ? { skillId } : {}),
+      aimX: target.x,
+      aimY: target.y,
+      targetId: target.id,
+    }, this.now);
+  }
+
   private step(dtMs: number) {
     this.now = this.readClock();
     this.state.serverTime = this.now;
@@ -1004,6 +1140,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     for (const rt of this.runtimes.values()) {
       this.flushBuffered(rt);
       this.updatePlayer(rt, dt);
+      this.tryAutoAttack(rt, dt);
     }
     this.resolveDueHits();
     for (const m of this.monsterBrains.values()) m.update(this, dt);
@@ -1037,6 +1174,19 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       const speed = PLAYER.walkSpeed * (attacking ? PLAYER.attackMoveFactor : 1);
       // ชนต้นไม้ หิน น้ำ แล้วไถลไปตามขอบ และไม่ออกนอกแมพ
       const next = moveBodyNoSink(this.cfg.collision, p.x, p.y, (rt.move.x / len) * speed * dt, (rt.move.y / len) * speed * dt, PLAYER.bodyRadius);
+            if (
+        rt.autoEnabled &&
+        rt.moveAutoOrigin &&
+        (next.x !== p.x || next.y !== p.y)
+      ) {
+        rt.autoOrigin = { x: next.x, y: next.y };
+        this.clients.getById(rt.sessionId)?.send(S2C.autoState, {
+          enabled: true,
+          origin: rt.autoOrigin,
+          radius: rt.autoRadius,
+          radiusOnly: true,
+        });
+      }
       p.x = next.x;
       p.y = next.y;
       if (!attacking) p.facing = Math.atan2(rt.move.y, rt.move.x);

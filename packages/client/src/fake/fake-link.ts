@@ -823,7 +823,9 @@ export class FakeLink implements GameLink {
   sendInput(msg: InputMessage): boolean {
     return this.toServer(() => this.server.setIntent(msg));
   }
-
+  sendToggleAuto(): boolean {
+    return false;
+  }
   sendAttack(msg: AttackMessage): boolean {
     return this.toServer(() => this.server.attack(msg));
   }

@@ -30,7 +30,12 @@ export function parseInput(msg: unknown): InputMessage | null {
   const moveX = finite(msg.moveX);
   const moveY = finite(msg.moveY);
   if (moveX === null || moveY === null) return null;
-  return { seq: finite(msg.seq) ?? 0, moveX: Math.max(-1, Math.min(1, moveX)), moveY: Math.max(-1, Math.min(1, moveY)) };
+    return {
+    seq: finite(msg.seq) ?? 0,
+    moveX: Math.max(-1, Math.min(1, moveX)),
+    moveY: Math.max(-1, Math.min(1, moveY)),
+    ...(msg.moveAutoOrigin === true ? { moveAutoOrigin: true } : {}),
+  };
 }
 
 export function parseAttack(msg: unknown): AttackMessage | null {

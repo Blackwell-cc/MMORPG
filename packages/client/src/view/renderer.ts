@@ -407,6 +407,13 @@ export interface HudView {
   addChat?(line: ChatLine): void;
   /** (ลูกทีม ค เพิ่ม r8) ปุ่มเมนูที่ฉากต้องทำเอง: ภารกิจ = เปิดรายการภารกิจ · แผนที่ = เปิดแผนที่ใหญ่ (กระเป๋าและตั้งค่า HUD เปิดเอง) */
   onMenu?(handler: (id: HudMenuId) => void): void;
+  onAutoToggle?(handler: () => void): void;
+    onAutoRadiusChange?(handler: (radius: number) => void): void;
+      onAutoSkillChange?(handler: (skillId: string) => void): void;
+  resetAutoSkill?(): void;
+  setAutoRadius?(radius: number): void;
+  setAutoRadiusMax?(radius: number): void;
+  setAutoEnabled?(enabled: boolean): void;
   /**
    * (ลูกทีม ค เพิ่ม r8) หน้าร้านรับซื้อ เปิดหลังเซิร์ฟเวอร์ตอบ InteractionEvent kind "shop"
    * แถวสร้างจากราคาที่ร้านบอกกับของในกระเป๋า (setBag) · กดขาย = onSell (ฉากส่งคำขอ C2S.sell เอง) · HUD ไม่ส่งอะไรเอง

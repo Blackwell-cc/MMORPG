@@ -7,6 +7,7 @@
 //   ปุ่มของระบบที่ยังไม่มี กดแล้วบอก "ยังไม่เปิด" สั้น ๆ ไม่ส่งอะไรไปเซิร์ฟเวอร์
 // วาดเป็นชั้น DOM ทับเกม: แผงรูปทรงวาดด้วย canvas 2D ตามโค้ดต้นฉบับของ Codex ข้อความแชทและหน้าต่างใช้ HTML
 // ชั้นนี้ไม่รับคลิก ยกเว้นปุ่มของ HUD เอง
+import { WARRIOR_SKILLS } from "@upclass/shared/data/warrior.ts";
 import type Phaser from "phaser";
 import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { getMove } from "@upclass/shared/data/moves.ts";
@@ -269,6 +270,18 @@ export class ArtHud implements HudView {
   private readonly questCard: HTMLButtonElement;
   private trackerHandler: (() => void) | undefined;
   private menuHandler: ((id: HudMenuId) => void) | undefined;
+  private autoToggleHandler: (() => void) | undefined;
+    private autoRadiusHandler: ((radius: number) => void) | undefined;
+        private autoSkillHandler: ((skillId: string) => void) | undefined;
+    private selectedAutoSkill = "basic";
+  private readonly autoSkillButtons = new Map<string, {
+    button: HTMLButtonElement;
+    image: HTMLSpanElement;ฟฟ
+    badge: HTMLSpanElement;
+    }>();
+  private readonly autoRadiusSlider = document.createElement("input");
+  private readonly autoRadiusValue = document.createElement("span");
+  private autoEnabled = false;
   private questKey = "";
   /** false = ในเมือง ช่องโจมตีจางลง (Dash ยังใช้ได้) */
   private combat = true;
@@ -371,12 +384,109 @@ export class ArtHud implements HudView {
     SLOTS.forEach((d, i) => this.makeSlotButton(d, i));
     const hb = V34.hotbar;
     const auto = this.hotbar.hit(hb.auto, TH.r8.auto);
-    auto.dataset.locked = TH.r8.auto;
-    auto.addEventListener("click", () => this.locked(TH.r8.auto));
+    // auto.dataset.locked = TH.r8.auto;
+    auto.addEventListener("click", () => this.autoToggleHandler?.());
     const g = hb.autoGear;
     const gear = this.hotbar.hit({ x: g.x - g.r, y: g.y - g.r, w: g.r * 2, h: g.r * 2 }, `${TH.r8.auto} · ${TH.r8.menu[7]}`);
-    gear.dataset.locked = TH.r8.auto;
-    gear.addEventListener("click", () => this.locked(TH.r8.auto));
+        const autoSettings = document.createElement("div");
+    autoSettings.hidden = true;
+    Object.assign(autoSettings.style, {
+      position: "absolute",
+      left: `${hb.auto.x - this.hotbar.anchor.x}px`,
+      top: `${g.y - g.r - this.hotbar.anchor.y}px`,
+      transform: "translateY(calc(-100% - 8px))",
+      width: "200px",
+      padding: "12px",
+      border: "1px solid #866947",
+      borderRadius: "12px",
+      background: "#28352f",
+      color: "#fff2bf",
+      pointerEvents: "auto",
+      zIndex: "2",
+    });
+
+    const radiusLabel = document.createElement("label");
+    radiusLabel.append("รัศมีล่า ", this.autoRadiusValue);
+    radiusLabel.append(this.autoRadiusSlider);
+    autoSettings.append(radiusLabel);
+    const skillLabel = document.createElement("div");
+    skillLabel.textContent = "สกิล AUTO";
+    skillLabel.style.marginTop = "8px";
+
+    const skillRow = document.createElement("div");
+    Object.assign(skillRow.style, { display: "flex", flexWrap: "wrap", gap: "6px" });
+
+    for (const [id, skill] of Object.entries(WARRIOR_SKILLS)) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.title = skill.name;
+      button.setAttribute("aria-label", `ใช้ ${skill.name} อัตโนมัติ`);
+      Object.assign(button.style, {
+        position: "relative",
+        width: "52px",
+        height: "52px",
+        padding: "0",
+        border: "0",
+        borderRadius: "8px",
+        background: "#201e27",
+        cursor: "pointer",
+      });
+
+      const image = document.createElement("span");
+      Object.assign(image.style, { display: "block", width: "100%", height: "100%" });
+
+      const badge = document.createElement("span");
+      badge.textContent = "AUTO";
+      Object.assign(badge.style, {
+        position: "absolute",
+        right: "2px",
+        bottom: "2px",
+        padding: "1px 4px",
+        borderRadius: "3px",
+        background: "#183a29",
+        color: "#fff2bf",
+        fontSize: "10px",
+        fontWeight: "bold",
+        pointerEvents: "none",
+      });
+
+      button.append(image, badge);
+      button.addEventListener("click", () => {
+        const next = this.selectedAutoSkill === id ? "basic" : id;
+        this.setAutoSkillSelection(next);
+        this.autoSkillHandler?.(next);
+      });
+
+      this.autoSkillButtons.set(id, { button, image, badge });
+      skillRow.append(button);
+    }
+
+    autoSettings.append(skillLabel, skillRow);
+    this.setAutoSkillSelection("basic");
+    this.drawAutoSkillIcons();
+    this.hotbar.el.append(autoSettings);
+
+    this.autoRadiusSlider.type = "range";
+    this.autoRadiusSlider.min = "80";
+    this.autoRadiusSlider.max = "320";
+    this.autoRadiusSlider.step = "10";
+    this.autoRadiusSlider.style.width = "100%";
+    this.autoRadiusSlider.style.accentColor = "#72e5a5";
+    this.setAutoRadius(160);
+
+    this.autoRadiusSlider.addEventListener("input", () => {
+      this.autoRadiusValue.textContent = `${this.autoRadiusSlider.value} px`;
+    });
+    this.autoRadiusSlider.addEventListener("change", () => {
+      this.autoRadiusHandler?.(this.autoRadiusSlider.valueAsNumber);
+    });
+
+    autoSettings.addEventListener("pointerdown", (event) => event.stopPropagation());
+    gear.setAttribute("aria-expanded", "false");
+    gear.addEventListener("click", () => {
+      autoSettings.hidden = !autoSettings.hidden;
+      gear.setAttribute("aria-expanded", String(!autoSettings.hidden));
+    });
 
     // เมนู 4 × 2
     this.menu = new CanvasPanel(this.root, V34.menu.frame, V34.menu.anchor, "menu");
@@ -476,6 +586,7 @@ export class ArtHud implements HudView {
     );
 
     this.images.icons = hudImage(scene, HUD_ASSETS.icons, (img) => this.imageArrived("icons", img));
+    this.drawAutoSkillIcons();
     this.images.hero = hudImage(scene, HUD_ASSETS.hero, (img) => this.imageArrived("hero", img));
     void hudFontsReady().then(() => this.markAllDirty());
 
@@ -643,6 +754,53 @@ export class ArtHud implements HudView {
 
   onTrackerOpen(handler: () => void): void {
     this.trackerHandler = handler;
+  }
+  setAutoEnabled(enabled: boolean): void {
+    this.autoEnabled = enabled;
+    this.hotbarDirty = true;
+  }
+    onAutoSkillChange(handler: (skillId: string) => void): void {
+    this.autoSkillHandler = handler;
+  }
+
+    resetAutoSkill(): void {
+    this.setAutoSkillSelection("basic");
+  }
+
+  private setAutoSkillSelection(skillId: string): void {
+    this.selectedAutoSkill = skillId;
+    for (const [id, { button, image, badge }] of this.autoSkillButtons) {
+      const selected = id === skillId;
+      button.setAttribute("aria-pressed", String(selected));
+      image.style.filter = selected ? "" : "grayscale(1) brightness(0.65)";
+      badge.hidden = !selected;
+    }
+  }
+
+  private drawAutoSkillIcons(): void {
+    for (const [id, { image }] of this.autoSkillButtons) {
+      const icon = this.skillGhost(id, 52);
+      if (icon) image.replaceChildren(icon);
+    }
+  }
+
+    onAutoRadiusChange(handler: (radius: number) => void): void {
+    this.autoRadiusHandler = handler;
+  }
+  setAutoRadiusMax(radius: number): void {
+    const max = String(Math.max(80, Math.ceil(radius / 10) * 10));
+    if (this.autoRadiusSlider.max === max) return;
+    this.autoRadiusSlider.max = max;
+    this.autoRadiusValue.textContent = `${this.autoRadiusSlider.value} px`;
+  }
+
+  setAutoRadius(radius: number): void {
+    this.autoRadiusSlider.value = String(radius);
+    this.autoRadiusValue.textContent = `${radius} px`;
+  }
+
+   onAutoToggle(handler: () => void): void {
+    this.autoToggleHandler = handler;
   }
 
   onMenu(handler: (id: HudMenuId) => void): void {
@@ -904,6 +1062,7 @@ export class ArtHud implements HudView {
   private imageArrived(which: keyof ArtHud["images"], img: CanvasImageSource): void {
     if (this.destroyed) return;
     this.images[which] = img;
+        if (which === "icons") this.drawAutoSkillIcons();
     this.markAllDirty();
   }
 
@@ -1030,14 +1189,17 @@ export class ArtHud implements HudView {
     }
     P.sprig(554, 1048, 1, 0.87);
     // AUTO: ยังไม่มีระบบ บรรทัดสถานะบอก "ยังไม่เปิด" แทน "กำลังล่า" ของแบบ
-    const a = hb.auto;
-    P.shell(a.x, a.y, a.w, a.h, P.grad(a.y, a.h, "#32875e", "#154739"), 25);
+        const a = hb.auto;
+    const enabled = this.autoEnabled;
+    const background = enabled
+      ? P.grad(a.y, a.h, "#32875e", "#154739")
+      : P.grad(a.y, a.h, "#53605c", "#2b3330");
+
+    P.shell(a.x, a.y, a.w, a.h, background, 25);
     P.icon(ICON.auto, 1248, 991, 36);
     P.num(TH.r8.auto, 1311, 990, 26, "#fff2bf");
-    dim(c, () => {
-      P.oval(1261, 1024, 4, 4, "#a0efc6");
-      P.txt(TH.r8.notOpen, 1274, 1024, 16, WHITE, "left");
-    });
+    P.oval(1261, 1024, 4, 4, enabled ? "#a0efc6" : "#a9afac");
+    P.txt(enabled ? "เปิดอยู่" : "ปิดอยู่", 1274, 1024, 16, WHITE, "left");
     P.oval(hb.autoGear.x, hb.autoGear.y, hb.autoGear.r, hb.autoGear.r, CREAM, DARK);
     P.icon(ICON.settings, hb.autoGear.x, hb.autoGear.y, 25);
   }

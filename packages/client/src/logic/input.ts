@@ -29,20 +29,31 @@ export function normalize(v: Vec2): Vec2 {
 
 /** จำทิศล่าสุดที่ส่งไป แล้วสร้างข้อความใหม่เฉพาะตอนทิศเปลี่ยน */
 export class InputSender {
-  private last: Vec2 = { x: 0, y: 0 };
+   private last: Vec2 = { x: 0, y: 0 };
+  private lastMoveAutoOrigin = false;
   private seq = 0;
 
-  /** คืนข้อความที่ต้องส่ง หรือ null เมื่อทิศเหมือนเดิม */
-  next(dir: Vec2): InputMessage | null {
-    if (dir.x === this.last.x && dir.y === this.last.y) return null;
-    return this.force(dir);
+  next(dir: Vec2, moveAutoOrigin = false): InputMessage | null {
+    if (
+      dir.x === this.last.x &&
+      dir.y === this.last.y &&
+      moveAutoOrigin === this.lastMoveAutoOrigin
+    ) return null;
+
+    return this.force(dir, moveAutoOrigin);
   }
 
-  /** ส่งทิศปัจจุบันซ้ำแม้ไม่เปลี่ยน ใช้หลังต่อใหม่ เพราะเซิร์ฟเวอร์อาจลืมทิศเดิม */
-  force(dir: Vec2): InputMessage {
+  force(dir: Vec2, moveAutoOrigin = false): InputMessage {
     this.last = { x: dir.x, y: dir.y };
-    return { seq: ++this.seq, moveX: dir.x, moveY: dir.y };
+    this.lastMoveAutoOrigin = moveAutoOrigin;
+    return {
+      seq: ++this.seq,
+      moveX: dir.x,
+      moveY: dir.y,
+      ...(moveAutoOrigin ? { moveAutoOrigin: true } : {}),
+    };
   }
+
 
   get current(): Vec2 {
     return this.last;

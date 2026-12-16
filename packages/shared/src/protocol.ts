@@ -24,6 +24,9 @@ export interface JoinOptions {
 // ---------- เครื่องผู้เล่น → เซิร์ฟเวอร์ ----------
 
 export const C2S = {
+  toggleAuto: "toggleAuto",
+  setAutoRadius: "setAutoRadius",
+  setAutoSkill: "setAutoSkill",
   input: "input",
   attack: "attack",
   pickup: "pickup",
@@ -64,6 +67,7 @@ export interface InputMessage {
   seq: number;
   moveX: number;
   moveY: number;
+  moveAutoOrigin?: boolean;
 }
 
 export type AttackKind = "basic" | "skill";
@@ -282,6 +286,7 @@ export interface UseItemMessage {
 // ---------- เซิร์ฟเวอร์ → เครื่องผู้เล่น (นอกจากสถานะที่ซิงก์เอง) ----------
 
 export const S2C = {
+  autoState: "autoState",
   action: "action",
   hit: "hit",
   reward: "reward",
