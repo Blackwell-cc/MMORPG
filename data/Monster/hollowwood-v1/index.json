@@ -1,0 +1,39 @@
+{
+  "status": "proposed",
+  "mapId": "hollowwood-01",
+  "files": [
+    "briar-maw.json",
+    "birch-talon.json",
+    "rill-fang.json",
+    "hollow-knuckle.json",
+    "amber-weaver.json",
+    "cap-breaker.json"
+  ],
+  "sample": "target encounter proportions, not simultaneous spawns",
+  "means": [
+    {
+      "element": "ธรรมดา",
+      "multiplier": 1
+    },
+    {
+      "element": "ไฟ",
+      "multiplier": 1.175
+    },
+    {
+      "element": "น้ำ",
+      "multiplier": 0.9375
+    },
+    {
+      "element": "พืช",
+      "multiplier": 1.0875
+    },
+    {
+      "element": "ดิน",
+      "multiplier": 0.8375
+    },
+    {
+      "element": "ลม",
+      "multiplier": 1.175
+    }
+  ]
+}

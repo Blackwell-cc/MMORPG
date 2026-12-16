@@ -1,0 +1,104 @@
+{
+  "status": "proposal-v2",
+  "date": "2026-12-16",
+  "license": "Original UPCLASS Online concepts via OpenAI ImageGen, four owner-supplied visual references used as direction only. No third-party reference files included.",
+  "layout": "Six full-body PNGs 512x512 each, bottom-center anchor at 256,504. Alpha bounds in source/boxes.json. Attack icons 128x128. Review sizes enlarged.",
+  "files": [
+    {
+      "file": "source/creatures.png",
+      "sha256": "3d8083b1d12bba70465e91a43713d3fdb59bc76c4663f19dcf2c31d09afd6f29",
+      "source": "OpenAI ImageGen",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "source/actions.png",
+      "sha256": "bc3d270ec68bfea820119c2bd5a6430dd5cc31e8dd86d29117a1e18c6edac606",
+      "source": "OpenAI ImageGen",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "lineup.jpg",
+      "sha256": "2020516ccd73db963f12003798cb033722eda0fc6f5d3028836e22aba9a9d90f",
+      "source": "Chrome layout • art/final/hollowwood + this roster",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "map.jpg",
+      "sha256": "f9b724fca8a0f9d61c3384aaf6d9facd1be665e1afbc5929b816cb569b2145b1",
+      "source": "Chrome layout • art/final/hollowwood + this roster",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "monsters/briar-maw.png",
+      "sha256": "d192d46a4419cbb3f2d954ada68224fedf6821a310d0355eda9490d392f5dac7",
+      "source": "source/creatures.png",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "moves/briar-maw.png",
+      "sha256": "3eec10a7a7920ad354e83ec069e39bbad7818621d5e1accacf55f1620e30ea82",
+      "source": "source/actions.png",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "monsters/birch-talon.png",
+      "sha256": "0ffa7a4b0172f03094e3ba232b23c050484289ecc27021640cf3796cadb747ed",
+      "source": "source/creatures.png",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "moves/birch-talon.png",
+      "sha256": "38f4a6930a8f501c091fe6d00c7b12b645ece2bef818d9916c12c7423f85b30a",
+      "source": "source/actions.png",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "monsters/rill-fang.png",
+      "sha256": "63d3862f59fdf6a9d5d6217d1f4c3242176587cd954dc130ce13c9514276b67d",
+      "source": "source/creatures.png",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "moves/rill-fang.png",
+      "sha256": "6ebf3a929a355f12e158f03067b3d8c43a74ea76adb6b5a09cc993d8a0d099c7",
+      "source": "source/actions.png",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "monsters/hollow-knuckle.png",
+      "sha256": "2da3da802646605d18ed7ff92476f8ad114d8a15f8c0436913303a5cec5b044a",
+      "source": "source/creatures.png",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "moves/hollow-knuckle.png",
+      "sha256": "9fa89930d60d8f4d7c9f4e681d90af64346608d8d9a444fccb4c620dd29ba74b",
+      "source": "source/actions.png",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "monsters/amber-weaver.png",
+      "sha256": "c6e15694142d9d0032e9b34eb2898527814cb88a6a1bb6d1f01807bf9e28b901",
+      "source": "source/creatures.png",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "moves/amber-weaver.png",
+      "sha256": "6b914c59e80dc64299acca27138c479bbd1ea9f6022853504ea38b6f07e4bdce",
+      "source": "source/actions.png",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "monsters/cap-breaker.png",
+      "sha256": "2564091f7a2ad69e35354f148f0a40c9c7cef5953688659a6bbbed00b55c81c5",
+      "source": "source/creatures.png",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "moves/cap-breaker.png",
+      "sha256": "69c818ce8b7ff8b635f1907a4cfda96a19387dd9c05a4217feb5daf0fde74cb3",
+      "source": "source/actions.png",
+      "technical_checks_passed": true
+    }
+  ]
+}
