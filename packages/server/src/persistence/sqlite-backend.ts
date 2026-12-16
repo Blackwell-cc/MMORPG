@@ -35,6 +35,9 @@ import { ITEM } from "@upclass/shared/data/items.ts";
 import { STAT_IDS } from "@upclass/shared/data/growth.ts";
 import type { AllocateDecision, LearnDecision } from "@upclass/shared/rules/growth.ts";
 import { planDeposit } from "@upclass/shared/rules/storage.ts";
+import { applyExpGain } from "@upclass/shared/rules/progression.ts";
+import { expToNextLevel } from "@upclass/shared/data/progression.ts";
+import { applyJobExpGain, jobExpToNext } from "@upclass/shared/rules/growth.ts";
 import { decideName } from "./name-choice.ts";
 import { migrate } from "./schema.ts";
 import {
@@ -46,6 +49,7 @@ import {
   type StoryCompleteCommit,
   type StoryCompleteOutcome,
   type StoryProgressCommit,
+  type StoryProgressAfter,
   type StoryProgressOutcome,
   type StoryRecord,
   type StoryRequestRecord,
@@ -917,13 +921,14 @@ class SqliteSaveBackend implements SaveBackend {
     assertText(questId, "questId");
     if (grant) {
       assertInt(grant.coins, "grant.coins", 0);
+      assertInt(grant.baseExp, "grant.baseExp", 0);
+      assertInt(grant.jobExp, "grant.jobExp", 0);
       for (const it of grant.items) {
         assertText(it.itemTypeId, "grant.itemTypeId");
         assertInt(it.qty, "grant.qty", 1);
         if (it.itemTypeId === ITEM.coin) throw new Error("ให้เหรียญผ่าน grant.coins");
       }
     }
-    const resultJson = JSON.stringify(input.result);
     try {
       return this.#transaction("commitStoryComplete", (): StoryCompleteOutcome => {
         const prior = this.#s.requestOf.get(playerId, requestId);
@@ -934,19 +939,52 @@ class SqliteSaveBackend implements SaveBackend {
         const now = Date.now();
         // จบได้เมื่อทุกขั้นครบ (ตรวจในคำสั่งเดียวกับการเปลี่ยนสถานะ)
         if (Number(this.#s.completeQuest.run(now, now, playerId, questId).changes) !== 1) return { outcome: "not-ready" };
+        let after: StoryProgressAfter | null = null;
         if (grant) {
           if (grant.coins > 0) this.#addCoins(playerId, grant.coins);
           for (const it of grant.items) {
             if (!this.#addManyToBag(playerId, it.itemTypeId, it.qty, bagRules(it.itemTypeId))) throw new Abort<StoryCompleteOutcome>({ outcome: "bag-full" });
           }
+          after = this.#grantStoryExp(playerId, questId, grant.baseExp, grant.jobExp, now);
         }
-        this.#s.insertRequest.run(playerId, requestId, "submit", questId, resultJson, now);
-        return { outcome: "completed" };
+        const result = input.result(after);
+        this.#s.insertRequest.run(playerId, requestId, "submit", questId, JSON.stringify(result), now);
+        return { outcome: "completed", after, result };
       });
     } catch (err) {
       if (err instanceof Abort) return err.value as StoryCompleteOutcome;
       throw err;
     }
+  }
+
+  /** (G10.22) EXP ส่งเควสหลัก คิดจากค่าในฐานข้อมูล (ไม่เชื่อค่าในห้อง) · จด applied_rewards story:<questId> ครั้งเดียว */
+  #grantStoryExp(playerId: string, questId: string, baseExp: number, jobExp: number, now: number): StoryProgressAfter {
+    const player = this.#q.playerById.get(playerId)!;
+    const job = this.#q.jobOf.get(playerId)!;
+    const level0 = int(player, "level");
+    const exp0 = int(player, "exp");
+    const jobLevel0 = int(job, "job_level");
+    const jobExp0 = int(job, "job_exp");
+    const base = applyExpGain(level0, exp0, baseExp);
+    const jobR = applyJobExpGain(jobLevel0, jobExp0, jobExp);
+    if (Number(this.#q.insertReward.run(playerId, `story:${questId}`, baseExp, now).changes) !== 1) throw new Error(`รางวัลเควส ${questId} ถูกให้ไปแล้ว`);
+    this.#q.updateProgress.run(base.level, base.exp, now, playerId);
+    this.#q.updateJob.run(jobR.jobLevel, jobR.jobExp, now, playerId);
+    const gained = (lv0: number, xp0: number, lv: number, xp: number, need: (l: number) => number) => {
+      let total = xp - xp0;
+      for (let l = lv0; l < lv; l++) total += need(l);
+      return Math.max(0, total);
+    };
+    return {
+      level: base.level,
+      exp: base.exp,
+      leveledUp: base.leveledUp,
+      jobLevel: jobR.jobLevel,
+      jobExp: jobR.jobExp,
+      jobLeveledUp: jobR.leveledUp,
+      baseExpGained: gained(level0, exp0, base.level, base.exp, expToNextLevel),
+      jobExpGained: gained(jobLevel0, jobExp0, jobR.jobLevel, jobR.jobExp, jobExpToNext),
+    };
   }
 
   async addStoryFlag(playerId: string, flag: string): Promise<boolean> {

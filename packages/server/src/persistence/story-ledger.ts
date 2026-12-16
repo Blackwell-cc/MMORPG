@@ -2,7 +2,7 @@
 // ทุก commit ทำในรายการเดียว (SqliteSaveBackend.#transaction) ไม่สำเร็จไม่เปลี่ยนอะไร · คำขอที่สำเร็จแล้วส่งรหัสเดิมซ้ำได้ผลเดิม
 // การตัดสินว่ารับ นับ ส่งได้ไหม อยู่ที่ shared/data/main-story.ts และ server/src/story/story-service.ts · ที่นี่ตรวจซ้ำเฉพาะสิ่งที่ต้องดูฐานข้อมูล
 import type { DatabaseSync, SQLInputValue, StatementSync } from "node:sqlite";
-import type { MainStoryId, StoryQuestSave } from "@upclass/shared/data/main-story.ts";
+import type { MainStoryId, StoryGrant, StoryQuestSave } from "@upclass/shared/data/main-story.ts";
 import type { BagRules } from "./types.ts";
 
 export interface StoryRecord {
@@ -47,10 +47,27 @@ export interface StoryCompleteCommit {
   playerId: string;
   requestId: string;
   questId: MainStoryId;
-  /** รางวัลของตอน (ให้ในรายการเดียวกับการจบ) · EXP ให้ผ่านระบบเติบโตด้วยรหัสรางวัลเดิมหลังจบ ไม่อยู่ที่นี่ */
-  grant?: { coins: number; items: readonly { itemTypeId: string; qty: number }[] };
+  /**
+   * รางวัลของตอน ให้ในรายการเดียวกับการจบ: เหรียญ ไอเทม Base EXP และ Job EXP (คิดเลเวลจากค่าในฐานข้อมูลตอนนั้น)
+   * จด applied_rewards รหัส story:<questId> ไว้ด้วย · Job ตันแล้วไม่ได้ Job EXP เพิ่ม (applyJobExpGain)
+   */
+  grant?: StoryGrant;
   bagRules: (itemTypeId: string) => BagRules;
-  result: unknown;
+  /** สร้างผลที่บันทึกคู่คำขอ จากค่าหลังรับรางวัล (ไม่มีรางวัล = null) */
+  result: (after: StoryProgressAfter | null) => unknown;
+}
+
+/** เลเวลหลังรับรางวัลส่งงาน · ห้องใช้ตั้งค่าในหน่วยความจำให้ตรงฐานข้อมูล (ไม่งั้นรางวัลล่าครั้งถัดไปจะถูกมองว่าถอยหลัง) */
+export interface StoryProgressAfter {
+  level: number;
+  exp: number;
+  leveledUp: boolean;
+  jobLevel: number;
+  jobExp: number;
+  jobLeveledUp: boolean;
+  /** EXP ที่เพิ่มจริง (ชนเพดานแล้วอาจน้อยกว่ารางวัล) */
+  baseExpGained: number;
+  jobExpGained: number;
 }
 
 export type StoryAcceptOutcome = { outcome: "accepted" } | { outcome: "replay"; record: StoryRequestRecord } | { outcome: "exists" };
@@ -61,7 +78,7 @@ export type StoryProgressOutcome =
   | { outcome: "not-active" }
   | { outcome: "full" };
 export type StoryCompleteOutcome =
-  | { outcome: "completed" }
+  | { outcome: "completed"; after: StoryProgressAfter | null; result: unknown }
   | { outcome: "replay"; record: StoryRequestRecord }
   | { outcome: "not-active" }
   | { outcome: "not-ready" }

@@ -2,24 +2,27 @@
 // ที่มา: Codex data/Quest/main-story/quests.json และรหัสคิวจาก data/Quest/main-story/dialogue.json (189 คิว ไม่คัดคำพูด)
 // ตรวจและแปลงเป็นชนิดข้อมูลด้วย loadMainStory() ใน main-story.ts
 
-export const MAIN_STORY_QUESTS_SHA256 = "2b7f4a8cd80e1226b300341f4a53a66c1f365f75a81093348085c8153425e4a1";
+export const MAIN_STORY_QUESTS_SHA256 = "065e49f5eca12c587b84894c59a55281a2eaf468a3fd6b3288a1e393befc4fe2";
 export const MAIN_STORY_DIALOGUE_SHA256 = "66da01f655856de1c8f352b64d315d2e0890b99507f4cdc7829e66a4f0cb22b5";
 
 /** quests.json ทั้งไฟล์ตามต้นฉบับ (ยังไม่ตรวจ) */
 export const MAIN_STORY_RAW: unknown = {
-  "formatVersion": 1,
+  "formatVersion": 2,
   "packageId": "main-return",
   "status": {
     "story": "owner-approved",
     "dialogue": "owner-approved",
     "integration": "handoff-only",
-    "runtimeEnabled": false
+    "runtimeEnabled": false,
+    "balance": "owner-approved",
+    "lootGuarantee": "owner-approved"
   },
   "source": {
     "dialogue": "../main-quest-dialogue.md",
     "story": "../main-story-1-10.md",
     "task": "G10.24",
-    "integrationTask": "G10.22"
+    "integrationTask": "G10.22",
+    "balanceTask": "G10.26"
   },
   "entities": {
     "มีนา": {
@@ -78,8 +81,8 @@ export const MAIN_STORY_RAW: unknown = {
     }
   },
   "parameters": {
-    "episode02.slimeGoal": null,
-    "episode04.slimeGoal": null
+    "episode02.slimeGoal": 8,
+    "episode04.slimeGoal": 12
   },
   "points": {
     "kai-town-gate": {
@@ -168,7 +171,31 @@ export const MAIN_STORY_RAW: unknown = {
         "completionFact": "reported",
         "legacyQuestId": "first-steps",
         "legacyDoneDoesNotCompleteEpisode": true,
-        "neverGrantStarterItems": true
+        "neverGrantStarterItems": true,
+        "approvedGoals": {
+          "buyPotion": 1,
+          "defeatSlime": 3,
+          "collectJelly": 1,
+          "sellJelly": 1
+        },
+        "starterGrant": {
+          "coins": 12,
+          "items": [
+            {
+              "itemTypeId": "weapon.traveler-sword",
+              "qty": 1
+            }
+          ],
+          "onceOnJoin": true,
+          "authority": "G10.2",
+          "approval": {
+            "status": "owner-approved",
+            "date": "2026-12-16",
+            "task": "G10.26"
+          }
+        },
+        "completionRewardRef": "main-return-01.reward",
+        "lootGuaranteeRef": "tutorialJellyGuarantee"
       },
       "objectives": [
         {
@@ -236,8 +263,23 @@ export const MAIN_STORY_RAW: unknown = {
         "E1-23"
       ],
       "reward": {
-        "kind": "external-only",
-        "source": "G10.2",
+        "kind": "configured",
+        "experience": 30,
+        "jobExperience": 15,
+        "coins": 8,
+        "items": [
+          {
+            "itemTypeId": "potion.hp-s",
+            "qty": 2
+          }
+        ],
+        "approval": {
+          "status": "owner-approved",
+          "date": "2026-12-16",
+          "task": "G10.26"
+        },
+        "grantOnceOnSubmit": true,
+        "authority": "G10.2/tutorial-completion",
         "additionalGrant": false
       },
       "scenes": [
@@ -475,7 +517,6 @@ export const MAIN_STORY_RAW: unknown = {
         "unlock": "main-return-03"
       },
       "blockers": [
-        "episode02.slimeGoal",
         "kai-binding",
         "kai-town-gate",
         "kai-return",
@@ -483,12 +524,23 @@ export const MAIN_STORY_RAW: unknown = {
       ],
       "recommendedLevelIsGate": false,
       "reward": {
-        "kind": "unconfigured",
-        "coins": null,
-        "experience": null,
-        "items": null,
-        "missingIsNotZero": true,
-        "ownerDecisionRequired": true
+        "kind": "configured",
+        "experience": 80,
+        "jobExperience": 40,
+        "coins": 18,
+        "items": [
+          {
+            "itemTypeId": "potion.hp-s",
+            "qty": 2
+          }
+        ],
+        "approval": {
+          "status": "owner-approved",
+          "date": "2026-12-16",
+          "task": "G10.26"
+        },
+        "grantOnceOnSubmit": true,
+        "authority": "G10.22/quest-completion"
       },
       "replayable": false,
       "acceptPolicy": "explicit-accept-after-prerequisites",
@@ -615,12 +667,23 @@ export const MAIN_STORY_RAW: unknown = {
       ],
       "recommendedLevelIsGate": false,
       "reward": {
-        "kind": "unconfigured",
-        "coins": null,
-        "experience": null,
-        "items": null,
-        "missingIsNotZero": true,
-        "ownerDecisionRequired": true
+        "kind": "configured",
+        "experience": 100,
+        "jobExperience": 50,
+        "coins": 12,
+        "items": [
+          {
+            "itemTypeId": "potion.hp-s",
+            "qty": 1
+          }
+        ],
+        "approval": {
+          "status": "owner-approved",
+          "date": "2026-12-16",
+          "task": "G10.26"
+        },
+        "grantOnceOnSubmit": true,
+        "authority": "G10.22/quest-completion"
       },
       "replayable": false,
       "acceptPolicy": "explicit-accept-after-prerequisites",
@@ -779,7 +842,6 @@ export const MAIN_STORY_RAW: unknown = {
         "unlock": "main-return-05"
       },
       "blockers": [
-        "episode04.slimeGoal",
         "zen-binding",
         "zen-sign-rest",
         "old-sign-back",
@@ -789,12 +851,23 @@ export const MAIN_STORY_RAW: unknown = {
       ],
       "recommendedLevelIsGate": false,
       "reward": {
-        "kind": "unconfigured",
-        "coins": null,
-        "experience": null,
-        "items": null,
-        "missingIsNotZero": true,
-        "ownerDecisionRequired": true
+        "kind": "configured",
+        "experience": 180,
+        "jobExperience": 90,
+        "coins": 30,
+        "items": [
+          {
+            "itemTypeId": "potion.hp-s",
+            "qty": 3
+          }
+        ],
+        "approval": {
+          "status": "owner-approved",
+          "date": "2026-12-16",
+          "task": "G10.26"
+        },
+        "grantOnceOnSubmit": true,
+        "authority": "G10.22/quest-completion"
       },
       "replayable": false,
       "acceptPolicy": "explicit-accept-after-prerequisites",
@@ -909,12 +982,23 @@ export const MAIN_STORY_RAW: unknown = {
       ],
       "recommendedLevelIsGate": false,
       "reward": {
-        "kind": "unconfigured",
-        "coins": null,
-        "experience": null,
-        "items": null,
-        "missingIsNotZero": true,
-        "ownerDecisionRequired": true
+        "kind": "configured",
+        "experience": 160,
+        "jobExperience": 80,
+        "coins": 20,
+        "items": [
+          {
+            "itemTypeId": "potion.hp-s",
+            "qty": 1
+          }
+        ],
+        "approval": {
+          "status": "owner-approved",
+          "date": "2026-12-16",
+          "task": "G10.26"
+        },
+        "grantOnceOnSubmit": true,
+        "authority": "G10.22/quest-completion"
       },
       "replayable": false,
       "acceptPolicy": "explicit-accept-after-prerequisites",
@@ -1105,19 +1189,65 @@ export const MAIN_STORY_RAW: unknown = {
       ],
       "recommendedLevelIsGate": false,
       "reward": {
-        "kind": "unconfigured",
-        "coins": null,
-        "experience": null,
-        "items": null,
-        "missingIsNotZero": true,
-        "ownerDecisionRequired": true
+        "kind": "configured",
+        "experience": 250,
+        "jobExperience": 125,
+        "coins": 40,
+        "items": [
+          {
+            "itemTypeId": "potion.hp-s",
+            "qty": 3
+          }
+        ],
+        "approval": {
+          "status": "owner-approved",
+          "date": "2026-12-16",
+          "task": "G10.26"
+        },
+        "grantOnceOnSubmit": true,
+        "authority": "G10.22/quest-completion"
       },
       "replayable": false,
       "acceptPolicy": "explicit-accept-after-prerequisites",
       "submitPolicy": "explicit-confirm-after-all-objectives; server-persists-before-success",
       "stepsProposedForIntegration": true
     }
-  ]
+  ],
+  "balanceApproval": {
+    "status": "owner-approved",
+    "date": "2026-12-16",
+    "task": "G10.26"
+  },
+  "tutorialJellyGuarantee": {
+    "approval": {
+      "status": "owner-approved",
+      "date": "2026-12-16",
+      "task": "G10.26"
+    },
+    "questId": "guild-journey",
+    "monsterTypeId": "slime.leaf",
+    "itemTypeId": "mat.slime-jelly",
+    "minimumEligibleQty": 1,
+    "withinFirstCreditedKills": 3,
+    "start": "after-server-confirmed-guild-join",
+    "scope": "per-character-first-tutorial-only",
+    "countOnlyUniqueCreditedKills": true,
+    "allowCreditBeforeEquipOrBuy": true,
+    "naturalDropCounts": true,
+    "checkCurrentNaturalRollBeforeTopUp": true,
+    "topUpAtKill": 3,
+    "topUp": "only-shortfall-to-1",
+    "ownership": "entitled-character; another player cannot consume this entitlement",
+    "delivery": "world-drop; manual pickup and manual sale remain required",
+    "idempotency": "same-character/same-tutorial/same-kill/same-entitlement",
+    "persistentEntitlement": true,
+    "reconnect": "restore-same-unclaimed-entitlement; never-create-a-second-claim",
+    "claim": "atomic-save-inventory-and-consume-entitlement; do-not-mark-collected-at-spawn",
+    "onceSatisfied": "no-new-guarantee-even-if-item-sold-consumed-or-lost-after-claim",
+    "inventoryFull": "keep-entitlement-unclaimed-until-manual-pickup-succeeds",
+    "normalLootTableUnchanged": true,
+    "implementationNotes": "approved-balance.md"
+  }
 };
 
 /** รหัสคิวทั้งหมดใน dialogue.json เรียงตามต้นฉบับ */

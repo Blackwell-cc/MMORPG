@@ -7,8 +7,11 @@
 //   - สถานะของตัวละคร locked → available → active → ready → completed (storyStatus) คำนวณจากเซฟ ไม่เก็บซ้ำ
 //   - ขั้นไหนเปิดให้นับ (openObjectives) ตามลำดับ after · ใครได้เครดิตล่า (storyKillCredit = ตีโดนจริงเท่านั้น)
 // ตอน 1 (main-return-01) เป็นตัวเชื่อมบทสอน G10.2 (guild-journey) เท่านั้น: จบเมื่อบทสอนบันทึก reported · ไม่มีเซฟของตัวเอง ไม่ให้ของซ้ำ
+//   (รางวัลส่งงานตอน 1 G10.2 จ่ายในรายการส่ง guild-journey · ที่นี่แสดงอย่างเดียว kind "external")
+// ตัวเลขที่เจ้าของรับแล้ว (G10.26 · quests.json รูปแบบ 2): เป้าล่า 3/8/12 · รางวัลส่งรวม 800 Base / 400 Job / 128 เหรียญ / ยาเล็ก 12
 // รายละเอียดการบันทึก: packages/server/src/persistence/schema.ts รุ่น 11 · การตัดสินคำขอ: packages/server/src/story/
 import { MAIN_STORY_CUE_IDS, MAIN_STORY_RAW } from "./main-story.generated.ts";
+import { ITEM } from "./items.ts";
 import { FIELD_MONSTER_TYPE_IDS } from "./slime.ts";
 
 /** คีย์ที่จองไว้ (G10.24) เรียงตามตอน */
@@ -17,7 +20,7 @@ export type MainStoryId = (typeof MAIN_STORY_KEYS)[number];
 /** ตอนที่เป็นตัวเชื่อมบทสอน (ไม่มีเซฟของตัวเอง) */
 export const MAIN_STORY_TUTORIAL_EPISODE: MainStoryId = "main-return-01";
 /** รุ่นโครงขั้นที่โค้ดนี้เข้าใจ (formatVersion ของไฟล์) · เก็บคู่กับทุกตอนที่รับ เพื่อย้ายรุ่นเซฟเมื่อโครงขั้นเปลี่ยน */
-export const MAIN_STORY_FORMAT = 1;
+export const MAIN_STORY_FORMAT = 2;
 /** ป้ายของตอนที่ยังขาดค่า (แสดงในข้อมูลและหน้าจอ ไม่เดาค่า) */
 export const PENDING_LABEL = "รอกำหนด";
 
@@ -39,11 +42,23 @@ export interface StoryObjectiveDef {
   sourceStep: string | null;
 }
 
+export interface StoryGrant {
+  coins: number;
+  /** Base EXP (reward.experience) */
+  baseExp: number;
+  /** Job EXP (reward.jobExperience) · ไม่คูณจาก Base ซ้ำ */
+  jobExp: number;
+  items: readonly { itemTypeId: string; qty: number }[];
+}
+
 export type StoryReward =
-  | { kind: "external-only"; source: string }
+  /** ระบบอื่นจ่าย (ตอน 1 = G10.2 ในรายการส่ง guild-journey) · ตัวเชื่อมห้ามจ่ายซ้ำ */
+  | ({ kind: "external"; authority: string } & StoryGrant)
+  /** เซิร์ฟเวอร์เควสหลักจ่ายครั้งเดียวตอนส่ง ในรายการเดียวกับการจบ */
+  | ({ kind: "configured"; authority: string } & StoryGrant)
+  /** ยังไม่กำหนด (ทุกช่อง null) · ตอนนี้รอกำหนด ส่งไม่ได้ */
   | { kind: "unconfigured" }
-  | { kind: "none" }
-  | { kind: "configured"; coins: number; baseExp: number; jobExp: number; items: readonly { itemTypeId: string; qty: number }[] };
+  | { kind: "none" };
 
 export interface StorySceneDef {
   key: string;
@@ -111,6 +126,8 @@ export interface ValidateOptions {
   cueIds?: readonly string[];
   /** รหัสมอนที่มีจริง (ไม่ใส่ = มอนทุ่งในเกม) */
   monsterTypeIds?: readonly string[];
+  /** รหัสไอเทมที่มีจริง (ไม่ใส่ = ITEM ของเกม) */
+  itemTypeIds?: readonly string[];
 }
 
 // ---------- อ่านและตรวจ ----------
@@ -186,6 +203,7 @@ export function validateMainStory(raw: unknown, options: ValidateOptions = {}): 
 
   const cueSet = options.cueIds ? new Set(options.cueIds) : null;
   const monsters = new Set(options.monsterTypeIds ?? FIELD_MONSTER_TYPE_IDS);
+  const items = new Set<string>(options.itemTypeIds ?? Object.values(ITEM));
   const checkCues = (where: string, v: unknown): string[] => {
     const list = strArr(v);
     if (!list) {
@@ -262,7 +280,7 @@ export function validateMainStory(raw: unknown, options: ValidateOptions = {}): 
       });
     }
 
-    const reward = parseReward(q.reward, where, err);
+    const reward = parseReward(q.reward, where, err, id === MAIN_STORY_TUTORIAL_EPISODE, items);
     const effect = isObj(q.completionEffect) ? q.completionEffect : (err(where, "ไม่มี completionEffect"), {} as Obj);
     const wantUnlock = MAIN_STORY_KEYS[i + 1] ?? null;
     if ((effect.unlock ?? null) !== wantUnlock) err(where, `completionEffect.unlock ต้องเป็น ${String(wantUnlock)}`);
@@ -330,33 +348,44 @@ export function validateMainStory(raw: unknown, options: ValidateOptions = {}): 
   };
 }
 
-function parseReward(v: unknown, where: string, err: (w: string, m: string) => void): StoryReward {
+function parseReward(v: unknown, where: string, err: (w: string, m: string) => void, tutorial: boolean, items: ReadonlySet<string>): StoryReward {
+  const at = `${where}.reward`;
   if (!isObj(v)) {
     err(where, "ไม่มี reward");
     return { kind: "unconfigured" };
   }
-  switch (v.kind) {
-    case "external-only":
-      if (v.additionalGrant !== false) err(`${where}.reward`, "ตอนที่ใช้บทสอนห้ามให้ของเพิ่ม (additionalGrant ต้องเป็น false)");
-      return { kind: "external-only", source: String(v.source) };
-    case "unconfigured":
-      // ค่าที่หายห้ามแปลงเป็นศูนย์: ยังไม่กำหนดต้องเป็น null ทุกช่อง
-      for (const k of ["coins", "experience", "items"]) if (v[k] !== null && v[k] !== undefined) err(`${where}.reward.${k}`, "ยังไม่กำหนดต้องเป็น null");
-      return { kind: "unconfigured" };
-    case "none":
-      return { kind: "none" };
-    case "configured": {
-      const exp = isObj(v.experience) ? v.experience : {};
-      const nonNeg = (x: unknown, k: string) => (Number.isSafeInteger(x) && (x as number) >= 0 ? (x as number) : (err(`${where}.reward.${k}`, "ต้องเป็นจำนวนเต็มตั้งแต่ 0"), 0));
-      const items = Array.isArray(v.items)
-        ? v.items.filter(isObj).map((it) => ({ itemTypeId: String(it.itemTypeId), qty: isPosInt(it.qty) ? it.qty : (err(`${where}.reward.items`, "qty ต้องตั้งแต่ 1"), 1) }))
-        : (err(`${where}.reward.items`, "ต้องเป็นรายการ"), []);
-      return { kind: "configured", coins: nonNeg(v.coins, "coins"), baseExp: nonNeg(exp.base ?? 0, "experience.base"), jobExp: nonNeg(exp.job ?? 0, "experience.job"), items };
-    }
-    default:
-      err(`${where}.reward`, `ไม่รู้จักชนิด ${String(v.kind)}`);
-      return { kind: "unconfigured" };
+  if (v.kind === "unconfigured") {
+    // ค่าที่หายห้ามแปลงเป็นศูนย์: ยังไม่กำหนดต้องเป็น null ทุกช่อง
+    for (const k of ["coins", "experience", "jobExperience", "items"]) if (v[k] !== null && v[k] !== undefined) err(`${at}.${k}`, "ยังไม่กำหนดต้องเป็น null");
+    if (tutorial) err(at, "ตอน 1 ต้องมีรางวัลที่ G10.2 จ่าย");
+    return { kind: "unconfigured" };
   }
+  if (v.kind === "none") return { kind: "none" };
+  if (v.kind !== "configured") {
+    err(at, `ไม่รู้จักชนิด ${String(v.kind)}`);
+    return { kind: "unconfigured" };
+  }
+  // ค่าทุกช่องต้องมีจริง (ไม่มี null แทน 0)
+  const whole = (x: unknown, k: string) => (Number.isSafeInteger(x) && (x as number) >= 0 ? (x as number) : (err(`${at}.${k}`, `ต้องเป็นจำนวนเต็มตั้งแต่ 0 ได้ ${JSON.stringify(x)}`), 0));
+  const list = Array.isArray(v.items) ? v.items : (err(`${at}.items`, "ต้องเป็นรายการ (ไม่มีของ = [])"), []);
+  const grantItems = list.map((it: unknown) => {
+    const o = isObj(it) ? it : {};
+    const itemTypeId = typeof o.itemTypeId === "string" ? o.itemTypeId : "";
+    if (!items.has(itemTypeId)) err(`${at}.items`, `ไม่มีไอเทม ${String(o.itemTypeId)} ในเกม`);
+    if (itemTypeId === ITEM.coin) err(`${at}.items`, "เหรียญใช้ช่อง coins");
+    return { itemTypeId, qty: isPosInt(o.qty) ? o.qty : (err(`${at}.items`, "qty ต้องตั้งแต่ 1"), 1) };
+  });
+  const grant: StoryGrant = { coins: whole(v.coins, "coins"), baseExp: whole(v.experience, "experience"), jobExp: whole(v.jobExperience, "jobExperience"), items: grantItems };
+  if (v.grantOnceOnSubmit !== true) err(at, "รางวัลต้องให้ครั้งเดียวตอนส่ง (grantOnceOnSubmit)");
+  const authority = typeof v.authority === "string" ? v.authority : "";
+  if (tutorial) {
+    // ตอน 1: G10.2 จ่ายในรายการส่งบทสอน ตัวเชื่อมห้ามจ่ายเพิ่ม
+    if (v.additionalGrant !== false) err(at, "ตอนที่ใช้บทสอนห้ามให้ของเพิ่ม (additionalGrant ต้องเป็น false)");
+    if (!authority.startsWith("G10.2/")) err(at, "ตอน 1 ต้องจ่ายโดย G10.2");
+    return { kind: "external", authority, ...grant };
+  }
+  if (authority !== "G10.22/quest-completion") err(at, `authority ต้องเป็น G10.22/quest-completion ได้ ${authority}`);
+  return { kind: "configured", authority, ...grant };
 }
 
 let cached: MainStory | undefined;

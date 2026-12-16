@@ -20,13 +20,14 @@ import {
   type MainStory,
   type MainStoryId,
   type StoryContext,
+  type StoryGrant,
   type StoryObjectiveKind,
   type StoryQuestSave,
   type StoryRefusal,
   type StoryStatus,
 } from "@upclass/shared/data/main-story.ts";
 import { NPC_BY_ID, TALK_RANGE } from "@upclass/shared/data/npcs.ts";
-import type { StoryLedger, StoryRecord, StoryRequestKind } from "../persistence/story-ledger.ts";
+import type { StoryLedger, StoryProgressAfter, StoryRecord, StoryRequestKind } from "../persistence/story-ledger.ts";
 import type { BagRules } from "../persistence/types.ts";
 
 /** ตำแหน่งของผู้เล่นตอนส่งคำขอ (ห้องอ่านจากสถานะของตัวเอง ไม่เชื่อค่าจากไคลเอนต์) */
@@ -39,7 +40,17 @@ export interface StoryPlace {
 export type StoryFailReason = StoryRefusal | "too-far" | "wrong-map" | "bad-request" | "bag-full";
 
 export type StoryResult =
-  | { ok: true; kind: StoryRequestKind; questId: MainStoryId; objectiveKey?: string; progress?: number; goal?: number }
+  | {
+      ok: true;
+      kind: StoryRequestKind;
+      questId: MainStoryId;
+      objectiveKey?: string;
+      progress?: number;
+      goal?: number;
+      /** ส่งงาน: รางวัลที่ให้ และเลเวลหลังรับ (ห้องตั้งค่าในหน่วยความจำตามนี้) */
+      reward?: StoryGrant;
+      after?: StoryProgressAfter;
+    }
   | { ok: false; reason: StoryFailReason };
 
 /** สิ่งที่ไคลเอนต์ (ทีมหน้าจอ) ใช้แสดงหน้าคุยและเครื่องหมาย · ทุกค่ามาจากเซิร์ฟเวอร์ */
@@ -50,6 +61,8 @@ export interface StorySnapshot {
     title: string;
     status: StoryStatus;
     gate: { open: boolean; label: EpisodeGate["label"]; missing: string[] };
+    /** รางวัลส่งงาน (ตอน 1 = G10.2 จ่าย) · null = รอกำหนด */
+    reward: (StoryGrant & { paidBy: string }) | null;
     /** NPC ให้และรับส่ง (null = ยังไม่มีรหัส) */
     acceptorNpcId: string | null;
     submitNpcId: string | null;
@@ -142,6 +155,10 @@ export function createStoryService(deps: StoryServiceDeps): StoryService {
             title: def.title,
             status: storyStatus(story, def.id, ctx),
             gate: { open: gate.open, label: gate.label, missing: gate.missing.map((m) => m.key) },
+            reward:
+              def.reward.kind === "configured" || def.reward.kind === "external"
+                ? { coins: def.reward.coins, baseExp: def.reward.baseExp, jobExp: def.reward.jobExp, items: def.reward.items, paidBy: def.reward.authority }
+                : null,
             acceptorNpcId: story.entities.get(def.acceptor)?.npcId ?? null,
             submitNpcId: story.entities.get(def.submitTo)?.npcId ?? null,
             objectives: def.objectives.map((o) => ({
@@ -224,12 +241,19 @@ export function createStoryService(deps: StoryServiceDeps): StoryService {
       // รางวัลยังไม่กำหนด = ส่งไม่ได้ (ไม่ให้ 0 แทน) · ตอนที่รับแล้วแต่เจ้าของยังไม่เลือกรางวัลจึงค้างที่ "พร้อมส่ง"
       const reward = def.reward;
       if (reward.kind === "unconfigured") return { ok: false, reason: "pending" };
-      const grant = reward.kind === "configured" ? { coins: reward.coins, items: reward.items } : undefined;
-      const result: StoryResult = { ok: true, kind: "submit", questId: def.id };
-      const out = await deps.ledger.commitStoryComplete({ playerId, requestId, questId: def.id, grant, bagRules: deps.bagRules, result });
+      const grant: StoryGrant | undefined =
+        reward.kind === "configured" ? { coins: reward.coins, baseExp: reward.baseExp, jobExp: reward.jobExp, items: reward.items } : undefined;
+      const out = await deps.ledger.commitStoryComplete({
+        playerId,
+        requestId,
+        questId: def.id,
+        grant,
+        bagRules: deps.bagRules,
+        result: (after): StoryResult => ({ ok: true, kind: "submit", questId: def.id, ...(grant ? { reward: grant } : {}), ...(after ? { after } : {}) }),
+      });
       switch (out.outcome) {
         case "completed":
-          return result;
+          return out.result as StoryResult;
         case "replay":
           return out.record.result as StoryResult;
         case "bag-full":

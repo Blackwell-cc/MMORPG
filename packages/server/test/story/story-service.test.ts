@@ -1,13 +1,15 @@
 // (G10.22 แชมป์ 16 ธ.ค. 2026) บริการและการบันทึกเควสหลัก (ฐานข้อมูลรุ่น 11)
 // ครอบคลุม acceptance Q03 ล็อก · Q04 ผิดแมพหรือไกล · Q05 ไม่ยกยอด · Q06/Q13 ผู้เล่นแยกกัน · Q07/Q09 ลำดับ · Q11 พร้อมส่งไม่จบเอง
 // · Q14 ปิดเปิดยังอยู่ · Q15 ส่งซ้ำพร้อมกันไม่ซ้ำผล · Q23 ย้ายรุ่นเก็บข้อมูลเดิม · ค่ารอกำหนดรับไม่ได้
-// ใช้ข้อมูลจริงของ Codex ที่เติมค่าทดสอบ (ไม่ใช่ค่าที่เจ้าของเลือก)
+// ใช้ข้อมูลจริงของ Codex (เป้าล่าและรางวัลที่เจ้าของรับ G10.26) · เติมด้วยค่าทดสอบเฉพาะรหัสคนใหม่ พิกัดจุด และการเปิดใช้ที่ยังรอ
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { test } from "node:test";
 import { ITEM } from "@upclass/shared/data/items.ts";
+import { applyJobExpGain } from "@upclass/shared/rules/growth.ts";
+import { applyExpGain } from "@upclass/shared/rules/progression.ts";
 import { MAIN_STORY_CUE_IDS, MAIN_STORY_RAW } from "@upclass/shared/data/main-story.generated.ts";
 import { PENDING_LABEL, validateMainStory, type MainStory } from "@upclass/shared/data/main-story.ts";
 import type { ItemStack } from "@upclass/shared";
@@ -19,18 +21,13 @@ import { memorySaves, tempSaves } from "../persistence/temp-save.ts";
 const TOWN: StoryPlace = { mapId: "town-test", x: 0, y: 0 };
 const BAG = (maxBagStacks = 200) => () => ({ maxBagStacks, maxStackQty: 9999, stackable: true });
 
-/** ข้อมูลจริงที่เติมค่าทดสอบ: เป้าล่า 3 และ 2 · รางวัล 10 เหรียญ (ตอน 3 ได้ยาเล็ก 2) · จุดทุกจุดบนแมพ field-test ห่างกัน 1,000 */
+/** ข้อมูลจริง + รหัสคนใหม่ test-<ref> + จุดทุกจุดบนแมพ field-test ห่างกัน 1,000 · เป้าล่า 8/12 และรางวัลตามที่เจ้าของรับ */
 function filledStory(): MainStory {
   const raw = structuredClone(MAIN_STORY_RAW) as any;
   raw.status.runtimeEnabled = true;
-  raw.parameters["episode02.slimeGoal"] = 3;
-  raw.parameters["episode04.slimeGoal"] = 2;
   for (const e of Object.values(raw.entities) as any[]) if (!e.npcId && ["kai", "luna", "zen", "nadia"].includes(e.ref)) e.npcId = `test-${e.ref}`;
   let x = 0;
   for (const p of Object.values(raw.points) as any[]) Object.assign(p, { mapId: "field-test", x: (x += 1000), y: 0 });
-  for (const q of raw.quests)
-    if (q.reward.kind === "unconfigured")
-      q.reward = { kind: "configured", coins: 10, experience: { base: 0, job: 0 }, items: q.id === "main-return-03" ? [{ itemTypeId: ITEM.hpPotionS, qty: 2 }] : [] };
   const { story, errors } = validateMainStory(raw, { cueIds: MAIN_STORY_CUE_IDS });
   assert.deepEqual(errors, []);
   return story!;
@@ -54,7 +51,7 @@ function service(save: SaveBackend, opts: { reported?: Set<string>; story?: Main
 const qty = (bag: ItemStack[], typeId: string) => bag.filter((s) => s.itemTypeId === typeId).reduce((n, s) => n + s.qty, 0);
 const statusOf = async (s: StoryService, playerId: string) => Object.fromEntries((await s.snapshot(playerId)).quests.map((q) => [q.id, q.status]));
 
-test("ข้อมูลจริงของ Codex (ยังว่าง): ทุกตอนรอกำหนด รับไม่ได้ · ไม่ต่อบทสอน = ตอน 1 ก็รอ G10.2", async (t) => {
+test("ข้อมูลจริงของ Codex (ยังขาดรหัสคน พิกัด และการเปิดใช้): ทุกตอนรอกำหนด รับไม่ได้ · ไม่ต่อบทสอน = ตอน 1 ก็รอ G10.2", async (t) => {
   const { save } = memorySaves(t);
   const { playerId } = await save.loadOrCreatePlayer("story-pending", "A");
   const real = createStoryService({ ledger: save, bagRules: BAG(), npcPlace: () => TOWN });
@@ -62,7 +59,10 @@ test("ข้อมูลจริงของ Codex (ยังว่าง): ท
   assert.ok(snap.quests.every((q) => !q.gate.open && q.gate.label === PENDING_LABEL));
   assert.ok(snap.quests[0]!.gate.missing.includes("tutorial:G10.2"));
   const ep2 = snap.quests[1]!;
-  assert.equal(ep2.objectives[0]!.goal, null, "เป้าที่ยังไม่กำหนดแสดง null ไม่ใช่ 0");
+  assert.equal(ep2.objectives[0]!.goal, 8, "เป้าที่เจ้าของรับ (G10.26)");
+  assert.deepEqual(ep2.reward, { coins: 18, baseExp: 80, jobExp: 40, items: [{ itemTypeId: ITEM.hpPotionS, qty: 2 }], paidBy: "G10.22/quest-completion" });
+  assert.deepEqual(ep2.gate.missing.sort(), ["npc:kai", "point:kai-return", "runtime:disabled", "tutorial:G10.2"]);
+  assert.equal(snap.quests[0]!.reward?.paidBy, "G10.2/tutorial-completion", "ตอน 1 แสดงรางวัลที่บทสอนจ่าย");
   assert.deepEqual(await real.accept({ playerId, requestId: "a1", questId: "main-return-02", at: TOWN }), { ok: false, reason: "pending" });
   assert.equal((await save.storyOf(playerId)).quests.length, 0, "ถูกปฏิเสธไม่บันทึก");
 });
@@ -92,7 +92,7 @@ test("ตอน 2 ครบวง: ล็อกก่อนบทสอน · �
   // Q07 คุยไคก่อนล่าครบไม่ได้
   assert.deepEqual(await svc.confirm({ playerId, requestId: "c-early", questId: "main-return-02", pointKey: "kai-return", at: at("kai-return") }), { ok: false, reason: "not-open" });
   assert.deepEqual(await svc.onKill({ playerId, typeId: "puffcap.sleepy", eventId: "field:p1:1:" + playerId }), [], "มอนชนิดอื่นไม่นับ");
-  assert.deepEqual(await svc.onKill({ playerId, typeId: "slime.leaf", eventId: "field:m2:1:" + playerId }), [{ questId: "main-return-02", objectiveKey: "hunt", progress: 1, goal: 3 }]);
+  assert.deepEqual(await svc.onKill({ playerId, typeId: "slime.leaf", eventId: "field:m2:1:" + playerId }), [{ questId: "main-return-02", objectiveKey: "hunt", progress: 1, goal: 8 }]);
   assert.deepEqual(await svc.onKill({ playerId, typeId: "slime.leaf", eventId: "field:m2:1:" + playerId }), [], "รหัสรางวัลการฆ่าเดิมไม่นับซ้ำ");
 
   // Q14 ปิดเปิดเซิร์ฟเวอร์กลางตอน
@@ -100,9 +100,9 @@ test("ตอน 2 ครบวง: ล็อกก่อนบทสอน · �
   s1 = saves.open();
   svc = service(s1.save, { reported });
   assert.equal((await svc.snapshot(playerId)).quests[1]!.objectives[0]!.progress, 1);
-  await svc.onKill({ playerId, typeId: "slime.leaf", eventId: "field:m3:1:" + playerId });
-  await svc.onKill({ playerId, typeId: "slime.leaf", eventId: "field:m4:1:" + playerId });
-  assert.deepEqual(await svc.onKill({ playerId, typeId: "slime.leaf", eventId: "field:m5:1:" + playerId }), [], "ครบแล้วไม่นับเกิน");
+  for (let m = 3; m <= 9; m++) await svc.onKill({ playerId, typeId: "slime.leaf", eventId: `field:m${m}:1:${playerId}` });
+  assert.equal((await svc.snapshot(playerId)).quests[1]!.objectives[0]!.progress, 8);
+  assert.deepEqual(await svc.onKill({ playerId, typeId: "slime.leaf", eventId: "field:m10:1:" + playerId }), [], "ครบแล้วไม่นับเกิน");
 
   // Q04 จุดคุย: ผิดแมพหรือไกล
   const kai = at("kai-return");
@@ -118,21 +118,39 @@ test("ตอน 2 ครบวง: ล็อกก่อนบทสอน · �
   assert.equal((await statusOf(svc, playerId))["main-return-02"], "ready");
   assert.equal((await statusOf(svc, playerId))["main-return-03"], "locked");
   const before = qty(await s1.save.getInventory(playerId), ITEM.coin);
+  const lv0 = await s1.save.loadOrCreatePlayer("story-a", "A");
+  const job0 = await s1.save.loadGrowth(playerId);
   assert.deepEqual(await svc.submit({ playerId, requestId: "s-far", questId: "main-return-02", at: { ...TOWN, x: 999 } }), { ok: false, reason: "too-far" });
-  assert.deepEqual(await svc.submit({ playerId, requestId: "s-2", questId: "main-return-02", at: TOWN }), { ok: true, kind: "submit", questId: "main-return-02" });
-  assert.deepEqual(await svc.submit({ playerId, requestId: "s-2", questId: "main-return-02", at: TOWN }), { ok: true, kind: "submit", questId: "main-return-02" });
+  // รางวัลตอน 2 ที่เจ้าของรับ: 80 Base / 40 Job / 18 เหรียญ / ยาเล็ก 2 · เลเวลคิดจากค่าในฐานข้อมูล
+  const base = applyExpGain(lv0.level, lv0.exp, 80);
+  const job = applyJobExpGain(job0.jobLevel, job0.jobExp, 40);
+  const done = {
+    ok: true,
+    kind: "submit",
+    questId: "main-return-02",
+    reward: { coins: 18, baseExp: 80, jobExp: 40, items: [{ itemTypeId: ITEM.hpPotionS, qty: 2 }] },
+    after: { level: base.level, exp: base.exp, leveledUp: base.leveledUp, jobLevel: job.jobLevel, jobExp: job.jobExp, jobLeveledUp: job.leveledUp, baseExpGained: 80, jobExpGained: 40 },
+  };
+  assert.deepEqual(await svc.submit({ playerId, requestId: "s-2", questId: "main-return-02", at: TOWN }), done);
+  assert.deepEqual(await svc.submit({ playerId, requestId: "s-2", questId: "main-return-02", at: TOWN }), done, "รหัสเดิม = ผลเดิม ไม่ให้ซ้ำ");
   assert.deepEqual(await svc.submit({ playerId, requestId: "s-3", questId: "main-return-02", at: TOWN }), { ok: false, reason: "completed" });
 
   await s1.save.close();
   s1 = saves.open();
   svc = service(s1.save, { reported });
-  assert.equal(qty(await s1.save.getInventory(playerId), ITEM.coin), before + 10, "รางวัลครั้งเดียว อยู่หลังปิดเปิด");
+  assert.equal(qty(await s1.save.getInventory(playerId), ITEM.coin), before + 18, "รางวัลครั้งเดียว อยู่หลังปิดเปิด");
+  assert.equal(qty(await s1.save.getInventory(playerId), ITEM.hpPotionS), 2);
+  const lv1 = await s1.save.loadOrCreatePlayer("story-a", "A");
+  assert.deepEqual([lv1.level, lv1.exp], [base.level, base.exp], "EXP ส่งงานบันทึกแล้ว");
+  const job1 = await s1.save.loadGrowth(playerId);
+  assert.deepEqual([job1.jobLevel, job1.jobExp], [job.jobLevel, job.jobExp]);
   const st = await statusOf(svc, playerId);
   assert.equal(st["main-return-02"], "completed");
   assert.equal(st["main-return-03"], "available");
   // ส่งรหัสเดิมหลังปิดเปิด = ผลเดิม ไม่ให้ซ้ำ
-  assert.deepEqual(await svc.submit({ playerId, requestId: "s-2", questId: "main-return-02", at: TOWN }), { ok: true, kind: "submit", questId: "main-return-02" });
-  assert.equal(qty(await s1.save.getInventory(playerId), ITEM.coin), before + 10);
+  assert.deepEqual(await svc.submit({ playerId, requestId: "s-2", questId: "main-return-02", at: TOWN }), done);
+  assert.equal(qty(await s1.save.getInventory(playerId), ITEM.coin), before + 18);
+  assert.deepEqual([(await s1.save.loadOrCreatePlayer("story-a", "A")).exp, (await s1.save.loadGrowth(playerId)).jobExp], [base.exp, job.jobExp], "EXP ไม่ซ้ำ");
 });
 
 test("Q06/Q13 ผู้เล่นสองคนแยกกัน: ล่าตัวเดียวกันได้เครดิตทั้งคู่ (ห้องส่งต่อคน) · คืบหน้าและจบของคนหนึ่งไม่แตะอีกคน", async (t) => {
@@ -160,18 +178,17 @@ test("Q09 ตอน 4 ตามลำดับ: ล่าครบ → ป้า
   const svc = service(save);
   // ผ่านตอน 2 และ 3 เร็ว ๆ
   await svc.accept({ playerId: p, requestId: "a2", questId: "main-return-02", at: TOWN });
-  for (const m of ["1", "2", "3"]) await svc.onKill({ playerId: p, typeId: "slime.leaf", eventId: `k${m}` });
+  for (let m = 1; m <= 8; m++) await svc.onKill({ playerId: p, typeId: "slime.leaf", eventId: `k${m}` });
   await svc.confirm({ playerId: p, requestId: "c2", questId: "main-return-02", pointKey: "kai-return", at: at("kai-return") });
   assert.equal((await svc.submit({ playerId: p, requestId: "s2", questId: "main-return-02", at: TOWN })).ok, true);
   await svc.accept({ playerId: p, requestId: "a3", questId: "main-return-03", at: TOWN });
   await svc.confirm({ playerId: p, requestId: "c3", questId: "main-return-03", pointKey: "old-sign-front", at: at("old-sign-front") });
   assert.equal((await svc.submit({ playerId: p, requestId: "s3", questId: "main-return-03", at: TOWN })).ok, true);
-  assert.equal(qty(await save.getInventory(p), ITEM.hpPotionS), 2, "ของรางวัลเข้ากระเป๋า");
+  assert.equal(qty(await save.getInventory(p), ITEM.hpPotionS), 3, "ยาเล็กจากตอน 2 (2) และตอน 3 (1)");
 
   assert.equal((await svc.accept({ playerId: p, requestId: "a4", questId: "main-return-04", at: TOWN })).ok, true);
   assert.deepEqual(await svc.confirm({ playerId: p, requestId: "c4-back-early", questId: "main-return-04", pointKey: "old-sign-back", at: at("old-sign-back") }), { ok: false, reason: "not-open" });
-  await svc.onKill({ playerId: p, typeId: "slime.leaf", eventId: "k4-1" });
-  await svc.onKill({ playerId: p, typeId: "slime.leaf", eventId: "k4-2" });
+  for (let m = 1; m <= 12; m++) await svc.onKill({ playerId: p, typeId: "slime.leaf", eventId: `k4-${m}` });
   assert.deepEqual(await svc.confirm({ playerId: p, requestId: "c4-route-early", questId: "main-return-04", pointKey: "return-route-observation", at: at("return-route-observation") }), { ok: false, reason: "not-open" });
   assert.equal((await svc.confirm({ playerId: p, requestId: "c4-back", questId: "main-return-04", pointKey: "old-sign-back", at: at("old-sign-back") })).ok, true);
   assert.equal((await svc.confirm({ playerId: p, requestId: "c4-route", questId: "main-return-04", pointKey: "return-route-observation", at: at("return-route-observation") })).ok, true);
@@ -182,7 +199,7 @@ test("Q09 ตอน 4 ตามลำดับ: ล่าครบ → ป้า
     svc.submit({ playerId: p, requestId: "s4-y", questId: "main-return-04", at: TOWN }),
   ]);
   assert.equal([x, y].filter((r) => r.ok).length, 1, "จบครั้งเดียว");
-  assert.equal(qty(await save.getInventory(p), ITEM.coin), coins + 10, "รางวัลครั้งเดียว");
+  assert.equal(qty(await save.getInventory(p), ITEM.coin), coins + 30, "รางวัลครั้งเดียว (ตอน 4 = 30 เหรียญ)");
 });
 
 test("บันทึก: กระเป๋าเต็มตอนส่ง = ย้อนทั้งหมด ยังพร้อมส่ง · เป้าล็อกตอนรับ · ขั้นเต็มไม่กินรหัสเหตุการณ์", async (t) => {
@@ -192,14 +209,17 @@ test("บันทึก: กระเป๋าเต็มตอนส่ง = 
   assert.deepEqual(await save.commitStoryProgress({ playerId: p, questId: "main-return-03", objectiveKey: "inspect-sign", eventId: "e1" }), { outcome: "advanced", progress: 1, goal: 1 });
   assert.deepEqual(await save.commitStoryProgress({ playerId: p, questId: "main-return-03", objectiveKey: "inspect-sign", eventId: "e2" }), { outcome: "full" });
   assert.deepEqual(await save.commitStoryProgress({ playerId: p, questId: "main-return-02", objectiveKey: "hunt", eventId: "e3" }), { outcome: "not-active" });
-  const grant = { coins: 5, items: [{ itemTypeId: ITEM.hpPotionS, qty: 1 }] };
-  assert.deepEqual(await save.commitStoryComplete({ playerId: p, requestId: "d1", questId: "main-return-03", grant, bagRules: BAG(0), result: {} }), { outcome: "bag-full" });
+  const grant = { coins: 5, baseExp: 7, jobExp: 3, items: [{ itemTypeId: ITEM.hpPotionS, qty: 1 }] };
+  assert.deepEqual(await save.commitStoryComplete({ playerId: p, requestId: "d1", questId: "main-return-03", grant, bagRules: BAG(0), result: () => ({}) }), { outcome: "bag-full" });
   const rec = await save.storyOf(p);
   assert.equal(rec.quests[0]!.status, "active", "ย้อนการจบ");
   assert.equal(qty(await save.getInventory(p), ITEM.coin), 0, "ย้อนเงิน");
+  assert.equal((await save.loadOrCreatePlayer("story-ledger", "A")).exp, 0, "ย้อน EXP");
   assert.equal(await save.findStoryRequest(p, "d1"), undefined, "ไม่จดคำขอที่ล้ม");
-  assert.deepEqual(await save.commitStoryComplete({ playerId: p, requestId: "d1", questId: "main-return-03", grant, bagRules: BAG(), result: { ok: 1 } }), { outcome: "completed" });
-  assert.deepEqual((await save.findStoryRequest(p, "d1"))?.result, { ok: 1 });
+  const out = await save.commitStoryComplete({ playerId: p, requestId: "d1", questId: "main-return-03", grant, bagRules: BAG(), result: (after) => ({ ok: 1, exp: after?.exp }) });
+  assert.equal(out.outcome, "completed");
+  assert.deepEqual((await save.findStoryRequest(p, "d1"))?.result, { ok: 1, exp: 7 });
+  assert.equal((await save.loadOrCreatePlayer("story-ledger", "A")).exp, 7);
   await assert.rejects(save.commitStoryAccept({ playerId: "nobody", requestId: "x", questId: "main-return-02", format: 1, objectives: [{ key: "hunt", goal: 1 }], result: {} }));
   await assert.rejects(save.commitStoryAccept({ playerId: p, requestId: "x", questId: "main-return-02", format: 1, objectives: [{ key: "hunt", goal: 0 }], result: {} }), "เป้า 0 ไม่ถูกบันทึก");
 });
