@@ -5,7 +5,9 @@ fs.mkdirSync(dir,{recursive:true})
 const port=28917
 async function run(){
  const {createServer}=await import("vite")
- const srv=spawn(process.execPath,["--import","tsx","tools/e2e/test-server.mts","--port",String(port),"--playtest"],{cwd:root,windowsHide:true,stdio:["ignore","pipe","inherit"]})
+ // Windows can reuse a PID while an earlier run's SQLite file still exists.
+ const save=path.join(require("node:os").tmpdir(),"upclass-skill-"+require("node:crypto").randomUUID()+".sqlite")
+ const srv=spawn(process.execPath,["--import","tsx","tools/e2e/test-server.mts","--port",String(port),"--playtest","--save",save],{cwd:root,windowsHide:true,stdio:["ignore","pipe","inherit"]})
  let vite,browser,p
  try{
   await new Promise((ok,fail)=>{
