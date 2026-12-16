@@ -1,0 +1,58 @@
+// (G17.9 แชมป์ ทีม F 16 ธ.ค. 2026) บันทึกเหตุการณ์แบบบรรทัด JSON (อ่านด้วยตาได้ และค้นด้วยเครื่องมือได้)
+// เปิดเฉพาะโหมดจริงหรือเมื่อเปิดรหัสเชิญ (ปิดอยู่ = ไม่พิมพ์อะไร โหมดพัฒนาและเทสต์จึงเงียบเหมือนเดิม)
+// ข้อมูลส่วนตัว: บันทึกได้แค่ชื่อตัวละคร · ห้ามบันทึก playerKey (ใช้แทนรหัสผ่าน) รหัสเชิญ หรือที่อยู่ IP เต็ม
+
+export type BetaEvent =
+  | "start"
+  | "stop"
+  | "join"
+  | "join-rejected"
+  | "leave"
+  | "drop"
+  | "reconnect"
+  | "message-error"
+  | "message-rejected"
+  | "room-create"
+  | "room-dispose"
+  | "error"
+  | "backup"
+  | "backup-error";
+
+type Writer = (line: string) => void;
+
+let writer: Writer | null = null;
+
+/** เปิดบันทึก (ไม่ส่ง = พิมพ์ลง stdout) · ส่ง null = ปิด */
+export function enableBetaLog(w: Writer | null = (line) => process.stdout.write(line + "\n")): void {
+  writer = w;
+}
+
+export function betaLogEnabled(): boolean {
+  return writer !== null;
+}
+
+/** ช่องที่ห้ามหลุดลงบันทึกแม้มีคนส่งมาผิดที่ */
+const SECRET_FIELDS = new Set(["playerKey", "inviteCode", "code", "token", "reconnectionToken", "transferTicket", "ip"]);
+
+export function betaLog(event: BetaEvent, fields: Record<string, unknown> = {}): void {
+  if (!writer) return;
+  const out: Record<string, unknown> = { t: new Date().toISOString(), ev: event };
+  for (const [k, v] of Object.entries(fields)) {
+    if (SECRET_FIELDS.has(k) || v === undefined) continue;
+    out[k] = v instanceof Error ? `${v.name}: ${v.message}` : v;
+  }
+  try {
+    writer(JSON.stringify(out));
+  } catch {
+    // ค่าที่แปลงเป็น JSON ไม่ได้: ไม่ให้การบันทึกทำเกมล้ม
+  }
+}
+
+/** ย่อที่อยู่ IP ให้ระบุตัวคนไม่ได้ (ใช้ในบันทึกเท่านั้น): IPv4 เหลือ 2 ช่องแรก IPv6 เหลือ 2 กลุ่มแรก */
+export function maskIp(ip: string | undefined): string | undefined {
+  if (!ip) return undefined;
+  const v4 = /(\d+)\.(\d+)\.\d+\.\d+$/.exec(ip);
+  if (v4) return `${v4[1]}.${v4[2]}.x.x`;
+  const parts = ip.split(":").filter(Boolean);
+  return parts.length >= 2 ? `${parts[0]}:${parts[1]}::x` : "x";
+}

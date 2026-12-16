@@ -7,8 +7,9 @@ import Phaser from "phaser";
 import { FieldScene } from "./scenes/FieldScene.ts";
 import { createPlaceholderRenderer } from "./placeholder/index.ts";
 import { createArtRenderer, preloadArt } from "./art/index.ts";
-import { ColyseusLink, getPlayerKey, playerName, playerSlot } from "./net/connection.ts";
+import { ColyseusLink, defaultEndpoint, getPlayerKey, playerName, playerSlot } from "./net/connection.ts";
 import type { GameLink } from "./net/link.ts";
+import { runBetaGate, showBetaTag } from "./ui/beta-gate.ts";
 
 // ภาพจริงที่เจ้าของอนุมัติอยู่ใน src/art/ · ?art=0 กลับไปใช้รูปทรงชั่วคราว (เทียบภาพ หรือเครื่องที่โหลดภาพใหญ่ไม่ไหว)
 const useArt = new URLSearchParams(location.search).get("art") !== "0";
@@ -24,10 +25,17 @@ async function createLink(): Promise<GameLink> {
     const lagMs = Math.min(1000, Math.max(0, Number(params.get("lag") ?? 80) || 0));
     return new FakeLink({ name, lagMs });
   }
-  return new ColyseusLink({ playerKey, name, slot });
+  // (G17.2 แชมป์ ทีม F) เซิร์ฟเวอร์ที่ต้องใช้รหัสเชิญ: ขึ้นหน้าใส่รหัสก่อนเปิดเกม (ก่อนหน้าตั้งชื่อ) · ไม่ต้องใช้ = ข้ามไปทันที
+  const inviteCode = await runBetaGate(defaultEndpoint());
+  return new ColyseusLink({ playerKey, name, slot, inviteCode });
 }
 
 async function boot(): Promise<void> {
+  // (G17.6 แชมป์ ทีม F) ไฟล์ build จริงบอกตรง ๆ ว่ายังเป็นเบต้า (ตอนพัฒนาดูได้ด้วย ?beta=1)
+  if (import.meta.env.PROD || new URLSearchParams(location.search).get("beta") === "1") {
+    showBetaTag();
+    document.title = "UPCLASS Online · BETA";
+  }
   const link = await createLink();
   const game = new Phaser.Game({
     type: Phaser.AUTO,
