@@ -45,7 +45,8 @@ test("จุดมาถึง: arrive ของจุดเชื่อมท�
   // ผังจริงเปิดแล้วทั้งสองฝั่ง: จุดมาถึงจากผังจริงตรงกับที่ตั้งเอง
   assert.deepEqual(arrivalPoint(TOWN_01, FIRST_MAP.id), townGate.arrive);
   assert.deepEqual(arrivalPoint(MEADOW_01, TOWN_MAP_ID), gate.arrive);
-  assert.deepEqual(TOWN_01.links!.map((l) => l.id), ["meadow-gate"], "ทางออกใต้ของลานกิลด์ v68 ยกเลิกแล้ว");
+  assert.deepEqual(TOWN_01.links!.map((l) => l.id), ["meadow-gate", "amber-gate", "camp-gate", "steps-gate"]);
+  assert.deepEqual(TOWN_01.links!.filter(l=>l.to!==null).map((l) => l.id), ["meadow-gate"], "ทางออกใต้ของลานกิลด์ v68 ยกเลิกแล้ว");
   assert.equal(layoutForMap("nowhere-99"), undefined);
 });
 
