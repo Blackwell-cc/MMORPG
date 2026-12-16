@@ -1,0 +1,217 @@
+// นำทางบทสอน G10.20 (แชมป์ 16 ธ.ค.): เลือกจุดเดินตามชนิดเป้า ข้ามแมพผ่านประตู หยุด/จบตามสัญญากับทีม C และ A
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import type { MapLink } from "@upclass/shared/data/maps.ts";
+import type { ClickMoveRecord, ClickMoveStop, ClickMoveTarget } from "../src/logic/click-move.ts";
+import { AutoWalk, GATE_WAIT_MS, planLeg, type AutoWalkEnd, type AutoWalkHost, type AutoWalkTarget } from "../src/scenes/auto-walk.ts";
+
+const link = (id: string, x: number, y: number, to: string): MapLink => ({ id, label: id, x, y, radius: 50, arrive: { x, y: y + 100 }, to });
+
+/** ฉากปลอม: แมพ ตำแหน่ง NPC มอน ของตก และบันทึกการเดิน/คุย */
+function fakeHost(over: Partial<AutoWalkHost> = {}) {
+  const st = {
+    map: "town-01",
+    me: { x: 100, y: 100 },
+    transferring: false,
+    canWalk: true,
+    walks: [] as { target: ClickMoveTarget; rec: ClickMoveRecord }[],
+    stops: 0,
+    talks: [] as string[],
+    walkOk: true,
+  };
+  const host: AutoWalkHost = {
+    mapId: () => st.map,
+    canWalk: () => st.canWalk,
+    transferring: () => st.transferring,
+    me: () => st.me,
+    links: () => (st.map === "town-01" ? [link("meadow-gate", 500, 0, "meadow-01")] : [link("town-gate", 600, 50, "town-01")]),
+    npcs: () => (st.map === "town-01" ? [{ id: "guild", x: 300, y: 300 }] : []),
+    monsters: () =>
+      st.map === "meadow-01"
+        ? [
+            { id: "m1", typeId: "slime.leaf", x: 900, y: 900, alive: true },
+            { id: "m2", typeId: "slime.leaf", x: 200, y: 200, alive: true },
+            { id: "m3", typeId: "slime.leaf", x: 120, y: 120, alive: false },
+            { id: "m4", typeId: "bun", x: 110, y: 110, alive: true },
+          ]
+        : [],
+    monsterPos: (id) => (id === "m2" ? { x: 210, y: 210 } : undefined),
+    drops: () => [
+      { id: "d1", itemTypeId: "jelly", x: 150, y: 150, mine: false },
+      { id: "d2", itemTypeId: "jelly", x: 700, y: 700, mine: true },
+    ],
+    walk: (target, now) => {
+      if (!st.walkOk) return undefined;
+      const rec: ClickMoveRecord = { at: now, kind: target.kind ?? "ground", from: st.me, clicked: { x: target.x, y: target.y }, planMs: 0, ...(target.id ? { id: target.id } : {}) };
+      st.walks.push({ target, rec });
+      return rec;
+    },
+    stopWalk: () => {
+      st.stops++;
+    },
+    interact: (npcId) => {
+      st.talks.push(npcId);
+    },
+    ...over,
+  };
+  return { st, host };
+}
+
+function setup(over: Partial<AutoWalkHost> = {}) {
+  const f = fakeHost(over);
+  const aw = new AutoWalk(f.host);
+  const ends: AutoWalkEnd[] = [];
+  aw.onAutoWalkEnd = (w) => ends.push(w);
+  /** ตัวเดินตามคลิกหยุดการเดินล่าสุดด้วยเหตุนี้ */
+  const stop = (why: ClickMoveStop, now = 0) => {
+    const rec = f.st.walks[f.st.walks.length - 1]!.rec;
+    rec.stop = why;
+    aw.onClickStop(rec, now);
+  };
+  return { ...f, aw, ends, stop };
+}
+
+test("ชนิดเป้าของทีม A (มี x y linkId เพิ่ม) ใช้กับตัวนำทางได้ตรง ๆ", () => {
+  const fromServer = { kind: "gate" as const, mapId: "town-01", toMapId: "meadow-01", linkId: "meadow-gate", x: 500, y: 0 };
+  const t: AutoWalkTarget = fromServer;
+  const { aw, st } = setup();
+  assert.equal(aw.startAutoWalk(t), true);
+  assert.equal(st.walks[0]!.target.id, "meadow-gate");
+});
+
+test("เริ่มไม่ได้: ของในกระเป๋า เดินไม่ได้ตอนนี้ ไม่มีเป้า หรือหาทางไม่ได้ → false ไม่เดิน", () => {
+  const a = setup();
+  assert.equal(a.aw.startAutoWalk({ kind: "bag", itemTypeId: "sword" }), false);
+  const b = setup();
+  b.st.canWalk = false;
+  assert.equal(b.aw.startAutoWalk({ kind: "npc", mapId: "town-01", npcId: "guild" }), false);
+  const c = setup();
+  assert.equal(c.aw.startAutoWalk({ kind: "npc", mapId: "town-01", npcId: "nobody" }), false);
+  const d = setup();
+  d.st.walkOk = false;
+  assert.equal(d.aw.startAutoWalk({ kind: "npc", mapId: "town-01", npcId: "guild" }), false);
+  for (const s of [a, b, c, d]) {
+    assert.equal(s.aw.autoWalking, false);
+    assert.deepEqual(s.ends, [], "ไม่ได้เริ่ม = ไม่แจ้งจบ");
+  }
+});
+
+test("NPC แมพเดียวกัน: หยุดในระยะคุย ถึงแล้วขอคุยครั้งเดียว (เปิดบทพูดเท่านั้น) จบ arrived", () => {
+  const { aw, st, ends, stop } = setup();
+  assert.equal(aw.startAutoWalk({ kind: "npc", mapId: "town-01", npcId: "guild" }), true);
+  assert.equal(aw.autoWalking, true);
+  const w = st.walks[0]!.target;
+  assert.equal(w.kind, "npc");
+  assert.ok(w.stopWithin! > 0 && w.stopWithin! < 140);
+  stop("arrived");
+  assert.deepEqual(st.talks, ["guild"]);
+  assert.deepEqual(ends, ["arrived"]);
+  assert.equal(aw.autoWalking, false);
+});
+
+test("เป้าอีกแมพ: เดินเข้าประตูก่อน ถึงแมพใหม่แล้วเดินต่อเอง · ระหว่างย้ายไม่นับว่าติด", () => {
+  const { aw, st, ends, stop } = setup();
+  st.map = "meadow-01";
+  assert.equal(aw.startAutoWalk({ kind: "npc", mapId: "town-01", npcId: "guild" }), true);
+  assert.equal(st.walks[0]!.target.id, "town-gate");
+  stop("transfer", 10);
+  st.transferring = true;
+  aw.update(20);
+  aw.update(10 + GATE_WAIT_MS + 500);
+  assert.equal(aw.autoWalking, true, "กำลังย้ายแมพ: รอ ไม่หมดเวลา");
+  st.transferring = false;
+  st.map = "town-01";
+  aw.onMapChanged("town-01", 30);
+  aw.update(40);
+  assert.equal(st.walks.length, 2);
+  assert.equal(st.walks[1]!.target.id, "guild");
+  stop("arrived", 50);
+  assert.deepEqual(st.talks, ["guild"]);
+  assert.deepEqual(ends, ["arrived"]);
+  assert.equal(aw.log.at(-1)!.hops, 1);
+});
+
+test("เป้าคือประตู: ถึงแมพปลายทางแล้วจบ arrived · ประตูไม่พาไปภายในเวลา = blocked", () => {
+  const a = setup();
+  a.aw.startAutoWalk({ kind: "gate", mapId: "town-01", toMapId: "meadow-01" });
+  a.stop("arrived", 0);
+  a.st.map = "meadow-01";
+  a.aw.onMapChanged("meadow-01", 5);
+  a.aw.update(10);
+  assert.deepEqual(a.ends, ["arrived"]);
+  assert.equal(a.st.walks.length, 1);
+
+  const b = setup();
+  b.aw.startAutoWalk({ kind: "gate", mapId: "town-01", toMapId: "meadow-01" });
+  b.stop("arrived", 0);
+  b.aw.update(GATE_WAIT_MS - 1);
+  assert.equal(b.aw.autoWalking, true);
+  b.aw.update(GATE_WAIT_MS + 1);
+  assert.deepEqual(b.ends, ["blocked"]);
+});
+
+test("หยุด: WASD/คลิกขวา/Shift พุ่ง/บทพูด/ล้ม = cancelled · ติดหรือไม่มีทาง = blocked · แจ้งครั้งเดียว", () => {
+  for (const [why, end] of [
+    ["keys", "cancelled"],
+    ["dash", "cancelled"],
+    ["replaced", "cancelled"],
+    ["dialog", "cancelled"],
+    ["down", "cancelled"],
+    ["disconnected", "cancelled"],
+    ["blocked", "blocked"],
+    ["no-route", "blocked"],
+  ] as const) {
+    const s = setup();
+    s.aw.startAutoWalk({ kind: "npc", mapId: "town-01", npcId: "guild" });
+    s.stop(why);
+    assert.deepEqual(s.ends, [end], why);
+    assert.deepEqual(s.st.talks, [], `${why}: ไม่ขอคุย`);
+    s.aw.update(1000);
+    assert.deepEqual(s.ends, [end]);
+  }
+});
+
+test("ปุ่มหยุดของตัวติดตาม: หยุดตัวเดินตามคลิกด้วย แจ้ง cancelled ครั้งเดียว · เรียกซ้ำไม่มีผล", () => {
+  const { aw, st, ends } = setup();
+  aw.startAutoWalk({ kind: "npc", mapId: "town-01", npcId: "guild" });
+  aw.stopAutoWalk();
+  aw.stopAutoWalk();
+  assert.equal(st.stops, 1);
+  assert.deepEqual(ends, ["cancelled"]);
+  assert.equal(aw.autoWalking, false);
+});
+
+test("ย้ายแมพที่นำทางไม่ได้สั่ง (ตาย/กลับเมือง) = cancelled", () => {
+  const { aw, ends } = setup();
+  aw.startAutoWalk({ kind: "npc", mapId: "town-01", npcId: "guild" });
+  aw.onMapChanged("meadow-01", 5);
+  assert.deepEqual(ends, ["cancelled"]);
+});
+
+test("มอน: ตัวที่ยังอยู่ใกล้สุดของชนิดนั้น ตามตำแหน่งใหม่ หยุดในระยะตี · ไม่มีตัวอยู่ = ไปที่ที่ตาย · ไม่มีเลย = ไปไม่ได้", () => {
+  const { st, host } = fakeHost();
+  st.map = "meadow-01";
+  const leg = planLeg({ kind: "monster", mapId: "meadow-01", typeId: "slime.leaf" }, host)!;
+  assert.equal(leg.walk.id, "m2", "m3 ใกล้กว่าแต่ตายแล้ว · m4 คนละชนิด");
+  assert.equal(leg.walk.kind, "monster");
+  assert.deepEqual(leg.walk.follow!(), { x: 210, y: 210 });
+  const deadOnly = planLeg({ kind: "monster", mapId: "meadow-01", typeId: "slime.leaf" }, {
+    ...host,
+    monsters: () => [{ id: "m3", typeId: "slime.leaf", x: 120, y: 120, alive: false }],
+  })!;
+  assert.equal(deadOnly.walk.id, "m3");
+  assert.equal(deadOnly.walk.kind, "ground");
+  assert.equal(planLeg({ kind: "monster", mapId: "meadow-01", typeId: "wolf" }, host), undefined);
+});
+
+test("ของตก: ของเราก่อน (ไกลกว่าก็ตาม) หยุดในระยะเก็บ ไม่เก็บเอง · ไม่มีของชนิดนั้น = ไปไม่ได้", () => {
+  const { aw, st, host, ends, stop } = setup();
+  const leg = planLeg({ kind: "drops", mapId: "town-01", itemTypeId: "jelly" }, host)!;
+  assert.equal(leg.walk.id, "d2");
+  assert.ok(leg.walk.stopWithin! < 96);
+  assert.equal(planLeg({ kind: "drops", mapId: "town-01", itemTypeId: "gem" }, host), undefined);
+  aw.startAutoWalk({ kind: "drops", mapId: "town-01", itemTypeId: "jelly" });
+  stop("arrived");
+  assert.deepEqual(ends, ["arrived"]);
+  assert.deepEqual(st.talks, []);
+});

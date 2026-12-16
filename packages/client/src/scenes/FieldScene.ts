@@ -40,6 +40,7 @@ import { mapArt } from "../art/hud/assets.ts";
 import { FpsBox } from "../debug/fps-box.ts";
 import { ActionGate, type ActionPlan } from "../logic/action-gate.ts";
 import { CLICK_STOP, ClickMover, type ClickMoveTarget } from "../logic/click-move.ts";
+import { AutoWalk, type AutoWalkHost } from "./auto-walk.ts";
 import { WalkMarkers } from "../logic/walk-marker.ts";
 import { gearOfEquipped, gearOfRemote } from "../logic/warrior-look.ts";
 import { KeyTaps } from "../logic/key-taps.ts";
@@ -120,6 +121,8 @@ const HOTBAR_KEY_NAMES: ReadonlyArray<[HotbarKeyName, string]> = [
 const Q_SLOT_KEY = "1";
 /** (แชมป์ 1.2.8) ปุ่มที่ทำงานครั้งต่อการกด (ไม่ใช่กดค้าง) · นับจากเหตุการณ์กดลงทั้งหมด ไม่ใช้ JustDown (logic/key-taps.ts) */
 const ONE_SHOT_KEYS = ["Q", "ESC", "F", "E", "M", "SHIFT", "F8", "F9"] as const satisfies readonly KeyName[];
+/** (G10.10 · แชมป์ 16 ธ.ค.) การกดลงของ WASD: แตะสั้นกว่าหนึ่งเฟรม (กดและปล่อยระหว่างเฟรม) ก็หยุดเดินตามคลิกและนำทาง */
+const MOVE_TAPS = ["W", "A", "S", "D"] as const satisfies readonly KeyName[];
 /** การกดของแถบลัด: เลขช่อง "1"–"8" และ "Q" */
 const HOTBAR_TAPS: ReadonlySet<string> = new Set([...HOTBAR_KEY_NAMES.map(([, key]) => key), "Q"]);
 /** (G5.19) การกดปุ่มสกิลตายตัว R T G B Y */
@@ -242,6 +245,8 @@ export class FieldScene extends Phaser.Scene {
   private readonly heldBlock = new HeldKeyBlock();
   // ---------- คลิกขวาเดิน และพุ่ง (ลูกทีม ง 13 ธ.ค.) ตรรกะอยู่ใน logic/click-move.ts และ logic/dash.ts ----------
   private readonly clickMove = new ClickMover({ radius: GAME_RULES.bodyRadius });
+  /** (G10.20) นำทางบทสอน: ใช้ตัวเดินตามคลิกตัวเดียวกัน · ข้อมูลจากฉากผ่าน autoWalkHost() · ตัวคุมบทสอนของทีม C รับผ่าน deps.autoWalk */
+  private readonly autoWalk = new AutoWalk(this.autoWalkHost());
   /** แสงจุดคลิกเดิน V96.4 ของตัวเรา (ลูกทีม ง 14 ธ.ค.) ภาพอย่างเดียว · ClickMover บอกเมื่อหยุด (ติดจริง = กากบาท) */
   private readonly walkMarks = new WalkMarkers();
   /** (ไว้ตรวจ) ตารางหาทางของคลิกขวาที่ใช้อยู่ · "map" = โลกชนจริงของแมพ */
@@ -505,6 +510,7 @@ export class FieldScene extends Phaser.Scene {
     this.keyTaps.clear();
     for (const [name, key] of HOTBAR_KEY_NAMES) this.keyTaps.watch(key, this.keys[name], Phaser.Input.Keyboard.Events.DOWN);
     for (const name of ONE_SHOT_KEYS) this.keyTaps.watch(name, this.keys[name], Phaser.Input.Keyboard.Events.DOWN);
+    for (const name of MOVE_TAPS) this.keyTaps.watch(name, this.keys[name], Phaser.Input.Keyboard.Events.DOWN);
     for (const [name] of SKILL_KEYS) this.keyTaps.watch(name, this.keys[name], Phaser.Input.Keyboard.Events.DOWN);
     this.input.mouse?.disableContextMenu();
     // จำการคลิกไว้จากเหตุการณ์ ไม่ใช่แค่ดูปุ่มตอนวาดเฟรม: คลิกเร็ว ๆ ที่กดและปล่อยระหว่างสองเฟรมจะได้ไม่หาย
@@ -565,6 +571,7 @@ export class FieldScene extends Phaser.Scene {
     // เฟรมที่ห่างจากเฟรมก่อนนาน (หน้าเว็บค้าง) ทำให้ ClickMover รายงาน blocked ทั้งที่ไม่ได้ติด: ส่งช่วงห่างไปให้ไม่วาดกากบาท
     this.clickMove.onStop = (rec) => {
       if (rec.stop) this.walkMarks.stopped(rec, rec.stop, performance.now(), this.frameGapMs);
+      this.autoWalk.onClickStop(rec, performance.now());
     };
     if (import.meta.env.DEV) this.exposeDebug();
     this.link.start();
@@ -611,6 +618,7 @@ export class FieldScene extends Phaser.Scene {
     this.updateSpeaker();
     this.expirePending(now);
     this.checkArrival(connected, state);
+    this.autoWalk.update(now);
     this.updateHud(now, state);
     this.hud.update(now, this.scale.width, this.scale.height);
     this.updateWorldMap(now, state, esc);
@@ -628,6 +636,7 @@ export class FieldScene extends Phaser.Scene {
   /** เปลี่ยนแมพ: ใช้โลกชนของแมพนี้ในการทายตำแหน่ง และให้ตัววาดวาดของประกอบ/เส้นขอบชน */
   private applyMap(mapId: string): void {
     this.mapId = mapId;
+    this.autoWalk.onMapChanged(mapId, performance.now());
     const collision = collisionFor(mapId, FIRST_MAP);
     this.predictor.setWorld(collision, GAME_RULES.bodyRadius);
     this.clickMove.setWorld(collision);
@@ -1170,6 +1179,8 @@ export class FieldScene extends Phaser.Scene {
     if (targetId) msg.targetId = targetId;
     if (kind === "skill") msg.skillId = skillId;
     if (!this.link.sendAttack(msg)) return false;
+    // (G10.20) ตี/ใช้สกิลเอง = ผู้เล่นคุมเอง หยุดนำทาง
+    this.autoWalk.stopAutoWalk();
 
     this.pendingAttacks.add(requestId, { kind }, now);
     this.gate.sent(requestId, plan);
@@ -1239,6 +1250,7 @@ export class FieldScene extends Phaser.Scene {
     if (this.pendingPickups.find((p) => p.dropId === dropId)) return; // ขอชิ้นนี้ไปแล้ว รอคำตอบ
     const requestId = this.newRequestId();
     if (!this.link.sendPickup({ requestId, dropId })) return;
+    this.autoWalk.stopAutoWalk();
     this.pendingPickups.add(requestId, { dropId, itemTypeId: drop.itemTypeId, qty: drop.qty, x: drop.x, y: drop.y }, now);
   }
 
@@ -1694,7 +1706,9 @@ export class FieldScene extends Phaser.Scene {
   private controlDir(keys: Vec2, now: number, pose: LifePose, confirmed: Vec2): Vec2 {
     const me = this.selfPos();
     const pressed = keys.x !== 0 || keys.y !== 0;
-    if (pressed) this.clickMove.cancel("keys", me, now);
+    // (G10.10) แตะ WASD สั้นมาก: ปุ่มปล่อยก่อนเฟรมนี้อ่าน (keys ว่าง) แต่มีการกดลงค้างในเฟรม = ยังนับว่ากด (หยิบครบทุกปุ่ม)
+    const tapped = MOVE_TAPS.filter((k) => this.keyTaps.take(k)).length > 0;
+    if (pressed || tapped) this.clickMove.cancel("keys", me, now);
     else if (pose.kind !== "alive") this.clickMove.cancel("down", me, now);
     const dialogOpen = !!(this.talk?.isOpen || this.board?.isOpen);
     if (dialogOpen && !this.dialogWasOpen) this.clickMove.cancel("dialog", me, now);
@@ -1747,6 +1761,59 @@ export class FieldScene extends Phaser.Scene {
     return { x: r.rx, y: r.ry, stopWithin: CLICK_STOP.monster, follow, kind: "monster", id };
   }
 
+  /** (G10.20) สิ่งที่ตัวนำทางอ่านจากฉาก · เรียกตอนสร้างฟิลด์ ใช้ฟังก์ชันลูกศรอ่านค่าปัจจุบันทุกครั้ง */
+  private autoWalkHost(): AutoWalkHost {
+    const live = (key: string) => {
+      const m = this.link.state?.monsters.get(key);
+      const r = this.monsters.get(key);
+      return m && r && m.mode !== "dead" && m.hp > 0 ? { m, r } : undefined;
+    };
+    return {
+      mapId: () => this.mapId,
+      canWalk: () =>
+        this.link.status === "connected" &&
+        this.transferTo === undefined &&
+        this.selfPose.kind === "alive" &&
+        !this.talk?.isOpen &&
+        !this.board?.isOpen &&
+        !this.worldMap?.isOpen,
+      transferring: () => this.transferTo !== undefined,
+      me: () => this.selfPos(),
+      links: () => layoutFor(this.mapId)?.links ?? [],
+      npcs: () => this.npcs,
+      monsters: () => {
+        const out: { id: string; typeId: string; x: number; y: number; alive: boolean }[] = [];
+        this.link.state?.monsters.forEach((m, key) => {
+          const r = this.monsters.get(key);
+          const alive = m.mode !== "dead" && m.hp > 0;
+          out.push({ id: key, typeId: m.typeId, x: r?.rx ?? m.x, y: r?.ry ?? m.y, alive });
+        });
+        return out;
+      },
+      monsterPos: (id) => {
+        const v = live(id);
+        return v ? { x: v.r.rx, y: v.r.ry } : undefined;
+      },
+      drops: () => {
+        const out: { id: string; itemTypeId: string; x: number; y: number; mine: boolean }[] = [];
+        const st = this.link.state;
+        const myId = st ? this.myView(st)?.id || undefined : undefined;
+        st?.drops.forEach((d, key) => {
+          const claim = dropClaim(d, myId, this.serverNow);
+          if (claim !== "other") out.push({ id: key, itemTypeId: d.itemTypeId, x: d.x, y: d.y, mine: claim === "mine" });
+        });
+        return out;
+      },
+      walk: (target, now) => {
+        const me = this.selfPos();
+        if (!me || !this.clickMove.start(me, target, now)) return undefined;
+        return this.clickMove.log[this.clickMove.log.length - 1];
+      },
+      stopWalk: (now) => this.clickMove.cancel("replaced", this.selfPos(), now),
+      interact: (npcId) => this.requestInteract(npcId, performance.now(), this.link.status === "connected"),
+    };
+  }
+
   /** เหตุที่พุ่งไม่ได้ตอนนี้ (ไม่ส่งคำขอ) · undefined = พุ่งได้ */
   private dashBlock(now: number, pose: LifePose): DashBlock | undefined {
     if (this.link.status !== "connected") return "disconnected";
@@ -1785,6 +1852,8 @@ export class FieldScene extends Phaser.Scene {
       return;
     }
     this.clickMove.cancel("dash", from, now);
+    // (G10.20) พุ่งเอง = หยุดนำทาง (รวมตอนรอประตูย้ายแมพ ซึ่งไม่ได้เดินตามคลิกอยู่)
+    this.autoWalk.stopAutoWalk();
     this.cutAttackForDash(now);
     // หันไปทางพุ่งจนพุ่งจบ (ภาพใช้ท่าวิ่งเดิมของนักรบ ขาวิ่งตามระยะที่เลื่อน)
     this.selfFacing = Math.atan2(dir.y, dir.x);
@@ -2345,6 +2414,8 @@ export class FieldScene extends Phaser.Scene {
       equip: () => this.equips,
       /** (G4.4) log requestAllocate */
       growth: () => this.growthReq,
+      /** (G10.20) นำทางบทสอน: startAutoWalk(target) stopAutoWalk() autoWalking log */
+      autoWalk: this.autoWalk,
       /** (คลัง N10 · ชั่วคราว) log requestDeposit requestWithdraw current · window.read() */
       storage: () => this.storage,
       storageWindow: () => this.storageWin,
