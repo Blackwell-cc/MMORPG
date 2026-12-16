@@ -1,0 +1,7 @@
+/** ช่องตัวละคร ?slot=2 ใช้ตัวละครแยก ไว้ทดสอบสองคนในเบราว์เซอร์เดียวกัน */
+export function playerSlot(search = location.search): string {
+  const params = new URLSearchParams(search);
+  const slot = (params.get("slot") ?? "").replace(/[^a-z0-9_-]/gi, "").slice(0, 16);
+  // A dot cannot occur in a user slot. Preserve all existing Warrior keys and room tickets.
+  return params.get("mage") === "1" ? "mage." + (slot || "main.default") : slot;
+}

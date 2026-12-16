@@ -54,6 +54,7 @@ export interface FieldStateLike {
 
 export interface LinkEvents {
   action: (e: ActionEvent) => void;
+  mageBolt: (e: import("@upclass/shared").MageBoltEvent) => void;
   hit: (e: HitEvent) => void;
   reward: (e: RewardEvent) => void;
   pickupResult: (e: PickupResult) => void;
@@ -122,6 +123,7 @@ export interface GameLink {
   /** คืน false เมื่อยังไม่ได้เชื่อมต่อ (ไม่ได้ส่ง) */
   sendInput(msg: InputMessage): boolean;
   sendAttack(msg: AttackMessage): boolean;
+  cancelMage?(): void;
   sendPickup(msg: PickupMessage): boolean;
   /** คุยกับ NPC หรือเปิดกระดาน เซิร์ฟเวอร์ตรวจระยะเอง ส่งซ้ำด้วย requestId เดิมได้คำตอบเดิม */
   sendInteract(msg: InteractMessage): boolean;

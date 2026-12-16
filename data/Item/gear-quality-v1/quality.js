@@ -25,6 +25,9 @@
       check(['normal','boss','dungeon','rareMonster'].includes(source.kind),'Unknown source');
       if(source.mapId==='hollowwood-01' && rules.relics.includes(item.catalogKey))
         return weights(rules.relicWeights.slice());
+      const trial=rules.field?.[item.catalogKey];
+      if(source.kind==='normal' && trial && trial.map===source.mapId)
+        return weights(trial.grades.slice());
       const w=band[source.kind==='normal'?'normal':'special'].slice();
       // An item with no registered legendary effect cannot become legendary.
       if(!item.uniqueEffect){w[3]+=w[4];w[4]=0}

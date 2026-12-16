@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UPCLASS Online · ห้องลองอุปกรณ์</title>
+<link rel="stylesheet" href="../../data/Item/gear-quality-v1/badge.css">
+<style>
+@font-face{font-family:Prompt;src:url('../field-hud/prompt/Prompt-Medium.ttf')}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0,#1f3838,#0d1f22 68%);color:#f5efdc;font:15px/1.55 Prompt,Tahoma,sans-serif;min-height:100vh}
+main{width:min(1230px,97%);margin:auto;padding:22px 12px 35px}header,.row,nav,.buttons{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header,.row{justify-content:space-between}
+h1,h2,h3,p{margin:0;font-weight:500}h1{font-size:28px}h2{font-size:18px}p,small{color:#aecbc3}small{font-size:13px}
+.kicker{font:700 12px/2 Arial;letter-spacing:2px;color:#e4c589}
+a{color:#f2ce95}button,select{font:inherit;cursor:pointer;border:1px solid #405f59;border-radius:9px;background:#1e3936;color:#edf4db;padding:8px 13px}
+button:hover,button:focus-visible,select:focus-visible{border-color:#e3c591;outline:2px solid #d2ae7166}
+nav button[aria-pressed=true]{background:#e6cb94;color:#17231f}
+nav{margin:15px 0}nav button:last-child{margin-left:auto}
+.grid{display:grid;grid-template-columns:1.04fr 1fr;gap:14px;align-items:start}
+section{background:#142d2d;border:1px solid #355450;border-radius:16px;padding:16px;min-width:0}
+.stage{background:linear-gradient(0deg,#0928229e,#0b282744),url('../../data/Monster/hollowwood-shapes/field-review/map.jpg') center 52% / cover;position:relative;isolation:isolate;display:flex;overflow:hidden;border-radius:12px;margin:12px 0}
+.stage:before{content:"";position:absolute;inset:0;backdrop-filter:blur(3px);background:radial-gradient(ellipse at center,#ffe19c33,transparent 90%);z-index:-1}
+figure{width:50%;margin:0;text-align:center;padding-top:12px}
+figcaption{display:inline-block;background:#0b231feb;color:#ffdf9c;font:600 14px/1.5 Arial;letter-spacing:1px;border:1px solid #caa76b88;padding:4px 18px;border-radius:30px}
+canvas{display:block;width:100%;aspect-ratio:459/555;filter:drop-shadow(0px 3px 3px #10232266)}
+#slots{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:10px 0}
+#slots button{padding:5px 2px;display:grid;justify-items:center;align-content:start;gap:5px}
+#slots button:disabled{opacity:.64;cursor:default}#slots button:disabled:hover{outline:none}
+#slots em{height:52px;line-height:52px;font-size:24px;color:#89a69d;font-style:normal}
+#stats{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+#stats span{background:#263f3a;color:#9ce4c2;font:600 13px Arial;border-radius:6px;padding:7px}
+#options{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:12px 0}
+#options button{display:flex;align-items:center;gap:10px;text-align:left;padding:7px;line-height:1.4}
+#options button.on{background:#334739;border-color:#b2965f}
+#options button.selected{background:#415343;border-color:#fed387;box-shadow:inset 0 0 0 1px #f0ce8e}
+#options button span.name{display:block;font-size:14px}
+#options small{display:block;font-size:12px}
+#detail{background:#0f2524;border:1px solid #385449;border-radius:10px;padding:13px;min-height:111px}
+#detail strong,.gold{font-weight:500;color:#f4d49a}
+#detail p{font-size:14px}footer{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px;justify-content:space-between}
+@media(max-width:1000px){.grid{grid-template-columns:1fr}main{max-width:745px}.stage{max-height:448px}canvas{max-height:387px;object-fit:contain}}
+@media(max-width:550px){body{font-size:14px}main{padding:10px 4px}h1{font-size:24px}section{padding:10px}button,select{padding:7px 9px}nav button:last-child{margin-left:0}#slots small{font-size:11px}.q-icon{--size:44px!important}#options button{gap:5px;padding:5px}#options button span.name{font-size:12px}#options small{font-size:11px}#options{gap:5px}#slots em{height:44px;line-height:44px}.stage{margin:9px 0}}
+</style>
+<main><header><div><div class="kicker">UPCLASS ONLINE　 /　 FIELD EQUIPMENT</div><h1>ห้องลองอุปกรณ์</h1></div>
+<div class="buttons"><a href="../../data/Item/gear-quality-v1/index.html">สมุดระดับอุปกรณ์</a>　<a href="../../data/Monster/loot/hollowwood-01/index.html">สมุดดรอปป่า</a></div></header>
+<nav aria-label="ตัวอย่างการแต่งตัว"></nav>
+<div class="grid"><section>
+<div class="row"><h2>เทียบสองอาชีพ</h2><button id="flip">กลับด้าน ⇄</button></div>
+<div class="stage"><figure><figcaption>Warrior</figcaption><canvas width="918" height="1110" aria-label="Warrior ลองชุด"></canvas></figure>
+<figure><figcaption>Mage</figcaption><canvas width="918" height="1110" aria-label="Mage ลองชุด"></canvas></figure></div>
+<div class="row"><h2>สวมอยู่ <span id="count"></span></h2><small>กดช่องที่สวมเพื่อถอด</small></div>
+<div id="slots"></div><small>โบนัสพื้นฐานที่มีข้อมูลแล้ว · ยังไม่รวมออปชันสุ่ม</small><div id="stats"></div>
+</section><section>
+<div class="row"><h2>เลือกไอคอนเพื่อลองสวม</h2><label>กรอบตัวอย่าง <select id="grade"><option value="common">ธรรมดา</option><option value="uncommon" selected>ดี</option><option value="rare">หายาก</option></select></label></div>
+<div id="options"></div><div id="detail" aria-live="polite"></div>
+</section></div><footer><small>ภาพนิ่งทดลอง · เปลี่ยนเฉพาะช่องที่เลือก · สีกรอบไม่เปลี่ยนชุด · ของประจำป่าเริ่มที่เกรดดี</small><small>G7.25　 /　 ทุ่งใบอ่อน และ ป่าโพรงไม้</small></footer></main>
+<script src="../../data/Item/gear-quality-v1/book.js"></script><script src="../../data/Item/gear-quality-v1/badge.js"></script>
+<script>window.fittings=/*ITEMS*/</script><script>/*JS*/</script></html>
