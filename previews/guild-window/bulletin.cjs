@@ -42,7 +42,7 @@ function screen(activity){
  const actions=activity?button('＋　สร้างกิจกรรม')+button(icon('team')+'เข้าร่วมกิจกรรม','gold'):button(icon('team')+'แชตกิลด์')+button(pencil+'เขียนประกาศ','gold')
  return '<section class="window bulletin"><header>'+icon('shield')+'กิลด์'+bar(activity?3:2)+close+'</header><main>'+(activity?events:notices)+'</main><footer>'+crest+guild+'<i class="pipe"></i>กิลด์ Lv. 5<div class="grow"></div>'+actions+'</footer></section>'
 }
-async function render(){
+async function render(build=screen,names=['notices','events'],extra){
  const {chromium}=require('playwright')
  const browser=await chromium.launch({channel:'chrome'})
  try{
@@ -51,14 +51,14 @@ async function render(){
   page.on('requestfailed',req=>errors.push(req.url()))
   await page.context().setOffline(true)
   const file=n=>path.join(__dirname,n)
-  const css=['guild.css','bulletin.css'].map(n=>fs.readFileSync(file(n),'utf8')).join('\n')
-  for(const name of ['notices','events']){
+  const css=['guild.css','bulletin.css',extra].filter(Boolean).map(n=>fs.readFileSync(file(n),'utf8')).join('\n')
+  for(const [i,name] of names.entries()){
    await page.goto(pathToFileURL(file('guild.css')).href)
-   await page.setContent('<!doctype html><html lang="th"><meta charset="utf-8"><style>'+css+'</style><body>'+screen(name==='events')+'</body></html>')
+   await page.setContent('<!doctype html><html lang="th"><meta charset="utf-8"><style>'+css+'</style><body>'+build(i===1)+'</body></html>')
    const overflow=await page.evaluate(async()=>{
     await document.fonts.ready
     await Promise.all([...document.images].map(i=>i.decode()))
-    const nodes=document.querySelectorAll('.window,header,footer,article,aside,.entry,.details,p,.line,.destination,.outing,.writer,.segment')
+    const nodes=document.querySelectorAll('.window,header,footer,article,aside,.entry,.details,p,.line,.destination,.outing,.writer,.segment,.fields,.input,.label,.example,.mapbox,.rendezvous,.compose main,.multi')
     return [...nodes].filter(e=>e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+1).map(e=>[e.tagName,e.className,e.scrollWidth-e.clientWidth,e.scrollHeight-e.clientHeight])
    })
    await page.screenshot({path:file(name+'.jpg'),quality:97})
@@ -68,5 +68,5 @@ async function render(){
   assert.deepEqual(errors,[])
  }finally{await browser.close()}
 }
-module.exports={screen}
+module.exports={screen,render,svg,pin,clock,seen,place,button}
 if(require.main===module)render().catch(e=>{console.error(e);process.exitCode=1})
