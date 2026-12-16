@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ทุ่งใบอ่อน • เส้นทางฟาร์ม | UPCLASS Online</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:1650px;padding:22px 3%;color:#f6f2dd;background:radial-gradient(ellipse at top left,#1c3c36,#0b1e20 65%);font:16px/1.55 "Leelawadee UI",Tahoma,sans-serif}
+h1,h2,p{margin:0}header,footer,.row,.choice{display:flex;align-items:center;gap:16px;justify-content:space-between}
+header{margin-bottom:20px}h1{font-size:32px}small,.sub,footer{color:#a9c9bc;font-size:14px}
+small{color:#efc881;letter-spacing:2px;font-weight:700}
+b{color:#ffe4a4}button{cursor:pointer;color:inherit;background:none;border:none;font:inherit}
+main{display:grid;grid-template-columns:minmax(0,1fr) 324px;gap:18px}
+#map{position:relative;background:linear-gradient(#021f2229,#03191539),url(../../../art/final/meadow-gates-live/meadow-01.webp) center/cover;aspect-ratio:16/9;border-radius:15px;box-shadow:inset 0 0 55px #061911b3;isolation:isolate;container-type:inline-size}
+#map,.choice,section{border:1px solid #527366}
+.pin{position:absolute;transform:translate(-50%,-50%);width:2.23cqw;height:2.23cqw;padding:0;border-radius:50%;background:var(--c);color:#061719;border:.16cqw solid #102c27;font:900 1.32cqw/1 Arial;box-shadow:0 1px 4px #061c18}
+.pin:hover,.pin:focus-visible,.pin.on{outline:.24cqw solid white;z-index:3}
+.pin.faint{opacity:.26}
+.tag{position:absolute;background:#0a2424ed;padding:.35cqw 1.2cqw;font-size:1.38cqw;border-radius:8px;color:#ffedbe;border:1px solid #dbb675;pointer-events:none}
+#list{display:grid;gap:8px;grid-template-rows:repeat(6,1fr)}
+.choice{width:100%;background:#13302e;border-color:#30534b;border-radius:11px;text-align:left;padding:6px 12px 6px 5px;gap:6px}
+.choice:hover,.choice.active{background:#24443c;border-color:var(--c)}
+.pic{width:58px;height:58px;flex-shrink:0;background:url(../../../previews/monster-scale-v1/concepts.png) var(--x) var(--y)/300% 200%}
+.choice div{flex:1}.choice strong{font-size:17px}.choice b{color:var(--c);font:700 17px Arial}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:var(--c)}
+section{margin-top:18px;padding:16px 20px;border-radius:12px;background:#102927}
+#numbers{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+#numbers b{font-size:28px;display:block} #numbers span{font-size:15px}
+.row{justify-content:flex-start;flex-wrap:wrap}#tabs button,#all{border:1px solid #517b6e;padding:4px 13px;border-radius:20px;margin:0 5px 0 0}
+#tabs button.active,#all:hover{color:#102c27;background:#f0d397}
+#detail{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:center}
+#stats{padding-top:8px;border-top:1px solid #35534a;margin-top:10px;word-spacing:4px}
+footer{padding:14px 0} .scroll{overflow:auto}
+@media(max-width:1100px){main{grid-template-columns:1fr}#list{grid-template-columns:repeat(3,1fr);grid-template-rows:auto}.choice{min-height:80px}}
+@media(max-width:800px){#map{min-width:840px}#detail{grid-template-columns:1fr}#list{grid-template-columns:repeat(2,1fr)}.choice{padding:6px;display:block}.pic{display:none}header,footer{flex-wrap:wrap;gap:6px}.choice strong{font-size:15px}#numbers b{font-size:21px}#numbers span{font-size:13px}h1{font-size:25px}}
+.pin img{position:absolute;top:-.74cqw;left:-.9cqw;width:1.68cqw;pointer-events:none;filter:drop-shadow(0 1px 1px #08190c)}
+.pin{padding:.28cqw 0 0 .17cqw}
+.choice img,#name img{vertical-align:middle;margin-right:6px;width:23px}
+#name img{width:29px} .choice .sub{font-size:13px}
+</style>
+<header><div><small>UPCLASS ONLINE　 /　 MEADOW 01</small><h1>ทุ่งใบอ่อน　<span style="font-weight:400">เส้นทางฟาร์ม Lv.1–12</span></h1></div>
+<div class="row"><div>6 ชนิด　·　27 ระดับแยกตามชนิด　·　32 จุดเกิด<div class="sub">กดตัวเลขบนแผนที่ หรือเลือกชนิดเพื่อกรองจุดเกิด</div></div><button id="all">ดูทุกตัว</button></div></header>
+<main><div class="scroll"><div id="map">
+<div class="tag" style="left:2%;top:3%">ตราธาตุและเลเวลมอนสเตอร์</div>
+<div class="tag" style="right:1%;bottom:2%">← เริ่มจากหมู่บ้าน</div>
+<div class="tag" style="left:2%;top:54.5%">← ทางไปป่า · ยังปิด</div>
+</div></div><div id="list"></div></main>
+<section><div id="detail"><div><div class="row"><h2 id="name"></h2><div id="tabs"></div></div><p id="meta"></p></div><div id="numbers"></div></div><div id="stats" class="sub"></div></section>
+<footer><span>สนามทดลองในเครื่อง　·　โจมตีปกติต่อเนื่อง ไม่ติดคริติคอล ยืนรับการสวน</span><span>ผู้เล่นสูงสุด Lv.10　·　EXP แสดงค่าฐานก่อนถึงเพดาน</span></footer>
+<script src="review.js"></script>
+<script>
+const {sites,review}=fieldReview;
+const $=id=>document.getElementById(id);
+const colors=['#7ee9ce','#fbc56a','#ff9abd','#7acaff','#c4e970','#ff8c70'];
+const places=['ปากเมืองฝั่งใต้','แนวไม้เหนือประตู','ลานสองฝั่งสะพาน','ตลิ่งลำธาร','ชายลานฝั่งตะวันตก','ค่ายก่อนทางเข้าป่า'];
+function add(parent,label,klass,i,fn){
+ const b=document.createElement('button');b.className=klass;b.innerHTML=label;b.style.setProperty('--c',colors[i]);b.onclick=fn;$(parent).append(b);return b;
+}
+const icon=i=>'<img alt="" src="elements/'+review[i].badge+'.svg">';
+const markers=sites.map(s=>{
+ const b=add('map',icon(s.i)+s.level,'pin',s.i,()=>show(s.i,s.level,false,s.id));
+ b.title=review[s.i].name+' Lv.'+s.level+' · ธาตุ'+review[s.i].element+' · '+s.x+', '+s.y;b.setAttribute('aria-label',b.title);
+ b.style.left=s.x/76.8+'%';b.style.top=s.y/43.2+'%';return b;
+});
+const choices=review.map(({name,rows},i)=>add('list',
+ '<span class="pic" style="--x:'+(i%3)*50+'%;--y:'+Math.floor(i/3)*100+'%"></span><div><strong>'+icon(i)+name+'</strong><p class="sub">'+review[i].element+' · '+places[i]+'</p></div><b><span class="dot"></span>'+rows[0].level+'–'+rows.at(-1).level+'</b>',
+ 'choice',i,()=>show(i,rows[0].level,true)));
+function show(i,l,filter=false,id){
+ const {name,element,move,rows,shield}=review[i],p=rows.find(v=>v.level===l);
+ markers.forEach((b,n)=>{const s=sites[n];b.classList.toggle('on',id?s.id===id:s.i===i&&s.level===l);b.classList.toggle('faint',filter&&s.i!==i)});
+ choices.forEach((b,n)=>b.classList.toggle('active',n===i));
+ $('name').innerHTML=icon(i)+name;
+ $('tabs').replaceChildren();
+ rows.forEach(p=>add('tabs','Lv.'+p.level,p.level===l?'active':'',i,()=>show(i,p.level,filter)));
+ $('meta').textContent='ธาตุ'+element+' · '+move+' · สตัน '+shield.stunMs/1000+' วิ · ดาเมจเพิ่ม '+shield.bonusPct+'%';
+ $('numbers').innerHTML=['HP','โล่','ดาเมจ','EXP'].map((t,j)=>'<span>'+t+'<b>'+[p.maxHp,p.maxShield,p.basicDamage,p.exp][j]+'</b></span>').join('');
+ $('stats').textContent=Object.entries(p.stats).map(([k,v])=>k.toUpperCase()+' '+v).join('　')+'　　 Warrior Lv.'+p.actor+' ตีครั้งที่ '+p.basic.breakHit+' โล่แตก · รวม '+p.basic.hits+' ครั้ง · '+(p.basic.ms/1000).toFixed(2)+' วิ · เสีย HP '+p.basic.loss;
+}
+$('all').onclick=()=>show(0,1);
+show(0,1);
+</script></html>

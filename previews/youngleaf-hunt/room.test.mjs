@@ -44,6 +44,7 @@ for(const [i,r] of records.entries())test(r.key+' chase, interrupt, recovery, de
 test('real input, out-of-reach swings, chase, escape and reset',()=>{
   const {s,tick}=setup(),m=s.monsters.get('m1');
   const attack=requestId=>s.attack({kind:'basic',aimX:m.x,aimY:m.y,requestId,targetId:m.id});
+  Object.assign(s.player,{x:m.x-134,y:m.y});
   const original=m.x;
   attack('a');tick(220);
   assert(m.x<original);assert(m.shield<42);

@@ -140,6 +140,7 @@ function hudCss(): string {
 .ahud-chat-tab{position:absolute;top:6px;width:74px;height:32px;padding:0;margin:0;border:0;background:none;font:600 15px/32px Prompt,Tahoma,sans-serif;color:#fffaf0;text-align:center;pointer-events:auto;cursor:pointer}
 .ahud-chat-tab:nth-child(1){left:5px}.ahud-chat-tab:nth-child(2){left:79px}.ahud-chat-tab:nth-child(3){left:153px}.ahud-chat-tab:nth-child(4){left:227px}.ahud-chat-tab:nth-child(5){left:301px}
 .ahud-chat-tab.on{color:#ffe1a0}
+.ahud-chat-tab[data-locked]::after{content:"";position:absolute;left:53px;top:-9px;width:22px;height:22px;background:url(${import.meta.env.BASE_URL}art/v95/lock.png) center/contain no-repeat;pointer-events:none}
 .ahud-chat-tab.on::after{content:"";position:absolute;left:7px;right:7px;top:32px;height:3px;border-radius:2px;background:#e6b865;z-index:1}
 .ahud-chat-tab:focus-visible,.ahud-chat-input:focus-visible{outline:3px solid #fff2ad;outline-offset:-2px;border-radius:8px}
 .ahud-chat-lines{position:absolute;left:14px;right:12px;top:47px;display:grid;grid-auto-rows:25px}

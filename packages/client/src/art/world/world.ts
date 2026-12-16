@@ -72,6 +72,7 @@ import { overheadMpFraction, type OwnMp } from "../../logic/overhead-mp.ts";
 import { WALK_MARKER, type WalkMarkerResult, type WalkMarkerView } from "../../logic/walk-marker.ts";
 import { groupVolume, PREVIEW_CUE, SOUND_GROUPS, soundGroup, soundSettings, type SoundGroup, type SoundSettings } from "../../logic/sound-settings.ts";
 import { DECODE_SCALE_KEY } from "../../logic/camera-zoom.ts";
+import { displaySettings } from "../../logic/display-settings.ts";
 import { TH } from "../../logic/text-th.ts";
 import { itemWorldArt } from "../ui/item-art.ts";
 
@@ -177,7 +178,22 @@ interface WarningView {
   alive: boolean;
 }
 
-/** คำว่าหลบลอยเหนือตัว (HitEvent.dodged) · วาดด้วยตัววาดป้ายชื่อของตกเดิม ไม่มีภาพใหม่ */
+/**
+ * (G15.16 · แชมป์) ภาพคำว่า "หลบ" แบบ A ที่เจ้าของเลือก (public/art/v95/dodge-th.png วาด 96 × 40 พิกเซลจอ 13 KB)
+ * เริ่มโหลดตอนสร้างตัววาดโลก คนแรกที่หลบได้จึงเห็นภาพเลย · ถ้ายังโหลดไม่เสร็จใช้ตัวอักษรเดิม
+ */
+const DODGE_ART = { url: `${import.meta.env.BASE_URL}art/v95/dodge-th.png`, w: 96, h: 40, gap: 28 } as const;
+let dodgeImage: HTMLImageElement | undefined;
+function dodgeArt(): HTMLImageElement | undefined {
+  if (!dodgeImage) {
+    dodgeImage = new Image();
+    dodgeImage.decoding = "async";
+    dodgeImage.src = DODGE_ART.url;
+  }
+  return dodgeImage.complete && dodgeImage.naturalWidth > 0 ? dodgeImage : undefined;
+}
+
+/** คำว่าหลบลอยเหนือตัว (HitEvent.dodged) · ภาพ dodge-th ของ V95 (G15.16) */
 interface DodgeFx {
   time: number;
   x: number;
@@ -204,6 +220,8 @@ export class ArtWorld implements WorldRenderer {
   private props: PropLayer | undefined;
   /** ระยะยกป้ายชื่อล่าสุด (ไว้ให้ e2e อ่าน) */
   /** ป้ายชื่อล่าสุด (ไว้ให้ e2e ตรวจว่าไม่ทับกัน) · กล่อง = ตำแหน่งหลังยกแล้ว พิกเซลโลก */
+  /** (G15.16) ระยะยกป้ายชื่อของแต่ละคนในเฟรมนี้ (คำว่าหลบยึดเหนือป้ายที่ยกแล้ว) */
+  private plateLiftOf = new Map<WarriorView, number>();
   private plateLifts: Array<{ name: string; self: boolean; lift: number; box?: { x: number; top: number; width: number; height: number } }> = [];
   /** ผังแมพปัจจุบัน (จุดเชื่อมใช้ตัดสินป้ายทางออก) · ลูกทีม ค เพิ่ม 13 ธ.ค. */
   private layout: MapLayout | undefined;
@@ -263,6 +281,7 @@ export class ArtWorld implements WorldRenderer {
     game.insertAdjacentElement("beforebegin", this.canvas);
     this.ctx = this.canvas.getContext("2d")!;
     this.loot = makeLootPainters(this.ctx, { checked: CALM });
+    dodgeArt();
     scene.game.events.on(Phaser.Core.Events.POST_RENDER, this.onRender);
     window.addEventListener("pointerdown", this.onGesture);
     window.addEventListener("keydown", this.onGesture);
@@ -976,7 +995,8 @@ export class ArtWorld implements WorldRenderer {
       if (m.alive) {
         ellipse(ctx, m.x, m.y, 24, 24 * 0.47, "#d78f7a28");
         ellipse(ctx, m.x, m.y, 24, 24 * 0.47, "#d78f7a98", 1.4);
-        if (m.targeted) {
+        // (G15.16) สวิตช์ "วงแหวนใต้เป้าหมาย" ในหน้าตั้งค่า หมวดการเล่น
+        if (m.targeted && displaySettings.on("targetRing")) {
           ellipse(ctx, m.x, m.y, 34, 13, "#352c25", 4);
           ellipse(ctx, m.x, m.y, 34, 13, "#fff0ae", 2);
         }
@@ -1076,8 +1096,11 @@ export class ArtWorld implements WorldRenderer {
     this.drawDropsLabels(ctx);
     for (const p of this.players.values()) if (p.hurt) paintWarriorHurt(ctx, p.hurt, now, img.hurtFx, CALM);
     const mobs = [...this.monsters.values()].map((m) => [m, { visible: !m.hidden, x: m.x, y: m.y }]);
-    paintNumbers(ctx, this.effects, now, CALM, mobs);
-    this.drawShieldNumbers(ctx, now);
+    // (G15.16) สวิตช์ "แสดงตัวเลขความเสียหาย" ในหน้าตั้งค่า หมวดหน้าจอ: ปิด = ไม่วาดเลขดาเมจ เลขโล่ และป้ายโบนัส
+    if (displaySettings.on("damageNumbers")) {
+      paintNumbers(ctx, this.effects, now, CALM, mobs);
+      this.drawShieldNumbers(ctx, now);
+    }
     this.drawDodges(ctx, now);
     this.drawPickups(ctx, now);
   }
@@ -1487,23 +1510,30 @@ export class ArtWorld implements WorldRenderer {
   }
 
   /**
-   * คำว่าหลบ: ใช้ตัววาดป้ายชื่อของตก (loot label) สีฟ้าเดียวกับของที่อยู่ในระยะ ลอยขึ้นแล้วจางใน 0.75 วินาที
-   * เริ่มเหนือขอบบนป้ายชื่อผู้เล่น (-170 หน่วยป้าย ดู drawNameplates) ไม่ทับชื่อและหลอด HP
+   * คำว่าหลบ (G15.16 แบบ A): ภาพ dodge-th 96 × 40 พิกเซลจอ กึ่งกลางเหนือขอบบนป้ายชื่อที่ยกหนีกันแล้ว 28 พิกเซล
+   * ลอยขึ้นแล้วจางใน 0.75 วินาทีเหมือนเดิม · คงขนาดบนจอด้วย atScreenSize ไม่ขึ้นกับขนาด HUD
+   * สวิตช์ "แจ้งเตือนเมื่อหลบสำเร็จ" ปิด = ไม่วาด (ผลหลบจากเซิร์ฟเวอร์เหมือนเดิม) · ภาพยังโหลดไม่เสร็จใช้ตัวอักษรเดิม
    */
   private drawDodges(ctx: CanvasRenderingContext2D, now: number): void {
     if (this.dodges.length === 0) return;
     this.dodges = this.dodges.filter((f) => now - f.time < 0.75);
+    if (!displaySettings.on("dodgeText")) return;
     const { label } = this.loot;
+    const art = dodgeArt();
+    const k = 1 / UNIT;
     for (const f of this.dodges) {
       const u = (now - f.time) / 0.75;
       const p = this.players.get(f.actorId);
       ctx.save();
       ctx.globalAlpha = Math.max(0, Math.min(1, (1 - u) / 0.45));
-      // ยึดที่ขอบล่างป้ายชื่อ (-132) แล้ววาดเหนือป้าย (สูง 38) ในหน่วยที่คงขนาดบนจอ
+      // ยึดที่ขอบล่างป้ายชื่อ (-132 หน่วยป้าย ยกตามป้ายที่หนีกัน) ป้ายสูง 38 → กึ่งกลางคำอยู่เหนือขอบบน 28
       const x = p ? p.x : f.x;
-      const base = p ? p.y - 132 / UNIT : f.y - 96;
-      const y = p ? base - 38 / UNIT - 16 - 26 * u : base - 26 * u;
-      atScreenSize(ctx, x, base, this.labelZoom, () => label(TH.r8.dodged, x, y, "#caf9ff", 18));
+      const base = p ? p.y - 132 * k - (this.plateLiftOf.get(p) ?? 0) : f.y - 96;
+      const cy = (p ? base - 38 * k - DODGE_ART.gap * k : base) - 26 * u;
+      atScreenSize(ctx, x, base, this.labelZoom, () => {
+        if (art) ctx.drawImage(art, x - (DODGE_ART.w * k) / 2, cy - (DODGE_ART.h * k) / 2, DODGE_ART.w * k, DODGE_ART.h * k);
+        else label(TH.r8.dodged, x, cy, "#caf9ff", 18);
+      });
       ctx.restore();
     }
   }
@@ -1586,10 +1616,14 @@ export class ArtWorld implements WorldRenderer {
       }));
       lifts = stackPlates(plates, 2 * k * s);
     }
+    // (G15.16) สวิตช์ "แสดงชื่อผู้เล่น": ปิด = ไม่วาดป้าย แต่ยังคิดตำแหน่งไว้ให้คำว่าหลบลอยที่เดิม
+    const show = displaySettings.on("playerNames");
+    this.plateLiftOf = new Map();
     list.forEach((p, i) => {
       // ป้ายที่ยกหนีกัน + ยกหนีท่าสกิล (G5.19) ทั้งจุดยึดและตัวป้าย
       const lift = (lifts?.get(String(i)) ?? 0) + rigLift(p);
-      atScreenSize(ctx, p.x, p.y - 132 * k - lift, this.labelZoom, () => this.drawNameplate(ctx, p, lift));
+      this.plateLiftOf.set(p, lift);
+      if (show) atScreenSize(ctx, p.x, p.y - 132 * k - lift, this.labelZoom, () => this.drawNameplate(ctx, p, lift));
     });
     const r1 = (v: number): number => Math.round(v * 10) / 10;
     this.plateLifts = list.map((p, i) => {
@@ -1601,7 +1635,8 @@ export class ArtWorld implements WorldRenderer {
 
   /** ชื่อมอนที่ล็อกเป้าอยู่ แสดงเฉพาะตัวที่ล็อก ตามแบบ V34 (ไม่มีเลเวลมอนในวง 1) */
   private drawTargetName(ctx: CanvasRenderingContext2D, m: SlimeView, now: number): void {
-    if (!m.targeted || m.hidden || m.hp <= 0) return;
+    // (G15.16) สวิตช์ "แสดงชื่อมอนสเตอร์" ในหน้าตั้งค่า หมวดการเล่น
+    if (!m.targeted || m.hidden || m.hp <= 0 || !displaySettings.on("targetName")) return;
     // (G6.23) ระหว่างสตัน ชื่อหลบให้คำ BREAK และดาววน ป้ายโบนัส/เวลาใต้เท้าแทน (แบบ paint.mjs ที่สลับชื่อเป็นป้ายสตัน)
     if (m.stunLook(now)) return;
     const name = MONSTER_TYPES[m.typeId]?.name;

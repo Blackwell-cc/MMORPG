@@ -7,14 +7,14 @@ import { youngleafKey } from "./youngleaf-look.ts";
 
 /** ชุดไฟล์ของแต่ละเสียง: เล่นสุ่มสลับ ไม่ซ้ำไฟล์เดิมติดกัน */
 export const SFX_POOLS = {
-  // (G16.37) แชมป์: ตีธรรมดาเสียงเดียวกันทุกครั้ง เปลี่ยนเสียงเฉพาะตอนคริ
-  swing: ["swing_m1"],
-  hit: ["hit_p1"],
-  crit: ["crit_m1"],
+  // (G16.39) แชมป์เลือกจากหน้ารอบ 4: ฟันไม่โดน S2 · ตีโดนมอน S3 · คริ C3 · โล่มอนแตก G1
+  swing: ["swing_s2"],
+  hit: ["hit_s3"],
+  crit: ["crit_c3"],
   sweepHit: ["sweep_hit_1", "sweep_hit_2"],
   skillCharge: ["skill_charge"],
   skillBurst: ["skill_burst"],
-  guardBreak: ["break_big"],
+  guardBreak: ["break_g1"],
   hurt: ["hurt_1", "hurt_2", "hurt_3"],
   roar: ["roar_1"],
   roarShort: ["roar_short"],
@@ -77,9 +77,13 @@ export interface SfxChoice {
   pitch: number;
   /** สุ่มขยับสูงต่ำ ± สัดส่วนนี้ทุกครั้ง ไม่ให้ซ้ำจนน่าเบื่อ */
   jitter: number;
+  /** ชุดที่ต้องเฟดหยุดก่อนเล่น (ตีโดน: หยุดเสียงฟันลม ให้ได้ยินเสียงโดนแทน) */
+  cut?: readonly SfxPool[];
 }
 
 const pick = (pool: SfxPool, gain: number, pitch = 1, jitter = 0.04): SfxChoice => ({ pool, gain, pitch, jitter });
+/** (G16.39) แชมป์: ฟันไม่โดน = เสียงฟันลม S2 เต็ม ๆ · ตีโดน = ตัดฟันลม แล้วเป็น S3 (หรือ C3 ตอนคริ) */
+const CUT_SWING: readonly SfxPool[] = ["swing"];
 
 /**
  * เสียงจริงของเหตุการณ์ (ชื่อเดียวกับ cue() ใน world.ts) · tag = รหัสเสียงมอน หรือ "coin" ตอนเก็บเงิน
@@ -92,9 +96,9 @@ export function sfxFor(kind: string, index: number, critical: boolean, tag = "")
       // ทุกจังหวะคอมโบเสียงเดียวกัน ไม่สุ่มสูงต่ำ
       return pick("swing", 0.85, 1, 0);
     case "basicHit":
-      return critical ? pick("crit", 1, 1, 0) : pick("hit", 1, 1, 0);
+      return { ...(critical ? pick("crit", 1, 1, 0) : pick("hit", 1, 1, 0)), cut: CUT_SWING };
     case "critical":
-      return pick("crit", 1, 1, 0);
+      return { ...pick("crit", 1, 1, 0), cut: CUT_SWING };
     case "sweep":
       // ตอนดาบถึง (258ms): บูม พื้นแตกร้าว ไฟปะทุ ตรงกับคลื่นและรอยร้าวของท่า
       return pick("skillBurst", 1, 1, 0.02);
@@ -104,7 +108,7 @@ export function sfxFor(kind: string, index: number, critical: boolean, tag = "")
       // ตอนเริ่มท่า: ไฟก่อตัวเบา ๆ ช่วงเงื้อ แล้วลมดาบหนักดังสุดราว 235ms (ฟาด 197–258ms)
       return pick("skillCharge", 1, 1, 0);
     case "guardBreak":
-      // แชมป์: เดิมเบาไป · ไฟล์ใหม่หนักขึ้น และดังกว่าเสียงโดนที่เล่นพร้อมกัน
+      // แชมป์เลือก G1 แก้วแตก · ดังกว่าเสียงโดนที่เล่นพร้อมกัน (แชมป์เคยบอกว่า BREAK เบาไป)
       return pick("guardBreak", 1.5, 1, 0.02);
     case "warriorHurt":
       return pick("hurt", 0.9);
@@ -202,6 +206,20 @@ export class SfxBank {
     return { id, buffer: this.buffers.get(id)! };
   }
 
+  /** เฟดหยุดทุกเสียงที่กำลังเล่นในชุดนี้ (สั้นพอไม่ให้ดังคลิก) */
+  fadeOut(pool: SfxPool, now: number, tau = 0.012): void {
+    const list = this.voices.get(pool);
+    if (!list) return;
+    for (const v of list.splice(0)) {
+      v.gain.gain.setTargetAtTime(0, now, tau);
+      try {
+        v.src.stop(now + tau * 5);
+      } catch {
+        // หยุดไปแล้ว
+      }
+    }
+  }
+
   /** เล่นเข้าทางเสียงของกลุ่ม (dest) · false = ยังไม่มีไฟล์ ให้ผู้เรียกใช้เสียงสังเคราะห์ */
   play(
     audio: BaseAudioContext,
@@ -213,6 +231,7 @@ export class SfxBank {
     const got = this.choose(choice.pool, rand);
     if (!got) return false;
     const now = audio.currentTime;
+    for (const pool of choice.cut ?? []) this.fadeOut(pool, now, 0.015);
     const active = this.voices.get(choice.pool) ?? [];
     const limit = MAX_VOICES[choice.pool] ?? DEFAULT_VOICES;
     while (active.length >= limit) {

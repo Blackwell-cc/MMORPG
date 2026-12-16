@@ -1,0 +1,225 @@
+{
+  "schemaVersion": 2,
+  "key": "hollow-knuckle",
+  "name": "ตอพิโรธ",
+  "english": "Hollow Knuckle",
+  "asOf": "2026-12-16",
+  "concept": {
+    "file": "monsters/hollow-knuckle.png",
+    "version": 2
+  },
+  "approval": {
+    "design": "parked",
+    "balance": "withdrawn",
+    "drops": "proposed",
+    "concept": "pending-review",
+    "breakMechanic": "confirmed",
+    "scale": "proposed",
+    "animation": "description-only"
+  },
+  "runtimeSnapshot": null,
+  "design": {
+    "mapId": "hollowwood-01",
+    "landmarkIds": [
+      "rings"
+    ],
+    "level": null,
+    "type": "ผู้พิทักษ์ไม้ผุ",
+    "element": "พืช",
+    "affinity": {
+      "table": "../standard/elements-v1.json",
+      "weakTo": [
+        "ไฟ",
+        "ลม"
+      ],
+      "resists": [
+        "น้ำ",
+        "พืช",
+        "ดิน"
+      ],
+      "strongAgainst": [
+        "น้ำ",
+        "ดิน"
+      ],
+      "weakAgainst": [
+        "ไฟ",
+        "พืช",
+        "ลม"
+      ]
+    },
+    "role": "ฝึกหลบแล้วสวน",
+    "lore": "ส่วนรากของตอไม้ยักษ์ยังส่งน้ำเลี้ยงให้ไม้ผุที่หลุดออกมา มันจึงลากหมัดข้างโตกลับมาปิดแผลบนตอทุกคืน",
+    "visual": {
+      "identity": "ลำต้นผ่าซีกเห็นดวงตาในโพรง หมัดรากยักษ์ข้างเดียว เห็ดชั้นสีส้ม",
+      "heightVsWarrior": 0.68
+    },
+    "food": "ยางไม้และซากใบไม้",
+    "rest": "ดินรอบรากตอใหญ่",
+    "site": {
+      "zone": "ลานตอไม้",
+      "x": 2660,
+      "y": 1390,
+      "weightPct": 15,
+      "bodyRadius": 21,
+      "triggerRange": 75,
+      "lunge": 10,
+      "retreat": 106,
+      "leashRadius": 119
+    },
+    "combat": {
+      "maxHp": 167,
+      "basicDamage": 8,
+      "exp": 19,
+      "chaseSpeed": 55,
+      "windupMs": 690,
+      "attackPeriodMs": 1850,
+      "stats": {
+        "str": 14,
+        "agi": 5,
+        "vit": 16,
+        "int": 7,
+        "dex": 8,
+        "luk": 3
+      },
+      "shield": {
+        "max": 72,
+        "stunMs": 1250,
+        "bonusPct": 40
+      },
+      "action": "หมัดรากแตก",
+      "avoid": "อ้อมด้านแขนเล็ก",
+      "aggroRadius": 0,
+      "respawnMs": 8000
+    },
+    "animations": {
+      "idle": "ขยับนิ้วราก",
+      "move": "เดินลงน้ำหนักสลับหมัด",
+      "windup": "หมัดข้างโตยกสูง รากเท้ากาง",
+      "attack": "หมัดรากแตก",
+      "recover": "ดึงหมัดที่ฝังดิน",
+      "hurt": "เศษเปลือกร่วง",
+      "stun": "รอยแยกปิด หมัดตกถึงพื้น",
+      "death": "แตกเป็นท่อนไม้"
+    },
+    "recommendedPlayerLevels": null,
+    "moves": [
+      {
+        "key": "hollow-knuckle-01",
+        "name": "หมัดรากแตก",
+        "icon": "moves/hollow-knuckle.png",
+        "element": "พืช",
+        "damage": 8,
+        "windupMs": 690,
+        "periodMs": 1850,
+        "area": {
+          "shape": "cone",
+          "reach": 86,
+          "angleDeg": 92
+        },
+        "signal": "หมัดข้างโตยกสูง รากเท้ากาง",
+        "action": "หมัดรากแตก",
+        "avoid": "อ้อมด้านแขนเล็ก",
+        "recovery": "ดึงหมัดที่ฝังดิน",
+        "status": "proposed"
+      }
+    ],
+    "attackCycle": [
+      "hollow-knuckle-01"
+    ],
+    "drops": [
+      {
+        "name": "ปมรากมีชีวิต",
+        "itemTypeId": null,
+        "pool": "material",
+        "chance": 0.78,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 4
+      },
+      {
+        "name": "กลีบชบาแดง",
+        "itemTypeId": "herb.hibiscus",
+        "chance": 0.28,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 2,
+        "pool": "herb"
+      },
+      {
+        "name": "เศษยางไม้",
+        "itemTypeId": "meadow.resin",
+        "chance": 0.15,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 4,
+        "pool": "trade"
+      },
+      {
+        "name": "สปอร์เรืองแสง",
+        "itemTypeId": "meadow.spores",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 7,
+        "pool": "collectible"
+      },
+      {
+        "name": "เห็ดแก้วจิ๋ว",
+        "itemTypeId": "meadow.glass-shroom",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 30,
+        "pool": "treasure"
+      },
+      {
+        "name": "กางเกงนักเดินทาง",
+        "itemTypeId": "bottom.traveler-pants",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 20,
+        "pool": "equipment"
+      },
+      {
+        "name": "หัวใจไม้พันปี",
+        "itemTypeId": null,
+        "pool": "mapRare",
+        "chance": 0.0005,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 150
+      }
+    ]
+  },
+  "history": [
+    {
+      "date": "2026-12-16",
+      "event": "เสนอรอบสอง ปรับให้ดุดันและแสดงธาตุผ่านกายวิภาค ยังไม่ลงเกม",
+      "basicTrial": [
+        {
+          "level": 1,
+          "hits": 9,
+          "remainingHp": 100,
+          "won": true
+        },
+        {
+          "level": 3,
+          "hits": 8,
+          "remainingHp": 124,
+          "won": true
+        }
+      ]
+    },
+    {
+      "date": "2026-12-16",
+      "batch": "G6.26",
+      "event": "พักแบบทั้ง 6 ตัวตามคำสั่งเจ้าของ 16 ธ.ค. 2026 ไม่ใช้เป็นมอนธรรมดาเลเวลต้น ค่าทดลอง 2–4 และตำแหน่งในภาพยกเลิก อสูรหมวกชาดเป็นเพียงแนวคิดบอสสุ่มเกิด ยังไม่กำหนดเลเวลหรือจุดเกิด",
+      "previousLevel": 3,
+      "previousRecommendation": {
+        "min": 2,
+        "max": 4
+      }
+    }
+  ]
+}

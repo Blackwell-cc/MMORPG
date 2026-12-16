@@ -42,8 +42,8 @@ import { V88Windows } from "../../ui/bag-v88.ts";
 import { SkillWindow } from "../../ui/skill-window.ts";
 import { D2Shop } from "../../ui/shop-d2.ts";
 import { HotbarDrag, isItemSource, itemIconImage, type DragSource } from "../../ui/hotbar-drag.ts";
-import { canAssign, DEFAULT_SKILL_ID, HOTBAR_KEYS, type ItemSlotFace, type SkillSlotFace } from "../../logic/hotbar-items.ts";
-import { HUD_ASSETS, ensureHudStyle, hudFontsReady, hudImage, mapArt } from "./assets.ts";
+import { canAssign, HOTBAR_KEYS, type ItemSlotFace, type SkillSlotFace } from "../../logic/hotbar-items.ts";
+import { HUD_ASSETS, ensureHudStyle, hudFontsReady, hudImage, mapArt, type HudAsset } from "./assets.ts";
 import { mapPictureBitmap, hasMapPicture } from "../ui/map-picture.ts";
 import { QUEST_UI, questArt } from "../ui/v71-art.ts";
 import {
@@ -202,9 +202,6 @@ const SLOTS: readonly SlotDef[] = [
   ...HOTBAR_KEYS.map((n, i): SlotDef => ({ kind: "slot", tint: "#273638", key: n, name: TH.r8.emptySlot(n), hint: TH.hotbar.emptyHint(n), combat: false, box: slotBox(i) })),
 ];
 
-/** ไอคอนบนแผ่นไอคอน HUD ของสกิลที่วางได้ (วันนี้มีแค่ดาบกวาด) · ไม่มีในรายการ = ดาบไขว้ */
-const SKILL_ICON: Readonly<Record<string, number>> = { [DEFAULT_SKILL_ID]: ICON.flameSword };
-const skillIcon = (skillId: string): number => SKILL_ICON[skillId] ?? ICON.crossedSwords;
 /** ช่องที่ Q ใช้สกิล (หัวหน้าตกลง: Q = สกิลช่อง 1) */
 const QUICK_SKILL_KEY = "1";
 /** สีพื้นช่องที่มีสกิล (สีช่อง Q เดิมของ V34) */
@@ -220,7 +217,8 @@ const MENU: ReadonlyArray<{ icon: number; name: string; action: "bag" | "skills"
   { icon: ICON.crossedSwords, name: TH.r8.menu[1], action: "skills" },
   { icon: ICON.scroll, name: TH.r8.menu[2], action: "quest" },
   { icon: ICON.map, name: TH.r8.menu[3], action: "map" },
-  { icon: ICON.party, name: TH.r8.menu[4], action: "locked" },
+  // (G11.2 แชมป์ ทีม E) ปุ่มปาร์ตี้เปิดหน้าต่างปาร์ตี้ (ฉากทำเอง)
+  { icon: ICON.party, name: TH.r8.menu[4], action: "party" },
   { icon: ICON.guild, name: TH.r8.menu[5], action: "locked" },
   { icon: ICON.chest, name: TH.r8.menu[6], action: "locked" },
   { icon: ICON.settings, name: TH.r8.menu[7], action: "settings" },
@@ -232,6 +230,28 @@ const CHAT_ROWS = 4;
 const HUD_PERCENT_KEY = "upclass.hudPercent";
 /** ความทึบของแถว/ปุ่มที่ยังไม่มีระบบ */
 const DIM = 0.42;
+
+/**
+ * (G15.16 · แชมป์) ภาพ V95 ที่เจ้าของเลือก (G15.2 แบบ A) public/art/v95 · วาดตามพิกัด V34 ในกลุ่มของตัวเอง จึงย่อพร้อมขนาด HUD
+ * slot-empty = ช่องว่าง 68 × 69 · slot-disabled = ช่องที่ใช้ในเมืองไม่ได้ (กรอบทึบ 45% ในภาพแล้ว) · lock = กุญแจ 22 × 22 ของเมนูที่ยังไม่เปิด
+ */
+const V95_BASE = `${import.meta.env.BASE_URL}art/v95/`;
+const V95_ART = {
+  slotEmpty: { key: "hud.v95.slot-empty", url: `${V95_BASE}slot-empty.png` },
+  slotDisabled: { key: "hud.v95.slot-disabled", url: `${V95_BASE}slot-disabled.png` },
+  lock: { key: "hud.v95.lock", url: `${V95_BASE}lock.png` },
+} as const satisfies Record<string, HudAsset>;
+/** ไอคอนและป้ายปุ่มของช่องที่ใช้ในเมืองไม่ได้ (V95: กรอบเต็ม ไอคอนกับป้าย 45%) */
+const OFF_ALPHA = 0.45;
+/** กุญแจกึ่งกลางที่ (x, y) พิกัด V34 ขนาด 22 (manifest V95 locks) */
+const LOCK_SIZE = 22;
+/** มุมขวาบนของ AUTO (manifest V95 locks.auto.centerV34) */
+const AUTO_LOCK = { x: 1331, y: 955 } as const;
+/**
+ * (G15.16) ส่วนของแถบลัดที่หน้าตั้งค่าใช้เป็นตัวอย่าง: กล่อง Shift / คลิก (V48) + ช่อง 1–8 ไม่รวม AUTO
+ * พิกัดภาพ 1920 ของกลุ่มช่องลัด (กล่องการกระทำเริ่ม y 893 ฐานแถบจบ y 1055)
+ */
+export const BAR_PREVIEW_BOX: Box = { x: 540, y: 883, w: 674, h: 176 };
 
 interface Notice {
   el: HTMLDivElement;
@@ -295,7 +315,7 @@ export class ArtHud implements HudView {
   private readonly skillWindow: SkillWindow;
   /** ขนาด HUD: ?hud= ในลิงก์ (ทดสอบ) > ค่าที่บันทึกในเครื่อง > 85 */
   private percent: number;
-  private readonly images: { icons?: CanvasImageSource; hero?: CanvasImageSource } = {};
+  private readonly images: { icons?: CanvasImageSource; hero?: CanvasImageSource; slotEmpty?: CanvasImageSource; slotDisabled?: CanvasImageSource; lock?: CanvasImageSource } = {};
   /** ภาพแผนที่ทั้งแมพ ตามรหัสแมพ (โหลดครั้งแรกที่เห็นแมพนั้น) */
   private readonly mapImages = new Map<string, MapImage | "loading">();
   private readonly notices: Notice[] = [];
@@ -340,6 +360,15 @@ export class ArtHud implements HudView {
 
   private statusDirty = true;
   private hotbarDirty = true;
+
+  private drawSkillArt(c: CanvasRenderingContext2D, P: Paint, id: string, x: number, y: number): void {
+    const image = this.skillWindow.skillImage(id);
+    if (image?.complete && image.naturalWidth) {
+      P.clip(x + 2, y + 2, 64, 64, 11, () => c.drawImage(image, x + 2, y + 2, 64, 64));
+    } else {
+      P.icon(ICON.crossedSwords, x + 34, y + 34, 52);
+    }
+  }
   private staticDirty = true;
   private miniDirty = true;
   /** (G3.6 แชมป์) แผงฟื้นอัตโนมัติแบบ C · สร้างเมื่อล้มครั้งแรก */
@@ -478,15 +507,23 @@ export class ArtHud implements HudView {
         if (canAssign("3", itemTypeId)) this.itemDrag.begin(e, { from: "bag", itemTypeId });
       },
     });
-    this.skillWindow = new SkillWindow(this.host, { beginSkillDrag: (skillId, e) => this.itemDrag.beginSkillDrag(skillId, e) });
+    this.skillWindow = new SkillWindow(this.host, {
+      beginSkillDrag: (skillId, e) => this.itemDrag.beginSkillDrag(skillId, e),
+      onArtLoad: () => { this.hotbarDirty = true; },
+    });
     this.settingsWindow = new SettingsWindow(
       this.host,
       () => this.percent,
       (p) => this.setPercent(p),
+      undefined,
+      { box: BAR_PREVIEW_BOX, paint: (c) => this.paintBar(c) },
     );
 
     this.images.icons = hudImage(scene, HUD_ASSETS.icons, (img) => this.imageArrived("icons", img));
     this.images.hero = hudImage(scene, HUD_ASSETS.hero, (img) => this.imageArrived("hero", img));
+    this.images.slotEmpty = hudImage(scene, V95_ART.slotEmpty, (img) => this.imageArrived("slotEmpty", img));
+    this.images.slotDisabled = hudImage(scene, V95_ART.slotDisabled, (img) => this.imageArrived("slotDisabled", img));
+    this.images.lock = hudImage(scene, V95_ART.lock, (img) => this.imageArrived("lock", img));
     void hudFontsReady().then(() => this.markAllDirty());
 
     scene.events.once("shutdown", this.onSceneEnd);
@@ -830,6 +867,7 @@ export class ArtHud implements HudView {
         return;
       case "quest":
       case "map":
+      case "party":
         // เหมือนเดิม: ปิดกระเป๋าจากเมนู ร้านที่เปิดอยู่ไม่ปิด
         if (!this.shopD2.shopOpen) this.shopD2.close();
         this.v88.close();
@@ -840,6 +878,11 @@ export class ArtHud implements HudView {
       default:
         this.locked(m.name);
     }
+  }
+
+  /** (G11.12 แชมป์ ทีม E) ขนาด HUD ตอนนี้ ให้กรอบปาร์ตี้ */
+  hudPercent(): number {
+    return this.percent;
   }
 
   private setPercent(p: number): void {
@@ -1013,6 +1056,10 @@ export class ArtHud implements HudView {
         P.icon(id, x, sc.box.top + 25, 37);
         P.txt(TH.r8.shortcuts[i]!, x, sc.labelY, 15, WHITE, "center", 4);
       });
+      // (G15.16) กุญแจ V95 เฉพาะปุ่มที่ยังไม่เปิด (อ่านจากปุ่มจริง data-locked) · วาดบน canvas จึงไม่บังการกด
+      this.shortcuts.el.querySelectorAll<HTMLElement>(".ahud-hit").forEach((b, i) => {
+        if (b.dataset.locked) this.drawLock(c, shortcutCenter(i) + 22, sc.box.top + 2);
+      });
     }
     // compact.mjs: เมนู 4 × 2 ช่องครีมขอบทองบนฐานเข้ม ไม่มีป้ายตัวเลข (ตัวเลขในแบบเป็นตัวอย่าง)
     {
@@ -1025,6 +1072,7 @@ export class ArtHud implements HudView {
         P.box(x + 3, y + 3, w - 6, h - 6, 10, P.grad(y, h, "#fff7db", "#ebce94"), "#e8b45c", 1.5);
         P.icon(m.icon, x + w / 2, y + 28, 42);
         P.txt(m.name, x + w / 2, y + 60, 17, INK);
+        if (m.action === "locked") this.drawLock(c, x + 74, y + 7);
       });
     }
   }
@@ -1040,6 +1088,28 @@ export class ArtHud implements HudView {
   private drawHotbar(): void {
     this.hotbarDirty = false;
     const c = this.hotbar.begin();
+    const P = this.paintBar(c);
+    const hb = V34.hotbar;
+    // AUTO: ยังไม่มีระบบ บรรทัดสถานะบอก "ยังไม่เปิด" แทน "กำลังล่า" ของแบบ
+    const a = hb.auto;
+    P.shell(a.x, a.y, a.w, a.h, P.grad(a.y, a.h, "#32875e", "#154739"), 25);
+    P.icon(ICON.auto, 1248, 991, 36);
+    P.num(TH.r8.auto, 1311, 990, 26, "#fff2bf");
+    dim(c, () => {
+      P.oval(1261, 1024, 4, 4, "#a0efc6");
+      P.txt(TH.r8.notOpen, 1274, 1024, 16, WHITE, "left");
+    });
+    P.oval(hb.autoGear.x, hb.autoGear.y, hb.autoGear.r, hb.autoGear.r, CREAM, DARK);
+    P.icon(ICON.settings, hb.autoGear.x, hb.autoGear.y, 25);
+    // (G15.16) AUTO ยังไม่เปิด: กุญแจ V95 มุมขวาบน (ฟันเฟืองไม่ติดซ้ำ)
+    this.drawLock(c, AUTO_LOCK.x, AUTO_LOCK.y);
+  }
+
+  /**
+   * ฐานแถบลัด + กล่อง Shift / คลิก + ช่อง 1–8 ในพิกัดภาพ 1920 (ไม่รวม AUTO)
+   * ใช้ทั้งแถบจริงและตัวอย่างในหน้าตั้งค่า (G15.16) ตัวอย่างวาดลง canvas ของหน้าต่างเอง ไม่มีปุ่ม ไม่รับอินพุต
+   */
+  paintBar(c: CanvasRenderingContext2D): Paint {
     const P = makePaint(c, this.images.icons);
     const hb = V34.hotbar;
     // บัฟ: ยังไม่มีระบบบัฟ แถวเหนือช่องลัดจึงว่างตามจริง
@@ -1052,17 +1122,28 @@ export class ArtHud implements HudView {
       else this.drawActionCell(c, P, d);
     }
     P.sprig(554, 1048, 1, 0.87);
-    // AUTO: ยังไม่มีระบบ บรรทัดสถานะบอก "ยังไม่เปิด" แทน "กำลังล่า" ของแบบ
-    const a = hb.auto;
-    P.shell(a.x, a.y, a.w, a.h, P.grad(a.y, a.h, "#32875e", "#154739"), 25);
-    P.icon(ICON.auto, 1248, 991, 36);
-    P.num(TH.r8.auto, 1311, 990, 26, "#fff2bf");
-    dim(c, () => {
-      P.oval(1261, 1024, 4, 4, "#a0efc6");
-      P.txt(TH.r8.notOpen, 1274, 1024, 16, WHITE, "left");
-    });
-    P.oval(hb.autoGear.x, hb.autoGear.y, hb.autoGear.r, hb.autoGear.r, CREAM, DARK);
-    P.icon(ICON.settings, hb.autoGear.x, hb.autoGear.y, 25);
+    return P;
+  }
+
+  /** กุญแจ V95 กึ่งกลางที่ (x, y) ในพิกัดของกลุ่ม · ยังโหลดไม่เสร็จก็ข้าม (โหลดเสร็จวาดใหม่ทั้งหมด) */
+  private drawLock(c: CanvasRenderingContext2D, x: number, y: number): void {
+    const img = this.images.lock;
+    if (!img) return;
+    const a = c.globalAlpha;
+    c.globalAlpha = 1;
+    c.drawImage(img, x - LOCK_SIZE / 2, y - LOCK_SIZE / 2, LOCK_SIZE, LOCK_SIZE);
+    c.globalAlpha = a;
+  }
+
+  /** สถานะช่องตามแบบ G15.2: ready พร้อมใช้ · cooldown รอคูลดาวน์ · empty ช่องว่าง · town ใช้ในเมืองไม่ได้ */
+  private slotState(d: SlotDef): "ready" | "cooldown" | "empty" | "town" {
+    if (d.kind === "dash") return this.dashFace.active ? "cooldown" : "ready";
+    if (d.kind === "basic") return !this.combat ? "town" : this.cooldowns.basic.active ? "cooldown" : "ready";
+    const skill = this.skillFaces.get(d.key);
+    const item = skill ? undefined : this.itemFaces.get(d.key);
+    if (!skill && !item) return "empty";
+    if (skill && !this.combat) return "town";
+    return (skill ?? item)?.cooldown?.active ? "cooldown" : "ready";
   }
 
   /** เงาคูลดาวน์แบบเดียวกับช่องลัด (วงกวาดตามเวลาที่เหลือ + ตัวเลข) */
@@ -1082,7 +1163,7 @@ export class ArtHud implements HudView {
     if (face.label) P.num(face.label, cx, cy + 1, labelSize, WHITE, "center", 5);
   }
 
-  /** ช่อง 1–8: สกิล (ไอคอนแผ่น HUD) หรือยา (ไอคอน V93 + จำนวน) หรือว่าง · ป้ายปุ่มมุมซ้ายบน */
+  /** ช่อง 1–8: สกิล (ไอคอน V109) หรือยา (ไอคอน V93 + จำนวน) หรือว่าง · ป้ายปุ่มมุมซ้ายบน */
   private drawBarSlot(c: CanvasRenderingContext2D, P: Paint, d: SlotDef): void {
     const { x, y, w, h } = d.box;
     const skill = this.skillFaces.get(d.key);
@@ -1090,12 +1171,20 @@ export class ArtHud implements HudView {
     const item = skill ? undefined : this.itemFaces.get(d.key);
     // สกิลใช้ในเมืองไม่ได้ (เหมือนช่อง Q เดิม) · ยายังกดได้ (ฉากบอกว่าใช้ได้ในทุ่ง)
     const off = skill !== undefined && !this.combat;
-    const base = off ? 0.45 : 1;
+    const base = off ? OFF_ALPHA : 1;
+    // (G15.16) กรอบ V95: ช่องว่างใช้ slot-empty · ใช้ในเมืองไม่ได้ใช้ slot-disabled เต็มความทึบ (ไอคอนและป้ายจาง 45% ด้านล่าง)
+    const frame = !skill && !item ? this.images.slotEmpty : off ? this.images.slotDisabled : undefined;
+    if (frame) {
+      c.globalAlpha = 1;
+      c.drawImage(frame, x, y, w, h);
+    } else {
+      c.globalAlpha = base;
+      P.box(x, y, w, h, 13, P.grad(y, h, skill ? SKILL_TINT : d.tint, "#201e27"), "#a68e69", 1.6);
+    }
     c.globalAlpha = base;
-    P.box(x, y, w, h, 13, P.grad(y, h, skill ? SKILL_TINT : d.tint, "#201e27"), "#a68e69", 1.6);
     if (skill) {
       c.globalAlpha = skill.dim ? base * 0.4 : base;
-      P.icon(skillIcon(skill.skillId), x + 35, y + 35, 52);
+      this.drawSkillArt(c, P, skill.skillId, x, y);
       c.globalAlpha = base;
     }
     if (item) {
@@ -1129,10 +1218,13 @@ export class ArtHud implements HudView {
   private drawActionCell(c: CanvasRenderingContext2D, P: Paint, d: SlotDef): void {
     const { x, y, h } = d.box;
     const off = d.combat && !this.combat;
-    c.globalAlpha = off ? 0.45 : 1;
     const s = h - 4;
     const icon: Box = { x, y: y + 2, w: s, h: s };
-    P.box(icon.x, icon.y, s, s, 10, P.grad(icon.y, s, d.tint, "#201e27"), "#a68e69", 1.4);
+    // (G15.16) ใช้ในเมืองไม่ได้: กรอบ slot-disabled เต็มความทึบ ไอคอน ป้ายปุ่ม และชื่อจาง 45%
+    const disabled = off ? this.images.slotDisabled : undefined;
+    if (disabled) c.drawImage(disabled, icon.x, icon.y, s, s);
+    c.globalAlpha = off ? OFF_ALPHA : 1;
+    if (!disabled) P.box(icon.x, icon.y, s, s, 10, P.grad(icon.y, s, d.tint, "#201e27"), "#a68e69", 1.4);
     if (d.icon !== undefined) P.icon(d.icon, x + s / 2, icon.y + s / 2, 36);
     this.drawCooldown(c, P, icon, off ? undefined : this.faceFor(d), 9, 22);
     const tx = x + s + 6;
@@ -1179,7 +1271,7 @@ export class ArtHud implements HudView {
     else this.skillDropHandler?.({ from: src.from === "skill" ? "skill" : src.key, skillId: src.skillId, to });
   }
 
-  /** (เฟส 2) ภาพที่ลากของสกิล: ช่องสีเดียวกับช่องสกิล + ไอคอนเดิมจากแผ่นไอคอน HUD */
+  /** (เฟส 2) ภาพที่ลากของสกิล: ช่องสีเดียวกับช่องสกิล + ไอคอน V109 */
   private skillGhost(skillId: string, px: number): HTMLElement | undefined {
     const icons = this.images.icons;
     if (!icons) return undefined;
@@ -1193,7 +1285,7 @@ export class ArtHud implements HudView {
     c.setTransform(k, 0, 0, k, 0, 0);
     const P = makePaint(c, icons);
     P.box(1, 1, 68, 68, 13, P.grad(1, 68, SKILL_TINT, "#201e27"), "#a68e69", 1.6);
-    P.icon(skillIcon(skillId), 35, 35, 52);
+    this.drawSkillArt(c, P, skillId, 1, 1);
     return cv;
   }
 
@@ -1501,6 +1593,8 @@ export class ArtHud implements HudView {
           kind: d.kind,
           key: d.key,
           face: this.faceFor(d) ?? null,
+          /** (G15.16) ready / cooldown / empty / town ตามแบบ G15.2 */
+          state: this.slotState(d),
           box: rect(this.slotButtons[i]),
           ...(d.kind === "slot" ? { item: this.itemFaces.get(d.key) ?? null, skill: this.skillFaces.get(d.key) ?? null } : {}),
         })),

@@ -60,6 +60,9 @@ export const DropState = schema({
   y: t.number().default(0),
   priorityOwnerId: t.string().default(""),
   priorityUntil: t.number().default(0),
+  /** (G11.3 แชมป์ ทีม E) DropView.priorityParty / personal · ปาร์ตี้ที่ใช้สิทธิ์ร่วม และของใครของมัน (คนอื่นไม่ต้องเห็น) */
+  priorityParty: t.string().default(""),
+  personal: t.boolean().default(false),
 });
 export type DropState = SchemaType<typeof DropState>;
 
