@@ -26,7 +26,16 @@
 
 ## ผลของสาขาทดสอบ
 
-กำลังทำในสาขา G10.27 ทีมเริ่มจากโค้ด tutorial-chain เดิมและเพิ่มรางวัลส่งใน ledger เดิม พร้อมออกแบบสิทธิ์เยลลี่ถาวรโดยยังไม่เพิ่ม schema ยังไม่มีผลทดสอบที่ตรวจจบหรือการรวมโค้ดเกมจากงานนี้
+โค้ดพร้อมตรวจที่ [Draft PR #4](https://github.com/Blackwell-cc/MMORPG/pull/4) สาขา codex/quest-episode1-integration commit d16261cfb89e541eb05ad88cb93b609e48db4f79 [ผลและวิธีตรวจของทีมเชื่อม](https://github.com/Blackwell-cc/MMORPG/blob/codex/quest-episode1-integration/coord/quest-episode1-result.md)
+
+- Tutorial ทั้งสามไฟล์ผ่าน 23/23 รวม room tests 6/6 และ SQLite rollback/persistence tests ไม่ได้นำ 6 ข้อมานับเพิ่มจาก 23
+- ชุดเซิร์ฟเวอร์รวมจบ exit 0 ผ่าน 432 จาก 434 ข้อ อีก 2 เป็น TODO เดิมเรื่องข้ามลำธาร ไม่มี fail
+- Typecheck server ผ่าน ทีมหลักตรวจเพิ่มด้วย npm run typecheck -w @upclass/shared -w @upclass/client ผ่านทั้ง shared และ client
+- Runtime เป้า ของเริ่มต้นและรางวัลตรงกับ quests.json ที่รับแล้ว ใช้ตารางเดิม ไม่เพิ่ม schema
+- ตรวจ no-natural drop สามตัว, natural drop ตัวแรกและตัวสาม, replay kill, manual pickup หลัง restart/reconnect, owner-only entitlement, กระเป๋าเต็ม และ SQL failure กลางการให้รางวัล พร้อมอัปเดต EXP/Job ในสถานะห้องหลังส่ง
+- เจอผลกระทบขณะ regression ที่การรอคิว EXP ทำให้ normal loot ช้าใน shutdown tests แก้แยกงานของตกกับคิว EXP แล้วรันชุดรวมผ่าน รวมทดสอบความผิดพลาดในส่วน tutorial ไม่ทำ rare loot หาย
+
+ยังไม่รวมโค้ดเกมเข้า main หัวหน้า Claude ต้องตรวจ PR ก่อนรวม ยังไม่รวม client tutorial-screen / tutorial-autowalk และไม่ได้ทดสอบเบราว์เซอร์จริง ผลข้างต้นเป็น server/SQLite/Colyseus room tests เท่านั้น
 
 ## ลำดับหลังตอนแรก
 
