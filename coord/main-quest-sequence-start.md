@@ -46,3 +46,12 @@ G10.2 G10.22 G10.30–36 ให้หัวหน้า Claude ตรวจร�
 Worktreeข้อมูล C:/Users/Phanu/.codex/worktrees/town-script-review/MMORPG, backend C:/Users/Phanu/.codex/worktrees/main-quest-sequence/MMORPG, สาขารวม/UI C:/Users/Phanu/.codex/worktrees/main-quest-ui/MMORPG การแนบworktreeกับแชตผ่านเครื่องมือแอปไม่สำเร็จ (Transport closed) จึงแจ้งพาธตรงไว้
 
 ปิดChrome/Vite5179/server2779และfixtureHTTP2780ที่เปิดเพื่อทดสอบแล้ว ไม่แตะserver2567ของงานอื่น เซฟทั้งหมดเป็นไฟล์ชั่วคราวหรือฐานในหน่วยความจำ ไม่แตะผู้เล่นจริง
+## ตรวจรวมฐานล่าสุดก่อนส่งหัวหน้า
+
+สาขารวม PR#5 ที่ e0dea173 รวม main2009e8f5 ซึ่งมีbetaและโบนัสWarrior G4.14 แล้ว แก้จุดชนโดยรักษาการเริ่มหน้ากิลด์ เครดิตเควส สิทธิ์เยลลี่ คิวsave และคืนมานาตามcastครบ
+
+[ผลหลังรวมและคำสั่ง](https://github.com/Blackwell-cc/MMORPG/blob/e0dea173/coord/main-quest-postmerge-check.md) ระบุผลก่อน/หลังmergeแยกชัด Typecheckสามworkspaceและclientbuildผ่าน Sharedfull103/103 Clientfull527รายการผ่าน526ข้าม1ล้ม0 Focused99/99หลังแก้Heart รวมtutorial/party/mainquest/growth-room/warrior-skills/sharedwarrior-bonuses ไม่ได้อ้างว่าrerunfullserverหลังรวมG4.14 ผลfullserver470ผ่าน2TODOเดิมเป็นฐานก่อนmerge
+
+Browserรับ/reload/ส่งตอน2–6และนำทางผ่านซ้ำหลังbeta และฆ่าเห็ดจริงผ่านSDKพร้อมเดินsurveyผ่านหลังG4.14 การทดสอบdevนี้ไม่ครอบคลุมinviteproductionflowและไม่ใช่เล่นทุกตอนจากต้นโดยไม่seed
+
+พบและแก้ G10.37 / G10-c15 ใช้สูตรHeartเดิมร่วมField/Townเพื่อไม่ให้quest/tutorialrefreshและการเข้าเมืองลดMaxHP ตรวจnetworkจริง8/8 รวมlearn/re-entry/รับส่ง/กดซ้ำ โบนัสถูกตามระดับ hpไม่เกินmax และhp20ไม่เพิ่มจากการคุยซ้ำ งานยังทำบางส่วนรอClaudeตรวจรวม โค้ดเกมยังไม่อยู่main รายงานและกระดานเผยแพร่ก่อนเพื่อเชื่อมงานต่อเดิม ไม่มีงานเปิดอาชีพหรือปรับรางวัลเพิ่ม
