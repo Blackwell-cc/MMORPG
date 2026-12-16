@@ -1,0 +1,24 @@
+{
+  "mapId": "hollowwood-01",
+  "source": "G6.37",
+  "status": "approved-roster-trial-balance",
+  "files": [
+    "thorn-chestnut.json",
+    "longwing-hornet.json",
+    "bank-finskip.json",
+    "log-grub.json",
+    "slate-pangolin.json",
+    "maple-fang.json"
+  ],
+  "reference": "../rookie-goblin.json",
+  "baseShieldByLevel": {
+    "10": 126,
+    "11": 136,
+    "12": 146,
+    "13": 156,
+    "14": 166,
+    "15": 176,
+    "16": 186,
+    "17": 196
+  }
+}

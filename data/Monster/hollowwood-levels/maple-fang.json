@@ -1,0 +1,183 @@
+{
+  "schemaVersion": 2,
+  "key": "maple-fang",
+  "name": "เขี้ยวเมเปิล",
+  "english": "Maple Fang",
+  "asOf": "2026-12-16",
+  "approval": {
+    "concept": "approved",
+    "scale": "approved",
+    "abilityDesign": "approved",
+    "balance": "proposed",
+    "moveIcon": "pending-review"
+  },
+  "concept": {
+    "file": "../hollowwood-shapes/field-review/atlas.png",
+    "xywh": [
+      1006,
+      565,
+      487,
+      380
+    ]
+  },
+  "runtimeSnapshot": null,
+  "design": {
+    "mapId": "hollowwood-01",
+    "habitat": "ขอนไม้ดงเห็ดแดง",
+    "previewPosition": {
+      "x": 1510,
+      "y": 3455
+    },
+    "level": 15,
+    "levelRange": {
+      "min": 15,
+      "max": 17
+    },
+    "levelProfiles": [
+      {
+        "level": 15,
+        "maxHp": 602,
+        "maxShield": 176,
+        "basicDamage": 22,
+        "followupDamage": 12,
+        "exp": 58,
+        "stats": {
+          "str": 30,
+          "agi": 23,
+          "vit": 28,
+          "int": 14,
+          "dex": 25,
+          "luk": 12
+        }
+      },
+      {
+        "level": 16,
+        "maxHp": 649,
+        "maxShield": 186,
+        "basicDamage": 24,
+        "followupDamage": 13,
+        "exp": 61,
+        "stats": {
+          "str": 31,
+          "agi": 24,
+          "vit": 29,
+          "int": 14,
+          "dex": 26,
+          "luk": 12
+        }
+      },
+      {
+        "level": 17,
+        "maxHp": 697,
+        "maxShield": 196,
+        "basicDamage": 26,
+        "followupDamage": 14,
+        "exp": 64,
+        "stats": {
+          "str": 32,
+          "agi": 24,
+          "vit": 30,
+          "int": 15,
+          "dex": 27,
+          "luk": 13
+        }
+      }
+    ],
+    "element": "พืช",
+    "role": "งับแล้วกวาดรากซ้ำ",
+    "lore": "รากเมเปิลที่ยังมีชีวิตพันรอบเศษเปลือกไม้เป็นหน้ากาก มันซุ่มข้างขอนผุในดงเห็ดแดง ใช้ใบสีชาดพรางตัวกลืนกับหมวกเห็ด",
+    "visual": {
+      "heightVsWarrior": 0.8,
+      "lift": 0,
+      "scaleVersion": 2
+    },
+    "affinity": {
+      "table": "../standard/elements-v1.json",
+      "weakTo": [
+        "ไฟ",
+        "ลม"
+      ],
+      "resists": [
+        "น้ำ",
+        "พืช",
+        "ดิน"
+      ],
+      "strongAgainst": [
+        "น้ำ",
+        "ดิน"
+      ],
+      "weakAgainst": [
+        "ไฟ",
+        "พืช",
+        "ลม"
+      ]
+    },
+    "combat": {
+      "maxHp": 602,
+      "basicDamage": 22,
+      "followupDamage": 12,
+      "exp": 58,
+      "stats": {
+        "str": 30,
+        "agi": 23,
+        "vit": 28,
+        "int": 14,
+        "dex": 25,
+        "luk": 12
+      },
+      "aggroRadius": 0,
+      "respawnMs": 8000,
+      "chaseSpeed": 122,
+      "windupMs": 680,
+      "attackPeriodMs": 2000,
+      "shield": {
+        "max": 176,
+        "stunMs": 1050,
+        "bonusPct": 40
+      }
+    },
+    "ability": {
+      "id": "root-bind",
+      "followupAfterMs": 460,
+      "requiresFirstHit": true,
+      "missRecoveryMs": 1000,
+      "description": "หากงับพลาด รากหน้าจะปักดินจนตวัดซ้ำไม่ได้ เปิดช่องให้สวน 1 วินาที"
+    },
+    "moves": [
+      {
+        "key": "root-double",
+        "name": "เขี้ยวรากซ้อน",
+        "icon": {
+          "file": "skills.png",
+          "xywh": [
+            1024,
+            512,
+            512,
+            512
+          ]
+        },
+        "element": "พืช",
+        "damage": 22,
+        "windupMs": 680,
+        "periodMs": 2000,
+        "area": {
+          "shape": "leap",
+          "reach": 145,
+          "followup": {
+            "shape": "fan",
+            "reach": 130,
+            "degrees": 112
+          }
+        },
+        "signal": "ใบแดงชูขึ้นก่อนพุ่งงับ เมื่อหน้ากากก้มต่ำจะตวัดรากซ้ำด้านหน้า อ้อมไปด้านหลังเมื่องับครั้งแรกหรือเบรกโล่เพื่อตัดท่าซ้ำ"
+      }
+    ],
+    "attackCycle": [
+      "root-double"
+    ],
+    "animations": {
+      "stun": "ขาหน้าคลายปม หน้ากากก้ม ใบเมเปิลลู่ลง"
+    },
+    "drops": null
+  }
+}

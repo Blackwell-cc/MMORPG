@@ -1,0 +1,180 @@
+{
+  "schemaVersion": 2,
+  "key": "slate-pangolin",
+  "name": "ตัวนิ่มเกล็ดหิน",
+  "english": "Slate Pangolin",
+  "asOf": "2026-12-16",
+  "approval": {
+    "concept": "approved",
+    "scale": "approved",
+    "abilityDesign": "approved",
+    "balance": "proposed",
+    "moveIcon": "pending-review"
+  },
+  "concept": {
+    "file": "../hollowwood-shapes/field-review/atlas.png",
+    "xywh": [
+      535,
+      547,
+      412,
+      372
+    ]
+  },
+  "runtimeSnapshot": null,
+  "design": {
+    "mapId": "hollowwood-01",
+    "habitat": "โขดหินก่อนบันไดป่า",
+    "previewPosition": {
+      "x": 3920,
+      "y": 3470
+    },
+    "level": 14,
+    "levelRange": {
+      "min": 14,
+      "max": 16
+    },
+    "levelProfiles": [
+      {
+        "level": 14,
+        "maxHp": 535,
+        "maxShield": 224,
+        "basicDamage": 29,
+        "followupDamage": 0,
+        "exp": 56,
+        "stats": {
+          "str": 28,
+          "agi": 15,
+          "vit": 36,
+          "int": 6,
+          "dex": 20,
+          "luk": 9
+        }
+      },
+      {
+        "level": 15,
+        "maxHp": 581,
+        "maxShield": 238,
+        "basicDamage": 31,
+        "followupDamage": 0,
+        "exp": 59,
+        "stats": {
+          "str": 29,
+          "agi": 16,
+          "vit": 37,
+          "int": 6,
+          "dex": 21,
+          "luk": 9
+        }
+      },
+      {
+        "level": 16,
+        "maxHp": 628,
+        "maxShield": 251,
+        "basicDamage": 33,
+        "followupDamage": 0,
+        "exp": 62,
+        "stats": {
+          "str": 30,
+          "agi": 16,
+          "vit": 38,
+          "int": 7,
+          "dex": 22,
+          "luk": 10
+        }
+      }
+    ],
+    "element": "ดิน",
+    "role": "โล่หนาและกลิ้งพุ่งตรง",
+    "lore": "มันขุดรังใต้ผาหิน เศษหินที่อัดตามร่องเกล็ดทุกฤดูฝนทำให้แผ่นหลังหนากว่าท้อง",
+    "visual": {
+      "heightVsWarrior": 0.76,
+      "lift": 0,
+      "scaleVersion": 2
+    },
+    "affinity": {
+      "table": "../standard/elements-v1.json",
+      "weakTo": [
+        "น้ำ",
+        "พืช"
+      ],
+      "resists": [
+        "ดิน",
+        "ลม"
+      ],
+      "strongAgainst": [
+        "ไฟ",
+        "ลม"
+      ],
+      "weakAgainst": [
+        "พืช",
+        "ดิน"
+      ]
+    },
+    "combat": {
+      "maxHp": 535,
+      "basicDamage": 29,
+      "followupDamage": 0,
+      "exp": 56,
+      "stats": {
+        "str": 28,
+        "agi": 15,
+        "vit": 36,
+        "int": 6,
+        "dex": 20,
+        "luk": 9
+      },
+      "aggroRadius": 0,
+      "respawnMs": 8000,
+      "chaseSpeed": 78,
+      "windupMs": 950,
+      "attackPeriodMs": 2180,
+      "shield": {
+        "max": 224,
+        "stunMs": 1300,
+        "bonusPct": 45
+      }
+    },
+    "ability": {
+      "id": "layered-scales",
+      "shieldBonusPct": 35,
+      "rollingShieldPct": 80,
+      "rollStartsMs": 450,
+      "missShieldPct": 150,
+      "missRecoveryMs": 1200,
+      "description": "เกล็ดซ้อน เพิ่มโล่ 35% จากค่าฐานของมอนเลเวลเดียวกัน ขณะม้วนหันเกล็ดออกรับดาเมจโล่น้อยลง 20% ถ้ากลิ้งพลาดจะเสียหลัก 1.2 วิและรับดาเมจโล่เพิ่ม 50% จากปกติแทน เมื่อ BREAK ยกเลิกการม้วนทันที"
+    },
+    "moves": [
+      {
+        "key": "slate-roll",
+        "name": "กลิ้งผาหิน",
+        "icon": {
+          "file": "skills.png",
+          "xywh": [
+            512,
+            512,
+            512,
+            512
+          ]
+        },
+        "element": "ดิน",
+        "damage": 29,
+        "windupMs": 950,
+        "periodMs": 2180,
+        "area": {
+          "shape": "roll",
+          "reach": 280,
+          "width": 100,
+          "lockHeading": true
+        },
+        "signal": "ม้วนหางปิดหน้าแล้วกลิ้งตรง ไม่เลี้ยวตาม หลบด้านข้างแล้วเข้าตีช่วงคลายตัว"
+      }
+    ],
+    "attackCycle": [
+      "slate-roll"
+    ],
+    "animations": {
+      "stun": "คลายตัว หงายเกล็ดเผยท้อง"
+    },
+    "drops": null
+  }
+}
