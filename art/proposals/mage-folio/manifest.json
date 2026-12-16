@@ -1,0 +1,99 @@
+{
+  "task": "G5.7 / G7.15",
+  "name": "Mage Folio",
+  "status": "Appearance and offhand proposal. Attack animation accepted in 8dac094.",
+  "scope": "Local visual study. No game item IDs or save changes.",
+  "art": "Original UPCLASS Mage vector parts and shared Warrior V99b equipment. See previews/mage-folio/README.md.",
+  "slots": [
+    "head",
+    "body",
+    "legs",
+    "right-hand",
+    "left-hand",
+    "fashion"
+  ],
+  "choices": {
+    "head": {
+      "fold": "หมวกพับ",
+      "band": "สายคาด",
+      "none": "ถอดหมวก"
+    },
+    "body": {
+      "robe": "เสื้อคลุม",
+      "armor": "เกราะ",
+      "wolf": "เกราะหมาป่า",
+      "none": "เสื้อพื้นฐาน"
+    },
+    "legs": {
+      "umber": "กางเกงนักเวท",
+      "linen": "กางเกงนักรบ",
+      "wolf": "ชุดขาหมาป่า",
+      "none": "กางเกงพื้นฐาน"
+    },
+    "right-hand": {
+      "staff": "คทาคริสตัล",
+      "blade": "ดาบ",
+      "wolf": "ดาบหมาป่า",
+      "none": "มือเปล่า"
+    },
+    "left-hand": {
+      "book": "ตำราเวท",
+      "shield": "โล่",
+      "wolf": "โล่หมาป่า",
+      "none": "มือเปล่า"
+    },
+    "fashion": {
+      "none": "ถอดแฟชั่น",
+      "glass": "แว่นตา",
+      "veil": "ผ้าปิดหน้า"
+    }
+  },
+  "defaults": {
+    "mage": {
+      "head": "fold",
+      "body": "robe",
+      "legs": "umber",
+      "right-hand": "staff",
+      "left-hand": "book",
+      "fashion": "none"
+    },
+    "warrior": {
+      "head": "none",
+      "body": "armor",
+      "legs": "linen",
+      "right-hand": "blade",
+      "left-hand": "shield",
+      "fashion": "none"
+    }
+  },
+  "cell": [
+    1280,
+    1080
+  ],
+  "floor": [
+    560,
+    1024
+  ],
+  "pixelsPerRigUnit": 2,
+  "worldHeight": 151.4376,
+  "screenPerRigUnit": 0.22575420000000004,
+  "faces": "right",
+  "release": 500,
+  "tip": {
+    "x": 254.84750463544972,
+    "y": -250.95676109859633,
+    "a": 81
+  },
+  "files": [
+    {
+      "file": "idle.png",
+      "ms": 0,
+      "sha256": "c18ac03d3355140e9e678def415361e61d19a90af653f5f026b96ccc8d516cbb"
+    },
+    {
+      "file": "cast.png",
+      "ms": 500,
+      "sha256": "dda0073666d9aa25d6f5c57f7335e7a795459abf552e473b5e9162fc6683c0a5"
+    }
+  ]
+}
