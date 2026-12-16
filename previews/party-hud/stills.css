@@ -78,6 +78,7 @@ section{gap:14px;position:relative}
 .C{right:26px;top:370px;width:296px;padding:2px 2px 3px;background:linear-gradient(#255849,#133b35 12%)}
 .C .title{padding:0 13px;height:46px}
 .C section{background:linear-gradient(100deg,#fff6dc,#f8e9c7);color:#193f37;padding:9px 13px;border-top:1px solid #b68647;gap:12px}
+.C.left{left:25px;right:auto;top:231px}
 .C section:last-child{border-radius:0 0 13px 13px}
 .C .name small,.C .range,.C .range strong{color:#665033}
 .C .state{color:var(--seal);font-size:15px}
