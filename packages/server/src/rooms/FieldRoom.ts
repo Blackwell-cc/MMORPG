@@ -1132,11 +1132,16 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // (G7.21 · G11.3) ของตก: สิทธิ์ต่อกองตามกติกาของปาร์ตี้ที่ทำดาเมจรวมมากที่สุด · กลุ่มเดี่ยว = คนทำดาเมจมากสุด
     const partyOf = this.party?.killPartyOf() ?? (() => undefined);
     const rolled = planKillDrops({ table: m.def.drops, shares, partyOf, rng: this.rng, stackCap: itemStackCap });
-    /** (G10.27) เยลลี่ธรรมดาที่เป็นสิทธิ์ของผู้เล่นคนนี้ในการตายครั้งนี้ */
+    /**
+     * (G10.27) เยลลี่ธรรมดาที่เป็นของผู้เล่นคนนี้คนเดียวในการตายครั้งนี้ (ลำดับใน rolled)
+     * กองที่สมาชิกปาร์ตี้คนอื่นเก็บได้ด้วย (ใครเก็บก่อนได้ก่อน) ไม่นับ จึงไม่ถูกเปลี่ยนเป็นของบทสอนส่วนตัว (ตรงกับ Codex PR #5)
+     */
     const naturalJellyOf = (playerId: string) =>
-      rolled.filter((d) => d.itemTypeId === TUTORIAL_LOOT_ITEM && d.ownerId === playerId).reduce((n, d) => n + d.qty, 0);
-    /** (G10.27) ผู้เล่นที่เยลลี่ธรรมดาถูกเปลี่ยนเป็นกองถาวรของบทสอนแล้ว: ไม่วางกองธรรมดาของคนนั้นซ้ำ */
-    const converted = new Set<string>();
+      rolled.flatMap((d, i) =>
+        d.itemTypeId === TUTORIAL_LOOT_ITEM && d.ownerId === playerId && !d.sharedWith?.some((id) => id !== playerId) ? [i] : [],
+      );
+    /** (G10.27) ลำดับกองเยลลี่ธรรมดาที่ถูกเปลี่ยนเป็นกองถาวรของบทสอนแล้ว: ไม่วางซ้ำ */
+    const converted = new Set<number>();
     const lootJobs: Promise<unknown>[] = [];
 
     // กติกาทดลอง: แบ่ง EXP ตามสัดส่วนดาเมจ คนที่ออกจากห้องไปแล้วไม่ได้ส่วนของตัวเอง
@@ -1157,10 +1162,11 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       // (G10.2 · ตกลงกับทีม E) บทสอนนับล่าและสิทธิ์เยลลี่เฉพาะคนที่ตีเอง: สมาชิกปาร์ตี้ที่ไม่ได้ตีได้ EXP แต่ไม่ได้ยอดบทสอน
       const tutorial = getServices().tutorial;
       if (tutorial && m.def.typeId === SLIME_LEAF.typeId) {
-        const natural = naturalJellyOf(rt.playerId);
+        const mine = naturalJellyOf(rt.playerId);
+        const natural = mine.reduce((n, i) => n + rolled[i]!.qty, 0);
         lootJobs.push(
           tutorial.killLoot(rt.playerId, rewardId, natural).then((r) => {
-            if (r.consumedNatural && natural > 0) converted.add(rt.playerId);
+            if (r.consumedNatural) for (const i of mine) converted.add(i);
             this.spawnTutorialJelly(rt, r.pending);
           }),
         );
@@ -1174,7 +1180,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // (G10.27) วางของตกหลังรู้ผลสิทธิ์เยลลี่ (ไม่มีงานบทสอน = รอบถัดไปทันที) · เยลลี่ที่ถูกเปลี่ยนเป็นกองถาวรไม่วางซ้ำ
     void Promise.allSettled(lootJobs)
       .then(() => {
-        const remaining = rolled.filter((d) => !(d.itemTypeId === TUTORIAL_LOOT_ITEM && d.ownerId && converted.has(d.ownerId)));
+        const remaining = rolled.filter((_, i) => !converted.has(i));
         if (remaining.length === 0) return;
         const spots = layoutDrops(this.cfg.collision, at, remaining.length);
         const records = getServices().loot.spawnDrops({
