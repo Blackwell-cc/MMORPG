@@ -11,6 +11,7 @@ export interface MainQuestView {
 }
 export interface MainQuestAction {requestId:string;questId:string;action:"accept"|"interact"|"submit"}
 export interface MainQuestResult {requestId:string;ok:boolean;reason?:string}
+export const MAIN_QUEST_GOALS: Readonly<Record<string, number>> = {"episode02.monsterGoal":5,"episode03.monsterGoal":5,"episode04.monsterGoal":6,"episode05.monsterGoal":5,"episode06.monsterGoal":3};
 export const MAIN_QUEST_DATA = [
   {
     "id": "main-return-02",
