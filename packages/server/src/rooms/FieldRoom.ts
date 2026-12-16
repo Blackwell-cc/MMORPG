@@ -291,6 +291,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     this.resendTransfer(client, rt);
     await sendQuestSnapshot(client, rt.playerId, "FieldRoom", FIRST_MAP.id);
     await sendNameRequired(client, rt.playerId, "FieldRoom");
+    this.spawnTutorialJelly(rt,await getServices().tutorial?.pendingLoot(rt.playerId));
     if (!existing) await recordArrival(rt.playerId, FIRST_MAP.id);
   }
 
@@ -319,6 +320,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     this.resendTransfer(client, rt);
     await sendQuestSnapshot(client, rt.playerId, "FieldRoom", FIRST_MAP.id);
     await sendNameRequired(client, rt.playerId, "FieldRoom");
+    this.spawnTutorialJelly(rt,await getServices().tutorial?.pendingLoot(rt.playerId));
   }
 
   /** ออกเอง หรือหลุดแล้วไม่กลับภายในเวลารอ: นำตัวละครออกจากห้อง (ความคืบหน้าบันทึกไว้แล้ว) */
@@ -1037,46 +1039,48 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
   // ---------- มอนตาย: EXP และของดรอป ----------
 
+  private spawnTutorialJelly(rt:PlayerRuntime, pending:{dropId:string;qty:number}|undefined) {
+    if(!pending)return;
+    const loot=getServices().loot;
+    if(loot.listDrops().some(d=>d.dropId===pending.dropId)){this.spawnedDrops.add(pending.dropId);this.syncDrops();return;}
+    const [drop]=loot.spawnDrops({monsterId:"tutorial",x:rt.state.x,y:rt.state.y,topDamagePlayerId:rt.playerId,now:this.now,
+      drops:[{itemTypeId:"mat.slime-jelly",qty:pending.qty,persistentId:pending.dropId,exclusive:true}]});
+    this.spawnedDrops.add(drop!.dropId);this.syncDrops();
+  }
+
   private onMonsterKilled(m: MonsterBrain) {
-    const shares = [...m.damageBy].map(([playerId, damage]) => ({ playerId, damage }));
-    const life = m.spawnSeq;
-    const at = { x: m.state.x, y: m.state.y };
-    m.die(this.now);
-
-    // กติกาทดลอง: แบ่ง EXP ตามสัดส่วนดาเมจ คนที่ออกจากห้องไปแล้วไม่ได้ส่วนของตัวเอง
-    // (ลูกทีม ก 14 ธ.ค. ขั้น 2) Job EXP: ก้อนของมอน = EXP × อัตราในตาราง (ปัดลง) แล้วแบ่งตามดาเมจด้วยฟังก์ชันเดียวกับ EXP
-    const jobShare = new Map(splitExpByDamage(jobExpFromBaseExp(m.def.exp), shares).map((r) => [r.playerId, r.exp]));
-    for (const row of splitExpByDamage(m.def.exp, shares)) {
-      const job = jobShare.get(row.playerId) ?? 0;
-      if (row.exp <= 0 && job <= 0) continue;
-      const rt = this.runtimeByPlayerId(row.playerId);
-      if (!rt) continue;
-      // รหัสรางวัลรวมรหัสห้อง เพราะรหัสมอนและลำดับชีวิตเริ่มใหม่ทุกครั้งที่เปิดห้องหรือเซิร์ฟเวอร์ใหม่ (แก้ตอนรวมงาน · หัวหน้า)
-      const rewardId = `${this.roomId}:${m.id}:${life}:${row.playerId}`;
-      this.grantKillExp(rt, m.id, rewardId, row.exp, job);
-      this.refundHuntMp(rt);
-      // (G10.2) บทสอน: นับล่าหลังบันทึกรางวัล (ต่อคิวบันทึกของผู้เล่นคนนี้) · รหัสรางวัลกันนับซ้ำต่อมอนหนึ่งตัว
-      const playerId = row.playerId;
-      const fact = { kind: "kill", typeId: m.def.typeId, key: rewardId } as const;
-      rt.saves = rt.saves.then(() => tutorialFact({ send: (t, p) => this.sendToPlayer(playerId, t, p) }, playerId, fact, "FieldRoom", FIRST_MAP.id));
-    }
-
-    // (G7.21 แชมป์ 15 ธ.ค.) หลายรายการต่อการตาย: วางเป็นตารางรอบจุดที่ตาย ไม่ทับกันและไม่ทับของกีดขวาง
-    const rolled = rollDrops(m.def.drops, this.rng);
-    const spots = layoutDrops(this.cfg.collision, at, rolled.length);
-    const drops = rolled.map((d, i) => ({ ...d, x: spots[i]!.x, y: spots[i]!.y }));
-    if (drops.length > 0) {
-      const records = getServices().loot.spawnDrops({
-        monsterId: m.id,
-        x: at.x,
-        y: at.y,
-        topDamagePlayerId: topDamagePlayer(shares),
-        drops,
-        now: this.now,
+    const shares=[...m.damageBy].map(([playerId,damage])=>({playerId,damage})),life=m.spawnSeq;
+    const at={x:m.state.x,y:m.state.y};m.die(this.now);
+    const top=topDamagePlayer(shares),rolled=rollDrops(m.def.drops,this.rng);
+    const natural=rolled.filter(d=>d.itemTypeId==="mat.slime-jelly").reduce((n,d)=>n+d.qty,0);
+    let converted=false;
+    const jobs:Promise<unknown>[]=[];
+    const jobShare=new Map(splitExpByDamage(jobExpFromBaseExp(m.def.exp),shares).map(r=>[r.playerId,r.exp]));
+    for(const row of splitExpByDamage(m.def.exp,shares)){
+      const job=jobShare.get(row.playerId)??0;if(row.exp<=0&&job<=0)continue;
+      const rt=this.runtimeByPlayerId(row.playerId);if(!rt)continue;
+      const rewardId=`${this.roomId}:${m.id}:${life}:${row.playerId}`;
+      this.grantKillExp(rt,m.id,rewardId,row.exp,job);this.refundHuntMp(rt);
+      const tutorial=getServices().tutorial;
+      const lootJob=tutorial&&m.def.typeId==="slime.leaf"
+        ? tutorial.killLoot(rt.playerId,rewardId,rt.playerId===top?natural:0).then(r=>{
+          if(r.consumedNatural)converted=true;
+          this.spawnTutorialJelly(rt,r.pending);
+        }):Promise.resolve();
+      jobs.push(lootJob);
+      rt.saves=rt.saves.then(async()=>{
+        await tutorialFact({send:(t,p)=>this.sendToPlayer(rt.playerId,t,p)},rt.playerId,{kind:"kill",typeId:m.def.typeId,key:rewardId},"FieldRoom",FIRST_MAP.id);
       });
-      for (const r of records) this.spawnedDrops.add(r.dropId);
-      this.syncDrops();
+
+      rt.saves=rt.saves.catch(err=>console.error("[FieldRoom] tutorial credit",err));
     }
+    void Promise.allSettled(jobs).then(()=>{
+      const remaining=converted?rolled.filter(d=>d.itemTypeId!=="mat.slime-jelly"):rolled;
+      const spots=layoutDrops(this.cfg.collision,at,remaining.length);
+      const records=getServices().loot.spawnDrops({monsterId:m.id,...at,topDamagePlayerId:top,now:this.now,
+        drops:remaining.map((d,i)=>({...d,x:spots[i]!.x,y:spots[i]!.y}))});
+      for(const r of records)this.spawnedDrops.add(r.dropId);this.syncDrops();
+    }).catch(err=>console.error("[FieldRoom] persistent tutorial loot",err));
   }
 
   /**
@@ -1181,7 +1185,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     for (const m of this.monsterBrains.values()) m.update(this, dt);
     if (this.now >= this.nextLootSweepAt) {
       this.nextLootSweepAt = this.now + LOOT_SWEEP_MS;
-      getServices().loot.expire(this.now);
+      const expired=getServices().loot.expire(this.now);
+      for(const id of expired)if(id.startsWith("tutorial-jelly:")){const rt=this.runtimeByPlayerId(id.slice("tutorial-jelly:".length));if(rt)rt.saves=rt.saves.then(async()=>{this.spawnTutorialJelly(rt,await getServices().tutorial?.pendingLoot(rt.playerId));});}
       this.syncDrops();
     }
     // (ลูกทีม ข) ค่าเติบโตที่เปลี่ยนรอบนี้ (มานา Job EXP · ทีม ก ขั้น 2) ส่งให้เจ้าของไม่เกินรอบละครั้ง

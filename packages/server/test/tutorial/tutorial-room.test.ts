@@ -106,10 +106,11 @@ async function enterTown(playerKey: string): Promise<{ room: TownRoom; c: Client
   return { room, c };
 }
 
-async function enterField(playerKey: string): Promise<{ room: FieldRoom; c: Client }> {
+async function enterField(playerKey: string, random?:()=>number): Promise<{ room: FieldRoom; c: Client }> {
   const { room } = await makeRoom(colyseus, {
     slimes: [{ x: 1060, y: 800 }, { x: 2060, y: 800 }, { x: 3060, y: 800 }],
     spawn: { x: 1000, y: 800 },
+    ...(random?{random}:{}),
   });
   const { playerId } = await services.save.loadOrCreatePlayer(playerKey, "Novice");
   // ข้ามการเดินผ่านประตู (ทดสอบแยกแล้วใน cross-room) · บันทึกว่าอยู่ทุ่งแล้วเข้าห้องตรง
@@ -248,7 +249,13 @@ test("G10.2 ครบ 9 ขั้น: สมัคร → สวมดาบ →
 
   teleport(town, c, { x: CLERK.x + 60, y: CLERK.y });
   const done = await confirm(town, c, "report-guild", "report-1");
-  assert.deepEqual(done, { requestId: "report-1", step: "report-guild", ok: true }, "ส่งเควสไม่มีของรางวัล");
+  assert.ok("ok" in done && done.ok);
+  assert.ok("inventory" in done && done.inventory);
+  assert.equal(done.inventory.stacks.filter(s=>s.itemTypeId===ITEM.hpPotionS).reduce((n,s)=>n+s.qty,0),3,"ยาเดิม1 + รางวัล2");
+  await until(()=>town.state.players.get(c.sdk.sessionId)?.level===2,"persisted quest EXP refresh");
+  const progress=await services.tutorial.progress(c.playerId);
+  assert.equal(town.state.players.get(c.sdk.sessionId)!.exp,progress.exp);
+  assert.equal(progress.jobExp,33);
   const finished = await waitStep(c, "done", "จบ");
   assert.deepEqual(
     finished,
@@ -409,4 +416,37 @@ test("V110 ตรวจรับในห้องจริง: ต่อให�
   assert.deepEqual(await confirm(town, c, "report-guild", "v-report"), { requestId: "v-report", step: "report-guild", ok: true });
   assert.equal(c.tutorials.filter((e) => e.justFinished).length, 0, "ส่งซ้ำหลังต่อใหม่ไม่มีธง");
   await leave(c);
+});
+
+test("G10.27 no natural jelly: real kill path restores one stable entitlement after expiry and reconnect",async()=>{
+ const key="approved-jelly-room";let {room:town,c}=await enterTown(key);
+ teleport(town,c,{x:CLERK.x+60,y:CLERK.y});await confirm(town,c,"join-guild","ajoin");await leave(c);
+ const field=await enterField(key,()=>0.99);let f=field.c;
+ for(let n=1;n<=3;n++)await killSlime(field.room,f,n);
+ await until(()=>[...field.room.state.drops.values()].some(d=>d.id==="tutorial-jelly:"+f.playerId),"guaranteed drop");
+ const id="tutorial-jelly:"+f.playerId;
+ services.loot.expire(Number.MAX_SAFE_INTEGER);
+ assert.ok(!services.loot.listDrops().some(d=>d.dropId===id));
+ f=await reconnect(field.room,f);
+ assert.equal([...field.room.state.drops.values()].filter(d=>d.id===id).length,1);
+ const drop=field.room.state.drops.get(id)!;
+ teleport(field.room,f,{x:drop.x,y:drop.y});
+ await send(field.room,f,C2S.pickup,{requestId:"apick",dropId:id});
+ await until(()=>f.pickups.some(p=>p.requestId==="apick"&&p.ok));
+ assert.equal(await services.tutorial.pendingLoot(f.playerId),undefined);
+ await leave(f);
+});
+test("G10.27 tutorial ledger failure cannot discard unrelated normal rare loot",async()=>{
+ const key="loot-failure-room";let {room:town,c}=await enterTown(key);
+ teleport(town,c,{x:CLERK.x+60,y:CLERK.y});await confirm(town,c,"join-guild","fjoin");await leave(c);
+ const field=await enterField(key);
+ const monster=field.room.monster("slime-1")! as any;
+ monster.def={...monster.def,drops:[{itemTypeId:ITEM.slimeJelly,chance:1,min:1,max:1},{itemTypeId:"meadow.jelly-pearl",chance:1,min:1,max:1}]};
+ const original=services.tutorial.killLoot;
+ services.tutorial.killLoot=async()=>{throw Error("injected tutorial write failure")};
+ try{
+ await killSlime(field.room,field.c,1);
+ await until(()=>[...field.room.state.drops.values()].some(d=>d.itemTypeId==="meadow.jelly-pearl"),"rare loot despite tutorial failure");
+ assert.ok([...field.room.state.drops.values()].some(d=>d.itemTypeId===ITEM.slimeJelly));
+ }finally{services.tutorial.killLoot=original;await leave(field.c)}
 });

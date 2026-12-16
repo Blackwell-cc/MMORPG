@@ -172,7 +172,7 @@ test("ส่งเควส: เฉพาะในเมืองเมื่อ
   assert.deepEqual(await s.tutorial.apply(p, REPORT, FIELD), { kind: "none" }, "อยู่ทุ่ง ส่งไม่ได้");
   const done = await s.tutorial.apply(p, REPORT, TOWN);
   assert.ok(done.kind === "advanced");
-  assert.deepEqual([done.completedNow, done.granted, done.passed], [true, false, [{ step: "report-guild", progress: 1, goal: 1 }]]);
+  assert.deepEqual([done.completedNow, done.granted, done.passed], [true, true, [{ step: "report-guild", progress: 1, goal: 1 }]]);
   assert.deepEqual(done.view, { step: "done", stepIndex: 9, totalSteps: 9, progress: 0, goal: 0, target: null });
   for (const f of [REPORT, JOIN, EQUIP, buy("again"), kill("4")]) assert.deepEqual(await s.tutorial.apply(p, f, TOWN), { kind: "none" });
   const main = (await s.save.getQuests(p)).find((q) => q.questId === TUTORIAL_QUEST_ID)!;
@@ -244,7 +244,7 @@ test("ตรวจรับ V110: ปิดเปิดเซิร์ฟเว�
   assert.ok(done.kind === "advanced" && done.completedNow);
   await restart(TOWN, ["done", 0, 0], [REPORT], "หลังส่ง");
   const bag = await s.save.getInventory(p);
-  assert.deepEqual([qtyOf(bag, ITEM.travelerSword), qtyOf(bag, ITEM.coin)], [1, 12 + 2], "ของเริ่มต้นครั้งเดียวตลอดการปิดเปิด (เงิน 12 จากกิลด์ + 2 จากขายเยลลี่ 1 ชิ้น การซื้อในเทสต์นี้เป็นข้อเท็จจริงจำลอง ไม่หักเงิน)");
+  assert.deepEqual([qtyOf(bag, ITEM.travelerSword), qtyOf(bag, ITEM.coin)], [1, 12 + 2 + 8], "ของเริ่มต้นครั้งเดียวตลอดการปิดเปิด (เงิน 12 จากกิลด์ + 2 จากขายเยลลี่ 1 ชิ้น การซื้อในเทสต์นี้เป็นข้อเท็จจริงจำลอง ไม่หักเงิน)");
   const counters = (await s.save.getQuests(p)).filter((q) => q.questId.startsWith(`${TUTORIAL_QUEST_ID}.`)).map((q) => [q.questId, q.progress]);
   assert.deepEqual(new Map(counters as [string, number][]), new Map([
     [tutorialCounterId("bought"), 1], [tutorialCounterId("defeats"), 3], [tutorialCounterId("picked"), 1], [tutorialCounterId("sold"), 1],

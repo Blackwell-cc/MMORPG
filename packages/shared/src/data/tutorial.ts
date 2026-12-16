@@ -65,6 +65,7 @@ export const TUTORIAL_GOALS = { buy: 1, defeat: 3, sell: 1 } as const;
 /** ของที่ล่าแล้วเก็บไปขาย (ร้านรับซื้อรับ) */
 export const TUTORIAL_LOOT_ITEM = ITEM.slimeJelly;
 /** ค่าทดลอง ยังไม่อนุมัติ · ของเริ่มต้นจากกิลด์ ให้ครั้งเดียวในรายการเดียวกับการสมัคร */
+export const TUTORIAL_COMPLETION_REWARD = {coins:8, baseExp:30, jobExp:15, items:[{itemTypeId:ITEM.hpPotionS,qty:2}]} as const;
 export const TUTORIAL_REWARD = { coins: 12, items: [{ itemTypeId: ITEM.travelerSword, qty: 1 }] } as const;
 
 /** ลำดับงานบนตัวติดตาม (stepIndex) · ออกประตู/กลับเมืองเป็นงานตามตำแหน่ง ไม่บันทึก */

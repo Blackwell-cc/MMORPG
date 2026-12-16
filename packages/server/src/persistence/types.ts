@@ -393,10 +393,15 @@ export interface QuestStepCommit {
   goal: number;
   expectProgress: number;
   eventId: string;
-  grant?: { coins: number; items: readonly { itemTypeId: string; qty: number }[] };
+  grant?: { coins: number; baseExp?: number; jobExp?: number; items: readonly { itemTypeId: string; qty: number }[] };
   bagRules: (itemTypeId: string) => BagRules;
 }
+export interface TutorialJelly { dropId: string; qty: number }
 export interface TutorialLedger {
+  tutorialJellyClaimed(playerId:string):Promise<boolean>;
+  tutorialProgress(playerId:string):Promise<{level:number;exp:number;jobLevel:number;jobExp:number}>;
+  recordTutorialJelly(playerId:string, killId:string, naturalQty:number): Promise<{consumedNatural:boolean; pending?:TutorialJelly}>;
+  pendingTutorialJelly(playerId:string): Promise<TutorialJelly | undefined>;
   commitQuestStep(input: QuestStepCommit): Promise<"advanced" | "stale" | "bag-full">;
 }
 

@@ -7,6 +7,7 @@ import type { ItemStack, TutorialEvent, TutorialPassed, WorldStore } from "@upcl
 import { TOWN_01 } from "@upclass/shared/data/town-01.ts";
 import {
   TUTORIAL_GOALS,
+  TUTORIAL_COMPLETION_REWARD,
   TUTORIAL_LOOT_ITEM,
   TUTORIAL_MILESTONES,
   TUTORIAL_QUEST_ID,
@@ -39,6 +40,9 @@ export type TutorialApply =
 
 export interface TutorialService {
   /** mapId = แมพของห้องที่ผู้เล่นอยู่ตอนนี้ */
+  progress(playerId:string):ReturnType<TutorialLedger["tutorialProgress"]>;
+  killLoot(playerId:string,killId:string,naturalQty:number):ReturnType<TutorialLedger["recordTutorialJelly"]>;
+  pendingLoot(playerId:string):ReturnType<TutorialLedger["pendingTutorialJelly"]>;
   view(playerId: string, mapId: string): Promise<TutorialEvent>;
   apply(playerId: string, fact: TutorialFact, mapId: string): Promise<TutorialApply>;
 }
@@ -58,6 +62,7 @@ export function createTutorialService(
   options: { bagRules: (itemTypeId: string) => BagRules },
 ): TutorialService {
   async function read(playerId: string, mapId: string): Promise<Snapshot> {
+    if(await store.tutorialJellyClaimed(playerId)){await store.advanceQuest({playerId,questId:tutorialCounterId("picked"),eventId:"pickup:tutorial-jelly:"+playerId,goal:TUTORIAL_GOALS.sell});}
     const quests = await store.getQuests(playerId);
     const value = (questId: string) => quests.find((q) => q.questId === questId)?.progress ?? 0;
     const milestone = Math.min(TUTORIAL_MILESTONES, value(TUTORIAL_QUEST_ID));
@@ -116,14 +121,14 @@ export function createTutorialService(
     return changed;
   }
 
-  function commit(playerId: string, expectProgress: number, eventId: string, grant?: typeof TUTORIAL_REWARD) {
+  function commit(playerId: string, expectProgress: number, eventId: string, grant?: {coins:number;items:readonly {itemTypeId:string;qty:number}[];baseExp?:number;jobExp?:number}) {
     return store.commitQuestStep({
       playerId,
       questId: TUTORIAL_QUEST_ID,
       goal: TUTORIAL_MILESTONES,
       expectProgress,
       eventId,
-      ...(grant ? { grant: { coins: grant.coins, items: grant.items.map((it) => ({ ...it })) } } : {}),
+      ...(grant ? { grant: { ...grant, coins: grant.coins, items: grant.items.map((it) => ({ ...it })) } } : {}),
       bagRules: options.bagRules,
     });
   }
@@ -159,7 +164,8 @@ export function createTutorialService(
           return r === "bag-full" ? "bag-full" : r === "advanced";
         }
         if (milestone !== 2 || tutorialObjective(state)?.step !== "report-guild") return false;
-        return (await commit(playerId, 2, "step:report-guild")) === "advanced";
+        const r=await commit(playerId,2,"step:report-guild",TUTORIAL_COMPLETION_REWARD);
+        return r==="bag-full"?"bag-full":r==="advanced";
       }
       case "equip":
         if (milestone !== 1 || !isStarterGear(fact.itemTypeId)) return false;
@@ -197,10 +203,10 @@ export function createTutorialService(
       kind: "advanced",
       view: event,
       passed,
-      granted: before.milestone === 0 && after.milestone >= 1,
+      granted: (before.milestone === 0 && after.milestone >= 1) || (!before.state.reported && after.state.reported),
       completedNow: !before.state.reported && after.state.reported,
     };
   }
 
-  return { view, apply };
+  return { view, apply,progress:(id)=>store.tutorialProgress(id),killLoot:(id,key,qty)=>store.recordTutorialJelly(id,key,qty),pendingLoot:(id)=>store.pendingTutorialJelly(id) };
 }
