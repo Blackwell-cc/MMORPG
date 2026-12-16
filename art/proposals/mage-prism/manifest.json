@@ -1,0 +1,35 @@
+{
+  "task": "G5.7",
+  "status": "proposal",
+  "name": "Mage Prism",
+  "revision": 1,
+  "source": "Original UPCLASS vector character and light study. No reference image embedded. Source in previews/mage-prism/.",
+  "scope": "Visual demo only. Timing, reach, gear and results are not game data.",
+  "cell": [
+    1280,
+    1080
+  ],
+  "files": [
+    "idle.png",
+    "cast.png"
+  ],
+  "faces": "right",
+  "floor": [
+    560,
+    1024
+  ],
+  "pixelsPerRigUnit": 2,
+  "worldHeight": 151.4376,
+  "camera100": 0.805,
+  "screenPerRigUnit": 0.22575420000000004,
+  "eyeHeight100": 69.30653940000002,
+  "staffGripFromTop": 0.4,
+  "release": 500,
+  "arrive": 900,
+  "interval": 350,
+  "tip": {
+    "x": 254.84750463544972,
+    "y": -250.95676109859633,
+    "a": 81
+  }
+}

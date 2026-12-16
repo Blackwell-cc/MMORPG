@@ -5,12 +5,20 @@ import type { DropView } from "@upclass/shared";
 export type DropClaim = "mine" | "other" | "free";
 
 export function dropClaim(
-  drop: Pick<DropView, "priorityOwnerId" | "priorityUntil">,
+  drop: Pick<DropView, "priorityOwnerId" | "priorityUntil" | "priorityParty">,
   myPlayerId: string | undefined,
   serverNow: number,
+  /** (G11.3 แชมป์ ทีม E) ปาร์ตี้ของเรา: ของ "ใครเห็นก่อนได้ก่อน" ของปาร์ตี้เราเก็บได้ทุกคนในช่วงสิทธิ์ */
+  myPartyId?: string,
 ): DropClaim {
   if (!drop.priorityOwnerId || serverNow >= drop.priorityUntil) return "free";
-  return myPlayerId !== undefined && drop.priorityOwnerId === myPlayerId ? "mine" : "other";
+  if (myPlayerId !== undefined && drop.priorityOwnerId === myPlayerId) return "mine";
+  return myPartyId && drop.priorityParty === myPartyId ? "mine" : "other";
+}
+
+/** (G11.3) ของ "ใครของมัน" ของคนอื่น: ไม่แสดงและไม่ใช่ของที่เก็บได้ (เซิร์ฟเวอร์ก็ไม่ให้เก็บ) */
+export function dropHidden(drop: Pick<DropView, "priorityOwnerId" | "personal">, myPlayerId: string | undefined): boolean {
+  return drop.personal === true && drop.priorityOwnerId !== myPlayerId;
 }
 
 export interface ReconnectPlan {

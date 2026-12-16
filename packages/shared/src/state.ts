@@ -92,6 +92,13 @@ export interface DropView {
   /** รหัสถาวรของคนที่มีสิทธิ์เก็บก่อน ว่างเมื่อทุกคนเก็บได้ เทียบกับ PlayerView.id ของตัวเอง */
   priorityOwnerId: string;
   priorityUntil: number;
+  /**
+   * (G11.3 แชมป์ ทีม E) ปาร์ตี้ที่ใช้สิทธิ์เก็บก่อนร่วมกัน (กติกาใครเก็บก่อนได้ก่อน) ว่าง = ไม่มี
+   * สมาชิกปาร์ตี้นี้นับเป็นเจ้าของระหว่าง priorityUntil · ไม่มีช่องนี้ (เครื่องรุ่นเก่า) = แบบเดิม
+   */
+  priorityParty?: string;
+  /** (G11.3) ของใครของมัน: ของนี้สุ่มให้ priorityOwnerId คนเดียว คนอื่นไม่ต้องเห็น */
+  personal?: boolean;
 }
 
 export interface FieldStateView {
