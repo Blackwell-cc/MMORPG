@@ -1,4 +1,4 @@
-import { AMBER_OPEN, CAMP_OPEN, WEST_OPEN } from "@upclass/shared/data/west-access.ts";
+import { CRYSTAL_OPEN, AMBER_OPEN, CAMP_OPEN, WEST_OPEN } from "@upclass/shared/data/west-access.ts";
 import { HOLLOWWOOD_OPEN } from "@upclass/shared/data/meadow-gates.ts";
 // จุดเชื่อมแมพ: ตรวจวง ออกตั๋ว แช่ผู้เล่น ต้องเดินออกก่อนเข้าใหม่ จุดมาถึง · เจ้าของไฟล์: ลูกทีม ข
 // ผังจริงเปิดแล้ว (ทุ่ง town-gate ↔ เมือง v69 meadow-gate) · เทสต์ยังตั้ง to เองด้วย withLink เพื่อลองปิด/ชี้ผิดได้
@@ -163,7 +163,7 @@ test("G9.29 · southern return is active, forest follows its switch, old gate an
     ["town-gate", 5500, 3990, TOWN_MAP_ID],
     ["reserve-gate", 6620, 650, null],
     ["hollow-gate", 280, 2160, HOLLOWWOOD_OPEN ? "hollowwood-01" : null],
-    ["crystal-gate", 7410, 2100, null],
+    ["crystal-gate", 7410, 2100, CRYSTAL_OPEN ? "crystal-cavern-01" : null],
     ["cave", 960, 762, null],
   ]);
   for(const link of links) {

@@ -588,6 +588,30 @@
       "sourceId": "amber-root-01",
       "bytes": 1229016,
       "quality": 98
+    },
+    "crystal-cavern-01": {
+      "file": "crystal-cavern-01.webp",
+      "cell": [
+        1920,
+        1080
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 5616,
+      "worldHeight": 3159,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "approved",
+      "source": "G9.47 · art/final/crystal-cavern/layout.json",
+      "sourceId": "crystal-cavern-01",
+      "bytes": 1099486,
+      "quality": 98
     }
   }
 }

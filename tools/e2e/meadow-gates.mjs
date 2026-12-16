@@ -10,7 +10,9 @@ import {resolve,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createServer} from 'vite';
 // --forest opts only the disposable server and its Vite client into G9.32.
-const grove=process.argv.includes("--grove");
+const crystal=process.argv.includes("--crystal");
+process.env.UPCLASS_CRYSTAL_CAVERN=crystal?"1":"0";
+const grove=crystal || process.argv.includes("--grove");
 const mill=grove || process.argv.includes("--mill");
 assert(!(grove && process.argv.includes("--bridge-closed")), "Use --mill --bridge-closed for the disabled route");
 const amber=mill && !process.argv.includes("--bridge-closed");
@@ -22,7 +24,7 @@ const western=camp || process.argv.includes("--west");
 const forest=western || process.argv.includes("--forest");
 process.env.UPCLASS_WEST_FIELDS=western?"1":"0";
 process.env.UPCLASS_HOLLOWWOOD=forest?"1":"0";
-const {HOLLOWWOOD_01,MEADOW_01,TOWN_01,FOREST_STAIRS,WATCHTOWER,CARAVAN_CAMP,WINDMILL_BLUFF,AMBER_ROOT}=await import("@upclass/shared/data/maps.ts");
+const {HOLLOWWOOD_01,MEADOW_01,TOWN_01,FOREST_STAIRS,WATCHTOWER,CARAVAN_CAMP,WINDMILL_BLUFF,AMBER_ROOT,CRYSTAL_CAVERN}=await import("@upclass/shared/data/maps.ts");
 const repo=fileURLToPath(new URL('../../',import.meta.url));
 const require=createRequire(resolve(process.env.PLAYWRIGHT_DIR??join(repo,'previews/npc-motion-v71'),'package.json'));
 const {chromium}=require('playwright');
@@ -30,7 +32,7 @@ const out=mkdtempSync(join(process.env.MEADOW_TEST_DIR??tmpdir(),'meadow-test-')
 const port=Number(process.env.MEADOW_TEST_PORT??29427);
 assert(Number.isInteger(port)&&port>=1024&&port<=65535&&port!==2567);
 console.log('Local save and evidence',out);
-const server=spawn(process.execPath,['--import','tsx','tools/e2e/test-server.mts','--port',String(port),'--save',join(out,'test.sqlite'),...(forest?['--start-map',grove?AMBER_ROOT.id:mill?WINDMILL_BLUFF.id:camp?CARAVAN_CAMP.id:western?FOREST_STAIRS.id:HOLLOWWOOD_01.id]:[])],{cwd:repo,windowsHide:true,stdio:['ignore','pipe','inherit']});
+const server=spawn(process.execPath,['--import','tsx','tools/e2e/test-server.mts','--port',String(port),'--save',join(out,'test.sqlite'),...(forest?['--start-map',crystal?CRYSTAL_CAVERN.id:grove?AMBER_ROOT.id:mill?WINDMILL_BLUFF.id:camp?CARAVAN_CAMP.id:western?FOREST_STAIRS.id:HOLLOWWOOD_01.id]:[])],{cwd:repo,windowsHide:true,stdio:['ignore','pipe','inherit']});
 let vite,browser,page;
 try {
   await new Promise((ok,reject)=>{
@@ -75,7 +77,7 @@ try {
     if(naming?.flow.phase==="editing")naming.submit();
   },200));
   await page.goto('http://127.0.0.1:29428/?mute=1&name=MeadowCheck&slot=meadowtest&port='+port,{timeout:120000});
-  await waitMap(grove?AMBER_ROOT.id:mill?WINDMILL_BLUFF.id:camp?CARAVAN_CAMP.id:western?FOREST_STAIRS.id:forest?HOLLOWWOOD_01.id:MEADOW_01.id);
+  await waitMap(crystal?CRYSTAL_CAVERN.id:grove?AMBER_ROOT.id:mill?WINDMILL_BLUFF.id:camp?CARAVAN_CAMP.id:western?FOREST_STAIRS.id:forest?HOLLOWWOOD_01.id:MEADOW_01.id);
   if (western) {
     const [north,east,south]=FOREST_STAIRS.links;
     const [bridge,caravan]=WATCHTOWER.links;
@@ -99,18 +101,39 @@ try {
       await page.keyboard.press("m");await shot(area.id+"-map");
       const map=await page.evaluate(()=>window.__upclass.worldMap.read());
       assert(map.open && map.exits.length===area.links.length && map.closedExits.length===expectedClosed,JSON.stringify(map));
-      if (area.id===AMBER_ROOT.id) {
+      if (area.id===AMBER_ROOT.id || area.id===CRYSTAL_CAVERN.id) {
         assert(await page.evaluate(()=>{
           const marker=document.querySelector(".wmap-self").getBoundingClientRect();
           const tag=document.querySelector(".wmap-label.bridge-landing .wmap-tag").getBoundingClientRect();
           return marker.width>0 && tag.width>0 &&
             (marker.right < tag.left || marker.left > tag.right ||
              marker.bottom < tag.top || marker.top > tag.bottom);
-        }),"forest arrival marker overlaps mill label");
+        }),"player marker overlaps southern exit label");
       }
       await page.keyboard.press("m");
     };
-    if (grove) {
+    if (crystal) {
+      const [west,south]=CRYSTAL_CAVERN.links;
+      const east=MEADOW_01.links.find(g=>g.id==="crystal-gate");
+      const northGate=AMBER_ROOT.links.find(g=>g.id==="crystal-cave");
+      const site=async id=>reach(CRYSTAL_CAVERN.landmarks.find(l=>l.id===id),id);
+      await site("geode");
+      await site("spring");
+      await transfer(west,east,"meadow-east");
+      await transfer(east,west,"crystal-west");
+      await page.reload();await checkArrival(CRYSTAL_CAVERN.id,west.arrive);
+      await site("ruins");
+      await site("camp");
+      await site("roots");
+      await transfer(south,northGate,"grove-north");
+      await inspect(AMBER_ROOT,0);
+      await transfer(northGate,south,"crystal-south");
+      await inspect(CRYSTAL_CAVERN,0);
+      await page.reload();await checkArrival(CRYSTAL_CAVERN.id,south.arrive);
+      await reach({x:west.x+126,y:west.y},"pass");
+      await reach({x:south.x,y:south.y-126},"arch");
+      console.log("G9.47 four transfers, two reconnects, both panels and all five sites OK");
+    } else if (grove) {
       const [south,west,cave]=AMBER_ROOT.links;
       const arch=TOWN_01.links.find(g=>g.id==="amber-gate");
       const bridge=WINDMILL_BLUFF.links.find(g=>g.id==="amber-bridge");

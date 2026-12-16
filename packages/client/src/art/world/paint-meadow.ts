@@ -3,7 +3,7 @@ import { ring, gateStatus, type Range, type GateView } from "./paint-village.ts"
 
 // Training recommendations only. Server links govern travel.
 const suggested: Record<string,Range | undefined> = {
-  "windmill-bluff-01":[7,10], "amber-root-01":[7,10],
+  "windmill-bluff-01":[7,10], "amber-root-01":[7,10], "crystal-cavern-01":[8,10],
   "forest-stairs-01":[3,5], "watchtower-01":[5,7], "caravan-camp-01":[6,9], "hollowwood-01":[2,4],
 };
 const clamp = (x:number, lo:number, hi:number) => Math.max(lo, Math.min(x, hi));
@@ -56,9 +56,9 @@ export function paintMeadow(ctx:CanvasRenderingContext2D, phase:"floor"|"sign", 
       ctx.translate(-p.half+25,0);
       if (open) {
         if(g.to !== "town-01") {
-          if(g.id === "hollow-gate" || g.id === "tower-road" || g.id === "camp-pass") ctx.rotate(Math.PI);
-          if(g.id === "north-bridge" || g.id === "amber-bridge" || g.to==="hollowwood-01" && g.id==="moss-pass") ctx.rotate(-Math.PI/2);
-          if(g.id === "south-bridge" || g.id === "mill-bridge" || g.to==="forest-stairs-01" && g.id==="moss-pass") ctx.rotate(Math.PI/2);
+          if(g.id === "meadow-pass" || g.id === "hollow-gate" || g.id === "tower-road" || g.id === "camp-pass") ctx.rotate(Math.PI);
+          if(g.id === "crystal-cave" || g.id === "north-bridge" || g.id === "amber-bridge" || g.to==="hollowwood-01" && g.id==="moss-pass") ctx.rotate(-Math.PI/2);
+          if(g.id === "amber-arch" || g.id === "south-bridge" || g.id === "mill-bridge" || g.to==="forest-stairs-01" && g.id==="moss-pass") ctx.rotate(Math.PI/2);
           ctx.beginPath();ctx.moveTo(-9,0);ctx.lineTo(8,0);ctx.moveTo(1,-7);ctx.lineTo(8,0);ctx.lineTo(1,7);
           ctx.lineWidth=3;ctx.lineCap="round";ctx.stroke();
         } else {

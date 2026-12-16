@@ -225,8 +225,8 @@ export class WorldMap {
     // ป้ายใกล้ขอบแมพหันเข้าด้านใน ไม่ให้ตกขอบ
     if (p.left < 10) node.classList.add("from-left");
     else if (p.left > 90) node.classList.add("from-right");
-    // The forest arrival sits directly above the bridge pin. Keep its name beside the pin.
-    if (m.exit?.id === "mill-bridge") node.classList.add("bridge-landing");
+    // Keep the south gate labels clear of players arriving directly above them.
+    if (m.exit?.id === "mill-bridge" || m.exit?.id === "amber-arch") node.classList.add("bridge-landing");
     if (p.top < 12) node.classList.add("below");
     img(mapUiArt(m.exit ? MAP_UI.exit : MAP_UI.landmark), "wmap-pin", node);
     const tag = el("span", "wmap-tag", node);
