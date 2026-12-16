@@ -41,7 +41,7 @@ assert.match(cues.get('A08'), /วาด/)
 assert.match(cues.get('A02'), /วาด/)
 for (const [id, text] of cues) {
   if (/^C/.test(id) && /เมจ/.test(text)) assert.ok(['C08','C09','C12','C14'].includes(id))
-  if (/^C/.test(id)) assert.doesNotMatch(text, /ธาม|อาเรน|\d/)
+  if (/^C/.test(id)) assert.doesNotMatch(text, /นาเดีย|ธาม|อาเรน|\d/)
 }
 
 // Synthetic goals exercise partial transactions. These are not proposed balance values.
