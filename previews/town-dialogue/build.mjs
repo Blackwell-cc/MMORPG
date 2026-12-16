@@ -1,12 +1,21 @@
-// Turn the editable Markdown tables into a file://-friendly reader. Only book.js is generated.
+// Turn the town and side-story Markdown tables into a file://-friendly reader. Only book.js is generated.
 import { readFileSync, writeFileSync, accessSync } from 'node:fs'
 import assert from 'node:assert/strict'
 const local = path => new URL(path, import.meta.url)
 const read = path => readFileSync(local(path), 'utf8')
-const md = read('../../data/Town/dialogue.md')
+const table = source => source.split(/\r?\n/).filter(l => l.startsWith('| ')).map(l => l.split('|').slice(1,-1).map(t => t.trim()))
+const cast = table(read('../../data/Town/cast.md')).filter(([n]) => /^\d{2}$/.test(n))
+assert.equal(cast.length, 20)
+assert.equal(new Set(cast.map(r => r[1])).size, 20)
+assert.deepEqual(cast[3].slice(0,4), ['04','นาเดีย','Nadia','ครูฝึก'])
+const town = table(read('../../data/Town/dialogue.md'))
+const stories = table(read('../../data/Town/side-stories.md')).filter(([id]) => /^[KLM]\d{2}$/.test(id))
+for (const key of ['K','L','M']) {
+  assert.deepEqual(stories.filter(r => r[0].startsWith(key)).map(r => r[0]), Array.from({length:8}, (_,i) => key+'0'+(i+1)))
+}
 const markers = JSON.parse(read('../speakers-v72/routes.json'))
 const village = JSON.parse(read('../../art/final/village-v69/manifest.json'))
-const rows = md.split(/\r?\n/).filter(l => l.startsWith('| ')).map(l => l.split('|').slice(1,-1).map(t => t.trim()))
+const rows = [...town, ...stories]
 const people = rows.filter(r => /^\d+$/.test(r[0])).map(([order, name, role, place, voice, ref]) => {
   const index = Number(order)
   let actor
@@ -27,6 +36,13 @@ const people = rows.filter(r => /^\d+$/.test(r[0])).map(([order, name, role, pla
 const lines = rows.filter(r => /^[A-Z]\d{2}$/.test(r[0])).map(([id, when, name, channel, text]) =>
   ({id, when, name, channel, pages: text.split('<br>')}))
 assert.equal(people.length, 13)
+assert.deepEqual(people.map(p => p.name).sort(), cast.slice(0,13).map(r => r[1]).sort())
+for (const [,name,,,ref] of cast.filter(r => /^[a-z-]+$/.test(r[4]))) {
+  assert.equal(people.find(p => p.ref === ref)?.name, name)
+}
+assert.equal(people.find(p => p.role === 'ครูฝึก').name,'นาเดีย')
+assert.match(lines.find(l => l.id === 'F02').pages.join(' '), /ครูนาเดีย/)
+assert.doesNotMatch(JSON.stringify(lines), /ครูธาม|ครูอาเรน|โทบี(?!้)/)
 assert.equal(new Set(people.map(p => p.name)).size, people.length)
 assert.equal(new Set(lines.map(l => l.id)).size, lines.length)
 assert.equal(lines.filter(l => l.id.startsWith('Q')).length, 18)

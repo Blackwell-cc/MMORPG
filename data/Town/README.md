@@ -7,7 +7,7 @@
 | หัวข้อ | เปิดไฟล์ |
 |---|---|
 | ผังหลักหมู่บ้านนักผจญภัย G9.24 | [ภาพเส้นทาง](../../previews/village-gates-live/map.jpg) · [พิกัดประตูสี่ทิศ](village-gates.json) · [ภาพและจุดยึด](../../art/final/village-gates-live/manifest.json) · [วิธีตรวจ G9.23](../../coord/visual-handoff-village-live.md) |
-| ชื่อและบทพูด G8.20 | [ต้นฉบับและลำดับบท](dialogue.md) · [หน้าอ่านในเครื่อง](../../previews/town-dialogue/index.html) · ร่างให้เจ้าของเลือก ยังไม่ใช้ในเกม |
+| รายชื่อ G8.24 และบท G8.20–25 | [20 ชื่อที่เลือก](cast.md) · [บทเมือง](dialogue.md) · [เควสแรก](first-quest.md) · [ครูนาเดีย](trainer.md) · [เควสรอง](side-stories.md) · [หน้าอ่าน](../../previews/town-dialogue/index.html) · บทยังเป็นร่าง |
 | รายชื่อ NPC | [npcs.ts](../../packages/shared/src/data/npcs.ts) · [แผนผังเมือง](../../packages/shared/src/data/town-01.ts) · [ห้องเมือง](../../packages/server/src/town/TownRoom.ts) |
 | หน้าต่างเมือง | [town-panels.ts](../../packages/client/src/ui/town-panels.ts) · [ร้านค้า](../../packages/client/src/ui/shop-d2.ts) · [คลัง](../../packages/server/src/items/storage-service.ts) |
 | ภาพเมืองและสีหน้า NPC | [scale](../../previews/main-town/village/scale/) · [ชุดเมือง](../../art/final/village-v69/) · [ทดสอบเข้าเมือง](../../tools/e2e/town-entry.mjs) |
