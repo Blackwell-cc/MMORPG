@@ -1,6 +1,6 @@
 // หน้าต่างสกิลแบบ B (G4.6 · แชมป์ 15 ธ.ค. 2026) เปิดจากปุ่ม "สกิล" ในเมนู
 // ผังตาม previews/skills/design/outputs/v47-skill-layout-B-lv5.png (เจ้าของอนุมัติแบบ B 10 ธ.ค.) · วางบนผัง D2 1440 × 810
-// ข้อมูลจริงเท่านั้น: ระดับ แต้มสกิล มาจาก S2C.growth · ปุ่มอัปส่ง C2S.learnSkills ครั้งละ 1 ระดับ (ระดับเป้าหมาย) แล้วรอผล
+// ข้อมูลจริงเท่านั้น: ระดับ แต้มสกิล มาจาก S2C.growth · G4.12 ลองจัดแต้มในเครื่องก่อน ส่งระดับเป้าหมายเป็นชุดเมื่อยืนยัน
 // G4.11 · ภาพ V109 · ค่าเวลาอ่านจากตารางท่าจริงเท่านั้น ไม่มีท่าไม่แสดงตัวเลข
 // ลากสกิลที่เรียนแล้วไปแถบลัด: เรียก deps.beginSkillDrag (API ของทีมแถบลัดใน ui/hotbar-drag.ts) ไม่มีระบบลากของตัวเอง
 
@@ -12,7 +12,6 @@ import {
   learnBlock,
   lineCount,
   needChain,
-  nextRankRequest,
   nodeState,
   rankOf,
   SKILL_LINES,
@@ -21,6 +20,7 @@ import {
   skillLinks,
   type SkillLineId,
 } from "../logic/skill-tree.ts";
+import { changeRank, dependent, previewPlan, validPlan, type SkillPlan } from "../logic/skill-plan.ts";
 import { TH } from "../logic/text-th.ts";
 import type { GrowthOutcome, GrowthView, ShopActions } from "../view/renderer.ts";
 import { boxOf, ensureStyle as ensureD2Style, keepInside, place, skin } from "./shop-d2.ts";
@@ -59,6 +59,13 @@ export class SkillWindow {
   private readonly board: HTMLElement;
   private readonly links: HTMLElement;
   private readonly points: HTMLElement;
+  private plan: SkillPlan = {};
+  private readonly summary: HTMLElement;
+  private readonly changes: HTMLElement;
+  private readonly minus: HTMLButtonElement;
+  private readonly reset: HTMLButtonElement;
+  private readonly confirm: HTMLButtonElement;
+  private feedback = "";
   private readonly lineCounts = new Map<SkillLineId, HTMLElement>();
   private readonly nodes: NodeUi[] = [];
   private readonly dt: {
@@ -102,7 +109,7 @@ export class SkillWindow {
   ) {
     ensureD2Style();
     ensureStyle();
-    this.preload = [D2_CREST, D2_CLOSE, skillLock, ...skillChrome.map(v109Art)].map((url) => {
+    this.preload = [D2_CREST, D2_CLOSE, v109Art("btn-primary"), v109Art("btn-secondary"), skillLock, ...skillChrome.map(v109Art)].map((url) => {
       const i = new Image();
       i.src = url;
       return i;
@@ -154,6 +161,13 @@ export class SkillWindow {
       this.lineCounts.set(line.id, el("span", "skw-line-count", h));
     }
     for (const [id, n] of Object.entries(SKILL_NODES)) this.nodes.push(this.buildNode(id, n.x, n.y));
+    const panel = el("section", "skw-plan d2-abs", this.board);
+    place(panel, 545, 19, 181, 506);
+    el("b", "skw-plan-title", panel).textContent = "แผนอัปสกิล";
+    this.summary = el("div", "skw-summary", panel);
+    this.summary.setAttribute("aria-live", "polite");
+    this.changes = el("div", "skw-changes", panel);
+    el("div", "skw-plan-note", panel).textContent = "ใช้แต้มเมื่อยืนยันเท่านั้น\nปิดหน้าต่างเพื่อล้างแผน";
     const legend = el("div", "skw-legend d2-abs", this.board);
     place(legend, 22, W.legend, bw - 44, 36);
     const item = (cls: string, text: string) => {
@@ -186,7 +200,8 @@ export class SkillWindow {
     const effect = el("p", "skw-status d2-abs", d);
     place(effect, 21, 86, 426, 46);
     const status = el("p", "skw-status skw-tip d2-abs", d);
-    place(status, 21, 469, 426, 44);
+    place(status, 21, 416, 426, 40);
+    status.setAttribute("aria-live", "polite");
     const info = (x: number, icon: "icon-mp" | "icon-cooldown" | "icon-cast", label: string) => {
       const box = el("div", "skw-info d2-abs", d);
       place(box, x, 141, 137, 50);
@@ -203,18 +218,38 @@ export class SkillWindow {
     const chain = el("div", "skw-chain d2-abs", d);
     place(chain, 21, 238, 426, 50);
     const relatedTitle = el("span", "skw-section d2-abs", d);
-    place(relatedTitle, 21, 310, 426, 26);
+    place(relatedTitle, 21, 296, 426, 26);
     const related = el("div", "skw-related d2-abs", d);
-    place(related, 21, 346, 426, 106);
+    place(related, 21, 325, 426, 88);
+    this.minus = el("button", "skw-minus d2-abs", d);
+    this.minus.type = "button";
+    this.minus.textContent = "−";
+    this.minus.setAttribute("aria-label", "คืน 1 แต้มจากสกิลนี้");
+    place(this.minus, 21, 463, 50, 43);
+    this.minus.addEventListener("click", () => this.adjust(-1));
     const btn = el("button", "d2-confirm d2-abs skw-up", d);
     btn.type = "button";
-    place(btn, 21, 527, 426, 41);
+    place(btn, 79, 463, 368, 43);
     btn.style.setProperty("--d2-next", D2_CONFIRM_IMAGE("next.png"));
     btn.style.setProperty("--d2-next-hover", D2_CONFIRM_IMAGE("next-hover.png"));
     btn.style.setProperty("--d2-next-pressed", D2_CONFIRM_IMAGE("next-pressed.png"));
     const btnMain = el("span", "skw-up-main", btn);
     const btnCost = el("span", "skw-up-cost", btn);
-    btn.addEventListener("click", () => this.learnSelected());
+    btn.addEventListener("click", () => this.adjust(1));
+    this.reset = el("button", "skw-reset d2-abs", d);
+    this.reset.type = "button";
+    this.reset.textContent = "ล้างแผน";
+    place(this.reset, 21, 522, 135, 43);
+    this.reset.addEventListener("click", () => {
+      if (this.pending) return;
+      this.plan = {};
+      this.feedback = "คืนแต้มที่วางไว้ทั้งหมดแล้ว";
+      this.render();
+    });
+    this.confirm = el("button", "skw-confirm d2-abs", d);
+    this.confirm.type = "button";
+    place(this.confirm, 166, 522, 281, 43);
+    this.confirm.addEventListener("click", () => this.confirmPlan());
     this.dt = { ico, line, kind, name, lv, pips, effect, status, related, relatedTitle, mana, cooldown, cast, chain, btn, btnMain, btnCost };
     this.render();
   }
@@ -243,6 +278,8 @@ export class SkillWindow {
   close(): void {
     if (!this.opened) return;
     this.opened = false;
+    if (!this.pending) this.plan = {};
+    this.feedback = "";
     this.root.hidden = true;
     document.removeEventListener("keydown", this.onKey);
     window.removeEventListener("resize", this.onResize);
@@ -258,6 +295,10 @@ export class SkillWindow {
 
   setGrowth(g: GrowthView): void {
     this.growth = { ...g, ...(g.skillRanks ? { skillRanks: { ...g.skillRanks } } : {}) };
+    if (!this.pending && Object.keys(this.plan).length && !validPlan(g, this.plan)) {
+      this.plan = {};
+      this.feedback = "ข้อมูลสกิลเปลี่ยนแล้ว กรุณาวางแผนอีกครั้ง";
+    }
     if (this.opened) this.render();
   }
 
@@ -268,7 +309,17 @@ export class SkillWindow {
 
   growthOutcome(o: GrowthOutcome): void {
     if (o.kind !== "skills") return;
+    if (!this.pending) return;
     this.pending = false;
+    this.feedback = o.ok ? "บันทึกการอัปสกิลแล้ว" : "ยังไม่ยืนยัน ตรวจสอบแต้มอีกครั้ง";
+    if (o.ok && this.opened) {
+      for (const { id, btn } of this.nodes) {
+        if (this.plan[id] && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          btn.animate([{ filter: "brightness(1.9)", scale: "1.12" }, { filter: "brightness(1)", scale: "1" }], { duration: 320 });
+        }
+      }
+    }
+    if (o.ok || !this.opened || !validPlan(this.growth, this.plan)) this.plan = {};
     if (this.opened) this.render();
   }
 
@@ -289,6 +340,7 @@ export class SkillWindow {
       this.preload.push(image);
     }
     btn.addEventListener("click", () => {
+      this.feedback = "";
       this.selected = id;
       this.render();
     });
@@ -329,8 +381,8 @@ export class SkillWindow {
 
   private render(): void {
     const g = this.growth;
-    const ranks = g?.skillRanks;
-    const points = g?.skillPoints;
+    const { ranks, spent, left: points } = previewPlan(g, this.plan);
+    this.renderPlan(spent);
     this.points.textContent = typeof points === "number" ? TH.skills.points(points) : TH.skills.pointsUnknown;
     for (const [line, node] of this.lineCounts) {
       const c = lineCount(line, ranks);
@@ -341,12 +393,51 @@ export class SkillWindow {
       const state = nodeState(n.id, ranks, points);
       const rank = rankOf(ranks, n.id);
       n.btn.dataset.state = state;
+      const added = rank - rankOf(g?.skillRanks, n.id);
+      n.btn.classList.toggle("planned", added > 0);
+      n.btn.classList.toggle("preview-only", added > 0 && added === rank);
+      n.lv.classList.toggle("planned", added > 0);
       n.btn.classList.toggle("selected", n.id === this.selected);
       n.btn.setAttribute("aria-pressed", String(n.id === this.selected));
       n.btn.setAttribute("aria-label", `${SKILL_BY_ID.get(n.id)?.name ?? n.id} ${TH.skills.lv(rank)}`);
-      n.lv.textContent = state === "ready" ? TH.skills.learnable : rank > 0 ? TH.skills.lv(rank) : "";
+      n.lv.textContent = added ? `Lv. ${rank} (+${added})` : state === "ready" ? TH.skills.learnable : rank > 0 ? TH.skills.lv(rank) : "";
     }
-    this.renderDetail();
+    this.renderDetail(ranks, points);
+  }
+
+  private renderPlan(spent: number): void {
+    const ids = Object.keys(this.plan);
+    const disabled = this.pending || !ids.length;
+    this.reset.disabled = disabled;
+    this.confirm.disabled = disabled || !this.actions?.learnSkills || !validPlan(this.growth, this.plan);
+    this.confirm.textContent = this.pending ? TH.skills.sending : spent ? `ยืนยันอัปสกิล · ${spent} แต้ม` : "ยืนยันอัปสกิล";
+    this.summary.textContent = `${ids.length} สกิล · ${spent} แต้ม`;
+    // รักษาโฟกัสเมื่อข้อมูลมานาหรือค่าอื่นเปลี่ยนระหว่างเลือกแผน
+    const key = JSON.stringify(this.plan);
+    if (this.changes.dataset.plan !== key) {
+      this.changes.dataset.plan = key;
+      this.changes.replaceChildren();
+      if (!ids.length) {
+        el("span", "skw-placeholder", this.changes).textContent = "เลือกสกิลจากผัง\nแล้วกดวางแต้ม";
+      }
+      for (const id of ids) {
+        const item = el("button", "skw-change", this.changes);
+        item.type = "button";
+        item.dataset.skill = id;
+        const url = skillArt(id);
+        if (url) img(url, "", item);
+        el("b", "", item).textContent = SKILL_BY_ID.get(id)?.name ?? id;
+        el("span", "", item).textContent = `Lv. ${rankOf(this.growth?.skillRanks, id)} → ${this.plan[id]}`;
+        item.addEventListener("click", () => {
+          this.feedback = "";
+          this.selected = id;
+          this.render();
+        });
+      }
+    }
+    for (const b of this.changes.querySelectorAll<HTMLButtonElement>("button")) {
+      b.setAttribute("aria-pressed", String(b.dataset.skill === this.selected));
+    }
   }
 
   /** เส้นหักฉากจากขอบขวาของสกิลก่อนหน้าไปขอบซ้ายของสกิลนี้ + ป้าย Lv. ที่ต้องมี · ครบแล้ว = เส้นทึบ ยังไม่ครบ = เส้นประ */
@@ -371,11 +462,11 @@ export class SkillWindow {
     }
   }
 
-  private renderDetail(): void {
+  private renderDetail(ranks: SkillPlan | undefined, points: number | undefined): void {
     const id = this.selected;
     const def = SKILL_BY_ID.get(id);
     const g = this.growth;
-    const ranks = g?.skillRanks;
+    const actual = rankOf(g?.skillRanks, id);
     const rank = rankOf(ranks, id);
     const dt = this.dt;
     if (dt.ico.dataset.skill !== id) {
@@ -384,7 +475,7 @@ export class SkillWindow {
       const url = skillArt(id);
       if (url) img(url, "skw-node-ico", dt.ico);
     }
-    dt.ico.dataset.state = nodeState(id, ranks, g?.skillPoints);
+    dt.ico.dataset.state = nodeState(id, ranks, points);
     const node = SKILL_NODES[id];
     dt.line.textContent = node ? (TH.skills.lines[node.line] ?? "") : "";
     dt.kind.className = `skw-tag d2-abs ${def?.kind ?? ""}`;
@@ -392,10 +483,14 @@ export class SkillWindow {
     dt.name.textContent = def?.name ?? id;
     dt.lv.textContent = def ? TH.skills.lvOf(rank, def.maxRank) : "";
     dt.pips.replaceChildren();
-    for (let i = 0; i < (def?.maxRank ?? 0); i++) el("i", i < rank ? "on" : "", dt.pips);
-    const block = learnBlock(id, ranks, g?.skillPoints);
+    for (let i = 0; i < (def?.maxRank ?? 0); i++) el("i", i < actual ? "on" : i < rank ? "planned" : "", dt.pips);
+    const block = learnBlock(id, ranks, points);
+    const required = dependent(this.plan, id);
     dt.effect.textContent = effects[id] ?? "สกิลติดตัวของนักรบ ไม่ต้องวางลงแถบลัด";
-    dt.status.textContent = block ? (TH.skills.block[block] ?? "") : rank > 0 ? TH.skills.dragTip : "ครบเงื่อนไขแล้ว ใช้ 1 แต้มเพื่อเรียนสกิลนี้";
+    dt.status.textContent = this.feedback || (required ? `คืนแต้มของ “${required.name}” ก่อนลดระดับนี้`
+      : block ? (TH.skills.block[block] ?? "")
+      : rank > actual ? `วางไว้ Lv. ${actual} → ${rank} · ยังไม่ใช้แต้มจริง`
+      : actual > 0 ? TH.skills.dragTip : "วางแต้มได้แล้ว ยืนยันก่อนลากลงแถบลัด");
     if (node) {
       dt.relatedTitle.textContent = "สกิลสาย" + dt.line.textContent;
       const siblings = this.nodes.filter(n => SKILL_NODES[n.id]?.line === node.line);
@@ -419,7 +514,7 @@ export class SkillWindow {
         shortcut.firstElementChild!.setAttribute("data-state", n.btn.dataset.state!);
       });
     }
-    dt.status.dataset.block = block ?? "";
+    dt.status.dataset.block = this.feedback ? "" : block ?? "";
     const move = def?.inGame ? getMove(id) : undefined;
     dt.cooldown.textContent = seconds(move?.cooldownMs);
     dt.cast.textContent = seconds(move?.beats[0]?.swingAtMs);
@@ -433,17 +528,27 @@ export class SkillWindow {
       const name = SKILL_BY_ID.get(c.skillId)?.name ?? c.skillId;
       el("span", `skw-chain-item ${done ? "done" : ""}`, dt.chain).textContent = done ? TH.skills.needDone(name, c.rank) : TH.skills.needTodo(name, c.rank);
     }
-    const left = Math.max(0, (g?.skillPoints ?? 0) - 1);
-    dt.btnMain.textContent = this.pending ? TH.skills.sending : def && rank >= def.maxRank ? TH.skills.block.max! : TH.skills.up(rank + 1);
-    dt.btnCost.textContent = this.pending || block ? "" : TH.skills.upCost(left);
-    dt.btn.disabled = this.pending || block !== undefined || !this.actions?.learnSkills;
-    dt.btn.classList.toggle("busy", this.pending);
+    dt.btnMain.textContent = block === "max" ? TH.skills.block.max! : block ? "วางแต้ม" : `+ วางแต้ม Lv. ${rank + 1}`;
+    dt.btnCost.textContent = block ? "" : "ใช้ 1 แต้ม";
+    dt.btn.disabled = this.pending || block !== undefined;
+    this.minus.disabled = this.pending || actual >= rank || !!required;
   }
 
-  private learnSelected(): void {
-    const g = this.growth;
-    if (this.pending || learnBlock(this.selected, g?.skillRanks, g?.skillPoints) !== undefined) return;
-    if (this.actions?.learnSkills?.(nextRankRequest(this.selected, g?.skillRanks))) this.pending = true;
+  private adjust(delta: 1 | -1): void {
+    if (this.pending) return;
+    this.feedback = "";
+    this.plan = changeRank(this.growth, this.plan, this.selected, delta);
+    this.render();
+  }
+
+  private confirmPlan(): void {
+    if (this.pending || !validPlan(this.growth, this.plan)) return;
+    this.pending = true;
+    this.feedback = "กำลังบันทึกการอัปสกิล…";
+    if (!this.actions?.learnSkills?.({ ...this.plan })) {
+      this.pending = false;
+      this.feedback = "ยังไม่ได้ส่งแผน ลองยืนยันอีกครั้ง";
+    }
     this.render();
   }
 
@@ -458,6 +563,8 @@ export class SkillWindow {
       frame: boxOf(this.frame),
       points: this.points.textContent ?? "",
       pending: this.pending,
+      plan: { ...this.plan },
+      confirm: { disabled: this.confirm.disabled, box: boxOf(this.confirm) },
       selected: this.selected,
       lines: SKILL_LINES.map((l) => ({ id: l.id, count: this.lineCounts.get(l.id)?.textContent ?? "" })),
       nodes: this.nodes.map((n) => ({
@@ -552,12 +659,35 @@ export function ensureStyle(): void {
 .skw-chain-item.done{color:#89e4bc}
 .skw-chain-item+.skw-chain-item::before{content:"→";margin-right:8px;color:#b6cac6}
 .skw-related{display:flex;gap:4px;border-block:1px solid #47615b;padding:8px 0;box-sizing:border-box}
-.skw-shortcut{flex:1;display:grid;justify-items:center;align-content:center;gap:8px;cursor:pointer;border-radius:8px;border:1px solid transparent;background:transparent;color:#d8e6dc;font:${T.emphasis} 13px/18px ${font};padding:0;white-space:nowrap}
-.skw-shortcut .skw-art{position:relative;width:44px;height:44px}
+.skw-shortcut{flex:1;display:grid;justify-items:center;align-content:center;gap:3px;cursor:pointer;border-radius:8px;border:1px solid transparent;background:transparent;color:#d8e6dc;font:${T.emphasis} 13px/18px ${font};padding:0;white-space:nowrap}
+.skw-shortcut .skw-art{position:relative;width:40px;height:40px}
 .skw-shortcut:hover{background:#335353}
 .skw-shortcut[aria-pressed=true]{color:#ffdf97;background:#304946;border-color:#ad8f56}
-.skw-tip{display:grid;align-content:center;text-align:center;color:#c9e7dc}
-.skw-up{padding:0 18px;justify-content:center;gap:16px}
+.skw-tip{font-size:15px;display:grid;align-content:center;text-align:center;color:#c9e7dc}
+.skw-plan{box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;color:#452f23;background:#fff2d4;border:1px solid #bb9255;border-radius:11px;box-shadow:0 2px 3px #63461722;text-align:center}
+.skw-plan-title{background:#1b4841;color:#fff0cb;font:${T.emphasis} 18px/42px ${font}}
+.skw-summary{font:${T.emphasis} 15px/35px ${font};color:#70421a;background:#f4dca7}
+.skw-changes{display:flex;flex:1;flex-direction:column;gap:5px;padding:8px;min-height:0;overflow-y:auto}
+.skw-placeholder,.skw-plan-note{white-space:pre-line;font:${T.regular} 14px/22px ${font};color:#715135}
+.skw-placeholder{margin:auto}
+.skw-plan-note{padding:8px 0;border-top:1px solid #dec393;font-size:13px;line-height:19px}
+.skw-change{display:grid;grid-template-columns:35px 1fr;text-align:left;column-gap:8px;align-items:center;cursor:pointer;border:1px solid #d2b678;border-radius:7px;background:#fff9e9;color:#38261c;padding:6px;font:${T.emphasis} 14px/19px ${font};white-space:nowrap}
+.skw-change img{width:35px;height:35px;grid-row:1/3;border-radius:6px}
+.skw-change span{color:#146655;font-size:13px}
+.skw-change:hover,.skw-change[aria-pressed=true]{background:#ffedb7;border-color:#9e6318}
+.skw-node.planned::before{content:"+";z-index:1;right:-6px;top:-5px;width:18px;height:18px;background:#146958;color:#fff9da;font:bold 17px/17px sans-serif;border:1px solid #ffdf93;border-radius:50%}
+.skw-node.preview-only{cursor:pointer}
+.skw-node-lv.planned{color:#106451}
+.skw-pips i.planned{background:#68e2be}
+.skw-minus,.skw-reset,.skw-confirm{border:0;padding:0;cursor:pointer;font:${T.emphasis} 17px/1.35 ${font};color:${C.ink};background:transparent}
+.skw-minus{font-size:25px;border-radius:8px;background:#294846;color:#ffdf9d;border:1px solid #b69765}
+.skw-reset{border-image:url("${v109Art("btn-secondary")}") 0 36 fill / 0 18px stretch}
+.skw-confirm{border-image:url("${v109Art("btn-primary")}") 0 36 fill / 0 18px stretch;color:#fff2c3;font-size:18px}
+:is(.skw-minus,.skw-reset,.skw-confirm):enabled:hover{filter:brightness(1.15)}
+:is(.skw-minus,.skw-reset,.skw-confirm):enabled:active{transform:translateY(1px)}
+:is(.skw-minus,.skw-reset,.skw-confirm):disabled{cursor:default;opacity:.54;filter:saturate(.55)}
+.skw-up{padding:0 24px;justify-content:space-between;gap:12px}
+.skw-up span:last-child{flex:0 0 auto}
 .skw-up-main{font:${T.emphasis} 18px ${font}}
 .skw-up-cost{font:${T.emphasis} 14px ${font};color:${C.sub}}
 `;
