@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="th"><meta charset="utf-8">
+<title>UPCLASS Online · G11.14</title>
+<link rel="stylesheet" href="chat.css">
+<style>
+@font-face{font-family:Prompt;font-weight:500;src:url(../field-hud/prompt/Prompt-Medium.ttf)}
+@font-face{font-family:Prompt;font-weight:600;src:url(../field-hud/prompt/Prompt-SemiBold.ttf)}
+*{box-sizing:border-box}
+body{margin:0;background:#0c2524;color:#fff4d9;font:500 18px/1.5 Prompt;height:auto;width:1486px}
+main{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:14px}
+article{min-width:0;border-radius:13px;overflow:hidden;box-shadow:0 0 0 1px #597264}
+h1{margin:0;padding:12px 24px;display:flex;align-items:center;gap:15px;font-size:22px;font-weight:600;border-bottom:2px solid #c49a59;background:linear-gradient(#245849,#133c35)}
+h1 span{font:600 18px/32px Prompt;text-align:center;width:36px;background:linear-gradient(#fff3ba,#e7ae56);color:#3e2d13;border-radius:10px}
+.scene{height:364px;display:grid;place-items:center;position:relative;background:linear-gradient(#08272477,#0c252590),url(../../art/final/sound-strip/ground-B-panel.webp) center/cover}
+.chatA{position:relative;left:auto;bottom:auto}
+#nameMenu .scene{justify-items:start;padding-left:23px}
+#nameMenu .p1 strong{color:#15392f;background:#ffda89;border-radius:5px;padding-left:8px;min-width:48px;margin-right:14px}
+.box{border-radius:15px;background:linear-gradient(115deg,#fff9e6,#f8e5ba);color:#352e21;border:2px solid #75461e;outline:2px solid #e6b85e;outline-offset:-4px;box-shadow:0 0 0 2px #14241f,0 5px 0 #4c321f,0 10px 23px #12160b82;overflow:hidden}
+.menu{position:absolute;right:26px;top:58px;width:235px}
+.cap{background:linear-gradient(#255949,#123933);color:#ffefc3;font-weight:600;font-size:21px;display:flex;align-items:center;gap:12px;padding:10px 20px;border-bottom:2px solid #bf9152}
+.cap small{font-size:15px;margin-left:auto;color:#f2d499;font-weight:500}
+.pic{flex:none;border-radius:50%;width:43px;height:43px;overflow:hidden;background:radial-gradient(#efca77,#327565);box-shadow:0 0 0 2px #e7bc69;position:relative}
+.pic img{width:134%;position:absolute;left:-15%;top:-6%}
+.do{margin:0 13px;display:flex;align-items:center;height:57px;gap:14px;padding:0 9px;font-weight:600;color:#1c493f}
+.do+.do{border-top:1px solid #cfaa6e}
+.do:last-child{color:#952e22;margin-bottom:4px}
+.ico{width:32px;height:32px;background:url(../field-hud/icons.png) 0 0 / 500% 500%;display:inline-block;flex:none}
+.mail{background-position:25% 25%}.guild{background-position:0 25%}
+.art{height:31px;width:31px;flex:none}
+#whisper .channels span:nth-child(3){background:none;box-shadow:none;color:#fff4d9}
+#whisper .channels span:nth-child(5){background:linear-gradient(#ffecac,#e9b457);color:#35260f;border-radius:9px}
+.peer{display:flex;align-items:center;gap:12px;padding:10px 7px;border-bottom:1px solid #92c1a355}
+.peer .pic{width:34px;height:34px}.peer strong{color:#ffdd92}.peer small{margin-left:auto;color:#b3e3d2}
+#whisper .chatA{width:470px}
+#whisper .composer{color:#1a322e}
+#whisper .composer span{border-right:2px solid #1d5447;padding-right:2px}
+.dialog{width:480px}
+.dialog .cap{justify-content:center}
+.copy{padding:14px 25px 17px}
+h2{font-size:23px;color:#153d32;margin:1px 0 6px}
+p{margin:0;font-size:17px;color:#60472c}
+.buttons{display:flex;gap:12px;justify-content:end;align-items:center;padding:12px 21px 14px;background:#183f37;border-top:1px solid #79502c}
+.btn{display:flex;align-items:center;justify-content:center;height:43px;min-width:136px;border-radius:10px;color:#422a13;font-weight:600;border:2px solid #623714;box-shadow:inset 0 0 0 2px #fff9db,0 2px #492914;background:linear-gradient(#fff9e7,#f5dbad)}
+.btn.yes{min-width:167px;background:linear-gradient(#ffe995,#eaa439)}
+.btn.red{background:linear-gradient(#cb5337,#99311e);box-shadow:inset 0 0 0 2px #ffbe84,0 2px #48241d;color:#fff8ee}
+.quote{background:#fffaea;border:1px solid #c59b59;border-radius:9px;padding:7px 13px;margin-bottom:11px}
+.quote b{color:#245548}.quote time{float:right;color:#795834;font-size:15px}
+.choice{display:flex;align-items:center;background:#fffaf0;border:1px solid #bc9057;border-radius:8px;padding:6px 10px;font-size:17px;gap:9px}
+.choice b{color:#18483b}.choice span{margin-left:auto}
+#report .dialog{width:503px}
+#report .copy{padding:13px 21px}
+#report p{margin-top:8px;font-size:15px}
+#block p{line-height:1.7}
+</style>
+<body>
+<main>
+ <article id="nameMenu"><h1><span>01</span>กดชื่อผู้เล่นในแชต</h1><div class="scene"></div></article>
+ <article id="whisper"><h1><span>02</span>กระซิบถึงผู้เล่น</h1><div class="scene"></div></article>
+ <article id="block"><h1><span>03</span>ยืนยันการบล็อก</h1><div class="scene">
+ <div class="box dialog"><div class="cap">บล็อกผู้เล่น</div>
+ <div class="copy"><h2>บล็อกข้อความจาก Taro ไหม?</h2>
+ <p>คุณจะไม่เห็นข้อความจาก Taro ในทุกช่องแชต<br>ปลดบล็อกได้ในรายชื่อผู้เล่นที่บล็อกไว้</p></div>
+ <div class="buttons"><div class="btn">ยกเลิก</div><div class="btn red">บล็อก Taro</div></div></div></div></article>
+ <article id="report"><h1><span>04</span>รายงานข้อความ</h1><div class="scene">
+ <div class="box dialog"><div class="cap">รายงานข้อความ</div>
+ <div class="copy"><div class="quote"><time>โลก　14:36</time><b>Taro</b><br>รับซื้อวุ้นสไลม์!!! รับซื้อวุ้นสไลม์!!!</div>
+ <div class="choice"><b>เหตุผล</b> ส่งข้อความซ้ำหรือสแปม <span>▾</span></div>
+ <p>ส่งข้อความที่เลือกพร้อมเหตุผลให้ทีมดูแลตรวจสอบ</p></div>
+ <div class="buttons"><div class="btn">ยกเลิก</div><div class="btn yes">ส่งรายงาน</div></div></div></div></article>
+</main>
+<script src="chat.js"></script>
+<script>
+const art=shape=>'<svg class="art" viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round">'+shape+'</svg>'
+const deny=art('<circle cx="16" cy="16" r="13" fill="#ffe8cc" stroke="#692b20" stroke-width="3"/><circle cx="16" cy="16" r="11.5" stroke="#d04b36" stroke-width="3"/><path d="M8 8l16 16" stroke="#b83421" stroke-width="4"/>')
+const flag=art('<path d="M6 29V4m1 1Q12 1 18 5t10-1v15q-6 3-11 0T6 19" stroke="#65271c" stroke-width="2" fill="#d94e32"/><path d="M16 7v6m0 3v.1" stroke="#fff0bd" stroke-width="2.5"/><circle cx="6" cy="4" r="2.4" fill="#f5ba4f" stroke="#692b20"/>')
+const rin='<div class="pic"><img src="'+feed[1][2]+'" alt=""></div>'
+document.querySelector('#nameMenu .scene').innerHTML=card('A')+
+ '<div class="box menu"><div class="cap">'+rin+'Rin<small>Lv. 13</small></div>'+
+ '<div class="do"><i class="ico mail"></i>กระซิบ</div><div class="do">'+deny+'บล็อกผู้เล่น</div><div class="do">'+flag+'รายงานข้อความ</div></div>'
+document.querySelector('#whisper .scene').innerHTML='<div class="chat chatA">'+tabs+
+ '<div class="peer">'+rin+'<strong>Rin</strong><small>ข้อความส่วนตัว</small></div>'+
+ '<div class="feed"><div class="entry p1"><div><strong>Rin</strong>มีขวดยาเหลือไหม?</div><time>14:34</time></div>'+
+ '<div class="entry p2"><div><strong>Aster</strong>มีอยู่ 3 ขวด</div><time>14:34</time></div></div>'+
+ '<div class="composer"><b>ถึง Rin</b><span>เดี๋ยวเอาไปให้ที่สะพานนะ</span>'+send+'</div></div>'
+document.querySelector('#block .cap').insertAdjacentHTML('afterbegin',deny)
+document.querySelector('#report .cap').insertAdjacentHTML('afterbegin',flag)
+</script>
+</body></html>
