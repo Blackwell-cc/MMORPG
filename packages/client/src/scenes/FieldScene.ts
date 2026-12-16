@@ -2450,7 +2450,7 @@ export class FieldScene extends Phaser.Scene {
         open: (tab?: "all" | "favorite" | "requests" | "blocked") => this.social.open(tab),
         profile: (target: { playerId?: string; name: string }) => this.social.openProfile(target),
         addFriend: (target: { playerId?: string; name: string }) => this.social.askAddFriend(target),
-        invite: (target: { playerId: string; name: string; level: number }) => this.social.askInvite(target),
+        invite: (target: { playerId: string; name: string; level?: number }) => this.social.askInvite(target),
       },
       /**
        * (ลูกทีม ง เฟส 2) แถบลัด 1–8 · slots() ทุกช่อง · place(key, skillId) วางสกิลแบบหน้าต่างสกิล (ทีม ค ยังทำอยู่)

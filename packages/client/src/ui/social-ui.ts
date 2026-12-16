@@ -38,7 +38,8 @@ export interface BlockHook {
 export interface Who {
   playerId: string;
   name: string;
-  level: number;
+  /** ไม่รู้เลเวล (เช่นกดชื่อจากบรรทัดแชต) = แสดงแค่อาชีพ */
+  level?: number;
 }
 
 export interface PartyBrief {
@@ -632,7 +633,7 @@ export class SocialDialogs {
       face("frd-mid", head);
       const who = el("div", "", head);
       el("strong", "frd-ask", who).textContent = T.inviteAsk(target.name);
-      el("span", "frd-job", who).textContent = jobLine(target.level);
+      el("span", "frd-job", who).textContent = target.level ? jobLine(target.level) : FRIENDS_TH.className;
       const size = party?.size ?? 1;
       const max = party?.max ?? 5;
       const team = el("div", "frd-team", body);
