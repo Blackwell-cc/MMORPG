@@ -1,6 +1,7 @@
 const {chromium}=require("playwright")
 const fs=require("node:fs"),path=require("node:path"),{spawn}=require("node:child_process")
-const root=process.cwd(), dir=path.resolve(root,"previews/g411-live")
+const root=process.cwd(), dir=path.resolve(root,"previews/g411-after")
+fs.mkdirSync(dir,{recursive:true})
 const port=28917
 async function run(){
  const {createServer}=await import("vite")
@@ -44,7 +45,12 @@ async function run(){
   const drag=async(id,k)=>{
    const a=(await hud("skills")).nodes.find(n=>n.id===id).box,b=(await slot(k)).box
    await p.mouse.move(a.x+a.w/2,a.y+a.h/2)
-   await p.mouse.down();await p.mouse.move(b.x+b.w/2,b.y+b.h/2,{steps:24});await wait(100);await p.mouse.up();await wait(330)
+   await p.mouse.down()
+   if(k===3){
+    await p.mouse.move(765,505,{steps:12});await wait(180)
+    await p.screenshot({path:path.join(dir,"drag.png")})
+   }
+   await p.mouse.move(b.x+b.w/2,b.y+b.h/2,{steps:24});await wait(100);await p.mouse.up();await wait(330)
    console.log(k,(await slot(k)).skill?.skillId)
    assert.equal((await slot(k)).skill?.skillId,id)
   }
@@ -55,6 +61,28 @@ async function run(){
   assert.equal(node(initial,"guard").state,"ready")
   assert.equal(node(initial,"cleave").state,"locked")
   assert.equal(node(initial,"skill1").state,"learned")
+  {
+   const nodes=await p.locator(".skw-node").evaluateAll(list=>list.map(b=>{
+    const image=b.querySelector("img")
+    return {id:b.dataset.skill,file:image.src.split("/").pop(),width:image.naturalWidth,
+      frame:getComputedStyle(b,"::after").backgroundImage,lock:getComputedStyle(b,"::before").backgroundImage,
+      gray:getComputedStyle(image).filter.includes("grayscale")}
+   }))
+   assert.equal(new Set(nodes.map(n=>n.file)).size,11)
+   for(const n of nodes)assert.equal(n.width,128)
+   for(const [id,gray,lock,frame] of [["skill1",false,false,""],["guard",true,false,"-ready"],["cleave",true,true,"-locked"]]){
+    const n=nodes.find(x=>x.id==="warrior."+id)
+    assert.equal(n.gray,gray)
+    assert.equal(n.lock.includes("lock.png"),lock)
+    assert.ok(n.frame.includes("skill-node"+frame+".png"))
+   }
+   await p.locator(".skw-shortcut").last().click()
+   assert.equal((await hud("skills")).selected,"warrior.cleave")
+   assert.ok(await p.locator(".skw-up").isDisabled())
+   assert.deepEqual(await p.locator(".skw-info-value").allTextContents(),["16 MP","7 วินาที","0.51 วินาที"])
+   await p.locator(".skw-shortcut").nth(1).click()
+   assert.match(await p.locator(".skw-detail-ico img").getAttribute("src"),/skill-sweep.png$/)
+  }
   await snap("skill-tree")
   await click(node(initial,"skill1").box);await wait(180)
   await click((await hud("skills")).detail.button.box)
@@ -80,6 +108,11 @@ async function run(){
   const before=await points()
   await str.click();await str.click()
   console.log("stat plan",before,await points())
+  {
+   assert.equal(await p.locator(".v88-combat-row img").count(),7)
+   assert.match(await p.locator(".v88-stat-confirm").evaluate(b=>getComputedStyle(b).backgroundImage),/btn-primary.png/)
+   assert.ok(await p.locator(".v88-stat-confirm").isEnabled())
+  }
   await snap("stats-plan")
   await p.locator(".v88-stat-reset").click()
   assert.equal(await points(),before)
@@ -96,6 +129,14 @@ async function run(){
   assert.equal(node(reopened,"skill1").rank,3)
   assert.equal(node(reopened,"guard").rank,1)
   console.log("reopened",reopened.points)
+  {
+   const selected=node(reopened,"guard")
+   await click(selected.box)
+   await wait(250)
+   assert.equal(await p.locator(".skw-shortcut").count(),5)
+   assert.ok(await p.locator(".skw-shortcut").evaluateAll(list=>list.every(b=>b.scrollWidth<=b.clientWidth+1)))
+   assert.match(await p.locator(".skw-detail-ico img").getAttribute("src"),/skill-guard.png$/)
+  }
   await snap("after-reload")
   await close()
   await menu("bag");await str.waitFor()
