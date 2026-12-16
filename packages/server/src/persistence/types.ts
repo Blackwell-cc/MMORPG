@@ -17,6 +17,7 @@ import type {
   WorldStore,
 } from "@upclass/shared";
 import type { AllocateDecision, LearnDecision } from "@upclass/shared/rules/growth.ts";
+import type { StoryLedger } from "./story-ledger.ts";
 
 /** กติกากระเป๋าที่ต้องตรวจในรายการเดียวกับการเพิ่มของ */
 export interface BagRules {
@@ -387,3 +388,10 @@ export interface SaveBackend extends SaveStore, PickupLedger, WorldStore, ShopLe
   nameChoice: NonNullable<SaveStore["nameChoice"]>;
   chooseName: NonNullable<SaveStore["chooseName"]>;
 }
+
+/**
+ * (G10.22 แชมป์ 16 ธ.ค. ฐานข้อมูลรุ่น 11) เควสหลัก 6 ตอน · รวมเข้า SaveBackend ด้วยการประกาศเพิ่ม (ไม่แก้บรรทัด extends เดิม ลดการชนกับงานอื่น)
+ * ชนิดข้อมูลและ SQL อยู่ใน story-ledger.ts
+ */
+export interface SaveBackend extends StoryLedger {}
+export type { StoryLedger } from "./story-ledger.ts";
