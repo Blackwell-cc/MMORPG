@@ -1,0 +1,58 @@
+// (G18.16 แชมป์ ทีม F 16 ธ.ค. 2026) เซิร์ฟเวอร์สำหรับทดสอบโหลดเท่านั้น: โค้ดโหมดจริงตัวเดียวกับ npm run beta
+// (betaServerSetup: รหัสเชิญ จำนวนผู้เล่นสูงสุด บันทึก JSON จับเวลารอบ) บนพอร์ตและไฟล์บันทึกทิ้งได้ของโปรเซสนี้
+// ต่างจากของจริงอย่างเดียว: ตัวละครใหม่ที่ชื่อขึ้นต้น botT เริ่มในเมือง (ที่เหลือเริ่มทุ่งตามปกติ) ให้วัดสองแผนที่พร้อมกันได้
+// ไม่เสิร์ฟหน้าเกม ไม่ตั้งเวลาสำรองข้อมูล · ห้ามใช้พอร์ต 2567 และ 5173
+//
+//   node --import tsx tools/load/load-server.mts --port 2902 --invite UPC-LOAD-TEST --save D:\tmp\load.sqlite [--max 0]
+import os from "node:os";
+import path from "node:path";
+import type { WorldStore } from "@upclass/shared";
+import { TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
+import { createServer } from "../../packages/server/src/app.ts";
+import { readBetaConfig } from "../../packages/server/src/beta/config.ts";
+import { betaServerSetup } from "../../packages/server/src/beta/setup.ts";
+import { createDurableServices } from "../../packages/server/src/persistence/index.ts";
+
+const args = process.argv.slice(2);
+const opt = (name: string, fallback: string): string => {
+  const i = args.indexOf(`--${name}`);
+  return i >= 0 && args[i + 1] !== undefined ? args[i + 1]! : fallback;
+};
+const port = Number(opt("port", "2902"));
+if (port === 2567 || port === 5173) {
+  console.error("พอร์ต 2567 และ 5173 เป็นของเครื่องพัฒนาของเจ้าของ ใช้พอร์ตอื่น");
+  process.exit(2);
+}
+const saveFile = path.resolve(opt("save", path.join(os.tmpdir(), `upclass-load-${process.pid}.sqlite`)));
+const invite = opt("invite", "UPC-LOAD-TEST");
+const townPrefix = opt("town-prefix", "botT");
+
+const cfg = readBetaConfig({
+  UPCLASS_ENV: "production",
+  UPCLASS_PORT: String(port),
+  UPCLASS_INVITE_CODES: invite,
+  UPCLASS_MAX_PLAYERS: opt("max", "0"),
+  UPCLASS_SAVE_FILE: saveFile,
+  UPCLASS_VERSION: "load-test",
+});
+
+const durable = createDurableServices(saveFile);
+// จำชื่อของแต่ละ playerId ตอนโหลดตัวละคร เพื่อเลือกแมพเริ่มของตัวละครใหม่
+const names = new Map<string, string>();
+const loadOrCreate = durable.save.loadOrCreatePlayer.bind(durable.save);
+durable.save.loadOrCreatePlayer = async (playerKey, name) => {
+  const p = await loadOrCreate(playerKey, name);
+  names.set(p.playerId, name);
+  return p;
+};
+const base = durable.world;
+const world: WorldStore = {
+  setLastMap: (playerId, m) => base.setLastMap(playerId, m),
+  getLastMap: async (playerId) => (await base.getLastMap(playerId)) ?? (names.get(playerId)?.startsWith(townPrefix) ? TOWN_MAP_ID : null),
+  getQuests: (playerId) => base.getQuests(playerId),
+  advanceQuest: (input) => base.advanceQuest(input),
+};
+const server = createServer({ ...durable, world }, betaServerSetup(cfg));
+server.onShutdown(() => durable.save.close());
+await server.listen(port, "127.0.0.1");
+console.log(JSON.stringify({ ev: "load-server", port, saveFile, townPrefix }));
