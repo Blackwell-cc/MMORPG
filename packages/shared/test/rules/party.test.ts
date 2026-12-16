@@ -48,8 +48,10 @@ test("ไม่มีปาร์ตี้: แบ่ง EXP เหมือน�
     { playerId: "b", damage: 70 },
     { playerId: "c", damage: 0 },
   ];
-  assert.deepEqual(splitKillExp(17, shares, nobody), splitExpByDamage(17, shares));
-  assert.deepEqual(splitKillExp(17, shares, nobody, "a"), splitExpByDamage(17, shares));
+  const plain = (rows: { playerId: string; exp: number }[]) => rows.map((r) => ({ playerId: r.playerId, exp: r.exp }));
+  assert.deepEqual(plain(splitKillExp(17, shares, nobody)), splitExpByDamage(17, shares));
+  assert.deepEqual(plain(splitKillExp(17, shares, nobody, "a")), splitExpByDamage(17, shares));
+  assert.ok(splitKillExp(17, shares, nobody).every((r) => r.byDamage), "ไม่มีปาร์ตี้ = ทุกแถวมาจากการตีเอง");
 });
 
 test("แบ่งเท่ากัน: ส่วนของปาร์ตี้ × กองกลาง แล้วหารเท่า · เศษให้คนทำดาเมจมากกว่า · คนนอกได้ส่วนตามดาเมจของตัวเอง", () => {
@@ -71,6 +73,9 @@ test("สมาชิกที่มีสิทธิ์แต่ไม่ไ�
   // d เป็นสมาชิกแต่ไม่อยู่ใน eligible: ดาเมจของ d ยังนับเป็นของปาร์ตี้ แต่ไม่ได้ส่วนแบ่ง
   const rows = splitKillExp(30, [{ playerId: "a", damage: 50 }, { playerId: "d", damage: 50 }], ofMembers(p, ["a", "b", "c", "d"]));
   assert.equal(expOf(rows, "d"), 0);
+  // (ทีม ก G10.2) แถวของคนที่ไม่ได้ตีเป็นส่วนแบ่งปาร์ตี้ ไม่ใช่เครดิตการฆ่า
+  const by = Object.fromEntries(rows.map((r) => [r.playerId, r.byDamage]));
+  assert.deepEqual([by.a, by.b, by.c], [true, false, false]);
   assert.equal(expOf(rows, "a") + expOf(rows, "b") + expOf(rows, "c"), 33, "30 × 1.1 = 33");
   assert.deepEqual([expOf(rows, "a"), expOf(rows, "b"), expOf(rows, "c")], [11, 11, 11]);
 });

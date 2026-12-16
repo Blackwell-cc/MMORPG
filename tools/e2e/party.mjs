@@ -9,6 +9,7 @@
 //   5. แบ่ง EXP: ก ฆ่าสไลม์คนเดียว ข และ ค ที่อยู่ห้องเดียวกันได้ EXP (กติกาเท่ากัน) · ของดรอปเป็นของปาร์ตี้ (ใครเห็นก่อนได้ก่อน)
 //   6. ติดตาม: ข กดแถว ก ในกรอบ HUD → ติดตามสมาชิก · ก เดินไป ข ตามไปใกล้ ๆ · ข กด W = เลิกติดตาม
 //   7. ข้ามแมพ: ค เปิดเกมใหม่ในเมือง (?map=town-01) ยังอยู่ปาร์ตี้ · ก เห็น ค อยู่เมือง
+//  7b. ส่วนแบ่งข้ามแมพ: ก ฆ่าในทุ่ง ข ในทุ่งได้ EXP ค ในเมืองไม่ได้ (กติกา: ห้องเดียวกัน ทุกระยะ)
 //   8. เชื่อมใหม่: ข รีโหลดหน้า กลับมาอยู่ปาร์ตี้เดิม
 //   9. โอนหัวหน้า: ก กด ··· ที่การ์ด ค → โอนหัวหน้า → ยืนยัน · ค เป็นหัวหน้า
 //  10. เชิญออก: ค (ในเมือง) กด ··· ที่การ์ด ข → เชิญออก → ยืนยัน · ข ไม่มีปาร์ตี้
@@ -490,6 +491,24 @@ async function main() {
       await a.shot("07a-hud-away");
       await c.shot("07b-town");
       return { pass: !!vc && !!rowA, detail: `ค เมือง สมาชิก ${memberIds(vc)} · ก เห็นสถานะ ${rowA?.state.kind} "${rowA?.state.text}"` };
+    });
+
+    // ---------- 7b ----------
+    // กติกาที่เลือก (G11.3): ได้ส่วนแบ่งเฉพาะสมาชิกที่ต่ออยู่ในห้อง/แมพเดียวกับมอนที่ตาย ทุกระยะในแมพนั้น · อยู่แมพอื่น = ไม่ได้
+    await check("7b", "ส่วนแบ่งข้ามแมพ: ก ฆ่าในทุ่ง ข (ทุ่ง) ได้ EXP ค (เมือง) ไม่ได้", async () => {
+      const snap = async () => Object.fromEntries(await Promise.all([a, b, c].map(async (p) => [p.label, me(await p.view())])));
+      const before = await snap();
+      const kill = await killOne(a);
+      if (!kill) return { pass: false, detail: "ฆ่าสไลม์ไม่สำเร็จในเวลาที่ให้" };
+      const up = (now, l) => now[l] && (now[l].level > before[l].level || now[l].exp > before[l].exp);
+      const got = await waitFor("ก ข ได้ EXP", async () => {
+        const now = await snap();
+        return up(now, "a") && up(now, "b") ? now : undefined;
+      }, 5_000).catch(() => undefined);
+      await sleep(1_500);
+      const after = await snap();
+      const cSame = after.c && after.c.level === before.c.level && after.c.exp === before.c.exp;
+      return { pass: !!got && cSame, detail: `ข EXP ${before.b?.exp} → ${after.b?.exp} · ค (เมือง) EXP ${before.c?.exp} → ${after.c?.exp} · กติกา: ห้องเดียวกันทุกระยะ แมพอื่นไม่ได้` };
     });
 
     // ---------- 8 ----------

@@ -95,18 +95,30 @@ export function splitPartyPortion(amount: number, group: DamageGroup, killerId: 
 /**
  * EXP ของมอน 1 ตัวต่อคน (ใช้ทั้ง Base EXP และ Job EXP) · คนเดียวไม่มีปาร์ตี้ = แบ่งตามดาเมจแบบเดิมทุกประการ
  * ห้องข้ามแถวของคนที่ไม่อยู่ในห้องแล้วเอง (กติกาเดิม) · ปาร์ตี้แบ่งเฉพาะสมาชิกที่มีสิทธิ์อยู่แล้ว
+ * byDamage = คนนี้ได้แถวนี้เพราะตีมอนตัวนี้เอง (ดาเมจ > 0 หรือเป็นคนตีปิด) · false = ได้เพราะเป็นสมาชิกปาร์ตี้อย่างเดียว
+ *   (ทีม ก G10.2: บทเรียนนับการฆ่าเฉพาะ byDamage ตาม V110 "นับเมื่อตัวละครนี้ได้เครดิต")
  */
-export function splitKillExp(totalExp: number, shares: readonly DamageShare[], partyOf: PartyOf, killerId?: string): { playerId: string; exp: number }[] {
+export function splitKillExp(totalExp: number, shares: readonly DamageShare[], partyOf: PartyOf, killerId?: string): KillExpRow[] {
+  const hit = new Set(shares.filter((s) => s.damage > 0).map((s) => s.playerId));
+  if (killerId) hit.add(killerId);
+  const mark = (r: { playerId: string; exp: number }): KillExpRow => ({ playerId: r.playerId, exp: r.exp, byDamage: hit.has(r.playerId) });
   const groups = groupDamage(shares, partyOf);
-  if (!groups.some((g) => g.party)) return splitExpByDamage(totalExp, shares);
+  if (!groups.some((g) => g.party)) return splitExpByDamage(totalExp, shares).map(mark);
   const portions = new Map(splitExpByDamage(totalExp, groups.map((g) => ({ playerId: g.key, damage: g.damage }))).map((r) => [r.playerId, r.exp]));
-  const out: { playerId: string; exp: number }[] = [];
+  const out: KillExpRow[] = [];
   for (const g of groups) {
     const amount = portions.get(g.key) ?? 0;
-    if (g.party) out.push(...splitPartyPortion(amount, g, killerId));
-    else out.push({ playerId: g.shares[0]!.playerId, exp: amount });
+    if (g.party) out.push(...splitPartyPortion(amount, g, killerId).map(mark));
+    else out.push(mark({ playerId: g.shares[0]!.playerId, exp: amount }));
   }
   return out;
+}
+
+/** แถว EXP ต่อคนของมอน 1 ตัว (ดู splitKillExp) */
+export interface KillExpRow {
+  playerId: string;
+  exp: number;
+  byDamage: boolean;
 }
 
 /** ของ 1 กองที่จะวางบนพื้นพร้อมสิทธิ์เก็บ (ส่งต่อ LootService.spawnDrops) */
