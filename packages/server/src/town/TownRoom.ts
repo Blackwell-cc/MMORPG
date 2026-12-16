@@ -1,3 +1,4 @@
+import { handleMainQuest, sendMainQuest } from "../main-quest/room-main-quest.ts";
 // ห้องเมือง "town-01" (ลานกิลด์ ฉากทดสอบ 1 จอ) · เจ้าของไฟล์: ลูกทีม ข (เพิ่ม 12 ธันวาคม 2026 งานหมู่บ้าน v68)
 // ไม่มีมอน ไม่มีการต่อสู้ เดินด้วยกติกาเดียวกับทุ่ง (moveBody / nearestFree) เซิร์ฟเวอร์ตัดสินทุกอย่าง
 // สถานะใช้ FieldState ชุดเดียวกับทุ่ง (monsters และ drops ว่างเสมอ) เครื่องผู้เล่นจึงอ่านได้ทันที
@@ -180,6 +181,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     [C2S.storageDeposit]: (client: Client, msg: unknown) => this.handleStorage(client, msg, "deposit"),
     [C2S.storageWithdraw]: (client: Client, msg: unknown) => this.handleStorage(client, msg, "withdraw"),
     // (G10.2 แชมป์) บทสอน: ยืนยันสมัคร/ส่งเควสที่เจ้าหน้าที่กิลด์
+    ["mainQuestAction"]: (client: Client, msg: unknown) => this.handleMainQuestAction(client,msg),
     [C2S.tutorialConfirm]: (client: Client, msg: unknown) => this.handleTutorial(client, msg),
     // (14 ธ.ค.) ลงแต้มสเตตัส/สกิล ใช้ได้ทั้งเมืองและทุ่ง
     [C2S.allocateStats]: (client: Client, msg: unknown) => this.handleGrowth("stats", client, msg),
@@ -461,6 +463,13 @@ export class TownRoom extends Room<{ state: FieldState }> {
     if (outcome !== "started" && outcome !== "resent") this.reject(client, dashSeqOf(raw), outcome);
   }
 
+  private async handleMainQuestAction(client:Client,raw:unknown){
+ const rt=this.runtimes.get(client.sessionId);if(!rt)return;
+ await handleMainQuest(client,raw,{playerId:rt.playerId,mapId:TOWN_MAP_ID,position:{x:rt.state.x,y:rt.state.y},frozen:this.exits.isFrozen(rt.playerId,this.readClock())});
+ const tutorial=getServices().tutorial;
+ if(tutorial){const p=await tutorial.progress(rt.playerId);rt.state.level=p.level;rt.state.exp=p.exp;rt.state.expToNext=expToNextLevel(p.level);rt.state.maxHp=playerMaxHp(p.level);
+ rt.growth.applyJob(applyJobExpGain(p.jobLevel,p.jobExp,0),rt.state);sendGrowth(client,rt.growth,p.level);}
+ }
   private async handleInteract(client: Client, raw: unknown) {
     const rt = this.runtimes.get(client.sessionId);
     if (!rt) return;
@@ -534,6 +543,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
       frozen: this.exits.isFrozen(rt.playerId, this.readClock()),
       room: "TownRoom",
     });
+    await sendMainQuest(client,rt.playerId);
     const tutorial=getServices().tutorial;
     if(tutorial){const p=await tutorial.progress(rt.playerId);rt.state.level=p.level;rt.state.exp=p.exp;rt.state.expToNext=expToNextLevel(p.level);rt.state.maxHp=playerMaxHp(p.level);
       rt.growth.applyJob(applyJobExpGain(p.jobLevel,p.jobExp,0),rt.state);

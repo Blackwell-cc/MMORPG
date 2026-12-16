@@ -1909,4 +1909,4 @@ export const MAIN_QUEST_POINTS:Record<string,MainQuestPoint>={
  "guild-original-report":{id:"guild-original-report",mapId:"town-01",x:clerk.x,y:clerk.y,label:"ต้นฉบับรายงาน"},
  "guild-revised-report":{id:"guild-revised-report",mapId:"town-01",x:clerk.x,y:clerk.y,label:"รายงานฉบับใหม่"}
 };
-export function mainQuestPoint(ref:string){return MAIN_QUEST_POINTS[ref]??MAIN_QUEST_POINTS.mina!}
+export function mainQuestPoint(ref:string){const p=MAIN_QUEST_POINTS[ref];if(!p)throw new Error("Unknown quest point "+ref);return p}

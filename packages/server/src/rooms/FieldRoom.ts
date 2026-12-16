@@ -1,3 +1,5 @@
+import {meadowVariants} from "@upclass/shared/data/meadow-levels.ts";
+import { handleMainQuest, sendMainQuest } from "../main-quest/room-main-quest.ts";
 // ห้องแมพทุ่งล่า วง 1 · เจ้าของไฟล์: ลูกทีม ก (ต่อจากฐานของหัวหน้า)
 // เซิร์ฟเวอร์ตัดสินทุกอย่าง: การเดิน การโดน ดาเมจ EXP เลเวล ของดรอป และการเก็บของ
 // เวลาทุกค่าเป็นมิลลิวินาทีตามนาฬิกาเซิร์ฟเวอร์ (state.serverTime) ตารางท่าและตัวเลขอยู่ใน @upclass/shared/data
@@ -220,6 +222,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // (คลัง N10) ทุ่งไม่มีเจ้าหน้าที่คลัง · ตอบปฏิเสธแบบเดียวกับร้าน
     [C2S.storageDeposit]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "not-here"),
     [C2S.storageWithdraw]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "not-here"),
+    ["mainQuestAction"]: (client: Client, msg: unknown) => this.handleMainQuestAction(client,msg),
     [C2S.tutorialConfirm]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "not-here"),
     // (ลูกทีม ข 14 ธ.ค.) ลงแต้มสเตตัส/สกิล
     [C2S.allocateStats]: (client: Client, msg: unknown) => this.handleGrowth("stats", client, msg),
@@ -238,6 +241,9 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     this.state.mapId = FIRST_MAP.id;
     this.state.serverTime = this.now;
     // บ้านสไลม์อยู่ในเขตล่าฝั่งตะวันตกของลำธาร (HUNT_ZONE x 1840–4240) สุ่มด้วยตัวสุ่มของห้อง ทดสอบกำหนดเองได้ด้วย slimeSpawns
+    if(this.cfg.questLevelBands ?? !this.cfg.manualClock){
+      for(const plan of meadowVariants()){const home=nearestFree(this.cfg.collision,plan.home.x,plan.home.y,plan.def.bodyRadius);const brain=new MonsterBrain(plan.id,plan.def,home,this);this.monsterBrains.set(brain.id,brain);this.state.monsters.set(brain.id,brain.state);}
+    }else{
     const homes = this.cfg.slimeSpawns ?? layoutSpawns(this.cfg.slimeCount, this.rng, this.cfg.collision, SLIME_LEAF);
     homes.forEach((spot, i) => {
       // จุดเกิดที่ตกในต้นไม้ หิน หรือน้ำ เลื่อนไปที่ว่างที่ใกล้ที่สุด เกิดใหม่ก็กลับมาที่จุดนี้
@@ -251,6 +257,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       const brain = new MonsterBrain(plan.id, plan.def, plan.home, this);
       this.monsterBrains.set(brain.id, brain);
       this.state.monsters.set(brain.id, brain.state);
+    }
     }
     if (!this.cfg.manualClock) this.setFixedTimestep((ctx) => this.step(ctx.dtMs), 1000 / SERVER_TICK_MS);
     // (G11.2) รับข้อความ C2S.party* และลงทะเบียนห้องกับบริการปาร์ตี้ · มานาอยู่ใน GrowthSeat
@@ -591,6 +598,13 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     } else if (outcome !== "resent") this.reject(client, dashSeqOf(raw), outcome);
   }
 
+  private async handleMainQuestAction(client:Client,raw:unknown){
+ const rt=this.runtimes.get(client.sessionId);if(!rt)return;
+ await handleMainQuest(client,raw,{playerId:rt.playerId,mapId:FIRST_MAP.id,position:{x:rt.state.x,y:rt.state.y},frozen:this.exits.isFrozen(rt.playerId,this.readClock())});
+ const tutorial=getServices().tutorial;
+ if(tutorial){const p=await tutorial.progress(rt.playerId);rt.state.level=p.level;rt.state.exp=p.exp;rt.state.expToNext=expToNextLevel(p.level);rt.state.maxHp=playerMaxHp(p.level);
+ rt.growth.applyJob(applyJobExpGain(p.jobLevel,p.jobExp,0),rt.state);sendGrowth(client,rt.growth,p.level);}
+ }
   private async handlePickup(client: Client, raw: unknown) {
     const rt = this.runtimes.get(client.sessionId);
     if (!rt) return;
@@ -1066,8 +1080,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const at={x:m.state.x,y:m.state.y};m.die(this.now);
     const partyOf=this.party?.killPartyOf()??(()=>undefined);
     const top=topDamagePlayer(shares),rolled=planKillDrops({table:m.def.drops,shares,partyOf,rng:this.rng,stackCap:itemStackCap});
-    const natural=rolled.filter(d=>d.itemTypeId==="mat.slime-jelly").reduce((n,d)=>n+d.qty,0);
-    let converted=false;
+
+    const converted=new Set<number>();
     const jobs:Promise<unknown>[]=[];
     const jobShare=new Map(splitKillExp(jobExpFromBaseExp(m.def.exp),shares,partyOf,killerId).map(r=>[r.playerId,r.exp]));
     for(const row of splitKillExp(m.def.exp,shares,partyOf,killerId)){
@@ -1076,20 +1090,24 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       const rewardId=`${this.roomId}:${m.id}:${life}:${row.playerId}`;
       this.grantKillExp(rt,m.id,rewardId,row.exp,job);if(row.byDamage)this.refundHuntMp(rt);
       const tutorial=getServices().tutorial;
+      const eligible=rolled.map((d,i)=>({d,i})).filter(({d})=>d.itemTypeId==="mat.slime-jelly"&&(d.ownerId===undefined?top:d.ownerId)===rt.playerId&&!(d.sharedWith?.some(id=>id!==rt.playerId)));
+      const natural=eligible.reduce((n,{d})=>n+d.qty,0);
       const lootJob=tutorial&&m.def.typeId==="slime.leaf"
-        ? tutorial.killLoot(rt.playerId,rewardId,rt.playerId===top?natural:0).then(r=>{
-          if(r.consumedNatural)converted=true;
+        ? tutorial.killLoot(rt.playerId,rewardId,natural).then(r=>{
+          if(r.consumedNatural)for(const {i} of eligible)converted.add(i);
           this.spawnTutorialJelly(rt,r.pending);
         }):Promise.resolve();
       jobs.push(lootJob);
       rt.saves=rt.saves.then(async()=>{
         await tutorialFact({send:(t,p)=>this.sendToPlayer(rt.playerId,t,p)},rt.playerId,{kind:"kill",typeId:m.def.typeId,key:rewardId},"FieldRoom",FIRST_MAP.id);
+        await getServices().mainQuest?.kill(rt.playerId,{key:rewardId,typeId:m.def.typeId,level:m.def.level??1,mapId:FIRST_MAP.id});
+        await sendMainQuest({send:(t,p)=>this.sendToPlayer(rt.playerId,t,p)},rt.playerId);
       });
 
       rt.saves=rt.saves.catch(err=>console.error("[FieldRoom] tutorial credit",err));
     }
     void Promise.allSettled(jobs).then(()=>{
-      const remaining=converted?rolled.filter(d=>d.itemTypeId!=="mat.slime-jelly"):rolled;
+      const remaining=rolled.filter((_,i)=>!converted.has(i));
       const spots=layoutDrops(this.cfg.collision,at,remaining.length);
       const records=getServices().loot.spawnDrops({monsterId:m.id,...at,topDamagePlayerId:top,now:this.now,
         drops:remaining.map((d,i)=>({...d,x:spots[i]!.x,y:spots[i]!.y}))});
