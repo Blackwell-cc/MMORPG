@@ -76,3 +76,39 @@ article{border-radius:12px;background:#fff6dd;overflow:hidden;border:1px solid #
 .chosen small,.chosen .job{color:#f4e3bf}
 footer{height:77px;border-top:2px solid #cb9550;border-bottom:0}footer .face{width:43px;height:43px}footer .actions{margin-left:auto}
 .link{background:none;box-shadow:none;border-color:#c9b074;color:#ffdfa0}
+
+/* G11.18 A · location and server are displayed only for online friends. */
+.A .row.online{height:82px}
+.A .off{height:63px}
+.A .online .job,.area{font-size:14px;line-height:1.42}
+.area,.shortcuts,.realm,.summary,.choices{display:flex;align-items:center}
+.area{gap:5px;color:#226052}
+.sel .area{color:#c7efda}
+.area svg{color:#b36b21}.sel .area svg{color:#ffce68}
+.quick{width:124px}
+.realm{font-weight:600;font-size:14px;justify-content:center;gap:9px;color:#28584d;margin:0 5px 6px 0}
+.realm span{border-left:1px solid #aa9068;padding-left:9px}
+.sel .realm{color:#ffe39d}
+.shortcuts{justify-content:space-between}
+.shortcuts .icon{width:25px;height:25px}
+.A .online em{height:34px;width:38px}
+.A .sel em:first-of-type{border-color:#a37537}
+.A .online .dots{height:34px}
+.requests nav span:first-child{color:#63442d;background:none;box-shadow:none}
+.requests nav span:nth-child(3){color:#fff5d3;background:linear-gradient(#286351,#18453d);border-radius:7px;box-shadow:0 2px 0 #102d25}
+.requests h4{margin:15px 0 9px}
+.request{background:#fff7e5;border:1px solid #bf985c;border-radius:11px;padding:12px 14px;margin-bottom:12px;box-shadow:0 2px #ab835238}
+.request:last-child{margin-bottom:0}
+.summary{gap:14px;padding:2px 3px 12px;border-bottom:1px solid #d7bc8b}
+.summary small{margin-left:auto;align-self:flex-start;font-size:14px;color:#775333}
+.choices{gap:9px;margin-top:10px}
+.choices span{margin-right:auto;font-size:15px;font-weight:600;color:#285d50}
+.choices .gold,.choices .light{height:38px;font-size:16px;min-width:91px}
+.requests .face img{top:-4%;width:139%}
+
+.A .window{height:730px}
+.request{padding:16px 14px;margin-bottom:16px}
+.summary{padding-bottom:14px}
+.choices{margin-top:14px}
+.A.pair{grid-template-columns:423px 423px;gap:30px;justify-content:center;background:linear-gradient(#0d2b2a7a,#0c28248f),url(../youngleaf-field/ground-B.png) center/cover}
+.pair .window{margin:0}
