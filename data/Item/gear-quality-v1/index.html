@@ -21,18 +21,18 @@ h1{font-size:30px}h2{font-size:20px}h3{font-size:17px}small,p{color:#b1ccc2}smal
 <main>
 <header><div><div class="eyebrow">UPCLASS ONLINE　 /　 EQUIPMENT</div><h1>สมุดระดับอุปกรณ์</h1><p id="summary"></p></div>
 <label id="selector"><small>เลือกอุปกรณ์จากสองแมพ</small><select id="item"></select></label></header>
-<section><div class="row"><h2 id="heading"></h2><span id="base"></span></div><div id="cards"></div>
+<section><div class="row"><h2 id="heading"></h2><a id="try" href="../../../previews/hollowwood-fitting/index.html">ลองสวมบน Warrior และ Mage ↗</a><span id="base"></span></div><div id="cards"></div>
 <p class="note">ตัวเลขใต้ไอคอนคือโอกาสได้เกรดนั้นเมื่ออุปกรณ์ชิ้นนี้ดรอปแล้ว · Lv. คือเลเวลขั้นต่ำที่สวมได้ · ช่องที่ล็อกแสดงตัวอย่างกรอบสีเท่านั้น</p></section>
 <section><div class="row"><div><h2>เลเวลเท่ากัน ออปชันต่างกัน</h2><p>ตัวอย่างเกรดฟ้าสองชิ้น · ค่าพื้นฐานเดิม เพิ่มออปชันสุ่มชิ้นละ 2 แถว</p></div><button id="compare">สุ่มคู่ตัวอย่างใหม่</button></div>
 <div id="examples"></div></section>
 <section><div class="row"><div><h2>ทดลองสุ่มหลังได้ไอเทม</h2><p id="odds"></p></div><button id="roll">สุ่มอุปกรณ์ 10 ชิ้น</button></div>
 <div id="counts" aria-live="polite"></div><div id="results"></div><div id="detail"></div>
 </section>
-<footer><a href="pacing.html">ลองเรทใหม่ตามเวลาเก็บเลเวล G7.24</a><a href="../../Monster/loot/hollowwood-01/index.html">เปิดสมุดล่ามอนป่าโพรงไม้</a> · ข้อเสนอ G7.23 · ผลจำลองเฉพาะหน้านี้</footer>
+<footer><a href="pacing.html">ลองเรทใหม่ตามเวลาเก็บเลเวล G7.24</a><a href="../../Monster/loot/hollowwood-01/index.html">เปิดสมุดล่ามอนป่าโพรงไม้</a> · เรททดลอง G7.24 · ผลจำลองเฉพาะหน้านี้</footer>
 </main>
-<script src="book.js"></script><script src="quality.js"></script><script src="badge.js"></script>
+<script src="book.js"></script><script src="quality.js"></script><script src="badge.js"></script><script src="route.js"></script><script src="pacing.js"></script><script src="field-trial.js"></script>
 <script>
-const $=s=>document.querySelector(s),{items,rules}=GearBook,{grades}=rules,{badge,text}=GearUI;
+const $=s=>document.querySelector(s),{items,rules}=FieldTrial,{grades}=rules,{badge,text}=GearUI;
 const engine=createGearQuality(rules),pct=n=>Number((100*n).toFixed(7))+'%';
 let item,source,results=[];
 for(const [key,map] of Object.entries(rules.maps)){
@@ -63,6 +63,7 @@ function roll(){
 }
 function update(){
  item=items.find(x=>x.catalogKey===$('#item').value);source={mapId:item.mapId,kind:'normal'};
+ $('#try').href='../../../previews/hollowwood-fitting/index.html?item='+encodeURIComponent(item.catalogKey);
  const w=engine.table(item,source);
  $('#summary').textContent=rules.maps[item.mapId].name+'　/　'+item.from+'　/　โอกาสดรอป '+pct(item.chance);
  $('#heading').textContent=item.name+' · Lv.'+item.minLevel;
