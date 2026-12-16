@@ -1,6 +1,6 @@
 # บาส · รับช่วง Mage คลาส 1
 
-**UPCLASS Online · 17 ธ.ค. 2026**　[ดาวน์โหลด ZIP · 43.7 MB](https://github.com/Blackwell-cc/MMORPG/raw/main/coord/friend/mage/UPCLASS-Mage-Bas.zip)　·　[กระดานงานของบาส](../../../task-board.md#mage)　·　[ตารางสกิลและแต้ม](../../mage-skills-g56.md)
+**UPCLASS Online · 17 ธ.ค. 2026**　[ดาวน์โหลด ZIP · 43.7 MiB](https://github.com/Blackwell-cc/MMORPG/raw/main/coord/friend/mage/UPCLASS-Mage-Bas.zip)　·　[กระดานงานของบาส](../../../task-board.md#mage)　·　[ตารางสกิลและแต้ม](../../mage-skills-g56.md)
 
 แชมป์มอบให้บาสดูแล Mage ทั้งตัว ตั้งแต่หน้าตา โครง ชุด คทาและตำรา ไปจนถึงสกิล แอนิเมชัน เอฟเฟกต์ ไอคอน และการทดสอบร่วมกับทีมเกม รอบนี้ทำ **คลาส 1** ก่อน
 
@@ -53,7 +53,7 @@
 
 ### ยึดภาพ Warrior ตรงไหน
 
-- [โครง V99g](../../../skills/upclass-character-rig/SKILL.md) และ [มาตรฐานอุปกรณ์ S15](../../../docs/23-character-equipment-standard.md) ใช้สัดส่วนและจุดยึดเดียวกัน ลองสลับหมวก เสื้อ ขา มือขวา มือซ้ายและแฟชั่นทั้งสองทิศ ท่าและสีของ Mage ต้องมีบุคลิกของตัวเอง
+- [โครง V99g](../../../skills/upclass-character-rig/SKILL.md) และ [มาตรฐานอุปกรณ์ S15](../../../docs/23-character-equipment-standard.md) ใช้สัดส่วนและจุดยึดเดียวกัน ดู [ตัวอย่างสวมไอเทมป่า 16 ชิ้น G7.25](../../../previews/hollowwood-fitting/README.md) แล้วลองสลับหมวก เสื้อ ขา มือขวา มือซ้ายและแฟชั่นทั้งสองทิศ ท่าและสีของ Mage ต้องมีบุคลิกของตัวเอง
 - [วงเวทและจังหวะ V103](../../warrior-handoff-v103.md) · [เกราะ V108](../../warrior-handoff-v108.md) · [ชุดไอคอน V109](../../../packages/client/public/art/v109/) · [ตัวอย่างผังจริง](../../../previews/g415-live/Gale-tree.png) รักษาน้ำหนักเส้น เงา ขอบและความชัดแบบเกม วงร่ายอยู่ใต้เท้า ส่วนวงเป้าติดพื้นตำแหน่งโดนจริง ลดแสงแล้วขอบต้องยังอ่านได้
 - รักษาบทบาทของอุปกรณ์ทุกครั้งที่สลับของ ตำราเป็นมือรอง แสงโจมตีเริ่มที่ปลายคทา ห้ามฝังอุปกรณ์ลงไปในตัวละครทั้งชิ้น
 

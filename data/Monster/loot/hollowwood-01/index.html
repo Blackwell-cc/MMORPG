@@ -49,7 +49,7 @@ dialog button{width:100%;margin-top:12px}
 .copy small{display:block}#gear .q-icon .q-lv,#gear .q-icon .q-rank{font-size:inherit;color:#fff}#gear .q-icon .q-rank{color:#16211e}
 </style><link rel="stylesheet" href="../../../Item/gear-quality-v1/badge.css">
 <header><div><small>UPCLASS ONLINE　/　FIELD 02</small><h1>สมุดดรอปป่าโพรงไม้</h1></div>
-<div><p>ข้อเสนอ G6.40 / G7.23 · ราคาขายต่อชิ้นเป็นเหรียญ</p><a href="../../hollowwood-levels/index.html">ดูค่าสู้รายเลเวล ↗</a></div></header>
+<div><p>เรททดลอง G7.24 · ราคาขายต่อชิ้นเป็นเหรียญ</p><a href="../../hollowwood-levels/index.html">ดูค่าสู้รายเลเวล ↗</a></div></header>
 <article id="equipment"><h2>อุปกรณ์แห่งป่าโพรงไม้</h2><p>เลือกชิ้นเพื่อดูที่มา ราคา และสูตรคราฟต์ · ทุกอาชีพสวมได้ · กรอบทองคือของประจำป่า · ไอคอนฐานยังไม่สุ่มเกรด · <a href="../../../Item/gear-quality-v1/index.html">ดูระบบเกรดและออปชัน</a></p><div id="gear"></div></article>
 <dialog><div id="content"></div><form method="dialog"><button>ปิด</button></form></dialog>
 <details id="inventory"><summary>ดูวัตถุดิบ สมุนไพร และของขายทั้ง 26 ชิ้น</summary><div id="supply"></div></details>
@@ -67,11 +67,12 @@ dialog button{width:100%;margin-top:12px}
 <small>แถวทองใช้การสุ่มร่วมกัน ออกได้มากสุดหนึ่งชิ้นต่อการล่า 1 ตัว แถวอื่นสุ่มแยกกัน เลือกไอคอนเพื่อดูการใช้งาน</small></article>
 </main>
 <details><summary>สูตรคราฟต์อุปกรณ์ 8 ชิ้น · เก็บอะไรไว้บ้าง</summary><table><thead><tr><th>ชิ้นที่ได้และวัตถุดิบ</th><th>มูลค่าที่ใช้</th><th>ขายคืน</th></tr></thead><tbody id="craft"></tbody></table></details>
-<script src="../../../Item/gear-quality-v1/book.js"></script><script src="../../../Item/gear-quality-v1/quality.js"></script><script src="../../../Item/gear-quality-v1/badge.js"></script><script src="data.js"></script><script src="loot.js"></script>
+<script src="../../../Item/gear-quality-v1/book.js"></script><script src="../../../Item/gear-quality-v1/quality.js"></script><script src="../../../Item/gear-quality-v1/badge.js"></script><script src="data.js"></script><script src="loot.js"></script><script src="../../../Item/gear-quality-v1/route.js"></script><script src="../../../Item/gear-quality-v1/pacing.js"></script><script src="../../../Item/gear-quality-v1/field-trial.js"></script>
 <script>
 const el=s=>document.querySelector(s),fmt=v=>v.toLocaleString('en-US',{maximumFractionDigits:2});
 const labels={material:'คราฟต์',trade:'ของขาย',collectible:'ของขายราคาดี',treasure:'ของสะสม',herb:'ปรุงยา',equipment:'อุปกรณ์',mapRare:'แรร์ประจำป่า'};
-const quality=createGearQuality(GearBook.rules),source={mapId:'hollowwood-01',kind:'normal'};
+FieldTrial.forest(book);
+const quality=createGearQuality(FieldTrial.rules),source={mapId:'hollowwood-01',kind:'normal'};
 function icon(a,size){
  return a.slot?GearUI.badge(a,'base',size):'<img src="'+a.icon+'" alt="">';
 }
@@ -84,6 +85,7 @@ function detail(id){
  const a=book.catalog[id];
  const use=book.crafts.filter(c=>c.parts.includes(a.name)||c.name===a.name).map(c=>c.name===a.name?c.parts:c.name);
  el('#content').innerHTML=icon(a,100)+'<h2>'+a.name+'</h2><p>'+labels[a.pool]+(a.slot?' · '+label[a.slot]+' · Lv.'+a.minLevel+' · ทุกอาชีพ':'')+'</p><b>'+(fmtStats(a)||'ไม่มีโบนัสเมื่อพกพา')+'</b><p>'+a.description+'</p><p>ขาย '+a.sellPrice+' เหรียญ · ซ้อน '+a.maxStack+' ชิ้น</p><p>'+a.sources.map(s=>nameOf(s)+' '+fmt(s.chance*100)+'%').join(' · ')+'</p>'+(use.length?'<p>คราฟต์ · '+use.join(' / ')+'</p>':'');
+ if(a.slot)el('#content').innerHTML+='<p><a href="../../../../previews/hollowwood-fitting/index.html?item='+encodeURIComponent(id)+'">ลองสวมบน Warrior และ Mage ↗</a></p>';
  el('dialog').showModal();
 }
 for(const a of gear){
@@ -120,7 +122,8 @@ function select(i){
  el('#scene').src='../../hollowwood-shapes/field-review/site-0'+(i+1)+'.jpg';
  el('#scene').alt=m.name;
  el('#average').textContent=fmt(m.per100)+' เหรียญ';
- el('#contrast').textContent='กอบลินท้ายทุ่ง '+fmt(book.baseline)+' เหรียญ · ต่างกัน +'+fmt((m.per100/book.baseline-1)*100)+'%';
+ const delta=(m.per100/book.baseline-1)*100;
+ el('#contrast').textContent='กอบลินท้ายทุ่ง '+fmt(book.baseline)+' เหรียญ · ต่างกัน '+(delta>=0?'+':'')+fmt(delta)+'%';
  el('#empty').textContent='โอกาสไม่ได้ของเลย '+m.empty+'% · สุ่มครั้งละ 1 ชิ้นต่อรายการ';
  show();
 }
