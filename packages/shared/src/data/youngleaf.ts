@@ -60,7 +60,7 @@ export const CRAB_PINCH = monsterMove("crab.pinch", "ก้ามหนีบ", 
 /** ด้วงลูกโอ๊ก acorn-charge: พุ่งตรงสั้น ไม่เลี้ยวตาม แนวตรง 135 × 48 */
 export const BEETLE_CHARGE = monsterMove("beetle.charge", "พุ่งชนลูกโอ๊ก", { shape: "rect", reach: 135, width: 48 }, 10, 440, 1810);
 /** กอบลินฝึกหัด goblin-swing: ฟาดสั้นครั้งเดียว กรวย 85° ยื่น 76 */
-export const GOBLIN_SWING = monsterMove("goblin.swing", "ฟาดกระบอง", { shape: "cone", reach: 76, angleDeg: 85 }, 14, 470, 1480);
+export const GOBLIN_SWING = monsterMove("goblin.swing", "ฟาดกระบอง", { shape: "cone", reach: 76, angleDeg: 85 }, 14, 470, 1300);
 
 export const YOUNGLEAF_MOVES: readonly MoveDef[] = [PUFFCAP_BONK, BUN_KICK, CRAB_PINCH, BEETLE_CHARGE, GOBLIN_SWING];
 

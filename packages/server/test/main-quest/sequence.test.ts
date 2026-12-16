@@ -17,7 +17,7 @@ async function finishObjectives(s:any,id:string){
  const o=v.objective;
  if(o.key==="hunt"){const def:any=MAIN_QUEST_DATA.find(q=>q.id===v.questId)!.objectives[0]!;
  for(let n=0;n<o.goal;n++)await s.mainQuest.kill(id,{key:v.questId+"-"+n,typeId:def.target.typeId,level:def.target.minLevel,mapId:"meadow-01"});
- }else assert.equal((await s.mainQuest.act(id,request(v.questId,"interact"),o.target.mapId,o.target)).ok,true);
+ }else assert.equal((await s.mainQuest.act(id,{...request(v.questId,"interact"),objectiveKey:o.key},o.target.mapId,o.target)).ok,true);
  }
 }
 test("episodes 2–6 persist ordered objectives, reject wrong credit and pay once across restart/two players",async t=>{
@@ -72,4 +72,27 @@ test("runtime level band profiles cover all 32 sites without altering shared bas
  const variants=meadowVariants();assert.equal(variants.length,32);
  for(const site of MAIN_QUEST_SITES){const m=variants.find(m=>m.id==="band-"+site.id)!;assert.equal(m.def.level,site.level);assert.equal(m.home.x,site.x);assert.ok(m.def.maxHp>0);assert.ok(m.def.shield!.max>0);}
  for(const p of Object.values(MAIN_QUEST_POINTS))assert.ok(Number.isFinite(p.x)&&Number.isFinite(p.y));
+});
+
+test('full bag leaves reward and progress untouched; reopen with capacity then grant once',async t=>{
+ const db=tempSaves(t);let s=db.open({loot:{maxBagStacks:0}});const id=await seed(s),v=await s.mainQuest!.view(id);
+ await s.mainQuest!.act(id,request(v.questId,'accept'),v.npc.mapId,v.npc);await finishObjectives(s,id);
+ const bag=await s.save.getInventory(id),growth=await s.tutorial.progress(id);
+ assert.deepEqual(await s.mainQuest!.act(id,request(v.questId,'submit'),v.npc.mapId,v.npc),{ok:false,reason:'bag-full'});
+ assert.equal((await s.mainQuest!.view(id)).status,'ready');assert.deepEqual(await s.save.getInventory(id),bag);assert.deepEqual(await s.tutorial.progress(id),growth);
+ await s.save.close();s=db.open();
+ assert.equal((await s.mainQuest!.act(id,request(v.questId,'submit'),v.npc.mapId,v.npc)).ok,true);
+ const paid=await s.save.getInventory(id);await s.mainQuest!.act(id,request(v.questId,'submit'),v.npc.mapId,v.npc);assert.deepEqual(await s.save.getInventory(id),paid);
+});
+
+test('delayed inspect retry cannot complete the next point without another confirmation',async t=>{
+ const db=tempSaves(t),s=db.open(),id=await seed(s);
+ for(const q of MAIN_QUEST_DATA.slice(0,2)){const v=await s.mainQuest!.view(id);await s.mainQuest!.act(id,request(q.id,'accept'),v.npc.mapId,v.npc);await finishObjectives(s,id);await s.mainQuest!.act(id,request(q.id,'submit'),v.npc.mapId,v.npc);}
+ let v=await s.mainQuest!.view(id);await s.mainQuest!.act(id,request(v.questId,'accept'),v.npc.mapId,v.npc);
+ const q:any=MAIN_QUEST_DATA[2];for(let i=0;i<6;i++)await s.mainQuest!.kill(id,{key:'crab'+i,typeId:q.objectives[0].target.typeId,level:6,mapId:'meadow-01'});
+ v=await s.mainQuest!.view(id);const o=v.objective!,r={...request(v.questId,'interact'),objectiveKey:o.key};
+ assert.equal((await s.mainQuest!.act(id,r,o.target.mapId,o.target)).ok,true);
+ const next=await s.mainQuest!.view(id);assert.notEqual(next.objective!.key,o.key);
+ assert.equal((await s.mainQuest!.act(id,r,next.objective!.target.mapId,next.objective!.target)).repeated,true);
+ assert.deepEqual(await s.mainQuest!.view(id),next);
 });
