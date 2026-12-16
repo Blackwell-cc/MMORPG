@@ -10,7 +10,9 @@ import {resolve,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createServer} from 'vite';
 // --forest opts only the disposable server and its Vite client into G9.32.
-const mill=process.argv.includes("--mill");
+const grove=process.argv.includes("--grove");
+const mill=grove || process.argv.includes("--mill");
+assert(!(grove && process.argv.includes("--bridge-closed")), "Use --mill --bridge-closed for the disabled route");
 const amber=mill && !process.argv.includes("--bridge-closed");
 process.env.UPCLASS_WINDMILL=mill?"1":"0";
 process.env.UPCLASS_AMBER_BRIDGE=amber?"1":"0";
@@ -28,7 +30,7 @@ const out=mkdtempSync(join(process.env.MEADOW_TEST_DIR??tmpdir(),'meadow-test-')
 const port=Number(process.env.MEADOW_TEST_PORT??29427);
 assert(Number.isInteger(port)&&port>=1024&&port<=65535&&port!==2567);
 console.log('Local save and evidence',out);
-const server=spawn(process.execPath,['--import','tsx','tools/e2e/test-server.mts','--port',String(port),'--save',join(out,'test.sqlite'),...(forest?['--start-map',mill?WINDMILL_BLUFF.id:camp?CARAVAN_CAMP.id:western?FOREST_STAIRS.id:HOLLOWWOOD_01.id]:[])],{cwd:repo,windowsHide:true,stdio:['ignore','pipe','inherit']});
+const server=spawn(process.execPath,['--import','tsx','tools/e2e/test-server.mts','--port',String(port),'--save',join(out,'test.sqlite'),...(forest?['--start-map',grove?AMBER_ROOT.id:mill?WINDMILL_BLUFF.id:camp?CARAVAN_CAMP.id:western?FOREST_STAIRS.id:HOLLOWWOOD_01.id]:[])],{cwd:repo,windowsHide:true,stdio:['ignore','pipe','inherit']});
 let vite,browser,page;
 try {
   await new Promise((ok,reject)=>{
@@ -73,7 +75,7 @@ try {
     if(naming?.flow.phase==="editing")naming.submit();
   },200));
   await page.goto('http://127.0.0.1:29428/?mute=1&name=MeadowCheck&slot=meadowtest&port='+port,{timeout:120000});
-  await waitMap(mill?WINDMILL_BLUFF.id:camp?CARAVAN_CAMP.id:western?FOREST_STAIRS.id:forest?HOLLOWWOOD_01.id:MEADOW_01.id);
+  await waitMap(grove?AMBER_ROOT.id:mill?WINDMILL_BLUFF.id:camp?CARAVAN_CAMP.id:western?FOREST_STAIRS.id:forest?HOLLOWWOOD_01.id:MEADOW_01.id);
   if (western) {
     const [north,east,south]=FOREST_STAIRS.links;
     const [bridge,caravan]=WATCHTOWER.links;
@@ -101,12 +103,35 @@ try {
         assert(await page.evaluate(()=>{
           const marker=document.querySelector(".wmap-self").getBoundingClientRect();
           const tag=document.querySelector(".wmap-label.bridge-landing .wmap-tag").getBoundingClientRect();
-          return tag.width>0 && marker.right < tag.left;
+          return marker.width>0 && tag.width>0 &&
+            (marker.right < tag.left || marker.left > tag.right ||
+             marker.bottom < tag.top || marker.top > tag.bottom);
         }),"forest arrival marker overlaps mill label");
       }
       await page.keyboard.press("m");
     };
-    if (mill) {
+    if (grove) {
+      const [south,west,cave]=AMBER_ROOT.links;
+      const arch=TOWN_01.links.find(g=>g.id==="amber-gate");
+      const bridge=WINDMILL_BLUFF.links.find(g=>g.id==="amber-bridge");
+      await reach({x:4690,y:2325},"heart");
+      await reach(AMBER_ROOT.landmarks.find(l=>l.id==="heart"),"roots");
+      await transfer(west,arch,"town-east");
+      await transfer(arch,west,"grove-west");
+      await page.reload();await checkArrival(AMBER_ROOT.id,west.arrive);
+      await reach(AMBER_ROOT.landmarks.find(l=>l.id==="deer"),"deer");
+      const before=await page.evaluate(()=>window.__upclass.town.transferLog().length);
+      await reach(cave,"crystal-closed");
+      assert.equal(await page.evaluate(()=>window.__upclass.town.transferLog().length),before);
+      assert.equal(await page.evaluate(()=>window.__upclass.view().mapId),AMBER_ROOT.id);
+      await reach(AMBER_ROOT.landmarks.find(l=>l.id==="hut"),"woodcutters");
+      await transfer(south,bridge,"mill-north");
+      await transfer(bridge,south,"grove-south");
+      await inspect(AMBER_ROOT,1);
+      await page.reload();await checkArrival(AMBER_ROOT.id,south.arrive);
+      await reach({x:south.x,y:south.y-135},"bridge");
+      console.log("G9.45 four transfers, two reconnects, forest panel and locked cave OK");
+    } else if (mill) {
       const [west,north]=WINDMILL_BLUFF.links;
       const cliff=CARAVAN_CAMP.links.find(g=>g.id==="cliff-pass");
       await shot("crossroads");await inspect(WINDMILL_BLUFF,amber?0:1);
@@ -117,7 +142,7 @@ try {
       if (amber) {
         const [south]=AMBER_ROOT.links;
         await transfer(north,south,"forest-south");
-        await inspect(AMBER_ROOT,0);
+        await inspect(AMBER_ROOT,1);
         await page.reload();await checkArrival(AMBER_ROOT.id,south.arrive);
         await reach({x:south.x,y:south.y-135},"landing");
         await transfer(south,north,"mill-north");

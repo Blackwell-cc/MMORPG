@@ -575,8 +575,8 @@
         0,
         0
       ],
-      "worldWidth": 7680,
-      "worldHeight": 4320,
+      "worldWidth": 8416,
+      "worldHeight": 4734,
       "frames": 1,
       "frameMs": [
         0
@@ -584,9 +584,9 @@
       "faces": "none",
       "keys": {},
       "status": "proposal",
-      "source": "G9.42 · previews/windmill-bluff/plan.mjs",
+      "source": "G9.45 · art/final/amber-grove/layout.json",
       "sourceId": "amber-root-01",
-      "bytes": 1280514,
+      "bytes": 1229016,
       "quality": 98
     }
   }

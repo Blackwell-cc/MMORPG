@@ -16,7 +16,7 @@ import { CAMP_BASE } from "./caravan-camp.generated.ts";
 import { FOREST_STAIRS, WATCHTOWER as towerBase } from "./west-fields.generated.ts";
 import { AMBER_OPEN, MILL_OPEN, CAMP_OPEN, WEST_OPEN } from "./west-access.ts";
 export { FOREST_STAIRS };
-// Only the southern landing of the existing forest is linked. No cave or town shortcuts.
+// The town arch and windmill bridge open together. Crystal Cave has no destination yet.
 export const AMBER_ROOT: MapLayout = AMBER_OPEN ? AMBER_BASE : {
   ...AMBER_BASE, links: AMBER_BASE.links!.map(g => ({ ...g, to: null })),
 };

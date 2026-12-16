@@ -120,7 +120,15 @@ export function paintVillage(ctx:Ctx,phase:"floor"|"sign",links:readonly MapLink
         x=Math.max(x,view.x+485/z);
         y=Math.max(y,view.y+148/z);
       }
-      if(y<g.y-83/z) {
+      // At the east arch the arrival faces the minimap. Leave the top bar
+      // and portrait clear, and move the sign left if the ring is high.
+      const market = g.id==="amber-gate" && view.width*z>=960;
+      if(market){
+        const safeRight=view.x+view.width-475/z;
+        x=Math.max(view.x+475/z,Math.min(x,safeRight,g.x-226/z));
+        y=Math.max(y,view.y+151/z);
+      }
+      if(y<g.y-83/z || (market && (g.x-x)*z>=212 && g.y>=view.y)) {
         ctx.translate(x,y);ctx.scale(1/z,1/z);
         sign(ctx,g.label.replace(/^ทางไป/,""),player.level,range,!g.to,trialIds.includes(g.id));
       }

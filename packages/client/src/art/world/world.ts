@@ -1079,7 +1079,7 @@ export class ArtWorld implements WorldRenderer {
       ctx.save();
       ctx.scale(1 / UNIT, 1 / UNIT);
       if (meadow) paintMeadow(ctx, "sign", meadow.links ?? [], view, gatePlayer, zoom, 0);
-      if (village) paintVillage(ctx, "sign", village.links ?? [], view, gatePlayer, zoom, 0, VILLAGE_RANGES, ["steps-gate","camp-gate"]);
+      if (village) paintVillage(ctx, "sign", village.links ?? [], view, gatePlayer, zoom, 0, VILLAGE_RANGES, ["steps-gate","camp-gate","amber-gate"]);
       ctx.restore();
     }
     this.drawNameplates(ctx);
@@ -1789,5 +1789,5 @@ class DashLayerLog {
   }
 }
 
-// Only confirmed monster data is shown in the game.
-const VILLAGE_RANGES = { "camp-gate": [6,9] as const, "steps-gate": [3,5] as const, "meadow-gate": fieldRange(FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES) };
+// Meadow uses live monster data. The three other gate signs mark their ranges as provisional.
+const VILLAGE_RANGES = { "amber-gate": [7,10] as const, "camp-gate": [6,9] as const, "steps-gate": [3,5] as const, "meadow-gate": fieldRange(FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES) };
