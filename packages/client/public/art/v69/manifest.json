@@ -3146,6 +3146,177 @@
           "h": 126
         }
       ]
+    },
+    "amber-gate": {
+      "id": "amber-gate",
+      "file": "gates/east.png",
+      "label": "ซุ้มรากไม้ท้ายตลาด",
+      "cell": [
+        776,
+        480
+      ],
+      "anchor": [
+        388,
+        454
+      ],
+      "worldWidth": 702,
+      "worldHeight": 434.22680412371136,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": -193,
+          "dy": -26,
+          "w": 208,
+          "h": 94
+        },
+        {
+          "shape": "rect",
+          "dx": 193,
+          "dy": -26,
+          "w": 208,
+          "h": 94
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "UPCLASS Online G9.22"
+    },
+    "camp-gate": {
+      "id": "camp-gate",
+      "file": "gates/south.png",
+      "label": "ด่านเกวียนข้างคอกม้า",
+      "cell": [
+        784,
+        440
+      ],
+      "anchor": [
+        392,
+        408
+      ],
+      "worldWidth": 646,
+      "worldHeight": 362.55102040816325,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": -229,
+          "dy": -24,
+          "w": 163,
+          "h": 87
+        },
+        {
+          "shape": "rect",
+          "dx": 229,
+          "dy": -24,
+          "w": 163,
+          "h": 87
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "UPCLASS Online G9.22"
+    },
+    "steps-gate": {
+      "id": "steps-gate",
+      "file": "gates/west.png",
+      "label": "บันไดหินนอกกำแพง",
+      "cell": [
+        1509,
+        1042
+      ],
+      "anchor": [
+        1470,
+        534
+      ],
+      "worldWidth": 424,
+      "worldHeight": 292.7819748177601,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": -45,
+          "dy": -43,
+          "w": 92,
+          "h": 62
+        },
+        {
+          "shape": "rect",
+          "dx": -32,
+          "dy": 103,
+          "w": 82,
+          "h": 59
+        },
+        {
+          "shape": "rect",
+          "dx": -221,
+          "dy": 86,
+          "w": 305,
+          "h": 62
+        },
+        {
+          "shape": "rect",
+          "dx": -221,
+          "dy": -80,
+          "w": 305,
+          "h": 57
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "UPCLASS Online G9.22"
+    },
+    "camp-canopy": {
+      "id": "camp-canopy",
+      "file": "gates/tent.png",
+      "label": "กระโจมข้างด่าน",
+      "cell": [
+        536,
+        448
+      ],
+      "anchor": [
+        268,
+        418
+      ],
+      "worldWidth": 268,
+      "worldHeight": 224,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -31,
+          "w": 196,
+          "h": 68
+        }
+      ],
+      "layout": "row",
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "UPCLASS Online G9.22"
     }
   },
   "shadow": {

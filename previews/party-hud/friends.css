@@ -1,0 +1,78 @@
+@font-face{font-family:Prompt;font-weight:500;src:url(../field-hud/prompt/Prompt-Medium.ttf)}
+@font-face{font-family:Prompt;font-weight:600;src:url(../field-hud/prompt/Prompt-SemiBold.ttf)}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;display:grid;place-items:center;font:500 17px/1.4 Prompt;color:#1b3733;white-space:nowrap;background:linear-gradient(#0f2b2a88,#101e1e94),url(../youngleaf-field/youngleaf-B.png) center/cover}
+body.A{background-image:linear-gradient(#0a1d1a20,#05181230),url(../youngleaf-field/youngleaf-B.png)}
+b,strong{font-weight:600}
+.window{border-radius:17px;background:linear-gradient(120deg,#fff4d8,#f7e7bd);border:2px solid #e7b363;box-shadow:0 0 0 4px #142723,0 5px 0 4px #3d271f,0 15px 32px #0c1a19aa;overflow:hidden}
+header,header small,header b,.state,.row,.actions,nav,nav span,section,.find,.gold,.light,.dots,.stat,.id,.desc,footer,.top,strong,.ribbon,em,h4,.view,.link{display:flex;align-items:center}
+header,footer{background:linear-gradient(#245549,#133a36);color:#fff4d9;padding:0 22px;gap:12px;border-bottom:2px solid #cb9550}
+header{font-size:27px;font-weight:600;height:68px}
+header small{margin-left:auto;font-size:16px;font-weight:500;color:#d9f6cd;gap:9px;margin-right:9px}
+header b,em,.dots,.gold,.light,nav span,.ribbon,.view,.link{justify-content:center}
+header b{background:#fff1c8;border:2px solid #513415;color:#432e24;line-height:1;width:32px;height:32px;border-radius:50%;font-size:25px}
+.icon{display:inline-block;flex:none;width:28px;height:28px;background:url(../field-hud/icons.png) 100% 0/500% 500%}
+.letter{background-position:25% 25%}header .icon{width:43px;height:43px}
+small i,.state i{width:10px;height:10px;border-radius:50%;background:radial-gradient(at 40% 20%,#adfa80,#45b264 63%);border:1px solid #246644}
+.state{gap:6px;font-size:15px;color:#246948}
+.off .state i{background:#bbb7ad;border-color:#756f65}
+.off .state,.off strong,.off .job,.off small{color:#786d5f}
+.off .face,.off .mini{filter:grayscale(.94)}
+main{padding:14px 18px 18px}
+nav{gap:4px;padding:4px;background:#e6d1a4;border-radius:10px;border:1px solid #c99f65;font-weight:600}
+nav span{height:37px;flex:auto;gap:7px;font-size:16px;color:#63442d;padding:0 9px}
+nav span:first-child{background:linear-gradient(#286351,#18453d);border-radius:7px;box-shadow:0 2px 0 #102d25;color:#fff5d3}
+nav span b{border-radius:20px;background:#bd432d;color:white;font-size:14px;min-width:22px;text-align:center;border:1px solid #8c321b}
+section,.actions{gap:10px}
+section{margin:12px 0}
+.find,.gold,.light,.dots,em,.link{height:42px;border-radius:9px;gap:7px}
+.find{background:#fffbf0;color:#796748;font-size:16px;border:1px solid #ba955b;padding:0 14px;gap:15px;flex:auto;box-shadow:inset 0 2px 2px #9b743022}
+.find i{position:relative;border:2px solid currentColor;width:15px;height:15px;border-radius:50%}
+.find i:after{content:"";position:absolute;top:11px;left:9px;width:8px;height:2px;transform:rotate(45deg);background:currentColor}
+.gold,.light,.link,em{padding:0 14px;font-weight:600;background:linear-gradient(#fff8e8,#f8e8c5);border:1px solid #8a603d;box-shadow:inset 0 0 0 2px #fff5d6aa,0 2px #80572d;color:#3a3026}
+.gold,.sel em{background:linear-gradient(#ffe9a6,#efb94f);border-color:#a9601b;box-shadow:inset 0 0 0 2px #fff3b4ac,0 2px #8d511b}
+.add b{font-size:25px;line-height:1}
+.row{height:73px;padding:0 13px;border:2px solid transparent;border-bottom:1px solid #cfb07a;gap:14px}
+.face{width:52px;height:52px;flex:none;position:relative;border-radius:50%;overflow:hidden;background:radial-gradient(#ecd587,#508373);box-shadow:0 0 0 1.5px #674120,0 0 0 3px #f0c474}
+.face img{position:absolute;width:134%;left:50%;transform:translateX(-50%);top:-6%}
+.face .u1{width:192%;top:-10%;left:46%}.face .u2{left:43%}.face .u3{top:-8%}.face .u4{left:56%;top:-5%;width:144%}
+strong{font-size:20px;gap:7px}
+.job,.where small,.desc small,.row>small{font-size:15px;color:#765536}
+.where{margin-left:auto;text-align:right}.where .state{justify-content:flex-end}
+.sel{background:linear-gradient(110deg,#123a35,#255749);color:#fff2d4;border:2px solid #d69a38;border-radius:11px;box-shadow:0 0 0 1px #633f20}
+.sel .job,.sel .where small{color:#ebdec4}.sel .state{color:#bff2a9}
+.dots{font-size:15px;letter-spacing:1px;width:37px;flex:none}
+.A .window{width:423px;justify-self:end;margin-right:18px}
+.A nav span{padding:0 5px}.A nav{margin:16px 18px 0}.A main{padding-top:0}
+.A h4{margin:7px 0 3px;color:#855728;font-size:15px;gap:8px;font-weight:600}
+h4:after{content:"";height:1px;background:#c8a568;flex:1}
+.A .who{flex:auto}.A .row{gap:10px;padding-right:6px;height:72px}.A .face{margin-right:5px;width:47px;height:47px}
+em{width:40px;height:37px;padding:0}.A .sel em:first-of-type{background:#fff4d6}
+.split{display:grid;grid-template-columns:482px 438px;gap:4px;padding:19px}
+.split main{padding:0 17px 0 0}.split .row{height:77px}
+article{border-radius:12px;background:#fff6dd;overflow:hidden;border:1px solid #bd8a4a;box-shadow:0 3px 0 #ad824345}
+.scenery,.mini{height:286px;position:relative;overflow:hidden;isolation:isolate;background:linear-gradient(#18493930,#183e31a6),url(../youngleaf-field/ground-B.png) 25% 40%/cover}
+.scenery:before,.mini:before{content:"";position:absolute;inset:0;backdrop-filter:blur(1.4px)}
+.scenery img,.mini img{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);height:252px;filter:drop-shadow(0 6px 3px #14231ed1)}
+.scenery:after,.mini:after{content:"";width:38%;height:9%;bottom:4%;left:31%;border-radius:50%;position:absolute;background:#221f1480;z-index:-1}
+.sun{position:absolute;inset:12px auto auto 50%;margin-left:-124px;border-radius:50%;width:248px;height:248px;border:4px double #ffef9a91;background:repeating-conic-gradient(#ffff9829 0 9deg,transparent 9deg 18deg)}
+.ribbon,.view{position:absolute;top:13px;background:#143b34ef;border:1px solid #f0c378;color:#fff1c8}
+.ribbon{left:13px;border-radius:50%;height:38px;width:38px}.view{right:13px;border-radius:9px;padding:7px 10px;font-size:14px}
+.meta{padding:10px 19px 18px}.id{justify-content:space-between;font-size:26px;font-weight:600}.id .state{background:#e1eec9;padding:4px 12px;border-radius:20px}
+.stat{border-top:1px solid #dcc197;justify-content:space-between;font-size:16px;height:43px}
+.meta .job{margin:0 0 8px}.meta .actions{margin-top:21px}.meta .actions>div{flex:auto}
+.actions .dots{background:#efdebc;border:1px solid #aa804c;color:#53402f;width:43px;flex:none}
+.C .window{width:1050px}.C main{padding:16px 20px 20px}.top{justify-content:space-between;margin-bottom:16px}.top nav{width:498px}.top section{width:453px;margin:0}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}
+.card{background:#fff7e2;box-shadow:0 2px #ad814f77;border-radius:12px;border:1.5px solid #ac7747;overflow:hidden}
+.mini{height:164px;background-position:center}
+.c1 .mini,.c5 .mini{background-image:linear-gradient(#45245140,#312b40bb),url(../youngleaf-field/ground-C.png)}
+.c2 .mini,.c4 .mini{background-image:linear-gradient(#16745c30,#103c39aa),url(../youngleaf-field/ground-A.png)}
+.c3 .mini{background-position:0 10%}
+.mini img{height:144px;bottom:10px}.mini .state{position:absolute;top:9px;left:10px;color:#e1ffcd;background:#12342ee8;padding:3px 9px;font-size:14px;border-radius:14px}
+.mini svg{position:absolute;right:12px;top:10px;filter:drop-shadow(0 2px 1px #372115)}
+.desc{padding:5px 12px;height:62px;justify-content:space-between}
+.chosen{background:#18463d;border-color:#ffedac;box-shadow:0 0 0 3px #d99934,0 0 0 4px #70411d;color:#fff6d5}
+.chosen small,.chosen .job{color:#f4e3bf}
+footer{height:77px;border-top:2px solid #cb9550;border-bottom:0}footer .face{width:43px;height:43px}footer .actions{margin-left:auto}
+.link{background:none;box-shadow:none;border-color:#c9b074;color:#ffdfa0}
