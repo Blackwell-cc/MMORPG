@@ -1,5 +1,11 @@
 # G5.7 · Mage คลาส 1 · หมวกพับ คทาคริสตัล
 
+## ทดลองในเกมจริง · G5.8
+
+เจ้าของรับการโจมตีปกติใน 5f952c2 และขอลองในเกมจริง จอง `codex/mage-game` จาก `0490378` สำหรับโหมดทดสอบใน FieldRoom, FieldScene, world และการส่งสถานะที่เกี่ยวข้อง เฉพาะการโจมตีปกติ แยกจากสกิลและการเปลี่ยนอาชีพ
+
+ขอบเขต `packages/server/src/rooms/{FieldRoom,state,mage*}.ts` และ entry ทดสอบ Mage, `packages/shared/src/{state,protocol,data/mage*}.ts`, `packages/client/src/{net/connection,scenes/FieldScene,art/world/*,logic/mage*}` และภาพ Mage แยก, ชุดทดสอบ Mage ใน packages, tools/mage-*, coord/screens-mage-game, เอกสารนี้และกระดาน G5.7 G5.8 · พอร์ต 5318/2568 เซฟทดลองเฉพาะชุด ไม่มีตารางฐานข้อมูล NPC หรือรหัสไอเทมเพิ่ม ใช้ attack/action เดิมและข้อความปล่อยลูก mageBolt สำหรับการทดลอง รอหัวหน้าตรวจรวมตามขั้นตอนโค้ดเกม
+
 ## ขั้น 6 · เดินยิงและดูมอนเข้าหา
 
 เจ้าของขอให้ Mage ยิงมอนของแมพจริงระหว่างเดิน เล็งแบบล็อกเป้า ขยายความอ้วนลูกเวทและเพิ่มความเร็วโจมตีปกติ 20% จอง `codex/mage-hunt` จาก `4e61e06` G5.7 เฉพาะ `previews/mage-hunt/` `coord/screens-mage-hunt/` เอกสารนี้และกระดาน ใช้ MonsterBrain จากเซิร์ฟเวอร์ในห้องทดสอบเฉพาะเครื่อง 5317 ไม่แก้แพ็กเกจเกม เซฟ ไอเทม หรือโปรโตคอลห้องจริง G5.8
