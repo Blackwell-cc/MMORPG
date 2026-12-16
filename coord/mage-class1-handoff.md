@@ -1,6 +1,10 @@
 # G5.7 · Mage คลาส 1 · หมวกพับ คทาคริสตัล
 
-## ทดลองในเกมจริง · G5.8
+## G5.8 · ใช้เกมหลักตั้งแต่ 17 ธ.ค. 2026
+
+[เปิด Warrior และ Mage ในห้องเดียวกัน](mage-shared-playtest.md) ด้วย `npm run playtest` จาก main สำหรับงานใหม่
+
+## บันทึกรุ่นเก่า · ห้องทดสอบแยก G5.8
 
 ตรวจเข้าเกมครั้งแรกพบภาพและข้อความ Warrior เดิมในหน้าตั้งชื่อกับ HUD เพิ่มขอบเขต G5-c18 เฉพาะสถานะทดลองใน TownRoom, net/link, view/renderer, art/hud/art-hud, scenes/name-control, ui/name-screen และ ui/bag-v88 พร้อมยกเลิกร่ายด้วย mageCancel ไม่มีการเปลี่ยนชื่อตัวละครหรือข้อมูลในเซฟเดิม
 
