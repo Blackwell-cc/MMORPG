@@ -25,6 +25,7 @@ import type {
   SpeakerArt,
   SwingSpec,
   TelegraphHandle,
+  ScreenRect,
   Vec2,
   WorldRenderer,
 } from "../../view/renderer.ts";
@@ -227,6 +228,11 @@ export class ArtWorld implements WorldRenderer {
   private bonusTags: Array<{ time: number; x: number; y: number; pct: number }> = [];
   /** ซูมกล้องของเฟรมนี้ (V80 ของทีม ก: 0.805–1.5) ป้ายบนโลกใช้คงขนาดบนจอ */
   private labelZoom = 1;
+  /** (G9.25) กรอบ HUD บนจอ ให้ป้ายประตูหมู่บ้านหลบ */
+  private hudFrames: () => readonly ScreenRect[] = () => [];
+  /** (G9.25) ป้ายประตูที่วาดในเฟรมล่าสุด (กล่อง CSS px และวิธีวาง) ให้ e2e ตรวจ */
+  private gateSigns: { id: string; box: ScreenRect; how: string }[] = [];
+  readonly gateSignLog = () => this.gateSigns;
   private shakeAt = -20;
   private shakeStrength = 0;
   private audio: AudioContext | undefined;
@@ -290,6 +296,10 @@ export class ArtWorld implements WorldRenderer {
   }
 
   // ---------- WorldRenderer ----------
+
+  setHudFrames(read: () => readonly ScreenRect[]): void {
+    this.hudFrames = read;
+  }
 
   createGround(width: number, height: number): void {
     // เปลี่ยนแมพแล้วขนาดโลกเปลี่ยน: พื้นสำรองต้องสร้างใหม่ตามขนาดใหม่
@@ -1048,10 +1058,14 @@ export class ArtWorld implements WorldRenderer {
     this.drawDropIcons(ctx, now);
     for (const m of this.monsters.values()) this.drawTargetName(ctx, m, now);
     this.drawTownTags(ctx, view, now);
+    this.gateSigns = [];
     if (village && gatePlayer) {
       ctx.save();
       ctx.scale(1 / UNIT, 1 / UNIT);
-      paintVillage(ctx, "sign", village.links ?? [], view, gatePlayer, zoom, 0, VILLAGE_RANGES);
+      paintVillage(ctx, "sign", village.links ?? [], view, gatePlayer, zoom, 0, VILLAGE_RANGES, [], {
+        frames: this.hudFrames(),
+        onPlaced: (id, box, how) => this.gateSigns.push({ id, box, how }),
+      });
       ctx.restore();
     }
     this.drawNameplates(ctx);

@@ -172,8 +172,13 @@ export interface DamageSpec {
   stunLeftMs?: number;
 }
 
+/** (G9.25) กล่องบนจอ หน่วย CSS px นับจากมุมซ้ายบนของแคนวาสเกม */
+export type ScreenRect = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+
 export interface WorldRenderer {
   createGround(width: number, height: number): void;
+  /** (G9.25) ให้ป้ายในโลกอ่านกรอบ HUD บนจอเพื่อหลบ */
+  setHudFrames?(read: () => readonly ScreenRect[]): void;
   createPlayer(init: { id: string; isSelf: boolean }): PlayerSprite;
   createMonster(init: { id: string; typeId: string }): MonsterSprite;
   createDrop(init: { id: string; itemTypeId: string; qty: number }): DropSprite;
@@ -402,6 +407,8 @@ export interface HudView {
   update(now: number, width: number, height: number): void;
   /** คูลดาวน์ของช่องลัด เหลือ 0 คือพร้อม · ค่ามาจากท่าที่เซิร์ฟเวอร์ยืนยัน */
   setCooldown?(slot: HotbarSlot, remainingMs: number, totalMs: number): void;
+  /** (G9.25) กรอบ HUD ที่ป้ายในโลกห้ามทับ (สถานะ ปุ่มลัดบน มินิแมป เควส แชท ช่องลัด เมนู) · CSS px นับจากมุมซ้ายบนของแคนวาสเกม */
+  hudFrames?(): readonly ScreenRect[];
   /** เงิน (จำนวนเหรียญในกระเป๋าที่เซิร์ฟเวอร์ยืนยัน) */
   setWallet?(coins: number): void;
   /** มานา Job Lv Job EXP จาก S2C.growth ล่าสุด · ยังไม่เรียก = HUD ขึ้น "—" จาง ๆ */
