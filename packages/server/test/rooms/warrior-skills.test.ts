@@ -3,7 +3,7 @@
 import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import type { ColyseusTestServer } from "@colyseus/testing";
-import { C2S } from "@upclass/shared";
+import { C2S, S2C, type PartyInvitesEvent, type PartySnapshot } from "@upclass/shared";
 import { buildCollisionGrid, emptyCollisionWorld, isBlocked, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { lineOfSight } from "@upclass/shared/rules/skill-area.ts";
 import { guardedDamage } from "@upclass/shared/data/warrior.ts";
@@ -367,6 +367,18 @@ test("G4.15 ธงชัยเพิ่มดาเมจให้เจ้า�
   const { room } = await setup([{ x: 1100, y: 800 }]);
   const a = await join(colyseus, room, "banner-player", "Banner");
   const b = await join(colyseus, room, "other-player", "Other");
+  const ally = await join(colyseus, room, "banner-ally", "Ally");
+  const invites: PartyInvitesEvent[] = [];
+  const snapshots: PartySnapshot[] = [];
+  ally.sdk.onMessage(S2C.partyInvites, (m: PartyInvitesEvent) => invites.push(m));
+  a.sdk.onMessage(S2C.party, (m: PartySnapshot) => snapshots.push(m));
+  await sendAndWait(room, a, C2S.partyInvite, { requestId: newRequestId(), targetName: "Ally" });
+  await until(() => invites.at(-1)?.invites.length === 1, "เพื่อนได้รับคำเชิญ");
+  const invite = invites.at(-1)!.invites[0]!;
+  await sendAndWait(room, ally, C2S.partyAnswer, {
+    requestId: newRequestId(), inviteId: invite.inviteId, accept: true, rulesVersion: invite.rules.version,
+  });
+  await until(() => snapshots.at(-1)?.party?.members.length === 2, "มีสมาชิกสองคน");
   learn(room, a, { "warrior.valor": 1 });
   await cast(room, a, "warrior.valor", SPAWN);
   room.advance(1100);
@@ -374,6 +386,7 @@ test("G4.15 ธงชัยเพิ่มดาเมจให้เจ้า�
   const runtime = (p: TestPlayer) => (room as any).runtimes.get(p.sessionId);
   assert.equal(runtime(a).banners.size, 1);
   assert.equal(runtime(b).banners.size, 0);
+  assert.deepEqual(runtime(ally).banners, runtime(a).banners);
   await sendAndWait(room, a, C2S.attack, { requestId: newRequestId(), kind: "basic", aimX: 1100, aimY: 800 });
   room.advance(150);
   assert.equal(slime(room, 1).state.hp, 101);
