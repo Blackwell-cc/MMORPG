@@ -1,0 +1,805 @@
+{
+  "id": "watchtower-01",
+  "width": 4800,
+  "height": 2700,
+  "paintedInGround": true,
+  "spawn": {
+    "x": 1958,
+    "y": 1481,
+    "clearRadius": 125
+  },
+  "defs": {
+    "tower-0": {
+      "id": "tower-0",
+      "label": "ชายป่า",
+      "height": 2700,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 204,
+          "h": 2700,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "tower-1": {
+      "id": "tower-1",
+      "label": "ชายป่า",
+      "height": 281,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 2208,
+          "h": 281,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "tower-2": {
+      "id": "tower-2",
+      "label": "ชายป่า",
+      "height": 187,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 589,
+          "h": 187,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "tower-3": {
+      "id": "tower-3",
+      "label": "ชายป่า",
+      "height": 232,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 218,
+          "h": 232,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "tower-4": {
+      "id": "tower-4",
+      "label": "ชายป่า",
+      "height": 290,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 2199,
+          "h": 290,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "tower-5": {
+      "id": "tower-5",
+      "label": "ชายป่า",
+      "height": 224,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 172,
+          "h": 224,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "tower-6": {
+      "id": "tower-6",
+      "label": "ชายป่า",
+      "height": 109,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 609,
+          "h": 109,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "tower-7": {
+      "id": "tower-7",
+      "label": "ชายป่า",
+      "height": 941,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 212,
+          "h": 941,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "tower-8": {
+      "id": "tower-8",
+      "label": "ชายป่า",
+      "height": 1237,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 141,
+          "h": 1237,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "tower-9": {
+      "id": "tower-9",
+      "label": "ชายป่า",
+      "height": 215,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 4800,
+          "h": 215,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "tower-10": {
+      "id": "tower-10",
+      "label": "ชายป่า",
+      "height": 172,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 316,
+          "h": 172,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "tower-11": {
+      "id": "tower-11",
+      "label": "ชายป่า",
+      "height": 235,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 560,
+          "h": 235,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "tower-12": {
+      "id": "tower-12",
+      "label": "ต้นไม้",
+      "height": 69,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 34,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "tower-13": {
+      "id": "tower-13",
+      "label": "ต้นไม้",
+      "height": 63,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 32,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "tower-14": {
+      "id": "tower-14",
+      "label": "ต้นไม้",
+      "height": 69,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 34,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "tower-15": {
+      "id": "tower-15",
+      "label": "ต้นไม้",
+      "height": 57,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 29,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "tower-16": {
+      "id": "tower-16",
+      "label": "ต้นไม้",
+      "height": 98,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 49,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "tower-17": {
+      "id": "tower-17",
+      "label": "ต้นไม้",
+      "height": 109,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 55,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "tower-18": {
+      "id": "tower-18",
+      "label": "ต้นไม้",
+      "height": 92,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 46,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "tower-19": {
+      "id": "tower-19",
+      "label": "ต้นไม้",
+      "height": 126,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 63,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "tower-20": {
+      "id": "tower-20",
+      "label": "ต้นไม้",
+      "height": 57,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 29,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "tower-21": {
+      "id": "tower-21",
+      "label": "ต้นไม้",
+      "height": 109,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 55,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "tower-22": {
+      "id": "tower-22",
+      "label": "ต้นไม้",
+      "height": 80,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 40,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "tower-23": {
+      "id": "tower-23",
+      "label": "หอคอย",
+      "height": 278,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 385,
+          "h": 278,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "tower-24": {
+      "id": "tower-24",
+      "label": "โรงเก็บของ",
+      "height": 207,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 287,
+          "h": 207,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "tower-25": {
+      "id": "tower-25",
+      "label": "ฟืน",
+      "height": 92,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 132,
+          "h": 92,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "tower-26": {
+      "id": "tower-26",
+      "label": "รางน้ำ",
+      "height": 112,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 261,
+          "h": 112,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "tower-27": {
+      "id": "tower-27",
+      "label": "หิน",
+      "height": 98,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 49,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "tower-28": {
+      "id": "tower-28",
+      "label": "หิน",
+      "height": 103,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 52,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "tower-29": {
+      "id": "tower-29",
+      "label": "หิน",
+      "height": 138,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 69,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "tower-30": {
+      "id": "tower-30",
+      "label": "หิน",
+      "height": 126,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 63,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "tower-31": {
+      "id": "tower-31",
+      "label": "เกวียน",
+      "height": 158,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 405,
+          "h": 158,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "tower-32": {
+      "id": "tower-32",
+      "label": "เสาธง",
+      "height": 34,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 17,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "tower-33": {
+      "id": "tower-33",
+      "label": "เสาธง",
+      "height": 34,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 17,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "tower-34": {
+      "id": "tower-34",
+      "label": "เตาไฟ",
+      "height": 126,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 63,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "tower-35": {
+      "id": "tower-35",
+      "label": "หิน",
+      "height": 86,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 43,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "tower-36": {
+      "id": "tower-36",
+      "label": "ตอไม้",
+      "height": 235,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 118,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "tower-37": {
+      "id": "tower-37",
+      "label": "กองฟาง",
+      "height": 241,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 121,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "tower-38": {
+      "id": "tower-38",
+      "label": "หิน",
+      "height": 143,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 72,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "tower-39": {
+      "id": "tower-39",
+      "label": "มัดข้าว",
+      "height": 123,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 264,
+          "h": 123,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    }
+  },
+  "props": [
+    {
+      "id": "tower-0",
+      "x": 102,
+      "y": 1350
+    },
+    {
+      "id": "tower-1",
+      "x": 1104,
+      "y": 141
+    },
+    {
+      "id": "tower-2",
+      "x": 294,
+      "y": 351
+    },
+    {
+      "id": "tower-3",
+      "x": 2162,
+      "y": 374
+    },
+    {
+      "id": "tower-4",
+      "x": 3700,
+      "y": 145
+    },
+    {
+      "id": "tower-5",
+      "x": 2676,
+      "y": 376
+    },
+    {
+      "id": "tower-6",
+      "x": 4496,
+      "y": 333
+    },
+    {
+      "id": "tower-7",
+      "x": 4694,
+      "y": 815
+    },
+    {
+      "id": "tower-8",
+      "x": 4730,
+      "y": 2082
+    },
+    {
+      "id": "tower-9",
+      "x": 2400,
+      "y": 2592
+    },
+    {
+      "id": "tower-10",
+      "x": 158,
+      "y": 2427
+    },
+    {
+      "id": "tower-11",
+      "x": 4520,
+      "y": 2427
+    },
+    {
+      "id": "tower-12",
+      "x": 680,
+      "y": 766
+    },
+    {
+      "id": "tower-13",
+      "x": 781,
+      "y": 703
+    },
+    {
+      "id": "tower-14",
+      "x": 1588,
+      "y": 769
+    },
+    {
+      "id": "tower-15",
+      "x": 1840,
+      "y": 1136
+    },
+    {
+      "id": "tower-16",
+      "x": 3098,
+      "y": 878
+    },
+    {
+      "id": "tower-17",
+      "x": 3833,
+      "y": 537
+    },
+    {
+      "id": "tower-18",
+      "x": 4355,
+      "y": 651
+    },
+    {
+      "id": "tower-19",
+      "x": 706,
+      "y": 2338
+    },
+    {
+      "id": "tower-20",
+      "x": 1697,
+      "y": 1980
+    },
+    {
+      "id": "tower-21",
+      "x": 2526,
+      "y": 2052
+    },
+    {
+      "id": "tower-22",
+      "x": 3835,
+      "y": 1957
+    },
+    {
+      "id": "tower-23",
+      "x": 1082,
+      "y": 1426
+    },
+    {
+      "id": "tower-24",
+      "x": 1410,
+      "y": 1463
+    },
+    {
+      "id": "tower-25",
+      "x": 1599,
+      "y": 1529
+    },
+    {
+      "id": "tower-26",
+      "x": 594,
+      "y": 884
+    },
+    {
+      "id": "tower-27",
+      "x": 666,
+      "y": 1211
+    },
+    {
+      "id": "tower-28",
+      "x": 2038,
+      "y": 821
+    },
+    {
+      "id": "tower-29",
+      "x": 2463,
+      "y": 1265
+    },
+    {
+      "id": "tower-30",
+      "x": 3807,
+      "y": 732
+    },
+    {
+      "id": "tower-31",
+      "x": 4100,
+      "y": 1007
+    },
+    {
+      "id": "tower-32",
+      "x": 4404,
+      "y": 1349
+    },
+    {
+      "id": "tower-33",
+      "x": 4679,
+      "y": 1446
+    },
+    {
+      "id": "tower-34",
+      "x": 439,
+      "y": 2361
+    },
+    {
+      "id": "tower-35",
+      "x": 1849,
+      "y": 1971
+    },
+    {
+      "id": "tower-36",
+      "x": 2070,
+      "y": 2350
+    },
+    {
+      "id": "tower-37",
+      "x": 3296,
+      "y": 1963
+    },
+    {
+      "id": "tower-38",
+      "x": 3396,
+      "y": 2390
+    },
+    {
+      "id": "tower-39",
+      "x": 4168,
+      "y": 2186
+    }
+  ],
+  "links": [
+    {
+      "id": "north-bridge",
+      "label": "บันไดป่า",
+      "x": 2434,
+      "y": 542,
+      "radius": 56,
+      "arrive": {
+        "x": 2432,
+        "y": 786
+      },
+      "to": "forest-stairs-01"
+    },
+    {
+      "id": "caravan",
+      "label": "ค่ายกระโจม",
+      "x": 4524,
+      "y": 1400,
+      "radius": 56,
+      "arrive": {
+        "x": 4280,
+        "y": 1420
+      },
+      "to": null
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "clover",
+      "name": "ลานดอกขาว",
+      "x": 1872,
+      "y": 648
+    },
+    {
+      "id": "slope",
+      "name": "เนินลม",
+      "x": 3551,
+      "y": 892
+    },
+    {
+      "id": "grain",
+      "name": "ทุ่งหลังเก็บเกี่ยว",
+      "x": 3456,
+      "y": 1756
+    },
+    {
+      "id": "maple",
+      "name": "ลานใบสนิม",
+      "x": 1295,
+      "y": 2215
+    }
+  ]
+}
