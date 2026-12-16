@@ -9,8 +9,8 @@
     "version": 2
   },
   "approval": {
-    "design": "proposed",
-    "balance": "proposed",
+    "design": "parked",
+    "balance": "withdrawn",
     "drops": "proposed",
     "concept": "pending-review",
     "breakMechanic": "confirmed",
@@ -23,7 +23,7 @@
     "landmarkIds": [
       "caps"
     ],
-    "level": 4,
+    "level": null,
     "type": "ผู้เฝ้าถิ่น",
     "element": "พืช",
     "affinity": {
@@ -101,10 +101,7 @@
       "stun": "เข่าทรุด หมวกไหลปิดตา",
       "death": "แตกเป็นกลุ่มดอกเห็ดเล็ก"
     },
-    "recommendedPlayerLevels": {
-      "min": 3,
-      "max": 5
-    },
+    "recommendedPlayerLevels": null,
     "moves": [
       {
         "key": "cap-breaker-01",
@@ -212,6 +209,16 @@
           "won": true
         }
       ]
+    },
+    {
+      "date": "2026-12-16",
+      "batch": "G6.26",
+      "event": "พักแบบทั้ง 6 ตัวตามคำสั่งเจ้าของ 16 ธ.ค. 2026 ไม่ใช้เป็นมอนธรรมดาเลเวลต้น ค่าทดลอง 2–4 และตำแหน่งในภาพยกเลิก อสูรหมวกชาดเป็นเพียงแนวคิดบอสสุ่มเกิด ยังไม่กำหนดเลเวลหรือจุดเกิด",
+      "previousLevel": 4,
+      "previousRecommendation": {
+        "min": 3,
+        "max": 5
+      }
     }
   ]
 }

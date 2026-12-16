@@ -3,7 +3,7 @@
   "key": "acorn-beetle",
   "name": "ด้วงลูกโอ๊ก",
   "english": "Acorn Beetle",
-  "asOf": "2026-12-15",
+  "asOf": "2026-12-16",
   "concept": {
     "file": "youngleaf-v1.png",
     "row": 2,
@@ -28,10 +28,10 @@
   "design": {
     "mapId": "meadow-01",
     "landmarkIds": [
-      "ruins",
-      "shrine"
+      "glade",
+      "west"
     ],
-    "level": 5,
+    "level": 6,
     "element": "พืช",
     "role": "เดินเฉียงหลบแนวพุ่ง",
     "lore": "ใต้ซุ้มศิลาเก่ามีร่องขนานจากด้วงที่ขนลูกโอ๊กกลับรัง มันสวมเปลือกที่กลวงพอดีหัวและมักทำหมวกหล่นเมื่อหยุดกะทันหัน",
@@ -42,18 +42,18 @@
       "scaleVersion": 2
     },
     "combat": {
-      "maxHp": 180,
-      "exp": 23,
+      "maxHp": 215,
+      "exp": 24,
       "basicDamage": 10,
       "aggroRadius": 0,
       "speed": "ปกติ พุ่งเร็ว",
-      "respawnMs": null,
+      "respawnMs": 8000,
       "action": "พุ่งตรงสั้น ไม่เลี้ยวตาม",
       "avoid": "เดินออกด้านข้างได้โดยไม่ต้องพุ่ง",
       "stats": {
-        "str": 16,
+        "str": 17,
         "agi": 12,
-        "vit": 17,
+        "vit": 18,
         "int": 2,
         "dex": 10,
         "luk": 4
@@ -62,7 +62,7 @@
       "windupMs": 440,
       "attackPeriodMs": 1810,
       "shield": {
-        "max": 86,
+        "max": 99,
         "stunMs": 1150,
         "bonusPct": 40
       }
@@ -145,8 +145,8 @@
     "note": "ต้องทดลองความเร็วและเวลาเตือนให้เดินหลบทัน",
     "type": "แมลง",
     "recommendedPlayerLevels": {
-      "min": 4,
-      "max": 6
+      "min": 6,
+      "max": 10
     },
     "affinity": {
       "table": "standard/elements-v1.json",
@@ -192,7 +192,89 @@
     ],
     "attackCycle": [
       "acorn-charge"
-    ]
+    ],
+    "levelRange": {
+      "min": 6,
+      "max": 10
+    },
+    "levelProfiles": [
+      {
+        "level": 6,
+        "maxHp": 215,
+        "maxShield": 99,
+        "basicDamage": 10,
+        "exp": 24,
+        "stats": {
+          "str": 17,
+          "agi": 12,
+          "vit": 18,
+          "int": 2,
+          "dex": 10,
+          "luk": 4
+        }
+      },
+      {
+        "level": 7,
+        "maxHp": 238,
+        "maxShield": 110,
+        "basicDamage": 11,
+        "exp": 27,
+        "stats": {
+          "str": 18,
+          "agi": 13,
+          "vit": 19,
+          "int": 2,
+          "dex": 11,
+          "luk": 4
+        }
+      },
+      {
+        "level": 8,
+        "maxHp": 262,
+        "maxShield": 122,
+        "basicDamage": 12,
+        "exp": 30,
+        "stats": {
+          "str": 19,
+          "agi": 13,
+          "vit": 20,
+          "int": 2,
+          "dex": 11,
+          "luk": 4
+        }
+      },
+      {
+        "level": 9,
+        "maxHp": 288,
+        "maxShield": 134,
+        "basicDamage": 13,
+        "exp": 33,
+        "stats": {
+          "str": 20,
+          "agi": 14,
+          "vit": 21,
+          "int": 3,
+          "dex": 12,
+          "luk": 5
+        }
+      },
+      {
+        "level": 10,
+        "maxHp": 315,
+        "maxShield": 146,
+        "basicDamage": 14,
+        "exp": 36,
+        "stats": {
+          "str": 21,
+          "agi": 14,
+          "vit": 22,
+          "int": 3,
+          "dex": 12,
+          "luk": 5
+        }
+      }
+    ],
+    "spawnPlan": "meadow-levels/sites.json"
   },
   "history": [
     {
@@ -426,6 +508,49 @@
           "finishMs": 2190
         }
       ]
+    },
+    {
+      "date": "2026-12-16",
+      "batch": "G6.26",
+      "event": "เปลี่ยนจากเลเวลเดียวเป็นช่วงตามจุดเกิด เก็บฐานเดิมสำหรับเปรียบเทียบ",
+      "previous": {
+        "level": 5,
+        "combat": {
+          "maxHp": 180,
+          "exp": 23,
+          "basicDamage": 10,
+          "aggroRadius": 0,
+          "speed": "ปกติ พุ่งเร็ว",
+          "respawnMs": null,
+          "action": "พุ่งตรงสั้น ไม่เลี้ยวตาม",
+          "avoid": "เดินออกด้านข้างได้โดยไม่ต้องพุ่ง",
+          "stats": {
+            "str": 16,
+            "agi": 12,
+            "vit": 17,
+            "int": 2,
+            "dex": 10,
+            "luk": 4
+          },
+          "chaseSpeed": 92,
+          "windupMs": 440,
+          "attackPeriodMs": 1810,
+          "shield": {
+            "max": 86,
+            "stunMs": 1150,
+            "bonusPct": 40
+          }
+        },
+        "recommendedPlayerLevels": {
+          "min": 4,
+          "max": 6
+        },
+        "landmarkIds": [
+          "ruins",
+          "shrine"
+        ]
+      },
+      "reference": "meadow-levels/sites.json"
     }
   ]
 }
