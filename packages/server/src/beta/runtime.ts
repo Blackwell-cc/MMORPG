@@ -1,0 +1,43 @@
+// (G17.7 G17.8 แชมป์ ทีม F 16 ธ.ค. 2026) งานรอบตัวของโหมดจริง: อ่านค่าตั้ง บันทึกตอนเปิด ตั้งเวลาสำรองเซฟ
+import { BetaConfigError, readBetaConfig, type BetaConfig } from "./config.ts";
+import { scheduleBackups } from "./backup.ts";
+import { betaLog } from "./log.ts";
+import { watchProcessErrors } from "./setup.ts";
+
+/** อ่านค่าตั้ง · ผิดกติกา = พิมพ์เหตุภาษาไทยแล้วจบโปรเซส (ไม่เปิดเซิร์ฟเวอร์ครึ่ง ๆ กลาง ๆ) */
+export function loadBetaConfigOrExit(env: NodeJS.ProcessEnv = process.env): BetaConfig {
+  try {
+    return readBetaConfig(env);
+  } catch (err) {
+    if (err instanceof BetaConfigError) {
+      console.error(`[beta] เปิดเซิร์ฟเวอร์ไม่ได้: ${err.message}`);
+      console.error("[beta] ดูตัวอย่างค่าตั้งใน .env.example และคู่มือ docs/beta-deploy.md");
+      process.exit(1);
+    }
+    throw err;
+  }
+}
+
+/** เริ่มงานรอบตัวของโหมดจริง คืนฟังก์ชันหยุด (เรียกตอนปิดเซิร์ฟเวอร์) */
+export function startBetaRuntime(cfg: BetaConfig, saveFile: string): () => void {
+  watchProcessErrors();
+  betaLog("start", {
+    version: cfg.version,
+    port: cfg.port,
+    host: cfg.host ?? "all",
+    publicOrigin: cfg.publicOrigin ?? "same-origin",
+    invites: cfg.inviteCodes.size,
+    maxPlayers: cfg.maxPlayers,
+    backupEveryHours: cfg.backup.everyHours,
+    node: process.version,
+  });
+  if (cfg.inviteCodes.size === 0) console.warn("[beta] คำเตือน: ไม่มีรหัสเชิญ (UPCLASS_OPEN_BETA=1) ทุกคนที่มีลิงก์เข้าเกมได้");
+  const stopBackups = scheduleBackups(saveFile, cfg.backup, (r) => {
+    if (r.ok) betaLog("backup", { file: r.result.file, bytes: r.result.bytes, ms: r.result.ms, removed: r.result.removed.length });
+    else betaLog("backup-error", { error: r.error as Error });
+  });
+  return () => {
+    stopBackups();
+    betaLog("stop", {});
+  };
+}

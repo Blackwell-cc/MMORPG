@@ -138,10 +138,11 @@
     },
     "return-route-observation": {
       "mapId": "meadow-01",
-      "x": 4300,
-      "y": 2900,
+      "x": 4276,
+      "y": 2922,
       "status": "prototype-bound-G10.30",
-      "placementApproval": "integration-prototype; final-art-not-selected"
+      "placementApproval": "integration-prototype; final-art-not-selected",
+      "placementValidation": "G10.30 collision radius18 checked"
     },
     "guild-original-report": {
       "mapId": "town-01",

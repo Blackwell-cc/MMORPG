@@ -1,0 +1,320 @@
+// (G17.2 G17.9 แชมป์ ทีม F 16 ธ.ค. 2026) ห่อคลาสห้องตอนเปิดจริง ไม่แก้ไฟล์ห้องของทีม ก
+// - ตรวจรหัสเชิญและจำนวนผู้เล่นสูงสุดก่อน onAuth ของห้อง
+// - จับเวลาแต่ละรอบ setFixedTimestep นับข้อความเข้า และบันทึก เข้า ออก หลุด ต่อใหม่ ผิดพลาด
+// ห่อเฉพาะเมธอดที่ห้องมีจริง (onDrop ที่ไม่มีแล้วเพิ่มเข้าไปจะเปลี่ยนพฤติกรรมของ Colyseus)
+// โหมดพัฒนาและเทสต์ไม่ห่อ (createServer ไม่ได้รับ wrapRoom) จึงเหมือนเดิมทุกอย่าง
+import { monitorEventLoopDelay, performance } from "node:perf_hooks";
+import { ServerError, type Room } from "colyseus";
+import { JOIN_REDIRECT_CODE } from "@upclass/shared";
+import { INVITE_REJECT_CODE, SERVER_FULL_CODE, SERVER_FULL_TEXT } from "@upclass/shared/beta.ts";
+import { inviteGate } from "./invite.ts";
+import { betaLog, maskIp } from "./log.ts";
+
+// ---------- สถิติรวมของโปรเซส (อ่านที่ /health) ----------
+
+/** เวลาต่อรอบล่าสุดที่เก็บไว้คำนวณ p95 (ทุกห้องรวมกัน) */
+const TICK_RING = 2400;
+const ticks = new Float64Array(TICK_RING);
+let tickWrite = 0;
+let tickFilled = 0;
+
+const totals = { ticks: 0, tickMs: 0, messages: 0, messageMs: 0, messageErrors: 0, joins: 0, leaves: 0, rejected: 0 };
+
+/** ห้องที่เปิดอยู่ (ห่อแล้ว) */
+const live = new Set<Room>();
+
+let loopDelay: ReturnType<typeof monitorEventLoopDelay> | null = null;
+let lastMinute = { p50Ms: 0, p99Ms: 0, maxMs: 0 };
+
+/** เริ่มวัดความหน่วงของ event loop (เรียกครั้งเดียวตอนเปิดเซิร์ฟเวอร์) · ตัดรอบทุก 60 วินาที */
+export function startLoopMonitor(): () => void {
+  if (loopDelay) return () => {};
+  const h = monitorEventLoopDelay({ resolution: 10 });
+  h.enable();
+  loopDelay = h;
+  const timer = setInterval(() => {
+    lastMinute = { p50Ms: h.percentile(50) / 1e6, p99Ms: h.percentile(99) / 1e6, maxMs: h.max / 1e6 };
+    h.reset();
+  }, 60_000);
+  timer.unref();
+  return () => {
+    clearInterval(timer);
+    h.disable();
+    loopDelay = null;
+  };
+}
+
+function recordTick(ms: number): void {
+  ticks[tickWrite] = ms;
+  tickWrite = (tickWrite + 1) % TICK_RING;
+  tickFilled = Math.min(TICK_RING, tickFilled + 1);
+  totals.ticks++;
+  totals.tickMs += ms;
+}
+
+function round(n: number, digits = 3): number {
+  const f = 10 ** digits;
+  return Math.round(n * f) / f;
+}
+
+export interface ServerStats {
+  rooms: number;
+  players: number;
+  byRoom: Record<string, { rooms: number; players: number }>;
+  tick: { recent: number; avgMs: number; p95Ms: number; maxMs: number; total: number; totalMs: number };
+  messages: { total: number; totalMs: number; errors: number };
+  joins: number;
+  leaves: number;
+  rejected: number;
+  eventLoop: { p50Ms: number; p99Ms: number; maxMs: number; lastMinute: { p50Ms: number; p99Ms: number; maxMs: number } };
+}
+
+export function playerCount(): number {
+  let n = 0;
+  for (const r of live) n += r.clients.length;
+  return n;
+}
+
+export function serverStats(): ServerStats {
+  const byRoom: ServerStats["byRoom"] = {};
+  for (const r of live) {
+    const e = (byRoom[r.roomName] ??= { rooms: 0, players: 0 });
+    e.rooms++;
+    e.players += r.clients.length;
+  }
+  const recent = Array.from(ticks.subarray(0, tickFilled)).sort((a, b) => a - b);
+  const sum = recent.reduce((a, b) => a + b, 0);
+  const h = loopDelay;
+  return {
+    rooms: live.size,
+    players: playerCount(),
+    byRoom,
+    tick: {
+      recent: recent.length,
+      avgMs: recent.length ? round(sum / recent.length) : 0,
+      p95Ms: recent.length ? round(recent[Math.min(recent.length - 1, Math.floor(recent.length * 0.95))]!) : 0,
+      maxMs: recent.length ? round(recent[recent.length - 1]!) : 0,
+      total: totals.ticks,
+      totalMs: round(totals.tickMs),
+    },
+    messages: { total: totals.messages, totalMs: round(totals.messageMs), errors: totals.messageErrors },
+    joins: totals.joins,
+    leaves: totals.leaves,
+    rejected: totals.rejected,
+    eventLoop: {
+      p50Ms: h ? round(h.percentile(50) / 1e6) : 0,
+      p99Ms: h ? round(h.percentile(99) / 1e6) : 0,
+      maxMs: h ? round(h.max / 1e6) : 0,
+      lastMinute: { p50Ms: round(lastMinute.p50Ms), p99Ms: round(lastMinute.p99Ms), maxMs: round(lastMinute.maxMs) },
+    },
+  };
+}
+
+/** เทสต์เท่านั้น: ล้างตัวนับ */
+export function resetServerStats(): void {
+  ticks.fill(0);
+  tickWrite = 0;
+  tickFilled = 0;
+  for (const k of Object.keys(totals) as Array<keyof typeof totals>) totals[k] = 0;
+}
+
+// ---------- ห่อห้อง ----------
+
+export interface InstrumentOptions {
+  /** ผู้เล่นพร้อมกันสูงสุดทั้งเซิร์ฟเวอร์ · 0 = ไม่จำกัด */
+  maxPlayers?: number;
+}
+
+/** เครื่องหมายบนคลาสที่ห่อแล้ว (เทสต์ตรวจว่าทุกห้องถูกห่อ) */
+export const INSTRUMENTED = Symbol.for("upclass.beta.instrumented");
+
+type AnyFn = (...args: any[]) => any;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type RoomClass = new (...args: any[]) => Room;
+
+/** ชื่อตัวละครจาก client.auth ของห้องทุ่ง ({...progress}) หรือเมือง ({progress}) */
+function characterName(auth: unknown): string | undefined {
+  if (typeof auth !== "object" || auth === null) return undefined;
+  const a = auth as { name?: unknown; progress?: { name?: unknown } };
+  if (typeof a.name === "string") return a.name;
+  if (typeof a.progress?.name === "string") return a.progress.name;
+  return undefined;
+}
+
+function hasTicket(options: unknown): boolean {
+  return typeof options === "object" && options !== null && typeof (options as { transferTicket?: unknown }).transferTicket === "string";
+}
+
+function errorCode(err: unknown): number | undefined {
+  const c = (err as { code?: unknown })?.code;
+  return typeof c === "number" ? c : undefined;
+}
+
+/**
+ * ด่านรหัสเชิญและจำนวนผู้เล่น: ผ่านเงียบ ๆ หรือโยน ServerError (4320 รหัสเชิญ, 4321 เต็ม) พร้อมเหตุผลภาษาไทย
+ * การเดินทางข้ามแผนที่ (มีตั๋ว transferTicket) ไม่ถูกนับว่าเต็ม เพราะผู้เล่นคนนั้นอยู่ในเซิร์ฟเวอร์แล้ว
+ */
+export function admitJoin(roomName: string, options: unknown, ip: string | undefined, maxPlayers: number): void {
+  const invite = inviteGate().check((options as { inviteCode?: unknown } | null)?.inviteCode, ip);
+  if (!invite.ok) {
+    totals.rejected++;
+    betaLog("join-rejected", { room: roomName, reason: invite.reason, net: maskIp(ip) });
+    throw new ServerError(INVITE_REJECT_CODE, invite.message);
+  }
+  if (maxPlayers > 0 && !hasTicket(options) && playerCount() >= maxPlayers) {
+    totals.rejected++;
+    betaLog("join-rejected", { room: roomName, reason: "server-full", players: playerCount(), max: maxPlayers, net: maskIp(ip) });
+    throw new ServerError(SERVER_FULL_CODE, SERVER_FULL_TEXT);
+  }
+}
+
+/** คลาสห้องที่ห่อแล้ว: ทุกอย่างเหมือนเดิม เพิ่มด่านรหัสเชิญ การจับเวลา และบันทึก */
+export function instrumentRoom<T extends RoomClass>(Base: T, roomName: string, opts: InstrumentOptions = {}): T {
+  const Wrapped = class extends (Base as RoomClass) {
+    constructor(...args: any[]) {
+      super(...args);
+      patch(this, roomName, opts);
+    }
+  };
+  Object.defineProperty(Wrapped, "name", { value: Base.name });
+  Object.defineProperty(Wrapped, INSTRUMENTED, { value: true });
+  return Wrapped as unknown as T;
+}
+
+export function isInstrumented(klass: unknown): boolean {
+  return typeof klass === "function" && (klass as unknown as Record<symbol, unknown>)[INSTRUMENTED] === true;
+}
+
+function patch(room: Room, roomName: string, opts: InstrumentOptions): void {
+  const r = room as unknown as Record<string, unknown>;
+  const own = <K extends string>(k: K): AnyFn | undefined => (typeof r[k] === "function" ? (r[k] as AnyFn) : undefined);
+
+  // ด่านรหัสเชิญและจำนวนผู้เล่นชั้นที่สอง (ชั้นแรกอยู่ที่คำขอจับคู่ใน guardMatchmaking ก่อนสร้างห้อง)
+  const onAuth = own("onAuth")!;
+  r.onAuth = async function (this: Room, client: unknown, options: unknown, context?: { ip?: string }) {
+    const net = maskIp(context?.ip);
+    admitJoin(roomName, options, context?.ip, opts.maxPlayers ?? 0);
+    try {
+      return await onAuth.call(this, client, options, context);
+    } catch (err) {
+      const code = errorCode(err);
+      // พาไปห้องที่ถูก (4310) เป็นทางปกติ ไม่นับว่าถูกปฏิเสธ
+      if (code !== JOIN_REDIRECT_CODE) {
+        totals.rejected++;
+        betaLog("join-rejected", { room: roomName, reason: (err as Error)?.message, code, net });
+      }
+      throw err;
+    }
+  };
+
+  const onCreate = own("onCreate");
+  r.onCreate = function (this: Room, ...args: unknown[]) {
+    live.add(this);
+    betaLog("room-create", { room: roomName, roomId: this.roomId });
+    return onCreate?.apply(this, args);
+  };
+
+  const onDispose = own("onDispose");
+  r.onDispose = async function (this: Room, ...args: unknown[]) {
+    try {
+      return await onDispose?.apply(this, args);
+    } finally {
+      live.delete(this);
+      betaLog("room-dispose", { room: roomName, roomId: this.roomId });
+    }
+  };
+
+  const onJoin = own("onJoin");
+  if (onJoin) {
+    r.onJoin = async function (this: Room, client: { auth?: unknown; sessionId: string }, ...rest: unknown[]) {
+      try {
+        await onJoin.call(this, client, ...rest);
+      } catch (err) {
+        totals.rejected++;
+        betaLog("join-rejected", { room: roomName, name: characterName(client.auth), reason: (err as Error)?.message, code: errorCode(err) });
+        throw err;
+      }
+      totals.joins++;
+      betaLog("join", { room: roomName, name: characterName(client.auth), players: playerCount() });
+    };
+  }
+
+  const onLeave = own("onLeave");
+  if (onLeave) {
+    r.onLeave = function (this: Room, client: { auth?: unknown }, code?: number) {
+      totals.leaves++;
+      betaLog("leave", { room: roomName, name: characterName(client.auth), code, players: Math.max(0, playerCount()) });
+      return onLeave.call(this, client, code);
+    };
+  }
+
+  const onDrop = own("onDrop");
+  if (onDrop) {
+    r.onDrop = function (this: Room, client: { auth?: unknown }, code?: number) {
+      betaLog("drop", { room: roomName, name: characterName(client.auth), code });
+      return onDrop.call(this, client, code);
+    };
+  }
+
+  const onReconnect = own("onReconnect");
+  if (onReconnect) {
+    r.onReconnect = function (this: Room, client: { auth?: unknown }, ...rest: unknown[]) {
+      betaLog("reconnect", { room: roomName, name: characterName(client.auth) });
+      return onReconnect.call(this, client, ...rest);
+    };
+  }
+
+  // จับเวลาทุกรอบของห้อง (ห้องเรียกใน onCreate)
+  const setFixedTimestep = own("setFixedTimestep");
+  if (setFixedTimestep) {
+    r.setFixedTimestep = function (this: Room, step: AnyFn, ...rest: unknown[]) {
+      const timed = function (this: unknown, ...a: unknown[]) {
+        const t0 = performance.now();
+        try {
+          return step.apply(this, a);
+        } finally {
+          recordTick(performance.now() - t0);
+        }
+      };
+      return setFixedTimestep.call(this, timed, ...rest);
+    };
+  }
+
+  // ข้อความชนิดที่ห้องไม่รู้จัก: Colyseus ตัดการเชื่อมต่อคนส่งเหมือนเดิม เราแค่บันทึกไว้ (ห้องที่มีตัวรับเองไม่แตะ)
+  if (r.onUnhandledMessage === undefined) {
+    r.onUnhandledMessage = function (client: { auth?: unknown }, type: unknown) {
+      totals.rejected++;
+      betaLog("message-rejected", { room: roomName, type: String(type).slice(0, 40), name: characterName(client?.auth), reason: "unknown-type" });
+    };
+  }
+
+  // นับและจับเวลาข้อความเข้า · ตัวรับที่ล้มบันทึกไว้แล้วโยนต่อตามเดิม
+  const messages = r.messages as Record<string, AnyFn | { format: unknown; handler: AnyFn }> | undefined;
+  if (messages) {
+    for (const [type, entry] of Object.entries(messages)) {
+      const handler = typeof entry === "function" ? entry : entry?.handler;
+      if (typeof handler !== "function") continue;
+      const wrapped = function (this: unknown, client: { auth?: unknown }, ...a: unknown[]) {
+        const t0 = performance.now();
+        totals.messages++;
+        try {
+          const out = handler.call(this, client, ...a);
+          if (out && typeof (out as Promise<unknown>).catch === "function") {
+            (out as Promise<unknown>).catch((err: unknown) => {
+              totals.messageErrors++;
+              betaLog("message-error", { room: roomName, type, name: characterName(client?.auth), error: err as Error });
+            });
+          }
+          return out;
+        } catch (err) {
+          totals.messageErrors++;
+          betaLog("message-error", { room: roomName, type, name: characterName(client?.auth), error: err as Error });
+          throw err;
+        } finally {
+          totals.messageMs += performance.now() - t0;
+        }
+      };
+      messages[type] = typeof entry === "function" ? wrapped : { ...entry, handler: wrapped };
+    }
+  }
+}
