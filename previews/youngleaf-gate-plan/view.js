@@ -97,8 +97,9 @@ for(const id of matrix.flat()){
   const b=slot(...pos(id),'place'+(open?' open':''));
   b.dataset.place=id;
   const [cx,cy]=art[id];
+  const source=id==='n'?'../world-gates-patch1/forest.png':'../../art/final/world-atlas-v1/terrain.png';
   const w=(id==='c'||id==='n'?172:id==='sw'||id==='w'?113:139);
-  b.innerHTML='<svg aria-hidden="true" viewBox="'+[cx-w/2,cy-w*.19,w,w*.53].join(' ')+'" preserveAspectRatio="xMidYMid slice"><image href="../../art/final/world-atlas-v1/terrain.png" width="1672" height="941"/></svg><span>'+(open?'':lock)+names[id]+'</span>';
+  b.innerHTML='<svg aria-hidden="true" viewBox="'+[cx-w/2,cy-w*.19,w,w*.53].join(' ')+'" preserveAspectRatio="xMidYMid slice"><image href="'+source+'" x="'+(id==='n'?cx-290:0)+'" y="'+(id==='n'?cy-180:0)+'" width="'+(id==='n'?960:1672)+'" height="'+(id==='n'?600:941)+'"/></svg><span>'+(open?'':lock)+names[id]+'</span>';
   b.onclick=()=>network(id);
 }
 for(const [id,a,b,type] of links){

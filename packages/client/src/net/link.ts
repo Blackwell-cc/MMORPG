@@ -30,6 +30,7 @@ import type { BuybackMessage, BuybackResult, LockItemMessage, LockResult, SellCa
 import type { BuyCartMessage, BuyCartResult, BuyMessage, BuyResult, UseItemMessage, UseItemResult } from "./shop-protocol.ts";
 import type { EquipMessage, EquipResult, UnequipMessage } from "./shop-protocol.ts";
 import type { StorageDepositMessage, StorageResult, StorageWithdrawMessage } from "./shop-protocol.ts";
+import type { ChooseNameMessage, NameRequiredEvent, NameResult } from "./name-protocol.ts";
 
 /** สิ่งที่ทั้ง MapSchema ของ Colyseus และ Map ธรรมดามีเหมือนกัน */
 export interface ReadonlyMapLike<V> {
@@ -89,6 +90,10 @@ export interface LinkEvents {
   allocateStatsResult: (e: AllocateStatsResult) => void;
   /** (ลูกทีม ข เพิ่ม 14 ธ.ค.) ผลยืนยันแต้มสกิล (S2C.learnSkillsResult) */
   learnSkillsResult: (e: LearnSkillsResult) => void;
+  /** (แชมป์ G1.2) ตัวละครยังไม่ได้เลือกชื่อ (S2C.nameRequired) ตอนเข้าห้องและทุกครั้งที่ต่อใหม่จนกว่าจะบันทึก */
+  nameRequired: (e: NameRequiredEvent) => void;
+  /** (แชมป์ G1.2) ผลการตั้งชื่อ (S2C.nameResult) */
+  nameResult: (e: NameResult) => void;
 }
 
 export interface GameLink {
@@ -134,6 +139,11 @@ export interface GameLink {
    */
   sendAllocateStats?(msg: AllocateStatsMessage): boolean;
   sendLearnSkills?(msg: LearnSkillsMessage): boolean;
+  /**
+   * (แชมป์ G1.2) ตั้งชื่อตัวละคร (C2S.chooseName) · requestId เดิมได้ผลเดิม ไม่บันทึกซ้ำ
+   * ห้องที่ไม่มีตัวรับตัดการเชื่อมต่อ: ฉากส่งเฉพาะหลังได้ S2C.nameRequired (เซิร์ฟเวอร์รองรับ)
+   */
+  sendChooseName?(msg: ChooseNameMessage): boolean;
   /**
    * (ลูกทีม ง 13 ธ.ค.) ขอพุ่ง · ห้องที่ไม่มีตัวรับ "dash" จะตัดการเชื่อมต่อ (Colyseus 0.18 นอกโหมดพัฒนา)
    * ฉากจึงส่งเฉพาะเมื่อสถานะตัวเรามี dashReadyAt (เซิร์ฟเวอร์รองรับ)

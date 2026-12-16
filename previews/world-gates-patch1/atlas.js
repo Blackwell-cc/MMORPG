@@ -26,10 +26,21 @@ function item(root,tag,attrs,key,label,focus=true){
 const place=(x,y,scale=1)=>'translate('+x+' '+y+') scale('+scale+')';
 // A continuous background spans all nine zones. Fade its apron outside
 // the common perimeter, leaving the original distant terrain in place.
-function drawTerrain(defs){
+// One feathered woodland overlay. Preserve the rest of the approved atlas and all gate coordinates.
+function woodland(defs,ground,layout){
+  const bounds={x:420,y:180,width:660,height:275};
+  const blur=add(defs,'filter',{id:'woodland-fade',filterUnits:'userSpaceOnUse',...bounds});
+  add(blur,'feGaussianBlur',{stdDeviation:aligned?8:3});
+  const mask=add(defs,'mask',{id:'woodland-mask',maskUnits:'userSpaceOnUse',...bounds});
+  const basin='M465 288 Q490 214 593 207 Q685 203 730 268 L755 330 Q753 357 694 378 L613 419 L577 425 L536 391 Q459 394 465 288Z';
+  add(mask,'path',{d:aligned?basin:layout.zones.n,fill:'white',stroke:'white','stroke-width':5,filter:'url(#woodland-fade)'});
+  const box=aligned?{x:350,y:153,width:960,height:600}:{x:478,y:144,width:1250,height:625};
+  add(ground,'image',{...box,href:'forest.png',mask:'url(#woodland-mask)',preserveAspectRatio:'none',id:'woodland'});
+}
+function drawTerrain(defs,layout){
   const ground=add(scene,'g',{id:'terrain'});
   add(ground,'use',{href:'#land'});
-  if(!aligned)return;
+  if(!aligned)return woodland(defs,ground,layout);
   const rect={x:350,y:153,width:960,height:600};
   const soft=add(defs,'filter',{id:'rim-fade',filterUnits:'userSpaceOnUse',...rect});
   add(soft,'feGaussianBlur',{stdDeviation:12});
@@ -38,6 +49,7 @@ function drawTerrain(defs){
     'stroke-width':60,'stroke-linejoin':'round',filter:'url(#rim-fade)'});
   add(ground,'image',{...rect,href:'../../art/final/world-atlas-seams/terrain.png',
     preserveAspectRatio:'none',mask:'url(#rim-mask)'});
+  woodland(defs,ground,layout);
 }
 const tags={
   proposed:{n:[620,357],ne:[831,347],e:[1042,356],nw:[596,472],c:[819,482],
@@ -89,7 +101,7 @@ function draw(){
   svg.classList.toggle('overview',!detail);
   scene.replaceChildren();
   const defs=add(scene,'defs',{});
-  drawTerrain(defs);
+  drawTerrain(defs,layout);
   // Apply exploration status to the shared terrain only. Both open zones keep their source colours.
   const locked=add(defs,'clipPath',{id:'locked'});
   add(locked,'path',{'clip-rule':'evenodd',d:'M0 0H1672V941H0Z'+atlas.open.map(k=>layout.zones[k]).join('')});

@@ -71,6 +71,7 @@ import type { BuybackRecord, BuyCartRecord, BuyRecord, CartSaleRecord, GrowthLoa
 import type { ItemService } from "../items/item-service.ts";
 import type { StorageDecision } from "../items/storage-service.ts";
 import { flushGrowth, GrowthSeat, handleGrowthRequest, loadGrowthFor, sendGrowth } from "../growth/room-growth.ts";
+import { handleChooseName, sendNameRequired } from "../naming/name-messages.ts";
 
 /** จำคำตอบของ interact ล่าสุดต่อผู้เล่นไม่เกินเท่านี้ (requestId เดิมได้คำตอบเดิม) */
 const ANSWER_MEMORY = 64;
@@ -175,6 +176,8 @@ export class TownRoom extends Room<{ state: FieldState }> {
     // (14 ธ.ค.) ลงแต้มสเตตัส/สกิล ใช้ได้ทั้งเมืองและทุ่ง
     [C2S.allocateStats]: (client: Client, msg: unknown) => this.handleGrowth("stats", client, msg),
     [C2S.learnSkills]: (client: Client, msg: unknown) => this.handleGrowth("skills", client, msg),
+    // (แชมป์ 16 ธ.ค. G1.2) ตั้งชื่อตอนเข้าเกมครั้งแรก ทั้งเมืองและทุ่ง
+    [C2S.chooseName]: (client: Client, msg: unknown) => this.handleName(client, msg),
     // เมืองไม่มีการต่อสู้และไม่มีของบนพื้น ตอบปฏิเสธเพื่อให้เครื่องผู้เล่นรู้ ไม่ปล่อยเงียบ
     [C2S.attack]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "no-combat"),
     [C2S.pickup]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "no-combat"),
@@ -233,6 +236,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     sendGrowth(client, rt.growth, rt.state.level);
     await this.sendInventory(client, rt.playerId);
     await sendQuestSnapshot(client, rt.playerId, "TownRoom");
+    await sendNameRequired(client, rt.playerId, "TownRoom");
     if (!existing) await recordArrival(rt.playerId, TOWN_MAP_ID);
   }
 
@@ -258,6 +262,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     sendGrowth(client, rt.growth, rt.state.level);
     await this.sendInventory(client, rt.playerId);
     await sendQuestSnapshot(client, rt.playerId, "TownRoom");
+    await sendNameRequired(client, rt.playerId, "TownRoom");
   }
 
   override onLeave(client: Client) {
@@ -391,6 +396,20 @@ export class TownRoom extends Room<{ state: FieldState }> {
   private runtimeByPlayerId(playerId: string): TownRuntime | undefined {
     for (const rt of this.runtimes.values()) if (rt.playerId === playerId) return rt;
     return undefined;
+  }
+
+  /** (แชมป์ 16 ธ.ค. G1.2) C2S.chooseName · สำเร็จแล้วเปลี่ยนชื่อบนหัวทันที (ตัวละครที่ยังอยู่ในห้อง) */
+  private handleName(client: Client, raw: unknown) {
+    const rt = this.runtimes.get(client.sessionId);
+    if (!rt) return;
+    const playerId = rt.playerId;
+    void handleChooseName(client, raw, playerId, {
+      reject: (requestId, reason) => this.reject(client, requestId, reason),
+      applyName: (name) => {
+        const now = this.runtimeByPlayerId(playerId);
+        if (now) now.state.name = name;
+      },
+    }, "TownRoom");
   }
 
   private async sendInventory(client: Client, playerId: string) {
