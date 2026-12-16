@@ -44,19 +44,22 @@
       "ref": "kai",
       "npcId": null,
       "mapId": null,
-      "placement": "ประตูฝั่งเมือง · ขากลับและฉากกิลด์ต้องกำหนดจุดคุยตามขั้น"
+      "placement": "ประตูฝั่งเมือง · ขากลับและฉากกิลด์ต้องกำหนดจุดคุยตามขั้น",
+      "prototypePointRef": "kai-return"
     },
     "ลูน่า": {
       "ref": "luna",
       "npcId": null,
       "mapId": null,
-      "placement": "โต๊ะกิลด์"
+      "placement": "โต๊ะกิลด์",
+      "prototypePointRef": "luna-guild"
     },
     "เซน": {
       "ref": "zen",
       "npcId": null,
       "mapId": null,
-      "placement": "จุดพักใกล้ป้ายในทุ่งใบอ่อน"
+      "placement": "จุดพักใกล้ป้ายในทุ่งใบอ่อน",
+      "prototypePointRef": "old-sign-back"
     },
     "นาเดีย": {
       "ref": "nadia",
@@ -90,18 +93,20 @@
       "status": "needs-placement"
     },
     "kai-return": {
-      "mapId": null,
-      "x": null,
-      "y": null,
+      "mapId": "town-01",
+      "x": 4145,
+      "y": 1206,
       "binding": "kai",
-      "status": "needs-placement"
+      "status": "prototype-bound-G10.30",
+      "placementApproval": "integration-prototype; final-art-not-selected"
     },
     "luna-guild": {
-      "mapId": null,
-      "x": null,
-      "y": null,
+      "mapId": "town-01",
+      "x": 3965,
+      "y": 1206,
       "binding": "luna",
-      "status": "needs-placement"
+      "status": "prototype-bound-G10.30",
+      "placementApproval": "integration-prototype; final-art-not-selected"
     },
     "zen-sign-rest": {
       "mapId": null,
@@ -118,34 +123,39 @@
       "status": "G8.17"
     },
     "old-sign-front": {
-      "mapId": null,
-      "x": null,
-      "y": null,
-      "status": "needs-placement"
+      "mapId": "meadow-01",
+      "x": 5050,
+      "y": 3700,
+      "status": "prototype-bound-G10.30",
+      "placementApproval": "integration-prototype; final-art-not-selected"
     },
     "old-sign-back": {
-      "mapId": null,
-      "x": null,
-      "y": null,
-      "status": "needs-placement"
+      "mapId": "meadow-01",
+      "x": 5050,
+      "y": 3700,
+      "status": "prototype-bound-G10.30",
+      "placementApproval": "integration-prototype; final-art-not-selected"
     },
     "return-route-observation": {
-      "mapId": null,
-      "x": null,
-      "y": null,
-      "status": "needs-placement"
+      "mapId": "meadow-01",
+      "x": 4300,
+      "y": 2900,
+      "status": "prototype-bound-G10.30",
+      "placementApproval": "integration-prototype; final-art-not-selected"
     },
     "guild-original-report": {
-      "mapId": null,
-      "x": null,
-      "y": null,
-      "status": "needs-interaction-binding"
+      "mapId": "town-01",
+      "x": 4055,
+      "y": 1206,
+      "status": "prototype-bound-G10.30",
+      "placementApproval": "integration-prototype; final-art-not-selected"
     },
     "guild-revised-report": {
-      "mapId": null,
-      "x": null,
-      "y": null,
-      "status": "needs-interaction-binding"
+      "mapId": "town-01",
+      "x": 4055,
+      "y": 1206,
+      "status": "prototype-bound-G10.30",
+      "placementApproval": "integration-prototype; final-art-not-selected"
     }
   },
   "quests": [
@@ -1369,8 +1379,9 @@
     "implementationNotes": "approved-balance.md"
   },
   "progressionApproval": {
-    "date": "2026-12-16",
+    "date": "2026-12-17",
     "task": "G10.29",
     "status": "owner-approved"
-  }
+  },
+  "prototypeBindingsTask": "G10.30"
 }
