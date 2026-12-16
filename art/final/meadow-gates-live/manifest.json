@@ -1,0 +1,248 @@
+{
+  "status": "approved",
+  "map": "meadow-01",
+  "source": "../../../previews/meadow-gate-study/",
+  "remove": [
+    "town-gate:6620:572",
+    "elm:5333:3992",
+    "bush:5335:4066",
+    "fern:5390:3965",
+    "rock:5660:4094",
+    "rock:5663:3802",
+    "elm:342:2272",
+    "bush:227:2281",
+    "birch:5466:4283",
+    "oak:5665:4285",
+    "oak:99:2194",
+    "oak:51:2307",
+    "oak:7595:2194",
+    "elm:7615:2307"
+  ],
+  "items": [
+    {
+      "id": "field-south",
+      "file": "gates/south.webp",
+      "x": 5500,
+      "y": 4140,
+      "cell": [
+        887,
+        887
+      ],
+      "anchor": [
+        444,
+        805
+      ],
+      "worldWidth": 720,
+      "worldHeight": 720,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": -198,
+          "dy": -60,
+          "w": 206,
+          "h": 144
+        },
+        {
+          "shape": "rect",
+          "dx": 198,
+          "dy": -60,
+          "w": 206,
+          "h": 144
+        }
+      ],
+      "shadow": null
+    },
+    {
+      "id": "field-north",
+      "file": "gates/north.webp",
+      "x": 6620,
+      "y": 566,
+      "cell": [
+        887,
+        887
+      ],
+      "anchor": [
+        444,
+        798
+      ],
+      "worldWidth": 558,
+      "worldHeight": 558,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 0,
+          "dy": -64,
+          "w": 474,
+          "h": 132
+        }
+      ],
+      "shadow": [
+        234.35999999999999,
+        49
+      ]
+    },
+    {
+      "id": "field-west",
+      "file": "gates/west.webp",
+      "x": 249,
+      "y": 2088,
+      "cell": [
+        887,
+        887
+      ],
+      "anchor": [
+        624,
+        765
+      ],
+      "worldWidth": 537,
+      "worldHeight": 537,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": -133,
+          "dy": -94,
+          "w": 176,
+          "h": 166
+        },
+        {
+          "shape": "rect",
+          "dx": 25,
+          "dy": -130,
+          "w": 195,
+          "h": 87
+        }
+      ],
+      "shadow": [
+        225.54,
+        49
+      ]
+    },
+    {
+      "id": "field-east",
+      "file": "gates/east.webp",
+      "x": 7440,
+      "y": 2056,
+      "cell": [
+        887,
+        887
+      ],
+      "anchor": [
+        321,
+        805
+      ],
+      "worldWidth": 558,
+      "worldHeight": 558,
+      "layer": "depth",
+      "colliders": [
+        {
+          "shape": "rect",
+          "dx": 143,
+          "dy": -88,
+          "w": 180,
+          "h": 181
+        },
+        {
+          "shape": "rect",
+          "dx": -12,
+          "dy": -137,
+          "w": 160,
+          "h": 90
+        }
+      ],
+      "shadow": [
+        234.35999999999999,
+        49
+      ]
+    },
+    {
+      "id": "path-glade",
+      "file": "gates/path-glade.webp",
+      "x": 3730,
+      "y": 2594,
+      "cell": [
+        220,
+        514
+      ],
+      "anchor": [
+        0,
+        514
+      ],
+      "worldWidth": 220,
+      "worldHeight": 514,
+      "layer": "water",
+      "colliders": [],
+      "shadow": null
+    },
+    {
+      "id": "path-south",
+      "file": "gates/path-south.webp",
+      "x": 5390,
+      "y": 4320,
+      "cell": [
+        220,
+        960
+      ],
+      "anchor": [
+        0,
+        960
+      ],
+      "worldWidth": 220,
+      "worldHeight": 960,
+      "layer": "water",
+      "colliders": [],
+      "shadow": null
+    },
+    {
+      "id": "path-west",
+      "file": "gates/path-west.webp",
+      "x": 30,
+      "y": 2270,
+      "cell": [
+        1204,
+        240
+      ],
+      "anchor": [
+        0,
+        240
+      ],
+      "worldWidth": 1204,
+      "worldHeight": 240,
+      "layer": "water",
+      "colliders": [],
+      "shadow": null
+    },
+    {
+      "id": "path-east",
+      "file": "gates/path-east.webp",
+      "x": 7060,
+      "y": 2210,
+      "cell": [
+        590,
+        220
+      ],
+      "anchor": [
+        0,
+        220
+      ],
+      "worldWidth": 590,
+      "worldHeight": 220,
+      "layer": "water",
+      "colliders": [],
+      "shadow": null
+    }
+  ],
+  "files": {
+    "south.webp": "8080d21b5ddc6afd47888f975de50537a0c28017e15fa29e2436148181ae8fb3",
+    "north.webp": "3497898f46a6ec41593901c89e2b86a9b50fdfc98034710c9555261db6446093",
+    "west.webp": "e1724924146bd5eb9715a75394c4e3f833ef64d5e67a0422313b3d259d67af26",
+    "east.webp": "f1f8b8b96d3dce34a717422449bd33aa22e27d67c27dc96adb59c566fbc7e052",
+    "path-glade.webp": "d19af456bc685bb5ad979a52af336c7b196af9d49c1e80c993e2edebeab2a036",
+    "path-south.webp": "d5e0c458d0039c0f4b53f0e59b99ce5fbe8f834fe82c9c8c5c60ea0d5817cb88",
+    "path-west.webp": "79df7bd67d8536f9d6db6f25adedcb291e9b5c300d725ccf9a3dc15bb171a383",
+    "path-east.webp": "1198b7722dba0f20258cbd820edb56a8268459e7e1e1e57944c07226f03651ca",
+    "meadow-01.webp": "58e9905a7b8c6abb9a300afd4a2a5ec59e7b367d66c4c3b6acf8f08d686f95ee"
+  }
+}
