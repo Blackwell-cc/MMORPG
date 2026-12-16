@@ -1,5 +1,7 @@
 # UPCLASS Online · ภาพที่เลือกและไฟล์สำหรับทำงานต่อ
 
+**มาตรฐานส่งต่อ UI ตามคำขอเจ้าของ 16 ธ.ค. 2026** แนบโค้ดและคอมโพเนนต์ที่ใช้จริงในการทำตัวอย่าง ประกบสไตล์ ขนาดและสูตรสเกล ภาพ ไอคอน ฟอนต์ สิทธิ์ใช้งานที่เกี่ยวข้อง และวิธีทดสอบ พร้อมแยกภาพรอตรวจจากภาพที่รับแล้ว ตัวอย่าง [ชุดกิลด์](../previews/guild-window/kit/README.md) ใช้ข้อมูลจำลองโดยแยกสัญญาเชื่อมระบบ
+
 16 ธ.ค. 2026 · Codex · `codex/approved-handoff` ฐาน `6cbcaa6` · [กระดานงาน](../task-board.md) · [ข้อมูล 18 หมวด](../data/) · [คลังภาพ](../art/) · [รายการพรีวิว](../previews/)
 
 **ประกาศสำหรับ Claude Code และแชททีม** ก่อนเริ่มงานให้ตรวจแถวเปิดในกระดานและดูหน้าที่มีใน [ไคลเอนต์](../packages/client/src/ui/) ก่อน ใช้ภาพและโค้ดที่ตรงกับตัวเลือกด้านล่าง เมื่อเจ้าของเลือกงานใหม่ ให้ส่งภาพที่เลือกพร้อมไฟล์ต้นฉบับ โค้ดที่ทำเสร็จแล้ว วิธีทดสอบ และปรับงานต่อในกระดานรอบเดียวกัน แยกข้อเสนอที่ยังรอตรวจ เก็บงานระหว่างทำไว้กับผู้รับผิดชอบตาม [วิธีทำงานร่วมกัน](../docs/github-workflow.md)
@@ -34,6 +36,7 @@
 | เพื่อน A และคำขอ · G11.18 G11.20 | [รายชื่อ](../previews/party-hud/friends-A.jpg) · [คำขอ](../previews/party-hud/friends-requests.jpg) | [ข้อมูลที่แสดง](visual-handoff-auto.md#friends) · [ส่งต่อ G11.17 และ G11.19](visual-handoff-auto.md#friend-requests) · [ต้นฉบับ](../previews/party-hud/friends.cjs) · [สไตล์](../previews/party-hud/friends.css) |
 | จัดการเพื่อน · G11.21 | [เมนู คนโปรด ลบเพื่อน ปลดบล็อก](../previews/party-hud/friends-actions.jpg) | [ส่งต่อ G11.5 G11.17 G11.19](visual-handoff-auto.md#friends-actions) · [ต้นฉบับ](../previews/party-hud/friends-actions.cjs) · [สไตล์](../previews/party-hud/friends-actions.css) |
 | กิลด์ · G11.22 | [A หน้าหลัก](../previews/guild-window/A.jpg) · [B หน้าสมาชิก](../previews/guild-window/B.jpg) | [ส่งต่อ G11.7 และ G11.4](visual-handoff-guild-window.md) · [ต้นฉบับ](../previews/guild-window/render.cjs) · [สไตล์](../previews/guild-window/guild.css) |
+| เมนูสมาชิกกิลด์ · G11.23 | [4 ภาพที่ผ่าน](../previews/guild-window/member-actions.jpg) | [ส่งต่อ G11.7 และ G11.25](visual-handoff-guild-window.md#member-actions) · [คอมโพเนนต์และวิธีส่งออก](../previews/guild-window/kit/README.md) |
 | กระเป๋า อุปกรณ์ ร้าน | [กระเป๋าเดิม](../previews/inventory/README.md) · [ภาพประกอบ V97](visual-handoff-v97.md) | [กระเป๋า V88](../packages/client/src/ui/bag-v88.ts) · [ร้าน D2](../packages/client/src/ui/shop-d2.ts) · [ไอเทม V93](../art/final/items-v93/manifest.json) |
 | ผังสกิล Warrior B · เส้นทางอาชีพ A | [ผัง](../previews/skills/live/preview.png) · [V109 ผ่านครบ 35 ชิ้น · ไอคอนสกิลและส่วนประกอบ UI](visual-handoff-growth-v109.md) · [เส้นทาง](../previews/skills/live/career52.png) · [ไอคอน](../previews/skills/live/icons53-3.png) | [เดโมและวิธีเปิด](../previews/skills/live/README.md) · [ผัง](../previews/skills/live/board.js) · [คลาส](../previews/skills/live/career.js) · [หน้าต่างในเกม](../packages/client/src/ui/skill-window.ts) |
 | ภารกิจและสมุด B | [รับเควส](../previews/quests/live/offer.png) · [สมุด](../previews/quests/journal/journal-B.png) | [เดโม](../previews/quests/live/README.md) · [สมุด](../previews/quests/live/journal.js) · [ส่วนประกอบ V71](../art/final/quest-ui-v71/manifest.json) |
