@@ -14,7 +14,7 @@ h1 span{font:600 18px/32px Prompt;text-align:center;width:36px;background:linear
 .scene{height:364px;display:grid;place-items:center;position:relative;background:linear-gradient(#08272477,#0c252590),url(../../art/final/sound-strip/ground-B-panel.webp) center/cover}
 .chatA{position:relative;left:auto;bottom:auto}
 #nameMenu .scene{justify-items:start;padding-left:23px}
-#nameMenu .p1 strong{color:#15392f;background:#ffda89;border-radius:5px;padding-left:8px;min-width:48px;margin-right:14px}
+#nameMenu .p1 strong{color:#15392f;background:#ffda89;border-radius:5px;padding:0 6px}
 .box{border-radius:15px;background:linear-gradient(115deg,#fff9e6,#f8e5ba);color:#352e21;border:2px solid #75461e;outline:2px solid #e6b85e;outline-offset:-4px;box-shadow:0 0 0 2px #14241f,0 5px 0 #4c321f,0 10px 23px #12160b82;overflow:hidden}
 .menu{position:absolute;right:26px;top:58px;width:235px}
 .cap{background:linear-gradient(#255949,#123933);color:#ffefc3;font-weight:600;font-size:21px;display:flex;align-items:center;gap:12px;padding:10px 20px;border-bottom:2px solid #bf9152}
@@ -79,8 +79,8 @@ document.querySelector('#nameMenu .scene').innerHTML=card('A')+
  '<div class="do"><i class="ico mail"></i>กระซิบ</div><div class="do">'+deny+'บล็อกผู้เล่น</div><div class="do">'+flag+'รายงานข้อความ</div></div>'
 document.querySelector('#whisper .scene').innerHTML='<div class="chat chatA">'+tabs+
  '<div class="peer">'+rin+'<strong>Rin</strong><small>ข้อความส่วนตัว</small></div>'+
- '<div class="feed"><div class="entry p1"><div><strong>Rin</strong>มีขวดยาเหลือไหม?</div><time>14:34</time></div>'+
- '<div class="entry p2"><div><strong>Aster</strong>มีอยู่ 3 ขวด</div><time>14:34</time></div></div>'+
+ '<div class="feed"><div class="entry p1"><div>'+sender('Rin')+'มีขวดยาเหลือไหม?</div><time>14:34</time></div>'+
+ '<div class="entry p2"><div>'+sender('Aster')+'มีอยู่ 3 ขวด</div><time>14:34</time></div></div>'+
  '<div class="composer"><b>ถึง Rin</b><span>เดี๋ยวเอาไปให้ที่สะพานนะ</span>'+send+'</div></div>'
 document.querySelector('#block .cap').insertAdjacentHTML('afterbegin',deny)
 document.querySelector('#report .cap').insertAdjacentHTML('afterbegin',flag)
