@@ -61,8 +61,8 @@ export function createTutorialService(
   store: Pick<WorldStore, "getQuests" | "advanceQuest"> & TutorialLedger & { getInventory(playerId: string): Promise<ItemStack[]> },
   options: { bagRules: (itemTypeId: string) => BagRules },
 ): TutorialService {
-  async function read(playerId: string, mapId: string): Promise<Snapshot> {
-    if(await store.tutorialJellyClaimed(playerId)){await store.advanceQuest({playerId,questId:tutorialCounterId("picked"),eventId:"pickup:tutorial-jelly:"+playerId,goal:TUTORIAL_GOALS.sell});}
+  async function read(playerId: string, mapId: string, repairPickup=true): Promise<Snapshot> {
+    if(repairPickup&&await store.tutorialJellyClaimed(playerId)){await store.advanceQuest({playerId,questId:tutorialCounterId("picked"),eventId:"pickup:tutorial-jelly:"+playerId,goal:TUTORIAL_GOALS.sell});}
     const quests = await store.getQuests(playerId);
     const value = (questId: string) => quests.find((q) => q.questId === questId)?.progress ?? 0;
     const milestone = Math.min(TUTORIAL_MILESTONES, value(TUTORIAL_QUEST_ID));
@@ -186,7 +186,7 @@ export function createTutorialService(
   }
 
   async function apply(playerId: string, fact: TutorialFact, mapId: string): Promise<TutorialApply> {
-    const before = await read(playerId, mapId);
+    const before = await read(playerId, mapId, fact.kind!=="pickup");
     const changed = await record(playerId, fact, before);
     if (changed === "bag-full") return { kind: "bag-full" };
     if (!changed) return { kind: "none" };

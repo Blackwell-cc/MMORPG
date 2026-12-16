@@ -104,6 +104,7 @@ interface InteractOutcome {
 }
 
 interface TownRuntime {
+  saves: Promise<void>;
   sessionId: string;
   playerId: string;
   state: PlayerState;
@@ -354,7 +355,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     st.y = at.y;
     return {
       sessionId, playerId: progress.playerId, state: st, move: { x: 0, y: 0 }, reconnection: null, answers: new Map(), dash: new DashMotor(),
-      sales: new Map(), locks: new Map(), carts: new Map(), buybacks: new Map(), buys: new Map(), buyCarts: new Map(), equips: new Map(),
+      saves: Promise.resolve(), sales: new Map(), locks: new Map(), carts: new Map(), buybacks: new Map(), buys: new Map(), buyCarts: new Map(), equips: new Map(),
       stores: new Map(), gearReads: new GearReads(), growth: new GrowthSeat(growth, progress.level),
     };
   }
@@ -465,10 +466,13 @@ export class TownRoom extends Room<{ state: FieldState }> {
 
   private async handleMainQuestAction(client:Client,raw:unknown){
  const rt=this.runtimes.get(client.sessionId);if(!rt)return;
+ rt.saves=rt.saves.catch(err=>console.error("[mainQuest] previous save",err)).then(async()=>{
  await handleMainQuest(client,raw,{playerId:rt.playerId,mapId:TOWN_MAP_ID,position:{x:rt.state.x,y:rt.state.y},frozen:this.exits.isFrozen(rt.playerId,this.readClock())});
  const tutorial=getServices().tutorial;
  if(tutorial){const p=await tutorial.progress(rt.playerId);rt.state.level=p.level;rt.state.exp=p.exp;rt.state.expToNext=expToNextLevel(p.level);rt.state.maxHp=playerMaxHp(p.level);
  rt.growth.applyJob(applyJobExpGain(p.jobLevel,p.jobExp,0),rt.state);sendGrowth(client,rt.growth,p.level);}
+ }).catch(err=>console.error("[mainQuest] action save",err));
+ await rt.saves;
  }
   private async handleInteract(client: Client, raw: unknown) {
     const rt = this.runtimes.get(client.sessionId);
@@ -917,6 +921,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
 /** รอคำขอคุยทุกอันที่ยังตัดสินไม่เสร็จ (บันทึกภารกิจ) ไม่ล้ม */
 function settleAnswers(rt: TownRuntime): Promise<void> {
   return Promise.allSettled([
+    rt.saves,
     ...rt.answers.values(),
     ...rt.sales.values(),
     ...rt.locks.values(),
