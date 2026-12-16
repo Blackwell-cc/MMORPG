@@ -1,3 +1,4 @@
+import { FIELD_SPRITES } from "@upclass/shared/data/meadow-gates.ts";
 // ภาพแมพแบบแยกชิ้นตาม manifest.json ของ Codex (ทุ่งใบอ่อน v64) · เจ้าของไฟล์: หัวหน้า (12 ธ.ค. 2026)
 //
 // - พื้น: ชิ้น 960 × 720 หน่วยโลก 48 ชิ้น (8 × 6) โหลดเฉพาะชิ้นที่อยู่ในกล้องและรอบ ๆ
@@ -31,6 +32,12 @@ import { absoluteUrl, sharedBitmapDecoder } from "./bitmap-decode.ts";
 /** โฟลเดอร์ภาพของแต่ละแมพ แมพที่ไม่อยู่ในนี้ใช้พื้นแบบเดิม */
 const MAP_ART_DIRS: Readonly<Record<string, string>> = {
   "meadow-01": "art/v64/",
+  "hollowwood-01": "art/hollowwood/",
+  "forest-stairs-01": "art/forest-stairs-01/",
+  "windmill-bluff-01": "art/windmill-bluff-01/",
+  "amber-root-01": "art/amber-root-01/",
+  "caravan-camp-01": "art/caravan-camp-01/",
+  "watchtower-01": "art/watchtower-01/",
   // หมู่บ้านนักผจญภัย v69 (Codex art/final/village-v69 @ 11142cb · tools/sync-village-v69.mjs)
   "town-01": "art/v69/",
 };
@@ -100,6 +107,8 @@ interface Manifest {
   width: number;
   height: number;
   tiles: TileSpec[];
+  covers?: { feet: number; outline: [number, number][] }[];
+  canopies?: [number, number, number, number][];
   sprites: Record<string, SpriteSpec>;
   shadow: { file: string };
   minimap: { file: string };
@@ -274,8 +283,11 @@ export class MapArt {
       if (m.width !== this.layout.width || m.height !== this.layout.height) {
         console.warn(`[map-art] ขนาด manifest (${m.width}×${m.height}) ไม่ตรงผัง ${this.layout.id} (${this.layout.width}×${this.layout.height})`);
       }
+      const field = this.layout.id === "meadow-01";
+      if (field) Object.assign(m.sprites, FIELD_SPRITES);
       const placed: PlacedProp[] = [];
-      this.layout.props.forEach((p, index) => {
+      if (!this.layout.paintedInGround) this.layout.props.forEach((p, index) => {
+        if (field && p.id.startsWith("edge-south") && Math.abs(p.x - 5500) < 100) return;
         const spec = m.sprites[p.id];
         if (!spec) {
           console.warn(`[map-art] ไม่มีภาพของ ${p.id}`);
@@ -338,7 +350,10 @@ export class MapArt {
       this.markerList = m.markers ?? [];
       this.manifest = m;
       this.groundPicture = mapPicture(this.layout.id) ?? m.minimap.file;
-      this.request(this.groundPicture, 1920, 1080, PRI.minimap);
+      if (this.layout.paintedInGround) {
+        // The full painting doubles as the map. Decode it once at source resolution.
+        this.request(this.groundPicture, undefined, undefined, PRI.minimap);
+      } else this.request(this.groundPicture, 1920, 1080, PRI.minimap);
       this.request(m.shadow.file, undefined, undefined, PRI.shadow);
     } catch (err) {
       console.warn("[map-art] โหลด manifest ไม่ได้ ใช้พื้นสีเรียบแทน", err);
@@ -493,6 +508,7 @@ export class MapArt {
   update(view: Rect): void {
     const m = this.manifest;
     if (!m) return;
+    if (this.layout.paintedInGround) return;
     for (const t of m.tiles) {
       const x1 = t.x + t.worldWidth;
       const y1 = t.y + t.worldHeight;
@@ -536,6 +552,17 @@ export class MapArt {
       return;
     }
     const under = this.bitmap(this.groundPicture);
+    if (this.layout.paintedInGround) {
+      this.stat.tilesShown = 1;
+      this.stat.tilesFallback = under ? 0 : 1;
+      this.groundBare = !under;
+      if (under) ctx.drawImage(under, 0, 0, m.width, m.height);
+      else {
+        ctx.fillStyle = "#325846";
+        ctx.fillRect(view.x, view.y, view.width, view.height);
+      }
+      return;
+    }
     const ux = under ? under.width / m.width : 0;
     const uy = under ? under.height / m.height : 0;
     let shown = 0;
@@ -544,8 +571,9 @@ export class MapArt {
       if (!intersects(view, t.x, t.y, t.x + t.worldWidth, t.y + t.worldHeight)) continue;
       shown += 1;
       const tex = this.bitmap(t.file);
-      // ขยายขอบ 0.5 พิกเซลกันเส้นรอยต่อระหว่างชิ้นตอนกล้องอยู่ที่พิกัดเศษ
-      if (tex) ctx.drawImage(tex, t.x - 0.25, t.y - 0.25, t.worldWidth + 0.5, t.worldHeight + 0.5);
+      // ป่าใช้พื้น 1:1 ซ้อนขอบให้เกินหนึ่งพิกเซลจอที่ซูม 0.805 กันช่องว่างเวลาเลื่อนกล้อง
+      const pad = this.layout.id === "hollowwood-01" ? 0.8 : 0.25;
+      if (tex) ctx.drawImage(tex, t.x - pad, t.y - pad, t.worldWidth + 2*pad, t.worldHeight + 2*pad);
       else {
         fallback += 1;
         if (under) ctx.drawImage(under, t.x * ux, t.y * uy, t.worldWidth * ux, t.worldHeight * uy, t.x, t.y, t.worldWidth, t.worldHeight);
@@ -585,6 +613,41 @@ export class MapArt {
   depthSortables(view: Rect, focus: { x: number; y: number } | undefined, nowMs: number): Array<{ y: number; draw: (ctx: CanvasRenderingContext2D) => void }> {
     const out: Array<{ y: number; draw: (ctx: CanvasRenderingContext2D) => void }> = [];
     if (!this.manifest) return out;
+    if (this.layout.paintedInGround) {
+      const m = this.manifest, ground = this.bitmap(this.groundPicture);
+      if (!ground) return out;
+      // Repaint just the foreground silhouettes, sorted at the object's feet.
+      // Keep the local player readable beneath foliage and behind the tower.
+      const cover = (x:number, y:number, half:number, height:number, outline?: Path2D) => {
+        if (!intersects(view,x-half,y-height,x+half,y,12)) return;
+        const mask = outline ?? new Path2D();
+        if (!outline) {
+          mask.ellipse(x,y-height*.66,half,height*.34,0,0,Math.PI*2);
+          mask.rect(x-half*.12,y-height*.4,half*.24,height*.4);
+        }
+        out.push({ y, draw: ctx => {
+          ctx.save();
+          ctx.clip(mask);
+          if (focus && focus.y < y && focus.y > y-height && Math.abs(focus.x-x)<half+32) ctx.globalAlpha *= .38;
+          ctx.drawImage(ground,0,0,m.width,m.height);
+          ctx.restore();
+        }});
+      };
+      for (const c of m.canopies ?? []) cover(...c);
+      for (const {feet, outline} of m.covers ?? []) {
+        const xs = outline.map(([x]) => x);
+        const left = Math.min(...xs), right = Math.max(...xs);
+        const mask = new Path2D();
+        outline.forEach(([x,y], i) => i ? mask.lineTo(x,y) : mask.moveTo(x,y));
+        mask.closePath();
+        cover((left+right)/2, feet, (right-left)/2, feet-Math.min(...outline.map(([,y]) => y)), mask);
+      }
+      if (this.layout.id === "watchtower-01") {
+        const tower = new Path2D("M872 1500 L916 979 L884 973 L886 823 L1084 578 L1274 824 L1276 983 L1230 986 L1250 1220 L1465 1149 L1560 1233 L1548 1500 Z");
+        cover(1210,1500,352,930,tower);
+      }
+      return out;
+    }
     const dt = Math.min(0.1, Math.max(0, (nowMs - this.lastFadeAt) / 1000));
     this.lastFadeAt = nowMs;
     const step = dt * 6;
@@ -714,7 +777,7 @@ export class MapArt {
     let tilesPending = 0;
     let bytes = 0;
     let images = 0;
-    const tileFiles = new Set(m?.tiles.map((t) => t.file) ?? []);
+    const tileFiles = new Set(this.layout.paintedInGround ? [this.groundPicture] : m?.tiles.map((t) => t.file) ?? []);
     let sheets = 0;
     let sheetBytes = 0;
     for (const [file, e] of this.cache) {

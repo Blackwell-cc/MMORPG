@@ -1,0 +1,842 @@
+{
+  "id": "hollowwood-01",
+  "width": 7680,
+  "height": 4320,
+  "tiles": [
+    {
+      "file": "ground-0-0.webp",
+      "x": 0,
+      "y": 0,
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground-1-0.webp",
+      "x": 960,
+      "y": 0,
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground-2-0.webp",
+      "x": 1920,
+      "y": 0,
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground-3-0.webp",
+      "x": 2880,
+      "y": 0,
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground-4-0.webp",
+      "x": 3840,
+      "y": 0,
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground-5-0.webp",
+      "x": 4800,
+      "y": 0,
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground-6-0.webp",
+      "x": 5760,
+      "y": 0,
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground-7-0.webp",
+      "x": 6720,
+      "y": 0,
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground-0-1.webp",
+      "x": 0,
+      "y": 720,
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground-1-1.webp",
+      "x": 960,
+      "y": 720,
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground-2-1.webp",
+      "x": 1920,
+      "y": 720,
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground-3-1.webp",
+      "x": 2880,
+      "y": 720,
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground-4-1.webp",
+      "x": 3840,
+      "y": 720,
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground-5-1.webp",
+      "x": 4800,
+      "y": 720,
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground-6-1.webp",
+      "x": 5760,
+      "y": 720,
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground-7-1.webp",
+      "x": 6720,
+      "y": 720,
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground-0-2.webp",
+      "x": 0,
+      "y": 1440,
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground-1-2.webp",
+      "x": 960,
+      "y": 1440,
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground-2-2.webp",
+      "x": 1920,
+      "y": 1440,
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground-3-2.webp",
+      "x": 2880,
+      "y": 1440,
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground-4-2.webp",
+      "x": 3840,
+      "y": 1440,
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground-5-2.webp",
+      "x": 4800,
+      "y": 1440,
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground-6-2.webp",
+      "x": 5760,
+      "y": 1440,
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground-7-2.webp",
+      "x": 6720,
+      "y": 1440,
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground-0-3.webp",
+      "x": 0,
+      "y": 2160,
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground-1-3.webp",
+      "x": 960,
+      "y": 2160,
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground-2-3.webp",
+      "x": 1920,
+      "y": 2160,
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground-3-3.webp",
+      "x": 2880,
+      "y": 2160,
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground-4-3.webp",
+      "x": 3840,
+      "y": 2160,
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground-5-3.webp",
+      "x": 4800,
+      "y": 2160,
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground-6-3.webp",
+      "x": 5760,
+      "y": 2160,
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground-7-3.webp",
+      "x": 6720,
+      "y": 2160,
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground-0-4.webp",
+      "x": 0,
+      "y": 2880,
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground-1-4.webp",
+      "x": 960,
+      "y": 2880,
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground-2-4.webp",
+      "x": 1920,
+      "y": 2880,
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground-3-4.webp",
+      "x": 2880,
+      "y": 2880,
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground-4-4.webp",
+      "x": 3840,
+      "y": 2880,
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground-5-4.webp",
+      "x": 4800,
+      "y": 2880,
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground-6-4.webp",
+      "x": 5760,
+      "y": 2880,
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground-7-4.webp",
+      "x": 6720,
+      "y": 2880,
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground-0-5.webp",
+      "x": 0,
+      "y": 3600,
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground-1-5.webp",
+      "x": 960,
+      "y": 3600,
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground-2-5.webp",
+      "x": 1920,
+      "y": 3600,
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground-3-5.webp",
+      "x": 2880,
+      "y": 3600,
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground-4-5.webp",
+      "x": 3840,
+      "y": 3600,
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground-5-5.webp",
+      "x": 4800,
+      "y": 3600,
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground-6-5.webp",
+      "x": 5760,
+      "y": 3600,
+      "worldWidth": 960,
+      "worldHeight": 720
+    },
+    {
+      "file": "ground-7-5.webp",
+      "x": 6720,
+      "y": 3600,
+      "worldWidth": 960,
+      "worldHeight": 720
+    }
+  ],
+  "sprites": {
+    "oak": {
+      "id": "oak",
+      "file": "../v64/oak.png",
+      "cell": [
+        418,
+        410
+      ],
+      "anchor": [
+        209,
+        373
+      ],
+      "worldWidth": 322.1658536585366,
+      "worldHeight": 316,
+      "shadow": [
+        145,
+        44
+      ],
+      "layer": "depth"
+    },
+    "spruce": {
+      "id": "spruce",
+      "file": "../v64/spruce.png",
+      "cell": [
+        319,
+        389
+      ],
+      "anchor": [
+        160,
+        356
+      ],
+      "worldWidth": 213.2133676092545,
+      "worldHeight": 260,
+      "shadow": [
+        104,
+        31
+      ],
+      "layer": "depth"
+    },
+    "elm": {
+      "id": "elm",
+      "file": "../v64/elm.png",
+      "cell": [
+        416,
+        398
+      ],
+      "anchor": [
+        168,
+        362
+      ],
+      "worldWidth": 305.20603015075375,
+      "worldHeight": 292,
+      "shadow": [
+        119,
+        36
+      ],
+      "layer": "depth"
+    },
+    "birch": {
+      "id": "birch",
+      "file": "../v64/birch.png",
+      "cell": [
+        426,
+        426
+      ],
+      "anchor": [
+        196,
+        368
+      ],
+      "worldWidth": 306,
+      "worldHeight": 306,
+      "shadow": [
+        119.34,
+        29.682000000000002
+      ],
+      "layer": "depth"
+    },
+    "copper": {
+      "id": "copper",
+      "file": "../v64/copper.png",
+      "cell": [
+        426,
+        426
+      ],
+      "anchor": [
+        168,
+        368
+      ],
+      "worldWidth": 302,
+      "worldHeight": 302,
+      "shadow": [
+        117.78,
+        29.294
+      ],
+      "layer": "depth"
+    },
+    "cliff": {
+      "id": "cliff",
+      "file": "../v64/cliff.png",
+      "cell": [
+        426,
+        426
+      ],
+      "anchor": [
+        222,
+        366
+      ],
+      "worldWidth": 229,
+      "worldHeight": 229,
+      "shadow": [
+        89.31,
+        22.213
+      ],
+      "layer": "depth"
+    },
+    "rock": {
+      "id": "rock",
+      "file": "../v64/rock.png",
+      "cell": [
+        384,
+        260
+      ],
+      "anchor": [
+        192,
+        213
+      ],
+      "worldWidth": 135.87692307692308,
+      "worldHeight": 92,
+      "shadow": [
+        68,
+        19
+      ],
+      "layer": "depth"
+    },
+    "bush": {
+      "id": "bush",
+      "file": "../v64/bush.png",
+      "cell": [
+        410,
+        306
+      ],
+      "anchor": [
+        205,
+        257
+      ],
+      "worldWidth": 121.9281045751634,
+      "worldHeight": 91,
+      "shadow": [
+        59,
+        20
+      ],
+      "layer": "depth"
+    },
+    "fern": {
+      "id": "fern",
+      "file": "../v64/fern.png",
+      "cell": [
+        386,
+        266
+      ],
+      "anchor": [
+        193,
+        229
+      ],
+      "worldWidth": 113.18796992481202,
+      "worldHeight": 78,
+      "shadow": [
+        52,
+        18
+      ],
+      "layer": "depth"
+    },
+    "daisy": {
+      "id": "daisy",
+      "file": "../v64/daisy.png",
+      "cell": [
+        426,
+        426
+      ],
+      "anchor": [
+        213,
+        307
+      ],
+      "worldWidth": 62,
+      "worldHeight": 62,
+      "shadow": [
+        24.18,
+        6.014
+      ],
+      "layer": "depth"
+    },
+    "iris": {
+      "id": "iris",
+      "file": "../v64/iris.png",
+      "cell": [
+        426,
+        426
+      ],
+      "anchor": [
+        196,
+        311
+      ],
+      "worldWidth": 65,
+      "worldHeight": 65,
+      "shadow": [
+        25.35,
+        6.305000000000001
+      ],
+      "layer": "depth"
+    },
+    "log": {
+      "id": "log",
+      "file": "../v64/log.png",
+      "cell": [
+        426,
+        426
+      ],
+      "anchor": [
+        213,
+        298
+      ],
+      "worldWidth": 103,
+      "worldHeight": 103,
+      "shadow": [
+        40.17,
+        9.991
+      ],
+      "layer": "depth"
+    },
+    "stump": {
+      "id": "stump",
+      "file": "../v64/stump.png",
+      "cell": [
+        402,
+        298
+      ],
+      "anchor": [
+        201,
+        250
+      ],
+      "worldWidth": 116.01342281879195,
+      "worldHeight": 86,
+      "shadow": [
+        51,
+        16
+      ],
+      "layer": "depth"
+    },
+    "rings": {
+      "id": "rings",
+      "file": "rings.webp",
+      "cell": [
+        627,
+        627
+      ],
+      "anchor": [
+        313,
+        488
+      ],
+      "worldWidth": 825,
+      "worldHeight": 825,
+      "shadow": [
+        330,
+        61.875
+      ],
+      "layer": "depth"
+    },
+    "pool": {
+      "id": "pool",
+      "file": "pool.webp",
+      "cell": [
+        627,
+        627
+      ],
+      "anchor": [
+        313,
+        520
+      ],
+      "worldWidth": 888,
+      "worldHeight": 888,
+      "shadow": [
+        355.20000000000005,
+        66.6
+      ],
+      "layer": "depth"
+    },
+    "caps": {
+      "id": "caps",
+      "file": "caps.webp",
+      "cell": [
+        627,
+        627
+      ],
+      "anchor": [
+        313,
+        443
+      ],
+      "worldWidth": 665,
+      "worldHeight": 665,
+      "shadow": [
+        266,
+        49.875
+      ],
+      "layer": "depth"
+    },
+    "pass": {
+      "id": "pass",
+      "file": "pass.webp",
+      "cell": [
+        627,
+        627
+      ],
+      "anchor": [
+        313,
+        510
+      ],
+      "worldWidth": 891,
+      "worldHeight": 891,
+      "shadow": null,
+      "layer": "deck"
+    },
+    "hollow": {
+      "id": "hollow",
+      "file": "../v64/gates/west.webp",
+      "cell": [
+        887,
+        887
+      ],
+      "anchor": [
+        624,
+        765
+      ],
+      "worldWidth": 619,
+      "worldHeight": 619,
+      "shadow": [
+        251,
+        49
+      ],
+      "layer": "depth"
+    },
+    "rimN": {
+      "id": "rimN",
+      "file": "../v64/fern.png",
+      "cell": [
+        386,
+        266
+      ],
+      "anchor": [
+        193,
+        229
+      ],
+      "worldWidth": 113.18796992481202,
+      "worldHeight": 78,
+      "shadow": [
+        52,
+        18
+      ],
+      "layer": "depth"
+    },
+    "rimW": {
+      "id": "rimW",
+      "file": "../v64/fern.png",
+      "cell": [
+        386,
+        266
+      ],
+      "anchor": [
+        193,
+        229
+      ],
+      "worldWidth": 113.18796992481202,
+      "worldHeight": 78,
+      "shadow": [
+        52,
+        18
+      ],
+      "layer": "depth"
+    },
+    "rimSW": {
+      "id": "rimSW",
+      "file": "../v64/fern.png",
+      "cell": [
+        386,
+        266
+      ],
+      "anchor": [
+        193,
+        229
+      ],
+      "worldWidth": 113.18796992481202,
+      "worldHeight": 78,
+      "shadow": [
+        52,
+        18
+      ],
+      "layer": "depth"
+    },
+    "rimSE": {
+      "id": "rimSE",
+      "file": "../v64/fern.png",
+      "cell": [
+        386,
+        266
+      ],
+      "anchor": [
+        193,
+        229
+      ],
+      "worldWidth": 113.18796992481202,
+      "worldHeight": 78,
+      "shadow": [
+        52,
+        18
+      ],
+      "layer": "depth"
+    },
+    "rimNE": {
+      "id": "rimNE",
+      "file": "../v64/fern.png",
+      "cell": [
+        386,
+        266
+      ],
+      "anchor": [
+        193,
+        229
+      ],
+      "worldWidth": 113.18796992481202,
+      "worldHeight": 78,
+      "shadow": [
+        52,
+        18
+      ],
+      "layer": "depth"
+    },
+    "rimE": {
+      "id": "rimE",
+      "file": "../v64/fern.png",
+      "cell": [
+        386,
+        266
+      ],
+      "anchor": [
+        193,
+        229
+      ],
+      "worldWidth": 113.18796992481202,
+      "worldHeight": 78,
+      "shadow": [
+        52,
+        18
+      ],
+      "layer": "depth"
+    },
+    "rimSE2": {
+      "id": "rimSE2",
+      "file": "../v64/fern.png",
+      "cell": [
+        386,
+        266
+      ],
+      "anchor": [
+        193,
+        229
+      ],
+      "worldWidth": 113.18796992481202,
+      "worldHeight": 78,
+      "shadow": [
+        52,
+        18
+      ],
+      "layer": "depth"
+    },
+    "sill": {
+      "id": "sill",
+      "file": "../v64/fern.png",
+      "cell": [
+        386,
+        266
+      ],
+      "anchor": [
+        193,
+        229
+      ],
+      "worldWidth": 113.18796992481202,
+      "worldHeight": 78,
+      "shadow": [
+        52,
+        18
+      ],
+      "layer": "depth"
+    }
+  },
+  "shadow": {
+    "file": "../v64/prop-shadow.png"
+  },
+  "minimap": {
+    "file": "../v71/map/hollowwood-01.webp"
+  }
+}

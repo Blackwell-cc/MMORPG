@@ -444,6 +444,150 @@
       "sourceBytes": 4440653,
       "bytes": 747760,
       "quality": 90
+    },
+    "hollowwood-01": {
+      "file": "hollowwood-01.webp",
+      "cell": [
+        1920,
+        1080
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 7680,
+      "worldHeight": 4320,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "G9.31 · art/final/hollowwood/layout.json",
+      "sourceId": "hollowwood-01",
+      "bytes": 808698,
+      "quality": 92
+    },
+    "forest-stairs-01": {
+      "file": "forest-stairs-01.webp",
+      "cell": [
+        1920,
+        1080
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 6208,
+      "worldHeight": 3492,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "G9.35 · art/final/west-fields/forest-stairs-01/layout.json",
+      "sourceId": "forest-stairs-01",
+      "bytes": 1096798,
+      "quality": 98
+    },
+    "watchtower-01": {
+      "file": "watchtower-01.webp",
+      "cell": [
+        1920,
+        1080
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 4800,
+      "worldHeight": 2700,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "G9.35 · art/final/west-fields/watchtower-01/layout.json",
+      "sourceId": "watchtower-01",
+      "bytes": 1175126,
+      "quality": 98
+    },
+    "caravan-camp-01": {
+      "file": "caravan-camp-01.webp",
+      "cell": [
+        1920,
+        1080
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 8208,
+      "worldHeight": 4617,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "G9.39 · art/final/caravan-camp/layout.json",
+      "sourceId": "caravan-camp-01",
+      "bytes": 1289142,
+      "quality": 98
+    },
+    "windmill-bluff-01": {
+      "file": "windmill-bluff-01.webp",
+      "cell": [
+        1920,
+        1080
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 5136,
+      "worldHeight": 2889,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "G9.42 · previews/windmill-bluff/plan.mjs",
+      "sourceId": "windmill-bluff-01",
+      "bytes": 1287762,
+      "quality": 98
+    },
+    "amber-root-01": {
+      "file": "amber-root-01.webp",
+      "cell": [
+        1920,
+        1080
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 8416,
+      "worldHeight": 4734,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "G9.45 · art/final/amber-grove/layout.json",
+      "sourceId": "amber-root-01",
+      "bytes": 1229016,
+      "quality": 98
     }
   }
 }

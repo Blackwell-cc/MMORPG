@@ -31,7 +31,7 @@ export class PropLayer {
    * ผังที่วาดติดพื้นแล้ว หรือแมพที่ยังไม่มีภาพแยกชิ้น จะไม่ถูกส่งออกมา
    */
   sortables(view: Rect, focus: { x: number; y: number } | undefined, nowMs: number): Sortable[] {
-    if (this.layout.paintedInGround || !this.art) return [];
+    if (!this.art) return [];
     return this.art.depthSortables(view, focus, nowMs);
   }
 
