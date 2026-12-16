@@ -1,0 +1,29 @@
+:host{display:block;position:absolute;inset:0;pointer-events:none}
+#window{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(var(--fit));box-sizing:border-box;font:500 20px/1.4 SettingsPrompt;white-space:nowrap;pointer-events:auto}
+[role=button],[role=switch],input{cursor:pointer;user-select:none}
+[role=button]:focus-visible,[role=switch]:focus-visible,.track:focus-within{outline:3px solid #e99728;outline-offset:3px}
+.track input{position:absolute;inset:-16px -3px;width:calc(100% + 6px);height:44px;margin:0;opacity:0;z-index:4}
+.track:before,.track:after{pointer-events:none}
+.sample,.sample:first-child{height:88px;gap:7px}
+.sample div{width:89px;flex:none}
+.sample .tray{margin-left:auto}
+.tray{display:flex;align-items:center;gap:.2em;border:.08em solid #e5bb73;border-radius:.44em;padding:.23em;background:linear-gradient(#4b3322,#142c29);box-shadow:0 0 0 .1em #261f16,0 .16em .3em #091a1999;line-height:1;pointer-events:none}
+.tray i{position:relative;display:block;width:2.62em;height:2.62em;border-radius:.32em;background-color:#193834;box-shadow:inset 0 0 0 .075em #f0c787}
+.tray i.empty{background:url(../../art/proposals/hud-v95/slot-empty.png) center/cover}
+.tray i.lock{background:url(../../art/proposals/hud-v95/lock.png) center/63% no-repeat,url(../../art/proposals/hud-v95/slot-disabled.png) center/cover}
+.tray i:before{content:attr(data-key);position:absolute;top:-.12em;left:-.09em;background:#ffe3ae;border-radius:.22em;border:1px solid #573a1c;padding:.18em .29em;font:600 .77em/1 SettingsPrompt;color:#3d2816}
+.tray i:after{content:attr(data-status);position:absolute;right:.15em;bottom:.12em;color:white;font:600 .8em/1 SettingsPrompt;text-shadow:0 1px 3px #101c22;-webkit-text-stroke:.18em #243233;paint-order:stroke fill}
+.tray i.cool:after{inset:0;border-radius:.3em;display:grid;place-items:center;background:#09162475;font-size:1.22em}
+.tray i.cool:before{z-index:1}
+.tray i:first-child{background-image:url(../../art/proposals/growth-v109/skill-sweep.png);background-position:center!important;background-size:cover}
+.tray i+ i{background-size:500% 500%}
+.tray i.empty,.tray i.lock{background-size:cover}
+.tray i.lock{background-size:63% auto,cover}
+.target.no-ring:before{border:none;box-shadow:none}
+.target.no-name span{color:transparent;-webkit-text-stroke:0}
+[hidden]{display:none!important}
+#window .autosave{max-width:490px}
+
+.display section h2{margin-bottom:2px}
+.display .scale{margin:2px 0 8px}
+.display .examples{margin:6px 0 4px}
