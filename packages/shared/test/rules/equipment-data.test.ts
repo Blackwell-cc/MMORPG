@@ -27,7 +27,7 @@ test("อุปกรณ์ 17 ชิ้น: ชนิดไอเทม ซ้�
 
 test("ช่างตีเหล็ก: NPC ร้านในเมือง · ขายครบ 17 ราคาตามที่ตั้ง · รับซื้อครึ่งราคาปัดลง · รับเฉพาะอุปกรณ์", () => {
   const npc = NPC_BY_ID.get("smith")!;
-  assert.equal(npc.name, "ช่างตีเหล็ก");
+  assert.equal(npc.name, "บรอน · ช่างตีเหล็ก");
   assert.equal(npc.shop, true);
   assert.equal(npc.role, "talk");
   const price = (look: string) => ["sword", "shield", "outfit", "pants"].map((k) => buyPriceOf("smith", `${{ sword: "weapon", shield: "offhand", outfit: "top", pants: "bottom" }[k]}.${look}-${k}`));

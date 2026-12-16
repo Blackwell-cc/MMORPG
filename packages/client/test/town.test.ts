@@ -70,7 +70,7 @@ test("click boxes: clerk body, board picture and its label; guards are not click
 test("quest tracker lines come only from server records, clamped, and completion is announced once", () => {
   const none = questLines([]);
   assert.deepEqual(none, [
-    { questId: FIRST_STEPS_QUEST.id, title: "ก้าวแรกของนักผจญภัย", objective: "คุยกับเจ้าหน้าที่กิลด์", progress: 0, goal: 1, completed: false },
+    { questId: FIRST_STEPS_QUEST.id, title: "ก้าวแรกของนักผจญภัย", objective: "คุยกับมีนา เจ้าหน้าที่กิลด์", progress: 0, goal: 1, completed: false },
   ]);
   const done = questLines([{ questId: FIRST_STEPS_QUEST.id, progress: 1, goal: 1, completed: true }]);
   assert.equal(done[0]!.progress, 1);
