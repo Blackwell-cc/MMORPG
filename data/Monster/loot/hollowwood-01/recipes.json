@@ -1,28 +1,84 @@
 {
   "map": "hollowwood-01",
-  "status": "proposed",
+  "status": "proposed-v2",
   "recipes": [
     {
-      "output": "bottom.azure-wolf-pants",
-      "quantity": 1,
-      "ingredients": [
-        {
-          "catalogKey": "hw-longwing-hornet-material",
-          "qty": 10
-        },
-        {
-          "catalogKey": "hw-log-grub-material",
-          "qty": 10
-        }
-      ]
-    },
-    {
-      "output": "weapon.azure-wolf-sword",
+      "output": "hw-burr-knees",
       "quantity": 1,
       "ingredients": [
         {
           "catalogKey": "hw-thorn-chestnut-material",
           "qty": 12
+        },
+        {
+          "catalogKey": "hw-log-grub-material",
+          "qty": 6
+        }
+      ]
+    },
+    {
+      "output": "hw-wasp-foil",
+      "quantity": 1,
+      "ingredients": [
+        {
+          "catalogKey": "hw-longwing-hornet-material",
+          "qty": 18
+        },
+        {
+          "catalogKey": "hw-bank-finskip-material",
+          "qty": 9
+        }
+      ]
+    },
+    {
+      "output": "hw-fin-collar",
+      "quantity": 1,
+      "ingredients": [
+        {
+          "catalogKey": "hw-bank-finskip-material",
+          "qty": 14
+        },
+        {
+          "catalogKey": "hw-log-grub-material",
+          "qty": 8
+        }
+      ]
+    },
+    {
+      "output": "hw-log-buckler",
+      "quantity": 1,
+      "ingredients": [
+        {
+          "catalogKey": "hw-log-grub-material",
+          "qty": 12
+        },
+        {
+          "catalogKey": "hw-thorn-chestnut-material",
+          "qty": 8
+        }
+      ]
+    },
+    {
+      "output": "hw-silk-knot",
+      "quantity": 1,
+      "ingredients": [
+        {
+          "catalogKey": "hw-log-grub-material",
+          "qty": 20
+        },
+        {
+          "catalogKey": "hw-longwing-hornet-material",
+          "qty": 20
+        }
+      ]
+    },
+    {
+      "output": "hw-shale-wall",
+      "quantity": 1,
+      "ingredients": [
+        {
+          "catalogKey": "hw-slate-pangolin-material",
+          "qty": 26
         },
         {
           "catalogKey": "hw-bank-finskip-material",
@@ -31,87 +87,50 @@
       ]
     },
     {
-      "output": "top.azure-wolf-outfit",
+      "output": "hw-maple-saber",
       "quantity": 1,
       "ingredients": [
-        {
-          "catalogKey": "hw-bank-finskip-material",
-          "qty": 10
-        },
-        {
-          "catalogKey": "hw-log-grub-material",
-          "qty": 12
-        }
-      ]
-    },
-    {
-      "output": "offhand.azure-wolf-shield",
-      "quantity": 1,
-      "ingredients": [
-        {
-          "catalogKey": "hw-thorn-chestnut-material",
-          "qty": 12
-        },
-        {
-          "catalogKey": "hw-slate-pangolin-material",
-          "qty": 10
-        }
-      ]
-    },
-    {
-      "output": "bottom.moon-alpha-pants",
-      "quantity": 1,
-      "ingredients": [
-        {
-          "catalogKey": "hw-longwing-hornet-material",
-          "qty": 20
-        },
-        {
-          "catalogKey": "hw-log-grub-material",
-          "qty": 20
-        }
-      ]
-    },
-    {
-      "output": "offhand.moon-alpha-shield",
-      "quantity": 1,
-      "ingredients": [
-        {
-          "catalogKey": "hw-thorn-chestnut-material",
-          "qty": 16
-        },
-        {
-          "catalogKey": "hw-slate-pangolin-material",
-          "qty": 26
-        }
-      ]
-    },
-    {
-      "output": "top.moon-alpha-outfit",
-      "quantity": 1,
-      "ingredients": [
-        {
-          "catalogKey": "hw-log-grub-material",
-          "qty": 22
-        },
-        {
-          "catalogKey": "hw-slate-pangolin-material",
-          "qty": 20
-        }
-      ]
-    },
-    {
-      "output": "weapon.moon-alpha-sword",
-      "quantity": 1,
-      "ingredients": [
-        {
-          "catalogKey": "hw-bank-finskip-material",
-          "qty": 20
-        },
         {
           "catalogKey": "hw-maple-fang-material",
           "qty": 25
+        },
+        {
+          "catalogKey": "hw-slate-pangolin-material",
+          "qty": 16
         }
+      ]
+    },
+    {
+      "output": "hw-scarlet-mantle",
+      "quantity": 1,
+      "ingredients": [
+        {
+          "catalogKey": "hw-maple-fang-material",
+          "qty": 20
+        },
+        {
+          "catalogKey": "hw-log-grub-material",
+          "qty": 20
+        }
+      ]
+    }
+  ],
+  "herbSubstitutions": [
+    {
+      "catalogKey": "hw-starbloom",
+      "replaces": "herb.hibiscus",
+      "ratio": 1,
+      "outputs": [
+        "potion.hp-s",
+        "potion.hp-m"
+      ]
+    },
+    {
+      "catalogKey": "hw-falls-orchid",
+      "replaces": "herb.bluebell",
+      "ratio": 1,
+      "outputs": [
+        "potion.mp-m"
       ]
     }
   ]

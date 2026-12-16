@@ -69,9 +69,13 @@ export function skillPointsLeft(jobLevel: number, learned: Readonly<Record<strin
 }
 
 /** ระดับจริงของทุกสกิลในตาราง = ระดับเริ่มต้น + ที่ลง (ไม่เกินระดับสูงสุด) · skills ใส่ตารางอื่นได้ (ทดสอบ) */
+export function skillRankOf(learned: Readonly<Record<string, number>>, skill: SkillDef): number {
+  return Math.min(skill.maxRank, skill.startRank + whole(learned[skill.id]));
+}
+
 export function skillRanksOf(learned: Readonly<Record<string, number>>, skills: Iterable<SkillDef> = SKILLS): Record<string, number> {
   const out: Record<string, number> = {};
-  for (const s of skills) out[s.id] = Math.min(s.maxRank, s.startRank + whole(learned[s.id] ?? 0));
+  for (const s of skills) out[s.id] = skillRankOf(learned, s);
   return out;
 }
 

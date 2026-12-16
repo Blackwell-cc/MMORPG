@@ -1,10 +1,10 @@
 {
   "formatVersion": 1,
   "revisionId": "G10.28-meadow-progression",
-  "status": "proposed-for-owner-review",
+  "status": "owner-approved-applied-to-canonical",
   "runtimeEnabled": false,
   "basePackage": "quests.json",
-  "baseFormatVersion": 2,
+  "baseFormatVersion": 3,
   "rewardsPolicy": "Keep approved G10.26 completion rewards and starter grants unchanged.",
   "episode1Policy": "Keep G10.2 goals, all valid slime credits and jelly guarantee unchanged. Level-1 sites are navigation recommendations only.",
   "source": {
@@ -470,7 +470,7 @@
     }
   ],
   "classQuestProposal": {
-    "status": "not-approved",
+    "status": "target-sequence-and-counts-approved; class-eligibility-pending-D20",
     "target": [
       {
         "typeId": "beetle.acorn",
@@ -549,7 +549,7 @@
     }
   ],
   "forestFollowUps": {
-    "status": "proposed-for-review-not-part-of-approved-six",
+    "status": "sequence-and-counts-accepted; rewards-not-designed; later-phase",
     "source": "../../Monster/hollowwood-levels/index.json",
     "rewardStatus": "not-designed",
     "requires": [
@@ -607,5 +607,12 @@
         "count": 2
       }
     ]
-  }
+  },
+  "canonical": "quests.json",
+  "approval": {
+    "status": "owner-approved",
+    "date": "2026-12-17",
+    "task": "G10.29"
+  },
+  "appliedFromFormatVersion": 2
 }
