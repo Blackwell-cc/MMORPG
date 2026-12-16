@@ -85,6 +85,7 @@ import { layoutDrops } from "../loot/drop-layout.ts";
 import { DropState, FieldState, PlayerState } from "./state.ts";
 import { copyGear, GearReads, loadEquipped, syncGear } from "./gear.ts";
 import { handleChooseName, sendNameRequired } from "../naming/name-messages.ts";
+import { attachChatRoom, type ChatRoomHandle } from "../chat/chat-room.ts";
 import { checkJoinOptions, dashSeqOf, parseAttack, parseDash, parseInput, parsePickup, RequestMemory } from "./validate.ts";
 
 /** ลบของหมดเวลาและซิงก์ของบนพื้นทุกเท่านี้ · ทดลอง */
@@ -200,6 +201,9 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   /** งานบันทึกของผู้เล่นที่ออกไปแล้วแต่ยังไม่เสร็จ (ปิดห้องต้องรอ) */
   private readonly departing = new PendingWork();
 
+  /** (แชมป์ G11.4) ตะขอแชต · ต่อใน onCreate ถอดใน onDispose */
+  private chat: ChatRoomHandle | undefined;
+
   override messages = {
     [C2S.input]: (client: Client, msg: unknown) => this.handleInput(client, msg),
     [C2S.attack]: (client: Client, msg: unknown) => this.handleAttack(client, msg),
@@ -225,6 +229,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   // ---------- วงจรชีวิตห้อง ----------
 
   override onCreate() {
+    this.chat = attachChatRoom(this);
     this.cfg = currentFieldRoomConfig();
     this.rng = this.cfg.random;
     this.now = this.readClock();
@@ -333,6 +338,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
    * ตอนนี้ทุกคนผ่าน onLeave แล้ว (ห้องกำลังปิด Colyseus ไม่รอต่อใหม่) งานทั้งหมดจึงอยู่ใน departing
    */
   override async onDispose() {
+    this.chat?.detach();
     getPresence().standRoom(this.roomId);
     await waitAtMost(this.departing.all(), SETTLE_WAIT_MS, `[FieldRoom ${this.roomId}] ปิดห้อง`);
   }

@@ -72,6 +72,7 @@ import type { ItemService } from "../items/item-service.ts";
 import type { StorageDecision } from "../items/storage-service.ts";
 import { flushGrowth, GrowthSeat, handleGrowthRequest, loadGrowthFor, sendGrowth } from "../growth/room-growth.ts";
 import { handleChooseName, sendNameRequired } from "../naming/name-messages.ts";
+import { attachChatRoom, type ChatRoomHandle } from "../chat/chat-room.ts";
 
 /** จำคำตอบของ interact ล่าสุดต่อผู้เล่นไม่เกินเท่านี้ (requestId เดิมได้คำตอบเดิม) */
 const ANSWER_MEMORY = 64;
@@ -151,6 +152,9 @@ export class TownRoom extends Room<{ state: FieldState }> {
   /** ทดสอบ/ตรวจ: ผลการใช้ตั๋วครั้งล่าสุดของผู้เล่นแต่ละคน (null = เข้ามาโดยไม่มีตั๋ว) */
   readonly lastRedeem = new Map<string, RedeemResult | null>();
 
+  /** (แชมป์ G11.4) ตะขอแชต · ต่อใน onCreate ถอดใน onDispose */
+  private chat: ChatRoomHandle | undefined;
+
   override messages = {
     [C2S.input]: (client: Client, msg: unknown) => this.handleInput(client, msg),
     [C2S.interact]: (client: Client, msg: unknown) => this.handleInteract(client, msg),
@@ -188,6 +192,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
   // ---------- วงจรชีวิตห้อง ----------
 
   override onCreate() {
+    this.chat = attachChatRoom(this);
     this.cfg = currentTownRoomConfig();
     this.rng = this.cfg.random;
     this.desk = getTransferDesk();
@@ -278,6 +283,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
    * ตอนนี้ทุกคนผ่าน onLeave แล้ว (ห้องกำลังปิด Colyseus ไม่รอต่อใหม่) งานทั้งหมดจึงอยู่ใน departing
    */
   override async onDispose() {
+    this.chat?.detach();
     getPresence().standRoom(this.roomId);
     await waitAtMost(this.departing.all(), SETTLE_WAIT_MS, `[TownRoom ${this.roomId}] ปิดห้อง`);
   }

@@ -59,6 +59,14 @@ export const C2S = {
   storageWithdraw: "storageWithdraw",
   /** (แชมป์ เพิ่ม 16 ธ.ค. G1.2) ตั้งชื่อตัวละครครั้งแรก (ปุ่ม "เริ่มผจญภัย") · คำตอบ S2C.nameResult · ดู ChooseNameMessage · เมืองและทุ่ง */
   chooseName: "chooseName",
+  /** (แชมป์ เพิ่ม 16 ธ.ค. G11.4) ส่งข้อความแชต · คำตอบ S2C.chatResult · ดู ChatSendMessage ใน chat.ts · เมืองและทุ่ง */
+  chatSend: "chatSend",
+  /** (แชมป์ เพิ่ม 16 ธ.ค. G11.5) บล็อก/ปลดบล็อกผู้เล่น · คำตอบ S2C.chatBlocks · ดู ChatBlockMessage */
+  chatBlock: "chatBlock",
+  /** (แชมป์ เพิ่ม 16 ธ.ค. G11.5) รายงานข้อความ · คำตอบ S2C.chatReportResult · ดู ChatReportMessage */
+  chatReport: "chatReport",
+  /** (แชมป์ เพิ่ม 16 ธ.ค. G11.5) ขอรายชื่อที่บล็อกไว้ (ส่งหลังเข้าห้อง) · คำตอบ S2C.chatBlocks · ไม่มีเนื้อหา */
+  chatSync: "chatSync",
 } as const;
 
 /** ทิศที่ผู้เล่นกดเดิน ค่า -1 ถึง 1 เซิร์ฟเวอร์คุมความเร็วเอง ส่งเมื่อทิศเปลี่ยน */
@@ -327,6 +335,14 @@ export const S2C = {
   nameRequired: "nameRequired",
   /** (แชมป์ เพิ่ม 16 ธ.ค. G1.2) คำตอบของ C2S.chooseName · ดู NameResult */
   nameResult: "nameResult",
+  /** (แชมป์ เพิ่ม 16 ธ.ค. G11.4) ข้อความแชตที่ส่งถึงเรา (รวมข้อความของเราเอง) · ดู ChatEvent */
+  chat: "chat",
+  /** (แชมป์ เพิ่ม 16 ธ.ค. G11.4) คำตอบของ C2S.chatSend · ดู ChatResult */
+  chatResult: "chatResult",
+  /** (แชมป์ เพิ่ม 16 ธ.ค. G11.5) รายชื่อที่เราบล็อก · ดู ChatBlocksEvent */
+  chatBlocks: "chatBlocks",
+  /** (แชมป์ เพิ่ม 16 ธ.ค. G11.5) คำตอบของ C2S.chatReport · ดู ChatReportResult */
+  chatReportResult: "chatReportResult",
 } as const;
 
 /** พื้นที่ของท่า ใช้วาดวงเตือนและตรวจการโดนฝั่งเซิร์ฟเวอร์ angle เป็นเรเดียน */
