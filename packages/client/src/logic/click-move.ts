@@ -146,6 +146,14 @@ export class ClickMover {
     return this.follower !== undefined;
   }
 
+  /**
+   * (G10.20 แชมป์) บันทึกของการเดินที่กำลังเดินอยู่ (ตัวเดียวกับที่ onStop ส่งตอนหยุด) · ไม่ได้เดิน = undefined
+   * ใช้แทน "รายการสุดท้ายใน log" ซึ่งอาจเป็นการคลิกที่หาทางไม่ได้
+   */
+  get walking(): Readonly<ClickMoveRecord> | undefined {
+    return this.current;
+  }
+
   /** ทางที่กำลังเดิน (จุดเลี้ยว) */
   get route(): readonly RoutePoint[] | undefined {
     return this.follower?.points;

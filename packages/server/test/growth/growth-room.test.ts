@@ -19,6 +19,10 @@ import {
   type RejectedEvent,
   type TransferEvent,
 } from "@upclass/shared";
+import { ITEM } from "@upclass/shared/data/items.ts";
+import { MAIN_QUEST_POINTS, MAIN_QUEST_DATA } from "@upclass/shared/data/main-quests.ts";
+import { playerMaxHp } from "@upclass/shared/data/progression.ts";
+import { bagRulesOf } from "../../src/shop/shop-service.ts";
 import { GROWTH, SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
 import { TOWN_01, type MapLayout } from "@upclass/shared/data/maps.ts";
 import { ROOM_TOWN, TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
@@ -318,4 +322,74 @@ test("G4.15 หัวใจเหล็กคิดจาก HP ฐานคร�
   await until(() => back.growths.length >= 1, "ข้อมูลหลังต่อใหม่");
   assert.equal(back.growths[0]!.skillRanks["warrior.heart"], 1);
   assert.equal(state().maxHp, max);
+});
+
+// G10.37 / G10-c15: room messages, saved skills, and actual reward refresh.
+// Fixtures move only server coordinates and seed combat facts; quest confirmation
+// and learning still go through the same network handlers as the normal game.
+const heartRanks = { "warrior.steadfast": 2, "warrior.heart": 1 };
+const heartMax = (level: number) => Math.round(playerMaxHp(level) * 1.03);
+async function heartTown(key: string) {
+ const {playerId}=await services.save.loadOrCreatePlayer(key,"Heart");
+ await services.save.applyKillReward({rewardId:"seed-"+key,playerId,expGained:0,newLevel:1,newExp:0,newJobLevel:3,newJobExp:0});
+ const {room}=await makeTown();const p=await enterTown(room,key);
+ assert.equal((await learn(p,key+"-learn",heartRanks)).msg.ok,true);
+ await until(()=>room.state.players.get(p.sessionId)!.maxHp===heartMax(1),"Heart learned in town applies max HP immediately");
+ return {room,p};
+}
+function placeHeart(room: TownRoom|FieldRoom,p:Grower,at:{x:number;y:number}){const state=room.state.players.get(p.sessionId)!;state.x=at.x;state.y=at.y;}
+async function heartCommand(room:TownRoom|FieldRoom,p:Grower,type:string,body:Record<string,unknown>){
+ const replies:any[]=[];const response=type===C2S.tutorialConfirm?S2C.tutorialResult:"mainQuestResult";
+ p.sdk.onMessage(response,(m:any)=>replies.push(m));const before=p.growths.length;
+ p.sdk.send(type,body);await until(()=>replies.some(r=>r.requestId===body.requestId),"quest result");
+ await until(()=>p.growths.length>before,"quest growth refresh finished");
+ const result=replies.find(r=>r.requestId===body.requestId);assert.equal(result.ok,true);
+ const state=room.state.players.get(p.sessionId)!;assert.equal(state.maxHp,heartMax(state.level));assert.ok(state.hp<=state.maxHp);
+ return result;
+}
+
+test("G10.37 Heart learned in town persists on re-entry and retry never heals twice",async()=>{
+ const key="heart-town-learn",{room,p}=await heartTown(key),st=room.state.players.get(p.sessionId)!;
+ st.hp=12;assert.equal((await learn(p,key+"-learn",heartRanks)).msg.repeated,true);assert.equal(st.hp,12);assert.equal(st.maxHp,heartMax(1));
+ assert.equal((await learn(p,key+"-same-rank",heartRanks)).msg.ok,false);assert.equal(st.hp,12);
+ await p.sdk.leave();await until(()=>!room.state.players.has(p.sessionId),"left first town");
+ const next=await makeTown(),back=await enterTown(next.room,key),returned=next.room.state.players.get(back.sessionId)!;
+ assert.equal(returned.maxHp,heartMax(1));assert.equal(returned.hp,returned.maxHp);await back.sdk.leave();
+});
+
+test("G10.37 tutorial and main quest accept/turn-in retain Heart without repeated dialogue healing; field inspection and town entry agree",async()=>{
+ const key="heart-quests",{room,p}=await heartTown(key);let st=room.state.players.get(p.sessionId)!;st.hp=20;
+ placeHeart(room,p,MAIN_QUEST_POINTS.mina!);
+ await heartCommand(room,p,C2S.tutorialConfirm,{requestId:"heart-signup",step:"join-guild"});assert.equal(st.hp,20);
+ await heartCommand(room,p,C2S.tutorialConfirm,{requestId:"heart-signup",step:"join-guild"});assert.equal(st.hp,20);
+ await services.tutorial.apply(p.playerId,{kind:"equip",itemTypeId:ITEM.travelerSword},TOWN_MAP_ID);
+ await services.tutorial.apply(p.playerId,{kind:"buy",itemTypeId:ITEM.hpPotionS,qty:1,key:"fixture-buy"},TOWN_MAP_ID);
+ for(let i=0;i<3;i++)await services.tutorial.apply(p.playerId,{kind:"kill",typeId:"slime.leaf",key:"fixture-slime"+i},FIRST_MAP.id);
+ await services.save.commitPickup({playerId:p.playerId,requestId:"fixture-jelly",dropId:"heart-natural-jelly",itemTypeId:ITEM.slimeJelly,qty:1},bagRulesOf()(ITEM.slimeJelly));
+ await services.tutorial.apply(p.playerId,{kind:"pickup",itemTypeId:ITEM.slimeJelly,qty:1,key:"heart-natural-jelly"},FIRST_MAP.id);
+ await services.shop!.sell({playerId:p.playerId,requestId:"fixture-sell",npcId:"town-buyer",itemTypeId:ITEM.slimeJelly,qty:1});
+ await services.tutorial.apply(p.playerId,{kind:"sell",itemTypeId:ITEM.slimeJelly,qty:1,key:"fixture-sell"},TOWN_MAP_ID);
+ assert.equal((await services.tutorial.view(p.playerId,TOWN_MAP_ID)).step,"report-guild");
+ await heartCommand(room,p,C2S.tutorialConfirm,{requestId:"heart-tutorial-submit",step:"report-guild"});assert.equal(st.hp,20);
+ await heartCommand(room,p,C2S.tutorialConfirm,{requestId:"heart-tutorial-submit",step:"report-guild"});assert.equal(st.hp,20);
+ let v=await services.mainQuest!.view(p.playerId);placeHeart(room,p,v.npc);
+ await heartCommand(room,p,"mainQuestAction",{requestId:"heart-q2-accept",questId:v.questId,action:"accept"});assert.equal(st.hp,20);
+ const target=MAIN_QUEST_DATA[0]!.objectives[0]!.target as any;
+ for(let i=0;i<5;i++)await services.mainQuest!.kill(p.playerId,{key:"heart-mushroom"+i,typeId:target.typeId,level:2,mapId:FIRST_MAP.id});
+ v=await services.mainQuest!.view(p.playerId);placeHeart(room,p,v.objective!.target);
+ await heartCommand(room,p,"mainQuestAction",{requestId:"heart-kai",questId:v.questId,action:"interact",objectiveKey:v.objective!.key});
+ v=await services.mainQuest!.view(p.playerId);placeHeart(room,p,v.npc);
+ await heartCommand(room,p,"mainQuestAction",{requestId:"heart-q2-submit",questId:v.questId,action:"submit"});assert.equal(st.hp,20);
+ await heartCommand(room,p,"mainQuestAction",{requestId:"heart-q2-submit",questId:v.questId,action:"submit"});assert.equal(st.hp,20);
+ v=await services.mainQuest!.view(p.playerId);placeHeart(room,p,v.npc);
+ await heartCommand(room,p,"mainQuestAction",{requestId:"heart-q3-accept",questId:v.questId,action:"accept"});
+ for(let i=0;i<5;i++)await services.mainQuest!.kill(p.playerId,{key:"heart-bun"+i,typeId:"bun.sprout",level:4,mapId:FIRST_MAP.id});
+ await p.sdk.leave();await until(()=>!room.state.players.has(p.sessionId),"left town for field fixture");await services.world.setLastMap(p.playerId,FIRST_MAP.id);
+ const field=await makeRoom(colyseus,{slimes:[],spawn:{x:600,y:600}}),f=await enterField(field.room,key);st=field.room.state.players.get(f.sessionId)!;assert.equal(st.maxHp,heartMax(st.level));st.hp=20;
+ v=await services.mainQuest!.view(f.playerId);placeHeart(field.room,f,v.objective!.target);
+ await heartCommand(field.room,f,"mainQuestAction",{requestId:"heart-sign",questId:v.questId,action:"interact",objectiveKey:v.objective!.key});assert.equal(st.hp,20);
+ await f.sdk.leave();await until(()=>!field.room.state.players.has(f.sessionId),"left field");
+ const backRoom=await makeTown(),back=await enterTown(backRoom.room,key);st=backRoom.room.state.players.get(back.sessionId)!;assert.equal(st.maxHp,heartMax(st.level));st.hp=20;
+ v=await services.mainQuest!.view(back.playerId);placeHeart(backRoom.room,back,v.npc);
+ await heartCommand(backRoom.room,back,"mainQuestAction",{requestId:"heart-q3-submit",questId:v.questId,action:"submit"});assert.equal(st.hp,20);await back.sdk.leave();
 });

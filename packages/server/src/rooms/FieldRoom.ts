@@ -1,3 +1,5 @@
+import {meadowVariants} from "@upclass/shared/data/meadow-levels.ts";
+import { handleMainQuest, sendMainQuest } from "../main-quest/room-main-quest.ts";
 // ห้องแมพทุ่งล่า วง 1 · เจ้าของไฟล์: ลูกทีม ก (ต่อจากฐานของหัวหน้า)
 // เซิร์ฟเวอร์ตัดสินทุกอย่าง: การเดิน การโดน ดาเมจ EXP เลเวล ของดรอป และการเก็บของ
 // เวลาทุกค่าเป็นมิลลิวินาทีตามนาฬิกาเซิร์ฟเวอร์ (state.serverTime) ตารางท่าและตัวเลขอยู่ใน @upclass/shared/data
@@ -29,7 +31,7 @@ import { consumableOf, restoresMp } from "@upclass/shared/data/consumables.ts";
 import { MEADOW_01 } from "@upclass/shared/data/maps.ts";
 import type { MoveBeat, MoveDef } from "@upclass/shared/data/moves.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
-import { expToNextLevel, playerMaxHp } from "@upclass/shared/data/progression.ts";
+import { expToNextLevel } from "@upclass/shared/data/progression.ts";
 import { SLIME_LEAF } from "@upclass/shared/data/slime.ts";
 import {
   SKILL_STUN_FALLBACK_MS,
@@ -73,8 +75,10 @@ import { linkLayoutFor } from "../world/layouts.ts";
 import { LinkWatcher, placeArrival, readTransferTicket } from "../world/links.ts";
 import { assertNotElsewhere, getPresence, PendingWork, SETTLE_WAIT_MS, waitAtMost } from "../world/presence.ts";
 import { recordArrival, sendQuestSnapshot } from "../world/world-services.ts";
+import { tutorialFact } from "../tutorial/room-tutorial.ts";
 // (ลูกทีม ข 14 ธ.ค.) ระบบเติบโต: มานา Job สเตตัส แต้มสกิล ดู ../growth/room-growth.ts
 import { flushGrowth, GrowthSeat, handleGrowthRequest, loadGrowthFor, sendGrowth } from "../growth/room-growth.ts";
+import { maxWarriorHp } from "../growth/warrior-hp.ts";
 import type { GrowthLoad } from "../persistence/types.ts";
 import { currentFieldRoomConfig, type FieldRoomConfig } from "./config.ts";
 import { DashMotor } from "./dash.ts";
@@ -104,10 +108,6 @@ type UseDecision = Omit<UseItemResult, "inventory">;
 type FieldAuth = PlayerProgress & { transferTicket: string | null; growth: GrowthLoad; equipped: EquippedItem[] };
 
 /** ข้อมูลของผู้เล่น 1 คนที่อยู่ฝั่งเซิร์ฟเวอร์เท่านั้น */
-function maxWarriorHp(level: number, learned: Readonly<Record<string, number>>) {
-  return Math.round(playerMaxHp(level) * (1 + traitValue("heart", learned["warrior.heart"] ?? 0) / 100));
-}
-
 interface PlayerRuntime {
   currentMove?: string;
   swordHits: number;
@@ -245,6 +245,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // (คลัง N10) ทุ่งไม่มีเจ้าหน้าที่คลัง · ตอบปฏิเสธแบบเดียวกับร้าน
     [C2S.storageDeposit]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "not-here"),
     [C2S.storageWithdraw]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "not-here"),
+    ["mainQuestAction"]: (client: Client, msg: unknown) => this.handleMainQuestAction(client,msg),
+    [C2S.tutorialConfirm]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "not-here"),
     // (ลูกทีม ข 14 ธ.ค.) ลงแต้มสเตตัส/สกิล
     [C2S.allocateStats]: (client: Client, msg: unknown) => this.handleGrowth("stats", client, msg),
     [C2S.learnSkills]: (client: Client, msg: unknown) => this.handleGrowth("skills", client, msg),
@@ -262,6 +264,9 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     this.state.mapId = FIRST_MAP.id;
     this.state.serverTime = this.now;
     // บ้านสไลม์อยู่ในเขตล่าฝั่งตะวันตกของลำธาร (HUNT_ZONE x 1840–4240) สุ่มด้วยตัวสุ่มของห้อง ทดสอบกำหนดเองได้ด้วย slimeSpawns
+    if(this.cfg.questLevelBands ?? !this.cfg.manualClock){
+      for(const plan of meadowVariants()){const home=nearestFree(this.cfg.collision,plan.home.x,plan.home.y,plan.def.bodyRadius);const brain=new MonsterBrain(plan.id,plan.def,home,this);this.monsterBrains.set(brain.id,brain);this.state.monsters.set(brain.id,brain.state);}
+    }else{
     const homes = this.cfg.slimeSpawns ?? layoutSpawns(this.cfg.slimeCount, this.rng, this.cfg.collision, SLIME_LEAF);
     homes.forEach((spot, i) => {
       // จุดเกิดที่ตกในต้นไม้ หิน หรือน้ำ เลื่อนไปที่ว่างที่ใกล้ที่สุด เกิดใหม่ก็กลับมาที่จุดนี้
@@ -275,6 +280,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       const brain = new MonsterBrain(plan.id, plan.def, plan.home, this);
       this.monsterBrains.set(brain.id, brain);
       this.state.monsters.set(brain.id, brain.state);
+    }
     }
     if (!this.cfg.manualClock) this.setFixedTimestep((ctx) => this.step(ctx.dtMs), 1000 / SERVER_TICK_MS);
     // (G11.2) รับข้อความ C2S.party* และลงทะเบียนห้องกับบริการปาร์ตี้ · มานาอยู่ใน GrowthSeat
@@ -319,8 +325,9 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     sendGrowth(client, rt.growth, rt.state.level);
     await this.sendInventory(client, rt.playerId);
     this.resendTransfer(client, rt);
-    await sendQuestSnapshot(client, rt.playerId, "FieldRoom");
+    await sendQuestSnapshot(client, rt.playerId, "FieldRoom", FIRST_MAP.id);
     await sendNameRequired(client, rt.playerId, "FieldRoom");
+    this.spawnTutorialJelly(rt,await getServices().tutorial?.pendingLoot(rt.playerId));
     if (!existing) await recordArrival(rt.playerId, FIRST_MAP.id);
   }
 
@@ -347,8 +354,9 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     sendGrowth(client, rt.growth, rt.state.level);
     await this.sendInventory(client, rt.playerId);
     this.resendTransfer(client, rt);
-    await sendQuestSnapshot(client, rt.playerId, "FieldRoom");
+    await sendQuestSnapshot(client, rt.playerId, "FieldRoom", FIRST_MAP.id);
     await sendNameRequired(client, rt.playerId, "FieldRoom");
+    this.spawnTutorialJelly(rt,await getServices().tutorial?.pendingLoot(rt.playerId));
   }
 
   /** ออกเอง หรือหลุดแล้วไม่กลับภายในเวลารอ: นำตัวละครออกจากห้อง (ความคืบหน้าบันทึกไว้แล้ว) */
@@ -614,6 +622,16 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     } else if (outcome !== "resent") this.reject(client, dashSeqOf(raw), outcome);
   }
 
+  private async handleMainQuestAction(client:Client,raw:unknown){
+ const rt=this.runtimes.get(client.sessionId);if(!rt)return;
+ rt.saves=rt.saves.catch(err=>console.error("[mainQuest] previous save",err)).then(async()=>{
+ await handleMainQuest(client,raw,{playerId:rt.playerId,mapId:FIRST_MAP.id,position:{x:rt.state.x,y:rt.state.y},frozen:this.exits.isFrozen(rt.playerId,this.readClock())});
+ const tutorial=getServices().tutorial;
+ if(tutorial){const p=await tutorial.progress(rt.playerId);rt.state.level=p.level;rt.state.exp=p.exp;rt.state.expToNext=expToNextLevel(p.level);rt.state.maxHp=maxWarriorHp(p.level,rt.growth.record.skillsLearned);
+ rt.growth.applyJob(applyJobExpGain(p.jobLevel,p.jobExp,0),rt.state);sendGrowth(client,rt.growth,p.level);}
+ }).catch(err=>console.error("[mainQuest] action save",err));
+ await rt.saves;
+ }
   private async handlePickup(client: Client, raw: unknown) {
     const rt = this.runtimes.get(client.sessionId);
     if (!rt) return;
@@ -639,6 +657,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       }));
       client.send(S2C.pickupResult, result);
       if (result.ok) await this.sendInventory(client, rt.playerId);
+      if (result.ok) await tutorialFact(client, rt.playerId, { kind: "pickup", itemTypeId: result.stack?.itemTypeId ?? "", qty: 1, key: msg.dropId }, "FieldRoom", FIRST_MAP.id);
     } catch (err) {
       console.error("[FieldRoom] เก็บของไม่สำเร็จ", err);
       this.reject(client, msg.requestId, "pickup-failed");
@@ -714,6 +733,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       const inventory = await this.inventoryOf(rt.playerId);
       client.send(S2C.equipResult, { ...decision, inventory } satisfies EquipResult);
       if (decision.ok) client.send(S2C.inventory, inventory);
+      const worn = kind === "equip" && decision.ok ? inventory.equipped?.find((e) => e.slot === decision.slot) : undefined;
+      if (worn) await tutorialFact(client, rt.playerId, { kind: "equip", itemTypeId: worn.itemTypeId }, "FieldRoom", FIRST_MAP.id);
     } catch (err) {
       console.error("[FieldRoom] สวม/ถอดไม่สำเร็จ (ระบบบันทึก)", err);
       this.reject(client, requestId, "save-error");
@@ -1134,46 +1155,53 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
   // ---------- มอนตาย: EXP และของดรอป ----------
 
-  /** killerId = คนที่ตีปิด (G11.3 กติกาแยกตามผู้สังหาร) */
+  private spawnTutorialJelly(rt:PlayerRuntime, pending:{dropId:string;qty:number}|undefined) {
+    if(!pending)return;
+    const loot=getServices().loot;
+    if(loot.listDrops().some(d=>d.dropId===pending.dropId)){this.spawnedDrops.add(pending.dropId);this.syncDrops();return;}
+    const [drop]=loot.spawnDrops({monsterId:"tutorial",x:rt.state.x,y:rt.state.y,topDamagePlayerId:rt.playerId,now:this.now,
+      drops:[{itemTypeId:"mat.slime-jelly",qty:pending.qty,persistentId:pending.dropId,exclusive:true}]});
+    this.spawnedDrops.add(drop!.dropId);this.syncDrops();
+  }
+
   private onMonsterKilled(m: MonsterBrain, killerId?: string, cast?: CastProgress) {
-    const shares = [...m.damageBy].map(([playerId, damage]) => ({ playerId, damage }));
-    const life = m.spawnSeq;
-    const at = { x: m.state.x, y: m.state.y };
-    m.die(this.now);
+    const shares=[...m.damageBy].map(([playerId,damage])=>({playerId,damage})),life=m.spawnSeq;
+    const at={x:m.state.x,y:m.state.y};m.die(this.now);
+    const partyOf=this.party?.killPartyOf()??(()=>undefined);
+    const top=topDamagePlayer(shares),rolled=planKillDrops({table:m.def.drops,shares,partyOf,rng:this.rng,stackCap:itemStackCap});
 
-    // กติกาทดลอง: แบ่ง EXP ตามสัดส่วนดาเมจ คนที่ออกจากห้องไปแล้วไม่ได้ส่วนของตัวเอง
-    // (ลูกทีม ก 14 ธ.ค. ขั้น 2) Job EXP: ก้อนของมอน = EXP × อัตราในตาราง (ปัดลง) แล้วแบ่งตามดาเมจด้วยฟังก์ชันเดียวกับ EXP
-    // (G11.3) ปาร์ตี้: ส่วนของปาร์ตี้แบ่งตามกติกา EXP ของปาร์ตี้ · ไม่มีปาร์ตี้ = แบ่งตามดาเมจแบบเดิมทุกประการ
-    const partyOf = this.party?.killPartyOf() ?? (() => undefined);
-    const jobShare = new Map(splitKillExp(jobExpFromBaseExp(m.def.exp), shares, partyOf, killerId).map((r) => [r.playerId, r.exp]));
-    for (const row of splitKillExp(m.def.exp, shares, partyOf, killerId)) {
-      const job = jobShare.get(row.playerId) ?? 0;
-      if (row.exp <= 0 && job <= 0) continue;
-      const rt = this.runtimeByPlayerId(row.playerId);
-      if (!rt) continue;
-      // รหัสรางวัลรวมรหัสห้อง เพราะรหัสมอนและลำดับชีวิตเริ่มใหม่ทุกครั้งที่เปิดห้องหรือเซิร์ฟเวอร์ใหม่ (แก้ตอนรวมงาน · หัวหน้า)
-      this.grantKillExp(rt, m.id, `${this.roomId}:${m.id}:${life}:${row.playerId}`, row.exp, job);
-      // (G11.3) คืนมานาจากการล่าเฉพาะคนที่ตีเอง · ส่วนแบ่งปาร์ตี้ได้ EXP อย่างเดียว (ไม่มีปาร์ตี้ = ทุกแถวตีเอง เหมือนเดิม)
-      if (row.byDamage) this.refundHuntMp(rt, row.playerId === killerId ? cast : undefined);
-    }
-
-    // (G7.21 แชมป์ 15 ธ.ค.) หลายรายการต่อการตาย: วางเป็นตารางรอบจุดที่ตาย ไม่ทับกันและไม่ทับของกีดขวาง
-    // (G11.3) สิทธิ์เก็บต่อกองตามกติกาของปาร์ตี้ที่ทำดาเมจรวมมากที่สุด · กลุ่มเดี่ยว = สุ่มครั้งเดียว คนทำดาเมจมากสุดเก็บก่อนแบบเดิม
-    const rolled = planKillDrops({ table: m.def.drops, shares, partyOf, rng: this.rng, stackCap: itemStackCap });
-    const spots = layoutDrops(this.cfg.collision, at, rolled.length);
-    const drops = rolled.map((d, i) => ({ ...d, x: spots[i]!.x, y: spots[i]!.y }));
-    if (drops.length > 0) {
-      const records = getServices().loot.spawnDrops({
-        monsterId: m.id,
-        x: at.x,
-        y: at.y,
-        topDamagePlayerId: topDamagePlayer(shares),
-        drops,
-        now: this.now,
+    const converted=new Set<number>();
+    const jobs:Promise<unknown>[]=[];
+    const jobShare=new Map(splitKillExp(jobExpFromBaseExp(m.def.exp),shares,partyOf,killerId).map(r=>[r.playerId,r.exp]));
+    for(const row of splitKillExp(m.def.exp,shares,partyOf,killerId)){
+      const job=jobShare.get(row.playerId)??0;if(row.exp<=0&&job<=0)continue;
+      const rt=this.runtimeByPlayerId(row.playerId);if(!rt)continue;
+      const rewardId=`${this.roomId}:${m.id}:${life}:${row.playerId}`;
+      this.grantKillExp(rt,m.id,rewardId,row.exp,job);if(row.byDamage)this.refundHuntMp(rt, row.playerId === killerId ? cast : undefined);
+      const tutorial=getServices().tutorial;
+      const eligible=rolled.map((d,i)=>({d,i})).filter(({d})=>d.itemTypeId==="mat.slime-jelly"&&(d.ownerId===undefined?top:d.ownerId)===rt.playerId&&!(d.sharedWith?.some(id=>id!==rt.playerId)));
+      const natural=eligible.reduce((n,{d})=>n+d.qty,0);
+      const lootJob=tutorial&&m.def.typeId==="slime.leaf"
+        ? tutorial.killLoot(rt.playerId,rewardId,natural).then(r=>{
+          if(r.consumedNatural)for(const {i} of eligible)converted.add(i);
+          this.spawnTutorialJelly(rt,r.pending);
+        }):Promise.resolve();
+      jobs.push(lootJob);
+      rt.saves=rt.saves.then(async()=>{
+        await tutorialFact({send:(t,p)=>this.sendToPlayer(rt.playerId,t,p)},rt.playerId,{kind:"kill",typeId:m.def.typeId,key:rewardId},"FieldRoom",FIRST_MAP.id);
+        await getServices().mainQuest?.kill(rt.playerId,{key:rewardId,typeId:m.def.typeId,level:m.def.level??1,mapId:FIRST_MAP.id});
+        await sendMainQuest({send:(t,p)=>this.sendToPlayer(rt.playerId,t,p)},rt.playerId);
       });
-      for (const r of records) this.spawnedDrops.add(r.dropId);
-      this.syncDrops();
+
+      rt.saves=rt.saves.catch(err=>console.error("[FieldRoom] tutorial credit",err));
     }
+    void Promise.allSettled(jobs).then(()=>{
+      const remaining=rolled.filter((_,i)=>!converted.has(i));
+      const spots=layoutDrops(this.cfg.collision,at,remaining.length);
+      const records=getServices().loot.spawnDrops({monsterId:m.id,...at,topDamagePlayerId:top,now:this.now,
+        drops:remaining.map((d,i)=>({...d,x:spots[i]!.x,y:spots[i]!.y}))});
+      for(const r of records)this.spawnedDrops.add(r.dropId);this.syncDrops();
+    }).catch(err=>console.error("[FieldRoom] persistent tutorial loot",err));
   }
 
   /**
@@ -1289,7 +1317,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     for (const m of this.monsterBrains.values()) m.update(this, dt);
     if (this.now >= this.nextLootSweepAt) {
       this.nextLootSweepAt = this.now + LOOT_SWEEP_MS;
-      getServices().loot.expire(this.now);
+      const expired=getServices().loot.expire(this.now);
+      for(const id of expired)if(id.startsWith("tutorial-jelly:")){const rt=this.runtimeByPlayerId(id.slice("tutorial-jelly:".length));if(rt)rt.saves=rt.saves.then(async()=>{this.spawnTutorialJelly(rt,await getServices().tutorial?.pendingLoot(rt.playerId));});}
       this.syncDrops();
     }
     // (ลูกทีม ข) ค่าเติบโตที่เปลี่ยนรอบนี้ (มานา Job EXP · ทีม ก ขั้น 2) ส่งให้เจ้าของไม่เกินรอบละครั้ง

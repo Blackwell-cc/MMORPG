@@ -135,3 +135,33 @@ test("ออกจากปาร์ตี้แล้ว: ตีด้วยก
   assert.equal(a.rewards[0]!.expGained, 8);
   assert.equal(b.rewards[0]!.expGained, 4);
 });
+
+for(const mode of ['personal','first-come'] as const)test('tutorial jelly entitlement preserves party '+mode+' loot and cannot be used by the other member',async()=>{
+ const {room,a,b,wa,idA,idB}=await partyOfTwo('tutorial-'+mode);
+ if(mode==='first-come')assert.equal((await ask(room,a,wa,C2S.partyRules,{exp:'equal',loot:mode,rulesVersion:1})).ok,true);
+ for(const id of [idA,idB]){
+  await services.tutorial.apply(id,{kind:'confirm',step:'join-guild'},'town-01');
+  await services.tutorial.killLoot(id,'seed-1',0);await services.tutorial.killLoot(id,'seed-2',0);
+ }
+ await killTogether(room,a,b);
+ await until(()=>room.state.drops.size===(mode==='first-come'?5:4),'normal party drops plus protected entitlement');
+ const pendingA=await services.tutorial.pendingLoot(idA),pendingB=await services.tutorial.pendingLoot(idB);assert.ok(pendingA);assert.ok(pendingB);assert.notEqual(pendingA.dropId,pendingB.dropId);
+ const d=services.loot.listDrops().find(d=>d.dropId===pendingA.dropId)!;
+ assert.equal((await services.loot.pickup({playerId:idB,requestId:'cannot-steal-'+mode,dropId:d.dropId,playerX:d.x,playerY:d.y,now:d.expiresAt-1})).ok,false);
+ assert.equal((await services.loot.pickup({playerId:idA,requestId:'own-'+mode,dropId:d.dropId,playerX:d.x,playerY:d.y,now:d.expiresAt-1})).ok,true);
+ if(mode==='first-come'){const shared=services.loot.listDrops().find(d=>d.itemTypeId===ITEM.slimeJelly&&d.sharedWith?.includes(idB));assert.ok(shared,'shared natural jelly remains normal party loot');}
+});
+
+test('shared natural jelly collected before kill three suppresses only the collector compensation even without room callback',async()=>{
+ const {room,a,b,wa,idA,idB}=await partyOfTwo('natural-before-third');
+ assert.equal((await ask(room,a,wa,C2S.partyRules,{exp:'equal',loot:'first-come',rulesVersion:1})).ok,true);
+ for(const id of [idA,idB])await services.tutorial.apply(id,{kind:'confirm',step:'join-guild'},'town-01');
+ await killTogether(room,a,b);await until(()=>room.state.drops.size===3,'shared natural drops');
+ const natural=services.loot.listDrops().find(d=>room.state.drops.has(d.dropId)&&d.itemTypeId===ITEM.slimeJelly)!;assert.ok(natural.sharedWith?.includes(idA));
+ assert.equal((await services.loot.pickup({playerId:idA,requestId:'natural-without-callback',dropId:natural.dropId,playerX:natural.x,playerY:natural.y,now:room.now})).ok,true);
+ // Do not send tutorialFact: the item and picked counter must already be atomic.
+ assert.equal((await services.save.getQuests(idA)).find(q=>q.questId==='guild-journey.jelly-received')?.progress,1);
+ for(const id of [idA,idB]){await services.tutorial.killLoot(id,'next-2',0);await services.tutorial.killLoot(id,'next-3',0);}
+ assert.equal(await services.tutorial.pendingLoot(idA),undefined);
+ assert.equal((await services.tutorial.pendingLoot(idB))?.qty,1);
+});

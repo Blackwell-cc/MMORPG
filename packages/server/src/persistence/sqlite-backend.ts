@@ -34,6 +34,8 @@ import {
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { STAT_IDS } from "@upclass/shared/data/growth.ts";
 import type { AllocateDecision, LearnDecision } from "@upclass/shared/rules/growth.ts";
+import { applyExpGain } from "@upclass/shared/rules/progression.ts";
+import { applyJobExpGain } from "@upclass/shared/rules/growth.ts";
 import { planDeposit } from "@upclass/shared/rules/storage.ts";
 import { decideName } from "./name-choice.ts";
 import { migrate } from "./schema.ts";
@@ -68,6 +70,7 @@ import type {
   UnequipCommit,
   UseCommit,
   UseRecord,
+  QuestStepCommit,
 } from "./types.ts";
 
 /**
@@ -250,7 +253,9 @@ class SqliteSaveBackend implements SaveBackend {
       if (!this.#q.playerById.get(playerId)) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
 
       let result: PickupResult;
-      if (this.#q.claimOf.get(dropId)) {
+      if (dropId.startsWith("tutorial-jelly:") && dropId !== "tutorial-jelly:"+playerId) {
+        result={requestId,dropId,ok:false,reason:"not-yet-yours"};
+      } else if (this.#q.claimOf.get(dropId)) {
         result = { requestId, dropId, ok: false, reason: "not-found" };
       } else {
         // เหรียญ (ของเก่าที่ยังดรอปอยู่) เข้ากระเป๋าเงิน ไม่ต้องมีช่องว่าง
@@ -258,6 +263,16 @@ class SqliteSaveBackend implements SaveBackend {
         result = stack
           ? { requestId, dropId, ok: true, stack }
           : { requestId, dropId, ok: false, reason: "bag-full" };
+      }
+      // Persist the eligible pickup with its item/claim, including shared party loot.
+      // A lost room callback must not cause compensation on the third kill.
+      const tutorial = this.#q.questOf.get(playerId, "guild-journey");
+      if (result.ok && itemTypeId === ITEM.slimeJelly && tutorial && int(tutorial, "progress") >= 1 && int(tutorial, "progress") < 3) {
+        const now = Date.now(), quest = "guild-journey.jelly-received";
+        this.#q.startQuest.run(playerId, quest, 1, now);
+        if (Number(this.#q.insertQuestEvent.run(playerId, quest, "pickup:" + dropId + "#0", now).changes) === 1) {
+          this.#q.stepQuest.run(now, now, playerId, quest);
+        }
       }
       this.#q.insertPickup.run(
         playerId, requestId, dropId, result.ok ? dropId : null, result.ok ? 1 : 0, JSON.stringify(result), Date.now(),
@@ -820,6 +835,94 @@ class SqliteSaveBackend implements SaveBackend {
       if (Number(counted.changes) === 1) changed = Number(this.#q.stepQuest.run(now, now, playerId, questId).changes) === 1;
       return { quest: toQuest(this.#q.questOf.get(playerId, questId)!), changed };
     });
+  }
+
+  /** (G10.2 แชมป์) เลื่อนขั้นบทสอนพร้อมรางวัลของขั้นในรายการเดียว · ดู TutorialLedger */
+  async commitQuestStep(input: QuestStepCommit): Promise<"advanced" | "stale" | "bag-full"> {
+    const { playerId, questId, goal, expectProgress, eventId, grant, bagRules } = input;
+    assertText(playerId, "playerId");
+    assertText(questId, "questId");
+    assertText(eventId, "eventId");
+    assertInt(goal, "goal", 1);
+    assertInt(expectProgress, "expectProgress", 0);
+    if (grant) {
+      assertInt(grant.coins, "grant.coins", 0);
+      assertInt(grant.baseExp??0,"grant.baseExp",0);
+      assertInt(grant.jobExp??0,"grant.jobExp",0);
+      for (const it of grant.items) {
+        assertText(it.itemTypeId, "grant.itemTypeId");
+        assertInt(it.qty, "grant.qty", 1);
+        if (it.itemTypeId === ITEM.coin) throw new Error("ให้เหรียญผ่าน grant.coins");
+      }
+    }
+    try {
+      return this.#transaction("commitQuestStep", (): "advanced" | "stale" => {
+        if (!this.#q.playerById.get(playerId)) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
+        const now = Date.now();
+        this.#q.startQuest.run(playerId, questId, goal, now);
+        const row = this.#q.questOf.get(playerId, questId)!;
+        if (int(row, "progress") !== expectProgress) return "stale";
+        if (Number(this.#q.insertQuestEvent.run(playerId, questId, eventId, now).changes) !== 1) return "stale";
+        if (grant) {
+          if (grant.coins > 0) this.#addCoins(playerId, grant.coins);
+          const current=this.#q.playerById.get(playerId)!;
+          const progress=applyExpGain(int(current,"level"),int(current,"exp"),grant.baseExp??0);
+          const currentJob=this.#q.jobOf.get(playerId)!;
+          const job=applyJobExpGain(int(currentJob,"job_level"),int(currentJob,"job_exp"),grant.jobExp??0);
+          this.#q.updateProgress.run(progress.level,progress.exp,now,playerId);
+          this.#q.updateJob.run(job.jobLevel,job.jobExp,now,playerId);
+          for (const it of grant.items) {
+            if (!this.#addManyToBag(playerId, it.itemTypeId, it.qty, bagRules(it.itemTypeId))) throw new Abort("bag-full" as const);
+          }
+        }
+        if (Number(this.#q.stepQuest.run(now, now, playerId, questId).changes) !== 1) throw new Error("เลื่อนขั้นไม่สำเร็จ");
+        return "advanced";
+      });
+    } catch (err) {
+      if (err instanceof Abort) return err.value as "bag-full";
+      throw err;
+    }
+  }
+
+  async tutorialJellyClaimed(playerId:string):Promise<boolean>{this.#assertOpen();return Boolean(this.#q.claimOf.get("tutorial-jelly:"+playerId)) || Boolean(this.#q.questOf.get(playerId,"guild-journey.jelly-received"));}
+  async tutorialProgress(playerId:string):Promise<{level:number;exp:number;jobLevel:number;jobExp:number}> {
+    this.#assertOpen();const p=this.#q.playerById.get(playerId),j=this.#q.jobOf.get(playerId);
+    if(!p||!j)throw new Error("Unknown player");
+    return {level:int(p,"level"),exp:int(p,"exp"),jobLevel:int(j,"job_level"),jobExp:int(j,"job_exp")};
+  }
+  async recordTutorialJelly(playerId:string,killId:string,naturalQty:number):Promise<{consumedNatural:boolean;pending?:{dropId:string;qty:number}}> {
+    assertText(killId,"killId");assertInt(naturalQty,"naturalQty",0);
+    return this.#transaction("tutorialJelly",()=>{
+      const id="guild-journey.loot-kills", now=Date.now();
+      if(this.#db.prepare("SELECT 1 FROM quest_events WHERE player_id=? AND quest_id=? AND event_id=?").get(playerId,id,"consumed:"+killId))return {consumedNatural:true};
+      const milestone=this.#q.questOf.get(playerId,"guild-journey");
+      if(!milestone || int(milestone,"progress")<1 || int(milestone,"progress")>=3)return {consumedNatural:false};
+
+      this.#q.startQuest.run(playerId,id,3,now);
+      const row=this.#q.questOf.get(playerId,id)!;
+      if(int(row,"progress")>=3)return {consumedNatural:false};
+      if(Number(this.#q.insertQuestEvent.run(playerId,id,killId,now).changes)!==1)return {consumedNatural:false};
+      const count=int(row,"progress")+1;
+      this.#q.stepQuest.run(now,now,playerId,id);
+      const picked = this.#q.questOf.get(playerId, "guild-journey.jelly-received");
+      if (picked && int(picked, "progress") >= 1) return {consumedNatural:false};
+      const key="guild-journey.jelly-entitlement";
+      if(this.#q.questOf.get(playerId,key))return {consumedNatural:false};
+      const qty=naturalQty>0?naturalQty:count===3?1:0;
+      if(!qty)return {consumedNatural:false};
+      if(naturalQty>0)this.#q.insertQuestEvent.run(playerId,id,"consumed:"+killId,now);
+      this.#q.startQuest.run(playerId,key,qty,now);
+      for(let i=0;i<qty;i++)this.#q.stepQuest.run(now,now,playerId,key);
+      return {consumedNatural:naturalQty>0,pending:{dropId:"tutorial-jelly:"+playerId,qty}};
+    });
+  }
+
+  async pendingTutorialJelly(playerId:string):Promise<{dropId:string;qty:number}|undefined> {
+    this.#assertOpen();
+    const dropId="tutorial-jelly:"+playerId;
+    if(this.#q.claimOf.get(dropId))return undefined;
+    const row=this.#q.questOf.get(playerId,"guild-journey.jelly-entitlement");
+    return row?{dropId,qty:int(row,"progress")}:undefined;
   }
 
   async close(): Promise<void> {
