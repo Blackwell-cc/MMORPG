@@ -16,7 +16,7 @@ globalThis.areas = {
     ]
   },
   steps: {
-    name: "บันไดป่า", range: "3–5", image: "steps-v3.png", size: [100,100], world: [6208,3492],
+    name: "บันไดป่า", range: "3–5", image: "../../art/final/west-fields/steps.png", size: [100,100], world: [6208,3492],
     intro: "จากทางแยกกลางป่า ทางออกหมู่บ้าน หรือหัวสะพาน เดินตัดหญ้าเข้าลานแดดได้โดยตรง",
     gates: [
       [39,13,"↑ ป่าโพรงไม้","hollow"], [92,37,"หมู่บ้าน →"], [52,95,"หอคอย ↓","tower"]
@@ -29,7 +29,7 @@ globalThis.areas = {
     ]
   },
   tower: {
-    name: "หอคอย", range: "5–7", image: "tower-v3.png", size: [100,100], world: [4800,2700],
+    name: "หอคอย", range: "5–7", image: "../../art/final/west-fields/tower.png", size: [100,100], world: [4800,2700],
     intro: "หอคอยริมลานเป็นจุดจำทาง จากทางโค้งหน้าหอคอยแยกไปทุ่งทั้งสองฝั่งของถนนได้ทันที",
     gates: [
       [51,8,"↑ บันไดป่า","steps"], [92,43,"ค่ายกระโจม →"]
