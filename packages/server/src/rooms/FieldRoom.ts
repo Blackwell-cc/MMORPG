@@ -25,7 +25,7 @@ import {
   type UseItemResult,
 } from "@upclass/shared";
 import { consumableOf, restoresMp } from "@upclass/shared/data/consumables.ts";
-import { HOLLOWWOOD_01, MEADOW_01, type MapLayout } from "@upclass/shared/data/maps.ts";
+import { FOREST_STAIRS, WATCHTOWER, HOLLOWWOOD_01, MEADOW_01, type MapLayout } from "@upclass/shared/data/maps.ts";
 import type { MoveBeat, MoveDef } from "@upclass/shared/data/moves.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import { expToNextLevel, playerMaxHp } from "@upclass/shared/data/progression.ts";
@@ -1447,8 +1447,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
 // Room selection is server-owned. Keep the meadow's original combat and travel
 // lifecycle without inheriting its spawn tables or obstacles in the forest.
-export class HollowwoodRoom extends FieldRoom {
-  protected override readonly fieldLayout = HOLLOWWOOD_01;
+abstract class EmptyHuntingField extends FieldRoom {
 
   protected override fieldConfig(): FieldRoomConfig {
     const collision = compileCollision(this.fieldLayout);
@@ -1459,4 +1458,16 @@ export class HollowwoodRoom extends FieldRoom {
       slimeCount: 0, slimeSpawns: [], youngleafSites: [],
     };
   }
+}
+
+export class HollowwoodRoom extends EmptyHuntingField {
+  protected override readonly fieldLayout = HOLLOWWOOD_01;
+}
+
+export class ForestStairsRoom extends EmptyHuntingField {
+  protected override readonly fieldLayout = FOREST_STAIRS;
+}
+
+export class WatchtowerRoom extends EmptyHuntingField {
+  protected override readonly fieldLayout = WATCHTOWER;
 }

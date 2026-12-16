@@ -10,8 +10,14 @@ import {
   MEADOW_V64_MAP,
   MEADOW_V64_PLACEMENTS,
 } from "./meadow-v64.generated.ts";
-import { HOLLOWWOOD_01 } from "./hollowwood.generated.ts";
-export { HOLLOWWOOD_01 };
+import { HOLLOWWOOD_01 as forestBase } from "./hollowwood.generated.ts";
+import { FOREST_STAIRS, WATCHTOWER } from "./west-fields.generated.ts";
+import { WEST_OPEN } from "./west-access.ts";
+export { FOREST_STAIRS, WATCHTOWER };
+export const HOLLOWWOOD_01: MapLayout = WEST_OPEN ? {
+  ...forestBase,
+  links: forestBase.links!.map(g => g.id === "moss-pass" ? { ...g, to: FOREST_STAIRS.id } : g),
+} : forestBase;
 import { FIELD_DEFS, FIELD_LINKS, fieldProps } from "./meadow-gates.ts";
 import { TOWN_01 } from "./town-01.ts";
 
@@ -104,4 +110,6 @@ export const MEADOW_01: MapLayout = {
 
 export { TOWN_01, TOWN_01_SPOTS } from "./town-01.ts";
 
-export const MAP_LAYOUTS: Readonly<Record<string, MapLayout>> = { [MEADOW_01.id]: MEADOW_01, [TOWN_01.id]: TOWN_01, [HOLLOWWOOD_01.id]: HOLLOWWOOD_01 };
+export const MAP_LAYOUTS: Readonly<Record<string, MapLayout>> = { [MEADOW_01.id]: MEADOW_01, [TOWN_01.id]: TOWN_01, [HOLLOWWOOD_01.id]: HOLLOWWOOD_01,
+  [FOREST_STAIRS.id]: FOREST_STAIRS, [WATCHTOWER.id]: WATCHTOWER,
+};

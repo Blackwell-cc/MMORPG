@@ -115,6 +115,11 @@ export function paintVillage(ctx:Ctx,phase:"floor"|"sign",links:readonly MapLink
         if(Math.abs(shifted-player.x)*z>198) x=shifted;
         else y=Math.max(top,player.y-150-137/z);
       }
+      // Leave the portrait and shortcut row clear at the west entrance.
+      if (g.id==="steps-gate" && view.width*z>=960 && (y-view.y)*z<218) {
+        x=Math.max(x,view.x+485/z);
+        y=Math.max(y,view.y+148/z);
+      }
       if(y<g.y-83/z) {
         ctx.translate(x,y);ctx.scale(1/z,1/z);
         sign(ctx,g.label.replace(/^ทางไป/,""),player.level,range,!g.to,trialIds.includes(g.id));

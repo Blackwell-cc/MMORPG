@@ -468,6 +468,54 @@
       "sourceId": "hollowwood-01",
       "bytes": 808698,
       "quality": 92
+    },
+    "forest-stairs-01": {
+      "file": "forest-stairs-01.webp",
+      "cell": [
+        1920,
+        1080
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 6208,
+      "worldHeight": 3492,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "G9.35 · art/final/west-fields/forest-stairs-01/layout.json",
+      "sourceId": "forest-stairs-01",
+      "bytes": 1096798,
+      "quality": 98
+    },
+    "watchtower-01": {
+      "file": "watchtower-01.webp",
+      "cell": [
+        1920,
+        1080
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 4800,
+      "worldHeight": 2700,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "G9.35 · art/final/west-fields/watchtower-01/layout.json",
+      "sourceId": "watchtower-01",
+      "bytes": 1175126,
+      "quality": 98
     }
   }
 }

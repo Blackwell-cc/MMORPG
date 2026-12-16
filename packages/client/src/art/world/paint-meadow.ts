@@ -1,6 +1,10 @@
 import type { MapLink } from "@upclass/shared/data/maps.ts";
-import { ring, type GateView } from "./paint-village.ts";
+import { ring, gateStatus, type Range, type GateView } from "./paint-village.ts";
 
+// Training recommendations only. Server links govern travel.
+const suggested: Record<string,Range | undefined> = {
+  "forest-stairs-01":[3,5], "watchtower-01":[5,7], "hollowwood-01":[2,4],
+};
 const clamp = (x:number, lo:number, hi:number) => Math.max(lo, Math.min(x, hi));
 
 // Screen-space label beside the approach. Leave the corners to the minimap, portrait and hotbar.
@@ -25,14 +29,15 @@ export function meadowLabelPosition(x:number, y:number, w:number, h:number, hero
 }
 
 export function paintMeadow(ctx:CanvasRenderingContext2D, phase:"floor"|"sign", links:readonly MapLink[],
-  view:GateView, player:{x:number;y:number}, zoom:number, seconds:number) {
+  view:GateView, player:{x:number;y:number;level?:number}, zoom:number, seconds:number) {
   const w=view.width*zoom, h=view.height*zoom;
   for (const g of links) {
     if (g.id==="cave") continue; // Existing interior dungeon keeps its own marker.
     const x=(g.x-view.x)*zoom, y=(g.y-view.y)*zoom;
     if(x < -g.radius*zoom || y < -g.radius*zoom || x>w+g.radius*zoom || y>h+g.radius*zoom) continue;
     const open=g.to!==null;
-    const ink=open?"#90ffdc":"#ffdb91";
+    const range = g.to ? suggested[g.to] : undefined;
+    const ink=open ? (range ? gateStatus(player.level ?? 0,range).ink : "#90ffdc") : "#ffdb91";
     ctx.save();
     ctx.translate(g.x,g.y);
     if (phase==="floor") {
@@ -46,11 +51,13 @@ export function paintMeadow(ctx:CanvasRenderingContext2D, phase:"floor"|"sign", 
       ctx.lineWidth=1.6;ctx.strokeStyle=ink;ctx.stroke();
       ctx.fillStyle=ink;ctx.font='600 18px "Prompt", "Leelawadee UI", sans-serif';
       ctx.textAlign="center";ctx.textBaseline="middle";
-      ctx.fillText(open ? g.label : g.label+" · ยังไม่เปิด",11,1,p.half*2-52);
+      ctx.fillText(open ? (range ? g.label+" · แนะนำ Lv."+range.join("–") : g.label) : g.label+" · ยังไม่เปิด",11,1,p.half*2-52);
       ctx.translate(-p.half+25,0);
       if (open) {
-        if(g.id !== "town-gate") {
+        if(g.id !== "town-gate" && g.id !== "village-stairs") {
           if(g.id === "hollow-gate") ctx.rotate(Math.PI);
+          if(g.id === "north-bridge" || g.to==="hollowwood-01" && g.id==="moss-pass") ctx.rotate(-Math.PI/2);
+          if(g.id === "south-bridge" || g.to==="forest-stairs-01" && g.id==="moss-pass") ctx.rotate(Math.PI/2);
           ctx.beginPath();ctx.moveTo(-9,0);ctx.lineTo(8,0);ctx.moveTo(1,-7);ctx.lineTo(8,0);ctx.lineTo(1,7);
           ctx.lineWidth=3;ctx.lineCap="round";ctx.stroke();
         } else {

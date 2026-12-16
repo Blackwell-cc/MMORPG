@@ -10,9 +10,11 @@ import {resolve,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createServer} from 'vite';
 // --forest opts only the disposable server and its Vite client into G9.32.
-const forest=process.argv.includes("--forest");
+const western=process.argv.includes("--west");
+const forest=western || process.argv.includes("--forest");
+process.env.UPCLASS_WEST_FIELDS=western?"1":"0";
 process.env.UPCLASS_HOLLOWWOOD=forest?"1":"0";
-const {HOLLOWWOOD_01,MEADOW_01,TOWN_01}=await import("@upclass/shared/data/maps.ts");
+const {HOLLOWWOOD_01,MEADOW_01,TOWN_01,FOREST_STAIRS,WATCHTOWER}=await import("@upclass/shared/data/maps.ts");
 const repo=fileURLToPath(new URL('../../',import.meta.url));
 const require=createRequire(resolve(process.env.PLAYWRIGHT_DIR??join(repo,'previews/npc-motion-v71'),'package.json'));
 const {chromium}=require('playwright');
@@ -20,7 +22,7 @@ const out=mkdtempSync(join(process.env.MEADOW_TEST_DIR??tmpdir(),'meadow-test-')
 const port=Number(process.env.MEADOW_TEST_PORT??29427);
 assert(Number.isInteger(port)&&port>=1024&&port<=65535&&port!==2567);
 console.log('Local save and evidence',out);
-const server=spawn(process.execPath,['--import','tsx','tools/e2e/test-server.mts','--port',String(port),'--save',join(out,'test.sqlite'),...(forest?['--start-map',HOLLOWWOOD_01.id]:[])],{cwd:repo,windowsHide:true,stdio:['ignore','pipe','inherit']});
+const server=spawn(process.execPath,['--import','tsx','tools/e2e/test-server.mts','--port',String(port),'--save',join(out,'test.sqlite'),...(forest?['--start-map',western?FOREST_STAIRS.id:HOLLOWWOOD_01.id]:[])],{cwd:repo,windowsHide:true,stdio:['ignore','pipe','inherit']});
 let vite,browser,page;
 try {
   await new Promise((ok,reject)=>{
@@ -65,8 +67,48 @@ try {
     if(naming?.flow.phase==="editing")naming.submit();
   },200));
   await page.goto('http://127.0.0.1:29428/?mute=1&name=MeadowCheck&slot=meadowtest&port='+port,{timeout:120000});
-  await waitMap(forest?HOLLOWWOOD_01.id:MEADOW_01.id);
-  if (forest) {
+  await waitMap(western?FOREST_STAIRS.id:forest?HOLLOWWOOD_01.id:MEADOW_01.id);
+  if (western) {
+    const [north,east,south]=FOREST_STAIRS.links;
+    const [bridge,caravan]=WATCHTOWER.links;
+    const pass=HOLLOWWOOD_01.links.find(g=>g.id==="moss-pass");
+    const village=TOWN_01.links.find(g=>g.id==="steps-gate");
+    const reach=async (t,name)=>{
+      await walk(t);
+      await page.waitForFunction(g=>{
+        const p=window.__upclass.predicted();
+        return p && Math.hypot(p.x-g.x,p.y-g.y)<30;
+      },t,{timeout:90000});
+      await shot(name);
+    };
+    const transfer=async (gate,dest,name)=>{
+      await walk(gate);
+      await checkArrival(gate.to,dest.arrive);
+      await shot(name);
+    };
+    const inspect=async (area,expectedClosed)=>{
+      assert.equal(await page.evaluate(()=>window.__upclass.view().monsters.length),0);
+      await page.keyboard.press("m");await shot(area.id+"-map");
+      const map=await page.evaluate(()=>window.__upclass.worldMap.read());
+      assert(map.open && map.exits.length===area.links.length && map.closedExits.length===expectedClosed,JSON.stringify(map));
+      await page.keyboard.press("m");
+    };
+    await shot("steps");await inspect(FOREST_STAIRS,0);
+    await transfer(north,pass,"forest-return");
+    await transfer(pass,north,"north");
+    await transfer(east,village,"town");
+    await transfer(village,east,"east");
+    await reach(FOREST_STAIRS.landmarks.find(l=>l.id==="sun"),"sun");
+    await transfer(south,bridge,"bridge");
+    await inspect(WATCHTOWER,1);
+    await page.reload();await checkArrival(WATCHTOWER.id,bridge.arrive);
+    await reach(WATCHTOWER.spawn,"tower");
+    const before=await page.evaluate(()=>window.__upclass.town.transferLog().length);
+    await reach(caravan,"camp-closed");
+    assert.equal(await page.evaluate(()=>window.__upclass.town.transferLog().length),before);
+    await transfer(bridge,south,"south");
+    console.log("G9.35 six transfers, both map panels, reconnect and locked caravan OK");
+  } else if (forest) {
     const [east,pass]=HOLLOWWOOD_01.links;
     const west=MEADOW_01.links.find(l=>l.id==="hollow-gate");
     assert.equal(west.to,HOLLOWWOOD_01.id);
