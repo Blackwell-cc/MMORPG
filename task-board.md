@@ -759,6 +759,7 @@
 | G10-c7 | 16 ธ.ค. 2026 | Codex | G10.24 | ปรับ | E6-25 อ้างบทสมุดที่ผู้เล่นข้ามได้ จัด fact และ fallback E5-21–24 ก่อนคุยลูน่า ใช้คำเดิมครบ ไม่มีการบังคับฉากเสริมเพื่อจบเรื่อง | ปิด |
 | G10-c8 | 16 ธ.ค. 2026 | Codex | G10.27 | บั๊ก | ทดสอบสาขาพบ replay หลัง convert natural jelly อาจคืน consumedNatural ผิด เพิ่ม consumed kill marker และเทสต์หลัง restart แล้ว ผ่านใน Draft PR #4 รอรวม | ปิด |
 | G10-c9 | 16 ธ.ค. 2026 | Codex | G10.27 | บั๊ก | regression สาขาพบคิว EXP หน่วง normal loot ใน shutdown tests แยก loot jobs และ allSettled แล้ว ชุด serverผ่าน432 TODOเดิม2 ใน Draft PR #4 รอรวม | ปิด |
+| G10-c10 | 17 ธ.ค. 2026 | Codex | G10.30 | บั๊ก | ตรวจจุดsurveyเดิม4300,2900ชนขอบ แก้จุดทดสอบ4276,2922และตรวจradius18ผ่าน อัปเดตcanonicalกับclientในสาขาทดสอบ รอผลเดินจริง | ปิด |
 
 ---
 
