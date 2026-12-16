@@ -1,0 +1,44 @@
+[
+  {
+    "key": "briar-maw",
+    "x": 9,
+    "y": 38,
+    "width": 468,
+    "height": 450
+  },
+  {
+    "key": "birch-talon",
+    "x": 524,
+    "y": 19,
+    "width": 496,
+    "height": 495
+  },
+  {
+    "key": "rill-fang",
+    "x": 1070,
+    "y": 18,
+    "width": 434,
+    "height": 470
+  },
+  {
+    "key": "hollow-knuckle",
+    "x": 7,
+    "y": 516,
+    "width": 475,
+    "height": 467
+  },
+  {
+    "key": "amber-weaver",
+    "x": 509,
+    "y": 531,
+    "width": 482,
+    "height": 445
+  },
+  {
+    "key": "cap-breaker",
+    "x": 1019,
+    "y": 516,
+    "width": 501,
+    "height": 469
+  }
+]

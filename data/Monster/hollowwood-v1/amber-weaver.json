@@ -1,0 +1,214 @@
+{
+  "schemaVersion": 2,
+  "key": "amber-weaver",
+  "name": "แมงมุมศิลาอำพัน",
+  "english": "Amber Weaver",
+  "asOf": "2026-12-16",
+  "concept": {
+    "file": "monsters/amber-weaver.png",
+    "version": 2
+  },
+  "approval": {
+    "design": "proposed",
+    "balance": "proposed",
+    "drops": "proposed",
+    "concept": "pending-review",
+    "breakMechanic": "confirmed",
+    "scale": "proposed",
+    "animation": "description-only"
+  },
+  "runtimeSnapshot": null,
+  "design": {
+    "mapId": "hollowwood-01",
+    "landmarkIds": [],
+    "level": 3,
+    "type": "แมงหิน",
+    "element": "ดิน",
+    "affinity": {
+      "table": "../standard/elements-v1.json",
+      "weakTo": [
+        "น้ำ",
+        "พืช"
+      ],
+      "resists": [
+        "ดิน",
+        "ลม"
+      ],
+      "strongAgainst": [
+        "ไฟ",
+        "ลม"
+      ],
+      "weakAgainst": [
+        "พืช",
+        "ดิน"
+      ]
+    },
+    "role": "ฝึกหลบแล้วสวน",
+    "lore": "มันคัดกรวดที่มียางไม้แข็งมาเสริมกระดอง ใช้ขาคู่หน้ารับแรงสั่นจากหินก่อนดีดขาขึ้นไขว้",
+    "visual": {
+      "identity": "ขาศิลาเป็นข้อ แผงผลึกสีอำพัน รอยต่อมอสเขียวมะนาว",
+      "heightVsWarrior": 0.53
+    },
+    "food": "แร่จากกรวดและยางไม้แข็ง",
+    "rest": "ช่องหินเนินมอส",
+    "site": {
+      "zone": "เนินมอส",
+      "x": 3970,
+      "y": 3090,
+      "weightPct": 20,
+      "bodyRadius": 21,
+      "triggerRange": 81,
+      "lunge": 12,
+      "retreat": 110,
+      "leashRadius": 119
+    },
+    "combat": {
+      "maxHp": 162,
+      "basicDamage": 8,
+      "exp": 19,
+      "chaseSpeed": 68,
+      "windupMs": 610,
+      "attackPeriodMs": 1780,
+      "stats": {
+        "str": 13,
+        "agi": 9,
+        "vit": 17,
+        "int": 4,
+        "dex": 11,
+        "luk": 5
+      },
+      "shield": {
+        "max": 80,
+        "stunMs": 1260,
+        "bonusPct": 40
+      },
+      "action": "ขาศิลาไขว้",
+      "avoid": "ถอยพ้นปลายขาหรืออ้อมหลัง",
+      "aggroRadius": 0,
+      "respawnMs": 8000
+    },
+    "animations": {
+      "idle": "แตะพื้นทีละขา",
+      "move": "ไต่ข้างครึ่งวงแล้วหยุด",
+      "windup": "ขาหน้าสองข้างกาง ผลึกสว่าง",
+      "attack": "ขาศิลาไขว้",
+      "recover": "ขาไขว้ค้างก่อนดึงกลับ",
+      "hurt": "ขาสะดุ้ง",
+      "stun": "ขาทั้งแปดพับ ผลึกหรี่แสง",
+      "death": "เกราะแตกเป็นกรวด"
+    },
+    "recommendedPlayerLevels": {
+      "min": 2,
+      "max": 4
+    },
+    "moves": [
+      {
+        "key": "amber-weaver-01",
+        "name": "ขาศิลาไขว้",
+        "icon": "moves/amber-weaver.png",
+        "element": "ดิน",
+        "damage": 8,
+        "windupMs": 610,
+        "periodMs": 1780,
+        "area": {
+          "shape": "cone",
+          "reach": 88,
+          "angleDeg": 90
+        },
+        "signal": "ขาหน้าสองข้างกาง ผลึกสว่าง",
+        "action": "ขาศิลาไขว้",
+        "avoid": "ถอยพ้นปลายขาหรืออ้อมหลัง",
+        "recovery": "ขาไขว้ค้างก่อนดึงกลับ",
+        "status": "proposed"
+      }
+    ],
+    "attackCycle": [
+      "amber-weaver-01"
+    ],
+    "drops": [
+      {
+        "name": "ผลึกมอส",
+        "itemTypeId": null,
+        "pool": "material",
+        "chance": 0.78,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 4
+      },
+      {
+        "name": "ดอกระฆังฟ้า",
+        "itemTypeId": "herb.bluebell",
+        "chance": 0.28,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 2,
+        "pool": "herb"
+      },
+      {
+        "name": "กรวดลายคลื่น",
+        "itemTypeId": "meadow.wave-pebble",
+        "chance": 0.15,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 3,
+        "pool": "trade"
+      },
+      {
+        "name": "ปีกเหลือบเขียว",
+        "itemTypeId": "meadow.jade-wing",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 11,
+        "pool": "collectible"
+      },
+      {
+        "name": "ลูกโอ๊กทอง",
+        "itemTypeId": "meadow.gold-acorn",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 55,
+        "pool": "treasure"
+      },
+      {
+        "name": "โล่นักเดินทาง",
+        "itemTypeId": "offhand.traveler-shield",
+        "chance": 0.008,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 25,
+        "pool": "equipment"
+      },
+      {
+        "name": "หัวใจไม้พันปี",
+        "itemTypeId": null,
+        "pool": "mapRare",
+        "chance": 0.0005,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 150
+      }
+    ]
+  },
+  "history": [
+    {
+      "date": "2026-12-16",
+      "event": "เสนอรอบสอง ปรับให้ดุดันและแสดงธาตุผ่านกายวิภาค ยังไม่ลงเกม",
+      "basicTrial": [
+        {
+          "level": 1,
+          "hits": 9,
+          "remainingHp": 92,
+          "won": true
+        },
+        {
+          "level": 3,
+          "hits": 8,
+          "remainingHp": 124,
+          "won": true
+        }
+      ]
+    }
+  ]
+}
