@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ประตู 12 คู่บนแผนที่โลก · UPCLASS Online</title>
+<title>แผนที่โลก · UPCLASS Online</title>
 <link rel="stylesheet" href="style.css">
 <script src="../youngleaf-gate-plan/plan.js" defer></script>
 <script src="geometry.js" defer></script>
@@ -14,24 +14,36 @@
 <header>
   <div class="brand">
     <img alt="" src="../../packages/client/public/art/v71/map/compass.png">
-    <div><small>UPCLASS ONLINE　·　แพตช์แรก</small><h1>แผนที่โลก <span>ประตู 12 คู่</span></h1></div>
+    <div><small>UPCLASS ONLINE　·　แพตช์แรก</small><h1>แผนที่โลก</h1></div>
   </div>
   <nav aria-label="ระยะและแนวเขต">
-    <div class="group"><button id="world">ทั้งทวีป</button><button id="close">ขยาย 9 เขต</button></div>
+    <button id="art" aria-pressed="false">ซ่อนผัง</button>
+    <div class="group"><button id="world">ทั้งทวีป</button><button id="close">ขยายเขตกลาง</button></div>
     <div class="group"><button id="new">ผังสี่ทิศ</button><button id="old">ทาบเขตเดิม</button></div>
   </nav>
 </header>
 <div class="scroll">
-<svg id="atlas" role="group" aria-label="เลือกเขตหรือประตูเพื่อดูคู่ทางเข้าออก" viewBox="0 0 1672 941" xmlns="http://www.w3.org/2000/svg">
+<svg id="atlas" role="group" aria-label="เลือกพื้นที่เพื่อดูทางเชื่อม" viewBox="0 0 1672 941" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <image id="land" width="1672" height="941" href="../../art/final/world-atlas-v1/terrain.png"></image>
     <image id="padlock" width="16" height="16" x="-8" y="-8" href="../../art/final/map-ui-v71/lock.png"></image>
     <linearGradient id="teal" x2="0" y2="1">
       <stop stop-color="#158493"/><stop offset="1" stop-color="#073b42"/>
     </linearGradient>
-    <linearGradient id="brass" x2="0" y2="1">
-      <stop stop-color="#60442a"/><stop offset=".5" stop-color="#392715"/><stop offset="1" stop-color="#21160e"/>
+    <linearGradient id="rim-gold" x1="0" y1="0" x2=".35" y2="1">
+      <stop stop-color="#fff1b6"/><stop offset=".5" stop-color="#efcf88"/><stop offset="1" stop-color="#f8de9c"/>
     </linearGradient>
+    <filter id="mist" color-interpolation-filters="sRGB">
+      <feColorMatrix type="saturate" values=".22"/>
+      <feComponentTransfer>
+        <feFuncR type="linear" slope=".79" intercept=".08"/>
+        <feFuncG type="linear" slope=".79" intercept=".08"/>
+        <feFuncB type="linear" slope=".79" intercept=".08"/>
+      </feComponentTransfer>
+    </filter>
+    <filter id="soft-ink" x="-15%" y="-15%" width="130%" height="130%">
+      <feGaussianBlur stdDeviation="1.35"/>
+    </filter>
     <g id="pin">
       <path d="M0 0 C-4 -10 -17 -20 -17 -32 A17 17 0 1 1 17 -32 C17 -20 4 -10 0 0Z" stroke="#0b2a2f" stroke-width="5"/>
       <path d="M0 0 C-4 -10 -17 -20 -17 -32 A17 17 0 1 1 17 -32 C17 -20 4 -10 0 0Z" stroke="#fff3bf" stroke-width="2" fill="url(#teal)"/>
@@ -44,11 +56,9 @@
 </div>
 <div class="caption">
   <div class="status" id="status" aria-live="polite"></div>
-  <button id="reset">ดูทุกคู่</button>
+  <button id="routes" aria-pressed="false" aria-controls="pairs">ดูทางเชื่อม</button>
 </div>
-<div id="pairs" aria-label="ประตูและทางเชื่อม"></div>
-<footer><span><i class="live"></i> 01 เมืองกับทุ่งเปิดแล้ว เสนอให้ย้ายประตูฝั่งทุ่ง</span>
-<span><i></i> อีก 11 คู่ยังไม่เปิด</span><span class="rule" id="rule"></span></footer>
+<div id="pairs" aria-label="ทางเชื่อม" hidden></div>
 </main>
 </body>
 </html>

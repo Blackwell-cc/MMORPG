@@ -6,7 +6,9 @@
 
 ## เส้นทางผู้เล่นใหม่
 
-**ล่าสุด เจ้าของเลือก [ธงกิลด์ A](../previews/tutorial-finish/A.jpg)** จบที่สวมอุปกรณ์สำเร็จ เมื่อกลับจากหน้ากระเป๋าให้แสดงธงครั้งเดียวโดยไม่ขวางการเดิน ไม่มีบทสอนฝากของ ไม่ต้องเปิดคลัง ไม่เพิ่มรางวัลหรือเงื่อนไขใหม่
+**ข้อตกลงล่าสุด 16 ธ.ค. 2026** รับ [วิธีเล่นและการรับเควส V110](quest-flow-v110.md) เท่านั้น คงเกมเพลย์และอินเตอร์เฟซปัจจุบันของ Claude Code เริ่มที่หมู่บ้าน สมัครกิลด์ → สวมอุปกรณ์ → ซื้อยา → ออกล่าและเก็บของ → กลับเมืองขาย → ส่งเควสที่กิลด์เป็นขั้นจบ ไม่บังคับเปิดคลัง ไม่ใช้หน้าฝึกหรือปุ่มข้ามขั้นของ V109
+
+ภาพในตารางเป็นประวัติการเลือกแต่ละชิ้น [ธงกิลด์ A](../previews/tutorial-finish/A.jpg) เป็นแบบจบที่เคยเลือก หากใช้ให้แสดงครั้งเดียวหลังส่งเควสสำเร็จ ไม่มีการจบตอนสวมอุปกรณ์
 
 | งาน | ภาพที่เลือก | ไฟล์ที่ใช้ต่อ | งานระบบ |
 |---|---|---|---|
@@ -31,6 +33,7 @@
 | ภารกิจและสมุด B | [รับเควส](../previews/quests/live/offer.png) · [สมุด](../previews/quests/journal/journal-B.png) | [เดโม](../previews/quests/live/README.md) · [สมุด](../previews/quests/live/journal.js) · [ส่วนประกอบ V71](../art/final/quest-ui-v71/manifest.json) |
 | แผนที่และมินิแมป A | [พื้นที่](../previews/maps/area/map.png) · [คลาสสิก](../previews/maps/minimap/A.png) · [ผังโลกหลัก](visual-handoff-world-atlas.md) | [โค้ดพื้นที่](../previews/maps/area/live.js) · [มินิแมป](../previews/maps/minimap/classic.js) · [หน้าต่างในเกม](../packages/client/src/ui/world-map.ts) · [ข้อมูลโลก](../data/World/default-atlas.json) |
 | ทุ่งใบอ่อน B · หมู่บ้าน | [ทุ่ง](../previews/youngleaf-field/youngleaf-B.png) · [สเกลเมือง](../previews/main-town/village/scale/README.md) | [ทุ่ง V64](../art/final/meadow-v64/manifest.json) · [เมือง V69](../art/final/village-v69/manifest.json) · [NPC V81](../art/final/npc-lite-v81/portraits/manifest.json) |
+| G9.22 · ประตูหมู่บ้าน | [ภาพรวม](../previews/village-gates-live/four.jpg) · [บันไดออกซ้าย](../previews/village-gates-live/west-walk.jpg) | [ส่งต่อ Claude Code](visual-handoff-village-live.md) · [สร้างชุดนำเข้า](../previews/village-gates-live/prepare.mjs) | G9.23 ตรวจรวมเข้าเกม เปิดเฉพาะประตูทุ่งเดิม ตัวเลขสามเขตอื่นใช้ในเดโมเท่านั้น |
 | Warrior V99g | [มาตรฐานและขอบเขต](visual-handoff-v99g.md) · [วิธีผูกชุด](../skills/upclass-character-rig/SKILL.md) | [พรีวิว](../previews/warrior-play-v99g/serve.mjs) · [ที่มาโค้ดในเกม](../packages/client/src/art/world/codex/warrior-v99g/SOURCE.json) · [ชุดเปลี่ยนอุปกรณ์](../docs/23-character-equipment-standard.md) |
 | ต่อสู้ มอนสเตอร์ และเอฟเฟกต์ | [เดโมการล่า](../previews/youngleaf-hunt/README.md) · [BREAK](../previews/youngleaf-break/README.md) · [ตัวอย่างต่อสู้](../previews/ring1/README.md) | [โค้ดเอฟเฟกต์](../previews/skill-vfx/effects.mjs) · [ข้อมูลมอน](../data/Monster/) · [รายการไอคอน](../art/final/youngleaf-icons-v1/manifest.json) · [งานสกิลต่อยอด](warrior-handoff-v108.md) |
 
@@ -39,7 +42,7 @@
 ## ไฟล์ที่นำขึ้นเพิ่ม
 
 - G16.8 ภาพประกอบการตรวจ V99g จากเครื่องทำงาน [คอมโบ](screens-v99g-ingame/01-combo-sheet.png) · [ดาบกวาด](screens-v99g-ingame/03-q-sweep-sheet.png) · [ม้วนหลบ](screens-v99g-ingame/05-roll-sheet.png) ใช้เทียบเฟรมเท่านั้น ไม่ยืนยันว่าเป็นผลทดสอบของ main ล่าสุด
-- G15.2 [รายละเอียด HUD V95](visual-handoff-v95.md) จาก `fcacdbb` มี [PNG 14 ชิ้นและค่า SHA-256](../art/proposals/hud-v95/manifest.json) กับ [ภาพเปรียบเทียบ](screens-v95/V95-overview.png) **ยังรอเจ้าของตรวจ** ไม่ใช้แทน HUD V34 หรือหน้าตั้งค่าเสียง B โดยอัตโนมัติ
+- G15.2 [รายละเอียด HUD V95](visual-handoff-v95.md) จาก `fcacdbb` มี [PNG 14 ชิ้นและค่า SHA-256](../art/proposals/hud-v95/manifest.json) กับ [ภาพเปรียบเทียบ](screens-v95/V95-overview.png) **เลือก A หลบ** · HUD ขั้นต่ำ 50% · [ตั้งค่า A เมนูซ้าย 4 หมวด](visual-handoff-settings-50.md) · [หน้าจอ](../previews/hud-settings-50/A.jpg) · [เสียง](../previews/hud-settings-50/sound.png) · [การควบคุม](../previews/hud-settings-50/controls.png) · [การเล่น](../previews/hud-settings-50/gameplay.png) ผ่านครบทั้ง 4 หมวด ส่งต่อ G15.16 · [ช่องลัดและป้ายล็อกแบบ A ย่อตามสัดส่วน](../previews/hud-settings-50/hotbar.png) ผ่านแล้ว
 
 ## ตรวจซ้ำ
 

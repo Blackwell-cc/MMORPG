@@ -35,8 +35,8 @@ test("ตารางเติบโต: 6 สเตตัสตามเอก�
     if (s.needs) assert.ok(SKILL_BY_ID.has(s.needs.skillId), `${s.id} ต้องการ ${s.needs.skillId}`);
     for (const id of STAT_IDS) assert.ok(GROWTH.stats.base[id] <= GROWTH.stats.max);
   }
-  // ตอนนี้มีท่าในเกมแค่ดาบกวาด
-  assert.deepEqual(SKILLS.filter((s) => s.inGame).map((s) => s.id), [SKILL1]);
+  // (G5.19) ท่าในเกม: ดาบกวาด + 5 สกิลของ Warrior (ทดลองเล่นตามที่เจ้าของขอ) · ติดตัวยังไม่เปิด
+  assert.deepEqual(SKILLS.filter((s) => s.inGame).map((s) => s.id), [SKILL1, "warrior.thrust", "warrior.bash", "warrior.cleave", "warrior.guard", "warrior.rally"]);
 });
 
 test("แต้มสเตตัส: Lv 1 ได้แต้มเริ่มต้น · ทุกเลเวลที่ขึ้นได้เพิ่มตามตาราง · เลเวลผิดรูปถือเป็น 1", () => {
@@ -121,7 +121,8 @@ test("ลงแต้มสกิล: ปฏิเสธรูปผิด ส�
   assert.equal(reason(rich, { [SKILL1]: 3.5 }), `bad-request:${SKILL1}`);
   assert.equal(reason(rich, { [SKILL1]: -1 }), `bad-request:${SKILL1}`);
   assert.equal(reason(rich, { "warrior.fly": 1 }), "unknown-skill:warrior.fly");
-  assert.equal(reason(rich, { "warrior.cleave": 1 }), "skill-not-ready:warrior.cleave");
+  assert.equal(reason(rich, { "warrior.steadfast": 2 }), "skill-not-ready:warrior.steadfast");
+  assert.equal(reason(rich, { "warrior.cleave": 1 }), "needs-prerequisite:warrior.cleave");
   assert.equal(reason(rich, { [SKILL1]: def.startRank - 1 }), `rank-down:${SKILL1}`);
   assert.equal(reason(rich, { [SKILL1]: def.maxRank + 1 }), `over-cap:${SKILL1}`);
   assert.equal(reason(rich, {}), "nothing-to-learn");

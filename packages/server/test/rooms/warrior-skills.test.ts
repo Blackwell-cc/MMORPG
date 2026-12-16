@@ -6,6 +6,7 @@ import type { ColyseusTestServer } from "@colyseus/testing";
 import { C2S } from "@upclass/shared";
 import { buildCollisionGrid, emptyCollisionWorld, isBlocked, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { lineOfSight } from "@upclass/shared/rules/skill-area.ts";
+import { guardedDamage } from "@upclass/shared/data/warrior.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import type { Point } from "@upclass/shared/rules/geometry.ts";
 import { bootFreePort } from "./boot-free-port.ts";
@@ -169,59 +170,71 @@ test("กระแทกโล่: กระเด็นหยุดที่ก
   assert.ok(m.x > 1100, "ยังกระเด็นออกไป");
 });
 
-test("ตั้งโล่: เริ่มที่ 232 นาน 4 วินาที · ดาเมจด้านหน้าลด 20% ด้านหลังเต็ม · กดอีกครั้งลดโล่ไม่ใช้มานา · ตีปกติลดโล่", async () => {
+// (G5.16 V108 · เจ้าของขอ 16 ธ.ค.) ตั้งโล่ = บัฟ DEF ทุกทิศ · สไลม์ชน 6 → 6 × 100 ÷ 110 = 5 · ค่าทดลอง ยังไม่อนุมัติ
+test("ตั้งโล่ระดับ 1 (V108): บัฟ DEF +10% เปิดที่ 432 นาน 8 วินาที ทุกทิศ · กดซ้ำติดคูลดาวน์ไม่สะสม · ตีปกติไม่ล้าง · หมดแล้วดาเมจเต็ม", async () => {
   const { room } = await setup([{ x: 1060, y: 800 }]);
   const a = await join(colyseus, room, "key-guard-a", "A");
+  const b = await join(colyseus, room, "key-guard-b", "B");
   learn(room, a, { "warrior.guard": 1 });
-  const m = slime(room, 1);
   await sendAndWait(room, a, C2S.attack, { requestId: newRequestId(), kind: "basic", aimX: 1060, aimY: 800 });
   room.advance(300);
   const mp = mpOf(room, a);
-  await cast(room, a, "warrior.guard", { x: 1060, y: 800 }); // หันหาสไลม์
+  await cast(room, a, "warrior.guard", { x: 800, y: 800 }); // หันหลังให้สไลม์: ไม่ต้องหัน
   const castAt = room.now;
-  room.advance(200);
-  assert.equal(playerOf(room, a).guardUntil, 0, "ยังไม่ถึง 232");
+  assert.equal(mpOf(room, a), mp - 10, "ตั้งโล่ใช้ 10 MP");
+  room.advance(400);
+  assert.equal(playerOf(room, a).guardUntil, 0, "ยังไม่ถึง 432");
   room.advance(50);
-  assert.equal(playerOf(room, a).guardUntil, castAt + 232 + 4000);
-  assert.equal(mpOf(room, a), mp - 10);
-  advanceUntil(room, () => a.hits.some((h) => h.targetKind === "player") || playerOf(room, a).hp < 100, "สไลม์ชนผู้เล่น");
-  await until(() => a.hits.some((h) => h.targetKind === "player"), "ผลโดนผู้เล่น");
-  const front = a.hits.find((h) => h.targetKind === "player")!;
-  assert.deepEqual([front.damage, front.guarded], [5, true], "ชน 6 ลด 20% = 4.8 ปัดเป็น 5");
+  assert.deepEqual([playerOf(room, a).guardUntil, playerOf(room, a).guardDefPct], [castAt + 432 + 8000, 10]);
+  advanceUntil(room, () => playerOf(room, a).hp < 100, "สไลม์ชนผู้เล่น (จากข้างหลัง)");
+  await until(() => a.hits.some((h) => h.targetKind === "player") && b.hits.some((h) => h.targetKind === "player"), "ผลโดนผู้เล่นทั้งสองจอ");
+  const hit = a.hits.find((h) => h.targetKind === "player")!;
+  assert.deepEqual([hit.damage, hit.guarded], [guardedDamage(6, 10), true], "ข้างหลังก็ลด: 6 × 100 ÷ 110 = 5");
+  assert.equal(hit.damage, 5);
+  assert.deepEqual(b.hits.find((h) => h.targetKind === "player")!.damage, 5, "อีกจอเห็นเท่ากัน");
 
-  // หันหลังให้สไลม์แล้วตั้งโล่ไม่ได้ (คูลดาวน์) → กดอีกครั้งลดโล่ก่อน
+  // กดซ้ำระหว่างบัฟ: ติดคูลดาวน์ ไม่หักมานา บัฟเดิมไม่ยืด ไม่สะสม
+  const until0 = playerOf(room, a).guardUntil;
+  const mp1 = mpOf(room, a);
   await cast(room, a, "warrior.guard", { x: 1060, y: 800 });
-  assert.equal(playerOf(room, a).guardUntil, 0, "กดอีกครั้ง = ลดโล่");
-  assert.equal(mpOf(room, a) <= mp - 10, true, "ไม่หักมานาเพิ่ม");
-  const mpAfter = mpOf(room, a);
-  await sleep(20);
-  assert.equal(a.rejected.length, 0, "ลดโล่ไม่มีข้อความปฏิเสธ");
-  assert.ok(mpOf(room, a) >= mpAfter);
-  void m;
+  await until(() => a.rejected.length === 1, "กดซ้ำถูกปฏิเสธ");
+  assert.equal(a.rejected[0]!.reason, "cooldown");
+  assert.deepEqual([playerOf(room, a).guardUntil, playerOf(room, a).guardDefPct, mpOf(room, a) <= mp1], [until0, 10, true]);
+  // ตีปกติไม่ล้างบัฟ (V108)
+  await sendAndWait(room, a, C2S.attack, { requestId: newRequestId(), kind: "basic", aimX: 1060, aimY: 800 });
+  room.advance(100);
+  assert.equal(playerOf(room, a).guardUntil, until0, "ตีปกติแล้วบัฟยังอยู่");
+
+  // ครบ 8 วินาที: บัฟหาย ดาเมจเต็ม
+  while (room.now < until0) room.advance(50);
+  room.advance(50);
+  assert.deepEqual([playerOf(room, a).guardUntil, playerOf(room, a).guardDefPct], [0, 0]);
+  // วัดจากสถานะเซิร์ฟเวอร์ (ผลโดนระหว่างบัฟอาจยังส่งไม่ถึงตอนนี้)
+  const hp = playerOf(room, a).hp;
+  advanceUntil(room, () => playerOf(room, a).hp < hp, "สไลม์ชนอีกครั้งหลังบัฟหมด");
+  const hpAfter = playerOf(room, a).hp;
+  await until(() => a.hits.some((h) => h.targetKind === "player" && h.hpAfter === hpAfter), "ผลโดนหลังบัฟหมด");
+  const after = a.hits.find((h) => h.targetKind === "player" && h.hpAfter === hpAfter)!;
+  // ท่าที่ 3 ของสไลม์คือท่าทุบ (หนักกว่าชน 6) · ไม่มีบัฟ = ดาเมจเต็มตามท่า ไม่ลด
+  assert.deepEqual([after.damage, after.guarded ?? false], [hp - hpAfter, false]);
+  assert.ok([6, 14].includes(after.damage), `ดาเมจเต็มตามท่า ชน 6 หรือทุบ 14 (${after.damage})`);
 });
 
-test("ตั้งโล่: หันหลังให้มอน ดาเมจเต็ม · ตีปกติลดโล่ · ครบ 4 วินาทีโล่หาย", async () => {
+test("ตั้งโล่ระดับ 5 (V108): DEF +30% นาน 10 วินาที · ยังอยู่หลัง 9 วินาที (ระดับ 1 หมดที่ 8)", async () => {
   const { room } = await setup([{ x: 1060, y: 800 }]);
-  const a = await join(colyseus, room, "key-guard2-a", "A");
-  learn(room, a, { "warrior.guard": 1 });
+  const a = await join(colyseus, room, "key-guard5-a", "A");
+  learn(room, a, { "warrior.guard": 5 });
   await sendAndWait(room, a, C2S.attack, { requestId: newRequestId(), kind: "basic", aimX: 1060, aimY: 800 });
   room.advance(300);
-  await cast(room, a, "warrior.guard", { x: 800, y: 800 }); // หันหนีสไลม์
-  room.advance(250);
-  assert.ok(playerOf(room, a).guardUntil > 0);
+  await cast(room, a, "warrior.guard", { x: 1060, y: 800 });
+  const castAt = room.now;
+  room.advance(450);
+  assert.deepEqual([playerOf(room, a).guardUntil, playerOf(room, a).guardDefPct], [castAt + 432 + 10000, 30]);
   advanceUntil(room, () => playerOf(room, a).hp < 100, "สไลม์ชนผู้เล่น");
   await until(() => a.hits.some((h) => h.targetKind === "player"), "ผลโดนผู้เล่น");
-  const back = a.hits.find((h) => h.targetKind === "player")!;
-  assert.deepEqual([back.damage, back.guarded ?? false], [6, false], "ด้านหลังไม่ลด");
-  room.advance(4000);
-  assert.equal(playerOf(room, a).guardUntil, 0, "ครบ 4 วินาที");
-
-  room.advance(8000); // คูลดาวน์ 12 วินาทีนับจากเริ่ม
-  await cast(room, a, "warrior.guard", { x: 1060, y: 800 });
-  room.advance(400);
-  assert.ok(playerOf(room, a).guardUntil > 0);
-  await sendAndWait(room, a, C2S.attack, { requestId: newRequestId(), kind: "basic", aimX: 1060, aimY: 800 });
-  assert.equal(playerOf(room, a).guardUntil, 0, "ตีปกติลดโล่");
+  assert.equal(a.hits.find((h) => h.targetKind === "player")!.damage, guardedDamage(6, 30), "6 × 100 ÷ 130 = 4.6 → 5");
+  while (room.now < castAt + 432 + 9000) room.advance(50);
+  assert.equal(playerOf(room, a).guardDefPct, 30, "9 วินาทียังมีบัฟ");
 });
 
 test("คำรามท้ารบ: มอนในวงรี r485 × 0.68 หันมาไล่ผู้ใช้ 4 วินาที · นอกวงไม่สน · ไม่มีดาเมจ", async () => {

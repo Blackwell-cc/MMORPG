@@ -75,6 +75,9 @@ const { TOWN_01, TOWN_01_SPOTS } = await import("@upclass/shared/data/town-01.ts
 const { PLAYER } = await import("@upclass/shared/data/player.ts");
 const { TALK_RANGE, npcsOnMap } = await import("@upclass/shared/data/npcs.ts");
 const { TOWN_V69_ACTORS } = await import("@upclass/shared/data/town-v69.generated.ts");
+// (G5.19 · แชมป์ 16 ธ.ค.) จำนวนสกิลที่ยังไม่อยู่ในเกม (ผังสีเทา) อ่านจากตารางสกิล ไม่ตายตัว: G5.19 เปิด 5 ปุ่มแล้ว 10 → 5
+const { SKILLS: SKILL_TABLE } = await import("@upclass/shared/data/growth.ts");
+const NOT_IN_GAME = SKILL_TABLE.filter((s) => !s.inGame).length;
 const { ITEM } = await import("@upclass/shared/data/items.ts");
 const { buyPriceOf, BUY_MAX_QTY } = await import("@upclass/shared/data/shop.ts");
 const { CONSUMABLES } = await import("@upclass/shared/data/consumables.ts");
@@ -1962,7 +1965,7 @@ async function stepSkills(page) {
       onScreen: f.x >= 0 && f.y >= 0 && f.x + f.w <= vp.w && f.y + f.h <= vp.h,
       nodes: r0.nodes.every((n) => inside(n.box)) && inside(r0.detail.button.box),
       hotbarFree: !!hotbar && f.y + f.h <= hotbar.slotTop,
-      grey: r0.nodes.filter((n) => n.state === "not-in-game").length === 10,
+      grey: r0.nodes.filter((n) => n.state === "not-in-game").length === NOT_IN_GAME,
       sweep: sweep0?.state === "learned",
       links: r0.links.length === 8,
     };

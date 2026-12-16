@@ -39,7 +39,8 @@ import {
   WARRIOR_GUARD,
   WARRIOR_SKILL1,
   WARRIOR_SKILLS,
-  warriorGuardReducePct,
+  guardedDamage,
+  warriorGuardBuff,
   warriorSkillDamage,
 } from "@upclass/shared/data/warrior.ts";
 import { inCorridor, lineOfSight, skillArea, thrustProgress, thrustTravelLimit } from "@upclass/shared/rules/skill-area.ts";
@@ -135,8 +136,6 @@ interface PlayerRuntime {
   mpCarry: number;
   /** (G5.13 แชมป์) แทงเปิดทางที่กำลังพุ่ง · null = ไม่ได้พุ่ง */
   thrust: ThrustRun | null;
-  /** (G5.16) ตั้งโล่ลดดาเมจด้านหน้ากี่เปอร์เซ็นต์ (ตามระดับตอนตั้ง) ใช้คู่กับ state.guardUntil */
-  guardPct: number;
 }
 
 /** (G5.13) แทงเปิดทาง 1 ครั้ง: ทางพุ่งตัดสินตอนเริ่มท่า (หยุดที่กำแพงแล้ว) ตัวเคลื่อนตามเวลา โดนตัวที่ทางพุ่งผ่าน */
@@ -421,7 +420,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       growth: new GrowthSeat(progress.growth, progress.level),
       mpCarry: 0,
       thrust: null,
-      guardPct: 0,
+
     };
   }
 
@@ -539,8 +538,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       const skillId = msg.skillId ?? WARRIOR_SKILL1.moveId;
       // (G5.13–G5.16 แชมป์) ต้องเรียนระดับ 1 ขึ้นไป (สกิลที่เริ่มระดับ 0 ต้องลงแต้มก่อน)
       if (this.skillRank(rt, skillId) < 1) return this.reject(client, msg.requestId, "not-learned");
-      // (G5.16) ตั้งโล่อยู่แล้วกดอีกครั้ง = ลดโล่ ไม่ใช้มานา ไม่เริ่มคูลดาวน์ใหม่ ไม่มีข้อความตอบ (เห็นจาก guardUntil เป็น 0)
-      if (skillId === WARRIOR_GUARD.moveId && rt.state.guardUntil > this.now) return this.endGuard(rt);
+
     }
     // (ลูกทีม ก 14 ธ.ค. ขั้น 2) มานาไม่พอ: ไม่รับเข้าคิว (ตรวจก่อนคูลดาวน์และ busy) · หักจริงตอนท่าเริ่มใน startAttack
     if (msg.kind === "skill" && !canPayMp(rt.growth.mp, msg.skillId ?? WARRIOR_SKILL1.moveId))
@@ -571,9 +569,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       this.pendingHits = this.pendingHits.filter((h) => h.sessionId !== rt.sessionId);
       rt.buffered = null;
       rt.actionEndsAt = Math.min(rt.actionEndsAt, this.now);
-      // (G5.13 G5.16) Dash ตัดแทงเปิดทางที่กำลังพุ่ง และลดโล่
+      // (G5.13) Dash ตัดแทงเปิดทางที่กำลังพุ่ง (V108: ไม่ล้างบัฟตั้งโล่)
       rt.thrust = null;
-      this.endGuard(rt);
     } else if (outcome !== "resent") this.reject(client, dashSeqOf(raw), outcome);
   }
 
@@ -776,8 +773,6 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       return;
     }
     const p = rt.state;
-    // (G5.16) ตีปกติหรือใช้สกิลอื่น = ลดโล่
-    if (!(msg.kind === "skill" && msg.skillId === WARRIOR_GUARD.moveId)) this.endGuard(rt);
     const aim = { x: msg.aimX, y: msg.aimY };
     const aimAngle = distance(p, aim) < 1 ? p.facing : angleTo(p, aim);
     const actionId = this.newActionId();
@@ -969,15 +964,17 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     });
   }
 
-  /** (G5.16) ตั้งโล่เริ่มผล: นาน guard.durationMs ลดดาเมจตามระดับตอนนี้ */
+  /** (G5.16 V108) ตั้งโล่เปิดบัฟ DEF ที่จังหวะ 432: ค่าและระยะเวลาตามระดับตอนนี้ (ค่าทดลอง ยังไม่อนุมัติ) · ไม่สะสม */
   private startGuard(rt: PlayerRuntime, h: PendingHit) {
-    rt.guardPct = warriorGuardReducePct(this.skillRank(rt, h.move.moveId));
-    rt.state.guardUntil = h.at + (h.move.guard?.durationMs ?? 0);
+    const buff = warriorGuardBuff(this.skillRank(rt, h.move.moveId));
+    rt.state.guardDefPct = buff.defPct;
+    rt.state.guardUntil = buff.durationMs > 0 ? h.at + buff.durationMs : 0;
   }
 
-  /** (G5.16) ลดโล่ (กดอีกครั้ง Dash ใช้ท่าอื่น ล้ม) */
+  /** (G5.16) บัฟตั้งโล่หมด (ครบเวลา หรือล้ม) */
   private endGuard(rt: PlayerRuntime) {
     if (rt.state.guardUntil !== 0) rt.state.guardUntil = 0;
+    if (rt.state.guardDefPct !== 0) rt.state.guardDefPct = 0;
   }
 
   /** (G5.16) คำรามท้ารบ: มอนในวงรีรอบตัวหันมาไล่ผู้ใช้ taunt.durationMs (ไม่ตรวจของกั้น · ไม่มีดาเมจ) */
@@ -1192,7 +1189,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       return;
     }
     // (G5.16) ตั้งโล่ครบเวลา
-    if (p.guardUntil > 0 && this.now >= p.guardUntil) p.guardUntil = 0;
+    if (p.guardUntil > 0 && this.now >= p.guardUntil) this.endGuard(rt);
     if (p.disconnected) return;
     this.regenMana(rt, dt);
 
@@ -1400,9 +1397,9 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       this.broadcast(S2C.hit, miss);
       return;
     }
-    // (G5.16) ตั้งโล่: ดาเมจจากครึ่งด้านหน้า (ทิศที่หัน) ลด guardPct เปอร์เซ็นต์
-    const guarded = p.guardUntil > this.now && Math.cos(angleTo(p, from) - p.facing) >= 0;
-    const amount = guarded ? Math.round(damage * (1 - rt.guardPct / 100)) : damage;
+    // (G5.16 V108) บัฟตั้งโล่: DEF +guardDefPct ทุกทิศ → ดาเมจ × 100 ÷ (100 + DEF%) (ขั้นต่ำ 1)
+    const guarded = p.guardUntil > this.now && p.guardDefPct > 0 && damage > 0;
+    const amount = guarded ? guardedDamage(damage, p.guardDefPct) : damage;
     const dealt = Math.min(amount, p.hp);
     p.hp -= dealt;
     rt.lastDamagedAt = this.now;

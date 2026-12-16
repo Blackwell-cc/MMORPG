@@ -57,6 +57,9 @@ import { isInArea } from "@upclass/shared/rules/geometry.ts";
 import { applyShieldHit } from "@upclass/shared/rules/monster-shield.ts";
 import { moveBody, nearestFree } from "@upclass/shared/rules/collision.ts";
 import { pickNearestInReach, rollDrops, skillReach } from "@upclass/shared/rules/combat.ts";
+import { skillArea, thrustTravelLimit } from "@upclass/shared/rules/skill-area.ts";
+import { guardedDamage, WARRIOR_GUARD, WARRIOR_RALLY, WARRIOR_THRUST, warriorGuardBuff } from "@upclass/shared/data/warrior.ts";
+import { facesNearest, isSkillMove } from "../logic/warrior-skills.ts";
 import { GAME_RULES } from "../config/tuning.ts";
 import { collisionFor, layoutFor } from "../logic/map-collision.ts";
 
@@ -145,6 +148,8 @@ class FakeServer {
   private lastTickAt: number | undefined;
   private lastBasicAt = -Infinity;
   private lastSkillAt = -Infinity;
+  /** (G5.19) คูลดาวน์แยกท่าของสกิล R T G B Y (เวลาเริ่มท่าล่าสุด) */
+  private readonly skillStartedAt = new Map<string, number>();
   private buddyAngle = 0;
   private buddyNextSwing = 0;
   private seq = 0;
@@ -385,6 +390,12 @@ class FakeServer {
       this.send(() => this.emit.emit("rejected", { requestId: msg.requestId, reason: "dead" }));
       return;
     }
+    // (G5.19) สกิล R T G B Y: ห้องทดลองแบบง่าย (ดาเมจและผลจริงอยู่ที่ห้องจริงเท่านั้น)
+    const skillId = kind === "skill" && typeof msg.skillId === "string" && isSkillMove(msg.skillId) ? msg.skillId : GAME_RULES.skillMoveId;
+    if (kind === "skill" && skillId !== GAME_RULES.skillMoveId) {
+      this.newSkill(msg, me, skillId, now);
+      return;
+    }
     // (ลูกทีม ก 14 ธ.ค.) มานาไม่พอ: ตอบก่อนคูลดาวน์ เหมือนห้องจริง
     if (kind === "skill" && !canPayMp(this.mp, GAME_RULES.skillMoveId)) {
       this.send(() => this.emit.emit("rejected", { requestId: msg.requestId, reason: REJECT_NO_MP }));
@@ -445,6 +456,90 @@ class FakeServer {
         });
       }
     }
+  }
+
+  /** (V108 · ทีม A) ผู้เล่นโดนตี: บัฟตั้งโล่ลดดาเมจ (guardedDamage) · ล้มแล้วล้างบัฟ */
+  private hurt(p: PlayerView, raw: number): { damage: number; guarded: boolean } {
+    const guarded = (p.guardUntil ?? 0) > this.now() && (p.guardDefPct ?? 0) > 0;
+    const damage = guarded ? guardedDamage(raw, p.guardDefPct ?? 0) : raw;
+    p.hp = Math.max(0, p.hp - damage);
+    if (p.hp === 0) {
+      p.guardUntil = 0;
+      p.guardDefPct = 0;
+    }
+    return { damage, guarded };
+  }
+
+  /**
+   * (G5.19) สกิลใหม่ในห้องทดลอง: คูลดาวน์และมานาแยกท่า · พื้นที่จาก skillArea ของกลาง · ตั้งโล่ = บัฟ DEF (V108) เปิดที่จังหวะร่าย ไม่สะสม
+   * ดาเมจจากตารางท่า ไม่มีคริ ไม่มีสตัน/กระเด็น (ห้องจริงตัดสิน) · แทงเปิดทางพาตัวไปตามทางที่หยุดก่อนกำแพง
+   */
+  private newSkill(msg: AttackMessage, me: PlayerView, skillId: string, now: number): void {
+    const move = getMove(skillId)!;
+    if (!canPayMp(this.mp, skillId)) {
+      this.send(() => this.emit.emit("rejected", { requestId: msg.requestId, reason: REJECT_NO_MP }));
+      return;
+    }
+    if (now - (this.skillStartedAt.get(skillId) ?? -Infinity) < (move.cooldownMs ?? 0) - 200) {
+      this.send(() => this.emit.emit("rejected", { requestId: msg.requestId, reason: "cooldown" }));
+      return;
+    }
+    this.skillStartedAt.set(skillId, now);
+    let angle = Math.atan2(msg.aimY - me.y, msg.aimX - me.x);
+    if (facesNearest(move)) {
+      const lock = pickNearestInReach(me, this.monsters.values(), skillReach(move), msg.targetId);
+      if (lock) angle = Math.atan2(lock.y - me.y, lock.x - me.x);
+    }
+    me.facing = angle;
+    const beat = move.beats[0];
+    const actionId = `a${++this.seq}`;
+    const action: ActionEvent = {
+      actionId,
+      actorId: SELF,
+      actorKind: "player",
+      moveId: skillId,
+      startedAt: now,
+      resolvesAt: now + (beat?.atMs ?? 0),
+      requestId: msg.requestId,
+      angle,
+    };
+    const area = skillArea(move, me, angle);
+    if (area) action.area = area;
+    if (skillId === WARRIOR_THRUST.moveId && WARRIOR_THRUST.travel) {
+      const limit = thrustTravelLimit(WORLD, me, angle, beat?.reach ?? 0, PLAYER.bodyRadius);
+      const path = { x: me.x, y: me.y, toX: me.x + Math.cos(angle) * limit, toY: me.y + Math.sin(angle) * limit, fromAt: now + WARRIOR_THRUST.travel.fromMs, toAt: now + WARRIOR_THRUST.travel.toMs };
+      action.path = path;
+      this.later(path.toAt, () => {
+        me.x = path.toX;
+        me.y = path.toY;
+      });
+    }
+    this.send(() => this.emit.emit("action", action));
+    this.setMp(this.mp - skillMpCost(skillId));
+    if (skillId === WARRIOR_GUARD.moveId) {
+      // (V108 · ทีม A) บัฟ DEF ตามระดับ (warriorGuardBuff) เปิดที่จังหวะท่า · ไม่สะสม (กดซ้ำติดคูลดาวน์)
+      const buff = warriorGuardBuff(Math.max(1, skillRanksOf(this.growth.skillsLearned)[WARRIOR_GUARD.moveId] ?? 1));
+      const opensAt = action.resolvesAt;
+      this.later(opensAt, () => {
+        if (me.hp <= 0) return;
+        me.guardUntil = opensAt + buff.durationMs;
+        me.guardDefPct = buff.defPct;
+      });
+    }
+    this.later(action.resolvesAt, () => {
+      for (const m of this.monsters.values()) {
+        if (m.mode === "dead") continue;
+        if (skillId === WARRIOR_RALLY.moveId) {
+          if (area && isInArea(area, m.x, m.y, SLIME_LEAF.bodyRadius)) {
+            m.tauntUntil = this.now() + (WARRIOR_RALLY.taunt?.durationMs ?? 4000);
+            m.tauntBy = SELF;
+          }
+          continue;
+        }
+        const hit = action.path ? dist(m, { x: action.path.toX, y: action.path.toY }) < 60 : area ? isInArea(area, m.x, m.y, SLIME_LEAF.bodyRadius) : false;
+        if (hit && (beat?.damage ?? 0) > 0) this.damageMonster(m, beat!.damage, false, SELF_ID, actionId, 0);
+      }
+    });
   }
 
   pickup(msg: PickupMessage): void {
@@ -606,9 +701,8 @@ class FakeServer {
       brain.slamReadyAt = now + rand(3200, 4800);
       for (const [key, p] of this.players) {
         if (p.hp <= 0 || dist(p, area) > area.radius) continue; // ล้มอยู่ หรือเดินออกจากวงทัน = ไม่โดน
-        const damage = randInt(6, 9);
-        p.hp = Math.max(0, p.hp - damage);
-        const hit: HitEvent = { actionId, hitIndex: 0, targetId: key, targetKind: "player", damage, critical: false, hpAfter: p.hp, killed: p.hp === 0 };
+        const { damage, guarded } = this.hurt(p, randInt(6, 9));
+        const hit: HitEvent = { actionId, hitIndex: 0, targetId: key, targetKind: "player", damage, critical: false, hpAfter: p.hp, killed: p.hp === 0, ...(guarded ? { guarded } : {}) };
         this.send(() => this.emit.emit("hit", hit));
         if (p.hp === 0) this.knockDown(key, now);
       }
@@ -670,13 +764,13 @@ class FakeServer {
     }
     if (brain.strike) {
       if (now < brain.strike.resolvesAt) return;
-      const { area, actionId, damage } = brain.strike;
+      const { area, actionId, damage: raw } = brain.strike;
       brain.strike = undefined;
       m.mode = "chase";
       for (const [key, p] of this.players) {
         if (p.hp <= 0 || !isInArea(area, p.x, p.y, PLAYER.bodyRadius)) continue;
-        p.hp = Math.max(0, p.hp - damage);
-        const hit: HitEvent = { actionId, hitIndex: 0, targetId: key, targetKind: "player", damage, critical: false, hpAfter: p.hp, killed: p.hp === 0 };
+        const { damage, guarded } = this.hurt(p, raw);
+        const hit: HitEvent = { actionId, hitIndex: 0, targetId: key, targetKind: "player", damage, critical: false, hpAfter: p.hp, killed: p.hp === 0, ...(guarded ? { guarded } : {}) };
         this.send(() => this.emit.emit("hit", hit));
         if (p.hp === 0) this.knockDown(key, now);
       }

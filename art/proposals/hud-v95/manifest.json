@@ -1,13 +1,13 @@
 {
   "id": "hud-v95",
-  "status": "proposal",
+  "status": "mixed",
   "revision": 95,
   "base": "0a5ea41",
   "date": "2026-12-13",
   "owner": "Blackwell-cc/MMORPG",
   "source": "Codex for Blackwell-cc/MMORPG. Original vector drawing and project components. V71 quest frame and V34 gear are part of the panel. The V71 close icon is referenced separately. No external reference images are embedded.",
   "rights": {
-    "use": "Project artwork. Await owner approval before integration.",
+    "use": "Project artwork. Thai dodge, empty and disabled slot frames and lock badge approved. See G15.16 for the settings layout.",
     "fonts": [
       "previews/field-hud/prompt/OFL.txt",
       "art/final/warrior-combat-feedback/OFL.txt"
@@ -22,7 +22,7 @@
       560,
       300
     ],
-    "min": 75,
+    "min": 50,
     "max": 110,
     "default": 85,
     "step": 5,
@@ -50,18 +50,18 @@
         12
       ],
       "knobCenterY": 154,
-      "knobCenterX": "56 + 260 * (percent - 75) / 35",
+      "knobCenterX": "56 + 260 * (percent - 50) / 60",
       "knobKeys": [
         "knob-normal",
         "knob-hover",
         "knob-pressed"
       ],
       "fillRule": "clip horizontally at knob center, keep full source proportions",
-      "tickCount": 8,
+      "tickCount": 13,
       "tickStartY": 165,
       "tickEndY": 170,
       "defaultMark": [
-        130.286,
+        207.667,
         169
       ]
     },
@@ -119,7 +119,7 @@
         600
       ],
       [
-        "75%",
+        "50%",
         56,
         188,
         15.5,
@@ -178,21 +178,11 @@
   },
   "hotbar": {
     "positions": "V34.slotBox(i)",
-    "emptyIndices": [
-      3,
-      4,
-      5,
-      6,
-      7
-    ],
-    "disabledInTown": [
-      1,
-      2
-    ],
-    "dashIndex": 0,
     "disabledFrameOpacityBaked": 0.45,
     "disabledIconAndKeyOpacity": 0.45,
-    "frameScale": "L.bottom"
+    "frameScale": "L.bottom",
+    "layout": "V48: slots 1–8. Dash and basic attack are separate. Use actual slot contents and action permissions.",
+    "scaling": "A: scale icons, key labels, quantities and cooldown digits together with the slot."
   },
   "locks": {
     "anchor": "center",
@@ -241,14 +231,14 @@
       ],
       "scale": "L.bottom"
     },
-    "note": "Show only while locked. Keep original button input and messages. No badge on the input field or second badge on the AUTO gear."
+    "note": "Scale with the parent HUD group. Use live menu availability, not the example indices. Preserve input and avoid duplicate badges."
   },
   "dodge": {
     "choices": [
       "dodge-th",
       "dodge-en"
     ],
-    "recommendation": "dodge-th",
+    "selected": "dodge-th",
     "choose": 1,
     "durationS": 0.75,
     "placement": "Center above the topmost stacked nameplate for this player. Start 28 logical pixels above its top edge. Use atScreenSize once, not the HUD slider. Preserve the existing movement and fade.",
@@ -513,7 +503,7 @@
     },
     "slot-empty": {
       "file": "slot-empty.png",
-      "status": "proposal",
+      "status": "approved",
       "cell": [
         136,
         138
@@ -541,7 +531,7 @@
     },
     "slot-disabled": {
       "file": "slot-disabled.png",
-      "status": "proposal",
+      "status": "approved",
       "cell": [
         136,
         138
@@ -569,7 +559,7 @@
     },
     "lock": {
       "file": "lock.png",
-      "status": "proposal",
+      "status": "approved",
       "cell": [
         44,
         44
@@ -597,7 +587,7 @@
     },
     "dodge-th": {
       "file": "dodge-th.png",
-      "status": "proposal",
+      "status": "approved",
       "cell": [
         192,
         80
