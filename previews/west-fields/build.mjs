@@ -23,8 +23,8 @@ try {
       const p=await browser.newPage();
       const url=await p.evaluate(async png=>{
         const i=new Image(); i.src=png; await i.decode();
-        const c=document.createElement("canvas"); c.width=i.width;c.height=i.height;
-        c.getContext("2d").drawImage(i,0,0);
+        const c=document.createElement("canvas"); c.width=1920;c.height=1080;
+        const ctx=c.getContext("2d");ctx.imageSmoothingQuality="high";ctx.drawImage(i,0,0,1920,1080);
         return c.toDataURL("image/webp",0.98);
       },"data:image/png;base64,"+img.toString("base64"));
       await p.close();
@@ -39,6 +39,12 @@ try {
       mkdir(dst+id,{recursive:true});
       copyFileSync(dir+"manifest.json",dst+id+"/manifest.json");
       copyFileSync(dir+id+".webp",dst+"v71/map/"+id+".webp");
+      const registry=dst+"v71/map/manifest.json";
+      const ui=JSON.parse(read(registry));
+      ui.maps[id]={file:id+".webp",cell:[1920,1080],anchor:[0,0],worldWidth:width,worldHeight:height,
+        frames:1,frameMs:[0],faces:"none",keys:{},status:"proposal",source:"G9.35 · "+dir+"layout.json",
+        sourceId:id,bytes:read(dir+id+".webp").length,quality:98};
+      write(registry,JSON.stringify(ui,null,2)+"\n");
       const name=key==="steps"?"FOREST_STAIRS":"WATCHTOWER";
       const {links,...rest}=layout;
       source+='export const '+name+': MapLayout = {\n'+Object.entries(rest).map(([k,v])=>"  "+k+": "+JSON.stringify(v)+",").join("\n")+
