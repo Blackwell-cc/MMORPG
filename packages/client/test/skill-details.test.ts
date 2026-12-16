@@ -41,14 +41,20 @@ test("guard duration unlock is active only after server confirmation", () => {
   assert.equal(guard(5, 5).delta, "ค่าเดิม");
 });
 
-test("maximum rank omits next level and never activates unimplemented bonuses", () => {
+test("all skills distinguish plans from active bonuses", () => {
   for (const skill of SKILLS) {
     for (const actual of [1, skill.maxRank]) {
       const view = skillDetails(skill.id, actual, skill.maxRank)!;
       assert.equal(view.delta, "ระดับสูงสุด");
       assert.equal(view.columns.some(c => c.kind === "next"), false);
-      assert.equal(view.bonuses[1]!.state, "preview");
-      if (skill.id !== "warrior.guard") assert.equal(view.bonuses[0]!.state, "preview");
+      assert.deepEqual(view.bonuses.map(b => b.state), actual === 1 ? ["planned", "planned"] : ["active", "active"]);
+    }
+    for (const [i, level] of [5, 10].entries()) {
+      const state = (a: number, p: number) => skillDetails(skill.id, a, p)!.bonuses[i]!.state;
+      assert.equal(state(level - 2, level - 2), "locked");
+      assert.equal(state(level - 1, level - 1), "next");
+      assert.equal(state(level - 1, level), "planned");
+      assert.equal(state(level, level), "active");
     }
   }
 });
