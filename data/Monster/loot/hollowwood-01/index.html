@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UPCLASS Online · สมุดดรอปป่าโพรงไม้</title>
+<style>
+*{box-sizing:border-box}body{background:#102621;color:#f6f2df;font:16px/1.55 Tahoma,sans-serif;margin:0 auto;max-width:1140px;padding:26px 20px 50px}
+small,p{color:#b7cec2}small{font-size:14px}header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1,h2,p{margin:0}h1{font-size:32px}h2{font-size:22px}b,header small,td:last-child{color:#f4ce83}
+header small{letter-spacing:2px;font-weight:bold}a{color:#bce7c4}nav,main,section{margin-top:18px;display:grid;gap:10px}
+nav{grid-template-columns:repeat(6,1fr)}main{grid-template-columns:38% 1fr;gap:16px}section{margin:0;align-content:start;min-width:0}
+button{border-radius:8px;padding:9px;background:#24423a;border:1px solid #41675a;color:inherit;font:inherit;cursor:pointer}
+button:hover{border-color:#ffd78b}button[aria-pressed=true],#hundred{background:#f6cd80;color:#253127;font-weight:bold}
+article,details{background:#18362e;border:1px solid #36554a;border-radius:14px;padding:18px;min-width:0}
+img{display:block;width:100%;border-radius:8px;margin:12px 0;aspect-ratio:1.85;object-fit:cover}
+.kpi{font-size:28px;display:block;font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:9px 5px;text-align:right;border-bottom:1px solid #335448}
+th{color:#b7cec2;font-size:14px}th:first-child,td:first-child{text-align:left}tr:last-child td{border:0}
+tr.mapRare{color:#f5ce89;background:#344034}tr.equipment{color:#9bdfef}
+td small{display:block;font-size:12px}details{margin-top:14px}summary{cursor:pointer;color:#f4ce83}
+.actions{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}#result{font-size:17px}
+@media(max-width:870px){nav{grid-template-columns:repeat(3,1fr)}main{grid-template-columns:1fr}section{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){section{grid-template-columns:1fr}body{padding:14px 10px;font-size:14px}h1{font-size:25px}h2{font-size:19px}nav{gap:5px}button{padding:8px 4px}article,details{padding:12px}td,th{padding:7px 2px}header{display:block}header small{font-size:11px}}
+</style>
+<header><div><small>UPCLASS ONLINE　/　FIELD 02</small><h1>สมุดดรอปป่าโพรงไม้</h1></div>
+<div><p>ข้อเสนอทดลอง · ราคาขายต่อชิ้นเป็นเหรียญ</p><a href="../../hollowwood-levels/index.html">ดูค่าสู้รายเลเวล ↗</a></div></header>
+<nav aria-label="มอนสเตอร์"></nav>
+<main>
+<section>
+<article><h2 id="name"></h2><p id="place"></p><img id="scene" alt="">
+<small>ขายหมดเฉลี่ยต่อ 100 ตัว</small><b class="kpi" id="average"></b><p id="contrast"></p></article>
+<article><h2>ลองสุ่มของ</h2><p>ผลสะสมแยกตามชนิดจนปิดหน้านี้</p>
+<div class="actions"><button data-roll="1">ล่า 1</button><button data-roll="100" id="hundred">ล่า 100</button><button data-roll="2000">ล่า 2,000</button><button id="reset">ล้างผล</button></div>
+<b aria-live="polite" id="result"></b><p id="odds"></p></article>
+</section>
+<article><h2>ของที่หาได้</h2><p id="empty"></p>
+<table><thead><tr><th>ชื่อและประเภท</th><th>โอกาส</th><th>ขาย</th><th>ได้จริง</th></tr></thead><tbody id="loot"></tbody></table>
+<small>แถวทองใช้การสุ่มร่วมกัน ออกได้มากสุดหนึ่งชิ้นต่อการล่า 1 ตัว แถวอื่นสุ่มแยกกัน สมุนไพรใช้ผสมกับของจากทุ่งใบอ่อน</small></article>
+</main>
+<details><summary>สูตรคราฟต์อุปกรณ์ 8 ชิ้น · เก็บอะไรไว้บ้าง</summary><table><thead><tr><th>ชิ้นที่ได้และวัตถุดิบ</th><th>มูลค่าที่ใช้</th><th>ขายคืน</th></tr></thead><tbody id="craft"></tbody></table></details>
+<script src="data.js"></script><script src="loot.js"></script>
+<script>
+const el=s=>document.querySelector(s),fmt=v=>v.toLocaleString('en-US',{maximumFractionDigits:2});
+const labels={material:'คราฟต์',trade:'ของขาย',collectible:'ของขายราคาดี',treasure:'ของสะสม',herb:'ปรุงยา',equipment:'อุปกรณ์',mapRare:'แรร์ประจำป่า'};
+const fresh=()=>({kills:0,value:0,counts:{}});
+const state=book.monsters.map(fresh),rolls=book.monsters.map(m=>HollowLoot.roller(m.drops));
+let current=0;
+function show(){
+ const s=state[current],m=book.monsters[current];
+ el('#result').textContent='ล่า '+fmt(s.kills)+' ตัว · ขายหมดได้ '+fmt(s.value)+' เหรียญ';
+ el('#odds').textContent='โอกาสได้อย่างน้อย 1 ชิ้นจากจำนวนที่ล่า แยกเป็นหมวก '+fmt((1-.9995**s.kills)*100)+'% และดาบแรร์ '+fmt((1-.9999**s.kills)*100)+'%';
+ el('#loot').innerHTML=m.drops.map(r=>'<tr class="'+r.pool+'"><td>'+r.name+'<small>'+labels[r.pool]+(r.slot?' · Lv.'+r.minLevel:'')+'</small></td><td>'+fmt(r.chance*100)+'%</td><td>'+r.sellPrice+'</td><td>'+fmt(s.counts[r.catalogKey]||0)+'</td></tr>').join('');
+}
+function select(i){
+ current=i;
+ const m=book.monsters[i];
+ document.querySelectorAll('nav button').forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
+ el('#name').textContent=m.name+' · Lv.'+m.levels[0]+'–'+m.levels.at(-1);
+ el('#place').textContent=m.habitat;
+ el('#scene').src='../../hollowwood-shapes/field-review/site-0'+(i+1)+'.jpg';
+ el('#scene').alt=m.name;
+ el('#average').textContent=fmt(m.per100)+' เหรียญ';
+ el('#contrast').textContent='กอบลินท้ายทุ่ง '+fmt(book.baseline)+' เหรียญ · ต่างกัน +'+fmt((m.per100/book.baseline-1)*100)+'%';
+ el('#empty').textContent='โอกาสไม่ได้ของเลย '+m.empty+'% · สุ่มครั้งละ 1 ชิ้นต่อรายการ';
+ show();
+}
+book.monsters.forEach((m,i)=>{const b=document.createElement('button');b.textContent=m.name;b.onclick=()=>select(i);el('nav').append(b)});
+document.querySelectorAll('[data-roll]').forEach(b=>b.onclick=()=>{
+ const s=state[current],n=Number(b.dataset.roll);
+ for(let i=0;i<n;i++)for(const r of rolls[current]()){s.counts[r.catalogKey]=(s.counts[r.catalogKey]||0)+1;s.value+=r.sellPrice}
+ s.kills+=n;show();
+});
+el('#reset').onclick=()=>{state[current]=fresh();show()};
+el('#craft').innerHTML=book.crafts.map(c=>'<tr><td>'+c.name+' · Lv.'+c.level+'<small>'+c.parts+'</small></td><td>'+c.cost+'</td><td>'+c.sale+'</td></tr>').join('');
+select(0);
+</script></html>

@@ -9,7 +9,8 @@
     "scale": "approved",
     "abilityDesign": "approved",
     "balance": "proposed",
-    "moveIcon": "pending-review"
+    "moveIcon": "pending-review",
+    "drops": "proposed"
   },
   "concept": {
     "file": "../hollowwood-shapes/field-review/atlas.png",
@@ -175,6 +176,95 @@
     "animations": {
       "stun": "คลายตัว หงายเกล็ดเผยท้อง"
     },
-    "drops": null
+    "drops": [
+      {
+        "pool": "material",
+        "catalogKey": "hw-slate-pangolin-material",
+        "name": "แผ่นเกล็ดศิลา",
+        "itemTypeId": null,
+        "sellPrice": 10,
+        "chance": 0.83,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "pool": "herb",
+        "catalogKey": "herb.bluebell",
+        "name": "ดอกระฆังฟ้า",
+        "itemTypeId": "herb.bluebell",
+        "sellPrice": 2,
+        "chance": 0.38,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "pool": "trade",
+        "catalogKey": "hw-slate-pangolin-trade",
+        "name": "เศษหินลายเกล็ด",
+        "itemTypeId": null,
+        "sellPrice": 7,
+        "chance": 0.15,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "pool": "collectible",
+        "catalogKey": "hw-slate-pangolin-collectible",
+        "name": "เกล็ดมีแร่เงิน",
+        "itemTypeId": null,
+        "sellPrice": 21,
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "pool": "treasure",
+        "catalogKey": "hw-slate-pangolin-treasure",
+        "name": "ฟอสซิลเกล็ดดาว",
+        "itemTypeId": null,
+        "sellPrice": 120,
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "pool": "equipment",
+        "catalogKey": "offhand.moon-alpha-shield",
+        "name": "โล่จ่าฝูงจันทรา",
+        "itemTypeId": "offhand.moon-alpha-shield",
+        "sellPrice": 340,
+        "chance": 0.0022,
+        "min": 1,
+        "max": 1,
+        "slot": "left-hand",
+        "minLevel": 15
+      },
+      {
+        "pool": "mapRare",
+        "catalogKey": "hw-hollow-warden",
+        "name": "หมวกผู้เฝ้าโพรง",
+        "itemTypeId": null,
+        "sellPrice": 250,
+        "chance": 0.0005,
+        "min": 1,
+        "max": 1,
+        "slot": "head",
+        "minLevel": 10,
+        "exclusiveGroup": "forest-relic"
+      },
+      {
+        "pool": "mapRare",
+        "catalogKey": "hw-verdant-fang",
+        "name": "ดาบเขี้ยวพฤกษา",
+        "itemTypeId": null,
+        "sellPrice": 450,
+        "chance": 0.0001,
+        "min": 1,
+        "max": 1,
+        "slot": "right-hand",
+        "minLevel": 15,
+        "exclusiveGroup": "forest-relic"
+      }
+    ]
   }
 }

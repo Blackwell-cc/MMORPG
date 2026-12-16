@@ -9,7 +9,8 @@
     "scale": "approved",
     "abilityDesign": "approved",
     "balance": "proposed",
-    "moveIcon": "pending-review"
+    "moveIcon": "pending-review",
+    "drops": "proposed"
   },
   "concept": {
     "file": "../hollowwood-shapes/field-review/atlas.png",
@@ -166,6 +167,95 @@
     "animations": {
       "stun": "ครีบยุบ แก้มแฟบ ตัวแผ่ลงกับพื้น"
     },
-    "drops": null
+    "drops": [
+      {
+        "pool": "material",
+        "catalogKey": "hw-bank-finskip-material",
+        "name": "เอ็นครีบยืดหยุ่น",
+        "itemTypeId": null,
+        "sellPrice": 8,
+        "chance": 0.8,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "pool": "herb",
+        "catalogKey": "herb.bluebell",
+        "name": "ดอกระฆังฟ้า",
+        "itemTypeId": "herb.bluebell",
+        "sellPrice": 2,
+        "chance": 0.34,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "pool": "trade",
+        "catalogKey": "hw-bank-finskip-trade",
+        "name": "เกล็ดปลาลายเงิน",
+        "itemTypeId": null,
+        "sellPrice": 6,
+        "chance": 0.15,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "pool": "collectible",
+        "catalogKey": "hw-bank-finskip-collectible",
+        "name": "หินขัดจากท้องธาร",
+        "itemTypeId": null,
+        "sellPrice": 16,
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "pool": "treasure",
+        "catalogKey": "hw-bank-finskip-treasure",
+        "name": "มุกตาน้ำ",
+        "itemTypeId": null,
+        "sellPrice": 85,
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "pool": "equipment",
+        "catalogKey": "top.azure-wolf-outfit",
+        "name": "เสื้อหมาป่าคราม",
+        "itemTypeId": "top.azure-wolf-outfit",
+        "sellPrice": 165,
+        "chance": 0.004,
+        "min": 1,
+        "max": 1,
+        "slot": "body",
+        "minLevel": 10
+      },
+      {
+        "pool": "mapRare",
+        "catalogKey": "hw-hollow-warden",
+        "name": "หมวกผู้เฝ้าโพรง",
+        "itemTypeId": null,
+        "sellPrice": 250,
+        "chance": 0.0005,
+        "min": 1,
+        "max": 1,
+        "slot": "head",
+        "minLevel": 10,
+        "exclusiveGroup": "forest-relic"
+      },
+      {
+        "pool": "mapRare",
+        "catalogKey": "hw-verdant-fang",
+        "name": "ดาบเขี้ยวพฤกษา",
+        "itemTypeId": null,
+        "sellPrice": 450,
+        "chance": 0.0001,
+        "min": 1,
+        "max": 1,
+        "slot": "right-hand",
+        "minLevel": 15,
+        "exclusiveGroup": "forest-relic"
+      }
+    ]
   }
 }
