@@ -27,6 +27,18 @@ export const C2S = {
   input: "input",
   attack: "attack",
   pickup: "pickup",
+  /**
+   * (G11.2 G11.3 แชมป์ ทีม E 16 ธ.ค.) ปาร์ตี้ · ใช้ได้ทั้งทุ่งและเมือง · ทุกข้อความมี requestId · คำตอบ S2C.partyResult · รูปข้อมูลใน party.ts
+   * partyCreate ตั้งปาร์ตี้ · partyInvite ชวน · partyAnswer ตอบคำเชิญ · partyLeave ออก · partyKick เชิญออก · partyLead โอนหัวหน้า · partyFollow ติดตาม · partyRules กติกา EXP/ของ
+   */
+  partyCreate: "partyCreate",
+  partyInvite: "partyInvite",
+  partyAnswer: "partyAnswer",
+  partyLeave: "partyLeave",
+  partyKick: "partyKick",
+  partyLead: "partyLead",
+  partyFollow: "partyFollow",
+  partyRules: "partyRules",
   /** (ลูกทีม ข เพิ่ม 12 ธ.ค.) คุยกับ NPC หรือเปิดกระดาน */
   interact: "interact",
   /** (ลูกทีม ก เพิ่ม 13 ธ.ค.) ขอ Dash (กด Shift) ใช้ได้ทั้งทุ่งและเมือง · ค่าใน data/dash.ts · ดู DashMessage */
@@ -288,6 +300,14 @@ export const S2C = {
   hit: "hit",
   reward: "reward",
   pickupResult: "pickupResult",
+  /**
+   * (G11.2 G11.12 แชมป์ ทีม E 16 ธ.ค.) ปาร์ตี้ · ส่งถึงสมาชิกไม่ว่าอยู่ห้องไหน · รูปข้อมูลใน party.ts
+   * party = ปาร์ตี้ของเราทั้งก้อน (PartySnapshot) · partyInvites = คำเชิญที่รอเราตอบ · partyResult = ผลคำขอ · partyEvent = เหตุการณ์สำหรับข้อความแจ้ง
+   */
+  party: "party",
+  partyInvites: "partyInvites",
+  partyResult: "partyResult",
+  partyEvent: "partyEvent",
   inventory: "inventory",
   rejected: "rejected",
   /** (ลูกทีม ข เพิ่ม 12 ธ.ค.) คำตอบของ C2S.interact · ปฏิเสธส่งเป็น rejected: too-far / not-interactive / unknown-target */

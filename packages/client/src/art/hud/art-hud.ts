@@ -218,7 +218,8 @@ const MENU: ReadonlyArray<{ icon: number; name: string; action: "bag" | "skills"
   { icon: ICON.crossedSwords, name: TH.r8.menu[1], action: "skills" },
   { icon: ICON.scroll, name: TH.r8.menu[2], action: "quest" },
   { icon: ICON.map, name: TH.r8.menu[3], action: "map" },
-  { icon: ICON.party, name: TH.r8.menu[4], action: "locked" },
+  // (G11.2 แชมป์ ทีม E) ปุ่มปาร์ตี้เปิดหน้าต่างปาร์ตี้ (ฉากทำเอง)
+  { icon: ICON.party, name: TH.r8.menu[4], action: "party" },
   { icon: ICON.guild, name: TH.r8.menu[5], action: "locked" },
   { icon: ICON.chest, name: TH.r8.menu[6], action: "locked" },
   { icon: ICON.settings, name: TH.r8.menu[7], action: "settings" },
@@ -848,6 +849,7 @@ export class ArtHud implements HudView {
         return;
       case "quest":
       case "map":
+      case "party":
         // เหมือนเดิม: ปิดกระเป๋าจากเมนู ร้านที่เปิดอยู่ไม่ปิด
         if (!this.shopD2.shopOpen) this.shopD2.close();
         this.v88.close();
@@ -858,6 +860,11 @@ export class ArtHud implements HudView {
       default:
         this.locked(m.name);
     }
+  }
+
+  /** (G11.12 แชมป์ ทีม E) ขนาด HUD ตอนนี้ ให้กรอบปาร์ตี้ */
+  hudPercent(): number {
+    return this.percent;
   }
 
   private setPercent(p: number): void {

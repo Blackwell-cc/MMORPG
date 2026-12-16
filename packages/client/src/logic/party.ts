@@ -1,0 +1,327 @@
+// ปาร์ตี้ฝั่งเครื่องผู้เล่น: ข้อความไทยและการแปลงสถานะปาร์ตี้เป็นสิ่งที่ต้องวาด (G11.2 G11.12) · เจ้าของไฟล์: แชมป์ ทีม E (16 ธ.ค. 2026)
+// ไม่ตัดสินผลใด ๆ เอง: สมาชิก หัวหน้า กติกา HP MP แผนที่ ล้ม มาจากเซิร์ฟเวอร์ (S2C.party) ทั้งหมด
+// ระยะและทิศคิดจากตำแหน่งในสถานะห้อง (เซิร์ฟเวอร์ส่ง) เฉพาะสมาชิกที่อยู่แมพเดียวกัน ไม่เดาระยะข้ามแมพ (Codex G11.12)
+// ชื่อคำในหน้าจอตามภาพที่เจ้าของอนุมัติ: previews/auto-settings/b-party/{roster,sharing}.png และ previews/party-actions/*.png
+import { LOOT_PRIORITY_MS, type PartyEvent, type PartyFailReason, type PartyMemberView, type PartyView } from "@upclass/shared";
+import { PARTY, PARTY_EXP_LABEL, PARTY_LOOT_LABEL, type PartyExpMode, type PartyLootMode } from "@upclass/shared/data/party.ts";
+import { PLAYER } from "@upclass/shared/data/player.ts";
+import { blockRects, hudLayout } from "../art/hud/v34-layout.ts";
+
+/** ค่าทดลองของกรอบปาร์ตี้ (ยังไม่อนุมัติ) */
+/**
+ * กรอบสมาชิก HUD C ซ้าย (previews/party-hud/C-left.jpg) ขนาดตอน HUD 85% บนจอ 1920×1080 · คูณด้วย L.css ตามขนาด HUD
+ * more = ความสูงบรรทัด "+N" ใต้แถวสุดท้ายเมื่อแสดงไม่ครบ
+ */
+export const PARTY_FRAME = { width: 296, title: 46, row: 112, compact: 66, foot: 5, gapTop: 22, gapChat: 12, more: 24 } as const;
+
+export interface PartyFramePlace {
+  /** มุมซ้ายบนบนจอ (พิกเซล) */
+  x: number;
+  y: number;
+  /** สเกลของกรอบ = L.css ของ HUD */
+  scale: number;
+  /** แถวเต็มไม่พอที่ = แถวย่อ */
+  compact: boolean;
+  /** จำนวนแถวที่แสดง (ที่เหลือบอก +N) */
+  fit: number;
+  /** ขอบล่างของกรอบบนจอ รวมบรรทัด +N */
+  bottom: number;
+  /** ขอบล่างกล่องสถานะ และขอบบนแชทของ HUD (ใช้ตรวจว่าไม่ทับ) */
+  statusBottom: number;
+  chatTop: number;
+}
+
+/**
+ * ตำแหน่งกรอบสมาชิกใต้กรอบตัวละคร ไม่ทับแชท · ใช้ได้ทุกขนาด HUD (ช่วงที่ตั้งค่าได้ 50–110% ตาม claude/settings-a)
+ * แถวเต็มพอ = แสดงครบ · ไม่พอ = แถวย่อ · ยังไม่พอ = แสดงเท่าที่พอแล้วบอก +N (อย่างน้อย 1 แถว)
+ */
+export function partyFramePlace(width: number, height: number, percent: number, count: number): PartyFramePlace {
+  const F = PARTY_FRAME;
+  const L = hudLayout(width, height, percent);
+  const r = blockRects(width, height, percent);
+  const s = L.css;
+  const statusBottom = r.status.y + r.status.h;
+  const top = statusBottom + F.gapTop * s;
+  const room = (r.chat.y - F.gapChat * s - top) / s;
+  const need = (rowH: number) => F.title + F.foot + count * rowH;
+  const compact = need(F.row) > room;
+  const rowH = compact ? F.compact : F.row;
+  const fit = need(rowH) <= room ? count : Math.max(Math.min(count, 1), Math.min(count, Math.floor((room - F.title - F.foot - F.more) / rowH)));
+  const frameH = F.title + F.foot + fit * rowH + (fit < count ? F.more : 0);
+  return { x: Math.round(L.margin + s), y: Math.round(top), scale: s, compact, fit, bottom: top + frameH * s, statusBottom, chatTop: r.chat.y };
+}
+
+export const PARTY_HUD = {
+  /** หน่วยโลกต่อ 1 เมตรที่แสดง · เทียบจากภาพ C-left ของ Codex (ห่างราว 340 หน่วย = 7–8 ม.) */
+  unitsPerMeter: 50,
+  /** HP ไม่เกินสัดส่วนนี้ขึ้น "HP ต่ำ" */
+  lowHp: 0.3,
+} as const;
+
+export const PARTY_TH = {
+  menu: "ปาร์ตี้",
+  windowTitle: "ปาร์ตี้ของฉัน",
+  members: "สมาชิกปาร์ตี้",
+  count: (n: number, max: number) => `${n} / ${max} คน`,
+  free: (n: number) => `ว่างอีก ${n} ตำแหน่ง`,
+  meet: "จุดนัดพบ",
+  sameArea: (n: number) => `อยู่ในพื้นที่เดียวกันทั้ง ${n} คน`,
+  splitArea: (here: number, n: number) => `อยู่พื้นที่เดียวกับคุณ ${here} จาก ${n} คน`,
+  channel: "ช่อง 1",
+  inviteHead: "ชวนเพื่อนเข้าปาร์ตี้",
+  invitePlaceholder: "พิมพ์ชื่อตัวละคร",
+  inviteSend: "ส่งคำเชิญ",
+  seatsLeft: (n: number) => `เหลือที่ว่างสำหรับเพื่อนอีก ${n} คน`,
+  pending: (names: string) => `รอตอบ: ${names}`,
+  rules: "กติกาปาร์ตี้",
+  exp: "EXP",
+  loot: "ของดรอป",
+  rulesButton: "ตั้งค่าการแบ่ง EXP และของดรอป",
+  leaderSets: "หัวหน้าปาร์ตี้เป็นผู้ตั้งกติกา",
+  create: "ตั้งปาร์ตี้",
+  leave: "ออกจากปาร์ตี้",
+  close: "ปิด",
+  noParty: "ยังไม่มีปาร์ตี้ · ตั้งปาร์ตี้หรือชวนเพื่อนด้วยชื่อตัวละคร",
+  pickMember: "เลือกสมาชิกเพื่อดูคำสั่ง",
+  you: "คุณ",
+  leader: "หัวหน้า",
+  youLeader: "คุณ · หัวหน้า",
+  following: "กำลังติดตาม",
+  className: "นักรบ",
+  classLv: (level: number) => `นักรบ · Lv. ${level}`,
+  lv: (level: number) => `Lv. ${level}`,
+  menuFollow: "ติดตามสมาชิก",
+  menuUnfollow: "หยุดติดตาม",
+  menuLead: "โอนหัวหน้าปาร์ตี้",
+  menuKick: "เชิญออกจากกลุ่ม",
+  confirmLead: (name: string) => `โอนตำแหน่งให้ ${name} ใช่ไหม?`,
+  confirmLeadHint: "คุณจะเป็นสมาชิกธรรมดา หัวหน้าคนใหม่ตั้งกติกาและชวนเพื่อนได้",
+  confirmKick: (name: string) => `เชิญ ${name} ออกจากกลุ่มใช่ไหม?`,
+  confirmKickHint: (left: number, max: number) => `สมาชิกจะเหลือ ${left} จาก ${max} คน`,
+  confirmLeave: "ออกจากปาร์ตี้ใช่ไหม?",
+  confirmLeaveHint: "ส่วนแบ่ง EXP และของจะกลับเป็นของคนเดียว",
+  yes: "ยืนยัน",
+  cancel: "ยกเลิก",
+  inviteTitle: "คำเชิญเข้าปาร์ตี้",
+  inviteFrom: (name: string) => `${name} ชวนคุณเข้าปาร์ตี้`,
+  inviteMembers: (n: number, max: number) => `สมาชิก ${n} / ${max} คน`,
+  inviteLeft: (s: number) => `หมดเวลาใน ${s} วิ`,
+  decline: "ปฏิเสธ",
+  accept: "เข้าร่วมปาร์ตี้",
+  followBanner: (name: string) => `กำลังติดตาม ${name}`,
+  followHint: "ขยับตัวละครเองเพื่อหยุดติดตาม",
+  followStop: "หยุดติดตาม",
+  sharingTitle: "แบ่ง EXP และของดรอป",
+  sharingExp: "การแบ่ง EXP",
+  sharingLoot: "การแบ่งของดรอป",
+  sharingExample: "ตัวอย่าง",
+  sharingApply: "ใช้กติกานี้",
+  sharingTrial: "ตัวเลขทุกตัวเป็นค่าทดลอง ยังไม่อนุมัติ",
+  hudTitle: "ปาร์ตี้",
+  hudCollapse: "ย่อกรอบปาร์ตี้",
+  hudExpand: "ขยายกรอบปาร์ตี้",
+  offline: "ออฟไลน์",
+  lowHp: "HP ต่ำ",
+  reviving: (s: number) => (s > 0 ? `รอฟื้น ${s} วิ` : "กำลังฟื้น…"),
+  meters: (m: number) => `${m} ม.`,
+  needServer: "ปาร์ตี้ใช้ได้เมื่อต่อเซิร์ฟเวอร์",
+} as const;
+
+const FAIL_TEXT: Record<PartyFailReason, string> = {
+  "bad-request": "คำขอไม่ถูกต้อง",
+  "in-party": "คุณอยู่ในปาร์ตี้แล้ว",
+  "not-in-party": "คุณยังไม่มีปาร์ตี้",
+  "not-leader": "เฉพาะหัวหน้าปาร์ตี้ทำได้",
+  "not-member": "คนนี้ไม่ได้อยู่ในปาร์ตี้แล้ว",
+  self: "เลือกตัวเองไม่ได้",
+  full: "ปาร์ตี้เต็มแล้ว (รวมคำเชิญที่รอตอบ)",
+  "not-online": "ไม่พบผู้เล่นชื่อนี้ที่ออนไลน์อยู่",
+  "unknown-player": "ไม่พบผู้เล่นชื่อนี้",
+  "ambiguous-name": "มีผู้เล่นชื่อนี้มากกว่าหนึ่งคน",
+  "target-in-party": "ผู้เล่นคนนี้อยู่ในปาร์ตี้อื่นแล้ว",
+  "already-invited": "ชวนคนนี้ไปแล้ว รอคำตอบอยู่",
+  "invite-gone": "คำเชิญนี้ใช้ไม่ได้แล้ว",
+  "invite-expired": "คำเชิญหมดเวลาแล้ว",
+  "rules-changed": "หัวหน้าเพิ่งเปลี่ยนกติกา ดูกติกาใหม่แล้วตอบอีกครั้ง",
+  "other-map": "ติดตามได้เฉพาะสมาชิกที่อยู่พื้นที่เดียวกัน",
+};
+
+export function partyFailText(reason: PartyFailReason | undefined): string {
+  return (reason && FAIL_TEXT[reason]) || "ทำไม่สำเร็จ ลองอีกครั้ง";
+}
+
+/** ข้อความแชทระบบของเหตุการณ์ปาร์ตี้ (S2C.partyEvent) */
+export function partyEventText(e: PartyEvent): string {
+  switch (e.kind) {
+    case "joined":
+      return `${e.name} เข้าปาร์ตี้แล้ว`;
+    case "left":
+      return e.you ? "คุณออกจากปาร์ตี้แล้ว" : `${e.name} ออกจากปาร์ตี้`;
+    case "kicked":
+      return e.you ? "คุณถูกเชิญออกจากปาร์ตี้" : `${e.name} ถูกเชิญออกจากปาร์ตี้`;
+    case "leader":
+      return e.you ? "คุณเป็นหัวหน้าปาร์ตี้แล้ว" : `${e.name} เป็นหัวหน้าปาร์ตี้แล้ว`;
+    case "rules":
+      return `${e.name} เปลี่ยนกติกาการแบ่ง EXP และของดรอป`;
+    case "declined":
+      return `${e.name} ปฏิเสธคำเชิญ`;
+    case "expired":
+      return `คำเชิญถึง ${e.name} หมดเวลา`;
+    case "disbanded":
+      return "ปาร์ตี้ถูกยุบแล้ว";
+    case "removed-offline":
+      return e.you ? "คุณออฟไลน์นานเกินไป จึงออกจากปาร์ตี้" : `${e.name} ออฟไลน์นานเกินไป จึงออกจากปาร์ตี้`;
+    default:
+      return "";
+  }
+}
+
+export const expModeName = (m: PartyExpMode): string => PARTY_EXP_LABEL[m]?.name ?? m;
+export const lootModeName = (m: PartyLootMode): string => PARTY_LOOT_LABEL[m]?.name ?? m;
+
+/** ตัวอย่างใต้ตัวเลือกกติกา (คิดจากตาราง data/party.ts เสมอ ไม่เขียนตัวเลขซ้ำ) */
+export function sharingExample(exp: PartyExpMode, loot: PartyLootMode): string {
+  const bonus = PARTY.exp.poolBonus[1] ?? 1;
+  const pool = Math.floor(100 * bonus);
+  const expLine =
+    exp === "equal"
+      ? `มอน 100 EXP ตีกัน 2 คน: กองกลาง ×${bonus} = ${pool} ได้คนละ ${Math.floor(pool / 2)}`
+      : exp === "contribution"
+        ? `มอน 100 EXP ตีกัน 2 คน 70/30: กองกลาง ${pool} ได้ ${Math.round(pool * 0.7)} และ ${pool - Math.round(pool * 0.7)}`
+        : `มอน 100 EXP ตีกัน 2 คน: คนตีปิดได้ ${pool} อีกคนได้ 0`;
+  const chance = PARTY.loot.personalChance[1] ?? 1;
+  const lootLine =
+    loot === "personal"
+      ? `ของ 2 คน: แต่ละคนสุ่มของตัวเอง โอกาส ×${chance} เห็นเฉพาะของตัวเอง`
+      : loot === "first-come"
+        ? `ของกองเดียวกัน สมาชิกทุกคนเก็บได้ทันที คนนอกรอ ${Math.round(LOOT_PRIORITY_MS / 1000)} วิ`
+        : loot === "random"
+          ? "แต่ละกองสุ่มเจ้าของ 1 คน เป็นของคนนั้นจนของหาย"
+          : "เยลลี่ 3 ชิ้น 2 คน: คนละ 1 เศษ 1 วนคิว · ของชิ้นเดียววนคิว";
+  return `${expLine}\n${lootLine}`;
+}
+
+export interface Vec {
+  x: number;
+  y: number;
+}
+
+/** ลูกศร 8 ทิศจากเราไปหาเพื่อน (แกน y ชี้ลงตามจอ) */
+export function arrowFor(dx: number, dy: number): string {
+  if (!(Math.abs(dx) + Math.abs(dy) > 0)) return "•";
+  const arrows = ["→", "↘", "↓", "↙", "←", "↖", "↑", "↗"];
+  const a = Math.atan2(dy, dx);
+  const i = ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8;
+  return arrows[i]!;
+}
+
+export function metersBetween(a: Vec, b: Vec): number {
+  return Math.max(0, Math.round(Math.hypot(b.x - a.x, b.y - a.y) / PARTY_HUD.unitsPerMeter));
+}
+
+/** วินาทีที่เหลือก่อนฟื้นเอง (กติกาเดียวกับการ์ดฟื้น G3.6: downAt + PLAYER.respawnMs) ปัดขึ้น */
+export function reviveSeconds(downAt: number, serverNow: number): number {
+  if (!(downAt > 0)) return 0;
+  return Math.max(0, Math.ceil((downAt + PLAYER.respawnMs - serverNow) / 1000));
+}
+
+export type MemberStateKind = "leader" | "down" | "low" | "offline" | "away" | "following" | "none";
+
+export interface MemberRow {
+  playerId: string;
+  name: string;
+  level: number;
+  leader: boolean;
+  self: boolean;
+  online: boolean;
+  /** อยู่แมพเดียวกับเรา */
+  here: boolean;
+  mapId: string;
+  hp: number;
+  maxHp: number;
+  /** 0..1 · ไม่รู้ = -1 */
+  hpFrac: number;
+  mp: number;
+  maxMp: number;
+  mpFrac: number;
+  state: { kind: MemberStateKind; text: string };
+  /** ทิศและระยะ เฉพาะคนที่อยู่แมพเดียวกันและเห็นตำแหน่ง */
+  range?: { arrow: string; meters: number };
+  following: string;
+}
+
+export interface RowContext {
+  selfId: string | undefined;
+  mapId: string;
+  serverNow: number;
+  selfPos: Vec | undefined;
+  /** ตำแหน่งเพื่อนในห้องนี้ (จากสถานะห้อง) */
+  posOf(playerId: string): Vec | undefined;
+  mapName(mapId: string): string;
+}
+
+const frac = (v: number, max: number): number => (max > 0 && v >= 0 ? Math.max(0, Math.min(1, v / max)) : -1);
+
+/** แถวสมาชิกพร้อมสถานะที่ต้องแสดง เรียงตามลำดับเข้า (หัวหน้าไม่ย้ายขึ้นบน ตามภาพ C-left) */
+export function memberRows(view: PartyView, ctx: RowContext): MemberRow[] {
+  return view.members.map((m) => memberRow(m, view, ctx));
+}
+
+export function memberRow(m: PartyMemberView, view: PartyView, ctx: RowContext): MemberRow {
+  const here = m.online && m.mapId === ctx.mapId;
+  const self = m.playerId === ctx.selfId;
+  const hpFrac = frac(m.hp, m.maxHp);
+  let state: MemberRow["state"];
+  if (!m.online) state = { kind: "offline", text: PARTY_TH.offline };
+  else if (m.down) state = { kind: "down", text: PARTY_TH.reviving(reviveSeconds(m.downAt, ctx.serverNow)) };
+  else if (!here) state = { kind: "away", text: m.mapId ? ctx.mapName(m.mapId) : PARTY_TH.offline };
+  else if (hpFrac >= 0 && hpFrac <= PARTY_HUD.lowHp) state = { kind: "low", text: PARTY_TH.lowHp };
+  else if (m.playerId === view.leaderId) state = { kind: "leader", text: PARTY_TH.leader };
+  else if (m.following) state = { kind: "following", text: PARTY_TH.following };
+  else state = { kind: "none", text: "" };
+  const row: MemberRow = {
+    playerId: m.playerId,
+    name: m.name,
+    level: m.level,
+    leader: m.playerId === view.leaderId,
+    self,
+    online: m.online,
+    here,
+    mapId: m.mapId,
+    hp: m.hp,
+    maxHp: m.maxHp,
+    hpFrac,
+    mp: m.mp,
+    maxMp: m.maxMp,
+    mpFrac: frac(m.mp, m.maxMp),
+    state,
+    following: m.following,
+  };
+  if (here && !self && ctx.selfPos) {
+    const p = ctx.posOf(m.playerId);
+    if (p) row.range = { arrow: arrowFor(p.x - ctx.selfPos.x, p.y - ctx.selfPos.y), meters: metersBetween(ctx.selfPos, p) };
+  }
+  return row;
+}
+
+/** ตัวเลข HP/MP บนแถบ: "200/215" · ไม่รู้ค่า = "—" */
+export function barText(v: number, max: number): string {
+  return max > 0 && v >= 0 ? `${Math.round(v)}/${Math.round(max)}` : "—";
+}
+
+export function pct(f: number): string {
+  return f >= 0 ? `${Math.round(f * 100)}%` : "—";
+}
+
+/** ใครทำอะไรได้ในเมนูสมาชิก (ตรวจซ้ำที่เซิร์ฟเวอร์เสมอ) */
+export function memberActions(view: PartyView, selfId: string | undefined, target: MemberRow): { follow: boolean; unfollow: boolean; lead: boolean; kick: boolean } {
+  const me = view.members.find((m) => m.playerId === selfId);
+  const iLead = view.leaderId === selfId;
+  const isSelf = target.playerId === selfId;
+  return {
+    follow: !isSelf && target.here && me?.following !== target.playerId,
+    unfollow: !isSelf && me?.following === target.playerId,
+    lead: iLead && !isSelf && target.online,
+    kick: iLead && !isSelf,
+  };
+}
