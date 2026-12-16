@@ -59,6 +59,8 @@ import { getServices } from "../services.ts";
 import { admitToMap } from "../world/entry.ts";
 import { LinkWatcher, placeArrival, readTransferTicket } from "../world/links.ts";
 import { assertNotElsewhere, getPresence, PendingWork, SETTLE_WAIT_MS, waitAtMost } from "../world/presence.ts";
+// (G11.2 แชมป์ ทีม E) ปาร์ตี้อยู่รอดข้ามแมพ: เมืองรับข้อความปาร์ตี้เหมือนทุ่ง
+import { attachPartyRoom, type PartyRoomHandle } from "../party/party-room.ts";
 import { getTransferDesk, type RedeemResult, type TransferDesk } from "../world/transfer-desk.ts";
 import { questSnapshot, recordArrival, sendQuestSnapshot, worldStore } from "../world/world-services.ts";
 import { currentTownRoomConfig, type TownRoomConfig } from "./config.ts";
@@ -196,7 +198,17 @@ export class TownRoom extends Room<{ state: FieldState }> {
     this.state.mapId = TOWN_MAP_ID;
     this.state.serverTime = this.now;
     if (!this.cfg.manualClock) this.setFixedTimestep((ctx) => this.step(ctx.dtMs), 1000 / SERVER_TICK_MS);
+    // (G11.2) รับข้อความ C2S.party* และลงทะเบียนห้องกับบริการปาร์ตี้
+    this.party = attachPartyRoom(this, {
+      mpOf: (id) => {
+        const rt = this.runtimeByPlayerId(id);
+        return rt ? { mp: rt.growth.mp, maxMp: rt.growth.maxMp } : undefined;
+      },
+    });
   }
+
+  /** (G11.2) ปาร์ตี้ (บริการกลาง ../party/) */
+  private party?: PartyRoomHandle;
 
   /** ตรวจตัวเลือกและโหลดตัวละครก่อนให้ที่นั่ง (กติกาเดียวกับทุ่ง) ผลเก็บใน client.auth */
   override async onAuth(_client: Client, options: unknown): Promise<TownAuth> {
@@ -278,6 +290,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
    * ตอนนี้ทุกคนผ่าน onLeave แล้ว (ห้องกำลังปิด Colyseus ไม่รอต่อใหม่) งานทั้งหมดจึงอยู่ใน departing
    */
   override async onDispose() {
+    this.party?.detach();
     getPresence().standRoom(this.roomId);
     await waitAtMost(this.departing.all(), SETTLE_WAIT_MS, `[TownRoom ${this.roomId}] ปิดห้อง`);
   }

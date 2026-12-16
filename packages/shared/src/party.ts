@@ -1,0 +1,163 @@
+// ข้อความปาร์ตี้ (G11.2 G11.3 G11.12) · เจ้าของไฟล์: แชมป์ ทีม E (16 ธ.ค. 2026)
+// ชื่อข้อความอยู่ใน protocol.ts (C2S.party* S2C.party*) · รูปข้อมูลอยู่ที่นี่
+// เซิร์ฟเวอร์ตัดสินทุกอย่าง: สมาชิก หัวหน้า คำเชิญ กติกา และส่วนแบ่ง · เครื่องผู้เล่นแสดงตามที่ได้รับเท่านั้น
+// ทุกคำขอมี requestId · requestId เดิมได้ผลเดิม (S2C.partyResult) ไม่ทำซ้ำ
+import type { PartyExpMode, PartyLootMode } from "./data/party.ts";
+
+export type { PartyExpMode, PartyLootMode } from "./data/party.ts";
+
+/** C2S.partyCreate · ตั้งปาร์ตี้ 1 คน (เราเป็นหัวหน้า) */
+export interface PartyCreateMessage {
+  requestId: string;
+}
+
+/** C2S.partyInvite · หัวหน้า (หรือคนที่ยังไม่มีปาร์ตี้) ชวนผู้เล่นที่ออนไลน์ ด้วยรหัส (คลิกตัวละครในแมพ) หรือชื่อตัวละคร */
+export interface PartyInviteMessage {
+  requestId: string;
+  targetId?: string;
+  targetName?: string;
+}
+
+/**
+ * C2S.partyAnswer · ตอบคำเชิญ
+ * rulesVersion = รุ่นกติกาที่เห็นบนหน้าคำเชิญ · ไม่ตรงกับปัจจุบัน = ไม่รับ ("rules-changed") แล้วส่งคำเชิญที่อัปเดตใหม่ให้ดูก่อน
+ */
+export interface PartyAnswerMessage {
+  requestId: string;
+  inviteId: string;
+  accept: boolean;
+  rulesVersion?: number;
+}
+
+/** C2S.partyLeave · ออกจากปาร์ตี้ (หัวหน้าออก = ตำแหน่งไปสมาชิกถัดไป) */
+export interface PartyLeaveMessage {
+  requestId: string;
+}
+
+/** C2S.partyKick (เชิญออก) และ C2S.partyLead (โอนหัวหน้า) · หัวหน้าเท่านั้น · ระบุผู้เล่นด้วยรหัสถาวร ไม่ใช่ลำดับแถว */
+export interface PartyTargetMessage {
+  requestId: string;
+  targetId: string;
+}
+
+/** C2S.partyFollow · ติดตามสมาชิก (null = หยุด) · สถานะชั่วคราว ยกเลิกเมื่อฝ่ายใดออกจากทีม */
+export interface PartyFollowMessage {
+  requestId: string;
+  targetId: string | null;
+}
+
+/** C2S.partyRules · หัวหน้าตั้งกติกา EXP และของแยกกัน มีผลตั้งแต่มอนตัวถัดไป · rulesVersion = รุ่นที่แก้จาก (ไม่ตรง = "rules-changed") */
+export interface PartyRulesMessage {
+  requestId: string;
+  exp: PartyExpMode;
+  loot: PartyLootMode;
+  rulesVersion: number;
+}
+
+export type PartyAction = "create" | "invite" | "answer" | "leave" | "kick" | "lead" | "follow" | "rules";
+
+export type PartyFailReason =
+  | "bad-request"
+  | "in-party"
+  | "not-in-party"
+  | "not-leader"
+  | "not-member"
+  | "self"
+  | "full"
+  | "not-online"
+  | "unknown-player"
+  | "ambiguous-name"
+  | "target-in-party"
+  | "already-invited"
+  | "invite-gone"
+  | "invite-expired"
+  | "rules-changed"
+  | "other-map";
+
+/** S2C.partyResult · ผลของคำขอ 1 รายการ */
+export interface PartyResult {
+  requestId: string;
+  action: PartyAction;
+  ok: boolean;
+  reason?: PartyFailReason;
+}
+
+export interface PartyRulesView {
+  exp: PartyExpMode;
+  loot: PartyLootMode;
+  /** เพิ่มทุกครั้งที่หัวหน้าเปลี่ยนกติกา */
+  version: number;
+}
+
+export interface PartyMemberView {
+  playerId: string;
+  name: string;
+  level: number;
+  jobLevel: number;
+  /** -1 = ยังไม่รู้ (ไม่อยู่ในห้องใด) */
+  hp: number;
+  maxHp: number;
+  mp: number;
+  maxMp: number;
+  /** แมพล่าสุดที่เห็น ว่าง = ไม่รู้ */
+  mapId: string;
+  online: boolean;
+  /** ล้มอยู่ (HP 0) */
+  down: boolean;
+  /**
+   * เวลาเซิร์ฟเวอร์ที่ล้ม (0 = ไม่ได้ล้ม) · ฟื้นเองที่ downAt + PLAYER.respawnMs (กติกาเดียวกับการ์ดฟื้น G3.6)
+   * ยังไม่มีระบบเพื่อนชุบในทุ่ง จึงเป็นเวลารอฟื้นเอง ไม่ใช่เวลารอเพื่อนชุบ
+   */
+  downAt: number;
+  leader: boolean;
+  /** รหัสผู้เล่นที่คนนี้กำลังติดตาม ว่าง = ไม่ได้ติดตาม */
+  following: string;
+  /** ลำดับเข้า (เรียงแถวตามนี้) */
+  joinedAt: number;
+}
+
+/** S2C.party · ปาร์ตี้ของเราทั้งก้อน (ส่งเมื่อเปลี่ยน) · party = null เมื่อไม่มีปาร์ตี้ */
+export interface PartySnapshot {
+  party: PartyView | null;
+}
+
+export interface PartyView {
+  partyId: string;
+  leaderId: string;
+  max: number;
+  rules: PartyRulesView;
+  members: PartyMemberView[];
+  /** คำเชิญที่ยังรอตอบ (ชื่อผู้ถูกชวน) */
+  pending: { inviteId: string; name: string; expiresAt: number }[];
+}
+
+/** คำเชิญที่ส่งถึงเรา (S2C.partyInvites ทั้งรายการเมื่อเปลี่ยน) */
+export interface PartyInviteView {
+  inviteId: string;
+  fromId: string;
+  fromName: string;
+  fromLevel: number;
+  /** แมพของผู้ชวน ว่าง = ไม่รู้ */
+  mapId: string;
+  /** ชื่อสมาชิกตอนนี้ (รวมผู้ชวน) */
+  members: string[];
+  max: number;
+  rules: PartyRulesView;
+  /** เวลาเซิร์ฟเวอร์ (Date.now ของเซิร์ฟเวอร์) */
+  expiresAt: number;
+}
+
+export interface PartyInvitesEvent {
+  invites: PartyInviteView[];
+}
+
+export type PartyEventKind = "joined" | "left" | "kicked" | "leader" | "rules" | "declined" | "expired" | "disbanded" | "removed-offline";
+
+/** S2C.partyEvent · เหตุการณ์สั้นสำหรับข้อความแจ้ง (สถานะจริงอยู่ใน S2C.party) */
+export interface PartyEvent {
+  kind: PartyEventKind;
+  /** ชื่อคนที่เกิดเหตุการณ์ (คนเข้า ออก ถูกเชิญออก หัวหน้าใหม่ คนที่ปฏิเสธ) */
+  name: string;
+  /** true = เหตุการณ์เกิดกับเราเอง (เราถูกเชิญออก เราเป็นหัวหน้าใหม่) */
+  you?: boolean;
+}
