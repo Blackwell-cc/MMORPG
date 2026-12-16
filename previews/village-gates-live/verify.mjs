@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {resolve,dirname,join} from 'node:path';
 import {spawnSync} from 'node:child_process';
+import { installed } from "./layout.mjs";
 const here=dirname(fileURLToPath(import.meta.url));
 const repo=resolve(here,"../..");
 const deps=resolve(process.env.UPCLASS_DEPS??repo);
@@ -17,7 +18,7 @@ const run=(...args)=>{
   const lines=((result.stdout??"")+"\n"+(result.stderr??"")).split(/\r?\n/);
   console.log(args.at(-1),"exit",result.status);
   if(result.error)console.error(result.error.message);
-  if(result.status) {
+  if(result.status!==0) {
     process.exitCode=1;
     console.log(lines.filter(s=>s && !s.startsWith('ok ')&&!s.includes('duration_ms:')).slice(0,18).join('\n'));
     fs.writeFileSync(join(here,".verify-"+args.at(-1).split("/").at(-1)+".log"),lines.join('\n'));
@@ -29,7 +30,7 @@ try{
     fs.mkdirSync(dirname(dest),{recursive:true});
     fs.cpSync(join(repo,name),dest,{recursive:true});
   }
-  fs.cpSync(join(here,"handoff"),root,{recursive:true});
+  if (!installed) fs.cpSync(join(here,"handoff"),root,{recursive:true});
   link(join(root,"packages/shared"),"node_modules/@upclass/shared");
   for(const pkg of ["@types","@colyseus","colyseus","vite","ws","tsx"]){
     link(join(deps,"node_modules",pkg),"node_modules/"+pkg);

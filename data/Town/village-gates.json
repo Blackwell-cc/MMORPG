@@ -1,0 +1,32 @@
+{
+  "status": "approved-layout",
+  "selectedOn": "2026-12-16",
+  "mapId": "town-01",
+  "name": "หมู่บ้านนักผจญภัย",
+  "width": 7680,
+  "height": 4320,
+  "spawn": { "x": 3840, "y": 1260, "clearRadius": 180 },
+  "art": "../../art/final/village-gates-live/manifest.json",
+  "gates": [
+    {
+      "direction": "เหนือ", "name": "ทุ่งใบอ่อน", "sprite": "gate",
+      "id": "meadow-gate", "x": 6060, "y": 550, "radius": 56,
+      "arrive": { "x": 6060, "y": 785 }, "to": "meadow-01"
+    },
+    {
+      "direction": "ตะวันออก", "name": "ป่ารากอำพัน", "sprite": "amber-gate",
+      "id": "amber-gate", "x": 7190, "y": 2010, "radius": 60,
+      "arrive": { "x": 7080, "y": 2220 }, "to": null
+    },
+    {
+      "direction": "ใต้", "name": "ค่ายกระโจม", "sprite": "camp-gate",
+      "id": "camp-gate", "x": 3840, "y": 4010, "radius": 60,
+      "arrive": { "x": 3840, "y": 3770 }, "to": null
+    },
+    {
+      "direction": "ตะวันตก", "name": "บันไดป่า", "sprite": "steps-gate",
+      "id": "steps-gate", "x": 480, "y": 1810, "radius": 60,
+      "arrive": { "x": 730, "y": 1810 }, "to": null
+    }
+  ]
+}
