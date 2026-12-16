@@ -32,7 +32,7 @@ const deposit = (requestId: string, playerId: string, stackId: string, qty: numb
 const BAG = { maxBagStacks: 200, maxStackQty: 9999, stackable: true };
 
 test("ไฟล์รุ่น 5 ที่มีข้อมูลระบบเติบโต อัปเดตถึงรุ่นล่าสุด: ข้อมูลเดิมครบ ยา ตะกร้า สวมใส่ ใช้ได้ ปิดเปิดแล้วอยู่ครบ ส่งซ้ำไม่ทำซ้ำ", async (t) => {
-  assert.ok(SCHEMA_VERSION >= 11, "รุ่นใหม่ต้องต่อท้าย ห้ามแทรกก่อนรุ่น 5 (หลังรุ่น 10 ทีมที่รวมก่อนได้เลขก่อน)");
+  assert.equal(SCHEMA_VERSION, 10, "รุ่นใหม่ต้องต่อท้าย: ถ้าเพิ่มรุ่น 11 แก้เลขนี้ได้ แต่ห้ามแทรกก่อนรุ่น 5");
   const saves = tempSaves(t);
   mkdirSync(dirname(saves.file), { recursive: true });
 

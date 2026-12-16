@@ -102,35 +102,19 @@ export function createLootService(ledger: PickupLedger, options: LootOptions = {
       }
       return specs.map((spec, i) => {
         const record: DropRecord = {
-          dropId: randomUUID(),
+          dropId: spec.persistentId ?? randomUUID(),
           itemTypeId: spec.itemTypeId,
           qty: spec.qty,
           // (G7.21) ห้องส่งตำแหน่งที่วางแล้วมาได้ · ไม่ส่ง = เรียงแบบเดิม
           x: Number.isFinite(spec.x) ? spec.x! : x + i * DROP_SPACING,
           y: Number.isFinite(spec.y) ? spec.y! : y,
           priorityOwnerId: topDamagePlayerId,
-          priorityUntil: topDamagePlayerId ? now + LOOT_PRIORITY_MS : now,
+          priorityUntil: spec.exclusive ? Number.MAX_SAFE_INTEGER : topDamagePlayerId ? now + LOOT_PRIORITY_MS : now,
           expiresAt: now + DROP_LIFETIME_MS,
         };
         drops.set(record.dropId, record);
         return { ...record };
       });
-    },
-
-    spawnOwnedDrop({ dropId, ownerId, itemTypeId, qty, x, y, now }) {
-      assertFinite(x, "x");
-      assertFinite(y, "y");
-      assertFinite(now, "now");
-      if (typeof dropId !== "string" || dropId.length === 0) throw new TypeError("dropId ต้องเป็นข้อความที่ไม่ว่าง");
-      if (typeof ownerId !== "string" || ownerId.length === 0) throw new TypeError("ownerId ต้องเป็นรหัสถาวรของผู้เล่น");
-      const limit = maxStackQty(itemTypeId);
-      if (!Number.isSafeInteger(qty) || qty < 1 || qty > limit) throw new TypeError(`qty ของ ${itemTypeId} ต้องเป็นจำนวนเต็ม 1 ถึง ${limit}`);
-      const existing = drops.get(dropId);
-      if (existing && now < existing.expiresAt) return { ...existing };
-      // (G10.26) สิทธิ์ของคนเดียว: priorityUntil ไม่หมด · หมดอายุบนพื้นแล้ววางรหัสเดิมใหม่ได้ (สิทธิ์อยู่ในฐานข้อมูล)
-      const record: DropRecord = { dropId, itemTypeId, qty, x, y, priorityOwnerId: ownerId, priorityUntil: Number.MAX_SAFE_INTEGER, expiresAt: now + DROP_LIFETIME_MS };
-      drops.set(dropId, record);
-      return { ...record };
     },
 
     pickup(input) {

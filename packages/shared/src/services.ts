@@ -43,6 +43,9 @@ export interface GrowthRecord {
 }
 
 export interface DropSpec {
+  /** Server-only stable tutorial entitlement. */
+  persistentId?: string;
+  exclusive?: boolean;
   itemTypeId: string;
   qty: number;
   /**
@@ -154,10 +157,4 @@ export interface LootService {
   /** ลบของที่หมดเวลา คืนรหัสของที่ลบ */
   expire(now: number): string[];
   listDrops(): DropRecord[];
-  /**
-   * (แชมป์ เพิ่ม 16 ธ.ค. G10.26) วางของที่เป็นสิทธิ์ของคนเดียว รหัสคงที่ (เช่นเยลลี่ชดเชย tutorial-jelly:<player>)
-   * คนอื่นเก็บไม่ได้ตลอดอายุของ · มีรหัสนี้บนพื้นอยู่แล้ว = คืนของเดิม ไม่วางซ้ำ · เก็บสำเร็จแล้วระบบบันทึกปฏิเสธรหัสเดิม (not-found)
-   * ไม่มี = ระบบเก่าที่ไม่รองรับ
-   */
-  spawnOwnedDrop?(input: { dropId: string; ownerId: string; itemTypeId: string; qty: number; x: number; y: number; now: number }): DropRecord;
 }

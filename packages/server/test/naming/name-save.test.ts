@@ -123,8 +123,8 @@ test("SQLite: ปิดเปิดเซิร์ฟเวอร์ใหม่
   assert.deepEqual(await second.save.chooseName({ requestId: "r1", playerId: b, name: "KEEPER" }), { ok: false, reason: "taken", name: "Hunter" });
 });
 
-test("SQLite: อัปเดตไฟล์รุ่น 9 → ล่าสุด · ชื่อเดิมอยู่ครบ (ซ้ำกันอยู่ก็ได้) ทุกตัวยังไม่ตั้งชื่อ · ตั้งชื่อเดิมของตัวเองได้", async () => {
-  assert.ok(SCHEMA_VERSION >= 10); // (G10.22) รุ่น 11 เควสหลักต่อท้าย
+test("SQLite: อัปเดตไฟล์รุ่น 9 → 10 · ชื่อเดิมอยู่ครบ (ซ้ำกันอยู่ก็ได้) ทุกตัวยังไม่ตั้งชื่อ · ตั้งชื่อเดิมของตัวเองได้", async () => {
+  assert.equal(SCHEMA_VERSION, 10);
   const file = joinPath(dir, "v9.sqlite");
   const db = new DatabaseSync(file);
   migrate(db, 9);
@@ -134,7 +134,7 @@ test("SQLite: อัปเดตไฟล์รุ่น 9 → ล่าสุ�
     INSERT INTO players (player_id, player_key, name, level, exp, created_at, updated_at) VALUES ('p3', 'k3', 'Hunter', 1, 0, 0, 0);
   `);
   migrate(db);
-  assert.equal((db.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, SCHEMA_VERSION);
+  assert.equal((db.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, 10);
   db.close();
 
   const s = sqlite(file);

@@ -34,28 +34,11 @@ import {
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { STAT_IDS } from "@upclass/shared/data/growth.ts";
 import type { AllocateDecision, LearnDecision } from "@upclass/shared/rules/growth.ts";
-import { planDeposit } from "@upclass/shared/rules/storage.ts";
 import { applyExpGain } from "@upclass/shared/rules/progression.ts";
-import { expToNextLevel } from "@upclass/shared/data/progression.ts";
-import { applyJobExpGain, jobExpToNext } from "@upclass/shared/rules/growth.ts";
+import { applyJobExpGain } from "@upclass/shared/rules/growth.ts";
+import { planDeposit } from "@upclass/shared/rules/storage.ts";
 import { decideName } from "./name-choice.ts";
 import { migrate } from "./schema.ts";
-import { decideJellyKill, type JellyGuaranteeRule, type JellyProgress } from "@upclass/shared/data/main-story.ts";
-import {
-  prepareStoryStatements,
-  toStoryRecord,
-  toStoryRequest,
-  type StoryAcceptCommit,
-  type StoryAcceptOutcome,
-  type StoryCompleteCommit,
-  type StoryCompleteOutcome,
-  type StoryProgressCommit,
-  type StoryProgressAfter,
-  type StoryProgressOutcome,
-  type StoryRecord,
-  type StoryRequestRecord,
-  type StoryStatements,
-} from "./story-ledger.ts";
 import type {
   BagRules,
   BuybackCommit,
@@ -87,6 +70,7 @@ import type {
   UnequipCommit,
   UseCommit,
   UseRecord,
+  QuestStepCommit,
 } from "./types.ts";
 
 /**
@@ -120,8 +104,6 @@ type Row = Record<string, unknown>;
 class SqliteSaveBackend implements SaveBackend {
   readonly #db: DatabaseSync;
   readonly #q: Statements;
-  /** (G10.22 รุ่น 11) คำสั่งของเควสหลัก */
-  readonly #s: StoryStatements;
   /** โหมดหลักของไฟล์ (FULL เว้นแต่ตั้ง normal) · setLastMap ลดเป็น NORMAL เฉพาะรายการตัวเอง */
   readonly #full: boolean;
   readonly #onDiskFlush: ((operation: string) => void) | undefined;
@@ -136,7 +118,6 @@ class SqliteSaveBackend implements SaveBackend {
       db.exec(`PRAGMA synchronous = ${options.synchronous === "normal" ? "NORMAL" : "FULL"}`);
       migrate(db);
       this.#q = prepareStatements(db);
-      this.#s = prepareStoryStatements(db);
       this.#full = options.synchronous !== "normal";
       this.#onDiskFlush = options.onDiskFlush;
       if (options.onDiskFlush) {
@@ -272,7 +253,9 @@ class SqliteSaveBackend implements SaveBackend {
       if (!this.#q.playerById.get(playerId)) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
 
       let result: PickupResult;
-      if (this.#q.claimOf.get(dropId)) {
+      if (dropId.startsWith("tutorial-jelly:") && dropId !== "tutorial-jelly:"+playerId) {
+        result={requestId,dropId,ok:false,reason:"not-yet-yours"};
+      } else if (this.#q.claimOf.get(dropId)) {
         result = { requestId, dropId, ok: false, reason: "not-found" };
       } else {
         // เหรียญ (ของเก่าที่ยังดรอปอยู่) เข้ากระเป๋าเงิน ไม่ต้องมีช่องว่าง
@@ -844,86 +827,18 @@ class SqliteSaveBackend implements SaveBackend {
     });
   }
 
-  // ---------- (G10.22 แชมป์ 16 ธ.ค.) เควสหลัก 6 ตอน (ฐานข้อมูลรุ่น 11) · ดู story-ledger.ts ----------
-
-  async storyOf(playerId: string): Promise<StoryRecord> {
-    this.#assertOpen();
-    assertText(playerId, "playerId");
-    return toStoryRecord(this.#s.questsOf.all(playerId), this.#s.objectivesOf.all(playerId), this.#s.flagsOf.all(playerId));
-  }
-
-  async findStoryRequest(playerId: string, requestId: string): Promise<StoryRequestRecord | undefined> {
-    this.#assertOpen();
-    assertText(playerId, "playerId");
-    assertText(requestId, "requestId");
-    const row = this.#s.requestOf.get(playerId, requestId);
-    return row ? toStoryRequest(row) : undefined;
-  }
-
-  async commitStoryAccept(input: StoryAcceptCommit): Promise<StoryAcceptOutcome> {
-    const { playerId, requestId, questId, format, objectives } = input;
-    assertText(playerId, "playerId");
-    assertText(requestId, "requestId");
-    assertText(questId, "questId");
-    assertInt(format, "format", 1);
-    if (objectives.length === 0) throw new Error("ตอนต้องมีอย่างน้อย 1 ขั้น");
-    for (const o of objectives) {
-      assertText(o.key, "objective.key");
-      assertInt(o.goal, "objective.goal", 1);
-    }
-    const resultJson = JSON.stringify(input.result);
-    return this.#transaction("commitStoryAccept", (): StoryAcceptOutcome => {
-      const prior = this.#s.requestOf.get(playerId, requestId);
-      if (prior) return { outcome: "replay", record: toStoryRequest(prior) };
-      if (!this.#q.playerById.get(playerId)) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
-      const now = Date.now();
-      if (Number(this.#s.insertQuest.run(playerId, questId, format, now, now).changes) !== 1) return { outcome: "exists" };
-      for (const o of objectives) this.#s.insertObjective.run(playerId, questId, o.key, o.goal, now);
-      this.#s.insertRequest.run(playerId, requestId, "accept", questId, resultJson, now);
-      return { outcome: "accepted" };
-    });
-  }
-
-  async commitStoryProgress(input: StoryProgressCommit): Promise<StoryProgressOutcome> {
-    const { playerId, questId, objectiveKey, eventId, request } = input;
+  /** (G10.2 แชมป์) เลื่อนขั้นบทสอนพร้อมรางวัลของขั้นในรายการเดียว · ดู TutorialLedger */
+  async commitQuestStep(input: QuestStepCommit): Promise<"advanced" | "stale" | "bag-full"> {
+    const { playerId, questId, goal, expectProgress, eventId, grant, bagRules } = input;
     assertText(playerId, "playerId");
     assertText(questId, "questId");
-    assertText(objectiveKey, "objectiveKey");
     assertText(eventId, "eventId");
-    if (request) assertText(request.requestId, "requestId");
-    const resultJson = request ? JSON.stringify(request.result) : "";
-    try {
-      return this.#transaction("commitStoryProgress", (): StoryProgressOutcome => {
-        if (request) {
-          const prior = this.#s.requestOf.get(playerId, request.requestId);
-          if (prior) return { outcome: "replay", record: toStoryRequest(prior) };
-        }
-        if (!this.#q.playerById.get(playerId)) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
-        const quest = this.#s.questOf.get(playerId, questId);
-        if (!quest || str(quest, "status") !== "active") return { outcome: "not-active" };
-        const now = Date.now();
-        if (Number(this.#s.insertEvent.run(playerId, questId, eventId, now).changes) !== 1) return { outcome: "duplicate" };
-        // ขั้นเต็มแล้ว (หรือไม่มีขั้นนี้) = ย้อนเหตุการณ์ที่เพิ่งจด ไม่กินรหัสเหตุการณ์
-        if (Number(this.#s.stepObjective.run(now, playerId, questId, objectiveKey).changes) !== 1) throw new Abort<StoryProgressOutcome>({ outcome: "full" });
-        if (request) this.#s.insertRequest.run(playerId, request.requestId, "confirm", questId, resultJson, now);
-        const o = this.#s.objectivesOf.all(playerId).find((r) => r.quest_id === questId && r.objective_key === objectiveKey)!;
-        return { outcome: "advanced", progress: int(o, "progress"), goal: int(o, "goal") };
-      });
-    } catch (err) {
-      if (err instanceof Abort) return err.value as StoryProgressOutcome;
-      throw err;
-    }
-  }
-
-  async commitStoryComplete(input: StoryCompleteCommit): Promise<StoryCompleteOutcome> {
-    const { playerId, requestId, questId, grant, bagRules } = input;
-    assertText(playerId, "playerId");
-    assertText(requestId, "requestId");
-    assertText(questId, "questId");
+    assertInt(goal, "goal", 1);
+    assertInt(expectProgress, "expectProgress", 0);
     if (grant) {
       assertInt(grant.coins, "grant.coins", 0);
-      assertInt(grant.baseExp, "grant.baseExp", 0);
-      assertInt(grant.jobExp, "grant.jobExp", 0);
+      assertInt(grant.baseExp??0,"grant.baseExp",0);
+      assertInt(grant.jobExp??0,"grant.jobExp",0);
       for (const it of grant.items) {
         assertText(it.itemTypeId, "grant.itemTypeId");
         assertInt(it.qty, "grant.qty", 1);
@@ -931,101 +846,71 @@ class SqliteSaveBackend implements SaveBackend {
       }
     }
     try {
-      return this.#transaction("commitStoryComplete", (): StoryCompleteOutcome => {
-        const prior = this.#s.requestOf.get(playerId, requestId);
-        if (prior) return { outcome: "replay", record: toStoryRequest(prior) };
+      return this.#transaction("commitQuestStep", (): "advanced" | "stale" => {
         if (!this.#q.playerById.get(playerId)) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
-        const quest = this.#s.questOf.get(playerId, questId);
-        if (!quest || str(quest, "status") !== "active") return { outcome: "not-active" };
         const now = Date.now();
-        // จบได้เมื่อทุกขั้นครบ (ตรวจในคำสั่งเดียวกับการเปลี่ยนสถานะ)
-        if (Number(this.#s.completeQuest.run(now, now, playerId, questId).changes) !== 1) return { outcome: "not-ready" };
-        let after: StoryProgressAfter | null = null;
+        this.#q.startQuest.run(playerId, questId, goal, now);
+        const row = this.#q.questOf.get(playerId, questId)!;
+        if (int(row, "progress") !== expectProgress) return "stale";
+        if (Number(this.#q.insertQuestEvent.run(playerId, questId, eventId, now).changes) !== 1) return "stale";
         if (grant) {
           if (grant.coins > 0) this.#addCoins(playerId, grant.coins);
+          const current=this.#q.playerById.get(playerId)!;
+          const progress=applyExpGain(int(current,"level"),int(current,"exp"),grant.baseExp??0);
+          const currentJob=this.#q.jobOf.get(playerId)!;
+          const job=applyJobExpGain(int(currentJob,"job_level"),int(currentJob,"job_exp"),grant.jobExp??0);
+          this.#q.updateProgress.run(progress.level,progress.exp,now,playerId);
+          this.#q.updateJob.run(job.jobLevel,job.jobExp,now,playerId);
           for (const it of grant.items) {
-            if (!this.#addManyToBag(playerId, it.itemTypeId, it.qty, bagRules(it.itemTypeId))) throw new Abort<StoryCompleteOutcome>({ outcome: "bag-full" });
+            if (!this.#addManyToBag(playerId, it.itemTypeId, it.qty, bagRules(it.itemTypeId))) throw new Abort("bag-full" as const);
           }
-          after = this.#grantStoryExp(playerId, questId, grant.baseExp, grant.jobExp, now);
         }
-        const result = input.result(after);
-        this.#s.insertRequest.run(playerId, requestId, "submit", questId, JSON.stringify(result), now);
-        return { outcome: "completed", after, result };
+        if (Number(this.#q.stepQuest.run(now, now, playerId, questId).changes) !== 1) throw new Error("เลื่อนขั้นไม่สำเร็จ");
+        return "advanced";
       });
     } catch (err) {
-      if (err instanceof Abort) return err.value as StoryCompleteOutcome;
+      if (err instanceof Abort) return err.value as "bag-full";
       throw err;
     }
   }
 
-  /** (G10.22) EXP ส่งเควสหลัก คิดจากค่าในฐานข้อมูล (ไม่เชื่อค่าในห้อง) · จด applied_rewards story:<questId> ครั้งเดียว */
-  #grantStoryExp(playerId: string, questId: string, baseExp: number, jobExp: number, now: number): StoryProgressAfter {
-    const player = this.#q.playerById.get(playerId)!;
-    const job = this.#q.jobOf.get(playerId)!;
-    const level0 = int(player, "level");
-    const exp0 = int(player, "exp");
-    const jobLevel0 = int(job, "job_level");
-    const jobExp0 = int(job, "job_exp");
-    const base = applyExpGain(level0, exp0, baseExp);
-    const jobR = applyJobExpGain(jobLevel0, jobExp0, jobExp);
-    if (Number(this.#q.insertReward.run(playerId, `story:${questId}`, baseExp, now).changes) !== 1) throw new Error(`รางวัลเควส ${questId} ถูกให้ไปแล้ว`);
-    this.#q.updateProgress.run(base.level, base.exp, now, playerId);
-    this.#q.updateJob.run(jobR.jobLevel, jobR.jobExp, now, playerId);
-    const gained = (lv0: number, xp0: number, lv: number, xp: number, need: (l: number) => number) => {
-      let total = xp - xp0;
-      for (let l = lv0; l < lv; l++) total += need(l);
-      return Math.max(0, total);
-    };
-    return {
-      level: base.level,
-      exp: base.exp,
-      leveledUp: base.leveledUp,
-      jobLevel: jobR.jobLevel,
-      jobExp: jobR.jobExp,
-      jobLeveledUp: jobR.leveledUp,
-      baseExpGained: gained(level0, exp0, base.level, base.exp, expToNextLevel),
-      jobExpGained: gained(jobLevel0, jobExp0, jobR.jobLevel, jobR.jobExp, jobExpToNext),
-    };
+  async tutorialJellyClaimed(playerId:string):Promise<boolean>{this.#assertOpen();return Boolean(this.#q.claimOf.get("tutorial-jelly:"+playerId));}
+  async tutorialProgress(playerId:string):Promise<{level:number;exp:number;jobLevel:number;jobExp:number}> {
+    this.#assertOpen();const p=this.#q.playerById.get(playerId),j=this.#q.jobOf.get(playerId);
+    if(!p||!j)throw new Error("Unknown player");
+    return {level:int(p,"level"),exp:int(p,"exp"),jobLevel:int(j,"job_level"),jobExp:int(j,"job_exp")};
+  }
+  async recordTutorialJelly(playerId:string,killId:string,naturalQty:number):Promise<{consumedNatural:boolean;pending?:{dropId:string;qty:number}}> {
+    assertText(killId,"killId");assertInt(naturalQty,"naturalQty",0);
+    return this.#transaction("tutorialJelly",()=>{
+      const id="guild-journey.loot-kills", now=Date.now();
+      if(this.#db.prepare("SELECT 1 FROM quest_events WHERE player_id=? AND quest_id=? AND event_id=?").get(playerId,id,"consumed:"+killId))return {consumedNatural:true};
+      const milestone=this.#q.questOf.get(playerId,"guild-journey");
+      if(!milestone || int(milestone,"progress")<1 || int(milestone,"progress")>=3)return {consumedNatural:false};
+
+      this.#q.startQuest.run(playerId,id,3,now);
+      const row=this.#q.questOf.get(playerId,id)!;
+      if(int(row,"progress")>=3)return {consumedNatural:false};
+      if(Number(this.#q.insertQuestEvent.run(playerId,id,killId,now).changes)!==1)return {consumedNatural:false};
+      const count=int(row,"progress")+1;
+      this.#q.stepQuest.run(now,now,playerId,id);
+      const key="guild-journey.jelly-entitlement";
+      if(this.#q.questOf.get(playerId,key))return {consumedNatural:false};
+      const qty=naturalQty>0?naturalQty:count===3?1:0;
+      if(!qty)return {consumedNatural:false};
+      if(naturalQty>0)this.#q.insertQuestEvent.run(playerId,id,"consumed:"+killId,now);
+      this.#q.startQuest.run(playerId,key,qty,now);
+      for(let i=0;i<qty;i++)this.#q.stepQuest.run(now,now,playerId,key);
+      return {consumedNatural:naturalQty>0,pending:{dropId:"tutorial-jelly:"+playerId,qty}};
+    });
   }
 
-  async jellyOf(playerId: string, dropId: string): Promise<JellyProgress & { claimed: boolean }> {
+  async pendingTutorialJelly(playerId:string):Promise<{dropId:string;qty:number}|undefined> {
     this.#assertOpen();
-    assertText(playerId, "playerId");
-    assertText(dropId, "dropId");
-    const row = this.#s.jellyOf.get(playerId);
-    const outcome = row?.outcome === "natural" || row?.outcome === "top-up" ? row.outcome : null;
-    return { kills: row ? int(row, "kills") : 0, outcome, claimed: this.#s.claimOf.get(dropId)?.player_id === playerId };
-  }
-
-  async commitJellyKill(input: { playerId: string; eventId: string; naturalJelly: boolean; rule: JellyGuaranteeRule }) {
-    const { playerId, eventId, naturalJelly, rule } = input;
-    assertText(playerId, "playerId");
-    assertText(eventId, "eventId");
-    type Out = { outcome: "counted"; progress: JellyProgress; topUp: boolean } | { outcome: "duplicate" } | { outcome: "closed" };
-    return this.#transaction("commitJellyKill", (): Out => {
-      if (!this.#q.playerById.get(playerId)) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
-      if (this.#s.jellyKillOf.get(playerId, eventId)) return { outcome: "duplicate" };
-      const row = this.#s.jellyOf.get(playerId);
-      const state: JellyProgress = {
-        kills: row ? int(row, "kills") : 0,
-        outcome: row?.outcome === "natural" || row?.outcome === "top-up" ? row.outcome : null,
-      };
-      const decision = decideJellyKill(rule, state, naturalJelly);
-      if (!decision) return { outcome: "closed" };
-      const now = Date.now();
-      this.#s.insertJellyKill.run(playerId, eventId, now);
-      this.#s.upsertJelly.run(playerId, decision.next.kills, decision.next.outcome, now);
-      return { outcome: "counted", progress: decision.next, topUp: decision.topUp };
-    });
-  }
-
-  async addStoryFlag(playerId: string, flag: string): Promise<boolean> {
-    assertText(playerId, "playerId");
-    assertText(flag, "flag");
-    return this.#transaction("addStoryFlag", () => {
-      if (!this.#q.playerById.get(playerId)) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
-      return Number(this.#s.insertFlag.run(playerId, flag, Date.now()).changes) === 1;
-    });
+    const dropId="tutorial-jelly:"+playerId;
+    if(this.#q.claimOf.get(dropId))return undefined;
+    const row=this.#q.questOf.get(playerId,"guild-journey.jelly-entitlement");
+    return row?{dropId,qty:int(row,"progress")}:undefined;
   }
 
   async close(): Promise<void> {
