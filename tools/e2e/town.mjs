@@ -2333,7 +2333,8 @@ async function bulkAll(page, sel, what, done) {
   return asked.confirmText;
 }
 
-async function stepStorage(b, a) {
+/** toTown(page): พาผู้เล่นที่อยู่ทุ่งกลับเมือง (ท้ายรอบ ก อาจค้างที่ทุ่งจากข้อ 7) */
+async function stepStorage(b, a, toTown = async () => {}) {
   const NAME = "(G8.19) คลังแบบ A กับเซิร์ฟเวอร์จริง: ข ฝากทั้งหมด (Esc ปิดกล่องยืนยันก่อน) · Shift+คลิกถอน 1 · รีโหลดแล้วของอยู่ · ก เปิดคลังตัวเองพร้อมกันไม่เห็นของ ข · ข ถอนทั้งหมดกลับครบ";
   if (!STORAGE_CLERK) return skip("8k", NAME, "สาขานี้ยังไม่มีเจ้าหน้าที่คลัง");
   if (ART === "0") return skip("8k", NAME, "ตัววาดชั่วคราว (--art 0) ไม่มีหน้าต่างคลัง");
@@ -2387,6 +2388,7 @@ async function stepStorage(b, a) {
 
     stage = "ก เปิดคลังของตัวเองพร้อมกัน";
     let other = { skipped: "ก ไม่อยู่ในเมือง" };
+    if ((await a.view())?.mapId !== "town-01") await toTown(a).catch(() => undefined);
     if ((await a.view())?.mapId === "town-01") {
       const aSt0 = await storageNow(a).catch(() => null);
       await openClerk(a, "ก");
@@ -3199,7 +3201,9 @@ async function main() {
     // 4k (G4.6 · แชมป์ 15 ธ.ค.): ผังสกิล อัปดาบกวาด 1 ระดับ แล้วรีโหลดหน้า ข
     await stepSkills(b);
     // 8k (G8.19 · แชมป์ 16 ธ.ค.): คลังแบบ A สองหน้าต่าง ข ฝาก/ถอน รีโหลด · ก เปิดคลังตัวเองพร้อมกัน
-    await stepStorage(b, a);
+    await stepStorage(b, a, async (p) => {
+      if ((await p.view())?.mapId === "meadow-01") await cross(p, "meadow-01", MEADOW_GATE, "town-01");
+    });
 
     // 8f (r13). จบการทดสอบแล้วหน้าเกมทั้งสองคนยังพอดีจอ ไม่มีส่วนไหนเลื่อนค้าง (หลังกดปุ่ม HUD เปิดปิดหน้าต่างมาตลอด)
     {
