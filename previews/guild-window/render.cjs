@@ -1,5 +1,5 @@
 // G11.22 · Offline UI studies for a player guild. No live data or interactions.
-const {chromium}=require('playwright')
+
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
 const {pathToFileURL}=require('node:url')
 const roster=[
@@ -45,6 +45,7 @@ const C='<section class="book">'+bar(0)+close+'<div class="leaves"><div class="l
  '<div class="rings">'+('<i></i>'.repeat(5))+'</div><div class="right"><h2>'+icon('scroll')+'ข่าวจากหัวหน้ากิลด์'+all+'</h2>'+news+byline+
  '<h2>'+icon('date')+'นัดหมายถัดไป</h2>'+event+'<h2>'+icon('team')+'สมาชิก 18 / 30 คน'+all+'</h2><div class="portraits">'+[0,1,2,3].map(face).join('')+on+'</div><div class="buttons">'+knobs+'</div></div></div></section>'
 async function render(){
+ const {chromium}=require('playwright')
  const browser=await chromium.launch({channel:'chrome'})
  try{
   const page=await browser.newPage({viewport:{width:1440,height:810}})
@@ -77,5 +78,5 @@ async function render(){
   assert.deepEqual(errors,[])
  }finally{await browser.close()}
 }
-module.exports={table,face,icon,roster,close,guild}
+module.exports={table,face,icon,roster,close,guild,bar,crest,figure,news}
 if(require.main===module)render().catch(e=>{console.error(e);process.exitCode=1})
