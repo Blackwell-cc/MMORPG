@@ -8,6 +8,7 @@ import type { AreaShape, MonsterMode } from "@upclass/shared";
 import { getMove } from "@upclass/shared/data/moves.ts";
 import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
+import { paintMeadow } from "./paint-meadow.ts";
 import { fieldRange, paintVillage } from "./paint-village.ts";
 import type { MapLayout } from "@upclass/shared/data/maps.ts";
 import type { CollisionWorld } from "@upclass/shared/rules/collision.ts";
@@ -333,7 +334,7 @@ export class ArtWorld implements WorldRenderer {
     const art =
       old && old.layout.id === layout.id
         ? old
-        : !layout.paintedInGround && hasMapArt(layout.id)
+        : hasMapArt(layout.id)
           ? new MapArt(layout, () => Math.min(2, window.devicePixelRatio || 1) * this.decodeScale())
           : undefined;
     if (old && old !== art) old.dispose();
@@ -952,12 +953,18 @@ export class ArtWorld implements WorldRenderer {
     // แสงจุดคลิกเดิน V96.4: หลังพื้น สะพาน และท่าพุ่ง ใต้ตัวละครและวงเตือน พิกเซลโลก (กล้องแปลงพิกัดและซูมครั้งเดียว)
     this.drawWalkMarkers(ctx, view, now);
     const village = this.layout?.id === "town-01" ? this.layout : undefined;
+    const meadow = this.layout && [
+      "meadow-01", "hollowwood-01", "forest-stairs-01", "watchtower-01",
+      "caravan-camp-01", "windmill-bluff-01", "amber-root-01", "crystal-cavern-01",
+    ].includes(this.layout.id) ? this.layout : undefined;
+    const gateTime = (REDUCED_MOTION?.matches ?? CALM) ? 0 : now;
     let gatePlayer: {x:number;y:number;level:number} | undefined;
-    if (village) {
+    if (village || meadow) {
       for (const p of this.players.values()) {
         if (p.isSelf) { gatePlayer = { x:p.wx, y:p.wy, level:p.level }; break; }
       }
-      if (gatePlayer) paintVillage(ctx, "floor", village.links ?? [], view, gatePlayer, zoom, (REDUCED_MOTION?.matches ?? CALM) ? 0 : now, VILLAGE_RANGES);
+      if (gatePlayer && village) paintVillage(ctx, "floor", village.links ?? [], view, gatePlayer, zoom, gateTime, VILLAGE_RANGES);
+      if (gatePlayer && meadow) paintMeadow(ctx, "floor", meadow.links ?? [], view, gatePlayer, zoom, gateTime);
     }
 
     // จากนี้วาดในหน่วยเดโม
@@ -1068,10 +1075,11 @@ export class ArtWorld implements WorldRenderer {
     this.drawDropIcons(ctx, now);
     for (const m of this.monsters.values()) this.drawTargetName(ctx, m, now);
     this.drawTownTags(ctx, view, now);
-    if (village && gatePlayer) {
+    if ((village || meadow) && gatePlayer) {
       ctx.save();
       ctx.scale(1 / UNIT, 1 / UNIT);
-      paintVillage(ctx, "sign", village.links ?? [], view, gatePlayer, zoom, 0, VILLAGE_RANGES);
+      if (meadow) paintMeadow(ctx, "sign", meadow.links ?? [], view, gatePlayer, zoom, 0);
+      if (village) paintVillage(ctx, "sign", village.links ?? [], view, gatePlayer, zoom, 0, VILLAGE_RANGES, ["steps-gate","camp-gate","amber-gate"]);
       ctx.restore();
     }
     this.drawNameplates(ctx);
@@ -1781,5 +1789,5 @@ class DashLayerLog {
   }
 }
 
-// Only confirmed monster data is shown in the game.
-const VILLAGE_RANGES = { "meadow-gate": fieldRange(FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES) };
+// Meadow uses live monster data. The three other gate signs mark their ranges as provisional.
+const VILLAGE_RANGES = { "amber-gate": [7,10] as const, "camp-gate": [6,9] as const, "steps-gate": [3,5] as const, "meadow-gate": fieldRange(FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES) };

@@ -1,3 +1,5 @@
+import { CRYSTAL_OPEN, AMBER_OPEN, CAMP_OPEN, WEST_OPEN } from "@upclass/shared/data/west-access.ts";
+import { HOLLOWWOOD_OPEN } from "@upclass/shared/data/meadow-gates.ts";
 // จุดเชื่อมแมพ: ตรวจวง ออกตั๋ว แช่ผู้เล่น ต้องเดินออกก่อนเข้าใหม่ จุดมาถึง · เจ้าของไฟล์: ลูกทีม ข
 // ผังจริงเปิดแล้ว (ทุ่ง town-gate ↔ เมือง v69 meadow-gate) · เทสต์ยังตั้ง to เองด้วย withLink เพื่อลองปิด/ชี้ผิดได้
 import { test } from "node:test";
@@ -46,7 +48,7 @@ test("จุดมาถึง: arrive ของจุดเชื่อมท�
   assert.deepEqual(arrivalPoint(TOWN_01, FIRST_MAP.id), townGate.arrive);
   assert.deepEqual(arrivalPoint(MEADOW_01, TOWN_MAP_ID), gate.arrive);
   assert.deepEqual(TOWN_01.links!.map((l) => l.id), ["meadow-gate", "amber-gate", "camp-gate", "steps-gate"]);
-  assert.deepEqual(TOWN_01.links!.filter(l=>l.to!==null).map((l) => l.id), ["meadow-gate"], "ทางออกใต้ของลานกิลด์ v68 ยกเลิกแล้ว");
+  assert.deepEqual(TOWN_01.links!.filter(l=>l.to!==null).map((l) => l.id), AMBER_OPEN ? ["meadow-gate","amber-gate","camp-gate","steps-gate"] : CAMP_OPEN ? ["meadow-gate","camp-gate","steps-gate"] : WEST_OPEN ? ["meadow-gate","steps-gate"] : ["meadow-gate"], "ทางออกใต้ของลานกิลด์ v68 ยกเลิกแล้ว");
   assert.equal(layoutForMap("nowhere-99"), undefined);
 });
 
@@ -152,4 +154,24 @@ test("readTransferTicket: รับเฉพาะข้อความยาว
     assert.equal(readTransferTicket(bad), null);
   }
   assert.equal(ROOM_FIELD, "field");
+});
+
+test("G9.29 · southern return is active, forest follows its switch, old gate and dungeon stay closed", () => {
+  const field = compileCollision(MEADOW_01);
+  const links = MEADOW_01.links!;
+  assert.deepEqual(links.map(l => [l.id, l.x, l.y, l.to]), [
+    ["town-gate", 5500, 3990, TOWN_MAP_ID],
+    ["reserve-gate", 6620, 650, null],
+    ["hollow-gate", 280, 2160, HOLLOWWOOD_OPEN ? "hollowwood-01" : null],
+    ["crystal-gate", 7410, 2100, CRYSTAL_OPEN ? "crystal-cavern-01" : null],
+    ["cave", 960, 762, null],
+  ]);
+  for(const link of links) {
+    assert.equal(isBlocked(field,link.x,link.y,link.radius),false,link.id);
+    assert.equal(checkLinks(link,MEADOW_01)?.id ?? null,link.to ? link.id : null);
+    assert.equal(checkLinks(link.arrive,MEADOW_01),null);
+  }
+  assert.equal(checkLinks({x:6620,y:560},MEADOW_01),null);
+  assert.deepEqual(arrivalPoint(MEADOW_01,TOWN_MAP_ID),{x:5500,y:3808});
+  assert.deepEqual(arrivalPoint(TOWN_01,MEADOW_01.id),{x:6060,y:785});
 });

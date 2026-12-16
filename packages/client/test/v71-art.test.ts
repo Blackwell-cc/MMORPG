@@ -1,3 +1,4 @@
+import { MAP_LAYOUTS } from "@upclass/shared/data/maps.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -51,7 +52,9 @@ test("v71 map UI numbers match map/manifest.json; one WebP 1920x1080 per map", (
     assert.ok(s, mapId);
     assert.equal(s.file, file);
     assert.deepEqual(s.cell, [1920, 1080]);
-    assert.deepEqual([s.worldWidth, s.worldHeight], [7680, 4320]);
+    const layout = MAP_LAYOUTS[mapId];
+    assert.ok(layout, mapId);
+    assert.deepEqual([s.worldWidth, s.worldHeight], [layout.width, layout.height], mapId);
     const head = readFileSync(art(`map/${file}`)).subarray(0, 12).toString("latin1");
     assert.ok(head.startsWith("RIFF") && head.endsWith("WEBP"), `${file} is WebP`);
   }
