@@ -1,0 +1,1498 @@
+{
+  "id": "crystal-cavern-01",
+  "width": 5616,
+  "height": 3159,
+  "spawn": {
+    "x": 2509,
+    "y": 1910,
+    "clearRadius": 170
+  },
+  "defs": {
+    "cavern-0": {
+      "id": "cavern-0",
+      "label": "ผนังถ้ำ",
+      "height": 218,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 5616,
+          "h": 218,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-1": {
+      "id": "cavern-1",
+      "label": "ผนังถ้ำ",
+      "height": 410,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 400,
+          "h": 410,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-2": {
+      "id": "cavern-2",
+      "label": "ผนังถ้ำ",
+      "height": 175,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 470,
+          "h": 175,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-3": {
+      "id": "cavern-3",
+      "label": "ผนังถ้ำ",
+      "height": 208,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 464,
+          "h": 208,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-4": {
+      "id": "cavern-4",
+      "label": "ผนังถ้ำ",
+      "height": 151,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 380,
+          "h": 151,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-5": {
+      "id": "cavern-5",
+      "label": "ผนังถ้ำ",
+      "height": 188,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 198,
+          "h": 188,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-6": {
+      "id": "cavern-6",
+      "label": "ผนังถ้ำ",
+      "height": 148,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 464,
+          "h": 148,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-7": {
+      "id": "cavern-7",
+      "label": "ผนังถ้ำ",
+      "height": 131,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 736,
+          "h": 131,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-8": {
+      "id": "cavern-8",
+      "label": "ผนังถ้ำ",
+      "height": 269,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 611,
+          "h": 269,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-9": {
+      "id": "cavern-9",
+      "label": "ผนังถ้ำ",
+      "height": 1014,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 188,
+          "h": 1014,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-10": {
+      "id": "cavern-10",
+      "label": "ผนังถ้ำ",
+      "height": 208,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 202,
+          "h": 208,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-11": {
+      "id": "cavern-11",
+      "label": "ผนังถ้ำ",
+      "height": 195,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 124,
+          "h": 195,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-12": {
+      "id": "cavern-12",
+      "label": "ผนังถ้ำ",
+      "height": 299,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 232,
+          "h": 299,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-13": {
+      "id": "cavern-13",
+      "label": "ผนังถ้ำ",
+      "height": 238,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 168,
+          "h": 238,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-14": {
+      "id": "cavern-14",
+      "label": "ผนังถ้ำ",
+      "height": 551,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 326,
+          "h": 551,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-15": {
+      "id": "cavern-15",
+      "label": "ผนังถ้ำ",
+      "height": 222,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 191,
+          "h": 222,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-16": {
+      "id": "cavern-16",
+      "label": "ผนังถ้ำ",
+      "height": 107,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 151,
+          "h": 107,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-17": {
+      "id": "cavern-17",
+      "label": "ผนังถ้ำ",
+      "height": 816,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 158,
+          "h": 816,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-18": {
+      "id": "cavern-18",
+      "label": "ผนังถ้ำ",
+      "height": 289,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 111,
+          "h": 289,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-19": {
+      "id": "cavern-19",
+      "label": "ผนังถ้ำ",
+      "height": 299,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 222,
+          "h": 299,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-20": {
+      "id": "cavern-20",
+      "label": "ผนังถ้ำ",
+      "height": 608,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 416,
+          "h": 608,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-21": {
+      "id": "cavern-21",
+      "label": "ผนังถ้ำ",
+      "height": 386,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 255,
+          "h": 386,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-22": {
+      "id": "cavern-22",
+      "label": "ผนังถ้ำ",
+      "height": 292,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 238,
+          "h": 292,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-23": {
+      "id": "cavern-23",
+      "label": "ผนังถ้ำ",
+      "height": 218,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 5616,
+          "h": 218,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-24": {
+      "id": "cavern-24",
+      "label": "ผนังถ้ำ",
+      "height": 211,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 544,
+          "h": 211,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-25": {
+      "id": "cavern-25",
+      "label": "ผนังถ้ำ",
+      "height": 134,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 571,
+          "h": 134,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-26": {
+      "id": "cavern-26",
+      "label": "ผนังถ้ำ",
+      "height": 138,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 232,
+          "h": 138,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-27": {
+      "id": "cavern-27",
+      "label": "ผนังถ้ำ",
+      "height": 104,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 836,
+          "h": 104,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-28": {
+      "id": "cavern-28",
+      "label": "ผนังถ้ำ",
+      "height": 175,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 645,
+          "h": 175,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-29": {
+      "id": "cavern-29",
+      "label": "ผนังถ้ำ",
+      "height": 111,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 383,
+          "h": 111,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-30": {
+      "id": "cavern-30",
+      "label": "ผนังถ้ำ",
+      "height": 154,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 101,
+          "h": 154,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-31": {
+      "id": "cavern-31",
+      "label": "ผนังถ้ำ",
+      "height": 198,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 480,
+          "h": 198,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-32": {
+      "id": "cavern-32",
+      "label": "ผนังถ้ำ",
+      "height": 232,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 642,
+          "h": 232,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-33": {
+      "id": "cavern-33",
+      "label": "ผนังถ้ำ",
+      "height": 181,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 598,
+          "h": 181,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-34": {
+      "id": "cavern-34",
+      "label": "ผนังถ้ำ",
+      "height": 292,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 188,
+          "h": 292,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-35": {
+      "id": "cavern-35",
+      "label": "ผนังถ้ำ",
+      "height": 198,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 642,
+          "h": 198,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-36": {
+      "id": "cavern-36",
+      "label": "ผนังถ้ำ",
+      "height": 319,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 769,
+          "h": 319,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-37": {
+      "id": "cavern-37",
+      "label": "ผนังถ้ำ",
+      "height": 215,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 450,
+          "h": 215,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-38": {
+      "id": "cavern-38",
+      "label": "ผนังถ้ำ",
+      "height": 312,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 299,
+          "h": 312,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-39": {
+      "id": "cavern-39",
+      "label": "ผนังถ้ำ",
+      "height": 2055,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 158,
+          "h": 2055,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-40": {
+      "id": "cavern-40",
+      "label": "ผนังถ้ำ",
+      "height": 366,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 218,
+          "h": 366,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-41": {
+      "id": "cavern-41",
+      "label": "ผนังถ้ำ",
+      "height": 185,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 262,
+          "h": 185,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-42": {
+      "id": "cavern-42",
+      "label": "ผนังถ้ำ",
+      "height": 265,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 356,
+          "h": 265,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-43": {
+      "id": "cavern-43",
+      "label": "ผนังถ้ำ",
+      "height": 530,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 165,
+          "h": 530,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-44": {
+      "id": "cavern-44",
+      "label": "ผนังถ้ำ",
+      "height": 255,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 215,
+          "h": 255,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-45": {
+      "id": "cavern-45",
+      "label": "ต้นน้ำ",
+      "height": 228,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 732,
+          "h": 228,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-46": {
+      "id": "cavern-46",
+      "label": "บ่อน้ำ",
+      "height": 178,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 786,
+          "h": 178,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-47": {
+      "id": "cavern-47",
+      "label": "ริมน้ำ",
+      "height": 114,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 450,
+          "h": 114,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-48": {
+      "id": "cavern-48",
+      "label": "หินริมบ่อ",
+      "height": 151,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 269,
+          "h": 151,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-49": {
+      "id": "cavern-49",
+      "label": "หินริมบ่อ",
+      "height": 158,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 225,
+          "h": 158,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-50": {
+      "id": "cavern-50",
+      "label": "ผลึกแกนกลาง",
+      "height": 148,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 709,
+          "h": 148,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-51": {
+      "id": "cavern-51",
+      "label": "ฐานผลึก",
+      "height": 84,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 427,
+          "h": 84,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-52": {
+      "id": "cavern-52",
+      "label": "ผลึกซ้าย",
+      "height": 57,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 165,
+          "h": 57,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-53": {
+      "id": "cavern-53",
+      "label": "ผลึกขวา",
+      "height": 84,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 165,
+          "h": 84,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-54": {
+      "id": "cavern-54",
+      "label": "รถเข็น",
+      "height": 74,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 175,
+          "h": 74,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-55": {
+      "id": "cavern-55",
+      "label": "โคม",
+      "height": 77,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 47,
+          "h": 77,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-56": {
+      "id": "cavern-56",
+      "label": "เต็นท์",
+      "height": 114,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 490,
+          "h": 114,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-57": {
+      "id": "cavern-57",
+      "label": "ลังเสบียง",
+      "height": 74,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 158,
+          "h": 74,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-58": {
+      "id": "cavern-58",
+      "label": "กล่อง",
+      "height": 87,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 185,
+          "h": 87,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-59": {
+      "id": "cavern-59",
+      "label": "เสาศิลา",
+      "height": 111,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 161,
+          "h": 111,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-60": {
+      "id": "cavern-60",
+      "label": "เสาศิลา",
+      "height": 81,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 118,
+          "h": 81,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-61": {
+      "id": "cavern-61",
+      "label": "แท่นหิน",
+      "height": 67,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 121,
+          "h": 67,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-62": {
+      "id": "cavern-62",
+      "label": "รากอำพัน",
+      "height": 114,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 652,
+          "h": 114,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-63": {
+      "id": "cavern-63",
+      "label": "แร่อำพัน",
+      "height": 114,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 443,
+          "h": 114,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-64": {
+      "id": "cavern-64",
+      "label": "ตอไม้",
+      "height": 111,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 235,
+          "h": 111,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-65": {
+      "id": "cavern-65",
+      "label": "กลุ่มเห็ด",
+      "height": 77,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 158,
+          "h": 77,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-66": {
+      "id": "cavern-66",
+      "label": "โขดหิน",
+      "height": 97,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 259,
+          "h": 97,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-67": {
+      "id": "cavern-67",
+      "label": "โขดหิน",
+      "height": 57,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 181,
+          "h": 57,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-68": {
+      "id": "cavern-68",
+      "label": "โขดหิน",
+      "height": 50,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 141,
+          "h": 50,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-69": {
+      "id": "cavern-69",
+      "label": "ผลึก",
+      "height": 81,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 255,
+          "h": 81,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-70": {
+      "id": "cavern-70",
+      "label": "ผลึก",
+      "height": 44,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 141,
+          "h": 44,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-71": {
+      "id": "cavern-71",
+      "label": "ผลึก",
+      "height": 60,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 178,
+          "h": 60,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-72": {
+      "id": "cavern-72",
+      "label": "ผลึก",
+      "height": 91,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 245,
+          "h": 91,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-73": {
+      "id": "cavern-73",
+      "label": "ผลึก",
+      "height": 37,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 107,
+          "h": 37,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cavern-74": {
+      "id": "cavern-74",
+      "label": "ผลึก",
+      "height": 54,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 181,
+          "h": 54,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    }
+  },
+  "props": [
+    {
+      "id": "cavern-0",
+      "x": 2808,
+      "y": 109
+    },
+    {
+      "id": "cavern-1",
+      "x": 200,
+      "y": 356
+    },
+    {
+      "id": "cavern-2",
+      "x": 558,
+      "y": 265
+    },
+    {
+      "id": "cavern-3",
+      "x": 907,
+      "y": 255
+    },
+    {
+      "id": "cavern-4",
+      "x": 1399,
+      "y": 223
+    },
+    {
+      "id": "cavern-5",
+      "x": 1906,
+      "y": 255
+    },
+    {
+      "id": "cavern-6",
+      "x": 2512,
+      "y": 225
+    },
+    {
+      "id": "cavern-7",
+      "x": 3905,
+      "y": 227
+    },
+    {
+      "id": "cavern-8",
+      "x": 5310,
+      "y": 272
+    },
+    {
+      "id": "cavern-9",
+      "x": 94,
+      "y": 843
+    },
+    {
+      "id": "cavern-10",
+      "x": 245,
+      "y": 614
+    },
+    {
+      "id": "cavern-11",
+      "x": 176,
+      "y": 920
+    },
+    {
+      "id": "cavern-12",
+      "x": 254,
+      "y": 1257
+    },
+    {
+      "id": "cavern-13",
+      "x": 363,
+      "y": 1381
+    },
+    {
+      "id": "cavern-14",
+      "x": 163,
+      "y": 1568
+    },
+    {
+      "id": "cavern-15",
+      "x": 321,
+      "y": 1742
+    },
+    {
+      "id": "cavern-16",
+      "x": 428,
+      "y": 1756
+    },
+    {
+      "id": "cavern-17",
+      "x": 79,
+      "y": 2137
+    },
+    {
+      "id": "cavern-18",
+      "x": 196,
+      "y": 2031
+    },
+    {
+      "id": "cavern-19",
+      "x": 205,
+      "y": 2519
+    },
+    {
+      "id": "cavern-20",
+      "x": 208,
+      "y": 2855
+    },
+    {
+      "id": "cavern-21",
+      "x": 504,
+      "y": 2929
+    },
+    {
+      "id": "cavern-22",
+      "x": 714,
+      "y": 2986
+    },
+    {
+      "id": "cavern-23",
+      "x": 2808,
+      "y": 3050
+    },
+    {
+      "id": "cavern-24",
+      "x": 1055,
+      "y": 2895
+    },
+    {
+      "id": "cavern-25",
+      "x": 1602,
+      "y": 2924
+    },
+    {
+      "id": "cavern-26",
+      "x": 1550,
+      "y": 2808
+    },
+    {
+      "id": "cavern-27",
+      "x": 2222,
+      "y": 2916
+    },
+    {
+      "id": "cavern-28",
+      "x": 2274,
+      "y": 2843
+    },
+    {
+      "id": "cavern-29",
+      "x": 2351,
+      "y": 2738
+    },
+    {
+      "id": "cavern-30",
+      "x": 2637,
+      "y": 2901
+    },
+    {
+      "id": "cavern-31",
+      "x": 3169,
+      "y": 2922
+    },
+    {
+      "id": "cavern-32",
+      "x": 3367,
+      "y": 2818
+    },
+    {
+      "id": "cavern-33",
+      "x": 3970,
+      "y": 2911
+    },
+    {
+      "id": "cavern-34",
+      "x": 4293,
+      "y": 2875
+    },
+    {
+      "id": "cavern-35",
+      "x": 4660,
+      "y": 2973
+    },
+    {
+      "id": "cavern-36",
+      "x": 5231,
+      "y": 2862
+    },
+    {
+      "id": "cavern-37",
+      "x": 5391,
+      "y": 2662
+    },
+    {
+      "id": "cavern-38",
+      "x": 5467,
+      "y": 2436
+    },
+    {
+      "id": "cavern-39",
+      "x": 5537,
+      "y": 1360
+    },
+    {
+      "id": "cavern-40",
+      "x": 5456,
+      "y": 478
+    },
+    {
+      "id": "cavern-41",
+      "x": 5404,
+      "y": 958
+    },
+    {
+      "id": "cavern-42",
+      "x": 5367,
+      "y": 1371
+    },
+    {
+      "id": "cavern-43",
+      "x": 5467,
+      "y": 1645
+    },
+    {
+      "id": "cavern-44",
+      "x": 5428,
+      "y": 2088
+    },
+    {
+      "id": "cavern-45",
+      "x": 850,
+      "y": 393
+    },
+    {
+      "id": "cavern-46",
+      "x": 981,
+      "y": 556
+    },
+    {
+      "id": "cavern-47",
+      "x": 1018,
+      "y": 668
+    },
+    {
+      "id": "cavern-48",
+      "x": 537,
+      "y": 596
+    },
+    {
+      "id": "cavern-49",
+      "x": 1386,
+      "y": 613
+    },
+    {
+      "id": "cavern-50",
+      "x": 2826,
+      "y": 1397
+    },
+    {
+      "id": "cavern-51",
+      "x": 2816,
+      "y": 1479
+    },
+    {
+      "id": "cavern-52",
+      "x": 2423,
+      "y": 1408
+    },
+    {
+      "id": "cavern-53",
+      "x": 3206,
+      "y": 1345
+    },
+    {
+      "id": "cavern-54",
+      "x": 4380,
+      "y": 688
+    },
+    {
+      "id": "cavern-55",
+      "x": 4548,
+      "y": 640
+    },
+    {
+      "id": "cavern-56",
+      "x": 4827,
+      "y": 658
+    },
+    {
+      "id": "cavern-57",
+      "x": 4748,
+      "y": 732
+    },
+    {
+      "id": "cavern-58",
+      "x": 4986,
+      "y": 698
+    },
+    {
+      "id": "cavern-59",
+      "x": 826,
+      "y": 2201
+    },
+    {
+      "id": "cavern-60",
+      "x": 1416,
+      "y": 2316
+    },
+    {
+      "id": "cavern-61",
+      "x": 611,
+      "y": 2397
+    },
+    {
+      "id": "cavern-62",
+      "x": 4568,
+      "y": 2363
+    },
+    {
+      "id": "cavern-63",
+      "x": 4595,
+      "y": 2296
+    },
+    {
+      "id": "cavern-64",
+      "x": 4897,
+      "y": 2241
+    },
+    {
+      "id": "cavern-65",
+      "x": 4996,
+      "y": 2348
+    },
+    {
+      "id": "cavern-66",
+      "x": 1846,
+      "y": 1845
+    },
+    {
+      "id": "cavern-67",
+      "x": 2133,
+      "y": 421
+    },
+    {
+      "id": "cavern-68",
+      "x": 4047,
+      "y": 512
+    },
+    {
+      "id": "cavern-69",
+      "x": 3376,
+      "y": 564
+    },
+    {
+      "id": "cavern-70",
+      "x": 779,
+      "y": 1009
+    },
+    {
+      "id": "cavern-71",
+      "x": 1604,
+      "y": 1464
+    },
+    {
+      "id": "cavern-72",
+      "x": 4254,
+      "y": 1502
+    },
+    {
+      "id": "cavern-73",
+      "x": 4581,
+      "y": 989
+    },
+    {
+      "id": "cavern-74",
+      "x": 3426,
+      "y": 2185
+    }
+  ],
+  "paintedInGround": true,
+  "links": [
+    {
+      "id": "meadow-pass",
+      "label": "ทุ่งใบอ่อน",
+      "x": 591,
+      "y": 1581,
+      "radius": 68,
+      "arrive": {
+        "x": 914,
+        "y": 1581
+      },
+      "to": "meadow-01"
+    },
+    {
+      "id": "amber-arch",
+      "label": "ป่ารากอำพัน",
+      "x": 2808,
+      "y": 2659,
+      "radius": 68,
+      "arrive": {
+        "x": 2808,
+        "y": 2333
+      },
+      "to": "amber-root-01"
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "geode",
+      "name": "หัวใจผลึก",
+      "x": 2825,
+      "y": 1682
+    },
+    {
+      "id": "spring",
+      "name": "บ่อน้ำแร่",
+      "x": 1058,
+      "y": 853
+    },
+    {
+      "id": "camp",
+      "name": "ค่ายนักสำรวจ",
+      "x": 4400,
+      "y": 900
+    },
+    {
+      "id": "ruins",
+      "name": "ซากวิหาร",
+      "x": 1088,
+      "y": 2330
+    },
+    {
+      "id": "roots",
+      "name": "รากอำพัน",
+      "x": 4538,
+      "y": 2578
+    }
+  ]
+}
