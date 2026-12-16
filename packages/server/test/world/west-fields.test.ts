@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { FOREST_STAIRS as stairs, WATCHTOWER as tower, HOLLOWWOOD_01 as forest, TOWN_01 as town } from "@upclass/shared/data/maps.ts";
-import { WEST_OPEN } from "@upclass/shared/data/west-access.ts";
+import { CAMP_OPEN, WEST_OPEN } from "@upclass/shared/data/west-access.ts";
 import { roomForMap, ROOM_STAIRS, ROOM_WATCHTOWER } from "@upclass/shared/data/world.ts";
 import { compileCollision, isBlocked } from "@upclass/shared/rules/collision.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
@@ -21,8 +21,8 @@ test("western maps restore only when both options are enabled", () => {
     }
   }
   const caravan=tower.links!.find(g=>g.id==="caravan")!;
-  assert.equal(caravan.to,null);
-  assert.equal(checkLinks(caravan,tower),null);
+  assert.equal(caravan.to,CAMP_OPEN ? "caravan-camp-01" : null);
+  assert.equal(checkLinks(caravan,tower),CAMP_OPEN ? caravan : null);
 });
 
 for (const [a,keyA,b,keyB] of [

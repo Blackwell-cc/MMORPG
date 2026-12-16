@@ -3,7 +3,7 @@ import { ring, gateStatus, type Range, type GateView } from "./paint-village.ts"
 
 // Training recommendations only. Server links govern travel.
 const suggested: Record<string,Range | undefined> = {
-  "forest-stairs-01":[3,5], "watchtower-01":[5,7], "hollowwood-01":[2,4],
+  "forest-stairs-01":[3,5], "watchtower-01":[5,7], "caravan-camp-01":[6,9], "hollowwood-01":[2,4],
 };
 const clamp = (x:number, lo:number, hi:number) => Math.max(lo, Math.min(x, hi));
 
@@ -54,8 +54,8 @@ export function paintMeadow(ctx:CanvasRenderingContext2D, phase:"floor"|"sign", 
       ctx.fillText(open ? (range ? g.label+" · แนะนำ Lv."+range.join("–") : g.label) : g.label+" · ยังไม่เปิด",11,1,p.half*2-52);
       ctx.translate(-p.half+25,0);
       if (open) {
-        if(g.id !== "town-gate" && g.id !== "village-stairs") {
-          if(g.id === "hollow-gate") ctx.rotate(Math.PI);
+        if(g.to !== "town-01") {
+          if(g.id === "hollow-gate" || g.id === "tower-road") ctx.rotate(Math.PI);
           if(g.id === "north-bridge" || g.to==="hollowwood-01" && g.id==="moss-pass") ctx.rotate(-Math.PI/2);
           if(g.id === "south-bridge" || g.to==="forest-stairs-01" && g.id==="moss-pass") ctx.rotate(Math.PI/2);
           ctx.beginPath();ctx.moveTo(-9,0);ctx.lineTo(8,0);ctx.moveTo(1,-7);ctx.lineTo(8,0);ctx.lineTo(1,7);

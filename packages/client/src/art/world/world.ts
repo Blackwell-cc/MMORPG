@@ -953,7 +953,7 @@ export class ArtWorld implements WorldRenderer {
     // แสงจุดคลิกเดิน V96.4: หลังพื้น สะพาน และท่าพุ่ง ใต้ตัวละครและวงเตือน พิกเซลโลก (กล้องแปลงพิกัดและซูมครั้งเดียว)
     this.drawWalkMarkers(ctx, view, now);
     const village = this.layout?.id === "town-01" ? this.layout : undefined;
-    const meadow = this.layout?.id === "meadow-01" || this.layout?.id === "hollowwood-01" || this.layout?.id === "forest-stairs-01" || this.layout?.id === "watchtower-01" ? this.layout : undefined;
+    const meadow = this.layout?.id === "meadow-01" || this.layout?.id === "hollowwood-01" || this.layout?.id === "forest-stairs-01" || this.layout?.id === "watchtower-01" || this.layout?.id === "caravan-camp-01" ? this.layout : undefined;
     const gateTime = (REDUCED_MOTION?.matches ?? CALM) ? 0 : now;
     let gatePlayer: {x:number;y:number;level:number} | undefined;
     if (village || meadow) {
@@ -1076,7 +1076,7 @@ export class ArtWorld implements WorldRenderer {
       ctx.save();
       ctx.scale(1 / UNIT, 1 / UNIT);
       if (meadow) paintMeadow(ctx, "sign", meadow.links ?? [], view, gatePlayer, zoom, 0);
-      if (village) paintVillage(ctx, "sign", village.links ?? [], view, gatePlayer, zoom, 0, VILLAGE_RANGES, ["steps-gate"]);
+      if (village) paintVillage(ctx, "sign", village.links ?? [], view, gatePlayer, zoom, 0, VILLAGE_RANGES, ["steps-gate","camp-gate"]);
       ctx.restore();
     }
     this.drawNameplates(ctx);
@@ -1787,4 +1787,4 @@ class DashLayerLog {
 }
 
 // Only confirmed monster data is shown in the game.
-const VILLAGE_RANGES = { "steps-gate": [3,5] as const, "meadow-gate": fieldRange(FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES) };
+const VILLAGE_RANGES = { "camp-gate": [6,9] as const, "steps-gate": [3,5] as const, "meadow-gate": fieldRange(FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES) };

@@ -516,6 +516,30 @@
       "sourceId": "watchtower-01",
       "bytes": 1175126,
       "quality": 98
+    },
+    "caravan-camp-01": {
+      "file": "caravan-camp-01.webp",
+      "cell": [
+        1920,
+        1080
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 8208,
+      "worldHeight": 4617,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "G9.39 · art/final/caravan-camp/layout.json",
+      "sourceId": "caravan-camp-01",
+      "bytes": 1289142,
+      "quality": 98
     }
   }
 }

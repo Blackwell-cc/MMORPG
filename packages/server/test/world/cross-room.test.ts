@@ -1,4 +1,4 @@
-import { WEST_OPEN } from "@upclass/shared/data/west-access.ts";
+import { CAMP_OPEN, WEST_OPEN } from "@upclass/shared/data/west-access.ts";
 // ย้ายแมพข้ามห้องจริง ทุ่งใบอ่อน ↔ เมือง v69 ผ่านเซิร์ฟเวอร์ทดสอบ + SQLite จริง (ไม่ใช้เบราว์เซอร์) · เจ้าของไฟล์: ลูกทีม ข
 // ผังจริงเปิดแล้วทั้งสองฝั่ง (ทุ่ง town-gate ↔ เมือง v69 meadow-gate · 13 ธ.ค.) ทุกเทสต์ในไฟล์นี้ใช้ผังจริงตรง ๆ ไม่ตั้งผังทดสอบ
 // ลำดับที่เครื่องผู้เล่นทำ: ได้ S2C.transfer → ออกจากห้องเดิม → เข้าห้อง roomName พร้อม { transferTicket } ภายใน 30 วินาที
@@ -771,7 +771,7 @@ test("ผังจริง v69: ประตูทั้งสองฝั่�
   assert.equal(GATE.to, TOWN_MAP_ID);
   assert.equal(TOWN_GATE.to, FIRST_MAP.id);
   assert.deepEqual(TOWN_01.links!.map((l) => l.id), ["meadow-gate", "amber-gate", "camp-gate", "steps-gate"]);
-  assert.deepEqual(TOWN_01.links!.filter(l=>l.to!==null).map((l) => l.id), WEST_OPEN ? ["meadow-gate","steps-gate"] : ["meadow-gate"]);
+  assert.deepEqual(TOWN_01.links!.filter(l=>l.to!==null).map((l) => l.id), CAMP_OPEN ? ["meadow-gate","camp-gate","steps-gate"] : WEST_OPEN ? ["meadow-gate","steps-gate"] : ["meadow-gate"]);
   const meadowWorld = compileCollision(MEADOW_01);
   for (const [l, world] of [
     [GATE, meadowWorld],

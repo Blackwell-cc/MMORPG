@@ -11,9 +11,16 @@ import {
   MEADOW_V64_PLACEMENTS,
 } from "./meadow-v64.generated.ts";
 import { HOLLOWWOOD_01 as forestBase } from "./hollowwood.generated.ts";
-import { FOREST_STAIRS, WATCHTOWER } from "./west-fields.generated.ts";
-import { WEST_OPEN } from "./west-access.ts";
-export { FOREST_STAIRS, WATCHTOWER };
+import { CAMP_BASE } from "./caravan-camp.generated.ts";
+import { FOREST_STAIRS, WATCHTOWER as towerBase } from "./west-fields.generated.ts";
+import { CAMP_OPEN, WEST_OPEN } from "./west-access.ts";
+export { FOREST_STAIRS };
+export const CARAVAN_CAMP: MapLayout = CAMP_OPEN ? CAMP_BASE : {
+  ...CAMP_BASE, links: CAMP_BASE.links!.map(g => ({ ...g, to: null })),
+};
+export const WATCHTOWER: MapLayout = CAMP_OPEN ? {
+  ...towerBase, links: towerBase.links!.map(g => g.id === "caravan" ? { ...g, to: CARAVAN_CAMP.id } : g),
+} : towerBase;
 export const HOLLOWWOOD_01: MapLayout = WEST_OPEN ? {
   ...forestBase,
   links: forestBase.links!.map(g => g.id === "moss-pass" ? { ...g, to: FOREST_STAIRS.id } : g),
@@ -112,4 +119,5 @@ export { TOWN_01, TOWN_01_SPOTS } from "./town-01.ts";
 
 export const MAP_LAYOUTS: Readonly<Record<string, MapLayout>> = { [MEADOW_01.id]: MEADOW_01, [TOWN_01.id]: TOWN_01, [HOLLOWWOOD_01.id]: HOLLOWWOOD_01,
   [FOREST_STAIRS.id]: FOREST_STAIRS, [WATCHTOWER.id]: WATCHTOWER,
+  [CARAVAN_CAMP.id]: CARAVAN_CAMP,
 };

@@ -643,7 +643,7 @@ export class ArtHud implements HudView {
     this.minimap = view;
     // Keep the east gate visible at the camera boundary. Controls still work at full opacity.
     const east = view.mapId === "meadow-01" ? FIELD_LINKS.find(g => g.id === "crystal-gate")
-      : MAP_LAYOUTS[view.mapId]?.links?.find(g => ["meadow-hollow","village-stairs","caravan"].includes(g.id));
+      : MAP_LAYOUTS[view.mapId]?.links?.find(g => ["meadow-hollow","village-stairs","caravan","cliff-pass"].includes(g.id));
     const nearGate = !!(east && view.self && Math.hypot(view.self.x - east.x, view.self.y - east.y) < 520);
     this.rail.classList.toggle("ahud-near-gate", nearGate);
     const name = view.mapName.trim() || TH.hud.mapFallback;

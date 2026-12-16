@@ -4,12 +4,13 @@
 
 import { FIRST_MAP, ROOM_FIELD } from "../constants.ts";
 import { HOLLOWWOOD_OPEN } from "./meadow-gates.ts";
-import { WEST_OPEN } from "./west-access.ts";
-import { FOREST_STAIRS, WATCHTOWER, HOLLOWWOOD_01, MAP_LAYOUTS, TOWN_01, type MapLayout } from "./maps.ts";
+import { CAMP_OPEN, WEST_OPEN } from "./west-access.ts";
+import { CARAVAN_CAMP, FOREST_STAIRS, WATCHTOWER, HOLLOWWOOD_01, MAP_LAYOUTS, TOWN_01, type MapLayout } from "./maps.ts";
 
 /** เมืองแรก: ลานกิลด์ ฉากทดสอบ 1 จอ */
 export const TOWN_MAP_ID = TOWN_01.id;
 export const ROOM_STAIRS = "forest-stairs";
+export const ROOM_CAMP = "caravan-camp";
 export const ROOM_WATCHTOWER = "watchtower";
 export const ROOM_HOLLOWWOOD = "hollowwood";
 /** ชื่อห้องของเมือง (ใช้กับ client.joinOrCreate) */
@@ -19,6 +20,7 @@ export const ROOM_TOWN = "town";
 export const MAP_ROOMS: Readonly<Record<string, string>> = {
   [FIRST_MAP.id]: ROOM_FIELD,
   [TOWN_MAP_ID]: ROOM_TOWN,
+  ...(CAMP_OPEN ? { [CARAVAN_CAMP.id]: ROOM_CAMP } : {}),
   ...(WEST_OPEN ? { [FOREST_STAIRS.id]: ROOM_STAIRS, [WATCHTOWER.id]: ROOM_WATCHTOWER } : {}),
   ...(HOLLOWWOOD_OPEN ? { [HOLLOWWOOD_01.id]: ROOM_HOLLOWWOOD } : {}),
 };

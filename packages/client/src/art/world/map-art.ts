@@ -34,6 +34,7 @@ const MAP_ART_DIRS: Readonly<Record<string, string>> = {
   "meadow-01": "art/v64/",
   "hollowwood-01": "art/hollowwood/",
   "forest-stairs-01": "art/forest-stairs-01/",
+  "caravan-camp-01": "art/caravan-camp-01/",
   "watchtower-01": "art/watchtower-01/",
   // หมู่บ้านนักผจญภัย v69 (Codex art/final/village-v69 @ 11142cb · tools/sync-village-v69.mjs)
   "town-01": "art/v69/",
@@ -104,6 +105,7 @@ interface Manifest {
   width: number;
   height: number;
   tiles: TileSpec[];
+  covers?: { feet: number; outline: [number, number][] }[];
   canopies?: [number, number, number, number][];
   sprites: Record<string, SpriteSpec>;
   shadow: { file: string };
@@ -630,6 +632,14 @@ export class MapArt {
         }});
       };
       for (const c of m.canopies ?? []) cover(...c);
+      for (const {feet, outline} of m.covers ?? []) {
+        const xs = outline.map(([x]) => x);
+        const left = Math.min(...xs), right = Math.max(...xs);
+        const mask = new Path2D();
+        outline.forEach(([x,y], i) => i ? mask.lineTo(x,y) : mask.moveTo(x,y));
+        mask.closePath();
+        cover((left+right)/2, feet, (right-left)/2, feet-Math.min(...outline.map(([,y]) => y)), mask);
+      }
       if (this.layout.id === "watchtower-01") {
         const tower = new Path2D("M872 1500 L916 979 L884 973 L886 823 L1084 578 L1274 824 L1276 983 L1230 986 L1250 1220 L1465 1149 L1560 1233 L1548 1500 Z");
         cover(1210,1500,352,930,tower);

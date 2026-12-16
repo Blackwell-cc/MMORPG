@@ -1,4 +1,4 @@
-import { WEST_OPEN } from "@upclass/shared/data/west-access.ts";
+import { CAMP_OPEN, WEST_OPEN } from "@upclass/shared/data/west-access.ts";
 import { HOLLOWWOOD_OPEN } from "@upclass/shared/data/meadow-gates.ts";
 // จุดเชื่อมแมพ: ตรวจวง ออกตั๋ว แช่ผู้เล่น ต้องเดินออกก่อนเข้าใหม่ จุดมาถึง · เจ้าของไฟล์: ลูกทีม ข
 // ผังจริงเปิดแล้ว (ทุ่ง town-gate ↔ เมือง v69 meadow-gate) · เทสต์ยังตั้ง to เองด้วย withLink เพื่อลองปิด/ชี้ผิดได้
@@ -48,7 +48,7 @@ test("จุดมาถึง: arrive ของจุดเชื่อมท�
   assert.deepEqual(arrivalPoint(TOWN_01, FIRST_MAP.id), townGate.arrive);
   assert.deepEqual(arrivalPoint(MEADOW_01, TOWN_MAP_ID), gate.arrive);
   assert.deepEqual(TOWN_01.links!.map((l) => l.id), ["meadow-gate", "amber-gate", "camp-gate", "steps-gate"]);
-  assert.deepEqual(TOWN_01.links!.filter(l=>l.to!==null).map((l) => l.id), WEST_OPEN ? ["meadow-gate","steps-gate"] : ["meadow-gate"], "ทางออกใต้ของลานกิลด์ v68 ยกเลิกแล้ว");
+  assert.deepEqual(TOWN_01.links!.filter(l=>l.to!==null).map((l) => l.id), CAMP_OPEN ? ["meadow-gate","camp-gate","steps-gate"] : WEST_OPEN ? ["meadow-gate","steps-gate"] : ["meadow-gate"], "ทางออกใต้ของลานกิลด์ v68 ยกเลิกแล้ว");
   assert.equal(layoutForMap("nowhere-99"), undefined);
 });
 

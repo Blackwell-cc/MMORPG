@@ -80,6 +80,7 @@ export const TH = {
     "meadow-01": "ทุ่งใบอ่อน",
     "hollowwood-01": "ป่าโพรงไม้",
     "forest-stairs-01": "บันไดป่า",
+    "caravan-camp-01": "ค่ายกระโจม",
     "watchtower-01": "หอคอย",
     "town-01": "หมู่บ้านนักผจญภัย",
   } as Readonly<Record<string, string>>,

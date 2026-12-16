@@ -1,4 +1,4 @@
-import { WEST_OPEN } from "./west-access.ts";
+import { CAMP_OPEN, WEST_OPEN } from "./west-access.ts";
 import type { MapLayout, MapLink, PropDef, PropPlacement } from "./maps.ts";
 
 export const GATE_IDS = ["meadow-gate", "amber-gate", "camp-gate", "steps-gate"] as const;
@@ -12,7 +12,7 @@ export const GATE_NAMES: Record<GateId,string> = {
 // x,y are the interaction and collision reference, not a top-left pixel.
 export const NEW_LINKS: readonly MapLink[] = [
   {id:"amber-gate", label:"ทางไปป่ารากอำพัน", x:7190, y:2010, radius:60, arrive:{x:7080,y:2220}, to:null},
-  {id:"camp-gate", label:"ทางไปค่ายกระโจม", x:3840, y:4010, radius:60, arrive:{x:3840,y:3770}, to:null},
+  {id:"camp-gate", label:"ทางไปค่ายกระโจม", x:3840, y:4010, radius:60, arrive:{x:3840,y:3770}, to:CAMP_OPEN ? "caravan-camp-01" : null},
   {id:"steps-gate", label:"ทางไปบันไดป่า", x:480, y:1810, radius:60, arrive:{x:730,y:1810}, to:WEST_OPEN ? "forest-stairs-01" : null},
 ];
 
