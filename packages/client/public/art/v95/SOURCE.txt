@@ -1,0 +1,7 @@
+ภาพ V95 ของ Codex ที่เจ้าของอนุมัติ (G15.2 ช่องลัดและป้ายล็อกแบบ A · คำหลบ A) ใช้ใน G15.16
+คัดลอกตรงจาก art/proposals/hud-v95/ ตรวจ sha256 กับ art/proposals/hud-v95/manifest.json แล้วทุกไฟล์ (สถานะ approved)
+dodge-th.png       192 × 80 (วาด 96 × 40 พิกเซลจอ)  bc22fa26776cb0f8167fddc317f18b9f50d78035e0d50763968e78ecd74c66ba
+slot-empty.png     136 × 138 (วาด 68 × 69)           23e869eb6c46e161e961fb6b5c882d7ee247043709995c1b34aa74b7a5f68c4e
+slot-disabled.png  136 × 138 (วาด 68 × 69)           50038a001e5ee78a53e6c82322a8df74e086a413153fa0a391c70b18bf81be85
+lock.png           44 × 44 (วาด 22 × 22)             51c7ae1f0abfe86f7eba0debd3d8df792e5b211860c3cd457c2744b27df98d4a
+ที่มาและสิทธิ์: coord/visual-handoff-v95.md · ไม่มีภาพเรฟภายนอก

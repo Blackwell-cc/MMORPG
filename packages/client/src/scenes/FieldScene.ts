@@ -49,6 +49,7 @@ import { DashControl, dashDirection, type DashBlock } from "../logic/dash.ts";
 import { DashTrails, RoomBufferClock } from "../logic/dash-trail.ts";
 import { durationS as DASH_FX_S } from "../art/world/codex/dash-v82/paint-dash.mjs";
 import { debugFlags } from "../logic/debug-flags.ts";
+import { displaySettings } from "../logic/display-settings.ts";
 import { hitKey, rewardKey, SeenOnce } from "../logic/dedupe.ts";
 import { FrameStats } from "../logic/frame-stats.ts";
 import { HeldKeyBlock, inputVector, InputSender, type MoveKeys, type Vec2 } from "../logic/input.ts";
@@ -1379,7 +1380,8 @@ export class FieldScene extends Phaser.Scene {
     // คนที่หลบได้: แชท [ต่อสู้] (ลูกทีม ค) + ข้อความสั้น "หลบได้!" (ลูกทีม ง)
     if (e.dodged && onSelf) {
       this.hud.addChat?.({ kind: "combat", text: TH.r8.chatDodged });
-      this.hud.notice(TH.dash.dodged, "good");
+      // (G15.16) สวิตช์ "แจ้งเตือนเมื่อหลบสำเร็จ" ปิด = ไม่มีข้อความเด้ง (แชทต่อสู้ยังบันทึก)
+      if (displaySettings.on("dodgeText")) this.hud.notice(TH.dash.dodged, "good");
     }
     if (!at) return;
     const attackerId = this.actionActors.get(e.actionId);
