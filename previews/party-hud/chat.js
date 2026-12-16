@@ -7,10 +7,13 @@ const feed=[
 const send='<svg width="21" height="21" viewBox="0 0 24 24" fill="#305045"><path d="M1 2.5 23 12 1 21.5 4 13.6 17 12 4 10.4Z"/></svg>'
 const tabs='<div class="channels"><span>ทั้งหมด</span><span>โลก</span><span>ปาร์ตี้</span><span>กิลด์</span><span>ส่วนตัว</span><b>•••</b></div>'
 const composer='<div class="composer"><b>ปาร์ตี้</b>กด Enter เพื่อแชต'+send+'</div>'
+// The separator is display text, never part of the player's name.
+const sender=who=>'<strong>'+who+':</strong> '
 function card(k){
  const lines=feed.map(([who,txt,src,time],i)=>{
   const head='<div class="headpic"><img src="'+src+'"></div>'
-  const info='<div class="msg"><strong>'+who+'</strong>'+txt+'</div>'
+  const name=k==='A'?sender(who):'<strong>'+who+'</strong>'
+  const info='<div class="msg">'+name+txt+'</div>'
   return '<div class="entry p'+i+'">'+(k==='B'?head:'')+info+(k==='C'?'':'<time>'+time+'</time>')+'</div>'
  }).join('')
  return '<div class="chat chat'+k+'">'+(k==='A'?tabs:k==='B'?'<div class="chTop"><i></i>ปาร์ตี้ <span>5 / 5</span><b>เปลี่ยนช่อง　⌄</b></div>':'')+
