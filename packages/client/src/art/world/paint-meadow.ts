@@ -1,5 +1,6 @@
 import type { MapLink } from "@upclass/shared/data/maps.ts";
-import { ring, type GateView } from "./paint-village.ts";
+import { ring, type GateView, type SignAvoid } from "./paint-village.ts";
+import { dodgeSign, signBox } from "./sign-dodge.ts";
 
 const clamp = (x:number, lo:number, hi:number) => Math.max(lo, Math.min(x, hi));
 
@@ -25,7 +26,7 @@ export function meadowLabelPosition(x:number, y:number, w:number, h:number, hero
 }
 
 export function paintMeadow(ctx:CanvasRenderingContext2D, phase:"floor"|"sign", links:readonly MapLink[],
-  view:GateView, player:{x:number;y:number}, zoom:number, seconds:number) {
+  view:GateView, player:{x:number;y:number}, zoom:number, seconds:number, avoid?:SignAvoid) {
   const w=view.width*zoom, h=view.height*zoom;
   for (const g of links) {
     if (g.id==="cave") continue; // Existing interior dungeon keeps its own marker.
@@ -38,7 +39,16 @@ export function paintMeadow(ctx:CanvasRenderingContext2D, phase:"floor"|"sign", 
     if (phase==="floor") {
       ring(ctx,g.radius,ink,seconds,Math.hypot(player.x-g.x,player.y-g.y)<=g.radius);
     } else if(x>=0 && y>=0 && x<=w && y<=h && w>=240) {
-      const p=meadowLabelPosition(x,y,w,h,(player.x-view.x)*zoom,(player.y-view.y)*zoom);
+      let p=meadowLabelPosition(x,y,w,h,(player.x-view.x)*zoom,(player.y-view.y)*zoom);
+      if (avoid?.frames.length) {
+        // (G9.25 G9.30 แชมป์) ตำแหน่งที่เลือกไว้ทับกรอบ HUD จริง (ขนาด HUD เปลี่ยนได้): ย้ายใต้วงก่อน แล้วเลื่อนข้าง
+        const extent={half:p.half,top:-24,bottom:24};
+        const hx=(player.x-view.x)*zoom, hy=(player.y-view.y)*zoom;
+        const place=dodgeSign({at:p,below:{x,y:y+g.radius*.9*zoom+30},extent,frames:avoid.frames,
+          keepClear:[{x:hx-60*zoom,y:hy-200*zoom,w:120*zoom,h:225*zoom}],screen:{width:w,height:h}});
+        avoid.onPlaced?.(g.id,signBox(place,extent),place.how);
+        p={x:place.x,y:place.y,half:p.half};
+      }
       ctx.scale(1/zoom,1/zoom);
       ctx.translate(p.x-x,p.y-y);
       ctx.beginPath();ctx.roundRect(-p.half,-22,p.half*2,44,13);
