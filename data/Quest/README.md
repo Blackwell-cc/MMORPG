@@ -6,6 +6,7 @@
 
 | หัวข้อ | เปิดไฟล์ |
 |---|---|
+| เรื่องหลักเลเวล 1–10 G10.21 · ร่างเสนอ | [ทางกลับของฮันเตอร์](main-story-1-10.md) · [เปิดตัวไค ลูน่า เซน](main-cast-introductions.md) · [จุดต่อและข้อที่รอเลือก](../../coord/story-1-10-handoff.md) |
 | รายการภารกิจ | [quests.ts](../../packages/shared/src/data/quests.ts) · [ผู้ให้ภารกิจ](../../packages/shared/src/data/npcs.ts) |
 | หน้ารับภารกิจ | [concepts](../../previews/quests/concepts/) · [สมุดภารกิจ](../../previews/quests/live/) · [ภาพส่งต่อ](../../coord/quest-ui-v71.md) |
 | แผนที่ | [World](../World/) · [มอนเป้าหมาย](../Monster/) · [จุดบริการ](../Town/) |
