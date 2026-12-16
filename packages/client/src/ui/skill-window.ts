@@ -21,6 +21,7 @@ import {
   type SkillLineId,
 } from "../logic/skill-tree.ts";
 import { changeRank, dependent, previewPlan, validPlan, type SkillPlan } from "../logic/skill-plan.ts";
+import { skillDetails } from "../logic/skill-details.ts";
 import { TH } from "../logic/text-th.ts";
 import type { GrowthOutcome, GrowthView, ShopActions } from "../view/renderer.ts";
 import { boxOf, ensureStyle as ensureD2Style, keepInside, place, skin } from "./shop-d2.ts";
@@ -29,14 +30,19 @@ import { el, img } from "./town-panels.ts";
 const STYLE_ID = "upclass-skill-window-style";
 const seconds = (ms?: number) => ms === undefined ? "—" : `${Number((ms / 1000).toFixed(2))} วินาที`;
 
-// อธิบายเฉพาะผลของท่าที่มีจริงใน shared/data/warrior.ts
+// ผลหลักในเกม และคำอธิบายสกิลติดตัวที่ยังอยู่ในขั้นออกแบบ
 const effects: Readonly<Record<string, string>> = {
-  "warrior.thrust": "พุ่งเป็นเส้นตรงผ่านศัตรู โจมตีทุกตัวบนเส้นทางจนถึงระยะสูงสุดหรือชนสิ่งกีดขวาง",
-  "warrior.skill1": "กวาดดาบเป็นวงกว้างด้านหน้า โจมตีศัตรูหลายตัวพร้อมกันและผลักให้ถอยออกไป",
-  "warrior.cleave": "ฟันหนักใส่เป้าหมาย ศัตรูที่อยู่ข้างเคียงได้รับความเสียหายครึ่งหนึ่ง",
-  "warrior.bash": "กระแทกโล่ใส่ศัตรูระยะประชิด ขัดจังหวะการโจมตี ผลักให้ถอยและทำให้มึนงง",
-  "warrior.guard": "ยกโล่เพิ่มพลังป้องกันให้ตัวเองชั่วคราว ยังใช้สกิลอื่นและพุ่งหลบได้",
-  "warrior.rally": "ดึงความสนใจของศัตรูรอบตัวให้ไล่ตามคุณ โดยไม่สร้างความเสียหาย",
+  "warrior.thrust": "พุ่งตรงผ่านศัตรู โจมตีทุกตัวในเส้นทาง",
+  "warrior.skill1": "กวาดศัตรูเป็นวงกว้างด้านหน้าแล้วผลักให้ถอย",
+  "warrior.cleave": "ฟันหนักใส่เป้าหลัก ศัตรูใกล้เคียงโดนดาเมจครึ่งหนึ่ง",
+  "warrior.bash": "กระแทกโล่ ขัดท่า ผลักศัตรูและทำให้มึนงง",
+  "warrior.guard": "เพิ่ม DEF ชั่วคราว ยังใช้สกิลและพุ่งหลบได้",
+  "warrior.rally": "ล่อศัตรูรอบตัวให้ไล่ตาม โดยไม่สร้างดาเมจ",
+  "warrior.steadfast": "เมื่อสวมโล่ จะฟื้นจากอาการเซเร็วขึ้น",
+  "warrior.riposte": "ขัดท่าสำเร็จแล้วโจมตีปกติครั้งถัดไปแรงขึ้น",
+  "warrior.breather": "ฟื้น HP เมื่อออกจากการต่อสู้",
+  "warrior.pace": "คืนความเร็วเคลื่อนที่ไวขึ้นหลังใช้โล่",
+  "warrior.hunt": "ฟื้น MP เมื่อกำจัดศัตรู",
 };
 
 export interface SkillWindowDeps {
@@ -59,6 +65,7 @@ export class SkillWindow {
   private readonly board: HTMLElement;
   private readonly links: HTMLElement;
   private readonly points: HTMLElement;
+  private readonly levels: HTMLElement;
   private plan: SkillPlan = {};
   private readonly summary: HTMLElement;
   private readonly changes: HTMLElement;
@@ -192,19 +199,19 @@ export class SkillWindow {
     const kind = el("span", "skw-tag d2-abs", d);
     place(kind, 150, 16, 56, 22);
     const name = el("b", "skw-detail-name d2-abs", d);
-    place(name, 88, 40, 230, 38);
+    place(name, 88, 40, 230, 42);
     const lv = el("span", "skw-detail-lv d2-abs", d);
     place(lv, 318, 26, 130, 30);
     const pips = el("div", "skw-pips d2-abs", d);
     place(pips, 338, 60, 110, 8);
     const effect = el("p", "skw-status d2-abs", d);
-    place(effect, 21, 86, 426, 46);
+    place(effect, 21, 77, 426, 24);
     const status = el("p", "skw-status skw-tip d2-abs", d);
     place(status, 21, 416, 426, 40);
     status.setAttribute("aria-live", "polite");
     const info = (x: number, icon: "icon-mp" | "icon-cooldown" | "icon-cast", label: string) => {
       const box = el("div", "skw-info d2-abs", d);
-      place(box, x, 141, 137, 50);
+      place(box, x, 105, 137, 44);
       img(v109Art(icon), "skw-info-icon", box);
       el("span", "skw-info-label", box).textContent = label;
       return el("b", "skw-info-value", box);
@@ -212,15 +219,16 @@ export class SkillWindow {
     const mana = info(21, "icon-mp", TH.skills.mana);
     const cooldown = info(165, "icon-cooldown", "คูลดาวน์");
     const cast = info(309, "icon-cast", "ออกท่า");
-    const needsTitle = el("span", "skw-section d2-abs", d);
-    place(needsTitle, 21, 206, 200, 26);
-    needsTitle.textContent = TH.skills.needsTitle;
+    this.levels = el("section", "skw-levels d2-abs", d);
+    this.levels.setAttribute("aria-label", "เปรียบเทียบระดับและโบนัสสกิล");
+    place(this.levels, 21, 153, 426, 179);
     const chain = el("div", "skw-chain d2-abs", d);
-    place(chain, 21, 238, 426, 50);
+    chain.setAttribute("aria-label", TH.skills.needsTitle);
+    place(chain, 21, 337, 426, 32);
     const relatedTitle = el("span", "skw-section d2-abs", d);
-    place(relatedTitle, 21, 296, 426, 26);
+    place(relatedTitle, 21, 382, 109, 22);
     const related = el("div", "skw-related d2-abs", d);
-    place(related, 21, 325, 426, 88);
+    place(related, 129, 374, 318, 42);
     this.minus = el("button", "skw-minus d2-abs", d);
     this.minus.type = "button";
     this.minus.textContent = "−";
@@ -462,6 +470,49 @@ export class SkillWindow {
     }
   }
 
+  private renderLevels(id: string, actual: number, rank: number): void {
+    const panel = this.levels;
+    const key = `${id}/${actual}/${rank}`;
+    if (panel.dataset.key === key) return;
+    panel.dataset.key = key;
+    panel.replaceChildren();
+    const info = skillDetails(id, actual, rank);
+    if (!info) return;
+    const heading = el("div", "skw-level-head", panel);
+    el("b", "", heading).textContent = info.label;
+    el("span", "skw-delta", heading).textContent = info.delta;
+    const values = el("div", "skw-values", panel);
+    for (const column of info.columns) {
+      const cell = el("div", "skw-value " + column.kind, values);
+      el("span", "", cell).textContent = `${column.title} · Lv. ${column.rank}`;
+      el("b", "", cell).textContent = column.value;
+    }
+    const title = el("div", "skw-level-head", panel);
+    el("b", "", title).textContent = "โบนัสตามระดับ";
+    if (info.bonuses.some(b => b.state === "preview")) {
+      el("small", "", title).textContent = "ตัวอย่างยังไม่มีผลในการต่อสู้";
+    }
+    const labels = { active: "ปลดแล้ว", planned: "ในแผน", next: "ถัดไป", locked: "ยังล็อก", preview: "ตัวอย่าง" };
+    const rows = [...info.bonuses];
+    if (info.unlock) {
+      const { name, rank: level } = info.unlock;
+      rows.unshift({ level, text: `เปิดให้เรียน${name}`,
+        state: actual >= level ? "active" : rank >= level ? "planned" : rank + 1 === level ? "next" : "locked" });
+    }
+    const list = el("div", "skw-bonus-list", panel);
+    for (const row of rows) {
+      const line = el("div", "skw-bonus", list);
+      line.dataset.state = row.state;
+      const mark = el("i", "", line);
+      mark.setAttribute("aria-hidden", "true");
+      if (row.state === "locked") img(skillLock, "", mark);
+      else mark.textContent = row.state === "active" ? "✓" : row.state === "planned" ? "+" : row.state === "next" ? "↑" : "·";
+      el("b", "", line).textContent = `Lv. ${row.level}`;
+      el("span", "", line).textContent = row.text;
+      el("small", "", line).textContent = labels[row.state];
+    }
+  }
+
   private renderDetail(ranks: SkillPlan | undefined, points: number | undefined): void {
     const id = this.selected;
     const def = SKILL_BY_ID.get(id);
@@ -482,6 +533,7 @@ export class SkillWindow {
     dt.kind.textContent = TH.skills.kinds[def?.kind ?? ""] ?? "";
     dt.name.textContent = def?.name ?? id;
     dt.lv.textContent = def ? TH.skills.lvOf(rank, def.maxRank) : "";
+    this.renderLevels(id, actual, rank);
     dt.pips.replaceChildren();
     for (let i = 0; i < (def?.maxRank ?? 0); i++) el("i", i < actual ? "on" : i < rank ? "planned" : "", dt.pips);
     const block = learnBlock(id, ranks, points);
@@ -505,7 +557,8 @@ export class SkillWindow {
           const art = el("span", "skw-art", shortcut);
           const url = skillArt(n.id);
           if (url) img(url, "skw-node-ico", art);
-          el("span", "", shortcut).textContent = SKILL_BY_ID.get(n.id)?.name ?? n.id;
+          shortcut.title = SKILL_BY_ID.get(n.id)?.name ?? n.id;
+          shortcut.setAttribute("aria-label", shortcut.title);
         }
       }
       siblings.forEach((n, index) => {
@@ -526,7 +579,9 @@ export class SkillWindow {
     for (const c of chain) {
       const done = rankOf(ranks, c.skillId) >= c.rank;
       const name = SKILL_BY_ID.get(c.skillId)?.name ?? c.skillId;
-      el("span", `skw-chain-item ${done ? "done" : ""}`, dt.chain).textContent = done ? TH.skills.needDone(name, c.rank) : TH.skills.needTodo(name, c.rank);
+      const live = rankOf(g?.skillRanks, c.skillId) >= c.rank;
+      const item = el("span", `skw-chain-item ${live ? "done" : done ? "draft" : ""}`, dt.chain);
+      item.textContent = `${live ? "✓" : done ? "ในแผน" : "ต้องมี"} ${name} Lv. ${c.rank}`;
     }
     dt.btnMain.textContent = block === "max" ? TH.skills.block.max! : block ? "วางแต้ม" : `+ วางแต้ม Lv. ${rank + 1}`;
     dt.btnCost.textContent = block ? "" : "ใช้ 1 แต้ม";
@@ -651,16 +706,38 @@ export function ensureStyle(): void {
 .skw-info,.skw-chain{border-radius:8px;background:#213d3d;border:1px solid #45605a;box-sizing:border-box}
 .skw-info{display:grid;grid-template-columns:18px 1fr;column-gap:8px;align-content:center;padding:0 10px}
 .skw-info-icon{grid-row:1/3;align-self:center;width:18px;height:18px}
-.skw-info-label{font:${T.regular} 13px/18px ${font};color:#c7dddb}
+.skw-info-label{font:${T.regular} 13px/16px ${font};color:#c7dddb}
 .skw-info-value{font:${T.emphasis} 16px/22px ${font};white-space:nowrap}
-.skw-section{font:${T.emphasis} 17px/26px ${font};color:#ffdc95}
 .skw-chain{display:flex;align-items:center;flex-wrap:wrap;gap:0 8px;padding:0 10px}
-.skw-chain-item{font:${T.emphasis} 13.5px/18px ${font};color:#ffc79b;white-space:nowrap}
+.skw-chain-item{font:${T.emphasis} 13px/18px ${font};color:#ffc79b;white-space:nowrap}
 .skw-chain-item.done{color:#89e4bc}
 .skw-chain-item+.skw-chain-item::before{content:"→";margin-right:8px;color:#b6cac6}
-.skw-related{display:flex;gap:4px;border-block:1px solid #47615b;padding:8px 0;box-sizing:border-box}
-.skw-shortcut{flex:1;display:grid;justify-items:center;align-content:center;gap:3px;cursor:pointer;border-radius:8px;border:1px solid transparent;background:transparent;color:#d8e6dc;font:${T.emphasis} 13px/18px ${font};padding:0;white-space:nowrap}
-.skw-shortcut .skw-art{position:relative;width:40px;height:40px}
+.skw-levels{display:grid;grid-template-rows:25px 51px 28px 1fr}
+.skw-level-head{display:flex;align-items:center;justify-content:space-between;font:${T.emphasis} 15px/21px ${font};color:#ffdc95}
+.skw-level-head small{font:${T.regular} 12px/17px ${font};color:#c0d1cf}
+.skw-delta{color:#8cebbf;font-size:14px}
+.skw-values{display:flex;align-items:center;border-radius:8px;background:#223f3d;border:1px solid #47665d}
+.skw-value{flex:1;display:grid;height:48px;align-content:center;position:relative;text-align:center;white-space:nowrap;color:#fff1cf;font:${T.regular} 13px/18px ${font}}
+.skw-value b{font:${T.emphasis} 18px/23px ${font}}
+.skw-value.plan{color:#ffcf78}
+.skw-value.next{color:#8cebbf}
+.skw-value+.skw-value::before{content:"→";position:absolute;left:-9px;top:14px;font-size:18px;color:#d8e0d9}
+.skw-bonus-list{display:grid;grid-auto-rows:1fr}
+.skw-bonus{display:grid;grid-template-columns:18px 43px 1fr auto;align-items:center;gap:5px;color:#ffeac7;border-top:1px solid #47615b99;white-space:nowrap;font:${T.regular} 13.5px/20px ${font}}
+.skw-bonus i{display:grid;place-items:center;width:15px;height:15px;border:1px solid #829690;border-radius:4px;font:700 14px/15px Arial}
+.skw-bonus img{width:14px;height:14px}
+.skw-bonus small{padding:1px 7px;border-radius:5px;background:#315454;font:${T.emphasis} 12px/17px ${font}}
+.skw-bonus[data-state=preview]{color:#c3d2ce}
+.skw-bonus[data-state=active]{color:#8cebbf}
+.skw-bonus[data-state=active] i{color:#11382c;background:#8cebbf}
+.skw-bonus:is([data-state=planned],[data-state=next]){color:#ffcf78}
+.skw-bonus:is([data-state=planned],[data-state=next]) small{background:#59462b}
+.skw-bonus[data-state=planned] i{color:#453219;background:#ffcf78}
+.skw-chain-item.draft{color:#ffcf78}
+.skw-section{font:${T.emphasis} 14px/22px ${font};color:#ffdc95}
+.skw-related{display:flex;gap:6px;align-items:center}
+.skw-shortcut{flex:1;display:grid;place-items:center;cursor:pointer;border-radius:7px;border:1px solid transparent;background:transparent;height:42px;padding:0}
+.skw-shortcut .skw-art{position:relative;width:38px;height:38px}
 .skw-shortcut:hover{background:#335353}
 .skw-shortcut[aria-pressed=true]{color:#ffdf97;background:#304946;border-color:#ad8f56}
 .skw-tip{font-size:15px;display:grid;align-content:center;text-align:center;color:#c9e7dc}
