@@ -9,6 +9,7 @@ body{height:1080px}
 .feed{margin:10px 0}
 .entry{gap:10px;min-height:34px}
 .entry strong{color:#ffda89;display:inline-block;min-width:62px}
+.chatA .entry strong{min-width:0;margin-right:2px}
 .p1 strong{color:#91e8c3}.p2 strong{color:#a6d8ff}
 .entry time{font-size:14px;margin-left:auto;color:#c2d5c8}
 .composer{background:#fff2d3;border:1px solid #cda668;border-radius:9px;height:40px;gap:12px;padding:3px 10px 3px 4px;color:#745e42;font-size:16px}

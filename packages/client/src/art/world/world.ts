@@ -7,7 +7,8 @@ import Phaser from "phaser";
 import type { AreaShape, MonsterMode } from "@upclass/shared";
 import { getMove } from "@upclass/shared/data/moves.ts";
 import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
-import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
+import { FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
+import { fieldRange, paintVillage } from "./paint-village.ts";
 import type { MapLayout } from "@upclass/shared/data/maps.ts";
 import type { CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
@@ -950,6 +951,14 @@ export class ArtWorld implements WorldRenderer {
     this.drawDashes(ctx, view, now);
     // แสงจุดคลิกเดิน V96.4: หลังพื้น สะพาน และท่าพุ่ง ใต้ตัวละครและวงเตือน พิกเซลโลก (กล้องแปลงพิกัดและซูมครั้งเดียว)
     this.drawWalkMarkers(ctx, view, now);
+    const village = this.layout?.id === "town-01" ? this.layout : undefined;
+    let gatePlayer: {x:number;y:number;level:number} | undefined;
+    if (village) {
+      for (const p of this.players.values()) {
+        if (p.isSelf) { gatePlayer = { x:p.wx, y:p.wy, level:p.level }; break; }
+      }
+      if (gatePlayer) paintVillage(ctx, "floor", village.links ?? [], view, gatePlayer, zoom, (REDUCED_MOTION?.matches ?? CALM) ? 0 : now, VILLAGE_RANGES);
+    }
 
     // จากนี้วาดในหน่วยเดโม
     ctx.scale(UNIT, UNIT);
@@ -1059,6 +1068,12 @@ export class ArtWorld implements WorldRenderer {
     this.drawDropIcons(ctx, now);
     for (const m of this.monsters.values()) this.drawTargetName(ctx, m, now);
     this.drawTownTags(ctx, view, now);
+    if (village && gatePlayer) {
+      ctx.save();
+      ctx.scale(1 / UNIT, 1 / UNIT);
+      paintVillage(ctx, "sign", village.links ?? [], view, gatePlayer, zoom, 0, VILLAGE_RANGES);
+      ctx.restore();
+    }
     this.drawNameplates(ctx);
     this.drawDropsLabels(ctx);
     for (const p of this.players.values()) if (p.hurt) paintWarriorHurt(ctx, p.hurt, now, img.hurtFx, CALM);
@@ -1162,6 +1177,7 @@ export class ArtWorld implements WorldRenderer {
     ctx.save();
     ctx.scale(1 / UNIT, 1 / UNIT);
     for (const t of tags) {
+      if (this.layout.id === "town-01" && t.linkId === "meadow-gate") continue;
       if (t.x < view.x - 240 || t.x > view.right + 240 || t.y < view.y - 40 || t.y > view.bottom + 40) continue;
       const npc = t.npcId ? npcs.find((n) => n.init.id === t.npcId) : undefined;
       atScreenSize(ctx, t.x, t.y, this.labelZoom, () => drawTownTag(ctx, t, !!npc?.inRange, now, "E"));
@@ -1764,3 +1780,6 @@ class DashLayerLog {
     this.costs.clear();
   }
 }
+
+// Only confirmed monster data is shown in the game.
+const VILLAGE_RANGES = { "meadow-gate": fieldRange(FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES) };
