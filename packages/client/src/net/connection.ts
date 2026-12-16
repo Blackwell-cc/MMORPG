@@ -41,6 +41,13 @@ import {
   type PickupMessage,
   type TransferEvent,
   type JoinRedirect,
+  type ChatBlockMessage,
+  type ChatBlocksEvent,
+  type ChatEvent,
+  type ChatReportMessage,
+  type ChatReportResult,
+  type ChatResult,
+  type ChatSendMessage,
 } from "@upclass/shared";
 import { roomForMap, TRANSFER_TICKET_MS } from "@upclass/shared/data/world.ts";
 import { TUNING } from "../config/tuning.ts";
@@ -393,6 +400,23 @@ export class ColyseusLink implements GameLink {
     return this.send(C2S.learnSkills, msg);
   }
 
+  /** (แชมป์ G11.4 / G11.5) แชต · ดู GameLink */
+  sendChat(msg: ChatSendMessage): boolean {
+    return this.send(C2S.chatSend, msg);
+  }
+
+  sendChatBlock(msg: ChatBlockMessage): boolean {
+    return this.send(C2S.chatBlock, msg);
+  }
+
+  sendChatReport(msg: ChatReportMessage): boolean {
+    return this.send(C2S.chatReport, msg);
+  }
+
+  sendChatSync(): boolean {
+    return this.send(C2S.chatSync, {});
+  }
+
   /** (แชมป์ G1.2) ตั้งชื่อตัวละคร · ฉากส่งเฉพาะหลังได้ nameRequired */
   sendChooseName(msg: ChooseNameMessage): boolean {
     return this.send(CHOOSE_NAME_MESSAGE, msg);
@@ -557,6 +581,11 @@ export class ColyseusLink implements GameLink {
     // (แชมป์ G1.2) ตั้งชื่อครั้งแรก · ห้องที่ยังไม่มีระบบนี้ไม่ส่งมา ลงทะเบียนไว้ไม่เสียหาย
     room.onMessage(NAME_REQUIRED_MESSAGE, (e: NameRequiredEvent) => this.emitter.emit("nameRequired", e));
     room.onMessage(NAME_RESULT_MESSAGE, (e: NameResult) => this.emitter.emit("nameResult", e));
+    // (แชมป์ G11.4 / G11.5) แชต
+    room.onMessage(S2C.chat, (e: ChatEvent) => this.emitter.emit("chat", e));
+    room.onMessage(S2C.chatResult, (e: ChatResult) => this.emitter.emit("chatResult", e));
+    room.onMessage(S2C.chatBlocks, (e: ChatBlocksEvent) => this.emitter.emit("chatBlocks", e));
+    room.onMessage(S2C.chatReportResult, (e: ChatReportResult) => this.emitter.emit("chatReportResult", e));
     // (ลูกทีม ข 14 ธ.ค.) ระบบเติบโต
     room.onMessage(S2C.growth, (e) => this.emitter.emit("growth", e));
     room.onMessage(S2C.allocateStatsResult, (e) => this.emitter.emit("allocateStatsResult", e));

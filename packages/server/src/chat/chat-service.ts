@@ -143,6 +143,9 @@ export class ChatService {
     }
     const memo = this.#results.get(seat.playerId)?.get(msg.requestId);
     if (memo) {
+      // ส่งซ้ำหลังหลุด: ข้อความของตัวเองอาจส่งไปทางการเชื่อมต่อเก่าที่หลุดแล้ว ส่งคืนเฉพาะคนส่ง (เครื่องเล่นกันซ้ำด้วยรหัสข้อความ)
+      const stored = memo.ok && memo.messageId ? this.#messages.get(memo.messageId) : undefined;
+      if (stored) room.send(sessionId, S2C.chat, stored.event);
       room.send(sessionId, S2C.chatResult, memo);
       return;
     }

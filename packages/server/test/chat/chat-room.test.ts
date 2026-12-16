@@ -111,6 +111,7 @@ test("เมือง + ทุ่ง: ช่องโลกข้ามห้อ
   assert.deepEqual(again, r1);
   await new Promise((r) => setTimeout(r, 80));
   assert.equal(b.chats.filter((c) => c.id === r1.messageId).length, 1, "ไม่ส่งซ้ำ");
+  assert.deepEqual(back.chats.map((c) => c.id), [r1.messageId], "คนส่งได้ข้อความตัวเองคืน (หลุดก่อนได้รับ)");
 
   // A บล็อก B (รหัสจากบรรทัดแชต) · B ส่งช่องโลก A ไม่ได้รับ
   const bId = b.chats[1]!.fromId; // กระซิบของ B (A กดชื่อ B จากบรรทัดนี้)
@@ -120,7 +121,7 @@ test("เมือง + ทุ่ง: ช่องโลกข้ามห้อ
   await send(b, { requestId: "b-3", channel: "world", text: "ขายของ" });
   await until(() => b.chats.length === 3, "B เห็นข้อความตัวเอง");
   await new Promise((r) => setTimeout(r, 80));
-  assert.equal(back.chats.length, 0, "A ไม่ได้รับข้อความของคนที่บล็อก");
+  assert.equal(back.chats.filter((c) => c.fromId === bId).length, 0, "A ไม่ได้รับข้อความของคนที่บล็อก");
   back.sdk.send(C2S.chatSync, {});
   await until(() => back.blocks.length === 2, "รายชื่อบล็อกหลังเข้าห้อง");
   assert.deepEqual(back.blocks[1], { blocked: [{ playerId: bId, name: "ใบไม้" }] });

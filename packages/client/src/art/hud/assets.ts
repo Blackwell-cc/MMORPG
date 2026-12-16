@@ -133,20 +133,6 @@ function hudCss(): string {
 .ahud-tracker-line b{display:flex;align-items:center;gap:3px;font-weight:600;color:#39291f;flex:none}
 .ahud-tracker-line.done b{color:#1a5933}
 .ahud-tracker-line b img{width:25px;height:25px;margin:-4px 0}
-.ahud-chat{position:absolute;border-radius:16px;background:#10292be8;border:2px solid #253331;color:#fffaf0;overflow:hidden}
-.ahud-chat-tabs{position:absolute;left:0;right:0;top:0;height:42px}
-.ahud-chat-tabs::after{content:"";position:absolute;left:12px;right:12px;top:40px;height:1px;background:#73948b}
-.ahud-chat-tab{position:absolute;top:6px;width:74px;height:32px;padding:0;margin:0;border:0;background:none;font:600 15px/32px Prompt,Tahoma,sans-serif;color:#fffaf0;text-align:center;pointer-events:auto;cursor:pointer}
-.ahud-chat-tab:nth-child(1){left:5px}.ahud-chat-tab:nth-child(2){left:79px}.ahud-chat-tab:nth-child(3){left:153px}.ahud-chat-tab:nth-child(4){left:227px}.ahud-chat-tab:nth-child(5){left:301px}
-.ahud-chat-tab.on{color:#ffe1a0}
-.ahud-chat-tab.on::after{content:"";position:absolute;left:7px;right:7px;top:32px;height:3px;border-radius:2px;background:#e6b865;z-index:1}
-.ahud-chat-tab:focus-visible,.ahud-chat-input:focus-visible{outline:3px solid #fff2ad;outline-offset:-2px;border-radius:8px}
-.ahud-chat-lines{position:absolute;left:14px;right:12px;top:47px;display:grid;grid-auto-rows:25px}
-.ahud-chat-line{display:flex;align-items:center;gap:8px;min-width:0;font:500 16px/25px Prompt,Tahoma,sans-serif;white-space:nowrap}
-.ahud-chat-line b{flex:none;width:61px;font-weight:600}
-.ahud-chat-line span{min-width:0;overflow:hidden;text-overflow:ellipsis}
-.ahud-chat-input{position:absolute;left:9px;top:152px;width:363px;height:33px;padding:0 14px;margin:0;border:0;border-radius:9px;background:#f4edd8;text-align:left;font:500 15px Prompt,Tahoma,sans-serif;color:#645947;pointer-events:auto;cursor:pointer}
-.ahud-chat-input:hover,.ahud-chat-tab:hover{filter:brightness(1.08)}
 .ahud-notices{position:absolute;left:50%;top:0;transform:translateX(-50%);width:max-content;max-width:90%;display:grid;justify-items:center;gap:calc(7px*var(--t))}
 .ahud-notice{padding:calc(5px*var(--t)) calc(16px*var(--t));background:#102b2df0;border:2px solid #efc777;border-radius:13px;box-shadow:0 5px 16px #0006;font-weight:600;font-size:calc(17px*var(--t));line-height:1.5;color:#fff1ce;text-align:center}
 .ahud-notice.good{color:#9bf5c9}

@@ -50,13 +50,21 @@ test("ช่องโลก: ทุกคนที่ออนไลน์ทุ
   assert.equal(town.chats("sz").length, 0);
 });
 
-test("ส่งรหัสเดิมซ้ำ (ต่อใหม่) = คำตอบเดิม ไม่ส่งข้อความซ้ำ", () => {
+test("ส่งรหัสเดิมซ้ำ (ต่อใหม่) = คำตอบเดิม คนอื่นไม่ได้ซ้ำ · คนส่งได้ข้อความเดิมคืน (รหัสเดิม) เผื่อหลุดก่อนได้รับ", () => {
   const { service, town } = setup();
   service.handleSend(town.link, "sa", { requestId: "dup", channel: "world", text: "ครั้งเดียว" });
   service.handleSend(town.link, "sa", { requestId: "dup", channel: "world", text: "ครั้งเดียว" });
   assert.equal(town.chats("sb").length, 1);
   const [a, b] = town.results("sa");
   assert.deepEqual(a, b);
+  const mine = town.chats("sa");
+  assert.equal(mine.length, 2, "ข้อความเดิมส่งคืนคนส่งอีกครั้ง");
+  assert.equal(mine[0]!.id, mine[1]!.id);
+  assert.equal(mine[1]!.id, a!.messageId);
+  // ถูกปฏิเสธแล้วส่งรหัสเดิม: ไม่มีข้อความคืน
+  service.handleSend(town.link, "sa", { requestId: "bad", channel: "world", text: "   " });
+  service.handleSend(town.link, "sa", { requestId: "bad", channel: "world", text: "   " });
+  assert.equal(town.chats("sa").length, 2);
 });
 
 test("ข้อความว่าง ยาวเกิน รูปผิด กิลด์ปิด", () => {
