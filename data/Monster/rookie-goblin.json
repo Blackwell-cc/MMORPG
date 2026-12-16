@@ -3,7 +3,7 @@
   "key": "rookie-goblin",
   "name": "กอบลินฝึกหัด",
   "english": "Rookie Goblin",
-  "asOf": "2026-12-15",
+  "asOf": "2026-12-16",
   "concept": {
     "file": "youngleaf-v1.png",
     "row": 2,
@@ -29,9 +29,9 @@
     "mapId": "meadow-01",
     "landmarkIds": [
       "camp",
-      "cave"
+      "west"
     ],
-    "level": 6,
+    "level": 8,
     "element": "ธรรมดา",
     "role": "สังเกตช่วงพักแล้วโจมตีสวน",
     "lore": "กอบลินน้อยเก็บเศษผ้าจากค่ายชายป่ามาเย็บผ้าพันคอ ตั้งตัวเป็นยามทางเข้าถ้ำผาหมอกทั้งที่ยังไม่กล้าเข้าไปเอง",
@@ -42,27 +42,27 @@
       "scaleVersion": 2
     },
     "combat": {
-      "maxHp": 230,
-      "exp": 28,
-      "basicDamage": 11,
+      "maxHp": 281,
+      "exp": 31,
+      "basicDamage": 14,
       "aggroRadius": 0,
       "speed": "ปานกลาง",
-      "respawnMs": null,
+      "respawnMs": 8000,
       "action": "ฟาดสั้นครั้งเดียว",
       "avoid": "ถอยแล้วกลับเข้าช่วงพัก",
       "stats": {
-        "str": 18,
-        "agi": 13,
-        "vit": 16,
+        "str": 20,
+        "agi": 14,
+        "vit": 18,
         "int": 6,
-        "dex": 16,
+        "dex": 17,
         "luk": 7
       },
       "chaseSpeed": 101,
       "windupMs": 470,
-      "attackPeriodMs": 1480,
+      "attackPeriodMs": 1300,
       "shield": {
-        "max": 100,
+        "max": 106,
         "stunMs": 1050,
         "bonusPct": 40
       }
@@ -145,8 +145,8 @@
     "note": "ไม่เรียกพวก ไม่กีดขวางทางเข้าถ้ำ",
     "type": "กอบลิน",
     "recommendedPlayerLevels": {
-      "min": 5,
-      "max": 6
+      "min": 8,
+      "max": 10
     },
     "affinity": {
       "table": "standard/elements-v1.json",
@@ -161,9 +161,9 @@
         "name": "กระบองสั้น",
         "icon": "moves-v1/icons/goblin-swing.png",
         "element": "ธรรมดา",
-        "damage": 11,
+        "damage": 14,
         "windupMs": 470,
-        "periodMs": 1480,
+        "periodMs": 1300,
         "area": {
           "shape": "cone",
           "reach": 76,
@@ -178,7 +178,89 @@
     ],
     "attackCycle": [
       "goblin-swing"
-    ]
+    ],
+    "levelRange": {
+      "min": 8,
+      "max": 12
+    },
+    "levelProfiles": [
+      {
+        "level": 8,
+        "maxHp": 281,
+        "maxShield": 106,
+        "basicDamage": 14,
+        "exp": 31,
+        "stats": {
+          "str": 20,
+          "agi": 14,
+          "vit": 18,
+          "int": 6,
+          "dex": 17,
+          "luk": 7
+        }
+      },
+      {
+        "level": 9,
+        "maxHp": 321,
+        "maxShield": 116,
+        "basicDamage": 16,
+        "exp": 34,
+        "stats": {
+          "str": 21,
+          "agi": 14,
+          "vit": 19,
+          "int": 6,
+          "dex": 17,
+          "luk": 7
+        }
+      },
+      {
+        "level": 10,
+        "maxHp": 362,
+        "maxShield": 126,
+        "basicDamage": 18,
+        "exp": 37,
+        "stats": {
+          "str": 22,
+          "agi": 15,
+          "vit": 20,
+          "int": 7,
+          "dex": 18,
+          "luk": 8
+        }
+      },
+      {
+        "level": 11,
+        "maxHp": 404,
+        "maxShield": 136,
+        "basicDamage": 20,
+        "exp": 40,
+        "stats": {
+          "str": 23,
+          "agi": 15,
+          "vit": 21,
+          "int": 7,
+          "dex": 18,
+          "luk": 8
+        }
+      },
+      {
+        "level": 12,
+        "maxHp": 447,
+        "maxShield": 146,
+        "basicDamage": 22,
+        "exp": 43,
+        "stats": {
+          "str": 24,
+          "agi": 16,
+          "vit": 22,
+          "int": 7,
+          "dex": 19,
+          "luk": 8
+        }
+      }
+    ],
+    "spawnPlan": "meadow-levels/sites.json"
   },
   "history": [
     {
@@ -412,6 +494,49 @@
           "finishMs": 2485
         }
       ]
+    },
+    {
+      "date": "2026-12-16",
+      "batch": "G6.26",
+      "event": "เปลี่ยนจากเลเวลเดียวเป็นช่วงตามจุดเกิด เก็บฐานเดิมสำหรับเปรียบเทียบ",
+      "previous": {
+        "level": 6,
+        "combat": {
+          "maxHp": 230,
+          "exp": 28,
+          "basicDamage": 11,
+          "aggroRadius": 0,
+          "speed": "ปานกลาง",
+          "respawnMs": null,
+          "action": "ฟาดสั้นครั้งเดียว",
+          "avoid": "ถอยแล้วกลับเข้าช่วงพัก",
+          "stats": {
+            "str": 18,
+            "agi": 13,
+            "vit": 16,
+            "int": 6,
+            "dex": 16,
+            "luk": 7
+          },
+          "chaseSpeed": 101,
+          "windupMs": 470,
+          "attackPeriodMs": 1480,
+          "shield": {
+            "max": 100,
+            "stunMs": 1050,
+            "bonusPct": 40
+          }
+        },
+        "recommendedPlayerLevels": {
+          "min": 5,
+          "max": 6
+        },
+        "landmarkIds": [
+          "camp",
+          "cave"
+        ]
+      },
+      "reference": "meadow-levels/sites.json"
     }
   ]
 }

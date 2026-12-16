@@ -1,7 +1,7 @@
 // (G5.19 แชมป์) สกิล R T G B Y ฝั่งภาพ: ปุ่ม ทางพุ่ง เวลาท่าของ Codex ตรงตารางท่า การร่ายหนึ่งครั้ง และขั้นเตรียมภาพ
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { WARRIOR_BASH, WARRIOR_CLEAVE, WARRIOR_GUARD, WARRIOR_RALLY, WARRIOR_SKILL1, WARRIOR_THRUST } from "@upclass/shared/data/warrior.ts";
+import { WARRIOR_STORM, WARRIOR_QUAKE, WARRIOR_VALOR, WARRIOR_BASH, WARRIOR_CLEAVE, WARRIOR_GUARD, WARRIOR_RALLY, WARRIOR_SKILL1, WARRIOR_THRUST } from "@upclass/shared/data/warrior.ts";
 import { facesNearest, isSkillMove, SKILL_KEYS, skillKeyOf, thrustPoint, wardRankOf } from "../src/logic/warrior-skills.ts";
 import { STRIKES, strikeOf, StrikeRun } from "../src/art/world/warrior-strikes.ts";
 import { makeAction, WarriorView } from "../src/art/world/warrior.ts";
@@ -43,10 +43,10 @@ test("ทางพุ่ง: ก่อนออกตัวอยู่ที่
   }
 });
 
-test("ทะเบียนท่า: 5 ท่า เวลาของ Codex ตรงกับตารางท่าของเกม (จังหวะโดน และความยาวท่า)", () => {
-  assert.equal(STRIKES.size, 5);
+test("ทะเบียนท่า: 8 ท่า เวลาของ Codex ตรงกับตารางท่าของเกม (จังหวะโดน และความยาวท่า)", () => {
+  assert.equal(STRIKES.size, 8);
   const ms = (s: number) => Math.round(s * 1000);
-  for (const m of FIVE) {
+  for (const m of [...FIVE, WARRIOR_STORM, WARRIOR_QUAKE, WARRIOR_VALOR]) {
     const def = strikeOf(m.moveId)!;
     assert.ok(def, m.moveId);
     assert.equal(ms(def.durationS), m.durationMs, `${m.moveId} durationMs`);

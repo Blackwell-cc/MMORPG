@@ -1,0 +1,326 @@
+{
+  "art/icons/gear-01.png": {
+    "source": "art/source/gear.png",
+    "xywh": [
+      0,
+      0,
+      362,
+      362
+    ]
+  },
+  "art/icons/gear-02.png": {
+    "source": "art/source/gear.png",
+    "xywh": [
+      362,
+      0,
+      362,
+      362
+    ]
+  },
+  "art/icons/gear-03.png": {
+    "source": "art/source/gear.png",
+    "xywh": [
+      724,
+      0,
+      356,
+      362
+    ]
+  },
+  "art/icons/gear-04.png": {
+    "source": "art/source/gear.png",
+    "xywh": [
+      1080,
+      0,
+      368,
+      362
+    ]
+  },
+  "art/icons/gear-05.png": {
+    "source": "art/source/gear.png",
+    "xywh": [
+      0,
+      362,
+      362,
+      361
+    ]
+  },
+  "art/icons/gear-06.png": {
+    "source": "art/source/gear.png",
+    "xywh": [
+      362,
+      362,
+      362,
+      361
+    ]
+  },
+  "art/icons/gear-07.png": {
+    "source": "art/source/gear.png",
+    "xywh": [
+      724,
+      362,
+      356,
+      361
+    ]
+  },
+  "art/icons/gear-08.png": {
+    "source": "art/source/gear.png",
+    "xywh": [
+      1080,
+      362,
+      368,
+      361
+    ]
+  },
+  "art/icons/gear-09.png": {
+    "source": "art/source/gear.png",
+    "xywh": [
+      0,
+      723,
+      362,
+      363
+    ]
+  },
+  "art/icons/gear-10.png": {
+    "source": "art/source/gear.png",
+    "xywh": [
+      362,
+      723,
+      362,
+      363
+    ]
+  },
+  "art/icons/gear-11.png": {
+    "source": "art/source/gear.png",
+    "xywh": [
+      724,
+      723,
+      356,
+      363
+    ]
+  },
+  "art/icons/gear-12.png": {
+    "source": "art/source/gear.png",
+    "xywh": [
+      1080,
+      723,
+      368,
+      363
+    ]
+  },
+  "art/icons/materials-01.png": {
+    "source": "art/source/materials.png",
+    "xywh": [
+      0,
+      0,
+      362,
+      362
+    ]
+  },
+  "art/icons/materials-02.png": {
+    "source": "art/source/materials.png",
+    "xywh": [
+      362,
+      0,
+      362,
+      362
+    ]
+  },
+  "art/icons/materials-03.png": {
+    "source": "art/source/materials.png",
+    "xywh": [
+      724,
+      0,
+      362,
+      362
+    ]
+  },
+  "art/icons/materials-04.png": {
+    "source": "art/source/materials.png",
+    "xywh": [
+      1086,
+      0,
+      362,
+      362
+    ]
+  },
+  "art/icons/materials-05.png": {
+    "source": "art/source/materials.png",
+    "xywh": [
+      0,
+      362,
+      362,
+      362
+    ]
+  },
+  "art/icons/materials-06.png": {
+    "source": "art/source/materials.png",
+    "xywh": [
+      362,
+      362,
+      362,
+      362
+    ]
+  },
+  "art/icons/materials-07.png": {
+    "source": "art/source/materials.png",
+    "xywh": [
+      724,
+      362,
+      362,
+      362
+    ]
+  },
+  "art/icons/materials-08.png": {
+    "source": "art/source/materials.png",
+    "xywh": [
+      1086,
+      362,
+      362,
+      362
+    ]
+  },
+  "art/icons/materials-09.png": {
+    "source": "art/source/materials.png",
+    "xywh": [
+      0,
+      724,
+      362,
+      362
+    ]
+  },
+  "art/icons/materials-10.png": {
+    "source": "art/source/materials.png",
+    "xywh": [
+      362,
+      724,
+      362,
+      362
+    ]
+  },
+  "art/icons/materials-11.png": {
+    "source": "art/source/materials.png",
+    "xywh": [
+      724,
+      724,
+      362,
+      362
+    ]
+  },
+  "art/icons/materials-12.png": {
+    "source": "art/source/materials.png",
+    "xywh": [
+      1086,
+      724,
+      362,
+      362
+    ]
+  },
+  "art/icons/treasures-01.png": {
+    "source": "art/source/treasures.png",
+    "xywh": [
+      0,
+      0,
+      362,
+      362
+    ]
+  },
+  "art/icons/treasures-02.png": {
+    "source": "art/source/treasures.png",
+    "xywh": [
+      362,
+      0,
+      362,
+      362
+    ]
+  },
+  "art/icons/treasures-03.png": {
+    "source": "art/source/treasures.png",
+    "xywh": [
+      724,
+      0,
+      362,
+      362
+    ]
+  },
+  "art/icons/treasures-04.png": {
+    "source": "art/source/treasures.png",
+    "xywh": [
+      1086,
+      0,
+      362,
+      362
+    ]
+  },
+  "art/icons/treasures-05.png": {
+    "source": "art/source/treasures.png",
+    "xywh": [
+      0,
+      362,
+      362,
+      362
+    ]
+  },
+  "art/icons/treasures-06.png": {
+    "source": "art/source/treasures.png",
+    "xywh": [
+      362,
+      362,
+      362,
+      362
+    ]
+  },
+  "art/icons/treasures-07.png": {
+    "source": "art/source/treasures.png",
+    "xywh": [
+      724,
+      362,
+      362,
+      362
+    ]
+  },
+  "art/icons/treasures-08.png": {
+    "source": "art/source/treasures.png",
+    "xywh": [
+      1086,
+      362,
+      362,
+      362
+    ]
+  },
+  "art/icons/treasures-09.png": {
+    "source": "art/source/treasures.png",
+    "xywh": [
+      0,
+      724,
+      362,
+      362
+    ]
+  },
+  "art/icons/treasures-10.png": {
+    "source": "art/source/treasures.png",
+    "xywh": [
+      362,
+      724,
+      362,
+      362
+    ]
+  },
+  "art/icons/treasures-11.png": {
+    "source": "art/source/treasures.png",
+    "xywh": [
+      724,
+      724,
+      362,
+      362
+    ]
+  },
+  "art/icons/treasures-12.png": {
+    "source": "art/source/treasures.png",
+    "xywh": [
+      1086,
+      724,
+      362,
+      362
+    ]
+  }
+}

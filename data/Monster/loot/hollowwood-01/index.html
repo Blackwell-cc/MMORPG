@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UPCLASS Online · สมุดดรอปป่าโพรงไม้</title>
+<style>
+*{box-sizing:border-box}body{background:#102621;color:#f6f2df;font:16px/1.55 Tahoma,sans-serif;margin:0 auto;max-width:1140px;padding:26px 20px 50px}
+small,p{color:#b7cec2}small{font-size:14px}header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1,h2,p{margin:0}h1{font-size:32px}h2{font-size:22px}b,header small,td:last-child{color:#f4ce83}
+header small{letter-spacing:2px;font-weight:bold}a{color:#bce7c4}nav,main,section{margin-top:18px;display:grid;gap:10px}
+nav{grid-template-columns:repeat(6,1fr)}main{grid-template-columns:38% 1fr;gap:16px}section{margin:0;align-content:start;min-width:0}
+button{border-radius:8px;padding:9px;background:#24423a;border:1px solid #41675a;color:inherit;font:inherit;cursor:pointer}
+button:hover{border-color:#ffd78b}button[aria-pressed=true],#hundred{background:#f6cd80;color:#253127;font-weight:bold}
+article,details{background:#18362e;border:1px solid #36554a;border-radius:14px;padding:18px;min-width:0}
+img{display:block;width:100%;border-radius:8px;margin:12px 0;aspect-ratio:1.85;object-fit:cover}
+.kpi{font-size:28px;display:block;font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:9px 5px;text-align:right;border-bottom:1px solid #335448}
+th{color:#b7cec2;font-size:14px}th:first-child,td:first-child{text-align:left}tr:last-child td{border:0}
+tr.mapRare{color:#f5ce89;background:#344034}tr.equipment{color:#9bdfef}
+td small{display:block;font-size:12px}details{margin-top:14px}summary{cursor:pointer;color:#f4ce83}
+.actions{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}#result{font-size:17px}
+@media(max-width:870px){nav{grid-template-columns:repeat(3,1fr)}main{grid-template-columns:1fr}section{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){section{grid-template-columns:1fr}body{padding:14px 10px;font-size:14px}h1{font-size:25px}h2{font-size:19px}nav{gap:5px}button{padding:8px 4px}article,details{padding:12px}td,th{padding:7px 2px}header{display:block}header small{font-size:11px}}
+#gear{margin:14px 0 22px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.item{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:none;color:inherit;border:1px solid transparent;padding:2px;line-height:1.35}
+.item img{height:44px;width:44px;aspect-ratio:auto;object-fit:contain;margin:0;flex:none}
+#equipment{padding:20px 20px 4px;margin:16px 0;background:linear-gradient(135deg,#1c3a32,#102521);border-radius:15px}
+#gear button{display:flex;align-items:center;justify-content:flex-start;gap:6px;flex-direction:column;background:#24443b;border-color:#476355;line-height:1.45;min-width:0;position:relative}
+#gear button:hover,#gear button:focus-visible{border-color:#f4ce83}
+#gear img{width:100%;height:108px;margin:6px auto;object-fit:contain;filter:drop-shadow(0 5px 5px #0005)}
+#gear .relic{background:linear-gradient(#51462c,#393825);border:1px solid #b39555}
+#gear span{font-size:13px;color:#eac076}
+#gear b{color:#fff2cd}
+#gear small{font-size:13px}
+#gear .bonuses{color:#a6ebd3;font-size:13px}
+dialog{background:#17332d;color:#fff2dc;border:1px solid #c2a066;border-radius:18px;width:min(430px,92vw);padding:24px}
+dialog::backdrop{background:#041713bb}
+dialog img{width:124px;height:124px;object-fit:contain;margin:0 auto 15px}
+dialog p{margin:6px 0}
+dialog button{width:100%;margin-top:12px}
+@media(max-width:950px){#gear{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:600px){#gear{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#equipment{padding:10px}#gear img{height:85px}.item img{height:33px;width:33px}.item{gap:3px}td,th{font-size:13px}}
+#supply{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:12px}
+#supply button{display:flex;align-items:center;text-align:left;gap:9px;padding:8px}
+#supply img{width:54px;height:54px;object-fit:contain;margin:0}
+#supply small{display:block;font-size:13px}
+@media(max-width:960px){#supply{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:540px){#supply{grid-template-columns:1fr}}
+</style>
+<header><div><small>UPCLASS ONLINE　/　FIELD 02</small><h1>สมุดดรอปป่าโพรงไม้</h1></div>
+<div><p>ข้อเสนอ G6.40 · ราคาขายต่อชิ้นเป็นเหรียญ</p><a href="../../hollowwood-levels/index.html">ดูค่าสู้รายเลเวล ↗</a></div></header>
+<article id="equipment"><h2>อุปกรณ์แห่งป่าโพรงไม้</h2><p>เลือกชิ้นเพื่อดูที่มา ราคา และสูตรคราฟต์ · ทุกอาชีพสวมได้ · กรอบทองคือของแรร์ประจำป่า</p><div id="gear"></div></article>
+<dialog><div id="content"></div><form method="dialog"><button>ปิด</button></form></dialog>
+<details id="inventory"><summary>ดูวัตถุดิบ สมุนไพร และของขายทั้ง 26 ชิ้น</summary><div id="supply"></div></details>
+<nav aria-label="มอนสเตอร์"></nav>
+<main>
+<section>
+<article><h2 id="name"></h2><p id="place"></p><img id="scene" alt="">
+<small>ขายหมดเฉลี่ยต่อ 100 ตัว</small><b class="kpi" id="average"></b><p id="contrast"></p></article>
+<article><h2>ลองสุ่มของ</h2><p>ผลสะสมแยกตามชนิดจนปิดหน้านี้</p>
+<div class="actions"><button data-roll="1">ล่า 1</button><button data-roll="100" id="hundred">ล่า 100</button><button data-roll="2000">ล่า 2,000</button><button id="reset">ล้างผล</button></div>
+<b aria-live="polite" id="result"></b><p id="odds"></p></article>
+</section>
+<article><h2>ของที่หาได้</h2><p id="empty"></p>
+<table><thead><tr><th>ชื่อและประเภท</th><th>โอกาส</th><th>ขาย</th><th>สุ่มได้</th></tr></thead><tbody id="loot"></tbody></table>
+<small>แถวทองใช้การสุ่มร่วมกัน ออกได้มากสุดหนึ่งชิ้นต่อการล่า 1 ตัว แถวอื่นสุ่มแยกกัน เลือกไอคอนเพื่อดูการใช้งาน</small></article>
+</main>
+<details><summary>สูตรคราฟต์อุปกรณ์ 8 ชิ้น · เก็บอะไรไว้บ้าง</summary><table><thead><tr><th>ชิ้นที่ได้และวัตถุดิบ</th><th>มูลค่าที่ใช้</th><th>ขายคืน</th></tr></thead><tbody id="craft"></tbody></table></details>
+<script src="data.js"></script><script src="loot.js"></script>
+<script>
+const el=s=>document.querySelector(s),fmt=v=>v.toLocaleString('en-US',{maximumFractionDigits:2});
+const labels={material:'คราฟต์',trade:'ของขาย',collectible:'ของขายราคาดี',treasure:'ของสะสม',herb:'ปรุงยา',equipment:'อุปกรณ์',mapRare:'แรร์ประจำป่า'};
+const entries=Object.values(book.catalog);
+const gear=entries.filter(a=>a.slot).sort((a,b)=>a.icon.localeCompare(b.icon));
+const fmtStats=item=>Object.entries(item.stats).filter(([,n])=>n).map(([k,n])=>k.toUpperCase()+' +'+n).join(' · ');
+const nameOf=src=>book.monsters.find(m=>m.drops.some(r=>r.catalogKey==='hw-'+src.monster+'-material')).name;
+const label={head:'ศีรษะ',body:'ลำตัว',legs:'ขา','right-hand':'มือขวา','left-hand':'มือซ้าย'};
+function detail(id){
+ const a=book.catalog[id];
+ const use=book.crafts.filter(c=>c.parts.includes(a.name)||c.name===a.name).map(c=>c.name===a.name?c.parts:c.name);
+ el('#content').innerHTML='<img src="'+a.icon+'" alt=""><h2>'+a.name+'</h2><p>'+labels[a.pool]+(a.slot?' · '+label[a.slot]+' · Lv.'+a.minLevel+' · ทุกอาชีพ':'')+'</p><b>'+(fmtStats(a)||'ไม่มีโบนัสเมื่อพกพา')+'</b><p>'+a.description+'</p><p>ขาย '+a.sellPrice+' เหรียญ · ซ้อน '+a.maxStack+' ชิ้น</p><p>'+a.sources.map(s=>nameOf(s)+' '+fmt(s.chance*100)+'%').join(' · ')+'</p>'+(use.length?'<p>คราฟต์ · '+use.join(' / ')+'</p>':'');
+ el('dialog').showModal();
+}
+for(const a of gear){
+ const b=document.createElement('button');
+ b.className=a.pool==='mapRare'?'relic':'';
+ b.innerHTML='<span>Lv.'+a.minLevel+'　·　'+label[a.slot]+'</span><img src="'+a.icon+'" alt=""><b>'+a.name+'</b><div class="bonuses">'+fmtStats(a)+'</div><small>'+(a.sources.length===6?'ทุกตัว':nameOf(a.sources[0]))+' · '+fmt(a.sources[0].chance*100)+'%</small>';
+ b.onclick=()=>detail(a.catalogKey);el('#gear').append(b);
+}
+el('#loot').addEventListener('click',event=>{const b=event.target.closest('button');if(b)detail(b.dataset.key)});
+const fresh=()=>({kills:0,value:0,counts:{}});
+const state=book.monsters.map(fresh),rolls=book.monsters.map(m=>HollowLoot.roller(m.drops));
+let current=0;
+for(const a of entries.filter(a=>!a.slot).sort((a,b)=>a.icon.localeCompare(b.icon))){
+ const b=document.createElement('button');
+ b.innerHTML='<img src="'+a.icon+'" alt=""><span>'+a.name+'<small>'+labels[a.pool]+' · '+a.sellPrice+' เหรียญ</small></span>';
+ b.onclick=()=>detail(a.catalogKey);el('#supply').append(b);
+}
+function show(){
+ const s=state[current],m=book.monsters[current];
+ el('#result').textContent='ล่า '+fmt(s.kills)+' ตัว · ขายหมดได้ '+fmt(s.value)+' เหรียญ';
+ el('#odds').textContent='โอกาสได้อย่างน้อย 1 ชิ้นจากจำนวนที่ล่า แยกเป็นมงกุฎ '+fmt((1-.9995**s.kills)*100)+'% และคทาแรร์ '+fmt((1-.9999**s.kills)*100)+'%';
+ el('#loot').innerHTML=m.drops.map(r=>'<tr class="'+r.pool+'"><td><button class="item" data-key="'+r.catalogKey+'"><img src="'+book.catalog[r.catalogKey].icon+'" alt=""><span>'+r.name+'<small>'+labels[r.pool]+(r.slot?' · Lv.'+r.minLevel:'')+'</small></span></button></td><td>'+fmt(r.chance*100)+'%</td><td>'+r.sellPrice+'</td><td>'+fmt(s.counts[r.catalogKey]||0)+'</td></tr>').join('');
+}
+function select(i){
+ current=i;
+ const m=book.monsters[i];
+ document.querySelectorAll('nav button').forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
+ el('#name').textContent=m.name+' · Lv.'+m.levels[0]+'–'+m.levels.at(-1);
+ el('#place').textContent=m.habitat;
+ el('#scene').src='../../hollowwood-shapes/field-review/site-0'+(i+1)+'.jpg';
+ el('#scene').alt=m.name;
+ el('#average').textContent=fmt(m.per100)+' เหรียญ';
+ el('#contrast').textContent='กอบลินท้ายทุ่ง '+fmt(book.baseline)+' เหรียญ · ต่างกัน +'+fmt((m.per100/book.baseline-1)*100)+'%';
+ el('#empty').textContent='โอกาสไม่ได้ของเลย '+m.empty+'% · สุ่มครั้งละ 1 ชิ้นต่อรายการ';
+ show();
+}
+book.monsters.forEach((m,i)=>{const b=document.createElement('button');b.textContent=m.name;b.onclick=()=>select(i);el('nav').append(b)});
+document.querySelectorAll('[data-roll]').forEach(b=>b.onclick=()=>{
+ const s=state[current],n=Number(b.dataset.roll);
+ for(let i=0;i<n;i++)for(const r of rolls[current]()){s.counts[r.catalogKey]=(s.counts[r.catalogKey]||0)+1;s.value+=r.sellPrice}
+ s.kills+=n;show();
+});
+el('#reset').onclick=()=>{state[current]=fresh();show()};
+el('#craft').innerHTML=book.crafts.map(c=>'<tr><td>'+c.name+' · Lv.'+c.level+'<small>'+c.parts+'</small></td><td>'+c.cost+'</td><td>'+c.sale+'</td></tr>').join('');
+select(0);
+</script></html>

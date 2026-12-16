@@ -50,6 +50,7 @@ import { DashControl, dashDirection, type DashBlock } from "../logic/dash.ts";
 import { DashTrails, RoomBufferClock } from "../logic/dash-trail.ts";
 import { durationS as DASH_FX_S } from "../art/world/codex/dash-v82/paint-dash.mjs";
 import { debugFlags } from "../logic/debug-flags.ts";
+import { displaySettings } from "../logic/display-settings.ts";
 import { hitKey, rewardKey, SeenOnce } from "../logic/dedupe.ts";
 import { FrameStats } from "../logic/frame-stats.ts";
 import { HeldKeyBlock, inputVector, InputSender, type MoveKeys, type Vec2 } from "../logic/input.ts";
@@ -79,6 +80,7 @@ import { StorageWindow } from "../ui/storage-window.ts";
 import { BAG_CAPACITY } from "../logic/shop-cart.ts";
 import { PotionControl } from "./potion-control.ts";
 import { HotbarControl } from "./hotbar-control.ts";
+import { warriorMoveFactor } from "@upclass/shared/data/warrior.ts";
 import { GrowthControl } from "./growth-control.ts";
 import { cooldownFace, formatCount, type CooldownFace } from "../art/hud/hud-math.ts";
 import { WorldMap, type WorldMapDot } from "../ui/world-map.ts";
@@ -830,7 +832,7 @@ export class FieldScene extends Phaser.Scene {
     // กติกาเดียวกับเซิร์ฟเวอร์: ล้มอยู่หรือกำลังลุกไม่เดินและไม่ตี ระหว่างฟันเดินช้าลง
     this.gate.lockUntil(lifeLockedUntil(mine, pose, GAME_RULES.getUpMs));
     const attacking = now >= this.selfAttackFrom && now < this.selfAttackUntil;
-    const speedScale = pose.kind !== "alive" ? 0 : attacking ? GAME_RULES.attackMoveFactor : 1;
+    const speedScale = pose.kind !== "alive" ? 0 : attacking ? warriorMoveFactor(this.selfAttackMoveId, GAME_RULES.attackMoveFactor, this.knownSkillRanks?.["warrior.pace"] ?? 0) : 1;
     if (thrusting && this.thrust) {
       const at = thrustPoint(this.thrust.path, ownT);
       this.predictor.reset(at.x, at.y, now);
@@ -1440,7 +1442,8 @@ export class FieldScene extends Phaser.Scene {
     // คนที่หลบได้: แชท [ต่อสู้] (ลูกทีม ค) + ข้อความสั้น "หลบได้!" (ลูกทีม ง)
     if (e.dodged && onSelf) {
       this.hud.addChat?.({ kind: "combat", text: TH.r8.chatDodged });
-      this.hud.notice(TH.dash.dodged, "good");
+      // (G15.16) สวิตช์ "แจ้งเตือนเมื่อหลบสำเร็จ" ปิด = ไม่มีข้อความเด้ง (แชทต่อสู้ยังบันทึก)
+      if (displaySettings.on("dodgeText")) this.hud.notice(TH.dash.dodged, "good");
     }
     if (!at) return;
     const attackerId = this.actionActors.get(e.actionId);

@@ -1501,39 +1501,60 @@ async function stepCart(page) {
 }
 
 async function stepSettings(page) {
-  const NAME = "ตั้งค่า (แบบ B G15.5): ขนาด HUD 75–110% (เริ่ม 85) บันทึกในเครื่อง ใช้ทันที ไม่ทับกัน · เสียงแยกกลุ่มบันทึกในเครื่อง โฟกัสสวิตช์ · คืนค่าเริ่มต้น · ไม่ส่งอะไร";
+  const NAME = "ตั้งค่าแบบ A (G15.16): เปิดที่หมวดหน้าจอ 4 หมวด · ขนาด HUD 50–110% (เริ่ม 85) ตัวอย่างแถบสกิล 85% คู่ค่าที่เลือก บันทึกในเครื่อง ใช้ทันที ไม่ทับกัน · หมวดเสียงแยกกลุ่มบันทึกได้ · หมวดการเล่นปิดวงแหวนเป้าหมายแล้วจำค่า · คืนค่าเริ่มต้นกลับครบทุกหมวด · Esc ปิด · ไม่ส่งข้อความถึงเซิร์ฟเวอร์";
   if (ART === "0") return skip("1s", NAME, "ตัววาดชั่วคราว (--art 0) ไม่มี HUD V34");
   try {
     const before = await sentByType(page);
     const btn = ((await hudRead(page, "menuButtons()")) ?? []).find((b) => b.action === "settings");
     const c = center(btn.box);
     await page.click(c.x, c.y);
-    await waitFor("หน้าต่างตั้งค่าเปิด", async () => ((await hudRead(page, "settings()"))?.open ? true : undefined), 5_000);
+    const opened = await waitFor("หน้าต่างตั้งค่าเปิด", async () => {
+      const s = await hudRead(page, "settings()");
+      return s?.open ? s : undefined;
+    }, 5_000);
+    const first = { tab: opened.tab, focus: opened.focus, tabs: opened.tabs.join(" ") };
     const results = {};
-    for (const p of [110, 75]) {
+    for (const p of [110, 50]) {
       await page.eval(`(() => { const r = document.querySelector(".hwin-settings input[data-setting=hud]"); r.value = "${p}"; r.dispatchEvent(new Event("input", { bubbles: true })); })()`);
       await waitFor(`HUD ${p}%`, async () => ((await hudRead(page, "layout()"))?.percent === p ? true : undefined), 3_000);
       await sleep(250);
       const chk = await hudBlocksCheck(page);
-      results[p] = { saved: await page.eval(`localStorage.getItem("upclass.hudPercent")`), ok: chk.ok, overlaps: chk.overlaps, outside: chk.outside };
+      const samples = ((await hudRead(page, "settings()"))?.samples ?? []).map((s) => s.percent).join("/");
+      results[p] = { saved: await page.eval(`localStorage.getItem("upclass.hudPercent")`), ok: chk.ok, overlaps: chk.overlaps, outside: chk.outside, samples };
       await page.shot(`01s-hud-${p}`);
     }
-    // เสียง: สวิตช์ได้โฟกัสตอนเปิด · ฝีเท้า 0 และ 100 บันทึกในเครื่อง · ปิดสวิตช์แล้วระดับเดิมยังอยู่
-    const focus = (await hudRead(page, "settings()"))?.focus;
+    // เปลี่ยนหมวดด้วยเมาส์จริง (ปุ่มเมนูซ้าย)
+    const tabAt = (tab) => page.eval(`(() => { const r = document.querySelector('.hwin-settings .set-tab[data-tab="${tab}"]').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+    const openTab = async (tab) => {
+      const at = await tabAt(tab);
+      await page.click(at.x, at.y);
+      return waitFor(`หมวด ${tab}`, async () => ((await hudRead(page, "settings()"))?.tab === tab ? true : undefined), 3_000).catch(() => false);
+    };
+    // เสียง: ฝีเท้า 0 และ 100 บันทึกในเครื่อง · ปิดสวิตช์แล้วระดับเดิมยังอยู่
+    const soundTab = await openTab("sound");
     const setRange = (label, v) =>
       page.eval(`(() => { const r = document.querySelector('.hwin-settings input[aria-label="${label}"]'); r.value = "${v}"; r.dispatchEvent(new Event("input", { bubbles: true })); })()`);
     await setRange("ฝีเท้า", 0);
     const steps0 = JSON.parse((await page.eval(`localStorage.getItem("upclass.sound")`)) ?? "{}").steps;
     await setRange("ฝีเท้า", 100);
-    await page.eval(`document.querySelector(".hwin-settings .snd-switch").click()`);
+    await page.eval(`document.querySelector(".hwin-settings .set-sound .snd-switch").click()`);
     const off = JSON.parse((await page.eval(`localStorage.getItem("upclass.sound")`)) ?? "{}");
     await page.shot("01s-sound-off");
-    const sound = { focus, steps0, off: off.on === false && off.steps === 100 };
-    const reset = await page.eval(`(() => { const b = [...document.querySelectorAll(".hwin-settings button")].find((x) => x.textContent === "คืนค่าเริ่มต้น"); const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+    const sound = { tab: soundTab, steps0, off: off.on === false && off.steps === 100 };
+    // การเล่น: กดสวิตช์วงแหวนเป้าหมายด้วยเมาส์จริง ต้องบันทึกและภาพตัวอย่างซ่อนวงแหวน
+    const playTab = await openTab("gameplay");
+    const ring = await page.eval(`(() => { const r = document.querySelector('.hwin-settings [data-display="targetRing"]').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+    await page.click(ring.x, ring.y);
+    await sleep(200);
+    const ringOff = await page.eval(`(() => ({ saved: JSON.parse(localStorage.getItem("upclass.display") ?? "{}").targetRing, field: document.querySelector(".hwin-settings .set-field").classList.contains("no-ring"), live: __upclassHud.settings().display.targetRing }))()`);
+    await page.shot("01s-gameplay");
+    const reset = await page.eval(`(() => { const r = document.querySelector(".hwin-settings .set-reset").getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
     await page.click(reset.x, reset.y);
     await sleep(300);
     const after = { percent: (await hudRead(page, "layout()"))?.percent, saved: await page.eval(`localStorage.getItem("upclass.hudPercent")`) };
-    const soundAfter = (await hudRead(page, "settings()"))?.sound;
+    const back = (await hudRead(page, "settings()")) ?? {};
+    const soundAfter = back.sound;
+    const displayAfter = Object.values(back.display ?? {}).every((v) => v === true);
     await page.shot("01s-settings");
     await page.key("Escape");
     await sleep(250);
@@ -1542,9 +1563,14 @@ async function stepSettings(page) {
     record(
       "1s",
       NAME,
-      results[110].saved === "110" && results[110].ok && results[75].saved === "75" && results[75].ok && after.percent === 85 && after.saved === "85" &&
-        sound.focus === "เสียงเกม" && sound.steps0 === 0 && sound.off && soundAfter?.on === true && soundAfter?.steps === 50 && closed && diff.length === 0,
-      `110% ${JSON.stringify(results[110])} · 75% ${JSON.stringify(results[75])} · เสียง ${JSON.stringify(sound)} · คืนค่า ${JSON.stringify(after)} เสียง ${JSON.stringify(soundAfter)} · Esc ปิด ${closed} · ส่งออก ${diff.join(", ") || "ไม่มี"}`,
+      first.tab === "screen" && first.tabs === "หน้าจอ เสียง การควบคุม การเล่น" &&
+        results[110].saved === "110" && results[110].ok && results[110].samples === "85/110" &&
+        results[50].saved === "50" && results[50].ok && results[50].samples === "85/50" &&
+        after.percent === 85 && after.saved === "85" &&
+        sound.tab === true && sound.steps0 === 0 && sound.off && soundAfter?.on === true && soundAfter?.steps === 50 &&
+        playTab === true && ringOff.saved === false && ringOff.field && ringOff.live === false && displayAfter &&
+        closed && diff.length === 0,
+      `เปิด ${JSON.stringify(first)} · 110% ${JSON.stringify(results[110])} · 50% ${JSON.stringify(results[50])} · เสียง ${JSON.stringify(sound)} · ปิดวงแหวน ${JSON.stringify(ringOff)} · คืนค่า ${JSON.stringify(after)} เสียง ${JSON.stringify(soundAfter)} สวิตช์เปิดครบ ${displayAfter} · Esc ปิด ${closed} · ส่ง ${diff.join(", ") || "ไม่มี"}`,
     );
   } catch (err) {
     await page.shot("01s-fail");
@@ -1954,7 +1980,7 @@ const pointsOf = (r) => Number(/(\d+)/.exec(r?.points ?? "")?.[1] ?? NaN);
  * ตัวละครใหม่ Job Lv 1 มี 0 แต้ม: เซิร์ฟเวอร์ทดสอบต้องใส่ --job-level-for "เมืองข-=2" (ให้ 1 แต้ม)
  */
 async function stepSkills(page) {
-  const NAME = "ผังสกิล V47 แบบ B (G4.6): ปุ่มสกิลในเมนูเปิดผัง → คลิกดาบกวาด กดอัป → เซิร์ฟเวอร์ลง 1 แต้ม ระดับ +1 · รีโหลดแล้วระดับยังอยู่";
+  const NAME = "ผังสกิล V47 แบบ B (G4.6): ปุ่มสกิลในเมนูเปิดผัง → คลิกดาบกวาด วางแต้มและยืนยัน → เซิร์ฟเวอร์ลง 1 แต้ม ระดับ +1 · รีโหลดแล้วระดับยังอยู่";
   if (ART === "0") return skip("4k", NAME, "ตัววาดชั่วคราว (--art 0) ไม่มี HUD V34");
   const SWEEP = "warrior.skill1";
   let stage = "เปิด";
@@ -1989,6 +2015,10 @@ async function stepSkills(page) {
     const before = await sentByType(page);
     const bc = center(r1.detail.button.box);
     await page.click(bc.x, bc.y);
+    const draft = await skillsWait(page, "วางแต้ม", (r) => r.plan[SWEEP] === rank0 + 1 && !r.confirm.disabled, 3000);
+    if (sentDiff(before, await sentByType(page)).some((s) => s.startsWith("learnSkills"))) throw new Error("ส่งก่อนยืนยัน");
+    const confirm = center(draft.confirm.box);
+    await page.click(confirm.x, confirm.y);
     const r2 = await skillsWait(page, "ผลอัป", (r) => !r.pending && r.nodes.find((n) => n.id === SWEEP)?.rank === rank0 + 1, 8_000);
     const sent = sentDiff(before, await sentByType(page));
     const last = (await page.eval("(__upclass.growth?.().log ?? []).map((x) => ({ ...x }))").catch(() => [])).filter((x) => x.kind === "skills").at(-1);

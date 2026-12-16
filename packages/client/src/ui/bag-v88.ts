@@ -1,7 +1,7 @@
 // หน้าต่างตัวละคร + กระเป๋า V88 ที่เปิดจากเมนู (ลูกทีม ค รอบ 12)
 // ผังตาม coord/screens-v93/V88-shield.png (ผังเท่านั้น) · วาดด้วยชิ้น V86/V71 ที่คัดไว้แล้ว ไม่มีภาพใหม่
 // ข้อมูลจริงเท่านั้น: ของ เงิน และสถานะล็อกมาจากเซิร์ฟเวอร์ · ชื่อ ราคา ที่มา มาจาก packages/shared (logic/bag-v88.ts)
-// ซ่อนสิ่งที่ยังไม่มีระบบ: น้ำหนัก UP Coin จัดอัตโนมัติ ความหายาก MP Job Lv ค่าสเตตัส +/- พลังต่อสู้ โบนัสเซ็ต จำนวนช่องอุปกรณ์
+// ซ่อนสิ่งที่ยังไม่มีระบบ: น้ำหนัก UP Coin จัดอัตโนมัติ ความหายาก สูตรพลังต่อสู้ G4.5 โบนัสเซ็ต จำนวนช่องอุปกรณ์
 // ในร้านยังใช้กระเป๋า D2 (shop-d2.ts) · คลิก ลาก ล้อ คลิกขวาในหน้าต่างไม่ส่งต่อให้เกม (keepInside)
 // (V97 · 14 ธ.ค.) ภาพของ Codex: ฉากหลังตัวละคร glade · พื้นช่องอุปกรณ์ว่างตามรหัสช่อง · ไอคอนหมวด 7 ชิ้น · ช่องเหรียญยืดได้
 // (G4.4 · แชมป์ 15 ธ.ค.) ครึ่งขวาค่าสเตตัส +/− คืนแต้ม ยืนยันการปรับ (ส่ง C2S.allocateStats ครั้งเดียว) · MP และ Job Lv ฝั่งซ้าย
@@ -11,7 +11,8 @@
 import { formatCount } from "../art/hud/hud-math.ts";
 import { HUD_ASSETS } from "../art/hud/assets.ts";
 import { ICON } from "../art/hud/paint.ts";
-import { D2_BOARD_IMAGE, D2_CLOSE, D2_CONFIRM_IMAGE, D2_COLORS as C, D2_CREST, D2_TYPE as T, d2Art, d2ArtUrls, d2BoardImageScaled, d2BorderImage, d2Fit } from "../art/ui/v86-art.ts";
+import { combatIcons, statChrome, v109Art } from "../art/ui/v109-art.ts";
+import { D2_BOARD_IMAGE, D2_CLOSE, D2_COLORS as C, D2_CREST, D2_TYPE as T, d2Art, d2ArtUrls, d2BoardImageScaled, d2BorderImage, d2Fit } from "../art/ui/v86-art.ts";
 import { V97_BAG_ICON, V97_EMPTY_SLOT, V97_GLADE, V97_POINTER, V97_SHADOW, V97_STEP_ICON, loadV97Art, v97Art } from "../art/ui/v97-art.ts";
 import {
   barFraction,
@@ -107,6 +108,7 @@ interface CharUi {
 
 /** (G4.4) ครึ่งขวาค่าสเตตัส */
 interface StatUi {
+  maxHp: HTMLElement;
   left: HTMLElement;
   rows: Array<{ id: StatId; value: HTMLElement; gain: HTMLElement; minus: HTMLButtonElement; plus: HTMLButtonElement }>;
   reset: HTMLButtonElement;
@@ -119,7 +121,7 @@ export class V88Windows {
   private readonly stage: HTMLDivElement;
   private readonly panels: Record<PanelKey, HTMLElement>;
   /** ภาพที่หน้าต่างใช้ (โหลดไว้ตั้งแต่เริ่ม) · ภาพ V97 โหลดตอนเปิดครั้งแรก (loadV97Art) · read().artReady */
-  private readonly preload: HTMLImageElement[] = [...d2ArtUrls(), HUD_ASSETS.hero.url, HUD_ASSETS.icons.url].map((url) => {
+  private readonly preload: HTMLImageElement[] = [...d2ArtUrls(), ...statChrome.map(v109Art), HUD_ASSETS.hero.url, HUD_ASSETS.icons.url].map((url) => {
     const i = new Image();
     i.decoding = "async";
     i.src = url;
@@ -480,27 +482,40 @@ export class V88Windows {
       minus.dataset.stat = plus.dataset.stat = id;
       return { id, value, gain, minus, plus };
     });
-    // คืนแต้ม = ล้างที่จัดไว้ (ยังไม่ส่ง) · ปุ่มพื้น tab.png เดิม
-    const reset = tabButton(p, "d2-abs v88-stat-reset", TH.v88.statReset);
-    place(reset, ...S.reset);
+    // คืนแต้ม = ล้างที่จัดไว้ (ยังไม่ส่ง)
+    const reset = el("button", "d2-abs v88-stat-reset", p);
+    reset.type = "button";
+    reset.textContent = TH.v88.statReset;
+    place(reset, S.reset[0], S.reset[1], S.reset[2], 40);
     reset.addEventListener("click", () => this.changePlan(emptyPlan()));
-    // ยืนยันการปรับ: ใช้ปุ่มยืนยันของร้าน D2 (next.png) ไปก่อน · ปุ่มเขียว btn-primary รอภาพ Codex (coord/visual-request-growth.md)
-    const confirm = el("button", "d2-confirm d2-abs v88-stat-confirm", p);
+    const confirm = el("button", "d2-abs v88-stat-confirm", p);
     confirm.type = "button";
-    place(confirm, ...S.confirm);
-    confirm.style.setProperty("--d2-next", D2_CONFIRM_IMAGE("next.png"));
-    confirm.style.setProperty("--d2-next-hover", D2_CONFIRM_IMAGE("next-hover.png"));
-    confirm.style.setProperty("--d2-next-pressed", D2_CONFIRM_IMAGE("next-pressed.png"));
+    place(confirm, S.confirm[0], S.confirm[1], S.confirm[2], 40);
     const confirmText = el("span", "", confirm);
     confirm.addEventListener("click", () => this.confirmStats());
-    return { left, rows, reset, confirm, confirmText };
+    const combat = el("section", "v88-combat d2-abs", p);
+    place(combat, S.head.x, 467, S.head.w, 270);
+    el("div", "v88-section", combat).textContent = "พลังต่อสู้";
+    // G4.5 ยังไม่มีค่าพลังอื่นที่เซิร์ฟเวอร์ยืนยัน ใช้เฉพาะ HP สูงสุดจากแถบตัวละคร
+    const labels = {
+      "stat-atk": "พลังโจมตี", "stat-def": "พลังป้องกัน", "stat-matk": "พลังโจมตีเวท",
+      "stat-hit": "ความแม่นยำ", "stat-crit": "โอกาสคริติคอล", "stat-aspd": "ความเร็วโจมตี", "stat-maxhp": "HP สูงสุด",
+    };
+    const maxHp = el("b", "");
+    for (const key of combatIcons) {
+      const row = el("div", "v88-combat-row", combat);
+      img(v109Art(key), "", row);
+      el("span", "", row).textContent = labels[key];
+      if (key === "stat-maxhp") row.appendChild(maxHp);
+      else el("b", "", row).textContent = "—";
+    }
+    return { left, rows, reset, confirm, confirmText, maxHp };
   }
 
-  /** ปุ่ม − / + ของแถวสเตตัส: พื้น quantity-button กับภาพ V97 minus/plus 14 × 14 (เหมือนตะกร้าร้าน) */
+  /** ปุ่ม − / + ของแถวสเตตัส: พื้น V109 กับภาพ V97 minus/plus 14 × 14 (เหมือนตะกร้าร้าน) */
   private statButton(p: HTMLElement, cls: "less" | "more", x: number, y: number, aria: string, onClick: () => void): HTMLButtonElement {
     const b = el("button", `v88-stat-btn ${cls} d2-abs`, p);
     b.type = "button";
-    skin(b, "quantity-button");
     place(b, x, y, V88_STAT.rows.button, V88_STAT.rows.h);
     const icon = img(v97Art(cls === "less" ? "minus" : "plus"), "d2-step-ico", b);
     icon.setAttribute("aria-hidden", "true");
@@ -887,6 +902,7 @@ export class V88Windows {
     const st = this.cu.stat;
     const src = this.statSource();
     const busy = this.statPending || !src;
+    st.maxHp.textContent = this.stats ? formatCount(this.stats.maxHp) : "—";
     st.left.textContent = src ? TH.v88.statLeft(planLeft(src, this.plan)) : "";
     for (const r of st.rows) {
       const planned = this.plan[r.id];
@@ -1204,12 +1220,19 @@ export function ensureStyle(): void {
 .v88-stat-name{font:${T.regular} 16px/34px ${font};color:${C.ink}}
 .v88-stat-value{font:${T.emphasis} 17px/34px ${font};color:${C.ink};text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .v88-gain{color:#2f8a3e}
-.v88-stat-btn{display:grid;place-items:center;cursor:pointer;border:0;background:none;padding:0}
-.v88-stat-btn:disabled{cursor:default;opacity:.45}
-.v88-stat-btn:active:not(:disabled){transform:translateY(1px)}
-.v88-stat-reset{font-size:16px}
-.v88-stat-confirm{padding:0 12px;justify-content:center;font-size:16px}
-.v88-stat-confirm span{flex:1;text-align:center}
+.v88-stat-btn,.v88-stat-reset,.v88-stat-confirm{display:grid;place-items:center;cursor:pointer;border:0;padding:0;background:transparent center/100% 100% no-repeat;font:${T.emphasis} 16px/1.25 ${font};color:${C.ink}}
+.v88-stat-btn{background-image:url("${v109Art("stat-btn")}");background-size:34px 34px}
+.v88-stat-btn:disabled{cursor:default;background-image:url("${v109Art("stat-btn-off")}")}
+.v88-stat-btn:disabled img{opacity:.55}
+.v88-stat-reset{background-image:url("${v109Art("btn-secondary")}")}
+.v88-stat-confirm{background-image:url("${v109Art("btn-primary")}");color:#fff1be}
+:is(.v88-stat-reset,.v88-stat-confirm):disabled{cursor:default;filter:saturate(.6);opacity:.72}
+:is(.v88-stat-btn,.v88-stat-reset,.v88-stat-confirm):enabled:hover{filter:brightness(1.1)}
+:is(.v88-stat-btn,.v88-stat-reset,.v88-stat-confirm):enabled:active{transform:translateY(1px)}
+.v88-combat{border-top:1px solid #c9a66b;padding-top:10px;color:${C.ink}}
+.v88-combat-row{display:flex;gap:9px;height:31px;align-items:center;font:${T.regular} 15px/1.3 ${font};border-bottom:1px dotted #c9a66b99}
+.v88-combat-row img{width:22px;height:22px}
+.v88-combat-row b{margin-left:auto;color:#205c47}
 .v88-tip{display:flex;align-items:center;gap:8px;font:${T.regular} 14px/24px ${font};color:${C.sub}}
 `;
   document.head.appendChild(style);

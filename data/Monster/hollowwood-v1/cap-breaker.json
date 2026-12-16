@@ -1,0 +1,224 @@
+{
+  "schemaVersion": 2,
+  "key": "cap-breaker",
+  "name": "อสูรหมวกชาด",
+  "english": "Cap Breaker",
+  "asOf": "2026-12-16",
+  "concept": {
+    "file": "monsters/cap-breaker.png",
+    "version": 2
+  },
+  "approval": {
+    "design": "parked",
+    "balance": "withdrawn",
+    "drops": "proposed",
+    "concept": "pending-review",
+    "breakMechanic": "confirmed",
+    "scale": "proposed",
+    "animation": "description-only"
+  },
+  "runtimeSnapshot": null,
+  "design": {
+    "mapId": "hollowwood-01",
+    "landmarkIds": [
+      "caps"
+    ],
+    "level": null,
+    "type": "ผู้เฝ้าถิ่น",
+    "element": "พืช",
+    "affinity": {
+      "table": "../standard/elements-v1.json",
+      "weakTo": [
+        "ไฟ",
+        "ลม"
+      ],
+      "resists": [
+        "น้ำ",
+        "พืช",
+        "ดิน"
+      ],
+      "strongAgainst": [
+        "น้ำ",
+        "ดิน"
+      ],
+      "weakAgainst": [
+        "ไฟ",
+        "พืช",
+        "ลม"
+      ]
+    },
+    "role": "ตัวเฝ้าถิ่นนอกเส้นทางหลัก",
+    "lore": "เส้นใยของเห็ดปุ๊กปิ๊กจากทุ่งแทรกเข้าไปในขอนไม้ล้มจนขยับได้ มันตบพื้นให้สปอร์หลุดจากใต้หมวกเพื่อขยายดง",
+    "visual": {
+      "identity": "หมวกชาดบังหน้า แผงครีบสีทอง เขี้ยวล่าง หมัดม่วงค้ำพื้น",
+      "heightVsWarrior": 0.86
+    },
+    "food": "ไม้ผุและแร่ในดิน",
+    "rest": "ขอนไม้ใต้ดงเห็ดแดง",
+    "site": {
+      "zone": "ดงเห็ด",
+      "x": 1690,
+      "y": 3120,
+      "weightPct": 15,
+      "bodyRadius": 24,
+      "triggerRange": 84,
+      "lunge": 0,
+      "retreat": 120,
+      "leashRadius": 116
+    },
+    "combat": {
+      "maxHp": 197,
+      "basicDamage": 10,
+      "exp": 23,
+      "chaseSpeed": 64,
+      "windupMs": 850,
+      "attackPeriodMs": 2030,
+      "stats": {
+        "str": 16,
+        "agi": 7,
+        "vit": 20,
+        "int": 8,
+        "dex": 11,
+        "luk": 5
+      },
+      "shield": {
+        "max": 99,
+        "stunMs": 1350,
+        "bonusPct": 45
+      },
+      "action": "ทุบวงสปอร์",
+      "avoid": "ออกจากวงเมื่อเห็นครีบทอง",
+      "aggroRadius": 0,
+      "respawnMs": 8000
+    },
+    "animations": {
+      "idle": "หายใจใต้หมวก",
+      "move": "เดินด้วยข้อนิ้ว ส่ายไหล่ก่อนหยุด",
+      "windup": "ยกสองหมัดพร้อมกัน ใต้หมวกเรืองทอง",
+      "attack": "ทุบวงสปอร์",
+      "recover": "หมัดค้างพื้นแล้วลุกช้า",
+      "hurt": "ครีบใต้หมวกหด",
+      "stun": "เข่าทรุด หมวกไหลปิดตา",
+      "death": "แตกเป็นกลุ่มดอกเห็ดเล็ก"
+    },
+    "recommendedPlayerLevels": null,
+    "moves": [
+      {
+        "key": "cap-breaker-01",
+        "name": "ทุบวงสปอร์",
+        "icon": "moves/cap-breaker.png",
+        "element": "พืช",
+        "damage": 10,
+        "windupMs": 850,
+        "periodMs": 2030,
+        "area": {
+          "shape": "circle",
+          "radius": 104
+        },
+        "signal": "ยกสองหมัดพร้อมกัน ใต้หมวกเรืองทอง",
+        "action": "ทุบวงสปอร์",
+        "avoid": "ออกจากวงเมื่อเห็นครีบทอง",
+        "recovery": "หมัดค้างพื้นแล้วลุกช้า",
+        "status": "proposed"
+      }
+    ],
+    "attackCycle": [
+      "cap-breaker-01"
+    ],
+    "drops": [
+      {
+        "name": "ครีบเห็ดชาด",
+        "itemTypeId": null,
+        "pool": "material",
+        "chance": 0.76,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 5
+      },
+      {
+        "name": "กลีบชบาแดง",
+        "itemTypeId": "herb.hibiscus",
+        "chance": 0.3,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 2,
+        "pool": "herb"
+      },
+      {
+        "name": "สะเก็ดหมวกเห็ด",
+        "itemTypeId": "meadow.cap-chip",
+        "chance": 0.15,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 2,
+        "pool": "trade"
+      },
+      {
+        "name": "สปอร์เรืองแสง",
+        "itemTypeId": "meadow.spores",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 7,
+        "pool": "collectible"
+      },
+      {
+        "name": "เห็ดแก้วจิ๋ว",
+        "itemTypeId": "meadow.glass-shroom",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 30,
+        "pool": "treasure"
+      },
+      {
+        "name": "โล่นักเดินทาง",
+        "itemTypeId": "offhand.traveler-shield",
+        "chance": 0.008,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 25,
+        "pool": "equipment"
+      },
+      {
+        "name": "หัวใจไม้พันปี",
+        "itemTypeId": null,
+        "pool": "mapRare",
+        "chance": 0.0005,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 150
+      }
+    ]
+  },
+  "history": [
+    {
+      "date": "2026-12-16",
+      "event": "เสนอรอบสอง ปรับให้ดุดันและแสดงธาตุผ่านกายวิภาค ยังไม่ลงเกม",
+      "basicTrial": [
+        {
+          "level": 1,
+          "hits": 10,
+          "remainingHp": 90,
+          "won": true
+        },
+        {
+          "level": 4,
+          "hits": 9,
+          "remainingHp": 126,
+          "won": true
+        }
+      ]
+    },
+    {
+      "date": "2026-12-16",
+      "batch": "G6.26",
+      "event": "พักแบบทั้ง 6 ตัวตามคำสั่งเจ้าของ 16 ธ.ค. 2026 ไม่ใช้เป็นมอนธรรมดาเลเวลต้น ค่าทดลอง 2–4 และตำแหน่งในภาพยกเลิก อสูรหมวกชาดเป็นเพียงแนวคิดบอสสุ่มเกิด ยังไม่กำหนดเลเวลหรือจุดเกิด",
+      "previousLevel": 4,
+      "previousRecommendation": {
+        "min": 3,
+        "max": 5
+      }
+    }
+  ]
+}

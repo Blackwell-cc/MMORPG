@@ -72,6 +72,9 @@ export const WARRIOR_SKILL_DAMAGE_BASE = { damage: 74, pct: 120 } as const;
 
 /** เปอร์เซ็นต์ที่ระดับ 1 และเพิ่มต่อระดับ (V53 tuning) · ดาบกวาดไม่ปรับตามระดับรอบนี้ (คง 74) */
 export const WARRIOR_SKILL_TUNING: Readonly<Record<string, { basePct: number; stepPct: number }>> = {
+  "warrior.edge": { basePct: 30, stepPct: 5 },
+  "warrior.storm": { basePct: 65, stepPct: 8 },
+  "warrior.quake": { basePct: 145, stepPct: 14 },
   "warrior.thrust": { basePct: 135, stepPct: 15 },
   "warrior.bash": { basePct: 100, stepPct: 15 },
   "warrior.cleave": { basePct: 210, stepPct: 25 },
@@ -178,6 +181,43 @@ export const WARRIOR_RALLY: MoveDef = {
 };
 
 /** สกิลที่ Warrior ใช้ได้ในวง 1 */
+// V47 B · ท่าหมู่และธงสนับสนุน ใช้เวลาในหน่วย ms ทั้งฝั่งภาพและเซิร์ฟเวอร์
+export const WARRIOR_STORM: MoveDef = {
+  moveId: "warrior.storm", name: "พายุคมดาบ", actor: "player", targeting: "ellipse", telegraphed: false,
+  durationMs: 1343, cooldownMs: 14000, radius: 165, yScale: 0.68,
+  beats: [293, 620, 947].map(atMs => ({ swingAtMs: atMs - 133, atMs, damage: 40, reach: 165, push: 0, hitStopMs: 20, lunge: 0 })),
+};
+export const WARRIOR_QUAKE: MoveDef = {
+  moveId: "warrior.quake", name: "โล่สะเทือนปฐพี", actor: "player", targeting: "ellipse", telegraphed: false,
+  durationMs: 977, cooldownMs: 12000, radius: 320, yScale: 0.68,
+  beats: [{ swingAtMs: 302, atMs: 472, damage: 89, reach: 320, push: 0, hitStopMs: 60, lunge: 0 }],
+};
+export const WARRIOR_VALOR: MoveDef = {
+  moveId: "warrior.valor", name: "ธงชัยนักรบ", actor: "player", targeting: "ellipse", telegraphed: false,
+  durationMs: 1021, cooldownMs: 30000, radius: 485, yScale: 0.68,
+  beats: [{ swingAtMs: 261, atMs: 435, damage: 0, reach: 485, push: 0, hitStopMs: 0, lunge: 0 }],
+};
+
+export const TRAITS = {
+  steadfast: ["ลดดาเมจระหว่างตั้งโล่", 8, 4, "%"],
+  riposte: ["เพิ่มดาเมจสวนกลับ", 15, 5, "%"],
+  breather: ["ฟื้น HP เพิ่มทุก 5 วินาที", 1, 0.5, "%"],
+  pace: ["ลดการชะลอขณะใช้โล่", 10, 4, "%"],
+  hunt: ["คืน MP เมื่อกำจัดศัตรู", 2, 1, " MP"],
+  edge: ["พลังสายฟ้าจากคมดาบ", 30, 5, "%"],
+  heart: ["เพิ่ม HP สูงสุด", 3, 1, "%"],
+  valor: ["เพิ่มพลังโจมตี", 6, 1, "%"],
+} as const;
+export type Trait = keyof typeof TRAITS;
+export function traitValue(key: Trait, rank: number) {
+  const [, base, step] = TRAITS[key];
+  return rank > 0 ? base + step * (rank - 1) : 0;
+}
+export function warriorMoveFactor(id: string | undefined, factor: number, pace: number) {
+  return id === "warrior.guard" || id === "warrior.bash" || id === "warrior.quake"
+    ? factor + (1 - factor) * traitValue("pace", pace) / 100 : factor;
+}
+
 export const WARRIOR_SKILLS: Readonly<Record<string, MoveDef>> = {
   [WARRIOR_SKILL1.moveId]: WARRIOR_SKILL1,
   // (G5.13–G5.16) ใช้ได้เมื่อเรียนระดับ 1 ขึ้นไป (ห้องตรวจ) · growth.ts inGame ยังเป็น false จนภาพพร้อม
@@ -186,6 +226,9 @@ export const WARRIOR_SKILLS: Readonly<Record<string, MoveDef>> = {
   [WARRIOR_CLEAVE.moveId]: WARRIOR_CLEAVE,
   [WARRIOR_GUARD.moveId]: WARRIOR_GUARD,
   [WARRIOR_RALLY.moveId]: WARRIOR_RALLY,
+  [WARRIOR_STORM.moveId]: WARRIOR_STORM,
+  [WARRIOR_QUAKE.moveId]: WARRIOR_QUAKE,
+  [WARRIOR_VALOR.moveId]: WARRIOR_VALOR,
 };
 
 export const WARRIOR_COMBAT = {
