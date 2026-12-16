@@ -52,7 +52,11 @@
 // ภาพหน้าจอทุกขั้นอยู่ในโฟลเดอร์ผล (ไม่ commit)
 //
 // ต้องมีเซิร์ฟเวอร์ก่อน:
-//   node --import tsx tools/e2e/test-server.mts --port 2667 --save <ไฟล์ทิ้งได้> --start-map town-01 --give mat.slime-jelly:6
+//   node --import tsx tools/e2e/test-server.mts --port 2667 --save <ไฟล์ทิ้งได้ ใหม่ทุกรอบ> --start-map town-01 \
+//     --give mat.slime-jelly:40,mat.slime-jelly:25,mat.slime-jelly:6,currency.coin:100 \
+//     --give-for "เมืองข-=mat.slime-jelly:1..28,currency.coin:137" --job-level-for "เมืองข-=2"
+//   (ครบทุกตัวเลือกนี้ถึงจะผ่านทุกข้อ: เจล 3 กองของ ก = 8s/1b · เงิน ก ≥ 110 = ค่าทดลอง · ของ 28 กองและเงินของ ข = 1b/คลัง
+//    · Job Lv 2 ของ ข = แต้มสกิล · ขาดตัวไหนจะล้มกลางทาง ไฟล์บันทึกต้องใหม่ เพราะตัวละครเดิมไม่ได้ของซ้ำ)
 //   (--new-player: ไม่ใส่ --start-map · ประตูเมืองเปิดในผังจริงแล้ว ไม่ต้องใส่ --open-links)
 //   cd packages/client && npx vite --port 5174 --strictPort                                     (หน้าเว็บแบบพัฒนา)
 // แล้วรัน:

@@ -232,8 +232,11 @@ try {
     const rows = (n) => db.prepare("SELECT COUNT(*) AS n FROM players WHERE name = ?").get(n).n;
     const chosen = db.prepare("SELECT COUNT(*) AS n FROM players WHERE name_chosen = 1 AND (name = ? OR name = ?)").get(NAME_A, NAME_B).n;
     const all = db.prepare("SELECT COUNT(*) AS n FROM players WHERE name IN (?, ?, ?)").get(NAME_A, NAME_B, OLD_C).n;
-    db.close();
-    check("6 ไฟล์บันทึก: ชื่อละหนึ่งแถว ตัวละครไม่ซ้ำ", rows(NAME_A) === 1 && rows(NAME_B) === 1 && chosen === 2 && all === 3, { [NAME_A]: rows(NAME_A), [NAME_B]: rows(NAME_B), chosen, players: all });
+    const rowsA = rows(NAME_A);
+    const rowsB = rows(NAME_B);
+    const version = db.prepare("PRAGMA user_version").get().user_version;
+    db.close(); // อ่านค่าทั้งหมดก่อนปิด (รอบแรกเรียก rows() หลังปิดจึงล้ม)
+    check("6 ไฟล์บันทึก: ชื่อละหนึ่งแถว ตัวละครไม่ซ้ำ", rowsA === 1 && rowsB === 1 && chosen === 2 && all === 3, { [NAME_A]: rowsA, [NAME_B]: rowsB, chosen, players: all, dbVersion: version });
   } else log("ข้ามข้อ 6: ไม่ได้ระบุ --save");
 
   const errs = pages.flatMap((p) => p.errors.map((e) => `${p.label}: ${e}`));
