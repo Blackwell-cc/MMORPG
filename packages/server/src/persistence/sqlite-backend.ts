@@ -37,6 +37,9 @@ import type { AllocateDecision, LearnDecision } from "@upclass/shared/rules/grow
 import { planDeposit } from "@upclass/shared/rules/storage.ts";
 import { decideName } from "./name-choice.ts";
 import { migrate } from "./schema.ts";
+import { commitFriendSql, findPlayerByNameSql, playerCardsSql, prepareFriendStatements, readFriendGraph, type FriendStatements } from "./friend-sql.ts";
+import type { FriendCommit, FriendGraph, NameLookup, PlayerCard } from "../social/friend-ledger.ts";
+import type { FriendStep } from "@upclass/shared/rules/friends.ts";
 import type {
   BagRules,
   BuybackCommit,
@@ -101,6 +104,8 @@ type Row = Record<string, unknown>;
 class SqliteSaveBackend implements SaveBackend {
   readonly #db: DatabaseSync;
   readonly #q: Statements;
+  /** (รุ่น 11 G11.17 · แชมป์ ทีม E) เพื่อนและคำขอ */
+  readonly #friends: FriendStatements;
   /** โหมดหลักของไฟล์ (FULL เว้นแต่ตั้ง normal) · setLastMap ลดเป็น NORMAL เฉพาะรายการตัวเอง */
   readonly #full: boolean;
   readonly #onDiskFlush: ((operation: string) => void) | undefined;
@@ -115,6 +120,7 @@ class SqliteSaveBackend implements SaveBackend {
       db.exec(`PRAGMA synchronous = ${options.synchronous === "normal" ? "NORMAL" : "FULL"}`);
       migrate(db);
       this.#q = prepareStatements(db);
+      this.#friends = prepareFriendStatements(db);
       this.#full = options.synchronous !== "normal";
       this.#onDiskFlush = options.onDiskFlush;
       if (options.onDiskFlush) {
@@ -172,6 +178,30 @@ class SqliteSaveBackend implements SaveBackend {
       this.#q.insertNameRequest.run(playerId, requestId, decision.name, now);
       return { ok: true, name: decision.name };
     });
+  }
+
+  // ---------- (แชมป์ ทีม E 16 ธ.ค. G11.17 G11.19 G11.21) เพื่อนและคำขอ (ฐานข้อมูลรุ่น 11 · ตรรกะใน friend-sql.ts) ----------
+
+  async friendGraph(playerId: string): Promise<FriendGraph> {
+    this.#assertOpen();
+    assertText(playerId, "playerId");
+    return readFriendGraph(this.#friends, playerId);
+  }
+
+  async commitFriend(input: FriendCommit): Promise<FriendStep> {
+    assertText(input.playerId, "playerId");
+    assertText(input.targetId, "targetId");
+    return this.#transaction(`friend.${input.action}`, () => commitFriendSql(this.#friends, input));
+  }
+
+  async playerCards(ids: readonly string[]): Promise<PlayerCard[]> {
+    this.#assertOpen();
+    return playerCardsSql(this.#friends, ids);
+  }
+
+  async findPlayerByName(name: string): Promise<NameLookup> {
+    this.#assertOpen();
+    return findPlayerByNameSql(this.#friends, name);
   }
 
   async applyKillReward(input: {

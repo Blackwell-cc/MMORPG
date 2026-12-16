@@ -301,6 +301,30 @@ const MIGRATIONS: readonly string[] = [
     PRIMARY KEY (player_id, request_id)
   ) STRICT;
   `,
+  // รุ่น 11 (16 ธ.ค. G11.17 G11.19 G11.21 เพื่อนและคำขอเป็นเพื่อน · แชมป์ ทีม E): เพิ่มอย่างเดียว ข้อมูลเดิมอยู่ครบ (ทุกคนเริ่มไม่มีเพื่อน)
+  // ถ้ารุ่นอื่นรวมเข้า main ก่อน ให้ย้ายรายการนี้ไปต่อท้าย (เลขรุ่นที่ยังไม่รวมเปลี่ยนได้ · ทดสอบใช้ SCHEMA_VERSION ไม่เขียนเลข 11 ตายตัว)
+  // friend_links: เพื่อน 1 คู่ = 2 แถว (ฝั่งละแถว) ดาวคนโปรดแยกรายผู้ใช้ · ลบเพื่อน = ลบทั้งสองแถวพร้อมดาว
+  // friend_requests: คำขอที่รอตอบเท่านั้น (ตอบรับ ปฏิเสธ ยกเลิก = ลบแถว) คู่ละไม่เกิน 1 คำขอต่อทิศ
+  //   ไม่มีตารางกันส่งซ้ำ: ผลของคำสั่งเพื่อนขึ้นกับสถานะคู่อย่างเดียว ส่งซ้ำได้ผลเดิมอยู่แล้ว (ขอซ้ำ = already-sent) · requestId จำในหน่วยความจำ
+  `
+  CREATE TABLE friend_links (
+    player_id  TEXT NOT NULL REFERENCES players (player_id),
+    friend_id  TEXT NOT NULL REFERENCES players (player_id),
+    favorite   INTEGER NOT NULL DEFAULT 0 CHECK (favorite IN (0, 1)),
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (player_id, friend_id),
+    CHECK (player_id <> friend_id)
+  ) STRICT;
+
+  CREATE TABLE friend_requests (
+    from_id    TEXT NOT NULL REFERENCES players (player_id),
+    to_id      TEXT NOT NULL REFERENCES players (player_id),
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (from_id, to_id),
+    CHECK (from_id <> to_id)
+  ) STRICT;
+  CREATE INDEX friend_requests_to ON friend_requests (to_id);
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;
