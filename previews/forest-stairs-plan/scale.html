@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>เทียบขนาดพื้นที่ล่า · UPCLASS Online</title>
+<style>
+@font-face{font-family:Prompt;src:url(../../packages/client/public/art/v62/fonts/Prompt-Medium.ttf)}
+*{box-sizing:border-box}
+body{margin:0;background:#0c2223;color:#f9efd7;font:clamp(14px,1.12vw,24px) Prompt,sans-serif}
+main{max-width:1920px;margin:auto;padding:2.1vw 2.5vw;background:linear-gradient(140deg,#183936,#091c20)}
+header{display:flex;align-items:center;justify-content:space-between;gap:1em;flex-wrap:wrap}
+small{color:#eecc8a;letter-spacing:.15em}h1{font-weight:500;margin:.12em 0;font-size:1.72em}
+a{text-decoration:none;color:inherit}header a{color:#98dbcd}
+section{display:flex;gap:1.5vw;align-items:end;margin:1.4em 0}
+article{min-width:0}
+img{display:block;width:100%;box-shadow:0 0 0 1px #b7a473;aspect-ratio:16/9}
+h2{font-weight:500;font-size:1.3em;margin:0 0 .4em;display:flex;justify-content:space-between;align-items:baseline}
+b{font-size:1.1em;color:#ffdb88;font-weight:500}
+p{margin:.65em 0 0;color:#c3d8ce}
+footer{border-top:1px solid #54736d;padding-top:1em;color:#e1cfad}
+@media(max-width:800px){section{display:block}article{width:var(--w);margin-bottom:1.4em}h2{font-size:1.12em}main{padding:5vw}}
+</style>
+<main>
+<header><div><small>UPCLASS ONLINE　 /　 WORLD MAP</small><h1>เทียบขนาดพื้นที่ล่าในมาตราส่วนเดียวกัน</h1></div><a href="./index.html#steps">ดูตำแหน่งลานล่าและทางออก →</a></header>
+<section></section>
+<footer>เทียบพื้นที่จากเส้นแบ่งเขตบนแผนที่โลก โดยใช้ทุ่งใบอ่อนเป็นฐาน 100%　·　ขนาดบันไดป่าและหอคอยยังเป็นข้อเสนอ</footer>
+</main>
+<script src="areas.js"></script>
+<script>
+const meadow={name:'ทุ่งใบอ่อน',image:'../../art/final/meadow-gates-live/meadow-01.webp',world:[7680,4320]};
+for(const [id,a] of Object.entries({meadow,steps:areas.steps,tower:areas.tower})){
+  const [w,h]=a.world;
+  const pct=Math.round(100*w*h/(meadow.world[0]*meadow.world[1]));
+  const panel=document.createElement('article');
+  panel.style.flex=w+' 1 0';
+  panel.style.setProperty('--w',100*w/meadow.world[0]+'%');
+  panel.innerHTML='<a href="'+(id==='meadow'?a.image:'./index.html#'+id)+'"><h2>'+a.name+'<b>'+pct+'%</b></h2><img src="'+a.image+'" alt="'+a.name+'"><p>'+w.toLocaleString('en')+' × '+h.toLocaleString('en')+' หน่วยโลก</p></a>';
+  document.querySelector('section').append(panel);
+}
+</script>
+</html>

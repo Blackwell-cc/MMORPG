@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>พื้นที่ล่าฝั่งตะวันตก · UPCLASS Online</title>
+<style>
+@font-face{font-family:Prompt;src:url(../../packages/client/public/art/v62/fonts/Prompt-Medium.ttf)}
+*{box-sizing:border-box}
+body{margin:0;color:#fff5dc;background:#091b1c;font:16px Prompt,sans-serif}
+main{margin:auto;max-width:1600px}
+header,nav,footer,section{display:flex;align-items:center;gap:15px}
+header,footer{padding:16px 2%;justify-content:space-between;flex-wrap:wrap}
+small{letter-spacing:.15em;color:#e9be78;font-size:12px}
+h1{font-size:24px;font-weight:500;margin:0}
+button,a{font:inherit;color:inherit;cursor:pointer;text-decoration:none;border:none;background:none}
+button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+nav{gap:4px;border:1px solid #485e53;border-radius:9px;padding:4px}
+nav a{padding:6px 16px;border-radius:6px;text-align:center}
+nav a span{display:block;font-size:12px;opacity:.86}
+nav a[aria-current],nav a:hover{color:#102323;background:#ebcb90}
+#toggle{border:1px solid #79948a;border-radius:7px;padding:8px 14px}
+figure{margin:0;position:relative;border-block:1px solid #cda767}
+img{width:100%;display:block;aspect-ratio:16/9}
+#pins>*{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-size:clamp(12px,1.13vw,19px);border:1px solid #dcc187;border-radius:30px;background:#102320ed;box-shadow:0 3px 8px #081b1a99;padding:5px 13px}
+#pins .site{padding:3px 11px 3px 3px;display:flex;align-items:center;gap:8px}
+.site b{font-weight:500;line-height:1.7;background:#236257;color:#e4fff1;padding:0 9px;border-radius:25px}
+.site.mid b{background:#855621;color:#fff3c7}
+.site.high b{background:#983f2c;color:#fff0e2}
+#pins .gate{color:#ffe1a5;border-radius:6px}
+#pins a.gate:after{content:"";display:block;border-bottom:1px dotted #eac47e}
+#pins button:hover,#pins a:hover,#pins [aria-pressed=true]{background:#ffe0a7;color:#1e2d24;z-index:1}
+footer{justify-content:flex-start;background:#112e2e;min-height:78px}
+#heading{font-size:20px;color:#ffda94;white-space:nowrap}
+#detail{flex:1;color:#e1e9dd}
+aside{padding:10px 2%;font-size:14px;color:#b8cac0}
+@media(max-width:850px){
+ header{gap:9px}nav{order:3;width:100%}nav a{flex:1;padding:4px;font-size:14px}
+ h1{font-size:20px}#toggle{font-size:14px}footer{display:block}#detail{font-size:14px}
+ #pins .site{padding:1px;gap:0}#pins .site span{display:none}.site b{padding:0 4px;font-size:11px}
+ #pins .gate{font-size:11px;padding:2px 4px}#pins .right{transform:translate(-88%,-50%)}
+ aside{font-size:12px}
+}
+@media(max-width:440px){#pins .right{top:48%!important;transform:translate(-67%,-50%)}}
+</style>
+<main>
+<header>
+<div><small>UPCLASS ONLINE</small><h1>พื้นที่ล่าฝั่งตะวันตก</h1></div>
+<nav aria-label="เลือกพื้นที่"></nav>
+<button id="toggle" aria-controls="pins" aria-expanded="true">ซ่อนจุดล่าและทางออก</button>
+</header>
+<figure><img alt=""><div id="pins"></div></figure>
+<footer aria-live="polite"><div id="heading"></div><div id="detail"></div></footer>
+<aside><a href="scale.html" style="text-decoration:underline;color:#ffda94">เทียบขนาดกับทุ่งใบอ่อน</a> · เลือกป้ายเลเวลเพื่อดูรายละเอียดลานล่า หรือเลือกทางออกที่ขีดเส้นใต้เพื่อดูแผนที่ถัดไป</aside>
+</main>
+<script src="areas.js"></script>
+<script>
+const el=s=>document.querySelector(s), pins=el('#pins'), toggle=el('#toggle');
+function show(title,body){
+  el('#heading').textContent=title;
+  el('#detail').textContent=body;
+}
+for(const [id,a] of Object.entries(areas)){
+  const link=document.createElement('a');
+  link.href='#'+id;
+  link.innerHTML=a.name+'<span>Lv. '+a.range+'</span>';
+  el('nav').append(link);
+}
+function render(){
+  const key=location.hash.slice(1);
+  const id=Object.hasOwn(areas,key)?key:'steps', a=areas[id];
+  for(const link of document.querySelectorAll('nav a')){
+    if(link.hash==='#'+id)link.setAttribute('aria-current','page');
+    else link.removeAttribute('aria-current');
+  }
+  el('img').src=a.image;
+  el('img').alt='ภาพรวม'+a.name;
+  pins.replaceChildren();
+  show(a.name+' · Lv. '+a.range,a.intro);
+  function at(tag,x,y,cls){
+    const p=document.createElement(tag);
+    p.className=cls;
+    p.style.left=x+'%';p.style.top=y+'%';pins.append(p);
+    return p;
+  }
+  for(const [x,y,label,to] of a.gates){
+    const p=at(to?'a':'span',x,y,'gate'+(x>85?' right':''));
+    p.textContent=label;
+    if(to)p.href='#'+to;
+  }
+  const low=Math.min(...a.sites.map(s=>s[2]));
+  for(const [x,y,lv,name,desc] of a.sites){
+    const p=at('button',100*x/a.size[0],100*y/a.size[1],'site '+['low','mid','high'][lv-low]);
+    p.innerHTML='<b>Lv. '+lv+'</b><span>'+name+'</span>';
+    p.setAttribute('aria-label',name+' เลเวล '+lv);
+    p.setAttribute('aria-pressed','false');
+    p.onclick=()=>{
+      const was=p.getAttribute('aria-pressed')==='true';
+      pins.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed','false'));
+      if(was)show(a.name+' · Lv. '+a.range,a.intro);
+      else{p.setAttribute('aria-pressed','true');show(name+' · Lv. '+lv,desc)}
+    };
+  }
+}
+toggle.onclick=()=>{
+  pins.hidden=!pins.hidden;
+  toggle.setAttribute('aria-expanded',String(!pins.hidden));
+  toggle.textContent=(pins.hidden?'แสดง':'ซ่อน')+'จุดล่าและทางออก';
+  if(pins.hidden)render();
+};
+window.onhashchange=render;
+render();
+</script>
+</html>
