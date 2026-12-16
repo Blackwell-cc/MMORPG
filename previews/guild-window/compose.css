@@ -1,0 +1,49 @@
+.compose header .crest{width:36px}
+.compose header .pipe{height:26px;margin:0 7px}
+.compose header span,.compose footer span{font-size:17px;font-weight:500}
+.compose header span{color:#ffe0a0}
+.compose footer .face{width:37px;height:37px;margin:0 6px 0 4px}
+.compose footer b{color:#ffe3a1;font-size:18px}
+.compose main{grid-template-columns:1fr 1fr;gap:29px;padding:24px 27px 26px}
+.fields{display:flex;flex-direction:column;justify-content:space-between;height:458px}
+.label,.input,.input span,.option,.attach,.options-row,.banner,.capacity,.capacity>div,.spot,.region{display:flex;align-items:center}
+.label{font-size:18px;font-weight:600;margin-bottom:6px}
+.compose small{color:#765234;font-size:14px;font-weight:500}
+.label small,.attach svg,.input span,.spot .button{margin-left:auto}
+.input,.attach,.capacity{background:#fffcf2;border:1px solid #b9925d;border-radius:8px;box-shadow:inset 0 2px 3px #7c4f2024,0 1px #fff9dc;height:46px;padding:0 13px;color:#49351f;gap:7px;font-size:17px}
+.input span{color:#754921}
+.input .ic{width:25px;height:25px}
+.multi{align-items:start;padding-top:11px;line-height:1.8;height:128px;white-space:pre-wrap;font-size:16px}
+.attach{height:71px;gap:14px}
+.attach .ic{width:43px;height:43px}
+.attach strong{font-size:17px;color:#1a4236}
+.options-row{gap:24px;padding:8px 0}
+.option{font-size:16px;gap:9px}
+.option i{display:grid;place-items:center;width:23px;height:23px;border-radius:5px;border:1px solid #856332}
+.option .ticked{background:linear-gradient(#336c52,#174336);color:#fff5c9;box-shadow:inset 0 0 0 1px #77a582}
+.example,.mapbox{overflow:hidden;border-radius:13px;border:1px solid #b1884b;box-shadow:0 3px #ba884537;background:linear-gradient(110deg,#fffaed,#fff0ca)}
+.banner{height:65px;background:linear-gradient(90deg,#123c35 12%,#184837e8 43%,#173c2917),url(../../art/final/village-v69/guild-hall.png) 105% 42%/207px auto no-repeat,url(../youngleaf-field/ground-B.png) center 34%/cover;border-bottom:2px solid #bc904a;color:#fff2ce;font-weight:600;font-size:18px;gap:11px;padding-left:19px}
+.banner svg{color:#ffdf83;width:25px;height:25px}
+.example .letter{padding:20px}
+.example h3{font-size:24px;color:#1c4037;margin:12px 0}
+.example p{font-size:16px;margin:16px 0 18px}
+.example .outing{padding:11px 13px}
+.example .outing strong{font-size:17px}
+.example .outing small{color:#f8eaca}
+.organize main{grid-template-columns:470px 1fr}
+.times{display:grid;gap:12px;grid-template-columns:1.4fr 1fr 1fr}
+.slots{grid-template-columns:1.4fr 1fr 1fr}
+.capacity{padding:4px;justify-content:space-between}
+.capacity>div{height:34px;width:35px;justify-content:center;border-radius:6px;background:linear-gradient(#fff7cf,#f6d596);border:1px solid #bc8d46}
+.organize .multi{height:124px}
+.rendezvous{display:flex;flex-direction:column;justify-content:space-between}
+.terrain{height:260px;position:relative;background:url(../youngleaf-field/ground-A.png) right 40%/cover;border-bottom:2px solid #be8e4c}
+.region{position:absolute;left:14px;top:14px;border:1px solid #deb564;border-radius:9px;color:#fffce2;background:#123b32f5;padding:4px 12px 4px 7px;gap:4px;font-size:16px}
+.region .ic{height:29px;width:29px}
+.marker{position:absolute;left:83%;top:47%;transform:translate(-50%,-100%);filter:drop-shadow(0 2px 2px #20120588)}
+.marker:before{content:"";position:absolute;width:65px;height:18px;background:#ffb31c52;bottom:-4px;left:50%;transform:translateX(-50%);box-shadow:0 0 10px #ffad1b,0 0 0 2px #a55a17;border-radius:50%;border:3px solid #fff381;z-index:-1}
+.spot{padding:14px 16px;gap:11px}
+.spot>svg{color:#a34b28;width:25px;height:27px}
+.spot .button{font-size:15px;min-width:115px;height:38px}
+.announce{padding:15px;border-radius:10px;background:#efdfb5;border:1px solid #d3ad71}
+.announce small{display:block;padding:6px 0 0 32px}
