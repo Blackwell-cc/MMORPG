@@ -90,17 +90,18 @@ try {
   await page.waitForTimeout(300);
   await page.mouse.click(...(await inspect()).target);
   await page.waitForFunction(()=>window.__upclassGame.scene.scenes[0].mageLock==="bun-1",null,{timeout:2500});
-  await page.keyboard.down("a");
+  await walk("a",300);
   await page.waitForFunction(()=>window.__upclassGame.scene.scenes[0].world.mage.shots.size>0,null,{timeout:3500});
-  await page.keyboard.up("a");
   await snap("02-bolt");
   await page.waitForTimeout(350);
+  const approach = await inspect();
   await walk("d",850);
   await page.waitForTimeout(420);
   const moving = await inspect();
   console.log("kite",moving);
   assert.equal(moving.lock,"bun-1");
-  assert.ok(moving.casts>=2 && moving.x > first.x+8);
+  assert.ok(approach.x < first.x-5 && moving.x > approach.x+8, "walk forward and then back from the actual turn point");
+  assert.ok(moving.casts >= 2);
   await page.waitForFunction(()=>{
     const l=window.__upclassGame.scene.scenes[0].link;
     return l.state.players.get(l.sessionId).hp<100;
