@@ -114,11 +114,8 @@ const KEY_STORAGE = "upclass.playerKey";
 const TOKEN_STORAGE = "upclass.reconnect";
 const ROOM_STORAGE = "upclass.room";
 
-/** ช่องตัวละคร ?slot=2 ใช้ตัวละครแยก ไว้ทดสอบสองคนในเบราว์เซอร์เดียวกัน */
-export function playerSlot(search = location.search): string {
-  const slot = new URLSearchParams(search).get("slot") ?? "";
-  return slot.replace(/[^a-z0-9_-]/gi, "").slice(0, 16);
-}
+import { playerSlot } from "../logic/player-slot.ts";
+export { playerSlot };
 
 /** รหัสสุ่มประจำเครื่องผู้เล่น ใช้แทนบัญชีจนถึงวง 4 */
 export function getPlayerKey(slot = playerSlot()): string {

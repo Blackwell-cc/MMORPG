@@ -11,7 +11,6 @@ import { setPlaytest } from "../packages/server/src/playtest.ts";
 
 const host = "127.0.0.1";
 const file = join(mkdtempSync(join(tmpdir(),"upclass-mage-")),"trial.sqlite");
-process.env.UPCLASS_MAGE_GAME = "1";
 setPlaytest(true);
 // Start with the real level-one progression, without granting Warrior skills.
 const services = createDurableServices(file);

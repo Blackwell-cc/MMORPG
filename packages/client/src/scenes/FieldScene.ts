@@ -1005,7 +1005,7 @@ export class FieldScene extends Phaser.Scene {
     // (G5.19) R T G B Y: สกิลตายตัว ไม่ผูกกับช่องลัด · ในเมืองเงียบเหมือน Q · ยังไม่ได้เรียน = บอกแล้วไม่ส่ง
     for (const tap of this.keyTaps.takeAll(SKILL_TAPS)) {
       const id = SKILL_KEYS.find(([key]) => key === tap)?.[1];
-      if (id !== undefined && !this.town) skill ??= this.hotbar.usableSkill(id);
+      if (id !== undefined && !this.town && !this.isMage()) skill ??= this.hotbar.usableSkill(id);
     }
     return skill;
   }

@@ -78,7 +78,7 @@ import { flushGrowth, GrowthSeat, handleGrowthRequest, loadGrowthFor, sendGrowth
 import type { GrowthLoad } from "../persistence/types.ts";
 import { currentFieldRoomConfig, type FieldRoomConfig } from "./config.ts";
 import { MAGE_BASIC } from "@upclass/shared/data/mage.ts";
-import { mageTrial, canCast, releaseBolt, advanceBolt, type MageFlight } from "./mage.ts";
+import { playtestIdentity, canCast, releaseBolt, advanceBolt, type MageFlight } from "./mage.ts";
 import { DashMotor } from "./dash.ts";
 import { MonsterBrain, layoutSpawns, moveBodyNoSink, type MonsterHost, type PendingAttack } from "./monsters.ts";
 import { planYoungleaf } from "./spawns.ts";
@@ -294,7 +294,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   override async onAuth(_client: Client, options: unknown): Promise<FieldAuth> {
     const check = checkJoinOptions(options);
     if (!check.ok) throw new ServerError(ErrorCode.AUTH_FAILED, check.reason);
-    const { playerKey, name } = check.value;
+    const { name } = check.value;
+    const { playerKey, mageTrial } = playtestIdentity(check.value.playerKey, options);
     // ตั๋วย้ายแมพ (ถ้ามี) ใช้ตอนเข้าห้อง · checkJoinOptions ไม่ส่งช่องนี้ต่อ
     const transferTicket = readTransferTicket(options);
     let progress = await getServices().save.loadOrCreatePlayer(playerKey, name);
@@ -302,7 +303,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const released = await admitToMap({ playerId: progress.playerId, mapId: FIRST_MAP.id, roomId: this.roomId, ticketId: transferTicket, now: this.readClock() });
     // ห้องเก่าเพิ่งปล่อยตัวละคร (บันทึกที่ค้างเสร็จแล้ว): อ่านค่าล่าสุดอีกครั้ง
     if (released) progress = await getServices().save.loadOrCreatePlayer(playerKey, name);
-    return { ...progress, mageTrial: mageTrial(options), transferTicket, growth: await loadGrowthFor(progress.playerId), equipped: await loadEquipped(getServices(), progress.playerId) };
+    return { ...progress, mageTrial, transferTicket, growth: await loadGrowthFor(progress.playerId), equipped: await loadEquipped(getServices(), progress.playerId) };
   }
 
   override async onJoin(client: Client) {
@@ -1180,6 +1181,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
   /** ระดับสกิลที่เรียนแล้ว (รวมระดับเริ่ม) */
   private skillRank(rt: PlayerRuntime, skillId: string): number {
+    if (rt.state.mageTrial) return 0;
     const skill = SKILL_BY_ID.get(skillId);
     return skill ? skillRankOf(rt.growth.record.skillsLearned, skill) : 0;
   }
@@ -1480,6 +1482,10 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   private async handleGrowth(kind: "stats" | "skills", client: Client, raw: unknown) {
     const rt = this.runtimes.get(client.sessionId);
     if (!rt) return;
+    if (kind === "skills" && rt.state.mageTrial) {
+      const id = (raw as { requestId?: unknown } | null)?.requestId;
+      return this.reject(client, typeof id === "string" ? id : undefined, "unknown-skill");
+    }
     await handleGrowthRequest(kind, client, rt.growth, raw, {
       playerId: rt.playerId,
       level: rt.state.level,

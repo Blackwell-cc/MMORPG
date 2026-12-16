@@ -12,7 +12,6 @@ import { bootFreePort } from "./boot-free-port.ts";
 import { makeRoom, watch, newRequestId, sendAndWait, until, type TestPlayer } from "./helpers.ts";
 
 let server: ColyseusTestServer;
-const prior = process.env.UPCLASS_MAGE_GAME;
 before(async () => { server = await bootFreePort(createServer()); });
 afterEach(async () => {
   setPlaytest(false);
@@ -20,13 +19,11 @@ afterEach(async () => {
   await server.cleanup();
 });
 after(async () => {
-  if (prior === undefined) delete process.env.UPCLASS_MAGE_GAME;
-  else process.env.UPCLASS_MAGE_GAME = prior;
   await server.shutdown();
 });
 
-async function enter(room: FieldRoom, mageTrial = true) {
-  const sdk = await server.sdk.joinById(room.roomId, {playerKey:newRequestId("mage-test-player"),name:"Test",mageTrial});
+async function enter(room: FieldRoom, mageTrial = true, playerKey = newRequestId("mage-test-player")) {
+  const sdk = await server.sdk.joinById(room.roomId, {playerKey,name:"Test",mageTrial});
   const player = watch(sdk);
   const bolts: MageBoltEvent[] = [];
   sdk.onMessage(S2C.mageBolt,(b: MageBoltEvent)=>bolts.push(b));
@@ -36,27 +33,49 @@ async function enter(room: FieldRoom, mageTrial = true) {
 
 async function setup() {
   setPlaytest(true);
-  process.env.UPCLASS_MAGE_GAME = "1";
   return makeRoom(server,{spawn:{x:1000,y:800},slimes:[{x:1410,y:800},{x:1200,y:800}],
     sight:emptyCollisionWorld(FIRST_MAP.width,FIRST_MAP.height),monsterBreak:true});
 }
 const cast = (room:FieldRoom,p:TestPlayer,targetId="slime-1",requestId=newRequestId())=>
   sendAndWait(room,p,C2S.attack,{requestId,kind:"basic",aimX:50,aimY:50,targetId});
 
-test("Mage requires dedicated server, playtest flag and opt-in per player",async()=>{
+test("Mage requires playtest and opt-in per player on the shared server",async()=>{
   const {room}=await setup();
   setPlaytest(false);
   assert.equal(room.state.players.get((await enter(room)).sessionId)?.mageTrial,false);
   setPlaytest(true);
-  delete process.env.UPCLASS_MAGE_GAME;
-  assert.equal(room.state.players.get((await enter(room)).sessionId)?.mageTrial,false);
-  process.env.UPCLASS_MAGE_GAME="1";
   const warrior=await enter(room,false);
   assert.equal(room.state.players.get(warrior.sessionId)?.mageTrial,false);
   assert.equal(room.state.players.get((await enter(room)).sessionId)?.mageTrial,true);
   await cast(room,warrior);
   await until(()=>warrior.actions.length>0);
   assert.notEqual(warrior.actions[0]!.moveId,MAGE_BASIC.moveId);
+});
+
+test("one field, separate identities, shared target and hit results", async () => {
+  const { room } = await setup();
+  const key = newRequestId("one-browser");
+  const warrior = await enter(room, false, key);
+  const mage = await enter(room, true, key);
+  assert.equal(room.state.players.size, 2);
+  const target = room.monster("slime-2")!.state;
+  target.x = 1090;
+  const requestId = newRequestId();
+  await sendAndWait(room, mage, C2S.learnSkills, { requestId, ranks: { "warrior.thrust": 1 } });
+  await until(() => mage.rejected.some(r => r.requestId === requestId && r.reason === "unknown-skill"));
+  await cast(room, mage, "slime-2");
+  await cast(room, warrior, "slime-2");
+  room.advance(950);
+  const hits = (p: TestPlayer) => p.hits.filter(h => h.targetId === "slime-2");
+  await until(() => hits(mage).length >= 2 && hits(warrior).length >= 2);
+  assert.deepEqual(hits(mage), hits(warrior));
+  const moves = new Map(mage.actions.map(a => [a.actionId, a]));
+  assert.deepEqual(hits(mage).map(h => moves.get(h.actionId)?.actorId).sort(), [mage.sessionId, warrior.sessionId].sort());
+  assert.deepEqual(hits(mage).map(h => moves.get(h.actionId)?.moveId).sort(), [MAGE_BASIC.moveId, "warrior.basic"]);
+  assert.equal(hits(mage).at(-1)?.hpAfter, target.hp);
+  assert.ok(target.shield < 42);
+  assert.equal(warrior.bolts.length, 1);
+  assert.deepEqual(mage.bolts, warrior.bolts);
 });
 
 test("real FieldRoom validates lock, rejects a Warrior skill and duplicate packets",async()=>{

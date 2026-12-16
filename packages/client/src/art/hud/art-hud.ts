@@ -851,6 +851,7 @@ export class ArtHud implements HudView {
         this.v88.toggle();
         return;
       case "skills":
+        if (this.stats?.magePortrait) return this.notice("Mage · คลิกมอนสเตอร์เพื่อยิงเวท หรือกด Q เลือกตัวใกล้สุด", "info");
         // ผังสกิลกว้างเกือบเต็มจอ: ปิดหน้าต่างอื่นก่อน (ร้านที่เปิดอยู่ปิดด้วย เหมือนตั้งค่า)
         this.settingsWindow.close();
         this.shopD2.close();

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { AIM_HEIGHT, MAGE_RANGE, MAGE_SPEED, MAGE_TIP } from "@upclass/shared/data/mage.ts";
 import { distance, type Point } from "@upclass/shared/rules/geometry.ts";
 import { lineOfSight } from "@upclass/shared/rules/skill-area.ts";
@@ -6,9 +7,16 @@ import { playtestOn } from "../playtest.ts";
 import type { MonsterBrain } from "./monsters.ts";
 import type { PlayerState } from "./state.ts";
 
-// Only a dedicated playtest process can opt in. Never grant a class in a save.
+// Playtest only. Both rooms derive the same save identity, even across transfers.
+export function playtestIdentity(key: string, options: unknown) {
+  const enabled = mageTrial(options);
+  // Longer than any valid raw join key. A normal join cannot open a Mage save.
+  const playerKey = enabled ? "mage:" + createHash("sha256").update(key).digest("hex") : key;
+  return { playerKey, mageTrial: enabled };
+}
+
 export function mageTrial(options: unknown): boolean {
-  return playtestOn() && process.env.UPCLASS_MAGE_GAME === "1" &&
+  return playtestOn() &&
     typeof options === "object" && options !== null && "mageTrial" in options && options.mageTrial === true;
 }
 
