@@ -14,7 +14,7 @@ const assets: Record<string, Asset> = JSON.parse(readFileSync(manifest, "utf8"))
 test("V109 uses exactly the approved gameId images on the Warrior board", () => {
   const mapped = Object.values(assets).filter(a => a.gameId);
   assert.deepEqual(mapped.map(a => a.gameId).sort(), Object.keys(SKILL_NODES).sort());
-  assert.equal(mapped.length, 11);
+  assert.equal(mapped.length, 16);
   for (const a of mapped) {
     assert.equal(SKILL_BY_ID.get(a.gameId!)?.codexId, a.codexId);
     assert.equal(skillArt(a.gameId!), "/art/v109/" + a.file);
@@ -22,12 +22,12 @@ test("V109 uses exactly the approved gameId images on the Warrior board", () => 
   assert.equal(skillArt("warrior.unknown"), undefined);
 });
 
-test("V109 client PNGs are byte-identical to approved art and exclude spare illustrations", () => {
+test("V109 client PNGs are byte-identical to approved art", () => {
   const shipped = Object.values(assets).filter(a => !a.codexId || a.gameId);
   const files = readdirSync(dir).filter(f => f.endsWith(".png"));
   assert.deepEqual(files.sort(), shipped.map(a => a.file).sort());
   for (const key of [...skillChrome, ...statChrome]) assert.equal(v109Art(key), "/art/v109/" + assets[key]!.file);
-  assert.equal(files.length, 30);
+  assert.equal(files.length, 35);
   for (const a of shipped) {
     assert.equal(a.status, "approved");
     const hash = createHash("sha256").update(readFileSync(new URL(a.file, dir))).digest("hex");

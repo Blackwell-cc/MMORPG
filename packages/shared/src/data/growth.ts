@@ -89,7 +89,7 @@ export const GROWTH = {
      * สกิลติดตัว "แรงใจนักล่า" (warrior.hunt) คืนมานาให้ทุกคนที่ได้ส่วนแบ่ง EXP ของมอนตัวนั้น
      * ตัวอย่าง Codex previews/skills/rules.mjs:15 (ระดับ 1 คืน 2 · +1 ต่อระดับ) · **ปิดอยู่** เปิดเมื่อเจ้าของตกลงและสกิลมีในเกม
      */
-    huntRefund: { enabled: false as boolean, skillId: "warrior.hunt", base: 2, perRank: 1 },
+    huntRefund: { enabled: true as boolean, skillId: "warrior.hunt", base: 2, perRank: 1 },
   },
   /**
    * สูตรสเตตัส → ดาเมจ/HP (ลูกทีม ก 14 ธ.ค. · ข้อเสนอ coord/stat-formulas-proposal.md) · **ปิดอยู่ รอเจ้าของเลือกแบบ**
@@ -104,7 +104,7 @@ export const GROWTH = {
 /**
  * สกิลคลาส 1 ของ Warrior ตามเดโมผังเรียน B ของ Codex · ชื่อและชนิดจาก previews/warrior-skill-planner/catalog.mjs
  * startRank maxRank needs mpCost = ตัวอย่าง Codex previews/skills/rules.mjs:5-15 (ตาราง tuning) · รอเจ้าของ
- * ตอนนี้มีท่าในเกมแค่ดาบกวาด (warrior.skill1) · คำถามเปิด: ฮันเตอร์ฝึกหัดควรเรียนสกิล Warrior ได้ไหม (ดู coord/growth-contract.md)
+ * ผัง V47 B ทั้ง 16 สกิล · คำถามเปิด: ฮันเตอร์ฝึกหัดควรเรียนสกิล Warrior ได้ไหม (ดู coord/growth-contract.md)
  */
 export const SKILLS: readonly SkillDef[] = [
   { id: "warrior.skill1", codexId: "sweep", name: "ดาบกวาด", kind: "active", startRank: 2, maxRank: 10, needs: { skillId: "warrior.thrust", rank: 1 }, mpCost: 8, inGame: true },
@@ -113,11 +113,16 @@ export const SKILLS: readonly SkillDef[] = [
   { id: "warrior.cleave", codexId: "cleave", name: "ผ่าหนัก", kind: "active", startRank: 0, maxRank: 10, needs: { skillId: "warrior.skill1", rank: 3 }, mpCost: 16, inGame: true },
   { id: "warrior.guard", codexId: "guard", name: "ตั้งโล่", kind: "buff", startRank: 0, maxRank: 10, needs: { skillId: "warrior.bash", rank: 1 }, mpCost: 10, inGame: true },
   { id: "warrior.rally", codexId: "rally", name: "คำรามท้ารบ", kind: "active", startRank: 0, maxRank: 10, needs: { skillId: "warrior.guard", rank: 1 }, mpCost: 14, inGame: true },
-  { id: "warrior.steadfast", codexId: "steadfast", name: "ตั้งหลัก", kind: "passive", startRank: 1, maxRank: 10, needs: null, mpCost: 0, inGame: false },
-  { id: "warrior.riposte", codexId: "riposte", name: "สวนจังหวะ", kind: "passive", startRank: 0, maxRank: 10, needs: { skillId: "warrior.bash", rank: 2 }, mpCost: 0, inGame: false },
-  { id: "warrior.breather", codexId: "breather", name: "พักหายใจ", kind: "passive", startRank: 0, maxRank: 10, needs: { skillId: "warrior.steadfast", rank: 1 }, mpCost: 0, inGame: false },
-  { id: "warrior.pace", codexId: "pace", name: "ก้าวมั่นคง", kind: "passive", startRank: 0, maxRank: 10, needs: { skillId: "warrior.guard", rank: 1 }, mpCost: 0, inGame: false },
-  { id: "warrior.hunt", codexId: "hunt", name: "แรงใจนักล่า", kind: "passive", startRank: 0, maxRank: 10, needs: { skillId: "warrior.breather", rank: 2 }, mpCost: 0, inGame: false },
+  { id: "warrior.steadfast", codexId: "steadfast", name: "ตั้งหลัก", kind: "passive", startRank: 1, maxRank: 10, needs: null, mpCost: 0, inGame: true },
+  { id: "warrior.riposte", codexId: "riposte", name: "สวนจังหวะ", kind: "passive", startRank: 0, maxRank: 10, needs: { skillId: "warrior.bash", rank: 2 }, mpCost: 0, inGame: true },
+  { id: "warrior.breather", codexId: "breather", name: "พักหายใจ", kind: "passive", startRank: 0, maxRank: 10, needs: { skillId: "warrior.steadfast", rank: 1 }, mpCost: 0, inGame: true },
+  { id: "warrior.pace", codexId: "pace", name: "ก้าวมั่นคง", kind: "passive", startRank: 0, maxRank: 10, needs: { skillId: "warrior.guard", rank: 1 }, mpCost: 0, inGame: true },
+  { id: "warrior.hunt", codexId: "hunt", name: "แรงใจนักล่า", kind: "passive", startRank: 0, maxRank: 10, needs: { skillId: "warrior.breather", rank: 2 }, mpCost: 0, inGame: true },
+  { id: "warrior.edge", codexId: "edge", name: "คมสายฟ้า", kind: "passive", startRank: 0, maxRank: 10, needs: { skillId: "warrior.skill1", rank: 2 }, mpCost: 0, inGame: true },
+  { id: "warrior.storm", codexId: "storm", name: "พายุคมดาบ", kind: "active", startRank: 0, maxRank: 10, needs: { skillId: "warrior.cleave", rank: 3 }, mpCost: 24, inGame: true },
+  { id: "warrior.quake", codexId: "quake", name: "โล่สะเทือนปฐพี", kind: "active", startRank: 0, maxRank: 10, needs: { skillId: "warrior.rally", rank: 2 }, mpCost: 22, inGame: true },
+  { id: "warrior.heart", codexId: "heart", name: "หัวใจเหล็ก", kind: "passive", startRank: 0, maxRank: 10, needs: { skillId: "warrior.steadfast", rank: 2 }, mpCost: 0, inGame: true },
+  { id: "warrior.valor", codexId: "valor", name: "ธงชัยนักรบ", kind: "buff", startRank: 0, maxRank: 10, needs: { skillId: "warrior.hunt", rank: 2 }, mpCost: 20, inGame: true },
 ];
 
 export const SKILL_BY_ID: ReadonlyMap<string, SkillDef> = new Map(SKILLS.map((s) => [s.id, s]));
