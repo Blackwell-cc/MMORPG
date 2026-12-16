@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "status": "proposed-awaiting-owner",
+  "status": "owner-approved-archived-input",
   "runtimeEnabled": false,
   "sourceMain": "1b6ddb8de2ca017b402b5aea1914e709ca240d4b",
   "task": "G10.25",
@@ -114,9 +114,15 @@
   ],
   "jobRewardPolicy": "Proposed quest Job EXP is half the quest Base EXP. Does not change existing monster reward formulas.",
   "lootProtection": {
-    "status": "optional-proposal",
+    "status": "owner-approved",
     "episode": 1,
     "description": "หากเปิดใช้ ให้ได้เยลลี่สำหรับบทสอนอย่างน้อยหนึ่งชิ้นภายในสไลม์สามตัวแรกที่ได้เครดิตหลังสมัคร ไม่ให้ซ้ำจากการต่อใหม่ ไม่เพิ่มยอดขายหรือผ่านขั้นเก็บแทนผู้เล่น"
   },
-  "scope": "Suggestion only. Do not load into quests.json or services until owner approval."
+  "scope": "Historical accepted proposal. quests.json is the integration source.",
+  "canonical": "quests.json",
+  "approval": {
+    "status": "owner-approved",
+    "date": "2026-12-16",
+    "task": "G10.26"
+  }
 }
