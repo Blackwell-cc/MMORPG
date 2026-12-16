@@ -17,6 +17,7 @@ import { paintEdge, paintRibbon } from "./codex/warrior-v99g/warrior-play-v99f/b
 import { durationS as SEAL_TAIL_S, paintCast } from "./codex/warrior-v99g/warrior-play-v99f/cast.mjs";
 import { durationS as SWEEP_S, paintSweep } from "./codex/warrior-v99g/warrior-play-v99f/sweep.mjs";
 import { profile } from "./codex/warrior-v99g/warrior-play-v99g/profile.mjs";
+import { stormFront } from "./codex/warrior-v99g/warrior-play-v103/effects.mjs";
 import { UNIT } from "./units.ts";
 import { paintShell, paintSigil, type WardParams } from "./codex/warrior-v99g/warrior-play-v108/aegis.mjs";
 import { StrikeRun, strikeOf, type StrikePathView } from "./warrior-strikes.ts";
@@ -184,6 +185,13 @@ export class RigState {
       paintEdge(ctx, t, fx, calm);
     } else dress(ctx, parts, pose, bits);
     ctx.restore();
+    if (run?.def.id === "storm") {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(1 / UNIT, 1 / UNIT);
+      stormFront(ctx, now - run.cast.start, 0, 0, calm);
+      ctx.restore();
+    }
   }
 
   /** ท่าที่กำลังเล่นคือสกิลที่ร่ายอยู่ไหม */
@@ -289,6 +297,10 @@ export class RigState {
       const t = now - run.cast.start;
       if (t >= run.endS) this.run = undefined;
       else if (art && t >= 0 && t < run.def.lightS) {
+        if (run.def.id === "storm" || (!run.contact && (run.def.id === "valor" || run.def.id === "quake"))) {
+          run.cast.x = v.wx;
+          run.cast.y = v.wy;
+        }
         const contact = run.contact;
         // จุดกำเนิดแสงตรึงในโลกตอนโดน (เปลี่ยนชุดทีหลังก็ไม่เลื่อน) · พิกเซลโลกต่อพิกเซลโครง = RIG_SCALE·UNIT
         if (contact && !contact.point) contact.point = run.def.point(run.cast, v.rigBits, RIG_SCALE * UNIT);

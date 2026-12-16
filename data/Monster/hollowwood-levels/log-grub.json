@@ -10,7 +10,7 @@
     "abilityDesign": "approved",
     "balance": "proposed",
     "moveIcon": "pending-review",
-    "drops": "proposed"
+    "drops": "proposed-v2"
   },
   "concept": {
     "file": "../hollowwood-shapes/field-review/atlas.png",
@@ -178,7 +178,7 @@
       {
         "pool": "material",
         "catalogKey": "hw-log-grub-material",
-        "name": "ไหมขอนไม้",
+        "name": "ไหมพันแก่นขอน",
         "itemTypeId": null,
         "sellPrice": 9,
         "chance": 0.81,
@@ -187,9 +187,9 @@
       },
       {
         "pool": "herb",
-        "catalogKey": "herb.hibiscus",
-        "name": "กลีบชบาแดง",
-        "itemTypeId": "herb.hibiscus",
+        "catalogKey": "hw-starbloom",
+        "name": "ดอกดาวชาด",
+        "itemTypeId": null,
         "sellPrice": 2,
         "chance": 0.36,
         "min": 1,
@@ -198,7 +198,7 @@
       {
         "pool": "trade",
         "catalogKey": "hw-log-grub-trade",
-        "name": "ขุยไม้หอม",
+        "name": "ขุยขอนหอม",
         "itemTypeId": null,
         "sellPrice": 6,
         "chance": 0.15,
@@ -208,7 +208,7 @@
       {
         "pool": "collectible",
         "catalogKey": "hw-log-grub-collectible",
-        "name": "คราบหนอนลายวงปี",
+        "name": "คราบหนอนวงปี",
         "itemTypeId": null,
         "sellPrice": 18,
         "chance": 0.03,
@@ -218,7 +218,7 @@
       {
         "pool": "treasure",
         "catalogKey": "hw-log-grub-treasure",
-        "name": "ขอนไม้กลายเป็นหยก",
+        "name": "ขอนหยกตอยักษ์",
         "itemTypeId": null,
         "sellPrice": 100,
         "chance": 0.003,
@@ -227,9 +227,9 @@
       },
       {
         "pool": "equipment",
-        "catalogKey": "offhand.azure-wolf-shield",
-        "name": "โล่หมาป่าคราม",
-        "itemTypeId": "offhand.azure-wolf-shield",
+        "catalogKey": "hw-log-buckler",
+        "name": "โล่วงปีตอยักษ์",
+        "itemTypeId": null,
         "sellPrice": 150,
         "chance": 0.003,
         "min": 1,
@@ -239,9 +239,9 @@
       },
       {
         "pool": "equipment",
-        "catalogKey": "bottom.moon-alpha-pants",
-        "name": "กางเกงจ่าฝูงจันทรา",
-        "itemTypeId": "bottom.moon-alpha-pants",
+        "catalogKey": "hw-silk-knot",
+        "name": "กางเกงไหมขอนไม้",
+        "itemTypeId": null,
         "sellPrice": 275,
         "chance": 0.0015,
         "min": 1,
@@ -251,8 +251,8 @@
       },
       {
         "pool": "mapRare",
-        "catalogKey": "hw-hollow-warden",
-        "name": "หมวกผู้เฝ้าโพรง",
+        "catalogKey": "hw-moss-crown",
+        "name": "มงกุฎตอไม้ตื่น",
         "itemTypeId": null,
         "sellPrice": 250,
         "chance": 0.0005,
@@ -264,8 +264,8 @@
       },
       {
         "pool": "mapRare",
-        "catalogKey": "hw-verdant-fang",
-        "name": "ดาบเขี้ยวพฤกษา",
+        "catalogKey": "hw-gate-lantern",
+        "name": "คทาโคมปากโพรง",
         "itemTypeId": null,
         "sellPrice": 450,
         "chance": 0.0001,

@@ -86,7 +86,7 @@
       "status": "approved",
       "label": "พายุคมดาบ",
       "codexId": "storm",
-      "gameId": null
+      "gameId": "warrior.storm"
     },
     "skill-bash": {
       "file": "skill-bash.png",
@@ -266,7 +266,7 @@
       "status": "approved",
       "label": "คมสายฟ้า",
       "codexId": "edge",
-      "gameId": null
+      "gameId": "warrior.edge"
     },
     "skill-quake": {
       "file": "skill-quake.png",
@@ -286,7 +286,7 @@
       "status": "approved",
       "label": "โล่สะเทือนปฐพี",
       "codexId": "quake",
-      "gameId": null
+      "gameId": "warrior.quake"
     },
     "skill-heart": {
       "file": "skill-heart.png",
@@ -306,7 +306,7 @@
       "status": "approved",
       "label": "หัวใจเหล็ก",
       "codexId": "heart",
-      "gameId": null
+      "gameId": "warrior.heart"
     },
     "skill-valor": {
       "file": "skill-valor.png",
@@ -326,7 +326,7 @@
       "status": "approved",
       "label": "ธงชัยนักรบ",
       "codexId": "valor",
-      "gameId": null
+      "gameId": "warrior.valor"
     },
     "skill-node": {
       "file": "skill-node.png",

@@ -1,5 +1,6 @@
 const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),{pathToFileURL:u}=require('url');
 const file=p=>u(path.resolve(p)).href, hud=p=>file('previews/field-hud/'+p),out=path.resolve(__dirname,'../outputs');
+const preview = process.argv.includes('--conditions');
 const svg=(d,w=22)=>'<svg width="'+w+'" height="'+w+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+d+'</svg>';
 const symbols={
  check:'<path d="m4 12 5 5L20 6" stroke-width="3"/>',lock:'<rect x="5" y="10" width="14" height="11" rx="2" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
@@ -26,14 +27,14 @@ const coords=[
 ];
 const browser=await chromium.launch({channel:'chrome',args:['--allow-file-access-from-files']});
 try{const p=await browser.newPage({viewport:{width:1800,height:1080},deviceScaleFactor:1});
-for(const mode of ['B'])for(const lv of [2,5]){
+for(const mode of ['B'])for(const lv of (preview?[2,3]:[2,5])){
 const a=mode==='A',state=fresh();state.ranks.sweep=lv;
 const points=14-lv,damage=120+15*(lv-1),angle=lv>=5?160:120;
 const status=id=>state.ranks[id]?'known':required(state,id)?'locked':'ready';
 const sign=id=>g({known:'check',ready:'plus',locked:'lock'}[status(id)],16);
 const category=id=>skills[id].kind==='passive'?'ติดตัว':skills[id].kind==='buff'?'บัฟ':'กดใช้';
 
-const legend='<div class="legend"><span><i class="shine"></i>เรียนแล้ว</span><span class="can">'+g('lock',15)+'เรียนได้</span><span class="wait">'+g('lock',15)+'ยังไม่ครบเงื่อนไข</span><small>Lv. บนเส้นคือระดับที่ต้องมีของท่าก่อนหน้า</small></div>';
+const legend='<div class="legend"><span><i class="shine"></i>เรียนแล้ว</span><span class="can">'+(preview?'<i></i>':g('lock',15))+'เรียนได้</span><span class="wait">'+g('lock',15)+'ยังไม่ครบเงื่อนไข</span><small>Lv. บนเส้นคือระดับที่ต้องมีของท่าก่อนหน้า</small></div>';
 const across=[
  [['thrust',111,101],['sweep',351,101],['cleave',591,43],['edge',591,158],['storm',831,43]],
  [['bash',111,333],['guard',351,275],['riposte',351,390],['rally',591,275],['pace',591,390],['quake',831,275]],
@@ -53,14 +54,14 @@ for(const [i,branch] of across.entries()){
      labels+='<span class="gate '+(lit?'openGate':'')+'" style="left:'+(x-79)+'px;top:'+y+'px;--tone:'+color+'">Lv. '+level+'</span>';
    }
    const badge=n?'':'<i class="badge">'+g('lock',15)+'</i>';
-   tiles+='<div class="node '+st+(id==='sweep'?' selected':'')+'" style="left:'+x+'px;top:'+(y-r)+'px;--tone:'+color+'"><div class="medal">'+icon(id,2*r)+badge+'</div><b>'+s.name+'</b><small><span class="pill '+s.kind+'">'+category(id)+'</span>'+(n?'Lv. '+n:st==='ready'?'เรียนได้':'')+'</small></div>';
+   tiles+='<div class="node '+st+(id===(preview?'cleave':'sweep')?' selected':'')+'" style="left:'+x+'px;top:'+(y-r)+'px;--tone:'+color+'"><div class="medal">'+icon(id,2*r)+badge+'</div><b>'+s.name+'</b><small><span class="pill '+s.kind+'">'+category(id)+'</span>'+(n?'Lv. '+n:st==='ready'?'เรียนได้':'')+'</small></div>';
  }
 }
 const left='<div class="board"><svg class="lines" width="930" height="704">'+lines+'</svg>'+labels+tiles+'</div>';
 const bonus=(v,txt)=>'<div class="bonus '+(lv>=v?'done':'')+'"><i>'+(lv>=v?g('check',18):'')+'</i><b>Lv. '+v+'</b><span>'+txt+'</span>'+(lv>=v?'<strong>ได้รับแล้ว</strong>':g('lock',15))+'</div>';
 const pill=(sym,k,v)=>'<div>'+g(sym,20)+'<span>'+k+'</span><b>'+v+'</b></div>';
 const compare='<div class="compare"><div><small>ปัจจุบัน · Lv. '+lv+'</small><b>'+damage+'%</b> ของ ATK</div>'+g('arrow',26)+'<div><small>ถัดไป · Lv. '+(lv+1)+'</small><b>'+(damage+15)+'%</b> ของ ATK</div></div>';
-const right='<div class="identity">'+icon('sweep',68)+'<div><small>คมดาบ　<span class="pill active">กดใช้</span></small><h1>ดาบกวาด</h1></div><div class="level">Lv. '+lv+' <small>/ 10</small><div class="ticks">'+Array.from({length:10},(_,i)=>'<i class="'+(i<lv?'on':'')+'"></i>').join('')+'</div></div></div>'+
+const right=preview ? require('./conditions.cjs')({skills,state,icon,g,pill,bonus}) : '<div class="identity">'+icon('sweep',68)+'<div><small>คมดาบ　<span class="pill active">กดใช้</span></small><h1>ดาบกวาด</h1></div><div class="level">Lv. '+lv+' <small>/ 10</small><div class="ticks">'+Array.from({length:10},(_,i)=>'<i class="'+(i<lv?'on':'')+'"></i>').join('')+'</div></div></div>'+
  '<p class="desc">กวาดดาบเป็นมุม '+angle+'° ด้านหน้า สร้าง<b>ความเสียหายกายภาพ</b><br>โดนศัตรูทุกตัวในระยะ ตัวละ 1 ครั้ง</p><div class="cost">'+pill('drop','มานา','8 MP')+pill('clock','คูลดาวน์','3 วินาที')+pill('bolt','ออกท่า','0.2 วินาที')+'</div>'+
  '<h3>ความเสียหายต่อเป้าหมาย</h3>'+compare+'<p class="example">ดาเมจกายภาพ = พลังโจมตี (ATK) × '+(damage/100).toFixed(2)+' ก่อนหักพลังป้องกัน<br>ถ้ามี ATK 100 ดาเมจจะเพิ่มจาก <b>'+damage+' เป็น '+(damage+15)+'</b> <strong>(+15 ต่อเป้าหมาย)</strong></p>'+
  '<h3>โบนัสตามระดับ</h3>'+bonus(5,'เพิ่มมุมกวาดจาก 120° เป็น 160°')+bonus(10,'ทุกครั้งที่ 3 ปล่อยคลื่นเสริม ทำดาเมจ 80% ของ ATK')+
@@ -71,11 +72,29 @@ const extra={dash:17,basic:1,hp:15,mp:16};
 function slot(id,i){let j=extra[id];return '<div class="slot">'+(j!==undefined?'<i class="item" style="background-position:'+j%5*25+'% '+Math.floor(j/5)*25+'%"></i>':id?icon(id,55):'+')+'<kbd>'+'Q1234567'[i]+'</kbd></div>'}
 const read47=()=>fs.readFileSync(__dirname+'/extra47.css','utf8');const css=(fs.readFileSync(__dirname+'/art45.css','utf8')+fs.readFileSync(__dirname+'/extra46.css','utf8')+read47()).replace('HERO',file('art/final/warrior-v8/idle.png')).replaceAll('HUD/',hud('')+'/').replace('ATLAS',atlas).replaceAll('DIAL',file('previews/skills/astrolabe.svg'));
 const html='<!doctype html><meta charset="utf-8"><style>'+css+'</style><body class="B '+(a?"vertical":"horizontal")+'"><main><header>'+g('crest',43)+'<b>ผังสกิลนักรบ</b><span>Warrior　·　คลาส 1</span><div class="wallet">'+g('star',21)+'แต้มสกิลคงเหลือ <b>'+points+'</b></div><aside>เส้นทางอาชีพ　›</aside>'+g('close',29)+'</header><section><article>'+left+legend+'</article><summary>'+right+'</summary></section><footer><div><b>แถบลัด</b><small>ลากสกิลที่เรียนแล้วลงช่อง</small></div><div class="slots">'+state.slots.map(slot).join('')+'</div><aside>จัดแถบลัด</aside></footer></main>';
-const f=__dirname+'/static47.html';fs.writeFileSync(f,html);await p.goto(u(f).href);await p.evaluate(()=>document.fonts.ready);
+if(preview){
+ await p.goto(u(__filename).href);
+ await p.setContent(html);
+ await p.addStyleTag({path:__dirname+'/conditions.css'});
+}else{
+ const f=__dirname+'/static47.html';fs.writeFileSync(f,html);await p.goto(u(f).href);
+}
+await p.evaluate(()=>document.fonts.ready);
 console.log(await p.evaluate(()=>{
 const rect=e=>e.getBoundingClientRect(),nodes=[...document.querySelectorAll('.node')],b=rect(document.querySelector('.board'));
 return {skills:nodes.length,types:document.querySelectorAll('.node .pill').length,locks:document.querySelectorAll('.node .badge').length,overflow:nodes.filter(e=>rect(e).bottom>b.bottom).length,overlaps:nodes.filter((e,i)=>nodes.slice(i+1).some(f=>rect(e).left<rect(f).right&&rect(e).right>rect(f).left&&rect(e).bottom>rect(f).top&&rect(e).top<rect(f).bottom)).length}
 }));console.log(mode,lv,await p.evaluate(()=>[...document.querySelectorAll('main,article,summary,.bonus,.node,.purchase')].filter(e=>e.scrollHeight>e.clientHeight+2&&e.className!=='node').map(e=>e.className||e.tagName)));
+if(preview){
+ const assert=require('node:assert/strict');
+ assert.equal(await p.locator('.req').count(),2);
+ assert.equal(await p.locator('.tick svg').count(),lv===2?1:2);
+ assert.deepEqual(await p.locator('.req,summary,.example,.needs').evaluateAll(els=>els.filter(e=>e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+1).map(e=>e.className)),[]);
+ const prefix=out+'/g415-'+(lv===2?'partial':'ready');
+ await p.locator('main').screenshot({path:prefix+'.png'});
+ const top=await p.locator('.req-title').boundingBox(), bottom=await p.locator('.purchase').boundingBox();
+ await p.screenshot({path:prefix+'-conditions.png',clip:{x:top.x-16,y:top.y-6,width:top.width+32,height:bottom.y+bottom.height-top.y+22}});
+ continue;
+}
 await p.locator('main').screenshot({path:out+'/v47-skill-layout-'+mode+'-lv'+lv+'.png'});
 await p.screenshot({path:out+'/v47-skill-hud-'+mode+'-lv'+lv+'.png'});
 }

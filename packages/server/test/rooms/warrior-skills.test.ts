@@ -3,7 +3,7 @@
 import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import type { ColyseusTestServer } from "@colyseus/testing";
-import { C2S } from "@upclass/shared";
+import { C2S, S2C, type PartyInvitesEvent, type PartySnapshot } from "@upclass/shared";
 import { buildCollisionGrid, emptyCollisionWorld, isBlocked, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { lineOfSight } from "@upclass/shared/rules/skill-area.ts";
 import { guardedDamage } from "@upclass/shared/data/warrior.ts";
@@ -332,4 +332,75 @@ test("ผ่าหนักฟาดข้ามน้ำได้ (น้ำไ
   await until(() => a.actions.some((e) => e.moveId === "warrior.thrust"), "ประกาศแทง");
   const path = a.actions.find((e) => e.moveId === "warrior.thrust")!.path!;
   assert.ok(path.toX <= 1100 - PLAYER.bodyRadius + 0.01, `แทงหยุดริมน้ำ (${path.toX})`);
+});
+
+test("G4.15 พายุคมดาบใช้มานาหนเดียว โดนสามจังหวะและไม่โจมตีนอกวง", async () => {
+  const { room } = await setup([{ x: 1120, y: 800 }, { x: 1650, y: 800 }]);
+  const a = await join(colyseus, room, "storm-player", "Storm");
+  await cast(room, a, "warrior.storm", SPAWN);
+  await until(() => a.rejected.length === 1, "ยังไม่ได้เรียน");
+  assert.equal(a.rejected[0]!.reason, "not-learned");
+  learn(room, a, { "warrior.storm": 1 });
+  const mp = mpOf(room, a);
+  await cast(room, a, "warrior.storm", SPAWN);
+  assert.equal(mpOf(room, a), mp - 24);
+  room.advance(1000);
+  await until(() => a.hits.filter(h => h.targetKind === "monster").length === 3, "สามจังหวะ");
+  assert.deepEqual(a.hits.filter(h => h.targetKind === "monster").map(h => [h.targetId,h.hitIndex,h.damage]),
+    [[ "slime-1", 0, 40 ], [ "slime-1", 1, 40 ], [ "slime-1", 2, 40 ]]);
+  assert.equal(slime(room, 2).state.hp, 120);
+});
+
+test("G4.15 โล่สะเทือนปฐพีเพิ่มความเสียหายครั้งต่อไปบนเป้าหมายเดิม", async () => {
+  const { room } = await setup([{ x: 1130, y: 800 }]);
+  const a = await join(colyseus, room, "quake-player", "Quake");
+  learn(room, a, { "warrior.quake": 1 });
+  await cast(room, a, "warrior.quake", SPAWN);
+  room.advance(1000);
+  assert.equal(slime(room, 1).state.hp, 31);
+  await sendAndWait(room, a, C2S.attack, { requestId: newRequestId(), kind: "basic", aimX: 1130, aimY: 800 });
+  room.advance(150);
+  assert.equal(slime(room, 1).state.hp, 11);
+});
+
+test("G4.15 ธงชัยเพิ่มดาเมจให้เจ้าของ ไม่ให้คนที่อยู่นอกปาร์ตี้ และหมดอายุเอง", async () => {
+  const { room } = await setup([{ x: 1100, y: 800 }]);
+  const a = await join(colyseus, room, "banner-player", "Banner");
+  const b = await join(colyseus, room, "other-player", "Other");
+  const ally = await join(colyseus, room, "banner-ally", "Ally");
+  const invites: PartyInvitesEvent[] = [];
+  const snapshots: PartySnapshot[] = [];
+  ally.sdk.onMessage(S2C.partyInvites, (m: PartyInvitesEvent) => invites.push(m));
+  a.sdk.onMessage(S2C.party, (m: PartySnapshot) => snapshots.push(m));
+  await sendAndWait(room, a, C2S.partyInvite, { requestId: newRequestId(), targetName: "Ally" });
+  await until(() => invites.at(-1)?.invites.length === 1, "เพื่อนได้รับคำเชิญ");
+  const invite = invites.at(-1)!.invites[0]!;
+  await sendAndWait(room, ally, C2S.partyAnswer, {
+    requestId: newRequestId(), inviteId: invite.inviteId, accept: true, rulesVersion: invite.rules.version,
+  });
+  await until(() => snapshots.at(-1)?.party?.members.length === 2, "มีสมาชิกสองคน");
+  learn(room, a, { "warrior.valor": 1 });
+  await cast(room, a, "warrior.valor", SPAWN);
+  room.advance(1100);
+  assert.equal(slime(room, 1).state.hp, 120);
+  const runtime = (p: TestPlayer) => (room as any).runtimes.get(p.sessionId);
+  assert.equal(runtime(a).banners.size, 1);
+  assert.equal(runtime(b).banners.size, 0);
+  assert.deepEqual(runtime(ally).banners, runtime(a).banners);
+  await sendAndWait(room, a, C2S.attack, { requestId: newRequestId(), kind: "basic", aimX: 1100, aimY: 800 });
+  room.advance(150);
+  assert.equal(slime(room, 1).state.hp, 101);
+  advanceUntil(room, () => runtime(a).banners.size === 0, "ธงหมดอายุ", 11000);
+});
+
+test("G4.15 คมสายฟ้าชิ่งเฉพาะการตีปกติครั้งที่สาม", async () => {
+  const { room } = await setup([{ x: 1100, y: 800 }, { x: 1080, y: 850 }]);
+  const a = await join(colyseus, room, "edge-player", "Edge");
+  learn(room, a, { "warrior.edge": 1 });
+  for (let i = 0; i < 3; i++) {
+    await sendAndWait(room, a, C2S.attack, { requestId: newRequestId(), kind: "basic", aimX: 1100, aimY: 800, targetId: "slime-1" });
+    room.advance(450);
+    if (i < 2) assert.equal(slime(room, 2).state.hp, 120);
+  }
+  assert.equal(slime(room, 2).state.hp, 101);
 });
