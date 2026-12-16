@@ -21,6 +21,7 @@ import {
   type SkillLineId,
 } from "../logic/skill-tree.ts";
 import { changeRank, dependent, previewPlan, validPlan, type SkillPlan } from "../logic/skill-plan.ts";
+import { bonusTier } from "@upclass/shared/data/warrior-bonuses.ts";
 import { skillDetails } from "../logic/skill-details.ts";
 import { TH } from "../logic/text-th.ts";
 import type { GrowthOutcome, GrowthView, ShopActions } from "../view/renderer.ts";
@@ -33,6 +34,22 @@ const STYLE_ID = "upclass-skill-window-style";
 const seconds = (ms?: number) => ms === undefined ? "—" : `${Number((ms / 1000).toFixed(2))} วินาที`;
 
 // ผลหลักในเกม และคำอธิบายสกิลติดตัวที่ยังอยู่ในขั้นออกแบบ
+function effectAtRank(id: string, rank: number) {
+  const tier = bonusTier(rank);
+  if (tier) {
+    switch (id) {
+      case "warrior.cleave": return "ฟันหนักใส่เป้าหลัก เป้ารองโดนดาเมจ 70%";
+      case "warrior.riposte": return `ขัดท่าสำเร็จ ตีแรงขึ้น ${tier === 2 ? 2 : 1} ครั้ง ภายใน 7 วิ`;
+      case "warrior.breather": return "พัก 3 วิ เริ่มฟื้น HP แล้วฟื้นซ้ำทุก 5 วิ";
+      case "warrior.storm": return `หมุนกวาดรอบตัว ${tier === 2 ? 4 : 3} ครั้ง เคลื่อนที่ได้ระหว่างใช้`;
+      case "warrior.edge": return `ตีโดน ${tier === 2 ? 2 : 3} ครั้ง สายฟ้าชิ่งได้ 2 เป้าหมาย`;
+      case "warrior.quake": return "กระแทกพื้น ศัตรูรับดาเมจเพิ่ม 10% นาน 6 วิ";
+      case "warrior.valor": return `เพิ่มพลังโจมตีให้ตนและปาร์ตี้นาน ${tier === 2 ? 15 : 10} วิ`;
+    }
+  }
+  return effects[id] ?? "สกิลติดตัวของนักรบ ไม่ต้องวางลงแถบลัด";
+}
+
 const effects: Readonly<Record<string, string>> = {
   "warrior.thrust": "พุ่งตรงผ่านศัตรู โจมตีทุกตัวในเส้นทาง",
   "warrior.skill1": "กวาดศัตรูเป็นวงกว้างด้านหน้าแล้วผลักให้ถอย",
@@ -546,10 +563,7 @@ export class SkillWindow {
     }
     const title = el("div", "skw-level-head", panel);
     el("b", "", title).textContent = "โบนัสตามระดับ";
-    if (info.bonuses.some(b => b.state === "preview")) {
-      el("small", "", title).textContent = "ตัวอย่างยังไม่มีผลในการต่อสู้";
-    }
-    const labels = { active: "ปลดแล้ว", planned: "ในแผน", next: "ถัดไป", locked: "ยังล็อก", preview: "ตัวอย่าง" };
+    const labels = { active: "ปลดแล้ว", planned: "ในแผน", next: "ถัดไป", locked: "ยังล็อก" };
     const rows = info.bonuses;
     const list = el("div", "skw-bonus-list", panel);
     for (const row of rows) {
@@ -590,7 +604,7 @@ export class SkillWindow {
     for (let i = 0; i < (def?.maxRank ?? 0); i++) el("i", i < actual ? "on" : i < rank ? "planned" : "", dt.pips);
     const block = learnBlock(id, ranks, points);
     const required = dependent(this.plan, id);
-    dt.effect.textContent = effects[id] ?? "สกิลติดตัวของนักรบ ไม่ต้องวางลงแถบลัด";
+    dt.effect.textContent = effectAtRank(id, actual);
     dt.status.textContent = this.feedback || (required ? `คืนแต้มของ “${required.name}” ก่อนลดระดับนี้`
       : block === "needs" ? "" : block ? (TH.skills.block[block] ?? "")
       : rank > actual ? `วางไว้ Lv. ${actual} → ${rank} · ยังไม่ใช้แต้มจริง`
@@ -804,7 +818,7 @@ export function ensureStyle(): void {
 .skw-bonus i{display:grid;place-items:center;width:15px;height:15px;border:1px solid #829690;border-radius:4px;font:700 14px/15px Arial}
 .skw-bonus img{width:14px;height:14px}
 .skw-bonus small{padding:1px 7px;border-radius:5px;background:#315454;font:${T.emphasis} 12px/17px ${font}}
-.skw-bonus[data-state=preview]{color:#c3d2ce}
+
 .skw-bonus[data-state=active]{color:#8cebbf}
 .skw-bonus[data-state=active] i{color:#11382c;background:#8cebbf}
 .skw-bonus:is([data-state=planned],[data-state=next]){color:#ffcf78}
