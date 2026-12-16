@@ -10,6 +10,22 @@ import {
   MEADOW_V64_MAP,
   MEADOW_V64_PLACEMENTS,
 } from "./meadow-v64.generated.ts";
+import { HOLLOWWOOD_01 as forestBase } from "./hollowwood.generated.ts";
+import { CAMP_BASE } from "./caravan-camp.generated.ts";
+import { FOREST_STAIRS, WATCHTOWER as towerBase } from "./west-fields.generated.ts";
+import { CAMP_OPEN, WEST_OPEN } from "./west-access.ts";
+export { FOREST_STAIRS };
+export const CARAVAN_CAMP: MapLayout = CAMP_OPEN ? CAMP_BASE : {
+  ...CAMP_BASE, links: CAMP_BASE.links!.map(g => ({ ...g, to: null })),
+};
+export const WATCHTOWER: MapLayout = CAMP_OPEN ? {
+  ...towerBase, links: towerBase.links!.map(g => g.id === "caravan" ? { ...g, to: CARAVAN_CAMP.id } : g),
+} : towerBase;
+export const HOLLOWWOOD_01: MapLayout = WEST_OPEN ? {
+  ...forestBase,
+  links: forestBase.links!.map(g => g.id === "moss-pass" ? { ...g, to: FOREST_STAIRS.id } : g),
+} : forestBase;
+import { FIELD_DEFS, FIELD_LINKS, fieldProps } from "./meadow-gates.ts";
 import { TOWN_01 } from "./town-01.ts";
 
 /** ขอบชน 1 ชิ้น วัดจากจุดยึด · กล่องเป็นแนวตรงตามแกน (ไม่หมุน) จุด (dx, dy) คือกลางกล่อง */
@@ -67,7 +83,7 @@ export interface MapLandmark {
 
 /**
  * จุดเชื่อมแมพ: ผู้เล่นเดินเข้าวง (x, y, radius) แล้วเซิร์ฟเวอร์จะย้ายไปแมพ to
- * ตอนนี้ to เป็น null ทุกจุด = เตรียมตำแหน่งไว้เฉย ๆ เซิร์ฟเวอร์ยังไม่ทำอะไร
+ * to เป็น null เมื่อยังไม่เปิดให้เดินทาง
  * arrive คือจุดยืนเมื่อเดินกลับมาจากแมพปลายทาง (ต้องเป็นที่ว่าง ห่างวงจุดเชื่อมพอไม่ให้เด้งไปมา)
  */
 export interface MapLink {
@@ -81,30 +97,27 @@ export interface MapLink {
 }
 
 /** ชนิดของประกอบของทุ่งใบอ่อน v64 (ค่าเริ่มต้นของแมพที่ไม่ได้ใส่ defs) · แมพอื่นใช้ propDefsOf(layout) */
-export const PROP_DEFS: Readonly<Record<string, PropDef>> = MEADOW_V64_DEFS;
+export const PROP_DEFS: Readonly<Record<string, PropDef>> = { ...MEADOW_V64_DEFS, ...FIELD_DEFS };
 
 /** ขอบชนของของประกอบที่ใช้กับแมพนี้ (ใช้ทุกที่ที่ต้องหา def ของ placement ห้ามหาจาก PROP_DEFS ตรง ๆ) */
 export function propDefsOf(layout: Pick<MapLayout, "defs">): Readonly<Record<string, PropDef>> {
   return layout.defs ?? PROP_DEFS;
 }
 
-/**
- * ทุ่งใบอ่อน 1 · ผังเต็มพื้นที่ v64 (สถานะภาพ: proposal รอเจ้าของตรวจรับ)
- * จุดเชื่อมประตูเมืองและปากถ้ำวัดจากขอบชนของ town-gate (6620,572) และ grotto (960,644)
- */
+/** G9.29 · Keep the v64 terrain and its eleven original landmark IDs. */
+const villageExit = FIELD_LINKS.find(link => link.id === "town-gate")!;
 export const MEADOW_01: MapLayout = {
   ...MEADOW_V64_MAP,
   spawn: { ...MEADOW_V64_MAP.spawn },
-  props: MEADOW_V64_PLACEMENTS,
-  landmarks: MEADOW_V64_LANDMARKS,
-  links: [
-    // ช่องประตูกว้าง 139 (ระหว่างกำแพงสองฝั่ง) ใต้คานประตู · ยืนใต้ซุ้มประตูแล้วถือว่าถึงจุดเชื่อม
-    { id: "town-gate", label: "ประตูเมืองนักผจญภัย", x: 6620, y: 560, radius: 56, arrive: { x: 6620, y: 720 }, to: "town-01" },
-    // หน้าปากถ้ำ (ขอบล่างของตัวถ้ำอยู่ที่ y 723)
-    { id: "cave", label: "ถ้ำผาหมอก", x: 960, y: 762, radius: 60, arrive: { x: 960, y: 860 }, to: null },
-  ],
+  props: fieldProps(MEADOW_V64_PLACEMENTS),
+  landmarks: MEADOW_V64_LANDMARKS.map(mark => mark.id === "city"
+    ? { ...mark, x: villageExit.x, y: villageExit.y, name: villageExit.label } : mark),
+  links: FIELD_LINKS,
 };
 
 export { TOWN_01, TOWN_01_SPOTS } from "./town-01.ts";
 
-export const MAP_LAYOUTS: Readonly<Record<string, MapLayout>> = { [MEADOW_01.id]: MEADOW_01, [TOWN_01.id]: TOWN_01 };
+export const MAP_LAYOUTS: Readonly<Record<string, MapLayout>> = { [MEADOW_01.id]: MEADOW_01, [TOWN_01.id]: TOWN_01, [HOLLOWWOOD_01.id]: HOLLOWWOOD_01,
+  [FOREST_STAIRS.id]: FOREST_STAIRS, [WATCHTOWER.id]: WATCHTOWER,
+  [CARAVAN_CAMP.id]: CARAVAN_CAMP,
+};
