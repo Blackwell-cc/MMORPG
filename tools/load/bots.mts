@@ -1,0 +1,272 @@
+// (G18.14 แชมป์ ทีม F 16 ธ.ค. 2026) ทดสอบโหลดแบบไม่มีหน้าจอ: บอท N ตัว (ไคลเอนต์ Colyseus ใน Node) เข้าทุ่งและเมือง
+// เดินวนใกล้จุดเกิด บอทในทุ่งไล่ตีมอนที่ใกล้ที่สุด แล้ววัดจาก /health ของเซิร์ฟเวอร์: เวลาต่อรอบ CPU หน่วยความจำ อัตราข้อความ
+// ใช้กับเซิร์ฟเวอร์ทดสอบของตัวเองเท่านั้น (tools/load/load-server.mts หรือ npm run beta บนเครื่องตัวเอง) ห้ามยิงเซิร์ฟเวอร์คนอื่น
+//
+//   npm run beta:load -- --url http://127.0.0.1:2902 --invite UPC-LOAD-TEST --bots 30 [--town 0.3] [--minutes 3] [--warmup 30] [--out ผล.json]
+//
+// บอทชื่อ botT… เริ่มเมือง (load-server พาไป) · botF… เริ่มทุ่ง · ตัวละครถูกสร้างจริงในไฟล์บันทึกทิ้งได้ของเซิร์ฟเวอร์ทดสอบ
+import { randomBytes } from "node:crypto";
+import { writeFileSync } from "node:fs";
+import { Client, type Room } from "@colyseus/sdk";
+import { C2S, ROOM_FIELD, readJoinRedirect } from "@upclass/shared";
+
+const args = process.argv.slice(2);
+const opt = (name: string, fallback: string): string => {
+  const i = args.indexOf(`--${name}`);
+  return i >= 0 && args[i + 1] !== undefined ? args[i + 1]! : fallback;
+};
+const url = opt("url", "http://127.0.0.1:2902").replace(/\/$/, "");
+const host = new URL(url).hostname;
+if (!["127.0.0.1", "localhost", "::1", "[::1]"].includes(host)) {
+  console.error("บอททดสอบโหลดยิงได้เฉพาะเซิร์ฟเวอร์ในเครื่องตัวเอง (127.0.0.1 / localhost)");
+  process.exit(2);
+}
+if (["2567", "5173"].includes(new URL(url).port)) {
+  console.error("พอร์ต 2567 และ 5173 เป็นของเครื่องพัฒนาของเจ้าของ ห้ามยิง");
+  process.exit(2);
+}
+const invite = opt("invite", "");
+const botCount = Number(opt("bots", "10"));
+const townShare = Number(opt("town", "0.3"));
+const minutes = Number(opt("minutes", "3"));
+const warmupSec = Number(opt("warmup", "30"));
+const rampMs = Number(opt("ramp", "150"));
+const out = opt("out", "");
+const label = opt("label", `N${botCount}`);
+const runTag = randomBytes(3).toString("hex");
+
+// ---------- ตัวนับฝั่งบอท ----------
+const tally = { joined: 0, joinFailed: 0, rejoins: 0, sent: 0, recvMsgs: 0, recvBytes: 0, patches: 0, attacks: 0, errors: [] as string[] };
+
+type Vec = { x: number; y: number };
+type Mon = { id: string; x: number; y: number; hp: number; mode: string };
+type Me = { x: number; y: number; hp: number; downAt: number };
+
+class Bot {
+  private room: Room | null = null;
+  private stopping = false;
+  private anchor: Vec | null = null;
+  private dir: Vec = { x: 0, y: 0 };
+  private nextTurn = 0;
+  private nextAttack = 0;
+  private seq = 0;
+  private attackSeq = 0;
+  private timer: NodeJS.Timeout | null = null;
+  readonly key: string;
+  readonly name: string;
+
+  constructor(
+    private readonly client: Client,
+    readonly index: number,
+    readonly town: boolean,
+  ) {
+    this.key = `load-${runTag}-${index}-${randomBytes(8).toString("hex")}`;
+    this.name = `${town ? "botT" : "botF"}${runTag.slice(0, 3)}${index}`;
+  }
+
+  async start(): Promise<void> {
+    let roomName = ROOM_FIELD;
+    for (let i = 0; i < 4; i++) {
+      try {
+        this.room = await this.client.joinOrCreate(roomName, { playerKey: this.key, name: this.name, inviteCode: invite || undefined });
+        break;
+      } catch (err) {
+        const redirect = readJoinRedirect(err);
+        if (!redirect) throw err;
+        roomName = redirect.roomName;
+      }
+    }
+    const room = this.room;
+    if (!room) throw new Error("พาไปห้องอื่นเกิน 4 ครั้ง");
+    room.onMessage("*", () => tally.recvMsgs++);
+    room.onStateChange(() => tally.patches++);
+    try {
+      // นับขนาดข้อมูลที่ได้รับ (สถานะ + ข้อความ) จากตัวเชื่อมต่อของ SDK
+      const events = (room as unknown as { connection: { events: { onmessage?: (e: { data: ArrayBuffer | string }) => void } } }).connection.events;
+      const orig = events.onmessage;
+      if (orig) {
+        events.onmessage = (e) => {
+          tally.recvBytes += typeof e.data === "string" ? e.data.length : e.data.byteLength;
+          orig(e);
+        };
+      }
+    } catch {
+      // ไม่มีตัวนับขนาดก็วัดอย่างอื่นต่อได้
+    }
+    room.onLeave((code) => {
+      this.halt();
+      if (this.stopping) return;
+      tally.errors.push(`${this.name} หลุด ${code}`);
+      tally.rejoins++;
+      setTimeout(() => void this.start().catch((e) => tally.errors.push(`${this.name} เข้าใหม่ไม่ได้ ${String(e?.message ?? e)}`)), 1000 + Math.random() * 1000);
+    });
+    tally.joined++;
+    this.timer = setInterval(() => this.think(), 250);
+  }
+
+  private halt(): void {
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null;
+  }
+
+  private send(type: string, msg: unknown): void {
+    if (!this.room) return;
+    this.room.send(type, msg);
+    tally.sent++;
+  }
+
+  private move(x: number, y: number): void {
+    const len = Math.hypot(x, y);
+    const nx = len > 0 ? Math.round((x / len) * 100) / 100 : 0;
+    const ny = len > 0 ? Math.round((y / len) * 100) / 100 : 0;
+    if (nx === this.dir.x && ny === this.dir.y) return;
+    this.dir = { x: nx, y: ny };
+    this.send(C2S.input, { seq: ++this.seq, moveX: nx, moveY: ny });
+  }
+
+  private think(): void {
+    const room = this.room;
+    if (!room) return;
+    const state = room.state as { players?: { get(id: string): Me | undefined }; monsters?: { forEach(fn: (m: Mon) => void): void } };
+    const me = state.players?.get(room.sessionId);
+    if (!me) return;
+    this.anchor ??= { x: me.x, y: me.y };
+    if (me.hp <= 0 || me.downAt > 0) return this.move(0, 0);
+    const now = Date.now();
+
+    if (!this.town && state.monsters) {
+      let best: Mon | null = null;
+      let bestD = 700;
+      state.monsters.forEach((m) => {
+        if (m.hp <= 0 || m.mode === "dead") return;
+        const d = Math.hypot(m.x - me.x, m.y - me.y);
+        if (d < bestD) {
+          best = m;
+          bestD = d;
+        }
+      });
+      const target = best as Mon | null;
+      if (target) {
+        if (bestD > 70) this.move(target.x - me.x, target.y - me.y);
+        else this.move(0, 0);
+        if (bestD < 140 && now >= this.nextAttack) {
+          this.nextAttack = now + 600 + Math.random() * 300;
+          tally.attacks++;
+          this.send(C2S.attack, { requestId: `${this.name}-${++this.attackSeq}`, kind: "basic", aimX: target.x, aimY: target.y, targetId: target.id });
+        }
+        return;
+      }
+    }
+    // เดินเล่นรอบจุดเกิด เปลี่ยนทิศทุก 1.5–3 วินาที ออกไกลเกิน 350 px แล้วเดินกลับ
+    if (now >= this.nextTurn) {
+      this.nextTurn = now + 1500 + Math.random() * 1500;
+      const away = Math.hypot(me.x - this.anchor.x, me.y - this.anchor.y);
+      if (away > 350) this.move(this.anchor.x - me.x, this.anchor.y - me.y);
+      else if (Math.random() < 0.2) this.move(0, 0);
+      else {
+        const a = Math.random() * Math.PI * 2;
+        this.move(Math.cos(a), Math.sin(a));
+      }
+    }
+  }
+
+  async stop(): Promise<void> {
+    this.stopping = true;
+    this.halt();
+    try {
+      await this.room?.leave();
+    } catch {
+      // ปิดอยู่แล้ว
+    }
+  }
+}
+
+// ---------- ตัวอ่าน /health ----------
+type Health = {
+  rooms: number;
+  players: number;
+  byRoom: Record<string, { rooms: number; players: number }>;
+  tick: { avgMs: number; p95Ms: number; maxMs: number; total: number; totalMs: number };
+  messages: { total: number; totalMs: number; errors: number };
+  eventLoop: { p50Ms: number; p99Ms: number; maxMs: number; lastMinute: { p99Ms: number; maxMs: number } };
+  memoryMB: { rss: number; heapUsed: number };
+  cpuMicros: { user: number; system: number };
+};
+async function health(): Promise<Health & { at: number }> {
+  const res = await fetch(`${url}/health`);
+  return { ...((await res.json()) as Health), at: Date.now() };
+}
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+// ---------- เริ่ม ----------
+const client = new Client(url);
+const towns = Math.round(botCount * townShare);
+const bots = Array.from({ length: botCount }, (_, i) => new Bot(client, i + 1, i < towns));
+console.log(`[load ${label}] บอท ${botCount} ตัว (เมือง ${towns} ทุ่ง ${botCount - towns}) · อุ่นเครื่อง ${warmupSec} วิ · วัด ${minutes} นาที · ${url}`);
+const idle = await health();
+const botCpu0 = process.cpuUsage();
+for (const b of bots) {
+  b.start().catch((e) => {
+    tally.joinFailed++;
+    tally.errors.push(`${b.name} เข้าไม่ได้ ${String((e as Error)?.message ?? e)}`);
+  });
+  await sleep(rampMs);
+}
+await sleep(warmupSec * 1000);
+const a = await health();
+const tallyA = { ...tally, errors: [] };
+const samples: Array<Health & { at: number }> = [a];
+const end = Date.now() + minutes * 60_000;
+while (Date.now() < end) {
+  await sleep(Math.min(5000, Math.max(0, end - Date.now())));
+  samples.push(await health());
+}
+const b = samples[samples.length - 1]!;
+const botCpu = process.cpuUsage(botCpu0);
+await Promise.all(bots.map((x) => x.stop()));
+
+const sec = (b.at - a.at) / 1000;
+const cpuMs = (b.cpuMicros.user + b.cpuMicros.system - a.cpuMicros.user - a.cpuMicros.system) / 1000;
+const ticks = b.tick.total - a.tick.total;
+const msgs = b.messages.total - a.messages.total;
+const r1 = (n: number) => Math.round(n * 10) / 10;
+const r2 = (n: number) => Math.round(n * 100) / 100;
+const result = {
+  label,
+  bots: botCount,
+  town: towns,
+  field: botCount - towns,
+  seconds: Math.round(sec),
+  players: b.players,
+  rooms: b.byRoom,
+  server: {
+    cpuPct: r1((cpuMs / (sec * 1000)) * 100),
+    tickAvgMs: ticks ? r2((b.tick.totalMs - a.tick.totalMs) / ticks) : 0,
+    tickP95MsWorst: r2(Math.max(...samples.map((s) => s.tick.p95Ms))),
+    tickMaxMs: r2(Math.max(...samples.map((s) => s.tick.maxMs))),
+    ticksPerSec: r1(ticks / sec),
+    msgsInPerSec: r1(msgs / sec),
+    msgHandlerAvgMs: msgs ? Math.round(((b.messages.totalMs - a.messages.totalMs) / msgs) * 1000) / 1000 : 0,
+    msgErrors: b.messages.errors - a.messages.errors,
+    eventLoopP99MsWorst: r2(Math.max(...samples.map((s) => s.eventLoop.lastMinute.p99Ms), b.eventLoop.p99Ms)),
+    eventLoopMaxMs: r2(Math.max(...samples.map((s) => s.eventLoop.maxMs))),
+    rssMB: { idle: idle.memoryMB.rss, max: Math.max(...samples.map((s) => s.memoryMB.rss)) },
+    heapMB: { idle: idle.memoryMB.heapUsed, max: Math.max(...samples.map((s) => s.memoryMB.heapUsed)) },
+  },
+  bots_side: {
+    joined: tally.joined,
+    joinFailed: tally.joinFailed,
+    rejoins: tally.rejoins,
+    sentPerSec: r1((tally.sent - tallyA.sent) / sec),
+    attacksPerSec: r1((tally.attacks - tallyA.attacks) / sec),
+    recvKBpsPerBot: r2((tally.recvBytes - tallyA.recvBytes) / 1024 / sec / botCount),
+    recvKBpsTotal: r1((tally.recvBytes - tallyA.recvBytes) / 1024 / sec),
+    patchesPerSecPerBot: r1((tally.patches - tallyA.patches) / sec / botCount),
+    msgsPerSecPerBot: r1((tally.recvMsgs - tallyA.recvMsgs) / sec / botCount),
+    botProcessCpuPct: r1(((botCpu.user + botCpu.system) / 1000 / ((Date.now() - idle.at) || 1)) * 100),
+    errors: tally.errors.slice(0, 20),
+  },
+};
+console.log(JSON.stringify(result, null, 2));
+if (out) writeFileSync(out, JSON.stringify(result, null, 2));
+process.exit(tally.joinFailed > 0 ? 1 : 0);

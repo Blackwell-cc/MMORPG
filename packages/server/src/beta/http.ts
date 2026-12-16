@@ -1,0 +1,207 @@
+// (G17.7 G17.9 G17.2 แชมป์ ทีม F 16 ธ.ค. 2026) ทางเข้า HTTP ของโหมดจริง บนพอร์ตเดียวกับ WebSocket ของ Colyseus
+// /health        สถานะเซิร์ฟเวอร์ (รุ่น เวลาเปิด ห้อง ผู้เล่น เวลาต่อรอบ หน่วยความจำ) ไม่มีข้อมูลผู้เล่น
+// /beta          หน้าเกมถามว่าต้องใช้รหัสเชิญไหม
+// /beta/invite   POST {code} ตรวจรหัสก่อนเข้า (เซิร์ฟเวอร์ตรวจซ้ำตอนเข้าห้องเสมอ)
+// ที่เหลือ        ไฟล์หน้าเกมที่ build แล้ว (packages/client/dist) ไม่มีไฟล์ = 404
+// Colyseus ตอบเส้นทางของตัวเอง (/matchmake/...) ก่อน ที่เหลือจึงมาถึงที่นี่ (ตัวเลือก express ของ defineServer)
+import { createReadStream, existsSync, statSync } from "node:fs";
+import type { IncomingMessage, ServerResponse } from "node:http";
+import { extname, join, normalize, resolve, sep } from "node:path";
+import { BETA_INFO_PATH, BETA_INVITE_PATH, type BetaInfo } from "@upclass/shared/beta.ts";
+import { inviteGate } from "./invite.ts";
+import { betaLog, maskIp } from "./log.ts";
+import { serverStats } from "./instrument.ts";
+
+/** ส่วนที่ใช้ของแอป express (ไม่ต้องพึ่งชนิดข้อมูลของ express) */
+export interface MiddlewareHost {
+  use(fn: (req: IncomingMessage, res: ServerResponse, next: (err?: unknown) => void) => void): unknown;
+}
+
+export interface BetaHttpOptions {
+  production: boolean;
+  version: string;
+  /** โฟลเดอร์หน้าเกมที่ build แล้ว · ไม่ส่ง = ไม่เสิร์ฟไฟล์ (โหมดพัฒนาใช้ Vite) */
+  clientDist?: string;
+  startedAt?: number;
+}
+
+const TYPES: Record<string, string> = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".map": "application/json; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+  ".gif": "image/gif",
+  ".ico": "image/x-icon",
+  ".woff": "font/woff",
+  ".woff2": "font/woff2",
+  ".ttf": "font/ttf",
+  ".mp3": "audio/mpeg",
+  ".ogg": "audio/ogg",
+  ".wav": "audio/wav",
+  ".m4a": "audio/mp4",
+  ".txt": "text/plain; charset=utf-8",
+};
+
+/** หัวข้อความกันหน้าเกมถูกฝังในเว็บอื่นและเดาชนิดไฟล์ */
+const SAFE_HEADERS = {
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "SAMEORIGIN",
+  "Referrer-Policy": "same-origin",
+};
+
+function sendJson(res: ServerResponse, status: number, body: unknown): void {
+  const text = JSON.stringify(body);
+  res.writeHead(status, { ...SAFE_HEADERS, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "Content-Length": Buffer.byteLength(text) });
+  res.end(text);
+}
+
+function readBody(req: IncomingMessage, limit: number): Promise<string> {
+  return new Promise((done, fail) => {
+    let size = 0;
+    const parts: Buffer[] = [];
+    req.on("data", (c: Buffer) => {
+      size += c.length;
+      if (size > limit) {
+        fail(new Error("body-too-large"));
+        req.destroy();
+        return;
+      }
+      parts.push(c);
+    });
+    req.on("end", () => done(Buffer.concat(parts).toString("utf8")));
+    req.on("error", fail);
+  });
+}
+
+function clientIp(req: IncomingMessage): string | undefined {
+  // หลังพร็อกซีหรือลิงก์ชั่วคราว ที่อยู่จริงอยู่ใน X-Forwarded-For ตัวแรก
+  const fwd = req.headers["x-forwarded-for"];
+  const first = (Array.isArray(fwd) ? fwd[0] : fwd)?.split(",")[0]?.trim();
+  return first || req.socket.remoteAddress || undefined;
+}
+
+/** ไฟล์ภายในโฟลเดอร์หน้าเกม (กันขอไฟล์นอกโฟลเดอร์ด้วย ..) · ไม่มี = undefined */
+export function resolveStatic(root: string, urlPath: string): string | undefined {
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(urlPath.split("?")[0]!.split("#")[0]!);
+  } catch {
+    return undefined;
+  }
+  if (decoded.includes("\0")) return undefined;
+  const rel = decoded === "/" || decoded === "" ? "index.html" : decoded.replace(/^\/+/, "");
+  const base = resolve(root);
+  const file = resolve(base, normalize(rel));
+  if (file !== base && !file.startsWith(base + sep)) return undefined;
+  try {
+    const st = statSync(file);
+    if (st.isDirectory()) {
+      const index = join(file, "index.html");
+      return existsSync(index) ? index : undefined;
+    }
+    return st.isFile() ? file : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function serveFile(req: IncomingMessage, res: ServerResponse, file: string, root: string): void {
+  const st = statSync(file);
+  const type = TYPES[extname(file).toLowerCase()] ?? "application/octet-stream";
+  // ไฟล์ใน assets/ มีรหัสในชื่อ (Vite) เก็บแคชได้นาน · index.html และอื่น ๆ ต้องถามใหม่ทุกครั้ง (อัปเดตแล้วเห็นทันที)
+  const hashed = file.startsWith(join(resolve(root), "assets") + sep);
+  const etag = `W/"${st.size.toString(16)}-${Math.floor(st.mtimeMs).toString(16)}"`;
+  const headers: Record<string, string | number> = {
+    ...SAFE_HEADERS,
+    "Content-Type": type,
+    "Cache-Control": hashed ? "public, max-age=31536000, immutable" : "no-cache",
+    ETag: etag,
+  };
+  if (req.headers["if-none-match"] === etag) {
+    res.writeHead(304, headers);
+    res.end();
+    return;
+  }
+  headers["Content-Length"] = st.size;
+  res.writeHead(200, headers);
+  if (req.method === "HEAD") {
+    res.end();
+    return;
+  }
+  createReadStream(file).on("error", () => res.destroy()).pipe(res);
+}
+
+export function healthBody(opts: BetaHttpOptions, startedAt: number): Record<string, unknown> {
+  const s = serverStats();
+  const mem = process.memoryUsage();
+  const cpu = process.cpuUsage();
+  return {
+    ok: true,
+    version: opts.version,
+    mode: opts.production ? "production" : "dev",
+    uptimeSec: Math.round((Date.now() - startedAt) / 1000),
+    rooms: s.rooms,
+    players: s.players,
+    byRoom: s.byRoom,
+    inviteRequired: inviteGate().required,
+    tick: s.tick,
+    messages: s.messages,
+    joins: s.joins,
+    leaves: s.leaves,
+    rejected: s.rejected,
+    eventLoop: s.eventLoop,
+    memoryMB: { rss: Math.round(mem.rss / 1048576), heapUsed: Math.round(mem.heapUsed / 1048576) },
+    cpuMicros: { user: cpu.user, system: cpu.system },
+    node: process.version,
+  };
+}
+
+/** ติดตั้งเส้นทาง HTTP ของโหมดจริงลงแอป express ที่ Colyseus สร้าง */
+export function mountBetaHttp(app: MiddlewareHost, opts: BetaHttpOptions): void {
+  const startedAt = opts.startedAt ?? Date.now();
+  const dist = opts.clientDist && existsSync(join(opts.clientDist, "index.html")) ? resolve(opts.clientDist) : undefined;
+  app.use((req, res, next) => {
+    const path = (req.url ?? "/").split("?")[0]!;
+    const method = req.method ?? "GET";
+    try {
+      if (path === "/health" && (method === "GET" || method === "HEAD")) return sendJson(res, 200, healthBody(opts, startedAt));
+      if (path === BETA_INFO_PATH && method === "GET") {
+        const info: BetaInfo = { beta: opts.production, inviteRequired: inviteGate().required, version: opts.version };
+        return sendJson(res, 200, info);
+      }
+      if (path === BETA_INVITE_PATH && method === "POST") {
+        void readBody(req, 1024)
+          .then((text) => {
+            let code: unknown;
+            try {
+              code = (JSON.parse(text) as { code?: unknown }).code;
+            } catch {
+              code = undefined;
+            }
+            const ip = clientIp(req);
+            const result = inviteGate().check(code, ip);
+            if (!result.ok) betaLog("join-rejected", { room: "invite-check", reason: result.reason, net: maskIp(ip) });
+            sendJson(res, result.ok ? 200 : 403, result);
+          })
+          .catch(() => sendJson(res, 413, { ok: false }));
+        return;
+      }
+      if (dist && (method === "GET" || method === "HEAD")) {
+        const file = resolveStatic(dist, path);
+        if (file) return serveFile(req, res, file, dist);
+      }
+      next();
+    } catch (err) {
+      betaLog("error", { where: "http", path: path.slice(0, 80), error: err as Error });
+      if (!res.headersSent) sendJson(res, 500, { ok: false });
+      else res.destroy();
+    }
+  });
+}
