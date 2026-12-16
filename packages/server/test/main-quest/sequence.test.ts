@@ -96,3 +96,10 @@ test('delayed inspect retry cannot complete the next point without another confi
  assert.equal((await s.mainQuest!.act(id,r,next.objective!.target.mapId,next.objective!.target)).repeated,true);
  assert.deepEqual(await s.mainQuest!.view(id),next);
 });
+
+test('accept and submit use their respective NPC points at range boundary',async t=>{
+ const s=tempSaves(t).open(),id=await seed(s),v=await s.mainQuest!.view(id);assert.equal(v.npc.id,'luna');
+ const edge={x:v.npc.x-130,y:v.npc.y};assert.equal((await s.mainQuest!.act(id,request(v.questId,'accept'),v.npc.mapId,edge)).ok,true);
+ await finishObjectives(s,id);const ready=await s.mainQuest!.view(id);assert.equal(ready.npc.id,'mina');
+ assert.equal((await s.mainQuest!.act(id,request(v.questId,'submit'),ready.npc.mapId,{x:ready.npc.x+130,y:ready.npc.y})).ok,true);
+});
