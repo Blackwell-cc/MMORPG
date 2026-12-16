@@ -2,7 +2,7 @@
 // ตัดสินด้วย decideFriend ชุดเดียวกับ SQLite (persistence/friend-sql.ts) ผลจึงตรงกัน
 import { decideFriend, type FriendStep } from "@upclass/shared/rules/friends.ts";
 import { playerNameKey } from "@upclass/shared/rules/player-name.ts";
-import type { FriendCommit, FriendGraph, FriendLedger, NameLookup, PlayerCard } from "../social/friend-ledger.ts";
+import type { BlockEntry, FriendCommit, FriendGraph, FriendLedger, NameLookup, PlayerCard } from "../social/friend-ledger.ts";
 
 export interface MemoryPlayers {
   /** ตัวละครที่มีจริง: ชื่อ เลเวล · ไม่มี = undefined */
@@ -19,6 +19,8 @@ export function createMemoryFriendLedger(players: MemoryPlayers): FriendLedger {
   /** from|to → เวลาส่ง */
   const requests = new Map<string, number>();
   const seen = new Map<string, number>();
+  /** ผู้บล็อก|ผู้ถูกบล็อก → เวลา */
+  const blocks = new Map<string, number>();
   const pair = (a: string, b: string) => `${a}|${b}`;
   const count = <V>(map: Map<string, V>, side: 0 | 1, id: string) => [...map.keys()].filter((k) => k.split("|")[side] === id).length;
   const touch = (id: string, now: number) => seen.set(id, now);
@@ -46,7 +48,7 @@ export function createMemoryFriendLedger(players: MemoryPlayers): FriendLedger {
           aOutgoing: count(requests, 0, a),
           bIncoming: count(requests, 1, b),
         },
-        input.blocked,
+        input.blocked || blocks.has(pair(a, b)) || blocks.has(pair(b, a)),
         input.on ?? true,
       );
       if (!step.ok) return step;
@@ -85,6 +87,21 @@ export function createMemoryFriendLedger(players: MemoryPlayers): FriendLedger {
       const plain = all.filter((p) => p.name === raw);
       if (plain.length > 1) return "ambiguous";
       return plain[0] ? { playerId: plain[0].playerId } : undefined;
+    },
+    async blockList(playerId): Promise<BlockEntry[]> {
+      const out: BlockEntry[] = [];
+      for (const [k, at] of blocks) {
+        const [from, to] = k.split("|") as [string, string];
+        const c = from === playerId ? players.card(to) : undefined;
+        if (c) out.push({ playerId: to, name: c.name, at });
+      }
+      return out.sort((x, y) => x.at - y.at || (x.playerId < y.playerId ? -1 : 1));
+    },
+    async setBlock(blockerId, blockedId, on, now): Promise<boolean> {
+      if (blockerId === blockedId || !players.card(blockerId) || !players.card(blockedId)) return false;
+      if (!on) blocks.delete(pair(blockerId, blockedId));
+      else if (!blocks.has(pair(blockerId, blockedId))) blocks.set(pair(blockerId, blockedId), now);
+      return true;
     },
   };
 }

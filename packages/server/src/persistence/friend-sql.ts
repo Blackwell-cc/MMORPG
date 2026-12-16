@@ -3,7 +3,7 @@
 import type { DatabaseSync, StatementSync } from "node:sqlite";
 import { playerNameKey } from "@upclass/shared/rules/player-name.ts";
 import { decideFriend, type FriendStep } from "@upclass/shared/rules/friends.ts";
-import type { FriendCommit, FriendGraph, NameLookup, PlayerCard } from "../social/friend-ledger.ts";
+import type { BlockEntry, FriendCommit, FriendGraph, NameLookup, PlayerCard } from "../social/friend-ledger.ts";
 
 type Row = Record<string, unknown>;
 
@@ -24,6 +24,10 @@ export interface FriendStatements {
   card: StatementSync;
   byKey: StatementSync;
   byName: StatementSync;
+  blocks: StatementSync;
+  blockEither: StatementSync;
+  insertBlock: StatementSync;
+  deleteBlock: StatementSync;
 }
 
 export function prepareFriendStatements(db: DatabaseSync): FriendStatements {
@@ -44,6 +48,12 @@ export function prepareFriendStatements(db: DatabaseSync): FriendStatements {
     card: db.prepare("SELECT player_id, name, level, updated_at FROM players WHERE player_id = ?"),
     byKey: db.prepare("SELECT player_id FROM players WHERE name_key = ?"),
     byName: db.prepare("SELECT player_id FROM players WHERE name = ? LIMIT 2"),
+    blocks: db.prepare(
+      "SELECT b.blocked_id, p.name, b.created_at FROM chat_blocks b JOIN players p ON p.player_id = b.blocked_id WHERE b.blocker_id = ? ORDER BY b.created_at, b.blocked_id",
+    ),
+    blockEither: db.prepare("SELECT 1 FROM chat_blocks WHERE (blocker_id = ? AND blocked_id = ?) OR (blocker_id = ? AND blocked_id = ?) LIMIT 1"),
+    insertBlock: db.prepare("INSERT INTO chat_blocks (blocker_id, blocked_id, created_at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING"),
+    deleteBlock: db.prepare("DELETE FROM chat_blocks WHERE blocker_id = ? AND blocked_id = ?"),
   };
 }
 
@@ -74,7 +84,7 @@ export function commitFriendSql(q: FriendStatements, input: FriendCommit): Frien
       aOutgoing: n(q.countOut.get(a) as Row, "n"),
       bIncoming: n(q.countIn.get(b) as Row, "n"),
     },
-    input.blocked,
+    input.blocked || q.blockEither.get(a, b, b, a) !== undefined,
     input.on ?? true,
   );
   if (!step.ok) return step;
@@ -119,4 +129,17 @@ export function findPlayerByNameSql(q: FriendStatements, name: string): NameLook
   const plain = q.byName.all(raw) as Row[];
   if (plain.length > 1) return "ambiguous";
   return plain.length === 1 ? { playerId: s(plain[0]!, "player_id") } : undefined;
+}
+
+export function blockListSql(q: FriendStatements, playerId: string): BlockEntry[] {
+  return (q.blocks.all(playerId) as Row[]).map((r) => ({ playerId: s(r, "blocked_id"), name: s(r, "name"), at: n(r, "created_at") }));
+}
+
+/** ต้องเรียกใน BEGIN IMMEDIATE ของตัวบันทึก */
+export function setBlockSql(q: FriendStatements, blockerId: string, blockedId: string, on: boolean, now: number): boolean {
+  if (blockerId === blockedId) return false;
+  if (!q.card.get(blockerId) || !q.card.get(blockedId)) return false;
+  if (on) q.insertBlock.run(blockerId, blockedId, now);
+  else q.deleteBlock.run(blockerId, blockedId);
+  return true;
 }

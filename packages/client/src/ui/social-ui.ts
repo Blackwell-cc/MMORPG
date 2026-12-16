@@ -874,7 +874,7 @@ function css(): string {
 .frd-panel[hidden],.frd-pop[hidden],.frd-shade[hidden],.frd-badge[hidden],.frd-find-row[hidden]{display:none!important}
 .frd-icon{display:inline-block;flex:none;width:28px;height:28px;background:url(${icons}) 0 0/500% 500% no-repeat}
 .frd-icon.big{width:43px;height:43px}
-.frd-panel{position:absolute;z-index:38;width:${P.width}px;height:${P.height}px;transform:scale(var(--zoom,1));transform-origin:100% 0;display:flex;flex-direction:column;border-radius:17px;background:linear-gradient(120deg,#fff4d8,#f7e7bd);border:2px solid #e7b363;box-shadow:0 0 0 4px #142723,0 5px 0 4px #3d271f,0 15px 32px #0c1a19aa;overflow:hidden}
+.frd-panel{position:absolute;z-index:42;width:${P.width}px;height:${P.height}px;transform:scale(var(--zoom,1));transform-origin:100% 0;display:flex;flex-direction:column;border-radius:17px;background:linear-gradient(120deg,#fff4d8,#f7e7bd);border:2px solid #e7b363;box-shadow:0 0 0 4px #142723,0 5px 0 4px #3d271f,0 15px 32px #0c1a19aa;overflow:hidden}
 .frd-head{display:flex;align-items:center;gap:12px;height:68px;flex:none;padding:0 22px;background:linear-gradient(#245549,#133a36);color:#fff4d9;border-bottom:2px solid #cb9550}
 .frd-head h2{margin:0;font-size:27px;font-weight:600}
 .frd-online{margin-left:auto;margin-right:9px;display:flex;align-items:center;gap:9px;font-size:16px;color:#d9f6cd}

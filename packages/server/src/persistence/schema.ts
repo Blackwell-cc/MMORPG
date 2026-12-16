@@ -301,8 +301,8 @@ const MIGRATIONS: readonly string[] = [
     PRIMARY KEY (player_id, request_id)
   ) STRICT;
   `,
-  // รุ่น 11 (16 ธ.ค. G11.17 G11.19 G11.21 เพื่อนและคำขอเป็นเพื่อน · แชมป์ ทีม E): เพิ่มอย่างเดียว ข้อมูลเดิมอยู่ครบ (ทุกคนเริ่มไม่มีเพื่อน)
-  // ถ้ารุ่นอื่นรวมเข้า main ก่อน ให้ย้ายรายการนี้ไปต่อท้าย (เลขรุ่นที่ยังไม่รวมเปลี่ยนได้ · ทดสอบใช้ SCHEMA_VERSION ไม่เขียนเลข 11 ตายตัว)
+  // รุ่น 11 (16–17 ธ.ค. G11.17 G11.19 G11.21 เพื่อน คำขอ และบล็อกแชต G11.37 · แชมป์ ทีม E): เพิ่มอย่างเดียว ข้อมูลเดิมอยู่ครบ (ทุกคนเริ่มไม่มีเพื่อนและไม่บล็อกใคร)
+  // หัวหน้าตัดสิน 17 ธ.ค.: สังคมทั้งชุดเป็นรุ่นเดียว (รุ่น 11 ของทีม E) · เนื้อเรื่องหลักของทีม B เป็นรุ่น 12 ต่อจากนี้
   // friend_links: เพื่อน 1 คู่ = 2 แถว (ฝั่งละแถว) ดาวคนโปรดแยกรายผู้ใช้ · ลบเพื่อน = ลบทั้งสองแถวพร้อมดาว
   // friend_requests: คำขอที่รอตอบเท่านั้น (ตอบรับ ปฏิเสธ ยกเลิก = ลบแถว) คู่ละไม่เกิน 1 คำขอต่อทิศ
   //   ไม่มีตารางกันส่งซ้ำ: ผลของคำสั่งเพื่อนขึ้นกับสถานะคู่อย่างเดียว ส่งซ้ำได้ผลเดิมอยู่แล้ว (ขอซ้ำ = already-sent) · requestId จำในหน่วยความจำ
@@ -324,6 +324,16 @@ const MIGRATIONS: readonly string[] = [
     CHECK (from_id <> to_id)
   ) STRICT;
   CREATE INDEX friend_requests_to ON friend_requests (to_id);
+
+  -- chat_blocks: ผู้บล็อก → ผู้ถูกบล็อก (ทิศเดียว) · แชตของทีม ค อ่านเขียนผ่าน social/chat-block-store.ts · ชื่อที่แสดงอ่านจาก players ตอนโหลด (ชื่อปัจจุบัน)
+  CREATE TABLE chat_blocks (
+    blocker_id TEXT NOT NULL REFERENCES players (player_id),
+    blocked_id TEXT NOT NULL REFERENCES players (player_id),
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (blocker_id, blocked_id),
+    CHECK (blocker_id <> blocked_id)
+  ) STRICT;
+  CREATE INDEX chat_blocks_blocked ON chat_blocks (blocked_id);
   `,
 ];
 

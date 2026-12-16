@@ -47,6 +47,15 @@ export interface FriendCommit {
 
 export type NameLookup = { playerId: string } | "ambiguous" | undefined;
 
+/** คนที่ผู้เล่นบล็อกแชตไว้ (G11.5 G11.37) */
+export interface BlockEntry {
+  playerId: string;
+  /** ชื่อปัจจุบันของตัวละคร */
+  name: string;
+  /** บล็อกเมื่อ (ms) */
+  at: number;
+}
+
 /** ทุก commit อ่านสถานะคู่ ตัดสิน และเขียนในรายการเดียว ไม่สำเร็จไม่เขียนอะไร · ผู้เล่นที่ไม่มีในฐานข้อมูล = not-found */
 export interface FriendLedger {
   friendGraph(playerId: string): Promise<FriendGraph>;
@@ -55,4 +64,12 @@ export interface FriendLedger {
   playerCards(ids: readonly string[]): Promise<PlayerCard[]>;
   /** ชื่อที่ตั้งเอง (G1.2) เทียบด้วยกุญแจชื่อ · ชื่ออัตโนมัติเดิมเทียบตรงตัว ซ้ำหลายคน = "ambiguous" */
   findPlayerByName(name: string): Promise<NameLookup>;
+  /** บล็อกแชตของผู้เล่นคนนี้ (ทิศเดียว เก่าสุดก่อน) */
+  blockList(playerId: string): Promise<BlockEntry[]>;
+  /**
+   * on = บล็อก (บล็อกอยู่แล้ว = คงเวลาเดิม) · off = ปลด (ไม่ได้บล็อก = ไม่เปลี่ยน)
+   * คืน false = ไม่เขียน (บล็อกตัวเอง หรือผู้เล่นฝั่งใดไม่มีในฐานข้อมูล)
+   * commitFriend นับบล็อกในตารางนี้ด้วย (ทั้งสองทิศ) คนที่บล็อกกันขอเป็นเพื่อนหรือตอบรับไม่ได้แม้อีกฝ่ายไม่ได้ออนไลน์
+   */
+  setBlock(blockerId: string, blockedId: string, on: boolean, now: number): Promise<boolean>;
 }

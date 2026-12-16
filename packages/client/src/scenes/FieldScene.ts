@@ -74,6 +74,7 @@ import { EquipControl } from "./equip-control.ts";
 import { StorageControl } from "./storage-control.ts";
 // (G11.2 G11.12 แชมป์ ทีม E) ปาร์ตี้: หน้าต่าง กรอบ HUD คำเชิญ ติดตาม
 import { PartyControl } from "./party-control.ts";
+import { SocialControl } from "./social-control.ts";
 import { PARTY } from "@upclass/shared/data/party.ts";
 import { NameControl } from "./name-control.ts";
 import { StorageWindow } from "../ui/storage-window.ts";
@@ -108,7 +109,7 @@ export interface FieldSceneDeps {
   preloadRenderer?: (scene: Phaser.Scene) => void;
 }
 
-type KeyName = "W" | "A" | "S" | "D" | "Q" | "F" | "E" | "M" | "ESC" | "F8" | "F9" | "SHIFT" | HotbarKeyName | SkillKeyName;
+type KeyName = "W" | "A" | "S" | "D" | "Q" | "F" | "E" | "M" | "O" | "ESC" | "F8" | "F9" | "SHIFT" | HotbarKeyName | SkillKeyName;
 /** (G5.19) ปุ่มสกิลตายตัว R T G B Y (logic/warrior-skills.ts SKILL_KEYS) */
 type SkillKeyName = (typeof SKILL_KEYS)[number][0];
 /** (ร้านยารอบ 2) ช่องลัด 3–7 ใช้ยาที่วางไว้ · เลิกปุ่ม 1 */
@@ -127,7 +128,8 @@ const HOTBAR_KEY_NAMES: ReadonlyArray<[HotbarKeyName, string]> = [
 /** Q = ใช้สกิลในช่อง 1 (หัวหน้าตกลงเฟส 2 · ค่าเริ่มต้นช่อง 1 = ดาบกวาด ผู้เล่นเห็นเหมือนเดิม) */
 const Q_SLOT_KEY = "1";
 /** (แชมป์ 1.2.8) ปุ่มที่ทำงานครั้งต่อการกด (ไม่ใช่กดค้าง) · นับจากเหตุการณ์กดลงทั้งหมด ไม่ใช้ JustDown (logic/key-taps.ts) */
-const ONE_SHOT_KEYS = ["Q", "ESC", "F", "E", "M", "SHIFT", "F8", "F9"] as const satisfies readonly KeyName[];
+/** (G11.19 แชมป์ ทีม E) O = เปิด/ปิดรายชื่อเพื่อน (ยังไม่มีปุ่มในเมนู HUD) */
+const ONE_SHOT_KEYS = ["Q", "ESC", "F", "E", "M", "O", "SHIFT", "F8", "F9"] as const satisfies readonly KeyName[];
 /** การกดของแถบลัด: เลขช่อง "1"–"8" และ "Q" */
 const HOTBAR_TAPS: ReadonlySet<string> = new Set([...HOTBAR_KEY_NAMES.map(([, key]) => key), "Q"]);
 /** (G5.19) การกดปุ่มสกิลตายตัว R T G B Y */
@@ -239,6 +241,8 @@ export class FieldScene extends Phaser.Scene {
   private storage!: StorageControl;
   /** (G11.2 แชมป์ ทีม E) ปาร์ตี้ */
   private party!: PartyControl;
+  /** (G11.16 G11.17 G11.19 G11.21) เพื่อน คำขอ โปรไฟล์ */
+  private social!: SocialControl;
   /** (G11.2) ทางเดินตามคลิกตอนนี้มาจากการติดตามสมาชิก */
   private followSteering = false;
   /** (แชมป์ G1.2) หน้าตั้งชื่อครั้งแรก */
@@ -520,6 +524,20 @@ export class FieldScene extends Phaser.Scene {
       posOf: (id) => this.partyMemberPos(id),
       mapName: (id) => mapNameOf(id),
       hudPercent: () => this.hud.hudPercent?.() ?? 85,
+      profile: (t) => this.social.openProfile(t),
+      friends: () => this.social.open(),
+    });
+    this.social = new SocialControl({
+      link: this.link,
+      hud: this.hud,
+      host,
+      party: this.party,
+      newRequestId: () => this.newRequestId(),
+      selfId: () => (this.link.sessionId ? this.link.state?.players?.get(this.link.sessionId)?.id : undefined) || undefined,
+      selfName: () => (this.link.sessionId ? this.link.state?.players?.get(this.link.sessionId)?.name : undefined) ?? "",
+      serverNow: () => this.serverNow,
+      mapName: (id) => mapNameOf(id),
+      hudPercent: () => this.hud.hudPercent?.() ?? 85,
     });
     this.wireShopActions();
     this.applyMap(FIRST_MAP.id);
@@ -532,7 +550,7 @@ export class FieldScene extends Phaser.Scene {
     this.followProxy = this.add.zone(FIRST_MAP.width / 2, FIRST_MAP.height / 2, 1, 1);
     cam.startFollow(this.followProxy, false, 0.25, 0.25);
 
-    this.keys = this.input.keyboard!.addKeys("W,A,S,D,Q,F,E,M,ESC,F8,F9,SHIFT,ONE,TWO,THREE,FOUR,FIVE,SIX,SEVEN,EIGHT,R,T,G,B,Y") as Record<KeyName, Phaser.Input.Keyboard.Key>;
+    this.keys = this.input.keyboard!.addKeys("W,A,S,D,Q,F,E,M,O,ESC,F8,F9,SHIFT,ONE,TWO,THREE,FOUR,FIVE,SIX,SEVEN,EIGHT,R,T,G,B,Y") as Record<KeyName, Phaser.Input.Keyboard.Key>;
     // (แชมป์ 1.2.8) จำการกดจากเหตุการณ์กดลง (ปุ่มค้างไม่นับซ้ำ) · ปุ่มถูกทำลายพร้อมฉาก ตัวฟังหายไปด้วย · WASD ยังอ่านแบบกดค้าง (isDown)
     this.keyTaps.clear();
     for (const [name, key] of HOTBAR_KEY_NAMES) this.keyTaps.watch(key, this.keys[name], Phaser.Input.Keyboard.Events.DOWN);
@@ -580,6 +598,12 @@ export class FieldScene extends Phaser.Scene {
       l.on("partyEvent", (e) => this.party.onEvent(e)),
       l.on("reconnected", () => this.party.resend()),
       l.on("roomChanged", () => this.party.resend()),
+      l.on("friends", (e) => this.social.onFriends(e)),
+      l.on("friendResult", (e) => this.social.onFriendResult(e)),
+      l.on("friendEvent", (e) => this.social.onFriendEvent(e)),
+      l.on("profileResult", (e) => this.social.onProfileResult(e)),
+      l.on("reconnected", () => this.social.resend()),
+      l.on("roomChanged", () => this.social.resend()),
       l.on("nameRequired", (e) => this.naming?.onRequired(e)),
       l.on("reconnected", () => this.naming?.onReconnected()),
       l.on("roomChanged", () => this.naming?.onReconnected()),
@@ -598,6 +622,7 @@ export class FieldScene extends Phaser.Scene {
       this.storageWin?.destroy();
       this.storageWin = undefined;
       this.party.destroy();
+      this.social.destroy();
       this.naming?.destroy();
       this.naming = undefined;
       this.transferScreen?.destroy();
@@ -643,7 +668,9 @@ export class FieldScene extends Phaser.Scene {
     this.updateTelegraphs(serverNow, now);
     // Esc อ่านครั้งเดียวต่อเฟรม (หยิบได้ครั้งเดียวต่อการกด) แล้วแจกให้ทุกแผงที่ปิดด้วย Esc
     // (G11.2) หน้าต่าง/เมนูปาร์ตี้ที่เปิดอยู่ใช้ Esc ก่อน
-    const esc = this.keyTaps.take("ESC") && !this.party.escape();
+    // (G11.19) หน้าต่างเพื่อน/โปรไฟล์อยู่ชั้นบนกว่า ใช้ Esc ก่อนปาร์ตี้
+    const esc = this.keyTaps.take("ESC") && !this.social.escape() && !this.party.escape();
+    if (this.keyTaps.take("O") && this.transferTo === undefined) this.social.toggle();
     // (ลูกทีม ง เฟส 2) เลข 1–8 ใช้ของในช่องนั้น: ยา = ทางเดิมของร้านยา · สกิล = ทางเดียวกับ Q · Q = สกิลช่อง 1
     const skillPressed = this.readHotbarKeys();
     if (this.town) this.handleTownInput(now, connected, esc);
@@ -660,6 +687,7 @@ export class FieldScene extends Phaser.Scene {
     this.updateHud(now, state);
     this.hud.update(now, this.scale.width, this.scale.height);
     this.party.update(now, this.scale.width, this.scale.height);
+    this.social.update(now, this.scale.width, this.scale.height);
     this.updateRevive(state);
     this.updateWorldMap(now, state, esc);
 
@@ -2416,6 +2444,14 @@ export class FieldScene extends Phaser.Scene {
       potion: () => this.potions,
       /** (G11.2 แชมป์ ทีม E) ปาร์ตี้: debug() = สถานะ คำเชิญ แถว คำขอ log · toggle() เปิด/ปิดหน้าต่าง */
       party: { debug: () => this.party.debug(), toggle: () => this.party.toggleWindow() },
+      social: {
+        debug: () => this.social.debug(),
+        toggle: () => this.social.toggle(),
+        open: (tab?: "all" | "favorite" | "requests" | "blocked") => this.social.open(tab),
+        profile: (target: { playerId?: string; name: string }) => this.social.openProfile(target),
+        addFriend: (target: { playerId?: string; name: string }) => this.social.askAddFriend(target),
+        invite: (target: { playerId: string; name: string; level: number }) => this.social.askInvite(target),
+      },
       /**
        * (ลูกทีม ง เฟส 2) แถบลัด 1–8 · slots() ทุกช่อง · place(key, skillId) วางสกิลแบบหน้าต่างสกิล (ทีม ค ยังทำอยู่)
        * armSkillDrag(skillId): pointerdown ครั้งถัดไปเริ่มลากสกิลจริง (e2e ลากด้วยเมาส์จริงได้โดยไม่มีหน้าต่าง) · drops = ผลการลากวาง

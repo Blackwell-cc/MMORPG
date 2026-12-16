@@ -30,6 +30,7 @@ test("ฐานข้อมูลรุ่นล่าสุด (11 · 5 ระ�
       "buy_requests",
       "buyback_entries",
       "buyback_requests",
+      "chat_blocks",
       "equip_requests",
       "equipped_items",
       "friend_links",

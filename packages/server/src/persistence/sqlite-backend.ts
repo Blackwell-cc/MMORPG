@@ -37,8 +37,8 @@ import type { AllocateDecision, LearnDecision } from "@upclass/shared/rules/grow
 import { planDeposit } from "@upclass/shared/rules/storage.ts";
 import { decideName } from "./name-choice.ts";
 import { migrate } from "./schema.ts";
-import { commitFriendSql, findPlayerByNameSql, playerCardsSql, prepareFriendStatements, readFriendGraph, type FriendStatements } from "./friend-sql.ts";
-import type { FriendCommit, FriendGraph, NameLookup, PlayerCard } from "../social/friend-ledger.ts";
+import { blockListSql, commitFriendSql, findPlayerByNameSql, playerCardsSql, prepareFriendStatements, readFriendGraph, setBlockSql, type FriendStatements } from "./friend-sql.ts";
+import type { BlockEntry, FriendCommit, FriendGraph, NameLookup, PlayerCard } from "../social/friend-ledger.ts";
 import type { FriendStep } from "@upclass/shared/rules/friends.ts";
 import type {
   BagRules,
@@ -202,6 +202,18 @@ class SqliteSaveBackend implements SaveBackend {
   async findPlayerByName(name: string): Promise<NameLookup> {
     this.#assertOpen();
     return findPlayerByNameSql(this.#friends, name);
+  }
+
+  async blockList(playerId: string): Promise<BlockEntry[]> {
+    this.#assertOpen();
+    assertText(playerId, "playerId");
+    return blockListSql(this.#friends, playerId);
+  }
+
+  async setBlock(blockerId: string, blockedId: string, on: boolean, now: number): Promise<boolean> {
+    assertText(blockerId, "blockerId");
+    assertText(blockedId, "blockedId");
+    return this.#transaction(on ? "block.on" : "block.off", () => setBlockSql(this.#friends, blockerId, blockedId, on, now));
   }
 
   async applyKillReward(input: {

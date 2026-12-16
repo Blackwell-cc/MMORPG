@@ -131,6 +131,28 @@ for (const [kind, make] of kinds) {
       reason: "too-many-requests",
     });
   });
+
+  test(`${kind}: บล็อกแชต (G11.37) · ทิศเดียว ซ้ำคงเวลาเดิม ปลดได้ · ชื่อปัจจุบัน · บล็อกในที่บันทึกกันขอเป็นเพื่อนทั้งสองทิศ`, async (t) => {
+    const kit = make(t);
+    const [a, b, c] = await people(kit, "Mia", "Spam", "Calm");
+    assert.equal(await kit.friends.setBlock(a!, b!, true, 10), true);
+    assert.equal(await kit.friends.setBlock(a!, b!, true, 20), true, "บล็อกซ้ำ = สำเร็จ ไม่เปลี่ยนเวลา");
+    assert.equal(await kit.friends.setBlock(a!, c!, true, 15), true);
+    assert.deepEqual(await kit.friends.blockList(a!), [
+      { playerId: b!, name: "Spam", at: 10 },
+      { playerId: c!, name: "Calm", at: 15 },
+    ]);
+    assert.deepEqual(await kit.friends.blockList(b!), [], "ทิศเดียว");
+    assert.equal(await kit.friends.setBlock(a!, a!, true, 1), false, "บล็อกตัวเองไม่ได้");
+    assert.equal(await kit.friends.setBlock(a!, "nobody", true, 1), false, "คนที่ไม่มีจริง");
+    // บริการไม่รู้ว่าบล็อก (blocked: false) ที่บันทึกก็ยังกัน ทั้งคนบล็อกและคนถูกบล็อก
+    assert.deepEqual(await kit.friends.commitFriend({ playerId: b!, targetId: a!, action: "request", blocked: false, now: 30 }), { ok: false, reason: "unavailable" });
+    assert.deepEqual(await kit.friends.commitFriend({ playerId: a!, targetId: b!, action: "request", blocked: false, now: 30 }), { ok: false, reason: "unavailable" });
+    assert.equal(await kit.friends.setBlock(a!, b!, false, 40), true);
+    assert.equal(await kit.friends.setBlock(a!, b!, false, 41), true, "ปลดซ้ำ = สำเร็จ");
+    assert.deepEqual(await kit.friends.blockList(a!), [{ playerId: c!, name: "Calm", at: 15 }]);
+    assert.equal((await kit.friends.commitFriend({ playerId: b!, targetId: a!, action: "request", blocked: false, now: 50 })).ok, true, "ปลดแล้วขอได้");
+  });
 }
 
 test("SQLite: ปิดเปิดเซิร์ฟเวอร์แล้วเพื่อน ดาว และคำขอค้างอยู่ครบ", async (t) => {
@@ -141,11 +163,13 @@ test("SQLite: ปิดเปิดเซิร์ฟเวอร์แล้ว
   await first.friends.commitFriend({ playerId: b!, targetId: a!, action: "accept", blocked: false, now: 2 });
   await first.friends.commitFriend({ playerId: a!, targetId: b!, action: "favorite", on: true, blocked: false, now: 3 });
   await first.friends.commitFriend({ playerId: c!, targetId: a!, action: "request", blocked: false, now: 4 });
+  await first.friends.setBlock(b!, c!, true, 5);
   await first.save.close();
 
   const second = saves.open();
   assert.deepEqual(await second.friends.friendGraph(a!), { friends: [{ friendId: b!, favorite: true, since: 2 }], incoming: [{ playerId: c!, at: 4 }], outgoing: [] });
   assert.deepEqual(await second.friends.commitFriend({ playerId: c!, targetId: a!, action: "request", blocked: false, now: 5 }), { ok: true, outcome: "already-sent", ops: [] });
+  assert.deepEqual(await second.friends.blockList(b!), [{ playerId: c!, name: "Wait", at: 5 }], "บล็อกอยู่ครบหลังเปิดใหม่");
 });
 
 test("SQLite: ไฟล์รุ่น 10 อัปเดตถึงรุ่นล่าสุด · ตัวละครเดิมครบ ไม่มีเพื่อน ใช้เพื่อนได้ทันที", async (t) => {
@@ -175,4 +199,6 @@ test("SQLite: ไฟล์รุ่น 10 อัปเดตถึงรุ่�
   assert.equal((await s.friends.commitFriend({ playerId: "old1", targetId: "old2", action: "request", blocked: false, now: 9 })).ok, true);
   assert.equal((await s.friends.commitFriend({ playerId: "old2", targetId: "old1", action: "accept", blocked: false, now: 10 })).ok, true);
   assert.deepEqual((await s.friends.friendGraph("old2")).friends, [{ friendId: "old1", favorite: false, since: 10 }]);
+  assert.deepEqual(await s.friends.blockList("old1"), [], "ไฟล์เดิมไม่มีใครบล็อกใคร");
+  assert.equal(await s.friends.setBlock("old2", "old1", true, 11), true);
 });

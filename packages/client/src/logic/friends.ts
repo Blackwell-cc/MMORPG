@@ -202,3 +202,15 @@ export function friendsPanelPlace(width: number, height: number, css: number): {
   const top = Math.max(P.gap, Math.min(P.top * zoom, height - P.gap - P.height * zoom));
   return { right: Math.round(P.right * zoom), top: Math.round(top), zoom };
 }
+
+/**
+ * ความสัมพันธ์ล่าสุดจากรายชื่อที่เซิร์ฟเวอร์ส่งมา (หน้าต่างโปรไฟล์ที่เปิดค้างอัปเดตปุ่มเพิ่มเพื่อนเองหลังตอบรับ/ยกเลิก)
+ * ไม่มีรายชื่อ = ใช้ค่าเดิม
+ */
+export function relationFromSnapshot(snap: FriendsSnapshot | null, p: Pick<ProfileView, "playerId" | "relation">): ProfileView["relation"] {
+  if (!snap || p.relation === "self") return p.relation;
+  if (snap.friends.some((f) => f.playerId === p.playerId)) return "friend";
+  if (snap.incoming.some((r) => r.playerId === p.playerId)) return "incoming";
+  if (snap.outgoing.some((r) => r.playerId === p.playerId)) return "outgoing";
+  return "none";
+}
