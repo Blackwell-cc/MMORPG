@@ -410,4 +410,3 @@ export interface SaveBackend extends SaveStore, PickupLedger, WorldStore, ShopLe
   nameChoice: NonNullable<SaveStore["nameChoice"]>;
   chooseName: NonNullable<SaveStore["chooseName"]>;
 }
-
