@@ -1,0 +1,172 @@
+{
+  "schemaVersion": 2,
+  "key": "thorn-chestnut",
+  "name": "เกาลัดหนาม",
+  "english": "Thorn Chestnut",
+  "asOf": "2026-12-16",
+  "approval": {
+    "concept": "approved",
+    "scale": "approved",
+    "abilityDesign": "approved",
+    "balance": "proposed",
+    "moveIcon": "pending-review"
+  },
+  "concept": {
+    "file": "../hollowwood-shapes/field-review/atlas.png",
+    "xywh": [
+      75,
+      52,
+      372,
+      434
+    ]
+  },
+  "runtimeSnapshot": null,
+  "design": {
+    "mapId": "hollowwood-01",
+    "habitat": "ชายป่าฝั่งทุ่ง",
+    "previewPosition": {
+      "x": 6570,
+      "y": 1960
+    },
+    "level": 10,
+    "levelRange": {
+      "min": 10,
+      "max": 12
+    },
+    "levelProfiles": [
+      {
+        "level": 10,
+        "maxHp": 372,
+        "maxShield": 130,
+        "basicDamage": 18,
+        "followupDamage": 0,
+        "exp": 38,
+        "stats": {
+          "str": 22,
+          "agi": 13,
+          "vit": 22,
+          "int": 6,
+          "dex": 18,
+          "luk": 8
+        }
+      },
+      {
+        "level": 11,
+        "maxHp": 414,
+        "maxShield": 140,
+        "basicDamage": 20,
+        "followupDamage": 0,
+        "exp": 41,
+        "stats": {
+          "str": 23,
+          "agi": 14,
+          "vit": 23,
+          "int": 6,
+          "dex": 19,
+          "luk": 8
+        }
+      },
+      {
+        "level": 12,
+        "maxHp": 457,
+        "maxShield": 150,
+        "basicDamage": 22,
+        "followupDamage": 0,
+        "exp": 44,
+        "stats": {
+          "str": 24,
+          "agi": 14,
+          "vit": 24,
+          "int": 7,
+          "dex": 20,
+          "luk": 9
+        }
+      }
+    ],
+    "element": "พืช",
+    "role": "ประชิดช่วงสั้น",
+    "lore": "เมล็ดที่ถูกฝังไว้ริมทางงอกรากเป็นขา พอมันได้ยินเสียงคนเหยียบใบไม้ เปลือกสองซีกจะขยับเหมือนกำลังเคี้ยว",
+    "visual": {
+      "heightVsWarrior": 0.583,
+      "lift": 0,
+      "scaleVersion": 2
+    },
+    "affinity": {
+      "table": "../standard/elements-v1.json",
+      "weakTo": [
+        "ไฟ",
+        "ลม"
+      ],
+      "resists": [
+        "น้ำ",
+        "พืช",
+        "ดิน"
+      ],
+      "strongAgainst": [
+        "น้ำ",
+        "ดิน"
+      ],
+      "weakAgainst": [
+        "ไฟ",
+        "พืช",
+        "ลม"
+      ]
+    },
+    "combat": {
+      "maxHp": 372,
+      "basicDamage": 18,
+      "followupDamage": 0,
+      "exp": 38,
+      "stats": {
+        "str": 22,
+        "agi": 13,
+        "vit": 22,
+        "int": 6,
+        "dex": 18,
+        "luk": 8
+      },
+      "aggroRadius": 0,
+      "respawnMs": 8000,
+      "chaseSpeed": 90,
+      "windupMs": 620,
+      "attackPeriodMs": 1350,
+      "shield": {
+        "max": 130,
+        "stunMs": 1100,
+        "bonusPct": 40
+      }
+    },
+    "ability": null,
+    "moves": [
+      {
+        "key": "husk-bite",
+        "name": "งับเปลือกหนาม",
+        "icon": {
+          "file": "skills.png",
+          "xywh": [
+            0,
+            0,
+            512,
+            512
+          ]
+        },
+        "element": "พืช",
+        "damage": 18,
+        "windupMs": 620,
+        "periodMs": 1350,
+        "area": {
+          "shape": "leap",
+          "reach": 102
+        },
+        "signal": "อ้าเปลือกแล้วกระโดดงับสั้น ๆ ถอยหนึ่งก้าวแล้วตีตอนมันงัดเปลือกออก"
+      }
+    ],
+    "attackCycle": [
+      "husk-bite"
+    ],
+    "animations": {
+      "stun": "รากหงาย เปลือกเผยอเล็กน้อย"
+    },
+    "drops": null
+  }
+}
