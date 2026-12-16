@@ -49,6 +49,7 @@ import {
 import { paintDash, durationS as DASH_FX_S } from "./codex/dash-v82/paint-dash.mjs";
 import { paintWalkMarker, durationS as WALK_FX_S } from "./codex/walk-marker-v96/paint-walk-marker.mjs";
 import { ICON_COIN, iconRect, worldImages, type WorldImages } from "./assets.ts";
+import { MageArt } from "./mage-art.ts";
 import { makeAction, poseTime, WarriorView } from "./warrior.ts";
 import { RIG_ON, type RigArt } from "./warrior-rig.ts";
 import { IMPACT_GRACE_S, strikeOf, type StrikeRun } from "./warrior-strikes.ts";
@@ -227,6 +228,7 @@ export class ArtWorld implements WorldRenderer {
   private readonly npcs = new Set<NpcArtView>();
   private worldW = 0;
   private worldH = 0;
+  private readonly mage = new MageArt();
   private readonly players = new Map<string, WarriorView>();
   /** ภาพท่าพุ่ง V82 ต่อผู้เล่น (ฉากส่งทุกเฟรมผ่าน PlayerSprite.setDash) · ชั้นท่าพุ่งของลูกทีม ง รอบ 11 */
   private readonly dashFx = new Map<string, DashFx>();
@@ -365,11 +367,25 @@ export class ArtWorld implements WorldRenderer {
     return this.props?.art?.stats();
   }
 
+  magePortrait() {
+    const img = this.ensureArt();
+    return img ? this.mage.portrait(img) : undefined;
+  }
+  mageCast(e: import("@upclass/shared").ActionEvent, elapsed: number): void {
+    this.mage.cast(e, nowS()-elapsed/1000);
+  }
+  mageBolt(e: import("@upclass/shared").MageBoltEvent, elapsed: number): void {
+    this.mage.launch(e, nowS()-elapsed/1000);
+  }
+  mageImpact(actionId: string): void { this.mage.contact(actionId, nowS(), this.monsters); }
+  cancelMage(id: string): void { this.mage.cancel(id); }
+
   createPlayer(init: { id: string; isSelf: boolean }): PlayerSprite {
     const view = new WarriorView(init.id, init.isSelf);
     this.players.set(init.id, view);
     const world = this;
     return {
+      setMageTrial: (enabled) => this.mage.set(init.id, enabled),
       setPosition: (x, y) => view.moveTo(x, y, nowS()),
       setFacing: (angle) => view.setFacingAngle(angle),
       setHp: (hp, maxHp) => {
@@ -389,6 +405,7 @@ export class ArtWorld implements WorldRenderer {
       setDash: (fx) => {
         if (world.players.get(init.id) !== view) return;
         view.dash = fx ?? undefined;
+        if (fx) world.mage.cancel(init.id);
         if (fx) world.dashFx.set(init.id, fx);
         else world.dashFx.delete(init.id);
       },
@@ -402,6 +419,7 @@ export class ArtWorld implements WorldRenderer {
       setWard: (leftMs: number, rank: number) => view.rig.setWard(leftMs / 1000, rank, nowS()),
       destroy: () => {
         if (world.players.get(init.id) === view) {
+          world.mage.set(init.id, false);
           world.players.delete(init.id);
           world.dashFx.delete(init.id);
         }
@@ -1033,6 +1051,7 @@ export class ArtWorld implements WorldRenderer {
     }
     actors.sort((a, b) => a.y - b.y);
     for (const a of actors) a.draw();
+    this.mage.front(ctx, now, CALM, this.monsters);
     // ?debug=collide: เส้นขอบชนทับภาพทุกอย่าง จะได้เทียบกับภาพได้ชัด
     if (this.props) {
       ctx.save();
@@ -1268,6 +1287,13 @@ export class ArtWorld implements WorldRenderer {
 
   private drawWarrior(ctx: CanvasRenderingContext2D, img: WorldImages, p: WarriorView, now: number, calm: boolean): void {
     this.drawLevelUp(ctx, p, now, false);
+    if (this.mage.has(p.id)) {
+      ctx.save();
+      if (p.disconnected) ctx.globalAlpha *= .4;
+      this.mage.draw(ctx, img, p, now, calm, this.monsters);
+      ctx.restore();
+      return;
+    }
     const frame = p.frame(now);
     ctx.save();
     if (p.disconnected) ctx.globalAlpha = 0.4;
@@ -1580,7 +1606,7 @@ export class ArtWorld implements WorldRenderer {
     // (G5.19) ยกป้ายหนีตัวที่กระโดดหรือชูดาบตอนร่ายสกิล (พิกเซลโลก → หน่วยเดโม)
     const now = nowS();
     const calm = REDUCED_MOTION ? REDUCED_MOTION.matches : CALM;
-    const rigLift = (p: WarriorView): number => (RIG_ON ? toDemo(p.rig.labelLift(now, calm)) : 0);
+    const rigLift = (p: WarriorView): number => this.mage.has(p.id) ? toDemo(18) : (RIG_ON ? toDemo(p.rig.labelLift(now, calm)) : 0);
     // V80: ป้ายคงขนาดบนจอ (s = 1/ซูม) ยึดที่ขอบล่างป้าย (-132) กรอบที่ใช้หลบกันจึงสูง 38·s
     const s = this.labelZoom > 0 ? 1 / this.labelZoom : 1;
     let lifts: Map<string, number> | undefined;

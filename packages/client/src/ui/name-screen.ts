@@ -35,6 +35,10 @@ const DESIGN_H = 900;
 export class NameScreen {
   readonly el: HTMLDivElement;
   private readonly stage: HTMLDivElement;
+
+  setPortrait(url: string): void {
+    this.el.querySelector<HTMLImageElement>(".nm-warrior")!.src = url;
+  }
   private readonly tag: HTMLSpanElement;
   private readonly input: HTMLInputElement;
   private readonly count: HTMLElement;
