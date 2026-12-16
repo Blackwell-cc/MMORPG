@@ -34,6 +34,22 @@ for(const file of ["A.jpg","B.jpg","member-actions.jpg","roles.jpg","review.jpg"
  if(fs.existsSync(path.join(view,file)))copy("previews/guild-window/"+file,"reference/"+file)
 }
 if(fs.existsSync(path.join(kit,"README.md")))copy("previews/guild-window/kit/README.md","README.md")
+// Keep proposed stills outside the approved UI. Reuse the packaged files by source.
+const {screen}=require("../bulletin.cjs")
+const relink=s=>s.replace(/(src="|url\()([.][.][^")]+)(?=["\)])/g,(_,prefix,url)=>{
+ const source=path.relative(repo,path.resolve(view,url)).split(path.sep).join("/")
+ const dest=Object.keys(files).find(k=>files[k].source===source)
+ if(!dest)throw Error("Missing proposal asset "+source)
+ return prefix+"../../"+dest
+})
+const proposalCSS=relink(read("../guild.css")+"\n"+read("../bulletin.css"))
+write("reference/proposals/bulletin.css",proposalCSS,"guild.css + bulletin.css")
+for(const name of ["notices","events"]){
+ const dest="reference/proposals/"+name
+ copy("previews/guild-window/"+name+".jpg",dest+".jpg")
+ const markup='<!doctype html><html lang="th"><meta charset="utf-8"><title>G11.27 · '+name+'</title><link rel="stylesheet" href="bulletin.css"><body>'+relink(screen(name==="events"))+'</body></html>'
+ write(dest+".html",markup,"bulletin.cjs")
+}
 const code=require("node:module").stripTypeScriptTypes(read("GuildWindow.ts")).replace(/^export /gm,"")+"\nObject.assign(exports,{mountGuild,permissions});"
 const doc='<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>UPCLASS · Guild UI</title><style>body{background:linear-gradient(#071e20a1,#0d2626a9),url(sample/youngleaf-B.png) center/cover;margin:0;height:100vh}#host{position:absolute;inset:0}</style><body><button onclick="location.reload()">เปิดกิลด์</button><div id="host"></div><script>const exports={};\n'+code+'\n'+read("demo.js")+'</script></body></html>'
 write("demo.html",doc.replace('<button onclick="location.reload()">เปิดกิลด์</button>',''),"GuildWindow.ts + demo.js")
