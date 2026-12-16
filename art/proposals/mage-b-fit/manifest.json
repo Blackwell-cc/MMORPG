@@ -1,0 +1,244 @@
+{
+  "name": "UPCLASS Online / Mage 01 / scholar B movement & fitting",
+  "status": "proposal",
+  "ownerDecision": {
+    "still": "R3 B",
+    "status": "approved",
+    "date": "2026-12-16",
+    "source": "../mage-stills-r3/B.png",
+    "sha256": "b3866520174ead914bb317fbc7098b5b7630e2310ea4d0e3178616462bbd9a9e",
+    "scope": "Still only. Rig, motion and fitting await review."
+  },
+  "source": "Original UPCLASS R3 B. Hand-authored coat, sleeves, leg panels and hat-off hair. Warrior V99g dimensions, gait, boots and equipment painters. No external art.",
+  "rights": "Project use. Original art selected by owner for Blackwell-cc/MMORPG.",
+  "cell": [
+    480,
+    520
+  ],
+  "anchor": [
+    240,
+    492
+  ],
+  "worldHeight": 145.8288,
+  "frames": 1,
+  "keys": {
+    "idle": 0
+  },
+  "frameMs": [
+    0
+  ],
+  "faces": "right",
+  "camera100": 0.805,
+  "layout": "Stack idle layers in listed order. idle.png is a separate composite check. No shadows in the parts. meadow.png is the offline map strip.",
+  "layers": [
+    {
+      "file": "lining.png",
+      "sha256": "87dee76e7c73be7780e24a9fcebb98b5d50a24fa9e39e3b4f0b24dd67921d87b"
+    },
+    {
+      "file": "legFar.png",
+      "sha256": "71b1dd6801596bf0a7b1e2aab6d39e469cfd777024ac428f877993c3312cbe97"
+    },
+    {
+      "file": "legNear.png",
+      "sha256": "1263f87058729a399e99ba408b1f7f356eb3f6c50077c8472f80884f43817b75"
+    },
+    {
+      "file": "sleeveFar.png",
+      "sha256": "beb275f3b535f9a015333083abe72ec5a7bcf247a4aa39187154e2705d7d2831"
+    },
+    {
+      "file": "torso.png",
+      "sha256": "ee57b06bf504f1daeb80261556a9858a6fb4ce159dc442c17242badb0286c8c7"
+    },
+    {
+      "file": "sleeveNear.png",
+      "sha256": "141400fd9365f3418233aa16a50bbc2efae8448aaeb337d1758593ff5678ea3c"
+    },
+    {
+      "file": "collar.png",
+      "sha256": "7d84ccba24dc841a64ec98c3e8631719a7d80228cf13c1bedf76b6050c2086bb"
+    },
+    {
+      "file": "face.png",
+      "sha256": "1ecc3b7e76d877d21c4f046732c3759e3933dec2e094c76f87ba25b4bb475a6a"
+    },
+    {
+      "file": "head.png",
+      "sha256": "00789e847ddaf571d841511fa415bedcae5abb62bf5d31c0045c2e22d6fc74d9"
+    },
+    {
+      "file": "left.png",
+      "sha256": "4b484ab65130458433409cea1f90c52aa68cf810ca43b7819deb61cf11774d55"
+    },
+    {
+      "file": "right.png",
+      "sha256": "47a06ce8c297fc69a6f5dc9a4699fcb0c162e0cdb3d2edf65dd9420b9a667e0b"
+    }
+  ],
+  "composite": {
+    "file": "idle.png",
+    "sha256": "c2d046923829bfa0f09cb7934ba4f04004784d238d1b470d464df5fe4c462f58"
+  },
+  "rig": {
+    "version": "mage-b-fit / 1",
+    "entry": "../../../previews/mage-b-fit/rig.mjs",
+    "build": "../../../previews/mage-b-fit/build.mjs",
+    "dimensions": "V99g / warrior-rig-v99/skeleton.mjs",
+    "gait": "warrior-gait-v99c/gait.mjs",
+    "coordinateSystem": "Local art pixels from ground anchor, +y down. Clockwise degrees. Mirror only at draw for left.",
+    "walk": {
+      "strideWorld": 78.5232,
+      "cycleSeconds": 0.95,
+      "drive": "distance",
+      "stop": "idle immediately"
+    },
+    "idleSeconds": 3.7,
+    "artToWorld": 0.28044,
+    "joints": {
+      "root": {
+        "x": 0,
+        "y": -151,
+        "a": 0
+      },
+      "chest": {
+        "x": 0,
+        "y": -151,
+        "a": -0.88
+      },
+      "neck": {
+        "x": -1.827637,
+        "y": -269.985964,
+        "a": -1.167655
+      },
+      "head": {
+        "x": -3.600525,
+        "y": -356.967899,
+        "a": -1.167655
+      },
+      "right": {
+        "shoulder": {
+          "x": -50.299676,
+          "y": -235.237418,
+          "a": 112.346141
+        },
+        "elbow": {
+          "x": -69.309731,
+          "y": -188.992226,
+          "a": -160.087119
+        },
+        "hand": {
+          "x": -113.499676,
+          "y": -205,
+          "a": -0.3
+        }
+      },
+      "left": {
+        "shoulder": {
+          "x": 47.734841,
+          "y": -233.742885,
+          "a": 122.104891
+        },
+        "elbow": {
+          "x": 21.161296,
+          "y": -191.389057,
+          "a": 25.066037
+        },
+        "hand": {
+          "x": 63.734841,
+          "y": -171.476917,
+          "a": 0
+        }
+      },
+      "near": {
+        "hip": {
+          "x": -29,
+          "y": -151,
+          "a": 92.782449
+        },
+        "knee": {
+          "x": -32.398067,
+          "y": -81.082526,
+          "a": 112.606819
+        },
+        "ankle": {
+          "x": -57,
+          "y": -22,
+          "a": 0
+        }
+      },
+      "far": {
+        "hip": {
+          "x": 30,
+          "y": -152,
+          "a": 66.798757
+        },
+        "knee": {
+          "x": 57.577329,
+          "y": -87.661124,
+          "a": 95.898746
+        },
+        "ankle": {
+          "x": 51,
+          "y": -24,
+          "a": 0
+        }
+      },
+      "orb": {
+        "x": -117.142071,
+        "y": -289.482087,
+        "a": -0.3
+      },
+      "base": {
+        "x": -105.843149,
+        "y": -3.237324,
+        "a": -0.3
+      }
+    },
+    "kit": {
+      "head": "beret",
+      "body": "coat",
+      "legs": "indigo",
+      "right": "staff",
+      "left": "book"
+    },
+    "slots": [
+      "head",
+      "body",
+      "legs",
+      "right",
+      "left"
+    ],
+    "mask": "1 beret, 2 body, 4 trousers, 8 right, 16 left. Preview flags only.",
+    "attachments": {
+      "head": "neck",
+      "body": "chest + shoulders + elbows",
+      "legs": "hips + knees + ankles",
+      "right": "right.hand",
+      "left": "left.hand",
+      "staff": {
+        "grip": [
+          0,
+          0
+        ],
+        "orb": [
+          -3.2,
+          -84.5
+        ],
+        "base": [
+          6.6,
+          201.8
+        ]
+      }
+    },
+    "shadow": {
+      "texture": "art/final/warrior-v8/shadow.png",
+      "rect": [
+        -171,
+        -34,
+        355,
+        69
+      ]
+    }
+  }
+}
