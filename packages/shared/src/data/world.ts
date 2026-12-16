@@ -3,10 +3,12 @@
 // ผังเมืองจริงคือ TOWN_01 ของหัวหน้า (MAP_LAYOUTS["town-01"] · 1920×1080 แบบ 1:1 กับภาพอ้างอิง v68)
 
 import { FIRST_MAP, ROOM_FIELD } from "../constants.ts";
-import { MAP_LAYOUTS, TOWN_01, type MapLayout } from "./maps.ts";
+import { HOLLOWWOOD_OPEN } from "./meadow-gates.ts";
+import { HOLLOWWOOD_01, MAP_LAYOUTS, TOWN_01, type MapLayout } from "./maps.ts";
 
 /** เมืองแรก: ลานกิลด์ ฉากทดสอบ 1 จอ */
 export const TOWN_MAP_ID = TOWN_01.id;
+export const ROOM_HOLLOWWOOD = "hollowwood";
 /** ชื่อห้องของเมือง (ใช้กับ client.joinOrCreate) */
 export const ROOM_TOWN = "town";
 
@@ -14,6 +16,7 @@ export const ROOM_TOWN = "town";
 export const MAP_ROOMS: Readonly<Record<string, string>> = {
   [FIRST_MAP.id]: ROOM_FIELD,
   [TOWN_MAP_ID]: ROOM_TOWN,
+  ...(HOLLOWWOOD_OPEN ? { [HOLLOWWOOD_01.id]: ROOM_HOLLOWWOOD } : {}),
 };
 
 export function roomForMap(mapId: string): string | undefined {

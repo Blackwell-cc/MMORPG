@@ -934,7 +934,7 @@ export class ArtWorld implements WorldRenderer {
     // แสงจุดคลิกเดิน V96.4: หลังพื้น สะพาน และท่าพุ่ง ใต้ตัวละครและวงเตือน พิกเซลโลก (กล้องแปลงพิกัดและซูมครั้งเดียว)
     this.drawWalkMarkers(ctx, view, now);
     const village = this.layout?.id === "town-01" ? this.layout : undefined;
-    const meadow = this.layout?.id === "meadow-01" ? this.layout : undefined;
+    const meadow = this.layout?.id === "meadow-01" || this.layout?.id === "hollowwood-01" ? this.layout : undefined;
     const gateTime = (REDUCED_MOTION?.matches ?? CALM) ? 0 : now;
     let gatePlayer: {x:number;y:number;level:number} | undefined;
     if (village || meadow) {
