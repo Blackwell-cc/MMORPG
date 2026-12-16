@@ -77,4 +77,5 @@ async function render(){
   assert.deepEqual(errors,[])
  }finally{await browser.close()}
 }
-render().catch(e=>{console.error(e);process.exitCode=1})
+module.exports={table,face,icon,roster,close,guild}
+if(require.main===module)render().catch(e=>{console.error(e);process.exitCode=1})
