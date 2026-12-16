@@ -33,13 +33,17 @@ section{margin-top:18px;padding:16px 20px;border-radius:12px;background:#102927}
 footer{padding:14px 0} .scroll{overflow:auto}
 @media(max-width:1100px){main{grid-template-columns:1fr}#list{grid-template-columns:repeat(3,1fr);grid-template-rows:auto}.choice{min-height:80px}}
 @media(max-width:800px){#map{min-width:840px}#detail{grid-template-columns:1fr}#list{grid-template-columns:repeat(2,1fr)}.choice{padding:6px;display:block}.pic{display:none}header,footer{flex-wrap:wrap;gap:6px}.choice strong{font-size:15px}#numbers b{font-size:21px}#numbers span{font-size:13px}h1{font-size:25px}}
+.pin img{position:absolute;top:-.74cqw;left:-.9cqw;width:1.68cqw;pointer-events:none;filter:drop-shadow(0 1px 1px #08190c)}
+.pin{padding:.28cqw 0 0 .17cqw}
+.choice img,#name img{vertical-align:middle;margin-right:6px;width:23px}
+#name img{width:29px} .choice .sub{font-size:13px}
 </style>
 <header><div><small>UPCLASS ONLINE　 /　 MEADOW 01</small><h1>ทุ่งใบอ่อน　<span style="font-weight:400">เส้นทางฟาร์ม Lv.1–12</span></h1></div>
 <div class="row"><div>6 ชนิด　·　27 ระดับแยกตามชนิด　·　32 จุดเกิด<div class="sub">กดตัวเลขบนแผนที่ หรือเลือกชนิดเพื่อกรองจุดเกิด</div></div><button id="all">ดูทุกตัว</button></div></header>
 <main><div class="scroll"><div id="map">
-<div class="tag" style="left:2%;top:3%">ตัวเลขแสดงเลเวลมอนสเตอร์</div>
+<div class="tag" style="left:2%;top:3%">ตราธาตุและเลเวลมอนสเตอร์</div>
 <div class="tag" style="right:1%;bottom:2%">← เริ่มจากหมู่บ้าน</div>
-<div class="tag" style="left:2%;top:53%">← ทางไปป่า · ยังปิด</div>
+<div class="tag" style="left:2%;top:54.5%">← ทางไปป่า · ยังปิด</div>
 </div></div><div id="list"></div></main>
 <section><div id="detail"><div><div class="row"><h2 id="name"></h2><div id="tabs"></div></div><p id="meta"></p></div><div id="numbers"></div></div><div id="stats" class="sub"></div></section>
 <footer><span>สนามทดลองในเครื่อง　·　โจมตีปกติต่อเนื่อง ไม่ติดคริติคอล ยืนรับการสวน</span><span>ผู้เล่นสูงสุด Lv.10　·　EXP แสดงค่าฐานก่อนถึงเพดาน</span></footer>
@@ -52,19 +56,20 @@ const places=['ปากเมืองฝั่งใต้','แนวไม�
 function add(parent,label,klass,i,fn){
  const b=document.createElement('button');b.className=klass;b.innerHTML=label;b.style.setProperty('--c',colors[i]);b.onclick=fn;$(parent).append(b);return b;
 }
+const icon=i=>'<img alt="" src="elements/'+review[i].badge+'.svg">';
 const markers=sites.map(s=>{
- const b=add('map',s.level,'pin',s.i,()=>show(s.i,s.level,false,s.id));
- b.title=review[s.i].name+' Lv.'+s.level+' · '+s.x+', '+s.y;b.setAttribute('aria-label',b.title);
+ const b=add('map',icon(s.i)+s.level,'pin',s.i,()=>show(s.i,s.level,false,s.id));
+ b.title=review[s.i].name+' Lv.'+s.level+' · ธาตุ'+review[s.i].element+' · '+s.x+', '+s.y;b.setAttribute('aria-label',b.title);
  b.style.left=s.x/76.8+'%';b.style.top=s.y/43.2+'%';return b;
 });
 const choices=review.map(({name,rows},i)=>add('list',
- '<span class="pic" style="--x:'+(i%3)*50+'%;--y:'+Math.floor(i/3)*100+'%"></span><div><strong>'+name+'</strong><p class="sub">'+places[i]+'</p></div><b><span class="dot"></span>'+rows[0].level+'–'+rows.at(-1).level+'</b>',
+ '<span class="pic" style="--x:'+(i%3)*50+'%;--y:'+Math.floor(i/3)*100+'%"></span><div><strong>'+icon(i)+name+'</strong><p class="sub">'+review[i].element+' · '+places[i]+'</p></div><b><span class="dot"></span>'+rows[0].level+'–'+rows.at(-1).level+'</b>',
  'choice',i,()=>show(i,rows[0].level,true)));
 function show(i,l,filter=false,id){
  const {name,element,move,rows,shield}=review[i],p=rows.find(v=>v.level===l);
  markers.forEach((b,n)=>{const s=sites[n];b.classList.toggle('on',id?s.id===id:s.i===i&&s.level===l);b.classList.toggle('faint',filter&&s.i!==i)});
  choices.forEach((b,n)=>b.classList.toggle('active',n===i));
- $('name').textContent=name;
+ $('name').innerHTML=icon(i)+name;
  $('tabs').replaceChildren();
  rows.forEach(p=>add('tabs','Lv.'+p.level,p.level===l?'active':'',i,()=>show(i,p.level,filter)));
  $('meta').textContent='ธาตุ'+element+' · '+move+' · สตัน '+shield.stunMs/1000+' วิ · ดาเมจเพิ่ม '+shield.bonusPct+'%';

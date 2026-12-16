@@ -1,3 +1,4 @@
+import {elementKey,elementLabel} from './elements.mjs';
 // Run from the repo root with Node 24 and tsx. --write refreshes the offline review.
 import assert from 'node:assert/strict';
 import {plan,homes,profile} from './bands.mjs';
@@ -38,6 +39,8 @@ for(const [id,{home,r}] of homes){
   room.tick(10);
   const next=room.monsters.get(id);
   assert.notEqual(next,mob);
+  assert.equal(mob.element,elementKey(r.design.element));
+  assert.equal(next.element,mob.element);
   assert.deepEqual([next.level,next.hp,next.shield,next.until],[mob.level,c.maxHp,c.shield.max,0]);
 }
 assert.equal(pairs.size,27);
@@ -65,7 +68,7 @@ const review=records.slice().map((r,i)=>{
       return {...p,actor,basic:run('basic'),slow:run('slow'),burst:run('burst')};
     }finally{records.pop()}
   });
-  return {name:r.name,element:r.design.element,move:r.design.moves[0].name,shield:combat.shield,rows};
+  return {name:r.name,element:elementLabel(r.design.element),badge:elementKey(r.design.element),move:r.design.moves[0].name,shield:combat.shield,rows};
 });
 const edge=new Meadow(()=>{});
 Object.assign(edge.player,{level:MAX_LEVEL-1,exp:579,expToNext:580});

@@ -2,7 +2,7 @@ import {LinkEmitter} from '../../packages/client/src/net/link.ts';
 import {FIRST_MAP} from '@upclass/shared';
 import {setFrame,loadArt} from './paint.mjs';
 import {openLedger} from './ledger.mjs';
-export {paintMonster,paintHealth} from './paint.mjs';
+export {paintMonster,paintHealth,paintMapElements,paintRadarElement} from './paint.mjs';
 
 export class FieldLink{
   sessionId='fake-self';

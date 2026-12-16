@@ -1,3 +1,10 @@
+import {loadElements,drawElement,drawFieldElements} from './element-map.mjs';
+import './element-map.css';
+export const paintMapElements=(dots,world)=>drawFieldElements(dots,world,state);
+export function paintRadarElement(c,id,x,y){
+  const m=state?.monsters.get(id);
+  if(m?.hp)drawElement(c,m.element,x,y,15);
+}
 import atlasURL from '../monster-scale-v1/concepts.png?url';
 import {draw as glade} from '../meadow-motion-v2/glade.mjs';
 import {draw as forest} from '../meadow-motion-v2/forest.mjs';
@@ -14,7 +21,7 @@ let state,received;
 export function setFrame(frame){state=frame;received=performance.now()}
 const now=()=>state.serverTime+Math.min(66,performance.now()-received);
 export async function loadArt(){
-  const img=new Image();img.src=atlasURL;await img.decode();
+  const img=new Image();img.src=atlasURL;await Promise.all([img.decode(),loadElements()]);
   for(let i=0;i<6;i++){
     const cell=document.createElement('canvas');cell.width=cell.height=512;
     cell.getContext('2d').drawImage(img,i%3*512,Math.floor(i/3)*512,512,512,0,0,512,512);
@@ -73,8 +80,10 @@ export function paintHealth(c,v,zoom){
   c.textAlign='center';c.textBaseline='bottom';c.lineJoin='round';
   c.font='bold 12px Tahoma,sans-serif';
   const title=stun?'+'+m.bonus+'%  ·  '+((m.until-t)/1000).toFixed(1)+' วิ':'Lv.'+m.level+' '+m.name;
-  c.strokeStyle='#20201d';c.lineWidth=3;c.strokeText(title,0,-16);
-  c.fillStyle=stun||v.targeted?'#ffe79d':'#fff6db';c.fillText(title,0,-16);
+  const offset=10;
+  drawElement(c,m.element,-c.measureText(title).width/2-2,-25,17);
+  c.strokeStyle='#20201d';c.lineWidth=3;c.strokeText(title,offset,-16);
+  c.fillStyle=stun||v.targeted?'#ffe79d':'#fff6db';c.fillText(title,offset,-16);
   rect(c,-w/2-2,-15,w+4,16,4,v.targeted?'#ecd08c':'#242123');
   rect(c,-w/2-1,-14,w+2,14,3,'#252128');
   rect(c,-w/2,-13,w,6,2,'#592f31');
