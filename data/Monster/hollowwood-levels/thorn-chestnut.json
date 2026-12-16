@@ -9,7 +9,8 @@
     "scale": "approved",
     "abilityDesign": "approved",
     "balance": "proposed",
-    "moveIcon": "pending-review"
+    "moveIcon": "pending-review",
+    "drops": "proposed"
   },
   "concept": {
     "file": "../hollowwood-shapes/field-review/atlas.png",
@@ -167,6 +168,95 @@
     "animations": {
       "stun": "รากหงาย เปลือกเผยอเล็กน้อย"
     },
-    "drops": null
+    "drops": [
+      {
+        "pool": "material",
+        "catalogKey": "hw-thorn-chestnut-material",
+        "name": "เปลือกเกาลัดหนาม",
+        "itemTypeId": null,
+        "sellPrice": 7,
+        "chance": 0.73,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "pool": "herb",
+        "catalogKey": "herb.hibiscus",
+        "name": "กลีบชบาแดง",
+        "itemTypeId": "herb.hibiscus",
+        "sellPrice": 2,
+        "chance": 0.3,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "pool": "trade",
+        "catalogKey": "hw-thorn-chestnut-trade",
+        "name": "เยื่อหุ้มเมล็ด",
+        "itemTypeId": null,
+        "sellPrice": 4,
+        "chance": 0.15,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "pool": "collectible",
+        "catalogKey": "hw-thorn-chestnut-collectible",
+        "name": "ลูกเกาลัดแฝด",
+        "itemTypeId": null,
+        "sellPrice": 12,
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "pool": "treasure",
+        "catalogKey": "hw-thorn-chestnut-treasure",
+        "name": "เกาลัดเคลือบทอง",
+        "itemTypeId": null,
+        "sellPrice": 60,
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "pool": "equipment",
+        "catalogKey": "bottom.azure-wolf-pants",
+        "name": "กางเกงหมาป่าคราม",
+        "itemTypeId": "bottom.azure-wolf-pants",
+        "sellPrice": 120,
+        "chance": 0.0045,
+        "min": 1,
+        "max": 1,
+        "slot": "legs",
+        "minLevel": 10
+      },
+      {
+        "pool": "mapRare",
+        "catalogKey": "hw-hollow-warden",
+        "name": "หมวกผู้เฝ้าโพรง",
+        "itemTypeId": null,
+        "sellPrice": 250,
+        "chance": 0.0005,
+        "min": 1,
+        "max": 1,
+        "slot": "head",
+        "minLevel": 10,
+        "exclusiveGroup": "forest-relic"
+      },
+      {
+        "pool": "mapRare",
+        "catalogKey": "hw-verdant-fang",
+        "name": "ดาบเขี้ยวพฤกษา",
+        "itemTypeId": null,
+        "sellPrice": 450,
+        "chance": 0.0001,
+        "min": 1,
+        "max": 1,
+        "slot": "right-hand",
+        "minLevel": 15,
+        "exclusiveGroup": "forest-relic"
+      }
+    ]
   }
 }

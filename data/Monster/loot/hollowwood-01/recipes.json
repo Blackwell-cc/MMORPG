@@ -1,0 +1,118 @@
+{
+  "map": "hollowwood-01",
+  "status": "proposed",
+  "recipes": [
+    {
+      "output": "bottom.azure-wolf-pants",
+      "quantity": 1,
+      "ingredients": [
+        {
+          "catalogKey": "hw-longwing-hornet-material",
+          "qty": 10
+        },
+        {
+          "catalogKey": "hw-log-grub-material",
+          "qty": 10
+        }
+      ]
+    },
+    {
+      "output": "weapon.azure-wolf-sword",
+      "quantity": 1,
+      "ingredients": [
+        {
+          "catalogKey": "hw-thorn-chestnut-material",
+          "qty": 12
+        },
+        {
+          "catalogKey": "hw-bank-finskip-material",
+          "qty": 14
+        }
+      ]
+    },
+    {
+      "output": "top.azure-wolf-outfit",
+      "quantity": 1,
+      "ingredients": [
+        {
+          "catalogKey": "hw-bank-finskip-material",
+          "qty": 10
+        },
+        {
+          "catalogKey": "hw-log-grub-material",
+          "qty": 12
+        }
+      ]
+    },
+    {
+      "output": "offhand.azure-wolf-shield",
+      "quantity": 1,
+      "ingredients": [
+        {
+          "catalogKey": "hw-thorn-chestnut-material",
+          "qty": 12
+        },
+        {
+          "catalogKey": "hw-slate-pangolin-material",
+          "qty": 10
+        }
+      ]
+    },
+    {
+      "output": "bottom.moon-alpha-pants",
+      "quantity": 1,
+      "ingredients": [
+        {
+          "catalogKey": "hw-longwing-hornet-material",
+          "qty": 20
+        },
+        {
+          "catalogKey": "hw-log-grub-material",
+          "qty": 20
+        }
+      ]
+    },
+    {
+      "output": "offhand.moon-alpha-shield",
+      "quantity": 1,
+      "ingredients": [
+        {
+          "catalogKey": "hw-thorn-chestnut-material",
+          "qty": 16
+        },
+        {
+          "catalogKey": "hw-slate-pangolin-material",
+          "qty": 26
+        }
+      ]
+    },
+    {
+      "output": "top.moon-alpha-outfit",
+      "quantity": 1,
+      "ingredients": [
+        {
+          "catalogKey": "hw-log-grub-material",
+          "qty": 22
+        },
+        {
+          "catalogKey": "hw-slate-pangolin-material",
+          "qty": 20
+        }
+      ]
+    },
+    {
+      "output": "weapon.moon-alpha-sword",
+      "quantity": 1,
+      "ingredients": [
+        {
+          "catalogKey": "hw-bank-finskip-material",
+          "qty": 20
+        },
+        {
+          "catalogKey": "hw-maple-fang-material",
+          "qty": 25
+        }
+      ]
+    }
+  ]
+}
