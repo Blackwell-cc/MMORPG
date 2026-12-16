@@ -7,6 +7,16 @@ const here=path.dirname(fileURLToPath(import.meta.url));
 const root=path.resolve(here,"../..");
 const output=path.join(here,"handoff");
 const read=f=>fs.readFileSync(path.join(root,f),"utf8").replaceAll("\r\n","\n");
+if (fs.existsSync(path.join(root,"packages/shared/src/data/town-gates.ts")) || read("packages/shared/src/data/town-01.ts").includes("withVillageGates")) {
+  const { installed } = await import("./layout.mjs");
+  if (!installed) throw Error("Partial installation. Check G9.23 before continuing.");
+  await import("./check.mjs");
+  console.log("G9.23 already installed. No files written.");
+} else {
+  prepare();
+}
+
+function prepare() {
 const changes=new Map();
 function edit(file,...steps){
   let text=read(file);
@@ -88,3 +98,4 @@ for(const [file,data] of changes){
   fs.writeFileSync(dest,data,{flag:"wx"});
 }
 console.log("Local overlay only:",output,changes.size,"files");
+}

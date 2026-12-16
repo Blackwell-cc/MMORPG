@@ -1,0 +1,64 @@
+/* Static G11.15 proposal. Inherits art and typography from actions.html. */
+body{width:1550px}
+.scene{height:428px}
+#friend .scene,#party .scene{height:363px}
+#nameMenu .scene{padding-left:29px}
+#nameMenu .chat{width:431px}
+#nameMenu .channels span:nth-child(3){background:none;box-shadow:none;color:#fff4d9}
+#nameMenu .channels span:nth-child(2){color:#3b2911;border-radius:8px;background:linear-gradient(#ffecac,#e9b457);box-shadow:0 2px #8d6025}
+.menu{right:27px;top:24px;width:244px}
+.menu .cap{padding:10px 15px}
+.do{height:49px;margin:0 10px;padding:0 11px}
+.do.separate{border-top:2px solid #b68a53;margin-top:3px}
+.do.chosen{background:#f2d696;border-radius:7px;margin-top:6px;color:#563712}
+.do.chosen:after{content:'›';font-size:26px;margin-left:auto}
+.do.chosen+.do{border-top:0}
+.ico.group{background-position:100% 0}
+.ico.chest{background-position:100% 50%}
+.ico.xp{background-position:50% 50%}
+.btn{gap:8px}
+.btn .ico,.btn svg,.info .ico{width:29px;height:29px}
+.profile{width:615px}
+.profile .cap{position:relative}
+.cap{justify-content:center}
+.close{position:absolute;right:17px;top:10px;background:#ffefbf;border-radius:50%;border:2px solid #492f1a;color:#3e2815;font-size:21px;line-height:24px;width:28px;text-align:center}
+.split{display:grid;grid-template-columns:231px 1fr;margin:0 2px}
+.painting{position:relative;height:245px;overflow:hidden;background:radial-gradient(ellipse at center,#92ad67,#326955 62%,#12382e);border-right:2px solid #bb8842}
+.painting img{height:219px;position:absolute;bottom:14px;left:50%;transform:translateX(-50%);filter:drop-shadow(0 4px 3px #08262275)}
+.painting:before{content:'';position:absolute;left:17%;bottom:6px;background:#0c281f88;width:66%;height:19px;border-radius:50%;filter:blur(2px)}
+.crest{position:absolute;width:220px;height:220px;top:12px;left:5px;opacity:.5;border-radius:50%;border:4px double #dcd67e;background:repeating-conic-gradient(#d4dd772e 0deg 8deg,transparent 8deg 18deg)}
+.crest div{position:absolute;inset:14px;transform:rotate(45deg);border:1px solid #f7de824d}
+.bio{padding:17px 24px}
+.identity,.info,.team,.loot,.target,.duo{display:flex;align-items:center}
+.identity{justify-content:space-between}
+.identity b{font-size:31px;color:#15453b}
+.identity>span{display:flex;align-items:center;gap:7px;background:#dcecc7;color:#24583d;font-size:16px;padding:3px 13px;border:1px solid #a3bf7b;border-radius:18px}
+.online{width:10px;height:10px;box-shadow:inset 0 1px 2px #ffffff80;border:1px solid #2d7842;border-radius:50%;background:#4cae57}
+.job{color:#8a5523;margin-bottom:15px}
+.info{gap:10px;border-top:1px solid #ccb079;height:54px}
+.info b{margin-left:auto;color:#1e493c}
+.profile .buttons{justify-content:center;padding-inline:12px}
+.profile .btn{width:169px}.profile .btn.yes{width:202px}
+.friend{width:520px;text-align:center}
+.request{padding:17px 15px 21px}
+.duo{justify-content:center;gap:9px;margin:2px 0 13px}
+.duo .pic{width:71px;height:71px;box-shadow:0 0 0 2px #be8c48,0 0 0 4px #694225}
+.duo .mail{width:42px;height:42px}
+.dash{width:38px;border-top:3px dotted #bd8647}
+.self img{width:139%;left:-22%;top:0}
+.mage img{width:185%;left:-45%;top:-9%}
+.heal img{width:128%;left:-8%;top:-6%}
+.friend .buttons,.invitation .buttons{justify-content:center}
+.friend .btn,.invitation .btn{width:174px}
+.invitation{width:530px}
+.inviteBody{padding:15px 25px}
+.target{gap:19px;margin-bottom:12px}
+.target .pic{width:59px;height:59px;box-shadow:0 0 0 2px #ac7940,0 0 0 3px #674220}
+.target h2{margin:0}
+.team{gap:10px;padding:11px 0;border-top:1px solid #ccaf77}
+.team .pic,.team .vacant{width:36px;height:36px;box-shadow:0 0 0 1px #6b431e;border:1px solid #dfb96c}
+.team .vacant{display:grid;place-items:center;border-radius:50%;border:1px dashed #a87d46;color:#9b703e;box-shadow:none;font-size:23px}
+.team div:last-child{margin-left:auto}.team b,.loot b{color:#1d503e}
+.loot{gap:6px;font-size:16px}
+.loot .ico{height:27px;width:27px;clip-path:inset(0 2px 0 0)}
+.loot .chest{margin-left:auto}

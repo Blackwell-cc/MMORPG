@@ -1,13 +1,12 @@
 import {readFileSync,writeFileSync} from "node:fs";
 import {stripTypeScriptTypes} from "node:module";
-import {TOWN_01} from "../../packages/shared/src/data/town-01.ts";
+import {town} from "./layout.mjs";
 import {PLAYER} from "../../packages/shared/src/data/player.ts";
 import {FIELD_MONSTER_TYPE_IDS,MONSTER_TYPES} from "../../packages/shared/src/data/slime.ts";
-import {ADDITIONS,withVillageGates} from "./town-gates.ts";
+import {ADDITIONS} from "./town-gates.ts";
 import {fieldRange} from "./paint-village.ts";
 const read=path=>readFileSync(new URL(path,import.meta.url),"utf8");
 const m=JSON.parse(read("../../packages/client/public/art/v69/manifest.json"));
-const town=withVillageGates(TOWN_01);
 const sprites={...m.sprites,...Object.fromEntries(ADDITIONS.map(s=>[s.id,s]))};
 const data={town, sprites, tiles:m.tiles, actors:m.actors, cast:m.cast, player:PLAYER,
   field:fieldRange(FIELD_MONSTER_TYPE_IDS,MONSTER_TYPES)};

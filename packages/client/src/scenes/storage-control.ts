@@ -8,7 +8,7 @@ import { TUNING } from "../config/tuning.ts";
 import { SeenOnce } from "../logic/dedupe.ts";
 import { PendingRequests } from "../logic/requests.ts";
 import { depositVerdict, withdrawVerdict, type StorageData } from "../logic/storage.ts";
-import { bulkCount, bulkSummary, planBulkStep, type BulkKind } from "../logic/storage-bulk.ts";
+import { bulkCount, bulkSummary, planBulkStep, type BulkKeep, type BulkKind } from "../logic/storage-bulk.ts";
 import { itemName, QUIET_REJECTS, rejectText, TH } from "../logic/text-th.ts";
 import type { GameLink } from "../net/link.ts";
 import type { StorageResult } from "../net/shop-protocol.ts";
@@ -41,7 +41,7 @@ export class StorageControl {
   private clerkId = STORAGE_NPC_ID;
   private listener: ((v: StorageView) => void) | undefined;
   /** (N19) ฝาก/เบิกทั้งหมดที่กำลังวิ่ง: ส่งทีละกอง กองถัดไปส่งเมื่อผลกองก่อนหน้ามาถึงเท่านั้น */
-  private bulk: { kind: BulkKind; total: number; moved: number; currentId: string | undefined } | undefined;
+  private bulk: { kind: BulkKind; total: number; moved: number; currentId: string | undefined; keep?: BulkKeep } | undefined;
   private stepping = false;
   /** ทดสอบ (window.__upclass.storage) */
   readonly log: Array<{ requestId: string; kind: string; ok: boolean; reason?: string; duplicate: boolean; rejected?: boolean }> = [];
@@ -200,11 +200,11 @@ export class StorageControl {
     return this.bulk !== undefined;
   }
 
-  /** เริ่มฝาก/เบิกทั้งหมด · false = ไม่เริ่ม (มีงานค้าง ไม่มีอะไรให้ย้าย ไม่ได้เชื่อมต่อ) บอกเหตุแล้วถ้าผู้เล่นควรรู้ */
-  startBulk(kind: BulkKind): boolean {
+  /** เริ่มฝาก/เบิกทั้งหมด · (G8.19) keep = เฉพาะชนิดที่หน้าต่างกรองอยู่ · false = ไม่เริ่ม (มีงานค้าง ไม่มีอะไรให้ย้าย ไม่ได้เชื่อมต่อ) บอกเหตุแล้วถ้าผู้เล่นควรรู้ */
+  startBulk(kind: BulkKind, keep?: BulkKeep): boolean {
     const snap = this.snapshot;
     if (!snap || this.bulk || this.busy) return false;
-    const total = bulkCount(kind, this.host.bagLines(), snap);
+    const total = bulkCount(kind, this.host.bagLines(), snap, keep);
     if (total === 0) {
       this.host.hud.notice(bulkSummary(TH.storage.bulk, kind, 0, 0), "warn");
       return false;
@@ -213,7 +213,7 @@ export class StorageControl {
       this.host.hud.notice(TH.notConnected, "warn");
       return false;
     }
-    this.bulk = { kind, total, moved: 0, currentId: undefined };
+    this.bulk = { kind, total, moved: 0, currentId: undefined, ...(keep ? { keep } : {}) };
     this.stepBulk();
     return true;
   }
@@ -228,7 +228,7 @@ export class StorageControl {
     const b = this.bulk;
     const snap = this.snapshot;
     if (!b || !snap) return;
-    const plan = planBulkStep(b.kind, this.host.bagLines(), snap, this.host.bagCapacity);
+    const plan = planBulkStep(b.kind, this.host.bagLines(), snap, this.host.bagCapacity, b.keep);
     if ("done" in plan) return this.finishBulk();
     if ("stop" in plan) return this.finishBulk(TH.storage.reasons[plan.stop]);
     if (this.host.link.status !== "connected") return this.finishBulk(TH.notConnected);
