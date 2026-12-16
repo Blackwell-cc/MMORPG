@@ -15,7 +15,7 @@ interface SeatState {
   hp: number;
   maxHp: number;
   disconnected: boolean;
-  upAt: number;
+  downAt: number;
   x: number;
   y: number;
 }
@@ -62,7 +62,7 @@ export function attachPartyRoom(room: PartyHostRoom, options: PartyRoomOptions =
     *seats(): Iterable<SeatView> {
       const out: SeatView[] = [];
       room.state.players.forEach((p, sessionId) => {
-        out.push({ sessionId, playerId: p.id, name: p.name, level: p.level, jobLevel: p.jobLevel, hp: p.hp, maxHp: p.maxHp, disconnected: p.disconnected, upAt: p.upAt, x: p.x, y: p.y });
+        out.push({ sessionId, playerId: p.id, name: p.name, level: p.level, jobLevel: p.jobLevel, hp: p.hp, maxHp: p.maxHp, disconnected: p.disconnected, downAt: p.downAt, x: p.x, y: p.y });
       });
       yield* out;
     },

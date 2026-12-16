@@ -31,7 +31,7 @@ export interface SeatView {
   hp: number;
   maxHp: number;
   disconnected: boolean;
-  upAt: number;
+  downAt: number;
   x: number;
   y: number;
 }
@@ -293,7 +293,7 @@ export class PartyService {
       joinedAt: now + party.members.size * 1e-3,
       lastSeenAt: now,
       following: "",
-      last: { name, level: seat?.level ?? 1, jobLevel: seat?.jobLevel ?? 1, hp: -1, maxHp: -1, mp: -1, maxMp: -1, mapId: seat?.mapId ?? "", down: false, upAt: 0 },
+      last: { name, level: seat?.level ?? 1, jobLevel: seat?.jobLevel ?? 1, hp: -1, maxHp: -1, mp: -1, maxMp: -1, mapId: seat?.mapId ?? "", down: false, downAt: 0 },
     });
     this.#memberOf.set(playerId, party.id);
     // อยู่ในปาร์ตี้แล้ว คำเชิญอื่นที่ส่งถึงคนนี้ใช้ไม่ได้อีก
@@ -517,7 +517,7 @@ export class PartyService {
       maxMp: mp?.maxMp ?? -1,
       mapId: seat.mapId,
       down: seat.hp <= 0,
-      upAt: seat.hp <= 0 ? seat.upAt : 0,
+      downAt: seat.hp <= 0 ? seat.downAt : 0,
     };
   }
 

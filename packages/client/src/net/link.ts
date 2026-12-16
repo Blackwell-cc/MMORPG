@@ -17,6 +17,11 @@ import type {
   LearnSkillsMessage,
   LearnSkillsResult,
   MonsterView,
+  PartyAction,
+  PartyEvent,
+  PartyInvitesEvent,
+  PartyResult,
+  PartySnapshot,
   PickupMessage,
   PickupResult,
   PlayerView,
@@ -89,6 +94,14 @@ export interface LinkEvents {
   allocateStatsResult: (e: AllocateStatsResult) => void;
   /** (ลูกทีม ข เพิ่ม 14 ธ.ค.) ผลยืนยันแต้มสกิล (S2C.learnSkillsResult) */
   learnSkillsResult: (e: LearnSkillsResult) => void;
+  /** (G11.2 แชมป์ ทีม E) สถานะปาร์ตี้ทั้งก้อน (S2C.party) ตอนเปลี่ยนและตอนได้ที่นั่งใหม่ · null = ไม่มีปาร์ตี้ */
+  party: (e: PartySnapshot) => void;
+  /** (G11.2) คำเชิญที่ส่งถึงเรา (S2C.partyInvites) ทั้งรายการ */
+  partyInvites: (e: PartyInvitesEvent) => void;
+  /** (G11.2) ผลคำขอปาร์ตี้ (S2C.partyResult) */
+  partyResult: (e: PartyResult) => void;
+  /** (G11.2) เหตุการณ์สั้นสำหรับแชท (S2C.partyEvent) */
+  partyEvent: (e: PartyEvent) => void;
 }
 
 export interface GameLink {
@@ -134,6 +147,11 @@ export interface GameLink {
    */
   sendAllocateStats?(msg: AllocateStatsMessage): boolean;
   sendLearnSkills?(msg: LearnSkillsMessage): boolean;
+  /**
+   * (G11.2 แชมป์ ทีม E) คำขอปาร์ตี้ (C2S.party*) · requestId เดิมได้ผลเดิม ไม่ทำซ้ำ · ทุ่งและเมืองรับทั้งคู่
+   * ไม่มีเมธอดนี้ (โหมดจำลอง) = ปาร์ตี้ใช้ไม่ได้
+   */
+  sendParty?(action: PartyAction, msg: { requestId: string } & Record<string, unknown>): boolean;
   /**
    * (ลูกทีม ง 13 ธ.ค.) ขอพุ่ง · ห้องที่ไม่มีตัวรับ "dash" จะตัดการเชื่อมต่อ (Colyseus 0.18 นอกโหมดพัฒนา)
    * ฉากจึงส่งเฉพาะเมื่อสถานะตัวเรามี dashReadyAt (เซิร์ฟเวอร์รองรับ)

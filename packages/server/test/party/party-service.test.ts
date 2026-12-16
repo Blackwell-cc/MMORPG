@@ -32,7 +32,7 @@ class FakeRoom implements PartyRoomLink {
     this.sent.push({ sessionId, type, payload });
   }
   join(playerId: string, name: string, sessionId = `${playerId}@${this.roomId}`): string {
-    this.seatsBy.set(sessionId, { sessionId, playerId, name, level: 3, jobLevel: 1, hp: 100, maxHp: 120, disconnected: false, upAt: 0, x: 0, y: 0 });
+    this.seatsBy.set(sessionId, { sessionId, playerId, name, level: 3, jobLevel: 1, hp: 100, maxHp: 120, disconnected: false, downAt: 0, x: 0, y: 0 });
     return sessionId;
   }
   leave(playerId: string) {
@@ -326,7 +326,7 @@ test("หลุดแล้วต่อใหม่: ยังเป็นสม
   assert.deepEqual(s.town.last<PartyEvent>("c", S2C.partyEvent), { kind: "removed-offline", name: "A" });
 });
 
-test("ค่าสมาชิกในกรอบปาร์ตี้: HP MP เลเวล ล้ม/เวลาลุก ส่งเมื่อเปลี่ยนเท่านั้น", () => {
+test("ค่าสมาชิกในกรอบปาร์ตี้: HP MP เลเวล ล้ม/เวลาที่ล้ม ส่งเมื่อเปลี่ยนเท่านั้น", () => {
   const s = setup();
   s.field.join("a", "A");
   s.field.join("b", "B");
@@ -337,12 +337,12 @@ test("ค่าสมาชิกในกรอบปาร์ตี้: HP MP 
   assert.equal(count(), n0, "ไม่มีอะไรเปลี่ยน ไม่ส่งซ้ำ");
   const b = s.field.seatOf("b");
   b.hp = 0;
-  b.upAt = s.clock.t + 18_000;
+  b.downAt = s.clock.t - 1_000;
   s.service.pump();
   assert.equal(count(), n0 + 1);
   const row = s.field.last<PartySnapshot>("a", S2C.party)!.party!.members.find((m) => m.playerId === "b")!;
   assert.equal(row.down, true);
-  assert.equal(row.upAt, s.clock.t + 18_000);
+  assert.equal(row.downAt, s.clock.t - 1_000);
   assert.deepEqual([row.hp, row.maxHp, row.mp, row.maxMp, row.level], [0, 120, 40, 50, 3]);
 });
 

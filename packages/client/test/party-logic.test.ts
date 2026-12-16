@@ -1,0 +1,159 @@
+// ปาร์ตี้ฝั่งเครื่องผู้เล่น (G11.2 G11.12 แชมป์ ทีม E): แถวสมาชิก สถานะ ทิศ ระยะ เมนู ข้อความ ของดรอปของปาร์ตี้
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import type { PartyMemberView, PartyView } from "@upclass/shared";
+import { PLAYER } from "@upclass/shared/data/player.ts";
+import {
+  arrowFor,
+  barText,
+  memberActions,
+  memberRows,
+  metersBetween,
+  PARTY_HUD,
+  partyEventText,
+  partyFailText,
+  pct,
+  reviveSeconds,
+  sharingExample,
+  type RowContext,
+} from "../src/logic/party.ts";
+import { dropClaim, dropHidden } from "../src/logic/world-rules.ts";
+
+const member = (playerId: string, over: Partial<PartyMemberView> = {}): PartyMemberView => ({
+  playerId,
+  name: playerId.toUpperCase(),
+  level: 5,
+  jobLevel: 1,
+  hp: 100,
+  maxHp: 100,
+  mp: 50,
+  maxMp: 50,
+  mapId: "meadow-01",
+  online: true,
+  down: false,
+  downAt: 0,
+  leader: false,
+  following: "",
+  joinedAt: 0,
+  ...over,
+});
+
+const party = (members: PartyMemberView[], leaderId = members[0]!.playerId): PartyView => ({
+  partyId: "p1",
+  leaderId,
+  max: 5,
+  rules: { exp: "equal", loot: "personal", version: 1 },
+  members: members.map((m) => ({ ...m, leader: m.playerId === leaderId })),
+  pending: [],
+});
+
+const ctx = (over: Partial<RowContext> = {}): RowContext => ({
+  selfId: "a",
+  mapId: "meadow-01",
+  serverNow: 10_000,
+  selfPos: { x: 0, y: 0 },
+  posOf: () => ({ x: 300, y: 400 }),
+  mapName: (id) => (id === "town-01" ? "เมือง" : id),
+  ...over,
+});
+
+test("rows keep join order and mark self, leader, range from room positions", () => {
+  const rows = memberRows(party([member("a"), member("b"), member("c")], "b"), ctx());
+  assert.deepEqual(
+    rows.map((r) => r.playerId),
+    ["a", "b", "c"],
+  );
+  assert.equal(rows[0]!.self, true);
+  assert.equal(rows[0]!.range, undefined, "no arrow for ourselves");
+  assert.equal(rows[1]!.leader, true);
+  assert.equal(rows[1]!.state.kind, "leader");
+  // 300,400 = 500 หน่วย = 10 ม. ลงขวา
+  assert.deepEqual(rows[2]!.range, { arrow: "↘", meters: 500 / PARTY_HUD.unitsPerMeter });
+});
+
+test("state priority: offline > down > away > low > leader > following", () => {
+  const view = party(
+    [
+      member("a"),
+      member("off", { online: false, hp: 1 }),
+      member("down", { down: true, downAt: 9_000, hp: 0 }),
+      member("away", { mapId: "town-01", hp: 1 }),
+      member("low", { hp: 30 }),
+    ],
+    "low",
+  );
+  const kinds = memberRows(view, ctx()).map((r) => r.state.kind);
+  assert.deepEqual(kinds, ["none", "offline", "down", "away", "low"]);
+  const rows = memberRows(view, ctx());
+  assert.equal(rows[3]!.state.text, "เมือง");
+  assert.equal(rows[3]!.range, undefined, "no distance across maps");
+  assert.equal(rows[1]!.range, undefined, "no distance for offline members");
+});
+
+test("following shows when nothing more urgent", () => {
+  const rows = memberRows(party([member("a"), member("b", { following: "a" })]), ctx());
+  assert.equal(rows[1]!.state.kind, "following");
+});
+
+test("revive countdown uses downAt + PLAYER.respawnMs", () => {
+  assert.equal(reviveSeconds(0, 5_000), 0);
+  assert.equal(reviveSeconds(10_000, 10_000), Math.ceil(PLAYER.respawnMs / 1000));
+  assert.equal(reviveSeconds(10_000, 10_000 + PLAYER.respawnMs + 1), 0);
+});
+
+test("arrows cover 8 directions with screen y pointing down", () => {
+  assert.equal(arrowFor(1, 0), "→");
+  assert.equal(arrowFor(0, 1), "↓");
+  assert.equal(arrowFor(-1, 0), "←");
+  assert.equal(arrowFor(0, -1), "↑");
+  assert.equal(arrowFor(1, -1), "↗");
+  assert.equal(arrowFor(-1, 1), "↙");
+  assert.equal(arrowFor(0, 0), "•");
+  assert.equal(metersBetween({ x: 0, y: 0 }, { x: 3, y: 4 }), 0);
+});
+
+test("bars show server values, unknown shows a dash", () => {
+  assert.equal(barText(200, 215), "200/215");
+  assert.equal(barText(-1, -1), "—");
+  assert.equal(pct(0.5), "50%");
+  assert.equal(pct(-1), "—");
+  const rows = memberRows(party([member("a"), member("b", { hp: -1, maxHp: -1 })]), ctx());
+  assert.equal(rows[1]!.hpFrac, -1);
+});
+
+test("member menu: leader can lead/kick, others only follow; follow needs same map", () => {
+  const view = party([member("a"), member("b"), member("c", { mapId: "town-01" })], "a");
+  const rows = memberRows(view, ctx());
+  assert.deepEqual(memberActions(view, "a", rows[1]!), { follow: true, unfollow: false, lead: true, kick: true });
+  assert.deepEqual(memberActions(view, "a", rows[2]!), { follow: false, unfollow: false, lead: true, kick: true });
+  const asB = memberRows(view, ctx({ selfId: "b" }));
+  assert.deepEqual(memberActions(view, "b", asB[0]!), { follow: true, unfollow: false, lead: false, kick: false });
+  const following = party([member("a"), member("b", { following: "a" })], "a");
+  const fr = memberRows(following, ctx({ selfId: "b" }));
+  assert.deepEqual(memberActions(following, "b", fr[0]!), { follow: false, unfollow: true, lead: false, kick: false });
+  const off = party([member("a"), member("b", { online: false })], "a");
+  assert.equal(memberActions(off, "a", memberRows(off, ctx())[1]!).lead, false, "cannot hand lead to an offline member");
+});
+
+test("texts: every fail reason and event has Thai text", () => {
+  for (const r of ["not-leader", "full", "not-online", "rules-changed", "invite-expired"] as const) {
+    assert.ok(partyFailText(r).length > 0);
+    assert.notEqual(partyFailText(r), partyFailText(undefined), r);
+  }
+  assert.match(partyEventText({ kind: "joined", name: "B" }), /B/);
+  assert.match(partyEventText({ kind: "kicked", name: "A", you: true }), /คุณ/);
+  for (const exp of ["equal", "contribution", "killer"] as const)
+    for (const loot of ["personal", "first-come", "random", "equal"] as const) assert.match(sharingExample(exp, loot), /\n/);
+});
+
+test("drops: party first-come counts as mine, others' personal drops are hidden", () => {
+  const shared = { priorityOwnerId: "b", priorityUntil: 20_000, priorityParty: "p1" };
+  assert.equal(dropClaim(shared, "a", 10_000, "p1"), "mine");
+  assert.equal(dropClaim(shared, "z", 10_000, "p2"), "other");
+  assert.equal(dropClaim(shared, "z", 10_000), "other");
+  assert.equal(dropClaim(shared, "z", 20_000), "free");
+  assert.equal(dropClaim({ priorityOwnerId: "a", priorityUntil: 20_000 }, "a", 10_000), "mine");
+  assert.equal(dropHidden({ priorityOwnerId: "b", personal: true }, "a"), true);
+  assert.equal(dropHidden({ priorityOwnerId: "a", personal: true }, "a"), false);
+  assert.equal(dropHidden({ priorityOwnerId: "b" }, "a"), false);
+});
