@@ -824,7 +824,7 @@ async function stepMiniFrame(page) {
 }
 
 async function stepLocked(page) {
-  const NAME = "ปุ่มของระบบที่ยังไม่มี (ปุ่มลัดบน 6 · AUTO · แท็บแชท 3 · ช่องแชท · เมนู 2) กดด้วยเมาส์จริง ขึ้น “ยังไม่เปิด” ไม่ส่งอะไรไปเซิร์ฟเวอร์ · แท็บระบบเปิดได้";
+  const NAME = "ปุ่มของระบบที่ยังไม่มี (ปุ่มลัดบน 6 · AUTO · เมนู 2 · ปาร์ตี้ G11.2 และแชต A G11.4 เปิดแล้ว ไม่นับ) กดด้วยเมาส์จริง ขึ้น “ยังไม่เปิด” ไม่ส่งอะไรไปเซิร์ฟเวอร์ · แท็บระบบเปิดได้";
   if (ART === "0") return skip("1l", NAME, "ตัววาดชั่วคราว (--art 0) ไม่มี HUD V34");
   try {
     const list = (await hudRead(page, "locked()")) ?? [];
@@ -841,10 +841,13 @@ async function stepLocked(page) {
       const n = (await hudRead(page, "notices()")) ?? [];
       if (!n.some((t) => t.includes("ยังไม่เปิด") && t.includes(L.name))) bad.push(`${L.name}: ไม่มีข้อความแจ้ง (${n.join(" / ")})`);
     }
-    // แท็บแชทที่มีจริง: ระบบ แล้วกลับทั้งหมด
-    const tabs = await page.eval(`[...document.querySelectorAll(".ahud-chat-tab")].map((b) => { const r = b.getBoundingClientRect(); return { id: b.dataset.tab, x: r.x + r.width / 2, y: r.y + r.height / 2 }; })`);
+    // แท็บแชต: ระบบ (แชต A G11.13 อยู่ในปุ่ม •••) แล้วกลับทั้งหมด
+    const tabs = await page.eval(`[...document.querySelectorAll(".chat-a-tab")].map((b) => { const r = b.getBoundingClientRect(); return { id: b.dataset.tab, x: r.x + r.width / 2, y: r.y + r.height / 2 }; })`);
     const sys = tabs.find((t) => t.id === "system");
     await page.click(sys.x, sys.y);
+    await sleep(150);
+    const sysItem = await page.eval(`(() => { const b = document.querySelector('.chat-a-pop[data-kind="more"] .chat-a-do'); const r = b?.getBoundingClientRect(); return r && { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+    if (sysItem) await page.click(sysItem.x, sysItem.y);
     await sleep(150);
     const chatSys = await hudRead(page, "chat()");
     await page.shot("01l-locked");
@@ -855,9 +858,8 @@ async function stepLocked(page) {
     record(
       "1l",
       NAME,
-      // (G4.6 · แชมป์ 15 ธ.ค.) ปุ่มสกิลในเมนูเปิดผังสกิลแล้ว: ปุ่มที่ยังไม่เปิดเหลือ 15 (เมนู 3)
-      // (G11.2 · แชมป์ 16 ธ.ค.) ปุ่มปาร์ตี้ในเมนูเปิดหน้าต่างปาร์ตี้แล้ว: เหลือ 14 (เมนู 2) · แท็บแชท "ปาร์ตี้" ยังไม่เปิด (G11.13)
-      list.length === 14 && bad.length === 0 && diff.length === 0 && chatSys?.tab === "system" && chatSys.lines.length > 0,
+      // (G4.6 · แชมป์ 15 ธ.ค.) ปุ่มสกิลในเมนูเปิดผังสกิลแล้ว (เมนู 3) · (G11.4 16 ธ.ค.) แท็บแชต 3 กับช่องแชตเปิดแล้ว: เหลือ 11 · (G11.2 16 ธ.ค.) ปุ่มปาร์ตี้ในเมนูเปิดหน้าต่างปาร์ตี้แล้ว: เหลือ 10 (เมนู 2)
+      list.length === 10 && bad.length === 0 && diff.length === 0 && chatSys?.tab === "system" && chatSys.lines.length > 0,
       `ปุ่ม ${list.length} ปุ่ม (${list.map((l) => l.name).join(", ")}) · ปัญหา ${bad.join(" | ") || "-"} · ข้อความที่ส่งออกระหว่างกด ${diff.join(", ") || "ไม่มี"} · แท็บระบบ ${JSON.stringify(chatSys)}`,
     );
   } catch (err) {

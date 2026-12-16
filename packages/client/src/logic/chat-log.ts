@@ -1,47 +1,181 @@
-// บันทึกข้อความในกล่องแชท V34 (เฉพาะข้อความระบบในเครื่อง ยังไม่มีแชทผู้เล่น) · เจ้าของไฟล์: ลูกทีม ค (r8 13 ธ.ค.)
-// ทุกบรรทัดมาจากเหตุการณ์ที่เซิร์ฟเวอร์ยืนยันแล้ว (เข้าแมพ ได้ EXP เก็บของ ภารกิจ ขายของ) ไม่ส่งอะไรออกไป
+// บันทึกข้อความในกล่องแชต · เจ้าของไฟล์: แชมป์ (เดิม r8 13 ธ.ค. · G11.4 แชต A 16 ธ.ค. 2026)
+// มีสองแบบ: บรรทัดระบบในเครื่อง (เข้าแมพ ได้ EXP เก็บของ ภารกิจ ขายของ จากเหตุการณ์ที่เซิร์ฟเวอร์ยืนยัน)
+// และข้อความผู้เล่น (S2C.chat ที่เซิร์ฟเวอร์ส่งต่อแล้วเท่านั้น ข้อความของเราขึ้นเมื่อเซิร์ฟเวอร์ส่งกลับมา ไม่ขึ้นก่อน)
+// แสดง `ชื่อผู้ส่ง: ข้อความ` ตาม G11.14 · ทวิภาคเป็นตัวแสดงผล ไม่ใช่ส่วนของชื่อ · ไม่เก็บลงเครื่อง (รีโหลดแล้วหาย)
+import type { ChatChannel, ChatEvent, ChatRejectReason } from "@upclass/shared";
 import type { ChatKind, ChatLine } from "../view/renderer.ts";
 
-/** แท็กหน้าบรรทัดและสีตามแบบ V34 (hud32.mjs: [ระบบ] ทอง [ได้รับ] เขียวมิ้นต์ [ต่อสู้] ทอง) · [ขาย] ใช้สีมิ้นต์แบบของที่ได้ */
-export const CHAT_TAGS: Readonly<Record<ChatKind, { tag: string; color: string }>> = {
+/** แท็กหน้าบรรทัดระบบและสีตามแบบ V34 (hud32.mjs: [ระบบ] ทอง [ได้รับ] เขียวมิ้นต์ [ต่อสู้] ทอง) · [ขาย] ใช้สีมิ้นต์แบบของที่ได้ */
+export const CHAT_TAGS: Readonly<Record<Exclude<ChatKind, "chat">, { tag: string; color: string }>> = {
   system: { tag: "ระบบ", color: "#ffe1a0" },
   loot: { tag: "ได้รับ", color: "#a0efc6" },
   combat: { tag: "ต่อสู้", color: "#ffe1a0" },
   trade: { tag: "ขาย", color: "#a0efc6" },
 };
 
-/** แท็บแชทตามแบบ V34 · ใช้ได้จริง: ทั้งหมด และ ระบบ (ข้อความทุกบรรทัดตอนนี้เป็นข้อความระบบ) */
+/** แท็บแชต A (G11.13): ทั้งหมด โลก ปาร์ตี้ กิลด์ ส่วนตัว · ระบบอยู่ในปุ่ม ••• */
 export const CHAT_TABS = [
-  { id: "all", label: "ทั้งหมด", open: true },
-  { id: "world", label: "โลก", open: false },
-  { id: "party", label: "ปาร์ตี้", open: false },
-  { id: "guild", label: "กิลด์", open: false },
-  { id: "system", label: "ระบบ", open: true },
+  { id: "all", label: "ทั้งหมด" },
+  { id: "world", label: "โลก" },
+  { id: "party", label: "ปาร์ตี้" },
+  { id: "guild", label: "กิลด์" },
+  { id: "whisper", label: "ส่วนตัว" },
+  { id: "system", label: "ระบบ" },
 ] as const;
 
 export type ChatTabId = (typeof CHAT_TABS)[number]["id"];
 
+/** แท็กช่องในแท็บทั้งหมด (โลกไม่มีแท็ก) */
+export const CHANNEL_TAG: Readonly<Record<Exclude<ChatChannel, "guild" | "world">, { tag: string; color: string }>> = {
+  party: { tag: "ปาร์ตี้", color: "#91e8c3" },
+  whisper: { tag: "กระซิบ", color: "#e9b8ff" },
+};
+
+/** สีชื่อผู้ส่งตามแบบ A: ตัวเราฟ้า คนอื่นทอง/มิ้นต์ตามรหัส (คนเดิมได้สีเดิมเสมอ) */
+export const SELF_COLOR = "#a6d8ff";
+const OTHER_COLORS = ["#ffda89", "#91e8c3"] as const;
+
+export function senderColor(fromId: string, selfId: string | undefined): string {
+  if (selfId && fromId === selfId) return SELF_COLOR;
+  let h = 0;
+  for (let i = 0; i < fromId.length; i++) h = (h * 31 + fromId.charCodeAt(i)) >>> 0;
+  return OTHER_COLORS[h % OTHER_COLORS.length]!;
+}
+
+/** ชั่วโมง:นาที ตามเวลาเครื่อง (เวลาส่งจากเซิร์ฟเวอร์) */
+export function chatTime(at: number): string {
+  const d = new Date(at);
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
+/** ข้อความแสดงในบรรทัด: ชื่อ + ทวิภาค (แยกจากชื่อ) */
+export function senderLabel(name: string): string {
+  return `${name}:`;
+}
+
 export class ChatLog {
   private readonly lines: ChatLine[] = [];
+  private readonly ids = new Set<string>();
+  private blocked: ReadonlySet<string> = new Set();
 
-  constructor(private readonly max = 50) {}
+  constructor(private readonly max = 100) {}
 
-  /** เพิ่มบรรทัด (ฉากเรียกครั้งเดียวต่อเหตุการณ์ที่ยืนยันแล้ว ของได้ 2 ครั้งติดกันจึงขึ้น 2 บรรทัดตามจริง) */
+  /** เพิ่มบรรทัด (ระบบ: ฉากเรียกครั้งเดียวต่อเหตุการณ์ · ผู้เล่น: ตามรหัสข้อความ ได้ซ้ำไม่ขึ้นซ้ำ) */
   add(line: ChatLine): boolean {
-    const text = line.text.trim();
-    if (!text) return false;
-    this.lines.push({ kind: line.kind, text });
-    while (this.lines.length > this.max) this.lines.shift();
+    if (line.kind === "chat") {
+      const e = line.chat;
+      if (!e || this.ids.has(e.id) || !e.text.trim()) return false;
+      this.ids.add(e.id);
+      this.lines.push({ kind: "chat", text: e.text, chat: e });
+    } else {
+      const text = line.text.trim();
+      if (!text) return false;
+      this.lines.push({ kind: line.kind, text });
+    }
+    while (this.lines.length > this.max) {
+      const gone = this.lines.shift();
+      if (gone?.chat) this.ids.delete(gone.chat.id);
+    }
     return true;
+  }
+
+  /** ซ่อนข้อความของคนที่บล็อก (รวมที่ขึ้นไปแล้ว) · ปลดแล้วกลับมาเห็นที่ยังเก็บอยู่ */
+  setBlocked(ids: Iterable<string>): void {
+    this.blocked = new Set(ids);
   }
 
   /** บรรทัดล่าสุด n บรรทัดของแท็บนี้ (เก่าไปใหม่) */
   visible(tab: ChatTabId, n: number): ChatLine[] {
-    const pick = tab === "all" || tab === "system" ? this.lines : [];
-    return pick.slice(-n);
+    return this.lines.filter((l) => inTab(l, tab) && !(l.chat && this.blocked.has(l.chat.fromId))).slice(-n);
+  }
+
+  /** คนที่คุยส่วนตัวด้วยล่าสุด (ไม่ใช่ตัวเรา) */
+  lastWhisperPeer(selfId: string | undefined): { playerId: string; name: string } | undefined {
+    for (let i = this.lines.length - 1; i >= 0; i--) {
+      const e = this.lines[i]!.chat;
+      if (e?.channel !== "whisper") continue;
+      if (e.fromId !== selfId) return { playerId: e.fromId, name: e.fromName };
+      if (e.toId && e.toName) return { playerId: e.toId, name: e.toName };
+    }
+    return undefined;
+  }
+
+  find(messageId: string): ChatEvent | undefined {
+    return this.lines.find((l) => l.chat?.id === messageId)?.chat;
   }
 
   get size(): number {
     return this.lines.length;
   }
 }
+
+function inTab(l: ChatLine, tab: ChatTabId): boolean {
+  if (tab === "all") return true;
+  if (tab === "system") return l.kind !== "chat";
+  if (tab === "guild") return false;
+  return l.kind === "chat" && l.chat?.channel === tab;
+}
+
+/** ข้อความระหว่างผสมตัวอักษร (IME) · Safari ส่ง Enter ที่ยืนยันตัวอักษรหลัง compositionend จึงกันเวลาสั้น ๆ ด้วย */
+export function isImeEnter(e: { isComposing?: boolean; keyCode?: number }, composing: boolean, msSinceCompositionEnd: number): boolean {
+  return composing || e.isComposing === true || e.keyCode === 229 || msSinceCompositionEnd < 50;
+}
+
+/** ช่องที่ช่องพิมพ์จะส่ง ตามแท็บที่เปิด · ทั้งหมด/ระบบ ใช้ช่องที่เลือกไว้ในปุ่มช่อง */
+export type ComposerTarget =
+  | { channel: "world" | "party"; label: string }
+  | { channel: "whisper"; to: string; label: string }
+  | { channel: "none"; label: string; reason: string };
+
+export function composerTarget(tab: ChatTabId, chosen: "world" | "party" | "whisper", peer: { name: string } | undefined): ComposerTarget {
+  const pick = tab === "world" || tab === "party" || tab === "whisper" ? tab : tab === "guild" ? "guild" : chosen;
+  if (pick === "guild") return { channel: "none", label: "กิลด์", reason: CHAT_TEXT.guildClosed };
+  if (pick === "whisper") return peer ? { channel: "whisper", to: peer.name, label: `ถึง ${peer.name}` } : { channel: "none", label: "ส่วนตัว", reason: CHAT_TEXT.noPeer };
+  return { channel: pick, label: pick === "world" ? "โลก" : "ปาร์ตี้" };
+}
+
+/** ข้อความภาษาไทยของแชต (คำพูดยังรอตรวจคำ) */
+export const CHAT_TEXT = {
+  placeholder: "กด Enter เพื่อแชต",
+  typing: "พิมพ์ข้อความ แล้วกด Enter",
+  guildClosed: "แชตกิลด์จะเปิดเมื่อมีระบบกิลด์",
+  noPeer: "กดชื่อผู้เล่นในแชต แล้วเลือกกระซิบ",
+  more: "เพิ่มเติม",
+  blockedList: "ผู้เล่นที่บล็อก",
+  blockedNone: "ยังไม่ได้บล็อกใคร",
+  unblock: "ปลดบล็อก",
+  whisper: "กระซิบ",
+  block: "บล็อกผู้เล่น",
+  report: "รายงานข้อความ",
+  privateNote: "ข้อความส่วนตัว",
+  blockTitle: "บล็อกผู้เล่น",
+  blockAsk: (name: string) => `บล็อกข้อความจาก ${name} ไหม?`,
+  blockBody: (name: string) => `คุณจะไม่เห็นข้อความจาก ${name} ในทุกช่องแชต\nปลดบล็อกได้ในรายชื่อผู้เล่นที่บล็อกไว้`,
+  blockYes: (name: string) => `บล็อก ${name}`,
+  cancel: "ยกเลิก",
+  reportTitle: "รายงานข้อความ",
+  reportReason: "เหตุผล",
+  reportBody: "ส่งข้อความที่เลือกพร้อมเหตุผลให้ทีมดูแลตรวจสอบ",
+  reportSend: "ส่งรายงาน",
+  reportReasons: { spam: "ส่งข้อความซ้ำหรือสแปม", abuse: "คำหยาบหรือคุกคาม", scam: "หลอกลวงหรือโกง", other: "อื่น ๆ" } as Record<string, string>,
+  reported: "ส่งรายงานแล้ว ขอบคุณที่ช่วยดูแล",
+  reportedAgain: "รายงานข้อความนี้ไปแล้ว",
+  reportFailed: "ส่งรายงานไม่สำเร็จ ลองใหม่อีกครั้ง",
+  blocked: (name: string) => `บล็อก ${name} แล้ว`,
+  unblocked: (name: string) => `ปลดบล็อก ${name} แล้ว`,
+  blockFailed: "บล็อกไม่สำเร็จ ลองใหม่อีกครั้ง",
+  offline: "ยังไม่ได้เชื่อมต่อ ข้อความยังไม่ถูกส่ง",
+  tooLong: (max: number) => `ข้อความยาวเกิน ${max} ตัวอักษร`,
+  reasons: {
+    "bad-request": "ส่งข้อความไม่สำเร็จ",
+    empty: "พิมพ์ข้อความก่อนส่ง",
+    "too-long": "ข้อความยาวเกินไป",
+    "rate-limited": "ส่งถี่เกินไป รอสักครู่",
+    "no-party": "ยังไม่มีปาร์ตี้ ข้อความยังไม่ถูกส่ง",
+    "guild-closed": "แชตกิลด์จะเปิดเมื่อมีระบบกิลด์",
+    self: "กระซิบหาตัวเองไม่ได้",
+    "target-unavailable": "ผู้เล่นนี้ไม่ได้ออนไลน์ หรือรับข้อความไม่ได้ตอนนี้",
+    "you-blocked": "คุณบล็อกผู้เล่นนี้อยู่ ปลดบล็อกก่อนจึงกระซิบได้",
+    "not-seated": "ยังไม่ได้เชื่อมต่อ ข้อความยังไม่ถูกส่ง",
+  } satisfies Record<ChatRejectReason, string>,
+} as const;

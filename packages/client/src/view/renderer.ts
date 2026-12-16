@@ -6,6 +6,8 @@
 //
 // กติกา: ทุกค่าที่ส่งเข้ามาเป็นผลที่เซิร์ฟเวอร์ยืนยันแล้ว หรือเป็นภาพที่เล่นไปก่อน (เช่นรอยฟัน)
 // ตัววาดห้ามคำนวณดาเมจ ตำแหน่ง หรือผลใด ๆ เอง ทำหน้าที่วาดอย่างเดียว
+import type { ChatEvent } from "@upclass/shared";
+import type { ChatPanel } from "../ui/chat-panel.ts";
 import type { ReviveView } from "../logic/field-revive.ts";
 import type Phaser from "phaser";
 import type { AreaShape, AttackKind, MonsterMode, StatBlock } from "@upclass/shared";
@@ -304,12 +306,14 @@ export interface QuestLine {
   completed: boolean;
 }
 
-/** (ลูกทีม ค เพิ่ม r8) ชนิดบรรทัดแชทระบบ: ระบบ (เข้าแมพ ภารกิจ) · ได้รับ (เก็บของ) · ต่อสู้ (EXP) · ขาย */
-export type ChatKind = "system" | "loot" | "combat" | "trade";
+/** (ลูกทีม ค เพิ่ม r8) ชนิดบรรทัดแชทระบบ: ระบบ (เข้าแมพ ภารกิจ) · ได้รับ (เก็บของ) · ต่อสู้ (EXP) · ขาย · (G11.4) chat = ข้อความผู้เล่น */
+export type ChatKind = "system" | "loot" | "combat" | "trade" | "chat";
 
 export interface ChatLine {
   kind: ChatKind;
   text: string;
+  /** (แชมป์ G11.4) ข้อความผู้เล่นจาก S2C.chat (kind "chat" เท่านั้น) */
+  chat?: ChatEvent;
 }
 
 /** (ลูกทีม ค เพิ่ม r8) ปุ่มเมนูที่ฉากรับไปทำ */
@@ -431,6 +435,8 @@ export interface HudView {
   setDash?(s: { readyAtMs: number; cooldownMs: number } | null): void;
   /** (ลูกทีม ค เพิ่ม r8) บรรทัดข้อความระบบในกล่องแชท ฉากเรียกครั้งเดียวต่อเหตุการณ์ที่เซิร์ฟเวอร์ยืนยัน */
   addChat?(line: ChatLine): void;
+  /** (แชมป์ G11.4) แผงแชต A · ฉากต่อกับเซิร์ฟเวอร์ด้วย scenes/chat-control.ts · ไม่มี = แชตผู้เล่นยังไม่เปิด */
+  readonly chat?: ChatPanel;
   /** (ลูกทีม ค เพิ่ม r8) ปุ่มเมนูที่ฉากต้องทำเอง: ภารกิจ = เปิดรายการภารกิจ · แผนที่ = เปิดแผนที่ใหญ่ (กระเป๋าและตั้งค่า HUD เปิดเอง) */
   onMenu?(handler: (id: HudMenuId) => void): void;
   /**
