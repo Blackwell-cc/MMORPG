@@ -40,7 +40,7 @@ import { V88Windows } from "../../ui/bag-v88.ts";
 import { SkillWindow } from "../../ui/skill-window.ts";
 import { D2Shop } from "../../ui/shop-d2.ts";
 import { HotbarDrag, isItemSource, itemIconImage, type DragSource } from "../../ui/hotbar-drag.ts";
-import { canAssign, DEFAULT_SKILL_ID, HOTBAR_KEYS, type ItemSlotFace, type SkillSlotFace } from "../../logic/hotbar-items.ts";
+import { canAssign, HOTBAR_KEYS, type ItemSlotFace, type SkillSlotFace } from "../../logic/hotbar-items.ts";
 import { HUD_ASSETS, ensureHudStyle, hudFontsReady, hudImage, mapArt, type HudAsset } from "./assets.ts";
 import { mapPictureBitmap, hasMapPicture } from "../ui/map-picture.ts";
 import { QUEST_UI, questArt } from "../ui/v71-art.ts";
@@ -200,9 +200,6 @@ const SLOTS: readonly SlotDef[] = [
   ...HOTBAR_KEYS.map((n, i): SlotDef => ({ kind: "slot", tint: "#273638", key: n, name: TH.r8.emptySlot(n), hint: TH.hotbar.emptyHint(n), combat: false, box: slotBox(i) })),
 ];
 
-/** ไอคอนบนแผ่นไอคอน HUD ของสกิลที่วางได้ (วันนี้มีแค่ดาบกวาด) · ไม่มีในรายการ = ดาบไขว้ */
-const SKILL_ICON: Readonly<Record<string, number>> = { [DEFAULT_SKILL_ID]: ICON.flameSword };
-const skillIcon = (skillId: string): number => SKILL_ICON[skillId] ?? ICON.crossedSwords;
 /** ช่องที่ Q ใช้สกิล (หัวหน้าตกลง: Q = สกิลช่อง 1) */
 const QUICK_SKILL_KEY = "1";
 /** สีพื้นช่องที่มีสกิล (สีช่อง Q เดิมของ V34) */
@@ -357,6 +354,15 @@ export class ArtHud implements HudView {
 
   private statusDirty = true;
   private hotbarDirty = true;
+
+  private drawSkillArt(c: CanvasRenderingContext2D, P: Paint, id: string, x: number, y: number): void {
+    const image = this.skillWindow.skillImage(id);
+    if (image?.complete && image.naturalWidth) {
+      P.clip(x + 2, y + 2, 64, 64, 11, () => c.drawImage(image, x + 2, y + 2, 64, 64));
+    } else {
+      P.icon(ICON.crossedSwords, x + 34, y + 34, 52);
+    }
+  }
   private staticDirty = true;
   private miniDirty = true;
   /** (G3.6 แชมป์) แผงฟื้นอัตโนมัติแบบ C · สร้างเมื่อล้มครั้งแรก */
@@ -470,7 +476,10 @@ export class ArtHud implements HudView {
         if (canAssign("3", itemTypeId)) this.itemDrag.begin(e, { from: "bag", itemTypeId });
       },
     });
-    this.skillWindow = new SkillWindow(this.host, { beginSkillDrag: (skillId, e) => this.itemDrag.beginSkillDrag(skillId, e) });
+    this.skillWindow = new SkillWindow(this.host, {
+      beginSkillDrag: (skillId, e) => this.itemDrag.beginSkillDrag(skillId, e),
+      onArtLoad: () => { this.hotbarDirty = true; },
+    });
     this.settingsWindow = new SettingsWindow(
       this.host,
       () => this.percent,
@@ -1102,7 +1111,7 @@ export class ArtHud implements HudView {
     if (face.label) P.num(face.label, cx, cy + 1, labelSize, WHITE, "center", 5);
   }
 
-  /** ช่อง 1–8: สกิล (ไอคอนแผ่น HUD) หรือยา (ไอคอน V93 + จำนวน) หรือว่าง · ป้ายปุ่มมุมซ้ายบน */
+  /** ช่อง 1–8: สกิล (ไอคอน V109) หรือยา (ไอคอน V93 + จำนวน) หรือว่าง · ป้ายปุ่มมุมซ้ายบน */
   private drawBarSlot(c: CanvasRenderingContext2D, P: Paint, d: SlotDef): void {
     const { x, y, w, h } = d.box;
     const skill = this.skillFaces.get(d.key);
@@ -1123,7 +1132,7 @@ export class ArtHud implements HudView {
     c.globalAlpha = base;
     if (skill) {
       c.globalAlpha = skill.dim ? base * 0.4 : base;
-      P.icon(skillIcon(skill.skillId), x + 35, y + 35, 52);
+      this.drawSkillArt(c, P, skill.skillId, x, y);
       c.globalAlpha = base;
     }
     if (item) {
@@ -1210,7 +1219,7 @@ export class ArtHud implements HudView {
     else this.skillDropHandler?.({ from: src.from === "skill" ? "skill" : src.key, skillId: src.skillId, to });
   }
 
-  /** (เฟส 2) ภาพที่ลากของสกิล: ช่องสีเดียวกับช่องสกิล + ไอคอนเดิมจากแผ่นไอคอน HUD */
+  /** (เฟส 2) ภาพที่ลากของสกิล: ช่องสีเดียวกับช่องสกิล + ไอคอน V109 */
   private skillGhost(skillId: string, px: number): HTMLElement | undefined {
     const icons = this.images.icons;
     if (!icons) return undefined;
@@ -1224,7 +1233,7 @@ export class ArtHud implements HudView {
     c.setTransform(k, 0, 0, k, 0, 0);
     const P = makePaint(c, icons);
     P.box(1, 1, 68, 68, 13, P.grad(1, 68, SKILL_TINT, "#201e27"), "#a68e69", 1.6);
-    P.icon(skillIcon(skillId), 35, 35, 52);
+    this.drawSkillArt(c, P, skillId, 1, 1);
     return cv;
   }
 

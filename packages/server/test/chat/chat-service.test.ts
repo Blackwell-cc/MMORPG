@@ -4,7 +4,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { S2C, type ChatBlocksEvent, type ChatEvent, type ChatReportResult, type ChatResult } from "@upclass/shared";
 import { ChatRate } from "@upclass/shared/rules/chat.ts";
-import { ChatService, type ChatReportRecord, type ChatRoomLink, type ChatSeat } from "../../src/chat/chat-service.ts";
+import { ChatService, logChatReport, type ChatReportRecord, type ChatRoomLink, type ChatSeat } from "../../src/chat/chat-service.ts";
+import { enableBetaLog } from "../../src/beta/log.ts";
 
 interface Sent {
   sessionId: string;
@@ -213,6 +214,28 @@ test("isBlocked(viewer, target) สำหรับทีม E: ทิศทา�
   assert.equal(service.isBlocked("pB", "pA"), false);
   service.handleBlock(town.link, "sa", { requestId: "k2", playerId: "pB", block: false });
   assert.equal(service.isBlocked("pA", "pB"), false);
+});
+
+test("logChatReport: โหมด beta เขียน JSON ผ่าน betaLog ครั้งเดียว · dev เขียน [chat-report]", (t) => {
+  const record = { at: 1, reporterId: "pA", reporterName: "Mali", reason: "spam", messageId: "m1", channel: "world", fromId: "pB", fromName: "Rin", text: "ขายของ", sentAt: 0 } as const;
+  const lines: string[] = [];
+  enableBetaLog((line) => lines.push(line));
+  const logged = t.mock.method(console, "log", () => {});
+  try {
+    logChatReport(record as ChatReportRecord);
+    assert.equal(lines.length, 1);
+    const out = JSON.parse(lines[0]!);
+    assert.equal(out.ev, "chat-report");
+    assert.equal(out.reporterName, "Mali");
+    assert.equal(out.text, "ขายของ");
+    assert.equal(logged.mock.callCount(), 0);
+  } finally {
+    enableBetaLog(null);
+  }
+  logChatReport(record as ChatReportRecord);
+  assert.equal(lines.length, 1, "ปิด beta แล้วไม่เขียนผ่าน betaLog");
+  assert.equal(logged.mock.callCount(), 1);
+  assert.match(String(logged.mock.calls[0]!.arguments[0]), /^\[chat-report\] \{/);
 });
 
 test("ChatRate แยกตามผู้เล่น", () => {

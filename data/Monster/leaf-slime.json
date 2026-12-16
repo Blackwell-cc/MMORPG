@@ -3,7 +3,7 @@
   "key": "leaf-slime",
   "name": "สไลม์ใบไม้",
   "english": "Leaf Slime",
-  "asOf": "2026-12-15",
+  "asOf": "2026-12-16",
   "concept": {
     "file": "youngleaf-v1.png",
     "row": 1,
@@ -12,7 +12,7 @@
   },
   "approval": {
     "design": "starter-bump-confirmed",
-    "balance": "runtime-trial",
+    "balance": "proposed",
     "drops": "local-trial",
     "lore": "proposed",
     "concept": "pending-review",
@@ -126,9 +126,8 @@
   "design": {
     "mapId": "meadow-01",
     "landmarkIds": [
-      "glade",
-      "bridge",
-      "city"
+      "city",
+      "south"
     ],
     "level": 1,
     "element": "น้ำ",
@@ -246,7 +245,7 @@
     "type": "วุ้น",
     "recommendedPlayerLevels": {
       "min": 1,
-      "max": 2
+      "max": 4
     },
     "affinity": {
       "table": "standard/elements-v1.json",
@@ -313,7 +312,74 @@
       "slime-bump",
       "slime-bump",
       "slime-slam"
-    ]
+    ],
+    "levelRange": {
+      "min": 1,
+      "max": 4
+    },
+    "levelProfiles": [
+      {
+        "level": 1,
+        "maxHp": 120,
+        "maxShield": 42,
+        "basicDamage": 6,
+        "exp": 12,
+        "stats": {
+          "str": 8,
+          "agi": 5,
+          "vit": 9,
+          "int": 2,
+          "dex": 5,
+          "luk": 3
+        }
+      },
+      {
+        "level": 2,
+        "maxHp": 138,
+        "maxShield": 49,
+        "basicDamage": 7,
+        "exp": 14,
+        "stats": {
+          "str": 9,
+          "agi": 5,
+          "vit": 10,
+          "int": 2,
+          "dex": 5,
+          "luk": 3
+        }
+      },
+      {
+        "level": 3,
+        "maxHp": 156,
+        "maxShield": 56,
+        "basicDamage": 8,
+        "exp": 16,
+        "stats": {
+          "str": 10,
+          "agi": 6,
+          "vit": 11,
+          "int": 2,
+          "dex": 6,
+          "luk": 3
+        }
+      },
+      {
+        "level": 4,
+        "maxHp": 174,
+        "maxShield": 63,
+        "basicDamage": 9,
+        "exp": 18,
+        "stats": {
+          "str": 11,
+          "agi": 6,
+          "vit": 12,
+          "int": 2,
+          "dex": 6,
+          "luk": 3
+        }
+      }
+    ],
+    "spawnPlan": "meadow-levels/sites.json"
   },
   "history": [
     {
@@ -557,6 +623,50 @@
           "finishMs": 1555
         }
       ]
+    },
+    {
+      "date": "2026-12-16",
+      "batch": "G6.26",
+      "event": "เปลี่ยนจากเลเวลเดียวเป็นช่วงตามจุดเกิด เก็บฐานเดิมสำหรับเปรียบเทียบ",
+      "previous": {
+        "level": 1,
+        "combat": {
+          "maxHp": 120,
+          "exp": 12,
+          "basicDamage": 6,
+          "aggroRadius": 0,
+          "speed": "ช้า",
+          "respawnMs": 8000,
+          "action": "เบียดชน",
+          "avoid": "ถอยพ้นระยะก่อนสัมผัส",
+          "stats": {
+            "str": 8,
+            "agi": 5,
+            "vit": 9,
+            "int": 2,
+            "dex": 5,
+            "luk": 3
+          },
+          "chaseSpeed": 72,
+          "windupMs": 330,
+          "attackPeriodMs": 1600,
+          "shield": {
+            "max": 42,
+            "stunMs": 1150,
+            "bonusPct": 35
+          }
+        },
+        "recommendedPlayerLevels": {
+          "min": 1,
+          "max": 2
+        },
+        "landmarkIds": [
+          "glade",
+          "bridge",
+          "city"
+        ]
+      },
+      "reference": "meadow-levels/sites.json"
     }
   ]
 }

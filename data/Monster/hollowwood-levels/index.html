@@ -1,0 +1,74 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ป่าโพรงไม้ • สมุดค่าสู้ | UPCLASS Online</title>
+<style>
+*{box-sizing:border-box}body{max-width:1500px;margin:auto;background:linear-gradient(#173b36,#0c2022 42%);color:#fff5dc;padding:22px 3%;font:16px/1.52 "Leelawadee UI",Tahoma,sans-serif;min-height:100vh}
+header,.flex,nav,summary{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1,h2,h3,p{margin:0}h1{font-size:31px}h2{font-size:23px}h3{font-size:19px}a,b,summary{color:#ffda91}small,.sub{color:#b4cfc2;font-size:14px}small{font-weight:bold;letter-spacing:2px}
+nav{margin:17px 0;justify-content:flex-start;gap:7px}button,select{font:inherit;border:1px solid #467164;background:#142d2d;color:#fff5dc;border-radius:9px;padding:7px 12px;cursor:pointer}
+button[aria-pressed=true],button:hover,summary:hover{background:#ffdd96;color:#162721}button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid white}
+main{display:grid;grid-template-columns:1fr 1.3fr;gap:15px}article,section{background:#142f2e;border:1px solid #3f6357;border-radius:15px;overflow:hidden}section,.pad{padding:18px 20px}
+#scene{width:100%;display:block;aspect-ratio:2.35;object-fit:cover;object-position:50% 65%}
+#skill{display:flex;gap:14px;align-items:center}#art{display:block;width:70px;aspect-ratio:1;border-radius:13px;background-image:url(skills.png);background-size:300% 200%;border:1px solid #dcb66c}
+p{margin-top:9px}#special{color:#ffdf9c}table{border-collapse:collapse;width:100%;text-align:right;font-variant-numeric:tabular-nums}
+td,th{padding:8px;border-bottom:1px solid #34584d}th{font-size:14px;color:#b9d8c7}td:first-child,th:first-child{text-align:left}td{font-size:17px}
+td button{padding:3px 10px}tr.chosen{background:#244a40;color:#ffe5af}#stats{display:flex;justify-content:space-around;padding:8px;background:#0f2626;border-radius:10px;margin:11px 0;gap:9px;flex-wrap:wrap}
+#stats b{display:block;text-align:center;font-size:19px}.green{color:#8eeec1}.red{color:#ffac93}
+#result{margin-top:12px;font-size:18px}.rule{height:10px;background:#3e3530;margin-top:12px;border-radius:8px;overflow:hidden}#hp{height:100%;background:#82d6a0}
+label{display:flex;align-items:center;gap:9px;flex-wrap:wrap}select{max-width:100%;padding:6px 9px}
+details{margin-top:15px}summary{cursor:pointer;background:#183734;border:1px solid #3b6257;border-radius:10px;padding:12px 18px}details[open] summary{margin-bottom:14px}
+.table{overflow:auto}#all td{white-space:nowrap}#all tr:nth-child(6n+1),#all tr:nth-child(6n+2),#all tr:nth-child(6n+3){background:#163432}footer{margin-top:12px}
+@media(max-width:1000px){main{grid-template-columns:1fr}#scene{aspect-ratio:2.8}#art{width:60px}}@media(max-width:650px){body{padding:15px 10px;font-size:15px}nav button{padding:6px 9px}section,.pad{padding:12px}td,th{padding:6px 3px;font-size:14px}td button{padding:4px}#scene{aspect-ratio:2}h1{font-size:25px}h2{font-size:20px}}
+</style>
+<header><div><small>UPCLASS ONLINE　 /　 HOLLOWWOOD</small><h1>ป่าโพรงไม้　ค่าสู้รายเลเวล</h1></div><a href="../hollowwood-shapes/field-review/index.html">ดูจุดเกิดและเทียบขนาด ↗</a></header>
+<nav id="tabs" aria-label="เลือกชนิด"></nav>
+<main>
+<article><img id="scene" alt=""><div class="pad"><div id="skill"><div id="art"></div><div><h3 id="move"></h3><div id="timing" class="sub"></div></div></div>
+<p id="tell"></p><p id="special"></p></div></article>
+<section><div class="flex"><h2 id="name"></h2><span class="sub" id="zone"></span></div>
+<div class="table"><table><thead><tr><th>เลือก Lv.</th><th>HP</th><th>โล่</th><th>ดาเมจ</th><th>EXP</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div id="stats"></div><div id="break"></div>
+<h3 style="margin:16px 0 8px">ผลจำลอง Warrior Lv.10</h3>
+<label>วิธีสู้ <select id="mode"></select></label>
+<div aria-live="polite"><div id="result"></div><div class="rule"><div id="hp"></div></div><p id="summary"></p><p class="sub" id="ref"></p></div></section>
+</main>
+<details><summary>ดูตารางรวม 18 แบบและกอบลินท้ายทุ่ง　＋</summary><div class="table"><table id="all"><thead><tr><th>ชื่อ</th><th>Lv.</th><th>HP</th><th>โล่</th><th>ดาเมจ</th><th>EXP</th><th>ฮิตก่อนชนะ</th><th>HP ผู้เล่นเหลือ</th></tr></thead><tbody id="list"></tbody></table></div><p class="sub">ตารางรวมใช้การตีปกติต่อเนื่อง ดาเมจสองจำนวนของเขี้ยวเมเปิลคือท่างับและท่าตวัดราก</p></details>
+<footer class="sub">ตัวเลขทดลองสำหรับเป้าเดียว ไม่คิดคริติคอลหรือแพ้ชนะธาตุ การหลบในแบบจำลองถือว่ามอนโจมตีครั้งแรกพลาดโดยไม่เสียเวลาวิ่ง　•　EXP แสดงค่าฐาน เมื่อถึงเพดานผู้เล่น Lv.10 แล้วจะไม่สะสมเพิ่ม</footer>
+<script src="report.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const fmt=p=>p.basicDamage+(p.followupDamage?' + '+p.followupDamage:'');
+const cell=v=>'<td>'+v+'</td>';
+const btn=(title,action)=>{let b=document.createElement('button');b.textContent=title;b.onclick=action;return b};
+let species=0,level=0;
+forest.patterns.forEach((label,i)=>$('mode').add(new Option(label,String(i))));
+const tabs=forest.list.map((m,i)=>btn('0'+(i+1)+'  '+m.name,()=>select(i)));
+$('tabs').append(...tabs);
+for(const m of [{name:'กอบลินฝึกหัด',rows:forest.reference},...forest.list])for(const r of m.rows){
+ const a=r.runs[0];$('list').insertRow().innerHTML=[m.name,r.level,r.maxHp,r.maxShield,fmt(r),r.exp,a.hits,a.hp].map(cell).join('');
+}
+function select(i){
+ species=i;const m=forest.list[i];tabs.forEach((t,j)=>t.setAttribute('aria-pressed',j===i));
+ $('name').textContent=m.name+' · '+m.element;$('zone').textContent=m.zone+' · '+m.size+'% ของ Warrior';
+ $('scene').src=m.site;$('scene').alt=m.name+' เทียบกับ Warrior';
+ $('move').textContent=m.move.name;
+ $('art').style.backgroundPosition=(i%3)*50+'% '+Math.floor(i/3)*100+'%';
+ $('timing').textContent='ง้าง '+m.move.windupMs/1000+' วิ　·　รอบโจมตี '+m.move.periodMs/1000+' วิ';
+ $('tell').textContent=m.move.signal;$('special').textContent=m.ability?.description||'';
+ $('break').textContent='BREAK　สตัน '+m.shield.stunMs/1000+' วิ　·　ดาเมจเพิ่ม '+m.shield.bonusPct+'%';
+ $('rows').replaceChildren();
+ m.rows.forEach((p,j)=>{const r=$('rows').insertRow();r.innerHTML=['',p.maxHp,p.maxShield,fmt(p),p.exp].map(cell).join('');r.cells[0].append(btn('Lv.'+p.level,()=>inspect(j)))});
+ inspect(0);
+}
+function inspect(j){
+ level=j;const m=forest.list[species],p=m.rows[j],mode=+$('mode').value,a=p.runs[mode];
+ Array.from($('rows').rows).forEach((r,k)=>{r.classList.toggle('chosen',j===k);r.querySelector('button').setAttribute('aria-pressed',j===k)});
+ $('stats').innerHTML=Object.entries(p.stats).map(([k,v])=>'<span class="sub">'+k.toUpperCase()+'<b>'+v+'</b></span>').join('');
+ $('hp').style.width=100*a.hp/forest.hp+'%';
+ $('result').className=a.won?'green':'red';
+ $('result').textContent=(a.won?'ชนะ':'แพ้')+'ใน '+(a.ms/1000).toFixed(2)+' วิ　·　เหลือ HP '+a.hp+' / '+forest.hp;
+ $('summary').textContent='โล่แตกฮิตที่ '+a.breakAt+'　·　โจมตี '+a.hits+' ครั้ง　·　โดนสวน '+a.received+' ครั้ง';
+ const g=forest.reference.find(q=>q.level===p.level);
+ $('ref').textContent=g?'เทียบกอบลิน Lv.'+g.level+' ด้วยวิธีเดียวกัน ใช้ '+g.runs[mode].hits+' ฮิต เหลือ HP '+g.runs[mode].hp:(m.rows[0].followupDamage?'ดาเมจแยกงับ + กวาดราก ถ้างับพลาดจะไม่มีท่าซ้ำ':'ผู้เล่นเริ่มเต็ม HP ทุกครั้ง ทดสอบโดยไม่ใช้ยา');
+}
+$('mode').onchange=()=>inspect(level);select(0);
+</script></html>

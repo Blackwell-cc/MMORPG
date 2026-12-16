@@ -1,0 +1,70 @@
+// (G17.7 แชมป์ ทีม F 16 ธ.ค. 2026) เปิดเกมโหมดจริง (เบต้า) ด้วยคำสั่งเดียว: npm run beta
+// 1) อ่านค่าตั้ง (.env ที่รากคลัง ถ้ามี + ตัวแปรแวดล้อม) ผิดกติกา = หยุดก่อน build
+// 2) build หน้าเกม (packages/client/dist) และเขียน build-info.json (commit ที่ build)
+// 3) เปิดเซิร์ฟเวอร์ในโปรเซสนี้: หน้าเกม + WebSocket พอร์ตเดียว (UPCLASS_ENV=production)
+//
+//   npm run beta                 build แล้วเปิด
+//   npm run beta -- --no-build   เปิดอย่างเดียว (build ไว้แล้ว)
+//   npm run beta -- --check      ตรวจค่าตั้งอย่างเดียว ไม่ build ไม่เปิด
+//
+// ไม่ deploy ไม่เปิดเน็ตเอง: เปิดให้คนนอกเข้าได้หรือไม่ ขึ้นกับเครื่องและเครือข่ายที่เจ้าของเลือก (docs/beta-deploy.md)
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+const args = process.argv.slice(2);
+const envFile = join(root, ".env");
+// ค่าที่ตั้งในหน้าต่างคำสั่งมาก่อนค่าในไฟล์ .env
+if (existsSync(envFile)) {
+  process.loadEnvFile(envFile);
+  console.log("[beta] อ่านค่าตั้งจาก .env");
+}
+process.env.UPCLASS_ENV = "production";
+
+const { register } = await import("tsx/esm/api");
+register();
+const { readBetaConfig, BetaConfigError } = await import(pathToFileURL(join(root, "packages/server/src/beta/config.ts")).href);
+
+let cfg;
+try {
+  cfg = readBetaConfig(process.env);
+} catch (err) {
+  if (err instanceof BetaConfigError) {
+    console.error(`[beta] เปิดไม่ได้: ${err.message}`);
+    console.error("[beta] ดูตัวอย่างใน .env.example และคู่มือ docs/beta-deploy.md");
+    process.exit(1);
+  }
+  throw err;
+}
+console.log(`[beta] พอร์ต ${cfg.port} · เซฟ ${cfg.saveFile} · รหัสเชิญ ${cfg.inviteCodes.size} รหัส · ผู้เล่นสูงสุด ${cfg.maxPlayers || "ไม่จำกัด"} · สำรองทุก ${cfg.backup.everyHours || "–"} ชม.`);
+if (args.includes("--check")) process.exit(0);
+
+if (!args.includes("--no-build")) {
+  console.log("[beta] กำลัง build หน้าเกม…");
+  // Windows เรียก npm ผ่าน shell (npm.cmd) · ส่งเป็นคำสั่งเดียว ไม่มีค่าจากภายนอก จึงไม่ต้องกลัวอักขระพิเศษ
+  const build = "npm run build -w @upclass/client";
+  const r = process.platform === "win32"
+    ? spawnSync(build, { cwd: root, stdio: "inherit", shell: true })
+    : spawnSync("npm", build.split(" ").slice(1), { cwd: root, stdio: "inherit" });
+  if (r.status !== 0) {
+    console.error("[beta] build ไม่ผ่าน ไม่เปิดเซิร์ฟเวอร์");
+    process.exit(r.status ?? 1);
+  }
+  let commit = "unknown";
+  try {
+    commit = execFileSync("git", ["rev-parse", "--short", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
+    const dirty = execFileSync("git", ["status", "--porcelain", "--untracked-files=no"], { cwd: root, encoding: "utf8" }).trim();
+    if (dirty) commit += "-dirty";
+  } catch {
+    // ไม่มี git (เช่นคัดลอกไฟล์มาวางบนเซิร์ฟเวอร์): ใช้ UPCLASS_VERSION แทนได้
+  }
+  writeFileSync(join(cfg.clientDist, "build-info.json"), JSON.stringify({ commit, builtAt: new Date().toISOString() }, null, 2));
+  console.log(`[beta] build เสร็จ รุ่น ${commit}`);
+} else if (!existsSync(join(cfg.clientDist, "index.html"))) {
+  console.error(`[beta] ยังไม่มีหน้าเกมที่ build แล้วใน ${cfg.clientDist} (สั่ง npm run beta โดยไม่ใส่ --no-build)`);
+  process.exit(1);
+}
+
+await import(pathToFileURL(join(root, "packages/server/src/index.ts")).href);

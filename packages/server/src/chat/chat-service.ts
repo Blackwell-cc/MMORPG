@@ -21,6 +21,7 @@ import {
   type ChatSendMessage,
 } from "@upclass/shared";
 import { getPartyService } from "../party/party-service.ts";
+import { betaLog, betaLogEnabled } from "../beta/log.ts";
 import { CHAT_RAW_LIMIT, ChatRate, chatNameKey, checkChatText } from "@upclass/shared/rules/chat.ts";
 import { isRequestId } from "../shop/shop-service.ts";
 
@@ -82,8 +83,10 @@ const NO_PARTY: ChatPartyLookup = { partyIdOf: () => undefined };
 const RESULT_MEMORY = 64;
 const BLOCK_LIMIT = 200;
 
+/** โหมด beta: บรรทัด JSON ของทีม F (betaLog ตัดชื่อช่องลับเอง) · dev: บรรทัด [chat-report] เดิม */
 export function logChatReport(record: ChatReportRecord): void {
-  console.log(`[chat-report] ${JSON.stringify(record)}`);
+  if (betaLogEnabled()) betaLog("chat-report", { ...record });
+  else console.log(`[chat-report] ${JSON.stringify(record)}`);
 }
 
 export class ChatService {

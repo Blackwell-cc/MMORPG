@@ -1,0 +1,240 @@
+{
+  "status": "preview",
+  "mapId": "meadow-01",
+  "gatePlan": "G9.29",
+  "arrival": {
+    "x": 5500,
+    "y": 3808
+  },
+  "west": {
+    "x": 448,
+    "y": 2160
+  },
+  "respawnMs": 8000,
+  "sites": [
+    {
+      "id": "m1",
+      "key": "leaf-slime",
+      "level": 1,
+      "x": 5330,
+      "y": 3670
+    },
+    {
+      "id": "m2",
+      "key": "puffcap",
+      "level": 2,
+      "x": 5760,
+      "y": 3380
+    },
+    {
+      "id": "m3",
+      "key": "sprout-bun",
+      "level": 3,
+      "x": 4940,
+      "y": 3180
+    },
+    {
+      "id": "m4",
+      "key": "pebble-crab",
+      "level": 4,
+      "x": 4540,
+      "y": 3340
+    },
+    {
+      "id": "m5",
+      "key": "acorn-beetle",
+      "level": 6,
+      "x": 3510,
+      "y": 2700
+    },
+    {
+      "id": "m6",
+      "key": "rookie-goblin",
+      "level": 8,
+      "x": 2360,
+      "y": 2860
+    },
+    {
+      "id": "m7",
+      "key": "leaf-slime",
+      "level": 2,
+      "x": 5230,
+      "y": 3310
+    },
+    {
+      "id": "m8",
+      "key": "leaf-slime",
+      "level": 3,
+      "x": 4910,
+      "y": 3540
+    },
+    {
+      "id": "m9",
+      "key": "leaf-slime",
+      "level": 4,
+      "x": 4650,
+      "y": 3020
+    },
+    {
+      "id": "m10",
+      "key": "puffcap",
+      "level": 3,
+      "x": 5450,
+      "y": 3000
+    },
+    {
+      "id": "m11",
+      "key": "puffcap",
+      "level": 4,
+      "x": 4850,
+      "y": 2760
+    },
+    {
+      "id": "m12",
+      "key": "puffcap",
+      "level": 5,
+      "x": 4790,
+      "y": 2560
+    },
+    {
+      "id": "m13",
+      "key": "sprout-bun",
+      "level": 4,
+      "x": 4650,
+      "y": 3460
+    },
+    {
+      "id": "m14",
+      "key": "sprout-bun",
+      "level": 5,
+      "x": 3940,
+      "y": 3780
+    },
+    {
+      "id": "m15",
+      "key": "sprout-bun",
+      "level": 6,
+      "x": 3500,
+      "y": 2970
+    },
+    {
+      "id": "m16",
+      "key": "pebble-crab",
+      "level": 5,
+      "x": 3980,
+      "y": 3250
+    },
+    {
+      "id": "m17",
+      "key": "pebble-crab",
+      "level": 6,
+      "x": 4130,
+      "y": 2770
+    },
+    {
+      "id": "m18",
+      "key": "pebble-crab",
+      "level": 7,
+      "x": 4070,
+      "y": 1850
+    },
+    {
+      "id": "m19",
+      "key": "pebble-crab",
+      "level": 8,
+      "x": 4420,
+      "y": 1480
+    },
+    {
+      "id": "m20",
+      "key": "acorn-beetle",
+      "level": 7,
+      "x": 2990,
+      "y": 2660
+    },
+    {
+      "id": "m21",
+      "key": "acorn-beetle",
+      "level": 8,
+      "x": 2590,
+      "y": 2160
+    },
+    {
+      "id": "m22",
+      "key": "acorn-beetle",
+      "level": 9,
+      "x": 2130,
+      "y": 1890
+    },
+    {
+      "id": "m23",
+      "key": "acorn-beetle",
+      "level": 10,
+      "x": 1720,
+      "y": 2350
+    },
+    {
+      "id": "m24",
+      "key": "rookie-goblin",
+      "level": 9,
+      "x": 1850,
+      "y": 3000
+    },
+    {
+      "id": "m25",
+      "key": "rookie-goblin",
+      "level": 10,
+      "x": 1520,
+      "y": 2670
+    },
+    {
+      "id": "m26",
+      "key": "rookie-goblin",
+      "level": 11,
+      "x": 1210,
+      "y": 2420
+    },
+    {
+      "id": "m27",
+      "key": "rookie-goblin",
+      "level": 12,
+      "x": 895,
+      "y": 1830
+    },
+    {
+      "id": "m28",
+      "key": "leaf-slime",
+      "level": 1,
+      "x": 5490,
+      "y": 3500
+    },
+    {
+      "id": "m29",
+      "key": "leaf-slime",
+      "level": 1,
+      "x": 5810,
+      "y": 3760
+    },
+    {
+      "id": "m30",
+      "key": "leaf-slime",
+      "level": 2,
+      "x": 5940,
+      "y": 3550
+    },
+    {
+      "id": "m31",
+      "key": "puffcap",
+      "level": 3,
+      "x": 5630,
+      "y": 3140
+    },
+    {
+      "id": "m32",
+      "key": "acorn-beetle",
+      "level": 7,
+      "x": 2880,
+      "y": 2330
+    }
+  ]
+}

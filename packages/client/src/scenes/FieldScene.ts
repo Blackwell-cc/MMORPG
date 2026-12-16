@@ -81,6 +81,8 @@ import { StorageWindow } from "../ui/storage-window.ts";
 import { BAG_CAPACITY } from "../logic/shop-cart.ts";
 import { PotionControl } from "./potion-control.ts";
 import { HotbarControl } from "./hotbar-control.ts";
+import { guardSpeed } from "@upclass/shared/data/warrior-bonuses.ts";
+import { warriorMoveFactor } from "@upclass/shared/data/warrior.ts";
 import { GrowthControl } from "./growth-control.ts";
 import { cooldownFace, formatCount, type CooldownFace } from "../art/hud/hud-math.ts";
 import { WorldMap, type WorldMapDot } from "../ui/world-map.ts";
@@ -847,7 +849,8 @@ export class FieldScene extends Phaser.Scene {
     // กติกาเดียวกับเซิร์ฟเวอร์: ล้มอยู่หรือกำลังลุกไม่เดินและไม่ตี ระหว่างฟันเดินช้าลง
     this.gate.lockUntil(lifeLockedUntil(mine, pose, GAME_RULES.getUpMs));
     const attacking = now >= this.selfAttackFrom && now < this.selfAttackUntil;
-    const speedScale = pose.kind !== "alive" ? 0 : attacking ? GAME_RULES.attackMoveFactor : 1;
+    const guardFactor = guardSpeed(this.serverNow, mine.guardUntil ?? 0, mine.paceUntil ?? 0, this.knownSkillRanks?.["warrior.guard"] ?? 0);
+    const speedScale = pose.kind !== "alive" ? 0 : guardFactor * (attacking ? warriorMoveFactor(this.selfAttackMoveId, GAME_RULES.attackMoveFactor, this.knownSkillRanks?.["warrior.pace"] ?? 0) : 1);
     if (thrusting && this.thrust) {
       const at = thrustPoint(this.thrust.path, ownT);
       this.predictor.reset(at.x, at.y, now);
