@@ -10,7 +10,7 @@
     "abilityDesign": "approved",
     "balance": "proposed",
     "moveIcon": "pending-review",
-    "drops": "proposed"
+    "drops": "proposed-v2"
   },
   "concept": {
     "file": "../hollowwood-shapes/field-review/atlas.png",
@@ -171,7 +171,7 @@
       {
         "pool": "material",
         "catalogKey": "hw-bank-finskip-material",
-        "name": "เอ็นครีบยืดหยุ่น",
+        "name": "เอ็นครีบค้ำ",
         "itemTypeId": null,
         "sellPrice": 8,
         "chance": 0.8,
@@ -180,9 +180,9 @@
       },
       {
         "pool": "herb",
-        "catalogKey": "herb.bluebell",
-        "name": "ดอกระฆังฟ้า",
-        "itemTypeId": "herb.bluebell",
+        "catalogKey": "hw-falls-orchid",
+        "name": "กล้วยไม้ม่านธาร",
+        "itemTypeId": null,
         "sellPrice": 2,
         "chance": 0.34,
         "min": 1,
@@ -191,7 +191,7 @@
       {
         "pool": "trade",
         "catalogKey": "hw-bank-finskip-trade",
-        "name": "เกล็ดปลาลายเงิน",
+        "name": "เกล็ดเงินลายธาร",
         "itemTypeId": null,
         "sellPrice": 6,
         "chance": 0.15,
@@ -201,7 +201,7 @@
       {
         "pool": "collectible",
         "catalogKey": "hw-bank-finskip-collectible",
-        "name": "หินขัดจากท้องธาร",
+        "name": "กรวดริ้วน้ำตก",
         "itemTypeId": null,
         "sellPrice": 16,
         "chance": 0.03,
@@ -211,7 +211,7 @@
       {
         "pool": "treasure",
         "catalogKey": "hw-bank-finskip-treasure",
-        "name": "มุกตาน้ำ",
+        "name": "มุกเกลียวธาร",
         "itemTypeId": null,
         "sellPrice": 85,
         "chance": 0.003,
@@ -220,9 +220,9 @@
       },
       {
         "pool": "equipment",
-        "catalogKey": "top.azure-wolf-outfit",
-        "name": "เสื้อหมาป่าคราม",
-        "itemTypeId": "top.azure-wolf-outfit",
+        "catalogKey": "hw-fin-collar",
+        "name": "เสื้อครีบธารา",
+        "itemTypeId": null,
         "sellPrice": 165,
         "chance": 0.004,
         "min": 1,
@@ -232,8 +232,8 @@
       },
       {
         "pool": "mapRare",
-        "catalogKey": "hw-hollow-warden",
-        "name": "หมวกผู้เฝ้าโพรง",
+        "catalogKey": "hw-moss-crown",
+        "name": "มงกุฎตอไม้ตื่น",
         "itemTypeId": null,
         "sellPrice": 250,
         "chance": 0.0005,
@@ -245,8 +245,8 @@
       },
       {
         "pool": "mapRare",
-        "catalogKey": "hw-verdant-fang",
-        "name": "ดาบเขี้ยวพฤกษา",
+        "catalogKey": "hw-gate-lantern",
+        "name": "คทาโคมปากโพรง",
         "itemTypeId": null,
         "sellPrice": 450,
         "chance": 0.0001,
