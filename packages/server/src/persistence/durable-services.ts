@@ -62,7 +62,7 @@ export function createDurableServices(dbFile: string, options: DurableOptions = 
     equipment: createEquipmentService(save, { bag: options.loot }),
     growth: save,
     storage: createStorageService(save, { bag: options.loot }),
-    mainQuest: createMainQuestService(save),
+    mainQuest: createMainQuestService(save,bagRulesOf(options.loot)),
     tutorial: createTutorialService(save, { bagRules: bagRulesOf(options.loot) }),
   };
 }

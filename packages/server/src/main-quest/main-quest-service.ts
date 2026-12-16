@@ -1,10 +1,9 @@
 import { MAIN_QUEST_DATA, MAIN_QUEST_CUES, MAIN_QUEST_SITES, mainQuestPoint, type MainQuestView, type MainQuestAction, type MainQuestPoint } from "@upclass/shared/data/main-quests.ts";
 import type { SaveBackend } from "../persistence/types.ts";
 import { bagRulesOf } from "../shop/shop-service.ts";
-const rules=bagRulesOf();
 const data=MAIN_QUEST_DATA as readonly any[];
 const cues=new Map<string,{speaker:string;text:string}>(MAIN_QUEST_CUES.map(c=>[c.id,c]));
-export function createMainQuestService(store:SaveBackend){
+export function createMainQuestService(store:SaveBackend,rules=bagRulesOf()){
  const value=(rows:Awaited<ReturnType<SaveBackend["getQuests"]>>,id:string)=>rows.find(r=>r.questId===id)?.progress??0;
  const lines=(ids:readonly string[])=>ids.map(id=>cues.get(id)).filter((c):c is {speaker:string;text:string}=>!!c);
  async function snapshot(playerId:string){
