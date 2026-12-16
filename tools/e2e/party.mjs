@@ -8,7 +8,7 @@
 //   4. ก เชิญ ค · ค ปฏิเสธ (ก ได้ข้อความ) · เชิญใหม่ ค รับ · 3 คน · กรอบของ ก มี 2 แถว
 //   5. แบ่ง EXP: ก ฆ่าสไลม์คนเดียว ข และ ค ที่อยู่ห้องเดียวกันได้ EXP (กติกาเท่ากัน) · ของดรอปเป็นของปาร์ตี้ (ใครเห็นก่อนได้ก่อน)
 //   6. ติดตาม: ข กดแถว ก ในกรอบ HUD → ติดตามสมาชิก · ก เดินไป ข ตามไปใกล้ ๆ · ข กด W = เลิกติดตาม
-//   7. ข้ามแมพ: ค เปิดเกมใหม่ในเมือง (?map=town-01) ยังอยู่ปาร์ตี้ · ก เห็น ค อยู่เมือง
+//   7. ข้ามแมพ: ค เดินเข้าประตูเมืองในทุ่ง (ตั๋วย้ายแมพจริง) ยังอยู่ปาร์ตี้ · ก เห็น ค อยู่เมือง
 //  7b. ส่วนแบ่งข้ามแมพ: ก ฆ่าในทุ่ง ข ในทุ่งได้ EXP ค ในเมืองไม่ได้ (กติกา: ห้องเดียวกัน ทุกระยะ)
 //   8. เชื่อมใหม่: ข รีโหลดหน้า กลับมาอยู่ปาร์ตี้เดิม
 //   9. โอนหัวหน้า: ก กด ··· ที่การ์ด ค → โอนหัวหน้า → ยืนยัน · ค เป็นหัวหน้า
@@ -27,6 +27,10 @@ import os from "node:os";
 import path from "node:path";
 
 const { PARTY } = await import("@upclass/shared/data/party.ts");
+const { MEADOW_01 } = await import("@upclass/shared/data/maps.ts");
+const { PLAYER } = await import("@upclass/shared/data/player.ts");
+const { compileCollision } = await import("@upclass/shared/rules/collision.ts");
+const { RouteGrid, RouteFollower, eightWay, findRoute } = await import(new URL("../../packages/client/src/logic/route.ts", import.meta.url).href);
 
 const args = process.argv.slice(2);
 const opt = (name, fallback) => {
@@ -65,7 +69,12 @@ function findChrome() {
     .find((p) => fs.existsSync(p));
 }
 
-function portOpen(port, host = "127.0.0.1") {
+/** vite บน Windows ฟังเฉพาะ [::1] (localhost แบบ IPv6) · เซิร์ฟเวอร์เกมฟังทุกที่อยู่ จึงลองทั้งสองแบบ */
+async function portOpen(port) {
+  return (await portOpenAt(port, "127.0.0.1")) || (await portOpenAt(port, "::1"));
+}
+
+function portOpenAt(port, host) {
   return new Promise((resolve) => {
     const s = net.connect({ port, host });
     s.once("connect", () => (s.destroy(), resolve(true)));
@@ -237,8 +246,19 @@ async function launch(label, chrome) {
   await page.send("Page.enable");
   await page.send("Runtime.enable");
   await page.send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 1, mobile: false });
+  await page.send("Page.addScriptToEvaluateOnNewDocument", { source: AUTO_NAME_JS });
   return { page, proc, exited: new Promise((resolve) => proc.once("exit", resolve)) };
 }
+
+/**
+ * (G1.2 ตั้งชื่อตอนเข้าเกมครั้งแรก อยู่ใน main ตั้งแต่ 56ac56c) ตัวละครใหม่ทุกตัวเจอหน้าตั้งชื่อคลุมเกม
+ * เทสต์นี้ไม่ได้ทดสอบหน้านั้น (ดู tools/e2e/name-first-login.mjs): กดยืนยันชื่อที่เติมไว้ (ชื่อจาก ?name=) ทันทีที่หน้าขึ้น แบบ town.mjs
+ * ชื่อซ้ำ (ไม่ควรเกิด ชื่อมีเลขรอบ) = เติมเลขท้ายแล้วกดใหม่ · เซิร์ฟเวอร์ที่ยังไม่มี G1.2 ไม่ส่ง หน้าไม่ขึ้น ตัวนี้ไม่ทำอะไร
+ */
+const AUTO_NAME_JS = `(() => { globalThis.__e2eAutoNamed = 0; setInterval(() => { try {
+  const n = globalThis.__upclass?.naming?.(); if (!n || n.flow.phase !== "editing") return;
+  if (n.flow.error === "taken") n.flow.setText(n.flow.text + Math.floor(Math.random() * 10));
+  n.submit(); globalThis.__e2eAutoNamed += 1; } catch {} }, 150); })()`;
 
 function gameUrl(label, map) {
   const q = new URLSearchParams({ slot: `party-${label}-${RUN}`, name: NAMES[label], mute: "1", port: String(GAME_PORT) });
@@ -263,9 +283,85 @@ async function open(page, map) {
     const v = await page.view();
     return v?.status === "connected" && v.players.some((p) => p.self) && (!map || v.mapId === map);
   }, 45_000, 300);
+  // หน้าตั้งชื่อ (G1.2) ปิดแล้ว: ไม่มีหน้า (hidden) หรือตั้งเสร็จ (done) · ระหว่างนั้นหน้าคลุมเกม กดอะไรไม่ได้
+  await waitFor(`${page.label} ผ่านหน้าตั้งชื่อ`, async () => {
+    const phase = await page.eval("globalThis.__upclass?.naming?.()?.flow.phase ?? 'hidden'").catch(() => "hidden");
+    return phase === "hidden" || phase === "done";
+  }, 20_000, 200);
 }
 
 const me = (v) => v?.players.find((p) => p.self);
+
+// ---------- เดินตามทางด้วยปุ่มจริง (ย่อจาก walkTo ของ town.mjs) ----------
+// เซิร์ฟเวอร์ให้เข้าได้เฉพาะแมพล่าสุดหรือผ่านประตู (world/entry.ts) เปิด ?map=town-01 เฉย ๆ จะถูกส่งกลับทุ่ง ค จึงเดินเข้าประตูเมืองจริง
+const MEADOW = { world: compileCollision(MEADOW_01) };
+MEADOW.grid = new RouteGrid(MEADOW.world, { radius: PLAYER.bodyRadius, cell: 16, margin: 4 });
+const snapMeadow = (p) => MEADOW.grid.centerOf(MEADOW.grid.nearestFree(p));
+const DIR_KEYS = { x: { "-1": "KeyA", 1: "KeyD" }, y: { "-1": "KeyW", 1: "KeyS" } };
+async function setKeys(page, held, dir) {
+  const want = new Set();
+  if (dir.x) want.add(DIR_KEYS.x[dir.x]);
+  if (dir.y) want.add(DIR_KEYS.y[dir.y]);
+  for (const k of [...held]) if (!want.has(k)) (await page.keyEvent("keyUp", k), held.delete(k));
+  for (const k of want) if (!held.has(k)) (await page.keyEvent("keyDown", k), held.add(k));
+}
+const predicted = (page) => page.eval("globalThis.__upclass?.predicted?.() ?? null").catch(() => null);
+
+/** เดินในทุ่งไป goal ตามทาง A* · until() คืน true = หยุดทันที · ไม่เข้าใกล้ขึ้นเกิน timeoutMs = ไม่ถึง */
+async function walkMeadow(page, goal, stopAt, timeoutMs, until) {
+  const held = new Set();
+  let follower;
+  let progressAt = Date.now();
+  let best = Infinity;
+  let lastPos;
+  let lastMoveAt = Date.now();
+  let replans = 0;
+  try {
+    while (Date.now() - progressAt < timeoutMs) {
+      if (until && (await until())) return true;
+      const pos = await predicted(page);
+      if (!pos) {
+        await sleep(80);
+        continue;
+      }
+      const left = dist(goal, pos);
+      if (left <= stopAt) return true;
+      if (!lastPos || dist(pos, lastPos) > 3) (lastPos = pos), (lastMoveAt = Date.now());
+      if (left < best - 16) (best = left), (progressAt = Date.now()), (replans = 0);
+      const stuck = Date.now() - lastMoveAt > 1_200;
+      if (!follower || follower.done || stuck) {
+        if (follower && ++replans > 3) return false;
+        const route = findRoute(MEADOW.grid, pos, goal);
+        if (!route) return false;
+        follower = new RouteFollower(route, 12);
+        lastMoveAt = Date.now();
+      }
+      await setKeys(page, held, follower.done ? eightWay(goal.x - pos.x, goal.y - pos.y) : follower.steer(pos));
+      await sleep(30);
+    }
+    return false;
+  } finally {
+    await setKeys(page, held, { x: 0, y: 0 });
+  }
+}
+
+/** เดินจากทุ่งเข้าประตูเมือง (town-gate) จนอยู่ในเมือง */
+async function walkIntoTown(page) {
+  const gate = MEADOW_01.links.find((l) => l.to === "town-01");
+  const inTown = async () => (await page.view())?.mapId === "town-01";
+  await walkMeadow(page, snapMeadow({ x: gate.x, y: gate.y + gate.radius + 110 }), 24, 60_000, inTown);
+  if (!(await inTown())) await walkMeadow(page, snapMeadow({ x: gate.x, y: gate.y + gate.radius - 10 }), 6, 15_000, inTown);
+  if (!(await inTown())) {
+    const held = new Set();
+    await setKeys(page, held, { x: 0, y: -1 });
+    await waitFor(`${page.label} เข้าวงประตูเมือง`, inTown, 4_000).catch(() => false);
+    await setKeys(page, held, { x: 0, y: 0 });
+  }
+  return waitFor(`${page.label} ถึงเมือง`, async () => {
+    const v = await page.view();
+    return v?.status === "connected" && v.mapId === "town-01" && me(v) ? v : undefined;
+  }, 30_000);
+}
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 // ---------- ผล ----------
@@ -476,8 +572,8 @@ async function main() {
     });
 
     // ---------- 7 ----------
-    await check(7, "ข้ามแมพ: ค เปิดเกมในเมือง ยังอยู่ปาร์ตี้ · ก เห็น ค อยู่เมือง", async () => {
-      await open(c, "town-01");
+    await check(7, "ข้ามแมพ: ค เดินเข้าประตูเมือง ยังอยู่ปาร์ตี้ · ก เห็น ค อยู่เมือง", async () => {
+      await walkIntoTown(c);
       const vc = await waitFor("ค ได้ปาร์ตี้ในเมือง", async () => {
         const v = await partyOf(c);
         return v?.members.length === 3 ? v : undefined;
@@ -586,13 +682,20 @@ async function main() {
         /* ปิดแล้ว */
       }
     }
-    await Promise.race([Promise.all(browsers.map((x) => x.exited)), sleep(3000)]);
+    await Promise.race([Promise.all(browsers.map((x) => x.exited)), sleep(8000)]);
     const passed = results.filter((r) => r.pass).length;
     const md = [`# Party e2e ${STAMP} · ${W}x${H} · ${passed}/${results.length}`, "", "| ข้อ | ตรวจ | ผล | รายละเอียด |", "|---|---|---|---|", ...results.map((r) => `| ${r.no} | ${r.name} | ${r.pass ? "ผ่าน" : "ไม่ผ่าน"} | ${String(r.detail).replace(/\|/g, "/")} |`), "", "ภาพ:", ...shots.map((s) => `- ${s}`)].join("\n");
     fs.writeFileSync(path.join(OUT, "results.md"), md);
     fs.writeFileSync(path.join(OUT, "results.json"), JSON.stringify({ size: `${W}x${H}`, results, shots }, null, 2));
-    for (const x of ["a", "b", "c"]) fs.rmSync(path.join(OUT, `profile-${x}`), { recursive: true, force: true });
     console.log(`\n${md}`);
+    // Windows: Chrome ปล่อยไฟล์โปรไฟล์ช้ากว่าโปรเซสจบ · ลบไม่ได้ = เหลือโฟลเดอร์ไว้ ไม่นับเป็นเทสต์พัง (ผลเขียนแล้ว)
+    for (const x of ["a", "b", "c"]) {
+      try {
+        fs.rmSync(path.join(OUT, `profile-${x}`), { recursive: true, force: true, maxRetries: 8, retryDelay: 400 });
+      } catch (err) {
+        log(`ลบโปรไฟล์ ${x} ไม่ได้ (${err.code}) ปล่อยไว้ใน ${OUT}`);
+      }
+    }
     process.exitCode = passed === results.length && results.length > 0 ? 0 : 1;
   }
 }

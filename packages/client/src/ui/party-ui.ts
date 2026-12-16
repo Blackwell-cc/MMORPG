@@ -8,16 +8,30 @@ import type { PartyInviteView, PartyView } from "@upclass/shared";
 import { PARTY, PARTY_EXP_LABEL, PARTY_EXP_MODES, PARTY_LOOT_LABEL, PARTY_LOOT_MODES, type PartyExpMode, type PartyLootMode } from "@upclass/shared/data/party.ts";
 import { HUD_ASSETS } from "../art/hud/assets.ts";
 import { ICON } from "../art/hud/paint.ts";
-import { blockRects, hudLayout } from "../art/hud/v34-layout.ts";
 import { QUEST_UI, questArt } from "../art/ui/v71-art.ts";
-import { barText, expModeName, lootModeName, memberActions, PARTY_TH, pct, sharingExample, type MemberRow } from "../logic/party.ts";
+import { barText, expModeName, lootModeName, memberActions, PARTY_FRAME, PARTY_TH, partyFramePlace, pct, sharingExample, type MemberRow } from "../logic/party.ts";
 import { keepInside } from "./shop-d2.ts";
 import { el, img } from "./town-panels.ts";
 
 const STYLE_ID = "upclass-party-style";
 const WIN = { width: 1176, height: 700 } as const;
 /** กรอบ HUD C (ขนาดตอน HUD 85% จอ 1920) */
-const HUD = { width: 296, title: 46, row: 112, compact: 66, foot: 5, gapTop: 22, gapChat: 12 } as const;
+const HUD = PARTY_FRAME;
+
+/**
+ * เปิดเมนูตอนกดเมาส์ลง (ปุ่มซ้าย) ไม่รอปล่อย: แถวในกรอบ HUD สร้างใหม่เมื่อระยะหรือ HP เปลี่ยน
+ * ถ้าสร้างใหม่ระหว่างกดลงกับปล่อย เบราว์เซอร์ไม่ส่ง click ให้ปุ่มเดิม · คีย์บอร์ด (click ที่ detail = 0) ยังใช้ได้
+ */
+function pressOrKey(node: HTMLElement, act: () => void): void {
+  node.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    act();
+  });
+  node.addEventListener("click", (e) => {
+    if (e.detail === 0) act();
+  });
+}
 const COLLAPSE_KEY = "upclass.partyHudCollapsed";
 
 const crest = (body: string, size = 38) =>
@@ -107,6 +121,8 @@ export class PartyWindow {
   private mapId = "";
   private opened = false;
   private busy = false;
+  /** สิ่งที่การ์ดสมาชิกแสดงอยู่ตอนนี้ · เหมือนเดิม = ไม่สร้างการ์ดใหม่ (ฉากเรียก setData ทุกเฟรมตอนหน้าต่างเปิด) */
+  private cardsKey = "";
 
   constructor(
     host: HTMLElement,
@@ -217,6 +233,7 @@ export class PartyWindow {
   open(): void {
     this.opened = true;
     this.root.hidden = false;
+    this.cardsKey = "";
     this.fit();
     this.render();
   }
@@ -281,16 +298,26 @@ export class PartyWindow {
     this.mapLabel.textContent = this.deps.mapName(this.mapId);
     const n = v?.members.length ?? 1;
     this.count.textContent = PARTY_TH.count(n, PARTY.maxMembers);
-    const cards: HTMLElement[] = [];
-    for (const row of this.rows) cards.push(this.card(row));
-    if (!v) cards.push(this.placeholderSelf());
     const free = PARTY.maxMembers - n - (v?.pending.length ?? 0);
-    if (free > 0) {
-      const empty = el("div", "pty-empty");
-      empty.textContent = PARTY_TH.free(free);
-      cards.push(empty);
+    // (G11.2 แก้หลัง e2e 16 ธ.ค.) สร้างการ์ดใหม่เฉพาะเมื่อสิ่งที่แสดงเปลี่ยน: เดิมสร้างใหม่ทุกเฟรม ปุ่ม ··· ถูกแทนที่ระหว่างกดลงกับปล่อย คลิกหาย
+    const cardsKey = JSON.stringify([
+      !!v,
+      free,
+      this.selfId,
+      this.rows.map((r) => [r.playerId, r.name, r.level, r.leader, r.self, r.online, r.here, r.mapId, pct(r.hpFrac), pct(r.mpFrac), r.state.kind, r.state.text]),
+    ]);
+    if (cardsKey !== this.cardsKey) {
+      this.cardsKey = cardsKey;
+      const cards: HTMLElement[] = [];
+      for (const row of this.rows) cards.push(this.card(row));
+      if (!v) cards.push(this.placeholderSelf());
+      if (free > 0) {
+        const empty = el("div", "pty-empty");
+        empty.textContent = PARTY_TH.free(free);
+        cards.push(empty);
+      }
+      this.list.replaceChildren(...cards);
     }
-    this.list.replaceChildren(...cards);
     // จุดนัดพบ: แผนที่ของหัวหน้า และจำนวนคนที่อยู่พื้นที่เดียวกับเรา (ข้อมูลจริง ไม่ใช่ตัวอย่าง)
     const leader = v?.members.find((m) => m.playerId === v.leaderId);
     this.meetName.textContent = this.deps.mapName(leader?.mapId || this.mapId);
@@ -329,11 +356,12 @@ export class PartyWindow {
       more.type = "button";
       more.textContent = "···";
       more.setAttribute("aria-label", `${row.name} ${PARTY_TH.pickMember}`);
-      more.addEventListener("click", () => {
+      const pick = () => {
         if (!this.view) return;
         c.classList.add("picked");
         this.menu.open(row, memberActions(this.view, this.selfId, row), more, () => c.classList.remove("picked"));
-      });
+      };
+      pressOrKey(more, pick);
     }
     for (const [label, kind, f] of [
       ["HP", "hp", row.hpFrac],
@@ -808,17 +836,10 @@ export class PartyFrame {
     const lk = `${width}|${height}|${percent}|${count}|${this.collapsed}`;
     if (lk === this.layoutKey) return;
     this.layoutKey = lk;
-    const L = hudLayout(width, height, percent);
-    const r = blockRects(width, height, percent);
-    const s = L.css;
-    const top = r.status.y + r.status.h + HUD.gapTop * s;
-    const room = (r.chat.y - HUD.gapChat * s - top) / s;
-    const need = (rowH: number) => HUD.title + HUD.foot + count * rowH;
-    this.compact = need(HUD.row) > room;
-    const rowH = this.compact ? HUD.compact : HUD.row;
-    this.fit = Math.max(1, Math.floor((room - HUD.title - HUD.foot - 24) / rowH));
-    if (count <= this.fit) this.fit = count;
-    this.root.style.transform = `translate(${Math.round(L.margin + s)}px,${Math.round(top)}px) scale(${s})`;
+    const p = partyFramePlace(width, height, percent, count);
+    this.compact = p.compact;
+    this.fit = p.fit;
+    this.root.style.transform = `translate(${p.x}px,${p.y}px) scale(${p.scale})`;
   }
 
   private row(r: MemberRow): HTMLElement {
@@ -854,7 +875,7 @@ export class PartyFrame {
       }
     }
     const pick = () => this.onPick(r, sec);
-    sec.addEventListener("click", pick);
+    pressOrKey(sec, pick);
     sec.addEventListener("keydown", (e) => {
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();

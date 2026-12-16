@@ -12,6 +12,7 @@ import {
   PARTY_HUD,
   partyEventText,
   partyFailText,
+  partyFramePlace,
   pct,
   reviveSeconds,
   sharingExample,
@@ -156,4 +157,25 @@ test("drops: party first-come counts as mine, others' personal drops are hidden"
   assert.equal(dropHidden({ priorityOwnerId: "b", personal: true }, "a"), true);
   assert.equal(dropHidden({ priorityOwnerId: "a", personal: true }, "a"), false);
   assert.equal(dropHidden({ priorityOwnerId: "b" }, "a"), false);
+});
+
+test("กรอบ HUD C ซ้าย: ตรงภาพที่ 85% บน 1920×1080 และไม่ทับแชททุกขนาด HUD 50–110% (ทีม ข ลดขั้นต่ำเป็น 50)", () => {
+  const spec = partyFramePlace(1920, 1080, 85, 1);
+  assert.deepEqual([spec.x, spec.y, spec.scale], [25, 231, 1], "C-left.jpg: x 25 y 231 กว้าง 296 ที่ HUD 85%");
+  for (const [w, h] of [[1366, 768], [1920, 1080]] as const) {
+    for (const percent of [50, 60, 75, 85, 100, 110]) {
+      for (let n = 1; n <= 4; n++) {
+        const p = partyFramePlace(w, h, percent, n);
+        const at = `${w}×${h} HUD ${percent}% ${n} แถว`;
+        assert.ok(p.y >= p.statusBottom, `${at}: อยู่ใต้กรอบตัวละคร`);
+        assert.ok(p.bottom <= p.chatTop, `${at}: ไม่ทับแชท (ล่าง ${p.bottom.toFixed(0)} แชท ${p.chatTop.toFixed(0)})`);
+        assert.ok(p.fit >= 1 && p.fit <= n, `${at}: แสดงอย่างน้อย 1 แถว`);
+      }
+    }
+  }
+  // HUD เล็กลง = กรอบเล็กลงตาม และ 4 แถวเต็มพอที่บนจอ 1366 (ไม่ต้องย่อ)
+  const small = partyFramePlace(1366, 768, 50, 4);
+  assert.ok(small.scale < 0.6 && !small.compact && small.fit === 4);
+  // ทุกแถวพอที่แล้ว ไม่ต้องเผื่อบรรทัด +N (เคยซ่อนแถวสุดท้ายทั้งที่พอ)
+  assert.equal(partyFramePlace(1920, 1080, 85, 4).fit, 4);
 });

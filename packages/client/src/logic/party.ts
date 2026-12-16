@@ -5,8 +5,52 @@
 import { LOOT_PRIORITY_MS, type PartyEvent, type PartyFailReason, type PartyMemberView, type PartyView } from "@upclass/shared";
 import { PARTY, PARTY_EXP_LABEL, PARTY_LOOT_LABEL, type PartyExpMode, type PartyLootMode } from "@upclass/shared/data/party.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
+import { blockRects, hudLayout } from "../art/hud/v34-layout.ts";
 
 /** ค่าทดลองของกรอบปาร์ตี้ (ยังไม่อนุมัติ) */
+/**
+ * กรอบสมาชิก HUD C ซ้าย (previews/party-hud/C-left.jpg) ขนาดตอน HUD 85% บนจอ 1920×1080 · คูณด้วย L.css ตามขนาด HUD
+ * more = ความสูงบรรทัด "+N" ใต้แถวสุดท้ายเมื่อแสดงไม่ครบ
+ */
+export const PARTY_FRAME = { width: 296, title: 46, row: 112, compact: 66, foot: 5, gapTop: 22, gapChat: 12, more: 24 } as const;
+
+export interface PartyFramePlace {
+  /** มุมซ้ายบนบนจอ (พิกเซล) */
+  x: number;
+  y: number;
+  /** สเกลของกรอบ = L.css ของ HUD */
+  scale: number;
+  /** แถวเต็มไม่พอที่ = แถวย่อ */
+  compact: boolean;
+  /** จำนวนแถวที่แสดง (ที่เหลือบอก +N) */
+  fit: number;
+  /** ขอบล่างของกรอบบนจอ รวมบรรทัด +N */
+  bottom: number;
+  /** ขอบล่างกล่องสถานะ และขอบบนแชทของ HUD (ใช้ตรวจว่าไม่ทับ) */
+  statusBottom: number;
+  chatTop: number;
+}
+
+/**
+ * ตำแหน่งกรอบสมาชิกใต้กรอบตัวละคร ไม่ทับแชท · ใช้ได้ทุกขนาด HUD (ช่วงที่ตั้งค่าได้ 50–110% ตาม claude/settings-a)
+ * แถวเต็มพอ = แสดงครบ · ไม่พอ = แถวย่อ · ยังไม่พอ = แสดงเท่าที่พอแล้วบอก +N (อย่างน้อย 1 แถว)
+ */
+export function partyFramePlace(width: number, height: number, percent: number, count: number): PartyFramePlace {
+  const F = PARTY_FRAME;
+  const L = hudLayout(width, height, percent);
+  const r = blockRects(width, height, percent);
+  const s = L.css;
+  const statusBottom = r.status.y + r.status.h;
+  const top = statusBottom + F.gapTop * s;
+  const room = (r.chat.y - F.gapChat * s - top) / s;
+  const need = (rowH: number) => F.title + F.foot + count * rowH;
+  const compact = need(F.row) > room;
+  const rowH = compact ? F.compact : F.row;
+  const fit = need(rowH) <= room ? count : Math.max(Math.min(count, 1), Math.min(count, Math.floor((room - F.title - F.foot - F.more) / rowH)));
+  const frameH = F.title + F.foot + fit * rowH + (fit < count ? F.more : 0);
+  return { x: Math.round(L.margin + s), y: Math.round(top), scale: s, compact, fit, bottom: top + frameH * s, statusBottom, chatTop: r.chat.y };
+}
+
 export const PARTY_HUD = {
   /** หน่วยโลกต่อ 1 เมตรที่แสดง · เทียบจากภาพ C-left ของ Codex (ห่างราว 340 หน่วย = 7–8 ม.) */
   unitsPerMeter: 50,
