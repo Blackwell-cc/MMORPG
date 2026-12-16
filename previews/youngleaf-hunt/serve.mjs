@@ -62,6 +62,16 @@ const plugin={
       .replace('  return art ? { url: ITEM_ART + art.world', '  if(EXTRA_ITEM_ICONS[itemTypeId])return {url:EXTRA_ITEM_ICONS[itemTypeId],content:.82}; return art ? { url: ITEM_ART + art.world');
     if(path.endsWith('/logic/text-th.ts'))return source
       .replace(/helpFake: "[^"]+"/,'helpFake: "ทดสอบในเครื่อง · L ดูของดรอป ปรุงยา และขายของ · โล่หมดกด Q"');
+
+    if(path.endsWith('/art/hud/art-hud.ts')){
+      change(/circle\(p.x, p.y, 5, "#411e1c", "#fbe5b2", 1\);\s*circle\(p.x, p.y, 3.2, "#ff735d"\);/,
+        'paintRadarElement(c,m.id,p.x,p.y);');
+      return "import {paintRadarElement} from 'virtual:meadow';\n"+source;
+    }
+    if(path.endsWith('/ui/world-map.ts')){
+      change('const marks = [...(self ?', 'const marks = [...paintMapElements(this.dots,world), ...(self ?');
+      return "import {paintMapElements} from 'virtual:meadow';\n"+source;
+    }
     if(!path.endsWith('/art/world/world.ts'))return;
     function change(a,b){
       const next=source.replace(a,b);
@@ -80,7 +90,7 @@ const plugin={
 };
 // Local-only static server adapted from warrior-play-v99f. Use the current built-in Warrior rig.
 async function start(version,port,attachRoom){
-  const label='UPCLASS-'+version,endpoint='/'+version.toLowerCase()+'-ready';
+  const label='UPCLASS-Elements-'+version,endpoint='/'+version.toLowerCase()+'-ready';
   const host='127.0.0.1';
   const url='http://'+host+':'+port;
   function show(){

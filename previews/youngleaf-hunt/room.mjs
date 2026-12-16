@@ -1,3 +1,4 @@
+import {elementKey,elementLabel} from './elements.mjs';
 import {plan,homes} from './bands.mjs';
 // Node-only solo room. Reuse the game's field simulator, collision geometry,
 // prediction constants and skill timing without changing the live packages.
@@ -150,6 +151,7 @@ export class Meadow extends FakeServer{
     const {slot,i,r,home}=homes.get(id),c=r.design.combat;
     this.monsters.set(id,{id,i,typeId:r.key,...home,mode:'idle',facing:home.x<SPAWN.x?0:Math.PI,
       maxHp:c.maxHp,hp:c.maxHp,shield:c.shield.max,maxShield:c.shield.max,
+      element:elementKey(r.design.element),elementLabel:elementLabel(r.design.element),
       level:r.design.level,name:r.name,scale:r.design.visual.heightVsWarrior,bonus:c.shield.bonusPct,
       until:0,breakAt:0,hitAt:0,attackAt:0,deadAt:0,moving:false});
     this.brains.set(id,{home,c,guard:new Guard(c),next:0,roamAt:now+1600+slot*170,active:false});
