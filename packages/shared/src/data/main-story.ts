@@ -8,11 +8,13 @@
 //   - ขั้นไหนเปิดให้นับ (openObjectives) ตามลำดับ after · ใครได้เครดิตล่า (storyKillCredit = ตีโดนจริงเท่านั้น)
 // ตอน 1 (main-return-01) เป็นตัวเชื่อมบทสอน G10.2 (guild-journey) เท่านั้น: จบเมื่อบทสอนบันทึก reported · ไม่มีเซฟของตัวเอง ไม่ให้ของซ้ำ
 //   (รางวัลส่งงานตอน 1 G10.2 จ่ายในรายการส่ง guild-journey · ที่นี่แสดงอย่างเดียว kind "external")
-// ตัวเลขที่เจ้าของรับแล้ว (G10.26 · quests.json รูปแบบ 2): เป้าล่า 3/8/12 · รางวัลส่งรวม 800 Base / 400 Job / 128 เหรียญ / ยาเล็ก 12
-// รายละเอียดการบันทึก: packages/server/src/persistence/schema.ts รุ่น 11 · การตัดสินคำขอ: packages/server/src/story/
+// ตัวเลขที่เจ้าของรับแล้ว (G10.26 รางวัล · G10.29 ลำดับมอน · quests.json รูปแบบ 3): ตอน 2–6 ล่า 6 ชนิดรวม 27 ตัว ตามชนิด แมพ และช่วงเลเวล
+//   รางวัลส่งรวม 800 Base / 400 Job / 128 เหรียญ / ยาเล็ก 12 · มอนหรือเลเวลที่ยังไม่มีในเกม = ตอนนั้นล็อก "รอมอน/แมพ" ห้ามใช้มอนอื่นแทน
+// การบันทึกและตัดสินคำขอ: packages/server/src/story/story-service.ts (ตารางภารกิจเดิม ไม่มีรุ่นฐานข้อมูลใหม่)
 import { MAIN_STORY_CUE_IDS, MAIN_STORY_RAW } from "./main-story.generated.ts";
 import { ITEM } from "./items.ts";
-import { FIELD_MONSTER_TYPE_IDS } from "./slime.ts";
+import { FIRST_MAP } from "../constants.ts";
+import { FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES } from "./slime.ts";
 
 /** คีย์ที่จองไว้ (G10.24) เรียงตามตอน */
 export const MAIN_STORY_KEYS = ["main-return-01", "main-return-02", "main-return-03", "main-return-04", "main-return-05", "main-return-06"] as const;
@@ -20,7 +22,7 @@ export type MainStoryId = (typeof MAIN_STORY_KEYS)[number];
 /** ตอนที่เป็นตัวเชื่อมบทสอน (ไม่มีเซฟของตัวเอง) */
 export const MAIN_STORY_TUTORIAL_EPISODE: MainStoryId = "main-return-01";
 /** รุ่นโครงขั้นที่โค้ดนี้เข้าใจ (formatVersion ของไฟล์) · เก็บคู่กับทุกตอนที่รับ เพื่อย้ายรุ่นเซฟเมื่อโครงขั้นเปลี่ยน */
-export const MAIN_STORY_FORMAT = 2;
+export const MAIN_STORY_FORMAT = 3;
 /** ป้ายของตอนที่ยังขาดค่า (แสดงในข้อมูลและหน้าจอ ไม่เดาค่า) */
 export const PENDING_LABEL = "รอกำหนด";
 
@@ -31,8 +33,10 @@ export interface StoryObjectiveDef {
   key: string;
   kind: StoryObjectiveKind;
   text: string | null;
-  /** kill = รหัสชนิดมอน · interaction/inspect = คีย์ใน points · external = null */
+  /** kill = รหัสชนิดมอน (hunt.typeId) · interaction/inspect = คีย์ใน points · external = null */
   target: string | null;
+  /** (รูปแบบ 3) เป้าล่า: ชนิด แมพ และช่วงเลเวลที่นับ · null = ไม่ใช่ขั้นล่า */
+  hunt: StoryHuntTarget | null;
   /** ขั้นที่ต้องครบก่อน (คีย์ในตอนเดียวกัน) */
   after: readonly string[];
   /** จำนวนที่ต้องทำ · null = รอกำหนด (goalParameter ยังว่าง) */
@@ -40,6 +44,28 @@ export interface StoryObjectiveDef {
   goalParameter: string | null;
   /** ขั้นของบทสอน G10.2 (เฉพาะตอน 1) */
   sourceStep: string | null;
+}
+
+/** มอนที่นับให้ขั้นล่า · เลเวลอ่านจากนิยามมอนฝั่งเซิร์ฟเวอร์ตอนได้เครดิต (ไม่เชื่อไคลเอนต์) */
+export interface StoryHuntTarget {
+  mapId: string;
+  typeId: string;
+  minLevel: number;
+  maxLevel: number;
+  /** false = นับทุกเลเวลของชนิดนี้ในแมพนี้ */
+  enforceLevel: boolean;
+}
+
+/** มอนที่วางในเกมจริงตอนนี้: ชนิด แมพ และเลเวลที่เกิดได้ · ใช้ล็อกตอนที่ยังหาเป้าไม่ได้ */
+export interface GameMonsterSpawn {
+  typeId: string;
+  mapId: string;
+  levels: readonly number[];
+}
+
+/** ค่าเริ่มต้น = มอนทุ่งที่ห้อง meadow-01 วางอยู่ เลเวลตามนิยามชนิด (ยังไม่มีเลเวลแยกต่อจุด G6.28) */
+export function gameMonsterSpawns(): GameMonsterSpawn[] {
+  return FIELD_MONSTER_TYPE_IDS.map((typeId) => ({ typeId, mapId: FIRST_MAP.id, levels: [MONSTER_TYPES[typeId]?.level ?? 1] }));
 }
 
 export interface StoryGrant {
@@ -124,8 +150,6 @@ export interface MainStory {
 export interface ValidateOptions {
   /** รหัสคิวที่มีจริง (ไม่ใส่ = ไม่ตรวจคิว) */
   cueIds?: readonly string[];
-  /** รหัสมอนที่มีจริง (ไม่ใส่ = มอนทุ่งในเกม) */
-  monsterTypeIds?: readonly string[];
   /** รหัสไอเทมที่มีจริง (ไม่ใส่ = ITEM ของเกม) */
   itemTypeIds?: readonly string[];
 }
@@ -202,7 +226,6 @@ export function validateMainStory(raw: unknown, options: ValidateOptions = {}): 
     }
 
   const cueSet = options.cueIds ? new Set(options.cueIds) : null;
-  const monsters = new Set(options.monsterTypeIds ?? FIELD_MONSTER_TYPE_IDS);
   const items = new Set<string>(options.itemTypeIds ?? Object.values(ITEM));
   const checkCues = (where: string, v: unknown): string[] => {
     const list = strArr(v);
@@ -262,8 +285,18 @@ export function validateMainStory(raw: unknown, options: ValidateOptions = {}): 
         if (goalParameter) err(ow, "มี goal แล้วห้ามมี goalParameter");
         goal = o.goal;
       } else err(ow, `goal ต้องเป็นจำนวนเต็มตั้งแต่ 1 หรือ null (ห้าม 0 · ค่าที่ขาดไม่ใช่ศูนย์) ได้ ${JSON.stringify(o.goal)}`);
-      const target = typeof o.target === "string" ? o.target : null;
-      if (kind === "kill" && (!target || !monsters.has(target))) err(ow, `target ต้องเป็นมอนที่มีในเกม (ได้ ${String(o.target)})`);
+      // ขั้นล่า (รูปแบบ 3): target เป็นชุดชนิด แมพ ช่วงเลเวล จำนวน · มอนที่ยังไม่มีในเกมไม่ใช่ข้อผิดพลาด แต่ล็อกตอนใน episodeGate
+      let hunt: StoryHuntTarget | null = null;
+      if (kind === "kill") {
+        const t = o.target;
+        if (!isObj(t) || typeof t.typeId !== "string" || !t.typeId || typeof t.mapId !== "string" || !t.mapId) err(ow, "target ขั้นล่าต้องมี typeId และ mapId");
+        else if (!isPosInt(t.minLevel) || !isPosInt(t.maxLevel) || t.minLevel > t.maxLevel) err(ow, "minLevel/maxLevel ต้องเป็นจำนวนเต็มตั้งแต่ 1 และ min ≤ max");
+        else if (typeof t.enforceLevelFilter !== "boolean") err(ow, "ต้องระบุ enforceLevelFilter");
+        else if (goal !== null && t.quantity !== goal) err(ow, `quantity ${String(t.quantity)} ต้องเท่ากับเป้า ${goal}`);
+        else if (o.readLevelFrom !== "server-monster-definition-at-credited-kill") err(ow, "readLevelFrom ต้องเป็น server-monster-definition-at-credited-kill");
+        else hunt = { mapId: t.mapId, typeId: t.typeId, minLevel: t.minLevel, maxLevel: t.maxLevel, enforceLevel: t.enforceLevelFilter };
+      }
+      const target = hunt ? hunt.typeId : typeof o.target === "string" ? o.target : null;
       if ((kind === "interaction-confirm" || kind === "inspect-confirm") && (!target || !points.has(target))) err(ow, `target ต้องเป็นคีย์ใน points (ได้ ${String(o.target)})`);
       if (kind === "interaction-confirm" && target && !points.get(target)?.binding) err(ow, "จุดคุยต้องผูกคน (binding)");
       if (kind !== "external-tutorial-step" && o.credit !== "server-confirmed-after-accept") err(ow, "credit ต้องเป็น server-confirmed-after-accept");
@@ -273,6 +306,7 @@ export function validateMainStory(raw: unknown, options: ValidateOptions = {}): 
         kind,
         text: typeof o.text === "string" ? o.text : null,
         target,
+        hunt,
         after,
         goal,
         goalParameter,
@@ -407,6 +441,7 @@ export interface EpisodeGate {
   /**
    * สิ่งที่ขาด (เรียงคงที่) · ownerDecision = ต้องให้เจ้าของเลือก
    * runtime:disabled · goal:<parameter> · reward · npc:<ref> · point:<key> · tutorial:G10.2
+   * รอมอน/แมพ: monster:<typeId> (ยังไม่มีชนิดนี้) · map:<mapId>:<typeId> (มีแต่ไม่อยู่แมพนี้) · monster-level:<typeId>:<min>-<max> (ไม่มีเลเวลในช่วง)
    */
   missing: readonly { key: string; ownerDecision: boolean }[];
 }
@@ -414,6 +449,8 @@ export interface EpisodeGate {
 export interface GateOptions {
   /** ระบบบทสอน G10.2 ต่อเข้ามาแล้ว (ตอน 1 และการรับตอน 2 ต้องอ่านผล reported) */
   tutorialLinked: boolean;
+  /** มอนที่มีในเกมตอนนี้ (ไม่ใส่ = gameMonsterSpawns()) */
+  monsters?: readonly GameMonsterSpawn[];
 }
 
 /** ตอนนี้เปิดใช้ในเกมได้หรือยัง · ไม่เดาค่า: ขาดอะไรก็ล็อกพร้อมรายการ */
@@ -429,11 +466,21 @@ export function episodeGate(story: MainStory, id: MainStoryId, options: GateOpti
   const needNpc = (ref: string) => {
     if (!story.entities.get(ref)?.npcId) add(`npc:${ref}`);
   };
+  const spawns = options.monsters ?? gameMonsterSpawns();
   if (id !== MAIN_STORY_TUTORIAL_EPISODE) {
     needNpc(q.acceptor);
     needNpc(q.submitTo);
     for (const o of q.objectives) {
       if (o.goal === null) add(`goal:${o.goalParameter}`, true);
+      if (o.hunt) {
+        const h = o.hunt;
+        const kind = spawns.filter((m) => m.typeId === h.typeId);
+        const here = kind.filter((m) => m.mapId === h.mapId);
+        if (kind.length === 0) add(`monster:${h.typeId}`);
+        else if (here.length === 0) add(`map:${h.mapId}:${h.typeId}`);
+        else if (h.enforceLevel && !here.some((m) => m.levels.some((lv) => lv >= h.minLevel && lv <= h.maxLevel)))
+          add(`monster-level:${h.typeId}:${h.minLevel}-${h.maxLevel}`);
+      }
       if (o.kind === "interaction-confirm" || o.kind === "inspect-confirm") {
         const p = story.points.get(o.target!)!;
         if (p.mapId === null) add(`point:${p.key}`);
@@ -530,14 +577,17 @@ export function decideObjective(
   story: MainStory,
   id: string,
   save: StoryQuestSave | undefined,
-  action: { kind: "kill"; typeId: string } | { kind: "confirm"; pointKey: string },
+  /** kill: ชนิด แมพของห้อง และเลเวลจากนิยามมอนฝั่งเซิร์ฟเวอร์ */
+  action: { kind: "kill"; typeId: string; mapId: string; level: number } | { kind: "confirm"; pointKey: string },
 ): { ok: true; objectiveKey: string } | { ok: false; reason: StoryRefusal } {
   const def = story.byId.get(id as MainStoryId);
   if (!def || def.id === MAIN_STORY_TUTORIAL_EPISODE) return { ok: false, reason: "unknown-quest" };
   if (!save) return { ok: false, reason: "not-active" };
   if (save.status === "completed") return { ok: false, reason: "completed" };
   const matches = (o: StoryObjectiveDef) =>
-    action.kind === "kill" ? o.kind === "kill" && o.target === action.typeId : (o.kind === "inspect-confirm" || o.kind === "interaction-confirm") && o.target === action.pointKey;
+    action.kind === "kill"
+      ? !!o.hunt && o.hunt.typeId === action.typeId && o.hunt.mapId === action.mapId && (!o.hunt.enforceLevel || (action.level >= o.hunt.minLevel && action.level <= o.hunt.maxLevel))
+      : (o.kind === "inspect-confirm" || o.kind === "interaction-confirm") && o.target === action.pointKey;
   const open = openObjectives(def, save).find(matches);
   if (open) return { ok: true, objectiveKey: open.key };
   return { ok: false, reason: def.objectives.some(matches) ? "not-open" : "wrong-target" };

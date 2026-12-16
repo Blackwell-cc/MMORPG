@@ -1,5 +1,5 @@
 // (G10.22 แชมป์ 16 ธ.ค. 2026) เควสหลักตอน 2–6 (main-return-02..06) บนเครื่องภารกิจเดียวกับบทสอน G10.2 / ตอน 1 G10.27 · ไม่มีตารางใหม่
-// กติกาข้อมูลอยู่ที่ @upclass/shared/data/main-story.ts (แหล่งเดียว quests.json รูปแบบ 2) · ที่นี่เพิ่มสิ่งที่ต้องดูโลกจริง: แมพ ระยะ ลำดับ
+// กติกาข้อมูลอยู่ที่ @upclass/shared/data/main-story.ts (แหล่งเดียว quests.json รูปแบบ 3 · ล่าตามชนิด แมพ ช่วงเลเวล) · ที่นี่เพิ่มสิ่งที่ต้องดูโลกจริง: แมพ ระยะ ลำดับ
 // การบันทึก (ตาราง quest_progress / quest_events เดิม แบบเดียวกับ tutorial-service.ts):
 //   - แถวหลัก `main-return-0N` เป้า 2: 1 = รับแล้ว · 2 = ส่งแล้ว (commitQuestStep ให้เหรียญ ไอเทม Base/Job EXP ในรายการเดียวกับการจบ)
 //   - ตัวนับขั้น `main-return-0N.<ขั้น>` เป้าตามข้อมูล (advanceQuest กันนับซ้ำด้วยรหัสเหตุการณ์ ไม่เกินเป้า)
@@ -21,7 +21,9 @@ import {
   type MainStory,
   type MainStoryId,
   type StoryContext,
+  type GameMonsterSpawn,
   type StoryGrant,
+  type StoryHuntTarget,
   type StoryObjectiveKind,
   type StoryQuestSave,
   type StoryRefusal,
@@ -80,7 +82,17 @@ export interface StorySnapshot {
     /** NPC ให้และรับส่ง (null = ยังไม่มีรหัส) */
     acceptorNpcId: string | null;
     submitNpcId: string | null;
-    objectives: { key: string; kind: StoryObjectiveKind; text: string | null; target: string | null; progress: number; goal: number | null; open: boolean }[];
+    objectives: {
+      key: string;
+      kind: StoryObjectiveKind;
+      text: string | null;
+      target: string | null;
+      /** ขั้นล่า: ชนิด แมพ ช่วงเลเวล (ไคลเอนต์ใช้แสดงเป้าและชี้ทาง ไม่ใช้ตัดสิน) */
+      hunt: StoryHuntTarget | null;
+      progress: number;
+      goal: number | null;
+      open: boolean;
+    }[];
   }[];
   flags: string[];
 }
@@ -96,6 +108,8 @@ export interface StoryServiceDeps {
   npcPlace?: (npcId: string) => StoryPlace | undefined;
   /** ระยะคุยหรือตรวจจุด (ไม่ใส่ = TALK_RANGE เดียวกับ NPC อื่น) */
   reach?: number;
+  /** มอนที่มีในเกม ใช้ล็อกตอนที่ยังหาเป้าไม่ได้ (ไม่ใส่ = มอนทุ่งที่ห้องวาง) */
+  monsters?: readonly GameMonsterSpawn[];
 }
 
 export interface StoryService {
@@ -108,8 +122,9 @@ export interface StoryService {
   /**
    * ห้องเรียกต่อผู้เล่นที่ตีโดนจริง (storyKillCredit / แถว byDamage) ในคิวบันทึกของผู้เล่นนั้น หลังบทสอนนับ
    * eventId = รหัสรางวัลการฆ่าเดิม `${roomId}:${monsterId}:${life}:${playerId}` (ส่งซ้ำไม่นับซ้ำ)
+   * mapId = แมพของห้อง · level = เลเวลจากนิยามมอนฝั่งเซิร์ฟเวอร์ (m.def.level) ห้ามรับจากไคลเอนต์
    */
-  onKill(input: { playerId: string; typeId: string; eventId: string }): Promise<{ questId: MainStoryId; objectiveKey: string; progress: number; goal: number }[]>;
+  onKill(input: { playerId: string; typeId: string; mapId: string; level: number; eventId: string }): Promise<{ questId: MainStoryId; objectiveKey: string; progress: number; goal: number }[]>;
   /** จดฉากครั้งเดียวของตัวละครนี้ · true = จดใหม่ */
   markFlag(playerId: string, flag: string): Promise<boolean>;
 }
@@ -122,7 +137,7 @@ export function createStoryService(deps: StoryServiceDeps): StoryService {
   const reach = deps.reach ?? TALK_RANGE;
   const npcPlace = deps.npcPlace ?? ((id: string) => NPC_BY_ID.get(id));
   // บทสอนอยู่ในเครื่องภารกิจเดียวกันแล้ว ตอน 1 อ่านผล reported จากแถว guild-journey
-  const gateOptions = { tutorialLinked: true };
+  const gateOptions = { tutorialLinked: true, ...(deps.monsters ? { monsters: deps.monsters } : {}) };
 
   /** อ่านแถวภารกิจครั้งเดียว แล้วแปลงเป็นสถานะเควสหลัก */
   async function context(playerId: string): Promise<{ rows: Map<string, QuestRecord>; ctx: StoryContext }> {
@@ -186,6 +201,7 @@ export function createStoryService(deps: StoryServiceDeps): StoryService {
               kind: o.kind,
               text: o.text,
               target: o.target,
+              hunt: o.hunt,
               progress: save?.objectives[o.key]?.progress ?? 0,
               goal: save?.objectives[o.key]?.goal ?? o.goal,
               open: open.has(o.key),
@@ -257,13 +273,13 @@ export function createStoryService(deps: StoryServiceDeps): StoryService {
       return { ok: true, kind: "submit", questId: def.id, ...(grant ? { reward: grant } : {}), after };
     },
 
-    async onKill({ playerId, typeId, eventId }) {
-      if (!isText(typeId) || !isText(eventId)) return [];
+    async onKill({ playerId, typeId, mapId, level, eventId }) {
+      if (!isText(typeId) || !isText(mapId) || !isText(eventId) || !Number.isSafeInteger(level)) return [];
       const { ctx } = await context(playerId);
       const out: { questId: MainStoryId; objectiveKey: string; progress: number; goal: number }[] = [];
       for (const [id, save] of ctx.saves) {
         if (save.status !== "active") continue;
-        const decision = decideObjective(story, id, save, { kind: "kill", typeId });
+        const decision = decideObjective(story, id, save, { kind: "kill", typeId, mapId, level });
         if (!decision.ok) continue;
         const goal = save.objectives[decision.objectiveKey]!.goal;
         const r = await store.advanceQuest({ playerId, questId: storyCounterId(id, decision.objectiveKey), eventId: `kill:${eventId}`, goal });

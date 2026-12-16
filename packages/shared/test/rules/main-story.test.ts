@@ -1,4 +1,5 @@
-// (G10.22 แชมป์ 16 ธ.ค. 2026) เควสหลัก 6 ตอน: ข้อมูลในโค้ดตรงไฟล์ของ Codex (รูปแบบ 2 ตัวเลขที่เจ้าของรับ G10.26) · ตัวตรวจจับข้อมูลเสีย
+// (G10.22 แชมป์ 16–17 ธ.ค. 2026) เควสหลัก 6 ตอน: ข้อมูลในโค้ดตรงไฟล์ของ Codex (รูปแบบ 3 · ลำดับมอนที่เจ้าของรับ G10.29) · ตัวตรวจจับข้อมูลเสีย
+// · มอนหรือเลเวลที่ยังไม่มีในเกม = ตอนล็อกรอมอน/แมพ ไม่ใช้มอนอื่นแทน
 // · ค่าที่ยังว่างเป็น "รอกำหนด" ไม่ใช่ 0
 // · สถานะ ลำดับขั้น และเครดิตล่า (ตีโดนจริงเท่านั้น)
 import assert from "node:assert/strict";
@@ -18,6 +19,7 @@ import {
   storyKillCredit,
   storyStatus,
   validateMainStory,
+  type GameMonsterSpawn,
   type MainStoryId,
   type StoryContext,
   type StoryQuestSave,
@@ -47,6 +49,14 @@ const filled = (mutate?: (raw: any) => void) => {
   assert.deepEqual(errors, []);
   return story!;
 };
+/** มอนครบทุกชนิดและเลเวลตามเป้า (สมมติ G6.28 เสร็จ) · ใช้ทดสอบลำดับและการตัดสินโดยไม่ผูกกับมอนที่วางตอนนี้ */
+const ALL_MONSTERS: GameMonsterSpawn[] = ["puffcap.sleepy", "bun.sprout", "crab.pebble", "beetle.acorn", "goblin.rookie"].map((typeId) => ({
+  typeId,
+  mapId: "meadow-01",
+  levels: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+}));
+const GATE = { tutorialLinked: true, monsters: ALL_MONSTERS };
+const kill = (typeId: string, level: number, mapId = "meadow-01") => ({ kind: "kill" as const, typeId, mapId, level });
 const ctxOf = (saves: StoryQuestSave[], tutorialReported = true): StoryContext => ({ saves: new Map(saves.map((s) => [s.questId, s])), tutorialReported });
 const save = (questId: MainStoryId, objectives: Record<string, [number, number]>, status: "active" | "completed" = "active"): StoryQuestSave => ({
   questId,
@@ -70,12 +80,20 @@ test("ข้อมูลจริงผ่านตัวตรวจ: 6 ตอ�
   assert.ok(s.quests[0]!.objectives.every((o) => o.kind === "external-tutorial-step"));
 });
 
-test("ตัวเลขที่เจ้าของรับ (G10.26): เป้าล่า 3/8/12 รางวัลรวม 800/400/128/ยา 12 · ตอน 1 G10.2 จ่าย · ยังรอกำหนดเพราะรหัสคน พิกัด และ Codex ยังไม่เปิดใช้", () => {
+test("ตัวเลขที่เจ้าของรับ (G10.26 รางวัล · G10.29 มอน): ตอน 1–6 ล่า 6 ชนิด 27 ตัว (ตอน 2–6 ตามช่วงเลเวล) · รางวัลรวม 800/400/128/ยา 12 · ยังรอกำหนดเพราะรหัสคน พิกัด และ Codex ยังไม่เปิดใช้", () => {
   const s = loadMainStory();
-  assert.equal(s.parameters["episode02.slimeGoal"], 8);
-  assert.equal(s.parameters["episode04.slimeGoal"], 12);
-  assert.equal(s.byId.get("main-return-02")!.objectives.find((o) => o.key === "hunt")!.goal, 8);
-  assert.equal(s.byId.get("main-return-04")!.objectives.find((o) => o.key === "hunt")!.goal, 12);
+  const hunts = s.quests.slice(1).map((q) => {
+    const o = q.objectives.find((x) => x.key === "hunt")!;
+    return [q.id, o.hunt!.typeId, o.hunt!.mapId, o.hunt!.minLevel, o.hunt!.maxLevel, o.goal];
+  });
+  assert.deepEqual(hunts, [
+    ["main-return-02", "puffcap.sleepy", "meadow-01", 2, 3, 5],
+    ["main-return-03", "bun.sprout", "meadow-01", 4, 5, 5],
+    ["main-return-04", "crab.pebble", "meadow-01", 6, 7, 6],
+    ["main-return-05", "beetle.acorn", "meadow-01", 8, 8, 5],
+    ["main-return-06", "goblin.rookie", "meadow-01", 9, 9, 3],
+  ]);
+  assert.equal(hunts.reduce((n, h) => n + (h[5] as number), 0) + 3, 27, "ตอน 2–6 รวม 24 ตัว + สไลม์ 3 ตัวในบทสอนตอน 1 = 27 (6 ชนิด)");
   const total = { base: 0, job: 0, coins: 0, potions: 0 };
   for (const q of s.quests) {
     const r = q.reward;
@@ -97,7 +115,7 @@ test("ตัวเลขที่เจ้าของรับ (G10.26): เป
     assert.equal(g.label, PENDING_LABEL);
     assert.ok(g.missing.some((m) => m.key === "runtime:disabled"));
   }
-  assert.deepEqual(episodeGate(s, "main-return-02", { tutorialLinked: true }).missing.map((m) => m.key).sort(), ["npc:kai", "point:kai-return", "runtime:disabled"]);
+  assert.deepEqual(episodeGate(s, "main-return-02", { tutorialLinked: true }).missing.map((m) => m.key).sort(), ["npc:kai", "runtime:disabled"], "เห็ด Lv2 มีในทุ่งแล้ว · จุดคุยไควางแล้วในรูปแบบ 3 (G10.30)");
   assert.deepEqual(ownerDecisionsPending(s), [], "จำนวนและรางวัลไม่ต้องรอเจ้าของแล้ว");
   // บทสอนยังไม่ต่อ = ทุกตอนรอ G10.2
   assert.ok(episodeGate(s, "main-return-01", { tutorialLinked: false }).missing.some((m) => m.key === "tutorial:G10.2"));
@@ -105,12 +123,12 @@ test("ตัวเลขที่เจ้าของรับ (G10.26): เป
 
 test("ค่าที่ยังว่าง (null) คงเป็นรอกำหนดไม่ใช่ 0: เป้าล่าว่างหรือรางวัลยังไม่กำหนด = ตอนล็อกและขึ้นในรายการที่เจ้าของต้องเลือก", () => {
   const raw = structuredClone(MAIN_STORY_RAW) as any;
-  raw.parameters["episode02.slimeGoal"] = null;
+  raw.parameters["episode02.monsterGoal"] = null;
   raw.quests[4].reward = { kind: "unconfigured", coins: null, experience: null, jobExperience: null, items: null };
   const { story, errors } = validateMainStory(raw, { cueIds: MAIN_STORY_CUE_IDS });
   assert.deepEqual(errors, []);
   assert.equal(story!.byId.get("main-return-02")!.objectives[0]!.goal, null);
-  assert.deepEqual(ownerDecisionsPending(story!), ["main-return-02 goal:episode02.slimeGoal", "main-return-05 reward"]);
+  assert.deepEqual(ownerDecisionsPending(story!), ["main-return-02 goal:episode02.monsterGoal", "main-return-05 reward"]);
 });
 
 test("ตัวตรวจจับข้อมูลเสีย: เป้า 0 รางวัล 0 ที่ควรว่าง ลำดับย้อน ชนิดแปลก มอนไม่มีจริง คิวหาย เปลี่ยนอาชีพ", () => {
@@ -121,7 +139,7 @@ test("ตัวตรวจจับข้อมูลเสีย: เป้า
     assert.equal(story, null);
     assert.ok(errors.some((e) => pattern.test(e)), `${pattern} ไม่อยู่ใน ${JSON.stringify(errors)}`);
   };
-  bad((r) => (r.parameters["episode02.slimeGoal"] = 0), /parameters\.episode02\.slimeGoal/);
+  bad((r) => (r.parameters["episode02.monsterGoal"] = 0), /parameters\.episode02\.monsterGoal/);
   bad((r) => (r.quests[2].objectives[0].goal = 0), /ห้าม 0/);
   bad((r) => (r.quests[1].reward.coins = null), /reward\.coins: ต้องเป็นจำนวนเต็มตั้งแต่ 0/);
   bad((r) => (r.quests[2].reward.items = [{ itemTypeId: "potion.fake", qty: 1 }]), /ไม่มีไอเทม potion\.fake/);
@@ -129,7 +147,11 @@ test("ตัวตรวจจับข้อมูลเสีย: เป้า
   bad((r) => (r.quests[1].reward = { kind: "unconfigured", coins: 0, experience: null, jobExperience: null, items: null }), /ยังไม่กำหนดต้องเป็น null/);
   bad((r) => (r.quests[3].objectives[1].after = ["survey-return"]), /after survey-return/);
   bad((r) => (r.quests[1].objectives[0].kind = "teleport"), /ไม่รู้จักชนิด/);
-  bad((r) => (r.quests[1].objectives[0].target = "dragon.red"), /มอนที่มีในเกม/);
+  bad((r) => (r.quests[1].objectives[0].target = "puffcap.sleepy"), /ต้องมี typeId และ mapId/);
+  bad((r) => (r.quests[2].objectives[0].target.minLevel = 9), /min ≤ max/);
+  bad((r) => (r.quests[3].objectives[0].target.quantity = 7), /quantity 7 ต้องเท่ากับเป้า 6/);
+  bad((r) => delete r.quests[4].objectives[0].target.enforceLevelFilter, /enforceLevelFilter/);
+  bad((r) => (r.quests[5].objectives[0].readLevelFrom = "client"), /readLevelFrom/);
   bad((r) => r.quests[2].acceptCues.push("E9-99"), /ไม่มีคิว E9-99/);
   bad((r) => (r.quests[5].completionEffect.changeClass = true), /ห้ามเปลี่ยนอาชีพ/);
   bad((r) => (r.quests[3].prerequisites = []), /prerequisites/);
@@ -140,9 +162,24 @@ test("ตัวตรวจจับข้อมูลเสีย: เป้า
 
 test("ค่าที่เติมครบแล้วจึงเปิดตอน · ตอน 1 ยังรอบทสอนต่อเข้ามา", () => {
   const s = filled();
-  for (const id of MAIN_STORY_KEYS) assert.equal(episodeGate(s, id, { tutorialLinked: true }).open, true, id);
-  assert.equal(episodeGate(s, "main-return-03", { tutorialLinked: false }).open, false);
+  for (const id of MAIN_STORY_KEYS) assert.equal(episodeGate(s, id, GATE).open, true, id);
+  assert.equal(episodeGate(s, "main-return-03", { ...GATE, tutorialLinked: false }).open, false);
   assert.deepEqual(ownerDecisionsPending(s), []);
+});
+
+test("รอมอน/แมพ: มอนที่วางในเกมตอนนี้ (เลเวลคงที่ต่อชนิด) เปิดได้แค่ตอน 2 · ตอน 3–6 ล็อกบอกชนิดและช่วงเลเวลที่ขาด · ไม่ใช้มอนอื่นแทน", () => {
+  const s = filled();
+  const now = (id: MainStoryId) => episodeGate(s, id, { tutorialLinked: true }).missing.map((m) => m.key);
+  assert.deepEqual(now("main-return-02"), [], "เห็ด Lv2 อยู่ในช่วง 2–3");
+  assert.deepEqual(now("main-return-03"), ["monster-level:bun.sprout:4-5"]);
+  assert.deepEqual(now("main-return-04"), ["monster-level:crab.pebble:6-7"]);
+  assert.deepEqual(now("main-return-05"), ["monster-level:beetle.acorn:8-8"]);
+  assert.deepEqual(now("main-return-06"), ["monster-level:goblin.rookie:9-9"]);
+  assert.ok(now("main-return-03").every((k) => !k.startsWith("goal") && k !== "reward"), "ไม่ใช่เรื่องที่เจ้าของต้องเลือก");
+  const gone = (monsters: GameMonsterSpawn[]) => episodeGate(s, "main-return-02", { tutorialLinked: true, monsters }).missing.map((m) => m.key);
+  assert.deepEqual(gone([]), ["monster:puffcap.sleepy"], "ยังไม่มีชนิดนี้ในเกม");
+  assert.deepEqual(gone([{ typeId: "puffcap.sleepy", mapId: "forest-01", levels: [2] }]), ["map:meadow-01:puffcap.sleepy"], "มีแต่อยู่แมพอื่น");
+  assert.deepEqual(decideAccept(s, "main-return-03", ctxOf([save("main-return-02", {}, "completed")]), { tutorialLinked: true }), { ok: false, reason: "pending" });
 });
 
 test("สถานะตามตัวละคร: locked → available → active → ready → completed · ตอน 1 อ่านผลบทสอน (first-steps ไม่นับ)", () => {
@@ -160,12 +197,12 @@ test("สถานะตามตัวละคร: locked → available → ac
 
 test("รับตอน: ต้องจบตอนก่อน · รอกำหนดรับไม่ได้ · ตอน 1 รับผ่านบทสอนเท่านั้น · รับซ้ำไม่ได้", () => {
   const s = filled();
-  const gate = { tutorialLinked: true };
+  const gate = GATE;
   assert.deepEqual(decideAccept(s, "main-return-03", ctxOf([]), gate), { ok: false, reason: "locked" });
   assert.deepEqual(decideAccept(s, "main-return-01", ctxOf([], false), gate), { ok: false, reason: "tutorial-episode" });
   assert.deepEqual(decideAccept(s, "nope", ctxOf([]), gate), { ok: false, reason: "unknown-quest" });
   assert.deepEqual(decideAccept(loadMainStory(), "main-return-02", ctxOf([]), gate), { ok: false, reason: "pending" }, "รหัสคนและพิกัดยังรอ");
-  assert.deepEqual(decideAccept(s, "main-return-02", ctxOf([]), gate), { ok: true, objectives: [{ key: "hunt", goal: 8 }, { key: "hear-return-route", goal: 1 }] });
+  assert.deepEqual(decideAccept(s, "main-return-02", ctxOf([]), gate), { ok: true, objectives: [{ key: "hunt", goal: 5 }, { key: "hear-return-route", goal: 1 }] });
   assert.deepEqual(decideAccept(s, "main-return-02", ctxOf([save("main-return-02", { hunt: [0, 3], "hear-return-route": [0, 1] })]), gate), { ok: false, reason: "already-active" });
 });
 
@@ -175,11 +212,14 @@ test("ลำดับขั้น: คุยไคได้หลังล่า
   const hunting = save("main-return-02", { hunt: [1, 3], "hear-return-route": [0, 1] });
   assert.deepEqual(openObjectives(ep2, hunting).map((o) => o.key), ["hunt"]);
   assert.deepEqual(decideObjective(s, "main-return-02", hunting, { kind: "confirm", pointKey: "kai-return" }), { ok: false, reason: "not-open" });
-  assert.deepEqual(decideObjective(s, "main-return-02", hunting, { kind: "kill", typeId: "slime.leaf" }), { ok: true, objectiveKey: "hunt" });
-  assert.deepEqual(decideObjective(s, "main-return-02", hunting, { kind: "kill", typeId: "puffcap.sleepy" }), { ok: false, reason: "wrong-target" });
-  assert.deepEqual(decideObjective(s, "main-return-02", undefined, { kind: "kill", typeId: "slime.leaf" }), { ok: false, reason: "not-active" }, "ยังไม่รับ = ไม่นับ");
+  assert.deepEqual(decideObjective(s, "main-return-02", hunting, kill("puffcap.sleepy", 2)), { ok: true, objectiveKey: "hunt" });
+  assert.deepEqual(decideObjective(s, "main-return-02", hunting, kill("puffcap.sleepy", 3)), { ok: true, objectiveKey: "hunt" });
+  assert.deepEqual(decideObjective(s, "main-return-02", hunting, kill("puffcap.sleepy", 4)), { ok: false, reason: "wrong-target" }, "เลเวลนอกช่วงไม่นับ");
+  assert.deepEqual(decideObjective(s, "main-return-02", hunting, kill("puffcap.sleepy", 2, "forest-01")), { ok: false, reason: "wrong-target" }, "แมพอื่นไม่นับ");
+  assert.deepEqual(decideObjective(s, "main-return-02", hunting, kill("slime.leaf", 2)), { ok: false, reason: "wrong-target" }, "ชนิดอื่นไม่นับแทน");
+  assert.deepEqual(decideObjective(s, "main-return-02", undefined, kill("puffcap.sleepy", 2)), { ok: false, reason: "not-active" }, "ยังไม่รับ = ไม่นับ");
   const hunted = save("main-return-02", { hunt: [3, 3], "hear-return-route": [0, 1] });
-  assert.deepEqual(decideObjective(s, "main-return-02", hunted, { kind: "kill", typeId: "slime.leaf" }), { ok: false, reason: "not-open" }, "ครบแล้วไม่นับเกิน");
+  assert.deepEqual(decideObjective(s, "main-return-02", hunted, kill("puffcap.sleepy", 2)), { ok: false, reason: "not-open" }, "ครบแล้วไม่นับเกิน");
   assert.deepEqual(decideObjective(s, "main-return-02", hunted, { kind: "confirm", pointKey: "kai-return" }), { ok: true, objectiveKey: "hear-return-route" });
 
   const ep4 = s.byId.get("main-return-04")!;
@@ -195,7 +235,7 @@ test("ลำดับขั้น: คุยไคได้หลังล่า
 test("ส่งงาน: ครบทุกขั้นเท่านั้น · จบแล้วส่งซ้ำไม่ได้ · ตอน 6 จบได้โดยไม่เปลี่ยนอาชีพ", () => {
   const s = filled();
   const all = MAIN_STORY_KEYS.slice(1, 5).map((id) => save(id, {}, "completed"));
-  const ctx = (ep6: [number, number], status: "active" | "completed" = "active") => ctxOf([...all, save("main-return-06", { "review-report": ep6 }, status)]);
+  const ctx = (ep6: [number, number], status: "active" | "completed" = "active") => ctxOf([...all, save("main-return-06", { hunt: [3, 3], "review-report": ep6 }, status)]);
   assert.deepEqual(decideSubmit(s, "main-return-06", ctx([0, 1])), { ok: false, reason: "not-ready" });
   assert.deepEqual(decideSubmit(s, "main-return-06", ctx([1, 1])), { ok: true });
   assert.deepEqual(decideSubmit(s, "main-return-06", ctx([1, 1], "completed")), { ok: false, reason: "completed" });

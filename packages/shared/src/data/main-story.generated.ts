@@ -2,12 +2,12 @@
 // ที่มา: Codex data/Quest/main-story/quests.json และรหัสคิวจาก data/Quest/main-story/dialogue.json (189 คิว ไม่คัดคำพูด)
 // ตรวจและแปลงเป็นชนิดข้อมูลด้วย loadMainStory() ใน main-story.ts
 
-export const MAIN_STORY_QUESTS_SHA256 = "065e49f5eca12c587b84894c59a55281a2eaf468a3fd6b3288a1e393befc4fe2";
-export const MAIN_STORY_DIALOGUE_SHA256 = "66da01f655856de1c8f352b64d315d2e0890b99507f4cdc7829e66a4f0cb22b5";
+export const MAIN_STORY_QUESTS_SHA256 = "33583f53fc09291b404c4cfde2b109b4b9d2005d270e7f54042384c043882150";
+export const MAIN_STORY_DIALOGUE_SHA256 = "eb36cccecc1ae80fc006eebef9ce49cb53eaa9850c1f40d52fb9e118fd5951ba";
 
 /** quests.json ทั้งไฟล์ตามต้นฉบับ (ยังไม่ตรวจ) */
 export const MAIN_STORY_RAW: unknown = {
-  "formatVersion": 2,
+  "formatVersion": 3,
   "packageId": "main-return",
   "status": {
     "story": "owner-approved",
@@ -15,14 +15,16 @@ export const MAIN_STORY_RAW: unknown = {
     "integration": "handoff-only",
     "runtimeEnabled": false,
     "balance": "owner-approved",
-    "lootGuarantee": "owner-approved"
+    "lootGuarantee": "owner-approved",
+    "progression": "owner-approved"
   },
   "source": {
     "dialogue": "../main-quest-dialogue.md",
     "story": "../main-story-1-10.md",
     "task": "G10.24",
     "integrationTask": "G10.22",
-    "balanceTask": "G10.26"
+    "balanceTask": "G10.26",
+    "progressionTask": "G10.29"
   },
   "entities": {
     "มีนา": {
@@ -50,19 +52,22 @@ export const MAIN_STORY_RAW: unknown = {
       "ref": "kai",
       "npcId": null,
       "mapId": null,
-      "placement": "ประตูฝั่งเมือง · ขากลับและฉากกิลด์ต้องกำหนดจุดคุยตามขั้น"
+      "placement": "ประตูฝั่งเมือง · ขากลับและฉากกิลด์ต้องกำหนดจุดคุยตามขั้น",
+      "prototypePointRef": "kai-return"
     },
     "ลูน่า": {
       "ref": "luna",
       "npcId": null,
       "mapId": null,
-      "placement": "โต๊ะกิลด์"
+      "placement": "โต๊ะกิลด์",
+      "prototypePointRef": "luna-guild"
     },
     "เซน": {
       "ref": "zen",
       "npcId": null,
       "mapId": null,
-      "placement": "จุดพักใกล้ป้ายในทุ่งใบอ่อน"
+      "placement": "จุดพักใกล้ป้ายในทุ่งใบอ่อน",
+      "prototypePointRef": "old-sign-back"
     },
     "นาเดีย": {
       "ref": "nadia",
@@ -81,8 +86,11 @@ export const MAIN_STORY_RAW: unknown = {
     }
   },
   "parameters": {
-    "episode02.slimeGoal": 8,
-    "episode04.slimeGoal": 12
+    "episode02.monsterGoal": 5,
+    "episode03.monsterGoal": 5,
+    "episode04.monsterGoal": 6,
+    "episode05.monsterGoal": 5,
+    "episode06.monsterGoal": 3
   },
   "points": {
     "kai-town-gate": {
@@ -93,18 +101,20 @@ export const MAIN_STORY_RAW: unknown = {
       "status": "needs-placement"
     },
     "kai-return": {
-      "mapId": null,
-      "x": null,
-      "y": null,
+      "mapId": "town-01",
+      "x": 4145,
+      "y": 1206,
       "binding": "kai",
-      "status": "needs-placement"
+      "status": "prototype-bound-G10.30",
+      "placementApproval": "integration-prototype; final-art-not-selected"
     },
     "luna-guild": {
-      "mapId": null,
-      "x": null,
-      "y": null,
+      "mapId": "town-01",
+      "x": 3965,
+      "y": 1206,
       "binding": "luna",
-      "status": "needs-placement"
+      "status": "prototype-bound-G10.30",
+      "placementApproval": "integration-prototype; final-art-not-selected"
     },
     "zen-sign-rest": {
       "mapId": null,
@@ -121,34 +131,39 @@ export const MAIN_STORY_RAW: unknown = {
       "status": "G8.17"
     },
     "old-sign-front": {
-      "mapId": null,
-      "x": null,
-      "y": null,
-      "status": "needs-placement"
+      "mapId": "meadow-01",
+      "x": 5050,
+      "y": 3700,
+      "status": "prototype-bound-G10.30",
+      "placementApproval": "integration-prototype; final-art-not-selected"
     },
     "old-sign-back": {
-      "mapId": null,
-      "x": null,
-      "y": null,
-      "status": "needs-placement"
+      "mapId": "meadow-01",
+      "x": 5050,
+      "y": 3700,
+      "status": "prototype-bound-G10.30",
+      "placementApproval": "integration-prototype; final-art-not-selected"
     },
     "return-route-observation": {
-      "mapId": null,
-      "x": null,
-      "y": null,
-      "status": "needs-placement"
+      "mapId": "meadow-01",
+      "x": 4300,
+      "y": 2900,
+      "status": "prototype-bound-G10.30",
+      "placementApproval": "integration-prototype; final-art-not-selected"
     },
     "guild-original-report": {
-      "mapId": null,
-      "x": null,
-      "y": null,
-      "status": "needs-interaction-binding"
+      "mapId": "town-01",
+      "x": 4055,
+      "y": 1206,
+      "status": "prototype-bound-G10.30",
+      "placementApproval": "integration-prototype; final-art-not-selected"
     },
     "guild-revised-report": {
-      "mapId": null,
-      "x": null,
-      "y": null,
-      "status": "needs-interaction-binding"
+      "mapId": "town-01",
+      "x": 4055,
+      "y": 1206,
+      "status": "prototype-bound-G10.30",
+      "placementApproval": "integration-prototype; final-art-not-selected"
     }
   },
   "quests": [
@@ -390,7 +405,13 @@ export const MAIN_STORY_RAW: unknown = {
       "replayable": false,
       "acceptPolicy": "delegate-G10.2",
       "submitPolicy": "delegate-G10.2",
-      "stepsProposedForIntegration": true
+      "stepsProposedForIntegration": true,
+      "navigationSiteIds": [
+        "m1",
+        "m28",
+        "m29"
+      ],
+      "levelFilterPolicy": "recommend-level-1-sites; tutorial credit and guarantee unchanged"
     },
     {
       "id": "main-return-02",
@@ -409,24 +430,31 @@ export const MAIN_STORY_RAW: unknown = {
       "objectives": [
         {
           "key": "hunt",
-          "text": "ล่าสไลม์ใบไม้ตามจำนวนภารกิจ",
           "kind": "kill",
-          "target": "slime.leaf",
-          "after": [],
-          "credit": "server-confirmed-after-accept",
           "goal": null,
-          "goalParameter": "episode02.slimeGoal"
+          "after": [],
+          "readLevelFrom": "server-monster-definition-at-credited-kill",
+          "target": {
+            "mapId": "meadow-01",
+            "typeId": "puffcap.sleepy",
+            "monsterDataKey": "puffcap",
+            "minLevel": 2,
+            "maxLevel": 3,
+            "quantity": 5,
+            "enforceLevelFilter": true
+          },
+          "credit": "server-confirmed-after-accept",
+          "goalParameter": "episode02.monsterGoal"
         },
         {
           "key": "hear-return-route",
-          "text": "คุยกับไคขากลับฝั่งเมือง",
           "kind": "interaction-confirm",
-          "target": "kai-return",
+          "goal": 1,
           "after": [
             "hunt"
           ],
-          "credit": "server-confirmed-after-accept",
-          "goal": 1
+          "target": "kai-return",
+          "credit": "server-confirmed-after-accept"
         }
       ],
       "acceptCues": [
@@ -520,7 +548,9 @@ export const MAIN_STORY_RAW: unknown = {
         "kai-binding",
         "kai-town-gate",
         "kai-return",
-        "guild-group-scene-policy"
+        "guild-group-scene-policy",
+        "G6.28-level-variant-integration",
+        "G6.35-balance-baseline-check"
       ],
       "recommendedLevelIsGate": false,
       "reward": {
@@ -545,7 +575,12 @@ export const MAIN_STORY_RAW: unknown = {
       "replayable": false,
       "acceptPolicy": "explicit-accept-after-prerequisites",
       "submitPolicy": "explicit-confirm-after-all-objectives; server-persists-before-success",
-      "stepsProposedForIntegration": true
+      "stepsProposedForIntegration": true,
+      "navigationSiteIds": [
+        "m2",
+        "m10",
+        "m31"
+      ]
     },
     {
       "id": "main-return-03",
@@ -563,13 +598,32 @@ export const MAIN_STORY_RAW: unknown = {
       "mode": "sequential-objectives",
       "objectives": [
         {
-          "key": "inspect-front",
-          "text": "ตรวจด้านหน้าป้ายเก่าในทุ่งใบอ่อน",
-          "kind": "inspect-confirm",
-          "target": "old-sign-front",
+          "key": "hunt",
+          "kind": "kill",
+          "goal": null,
           "after": [],
+          "readLevelFrom": "server-monster-definition-at-credited-kill",
+          "target": {
+            "mapId": "meadow-01",
+            "typeId": "bun.sprout",
+            "monsterDataKey": "sprout-bun",
+            "minLevel": 4,
+            "maxLevel": 5,
+            "quantity": 5,
+            "enforceLevelFilter": true
+          },
           "credit": "server-confirmed-after-accept",
-          "goal": 1
+          "goalParameter": "episode03.monsterGoal"
+        },
+        {
+          "key": "inspect-front",
+          "kind": "inspect-confirm",
+          "goal": 1,
+          "after": [
+            "hunt"
+          ],
+          "target": "old-sign-front",
+          "credit": "server-confirmed-after-accept"
         }
       ],
       "acceptCues": [
@@ -631,7 +685,10 @@ export const MAIN_STORY_RAW: unknown = {
           "repeatable": true,
           "objective": "inspect-front",
           "progressOn": "explicit-interaction-confirm",
-          "canSkipLines": true
+          "canSkipLines": true,
+          "requires": [
+            "hunt"
+          ]
         }
       ],
       "repeatRules": [
@@ -663,7 +720,9 @@ export const MAIN_STORY_RAW: unknown = {
         "luna-binding",
         "luna-guild",
         "old-sign-front",
-        "sign-art-or-approved-existing-prop"
+        "sign-art-or-approved-existing-prop",
+        "G6.28-level-variant-integration",
+        "G6.35-balance-baseline-check"
       ],
       "recommendedLevelIsGate": false,
       "reward": {
@@ -688,7 +747,11 @@ export const MAIN_STORY_RAW: unknown = {
       "replayable": false,
       "acceptPolicy": "explicit-accept-after-prerequisites",
       "submitPolicy": "explicit-confirm-after-all-objectives; server-persists-before-success",
-      "stepsProposedForIntegration": true
+      "stepsProposedForIntegration": true,
+      "navigationSiteIds": [
+        "m13",
+        "m14"
+      ]
     },
     {
       "id": "main-return-04",
@@ -707,35 +770,41 @@ export const MAIN_STORY_RAW: unknown = {
       "objectives": [
         {
           "key": "hunt",
-          "text": "ล่าสไลม์ใบไม้ตามจำนวนภารกิจ",
           "kind": "kill",
-          "target": "slime.leaf",
-          "after": [],
-          "credit": "server-confirmed-after-accept",
           "goal": null,
-          "goalParameter": "episode04.slimeGoal"
+          "after": [],
+          "readLevelFrom": "server-monster-definition-at-credited-kill",
+          "target": {
+            "mapId": "meadow-01",
+            "typeId": "crab.pebble",
+            "monsterDataKey": "pebble-crab",
+            "minLevel": 6,
+            "maxLevel": 7,
+            "quantity": 6,
+            "enforceLevelFilter": true
+          },
+          "credit": "server-confirmed-after-accept",
+          "goalParameter": "episode04.monsterGoal"
         },
         {
           "key": "inspect-back",
-          "text": "อ่านคำเตือนหลังป้าย",
           "kind": "inspect-confirm",
-          "target": "old-sign-back",
+          "goal": 1,
           "after": [
             "hunt"
           ],
-          "credit": "server-confirmed-after-accept",
-          "goal": 1
+          "target": "old-sign-back",
+          "credit": "server-confirmed-after-accept"
         },
         {
           "key": "survey-return",
-          "text": "ตรวจจุดทางอ้อมกลับเมือง",
           "kind": "inspect-confirm",
-          "target": "return-route-observation",
+          "goal": 1,
           "after": [
             "inspect-back"
           ],
-          "credit": "server-confirmed-after-accept",
-          "goal": 1
+          "target": "return-route-observation",
+          "credit": "server-confirmed-after-accept"
         }
       ],
       "acceptCues": [
@@ -791,7 +860,7 @@ export const MAIN_STORY_RAW: unknown = {
           "repeatable": true,
           "objective": "inspect-back",
           "progressOn": "explicit-interaction-confirm",
-          "text": "มีสไลม์รวมตัวเมื่อมีใบไม้อ่อน อย่าฝืนผ่าน",
+          "text": "มีมอนอยู่ชิดทาง อย่าฝืนฝ่าเป็นกลุ่ม",
           "requiredTextAvailableWithoutZen": true
         },
         {
@@ -801,7 +870,7 @@ export const MAIN_STORY_RAW: unknown = {
           "repeatable": true,
           "objective": "survey-return",
           "progressOn": "explicit-interaction-confirm",
-          "text": "รอบนี้กลับทางอ้อมได้ ไม่ต้องผ่านจุดที่สไลม์อยู่ข้างป้าย"
+          "text": "รอบนี้กลับทางอ้อมได้ ไม่ต้องผ่านพวกปูตรงป้าย"
         },
         {
           "key": "zen-parting",
@@ -847,7 +916,9 @@ export const MAIN_STORY_RAW: unknown = {
         "old-sign-back",
         "return-route-observation",
         "scene-monster-positions",
-        "guild-group-scene-policy"
+        "guild-group-scene-policy",
+        "G6.28-level-variant-integration",
+        "G6.35-balance-baseline-check"
       ],
       "recommendedLevelIsGate": false,
       "reward": {
@@ -872,7 +943,11 @@ export const MAIN_STORY_RAW: unknown = {
       "replayable": false,
       "acceptPolicy": "explicit-accept-after-prerequisites",
       "submitPolicy": "explicit-confirm-after-all-objectives; server-persists-before-success",
-      "stepsProposedForIntegration": true
+      "stepsProposedForIntegration": true,
+      "navigationSiteIds": [
+        "m17",
+        "m18"
+      ]
     },
     {
       "id": "main-return-05",
@@ -890,13 +965,32 @@ export const MAIN_STORY_RAW: unknown = {
       "mode": "sequential-objectives",
       "objectives": [
         {
-          "key": "compare-report",
-          "text": "เทียบรายงานกับต้นฉบับที่โต๊ะกิลด์",
-          "kind": "inspect-confirm",
-          "target": "guild-original-report",
+          "key": "hunt",
+          "kind": "kill",
+          "goal": null,
           "after": [],
+          "readLevelFrom": "server-monster-definition-at-credited-kill",
+          "target": {
+            "mapId": "meadow-01",
+            "typeId": "beetle.acorn",
+            "monsterDataKey": "acorn-beetle",
+            "minLevel": 8,
+            "maxLevel": 8,
+            "quantity": 5,
+            "enforceLevelFilter": true
+          },
           "credit": "server-confirmed-after-accept",
-          "goal": 1
+          "goalParameter": "episode05.monsterGoal"
+        },
+        {
+          "key": "compare-report",
+          "kind": "inspect-confirm",
+          "goal": 1,
+          "after": [
+            "hunt"
+          ],
+          "target": "guild-original-report",
+          "credit": "server-confirmed-after-accept"
         }
       ],
       "acceptCues": [
@@ -935,7 +1029,10 @@ export const MAIN_STORY_RAW: unknown = {
           "objective": "compare-report",
           "progressOn": "explicit-interaction-confirm",
           "canSkipLines": true,
-          "noQuiz": true
+          "noQuiz": true,
+          "requires": [
+            "hunt"
+          ]
         },
         {
           "key": "fresh-annotation",
@@ -978,7 +1075,9 @@ export const MAIN_STORY_RAW: unknown = {
       "blockers": [
         "guild-original-report",
         "guild-group-scene-policy",
-        "report-art-or-existing-panel"
+        "report-art-or-existing-panel",
+        "G6.28-level-variant-integration",
+        "G6.35-balance-baseline-check"
       ],
       "recommendedLevelIsGate": false,
       "reward": {
@@ -1003,14 +1102,17 @@ export const MAIN_STORY_RAW: unknown = {
       "replayable": false,
       "acceptPolicy": "explicit-accept-after-prerequisites",
       "submitPolicy": "explicit-confirm-after-all-objectives; server-persists-before-success",
-      "stepsProposedForIntegration": true
+      "stepsProposedForIntegration": true,
+      "navigationSiteIds": [
+        "m21"
+      ]
     },
     {
       "id": "main-return-06",
       "episode": 6,
       "title": "ช่องว่างหลังชื่อ",
       "recommendedLevel": [
-        10,
+        9,
         10
       ],
       "prerequisites": [
@@ -1021,17 +1123,37 @@ export const MAIN_STORY_RAW: unknown = {
       "mode": "sequential-objectives",
       "objectives": [
         {
-          "key": "review-report",
-          "text": "ตรวจรายงานฉบับใหม่ที่กิลด์",
-          "kind": "inspect-confirm",
-          "target": "guild-revised-report",
+          "key": "hunt",
+          "kind": "kill",
+          "goal": null,
           "after": [],
+          "readLevelFrom": "server-monster-definition-at-credited-kill",
+          "target": {
+            "mapId": "meadow-01",
+            "typeId": "goblin.rookie",
+            "monsterDataKey": "rookie-goblin",
+            "minLevel": 9,
+            "maxLevel": 9,
+            "quantity": 3,
+            "enforceLevelFilter": true
+          },
           "credit": "server-confirmed-after-accept",
-          "goal": 1
+          "goalParameter": "episode06.monsterGoal"
+        },
+        {
+          "key": "review-report",
+          "kind": "inspect-confirm",
+          "goal": 1,
+          "after": [
+            "hunt"
+          ],
+          "target": "guild-revised-report",
+          "credit": "server-confirmed-after-accept"
         }
       ],
       "acceptCues": [
-        "R6-01"
+        "R6-01",
+        "E6-01"
       ],
       "readyCues": [
         "R6-02"
@@ -1046,7 +1168,6 @@ export const MAIN_STORY_RAW: unknown = {
         {
           "key": "review-report",
           "cues": [
-            "E6-01",
             "E6-02",
             "E6-03",
             "E6-04",
@@ -1063,7 +1184,10 @@ export const MAIN_STORY_RAW: unknown = {
           "progressOn": "explicit-interaction-confirm",
           "canSkipLines": true,
           "containsSubmitPrompt": "E6-10",
-          "submitAllowedOnlyAfterObjectiveConfirmed": true
+          "submitAllowedOnlyAfterObjectiveConfirmed": true,
+          "requires": [
+            "hunt"
+          ]
         },
         {
           "key": "ready-repeat",
@@ -1142,6 +1266,15 @@ export const MAIN_STORY_RAW: unknown = {
           "factKey": "zen-notebook-coda-seen",
           "factOn": "explicit-interaction-confirm",
           "fallbackCue": "R6-06"
+        },
+        {
+          "key": "offer-goblin-check",
+          "repeatable": true,
+          "trigger": "available-before-accept",
+          "cues": [
+            "R6-01",
+            "E6-01"
+          ]
         }
       ],
       "repeatRules": [
@@ -1178,7 +1311,9 @@ export const MAIN_STORY_RAW: unknown = {
       "blockers": [
         "guild-revised-report",
         "guild-group-scene-policy",
-        "report-art-or-existing-panel"
+        "report-art-or-existing-panel",
+        "G6.28-level-variant-integration",
+        "G6.35-balance-baseline-check"
       ],
       "optionalSceneBlockers": [
         "nadia-binding",
@@ -1210,7 +1345,10 @@ export const MAIN_STORY_RAW: unknown = {
       "replayable": false,
       "acceptPolicy": "explicit-accept-after-prerequisites",
       "submitPolicy": "explicit-confirm-after-all-objectives; server-persists-before-success",
-      "stepsProposedForIntegration": true
+      "stepsProposedForIntegration": true,
+      "navigationSiteIds": [
+        "m24"
+      ]
     }
   ],
   "balanceApproval": {
@@ -1247,7 +1385,13 @@ export const MAIN_STORY_RAW: unknown = {
     "inventoryFull": "keep-entitlement-unclaimed-until-manual-pickup-succeeds",
     "normalLootTableUnchanged": true,
     "implementationNotes": "approved-balance.md"
-  }
+  },
+  "progressionApproval": {
+    "date": "2026-12-17",
+    "task": "G10.29",
+    "status": "owner-approved"
+  },
+  "prototypeBindingsTask": "G10.30"
 };
 
 /** รหัสคิวทั้งหมดใน dialogue.json เรียงตามต้นฉบับ */

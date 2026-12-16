@@ -1,0 +1,618 @@
+{
+  "formatVersion": 1,
+  "revisionId": "G10.28-meadow-progression",
+  "status": "owner-approved-applied-to-canonical",
+  "runtimeEnabled": false,
+  "basePackage": "quests.json",
+  "baseFormatVersion": 3,
+  "rewardsPolicy": "Keep approved G10.26 completion rewards and starter grants unchanged.",
+  "episode1Policy": "Keep G10.2 goals, all valid slime credits and jelly guarantee unchanged. Level-1 sites are navigation recommendations only.",
+  "source": {
+    "sites": "../../Monster/meadow-levels/sites.json",
+    "monsterDirectory": "../../Monster/",
+    "task": "G10.28",
+    "dependencies": [
+      "G6.28",
+      "G6.35",
+      "G10.22"
+    ]
+  },
+  "quests": [
+    {
+      "id": "main-return-01",
+      "episode": 1,
+      "key": "leaf-slime",
+      "typeId": "slime.leaf",
+      "name": "สไลม์ใบไม้",
+      "levels": [
+        1,
+        1
+      ],
+      "count": 3,
+      "title": "ชื่อแรกในสมุด",
+      "skill": "เดินเข้าระยะ ตี เก็บของและกลับเมือง",
+      "additional": [
+        "tutorial-G10.2-unchanged"
+      ],
+      "target": {
+        "mapId": "meadow-01",
+        "typeId": "slime.leaf",
+        "monsterDataKey": "leaf-slime",
+        "minLevel": 1,
+        "maxLevel": 1,
+        "quantity": 3,
+        "enforceLevelFilter": false
+      },
+      "objectives": [],
+      "requireAllBeforeTurnIn": true,
+      "onlyCreditAfterAccept": true,
+      "releaseStatus": "reuse-existing-tutorial",
+      "navigationSiteIds": [
+        "m1",
+        "m28",
+        "m29"
+      ]
+    },
+    {
+      "id": "main-return-02",
+      "episode": 2,
+      "key": "puffcap",
+      "typeId": "puffcap.sleepy",
+      "name": "เห็ดปุ๊กปิ๊ก",
+      "levels": [
+        2,
+        3
+      ],
+      "count": 5,
+      "title": "คนที่ออกประตูผิด",
+      "skill": "ดูท่าง้างก่อนเข้าไปตี",
+      "additional": [
+        "hear-return-route"
+      ],
+      "target": {
+        "mapId": "meadow-01",
+        "typeId": "puffcap.sleepy",
+        "monsterDataKey": "puffcap",
+        "minLevel": 2,
+        "maxLevel": 3,
+        "quantity": 5,
+        "enforceLevelFilter": true
+      },
+      "objectives": [
+        {
+          "key": "hunt",
+          "kind": "kill",
+          "goal": 5,
+          "after": [],
+          "readLevelFrom": "server-monster-definition-at-credited-kill",
+          "target": {
+            "mapId": "meadow-01",
+            "typeId": "puffcap.sleepy",
+            "monsterDataKey": "puffcap",
+            "minLevel": 2,
+            "maxLevel": 3,
+            "quantity": 5,
+            "enforceLevelFilter": true
+          }
+        },
+        {
+          "key": "hear-return-route",
+          "kind": "interaction-confirm",
+          "goal": 1,
+          "after": [
+            "hunt"
+          ],
+          "target": "kai-return"
+        }
+      ],
+      "requireAllBeforeTurnIn": true,
+      "onlyCreditAfterAccept": true,
+      "releaseStatus": "wait-for-level-bands-and-balance-baseline",
+      "navigationSiteIds": [
+        "m2",
+        "m10",
+        "m31"
+      ]
+    },
+    {
+      "id": "main-return-03",
+      "episode": 3,
+      "key": "sprout-bun",
+      "typeId": "bun.sprout",
+      "name": "กระต่ายใบอ่อน",
+      "levels": [
+        4,
+        5
+      ],
+      "count": 5,
+      "title": "สมุดที่อ่านกลับหัว",
+      "skill": "ตามเป้าเคลื่อนที่และหลบแนวเตะ",
+      "additional": [
+        "inspect-front"
+      ],
+      "target": {
+        "mapId": "meadow-01",
+        "typeId": "bun.sprout",
+        "monsterDataKey": "sprout-bun",
+        "minLevel": 4,
+        "maxLevel": 5,
+        "quantity": 5,
+        "enforceLevelFilter": true
+      },
+      "objectives": [
+        {
+          "key": "hunt",
+          "kind": "kill",
+          "goal": 5,
+          "after": [],
+          "readLevelFrom": "server-monster-definition-at-credited-kill",
+          "target": {
+            "mapId": "meadow-01",
+            "typeId": "bun.sprout",
+            "monsterDataKey": "sprout-bun",
+            "minLevel": 4,
+            "maxLevel": 5,
+            "quantity": 5,
+            "enforceLevelFilter": true
+          }
+        },
+        {
+          "key": "inspect-front",
+          "kind": "inspect-confirm",
+          "goal": 1,
+          "after": [
+            "hunt"
+          ],
+          "target": "old-sign-front"
+        }
+      ],
+      "requireAllBeforeTurnIn": true,
+      "onlyCreditAfterAccept": true,
+      "releaseStatus": "wait-for-level-bands-and-balance-baseline",
+      "navigationSiteIds": [
+        "m13",
+        "m14"
+      ]
+    },
+    {
+      "id": "main-return-04",
+      "episode": 4,
+      "key": "pebble-crab",
+      "typeId": "crab.pebble",
+      "name": "ปูหินลำธาร",
+      "levels": [
+        6,
+        7
+      ],
+      "count": 6,
+      "title": "ทางลัดที่ไม่ควรรีบ",
+      "skill": "เว้นระยะตอนชูก้ามแล้วใช้ช่วงพักทำลายโล่",
+      "additional": [
+        "inspect-back",
+        "survey-return"
+      ],
+      "target": {
+        "mapId": "meadow-01",
+        "typeId": "crab.pebble",
+        "monsterDataKey": "pebble-crab",
+        "minLevel": 6,
+        "maxLevel": 7,
+        "quantity": 6,
+        "enforceLevelFilter": true
+      },
+      "objectives": [
+        {
+          "key": "hunt",
+          "kind": "kill",
+          "goal": 6,
+          "after": [],
+          "readLevelFrom": "server-monster-definition-at-credited-kill",
+          "target": {
+            "mapId": "meadow-01",
+            "typeId": "crab.pebble",
+            "monsterDataKey": "pebble-crab",
+            "minLevel": 6,
+            "maxLevel": 7,
+            "quantity": 6,
+            "enforceLevelFilter": true
+          }
+        },
+        {
+          "key": "inspect-back",
+          "kind": "inspect-confirm",
+          "goal": 1,
+          "after": [
+            "hunt"
+          ],
+          "target": "old-sign-back"
+        },
+        {
+          "key": "survey-return",
+          "kind": "inspect-confirm",
+          "goal": 1,
+          "after": [
+            "inspect-back"
+          ],
+          "target": "return-route-observation"
+        }
+      ],
+      "requireAllBeforeTurnIn": true,
+      "onlyCreditAfterAccept": true,
+      "releaseStatus": "wait-for-level-bands-and-balance-baseline",
+      "navigationSiteIds": [
+        "m17",
+        "m18"
+      ]
+    },
+    {
+      "id": "main-return-05",
+      "episode": 5,
+      "key": "acorn-beetle",
+      "typeId": "beetle.acorn",
+      "name": "ด้วงลูกโอ๊ก",
+      "levels": [
+        8,
+        8
+      ],
+      "count": 5,
+      "title": "รายงานที่ขาดครึ่งหลัง",
+      "skill": "เดินเฉียงออกจากแนวพุ่งแล้วตีสวน",
+      "additional": [
+        "compare-report"
+      ],
+      "target": {
+        "mapId": "meadow-01",
+        "typeId": "beetle.acorn",
+        "monsterDataKey": "acorn-beetle",
+        "minLevel": 8,
+        "maxLevel": 8,
+        "quantity": 5,
+        "enforceLevelFilter": true
+      },
+      "objectives": [
+        {
+          "key": "hunt",
+          "kind": "kill",
+          "goal": 5,
+          "after": [],
+          "readLevelFrom": "server-monster-definition-at-credited-kill",
+          "target": {
+            "mapId": "meadow-01",
+            "typeId": "beetle.acorn",
+            "monsterDataKey": "acorn-beetle",
+            "minLevel": 8,
+            "maxLevel": 8,
+            "quantity": 5,
+            "enforceLevelFilter": true
+          }
+        },
+        {
+          "key": "compare-report",
+          "kind": "inspect-confirm",
+          "goal": 1,
+          "after": [
+            "hunt"
+          ],
+          "target": "guild-original-report"
+        }
+      ],
+      "requireAllBeforeTurnIn": true,
+      "onlyCreditAfterAccept": true,
+      "releaseStatus": "wait-for-level-bands-and-balance-baseline",
+      "navigationSiteIds": [
+        "m21"
+      ]
+    },
+    {
+      "id": "main-return-06",
+      "episode": 6,
+      "key": "rookie-goblin",
+      "typeId": "goblin.rookie",
+      "name": "กอบลินฝึกหัด",
+      "levels": [
+        9,
+        9
+      ],
+      "count": 3,
+      "title": "ช่องว่างหลังชื่อ",
+      "skill": "อ่านท่ากระบองและกลับเข้าตีหลังฟาด",
+      "additional": [
+        "review-report"
+      ],
+      "target": {
+        "mapId": "meadow-01",
+        "typeId": "goblin.rookie",
+        "monsterDataKey": "rookie-goblin",
+        "minLevel": 9,
+        "maxLevel": 9,
+        "quantity": 3,
+        "enforceLevelFilter": true
+      },
+      "objectives": [
+        {
+          "key": "hunt",
+          "kind": "kill",
+          "goal": 3,
+          "after": [],
+          "readLevelFrom": "server-monster-definition-at-credited-kill",
+          "target": {
+            "mapId": "meadow-01",
+            "typeId": "goblin.rookie",
+            "monsterDataKey": "rookie-goblin",
+            "minLevel": 9,
+            "maxLevel": 9,
+            "quantity": 3,
+            "enforceLevelFilter": true
+          }
+        },
+        {
+          "key": "review-report",
+          "kind": "inspect-confirm",
+          "goal": 1,
+          "after": [
+            "hunt"
+          ],
+          "target": "guild-revised-report"
+        }
+      ],
+      "requireAllBeforeTurnIn": true,
+      "onlyCreditAfterAccept": true,
+      "releaseStatus": "wait-for-level-bands-and-balance-baseline",
+      "navigationSiteIds": [
+        "m24"
+      ]
+    }
+  ],
+  "dialogueReplacements": [
+    {
+      "id": "E2-01",
+      "text": "วันนี้จะออกทุ่งอีกไหมคะ คราวนี้ช่วยล่าเห็ดปุ๊กปิ๊กให้หน่อยค่ะ"
+    },
+    {
+      "id": "E2-15",
+      "text": "ทางลัดข้างป้ายเก่าในรายงานนั่นแหละ มีมอนอยู่ชิดทางจนต้องเดินอ้อม"
+    },
+    {
+      "id": "E2-19",
+      "text": "งานล่าเห็ดเรียบร้อยแล้วนะคะ แล้วทางกลับเป็นยังไงบ้าง"
+    },
+    {
+      "id": "E2-20",
+      "text": "ทางลัดไม่ค่อยลัดครับ ผมต้องอ้อมหนีมอน"
+    },
+    {
+      "id": "R2-01",
+      "text": "ถ้าวันนี้จะออกทุ่ง มีงานล่าเห็ดปุ๊กปิ๊กอยู่นะคะ"
+    },
+    {
+      "id": "R2-02",
+      "text": "ยังเหลืองานล่าเห็ดค่ะ ดูยอดที่ต้องทำได้ในภารกิจนะคะ"
+    },
+    {
+      "id": "E3-11",
+      "text": "ช่วยล่ากระต่ายใบอ่อนตามงานนี้ แล้วแวะดูป้ายให้หน่อยนะ อยากรู้ว่าของจริงตรงกับในสมุดไหม"
+    },
+    {
+      "id": "E3-12",
+      "text": "กระต่ายขยับตัวไวหน่อย ลองดูจังหวะตอนมันพับหูนะ ไม่ต้องรีบตามเข้าไป"
+    },
+    {
+      "id": "E3-15",
+      "text": "งานกระต่ายเรียบร้อยแล้วนะ แล้วเจอป้ายไหม"
+    },
+    {
+      "id": "R3-01",
+      "text": "ถ้าจะออกทุ่งอีก ช่วยงานกระต่ายแล้วแวะดูป้ายให้หน่อยได้ไหม"
+    },
+    {
+      "id": "R3-02",
+      "text": "ดูยอดกระต่ายในภารกิจได้เลยนะ แล้วอย่าลืมไปตรวจป้ายข้างทางกลับด้วย"
+    },
+    {
+      "id": "E4-02",
+      "text": "งานรอบนี้เป็นปูหินลำธารค่ะ ลองดูทางอ้อมใกล้ตลิ่งแล้วกลับมาบอกฉันด้วยนะคะ"
+    },
+    {
+      "id": "E4-05",
+      "text": "ฉันลองอ้อมทางด้านนอกมาแล้ว เดินไกลขึ้นหน่อย แต่เว้นจากพวกปูตรงตลิ่งได้"
+    },
+    {
+      "id": "E4-09",
+      "text": "ไปได้ แต่วันนี้ปูอยู่ชิดทางแถวนั้น ฉันเพิ่งเดินผ่านมา"
+    },
+    {
+      "id": "E4-15",
+      "text": "มีมอนอยู่ชิดทาง อย่าฝืนฝ่าเป็นกลุ่ม"
+    },
+    {
+      "id": "E4-26",
+      "text": "หลังป้ายมีคำเตือนให้เว้นจากมอน แต่ในรายงานไม่มี"
+    },
+    {
+      "id": "E4-29",
+      "text": "รอบนี้กลับทางอ้อมได้ ไม่ต้องผ่านพวกปูตรงป้าย"
+    },
+    {
+      "id": "R4-01",
+      "text": "ถ้าจะไปล่าปู ช่วยดูทางกลับให้อีกรอบได้ไหมคะ"
+    },
+    {
+      "id": "E5-01",
+      "text": "ก่อนแก้รายงาน ช่วยตรวจช่วงทางตะวันตกอีกหน่อยค่ะ มีงานล่าด้วงลูกโอ๊กอยู่ด้วย"
+    },
+    {
+      "id": "E5-02",
+      "text": "ล่าให้ครบแล้วกลับมาช่วยเทียบต้นฉบับกับทางที่ไปมานะคะ จะได้แก้ประกาศให้ครบทีเดียว"
+    },
+    {
+      "id": "E5-05",
+      "text": "แต่ต้นฉบับมีต่อข้างล่าง “มีมอนอยู่ชิดทาง อย่าฝืนฝ่าเป็นกลุ่ม”"
+    },
+    {
+      "id": "R5-01",
+      "text": "ช่วยงานด้วงลูกโอ๊กก่อนนะคะ แล้วมาดูต้นฉบับที่กิลด์ด้วยกัน"
+    },
+    {
+      "id": "R5-02",
+      "text": "ดูยอดด้วงในภารกิจก่อนได้เลย พอครบแล้วมาลองอ่านบรรทัดข้างล่างในต้นฉบับด้วยกันนะ"
+    },
+    {
+      "id": "E6-01",
+      "text": "รายงานฉบับใหม่พร้อมแล้วค่ะ ช่วยตรวจจุดท้ายทางที่มีกอบลินก่อน แล้วกลับมาดูด้วยกันนะคะ"
+    },
+    {
+      "id": "R6-01",
+      "text": "งานตรวจช่วงกอบลินอยู่ในภารกิจค่ะ ทำครบแล้วกลับมาดูรายงานฉบับใหม่ด้วยกันนะคะ"
+    },
+    {
+      "id": "R6-02",
+      "text": "ดูเป้าหมายในภารกิจก่อนได้ค่ะ ทำครบแล้วกลับมาดูรายงานด้วยกัน"
+    }
+  ],
+  "classQuestProposal": {
+    "status": "target-sequence-and-counts-approved; class-eligibility-pending-D20",
+    "target": [
+      {
+        "typeId": "beetle.acorn",
+        "level": 10,
+        "quantity": 2
+      },
+      {
+        "typeId": "goblin.rookie",
+        "level": 10,
+        "quantity": 2
+      }
+    ],
+    "requiresClassSkills": false
+  },
+  "migration": {
+    "episode1": "unchanged",
+    "completed": "preserve completed and paid; no replay grants",
+    "active": "version and explicit migration required; old slime kills must not count as new species kills",
+    "unaccepted": "start new sequence only after publication approval"
+  },
+  "sceneOverrides": [
+    {
+      "questId": "main-return-04",
+      "sceneKey": "sign-warning",
+      "text": "มีมอนอยู่ชิดทาง อย่าฝืนฝ่าเป็นกลุ่ม"
+    },
+    {
+      "questId": "main-return-04",
+      "sceneKey": "survey-return",
+      "text": "รอบนี้กลับทางอ้อมได้ ไม่ต้องผ่านพวกปูตรงป้าย"
+    },
+    {
+      "questId": "main-return-05",
+      "sceneKey": "compare-report",
+      "requires": [
+        "hunt"
+      ],
+      "cues": [
+        "E5-04",
+        "E5-05",
+        "E5-06",
+        "E5-07",
+        "E5-08",
+        "E5-09",
+        "E5-10",
+        "E5-11",
+        "E5-12"
+      ]
+    },
+    {
+      "questId": "main-return-06",
+      "sceneKey": "offer-goblin-check",
+      "trigger": "available-before-accept",
+      "cues": [
+        "R6-01",
+        "E6-01"
+      ]
+    },
+    {
+      "questId": "main-return-06",
+      "sceneKey": "review-report",
+      "requires": [
+        "hunt"
+      ],
+      "cues": [
+        "E6-02",
+        "E6-03",
+        "E6-04",
+        "E6-05",
+        "E6-06",
+        "E6-07",
+        "E6-08",
+        "E6-09",
+        "E6-10"
+      ]
+    }
+  ],
+  "forestFollowUps": {
+    "status": "sequence-and-counts-accepted; rewards-not-designed; later-phase",
+    "source": "../../Monster/hollowwood-levels/index.json",
+    "rewardStatus": "not-designed",
+    "requires": [
+      "G6.25",
+      "G6.35",
+      "G5.2-level-cap-and-class-progression"
+    ],
+    "quests": [
+      {
+        "order": 7,
+        "key": "thorn-chestnut",
+        "name": "เกาลัดหนาม",
+        "title": "รอยหนามที่ชายป่า",
+        "targetLevel": 10,
+        "count": 4
+      },
+      {
+        "order": 8,
+        "key": "longwing-hornet",
+        "name": "แตนปีกยาว",
+        "title": "เสียงปีกเหนือดงเบิร์ช",
+        "targetLevel": 11,
+        "count": 4
+      },
+      {
+        "order": 9,
+        "key": "bank-finskip",
+        "name": "ปลาครีบค้ำ",
+        "title": "ทางข้ามริมตลิ่ง",
+        "targetLevel": 12,
+        "count": 4
+      },
+      {
+        "order": 10,
+        "key": "log-grub",
+        "name": "หนอนขอนไม้",
+        "title": "เสียงใต้ขอนไม้",
+        "targetLevel": 13,
+        "count": 3
+      },
+      {
+        "order": 11,
+        "key": "slate-pangolin",
+        "name": "ตัวนิ่มเกล็ดหิน",
+        "title": "ก่อนขึ้นบันไดป่า",
+        "targetLevel": 14,
+        "count": 3
+      },
+      {
+        "order": 12,
+        "key": "maple-fang",
+        "name": "เขี้ยวเมเปิล",
+        "title": "รากที่งับซ้ำ",
+        "targetLevel": 15,
+        "count": 2
+      }
+    ]
+  },
+  "canonical": "quests.json",
+  "approval": {
+    "status": "owner-approved",
+    "date": "2026-12-17",
+    "task": "G10.29"
+  },
+  "appliedFromFormatVersion": 2
+}
