@@ -1,0 +1,4879 @@
+{
+  "id": "watchtower-01",
+  "width": 4800,
+  "height": 2700,
+  "paintedInGround": false,
+  "spawn": {
+    "x": 1958,
+    "y": 1481,
+    "clearRadius": 125
+  },
+  "defs": {
+    "rim-0-0": {
+      "id": "rim-0-0",
+      "label": "ชายป่า",
+      "height": 314,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 204,
+          "h": 225,
+          "dx": 0,
+          "dy": -72.5
+        }
+      ]
+    },
+    "rim-0-1": {
+      "id": "rim-0-1",
+      "label": "ชายป่า",
+      "height": 314,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 204,
+          "h": 225,
+          "dx": 0,
+          "dy": -72.5
+        }
+      ]
+    },
+    "rim-0-2": {
+      "id": "rim-0-2",
+      "label": "ชายป่า",
+      "height": 304,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 204,
+          "h": 225,
+          "dx": 0,
+          "dy": -72.5
+        }
+      ]
+    },
+    "rim-0-3": {
+      "id": "rim-0-3",
+      "label": "ชายป่า",
+      "height": 315,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 204,
+          "h": 225,
+          "dx": 0,
+          "dy": -72.5
+        }
+      ]
+    },
+    "rim-0-4": {
+      "id": "rim-0-4",
+      "label": "ชายป่า",
+      "height": 295,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 204,
+          "h": 225,
+          "dx": 0,
+          "dy": -72.5
+        }
+      ]
+    },
+    "rim-0-5": {
+      "id": "rim-0-5",
+      "label": "ชายป่า",
+      "height": 277,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 204,
+          "h": 225,
+          "dx": 0,
+          "dy": -72.5
+        }
+      ]
+    },
+    "rim-0-6": {
+      "id": "rim-0-6",
+      "label": "ชายป่า",
+      "height": 270,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 204,
+          "h": 225,
+          "dx": 0,
+          "dy": -72.5
+        }
+      ]
+    },
+    "rim-0-7": {
+      "id": "rim-0-7",
+      "label": "ชายป่า",
+      "height": 298,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 204,
+          "h": 225,
+          "dx": 0,
+          "dy": -72.5
+        }
+      ]
+    },
+    "rim-0-8": {
+      "id": "rim-0-8",
+      "label": "ชายป่า",
+      "height": 282,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 204,
+          "h": 225,
+          "dx": 0,
+          "dy": -72.5
+        }
+      ]
+    },
+    "rim-0-9": {
+      "id": "rim-0-9",
+      "label": "ชายป่า",
+      "height": 324,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 204,
+          "h": 225,
+          "dx": 0,
+          "dy": -72.5
+        }
+      ]
+    },
+    "rim-0-10": {
+      "id": "rim-0-10",
+      "label": "ชายป่า",
+      "height": 272,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 204,
+          "h": 225,
+          "dx": 0,
+          "dy": -72.5
+        }
+      ]
+    },
+    "rim-0-11": {
+      "id": "rim-0-11",
+      "label": "ชายป่า",
+      "height": 309,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 204,
+          "h": 225,
+          "dx": 0,
+          "dy": -72.5
+        }
+      ]
+    },
+    "rim-1-0": {
+      "id": "rim-1-0",
+      "label": "ชายป่า",
+      "height": 417,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 221,
+          "h": 281,
+          "dx": -0.5,
+          "dy": -90
+        }
+      ]
+    },
+    "rim-1-1": {
+      "id": "rim-1-1",
+      "label": "ชายป่า",
+      "height": 428,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 221,
+          "h": 281,
+          "dx": 0.5,
+          "dy": -90
+        }
+      ]
+    },
+    "rim-1-2": {
+      "id": "rim-1-2",
+      "label": "ชายป่า",
+      "height": 383,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 220,
+          "h": 281,
+          "dx": 0,
+          "dy": -90
+        }
+      ]
+    },
+    "rim-1-3": {
+      "id": "rim-1-3",
+      "label": "ชายป่า",
+      "height": 346,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 221,
+          "h": 281,
+          "dx": -0.5,
+          "dy": -90
+        }
+      ]
+    },
+    "rim-1-4": {
+      "id": "rim-1-4",
+      "label": "ชายป่า",
+      "height": 417,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 221,
+          "h": 281,
+          "dx": 0.5,
+          "dy": -90
+        }
+      ]
+    },
+    "rim-1-5": {
+      "id": "rim-1-5",
+      "label": "ชายป่า",
+      "height": 353,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 221,
+          "h": 281,
+          "dx": -0.5,
+          "dy": -90
+        }
+      ]
+    },
+    "rim-1-6": {
+      "id": "rim-1-6",
+      "label": "ชายป่า",
+      "height": 420,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 221,
+          "h": 281,
+          "dx": -0.5,
+          "dy": -90
+        }
+      ]
+    },
+    "rim-1-7": {
+      "id": "rim-1-7",
+      "label": "ชายป่า",
+      "height": 364,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 220,
+          "h": 281,
+          "dx": 0,
+          "dy": -90
+        }
+      ]
+    },
+    "rim-1-8": {
+      "id": "rim-1-8",
+      "label": "ชายป่า",
+      "height": 415,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 221,
+          "h": 281,
+          "dx": 0.5,
+          "dy": -90
+        }
+      ]
+    },
+    "rim-1-9": {
+      "id": "rim-1-9",
+      "label": "ชายป่า",
+      "height": 438,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 221,
+          "h": 281,
+          "dx": 0.5,
+          "dy": -90
+        }
+      ]
+    },
+    "rim-2-0": {
+      "id": "rim-2-0",
+      "label": "ชายป่า",
+      "height": 279,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 196,
+          "h": 187,
+          "dx": 0.5,
+          "dy": -60
+        }
+      ]
+    },
+    "rim-2-1": {
+      "id": "rim-2-1",
+      "label": "ชายป่า",
+      "height": 280,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 197,
+          "h": 187,
+          "dx": 0,
+          "dy": -60
+        }
+      ]
+    },
+    "rim-2-2": {
+      "id": "rim-2-2",
+      "label": "ชายป่า",
+      "height": 253,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 196,
+          "h": 187,
+          "dx": 0.5,
+          "dy": -60
+        }
+      ]
+    },
+    "rim-3-0": {
+      "id": "rim-3-0",
+      "label": "ชายป่า",
+      "height": 349,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 218,
+          "h": 232,
+          "dx": 0,
+          "dy": -74
+        }
+      ]
+    },
+    "rim-4-0": {
+      "id": "rim-4-0",
+      "label": "ชายป่า",
+      "height": 439,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 220,
+          "h": 290,
+          "dx": -0.5,
+          "dy": -93
+        }
+      ]
+    },
+    "rim-4-1": {
+      "id": "rim-4-1",
+      "label": "ชายป่า",
+      "height": 402,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 220,
+          "h": 290,
+          "dx": -0.5,
+          "dy": -93
+        }
+      ]
+    },
+    "rim-4-2": {
+      "id": "rim-4-2",
+      "label": "ชายป่า",
+      "height": 423,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 220,
+          "h": 290,
+          "dx": 0.5,
+          "dy": -93
+        }
+      ]
+    },
+    "rim-4-3": {
+      "id": "rim-4-3",
+      "label": "ชายป่า",
+      "height": 384,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 220,
+          "h": 290,
+          "dx": 0.5,
+          "dy": -93
+        }
+      ]
+    },
+    "rim-4-4": {
+      "id": "rim-4-4",
+      "label": "ชายป่า",
+      "height": 429,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 220,
+          "h": 290,
+          "dx": -0.5,
+          "dy": -93
+        }
+      ]
+    },
+    "rim-4-5": {
+      "id": "rim-4-5",
+      "label": "ชายป่า",
+      "height": 395,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 219,
+          "h": 290,
+          "dx": 0,
+          "dy": -93
+        }
+      ]
+    },
+    "rim-4-6": {
+      "id": "rim-4-6",
+      "label": "ชายป่า",
+      "height": 419,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 220,
+          "h": 290,
+          "dx": -0.5,
+          "dy": -93
+        }
+      ]
+    },
+    "rim-4-7": {
+      "id": "rim-4-7",
+      "label": "ชายป่า",
+      "height": 393,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 220,
+          "h": 290,
+          "dx": 0.5,
+          "dy": -93
+        }
+      ]
+    },
+    "rim-4-8": {
+      "id": "rim-4-8",
+      "label": "ชายป่า",
+      "height": 434,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 220,
+          "h": 290,
+          "dx": -0.5,
+          "dy": -93
+        }
+      ]
+    },
+    "rim-4-9": {
+      "id": "rim-4-9",
+      "label": "ชายป่า",
+      "height": 403,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 220,
+          "h": 290,
+          "dx": 0.5,
+          "dy": -93
+        }
+      ]
+    },
+    "rim-5-0": {
+      "id": "rim-5-0",
+      "label": "ชายป่า",
+      "height": 303,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 172,
+          "h": 224,
+          "dx": 0,
+          "dy": -72
+        }
+      ]
+    },
+    "rim-6-0": {
+      "id": "rim-6-0",
+      "label": "ชายป่า",
+      "height": 242,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 203,
+          "h": 109,
+          "dx": 0,
+          "dy": -35
+        }
+      ]
+    },
+    "rim-6-1": {
+      "id": "rim-6-1",
+      "label": "ชายป่า",
+      "height": 265,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 203,
+          "h": 109,
+          "dx": 0,
+          "dy": -35
+        }
+      ]
+    },
+    "rim-6-2": {
+      "id": "rim-6-2",
+      "label": "ชายป่า",
+      "height": 268,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 203,
+          "h": 109,
+          "dx": 0,
+          "dy": -35
+        }
+      ]
+    },
+    "rim-7-0": {
+      "id": "rim-7-0",
+      "label": "ชายป่า",
+      "height": 294,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 212,
+          "h": 188,
+          "dx": 0,
+          "dy": -60.5
+        }
+      ]
+    },
+    "rim-7-1": {
+      "id": "rim-7-1",
+      "label": "ชายป่า",
+      "height": 322,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 212,
+          "h": 188,
+          "dx": 0,
+          "dy": -60.5
+        }
+      ]
+    },
+    "rim-7-2": {
+      "id": "rim-7-2",
+      "label": "ชายป่า",
+      "height": 333,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 212,
+          "h": 189,
+          "dx": 0,
+          "dy": -60
+        }
+      ]
+    },
+    "rim-7-3": {
+      "id": "rim-7-3",
+      "label": "ชายป่า",
+      "height": 319,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 212,
+          "h": 188,
+          "dx": 0,
+          "dy": -60.5
+        }
+      ]
+    },
+    "rim-7-4": {
+      "id": "rim-7-4",
+      "label": "ชายป่า",
+      "height": 99,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 212,
+          "h": 188,
+          "dx": 0,
+          "dy": -60.5
+        }
+      ]
+    },
+    "rim-8-0": {
+      "id": "rim-8-0",
+      "label": "ชายป่า",
+      "height": 301,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 141,
+          "h": 206,
+          "dx": 0,
+          "dy": -65.5
+        }
+      ]
+    },
+    "rim-8-1": {
+      "id": "rim-8-1",
+      "label": "ชายป่า",
+      "height": 246,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 141,
+          "h": 206,
+          "dx": 0,
+          "dy": -65.5
+        }
+      ]
+    },
+    "rim-8-2": {
+      "id": "rim-8-2",
+      "label": "ชายป่า",
+      "height": 320,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 141,
+          "h": 207,
+          "dx": 0,
+          "dy": -66
+        }
+      ]
+    },
+    "rim-8-3": {
+      "id": "rim-8-3",
+      "label": "ชายป่า",
+      "height": 278,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 141,
+          "h": 206,
+          "dx": 0,
+          "dy": -65.5
+        }
+      ]
+    },
+    "rim-8-4": {
+      "id": "rim-8-4",
+      "label": "ชายป่า",
+      "height": 257,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 141,
+          "h": 206,
+          "dx": 0,
+          "dy": -65.5
+        }
+      ]
+    },
+    "rim-8-5": {
+      "id": "rim-8-5",
+      "label": "ชายป่า",
+      "height": 314,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 141,
+          "h": 206,
+          "dx": 0,
+          "dy": -65.5
+        }
+      ]
+    },
+    "rim-9-0": {
+      "id": "rim-9-0",
+      "label": "ชายป่า",
+      "height": 329,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 229,
+          "h": 215,
+          "dx": 0.5,
+          "dy": -69
+        }
+      ]
+    },
+    "rim-9-1": {
+      "id": "rim-9-1",
+      "label": "ชายป่า",
+      "height": 302,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 228,
+          "h": 215,
+          "dx": 0,
+          "dy": -69
+        }
+      ]
+    },
+    "rim-9-2": {
+      "id": "rim-9-2",
+      "label": "ชายป่า",
+      "height": 328,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 229,
+          "h": 215,
+          "dx": 0.5,
+          "dy": -69
+        }
+      ]
+    },
+    "rim-9-3": {
+      "id": "rim-9-3",
+      "label": "ชายป่า",
+      "height": 312,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 228,
+          "h": 215,
+          "dx": 0,
+          "dy": -69
+        }
+      ]
+    },
+    "rim-9-4": {
+      "id": "rim-9-4",
+      "label": "ชายป่า",
+      "height": 302,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 229,
+          "h": 215,
+          "dx": -0.5,
+          "dy": -69
+        }
+      ]
+    },
+    "rim-9-5": {
+      "id": "rim-9-5",
+      "label": "ชายป่า",
+      "height": 279,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 228,
+          "h": 215,
+          "dx": 0,
+          "dy": -69
+        }
+      ]
+    },
+    "rim-9-6": {
+      "id": "rim-9-6",
+      "label": "ชายป่า",
+      "height": 316,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 229,
+          "h": 215,
+          "dx": -0.5,
+          "dy": -69
+        }
+      ]
+    },
+    "rim-9-7": {
+      "id": "rim-9-7",
+      "label": "ชายป่า",
+      "height": 338,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 229,
+          "h": 215,
+          "dx": -0.5,
+          "dy": -69
+        }
+      ]
+    },
+    "rim-9-8": {
+      "id": "rim-9-8",
+      "label": "ชายป่า",
+      "height": 328,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 228,
+          "h": 215,
+          "dx": 0,
+          "dy": -69
+        }
+      ]
+    },
+    "rim-9-9": {
+      "id": "rim-9-9",
+      "label": "ชายป่า",
+      "height": 285,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 229,
+          "h": 215,
+          "dx": -0.5,
+          "dy": -69
+        }
+      ]
+    },
+    "rim-9-10": {
+      "id": "rim-9-10",
+      "label": "ชายป่า",
+      "height": 327,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 228,
+          "h": 215,
+          "dx": 0,
+          "dy": -69
+        }
+      ]
+    },
+    "rim-9-11": {
+      "id": "rim-9-11",
+      "label": "ชายป่า",
+      "height": 310,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 229,
+          "h": 215,
+          "dx": 0.5,
+          "dy": -69
+        }
+      ]
+    },
+    "rim-9-12": {
+      "id": "rim-9-12",
+      "label": "ชายป่า",
+      "height": 350,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 228,
+          "h": 215,
+          "dx": 0,
+          "dy": -69
+        }
+      ]
+    },
+    "rim-9-13": {
+      "id": "rim-9-13",
+      "label": "ชายป่า",
+      "height": 276,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 229,
+          "h": 215,
+          "dx": -0.5,
+          "dy": -69
+        }
+      ]
+    },
+    "rim-9-14": {
+      "id": "rim-9-14",
+      "label": "ชายป่า",
+      "height": 326,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 229,
+          "h": 215,
+          "dx": 0.5,
+          "dy": -69
+        }
+      ]
+    },
+    "rim-9-15": {
+      "id": "rim-9-15",
+      "label": "ชายป่า",
+      "height": 317,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 228,
+          "h": 215,
+          "dx": 0,
+          "dy": -69
+        }
+      ]
+    },
+    "rim-9-16": {
+      "id": "rim-9-16",
+      "label": "ชายป่า",
+      "height": 293,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 229,
+          "h": 215,
+          "dx": -0.5,
+          "dy": -69
+        }
+      ]
+    },
+    "rim-9-17": {
+      "id": "rim-9-17",
+      "label": "ชายป่า",
+      "height": 316,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 228,
+          "h": 215,
+          "dx": 0,
+          "dy": -69
+        }
+      ]
+    },
+    "rim-9-18": {
+      "id": "rim-9-18",
+      "label": "ชายป่า",
+      "height": 344,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 229,
+          "h": 215,
+          "dx": 0.5,
+          "dy": -69
+        }
+      ]
+    },
+    "rim-9-19": {
+      "id": "rim-9-19",
+      "label": "ชายป่า",
+      "height": 353,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 228,
+          "h": 215,
+          "dx": 0,
+          "dy": -69
+        }
+      ]
+    },
+    "rim-9-20": {
+      "id": "rim-9-20",
+      "label": "ชายป่า",
+      "height": 305,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 229,
+          "h": 215,
+          "dx": -0.5,
+          "dy": -69
+        }
+      ]
+    },
+    "rim-10-0": {
+      "id": "rim-10-0",
+      "label": "ชายป่า",
+      "height": 293,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 158,
+          "h": 172,
+          "dx": 0,
+          "dy": -55
+        }
+      ]
+    },
+    "rim-10-1": {
+      "id": "rim-10-1",
+      "label": "ชายป่า",
+      "height": 275,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 158,
+          "h": 172,
+          "dx": 0,
+          "dy": -55
+        }
+      ]
+    },
+    "rim-11-0": {
+      "id": "rim-11-0",
+      "label": "ชายป่า",
+      "height": 363,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 187,
+          "h": 235,
+          "dx": -0.5,
+          "dy": -75
+        }
+      ]
+    },
+    "rim-11-1": {
+      "id": "rim-11-1",
+      "label": "ชายป่า",
+      "height": 320,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 186,
+          "h": 235,
+          "dx": 0,
+          "dy": -75
+        }
+      ]
+    },
+    "rim-11-2": {
+      "id": "rim-11-2",
+      "label": "ชายป่า",
+      "height": 332,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 187,
+          "h": 235,
+          "dx": 0.5,
+          "dy": -75
+        }
+      ]
+    },
+    "edge-bush-17": {
+      "id": "edge-bush-17",
+      "label": "bush",
+      "height": 49,
+      "colliders": []
+    },
+    "edge-blossoms-24": {
+      "id": "edge-blossoms-24",
+      "label": "blossoms",
+      "height": 69,
+      "colliders": []
+    },
+    "edge-blossoms-31": {
+      "id": "edge-blossoms-31",
+      "label": "blossoms",
+      "height": 89,
+      "colliders": []
+    },
+    "edge-blossoms-38": {
+      "id": "edge-blossoms-38",
+      "label": "blossoms",
+      "height": 109,
+      "colliders": []
+    },
+    "edge-fern-17": {
+      "id": "edge-fern-17",
+      "label": "fern",
+      "height": 49,
+      "colliders": []
+    },
+    "edge-bush-24": {
+      "id": "edge-bush-24",
+      "label": "bush",
+      "height": 69,
+      "colliders": []
+    },
+    "edge-fern-31": {
+      "id": "edge-fern-31",
+      "label": "fern",
+      "height": 89,
+      "colliders": []
+    },
+    "edge-moss-17": {
+      "id": "edge-moss-17",
+      "label": "moss",
+      "height": 49,
+      "colliders": []
+    },
+    "edge-moss-31": {
+      "id": "edge-moss-31",
+      "label": "moss",
+      "height": 89,
+      "colliders": []
+    },
+    "edge-bush-38": {
+      "id": "edge-bush-38",
+      "label": "bush",
+      "height": 109,
+      "colliders": []
+    },
+    "edge-blossoms-17": {
+      "id": "edge-blossoms-17",
+      "label": "blossoms",
+      "height": 49,
+      "colliders": []
+    },
+    "edge-moss-24": {
+      "id": "edge-moss-24",
+      "label": "moss",
+      "height": 69,
+      "colliders": []
+    },
+    "edge-bush-31": {
+      "id": "edge-bush-31",
+      "label": "bush",
+      "height": 89,
+      "colliders": []
+    },
+    "edge-bracken-24": {
+      "id": "edge-bracken-24",
+      "label": "bracken",
+      "height": 69,
+      "colliders": []
+    },
+    "edge-bracken-31": {
+      "id": "edge-bracken-31",
+      "label": "bracken",
+      "height": 89,
+      "colliders": []
+    },
+    "edge-fern-38": {
+      "id": "edge-fern-38",
+      "label": "fern",
+      "height": 109,
+      "colliders": []
+    },
+    "edge-fern-24": {
+      "id": "edge-fern-24",
+      "label": "fern",
+      "height": 69,
+      "colliders": []
+    },
+    "edge-bracken-38": {
+      "id": "edge-bracken-38",
+      "label": "bracken",
+      "height": 109,
+      "colliders": []
+    },
+    "edge-bracken-17": {
+      "id": "edge-bracken-17",
+      "label": "bracken",
+      "height": 49,
+      "colliders": []
+    },
+    "edge-moss-38": {
+      "id": "edge-moss-38",
+      "label": "moss",
+      "height": 109,
+      "colliders": []
+    },
+    "cypress-12": {
+      "id": "cypress-12",
+      "label": "ต้นไม้",
+      "height": 440,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 34,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "cypress-13": {
+      "id": "cypress-13",
+      "label": "ต้นไม้",
+      "height": 418,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 32,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "silver-birch-14": {
+      "id": "silver-birch-14",
+      "label": "ต้นไม้",
+      "height": 492,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 34,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "elm-15": {
+      "id": "elm-15",
+      "label": "ต้นไม้",
+      "height": 285,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 29,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "elm-16": {
+      "id": "elm-16",
+      "label": "ต้นไม้",
+      "height": 459,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 49,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "lean-17": {
+      "id": "lean-17",
+      "label": "ต้นไม้",
+      "height": 391,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 55,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "lean-18": {
+      "id": "lean-18",
+      "label": "ต้นไม้",
+      "height": 305,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 46,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "red-maple-19": {
+      "id": "red-maple-19",
+      "label": "ต้นไม้",
+      "height": 632,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 63,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "elm-20": {
+      "id": "elm-20",
+      "label": "ต้นไม้",
+      "height": 272,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 29,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "elm-21": {
+      "id": "elm-21",
+      "label": "ต้นไม้",
+      "height": 453,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 55,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "lean-22": {
+      "id": "lean-22",
+      "label": "ต้นไม้",
+      "height": 314,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 40,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "tower-23": {
+      "id": "tower-23",
+      "label": "หอคอย",
+      "height": 1156,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 385,
+          "h": 278,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "shed-24": {
+      "id": "shed-24",
+      "label": "โรงเก็บของ",
+      "height": 390,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 287,
+          "h": 207,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "logs-25": {
+      "id": "logs-25",
+      "label": "ฟืน",
+      "height": 149,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 132,
+          "h": 92,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "trough-26": {
+      "id": "trough-26",
+      "label": "รางน้ำ",
+      "height": 224,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 261,
+          "h": 112,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "wagon-31": {
+      "id": "wagon-31",
+      "label": "เกวียน",
+      "height": 379,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 405,
+          "h": 158,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "flag-32": {
+      "id": "flag-32",
+      "label": "เสาธง",
+      "height": 250,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 17,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "flag-33": {
+      "id": "flag-33",
+      "label": "เสาธง",
+      "height": 250,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 17,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "brazier-34": {
+      "id": "brazier-34",
+      "label": "เตาไฟ",
+      "height": 252,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 63,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "mushroom-stump-36": {
+      "id": "mushroom-stump-36",
+      "label": "ตอไม้",
+      "height": 290,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 118,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "hay-37": {
+      "id": "hay-37",
+      "label": "กองฟาง",
+      "height": 209,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 121,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "straw-39": {
+      "id": "straw-39",
+      "label": "มัดข้าว",
+      "height": 218,
+      "colliders": [
+        {
+          "shape": "rect",
+          "w": 264,
+          "h": 123,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "straw-b": {
+      "id": "straw-b",
+      "label": "straw",
+      "height": 207,
+      "colliders": []
+    },
+    "bridge": {
+      "id": "bridge",
+      "label": "footbridge",
+      "height": 620,
+      "colliders": []
+    },
+    "rock-27": {
+      "id": "rock-27",
+      "label": "หิน",
+      "height": 78,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 49,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "rock-28": {
+      "id": "rock-28",
+      "label": "หิน",
+      "height": 83,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 52,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "rock-29": {
+      "id": "rock-29",
+      "label": "หิน",
+      "height": 110,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 69,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "rock-30": {
+      "id": "rock-30",
+      "label": "หิน",
+      "height": 101,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 63,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "rock-35": {
+      "id": "rock-35",
+      "label": "หิน",
+      "height": 69,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 43,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "rock-38": {
+      "id": "rock-38",
+      "label": "หิน",
+      "height": 115,
+      "colliders": [
+        {
+          "shape": "circle",
+          "r": 72,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    "rust-0": {
+      "id": "rust-0",
+      "label": "leaves",
+      "height": 60,
+      "colliders": []
+    },
+    "rust-1": {
+      "id": "rust-1",
+      "label": "leaves",
+      "height": 103,
+      "colliders": []
+    },
+    "rust-2": {
+      "id": "rust-2",
+      "label": "leaves",
+      "height": 146,
+      "colliders": []
+    },
+    "detail-bracken-22": {
+      "id": "detail-bracken-22",
+      "label": "bracken",
+      "height": 63,
+      "colliders": []
+    },
+    "detail-fern-22": {
+      "id": "detail-fern-22",
+      "label": "fern",
+      "height": 63,
+      "colliders": []
+    },
+    "detail-blossoms-22": {
+      "id": "detail-blossoms-22",
+      "label": "blossoms",
+      "height": 63,
+      "colliders": []
+    },
+    "detail-fern-10": {
+      "id": "detail-fern-10",
+      "label": "fern",
+      "height": 29,
+      "colliders": []
+    },
+    "detail-blossoms-16": {
+      "id": "detail-blossoms-16",
+      "label": "blossoms",
+      "height": 46,
+      "colliders": []
+    },
+    "detail-daisy-22": {
+      "id": "detail-daisy-22",
+      "label": "daisy",
+      "height": 63,
+      "colliders": []
+    },
+    "detail-daisy-10": {
+      "id": "detail-daisy-10",
+      "label": "daisy",
+      "height": 29,
+      "colliders": []
+    },
+    "detail-wheat-17": {
+      "id": "detail-wheat-17",
+      "label": "wheat",
+      "height": 49,
+      "colliders": []
+    },
+    "detail-wheat-23": {
+      "id": "detail-wheat-23",
+      "label": "wheat",
+      "height": 66,
+      "colliders": []
+    },
+    "detail-wheat-29": {
+      "id": "detail-wheat-29",
+      "label": "wheat",
+      "height": 83,
+      "colliders": []
+    },
+    "detail-buttercups-22": {
+      "id": "detail-buttercups-22",
+      "label": "buttercups",
+      "height": 63,
+      "colliders": []
+    },
+    "detail-daisy-16": {
+      "id": "detail-daisy-16",
+      "label": "daisy",
+      "height": 46,
+      "colliders": []
+    },
+    "detail-bracken-16": {
+      "id": "detail-bracken-16",
+      "label": "bracken",
+      "height": 46,
+      "colliders": []
+    },
+    "detail-blossoms-10": {
+      "id": "detail-blossoms-10",
+      "label": "blossoms",
+      "height": 29,
+      "colliders": []
+    },
+    "detail-buttercups-16": {
+      "id": "detail-buttercups-16",
+      "label": "buttercups",
+      "height": 46,
+      "colliders": []
+    },
+    "detail-moss-10": {
+      "id": "detail-moss-10",
+      "label": "moss",
+      "height": 29,
+      "colliders": []
+    },
+    "detail-buttercups-10": {
+      "id": "detail-buttercups-10",
+      "label": "buttercups",
+      "height": 29,
+      "colliders": []
+    },
+    "detail-moss-16": {
+      "id": "detail-moss-16",
+      "label": "moss",
+      "height": 46,
+      "colliders": []
+    },
+    "detail-moss-22": {
+      "id": "detail-moss-22",
+      "label": "moss",
+      "height": 63,
+      "colliders": []
+    },
+    "detail-bracken-10": {
+      "id": "detail-bracken-10",
+      "label": "bracken",
+      "height": 29,
+      "colliders": []
+    },
+    "detail-fern-16": {
+      "id": "detail-fern-16",
+      "label": "fern",
+      "height": 46,
+      "colliders": []
+    }
+  },
+  "props": [
+    {
+      "id": "rim-0-0",
+      "x": 102,
+      "y": 185
+    },
+    {
+      "id": "rim-0-1",
+      "x": 102,
+      "y": 410
+    },
+    {
+      "id": "rim-0-2",
+      "x": 102,
+      "y": 635
+    },
+    {
+      "id": "rim-0-3",
+      "x": 102,
+      "y": 860
+    },
+    {
+      "id": "rim-0-4",
+      "x": 102,
+      "y": 1085,
+      "flip": true
+    },
+    {
+      "id": "rim-0-5",
+      "x": 102,
+      "y": 1310
+    },
+    {
+      "id": "rim-0-6",
+      "x": 102,
+      "y": 1535
+    },
+    {
+      "id": "rim-0-7",
+      "x": 102,
+      "y": 1760
+    },
+    {
+      "id": "rim-0-8",
+      "x": 102,
+      "y": 1985,
+      "flip": true
+    },
+    {
+      "id": "rim-0-9",
+      "x": 102,
+      "y": 2210
+    },
+    {
+      "id": "rim-0-10",
+      "x": 102,
+      "y": 2435
+    },
+    {
+      "id": "rim-0-11",
+      "x": 102,
+      "y": 2660
+    },
+    {
+      "id": "rim-1-0",
+      "x": 111,
+      "y": 231
+    },
+    {
+      "id": "rim-1-1",
+      "x": 332,
+      "y": 231,
+      "flip": true
+    },
+    {
+      "id": "rim-1-2",
+      "x": 552,
+      "y": 231,
+      "flip": true
+    },
+    {
+      "id": "rim-1-3",
+      "x": 773,
+      "y": 231
+    },
+    {
+      "id": "rim-1-4",
+      "x": 994,
+      "y": 231,
+      "flip": true
+    },
+    {
+      "id": "rim-1-5",
+      "x": 1215,
+      "y": 231
+    },
+    {
+      "id": "rim-1-6",
+      "x": 1436,
+      "y": 231
+    },
+    {
+      "id": "rim-1-7",
+      "x": 1656,
+      "y": 231,
+      "flip": true
+    },
+    {
+      "id": "rim-1-8",
+      "x": 1877,
+      "y": 231,
+      "flip": true
+    },
+    {
+      "id": "rim-1-9",
+      "x": 2098,
+      "y": 231,
+      "flip": true
+    },
+    {
+      "id": "rim-2-0",
+      "x": 98,
+      "y": 411,
+      "flip": true
+    },
+    {
+      "id": "rim-2-1",
+      "x": 294,
+      "y": 411,
+      "flip": true
+    },
+    {
+      "id": "rim-2-2",
+      "x": 491,
+      "y": 411,
+      "flip": true
+    },
+    {
+      "id": "rim-3-0",
+      "x": 2162,
+      "y": 448,
+      "flip": true
+    },
+    {
+      "id": "rim-4-0",
+      "x": 2711,
+      "y": 238
+    },
+    {
+      "id": "rim-4-1",
+      "x": 2931,
+      "y": 238
+    },
+    {
+      "id": "rim-4-2",
+      "x": 3151,
+      "y": 238,
+      "flip": true
+    },
+    {
+      "id": "rim-4-3",
+      "x": 3371,
+      "y": 238,
+      "flip": true
+    },
+    {
+      "id": "rim-4-4",
+      "x": 3591,
+      "y": 238
+    },
+    {
+      "id": "rim-4-5",
+      "x": 3810,
+      "y": 238,
+      "flip": true
+    },
+    {
+      "id": "rim-4-6",
+      "x": 4030,
+      "y": 238
+    },
+    {
+      "id": "rim-4-7",
+      "x": 4250,
+      "y": 238,
+      "flip": true
+    },
+    {
+      "id": "rim-4-8",
+      "x": 4470,
+      "y": 238
+    },
+    {
+      "id": "rim-4-9",
+      "x": 4690,
+      "y": 238,
+      "flip": true
+    },
+    {
+      "id": "rim-5-0",
+      "x": 2676,
+      "y": 448,
+      "flip": true
+    },
+    {
+      "id": "rim-6-0",
+      "x": 4293,
+      "y": 368,
+      "flip": true
+    },
+    {
+      "id": "rim-6-1",
+      "x": 4496,
+      "y": 368
+    },
+    {
+      "id": "rim-6-2",
+      "x": 4699,
+      "y": 368
+    },
+    {
+      "id": "rim-7-0",
+      "x": 4694,
+      "y": 499
+    },
+    {
+      "id": "rim-7-1",
+      "x": 4694,
+      "y": 687
+    },
+    {
+      "id": "rim-7-2",
+      "x": 4694,
+      "y": 875
+    },
+    {
+      "id": "rim-7-3",
+      "x": 4694,
+      "y": 1064
+    },
+    {
+      "id": "rim-7-4",
+      "x": 4694,
+      "y": 1252,
+      "flip": true
+    },
+    {
+      "id": "rim-8-0",
+      "x": 4730,
+      "y": 1632,
+      "flip": true
+    },
+    {
+      "id": "rim-8-1",
+      "x": 4730,
+      "y": 1838
+    },
+    {
+      "id": "rim-8-2",
+      "x": 4730,
+      "y": 2045
+    },
+    {
+      "id": "rim-8-3",
+      "x": 4730,
+      "y": 2251
+    },
+    {
+      "id": "rim-8-4",
+      "x": 4730,
+      "y": 2457
+    },
+    {
+      "id": "rim-8-5",
+      "x": 4730,
+      "y": 2663
+    },
+    {
+      "id": "rim-9-0",
+      "x": 115,
+      "y": 2661,
+      "flip": true
+    },
+    {
+      "id": "rim-9-1",
+      "x": 343,
+      "y": 2661,
+      "flip": true
+    },
+    {
+      "id": "rim-9-2",
+      "x": 572,
+      "y": 2661,
+      "flip": true
+    },
+    {
+      "id": "rim-9-3",
+      "x": 800,
+      "y": 2661
+    },
+    {
+      "id": "rim-9-4",
+      "x": 1029,
+      "y": 2661
+    },
+    {
+      "id": "rim-9-5",
+      "x": 1257,
+      "y": 2661
+    },
+    {
+      "id": "rim-9-6",
+      "x": 1486,
+      "y": 2661
+    },
+    {
+      "id": "rim-9-7",
+      "x": 1715,
+      "y": 2661
+    },
+    {
+      "id": "rim-9-8",
+      "x": 1943,
+      "y": 2661,
+      "flip": true
+    },
+    {
+      "id": "rim-9-9",
+      "x": 2172,
+      "y": 2661
+    },
+    {
+      "id": "rim-9-10",
+      "x": 2400,
+      "y": 2661
+    },
+    {
+      "id": "rim-9-11",
+      "x": 2629,
+      "y": 2661,
+      "flip": true
+    },
+    {
+      "id": "rim-9-12",
+      "x": 2857,
+      "y": 2661,
+      "flip": true
+    },
+    {
+      "id": "rim-9-13",
+      "x": 3086,
+      "y": 2661
+    },
+    {
+      "id": "rim-9-14",
+      "x": 3315,
+      "y": 2661,
+      "flip": true
+    },
+    {
+      "id": "rim-9-15",
+      "x": 3543,
+      "y": 2661
+    },
+    {
+      "id": "rim-9-16",
+      "x": 3772,
+      "y": 2661
+    },
+    {
+      "id": "rim-9-17",
+      "x": 4000,
+      "y": 2661
+    },
+    {
+      "id": "rim-9-18",
+      "x": 4229,
+      "y": 2661,
+      "flip": true
+    },
+    {
+      "id": "rim-9-19",
+      "x": 4457,
+      "y": 2661,
+      "flip": true
+    },
+    {
+      "id": "rim-9-20",
+      "x": 4686,
+      "y": 2661
+    },
+    {
+      "id": "rim-10-0",
+      "x": 79,
+      "y": 2482
+    },
+    {
+      "id": "rim-10-1",
+      "x": 237,
+      "y": 2482
+    },
+    {
+      "id": "rim-11-0",
+      "x": 4334,
+      "y": 2502
+    },
+    {
+      "id": "rim-11-1",
+      "x": 4520,
+      "y": 2502,
+      "flip": true
+    },
+    {
+      "id": "rim-11-2",
+      "x": 4707,
+      "y": 2502,
+      "flip": true
+    },
+    {
+      "id": "edge-bush-17",
+      "x": 3466,
+      "y": 97
+    },
+    {
+      "id": "edge-blossoms-24",
+      "x": 553,
+      "y": 2520,
+      "flip": true
+    },
+    {
+      "id": "edge-blossoms-31",
+      "x": 192,
+      "y": 2078
+    },
+    {
+      "id": "edge-blossoms-38",
+      "x": 4656,
+      "y": 2676,
+      "flip": true
+    },
+    {
+      "id": "edge-fern-17",
+      "x": 628,
+      "y": 186
+    },
+    {
+      "id": "edge-bush-24",
+      "x": 4048,
+      "y": 2590,
+      "flip": true
+    },
+    {
+      "id": "edge-fern-31",
+      "x": 216,
+      "y": 357,
+      "flip": true
+    },
+    {
+      "id": "edge-blossoms-38",
+      "x": 4642,
+      "y": 825,
+      "flip": true
+    },
+    {
+      "id": "edge-moss-17",
+      "x": 1073,
+      "y": 247
+    },
+    {
+      "id": "edge-blossoms-24",
+      "x": 3973,
+      "y": 2470,
+      "flip": true
+    },
+    {
+      "id": "edge-moss-31",
+      "x": 170,
+      "y": 56,
+      "flip": true
+    },
+    {
+      "id": "edge-bush-38",
+      "x": 4672,
+      "y": 2205,
+      "flip": true
+    },
+    {
+      "id": "edge-blossoms-17",
+      "x": 1892,
+      "y": 117,
+      "flip": true
+    },
+    {
+      "id": "edge-moss-24",
+      "x": 2519,
+      "y": 2451
+    },
+    {
+      "id": "edge-bush-31",
+      "x": 224,
+      "y": 446,
+      "flip": true
+    },
+    {
+      "id": "edge-blossoms-17",
+      "x": 4031,
+      "y": 124
+    },
+    {
+      "id": "edge-bracken-24",
+      "x": 3564,
+      "y": 2532,
+      "flip": true
+    },
+    {
+      "id": "edge-bracken-31",
+      "x": 82,
+      "y": 51,
+      "flip": true
+    },
+    {
+      "id": "edge-fern-38",
+      "x": 4646,
+      "y": 869
+    },
+    {
+      "id": "edge-bush-17",
+      "x": 4057,
+      "y": 79
+    },
+    {
+      "id": "edge-fern-24",
+      "x": 339,
+      "y": 2509
+    },
+    {
+      "id": "edge-fern-31",
+      "x": 87,
+      "y": 423
+    },
+    {
+      "id": "edge-bracken-38",
+      "x": 4739,
+      "y": 2122,
+      "flip": true
+    },
+    {
+      "id": "edge-bush-17",
+      "x": 2983,
+      "y": 248
+    },
+    {
+      "id": "edge-bracken-24",
+      "x": 519,
+      "y": 2505
+    },
+    {
+      "id": "edge-fern-31",
+      "x": 233,
+      "y": 2470
+    },
+    {
+      "id": "edge-bracken-38",
+      "x": 4661,
+      "y": 205
+    },
+    {
+      "id": "edge-bush-24",
+      "x": 1602,
+      "y": 2472
+    },
+    {
+      "id": "edge-fern-31",
+      "x": 150,
+      "y": 2336
+    },
+    {
+      "id": "edge-bush-38",
+      "x": 4619,
+      "y": 1956,
+      "flip": true
+    },
+    {
+      "id": "edge-blossoms-17",
+      "x": 1668,
+      "y": 129,
+      "flip": true
+    },
+    {
+      "id": "edge-moss-24",
+      "x": 1336,
+      "y": 2569
+    },
+    {
+      "id": "edge-fern-31",
+      "x": 130,
+      "y": 1956
+    },
+    {
+      "id": "edge-blossoms-38",
+      "x": 4628,
+      "y": 803,
+      "flip": true
+    },
+    {
+      "id": "edge-fern-24",
+      "x": 1678,
+      "y": 2477,
+      "flip": true
+    },
+    {
+      "id": "edge-moss-31",
+      "x": 147,
+      "y": 1119,
+      "flip": true
+    },
+    {
+      "id": "edge-blossoms-38",
+      "x": 4742,
+      "y": 287,
+      "flip": true
+    },
+    {
+      "id": "edge-bracken-24",
+      "x": 4578,
+      "y": 2462,
+      "flip": true
+    },
+    {
+      "id": "edge-fern-31",
+      "x": 128,
+      "y": 373,
+      "flip": true
+    },
+    {
+      "id": "edge-fern-38",
+      "x": 4587,
+      "y": 2614,
+      "flip": true
+    },
+    {
+      "id": "edge-bush-17",
+      "x": 1714,
+      "y": 272,
+      "flip": true
+    },
+    {
+      "id": "edge-bracken-24",
+      "x": 4476,
+      "y": 2579,
+      "flip": true
+    },
+    {
+      "id": "edge-blossoms-31",
+      "x": 217,
+      "y": 1481
+    },
+    {
+      "id": "edge-blossoms-17",
+      "x": 516,
+      "y": 103,
+      "flip": true
+    },
+    {
+      "id": "edge-blossoms-24",
+      "x": 4253,
+      "y": 2429
+    },
+    {
+      "id": "edge-bush-31",
+      "x": 235,
+      "y": 1784
+    },
+    {
+      "id": "edge-bracken-38",
+      "x": 4721,
+      "y": 2611,
+      "flip": true
+    },
+    {
+      "id": "edge-bush-17",
+      "x": 4502,
+      "y": 177
+    },
+    {
+      "id": "edge-blossoms-24",
+      "x": 1384,
+      "y": 2598
+    },
+    {
+      "id": "edge-bracken-31",
+      "x": 158,
+      "y": 2506,
+      "flip": true
+    },
+    {
+      "id": "edge-moss-17",
+      "x": 4176,
+      "y": 205,
+      "flip": true
+    },
+    {
+      "id": "edge-bush-24",
+      "x": 4026,
+      "y": 2555,
+      "flip": true
+    },
+    {
+      "id": "edge-moss-31",
+      "x": 69,
+      "y": 647,
+      "flip": true
+    },
+    {
+      "id": "edge-bracken-38",
+      "x": 4686,
+      "y": 2697
+    },
+    {
+      "id": "edge-blossoms-17",
+      "x": 223,
+      "y": 155
+    },
+    {
+      "id": "edge-bracken-24",
+      "x": 139,
+      "y": 2574,
+      "flip": true
+    },
+    {
+      "id": "edge-moss-31",
+      "x": 128,
+      "y": 533,
+      "flip": true
+    },
+    {
+      "id": "edge-fern-38",
+      "x": 4602,
+      "y": 275
+    },
+    {
+      "id": "edge-bracken-17",
+      "x": 1373,
+      "y": 213
+    },
+    {
+      "id": "edge-bush-24",
+      "x": 3828,
+      "y": 2555
+    },
+    {
+      "id": "edge-bracken-31",
+      "x": 74,
+      "y": 474,
+      "flip": true
+    },
+    {
+      "id": "edge-bush-38",
+      "x": 4747,
+      "y": 1992,
+      "flip": true
+    },
+    {
+      "id": "edge-blossoms-17",
+      "x": 3615,
+      "y": 196
+    },
+    {
+      "id": "edge-bracken-24",
+      "x": 2628,
+      "y": 2575,
+      "flip": true
+    },
+    {
+      "id": "edge-blossoms-31",
+      "x": 153,
+      "y": 1165
+    },
+    {
+      "id": "edge-moss-38",
+      "x": 4743,
+      "y": 2338,
+      "flip": true
+    },
+    {
+      "id": "edge-moss-24",
+      "x": 1475,
+      "y": 2571,
+      "flip": true
+    },
+    {
+      "id": "edge-blossoms-31",
+      "x": 124,
+      "y": 1375,
+      "flip": true
+    },
+    {
+      "id": "edge-fern-38",
+      "x": 4614,
+      "y": 2660
+    },
+    {
+      "id": "edge-moss-17",
+      "x": 1238,
+      "y": 185,
+      "flip": true
+    },
+    {
+      "id": "edge-blossoms-24",
+      "x": 3852,
+      "y": 2534,
+      "flip": true
+    },
+    {
+      "id": "edge-bracken-31",
+      "x": 126,
+      "y": 263,
+      "flip": true
+    },
+    {
+      "id": "edge-blossoms-17",
+      "x": 2850,
+      "y": 77,
+      "flip": true
+    },
+    {
+      "id": "edge-bush-24",
+      "x": 1270,
+      "y": 2432
+    },
+    {
+      "id": "edge-blossoms-31",
+      "x": 164,
+      "y": 1615,
+      "flip": true
+    },
+    {
+      "id": "edge-moss-38",
+      "x": 4731,
+      "y": 252
+    },
+    {
+      "id": "edge-fern-17",
+      "x": 204,
+      "y": 174,
+      "flip": true
+    },
+    {
+      "id": "edge-bracken-24",
+      "x": 118,
+      "y": 2427
+    },
+    {
+      "id": "edge-bush-31",
+      "x": 122,
+      "y": 43
+    },
+    {
+      "id": "edge-bush-38",
+      "x": 4701,
+      "y": 2046
+    },
+    {
+      "id": "edge-blossoms-17",
+      "x": 1585,
+      "y": 272
+    },
+    {
+      "id": "edge-bush-24",
+      "x": 3887,
+      "y": 2548,
+      "flip": true
+    },
+    {
+      "id": "edge-fern-31",
+      "x": 201,
+      "y": 2207,
+      "flip": true
+    },
+    {
+      "id": "edge-fern-38",
+      "x": 4653,
+      "y": 37,
+      "flip": true
+    },
+    {
+      "id": "edge-bush-24",
+      "x": 2586,
+      "y": 2503,
+      "flip": true
+    },
+    {
+      "id": "edge-blossoms-31",
+      "x": 226,
+      "y": 726
+    },
+    {
+      "id": "edge-moss-38",
+      "x": 4631,
+      "y": 53,
+      "flip": true
+    },
+    {
+      "id": "edge-blossoms-17",
+      "x": 551,
+      "y": 254,
+      "flip": true
+    },
+    {
+      "id": "edge-moss-24",
+      "x": 4589,
+      "y": 2592
+    },
+    {
+      "id": "edge-blossoms-31",
+      "x": 73,
+      "y": 1173
+    },
+    {
+      "id": "edge-blossoms-38",
+      "x": 4647,
+      "y": 2470,
+      "flip": true
+    },
+    {
+      "id": "edge-bush-17",
+      "x": 3520,
+      "y": 82,
+      "flip": true
+    },
+    {
+      "id": "edge-blossoms-24",
+      "x": 335,
+      "y": 2563,
+      "flip": true
+    },
+    {
+      "id": "edge-blossoms-31",
+      "x": 190,
+      "y": 1574,
+      "flip": true
+    },
+    {
+      "id": "edge-moss-17",
+      "x": 4283,
+      "y": 241,
+      "flip": true
+    },
+    {
+      "id": "edge-bush-24",
+      "x": 1272,
+      "y": 2551
+    },
+    {
+      "id": "edge-bush-31",
+      "x": 202,
+      "y": 2230,
+      "flip": true
+    },
+    {
+      "id": "edge-fern-17",
+      "x": 1959,
+      "y": 224
+    },
+    {
+      "id": "edge-fern-24",
+      "x": 1740,
+      "y": 2573,
+      "flip": true
+    },
+    {
+      "id": "edge-blossoms-31",
+      "x": 88,
+      "y": 1257,
+      "flip": true
+    },
+    {
+      "id": "edge-fern-38",
+      "x": 4720,
+      "y": 446,
+      "flip": true
+    },
+    {
+      "id": "edge-bracken-17",
+      "x": 4270,
+      "y": 173,
+      "flip": true
+    },
+    {
+      "id": "edge-bracken-24",
+      "x": 4304,
+      "y": 2473
+    },
+    {
+      "id": "edge-moss-31",
+      "x": 197,
+      "y": 812,
+      "flip": true
+    },
+    {
+      "id": "edge-fern-17",
+      "x": 198,
+      "y": 103,
+      "flip": true
+    },
+    {
+      "id": "edge-fern-24",
+      "x": 1341,
+      "y": 2486
+    },
+    {
+      "id": "edge-bush-31",
+      "x": 125,
+      "y": 117
+    },
+    {
+      "id": "edge-fern-38",
+      "x": 4719,
+      "y": 202,
+      "flip": true
+    },
+    {
+      "id": "edge-fern-17",
+      "x": 3957,
+      "y": 264
+    },
+    {
+      "id": "edge-moss-24",
+      "x": 3930,
+      "y": 2428,
+      "flip": true
+    },
+    {
+      "id": "edge-moss-31",
+      "x": 176,
+      "y": 1444,
+      "flip": true
+    },
+    {
+      "id": "edge-moss-38",
+      "x": 4630,
+      "y": 1881
+    },
+    {
+      "id": "edge-bracken-17",
+      "x": 3686,
+      "y": 217
+    },
+    {
+      "id": "edge-blossoms-24",
+      "x": 1397,
+      "y": 2535,
+      "flip": true
+    },
+    {
+      "id": "edge-fern-31",
+      "x": 195,
+      "y": 2540,
+      "flip": true
+    },
+    {
+      "id": "edge-blossoms-38",
+      "x": 4615,
+      "y": 128
+    },
+    {
+      "id": "edge-moss-24",
+      "x": 4588,
+      "y": 2518,
+      "flip": true
+    },
+    {
+      "id": "edge-moss-31",
+      "x": 199,
+      "y": 546,
+      "flip": true
+    },
+    {
+      "id": "edge-fern-38",
+      "x": 4695,
+      "y": 9
+    },
+    {
+      "id": "edge-bracken-17",
+      "x": 820,
+      "y": 215,
+      "flip": true
+    },
+    {
+      "id": "edge-fern-24",
+      "x": 97,
+      "y": 2515
+    },
+    {
+      "id": "edge-blossoms-31",
+      "x": 119,
+      "y": 582
+    },
+    {
+      "id": "edge-bush-38",
+      "x": 4601,
+      "y": 2053,
+      "flip": true
+    },
+    {
+      "id": "edge-bracken-17",
+      "x": 1035,
+      "y": 199,
+      "flip": true
+    },
+    {
+      "id": "edge-bracken-24",
+      "x": 4153,
+      "y": 2511
+    },
+    {
+      "id": "edge-fern-31",
+      "x": 195,
+      "y": 1546
+    },
+    {
+      "id": "edge-bush-17",
+      "x": 1035,
+      "y": 202
+    },
+    {
+      "id": "edge-moss-24",
+      "x": 2410,
+      "y": 2532,
+      "flip": true
+    },
+    {
+      "id": "edge-moss-31",
+      "x": 103,
+      "y": 1349,
+      "flip": true
+    },
+    {
+      "id": "edge-bush-38",
+      "x": 4747,
+      "y": 921,
+      "flip": true
+    },
+    {
+      "id": "edge-blossoms-17",
+      "x": 1705,
+      "y": 222
+    },
+    {
+      "id": "edge-blossoms-24",
+      "x": 457,
+      "y": 2586,
+      "flip": true
+    },
+    {
+      "id": "edge-bush-31",
+      "x": 177,
+      "y": 2270
+    },
+    {
+      "id": "edge-bush-38",
+      "x": 4727,
+      "y": 236,
+      "flip": true
+    },
+    {
+      "id": "edge-bracken-17",
+      "x": 4579,
+      "y": 222,
+      "flip": true
+    },
+    {
+      "id": "edge-bush-24",
+      "x": 1931,
+      "y": 2515
+    },
+    {
+      "id": "edge-moss-31",
+      "x": 153,
+      "y": 1172,
+      "flip": true
+    },
+    {
+      "id": "edge-bracken-38",
+      "x": 4693,
+      "y": 647
+    },
+    {
+      "id": "edge-bracken-17",
+      "x": 1692,
+      "y": 76
+    },
+    {
+      "id": "edge-bush-24",
+      "x": 1511,
+      "y": 2515,
+      "flip": true
+    },
+    {
+      "id": "edge-moss-31",
+      "x": 240,
+      "y": 2559
+    },
+    {
+      "id": "edge-blossoms-38",
+      "x": 4744,
+      "y": 624
+    },
+    {
+      "id": "cypress-12",
+      "x": 680,
+      "y": 766
+    },
+    {
+      "id": "cypress-13",
+      "x": 781,
+      "y": 703
+    },
+    {
+      "id": "silver-birch-14",
+      "x": 1588,
+      "y": 769
+    },
+    {
+      "id": "elm-15",
+      "x": 1840,
+      "y": 1136
+    },
+    {
+      "id": "elm-16",
+      "x": 3098,
+      "y": 878
+    },
+    {
+      "id": "lean-17",
+      "x": 3833,
+      "y": 537
+    },
+    {
+      "id": "lean-18",
+      "x": 4355,
+      "y": 651
+    },
+    {
+      "id": "red-maple-19",
+      "x": 706,
+      "y": 2338
+    },
+    {
+      "id": "elm-20",
+      "x": 1697,
+      "y": 1980
+    },
+    {
+      "id": "elm-21",
+      "x": 2526,
+      "y": 2052
+    },
+    {
+      "id": "lean-22",
+      "x": 3835,
+      "y": 1957
+    },
+    {
+      "id": "tower-23",
+      "x": 1082,
+      "y": 1426
+    },
+    {
+      "id": "shed-24",
+      "x": 1410,
+      "y": 1463
+    },
+    {
+      "id": "logs-25",
+      "x": 1599,
+      "y": 1529
+    },
+    {
+      "id": "trough-26",
+      "x": 594,
+      "y": 884
+    },
+    {
+      "id": "wagon-31",
+      "x": 4100,
+      "y": 1007
+    },
+    {
+      "id": "flag-32",
+      "x": 4404,
+      "y": 1349
+    },
+    {
+      "id": "flag-33",
+      "x": 4679,
+      "y": 1446
+    },
+    {
+      "id": "brazier-34",
+      "x": 439,
+      "y": 2361
+    },
+    {
+      "id": "mushroom-stump-36",
+      "x": 2070,
+      "y": 2350
+    },
+    {
+      "id": "hay-37",
+      "x": 3296,
+      "y": 1963
+    },
+    {
+      "id": "straw-39",
+      "x": 4168,
+      "y": 2186
+    },
+    {
+      "id": "straw-b",
+      "x": 4249,
+      "y": 2178
+    },
+    {
+      "id": "bridge",
+      "x": 2434,
+      "y": 499
+    },
+    {
+      "id": "rock-27",
+      "x": 666,
+      "y": 1211
+    },
+    {
+      "id": "rock-28",
+      "x": 2038,
+      "y": 821
+    },
+    {
+      "id": "rock-29",
+      "x": 2463,
+      "y": 1265
+    },
+    {
+      "id": "rock-30",
+      "x": 3807,
+      "y": 732
+    },
+    {
+      "id": "rock-35",
+      "x": 1849,
+      "y": 1971
+    },
+    {
+      "id": "rock-38",
+      "x": 3396,
+      "y": 2390
+    },
+    {
+      "id": "rust-0",
+      "x": 199,
+      "y": 2372
+    },
+    {
+      "id": "rust-1",
+      "x": 1103,
+      "y": 2250,
+      "flip": true
+    },
+    {
+      "id": "rust-2",
+      "x": 1094,
+      "y": 2405
+    },
+    {
+      "id": "rust-0",
+      "x": 524,
+      "y": 2060,
+      "flip": true
+    },
+    {
+      "id": "rust-1",
+      "x": 232,
+      "y": 2579
+    },
+    {
+      "id": "rust-2",
+      "x": 417,
+      "y": 2190
+    },
+    {
+      "id": "rust-0",
+      "x": 499,
+      "y": 2412,
+      "flip": true
+    },
+    {
+      "id": "rust-1",
+      "x": 208,
+      "y": 2284
+    },
+    {
+      "id": "rust-2",
+      "x": 883,
+      "y": 2151
+    },
+    {
+      "id": "rust-0",
+      "x": 660,
+      "y": 2248,
+      "flip": true
+    },
+    {
+      "id": "rust-1",
+      "x": 935,
+      "y": 2251
+    },
+    {
+      "id": "rust-2",
+      "x": 138,
+      "y": 2341
+    },
+    {
+      "id": "rust-0",
+      "x": 337,
+      "y": 2290,
+      "flip": true
+    },
+    {
+      "id": "rust-1",
+      "x": 382,
+      "y": 2461,
+      "flip": true
+    },
+    {
+      "id": "rust-2",
+      "x": 196,
+      "y": 2239,
+      "flip": true
+    },
+    {
+      "id": "rust-0",
+      "x": 149,
+      "y": 2473
+    },
+    {
+      "id": "rust-1",
+      "x": 507,
+      "y": 2508
+    },
+    {
+      "id": "rust-2",
+      "x": 1099,
+      "y": 2290
+    },
+    {
+      "id": "rust-0",
+      "x": 1190,
+      "y": 2407
+    },
+    {
+      "id": "rust-1",
+      "x": 884,
+      "y": 2233
+    },
+    {
+      "id": "rust-2",
+      "x": 1132,
+      "y": 2284,
+      "flip": true
+    },
+    {
+      "id": "rust-0",
+      "x": 1235,
+      "y": 2192
+    },
+    {
+      "id": "rust-1",
+      "x": 345,
+      "y": 2242,
+      "flip": true
+    },
+    {
+      "id": "rust-2",
+      "x": 1047,
+      "y": 2498,
+      "flip": true
+    },
+    {
+      "id": "rust-0",
+      "x": 179,
+      "y": 2195
+    },
+    {
+      "id": "rust-1",
+      "x": 1139,
+      "y": 2064
+    },
+    {
+      "id": "rust-2",
+      "x": 808,
+      "y": 2372,
+      "flip": true
+    },
+    {
+      "id": "rust-0",
+      "x": 1207,
+      "y": 2526
+    },
+    {
+      "id": "rust-1",
+      "x": 192,
+      "y": 2166,
+      "flip": true
+    },
+    {
+      "id": "rust-2",
+      "x": 601,
+      "y": 2362,
+      "flip": true
+    },
+    {
+      "id": "detail-bracken-22",
+      "x": 307,
+      "y": 307,
+      "flip": true
+    },
+    {
+      "id": "detail-bracken-22",
+      "x": 336,
+      "y": 1389,
+      "flip": true
+    },
+    {
+      "id": "detail-fern-22",
+      "x": 1080,
+      "y": 247,
+      "flip": true
+    },
+    {
+      "id": "detail-blossoms-22",
+      "x": 2404,
+      "y": 2366
+    },
+    {
+      "id": "detail-fern-10",
+      "x": 516,
+      "y": 1807,
+      "flip": true
+    },
+    {
+      "id": "detail-blossoms-16",
+      "x": 3798,
+      "y": 2129,
+      "flip": true
+    },
+    {
+      "id": "detail-bracken-22",
+      "x": 1251,
+      "y": 1106,
+      "flip": true
+    },
+    {
+      "id": "detail-daisy-22",
+      "x": 3025,
+      "y": 473,
+      "flip": true
+    },
+    {
+      "id": "detail-daisy-10",
+      "x": 2605,
+      "y": 788,
+      "flip": true
+    },
+    {
+      "id": "detail-wheat-17",
+      "x": 4184,
+      "y": 2450,
+      "flip": true
+    },
+    {
+      "id": "detail-fern-10",
+      "x": 3145,
+      "y": 924
+    },
+    {
+      "id": "detail-wheat-23",
+      "x": 3431,
+      "y": 1220,
+      "flip": true
+    },
+    {
+      "id": "detail-wheat-29",
+      "x": 3308,
+      "y": 376
+    },
+    {
+      "id": "detail-daisy-22",
+      "x": 2771,
+      "y": 1552,
+      "flip": true
+    },
+    {
+      "id": "detail-buttercups-22",
+      "x": 3183,
+      "y": 1288,
+      "flip": true
+    },
+    {
+      "id": "detail-bracken-22",
+      "x": 2719,
+      "y": 467
+    },
+    {
+      "id": "detail-daisy-16",
+      "x": 891,
+      "y": 457
+    },
+    {
+      "id": "detail-daisy-10",
+      "x": 3798,
+      "y": 504,
+      "flip": true
+    },
+    {
+      "id": "detail-daisy-10",
+      "x": 1512,
+      "y": 1454
+    },
+    {
+      "id": "detail-blossoms-22",
+      "x": 4502,
+      "y": 2355,
+      "flip": true
+    },
+    {
+      "id": "detail-bracken-16",
+      "x": 1683,
+      "y": 1789,
+      "flip": true
+    },
+    {
+      "id": "detail-blossoms-10",
+      "x": 4519,
+      "y": 1894
+    },
+    {
+      "id": "detail-fern-10",
+      "x": 2039,
+      "y": 436
+    },
+    {
+      "id": "detail-buttercups-16",
+      "x": 983,
+      "y": 1972,
+      "flip": true
+    },
+    {
+      "id": "detail-buttercups-16",
+      "x": 535,
+      "y": 2237
+    },
+    {
+      "id": "detail-moss-10",
+      "x": 1579,
+      "y": 1513,
+      "flip": true
+    },
+    {
+      "id": "detail-fern-22",
+      "x": 863,
+      "y": 1419,
+      "flip": true
+    },
+    {
+      "id": "detail-fern-22",
+      "x": 778,
+      "y": 296
+    },
+    {
+      "id": "detail-daisy-22",
+      "x": 4022,
+      "y": 784,
+      "flip": true
+    },
+    {
+      "id": "detail-daisy-10",
+      "x": 407,
+      "y": 648,
+      "flip": true
+    },
+    {
+      "id": "detail-fern-22",
+      "x": 1036,
+      "y": 334,
+      "flip": true
+    },
+    {
+      "id": "detail-daisy-16",
+      "x": 2131,
+      "y": 1930,
+      "flip": true
+    },
+    {
+      "id": "detail-blossoms-10",
+      "x": 4071,
+      "y": 1571,
+      "flip": true
+    },
+    {
+      "id": "detail-daisy-16",
+      "x": 2619,
+      "y": 850,
+      "flip": true
+    },
+    {
+      "id": "detail-buttercups-16",
+      "x": 1390,
+      "y": 832
+    },
+    {
+      "id": "detail-wheat-23",
+      "x": 3919,
+      "y": 1216,
+      "flip": true
+    },
+    {
+      "id": "detail-daisy-10",
+      "x": 1564,
+      "y": 2398,
+      "flip": true
+    },
+    {
+      "id": "detail-buttercups-16",
+      "x": 2336,
+      "y": 1983
+    },
+    {
+      "id": "detail-buttercups-10",
+      "x": 1263,
+      "y": 562,
+      "flip": true
+    },
+    {
+      "id": "detail-wheat-23",
+      "x": 3681,
+      "y": 611,
+      "flip": true
+    },
+    {
+      "id": "detail-moss-16",
+      "x": 348,
+      "y": 872
+    },
+    {
+      "id": "detail-wheat-29",
+      "x": 3998,
+      "y": 1310,
+      "flip": true
+    },
+    {
+      "id": "detail-wheat-29",
+      "x": 4391,
+      "y": 991,
+      "flip": true
+    },
+    {
+      "id": "detail-moss-22",
+      "x": 430,
+      "y": 2325,
+      "flip": true
+    },
+    {
+      "id": "detail-bracken-10",
+      "x": 319,
+      "y": 1345
+    },
+    {
+      "id": "detail-moss-16",
+      "x": 368,
+      "y": 366
+    },
+    {
+      "id": "detail-fern-22",
+      "x": 3170,
+      "y": 1968,
+      "flip": true
+    },
+    {
+      "id": "detail-fern-16",
+      "x": 245,
+      "y": 2150
+    },
+    {
+      "id": "detail-buttercups-16",
+      "x": 1412,
+      "y": 2466,
+      "flip": true
+    },
+    {
+      "id": "detail-wheat-23",
+      "x": 4051,
+      "y": 1204,
+      "flip": true
+    },
+    {
+      "id": "detail-wheat-23",
+      "x": 3250,
+      "y": 2307,
+      "flip": true
+    },
+    {
+      "id": "detail-fern-16",
+      "x": 2158,
+      "y": 2032,
+      "flip": true
+    },
+    {
+      "id": "detail-wheat-23",
+      "x": 4235,
+      "y": 372
+    },
+    {
+      "id": "detail-buttercups-22",
+      "x": 2165,
+      "y": 485
+    },
+    {
+      "id": "detail-fern-22",
+      "x": 2861,
+      "y": 277,
+      "flip": true
+    },
+    {
+      "id": "detail-buttercups-16",
+      "x": 3949,
+      "y": 240,
+      "flip": true
+    },
+    {
+      "id": "detail-bracken-16",
+      "x": 1328,
+      "y": 2194,
+      "flip": true
+    },
+    {
+      "id": "detail-buttercups-22",
+      "x": 1061,
+      "y": 1313,
+      "flip": true
+    },
+    {
+      "id": "detail-fern-16",
+      "x": 1809,
+      "y": 498
+    },
+    {
+      "id": "detail-buttercups-22",
+      "x": 882,
+      "y": 2278
+    },
+    {
+      "id": "detail-buttercups-10",
+      "x": 1890,
+      "y": 1657
+    },
+    {
+      "id": "detail-wheat-23",
+      "x": 4024,
+      "y": 1570,
+      "flip": true
+    },
+    {
+      "id": "detail-buttercups-10",
+      "x": 3328,
+      "y": 1714
+    },
+    {
+      "id": "detail-blossoms-10",
+      "x": 1421,
+      "y": 263,
+      "flip": true
+    },
+    {
+      "id": "detail-blossoms-10",
+      "x": 1895,
+      "y": 488,
+      "flip": true
+    },
+    {
+      "id": "detail-buttercups-16",
+      "x": 508,
+      "y": 603,
+      "flip": true
+    },
+    {
+      "id": "detail-bracken-22",
+      "x": 2748,
+      "y": 492,
+      "flip": true
+    },
+    {
+      "id": "detail-buttercups-10",
+      "x": 2777,
+      "y": 242
+    },
+    {
+      "id": "detail-moss-10",
+      "x": 1325,
+      "y": 829
+    },
+    {
+      "id": "detail-fern-10",
+      "x": 3188,
+      "y": 990
+    },
+    {
+      "id": "detail-wheat-29",
+      "x": 3783,
+      "y": 809,
+      "flip": true
+    },
+    {
+      "id": "detail-daisy-10",
+      "x": 2978,
+      "y": 1301
+    },
+    {
+      "id": "detail-bracken-10",
+      "x": 2100,
+      "y": 1670
+    },
+    {
+      "id": "detail-wheat-23",
+      "x": 4047,
+      "y": 984
+    },
+    {
+      "id": "detail-buttercups-22",
+      "x": 2958,
+      "y": 774,
+      "flip": true
+    },
+    {
+      "id": "detail-buttercups-16",
+      "x": 802,
+      "y": 567
+    },
+    {
+      "id": "detail-buttercups-22",
+      "x": 2014,
+      "y": 302,
+      "flip": true
+    },
+    {
+      "id": "detail-buttercups-10",
+      "x": 1930,
+      "y": 580
+    },
+    {
+      "id": "detail-buttercups-10",
+      "x": 4380,
+      "y": 1880,
+      "flip": true
+    },
+    {
+      "id": "detail-bracken-16",
+      "x": 1398,
+      "y": 2380
+    },
+    {
+      "id": "detail-bracken-22",
+      "x": 3832,
+      "y": 2451,
+      "flip": true
+    },
+    {
+      "id": "detail-buttercups-16",
+      "x": 2526,
+      "y": 961
+    },
+    {
+      "id": "detail-daisy-16",
+      "x": 2992,
+      "y": 1117,
+      "flip": true
+    },
+    {
+      "id": "detail-blossoms-16",
+      "x": 1086,
+      "y": 554
+    },
+    {
+      "id": "detail-bracken-16",
+      "x": 2107,
+      "y": 643,
+      "flip": true
+    },
+    {
+      "id": "detail-blossoms-10",
+      "x": 1984,
+      "y": 1640
+    },
+    {
+      "id": "detail-wheat-17",
+      "x": 4633,
+      "y": 2431
+    },
+    {
+      "id": "detail-blossoms-10",
+      "x": 4325,
+      "y": 1832
+    },
+    {
+      "id": "detail-wheat-29",
+      "x": 3866,
+      "y": 237
+    },
+    {
+      "id": "detail-buttercups-16",
+      "x": 2302,
+      "y": 2085
+    },
+    {
+      "id": "detail-moss-22",
+      "x": 3125,
+      "y": 418
+    },
+    {
+      "id": "detail-daisy-10",
+      "x": 2569,
+      "y": 1440
+    },
+    {
+      "id": "detail-buttercups-16",
+      "x": 2847,
+      "y": 450,
+      "flip": true
+    },
+    {
+      "id": "detail-wheat-23",
+      "x": 4027,
+      "y": 300
+    },
+    {
+      "id": "detail-bracken-10",
+      "x": 4469,
+      "y": 1159,
+      "flip": true
+    },
+    {
+      "id": "detail-wheat-17",
+      "x": 3827,
+      "y": 1440,
+      "flip": true
+    },
+    {
+      "id": "detail-blossoms-10",
+      "x": 2447,
+      "y": 2455,
+      "flip": true
+    },
+    {
+      "id": "detail-buttercups-22",
+      "x": 2863,
+      "y": 1352
+    },
+    {
+      "id": "detail-buttercups-16",
+      "x": 1667,
+      "y": 1522,
+      "flip": true
+    },
+    {
+      "id": "detail-buttercups-16",
+      "x": 1649,
+      "y": 1360,
+      "flip": true
+    },
+    {
+      "id": "detail-buttercups-16",
+      "x": 1657,
+      "y": 1553
+    },
+    {
+      "id": "detail-moss-16",
+      "x": 699,
+      "y": 1274,
+      "flip": true
+    },
+    {
+      "id": "detail-wheat-23",
+      "x": 4429,
+      "y": 586
+    },
+    {
+      "id": "detail-fern-10",
+      "x": 2630,
+      "y": 382,
+      "flip": true
+    },
+    {
+      "id": "detail-blossoms-10",
+      "x": 940,
+      "y": 2255
+    },
+    {
+      "id": "detail-fern-22",
+      "x": 1080,
+      "y": 1533
+    },
+    {
+      "id": "detail-moss-22",
+      "x": 1473,
+      "y": 1827
+    },
+    {
+      "id": "detail-daisy-22",
+      "x": 1563,
+      "y": 1395,
+      "flip": true
+    },
+    {
+      "id": "detail-buttercups-22",
+      "x": 2987,
+      "y": 1261,
+      "flip": true
+    },
+    {
+      "id": "detail-fern-10",
+      "x": 2977,
+      "y": 1729
+    },
+    {
+      "id": "detail-buttercups-10",
+      "x": 3137,
+      "y": 1355,
+      "flip": true
+    },
+    {
+      "id": "detail-wheat-29",
+      "x": 3977,
+      "y": 787
+    },
+    {
+      "id": "detail-buttercups-22",
+      "x": 1802,
+      "y": 1227,
+      "flip": true
+    },
+    {
+      "id": "detail-wheat-29",
+      "x": 4338,
+      "y": 526,
+      "flip": true
+    },
+    {
+      "id": "detail-moss-10",
+      "x": 2165,
+      "y": 339
+    },
+    {
+      "id": "detail-buttercups-10",
+      "x": 1608,
+      "y": 542
+    },
+    {
+      "id": "detail-fern-10",
+      "x": 2690,
+      "y": 1712
+    },
+    {
+      "id": "detail-fern-10",
+      "x": 1467,
+      "y": 1600
+    },
+    {
+      "id": "detail-blossoms-22",
+      "x": 3519,
+      "y": 1097
+    },
+    {
+      "id": "detail-wheat-23",
+      "x": 3352,
+      "y": 1004,
+      "flip": true
+    },
+    {
+      "id": "detail-bracken-10",
+      "x": 3685,
+      "y": 2443,
+      "flip": true
+    },
+    {
+      "id": "detail-bracken-16",
+      "x": 1811,
+      "y": 435,
+      "flip": true
+    },
+    {
+      "id": "detail-fern-16",
+      "x": 2681,
+      "y": 1900,
+      "flip": true
+    },
+    {
+      "id": "detail-buttercups-22",
+      "x": 2978,
+      "y": 1872
+    },
+    {
+      "id": "detail-buttercups-22",
+      "x": 1400,
+      "y": 2421
+    },
+    {
+      "id": "detail-bracken-22",
+      "x": 3483,
+      "y": 1022
+    },
+    {
+      "id": "detail-moss-16",
+      "x": 2674,
+      "y": 1015,
+      "flip": true
+    },
+    {
+      "id": "detail-buttercups-10",
+      "x": 2347,
+      "y": 1041,
+      "flip": true
+    },
+    {
+      "id": "detail-buttercups-22",
+      "x": 692,
+      "y": 1692
+    },
+    {
+      "id": "detail-buttercups-22",
+      "x": 2627,
+      "y": 1505
+    },
+    {
+      "id": "detail-daisy-10",
+      "x": 1789,
+      "y": 1463
+    },
+    {
+      "id": "detail-daisy-22",
+      "x": 920,
+      "y": 325,
+      "flip": true
+    },
+    {
+      "id": "detail-fern-22",
+      "x": 2924,
+      "y": 1293,
+      "flip": true
+    },
+    {
+      "id": "detail-fern-16",
+      "x": 2670,
+      "y": 634,
+      "flip": true
+    },
+    {
+      "id": "detail-blossoms-10",
+      "x": 2364,
+      "y": 1184
+    },
+    {
+      "id": "detail-fern-10",
+      "x": 2963,
+      "y": 1035
+    },
+    {
+      "id": "detail-fern-16",
+      "x": 2473,
+      "y": 1247,
+      "flip": true
+    },
+    {
+      "id": "detail-blossoms-22",
+      "x": 4103,
+      "y": 2283
+    },
+    {
+      "id": "detail-buttercups-10",
+      "x": 970,
+      "y": 671
+    },
+    {
+      "id": "detail-fern-16",
+      "x": 4627,
+      "y": 511,
+      "flip": true
+    },
+    {
+      "id": "detail-buttercups-22",
+      "x": 3204,
+      "y": 765,
+      "flip": true
+    },
+    {
+      "id": "detail-buttercups-16",
+      "x": 3075,
+      "y": 1769,
+      "flip": true
+    },
+    {
+      "id": "detail-blossoms-16",
+      "x": 640,
+      "y": 699
+    },
+    {
+      "id": "detail-moss-16",
+      "x": 1055,
+      "y": 2230
+    },
+    {
+      "id": "detail-wheat-23",
+      "x": 3443,
+      "y": 756
+    },
+    {
+      "id": "detail-buttercups-22",
+      "x": 4350,
+      "y": 2122,
+      "flip": true
+    },
+    {
+      "id": "detail-wheat-23",
+      "x": 3800,
+      "y": 1948
+    },
+    {
+      "id": "detail-wheat-23",
+      "x": 4283,
+      "y": 1051,
+      "flip": true
+    },
+    {
+      "id": "detail-buttercups-10",
+      "x": 4171,
+      "y": 2049
+    },
+    {
+      "id": "detail-buttercups-22",
+      "x": 1322,
+      "y": 2284,
+      "flip": true
+    },
+    {
+      "id": "detail-buttercups-22",
+      "x": 3154,
+      "y": 571,
+      "flip": true
+    },
+    {
+      "id": "detail-bracken-10",
+      "x": 2702,
+      "y": 248
+    },
+    {
+      "id": "detail-buttercups-16",
+      "x": 1996,
+      "y": 1262
+    },
+    {
+      "id": "detail-blossoms-10",
+      "x": 1064,
+      "y": 797
+    },
+    {
+      "id": "detail-bracken-10",
+      "x": 2227,
+      "y": 2411
+    },
+    {
+      "id": "detail-wheat-23",
+      "x": 3783,
+      "y": 583
+    },
+    {
+      "id": "detail-bracken-10",
+      "x": 1406,
+      "y": 1262,
+      "flip": true
+    },
+    {
+      "id": "detail-moss-22",
+      "x": 1484,
+      "y": 457,
+      "flip": true
+    },
+    {
+      "id": "detail-fern-22",
+      "x": 3138,
+      "y": 436
+    },
+    {
+      "id": "detail-fern-16",
+      "x": 2731,
+      "y": 2446,
+      "flip": true
+    },
+    {
+      "id": "detail-moss-10",
+      "x": 2812,
+      "y": 820,
+      "flip": true
+    },
+    {
+      "id": "detail-moss-16",
+      "x": 1061,
+      "y": 1085,
+      "flip": true
+    },
+    {
+      "id": "detail-buttercups-10",
+      "x": 1060,
+      "y": 1378
+    },
+    {
+      "id": "detail-daisy-22",
+      "x": 3254,
+      "y": 2140
+    },
+    {
+      "id": "detail-wheat-29",
+      "x": 4350,
+      "y": 1801,
+      "flip": true
+    },
+    {
+      "id": "detail-buttercups-10",
+      "x": 2222,
+      "y": 374,
+      "flip": true
+    },
+    {
+      "id": "detail-bracken-22",
+      "x": 3808,
+      "y": 603,
+      "flip": true
+    },
+    {
+      "id": "detail-buttercups-16",
+      "x": 2878,
+      "y": 244,
+      "flip": true
+    },
+    {
+      "id": "detail-fern-22",
+      "x": 4143,
+      "y": 1547,
+      "flip": true
+    },
+    {
+      "id": "detail-daisy-16",
+      "x": 2359,
+      "y": 2456
+    },
+    {
+      "id": "detail-bracken-10",
+      "x": 1310,
+      "y": 1735,
+      "flip": true
+    },
+    {
+      "id": "detail-buttercups-22",
+      "x": 1246,
+      "y": 2390
+    },
+    {
+      "id": "detail-daisy-16",
+      "x": 2390,
+      "y": 1789,
+      "flip": true
+    },
+    {
+      "id": "detail-wheat-17",
+      "x": 3818,
+      "y": 2402,
+      "flip": true
+    },
+    {
+      "id": "detail-fern-22",
+      "x": 1321,
+      "y": 928,
+      "flip": true
+    },
+    {
+      "id": "detail-blossoms-16",
+      "x": 360,
+      "y": 539
+    },
+    {
+      "id": "detail-wheat-23",
+      "x": 3288,
+      "y": 949
+    },
+    {
+      "id": "detail-wheat-29",
+      "x": 3273,
+      "y": 1043
+    },
+    {
+      "id": "detail-bracken-10",
+      "x": 1915,
+      "y": 909,
+      "flip": true
+    },
+    {
+      "id": "detail-moss-22",
+      "x": 2703,
+      "y": 256
+    },
+    {
+      "id": "detail-blossoms-22",
+      "x": 2605,
+      "y": 760,
+      "flip": true
+    },
+    {
+      "id": "detail-buttercups-22",
+      "x": 2222,
+      "y": 1331
+    },
+    {
+      "id": "detail-wheat-23",
+      "x": 4336,
+      "y": 984
+    },
+    {
+      "id": "detail-buttercups-16",
+      "x": 3762,
+      "y": 1740,
+      "flip": true
+    },
+    {
+      "id": "detail-blossoms-22",
+      "x": 3882,
+      "y": 1890
+    },
+    {
+      "id": "detail-moss-10",
+      "x": 245,
+      "y": 357
+    },
+    {
+      "id": "detail-buttercups-10",
+      "x": 612,
+      "y": 2292,
+      "flip": true
+    },
+    {
+      "id": "detail-buttercups-22",
+      "x": 1651,
+      "y": 632
+    },
+    {
+      "id": "detail-bracken-10",
+      "x": 374,
+      "y": 1250
+    },
+    {
+      "id": "detail-blossoms-22",
+      "x": 2263,
+      "y": 335
+    },
+    {
+      "id": "detail-daisy-10",
+      "x": 698,
+      "y": 980
+    },
+    {
+      "id": "detail-buttercups-16",
+      "x": 1792,
+      "y": 729
+    },
+    {
+      "id": "detail-buttercups-10",
+      "x": 863,
+      "y": 1312
+    },
+    {
+      "id": "detail-bracken-16",
+      "x": 1888,
+      "y": 695
+    },
+    {
+      "id": "detail-daisy-22",
+      "x": 2791,
+      "y": 1006
+    },
+    {
+      "id": "detail-buttercups-16",
+      "x": 535,
+      "y": 1165,
+      "flip": true
+    },
+    {
+      "id": "detail-bracken-16",
+      "x": 3436,
+      "y": 1937
+    },
+    {
+      "id": "detail-buttercups-10",
+      "x": 1988,
+      "y": 298
+    },
+    {
+      "id": "detail-wheat-29",
+      "x": 3930,
+      "y": 2442,
+      "flip": true
+    },
+    {
+      "id": "detail-buttercups-22",
+      "x": 2845,
+      "y": 1503,
+      "flip": true
+    },
+    {
+      "id": "detail-bracken-16",
+      "x": 742,
+      "y": 1026,
+      "flip": true
+    },
+    {
+      "id": "detail-fern-10",
+      "x": 317,
+      "y": 649
+    },
+    {
+      "id": "detail-moss-22",
+      "x": 2826,
+      "y": 1500
+    },
+    {
+      "id": "detail-wheat-17",
+      "x": 4581,
+      "y": 460
+    },
+    {
+      "id": "detail-blossoms-10",
+      "x": 3157,
+      "y": 421,
+      "flip": true
+    },
+    {
+      "id": "detail-buttercups-16",
+      "x": 413,
+      "y": 1981
+    },
+    {
+      "id": "detail-blossoms-16",
+      "x": 1509,
+      "y": 949
+    },
+    {
+      "id": "detail-moss-16",
+      "x": 1724,
+      "y": 1943,
+      "flip": true
+    },
+    {
+      "id": "detail-daisy-10",
+      "x": 181,
+      "y": 834
+    },
+    {
+      "id": "detail-fern-22",
+      "x": 1601,
+      "y": 1535
+    },
+    {
+      "id": "detail-buttercups-16",
+      "x": 944,
+      "y": 1728
+    },
+    {
+      "id": "detail-blossoms-16",
+      "x": 1627,
+      "y": 2328
+    },
+    {
+      "id": "detail-buttercups-10",
+      "x": 603,
+      "y": 707
+    },
+    {
+      "id": "detail-bracken-10",
+      "x": 1871,
+      "y": 2156
+    },
+    {
+      "id": "detail-buttercups-16",
+      "x": 1117,
+      "y": 2119
+    },
+    {
+      "id": "detail-wheat-23",
+      "x": 4052,
+      "y": 1685
+    },
+    {
+      "id": "detail-buttercups-16",
+      "x": 2454,
+      "y": 2125
+    },
+    {
+      "id": "detail-blossoms-16",
+      "x": 947,
+      "y": 1779,
+      "flip": true
+    },
+    {
+      "id": "detail-blossoms-16",
+      "x": 2888,
+      "y": 1364,
+      "flip": true
+    },
+    {
+      "id": "detail-wheat-23",
+      "x": 3880,
+      "y": 604
+    },
+    {
+      "id": "detail-buttercups-22",
+      "x": 1551,
+      "y": 2423,
+      "flip": true
+    },
+    {
+      "id": "detail-moss-16",
+      "x": 1172,
+      "y": 1950,
+      "flip": true
+    },
+    {
+      "id": "detail-buttercups-10",
+      "x": 4569,
+      "y": 1947
+    },
+    {
+      "id": "detail-fern-10",
+      "x": 1349,
+      "y": 2402
+    },
+    {
+      "id": "detail-wheat-23",
+      "x": 3467,
+      "y": 1119,
+      "flip": true
+    },
+    {
+      "id": "detail-moss-10",
+      "x": 3184,
+      "y": 1898
+    },
+    {
+      "id": "detail-fern-16",
+      "x": 3188,
+      "y": 1138
+    },
+    {
+      "id": "detail-buttercups-22",
+      "x": 2346,
+      "y": 1909,
+      "flip": true
+    },
+    {
+      "id": "detail-moss-10",
+      "x": 3571,
+      "y": 345
+    },
+    {
+      "id": "detail-fern-16",
+      "x": 488,
+      "y": 688,
+      "flip": true
+    },
+    {
+      "id": "detail-buttercups-16",
+      "x": 608,
+      "y": 1024
+    },
+    {
+      "id": "detail-moss-22",
+      "x": 405,
+      "y": 2106
+    },
+    {
+      "id": "detail-bracken-22",
+      "x": 1668,
+      "y": 2344,
+      "flip": true
+    },
+    {
+      "id": "detail-buttercups-16",
+      "x": 3049,
+      "y": 2325,
+      "flip": true
+    },
+    {
+      "id": "detail-fern-22",
+      "x": 3072,
+      "y": 2404,
+      "flip": true
+    },
+    {
+      "id": "detail-buttercups-10",
+      "x": 1423,
+      "y": 1888
+    },
+    {
+      "id": "detail-buttercups-16",
+      "x": 1645,
+      "y": 1654,
+      "flip": true
+    },
+    {
+      "id": "detail-buttercups-10",
+      "x": 1803,
+      "y": 950
+    },
+    {
+      "id": "detail-wheat-23",
+      "x": 3547,
+      "y": 2408
+    },
+    {
+      "id": "detail-wheat-23",
+      "x": 4513,
+      "y": 426,
+      "flip": true
+    },
+    {
+      "id": "detail-buttercups-16",
+      "x": 854,
+      "y": 874,
+      "flip": true
+    },
+    {
+      "id": "detail-blossoms-22",
+      "x": 668,
+      "y": 451
+    },
+    {
+      "id": "detail-wheat-17",
+      "x": 4294,
+      "y": 1605
+    },
+    {
+      "id": "detail-buttercups-16",
+      "x": 3666,
+      "y": 300
+    },
+    {
+      "id": "detail-wheat-23",
+      "x": 3987,
+      "y": 1363,
+      "flip": true
+    },
+    {
+      "id": "detail-moss-10",
+      "x": 2997,
+      "y": 2275,
+      "flip": true
+    },
+    {
+      "id": "detail-buttercups-10",
+      "x": 2749,
+      "y": 1816,
+      "flip": true
+    },
+    {
+      "id": "detail-buttercups-10",
+      "x": 2167,
+      "y": 473
+    },
+    {
+      "id": "detail-moss-10",
+      "x": 344,
+      "y": 501,
+      "flip": true
+    },
+    {
+      "id": "detail-daisy-16",
+      "x": 672,
+      "y": 371,
+      "flip": true
+    },
+    {
+      "id": "detail-buttercups-16",
+      "x": 1671,
+      "y": 1912
+    },
+    {
+      "id": "detail-bracken-10",
+      "x": 3204,
+      "y": 404
+    },
+    {
+      "id": "detail-buttercups-10",
+      "x": 4025,
+      "y": 1810,
+      "flip": true
+    },
+    {
+      "id": "detail-buttercups-16",
+      "x": 1190,
+      "y": 529
+    },
+    {
+      "id": "detail-moss-10",
+      "x": 2681,
+      "y": 457
+    },
+    {
+      "id": "detail-moss-16",
+      "x": 1663,
+      "y": 348,
+      "flip": true
+    },
+    {
+      "id": "detail-daisy-22",
+      "x": 2139,
+      "y": 1689
+    },
+    {
+      "id": "detail-buttercups-22",
+      "x": 3116,
+      "y": 481,
+      "flip": true
+    },
+    {
+      "id": "detail-buttercups-10",
+      "x": 3032,
+      "y": 1075,
+      "flip": true
+    },
+    {
+      "id": "detail-blossoms-10",
+      "x": 1679,
+      "y": 1775,
+      "flip": true
+    },
+    {
+      "id": "detail-wheat-17",
+      "x": 3908,
+      "y": 907,
+      "flip": true
+    },
+    {
+      "id": "detail-blossoms-22",
+      "x": 2602,
+      "y": 2075
+    },
+    {
+      "id": "detail-blossoms-22",
+      "x": 1201,
+      "y": 453
+    },
+    {
+      "id": "detail-buttercups-16",
+      "x": 4340,
+      "y": 538,
+      "flip": true
+    },
+    {
+      "id": "detail-fern-22",
+      "x": 1007,
+      "y": 1350
+    },
+    {
+      "id": "detail-wheat-29",
+      "x": 4628,
+      "y": 945,
+      "flip": true
+    },
+    {
+      "id": "detail-buttercups-10",
+      "x": 2506,
+      "y": 2223
+    },
+    {
+      "id": "detail-bracken-16",
+      "x": 2975,
+      "y": 1458
+    },
+    {
+      "id": "detail-buttercups-10",
+      "x": 1766,
+      "y": 1550
+    },
+    {
+      "id": "detail-daisy-22",
+      "x": 2147,
+      "y": 1895,
+      "flip": true
+    },
+    {
+      "id": "detail-bracken-10",
+      "x": 4083,
+      "y": 2208,
+      "flip": true
+    },
+    {
+      "id": "detail-wheat-17",
+      "x": 3436,
+      "y": 290
+    },
+    {
+      "id": "detail-daisy-16",
+      "x": 1047,
+      "y": 1938,
+      "flip": true
+    },
+    {
+      "id": "detail-daisy-22",
+      "x": 3057,
+      "y": 337,
+      "flip": true
+    },
+    {
+      "id": "detail-fern-10",
+      "x": 2220,
+      "y": 1175,
+      "flip": true
+    },
+    {
+      "id": "detail-buttercups-10",
+      "x": 4179,
+      "y": 1939,
+      "flip": true
+    },
+    {
+      "id": "detail-buttercups-22",
+      "x": 295,
+      "y": 2040,
+      "flip": true
+    },
+    {
+      "id": "detail-wheat-23",
+      "x": 3607,
+      "y": 1002,
+      "flip": true
+    },
+    {
+      "id": "detail-fern-22",
+      "x": 1209,
+      "y": 1849
+    },
+    {
+      "id": "detail-buttercups-22",
+      "x": 2241,
+      "y": 288
+    },
+    {
+      "id": "detail-buttercups-10",
+      "x": 425,
+      "y": 1060,
+      "flip": true
+    },
+    {
+      "id": "detail-wheat-29",
+      "x": 3760,
+      "y": 2339,
+      "flip": true
+    },
+    {
+      "id": "detail-fern-22",
+      "x": 580,
+      "y": 737
+    },
+    {
+      "id": "detail-wheat-23",
+      "x": 3907,
+      "y": 1104
+    },
+    {
+      "id": "detail-buttercups-10",
+      "x": 1454,
+      "y": 742,
+      "flip": true
+    }
+  ],
+  "links": [
+    {
+      "id": "north-bridge",
+      "label": "บันไดป่า",
+      "x": 2434,
+      "y": 542,
+      "radius": 56,
+      "arrive": {
+        "x": 2432,
+        "y": 786
+      },
+      "to": "forest-stairs-01"
+    },
+    {
+      "id": "caravan",
+      "label": "ค่ายกระโจม",
+      "x": 4524,
+      "y": 1400,
+      "radius": 56,
+      "arrive": {
+        "x": 4280,
+        "y": 1420
+      },
+      "to": null
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "clover",
+      "name": "ลานดอกขาว",
+      "x": 1872,
+      "y": 648
+    },
+    {
+      "id": "slope",
+      "name": "เนินลม",
+      "x": 3551,
+      "y": 892
+    },
+    {
+      "id": "grain",
+      "name": "ทุ่งหลังเก็บเกี่ยว",
+      "x": 3456,
+      "y": 1756
+    },
+    {
+      "id": "maple",
+      "name": "ลานใบสนิม",
+      "x": 1295,
+      "y": 2215
+    }
+  ]
+}
