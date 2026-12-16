@@ -72,12 +72,18 @@ export const MAP_UI = {
 export const MAP_PICTURES: Readonly<Record<string, string>> = {
   "town-01": "town-01.webp",
   "meadow-01": "meadow-01.webp",
+  "hollowwood-01": "hollowwood-01.webp",
+  "forest-stairs-01": "forest-stairs-01.webp",
+  "watchtower-01": "watchtower-01.webp",
 };
 
 /** ป้ายแมพบนการ์ดย้ายพื้นที่ */
 export const MAP_BADGES: Readonly<Record<string, string>> = {
   "town-01": MAP_UI.townBadge.file,
   "meadow-01": MAP_UI.meadowBadge.file,
+  "hollowwood-01": "../../hollowwood/rings.webp",
+  "forest-stairs-01": MAP_UI.meadowBadge.file,
+  "watchtower-01": MAP_UI.townBadge.file,
 };
 
 export function questArt(p: { file: string }): string {

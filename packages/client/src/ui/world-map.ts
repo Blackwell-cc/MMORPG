@@ -322,6 +322,8 @@ function ensureStyle(): void {
 .wmap-closed::before{border-width:10px;border-image:${borderImage(mapUiArt(MAP_UI.closedLabel), MAP_UI.closedLabel.nineSlice)}}
 .wmap-closed img{width:14px;height:14px}
 .wmap-label.below .wmap-closed{top:50px}
+.wmap-label.from-left .wmap-closed{transform:translateX(-14px)}
+.wmap-label.from-right .wmap-closed{transform:translateX(calc(-100% + 14px))}
 .wmap-other{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;background:url("${mapUiArt(MAP_UI.other)}") center/contain no-repeat;filter:drop-shadow(0 1px 2px #0d180d)}
 .wmap-self{position:absolute;width:28px;height:28px;margin:-14px 0 0 -14px;transform:scaleX(var(--flip,1));filter:drop-shadow(0 1px 2px #0d180d);z-index:4}
 .wmap-self img{width:100%;height:100%;display:block}
