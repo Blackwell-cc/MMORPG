@@ -205,7 +205,7 @@ const GATE_LAG_MS = Number(process.env.UPCLASS_GATE_LAG_MS ?? 0);
 const TOWN_GATE = MEADOW_01.links!.find((l) => l.id === "town-gate")!;
 const MEADOW_GATE = TOWN_01.links!.find((l) => l.id === "meadow-gate")!;
 // ทั้งสองฝั่งจุดมาถึงอยู่ใต้วงประตู: เดินขึ้นเหนือตรง ๆ เข้าวง (ทุ่ง 104 px เมือง 179 px)
-assert.ok(TOWN_GATE.arrive.y > TOWN_GATE.y && MEADOW_GATE.arrive.y > MEADOW_GATE.y && TOWN_GATE.arrive.x === TOWN_GATE.x && MEADOW_GATE.arrive.x === MEADOW_GATE.x);
+assert.ok(TOWN_GATE.arrive.y < TOWN_GATE.y && MEADOW_GATE.arrive.y > MEADOW_GATE.y && TOWN_GATE.arrive.x === TOWN_GATE.x && MEADOW_GATE.arrive.x === MEADOW_GATE.x);
 
 interface Hopper {
   key: string;
@@ -333,9 +333,9 @@ async function runGate(hop: boolean, services: ServerServices, ticks = GATE_TICK
     }
     for (const h of hoppers) {
       if (h.room === "moving" || tick !== h.walkAt) continue;
-      // ทุ่ง: เดินขึ้นเหนือเข้าวงประตูเมือง · เมือง: เดินขึ้นเหนือเข้าประตูไปทุ่ง
+      // ทุ่ง: เดินลงใต้เข้าวงประตูเมือง · เมือง: เดินขึ้นเหนือเข้าประตูไปทุ่ง
       const rt = runtimesOf(h.room === "field" ? field : town).get(h.sdk.sessionId);
-      if (rt) rt.move = { x: 0, y: -1 };
+      if (rt) rt.move = { x: 0, y: h.room === "field" ? 1 : -1 };
     }
     const t0 = performance.now();
     field.advance(50);
