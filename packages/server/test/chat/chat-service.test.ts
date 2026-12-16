@@ -206,6 +206,15 @@ test("ผู้ส่งที่หลุดหรือไม่มีที�
   assert.equal(field.chats("sc").length, 0);
 });
 
+test("isBlocked(viewer, target) สำหรับทีม E: ทิศทางเดียว ปลดแล้วเป็น false", () => {
+  const { service, town } = setup();
+  service.handleBlock(town.link, "sa", { requestId: "k1", playerId: "pB", block: true });
+  assert.equal(service.isBlocked("pA", "pB"), true);
+  assert.equal(service.isBlocked("pB", "pA"), false);
+  service.handleBlock(town.link, "sa", { requestId: "k2", playerId: "pB", block: false });
+  assert.equal(service.isBlocked("pA", "pB"), false);
+});
+
 test("ChatRate แยกตามผู้เล่น", () => {
   const r = new ChatRate(2, 1000, 0);
   assert.equal(r.take(0).ok, true);

@@ -128,6 +128,11 @@ export class ChatService {
     return this.#blocks.get(playerId) ?? new Map();
   }
 
+  /** viewer บล็อก target อยู่ไหม (ทีม E: รายชื่อเพื่อน ซ่อนพื้นที่จากคนที่บล็อก) · ยังอยู่ในหน่วยความจำ ถาวรรอ G11.31 */
+  isBlocked(viewerId: string, targetId: string): boolean {
+    return this.#blocks.get(viewerId)?.has(targetId) ?? false;
+  }
+
   // ---------- ส่งข้อความ ----------
 
   handleSend(room: ChatRoomLink, sessionId: string, raw: unknown): void {
