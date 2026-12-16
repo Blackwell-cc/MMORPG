@@ -1,0 +1,215 @@
+{
+  "schemaVersion": 2,
+  "key": "rill-fang",
+  "name": "อสรพิษวังวน",
+  "english": "Rill Fang",
+  "asOf": "2026-12-16",
+  "concept": {
+    "file": "monsters/rill-fang.png",
+    "version": 2
+  },
+  "approval": {
+    "design": "proposed",
+    "balance": "proposed",
+    "drops": "proposed",
+    "concept": "pending-review",
+    "breakMechanic": "confirmed",
+    "scale": "proposed",
+    "animation": "description-only"
+  },
+  "runtimeSnapshot": null,
+  "design": {
+    "mapId": "hollowwood-01",
+    "landmarkIds": [
+      "pool"
+    ],
+    "level": 3,
+    "type": "วิญญาณน้ำ",
+    "element": "น้ำ",
+    "affinity": {
+      "table": "../standard/elements-v1.json",
+      "weakTo": [
+        "พืช"
+      ],
+      "resists": [
+        "ไฟ",
+        "น้ำ"
+      ],
+      "strongAgainst": [
+        "ไฟ",
+        "ดิน"
+      ],
+      "weakAgainst": [
+        "น้ำ",
+        "พืช"
+      ]
+    },
+    "role": "ฝึกหลบแล้วสวน",
+    "lore": "เกิดจากกระแสน้ำที่วนซ้ำใต้ชั้นหิน เมื่อมีเท้าย่ำตลิ่ง มันจะรวมตัวเป็นคอสูงแล้วพุ่งไปตามรอยกระเพื่อม",
+    "visual": {
+      "identity": "พังพานรูปคลื่นสีฟ้าใส คอคราม เขี้ยวขาวคู่",
+      "heightVsWarrior": 0.6
+    },
+    "food": "ละอองน้ำและเยลลี่สไลม์",
+    "rest": "ซอกหินริมน้ำตก",
+    "site": {
+      "zone": "ริมแอ่งน้ำ",
+      "x": 1780,
+      "y": 1280,
+      "weightPct": 20,
+      "bodyRadius": 18,
+      "triggerRange": 98,
+      "lunge": 26,
+      "retreat": 108,
+      "leashRadius": 122
+    },
+    "combat": {
+      "maxHp": 154,
+      "basicDamage": 8,
+      "exp": 18,
+      "chaseSpeed": 84,
+      "windupMs": 630,
+      "attackPeriodMs": 1740,
+      "stats": {
+        "str": 10,
+        "agi": 14,
+        "vit": 11,
+        "int": 15,
+        "dex": 13,
+        "luk": 4
+      },
+      "shield": {
+        "max": 64,
+        "stunMs": 1150,
+        "bonusPct": 35
+      },
+      "action": "ฉกเกลียวคลื่น",
+      "avoid": "เดินออกด้านข้างเมื่อคอตั้ง",
+      "aggroRadius": 0,
+      "respawnMs": 8000
+    },
+    "animations": {
+      "idle": "พังพานไหลเป็นคลื่น",
+      "move": "ขดเลื้อยบนพื้นชื้น ไม่ลงน้ำลึก",
+      "windup": "หางขดแน่น คอชูเป็นรูปตัวเอส",
+      "attack": "ฉกเกลียวคลื่น",
+      "recover": "เกลียวน้ำหมุนกลับ",
+      "hurt": "คอเป็นระลอก",
+      "stun": "คอยุบเป็นแอ่ง พังพานตก",
+      "death": "สลายคืนลำธาร"
+    },
+    "recommendedPlayerLevels": {
+      "min": 2,
+      "max": 4
+    },
+    "moves": [
+      {
+        "key": "rill-fang-01",
+        "name": "ฉกเกลียวคลื่น",
+        "icon": "moves/rill-fang.png",
+        "element": "น้ำ",
+        "damage": 8,
+        "windupMs": 630,
+        "periodMs": 1740,
+        "area": {
+          "shape": "line",
+          "reach": 118,
+          "width": 50
+        },
+        "signal": "หางขดแน่น คอชูเป็นรูปตัวเอส",
+        "action": "ฉกเกลียวคลื่น",
+        "avoid": "เดินออกด้านข้างเมื่อคอตั้ง",
+        "recovery": "เกลียวน้ำหมุนกลับ",
+        "status": "proposed"
+      }
+    ],
+    "attackCycle": [
+      "rill-fang-01"
+    ],
+    "drops": [
+      {
+        "name": "เกล็ดน้ำวน",
+        "itemTypeId": null,
+        "pool": "material",
+        "chance": 0.76,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 4
+      },
+      {
+        "name": "ดอกระฆังฟ้า",
+        "itemTypeId": "herb.bluebell",
+        "chance": 0.27,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 2,
+        "pool": "herb"
+      },
+      {
+        "name": "กรวดลายคลื่น",
+        "itemTypeId": "meadow.wave-pebble",
+        "chance": 0.15,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 3,
+        "pool": "trade"
+      },
+      {
+        "name": "หยดน้ำค้าง",
+        "itemTypeId": "meadow.dew",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 6,
+        "pool": "collectible"
+      },
+      {
+        "name": "ไข่มุกวุ้น",
+        "itemTypeId": "meadow.jelly-pearl",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 25,
+        "pool": "treasure"
+      },
+      {
+        "name": "เสื้อนักเดินทาง",
+        "itemTypeId": "top.traveler-outfit",
+        "chance": 0.006,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 27,
+        "pool": "equipment"
+      },
+      {
+        "name": "หัวใจไม้พันปี",
+        "itemTypeId": null,
+        "pool": "mapRare",
+        "chance": 0.0005,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 150
+      }
+    ]
+  },
+  "history": [
+    {
+      "date": "2026-12-16",
+      "event": "เสนอรอบสอง ปรับให้ดุดันและแสดงธาตุผ่านกายวิภาค ยังไม่ลงเกม",
+      "basicTrial": [
+        {
+          "level": 1,
+          "hits": 8,
+          "remainingHp": 100,
+          "won": true
+        },
+        {
+          "level": 3,
+          "hits": 7,
+          "remainingHp": 124,
+          "won": true
+        }
+      ]
+    }
+  ]
+}

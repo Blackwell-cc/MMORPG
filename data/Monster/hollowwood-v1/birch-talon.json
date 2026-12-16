@@ -1,0 +1,204 @@
+{
+  "schemaVersion": 2,
+  "key": "birch-talon",
+  "name": "เหยี่ยวหน้ากากขาว",
+  "english": "Birch Talon",
+  "asOf": "2026-12-16",
+  "concept": {
+    "file": "monsters/birch-talon.png",
+    "version": 2
+  },
+  "approval": {
+    "design": "proposed",
+    "balance": "proposed",
+    "drops": "proposed",
+    "concept": "pending-review",
+    "breakMechanic": "confirmed",
+    "scale": "proposed",
+    "animation": "description-only"
+  },
+  "runtimeSnapshot": null,
+  "design": {
+    "mapId": "hollowwood-01",
+    "landmarkIds": [
+      "white"
+    ],
+    "level": 2,
+    "type": "นกล่าเหยื่อ",
+    "element": "ธรรมดา",
+    "affinity": {
+      "table": "../standard/elements-v1.json",
+      "weakTo": [],
+      "resists": [],
+      "strongAgainst": [],
+      "weakAgainst": []
+    },
+    "role": "ฝึกอ่านท่าเดี่ยว",
+    "lore": "พรางตัวแนบลำต้นเบิร์ชจนเห็นเพียงดวงตา ล่ากระต่ายที่ข้ามมาจากทุ่ง ปลายปีกจะกางก่อนทิ้งตัวเสมอ",
+    "visual": {
+      "identity": "ขนขาวคาดดำเหมือนลายเบิร์ช เล็บสีส้มงุ้มยาว",
+      "heightVsWarrior": 0.52
+    },
+    "food": "กระต่ายใบอ่อนและด้วง",
+    "rest": "กิ่งเบิร์ชสีขาว",
+    "site": {
+      "zone": "ดงไม้ขาว",
+      "x": 5400,
+      "y": 1200,
+      "weightPct": 15,
+      "bodyRadius": 16,
+      "triggerRange": 82,
+      "lunge": 38,
+      "retreat": 100,
+      "leashRadius": 124
+    },
+    "combat": {
+      "maxHp": 134,
+      "basicDamage": 7,
+      "exp": 16,
+      "chaseSpeed": 103,
+      "windupMs": 560,
+      "attackPeriodMs": 1680,
+      "stats": {
+        "str": 10,
+        "agi": 16,
+        "vit": 8,
+        "int": 3,
+        "dex": 13,
+        "luk": 6
+      },
+      "shield": {
+        "max": 54,
+        "stunMs": 1080,
+        "bonusPct": 30
+      },
+      "action": "กรงเล็บโฉบ",
+      "avoid": "หลบขวางแนวเงา",
+      "aggroRadius": 0,
+      "respawnMs": 8000
+    },
+    "animations": {
+      "idle": "ชะเง้อมองพื้น",
+      "move": "กระโดดสั้นแล้วร่อนต่ำ",
+      "windup": "หุบปีก เงานิ่ง เล็บกาง",
+      "attack": "กรงเล็บโฉบ",
+      "recover": "กางปีกเบรก",
+      "hurt": "ขนชู",
+      "stun": "ตกนั่ง ปีกซ้ายลากพื้น",
+      "death": "ขนขาวปลิว"
+    },
+    "recommendedPlayerLevels": {
+      "min": 2,
+      "max": 3
+    },
+    "moves": [
+      {
+        "key": "birch-talon-01",
+        "name": "กรงเล็บโฉบ",
+        "icon": "moves/birch-talon.png",
+        "element": "ธรรมดา",
+        "damage": 7,
+        "windupMs": 560,
+        "periodMs": 1680,
+        "area": {
+          "shape": "line",
+          "reach": 98,
+          "width": 46
+        },
+        "signal": "หุบปีก เงานิ่ง เล็บกาง",
+        "action": "กรงเล็บโฉบ",
+        "avoid": "หลบขวางแนวเงา",
+        "recovery": "กางปีกเบรก",
+        "status": "proposed"
+      }
+    ],
+    "attackCycle": [
+      "birch-talon-01"
+    ],
+    "drops": [
+      {
+        "name": "ขนหน้ากาก",
+        "itemTypeId": null,
+        "pool": "material",
+        "chance": 0.79,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 3
+      },
+      {
+        "name": "กลีบชบาแดง",
+        "itemTypeId": "herb.bluebell",
+        "chance": 0.25,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 2,
+        "pool": "herb"
+      },
+      {
+        "name": "ปุยขนนุ่ม",
+        "itemTypeId": "meadow.fluff",
+        "chance": 0.15,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 3,
+        "pool": "trade"
+      },
+      {
+        "name": "ดอกหญ้าถัก",
+        "itemTypeId": "meadow.grass-braid",
+        "chance": 0.03,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 8,
+        "pool": "collectible"
+      },
+      {
+        "name": "โคลเวอร์สี่แฉก",
+        "itemTypeId": "meadow.clover",
+        "chance": 0.003,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 35,
+        "pool": "treasure"
+      },
+      {
+        "name": "หมวกหนัง",
+        "itemTypeId": "hat.leather-cap",
+        "chance": 0.005,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 17,
+        "pool": "equipment"
+      },
+      {
+        "name": "หัวใจไม้พันปี",
+        "itemTypeId": null,
+        "pool": "mapRare",
+        "chance": 0.0005,
+        "min": 1,
+        "max": 1,
+        "sellPrice": 150
+      }
+    ]
+  },
+  "history": [
+    {
+      "date": "2026-12-16",
+      "event": "เสนอรอบสอง ปรับให้ดุดันและแสดงธาตุผ่านกายวิภาค ยังไม่ลงเกม",
+      "basicTrial": [
+        {
+          "level": 1,
+          "hits": 7,
+          "remainingHp": 100,
+          "won": true
+        },
+        {
+          "level": 2,
+          "hits": 6,
+          "remainingHp": 112,
+          "won": true
+        }
+      ]
+    }
+  ]
+}
