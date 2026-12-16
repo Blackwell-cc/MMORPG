@@ -769,7 +769,8 @@ async function walkFor(room: FieldRoom | TownRoom, t: Traveller, moveX: number, 
 test("ผังจริง v69: ประตูทั้งสองฝั่งเปิดและชี้หากัน · จุดมาถึงว่างและอยู่นอกวง · ทางออกใต้ของลานกิลด์ v68 ไม่มีแล้ว", () => {
   assert.equal(GATE.to, TOWN_MAP_ID);
   assert.equal(TOWN_GATE.to, FIRST_MAP.id);
-  assert.deepEqual(TOWN_01.links!.map((l) => l.id), ["meadow-gate"]);
+  assert.deepEqual(TOWN_01.links!.map((l) => l.id), ["meadow-gate", "amber-gate", "camp-gate", "steps-gate"]);
+  assert.deepEqual(TOWN_01.links!.filter(l=>l.to!==null).map((l) => l.id), ["meadow-gate"]);
   const meadowWorld = compileCollision(MEADOW_01);
   for (const [l, world] of [
     [GATE, meadowWorld],
