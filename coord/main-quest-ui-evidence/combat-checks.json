@@ -7,12 +7,12 @@
     "level": 2
   },
   "before": {
-    "x": 4276,
-    "y": 3090
+    "x": 5760,
+    "y": 3440
   },
   "after": {
     "x": 4276,
-    "y": 3024.8139999998366
+    "y": 3050.3339999998357
   },
   "killAdvanced": true,
   "noAutomaticDialogue": true,

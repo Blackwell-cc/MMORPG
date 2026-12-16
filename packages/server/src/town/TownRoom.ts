@@ -47,7 +47,7 @@ import {
 import { sellOffersAt, shopStockOf } from "@upclass/shared/data/shop.ts";
 import { NPC_BY_ID, TALK_RANGE } from "@upclass/shared/data/npcs.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
-import { expToNextLevel, playerMaxHp } from "@upclass/shared/data/progression.ts";
+import { expToNextLevel } from "@upclass/shared/data/progression.ts";
 import { questsForTalk, talkEventId } from "@upclass/shared/data/quests.ts";
 import type { TutorialFact } from "@upclass/shared/data/tutorial.ts";
 import { TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
@@ -77,6 +77,7 @@ import type { BuybackRecord, BuyCartRecord, BuyRecord, CartSaleRecord, GrowthLoa
 import type { ItemService } from "../items/item-service.ts";
 import type { StorageDecision } from "../items/storage-service.ts";
 import { flushGrowth, GrowthSeat, handleGrowthRequest, loadGrowthFor, sendGrowth } from "../growth/room-growth.ts";
+import { maxWarriorHp } from "../growth/warrior-hp.ts";
 import { handleChooseName, sendNameRequired } from "../naming/name-messages.ts";
 
 /** จำคำตอบของ interact ล่าสุดต่อผู้เล่นไม่เกินเท่านี้ (requestId เดิมได้คำตอบเดิม) */
@@ -338,7 +339,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     st.level = progress.level;
     st.exp = progress.exp;
     st.expToNext = expToNextLevel(progress.level);
-    st.maxHp = playerMaxHp(progress.level);
+    st.maxHp = maxWarriorHp(progress.level, growth.record.skillsLearned);
     st.hp = st.maxHp;
     const arrival = placeArrival({
       ticketId: ticket,
@@ -469,7 +470,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
  rt.saves=rt.saves.catch(err=>console.error("[mainQuest] previous save",err)).then(async()=>{
  await handleMainQuest(client,raw,{playerId:rt.playerId,mapId:TOWN_MAP_ID,position:{x:rt.state.x,y:rt.state.y},frozen:this.exits.isFrozen(rt.playerId,this.readClock())});
  const tutorial=getServices().tutorial;
- if(tutorial){const p=await tutorial.progress(rt.playerId);rt.state.level=p.level;rt.state.exp=p.exp;rt.state.expToNext=expToNextLevel(p.level);rt.state.maxHp=playerMaxHp(p.level);
+ if(tutorial){const p=await tutorial.progress(rt.playerId);rt.state.level=p.level;rt.state.exp=p.exp;rt.state.expToNext=expToNextLevel(p.level);rt.state.maxHp=maxWarriorHp(p.level,rt.growth.record.skillsLearned);
  rt.growth.applyJob(applyJobExpGain(p.jobLevel,p.jobExp,0),rt.state);sendGrowth(client,rt.growth,p.level);}
  }).catch(err=>console.error("[mainQuest] action save",err));
  await rt.saves;
@@ -549,7 +550,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     });
     await sendMainQuest(client,rt.playerId);
     const tutorial=getServices().tutorial;
-    if(tutorial){const p=await tutorial.progress(rt.playerId);rt.state.level=p.level;rt.state.exp=p.exp;rt.state.expToNext=expToNextLevel(p.level);rt.state.maxHp=playerMaxHp(p.level);
+    if(tutorial){const p=await tutorial.progress(rt.playerId);rt.state.level=p.level;rt.state.exp=p.exp;rt.state.expToNext=expToNextLevel(p.level);rt.state.maxHp=maxWarriorHp(p.level,rt.growth.record.skillsLearned);
       rt.growth.applyJob(applyJobExpGain(p.jobLevel,p.jobExp,0),rt.state);
       sendGrowth(client,rt.growth,p.level);
     }
@@ -565,6 +566,12 @@ export class TownRoom extends Room<{ state: FieldState }> {
       frozen: this.exits.isFrozen(rt.playerId, this.readClock()),
       room: "TownRoom",
     });
+    if (kind === "skills") {
+      const p = rt.state;
+      const max = maxWarriorHp(p.level, rt.growth.record.skillsLearned);
+      if (p.hp > 0) p.hp = Math.min(max, p.hp + Math.max(0, max - p.maxHp));
+      p.maxHp = max;
+    }
   }
 
   private async handleSell(client: Client, raw: unknown) {

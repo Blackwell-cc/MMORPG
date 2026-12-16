@@ -224,7 +224,8 @@ export class MonsterBrain {
    * (G5.16) คำรามท้ารบ: หันมาไล่ sessionId ถึง until (ไม่สนระยะเลิกไล่ ไม่สนว่าเคยเลิกไล่) · ไม่นับเป็นดาเมจ ไม่ได้ EXP
    * ห้องส่ง state.tauntUntil / tauntBy ให้ภาพวาดเครื่องหมาย
    */
-  taunt(sessionId: string, until: number) {
+  taunt(sessionId: string, until: number, chaseFactor = 1) {
+    this.tauntSpeed = chaseFactor;
     this.targetSession = sessionId;
     this.passiveUntilHit = false;
     this.returning = false;
@@ -233,7 +234,10 @@ export class MonsterBrain {
     this.state.tauntBy = sessionId;
   }
 
+  private tauntSpeed = 1;
+
   private clearTaunt() {
+    this.tauntSpeed = 1;
     this.state.tauntUntil = 0;
     this.state.tauntBy = "";
   }
@@ -396,7 +400,7 @@ export class MonsterBrain {
       this.wanderTo = null;
       if (d > stopAt) {
         // ไล่ตรงเข้าหา ทางตรงตันแล้วเลี้ยงหลบ (ไม่หาเส้นทาง)
-        const step = Math.min(this.def.chaseSpeed * dt, d - stopAt);
+        const step = Math.min(this.def.chaseSpeed * this.tauntSpeed * dt, d - stopAt);
         const progress = this.moveToward(host, p, step, d, true);
         // กติกาเดิม: ใน 1.2 วินาทีเข้าใกล้ได้รวมไม่ถึง 20% ของที่เดินได้ (เช่นติดลำธาร เลี้ยงไปมาไม่คืบ): เลิกไล่ เดินกลับบ้าน
         // วัดรวมทั้งช่วง ไม่ใช่ทีละก้าว เพราะที่ริมน้ำสไลม์อาจเลี้ยงออกแล้วไถลกลับสลับกันไป
