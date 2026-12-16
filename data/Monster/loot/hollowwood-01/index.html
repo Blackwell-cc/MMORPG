@@ -44,10 +44,13 @@ dialog button{width:100%;margin-top:12px}
 #supply small{display:block;font-size:13px}
 @media(max-width:960px){#supply{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:540px){#supply{grid-template-columns:1fr}}
-</style>
+#copies{display:grid;gap:8px;margin-top:10px;max-height:425px;overflow:auto}
+.copy{display:flex;gap:10px;align-items:center;background:#102721;padding:9px;border-radius:10px}
+.copy small{display:block}#gear .q-icon .q-lv,#gear .q-icon .q-rank{font-size:inherit;color:#fff}#gear .q-icon .q-rank{color:#16211e}
+</style><link rel="stylesheet" href="../../../Item/gear-quality-v1/badge.css">
 <header><div><small>UPCLASS ONLINE　/　FIELD 02</small><h1>สมุดดรอปป่าโพรงไม้</h1></div>
-<div><p>ข้อเสนอ G6.40 · ราคาขายต่อชิ้นเป็นเหรียญ</p><a href="../../hollowwood-levels/index.html">ดูค่าสู้รายเลเวล ↗</a></div></header>
-<article id="equipment"><h2>อุปกรณ์แห่งป่าโพรงไม้</h2><p>เลือกชิ้นเพื่อดูที่มา ราคา และสูตรคราฟต์ · ทุกอาชีพสวมได้ · กรอบทองคือของแรร์ประจำป่า</p><div id="gear"></div></article>
+<div><p>ข้อเสนอ G6.40 / G7.23 · ราคาขายต่อชิ้นเป็นเหรียญ</p><a href="../../hollowwood-levels/index.html">ดูค่าสู้รายเลเวล ↗</a></div></header>
+<article id="equipment"><h2>อุปกรณ์แห่งป่าโพรงไม้</h2><p>เลือกชิ้นเพื่อดูที่มา ราคา และสูตรคราฟต์ · ทุกอาชีพสวมได้ · กรอบทองคือของประจำป่า · ไอคอนฐานยังไม่สุ่มเกรด · <a href="../../../Item/gear-quality-v1/index.html">ดูระบบเกรดและออปชัน</a></p><div id="gear"></div></article>
 <dialog><div id="content"></div><form method="dialog"><button>ปิด</button></form></dialog>
 <details id="inventory"><summary>ดูวัตถุดิบ สมุนไพร และของขายทั้ง 26 ชิ้น</summary><div id="supply"></div></details>
 <nav aria-label="มอนสเตอร์"></nav>
@@ -57,17 +60,21 @@ dialog button{width:100%;margin-top:12px}
 <small>ขายหมดเฉลี่ยต่อ 100 ตัว</small><b class="kpi" id="average"></b><p id="contrast"></p></article>
 <article><h2>ลองสุ่มของ</h2><p>ผลสะสมแยกตามชนิดจนปิดหน้านี้</p>
 <div class="actions"><button data-roll="1">ล่า 1</button><button data-roll="100" id="hundred">ล่า 100</button><button data-roll="2000">ล่า 2,000</button><button id="reset">ล้างผล</button></div>
-<b aria-live="polite" id="result"></b><p id="odds"></p></article>
+<b aria-live="polite" id="result"></b><p id="odds"></p><div id="copies"></div></article>
 </section>
 <article><h2>ของที่หาได้</h2><p id="empty"></p>
 <table><thead><tr><th>ชื่อและประเภท</th><th>โอกาส</th><th>ขาย</th><th>สุ่มได้</th></tr></thead><tbody id="loot"></tbody></table>
 <small>แถวทองใช้การสุ่มร่วมกัน ออกได้มากสุดหนึ่งชิ้นต่อการล่า 1 ตัว แถวอื่นสุ่มแยกกัน เลือกไอคอนเพื่อดูการใช้งาน</small></article>
 </main>
 <details><summary>สูตรคราฟต์อุปกรณ์ 8 ชิ้น · เก็บอะไรไว้บ้าง</summary><table><thead><tr><th>ชิ้นที่ได้และวัตถุดิบ</th><th>มูลค่าที่ใช้</th><th>ขายคืน</th></tr></thead><tbody id="craft"></tbody></table></details>
-<script src="data.js"></script><script src="loot.js"></script>
+<script src="../../../Item/gear-quality-v1/book.js"></script><script src="../../../Item/gear-quality-v1/quality.js"></script><script src="../../../Item/gear-quality-v1/badge.js"></script><script src="data.js"></script><script src="loot.js"></script>
 <script>
 const el=s=>document.querySelector(s),fmt=v=>v.toLocaleString('en-US',{maximumFractionDigits:2});
 const labels={material:'คราฟต์',trade:'ของขาย',collectible:'ของขายราคาดี',treasure:'ของสะสม',herb:'ปรุงยา',equipment:'อุปกรณ์',mapRare:'แรร์ประจำป่า'};
+const quality=createGearQuality(GearBook.rules),source={mapId:'hollowwood-01',kind:'normal'};
+function icon(a,size){
+ return a.slot?GearUI.badge(a,'base',size):'<img src="'+a.icon+'" alt="">';
+}
 const entries=Object.values(book.catalog);
 const gear=entries.filter(a=>a.slot).sort((a,b)=>a.icon.localeCompare(b.icon));
 const fmtStats=item=>Object.entries(item.stats).filter(([,n])=>n).map(([k,n])=>k.toUpperCase()+' +'+n).join(' · ');
@@ -76,17 +83,17 @@ const label={head:'ศีรษะ',body:'ลำตัว',legs:'ขา','right-
 function detail(id){
  const a=book.catalog[id];
  const use=book.crafts.filter(c=>c.parts.includes(a.name)||c.name===a.name).map(c=>c.name===a.name?c.parts:c.name);
- el('#content').innerHTML='<img src="'+a.icon+'" alt=""><h2>'+a.name+'</h2><p>'+labels[a.pool]+(a.slot?' · '+label[a.slot]+' · Lv.'+a.minLevel+' · ทุกอาชีพ':'')+'</p><b>'+(fmtStats(a)||'ไม่มีโบนัสเมื่อพกพา')+'</b><p>'+a.description+'</p><p>ขาย '+a.sellPrice+' เหรียญ · ซ้อน '+a.maxStack+' ชิ้น</p><p>'+a.sources.map(s=>nameOf(s)+' '+fmt(s.chance*100)+'%').join(' · ')+'</p>'+(use.length?'<p>คราฟต์ · '+use.join(' / ')+'</p>':'');
+ el('#content').innerHTML=icon(a,100)+'<h2>'+a.name+'</h2><p>'+labels[a.pool]+(a.slot?' · '+label[a.slot]+' · Lv.'+a.minLevel+' · ทุกอาชีพ':'')+'</p><b>'+(fmtStats(a)||'ไม่มีโบนัสเมื่อพกพา')+'</b><p>'+a.description+'</p><p>ขาย '+a.sellPrice+' เหรียญ · ซ้อน '+a.maxStack+' ชิ้น</p><p>'+a.sources.map(s=>nameOf(s)+' '+fmt(s.chance*100)+'%').join(' · ')+'</p>'+(use.length?'<p>คราฟต์ · '+use.join(' / ')+'</p>':'');
  el('dialog').showModal();
 }
 for(const a of gear){
  const b=document.createElement('button');
  b.className=a.pool==='mapRare'?'relic':'';
- b.innerHTML='<span>Lv.'+a.minLevel+'　·　'+label[a.slot]+'</span><img src="'+a.icon+'" alt=""><b>'+a.name+'</b><div class="bonuses">'+fmtStats(a)+'</div><small>'+(a.sources.length===6?'ทุกตัว':nameOf(a.sources[0]))+' · '+fmt(a.sources[0].chance*100)+'%</small>';
+ b.innerHTML='<span>Lv.'+a.minLevel+'　·　'+label[a.slot]+'</span>'+icon(a,91)+'<b>'+a.name+'</b><div class="bonuses">'+fmtStats(a)+'</div><small>'+(a.sources.length===6?'ทุกตัว':nameOf(a.sources[0]))+' · '+fmt(a.sources[0].chance*100)+'%</small>';
  b.onclick=()=>detail(a.catalogKey);el('#gear').append(b);
 }
 el('#loot').addEventListener('click',event=>{const b=event.target.closest('button');if(b)detail(b.dataset.key)});
-const fresh=()=>({kills:0,value:0,counts:{}});
+const fresh=()=>({kills:0,value:0,counts:{},copies:[]});
 const state=book.monsters.map(fresh),rolls=book.monsters.map(m=>HollowLoot.roller(m.drops));
 let current=0;
 for(const a of entries.filter(a=>!a.slot).sort((a,b)=>a.icon.localeCompare(b.icon))){
@@ -96,9 +103,13 @@ for(const a of entries.filter(a=>!a.slot).sort((a,b)=>a.icon.localeCompare(b.ico
 }
 function show(){
  const s=state[current],m=book.monsters[current];
+ el('#copies').innerHTML=s.copies.length?'<small>เกรดที่สุ่มได้ · ล่าสุด '+Math.min(s.copies.length,20)+' จาก '+s.copies.length+' ชิ้น</small>'+s.copies.slice(-20).reverse().map(c=>{
+  const a=book.catalog[c.catalogKey],g=GearBook.rules.grades.find(x=>x.key===c.grade);
+  return '<div class="copy">'+GearUI.badge(a,c.grade,56)+'<div><b style="color:'+g.color+'">'+a.name+' · '+g.name+'</b><small>'+(c.options.map(GearUI.text).join(' · ')||'ใช้ค่าพื้นฐาน')+'</small></div></div>';
+ }).join(''):'';
  el('#result').textContent='ล่า '+fmt(s.kills)+' ตัว · ขายหมดได้ '+fmt(s.value)+' เหรียญ';
  el('#odds').textContent='โอกาสได้อย่างน้อย 1 ชิ้นจากจำนวนที่ล่า แยกเป็นมงกุฎ '+fmt((1-.9995**s.kills)*100)+'% และคทาแรร์ '+fmt((1-.9999**s.kills)*100)+'%';
- el('#loot').innerHTML=m.drops.map(r=>'<tr class="'+r.pool+'"><td><button class="item" data-key="'+r.catalogKey+'"><img src="'+book.catalog[r.catalogKey].icon+'" alt=""><span>'+r.name+'<small>'+labels[r.pool]+(r.slot?' · Lv.'+r.minLevel:'')+'</small></span></button></td><td>'+fmt(r.chance*100)+'%</td><td>'+r.sellPrice+'</td><td>'+fmt(s.counts[r.catalogKey]||0)+'</td></tr>').join('');
+ el('#loot').innerHTML=m.drops.map(r=>'<tr class="'+r.pool+'"><td><button class="item" data-key="'+r.catalogKey+'">'+icon(book.catalog[r.catalogKey],44)+'<span>'+r.name+'<small>'+labels[r.pool]+(r.slot?' · Lv.'+r.minLevel:'')+'</small></span></button></td><td>'+fmt(r.chance*100)+'%</td><td>'+r.sellPrice+'</td><td>'+fmt(s.counts[r.catalogKey]||0)+'</td></tr>').join('');
 }
 function select(i){
  current=i;
@@ -116,7 +127,9 @@ function select(i){
 book.monsters.forEach((m,i)=>{const b=document.createElement('button');b.textContent=m.name;b.onclick=()=>select(i);el('nav').append(b)});
 document.querySelectorAll('[data-roll]').forEach(b=>b.onclick=()=>{
  const s=state[current],n=Number(b.dataset.roll);
- for(let i=0;i<n;i++)for(const r of rolls[current]()){s.counts[r.catalogKey]=(s.counts[r.catalogKey]||0)+1;s.value+=r.sellPrice}
+ for(let i=0;i<n;i++)for(const r of rolls[current]()){s.counts[r.catalogKey]=(s.counts[r.catalogKey]||0)+1;s.value+=r.sellPrice;
+   if(r.slot)s.copies.push(quality.roll(book.catalog[r.catalogKey],source,Math.random));
+ }
  s.kills+=n;show();
 });
 el('#reset').onclick=()=>{state[current]=fresh();show()};
