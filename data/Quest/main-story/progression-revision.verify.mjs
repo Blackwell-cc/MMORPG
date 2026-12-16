@@ -7,6 +7,7 @@ const draft=read('progression-revision.json'),base=read('quests.json')
 const sites=read('../../Monster/meadow-levels/sites.json').sites
 const dialogue=new Map(read('dialogue.json').cues.map(c=>[c.id,c]))
 assert.equal(draft.runtimeEnabled,false)
+assert.equal(draft.status,'owner-approved-applied-to-canonical')
 assert.equal(draft.baseFormatVersion,base.formatVersion)
 assert.equal(draft.quests.length,6)
 let previous=0,minXp=0,maxXp=0,kills=0
@@ -38,7 +39,7 @@ for(const [i,q] of draft.quests.entries()){
 assert.equal(kills,27)
 assert.deepEqual([minXp,maxXp],[609,647])
 assert.equal(new Set(draft.dialogueReplacements.map(p=>p.id)).size,draft.dialogueReplacements.length)
-for(const p of draft.dialogueReplacements){assert.ok(dialogue.has(p.id));assert.ok(p.text)}
+for(const p of draft.dialogueReplacements){assert.ok(dialogue.has(p.id));assert.equal(dialogue.get(p.id).text,p.text)}
 for(const s of draft.sceneOverrides){
  assert.ok(base.quests.some(q=>q.id===s.questId))
  for(const c of s.cues||[])assert.ok(dialogue.has(c))
@@ -65,4 +66,5 @@ for(const q of draft.forestFollowUps.quests){
 assert.equal(draft.forestFollowUps.quests.length,6)
 assert.equal(draft.forestFollowUps.rewardStatus,'not-designed')
 console.log('ผ่านแผนต่อป่า 6 ตอน ระดับเป้ามีในข้อมูลที่เลือกแล้ว รางวัลยังไม่ออกแบบ')
-console.log('คิวแก้ '+draft.dialogueReplacements.length+' คิวตรงต้นฉบับที่มี และคำเตือนตรงกัน · ยังเป็นร่าง ไม่ได้ทดสอบเกมจริง')
+for(const q of draft.quests.slice(1)){const applied=base.quests.find(b=>b.id===q.id);const hunt=applied.objectives.find(o=>o.kind==='kill');assert.deepEqual(hunt.target,q.target);assert.equal(base.parameters[hunt.goalParameter],q.count)}
+console.log('คิวแก้ '+draft.dialogueReplacements.length+' คิวตรงต้นฉบับที่รับแล้ว เป้าถูกใช้ใน canonical แล้ว · รอผลเชื่อมเกม')
