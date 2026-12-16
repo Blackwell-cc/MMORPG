@@ -8,6 +8,8 @@
 // วาดเป็นชั้น DOM ทับเกม: แผงรูปทรงวาดด้วย canvas 2D ตามโค้ดต้นฉบับของ Codex ข้อความแชทและหน้าต่างใช้ HTML
 // ชั้นนี้ไม่รับคลิก ยกเว้นปุ่มของ HUD เอง
 import type Phaser from "phaser";
+import type { ReviveView } from "../../logic/field-revive.ts";
+import { ReviveCard } from "../../ui/field-revive-card.ts";
 import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { getMove } from "@upclass/shared/data/moves.ts";
 import { GAME_RULES, TUNING } from "../../config/tuning.ts";
@@ -31,6 +33,7 @@ import type {
   GrowthView,
   ShopView,
   ConnectionAction,
+  Vec2,
 } from "../../view/renderer.ts";
 import { SettingsWindow } from "../../ui/hud-windows.ts";
 import { V88Windows } from "../../ui/bag-v88.ts";
@@ -359,6 +362,8 @@ export class ArtHud implements HudView {
   private hotbarDirty = true;
   private staticDirty = true;
   private miniDirty = true;
+  /** (G3.6 แชมป์) แผงฟื้นอัตโนมัติแบบ C · สร้างเมื่อล้มครั้งแรก */
+  private reviveCard?: ReviveCard;
   private lastW = 0;
   private lastH = 0;
   private lastDpr = 0;
@@ -776,9 +781,17 @@ export class ArtHud implements HudView {
     if (this.miniDirty) this.drawMinimap();
   }
 
+  /** (G3.6 แชมป์) แผงฟื้นอัตโนมัติแบบ C ใต้ตัวเรา สเกลเดียวกับ HUD (--t ขนาด HUD 75–110%) */
+  setRevive(view: ReviveView, anchor: Vec2 | undefined): void {
+    if (this.destroyed || (!view.show && !this.reviveCard)) return;
+    this.reviveCard ??= new ReviveCard(this.root);
+    this.reviveCard.update(view, anchor, this.lastW, this.lastH, this.layoutNow?.css ?? 1);
+  }
+
   destroy(): void {
     if (this.destroyed) return;
     this.destroyed = true;
+    this.reviveCard?.destroy();
     this.scene.events.off("shutdown", this.onSceneEnd);
     this.scene.events.off("destroy", this.onSceneEnd);
     this.itemDrag.cancel();
