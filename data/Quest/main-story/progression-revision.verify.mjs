@@ -54,4 +54,15 @@ for(const t of draft.classQuestProposal.target){
  assert.ok(sites.some(s=>s.key===source.key&&s.level===t.level))
 }
 console.log('ผ่านเป้าหกตอนตามเลเวล/ชนิด/จุดเกิดจริงในผัง · 27 ตัว · EXP '+minXp+'–'+maxXp)
+let lastForest=9
+for(const q of draft.forestFollowUps.quests){
+ const d=read('../../Monster/hollowwood-levels/'+q.key+'.json').design
+ assert.ok(d.levelProfiles.some(p=>p.level===q.targetLevel))
+ assert.ok(q.targetLevel>lastForest)
+ assert.ok(Number.isSafeInteger(q.count)&&q.count>0)
+ lastForest=q.targetLevel
+}
+assert.equal(draft.forestFollowUps.quests.length,6)
+assert.equal(draft.forestFollowUps.rewardStatus,'not-designed')
+console.log('ผ่านแผนต่อป่า 6 ตอน ระดับเป้ามีในข้อมูลที่เลือกแล้ว รางวัลยังไม่ออกแบบ')
 console.log('คิวแก้ '+draft.dialogueReplacements.length+' คิวตรงต้นฉบับที่มี และคำเตือนตรงกัน · ยังเป็นร่าง ไม่ได้ทดสอบเกมจริง')

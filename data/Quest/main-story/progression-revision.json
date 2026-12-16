@@ -547,5 +547,65 @@
         "E6-10"
       ]
     }
-  ]
+  ],
+  "forestFollowUps": {
+    "status": "proposed-for-review-not-part-of-approved-six",
+    "source": "../../Monster/hollowwood-levels/index.json",
+    "rewardStatus": "not-designed",
+    "requires": [
+      "G6.25",
+      "G6.35",
+      "G5.2-level-cap-and-class-progression"
+    ],
+    "quests": [
+      {
+        "order": 7,
+        "key": "thorn-chestnut",
+        "name": "เกาลัดหนาม",
+        "title": "รอยหนามที่ชายป่า",
+        "targetLevel": 10,
+        "count": 4
+      },
+      {
+        "order": 8,
+        "key": "longwing-hornet",
+        "name": "แตนปีกยาว",
+        "title": "เสียงปีกเหนือดงเบิร์ช",
+        "targetLevel": 11,
+        "count": 4
+      },
+      {
+        "order": 9,
+        "key": "bank-finskip",
+        "name": "ปลาครีบค้ำ",
+        "title": "ทางข้ามริมตลิ่ง",
+        "targetLevel": 12,
+        "count": 4
+      },
+      {
+        "order": 10,
+        "key": "log-grub",
+        "name": "หนอนขอนไม้",
+        "title": "เสียงใต้ขอนไม้",
+        "targetLevel": 13,
+        "count": 3
+      },
+      {
+        "order": 11,
+        "key": "slate-pangolin",
+        "name": "ตัวนิ่มเกล็ดหิน",
+        "title": "ก่อนขึ้นบันไดป่า",
+        "targetLevel": 14,
+        "count": 3
+      },
+      {
+        "order": 12,
+        "key": "maple-fang",
+        "name": "เขี้ยวเมเปิล",
+        "title": "รากที่งับซ้ำ",
+        "targetLevel": 15,
+        "count": 2
+      }
+    ]
+  }
 }
