@@ -24,7 +24,7 @@ export function gateStatus(level:number, range?:Range) {
   return {key:"match",ink:"#99ffbd",light:"#39ffad",text:"เหมาะสม"};
 }
 
-function ring(ctx:Ctx,r:number,light:string,seconds:number,active:boolean) {
+export function ring(ctx:Ctx,r:number,light:string,seconds:number,active:boolean) {
   ctx.save();
   ctx.scale(1,0.57);
   const glow=ctx.createRadialGradient(0,0,0,0,0,r*1.46);
@@ -114,6 +114,11 @@ export function paintVillage(ctx:Ctx,phase:"floor"|"sign",links:readonly MapLink
         const shifted = Math.max(view.x+151/z,Math.min(view.x+view.width-151/z,wanted));
         if(Math.abs(shifted-player.x)*z>198) x=shifted;
         else y=Math.max(top,player.y-150-137/z);
+      }
+      // Leave the portrait and shortcut row clear at the west entrance.
+      if (g.id==="steps-gate" && view.width*z>=960 && (y-view.y)*z<218) {
+        x=Math.max(x,view.x+485/z);
+        y=Math.max(y,view.y+148/z);
       }
       if(y<g.y-83/z) {
         ctx.translate(x,y);ctx.scale(1/z,1/z);

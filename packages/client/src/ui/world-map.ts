@@ -225,6 +225,8 @@ export class WorldMap {
     // ป้ายใกล้ขอบแมพหันเข้าด้านใน ไม่ให้ตกขอบ
     if (p.left < 10) node.classList.add("from-left");
     else if (p.left > 90) node.classList.add("from-right");
+    // The forest arrival sits directly above the bridge pin. Keep its name beside the pin.
+    if (m.exit?.id === "mill-bridge") node.classList.add("bridge-landing");
     if (p.top < 12) node.classList.add("below");
     img(mapUiArt(m.exit ? MAP_UI.exit : MAP_UI.landmark), "wmap-pin", node);
     const tag = el("span", "wmap-tag", node);
@@ -314,6 +316,7 @@ function ensureStyle(): void {
 .wmap-label.below .wmap-tag{bottom:auto;top:15px}
 .wmap-label.dodge .wmap-tag{bottom:30px}
 .wmap-label.below.dodge .wmap-tag{top:32px}
+.wmap-label.bridge-landing .wmap-tag{bottom:-15px;transform:translateX(22px)}
 .wmap-label.from-left .wmap-tag{transform:translateX(-14px)}
 .wmap-label.from-right .wmap-tag{transform:translateX(calc(-100% + 14px))}
 .wmap-name{font:600 15px/1.2 Prompt,Tahoma,sans-serif;color:#fff2cf;text-shadow:0 1px #120f08}
@@ -322,6 +325,8 @@ function ensureStyle(): void {
 .wmap-closed::before{border-width:10px;border-image:${borderImage(mapUiArt(MAP_UI.closedLabel), MAP_UI.closedLabel.nineSlice)}}
 .wmap-closed img{width:14px;height:14px}
 .wmap-label.below .wmap-closed{top:50px}
+.wmap-label.from-left .wmap-closed{transform:translateX(-14px)}
+.wmap-label.from-right .wmap-closed{transform:translateX(calc(-100% + 14px))}
 .wmap-other{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;background:url("${mapUiArt(MAP_UI.other)}") center/contain no-repeat;filter:drop-shadow(0 1px 2px #0d180d)}
 .wmap-self{position:absolute;width:28px;height:28px;margin:-14px 0 0 -14px;transform:scaleX(var(--flip,1));filter:drop-shadow(0 1px 2px #0d180d);z-index:4}
 .wmap-self img{width:100%;height:100%;display:block}

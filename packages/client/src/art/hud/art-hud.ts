@@ -7,6 +7,8 @@
 //   ปุ่มของระบบที่ยังไม่มี กดแล้วบอก "ยังไม่เปิด" สั้น ๆ ไม่ส่งอะไรไปเซิร์ฟเวอร์
 // วาดเป็นชั้น DOM ทับเกม: แผงรูปทรงวาดด้วย canvas 2D ตามโค้ดต้นฉบับของ Codex ข้อความแชทและหน้าต่างใช้ HTML
 // ชั้นนี้ไม่รับคลิก ยกเว้นปุ่มของ HUD เอง
+import { MAP_LAYOUTS } from "@upclass/shared/data/maps.ts";
+import { FIELD_LINKS } from "@upclass/shared/data/meadow-gates.ts";
 import type Phaser from "phaser";
 import type { ReviveView } from "../../logic/field-revive.ts";
 import { ReviveCard } from "../../ui/field-revive-card.ts";
@@ -639,6 +641,11 @@ export class ArtHud implements HudView {
       this.lastSelfX = view.self.x;
     }
     this.minimap = view;
+    // Keep the east gate visible at the camera boundary. Controls still work at full opacity.
+    const east = view.mapId === "meadow-01" ? FIELD_LINKS.find(g => g.id === "crystal-gate")
+      : MAP_LAYOUTS[view.mapId]?.links?.find(g => ["meadow-hollow","village-stairs","caravan","cliff-pass"].includes(g.id));
+    const nearGate = !!(east && view.self && Math.hypot(view.self.x - east.x, view.self.y - east.y) < 520);
+    this.rail.classList.toggle("ahud-near-gate", nearGate);
     const name = view.mapName.trim() || TH.hud.mapFallback;
     if (this.miniName.textContent !== name) this.miniName.textContent = name;
     this.mini.hidden = false;
