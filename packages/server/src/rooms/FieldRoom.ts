@@ -7,7 +7,6 @@ import { ErrorCode, Room, ServerError, type Client, type Deferred } from "colyse
 import {
   C2S,
   CLOSE_CODE_MOVED,
-  FIRST_MAP,
   REJECT_TRANSFERRING,
   S2C,
   SERVER_TICK_MS,
@@ -26,7 +25,7 @@ import {
   type UseItemResult,
 } from "@upclass/shared";
 import { consumableOf, restoresMp } from "@upclass/shared/data/consumables.ts";
-import { MEADOW_01 } from "@upclass/shared/data/maps.ts";
+import { HOLLOWWOOD_01, MEADOW_01, type MapLayout } from "@upclass/shared/data/maps.ts";
 import type { MoveBeat, MoveDef } from "@upclass/shared/data/moves.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import { expToNextLevel, playerMaxHp } from "@upclass/shared/data/progression.ts";
@@ -53,7 +52,7 @@ import {
   topDamagePlayer,
   type AttackRejectReason,
 } from "@upclass/shared/rules/combat.ts";
-import { isBlocked, nearestFree, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
+import { compileCollision, isBlocked, nearestFree, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { angleTo, clamp, distance, isInArea, type Point } from "@upclass/shared/rules/geometry.ts";
 import { applyShieldHit, shieldHitKey } from "@upclass/shared/rules/monster-shield.ts";
 import { applyExpGain } from "@upclass/shared/rules/progression.ts";
@@ -206,6 +205,11 @@ const requestIdOf = (raw: unknown): string | undefined =>
 
 export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHost {
   override state = new FieldState();
+  protected readonly fieldLayout: MapLayout = MEADOW_01;
+
+  protected fieldConfig(): FieldRoomConfig {
+    return currentFieldRoomConfig();
+  }
   /** เวลาเซิร์ฟเวอร์ล่าสุดที่ห้องใช้ตัดสิน */
   now = 0;
   rng: Rng = Math.random;
@@ -264,11 +268,11 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   // ---------- วงจรชีวิตห้อง ----------
 
   override onCreate() {
-    this.cfg = currentFieldRoomConfig();
+    this.cfg = this.fieldConfig();
     this.rng = this.cfg.random;
     this.now = this.readClock();
-    this.exits = new LinkWatcher(FIRST_MAP.id, linkLayoutFor(FIRST_MAP.id) ?? MEADOW_01);
-    this.state.mapId = FIRST_MAP.id;
+    this.exits = new LinkWatcher(this.fieldLayout.id, linkLayoutFor(this.fieldLayout.id) ?? this.fieldLayout);
+    this.state.mapId = this.fieldLayout.id;
     this.state.serverTime = this.now;
     // บ้านสไลม์อยู่ในเขตล่าฝั่งตะวันตกของลำธาร (HUNT_ZONE x 1840–4240) สุ่มด้วยตัวสุ่มของห้อง ทดสอบกำหนดเองได้ด้วย slimeSpawns
     const homes = this.cfg.slimeSpawns ?? layoutSpawns(this.cfg.slimeCount, this.rng, this.cfg.collision, SLIME_LEAF);
@@ -300,7 +304,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const transferTicket = readTransferTicket(options);
     let progress = await getServices().save.loadOrCreatePlayer(playerKey, name);
     // ตัวละครเดียวอยู่ได้ห้องเดียว + ไม่มีตั๋วต้องเข้าแมพล่าสุด (ระบบของลูกทีม ข ใน ../world/entry.ts)
-    const released = await admitToMap({ playerId: progress.playerId, mapId: FIRST_MAP.id, roomId: this.roomId, ticketId: transferTicket, now: this.readClock() });
+    const released = await admitToMap({ playerId: progress.playerId, mapId: this.fieldLayout.id, roomId: this.roomId, ticketId: transferTicket, now: this.readClock() });
     // ห้องเก่าเพิ่งปล่อยตัวละคร (บันทึกที่ค้างเสร็จแล้ว): อ่านค่าล่าสุดอีกครั้ง
     if (released) progress = await getServices().save.loadOrCreatePlayer(playerKey, name);
     return { ...progress, mageTrial, transferTicket, growth: await loadGrowthFor(progress.playerId), equipped: await loadEquipped(getServices(), progress.playerId) };
@@ -331,7 +335,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     this.resendTransfer(client, rt);
     await sendQuestSnapshot(client, rt.playerId, "FieldRoom");
     await sendNameRequired(client, rt.playerId, "FieldRoom");
-    if (!existing) await recordArrival(rt.playerId, FIRST_MAP.id);
+    if (!existing) await recordArrival(rt.playerId, this.fieldLayout.id);
   }
 
   override onDrop(client: Client) {
@@ -415,8 +419,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   /** จุดเกิดและจุดฟื้นของผู้เล่น: สุ่มรอบจุดเกิด แล้วเลื่อนออกจากของกีดขวางไปที่ว่างที่ใกล้ที่สุด */
   private spawnPoint(): Point {
     const { playerSpawn: s, playerSpawnJitter: j } = this.cfg;
-    const x = clamp(s.x + randomBetween(this.rng, -j, j), 0, FIRST_MAP.width);
-    const y = clamp(s.y + randomBetween(this.rng, -j, j), 0, FIRST_MAP.height);
+    const x = clamp(s.x + randomBetween(this.rng, -j, j), 0, this.fieldLayout.width);
+    const y = clamp(s.y + randomBetween(this.rng, -j, j), 0, this.fieldLayout.height);
     return nearestFree(this.cfg.collision, x, y, PLAYER.bodyRadius);
   }
 
@@ -1429,7 +1433,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   /** เข้าห้องพร้อมตั๋วที่ใช้ได้: ยืนที่จุดมาถึงแทนจุดเกิด · ไม่มีตั๋ว ตั๋วผิด ใช้แล้ว หรือหมดอายุ = จุดเกิดปกติ */
   private placeByTicket(p: PlayerState, ticketId: string | null) {
     const radius = PLAYER.bodyRadius;
-    const { at } = placeArrival({ ticketId, playerId: p.id, mapId: FIRST_MAP.id, now: this.now, world: this.cfg.collision, radius });
+    const { at } = placeArrival({ ticketId, playerId: p.id, mapId: this.fieldLayout.id, now: this.now, world: this.cfg.collision, radius });
     if (!at) return;
     p.x = at.x;
     p.y = at.y;
@@ -1449,7 +1453,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   private takeSeat(playerId: string) {
     getPresence().sit({
       playerId,
-      mapId: FIRST_MAP.id,
+      mapId: this.fieldLayout.id,
       roomId: this.roomId,
       roomName: this.roomName,
       release: () => this.releasePlayer(playerId),
@@ -1635,5 +1639,21 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       rt.guardEndedAt = -Infinity;
       this.onPlayerKilled(rt);
     }
+  }
+}
+
+// Room selection is server-owned. Keep the meadow's original combat and travel
+// lifecycle without inheriting its spawn tables or obstacles in the forest.
+export class HollowwoodRoom extends FieldRoom {
+  protected override readonly fieldLayout = HOLLOWWOOD_01;
+
+  protected override fieldConfig(): FieldRoomConfig {
+    const collision = compileCollision(this.fieldLayout);
+    return {
+      ...super.fieldConfig(),
+      collision, sight: collision,
+      playerSpawn: this.fieldLayout.spawn, playerSpawnJitter: 0,
+      slimeCount: 0, slimeSpawns: [], youngleafSites: [],
+    };
   }
 }

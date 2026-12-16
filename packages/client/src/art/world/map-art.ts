@@ -32,6 +32,7 @@ import { absoluteUrl, sharedBitmapDecoder } from "./bitmap-decode.ts";
 /** โฟลเดอร์ภาพของแต่ละแมพ แมพที่ไม่อยู่ในนี้ใช้พื้นแบบเดิม */
 const MAP_ART_DIRS: Readonly<Record<string, string>> = {
   "meadow-01": "art/v64/",
+  "hollowwood-01": "art/hollowwood/",
   // หมู่บ้านนักผจญภัย v69 (Codex art/final/village-v69 @ 11142cb · tools/sync-village-v69.mjs)
   "town-01": "art/v69/",
 };
@@ -548,8 +549,9 @@ export class MapArt {
       if (!intersects(view, t.x, t.y, t.x + t.worldWidth, t.y + t.worldHeight)) continue;
       shown += 1;
       const tex = this.bitmap(t.file);
-      // ขยายขอบ 0.5 พิกเซลกันเส้นรอยต่อระหว่างชิ้นตอนกล้องอยู่ที่พิกัดเศษ
-      if (tex) ctx.drawImage(tex, t.x - 0.25, t.y - 0.25, t.worldWidth + 0.5, t.worldHeight + 0.5);
+      // ป่าใช้พื้น 1:1 ซ้อนขอบให้เกินหนึ่งพิกเซลจอที่ซูม 0.805 กันช่องว่างเวลาเลื่อนกล้อง
+      const pad = this.layout.id === "hollowwood-01" ? 0.8 : 0.25;
+      if (tex) ctx.drawImage(tex, t.x - pad, t.y - pad, t.worldWidth + 2*pad, t.worldHeight + 2*pad);
       else {
         fallback += 1;
         if (under) ctx.drawImage(under, t.x * ux, t.y * uy, t.worldWidth * ux, t.worldHeight * uy, t.x, t.y, t.worldWidth, t.worldHeight);

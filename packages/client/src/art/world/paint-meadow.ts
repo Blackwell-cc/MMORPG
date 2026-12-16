@@ -59,8 +59,14 @@ export function paintMeadow(ctx:CanvasRenderingContext2D, phase:"floor"|"sign", 
       ctx.fillText(open ? g.label : g.label+" · ยังไม่เปิด",11,1,p.half*2-52);
       ctx.translate(-p.half+25,0);
       if (open) {
-        ctx.beginPath();ctx.moveTo(-10,0);ctx.lineTo(0,-9);ctx.lineTo(10,0);
-        ctx.lineTo(7,0);ctx.lineTo(7,8);ctx.lineTo(-7,8);ctx.lineTo(-7,0);ctx.fill();
+        if(g.id !== "town-gate") {
+          if(g.id === "hollow-gate") ctx.rotate(Math.PI);
+          ctx.beginPath();ctx.moveTo(-9,0);ctx.lineTo(8,0);ctx.moveTo(1,-7);ctx.lineTo(8,0);ctx.lineTo(1,7);
+          ctx.lineWidth=3;ctx.lineCap="round";ctx.stroke();
+        } else {
+          ctx.beginPath();ctx.moveTo(-10,0);ctx.lineTo(0,-9);ctx.lineTo(10,0);
+          ctx.lineTo(7,0);ctx.lineTo(7,8);ctx.lineTo(-7,8);ctx.lineTo(-7,0);ctx.fill();
+        }
       } else {
         ctx.beginPath();ctx.arc(0,-2,5,Math.PI,2*Math.PI);ctx.lineWidth=2.5;ctx.stroke();
         ctx.fillRect(-7,-2,14,11);ctx.fillStyle="#11242a";ctx.fillRect(-1,1,2,5);
