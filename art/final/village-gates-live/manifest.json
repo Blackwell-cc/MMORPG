@@ -1,5 +1,7 @@
 {
-  "status": "G9.22 handed off for Claude Code integration (G9.23)",
+  "status": "approved-layout",
+  "selectedOn": "2026-12-16",
+  "layout": "../../../data/Town/village-gates.json",
   "reference": "G9.21",
   "render": "world pixel, depth sorted, linear filtering, RGBA",
   "items": [
@@ -202,6 +204,7 @@
   ],
   "minimap": {
     "file": "town-01.webp",
+    "sha256": "b467c88ff7764f1cceff9a68e2fe0ccb5d16344bf7823cde6c53f06ea5e96b89",
     "size": [
       1920,
       1080
