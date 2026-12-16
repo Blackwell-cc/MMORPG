@@ -129,7 +129,12 @@ export class GrowthControl {
       return;
     }
     // ระดับใหม่จากผลของเซิร์ฟเวอร์ (ไม่ใช่ที่ขอ)
-    const [skillId, lv] = Object.entries(r.ranks ?? {})[0] ?? [];
+    const entries = Object.entries(r.ranks ?? {});
+    if (entries.length > 1) {
+      hud.notice(`อัป ${entries.length} สกิลสำเร็จ · ใช้ ${r.spent} แต้ม`, "good");
+      return;
+    }
+    const [skillId, lv] = entries[0] ?? [];
     if (skillId !== undefined && lv !== undefined) hud.notice(TH.skills.learned(SKILL_BY_ID.get(skillId)?.name ?? skillId, lv), "good");
   }
 
