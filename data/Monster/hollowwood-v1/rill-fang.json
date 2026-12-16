@@ -9,8 +9,8 @@
     "version": 2
   },
   "approval": {
-    "design": "proposed",
-    "balance": "proposed",
+    "design": "parked",
+    "balance": "withdrawn",
     "drops": "proposed",
     "concept": "pending-review",
     "breakMechanic": "confirmed",
@@ -23,7 +23,7 @@
     "landmarkIds": [
       "pool"
     ],
-    "level": 3,
+    "level": null,
     "type": "วิญญาณน้ำ",
     "element": "น้ำ",
     "affinity": {
@@ -98,10 +98,7 @@
       "stun": "คอยุบเป็นแอ่ง พังพานตก",
       "death": "สลายคืนลำธาร"
     },
-    "recommendedPlayerLevels": {
-      "min": 2,
-      "max": 4
-    },
+    "recommendedPlayerLevels": null,
     "moves": [
       {
         "key": "rill-fang-01",
@@ -210,6 +207,16 @@
           "won": true
         }
       ]
+    },
+    {
+      "date": "2026-12-16",
+      "batch": "G6.26",
+      "event": "พักแบบทั้ง 6 ตัวตามคำสั่งเจ้าของ 16 ธ.ค. 2026 ไม่ใช้เป็นมอนธรรมดาเลเวลต้น ค่าทดลอง 2–4 และตำแหน่งในภาพยกเลิก อสูรหมวกชาดเป็นเพียงแนวคิดบอสสุ่มเกิด ยังไม่กำหนดเลเวลหรือจุดเกิด",
+      "previousLevel": 3,
+      "previousRecommendation": {
+        "min": 2,
+        "max": 4
+      }
     }
   ]
 }

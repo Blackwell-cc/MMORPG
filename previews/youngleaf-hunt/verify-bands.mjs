@@ -1,0 +1,85 @@
+import {elementKey,elementLabel} from './elements.mjs';
+// Run from the repo root with Node 24 and tsx. --write refreshes the offline review.
+import assert from 'node:assert/strict';
+import {plan,homes,profile} from './bands.mjs';
+import {Meadow} from './room.mjs';
+import {records,trial} from '../youngleaf-break/rules.mjs';
+import {MAX_LEVEL,playerMaxHp} from '@upclass/shared/data/progression.ts';
+import {MEADOW_01 as field,PROP_DEFS} from '../../packages/shared/src/data/maps.ts';
+import {MEADOW_V64_PLACEMENTS as base} from '../../packages/shared/src/data/meadow-v64.generated.ts';
+import {compileCollision,isBlocked} from '../../packages/shared/src/rules/collision.ts';
+import {findRoute,RouteGrid} from '../../packages/client/src/logic/route.ts';
+import fs from 'node:fs';
+const m=JSON.parse(fs.readFileSync('./art/final/meadow-gates-live/manifest.json'));
+const props=base.filter(p=>!m.remove.includes([p.id,p.x,p.y].join(':'))),defs={...PROP_DEFS};
+for(const p of m.items.filter(i=>i.colliders)){props.push({id:p.id,x:p.x,y:p.y});defs[p.id]={id:p.id,height:p.worldHeight,colliders:p.colliders}}
+const w=compileCollision({...field,props,defs}),w0=compileCollision(field),grid=new RouteGrid(w,{radius:16});
+const room=new Meadow(()=>{}),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+assert.equal(room.monsters.size,32);
+assert.equal(dist(room.player,plan.arrival),0);
+for(const brain of room.brains.values())brain.roamAt=Infinity;
+const pairs=new Set(),routes=[];
+for(const [id,{home,r}] of homes){
+  const mob=room.monsters.get(id),c=r.design.combat;
+  assert.deepEqual([mob.x,mob.y,mob.level,mob.typeId,mob.hp,mob.shield],[home.x,home.y,r.design.level,r.key,c.maxHp,c.shield.max]);
+  assert.equal(c.respawnMs,plan.respawnMs);
+  assert(!isBlocked(w,home.x,home.y,80)&&!isBlocked(w0,home.x,home.y,65),id);
+  assert(dist(home,plan.west)>480 && dist(home,plan.arrival)>200,id);
+  for(const h of homes.values())if(h.home!==home)assert(dist(home,h.home)>160,id);
+  const path=findRoute(grid,plan.arrival,home);
+  assert(path?.length && dist(path.at(-1),home)<45,id);
+  const length=path.reduce((s,p,i)=>s+dist(i?path[i-1]:plan.arrival,p),0);
+  if(length<500)assert.equal(mob.level,1);
+  routes.push({level:mob.level,length});
+  pairs.add(r.key+mob.level);
+  room.damageMonster(mob,9999,false,'player-self','test'+id,0);
+  const now=room.now();
+  room.think(mob,now+850,0);
+  room.now=()=>now+8100;
+  room.tick(10);
+  const next=room.monsters.get(id);
+  assert.notEqual(next,mob);
+  assert.equal(mob.element,elementKey(r.design.element));
+  assert.equal(next.element,mob.element);
+  assert.deepEqual([next.level,next.hp,next.shield,next.until],[mob.level,c.maxHp,c.shield.max,0]);
+}
+assert.equal(pairs.size,27);
+const nearest=Array.from({length:12},(_,i)=>Math.round(Math.min(...routes.filter(p=>p.level===i+1).map(p=>p.length))));
+assert(nearest.every((v,i)=>i===0||v>nearest[i-1]),nearest.join(','));
+const review=records.slice().map((r,i)=>{
+  const {levelRange:{min,max},levelProfiles,combat}=r.design;
+  assert.deepEqual([min,max],[[1,4],[2,5],[3,6],[4,8],[6,10],[8,12]][i]);
+  assert.deepEqual(levelProfiles.map(p=>p.level),Array.from({length:max-min+1},(_,j)=>min+j));
+  assert.throws(()=>profile(r,max+1));
+  const rows=levelProfiles.map((p,j)=>{
+    assert(pairs.has(r.key+p.level));
+    if(j)for(const k of ['maxHp','maxShield','basicDamage','exp'])assert(p[k]>levelProfiles[j-1][k]);
+    else assert.deepEqual([p.maxHp,p.maxShield,p.basicDamage,p.exp,p.stats],[combat.maxHp,combat.shield.max,combat.basicDamage,combat.exp,combat.stats]);
+    const actor=Math.min(p.level,MAX_LEVEL),rec=profile(r,p.level);
+    const index=records.push(rec)-1;
+    try{
+      const run=mode=>{
+        const f=trial(index,actor,mode);
+        assert(f.playerHp>0&&!f.guard.hp,r.key+p.level+mode);
+        const hits=f.events.filter(e=>e.kind==='hit');
+        assert.equal(hits.filter(h=>h.broke).length,1);
+        return {hits:hits.length,breakHit:hits.findIndex(h=>h.broke)+1,loss:playerMaxHp(actor)-f.playerHp,ms:hits.at(-1).at-600};
+      };
+      return {...p,actor,basic:run('basic'),slow:run('slow'),burst:run('burst')};
+    }finally{records.pop()}
+  });
+  return {name:r.name,element:elementLabel(r.design.element),badge:elementKey(r.design.element),move:r.design.moves[0].name,shield:combat.shield,rows};
+});
+const edge=new Meadow(()=>{});
+Object.assign(edge.player,{level:MAX_LEVEL-1,exp:579,expToNext:580});
+edge.damageMonster(edge.monsters.get('m1'),9999,false,'player-self','to-cap',0);
+assert.deepEqual([edge.player.level,edge.player.exp,edge.player.expToNext],[MAX_LEVEL,0,0]);
+const cap=new Meadow(()=>{});
+Object.assign(cap.player,{level:MAX_LEVEL,exp:0,expToNext:0});
+cap.damageMonster(cap.monsters.get('m1'),9999,false,'player-self','at-cap',0);
+assert.equal(cap.player.exp,0);assert.equal(cap.player.level,MAX_LEVEL);
+const file=new URL('../../data/Monster/meadow-levels/review.js',import.meta.url);
+const data='// Generated by previews/youngleaf-hunt/verify-bands.mjs --write\nconst fieldReview='+JSON.stringify({review,sites:plan.sites.map(s=>({...s,i:records.findIndex(r=>r.key===s.key)})),nearest})+';\n';
+if(process.argv.includes('--write'))fs.writeFileSync(file,data);
+assert.equal(fs.readFileSync(file,'utf8').replaceAll('\r',''),data);
+console.log('32 routes and respawns, 27 profiles x 3 combat patterns, level cap passed. First paths by level:',nearest);

@@ -1,3 +1,5 @@
+import {mkdirSync} from 'node:fs';
+mkdirSync(new URL('dist/',import.meta.url),{recursive:true});
 import {createRequire} from 'node:module';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -23,7 +25,7 @@ try{
   await p.waitForTimeout(850);
   await snap('field');
   console.log('Room population',frame?.monsters.length);
-  assert.equal(frame?.monsters.length,18);
+  assert.equal(frame?.monsters.length,32);
   assert.equal(new Set(frame.monsters.map(([,m])=>m.typeId)).size,6);
   const me=()=>frame.players[0][1],slime=()=>new Map(frame.monsters).get('m1');
   const until=async (fn,ms=2500)=>{
@@ -31,16 +33,17 @@ try{
     while(!fn()&&Date.now()-start<ms)await p.waitForTimeout(18);
     if(!fn())throw Error('Timeout '+fn+' '+JSON.stringify([me(),slime(),events.map(([k])=>k)]));
   };
-  await p.keyboard.down('d');
-  await until(()=>me().x>=3900);
-  await p.keyboard.up('d');
-  await p.mouse.click(789,378);
+  await p.keyboard.down('a');await p.keyboard.down('w');
+  await until(()=>me().x<5420);
+  await p.keyboard.up('w');await p.keyboard.up('a');
+  await p.mouse.move(602,325);await p.mouse.down();
   await until(()=>slime()?.until>frame.at);
-  await p.waitForTimeout(85);
+  await p.mouse.up();await p.waitForTimeout(85);
   await snap('break');
   await until(()=>frame.at-slime().breakAt>=650);
   await p.keyboard.down('q');await p.waitForTimeout(100);await p.keyboard.up('q');
-  await until(()=>!slime()?.hp);
+  await p.waitForTimeout(300);await p.mouse.down();
+  await until(()=>!slime()?.hp);await p.mouse.up();
   await snap('win');
   assert(events.some(([k,e])=>k==='hit'&&e.broke));
   assert(events.some(([k,e])=>k==='hit'&&e.bonus));
