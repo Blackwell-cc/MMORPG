@@ -81,6 +81,7 @@ const BUMP_STEP: MonsterAttackStep = { move: SLIME_BUMP, triggerRange: 54 };
 const SLAM_STEP: MonsterAttackStep = { move: SLIME_SLAM, triggerRange: 80 };
 
 export interface MonsterTypeDef {
+  boss?: boolean;
   typeId: string;
   name: string;
   /** (G6.3) เลเวลมอน (ค่าทดลองจาก data/Monster/<key>.json) · ไม่มี = ไม่แสดง */
