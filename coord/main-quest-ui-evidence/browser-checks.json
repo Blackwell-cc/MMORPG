@@ -1,0 +1,111 @@
+{
+  "kind": "client-presentation-fixtures-not-combat-e2e",
+  "errors": [],
+  "results": [
+    {
+      "width": 1366,
+      "episode": 2,
+      "render": true,
+      "manualSubmit": true,
+      "doesNotCompleteLocally": true
+    },
+    {
+      "width": 1366,
+      "episode": 3,
+      "render": true,
+      "manualSubmit": true,
+      "doesNotCompleteLocally": true
+    },
+    {
+      "width": 1366,
+      "episode": 4,
+      "render": true,
+      "manualSubmit": true,
+      "doesNotCompleteLocally": true
+    },
+    {
+      "width": 1366,
+      "episode": 5,
+      "render": true,
+      "manualSubmit": true,
+      "doesNotCompleteLocally": true
+    },
+    {
+      "width": 1366,
+      "episode": 6,
+      "render": true,
+      "manualSubmit": true,
+      "doesNotCompleteLocally": true
+    },
+    {
+      "width": 1920,
+      "episode": 2,
+      "render": true,
+      "manualSubmit": true,
+      "doesNotCompleteLocally": true
+    },
+    {
+      "width": 1920,
+      "episode": 3,
+      "render": true,
+      "manualSubmit": true,
+      "doesNotCompleteLocally": true
+    },
+    {
+      "width": 1920,
+      "episode": 4,
+      "render": true,
+      "manualSubmit": true,
+      "doesNotCompleteLocally": true
+    },
+    {
+      "width": 1920,
+      "episode": 5,
+      "render": true,
+      "manualSubmit": true,
+      "doesNotCompleteLocally": true
+    },
+    {
+      "width": 1920,
+      "episode": 6,
+      "render": true,
+      "manualSubmit": true,
+      "doesNotCompleteLocally": true
+    },
+    {
+      "width": 390,
+      "episode": 2,
+      "render": true,
+      "manualSubmit": true,
+      "doesNotCompleteLocally": true
+    },
+    {
+      "width": 390,
+      "episode": 3,
+      "render": true,
+      "manualSubmit": true,
+      "doesNotCompleteLocally": true
+    },
+    {
+      "width": 390,
+      "episode": 4,
+      "render": true,
+      "manualSubmit": true,
+      "doesNotCompleteLocally": true
+    },
+    {
+      "width": 390,
+      "episode": 5,
+      "render": true,
+      "manualSubmit": true,
+      "doesNotCompleteLocally": true
+    },
+    {
+      "width": 390,
+      "episode": 6,
+      "render": true,
+      "manualSubmit": true,
+      "doesNotCompleteLocally": true
+    }
+  ]
+}

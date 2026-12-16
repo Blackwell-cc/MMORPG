@@ -36,6 +36,26 @@ test("far target navigates without acting; inspecting requires manual confirmati
  f.map("meadow-01");f.move(5760,3380);const v=view(3,"active");v.objective!.key="inspect-front";c.receive(v);
  c.press();assert.equal(f.talks.at(-1)!.action!.label,"ยืนยันการตรวจ");assert.equal(f.sent.length,0);
  f.talks.at(-1)!.action!.onPress();assert.equal(f.sent[0]!.action,"interact");
+ assert.equal(f.sent[0]!.objectiveKey,"inspect-front");
+ c.reconnect();assert.equal(f.sent[1]!.objectiveKey,"inspect-front");
+});
+
+test("submit result freezes completion dialogue across next snapshot and reconnect",()=>{
+ const f=fixture(),c=f.control;c.receive(view(2,"ready"));c.press();f.talks.at(-1)!.action!.onPress();
+ const requestId=f.sent[0]!.requestId;
+ c.result({requestId,ok:true,completedDialogue:[{speaker:"ไค",text:"ขอบใจนะ"}]});
+ const completion=f.talks.at(-1)!;assert.deepEqual(completion.lines,["ไค — ขอบใจนะ"]);
+ c.receive(view(3));c.reconnect();assert.equal(f.talks.at(-1),completion);
+ c.result({requestId,ok:true,completedDialogue:[{speaker:"ไค",text:"ขอบใจนะ"}]});
+ assert.equal(f.talks.length,2);assert.equal(c.view?.episode,3);
+});
+
+test("an old inspection dialogue cannot confirm a newer objective",()=>{
+ const f=fixture(),c=f.control;f.map("meadow-01");f.move(5760,3380);
+ const v=view(4,"active");v.objective!.key="inspect-back";c.receive(v);c.press();
+ const old=f.talks.at(-1)!.action!;
+ c.receive({...v,objective:{...v.objective!,key:"survey-return"}});old.onPress();
+ assert.equal(f.sent.length,0);
 });
 test("reconnect retains request identity; authoritative state clears stale pending",()=>{
  const f=fixture(),c=f.control;c.receive(view(2));c.press();f.talks[0]!.action!.onPress();

@@ -76,6 +76,8 @@ export interface DashFx {
 }
 
 export interface MonsterSprite {
+  /** Authoritative instance level; absent on legacy rooms. */
+  setLevel?(level: number | undefined): void;
   setPosition(x: number, y: number): void;
   setFacing(angle: number): void;
   setHp(hp: number, maxHp: number): void;

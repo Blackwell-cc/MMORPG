@@ -421,6 +421,7 @@ export class FieldScene extends Phaser.Scene {
   private tutorial?: TutorialControl;
   private mainQuest?: MainQuestControl;
   private pendingMainPoint?: MainQuestPoint;
+  private mainWalkActive=false;
   private mainQuestMarker?: Phaser.GameObjects.Text;
   private readonly pendingInteracts = new PendingRequests<{ npcId: string }>();
   /** (r8) ร้านรับซื้อที่เปิดอยู่ และคำขอขายที่รอผล (ส่งซ้ำด้วยรหัสเดิมหลังต่อใหม่ เซิร์ฟเวอร์ไม่ขายซ้ำ) */
@@ -482,8 +483,11 @@ export class FieldScene extends Phaser.Scene {
         notice: (t, tone) => this.hud.notice(t, tone),
       });
     }
+    this.autoWalk.onAutoWalkEnd = why => { if(why !== "arrived")this.pendingMainPoint=undefined; };
     this.mainQuest = new MainQuestControl({
       connected:()=>this.link.status==="connected",position:()=>this.selfPos(),mapId:()=>this.mapId,
+      walking:()=>!!this.pendingMainPoint||this.mainWalkActive,
+      stopNavigation:()=>this.cancelMainNavigation(),
       navigate:p=>this.navigateMainQuest(p),send:a=>this.link.sendMainQuestAction?.(a)??false,
       requestId:()=>this.newRequestId(),notice:t=>this.hud.notice(t,"warn"),
       talk:(id,title,lines,action)=>this.talk?.open(id,title,lines,action),
@@ -570,11 +574,15 @@ export class FieldScene extends Phaser.Scene {
     for (const [name, key] of HOTBAR_KEY_NAMES) this.keyTaps.watch(key, this.keys[name], Phaser.Input.Keyboard.Events.DOWN);
     for (const name of ONE_SHOT_KEYS) this.keyTaps.watch(name, this.keys[name], Phaser.Input.Keyboard.Events.DOWN);
     for (const name of MOVE_TAPS) this.keyTaps.watch(name, this.keys[name], Phaser.Input.Keyboard.Events.DOWN);
+    // Cancel queued main-quest travel even while transfer blocks movement.
+    for(const name of new Set<KeyName>([...MOVE_TAPS,"SHIFT","F","Q",...HOTBAR_KEY_NAMES.map(([name])=>name),...SKILL_KEYS.map(([name])=>name)])){
+      this.keys[name].on(Phaser.Input.Keyboard.Events.DOWN,()=>this.cancelMainNavigation());
+    }
     for (const [name] of SKILL_KEYS) this.keyTaps.watch(name, this.keys[name], Phaser.Input.Keyboard.Events.DOWN);
     this.input.mouse?.disableContextMenu();
     // จำการคลิกไว้จากเหตุการณ์ ไม่ใช่แค่ดูปุ่มตอนวาดเฟรม: คลิกเร็ว ๆ ที่กดและปล่อยระหว่างสองเฟรมจะได้ไม่หาย
     this.input.on(Phaser.Input.Events.POINTER_DOWN, (p: Phaser.Input.Pointer) => {
-      if (p.leftButtonDown()) this.basicQueuedAt = performance.now();
+      if (p.leftButtonDown()) {this.cancelMainNavigation();this.basicQueuedAt = performance.now();}
       if (p.rightButtonDown()) this.queueRightClick(p);
     });
 
@@ -650,6 +658,7 @@ export class FieldScene extends Phaser.Scene {
     // ClickMover หยุดเดิน (ทุกเหตุ) → แสงจุดคลิก: ติดจริงของคำสั่งล่าสุด = กากบาทครั้งเดียว · เหตุอื่นลืมจุดหมาย
     // เฟรมที่ห่างจากเฟรมก่อนนาน (หน้าเว็บค้าง) ทำให้ ClickMover รายงาน blocked ทั้งที่ไม่ได้ติด: ส่งช่วงห่างไปให้ไม่วาดกากบาท
     this.clickMove.onStop = (rec) => {
+      this.mainWalkActive=false;
       if (rec.stop) this.walkMarks.stopped(rec, rec.stop, performance.now(), this.frameGapMs);
       this.autoWalk.onClickStop(rec, performance.now());
     };
@@ -944,6 +953,7 @@ export class FieldScene extends Phaser.Scene {
       this.placeRemote(r, now);
       r.sprite.setPosition(r.rx, r.ry);
       r.sprite.setFacing(m.facing);
+      r.sprite.setLevel?.(m.level);
       r.sprite.setHp(m.hp, m.maxHp);
       r.sprite.setMode(m.mode);
       r.sprite.setTaunted?.((m.tauntUntil ?? 0) > this.serverNow);
@@ -1213,13 +1223,18 @@ export class FieldScene extends Phaser.Scene {
    * (แชมป์ G10.19) บรรทัดในตัวติดตามภารกิจ: ระหว่างบทสอน = ขั้นปัจจุบัน (ตัวเลขจากเซิร์ฟเวอร์) · ธงจบกำลังขึ้น = ว่าง
    * หลังจากนั้น = ภารกิจเดิมจาก S2C.quest (หัวหน้า 16 ธ.ค.)
    */
+  private cancelMainNavigation():void {
+    if(!this.pendingMainPoint&&!this.mainWalkActive)return;
+    this.pendingMainPoint=undefined;this.mainWalkActive=false;
+    this.autoWalk.stopAutoWalk();this.clickMove.cancel("replaced",this.selfPos(),performance.now());
+  }
   private navigateMainQuest(point:MainQuestPoint):void {
     this.talk?.close();
     const me=this.selfPos();if(!me)return;
     if(point.mapId!==this.mapId){
-      this.pendingMainPoint=point;
-      if(!this.autoWalk.startAutoWalk({kind:"gate",mapId:this.mapId,toMapId:point.mapId}))this.pendingMainPoint=undefined;
-    }else this.clickMove.start(me,this.clickTarget(point),performance.now());
+      this.pendingMainPoint=undefined;
+      if(this.autoWalk.startAutoWalk({kind:"gate",mapId:this.mapId,toMapId:point.mapId}))this.pendingMainPoint=point;
+    }else this.mainWalkActive=this.clickMove.start(me,this.clickTarget(point),performance.now());
   }
   private frameMainQuest():void {
     if(this.pendingMainPoint?.mapId===this.mapId && this.transferTo===undefined){
@@ -1325,6 +1340,7 @@ export class FieldScene extends Phaser.Scene {
     if (kind === "skill") msg.skillId = skillId;
     if (!this.link.sendAttack(msg)) return false;
     // (G10.20) ตี/ใช้สกิลเอง = ผู้เล่นคุมเอง หยุดนำทาง
+    this.pendingMainPoint=undefined;
     this.autoWalk.stopAutoWalk();
 
     this.pendingAttacks.add(requestId, { kind }, now);
@@ -1395,6 +1411,7 @@ export class FieldScene extends Phaser.Scene {
     if (this.pendingPickups.find((p) => p.dropId === dropId)) return; // ขอชิ้นนี้ไปแล้ว รอคำตอบ
     const requestId = this.newRequestId();
     if (!this.link.sendPickup({ requestId, dropId })) return;
+    this.pendingMainPoint=undefined;
     this.autoWalk.stopAutoWalk();
     this.pendingPickups.add(requestId, { dropId, itemTypeId: drop.itemTypeId, qty: drop.qty, x: drop.x, y: drop.y }, now);
   }
@@ -1842,6 +1859,7 @@ export class FieldScene extends Phaser.Scene {
 
   /** จำคลิกขวาเป็นจุดในโลกตอนคลิก ใช้ในเฟรมถัดไป (คลิกใหม่ก่อนใช้ = ใช้อันใหม่) */
   private queueRightClick(p: Phaser.Input.Pointer): void {
+    this.cancelMainNavigation();
     const w = p.positionToCamera(this.cameras.main) as Phaser.Math.Vector2;
     this.rightClick = { x: w.x, y: w.y };
   }
@@ -1861,6 +1879,7 @@ export class FieldScene extends Phaser.Scene {
     if (dialogOpen && !this.dialogWasOpen) this.clickMove.cancel("dialog", me, now);
     this.dialogWasOpen = dialogOpen;
     const click = this.rightClick;
+    if(pressed || tapped || click)this.pendingMainPoint=undefined;
     this.rightClick = undefined;
     // (G11.2) ขยับเอง = หยุดติดตามสมาชิก · ไม่ขยับ = เดินตามสมาชิกที่ติดตาม (ระบบเดินตามคลิก)
     if (pressed || click) {
@@ -2007,6 +2026,7 @@ export class FieldScene extends Phaser.Scene {
     }
     this.clickMove.cancel("dash", from, now);
     // (G10.20) พุ่งเอง = หยุดนำทาง (รวมตอนรอประตูย้ายแมพ ซึ่งไม่ได้เดินตามคลิกอยู่)
+    this.pendingMainPoint=undefined;
     this.autoWalk.stopAutoWalk();
     this.cutAttackForDash(now);
     // หันไปทางพุ่งจนพุ่งจบ (ภาพใช้ท่าวิ่งเดิมของนักรบ ขาวิ่งตามระยะที่เลื่อน)

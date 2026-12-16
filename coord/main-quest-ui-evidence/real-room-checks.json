@@ -1,0 +1,41 @@
+{
+  "kind": "real-colyseus-isolated-sqlite-seeded-objectives-not-combat-playthrough",
+  "errors": [],
+  "results": [
+    {
+      "episode": 2,
+      "accepted": true,
+      "submitted": true,
+      "serverFinal": "available",
+      "nextEpisode": 3
+    },
+    {
+      "episode": 3,
+      "accepted": true,
+      "submitted": true,
+      "serverFinal": "available",
+      "nextEpisode": 4
+    },
+    {
+      "episode": 4,
+      "accepted": true,
+      "submitted": true,
+      "serverFinal": "available",
+      "nextEpisode": 5
+    },
+    {
+      "episode": 5,
+      "accepted": true,
+      "submitted": true,
+      "serverFinal": "available",
+      "nextEpisode": 6
+    },
+    {
+      "episode": 6,
+      "accepted": true,
+      "submitted": true,
+      "serverFinal": "complete",
+      "nextEpisode": 6
+    }
+  ]
+}

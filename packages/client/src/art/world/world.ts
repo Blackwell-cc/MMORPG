@@ -428,6 +428,7 @@ export class ArtWorld implements WorldRenderer {
       // (G6.10) โล่และสตันจากสถานะห้อง
       setShield: (shield, shieldMax) => view.setShield(shield, shieldMax),
       setStun: (leftMs) => view.setStun(leftMs, nowS()),
+      setLevel: (level) => { view.level = level; },
       setHp: (hp, maxHp) => view.setHp(hp, maxHp),
       setMode: (mode: MonsterMode) => {
         const was = view.mode;
@@ -1645,7 +1646,8 @@ export class ArtWorld implements WorldRenderer {
     if (!m.targeted || m.hidden || m.hp <= 0 || !displaySettings.on("targetName")) return;
     // (G6.23) ระหว่างสตัน ชื่อหลบให้คำ BREAK และดาววน ป้ายโบนัส/เวลาใต้เท้าแทน (แบบ paint.mjs ที่สลับชื่อเป็นป้ายสตัน)
     if (m.stunLook(now)) return;
-    const name = MONSTER_TYPES[m.typeId]?.name;
+    const baseName = MONSTER_TYPES[m.typeId]?.name;
+    const name = baseName && (m.level === undefined ? baseName : `Lv. ${m.level}  ${baseName}`);
     const at = m.y - m.barOffset() - 18;
     if (name) atScreenSize(ctx, m.x, at, this.labelZoom, () => v34Text(ctx, name, m.x, at, 16 / UNIT, 4 / UNIT));
   }

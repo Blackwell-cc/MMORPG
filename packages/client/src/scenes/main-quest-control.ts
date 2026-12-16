@@ -4,6 +4,8 @@ export interface MainQuestHost {
  position():{x:number;y:number}|undefined;
  mapId():string;
  navigate(point:MainQuestPoint):void;
+ walking?():boolean;
+ stopNavigation?():void;
  send(action:MainQuestAction):boolean;
  requestId():string;
  talk(id:string,title:string,lines:string[],action?:{label:string;onPress:()=>void}):void;
@@ -14,6 +16,7 @@ export class MainQuestControl {
  view?:MainQuestView;
  private pending?:MainQuestAction;
  private pendingObjective?:string;
+ private pendingTitle?:string;
  constructor(private host:MainQuestHost){}
  receive(view:MainQuestView):void {
   const p=this.pending;
@@ -22,7 +25,11 @@ export class MainQuestControl {
  }
  result(result:MainQuestResult):void {
   if(result.requestId!==this.pending?.requestId)return;
+  const action=this.pending;
   this.pending=undefined;
+  if(result.ok&&action.action==="submit"&&result.completedDialogue?.length){
+   this.host.talk("main-quest-completed",this.pendingTitle??"ภารกิจสำเร็จ",result.completedDialogue.map(l=>l.speaker+" — "+l.text));
+  }
   if(!result.ok)this.host.notice(result.reason==="too-far"?"เข้าไปใกล้จุดหมายอีกนิดนะ":"ยังยืนยันไม่ได้ ลองตรวจภารกิจแล้วกดอีกครั้ง");
  }
  reconnect():void { if(this.pending)this.host.send(this.pending); }
@@ -43,7 +50,8 @@ export class MainQuestControl {
  }
  get guide(){
   if(!this.point)return;
-  return {label:this.near?"คุย / ตรวจ":"นำทาง",walking:false,onPress:()=>this.press()};
+  const walking=this.host.walking?.()??false;
+  return {label:walking?"หยุดนำทาง":this.near?"คุย / ตรวจ":"นำทาง",walking,onPress:()=>walking?this.host.stopNavigation?.():this.press()};
  }
  press():void {
   const v=this.view,p=this.point;if(!v||!p||!this.host.connected())return;
@@ -52,12 +60,13 @@ export class MainQuestControl {
   const text=v.dialogue.map(l=>l.speaker+" — "+l.text);
   this.host.talk(p.id,v.title,text.length?text:[v.objective?.label??v.title],
    action?{label:action==="accept"?"รับภารกิจ":action==="submit"?"ส่งเควส":"ยืนยันการตรวจ",
-    onPress:()=>this.confirm(action,v.questId)}:undefined);
+    onPress:()=>this.confirm(action,v.questId,v.objective?.key)}:undefined);
  }
- private confirm(action:MainQuestAction["action"],questId:string):void {
+ private confirm(action:MainQuestAction["action"],questId:string,objectiveKey?:string):void {
   if(this.pending||!this.host.connected()||this.view?.questId!==questId)return;
-  const message:MainQuestAction={requestId:this.host.requestId(),questId,action};
-  if(this.host.send(message)){this.pending=message;this.pendingObjective=this.view?.objective?.key;}
+  if(action==="interact"&&this.view.objective?.key!==objectiveKey)return;
+  const message:MainQuestAction={requestId:this.host.requestId(),questId,action,...(action==="interact"?{objectiveKey}:{})};
+  if(this.host.send(message)){this.pending=message;this.pendingObjective=this.view?.objective?.key;this.pendingTitle=this.view.title;}
  }
  read(){return {view:this.view,pending:this.pending,near:this.near};}
 }

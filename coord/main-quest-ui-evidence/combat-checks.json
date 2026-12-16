@@ -1,0 +1,21 @@
+{
+  "kind": "real-room-basic-attack-via-SDK-seeded-hunt4-HP1-and-seeded-survey-fixture",
+  "target": {
+    "id": "band-m2",
+    "x": 5760,
+    "y": 3380,
+    "level": 2
+  },
+  "before": {
+    "x": 4276,
+    "y": 3090
+  },
+  "after": {
+    "x": 4276,
+    "y": 3024.8139999998366
+  },
+  "killAdvanced": true,
+  "noAutomaticDialogue": true,
+  "walkAndInspectConfirmed": true,
+  "errors": []
+}
