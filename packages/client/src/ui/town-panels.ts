@@ -68,6 +68,9 @@ export class TalkDialog {
   private readonly nextLabel: HTMLSpanElement;
   private readonly page: HTMLSpanElement;
   private readonly hint: HTMLSpanElement;
+  /** (แชมป์ G10.19) ปุ่มยืนยันในบรรทัดสุดท้าย (สมัครสมาชิก / ส่งเควส) · ปิดเฉย ๆ ไม่ยืนยันอะไร */
+  private readonly actBtn: HTMLButtonElement;
+  private action?: { label: string; onPress: () => void };
   private readonly portrait: HTMLCanvasElement;
   private readonly portraitCtx: CanvasRenderingContext2D | null;
   private lines: string[] = [];
@@ -109,13 +112,22 @@ export class TalkDialog {
     this.nextBtn.style.setProperty("--skin-pressed", borderImage(questArt(QUEST_UI.nextPressed), QUEST_UI.nextPressed.nineSlice));
     this.nextLabel = el("span", "", this.nextBtn);
     this.nextBtn.addEventListener("click", () => this.next());
+    this.actBtn = el("button", "tdlg-act", foot);
+    this.actBtn.type = "button";
+    this.actBtn.hidden = true;
+    this.actBtn.addEventListener("click", () => {
+      const a = this.action;
+      this.close();
+      a?.onPress();
+    });
   }
 
   get isOpen(): boolean {
     return !this.root.hidden;
   }
 
-  open(npcId: string, name: string, lines: readonly string[]): void {
+  open(npcId: string, name: string, lines: readonly string[], action?: { label: string; onPress: () => void }): void {
+    this.action = action;
     if (npcId !== this.speakerNpc) {
       this.clearSpeaker();
       this.speakerNpc = "";
@@ -184,10 +196,12 @@ export class TalkDialog {
   close(): void {
     this.root.hidden = true;
     this.npcId = "";
+    this.action = undefined;
   }
 
-  read(): { open: boolean; npcId: string; name: string; line: string; index: number; count: number; speaker: string; portraitPaints: number; portraitInk: number } {
+  read(): { open: boolean; npcId: string; name: string; line: string; index: number; count: number; speaker: string; portraitPaints: number; portraitInk: number; action: string } {
     return {
+      action: this.actBtn.hidden ? "" : (this.actBtn.textContent ?? ""),
       open: this.isOpen,
       npcId: this.npcId,
       name: this.name.textContent ?? "",
@@ -226,6 +240,12 @@ export class TalkDialog {
     this.hint.replaceChildren();
     keyChip(this.hint);
     this.hint.append(last ? TH.town.dialogHintLast : TH.town.dialogHintNext);
+    const act = last ? this.action : undefined;
+    this.actBtn.hidden = !act;
+    if (act) {
+      this.actBtn.textContent = act.label;
+      this.actBtn.focus({ preventScroll: true });
+    }
   }
 }
 
@@ -452,6 +472,10 @@ export function ensurePanelStyle(): void {
 .tdlg-page{font-size:15px;font-weight:600}
 .tdlg-hint{display:flex;align-items:center}
 .tdlg-next{cursor:pointer;border:0;background:none;padding:0;width:120px;height:40px;display:grid;place-items:center;margin-left:auto;font:600 17px Prompt,Tahoma,sans-serif;color:#39291f;white-space:pre;filter:drop-shadow(0 2px 1px #421e162f)}
+.tdlg-act{cursor:pointer;height:40px;padding:0 18px;margin-left:10px;border:2px solid #0d3b31;border-radius:9px;background:linear-gradient(#2f7a63,#18503f);color:#fff3cf;font:600 17px Prompt,Tahoma,sans-serif;box-shadow:inset 0 0 0 1px #8fd1b2,0 2px 0 #0b2a22}
+.tdlg-act:hover{filter:brightness(1.1)}
+.tdlg-act:focus-visible{outline:3px solid #fff2ad;outline-offset:2px}
+.tdlg-act[hidden]{display:none}
 .tdlg-next:hover::before{border-image:var(--skin-hover)}
 .tdlg-next:active::before{border-image:var(--skin-pressed)}
 .tdlg-next:active{transform:translateY(1px)}

@@ -1052,44 +1052,6 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
   // ---------- มอนตาย: EXP และของดรอป ----------
 
-<<<<<<< HEAD
-  /** killerId = คนที่ตีปิด (G11.3 กติกาแยกตามผู้สังหาร) */
-  private onMonsterKilled(m: MonsterBrain, killerId?: string) {
-    const shares = [...m.damageBy].map(([playerId, damage]) => ({ playerId, damage }));
-    const life = m.spawnSeq;
-    const at = { x: m.state.x, y: m.state.y };
-    m.die(this.now);
-
-    // กติกาทดลอง: แบ่ง EXP ตามสัดส่วนดาเมจ คนที่ออกจากห้องไปแล้วไม่ได้ส่วนของตัวเอง
-    // (ลูกทีม ก 14 ธ.ค. ขั้น 2) Job EXP: ก้อนของมอน = EXP × อัตราในตาราง (ปัดลง) แล้วแบ่งตามดาเมจด้วยฟังก์ชันเดียวกับ EXP
-    // (G11.3) ปาร์ตี้: ส่วนของปาร์ตี้แบ่งตามกติกา EXP ของปาร์ตี้ · ไม่มีปาร์ตี้ = แบ่งตามดาเมจแบบเดิมทุกประการ
-    const partyOf = this.party?.killPartyOf() ?? (() => undefined);
-    const jobShare = new Map(splitKillExp(jobExpFromBaseExp(m.def.exp), shares, partyOf, killerId).map((r) => [r.playerId, r.exp]));
-    for (const row of splitKillExp(m.def.exp, shares, partyOf, killerId)) {
-      const job = jobShare.get(row.playerId) ?? 0;
-      if (row.exp <= 0 && job <= 0) continue;
-      const rt = this.runtimeByPlayerId(row.playerId);
-      if (!rt) continue;
-      // รหัสรางวัลรวมรหัสห้อง เพราะรหัสมอนและลำดับชีวิตเริ่มใหม่ทุกครั้งที่เปิดห้องหรือเซิร์ฟเวอร์ใหม่ (แก้ตอนรวมงาน · หัวหน้า)
-      this.grantKillExp(rt, m.id, `${this.roomId}:${m.id}:${life}:${row.playerId}`, row.exp, job);
-      // (G11.3) คืนมานาจากการล่าเฉพาะคนที่ตีเอง · ส่วนแบ่งปาร์ตี้ได้ EXP อย่างเดียว (ไม่มีปาร์ตี้ = ทุกแถวตีเอง เหมือนเดิม)
-      if (row.byDamage) this.refundHuntMp(rt);
-    }
-
-    // (G7.21 แชมป์ 15 ธ.ค.) หลายรายการต่อการตาย: วางเป็นตารางรอบจุดที่ตาย ไม่ทับกันและไม่ทับของกีดขวาง
-    // (G11.3) สิทธิ์เก็บต่อกองตามกติกาของปาร์ตี้ที่ทำดาเมจรวมมากที่สุด · กลุ่มเดี่ยว = สุ่มครั้งเดียว คนทำดาเมจมากสุดเก็บก่อนแบบเดิม
-    const rolled = planKillDrops({ table: m.def.drops, shares, partyOf, rng: this.rng, stackCap: itemStackCap });
-    const spots = layoutDrops(this.cfg.collision, at, rolled.length);
-    const drops = rolled.map((d, i) => ({ ...d, x: spots[i]!.x, y: spots[i]!.y }));
-    if (drops.length > 0) {
-      const records = getServices().loot.spawnDrops({
-        monsterId: m.id,
-        x: at.x,
-        y: at.y,
-        topDamagePlayerId: topDamagePlayer(shares),
-        drops,
-        now: this.now,
-=======
   private spawnTutorialJelly(rt:PlayerRuntime, pending:{dropId:string;qty:number}|undefined) {
     if(!pending)return;
     const loot=getServices().loot;
@@ -1099,19 +1061,20 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     this.spawnedDrops.add(drop!.dropId);this.syncDrops();
   }
 
-  private onMonsterKilled(m: MonsterBrain) {
+  private onMonsterKilled(m: MonsterBrain, killerId?: string) {
     const shares=[...m.damageBy].map(([playerId,damage])=>({playerId,damage})),life=m.spawnSeq;
     const at={x:m.state.x,y:m.state.y};m.die(this.now);
-    const top=topDamagePlayer(shares),rolled=rollDrops(m.def.drops,this.rng);
+    const partyOf=this.party?.killPartyOf()??(()=>undefined);
+    const top=topDamagePlayer(shares),rolled=planKillDrops({table:m.def.drops,shares,partyOf,rng:this.rng,stackCap:itemStackCap});
     const natural=rolled.filter(d=>d.itemTypeId==="mat.slime-jelly").reduce((n,d)=>n+d.qty,0);
     let converted=false;
     const jobs:Promise<unknown>[]=[];
-    const jobShare=new Map(splitExpByDamage(jobExpFromBaseExp(m.def.exp),shares).map(r=>[r.playerId,r.exp]));
-    for(const row of splitExpByDamage(m.def.exp,shares)){
+    const jobShare=new Map(splitKillExp(jobExpFromBaseExp(m.def.exp),shares,partyOf,killerId).map(r=>[r.playerId,r.exp]));
+    for(const row of splitKillExp(m.def.exp,shares,partyOf,killerId)){
       const job=jobShare.get(row.playerId)??0;if(row.exp<=0&&job<=0)continue;
       const rt=this.runtimeByPlayerId(row.playerId);if(!rt)continue;
       const rewardId=`${this.roomId}:${m.id}:${life}:${row.playerId}`;
-      this.grantKillExp(rt,m.id,rewardId,row.exp,job);this.refundHuntMp(rt);
+      this.grantKillExp(rt,m.id,rewardId,row.exp,job);if(row.byDamage)this.refundHuntMp(rt);
       const tutorial=getServices().tutorial;
       const lootJob=tutorial&&m.def.typeId==="slime.leaf"
         ? tutorial.killLoot(rt.playerId,rewardId,rt.playerId===top?natural:0).then(r=>{
@@ -1121,7 +1084,6 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       jobs.push(lootJob);
       rt.saves=rt.saves.then(async()=>{
         await tutorialFact({send:(t,p)=>this.sendToPlayer(rt.playerId,t,p)},rt.playerId,{kind:"kill",typeId:m.def.typeId,key:rewardId},"FieldRoom",FIRST_MAP.id);
->>>>>>> origin/codex/quest-episode1-integration
       });
 
       rt.saves=rt.saves.catch(err=>console.error("[FieldRoom] tutorial credit",err));

@@ -63,7 +63,8 @@ import { warmSkillFx } from "../skill-warmup.ts";
 import { PropLayer } from "./props.ts";
 import { hasMapArt, MapArt, type MapArtStats } from "./map-art.ts";
 import { NpcArtView } from "../town/npc-view.ts";
-import { drawTownTag } from "../town/town-tags.ts";
+import { drawTownTag, QUEST_MARK_HIT, questMarkCenter } from "../town/town-tags.ts";
+import { plateLabel, type QuestMarkKind } from "../../logic/tutorial.ts";
 import { shownMarkers } from "../../logic/town-markers.ts";
 import { stackPlates, type Plate } from "../../logic/nameplates.ts";
 import { overheadMpFraction, type OwnMp } from "../../logic/overhead-mp.ts";
@@ -245,6 +246,9 @@ export class ArtWorld implements WorldRenderer {
   private bonusTags: Array<{ time: number; x: number; y: number; pct: number }> = [];
   /** ซูมกล้องของเฟรมนี้ (V80 ของทีม ก: 0.805–1.5) ป้ายบนโลกใช้คงขนาดบนจอ */
   private labelZoom = 1;
+  /** (แชมป์ G10.19) เครื่องหมายเควสปัจจุบัน และกรอบคลิกของมันในพิกัดโลก (วัดตอนวาด) */
+  private questMarkSpec?: { npcId: string; kind: QuestMarkKind };
+  private questMarkHit?: { npcId: string; x: number; y: number; hw: number; hh: number };
   private shakeAt = -20;
   private shakeStrength = 0;
   private audio: AudioContext | undefined;
@@ -1168,6 +1172,7 @@ export class ArtWorld implements WorldRenderer {
     const markers = this.props?.art?.markers;
     if (!markers?.length || !this.layout) return;
     const npcs = [...this.npcs];
+    this.questMarkHit = undefined;
     const tags = shownMarkers(
       markers,
       npcs.map((n) => n.init),
@@ -1180,9 +1185,28 @@ export class ArtWorld implements WorldRenderer {
       if (this.layout.id === "town-01" && t.linkId === "meadow-gate") continue;
       if (t.x < view.x - 240 || t.x > view.right + 240 || t.y < view.y - 40 || t.y > view.bottom + 40) continue;
       const npc = t.npcId ? npcs.find((n) => n.init.id === t.npcId) : undefined;
-      atScreenSize(ctx, t.x, t.y, this.labelZoom, () => drawTownTag(ctx, t, !!npc?.inRange, now, "E"));
+      const mark = t.npcId && this.questMarkSpec?.npcId === t.npcId ? this.questMarkSpec.kind : undefined;
+      const tag = t.npcId ? { ...t, label: plateLabel(t.npcId, t.label) } : t;
+      atScreenSize(ctx, t.x, t.y, this.labelZoom, () => drawTownTag(ctx, tag, !!npc?.inRange, now, "E", mark));
+      if (mark && t.npcId) {
+        const z = this.labelZoom > 0 ? this.labelZoom : 1;
+        const c = questMarkCenter(t.y);
+        this.questMarkHit = { npcId: t.npcId, x: t.x, y: t.y + (c - t.y) / z, hw: QUEST_MARK_HIT.w / 2 / z, hh: QUEST_MARK_HIT.h / 2 / z };
+      }
     }
     ctx.restore();
+  }
+
+  /** (แชมป์ G10.19) เครื่องหมายเควสเหนือป้าย NPC */
+  setQuestMark(mark: { npcId: string; kind: QuestMarkKind } | undefined): void {
+    this.questMarkSpec = mark;
+    if (!mark) this.questMarkHit = undefined;
+  }
+
+  questMarkAt(p: { x: number; y: number }): string | undefined {
+    const h = this.questMarkHit;
+    if (!h || !this.questMarkSpec || h.npcId !== this.questMarkSpec.npcId) return undefined;
+    return Math.abs(p.x - h.x) <= h.hw && Math.abs(p.y - h.y) <= h.hh ? h.npcId : undefined;
   }
 
   /**

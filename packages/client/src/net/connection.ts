@@ -25,6 +25,7 @@
 // - หมดเวลาติดกัน JOIN_TIMEOUTS_BEFORE_GIVING_UP ครั้ง: หยุด (สถานะ stopped ส่ง canRetry) ฉากขึ้นปุ่ม "ลองอีกครั้ง" → retryNow()
 // - ครั้งที่หมดเวลาไปแล้วแต่ได้ห้องทีหลัง: ออกจากห้องนั้นทันที ไม่ใช้ (กันเข้าซ้อน) · การตาม 4310 ทำงานเหมือนเดิม
 import { Client, CloseCode, type Room } from "@colyseus/sdk";
+import { TUTORIAL_CONFIRM_MESSAGE, TUTORIAL_MESSAGE, TUTORIAL_RESULT_MESSAGE, type TutorialConfirmMessage, type TutorialEvent, type TutorialResult } from "./tutorial-protocol.ts";
 import {
   GAME_PORT,
   RECONNECT_WINDOW_SECONDS,
@@ -414,6 +415,9 @@ export class ColyseusLink implements GameLink {
   /** (แชมป์ G1.2) ตั้งชื่อตัวละคร · ฉากส่งเฉพาะหลังได้ nameRequired */
   sendChooseName(msg: ChooseNameMessage): boolean {
     return this.send(CHOOSE_NAME_MESSAGE, msg);
+  /** (แชมป์ G10.19) ยืนยันขั้นบทสอนกับเจ้าหน้าที่กิลด์ */
+  sendTutorialConfirm(msg: TutorialConfirmMessage): boolean {
+    return this.send(TUTORIAL_CONFIRM_MESSAGE, msg);
   }
 
   /** ห้องที่อยู่ตอนนี้ หรือห้องที่กำลังจะเข้า (ทดสอบ) */
@@ -584,6 +588,9 @@ export class ColyseusLink implements GameLink {
     room.onMessage(S2C.partyInvites, (e) => this.emitter.emit("partyInvites", e));
     room.onMessage(S2C.partyResult, (e) => this.emitter.emit("partyResult", e));
     room.onMessage(S2C.partyEvent, (e) => this.emitter.emit("partyEvent", e));
+    // (แชมป์ G10.19) บทสอน V109b · รับเฉย ๆ ได้แม้เซิร์ฟเวอร์ยังไม่ส่ง
+    room.onMessage(TUTORIAL_MESSAGE, (e: TutorialEvent) => this.emitter.emit("tutorial", e));
+    room.onMessage(TUTORIAL_RESULT_MESSAGE, (e: TutorialResult) => this.emitter.emit("tutorialResult", e));
     room.onMessage(S2C.transfer, (e: TransferEvent) => this.beginTransfer(room, e));
 
     room.onDrop((code) => {
