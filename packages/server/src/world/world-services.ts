@@ -47,6 +47,7 @@ export async function sendQuestSnapshot(
 ): Promise<void> {
   try {
     client.send(S2C.quest, await questSnapshot(playerId));
+    if(getServices().mainQuest)client.send("mainQuest",await getServices().mainQuest!.view(playerId));
     // (G10.2 แชมป์) บทสอนส่งพร้อมภารกิจตอนเข้าห้องและต่อใหม่ · ไม่มีบริการ = ไม่ส่ง (เครื่องผู้เล่นไม่แสดงตัวติดตาม)
     const tutorial = getServices().tutorial;
     if (tutorial && mapId) client.send(S2C.tutorial, await tutorial.view(playerId, mapId));

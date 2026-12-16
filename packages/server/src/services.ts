@@ -6,6 +6,7 @@ import type { EquipmentService } from "./items/equipment-service.ts";
 import type { ItemService } from "./items/item-service.ts";
 import type { StorageService } from "./items/storage-service.ts";
 import type { ShopService } from "./shop/shop-service.ts";
+import type { MainQuestService } from "./main-quest/main-quest-service.ts";
 import type { TutorialService } from "./tutorial/tutorial-service.ts";
 import type { GrowthLedger } from "./persistence/types.ts";
 
@@ -47,6 +48,7 @@ export interface ServerServices {
    * createDurableServices() ใส่ตัว SQLite ให้แล้ว (เลื่อนขั้นกับรางวัลอยู่รายการเดียวกับกระเป๋า)
    */
   tutorial?: TutorialService;
+  mainQuest?: MainQuestService;
 }
 
 let current: ServerServices | null = null;
