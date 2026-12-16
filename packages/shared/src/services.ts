@@ -43,6 +43,9 @@ export interface GrowthRecord {
 }
 
 export interface DropSpec {
+  /** Server-only stable tutorial entitlement. */
+  persistentId?: string;
+  exclusive?: boolean;
   itemTypeId: string;
   qty: number;
   /**

@@ -6,6 +6,7 @@ import type { EquipmentService } from "./items/equipment-service.ts";
 import type { ItemService } from "./items/item-service.ts";
 import type { StorageService } from "./items/storage-service.ts";
 import type { ShopService } from "./shop/shop-service.ts";
+import type { TutorialService } from "./tutorial/tutorial-service.ts";
 import type { GrowthLedger } from "./persistence/types.ts";
 
 export interface ServerServices {
@@ -41,6 +42,11 @@ export interface ServerServices {
    * createDurableServices() ใส่ตัว SQLite ให้แล้ว · createMemoryServices() ใส่ตัวในหน่วยความจำ
    */
   storage?: StorageService;
+  /**
+   * (G10.2 แชมป์ 16 ธ.ค.) บทสอนต่อกัน · ไม่ใส่ = ไม่มีบทสอน (C2S.tutorial ตอบ rejected "tutorial-unavailable" และ S2C.quest ไม่มี tutorial)
+   * createDurableServices() ใส่ตัว SQLite ให้แล้ว (เลื่อนขั้นกับรางวัลอยู่รายการเดียวกับกระเป๋า)
+   */
+  tutorial?: TutorialService;
 }
 
 let current: ServerServices | null = null;

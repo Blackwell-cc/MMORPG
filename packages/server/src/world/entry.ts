@@ -13,12 +13,19 @@ import { getPresence, joinRedirect, type PresenceBoard } from "./presence.ts";
 import { getTransferDesk, type TransferDesk } from "./transfer-desk.ts";
 import { worldStore } from "./world-services.ts";
 
-/** แมพของตัวละครใหม่ ค่าเริ่ม = ทุ่ง จนกว่าเจ้าของเลือก (เปลี่ยนได้ทางทดสอบ/เครื่องมือพัฒนาเท่านั้น) */
+/**
+ * (G10.2 แชมป์ 16 ธ.ค. 2026 หัวหน้าตัดสิน) เกมจริง: ตัวละครใหม่เริ่มในหมู่บ้าน หน้ากิลด์ (จุดเกิดเมือง = จุดกิลด์ใน V69)
+ * เพราะลำดับของเจ้าของเริ่ม "สร้างตัวละคร → สมัครที่กิลด์" · เซิร์ฟเวอร์จริง (src/index.ts) เรียก configureEntry ด้วยค่านี้
+ * ตัวละครที่เคยเข้าแมพแล้วใช้แมพล่าสุดตามเดิม
+ */
+export const GAME_NEW_CHARACTER_MAP: string = TOWN_MAP_ID;
+
+/** แมพของตัวละครใหม่ในโปรเซสนี้ · ค่าเริ่มของโมดูล = ทุ่ง (เทสต์และเซิร์ฟเวอร์ทดสอบ e2e เดิม) · เกมจริงตั้งเป็น GAME_NEW_CHARACTER_MAP */
 let newCharacterMap: string = FIRST_MAP.id;
 
 /**
- * ทดสอบ/เซิร์ฟเวอร์ทดสอบ e2e เท่านั้น: ให้ตัวละครใหม่เริ่มแมพอื่น (เช่นเทสต์ลานกิลด์ที่เข้าเมืองตรง ๆ)
- * เกมจริงไม่เรียก · ต้องเป็นแมพที่มีห้อง
+ * ให้ตัวละครใหม่เริ่มแมพอื่น · เกมจริงเรียกตอนเปิดเซิร์ฟเวอร์ด้วย GAME_NEW_CHARACTER_MAP (G10.2)
+ * เทสต์เรียกได้ (เช่นเทสต์ลานกิลด์ที่เข้าเมืองตรง ๆ) · ต้องเป็นแมพที่มีห้อง
  */
 export function configureEntry(opts: { newCharacterMap?: string }): void {
   if (opts.newCharacterMap !== undefined) {
@@ -34,7 +41,7 @@ export function resetEntry(): void {
 
 /**
  * แมพที่ตัวละครต้องเข้าเมื่อเปิดเกม (ไม่มีตั๋ว): กลับแมพล่าสุด
- * ตัวละครใหม่ (ยังไม่เคยเข้าแมพไหน) = ทุ่ง จนกว่าเจ้าของเลือก · แมพที่ไม่มีห้องแล้ว = เมือง (ที่ปลอดภัย)
+ * ตัวละครใหม่ (ยังไม่เคยเข้าแมพไหน) = newCharacterMap (เกมจริง = เมือง หน้ากิลด์) · แมพที่ไม่มีห้องแล้ว = เมือง (ที่ปลอดภัย)
  */
 export function entryMapFor(lastMapId: string | null): string {
   if (lastMapId === null) return newCharacterMap;
