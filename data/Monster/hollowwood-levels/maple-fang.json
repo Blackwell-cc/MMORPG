@@ -9,7 +9,8 @@
     "scale": "approved",
     "abilityDesign": "approved",
     "balance": "proposed",
-    "moveIcon": "pending-review"
+    "moveIcon": "pending-review",
+    "drops": "proposed"
   },
   "concept": {
     "file": "../hollowwood-shapes/field-review/atlas.png",
@@ -178,6 +179,107 @@
     "animations": {
       "stun": "ขาหน้าคลายปม หน้ากากก้ม ใบเมเปิลลู่ลง"
     },
-    "drops": null
+    "drops": [
+      {
+        "pool": "material",
+        "catalogKey": "hw-maple-fang-material",
+        "name": "แก่นรากเมเปิล",
+        "itemTypeId": null,
+        "sellPrice": 11,
+        "chance": 0.83,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "pool": "herb",
+        "catalogKey": "herb.hibiscus",
+        "name": "กลีบชบาแดง",
+        "itemTypeId": "herb.hibiscus",
+        "sellPrice": 2,
+        "chance": 0.4,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "pool": "trade",
+        "catalogKey": "hw-maple-fang-trade",
+        "name": "ใบเมเปิลแดง",
+        "itemTypeId": null,
+        "sellPrice": 8,
+        "chance": 0.15,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "pool": "collectible",
+        "catalogKey": "hw-maple-fang-collectible",
+        "name": "ยางเมเปิลหอม",
+        "itemTypeId": null,
+        "sellPrice": 24,
+        "chance": 0.03,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "pool": "treasure",
+        "catalogKey": "hw-maple-fang-treasure",
+        "name": "เขี้ยวเมเปิลแก้ว",
+        "itemTypeId": null,
+        "sellPrice": 140,
+        "chance": 0.003,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "pool": "equipment",
+        "catalogKey": "weapon.moon-alpha-sword",
+        "name": "ดาบจ่าฝูงจันทรา",
+        "itemTypeId": "weapon.moon-alpha-sword",
+        "sellPrice": 400,
+        "chance": 0.0016,
+        "min": 1,
+        "max": 1,
+        "slot": "right-hand",
+        "minLevel": 15
+      },
+      {
+        "pool": "equipment",
+        "catalogKey": "top.moon-alpha-outfit",
+        "name": "เสื้อจ่าฝูงจันทรา",
+        "itemTypeId": "top.moon-alpha-outfit",
+        "sellPrice": 375,
+        "chance": 0.0012,
+        "min": 1,
+        "max": 1,
+        "slot": "body",
+        "minLevel": 15
+      },
+      {
+        "pool": "mapRare",
+        "catalogKey": "hw-hollow-warden",
+        "name": "หมวกผู้เฝ้าโพรง",
+        "itemTypeId": null,
+        "sellPrice": 250,
+        "chance": 0.0005,
+        "min": 1,
+        "max": 1,
+        "slot": "head",
+        "minLevel": 10,
+        "exclusiveGroup": "forest-relic"
+      },
+      {
+        "pool": "mapRare",
+        "catalogKey": "hw-verdant-fang",
+        "name": "ดาบเขี้ยวพฤกษา",
+        "itemTypeId": null,
+        "sellPrice": 450,
+        "chance": 0.0001,
+        "min": 1,
+        "max": 1,
+        "slot": "right-hand",
+        "minLevel": 15,
+        "exclusiveGroup": "forest-relic"
+      }
+    ]
   }
 }
