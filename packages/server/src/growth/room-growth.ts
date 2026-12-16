@@ -4,7 +4,7 @@
 // - ทุกคน: PlayerState.jobLevel (สถานะห้อง)
 // - เจ้าของตัวละครคนเดียว: มานา Job EXP สเตตัส แต้ม ระดับสกิล ผ่าน S2C.growth (GrowthSnapshot)
 //
-// ลงแต้ม (C2S.allocateStats / C2S.learnSkills):
+// ลงแต้ม (C2S.allocateStats / C2S.learnSkills) และรีเซ็ต (C2S.resetGrowth · G4.8 ปิดไว้จนเจ้าของรับกติกา data/growth-reset.ts):
 // - requestId ผิดรูป = rejected "bad-request" · ถือตั๋วย้ายแมพ (คำขอใหม่) = rejected "transferring" · บันทึกพัง = rejected "save-error"
 // - คำขอเดิมระหว่างทำหรือหลังเสร็จในห้องนี้ = งานเดียวกัน ผลเดียวกัน (จำ 64 คำขอล่าสุดต่อผู้เล่น)
 // - คำขอที่สำเร็จแล้ว (ห้องไหนก็ได้ ก่อนปิดเปิดเซิร์ฟเวอร์ก็ได้) ฐานข้อมูลตอบผลเดิม repeated: true ไม่หักแต้มซ้ำ
@@ -12,17 +12,28 @@
 //
 // ทีม ก (ขั้น 2) ใช้ GrowthSeat: mp / maxMp / jobExp / jobLevel แล้วเรียก markDirty() ห้องส่ง S2C.growth ให้เองไม่เกินรอบละครั้ง (flushGrowth)
 
-import { REJECT_TRANSFERRING, S2C, type AllocateStatsResult, type GrowthSnapshot, type LearnSkillsResult, type RejectedEvent } from "@upclass/shared";
+import {
+  REJECT_TRANSFERRING,
+  S2C,
+  type AllocateStatsResult,
+  type GrowthSnapshot,
+  type LearnSkillsResult,
+  type RejectedEvent,
+  type ResetGrowthResult,
+} from "@upclass/shared";
 import {
   decideAllocate,
   decideLearn,
+  decideReset,
   effectiveStats,
   growthSnapshot,
   playerMaxMp,
   type JobLevelResult,
 } from "@upclass/shared/rules/growth.ts";
 import type { GrowthRecord } from "@upclass/shared";
+import { GROWTH_RESET, type GrowthResetRules } from "@upclass/shared/data/growth-reset.ts";
 import { getServices } from "../services.ts";
+import { inventorySnapshot } from "../items/inventory-snapshot.ts";
 import type { GrowthLedger, GrowthLoad } from "../persistence/types.ts";
 import { isRequestId } from "../shop/shop-service.ts";
 import { MAX_REQUEST_ID_LENGTH } from "../loot/rules.ts";
@@ -61,7 +72,18 @@ export function loadGrowthFor(playerId: string): Promise<GrowthLoad> {
 /** คำตอบที่ตัดสินแล้ว · ตอนส่งเติม growth ปัจจุบันทุกครั้ง */
 type Decided =
   | { type: typeof S2C.allocateStatsResult; payload: Omit<AllocateStatsResult, "growth">; ok: boolean }
-  | { type: typeof S2C.learnSkillsResult; payload: Omit<LearnSkillsResult, "growth">; ok: boolean };
+  | { type: typeof S2C.learnSkillsResult; payload: Omit<LearnSkillsResult, "growth">; ok: boolean }
+  | { type: typeof S2C.resetGrowthResult; payload: Omit<ResetGrowthResult, "growth">; ok: boolean };
+
+/** ชนิดคำขอเติบโต · reset = G4.8 */
+export type GrowthRequestKind = "stats" | "skills" | "reset";
+
+/** กติการีเซ็ตที่ห้องใช้ (ทดสอบตั้งค่าได้ · ค่าจริง GROWTH_RESET ปิดไว้) */
+let resetRules: GrowthResetRules = GROWTH_RESET;
+/** ทดสอบเท่านั้น: ตั้งกติการีเซ็ต (ไม่ใส่ = กลับเป็นค่าจริง) */
+export function setGrowthResetRulesForTest(rules?: GrowthResetRules): void {
+  resetRules = rules ?? GROWTH_RESET;
+}
 
 /** ข้อมูลเติบโตของผู้เล่น 1 คนในห้อง (อยู่ฝั่งเซิร์ฟเวอร์ ส่งให้เจ้าของผ่าน S2C.growth) */
 export class GrowthSeat {
@@ -137,9 +159,9 @@ const requestIdOf = (raw: unknown): string | undefined => {
   return typeof id === "string" && id.length > 0 ? id.slice(0, MAX_REQUEST_ID_LENGTH) : undefined;
 };
 
-/** รับ C2S.allocateStats ("stats") หรือ C2S.learnSkills ("skills") แล้วตอบเจ้าของตัวละคร */
+/** รับ C2S.allocateStats ("stats") C2S.learnSkills ("skills") หรือ C2S.resetGrowth ("reset") แล้วตอบเจ้าของตัวละคร */
 export async function handleGrowthRequest(
-  kind: "stats" | "skills",
+  kind: GrowthRequestKind,
   client: Sendable,
   seat: GrowthSeat,
   raw: unknown,
@@ -173,15 +195,19 @@ export async function handleGrowthRequest(
     if (first && decided.ok) {
       seat.dirty = false;
       client.send(S2C.growth, growth);
+      // ใช้ตั๋วรีเซ็ต = กระเป๋าเปลี่ยน
+      if (decided.type === S2C.resetGrowthResult && decided.payload.cost === "ticket") {
+        client.send(S2C.inventory, await inventorySnapshot(getServices(), ctx.playerId));
+      }
     }
   } catch (err) {
-    console.error(`[${ctx.room}] ลงแต้ม${kind === "stats" ? "สเตตัส" : "สกิล"}ไม่สำเร็จ (ระบบบันทึก)`, err);
+    console.error(`[${ctx.room}] ${kind === "stats" ? "ลงแต้มสเตตัส" : kind === "skills" ? "ลงแต้มสกิล" : "รีเซ็ตแต้ม"}ไม่สำเร็จ (ระบบบันทึก)`, err);
     reject(client, requestId, "save-error");
   }
 }
 
 async function decideGrowth(
-  kind: "stats" | "skills",
+  kind: GrowthRequestKind,
   seat: GrowthSeat,
   raw: Record<string, unknown>,
   requestId: string,
@@ -191,6 +217,38 @@ async function decideGrowth(
   // ค่าตอนได้รับคำขอ (เซิร์ฟเวอร์เป็นคนตัดสิน ไม่ใช้ค่าจากเครื่องผู้เล่น)
   const level = ctx.level;
   const jobLevel = seat.jobLevel;
+  if (kind === "reset") {
+    const rules = resetRules;
+    const out = await ledger.commitReset({
+      playerId: ctx.playerId,
+      requestId,
+      decide: ({ record, countItem }) =>
+        decideReset({ level, record, scope: raw["scope"], ticketsOwned: rules.ticketItemId ? countItem(rules.ticketItemId) : 0, rules }),
+    });
+    seat.record = out.record;
+    if (out.repeated) {
+      const r = out.result;
+      return {
+        type: S2C.resetGrowthResult,
+        ok: true,
+        payload: { requestId, ok: true, scope: r.scope, cost: r.cost, ...(r.ticketItemId ? { ticketItemId: r.ticketItemId } : {}), refunded: r.refunded, repeated: true },
+      };
+    }
+    const d = out.decision;
+    if (!d.ok) return { type: S2C.resetGrowthResult, ok: false, payload: { requestId, ok: false, reason: d.reason } };
+    return {
+      type: S2C.resetGrowthResult,
+      ok: true,
+      payload: {
+        requestId,
+        ok: true,
+        scope: d.scope,
+        cost: d.cost.kind,
+        ...(d.cost.kind === "ticket" ? { ticketItemId: d.cost.itemTypeId } : {}),
+        refunded: d.refunded,
+      },
+    };
+  }
   if (kind === "stats") {
     const out = await ledger.commitStats({ playerId: ctx.playerId, requestId, decide: (cur) => decideAllocate(level, cur.statsAdded, raw["add"]) });
     seat.record = out.record;

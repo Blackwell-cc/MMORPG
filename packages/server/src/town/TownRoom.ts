@@ -72,7 +72,7 @@ import { isRequestId, type ShopService } from "../shop/shop-service.ts";
 import type { BuybackRecord, BuyCartRecord, BuyRecord, CartSaleRecord, GrowthLoad, SaleRecord } from "../persistence/types.ts";
 import type { ItemService } from "../items/item-service.ts";
 import type { StorageDecision } from "../items/storage-service.ts";
-import { flushGrowth, GrowthSeat, handleGrowthRequest, loadGrowthFor, sendGrowth } from "../growth/room-growth.ts";
+import { flushGrowth, GrowthSeat, handleGrowthRequest, loadGrowthFor, sendGrowth, type GrowthRequestKind } from "../growth/room-growth.ts";
 import { handleChooseName, sendNameRequired } from "../naming/name-messages.ts";
 
 /** จำคำตอบของ interact ล่าสุดต่อผู้เล่นไม่เกินเท่านี้ (requestId เดิมได้คำตอบเดิม) */
@@ -178,6 +178,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     // (14 ธ.ค.) ลงแต้มสเตตัส/สกิล ใช้ได้ทั้งเมืองและทุ่ง
     [C2S.allocateStats]: (client: Client, msg: unknown) => this.handleGrowth("stats", client, msg),
     [C2S.learnSkills]: (client: Client, msg: unknown) => this.handleGrowth("skills", client, msg),
+    [C2S.resetGrowth]: (client: Client, msg: unknown) => this.handleGrowth("reset", client, msg),
     // (แชมป์ 16 ธ.ค. G1.2) ตั้งชื่อตอนเข้าเกมครั้งแรก ทั้งเมืองและทุ่ง
     [C2S.chooseName]: (client: Client, msg: unknown) => this.handleName(client, msg),
     // เมืองไม่มีการต่อสู้และไม่มีของบนพื้น ตอบปฏิเสธเพื่อให้เครื่องผู้เล่นรู้ ไม่ปล่อยเงียบ
@@ -518,7 +519,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
   }
 
   /** (14 ธ.ค.) ลงแต้มสเตตัส/สกิล · กติกาทั้งหมดอยู่ใน growth/room-growth.ts */
-  private async handleGrowth(kind: "stats" | "skills", client: Client, raw: unknown) {
+  private async handleGrowth(kind: GrowthRequestKind, client: Client, raw: unknown) {
     const rt = this.runtimes.get(client.sessionId);
     if (!rt) return;
     await handleGrowthRequest(kind, client, rt.growth, raw, {

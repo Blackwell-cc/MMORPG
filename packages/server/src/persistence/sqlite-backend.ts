@@ -57,6 +57,9 @@ import type {
   GrowthCommit,
   GrowthLoad,
   GrowthOutcome,
+  GrowthResetCommit,
+  GrowthResetOutcome,
+  GrowthResetRecord,
   PickupCommit,
   SaleCommit,
   SaleRecord,
@@ -759,6 +762,56 @@ class SqliteSaveBackend implements SaveBackend {
     });
   }
 
+  /**
+   * (G4.8) รีเซ็ตแต้ม: คำขอเดิมที่สำเร็จแล้ว = ผลเดิม (ไม่ล้างแต้มที่ลงใหม่ ไม่ใช้ตั๋วซ้ำ)
+   * ไม่งั้น decide จากค่าในไฟล์และจำนวนตั๋วในกระเป๋า สำเร็จแล้วใช้ตั๋ว 1 ใบ ล้างแต้ม และจดคำขอในรายการเดียว · ไม่ผ่าน = ไม่เปลี่ยนอะไร ไม่จด
+   */
+  async commitReset(input: GrowthResetCommit): Promise<GrowthResetOutcome> {
+    const { playerId, requestId } = input;
+    assertText(playerId, "playerId");
+    assertText(requestId, "requestId");
+    return this.#transaction("commitReset", (): GrowthResetOutcome => {
+      const row = this.#q.growthOf.get(playerId);
+      if (!row) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
+      const prior = this.#q.resetById.get(playerId, requestId);
+      if (prior) {
+        const result: GrowthResetRecord = {
+          scope: str(prior, "scope") as GrowthResetRecord["scope"],
+          cost: str(prior, "cost") as GrowthResetRecord["cost"],
+          ticketItemId: prior["ticket_item_id"] === null ? null : str(prior, "ticket_item_id"),
+          refunded: { stats: int(prior, "stats_refunded"), skills: int(prior, "skills_refunded") },
+        };
+        return { repeated: true, result, record: this.#growthRecord(playerId, row) };
+      }
+      const current = this.#growthRecord(playerId, row);
+      const countItem = (itemTypeId: string) => int(this.#q.bagQtyOf.get(playerId, itemTypeId)!, "qty");
+      const decision = input.decide({ record: current, countItem });
+      if (!decision.ok) return { repeated: false, decision, record: current };
+      const now = Date.now();
+      if (decision.cost.kind === "ticket") {
+        const stack = this.#q.useTarget.get(playerId, decision.cost.itemTypeId);
+        if (!stack) throw new Error(`ไม่มีตั๋ว ${decision.cost.itemTypeId} ในกระเป๋า (decide ต้องตรวจก่อน)`);
+        const stackId = str(stack, "stack_id");
+        if (int(stack, "qty") === 1) this.#q.deleteStack.run(stackId);
+        else this.#q.takeQty.run(1, stackId);
+      }
+      const s = decision.record.statsAdded;
+      if (decision.scope !== "skills") this.#q.setStatsAdded.run(s.str, s.agi, s.vit, s.int, s.dex, s.luk, now, playerId);
+      if (decision.scope !== "stats") this.#q.clearSkills.run(playerId);
+      this.#q.insertReset.run(
+        playerId,
+        requestId,
+        decision.scope,
+        decision.cost.kind,
+        decision.cost.kind === "ticket" ? decision.cost.itemTypeId : null,
+        decision.refunded.stats,
+        decision.refunded.skills,
+        now,
+      );
+      return { repeated: false, decision, record: this.#growthRecord(playerId, this.#q.growthOf.get(playerId)!) };
+    });
+  }
+
   #growthRecord(playerId: string, row: Row): GrowthRecord {
     const statsAdded = {} as StatBlock;
     for (const id of STAT_IDS) statsAdded[id] = int(row, `${id}_added`);
@@ -1003,6 +1056,10 @@ interface Statements {
   upsertSkill: StatementSync;
   growthRequestById: Query;
   insertGrowthRequest: StatementSync;
+  resetById: Query;
+  insertReset: StatementSync;
+  clearSkills: StatementSync;
+  bagQtyOf: Query;
 }
 
 /** คำสั่ง SELECT ที่คืนแถวเป็น Row */
@@ -1167,6 +1224,15 @@ function prepareStatements(db: DatabaseSync): Statements {
     insertGrowthRequest: db.prepare(
       "INSERT INTO growth_requests (player_id, kind, request_id, applied_json, points_spent, created_at) VALUES (?, ?, ?, ?, ?, ?)",
     ),
+    // (G4.8) รีเซ็ตแต้ม
+    resetById: q(
+      "SELECT scope, cost, ticket_item_id, stats_refunded, skills_refunded FROM growth_resets WHERE player_id = ? AND request_id = ?",
+    ),
+    insertReset: db.prepare(
+      "INSERT INTO growth_resets (player_id, request_id, scope, cost, ticket_item_id, stats_refunded, skills_refunded, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+    ),
+    clearSkills: db.prepare("DELETE FROM skill_ranks WHERE player_id = ?"),
+    bagQtyOf: q("SELECT COALESCE(SUM(qty), 0) AS qty FROM item_stacks WHERE player_id = ? AND item_type_id = ?"),
   };
 }
 

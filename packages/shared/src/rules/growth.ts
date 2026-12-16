@@ -7,7 +7,8 @@
 // - เจ้าของเปลี่ยนตัวเลขในตารางแล้วมีผลกับทุกคนทันที (ถ้าลดลงจนต่ำกว่าที่ลงไปแล้ว แต้มคงเหลือเป็น 0 ไม่ติดลบ ค่าที่ลงไว้ยังอยู่)
 
 import { GROWTH, SKILL_BY_ID, SKILLS, STAT_IDS, type SkillDef } from "../data/growth.ts";
-import type { GrowthSnapshot } from "../protocol.ts";
+import { GROWTH_RESET, GROWTH_RESET_SCOPES, type GrowthResetRules, type GrowthResetScope } from "../data/growth-reset.ts";
+import type { GrowthSnapshot, ResetGrowthFailReason } from "../protocol.ts";
 import type { GrowthRecord, StatBlock, StatId } from "../services.ts";
 
 /** จำนวนเต็มตั้งแต่ 0 (ค่าผิดรูป NaN ไม่ใช่ตัวเลข = 0) */
@@ -163,6 +164,59 @@ export function decideLearn(
     if (need && (after[need.skillId] ?? 0) < need.rank) return { ok: false, reason: "needs-prerequisite", skillId };
   }
   return { ok: true, skillsLearned: next, ranks: changed, spent };
+}
+
+// ---------- รีเซ็ตแต้ม (G4.8 แชมป์ 17 ธ.ค. · กติกาใน data/growth-reset.ts ปิดไว้จนเจ้าของรับ) ----------
+
+export type ResetCost = { kind: "free" } | { kind: "ticket"; itemTypeId: string };
+
+export type ResetDecision =
+  | {
+      ok: true;
+      scope: GrowthResetScope;
+      cost: ResetCost;
+      /** ค่าที่ต้องบันทึกหลังรีเซ็ต */
+      record: GrowthRecord;
+      /** แต้มที่คืน */
+      refunded: { stats: number; skills: number };
+    }
+  | { ok: false; reason: ResetGrowthFailReason };
+
+export function isResetScope(value: unknown): value is GrowthResetScope {
+  return typeof value === "string" && (GROWTH_RESET_SCOPES as readonly string[]).includes(value);
+}
+
+/**
+ * ตรวจและคิดผลคำขอรีเซ็ต (ยังไม่บันทึก) · เซิร์ฟเวอร์เรียกในรายการเดียวกับการเขียน
+ * level = เลเวลตัวละครบนเซิร์ฟเวอร์ · ticketsOwned = จำนวนตั๋ว (rules.ticketItemId) ในกระเป๋าตอนนี้
+ * ลำดับ: ปิดอยู่ → คำขอผิดรูป → ขอบเขตไม่เปิด → ไม่มีอะไรคืน → ฟรี (ต่ำกว่า freeBelowLevel) → ใช้ตั๋ว → กติกายังไม่ครบ
+ * คืนเฉพาะที่ผู้เล่นลงเอง: สเตตัสที่ลง = 0 · สกิลที่ลง = ว่าง (ระดับเริ่มต้นฟรียังอยู่)
+ */
+export function decideReset(input: {
+  level: number;
+  record: GrowthRecord;
+  scope: unknown;
+  ticketsOwned: number;
+  rules?: GrowthResetRules;
+}): ResetDecision {
+  const rules = input.rules ?? GROWTH_RESET;
+  if (!rules.enabled) return { ok: false, reason: "disabled" };
+  const scope = input.scope;
+  if (!isResetScope(scope)) return { ok: false, reason: "bad-request" };
+  if (!rules.scopes.includes(scope)) return { ok: false, reason: "scope-not-allowed" };
+  const stats = scope === "skills" ? 0 : sumStats(input.record.statsAdded);
+  const skills = scope === "stats" ? 0 : sumLearned(input.record.skillsLearned);
+  if (stats + skills === 0) return { ok: false, reason: "nothing-to-reset" };
+  let cost: ResetCost;
+  if (rules.freeBelowLevel !== null && lvl(input.level) < rules.freeBelowLevel) cost = { kind: "free" };
+  else if (rules.ticketItemId === null) return { ok: false, reason: "rules-pending" };
+  else if (whole(input.ticketsOwned) < 1) return { ok: false, reason: "needs-ticket" };
+  else cost = { kind: "ticket", itemTypeId: rules.ticketItemId };
+  const record: GrowthRecord = {
+    statsAdded: scope === "skills" ? { ...input.record.statsAdded } : zeroStats(),
+    skillsLearned: scope === "stats" ? { ...input.record.skillsLearned } : {},
+  };
+  return { ok: true, scope, cost, record, refunded: { stats, skills } };
 }
 
 // ---------- เลเวลอาชีพ (ทีม ก ใช้ในขั้น 2) ----------

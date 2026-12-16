@@ -65,6 +65,8 @@ export const C2S = {
   allocateStats: "allocateStats",
   /** (ลูกทีม ข เพิ่ม 14 ธ.ค. ระบบเติบโต) ยืนยันแต้มสกิลที่จัดไว้ · คำตอบ S2C.learnSkillsResult · ดู LearnSkillsMessage · ใช้ได้ทั้งทุ่งและเมือง */
   learnSkills: "learnSkills",
+  /** (G4.8 แชมป์ 17 ธ.ค.) รีเซ็ตแต้มสเตตัส/สกิล · คำตอบ S2C.resetGrowthResult · ดู ResetGrowthMessage · ปิดไว้จนเจ้าของรับกติกา (ตอบ disabled) */
+  resetGrowth: "resetGrowth",
   /** (will เพิ่ม 14 ธ.ค. คลัง N10) ฝากของจากกระเป๋าเข้าคลัง · คำตอบ S2C.storageResult · ดู StorageDepositMessage · เมืองเท่านั้น */
   storageDeposit: "storageDeposit",
   /** (will เพิ่ม 14 ธ.ค. คลัง N10) ถอนของจากคลังเข้ากระเป๋า · คำตอบ S2C.storageResult · ดู StorageWithdrawMessage · เมืองเท่านั้น */
@@ -341,6 +343,8 @@ export const S2C = {
   allocateStatsResult: "allocateStatsResult",
   /** (ลูกทีม ข เพิ่ม 14 ธ.ค.) คำตอบของ C2S.learnSkills · ดู LearnSkillsResult */
   learnSkillsResult: "learnSkillsResult",
+  /** (G4.8 แชมป์ 17 ธ.ค.) คำตอบของ C2S.resetGrowth · ดู ResetGrowthResult */
+  resetGrowthResult: "resetGrowthResult",
   /** (will เพิ่ม 14 ธ.ค. คลัง N10) คำตอบของ C2S.storageDeposit และ C2S.storageWithdraw · ดู StorageResult */
   storageResult: "storageResult",
   /** (แชมป์ เพิ่ม 16 ธ.ค. G1.2) ตัวละครนี้ยังไม่ได้ตั้งชื่อ: เปิดหน้าตั้งชื่อ · ส่งถึงเจ้าตัวหลังเข้าห้องทุกครั้งจนกว่าจะตั้งสำเร็จ · ดู NameRequiredEvent */
@@ -900,6 +904,44 @@ export interface LearnSkillsResult {
   /** สำเร็จ: ระดับใหม่ของสกิลที่เปลี่ยนในคำขอนี้ */
   ranks?: Record<string, number>;
   spent: number;
+  repeated?: boolean;
+  growth: GrowthSnapshot;
+}
+
+/**
+ * (G4.8 แชมป์ 17 ธ.ค.) รีเซ็ตแต้มที่ลงไว้ · กติกา requestId และการปฏิเสธก่อนตัดสินเหมือน AllocateStatsMessage
+ * สำเร็จแล้วส่งรหัสเดิมซ้ำ (กดซ้ำ ต่อใหม่ ย้ายห้อง ปิดเปิดเซิร์ฟเวอร์) = ผลเดิม repeated: true ไม่ล้างแต้มที่ลงใหม่หลังจากนั้น ไม่ใช้ตั๋วซ้ำ
+ * กติกาและค่าอยู่ที่ data/growth-reset.ts (ปิดไว้จนเจ้าของรับ)
+ */
+export interface ResetGrowthMessage {
+  requestId: string;
+  /** "stats" | "skills" | "all" */
+  scope: string;
+}
+
+export type ResetGrowthFailReason =
+  /** ระบบรีเซ็ตยังปิด (รอเจ้าของรับกติกา) */
+  | "disabled"
+  | "bad-request"
+  /** ขอบเขตนี้ยังไม่เปิด */
+  | "scope-not-allowed"
+  /** ไม่มีแต้มที่ลงไว้ในขอบเขตนี้ */
+  | "nothing-to-reset"
+  /** พ้นช่วงฟรีแล้วและไม่มีตั๋วในกระเป๋า */
+  | "needs-ticket"
+  /** พ้นช่วงฟรีและยังไม่มีตั๋วในเกม (กติกายังไม่ครบ) */
+  | "rules-pending";
+
+export interface ResetGrowthResult {
+  requestId: string;
+  ok: boolean;
+  reason?: ResetGrowthFailReason;
+  scope?: "stats" | "skills" | "all";
+  /** สำเร็จ: ฟรี หรือใช้ตั๋ว 1 ใบ */
+  cost?: "free" | "ticket";
+  ticketItemId?: string;
+  /** สำเร็จ: แต้มที่คืน (นับใหม่ได้ทันที) */
+  refunded?: { stats: number; skills: number };
   repeated?: boolean;
   growth: GrowthSnapshot;
 }

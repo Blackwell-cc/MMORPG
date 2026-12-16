@@ -16,7 +16,7 @@ import type {
   StoredStack,
   WorldStore,
 } from "@upclass/shared";
-import type { AllocateDecision, LearnDecision } from "@upclass/shared/rules/growth.ts";
+import type { AllocateDecision, LearnDecision, ResetDecision } from "@upclass/shared/rules/growth.ts";
 
 /** กติกากระเป๋าที่ต้องตรวจในรายการเดียวกับการเพิ่มของ */
 export interface BagRules {
@@ -194,7 +194,32 @@ export interface GrowthLedger {
   loadGrowth(playerId: string): Promise<GrowthLoad>;
   commitStats(input: GrowthCommit<AllocateDecision>): Promise<GrowthOutcome<AllocateDecision>>;
   commitSkills(input: GrowthCommit<LearnDecision>): Promise<GrowthOutcome<LearnDecision>>;
+  /** (G4.8) รีเซ็ตแต้ม: ใช้ตั๋ว (ถ้ามี) ล้างแต้มที่ลง และจดคำขอในรายการเดียว */
+  commitReset(input: GrowthResetCommit): Promise<GrowthResetOutcome>;
 }
+
+/**
+ * (G4.8 17 ธ.ค.) รีเซ็ต 1 คำขอ · decide ตัดสินจากค่าที่บันทึกอยู่ในรายการเดียวกับการเขียน (rules/growth.ts decideReset)
+ * countItem = จำนวนชิ้นของไอเทมนี้ในกระเป๋าตอนนั้น (ใช้นับตั๋ว)
+ */
+export interface GrowthResetCommit {
+  playerId: string;
+  requestId: string;
+  decide: (current: { record: GrowthRecord; countItem: (itemTypeId: string) => number }) => ResetDecision;
+}
+
+/** รีเซ็ตที่สำเร็จแล้ว (บันทึกถาวร) */
+export interface GrowthResetRecord {
+  scope: "stats" | "skills" | "all";
+  cost: "free" | "ticket";
+  ticketItemId: string | null;
+  refunded: { stats: number; skills: number };
+}
+
+/** repeated = คำขอนี้สำเร็จไปแล้ว ไม่เรียก decide ไม่แตะแต้มหรือตั๋วอีก · record = ค่าปัจจุบัน */
+export type GrowthResetOutcome =
+  | { repeated: false; decision: ResetDecision; record: GrowthRecord }
+  | { repeated: true; result: GrowthResetRecord; record: GrowthRecord };
 
 /** (ร้านยา รุ่น 6) ซื้อ 1 คำขอ · ราคาต่อชิ้นมาจาก SHOP_STOCK ฝั่งเซิร์ฟเวอร์เท่านั้น */
 export interface BuyCommit {

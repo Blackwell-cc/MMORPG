@@ -73,7 +73,7 @@ import { LinkWatcher, placeArrival, readTransferTicket } from "../world/links.ts
 import { assertNotElsewhere, getPresence, PendingWork, SETTLE_WAIT_MS, waitAtMost } from "../world/presence.ts";
 import { recordArrival, sendQuestSnapshot } from "../world/world-services.ts";
 // (ลูกทีม ข 14 ธ.ค.) ระบบเติบโต: มานา Job สเตตัส แต้มสกิล ดู ../growth/room-growth.ts
-import { flushGrowth, GrowthSeat, handleGrowthRequest, loadGrowthFor, sendGrowth } from "../growth/room-growth.ts";
+import { flushGrowth, GrowthSeat, handleGrowthRequest, loadGrowthFor, sendGrowth, type GrowthRequestKind } from "../growth/room-growth.ts";
 import type { GrowthLoad } from "../persistence/types.ts";
 import { currentFieldRoomConfig, type FieldRoomConfig } from "./config.ts";
 import { DashMotor } from "./dash.ts";
@@ -233,6 +233,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // (ลูกทีม ข 14 ธ.ค.) ลงแต้มสเตตัส/สกิล
     [C2S.allocateStats]: (client: Client, msg: unknown) => this.handleGrowth("stats", client, msg),
     [C2S.learnSkills]: (client: Client, msg: unknown) => this.handleGrowth("skills", client, msg),
+    [C2S.resetGrowth]: (client: Client, msg: unknown) => this.handleGrowth("reset", client, msg),
     // (แชมป์ 16 ธ.ค. G1.2) ตั้งชื่อตอนเข้าเกมครั้งแรก ทั้งเมืองและทุ่ง
     [C2S.chooseName]: (client: Client, msg: unknown) => this.handleName(client, msg),
   };
@@ -1363,7 +1364,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   }
 
   /** (ลูกทีม ข 14 ธ.ค.) ลงแต้มสเตตัส/สกิล · กติกาทั้งหมดอยู่ใน ../growth/room-growth.ts */
-  private async handleGrowth(kind: "stats" | "skills", client: Client, raw: unknown) {
+  private async handleGrowth(kind: GrowthRequestKind, client: Client, raw: unknown) {
     const rt = this.runtimes.get(client.sessionId);
     if (!rt) return;
     await handleGrowthRequest(kind, client, rt.growth, raw, {
@@ -1372,7 +1373,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       frozen: this.exits.isFrozen(rt.playerId, this.readClock()),
       room: "FieldRoom",
     });
-    if (kind === "skills") {
+    // สกิลเปลี่ยน (ลงแต้มหรือรีเซ็ต G4.8) = HP สูงสุดคิดใหม่
+    if (kind !== "stats") {
       const p = rt.state;
       const max = maxWarriorHp(p.level, rt.growth.record.skillsLearned);
       if (p.hp > 0) p.hp = Math.min(max, p.hp + Math.max(0, max - p.maxHp));

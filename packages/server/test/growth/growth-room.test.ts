@@ -17,6 +17,7 @@ import {
   type GrowthSnapshot,
   type LearnSkillsResult,
   type RejectedEvent,
+  type ResetGrowthResult,
   type TransferEvent,
 } from "@upclass/shared";
 import { GROWTH, SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
@@ -30,6 +31,7 @@ import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
 import { configureTownRoom, resetTownRoomConfig, type TownRoomOverrides } from "../../src/town/config.ts";
 import type { TownRoom } from "../../src/town/TownRoom.ts";
 import { resetPresence } from "../../src/world/presence.ts";
+import { setGrowthResetRulesForTest } from "../../src/growth/room-growth.ts";
 import { resetTransferDesk } from "../../src/world/transfer-desk.ts";
 import { bootFreePort } from "../rooms/boot-free-port.ts";
 import { makeRoom } from "../rooms/helpers.ts";
@@ -46,6 +48,7 @@ before(async () => {
   colyseus = await bootFreePort(createServer(services));
 });
 afterEach(() => {
+  setGrowthResetRulesForTest();
   resetTownRoomConfig();
   resetFieldRoomConfig();
 });
@@ -64,7 +67,7 @@ const AT_GATE: MapLayout = {
   spawn: { ...GATE.arrive, clearRadius: 0 },
 };
 
-type Answer = { type: string; msg: AllocateStatsResult | LearnSkillsResult | RejectedEvent };
+type Answer = { type: string; msg: AllocateStatsResult | LearnSkillsResult | ResetGrowthResult | RejectedEvent };
 
 interface Grower {
   sdk: SdkRoom;
@@ -79,7 +82,7 @@ interface Grower {
 function watch(sdk: SdkRoom, playerId: string): Grower {
   const p: Grower = { sdk, sessionId: sdk.sessionId, playerId, growths: [], answers: [], transfers: [] };
   sdk.onMessage(S2C.growth, (m: GrowthSnapshot) => p.growths.push(m));
-  for (const type of [S2C.allocateStatsResult, S2C.learnSkillsResult, S2C.rejected]) {
+  for (const type of [S2C.allocateStatsResult, S2C.learnSkillsResult, S2C.resetGrowthResult, S2C.rejected]) {
     sdk.onMessage(type, (msg: Answer["msg"]) => p.answers.push({ type, msg }));
   }
   sdk.onMessage(S2C.transfer, (m: TransferEvent) => p.transfers.push(m));
@@ -132,6 +135,7 @@ async function ask<T extends Answer["msg"]>(p: Grower, type: string, msg: unknow
 }
 const allocate = (p: Grower, requestId: unknown, add: unknown) => ask<AllocateStatsResult>(p, C2S.allocateStats, { requestId, add });
 const learn = (p: Grower, requestId: unknown, ranks: unknown) => ask<LearnSkillsResult>(p, C2S.learnSkills, { requestId, ranks });
+const resetGrowth = (p: Grower, requestId: unknown, scope: unknown) => ask<ResetGrowthResult>(p, C2S.resetGrowth, { requestId, scope });
 
 async function drop(p: Grower): Promise<void> {
   (p.sdk as any).reconnection.enabled = false;
@@ -318,4 +322,50 @@ test("G4.15 หัวใจเหล็กคิดจาก HP ฐานคร�
   await until(() => back.growths.length >= 1, "ข้อมูลหลังต่อใหม่");
   assert.equal(back.growths[0]!.skillRanks["warrior.heart"], 1);
   assert.equal(state().maxHp, max);
+});
+
+test("G4.8 รีเซ็ตแต้ม: ค่าจริงปิดอยู่ตอบ disabled ไม่เปลี่ยนอะไร · เปิดด้วยกติกาทดสอบ: รีเซ็ตฟรี HP สูงสุดคิดใหม่ ส่งซ้ำได้ผลเดิมไม่ล้างแต้มใหม่", async () => {
+  const key = "growth-reset";
+  const { playerId } = await services.save.loadOrCreatePlayer(key, "Reset");
+  await services.save.applyKillReward({ rewardId: "seed-reset", playerId, expGained: 0, newLevel: 1, newExp: 0, newJobLevel: 3, newJobExp: 0 });
+  const { room } = await makeRoom(colyseus, { slimes: [], spawn: { x: 600, y: 600 } });
+  const a = await enterField(room, key);
+  const state = () => room.state.players.get(a.sessionId)!;
+  const baseMax = state().maxHp;
+  assert.equal((await allocate(a, "rs-s", { str: 2 })).msg.ok, true);
+  const learned = (await learn(a, "rs-k", { "warrior.steadfast": 2, "warrior.heart": 1 })).msg;
+  assert.equal(learned.ok, true);
+  assert.ok(state().maxHp > baseMax);
+  const spent = (await saved(playerId)).record;
+
+  const off = (await resetGrowth(a, "rs-off", "all")).msg;
+  assert.deepEqual({ ...off, growth: undefined }, { requestId: "rs-off", ok: false, reason: "disabled", growth: undefined });
+  assert.deepEqual((await saved(playerId)).record, spent);
+  assert.ok(state().maxHp > baseMax);
+  const bad = (await resetGrowth(a, "", "all")).msg as unknown as RejectedEvent;
+  assert.equal(bad.reason, "bad-request");
+
+  setGrowthResetRulesForTest({ enabled: true, freeBelowLevel: 30, ticketItemId: null, scopes: ["stats", "skills", "all"] });
+  const growthsBefore = a.growths.length;
+  const r = (await resetGrowth(a, "rs-1", "all")).msg;
+  assert.equal(r.ok, true);
+  assert.equal(r.cost, "free");
+  assert.deepEqual(r.refunded, { stats: 2, skills: learned.spent });
+  assert.equal(r.repeated, undefined);
+  assert.equal(r.growth.statPoints, statPointsEarned(1));
+  assert.equal(r.growth.skillPoints, skillPointsEarned(3));
+  assert.deepEqual(r.growth.statsAdded, zeroStats());
+  await until(() => a.growths.length === growthsBefore + 1, "ได้ growth ใหม่หลังรีเซ็ต");
+  assert.equal(state().maxHp, baseMax, "หัวใจเหล็กหาย HP สูงสุดกลับเท่าเดิม");
+  assert.deepEqual((await saved(playerId)).record.statsAdded, zeroStats());
+
+  assert.equal((await allocate(a, "rs-s2", { vit: 1 })).msg.ok, true);
+  const again = (await resetGrowth(a, "rs-1", "all")).msg;
+  assert.equal(again.repeated, true);
+  assert.deepEqual(again.refunded, r.refunded);
+  assert.equal(again.growth.statsAdded.vit, 1, "แต้มที่ลงหลังรีเซ็ตยังอยู่");
+  assert.equal((await saved(playerId)).record.statsAdded.vit, 1);
+  const pending = (await resetGrowth(a, "rs-2", "all")).msg;
+  assert.equal(pending.ok, true, "ยังอยู่ในช่วงฟรี");
+  await a.sdk.leave();
 });

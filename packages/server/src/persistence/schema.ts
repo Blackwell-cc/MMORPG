@@ -301,6 +301,23 @@ const MIGRATIONS: readonly string[] = [
     PRIMARY KEY (player_id, request_id)
   ) STRICT;
   `,
+  // (G4.8 17 ธ.ค. รีเซ็ตแต้ม · แชมป์): เพิ่มอย่างเดียว ข้อมูลเดิมอยู่ครบ · เลขรุ่นจริงหัวหน้ากำหนดตอนรวม main (ต่อท้ายทีมที่รวมก่อน)
+  // growth_resets: รีเซ็ตสำเร็จของคำขอนี้ (ผู้เล่น + requestId ไม่ซ้ำ) ส่งซ้ำได้ผลเดิม ไม่ล้างแต้มที่ลงใหม่ ไม่ใช้ตั๋วซ้ำ
+  //   cost = free | ticket (ticket_item_id = ตั๋วที่ใช้ 1 ใบ) · *_refunded = แต้มที่คืนตอนนั้น
+  `
+  CREATE TABLE growth_resets (
+    player_id       TEXT NOT NULL REFERENCES players (player_id),
+    request_id      TEXT NOT NULL,
+    scope           TEXT NOT NULL CHECK (scope IN ('stats', 'skills', 'all')),
+    cost            TEXT NOT NULL CHECK (cost IN ('free', 'ticket')),
+    ticket_item_id  TEXT,
+    stats_refunded  INTEGER NOT NULL CHECK (stats_refunded >= 0),
+    skills_refunded INTEGER NOT NULL CHECK (skills_refunded >= 0),
+    created_at      INTEGER NOT NULL,
+    PRIMARY KEY (player_id, request_id),
+    CHECK ((cost = 'ticket') = (ticket_item_id IS NOT NULL))
+  ) STRICT;
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

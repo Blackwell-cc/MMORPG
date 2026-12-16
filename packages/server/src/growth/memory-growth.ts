@@ -5,7 +5,7 @@ import type { GrowthRecord } from "@upclass/shared";
 import { GROWTH } from "@upclass/shared/data/growth.ts";
 import type { AllocateDecision, LearnDecision } from "@upclass/shared/rules/growth.ts";
 import { freshGrowth } from "@upclass/shared/rules/growth.ts";
-import type { GrowthCommit, GrowthLedger, GrowthLoad, GrowthOutcome } from "../persistence/types.ts";
+import type { GrowthCommit, GrowthLedger, GrowthLoad, GrowthOutcome, GrowthResetCommit, GrowthResetOutcome, GrowthResetRecord } from "../persistence/types.ts";
 
 export interface MemoryGrowthLedger extends GrowthLedger {
   /** ระบบบันทึกในหน่วยความจำเรียกเมื่อบันทึกรางวัลที่มี Job EXP (ไม่ถอยหลัง) */
@@ -23,6 +23,8 @@ const copy = (r: GrowthRecord): GrowthRecord => ({ statsAdded: { ...r.statsAdded
 export function createMemoryGrowthLedger(): MemoryGrowthLedger {
   const players = new Map<string, Entry>();
   const done = new Map<string, { applied: Record<string, number>; spent: number }>();
+  /** (G4.8) รีเซ็ตที่สำเร็จแล้ว · ไม่มีกระเป๋าในตัวนี้: นับตั๋วได้ 0 เสมอ (รีเซ็ตได้เฉพาะช่วงฟรี) */
+  const resets = new Map<string, GrowthResetRecord>();
   const entry = (playerId: string): Entry => {
     let e = players.get(playerId);
     if (!e) {
@@ -64,6 +66,23 @@ export function createMemoryGrowthLedger(): MemoryGrowthLedger {
         e.record.skillsLearned = { ...d.skillsLearned };
         return { applied: { ...d.ranks }, spent: d.spent };
       });
+    },
+    async commitReset(input: GrowthResetCommit): Promise<GrowthResetOutcome> {
+      const e = entry(input.playerId);
+      const key = `${input.playerId}\n${input.requestId}`;
+      const prior = resets.get(key);
+      if (prior) return { repeated: true, result: { ...prior, refunded: { ...prior.refunded } }, record: copy(e.record) };
+      const decision = input.decide({ record: copy(e.record), countItem: () => 0 });
+      if (decision.ok) {
+        e.record = copy(decision.record);
+        resets.set(key, {
+          scope: decision.scope,
+          cost: decision.cost.kind,
+          ticketItemId: decision.cost.kind === "ticket" ? decision.cost.itemTypeId : null,
+          refunded: { ...decision.refunded },
+        });
+      }
+      return { repeated: false, decision, record: copy(e.record) };
     },
     recordJob(playerId, jobLevel, jobExp) {
       const e = entry(playerId);
