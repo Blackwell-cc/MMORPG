@@ -30,6 +30,7 @@ import type {
   RewardEvent,
   TransferEvent,
 } from "@upclass/shared";
+import { MAIN_QUEST_ACTION, MAIN_QUEST_STATE, MAIN_QUEST_RESULT, type MainQuestAction, type MainQuestView, type MainQuestResult } from "@upclass/shared/data/main-quests.ts";
 import type { LinkStatus } from "../logic/text-th.ts";
 import type { BuybackMessage, BuybackResult, LockItemMessage, LockResult, SellCartMessage, SellCartResult, SellMessage, SellResult } from "./shop-protocol.ts";
 import type { BuyCartMessage, BuyCartResult, BuyMessage, BuyResult, UseItemMessage, UseItemResult } from "./shop-protocol.ts";
@@ -54,6 +55,8 @@ export interface FieldStateLike {
 }
 
 export interface LinkEvents {
+  mainQuest: (view: MainQuestView) => void;
+  mainQuestResult: (result: MainQuestResult) => void;
   action: (e: ActionEvent) => void;
   hit: (e: HitEvent) => void;
   reward: (e: RewardEvent) => void;
@@ -168,10 +171,12 @@ export interface GameLink {
    * ห้องที่ไม่มีตัวรับตัดการเชื่อมต่อ: ฉากส่งเฉพาะหลังได้ S2C.nameRequired (เซิร์ฟเวอร์รองรับ)
    */
   sendChooseName?(msg: ChooseNameMessage): boolean;
+  /**
    * (แชมป์ G10.19) ยืนยันสมัครกิลด์ / ส่งเควสกับเจ้าหน้าที่กิลด์ · requestId เดิมได้ผลเดิม ไม่ให้ของซ้ำ
    * ฉากส่งเฉพาะเมื่อเคยได้ S2C.tutorial แล้ว (เซิร์ฟเวอร์รองรับ) เพราะห้องที่ไม่มีตัวรับจะตัดการเชื่อมต่อ
    */
   sendTutorialConfirm?(msg: TutorialConfirmMessage): boolean;
+  sendMainQuestAction?(msg: MainQuestAction): boolean;
   /**
    * (ลูกทีม ง 13 ธ.ค.) ขอพุ่ง · ห้องที่ไม่มีตัวรับ "dash" จะตัดการเชื่อมต่อ (Colyseus 0.18 นอกโหมดพัฒนา)
    * ฉากจึงส่งเฉพาะเมื่อสถานะตัวเรามี dashReadyAt (เซิร์ฟเวอร์รองรับ)
