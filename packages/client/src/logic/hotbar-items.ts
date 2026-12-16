@@ -1,3 +1,4 @@
+import { playerSlot } from "./player-slot.ts";
 // ร้านยารอบ 2: ช่องลัด 3–7 ใส่ยาที่ผู้เล่นลากมาเอง · เพิ่มโดยหัวหน้า 14 ธันวาคม 2026 (เจ้าของเลือก)
 // ตรรกะล้วน (ไม่แตะ DOM) ทดสอบได้ใน node: ช่องไหนรับอะไร หน้าช่อง (จำนวน จาง คูลดาวน์) และจำไว้ในเครื่องนี้ (localStorage)
 // ยาหมดแล้วช่องยังจำไว้แต่จาง · จำตามตัวละครบนเซิร์ฟเวอร์เป็นงานทีหลัง
@@ -112,7 +113,10 @@ export class HotbarItems {
    */
   keepSkills = true;
 
-  constructor(private readonly storage: Storage | undefined = defaultStorage()) {
+  constructor(
+    private readonly storage: Storage | undefined = defaultStorage(),
+    private readonly slot = typeof location === "undefined" ? "" : playerSlot(),
+  ) {
     this.slots = this.load();
   }
 
@@ -236,21 +240,26 @@ export class HotbarItems {
     });
   }
 
+  private get layoutKey() {
+    return this.slot.startsWith("mage.") ? HOTBAR_LAYOUT_KEY + "." + this.slot : HOTBAR_LAYOUT_KEY;
+  }
+
   private load(): HotbarLayout {
     let raw: string | null | undefined;
     let old: string | null | undefined;
     try {
-      raw = this.storage?.getItem(HOTBAR_LAYOUT_KEY);
+      raw = this.storage?.getItem(this.layoutKey);
+      if (this.slot.startsWith("mage.")) return parseHotbar(raw) ?? {};
       if (raw === null || raw === undefined) old = this.storage?.getItem(HOTBAR_ITEMS_KEY);
     } catch {
-      return defaultHotbar(undefined);
+      return this.slot.startsWith("mage.") ? {} : defaultHotbar(undefined);
     }
     return parseHotbar(raw) ?? defaultHotbar(old);
   }
 
   private save(): void {
     try {
-      this.storage?.setItem(HOTBAR_LAYOUT_KEY, JSON.stringify(this.slots));
+      this.storage?.setItem(this.layoutKey, JSON.stringify(this.slots));
     } catch {
       // เขียนไม่ได้ (โหมดส่วนตัว พื้นที่เต็ม) = ใช้ได้ในหน้านี้ แต่ไม่จำ
     }

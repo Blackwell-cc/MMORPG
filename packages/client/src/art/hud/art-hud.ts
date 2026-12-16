@@ -73,6 +73,7 @@ import {
 } from "./hud-math.ts";
 import { BRASS, CREAM, DARK, GOLD, ICON, INK, WHITE, makePaint, type Paint } from "./paint.ts";
 import { hudLayout, menuCell, shortcutCenter, slotBox, V34, type Anchor, type Box, type HudLayout } from "./v34-layout.ts";
+import { bolt as drawMageBolt } from "../world/codex/mage/mage.mjs";
 
 /** แผงที่วาดด้วย canvas ยึดจุดหนึ่งบนจอ ขยายด้วย CSS transform และตั้งความละเอียด canvas ตามสเกลจริง */
 class CanvasPanel {
@@ -266,6 +267,15 @@ function savedPercent(): number | undefined {
   } catch {
     return undefined;
   }
+}
+
+
+function paintSpell(c: CanvasRenderingContext2D, x: number, y: number, size: number) {
+  c.save();
+  c.translate(x, y);
+  c.scale(size/55, size/55);
+  drawMageBolt(c, { x: 5, y: -5, angle: -.76, d: 26 }, true);
+  c.restore();
 }
 
 export class ArtHud implements HudView {
@@ -547,9 +557,10 @@ export class ArtHud implements HudView {
   }
 
   setPlayerStats(s: PlayerStats): void {
-    const key = `${s.name}|${s.level}|${s.exp}|${s.expToNext}|${Math.round(s.hp)}|${s.maxHp}`;
+    const key = `${!!s.magePortrait}|${s.name}|${s.level}|${s.exp}|${s.expToNext}|${Math.round(s.hp)}|${s.maxHp}`;
     if (key === this.statsKey) return;
     this.statsKey = key;
+    if (!!s.magePortrait !== !!this.stats?.magePortrait) this.hotbarDirty = true;
     this.stats = { ...s };
     this.statusDirty = true;
     this.v88.setStats(s);
@@ -849,6 +860,7 @@ export class ArtHud implements HudView {
         this.v88.toggle();
         return;
       case "skills":
+        if (this.stats?.magePortrait) return this.notice("Mage · คลิกมอนสเตอร์เพื่อยิงเวท หรือกด Q เลือกตัวใกล้สุด", "info");
         // ผังสกิลกว้างเกือบเต็มจอ: ปิดหน้าต่างอื่นก่อน (ร้านที่เปิดอยู่ปิดด้วย เหมือนตั้งค่า)
         this.settingsWindow.close();
         this.shopD2.close();
@@ -986,14 +998,16 @@ export class ArtHud implements HudView {
     P.oval(76, 78, 56, 56, BRASS, DARK, 3);
     P.oval(76, 78, 51, 51, "#658c74", DARK, 2);
     const hero = this.images.hero;
-    if (hero) P.clip(27, 29, 98, 98, 49, () => c.drawImage(hero, 18, 23, 124, 182));
+    const mage = this.stats?.magePortrait?.canvas;
+    if (mage) P.clip(27, 29, 98, 98, 49, () => c.drawImage(mage, -6, 12, 148, 200));
+    else if (hero) P.clip(27, 29, 98, 98, 49, () => c.drawImage(hero, 18, 23, 124, 182));
     P.sprig(33, 119, 1, 0.86);
 
     const lv = `Lv. ${s.level}`;
     P.num(lv, 353, 51, 22, GOLD, "right");
     const nameMax = 353 - P.measure(lv, 22) - 12 - 145;
     P.num(P.fit(s.name, 26, nameMax), 145, 51, 26, WHITE, "left");
-    P.txt(TH.r8.className, 145, 79, 15, "#cde6d6", "left");
+    P.txt(mage ? "Mage" : TH.r8.className, 145, 79, 15, "#cde6d6", "left");
     // (ค่าชั่วคราว รอเจ้าของ) Job Lv / MP / Job EXP ใช้รูปแบบเดียวกับ Lv / HP / Base EXP · ยังไม่มี growth = "—" จาง ๆ
     const g = this.growth;
     if (g) P.num(`${TH.r8.jobLv} ${g.jobLevel}`, 353, 79, 16, "#cde6d6", "right");
@@ -1184,7 +1198,8 @@ export class ArtHud implements HudView {
     c.globalAlpha = base;
     if (skill) {
       c.globalAlpha = skill.dim ? base * 0.4 : base;
-      this.drawSkillArt(c, P, skill.skillId, x, y);
+      if (this.stats?.magePortrait) paintSpell(c,x+34,y+34,62);
+      else this.drawSkillArt(c, P, skill.skillId, x, y);
       c.globalAlpha = base;
     }
     if (item) {
@@ -1225,7 +1240,8 @@ export class ArtHud implements HudView {
     if (disabled) c.drawImage(disabled, icon.x, icon.y, s, s);
     c.globalAlpha = off ? OFF_ALPHA : 1;
     if (!disabled) P.box(icon.x, icon.y, s, s, 10, P.grad(icon.y, s, d.tint, "#201e27"), "#a68e69", 1.4);
-    if (d.icon !== undefined) P.icon(d.icon, x + s / 2, icon.y + s / 2, 36);
+    if (this.stats?.magePortrait && d.kind === "basic") paintSpell(c,x+s/2,icon.y+s/2,s);
+    else if (d.icon !== undefined) P.icon(d.icon, x + s / 2, icon.y + s / 2, 36);
     this.drawCooldown(c, P, icon, off ? undefined : this.faceFor(d), 9, 22);
     const tx = x + s + 6;
     const kw = Math.max(23, P.measure(d.key, 14) + 10);
@@ -1305,6 +1321,10 @@ export class ArtHud implements HudView {
       if (skill) name.textContent = skill.name;
       else if (item) name.textContent = ITEM_TYPES[item.itemTypeId]?.name ?? item.itemTypeId;
       hint.textContent = skill ? TH.hotbar.skillHint(d.key) : item ? TH.potion.slotItemHint(d.key) : TH.hotbar.emptyHint(d.key);
+    }
+    if (this.stats?.magePortrait && (d.kind === "basic" || (d.kind === "slot" && this.skillFaces.has(d.key)))) {
+      name.textContent = "ลูกพลังเวท";
+      hint.textContent = "คลิกมอนสเตอร์เพื่อล็อกยิง · Q เลือกตัวใกล้ · Esc เลิกล็อก";
     }
     this.tip.replaceChildren(name, hint);
     const box = d.box;

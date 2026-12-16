@@ -44,6 +44,7 @@ export const DEPTH = {
 export type LifePose = { kind: "alive" } | { kind: "down"; elapsedMs: number } | { kind: "getUp"; elapsedMs: number };
 
 export interface PlayerSprite {
+  setMageTrial?(enabled: boolean): void;
   setPosition(x: number, y: number): void;
   /** ทิศที่หัน เรเดียน */
   setFacing(angle: number): void;
@@ -177,6 +178,11 @@ export interface DamageSpec {
 export type ScreenRect = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 
 export interface WorldRenderer {
+  magePortrait?(): PlayerStats["magePortrait"];
+  mageCast?(e: import("@upclass/shared").ActionEvent, elapsed: number): void;
+  mageBolt?(e: import("@upclass/shared").MageBoltEvent, elapsed: number): void;
+  mageImpact?(actionId: string): void;
+  cancelMage?(id: string): void;
   createGround(width: number, height: number): void;
   /** (G9.25) ให้ป้ายในโลกอ่านกรอบ HUD บนจอเพื่อหลบ */
   setHudFrames?(read: () => readonly ScreenRect[]): void;
@@ -235,6 +241,7 @@ export interface SpeakerArt {
 }
 
 export interface PlayerStats {
+  magePortrait?: { url: string; canvas: HTMLCanvasElement };
   name: string;
   level: number;
   exp: number;
