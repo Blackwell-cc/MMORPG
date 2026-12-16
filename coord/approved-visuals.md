@@ -1,0 +1,49 @@
+# UPCLASS Online · ภาพที่เลือกและไฟล์สำหรับทำงานต่อ
+
+16 ธ.ค. 2026 · Codex · `codex/approved-handoff` ฐาน `6cbcaa6` · [กระดานงาน](../task-board.md) · [ข้อมูล 18 หมวด](../data/) · [คลังภาพ](../art/) · [รายการพรีวิว](../previews/)
+
+**ประกาศสำหรับ Claude Code และแชททีม** ก่อนเริ่มงานให้ตรวจแถวเปิดในกระดานและดูหน้าที่มีใน [ไคลเอนต์](../packages/client/src/ui/) ก่อน ใช้ภาพและโค้ดที่ตรงกับตัวเลือกด้านล่าง เมื่อเจ้าของเลือกงานใหม่ ให้ส่งภาพที่เลือกพร้อมไฟล์ต้นฉบับ โค้ดที่ทำเสร็จแล้ว วิธีทดสอบ และปรับงานต่อในกระดานรอบเดียวกัน แยกข้อเสนอที่ยังรอตรวจ เก็บงานระหว่างทำไว้กับผู้รับผิดชอบตาม [วิธีทำงานร่วมกัน](../docs/github-workflow.md)
+
+## เส้นทางผู้เล่นใหม่
+
+**ข้อตกลงล่าสุด 16 ธ.ค. 2026** รับ [วิธีเล่นและการรับเควส V110](quest-flow-v110.md) เท่านั้น คงเกมเพลย์และอินเตอร์เฟซปัจจุบันของ Claude Code เริ่มที่หมู่บ้าน สมัครกิลด์ → สวมอุปกรณ์ → ซื้อยา → ออกล่าและเก็บของ → กลับเมืองขาย → ส่งเควสที่กิลด์เป็นขั้นจบ ไม่บังคับเปิดคลัง ไม่ใช้หน้าฝึกหรือปุ่มข้ามขั้นของ V109
+
+ภาพในตารางเป็นประวัติการเลือกแต่ละชิ้น [ธงกิลด์ A](../previews/tutorial-finish/A.jpg) เป็นแบบจบที่เคยเลือก หากใช้ให้แสดงครั้งเดียวหลังส่งเควสสำเร็จ ไม่มีการจบตอนสวมอุปกรณ์
+
+| งาน | ภาพที่เลือก | ไฟล์ที่ใช้ต่อ | งานระบบ |
+|---|---|---|---|
+| G1.8 ลงทะเบียน | [A](../previews/guild-name/A.jpg) | [ตัวสร้างภาพ](../previews/guild-name/render.cjs) · [CSS](../previews/guild-name/style.css) | [G1.2](visual-handoff-guild-name.md) |
+| G10.5 ล่าครั้งแรก | [B+C](../previews/first-hunt/BC.jpg) | [ตัวสร้างภาพ](../previews/first-hunt/render.cjs) · [CSS](../previews/first-hunt/style.css) | [G10.2](visual-handoff-first-hunt.md) |
+| G10.6 กลับเมือง | [เก็บของ](../previews/hunt-return/01-pickup.jpg) · [ประตู](../previews/hunt-return/02-gate.jpg) · [เปิดร้าน](../previews/hunt-return/03-market.jpg) | [ฉากและ HUD](../previews/hunt-return/render.cjs) · [CSS](../previews/hunt-return/style.css) | [G10.2](visual-handoff-hunt-return.md) |
+| G10.7 ในเมือง | [ขาย](../previews/town-tutorial/01-sell.jpg) · [ซื้อยา](../previews/town-tutorial/02-buy.jpg) · [สวม](../previews/town-tutorial/03-equip.jpg) | [ตัวสร้างภาพ](../previews/town-tutorial/render.cjs) · [CSS](../previews/town-tutorial/style.css) | [G10.2](visual-handoff-town-tutorial.md) |
+| G10.8 จบบทสอน | [A ธงกิลด์](../previews/tutorial-finish/A.jpg) | [designs.A](../previews/tutorial-finish/render.cjs) · [CSS](../previews/tutorial-finish/style.css) · [ตรากิลด์](../art/final/quest-ui-v71/guild-crest.png) | [G10.2](visual-handoff-tutorial-finish.md) |
+| G8.14 คลังอิสระ | [A](../previews/storage-ui/A.jpg) · [เปิดเอง](../previews/town-tutorial/04-deposit.jpg) | [ตัวสร้างภาพ](../previews/storage-ui/render.cjs) · [CSS](../previews/storage-ui/style.css) · [หน้าต่างเดิม](../packages/client/src/ui/storage-window.ts) | [G8.19](visual-handoff-storage.md) |
+| G3.4 ฟื้นในทุ่ง | [C ผู้รักษา](../previews/field-revive/C.jpg) | [ตัวสร้างภาพ](../previews/field-revive/render.cjs) · [CSS](../previews/field-revive/style.css) | [G3.6](visual-handoff-field-revive.md) |
+| G15.6 เสียง | [B แยกกลุ่ม](../previews/sound-settings/B.jpg) | [ตัวสร้างภาพ](../previews/sound-settings/render.cjs) · [CSS](../previews/sound-settings/sheet.css) | [G15.5 รวมแล้ว](visual-integration-g155.md) · [แถบย่อ G15.8](visual-handoff-sound-strip.md) |
+
+ภาพนิ่งเป็นแบบอ้างอิง รูปที่มี HUD และตัวเลขตัวอย่างไม่ใช่ไฟล์สำหรับทับบนเกม ใช้สถานะและราคาจากเซิร์ฟเวอร์ ตรวจ [ภารกิจเดิม](../packages/shared/src/data/quests.ts) ก่อนทำ G10.2 ค่าเวลาแสดงธง 2–3 วินาที จำนวนของเริ่มต้นและรางวัลเป็นข้อเสนอ การผ่านภาพไม่เท่ากับการรวมระบบจริง
+
+## หน้าจอและโค้ดเดิมในคลัง
+
+| ส่วน | แบบอ้างอิง | โค้ดและทรัพยากรที่มีอยู่ |
+|---|---|---|
+| HUD V34 | [หน้าหลัก](../previews/field-hud/hud34.png) | [ตัวอย่าง](../previews/field-hud/compact.mjs) · [Prompt](../previews/field-hud/prompt/) · [หน้าต่างในเกม](../packages/client/src/ui/hud-windows.ts) |
+| กระเป๋า อุปกรณ์ ร้าน | [กระเป๋าเดิม](../previews/inventory/README.md) · [ภาพประกอบ V97](visual-handoff-v97.md) | [กระเป๋า V88](../packages/client/src/ui/bag-v88.ts) · [ร้าน D2](../packages/client/src/ui/shop-d2.ts) · [ไอเทม V93](../art/final/items-v93/manifest.json) |
+| ผังสกิล Warrior B · เส้นทางอาชีพ A | [ผัง](../previews/skills/live/preview.png) · [V109 ผ่านครบ 35 ชิ้น · ไอคอนสกิลและส่วนประกอบ UI](visual-handoff-growth-v109.md) · [เส้นทาง](../previews/skills/live/career52.png) · [ไอคอน](../previews/skills/live/icons53-3.png) | [เดโมและวิธีเปิด](../previews/skills/live/README.md) · [ผัง](../previews/skills/live/board.js) · [คลาส](../previews/skills/live/career.js) · [หน้าต่างในเกม](../packages/client/src/ui/skill-window.ts) |
+| ภารกิจและสมุด B | [รับเควส](../previews/quests/live/offer.png) · [สมุด](../previews/quests/journal/journal-B.png) | [เดโม](../previews/quests/live/README.md) · [สมุด](../previews/quests/live/journal.js) · [ส่วนประกอบ V71](../art/final/quest-ui-v71/manifest.json) |
+| แผนที่และมินิแมป A | [พื้นที่](../previews/maps/area/map.png) · [คลาสสิก](../previews/maps/minimap/A.png) · [ผังโลกหลัก](visual-handoff-world-atlas.md) | [โค้ดพื้นที่](../previews/maps/area/live.js) · [มินิแมป](../previews/maps/minimap/classic.js) · [หน้าต่างในเกม](../packages/client/src/ui/world-map.ts) · [ข้อมูลโลก](../data/World/default-atlas.json) |
+| ทุ่งใบอ่อน B · หมู่บ้าน | [ทุ่ง](../previews/youngleaf-field/youngleaf-B.png) · [สเกลเมือง](../previews/main-town/village/scale/README.md) | [ทุ่ง V64](../art/final/meadow-v64/manifest.json) · [เมือง V69](../art/final/village-v69/manifest.json) · [NPC V81](../art/final/npc-lite-v81/portraits/manifest.json) |
+| G9.22 / G9.24 · ผังหลักหมู่บ้านที่รับแล้ว | [ภาพรวม](../previews/village-gates-live/four.jpg) · [บันไดออกซ้าย](../previews/village-gates-live/west-walk.jpg) | [ส่งต่อ Claude Code](visual-handoff-village-live.md) · [พิกัด](../data/Town/village-gates.json) · [ตรวจชุดภาพ](../previews/village-gates-live/check.mjs) | เจ้าของรับ 16 ธ.ค. 2026 · G9.23 ดูแลการรวมเข้าเกม เปิดเฉพาะประตูทุ่งเดิม ตัวเลขสามเขตอื่นใช้ในเดโมเท่านั้น |
+| Warrior V99g | [มาตรฐานและขอบเขต](visual-handoff-v99g.md) · [วิธีผูกชุด](../skills/upclass-character-rig/SKILL.md) | [พรีวิว](../previews/warrior-play-v99g/serve.mjs) · [ที่มาโค้ดในเกม](../packages/client/src/art/world/codex/warrior-v99g/SOURCE.json) · [ชุดเปลี่ยนอุปกรณ์](../docs/23-character-equipment-standard.md) |
+| ต่อสู้ มอนสเตอร์ และเอฟเฟกต์ | [เดโมการล่า](../previews/youngleaf-hunt/README.md) · [BREAK](../previews/youngleaf-break/README.md) · [ตัวอย่างต่อสู้](../previews/ring1/README.md) | [โค้ดเอฟเฟกต์](../previews/skill-vfx/effects.mjs) · [ข้อมูลมอน](../data/Monster/) · [รายการไอคอน](../art/final/youngleaf-icons-v1/manifest.json) · [งานสกิลต่อยอด](warrior-handoff-v108.md) |
+
+[เสียงในเกมและแหล่งไฟล์](../audio/README.md) อยู่ในความดูแลของ Claude Code ตาม G16.31–33 แยกจากการอนุมัติหน้าตั้งค่าเสียง B
+
+## ไฟล์ที่นำขึ้นเพิ่ม
+
+- G16.8 ภาพประกอบการตรวจ V99g จากเครื่องทำงาน [คอมโบ](screens-v99g-ingame/01-combo-sheet.png) · [ดาบกวาด](screens-v99g-ingame/03-q-sweep-sheet.png) · [ม้วนหลบ](screens-v99g-ingame/05-roll-sheet.png) ใช้เทียบเฟรมเท่านั้น ไม่ยืนยันว่าเป็นผลทดสอบของ main ล่าสุด
+- G15.2 [รายละเอียด HUD V95](visual-handoff-v95.md) จาก `fcacdbb` มี [PNG 14 ชิ้นและค่า SHA-256](../art/proposals/hud-v95/manifest.json) กับ [ภาพเปรียบเทียบ](screens-v95/V95-overview.png) **เลือก A หลบ** · HUD ขั้นต่ำ 50% · [ตั้งค่า A เมนูซ้าย 4 หมวด](visual-handoff-settings-50.md) · [หน้าจอ](../previews/hud-settings-50/A.jpg) · [เสียง](../previews/hud-settings-50/sound.png) · [การควบคุม](../previews/hud-settings-50/controls.png) · [การเล่น](../previews/hud-settings-50/gameplay.png) ผ่านครบทั้ง 4 หมวด ส่งต่อ G15.16 · [ช่องลัดและป้ายล็อกแบบ A ย่อตามสัดส่วน](../previews/hud-settings-50/hotbar.png) ผ่านแล้ว
+
+## ตรวจซ้ำ
+
+จากรากคลัง รัน `node coord/check-task-board.mjs` เพื่อตรวจยอดงาน เปิดวิธีสร้างพรีวิวจากลิงก์ในตาราง ตัวอย่างการสร้างภาพจบบทสอนคือ `node previews/tutorial-finish/render.cjs` ใช้ Node, Playwright และ Google Chrome ในเครื่อง ตรวจ 5 ขนาดจอและเขียนภาพเปรียบเทียบในโฟลเดอร์เดิม ควรทำในสาขางานของตนเอง

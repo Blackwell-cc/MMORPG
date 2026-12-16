@@ -1,0 +1,645 @@
+{
+  "id": "hud-v95",
+  "status": "mixed",
+  "revision": 95,
+  "base": "0a5ea41",
+  "date": "2026-12-13",
+  "owner": "Blackwell-cc/MMORPG",
+  "source": "Codex for Blackwell-cc/MMORPG. Original vector drawing and project components. V71 quest frame and V34 gear are part of the panel. The V71 close icon is referenced separately. No external reference images are embedded.",
+  "rights": {
+    "use": "Project artwork. Thai dodge, empty and disabled slot frames and lock badge approved. See G15.16 for the settings layout.",
+    "fonts": [
+      "previews/field-hud/prompt/OFL.txt",
+      "art/final/warrior-combat-feedback/OFL.txt"
+    ],
+    "redistributedFonts": false
+  },
+  "scale": 2,
+  "coordinates": "cell and anchor are PNG pixels measured from the top left. screenSize and all layout positions are logical screen pixels at HUD 100%. Static UI. Not world sprites.",
+  "settings": {
+    "placement": "center",
+    "size": [
+      560,
+      300
+    ],
+    "min": 50,
+    "max": 110,
+    "default": 85,
+    "step": 5,
+    "panel": "settings-panel",
+    "close": {
+      "reference": "art/final/quest-ui-v71/close.png",
+      "center": [
+        517,
+        37
+      ],
+      "size": [
+        33,
+        33
+      ]
+    },
+    "track": {
+      "empty": "rail",
+      "filled": "fill",
+      "topLeft": [
+        56,
+        148
+      ],
+      "size": [
+        260,
+        12
+      ],
+      "knobCenterY": 154,
+      "knobCenterX": "56 + 260 * (percent - 50) / 60",
+      "knobKeys": [
+        "knob-normal",
+        "knob-hover",
+        "knob-pressed"
+      ],
+      "fillRule": "clip horizontally at knob center, keep full source proportions",
+      "tickCount": 13,
+      "tickStartY": 165,
+      "tickEndY": 170,
+      "defaultMark": [
+        207.667,
+        169
+      ]
+    },
+    "reset": {
+      "topLeft": [
+        381,
+        132
+      ],
+      "size": [
+        142,
+        46
+      ],
+      "keys": [
+        "reset-normal",
+        "reset-hover",
+        "reset-pressed"
+      ],
+      "pressedLabelOffsetY": 2
+    },
+    "textFormat": [
+      "label",
+      "x",
+      "centerY",
+      "fontPx",
+      "align",
+      "color",
+      "weight"
+    ],
+    "text": [
+      [
+        "ตั้งค่า",
+        82,
+        38,
+        27,
+        "left",
+        "#fff4ce",
+        600
+      ],
+      [
+        "ขนาด HUD",
+        37,
+        107,
+        23,
+        "left",
+        "#184237",
+        600
+      ],
+      [
+        "{percent}%",
+        294,
+        108,
+        21,
+        "center",
+        "#fff4ce",
+        600
+      ],
+      [
+        "50%",
+        56,
+        188,
+        15.5,
+        "center",
+        "#755535",
+        600
+      ],
+      [
+        "110%",
+        316,
+        188,
+        15.5,
+        "center",
+        "#755535",
+        600
+      ],
+      [
+        "คืนค่า",
+        468,
+        154,
+        18,
+        "center",
+        "#512a0e",
+        600
+      ],
+      [
+        "บันทึกอัตโนมัติในเครื่องนี้",
+        68,
+        248,
+        16.5,
+        "left",
+        "#755535",
+        500
+      ],
+      [
+        "Esc",
+        466,
+        246,
+        14,
+        "center",
+        "#472e1b",
+        600
+      ],
+      [
+        "ปิด",
+        500,
+        247,
+        16,
+        "left",
+        "#755535",
+        600
+      ]
+    ],
+    "textFont": "Prompt",
+    "scale": "Keep the settings dialog stationary during edits. Proposed for 1366x768 through 1920x1080 only: min(1,0.90*viewportWidth/1366,viewportHeight/840). Center, round top and left. Other HUD elements still follow the selected setting. Review smaller screens separately."
+  },
+  "hotbar": {
+    "positions": "V34.slotBox(i)",
+    "disabledFrameOpacityBaked": 0.45,
+    "disabledIconAndKeyOpacity": 0.45,
+    "frameScale": "L.bottom",
+    "layout": "V48: slots 1–8. Dash and basic attack are separate. Use actual slot contents and action permissions.",
+    "scaling": "A: scale icons, key labels, quantities and cooldown digits together with the slot."
+  },
+  "locks": {
+    "anchor": "center",
+    "shortcuts": {
+      "indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "xOffsetFromCenter": 22,
+      "yOffsetFromTop": 2,
+      "scale": "L.canvas"
+    },
+    "menu": {
+      "indices": [
+        1,
+        4,
+        5,
+        6
+      ],
+      "offsetFromCell": [
+        74,
+        7
+      ],
+      "scale": "L.bottom"
+    },
+    "chat": {
+      "tabs": [
+        "world",
+        "party",
+        "guild"
+      ],
+      "offsetFromTabCenterTop": [
+        27,
+        2
+      ],
+      "scale": "L.bottom"
+    },
+    "auto": {
+      "centerV34": [
+        1331,
+        955
+      ],
+      "scale": "L.bottom"
+    },
+    "note": "Scale with the parent HUD group. Use live menu availability, not the example indices. Preserve input and avoid duplicate badges."
+  },
+  "dodge": {
+    "choices": [
+      "dodge-th",
+      "dodge-en"
+    ],
+    "selected": "dodge-th",
+    "choose": 1,
+    "durationS": 0.75,
+    "placement": "Center above the topmost stacked nameplate for this player. Start 28 logical pixels above its top edge. Use atScreenSize once, not the HUD slider. Preserve the existing movement and fade.",
+    "size": [
+      96,
+      40
+    ],
+    "timing": "Visual response to the existing dodge event only. No attack or hit timing."
+  },
+  "sprites": {
+    "settings-panel": {
+      "file": "settings-panel.png",
+      "status": "proposal",
+      "cell": [
+        1120,
+        600
+      ],
+      "frames": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "screenSize": [
+        560,
+        300
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": [
+        "hud.v95.settings-panel"
+      ],
+      "state": "normal",
+      "source": "V71 quest-board.png, V34 settings gear from previews/field-hud/icons.png and original V95 drawing. Project artwork.",
+      "sha256": "22bf89c2703734251ca2f6e5bad99591ce8cc3439e8eeac82aa22a87378a1b66"
+    },
+    "rail": {
+      "file": "rail.png",
+      "status": "proposal",
+      "cell": [
+        520,
+        24
+      ],
+      "frames": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "screenSize": [
+        260,
+        12
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": [
+        "hud.v95.rail"
+      ],
+      "state": "normal",
+      "source": "Original V95 canvas artwork for Blackwell-cc/MMORPG",
+      "sha256": "238b9b9462f179671bb4ac3e36490b783cd27923c9c5bd50465f5615dfc096da"
+    },
+    "fill": {
+      "file": "fill.png",
+      "status": "proposal",
+      "cell": [
+        520,
+        24
+      ],
+      "frames": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "screenSize": [
+        260,
+        12
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": [
+        "hud.v95.fill"
+      ],
+      "state": "filled",
+      "source": "Original V95 canvas artwork for Blackwell-cc/MMORPG",
+      "sha256": "528144a5d4165c79f3d4cb1caf800da9bb1bab80a175a237972d68b16070b304"
+    },
+    "knob-normal": {
+      "file": "knob-normal.png",
+      "status": "proposal",
+      "cell": [
+        56,
+        56
+      ],
+      "frames": 1,
+      "anchor": [
+        28,
+        28
+      ],
+      "screenSize": [
+        28,
+        28
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": [
+        "hud.v95.knob-normal"
+      ],
+      "state": "normal",
+      "source": "Original V95 canvas artwork for Blackwell-cc/MMORPG",
+      "sha256": "ac5462fa5d0e9d529d53ce0e5fa3bdb1afdf6086c6777d54bccbb94f6aef443a"
+    },
+    "reset-normal": {
+      "file": "reset-normal.png",
+      "status": "proposal",
+      "cell": [
+        284,
+        92
+      ],
+      "frames": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "screenSize": [
+        142,
+        46
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": [
+        "hud.v95.reset-normal"
+      ],
+      "state": "normal",
+      "source": "Original V95 canvas artwork for Blackwell-cc/MMORPG",
+      "sha256": "05284bdc53400482858fcc38d33e16d81570a568faf36ca992f96df01d3dc394"
+    },
+    "knob-hover": {
+      "file": "knob-hover.png",
+      "status": "proposal",
+      "cell": [
+        56,
+        56
+      ],
+      "frames": 1,
+      "anchor": [
+        28,
+        28
+      ],
+      "screenSize": [
+        28,
+        28
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": [
+        "hud.v95.knob-hover"
+      ],
+      "state": "hover",
+      "source": "Original V95 canvas artwork for Blackwell-cc/MMORPG",
+      "sha256": "1801e0d87b2f3a15127aaac128f6cdb928bdfd971fd9f87357b2c0a9f1a2751d"
+    },
+    "reset-hover": {
+      "file": "reset-hover.png",
+      "status": "proposal",
+      "cell": [
+        284,
+        92
+      ],
+      "frames": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "screenSize": [
+        142,
+        46
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": [
+        "hud.v95.reset-hover"
+      ],
+      "state": "hover",
+      "source": "Original V95 canvas artwork for Blackwell-cc/MMORPG",
+      "sha256": "76e527bb30bf4ab85f93698acf9c12dd9e7199af31804dfe126f350a3b1d3ba3"
+    },
+    "knob-pressed": {
+      "file": "knob-pressed.png",
+      "status": "proposal",
+      "cell": [
+        56,
+        56
+      ],
+      "frames": 1,
+      "anchor": [
+        28,
+        28
+      ],
+      "screenSize": [
+        28,
+        28
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": [
+        "hud.v95.knob-pressed"
+      ],
+      "state": "pressed",
+      "source": "Original V95 canvas artwork for Blackwell-cc/MMORPG",
+      "sha256": "abb765c2289041e635851b8b9115a257100712980061bbb85f6ae540b7249db5"
+    },
+    "reset-pressed": {
+      "file": "reset-pressed.png",
+      "status": "proposal",
+      "cell": [
+        284,
+        92
+      ],
+      "frames": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "screenSize": [
+        142,
+        46
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": [
+        "hud.v95.reset-pressed"
+      ],
+      "state": "pressed",
+      "source": "Original V95 canvas artwork for Blackwell-cc/MMORPG",
+      "sha256": "d67a78747a7d671591ad10ab78b45881daeafe1b5fc0ff117fbe7c32f14b9afd"
+    },
+    "slot-empty": {
+      "file": "slot-empty.png",
+      "status": "approved",
+      "cell": [
+        136,
+        138
+      ],
+      "frames": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "screenSize": [
+        68,
+        69
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": [
+        "hud.v95.slot-empty"
+      ],
+      "state": "empty",
+      "source": "Original V95 canvas artwork for Blackwell-cc/MMORPG",
+      "sha256": "23e869eb6c46e161e961fb6b5c882d7ee247043709995c1b34aa74b7a5f68c4e"
+    },
+    "slot-disabled": {
+      "file": "slot-disabled.png",
+      "status": "approved",
+      "cell": [
+        136,
+        138
+      ],
+      "frames": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "screenSize": [
+        68,
+        69
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": [
+        "hud.v95.slot-disabled"
+      ],
+      "state": "disabled",
+      "source": "Original V95 canvas artwork for Blackwell-cc/MMORPG",
+      "sha256": "50038a001e5ee78a53e6c82322a8df74e086a413153fa0a391c70b18bf81be85"
+    },
+    "lock": {
+      "file": "lock.png",
+      "status": "approved",
+      "cell": [
+        44,
+        44
+      ],
+      "frames": 1,
+      "anchor": [
+        22,
+        22
+      ],
+      "screenSize": [
+        22,
+        22
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": [
+        "hud.v95.lock"
+      ],
+      "state": "locked",
+      "source": "Original V95 canvas artwork for Blackwell-cc/MMORPG",
+      "sha256": "51c7ae1f0abfe86f7eba0debd3d8df792e5b211860c3cd457c2744b27df98d4a"
+    },
+    "dodge-th": {
+      "file": "dodge-th.png",
+      "status": "approved",
+      "cell": [
+        192,
+        80
+      ],
+      "frames": 1,
+      "anchor": [
+        96,
+        40
+      ],
+      "screenSize": [
+        96,
+        40
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": [
+        "hud.v95.dodge-th"
+      ],
+      "state": "alternative-th",
+      "source": "Original V95 lettering treatment using Prompt SemiBold (SIL OFL).",
+      "sha256": "bc22fa26776cb0f8167fddc317f18b9f50d78035e0d50763968e78ecd74c66ba"
+    },
+    "dodge-en": {
+      "file": "dodge-en.png",
+      "status": "proposal",
+      "cell": [
+        192,
+        80
+      ],
+      "frames": 1,
+      "anchor": [
+        96,
+        40
+      ],
+      "screenSize": [
+        96,
+        40
+      ],
+      "worldHeight": null,
+      "faces": "none",
+      "frameMs": [
+        0
+      ],
+      "keys": [
+        "hud.v95.dodge-en"
+      ],
+      "state": "alternative-en",
+      "source": "Original V95 lettering treatment using Fredoka combat (SIL OFL).",
+      "sha256": "9093d944e4c4ec7f55caf22eca397a2b7bb832829abf800d65e4f0e3cd5b23ee"
+    }
+  }
+}

@@ -1,0 +1,378 @@
+{
+  "base": "(เครื่องแชมป์) โฟลเดอร์ที่โหลดชุดเสียงมาแตกไว้ · real/ = OpenGameArt CC0 · cc0/ = StarNinjas CC0 · unlocksfx/ = UnlockSFX Starter Pack",
+  "situations": {
+    "punch": "1. ต่อยหนัก ๆ",
+    "swing": "2. ฟันดาบ (ดาบตัดลม)",
+    "slash_hit": "3. ดาบฟันโดนมอน",
+    "crate": "4. ดาบฟาดกล่องไม้จนแตก",
+    "break": "5. ทุบของแข็งแตก",
+    "big": "6. ฟาดมอนตัวใหญ่",
+    "roar": "7. มอนคำราม",
+    "fire": "8. ปล่อยสกิลไฟ",
+    "step": "9. ฝีเท้า",
+    "coin": "10. เก็บเงิน",
+    "ui": "11. กดปุ่มหน้าจอ"
+  },
+  "recipes": [
+    {
+      "id": "punch_a",
+      "situation": "punch",
+      "th": "หมัดหนัก ทุ้ม",
+      "note": "เสียงจริง ชุด 37 hits/punches",
+      "len": 0.45,
+      "layers": [
+        {
+          "src": "real/hits-punches/x/hits/hit22.mp3.flac"
+        }
+      ]
+    },
+    {
+      "id": "punch_b",
+      "situation": "punch",
+      "th": "หมัดแน่น สั้น",
+      "note": "เสียงจริง ชุด 37 hits/punches",
+      "len": 0.4,
+      "layers": [
+        {
+          "src": "real/hits-punches/x/hits/hit37.mp3.flac"
+        }
+      ]
+    },
+    {
+      "id": "punch_c",
+      "situation": "punch",
+      "th": "หมัดเร็ว คม",
+      "note": "เสียงจริง ชุด 37 hits/punches",
+      "len": 0.35,
+      "layers": [
+        {
+          "src": "real/hits-punches/x/hits/hit10.mp3.flac"
+        }
+      ]
+    },
+    {
+      "id": "swing_a",
+      "situation": "swing",
+      "th": "ฟันดาบเต็มแรง",
+      "note": "เสียงจริง: ดาบคาตานะอัดในสตูดิโอ (Still North Media)",
+      "len": 0.45,
+      "layers": [
+        {
+          "src": "real/medieval-textures-1/x/Katana Swing.wav",
+          "from": 7860,
+          "hp": 160
+        }
+      ]
+    },
+    {
+      "id": "swing_b",
+      "situation": "swing",
+      "th": "ฟันดาบเร็ว",
+      "note": "เสียงจริง: ดาบคาตานะอัดในสตูดิโอ (Still North Media)",
+      "len": 0.4,
+      "layers": [
+        {
+          "src": "real/medieval-textures-1/x/Katana Swing.wav",
+          "from": 5660,
+          "hp": 160
+        }
+      ]
+    },
+    {
+      "id": "swing_c",
+      "situation": "swing",
+      "th": "ฟันดาบใหญ่ หนัก",
+      "note": "เสียงจริงคาตานะ ทำให้ต่ำและช้าลงเหมือนดาบใหญ่",
+      "len": 0.55,
+      "layers": [
+        {
+          "src": "real/medieval-textures-1/x/Katana Swing.wav",
+          "from": 7860,
+          "pitch": 0.78,
+          "hp": 110
+        }
+      ]
+    },
+    {
+      "id": "slash_hit_a",
+      "situation": "slash_hit",
+      "th": "ดาบเฉือน + เนื้อ",
+      "note": "ผสม: ดาบครูดจริง + หมัดโดนตัว",
+      "len": 0.5,
+      "layers": [
+        {
+          "src": "cc0/oga-starninjas-sword/x/sword - StarNinjas/sword.8.ogg",
+          "gain": -3
+        },
+        {
+          "src": "real/hits-punches/x/hits/hit26.mp3.flac",
+          "at": 10
+        }
+      ]
+    },
+    {
+      "id": "slash_hit_b",
+      "situation": "slash_hit",
+      "th": "ฟันลึก มีเสียงเนื้อเปียก",
+      "note": "ผสม: ดาบครูดจริง + หมัด + เสียงบี้เนื้อ",
+      "len": 0.55,
+      "layers": [
+        {
+          "src": "cc0/oga-starninjas-sword/x/sword - StarNinjas/sword.6.ogg",
+          "gain": -4
+        },
+        {
+          "src": "real/hits-punches/x/hits/hit28.mp3.flac",
+          "at": 8
+        },
+        {
+          "src": "real/squish-splatter/x/extreme_splatter/crack11.mp3.flac",
+          "from": 1816,
+          "at": 15,
+          "gain": -6
+        }
+      ]
+    },
+    {
+      "id": "slash_hit_c",
+      "situation": "slash_hit",
+      "th": "ฟันหนัก ทุ้ม",
+      "note": "ผสม: ดาบกระทบจริง + หมัดหนัก + เสียงบี้เนื้อ",
+      "len": 0.6,
+      "layers": [
+        {
+          "src": "cc0/oga-starninjas-clash/x/sword_clash.1.ogg",
+          "gain": -8
+        },
+        {
+          "src": "real/hits-punches/x/hits/hit21.mp3.flac",
+          "at": 5
+        },
+        {
+          "src": "real/squish-splatter/x/extreme_splatter/crack12.mp3.flac",
+          "from": 170,
+          "at": 12,
+          "gain": -5
+        }
+      ]
+    },
+    {
+      "id": "crate_a",
+      "situation": "crate",
+      "th": "ไม้หักแตกกระจาย",
+      "note": "เสียงจริง ชุด 35 wooden cracks",
+      "len": 0.9,
+      "layers": [
+        {
+          "src": "real/wood-destruction/x/wood_impact/crack10.mp3.flac"
+        }
+      ]
+    },
+    {
+      "id": "crate_b",
+      "situation": "crate",
+      "th": "กล่องไม้ยุบ ทุ้ม",
+      "note": "เสียงจริง ชุด 35 wooden cracks",
+      "len": 0.8,
+      "layers": [
+        {
+          "src": "real/wood-destruction/x/wood_impact/crack07.mp3.flac"
+        }
+      ]
+    },
+    {
+      "id": "crate_c",
+      "situation": "crate",
+      "th": "ดาบฟาด + กล่องแตก",
+      "note": "ผสม: ดาบกระทบจริง + ไม้กระแทก + ไม้หัก",
+      "len": 0.9,
+      "layers": [
+        {
+          "src": "cc0/oga-starninjas-clash/x/sword_clash.3.ogg",
+          "gain": -6
+        },
+        {
+          "src": "real/wood-destruction/x/wood_impact/impactwood22.mp3.flac",
+          "at": 0,
+          "gain": -2
+        },
+        {
+          "src": "real/metal-wood-100/x/wood_breaking_01.ogg",
+          "at": 25,
+          "gain": -1
+        }
+      ]
+    },
+    {
+      "id": "break_a",
+      "situation": "break",
+      "th": "ของแข็งแตกร่วน",
+      "note": "เสียงจริง ชุด 5 break/crunch",
+      "len": 0.7,
+      "layers": [
+        {
+          "src": "real/break-crunch/x/impcrunch/impactcrunch04.mp3.flac"
+        }
+      ]
+    },
+    {
+      "id": "break_b",
+      "situation": "break",
+      "th": "แตกยาว มีเศษ",
+      "note": "เสียงจริง ชุด 5 break/crunch",
+      "len": 0.9,
+      "layers": [
+        {
+          "src": "real/break-crunch/x/impcrunch/impactcrunch05.mp3.flac"
+        }
+      ]
+    },
+    {
+      "id": "break_c",
+      "situation": "break",
+      "th": "ทุบโลหะแล้วแตก",
+      "note": "ผสม: เหล็กกระแทกจริง + ของแตก",
+      "len": 0.8,
+      "layers": [
+        {
+          "src": "real/metal-wood-100/x/metal_slam_01.ogg"
+        },
+        {
+          "src": "real/break-crunch/x/impcrunch/impactcrunch01.mp3.flac",
+          "at": 15,
+          "gain": -2
+        }
+      ]
+    },
+    {
+      "id": "big_a",
+      "situation": "big",
+      "th": "ฟาดตัวใหญ่ ต่ำหนัก",
+      "note": "เสียงจริงหมัดหนัก ทำเสียงต่ำลง",
+      "len": 0.7,
+      "layers": [
+        {
+          "src": "real/hits-punches/x/hits/hit35.mp3.flac",
+          "pitch": 0.75
+        }
+      ]
+    },
+    {
+      "id": "big_b",
+      "situation": "big",
+      "th": "ฟาดตัวใหญ่ + พื้นสะเทือน",
+      "note": "ผสม: หมัดหนักเสียงต่ำ + ไม้กระแทกทุ้ม",
+      "len": 0.8,
+      "layers": [
+        {
+          "src": "real/hits-punches/x/hits/hit21.mp3.flac",
+          "pitch": 0.8
+        },
+        {
+          "src": "real/wood-destruction/x/wood_impact/impactwood03.mp3.flac",
+          "pitch": 0.8,
+          "gain": -5,
+          "at": 5
+        }
+      ]
+    },
+    {
+      "id": "big_c",
+      "situation": "big",
+      "th": "ฟาดตัวใหญ่ใส่เกราะ",
+      "note": "ผสม: หมัดหนัก + ไม้ทุ้ม + เหล็กกระแทก เสียงต่ำ",
+      "len": 0.8,
+      "layers": [
+        {
+          "src": "real/hits-punches/x/hits/hit22.mp3.flac",
+          "pitch": 0.8
+        },
+        {
+          "src": "real/metal-wood-100/x/wood_hit_09.ogg",
+          "pitch": 0.7,
+          "gain": -3,
+          "at": 3
+        },
+        {
+          "src": "real/metal-wood-100/x/metal_slam_01.ogg",
+          "pitch": 0.8,
+          "gain": -8,
+          "at": 6
+        }
+      ]
+    },
+    {
+      "id": "slash_hit_d",
+      "situation": "slash_hit",
+      "th": "ดาบกระทบ (ที่แชมป์หามา)",
+      "note": "จากแชมป์: UnlockSFX (AI สร้าง ใช้ในเกมขายได้)",
+      "len": 0.9,
+      "layers": [
+        {
+          "src": "unlocksfx/sword-impact.mp3"
+        }
+      ]
+    },
+    {
+      "id": "roar_a",
+      "situation": "roar",
+      "th": "มอนคำราม",
+      "note": "จากแชมป์: UnlockSFX (AI สร้าง ใช้ในเกมขายได้)",
+      "len": 2,
+      "layers": [
+        {
+          "src": "unlocksfx/monster-roar.mp3"
+        }
+      ]
+    },
+    {
+      "id": "fire_a",
+      "situation": "fire",
+      "th": "ลูกไฟพุ่ง",
+      "note": "จากแชมป์: UnlockSFX (AI สร้าง ใช้ในเกมขายได้)",
+      "len": 1.8,
+      "layers": [
+        {
+          "src": "unlocksfx/fireball.mp3"
+        }
+      ]
+    },
+    {
+      "id": "step_a",
+      "situation": "step",
+      "th": "เดินบนกรวด",
+      "note": "จากแชมป์: UnlockSFX (AI สร้าง ใช้ในเกมขายได้)",
+      "len": 0.6,
+      "layers": [
+        {
+          "src": "unlocksfx/footsteps-gravel.mp3"
+        }
+      ]
+    },
+    {
+      "id": "coin_a",
+      "situation": "coin",
+      "th": "เก็บเหรียญ",
+      "note": "จากแชมป์: UnlockSFX (AI สร้าง ใช้ในเกมขายได้)",
+      "len": 0.9,
+      "layers": [
+        {
+          "src": "unlocksfx/coin-pickup.mp3"
+        }
+      ]
+    },
+    {
+      "id": "ui_a",
+      "situation": "ui",
+      "th": "คลิกปุ่ม",
+      "note": "จากแชมป์: UnlockSFX (AI สร้าง ใช้ในเกมขายได้)",
+      "len": 0.6,
+      "layers": [
+        {
+          "src": "unlocksfx/ui-click.mp3"
+        }
+      ]
+    }
+  ],
+  "howBuilt": "ตัดช่วงเงียบหน้า (เหลือ 4 ms) · pitch < 1 = ต่ำและช้าลง · hp = ตัดเสียงลมต่ำกว่า Hz นี้ · at = เลื่อนชั้นเสียง ms · gain = dB · from = เริ่มที่ ms ในไฟล์ต้นฉบับ · ทุกตัวเฟดท้าย 35% และปรับยอดเสียงที่ −1 dB"
+}

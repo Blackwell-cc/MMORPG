@@ -193,3 +193,51 @@ test("ทุ่ง: ฝาก/ถอน = not-here (ห้องไม่ตั�
   }
   await sdk.leave();
 });
+
+// (G8.19 แชมป์ 16 ธ.ค.) หน้าต่างคลังแบบ A: "ฝากทั้งหมด" = คำขอทีละกองเรียงกัน · กองล็อกไม่ย้าย · ออกแล้วเข้าห้องใหม่ส่งรหัสเดิมซ้ำ = ผลเดิม
+test("เมือง: ฝากทีละกองแบบทั้งหมด · กองล็อก = locked ไม่ย้าย · ออกแล้วเข้าใหม่ส่งรหัสเดิมซ้ำไม่ย้ายซ้ำ · ยอดรวมเท่าเดิม", async () => {
+  const first = await enterTown("storage-bulk-a", { layout: NEAR_CLERK });
+  const p = first.c.playerId;
+  const j = await give(p, JELLY, 20);
+  const s1 = await give(p, ITEM.travelerSword, 1);
+  const s2 = await give(p, ITEM.travelerSword, 1);
+  const pot = await give(p, ITEM.hpPotionS, 7);
+  assert.equal(await services.save.setLocked(p, s2, true), "ok");
+  const totals = async () => {
+    const all = [...(await services.save.getInventory(p)), ...(await services.save.getStorage(p))];
+    const sum = new Map<string, number>();
+    for (const s of all) if (s.itemTypeId !== ITEM.coin) sum.set(s.itemTypeId, (sum.get(s.itemTypeId) ?? 0) + s.qty);
+    return [...sum.entries()].sort(([a], [b]) => a.localeCompare(b));
+  };
+  const before = await totals();
+  await ask(first.c, C2S.interact, { requestId: "bulk-talk", targetId: CLERK.id });
+  const order = [j, s1, s2, pot];
+  const results: StorageResult[] = [];
+  for (const [i, stackId] of order.entries()) {
+    const inv = (await services.save.getInventory(p)).find((s) => s.stackId === stackId)!;
+    results.push((await deposit(first.c, `bulk-${i}`, stackId, inv.qty)).msg as StorageResult);
+  }
+  assert.deepEqual(results.map((r) => [r.ok, r.reason ?? ""]), [[true, ""], [true, ""], [false, "locked"], [true, ""]]);
+  assert.deepEqual((await services.save.getStorage(p)).map((s) => [s.itemTypeId, s.qty]), [[JELLY, 20], [ITEM.travelerSword, 1], [ITEM.hpPotionS, 7]]);
+  assert.deepEqual((await services.save.getInventory(p)).filter((s) => s.itemTypeId !== ITEM.coin).map((s) => [s.stackId, s.locked === true]), [[s2, true]], "กองล็อกอยู่ในกระเป๋า");
+  assert.deepEqual(await totals(), before);
+  await first.c.sdk.leave();
+
+  // ต่อใหม่ (ห้องใหม่ ผู้เล่นเดิม) แล้วส่งคำขอเดิมซ้ำทุกตัว เหมือนเครื่องผู้เล่นส่งซ้ำหลังหลุด
+  const second = await enterTown("storage-bulk-a", { layout: NEAR_CLERK });
+  assert.equal(second.c.playerId, p);
+  const talk = (await ask<InteractionEvent>(second.c, C2S.interact, { requestId: "bulk-talk-2", targetId: CLERK.id })).msg as InteractionEvent;
+  assert.equal(talk.storage?.stacks.length, 3, "คลังเดิมหลังเข้าใหม่");
+  for (const [i, stackId] of order.entries()) {
+    const again = (await deposit(second.c, `bulk-${i}`, stackId, 1)).msg as StorageResult;
+    if (results[i]!.ok) assert.deepEqual([again.ok, again.itemTypeId, again.qty], [true, results[i]!.itemTypeId, results[i]!.qty], `bulk-${i} ผลเดิม`);
+    else assert.equal(again.reason, "locked", "ยังล็อก = ยังไม่ย้าย");
+  }
+  assert.deepEqual(await totals(), before, "ส่งซ้ำแล้วยอดเท่าเดิม");
+  assert.equal((await services.save.getStorage(p)).length, 3);
+  // ถอนทั้งหมดกลับ ทีละช่อง
+  for (const s of await services.save.getStorage(p)) assert.equal(((await withdraw(second.c, `back-${s.slot}`, s.slot, s.qty)).msg as StorageResult).ok, true);
+  assert.deepEqual(await services.save.getStorage(p), []);
+  assert.deepEqual(await totals(), before);
+  await second.c.sdk.leave();
+});

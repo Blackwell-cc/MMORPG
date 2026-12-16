@@ -1,0 +1,51 @@
+body{margin:0;display:grid;place-items:center;height:100vh;color:#393021;font:500 20px/1.4 Prompt;white-space:nowrap}
+body>canvas,body:before{position:absolute;inset:0;width:100%;height:100%;z-index:-2}
+body:before{content:"";z-index:-1;background:radial-gradient(ellipse,#0c201d66 30%,#0a211e77)}
+#window{width:1116px;height:690px;margin:0;position:relative;border:solid transparent;border-width:69px 36px 64px;border-image:url(../../art/final/quest-ui-v71/quest-board.png) 120 96 116 fill;filter:drop-shadow(0 7px 0 #15180477) drop-shadow(0 12px 25px #05171899);color:#2e3026}
+#window *{box-sizing:border-box}
+header,footer,.row,h2,h3,.volume,.sample,.banner,.autosave,.keys,nav b,.test,.reset,.ok{display:flex;align-items:center;gap:12px}
+header,footer{position:absolute;left:0;right:0;color:#fff1c9}
+header{top:-64px;height:60px;font-size:31px;font-weight:600;justify-content:center;text-shadow:0 2px #12291f}
+header img{position:absolute;right:2px;width:37px}i{display:inline-block;background:url(../field-hud/icons.png) 0 0/500% 500%;width:35px;height:35px;flex:none}
+header i{width:42px;height:42px}footer{padding:0;bottom:-59px;height:52px;font-size:18px}
+.autosave{margin-right:auto;font-size:17px;color:#e4eedb}.autosave img{width:23px}
+.reset,.ok,.test,.details{border:2px solid #724419;border-radius:10px;background:linear-gradient(#fffcef,#f3dca6);color:#573414;box-shadow:inset 0 0 0 2px #fff6d8,0 2px #613716;font-weight:600;justify-content:center}
+.reset,.ok{width:178px;height:43px}.ok{background:linear-gradient(#ffe58d,#e89c33);box-shadow:inset 0 0 0 2px #ffefbb,0 2px #784412}
+.inside{height:100%;padding:18px 0;gap:26px;display:flex}
+nav b{height:64px;border:1px solid #bc995b;border-radius:11px;padding:0 18px;background:linear-gradient(#fff9e7,#f5e3b9);font-size:22px;font-weight:600;color:#54351e;box-shadow:0 2px #b79361}
+nav b.chosen{color:#fff3cd;background:linear-gradient(#2a6555,#113d36);box-shadow:inset 0 0 0 2px #edc06a,0 2px #654420;border-color:#573316}
+nav b.chosen svg{filter:drop-shadow(0 1px 1px #102720)}
+.row,.volume{height:57px;justify-content:space-between}.row+.row{border-top:1px solid #ddc08e}
+h2,h3{color:#183f39;font-size:25px;margin:0;font-weight:600}h3{font-size:20px}h3:after,h2:after{content:"";height:1px;background:#c5a367;flex:1}
+.scale{padding:0 2px 44px}.scale .row{font-size:22px;font-weight:600}
+output{font-size:24px;background:#163f37;border:2px solid #ad7b38;border-radius:10px;padding:2px 16px;color:#ffedba;font-weight:600}
+.track{flex:1;height:13px;position:relative;border-radius:12px;background:linear-gradient(#4e3523,#795033);border:2px solid #593c22;box-shadow:0 1px 1px #fffa}
+.track div{width:var(--v);height:100%;border-radius:10px;background:linear-gradient(#86d4a2,#31856d)}
+.track:before{position:absolute;content:"";left:var(--v);top:50%;width:24px;height:24px;background:linear-gradient(#ffeaba,#efa537);border-radius:50%;box-shadow:inset 0 0 0 2px #fff5bd,0 2px 3px #48210266;border:2px solid #73421e;transform:translate(-50%,-50%);z-index:2}
+.track.hud{margin:14px 12px 0;height:15px;background:linear-gradient(#ceb17b,#ecd1a0)}
+.hud:before{width:31px;height:31px;background:url(../../art/proposals/hud-v95/knob-normal.png) center/contain no-repeat;box-shadow:none;border:none}
+.hud:after{content:"";position:absolute;inset:16px 0 auto;height:6px;background:repeating-linear-gradient(to right,#96672b 0 2px,transparent 2px 8.33333%)}
+em{position:absolute;top:26px;font-style:normal;font-size:16px;color:#6d4c27}em:first-of-type{left:-12px;color:#116455;font-weight:600}em:nth-of-type(2){left:58.33%;transform:translateX(-50%)}em:last-of-type{right:-12px}
+.toggle{display:inline-flex;background:linear-gradient(#286458,#123a35);color:#fff4d7;border:2px solid #98612a;align-items:center;font-size:17px;padding:3px 5px 3px 13px;gap:10px;border-radius:22px;font-weight:600}
+.toggle:after{content:"";width:23px;height:23px;border-radius:50%;background:linear-gradient(#ffedab,#f2ae46);box-shadow:0 0 0 1px #77451b,inset 0 0 0 2px #fff1bf}
+.off{flex-direction:row-reverse;background:#826e55;padding:3px 13px 3px 5px}.off:after{background:#f9eed4}
+.A aside{width:258px;display:flex;flex-direction:column;border-right:1px solid #caa86e;padding-right:20px}.A nav{display:grid;gap:12px}
+.A .chosen:after{content:"›";margin-left:auto;color:#ffd77a;font-size:30px}
+.forest{flex:1;margin-top:18px;border-radius:12px;background:linear-gradient(transparent,#54351122),url(../youngleaf-field/ground-B.png) 12% center/cover;border:2px solid #b38a4e;box-shadow:inset 0 0 0 2px #fff2ca88}
+.A section{flex:1;padding:0 7px}
+.A .scale{margin:6px 0 12px}
+.examples,.banner{color:#ffe9b0;border:2px solid #b48846;border-radius:14px;box-shadow:inset 0 0 0 2px #184039;background:linear-gradient(100deg,#082d2cee,#15372b88),url(../../art/final/sound-strip/ground-B-panel.webp) center/cover}
+.examples{margin:9px 0 5px;padding:6px 16px}.sample{height:75px;font-size:15px;color:#f2ead2}.sample:first-child{height:104px;border-bottom:1px solid #ddc78055}
+.sample div{width:104px}.sample strong{display:block;color:#ffdf91;font-size:24px}.sample canvas{width:auto}
+.B .inside{display:block}.B nav{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.B nav b{justify-content:center;height:59px}
+.banner{height:84px;margin:16px 0;padding:0 25px;font-size:26px;font-weight:600}.banner .toggle{margin-left:auto}
+.mixer{display:grid;grid-template-columns:1fr 410px;gap:34px}.mixer aside,.C article{background:linear-gradient(#fff9e9,#ffefce);border:1.5px solid #b98e55;border-radius:14px;box-shadow:inset 0 0 0 3px #fff9e7,0 2px #d7b676;padding:15px 20px}
+.B .sample{height:auto;padding:12px 6px;background:#20443d;border-radius:12px;margin-top:12px;justify-content:center}.B .sample div{display:none}
+.B aside .scale{margin:10px 0 15px}
+.volume{display:grid;grid-template-columns:36px 212px 1fr 56px;gap:13px;height:66px}.volume strong{color:#145344;text-align:right;font-weight:600}
+.test{order:2;padding:5px 15px;font-size:17px}.B article h3{margin:4px 0 6px}
+#window.C{height:722px}.C .inside>section{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:16px 19px}
+.C h2{margin-bottom:10px}.C .scale .row{height:44px}.C .scale{margin-bottom:6px}.C .row{height:57px}
+.C .volume{grid-template-columns:36px 108px 1fr 48px;height:58px}
+.details{margin-top:13px;padding:5px 16px;width:max-content;margin-left:auto;font-size:17px}
+.keys{gap:6px}kbd{font:600 17px Prompt;padding:3px 9px;border-radius:7px;background:linear-gradient(#fff9e8,#eed5a6);box-shadow:0 2px #795633;border:1px solid #997338;min-width:36px;text-align:center}

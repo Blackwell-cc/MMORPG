@@ -108,11 +108,11 @@ export const GROWTH = {
  */
 export const SKILLS: readonly SkillDef[] = [
   { id: "warrior.skill1", codexId: "sweep", name: "ดาบกวาด", kind: "active", startRank: 2, maxRank: 10, needs: { skillId: "warrior.thrust", rank: 1 }, mpCost: 8, inGame: true },
-  { id: "warrior.thrust", codexId: "thrust", name: "แทงเปิดทาง", kind: "active", startRank: 1, maxRank: 10, needs: null, mpCost: 12, inGame: false },
-  { id: "warrior.bash", codexId: "bash", name: "กระแทกโล่", kind: "active", startRank: 1, maxRank: 10, needs: null, mpCost: 10, inGame: false },
-  { id: "warrior.cleave", codexId: "cleave", name: "ผ่าหนัก", kind: "active", startRank: 0, maxRank: 10, needs: { skillId: "warrior.skill1", rank: 3 }, mpCost: 16, inGame: false },
-  { id: "warrior.guard", codexId: "guard", name: "ตั้งโล่", kind: "buff", startRank: 0, maxRank: 10, needs: { skillId: "warrior.bash", rank: 1 }, mpCost: 10, inGame: false },
-  { id: "warrior.rally", codexId: "rally", name: "คำรามท้ารบ", kind: "active", startRank: 0, maxRank: 10, needs: { skillId: "warrior.guard", rank: 1 }, mpCost: 14, inGame: false },
+  { id: "warrior.thrust", codexId: "thrust", name: "แทงเปิดทาง", kind: "active", startRank: 1, maxRank: 10, needs: null, mpCost: 12, inGame: true },
+  { id: "warrior.bash", codexId: "bash", name: "กระแทกโล่", kind: "active", startRank: 1, maxRank: 10, needs: null, mpCost: 10, inGame: true },
+  { id: "warrior.cleave", codexId: "cleave", name: "ผ่าหนัก", kind: "active", startRank: 0, maxRank: 10, needs: { skillId: "warrior.skill1", rank: 3 }, mpCost: 16, inGame: true },
+  { id: "warrior.guard", codexId: "guard", name: "ตั้งโล่", kind: "buff", startRank: 0, maxRank: 10, needs: { skillId: "warrior.bash", rank: 1 }, mpCost: 10, inGame: true },
+  { id: "warrior.rally", codexId: "rally", name: "คำรามท้ารบ", kind: "active", startRank: 0, maxRank: 10, needs: { skillId: "warrior.guard", rank: 1 }, mpCost: 14, inGame: true },
   { id: "warrior.steadfast", codexId: "steadfast", name: "ตั้งหลัก", kind: "passive", startRank: 1, maxRank: 10, needs: null, mpCost: 0, inGame: false },
   { id: "warrior.riposte", codexId: "riposte", name: "สวนจังหวะ", kind: "passive", startRank: 0, maxRank: 10, needs: { skillId: "warrior.bash", rank: 2 }, mpCost: 0, inGame: false },
   { id: "warrior.breather", codexId: "breather", name: "พักหายใจ", kind: "passive", startRank: 0, maxRank: 10, needs: { skillId: "warrior.steadfast", rank: 1 }, mpCost: 0, inGame: false },

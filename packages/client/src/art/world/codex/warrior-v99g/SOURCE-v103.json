@@ -1,0 +1,153 @@
+{
+  "set": "warrior-v100-v103",
+  "tool": "tools/sync-visual-v103.mjs",
+  "use": "ท่าสกิล Warrior R T G B Y ในเกม (ทดลองเล่น) ห้ามแก้มือ คัดซ้ำด้วยเครื่องมือนี้เท่านั้น · ไฟล์ .mjs = บรรทัดหัว 1 บรรทัด + ไบต์ต้นฉบับ",
+  "status": "owner-requested play-test (15 Dec 2026) · manifest status unchanged · not approved",
+  "source": {
+    "repo": "Blackwell-cc/MMORPG",
+    "commit": "b077d2880236da759e7066445a3cfeb03ce14182",
+    "path": "previews/",
+    "handoff": "coord/warrior-handoff-v103.md",
+    "manifests": [
+      "previews/warrior-play-v100/manifest.json",
+      "previews/warrior-play-v101/manifest.json",
+      "previews/warrior-play-v102/manifest.json",
+      "previews/warrior-play-v102b/manifest.json",
+      "previews/warrior-play-v103/manifest.json"
+    ]
+  },
+  "manifestStatus": {
+    "previews/warrior-play-v100/manifest.json": "proposal",
+    "previews/warrior-play-v101/manifest.json": "proposal",
+    "previews/warrior-play-v102/manifest.json": "proposal",
+    "previews/warrior-play-v102b/manifest.json": "proposal",
+    "previews/warrior-play-v103/manifest.json": "proposal"
+  },
+  "notCopied": [
+    "controller.mjs",
+    "rush.mjs",
+    "room.mjs",
+    "control.mjs",
+    "panel.mjs",
+    "panel.css",
+    "serve.mjs"
+  ],
+  "shims": [
+    {
+      "path": "warrior-play-v102b/control.mjs",
+      "note": "team-written stand-in (not Codex): exports flightMs/stunMs for aegis.mjs"
+    }
+  ],
+  "dependsOn": "SOURCE.json (V99g modules, tools/sync-visual-v99g.mjs)",
+  "rollback": "ลบโฟลเดอร์ warrior-play-v10x และ SOURCE-v103.json · ลบ art/world/warrior-strikes.ts และจุดเรียก · inGame: false ใน growth.ts",
+  "modules": [
+    {
+      "path": "warrior-play-v100/motion.mjs",
+      "source": "previews/warrior-play-v100/motion.mjs",
+      "bytes": 2602,
+      "sha256": "95595247e38c88a03f488f8e765b32b2d1c9da89ba27c2255e2f14a6588b26eb"
+    },
+    {
+      "path": "warrior-play-v100/light.mjs",
+      "source": "previews/warrior-play-v100/light.mjs",
+      "bytes": 6732,
+      "sha256": "984a1eaa55e0ab714f866b7da8a556c3eb34b7f10d2bd0ad2200b7754980a26d"
+    },
+    {
+      "path": "warrior-play-v100/sound.mjs",
+      "source": "previews/warrior-play-v100/sound.mjs",
+      "bytes": 2143,
+      "sha256": "1a3ba1246feab4aa54356efe778dfcf55477f89de084546bdf438a9edd2dd3cf"
+    },
+    {
+      "path": "warrior-play-v101/motion.mjs",
+      "source": "previews/warrior-play-v101/motion.mjs",
+      "bytes": 3264,
+      "sha256": "1708aa109d8e8abdea73c8b69904fe0fc71d650d19f0575fd93776818ba969a4"
+    },
+    {
+      "path": "warrior-play-v101/light.mjs",
+      "source": "previews/warrior-play-v101/light.mjs",
+      "bytes": 5936,
+      "sha256": "f17e8b8a9844307125cdac69d42b7b67c0fd7b9b486b9a94796c169ebbc30f92"
+    },
+    {
+      "path": "warrior-play-v101/sound.mjs",
+      "source": "previews/warrior-play-v101/sound.mjs",
+      "bytes": 2371,
+      "sha256": "6ea4d6b089192297cf4ed307037e34f11f93ebfc1ceef71b7f54f276c85c5028"
+    },
+    {
+      "path": "warrior-play-v102/motion.mjs",
+      "source": "previews/warrior-play-v102/motion.mjs",
+      "bytes": 2883,
+      "sha256": "3b6913e7d44d3f44e832d3e673f579e151b70fa667d4dc04ba5cec332a7c5321"
+    },
+    {
+      "path": "warrior-play-v102/light.mjs",
+      "source": "previews/warrior-play-v102/light.mjs",
+      "bytes": 8837,
+      "sha256": "825ee4a56dcde148c0a0f545c510358e00f258363c4ae91495a6fbf7ea441658"
+    },
+    {
+      "path": "warrior-play-v102/sound.mjs",
+      "source": "previews/warrior-play-v102/sound.mjs",
+      "bytes": 2261,
+      "sha256": "4c876d631cf02906a68b0c8777deda318a228488b18ddc32221cf97c8d85999e"
+    },
+    {
+      "path": "warrior-play-v102b/motion.mjs",
+      "source": "previews/warrior-play-v102b/motion.mjs",
+      "bytes": 2797,
+      "sha256": "79a47c17500b5fc0ee5e293c6f1b6fe67ca27bff50c821b57480acc3e2925e32"
+    },
+    {
+      "path": "warrior-play-v102b/aegis.mjs",
+      "source": "previews/warrior-play-v102b/aegis.mjs",
+      "bytes": 5148,
+      "sha256": "aaa47e258598d30801722259c25714c54d8f48ffea22d2095cfc2d00c0d44f58"
+    },
+    {
+      "path": "warrior-play-v102b/quake.mjs",
+      "source": "previews/warrior-play-v102b/quake.mjs",
+      "bytes": 6158,
+      "sha256": "d85c904b2abca04de26b427b5e1d35ba4abd9c7846c8f6d95ecdf3eba72e3131"
+    },
+    {
+      "path": "warrior-play-v102b/sound.mjs",
+      "source": "previews/warrior-play-v102b/sound.mjs",
+      "bytes": 1207,
+      "sha256": "f9e3983086825e7a44dd5099ca5b6038d5d413ee6989e829546b6f539b2e11eb"
+    },
+    {
+      "path": "warrior-play-v103/moves.mjs",
+      "source": "previews/warrior-play-v103/moves.mjs",
+      "bytes": 5254,
+      "sha256": "3402054fb20b44896acb0f46ad6011a6567db428e1fb790bbdf7762cabca5766"
+    },
+    {
+      "path": "warrior-play-v103/effects.mjs",
+      "source": "previews/warrior-play-v103/effects.mjs",
+      "bytes": 7553,
+      "sha256": "0b5db97db498f616434677bd6bd238d29682c0ab021c75099e85e1d429ce5298"
+    },
+    {
+      "path": "warrior-play-v103/ornaments.mjs",
+      "source": "previews/warrior-play-v103/ornaments.mjs",
+      "bytes": 5946,
+      "sha256": "e1225fdcb76f278ba9370979e3c69bfad7c9cbe9a0b077be3eb0a2e13f6d5fcf"
+    },
+    {
+      "path": "warrior-play-v103/passives.mjs",
+      "source": "previews/warrior-play-v103/passives.mjs",
+      "bytes": 4286,
+      "sha256": "1725ef65b458a1ae4178ce7a70878534c310c631c4b780f4eebcc71d756d9724"
+    },
+    {
+      "path": "warrior-play-v103/sound.mjs",
+      "source": "previews/warrior-play-v103/sound.mjs",
+      "bytes": 2707,
+      "sha256": "ced2b0a01ad78104c32bad4bf8374cc13de13c3655a8bba1bcbb587d72e0491a"
+    }
+  ]
+}

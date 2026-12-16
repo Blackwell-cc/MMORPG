@@ -1,0 +1,94 @@
+/* Still art only, in the same 1920 x 1080 design space as the field canvas. */
+body{position:relative;overflow:hidden;font:500 18px/1.38 Prompt;color:#fff9e2}
+canvas{position:absolute;inset:0}
+aside,.ally{position:absolute;white-space:nowrap}
+.ally{width:164px;transform:translate(-50%,-100%);display:flex;align-items:center;flex-direction:column;gap:2px}
+.ally img{height:124px;z-index:1;filter:drop-shadow(0 2px 1px #39251d55)}
+.ally.poison img{height:118px;transform:scaleX(-1)}
+.ally .id{display:flex;align-items:center;gap:4px;font-size:17px;line-height:23px;color:#a3ffeb;font-weight:600;paint-order:stroke;-webkit-text-stroke:5px #362c23}
+.ally svg{width:23px;height:23px}
+.ally .feet{width:85px;height:20px;position:absolute;bottom:-4px;box-shadow:inset 0 0 0 2px #83f5d5;background:#2e301d6e;border-radius:50%}
+.ally.poison .feet{box-shadow:inset 0 0 0 2px #dfacfd,0 0 10px #b355e57d}
+.ally.poison .feet:before{content:'';width:6px;height:6px;background:#f4c7ff;position:absolute;border-radius:50%;box-shadow:7px -24px 0 #c281e3,-8px -41px 0 2px #d395ef,79px -22px 0 1px #e497f5,91px -32px #c363ce}
+.ally .gauge{flex:none;background:#49392d;width:100px;height:9px}
+.ally .gauge.mp{height:7px}
+.ally .gauge.hp>div{background:linear-gradient(#b2fd9f,#37bc62)}
+.title,.name,.line,.foot,.range,.state,.meter,section{display:flex;align-items:center}
+.title{gap:9px;font-size:20px;color:#ffe7ae;font-weight:600;height:44px;padding:0 12px}
+.title i{width:34px;height:34px;background:url(icons.png) 100% 0 / 500% 500%}
+.title span{margin-left:auto;width:26px;height:26px;line-height:22px;text-align:center;background:#112e2c;color:#ffe2a3;border:1px solid #a68956;border-radius:7px}
+.title b{font-size:16px;color:#faffeb}
+section{gap:14px;position:relative}
+.pic{position:relative;flex:none;width:64px;height:64px;border-radius:50%;background:radial-gradient(#fcda87,#31756a);border:2px solid #edc576;box-shadow:0 0 0 2px #402e1f}
+.pic>div{position:absolute;inset:0;border-radius:inherit;overflow:hidden}
+.pic img{position:absolute;left:50%;transform:translateX(-50%);width:129%;top:-6%}
+.lead .pic img{width:200%;top:-12%;left:46%}
+.low .pic img{width:137%;left:43%}
+.fallen .pic img{width:127%;top:-8%}
+.pic span{position:absolute;right:-6px;bottom:-3px;width:28px;height:28px;border:1.5px solid #ffda86;border-radius:50%;display:grid;place-items:center;background:var(--seal);box-shadow:0 0 0 1.5px #352419}
+.pic svg,.state svg{width:21px;height:21px}
+.lead{--seal:#875627;--accent:#ffdf83}
+.poison{--seal:#724581;--accent:#eec4ff}
+.low{--seal:#9f3324;--accent:#ffb892}
+.fallen{--seal:#a13332;--accent:#ffb49f}
+.poison .pic{border-color:#db99ff}
+.low .pic,.fallen .pic{border-color:#ff9877}
+.fallen .pic img{filter:grayscale(1) brightness(.81)}
+.line,.foot{justify-content:space-between;gap:6px}
+.info{flex:auto;min-width:0}
+.name{font-size:20px;font-weight:600;gap:9px}
+.name small{font-weight:500;font-size:15px;color:#d4e4cf}
+.range{gap:5px;font-size:16px;color:#f2e1b8}
+.range strong{font:700 18px/1 Arial;color:#ffe093}
+.meter{gap:8px;line-height:19px;height:19px}
+.meter b{width:39px;font-size:14px;text-align:right;font-weight:600}
+.gauge,.revive{flex:1;height:13px;background:#091f23;box-shadow:0 1px #ffffff40;border:2px solid #241e1a;border-radius:9px;overflow:hidden}
+.gauge>div,.revive>div{height:100%;border-radius:9px;background:linear-gradient(#ffb6a6 0%,#fa7164 29%,#c93337)}
+.mp{height:10px}
+.mp>div{background:linear-gradient(#a6e2ff,#54aef6 46%,#1b67bd)}
+.low .hp>div{background:linear-gradient(#ffca8e,#ff452f 45%,#c22e1f)}
+.revive{margin:10px 0 11px;height:12px}
+.revive>div{width:60%;background:linear-gradient(#fff3b0,#f6b651)}
+.foot{height:23px}
+.state{gap:4px;color:var(--accent);font-size:16px;font-weight:600}
+.state svg{display:none}
+/* A — one panel aligned to the wallet and character sheet. */
+.A,.C{border:2px solid #2b231b;border-radius:17px;box-shadow:inset 0 0 0 2px #d8ac63,0 3px 0 #352817a6,0 6px 12px #15190840;background:linear-gradient(#285b50,#0d2c2cf7 17%)}
+.A{top:231px;left:25px;width:299px;padding:3px 13px 8px}
+.A .title{padding:0;margin-bottom:2px}
+.A section{border-top:1px solid #f5d38757;min-height:101px;padding:7px 1px}
+.A .foot{height:24px}.A .meter{height:20px}
+.A .name{font-size:21px}.A .info{display:grid;gap:1px}
+.A .fallen .info,.A .low .info{background:linear-gradient(90deg,#be4b2c29,transparent);border-radius:6px}
+.A .revive{flex:none;margin:10px 0}
+/* B — separate horizontal member badges, with a shared line of sight. */
+.B{top:26px;left:368px;display:flex;gap:12px}
+.B .title{display:none}
+.B section{width:195px;align-items:flex-start;gap:9px;padding:10px 11px 35px;border-radius:16px;background:linear-gradient(155deg,#26594f,#102e30 77%);box-shadow:inset 0 0 0 1.5px #e2be7e,0 3px 0 #372919a6,0 5px 12px #15151038;border:2px solid #2a2019}
+.B .pic{width:50px;height:50px;margin-top:3px}
+.B .pic span{width:23px;height:23px}
+.B .pic svg{width:18px;height:18px}
+.B .foot{position:absolute;bottom:3px;left:12px;right:12px;height:29px;border-top:1px solid #f1da9540}
+.B .meter b{display:none}
+.B .name{font-size:19px;justify-content:space-between;width:100%}
+.B .name small,.B .state,.B .range{font-size:15px}
+.B .low{box-shadow:inset 0 0 0 2px #ff895a,0 3px #81341697}
+.B .fallen{background:linear-gradient(#723c30,#412827);box-shadow:inset 0 0 0 2px #ff9c7b,0 3px #81341697}
+/* C — quest-style triage, with numerical values. */
+.C{right:26px;top:370px;width:296px;padding:2px 2px 3px;background:linear-gradient(#255849,#133b35 12%)}
+.C .title{padding:0 13px;height:46px}
+.C section{background:linear-gradient(100deg,#fff6dc,#f8e9c7);color:#193f37;padding:9px 13px;border-top:1px solid #b68647;gap:12px}
+.C.left{left:25px;right:auto;top:231px}
+.C section:last-child{border-radius:0 0 13px 13px}
+.C .name small,.C .range,.C .range strong{color:#665033}
+.C .state{color:var(--seal);font-size:15px}
+.C .state svg{display:block;width:19px;height:19px}
+.C .pic span{display:none}.C .pic{border-radius:13px;width:58px;height:64px}
+.C .info{display:grid;gap:1px}
+.C .foot{order:-1;height:23px;margin-bottom:1px}
+.C .line{order:-2}
+.C .meter{height:19px;line-height:19px}.C .meter b{width:65px;font-size:14px}
+.C .gauge{box-shadow:none}
+.C .low,.C .fallen{background:linear-gradient(120deg,#ffe3be,#ffedd3)}
+.C .low:before,.C .fallen:before{position:absolute;content:'';top:12px;bottom:12px;left:0;width:5px;background:#bb4a2e;border-radius:0 6px 6px 0}
+.C .revive{flex:none;margin:8px 0}

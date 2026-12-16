@@ -1,26 +1,29 @@
-// หน้าต่างคลัง (N10) · will 14 ธันวาคม 2026
-// **ชั่วคราว**: ใช้โครงช่องกระเป๋า V88 + กรอบช่อง/ไอคอนไอเทม V93 ที่อนุมัติแล้ว ไม่มีภาพใหม่ · รอภาพจาก Codex และเจ้าของอนุมัติคำ (TH.storage)
-// ซ้าย = ของในคลัง (จำนวนช่องมาจากเซิร์ฟเวอร์) ขวา = กระเป๋าของเรา · คลิกของ = ย้ายทั้งกอง · Shift+คลิก = 1 ชิ้น · 
-// ไม่มีค่าฝาก จึงไม่แสดงเหรียญ · ผลจริงมาจากเซิร์ฟเวอร์เท่านั้น (StorageControl) หน้าต่างนี้แค่วาดและส่งคำขอ
-
+// หน้าต่างคลังแบบ A "คลังคู่กระเป๋า" (G8.19 · แชมป์ 16 ธันวาคม 2026) · ต่อจากหน้าต่างชั่วคราวของ will (N10 N19 14 ธ.ค.)
+// ภาพที่เจ้าของเลือก 16 ธ.ค.: previews/storage-ui/A.jpg · สเปก coord/visual-handoff-storage.md · ขนาดและสีคัดจาก previews/storage-ui/style.css
+// ไม่มีภาพใหม่: กรอบกระดาน quest-board.png (V71) ไอคอน HUD (icons.png ช่อง 14 คลัง 0 กระเป๋า) ไอเทม V93 ป้ายล็อก V86 ปุ่มปิด V71
+// ซ้าย = คลัง (จำนวนช่องจากเซิร์ฟเวอร์ G8.15) ขวา = กระเป๋า · แต่ละฝั่งค้นหาและเลือกหมวดของตัวเอง
+// คลิก = ย้ายทั้งกอง · Shift+คลิก = 1 ชิ้น · "ทั้งหมด" ย้ายเฉพาะของที่แสดงอยู่ ถามยืนยันก่อนและบอกจำนวนที่ข้าม (G8.13 เดิม ส่งทีละกอง)
+// ผลจริงมาจากเซิร์ฟเวอร์เท่านั้น (StorageControl) หน้าต่างนี้แค่วาดและส่งคำขอ · ทุกช่องอ้างเลขช่องคลังหรือรหัสกองจริง
+import { HUD_ASSETS } from "../art/hud/assets.ts";
 import { formatCount } from "../art/hud/hud-math.ts";
-import { D2_BOARD_IMAGE, D2_CLOSE, D2_CREST, d2BorderImage, d2Fit } from "../art/ui/v86-art.ts";
-import { depositCheck, moveQty, storageCells, usedStorageSlots } from "../logic/storage.ts";
-import { bulkCount } from "../logic/storage-bulk.ts";
+import { ICON } from "../art/hud/paint.ts";
+import { d2Art } from "../art/ui/v86-art.ts";
+import { QUEST_UI, questArt } from "../art/ui/v71-art.ts";
+import { V88_CATEGORIES, type V88Category } from "../logic/bag-v88.ts";
+import { BAG_CAPACITY } from "../logic/shop-cart.ts";
+import { depositCheck, moveQty, usedStorageSlots } from "../logic/storage.ts";
+import type { BulkKeep, BulkKind } from "../logic/storage-bulk.ts";
+import { bagGridLines, bulkKeep, bulkPreview, gridCellCount, isFiltering, NO_FILTER, storageGridCells, type BulkPreview, type StorageFilter } from "../logic/storage-view.ts";
 import { itemName, TH } from "../logic/text-th.ts";
 import type { StorageView } from "../scenes/storage-control.ts";
 import type { BagLine } from "../view/renderer.ts";
-import { ensureStyle as ensureV88Style } from "./bag-v88.ts";
 import { itemIcon } from "./item-icon.ts";
-import { ensureStyle as ensureD2Style, keepInside, place, skin, sprite, tabButton } from "./shop-d2.ts";
+import { keepInside } from "./shop-d2.ts";
 import { el, img } from "./town-panels.ts";
 
-const STYLE_ID = "upclass-storage-style";
-/** ขนาดและที่วางหน้าต่างบนผัง 1440×810 (ซ้าย = คลัง · ขวา = ตำแหน่งเดียวกับกระเป๋า V88) */
-const PANEL = { storage: [200, 28.5, 592.5, 755], bag: [822, 28.5, 592.5, 755] } as const;
-const GRID = { x: 99, y: 142, w: 394, h: 2 * 4 + 6 * 68 + 5 * 8 } as const;
-/** ช่องว่างขั้นต่ำของกริดกระเป๋าที่วาด (เพื่อหน้าตาเท่านั้น ไม่ใช่ความจุจริง) */
-const BAG_MIN_CELLS = 30;
+const STYLE_ID = "upclass-storage-a-style";
+/** ผังของภาพ A (1600×900) · ย่อ/ขยายทั้งผังให้พอดีจอ */
+const CANVAS = { width: 1600, height: 900 } as const;
 
 export interface StorageWindowDeps {
   /** ฝากกองนี้จำนวนนี้ (ส่งต่อไป StorageControl) */
@@ -28,63 +31,75 @@ export interface StorageWindowDeps {
   onWithdraw(slot: number, qty: number): void;
   /** ผู้เล่นปิดเอง (Esc ปุ่มปิด) */
   onClose(): void;
-  /** (N19) ปุ่มฝากทั้งหมด / เบิกทั้งหมด */
-  onDepositAll(): void;
-  onWithdrawAll(): void;
-  /** (N19) หน้าต่างปิดไม่ว่าด้วยเหตุใด (ผู้เล่น เดินห่าง ย้ายห้อง): หยุดคิวที่ค้าง */
+  /** ฝากทั้งหมด / ถอนทั้งหมด หลังผู้เล่นยืนยัน · keep = เฉพาะชนิดที่ตรงคำค้น/หมวดที่แสดงอยู่ (ไม่ส่ง = ทุกชนิด) */
+  onDepositAll(keep?: BulkKeep): void;
+  onWithdrawAll(keep?: BulkKeep): void;
+  /** หน้าต่างปิดไม่ว่าด้วยเหตุใด (ผู้เล่น เดินห่าง ย้ายห้อง): หยุดคิวที่ค้าง */
   onClosed?(): void;
+}
+
+type Side = "storage" | "bag";
+
+interface SideParts {
+  panel: HTMLElement;
+  bar: HTMLElement;
+  used: HTMLElement;
+  max: HTMLElement;
+  search: HTMLInputElement;
+  category: HTMLSelectElement;
+  grid: HTMLDivElement;
+  empty: HTMLElement;
+  label: HTMLElement;
+  labelText: HTMLElement;
+  all: HTMLButtonElement;
+  filter: StorageFilter;
 }
 
 export class StorageWindow {
   private readonly root: HTMLDivElement;
   private readonly stage: HTMLDivElement;
-  private readonly storagePanel: HTMLElement;
-  private readonly bagPanel: HTMLElement;
-  private readonly storageGrid: HTMLDivElement;
-  private readonly bagGrid: HTMLDivElement;
-  private readonly slotsText: HTMLElement;
-  /** (N19) ปุ่มฝากทั้งหมด (ใต้ฝั่งกระเป๋า) / เบิกทั้งหมด (ใต้ฝั่งคลัง) และข้อความความคืบหน้า */
-  private readonly depositAll: HTMLButtonElement;
-  private readonly withdrawAll: HTMLButtonElement;
-  private readonly progress: HTMLElement;
+  private readonly sides: Record<Side, SideParts>;
+  private readonly confirmBox: HTMLElement;
+  private readonly confirmTitle: HTMLElement;
+  private readonly confirmBody: HTMLElement;
+  private readonly confirmYes: HTMLButtonElement;
+  private confirmKind: BulkKind | undefined;
   private opened = false;
   private busy = false;
   private view: StorageView | undefined;
   private bag: BagLine[] = [];
-  private fit = d2Fit(1440, 810);
 
   constructor(
     host: HTMLElement,
     private readonly deps: StorageWindowDeps,
   ) {
-    ensureD2Style();
-    ensureV88Style();
     ensureStyle();
-    this.root = el("div", "d2 v88 storage-win", host);
+    this.root = el("div", "sta-win", host);
     this.root.hidden = true;
-    this.stage = el("div", "d2-stage", this.root);
-    this.storagePanel = this.panel("storage", TH.storage.title);
-    this.bagPanel = this.panel("bag", TH.storage.bagTitle);
-    this.slotsText = this.buildSide(this.storagePanel, TH.storage.title, true);
-    this.buildSide(this.bagPanel, TH.storage.bagTitle, false);
-    this.storageGrid = this.grid(this.storagePanel, TH.storage.title);
-    this.bagGrid = this.grid(this.bagPanel, TH.storage.bagTitle);
-    const foot = el("div", "storage-foot d2-abs", this.storagePanel);
-    place(foot, 25.5, 680, 541, 60);
-    el("p", "storage-tip", foot).textContent = TH.storage.tip;
-    el("p", "storage-temp", foot).textContent = TH.storage.tempTag;
-    // (N19) ปุ่มอยู่ใต้กริดแต่ละฝั่ง ชิดขอบขวากริด: เบิกทั้งหมดใต้คลัง · ฝากทั้งหมดใต้กระเป๋า
-    this.withdrawAll = this.bulkButton(this.storagePanel, TH.storage.bulk.withdrawAll, () => this.deps.onWithdrawAll());
-    this.depositAll = this.bulkButton(this.bagPanel, TH.storage.bulk.depositAll, () => this.deps.onDepositAll());
-    this.progress = el("p", "storage-progress d2-abs", this.bagPanel);
-    place(this.progress, GRID.x, 668, GRID.w, 30);
-  }
-
-  private bulkButton(panel: HTMLElement, label: string, onClick: () => void): HTMLButtonElement {
-    const b = tabButton(panel, "d2-abs storage-bulk", label);
-    place(b, GRID.x + GRID.w - 186, 616, 186, 44);
-    b.addEventListener("click", onClick);
-    return b;
+    this.stage = el("div", "sta-stage", this.root);
+    this.sides = { storage: this.buildSide("storage"), bag: this.buildSide("bag") };
+    // ยืนยันฝาก/ถอนทั้งหมด (กล่องกลางจอ ใช้กรอบและปุ่มชุดเดียวกับภาพ A)
+    this.confirmBox = el("div", "sta-confirm", this.stage);
+    this.confirmBox.hidden = true;
+    keepInside(this.confirmBox);
+    this.confirmBox.addEventListener("click", (e) => {
+      if (e.target === this.confirmBox) this.hideConfirm();
+    });
+    const card = el("section", "sta-panel sta-confirm-card", this.confirmBox);
+    card.setAttribute("role", "alertdialog");
+    keepInside(card);
+    this.confirmTitle = el("header", "", card);
+    const body = el("section", "", card);
+    this.confirmBody = el("div", "sta-confirm-body", body);
+    const row = el("div", "sta-confirm-row", body);
+    const no = el("button", "sta-pale", row);
+    no.type = "button";
+    no.textContent = TH.storage.confirm.no;
+    no.addEventListener("click", () => this.hideConfirm());
+    this.confirmYes = el("button", "sta-gold", row);
+    this.confirmYes.type = "button";
+    this.confirmYes.textContent = TH.storage.confirm.yes;
+    this.confirmYes.addEventListener("click", () => this.acceptConfirm());
   }
 
   get isOpen(): boolean {
@@ -96,7 +111,7 @@ export class StorageWindow {
     if (!this.opened) {
       this.opened = true;
       this.root.hidden = false;
-      document.addEventListener("keydown", this.onKey);
+      document.addEventListener("keydown", this.onKey, true);
       window.addEventListener("resize", this.onResize);
       this.layout();
     }
@@ -109,7 +124,8 @@ export class StorageWindow {
     this.opened = false;
     this.root.hidden = true;
     this.view = undefined;
-    document.removeEventListener("keydown", this.onKey);
+    this.hideConfirm();
+    document.removeEventListener("keydown", this.onKey, true);
     window.removeEventListener("resize", this.onResize);
     this.deps.onClosed?.();
   }
@@ -134,45 +150,128 @@ export class StorageWindow {
 
   // ---------- สร้าง ----------
 
-  private panel(key: keyof typeof PANEL, label: string): HTMLElement {
-    const p = el("section", `d2-panel storage-${key}`, this.stage);
-    const [x, y, w, h] = PANEL[key];
-    place(p, x, y, w, h);
-    p.style.setProperty("--d2-board", D2_BOARD_IMAGE());
-    p.setAttribute("role", "dialog");
-    p.setAttribute("aria-label", label);
-    keepInside(p);
-    return p;
-  }
+  private buildSide(side: Side): SideParts {
+    const isBag = side === "bag";
+    const title = isBag ? TH.storage.bagTitle : TH.storage.title;
+    const panel = el("section", `sta-panel sta-${side}`, this.stage);
+    panel.setAttribute("role", "dialog");
+    panel.setAttribute("aria-label", title);
+    keepInside(panel);
 
-  /** หัวหน้าต่าง (ตราและชื่อ · ปุ่มปิดเฉพาะฝั่งคลัง) · คืนข้อความจำนวนช่อง */
-  private buildSide(p: HTMLElement, title: string, withClose: boolean): HTMLElement {
-    const head = el("div", "d2-head", p);
-    place(head, 0, 0, PANEL.storage[2], 80);
-    const crest = img(D2_CREST, "d2-abs", head);
-    place(crest, 26, 22, 46, 46);
-    const t = el("span", "d2-title d2-abs", head);
-    place(t, 86, 26, 300, 36);
-    t.textContent = title;
-    if (withClose) {
-      const b = el("button", "d2-close d2-abs", head);
-      b.type = "button";
-      b.setAttribute("aria-label", TH.storage.close);
-      img(D2_CLOSE, "", b);
-      place(b, 538, 30);
-      b.addEventListener("click", () => this.deps.onClose());
+    const head = el("header", "", panel);
+    const ico = el("i", "sta-hud", head);
+    ico.style.backgroundPosition = `${((isBag ? ICON.bag : ICON.chest) % 5) * 25}% ${Math.floor((isBag ? ICON.bag : ICON.chest) / 5) * 25}%`;
+    ico.setAttribute("aria-hidden", "true");
+    el("span", "sta-title", head).textContent = title;
+    const cap = el("div", "sta-capacity", head);
+    const track = el("div", "", cap);
+    const bar = el("i", "", track);
+    const used = el("b", "", cap);
+    const max = el("span", "sta-max", cap);
+    if (isBag) {
+      const close = el("button", "sta-close", head);
+      close.type = "button";
+      close.setAttribute("aria-label", TH.storage.close);
+      img(questArt(QUEST_UI.close), "", close);
+      close.addEventListener("click", () => this.deps.onClose());
     }
-    const count = el("span", "v88-capacity d2-abs", p);
-    place(count, 300, 101, 266, 30);
-    return count;
+
+    const body = el("section", "", panel);
+    const tools = el("div", "sta-tools", body);
+    const searchBox = el("label", "sta-search", tools);
+    el("i", "", searchBox);
+    const search = el("input", "", searchBox);
+    search.type = "search";
+    search.placeholder = isBag ? TH.storage.bagSearch : TH.storage.storageSearch;
+    search.setAttribute("aria-label", search.placeholder);
+    search.autocomplete = "off";
+    search.spellcheck = false;
+    const menu = el("label", "sta-menu", tools);
+    const category = el("select", "", menu);
+    category.setAttribute("aria-label", TH.storage.categoryLabel(side));
+    for (const c of V88_CATEGORIES) {
+      const o = el("option", "", category);
+      o.value = c;
+      o.textContent = c === "all" ? TH.storage.allCategories : (TH.v88.categories[c] ?? c);
+    }
+    el("em", "", menu);
+
+    const wrap = el("div", "sta-grid-wrap", body);
+    const grid = el("div", "sta-grid", wrap);
+    grid.setAttribute("role", "grid");
+    grid.setAttribute("aria-label", title);
+    const empty = el("p", "sta-empty", wrap);
+    empty.textContent = TH.storage.noMatch;
+    empty.hidden = true;
+
+    const actions = el("div", "sta-actions", body);
+    const label = el("div", "sta-label", actions);
+    if (isBag) label.appendChild(arrow(true));
+    const labelText = el("span", "", label);
+    labelText.textContent = isBag ? TH.storage.toStorage : TH.storage.toBag;
+    if (!isBag) label.appendChild(arrow(false));
+    const all = el("button", "sta-gold", actions);
+    all.type = "button";
+    all.textContent = isBag ? TH.storage.bulk.depositAll : TH.storage.bulk.withdrawAll;
+    all.addEventListener("click", () => this.askConfirm(isBag ? "deposit" : "withdraw"));
+
+    const foot = el("footer", "", panel);
+    if (isBag) {
+      img(d2Art("badge-locked"), "sta-badge", foot);
+      el("span", "", foot).textContent = TH.storage.lockedHint;
+    } else {
+      el("span", "", foot).textContent = TH.storage.tipMove;
+      el("kbd", "", foot).textContent = "Shift";
+      el("span", "", foot).textContent = TH.storage.tipOne;
+    }
+
+    const parts: SideParts = { panel, bar, used, max, search, category, grid, empty, label, labelText, all, filter: { ...NO_FILTER } };
+    search.addEventListener("input", () => {
+      parts.filter = { ...parts.filter, query: search.value };
+      this.render();
+    });
+    category.addEventListener("change", () => {
+      parts.filter = { ...parts.filter, category: category.value as V88Category };
+      this.render();
+    });
+    return parts;
   }
 
-  private grid(p: HTMLElement, label: string): HTMLDivElement {
-    const g = el("div", "v88-slots d2-abs", p);
-    place(g, GRID.x, GRID.y, GRID.w, GRID.h);
-    g.setAttribute("role", "grid");
-    g.setAttribute("aria-label", label);
-    return g;
+  // ---------- ยืนยันทั้งหมด ----------
+
+  private preview(kind: BulkKind): BulkPreview | undefined {
+    const view = this.view;
+    if (!view) return undefined;
+    return bulkPreview(kind, this.bag, view.storage, this.sides[kind === "deposit" ? "bag" : "storage"].filter, itemName);
+  }
+
+  private askConfirm(kind: BulkKind): void {
+    if (this.busy) return;
+    const p = this.preview(kind);
+    if (!p || p.move === 0) return;
+    const filtered = isFiltering(this.sides[kind === "deposit" ? "bag" : "storage"].filter);
+    this.confirmKind = kind;
+    this.confirmTitle.textContent = TH.storage.confirm.title(kind);
+    this.confirmBody.replaceChildren();
+    el("p", "sta-confirm-main", this.confirmBody).textContent = TH.storage.confirm.body(kind, p.move, filtered);
+    if (p.locked > 0) el("p", "", this.confirmBody).textContent = TH.storage.confirm.locked(p.locked);
+    if (filtered && p.hidden > 0) el("p", "", this.confirmBody).textContent = TH.storage.confirm.hidden(p.hidden);
+    this.confirmBox.hidden = false;
+    this.confirmYes.focus();
+  }
+
+  private acceptConfirm(): void {
+    const kind = this.confirmKind;
+    this.hideConfirm();
+    if (!kind || this.busy) return;
+    const keep = bulkKeep(this.sides[kind === "deposit" ? "bag" : "storage"].filter, itemName);
+    if (kind === "deposit") this.deps.onDepositAll(keep);
+    else this.deps.onWithdrawAll(keep);
+  }
+
+  private hideConfirm(): void {
+    this.confirmKind = undefined;
+    this.confirmBox.hidden = true;
   }
 
   // ---------- วาด ----------
@@ -180,40 +279,59 @@ export class StorageWindow {
   private render(): void {
     const view = this.view;
     if (!this.opened || !view) return;
-    const cells = storageCells(view.storage);
-    this.slotsText.textContent = TH.storage.slots(usedStorageSlots(view.storage), view.storage.maxSlots);
     this.root.classList.toggle("busy", this.busy);
-    // (N19) ฝากทั้งหมด: ปิดเมื่อไม่มีอะไรฝากได้ · เบิกทั้งหมด: ปิดเมื่อคลังว่าง · ทั้งคู่ปิดขณะมีงานค้าง (ทีละกองหรือทั้งหมด)
-    this.depositAll.disabled = this.busy || bulkCount("deposit", this.bag.map((l) => ({ stackId: l.stackId, itemTypeId: l.itemTypeId ?? "", qty: l.qty, locked: l.locked })), view.storage) === 0;
-    this.withdrawAll.disabled = this.busy || view.storage.stacks.length === 0;
+    const s = this.sides.storage;
+    const b = this.sides.bag;
+    const usedStore = usedStorageSlots(view.storage);
+    this.capacity(s, usedStore, view.storage.maxSlots);
+    this.capacity(b, this.bag.length, BAG_CAPACITY);
+
     const run = view.bulk;
-    this.progress.textContent = run ? TH.storage.bulk.running(run.kind, run.done, run.total) : "";
-    this.fill(this.storageGrid, cells.length, (slot, i) => {
-      const st = cells[i];
-      this.paint(slot, st ? { key: `s${i}`, itemTypeId: st.itemTypeId, qty: st.qty, name: itemName(st.itemTypeId) } : undefined);
+    s.labelText.textContent = run?.kind === "withdraw" ? TH.storage.bulk.running(run.kind, run.done, run.total) : TH.storage.toBag;
+    b.labelText.textContent = run?.kind === "deposit" ? TH.storage.bulk.running(run.kind, run.done, run.total) : TH.storage.toStorage;
+    s.all.disabled = this.busy || (this.preview("withdraw")?.move ?? 0) === 0;
+    b.all.disabled = this.busy || (this.preview("deposit")?.move ?? 0) === 0;
+    if (this.busy) this.hideConfirm();
+
+    const cells = storageGridCells(view.storage, s.filter, itemName);
+    const shownStore = cells.filter((c) => c.stack).length;
+    s.empty.hidden = !(isFiltering(s.filter) && shownStore === 0 && view.storage.stacks.length > 0);
+    this.fill(s.grid, cells.length, (slot, i) => {
+      const st = cells[i]?.stack;
+      this.paint(slot, st ? { key: `s${st.slot}`, itemTypeId: st.itemTypeId, qty: st.qty, name: itemName(st.itemTypeId) } : undefined);
       if (st) slot.dataset.slot = String(st.slot);
       else delete slot.dataset.slot;
     }, (slot, e) => {
       const n = slot.dataset.slot;
-      // อ่านคลังตอนคลิก (ตัวจัดการนี้สร้างตอนเปิดครั้งแรก ห้ามใช้ view ของรอบวาดนั้น)
-      const st = n === undefined ? undefined : this.view?.storage.stacks.find((s) => s.slot === Number(n));
+      // อ่านคลังตอนคลิก (ตัวจัดการนี้สร้างครั้งเดียว ห้ามใช้ view ของรอบวาดนั้น)
+      const st = n === undefined ? undefined : this.view?.storage.stacks.find((x) => x.slot === Number(n));
       if (st && !this.busy) this.deps.onWithdraw(st.slot, moveQty(st.qty, undefined, e.shiftKey));
     });
-    this.fill(this.bagGrid, Math.max(this.bag.length, BAG_MIN_CELLS), (slot, i) => {
-      const l = this.bag[i];
+
+    const lines = bagGridLines(this.bag, b.filter);
+    b.empty.hidden = !(isFiltering(b.filter) && lines.length === 0 && this.bag.length > 0);
+    this.fill(b.grid, gridCellCount(lines.length), (slot, i) => {
+      const l = lines[i];
       this.paint(slot, l ? { key: l.stackId, itemTypeId: l.itemTypeId ?? "", qty: l.qty, name: l.name, locked: l.locked === true } : undefined);
       if (l) slot.dataset.stack = l.stackId;
       else delete slot.dataset.stack;
     }, (slot, e) => {
       const id = slot.dataset.stack;
-      const l = id === undefined ? undefined : this.bag.find((b) => b.stackId === id);
+      const l = id === undefined ? undefined : this.bag.find((x) => x.stackId === id);
       if (l && !this.busy) this.deps.onDeposit(l.stackId, moveQty(l.qty, undefined, e.shiftKey));
     });
   }
 
+  private capacity(p: SideParts, used: number, max: number): void {
+    p.bar.style.width = `${max > 0 ? Math.min(100, (used * 100) / max) : 0}%`;
+    p.used.textContent = String(used);
+    p.max.textContent = TH.storage.slotsOf(max);
+    p.panel.setAttribute("aria-description", TH.storage.slots(used, max));
+  }
+
   private fill(grid: HTMLElement, count: number, paint: (slot: HTMLElement, i: number) => void, click: (slot: HTMLElement, e: MouseEvent) => void): void {
     while (grid.childElementCount < count) {
-      const slot = el("div", "v88-slot", grid);
+      const slot = el("div", "sta-slot", grid);
       slot.setAttribute("role", "gridcell");
       slot.addEventListener("click", (e) => click(slot, e));
     }
@@ -227,33 +345,40 @@ export class StorageWindow {
     slot.dataset.key = key;
     slot.replaceChildren();
     if (!item) {
-      slot.className = "v88-slot d2-skin empty";
-      slot.style.setProperty("--d2-skin", d2BorderImage("slot-empty"));
+      slot.className = "sta-slot empty";
       slot.removeAttribute("aria-label");
+      slot.removeAttribute("title");
       return;
     }
-    slot.className = `v88-slot d2-skin${item.locked ? " locked" : ""}`;
-    slot.style.setProperty("--d2-skin", d2BorderImage("slot-item"));
-    itemIcon(item.itemTypeId, slot, 52, "v88-ico", 64);
-    el("span", "v88-qty", slot).textContent = formatCount(item.qty);
-    if (item.locked) sprite("badge-locked", slot, 49, -4, "d2-badge");
-    slot.setAttribute("aria-label", `${item.name} ${formatCount(item.qty)}`);
+    slot.className = `sta-slot${item.locked ? " locked" : ""}`;
+    const icon = itemIcon(item.itemTypeId, slot, 56, "sta-ico", 64);
+    icon.style.width = icon.style.height = "87%";
+    if (item.qty > 1) el("strong", "", slot).textContent = formatCount(item.qty);
+    if (item.locked) img(d2Art("badge-locked"), "sta-badge", slot);
+    const label = `${item.name} ${formatCount(item.qty)}`;
+    slot.setAttribute("aria-label", label);
+    slot.title = label;
   }
 
   // ---------- จัดวาง ----------
 
   private layout(): void {
     const host = this.root.parentElement;
-    if (!host) return;
-    const r = host.getBoundingClientRect();
-    this.fit = d2Fit(r.width || window.innerWidth, r.height || window.innerHeight);
-    this.stage.style.transform = `translate(${this.fit.x}px, ${this.fit.y}px) scale(${this.fit.scale})`;
+    const r = host?.getBoundingClientRect();
+    const w = r?.width || window.innerWidth;
+    const h = r?.height || window.innerHeight;
+    const scale = Math.max(0.1, Math.min(w / CANVAS.width, h / CANVAS.height));
+    const x = Math.round((w - CANVAS.width * scale) / 2);
+    const y = Math.round((h - CANVAS.height * scale) / 2);
+    this.stage.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
   }
 
+  /** Esc: ปิดกล่องยืนยันก่อน แล้วค่อยปิดหน้าต่าง (จับก่อนเกม จะได้ไม่ปิดสองชั้นพร้อมกัน) */
   private readonly onKey = (e: KeyboardEvent) => {
     if (e.key !== "Escape" || !this.opened) return;
     e.stopPropagation();
-    this.deps.onClose();
+    if (!this.confirmBox.hidden) this.hideConfirm();
+    else this.deps.onClose();
   };
 
   private readonly onResize = () => this.layout();
@@ -261,32 +386,107 @@ export class StorageWindow {
   // ---------- สำหรับสคริปต์ทดสอบ ----------
 
   read() {
-    const cells = (g: HTMLElement) => [...g.children].map((n) => (n as HTMLElement).dataset);
+    const filled = (g: HTMLElement, attr: string) => g.querySelectorAll(`[data-${attr}]`).length;
+    const s = this.sides.storage;
+    const b = this.sides.bag;
     return {
       open: this.opened,
       busy: this.busy,
-      depositAllDisabled: this.depositAll.disabled,
-      withdrawAllDisabled: this.withdrawAll.disabled,
-      progress: this.progress.textContent ?? "",
-      slotsText: this.slotsText.textContent ?? "",
-      storageCells: this.storageGrid.childElementCount,
-      storageFilled: this.storageGrid.querySelectorAll("[data-slot]").length,
-      bagFilled: this.bagGrid.querySelectorAll("[data-stack]").length,
-      bag: cells(this.bagGrid).filter((d) => d.stack).map((d) => d.key ?? ""),
+      depositAllDisabled: b.all.disabled,
+      withdrawAllDisabled: s.all.disabled,
+      progress: this.view?.bulk ? (this.view.bulk.kind === "deposit" ? b.labelText : s.labelText).textContent ?? "" : "",
+      slotsText: `${s.used.textContent} ${s.max.textContent}`,
+      storageCells: s.grid.childElementCount,
+      storageFilled: filled(s.grid, "slot"),
+      bagFilled: filled(b.grid, "stack"),
+      bag: [...b.grid.children].map((n) => (n as HTMLElement).dataset).filter((d) => d.stack).map((d) => d.key ?? ""),
+      confirmOpen: !this.confirmBox.hidden,
+      confirmText: this.confirmBody.textContent ?? "",
     };
   }
 }
 
+function arrow(left: boolean): SVGSVGElement {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("width", "24");
+  svg.setAttribute("height", "18");
+  svg.setAttribute("viewBox", "0 0 24 18");
+  svg.setAttribute("aria-hidden", "true");
+  if (left) svg.classList.add("left");
+  const path = document.createElementNS(ns, "path");
+  path.setAttribute("d", "M2 9h19m-7-7 7 7-7 7");
+  for (const [k, v] of [["stroke", "currentColor"], ["fill", "none"], ["stroke-width", "3"], ["stroke-linecap", "round"], ["stroke-linejoin", "round"]]) path.setAttribute(k!, v!);
+  svg.appendChild(path);
+  return svg;
+}
+
+/** สไตล์คัดจาก previews/storage-ui/style.css (แบบ A) · ชื่อคลาสขึ้นต้น sta- ไม่ชนหน้าต่างอื่น */
 function ensureStyle(): void {
   if (document.getElementById(STYLE_ID)) return;
+  const board = questArt(QUEST_UI.board);
   const style = document.createElement("style");
   style.id = STYLE_ID;
   style.textContent = `
-.storage-win.busy .v88-slot[data-slot],.storage-win.busy .v88-slot[data-stack]{opacity:.6;cursor:progress}
-.storage-foot{display:flex;flex-direction:column;gap:8px;font:600 18px/1.3 Prompt,"Noto Sans Thai",system-ui,sans-serif;color:#4a3a22}
-.storage-progress{margin:0;font:600 17px/30px Prompt,"Noto Sans Thai",system-ui,sans-serif;color:#4a3a22;text-align:right}
-.storage-tip{margin:0;font-weight:500;font-size:16px}
-.storage-temp{margin:0;font-weight:500;font-size:14px;color:#8b7a5c}
+.sta-win{position:absolute;inset:0;z-index:6;pointer-events:none;overflow:hidden;user-select:none;-webkit-user-select:none}
+.sta-win[hidden],.sta-win [hidden]{display:none!important}
+.sta-win *{box-sizing:border-box}
+.sta-stage{position:absolute;left:0;top:0;width:${CANVAS.width}px;height:${CANVAS.height}px;transform-origin:0 0;display:flex;align-items:center;justify-content:center;gap:18px;font:500 18px/1.4 Prompt,"Noto Sans Thai",system-ui,sans-serif;color:#382b23;white-space:nowrap}
+.sta-panel{pointer-events:auto;position:relative;width:653px;border:solid transparent;border-width:74px 59px 72px;border-image:url("${board}") 120 96 116 fill;filter:drop-shadow(0 6px 0 #20120ba6) drop-shadow(0 9px 18px #10080580)}
+.sta-panel>header,.sta-panel>footer{position:absolute;left:-15px;right:-15px;display:flex;align-items:center;gap:12px;color:#fff3d5}
+.sta-panel>header{top:-66px;height:60px;font-size:26px;font-weight:600;text-shadow:0 2px #0a241f}
+.sta-bag>header{padding-right:62px}
+.sta-panel>footer{bottom:-63px;height:49px;font-size:16px;justify-content:center}
+.sta-hud{width:44px;height:44px;flex:none;background:url("${HUD_ASSETS.icons.url}") no-repeat;background-size:500% 500%}
+.sta-close{position:absolute;right:0;width:37px;height:37px;padding:0;border:0;background:none;cursor:pointer}
+.sta-close img{width:100%;height:100%;display:block}
+.sta-capacity{display:flex;align-items:center;gap:6px;margin-left:auto;font-size:16px;font-weight:500;color:#ffedb4;text-shadow:none}
+.sta-capacity>div{width:98px;height:12px;border-radius:14px;background:#102923;border:2px solid #091e18;box-shadow:0 0 0 1px #e9be7877;margin-right:5px;overflow:hidden}
+.sta-capacity i{display:block;height:100%;background:linear-gradient(#a1ecad,#45b686);border-radius:14px}
+.sta-capacity b{font-size:19px}
+.sta-panel>section{margin:0 -20px;padding:22px 0 31px}
+.sta-tools{display:flex;align-items:center;gap:12px;margin:1px 0 22px}
+.sta-search,.sta-menu{position:relative;display:flex;align-items:center;height:46px;background:#fffaf0;border:1.5px solid #ab7947;border-radius:8px;padding:0 17px;font-size:17px;box-shadow:inset 0 1px 3px #81461117}
+.sta-search{flex:1;color:#8b6441;gap:16px;cursor:text}
+.sta-search>i{display:block;flex:none;width:16px;height:16px;border:2px solid;border-radius:50%;position:relative}
+.sta-search>i:after{content:"";position:absolute;width:8px;height:2px;transform:rotate(45deg);background:currentColor;left:10px;top:13px}
+.sta-search input{flex:1;min-width:0;height:100%;border:0;background:none;outline:none;font:inherit;color:#4c3727;padding:0}
+.sta-search input::placeholder{color:#8b6441;opacity:1}
+.sta-search input::-webkit-search-cancel-button{cursor:pointer}
+.sta-menu{width:170px;padding:0;color:#4c3727}
+.sta-menu select{appearance:none;-webkit-appearance:none;width:100%;height:100%;border:0;background:none;font:inherit;color:inherit;padding:0 40px 0 17px;cursor:pointer;outline:none}
+.sta-menu em{position:absolute;right:18px;top:15px;width:11px;height:11px;border-right:3px solid;border-bottom:3px solid;transform:rotate(45deg);pointer-events:none}
+.sta-search:focus-within,.sta-menu:focus-within{outline:3px solid #ffda80;outline-offset:2px}
+.sta-grid-wrap{position:relative}
+.sta-grid{display:grid;grid-template-columns:repeat(8,1fr);grid-auto-rows:min-content;gap:8px;height:${5 * 64.875 + 4 * 8 + 8 + 4}px;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#b98750 transparent;padding:8px 6px 4px;margin:-8px -6px -4px}
+.sta-slot{position:relative;aspect-ratio:1;background:#fffae8 linear-gradient(#fffdf0,#f8e6bb);border:2px solid #b98750;border-radius:9px;box-shadow:inset 0 0 0 3px #fffbee,0 2px #87592840;display:grid;place-items:center;cursor:pointer}
+.sta-slot:hover{border-color:#145746;box-shadow:inset 0 0 0 3px #fff2a4,0 0 0 2px #dfa442}
+.sta-slot.empty{background:#eddbb6a1;border-color:#cdb58c;box-shadow:inset 0 0 0 2px #fff4db83;cursor:default}
+.sta-slot .sta-ico{position:absolute;object-fit:contain;pointer-events:none}
+.sta-slot strong{position:absolute;right:3px;bottom:0;color:#fffdf2;font-size:16px;line-height:1.22;-webkit-text-stroke:4px #452818;paint-order:stroke fill;text-shadow:0 2px #371f15;pointer-events:none}
+.sta-slot .sta-badge{position:absolute;left:-6px;top:-6px;width:26px;pointer-events:none}
+.sta-win.busy .sta-slot[data-slot],.sta-win.busy .sta-slot[data-stack]{opacity:.6;cursor:progress}
+.sta-empty{position:absolute;left:0;right:0;top:120px;margin:0;text-align:center;font-size:18px;color:#805839;pointer-events:none}
+.sta-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:24px;padding-top:18px;border-top:1px solid #c49d66}
+.sta-label{display:flex;align-items:center;gap:12px;color:#15584b;font-weight:600;font-size:20px}
+.sta-label svg.left{transform:rotate(180deg)}
+.sta-gold,.sta-pale{display:flex;align-items:center;justify-content:center;font:600 21px/1 Prompt,"Noto Sans Thai",system-ui,sans-serif;border-radius:8px;cursor:pointer;color:#472d1d}
+.sta-gold{min-width:174px;height:48px;padding:0 25px;background:linear-gradient(#ffe79c,#eab251);border:2px solid #945725;box-shadow:inset 0 0 0 2px #fff1bc,0 3px 0 #84451d}
+.sta-gold:hover:not(:disabled){filter:brightness(1.05)}
+.sta-gold:active:not(:disabled){transform:translateY(2px);box-shadow:inset 0 0 0 2px #fff1bc,0 1px 0 #84451d}
+.sta-gold:disabled{filter:grayscale(.75) opacity(.6);cursor:default}
+.sta-pale{min-width:140px;height:48px;padding:0 21px;font-size:19px;background:linear-gradient(#fff9e4,#f2d79f);border:2px solid #865a31;box-shadow:inset 0 2px 1px #fff8df,0 3px 0 #654628}
+.sta-panel>footer kbd{font:600 15px Prompt,"Noto Sans Thai",system-ui,sans-serif;padding:0 9px;color:#422e17;background:#ffedc4;box-shadow:0 2px 0 #bf944d;border-radius:5px}
+.sta-panel>footer .sta-badge{width:26px}
+.sta-gold:focus-visible,.sta-pale:focus-visible,.sta-close:focus-visible{outline:3px solid #ffda80;outline-offset:2px}
+.sta-confirm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#0719114d;pointer-events:auto}
+.sta-confirm-card{width:560px}
+.sta-confirm-card>header{justify-content:center}
+.sta-confirm-card>section{padding:26px 0 24px;white-space:normal;text-align:center}
+.sta-confirm-body{display:grid;gap:6px;font-size:18px;color:#805839}
+.sta-confirm-body p{margin:0}
+.sta-confirm-body .sta-confirm-main{font-size:21px;font-weight:600;color:#163f35}
+.sta-confirm-row{display:flex;justify-content:center;gap:18px;margin-top:26px}
 `;
   document.head.appendChild(style);
 }

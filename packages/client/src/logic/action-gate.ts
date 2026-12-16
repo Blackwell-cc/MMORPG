@@ -45,7 +45,8 @@ export class ActionGate {
   private actionEndsAt = Number.NEGATIVE_INFINITY;
   private comboIndex: number | null = null;
   private comboEndsAt = Number.NEGATIVE_INFINITY;
-  private skillReadyAt = Number.NEGATIVE_INFINITY;
+  /** (G5.19) คูลดาวน์แยกท่า: รหัสสกิล → เวลาเซิร์ฟเวอร์ที่ใช้ได้อีก (ตรงกับ skillReadyAt ของเซิร์ฟเวอร์) */
+  private readonly skillReadyAt = new Map<string, number>();
   private outstanding: { requestId: string; plan: ActionPlan } | null = null;
   private lockedUntil = Number.NEGATIVE_INFINITY;
   /** (ลูกทีม ง 13 ธ.ค.) เวลาเซิร์ฟเวอร์ที่พุ่งล่าสุดตัดท่า: ท่าที่เริ่มก่อนนี้จบไม่เกินเวลานี้ */
@@ -96,21 +97,22 @@ export class ActionGate {
     return this.actionEndsAt;
   }
 
-  /** สกิลพร้อมเมื่อไร รวมสกิลที่เพิ่งส่งไปแต่ยังไม่ได้คำตอบ */
-  skillReadyAtServer(): number {
+  /** สกิลนี้พร้อมเมื่อไร (ไม่ระบุ = ดาบกวาด) รวมสกิลที่เพิ่งส่งไปแต่ยังไม่ได้คำตอบ */
+  skillReadyAtServer(skillId: string = this.cfg.skillMoveId): number {
+    const ready = this.skillReadyAt.get(skillId) ?? Number.NEGATIVE_INFINITY;
     const o = this.outstanding?.plan;
-    if (o && o.kind === "skill") return Math.max(this.skillReadyAt, o.startAt + o.move.cooldownMs);
-    return this.skillReadyAt;
+    if (o && o.kind === "skill" && o.moveId === skillId) return Math.max(ready, o.startAt + o.move.cooldownMs);
+    return ready;
   }
 
   /**
-   * arrival = เวลาเซิร์ฟเวอร์ที่คาดว่าคำขอที่ส่งตอนนี้จะไปถึง
+   * arrival = เวลาเซิร์ฟเวอร์ที่คาดว่าคำขอที่ส่งตอนนี้จะไปถึง · skillId = สกิลที่กด (ไม่ระบุ = ดาบกวาด)
    * คืน null ถ้ายังไม่ควรส่ง
    */
-  plan(kind: AttackKind, arrival: number): ActionPlan | null {
+  plan(kind: AttackKind, arrival: number, skillId: string = this.cfg.skillMoveId): ActionPlan | null {
     if (this.outstanding) return null;
     if (this.isLocked(arrival)) return null;
-    const readyAt = kind === "skill" ? Math.max(this.actionEndsAt, this.skillReadyAt) : this.actionEndsAt;
+    const readyAt = kind === "skill" ? Math.max(this.actionEndsAt, this.skillReadyAt.get(skillId) ?? Number.NEGATIVE_INFINITY) : this.actionEndsAt;
     if (arrival < readyAt - this.cfg.sendEarlyMs) return null;
     const startAt = Math.max(arrival, readyAt);
     if (kind === "basic") {
@@ -125,8 +127,8 @@ export class ActionGate {
       if (!move) return null;
       return { kind, moveId: move.moveId, comboIndex, move, startAt, waitMs: startAt - arrival };
     }
-    const move = getMove(this.cfg.skillMoveId);
-    if (!move) return null;
+    const move = getMove(skillId);
+    if (!move || move.moveId === this.cfg.basicMoveId) return null;
     return { kind, moveId: move.moveId, comboIndex: null, move, startAt, waitMs: startAt - arrival };
   }
 
@@ -143,9 +145,10 @@ export class ActionGate {
     if (e.moveId === this.cfg.basicMoveId) {
       this.comboIndex = e.comboIndex ?? 0;
       this.comboEndsAt = e.startedAt + move.durationMs;
-    } else if (e.moveId === this.cfg.skillMoveId) {
+    } else {
+      // (G5.19) สกิลทุกท่า: คูลดาวน์ของท่านั้นนับจากเวลาเริ่ม (เซิร์ฟเวอร์ตั้งที่ startAttack)
       this.comboIndex = null;
-      this.skillReadyAt = Math.max(this.skillReadyAt, e.startedAt + move.cooldownMs);
+      this.skillReadyAt.set(e.moveId, Math.max(this.skillReadyAt.get(e.moveId) ?? Number.NEGATIVE_INFINITY, e.startedAt + move.cooldownMs));
     }
     return move;
   }
@@ -160,7 +163,7 @@ export class ActionGate {
     this.actionEndsAt = Number.NEGATIVE_INFINITY;
     this.comboIndex = null;
     this.comboEndsAt = Number.NEGATIVE_INFINITY;
-    this.skillReadyAt = Number.NEGATIVE_INFINITY;
+    this.skillReadyAt.clear();
     this.outstanding = null;
     this.lockedUntil = Number.NEGATIVE_INFINITY;
     this.cutAt = Number.NEGATIVE_INFINITY;

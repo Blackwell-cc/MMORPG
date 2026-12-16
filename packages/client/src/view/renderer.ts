@@ -59,6 +59,8 @@ export interface PlayerSprite {
   setWalking?(on: boolean): void;
   /** (G16.8 แชมป์) ของที่สวม ช่อง → รหัสไอเทม (ภาพชุดบนตัว) · undefined = ยังไม่รู้ ใช้ชุดเริ่มต้น */
   setGear?(gear: Partial<Record<EquipSlot, string>> | undefined): void;
+  /** (G5.19 แชมป์ · V108) บัฟตั้งโล่ DEF ส่งทุกเฟรม · leftMs = PlayerView.guardUntil − เวลาเซิร์ฟเวอร์ (≤ 0 = ไม่มีบัฟ) · rank = ระดับตั้งโล่ (ภาพประกาย) */
+  setWard?(leftMs: number, rank: number): void;
   destroy(): void;
 }
 
@@ -82,6 +84,8 @@ export interface MonsterSprite {
   flashHit(critical: boolean): void;
   /** มอนตัวนี้คือเป้าที่ตีปกติจะล็อก */
   setTargeted(targeted: boolean): void;
+  /** (G5.19 แชมป์) มอนถูกคำรามเรียก (MonsterView.tauntUntil > เวลาเซิร์ฟเวอร์) ส่งทุกเฟรม · ภาพเครื่องหมายเหนือหัว */
+  setTaunted?(taunted: boolean): void;
   /** (G6.10 แชมป์ เพิ่ม) โล่จาก MonsterView.shield/shieldMax · shieldMax 0 = ไม่มีโล่ */
   setShield?(shield: number, shieldMax: number): void;
   /** (G6.10 แชมป์ เพิ่ม) สตันที่เหลือ (ms) = MonsterView.stunUntil - เวลาเซิร์ฟเวอร์ตอนนี้ · 0 = ไม่สตัน */
@@ -212,6 +216,8 @@ export interface WorldRenderer {
    * ภาพพื้นที่โดน (พัดดาบกวาด) ใช้มุมเดียวกับที่เซิร์ฟเวอร์ตรวจ · ทิศที่ตัวละครหันไม่เปลี่ยน
    */
   setSwingAngle?(actorId: string, moveId: string, angle: number): void;
+  /** (G5.19 แชมป์) ทางพุ่งของแทงเปิดทางจากเซิร์ฟเวอร์ (ActionEvent.path พิกเซลโลก) · ภาพยังไม่เริ่มก็เก็บไว้ */
+  setStrikePath?(actorId: string, moveId: string, path: { x: number; y: number; toX: number; toY: number }): void;
   /** ปิดและลบของบนจอเมื่อฉากปิด */
   destroy?(): void;
 }
