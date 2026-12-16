@@ -23,6 +23,7 @@ import {
   type EquipSlot,
   type GrowthRecord,
   type ItemStack,
+  type NameResult,
   type PickupResult,
   type PlayerProgress,
   type QuestRecord,
@@ -34,6 +35,7 @@ import { ITEM } from "@upclass/shared/data/items.ts";
 import { STAT_IDS } from "@upclass/shared/data/growth.ts";
 import type { AllocateDecision, LearnDecision } from "@upclass/shared/rules/growth.ts";
 import { planDeposit } from "@upclass/shared/rules/storage.ts";
+import { decideName } from "./name-choice.ts";
 import { migrate } from "./schema.ts";
 import type {
   BagRules,
@@ -138,6 +140,37 @@ class SqliteSaveBackend implements SaveBackend {
       const now = Date.now();
       this.#q.insertPlayer.run(playerId, playerKey, name, now, now);
       return { playerId, name, level: 1, exp: 0 };
+    });
+  }
+
+  // ---------- (แชมป์ 16 ธ.ค. G1.2) ตั้งชื่อตอนเข้าเกมครั้งแรก (ฐานข้อมูลรุ่น 10) ----------
+
+  async nameChoice(playerId: string): Promise<{ name: string; chosen: boolean }> {
+    this.#assertOpen();
+    assertText(playerId, "playerId");
+    const row = this.#q.nameOf.get(playerId);
+    if (!row) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
+    return { name: str(row, "name"), chosen: int(row, "name_chosen") === 1 };
+  }
+
+  async chooseName(input: { requestId: string; playerId: string; name: string }): Promise<Omit<NameResult, "requestId">> {
+    const { requestId, playerId } = input;
+    assertText(requestId, "requestId");
+    assertText(playerId, "playerId");
+    return this.#transaction("chooseName", () => {
+      const prior = this.#q.nameRequestOf.get(playerId, requestId);
+      if (prior) return { ok: true, name: str(prior, "name") };
+      const row = this.#q.nameOf.get(playerId);
+      if (!row) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
+      const decision = decideName({ name: str(row, "name"), chosen: int(row, "name_chosen") === 1 }, input.name, (key) => {
+        const other = this.#q.nameKeyOwner.get(key);
+        return other !== undefined && str(other, "player_id") !== playerId;
+      });
+      if (!decision.ok) return { ok: false, reason: decision.reason, name: decision.name };
+      const now = Date.now();
+      if (decision.write) this.#q.setChosenName.run(decision.name, decision.key, now, playerId);
+      this.#q.insertNameRequest.run(playerId, requestId, decision.name, now);
+      return { ok: true, name: decision.name };
     });
   }
 
@@ -951,6 +984,11 @@ interface Statements {
   addStorageQty: StatementSync;
   deleteStorage: StatementSync;
   storageById: Query;
+  nameOf: Query;
+  nameKeyOwner: Query;
+  nameRequestOf: Query;
+  setChosenName: StatementSync;
+  insertNameRequest: StatementSync;
   insertStorageRequest: StatementSync;
   questsOf: Query;
   questOf: Query;
@@ -1086,6 +1124,12 @@ function prepareStatements(db: DatabaseSync): Statements {
     addStorageQty: db.prepare("UPDATE storage_stacks SET qty = qty + ?, updated_at = ? WHERE player_id = ? AND slot = ?"),
     deleteStorage: db.prepare("DELETE FROM storage_stacks WHERE player_id = ? AND slot = ?"),
     storageById: q("SELECT result_json FROM storage_requests WHERE player_id = ? AND request_id = ?"),
+    // (รุ่น 10 G1.2) ตั้งชื่อ
+    nameOf: q("SELECT name, name_chosen FROM players WHERE player_id = ?"),
+    nameKeyOwner: q("SELECT player_id FROM players WHERE name_key = ?"),
+    nameRequestOf: q("SELECT name FROM name_requests WHERE player_id = ? AND request_id = ?"),
+    setChosenName: db.prepare("UPDATE players SET name = ?, name_key = ?, name_chosen = 1, updated_at = ? WHERE player_id = ? AND name_chosen = 0"),
+    insertNameRequest: db.prepare("INSERT INTO name_requests (player_id, request_id, name, created_at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING"),
     insertStorageRequest: db.prepare(
       "INSERT INTO storage_requests (player_id, request_id, kind, item_type_id, qty, result_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
     ),
