@@ -1,0 +1,36 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><title>UPCLASS • ตั้งค่า</title>
+<style>body{margin:0;background:linear-gradient(#12352b66,#0a211e77),url(assets/ground-B.png) center/cover;height:100vh;display:grid;place-items:center}
+upclass-settings[hidden]{display:none}button{background:#17493c;color:#fff1c1;border:3px solid #d09846;border-radius:12px;font:600 22px SettingsPrompt;padding:12px 25px;cursor:pointer}
+#hint{position:absolute;bottom:6px;text-align:center;background:#15342fde;color:#fff2cc;font:500 16px SettingsPrompt;border-radius:15px;padding:4px 20px}#hint:empty{display:none}</style>
+<button hidden>เปิดหน้าตั้งค่า</button><upclass-settings></upclass-settings><div role="status" id="hint"></div>
+<script src="upclass-settings.js"></script><script>
+const ui=document.querySelector("upclass-settings"),openSettings=document.querySelector("button")
+const key="upclass.preview.settings.phase1.v1"
+let audio,timer
+function hint(text){document.getElementById("hint").textContent=text;clearTimeout(timer);timer=setTimeout(()=>document.getElementById("hint").textContent="",2300)}
+function load(){
+ try{localStorage.setItem(key+".test","1");localStorage.removeItem(key+".test");ui.apply(JSON.parse(localStorage.getItem(key)))}
+ catch{ui.setAttribute("unsaved","");ui.draw()}
+ ui.shadowRoot.querySelector("nav .chosen").focus()
+}
+load()
+ui.addEventListener("settings-change",e=>{
+ try{localStorage.setItem(key,JSON.stringify(e.detail))}catch{ui.setAttribute("unsaved","");ui.shadowRoot.querySelector(".autosave").textContent="ค่าใช้ได้เฉพาะครั้งนี้"}
+})
+ui.addEventListener("settings-close",()=>{ui.hidden=true;openSettings.hidden=false;openSettings.focus()})
+openSettings.onclick=()=>{openSettings.hidden=true;ui.hidden=false;ui.page=0;ui.draw();load()}
+ui.addEventListener("settings-listen",async e=>{
+ const {channel,values:v}=e.detail
+ if(!v.on||!v.master||!v[channel])return hint("ปิดเสียงอยู่ หรือระดับเสียงเป็น 0%")
+ audio??=new AudioContext();await audio.resume()
+ const t=audio.currentTime
+ const tones={combat:[380,200],steps:[135,110],pickup:[620,830,1046]}[channel]
+ tones.forEach((hz,i)=>{
+  const tone=audio.createOscillator(),gain=audio.createGain(),at=t+i*.13
+  tone.frequency.value=hz;tone.type="triangle";tone.connect(gain);gain.connect(audio.destination)
+  gain.gain.setValueAtTime(0,at);gain.gain.linearRampToValueAtTime(.13*v.master*v[channel]/10000,at+.01)
+  gain.gain.exponentialRampToValueAtTime(.0001,at+.18);tone.start(at);tone.stop(at+.19)
+ })
+ hint("เสียงตัวอย่างสำหรับเทียบระดับ")
+})
+</script></html>
