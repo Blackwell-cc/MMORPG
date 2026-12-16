@@ -230,11 +230,12 @@ class Page {
     return this.send("Input.dispatchKeyEvent", { type, code, key, windowsVirtualKeyCode: VK[code] ?? 0 });
   }
 
-  async click(x, y) {
-    await this.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
-    await this.send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", buttons: 1, clickCount: 1 });
+  /** modifiers: 8 = Shift (G8.19 · แชมป์ 16 ธ.ค.) · ไม่ใส่ = คลิกธรรมดาเหมือนเดิม */
+  async click(x, y, modifiers = 0) {
+    await this.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y, modifiers });
+    await this.send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", buttons: 1, clickCount: 1, modifiers });
     await sleep(30);
-    await this.send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", buttons: 0, clickCount: 1 });
+    await this.send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", buttons: 0, clickCount: 1, modifiers });
   }
 
   /** คลิกขวาจริง (ปุ่มขวาลงแล้วขึ้น) */
@@ -2296,6 +2297,137 @@ async function stepUsePotion(page) {
   }
 }
 
+// ---------- (G8.19 · แชมป์ 16 ธ.ค.) 8k คลังแบบ A กับเซิร์ฟเวอร์จริง สองหน้าต่าง ----------
+// ข (เยลลี่ 28 กองจาก --give-for) คุยเจ้าหน้าที่คลัง → ฝากทั้งหมด: กล่องยืนยันขึ้น Esc ปิดแค่กล่อง · กดใหม่ ยืนยัน → ของย้ายครบ เงินไม่ย้าย
+// → Shift+คลิกช่องคลัง ถอน 1 ชิ้น → Esc ปิด รีโหลดหน้า ข → เปิดคลังใหม่ ของเท่าเดิม (บันทึกที่เซิร์ฟเวอร์)
+// → ก เปิดคลังของตัวเองพร้อมกัน ไม่เห็นของ ข · ข ถอนทั้งหมด ของกลับกระเป๋าครบ · ส่งแค่ storageDeposit/storageWithdraw
+const STORAGE_CLERK = npcsOnMap("town-01").find((n) => n.storage);
+const storageRead = (page) => page.eval("__upclass.storageWindow().read()").catch(() => undefined);
+const storageNow = (page) =>
+  page.eval(`(() => { const s = __upclass.storage().current; if (!s) return null; const j = s.stacks.filter((x) => x.itemTypeId === ${JSON.stringify(ITEM.slimeJelly)}); return { max: s.maxSlots, used: s.stacks.length, jelly: j.reduce((n, x) => n + x.qty, 0), items: s.stacks.reduce((n, x) => n + x.qty, 0) }; })()`).catch(() => null);
+const rectOf = (page, sel) =>
+  page.eval(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; const r = e.getBoundingClientRect(); return r.width > 0 ? { x: r.x, y: r.y, w: r.width, h: r.height } : null; })()`);
+const STA = { depositAll: ".sta-bag .sta-actions .sta-gold", withdrawAll: ".sta-storage .sta-actions .sta-gold", yes: ".sta-confirm-card .sta-gold", firstStored: ".sta-storage .sta-grid [data-slot]" };
+
+async function clickSel(page, sel, modifiers = 0) {
+  const r = await waitFor(`ปุ่ม ${sel}`, () => rectOf(page, sel), 5_000);
+  const c = center(r);
+  await page.click(c.x, c.y, modifiers);
+}
+
+async function openClerk(page, who) {
+  const reached = await walkTo(page, "town-01", snap("town-01", { x: STORAGE_CLERK.x, y: STORAGE_CLERK.y + 80 }), 24, 40_000);
+  if (!reached) throw new Error(`${who} เดินไปหน้าเจ้าหน้าที่คลังไม่ถึง · ${walkText(lastWalk)}`);
+  await sleep(300);
+  await page.key("KeyE");
+  await waitFor(`${who} หน้าต่างคลังเปิด`, async () => ((await storageRead(page))?.open && (await storageNow(page)) ? true : undefined), 8_000);
+  await sleep(300);
+}
+
+async function bulkAll(page, sel, what, done) {
+  await clickSel(page, sel);
+  const asked = await waitFor(`${what}: กล่องยืนยัน`, async () => { const r = await storageRead(page); return r?.confirmOpen ? r : undefined; }, 3_000);
+  await clickSel(page, STA.yes);
+  await waitFor(`${what} เสร็จ`, async () => { const r = await storageRead(page); return r && !r.busy && !r.confirmOpen && (await done()) ? true : undefined; }, 60_000);
+  await sleep(300);
+  return asked.confirmText;
+}
+
+/** toTown(page): พาผู้เล่นที่อยู่ทุ่งกลับเมือง (ท้ายรอบ ก อาจค้างที่ทุ่งจากข้อ 7) */
+async function stepStorage(b, a, toTown = async () => {}) {
+  const NAME = "(G8.19) คลังแบบ A กับเซิร์ฟเวอร์จริง: ข ฝากทั้งหมด (Esc ปิดกล่องยืนยันก่อน) · Shift+คลิกถอน 1 · รีโหลดแล้วของอยู่ · ก เปิดคลังตัวเองพร้อมกันไม่เห็นของ ข · ข ถอนทั้งหมดกลับครบ";
+  if (!STORAGE_CLERK) return skip("8k", NAME, "สาขานี้ยังไม่มีเจ้าหน้าที่คลัง");
+  if (ART === "0") return skip("8k", NAME, "ตัววาดชั่วคราว (--art 0) ไม่มีหน้าต่างคลัง");
+  let stage = "เปิดคลัง ข";
+  try {
+    if ((await b.view())?.mapId !== "town-01") throw new Error("ข ไม่ได้อยู่ในเมือง");
+    await openClerk(b, "ข");
+    const sent0 = await sentByType(b);
+    const bag0 = await bagOf(b);
+    const st0 = await storageNow(b);
+    const win0 = await storageRead(b);
+    if (bag0.items < 2) throw new Error(`ข ต้องมีของในกระเป๋าอย่างน้อย 2 กอง (มี ${bag0.items}) · รันเซิร์ฟเวอร์ทดสอบด้วย --give-for "เมืองข-=mat.slime-jelly:1..28,..."`);
+    await b.shot("08k-open");
+
+    stage = "Esc ปิดกล่องยืนยันก่อน";
+    await clickSel(b, STA.depositAll);
+    await waitFor("กล่องยืนยันฝาก", async () => ((await storageRead(b))?.confirmOpen ? true : undefined), 3_000);
+    await b.key("Escape");
+    await sleep(250);
+    const afterEsc = await storageRead(b);
+    const escOk = afterEsc?.open === true && afterEsc.confirmOpen === false && sentDiff(sent0, await sentByType(b)).length === 0;
+
+    stage = "ฝากทั้งหมด";
+    const depositText = await bulkAll(b, STA.depositAll, "ฝากทั้งหมด", async () => (await bagOf(b)).items === 0);
+    const bag1 = await bagOf(b);
+    const st1 = await storageNow(b);
+    await b.shot("08k-deposited");
+    const deposited = bag1.items === 0 && bag1.coins === bag0.coins && st1.jelly === st0.jelly + bag0.jelly && st1.used <= st1.max;
+
+    stage = "Shift+คลิกถอน 1";
+    await clickSel(b, STA.firstStored, 8);
+    await waitFor("ถอน 1 ชิ้น", async () => ((await bagOf(b)).jelly === 1 ? true : undefined), 5_000);
+    const st2 = await storageNow(b);
+    const one = (await bagOf(b)).jelly === 1 && st2.jelly === st1.jelly - 1;
+
+    stage = "Esc ปิดหน้าต่าง แล้วรีโหลด ข";
+    await b.key("Escape");
+    await sleep(250);
+    const closed = !(await storageRead(b))?.open;
+    const url = await b.eval("location.href");
+    const t = Date.now();
+    await b.send("Page.navigate", { url });
+    await sleep(500);
+    await waitBoot(b, "ข (รีโหลด 8k)", t);
+    await waitFor("ข กลับเข้าเกมหลังรีโหลด", async () => { const x = await b.view(); return x?.status === "connected" && me(x) ? x : undefined; }, 25_000);
+    await sleep(800);
+    await openClerk(b, "ข หลังรีโหลด");
+    const st3 = await storageNow(b);
+    const kept = st3.jelly === st2.jelly && st3.used === st2.used && (await bagOf(b)).jelly === 1;
+    await b.shot("08k-after-reload");
+
+    stage = "ก เปิดคลังของตัวเองพร้อมกัน";
+    let other = { skipped: "ก ไม่อยู่ในเมือง" };
+    if ((await a.view())?.mapId !== "town-01") await toTown(a).catch(() => undefined);
+    if ((await a.view())?.mapId === "town-01") {
+      const aSt0 = await storageNow(a).catch(() => null);
+      await openClerk(a, "ก");
+      const aSt = await storageNow(a);
+      other = { open: (await storageRead(a))?.open === true, jelly: aSt.jelly, bOpen: (await storageRead(b))?.open === true, before: aSt0 };
+      await a.shot("08k-a-own-storage");
+      await a.key("Escape");
+      await sleep(250);
+      other.closed = !(await storageRead(a))?.open;
+    }
+    const otherOk = other.skipped ? false : other.open && other.bOpen && other.jelly === 0 && other.closed;
+
+    stage = "ข ถอนทั้งหมด";
+    const withdrawText = await bulkAll(b, STA.withdrawAll, "ถอนทั้งหมด", async () => (await storageNow(b))?.items === st0.items);
+    const bag4 = await bagOf(b);
+    const st4 = await storageNow(b);
+    await b.shot("08k-withdrawn");
+    const back = bag4.jelly === bag0.jelly && bag4.coins === bag0.coins && st4.jelly === st0.jelly;
+    await b.key("Escape");
+    await sleep(250);
+    const closed2 = !(await storageRead(b))?.open;
+    const sentAll = sentDiff(sent0, await sentByType(b));
+    // ข รีโหลดกลางทาง ตัวนับส่งออกเริ่มใหม่: ตรวจว่าไม่มีคำขอของระบบอื่นที่ย้ายของ ไม่นับจำนวน
+    const foreign = sentAll.filter((d) => /^(sell|sellCart|buy|buyCart|buyback|equip|unequip|useItem|pickup|attack|lock) \+/.test(d));
+    const onlyStorage = foreign.length === 0 && sentAll.some((d) => d.startsWith("storageWithdraw +"));
+
+    const pass = escOk && deposited && one && closed && kept && otherOk && back && closed2 && onlyStorage && win0.open;
+    record(
+      "8k",
+      NAME,
+      pass,
+      `กระเป๋าเริ่ม ${JSON.stringify(bag0)} คลังเริ่ม ${JSON.stringify(st0)} "${win0.slotsText}" · Esc ปิดกล่องก่อน ${escOk} · ฝากทั้งหมด "${depositText}" → กระเป๋า ${JSON.stringify(bag1)} คลัง ${JSON.stringify(st1)} ผ่าน ${deposited} · Shift+คลิก ${one} ${JSON.stringify(st2)} · Esc ปิด ${closed} · รีโหลดแล้ว ${JSON.stringify(st3)} อยู่ครบ ${kept} · ก ${JSON.stringify(other)} · ถอนทั้งหมด "${withdrawText}" → กระเป๋า ${JSON.stringify(bag4)} คลัง ${JSON.stringify(st4)} ครบ ${back} · Esc ปิด ${closed2} · ส่งออก (หลังรีโหลด) ${sentAll.join(", ") || "ไม่มี"}`,
+    );
+  } catch (err) {
+    await b.shot("08k-fail");
+    record("8k", NAME, false, `${stage}: ${err.message}`);
+  }
+}
+
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });
   const chrome = findChrome();
@@ -3068,6 +3200,10 @@ async function main() {
     await stepStats(b);
     // 4k (G4.6 · แชมป์ 15 ธ.ค.): ผังสกิล อัปดาบกวาด 1 ระดับ แล้วรีโหลดหน้า ข
     await stepSkills(b);
+    // 8k (G8.19 · แชมป์ 16 ธ.ค.): คลังแบบ A สองหน้าต่าง ข ฝาก/ถอน รีโหลด · ก เปิดคลังตัวเองพร้อมกัน
+    await stepStorage(b, a, async (p) => {
+      if ((await p.view())?.mapId === "meadow-01") await cross(p, "meadow-01", MEADOW_GATE, "town-01");
+    });
 
     // 8f (r13). จบการทดสอบแล้วหน้าเกมทั้งสองคนยังพอดีจอ ไม่มีส่วนไหนเลื่อนค้าง (หลังกดปุ่ม HUD เปิดปิดหน้าต่างมาตลอด)
     {

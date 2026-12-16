@@ -17,25 +17,28 @@ export type BulkPlan = { done: true } | { move: BulkMove } | { stop: "storage-fu
 
 type BagLine = Pick<ItemStack, "stackId" | "itemTypeId" | "qty" | "locked">;
 
+/** (G8.19 แชมป์) ย้ายเฉพาะชนิดที่ตรงคำค้น/หมวดที่หน้าต่างเลือกอยู่ · ไม่ส่ง = ทุกชนิด */
+export type BulkKeep = (itemTypeId: string) => boolean;
+
 /** กองในกระเป๋าที่ฝากได้ (เรียงตามที่หน้าต่างแสดง) · เงินและกองล็อกข้ามเหมือนคลิกทีละกอง */
-export function depositable(bag: readonly BagLine[]): BagLine[] {
-  return bag.filter((l) => depositCheck(l) === "ok");
+export function depositable(bag: readonly BagLine[], keep?: BulkKeep): BagLine[] {
+  return bag.filter((l) => depositCheck(l) === "ok" && (!keep || keep(l.itemTypeId)));
 }
 
 /** จำนวนกองที่ฝาก/เบิกทั้งหมดได้ตอนนี้ (ใช้เปิด/ปิดปุ่ม และนับ "X จาก N") */
-export function bulkCount(kind: BulkKind, bag: readonly BagLine[], storage: StorageSnapshot): number {
-  return kind === "deposit" ? depositable(bag).length : storage.stacks.length;
+export function bulkCount(kind: BulkKind, bag: readonly BagLine[], storage: StorageSnapshot, keep?: BulkKeep): number {
+  return kind === "deposit" ? depositable(bag, keep).length : storage.stacks.filter((s) => !keep || keep(s.itemTypeId)).length;
 }
 
 /** ขั้นถัดไปจากสถานะล่าสุด: ฝาก = กองแรกที่ฝากได้ · เบิก = ช่องคลังเลขน้อยสุด · ตรวจคลังเต็ม/กระเป๋าเต็มก่อนส่ง (เซิร์ฟเวอร์ตัดสินอีกที) */
-export function planBulkStep(kind: BulkKind, bag: readonly BagLine[], storage: StorageSnapshot, bagCapacity: number): BulkPlan {
+export function planBulkStep(kind: BulkKind, bag: readonly BagLine[], storage: StorageSnapshot, bagCapacity: number, keep?: BulkKeep): BulkPlan {
   if (kind === "deposit") {
-    const line = depositable(bag)[0];
+    const line = depositable(bag, keep)[0];
     if (!line) return { done: true };
     if (depositVerdict(storage, line, line.qty) !== "ok") return { stop: "storage-full" };
     return { move: { kind, stackId: line.stackId, itemTypeId: line.itemTypeId, qty: line.qty } };
   }
-  const stack = [...storage.stacks].sort((a, b) => a.slot - b.slot)[0];
+  const stack = storage.stacks.filter((s) => !keep || keep(s.itemTypeId)).sort((a, b) => a.slot - b.slot)[0];
   if (!stack) return { done: true };
   if (withdrawVerdict(bag, bagCapacity, stack, stack.qty) !== "ok") return { stop: "bag-full" };
   return { move: { kind, slot: stack.slot, itemTypeId: stack.itemTypeId, qty: stack.qty } };
