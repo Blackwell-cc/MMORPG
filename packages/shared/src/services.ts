@@ -51,6 +51,16 @@ export interface DropSpec {
    */
   x?: number;
   y?: number;
+  /**
+   * (G11.3 แชมป์ ทีม E) สิทธิ์เก็บของชิ้นนี้ตามกติกาปาร์ตี้ · ไม่ใส่ = ใช้ topDamagePlayerId แบบเดิม
+   * ownerId = ผู้มีสิทธิ์เก็บก่อน (null = ทุกคนเก็บได้ทันที) · ownerForLife = เป็นของคนนั้นจนของหมดเวลา
+   * partyId + sharedWith = สมาชิกเหล่านี้นับเป็นเจ้าของระหว่างช่วงเก็บก่อน · personal = คนอื่นไม่ต้องเห็น (ของใครของมัน)
+   */
+  ownerId?: string | null;
+  ownerForLife?: boolean;
+  partyId?: string;
+  sharedWith?: readonly string[];
+  personal?: boolean;
 }
 
 /** ของ 1 ชิ้นบนพื้น อยู่ในหน่วยความจำของเซิร์ฟเวอร์ ไม่ต้องบันทึกถาวร */
@@ -64,6 +74,11 @@ export interface DropRecord {
   priorityOwnerId: string | null;
   priorityUntil: number;
   expiresAt: number;
+  /** (G11.3) ปาร์ตี้ที่ใช้สิทธิ์ร่วม และรหัสสมาชิกที่นับเป็นเจ้าของระหว่างช่วงเก็บก่อน · ไม่มี = แบบเดิม */
+  priorityParty?: string | null;
+  sharedWith?: readonly string[];
+  /** (G11.3) ของใครของมัน: คนอื่นไม่ต้องเห็น */
+  personal?: boolean;
 }
 
 /** การบันทึกถาวร ต้องอยู่รอดเมื่อปิดเปิดเซิร์ฟเวอร์ใหม่ (เกณฑ์ข้อ 7) */

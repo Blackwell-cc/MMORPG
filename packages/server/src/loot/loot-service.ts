@@ -52,7 +52,8 @@ export function createLootService(ledger: PickupLedger, options: LootOptions = {
   function check(drop: DropRecord | undefined, playerId: string, x: number, y: number, now: number): PickupFailReason | null {
     // ของที่หมดเวลาแต่ expire() ยังไม่กวาด ถือว่าไม่มีแล้ว แต่ปล่อยให้ expire() ลบ ห้องจะได้รู้ว่าต้องเอาออกจากจอ
     if (!drop || now >= drop.expiresAt) return "not-found";
-    if (drop.priorityOwnerId && drop.priorityOwnerId !== playerId && now < drop.priorityUntil) return "not-yet-yours";
+    // (G11.3) สมาชิกปาร์ตี้ใน sharedWith นับเป็นเจ้าของระหว่างช่วงเก็บก่อน (ใครเก็บก่อนได้ก่อน)
+    if (drop.priorityOwnerId && drop.priorityOwnerId !== playerId && now < drop.priorityUntil && !drop.sharedWith?.includes(playerId)) return "not-yet-yours";
     if (!(Math.hypot(drop.x - x, drop.y - y) <= PICKUP_RANGE)) return "too-far";
     return null;
   }
@@ -101,6 +102,9 @@ export function createLootService(ledger: PickupLedger, options: LootOptions = {
         }
       }
       return specs.map((spec, i) => {
+        // (G11.3 แชมป์ ทีม E) สิทธิ์ต่อกองตามกติกาปาร์ตี้ · ไม่ใส่ ownerId = แบบเดิม (คนทำดาเมจมากสุด)
+        const owner = spec.ownerId !== undefined ? spec.ownerId : topDamagePlayerId;
+        const expiresAt = now + DROP_LIFETIME_MS;
         const record: DropRecord = {
           dropId: randomUUID(),
           itemTypeId: spec.itemTypeId,
@@ -108,9 +112,12 @@ export function createLootService(ledger: PickupLedger, options: LootOptions = {
           // (G7.21) ห้องส่งตำแหน่งที่วางแล้วมาได้ · ไม่ส่ง = เรียงแบบเดิม
           x: Number.isFinite(spec.x) ? spec.x! : x + i * DROP_SPACING,
           y: Number.isFinite(spec.y) ? spec.y! : y,
-          priorityOwnerId: topDamagePlayerId,
-          priorityUntil: topDamagePlayerId ? now + LOOT_PRIORITY_MS : now,
-          expiresAt: now + DROP_LIFETIME_MS,
+          priorityOwnerId: owner,
+          priorityUntil: owner ? (spec.ownerForLife ? expiresAt : now + LOOT_PRIORITY_MS) : now,
+          expiresAt,
+          ...(spec.partyId ? { priorityParty: spec.partyId } : {}),
+          ...(spec.sharedWith && spec.sharedWith.length > 0 ? { sharedWith: [...spec.sharedWith] } : {}),
+          ...(spec.personal ? { personal: true } : {}),
         };
         drops.set(record.dropId, record);
         return { ...record };
