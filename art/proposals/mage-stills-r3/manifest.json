@@ -1,0 +1,92 @@
+{
+  "name": "UPCLASS Online / Mage / starter stills R3",
+  "status": "proposal",
+  "task": "G5.7 / G5-c5",
+  "stage": "S14 stills only. S15 body fitting and layer tests pending owner selection. No rig or attacks.",
+  "date": "2026-12-16",
+  "source": "OpenAI ImageGen using the project Warrior reference at art/raw/characters/warrior/warrior-visual-anchor-v1.png. Each transparent PNG is an unmodified generation.",
+  "rights": "UPCLASS Online project art only. Original Warrior step03 authorized as reference by the owner for this project.",
+  "prompts": "prompts.md",
+  "preview": "../../../coord/screens-mage-stills-r3/",
+  "scaleNote": "Review only. Floor and approximate eye line matched to Warrior. worldHeight includes the full padded cell. Headwear and gear do not set body scale. No runtime size approval.",
+  "camera100": 0.805,
+  "warriorRigToWorld": 0.28044,
+  "estimatedEyeHeightWorld": 86.09508000000001,
+  "files": [
+    {
+      "file": "A.png",
+      "sha256": "e97def8ae76570c403bfd1b5fde7a6710c0435c71ba190b80d118e48f1150b49",
+      "status": "proposal",
+      "cell": [
+        1102,
+        1427
+      ],
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {
+        "idle": 0
+      },
+      "faces": "right",
+      "anchor": [
+        556,
+        1367
+      ],
+      "worldHeight": 142.032,
+      "visibleHatToFeetWorld": 134.866,
+      "visibleHatToFeetScreen100": 108.567,
+      "eyeY": 502
+    },
+    {
+      "file": "B.png",
+      "sha256": "b3866520174ead914bb317fbc7098b5b7630e2310ea4d0e3178616462bbd9a9e",
+      "status": "proposal",
+      "cell": [
+        1102,
+        1427
+      ],
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {
+        "idle": 0
+      },
+      "faces": "right",
+      "anchor": [
+        556,
+        1397
+      ],
+      "worldHeight": 135.605,
+      "visibleHatToFeetWorld": 128.477,
+      "visibleHatToFeetScreen100": 103.424,
+      "eyeY": 491
+    },
+    {
+      "file": "C.png",
+      "sha256": "bf17687a62e5372637c3be26846c3e2bbecd748c67c38a7e3736709ebcb1d715",
+      "status": "proposal",
+      "cell": [
+        1102,
+        1427
+      ],
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "keys": {
+        "idle": 0
+      },
+      "faces": "right",
+      "anchor": [
+        565,
+        1363
+      ],
+      "worldHeight": 140.248,
+      "visibleHatToFeetWorld": 124.13,
+      "visibleHatToFeetScreen100": 99.925,
+      "eyeY": 487
+    }
+  ]
+}
