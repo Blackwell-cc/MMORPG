@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UPCLASS Online · Mage และ Warrior</title>
+<style>
+@font-face{font-family:Prompt;src:url('FONT_URL');font-weight:600;font-display:swap}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--mint:#8ae1cb;--gold:#f0c27f;--bone:#fff3d8;--line:#ffffff20}
+body{margin:0;padding:22px;background:radial-gradient(ellipse at 37% 16%,#23544b,#112f30 65%,#0b2225);font:600 15px Prompt,sans-serif;color:var(--bone);min-height:100vh;display:grid;place-items:center}
+main{width:min(100%,1512px);min-width:0}
+header,nav,.line,.foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header{justify-content:space-between;margin:0 0 16px}
+h1{font:700 30px Georgia,serif;letter-spacing:.04em;margin:0;color:var(--bone)}
+h1 span{font:600 17px Prompt,sans-serif;color:var(--gold);letter-spacing:0;margin-left:15px;padding-left:15px;border-left:1px solid #ffdf9955}
+mark{background:none;color:var(--gold)}
+header div{color:#b2ccc0;font-size:13px;letter-spacing:.15em}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(385px,32vw,453px);gap:16px}
+article,aside{min-width:0;border:1px solid #ddc39355;border-radius:17px;background:#112f2e;overflow:hidden;box-shadow:0 10px 46px #0002}
+article{display:flex;flex-direction:column}
+.stage{background:#f8ecd1;display:grid;align-content:center;overflow:hidden;flex:1;min-height:0}
+canvas{display:block;width:100%}#native{display:none;overflow:auto;background:#103632}
+.native{background:#103632}.native #native{display:flex;justify-content:safe center}.native #view{display:none}
+#row{width:560px;height:188px;flex-shrink:0}
+nav{padding:11px 13px;background:#123935;border-bottom:1px solid var(--line)}
+nav .edge{margin-left:auto}
+button,select{font:inherit;font-size:14px;cursor:pointer;transition:background .14s;line-height:1.55}
+button{color:var(--bone);background:#ffffff09;border:1px solid #f6eac228;border-radius:8px;padding:7px 11px}
+button[aria-pressed=true]{color:var(--mint);border-color:#5fa899;background:#1e514b}
+button:hover,select:hover{border-color:var(--gold)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+#play,#swap{background:var(--gold);color:#21312b}
+#play{min-width:86px}
+.foot{padding:12px 16px;border-top:2px solid #d9ac67}
+input{flex:1;min-width:85px;accent-color:#e3b673;cursor:pointer}
+output{color:#bce2d3;font-size:14px;font-variant-numeric:tabular-nums}
+aside{padding:19px;display:flex;flex-direction:column}
+h2{font-size:20px;margin:0}
+.line{justify-content:space-between}
+.line button{font-size:13px}
+.items{display:grid;grid-template-columns:78px minmax(0,1fr) minmax(0,1fr) 33px;gap:9px 6px;align-items:center;flex:1;margin:14px 0}
+.items strong{color:#f1ce8c;font:700 17px Georgia,serif}
+.items small{color:#a8c6bc;font-size:12px}
+.items label{font-size:14px}
+select{border-radius:8px;color:#fff0d0;min-width:0;padding:8px 2px 8px 6px;background:#204741;border:1px solid #ffffff1a;width:100%}
+.items button{font-size:19px;line-height:1;padding:9px 0;color:var(--mint)}
+#swap{width:100%;font-size:15px;padding:9px}
+#hint{margin:11px 0 0;color:#abcabd;line-height:1.7;font-size:13px}
+@media(max-width:1150px){body{padding:12px}aside{padding:14px}.layout{gap:10px;grid-template-columns:minmax(0,1fr) 384px}.items{gap:6px 4px}button,select,.items label{font-size:13px}button{padding:7px}}
+@media(max-width:955px){.layout{grid-template-columns:minmax(0,1fr)}.stage{min-height:0}aside{padding:13px}header{margin-bottom:10px}header div{font-size:10px}.items{grid-template-columns:69px minmax(0,1fr) minmax(0,1fr) 30px}h1{font-size:24px}h1 span{font-size:14px}nav{padding:8px;gap:5px}.foot{padding:9px;gap:6px}button{font-size:12px}.items button{padding:8px 0}select{font-size:12px}#hint{font-size:12px}}
+@media(max-width:480px){
+ body{padding:9px}
+ header div{display:none}
+ header{margin-bottom:7px}
+ aside{padding:10px}
+ nav{padding:7px;gap:4px}
+ nav button,.foot button{padding:7px 5px;font-size:11px}
+ #play{min-width:58px}
+ output{font-size:11px}
+ input{min-width:40px}
+ #hint{font-size:11px;margin-top:7px}
+ .items{margin:10px 0;gap:5px}
+ .foot{padding:8px}
+}
+</style>
+<main>
+<header><h1><mark>✦</mark> MAGE<span>ตำราเวทและชุดข้ามอาชีพ</span></h1><div>UPCLASS ONLINE</div></header>
+<div class="layout">
+<article>
+<nav>
+<button id="idle">ยืน</button><button id="walk">เดิน</button><button id="cast">โจมตี</button><button id="turn">หันกลับ</button>
+<button id="fx" class="edge">แสงเวท</button><button id="guide">ดูโครง</button><button id="scale">กล้อง 100%</button>
+</nav>
+<div class="stage"><canvas id="view" width="1280" height="576" aria-label="ภาพเปรียบเทียบตัวละครและการโจมตีของ Mage"></canvas><div id="native"><canvas id="row" width="560" height="188" aria-label="ขนาดเล่นจริง"></canvas></div></div>
+<div class="foot"><button id="play">หยุดภาพ</button><button id="slow">¼×</button><input id="time" type="range" value="0" min="0" max="3700" aria-label="เวลาในท่า"><output id="counter">0.000 s</output><button id="release">จังหวะปล่อย</button></div>
+</article>
+<aside>
+<div class="line"><h2>ลองสวมอุปกรณ์</h2><button id="clear">ถอดทุกชิ้น</button><button id="reset">คืนชุดเดิม</button></div>
+<div id="gear" class="items"><small>ช่องสวม</small><strong>Mage</strong><strong>Warrior</strong><small>สลับ</small></div>
+<button id="swap">⇄　สลับทั้งชุด</button>
+<p id="hint" aria-live="polite"></p>
+</aside>
+</div></main>
+<script>const embedded=/*DATA*/;</script><script>/*APP*/</script>
+<!-- FONT_LICENSE -->
+</html>
