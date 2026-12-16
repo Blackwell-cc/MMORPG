@@ -16,7 +16,8 @@ export type BetaEvent =
   | "room-dispose"
   | "error"
   | "backup"
-  | "backup-error";
+  | "backup-error"
+  | "chat-report";
 
 type Writer = (line: string) => void;
 
