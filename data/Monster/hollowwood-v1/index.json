@@ -1,0 +1,44 @@
+{
+  "status": "parked",
+  "note": "พักแบบทั้ง 6 ตัวตามคำสั่งเจ้าของ 16 ธ.ค. 2026 ไม่ใช้เป็นมอนธรรมดาเลเวลต้น ค่าทดลอง 2–4 และตำแหน่งในภาพยกเลิก อสูรหมวกชาดเป็นเพียงแนวคิดบอสสุ่มเกิด ยังไม่กำหนดเลเวลหรือจุดเกิด",
+  "files": [],
+  "archive": {
+    "status": "proposed",
+    "mapId": "hollowwood-01",
+    "files": [
+      "briar-maw.json",
+      "birch-talon.json",
+      "rill-fang.json",
+      "hollow-knuckle.json",
+      "amber-weaver.json",
+      "cap-breaker.json"
+    ],
+    "sample": "target encounter proportions, not simultaneous spawns",
+    "means": [
+      {
+        "element": "ธรรมดา",
+        "multiplier": 1
+      },
+      {
+        "element": "ไฟ",
+        "multiplier": 1.175
+      },
+      {
+        "element": "น้ำ",
+        "multiplier": 0.9375
+      },
+      {
+        "element": "พืช",
+        "multiplier": 1.0875
+      },
+      {
+        "element": "ดิน",
+        "multiplier": 0.8375
+      },
+      {
+        "element": "ลม",
+        "multiplier": 1.175
+      }
+    ]
+  }
+}

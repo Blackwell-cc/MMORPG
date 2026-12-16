@@ -36,7 +36,7 @@ import {
   WARRIOR_BASIC_COMBO,
   WARRIOR_CLEAVE,
   WARRIOR_COMBAT,
-  WARRIOR_GUARD,
+  traitValue, warriorMoveFactor, WARRIOR_QUAKE, WARRIOR_VALOR,
   WARRIOR_SKILL1,
   WARRIOR_SKILLS,
   guardedDamage,
@@ -58,8 +58,8 @@ import { angleTo, clamp, distance, isInArea, type Point } from "@upclass/shared/
 import { applyShieldHit, shieldHitKey } from "@upclass/shared/rules/monster-shield.ts";
 import { applyExpGain } from "@upclass/shared/rules/progression.ts";
 // (ลูกทีม ก 14 ธ.ค. ขั้น 2) มานาและ Job EXP จากการล่า · ตัวเลขอยู่ใน data/growth.ts
-import { GROWTH } from "@upclass/shared/data/growth.ts";
-import { applyJobExpGain, jobExpFromBaseExp, skillRanksOf, type JobLevelResult } from "@upclass/shared/rules/growth.ts";
+import { GROWTH, SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
+import { applyJobExpGain, jobExpFromBaseExp, skillRankOf, skillRanksOf, type JobLevelResult } from "@upclass/shared/rules/growth.ts";
 import { canPayMp, huntRefund, mpAfterRespawn, regenMp, REJECT_NO_MP, skillMpCost } from "@upclass/shared/rules/mana.ts";
 import { randomBetween, type Rng } from "@upclass/shared/rules/random.ts";
 import type { EquipDecision } from "../items/equipment-service.ts";
@@ -105,7 +105,17 @@ type UseDecision = Omit<UseItemResult, "inventory">;
 type FieldAuth = PlayerProgress & { transferTicket: string | null; growth: GrowthLoad; equipped: EquippedItem[] };
 
 /** ข้อมูลของผู้เล่น 1 คนที่อยู่ฝั่งเซิร์ฟเวอร์เท่านั้น */
+function maxWarriorHp(level: number, learned: Readonly<Record<string, number>>) {
+  return Math.round(playerMaxHp(level) * (1 + traitValue("heart", learned["warrior.heart"] ?? 0) / 100));
+}
+
 interface PlayerRuntime {
+  currentMove?: string;
+  swordHits: number;
+  counterUntil: number;
+  lastBreath: number;
+  lastAttack: number;
+  banners: Map<string, { pct: number; until: number }>;
   sessionId: string;
   playerId: string;
   state: PlayerState;
@@ -190,6 +200,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     return this.cfg.collision;
   }
   private readonly runtimes = new Map<string, PlayerRuntime>();
+  private readonly fractured = new WeakMap<MonsterBrain, { spawn: number; until: number }>();
   private readonly monsterBrains = new Map<string, MonsterBrain>();
   private pendingHits: PendingHit[] = [];
   private actionSeq = 0;
@@ -409,7 +420,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     st.level = progress.level;
     st.exp = progress.exp;
     st.expToNext = expToNextLevel(progress.level);
-    st.maxHp = playerMaxHp(progress.level);
+    st.maxHp = maxWarriorHp(progress.level, progress.growth.record.skillsLearned);
     st.hp = st.maxHp;
     const at = this.spawnPoint();
     st.x = at.x;
@@ -428,6 +439,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       lastDamagedAt: 0,
       respawnAt: 0,
       regenCarry: 0,
+      swordHits: 0, counterUntil: 0, lastBreath: this.now, lastAttack: this.now, banners: new Map(),
       reconnection: null,
       saves: Promise.resolve(),
       dash: new DashMotor(this.cfg.dash),
@@ -858,6 +870,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
           this.pendingHits.push({ at: startAt + beat.atMs, actionId, hitIndex, sessionId: rt.sessionId, move, beat, angle, baseDamage }),
         );
     }
+    rt.currentMove = event.moveId;
+    rt.lastAttack = startAt;
     this.broadcast(S2C.action, event);
   }
 
@@ -896,6 +910,18 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       return;
     }
     // (G5.16) ตั้งโล่ คำรามท้ารบ: ไม่มีดาเมจ
+    if (h.move.moveId === WARRIOR_VALOR.moveId) {
+      const allies = this.party?.killPartyOf()(rt.playerId)?.eligible ?? [];
+      const pct = traitValue("valor", this.skillRank(rt, h.move.moveId));
+      const area = skillArea(h.move, p, h.angle);
+      if (!area) return;
+      for (const other of this.runtimes.values()) {
+        const q = other.state;
+        if (q.hp <= 0 || q.disconnected || (other !== rt && !allies.includes(other.playerId))) continue;
+        if (isInArea(area, q.x, q.y, 0)) other.banners.set(rt.playerId, { pct, until: h.at + 10000 });
+      }
+      return;
+    }
     if (h.move.guard) return this.startGuard(rt, h);
     if (h.move.taunt) return this.rally(rt, h);
     if (h.move.targeting !== "cone") return this.resolveAreaHit(rt, h);
@@ -915,8 +941,16 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
    */
   private hitMonster(rt: PlayerRuntime, m: MonsterBrain, h: PendingHit, factor = 1) {
     if (!m.acceptHit(shieldHitKey(rt.playerId, h.actionId, h.hitIndex, m.id, m.spawnSeq))) return;
+    // Commit only after acceptHit. Secondary lightning never increments the combo.
+    const basic = h.move.moveId === "warrior.basic" && h.hitIndex === 0;
+    const counter = basic && rt.counterUntil > h.at ? traitValue("riposte", this.skillRank(rt, "warrior.riposte")) : 0;
+    if (basic) rt.counterUntil = 0;
+    const fracture = this.fractured.get(m);
+    const vulnerable = fracture && fracture.spawn === m.spawnSeq && fracture.until > h.at;
+    let banner = 0;
+    for (const b of rt.banners.values()) if (b.until > h.at) banner = Math.max(banner, b.pct);
     const roll = rollPlayerDamage({
-      baseDamage: Math.round((h.baseDamage ?? h.beat.damage) * factor),
+      baseDamage: Math.round((h.baseDamage ?? h.beat.damage) * factor * (1 + (counter + banner) / 100) * (vulnerable ? 1.1 : 1)),
       level: rt.state.level,
       rng: this.rng,
       criticalChance: WARRIOR_COMBAT.criticalChance,
@@ -953,12 +987,25 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (!killed && !m.shielded) this.applyHitEffects(rt, m, h, hit);
     this.broadcast(S2C.hit, hit);
     if (killed) this.onMonsterKilled(m, rt.playerId);
+    const edge = basic && hit.damage ? this.skillRank(rt, "warrior.edge") : 0;
+    if (edge > 0 && ++rt.swordHits >= 3) {
+      rt.swordHits = 0;
+      const target = [...this.monsterBrains.values()]
+        .filter(n => n !== m && n.alive && distance(s, n.state) <= 200 && lineOfSight(this.cfg.sight, s, n.state))
+        .sort((a, b) => distance(s, a.state) - distance(s, b.state))[0];
+      if (target) this.hitMonster(rt, target, { ...h, hitIndex: 1, beat: { ...h.beat, push: 0 },
+        baseDamage: warriorSkillDamage("warrior.edge", edge) });
+    }
   }
 
   /** (G5.14 แชมป์) ผลเสริมของจังหวะกับมอนที่รอด: ขัดท่าที่ง้าง (ไม่มีดาเมจจากท่านั้น) กระเด็นชนกำแพงหยุด สตัน */
   private applyHitEffects(rt: PlayerRuntime, m: MonsterBrain, h: PendingHit, hit: HitEvent) {
     const b = h.beat;
-    if (b.interrupt && m.interrupt()) hit.interrupted = true;
+    if (h.move.moveId === WARRIOR_QUAKE.moveId) this.fractured.set(m, { spawn: m.spawnSeq, until: h.at + 4000 });
+    if (b.interrupt && m.interrupt()) {
+      hit.interrupted = true;
+      if (this.skillRank(rt, "warrior.riposte")) rt.counterUntil = h.at + 5000;
+    }
     if (b.knockback) {
       const to = m.knockBack(this.cfg.collision, rt.state, b.knockback.distance, b.knockback.ms, this.now);
       hit.knockback = { toX: to.x, toY: to.y, endsAt: this.now + b.knockback.ms };
@@ -1048,7 +1095,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
   /** ระดับสกิลที่เรียนแล้ว (รวมระดับเริ่ม) */
   private skillRank(rt: PlayerRuntime, skillId: string): number {
-    return skillRanksOf(rt.growth.record.skillsLearned)[skillId] ?? 0;
+    const skill = SKILL_BY_ID.get(skillId);
+    return skill ? skillRankOf(rt.growth.record.skillsLearned, skill) : 0;
   }
 
   // ---------- มอนตาย: EXP และของดรอป ----------
@@ -1154,7 +1202,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     p.exp = r.exp;
     p.expToNext = r.expToNext;
     if (r.leveledUp) {
-      p.maxHp = playerMaxHp(r.level);
+      p.maxHp = maxWarriorHp(r.level, rt.growth.record.skillsLearned);
       if (p.hp > 0) p.hp = p.maxHp;
     }
     let job: JobLevelResult | undefined;
@@ -1265,6 +1313,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       if (rt.respawnAt > 0 && this.now >= rt.respawnAt) this.respawnPlayer(rt);
       return;
     }
+    for (const [caster, b] of rt.banners) if (b.until <= this.now) rt.banners.delete(caster);
     // (G5.16) ตั้งโล่ครบเวลา
     if (p.guardUntil > 0 && this.now >= p.guardUntil) this.endGuard(rt);
     if (p.disconnected) return;
@@ -1278,7 +1327,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const dashed = this.stepThrust(rt) || rt.dash.step(this.cfg.collision, p, this.now);
     if (!dashed && len > 0 && !this.isGettingUp(p) && !this.exits.isFrozen(rt.playerId, this.now)) {
       const attacking = this.now < rt.actionEndsAt;
-      const speed = PLAYER.walkSpeed * (attacking ? PLAYER.attackMoveFactor : 1);
+      const pace = rt.growth.record.skillsLearned["warrior.pace"] ?? 0;
+      const speed = PLAYER.walkSpeed * (attacking ? warriorMoveFactor(rt.currentMove, PLAYER.attackMoveFactor, pace) : 1);
       // ชนต้นไม้ หิน น้ำ แล้วไถลไปตามขอบ และไม่ออกนอกแมพ
       const next = moveBodyNoSink(this.cfg.collision, p.x, p.y, (rt.move.x / len) * speed * dt, (rt.move.y / len) * speed * dt, PLAYER.bodyRadius);
       p.x = next.x;
@@ -1287,6 +1337,11 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     }
     this.watchExit(rt);
 
+    const breath = rt.growth.record.skillsLearned["warrior.breather"] ?? 0;
+    if (breath && this.now - Math.max(rt.lastBreath, rt.lastDamagedAt, rt.lastAttack) >= 5000) {
+      rt.lastBreath = this.now;
+      p.hp = Math.min(p.maxHp, p.hp + Math.ceil(p.maxHp * traitValue("breather", breath) / 100));
+    }
     if (p.hp < p.maxHp && this.now - rt.lastDamagedAt >= PLAYER.regenDelayMs) {
       rt.regenCarry += p.maxHp * PLAYER.regenPerSecond * dt;
       const whole = Math.floor(rt.regenCarry);
@@ -1374,6 +1429,12 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       frozen: this.exits.isFrozen(rt.playerId, this.readClock()),
       room: "FieldRoom",
     });
+    if (kind === "skills") {
+      const p = rt.state;
+      const max = maxWarriorHp(p.level, rt.growth.record.skillsLearned);
+      if (p.hp > 0) p.hp = Math.min(max, p.hp + Math.max(0, max - p.maxHp));
+      p.maxHp = max;
+    }
   }
 
   /** ตั๋วที่ยังไม่หมดอายุส่งซ้ำ (ต่อใหม่ หรือเปิดหน้าใหม่รับช่วงตัวละคร) */
@@ -1476,7 +1537,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     }
     // (G5.16 V108) บัฟตั้งโล่: DEF +guardDefPct ทุกทิศ → ดาเมจ × 100 ÷ (100 + DEF%) (ขั้นต่ำ 1)
     const guarded = p.guardUntil > this.now && p.guardDefPct > 0 && damage > 0;
-    const amount = guarded ? guardedDamage(damage, p.guardDefPct) : damage;
+    const resistance = guarded ? traitValue("steadfast", this.skillRank(rt, "warrior.steadfast")) : 0;
+    const amount = guarded ? Math.max(1, Math.round(guardedDamage(damage, p.guardDefPct) * (1 - resistance / 100))) : damage;
     const dealt = Math.min(amount, p.hp);
     p.hp -= dealt;
     rt.lastDamagedAt = this.now;
@@ -1494,6 +1556,10 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     };
     if (guarded) hit.guarded = true;
     this.broadcast(S2C.hit, hit);
-    if (killed) this.onPlayerKilled(rt);
+    if (killed) {
+      rt.banners.clear();
+      rt.swordHits = rt.counterUntil = 0;
+      this.onPlayerKilled(rt);
+    }
   }
 }

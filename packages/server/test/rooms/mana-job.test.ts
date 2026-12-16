@@ -255,16 +255,18 @@ test("Job ขึ้นถึง 10 แล้วตัน: ได้แต้ม�
 
 test("สกิลนักล่าคืนมานาเมื่อกำจัดมอน: ปิดในตาราง = ไม่คืน · เปิดแล้วระดับ 2 คืน 3", async () => {
   const hunt = GROWTH.mp.huntRefund as { enabled: boolean };
+  const original = hunt.enabled;
   const { room } = await makeRoom(colyseus, NEAR);
   const a = await join(colyseus, room, "mana-hunt-a", "A");
   const rt = seat(room, a) as ReturnType<typeof seat> & { growth: { record: { skillsLearned: Record<string, number> } } };
   rt.growth.record = { ...rt.growth.record, skillsLearned: { "warrior.hunt": 2 } };
-  setMp(room, a, 50);
-  await killSlime(room, a);
-  await until(() => a.rewards.length === 1, "รอบแรก");
-  assert.equal(rt.growth.mp, 54, "ปิดอยู่: มีแค่มานาฟื้นตามเวลา (5 × 450 ms = 2.25 วินาที ได้ 4)");
-
   try {
+    hunt.enabled = false;
+    setMp(room, a, 50);
+    await killSlime(room, a);
+    await until(() => a.rewards.length === 1, "รอบแรก");
+    assert.equal(rt.growth.mp, 54, "ปิดอยู่: มีแค่มานาฟื้นตามเวลา (5 × 450 ms = 2.25 วินาที ได้ 4)");
+
     hunt.enabled = true;
     await until(() => {
       room.advance(500);
@@ -275,7 +277,7 @@ test("สกิลนักล่าคืนมานาเมื่อกำ�
     await until(() => a.rewards.length === 2, "รอบสอง");
     assert.equal(rt.growth.mp, 50 + 4 + 3, "ฟื้นตามเวลา 4 + คืนจากสกิลนักล่าระดับ 2 = 3");
   } finally {
-    hunt.enabled = false;
+    hunt.enabled = original;
   }
 });
 

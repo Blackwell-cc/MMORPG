@@ -1980,7 +1980,7 @@ const pointsOf = (r) => Number(/(\d+)/.exec(r?.points ?? "")?.[1] ?? NaN);
  * ตัวละครใหม่ Job Lv 1 มี 0 แต้ม: เซิร์ฟเวอร์ทดสอบต้องใส่ --job-level-for "เมืองข-=2" (ให้ 1 แต้ม)
  */
 async function stepSkills(page) {
-  const NAME = "ผังสกิล V47 แบบ B (G4.6): ปุ่มสกิลในเมนูเปิดผัง → คลิกดาบกวาด กดอัป → เซิร์ฟเวอร์ลง 1 แต้ม ระดับ +1 · รีโหลดแล้วระดับยังอยู่";
+  const NAME = "ผังสกิล V47 แบบ B (G4.6): ปุ่มสกิลในเมนูเปิดผัง → คลิกดาบกวาด วางแต้มและยืนยัน → เซิร์ฟเวอร์ลง 1 แต้ม ระดับ +1 · รีโหลดแล้วระดับยังอยู่";
   if (ART === "0") return skip("4k", NAME, "ตัววาดชั่วคราว (--art 0) ไม่มี HUD V34");
   const SWEEP = "warrior.skill1";
   let stage = "เปิด";
@@ -2015,6 +2015,10 @@ async function stepSkills(page) {
     const before = await sentByType(page);
     const bc = center(r1.detail.button.box);
     await page.click(bc.x, bc.y);
+    const draft = await skillsWait(page, "วางแต้ม", (r) => r.plan[SWEEP] === rank0 + 1 && !r.confirm.disabled, 3000);
+    if (sentDiff(before, await sentByType(page)).some((s) => s.startsWith("learnSkills"))) throw new Error("ส่งก่อนยืนยัน");
+    const confirm = center(draft.confirm.box);
+    await page.click(confirm.x, confirm.y);
     const r2 = await skillsWait(page, "ผลอัป", (r) => !r.pending && r.nodes.find((n) => n.id === SWEEP)?.rank === rank0 + 1, 8_000);
     const sent = sentDiff(before, await sentByType(page));
     const last = (await page.eval("(__upclass.growth?.().log ?? []).map((x) => ({ ...x }))").catch(() => [])).filter((x) => x.kind === "skills").at(-1);

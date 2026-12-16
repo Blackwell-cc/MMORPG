@@ -1,0 +1,2 @@
+G4.11 — art/proposals/growth-v109/manifest.json (approved)
+11 skill images with gameId and 19 UI images, unmodified. See packages/client/test/v109-art.test.ts for SHA-256 checks.

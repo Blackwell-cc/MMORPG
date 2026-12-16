@@ -3,7 +3,7 @@
 // ตัววาดทั้งหมดเป็นของ Codex ที่คัดไบต์ตรง (codex/warrior-v99g/warrior-play-v10x · tools/sync-visual-v103.mjs) ไฟล์นี้แค่จับคู่ท่าในเกมกับตัววาด
 // เวลาท่าของ Codex ตรงกับตารางท่าของเกม (shared/data/warrior.ts) ทุกท่า · ทดสอบใน test/warrior-strikes.test.ts
 // ภาพอย่างเดียว: เซิร์ฟเวอร์ตัดสินเป้า ดาเมจ ทางพุ่ง การขัดท่า สตัน ตั้งโล่ และการเรียกมอน · เริ่มจาก ActionEvent จุดโดนจาก HitEvent
-import { WARRIOR_BASH, WARRIOR_CLEAVE, WARRIOR_GUARD, WARRIOR_RALLY, WARRIOR_THRUST } from "@upclass/shared/data/warrior.ts";
+import { WARRIOR_STORM, WARRIOR_QUAKE, WARRIOR_VALOR, WARRIOR_BASH, WARRIOR_CLEAVE, WARRIOR_GUARD, WARRIOR_RALLY, WARRIOR_THRUST } from "@upclass/shared/data/warrior.ts";
 import type { Rig } from "./codex/warrior-v99g/warrior-rig-v99/skeleton.mjs";
 import type { WardrobeImages } from "./codex/warrior-v99g/warrior-rig-v99b/wardrobe.mjs";
 import { advance, arrival, durationS as THRUST_S, launch, thrustPose, wind as THRUST_WIND } from "./codex/warrior-v99g/warrior-play-v100/motion.mjs";
@@ -49,7 +49,7 @@ export interface StrikeDef {
   /** รหัสท่าในเกม */
   moveId: string;
   /** รหัสท่าของ Codex (V103 moves / เสียง) */
-  id: "thrust" | "bash" | "cleave" | "guard" | "rally";
+  id: "thrust" | "bash" | "cleave" | "guard" | "rally" | "storm" | "quake" | "valor";
   wind: number;
   impact: number;
   durationS: number;
@@ -174,7 +174,7 @@ const cleave: StrikeDef = {
   label: (t) => liftLabel(t),
 };
 
-function v103(id: "rally", moveId: string): StrikeDef {
+function v103(id: "rally" | "storm" | "quake" | "valor", moveId: string): StrikeDef {
   const spec = V103[id];
   const [, wind, impact, durationS] = spec.times;
   return {
@@ -199,8 +199,9 @@ function v103(id: "rally", moveId: string): StrikeDef {
     // V103 controller: step → impact (ท่าช่วยเหลือเล่นเสียงเต็มเสมอ)
     audio: (a, part, when, pan) => cue(id, a, part === "step" ? "impact" : part, when, pan),
     showOnMiss: true,
-    harmless: true,
-    label: liftBy(157, durationS),
+    harmless: id === "rally" || id === "valor",
+    groundStrike: id === "storm" || id === "quake",
+    label: liftBy(id === "rally" ? 157 : id === "valor" ? 83 : 41, durationS),
   };
 }
 
@@ -245,7 +246,8 @@ const ward: StrikeDef = {
 const RIG_BODY_SCALE = 0.228;
 
 export const STRIKES: ReadonlyMap<string, StrikeDef> = new Map(
-  [thrust, bash, cleave, ward, v103("rally", WARRIOR_RALLY.moveId)].map((s) => [s.moveId, s]),
+  [thrust, bash, cleave, ward, v103("rally", WARRIOR_RALLY.moveId),
+    v103("storm", WARRIOR_STORM.moveId), v103("quake", WARRIOR_QUAKE.moveId), v103("valor", WARRIOR_VALOR.moveId)].map((s) => [s.moveId, s]),
 );
 
 /** ท่านี้มีตัววาดสกิลใหม่ไหม (ไม่มี = ดาบกวาดหรือตีปกติ ใช้ตัววาด V99g เดิม) */
@@ -354,7 +356,7 @@ export function warmStrikeSounds(): void {
   for (const part of ["brace", "drive", "impact", "step"]) {
     cleaveSamples(part);
     quakeSamples(part);
-    for (const id of ["guard", "rally"]) v103Sample(id, part);
+    for (const id of ["guard", "rally", "storm", "quake", "valor"]) v103Sample(id, part);
   }
   shimmer();
 }
