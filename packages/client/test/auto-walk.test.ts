@@ -215,3 +215,40 @@ test("ของตก: ของเราก่อน (ไกลกว่าก�
   assert.deepEqual(ends, ["arrived"]);
   assert.deepEqual(st.talks, []);
 });
+
+// (G10.20) ตัวเดินตามคลิกหยุดการเดินเดิมด้วย replaced ทันทีที่เริ่มเดินใหม่ (ก่อน walk คืนค่า)
+// เริ่มนำทางใหม่ระหว่างที่นำทางเดิมยังเดินอยู่ หรือระหว่างผู้เล่นคลิกเดินเอง: การเดินใหม่ต้องไม่ถูกหยุดตาม
+test("restart mid-walk: the old leg's replaced stop arrives during walk() and does not end the new auto-walk", () => {
+  let aw!: AutoWalk;
+  let prev: ClickMoveRecord | undefined;
+  const f = fakeHost();
+  const inner = f.host.walk;
+  f.host.walk = (target, now) => {
+    if (prev && prev.stop === undefined) {
+      prev.stop = "replaced";
+      aw.onClickStop(prev, now);
+    }
+    const rec = inner(target, now) as ClickMoveRecord | undefined;
+    prev = rec;
+    return rec;
+  };
+  aw = new AutoWalk(f.host);
+  const ends: AutoWalkEnd[] = [];
+  aw.onAutoWalkEnd = (w) => ends.push(w);
+  // ผู้เล่นกำลังคลิกเดินเอง (ไม่ใช่การเดินของตัวนำทาง)
+  prev = { at: 0, kind: "ground", from: { x: 0, y: 0 }, clicked: { x: 1, y: 1 }, planMs: 0 };
+  assert.equal(aw.startAutoWalk({ kind: "npc", npcId: "guild", mapId: "town-01" }), true);
+  assert.deepEqual(ends, [], "the player's own replaced walk is not ours");
+  // เริ่มนำทางใหม่ขณะที่ขาแรกยังเดิน
+  assert.equal(aw.startAutoWalk({ kind: "gate", mapId: "town-01", toMapId: "meadow-01" }), true);
+  assert.deepEqual(ends, ["cancelled"], "only the first auto-walk ended");
+  assert.equal(aw.autoWalking, true);
+  // ขาใหม่ถึงที่หมาย: จบด้วยการถึงตามปกติ
+  const rec = f.st.walks.at(-1)!.rec;
+  rec.stop = "arrived";
+  aw.onClickStop(rec, 10);
+  assert.equal(aw.autoWalking, true, "gate leg waits for the map change");
+  f.st.map = "meadow-01";
+  aw.update(20);
+  assert.deepEqual(ends, ["cancelled", "arrived"]);
+});

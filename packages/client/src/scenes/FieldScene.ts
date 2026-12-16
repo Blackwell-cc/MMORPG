@@ -1807,7 +1807,8 @@ export class FieldScene extends Phaser.Scene {
       walk: (target, now) => {
         const me = this.selfPos();
         if (!me || !this.clickMove.start(me, target, now)) return undefined;
-        return this.clickMove.log[this.clickMove.log.length - 1];
+        // บันทึกของการเดินนี้เอง (ตัวเดียวกับที่ onStop ส่งตอนหยุด)
+        return this.clickMove.walking;
       },
       stopWalk: (now) => this.clickMove.cancel("replaced", this.selfPos(), now),
       interact: (npcId) => this.requestInteract(npcId, performance.now(), this.link.status === "connected"),

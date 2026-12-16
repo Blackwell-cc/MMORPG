@@ -51,7 +51,7 @@ export interface AutoWalkHost {
   /** ของตกที่เก็บได้: ของเรา (mine) หรือหมดสิทธิ์ก่อนแล้ว */
   drops(): Iterable<{ id: string; itemTypeId: string; x: number; y: number; mine: boolean }>;
   /** เริ่มเดินด้วยตัวเดินตามคลิก · คืนบันทึกของการเดินครั้งนี้ หาทางไม่ได้ = undefined */
-  walk(target: ClickMoveTarget, now: number): ClickMoveRecord | undefined;
+  walk(target: ClickMoveTarget, now: number): Readonly<ClickMoveRecord> | undefined;
   /** หยุดตัวเดินตามคลิก (ปุ่มหยุดของตัวติดตาม) */
   stopWalk(now: number): void;
   /** ขอคุย NPC (เหมือนคลิก NPC) */
@@ -139,7 +139,7 @@ export class AutoWalk implements AutoWalkApi {
   readonly log: AutoWalkRecord[] = [];
   private target: AutoWalkTarget | undefined;
   private leg: AutoWalkLeg | undefined;
-  private rec: ClickMoveRecord | undefined;
+  private rec: Readonly<ClickMoveRecord> | undefined;
   private current: AutoWalkRecord | undefined;
   /** เข้าประตูแล้ว รอถึงแมพนี้ */
   private awaitMap: string | undefined;
