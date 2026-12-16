@@ -24,7 +24,7 @@ const crafts=recipes.map(r=>{
   return {name:output.name,level:output.minLevel,parts:r.ingredients.map(i=>items.get(i.catalogKey).name+' ×'+i.qty).join(' + '),cost,sale:output.sellPrice};
 });
 let doc='# ป่าโพรงไม้ · สมุดดรอป ตามถิ่น G6.40\n\n';
-doc+='ข้อเสนอ 17 ธ.ค. 2026 สำหรับ [หกตัว G6.37](../../hollowwood-levels/) · [สมุดทดลองในเครื่อง](index.html) · [สูตรคราฟต์](recipes.json) · [ทุ่งใบอ่อน](../meadow-01.md)\n\n';
+doc+='**อัปเดต G7.25** สมุดดรอปใช้ [เรททดลอง G7.24](../../../Item/gear-quality-v1/pacing.md) ที่เจ้าของรับแล้ว เปิด [ภาพเมื่อลองสวม](../../../../previews/hollowwood-fitting/) ได้จากแต่ละชิ้น ตาราง G6.40 ด้านล่างเก็บเป็นฐานเปรียบเทียบ\n\nข้อเสนอ 17 ธ.ค. 2026 สำหรับ [หกตัว G6.37](../../hollowwood-levels/) · [สมุดทดลองในเครื่อง](index.html) · [สูตรคราฟต์](recipes.json) · [ทุ่งใบอ่อน](../meadow-01.md)\n\n';
 doc+='เจ้าของให้พักชุดหมาป่าทั้งสองไว้ ใช้ของจากมอนและพื้นที่จริง ชื่อ ภาพ สเตตัสและสูตรใหม่ยังรอตรวจ คงเรทและราคาขายต่อชิ้นจาก G6.38 เพื่อเทียบรายได้บนฐานเดียวกัน\n\n';
 doc+='[ทะเบียนใหม่ 36 ชิ้น](catalog.json) · [ไฟล์ไอคอนแยกชิ้น](art/icons/) · [ภาพต้นฉบับ](art/source/) · [พรอมป์ต์ ImageGen](art/prompts.json)\n\n![อุปกรณ์](equipment.jpg)\n\n![วัตถุดิบและของขาย](materials.jpg)\n\n';
 doc+='## อุปกรณ์และโบนัสเมื่อสวม\n\n| ภาพ | ชิ้น | Lv. | ช่อง | โบนัส | ที่มา |\n|---|---|---:|---|---|---|\n';
