@@ -1,6 +1,6 @@
 const {chromium}=require("playwright")
 const fs=require("node:fs"),path=require("node:path"),{spawn}=require("node:child_process")
-const root=process.cwd(), dir=path.resolve(root,process.env.G413_OUTPUT||process.env.G412_OUTPUT||"previews/g413-details")
+const root=process.cwd(), dir=path.resolve(root,process.env.G415_OUTPUT||process.env.G413_OUTPUT||process.env.G412_OUTPUT||"previews/g415-live")
 fs.mkdirSync(dir,{recursive:true})
 const port=28917
 async function run(){
@@ -38,7 +38,7 @@ async function run(){
    await p.evaluate(()=>document.fonts.ready);await wait(900)
   }
   const menu=async action=>{await click((await hud("menuButtons")).find(x=>x.action===action).box);await wait(600)}
-  const skills=async()=>{await menu("skills");await p.waitForFunction(()=>__upclassHud.skills().artReady&&__upclassHud.skills().nodes.length===11&&__upclassHud.skills().open);return hud("skills")}
+  const skills=async()=>{await menu("skills");await p.waitForFunction(()=>__upclassHud.skills().artReady&&__upclassHud.skills().nodes.length===16&&__upclassHud.skills().open);return hud("skills")}
   await p.goto("http://localhost:58917/?name=Aster&port="+port+"&mute=1")
   await ready()
   const assert=require('node:assert/strict')
@@ -58,7 +58,7 @@ async function run(){
   }
   const node=(s,id)=>s.nodes.find(n=>n.id==="warrior."+id)
   const initial=await skills()
-  assert.equal(initial.nodes.length,11)
+  assert.equal(initial.nodes.length,16)
   console.log(initial.points,initial.nodes.map(n=>n.state))
   assert.equal(node(initial,"guard").state,"ready")
   assert.equal(node(initial,"cleave").state,"locked")
@@ -70,7 +70,7 @@ async function run(){
       frame:getComputedStyle(b,"::after").backgroundImage,lock:getComputedStyle(b,"::before").backgroundImage,
       gray:getComputedStyle(image).filter.includes("grayscale")}
    }))
-   assert.equal(new Set(nodes.map(n=>n.file)).size,11)
+   assert.equal(new Set(nodes.map(n=>n.file)).size,16)
    for(const n of nodes)assert.equal(n.width,128)
    for(const [id,gray,lock,frame] of [["skill1",false,false,""],["guard",true,false,"-ready"],["cleave",true,true,"-locked"]]){
     const n=nodes.find(x=>x.id==="warrior."+id)
@@ -78,11 +78,13 @@ async function run(){
     assert.equal(n.lock.includes("lock.png"),lock)
     assert.ok(n.frame.includes("skill-node"+frame+".png"))
    }
-   await p.locator(".skw-shortcut").last().click()
+   await click(node(initial,"cleave").box)
+   await snap("conditions")
+   assert.deepEqual(await p.locator(".skw-chain-item i").allTextContents(),["✓",""])
    assert.equal((await hud("skills")).selected,"warrior.cleave")
    assert.ok(await p.locator(".skw-up").isDisabled())
    assert.deepEqual(await p.locator(".skw-info-value").allTextContents(),["16 MP","7 วินาที","0.51 วินาที"])
-   await p.locator(".skw-shortcut").nth(1).click()
+   await p.locator(".skw-chain-item").last().click()
    assert.match(await p.locator(".skw-detail-ico img").getAttribute("src"),/skill-sweep.png$/)
   }
   await snap("skill-tree")
@@ -94,13 +96,16 @@ async function run(){
   const bonusState=level=>p.locator(".skw-bonus").filter({hasText:"Lv. "+level}).getAttribute("data-state")
   const values=()=>p.locator(".skw-value b").allTextContents()
   const fitDetails=async()=>{
-   const clipped=await p.locator(".skw-detail .skw-bonus,.skw-level-head,.skw-value,.skw-status,.skw-chain,.skw-shortcut,.skw-section,.skw-info-value,.skw-detail-name").evaluateAll(list=>list.filter(n=>n.scrollWidth>n.clientWidth+1||n.scrollHeight>n.clientHeight+1).map(n=>[n.textContent,n.scrollWidth-n.clientWidth,n.scrollHeight-n.clientHeight]))
+   const clipped=await p.locator(".skw-detail .skw-bonus,.skw-level-head,.skw-value,.skw-status,.skw-chain,.skw-chain-item,.skw-section,.skw-info-value,.skw-detail-name").evaluateAll(list=>list.filter(n=>n.scrollWidth>n.clientWidth+1||n.scrollHeight>n.clientHeight+1).map(n=>[n.textContent,n.scrollWidth-n.clientWidth,n.scrollHeight-n.clientHeight]))
    assert.deepEqual(clipped,[])
   }
   for(const n of initial.nodes){
    await click(n.box);await fitDetails()
    assert.ok(await p.locator(".skw-bonus").count()>=2)
   }
+  await p.locator(".skw-head .skw-nav").first().click()
+  await snap("careers")
+  await p.locator(".skw-careers button").click()
   await choose("thrust")
   assert.deepEqual(await values(),["83","93"])
   await snap("thrust")
@@ -117,12 +122,14 @@ async function run(){
   await p.locator(".skw-reset").click()
   await choose("thrust")
   for(let i=0;i<9;i++)await add()
-  assert.equal(await bonusState(10),"preview")
+  assert.equal(await bonusState(10),"planned")
   assert.equal(await p.locator(".skw-value.next").count(),0)
   await fitDetails();await snap("max")
   await p.locator(".skw-reset").click()
   await choose("skill1");await add()
-  assert.equal(await bonusState(3),"planned")
+  await choose("cleave")
+  assert.deepEqual(await p.locator(".skw-chain-item i").allTextContents(),["✓","+"])
+  await snap("conditional-plan")
   assert.equal(node(await hud("skills"),"cleave").state,"ready")
   await choose("cleave");await add()
   await choose("skill1");assert.ok(await minus.isDisabled())
@@ -139,6 +146,10 @@ async function run(){
   for(let i=0;i<3;i++)await add()
   assert.ok(await p.locator(".skw-up").isDisabled())
   assert.match((await hud("skills")).points,/0$/)
+  await p.locator(".skw-head .skw-nav").last().click()
+  await snap("review-plan")
+  assert.ok(await p.locator(".skw-plan").isVisible())
+  await p.locator(".skw-plan-title").click()
   assert.ok(await p.locator(".skw-changes").evaluate(b=>b.scrollHeight<=b.clientHeight+1))
   await snap("all-points")
   await p.locator(".skw-reset").click()
@@ -201,8 +212,8 @@ async function run(){
    const selected=node(reopened,"guard")
    await click(selected.box)
    await wait(250)
-   assert.equal(await p.locator(".skw-shortcut").count(),5)
-   assert.ok(await p.locator(".skw-shortcut").evaluateAll(list=>list.every(b=>b.scrollWidth<=b.clientWidth+1)))
+   assert.equal(await p.locator(".skw-chain-item").count(),1)
+   assert.ok(await p.locator(".skw-chain-item").evaluateAll(list=>list.every(b=>b.scrollWidth<=b.clientWidth+1)))
    assert.match(await p.locator(".skw-detail-ico img").getAttribute("src"),/skill-guard.png$/)
   }
   await snap("after-reload")
@@ -237,6 +248,41 @@ async function run(){
     await close();await menu("bag");await str.waitFor()
     const bounds=await p.locator(".v88-stat-btn").evaluateAll(nodes=>nodes.every(n=>{const b=n.getBoundingClientRect();return b.x>=0&&b.y>=0&&b.right<=innerWidth&&b.bottom<=innerHeight}))
     assert.ok(bounds);await close()
+  }
+  // Fresh accounts use the normal 9-point budget. Never write to the user's playtest save.
+  for (const [name,plan,actives] of [
+    ["Gale", {skill1:1,cleave:3,storm:1,guard:1,rally:2,quake:1}, ["storm","quake"]],
+    ["Dawn", {steadfast:1,heart:1,breather:2,hunt:2,valor:1,edge:1,guard:1}, ["valor"]],
+  ]){
+    await p.close()
+    p=await browser.newPage({viewport:{width,height},locale:"th-TH"})
+    p.on("pageerror",e=>errors.push(e.message))
+    await p.addInitScript(()=>setInterval(()=>{const n=globalThis.__upclass?.naming?.();if(n?.flow.phase==="editing")n.submit()},150))
+    await p.goto("http://localhost:58917/?name="+name+"&port="+port+"&mute=1")
+    await ready();await skills()
+    for(const [id,n] of Object.entries(plan)){
+      await choose(id)
+      for(let i=0;i<n;i++) await add()
+    }
+    await p.locator(".skw-confirm").click()
+    await p.waitForFunction(id=>__upclassHud.skills().nodes.some(n=>n.id==="warrior."+id&&n.rank>0),actives[0])
+    await close()
+    await p.reload();await ready();await skills()
+    let k=2
+    for(const id of actives) await drag("warrior."+id,k++)
+    await choose(actives[0]);await snap(name+"-tree");await close()
+    await p.evaluate(()=>{window.testActions=[];__upclass.link.on("action",a=>window.testActions.push(a.moveId))})
+    k=2
+    for(const id of actives){
+      const mp=await p.evaluate(()=>__upclass.mana().mp)
+      await p.keyboard.press(String(k++))
+      await p.waitForFunction(id=>window.testActions.includes("warrior."+id),id)
+      await wait(160)
+      await snap(id+"-cast")
+      assert.ok(await p.evaluate(()=>__upclass.mana().mp)<mp)
+      console.log(name,id,"cast confirmed")
+      await wait(1050)
+    }
   }
   assert.deepEqual(errors,[])
   console.log("errors",errors.slice(0,8))

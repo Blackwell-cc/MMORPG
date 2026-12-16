@@ -1,0 +1,77 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UPCLASS Online · สมุดอุปกรณ์</title><link rel="stylesheet" href="badge.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% -20%,#25423b,transparent 65%),#0c1f1d;color:#f4f2de;font:16px/1.52 Tahoma,sans-serif}
+main{width:min(1180px,96%);margin:auto;padding:26px 10px 40px}h1,h2,p,h3{margin:0}header,.row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px}
+h1{font-size:30px}h2{font-size:20px}h3{font-size:17px}small,p{color:#b1ccc2}small{font-size:14px}a{color:#f7cf87}
+.eyebrow{font:bold 12px/2 Arial;color:#e5bb74;letter-spacing:2px}button,select{background:#203d37;color:#f4f2de;padding:10px 15px;border:1px solid #507567;border-radius:9px;font:inherit;max-width:100%;cursor:pointer}button{font-weight:bold}button:hover,select:hover{border-color:#edcf95}:focus-visible{outline:3px solid #fbd484;outline-offset:3px}
+#selector{display:flex;flex-direction:column;gap:4px;max-width:100%}section,footer{margin-top:18px;padding:20px;border-radius:14px;border:1px solid #39554e;background:#16312c}
+#cards{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:14px 0}
+.card{border-radius:11px;border:1px solid color-mix(in srgb,var(--c) 50%,#122622);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 14%,#0b191c),#0f2424 80%);text-align:center;padding:14px 4px;color:var(--c)}
+.card h3{margin:10px 0 2px}.card p{font-size:14px}.card b{display:block;margin:6px auto 0;font-size:15px}.note{font-size:14px}
+#examples{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:14px}
+.sample{background:#102620;border:1px solid #345449;border-radius:12px;padding:14px;display:flex;align-items:center;gap:16px}
+.details{flex:1}.option{color:#a9edc6}.option small{font-size:12px;margin-left:5px}strong{color:#f8ce85}
+#roll{background:#efca83;color:#1b2a21}#results{margin:12px 0;display:flex;flex-wrap:wrap;gap:8px}
+#results button{padding:3px;display:inline-flex;border:1px solid transparent;background:none}#results [aria-pressed="true"]{border-color:#efca83}
+#results:empty{display:none}#detail{margin-top:10px}#counts{margin-top:12px}
+@media(max-width:860px){#cards{grid-template-columns:repeat(3,1fr)}#examples{grid-template-columns:1fr}}
+@media(max-width:570px){body{font-size:14px}main{padding:14px 5px}section,footer{padding:12px}h1{font-size:24px}#cards{grid-template-columns:repeat(2,1fr);gap:7px}.sample{gap:9px;padding:9px}.card h3{font-size:16px}.option small{display:block}}
+</style>
+<main>
+<header><div><div class="eyebrow">UPCLASS ONLINE　 /　 EQUIPMENT</div><h1>สมุดระดับอุปกรณ์</h1><p id="summary"></p></div>
+<label id="selector"><small>เลือกอุปกรณ์จากสองแมพ</small><select id="item"></select></label></header>
+<section><div class="row"><h2 id="heading"></h2><span id="base"></span></div><div id="cards"></div>
+<p class="note">ตัวเลขใต้ไอคอนคือโอกาสได้เกรดนั้นเมื่ออุปกรณ์ชิ้นนี้ดรอปแล้ว · Lv. คือเลเวลขั้นต่ำที่สวมได้ · ช่องที่ล็อกแสดงตัวอย่างกรอบสีเท่านั้น</p></section>
+<section><div class="row"><div><h2>เลเวลเท่ากัน ออปชันต่างกัน</h2><p>ตัวอย่างเกรดฟ้าสองชิ้น · ค่าพื้นฐานเดิม เพิ่มออปชันสุ่มชิ้นละ 2 แถว</p></div><button id="compare">สุ่มคู่ตัวอย่างใหม่</button></div>
+<div id="examples"></div></section>
+<section><div class="row"><div><h2>ทดลองสุ่มหลังได้ไอเทม</h2><p id="odds"></p></div><button id="roll">สุ่มอุปกรณ์ 10 ชิ้น</button></div>
+<div id="counts" aria-live="polite"></div><div id="results"></div><div id="detail"></div>
+</section>
+<footer><a href="pacing.html">ลองเรทใหม่ตามเวลาเก็บเลเวล G7.24</a><a href="../../Monster/loot/hollowwood-01/index.html">เปิดสมุดล่ามอนป่าโพรงไม้</a> · ข้อเสนอ G7.23 · ผลจำลองเฉพาะหน้านี้</footer>
+</main>
+<script src="book.js"></script><script src="quality.js"></script><script src="badge.js"></script>
+<script>
+const $=s=>document.querySelector(s),{items,rules}=GearBook,{grades}=rules,{badge,text}=GearUI;
+const engine=createGearQuality(rules),pct=n=>Number((100*n).toFixed(7))+'%';
+let item,source,results=[];
+for(const [key,map] of Object.entries(rules.maps)){
+ const group=document.createElement('optgroup');group.label=map.name;
+ for(const a of items.filter(x=>x.mapId===key))group.append(new Option(a.name+' · Lv.'+a.minLevel,a.catalogKey));
+ $('#item').append(group);
+}
+function sample(copy){
+ const grade=grades.find(g=>g.key===copy.grade);
+ const bonuses=copy.options.map(o=>'<div class="option">'+text(o)+'<small>'+['ธรรมดา','ดี','สูงสุด'][o.strength]+'</small></div>').join('');
+ return '<div class="sample">'+badge(item,copy.grade,76)+'<div class="details"><h3 style="color:'+grade.color+'">'+item.name+' · '+grade.name+'</h3>'+(bonuses||'<p>ใช้ค่าพื้นฐาน</p>')+'</div></div>';
+}
+function pair(rng){
+ const a=engine.preview(item,2,rng);let b;
+ for(let i=0;i<20;i++){b=engine.preview(item,2,rng);if(b.options.some(o=>!a.options.find(p=>p.id===o.id)))break}
+ $('#examples').innerHTML=sample(a)+sample(b);
+}
+function inspect(index){
+ document.querySelectorAll('#results button').forEach((b,i)=>b.setAttribute('aria-pressed',index===i));
+ $('#detail').innerHTML=sample(results[index]);
+}
+function roll(){
+ results=Array.from({length:10},()=>engine.roll(item,source,Math.random));
+ $('#counts').innerText=grades.map(g=>g.name+' '+results.filter(r=>r.grade===g.key).length).join('　·　');
+ $('#results').replaceChildren();
+ results.forEach((r,i)=>{const b=document.createElement('button');b.innerHTML=badge(item,r.grade,58);b.onclick=()=>inspect(i);$('#results').append(b)});
+ inspect(0);
+}
+function update(){
+ item=items.find(x=>x.catalogKey===$('#item').value);source={mapId:item.mapId,kind:'normal'};
+ const w=engine.table(item,source);
+ $('#summary').textContent=rules.maps[item.mapId].name+'　/　'+item.from+'　/　โอกาสดรอป '+pct(item.chance);
+ $('#heading').textContent=item.name+' · Lv.'+item.minLevel;
+ $('#base').textContent=item.stats?'ค่าพื้นฐาน　'+Object.entries(item.stats).filter(([,v])=>v).map(([k,v])=>k.toUpperCase()+' +'+v).join(' · '):'เกรดไม่เปลี่ยนเลเวลสวมใส่';
+ $('#cards').innerHTML=grades.map((g,i)=>'<div class="card" style="--c:'+g.color+'">'+badge(item,g.key,94)+'<h3>'+g.name+'</h3><p>'+(g.rows?g.rows+' ออปชัน'+(g.unique?' + พลังเฉพาะ':''):'ไม่มีออปชัน')+'</p><b>'+(w[i]?pct(w[i]/10000):'ล็อกในแมพนี้')+'</b></div>').join('');
+ $('#odds').textContent='โอกาสได้เกรดฟ้าต่อมอน 1 ตัว '+pct(item.chance*w[2]/10000)+' · เฉลี่ย 1 ใน '+Math.round(10000/(w[2]*item.chance)).toLocaleString('en-US')+' ตัว';
+ let k=0;const draws=[.01,.76,.1,.3,.46,.98,.95,.5];
+ pair(()=>draws[(k++)%draws.length]);roll();
+}
+$('#compare').onclick=()=>pair(Math.random);$('#roll').onclick=roll;
+$('#item').value='weapon.tracker-sword';$('#item').onchange=update;update();
+</script></html>

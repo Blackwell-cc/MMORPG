@@ -10,7 +10,7 @@
     "abilityDesign": "approved",
     "balance": "proposed",
     "moveIcon": "pending-review",
-    "drops": "proposed"
+    "drops": "proposed-v2"
   },
   "concept": {
     "file": "../hollowwood-shapes/field-review/atlas.png",
@@ -181,9 +181,9 @@
       },
       {
         "pool": "herb",
-        "catalogKey": "herb.hibiscus",
-        "name": "กลีบชบาแดง",
-        "itemTypeId": "herb.hibiscus",
+        "catalogKey": "hw-starbloom",
+        "name": "ดอกดาวชาด",
+        "itemTypeId": null,
         "sellPrice": 2,
         "chance": 0.3,
         "min": 1,
@@ -192,7 +192,7 @@
       {
         "pool": "trade",
         "catalogKey": "hw-thorn-chestnut-trade",
-        "name": "เยื่อหุ้มเมล็ด",
+        "name": "เยื่อหุ้มเกาลัด",
         "itemTypeId": null,
         "sellPrice": 4,
         "chance": 0.15,
@@ -202,7 +202,7 @@
       {
         "pool": "collectible",
         "catalogKey": "hw-thorn-chestnut-collectible",
-        "name": "ลูกเกาลัดแฝด",
+        "name": "เกาลัดแฝดชายป่า",
         "itemTypeId": null,
         "sellPrice": 12,
         "chance": 0.03,
@@ -212,7 +212,7 @@
       {
         "pool": "treasure",
         "catalogKey": "hw-thorn-chestnut-treasure",
-        "name": "เกาลัดเคลือบทอง",
+        "name": "เกาลัดทองคำ",
         "itemTypeId": null,
         "sellPrice": 60,
         "chance": 0.003,
@@ -221,9 +221,9 @@
       },
       {
         "pool": "equipment",
-        "catalogKey": "bottom.azure-wolf-pants",
-        "name": "กางเกงหมาป่าคราม",
-        "itemTypeId": "bottom.azure-wolf-pants",
+        "catalogKey": "hw-burr-knees",
+        "name": "กางเกงสนับหนาม",
+        "itemTypeId": null,
         "sellPrice": 120,
         "chance": 0.0045,
         "min": 1,
@@ -233,8 +233,8 @@
       },
       {
         "pool": "mapRare",
-        "catalogKey": "hw-hollow-warden",
-        "name": "หมวกผู้เฝ้าโพรง",
+        "catalogKey": "hw-moss-crown",
+        "name": "มงกุฎตอไม้ตื่น",
         "itemTypeId": null,
         "sellPrice": 250,
         "chance": 0.0005,
@@ -246,8 +246,8 @@
       },
       {
         "pool": "mapRare",
-        "catalogKey": "hw-verdant-fang",
-        "name": "ดาบเขี้ยวพฤกษา",
+        "catalogKey": "hw-gate-lantern",
+        "name": "คทาโคมปากโพรง",
         "itemTypeId": null,
         "sellPrice": 450,
         "chance": 0.0001,

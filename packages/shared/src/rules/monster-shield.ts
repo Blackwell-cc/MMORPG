@@ -58,12 +58,14 @@ export function applyShieldHit(
   def: MonsterShieldDef | undefined,
   damage: number,
   now: number,
+  shieldBonus = 0,
 ): ShieldHitResult {
   const hit = Number.isFinite(damage) && damage > 0 && t.hp > 0 ? Math.floor(damage) : 0;
   const bonusPct = def && isStunned(t, now) ? def.bonusPct : 0;
-  const absorbed = def ? Math.min(Math.max(0, t.shield), hit) : 0;
+  // โบนัสกระแทกโล่หักเกจเท่านั้น ส่วนที่เกินเกจไม่ล้นไปเป็นดาเมจ HP
+  const absorbed = def ? Math.min(Math.max(0, t.shield), hit + Math.round(hit * shieldBonus)) : 0;
   const shieldAfter = Math.max(0, t.shield - absorbed);
-  const dealt = Math.min(t.hp, Math.round(((hit - absorbed) * (100 + bonusPct)) / 100));
+  const dealt = Math.min(t.hp, Math.round((Math.max(0, hit - absorbed) * (100 + bonusPct)) / 100));
   const hpAfter = t.hp - dealt;
   const killed = t.hp > 0 && hpAfter <= 0;
   const broke = absorbed > 0 && shieldAfter === 0;

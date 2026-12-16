@@ -268,10 +268,9 @@ test("ทุ่ง: Job Lv จากไฟล์ขึ้นสถานะห�
   // requestId ใหม่ เป้าเดิม = ไม่มีอะไรให้ลง
   const same = (await learn(back, "field-skill-2", { [SKILL1]: target })).msg;
   assert.equal(same.reason, "nothing-to-learn");
-  // สกิลที่ยังไม่มีในเกม
-  const notReady = (await learn(back, "field-skill-3", { "warrior.steadfast": 2 })).msg;
-  assert.deepEqual([notReady.ok, notReady.reason, notReady.skillId], [false, "skill-not-ready", "warrior.steadfast"]);
-  assert.deepEqual((await saved(playerId)).record.skillsLearned, { [SKILL1]: 1 }, "ลงครั้งเดียว");
+  const passive = (await learn(back, "field-skill-3", { "warrior.steadfast": 2 })).msg;
+  assert.equal(passive.ok, true);
+  assert.deepEqual((await saved(playerId)).record.skillsLearned, { [SKILL1]: 1, "warrior.steadfast": 1 });
 
   const stats = (await allocate(back, "field-stat-1", { luk: 1 })).msg;
   assert.equal(stats.ok, true);
@@ -297,4 +296,26 @@ test("requestId ผิดรูปถูกปฏิเสธ bad-request · ถ
   assert.deepEqual((await saved(a.playerId)).record.statsAdded, zeroStats());
   assert.equal(a.sdk.connection.isOpen, true, "ยังเชื่อมต่ออยู่");
   await a.sdk.leave();
+});
+
+test("G4.15 หัวใจเหล็กคิดจาก HP ฐานครั้งเดียวแม้ส่งซ้ำและต่อใหม่", async () => {
+  const key = "growth-heart";
+  const { playerId } = await services.save.loadOrCreatePlayer(key, "Heart");
+  await services.save.applyKillReward({ rewardId: "seed-heart", playerId, expGained: 0, newLevel: 1, newExp: 0, newJobLevel: 3, newJobExp: 0 });
+  const { room } = await makeRoom(colyseus, { slimes: [], spawn: { x: 600, y: 600 } });
+  const a = await enterField(room, key);
+  const ranks = { "warrior.steadfast": 2, "warrior.heart": 1 };
+  const state = () => room.state.players.get(a.sessionId)!;
+  const max = Math.round(state().maxHp * 1.03);
+  const reply = (await learn(a, "heart-1", ranks)).msg;
+  assert.equal(reply.spent, 2);
+  assert.deepEqual([state().maxHp, state().hp], [max, max]);
+  assert.equal((await learn(a, "heart-1", ranks)).msg.repeated, true);
+  assert.equal(state().maxHp, max);
+  const token = a.sdk.reconnectionToken;
+  await drop(a);
+  const back = watch(await colyseus.sdk.reconnect(token), playerId);
+  await until(() => back.growths.length >= 1, "ข้อมูลหลังต่อใหม่");
+  assert.equal(back.growths[0]!.skillRanks["warrior.heart"], 1);
+  assert.equal(state().maxHp, max);
 });

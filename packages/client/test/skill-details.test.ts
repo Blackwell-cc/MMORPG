@@ -11,10 +11,8 @@ test("unknown skills and rank zero never invent current effects", () => {
     assert.deepEqual(view.columns.map(c => c.rank), [0, 1]);
     assert.equal(view.columns[0]!.value, "ยังไม่เรียน");
     assert.deepEqual(view.bonuses.map(b => b.level), [5, 10]);
-    if (!skill.inGame) {
-      assert.match(view.label, /ตัวอย่าง/);
-      assert.equal(view.delta, "ยังไม่เปิดใช้");
-    }
+    assert.ok(skill.inGame);
+    assert.notEqual(view.columns[1]!.value, "—");
   }
 });
 
@@ -28,7 +26,7 @@ test("physical damage uses combat tuning at every rank, including a multi-point 
   }
   const sweep = skillDetails("warrior.skill1", 2, 2)!;
   assert.equal(sweep.delta, "ค่าเดิม");
-  assert.deepEqual(sweep.unlock, { name: "ผ่าหนัก", rank: 3 });
+  assert.equal("unlock" in sweep, false);
   assert.equal(skillDetails("warrior.rally", 1, 1)!.columns[0]!.value, "4 วินาที");
 });
 
@@ -43,14 +41,20 @@ test("guard duration unlock is active only after server confirmation", () => {
   assert.equal(guard(5, 5).delta, "ค่าเดิม");
 });
 
-test("maximum rank omits next level and never activates unimplemented bonuses", () => {
+test("all skills distinguish plans from active bonuses", () => {
   for (const skill of SKILLS) {
     for (const actual of [1, skill.maxRank]) {
       const view = skillDetails(skill.id, actual, skill.maxRank)!;
       assert.equal(view.delta, "ระดับสูงสุด");
       assert.equal(view.columns.some(c => c.kind === "next"), false);
-      assert.equal(view.bonuses[1]!.state, "preview");
-      if (skill.id !== "warrior.guard") assert.equal(view.bonuses[0]!.state, "preview");
+      assert.deepEqual(view.bonuses.map(b => b.state), actual === 1 ? ["planned", "planned"] : ["active", "active"]);
+    }
+    for (const [i, level] of [5, 10].entries()) {
+      const state = (a: number, p: number) => skillDetails(skill.id, a, p)!.bonuses[i]!.state;
+      assert.equal(state(level - 2, level - 2), "locked");
+      assert.equal(state(level - 1, level - 1), "next");
+      assert.equal(state(level - 1, level), "planned");
+      assert.equal(state(level, level), "active");
     }
   }
 });
