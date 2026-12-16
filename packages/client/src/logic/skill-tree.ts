@@ -1,6 +1,6 @@
 // หน้าต่างสกิลแบบ B (G4.6 · แชมป์ 15 ธ.ค. 2026) · ผังตาม previews/skills/design/outputs/v47-skill-layout-B-lv5.png
 // ภาพต้นฉบับเรนเดอร์ที่ 1800 × 1080 · หน่วยผัง 1440 × 810 = พิกเซลในภาพ × 0.8 (README ของ Codex)
-// ภาพ V47 มี 16 ช่อง · ตารางสกิลในเกม (shared/data/growth.ts) มี 11 สกิล จึงวางเฉพาะ 11 ช่องที่ตรงกับภาพ อีก 5 ช่องไม่แสดง
+// V47 แบบ B ครบ 16 ช่อง ตำแหน่งเว้นพื้นที่ใต้ชื่อให้ป้ายประเภท
 // ระดับ แต้ม และเงื่อนไขมาจาก S2C.growth เท่านั้น · ที่นี่แค่ตัดสินว่าปุ่มอัปกดได้ไหม ด้วยกติกาเดียวกับ decideLearn
 
 import { SKILL_BY_ID, SKILLS, type SkillDef, type SkillKind } from "@upclass/shared/data/growth.ts";
@@ -10,8 +10,8 @@ export type SkillLineId = "blade" | "shield" | "heart";
 /** 3 สายตามภาพ V47 (หัวสายมีไอคอนเล็ก + ชื่อ + เรียนแล้ว/ทั้งหมด) · y = กึ่งกลางหัวสาย เทียบกระดาน */
 export const SKILL_LINES: ReadonlyArray<{ id: SkillLineId; y: number }> = [
   { id: "blade", y: 32 },
-  { id: "shield", y: 218 },
-  { id: "heart", y: 403 },
+  { id: "shield", y: 209 },
+  { id: "heart", y: 390 },
 ];
 
 /**
@@ -22,14 +22,19 @@ export const SKILL_NODES: Readonly<Record<string, { line: SkillLineId; x: number
   "warrior.thrust": { line: "blade", x: 89, y: 81 },
   "warrior.skill1": { line: "blade", x: 281, y: 81 },
   "warrior.cleave": { line: "blade", x: 473, y: 35 },
-  "warrior.bash": { line: "shield", x: 89, y: 267 },
-  "warrior.guard": { line: "shield", x: 281, y: 220 },
-  "warrior.riposte": { line: "shield", x: 281, y: 313 },
-  "warrior.rally": { line: "shield", x: 473, y: 220 },
-  "warrior.pace": { line: "shield", x: 473, y: 313 },
-  "warrior.steadfast": { line: "heart", x: 89, y: 452 },
-  "warrior.breather": { line: "heart", x: 281, y: 406 },
-  "warrior.hunt": { line: "heart", x: 473, y: 406 },
+  "warrior.bash": { line: "shield", x: 89, y: 257 },
+  "warrior.guard": { line: "shield", x: 281, y: 214 },
+  "warrior.riposte": { line: "shield", x: 281, y: 302 },
+  "warrior.rally": { line: "shield", x: 473, y: 214 },
+  "warrior.pace": { line: "shield", x: 473, y: 302 },
+  "warrior.steadfast": { line: "heart", x: 89, y: 434 },
+  "warrior.breather": { line: "heart", x: 281, y: 393 },
+  "warrior.edge": { line: "blade", x: 473, y: 125 },
+  "warrior.storm": { line: "blade", x: 665, y: 35 },
+  "warrior.quake": { line: "shield", x: 665, y: 214 },
+  "warrior.heart": { line: "heart", x: 281, y: 482 },
+  "warrior.valor": { line: "heart", x: 665, y: 482 },
+  "warrior.hunt": { line: "heart", x: 473, y: 393 },
 };
 
 /**
@@ -41,10 +46,10 @@ export const SKILL_WINDOW = {
   head: 64,
   board: [18, 79, 745, 584],
   detail: [778, 79, 467, 584],
-  node: 52,
+  node: 50,
   icon: 44,
   /** แถบคำอธิบายใต้ผัง (y เทียบกระดาน) */
-  legend: 542,
+  legend: 546,
 } as const;
 
 /** ระดับปัจจุบัน: จากเซิร์ฟเวอร์ · ยังไม่รู้ = ระดับเริ่มต้นของตาราง */
@@ -77,7 +82,8 @@ export function nodeState(id: string, ranks: Readonly<Record<string, number>> | 
   const def = SKILL_BY_ID.get(id);
   if (!def || !def.inGame) return "not-in-game";
   if (rankOf(ranks, id) > 0) return "learned";
-  return learnBlock(id, ranks, points) === undefined ? "ready" : "locked";
+  const reason = learnBlock(id, ranks, points);
+  return !reason || reason === "no-points" ? "ready" : "locked";
 }
 
 /** เส้นเงื่อนไข: จากสกิลที่ต้องมีก่อน → สกิลนี้ พร้อมระดับที่ต้องมี · met = ครบแล้ว (เส้นทึบ) */

@@ -2,7 +2,7 @@
 // เซิร์ฟเวอร์ใช้ตารางนี้ตัดสินเวลาโดน ระยะ และดาเมจ ฝั่งภาพใช้เวลาเดียวกันเล่นท่าให้ตรงจังหวะ
 // เวลาเป็นมิลลิวินาทีนับจากเริ่มท่า ระยะเป็นพิกเซลในโลก มุมเป็นเรเดียน
 
-import { WARRIOR_BASH, WARRIOR_BASIC_COMBO, WARRIOR_CLEAVE, WARRIOR_GUARD, WARRIOR_RALLY, WARRIOR_SKILL1, WARRIOR_THRUST } from "./warrior.ts";
+import { WARRIOR_STORM, WARRIOR_QUAKE, WARRIOR_VALOR, WARRIOR_BASH, WARRIOR_BASIC_COMBO, WARRIOR_CLEAVE, WARRIOR_GUARD, WARRIOR_RALLY, WARRIOR_SKILL1, WARRIOR_THRUST } from "./warrior.ts";
 import { SLIME_BUMP, SLIME_SLAM } from "./slime.ts";
 import { YOUNGLEAF_MOVES } from "./youngleaf.ts";
 
@@ -89,6 +89,9 @@ export const MOVES: Readonly<Record<string, readonly MoveDef[]>> = {
   "warrior.cleave": [WARRIOR_CLEAVE],
   "warrior.guard": [WARRIOR_GUARD],
   "warrior.rally": [WARRIOR_RALLY],
+  "warrior.storm": [WARRIOR_STORM],
+  "warrior.quake": [WARRIOR_QUAKE],
+  "warrior.valor": [WARRIOR_VALOR],
   "slime.bump": [SLIME_BUMP],
   "slime.slam": [SLIME_SLAM],
   // ---- (G6.3 แชมป์ 15 ธ.ค. 2026) ท่ามอนทุ่งใบอ่อน 5 ชนิด data/youngleaf.ts · ทีม ก เพิ่มท่า Warrior นอกบล็อกนี้ ----

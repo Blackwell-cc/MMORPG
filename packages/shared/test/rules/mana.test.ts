@@ -35,11 +35,11 @@ test("มานาฟื้นตามเวลา: เศษยกไปรอ
   assert.equal(GROWTH.mp.regenPerSecond, 2, "ค่าชั่วคราวของทีม ก (รอเจ้าของ)");
 });
 
-test("ฟื้นหลังล้ม: ตารางตอนนี้ = เต็มเหมือน HP · คืนมานาสกิลนักล่าปิดอยู่", () => {
+test("ฟื้นหลังล้ม: ตารางตอนนี้ = เต็มเหมือน HP · เปิดคืนมานาสกิลนักล่า", () => {
   assert.equal(GROWTH.mp.refillOnRespawn, true);
   assert.equal(mpAfterRespawn(10, 120), 120);
-  assert.equal(GROWTH.mp.huntRefund.enabled, false, "เจ้าของยังไม่เปิด");
-  assert.equal(huntRefund({ "warrior.hunt": 5 }), 0, "ปิดอยู่ = 0 แม้มีสกิล");
+  assert.equal(GROWTH.mp.huntRefund.enabled, true);
+  assert.equal(huntRefund({ "warrior.hunt": 5 }), 6);
 });
 
 test("เปิดตาราง: ล้มแล้วมานาเท่าเดิม · สกิลนักล่าระดับ 1 คืน 2 แล้ว +1 ต่อระดับ (ตัวอย่าง Codex rules.mjs:15)", () => {

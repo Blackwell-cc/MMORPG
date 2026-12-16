@@ -1,9 +1,14 @@
-import { SKILL_BY_ID, SKILLS } from "@upclass/shared/data/growth.ts";
+import { SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
 import { getMove } from "@upclass/shared/data/moves.ts";
-import { warriorGuardBuff, warriorSkillDamage } from "@upclass/shared/data/warrior.ts";
+import { warriorGuardBuff, warriorSkillDamage, TRAITS, traitValue, type Trait } from "@upclass/shared/data/warrior.ts";
 
 // V53 previews/skills/progression.mjs · เฉพาะคำอธิบาย ไม่ให้ค่าข้อเสนอมีผลต่อการเล่น
 const proposals: Readonly<Record<string, readonly [string, string]>> = {
+  storm: ["เพิ่มรัศมี 15%", "กวาดเพิ่มเป็น 4 ครั้ง"],
+  quake: ["เพิ่มเวลาลดเกราะเป็น 6 วินาที", "ทำให้มอนทั่วไปชะงัก 1 วินาที"],
+  edge: ["สายฟ้าชิ่งเพิ่ม 1 เป้าหมาย", "ใช้การโจมตีเพียง 2 ครั้ง"],
+  heart: ["เมื่อ HP ต่ำกว่า 30% ได้เกราะ 10%", "เกราะทำงานเมื่อ HP ต่ำกว่า 45%"],
+  valor: ["เพิ่มรัศมีบัฟ 25%", "เพิ่มระยะเวลาบัฟเป็น 15 วินาที"],
   thrust: ["เพิ่มระยะพุ่ง 20%", "โดนศัตรู 3 ตัวขึ้นไป คืน 4 MP"],
   sweep: ["เพิ่มมุมกวาด", "ทุก 3 ครั้ง ปล่อยคลื่นเสริม 80%"],
   cleave: ["ดาเมจเป้ารองเพิ่มเป็น 70%", "เป้าหมาย HP ต่ำกว่า 30% รับเพิ่ม 25%"],
@@ -15,15 +20,6 @@ const proposals: Readonly<Record<string, readonly [string, string]>> = {
   breather: ["เริ่มฟื้นตัวเร็วขึ้น 2 วิ", "ฟื้น MP 1% พร้อม HP"],
   pace: ["หลังลดโล่ วิ่งเร็วขึ้น 10% นาน 2 วิ", "วิ่งเร็วขึ้นนาน 4 วิ"],
   hunt: ["กำจัด 3 ตัวพร้อมกัน คืนเพิ่ม 2 MP", "ฟื้น HP 1% เมื่อได้โบนัสคืน MP"],
-};
-
-// ตัวอย่างสกิลติดตัวที่ยังไม่เปิด ตาม previews/skills/rules.mjs แยกจากค่าต่อสู้จริง
-const passives: Readonly<Record<string, [string, number, number, string]>> = {
-  steadfast: ["ลดเวลาเซ", 8, 4, "%"],
-  riposte: ["เพิ่มดาเมจครั้งถัดไป", 15, 5, "%"],
-  breather: ["ฟื้น HP ทุก 5 วินาที", 1, 0.5, "%"],
-  pace: ["คืนความเร็วไวขึ้น", 10, 4, "%"],
-  hunt: ["คืน MP เมื่อกำจัดศัตรู", 2, 1, " MP"],
 };
 
 export interface Milestone {
@@ -51,15 +47,16 @@ export function skillDetails(id: string, actual: number, planned: number) {
   const def = SKILL_BY_ID.get(id);
   if (!def) return undefined;
   const move = def.inGame ? getMove(id) : undefined;
-  const passive = !def.inGame ? passives[def.codexId] : undefined;
+  const key = def.codexId as Trait;
+  const trait = TRAITS[key];
   const guard = !!move?.guard;
   const taunt = move?.taunt;
-  const label = passive ? passive[0] + " · ตัวอย่าง" : guard ? "พลังป้องกันและระยะเวลา" :
+  const label = trait ? trait[0] : def.codexId === "storm" ? "ดาเมจกายภาพต่อครั้ง" : guard ? "พลังป้องกันและระยะเวลา" :
     taunt ? "ระยะเวลาล่อศัตรู" : "ดาเมจกายภาพพื้นฐาน";
   const damage = (level: number) => warriorSkillDamage(id, level, move?.beats[0]?.damage ?? 0);
   const value = (level: number) => {
     if (level === 0) return "ยังไม่เรียน";
-    if (passive) return `${passive[1] + passive[2] * (level - 1)}${passive[3]}`;
+    if (trait) return `${traitValue(key, level)}${trait[3]}`;
     if (!move) return "—";
     if (guard) {
       const buff = warriorGuardBuff(level);
@@ -74,18 +71,16 @@ export function skillDetails(id: string, actual: number, planned: number) {
   if (next !== undefined) columns.push({ kind: "next", title: "ถัดไป", rank: next, value: value(next) });
   let delta = "ระดับสูงสุด";
   if (next !== undefined) {
-    if (passive) delta = "ยังไม่เปิดใช้";
-    else if (!planned) delta = "เมื่อเรียนครั้งแรก";
+    if (!planned) delta = "เมื่อเรียนครั้งแรก";
     else if (value(planned) === value(next)) delta = "ค่าเดิม";
+    else if (trait) delta = `+${trait[2]}${trait[3]}`;
     else if (guard) {
       const before = warriorGuardBuff(planned), after = warriorGuardBuff(next);
       const time = (after.durationMs - before.durationMs) / 1000;
       delta = `DEF +${after.defPct - before.defPct}%${time ? " · +" + time + " วิ" : ""}`;
     } else delta = `+${damage(next) - damage(planned)} หน่วย`;
   }
-  const unlock = SKILLS.find(s => s.inGame && s.needs?.skillId === id);
   return {
     label, columns, delta, bonuses: milestones(def.codexId, actual, planned),
-    unlock: unlock?.needs ? { name: unlock.name, rank: unlock.needs.rank } : undefined,
   };
 }
