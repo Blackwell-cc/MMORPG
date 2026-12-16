@@ -74,6 +74,7 @@ import { StorageControl } from "./storage-control.ts";
 // (G11.2 G11.12 แชมป์ ทีม E) ปาร์ตี้: หน้าต่าง กรอบ HUD คำเชิญ ติดตาม
 import { PartyControl } from "./party-control.ts";
 import { PARTY } from "@upclass/shared/data/party.ts";
+import { NameControl } from "./name-control.ts";
 import { StorageWindow } from "../ui/storage-window.ts";
 import { BAG_CAPACITY } from "../logic/shop-cart.ts";
 import { PotionControl } from "./potion-control.ts";
@@ -238,6 +239,8 @@ export class FieldScene extends Phaser.Scene {
   private party!: PartyControl;
   /** (G11.2) ทางเดินตามคลิกตอนนี้มาจากการติดตามสมาชิก */
   private followSteering = false;
+  /** (แชมป์ G1.2) หน้าตั้งชื่อครั้งแรก */
+  private naming?: NameControl;
   private storageWin: StorageWindow | undefined;
   private followProxy!: Phaser.GameObjects.Zone;
   /** ซูมกล้อง V80 (ล้อเมาส์ 100–150% · ปุ่ม 0) · ลูกทีม ก รอบ 9 */
@@ -446,6 +449,11 @@ export class FieldScene extends Phaser.Scene {
     this.talk = new TalkDialog(host);
     this.board = new QuestBoard(host);
     this.transferScreen = new TransferScreen(host);
+    this.naming = new NameControl(host, {
+      link: this.link,
+      newRequestId: () => this.newRequestId(),
+      notice: (text) => this.hud.notice(text, "good"),
+    });
     this.hud.onTrackerOpen?.(() => this.openQuestList());
     this.hud.onMenu?.((id) => this.onHudMenu(id));
     this.potions = new PotionControl({
@@ -570,6 +578,10 @@ export class FieldScene extends Phaser.Scene {
       l.on("partyEvent", (e) => this.party.onEvent(e)),
       l.on("reconnected", () => this.party.resend()),
       l.on("roomChanged", () => this.party.resend()),
+      l.on("nameRequired", (e) => this.naming?.onRequired(e)),
+      l.on("reconnected", () => this.naming?.onReconnected()),
+      l.on("roomChanged", () => this.naming?.onReconnected()),
+      l.on("nameResult", (e) => this.naming?.onResult(e)),
     );
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.unsubscribe.splice(0).forEach((u) => u());
@@ -584,6 +596,8 @@ export class FieldScene extends Phaser.Scene {
       this.storageWin?.destroy();
       this.storageWin = undefined;
       this.party.destroy();
+      this.naming?.destroy();
+      this.naming = undefined;
       this.transferScreen?.destroy();
       this.talk = this.board = this.transferScreen = undefined;
       for (const s of this.npcSprites.values()) s.destroy();
@@ -1511,6 +1525,7 @@ export class FieldScene extends Phaser.Scene {
       this.hud.notice(e.reason === "too-far" ? TH.town.tooFar : rejectText(e.reason), "warn");
       return;
     }
+    if (this.naming?.onRejected(e)) return;
     if (this.shopReq.onRejected(e.requestId, e.reason)) return;
     if (this.potions.onRejected(e)) return;
     if (this.equips.onRejected(e)) return;
@@ -2432,6 +2447,8 @@ export class FieldScene extends Phaser.Scene {
       /** (คลัง N10 · ชั่วคราว) log requestDeposit requestWithdraw current · window.read() */
       storage: () => this.storage,
       storageWindow: () => this.storageWin,
+      /** (แชมป์ G1.2) หน้าตั้งชื่อ: read() log submit() */
+      naming: () => this.naming,
       /** (คลัง N10) โหมดจำลองไม่มีเมือง: เรียก __upclass.openStorage() เพื่อคุยกับเจ้าหน้าที่คลังจำลอง */
       openStorage: () => this.requestInteract(STORAGE_NPC_ID, performance.now(), this.link.status === "connected"),
       equipped: () => this.equipped,

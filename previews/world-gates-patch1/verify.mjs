@@ -29,7 +29,7 @@ try {
     check(all('.zone').length===9 && all('.name').length===9,'zones');
     check(all('.outer-lock').length===28 && all('.name use').length===7,'locks');
     check(all('.gate').length===12,'gates');
-    check(all('#terrain image').length===(aligned?1:0) && !get('#terrain [clip-path]'),'continuous terrain');
+    check(all('#terrain image').length===(aligned?2:1) && get('#woodland').getAttribute('href')==='forest.png' && !get('#terrain [clip-path]'),'continuous terrain');
     check(get('.perimeter').getAttribute('d').endsWith('Z'),'perimeter');
     check(all('.gate').every(g=>getComputedStyle(g).display==='none'&&!g.querySelector('text')),'default badges');
     check(!/[0-9]/.test(document.querySelector('main').innerText),'visible route numbers');
@@ -75,6 +75,10 @@ try {
     }
     return errors;
   }
+  const plan=await page.evaluate(()=>gatePlan);
+  assert.equal(plan.names.n,'ป่าโพรงไม้');
+  assert.deepEqual(plan.links.filter(([,a,b])=>a==='n'||b==='n').map(l=>l.slice(0,4)),[[16,'n','ne','โพรงไม้'],[15,'n','nw','ช่องหินมอส']]);
+  assert.doesNotMatch(JSON.stringify(plan),/หิมะ|หอดูดาว/);
   const widths=[320,390,768,1024,1280,1440,1800,2560];
   for(const width of widths){
     await page.setViewportSize({width,height:width<600?850:1080});
@@ -92,7 +96,7 @@ try {
     await click('#routes');
     await click('#art');
     assert.equal(await page.locator('.gate:visible').count(),0);
-    assert.ok(await page.locator('#terrain image').isVisible());
+    assert.ok(await page.locator('#woodland').isVisible());
     await click('#art');
     assert.equal(await page.locator('.gate:visible').count(),0);
     console.log('Layout OK',width);
@@ -198,13 +202,15 @@ try {
     // Browser rasterization of the blurred apron can vary by 1–2 channel levels.
     execFileSync('git',['diff','--exit-code',base,'--','art/final/world-atlas-v1/terrain.png',
       'art/final/world-atlas-seams/terrain.png',oldDir+'clean.png'],{cwd:repo});
-    const source=()=>['#land','#terrain','#rim-fade','#rim-mask'].map(k=>document.querySelector(k).outerHTML);
+    const source=()=>['#land','#terrain use','#terrain image:not(#woodland)','#rim-fade','#rim-mask'].map(k=>document.querySelector(k).outerHTML);
     assert.deepEqual(await page.evaluate(source),await before.evaluate(source),'unmarked terrain layers');
     assert.notEqual(await page.evaluate(()=>worldGateAtlas.frame),await before.evaluate(()=>worldGateAtlas.frame));
     await before.close();
     console.log('Exact match to G9.19 for both map scales: all 12 markers, internal and external dashed paths, labels and avatar.');
   }
   if(process.argv.includes('--export')){
+    const {writeFileSync}=await import('node:fs');
+    writeFileSync(new URL('clean-forest.png',import.meta.url),clean);
     await page.setViewportSize({width:1800,height:1380});
     for(const [layout,zoom,file] of [['new','world','world'],['new','close','patch'],['old','close','original']]){
       await click('#'+layout);await click('#'+zoom);

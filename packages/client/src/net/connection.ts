@@ -88,6 +88,7 @@ import {
   type UseItemMessage,
   type UseItemResult,
 } from "./shop-protocol.ts";
+import { CHOOSE_NAME_MESSAGE, NAME_REQUIRED_MESSAGE, NAME_RESULT_MESSAGE, type ChooseNameMessage, type NameRequiredEvent, type NameResult } from "./name-protocol.ts";
 import {
   BUYBACK_MESSAGE,
   BUYBACK_RESULT_MESSAGE,
@@ -128,10 +129,10 @@ export function getPlayerKey(slot = playerSlot()): string {
   return key;
 }
 
-/** ชื่อบนหัว: ?name=... หรือ "นักล่า-" ตามด้วย 4 ตัวแรกของรหัสเครื่อง */
+/** ชื่อบนหัว: ?name=... หรือ "นักล่า-" ตามด้วย 4 ตัวแรกของรหัสเครื่อง · (แชมป์ G1.2) ตัดที่ 16 code point ตามเซิร์ฟเวอร์ ไม่ใช่ 16 หน่วย UTF-16 */
 export function playerName(playerKey: string, search = location.search): string {
   const fromUrl = new URLSearchParams(search).get("name")?.trim();
-  return (fromUrl || `นักล่า-${playerKey.slice(0, 4)}`).slice(0, 16);
+  return [...(fromUrl || `นักล่า-${playerKey.slice(0, 4)}`)].slice(0, 16).join("");
 }
 
 export async function joinField(name: string): Promise<Room> {
@@ -410,6 +411,11 @@ export class ColyseusLink implements GameLink {
     return this.send(PARTY_MESSAGE[action], msg);
   }
 
+  /** (แชมป์ G1.2) ตั้งชื่อตัวละคร · ฉากส่งเฉพาะหลังได้ nameRequired */
+  sendChooseName(msg: ChooseNameMessage): boolean {
+    return this.send(CHOOSE_NAME_MESSAGE, msg);
+  }
+
   /** ห้องที่อยู่ตอนนี้ หรือห้องที่กำลังจะเข้า (ทดสอบ) */
   get currentRoomName(): string {
     return this.roomName;
@@ -566,6 +572,9 @@ export class ColyseusLink implements GameLink {
     room.onMessage(BUY_CART_RESULT_MESSAGE, (e: BuyCartResult) => this.emitter.emit("buyCartResult", e));
     room.onMessage(EQUIP_RESULT_MESSAGE, (e: EquipResult) => this.emitter.emit("equipResult", e));
     room.onMessage(STORAGE_RESULT_MESSAGE, (e: StorageResult) => this.emitter.emit("storageResult", e));
+    // (แชมป์ G1.2) ตั้งชื่อครั้งแรก · ห้องที่ยังไม่มีระบบนี้ไม่ส่งมา ลงทะเบียนไว้ไม่เสียหาย
+    room.onMessage(NAME_REQUIRED_MESSAGE, (e: NameRequiredEvent) => this.emitter.emit("nameRequired", e));
+    room.onMessage(NAME_RESULT_MESSAGE, (e: NameResult) => this.emitter.emit("nameResult", e));
     // (ลูกทีม ข 14 ธ.ค.) ระบบเติบโต
     room.onMessage(S2C.growth, (e) => this.emitter.emit("growth", e));
     room.onMessage(S2C.allocateStatsResult, (e) => this.emitter.emit("allocateStatsResult", e));

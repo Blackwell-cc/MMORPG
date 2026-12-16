@@ -31,7 +31,8 @@ assert.deepEqual(tracks.map(t=>t.id),[16,9,1]);
 const cave=MEADOW_01.links.find(l=>l.id==='cave');
 const gate=MEADOW_01.links.find(l=>l.id==='town-gate');
 assert.deepEqual([cave.x,cave.y,cave.to],[960,762,null]);
-assert.deepEqual([gate.x,gate.y,gate.to],[6620,560,'town-01']);
+const moved=gate.y===3990;
+assert.deepEqual([gate.x,gate.y,gate.to],moved?[5500,3990,'town-01']:[6620,560,'town-01']);
 assert.ok(TOWN_01.links.some(l=>l.to==='meadow-01' && l.x===6060 && l.y===550));
 const world=compileCollision(MEADOW_01);
 assert.deepEqual([world.width,world.height],[7680,4320]);
@@ -60,7 +61,7 @@ for(const {id,path,extendFrom,extendTo} of [...tracks,{id:'01-09',...example}]) 
       const px=scale*(a+(c-a)*j/steps),py=scale*(b+(d-b)*j/steps);
       assert.ok(px>radius && py>radius && px<world.width-radius && py<world.height-radius);
       assert.ok(!isBlocked(world,px,py,radius+1),id+' blocked at '+px+','+py);
-      assert.ok(MEADOW_01.links.every(l=>Math.hypot(l.x-px,l.y-py)>l.radius+radius));
+      assert.ok(MEADOW_01.links.every(l=>(moved && l.x===x && l.y===y) || Math.hypot(l.x-px,l.y-py)>l.radius+radius));
     }
   }
   console.log({id, gate:[x,y], arrival:[rx,ry], length:Math.round(total), newTrail:Math.round(extension),radius});

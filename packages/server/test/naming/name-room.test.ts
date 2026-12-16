@@ -1,0 +1,140 @@
+// G1.2 ตั้งชื่อตอนเข้าเกมครั้งแรก ผ่านห้องจริง + SQLite ชั่วคราว (แชมป์ 16 ธันวาคม 2026)
+// เมืองและทุ่ง: ยังไม่ตั้งชื่อ = ได้ S2C.nameRequired ทุกครั้งที่เข้า/ต่อใหม่ · ตั้งสำเร็จ = ชื่อบนหัวเปลี่ยนทันที คนอื่นเห็น
+// ส่งรหัสเดิมซ้ำหลังต่อใหม่ = ผลเดิม · รูปผิด = rejected bad-request · ตั้งแล้วเข้าใหม่ไม่ได้ nameRequired
+import { test, after, before, afterEach } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join as joinPath } from "node:path";
+import type { ColyseusTestServer } from "@colyseus/testing";
+import type { Room as SdkRoom } from "@colyseus/sdk";
+import { C2S, S2C, type NameRequiredEvent, type NameResult, type RejectedEvent } from "@upclass/shared";
+import { FIRST_MAP } from "@upclass/shared";
+import { ROOM_TOWN, TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
+import { createServer } from "../../src/app.ts";
+import { createDurableServices, type DurableServices } from "../../src/persistence/index.ts";
+import { resetFieldRoomConfig, type ManualClock } from "../../src/rooms/config.ts";
+import { configureTownRoom, resetTownRoomConfig } from "../../src/town/config.ts";
+import { resetPresence } from "../../src/world/presence.ts";
+import { resetTransferDesk } from "../../src/world/transfer-desk.ts";
+import { bootFreePort } from "../rooms/boot-free-port.ts";
+import { makeRoom, until } from "../rooms/helpers.ts";
+
+const dir = mkdtempSync(joinPath(tmpdir(), "upclass-name-room-"));
+let colyseus: ColyseusTestServer;
+let services: DurableServices;
+
+before(async () => {
+  resetTransferDesk();
+  resetPresence();
+  services = createDurableServices(joinPath(dir, "save.sqlite"));
+  colyseus = await bootFreePort(createServer(services));
+});
+afterEach(async () => {
+  resetTownRoomConfig();
+  resetFieldRoomConfig();
+  await colyseus.cleanup();
+});
+after(async () => {
+  resetTransferDesk();
+  await colyseus.shutdown();
+  await services.save.close();
+  rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+});
+
+interface Seat {
+  sdk: SdkRoom;
+  required: NameRequiredEvent[];
+  results: NameResult[];
+  rejected: RejectedEvent[];
+}
+
+const QUIET = [S2C.inventory, S2C.quest, S2C.transfer, S2C.action, S2C.hit, S2C.reward, S2C.pickupResult, S2C.growth, S2C.interaction, S2C.storageResult];
+function seat(sdk: SdkRoom): Seat {
+  const s: Seat = { sdk, required: [], results: [], rejected: [] };
+  sdk.onMessage(S2C.nameRequired, (m: NameRequiredEvent) => s.required.push(m));
+  sdk.onMessage(S2C.nameResult, (m: NameResult) => s.results.push(m));
+  sdk.onMessage(S2C.rejected, (m: RejectedEvent) => s.rejected.push(m));
+  for (const t of QUIET) sdk.onMessage(t, () => {});
+  return s;
+}
+
+async function townRoom() {
+  const clock: ManualClock = { t: 4_000_000 };
+  configureTownRoom({ manualClock: clock, random: () => 0.5, playerSpawnJitter: 0 });
+  return colyseus.createRoom(ROOM_TOWN, {});
+}
+
+async function enter(roomId: string, playerKey: string, name: string, mapId = TOWN_MAP_ID): Promise<Seat> {
+  const { playerId } = await services.save.loadOrCreatePlayer(playerKey, name);
+  await services.world.setLastMap(playerId, mapId);
+  const s = seat((await colyseus.sdk.joinById(roomId, { playerKey, name })) as SdkRoom);
+  await (s.sdk as any).waitForInitialState();
+  return s;
+}
+
+async function choose(s: Seat, requestId: unknown, name: unknown): Promise<NameResult | RejectedEvent> {
+  const r = s.results.length;
+  const j = s.rejected.length;
+  s.sdk.send(C2S.chooseName, { requestId, name });
+  await until(() => s.results.length > r || s.rejected.length > j, "คำตอบตั้งชื่อ");
+  return s.results.length > r ? s.results[r]! : s.rejected[j]!;
+}
+
+const nameOnHead = (room: { state: unknown }, sessionId: string) => (room.state as any).players.get(sessionId)?.name as string | undefined;
+
+test("เมือง: ตัวละครใหม่ได้ nameRequired 1 ครั้ง · ตั้งสำเร็จชื่อบนหัวเปลี่ยน คนอื่นเห็น · ส่งซ้ำได้ผลเดิม · ชื่อซ้ำ taken", async () => {
+  const room = await townRoom();
+  const a = await enter(room.roomId, "name-town-a", "นักล่า-aaaa");
+  const b = await enter(room.roomId, "name-town-b", "นักล่า-bbbb");
+  await until(() => a.required.length === 1 && b.required.length === 1, "ได้หน้าตั้งชื่อ");
+  assert.deepEqual(a.required, [{ current: "นักล่า-aaaa", maxLength: 16 }]);
+
+  assert.deepEqual(await choose(a, "a-1", "  ใบไม้  เงิน "), { requestId: "a-1", ok: true, name: "ใบไม้ เงิน" });
+  assert.equal(nameOnHead(room, a.sdk.sessionId), "ใบไม้ เงิน");
+  await until(() => (b.sdk.state as any).players.get(a.sdk.sessionId)?.name === "ใบไม้ เงิน", "B เห็นชื่อใหม่ของ A");
+
+  assert.deepEqual(await choose(a, "a-1", "อย่างอื่น"), { requestId: "a-1", ok: true, name: "ใบไม้ เงิน" }, "รหัสเดิม = ผลเดิม");
+  assert.deepEqual(await choose(a, "a-2", "อย่างอื่น"), { requestId: "a-2", ok: false, reason: "already-named", name: "ใบไม้ เงิน" });
+  assert.deepEqual(await choose(b, "b-1", "ใบไม้ เงิน"), { requestId: "b-1", ok: false, reason: "taken", name: "นักล่า-bbbb" });
+  assert.deepEqual(await choose(b, "b-2", "x".repeat(17)), { requestId: "b-2", ok: false, reason: "too-long", name: "นักล่า-bbbb" });
+  assert.equal(nameOnHead(room, b.sdk.sessionId), "นักล่า-bbbb", "ไม่สำเร็จ ชื่อบนหัวไม่เปลี่ยน");
+  assert.equal(a.required.length, 1, "ตั้งแล้วไม่ส่งหน้าตั้งชื่อเพิ่ม");
+});
+
+test("เมือง: รูปข้อความผิด = rejected bad-request (มี requestId ถ้าอ่านได้) ไม่บันทึกอะไร", async () => {
+  const room = await townRoom();
+  const a = await enter(room.roomId, "name-bad", "Hunter");
+  assert.deepEqual(await choose(a, "", "Aster"), { reason: "bad-request" });
+  assert.deepEqual(await choose(a, "r-1", 5), { requestId: "r-1", reason: "bad-request" });
+  assert.deepEqual(await choose(a, "r-2", "a".repeat(300)), { requestId: "r-2", reason: "bad-request" });
+  const { playerId } = await services.save.loadOrCreatePlayer("name-bad", "Hunter");
+  assert.deepEqual(await services.save.nameChoice(playerId), { name: "Hunter", chosen: false });
+});
+
+test("ทุ่ง: ได้ nameRequired · หลุดแล้วต่อใหม่ยังไม่ตั้ง = ได้อีก · ส่งรหัสเดิมหลังต่อใหม่ = ผลเดิม · ออกแล้วเข้าใหม่ไม่ได้ nameRequired ชื่อมาจากเซฟ", async () => {
+  const { room } = await makeRoom(colyseus, { slimes: [], spawn: { x: 1000, y: 800 } });
+  const a = await enter(room.roomId, "name-field", "นักล่า-ffff", FIRST_MAP.id);
+  await until(() => a.required.length === 1, "ได้หน้าตั้งชื่อในทุ่ง");
+
+  const token = a.sdk.reconnectionToken;
+  (a.sdk as any).reconnection.enabled = false;
+  await a.sdk.leave(false);
+  await until(() => (room.state as any).players.get(a.sdk.sessionId)?.disconnected === true, "หลุด");
+  const back = seat(await colyseus.sdk.reconnect(token));
+  await until(() => back.required.length === 1, "ต่อใหม่แล้วได้หน้าตั้งชื่ออีก");
+  assert.deepEqual(back.required[0], { current: "นักล่า-ffff", maxLength: 16 });
+
+  assert.deepEqual(await choose(back, "f-1", "Meadow"), { requestId: "f-1", ok: true, name: "Meadow" });
+  assert.deepEqual(await choose(back, "f-1", "Meadow"), { requestId: "f-1", ok: true, name: "Meadow" }, "ส่งซ้ำ (เช่นหลุดก่อนได้คำตอบ) = ผลเดิม");
+  assert.equal(nameOnHead(room, back.sdk.sessionId), "Meadow");
+  await back.sdk.leave(true);
+  await until(() => (room.state as any).players.size === 0, "ออกจากทุ่ง");
+
+  // ทุ่งว่างแล้วห้องปิดเอง: เข้าห้องทุ่งใหม่
+  const { room: next } = await makeRoom(colyseus, { slimes: [], spawn: { x: 1000, y: 800 } });
+  const again = await enter(next.roomId, "name-field", "นักล่า-ffff", FIRST_MAP.id);
+  await until(() => nameOnHead(next, again.sdk.sessionId) === "Meadow", "เข้าใหม่ได้ชื่อจากเซฟ");
+  await new Promise((r) => setTimeout(r, 50));
+  assert.equal(again.required.length, 0, "ตั้งแล้วไม่ได้หน้าตั้งชื่อ");
+});
