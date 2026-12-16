@@ -270,7 +270,9 @@ export class ArtHud implements HudView {
   private trackerHandler: (() => void) | undefined;
   private menuHandler: ((id: HudMenuId) => void) | undefined;
   private questKey = "";
-  private questSuppressed = false;
+  private readonly questGo: HTMLButtonElement;
+  private questGoPress?: () => void;
+  private questGoKey = "";
   /** false = ในเมือง ช่องโจมตีจางลง (Dash ยังใช้ได้) */
   private combat = true;
   private readonly noticeBox: HTMLDivElement;
@@ -436,6 +438,12 @@ export class ArtHud implements HudView {
     this.questCard.hidden = true;
     keepClickFromGame(this.questCard);
     this.questCard.addEventListener("click", () => this.trackerHandler?.());
+    // (แชมป์ G10.19) ปุ่มนำทางของบทสอน ใต้ตัวติดตาม (ปุ่มซ้อนในปุ่มไม่ได้) สีเดียวกับปุ่มยืนยันในกล่องสนทนา
+    this.questGo = el("button", "ahud-quest-go", this.rail);
+    this.questGo.type = "button";
+    this.questGo.hidden = true;
+    keepClickFromGame(this.questGo);
+    this.questGo.addEventListener("click", () => this.questGoPress?.());
 
     this.noticeBox = el("div", "ahud-notices", this.root);
     this.noticeBox.setAttribute("aria-live", "polite");
@@ -611,7 +619,8 @@ export class ArtHud implements HudView {
   }
 
   setQuests(lines: QuestLine[]): void {
-    const key = JSON.stringify(lines.map((l) => [l.questId, l.progress, l.goal, l.completed]));
+    // (G10.19) ชื่อ เป้าหมาย และหน่วยอยู่ในคีย์ด้วย: ขั้นบทสอนติดกันที่เป็น 0 / 1 ทั้งคู่ยังเปลี่ยนข้อความ (V110)
+    const key = JSON.stringify(lines.map((l) => [l.questId, l.title, l.objective, l.progress, l.goal, l.completed, l.unit ?? ""]));
     if (key === this.questKey) return;
     this.questKey = key;
     if (lines.length === 0) {
@@ -634,7 +643,7 @@ export class ArtHud implements HudView {
         check.alt = "";
         check.src = questArt(QUEST_UI.check);
       }
-      status.append(q.completed ? TH.town.questDone : TH.town.questProgress(q.progress, q.goal));
+      status.append(q.completed ? TH.town.questDone : TH.town.questProgress(q.progress, q.goal) + (q.unit ? ` ${q.unit}` : ""));
       row.dataset.quest = q.questId;
       rows.push(title, row);
     }
@@ -646,14 +655,14 @@ export class ArtHud implements HudView {
     this.trackerHandler = handler;
   }
 
-  tutorialRail(): HTMLElement {
-    return this.rail;
-  }
-
-  setQuestCardSuppressed(suppressed: boolean): void {
-    if (suppressed === this.questSuppressed) return;
-    this.questSuppressed = suppressed;
-    this.questCard.style.display = suppressed ? "none" : "";
+  setQuestGuide(guide: { label: string; walking: boolean; onPress: () => void } | undefined): void {
+    this.questGoPress = guide?.onPress;
+    const key = guide ? `${guide.label}|${guide.walking}` : "";
+    if (key === this.questGoKey) return;
+    this.questGoKey = key;
+    this.questGo.hidden = !guide;
+    this.questGo.textContent = guide?.label ?? "";
+    this.questGo.classList.toggle("walking", !!guide?.walking);
   }
 
   bagOpen(): boolean {

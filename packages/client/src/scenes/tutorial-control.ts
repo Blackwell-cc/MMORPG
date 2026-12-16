@@ -1,17 +1,30 @@
-// (แชมป์ G10.17) ตัวคุมบทสอนฝั่งหน้าจอ: รับขั้นจากเซิร์ฟเวอร์ แสดงตัวติดตาม การ์ดคำแนะนำ ธงจบ A
+// (แชมป์ G10.19) ตัวคุมบทสอนฝั่งหน้าจอ: รับขั้นจากเซิร์ฟเวอร์ ส่งบรรทัดให้ตัวติดตามภารกิจเดิม ประกาศคำแนะนำ ธงจบ A
 // และส่งคำขอยืนยันกับเจ้าหน้าที่กิลด์ (สมัครสมาชิก / ส่งเควส) · ไม่ให้ของ ไม่เปลี่ยนขั้นเอง
 // ส่งซ้ำหลังต่อใหม่ด้วย requestId เดิม เซิร์ฟเวอร์ตอบผลเดิม ไม่ให้ของซ้ำ
-import { CONFIRM_LABEL, isTutorialEvent, questMark, trackerView, TutorialFlow, type QuestMarkKind, type TutorialUpdate } from "../logic/tutorial.ts";
+// G10-c6 (coord/quest-flow-v110.md): ใช้ส่วนเดิมของเกม (ตัวติดตาม ประกาศ กล่องสนทนา) ไม่มีหน้าจอ V109
+import {
+  CONFIRM_LABEL,
+  isTutorialEvent,
+  questMark,
+  TUTORIAL_TEXT,
+  TUTORIAL_UNIT,
+  tutorialQuestLine,
+  TutorialFlow,
+  type QuestMarkKind,
+  type TutorialQuestLine,
+  type TutorialUpdate,
+} from "../logic/tutorial.ts";
 import type { GameLink } from "../net/link.ts";
 import type { TutorialConfirmFailReason, TutorialEvent, TutorialResult, TutorialTarget } from "../net/tutorial-protocol.ts";
-import { TutorialScreen } from "../ui/tutorial-screen.ts";
+import { TutorialFlagView } from "../ui/tutorial-flag.ts";
+import type { NoticeTone } from "../view/renderer.ts";
 
-/** ระบบเดินอัตโนมัติของทีมควบคุม (ยังไม่ลง: ไม่มี = ไม่แสดงปุ่มนำทาง) */
+/** ระบบเดินอัตโนมัติของทีมควบคุม (ยังไม่ลง: ไม่มี = ไม่แสดงปุ่มนำทาง) · เดินอย่างเดียว ไม่กดรับ ซื้อ ขาย โจมตี หรือส่งแทน */
 export interface AutoWalk {
   startAutoWalk(target: TutorialTarget): boolean;
   stopAutoWalk(): void;
   readonly autoWalking: boolean;
-  /** (ทีมควบคุมเสนอ ตกลงแล้ว) เดินจบ: ถึงแล้ว ยกเลิก หรือติด · หน้าจอยังอ่าน autoWalking ทุกเฟรมเป็นหลัก */
+  /** (ทีมควบคุมเสนอ ตกลงแล้ว) เดินจบ: ถึงแล้ว ยกเลิก หรือติด · หน้าจออ่าน autoWalking ทุกเฟรมเป็นหลัก */
   onAutoWalkEnd?: (why: "arrived" | "cancelled" | "blocked") => void;
 }
 
@@ -20,11 +33,18 @@ export interface TutorialControlDeps {
   newRequestId: () => string;
   bagOpen: () => boolean;
   openBag: () => void;
-  notice: (text: string) => void;
+  notice: (text: string, tone: NoticeTone) => void;
   autoWalk?: AutoWalk;
 }
 
-type LogKind = "event" | "prompt" | "flag" | "send" | "resend" | "result" | "walk";
+/** ปุ่มนำทางใต้ตัวติดตามภารกิจ */
+export interface TutorialGuide {
+  label: string;
+  walking: boolean;
+  onPress: () => void;
+}
+
+type LogKind = "event" | "prompt" | "passed" | "flag" | "send" | "resend" | "result" | "walk";
 
 const REASON_TEXT: Readonly<Record<TutorialConfirmFailReason, string>> = {
   "wrong-step": "ยังไม่ถึงขั้นนี้ ลองดูภารกิจที่มุมขวาอีกครั้ง",
@@ -37,20 +57,19 @@ const REASON_TEXT: Readonly<Record<TutorialConfirmFailReason, string>> = {
 
 export class TutorialControl {
   readonly flow = new TutorialFlow();
-  readonly screen: TutorialScreen;
-  readonly log: Array<{ at: number; kind: LogKind; step?: string; requestId?: string; ok?: boolean; reason?: string }> = [];
+  readonly flag: TutorialFlagView;
+  readonly log: Array<{ at: number; kind: LogKind; step?: string; requestId?: string; ok?: boolean; reason?: string; text?: string }> = [];
   private pending?: { requestId: string; step: "join-guild" | "report-guild" };
   private epoch = 0;
   private resentEpoch = -1;
   private bagWasOpen = false;
-  private readonly onResize = () => this.screen.resize(window.innerWidth, window.innerHeight);
+  private readonly onResize = () => this.flag.resize(window.innerWidth, window.innerHeight);
+  private readonly guideBag: TutorialGuide = { label: "กระเป๋า", walking: false, onPress: () => this.deps.openBag() };
+  private readonly guideGo: TutorialGuide = { label: "นำทาง", walking: false, onPress: () => this.navigate() };
+  private readonly guideStop: TutorialGuide = { label: "หยุด", walking: true, onPress: () => this.deps.autoWalk?.stopAutoWalk() };
 
-  constructor(rail: HTMLElement, overlayHost: HTMLElement, private readonly deps: TutorialControlDeps) {
-    this.screen = new TutorialScreen(rail, overlayHost, {
-      onNavigate: () => this.navigate(),
-      onStopWalk: () => this.deps.autoWalk?.stopAutoWalk(),
-      onOpenBag: () => this.deps.openBag(),
-    });
+  constructor(overlayHost: HTMLElement, private readonly deps: TutorialControlDeps) {
+    this.flag = new TutorialFlagView(overlayHost);
     window.addEventListener("resize", this.onResize);
   }
 
@@ -59,9 +78,24 @@ export class TutorialControl {
     return !!this.flow.event && !this.flow.done;
   }
 
-  /** (หัวหน้า 16 ธ.ค.) ซ่อนกล่องภารกิจเดิมระหว่างบทสอน และจนกว่าธงจบ A จะหายไป */
-  get hidesQuestCard(): boolean {
-    return this.active || this.flow.flagPending || this.screen.flagShowing;
+  /** (หัวหน้า 16 ธ.ค.) ระหว่างบทสอน ตัวติดตามแสดงบรรทัดบทสอนแทนภารกิจเดิม จนธงจบ A หายไป */
+  get ownsTracker(): boolean {
+    return this.active || this.flow.flagPending || this.flag.showing;
+  }
+
+  /** บรรทัดของขั้นปัจจุบันในตัวติดตามภารกิจเดิม */
+  get questLine(): TutorialQuestLine | undefined {
+    return tutorialQuestLine(this.flow.event);
+  }
+
+  /** ปุ่มใต้ตัวติดตาม: ขั้นสวมดาบ = เปิดกระเป๋า · มีระบบเดินอัตโนมัติและจุดหมาย = นำทาง/หยุด · ไม่มี = ไม่แสดง */
+  get guide(): TutorialGuide | undefined {
+    const target = this.active ? this.flow.event?.target : undefined;
+    if (!target) return undefined;
+    if (target.kind === "bag") return this.guideBag;
+    const walk = this.deps.autoWalk;
+    if (!walk) return undefined;
+    return walk.autoWalking ? this.guideStop : this.guideGo;
   }
 
   onTutorial(e: TutorialEvent): void {
@@ -70,14 +104,13 @@ export class TutorialControl {
     // ขั้นเลยขั้นที่รอยืนยันไปแล้ว = เซิร์ฟเวอร์รับแล้ว (คำตอบอาจหายตอนหลุด) ไม่ต้องส่งซ้ำ
     if (this.pending && e.step !== this.pending.step) this.pending = undefined;
     this.apply(this.flow.update(e));
-    this.render();
   }
 
   onResult(r: TutorialResult): void {
     if (!this.pending || r.requestId !== this.pending.requestId) return;
     this.log.push({ at: performance.now(), kind: "result", requestId: r.requestId, ok: r.ok, reason: r.reason });
     this.pending = undefined;
-    if (!r.ok) this.deps.notice((r.reason && REASON_TEXT[r.reason]) || REASON_TEXT.unavailable);
+    if (!r.ok) this.deps.notice((r.reason && REASON_TEXT[r.reason]) || REASON_TEXT.unavailable, "warn");
   }
 
   /** ต่อใหม่หรือย้ายห้อง: ส่งคำขอที่ค้างซ้ำครั้งเดียวต่อการต่อ ด้วย requestId เดิม */
@@ -90,17 +123,16 @@ export class TutorialControl {
     }
   }
 
-  /** เรียกทุกเฟรม: ปิด/เปิดกระเป๋า และสถานะเดินอัตโนมัติ */
+  /** เรียกทุกเฟรม: ปิด/เปิดกระเป๋า (คำแนะนำและธงรอกระเป๋าปิด) */
   frame(): void {
     const open = this.deps.bagOpen();
     if (open !== this.bagWasOpen) {
       this.bagWasOpen = open;
       this.apply(this.flow.setBagOpen(open));
     }
-    this.screen.setWalking(!!this.deps.autoWalk?.autoWalking);
   }
 
-  /** ปุ่มยืนยันในบทสนทนากับเจ้าหน้าที่กิลด์ (ขั้นสมัครสมาชิก / ส่งเควส เท่านั้น) */
+  /** ปุ่มยืนยันในบทสนทนากับเจ้าหน้าที่กิลด์ (ขั้นสมัครสมาชิก / ส่งเควส เท่านั้น) · ปิดบทสนทนาเฉย ๆ ไม่ได้อะไร */
   talkAction(npcId: string): { label: string; onPress: () => void } | undefined {
     if (npcId !== "guild-clerk" || !this.deps.link.sendTutorialConfirm) return undefined;
     const step = this.flow.confirmStep();
@@ -118,7 +150,7 @@ export class TutorialControl {
     return sent;
   }
 
-  /** V109c เครื่องหมาย ! / ? เหนือหัว NPC ที่ขั้นนี้ต้องไปหา */
+  /** เครื่องหมายเหนือหัว NPC ที่ขั้นนี้ต้องไปหา (! รับ · ? ส่ง) */
   get questMark(): { npcId: string; kind: QuestMarkKind } | undefined {
     return questMark(this.flow.event);
   }
@@ -137,32 +169,51 @@ export class TutorialControl {
     if (!target || !walk) return;
     const ok = walk.startAutoWalk(target);
     this.log.push({ at: performance.now(), kind: "walk", step: this.flow.event?.step, ok });
-    this.screen.setWalking(ok && walk.autoWalking);
   }
 
   private apply(u: TutorialUpdate): void {
-    if (u.completed && !u.flag) this.screen.showDone(u.completed);
+    // ผ่านขั้น: ประกาศเดิมของเกม ตัวเลขตามเซิร์ฟเวอร์ (ขายเกินเป้าได้)
+    if (!u.flag) {
+      for (const p of u.completed ?? []) {
+        const unit = TUTORIAL_UNIT[p.step];
+        const text = `✓ ${p.title} ${p.progress} / ${p.goal}${unit ? ` ${unit}` : ""}`;
+        this.deps.notice(text, "good");
+        this.log.push({ at: performance.now(), kind: "passed", step: p.step, text });
+      }
+    }
     if (u.prompt) {
-      this.screen.showCard(u.prompt);
-      this.log.push({ at: performance.now(), kind: "prompt", step: u.prompt });
+      const text = TUTORIAL_TEXT[u.prompt].hint;
+      this.deps.notice(text, "info");
+      this.log.push({ at: performance.now(), kind: "prompt", step: u.prompt, text });
     }
     if (u.flag) {
-      this.screen.showFlag();
+      this.flag.show();
       this.log.push({ at: performance.now(), kind: "flag" });
     }
-    if (this.flow.done) this.screen.closeCard();
   }
 
-  private render(): void {
-    this.screen.setTracker(trackerView(this.flow.event), !!this.deps.autoWalk);
-  }
-
-  read(): ReturnType<TutorialScreen["read"]> & { event?: TutorialEvent; mark?: string; pending?: { requestId: string; step: string }; log: TutorialControl["log"] } {
-    return { ...this.screen.read(), event: this.flow.event, mark: this.questMark && `${this.questMark.kind}:${this.questMark.npcId}`, pending: this.pending && { ...this.pending }, log: this.log };
+  read(): ReturnType<TutorialFlagView["read"]> & {
+    event?: TutorialEvent;
+    line?: string;
+    guide?: string;
+    mark?: string;
+    pending?: { requestId: string; step: string };
+    log: TutorialControl["log"];
+  } {
+    const l = this.questLine;
+    return {
+      ...this.flag.read(),
+      event: this.flow.event,
+      line: l && `${l.title} | ${l.objective} ${l.progress}/${l.goal}${l.unit ? ` ${l.unit}` : ""}`,
+      guide: this.guide?.label,
+      mark: this.questMark && `${this.questMark.kind}:${this.questMark.npcId}`,
+      pending: this.pending && { ...this.pending },
+      log: this.log,
+    };
   }
 
   destroy(): void {
     window.removeEventListener("resize", this.onResize);
-    this.screen.destroy();
+    this.flag.destroy();
   }
 }

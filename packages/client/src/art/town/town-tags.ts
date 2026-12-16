@@ -7,10 +7,10 @@ import type { MarkerKind } from "../../logic/town-markers.ts";
 
 const FONT = '"Prompt", "Leelawadee UI", "Noto Sans Thai", Tahoma, sans-serif';
 
-/** (แชมป์ G10.17 V109c) ขนาดกรอบคลิกของเครื่องหมายเควส (พิกเซลจอ ก่อนชดเชยซูม) */
-export const QUEST_MARK_HIT = { w: 64, h: 80 } as const;
-const MARK_GAP = 8;
-const MARK_SIZE = 58;
+/** (แชมป์ G10.19) ขนาดกรอบคลิกของเครื่องหมายเควส (พิกเซลจอ ก่อนชดเชยซูม) ใหญ่กว่าตัวชิปเล็กน้อยให้กดง่าย */
+export const QUEST_MARK_HIT = { w: 46, h: 46 } as const;
+const MARK_GAP = 6;
+const MARK_SIZE = 34;
 
 /** กลางเครื่องหมายเควส (พิกเซลจอ) เหนือป้ายที่มีกลางอยู่ที่ y */
 export function questMarkCenter(y: number): number {
@@ -18,41 +18,34 @@ export function questMarkCenter(y: number): number {
 }
 
 /**
- * (แชมป์ G10.17) เครื่องหมายเควสเหนือป้ายตามพรีวิว V109c (#questMark ใน previews/hud-v109/game.css):
- * ! ทอง = รับเควสได้ · ? เขียว = ส่งเควสได้ ตัวอักษรหนาขอบเข้ม เรืองแสง ลอยขึ้นลงเบา ๆ
+ * (แชมป์ G10.19) สถานะเควสเหนือป้าย ภาษาภาพเดิมของเกม (G10-c6 ไม่ใช้หน้าตา V109c):
+ * ชิปมนแบบเดียวกับปุ่ม E ข้างป้าย ขอบเข้ม กะพริบเบา ๆ เท่ากัน · ! พื้นทอง (สีเพชรของป้ายกระดาน) = รับได้
+ * ? พื้นเขียว (สีฟองคำพูดของป้ายคน) = ส่งได้ · ตัวอักษร Prompt สีเดียวกับตัว E
  */
 function drawQuestMark(c: CanvasRenderingContext2D, x: number, y: number, kind: "accept" | "report", now: number): void {
   const report = kind === "report";
-  const cy = questMarkCenter(y) + Math.sin(now * 3.6) * 3;
+  const cy = questMarkCenter(y);
+  const left = x - MARK_SIZE / 2;
   c.save();
-  c.font = `800 ${MARK_SIZE}px ${FONT}`;
+  c.globalAlpha = 0.82 + 0.18 * Math.sin(now * 5);
+  c.beginPath();
+  c.roundRect(left, cy - MARK_SIZE / 2, MARK_SIZE, MARK_SIZE, 8);
+  c.fillStyle = report ? "#91ecb5" : "#ffda78";
+  c.fill();
+  c.strokeStyle = "#3f311c";
+  c.lineWidth = 2.5;
+  c.stroke();
+  c.fillStyle = "#173b31";
   c.textAlign = "center";
   c.textBaseline = "middle";
-  const g = c.createLinearGradient(0, cy - MARK_SIZE / 2, 0, cy + MARK_SIZE / 2);
-  if (report) {
-    g.addColorStop(0, "#eeffde");
-    g.addColorStop(0.45, "#8affba");
-    g.addColorStop(1, "#239261");
-  } else {
-    g.addColorStop(0, "#fff6b8");
-    g.addColorStop(0.45, "#ffd23c");
-    g.addColorStop(1, "#d9800f");
-  }
-  c.shadowColor = report ? "#81ffd4" : "#ffd75a";
-  c.shadowBlur = 12;
-  c.lineJoin = "round";
-  c.lineWidth = 7;
-  c.strokeStyle = report ? "#083828" : "#3d2405";
-  c.strokeText(report ? "?" : "!", x, cy);
-  c.shadowBlur = 0;
-  c.fillStyle = g;
-  c.fillText(report ? "?" : "!", x, cy);
+  c.font = `700 22px ${FONT}`;
+  c.fillText(report ? "?" : "!", x, cy + 1);
   c.restore();
 }
 
 /**
  * วาดป้าย 1 ป้ายในพิกัดโลก (x, y = กลางป้าย) · current = กดใช้ได้ตอนนี้ (แสดงปุ่ม key ข้างป้าย)
- * mark (G10.17) = มีเครื่องหมายเควสเหนือป้าย แทนปุ่ม key (กด key ยังใช้ได้เหมือนเดิม)
+ * mark (G10.19) = สถานะเควสเหนือป้าย คลิกได้ · ปุ่ม key ข้างป้ายยังขึ้นตามเดิมเมื่ออยู่ในระยะ
  */
 export function drawTownTag(
   c: CanvasRenderingContext2D,
@@ -104,7 +97,7 @@ export function drawTownTag(
     c.fill();
   }
   if (mark) drawQuestMark(c, x, y, mark, now);
-  else if (current) {
+  if (current) {
     // ปุ่มกดข้างป้าย กะพริบเบา ๆ ให้รู้ว่ากดได้ (แบบเดียวกับป้าย v68 ของเกม)
     const kx = left + width + 8;
     c.globalAlpha = 0.82 + 0.18 * Math.sin(now * 5);

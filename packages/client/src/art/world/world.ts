@@ -227,7 +227,7 @@ export class ArtWorld implements WorldRenderer {
   private bonusTags: Array<{ time: number; x: number; y: number; pct: number }> = [];
   /** ซูมกล้องของเฟรมนี้ (V80 ของทีม ก: 0.805–1.5) ป้ายบนโลกใช้คงขนาดบนจอ */
   private labelZoom = 1;
-  /** (แชมป์ G10.17) เครื่องหมายเควสปัจจุบัน และกรอบคลิกของมันในพิกัดโลก (วัดตอนวาด) */
+  /** (แชมป์ G10.19) เครื่องหมายเควสปัจจุบัน และกรอบคลิกของมันในพิกัดโลก (วัดตอนวาด) */
   private questMarkSpec?: { npcId: string; kind: QuestMarkKind };
   private questMarkHit?: { npcId: string; x: number; y: number; hw: number; hh: number };
   private shakeAt = -20;
@@ -1158,7 +1158,7 @@ export class ArtWorld implements WorldRenderer {
     ctx.restore();
   }
 
-  /** (แชมป์ G10.17 V109c) เครื่องหมายเควสเหนือป้าย NPC */
+  /** (แชมป์ G10.19) เครื่องหมายเควสเหนือป้าย NPC */
   setQuestMark(mark: { npcId: string; kind: QuestMarkKind } | undefined): void {
     this.questMarkSpec = mark;
     if (!mark) this.questMarkHit = undefined;

@@ -88,6 +88,7 @@ import type {
   MonsterSprite,
   NpcSprite,
   PlayerSprite,
+  QuestLine,
   RendererFactory,
   SwingSpec,
   TelegraphHandle,
@@ -394,7 +395,7 @@ export class FieldScene extends Phaser.Scene {
   /** ได้ห้องใหม่แล้วหลังได้ตั๋ว (ห้องปลายทาง หรือห้องที่เซิร์ฟเวอร์พาไปแทน) */
   private transferJoined = false;
   private trackerLines: TrackerLine[] = [];
-  /** (แชมป์ G10.17) บทสอน V109b ฝั่งหน้าจอ · ไม่มีเมื่อ HUD ไม่มีราง */
+  /** (แชมป์ G10.19) บทสอน V109b ฝั่งหน้าจอ · ไม่มีเมื่อ HUD ไม่มีราง */
   private tutorial?: TutorialControl;
   private readonly pendingInteracts = new PendingRequests<{ npcId: string }>();
   /** (r8) ร้านรับซื้อที่เปิดอยู่ และคำขอขายที่รอผล (ส่งซ้ำด้วยรหัสเดิมหลังต่อใหม่ เซิร์ฟเวอร์ไม่ขายซ้ำ) */
@@ -440,14 +441,14 @@ export class FieldScene extends Phaser.Scene {
     this.talk = new TalkDialog(host);
     this.board = new QuestBoard(host);
     this.transferScreen = new TransferScreen(host);
-    const tutorialRail = this.hud.tutorialRail?.();
-    if (tutorialRail) {
-      this.tutorial = new TutorialControl(tutorialRail, host, {
+    // (แชมป์ G10.19) บทสอนใช้ตัวติดตามภารกิจเดิม (G10-c6) จึงมีเฉพาะ HUD ที่มีตัวติดตาม
+    if (this.hud.setQuests) {
+      this.tutorial = new TutorialControl(host, {
         link: this.link,
         newRequestId: () => this.newRequestId(),
         bagOpen: () => this.hud.bagOpen?.() ?? false,
         openBag: () => this.hud.openBag?.(),
-        notice: (t) => this.hud.notice(t, "warn"),
+        notice: (t, tone) => this.hud.notice(t, tone),
       });
     }
     this.hud.onTrackerOpen?.(() => this.openQuestList());
@@ -596,8 +597,9 @@ export class FieldScene extends Phaser.Scene {
     this.measureFrame(now);
     if (this.tutorial) {
       this.tutorial.frame();
-      this.hud.setQuestCardSuppressed?.(this.tutorial.hidesQuestCard);
-      // (แชมป์ G10.17 V109c) ! / ? เหนือหัว NPC ที่ขั้นนี้ต้องไปหา (เฉพาะในเมือง)
+      this.hud.setQuests?.(this.questTrackerLines());
+      this.hud.setQuestGuide?.(this.tutorial.guide);
+      // (แชมป์ G10.19) ! / ? เหนือหัว NPC ที่ขั้นนี้ต้องไปหา (เฉพาะในเมือง)
       this.world.setQuestMark?.(this.town ? this.tutorial.questMark : undefined);
     }
     // (แชมป์ 1.2.8) การกดตั้งแต่เฟรมก่อนเป็นของเฟรมนี้ · ต้องมาก่อนทุกที่ที่อ่านปุ่ม (syncPlayers อ่าน Shift)
@@ -1043,7 +1045,7 @@ export class FieldScene extends Phaser.Scene {
     if (now - this.basicQueuedAt <= CLICK_BUFFER_MS) {
       this.basicQueuedAt = Number.NEGATIVE_INFINITY;
       const mouse = this.input.activePointer.positionToCamera(this.cameras.main) as Phaser.Math.Vector2;
-      // (แชมป์ G10.17 V109c) คลิกเครื่องหมาย ! / ? = กด E กับ NPC นั้น ไกลไป = เดินไปหา (ถ้ามีระบบเดินอัตโนมัติ)
+      // (แชมป์ G10.19) คลิกเครื่องหมาย ! / ? = กด E กับ NPC นั้น ไกลไป = เดินไปหา (ถ้ามีระบบเดินอัตโนมัติ)
       const markId = this.world.questMarkAt?.(mouse);
       const marked = markId ? NPC_BY_ID.get(markId) : undefined;
       const hit = marked ?? npcAt(this.npcs, mouse, layoutFor(this.mapId));
@@ -1113,8 +1115,19 @@ export class FieldScene extends Phaser.Scene {
     if (this.questLog.length > 50) this.questLog.shift();
     for (const q of newlyCompleted(before, this.trackerLines)) this.hud.notice(TH.town.questComplete(q.title), "good");
     this.chatQuestProgress(before, this.trackerLines);
-    this.hud.setQuests?.(this.trackerLines);
+    this.hud.setQuests?.(this.questTrackerLines());
     if (this.board?.isOpen) this.board.update(this.trackerLines);
+  }
+
+  /**
+   * (แชมป์ G10.19) บรรทัดในตัวติดตามภารกิจ: ระหว่างบทสอน = ขั้นปัจจุบัน (ตัวเลขจากเซิร์ฟเวอร์) · ธงจบกำลังขึ้น = ว่าง
+   * หลังจากนั้น = ภารกิจเดิมจาก S2C.quest (หัวหน้า 16 ธ.ค.)
+   */
+  private questTrackerLines(): QuestLine[] {
+    const t = this.tutorial;
+    if (!t?.ownsTracker) return this.trackerLines;
+    const line = t.questLine;
+    return line ? [line] : [];
   }
 
   /** ได้ตั๋วย้ายแมพ: link ออกห้องเดิมแล้วเข้าห้องใหม่เอง ฉากแสดงจอเปลี่ยนแมพจนตัวเราโผล่ในแมพใหม่ */
@@ -2342,7 +2355,7 @@ export class FieldScene extends Phaser.Scene {
     (globalThis as Record<string, unknown>).__upclass = {
       scene: this,
       link: this.link,
-      /** (แชมป์ G10.17) บทสอน: read() control (confirm ส่งคำขอยืนยัน) */
+      /** (แชมป์ G10.19) บทสอน: read() control (confirm ส่งคำขอยืนยัน) */
       tutorial: () => this.tutorial,
       /** (ร้านยา) buyLog useLog requestBuy requestCart useItem useSlot slots (รอบ 2) */
       potion: () => this.potions,

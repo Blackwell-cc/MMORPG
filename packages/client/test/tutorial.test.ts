@@ -1,9 +1,9 @@
-// (แชมป์ G10.17) บทสอน V109b ฝั่งหน้าจอ: ลำดับขั้น ตัวติดตาม การ์ดคำแนะนำ และธงจบ A ครั้งเดียว
+// (แชมป์ G10.19) บทสอนฝั่งหน้าจอ (G10-c6): ลำดับขั้น บรรทัดในตัวติดตามเดิม คำแนะนำ เครื่องหมายเหนือหัว และธงจบ A ครั้งเดียว
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { CONFIRM_LABEL, isTutorialEvent, NPC_NAMES, plateLabel, questMark, trackerView, TUTORIAL_HEADING, TUTORIAL_ORDER, TUTORIAL_TEXT, TutorialFlow } from "../src/logic/tutorial.ts";
+import { CONFIRM_LABEL, isTutorialEvent, NPC_NAMES, plateLabel, questMark, TUTORIAL_ORDER, TUTORIAL_QUEST_TITLE, TUTORIAL_TEXT, TutorialFlow, tutorialQuestLine } from "../src/logic/tutorial.ts";
 import type { TutorialEvent, TutorialStepId } from "../src/net/tutorial-protocol.ts";
 
 // รูปเดียวกับเซิร์ฟเวอร์ G10.2 ของทีม A (claude/tutorial-chain)
@@ -27,20 +27,31 @@ test("ลำดับ 9 ขั้นตาม G10-c1: สมัครกิล�
   assert.deepEqual(Object.keys(CONFIRM_LABEL).sort(), ["join-guild", "report-guild"]);
 });
 
-test("ตัวติดตาม: ขั้นที่ n / 9 · แถบรวมความคืบหน้าในขั้น · จบแล้วหรือไม่มีบทสอน = ซ่อน", () => {
-  const a = trackerView(ev("join-guild"));
-  assert.equal(a?.index, 1);
-  assert.equal(a?.total, 9);
-  assert.equal(a?.fill, 0);
-  const h = trackerView(ev("hunt-slime", 2, 3));
-  assert.equal(h?.index, 5);
-  assert.equal(h?.progress, 2);
-  assert.ok(Math.abs((h?.fill ?? 0) - (4 + 2 / 3) / 9) < 1e-9);
-  // ค่าจากเซิร์ฟเวอร์เกินช่วง ไม่ทำแถบล้น
-  assert.equal(trackerView(ev("hunt-slime", 9, 3))?.progress, 3);
-  assert.equal(trackerView(ev("equip-sword"))?.target?.kind, "bag");
-  assert.equal(trackerView(ev("done")), undefined);
-  assert.equal(trackerView(undefined), undefined);
+test("ตัวติดตามเดิม: บรรทัดเดียวของขั้นปัจจุบัน ตัวเลขจากเซิร์ฟเวอร์ มีหน่วย (V110) · จบแล้วหรือไม่มีบทสอน = ไม่มีบรรทัด", () => {
+  assert.deepEqual(tutorialQuestLine(ev("join-guild")), {
+    questId: "tutorial:join-guild",
+    title: TUTORIAL_QUEST_TITLE,
+    objective: TUTORIAL_TEXT["join-guild"].title,
+    progress: 0,
+    goal: 1,
+    completed: false,
+  });
+  assert.equal(tutorialQuestLine(ev("buy-potion"))?.unit, "ขวด");
+  const h = tutorialQuestLine(ev("hunt-slime", 2, 3));
+  assert.equal(`${h?.progress}/${h?.goal} ${h?.unit}`, "2/3 ตัว");
+  // ค่าเกินช่วงไม่ทำตัวเลขล้น
+  assert.equal(tutorialQuestLine(ev("hunt-slime", 9, 3))?.progress, 3);
+  assert.equal(tutorialQuestLine(ev("done")), undefined);
+  assert.equal(tutorialQuestLine(undefined), undefined);
+});
+
+test("V110: สองขั้นติดกันที่เป็น 0 / 1 ทั้งคู่ ได้รหัสและข้อความต่างกัน (ตัวติดตามเปลี่ยนข้อความแน่นอน)", () => {
+  const a = tutorialQuestLine(ev("go-field"));
+  const b = tutorialQuestLine(ev("return-town"));
+  assert.equal(a?.progress, b?.progress);
+  assert.equal(a?.goal, b?.goal);
+  assert.notEqual(a?.questId, b?.questId);
+  assert.notEqual(a?.objective, b?.objective);
 });
 
 test("ข้อความรูปผิดไม่รับ", () => {
@@ -81,9 +92,12 @@ test("ธงจบ A ขึ้นครั้งเดียวหลังส�
   assert.equal(f.confirmStep(), undefined);
 });
 
-test("เข้าเกมใหม่ทีหลัง: done ไม่มี justFinished ไม่ขึ้นธง · มี justFinished (หลุดตอนส่งพอดีแล้วได้ข้อความแรก) ขึ้นธง", () => {
+test("ธงขึ้นเฉพาะ justFinished (ส่งเควสสำเร็จครั้งแรก G10-c6): โหลดเซฟ/ต่อใหม่ได้ done เปล่าไม่ขึ้น แม้เคยเห็นขั้นค้างในรอบนี้", () => {
   const later = new TutorialFlow();
   assert.equal(later.update(ev("done")).flag, false);
+  const reload = new TutorialFlow();
+  reload.update(ev("report-guild"));
+  assert.equal(reload.update(ev("done")).flag, false);
   const fresh = new TutorialFlow();
   assert.equal(fresh.update(ev("done", 0, 1, true)).flag, true);
 });
@@ -114,26 +128,12 @@ test("ยืนยันได้เฉพาะขั้นสมัครส�
   }
 });
 
-test("ภาพที่หน้าจอใช้มีในเกมแล้ว ตรงกับต้นฉบับ (ภาพผู้พูด V81 ตรากิลด์ V71)", () => {
+test("ตรากิลด์ของธง A มีในเกมแล้ว ตรงกับต้นฉบับ V71", () => {
   const sha = (p: string) => createHash("sha256").update(readFileSync(new URL(p, import.meta.url))).digest("hex");
-  const pairs: Array<[string, string]> = [
-    ["../public/art/v81/npc/portraits/guild-clerk.webp", "../../../art/final/npc-lite-v81/portraits/guild-clerk.webp"],
-    ["../public/art/v81/npc/portraits/merchant.webp", "../../../art/final/npc-lite-v81/portraits/merchant.webp"],
-    ["../public/art/v71/quest/guild-crest.png", "../../../art/final/quest-ui-v71/guild-crest.png"],
-  ];
-  for (const [game, src] of pairs) assert.equal(sha(game), sha(src), game);
+  assert.equal(sha("../public/art/v71/quest/guild-crest.png"), sha("../../../art/final/quest-ui-v71/guild-crest.png"));
 });
 
-test("V109c หัวตัวติดตามตามกลุ่มขั้น", () => {
-  assert.equal(trackerView(ev("join-guild"))?.heading, "ก้าวแรกของนักผจญภัย");
-  assert.equal(trackerView(ev("buy-potion"))?.heading, "เตรียมออกล่า");
-  assert.equal(trackerView(ev("hunt-slime", 4, 9))?.heading, "การล่าครั้งแรก");
-  assert.equal(trackerView(ev("sell-loot"))?.heading, "กลับหมู่บ้าน");
-  assert.equal(trackerView(ev("report-guild"))?.heading, "รายงานผลการล่า");
-  for (const s of TUTORIAL_ORDER) assert.ok(TUTORIAL_HEADING[s], s);
-});
-
-test("V109c เครื่องหมายเหนือหัว: ! ที่ NPC เป้าหมาย · ? ตอนส่งเควส · ไม่มีเมื่อเป้าหมายไม่ใช่ NPC หรือจบแล้ว", () => {
+test("สถานะเหนือหัว: ! ที่ NPC เป้าหมาย · ? ตอนส่งเควส · ไม่มีเมื่อเป้าหมายไม่ใช่ NPC หรือจบแล้ว", () => {
   assert.deepEqual(questMark(ev("join-guild")), { npcId: "guild-clerk", kind: "accept" });
   assert.deepEqual(questMark(ev("report-guild")), { npcId: "guild-clerk", kind: "report" });
   assert.deepEqual(questMark({ ...ev("buy-potion"), target: { kind: "npc", mapId: "town-01", npcId: "potion-seller" } }), { npcId: "potion-seller", kind: "accept" });
@@ -174,15 +174,16 @@ test("ทีม ก passed: ใช้ตัวเลขเซิร์ฟเว�
   assert.equal(bad.completed, undefined);
 });
 
-test("V109c ✓ ขั้นที่ผ่าน n/n: ขึ้นเมื่อขั้นเปลี่ยนในรอบนี้ ใช้เป้าหมายของขั้นเก่า · ไม่ขึ้นตอนเข้าเกมครั้งแรกหรือหลังส่งเควส", () => {
+test("ขั้นย้อนได้ (ออกทุ่งระหว่างขั้นในเมือง = return-town): ไม่มี passed = ไม่ขึ้น ✓ เอง · คำแนะนำขึ้นตามขั้นใหม่", () => {
   const f = new TutorialFlow();
-  assert.equal(f.update(ev("hunt-slime", 8, 9)).completed, undefined);
-  assert.equal(f.update(ev("hunt-slime", 9, 9)).completed, undefined);
-  assert.deepEqual(f.update(ev("collect-loot", 0, 1)).completed, [{ step: "hunt-slime", title: TUTORIAL_TEXT["hunt-slime"].title, progress: 9, goal: 9 }]);
-  assert.equal(f.update(ev("collect-loot", 0, 1)).completed, undefined);
-  const g = new TutorialFlow();
-  g.update(ev("report-guild"));
-  const end = g.update(ev("done", 0, 0, true));
-  assert.equal(end.completed, undefined);
-  assert.equal(end.flag, true);
+  f.update(ev("buy-potion"));
+  const out = f.update(ev("return-town"));
+  assert.equal(out.completed, undefined);
+  assert.equal(out.prompt, "return-town");
+  const back = f.update(ev("buy-potion"));
+  assert.equal(back.completed, undefined);
+  assert.equal(back.prompt, "buy-potion");
+  // ทำหลายขั้นในครั้งเดียว (สวมดาบตอนซื้อยาไว้แล้ว)
+  const two = f.update({ ...ev("go-field"), passed: [{ step: "equip-sword", progress: 1, goal: 1 }, { step: "buy-potion", progress: 1, goal: 1 }] });
+  assert.deepEqual(two.completed?.map((p) => p.step), ["equip-sword", "buy-potion"]);
 });

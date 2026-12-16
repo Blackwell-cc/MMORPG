@@ -75,9 +75,9 @@ import { FakeStorage } from "./fake-storage.ts";
 import type { TutorialConfirmMessage, TutorialEvent, TutorialResult, TutorialStepId, TutorialTarget } from "../net/tutorial-protocol.ts";
 import { TUTORIAL_ORDER } from "../logic/tutorial.ts";
 
-/** (แชมป์ G10.17) ?tutorial=1 จำลองข้อความบทสอนไว้ตรวจหน้าจอเท่านั้น · โหมดนี้ไม่มีเมือง ขั้นอื่นเลื่อนด้วย fakeTutorialStep */
+/** (แชมป์ G10.19) ?tutorial=1 จำลองข้อความบทสอนไว้ตรวจหน้าจอเท่านั้น · โหมดนี้ไม่มีเมือง ขั้นอื่นเลื่อนด้วย fakeTutorialStep */
 const FAKE_TUTORIAL = new URLSearchParams(globalThis.location?.search ?? "").get("tutorial") === "1";
-// (G10.17) ล่า 3 ตัวเท่าเซิร์ฟเวอร์ (9 ของ V109c ยังไม่อนุมัติ) · ซื้อยา/ขายของชี้ NPC ตามทีม ก ให้เห็น ! เหนือหัว
+// (G10.19) ล่า 3 ตัวเท่าเซิร์ฟเวอร์ (9 ของ V109c ยังไม่อนุมัติ) · ซื้อยา/ขายของชี้ NPC ตามทีม ก ให้เห็น ! เหนือหัว
 const FAKE_TUTORIAL_GOAL: Partial<Record<TutorialStepId, number>> = { "hunt-slime": 3 };
 const FAKE_TUTORIAL_TARGET: Partial<Record<TutorialStepId, TutorialTarget>> = {
   "join-guild": { kind: "npc", mapId: "town-01", npcId: "guild-clerk" },
@@ -1078,7 +1078,7 @@ export class FakeLink implements GameLink {
     return this.toServer(() => this.server.growthRequest("skills", msg));
   }
 
-  // ---------- (แชมป์ G10.17) บทสอนจำลอง ----------
+  // ---------- (แชมป์ G10.19) บทสอนจำลอง ----------
   private tutorialState: TutorialEvent = fakeTutorialEvent("join-guild");
   private readonly tutorialAnswers = new Map<string, TutorialResult>();
   /** จำนวนครั้งที่ยืนยันสำเร็จจริง (ส่งซ้ำ requestId เดิมไม่นับ) */
@@ -1098,7 +1098,7 @@ export class FakeLink implements GameLink {
         } else r = { requestId: msg.requestId, step: msg.step, ok: false, reason: "wrong-step" };
         this.tutorialAnswers.set(msg.requestId, r);
         this.emitter.emit("tutorialResult", { ...r });
-        // ข้อความสดหลังผ่านขั้นมี passed (ทีม ก G10.17) · ส่งซ้ำ/ต่อใหม่ไม่มี
+        // ข้อความสดหลังผ่านขั้นมี passed (ทีม ก G10.19) · ส่งซ้ำ/ต่อใหม่ไม่มี
         const live = finished ? fakeTutorialEvent("done", 0, true) : { ...this.tutorialState };
         this.emitter.emit("tutorial", r.ok ? { ...live, passed: [{ step: msg.step, progress: 1, goal: 1 }] } : live);
         return;
