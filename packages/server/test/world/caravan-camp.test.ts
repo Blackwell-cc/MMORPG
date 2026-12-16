@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CARAVAN_CAMP as camp, WATCHTOWER as tower, TOWN_01 as town } from "@upclass/shared/data/maps.ts";
-import { CAMP_OPEN, WEST_OPEN } from "@upclass/shared/data/west-access.ts";
+import { MILL_OPEN, CAMP_OPEN, WEST_OPEN } from "@upclass/shared/data/west-access.ts";
 import { roomForMap, ROOM_CAMP } from "@upclass/shared/data/world.ts";
 import { compileCollision, isBlocked } from "@upclass/shared/rules/collision.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
@@ -21,8 +21,8 @@ test("camp requires the whole route and never sends players to an unfinished cli
     assert.equal(checkLinks(gate.arrive,camp),null);
   }
   const cliff = camp.links![2]!;
-  assert.equal(cliff.to,null);
-  assert.equal(checkLinks(cliff,camp),null);
+  assert.equal(cliff.to,MILL_OPEN ? "windmill-bluff-01" : null);
+  assert.equal(checkLinks(cliff,camp),MILL_OPEN ? cliff : null);
   assert.ok(camp.links![0]!.y < camp.spawn.y && camp.links![1]!.x < camp.spawn.x && cliff.x > camp.spawn.x);
 });
 

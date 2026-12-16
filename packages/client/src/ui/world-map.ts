@@ -225,6 +225,8 @@ export class WorldMap {
     // ป้ายใกล้ขอบแมพหันเข้าด้านใน ไม่ให้ตกขอบ
     if (p.left < 10) node.classList.add("from-left");
     else if (p.left > 90) node.classList.add("from-right");
+    // The forest arrival sits directly above the bridge pin. Keep its name beside the pin.
+    if (m.exit?.id === "mill-bridge") node.classList.add("bridge-landing");
     if (p.top < 12) node.classList.add("below");
     img(mapUiArt(m.exit ? MAP_UI.exit : MAP_UI.landmark), "wmap-pin", node);
     const tag = el("span", "wmap-tag", node);
@@ -314,6 +316,7 @@ function ensureStyle(): void {
 .wmap-label.below .wmap-tag{bottom:auto;top:15px}
 .wmap-label.dodge .wmap-tag{bottom:30px}
 .wmap-label.below.dodge .wmap-tag{top:32px}
+.wmap-label.bridge-landing .wmap-tag{bottom:-15px;transform:translateX(22px)}
 .wmap-label.from-left .wmap-tag{transform:translateX(-14px)}
 .wmap-label.from-right .wmap-tag{transform:translateX(calc(-100% + 14px))}
 .wmap-name{font:600 15px/1.2 Prompt,Tahoma,sans-serif;color:#fff2cf;text-shadow:0 1px #120f08}

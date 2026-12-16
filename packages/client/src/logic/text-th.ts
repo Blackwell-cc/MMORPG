@@ -80,6 +80,8 @@ export const TH = {
     "meadow-01": "ทุ่งใบอ่อน",
     "hollowwood-01": "ป่าโพรงไม้",
     "forest-stairs-01": "บันไดป่า",
+    "windmill-bluff-01": "กังหันกลางผา",
+    "amber-root-01": "ป่ารากอำพัน",
     "caravan-camp-01": "ค่ายกระโจม",
     "watchtower-01": "หอคอย",
     "town-01": "หมู่บ้านนักผจญภัย",

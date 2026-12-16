@@ -34,6 +34,8 @@ const MAP_ART_DIRS: Readonly<Record<string, string>> = {
   "meadow-01": "art/v64/",
   "hollowwood-01": "art/hollowwood/",
   "forest-stairs-01": "art/forest-stairs-01/",
+  "windmill-bluff-01": "art/windmill-bluff-01/",
+  "amber-root-01": "art/amber-root-01/",
   "caravan-camp-01": "art/caravan-camp-01/",
   "watchtower-01": "art/watchtower-01/",
   // หมู่บ้านนักผจญภัย v69 (Codex art/final/village-v69 @ 11142cb · tools/sync-village-v69.mjs)

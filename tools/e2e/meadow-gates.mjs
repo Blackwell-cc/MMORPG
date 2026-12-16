@@ -10,13 +10,17 @@ import {resolve,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createServer} from 'vite';
 // --forest opts only the disposable server and its Vite client into G9.32.
-const camp=process.argv.includes("--camp");
+const mill=process.argv.includes("--mill");
+const amber=mill && !process.argv.includes("--bridge-closed");
+process.env.UPCLASS_WINDMILL=mill?"1":"0";
+process.env.UPCLASS_AMBER_BRIDGE=amber?"1":"0";
+const camp=mill || process.argv.includes("--camp");
 process.env.UPCLASS_CARAVAN_CAMP=camp?"1":"0";
 const western=camp || process.argv.includes("--west");
 const forest=western || process.argv.includes("--forest");
 process.env.UPCLASS_WEST_FIELDS=western?"1":"0";
 process.env.UPCLASS_HOLLOWWOOD=forest?"1":"0";
-const {HOLLOWWOOD_01,MEADOW_01,TOWN_01,FOREST_STAIRS,WATCHTOWER,CARAVAN_CAMP}=await import("@upclass/shared/data/maps.ts");
+const {HOLLOWWOOD_01,MEADOW_01,TOWN_01,FOREST_STAIRS,WATCHTOWER,CARAVAN_CAMP,WINDMILL_BLUFF,AMBER_ROOT}=await import("@upclass/shared/data/maps.ts");
 const repo=fileURLToPath(new URL('../../',import.meta.url));
 const require=createRequire(resolve(process.env.PLAYWRIGHT_DIR??join(repo,'previews/npc-motion-v71'),'package.json'));
 const {chromium}=require('playwright');
@@ -24,7 +28,7 @@ const out=mkdtempSync(join(process.env.MEADOW_TEST_DIR??tmpdir(),'meadow-test-')
 const port=Number(process.env.MEADOW_TEST_PORT??29427);
 assert(Number.isInteger(port)&&port>=1024&&port<=65535&&port!==2567);
 console.log('Local save and evidence',out);
-const server=spawn(process.execPath,['--import','tsx','tools/e2e/test-server.mts','--port',String(port),'--save',join(out,'test.sqlite'),...(forest?['--start-map',camp?CARAVAN_CAMP.id:western?FOREST_STAIRS.id:HOLLOWWOOD_01.id]:[])],{cwd:repo,windowsHide:true,stdio:['ignore','pipe','inherit']});
+const server=spawn(process.execPath,['--import','tsx','tools/e2e/test-server.mts','--port',String(port),'--save',join(out,'test.sqlite'),...(forest?['--start-map',mill?WINDMILL_BLUFF.id:camp?CARAVAN_CAMP.id:western?FOREST_STAIRS.id:HOLLOWWOOD_01.id]:[])],{cwd:repo,windowsHide:true,stdio:['ignore','pipe','inherit']});
 let vite,browser,page;
 try {
   await new Promise((ok,reject)=>{
@@ -69,7 +73,7 @@ try {
     if(naming?.flow.phase==="editing")naming.submit();
   },200));
   await page.goto('http://127.0.0.1:29428/?mute=1&name=MeadowCheck&slot=meadowtest&port='+port,{timeout:120000});
-  await waitMap(camp?CARAVAN_CAMP.id:western?FOREST_STAIRS.id:forest?HOLLOWWOOD_01.id:MEADOW_01.id);
+  await waitMap(mill?WINDMILL_BLUFF.id:camp?CARAVAN_CAMP.id:western?FOREST_STAIRS.id:forest?HOLLOWWOOD_01.id:MEADOW_01.id);
   if (western) {
     const [north,east,south]=FOREST_STAIRS.links;
     const [bridge,caravan]=WATCHTOWER.links;
@@ -93,9 +97,39 @@ try {
       await page.keyboard.press("m");await shot(area.id+"-map");
       const map=await page.evaluate(()=>window.__upclass.worldMap.read());
       assert(map.open && map.exits.length===area.links.length && map.closedExits.length===expectedClosed,JSON.stringify(map));
+      if (area.id===AMBER_ROOT.id) {
+        assert(await page.evaluate(()=>{
+          const marker=document.querySelector(".wmap-self").getBoundingClientRect();
+          const tag=document.querySelector(".wmap-label.bridge-landing .wmap-tag").getBoundingClientRect();
+          return tag.width>0 && marker.right < tag.left;
+        }),"forest arrival marker overlaps mill label");
+      }
       await page.keyboard.press("m");
     };
-    if (camp) {
+    if (mill) {
+      const [west,north]=WINDMILL_BLUFF.links;
+      const cliff=CARAVAN_CAMP.links.find(g=>g.id==="cliff-pass");
+      await shot("crossroads");await inspect(WINDMILL_BLUFF,amber?0:1);
+      await reach(WINDMILL_BLUFF.landmarks.find(l=>l.id==="mill"),"mill");
+      await transfer(west,cliff,"camp-east");
+      await transfer(cliff,west,"mill-west");
+      await page.reload();await checkArrival(WINDMILL_BLUFF.id,west.arrive);
+      if (amber) {
+        const [south]=AMBER_ROOT.links;
+        await transfer(north,south,"forest-south");
+        await inspect(AMBER_ROOT,0);
+        await page.reload();await checkArrival(AMBER_ROOT.id,south.arrive);
+        await reach({x:south.x,y:south.y-135},"landing");
+        await transfer(south,north,"mill-north");
+        console.log("G9.42 both pairs, four transfers, both panels and reconnects OK");
+      } else {
+        const before=await page.evaluate(()=>window.__upclass.town.transferLog().length);
+        await reach(north,"bridge-closed");
+        assert.equal(await page.evaluate(()=>window.__upclass.town.transferLog().length),before);
+        assert.equal(await page.evaluate(()=>window.__upclass.view().mapId),WINDMILL_BLUFF.id);
+        console.log("G9.42 west connected and north locked OK");
+      }
+    } else if (camp) {
       const [checkpoint,road,cliff]=CARAVAN_CAMP.links;
       const townGate=TOWN_01.links.find(g=>g.id==="camp-gate");
       await shot("camp");await inspect(CARAVAN_CAMP,1);

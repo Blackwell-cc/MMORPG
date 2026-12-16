@@ -540,6 +540,54 @@
       "sourceId": "caravan-camp-01",
       "bytes": 1289142,
       "quality": 98
+    },
+    "windmill-bluff-01": {
+      "file": "windmill-bluff-01.webp",
+      "cell": [
+        1920,
+        1080
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 5136,
+      "worldHeight": 2889,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "G9.42 · previews/windmill-bluff/plan.mjs",
+      "sourceId": "windmill-bluff-01",
+      "bytes": 1287762,
+      "quality": 98
+    },
+    "amber-root-01": {
+      "file": "amber-root-01.webp",
+      "cell": [
+        1920,
+        1080
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 7680,
+      "worldHeight": 4320,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "G9.42 · previews/windmill-bluff/plan.mjs",
+      "sourceId": "amber-root-01",
+      "bytes": 1280514,
+      "quality": 98
     }
   }
 }
