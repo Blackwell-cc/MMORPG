@@ -17,6 +17,15 @@ export const BETA_TEXT = {
   offline: "ติดต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง",
 } as const;
 
+/**
+ * ป้ายเบต้าและการถามเซิร์ฟเวอร์เรื่องรหัสเชิญ (GET /beta): ไฟล์ build จริงเสมอ · ตอนพัฒนาเฉพาะเมื่อเปิดหน้าด้วย ?beta=1
+ * เซิร์ฟเวอร์ตอนพัฒนา (npm run dev / playtest) ไม่มีเส้นทาง /beta: ถามทุกครั้งจะขึ้น 404 ในคอนโซลให้เจ้าของเห็นทุกรอบ
+ * ลองประตูรหัสเชิญตอนพัฒนา (UPCLASS_INVITE_CODES): เปิดหน้าด้วย ?beta=1
+ */
+export function betaUiEnabled(isProd: boolean, search: string): boolean {
+  return isProd || new URLSearchParams(search).get("beta") === "1";
+}
+
 export const INVITE_REFRESH_HINT = "รีเฟรชหน้าเว็บเพื่อใส่รหัสเชิญใหม่";
 
 /** ที่เก็บของเบราว์เซอร์ · ไม่มี (Node ในเทสต์ หรือเบราว์เซอร์ปิดไว้) = undefined */
