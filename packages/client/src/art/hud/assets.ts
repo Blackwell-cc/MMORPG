@@ -105,7 +105,8 @@ function hudCss(): string {
 .ahud-hit:hover,.ahud-hit:focus-visible{outline:3px solid #fff2ad;box-shadow:0 0 0 5px #1b5146}
 .ahud-tip{position:absolute;transform:translate(-50%,-100%);padding:11px 16px;background:#102b2dfc;border:2px solid #efc777;border-radius:13px;box-shadow:0 5px 16px #0006;width:max-content;font-size:17px;line-height:1.45;color:#f8efd6}
 .ahud-tip strong{color:#ffe098;font-weight:600}.ahud-tip span{display:block;color:#9bf5c9}
-.ahud-rail{position:absolute;top:0;right:0;width:294px;display:grid;gap:13px;transform-origin:100% 0}
+.ahud-rail{position:absolute;top:0;right:0;width:294px;display:grid;gap:13px;transform-origin:100% 0;transition:opacity .18s ease}
+.ahud-rail.ahud-near-gate:not(:hover):not(:focus-within){opacity:.14}
 .ahud-mini,.ahud-card{border:2px solid #dfb463;outline:2px solid #152923;border-radius:16px 7px;box-shadow:0 5px 10px #11282275;overflow:hidden}
 .ahud-mini{background:linear-gradient(#255649,#12332e);color:#fff1c9;padding:0 5px 5px}
 .ahud-mini-title{display:flex;align-items:center;gap:12px;padding:5px 7px 6px;font-weight:600;font-size:19px;line-height:1.55;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

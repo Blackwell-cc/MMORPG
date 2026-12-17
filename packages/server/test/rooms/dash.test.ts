@@ -311,7 +311,7 @@ test("ทุ่งจริง: Dash เข้าวงประตูเมื�
   const a = await join(colyseus, room, "key-dash-gate", "A");
   const tickets = transfersOf(a);
   const pa = me(room, a);
-  await dash(room, a, 0, -1);
+  await dash(room, a, 0, 1);
   for (let i = 0; i < 5; i++) {
     room.advance(50);
     await new Promise((r) => setImmediate(r));
@@ -319,7 +319,7 @@ test("ทุ่งจริง: Dash เข้าวงประตูเมื�
   await until(() => tickets.length === 1, "ได้ตั๋วไปเมือง");
   assert.equal(tickets[0]!.linkId, "town-gate");
   assert.ok(Math.hypot(pa.x - gate.x, pa.y - gate.y) <= gate.radius, `หยุดในวงประตู (${pa.x}, ${pa.y.toFixed(1)})`);
-  assert.ok(pa.y > gate.arrive!.y - DASH.distance, "ไม่พุ่งต่อจนสุดระยะหลังได้ตั๋ว");
+  assert.ok(pa.y < gate.arrive!.y + DASH.distance, "ไม่พุ่งต่อจนสุดระยะหลังได้ตั๋ว");
   assert.ok(pa.dashUntil <= clockOf(room), "dashUntil ถูกตัดเหลือเวลาที่หยุด");
   // ถือตั๋วอยู่: พุ่งไม่ได้ (รอคูลดาวน์ครบก่อน จะได้เห็นว่าเหตุผลคือ busy ไม่ใช่ cooldown · ต้องยังไม่หมดอายุตั๋ว)
   const frozenAt = { x: pa.x, y: pa.y };

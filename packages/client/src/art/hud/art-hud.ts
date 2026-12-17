@@ -7,6 +7,7 @@
 //   ปุ่มของระบบที่ยังไม่มี กดแล้วบอก "ยังไม่เปิด" สั้น ๆ ไม่ส่งอะไรไปเซิร์ฟเวอร์
 // วาดเป็นชั้น DOM ทับเกม: แผงรูปทรงวาดด้วย canvas 2D ตามโค้ดต้นฉบับของ Codex ข้อความแชทและหน้าต่างใช้ HTML
 // ชั้นนี้ไม่รับคลิก ยกเว้นปุ่มของ HUD เอง
+import { FIELD_LINKS } from "@upclass/shared/data/meadow-gates.ts";
 import type Phaser from "phaser";
 import type { ReviveView } from "../../logic/field-revive.ts";
 import { ReviveCard } from "../../ui/field-revive-card.ts";
@@ -33,6 +34,7 @@ import type {
   GrowthView,
   ShopView,
   ConnectionAction,
+  ScreenRect,
   Vec2,
 } from "../../view/renderer.ts";
 import { SettingsWindow } from "../../ui/hud-windows.ts";
@@ -378,6 +380,9 @@ export class ArtHud implements HudView {
   /** (G3.6 แชมป์) แผงฟื้นอัตโนมัติแบบ C · สร้างเมื่อล้มครั้งแรก */
   private reviveCard?: ReviveCard;
   private lastW = 0;
+  /** (G9.25) กรอบ HUD บนจอที่วัดล่าสุด · วัดใหม่ทุก 250 ms (ขนาด HUD 50–110% เควสเปิดปิด แชทยืดหด) */
+  private framesAt = -Infinity;
+  private frames: readonly ScreenRect[] = [];
   private lastH = 0;
   private lastDpr = 0;
   private destroyed = false;
@@ -624,6 +629,10 @@ export class ArtHud implements HudView {
       this.lastSelfX = view.self.x;
     }
     this.minimap = view;
+    // Keep the east gate visible at the camera boundary. Controls still work at full opacity.
+    const east = view.mapId === "meadow-01" && FIELD_LINKS.find(g => g.id === "crystal-gate");
+    const nearGate = !!(east && view.self && Math.hypot(view.self.x - east.x, view.self.y - east.y) < 520);
+    this.rail.classList.toggle("ahud-near-gate", nearGate);
     const name = view.mapName.trim() || TH.hud.mapFallback;
     if (this.miniName.textContent !== name) this.miniName.textContent = name;
     this.mini.hidden = false;
@@ -1477,6 +1486,39 @@ export class ArtHud implements HudView {
       clipped: box(clipped),
       edgeColor: r ? { top: sample(r.x + r.w / 2, r.y, "y"), left: sample(r.x, r.y + r.h / 2, "x") } : null,
     };
+  }
+
+  /** (G9.25 แชมป์) กรอบ HUD ที่ป้ายในโลกห้ามทับ · CSS px นับจากมุมซ้ายบนของแคนวาสเกม */
+  hudFrames(): readonly ScreenRect[] {
+    const now = performance.now();
+    if (now - this.framesAt < 250) return this.frames;
+    this.framesAt = now;
+    const canvas = this.scene.game.canvas;
+    if (!canvas || this.destroyed) return (this.frames = []);
+    const c = canvas.getBoundingClientRect();
+    const host = this.host.getBoundingClientRect();
+    const boxes: ScreenRect[] = [];
+    const add = (r: { left: number; top: number; right: number; bottom: number } | null) => {
+      if (r && r.right > r.left && r.bottom > r.top) boxes.push({ x: r.left - c.left, y: r.top - c.top, w: r.right - r.left, h: r.bottom - r.top });
+    };
+    const shown = (n: HTMLElement | null | undefined) => (n && n.offsetParent !== null ? n.getBoundingClientRect() : null);
+    const union = (nodes: Iterable<Element>) => {
+      const rs = [...nodes].map((n) => n.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
+      if (rs.length === 0) return null;
+      return { left: Math.min(...rs.map((r) => r.left)), top: Math.min(...rs.map((r) => r.top)), right: Math.max(...rs.map((r) => r.right)), bottom: Math.max(...rs.map((r) => r.bottom)) };
+    };
+    // กล่องสถานะวาดบน canvas: ใช้กล่องที่วาดจริงตามแบบ (พิกัดของ host)
+    const sh = V34.status.shell;
+    const wallet = V34.status.wallet;
+    const st = this.status.screen({ x: sh.x, y: sh.y, w: sh.w, h: wallet.y + wallet.h - sh.y });
+    add({ left: host.left + st.x, top: host.top + st.y, right: host.left + st.x + st.w, bottom: host.top + st.y + st.h });
+    add(union(this.shortcuts.el.querySelectorAll(".ahud-hit")));
+    add(shown(this.mini));
+    add(shown(this.questCard));
+    add(shown(this.chatBox));
+    add(union(this.hotbar.el.querySelectorAll(".ahud-hit")));
+    add(union(this.menu.el.querySelectorAll(".ahud-hit")));
+    return (this.frames = boxes);
   }
 
   private debug() {

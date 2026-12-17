@@ -1,3 +1,4 @@
+import { FIELD_SPRITES } from "@upclass/shared/data/meadow-gates.ts";
 // ภาพแมพแบบแยกชิ้นตาม manifest.json ของ Codex (ทุ่งใบอ่อน v64) · เจ้าของไฟล์: หัวหน้า (12 ธ.ค. 2026)
 //
 // - พื้น: ชิ้น 960 × 720 หน่วยโลก 48 ชิ้น (8 × 6) โหลดเฉพาะชิ้นที่อยู่ในกล้องและรอบ ๆ
@@ -274,8 +275,11 @@ export class MapArt {
       if (m.width !== this.layout.width || m.height !== this.layout.height) {
         console.warn(`[map-art] ขนาด manifest (${m.width}×${m.height}) ไม่ตรงผัง ${this.layout.id} (${this.layout.width}×${this.layout.height})`);
       }
+      const field = this.layout.id === "meadow-01";
+      if (field) Object.assign(m.sprites, FIELD_SPRITES);
       const placed: PlacedProp[] = [];
       this.layout.props.forEach((p, index) => {
+        if (field && p.id.startsWith("edge-south") && Math.abs(p.x - 5500) < 100) return;
         const spec = m.sprites[p.id];
         if (!spec) {
           console.warn(`[map-art] ไม่มีภาพของ ${p.id}`);

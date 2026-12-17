@@ -3,7 +3,7 @@
 // เปิด Chrome headless 2 ตัว (ผู้เล่น ก และ ข) แบบเกมจริง ไม่มี ?map= : หน้าเว็บเข้าห้องทุ่งก่อน เซิร์ฟเวอร์ตอบ JOIN_REDIRECT_CODE
 // พาไปห้องเมืองเอง (เซิร์ฟเวอร์ทดสอบรันด้วย --start-map town-01 ตัวละครใหม่จึงเริ่มที่เมือง)
 // --new-player (13 ธ.ค.): เส้นทางจริงของผู้เล่นใหม่ เซิร์ฟเวอร์ทดสอบรัน *ไม่ใส่* --start-map ตัวละครใหม่เกิดในทุ่งตามกติกาจริง
-//   0. ทั้งคู่เกิดในทุ่ง (ไม่มีการพาไปห้องอื่น มีช่องลัดโจมตี) → เดินด้วย A* ไปหน้าประตูเมือง (6620,560) → เดินเข้าประตู
+//   0. ทั้งคู่เกิดในทุ่ง (ไม่มีการพาไปห้องอื่น มีช่องลัดโจมตี) → เดินด้วย A* ไปหน้าประตูเมือง (5500,3990) → เดินเข้าประตู
 //      → จอเปลี่ยนแมพ → ถึงลานกิลด์ที่จุดมาถึง (ไม่เดินต่อเองจากปุ่มที่ค้าง) แล้วทำข้อ 1-8 ตามปกติ
 //      (ข้อ 1 ตรวจว่าเข้าเมืองโดยเดินผ่านประตู ไม่ใช่ 4310)
 // คุมด้วยปุ่มและเมาส์จริงผ่าน DevTools protocol อ่านสถานะจาก window.__upclass แล้วตรวจ:
@@ -16,8 +16,8 @@
 //   5b. ก เดินไปหลังอาคารกิลด์ (3558,424): อาคารที่บังตัวเราจางลง (ภาพ 05b)
 //   6. ข เห็น ก ที่ตำแหน่งเดียวกับที่เซิร์ฟเวอร์ยืนยัน
 //   6b. แผนที่ใหญ่ในเมือง: M เปิด (ภาพ v71/map/town-01.webp ชื่อ "หมู่บ้านนักผจญภัย" จุดสำคัญ 11 จุด ประตูทุ่งเปิด) Esc ปิด
-//   7. ย้ายแมพไปกลับ 3 รอบ (--rounds N): ก เดินเข้าประตูเมือง (6060,550) → จอเปลี่ยนแมพ (อย่างน้อย 400 ms) → ถึงทุ่งที่ (6620,720)
-//      (มีช่องลัดโจมตี ไม่เดินต่อเองจากปุ่มที่ค้าง) → เดินเข้าประตูทุ่ง (6620,560) → กลับเมืองที่ (6060,785) · ภารกิจยัง 1/1
+//   7. ย้ายแมพไปกลับ 3 รอบ (--rounds N): ก เดินเข้าประตูเมือง (6060,550) → จอเปลี่ยนแมพ (อย่างน้อย 400 ms) → ถึงทุ่งที่ (5500,3808)
+//      (มีช่องลัดโจมตี ไม่เดินต่อเองจากปุ่มที่ค้าง) → เดินเข้าประตูทุ่ง (5500,3990) → กลับเมืองที่ (6060,785) · ภารกิจยัง 1/1
 //      รอบ 1, 3: ข อยู่เมือง เห็น ก หายตอนออก และปรากฏที่จุดมาถึงตอนกลับ · รอบ 2: ข ไปรอที่ทุ่ง เห็น ก ปรากฏที่จุดมาถึงฝั่งทุ่งและหายตอนกลับ
 //   7b. ก รีโหลดแท็บเดิม (ห้องที่จำไว้ในแท็บ) → กลับห้องเมือง ตัวเดิม ไม่ซ้ำตัว
 //   7c. ก ออกเกมตอนอยู่เมือง (ปิดแท็บ) แล้วเปิดแท็บใหม่ไม่มี ?map= ทันที → เข้าทุ่งแล้วถูกพาไปเมือง
@@ -444,7 +444,7 @@ const RESOURCE_JS = `(() => {
 })()`;
 
 const me = (v) => v?.players.find((p) => p.self);
-/** ประตูเมืองฝั่งเมือง (v69 meadow-gate (6060,550) มาถึง (6060,785)) และฝั่งทุ่ง (town-gate (6620,560) มาถึง (6620,720)) */
+/** ประตูเมืองฝั่งเมือง (v69 meadow-gate (6060,550) มาถึง (6060,785)) และฝั่งทุ่ง (town-gate (5500,3990) มาถึง (5500,3808)) */
 const TOWN_GATE = TOWN_01.links.find((l) => l.to === "meadow-01");
 const MEADOW_GATE = MEADOW_01.links.find((l) => l.to === "town-01");
 /** ความลื่นและการโหลดภาพ (กล่อง ?fps=1 · performance.memory ของ Chrome · ตัวนับของ MapArt) */
@@ -2537,8 +2537,8 @@ async function main() {
         await a.shot("00a-meadow-spawn");
         await b.shot("00a-meadow-spawn");
         // เดินพร้อมกันไปหน้าประตู (ใต้วงประตู) คนละข้างเล็กน้อย
-        const nearA = snap("meadow-01", { x: gate.x - 36, y: gate.y + gate.radius + 110 });
-        const nearB = snap("meadow-01", { x: gate.x + 36, y: gate.y + gate.radius + 110 });
+        const nearA = snap("meadow-01", { x: gate.x - 36, y: gate.y - gate.radius - 110 });
+        const nearB = snap("meadow-01", { x: gate.x + 36, y: gate.y - gate.radius - 110 });
         const routeLen = Math.round(routeLength(findRoute(MAPS["meadow-01"].grid, spawnA, nearA) ?? []));
         const w0 = Date.now();
         const [okA, okB] = await Promise.all([walkTo(a, "meadow-01", nearA, 24, 60_000), walkTo(b, "meadow-01", nearB, 24, 60_000)]);
@@ -2557,7 +2557,7 @@ async function main() {
             }
             return false;
           };
-          await walkTo(p, "meadow-01", snap("meadow-01", { x: gate.x, y: gate.y + gate.radius - 10 }), 6, 15_000, ticket);
+          await walkTo(p, "meadow-01", snap("meadow-01", { x: gate.x, y: gate.y - gate.radius + 10 }), 6, 15_000, ticket);
           if (!(await ticket())) {
             const held = new Set();
             await setKeys(p, held, { x: 0, y: -1 });
@@ -2988,7 +2988,7 @@ async function main() {
         try {
           if (bInMeadow) {
             await cross(b, "town-01", TOWN_GATE, "meadow-01");
-            await walkTo(b, "meadow-01", snap("meadow-01", { x: MEADOW_GATE.arrive.x + 170, y: MEADOW_GATE.arrive.y + 110 }), 16, 10_000);
+            await walkTo(b, "meadow-01", snap("meadow-01", { x: MEADOW_GATE.arrive.x + 170, y: MEADOW_GATE.arrive.y - 110 }), 16, 10_000);
           }
           const out = await cross(a, "town-01", TOWN_GATE, "meadow-01", i === 1 ? "07-transfer-screen" : undefined);
           const hudMeadow = await a.eval(HUD_JS);
@@ -3142,7 +3142,7 @@ async function main() {
         await sleep(800);
         await a.shot("09b-town-gate-sign");
         await cross(a, "town-01", TOWN_GATE, "meadow-01");
-        await stop("meadow-gate", "meadow-01", { x: MEADOW_GATE.arrive.x, y: MEADOW_GATE.arrive.y + 60 });
+        await stop("meadow-gate", "meadow-01", { x: MEADOW_GATE.arrive.x, y: MEADOW_GATE.arrive.y - 60 });
         // แผนที่ทุ่ง: ทางที่ยังไม่เปิด (ถ้ำ) มีป้าย "ยังไม่เปิด" + กุญแจ · ตัวติดตามในทุ่งแตะได้ (อ่านอย่างเดียว)
         await a.key("KeyM");
         meadowMap = await waitFor("แผนที่ทุ่งเปิด", async () => {

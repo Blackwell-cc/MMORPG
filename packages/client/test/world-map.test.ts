@@ -5,18 +5,18 @@ import { fitWorldMap, labelsUnderMarks, mapPercent, worldMapMarkers } from "../s
 
 test("big map of meadow-01: all 11 landmarks named once, town gate is an open exit, cave is marked not open", () => {
   const markers = worldMapMarkers(MEADOW_01);
-  assert.equal(markers.length, MEADOW_01.landmarks!.length);
-  assert.equal(markers.length, 11);
+  assert.equal(markers.length, MEADOW_01.landmarks!.length + 3);
+  assert.equal(markers.length, 14);
   const names = markers.map((m) => m.name);
   assert.equal(new Set(names).size, names.length, "no name twice");
   const exits = markers.filter((m) => m.exit);
-  assert.deepEqual(exits.map((m) => m.exit!.id).sort(), ["cave", "town-gate"]);
+  assert.deepEqual(exits.map((m) => m.exit!.id).sort(), ["cave", "crystal-gate", "hollow-gate", "reserve-gate", "town-gate"]);
   const open = Object.fromEntries(exits.map((m) => [m.exit!.id, m.exit!.open]));
-  assert.deepEqual(open, { "town-gate": true, cave: false }, "town gate leads to the guild plaza (v68), cave still leads nowhere");
+  assert.deepEqual(open, { "town-gate": true, cave: false, "reserve-gate": false, "hollow-gate": false, "crystal-gate": false }, "town gate leads to the guild plaza (v68), cave still leads nowhere");
   // ป้ายทางออกอยู่ที่จุดเชื่อมจริง (ยืนตรงนั้นแล้วเซิร์ฟเวอร์จะพาไป เมื่อเปิดใช้)
   const gate = exits.find((m) => m.exit!.id === "town-gate")!;
-  assert.deepEqual([gate.x, gate.y], [6_620, 560]);
-  assert.equal(gate.name, "ประตูเมืองนักผจญภัย");
+  assert.deepEqual([gate.x, gate.y], [5_500, 3990]);
+  assert.equal(gate.name, "หมู่บ้านนักผจญภัย");
 });
 
 test("a link with no landmark nearby still gets its own label, and an open link is not marked closed", () => {
