@@ -14,6 +14,13 @@ import type { GameLink } from "../net/link.ts";
 import type { StorageResult } from "../net/shop-protocol.ts";
 import type { HudView } from "../view/renderer.ts";
 
+/**
+ * (G18.15 แชมป์ 17 ธ.ค.) ฝาก/เบิกทั้งหมด: กองที่ส่งไปแล้วไม่ได้คำตอบภายใน TUNING.pendingTimeoutMs = ส่งคำขอเดิมซ้ำด้วยรหัสเดิม
+ * (เซิร์ฟเวอร์จำคำขอ ได้ผลเดิม ไม่ย้ายซ้ำ) ได้ไม่เกินเท่านี้ครั้งต่อกอง แล้วจึงหยุดคิวและแจ้งหมดเวลา
+ * เดิมหมดเวลาครั้งเดียวคิวจบทันที แต่คำตอบที่มาช้ายังย้ายกองนั้น: e2e town 8k เห็น "ย้าย 1 จาก 28 แล้วค้าง" ตอนเซิร์ฟเวอร์ทดสอบโหลดหนัก
+ */
+export const BULK_RESENDS = 3;
+
 export interface StorageHost {
   readonly link: GameLink;
   readonly hud: HudView;
@@ -41,7 +48,7 @@ export class StorageControl {
   private clerkId = STORAGE_NPC_ID;
   private listener: ((v: StorageView) => void) | undefined;
   /** (N19) ฝาก/เบิกทั้งหมดที่กำลังวิ่ง: ส่งทีละกอง กองถัดไปส่งเมื่อผลกองก่อนหน้ามาถึงเท่านั้น */
-  private bulk: { kind: BulkKind; total: number; moved: number; currentId: string | undefined; keep?: BulkKeep } | undefined;
+  private bulk: { kind: BulkKind; total: number; moved: number; currentId: string | undefined; resends: number; keep?: BulkKeep } | undefined;
   private stepping = false;
   /** ทดสอบ (window.__upclass.storage) */
   readonly log: Array<{ requestId: string; kind: string; ok: boolean; reason?: string; duplicate: boolean; rejected?: boolean }> = [];
@@ -133,6 +140,12 @@ export class StorageControl {
     const fresh = pending !== undefined && this.done.first(r.requestId);
     this.log.push({ requestId: r.requestId, kind: r.kind, ok: r.ok, ...(r.reason ? { reason: r.reason } : {}), duplicate: !fresh });
     if (this.log.length > 50) this.log.shift();
+    // (G18.15) ระหว่างฝาก/เบิกทั้งหมด ผลซ้ำของคำขอที่ส่งซ้ำ (หมดเวลารอ) อาจมาหลังผลของกองถัดไป: ไม่แทนที่ด้วยของที่อาจเก่ากว่า
+    // ผลถัดไปของคิวมีกระเป๋าและคลังทั้งใบอยู่แล้ว
+    if (!fresh && this.bulk) {
+      this.emit();
+      return;
+    }
     // ผลทุกชนิด (รวมสำเร็จช้าหลังหมดเวลารอ และผลซ้ำ) มีกระเป๋าและคลังทั้งใบตอนตอบ: แทนที่ทั้งใบเสมอ ไม่งั้นหน้าต่างค้างของเก่า
     if (Array.isArray(r.inventory?.stacks)) this.host.applyInventory(r.inventory);
     if (r.storage && Array.isArray(r.storage.stacks)) this.snapshot = { maxSlots: r.storage.maxSlots, stacks: r.storage.stacks.map((s) => ({ ...s })) };
@@ -171,8 +184,17 @@ export class StorageControl {
   expire(now: number): void {
     const gone = this.pending.expire(now, TUNING.pendingTimeoutMs);
     if (gone.length === 0) return;
-    if (this.bulk && gone.some((g) => g.requestId === this.bulk?.currentId)) this.finishBulk(TH.requestTimeout);
-    else {
+    const b = this.bulk;
+    const current = b && gone.find((g) => g.requestId === b.currentId);
+    if (b && current) {
+      // (G18.15) คำตอบช้า (เซิร์ฟเวอร์โหลดหนัก) หรือหาย: ส่งรหัสเดิมซ้ำแล้วรอต่อ · ครบจำนวนแล้วจึงหยุด
+      if (b.resends < BULK_RESENDS && this.host.link.status === "connected" && this.sendAgain(current.requestId, current.data)) {
+        b.resends++;
+        this.pending.add(current.requestId, current.data, now);
+        return;
+      }
+      this.finishBulk(TH.requestTimeout);
+    } else {
       this.host.hud.notice(TH.requestTimeout, "warn");
       this.emit();
     }
@@ -180,11 +202,14 @@ export class StorageControl {
 
   /** กลับเข้าห้องเดิม: ส่งคำขอที่ค้างซ้ำด้วยรหัสเดิม (เซิร์ฟเวอร์ไม่ย้ายซ้ำ) */
   resend(): void {
+    for (const { requestId, data } of this.pending.resendAll(performance.now())) this.sendAgain(requestId, data);
+  }
+
+  /** ส่งคำขอที่ค้างซ้ำด้วยรหัสและเนื้อหาเดิม · false = ส่งไม่ได้ */
+  private sendAgain(requestId: string, data: StorageData): boolean {
     const { link } = this.host;
-    for (const { requestId, data } of this.pending.resendAll(performance.now())) {
-      if (data.kind === "deposit") link.sendStorageDeposit?.({ requestId, npcId: this.clerkId, stackId: data.stackId, qty: data.qty });
-      else link.sendStorageWithdraw?.({ requestId, npcId: this.clerkId, slot: data.slot, qty: data.qty });
-    }
+    if (data.kind === "deposit") return link.sendStorageDeposit?.({ requestId, npcId: this.clerkId, stackId: data.stackId, qty: data.qty }) ?? false;
+    return link.sendStorageWithdraw?.({ requestId, npcId: this.clerkId, slot: data.slot, qty: data.qty }) ?? false;
   }
 
   /** ได้ห้องใหม่ (ย้ายแมพ): คำขอที่ค้างเป็นของห้องเดิม · คลังที่เปิดอยู่ปิดทิ้ง (ต้องคุยกับเจ้าหน้าที่ใหม่) */
@@ -213,7 +238,7 @@ export class StorageControl {
       this.host.hud.notice(TH.notConnected, "warn");
       return false;
     }
-    this.bulk = { kind, total, moved: 0, currentId: undefined, ...(keep ? { keep } : {}) };
+    this.bulk = { kind, total, moved: 0, currentId: undefined, resends: 0, ...(keep ? { keep } : {}) };
     this.stepBulk();
     return true;
   }
@@ -241,6 +266,7 @@ export class StorageControl {
     }
     if (!sent) return this.finishBulk(TH.storage.fail);
     b.currentId = this.pending.find(() => true);
+    b.resends = 0;
     this.emit();
   }
 
