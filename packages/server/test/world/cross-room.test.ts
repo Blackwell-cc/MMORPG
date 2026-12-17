@@ -414,11 +414,17 @@ test("ตัวละครเดียวอยู่ได้ห้องเ�
   const { field, town } = await openRooms();
   const KEY = "cross-key-one-room";
   const IN_FIELD: JoinRedirect = { reason: "in-other-room", mapId: FIRST_MAP.id, roomName: ROOM_FIELD };
-  const p = await enter(field, KEY);
+  let p = await enter(field, KEY);
 
-  // เล่นอยู่ในทุ่ง: เข้าเมืองไม่ได้ (บอกว่าตัวละครอยู่ทุ่ง) · เข้าทุ่งซ้ำ = already-playing เหมือนเดิม
+  // เล่นอยู่ในทุ่ง: เข้าเมืองไม่ได้ (บอกว่าตัวละครอยู่ทุ่ง)
   assert.deepEqual(await redirected(enter(town, KEY)), IN_FIELD);
-  await assert.rejects(enter(field, KEY), /already-playing/);
+  // (G18.26) เข้าทุ่งซ้ำขณะหน้าเก่ายังต่ออยู่ = หน้าใหม่รับช่วงที่ห้องเดิม หน้าเก่าถูกตัดด้วย CLOSE_CODE_MOVED · ทะเบียนยังชี้ทุ่ง
+  const old = p;
+  p = await enter(field, KEY);
+  await until(() => old.closedWith !== null, "หน้าเก่าถูกตัด");
+  assert.equal(old.closedWith, CLOSE_CODE_MOVED);
+  assert.equal(field.state.players.size, 1, "ไม่มีตัวละครซ้ำ");
+  assert.equal(getPresence().where(at(field, p).id)?.roomId, field.roomId);
   // แม้แมพล่าสุดจะเป็นเมือง ตัวละครที่อยู่ทุ่งก็ยังเข้าเมืองไม่ได้ถ้าไม่มีตั๋ว
   await services.world.setLastMap(at(field, p).id, TOWN_MAP_ID);
   assert.deepEqual(await redirected(enter(town, KEY)), IN_FIELD);

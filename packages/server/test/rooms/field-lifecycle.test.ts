@@ -3,7 +3,7 @@ import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import type { ColyseusTestServer } from "@colyseus/testing";
 import { bootFreePort } from "./boot-free-port.ts";
-import { C2S, FIRST_MAP, ROOM_FIELD } from "@upclass/shared";
+import { C2S, CLOSE_CODE_MOVED, FIRST_MAP, ROOM_FIELD } from "@upclass/shared";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import { MEADOW_01 } from "@upclass/shared/data/maps.ts";
 import { FIELD_SLIME_COUNT, SLIME_LEAF } from "@upclass/shared/data/slime.ts";
@@ -131,10 +131,24 @@ test("หลุดแล้วเปิดหน้าเกมใหม่ (ไ
   assert.equal(fresh.rewards[0]!.exp, 24);
 });
 
-test("เข้าห้องซ้ำขณะยังเล่นอยู่ถูกปฏิเสธ และตรวจตัวเลือกตอนเข้า", async () => {
-  const { room } = await makeRoom(colyseus, { slimes: [], spawn: { x: 1000, y: 800 } });
-  await join(colyseus, room, "key-duplicate-01", "A");
-  await assert.rejects(join(colyseus, room, "key-duplicate-01", "A"), /already-playing/);
+test("(G18.26) เข้าห้องซ้ำขณะหน้าเก่ายังเล่นอยู่: หน้าใหม่รับช่วงสถานะเดิม หน้าเก่าถูกตัดด้วย CLOSE_CODE_MOVED · ตรวจตัวเลือกตอนเข้า", async () => {
+  const { room } = await makeRoom(colyseus, { slimes: [{ x: 1100, y: 800 }], spawn: { x: 1000, y: 800 } });
+  const first = await join(colyseus, room, "key-duplicate-01", "A");
+  await earnAndMove(room, first);
+  const before = snapshot(room, first.sessionId);
+  let closedWith: number | null = null;
+  first.sdk.onLeave((code: number) => {
+    closedWith = code;
+  });
+  const second = await join(colyseus, room, "key-duplicate-01", "A");
+  assert.notEqual(second.sessionId, first.sessionId);
+  assert.equal(room.state.players.size, 1, "เหลือตัวละครเดียว");
+  assert.deepEqual(snapshot(room, second.sessionId), before, "รับสถานะเดิมทั้งหมด ไม่โหลดจากบันทึก");
+  await until(() => closedWith !== null, "หน้าเก่าถูกตัด");
+  assert.equal(closedWith, CLOSE_CODE_MOVED, "หน้าเก่าไม่ต่อใหม่เอง");
+  await sleep(50);
+  assert.equal(room.state.players.size, 1, "หน้าเก่าออกแล้วไม่ลบตัวละครของหน้าใหม่");
+  assert.equal(room.state.players.get(second.sessionId)!.disconnected, false);
   await assert.rejects(join(colyseus, room, "short", "A"), /bad-player-key/);
   await assert.rejects(join(colyseus, room, "x".repeat(65), "A"), /bad-player-key/);
   await assert.rejects(join(colyseus, room, "key-name-too-long", "ชื่อยาวเกินสิบหกตัวอักษร"), /name-too-long/);
