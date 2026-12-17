@@ -14,6 +14,7 @@
 //   17. ก เปิดหน้าใหม่ แท็บบล็อกยังมี ข (จากเซิร์ฟเวอร์) · ปลดจากแท็บบล็อก · ข เพิ่มเพื่อน = เป็นเพื่อน
 //       · ก บล็อกจาก ··· เพื่อนยังเป็นเพื่อน ข ไม่เห็นพื้นที่ ก · ปลดแล้วเห็นอีก
 //   บล็อกอยู่หลังเซิร์ฟเวอร์เริ่มใหม่ ตรวจในเทสต์ packages/server/test/chat/chat-blocks-saved.test.ts
+//   (G11.40) ข้อ 15–16 ตรวจเมนูชื่ออยู่ในจอและอยู่ชั้นบนสุด ทั้งกลางเมนูและตรงที่ทับบรรทัดคำแนะนำปุ่ม (elementFromPoint)
 //  (G18.26) 18. ข ปิดหน้าแล้วเปิดใหม่ทันที (ไม่รอออฟไลน์) เข้าเกมได้ภายใน 15 วินาที
 //   19. ข เปิดแท็บที่สองตัวละครเดิม (Chrome เดียวกัน = playerKey เดียวกัน) แท็บใหม่เข้าเกม แท็บเก่าหยุดที่ moved ไม่แย่งคืน
 //
@@ -450,6 +451,31 @@ async function nameMenu(page, text) {
 }
 /** เมนูชื่อแชตอยู่ในจอทั้งเมนู (ไม่ล้นล่าง) */
 const menuInside = (page) => page.eval(`(() => { const r = document.querySelector('.chat-a-pop[data-kind="name"]')?.getBoundingClientRect(); return !!r && r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth })()`);
+/**
+ * (G11.40) เมนูชื่อแชตอยู่ชั้นบนสุด: ที่กลางเมนู และกลางส่วนที่ทับบรรทัดคำแนะนำปุ่ม (ถ้าทับ)
+ * คำแนะนำไม่รับเมาส์ (pointer-events none) elementFromPoint จึงมองข้าม ตอนตรวจเปิดให้รับชั่วคราวแล้วคืนค่า
+ */
+const menuOnTop = (page) => page.eval(`(() => {
+  const pop = document.querySelector('.chat-a-pop[data-kind="name"]');
+  if (!pop) return { ok: false, overlap: false, hits: [] };
+  const help = document.querySelector(".ahud-help");
+  const r = pop.getBoundingClientRect();
+  const pts = [[r.left + r.width / 2, r.top + r.height / 2]];
+  const h = help && !help.hidden && help.textContent ? help.getBoundingClientRect() : null;
+  const x0 = h ? Math.max(r.left, h.left) : 0, x1 = h ? Math.min(r.right, h.right) : 0;
+  const y0 = h ? Math.max(r.top, h.top) : 0, y1 = h ? Math.min(r.bottom, h.bottom) : 0;
+  const overlap = x1 - x0 > 2 && y1 - y0 > 2;
+  if (overlap) pts.push([(x0 + x1) / 2, (y0 + y1) / 2]);
+  const old = help ? help.style.pointerEvents : "";
+  if (help) help.style.pointerEvents = "auto";
+  try {
+    const hits = pts.map(([x, y]) => pop.contains(document.elementFromPoint(x, y)));
+    return { ok: hits.every(Boolean), overlap, hits };
+  } finally {
+    if (help) help.style.pointerEvents = old;
+  }
+})()`);
+const onTopText = (t) => `บนสุด ${t.ok ? "ใช่" : "ไม่"} (ทับคำแนะนำ ${t.overlap ? "ใช่" : "ไม่"})`;
 /** เปิดแผงเพื่อน (ถ้ายังปิด) ไปแท็บบล็อก · คืนชื่อในแท็บ */
 async function blockedTab(page) {
   if (!(await page.social())?.panelOpen) await page.key("KeyO");
@@ -615,10 +641,12 @@ async function main() {
     // ---------- 9 ----------
     await check(9, "ข ปิดหน้าเกม · ก เห็น ข ออฟไลน์พร้อมเวลาเห็นล่าสุด · ข เปิดใหม่ ออนไลน์ รายชื่อกลับมาครบ", async () => {
       await b.send("Page.navigate", { url: "about:blank" });
+      // (G18.22) งบ 30 วินาที: ปิดหน้าตอนเครื่องหนักซ็อกเก็ตอาจไม่ปิดเรียบร้อย เซิร์ฟเวอร์รู้จากปิงไม่ตอบ (3 วินาที × 2 ≈ 6–9 วินาที)
+      // + เผื่อย้ายแมพ FRIENDS.travelGraceMs 8 วินาที + รอบส่ง syncMs 1 วินาที ≈ 15–18 วินาทีก่อนเครื่องช้า · 20 วินาทีเดิมตึงเกิน
       const off = await waitFor("ก เห็น ข ออฟไลน์", async () => {
         const f = friendOf(await snapOf(a), NAMES.b);
         return f && !f.online ? f : undefined;
-      }, 20_000).catch(() => undefined);
+      }, 30_000).catch(() => undefined);
       await sleep(400);
       const ago = await a.eval(`document.querySelector('${rowSel(idB)} .frd-ago')?.textContent ?? ""`);
       await a.shot("09a-offline");
@@ -710,6 +738,7 @@ async function main() {
       await waitFor("ก เห็นข้อความ ข", () => chatHas(a, HELLO), 8_000);
       const items = await nameMenu(a, HELLO);
       const inside = await menuInside(a);
+      const top = await menuOnTop(a);
       const inParty = !!(await a.party())?.view?.members.some((m) => m.playerId === idB);
       await a.shot("15a-chat-name-menu");
       await a.press('.chat-a-pop[data-kind="name"] .chat-a-do', "ดูโปรไฟล์");
@@ -731,7 +760,7 @@ async function main() {
       await a.key("Escape");
       const want = ["ดูโปรไฟล์", ...(inParty ? [] : ["เชิญเข้าปาร์ตี้"])];
       const menuOk = want.every((x) => items.includes(x)) && !items.includes("เพิ่มเพื่อน") && (inParty ? !items.includes("เชิญเข้าปาร์ตี้") : true);
-      return { pass: menuOk && inside && p.name === NAMES.b && !!w && got, detail: `เมนู [${items.join(", ")}] (ปาร์ตี้เดียวกัน ${inParty ? "ใช่" : "ไม่"}) อยู่ในจอ ${inside ? "ใช่" : "ไม่"} · โปรไฟล์ ${p.name} · แท็บ ${w?.tab ?? "ไม่เปลี่ยน"} ถึง ${w?.peer ?? "-"} · ข ได้รับ ${got ? "ใช่" : "ไม่"}` };
+      return { pass: menuOk && inside && top.ok && p.name === NAMES.b && !!w && got, detail: `เมนู [${items.join(", ")}] (ปาร์ตี้เดียวกัน ${inParty ? "ใช่" : "ไม่"}) อยู่ในจอ ${inside ? "ใช่" : "ไม่"} ${onTopText(top)} · โปรไฟล์ ${p.name} · แท็บ ${w?.tab ?? "ไม่เปลี่ยน"} ถึง ${w?.peer ?? "-"} · ข ได้รับ ${got ? "ใช่" : "ไม่"}` };
     });
 
     // ---------- 16 ----------
@@ -753,13 +782,14 @@ async function main() {
       await b.press(".chat-a-tab", "ส่วนตัว");
       const items = await nameMenu(b, SECRET);
       const inside = await menuInside(b);
+      const top = await menuOnTop(b);
       await b.shot("16c-name-menu-b");
       await b.press('.chat-a-pop[data-kind="name"] .chat-a-do', "เพิ่มเพื่อน");
       await waitFor("ข กล่องเพิ่มเพื่อน", async () => (await b.social())?.dialog === "add", 4_000);
       await b.press('.frd-dialog[data-kind="add"] .frd-gold');
       const r = await waitFor("ข ผลคำขอ", () => lastResult(b, "request"), 6_000).catch(() => undefined);
       await b.shot("16b-request-blocked");
-      return { pass: saved && inside && tab.includes(NAMES.b) && !leaked && items.includes("เพิ่มเพื่อน") && r?.ok === false && r.reason === "unavailable", detail: `รายชื่อบล็อก ${saved ? "มี ข" : "ไม่มี"} · แท็บบล็อก [${tab.join(", ")}] · ข้อความหลังบล็อกถึง ก ${leaked ? "ใช่ (ผิด)" : "ไม่"} · เมนู ข [${items.join(", ")}] อยู่ในจอ ${inside ? "ใช่" : "ไม่"} · คำขอ ${r ? (r.ok ? "สำเร็จ (ผิด)" : r.reason) : "ไม่มีผล"}` };
+      return { pass: saved && inside && top.ok && tab.includes(NAMES.b) && !leaked && items.includes("เพิ่มเพื่อน") && r?.ok === false && r.reason === "unavailable", detail: `รายชื่อบล็อก ${saved ? "มี ข" : "ไม่มี"} · แท็บบล็อก [${tab.join(", ")}] · ข้อความหลังบล็อกถึง ก ${leaked ? "ใช่ (ผิด)" : "ไม่"} · เมนู ข [${items.join(", ")}] อยู่ในจอ ${inside ? "ใช่" : "ไม่"} ${onTopText(top)} · คำขอ ${r ? (r.ok ? "สำเร็จ (ผิด)" : r.reason) : "ไม่มีผล"}` };
     });
 
     // ---------- 17 ----------
