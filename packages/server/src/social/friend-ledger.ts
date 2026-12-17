@@ -35,6 +35,8 @@ export interface PlayerCard {
 }
 
 export interface FriendCommit {
+  /** มี = จำผลแรกของรหัสนี้ (ตาราง friend_results) ส่งรหัสเดิมซ้ำได้ผลเดิม ops ว่าง ไม่เขียนซ้ำ · ไม่มี = ไม่จำ (ทดสอบ) */
+  requestId?: string;
   playerId: string;
   targetId: string;
   action: FriendAction;
@@ -70,6 +72,15 @@ export interface FriendLedger {
    * on = บล็อก (บล็อกอยู่แล้ว = คงเวลาเดิม) · off = ปลด (ไม่ได้บล็อก = ไม่เปลี่ยน)
    * คืน false = ไม่เขียน (บล็อกตัวเอง หรือผู้เล่นฝั่งใดไม่มีในฐานข้อมูล)
    * commitFriend นับบล็อกในตารางนี้ด้วย (ทั้งสองทิศ) คนที่บล็อกกันขอเป็นเพื่อนหรือตอบรับไม่ได้แม้อีกฝ่ายไม่ได้ออนไลน์
+   * keep = เก็บสูงสุดกี่คน เกินแล้วตัดคนเก่าสุดในรายการเดียวกัน (คนที่เพิ่งบล็อกอยู่เสมอ)
    */
-  setBlock(blockerId: string, blockedId: string, on: boolean, now: number): Promise<boolean>;
+  setBlock(blockerId: string, blockedId: string, on: boolean, now: number, keep?: number): Promise<boolean>;
+}
+
+/**
+ * เป็นเพื่อนกันไหม จากแถวสองฝั่ง (ปกติมีครบคู่เสมอเพราะเขียนในรายการเดียว · แถวฝั่งเดียวเกิดจากแก้ไฟล์มือเท่านั้น)
+ * ลบเพื่อน = ฝั่งใดฝั่งหนึ่งพอ (ล้างแถวค้าง) · อย่างอื่นต้องครบสองฝั่ง (ขอ/ตอบรับใหม่ได้ แล้ว link เติมฝั่งที่ขาด)
+ */
+export function linkedFor(action: FriendAction, mine: boolean, theirs: boolean): boolean {
+  return action === "remove" ? mine || theirs : mine && theirs;
 }

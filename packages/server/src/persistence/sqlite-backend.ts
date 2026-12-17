@@ -210,10 +210,10 @@ class SqliteSaveBackend implements SaveBackend {
     return blockListSql(this.#friends, playerId);
   }
 
-  async setBlock(blockerId: string, blockedId: string, on: boolean, now: number): Promise<boolean> {
+  async setBlock(blockerId: string, blockedId: string, on: boolean, now: number, keep?: number): Promise<boolean> {
     assertText(blockerId, "blockerId");
     assertText(blockedId, "blockedId");
-    return this.#transaction(on ? "block.on" : "block.off", () => setBlockSql(this.#friends, blockerId, blockedId, on, now));
+    return this.#transaction(on ? "block.on" : "block.off", () => setBlockSql(this.#friends, blockerId, blockedId, on, now, keep));
   }
 
   async applyKillReward(input: {

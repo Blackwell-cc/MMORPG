@@ -1,6 +1,8 @@
 // เพื่อนและคำขอในหน่วยความจำ (G11.17 · แชมป์ ทีม E 16 ธ.ค. 2026) · ใช้ทดสอบและเปิดเล่นในเครื่อง ปิดเซิร์ฟเวอร์แล้วหาย
 // ตัดสินด้วย decideFriend ชุดเดียวกับ SQLite (persistence/friend-sql.ts) ผลจึงตรงกัน
 import { decideFriend, type FriendStep } from "@upclass/shared/rules/friends.ts";
+import { FRIENDS } from "@upclass/shared/data/friends.ts";
+import { linkedFor } from "../social/friend-ledger.ts";
 import { playerNameKey } from "@upclass/shared/rules/player-name.ts";
 import type { BlockEntry, FriendCommit, FriendGraph, FriendLedger, NameLookup, PlayerCard } from "../social/friend-ledger.ts";
 
@@ -21,9 +23,50 @@ export function createMemoryFriendLedger(players: MemoryPlayers): FriendLedger {
   const seen = new Map<string, number>();
   /** ผู้บล็อก|ผู้ถูกบล็อก → เวลา */
   const blocks = new Map<string, number>();
+  /** ผู้เล่น → requestId → ผลแรก (เหมือน friend_results) */
+  const results = new Map<string, Map<string, FriendStep>>();
   const pair = (a: string, b: string) => `${a}|${b}`;
   const count = <V>(map: Map<string, V>, side: 0 | 1, id: string) => [...map.keys()].filter((k) => k.split("|")[side] === id).length;
   const touch = (id: string, now: number) => seen.set(id, now);
+
+  /** ตัดสินและเขียน (ไม่จำผล) */
+  const commit = (input: FriendCommit): FriendStep => {
+    const { playerId: a, targetId: b, now } = input;
+    if (a === b) return { ok: false, reason: "self" };
+    if (!players.card(a) || !players.card(b)) return { ok: false, reason: "not-found" };
+    const step = decideFriend(
+      input.action,
+      {
+        linked: linkedFor(input.action, links.has(pair(a, b)), links.has(pair(b, a))),
+        aSent: requests.has(pair(a, b)),
+        bSent: requests.has(pair(b, a)),
+        aFriends: count(links, 0, a),
+        bFriends: count(links, 0, b),
+        aOutgoing: count(requests, 0, a),
+        bIncoming: count(requests, 1, b),
+      },
+      input.blocked || blocks.has(pair(a, b)) || blocks.has(pair(b, a)),
+      input.on ?? true,
+    );
+    if (!step.ok) return step;
+    for (const op of step.ops) {
+      if (op.op === "link") {
+        // แถวฝั่งเดียว (เหมือน ON CONFLICT DO NOTHING ของ SQLite) เติมฝั่งที่ขาด คงแถวเดิม
+        if (!links.has(pair(a, b))) links.set(pair(a, b), { favorite: false, since: now });
+        if (!links.has(pair(b, a))) links.set(pair(b, a), { favorite: false, since: now });
+      } else if (op.op === "unlink") {
+        links.delete(pair(a, b));
+        links.delete(pair(b, a));
+      } else if (op.op === "send") requests.set(pair(a, b), now);
+      else if (op.op === "drop") requests.delete(op.from === "a" ? pair(a, b) : pair(b, a));
+      else if (op.op === "star") {
+        const link = links.get(pair(a, b));
+        if (link) link.favorite = op.on;
+      }
+    }
+    touch(a, now);
+    return step;
+  };
 
   return {
     async friendGraph(playerId): Promise<FriendGraph> {
@@ -34,39 +77,16 @@ export function createMemoryFriendLedger(players: MemoryPlayers): FriendLedger {
       return { friends: order(friends), incoming: order(incoming), outgoing: order(outgoing) };
     },
     async commitFriend(input: FriendCommit): Promise<FriendStep> {
-      const { playerId: a, targetId: b, now } = input;
-      if (a === b) return { ok: false, reason: "self" };
-      if (!players.card(a) || !players.card(b)) return { ok: false, reason: "not-found" };
-      const step = decideFriend(
-        input.action,
-        {
-          linked: links.has(pair(a, b)),
-          aSent: requests.has(pair(a, b)),
-          bSent: requests.has(pair(b, a)),
-          aFriends: count(links, 0, a),
-          bFriends: count(links, 0, b),
-          aOutgoing: count(requests, 0, a),
-          bIncoming: count(requests, 1, b),
-        },
-        input.blocked || blocks.has(pair(a, b)) || blocks.has(pair(b, a)),
-        input.on ?? true,
-      );
-      if (!step.ok) return step;
-      for (const op of step.ops) {
-        if (op.op === "link") {
-          links.set(pair(a, b), { favorite: false, since: now });
-          links.set(pair(b, a), { favorite: false, since: now });
-        } else if (op.op === "unlink") {
-          links.delete(pair(a, b));
-          links.delete(pair(b, a));
-        } else if (op.op === "send") requests.set(pair(a, b), now);
-        else if (op.op === "drop") requests.delete(op.from === "a" ? pair(a, b) : pair(b, a));
-        else if (op.op === "star") {
-          const link = links.get(pair(a, b));
-          if (link) link.favorite = op.on;
-        }
+      const mine = input.requestId ? results.get(input.playerId) : undefined;
+      const prior = input.requestId ? mine?.get(input.requestId) : undefined;
+      if (prior) return prior.ok ? { ok: true, outcome: prior.outcome, ops: [] } : prior;
+      const step = commit(input);
+      if (input.requestId && players.card(input.playerId)) {
+        const memo = mine ?? new Map<string, FriendStep>();
+        results.set(input.playerId, memo);
+        memo.set(input.requestId, step);
+        while (memo.size > FRIENDS.requestMemory) memo.delete(memo.keys().next().value!);
       }
-      touch(a, now);
       return step;
     },
     async playerCards(ids): Promise<PlayerCard[]> {
@@ -97,10 +117,16 @@ export function createMemoryFriendLedger(players: MemoryPlayers): FriendLedger {
       }
       return out.sort((x, y) => x.at - y.at || (x.playerId < y.playerId ? -1 : 1));
     },
-    async setBlock(blockerId, blockedId, on, now): Promise<boolean> {
+    async setBlock(blockerId, blockedId, on, now, keep): Promise<boolean> {
       if (blockerId === blockedId || !players.card(blockerId) || !players.card(blockedId)) return false;
       if (!on) blocks.delete(pair(blockerId, blockedId));
       else if (!blocks.has(pair(blockerId, blockedId))) blocks.set(pair(blockerId, blockedId), now);
+      if (on && keep !== undefined) {
+        // เหมือน pruneBlocks: คนที่เพิ่งบล็อกอยู่เสมอ ที่เหลือเรียงใหม่ไปเก่า (เวลาเท่ากัน = ลำดับที่ใส่)
+        const mine = [...blocks].filter(([k]) => k.startsWith(blockerId + "|") && k !== pair(blockerId, blockedId)).map(([k, at], i) => ({ k, at, i }));
+        mine.sort((x, y) => y.at - x.at || y.i - x.i);
+        for (const x of mine.slice(Math.max(1, Math.floor(keep)) - 1)) blocks.delete(x.k);
+      }
       return true;
     },
   };

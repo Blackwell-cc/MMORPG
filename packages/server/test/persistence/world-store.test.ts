@@ -35,6 +35,7 @@ test("ฐานข้อมูลรุ่นล่าสุด (11 · 5 ระ�
       "equipped_items",
       "friend_links",
       "friend_requests",
+      "friend_results",
       "growth_requests",
       "item_stacks",
       "item_use_requests",

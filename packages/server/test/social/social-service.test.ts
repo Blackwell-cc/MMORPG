@@ -217,6 +217,28 @@ test("ขอด้วยชื่อ → อีกฝ่ายได้แจ้
   assert.deepEqual(w.town.last<FriendsSnapshot>("s-Rin", S2C.friends)!.friends, []);
 });
 
+test("ออฟไลน์แล้วกลับมาส่ง requestId เดิมซ้ำ (หน่วยความจำของบริการล้างแล้ว) = ผลแรกจากตัวบันทึก ไม่เป็น error ไม่แจ้งซ้ำ", async () => {
+  const w = await world();
+  w.meadow.sit(w.ids.Aster!, "Aster");
+  w.meadow.sit(w.ids.Rin!, "Rin");
+  await w.settle();
+  await w.social.handleFriend(w.meadow, "s-Aster", { requestId: "ask", action: "request", targetId: w.ids.Rin });
+  await w.social.handleFriend(w.meadow, "s-Rin", { requestId: "ok", action: "accept", targetId: w.ids.Aster });
+  const first = w.meadow.last<FriendResult>("s-Rin", S2C.friendResult)!;
+  assert.equal(first.outcome, "friends");
+  const events = w.meadow.count("s-Aster", S2C.friendEvent);
+
+  w.meadow.leave(w.ids.Rin!);
+  await w.settle();
+  w.clock.now += FRIENDS.travelGraceMs + 1;
+  await w.settle();
+  w.meadow.sit(w.ids.Rin!, "Rin", "s-Rin-2");
+  await w.settle();
+  await w.social.handleFriend(w.meadow, "s-Rin-2", { requestId: "ok", action: "accept", targetId: w.ids.Aster });
+  assert.deepEqual(w.meadow.last<FriendResult>("s-Rin-2", S2C.friendResult), first, "ได้ผลแรก friends ไม่ใช่ already-friends");
+  assert.equal(w.meadow.count("s-Aster", S2C.friendEvent), events, "ไม่แจ้ง accepted ซ้ำ");
+});
+
 test("ขอคนที่ออฟไลน์ด้วยชื่อ (หาในบันทึก) · เขาเข้าเกมทีหลังเห็นคำขอ · ไม่พบ · ตัวเอง · ข้อความเสีย · ไม่มีที่บันทึก", async () => {
   const w = await world();
   w.meadow.sit(w.ids.Aster!, "Aster");

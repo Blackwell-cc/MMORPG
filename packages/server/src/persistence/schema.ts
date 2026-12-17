@@ -302,10 +302,10 @@ const MIGRATIONS: readonly string[] = [
   ) STRICT;
   `,
   // รุ่น 11 (16–17 ธ.ค. G11.17 G11.19 G11.21 เพื่อน คำขอ และบล็อกแชต G11.37 · แชมป์ ทีม E): เพิ่มอย่างเดียว ข้อมูลเดิมอยู่ครบ (ทุกคนเริ่มไม่มีเพื่อนและไม่บล็อกใคร)
-  // หัวหน้าตัดสิน 17 ธ.ค.: สังคมทั้งชุดเป็นรุ่นเดียว (รุ่น 11 ของทีม E) · เนื้อเรื่องหลักของทีม B เป็นรุ่น 12 ต่อจากนี้
+  // หัวหน้าตัดสิน 17 ธ.ค.: สังคมทั้งชุดเป็นรุ่นเดียว (รุ่น 11 ของทีม E) · รุ่น 12 ต่อจากนี้คือ growth_resets ของทีม B (G4.8 claude/stat-reset)
   // friend_links: เพื่อน 1 คู่ = 2 แถว (ฝั่งละแถว) ดาวคนโปรดแยกรายผู้ใช้ · ลบเพื่อน = ลบทั้งสองแถวพร้อมดาว
   // friend_requests: คำขอที่รอตอบเท่านั้น (ตอบรับ ปฏิเสธ ยกเลิก = ลบแถว) คู่ละไม่เกิน 1 คำขอต่อทิศ
-  //   ไม่มีตารางกันส่งซ้ำ: ผลของคำสั่งเพื่อนขึ้นกับสถานะคู่อย่างเดียว ส่งซ้ำได้ผลเดิมอยู่แล้ว (ขอซ้ำ = already-sent) · requestId จำในหน่วยความจำ
+  // friend_results: ผลแรกของแต่ละ requestId ต่อผู้เล่น (ส่งรหัสเดิมซ้ำแม้หลังปิดเปิดเซิร์ฟเวอร์ได้ผลแรก ไม่เขียนซ้ำ ไม่แจ้งซ้ำ) · เก็บล่าสุด FRIENDS.requestMemory รายการต่อคน
   `
   CREATE TABLE friend_links (
     player_id  TEXT NOT NULL REFERENCES players (player_id),
@@ -324,6 +324,18 @@ const MIGRATIONS: readonly string[] = [
     CHECK (from_id <> to_id)
   ) STRICT;
   CREATE INDEX friend_requests_to ON friend_requests (to_id);
+
+  CREATE TABLE friend_results (
+    player_id  TEXT NOT NULL REFERENCES players (player_id),
+    request_id TEXT NOT NULL,
+    action     TEXT NOT NULL,
+    target_id  TEXT NOT NULL,
+    ok         INTEGER NOT NULL CHECK (ok IN (0, 1)),
+    outcome    TEXT,
+    reason     TEXT,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (player_id, request_id)
+  ) STRICT;
 
   -- chat_blocks: ผู้บล็อก → ผู้ถูกบล็อก (ทิศเดียว) · แชตของทีม ค อ่านเขียนผ่าน social/chat-block-store.ts · ชื่อที่แสดงอ่านจาก players ตอนโหลด (ชื่อปัจจุบัน)
   CREATE TABLE chat_blocks (

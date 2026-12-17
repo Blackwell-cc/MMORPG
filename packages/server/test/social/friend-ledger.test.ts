@@ -5,7 +5,8 @@ import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { test, type TestContext } from "node:test";
-import type { SaveStore } from "@upclass/shared";
+import type { FriendAction, SaveStore } from "@upclass/shared";
+import { FRIENDS } from "@upclass/shared/data/friends.ts";
 import { migrate, SCHEMA_VERSION } from "../../src/persistence/schema.ts";
 import type { FriendLedger } from "../../src/social/friend-ledger.ts";
 import { createMemoryServices } from "../../src/testing/memory-services.ts";
@@ -153,6 +154,43 @@ for (const [kind, make] of kinds) {
     assert.deepEqual(await kit.friends.blockList(a!), [{ playerId: c!, name: "Calm", at: 15 }]);
     assert.equal((await kit.friends.commitFriend({ playerId: b!, targetId: a!, action: "request", blocked: false, now: 50 })).ok, true, "ปลดแล้วขอได้");
   });
+
+  test(`${kind}: requestId เดิม = ผลแรก ops ว่าง (ตอบรับ ลบ ขอ ที่ทำไปแล้วไม่กลายเป็น error) · ผลไม่สำเร็จก็จำ · แยกรายคน · เก็บล่าสุดตาม requestMemory`, async (t) => {
+    const kit = make(t);
+    const [a, b] = await people(kit, "Ret", "Ry");
+    const go = (requestId: string, p: string, q: string, action: FriendAction, now: number) => kit.friends.commitFriend({ requestId, playerId: p, targetId: q, action, blocked: false, now });
+    assert.deepEqual(await go("r1", a!, b!, "request", 1), { ok: true, outcome: "sent", ops: [{ op: "send" }] });
+    assert.deepEqual(await go("r1", a!, b!, "request", 2), { ok: true, outcome: "sent", ops: [] }, "ส่งซ้ำ = sent เดิม");
+    assert.equal((await go("x1", b!, a!, "accept", 3)).ok, true);
+    assert.deepEqual(await go("x1", b!, a!, "accept", 4), { ok: true, outcome: "friends", ops: [] }, "ตอบรับซ้ำ = friends ไม่ใช่ already-friends");
+    assert.deepEqual(await go("x2", b!, a!, "accept", 4), { ok: false, reason: "already-friends" }, "รหัสใหม่ = ตัดสินใหม่");
+    assert.deepEqual(await go("d1", a!, b!, "remove", 5), { ok: true, outcome: "removed", ops: [{ op: "unlink" }] });
+    assert.deepEqual(await go("d1", a!, b!, "remove", 6), { ok: true, outcome: "removed", ops: [] }, "ลบซ้ำ = removed ไม่ใช่ not-friends");
+    assert.deepEqual(await go("d1", b!, a!, "remove", 6), { ok: false, reason: "not-friends" }, "รหัสเดียวกันของอีกคน = แยกกัน");
+    assert.deepEqual(await go("f1", a!, b!, "favorite", 7), { ok: false, reason: "not-friends" });
+    await go("r2", a!, b!, "request", 8);
+    await go("x3", b!, a!, "accept", 9);
+    assert.deepEqual(await go("f1", a!, b!, "favorite", 10), { ok: false, reason: "not-friends" }, "ผลไม่สำเร็จก็จำ รหัสเดิมไม่ทำซ้ำ");
+    assert.equal((await kit.friends.friendGraph(a!)).friends[0]!.favorite, false);
+    for (let i = 0; i < FRIENDS.requestMemory; i++) await go(`s${i}`, a!, b!, "favorite", 20 + i);
+    assert.deepEqual(await go("d1", a!, b!, "remove", 100), { ok: true, outcome: "removed", ops: [{ op: "unlink" }] }, "รหัสเก่าเกินที่จำ = ตัดสินใหม่");
+  });
+
+  test(`${kind}: บล็อกเกิน keep ตัดคนเก่าสุดในรายการเดียว · คนที่เพิ่งบล็อกอยู่เสมอแม้นาฬิกาถอย · บล็อกซ้ำไม่ตัดใคร · ไม่ส่ง keep ไม่จำกัด`, async (t) => {
+    const kit = make(t);
+    const [me, p1, p2, p3] = await people(kit, "Full", "One", "Two", "Three");
+    const names = async () => (await kit.friends.blockList(me!)).map((x) => x.name);
+    await kit.friends.setBlock(me!, p1!, true, 10, 2);
+    await kit.friends.setBlock(me!, p2!, true, 20, 2);
+    await kit.friends.setBlock(me!, p1!, true, 25, 2);
+    assert.deepEqual(await names(), ["One", "Two"], "บล็อกซ้ำ ไม่ตัด ไม่เปลี่ยนเวลา");
+    await kit.friends.setBlock(me!, p3!, true, 30, 2);
+    assert.deepEqual(await names(), ["Two", "Three"], "เต็ม 2 ตัด One คนเก่าสุด");
+    await kit.friends.setBlock(me!, p1!, true, 5, 2);
+    assert.deepEqual(await names(), ["One", "Three"], "เวลาถอยหลัง คนที่เพิ่งบล็อกก็ยังอยู่ ตัด Two");
+    await kit.friends.setBlock(me!, p2!, true, 40);
+    assert.deepEqual(await names(), ["One", "Three", "Two"], "ไม่ส่ง keep = ไม่ตัด");
+  });
 }
 
 test("SQLite: ปิดเปิดเซิร์ฟเวอร์แล้วเพื่อน ดาว และคำขอค้างอยู่ครบ", async (t) => {
@@ -170,6 +208,49 @@ test("SQLite: ปิดเปิดเซิร์ฟเวอร์แล้ว
   assert.deepEqual(await second.friends.friendGraph(a!), { friends: [{ friendId: b!, favorite: true, since: 2 }], incoming: [{ playerId: c!, at: 4 }], outgoing: [] });
   assert.deepEqual(await second.friends.commitFriend({ playerId: c!, targetId: a!, action: "request", blocked: false, now: 5 }), { ok: true, outcome: "already-sent", ops: [] });
   assert.deepEqual(await second.friends.blockList(b!), [{ playerId: c!, name: "Wait", at: 5 }], "บล็อกอยู่ครบหลังเปิดใหม่");
+});
+
+test("SQLite: requestId เดิมหลังปิดเปิดเซิร์ฟเวอร์ = ผลแรก ไม่เป็น error", async (t) => {
+  const saves = tempSaves(t);
+  const first = saves.open();
+  const [a, b] = await people(first, "Boot", "Again");
+  await first.friends.commitFriend({ requestId: "q", playerId: a!, targetId: b!, action: "request", blocked: false, now: 1 });
+  await first.friends.commitFriend({ requestId: "y", playerId: b!, targetId: a!, action: "accept", blocked: false, now: 2 });
+  await first.friends.commitFriend({ requestId: "z", playerId: a!, targetId: b!, action: "remove", blocked: false, now: 3 });
+  await first.save.close();
+  const second = saves.open();
+  assert.deepEqual(await second.friends.commitFriend({ requestId: "y", playerId: b!, targetId: a!, action: "accept", blocked: false, now: 4 }), { ok: true, outcome: "friends", ops: [] });
+  assert.deepEqual(await second.friends.commitFriend({ requestId: "z", playerId: a!, targetId: b!, action: "remove", blocked: false, now: 4 }), { ok: true, outcome: "removed", ops: [] });
+  assert.deepEqual(await second.friends.friendGraph(a!), { friends: [], incoming: [], outgoing: [] }, "ไม่เขียนซ้ำ");
+});
+
+test("SQLite: แถวเพื่อนฝั่งเดียว (แก้ไฟล์มือ) · ฝั่งที่ขาดขอใหม่ได้ ตอบรับแล้วเติมแถวที่ขาด ดาวเดิมอยู่ · ลบจากฝั่งไหนก็ล้างแถวค้าง", async (t) => {
+  const saves = tempSaves(t);
+  const cut = async (from: string, to: string) => {
+    const raw = new DatabaseSync(saves.file);
+    raw.prepare("DELETE FROM friend_links WHERE player_id = ? AND friend_id = ?").run(from, to);
+    raw.close();
+  };
+  const first = saves.open();
+  const [a, b] = await people(first, "Half", "Side");
+  await first.friends.commitFriend({ playerId: a!, targetId: b!, action: "request", blocked: false, now: 1 });
+  await first.friends.commitFriend({ playerId: b!, targetId: a!, action: "accept", blocked: false, now: 2 });
+  await first.friends.commitFriend({ playerId: a!, targetId: b!, action: "favorite", on: true, blocked: false, now: 3 });
+  await first.save.close();
+  await cut(b!, a!);
+
+  const s = saves.open();
+  assert.deepEqual((await s.friends.friendGraph(b!)).friends, []);
+  assert.deepEqual(await s.friends.commitFriend({ playerId: b!, targetId: a!, action: "request", blocked: false, now: 4 }), { ok: true, outcome: "sent", ops: [{ op: "send" }] });
+  assert.equal((await s.friends.commitFriend({ playerId: a!, targetId: b!, action: "accept", blocked: false, now: 5 })).ok, true);
+  assert.deepEqual((await s.friends.friendGraph(a!)).friends, [{ friendId: b!, favorite: true, since: 2 }], "แถวเดิมคงดาวและวันที่");
+  assert.deepEqual((await s.friends.friendGraph(b!)).friends, [{ friendId: a!, favorite: false, since: 5 }], "เติมแถวที่ขาด");
+  await s.save.close();
+
+  await cut(a!, b!);
+  const t2 = saves.open();
+  assert.deepEqual(await t2.friends.commitFriend({ playerId: a!, targetId: b!, action: "remove", blocked: false, now: 6 }), { ok: true, outcome: "removed", ops: [{ op: "unlink" }] }, "ฝั่งที่ไม่มีแถวก็ลบได้");
+  assert.deepEqual((await t2.friends.friendGraph(b!)).friends, [], "แถวค้างของอีกฝั่งหาย");
 });
 
 test("SQLite: ไฟล์รุ่น 10 อัปเดตถึงรุ่นล่าสุด · ตัวละครเดิมครบ ไม่มีเพื่อน ใช้เพื่อนได้ทันที", async (t) => {

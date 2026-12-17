@@ -74,6 +74,7 @@ export class SocialService {
   readonly #lastSeen = new Map<string, number>();
   /** ส่งล่าสุดต่อผู้เล่น: sessionId + เนื้อหา */
   readonly #sent = new Map<string, string>();
+  /** คำขอที่กำลังทำหรือเพิ่งทำของคนที่ออนไลน์ (กันส่งพร้อมกัน) · ผลถาวรอยู่ในตัวบันทึก ลบเมื่อออฟไลน์ */
   readonly #requests = new Map<string, Map<string, Promise<FriendResult>>>();
   readonly #profileTimes = new Map<string, number[]>();
 
@@ -159,6 +160,8 @@ export class SocialService {
       this.#cards.set(id, { playerId: id, name: away.last.name, level: away.last.level, lastActiveAt: away.at });
       this.#graphs.delete(id);
       this.#sent.delete(id);
+      // ผลคำขอที่จำไว้: ส่งรหัสเดิมซ้ำหลังจากนี้อ่านจากตัวบันทึก (friend_results) แทน
+      this.#requests.delete(id);
     }
     this.#present = next;
 
@@ -374,6 +377,7 @@ export class SocialService {
     if (target.playerId === seat.playerId) return fail("self", target);
     const blocked = this.#blocked(seat.playerId, target.playerId) || this.#blocked(target.playerId, seat.playerId);
     const step = await ledger.commitFriend({
+      requestId,
       playerId: seat.playerId,
       targetId: target.playerId,
       action,
