@@ -72,6 +72,7 @@ import {
 } from "../logic/shop-cart.ts";
 import { TH } from "../logic/text-th.ts";
 import type { BagLine, NoticeTone, ShopActions, ShopOutcome, ShopView } from "../view/renderer.ts";
+import type { ShopHotbar } from "./hotbar-drag.ts";
 import { itemIcon as sharedItemIcon } from "./item-icon.ts";
 import { el, img } from "./town-panels.ts";
 
@@ -81,6 +82,7 @@ const SORTS: Record<ShopTab, readonly SortKey[]> = { buy: ["shop", "price", "nam
 const DRAG_START_PX = 5;
 
 export interface D2Deps {
+  showHotbar?(itemTypeId: string, overlay: HTMLElement): ShopHotbar | undefined;
   nameOf(itemTypeId: string): string;
   maxStack(itemTypeId: string): number;
   notice(text: string, tone: NoticeTone): void;
@@ -250,7 +252,10 @@ export class D2Shop {
   private popoverOpen = false;
   private readonly offset = { bag: { x: 0, y: 0 }, shop: { x: 0, y: 0 } };
   private fit = { scale: 1, x: 0, y: 0 };
-  private drag: { stackId: string; startX: number; startY: number; ghost?: HTMLElement; pointerId: number } | undefined;
+  private drag: {
+    stackId: string; startX: number; startY: number; pointerId: number;
+    ghost?: HTMLElement; hotbar?: ShopHotbar | undefined;
+  } | undefined;
   private suppressClick = false;
   /** แสดงผลล่าสุดของแต่ละส่วน (วาดใหม่เมื่อข้อมูลเปลี่ยนเท่านั้น) */
   /** Esc ทีละชั้น: ลากของค้าง → ป๊อปอัปเงื่อนไข → หน้าต่าง · ใช้แล้วไม่ส่งต่อให้เกม (ฉากจะได้ไม่ปิดอย่างอื่นซ้อน) */
@@ -477,12 +482,6 @@ export class D2Shop {
     }
     this.bagPanel.style.translate = `${this.offset.bag.x}px ${this.offset.bag.y}px`;
     this.shopPanel.style.translate = `${this.offset.shop.x}px ${this.offset.shop.y}px`;
-  }
-
-  /** จุดบนจอ → หน่วยผัง */
-  private toLayout(clientX: number, clientY: number): { x: number; y: number } {
-    const r = this.root.getBoundingClientRect();
-    return { x: (clientX - r.left - this.fit.x) / this.fit.scale, y: (clientY - r.top - this.fit.y) / this.fit.scale };
   }
 
   // ---------- สร้างบานกระเป๋า ----------
@@ -1285,43 +1284,51 @@ export class D2Shop {
 
   private beginItemDrag(e: PointerEvent, slot: HTMLElement): void {
     const id = slot.dataset.stack;
-    if (e.button !== 0 || !id || this.lockMode || this.mode !== "shop") return;
+    if (e.button !== 0 || !id || this.drag || this.lockMode || this.mode !== "shop") return;
     this.drag = { stackId: id, startX: e.clientX, startY: e.clientY, pointerId: e.pointerId };
+    const drag = this.drag;
     slot.setPointerCapture(e.pointerId);
     const move = (m: PointerEvent) => {
       const d = this.drag;
-      if (!d || m.pointerId !== d.pointerId) return;
+      if (d !== drag || m.pointerId !== d.pointerId) return;
       if (!d.ghost && Math.hypot(m.clientX - d.startX, m.clientY - d.startY) < DRAG_START_PX) return;
       if (!d.ghost) {
         const line = this.bag.find((l) => l.stackId === d.stackId);
-        d.ghost = el("div", "d2-ghost d2-abs", this.stage);
+        if (line?.itemTypeId) d.hotbar = this.deps.showHotbar?.(line.itemTypeId, this.root);
+        d.ghost = el("div", "d2-ghost d2-abs", this.root);
         itemIcon(line?.itemTypeId ?? "", d.ghost, 44, "", 64);
         this.shopPanel.classList.add("drop-ready");
       }
-      const p = this.toLayout(m.clientX, m.clientY);
-      place(d.ghost, p.x - 22, p.y - 22);
+      // The bar is in screen coordinates, outside the scaled D2 stage.
+      const bounds = this.root.getBoundingClientRect();
+      place(d.ghost, m.clientX - bounds.left - 22, m.clientY - bounds.top - 22);
       const over = this.dropTarget(m.clientX, m.clientY);
       this.el.cart.classList.toggle("drop-over", over);
     };
     const up = (u: PointerEvent) => {
       const d = this.drag;
+      if (u.pointerId !== e.pointerId) return;
       slot.removeEventListener("pointermove", move);
       slot.removeEventListener("pointerup", up);
       slot.removeEventListener("pointercancel", up);
-      if (!d) return;
-      const dragged = Boolean(d.ghost);
-      const drop = dragged && u.type === "pointerup" && this.dropTarget(u.clientX, u.clientY);
-      this.cancelDrag();
-      if (dragged) {
-        // คลิกที่ตามหลังการลากไม่นับเป็นคลิก
+      slot.removeEventListener("lostpointercapture", up);
+      if (drag.ghost && u.type === "pointerup") {
+        // Esc may already have cancelled the drag. Do not turn the release into a sale click.
         this.suppressClick = true;
         setTimeout(() => (this.suppressClick = false), 0);
       }
+      if (d !== drag) return;
+      const dragged = Boolean(d.ghost);
+      const valid = dragged && u.type === "pointerup" && this.mode === "shop" && !this.lockMode &&
+        this.bag.some(line => line.stackId === d.stackId && line.qty > 0);
+      const drop = valid && !d.hotbar?.drop(u.clientX, u.clientY) && this.dropTarget(u.clientX, u.clientY);
+      this.cancelDrag();
       if (drop) this.bagToCart(d.stackId, "add");
     };
     slot.addEventListener("pointermove", move);
     slot.addEventListener("pointerup", up);
     slot.addEventListener("pointercancel", up);
+    slot.addEventListener("lostpointercapture", up);
   }
 
   /** ปล่อยบนตะกร้า (กรอบตะกร้า สรุปยอด หรือคอลัมน์ตะกร้า) */
@@ -1336,6 +1343,7 @@ export class D2Shop {
   private cancelDrag(): void {
     const d = this.drag;
     this.drag = undefined;
+    d?.hotbar?.close();
     d?.ghost?.remove();
     this.shopPanel.classList.remove("drop-ready");
     this.el?.cart.classList.remove("drop-over");
@@ -1583,6 +1591,9 @@ export function ensureStyle(): void {
 .d2-pop-keep{display:block;line-height:27px;white-space:nowrap}
 .v97-auto-locked{font:${T.emphasis} 13px/20px ${font};color:${C.focus};text-align:center}
 .v97-auto-saved{font:${T.regular} 12px/16px ${font};color:${C.sub};text-align:center}
+.d2>.ahud-hotbar{z-index:10;filter:drop-shadow(0 1px 10px #1e120acf)}
+.d2>.ahud-hotbar .ahud-hit{pointer-events:none}
+.d2>.ahud-hotbar .ahud-hit:is([data-key="3"],[data-key="4"],[data-key="5"],[data-key="6"],[data-key="7"]){outline:2px dashed #ffdb70}
 .d2-ghost{z-index:20;pointer-events:none;width:44px;height:44px;filter:drop-shadow(0 4px 4px #0006);opacity:.92}
 .d2-coin{vertical-align:middle}
 `;

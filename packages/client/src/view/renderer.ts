@@ -445,6 +445,8 @@ export interface HudView {
   /** (แชมป์ G11.4) แผงแชต A · ฉากต่อกับเซิร์ฟเวอร์ด้วย scenes/chat-control.ts · ไม่มี = แชตผู้เล่นยังไม่เปิด */
   readonly chat?: ChatPanel;
   /** (ลูกทีม ค เพิ่ม r8) ปุ่มเมนูที่ฉากต้องทำเอง: ภารกิจ = เปิดรายการภารกิจ · แผนที่ = เปิดแผนที่ใหญ่ (กระเป๋าและตั้งค่า HUD เปิดเอง) */
+  onAuto?(handler: (settings: boolean) => void): void;
+  setAuto?(running: boolean): void;
   onMenu?(handler: (id: HudMenuId) => void): void;
   /**
    * (ลูกทีม ค เพิ่ม r8) หน้าร้านรับซื้อ เปิดหลังเซิร์ฟเวอร์ตอบ InteractionEvent kind "shop"

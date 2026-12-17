@@ -43,6 +43,22 @@ test("categories: jelly (mat.) is a monster drop; prefixes map to the V88 column
   assert.equal(v88CategoryOf(""), "drop");
 });
 
+test("V88 จัดกลุ่มตามหมวดและชื่อ เก็บกองล็อกและลำดับเดิมในผลค้นหา", () => {
+  const lines = Object.freeze([
+    jelly("first", 1, { name: "วุ้นสีแดง", locked: true }),
+    jelly("blue", 2, { name: "วุ้นสีคราม" }),
+    jelly("last", 8, { name: "วุ้นสีแดง" }),
+    jelly("potion", 5, { name: "ยาฟื้นเลือด", itemTypeId: ITEM.hpPotionS }),
+  ]);
+  const grouped = v88View(lines, "all", "", "category");
+  assert.deepEqual(grouped.map(s => s.stackId), ["potion", "blue", "first", "last"]);
+  assert.equal(grouped[2], lines[0]);
+  assert.equal(grouped[2]?.locked, true);
+  assert.deepEqual(v88View(lines, "drop", "วุ้น", "category").map(s => s.stackId), ["blue", "first", "last"]);
+  assert.deepEqual(v88View(lines, "drop", "วุ้น", "bag").map(s => s.stackId), ["first", "blue", "last"]);
+  assert.deepEqual(v88View(lines, "all", "", "bag"), lines);
+});
+
 test("bag view: the coin is never a slot; filters by category and search; sorts without losing stacks", () => {
   const lines: V88Line[] = [
     jelly("a", 40),

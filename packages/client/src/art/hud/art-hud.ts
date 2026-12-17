@@ -245,8 +245,6 @@ const V95_ART = {
 const OFF_ALPHA = 0.45;
 /** กุญแจกึ่งกลางที่ (x, y) พิกัด V34 ขนาด 22 (manifest V95 locks) */
 const LOCK_SIZE = 22;
-/** มุมขวาบนของ AUTO (manifest V95 locks.auto.centerV34) */
-const AUTO_LOCK = { x: 1331, y: 955 } as const;
 /**
  * (G15.16) ส่วนของแถบลัดที่หน้าตั้งค่าใช้เป็นตัวอย่าง: กล่อง Shift / คลิก (V48) + ช่อง 1–8 ไม่รวม AUTO
  * พิกัดภาพ 1920 ของกลุ่มช่องลัด (กล่องการกระทำเริ่ม y 893 ฐานแถบจบ y 1055)
@@ -416,12 +414,14 @@ export class ArtHud implements HudView {
     SLOTS.forEach((d, i) => this.makeSlotButton(d, i));
     const hb = V34.hotbar;
     const auto = this.hotbar.hit(hb.auto, TH.r8.auto);
-    auto.dataset.locked = TH.r8.auto;
-    auto.addEventListener("click", () => this.locked(TH.r8.auto));
+    this.autoButton = auto;
+    auto.dataset.hunt = "toggle";
+    auto.setAttribute("aria-pressed", "false");
+    auto.addEventListener("click", () => this.autoHandler?.(false));
     const g = hb.autoGear;
     const gear = this.hotbar.hit({ x: g.x - g.r, y: g.y - g.r, w: g.r * 2, h: g.r * 2 }, `${TH.r8.auto} · ${TH.r8.menu[7]}`);
-    gear.dataset.locked = TH.r8.auto;
-    gear.addEventListener("click", () => this.locked(TH.r8.auto));
+    gear.dataset.hunt = "settings";
+    gear.addEventListener("click", () => this.autoHandler?.(true));
 
     // เมนู 4 × 2
     this.menu = new CanvasPanel(this.root, V34.menu.frame, V34.menu.anchor, "menu");
@@ -474,6 +474,7 @@ export class ArtHud implements HudView {
     this.perf = el("div", "ahud-perf", this.root);
 
     this.shopD2 = new D2Shop(this.host, {
+      showHotbar: (id, overlay) => canAssign("3", id) ? this.itemDrag.showForShop(id, this.hotbar.el, overlay) : undefined,
       nameOf: (id) => ITEM_TYPES[id]?.name ?? id,
       maxStack: (id) => ITEM_TYPES[id]?.maxStack ?? 1,
       notice: (text, tone) => this.notice(text, tone),
@@ -492,6 +493,7 @@ export class ArtHud implements HudView {
       },
     });
     this.skillWindow = new SkillWindow(this.host, {
+      getCareerPlayer: () => this.stats,
       beginSkillDrag: (skillId, e) => this.itemDrag.beginSkillDrag(skillId, e),
       onArtLoad: () => { this.hotbarDirty = true; },
     });
@@ -679,6 +681,18 @@ export class ArtHud implements HudView {
 
   onTrackerOpen(handler: () => void): void {
     this.trackerHandler = handler;
+  }
+
+  private readonly autoButton: HTMLElement;
+  private autoHandler?: (settings: boolean) => void;
+  private hunting = false;
+  onAuto(handler: (settings: boolean) => void) { this.autoHandler = handler; }
+
+  setAuto(running: boolean) {
+    this.hunting = running;
+    this.autoButton.setAttribute("aria-pressed", String(running));
+    this.autoButton.setAttribute("aria-label", running ? "หยุด AUTO" : "เริ่ม AUTO");
+    this.hotbarDirty = true;
   }
 
   onMenu(handler: (id: HudMenuId) => void): void {
@@ -906,13 +920,13 @@ export class ArtHud implements HudView {
     this.layoutNow = L;
     const m = L.margin;
     this.root.style.setProperty("--t", String(L.css));
-    if (this.status.place(m, m, L.canvas, dpr)) this.statusDirty = true;
-    if (this.shortcuts.place(width - m, m, L.canvas, dpr)) this.staticDirty = true;
+    if (this.status.place(m, L.topY, L.canvas, dpr)) this.statusDirty = true;
+    if (this.shortcuts.place(L.shortcutsX, m, L.canvas, dpr)) this.staticDirty = true;
     if (this.hotbar.place(width / 2, height - m, L.bottom, dpr)) this.hotbarDirty = true;
-    if (this.menu.place(width - m, height - m, L.bottom, dpr)) this.staticDirty = true;
-    this.chatAnchor.style.transform = `translate(${Math.round(m)}px,${Math.round(height - m)}px) scale(${L.bottom})`;
+    if (this.menu.place(width - m, L.dockY, L.bottom, dpr)) this.staticDirty = true;
+    this.chatAnchor.style.transform = `translate(${Math.round(m)}px,${Math.round(L.dockY)}px) scale(${L.bottom})`;
     this.chat.setWidth(chatWidth(width, L));
-    this.rail.style.transform = `translate(${-m}px,${m}px) scale(${L.css})`;
+    this.rail.style.transform = `translate(${-m}px,${L.topY}px) scale(${L.css})`;
     const miniPx = L.css * dpr;
     if (Math.abs(miniPx - this.miniPx) > 1e-6) {
       this.miniPx = miniPx;
@@ -921,7 +935,10 @@ export class ArtHud implements HudView {
       this.miniDirty = true;
     }
     // ข้อความแจ้งอยู่กลางบน ใต้แถวปุ่มลัด (จอ 1366 แถวปุ่มลัดเริ่มเกือบกลางจอ)
-    this.noticeBox.style.top = `${Math.round(m + (V34.shortcuts.labelY + 14 - V34.shortcuts.anchor.y) * L.canvas)}px`;
+    const noticeTop = L.stacked ? L.topY + 340 * L.css : m + (V34.shortcuts.labelY + 14 - V34.shortcuts.anchor.y) * L.canvas;
+    this.noticeBox.style.top = `${Math.round(noticeTop)}px`;
+    this.help.hidden = L.stacked;
+    this.perf.hidden = L.stacked;
     // คำแนะนำปุ่มอยู่เหนือแถวบัฟ · ตัวเลขประสิทธิภาพอยู่เหนือเมนูขวาล่าง
     this.help.style.bottom = `${Math.round(m + (V34.hotbar.anchor.y - V34.hotbar.buffs.y) * L.bottom + 8)}px`;
     this.perf.style.right = `${m}px`;
@@ -1061,19 +1078,14 @@ export class ArtHud implements HudView {
     const c = this.hotbar.begin();
     const P = this.paintBar(c);
     const hb = V34.hotbar;
-    // AUTO: ยังไม่มีระบบ บรรทัดสถานะบอก "ยังไม่เปิด" แทน "กำลังล่า" ของแบบ
     const a = hb.auto;
-    P.shell(a.x, a.y, a.w, a.h, P.grad(a.y, a.h, "#32875e", "#154739"), 25);
+    P.shell(a.x, a.y, a.w, a.h, P.grad(a.y, a.h, this.hunting ? "#38a264" : "#28665d", "#154739"), 25);
     P.icon(ICON.auto, 1248, 991, 36);
     P.num(TH.r8.auto, 1311, 990, 26, "#fff2bf");
-    dim(c, () => {
-      P.oval(1261, 1024, 4, 4, "#a0efc6");
-      P.txt(TH.r8.notOpen, 1274, 1024, 16, WHITE, "left");
-    });
+    P.oval(1261, 1024, 4, 4, this.hunting ? "#ffe98a" : "#b6d5cb");
+    P.txt(this.hunting ? "กำลังล่า" : "เริ่มล่า", 1274, 1024, 16, WHITE, "left");
     P.oval(hb.autoGear.x, hb.autoGear.y, hb.autoGear.r, hb.autoGear.r, CREAM, DARK);
     P.icon(ICON.settings, hb.autoGear.x, hb.autoGear.y, 25);
-    // (G15.16) AUTO ยังไม่เปิด: กุญแจ V95 มุมขวาบน (ฟันเฟืองไม่ติดซ้ำ)
-    this.drawLock(c, AUTO_LOCK.x, AUTO_LOCK.y);
   }
 
   /**
@@ -1515,7 +1527,7 @@ export class ArtHud implements HudView {
     add(union(this.shortcuts.el.querySelectorAll(".ahud-hit")));
     add(shown(this.mini));
     add(shown(this.questCard));
-    add(shown(this.chatBox));
+    add(shown(this.chat.box));
     add(union(this.hotbar.el.querySelectorAll(".ahud-hit")));
     add(union(this.menu.el.querySelectorAll(".ahud-hit")));
     return (this.frames = boxes);

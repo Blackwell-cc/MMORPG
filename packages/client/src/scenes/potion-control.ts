@@ -114,6 +114,12 @@ export class PotionControl {
   }
 
   /** (รอบ 2) กดเลขช่องลัด 3–7: ใช้ยาที่วางไว้ · ช่องว่าง = ไม่ทำอะไร */
+  /** Same pending request and cooldown gates as manual potions. */
+  autoUse(itemTypeId: string): void {
+    if (this.pendingUses.find(() => true) || this.readyOf(itemTypeId) > this.host.serverNow()) return;
+    this.useItem(itemTypeId);
+  }
+
   useSlot(key: string): boolean {
     const itemTypeId = this.slots.get(key);
     return itemTypeId ? this.useItem(itemTypeId) : false;
