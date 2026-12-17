@@ -1,8 +1,9 @@
 // ประกอบเซิร์ฟเวอร์ เจ้าของไฟล์: หัวหน้า
 import { defineServer, defineRoom, type Room, type ServerOptions } from "colyseus";
 import { ROOM_FIELD } from "@upclass/shared";
-import { ROOM_TOWN } from "@upclass/shared/data/world.ts";
-import { FieldRoom } from "./rooms/FieldRoom.ts";
+import { HOLLOWWOOD_OPEN } from "@upclass/shared/data/meadow-gates.ts";
+import { ROOM_HOLLOWWOOD, ROOM_TOWN } from "@upclass/shared/data/world.ts";
+import { FieldRoom, HollowwoodRoom } from "./rooms/FieldRoom.ts";
 import { TownRoom } from "./town/TownRoom.ts";
 import { setServices, type ServerServices } from "./services.ts";
 import { createMemoryServices } from "./testing/memory-services.ts";
@@ -24,6 +25,7 @@ export function createServer(services: ServerServices = createMemoryServices(), 
     rooms: {
       [ROOM_FIELD]: defineRoom(room(FieldRoom, ROOM_FIELD)),
       [ROOM_TOWN]: defineRoom(room(TownRoom, ROOM_TOWN)),
+      ...(HOLLOWWOOD_OPEN ? { [ROOM_HOLLOWWOOD]: defineRoom(room(HollowwoodRoom, ROOM_HOLLOWWOOD)) } : {}),
     },
   });
 }

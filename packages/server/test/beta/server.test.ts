@@ -8,7 +8,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ColyseusTestServer } from "@colyseus/testing";
 import { ROOM_FIELD } from "@upclass/shared";
-import { ROOM_TOWN } from "@upclass/shared/data/world.ts";
+import { ROOM_HOLLOWWOOD, ROOM_TOWN } from "@upclass/shared/data/world.ts";
+import { HOLLOWWOOD_OPEN } from "@upclass/shared/data/meadow-gates.ts";
 import { INVITE_REJECT_CODE, INVITE_TEXT, SERVER_FULL_CODE, SERVER_FULL_TEXT } from "@upclass/shared/beta.ts";
 import { createServer } from "../../src/app.ts";
 import { readBetaConfig } from "../../src/beta/config.ts";
@@ -66,7 +67,8 @@ const joinOpts = (n: number, extra: Record<string, unknown> = {}) => ({ playerKe
 
 test("ทุกห้องถูกห่อ (ห้องใหม่ที่ไม่ผ่าน room(...) ใน app.ts จะไม่ผ่านเทสต์นี้)", () => {
   const rooms = (server as unknown as { "~rooms": Record<string, { klass: unknown }> })["~rooms"];
-  assert.deepEqual(Object.keys(rooms).sort(), [ROOM_FIELD, ROOM_TOWN].sort());
+  // (แชมป์ G9.33) ห้องป่าโพรงไม้มีเฉพาะเมื่อเปิดสวิตช์ UPCLASS_HOLLOWWOOD=1 และต้องถูกห่อเหมือนห้องอื่น
+  assert.deepEqual(Object.keys(rooms).sort(), [ROOM_FIELD, ROOM_TOWN, ...(HOLLOWWOOD_OPEN ? [ROOM_HOLLOWWOOD] : [])].sort());
   for (const [name, h] of Object.entries(rooms)) assert.equal(isInstrumented(h.klass), true, `ห้อง ${name} ยังไม่ถูกห่อ`);
 });
 
