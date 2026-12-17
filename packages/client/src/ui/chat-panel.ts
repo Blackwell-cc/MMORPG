@@ -497,6 +497,14 @@ export class ChatPanel {
     if (this.isBlocked(who.playerId)) add(DENY_ICON, CHAT_TEXT.unblock, "chat-a-do", () => hooks.block(who, false));
     else add(DENY_ICON, CHAT_TEXT.block, "chat-a-do red", () => this.confirmBlock(who));
     add(FLAG_ICON, CHAT_TEXT.report, "chat-a-do red", () => this.confirmReport(e));
+    // (ทีม E G11.39) คำสั่งเพื่อนทำให้เมนูยาวขึ้น: ล้นล่างจอ (1366 × 768) = เลื่อนขึ้นให้อยู่ในจอ · HUD ย่อขยายได้จึงแปลงเป็นหน่วยของกล่อง
+    const r = pop.getBoundingClientRect();
+    const over = r.bottom - (window.innerHeight - 8);
+    if (over > 0) {
+      const scale = r.height / (pop.offsetHeight || r.height) || 1;
+      const boxTop = this.box.getBoundingClientRect().top;
+      pop.style.top = `${Math.max((8 - boxTop) / scale, Math.min(top, 60) - over / scale)}px`;
+    }
     (pop.querySelector(".chat-a-do") as HTMLButtonElement | null)?.focus();
   }
 

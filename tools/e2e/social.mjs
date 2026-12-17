@@ -430,6 +430,8 @@ async function nameMenu(page, text) {
   await waitFor(`${page.label} เมนูชื่อ`, () => page.where('.chat-a-pop[data-kind="name"]'), 3_000);
   return page.eval(`[...document.querySelectorAll('.chat-a-pop[data-kind="name"] .chat-a-do')].map((b) => b.textContent.trim())`);
 }
+/** เมนูชื่อแชตอยู่ในจอทั้งเมนู (ไม่ล้นล่าง) */
+const menuInside = (page) => page.eval(`(() => { const r = document.querySelector('.chat-a-pop[data-kind="name"]')?.getBoundingClientRect(); return !!r && r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth })()`);
 /** เปิดแผงเพื่อน (ถ้ายังปิด) ไปแท็บบล็อก · คืนชื่อในแท็บ */
 async function blockedTab(page) {
   if (!(await page.social())?.panelOpen) await page.key("KeyO");
@@ -689,6 +691,7 @@ async function main() {
       await say(b, HELLO);
       await waitFor("ก เห็นข้อความ ข", () => chatHas(a, HELLO), 8_000);
       const items = await nameMenu(a, HELLO);
+      const inside = await menuInside(a);
       const inParty = !!(await a.party())?.view?.members.some((m) => m.playerId === idB);
       await a.shot("15a-chat-name-menu");
       await a.press('.chat-a-pop[data-kind="name"] .chat-a-do', "ดูโปรไฟล์");
@@ -710,12 +713,13 @@ async function main() {
       await a.key("Escape");
       const want = ["ดูโปรไฟล์", ...(inParty ? [] : ["เชิญเข้าปาร์ตี้"])];
       const menuOk = want.every((x) => items.includes(x)) && !items.includes("เพิ่มเพื่อน") && (inParty ? !items.includes("เชิญเข้าปาร์ตี้") : true);
-      return { pass: menuOk && p.name === NAMES.b && !!w && got, detail: `เมนู [${items.join(", ")}] (ปาร์ตี้เดียวกัน ${inParty ? "ใช่" : "ไม่"}) · โปรไฟล์ ${p.name} · แท็บ ${w?.tab ?? "ไม่เปลี่ยน"} ถึง ${w?.peer ?? "-"} · ข ได้รับ ${got ? "ใช่" : "ไม่"}` };
+      return { pass: menuOk && inside && p.name === NAMES.b && !!w && got, detail: `เมนู [${items.join(", ")}] (ปาร์ตี้เดียวกัน ${inParty ? "ใช่" : "ไม่"}) อยู่ในจอ ${inside ? "ใช่" : "ไม่"} · โปรไฟล์ ${p.name} · แท็บ ${w?.tab ?? "ไม่เปลี่ยน"} ถึง ${w?.peer ?? "-"} · ข ได้รับ ${got ? "ใช่" : "ไม่"}` };
     });
 
     // ---------- 16 ----------
     const AFTER_BLOCK = `หลังบล็อก ${RUN}`;
     await check(16, "ก บล็อก ข จากเมนูชื่อ (ยืนยัน) · แท็บบล็อกมี ข · ข้อความโลก ข ไม่ถึง ก · ข เพิ่มเพื่อนจากเมนูชื่อ = ไม่สำเร็จ", async () => {
+      await a.press(".chat-a-tab", "ทั้งหมด"); // ข้อ 15 กระซิบแล้วแชต ก อยู่แท็บส่วนตัว
       await nameMenu(a, HELLO);
       await a.press('.chat-a-pop[data-kind="name"] .chat-a-do', "บล็อก");
       await waitFor("ก กล่องยืนยันบล็อก", () => a.where('.chat-a-layer[data-kind="block"]'), 3_000);
@@ -730,12 +734,14 @@ async function main() {
       const leaked = await chatHas(a, AFTER_BLOCK);
       await b.press(".chat-a-tab", "ส่วนตัว");
       const items = await nameMenu(b, SECRET);
+      const inside = await menuInside(b);
+      await b.shot("16c-name-menu-b");
       await b.press('.chat-a-pop[data-kind="name"] .chat-a-do', "เพิ่มเพื่อน");
       await waitFor("ข กล่องเพิ่มเพื่อน", async () => (await b.social())?.dialog === "add", 4_000);
       await b.press('.frd-dialog[data-kind="add"] .frd-gold');
       const r = await waitFor("ข ผลคำขอ", () => lastResult(b, "request"), 6_000).catch(() => undefined);
       await b.shot("16b-request-blocked");
-      return { pass: saved && tab.includes(NAMES.b) && !leaked && items.includes("เพิ่มเพื่อน") && r?.ok === false && r.reason === "unavailable", detail: `รายชื่อบล็อก ${saved ? "มี ข" : "ไม่มี"} · แท็บบล็อก [${tab.join(", ")}] · ข้อความหลังบล็อกถึง ก ${leaked ? "ใช่ (ผิด)" : "ไม่"} · เมนู ข [${items.join(", ")}] · คำขอ ${r ? (r.ok ? "สำเร็จ (ผิด)" : r.reason) : "ไม่มีผล"}` };
+      return { pass: saved && inside && tab.includes(NAMES.b) && !leaked && items.includes("เพิ่มเพื่อน") && r?.ok === false && r.reason === "unavailable", detail: `รายชื่อบล็อก ${saved ? "มี ข" : "ไม่มี"} · แท็บบล็อก [${tab.join(", ")}] · ข้อความหลังบล็อกถึง ก ${leaked ? "ใช่ (ผิด)" : "ไม่"} · เมนู ข [${items.join(", ")}] อยู่ในจอ ${inside ? "ใช่" : "ไม่"} · คำขอ ${r ? (r.ok ? "สำเร็จ (ผิด)" : r.reason) : "ไม่มีผล"}` };
     });
 
     // ---------- 17 ----------
