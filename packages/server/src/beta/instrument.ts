@@ -26,7 +26,7 @@ const live = new Set<Room>();
 let loopDelay: ReturnType<typeof monitorEventLoopDelay> | null = null;
 let lastMinute = { p50Ms: 0, p99Ms: 0, maxMs: 0 };
 
-/** เริ่มวัดความหน่วงของ event loop (เรียกครั้งเดียวตอนเปิดเซิร์ฟเวอร์) · ตัดรอบทุก 60 วินาที */
+/** เริ่มวัดความหน่วงของ event loop (เรียกครั้งเดียวตอนเปิดเซิร์ฟเวอร์) · ตัดรอบทุก 60 วินาที และเก็บช่วงละ 5 วินาที */
 export function startLoopMonitor(): () => void {
   if (loopDelay) return () => {};
   const h = monitorEventLoopDelay({ resolution: 10 });
@@ -37,10 +37,19 @@ export function startLoopMonitor(): () => void {
     h.reset();
   }, 60_000);
   timer.unref();
+  const w = monitorEventLoopDelay({ resolution: 10 });
+  w.enable();
+  windowLoop = w;
+  windowFrom = windowBaseline(Date.now());
+  const windowTimer = setInterval(() => closeWindow(), WINDOW_MS);
+  windowTimer.unref();
   return () => {
     clearInterval(timer);
+    clearInterval(windowTimer);
     h.disable();
+    w.disable();
     loopDelay = null;
+    windowLoop = null;
   };
 }
 
@@ -116,6 +125,107 @@ export function resetServerStats(): void {
   tickWrite = 0;
   tickFilled = 0;
   for (const k of Object.keys(totals) as Array<keyof typeof totals>) totals[k] = 0;
+  windows.length = 0;
+  windowLoop?.reset();
+  windowFrom = windowBaseline(Date.now());
+}
+
+// ---------- ช่วงละ 5 วินาที (G18.23 แชมป์ ทีม F 18 ธ.ค. 2026) ----------
+// ค่าเฉลี่ยทั้งนาทีบอกไม่ได้ว่าสะดุดตอนคนเข้าเกม ตอนเล่น หรือตอนออก จึงเก็บแยกทีละช่วงไว้ 30 นาทีล่าสุด
+// อ่านที่ /health?windows=<เวลาสิ้นสุดช่วงล่าสุดที่มีแล้ว> (0 = ทั้งหมด) · /health เฉย ๆ ไม่ส่งช่วง
+// ความหน่วง event loop รวมช่วงจับเวลาของมันเอง: เครื่องว่างได้ราว 10–16 ms (Windows ราว 15) = ไม่สะดุด
+// ตัดช่วงด้วย reset() ซึ่งล้างเวลาครั้งก่อนของฮิสโทแกรมด้วย: ค้างที่เริ่มภายใน ~10 ms หลังตัดช่วงจะไม่ถูกนับ (ราว 0.2% ของเวลา)
+
+export const WINDOW_MS = 5000;
+const WINDOW_RING = 360;
+
+export interface ServerWindow {
+  /** เวลาสิ้นสุดช่วง (Date.now) */
+  end: number;
+  /** ความยาวช่วงจริง (วินาที) */
+  sec: number;
+  players: number;
+  rooms: number;
+  joins: number;
+  leaves: number;
+  rejected: number;
+  ticks: number;
+  tickAvgMs: number;
+  tickP95Ms: number;
+  tickMaxMs: number;
+  messages: number;
+  messageAvgMs: number;
+  messageErrors: number;
+  loopP50Ms: number;
+  loopP99Ms: number;
+  loopMaxMs: number;
+  /** CPU ของโปรเซสเทียบหนึ่งคอร์ */
+  cpuPct: number;
+  rssMB: number;
+  heapMB: number;
+}
+
+const windows: ServerWindow[] = [];
+let windowLoop: ReturnType<typeof monitorEventLoopDelay> | null = null;
+let windowFrom = windowBaseline(Date.now());
+
+function windowBaseline(at: number): { at: number; totals: typeof totals; cpu: NodeJS.CpuUsage } {
+  return { at, totals: { ...totals }, cpu: process.cpuUsage() };
+}
+
+/** เวลาต่อรอบ k รอบล่าสุดจากวงแหวน (ไม่เกินที่มี) */
+function lastTicks(k: number): number[] {
+  const n = Math.min(k, tickFilled);
+  const out: number[] = [];
+  for (let i = 1; i <= n; i++) out.push(ticks[(tickWrite - i + TICK_RING) % TICK_RING]!);
+  return out;
+}
+
+/** ปิดช่วงปัจจุบัน เก็บลงวงแหวน แล้วเริ่มช่วงใหม่ (ตัวจับเวลาเรียกทุก 5 วินาที เทสต์เรียกเองได้) */
+export function closeWindow(now = Date.now()): ServerWindow {
+  const from = windowFrom;
+  const cpu = process.cpuUsage(from.cpu);
+  const ms = Math.max(1, now - from.at);
+  const tickCount = totals.ticks - from.totals.ticks;
+  const tickMs = totals.tickMs - from.totals.tickMs;
+  const recent = lastTicks(tickCount).sort((a, b) => a - b);
+  const messages = totals.messages - from.totals.messages;
+  const messageMs = totals.messageMs - from.totals.messageMs;
+  const h = windowLoop;
+  const loop = h && h.count > 0;
+  const mem = process.memoryUsage();
+  const w: ServerWindow = {
+    end: now,
+    sec: round(ms / 1000, 2),
+    players: playerCount(),
+    rooms: live.size,
+    joins: totals.joins - from.totals.joins,
+    leaves: totals.leaves - from.totals.leaves,
+    rejected: totals.rejected - from.totals.rejected,
+    ticks: tickCount,
+    tickAvgMs: tickCount ? round(tickMs / tickCount) : 0,
+    tickP95Ms: recent.length ? round(recent[Math.min(recent.length - 1, Math.floor(recent.length * 0.95))]!) : 0,
+    tickMaxMs: recent.length ? round(recent[recent.length - 1]!) : 0,
+    messages,
+    messageAvgMs: messages ? round(messageMs / messages) : 0,
+    messageErrors: totals.messageErrors - from.totals.messageErrors,
+    loopP50Ms: loop ? round(h.percentile(50) / 1e6, 1) : 0,
+    loopP99Ms: loop ? round(h.percentile(99) / 1e6, 1) : 0,
+    loopMaxMs: loop ? round(h.max / 1e6, 1) : 0,
+    cpuPct: round(((cpu.user + cpu.system) / 1000 / ms) * 100, 1),
+    rssMB: Math.round(mem.rss / 1048576),
+    heapMB: Math.round(mem.heapUsed / 1048576),
+  };
+  windows.push(w);
+  if (windows.length > WINDOW_RING) windows.splice(0, windows.length - WINDOW_RING);
+  h?.reset();
+  windowFrom = windowBaseline(now);
+  return w;
+}
+
+/** ช่วงที่จบหลังเวลา since (ms) เรียงจากเก่าไปใหม่ */
+export function serverWindows(since = 0): ServerWindow[] {
+  return windows.filter((w) => w.end > since);
 }
 
 // ---------- ห่อห้อง ----------

@@ -2,13 +2,18 @@
 // เดินวนใกล้จุดเกิด บอทในทุ่งไล่ตีมอนที่ใกล้ที่สุด แล้ววัดจาก /health ของเซิร์ฟเวอร์: เวลาต่อรอบ CPU หน่วยความจำ อัตราข้อความ
 // ใช้กับเซิร์ฟเวอร์ทดสอบของตัวเองเท่านั้น (tools/load/load-server.mts หรือ npm run beta บนเครื่องตัวเอง) ห้ามยิงเซิร์ฟเวอร์คนอื่น
 //
-//   npm run beta:load -- --url http://127.0.0.1:2902 --invite UPC-LOAD-TEST --bots 30 [--town 0.3] [--minutes 3] [--warmup 30] [--out ผล.json]
+//   npm run beta:load -- --url http://127.0.0.1:2902 --invite UPC-LOAD-TEST --bots 30 [--town 0.3] [--minutes 3] [--warmup 30] [--tail 10] [--out ผล.json]
 //
 // บอทชื่อ botT… เริ่มเมือง (load-server พาไป) · botF… เริ่มทุ่ง · ตัวละครถูกสร้างจริงในไฟล์บันทึกทิ้งได้ของเซิร์ฟเวอร์ทดสอบ
+// (G18.23 18 ธ.ค.) เก็บเป็นช่วงละ 5 วินาทีด้วย ตั้งแต่ก่อนบอทเข้าจนบอทออกแล้ว --tail วินาที แยกขั้น idle join warmup measure leave
+//   ฝั่งเซิร์ฟเวอร์จาก /health?windows= · ฝั่งบอท: ping ทุกบอททุก 1 วินาที (เวลาที่เซิร์ฟเวอร์ตอบ = ที่ผู้เล่นรู้สึก) และความหน่วงของโปรเซสบอทเอง
+//   ผลเต็มอยู่ใน --out (ช่อง windows) · หน้าจอพิมพ์เฉพาะสรุป
 import { randomBytes } from "node:crypto";
 import { writeFileSync } from "node:fs";
+import { monitorEventLoopDelay } from "node:perf_hooks";
 import { Client, type Room } from "@colyseus/sdk";
 import { C2S, ROOM_FIELD, readJoinRedirect } from "@upclass/shared";
+import { BotWindows, STALL_MS, WINDOW_MS, appendWindows, summarizePhases, tagPhases, type BotCounters, type Marks, type ServerWindowLike } from "./samples.mts";
 
 const args = process.argv.slice(2);
 const opt = (name: string, fallback: string): string => {
@@ -33,10 +38,13 @@ const warmupSec = Number(opt("warmup", "30"));
 const rampMs = Number(opt("ramp", "150"));
 const out = opt("out", "");
 const label = opt("label", `N${botCount}`);
+const tailSec = Number(opt("tail", "10"));
 const runTag = randomBytes(3).toString("hex");
 
 // ---------- ตัวนับฝั่งบอท ----------
-const tally = { joined: 0, joinFailed: 0, rejoins: 0, sent: 0, recvMsgs: 0, recvBytes: 0, patches: 0, attacks: 0, errors: [] as string[] };
+const tally = { joined: 0, joinFailed: 0, rejoins: 0, online: 0, sent: 0, recvMsgs: 0, recvBytes: 0, patches: 0, attacks: 0, errors: [] as string[] };
+/** ช่วงละ 5 วินาทีฝั่งบอท (สร้างก่อนบอทตัวแรกเข้า) */
+let botWindows: BotWindows | null = null;
 
 type Vec = { x: number; y: number };
 type Mon = { id: string; x: number; y: number; hp: number; mode: string };
@@ -52,6 +60,8 @@ class Bot {
   private seq = 0;
   private attackSeq = 0;
   private timer: NodeJS.Timeout | null = null;
+  private nextPing = 0;
+  private pingPending = false;
   readonly key: string;
   readonly name: string;
 
@@ -95,13 +105,29 @@ class Bot {
     }
     room.onLeave((code) => {
       this.halt();
+      tally.online = Math.max(0, tally.online - 1);
       if (this.stopping) return;
       tally.errors.push(`${this.name} หลุด ${code}`);
       tally.rejoins++;
       setTimeout(() => void this.start().catch((e) => tally.errors.push(`${this.name} เข้าใหม่ไม่ได้ ${String(e?.message ?? e)}`)), 1000 + Math.random() * 1000);
     });
     tally.joined++;
+    tally.online++;
+    this.pingPending = false;
+    this.nextPing = Date.now() + Math.random() * 1000;
     this.timer = setInterval(() => this.think(), 250);
+  }
+
+  /** ping หนึ่งครั้ง: เซิร์ฟเวอร์ตอบทันทีบนเธรดเกม เซิร์ฟเวอร์สะดุดเท่าไร ping ก็ช้าเท่านั้น · ยังไม่ได้คำตอบไม่ส่งซ้ำ */
+  private ping(now: number): void {
+    const room = this.room;
+    if (!room || this.pingPending || now < this.nextPing) return;
+    this.pingPending = true;
+    this.nextPing = now + 1000;
+    room.ping((ms) => {
+      this.pingPending = false;
+      botWindows?.ping(ms);
+    });
   }
 
   private halt(): void {
@@ -127,6 +153,7 @@ class Bot {
   private think(): void {
     const room = this.room;
     if (!room) return;
+    this.ping(Date.now());
     const state = room.state as { players?: { get(id: string): Me | undefined }; monsters?: { forEach(fn: (m: Mon) => void): void } };
     const me = state.players?.get(room.sessionId);
     if (!me) return;
@@ -196,23 +223,60 @@ async function health(): Promise<Health & { at: number }> {
   const res = await fetch(`${url}/health`);
   return { ...((await res.json()) as Health), at: Date.now() };
 }
+type ServerWindow = ServerWindowLike & Record<string, unknown>;
+/** ช่วงละ 5 วินาทีของเซิร์ฟเวอร์ที่จบหลัง since · เซิร์ฟเวอร์รุ่นที่ยังไม่มีช่วง = [] */
+async function serverWindowsSince(since: number): Promise<ServerWindow[]> {
+  try {
+    const res = await fetch(`${url}/health?windows=${Math.max(0, Math.floor(since))}`);
+    const body = (await res.json()) as { windows?: unknown };
+    return Array.isArray(body.windows) ? (body.windows as ServerWindow[]) : [];
+  } catch {
+    return [];
+  }
+}
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 // ---------- เริ่ม ----------
 const client = new Client(url);
 const towns = Math.round(botCount * townShare);
 const bots = Array.from({ length: botCount }, (_, i) => new Bot(client, i + 1, i < towns));
-console.log(`[load ${label}] บอท ${botCount} ตัว (เมือง ${towns} ทุ่ง ${botCount - towns}) · อุ่นเครื่อง ${warmupSec} วิ · วัด ${minutes} นาที · ${url}`);
+console.log(`[load ${label}] บอท ${botCount} ตัว (เมือง ${towns} ทุ่ง ${botCount - towns}) · อุ่นเครื่อง ${warmupSec} วิ · วัด ${minutes} นาที · หลังออก ${tailSec} วิ · ${url}`);
 const idle = await health();
 const botCpu0 = process.cpuUsage();
+
+// ---------- ช่วงละ 5 วินาที ตั้งแต่ก่อนบอทเข้าจนหลังบอทออก (G18.23) ----------
+const marks: Marks = {};
+const counters = (): BotCounters => ({ sent: tally.sent, attacks: tally.attacks, recvBytes: tally.recvBytes, patches: tally.patches, errors: tally.errors.length });
+const botLoop = monitorEventLoopDelay({ resolution: 10 });
+botLoop.enable();
+const bw = new BotWindows(Date.now(), counters());
+botWindows = bw;
+const serverWins: ServerWindow[] = [];
+let serverSince = idle.at - WINDOW_MS;
+const sampleOnce = async (): Promise<void> => {
+  bw.cut(Date.now(), counters(), tally.online, botLoop.count > 0 ? botLoop.max / 1e6 : 0);
+  botLoop.reset();
+  serverSince = appendWindows(serverWins, await serverWindowsSince(serverSince)) || serverSince;
+};
+let sampling: Promise<void> = Promise.resolve();
+const sampler = setInterval(() => {
+  sampling = sampling.then(sampleOnce);
+}, WINDOW_MS);
+
+marks.joinStart = Date.now();
+const starts: Array<Promise<void>> = [];
 for (const b of bots) {
-  b.start().catch((e) => {
-    tally.joinFailed++;
-    tally.errors.push(`${b.name} เข้าไม่ได้ ${String((e as Error)?.message ?? e)}`);
-  });
+  starts.push(
+    b.start().catch((e) => {
+      tally.joinFailed++;
+      tally.errors.push(`${b.name} เข้าไม่ได้ ${String((e as Error)?.message ?? e)}`);
+    }),
+  );
   await sleep(rampMs);
 }
+void Promise.allSettled(starts).then(() => (marks.joinEnd = Date.now()));
 await sleep(warmupSec * 1000);
+marks.measureStart = Date.now();
 const a = await health();
 const tallyA = { ...tally, errors: [] };
 const samples: Array<Health & { at: number }> = [a];
@@ -223,7 +287,17 @@ while (Date.now() < end) {
 }
 const b = samples[samples.length - 1]!;
 const botCpu = process.cpuUsage(botCpu0);
+const botWallMs = Date.now() - idle.at || 1;
+marks.leaveStart = Date.now();
 await Promise.all(bots.map((x) => x.stop()));
+// เก็บต่อหลังบอทออก (เซิร์ฟเวอร์บันทึกตัวละครตอนออก)
+await sleep(tailSec * 1000);
+clearInterval(sampler);
+await sampling;
+await sampleOnce();
+botLoop.disable();
+tagPhases(serverWins, marks);
+tagPhases(bw.list, marks);
 
 const sec = (b.at - a.at) / 1000;
 const cpuMs = (b.cpuMicros.user + b.cpuMicros.system - a.cpuMicros.user - a.cpuMicros.system) / 1000;
@@ -263,10 +337,25 @@ const result = {
     recvKBpsTotal: r1((tally.recvBytes - tallyA.recvBytes) / 1024 / sec),
     patchesPerSecPerBot: r1((tally.patches - tallyA.patches) / sec / botCount),
     msgsPerSecPerBot: r1((tally.recvMsgs - tallyA.recvMsgs) / sec / botCount),
-    botProcessCpuPct: r1(((botCpu.user + botCpu.system) / 1000 / ((Date.now() - idle.at) || 1)) * 100),
+    botProcessCpuPct: r1(((botCpu.user + botCpu.system) / 1000 / botWallMs) * 100),
     errors: tally.errors.slice(0, 20),
   },
+  // แยกตามขั้น: ค่า server.* ข้างบนวัดรวมตั้งแต่เปิดเซิร์ฟเวอร์ (ความหน่วงทั้งนาทีปนช่วงเปิดและบอทเข้า) ให้ดูที่นี่แทน
+  phases: summarizePhases(serverWins, bw.list),
+  windows: {
+    windowMs: WINDOW_MS,
+    stallMs: STALL_MS,
+    marks,
+    /** เซิร์ฟเวอร์รุ่นที่ยังไม่มี /health?windows= ได้รายการว่าง */
+    server: serverWins,
+    bots: bw.list,
+  },
 };
-console.log(JSON.stringify(result, null, 2));
-if (out) writeFileSync(out, JSON.stringify(result, null, 2));
+const { windows: _windows, ...brief } = result;
+console.log(JSON.stringify(out ? brief : result, null, 2));
+if (!serverWins.length) console.log(`[load ${label}] เซิร์ฟเวอร์ไม่ส่งช่วง 5 วินาที (รุ่นเก่า?) มีแต่ฝั่งบอท`);
+if (out) {
+  writeFileSync(out, JSON.stringify(result, null, 2));
+  console.log(`[load ${label}] ช่วงเซิร์ฟเวอร์ ${serverWins.length} ช่วง ฝั่งบอท ${bw.list.length} ช่วง → ${out}`);
+}
 process.exit(tally.joinFailed > 0 ? 1 : 0);

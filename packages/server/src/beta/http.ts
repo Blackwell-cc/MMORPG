@@ -1,5 +1,6 @@
 // (G17.7 G17.9 G17.2 แชมป์ ทีม F 16 ธ.ค. 2026) ทางเข้า HTTP ของโหมดจริง บนพอร์ตเดียวกับ WebSocket ของ Colyseus
 // /health        สถานะเซิร์ฟเวอร์ (รุ่น เวลาเปิด ห้อง ผู้เล่น เวลาต่อรอบ หน่วยความจำ) ไม่มีข้อมูลผู้เล่น
+//                ?windows=<ms> เพิ่มค่าช่วงละ 5 วินาทีที่จบหลังเวลานั้น (0 = ทั้งหมดที่เก็บไว้ 30 นาที) ใช้กับทดสอบโหลด G18.23
 // /beta          หน้าเกมถามว่าต้องใช้รหัสเชิญไหม
 // /beta/invite   POST {code} ตรวจรหัสก่อนเข้า (เซิร์ฟเวอร์ตรวจซ้ำตอนเข้าห้องเสมอ)
 // ที่เหลือ        ไฟล์หน้าเกมที่ build แล้ว (packages/client/dist) ไม่มีไฟล์ = 404
@@ -10,7 +11,7 @@ import { extname, join, normalize, resolve, sep } from "node:path";
 import { BETA_INFO_PATH, BETA_INVITE_PATH, type BetaInfo } from "@upclass/shared/beta.ts";
 import { inviteGate } from "./invite.ts";
 import { betaLog, maskIp } from "./log.ts";
-import { serverStats } from "./instrument.ts";
+import { WINDOW_MS, serverStats, serverWindows } from "./instrument.ts";
 import { activeCommitTiming } from "../persistence/commit-timing.ts";
 
 /** ส่วนที่ใช้ของแอป express (ไม่ต้องพึ่งชนิดข้อมูลของ express) */
@@ -142,11 +143,12 @@ function serveFile(req: IncomingMessage, res: ServerResponse, file: string, root
   createReadStream(file).on("error", () => res.destroy()).pipe(res);
 }
 
-export function healthBody(opts: BetaHttpOptions, startedAt: number): Record<string, unknown> {
+/** windowsSince: ไม่ส่ง = ไม่มีช่วง 5 วินาทีในคำตอบ (คำตอบปกติเล็กเหมือนเดิม) */
+export function healthBody(opts: BetaHttpOptions, startedAt: number, windowsSince?: number): Record<string, unknown> {
   const s = serverStats();
   const mem = process.memoryUsage();
   const cpu = process.cpuUsage();
-  return {
+  const body: Record<string, unknown> = {
     ok: true,
     version: opts.version,
     mode: opts.production ? "production" : "dev",
@@ -167,6 +169,19 @@ export function healthBody(opts: BetaHttpOptions, startedAt: number): Record<str
     // (G18.24 แชมป์) เวลา COMMIT ต่อรายการ เฉพาะตอนตั้ง UPCLASS_COMMIT_TIMING=1 · ไม่ตั้ง = ไม่มีช่องนี้
     ...(activeCommitTiming() ? { commits: activeCommitTiming()!.snapshot() } : {}),
   };
+  if (windowsSince !== undefined) {
+    body.windowMs = WINDOW_MS;
+    body.windows = serverWindows(windowsSince);
+  }
+  return body;
+}
+
+/** ?windows=<ms> → ตัวเลข (ค่าแปลก = 0) · ไม่มี = undefined */
+function windowsParam(query: string): number | undefined {
+  const v = new URLSearchParams(query).get("windows");
+  if (v === null) return undefined;
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 ? n : 0;
 }
 
 /** ติดตั้งเส้นทาง HTTP ของโหมดจริงลงแอป express ที่ Colyseus สร้าง */
@@ -174,10 +189,10 @@ export function mountBetaHttp(app: MiddlewareHost, opts: BetaHttpOptions): void 
   const startedAt = opts.startedAt ?? Date.now();
   const dist = opts.clientDist && existsSync(join(opts.clientDist, "index.html")) ? resolve(opts.clientDist) : undefined;
   app.use((req, res, next) => {
-    const path = (req.url ?? "/").split("?")[0]!;
+    const [path = "/", query = ""] = (req.url ?? "/").split("?");
     const method = req.method ?? "GET";
     try {
-      if (path === "/health" && (method === "GET" || method === "HEAD")) return sendJson(res, 200, healthBody(opts, startedAt));
+      if (path === "/health" && (method === "GET" || method === "HEAD")) return sendJson(res, 200, healthBody(opts, startedAt, windowsParam(query)));
       if (path === BETA_INFO_PATH && method === "GET") {
         const info: BetaInfo = { beta: opts.production, inviteRequired: inviteGate().required, version: opts.version };
         return sendJson(res, 200, info);
