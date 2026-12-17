@@ -1,0 +1,107 @@
+import { FIELD_MONSTER_TYPE_IDS } from "@upclass/shared/data/slime.ts";
+import { SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
+import { BAG_MAX_STACKS } from "@upclass/shared/data/bag-cap.ts";
+import { ITEM } from "@upclass/shared/data/items.ts";
+import { PICKUP_RANGE } from "@upclass/shared";
+import { MAGE_RANGE } from "@upclass/shared/data/mage.ts";
+import type { HotbarLayout } from "./hotbar-items.ts";
+
+export type Point = { x: number; y: number };
+export type AutoChoice = {
+  targets: string[]; skills: string[]; basic: boolean; fair: boolean;
+  radius: number; roam: boolean; back: boolean; loot: boolean; gear: boolean;
+  hp: number; mp: number; follow: boolean; leave: boolean;
+};
+export const AUTO_DEFAULT: AutoChoice = {
+  targets: [...FIELD_MONSTER_TYPE_IDS.slice(0, 2)], skills: [], basic: true, fair: true,
+  radius: 15, roam: false, back: true, loot: true, gear: true, hp: 55, mp: 30,
+  follow: false, leave: true,
+};
+// ระยะทดลองสำหรับทุ่งใบอ่อน ปรับได้โดยไม่กระทบระยะโจมตีจริง
+export const FIELD_UNITS_PER_METRE = 64;
+export const AUTO_FULL = Math.ceil(BAG_MAX_STACKS * 0.9);
+
+export function autoChoice(value: unknown): AutoChoice {
+  const result = structuredClone(AUTO_DEFAULT);
+  if (!value || typeof value !== "object") return result;
+  const input = value as Record<string, unknown>;
+  for (const k of ["hp","mp","radius"] as const) {
+    const n = input[k];
+    if (typeof n === "number" && n % 5 === 0 && (k === "radius" ? n >= 5 && n <= 30 : n >= 0 && n <= 95)) result[k] = n;
+  }
+  for (const k of ["basic","fair","roam","back","loot","gear","follow","leave"] as const) {
+    if (typeof input[k] === "boolean") result[k] = input[k];
+  }
+  if (Array.isArray(input.targets)) result.targets = FIELD_MONSTER_TYPE_IDS.filter(id => (input.targets as unknown[]).includes(id)).slice(0,4);
+  if (Array.isArray(input.skills)) result.skills = [...new Set(input.skills.filter((id): id is string =>
+    typeof id === "string" && !!SKILL_BY_ID.get(id)?.inGame && SKILL_BY_ID.get(id)?.kind !== "passive"))].slice(0,8);
+  return result;
+}
+
+export function huntingSkills(config: AutoChoice, slots: HotbarLayout, ranks: Record<string,number> | undefined) {
+  return Object.values(slots).flatMap(e => e?.kind === "skill" && config.skills.includes(e.id) &&
+    (ranks?.[e.id] ?? 0) > 0 && SKILL_BY_ID.get(e.id)?.kind !== "passive" ? [e.id] : []);
+}
+
+export function canHunt(config: AutoChoice, mage: boolean, usable: string[]): string | undefined {
+  if (!config.targets.length) return "เลือกมอนสเตอร์อย่างน้อย 1 ชนิด";
+  if (!config.basic && (mage || !usable.some(id => SKILL_BY_ID.get(id)?.kind === "active" && id !== "warrior.rally"))) {
+    return "เลือกโจมตีธรรมดาหรือสกิลทำดาเมจในแถบลัด";
+  }
+}
+
+export function huntSupplies(
+  config:AutoChoice, me:{hp:number;maxHp:number}, mp:number | undefined, maxMp:number,
+  bag:Iterable<{itemTypeId:string;qty:number}>,
+): {stop?:string; use?:string} {
+  const stacks = [...bag].filter(i => i.itemTypeId !== ITEM.coin && i.qty > 0);
+  if (stacks.length >= AUTO_FULL) return {stop:"กระเป๋าใกล้เต็ม"};
+  const hp = me.hp * 100 < me.maxHp * config.hp;
+  if (!hp && !(mp !== undefined && mp * 100 < maxMp * config.mp)) return {};
+  const items = hp ? [ITEM.hpPotionS, ITEM.hpPotionM, ITEM.hpPotionL] : [ITEM.mpPotionM, ITEM.mpPotionL];
+  const use = items.find(id=>stacks.some(i=>i.itemTypeId===id));
+  return use ? {use} : {stop:hp ? "ยาฟื้น HP หมด" : "ยาฟื้น MP หมด"};
+}
+
+type Mob = Point & { id: string; typeId: string; hp: number; maxHp: number; shield?: number; shieldMax?: number };
+type Drop = Point & { id:string; gear:boolean };
+type PlanInput = {
+  me: Point; anchor: Point; mage: boolean; focus?: string | undefined; config: AutoChoice;
+  mobs: Mob[]; drops: Drop[]; ready: {id:string; reach:number}[];
+  avoid: (id:string) => boolean; clear: (p:Point) => boolean;
+};
+export type HuntOrder =
+  | {kind:"pickup"; id:string}
+  | {kind:"approach"; id:string; point:Point; gap:number}
+  | {kind:"attack"; target:Mob; skill?:string}
+  | {kind:"wait"};
+export function distance(a: Point, b: Point) { return Math.hypot(a.x-b.x, a.y-b.y); }
+
+/** Choose an input only. The normal movement, action and pickup paths own all requests. */
+export function huntOrder(input: PlanInput): HuntOrder {
+  const { me, anchor, mage, config, focus, ready, clear, avoid } = input;
+  const radius = config.radius * FIELD_UNITS_PER_METRE;
+  const inside = (p: Point) => config.roam || distance(anchor,p) <= radius;
+  const nearest = (a:Point,b:Point) => distance(me,a)-distance(me,b);
+  const drop = input.drops.filter(d => inside(d) && !avoid(d.id) && (d.gear ? config.gear : config.loot)).sort(nearest)[0];
+  if (drop && distance(me, drop) <= PICKUP_RANGE - 4) return { kind:"pickup", id:drop.id };
+  const candidates = input.mobs.filter(m => m.hp > 0 && inside(m) && !avoid(m.id) &&
+    config.targets.includes(m.typeId) && (!config.fair || m.id === focus ||
+    (m.hp === m.maxHp && (m.shield ?? 0) >= (m.shieldMax ?? 0))));
+  const mob = candidates.find(m => m.id === focus) ?? candidates.sort(nearest)[0];
+  if (drop && (!mob || mob.id !== focus) && distance(me,drop) < 500)
+    return {kind:"approach",id:drop.id, point:drop,gap:PICKUP_RANGE * .6};
+  if (!mob) {
+    if (!config.roam && config.back && distance(me,anchor) > 55) return {kind:"approach",id:"home",point:anchor,gap:30};
+    return {kind:"wait"};
+  }
+  const d = distance(me,mob);
+  const reach = mage ? MAGE_RANGE - 20 : 132;
+  const open = clear(mob);
+  if (!mage && open) {
+    const skill = ready.find(s => d <= Math.max(s.reach - 18,reach));
+    if (skill) return {kind:"attack",target:mob,skill:skill.id};
+  }
+  if (d <= reach && open) return config.basic ? {kind:"attack",target:mob} : {kind:"wait"};
+  return {kind:"approach",id:mob.id,point:mob,gap:open ? reach * .78 : 24};
+}

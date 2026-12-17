@@ -10,6 +10,7 @@ import { createArtRenderer, preloadArt } from "./art/index.ts";
 import { ColyseusLink, defaultEndpoint, getPlayerKey, playerName, playerSlot } from "./net/connection.ts";
 import type { GameLink } from "./net/link.ts";
 import { runBetaGate, showBetaTag } from "./ui/beta-gate.ts";
+import { betaUiEnabled, loadInviteCode } from "./logic/invite-code.ts";
 
 // ภาพจริงที่เจ้าของอนุมัติอยู่ใน src/art/ · ?art=0 กลับไปใช้รูปทรงชั่วคราว (เทียบภาพ หรือเครื่องที่โหลดภาพใหญ่ไม่ไหว)
 const useArt = new URLSearchParams(location.search).get("art") !== "0";
@@ -26,13 +27,14 @@ async function createLink(): Promise<GameLink> {
     return new FakeLink({ name, lagMs });
   }
   // (G17.2 แชมป์ ทีม F) เซิร์ฟเวอร์ที่ต้องใช้รหัสเชิญ: ขึ้นหน้าใส่รหัสก่อนเปิดเกม (ก่อนหน้าตั้งชื่อ) · ไม่ต้องใช้ = ข้ามไปทันที
-  const inviteCode = await runBetaGate(defaultEndpoint());
+  // ตอนพัฒนาไม่ถาม /beta (เซิร์ฟเวอร์ dev ไม่มี = 404 ในคอนโซล) ใช้รหัสที่จำไว้ถ้ามี เหมือนตอนถามเซิร์ฟเวอร์ไม่ได้ · ?beta=1 = ถามตามปกติ
+  const inviteCode = betaUiEnabled(import.meta.env.PROD, location.search) ? await runBetaGate(defaultEndpoint()) : loadInviteCode() || undefined;
   return new ColyseusLink({ playerKey, name, slot, inviteCode });
 }
 
 async function boot(): Promise<void> {
   // (G17.6 แชมป์ ทีม F) ไฟล์ build จริงบอกตรง ๆ ว่ายังเป็นเบต้า (ตอนพัฒนาดูได้ด้วย ?beta=1)
-  if (import.meta.env.PROD || new URLSearchParams(location.search).get("beta") === "1") {
+  if (betaUiEnabled(import.meta.env.PROD, location.search)) {
     showBetaTag();
     document.title = "UPCLASS Online · BETA";
   }

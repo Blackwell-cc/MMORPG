@@ -149,7 +149,7 @@ function at(room: TownRoom, p: Seller) {
 }
 
 test("ร้านรับซื้อยืนบนพ่อค้าในฉาก v69 ที่ใกล้ตลาดกลางที่สุด (ภาพหน้าคนพูดหาเจอ) และเดินจากจุดเกิดเมืองไปถึงระยะคุยได้", () => {
-  assert.equal(BUYER.name, "ร้านรับซื้อ");
+  assert.equal(BUYER.name, "โทบี้ · พ่อค้ารับซื้อของ");
   assert.equal(BUYER.mapId, TOWN_MAP_ID);
   assert.equal(BUYER.role, "talk");
   assert.equal(BUYER.shop, true);

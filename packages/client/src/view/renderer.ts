@@ -6,6 +6,8 @@
 //
 // กติกา: ทุกค่าที่ส่งเข้ามาเป็นผลที่เซิร์ฟเวอร์ยืนยันแล้ว หรือเป็นภาพที่เล่นไปก่อน (เช่นรอยฟัน)
 // ตัววาดห้ามคำนวณดาเมจ ตำแหน่ง หรือผลใด ๆ เอง ทำหน้าที่วาดอย่างเดียว
+import type { ChatEvent } from "@upclass/shared";
+import type { ChatPanel } from "../ui/chat-panel.ts";
 import type { ReviveView } from "../logic/field-revive.ts";
 import type Phaser from "phaser";
 import type { AreaShape, AttackKind, MonsterMode, StatBlock } from "@upclass/shared";
@@ -174,6 +176,9 @@ export interface DamageSpec {
   stunLeftMs?: number;
 }
 
+/** (G9.25) กล่องบนจอ หน่วย CSS px นับจากมุมซ้ายบนของแคนวาสเกม */
+export type ScreenRect = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+
 export interface WorldRenderer {
   magePortrait?(): PlayerStats["magePortrait"];
   mageCast?(e: import("@upclass/shared").ActionEvent, elapsed: number): void;
@@ -181,6 +186,8 @@ export interface WorldRenderer {
   mageImpact?(actionId: string): void;
   cancelMage?(id: string): void;
   createGround(width: number, height: number): void;
+  /** (G9.25) ให้ป้ายในโลกอ่านกรอบ HUD บนจอเพื่อหลบ */
+  setHudFrames?(read: () => readonly ScreenRect[]): void;
   createPlayer(init: { id: string; isSelf: boolean }): PlayerSprite;
   createMonster(init: { id: string; typeId: string }): MonsterSprite;
   createDrop(init: { id: string; itemTypeId: string; qty: number }): DropSprite;
@@ -304,12 +311,14 @@ export interface QuestLine {
   completed: boolean;
 }
 
-/** (ลูกทีม ค เพิ่ม r8) ชนิดบรรทัดแชทระบบ: ระบบ (เข้าแมพ ภารกิจ) · ได้รับ (เก็บของ) · ต่อสู้ (EXP) · ขาย */
-export type ChatKind = "system" | "loot" | "combat" | "trade";
+/** (ลูกทีม ค เพิ่ม r8) ชนิดบรรทัดแชทระบบ: ระบบ (เข้าแมพ ภารกิจ) · ได้รับ (เก็บของ) · ต่อสู้ (EXP) · ขาย · (G11.4) chat = ข้อความผู้เล่น */
+export type ChatKind = "system" | "loot" | "combat" | "trade" | "chat";
 
 export interface ChatLine {
   kind: ChatKind;
   text: string;
+  /** (แชมป์ G11.4) ข้อความผู้เล่นจาก S2C.chat (kind "chat" เท่านั้น) */
+  chat?: ChatEvent;
 }
 
 /** (ลูกทีม ค เพิ่ม r8) ปุ่มเมนูที่ฉากรับไปทำ */
@@ -410,6 +419,8 @@ export interface HudView {
   update(now: number, width: number, height: number): void;
   /** คูลดาวน์ของช่องลัด เหลือ 0 คือพร้อม · ค่ามาจากท่าที่เซิร์ฟเวอร์ยืนยัน */
   setCooldown?(slot: HotbarSlot, remainingMs: number, totalMs: number): void;
+  /** (G9.25) กรอบ HUD ที่ป้ายในโลกห้ามทับ (สถานะ ปุ่มลัดบน มินิแมป เควส แชท ช่องลัด เมนู) · CSS px นับจากมุมซ้ายบนของแคนวาสเกม */
+  hudFrames?(): readonly ScreenRect[];
   /** เงิน (จำนวนเหรียญในกระเป๋าที่เซิร์ฟเวอร์ยืนยัน) */
   setWallet?(coins: number): void;
   /** มานา Job Lv Job EXP จาก S2C.growth ล่าสุด · ยังไม่เรียก = HUD ขึ้น "—" จาง ๆ */
@@ -431,7 +442,11 @@ export interface HudView {
   setDash?(s: { readyAtMs: number; cooldownMs: number } | null): void;
   /** (ลูกทีม ค เพิ่ม r8) บรรทัดข้อความระบบในกล่องแชท ฉากเรียกครั้งเดียวต่อเหตุการณ์ที่เซิร์ฟเวอร์ยืนยัน */
   addChat?(line: ChatLine): void;
+  /** (แชมป์ G11.4) แผงแชต A · ฉากต่อกับเซิร์ฟเวอร์ด้วย scenes/chat-control.ts · ไม่มี = แชตผู้เล่นยังไม่เปิด */
+  readonly chat?: ChatPanel;
   /** (ลูกทีม ค เพิ่ม r8) ปุ่มเมนูที่ฉากต้องทำเอง: ภารกิจ = เปิดรายการภารกิจ · แผนที่ = เปิดแผนที่ใหญ่ (กระเป๋าและตั้งค่า HUD เปิดเอง) */
+  onAuto?(handler: (settings: boolean) => void): void;
+  setAuto?(running: boolean): void;
   onMenu?(handler: (id: HudMenuId) => void): void;
   /**
    * (ลูกทีม ค เพิ่ม r8) หน้าร้านรับซื้อ เปิดหลังเซิร์ฟเวอร์ตอบ InteractionEvent kind "shop"

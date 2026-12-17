@@ -65,7 +65,7 @@ after(async () => {
 /** ประตูเมืองในทุ่ง (ผังจริง เปิดแล้ว) · จุดเริ่มทดสอบใต้ประตู 340 px มีสไลม์ 1 ตัวข้าง ๆ */
 const GATE = MEADOW_01.links!.find((l) => l.id === "town-gate")!;
 const TOWN_GATE = TOWN_01.links!.find((l) => l.id === "meadow-gate")!;
-const FIELD_START = { x: GATE.x, y: GATE.y + 340 };
+const FIELD_START = { x: GATE.x, y: GATE.y - 340 };
 const CLERK = TOWN_01_SPOTS.clerk;
 const TO_FIELD: JoinRedirect = { reason: "wrong-map", mapId: FIRST_MAP.id, roomName: ROOM_FIELD };
 const TO_TOWN: JoinRedirect = { reason: "wrong-map", mapId: TOWN_MAP_ID, roomName: ROOM_TOWN };
@@ -170,7 +170,7 @@ async function walk(room: FieldRoom | TownRoom, p: Player, moveX: number, moveY:
 async function walkToGate(field: FieldRoom, p: Player): Promise<TransferEvent> {
   const before = p.transfers.length;
   const moved = (field as any).waitForMessage(C2S.input);
-  p.sdk.send(C2S.input, { seq: 1, moveX: 0, moveY: -1 });
+  p.sdk.send(C2S.input, { seq: 1, moveX: 0, moveY: 1 });
   await moved;
   field.advance(2500);
   await until(() => p.transfers.length === before + 1, "ได้ตั๋วไปเมือง");

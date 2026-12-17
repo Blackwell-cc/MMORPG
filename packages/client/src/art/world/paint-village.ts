@@ -1,4 +1,5 @@
 import type { MapLink } from "@upclass/shared/data/maps.ts";
+import { dodgeSign, signBox, type ScreenBox, type SignExtent, type SignPlace } from "./sign-dodge.ts";
 
 export type Range = readonly [number,number];
 export type Ranges = Readonly<Record<string,Range | undefined>>;
@@ -24,7 +25,7 @@ export function gateStatus(level:number, range?:Range) {
   return {key:"match",ink:"#99ffbd",light:"#39ffad",text:"เหมาะสม"};
 }
 
-function ring(ctx:Ctx,r:number,light:string,seconds:number,active:boolean) {
+export function ring(ctx:Ctx,r:number,light:string,seconds:number,active:boolean) {
   ctx.save();
   ctx.scale(1,0.57);
   const glow=ctx.createRadialGradient(0,0,0,0,0,r*1.46);
@@ -57,13 +58,22 @@ function ring(ctx:Ctx,r:number,light:string,seconds:number,active:boolean) {
   }
 }
 
+function signLine(level:number,range:Range|undefined) {
+  const s=gateStatus(level,range);
+  return range && s.key!=="unknown" ? "มอนสเตอร์ Lv. "+range[0]+"–"+range[1]+"  ·  "+s.text : "ยังไม่ระบุเลเวลมอนสเตอร์";
+}
+
+function signWidth(ctx:Ctx,line:string) {
+  ctx.font='600 15px "Prompt", "Leelawadee UI", sans-serif';
+  return Math.max(238,Math.ceil(ctx.measureText(line).width)+36);
+}
+
 function sign(ctx:Ctx,name:string,level:number,range:Range|undefined,locked:boolean,trial:boolean) {
   const s=gateStatus(level,range);
   const font='600 20px "Prompt", "Leelawadee UI", sans-serif';
-  const line=range && s.key!=="unknown" ? "มอนสเตอร์ Lv. "+range[0]+"–"+range[1]+"  ·  "+s.text : "ยังไม่ระบุเลเวลมอนสเตอร์";
+  const line=signLine(level,range);
   ctx.textAlign="center";ctx.textBaseline="middle";
-  ctx.font='600 15px "Prompt", "Leelawadee UI", sans-serif';
-  const w=Math.max(238,Math.ceil(ctx.measureText(line).width)+36);
+  const w=signWidth(ctx,line);
   const background=ctx.createLinearGradient(0,-39,0,39);
   background.addColorStop(0,"#193e39");background.addColorStop(1,"#071d20");
   ctx.shadowColor="#0b120dbf";ctx.shadowBlur=8;ctx.shadowOffsetY=3;
@@ -90,9 +100,43 @@ function sign(ctx:Ctx,name:string,level:number,range:Range|undefined,locked:bool
   }
 }
 
+/** (G9.25) HUD frames on screen, CSS px from the game canvas's top-left corner. */
+export type SignAvoid = {
+  readonly frames: readonly ScreenBox[];
+  /** Where each sign was drawn (CSS px box) and how it was placed: for the debug hook and e2e. */
+  readonly onPlaced?: (id:string, box:ScreenBox, how:SignPlace["how"]) => void;
+};
+
+// Sign box around its centre in CSS px (frame, side diamonds, shadow, footer pill).
+function signExtent(ctx:Ctx,level:number,range:Range|undefined,footer:boolean,s:number):SignExtent {
+  const w=signWidth(ctx,signLine(level,range));
+  return {half:(w/2+7)*s,top:-40*s,bottom:(footer?60:42)*s};
+}
+
+// (G9.25) Move the sign on screen off HUD frames; its world anchor is unchanged. Returns world units.
+function avoidHud(ctx:Ctx,g:MapLink,x:number,y:number,view:GateView,player:Hero,zoom:number,
+  range:Range|undefined,footer:boolean,avoid:SignAvoid){
+  const s=zoom/Math.max(.26,zoom);
+  const toScreen=(wx:number,wy:number)=>({x:(wx-view.x)*zoom,y:(wy-view.y)*zoom});
+  const extent=signExtent(ctx,player.level,range,footer,s);
+  const ring=toScreen(g.x,g.y+g.radius*.9);
+  const hero=toScreen(player.x,player.y);
+  const place=dodgeSign({
+    at:toScreen(x,y),
+    below:{x:ring.x,y:ring.y-extent.top+6},
+    extent,
+    frames:avoid.frames,
+    // The player's sprite and name tag: a moved sign must not cover them.
+    keepClear:[{x:hero.x-60*zoom,y:hero.y-200*zoom,w:120*zoom,h:225*zoom}],
+    screen:{width:view.width*zoom,height:view.height*zoom},
+  });
+  avoid.onPlaced?.(g.id,signBox(place,extent),place.how);
+  return {x:view.x+place.x/zoom,y:view.y+place.y/zoom};
+}
+
 // World units in both passes. Use seconds=0 for reduced motion.
 export function paintVillage(ctx:Ctx,phase:"floor"|"sign",links:readonly MapLink[],view:GateView,
-  player:Hero,zoom:number,seconds:number,ranges:Ranges,trialIds:readonly string[]=[]){
+  player:Hero,zoom:number,seconds:number,ranges:Ranges,trialIds:readonly string[]=[],avoid?:SignAvoid){
   for(const g of links){
     if(!["meadow-gate","amber-gate","camp-gate","steps-gate"].includes(g.id))continue;
     if(g.x<view.x-240||g.x>view.x+view.width+240||g.y<view.y-100||g.y>view.y+view.height+440)continue;
@@ -116,8 +160,10 @@ export function paintVillage(ctx:Ctx,phase:"floor"|"sign",links:readonly MapLink
         else y=Math.max(top,player.y-150-137/z);
       }
       if(y<g.y-83/z) {
+        const locked=!g.to, trial=trialIds.includes(g.id);
+        if(avoid?.frames.length) ({x,y}=avoidHud(ctx,g,x,y,view,player,zoom,range,locked||trial,avoid));
         ctx.translate(x,y);ctx.scale(1/z,1/z);
-        sign(ctx,g.label.replace(/^ทางไป/,""),player.level,range,!g.to,trialIds.includes(g.id));
+        sign(ctx,g.label.replace(/^ทางไป/,""),player.level,range,locked,trial);
       }
     }
     ctx.restore();
