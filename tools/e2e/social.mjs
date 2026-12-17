@@ -347,12 +347,14 @@ async function walkMeadow(page, goal, stopAt, timeoutMs, until) {
 /** เดินจากทุ่งเข้าประตูเมือง (town-gate) จนอยู่ในเมือง */
 async function walkIntoTown(page) {
   const gate = MEADOW_01.links.find((l) => l.to === "town-01");
+  // เข้าประตูจากฝั่งจุดมาถึง (arrive) · G9.30 ย้ายประตูเมืองไปขอบล่างทุ่ง เข้าจากด้านบน
+  const side = Math.sign((gate.arrive?.y ?? gate.y + 1) - gate.y) || 1;
   const inTown = async () => (await page.view())?.mapId === "town-01";
-  await walkMeadow(page, snapMeadow({ x: gate.x, y: gate.y + gate.radius + 110 }), 24, 60_000, inTown);
-  if (!(await inTown())) await walkMeadow(page, snapMeadow({ x: gate.x, y: gate.y + gate.radius - 10 }), 6, 15_000, inTown);
+  await walkMeadow(page, snapMeadow({ x: gate.x, y: gate.y + side * (gate.radius + 110) }), 24, 60_000, inTown);
+  if (!(await inTown())) await walkMeadow(page, snapMeadow({ x: gate.x, y: gate.y + side * (gate.radius - 10) }), 6, 15_000, inTown);
   if (!(await inTown())) {
     const held = new Set();
-    await setKeys(page, held, { x: 0, y: -1 });
+    await setKeys(page, held, { x: 0, y: -side });
     await waitFor(`${page.label} เข้าวงประตูเมือง`, inTown, 4_000).catch(() => false);
     await setKeys(page, held, { x: 0, y: 0 });
   }
