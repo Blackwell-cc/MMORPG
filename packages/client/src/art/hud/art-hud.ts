@@ -1515,7 +1515,7 @@ export class ArtHud implements HudView {
     add(union(this.shortcuts.el.querySelectorAll(".ahud-hit")));
     add(shown(this.mini));
     add(shown(this.questCard));
-    add(shown(this.chatBox));
+    add(shown(this.chat.box));
     add(union(this.hotbar.el.querySelectorAll(".ahud-hit")));
     add(union(this.menu.el.querySelectorAll(".ahud-hit")));
     return (this.frames = boxes);
