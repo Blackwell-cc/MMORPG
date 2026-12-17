@@ -6,6 +6,7 @@ import type { FriendAction, FriendEvent, FriendMessage, FriendResult, FriendsSna
 import { hudLayout } from "../art/hud/v34-layout.ts";
 import {
   FRIENDS_TH,
+  chatNameMenu,
   friendFailText,
   friendOutcomeText,
   friendsPanelPlace,
@@ -52,7 +53,7 @@ export class SocialControl {
   private readonly dialogs: SocialDialogs;
   private readonly profile: ProfileWindow;
   private blocks: BlockHook | undefined;
-  private whisper: ((name: string) => void) | undefined;
+  private whisper: ((who: Who) => void) | undefined;
   private lastLayoutAt = -Infinity;
   /** ทดสอบ (window.__upclass.social) */
   readonly log: Array<{ at: number; requestId: string; action: FriendAction | "profile"; ok?: boolean; reason?: string; duplicate?: boolean }> = [];
@@ -96,8 +97,21 @@ export class SocialControl {
   }
 
   /** เปิดช่องกระซิบถึงชื่อนี้ · ไม่ส่ง = ปุ่มกระซิบกดไม่ได้ */
-  setWhisper(fn: ((name: string) => void) | undefined): void {
+  setWhisper(fn: ((who: Who) => void) | undefined): void {
     this.whisper = fn;
+  }
+
+  /** (G11.39 G11.31) คำสั่งในเมนูชื่อแชต (ChatControl nameMenuExtras) · ตัวเองไม่มี · ผลจริงมาจากเซิร์ฟเวอร์ */
+  chatMenu(target: { playerId: string; name: string }): Array<{ label: string; onPress(): void }> {
+    const T = FRIENDS_TH;
+    const who: Who = { playerId: target.playerId, name: target.name };
+    return chatNameMenu(this.snap, target.playerId, this.host.selfId(), this.host.party.isMember(target.playerId)).map((id) =>
+      id === "profile"
+        ? { label: T.viewProfile, onPress: () => this.openProfile(who) }
+        : id === "add"
+          ? { label: T.add, onPress: () => this.askAddFriend(who) }
+          : { label: T.invite, onPress: () => this.askInvite(who) },
+    );
   }
 
   // ---------- จากเซิร์ฟเวอร์ ----------

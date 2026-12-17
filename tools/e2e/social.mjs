@@ -9,7 +9,11 @@
 //   5. ดาวคนโปรดแยกรายคน                        12. ส่งใหม่ ข ปฏิเสธ
 //   6. ดูโปรไฟล์จากเมนู Esc ปิด                   13. รหัสเดิมส่งซ้ำได้ผลเดียว
 //   7. ชวนเข้าปาร์ตี้จากแถวเพื่อน ข เข้าร่วม        14. ชื่อที่ไม่มีจริง = ไม่พบ · Esc ปิดแผง
-// ยังไม่ทดสอบบล็อก (แชตทีม ค ยังไม่รวม G11.39)
+//  (G11.39 G11.31) 15. เมนูชื่อในแชต: ดูโปรไฟล์ (ไม่มีเพิ่มเพื่อนเพราะคำขอค้าง) → กระซิบจากโปรไฟล์ ข ได้รับ
+//   16. ก บล็อก ข จากเมนูชื่อ · แท็บบล็อกมี ข · ข้อความโลกของ ข ไม่ถึง ก · ข เพิ่มเพื่อนจากเมนูชื่อ = ไม่สำเร็จ
+//   17. ก เปิดหน้าใหม่ แท็บบล็อกยังมี ข (จากเซิร์ฟเวอร์) · ปลดจากแท็บบล็อก · ข เพิ่มเพื่อน = เป็นเพื่อน
+//       · ก บล็อกจาก ··· เพื่อนยังเป็นเพื่อน ข ไม่เห็นพื้นที่ ก · ปลดแล้วเห็นอีก
+//   บล็อกอยู่หลังเซิร์ฟเวอร์เริ่มใหม่ ตรวจในเทสต์ packages/server/test/chat/chat-blocks-saved.test.ts
 //
 // ต้องมีเซิร์ฟเวอร์ทดสอบและหน้าเว็บ vite dev รันอยู่ก่อน (ห้ามใช้พอร์ต 2567/5173 ของเจ้าของ):
 //   node --import tsx tools/e2e/test-server.mts --port 2801 --save <ไฟล์ทิ้งได้.sqlite>
@@ -406,6 +410,36 @@ async function requestByName(page, name) {
   await page.press('.frd-dialog[data-kind="add"] .frd-gold');
 }
 
+// ---------- แชต (G11.39 G11.31) ตัวช่วยแบบ tools/e2e/chat.mjs ของทีม ค ----------
+const chatRead = (page) => page.eval("globalThis.__upclassHud?.chat?.() ?? null");
+const chatHas = async (page, text) => ((await chatRead(page))?.lines ?? []).some((l) => l.includes(text));
+const enter = async (page) => {
+  for (const type of ["keyDown", "keyUp"]) await page.send("Input.dispatchKeyEvent", { type, key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13 });
+};
+/** พิมพ์ในช่องแชตแล้วกด Enter จริง (ส่งตามช่องที่เลือกอยู่) */
+async function say(page, text) {
+  await page.eval(`document.querySelector(".chat-a-input")?.focus()`);
+  await page.type(text);
+  await enter(page);
+  await sleep(100);
+}
+/** กดชื่อผู้ส่งในบรรทัดล่าสุดที่มีข้อความนี้ → รอเมนูชื่อ · คืนรายการในเมนู */
+async function nameMenu(page, text) {
+  const p = await waitFor(`${page.label} ชื่อในบรรทัด "${text}"`, () => page.eval(`(() => { const row = [...document.querySelectorAll(".chat-a-row")].reverse().find((r) => r.textContent.includes(${JSON.stringify(text)})); const n = row?.querySelector(".chat-a-name"); if (!n) return null; n.scrollIntoView({ block: "nearest" }); const r = n.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`), 8_000);
+  await page.click(p.x, p.y);
+  await waitFor(`${page.label} เมนูชื่อ`, () => page.where('.chat-a-pop[data-kind="name"]'), 3_000);
+  return page.eval(`[...document.querySelectorAll('.chat-a-pop[data-kind="name"] .chat-a-do')].map((b) => b.textContent.trim())`);
+}
+/** เมนูชื่อแชตอยู่ในจอทั้งเมนู (ไม่ล้นล่าง) */
+const menuInside = (page) => page.eval(`(() => { const r = document.querySelector('.chat-a-pop[data-kind="name"]')?.getBoundingClientRect(); return !!r && r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth })()`);
+/** เปิดแผงเพื่อน (ถ้ายังปิด) ไปแท็บบล็อก · คืนชื่อในแท็บ */
+async function blockedTab(page) {
+  if (!(await page.social())?.panelOpen) await page.key("KeyO");
+  await page.press('.frd-tab[data-tab="blocked"]');
+  await sleep(300);
+  return page.eval(`[...document.querySelectorAll(".frd-blocked .frd-muted strong")].map((n) => n.textContent)`);
+}
+
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });
   const chrome = findChrome();
@@ -648,6 +682,98 @@ async function main() {
       await a.key("Escape");
       const closed = !(await a.social())?.panelOpen;
       return { pass: !!r && out === 1 && closed, detail: `ผล ${r?.reason ?? "ไม่มี"} · คำขอค้างของ ก ${out} (จากข้อ 13) · Esc ปิดแผง ${closed ? "ใช่" : "ไม่"}` };
+    });
+
+    // ---------- 15 ----------
+    const HELLO = `ทักจาก ข ${RUN}`;
+    const SECRET = `กระซิบจากโปรไฟล์ ${RUN}`;
+    await check(15, "ก กดชื่อ ข ในแชต · เมนูมีดูโปรไฟล์ ไม่มีเพิ่มเพื่อน (คำขอค้าง) · ดูโปรไฟล์ → กระซิบ · ข ได้รับในแท็บส่วนตัว", async () => {
+      await say(b, HELLO);
+      await waitFor("ก เห็นข้อความ ข", () => chatHas(a, HELLO), 8_000);
+      const items = await nameMenu(a, HELLO);
+      const inside = await menuInside(a);
+      const inParty = !!(await a.party())?.view?.members.some((m) => m.playerId === idB);
+      await a.shot("15a-chat-name-menu");
+      await a.press('.chat-a-pop[data-kind="name"] .chat-a-do', "ดูโปรไฟล์");
+      const p = await waitFor("ก โปรไฟล์ ข จากแชต", async () => {
+        const s = await a.social();
+        return s?.profile && s.profile !== "loading" ? s.profile : undefined;
+      }, 6_000);
+      await a.press(".frd-profile-foot button", "กระซิบ");
+      const w = await waitFor("ก แท็บส่วนตัวถึง ข", async () => {
+        const c = await chatRead(a);
+        return c?.tab === "whisper" && c.peer === NAMES.b ? c : undefined;
+      }, 4_000).catch(() => undefined);
+      await say(a, SECRET);
+      await b.press(".chat-a-tab", "ส่วนตัว");
+      const got = await waitFor("ข ได้กระซิบ", () => chatHas(b, SECRET), 8_000).catch(() => false);
+      await a.shot("15b-whisper-from-profile");
+      await b.shot("15c-whisper-received");
+      await a.key("Escape");
+      await a.key("Escape");
+      const want = ["ดูโปรไฟล์", ...(inParty ? [] : ["เชิญเข้าปาร์ตี้"])];
+      const menuOk = want.every((x) => items.includes(x)) && !items.includes("เพิ่มเพื่อน") && (inParty ? !items.includes("เชิญเข้าปาร์ตี้") : true);
+      return { pass: menuOk && inside && p.name === NAMES.b && !!w && got, detail: `เมนู [${items.join(", ")}] (ปาร์ตี้เดียวกัน ${inParty ? "ใช่" : "ไม่"}) อยู่ในจอ ${inside ? "ใช่" : "ไม่"} · โปรไฟล์ ${p.name} · แท็บ ${w?.tab ?? "ไม่เปลี่ยน"} ถึง ${w?.peer ?? "-"} · ข ได้รับ ${got ? "ใช่" : "ไม่"}` };
+    });
+
+    // ---------- 16 ----------
+    const AFTER_BLOCK = `หลังบล็อก ${RUN}`;
+    await check(16, "ก บล็อก ข จากเมนูชื่อ (ยืนยัน) · แท็บบล็อกมี ข · ข้อความโลก ข ไม่ถึง ก · ข เพิ่มเพื่อนจากเมนูชื่อ = ไม่สำเร็จ", async () => {
+      await a.press(".chat-a-tab", "ทั้งหมด"); // ข้อ 15 กระซิบแล้วแชต ก อยู่แท็บส่วนตัว
+      await nameMenu(a, HELLO);
+      await a.press('.chat-a-pop[data-kind="name"] .chat-a-do', "บล็อก");
+      await waitFor("ก กล่องยืนยันบล็อก", () => a.where('.chat-a-layer[data-kind="block"]'), 3_000);
+      await a.press(".chat-a-btn.red", `บล็อก ${NAMES.b}`);
+      const saved = await waitFor("ก รายชื่อบล็อกจากเซิร์ฟเวอร์", async () => ((await chatRead(a))?.blocked ?? []).includes(NAMES.b), 6_000).catch(() => false);
+      const tab = await blockedTab(a);
+      await a.shot("16a-blocked-tab");
+      await a.key("Escape");
+      await b.press(".chat-a-tab", "ทั้งหมด");
+      await say(b, AFTER_BLOCK);
+      await sleep(1_200);
+      const leaked = await chatHas(a, AFTER_BLOCK);
+      await b.press(".chat-a-tab", "ส่วนตัว");
+      const items = await nameMenu(b, SECRET);
+      const inside = await menuInside(b);
+      await b.shot("16c-name-menu-b");
+      await b.press('.chat-a-pop[data-kind="name"] .chat-a-do', "เพิ่มเพื่อน");
+      await waitFor("ข กล่องเพิ่มเพื่อน", async () => (await b.social())?.dialog === "add", 4_000);
+      await b.press('.frd-dialog[data-kind="add"] .frd-gold');
+      const r = await waitFor("ข ผลคำขอ", () => lastResult(b, "request"), 6_000).catch(() => undefined);
+      await b.shot("16b-request-blocked");
+      return { pass: saved && inside && tab.includes(NAMES.b) && !leaked && items.includes("เพิ่มเพื่อน") && r?.ok === false && r.reason === "unavailable", detail: `รายชื่อบล็อก ${saved ? "มี ข" : "ไม่มี"} · แท็บบล็อก [${tab.join(", ")}] · ข้อความหลังบล็อกถึง ก ${leaked ? "ใช่ (ผิด)" : "ไม่"} · เมนู ข [${items.join(", ")}] อยู่ในจอ ${inside ? "ใช่" : "ไม่"} · คำขอ ${r ? (r.ok ? "สำเร็จ (ผิด)" : r.reason) : "ไม่มีผล"}` };
+    });
+
+    // ---------- 17 ----------
+    const AFTER_UNBLOCK = `หลังปลด ${RUN}`;
+    await check(17, "ก เปิดหน้าใหม่ แท็บบล็อกยังมี ข · ปลดจากแท็บ · ข เพิ่มเพื่อน = เป็นเพื่อน · บล็อกจาก ··· ยังเป็นเพื่อนแต่ ข ไม่เห็นพื้นที่ · ปลดแล้วเห็นอีก", async () => {
+      await open(a);
+      await waitFor("ก รายชื่อบล็อกหลังเปิดใหม่", async () => ((await chatRead(a))?.blocked ?? []).includes(NAMES.b), 8_000);
+      const tab = await blockedTab(a);
+      await a.shot("17a-blocked-after-reload");
+      await a.press(".frd-blocked .frd-light", "ปลดบล็อก");
+      const cleared = await waitFor("ก ปลดแล้ว", async () => ((await chatRead(a))?.blocked ?? []).length === 0, 6_000).catch(() => false);
+      await b.press(".chat-a-tab", "ทั้งหมด");
+      await say(b, AFTER_UNBLOCK);
+      const back = await waitFor("ก เห็นข้อความหลังปลด", () => chatHas(a, AFTER_UNBLOCK), 8_000).catch(() => false);
+      await b.press(".chat-a-tab", "ส่วนตัว");
+      await nameMenu(b, SECRET);
+      await b.press('.chat-a-pop[data-kind="name"] .chat-a-do', "เพิ่มเพื่อน");
+      await waitFor("ข กล่องเพิ่มเพื่อน", async () => (await b.social())?.dialog === "add", 4_000);
+      await b.press('.frd-dialog[data-kind="add"] .frd-gold');
+      const friends = await waitFor("เป็นเพื่อนกัน", async () => friendOf(await snapOf(b), NAMES.a)?.mapId && friendOf(await snapOf(a), NAMES.b), 8_000).catch(() => undefined);
+      await b.press(".chat-a-tab", "ทั้งหมด");
+      await a.press('.frd-tab[data-tab="all"]');
+      await rowMenu(a, idB, "block");
+      const hidden = await waitFor("ข ไม่เห็นพื้นที่ ก", async () => {
+        const f = friendOf(await snapOf(b), NAMES.a);
+        return f && f.online && f.mapId === undefined ? f : undefined;
+      }, 8_000).catch(() => undefined);
+      await a.shot("17b-friend-blocked");
+      await rowMenu(a, idB, "unblock");
+      const seen = await waitFor("ข เห็นพื้นที่ ก อีก", async () => friendOf(await snapOf(b), NAMES.a)?.mapId, 8_000).catch(() => undefined);
+      await a.key("Escape");
+      return { pass: tab.includes(NAMES.b) && cleared && back && !!friends && !!hidden && !!seen, detail: `แท็บบล็อกหลังเปิดใหม่ [${tab.join(", ")}] · ปลด ${cleared ? "ใช่" : "ไม่"} · ข้อความกลับมา ${back ? "ใช่" : "ไม่"} · เป็นเพื่อน ${friends ? "ใช่" : "ไม่"} · บล็อกแล้วยังเป็นเพื่อนและซ่อนพื้นที่ ${hidden ? "ใช่" : "ไม่"} · ปลดแล้วเห็น ${seen ?? "ไม่"}` };
     });
 
     const errors = browsers.flatMap((x) => x.page.errors.map((e) => `${x.page.label}: ${e}`)).filter((e) => !/favicon|net::ERR_ABORTED/.test(e));

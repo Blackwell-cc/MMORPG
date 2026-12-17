@@ -5,7 +5,12 @@
 // - ส่งรหัสคำขอเดิมซ้ำ (ต่อใหม่) = ได้คำตอบเดิม ไม่ส่งข้อความซ้ำ
 // - บล็อก: คนที่บล็อกเราไม่ได้รับข้อความของเราทุกช่อง · กระซิบหาคนที่บล็อกเรา = target-unavailable (ไม่บอกว่าโดนบล็อก)
 // - รายงาน: อ้างข้อความจากที่เก็บไว้เอง (เฉพาะข้อความที่ผู้รายงานได้รับจริง) เขียนบันทึก 1 บรรทัด ไม่มีคนอ่านจนกว่า G11.6 ตัดสิน
-// ไม่บันทึกอะไรลงดิสก์: ข้อความล่าสุด 500 ข้อความและรายชื่อบล็อกอยู่ในหน่วยความจำ หายเมื่อเซิร์ฟเวอร์เริ่มใหม่
+// ข้อความล่าสุด 500 ข้อความอยู่ในหน่วยความจำ หายเมื่อเซิร์ฟเวอร์เริ่มใหม่
+// - (G11.39 แชมป์ ทีม E 17 ธ.ค.) รายชื่อบล็อกบันทึกถาวรผ่าน ChatBlockStore (ตาราง chat_blocks รุ่น 11) เมื่อมีที่บันทึก:
+//   โหลดตอนเห็นผู้เล่นครั้งแรก (ขอรายชื่อบล็อก ส่งข้อความ หรือมีคนถาม isBlocked) · บล็อก/ปลดเขียนที่บันทึกก่อน สำเร็จแล้วค่อยเปลี่ยนรายการในหน่วยความจำ
+//   งานบล็อกของผู้เล่นคนเดียวกันทำทีละงาน: รหัสเดิมส่งซ้ำ (ต่อใหม่) เห็นผลงานแรกแล้วตอบเลย ไม่เขียนซ้ำ
+//   ขอรายชื่อ (chatSync ทุกครั้งที่เข้าห้อง) อ่านจากที่บันทึกใหม่ก่อนตอบ
+//   ไม่มีที่บันทึก (เทสต์) = อยู่ในหน่วยความจำอย่างเดียวเหมือนเดิม
 import {
   CHAT_CHANNELS,
   CHAT_REPORT_REASONS,
@@ -24,6 +29,7 @@ import { getPartyService } from "../party/party-service.ts";
 import { betaLog, betaLogEnabled } from "../beta/log.ts";
 import { CHAT_RAW_LIMIT, ChatRate, chatNameKey, checkChatText } from "@upclass/shared/rules/chat.ts";
 import { isRequestId } from "../shop/shop-service.ts";
+import { liveChatBlockStore, type ChatBlockStore } from "../social/chat-block-store.ts";
 
 /** ที่นั่งในห้องส่วนที่แชตอ่าน */
 export interface ChatSeat {
@@ -67,6 +73,8 @@ export interface ChatServiceOptions {
   keep?: number;
   /** อัตราส่งข้อความ (ทดสอบเปลี่ยนได้) */
   rate?: () => ChatRate;
+  /** (G11.39) ที่บันทึกบล็อกถาวร อ่านทุกครั้งที่ใช้ · ไม่ใส่หรือคืน undefined = บล็อกอยู่ในหน่วยความจำอย่างเดียว */
+  blocks?: () => ChatBlockStore | undefined;
 }
 
 /** ที่นั่งที่ออนไลน์พร้อมห้องที่อยู่ (ใช้ส่ง) */
@@ -82,6 +90,7 @@ interface Stored {
 const NO_PARTY: ChatPartyLookup = { partyIdOf: () => undefined };
 const RESULT_MEMORY = 64;
 const BLOCK_LIMIT = 200;
+const LOADED: Promise<void> = Promise.resolve();
 
 /** โหมด beta: บรรทัด JSON ของทีม F (betaLog ตัดชื่อช่องลับเอง) · dev: บรรทัด [chat-report] เดิม */
 export function logChatReport(record: ChatReportRecord): void {
@@ -104,6 +113,12 @@ export class ChatService {
   /** ผู้บล็อก → (ผู้ถูกบล็อก → ชื่อตอนบล็อก) */
   readonly #blocks = new Map<string, Map<string, string>>();
   readonly #reported = new Set<string>();
+  readonly #blockStore: () => ChatBlockStore | undefined;
+  /** โหลดรายชื่อบล็อกจากที่บันทึกแล้ว / กำลังโหลด */
+  readonly #blocksLoaded = new Set<string>();
+  readonly #blocksLoading = new Map<string, Promise<void>>();
+  /** งานบล็อกที่ต่อคิวอยู่ของแต่ละคน (โหลดใหม่ เขียน) */
+  readonly #blockTurns = new Map<string, Promise<void>>();
   #seq = 0;
   readonly #prefix = Date.now().toString(36);
 
@@ -113,6 +128,7 @@ export class ChatService {
     this.#logReport = options.logReport ?? logChatReport;
     this.#keep = Math.max(1, options.keep ?? 500);
     this.#makeRate = options.rate ?? (() => new ChatRate());
+    this.#blockStore = options.blocks ?? (() => undefined);
   }
 
   addRoom(room: ChatRoomLink): void {
@@ -132,8 +148,9 @@ export class ChatService {
     return this.#blocks.get(playerId) ?? new Map();
   }
 
-  /** viewer บล็อก target อยู่ไหม (ทีม E: รายชื่อเพื่อน ซ่อนพื้นที่จากคนที่บล็อก) · ยังอยู่ในหน่วยความจำ ถาวรรอ G11.31 */
+  /** viewer บล็อก target อยู่ไหม (ทีม E: รายชื่อเพื่อน ซ่อนพื้นที่จากคนที่บล็อก) · ยังไม่ได้โหลดจากที่บันทึก = เริ่มโหลด ตอบจากที่มี */
   isBlocked(viewerId: string, targetId: string): boolean {
+    void this.#loadBlocks(viewerId);
     return this.#blocks.get(viewerId)?.has(targetId) ?? false;
   }
 
@@ -214,7 +231,7 @@ export class ChatService {
 
   // ---------- บล็อก ----------
 
-  handleBlock(room: ChatRoomLink, sessionId: string, raw: unknown): void {
+  handleBlock(room: ChatRoomLink, sessionId: string, raw: unknown): void | Promise<void> {
     const msg = parseBlock(raw);
     const seat = this.#seatOf(room, sessionId);
     const reply = (extra: Partial<ChatBlocksEvent>) =>
@@ -222,6 +239,8 @@ export class ChatService {
     if (!msg || !seat) return reply({ ok: false, reason: "bad-request" });
     if (msg.playerId === seat.playerId) return reply({ ok: false, reason: "self" });
     if (!this.#rateOf(this.#actionRates, seat.playerId, actionRate).take(this.#now()).ok) return reply({ ok: false, reason: "rate-limited" });
+    const store = this.#blockStore();
+    if (store) return this.#saveBlock(store, seat, msg, reply);
     const mine = this.#blocks.get(seat.playerId) ?? new Map<string, string>();
     if (msg.block) {
       if (!mine.has(msg.playerId)) {
@@ -238,9 +257,54 @@ export class ChatService {
     reply({ ok: true });
   }
 
-  handleSync(room: ChatRoomLink, sessionId: string): void {
+  handleSync(room: ChatRoomLink, sessionId: string): void | Promise<void> {
     const seat = this.#seatOf(room, sessionId);
-    room.send(sessionId, S2C.chatBlocks, { blocked: seat ? this.#blockList(seat.playerId) : [] } satisfies ChatBlocksEvent);
+    const send = () => room.send(sessionId, S2C.chatBlocks, { blocked: seat ? this.#blockList(seat.playerId) : [] } satisfies ChatBlocksEvent);
+    if (!seat || !this.#blockStore()) return send();
+    // เข้าห้องใหม่ (ต่อใหม่ ข้ามแมพ) = อ่านจากที่บันทึกใหม่ ไม่ตอบจากหน่วยความจำเก่า · อ่านพลาด = ตอบรายการที่มี
+    return this.#inTurn(seat.playerId, async () => {
+      this.#blocksLoaded.delete(seat.playerId);
+      await this.#loadBlocks(seat.playerId);
+      send();
+    });
+  }
+
+  /** (G11.39) บล็อกที่บันทึกถาวร: เขียนที่บันทึกก่อน (เต็ม 200 ตัดคนเก่าสุดในรายการเดียวกัน) สำเร็จแล้วค่อยเปลี่ยนรายการในหน่วยความจำให้ตรงกัน */
+  #saveBlock(store: ChatBlockStore, seat: Online, msg: ChatBlockMessage, reply: (extra: Partial<ChatBlocksEvent>) => void): Promise<void> {
+    return this.#inTurn(seat.playerId, () => this.#writeBlock(store, seat, msg, reply));
+  }
+
+  async #writeBlock(store: ChatBlockStore, seat: Online, msg: ChatBlockMessage, reply: (extra: Partial<ChatBlocksEvent>) => void): Promise<void> {
+    await this.#loadBlocks(seat.playerId);
+    // โหลดไม่ได้ = ไม่รู้รายการจริง ไม่เขียนทับ
+    if (!this.#blocksLoaded.has(seat.playerId)) return reply({ ok: false, reason: "server-error" });
+    // เป็นอย่างที่ขออยู่แล้ว (รวมรหัสเดิมส่งซ้ำ) = ไม่เขียนซ้ำ
+    if (msg.block === (this.#blocks.get(seat.playerId)?.has(msg.playerId) ?? false)) return reply({ ok: true });
+    let saved: boolean;
+    try {
+      saved = await store.set(seat.playerId, msg.playerId, msg.block, BLOCK_LIMIT);
+    } catch (err) {
+      console.error("[chat] บันทึกบล็อกไม่สำเร็จ", err);
+      return reply({ ok: false, reason: "server-error" });
+    }
+    if (msg.block && !saved) return reply({ ok: false, reason: "unknown-player" });
+    const mine = this.#blocks.get(seat.playerId) ?? new Map<string, string>();
+    if (msg.block) {
+      const name = this.#nameOf(msg.playerId);
+      if (name === undefined) {
+        // ไม่อยู่ในห้องและไม่มีข้อความเก็บไว้ (เช่นบล็อกเพื่อนที่ออฟไลน์จากรายชื่อเพื่อน): อ่านรายชื่อใหม่จากที่บันทึก
+        this.#blocksLoaded.delete(seat.playerId);
+        await this.#loadBlocks(seat.playerId);
+        return reply({ ok: true });
+      }
+      while (mine.size >= BLOCK_LIMIT) mine.delete(mine.keys().next().value!);
+      mine.set(msg.playerId, name);
+    } else {
+      mine.delete(msg.playerId);
+    }
+    if (mine.size) this.#blocks.set(seat.playerId, mine);
+    else this.#blocks.delete(seat.playerId);
+    reply({ ok: true });
   }
 
   // ---------- รายงาน ----------
@@ -276,6 +340,7 @@ export class ChatService {
       for (const s of room.seats()) {
         if (s.disconnected || !s.playerId || seen.has(s.playerId)) continue;
         seen.add(s.playerId);
+        void this.#loadBlocks(s.playerId);
         out.push({ ...s, room });
       }
     }
@@ -300,6 +365,41 @@ export class ChatService {
   #currentName(playerId: string): string | undefined {
     for (const room of this.#rooms) for (const s of room.seats()) if (s.playerId === playerId) return s.name;
     return undefined;
+  }
+
+  /** (G11.39) ต่อคิวงานบล็อกของผู้เล่น ทำทีละงานตามลำดับที่มาถึง · งานก่อนพลาดไม่หยุดคิว */
+  #inTurn(playerId: string, job: () => Promise<void>): Promise<void> {
+    const turn = (this.#blockTurns.get(playerId) ?? LOADED).then(job);
+    const tail = turn.catch(() => undefined);
+    this.#blockTurns.set(playerId, tail);
+    void tail.then(() => {
+      if (this.#blockTurns.get(playerId) === tail) this.#blockTurns.delete(playerId);
+    });
+    return turn;
+  }
+
+  /** (G11.39) โหลดรายชื่อบล็อกจากที่บันทึกครั้งเดียวต่อผู้เล่น · ระหว่างโหลดตอบจากหน่วยความจำ · พลาด = ลองใหม่ครั้งหน้า */
+  #loadBlocks(playerId: string): Promise<void> {
+    if (this.#blocksLoaded.has(playerId)) return LOADED;
+    const store = this.#blockStore();
+    if (!store) return LOADED;
+    let loading = this.#blocksLoading.get(playerId);
+    if (!loading) {
+      loading = Promise.resolve()
+        .then(() => store.load(playerId))
+        .then(
+          (list) => {
+            const mine = new Map(list.map((b) => [b.playerId, b.name] as const));
+            if (mine.size) this.#blocks.set(playerId, mine);
+            else this.#blocks.delete(playerId);
+            this.#blocksLoaded.add(playerId);
+          },
+          (err) => console.error("[chat] โหลดรายชื่อบล็อกไม่สำเร็จ", err),
+        )
+        .finally(() => this.#blocksLoading.delete(playerId));
+      this.#blocksLoading.set(playerId, loading);
+    }
+    return loading;
   }
 
   #rateOf(map: Map<string, ChatRate>, playerId: string, make: () => ChatRate): ChatRate {
@@ -364,7 +464,7 @@ let shared: ChatService | undefined;
 export const LIVE_PARTY_LOOKUP: ChatPartyLookup = { partyIdOf: (playerId) => getPartyService().partyIdOf(playerId) };
 
 export function getChatService(): ChatService {
-  return (shared ??= new ChatService({ party: LIVE_PARTY_LOOKUP }));
+  return (shared ??= new ChatService({ party: LIVE_PARTY_LOOKUP, blocks: liveChatBlockStore }));
 }
 
 /** ทดสอบเท่านั้น */

@@ -481,6 +481,8 @@ export class FieldScene extends Phaser.Scene {
           const st = this.link.state;
           return (st && this.myView(st)?.id) || undefined;
         },
+        // (G11.39 G11.31 แชมป์ ทีม E) เมนูชื่อ: ดูโปรไฟล์ เพิ่มเพื่อน เชิญเข้าปาร์ตี้
+        nameMenuExtras: (t) => this.social?.chatMenu(t) ?? [],
       });
     }
     this.hud.onTrackerOpen?.(() => this.openQuestList());
@@ -562,6 +564,18 @@ export class FieldScene extends Phaser.Scene {
       mapName: (id) => mapNameOf(id),
       hudPercent: () => this.hud.hudPercent?.() ?? 85,
     });
+    // (G11.39 แชมป์ ทีม E) รายชื่อเพื่อนใช้บล็อกและกระซิบของแชต (บล็อกบันทึกถาวรที่เซิร์ฟเวอร์)
+    const chat = this.chat;
+    if (chat) {
+      const blocked = () => chat.blockedPlayers();
+      this.social.setBlocks({
+        isBlocked: (id) => blocked().some((b) => b.playerId === id),
+        list: () => [...blocked()],
+        block: (playerId, name) => chat.setBlock({ playerId, name }, true),
+        unblock: (playerId) => chat.setBlock({ playerId, name: blocked().find((b) => b.playerId === playerId)?.name ?? "" }, false),
+      });
+      this.social.setWhisper((who) => chat.whisperTo(who));
+    }
     this.auto = new AutoControl(host, {
       hud: this.hud, party: this.party, potions: this.potions,
       read: () => {

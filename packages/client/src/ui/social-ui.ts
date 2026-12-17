@@ -62,7 +62,8 @@ export interface FriendsUiDeps {
   /** ส่งคำเชิญปาร์ตี้ (หลังยืนยันแล้ว) */
   invite(target: Who): void;
   /** แชตของทีม ค · ไม่มี = ปุ่มกระซิบกดไม่ได้ */
-  whisper(): ((name: string) => void) | undefined;
+  /** (G11.39) เปิดช่องกระซิบของแชต · ไม่มี = ปุ่มกระซิบกดไม่ได้ */
+  whisper(): ((who: Who) => void) | undefined;
   blocks(): BlockHook | undefined;
   /** ปาร์ตี้ของเราตอนนี้ (กล่องเชิญ) · ไม่มีปาร์ตี้ = null */
   party(): PartyBrief | null;
@@ -344,7 +345,7 @@ export class FriendsPanel {
       w.setAttribute("aria-label", `${T.whisper} ${f.name}`);
       icon(ICON.mail, "", w);
       w.disabled = !whisper || blocks?.isBlocked(f.playerId) === true;
-      w.addEventListener("click", () => whisper?.(f.name));
+      w.addEventListener("click", () => whisper?.({ playerId: f.playerId, name: f.name }));
       const p = el("button", "frd-em", shortcuts);
       p.type = "button";
       p.title = T.invite;
@@ -694,7 +695,8 @@ export class SocialDialogs {
 // ---------------------------------------------------------------- โปรไฟล์ (social 02)
 
 export interface ProfileDeps {
-  whisper(): ((name: string) => void) | undefined;
+  /** (G11.39) เปิดช่องกระซิบของแชต · ไม่มี = ปุ่มกระซิบกดไม่ได้ */
+  whisper(): ((who: Who) => void) | undefined;
   befriend(p: ProfileView): void;
   accept(p: ProfileView): void;
   invite(p: ProfileView): void;
@@ -821,7 +823,7 @@ export class ProfileWindow {
     icon(ICON.mail, "", w);
     el("span", "", w).textContent = T.whisper;
     w.disabled = !p || p.relation === "self" || !whisper;
-    w.addEventListener("click", () => p && whisper?.(p.name));
+    w.addEventListener("click", () => p && whisper?.({ playerId: p.playerId, name: p.name }));
     const fb = p ? profileFriendButton(p) : { label: T.add, action: null };
     const f = el("button", "frd-light frd-btn", foot);
     f.type = "button";
