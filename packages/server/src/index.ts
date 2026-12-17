@@ -33,4 +33,4 @@ console.log(`UPCLASS server: ws://${beta.host ?? "localhost"}:${port}`);
 console.log(`บันทึกข้อมูลที่: ${saveFile}`);
 if (playtest) console.log("โหมดทดลองเล่น: เซฟแยก ตัวละครใหม่ได้ Job Lv สูงสุด ยาและเหรียญ เปิดโล่ BREAK (ค่าทดลอง)");
 if (beta.production) console.log(`โหมดจริง (เบต้า): เปิดเกมที่ http://localhost:${port}/ · รหัสเชิญ ${beta.inviteCodes.size} รหัส · สถานะ /health`);
-else if (betaOn) console.log(`เปิดประตูรหัสเชิญ ${beta.inviteCodes.size} รหัส (โหมดพัฒนา)`);
+else if (betaOn) console.log(`เปิดประตูรหัสเชิญ ${beta.inviteCodes.size} รหัส (โหมดพัฒนา) · เปิดหน้าเกมด้วย ?beta=1 เพื่อขึ้นหน้าใส่รหัส`);
