@@ -1,0 +1,66 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { ITEM } from "@upclass/shared/data/items.ts";
+import { BAG_MAX_STACKS } from "@upclass/shared/data/bag-cap.ts";
+import { AUTO_DEFAULT, AUTO_FULL, autoChoice, canHunt, huntOrder, huntSupplies, huntingSkills } from "../src/logic/auto-hunt.ts";
+
+const me = {x:0,y:0};
+const mob = {id:"a",typeId:"slime.leaf",hp:100,maxHp:100,x:100,y:0};
+const base = {me,anchor:me,config:AUTO_DEFAULT,mage:false,mobs:[mob],drops:[],ready:[],avoid:()=>false,clear:()=>true};
+
+test("untrusted settings cannot activate a passive, exceed four species or bypass radius limits",()=>{
+  const c = autoChoice({radius:700,hp:-1,mp:3,basic:"true",targets:["slime.leaf","no","slime.leaf","bun.sprout","puffcap.sleepy","crab.pebble","beetle.acorn"],
+    skills:["warrior.heart","warrior.rally","warrior.rally","bad"]});
+  assert.equal(c.targets.length,4);
+  assert.deepEqual(c.skills,["warrior.rally"]);
+  assert.deepEqual([c.hp,c.mp,c.radius,c.basic],[55,30,15,true]);
+  assert.ok(canHunt({...c,targets:[]},false,[]));
+  assert.ok(canHunt({...c,basic:false},false,["warrior.guard","warrior.rally"]));
+  assert.ok(canHunt({...c,basic:false},true,["warrior.skill1"]));
+});
+
+test("only learned active skills still on the real bar are eligible, in slot order",()=>{
+  const c=autoChoice({skills:["warrior.thrust","warrior.skill1","warrior.guard","warrior.bash"]});
+  const ids=huntingSkills(c,{"1":{kind:"skill",id:"warrior.skill1"},"2":{kind:"skill",id:"warrior.thrust"},
+    "3":{kind:"item",id:ITEM.hpPotionS},"5":{kind:"skill",id:"warrior.guard"}},{"warrior.skill1":2,"warrior.thrust":1,"warrior.bash":1});
+  assert.deepEqual(ids,["warrior.skill1","warrior.thrust"]);
+  assert.equal(canHunt({...c,basic:false},false,ids),undefined);
+  assert.equal(huntOrder({...base,config:{...c,basic:false}}).kind,"wait");
+  const order=huntOrder({...base,ready:ids.map(id=>({id,reach:250}))});
+  assert.equal(order.kind==="attack" && order.skill,ids[0]);
+});
+
+test("skip other fights, dead or out-of-area monsters, and finish our own target",()=>{
+  for(const monster of [{...mob,hp:0},{...mob,hp:30},{...mob,shieldMax:90,shield:89},{...mob,x:2000},{...mob,typeId:"bun.sprout"}])
+    assert.equal(huntOrder({...base,mobs:[monster]}).kind,"wait");
+  assert.equal(huntOrder({...base,mobs:[{...mob,hp:30}],focus:"a"}).kind,"attack");
+  assert.equal(huntOrder({...base,mobs:[{...mob,x:2000}],config:{...AUTO_DEFAULT,roam:true}}).kind,"approach");
+  assert.equal(huntOrder({...base,me:{x:200,y:100},mobs:[]}).kind,"approach");
+  assert.equal(huntOrder({...base,avoid:()=>true}).kind,"wait");
+});
+
+test("mage keeps distance, both classes walk around blocked shots",()=>{
+  const scene={...base,mobs:[{...mob,x:300}]};
+  assert.equal(huntOrder(scene).kind,"approach");
+  assert.equal(huntOrder({...scene,mage:true}).kind,"attack");
+  for(const mage of [true,false]) assert.equal(huntOrder({...base,clear:()=>false,mage}).kind,"approach");
+});
+
+test("apply item and equipment filters separately and respect the radius",()=>{
+  const drops=[{id:"herb",x:65,y:0,gear:false},{id:"helm",x:10,y:0,gear:true}];
+  assert.deepEqual(huntOrder({...base,drops,config:{...AUTO_DEFAULT,gear:false}}),{kind:"pickup",id:"herb"});
+  assert.deepEqual(huntOrder({...base,drops,config:{...AUTO_DEFAULT,loot:false}}),{kind:"pickup",id:"helm"});
+  assert.equal(huntOrder({...base,drops:[{...drops[0]!,x:1800}]}).kind,"attack");
+});
+
+test("stop at 90% of real stack capacity, exclude wallet and handle both potion types",()=>{
+  const p={hp:54,maxHp:100};
+  const coins={itemTypeId:ITEM.coin,qty:30000}, hp={itemTypeId:ITEM.hpPotionS,qty:1}, mp={itemTypeId:ITEM.mpPotionM,qty:1};
+  assert.equal(AUTO_FULL,Math.ceil(BAG_MAX_STACKS*.9));
+  assert.ok(huntSupplies(AUTO_DEFAULT,p,10,100,Array(AUTO_FULL).fill(hp)).stop);
+  assert.equal(huntSupplies(AUTO_DEFAULT,p,10,100,[coins,...Array(AUTO_FULL-1).fill(hp)]).use,hp.itemTypeId);
+  assert.equal(huntSupplies(AUTO_DEFAULT,{...p,hp:55},29,100,[mp]).use,mp.itemTypeId);
+  assert.ok(huntSupplies(AUTO_DEFAULT,p,10,100,[mp]).stop);
+  assert.ok(huntSupplies(AUTO_DEFAULT,{...p,hp:100},10,100,[hp]).stop);
+  assert.deepEqual(huntSupplies({...AUTO_DEFAULT,hp:0,mp:0},p,0,100,[]),{});
+});

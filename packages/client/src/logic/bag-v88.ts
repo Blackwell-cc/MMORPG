@@ -52,15 +52,15 @@ export function v88View<T extends V88Line>(lines: readonly T[], category: V88Cat
       (!q || l.name.toLocaleLowerCase("th").includes(q)),
   );
   if (sort === "bag") return shown;
-  const index = new Map(lines.map((l, i) => [l.stackId, i]));
-  const byBag = (a: T, b: T) => (index.get(a.stackId) ?? 0) - (index.get(b.stackId) ?? 0);
+  // filter สร้างอาร์เรย์ใหม่แล้ว ใช้ stable sort คงลำดับกองชื่อเดียวกันตามเซิร์ฟเวอร์
+  const rank = (line: T) => V88_CATEGORIES.indexOf(v88CategoryOf(line.itemTypeId ?? ""));
   const byName = (a: T, b: T) => a.name.localeCompare(b.name, "th");
   const cmp: Record<Exclude<V88Sort, "bag">, (a: T, b: T) => number> = {
-    name: (a, b) => byName(a, b) || byBag(a, b),
-    qty: (a, b) => b.qty - a.qty || byBag(a, b),
-    category: (a, b) => V88_CATEGORIES.indexOf(v88CategoryOf(a.itemTypeId ?? "")) - V88_CATEGORIES.indexOf(v88CategoryOf(b.itemTypeId ?? "")) || byBag(a, b),
+    name: byName,
+    qty: (a, b) => b.qty - a.qty,
+    category: (a, b) => rank(a) - rank(b) || byName(a, b),
   };
-  return [...shown].sort(cmp[sort]);
+  return shown.sort(cmp[sort]);
 }
 
 /** จำนวนกองที่ใช้ช่อง (ไม่รวมเหรียญ) */

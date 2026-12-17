@@ -32,6 +32,12 @@ export interface HotbarDragHost {
   ghostFor?(source: DragSource, px: number): HTMLElement | undefined;
 }
 
+/** D2 owns pointer capture and the single item ghost. Share hit testing and the drop callback with V88. */
+export interface ShopHotbar {
+  drop(x: number, y: number): boolean;
+  close(): void;
+}
+
 export class HotbarDrag {
   private live: { source: DragSource; pointerId: number; x0: number; y0: number; ghost?: HTMLElement } | undefined;
 
@@ -39,6 +45,29 @@ export class HotbarDrag {
     private readonly parent: HTMLElement,
     private readonly host: HotbarDragHost,
   ) {}
+
+  /** Temporarily float the live HUD above the full-screen shop without copying any shortcuts. */
+  showForShop(itemTypeId: string, bar: HTMLElement, overlay: HTMLElement): ShopHotbar {
+    const next = bar.nextSibling;
+    overlay.append(bar);
+    overlay.ownerDocument.addEventListener("mousemove", this.hideMoveFromGame, true);
+    let active = true;
+    return {
+      drop: (x, y) => {
+        if (!active) return false;
+        const key = this.host.slotAt(x, y);
+        if (!key) return false;
+        this.host.drop({ from: "bag", itemTypeId }, key);
+        return true;
+      },
+      close: () => {
+        if (!active) return;
+        active = false;
+        overlay.ownerDocument.removeEventListener("mousemove", this.hideMoveFromGame, true);
+        this.parent.insertBefore(bar, next?.parentNode === this.parent ? next : null);
+      },
+    };
+  }
 
   get dragging(): boolean {
     return this.live?.ghost !== undefined;

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { INVITE_REJECT_CODE, INVITE_TEXT, SERVER_FULL_CODE, SERVER_FULL_TEXT } from "@upclass/shared/beta.ts";
 import { ColyseusLink, defaultEndpoint, type JoinClient } from "../src/net/connection.ts";
 import type { LinkStatus } from "../src/logic/text-th.ts";
-import { INVITE_REFRESH_HINT, INVITE_STORAGE, checkInviteCode, fetchBetaInfo, forgetInviteCode, loadInviteCode, saveInviteCode } from "../src/logic/invite-code.ts";
+import { INVITE_REFRESH_HINT, INVITE_STORAGE, betaUiEnabled, checkInviteCode, fetchBetaInfo, forgetInviteCode, loadInviteCode, saveInviteCode } from "../src/logic/invite-code.ts";
 
 const page = { protocol: "https:", hostname: "play.example.com", host: "play.example.com" };
 const pageWithPort = { protocol: "http:", hostname: "192.168.1.5", host: "192.168.1.5:8080" };
@@ -135,4 +135,18 @@ test("เซิร์ฟเวอร์เต็ม (4321): หยุดพร�
   link.start();
   await until("หยุด", () => statuses.some((s) => s.status === "stopped"));
   assert.deepEqual(statuses.find((s) => s.status === "stopped"), { status: "stopped", detail: SERVER_FULL_TEXT, canRetry: true });
+});
+
+test("ตอนพัฒนาไม่ถาม /beta (เซิร์ฟเวอร์ dev ไม่มี = 404 ในคอนโซล) · build จริงถามเสมอ · ?beta=1 บังคับถามตอนพัฒนา", () => {
+  // build จริง: ถามและแสดงป้ายเหมือนเดิมทุกกรณี
+  assert.equal(betaUiEnabled(true, ""), true);
+  assert.equal(betaUiEnabled(true, "?mute=1"), true);
+  assert.equal(betaUiEnabled(true, "?beta=0"), true);
+  // ตอนพัฒนา (npm run dev / playtest): ไม่ถาม
+  assert.equal(betaUiEnabled(false, ""), false);
+  assert.equal(betaUiEnabled(false, "?mute=1&slot=2"), false);
+  assert.equal(betaUiEnabled(false, "?beta=0"), false);
+  // ลองประตูรหัสเชิญตอนพัฒนา
+  assert.equal(betaUiEnabled(false, "?beta=1"), true);
+  assert.equal(betaUiEnabled(false, "?mute=1&beta=1"), true);
 });
