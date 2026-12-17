@@ -1,10 +1,10 @@
 // (G17.8 แชมป์ ทีม F 16 ธ.ค. 2026) สำรองไฟล์เซฟ SQLite แบบภาพนิ่งที่ครบ (VACUUM INTO) และกู้คืน
 // - สำรองขณะเซิร์ฟเวอร์เปิดอยู่ได้: VACUUM INTO อ่านในธุรกรรมเดียว ได้ข้อมูล ณ จุดเดียวกันทั้งไฟล์ (รวมส่วนที่ยังอยู่ใน -wal)
 // - ตรวจชุดใหม่ก่อนเสมอ: ชุดใหม่เสีย = ไม่ลบชุดเก่าเลย (ชุดเสียเปลี่ยนชื่อเป็น .bad ไว้ดูสาเหตุ)
-// - หมุนเวียนตามวัน (G17.10 แชมป์ 17 ธ.ค.): เก็บชุดล่าสุดของแต่ละวันย้อนหลัง keep วัน + ชุดล่าสุด KEEP_RECENT ชุดเสมอ
+// - หมุนเวียนตามวัน (G17.11 แชมป์ 17 ธ.ค.): เก็บชุดล่าสุดของแต่ละวันย้อนหลัง keep วัน + ชุดล่าสุด KEEP_RECENT ชุดเสมอ
 //   เปิดปิดเซิร์ฟเวอร์ถี่ ๆ ในวันเดียว (หรือวนล่ม) จึงไม่ดันชุดดีของวันก่อน ๆ ทิ้ง
-// - กู้คืนต้องปิดเซิร์ฟเวอร์ก่อนเสมอ (G17.11 แชมป์ 17 ธ.ค.): วางสำเนาไว้ข้าง ๆ แล้วตรวจก่อน ค่อยสลับไฟล์
-//   พังกลางทางเมื่อไร เซฟเดิมยังอยู่ที่เดิม
+// - กู้คืนต้องปิดเซิร์ฟเวอร์ก่อนเสมอ (G17.12 แชมป์ 17 ธ.ค.): วางสำเนาไว้ข้าง ๆ แล้วตรวจก่อน ค่อยเปลี่ยนชื่อทับชื่อเซฟในขั้นเดียว
+//   เครื่องดับหรือถูกปิดกลางทางเมื่อไร ชื่อเซฟก็ยังเป็นเซฟที่ใช้ได้ (เดิมหรือที่กู้) · เซฟหายแต่มีไฟล์ค้าง = ไม่ยอมเปิดเซิร์ฟเวอร์
 // ไม่เปลี่ยนรุ่นฐานข้อมูล (schema) · ไฟล์สำรองเป็นไฟล์ SQLite ธรรมดา เปิดด้วยเซิร์ฟเวอร์ได้ทันที
 import { DatabaseSync } from "node:sqlite";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from "node:fs";
@@ -179,10 +179,39 @@ export function backupSave(saveFile: string, dir: string, keep: number, now = ne
 }
 
 /**
- * กู้คืน: ต้องปิดเซิร์ฟเวอร์ก่อน (เปิดอยู่จะเขียนทับข้อมูลที่กู้ หรือไฟล์ -wal เก่าปนกัน)
- * 1) ตรวจไฟล์สำรอง 2) คัดลอกเป็น <เซฟ>.restoring แล้วตรวจสำเนา (พังตรงนี้ เซฟปัจจุบันยังไม่ถูกแตะ)
- * 3) ย้ายไฟล์ปัจจุบัน (+ -wal -shm) ไปไว้ข้าง ๆ ชื่อ .before-restore-<เวลา> ไม่ลบทิ้ง 4) เปลี่ยนชื่อสำเนาเข้าที่
- * ข้อ 3–4 พัง: ย้ายไฟล์เดิมกลับที่เดิมก่อนโยนข้อผิดพลาด
+ * รวมข้อมูลใน -wal กลับเข้าไฟล์เซฟแล้วปิด ให้ไฟล์หลักไฟล์เดียวมีข้อมูลครบ (ไม่เหลือ -wal -shm)
+ * ยังเหลือ = มีโปรแกรมอื่นเปิดไฟล์อยู่ (ส่วนใหญ่คือเซิร์ฟเวอร์ยังไม่ปิด) → ไม่ทำต่อ
+ */
+function settleSave(file: string): void {
+  let openError: unknown;
+  try {
+    const db = new DatabaseSync(file, { timeout: 5_000 });
+    try {
+      db.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+    } finally {
+      db.close();
+    }
+  } catch (err) {
+    // เซฟเสียจนเปิดไม่ได้ก็ยังกู้ทับได้ ถ้าไม่มี -wal ค้าง (ไฟล์หลักไฟล์เดียวคือทั้งหมด)
+    openError = err;
+  }
+  const left = ["-wal", "-shm"].filter((s) => existsSync(file + s));
+  if (left.length === 0) return;
+  const names = left.map((s) => basename(file) + s).join(" ");
+  if (openError !== undefined) {
+    const why = openError instanceof Error ? openError.message : String(openError);
+    throw new Error(`เซฟปัจจุบันเปิดไม่ได้ (${why}) และมี ${names} ค้าง: ย้าย ${basename(file)} กับ ${names} ออกไปไว้ที่อื่นเองก่อน แล้วสั่งกู้ใหม่`);
+  }
+  throw new Error(`ยังมี ${names} หลังรวมข้อมูล: เซิร์ฟเวอร์หรือโปรแกรมอื่นยังเปิดไฟล์เซฟอยู่ ปิดก่อนแล้วสั่งใหม่`);
+}
+
+/**
+ * กู้คืน (G17.12 แชมป์ 17 ธ.ค. ตามที่ทีม B ตรวจ): ต้องปิดเซิร์ฟเวอร์ก่อน
+ * ไฟล์ที่ชื่อเซฟต้องเป็นเซฟที่ใช้ได้ตลอด แม้เครื่องดับหรือโปรแกรมถูกปิดกลางทาง: มีแต่เซฟเดิมหรือเซฟที่กู้ ไม่มีช่วงที่ว่าง
+ * 1) ตรวจไฟล์สำรอง 2) คัดลอกเป็น <เซฟ>.restoring แล้วตรวจสำเนา
+ * 3) รวม -wal ของเซฟปัจจุบันเข้าไฟล์หลัก (settleSave) แล้ว "คัดลอก" ไปเก็บชื่อ .before-restore-<เวลา>
+ * 4) เปลี่ยนชื่อ .restoring ทับชื่อเซฟในขั้นเดียว (rename แทนที่ไฟล์เดิมทันทีทั้ง Windows และ Linux)
+ * พังก่อนข้อ 4 = เซฟเดิมอยู่ที่เดิมไม่ถูกแตะ
  */
 export function restoreSave(backupFile: string, saveFile: string, now = new Date()): { keptAs: string | undefined; schemaVersion: number; players: number } {
   const src = resolve(backupFile);
@@ -192,46 +221,67 @@ export function restoreSave(backupFile: string, saveFile: string, now = new Date
   mkdirSync(dirname(dst), { recursive: true });
 
   const tmp = `${dst}.restoring`;
+  let keptAs: string | undefined;
   try {
     removeDbFiles(tmp); // สำเนาค้างจากครั้งก่อนที่พังกลางทาง
     copyFileSync(src, tmp);
     const copied = inspectSafely(tmp);
     if (!copied.ok) throw new Error(`สำเนาที่คัดลอกมาตรวจไม่ผ่าน: ${copied.problem}`);
-  } catch (err) {
-    quietly(() => removeDbFiles(tmp));
-    throw new Error(`กู้ไม่สำเร็จ เซฟเดิมยังอยู่ที่เดิม (${err instanceof Error ? err.message : err})`, { cause: err });
-  }
+    // ตรวจแบบอ่านอย่างเดียวอาจทิ้ง -wal -shm ว่าง ๆ ไว้ข้างสำเนา: ไม่ให้ติดไปกับชื่อเซฟ
+    for (const suffix of ["-wal", "-shm"]) rmSync(tmp + suffix, { force: true });
 
-  let aside = `${dst}.before-restore-${stamp(now)}`;
-  for (let i = 2; ["", "-wal", "-shm"].some((s) => existsSync(aside + s)); i++) aside = `${dst}.before-restore-${stamp(now)}-${i}`;
-  const moved: string[] = [];
-  try {
-    for (const suffix of ["", "-wal", "-shm"]) {
-      if (existsSync(dst + suffix)) {
-        renameSync(dst + suffix, aside + suffix);
-        moved.push(suffix);
-      }
+    let aside = `${dst}.before-restore-${stamp(now)}`;
+    for (let i = 2; ["", "-wal", "-shm"].some((s) => existsSync(aside + s)); i++) aside = `${dst}.before-restore-${stamp(now)}-${i}`;
+    if (existsSync(dst)) {
+      settleSave(dst);
+      copyFileSync(dst, aside);
+      keptAs = aside;
+    } else {
+      // -wal -shm ที่ไม่มีไฟล์เซฟคู่ ห้ามถูกนำไปใช้กับเซฟที่กู้ (ไม่มีเซฟอยู่แล้ว ย้ายออกได้เลย)
+      for (const suffix of ["-wal", "-shm"]) if (existsSync(dst + suffix)) renameSync(dst + suffix, aside + suffix);
     }
     renameSync(tmp, dst);
   } catch (err) {
-    const stuck: string[] = [];
-    for (const suffix of [...moved].reverse()) {
-      try {
-        renameSync(aside + suffix, dst + suffix);
-      } catch {
-        stuck.push(aside + suffix);
-      }
-    }
     quietly(() => removeDbFiles(tmp));
-    const why = err instanceof Error ? err.message : String(err);
-    throw new Error(
-      stuck.length === 0
-        ? `กู้ไม่สำเร็จ เซฟเดิมยังอยู่ที่เดิม (${why})`
-        : `กู้ไม่สำเร็จ และย้ายไฟล์เดิมกลับไม่ได้: ไฟล์เดิมอยู่ที่ ${stuck.join(", ")} (${why})`,
-      { cause: err },
-    );
+    const copyOfOld = keptAs;
+    if (copyOfOld !== undefined) quietly(() => rmSync(copyOfOld, { force: true }));
+    throw new Error(`กู้ไม่สำเร็จ เซฟเดิมยังอยู่ที่เดิม (${err instanceof Error ? err.message : err})`, { cause: err });
   }
-  return { keptAs: moved.includes("") ? aside : undefined, schemaVersion: info.schemaVersion, players: info.players };
+  return { keptAs, schemaVersion: info.schemaVersion, players: info.players };
+}
+
+/**
+ * ตรวจก่อนเปิดเซิร์ฟเวอร์ (G17.12): ไม่มีไฟล์เซฟ แต่มีไฟล์ค้างจากการกู้คืน (.restoring / .before-restore-*)
+ * = กู้ค้างกลางทางหรือย้ายไฟล์ผิด · เปิดต่อจะได้เซฟว่าง ตัวละครทุกตัวหาย จึงคืนข้อความบอกทางแก้ (ไม่มีปัญหา = undefined)
+ */
+export function saveLeftoverProblem(saveFile: string): string | undefined {
+  const dst = resolve(saveFile);
+  if (existsSync(dst)) return undefined;
+  const dir = dirname(dst);
+  if (!existsSync(dir)) return undefined;
+  const name = basename(dst);
+  const restoring = `${name}.restoring`;
+  const left = readdirSync(dir)
+    .filter((f) => f === restoring || (f.startsWith(`${name}.before-restore-`) && !/-(wal|shm)$/.test(f)))
+    .sort()
+    .reverse()
+    .map((f) => ({ file: join(dir, f), info: inspectSafely(join(dir, f)) }));
+  if (left.length === 0) return undefined;
+  // แนะนำ .restoring ก่อน (ตั้งใจจะกู้ชุดนี้อยู่แล้ว) ถ้าเสียค่อยเป็นเซฟเดิมชุดล่าสุดที่ใช้ได้
+  const best = left.find((l) => l.info.ok && basename(l.file) === restoring) ?? left.find((l) => l.info.ok);
+  const lines = [
+    `ไม่เปิดเซิร์ฟเวอร์: ไม่พบไฟล์เซฟ ${dst}`,
+    "แต่มีไฟล์ค้างจากการกู้คืน (กู้ค้างกลางทาง หรือย้ายไฟล์ผิด):",
+    ...left.map((l) => `  ${l.file}  ${l.info.ok ? `ใช้ได้ · ผู้เล่น ${l.info.players}` : `เสีย (${l.info.problem})`}`),
+    "เปิดต่อตอนนี้จะได้เซฟว่าง ตัวละครทุกตัวหาย · ทางแก้ เลือกอย่างใดอย่างหนึ่ง:",
+    "  - กู้จากชุดสำรอง: npm run beta:restore -- latest --yes",
+  ];
+  if (best !== undefined) {
+    const wal = ["-wal", "-shm"].filter((s) => existsSync(best.file + s));
+    lines.push(`  - หรือเปลี่ยนชื่อไฟล์ ${basename(best.file)} เป็น ${name}${wal.length > 0 ? ` (และ ${wal.map((s) => basename(best.file) + s).join(" ")} เป็น ${wal.map((s) => name + s).join(" ")})` : ""}`);
+  }
+  lines.push("แล้วเปิดใหม่: npm run beta -- --no-build");
+  return lines.join("\n");
 }
 
 /**
