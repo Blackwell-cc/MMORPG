@@ -5,6 +5,8 @@
 // สเปก: coord/quest-ui-v71.md, coord/map-ui-v71.md, coord/visual-handoff-v72.md (สาขา codex/visual-team-v71)
 
 // import.meta.env มีเฉพาะตอนรันผ่าน Vite (เทสต์ node ไม่มี) ใช้ "/" แทน
+import { HOLLOWWOOD_OPEN } from "@upclass/shared/data/meadow-gates.ts";
+
 const ROOT = `${import.meta.env?.BASE_URL ?? "/"}art/v71/`;
 export const QUEST_ART = `${ROOT}quest/`;
 export const MAP_UI_ART = `${ROOT}map/`;
@@ -72,12 +74,15 @@ export const MAP_UI = {
 export const MAP_PICTURES: Readonly<Record<string, string>> = {
   "town-01": "town-01.webp",
   "meadow-01": "meadow-01.webp",
+  // (แชมป์ G9.33) ป่าปิดอยู่ไม่โหลดภาพแผนที่ป่าล่วงหน้า (prefetchMapPictures โหลดทุกแมพในรายการนี้ 808 KB)
+  ...(HOLLOWWOOD_OPEN ? { "hollowwood-01": "hollowwood-01.webp" } : {}),
 };
 
 /** ป้ายแมพบนการ์ดย้ายพื้นที่ */
 export const MAP_BADGES: Readonly<Record<string, string>> = {
   "town-01": MAP_UI.townBadge.file,
   "meadow-01": MAP_UI.meadowBadge.file,
+  "hollowwood-01": "../../hollowwood/rings.webp",
 };
 
 export function questArt(p: { file: string }): string {

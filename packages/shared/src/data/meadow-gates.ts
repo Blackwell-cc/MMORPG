@@ -1,10 +1,12 @@
 // G9.29 · Approved field exits. All coordinates are world pixels, anchored at the feet.
 import type { ColliderShape, MapLink, PropDef, PropPlacement } from "./maps.ts";
 
+// One opt-in for the server and the matching Vite build. Locked by default.
+export const HOLLOWWOOD_OPEN = process.env.UPCLASS_HOLLOWWOOD === "1";
 export const FIELD_LINKS: readonly MapLink[] = [
   { id: "town-gate", label: "หมู่บ้านนักผจญภัย", x: 5500, y: 3990, radius: 56, arrive: { x: 5500, y: 3808 }, to: "town-01" },
   { id: "reserve-gate", label: "ด่านสำรอง", x: 6620, y: 650, radius: 48, arrive: { x: 6620, y: 755 }, to: null },
-  { id: "hollow-gate", label: "ป่าโพรงไม้", x: 280, y: 2160, radius: 56, arrive: { x: 448, y: 2160 }, to: null },
+  { id: "hollow-gate", label: "ป่าโพรงไม้", x: 280, y: 2160, radius: 56, arrive: { x: 448, y: 2160 }, to: HOLLOWWOOD_OPEN ? "hollowwood-01" : null },
   { id: "crystal-gate", label: "ถ้ำผลึก", x: 7410, y: 2100, radius: 56, arrive: { x: 7160, y: 2100 }, to: null },
   // This interior dungeon is independent of the eastern crystal pass.
   { id: "cave", label: "ถ้ำผาหมอก", x: 960, y: 762, radius: 60, arrive: { x: 960, y: 860 }, to: null },

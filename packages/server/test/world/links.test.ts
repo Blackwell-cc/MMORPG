@@ -1,3 +1,4 @@
+import { HOLLOWWOOD_OPEN } from "@upclass/shared/data/meadow-gates.ts";
 // จุดเชื่อมแมพ: ตรวจวง ออกตั๋ว แช่ผู้เล่น ต้องเดินออกก่อนเข้าใหม่ จุดมาถึง · เจ้าของไฟล์: ลูกทีม ข
 // ผังจริงเปิดแล้ว (ทุ่ง town-gate ↔ เมือง v69 meadow-gate) · เทสต์ยังตั้ง to เองด้วย withLink เพื่อลองปิด/ชี้ผิดได้
 import { test } from "node:test";
@@ -154,13 +155,13 @@ test("readTransferTicket: รับเฉพาะข้อความยาว
   assert.equal(ROOM_FIELD, "field");
 });
 
-test("G9.29 · only the southern field gate can issue a ticket, the old gate and dungeon stay closed", () => {
+test("G9.29 · southern return is active, forest follows its switch, old gate and dungeon stay closed", () => {
   const field = compileCollision(MEADOW_01);
   const links = MEADOW_01.links!;
   assert.deepEqual(links.map(l => [l.id, l.x, l.y, l.to]), [
     ["town-gate", 5500, 3990, TOWN_MAP_ID],
     ["reserve-gate", 6620, 650, null],
-    ["hollow-gate", 280, 2160, null],
+    ["hollow-gate", 280, 2160, HOLLOWWOOD_OPEN ? "hollowwood-01" : null],
     ["crystal-gate", 7410, 2100, null],
     ["cave", 960, 762, null],
   ]);
