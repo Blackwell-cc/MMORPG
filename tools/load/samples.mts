@@ -8,6 +8,8 @@ export const PHASES: readonly Phase[] = ["idle", "join", "warmup", "measure", "l
 /** ช่วงไหนที่ event loop หน่วงสูงสุดถึงค่านี้ หรือ ping ถึงค่านี้ นับว่า "สะดุด" (เครื่องว่างหน่วยราว 10–16 ms) */
 export const STALL_MS = 100;
 export const WINDOW_MS = 5000;
+/** (G18.24) ชื่อรายการบันทึกค่าตีมอนตาย ตัวต้องสงสัยหลักของ G18.23 */
+export const KILL_REWARD_OP = "applyKillReward";
 
 /** เวลาจริง (Date.now) ที่การทดสอบเข้าแต่ละขั้น · ยังไม่ถึง = undefined */
 export interface Marks {
@@ -132,6 +134,16 @@ export class BotWindows {
   }
 }
 
+/** COMMIT ในช่วงเดียวจากเซิร์ฟเวอร์ (เปิด --commit-timing หรือ UPCLASS_COMMIT_TIMING=1) */
+export interface CommitWindowLike {
+  count: number;
+  totalMs: number;
+  maxMs: number;
+  checkpoints: number;
+  checkpointTotalMs: number;
+  checkpointMaxMs: number;
+}
+
 /** ช่วงจากเซิร์ฟเวอร์ (/health?windows=) เฉพาะช่องที่ใช้สรุป · ช่องอื่นเก็บไว้ตามที่ได้ */
 export interface ServerWindowLike {
   end: number;
@@ -144,6 +156,7 @@ export interface ServerWindowLike {
   tickMaxMs: number;
   cpuPct: number;
   phase?: Phase;
+  commits?: { all: CommitWindowLike; byOperation: Record<string, CommitWindowLike> };
 }
 
 /** ต่อช่วงใหม่ท้ายรายการ ข้ามที่มีแล้ว (end ไม่เกินช่วงล่าสุด) · คืนเวลาจบของช่วงล่าสุดไว้ถามรอบถัดไป */
@@ -188,6 +201,73 @@ export interface PhaseSummary {
   slowPings: number;
   pings: number;
   botLoopMaxMs: number;
+  /** เฉพาะเมื่อเซิร์ฟเวอร์วัด COMMIT: รวมของขั้นนี้ และช่วงสะดุดตรงกับอะไร */
+  commits?: PhaseCommits;
+}
+
+export interface PhaseCommits {
+  /** ช่วงที่มีข้อมูล COMMIT */
+  windows: number;
+  count: number;
+  totalMs: number;
+  maxMs: number;
+  checkpoints: number;
+  checkpointMaxMs: number;
+  killRewards: number;
+  killRewardMs: number;
+  /** ช่วงสะดุดที่มี checkpoint · มีบันทึกค่าตีมอน · ไม่มี COMMIT เลย (สะดุดจากอย่างอื่น) */
+  stallWindowsWithCheckpoint: number;
+  stallWindowsWithKillRewards: number;
+  stallWindowsWithoutCommits: number;
+}
+
+function phaseCommits(s: readonly ServerWindowLike[]): PhaseCommits | undefined {
+  const c = s.filter((w) => w.commits);
+  if (!c.length) return undefined;
+  const kill = (w: ServerWindowLike) => w.commits?.byOperation[KILL_REWARD_OP];
+  const stalls = c.filter((w) => w.loopMaxMs >= STALL_MS);
+  return {
+    windows: c.length,
+    count: c.reduce((a, w) => a + w.commits!.all.count, 0),
+    totalMs: r1(c.reduce((a, w) => a + w.commits!.all.totalMs, 0)),
+    maxMs: r1(worst(c.map((w) => w.commits!.all.maxMs))),
+    checkpoints: c.reduce((a, w) => a + w.commits!.all.checkpoints, 0),
+    checkpointMaxMs: r1(worst(c.map((w) => w.commits!.all.checkpointMaxMs))),
+    killRewards: c.reduce((a, w) => a + (kill(w)?.count ?? 0), 0),
+    killRewardMs: r1(c.reduce((a, w) => a + (kill(w)?.totalMs ?? 0), 0)),
+    stallWindowsWithCheckpoint: stalls.filter((w) => w.commits!.all.checkpoints > 0).length,
+    stallWindowsWithKillRewards: stalls.filter((w) => (kill(w)?.count ?? 0) > 0).length,
+    stallWindowsWithoutCommits: stalls.filter((w) => w.commits!.all.count === 0).length,
+  };
+}
+
+/** ช่วงสะดุดแบบย่อ (เรียงตามเวลา) ไว้อ่านเทียบความหน่วงกับ COMMIT และ checkpoint ของช่วงเดียวกัน */
+export function stallList(server: readonly ServerWindowLike[]): Array<Record<string, unknown>> {
+  return server
+    .filter((w) => w.loopMaxMs >= STALL_MS)
+    .map((w) => {
+      const k = w.commits?.byOperation[KILL_REWARD_OP];
+      return {
+        end: w.end,
+        phase: w.phase,
+        loopMaxMs: w.loopMaxMs,
+        loopP99Ms: w.loopP99Ms,
+        tickMaxMs: w.tickMaxMs,
+        joins: w.joins,
+        leaves: w.leaves,
+        ...(w.commits
+          ? {
+              commits: w.commits.all.count,
+              commitMs: w.commits.all.totalMs,
+              commitMaxMs: w.commits.all.maxMs,
+              checkpoints: w.commits.all.checkpoints,
+              checkpointMaxMs: w.commits.all.checkpointMaxMs,
+              killRewards: k?.count ?? 0,
+              killRewardMs: k?.totalMs ?? 0,
+            }
+          : {}),
+      };
+    });
 }
 
 /** สรุปแยกตามขั้น (ขั้นที่ไม่มีช่วงเลยไม่ใส่) · ต้อง tagPhases ก่อน */
@@ -215,6 +295,8 @@ export function summarizePhases(server: readonly ServerWindowLike[], bots: reado
       pings: b.reduce((a, w) => a + w.pings, 0),
       botLoopMaxMs: r1(worst(b.map((w) => w.botLoopMaxMs))),
     };
+    const commits = phaseCommits(s);
+    if (commits) out[phase]!.commits = commits;
   }
   return out;
 }

@@ -8,12 +8,13 @@
 // (G18.23 18 ธ.ค.) เก็บเป็นช่วงละ 5 วินาทีด้วย ตั้งแต่ก่อนบอทเข้าจนบอทออกแล้ว --tail วินาที แยกขั้น idle join warmup measure leave
 //   ฝั่งเซิร์ฟเวอร์จาก /health?windows= · ฝั่งบอท: ping ทุกบอททุก 1 วินาที (เวลาที่เซิร์ฟเวอร์ตอบ = ที่ผู้เล่นรู้สึก) และความหน่วงของโปรเซสบอทเอง
 //   ผลเต็มอยู่ใน --out (ช่อง windows) · หน้าจอพิมพ์เฉพาะสรุป
+//   เซิร์ฟเวอร์เปิด --commit-timing (G18.24): แต่ละช่วงมี COMMIT/checkpoint ของช่วงนั้น · สรุปขั้นมี commits · stalls = ช่วงสะดุดคู่กับ COMMIT
 import { randomBytes } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { monitorEventLoopDelay } from "node:perf_hooks";
 import { Client, type Room } from "@colyseus/sdk";
 import { C2S, ROOM_FIELD, readJoinRedirect } from "@upclass/shared";
-import { BotWindows, STALL_MS, WINDOW_MS, appendWindows, summarizePhases, tagPhases, type BotCounters, type Marks, type ServerWindowLike } from "./samples.mts";
+import { BotWindows, STALL_MS, WINDOW_MS, appendWindows, stallList, summarizePhases, tagPhases, type BotCounters, type Marks, type ServerWindowLike } from "./samples.mts";
 
 const args = process.argv.slice(2);
 const opt = (name: string, fallback: string): string => {
@@ -342,6 +343,9 @@ const result = {
   },
   // แยกตามขั้น: ค่า server.* ข้างบนวัดรวมตั้งแต่เปิดเซิร์ฟเวอร์ (ความหน่วงทั้งนาทีปนช่วงเปิดและบอทเข้า) ให้ดูที่นี่แทน
   phases: summarizePhases(serverWins, bw.list),
+  // ช่วงที่ event loop ค้างถึง STALL_MS คู่กับ COMMIT/checkpoint ของช่วงเดียวกัน (มีเมื่อเซิร์ฟเวอร์เปิด --commit-timing)
+  commitTiming: serverWins.some((w) => w.commits !== undefined),
+  stalls: stallList(serverWins),
   windows: {
     windowMs: WINDOW_MS,
     stallMs: STALL_MS,

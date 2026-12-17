@@ -4,10 +4,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   BotWindows,
+  KILL_REWARD_OP,
   STALL_MS,
   Spread,
   appendWindows,
   phaseOf,
+  stallList,
   summarizePhases,
   tagPhases,
   type Marks,
@@ -146,4 +148,56 @@ test("สรุปแยกขั้น: ช่วงบอทเข้าที
   assert.equal(m.botLoopMaxMs, 20);
   assert.equal(s.leave!.leaves, 15);
   assert.equal(s.leave!.stallWindows, 1);
+});
+
+function cw(count: number, totalMs: number, checkpoints = 0, checkpointMaxMs = 0) {
+  return { count, totalMs, maxMs: count ? totalMs : 0, checkpoints, checkpointTotalMs: checkpointMaxMs, checkpointMaxMs };
+}
+
+test("COMMIT ต่อขั้น (G18.24): ช่วงสะดุดตรงกับ checkpoint ค่าตีมอน หรือไม่มี COMMIT เลย · ไม่มีข้อมูล COMMIT = ไม่ใส่", () => {
+  const kills = (n: number, ms: number) => ({ [KILL_REWARD_OP]: cw(n, ms) });
+  const server = tagPhases(
+    [
+      sw(45_000, { commits: { all: cw(10, 12), byOperation: kills(10, 12) } }),
+      sw(50_000, { loopP99Ms: 30, loopMaxMs: 420, commits: { all: cw(9, 415, 1, 390), byOperation: kills(9, 415) } }),
+      sw(55_000, { loopMaxMs: 150, commits: { all: cw(0, 0), byOperation: {} } }),
+      sw(60_000, { loopMaxMs: 120, commits: { all: cw(4, 60), byOperation: kills(4, 60) } }),
+    ],
+    marks,
+  );
+  const m = summarizePhases(server, []).measure!;
+  assert.deepEqual(m.commits, {
+    windows: 4,
+    count: 23,
+    totalMs: 487,
+    maxMs: 415,
+    checkpoints: 1,
+    checkpointMaxMs: 390,
+    killRewards: 23,
+    killRewardMs: 487,
+    stallWindowsWithCheckpoint: 1,
+    stallWindowsWithKillRewards: 2,
+    stallWindowsWithoutCommits: 1,
+  });
+  assert.equal(summarizePhases([sw(45_000, { phase: "measure" })], []).measure!.commits, undefined);
+
+  const stalls = stallList(server);
+  assert.deepEqual(stalls.map((s) => s.end), [50_000, 55_000, 60_000]);
+  assert.deepEqual(stalls[0], {
+    end: 50_000,
+    phase: "measure",
+    loopMaxMs: 420,
+    loopP99Ms: 30,
+    tickMaxMs: 2,
+    joins: 0,
+    leaves: 0,
+    commits: 9,
+    commitMs: 415,
+    commitMaxMs: 415,
+    checkpoints: 1,
+    checkpointMaxMs: 390,
+    killRewards: 9,
+    killRewardMs: 415,
+  });
+  assert.equal("commits" in stallList([sw(1, { loopMaxMs: 200 })])[0]!, false, "ไม่เปิดวัด = ไม่มีช่อง COMMIT");
 });
