@@ -5,6 +5,7 @@
 import type { EquipSlot } from "./protocol.ts";
 
 export interface PlayerView {
+  mageTrial?: boolean;
   /** รหัสถาวรของผู้เล่น (playerId) ไม่ใช่ playerKey · คีย์ใน players คือ sessionId */
   id: string;
   name: string;
@@ -40,6 +41,8 @@ export interface PlayerView {
   guardUntil?: number;
   /** (G5.16 V108) DEF ที่เพิ่มจากบัฟตั้งโล่ (เปอร์เซ็นต์ ตามระดับตอนร่าย) · 0 = ไม่มีบัฟ */
   guardDefPct?: number;
+  paceUntil?: number;
+  rallyShield?: number;
   /**
    * (ลูกทีม ข เพิ่ม 14 ธ.ค.) เลเวลอาชีพ (Job Lv) ทุกคนเห็น · ค่าอื่นของระบบเติบโต (มานา สเตตัส แต้ม Job EXP)
    * เห็นเฉพาะเจ้าของตัวละครผ่าน S2C.growth (GrowthSnapshot)

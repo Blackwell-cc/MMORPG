@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>เลือกตัวละคร · UPCLASS Online</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/playtest/picker.css">
+  </head>
+  <body>
+    <main>
+      <div class="brand">UPCLASS <span>ONLINE</span></div>
+      <h1>เลือกตัวละคร</h1>
+      <section class="cards" aria-label="ตัวละครทดลอง">
+        <button type="button" data-card="warrior" aria-pressed="true">
+          <span class="portrait"><img src="/art/v109-base.png" alt=""></span>
+          <strong>Warrior</strong><span>นักรบ · ดาบและโล่</span><small>16 สกิล</small>
+        </button>
+        <button type="button" data-card="extra" aria-pressed="false">
+          <span class="portrait plus" aria-hidden="true"></span>
+          <strong>สร้างตัวละคร</strong><span>ช่องทดลองเพิ่ม</span><small>แยกจากตัวหลัก</small>
+        </button>
+        <button type="button" data-card="mage" aria-pressed="false">
+          <span class="portrait"><img id="mage" alt=""></span>
+          <strong>Mage</strong><span>นักเวท · คทา</span><small>เวทโจมตีปกติ</small>
+        </button>
+      </section>
+      <section id="choice" hidden aria-label="เลือกอาชีพของตัวละครใหม่">
+        <button type="button" data-job="warrior" aria-pressed="true">Warrior</button>
+        <button type="button" data-job="mage" aria-pressed="false">Mage</button>
+      </section>
+      <button type="button" id="enter"><span>เข้าเกมด้วย Warrior</span><i aria-hidden="true"></i></button>
+      <p id="note" aria-live="polite"></p>
+      <button type="button" id="lab">ลอง Warrior สกิลเต็ม Lv.10 <span aria-hidden="true">›</span></button>
+    </main>
+    <script type="module" src="/playtest/picker.ts"></script>
+  </body>
+</html>

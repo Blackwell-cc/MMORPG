@@ -9,6 +9,8 @@ import type { ItemStack, QuestRecord, StatBlock, StatId } from "./services.ts";
 
 /** ตัวเลือกตอนเข้าห้อง */
 export interface JoinOptions {
+  /** G5.8 · ignored unless both playtest gates are on. */
+  mageTrial?: boolean;
   /** รหัสสุ่มที่เก็บในเครื่องผู้เล่น ใช้แทนบัญชีจนถึงวง 4 ห้ามแสดงให้ผู้เล่นอื่นเห็น */
   playerKey: string;
   /** ชื่อตัวละครที่แสดงบนหัว */
@@ -26,6 +28,7 @@ export interface JoinOptions {
 export const C2S = {
   input: "input",
   attack: "attack",
+  mageCancel: "mageCancel",
   pickup: "pickup",
   /**
    * (G11.2 G11.3 แชมป์ ทีม E 16 ธ.ค.) ปาร์ตี้ · ใช้ได้ทั้งทุ่งและเมือง · ทุกข้อความมี requestId · คำตอบ S2C.partyResult · รูปข้อมูลใน party.ts
@@ -303,6 +306,7 @@ export interface UseItemMessage {
 
 export const S2C = {
   action: "action",
+  mageBolt: "mageBolt",
   hit: "hit",
   reward: "reward",
   pickupResult: "pickupResult",
@@ -375,6 +379,15 @@ export type AreaShape =
  * ประกาศท่า 1 ครั้ง ทั้งของผู้เล่นและมอน ส่งก่อนผล
  * ฝั่งภาพเริ่มท่าและวาดวงเตือนจากข้อความนี้ ส่วนผลรอ HitEvent
  */
+export interface MageBoltEvent {
+  actionId: string;
+  actorId: string;
+  targetId: string;
+  x: number;
+  y: number;
+  launchedAt: number;
+}
+
 export interface ActionEvent {
   actionId: string;
   /** รหัสในห้องของผู้ทำท่า */

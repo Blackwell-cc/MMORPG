@@ -122,7 +122,7 @@ async function run(){
   await p.locator(".skw-reset").click()
   await choose("thrust")
   for(let i=0;i<9;i++)await add()
-  assert.equal(await bonusState(10),"preview")
+  assert.equal(await bonusState(10),"planned")
   assert.equal(await p.locator(".skw-value.next").count(),0)
   await fitDetails();await snap("max")
   await p.locator(".skw-reset").click()

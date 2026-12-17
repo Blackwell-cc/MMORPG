@@ -1,0 +1,64 @@
+// (G17.2 แชมป์ ทีม F 16 ธ.ค. 2026) ตรวจรหัสเชิญ (เบต้าปิด) · เซิร์ฟเวอร์ตัดสิน หน้าเกมแค่ถามและจำรหัส
+// ไม่ตั้งรหัส = ไม่มีประตู (เปิดตามเดิม) · ลองผิดจากที่อยู่เดียวกันหลายครั้ง = พักไว้ชั่วคราว (กันสุ่มรหัส)
+import { INVITE_TEXT, normalizeInviteCode, type InviteCheckResult, type InviteRejectReason } from "@upclass/shared/beta.ts";
+
+/** ลองผิดได้กี่ครั้งต่อที่อยู่ ภายในช่วงเวลาเดียว */
+export const INVITE_MAX_FAILS = 10;
+export const INVITE_FAIL_WINDOW_MS = 10 * 60_000;
+/** จำที่อยู่ที่ลองผิดได้มากสุดเท่านี้ (กันหน่วยความจำโต) */
+const MAX_TRACKED = 10_000;
+
+export class InviteGate {
+  private readonly codes: Set<string>;
+  private readonly fails = new Map<string, { count: number; until: number }>();
+
+  constructor(
+    codes: Iterable<string>,
+    private readonly now: () => number = Date.now,
+  ) {
+    this.codes = new Set([...codes].map(normalizeInviteCode).filter(Boolean));
+  }
+
+  get required(): boolean {
+    return this.codes.size > 0;
+  }
+
+  get size(): number {
+    return this.codes.size;
+  }
+
+  /** ip = ที่อยู่ของคนขอ (ใช้นับครั้งที่ผิดเท่านั้น ไม่บันทึก) */
+  check(raw: unknown, ip: string | undefined): InviteCheckResult {
+    if (!this.required) return { ok: true };
+    const key = ip ?? "?";
+    const t = this.now();
+    const rec = this.fails.get(key);
+    if (rec && rec.until <= t) this.fails.delete(key);
+    const live = this.fails.get(key);
+    if (live && live.count >= INVITE_MAX_FAILS) return reject("invite-limited");
+    const code = normalizeInviteCode(raw);
+    if (code === "") return reject("invite-required");
+    if (this.codes.has(code)) return { ok: true };
+    if (this.fails.size >= MAX_TRACKED) this.fails.clear();
+    this.fails.set(key, { count: (live?.count ?? 0) + 1, until: live?.until ?? t + INVITE_FAIL_WINDOW_MS });
+    return reject("invite-wrong");
+  }
+}
+
+function reject(reason: InviteRejectReason): InviteCheckResult {
+  return { ok: false, reason, message: INVITE_TEXT[reason] };
+}
+
+let gate = new InviteGate([]);
+
+/** ประตูที่ใช้อยู่ (ตั้งตอนเปิดเซิร์ฟเวอร์) */
+export function inviteGate(): InviteGate {
+  return gate;
+}
+
+/** ตั้งประตู · คืนประตูเดิม (เทสต์ใช้คืนสภาพ) */
+export function setInviteGate(next: InviteGate): InviteGate {
+  const before = gate;
+  gate = next;
+  return before;
+}

@@ -1,0 +1,712 @@
+{
+  "pear": {
+    "file": "pear.webp",
+    "cell": [
+      340,
+      360
+    ]
+  },
+  "sundial": {
+    "file": "sundial.webp",
+    "cell": [
+      340,
+      281
+    ]
+  },
+  "columns": {
+    "file": "columns.webp",
+    "cell": [
+      335,
+      269
+    ]
+  },
+  "north-steps": {
+    "file": "north-steps.webp",
+    "cell": [
+      373,
+      256
+    ]
+  },
+  "east-steps": {
+    "file": "east-steps.webp",
+    "cell": [
+      358,
+      327
+    ]
+  },
+  "basket": {
+    "file": "basket.webp",
+    "cell": [
+      239,
+      268
+    ]
+  },
+  "spring": {
+    "file": "spring.webp",
+    "cell": [
+      384,
+      330
+    ]
+  },
+  "arrow": {
+    "file": "arrow.webp",
+    "cell": [
+      243,
+      308
+    ]
+  },
+  "footbridge": {
+    "file": "footbridge.webp",
+    "cell": [
+      296,
+      371
+    ]
+  },
+  "tower": {
+    "file": "tower.webp",
+    "cell": [
+      197,
+      408
+    ]
+  },
+  "shed": {
+    "file": "shed.webp",
+    "cell": [
+      261,
+      243
+    ]
+  },
+  "wagon": {
+    "file": "wagon.webp",
+    "cell": [
+      354,
+      263
+    ]
+  },
+  "trough": {
+    "file": "trough.webp",
+    "cell": [
+      330,
+      238
+    ]
+  },
+  "hay": {
+    "file": "hay.webp",
+    "cell": [
+      321,
+      248
+    ]
+  },
+  "flag": {
+    "file": "flag.webp",
+    "cell": [
+      238,
+      349
+    ]
+  },
+  "brazier": {
+    "file": "brazier.webp",
+    "cell": [
+      207,
+      333
+    ]
+  },
+  "straw": {
+    "file": "straw.webp",
+    "cell": [
+      262,
+      346
+    ]
+  },
+  "cypress": {
+    "file": "cypress.webp",
+    "cell": [
+      106,
+      379
+    ]
+  },
+  "pavilion": {
+    "file": "pavilion.webp",
+    "cell": [
+      349,
+      350
+    ]
+  },
+  "tent": {
+    "file": "tent.webp",
+    "cell": [
+      266,
+      283
+    ]
+  },
+  "stall": {
+    "file": "stall.webp",
+    "cell": [
+      305,
+      292
+    ]
+  },
+  "kettle": {
+    "file": "kettle.webp",
+    "cell": [
+      282,
+      349
+    ]
+  },
+  "cart": {
+    "file": "cart.webp",
+    "cell": [
+      299,
+      249
+    ]
+  },
+  "banner": {
+    "file": "banner.webp",
+    "cell": [
+      195,
+      351
+    ]
+  },
+  "supplies": {
+    "file": "supplies.webp",
+    "cell": [
+      303,
+      196
+    ]
+  },
+  "broken": {
+    "file": "broken.webp",
+    "cell": [
+      349,
+      216
+    ]
+  },
+  "cairn": {
+    "file": "cairn.webp",
+    "cell": [
+      269,
+      237
+    ]
+  },
+  "mill": {
+    "file": "mill.webp",
+    "cell": [
+      254,
+      398
+    ]
+  },
+  "rotor": {
+    "file": "rotor.webp",
+    "cell": [
+      373,
+      358
+    ]
+  },
+  "grain": {
+    "file": "grain.webp",
+    "cell": [
+      340,
+      239
+    ]
+  },
+  "sheaf": {
+    "file": "sheaf.webp",
+    "cell": [
+      271,
+      308
+    ]
+  },
+  "bluff": {
+    "file": "bluff.webp",
+    "cell": [
+      388,
+      247
+    ]
+  },
+  "wheat": {
+    "file": "wheat.webp",
+    "cell": [
+      376,
+      255
+    ]
+  },
+  "bridge": {
+    "file": "bridge.webp",
+    "cell": [
+      285,
+      385
+    ]
+  },
+  "lean": {
+    "file": "lean.webp",
+    "cell": [
+      406,
+      285
+    ]
+  },
+  "sacks": {
+    "file": "sacks.webp",
+    "cell": [
+      316,
+      256
+    ]
+  },
+  "heart": {
+    "file": "heart.webp",
+    "cell": [
+      372,
+      364
+    ]
+  },
+  "cave": {
+    "file": "cave.webp",
+    "cell": [
+      401,
+      234
+    ]
+  },
+  "arch": {
+    "file": "arch.webp",
+    "cell": [
+      343,
+      324
+    ]
+  },
+  "deer": {
+    "file": "deer.webp",
+    "cell": [
+      391,
+      265
+    ]
+  },
+  "seam": {
+    "file": "seam.webp",
+    "cell": [
+      394,
+      293
+    ]
+  },
+  "pond": {
+    "file": "pond.webp",
+    "cell": [
+      394,
+      307
+    ]
+  },
+  "hollow": {
+    "file": "hollow.webp",
+    "cell": [
+      381,
+      183
+    ]
+  },
+  "fir": {
+    "file": "fir.webp",
+    "cell": [
+      187,
+      336
+    ]
+  },
+  "geode": {
+    "file": "geode.webp",
+    "cell": [
+      382,
+      371
+    ]
+  },
+  "amber-rock": {
+    "file": "amber-rock.webp",
+    "cell": [
+      377,
+      325
+    ]
+  },
+  "mine-pool": {
+    "file": "mine-pool.webp",
+    "cell": [
+      383,
+      343
+    ]
+  },
+  "pass": {
+    "file": "pass.webp",
+    "cell": [
+      373,
+      375
+    ]
+  },
+  "arch-foot": {
+    "file": "arch-foot.webp",
+    "cell": [
+      374,
+      317
+    ]
+  },
+  "crystal": {
+    "file": "crystal.webp",
+    "cell": [
+      318,
+      310
+    ]
+  },
+  "wall": {
+    "file": "wall.webp",
+    "cell": [
+      381,
+      332
+    ]
+  },
+  "caps": {
+    "file": "caps.webp",
+    "cell": [
+      345,
+      219
+    ]
+  },
+  "cabin": {
+    "file": "cabin.webp",
+    "cell": [
+      323,
+      292
+    ]
+  },
+  "logcart": {
+    "file": "logcart.webp",
+    "cell": [
+      348,
+      238
+    ]
+  },
+  "barrel": {
+    "file": "barrel.webp",
+    "cell": [
+      195,
+      264
+    ]
+  },
+  "chop": {
+    "file": "chop.webp",
+    "cell": [
+      352,
+      217
+    ]
+  },
+  "column": {
+    "file": "column.webp",
+    "cell": [
+      185,
+      362
+    ]
+  },
+  "mosaic": {
+    "file": "mosaic.webp",
+    "cell": [
+      368,
+      257
+    ]
+  },
+  "canopy": {
+    "file": "canopy.webp",
+    "cell": [
+      369,
+      326
+    ]
+  },
+  "minecart": {
+    "file": "minecart.webp",
+    "cell": [
+      313,
+      270
+    ]
+  },
+  "lamp": {
+    "file": "lamp.webp",
+    "cell": [
+      175,
+      346
+    ]
+  },
+  "basalt": {
+    "file": "basalt.webp",
+    "cell": [
+      443,
+      189
+    ]
+  },
+  "ridge": {
+    "file": "ridge.webp",
+    "cell": [
+      436,
+      192
+    ]
+  },
+  "crag": {
+    "file": "crag.webp",
+    "cell": [
+      452,
+      174
+    ]
+  },
+  "rubble": {
+    "file": "rubble.webp",
+    "cell": [
+      363,
+      155
+    ]
+  },
+  "moss": {
+    "file": "moss.webp",
+    "cell": [
+      366,
+      168
+    ]
+  },
+  "snag": {
+    "file": "snag.webp",
+    "cell": [
+      430,
+      172
+    ]
+  },
+  "ledge": {
+    "file": "ledge.webp",
+    "cell": [
+      454,
+      176
+    ]
+  },
+  "shelf": {
+    "file": "shelf.webp",
+    "cell": [
+      434,
+      148
+    ]
+  },
+  "terrace": {
+    "file": "terrace.webp",
+    "cell": [
+      454,
+      192
+    ]
+  },
+  "silver-birch": {
+    "cell": [
+      440,
+      542
+    ],
+    "anchor": [
+      220,
+      487
+    ],
+    "file": "silver-birch.png"
+  },
+  "red-maple": {
+    "cell": [
+      478,
+      462
+    ],
+    "anchor": [
+      215,
+      414
+    ],
+    "file": "red-maple.png"
+  },
+  "gold-maple": {
+    "cell": [
+      566,
+      518
+    ],
+    "anchor": [
+      293,
+      466
+    ],
+    "file": "gold-maple.png"
+  },
+  "old-oak": {
+    "cell": [
+      627,
+      556
+    ],
+    "anchor": [
+      317,
+      484
+    ],
+    "file": "old-oak.png"
+  },
+  "elm": {
+    "cell": [
+      416,
+      398
+    ],
+    "anchor": [
+      168,
+      362
+    ],
+    "file": "elm.png"
+  },
+  "spruce": {
+    "cell": [
+      319,
+      389
+    ],
+    "anchor": [
+      160,
+      356
+    ],
+    "file": "spruce.png"
+  },
+  "rock": {
+    "cell": [
+      384,
+      260
+    ],
+    "anchor": [
+      192,
+      213
+    ],
+    "file": "rock.png"
+  },
+  "bush": {
+    "cell": [
+      410,
+      306
+    ],
+    "anchor": [
+      205,
+      257
+    ],
+    "file": "bush.png"
+  },
+  "fern": {
+    "cell": [
+      386,
+      266
+    ],
+    "anchor": [
+      193,
+      229
+    ],
+    "file": "fern.png"
+  },
+  "buttercups": {
+    "cell": [
+      336,
+      216
+    ],
+    "anchor": [
+      168,
+      179
+    ],
+    "file": "buttercups.png"
+  },
+  "blossoms": {
+    "cell": [
+      336,
+      208
+    ],
+    "anchor": [
+      168,
+      173
+    ],
+    "file": "blossoms.png"
+  },
+  "daisy": {
+    "cell": [
+      426,
+      426
+    ],
+    "anchor": [
+      213,
+      307
+    ],
+    "file": "daisy.png"
+  },
+  "leaves": {
+    "cell": [
+      360,
+      230
+    ],
+    "anchor": [
+      180,
+      115
+    ],
+    "file": "leaves.png"
+  },
+  "bracken": {
+    "cell": [
+      365,
+      259
+    ],
+    "anchor": [
+      183,
+      220
+    ],
+    "file": "bracken.png"
+  },
+  "logs": {
+    "cell": [
+      299,
+      205
+    ],
+    "anchor": [
+      150,
+      176
+    ],
+    "file": "logs.png"
+  },
+  "mushroom-stump": {
+    "cell": [
+      313,
+      208
+    ],
+    "anchor": [
+      157,
+      179
+    ],
+    "file": "mushroom-stump.png"
+  },
+  "log": {
+    "cell": [
+      426,
+      426
+    ],
+    "anchor": [
+      213,
+      298
+    ],
+    "file": "log.png"
+  },
+  "slate": {
+    "cell": [
+      341,
+      233
+    ],
+    "anchor": [
+      167,
+      191
+    ],
+    "file": "slate.png"
+  },
+  "fence": {
+    "cell": [
+      383,
+      164
+    ],
+    "anchor": [
+      192,
+      141
+    ],
+    "file": "fence.png"
+  },
+  "lantern": {
+    "cell": [
+      213,
+      319
+    ],
+    "anchor": [
+      107,
+      287
+    ],
+    "file": "lantern.png"
+  }
+}

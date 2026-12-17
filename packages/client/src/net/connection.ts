@@ -48,6 +48,8 @@ import {
 import { roomForMap, TRANSFER_TICKET_MS } from "@upclass/shared/data/world.ts";
 import { TUNING } from "../config/tuning.ts";
 import { TH, type LinkStatus } from "../logic/text-th.ts";
+import { readInviteReject, readServerFull, type BetaJoinOptions } from "@upclass/shared/beta.ts";
+import { INVITE_REFRESH_HINT, forgetInviteCode } from "../logic/invite-code.ts";
 import { reconnectPlan } from "../logic/world-rules.ts";
 import { MAX_JOIN_REDIRECTS, classifyJoinError, leaveAction } from "../logic/join.ts";
 import { JOIN_RETRY_DELAY_MS, JOIN_TIMEOUT_MS, JOIN_TIMEOUTS_BEFORE_GIVING_UP, afterJoinTimeout, isJoinTimeout, withJoinTimeout } from "../logic/join-timeout.ts";
@@ -114,11 +116,8 @@ const KEY_STORAGE = "upclass.playerKey";
 const TOKEN_STORAGE = "upclass.reconnect";
 const ROOM_STORAGE = "upclass.room";
 
-/** ช่องตัวละคร ?slot=2 ใช้ตัวละครแยก ไว้ทดสอบสองคนในเบราว์เซอร์เดียวกัน */
-export function playerSlot(search = location.search): string {
-  const slot = new URLSearchParams(search).get("slot") ?? "";
-  return slot.replace(/[^a-z0-9_-]/gi, "").slice(0, 16);
-}
+import { playerSlot } from "../logic/player-slot.ts";
+export { playerSlot };
 
 /** รหัสสุ่มประจำเครื่องผู้เล่น ใช้แทนบัญชีจนถึงวง 4 */
 export function getPlayerKey(slot = playerSlot()): string {
@@ -154,11 +153,15 @@ export function testMapRoom(search = location.search, dev = import.meta.env.DEV)
   return mapId ? roomForMap(mapId) : undefined;
 }
 
-/** ?port=2667 ต่อเซิร์ฟเวอร์พอร์ตอื่น (ทดสอบพร้อมกันหลายชุดในเครื่องเดียว) */
-function defaultEndpoint(search = location.search): string {
+/**
+ * ?port=2667 ต่อเซิร์ฟเวอร์พอร์ตอื่น (ทดสอบพร้อมกันหลายชุดในเครื่องเดียว)
+ * (G17.7 แชมป์ ทีม F) ไฟล์ที่ build จริง: เซิร์ฟเวอร์อยู่ที่เดียวกับหน้าเกม (origin ของหน้า พอร์ตเดียว) ไม่ใช่ :2567
+ */
+export function defaultEndpoint(search = location.search, dev = import.meta.env.DEV, loc: Pick<Location, "protocol" | "hostname" | "host"> = location): string {
   const port = Number(new URLSearchParams(search).get("port"));
-  const usePort = Number.isInteger(port) && port > 0 && port < 65536 ? port : GAME_PORT;
-  return `${location.protocol}//${location.hostname}:${usePort}`;
+  const custom = Number.isInteger(port) && port > 0 && port < 65536;
+  if (!dev && !custom) return `${loc.protocol}//${loc.host}`;
+  return `${loc.protocol}//${loc.hostname}:${custom ? port : GAME_PORT}`;
 }
 
 /** เก็บ reconnectionToken ต่อแท็บ อายุไม่เกินช่วงที่เซิร์ฟเวอร์เก็บตัวละครไว้ */
@@ -241,7 +244,7 @@ export class ColyseusLink implements GameLink {
   private readonly client: JoinClient;
   private readonly emitter = new LinkEmitter();
   private readonly tokens: TokenStore;
-  private readonly joinOptions: JoinOptions;
+  private readonly joinOptions: BetaJoinOptions;
   private rtt: number = TUNING.rttFallbackMs;
   private pingTimer: ReturnType<typeof setInterval> | undefined;
   private everJoined = false;
@@ -274,6 +277,8 @@ export class ColyseusLink implements GameLink {
     slot: string;
     endpoint?: string;
     roomName?: string;
+    /** (G17.2 แชมป์ ทีม F) รหัสเชิญจากหน้าใส่รหัส ส่งไปกับทุกการเข้าห้อง (เซิร์ฟเวอร์ที่ไม่ใช้รหัสไม่สนช่องนี้) */
+    inviteCode?: string;
     /** เทสต์: ตัวเข้าห้องปลอม และเวลาที่สั้นลง */
     client?: JoinClient;
     joinTimeoutMs?: number;
@@ -284,7 +289,10 @@ export class ColyseusLink implements GameLink {
     this.retryDelayMs = opts.retryDelayMs ?? JOIN_RETRY_DELAY_MS;
     this.tokens = new TokenStore(opts.slot ? `${TOKEN_STORAGE}.${opts.slot}` : TOKEN_STORAGE);
     this.rooms = new RoomMemory(opts.slot ? `${ROOM_STORAGE}.${opts.slot}` : ROOM_STORAGE);
-    this.joinOptions = { playerKey: opts.playerKey, name: opts.name };
+    this.joinOptions = opts.inviteCode ? { playerKey: opts.playerKey, name: opts.name, inviteCode: opts.inviteCode } : { playerKey: opts.playerKey, name: opts.name };
+    if (typeof location !== "undefined" && new URLSearchParams(location.search).get("mage") === "1") {
+      this.joinOptions.mageTrial = true;
+    }
     const remembered = this.rooms.load();
     this.roomName = opts.roomName ?? testMapRoom() ?? remembered?.roomName ?? ROOM_FIELD;
     // รีเฟรชกลางทางย้ายแมพ: ใช้ตั๋วเดิมเข้าห้องปลายทาง (ยังไม่หมดอายุ)
@@ -331,6 +339,8 @@ export class ColyseusLink implements GameLink {
   sendInput(msg: InputMessage): boolean {
     return this.send(C2S.input, msg);
   }
+
+  cancelMage(): void { this.send(C2S.mageCancel, {}); }
 
   sendAttack(msg: AttackMessage): boolean {
     return this.send(C2S.attack, msg);
@@ -485,6 +495,18 @@ export class ColyseusLink implements GameLink {
             continue;
           }
           this.timeouts = 0;
+          // (G17.2 แชมป์ ทีม F) รหัสเชิญใช้ไม่ได้ (ถูกยกเลิก/ผิด): หยุด ลบรหัสที่จำไว้ รีเฟรชแล้วหน้าใส่รหัสจะขึ้นใหม่ · เซิร์ฟเวอร์เต็ม: หยุดพร้อมปุ่มลองอีกครั้ง
+          const inviteReason = readInviteReject(err);
+          if (inviteReason) {
+            forgetInviteCode();
+            this.setStatus("stopped", `${inviteReason}\n${INVITE_REFRESH_HINT}`);
+            return;
+          }
+          const fullReason = readServerFull(err);
+          if (fullReason) {
+            this.setStatus("stopped", fullReason, true);
+            return;
+          }
           const failure = classifyJoinError(err, this.redirects);
           if (failure.kind !== "other") {
             const redirect = failure.redirect;
@@ -568,6 +590,7 @@ export class ColyseusLink implements GameLink {
     this.tokens.save(room.reconnectionToken);
 
     room.onMessage(S2C.action, (e) => this.emitter.emit("action", e));
+    room.onMessage(S2C.mageBolt, (e) => this.emitter.emit("mageBolt", e));
     room.onMessage(S2C.hit, (e) => this.emitter.emit("hit", e));
     room.onMessage(S2C.reward, (e) => this.emitter.emit("reward", e));
     room.onMessage(S2C.pickupResult, (e) => this.emitter.emit("pickupResult", e));

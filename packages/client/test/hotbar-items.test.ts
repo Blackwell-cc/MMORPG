@@ -1,3 +1,4 @@
+import { playerSlot } from "../src/logic/player-slot.ts";
 // ร้านยารอบ 2: ช่องลัด 3–7 ใส่ยาที่ลากมาเอง · เพิ่มโดยหัวหน้า 14 ธันวาคม 2026
 // รับเฉพาะยาที่ช่อง 3–7 (Shift / คลิก / Q ไม่รับ) · ย้าย สลับ ลากออก · จำนวนรวมทุกกอง หมดแล้วจาง · คูลดาวน์ร่วม · จำในเครื่องนี้
 import { test } from "node:test";
@@ -90,4 +91,22 @@ test("(ยา MP · ลูกทีม ข 14 ธ.ค.) ยา MP วางช�
   const total = CONSUMABLES[S]!.cooldownMs;
   const faces = h.faces(bag, 10_000, (id) => (CONSUMABLES[id]!.cooldownGroup === "hp" ? 10_000 + total / 2 : 0));
   assert.deepEqual(faces.map((f) => [f.key, f.cooldown.active]), [["3", true], ["4", false]]);
+});
+
+test("Mage and Warrior keep independent keys, potion slots and skill shortcuts", () => {
+  const store = memory();
+  const mage = playerSlot("?mage=1");
+  const extra = playerSlot("?mage=1&slot=picker-extra");
+  const warrior = playerSlot("?play=warrior");
+  assert.equal(warrior, "");
+  assert.equal(new Set([mage, extra, warrior, playerSlot("?slot=picker-extra"), playerSlot("?slot=mage.main.default")]).size, 5);
+  const w = new HotbarItems(store, warrior);
+  assert.equal(w.assign("3", S), true);
+  const m = new HotbarItems(store, mage);
+  assert.equal(m.entry("1"), undefined);
+  assert.equal(m.get("3"), undefined);
+  assert.equal(m.assign("3", M), true);
+  assert.equal(new HotbarItems(store, warrior).get("3"), S);
+  assert.equal(new HotbarItems(store, mage).get("3"), M);
+  assert.equal(new HotbarItems(store, extra).get("3"), undefined);
 });

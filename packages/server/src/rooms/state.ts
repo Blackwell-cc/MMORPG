@@ -23,6 +23,8 @@ export const PlayerState = schema({
   guardUntil: t.number().default(0),
   /** (G5.16 V108) PlayerView.guardDefPct · DEF ที่เพิ่มจากบัฟตั้งโล่ 0 = ไม่มี */
   guardDefPct: t.number().default(0),
+  paceUntil: t.number().default(0),
+  rallyShield: t.number().default(0),
   /** (ลูกทีม ข 14 ธ.ค.) PlayerView.jobLevel · ค่าเติบโตส่วนตัวส่งทาง S2C.growth ไม่อยู่ในสถานะ */
   jobLevel: t.number().default(1),
   /**
@@ -30,6 +32,7 @@ export const PlayerState = schema({
    * มีเฉพาะช่องที่สวม ถอดแล้วลบคีย์ · เซิร์ฟเวอร์ตั้งจากของที่บันทึกไว้เท่านั้น ดู ./gear.ts · ห้ามเปลี่ยนชื่อ (ทีมภาพใช้วาดชุดบนตัวละคร)
    */
   gear: t.map("string"),
+  mageTrial: t.boolean().default(false),
 });
 export type PlayerState = SchemaType<typeof PlayerState>;
 

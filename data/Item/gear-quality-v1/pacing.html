@@ -1,0 +1,70 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UPCLASS • โอกาสได้ของก่อนเปลี่ยนแมพ</title><link rel="stylesheet" href="badge.css">
+<style>
+*{box-sizing:border-box}body{background:radial-gradient(ellipse at top left,#1c3936,#0a1a1b 70%);color:#eef5e9;font:16px/1.5 Tahoma,sans-serif;max-width:1080px;margin:auto;padding:28px 18px;min-height:100vh}
+h1,h2,p{margin:0}h1{font-size:29px}h2{font-size:19px}small,p{font-size:14px;color:#b5cfc7}a,b{color:#efcf95}
+header,nav,.bar,.controls,footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+header small{letter-spacing:2px;color:#e8bf82;font:bold 12px Arial}
+button{color:inherit;padding:10px 16px;background:#1f3934;border:1px solid #41665c;border-radius:9px;font:inherit;cursor:pointer}
+button[aria-pressed=true]{color:#16281d;background:#f5d598;font-weight:bold}button:focus-visible,input:focus-visible{outline:2px solid white}
+section{padding:18px 22px;border-radius:15px;background:#132c2a;border:1px solid #35514b;margin:16px 0}
+input[type=range]{width:100%;accent-color:#ffd68d;margin:12px 0}label{cursor:pointer}article{background:#0d2322;padding:13px;border-radius:10px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}strong{display:block;font:700 26px/1.6 Arial;font-variant-numeric:tabular-nums}
+.blue{color:#8dd3ff}#list{display:grid;gap:6px;margin-top:14px}
+.line{display:grid;align-items:center;grid-template-columns:2fr .65fr .8fr 1fr;gap:12px;padding:7px 10px;text-align:right;background:#1b3732;border-radius:9px;font-variant-numeric:tabular-nums}
+.line:first-child{background:none;color:#b3cbc5;font-size:14px;padding-block:0}
+.line>div:first-child{text-align:left;display:flex;align-items:center;gap:12px}
+.line small{display:block}.track{background:#091e21;border-radius:6px;height:5px;margin-top:4px;overflow:hidden}.track i{height:100%;display:block;background:#77d6ee}
+.hot{box-shadow:inset 0 0 0 1px #d3ae71;background:#323b31}#sword{border-color:#967943}
+#sword .bar{justify-content:flex-start;gap:15px}#sword .controls{margin-top:8px}footer{font-size:14px}
+@media(max-width:720px){body{padding:15px 9px;font-size:14px}h1{font-size:23px}section{padding:12px 9px}.grid{grid-template-columns:repeat(2,1fr)}.line{grid-template-columns:1.8fr .55fr .85fr .95fr;gap:3px;padding:7px 3px}.line>div:first-child{gap:4px}.line small,.line:first-child{font-size:12px}strong{font-size:22px}.q-icon{--size:38px!important}.line{font-size:12px}}
+</style>
+<header><div><small>UPCLASS　/　LOOT LAB　·　G7.24</small><h1>ก่อนย้ายแมพ จะได้ของฟ้าสักชิ้นไหม</h1></div><nav><button>ทุ่งใบอ่อน</button><button>ป่าโพรงไม้</button></nav></header>
+<section><div class="controls"><label for="minutes" id="time"></label><label><input id="quest" type="checkbox"> นับเฉพาะตัวที่เควสให้ล่า</label></div>
+<input id="minutes" type="range" min="1" max="120" value="30"><p id="basis"></p>
+<div class="grid" aria-live="polite"></div><p id="income"></p></section>
+<section id="sword"><div class="bar"><div id="icon"></div><div><h2>ดาบพรานป่า Lv.5 · กอบลินฝึกหัด</h2><p>ทุกสี 5% × สัดส่วนสีฟ้า 20% = 1% ต่อกอบลิน</p></div></div>
+<div class="controls"><label for="gobs" id="count"></label><span id="prob"></span></div>
+<input type="range" id="gobs" min="1" max="100" value="10"><p>ปรับจำนวนกอบลินเพื่อดูโอกาสของดาบแยกจากเส้นทางด้านบน ไม่มีการันตีเมื่อครบ 100 ตัว</p></section>
+<section><h2>อุปกรณ์เกรดฟ้าแยกตามแหล่งดรอป</h2>
+<p>เรทต่อมอนรวมโอกาสได้ชิ้นนั้นแล้ว คอลัมน์ขวาสุดคือโอกาสได้อย่างน้อยหนึ่งชิ้นในช่วงที่เลือก</p>
+<div id="list"></div></section>
+<footer><a href="index.html">เทียบเกรดและออปชัน G7.23</a><span>รับสำหรับทดลอง · เวลาเปลี่ยนจำนวนครั้งที่ลุ้น เรทต่อครั้งคงเดิม</span></footer>
+<script src="book.js"></script><script src="badge.js"></script><script src="route.js"></script><script src="pacing.js"></script>
+<script>
+const $=s=>document.querySelector(s),d=LevelRoute,route=Pacing.derive(d),pct=(n,k=2)=>+(100*n).toFixed(k)+'%';
+const blade=route[5].gear[0],badge=(k,size)=>GearUI.badge(GearBook.items.find(a=>a.catalogKey===k),'rare',size);
+let map=0;
+function gob(){
+ const n=+$('#gobs').value;
+ $('#count').textContent='ล่ากอบลิน '+n+' ตัว';
+ $('#prob').innerHTML='เดิม '+pct(Pacing.seen(blade.oldBlue,n),4)+'　→　<b>เสนอ '+pct(Pacing.seen(blade.blue,n))+'</b>';
+}
+function show(){
+ const q=$('#quest').checked,t=+$('#minutes').value;
+ $('#minutes').disabled=q;
+ $('#time').innerHTML=q?'เฉพาะเป้าเควสขั้นต่ำ':'เวลาในแมพ <b>'+t+' นาที</b>';
+ $('#basis').textContent=q?'ไม่นับการล่าเพิ่มเพื่อเก็บ EXP จึงอาจยังไม่ถึงเลเวลย้ายแมพ':map?'แบบจำลอง Lv.10–17 สมมติใช้เวลา 60% วนล่า แบ่งเท่ากัน 6 ชนิด · ยังไม่มี EXP หลัง Lv.10':'ฐาน 30 นาที · EXP เควส 800 จาก 2,460 ที่ต้องใช้ · ปรับเวลาเพื่อเทียบการล่าเพิ่มหรือลดที่ความเร็วเดิม';
+ const x=Pacing.evaluate(d,route,map,t,q);
+ $('.grid').innerHTML=[['มอนที่ล่า',x.total],['โอกาสเดิม',pct(x.old)],['โอกาสที่เสนอ',pct(x.now)],['ฟ้าเฉลี่ยต่อรอบ',x.expected.toFixed(3)]].map(([k,v],i)=>'<article><small>'+k+'</small><strong class="'+(i===2?'blue':'')+'">'+v+'</strong></article>').join('');
+ $('#income').textContent='กรณีขายของทั้งหมด คาดว่ารายได้เพิ่ม '+x.extra.toFixed(2)+' เหรียญต่อรอบก่อนหักค่าใช้จ่าย';
+ $('#sword').hidden=!!map;
+ if(!map){$('#gobs').value=x.rows[5].n;gob()}
+ let html='<div class="line"><div>อุปกรณ์</div><div>จำนวนล่า</div><div>ฟ้าต่อมอน</div><div>ฟ้าตลอดช่วง</div></div>';
+ function add(key,from,n,p){
+  const item=GearBook.items.find(a=>a.catalogKey===key);
+  const v=Pacing.seen(p,n);
+  html+='<div class="line '+(key===blade.key?'hot':'')+'"><div>'+badge(key,48)+'<div>'+item.name+'<small>'+from+'</small></div></div><div>'+n+'</div><div>'+pct(p,5)+'</div><div class="blue">'+pct(v,3)+'<div class="track"><i style="width:'+pct(v)+'"></i></div></div></div>';
+ }
+ for(const r of x.rows)for(const g of r.gear)add(g.key,r.name,r.n,g.blue);
+ if(map)for(const a of GearBook.items.filter(a=>GearBook.rules.relics.includes(a.catalogKey)))add(a.catalogKey,a.from,x.total,a.chance*.1);
+ $('#list').innerHTML=html;
+}
+function pick(i){
+ map=i;document.querySelectorAll('nav button').forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+ $('#minutes').max=i?140:60;$('#minutes').min=i?35:15;$('#minutes').value=d.minutes[i];$('#quest').checked=false;show();
+}
+$('#icon').innerHTML=badge(blade.key,60);
+document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>pick(i));
+$('#minutes').oninput=show;$('#quest').onchange=show;$('#gobs').oninput=gob;pick(0);
+</script></html>
