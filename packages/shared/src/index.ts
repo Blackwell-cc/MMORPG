@@ -5,3 +5,5 @@ export * from "./services.ts";
 export * from "./chat.ts";
 // (G11.2 แชมป์ ทีม E) รูปข้อมูลปาร์ตี้
 export * from "./party.ts";
+// (G11.16 G11.17 G11.19 แชมป์ ทีม E) รูปข้อมูลเพื่อนและโปรไฟล์
+export * from "./social.ts";

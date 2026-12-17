@@ -18,6 +18,7 @@ import { createMemoryGrowthLedger } from "../growth/memory-growth.ts";
 import { createStorageService } from "../items/storage-service.ts";
 import { createMemoryStorageLedger } from "./memory-storage.ts";
 import { decideName } from "../persistence/name-choice.ts";
+import { createMemoryFriendLedger } from "./memory-friends.ts";
 
 export function createMemoryServices(): ServerServices {
   const players = new Map<string, PlayerProgress>();
@@ -129,5 +130,15 @@ export function createMemoryServices(): ServerServices {
     },
   };
 
-  return { save, loot, growth, storage };
+  // (แชมป์ ทีม E 16 ธ.ค. G11.17) เพื่อนและคำขอ อ่านตัวละครชุดเดียวกับ save
+  const friends = createMemoryFriendLedger({
+    card: (id) => {
+      const p = players.get(id);
+      return p ? { name: p.name, level: p.level } : undefined;
+    },
+    all: () => [...players.values()].map((p) => ({ playerId: p.playerId, name: p.name })),
+    chosenKey: (id) => chosenKeys.get(id),
+  });
+
+  return { save, loot, growth, storage, friends };
 }

@@ -5,7 +5,7 @@
 //   ขยับเอง (WASD คลิกขวา) = หยุดติดตาม · เป้าหมายไปพื้นที่อื่น = หยุดเอง (ติดตามข้ามพื้นที่รอตัดสิน G11.10)
 import type { PartyAction, PartyEvent, PartyInviteView, PartyInvitesEvent, PartyResult, PartySnapshot, PartyView } from "@upclass/shared";
 import { PARTY, type PartyExpMode, type PartyLootMode } from "@upclass/shared/data/party.ts";
-import { memberActions, memberRows, PARTY_TH, partyEventText, partyFailText, type MemberRow, type Vec } from "../logic/party.ts";
+import { expModeName, lootModeName, memberActions, memberRows, PARTY_TH, partyEventText, partyFailText, type MemberRow, type Vec } from "../logic/party.ts";
 import type { GameLink } from "../net/link.ts";
 import { FollowBanner, InviteCard, MemberMenu, PartyFrame, PartyWindow } from "../ui/party-ui.ts";
 import type { HudView } from "../view/renderer.ts";
@@ -26,6 +26,10 @@ export interface PartyHost {
   mapName(mapId: string): string;
   /** ขนาด HUD ที่ผู้เล่นเลือก (75–110) */
   hudPercent(): number;
+  /** (G11.16) ดูโปรไฟล์สมาชิกจากเมนู · ไม่มี = ไม่มีปุ่ม */
+  profile?(target: { playerId: string; name: string }): void;
+  /** (G11.19) ปุ่มรายชื่อเพื่อนท้ายหน้าต่างปาร์ตี้ · ไม่มี = ไม่มีปุ่ม */
+  friends?(): void;
 }
 
 /** รอผลนานสุดก่อนเลิกรอ (ข้อความหาย) */
@@ -69,11 +73,14 @@ export class PartyControl {
       setRules: (exp: PartyExpMode, loot: PartyLootMode, version: number) => this.send("rules", { exp, loot, rulesVersion: version }),
       answer: (inviteId: string, accept: boolean, rulesVersion: number) => this.send("answer", { inviteId, accept, rulesVersion }),
       mapName: (id: string) => host.mapName(id),
+      ...(host.profile ? { profile: (row: MemberRow) => host.profile?.({ playerId: row.playerId, name: row.name }) } : {}),
+      ...(host.friends ? { friends: () => host.friends?.() } : {}),
     };
     this.window = new PartyWindow(host.host, deps);
     this.inviteCard = new InviteCard(host.host, deps);
     this.menu = new MemberMenu(host.host, {
       follow: deps.follow,
+      ...(deps.profile ? { profile: deps.profile } : {}),
       // เมนูจากกรอบ HUD: ยืนยันในหน้าต่างปาร์ตี้ (กล่องยืนยันเดียวกับในหน้าต่าง)
       lead: (row) => this.openWindowFor((w) => w.askLead(row)),
       kick: (row) => this.openWindowFor((w) => w.askKick(row)),
@@ -163,6 +170,26 @@ export class PartyControl {
   stopFollow(): void {
     if (!this.followingId() || this.busyWith("follow")) return;
     this.send("follow", { targetId: null });
+  }
+
+  /**
+   * (G11.31) ชวนเข้าปาร์ตี้จากชื่อ (เมนูชื่อในแชตของทีม ค รายชื่อเพื่อน โปรไฟล์) · มีรหัส = ชวนด้วยรหัส (ชื่อซ้ำไม่สับสน)
+   * ยังไม่มีปาร์ตี้ = เซิร์ฟเวอร์ตั้งให้พร้อมเชิญ (กติกาเดียวกับช่องเชิญในหน้าต่าง)
+   */
+  invitePlayer(target: { playerId?: string; name: string }): void {
+    this.send("invite", target.playerId ? { targetId: target.playerId, targetName: target.name } : { targetName: target.name });
+  }
+
+  /** สรุปปาร์ตี้สำหรับกล่องยืนยันเชิญ · ไม่มีปาร์ตี้ = null */
+  brief(): { size: number; max: number; exp: string; loot: string } | null {
+    const v = this.view;
+    if (!v) return null;
+    return { size: v.members.length, max: v.max, exp: `EXP: ${expModeName(v.rules.exp)}`, loot: `ไอเทม: ${lootModeName(v.rules.loot)}` };
+  }
+
+  /** คนนี้อยู่ในปาร์ตี้เราแล้ว */
+  isMember(playerId: string): boolean {
+    return this.view?.members.some((m) => m.playerId === playerId) ?? false;
   }
 
   /** รหัสปาร์ตี้ของเราตอนนี้ (ไม่มี = undefined) */
