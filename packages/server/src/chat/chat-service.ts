@@ -8,6 +8,8 @@
 // ข้อความล่าสุด 500 ข้อความอยู่ในหน่วยความจำ หายเมื่อเซิร์ฟเวอร์เริ่มใหม่
 // - (G11.39 แชมป์ ทีม E 17 ธ.ค.) รายชื่อบล็อกบันทึกถาวรผ่าน ChatBlockStore (ตาราง chat_blocks รุ่น 11) เมื่อมีที่บันทึก:
 //   โหลดตอนเห็นผู้เล่นครั้งแรก (ขอรายชื่อบล็อก ส่งข้อความ หรือมีคนถาม isBlocked) · บล็อก/ปลดเขียนที่บันทึกก่อน สำเร็จแล้วค่อยเปลี่ยนรายการในหน่วยความจำ
+//   งานบล็อกของผู้เล่นคนเดียวกันทำทีละงาน: รหัสเดิมส่งซ้ำ (ต่อใหม่) เห็นผลงานแรกแล้วตอบเลย ไม่เขียนซ้ำ
+//   ขอรายชื่อ (chatSync ทุกครั้งที่เข้าห้อง) อ่านจากที่บันทึกใหม่ก่อนตอบ
 //   ไม่มีที่บันทึก (เทสต์) = อยู่ในหน่วยความจำอย่างเดียวเหมือนเดิม
 import {
   CHAT_CHANNELS,
@@ -115,6 +117,8 @@ export class ChatService {
   /** โหลดรายชื่อบล็อกจากที่บันทึกแล้ว / กำลังโหลด */
   readonly #blocksLoaded = new Set<string>();
   readonly #blocksLoading = new Map<string, Promise<void>>();
+  /** งานบล็อกที่ต่อคิวอยู่ของแต่ละคน (โหลดใหม่ เขียน) */
+  readonly #blockTurns = new Map<string, Promise<void>>();
   #seq = 0;
   readonly #prefix = Date.now().toString(36);
 
@@ -256,14 +260,26 @@ export class ChatService {
   handleSync(room: ChatRoomLink, sessionId: string): void | Promise<void> {
     const seat = this.#seatOf(room, sessionId);
     const send = () => room.send(sessionId, S2C.chatBlocks, { blocked: seat ? this.#blockList(seat.playerId) : [] } satisfies ChatBlocksEvent);
-    if (!seat || this.#blocksLoaded.has(seat.playerId) || !this.#blockStore()) return send();
-    return this.#loadBlocks(seat.playerId).then(send);
+    if (!seat || !this.#blockStore()) return send();
+    // เข้าห้องใหม่ (ต่อใหม่ ข้ามแมพ) = อ่านจากที่บันทึกใหม่ ไม่ตอบจากหน่วยความจำเก่า · อ่านพลาด = ตอบรายการที่มี
+    return this.#inTurn(seat.playerId, async () => {
+      this.#blocksLoaded.delete(seat.playerId);
+      await this.#loadBlocks(seat.playerId);
+      send();
+    });
   }
 
   /** (G11.39) บล็อกที่บันทึกถาวร: เขียนที่บันทึกก่อน (เต็ม 200 ตัดคนเก่าสุดในรายการเดียวกัน) สำเร็จแล้วค่อยเปลี่ยนรายการในหน่วยความจำให้ตรงกัน */
-  async #saveBlock(store: ChatBlockStore, seat: Online, msg: ChatBlockMessage, reply: (extra: Partial<ChatBlocksEvent>) => void): Promise<void> {
+  #saveBlock(store: ChatBlockStore, seat: Online, msg: ChatBlockMessage, reply: (extra: Partial<ChatBlocksEvent>) => void): Promise<void> {
+    return this.#inTurn(seat.playerId, () => this.#writeBlock(store, seat, msg, reply));
+  }
+
+  async #writeBlock(store: ChatBlockStore, seat: Online, msg: ChatBlockMessage, reply: (extra: Partial<ChatBlocksEvent>) => void): Promise<void> {
     await this.#loadBlocks(seat.playerId);
-    if (msg.block && this.#blocks.get(seat.playerId)?.has(msg.playerId)) return reply({ ok: true });
+    // โหลดไม่ได้ = ไม่รู้รายการจริง ไม่เขียนทับ
+    if (!this.#blocksLoaded.has(seat.playerId)) return reply({ ok: false, reason: "server-error" });
+    // เป็นอย่างที่ขออยู่แล้ว (รวมรหัสเดิมส่งซ้ำ) = ไม่เขียนซ้ำ
+    if (msg.block === (this.#blocks.get(seat.playerId)?.has(msg.playerId) ?? false)) return reply({ ok: true });
     let saved: boolean;
     try {
       saved = await store.set(seat.playerId, msg.playerId, msg.block, BLOCK_LIMIT);
@@ -349,6 +365,17 @@ export class ChatService {
   #currentName(playerId: string): string | undefined {
     for (const room of this.#rooms) for (const s of room.seats()) if (s.playerId === playerId) return s.name;
     return undefined;
+  }
+
+  /** (G11.39) ต่อคิวงานบล็อกของผู้เล่น ทำทีละงานตามลำดับที่มาถึง · งานก่อนพลาดไม่หยุดคิว */
+  #inTurn(playerId: string, job: () => Promise<void>): Promise<void> {
+    const turn = (this.#blockTurns.get(playerId) ?? LOADED).then(job);
+    const tail = turn.catch(() => undefined);
+    this.#blockTurns.set(playerId, tail);
+    void tail.then(() => {
+      if (this.#blockTurns.get(playerId) === tail) this.#blockTurns.delete(playerId);
+    });
+    return turn;
   }
 
   /** (G11.39) โหลดรายชื่อบล็อกจากที่บันทึกครั้งเดียวต่อผู้เล่น · ระหว่างโหลดตอบจากหน่วยความจำ · พลาด = ลองใหม่ครั้งหน้า */

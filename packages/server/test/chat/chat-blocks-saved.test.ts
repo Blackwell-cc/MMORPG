@@ -132,3 +132,77 @@ test("บริการเพื่อนกลางถามบล็อก�
   assert.equal(plain.room.blocks("sa").at(-1)?.ok, true, "ไม่มีที่บันทึก ตอบทันทีไม่ต้องรอ");
   resetChatService();
 });
+
+test("รหัสเดิมส่งซ้ำพร้อมกัน (ต่อใหม่ก่อนได้คำตอบ) เขียนที่บันทึกครั้งเดียว ทั้งบล็อกและปลด · ทั้งสองครั้งตอบสำเร็จ รายชื่อเดียวกัน", async () => {
+  const w = await world();
+  const writes: Array<[string, boolean]> = [];
+  const spy: ChatBlockStore = {
+    load: (id) => w.store.load(id),
+    set: (a, b, on, keep) => {
+      writes.push([b, on]);
+      return w.store.set(a, b, on, keep);
+    },
+  };
+  const { service, room } = w.open(() => spy);
+  const block = { requestId: "same-1", playerId: w.ids.Rin, block: true };
+  await Promise.all([service.handleBlock(room.link, "sa", block), service.handleBlock(room.link, "sa", block)]);
+  const unblock = { requestId: "same-2", playerId: w.ids.Rin, block: false };
+  await Promise.all([service.handleBlock(room.link, "sa", unblock), service.handleBlock(room.link, "sa", unblock)]);
+  await service.handleBlock(room.link, "sa", unblock);
+  assert.deepEqual(writes, [
+    [w.ids.Rin, true],
+    [w.ids.Rin, false],
+  ]);
+  const replies = room.blocks("sa");
+  assert.deepEqual(replies.slice(0, 2), [
+    { requestId: "same-1", ok: true, blocked: [{ playerId: w.ids.Rin, name: "Rin" }] },
+    { requestId: "same-1", ok: true, blocked: [{ playerId: w.ids.Rin, name: "Rin" }] },
+  ]);
+  assert.deepEqual(replies.slice(2).map((r) => [r.requestId, r.ok, r.blocked.length]), [
+    ["same-2", true, 0],
+    ["same-2", true, 0],
+    ["same-2", true, 0],
+  ]);
+});
+
+test("ขอรายชื่อหลังเข้าห้องใหม่ (chatSync) อ่านจากที่บันทึกทุกครั้ง ไม่ตอบจากหน่วยความจำเก่า", async () => {
+  const w = await world();
+  const { service, room } = w.open();
+  await service.handleSync(room.link, "sa");
+  assert.deepEqual(room.blocks("sa").at(-1), { blocked: [] });
+  // ที่บันทึกเปลี่ยนนอกบริการนี้ (เซิร์ฟเวอร์อื่นหรือแก้มือ) แล้วผู้เล่นเข้าห้องใหม่
+  await w.store.set(w.ids.Aster!, w.ids.Mali!, true);
+  await service.handleSync(room.link, "sa");
+  assert.deepEqual(room.blocks("sa").at(-1), { blocked: [{ playerId: w.ids.Mali, name: "Mali" }] });
+  assert.equal(service.isBlocked(w.ids.Aster!, w.ids.Mali!), true);
+});
+
+test("โหลดรายชื่อจากที่บันทึกไม่ได้ = บล็อก/ปลดตอบ server-error ไม่เขียนทับ · โหลดได้แล้วทำงานต่อ", async () => {
+  const w = await world();
+  let down = true;
+  let writes = 0;
+  const flaky: ChatBlockStore = {
+    load: async (id) => {
+      if (down) throw new Error("ฐานข้อมูลล็อก");
+      return w.store.load(id);
+    },
+    set: (a, b, on, keep) => {
+      writes++;
+      return w.store.set(a, b, on, keep);
+    },
+  };
+  const { service, room } = w.open(() => flaky);
+  const original = console.error;
+  console.error = () => undefined;
+  try {
+    await service.handleBlock(room.link, "sa", { requestId: "k1", playerId: w.ids.Rin, block: true });
+  } finally {
+    console.error = original;
+  }
+  assert.equal(room.blocks("sa").at(-1)?.reason, "server-error");
+  assert.equal(writes, 0);
+  down = false;
+  await service.handleBlock(room.link, "sa", { requestId: "k2", playerId: w.ids.Rin, block: true });
+  assert.equal(room.blocks("sa").at(-1)?.ok, true);
+  assert.equal(writes, 1);
+});
