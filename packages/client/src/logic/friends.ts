@@ -170,6 +170,22 @@ export function friendMenu(f: FriendView, blocked: boolean | undefined): FriendM
   return items;
 }
 
+export type ChatNameMenuId = "profile" | "add" | "invite";
+
+/**
+ * (G11.39 G11.31) คำสั่งของรายชื่อเพื่อนในเมนูชื่อแชตตามภาพ G11.15: ดูโปรไฟล์ · เพิ่มเพื่อน · เชิญเข้าปาร์ตี้ (ก่อนบล็อกและรายงานของแชต)
+ * ชื่อตัวเอง = ไม่มี · เป็นเพื่อนแล้วหรือส่งคำขอค้างอยู่ = ไม่มีเพิ่มเพื่อน · อยู่ปาร์ตี้เดียวกันแล้ว = ไม่มีเชิญ (เซิร์ฟเวอร์ตรวจทีมเต็ม/มีทีมอื่นเอง)
+ */
+export function chatNameMenu(snap: FriendsSnapshot | null, playerId: string, selfId: string | undefined, inMyParty: boolean): ChatNameMenuId[] {
+  if (!playerId || playerId === selfId) return [];
+  const items: ChatNameMenuId[] = ["profile"];
+  const friend = snap?.friends.some((f) => f.playerId === playerId);
+  const sent = snap?.outgoing.some((r) => r.playerId === playerId);
+  if (!friend && !sent) items.push("add");
+  if (!inMyParty) items.push("invite");
+  return items;
+}
+
 /** บรรทัดอาชีพ · เลเวล */
 export const jobLine = (level: number): string => `${FRIENDS_TH.className} · ${FRIENDS_TH.level(level)}`;
 

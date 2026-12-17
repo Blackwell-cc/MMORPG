@@ -75,7 +75,8 @@ export interface ChatBlockedPlayer {
 export interface ChatBlocksEvent {
   requestId?: string;
   ok?: boolean;
-  reason?: "bad-request" | "self" | "unknown-player" | "rate-limited";
+  /** server-error (G11.39) = เขียนที่บันทึกบล็อกไม่สำเร็จ รายชื่อไม่เปลี่ยน ลองใหม่ได้ */
+  reason?: "bad-request" | "self" | "unknown-player" | "rate-limited" | "server-error";
   blocked: ChatBlockedPlayer[];
 }
 

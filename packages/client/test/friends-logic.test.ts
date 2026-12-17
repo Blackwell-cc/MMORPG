@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import type { FriendsSnapshot, FriendView, ProfileView } from "@upclass/shared";
 import {
   agoText,
+  chatNameMenu,
   friendFailText,
   friendLists,
   friendMenu,
@@ -130,4 +131,14 @@ test("friendsPanelPlace: 1920 HUD 85% = ×4/3 ของภาพ · จอเต
   assert.ok(small.zoom < 1.1 * (4 / 3));
   assert.ok(small.top + FRIENDS_PANEL.height * small.zoom <= 768 - FRIENDS_PANEL.gap + 1e-6);
   assert.ok(small.top >= FRIENDS_PANEL.gap);
+});
+
+test("chatNameMenu (G11.39 G11.31): เมนูชื่อแชต ดูโปรไฟล์ทุกคน · เพิ่มเพื่อนเฉพาะคนที่ยังไม่เป็นเพื่อนและไม่ได้ส่งคำขอค้าง · เชิญเมื่อยังไม่อยู่ปาร์ตี้เดียวกัน · ตัวเองไม่มี", () => {
+  const friend = snap.friends[0]!.playerId;
+  assert.deepEqual(chatNameMenu(snap, "stranger", "me", false), ["profile", "add", "invite"]);
+  assert.deepEqual(chatNameMenu(snap, friend, "me", false), ["profile", "invite"], "เป็นเพื่อนแล้ว");
+  assert.deepEqual(chatNameMenu(snap, "o1", "me", false), ["profile", "invite"], "ส่งคำขอค้างอยู่");
+  assert.deepEqual(chatNameMenu(snap, friend, "me", true), ["profile"], "อยู่ปาร์ตี้เดียวกันแล้ว");
+  assert.deepEqual(chatNameMenu(snap, "me", "me", false), [], "ชื่อตัวเอง");
+  assert.deepEqual(chatNameMenu(null, "x", undefined, false), ["profile", "add", "invite"], "รายชื่อยังไม่มา = แสดงครบ เซิร์ฟเวอร์ตัดสินเอง");
 });

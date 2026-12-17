@@ -29,9 +29,10 @@ export function attachChatRoom(room: ChatHostRoom, service: ChatService = getCha
     },
     send: (sessionId, type, payload) => room.clients.getById(sessionId)?.send(type, payload),
   };
-  const guard = (what: string, fn: (sessionId: string, message: unknown) => void) => (client: { sessionId: string }, message: unknown) => {
+  const guard = (what: string, fn: (sessionId: string, message: unknown) => void | Promise<void>) => (client: { sessionId: string }, message: unknown) => {
     try {
-      fn(client.sessionId, message);
+      // บล็อกและขอรายชื่อบล็อกรอที่บันทึก (G11.39) คืน Promise
+      fn(client.sessionId, message)?.catch((err: unknown) => console.error(`[chat] ${what} ไม่สำเร็จ`, err));
     } catch (err) {
       console.error(`[chat] ${what} ไม่สำเร็จ`, err);
     }

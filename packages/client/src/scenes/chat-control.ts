@@ -2,7 +2,7 @@
 // ต่อแผงแชต A (ui/chat-panel.ts) กับเซิร์ฟเวอร์: ส่งคำขอพร้อม requestId ข้อความขึ้นเมื่อเซิร์ฟเวอร์ส่ง S2C.chat มาเท่านั้น
 // หลุดระหว่างรอคำตอบ: ต่อใหม่/เปลี่ยนห้องแล้วส่งรหัสเดิมซ้ำ (เซิร์ฟเวอร์ตอบผลเดิม ไม่ส่งข้อความซ้ำ) · เข้าห้องแล้วขอรายชื่อบล็อก
 // ไม่ตัดสินอะไรเอง ไม่เก็บอะไรลงเครื่อง
-import type { ChatBlockMessage, ChatBlocksEvent, ChatEvent, ChatReportMessage, ChatReportReason, ChatReportResult, ChatResult, ChatSendMessage } from "@upclass/shared";
+import type { ChatBlockedPlayer, ChatBlockMessage, ChatBlocksEvent, ChatEvent, ChatReportMessage, ChatReportReason, ChatReportResult, ChatResult, ChatSendMessage } from "@upclass/shared";
 import { CHAT_TEXT } from "../logic/chat-log.ts";
 import type { GameLink } from "../net/link.ts";
 import type { ChatPanel, ChatTarget, NameMenuExtra } from "../ui/chat-panel.ts";
@@ -22,6 +22,8 @@ export class ChatControl {
   private readonly sends = new Map<string, ChatSendMessage>();
   private readonly blocks = new Map<string, { target: ChatTarget; block: boolean; msg: ChatBlockMessage }>();
   private readonly reports = new Map<string, ChatReportMessage>();
+  /** รายชื่อบล็อกล่าสุดจากเซิร์ฟเวอร์ (ทีม E G11.39: แท็บบล็อกและเมนูเพื่อน) */
+  private blockedList: readonly ChatBlockedPlayer[] = [];
   private readonly offs: Array<() => void> = [];
   private connected = false;
   /** ขอรายชื่อบล็อกและส่งคำขอค้างแล้วหลังเชื่อมต่อรอบนี้ (กันทำซ้ำเมื่อ status กับ reconnected มาคู่กัน) */
@@ -67,6 +69,16 @@ export class ChatControl {
   /** ปุ่มเชื่อมให้ทีม E: กระซิบจากเมนูสมาชิกปาร์ตี้ */
   whisperTo(target: ChatTarget): void {
     this.deps.panel.whisperTo(target);
+  }
+
+  /** (ทีม E G11.39) รายชื่อเพื่อน: คนที่เราบล็อกตามที่เซิร์ฟเวอร์ส่งล่าสุด */
+  blockedPlayers(): readonly ChatBlockedPlayer[] {
+    return this.blockedList;
+  }
+
+  /** (ทีม E G11.39) บล็อก/ปลดจากเมนูเพื่อนและแท็บบล็อก · ทางเดียวกับเมนูชื่อในแชต (ผลจริงมาจาก S2C.chatBlocks) */
+  setBlock(target: ChatTarget, block: boolean): void {
+    this.block(target, block);
   }
 
   get pending(): number {
@@ -140,6 +152,7 @@ export class ChatControl {
   }
 
   private onBlocks(e: ChatBlocksEvent): void {
+    this.blockedList = e.blocked;
     this.deps.panel.setBlocked(e.blocked);
     const pending = e.requestId ? this.blocks.get(e.requestId) : undefined;
     if (!pending) return;

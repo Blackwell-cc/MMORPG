@@ -3,12 +3,13 @@
 // บันทึกถาวร: FriendLedger (getServices().friends · ฐานข้อมูลรุ่น 11) · ในหน่วยความจำ: ความสัมพันธ์ของคนที่ออนไลน์ ชื่อ/เลเวลของคนออฟไลน์ เวลาเห็นล่าสุด
 // สิทธิ์เห็น (G11.18 G11.19): พื้นที่ของเพื่อนส่งเฉพาะเพื่อนที่ออนไลน์และไม่บล็อกกัน · เซิร์ฟเวอร์และช่องยังไม่มีระบบ ไม่ส่ง (เครื่องผู้เล่นซ่อน)
 //   โปรไฟล์ (G11.16): ทุกคนเห็นชื่อ เลเวล ความสัมพันธ์ · คนที่บล็อกเราไม่ส่งออนไลน์และปาร์ตี้ · พื้นที่เฉพาะเพื่อน
-// บล็อก (G11.5 ทีม ค): ถามผ่าน BlockLookup (setBlockLookup) · ยังไม่ต่อ = ไม่มีใครบล็อกใคร
+// บล็อก (G11.5 ทีม ค): ถามผ่าน BlockLookup (setBlockLookup) · บริการกลาง (getSocialService) ถามแชต getChatService() (G11.39) · เทสต์ไม่ส่ง = ไม่มีใครบล็อกใคร
 import { S2C, type FriendAction, type FriendEvent, type FriendFailReason, type FriendRequestView, type FriendResult, type FriendsSnapshot, type FriendView, type ProfileFailReason, type ProfileResult, type ProfileView } from "@upclass/shared";
 import { FRIENDS } from "@upclass/shared/data/friends.ts";
 import { isFriendAction } from "@upclass/shared/rules/friends.ts";
 import { getPartyService, nameKey, type PartyRoomLink, type SeatView } from "../party/party-service.ts";
 import { getServices } from "../services.ts";
+import { getChatService } from "../chat/chat-service.ts";
 import type { FriendGraph, FriendLedger, PlayerCard } from "./friend-ledger.ts";
 
 /** การบล็อกแชต (G11.5 ทีม ค) · isBlocked(เจ้าของรายการ, คนที่ถูกบล็อก) */
@@ -440,9 +441,12 @@ export class SocialService {
 
 let shared: SocialService | undefined;
 
+/** (G11.39) บล็อกของแชต (บันทึกถาวรในตาราง chat_blocks) · อ่านบริการแชตทุกครั้ง เพราะเทสต์เปลี่ยนตัวได้ (resetChatService) */
+export const LIVE_CHAT_BLOCKS: BlockLookup = { isBlocked: (owner, target) => getChatService().isBlocked(owner, target) };
+
 /** บริการเดียวของเซิร์ฟเวอร์ (ทุกห้องใช้ร่วมกัน) */
 export function getSocialService(): SocialService {
-  return (shared ??= new SocialService());
+  return (shared ??= new SocialService({ blocks: LIVE_CHAT_BLOCKS }));
 }
 
 /** ทดสอบ: เปลี่ยนเป็นบริการใหม่ (ค่าเริ่มต้นไม่ส่งเอง) แล้วคืนตัวใหม่ */
