@@ -8,6 +8,7 @@ import type { AreaShape, MonsterMode } from "@upclass/shared";
 import { getMove } from "@upclass/shared/data/moves.ts";
 import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
+import { paintMeadow } from "./paint-meadow.ts";
 import { fieldRange, paintVillage } from "./paint-village.ts";
 import type { MapLayout } from "@upclass/shared/data/maps.ts";
 import type { CollisionWorld } from "@upclass/shared/rules/collision.ts";
@@ -25,6 +26,7 @@ import type {
   SpeakerArt,
   SwingSpec,
   TelegraphHandle,
+  ScreenRect,
   Vec2,
   WorldRenderer,
 } from "../../view/renderer.ts";
@@ -247,6 +249,11 @@ export class ArtWorld implements WorldRenderer {
   private bonusTags: Array<{ time: number; x: number; y: number; pct: number }> = [];
   /** ซูมกล้องของเฟรมนี้ (V80 ของทีม ก: 0.805–1.5) ป้ายบนโลกใช้คงขนาดบนจอ */
   private labelZoom = 1;
+  /** (G9.25) กรอบ HUD บนจอ ให้ป้ายประตูหมู่บ้านหลบ */
+  private hudFrames: () => readonly ScreenRect[] = () => [];
+  /** (G9.25) ป้ายประตูที่วาดในเฟรมล่าสุด (กล่อง CSS px และวิธีวาง) ให้ e2e ตรวจ */
+  private gateSigns: { id: string; box: ScreenRect; how: string }[] = [];
+  readonly gateSignLog = () => this.gateSigns;
   private shakeAt = -20;
   private shakeStrength = 0;
   private audio: AudioContext | undefined;
@@ -311,6 +318,10 @@ export class ArtWorld implements WorldRenderer {
   }
 
   // ---------- WorldRenderer ----------
+
+  setHudFrames(read: () => readonly ScreenRect[]): void {
+    this.hudFrames = read;
+  }
 
   createGround(width: number, height: number): void {
     // เปลี่ยนแมพแล้วขนาดโลกเปลี่ยน: พื้นสำรองต้องสร้างใหม่ตามขนาดใหม่
@@ -976,12 +987,15 @@ export class ArtWorld implements WorldRenderer {
     // แสงจุดคลิกเดิน V96.4: หลังพื้น สะพาน และท่าพุ่ง ใต้ตัวละครและวงเตือน พิกเซลโลก (กล้องแปลงพิกัดและซูมครั้งเดียว)
     this.drawWalkMarkers(ctx, view, now);
     const village = this.layout?.id === "town-01" ? this.layout : undefined;
+    const meadow = this.layout?.id === "meadow-01" ? this.layout : undefined;
+    const gateTime = (REDUCED_MOTION?.matches ?? CALM) ? 0 : now;
     let gatePlayer: {x:number;y:number;level:number} | undefined;
-    if (village) {
+    if (village || meadow) {
       for (const p of this.players.values()) {
         if (p.isSelf) { gatePlayer = { x:p.wx, y:p.wy, level:p.level }; break; }
       }
-      if (gatePlayer) paintVillage(ctx, "floor", village.links ?? [], view, gatePlayer, zoom, (REDUCED_MOTION?.matches ?? CALM) ? 0 : now, VILLAGE_RANGES);
+      if (gatePlayer && village) paintVillage(ctx, "floor", village.links ?? [], view, gatePlayer, zoom, gateTime, VILLAGE_RANGES);
+      if (gatePlayer && meadow) paintMeadow(ctx, "floor", meadow.links ?? [], view, gatePlayer, zoom, gateTime);
     }
 
     // จากนี้วาดในหน่วยเดโม
@@ -1107,10 +1121,14 @@ export class ArtWorld implements WorldRenderer {
     this.drawDropIcons(ctx, now);
     for (const m of this.monsters.values()) this.drawTargetName(ctx, m, now, m === lowered);
     this.drawTownTags(ctx, view, now);
-    if (village && gatePlayer) {
+    this.gateSigns = [];
+    if ((village || meadow) && gatePlayer) {
       ctx.save();
       ctx.scale(1 / UNIT, 1 / UNIT);
-      paintVillage(ctx, "sign", village.links ?? [], view, gatePlayer, zoom, 0, VILLAGE_RANGES);
+      // (G9.25 G9.30) ป้ายทั้งสองแมพหลบกรอบ HUD ที่วัดจากจอจริง
+      const avoid = { frames: this.hudFrames(), onPlaced: (id: string, box: ScreenRect, how: string) => this.gateSigns.push({ id, box, how }) };
+      if (meadow) paintMeadow(ctx, "sign", meadow.links ?? [], view, gatePlayer, zoom, 0, avoid);
+      if (village) paintVillage(ctx, "sign", village.links ?? [], view, gatePlayer, zoom, 0, VILLAGE_RANGES, [], avoid);
       ctx.restore();
     }
     this.drawNameplates(ctx);

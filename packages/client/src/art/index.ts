@@ -5,10 +5,13 @@ import type { RendererFactory } from "../view/renderer.ts";
 import { createArtHud, preloadArtHud } from "./hud/index.ts";
 import { createArtWorld, preloadArtWorld } from "./world/index.ts";
 
-export const createArtRenderer: RendererFactory = (scene) => ({
-  world: createArtWorld(scene),
-  hud: createArtHud(scene),
-});
+export const createArtRenderer: RendererFactory = (scene) => {
+  const world = createArtWorld(scene);
+  const hud = createArtHud(scene);
+  // (G9.25 แชมป์) ป้ายประตูหมู่บ้านหลบกรอบ HUD ที่วัดจากจอจริง
+  world.setHudFrames?.(() => hud.hudFrames?.() ?? []);
+  return { world, hud };
+};
 
 /** โหลดไฟล์ภาพทั้งชุดก่อนเริ่มฉาก */
 export function preloadArt(scene: Phaser.Scene): void {

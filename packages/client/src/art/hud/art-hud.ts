@@ -7,6 +7,7 @@
 //   ปุ่มของระบบที่ยังไม่มี กดแล้วบอก "ยังไม่เปิด" สั้น ๆ ไม่ส่งอะไรไปเซิร์ฟเวอร์
 // วาดเป็นชั้น DOM ทับเกม: แผงรูปทรงวาดด้วย canvas 2D ตามโค้ดต้นฉบับของ Codex ข้อความแชทและหน้าต่างใช้ HTML
 // ชั้นนี้ไม่รับคลิก ยกเว้นปุ่มของ HUD เอง
+import { FIELD_LINKS } from "@upclass/shared/data/meadow-gates.ts";
 import type Phaser from "phaser";
 import type { ReviveView } from "../../logic/field-revive.ts";
 import { ReviveCard } from "../../ui/field-revive-card.ts";
@@ -14,7 +15,7 @@ import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { getMove } from "@upclass/shared/data/moves.ts";
 import { GAME_RULES, TUNING } from "../../config/tuning.ts";
 import { TH, type LinkStatus } from "../../logic/text-th.ts";
-import { CHAT_TABS, CHAT_TAGS, ChatLog, type ChatTabId } from "../../logic/chat-log.ts";
+import { ChatPanel } from "../../ui/chat-panel.ts";
 import type {
   BagLine,
   EquippedLine,
@@ -33,6 +34,7 @@ import type {
   GrowthView,
   ShopView,
   ConnectionAction,
+  ScreenRect,
   Vec2,
 } from "../../view/renderer.ts";
 import { SettingsWindow } from "../../ui/hud-windows.ts";
@@ -70,7 +72,7 @@ import {
   type MiniRect,
 } from "./hud-math.ts";
 import { BRASS, CREAM, DARK, GOLD, ICON, INK, WHITE, makePaint, type Paint } from "./paint.ts";
-import { hudLayout, menuCell, shortcutCenter, slotBox, V34, type Anchor, type Box, type HudLayout } from "./v34-layout.ts";
+import { chatWidth, hudLayout, menuCell, shortcutCenter, slotBox, V34, type Anchor, type Box, type HudLayout } from "./v34-layout.ts";
 import { bolt as drawMageBolt } from "../world/codex/mage/mage.mjs";
 
 /** แผงที่วาดด้วย canvas ยึดจุดหนึ่งบนจอ ขยายด้วย CSS transform และตั้งความละเอียด canvas ตามสเกลจริง */
@@ -224,7 +226,6 @@ const MENU: ReadonlyArray<{ icon: number; name: string; action: "bag" | "skills"
 ];
 
 const MAX_NOTICES = 5;
-const CHAT_ROWS = 4;
 /** ขนาด HUD ที่ผู้เล่นเลือก เก็บในเครื่อง (ตั้งค่า) */
 const HUD_PERCENT_KEY = "upclass.hudPercent";
 /** ความทึบของแถว/ปุ่มที่ยังไม่มีระบบ */
@@ -285,11 +286,8 @@ export class ArtHud implements HudView {
   private readonly hotbar: CanvasPanel;
   private readonly menu: CanvasPanel;
   private readonly chatAnchor: HTMLDivElement;
-  private readonly chatBox: HTMLDivElement;
-  private readonly chatTabs: HTMLButtonElement[] = [];
-  private readonly chatLines: HTMLDivElement;
-  private readonly chatLog = new ChatLog();
-  private chatTab: ChatTabId = "all";
+  /** (แชมป์ G11.4) แชต A ตามภาพ G11.13 · ฉากต่อกับเซิร์ฟเวอร์ผ่าน scenes/chat-control.ts */
+  readonly chat: ChatPanel;
   private readonly tip: HTMLDivElement;
   private readonly rail: HTMLDivElement;
   private readonly mini: HTMLDivElement;
@@ -382,6 +380,9 @@ export class ArtHud implements HudView {
   /** (G3.6 แชมป์) แผงฟื้นอัตโนมัติแบบ C · สร้างเมื่อล้มครั้งแรก */
   private reviveCard?: ReviveCard;
   private lastW = 0;
+  /** (G9.25) กรอบ HUD บนจอที่วัดล่าสุด · วัดใหม่ทุก 250 ms (ขนาด HUD 50–110% เควสเปิดปิด แชทยืดหด) */
+  private framesAt = -Infinity;
+  private frames: readonly ScreenRect[] = [];
   private lastH = 0;
   private lastDpr = 0;
   private destroyed = false;
@@ -433,29 +434,7 @@ export class ArtHud implements HudView {
 
     // แชท (DOM ยึดมุมซ้ายล่าง)
     this.chatAnchor = el("div", "ahud-anchor ahud-chat-anchor", this.root);
-    this.chatBox = el("div", "ahud-chat", this.chatAnchor);
-    const box = V34.chat.box;
-    Object.assign(this.chatBox.style, { left: `${box.x - V34.chat.anchor.x}px`, top: `${box.y - V34.chat.anchor.y}px`, width: `${box.w}px`, height: `${box.h}px` });
-    const tabs = el("div", "ahud-chat-tabs", this.chatBox);
-    for (const t of CHAT_TABS) {
-      const b = el("button", "ahud-chat-tab", tabs);
-      b.type = "button";
-      b.textContent = t.label;
-      b.dataset.tab = t.id;
-      if (!t.open) b.dataset.locked = t.label;
-      keepClickFromGame(b);
-      b.addEventListener("click", () => (t.open ? this.selectChatTab(t.id) : this.locked(`${TH.r8.chat}${t.label}`)));
-      this.chatTabs.push(b);
-    }
-    this.chatLines = el("div", "ahud-chat-lines", this.chatBox);
-    this.chatLines.setAttribute("aria-live", "polite");
-    const input = el("button", "ahud-chat-input", this.chatBox);
-    input.type = "button";
-    input.textContent = TH.r8.chatInput;
-    input.dataset.locked = TH.r8.chat;
-    keepClickFromGame(input);
-    input.addEventListener("click", () => this.locked(TH.r8.chat));
-    this.selectChatTab("all");
+    this.chat = new ChatPanel(this.chatAnchor, () => this.locked(TH.r8.chat));
 
     // มินิแมป A + ตัวติดตามภารกิจ v71
     this.rail = el("div", "ahud-rail", this.root);
@@ -650,6 +629,10 @@ export class ArtHud implements HudView {
       this.lastSelfX = view.self.x;
     }
     this.minimap = view;
+    // Keep the east gate visible at the camera boundary. Controls still work at full opacity.
+    const east = view.mapId === "meadow-01" && FIELD_LINKS.find(g => g.id === "crystal-gate");
+    const nearGate = !!(east && view.self && Math.hypot(view.self.x - east.x, view.self.y - east.y) < 520);
+    this.rail.classList.toggle("ahud-near-gate", nearGate);
     const name = view.mapName.trim() || TH.hud.mapFallback;
     if (this.miniName.textContent !== name) this.miniName.textContent = name;
     this.mini.hidden = false;
@@ -703,8 +686,8 @@ export class ArtHud implements HudView {
   }
 
   addChat(line: ChatLine): void {
-    if (this.destroyed || !this.chatLog.add(line)) return;
-    this.renderChat();
+    if (this.destroyed) return;
+    this.chat.add(line);
   }
 
   /** ร้าน D2: ปุ่มยืนยันเรียก ShopActions ที่ฉากตั้งไว้ (onSell เดิมไม่ใช้แล้ว ฉากส่งขายแบบเดิมเองถ้าเซิร์ฟเวอร์ยังไม่รองรับตะกร้า) */
@@ -820,6 +803,7 @@ export class ArtHud implements HudView {
     this.v88.destroy();
     this.skillWindow.destroy();
     this.settingsWindow.destroy();
+    this.chat.destroy();
     this.root.remove();
     if (this.restoreHostPosition) this.host.style.position = "";
     const g = globalThis as Record<string, unknown>;
@@ -900,25 +884,6 @@ export class ArtHud implements HudView {
     this.lastW = 0;
   }
 
-  private selectChatTab(id: ChatTabId): void {
-    this.chatTab = id;
-    for (const b of this.chatTabs) b.classList.toggle("on", b.dataset.tab === id);
-    this.renderChat();
-  }
-
-  private renderChat(): void {
-    const rows = this.chatLog.visible(this.chatTab, CHAT_ROWS).map((l) => {
-      const row = el("div", "ahud-chat-line");
-      const tag = CHAT_TAGS[l.kind];
-      const t = el("b", "", row);
-      t.textContent = `[${tag.tag}]`;
-      t.style.color = tag.color;
-      el("span", "", row).textContent = l.text;
-      return row;
-    });
-    this.chatLines.replaceChildren(...rows);
-  }
-
   private coins(): number | undefined {
     return this.wallet ?? this.walletFromBag;
   }
@@ -946,6 +911,7 @@ export class ArtHud implements HudView {
     if (this.hotbar.place(width / 2, height - m, L.bottom, dpr)) this.hotbarDirty = true;
     if (this.menu.place(width - m, height - m, L.bottom, dpr)) this.staticDirty = true;
     this.chatAnchor.style.transform = `translate(${Math.round(m)}px,${Math.round(height - m)}px) scale(${L.bottom})`;
+    this.chat.setWidth(chatWidth(width, L));
     this.rail.style.transform = `translate(${-m}px,${m}px) scale(${L.css})`;
     const miniPx = L.css * dpr;
     if (Math.abs(miniPx - this.miniPx) > 1e-6) {
@@ -1522,6 +1488,39 @@ export class ArtHud implements HudView {
     };
   }
 
+  /** (G9.25 แชมป์) กรอบ HUD ที่ป้ายในโลกห้ามทับ · CSS px นับจากมุมซ้ายบนของแคนวาสเกม */
+  hudFrames(): readonly ScreenRect[] {
+    const now = performance.now();
+    if (now - this.framesAt < 250) return this.frames;
+    this.framesAt = now;
+    const canvas = this.scene.game.canvas;
+    if (!canvas || this.destroyed) return (this.frames = []);
+    const c = canvas.getBoundingClientRect();
+    const host = this.host.getBoundingClientRect();
+    const boxes: ScreenRect[] = [];
+    const add = (r: { left: number; top: number; right: number; bottom: number } | null) => {
+      if (r && r.right > r.left && r.bottom > r.top) boxes.push({ x: r.left - c.left, y: r.top - c.top, w: r.right - r.left, h: r.bottom - r.top });
+    };
+    const shown = (n: HTMLElement | null | undefined) => (n && n.offsetParent !== null ? n.getBoundingClientRect() : null);
+    const union = (nodes: Iterable<Element>) => {
+      const rs = [...nodes].map((n) => n.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
+      if (rs.length === 0) return null;
+      return { left: Math.min(...rs.map((r) => r.left)), top: Math.min(...rs.map((r) => r.top)), right: Math.max(...rs.map((r) => r.right)), bottom: Math.max(...rs.map((r) => r.bottom)) };
+    };
+    // กล่องสถานะวาดบน canvas: ใช้กล่องที่วาดจริงตามแบบ (พิกัดของ host)
+    const sh = V34.status.shell;
+    const wallet = V34.status.wallet;
+    const st = this.status.screen({ x: sh.x, y: sh.y, w: sh.w, h: wallet.y + wallet.h - sh.y });
+    add({ left: host.left + st.x, top: host.top + st.y, right: host.left + st.x + st.w, bottom: host.top + st.y + st.h });
+    add(union(this.shortcuts.el.querySelectorAll(".ahud-hit")));
+    add(shown(this.mini));
+    add(shown(this.questCard));
+    add(shown(this.chat.box));
+    add(union(this.hotbar.el.querySelectorAll(".ahud-hit")));
+    add(union(this.menu.el.querySelectorAll(".ahud-hit")));
+    return (this.frames = boxes);
+  }
+
   private debug() {
     const rect = (node: Element | null | undefined) => {
       if (!node || (node as HTMLElement).offsetParent === null) return null;
@@ -1555,14 +1554,14 @@ export class ArtHud implements HudView {
           shortcuts: union([...this.shortcuts.el.querySelectorAll(".ahud-hit")]),
           minimap: rect(this.mini),
           tracker: rect(this.questCard),
-          chat: rect(this.chatBox),
+          chat: rect(this.chat.box),
           hotbar: union([...this.hotbar.el.querySelectorAll(".ahud-hit")]),
           menu: union([...this.menu.el.querySelectorAll(".ahud-hit")]),
         };
       },
       painted: () => ({ status: painted(this.status), shortcuts: painted(this.shortcuts), hotbar: painted(this.hotbar), menu: painted(this.menu) }),
       layout: () => ({ percent: this.percent, ...(this.layoutNow ?? {}) }),
-      chat: () => ({ tab: this.chatTab, lines: [...this.chatLines.children].map((n) => n.textContent ?? "") }),
+      chat: () => this.chat.read(),
       locked: () => [...this.root.querySelectorAll<HTMLElement>("[data-locked]")].map((n) => ({ name: n.dataset.locked ?? "", box: rect(n) })),
       menuButtons: () => [...this.menu.el.querySelectorAll<HTMLElement>(".ahud-hit")].map((n) => ({ action: n.dataset.menu ?? "", name: n.getAttribute("aria-label") ?? "", box: rect(n) })),
       /** (เฟส 2) กล่อง Shift / คลิก ก่อน (ช่อง 0 = Shift ตามเดิม) แล้วช่อง 1–8 · ช่องมี item (ยา) และ skill (สกิล) */

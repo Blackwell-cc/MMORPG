@@ -65,11 +65,11 @@ test("v69 town: labels shown = clerk + board + the open gate; scenery-only NPCs 
   );
   // (คลัง N10 · 14 ธ.ค.) เจ้าหน้าที่คลังมีป้ายแล้ว: ป้ายขึ้นที่ merchant คนที่ 4420, 2990 (ไม่ใช่พ่อค้าตลาดที่รหัสป้ายซ้ำกัน)
   const clerk = shown.find((s) => s.npcId === "storage-clerk")!;
-  assert.deepEqual([clerk.label, clerk.x], ["เจ้าหน้าที่คลัง", 4420]);
+  assert.deepEqual([clerk.label, clerk.x], ["เรน · เจ้าหน้าที่คลัง", 4420]); // (G8.21) ชื่อ G8.24 + คำบอกหน้าที่
   // (ร้านยารอบ 2 · 14 ธ.ค.) แม่ค้าน้ำยาเป็นร้านแล้ว: ป้ายในฉากขึ้นด้วยชื่อจากเซิร์ฟเวอร์
-  assert.equal(shown.find((s) => s.npcId === "potion-seller")?.label, "แม่ค้าน้ำยา");
+  assert.equal(shown.find((s) => s.npcId === "potion-seller")?.label, "พริม · แม่ค้าน้ำยา");
   // (อุปกรณ์ ขั้น B · 14 ธ.ค.) ช่างตีเหล็กเป็นร้านแล้ว: ป้ายในฉากขึ้นด้วยชื่อจากเซิร์ฟเวอร์
-  assert.equal(shown.find((s) => s.npcId === "smith")?.label, "ช่างตีเหล็ก");
+  assert.equal(shown.find((s) => s.npcId === "smith")?.label, "บรอน · ช่างตีเหล็ก");
   const gate = (TOWN_01.links ?? []).find((l) => l.to === "meadow-01")!;
   const exit = shown.find((s) => s.kind === "exit")!;
   assert.equal(exit.x, gate.x);
@@ -82,6 +82,6 @@ test("v69 town: the buy-back shop stands on the market merchant spot and shows o
   const buyer = npcsOnMap("town-01").find((n) => n.id === "town-buyer")!;
   assert.deepEqual({ x: buyer.x, y: buyer.y }, { x: merchant.x, y: merchant.y }, "town-buyer stands where the scenery label พ่อค้าตลาด sits");
   const atShop = shown.filter((s) => s.x === merchant.x && s.y === merchant.y - merchant.offsetY);
-  assert.deepEqual(atShop.map((s) => [s.npcId, s.label]), [["town-buyer", "ร้านรับซื้อ"]]);
+  assert.deepEqual(atShop.map((s) => [s.npcId, s.label]), [["town-buyer", "โทบี้ · พ่อค้ารับซื้อของ"]]);
   assert.ok(!shown.some((s) => s.label === "พ่อค้าตลาด"), "the scenery name is never drawn");
 });

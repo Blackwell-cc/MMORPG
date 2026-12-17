@@ -153,3 +153,23 @@ test("readTransferTicket: รับเฉพาะข้อความยาว
   }
   assert.equal(ROOM_FIELD, "field");
 });
+
+test("G9.29 · only the southern field gate can issue a ticket, the old gate and dungeon stay closed", () => {
+  const field = compileCollision(MEADOW_01);
+  const links = MEADOW_01.links!;
+  assert.deepEqual(links.map(l => [l.id, l.x, l.y, l.to]), [
+    ["town-gate", 5500, 3990, TOWN_MAP_ID],
+    ["reserve-gate", 6620, 650, null],
+    ["hollow-gate", 280, 2160, null],
+    ["crystal-gate", 7410, 2100, null],
+    ["cave", 960, 762, null],
+  ]);
+  for(const link of links) {
+    assert.equal(isBlocked(field,link.x,link.y,link.radius),false,link.id);
+    assert.equal(checkLinks(link,MEADOW_01)?.id ?? null,link.to ? link.id : null);
+    assert.equal(checkLinks(link.arrive,MEADOW_01),null);
+  }
+  assert.equal(checkLinks({x:6620,y:560},MEADOW_01),null);
+  assert.deepEqual(arrivalPoint(MEADOW_01,TOWN_MAP_ID),{x:5500,y:3808});
+  assert.deepEqual(arrivalPoint(TOWN_01,MEADOW_01.id),{x:6060,y:785});
+});

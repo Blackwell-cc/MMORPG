@@ -106,7 +106,7 @@ async function give(playerId: string, itemTypeId: string, qty: number): Promise<
 
 test("NPC เจ้าหน้าที่คลัง: รหัส storage-clerk ยืนที่ป้าย \"เจ้าหน้าที่คลัง\" (merchant ที่ 4420, 2990) ไม่ใช่พ่อค้าตลาดที่รหัสป้ายซ้ำ", () => {
   assert.deepEqual({ id: CLERK.id, name: CLERK.name, role: CLERK.role, x: CLERK.x, y: CLERK.y, storage: CLERK.storage, shop: CLERK.shop }, {
-    id: "storage-clerk", name: "เจ้าหน้าที่คลัง", role: "talk", x: 4420, y: 2990, storage: true, shop: undefined,
+    id: "storage-clerk", name: "เรน · เจ้าหน้าที่คลัง", role: "talk", x: 4420, y: 2990, storage: true, shop: undefined,
   });
   assert.equal(TOWN_V69_MARKERS.filter((m) => m.kind === "talk" && m.id === "merchant").length, 2, "รหัสป้าย merchant ซ้ำจริง จึงหาด้วยชื่อป้าย");
   assert.equal(CLERK.mapId, TOWN_MAP_ID);

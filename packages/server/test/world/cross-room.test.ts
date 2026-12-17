@@ -63,13 +63,13 @@ after(async () => {
 /** ผังจริงของหัวหน้า (เปิดจุดเชื่อมแล้ว) · เทสต์แรกของไฟล์ยืนยันว่าเปิดอยู่จริง */
 const MEADOW_LINKED: MapLayout = MEADOW_01;
 const TOWN_LINKED: MapLayout = TOWN_01;
-/** ประตูเมืองในทุ่ง (6620,560) r56 · กลับจากเมืองลงที่ (6620,720) */
+/** ประตูเมืองในทุ่ง (5500,3990) r56 · กลับจากเมืองลงที่ (5500,3808) */
 const GATE = MEADOW_LINKED.links!.find((l) => l.id === "town-gate")!;
 /** ประตูเมือง v69 ทางไปทุ่ง (ตะวันออกเฉียงเหนือ) · มาจากทุ่งลงที่ arrive ใต้ประตู แล้วเดินขึ้นเหนือเข้าวงเพื่อกลับทุ่ง */
 const TOWN_GATE = TOWN_LINKED.links!.find((l) => l.id === "meadow-gate")!;
 const TOWN_WORLD = compileCollision(TOWN_01);
 /** จุดเกิดทดสอบในทุ่ง: ใต้ประตูเมือง 340 พิกเซล เดินขึ้นตรง ๆ ถึงวงประตูราว 1.3 วินาที */
-const FIELD_START = { x: GATE.x, y: GATE.y + 340 };
+const FIELD_START = { x: GATE.x, y: GATE.y - 340 };
 
 let clock: ManualClock;
 let opened: (FieldRoom | TownRoom)[] = [];
@@ -239,7 +239,7 @@ test("ทุ่ง → ประตูเมือง → เมือง v69 �
   await lastMapBecomes(id, FIRST_MAP.id);
 
   // เดินขึ้นเหนือตามขอบชนจริงของทุ่งจนเข้าวงประตูเมือง
-  const toTown = await walkToTicket(field, p, 0, -1, 2000);
+  const toTown = await walkToTicket(field, p, 0, 1, 2000);
   assert.equal(toTown.fromMapId, FIRST_MAP.id);
   assert.equal(toTown.toMapId, TOWN_MAP_ID);
   assert.equal(toTown.roomName, ROOM_TOWN);
@@ -279,7 +279,7 @@ test("ทุ่ง → ประตูเมือง → เมือง v69 �
   await leave(town, q);
   const back = await enter(field, KEY, { transferTicket: toField.ticket });
   const home = at(field, back);
-  assert.deepEqual(xy(home), GATE.arrive, "กลับทุ่งที่ใต้ประตูเมือง");
+  assert.deepEqual(xy(home), GATE.arrive, "กลับทุ่งเหนือประตูใต้");
   assert.equal(isBlocked(meadowWorld, home.x, home.y, PLAYER.bodyRadius), false);
   await lastMapBecomes(id, FIRST_MAP.id);
 
@@ -293,7 +293,7 @@ test("ตั๋วของคนอื่นใช้ไม่ได้ (ตั
   const OWNER = "cross-key-owner";
   const p = await enter(field, OWNER);
   const ownerId = at(field, p).id;
-  const t1 = await walkToTicket(field, p, 0, -1, 2000);
+  const t1 = await walkToTicket(field, p, 0, 1, 2000);
 
   // คนอื่น (ตัวละครที่อยู่เมืองอยู่แล้ว) ถือตั๋วนี้เข้าเมือง: ได้จุดเกิดปกติ
   await services.world.setLastMap(await playerIdOf("cross-key-thief"), TOWN_MAP_ID);
@@ -332,7 +332,7 @@ test("หลุดระหว่างมีตั๋ว: ต่อกลับ
   const { field, town } = await openRooms();
   const KEY = "cross-key-drop";
   const p = await enter(field, KEY);
-  const t1 = await walkToTicket(field, p, 0, -1, 2000);
+  const t1 = await walkToTicket(field, p, 0, 1, 2000);
   const frozenAt = xy(at(field, p));
 
   // ทุ่ง: เน็ตหลุดแล้วต่อกลับด้วยรหัสต่อใหม่
@@ -383,7 +383,7 @@ test("ปิดเปิดเซิร์ฟเวอร์: แมพล่า
   const KEY = "cross-key-restart";
   const p = await enter(field, KEY);
   const id = at(field, p).id;
-  const t1 = await walkToTicket(field, p, 0, -1, 2000);
+  const t1 = await walkToTicket(field, p, 0, 1, 2000);
   await leave(field, p);
   const q = await enter(town, KEY, { transferTicket: t1.ticket });
   await lastMapBecomes(id, TOWN_MAP_ID);
@@ -463,7 +463,7 @@ test("เข้าห้องใหม่ด้วยตั๋วก่อน�
   const earned = await services.save.loadOrCreatePlayer(KEY, "Trav");
   assert.ok(earned.exp > 0 || earned.level > 1, "บันทึก EXP แล้ว");
 
-  const t1 = await walkToTicket(field, p, 0, -1, 2500);
+  const t1 = await walkToTicket(field, p, 0, 1, 2500);
   (p.sdk as any).reconnection.enabled = false;
   // ไม่ออกจากทุ่ง เข้าเมืองเลย (ลำดับผิด หรือหน้าเก่าค้าง): ทุ่งต้องปล่อยตัวละครก่อน
   const q = await enter(town, KEY, { transferTicket: t1.ticket });
@@ -485,7 +485,7 @@ test("หลุดค้างในทุ่งขณะถือตั๋ว �
   const { field, town } = await openRooms();
   const KEY = "cross-key-drop-move";
   const p = await enter(field, KEY);
-  const t1 = await walkToTicket(field, p, 0, -1, 2000);
+  const t1 = await walkToTicket(field, p, 0, 1, 2000);
   const token = p.sdk.reconnectionToken;
   await drop(field, p);
 
@@ -499,7 +499,7 @@ test("หลุดค้างในทุ่งขณะถือตั๋ว �
 test("แช่ตอนมีตั๋ว: ตีไม่ได้ ตอบ transferring · ตั๋วหมดอายุแล้วตีได้", async () => {
   const { field } = await openRooms();
   const p = await enter(field, "cross-key-no-attack");
-  await walkToTicket(field, p, 0, -1, 2000);
+  await walkToTicket(field, p, 0, 1, 2000);
   const me = at(field, p);
   const attack = async (requestId: string) => {
     const handled = (field as any).waitForMessage(C2S.attack);
@@ -647,7 +647,7 @@ test("ทุ่งส่งภารกิจตอนเข้า ต่อใ�
   assert.deepEqual(fresh.quests[0], back.quests[0]);
 
   // ย้ายไปเมือง: เมืองส่งชุดเดียวกัน
-  const t1 = await walkToTicket(field, fresh, 0, -1, 2500);
+  const t1 = await walkToTicket(field, fresh, 0, 1, 2500);
   await leave(field, fresh);
   const inTown = await enter(town, KEY, { transferTicket: t1.ticket });
   await until(() => inTown.quests.length === 1, "เข้าเมืองได้ภารกิจ");
@@ -664,7 +664,7 @@ test("ถือตั๋วอยู่เก็บของไม่ได้ �
   await field.settleSaves();
   const bagBefore = qtyOf(await services.save.getInventory(id), loot.itemTypeId);
 
-  await walkToTicket(field, p, 0, -1, 2500);
+  await walkToTicket(field, p, 0, 1, 2500);
   await sendPickup(field, p, "frozen-pick", loot.id);
   await until(() => p.rejected.some((r) => r.requestId === "frozen-pick"), "ถูกปฏิเสธ");
   assert.deepEqual(p.rejected.find((r) => r.requestId === "frozen-pick"), { requestId: "frozen-pick", reason: REJECT_TRANSFERRING });
@@ -674,7 +674,7 @@ test("ถือตั๋วอยู่เก็บของไม่ได้ �
 
   // ตั๋วหมดอายุ: เดินกลับไปที่ของแล้วเก็บได้ · คำขอเดิมที่ถูกปฏิเสธส่งใหม่ได้ (ไม่เคยถูกตัดสิน) · ส่งซ้ำไม่ได้ของเพิ่ม
   field.advance(TRANSFER_TICKET_MS);
-  await input(field, p, 0, 1);
+  await input(field, p, 0, -1);
   field.advance(1300);
   await input(field, p, 0, 0);
   const me = at(field, p);
@@ -705,7 +705,7 @@ test("กำลังเก็บของ (ฐานข้อมูลช้า
   // ส่งตรง ๆ (waitForMessage ของชุดทดสอบรอให้ตัวจัดการทำเสร็จ ซึ่งค้างอยู่ที่ประตูนี้)
   p.sdk.send(C2S.pickup, { requestId: "slow-pick", dropId: loot.id });
   await until(() => gate.waiting() === 1, "คำขอเก็บรอระบบบันทึก");
-  const t1 = await walkToTicket(field, p, 0, -1, 2500);
+  const t1 = await walkToTicket(field, p, 0, 1, 2500);
   // ทำตามลำดับปกติของเครื่องผู้เล่น: ออกทุ่ง แล้วเข้าเมืองด้วยตั๋ว
   await leave(field, p);
   const joining = enter(town, KEY, { transferTicket: t1.ticket });
@@ -725,7 +725,7 @@ test("สองคนต่างห้อง: ก อยู่เมือง �
   // ก เข้าเมืองทางประตู (เมือง v69 กว้าง ประตูอยู่ไกลจากจุดเกิด) จึงยืนใต้ประตูเมือง
   const a0 = await enter(field, "cross-key-two-a");
   const idA = at(field, a0).id;
-  const t0 = await walkToTicket(field, a0, 0, -1, 2000);
+  const t0 = await walkToTicket(field, a0, 0, 1, 2000);
   await leave(field, a0);
   const a = await enter(town, "cross-key-two-a", { transferTicket: t0.ticket });
   assert.deepEqual(xy(at(town, a)), TOWN_GATE.arrive);
@@ -787,9 +787,9 @@ test("ไปกลับทุ่ง ↔ เมือง v69 สามรอบ:
   let p = await enter(field, KEY);
   const id = at(field, p).id;
   for (let round = 1; round <= 3; round++) {
-    const toTown = await walkToTicket(field, p, 0, -1, 2000);
+    const toTown = await walkToTicket(field, p, 0, 1, 2000);
     assert.equal(toTown.linkId, "town-gate");
-    await walkFor(field, p, 0, -1, 1000);
+    await walkFor(field, p, 0, 1, 1000);
     assert.equal(p.transfers.length, 1, `รอบ ${round}: ทุ่งออกตั๋วใบเดียว`);
     await leave(field, p);
     const q = await enter(town, KEY, { transferTicket: toTown.ticket });
@@ -806,7 +806,7 @@ test("ไปกลับทุ่ง ↔ เมือง v69 สามรอบ:
     assert.equal(q.transfers.length, 1, `รอบ ${round}: เมืองออกตั๋วใบเดียว`);
     await leave(town, q);
     p = await enter(field, KEY, { transferTicket: toField.ticket });
-    assert.deepEqual(xy(at(field, p)), GATE.arrive, `รอบ ${round}: ลงใต้ประตูเมืองในทุ่ง`);
+    assert.deepEqual(xy(at(field, p)), GATE.arrive, `รอบ ${round}: ลงเหนือประตูใต้ในทุ่ง`);
     assert.deepEqual(roomsHolding(id, [field, town]), [ROOM_FIELD]);
     assert.equal(getPresence().where(id)?.roomId, field.roomId);
     await lastMapBecomes(id, FIRST_MAP.id);
@@ -819,7 +819,7 @@ test("ไปปลายทางไม่สำเร็จแต่ยัง�
   const { field, town } = await openRooms();
   const KEY = "cross-key-v69-stay";
   const p = await enter(field, KEY);
-  const first = await walkToTicket(field, p, 0, -1, 2000);
+  const first = await walkToTicket(field, p, 0, 1, 2000);
   const ring = xy(at(field, p));
   // กดเดินทุกทิศรวม 5 วินาที: ไม่ขยับ ไม่ได้ตั๋วเพิ่ม
   for (const [mx, my] of [
@@ -847,13 +847,13 @@ test("ไปปลายทางไม่สำเร็จแต่ยัง�
   await until(() => p.actions.length > 0, "ตีได้หลังตั๋วหมดอายุ");
   assert.equal(p.rejected.some((r) => r.requestId === "stay-hit-1"), false);
   // เดินออกจากวงได้จริง
-  await walkFor(field, p, 0, 1, 1000);
+  await walkFor(field, p, 0, -1, 1000);
   const out = xy(at(field, p));
-  assert.ok(out.y > ring.y + 150 && !inside(out, GATE), `เดินออกจากวงได้ ${JSON.stringify(out)}`);
+  assert.ok(out.y < ring.y - 150 && !inside(out, GATE), `เดินออกจากวงได้ ${JSON.stringify(out)}`);
   // เดินกลับเข้าวง: ได้ตั๋วใหม่ใบเดียว
-  const second = await walkToTicket(field, p, 0, -1, 2000);
+  const second = await walkToTicket(field, p, 0, 1, 2000);
   assert.notEqual(second.ticket, first.ticket);
-  await walkFor(field, p, 0, -1, 500);
+  await walkFor(field, p, 0, 1, 500);
   assert.equal(p.transfers.length, 2);
   // ตั๋วใบเก่าหมดอายุแล้วใช้ไม่ได้ ใบใหม่ใช้ได้
   await leave(field, p);
@@ -880,7 +880,7 @@ test("ออกจากห้องเดิมแล้วเข้าปล�
   const A = "cross-key-v69-late-a";
   const p = await enter(field, A);
   const idA = at(field, p).id;
-  const tA = await walkToTicket(field, p, 0, -1, 2000);
+  const tA = await walkToTicket(field, p, 0, 1, 2000);
   await leave(field, p);
   clock.t = tA.expiresAt + 1;
   assert.deepEqual(await redirected(enter(town, A, { transferTicket: tA.ticket })), TO_FIELD, "เมืองไม่รับตั๋วหมดอายุ ส่งกลับทุ่ง");
@@ -897,7 +897,7 @@ test("ออกจากห้องเดิมแล้วเข้าปล�
   const B = "cross-key-v69-late-b";
   const b0 = await enter(field, B);
   const idB = at(field, b0).id;
-  const toTown = await walkToTicket(field, b0, 0, -1, 2000);
+  const toTown = await walkToTicket(field, b0, 0, 1, 2000);
   await leave(field, b0);
   const b1 = await enter(town, B, { transferTicket: toTown.ticket });
   await lastMapBecomes(idB, TOWN_MAP_ID);
@@ -918,7 +918,7 @@ test("หลุดหลังย้ายมาเมือง v69: ต่อ�
   const KEY = "cross-key-v69-drop-after";
   const p = await enter(field, KEY);
   const id = at(field, p).id;
-  const t = await walkToTicket(field, p, 0, -1, 2000);
+  const t = await walkToTicket(field, p, 0, 1, 2000);
   await leave(field, p);
   const q = await enter(town, KEY, { transferTicket: t.ticket });
   await lastMapBecomes(id, TOWN_MAP_ID);

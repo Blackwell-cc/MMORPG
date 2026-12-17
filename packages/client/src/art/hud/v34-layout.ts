@@ -93,6 +93,18 @@ export function bottomFit(width: number, margin: number): number {
   return Math.min(half / (chat + hotLeft), half / (hotRight + menu));
 }
 
+/**
+ * (แชมป์ G11.4) แชต A ตามภาพ G11.13: 416 × 228 ที่ 1920 × 1080 HUD 85% = 489 × 266 หน่วยแบบ (÷ 0.85)
+ * กว้างลดได้ถึงกรอบเดิม 385 (V34.chat.box.w ที่ bottomFit ใช้) เมื่อจอแคบ สเกลแถวล่างจึงเท่าเดิม ช่องลัดไม่เล็กลง
+ */
+export const CHAT_A = { w: 489, h: 266 } as const;
+
+/** ความกว้างแชต (หน่วยแบบ) ที่ไม่ชนช่องลัด ณ สเกลแถวล่างนี้ */
+export function chatWidth(width: number, L: Pick<HudLayout, "margin" | "bottom">): number {
+  const room = (width / 2 - L.margin - BOTTOM_GAP - (V34.hotbar.anchor.x - V34.hotbar.left) * L.bottom) / L.bottom;
+  return Math.max(V34.chat.box.w, Math.min(CHAT_A.w, Math.floor(room)));
+}
+
 export function hudLayout(width: number, height: number, percent: number): HudLayout {
   const s = hudScale(width, height, percent);
   return { ...s, bottom: Math.min(s.canvas, bottomFit(width, s.margin)) };
@@ -118,7 +130,7 @@ export function blockRects(width: number, height: number, percent: number): Reco
     shortcuts: toScreen({ x: first, y: sc.box.top, w: last - first, h: sc.labelY + 10 - sc.box.top }, sc.anchor, width - m, m, L.canvas),
     /** มินิแมป A สูงราว 232 พิกเซลที่ HUD 85% (หัว 41 + ช่องแผนที่ 182 + ขอบ) */
     minimap: { x: width - m - RAIL_WIDTH * L.css, y: m, w: RAIL_WIDTH * L.css, h: 232 * L.css },
-    chat: toScreen(V34.chat.box, V34.chat.anchor, m, height - m, L.bottom),
+    chat: toScreen({ x: V34.chat.anchor.x, y: V34.chat.anchor.y - CHAT_A.h, w: chatWidth(width, L), h: CHAT_A.h }, V34.chat.anchor, m, height - m, L.bottom),
     hotbar: toScreen({ x: hb.left, y: hb.autoGear.y - hb.autoGear.r, w: hb.right - hb.left, h: hb.shell.y + hb.shell.h - (hb.autoGear.y - hb.autoGear.r) }, hb.anchor, width / 2, height - m, L.bottom),
     menu: toScreen({ x: menuTop.x, y: menuTop.y, w: menuLast.x + menuLast.w - menuTop.x, h: menuLast.y + menuLast.h - menuTop.y }, V34.menu.anchor, width - m, height - m, L.bottom),
   };
