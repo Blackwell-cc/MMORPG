@@ -1,14 +1,25 @@
 // (G17.8 แชมป์ ทีม F 16 ธ.ค. 2026) สำรองไฟล์เซฟ SQLite แบบภาพนิ่งที่ครบ (VACUUM INTO) และกู้คืน
 // - สำรองขณะเซิร์ฟเวอร์เปิดอยู่ได้: VACUUM INTO อ่านในธุรกรรมเดียว ได้ข้อมูล ณ จุดเดียวกันทั้งไฟล์ (รวมส่วนที่ยังอยู่ใน -wal)
-// - เก็บไฟล์ล่าสุด keep ชุด ลบชุดเก่ากว่านั้น (เฉพาะไฟล์ที่ชื่อตรงรูปแบบของเราเท่านั้น)
-// - กู้คืนต้องปิดเซิร์ฟเวอร์ก่อนเสมอ: ตรวจไฟล์สำรอง ย้ายไฟล์ปัจจุบันไปเก็บ แล้ววางไฟล์สำรองแทน
+// - ตรวจชุดใหม่ก่อนเสมอ: ชุดใหม่เสีย = ไม่ลบชุดเก่าเลย (ชุดเสียเปลี่ยนชื่อเป็น .bad ไว้ดูสาเหตุ)
+// - หมุนเวียนตามวัน (G17.10 แชมป์ 17 ธ.ค.): เก็บชุดล่าสุดของแต่ละวันย้อนหลัง keep วัน + ชุดล่าสุด KEEP_RECENT ชุดเสมอ
+//   เปิดปิดเซิร์ฟเวอร์ถี่ ๆ ในวันเดียว (หรือวนล่ม) จึงไม่ดันชุดดีของวันก่อน ๆ ทิ้ง
+// - กู้คืนต้องปิดเซิร์ฟเวอร์ก่อนเสมอ (G17.11 แชมป์ 17 ธ.ค.): วางสำเนาไว้ข้าง ๆ แล้วตรวจก่อน ค่อยสลับไฟล์
+//   พังกลางทางเมื่อไร เซฟเดิมยังอยู่ที่เดิม
 // ไม่เปลี่ยนรุ่นฐานข้อมูล (schema) · ไฟล์สำรองเป็นไฟล์ SQLite ธรรมดา เปิดด้วยเซิร์ฟเวอร์ได้ทันที
 import { DatabaseSync } from "node:sqlite";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 
-/** ชื่อไฟล์สำรอง: <ชื่อเซฟ>-YYYYMMDD-HHMMSS.sqlite (เวลา UTC) */
+/** ชื่อไฟล์สำรอง: <ชื่อเซฟ>-YYYYMMDD-HHMMSS[-n].sqlite (เวลา UTC) */
 const STAMP = /^(.+)-(\d{8})-(\d{6})(?:-(\d+))?\.sqlite$/;
+/** ชุดล่าสุดที่เก็บไว้เสมอแม้อยู่วันเดียวกัน (เช่น สำรองเองก่อนแก้อะไรเสี่ยง ๆ) */
+export const KEEP_RECENT = 3;
+/** สำรองครั้งแรกหลังเปิดเซิร์ฟเวอร์ (ถ้าชุดล่าสุดเก่ากว่ารอบแล้ว) */
+export const FIRST_BACKUP_DELAY_MS = 60_000;
+/** ไฟล์ .part ที่ค้างนานกว่านี้คือของที่เครื่องดับกลางทาง ลบได้ (สำรองจริงใช้เวลาเป็นวินาที) */
+const STALE_PART_MS = 3_600_000;
+/** setTimeout รับได้ไม่เกินราว 24.8 วัน */
+const MAX_TIMER_MS = 2_147_483_647;
 
 function stamp(d: Date): string {
   const p = (n: number, w = 2) => String(n).padStart(w, "0");
@@ -19,11 +30,35 @@ function baseName(saveFile: string): string {
   return basename(saveFile).replace(/\.(sqlite3?|db)$/i, "");
 }
 
+/** เวลาที่สำรอง (มิลลิวินาที UTC) อ่านจากชื่อไฟล์ */
+export function backupTime(file: string): number | undefined {
+  const m = STAMP.exec(basename(file));
+  if (!m) return undefined;
+  const [d, t] = [m[2]!, m[3]!];
+  const ms = Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6, 8), +t.slice(0, 2), +t.slice(2, 4), +t.slice(4, 6));
+  return Number.isFinite(ms) ? ms : undefined;
+}
+
+/** ลบไฟล์ฐานข้อมูลพร้อม -wal -shm (ไม่มีก็ไม่เป็นไร) */
+function removeDbFiles(file: string): void {
+  for (const suffix of ["", "-wal", "-shm"]) rmSync(file + suffix, { force: true });
+}
+
+function quietly(fn: () => void): void {
+  try {
+    fn();
+  } catch {
+    // ทำความสะอาดไม่สำเร็จไม่ใช่เหตุให้ล้มทั้งงาน
+  }
+}
+
 export interface BackupResult {
   file: string;
   bytes: number;
   ms: number;
   removed: string[];
+  schemaVersion: number;
+  players: number;
 }
 
 /** ตรวจว่าไฟล์เป็นฐานข้อมูลที่สมบูรณ์ คืนรุ่นข้อมูล (user_version) และจำนวนผู้เล่น */
@@ -46,74 +81,181 @@ export function inspectSave(file: string): { ok: boolean; problem?: string; sche
   }
 }
 
-/** รายการไฟล์สำรองของเซฟนี้ ใหม่สุดก่อน */
+/** ตรวจแบบไม่โยนข้อผิดพลาด (ไฟล์ไม่ใช่ SQLite เลยก็คืน ok:false) */
+function inspectSafely(file: string): ReturnType<typeof inspectSave> {
+  try {
+    return inspectSave(file);
+  } catch (err) {
+    return { ok: false, problem: err instanceof Error ? err.message : String(err), schemaVersion: 0, players: 0 };
+  }
+}
+
+/** รายการไฟล์สำรองของเซฟนี้ ใหม่สุดก่อน (เรียงตามเวลาในชื่อ แล้วตามลำดับ -2 -3 ในวินาทีเดียวกัน) */
 export function listBackups(saveFile: string, dir: string): string[] {
   if (!existsSync(dir)) return [];
   const name = baseName(saveFile);
-  return readdirSync(dir)
-    .filter((f) => {
-      const m = STAMP.exec(f);
-      return m !== null && m[1] === name;
-    })
-    .sort()
-    .reverse()
-    .map((f) => join(dir, f));
+  const found: { file: string; key: string }[] = [];
+  for (const f of readdirSync(dir)) {
+    const m = STAMP.exec(f);
+    if (m === null || m[1] !== name) continue;
+    found.push({ file: join(dir, f), key: `${m[2]}${m[3]}${(m[4] ?? "1").padStart(6, "0")}` });
+  }
+  return found.sort((a, b) => (a.key < b.key ? 1 : a.key > b.key ? -1 : 0)).map((x) => x.file);
 }
 
-/** สำรองหนึ่งครั้ง แล้วลบชุดเก่าที่เกิน keep */
+/**
+ * เลือกชุดที่จะลบ (รับรายการใหม่สุดก่อน): เก็บ keepRecent ชุดล่าสุดเสมอ
+ * และเก็บชุดล่าสุดของแต่ละวัน (UTC) ย้อนหลัง keepDays วันที่มีการสำรอง ที่เหลือลบ
+ */
+export function pickBackupsToRemove(newestFirst: string[], keepDays: number, keepRecent = KEEP_RECENT): string[] {
+  const days = new Set<string>();
+  const remove: string[] = [];
+  newestFirst.forEach((file, i) => {
+    const day = STAMP.exec(basename(file))?.[2] ?? file;
+    const newestOfDay = !days.has(day);
+    if (newestOfDay) days.add(day);
+    const keep = i < keepRecent || (newestOfDay && days.size <= Math.max(1, keepDays));
+    if (!keep) remove.push(file);
+  });
+  return remove;
+}
+
+/** ลบ .part ที่ค้างนาน (เครื่องดับกลางการสำรอง) ของเซฟนี้ */
+function removeStaleParts(dir: string, name: string, nowMs: number): void {
+  for (const f of readdirSync(dir)) {
+    if (!f.endsWith(".sqlite.part")) continue;
+    const m = STAMP.exec(f.slice(0, -".part".length));
+    if (m === null || m[1] !== name) continue;
+    const file = join(dir, f);
+    quietly(() => {
+      if (nowMs - statSync(file).mtimeMs > STALE_PART_MS) rmSync(file, { force: true });
+    });
+  }
+}
+
+/**
+ * สำรองหนึ่งครั้ง ตรวจชุดใหม่ แล้วค่อยลบชุดเก่าตามรอบวัน (ดู pickBackupsToRemove)
+ * ชุดใหม่ตรวจไม่ผ่าน: เปลี่ยนชื่อเป็น .bad (เก็บไว้ชุดเดียว) ไม่ลบชุดเก่า แล้วโยนข้อผิดพลาด
+ */
 export function backupSave(saveFile: string, dir: string, keep: number, now = new Date()): BackupResult {
   const src = resolve(saveFile);
   if (!existsSync(src)) throw new Error(`ไม่พบไฟล์เซฟ ${src}`);
   mkdirSync(dir, { recursive: true });
+  const name = baseName(src);
+  removeStaleParts(dir, name, Date.now());
   const t0 = Date.now();
-  let target = join(dir, `${baseName(src)}-${stamp(now)}.sqlite`);
-  for (let i = 2; existsSync(target); i++) target = join(dir, `${baseName(src)}-${stamp(now)}-${i}.sqlite`);
+  let target = join(dir, `${name}-${stamp(now)}.sqlite`);
+  for (let i = 2; existsSync(target); i++) target = join(dir, `${name}-${stamp(now)}-${i}.sqlite`);
   const tmp = `${target}.part`;
   rmSync(tmp, { force: true });
   // เปิดอีกการเชื่อมต่อ (เซิร์ฟเวอร์เปิดไฟล์ค้างไว้ได้) · รอล็อกได้ถึง 10 วินาทีถ้ากำลังเขียนอยู่
   const db = new DatabaseSync(src, { timeout: 10_000 });
   try {
     db.prepare("VACUUM INTO ?").run(tmp);
+  } catch (err) {
+    quietly(() => rmSync(tmp, { force: true }));
+    throw err;
   } finally {
     db.close();
   }
-  // ไฟล์ .part ที่ค้างจากเครื่องดับกลางทางไม่ถูกนับเป็นชุดสำรอง
+  // ตรวจก่อนนับเป็นชุดสำรอง: ชุดเสียห้ามดันชุดดีทิ้ง และห้ามเป็น "latest" ของ beta:restore
+  const info = inspectSafely(tmp);
+  if (!info.ok) {
+    const bad = `${target}.bad`;
+    renameSync(tmp, bad);
+    for (const f of readdirSync(dir)) {
+      const old = join(dir, f);
+      if (old !== bad && f.endsWith(".sqlite.bad") && STAMP.exec(f.slice(0, -".bad".length))?.[1] === name) quietly(() => rmSync(old, { force: true }));
+    }
+    throw new Error(`ชุดสำรองใหม่ตรวจไม่ผ่าน (${info.problem}) · ไม่ลบชุดเก่า · ดูไฟล์ ${bad}`);
+  }
   renameSync(tmp, target);
   const removed: string[] = [];
-  for (const old of listBackups(src, dir).slice(Math.max(1, keep))) {
+  for (const old of pickBackupsToRemove(listBackups(src, dir), keep)) {
     rmSync(old, { force: true });
     removed.push(old);
   }
-  return { file: target, bytes: statSync(target).size, ms: Date.now() - t0, removed };
+  return { file: target, bytes: statSync(target).size, ms: Date.now() - t0, removed, schemaVersion: info.schemaVersion, players: info.players };
 }
 
 /**
  * กู้คืน: ต้องปิดเซิร์ฟเวอร์ก่อน (เปิดอยู่จะเขียนทับข้อมูลที่กู้ หรือไฟล์ -wal เก่าปนกัน)
- * ตรวจไฟล์สำรองก่อน · ไฟล์ปัจจุบัน (+ -wal -shm) ย้ายไปไว้ข้าง ๆ ชื่อ .before-restore-<เวลา> ไม่ลบทิ้ง
+ * 1) ตรวจไฟล์สำรอง 2) คัดลอกเป็น <เซฟ>.restoring แล้วตรวจสำเนา (พังตรงนี้ เซฟปัจจุบันยังไม่ถูกแตะ)
+ * 3) ย้ายไฟล์ปัจจุบัน (+ -wal -shm) ไปไว้ข้าง ๆ ชื่อ .before-restore-<เวลา> ไม่ลบทิ้ง 4) เปลี่ยนชื่อสำเนาเข้าที่
+ * ข้อ 3–4 พัง: ย้ายไฟล์เดิมกลับที่เดิมก่อนโยนข้อผิดพลาด
  */
 export function restoreSave(backupFile: string, saveFile: string, now = new Date()): { keptAs: string | undefined; schemaVersion: number; players: number } {
   const src = resolve(backupFile);
   const dst = resolve(saveFile);
-  const info = inspectSave(src);
+  const info = inspectSafely(src);
   if (!info.ok) throw new Error(`ไฟล์สำรองใช้ไม่ได้: ${info.problem}`);
   mkdirSync(dirname(dst), { recursive: true });
-  let keptAs: string | undefined;
-  const aside = `${dst}.before-restore-${stamp(now)}`;
-  for (const suffix of ["", "-wal", "-shm"]) {
-    if (existsSync(dst + suffix)) {
-      renameSync(dst + suffix, aside + suffix);
-      if (suffix === "") keptAs = aside;
-    }
-  }
+
   const tmp = `${dst}.restoring`;
-  copyFileSync(src, tmp);
-  renameSync(tmp, dst);
-  return { keptAs, schemaVersion: info.schemaVersion, players: info.players };
+  try {
+    removeDbFiles(tmp); // สำเนาค้างจากครั้งก่อนที่พังกลางทาง
+    copyFileSync(src, tmp);
+    const copied = inspectSafely(tmp);
+    if (!copied.ok) throw new Error(`สำเนาที่คัดลอกมาตรวจไม่ผ่าน: ${copied.problem}`);
+  } catch (err) {
+    quietly(() => removeDbFiles(tmp));
+    throw new Error(`กู้ไม่สำเร็จ เซฟเดิมยังอยู่ที่เดิม (${err instanceof Error ? err.message : err})`, { cause: err });
+  }
+
+  let aside = `${dst}.before-restore-${stamp(now)}`;
+  for (let i = 2; ["", "-wal", "-shm"].some((s) => existsSync(aside + s)); i++) aside = `${dst}.before-restore-${stamp(now)}-${i}`;
+  const moved: string[] = [];
+  try {
+    for (const suffix of ["", "-wal", "-shm"]) {
+      if (existsSync(dst + suffix)) {
+        renameSync(dst + suffix, aside + suffix);
+        moved.push(suffix);
+      }
+    }
+    renameSync(tmp, dst);
+  } catch (err) {
+    const stuck: string[] = [];
+    for (const suffix of [...moved].reverse()) {
+      try {
+        renameSync(aside + suffix, dst + suffix);
+      } catch {
+        stuck.push(aside + suffix);
+      }
+    }
+    quietly(() => removeDbFiles(tmp));
+    const why = err instanceof Error ? err.message : String(err);
+    throw new Error(
+      stuck.length === 0
+        ? `กู้ไม่สำเร็จ เซฟเดิมยังอยู่ที่เดิม (${why})`
+        : `กู้ไม่สำเร็จ และย้ายไฟล์เดิมกลับไม่ได้: ไฟล์เดิมอยู่ที่ ${stuck.join(", ")} (${why})`,
+      { cause: err },
+    );
+  }
+  return { keptAs: moved.includes("") ? aside : undefined, schemaVersion: info.schemaVersion, players: info.players };
 }
 
 /**
- * ตั้งเวลาสำรองในเซิร์ฟเวอร์ทุก everyHours ชั่วโมง (สำรองครั้งแรกหลังเปิด 1 นาที) · คืนฟังก์ชันหยุด
+ * รอกี่มิลลิวินาทีก่อนสำรองครั้งแรกหลังเปิดเซิร์ฟเวอร์: ชุดล่าสุดยังใหม่กว่ารอบ = รอจนครบรอบนับจากชุดนั้น
+ * (เปิดปิดถี่ ๆ จึงไม่สำรองทุกครั้งที่เปิด) · ไม่มีชุดเลยหรือเก่ากว่ารอบ = 1 นาที
+ */
+export function firstBackupDelayMs(saveFile: string, opts: { dir: string; everyHours: number }, nowMs = Date.now()): number {
+  const period = Math.min(opts.everyHours * 3_600_000, MAX_TIMER_MS);
+  let newest: number | undefined;
+  try {
+    const latest = listBackups(saveFile, opts.dir)[0];
+    newest = latest === undefined ? undefined : backupTime(latest);
+  } catch {
+    newest = undefined;
+  }
+  if (newest === undefined) return FIRST_BACKUP_DELAY_MS;
+  // นาฬิกาเครื่องถูกตั้งย้อน (ชุดล่าสุดอยู่ในอนาคต) ก็ไม่รอเกินหนึ่งรอบ
+  return Math.min(Math.max(newest + period - nowMs, FIRST_BACKUP_DELAY_MS), period);
+}
+
+/**
+ * ตั้งเวลาสำรองในเซิร์ฟเวอร์ทุก everyHours ชั่วโมง (ครั้งแรกดู firstBackupDelayMs) · คืนฟังก์ชันหยุด
  * ล้มเหลวแล้วเกมยังเล่นต่อได้ แค่บันทึกเหตุไว้ (onResult)
+ * หมายเหตุ: VACUUM INTO ทำบนเธรดเดียวกับเกม เซฟเบต้าเล็ก (KB–MB) จึงใช้เวลาเป็นมิลลิวินาที ดู ms ใน log "backup"
  */
 export function scheduleBackups(
   saveFile: string,
@@ -121,6 +263,7 @@ export function scheduleBackups(
   onResult: (r: { ok: true; result: BackupResult } | { ok: false; error: unknown }) => void,
 ): () => void {
   if (opts.everyHours <= 0) return () => {};
+  const period = Math.min(opts.everyHours * 3_600_000, MAX_TIMER_MS);
   const run = () => {
     try {
       onResult({ ok: true, result: backupSave(saveFile, opts.dir, opts.keep) });
@@ -128,12 +271,15 @@ export function scheduleBackups(
       onResult({ ok: false, error });
     }
   };
-  const first = setTimeout(run, 60_000);
-  const every = setInterval(run, opts.everyHours * 3_600_000);
+  let every: ReturnType<typeof setInterval> | undefined;
+  const first = setTimeout(() => {
+    run();
+    every = setInterval(run, period);
+    every.unref();
+  }, firstBackupDelayMs(saveFile, opts));
   first.unref();
-  every.unref();
   return () => {
     clearTimeout(first);
-    clearInterval(every);
+    if (every !== undefined) clearInterval(every);
   };
 }
