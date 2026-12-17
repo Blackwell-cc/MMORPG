@@ -10,7 +10,7 @@ import { FakeStorage } from "../src/fake/fake-storage.ts";
 import { bulkCount, bulkSummary, depositable, planBulkStep } from "../src/logic/storage-bulk.ts";
 import { TH } from "../src/logic/text-th.ts";
 import type { StorageResult } from "../src/net/shop-protocol.ts";
-import { StorageControl, type StorageView } from "../src/scenes/storage-control.ts";
+import { BULK_RESENDS, StorageControl, type StorageView } from "../src/scenes/storage-control.ts";
 
 const JELLY = ITEM.slimeJelly;
 const SWORD = ITEM.travelerSword;
@@ -272,8 +272,49 @@ test("ปฏิเสธก่อนตัดสิน/หมดเวลาก�
   assert.equal(r.sent.length, 1);
   const t = rig({ bag: [st("a", SWORD), st("b", SHIELD)] });
   t.ctl.startBulk("deposit");
-  t.ctl.expire(performance.now() + 60_000);
+  // (G18.15) หมดเวลา = ส่งรหัสเดิมซ้ำได้ BULK_RESENDS ครั้ง ไม่มีคำตอบเลยจึงหยุด · ไม่ส่งกองถัดไป
+  let clock = performance.now();
+  for (let i = 0; i <= BULK_RESENDS; i++) t.ctl.expire((clock += 60_000));
   assert.equal(t.ctl.bulkRunning, false);
   assert.deepEqual(t.notices.at(-1), { text: B.nothing("deposit", TH.requestTimeout), tone: "warn" });
-  assert.equal(t.sent.length, 1);
+  assert.equal(t.sent.length, 1 + BULK_RESENDS);
+  assert.ok(t.sent.every((s) => s.requestId === t.sent[0]!.requestId));
+});
+
+// ---------- (G18.15 แชมป์ 17 ธ.ค.) คำตอบช้ากว่าเวลารอ (เซิร์ฟเวอร์ทดสอบโหลดหนัก) ----------
+// e2e town 8k: กองแรกตอบช้ากว่า TUNING.pendingTimeoutMs → คิวเคยจบทันทีที่ 0 กอง แล้วคำตอบที่มาช้ายังย้ายกองนั้น
+// ผลที่เห็น: ย้ายได้ 1 จาก 28 แล้วหยุด (e2e รอกระเป๋าว่าง 60 วินาที) · ตอนนี้: ส่งคำขอเดิมซ้ำด้วยรหัสเดิม (เซิร์ฟเวอร์ไม่ย้ายซ้ำ) แล้วเดินต่อ
+
+test("G18.15 ฝากทั้งหมด: กองแรกตอบช้ากว่าเวลารอ = ส่งรหัสเดิมซ้ำ ไม่หยุดคิว · คำตอบเดิมที่มาช้าพาคิวเดินต่อจนครบ · ไม่ย้ายซ้ำ", () => {
+  const bag = Array.from({ length: 5 }, (_, i) => st(`j${i}`, JELLY, i + 1));
+  const r = rig({ bag, slots: 40 });
+  assert.equal(r.ctl.startBulk("deposit"), true);
+  assert.equal(r.sent.length, 1);
+  // ยังไม่ได้คำตอบ เวลาผ่านเกินเวลารอ
+  r.ctl.expire(performance.now() + 10_000);
+  assert.equal(r.ctl.bulkRunning, true, "คิวยังวิ่ง ไม่จบเพราะหมดเวลาครั้งเดียว");
+  assert.deepEqual(r.sent.map((s) => s.requestId), ["r1", "r1"], "ส่งคำขอเดิมซ้ำด้วยรหัสเดิม");
+  assert.deepEqual(r.notices, [], "ยังไม่แจ้งหมดเวลา");
+  // คำตอบแรก (ช้า) มาถึง → กองถัดไป · คำตอบซ้ำของรหัสเดิมไม่นับซ้ำ
+  r.deliver();
+  r.deliver();
+  r.drain();
+  assert.equal(r.ctl.bulkRunning, false);
+  assert.deepEqual([...r.clientBag.keys()], [], "กระเป๋าว่าง");
+  assert.deepEqual(r.server.snapshot().stacks.map((s) => [s.itemTypeId, s.qty]), [[JELLY, 15]], "ฝากครบทุกชิ้น ไม่ซ้ำ ไม่หาย");
+  assert.deepEqual(r.notices, [{ text: B.depositDone(5), tone: "good" }]);
+});
+
+test("G18.15 ฝากทั้งหมด: ไม่มีคำตอบเลยหลังส่งซ้ำครบจำนวน = หยุดแจ้งหมดเวลาครั้งเดียว · คำตอบที่มาทีหลังยังอัปเดตกระเป๋า", () => {
+  const r = rig({ bag: [st("a", JELLY, 2), st("b", SWORD)], slots: 40 });
+  r.ctl.startBulk("deposit");
+  let t = performance.now();
+  for (let i = 0; i < 10 && r.ctl.bulkRunning; i++) r.ctl.expire((t += 10_000));
+  assert.equal(r.ctl.bulkRunning, false, "เลิกรอในที่สุด ไม่ค้างตลอดไป");
+  assert.equal(r.sent.length, 1 + BULK_RESENDS, "ส่งซ้ำจำนวนจำกัด");
+  assert.ok(r.sent.every((s) => s.requestId === "r1"), "ซ้ำด้วยรหัสเดิมเท่านั้น");
+  assert.deepEqual(r.notices, [{ text: B.nothing("deposit", TH.requestTimeout), tone: "warn" }]);
+  while (r.deliver());
+  assert.deepEqual([...r.clientBag.keys()], ["b"], "คำตอบที่มาช้าแทนที่กระเป๋า (กอง a ฝากแล้ว)");
+  assert.equal(r.notices.length, 1, "ไม่แจ้งเพิ่ม");
 });
