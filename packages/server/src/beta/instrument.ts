@@ -9,6 +9,7 @@ import { JOIN_REDIRECT_CODE } from "@upclass/shared";
 import { INVITE_REJECT_CODE, SERVER_FULL_CODE, SERVER_FULL_TEXT } from "@upclass/shared/beta.ts";
 import { inviteGate } from "./invite.ts";
 import { betaLog, maskIp } from "./log.ts";
+import { activeCommitTiming, type CommitOpStats, type CommitTimingSnapshot } from "../persistence/commit-timing.ts";
 
 // ---------- สถิติรวมของโปรเซส (อ่านที่ /health) ----------
 
@@ -135,6 +136,7 @@ export function resetServerStats(): void {
 // อ่านที่ /health?windows=<เวลาสิ้นสุดช่วงล่าสุดที่มีแล้ว> (0 = ทั้งหมด) · /health เฉย ๆ ไม่ส่งช่วง
 // ความหน่วง event loop รวมช่วงจับเวลาของมันเอง: เครื่องว่างได้ราว 10–16 ms (Windows ราว 15) = ไม่สะดุด
 // ตัดช่วงด้วย reset() ซึ่งล้างเวลาครั้งก่อนของฮิสโทแกรมด้วย: ค้างที่เริ่มภายใน ~10 ms หลังตัดช่วงจะไม่ถูกนับ (ราว 0.2% ของเวลา)
+// เปิด UPCLASS_COMMIT_TIMING=1 (G18.24) แล้วแต่ละช่วงมี commits: COMMIT และ checkpoint ที่เกิดในช่วงนั้น ดูคู่กับความหน่วงของช่วงเดียวกันได้
 
 export const WINDOW_MS = 5000;
 const WINDOW_RING = 360;
@@ -163,14 +165,87 @@ export interface ServerWindow {
   cpuPct: number;
   rssMB: number;
   heapMB: number;
+  /** (G18.24) เฉพาะเมื่อเปิด UPCLASS_COMMIT_TIMING: COMMIT ที่เกิดในช่วงนี้ (ทั้งหมด และแยกรายการที่มีในช่วงนี้) */
+  commits?: { all: CommitWindow; byOperation: Record<string, CommitWindow> };
+}
+
+/** COMMIT ในช่วงเดียว (ส่วนต่างของตัวนับสะสมใน commit-timing.ts) */
+export interface CommitWindow {
+  count: number;
+  totalMs: number;
+  /** ขอบบนของช่องฮิสโทแกรมที่ถึง 95% ของช่วงนี้ */
+  p95Ms: number;
+  /** สูงสุดในช่วงนี้ · maxExact = false แปลว่าเป็นค่าไม่เกิน (ขอบบนของช่องสูงสุดที่มีค่า) */
+  maxMs: number;
+  maxExact: boolean;
+  /** COMMIT ที่ไม่รอดิสก์ (synchronous NORMAL) */
+  relaxed: number;
+  /** COMMIT ที่ SQLite ย้าย WAL เข้าไฟล์หลักระหว่างนั้น */
+  checkpoints: number;
+  checkpointTotalMs: number;
+  checkpointMaxMs: number;
+  checkpointMaxExact: boolean;
 }
 
 const windows: ServerWindow[] = [];
 let windowLoop: ReturnType<typeof monitorEventLoopDelay> | null = null;
 let windowFrom = windowBaseline(Date.now());
 
-function windowBaseline(at: number): { at: number; totals: typeof totals; cpu: NodeJS.CpuUsage } {
-  return { at, totals: { ...totals }, cpu: process.cpuUsage() };
+function windowBaseline(at: number): { at: number; totals: typeof totals; cpu: NodeJS.CpuUsage; commits: CommitTimingSnapshot | undefined } {
+  return { at, totals: { ...totals }, cpu: process.cpuUsage(), commits: activeCommitTiming()?.snapshot() };
+}
+
+/**
+ * ส่วนต่างของตัวนับ COMMIT สองครั้ง = COMMIT ที่เกิดระหว่างนั้น · ตัวนับเก็บแต่ค่าสูงสุดตลอดกาล จึงรู้ค่าสูงสุดของช่วงแน่นอนเมื่อ
+ * ค่าสูงสุดตลอดกาลขยับในช่วงนี้ (หรือ checkpoint ครั้งเดียว) ไม่งั้นบอกได้แค่ไม่เกินขอบบนของช่องฮิสโทแกรม · bucketsMs ใช้ -1 แทนไม่จำกัด
+ */
+export function commitDelta(prev: CommitOpStats | undefined, cur: CommitOpStats, bucketsMs: readonly number[]): CommitWindow {
+  const count = cur.count - (prev?.count ?? 0);
+  const buckets = cur.buckets.map((n, i) => n - (prev?.buckets[i] ?? 0));
+  const edge = (i: number) => (bucketsMs[i] === undefined || bucketsMs[i]! < 0 ? cur.maxMs : Math.min(bucketsMs[i]!, cur.maxMs));
+  let p95Ms = 0;
+  let seen = 0;
+  const want = Math.ceil(count * 0.95);
+  for (let i = 0; i < buckets.length && count > 0; i++) {
+    seen += buckets[i]!;
+    if (seen >= want) {
+      p95Ms = edge(i);
+      break;
+    }
+  }
+  let top = -1;
+  for (let i = buckets.length - 1; i >= 0; i--) if (buckets[i]! > 0) {
+    top = i;
+    break;
+  }
+  const newMax = cur.maxMs > (prev?.maxMs ?? 0);
+  const checkpoints = cur.checkpoints - (prev?.checkpoints ?? 0);
+  const checkpointTotalMs = cur.checkpointTotalMs - (prev?.checkpointTotalMs ?? 0);
+  const newCheckpointMax = cur.checkpointMaxMs > (prev?.checkpointMaxMs ?? 0);
+  const checkpointMaxExact = checkpoints <= 1 || newCheckpointMax;
+  return {
+    count,
+    totalMs: round(cur.totalMs - (prev?.totalMs ?? 0)),
+    p95Ms: round(p95Ms),
+    maxMs: count === 0 ? 0 : round(newMax ? cur.maxMs : edge(top)),
+    maxExact: count === 0 || newMax,
+    relaxed: cur.relaxed - (prev?.relaxed ?? 0),
+    checkpoints,
+    checkpointTotalMs: round(checkpointTotalMs),
+    checkpointMaxMs: round(checkpoints === 0 ? 0 : newCheckpointMax ? cur.checkpointMaxMs : checkpoints === 1 ? checkpointTotalMs : Math.min(checkpointTotalMs, cur.checkpointMaxMs)),
+    checkpointMaxExact,
+  };
+}
+
+/** COMMIT ของช่วง: ทั้งหมด + รายการที่มีในช่วงนี้ · ตัววัดคนละตัว (เริ่มใหม่) = นับจากศูนย์ */
+function commitsOfWindow(prev: CommitTimingSnapshot | undefined, cur: CommitTimingSnapshot): NonNullable<ServerWindow["commits"]> {
+  const base = prev && prev.sinceMs === cur.sinceMs && cur.all.count >= prev.all.count ? prev : undefined;
+  const byOperation: Record<string, CommitWindow> = {};
+  for (const [op, s] of Object.entries(cur.byOperation)) {
+    const d = commitDelta(base?.byOperation[op], s, cur.bucketsMs);
+    if (d.count > 0) byOperation[op] = d;
+  }
+  return { all: commitDelta(base?.all, cur.all, cur.bucketsMs), byOperation };
 }
 
 /** เวลาต่อรอบ k รอบล่าสุดจากวงแหวน (ไม่เกินที่มี) */
@@ -216,6 +291,8 @@ export function closeWindow(now = Date.now()): ServerWindow {
     rssMB: Math.round(mem.rss / 1048576),
     heapMB: Math.round(mem.heapUsed / 1048576),
   };
+  const timing = activeCommitTiming();
+  if (timing) w.commits = commitsOfWindow(from.commits, timing.snapshot());
   windows.push(w);
   if (windows.length > WINDOW_RING) windows.splice(0, windows.length - WINDOW_RING);
   h?.reset();

@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import type { Room } from "colyseus";
 import { WINDOW_MS, closeWindow, instrumentRoom, resetServerStats, serverWindows, startLoopMonitor } from "../../src/beta/instrument.ts";
 import { healthBody } from "../../src/beta/http.ts";
+import { CommitTiming, setActiveCommitTiming } from "../../src/persistence/commit-timing.ts";
 
 class FakeRoom {
   roomName = "fake";
@@ -139,5 +140,62 @@ test("ความหน่วง event loop แยกช่วง: ช่วง
     assert.ok(calm.loopMaxMs > 0 && calm.loopMaxMs < 100, `ช่วงว่างต้องไม่มีค่าค้างของช่วงก่อน (${calm.loopMaxMs})`);
   } finally {
     stop();
+  }
+});
+
+test("เปิดวัด COMMIT (G18.24): แต่ละช่วงมี COMMIT และ checkpoint ของช่วงนั้นเท่านั้น · ค่าสูงสุดบอกว่าแน่นอนหรือแค่ไม่เกิน", () => {
+  const timing = new CommitTiming();
+  setActiveCommitTiming(timing);
+  try {
+    resetServerStats();
+    const t0 = 2_000_000;
+    timing.record("applyKillReward", 0.8, false, false);
+    timing.record("applyKillReward", 1.5, false, false);
+    timing.record("applyKillReward", 12, false, false);
+    timing.record("applyKillReward", 300, false, true);
+    timing.record("setLastMap", 0.2, true, false);
+    const w1 = closeWindow(t0 + WINDOW_MS).commits!;
+    assert.deepEqual(Object.keys(w1.byOperation), ["applyKillReward", "setLastMap"]);
+    assert.equal(w1.all.count, 5);
+    assert.equal(w1.all.totalMs, 314.5);
+    assert.deepEqual([w1.all.maxMs, w1.all.maxExact, w1.all.relaxed], [300, true, 1]);
+    assert.deepEqual([w1.all.checkpoints, w1.all.checkpointTotalMs, w1.all.checkpointMaxMs, w1.all.checkpointMaxExact], [1, 300, 300, true]);
+    assert.equal(w1.byOperation.applyKillReward!.count, 4);
+    assert.equal(w1.byOperation.setLastMap!.relaxed, 1);
+
+    timing.record("applyKillReward", 2, false, false);
+    timing.record("applyKillReward", 4, false, false);
+    const w2 = closeWindow(t0 + 2 * WINDOW_MS).commits!;
+    assert.deepEqual(Object.keys(w2.byOperation), ["applyKillReward"], "รายการที่ไม่มีในช่วงนี้ไม่ใส่");
+    assert.deepEqual([w2.all.count, w2.all.totalMs], [2, 6]);
+    assert.deepEqual([w2.all.maxMs, w2.all.maxExact], [5, false], "ค่าสูงสุดตลอดกาล 300 อยู่ช่วงก่อน: ช่วงนี้บอกได้แค่ไม่เกินขอบช่อง 5 ms");
+    assert.equal(w2.all.p95Ms, 5);
+    assert.deepEqual([w2.all.checkpoints, w2.all.checkpointMaxMs, w2.all.checkpointMaxExact], [0, 0, true]);
+
+    timing.record("applyKillReward", 100, false, true);
+    timing.record("applyKillReward", 50, false, true);
+    const w3 = closeWindow(t0 + 3 * WINDOW_MS).commits!;
+    assert.deepEqual([w3.all.checkpoints, w3.all.checkpointTotalMs, w3.all.checkpointMaxMs, w3.all.checkpointMaxExact], [2, 150, 150, false]);
+    assert.deepEqual([w3.all.maxMs, w3.all.maxExact], [100, false]);
+
+    timing.record("applyKillReward", 80, false, true);
+    const w4 = closeWindow(t0 + 4 * WINDOW_MS).commits!;
+    assert.deepEqual([w4.all.checkpoints, w4.all.checkpointMaxMs, w4.all.checkpointMaxExact], [1, 80, true], "checkpoint ครั้งเดียว = รู้ค่าแน่นอน");
+
+    const w5 = closeWindow(t0 + 5 * WINDOW_MS).commits!;
+    assert.deepEqual([w5.all.count, w5.all.totalMs, w5.all.maxMs, w5.all.maxExact], [0, 0, 0, true]);
+    assert.deepEqual(w5.byOperation, {});
+
+    // ตัววัดตัวใหม่ (เริ่มนับใหม่) = นับจากศูนย์ ไม่ลบกับตัวเก่าจนติดลบ
+    const fresh = new CommitTiming();
+    fresh.record("loadOrCreatePlayer", 3, false, false);
+    setActiveCommitTiming(fresh);
+    const w6 = closeWindow(t0 + 6 * WINDOW_MS).commits!;
+    assert.deepEqual([w6.all.count, w6.all.totalMs], [1, 3]);
+
+    setActiveCommitTiming(undefined);
+    assert.equal("commits" in closeWindow(t0 + 7 * WINDOW_MS), false, "ไม่เปิดวัด = ไม่มีช่อง commits");
+  } finally {
+    setActiveCommitTiming(undefined);
   }
 });
