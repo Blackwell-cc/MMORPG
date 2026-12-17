@@ -78,6 +78,11 @@ export interface HudLayout extends HudScale {
    * จอแคบที่แถวล่างไม่พอ (เช่น 1366 × 768 ที่ HUD 85%) ย่อแถวล่างลงจนไม่ทับกัน แถวบนยังใช้ขนาดที่เลือก
    */
   bottom: number;
+  /** จอแคบแยกปุ่มบนและแถบลัดล่างออกเป็นแถวของตนเอง */
+  stacked: boolean;
+  topY: number;
+  shortcutsX: number;
+  dockY: number;
 }
 
 /**
@@ -93,9 +98,40 @@ export function bottomFit(width: number, margin: number): number {
   return Math.min(half / (chat + hotLeft), half / (hotRight + menu));
 }
 
+/**
+ * (แชมป์ G11.4) แชต A ตามภาพ G11.13: 416 × 228 ที่ 1920 × 1080 HUD 85% = 489 × 266 หน่วยแบบ (÷ 0.85)
+ * กว้างลดได้ถึงกรอบเดิม 385 (V34.chat.box.w ที่ bottomFit ใช้) เมื่อจอแคบ สเกลแถวล่างจึงเท่าเดิม ช่องลัดไม่เล็กลง
+ */
+export const CHAT_A = { w: 489, h: 266 } as const;
+
+/** ความกว้างแชต (หน่วยแบบ) ที่ไม่ชนช่องลัด ณ สเกลแถวล่างนี้ */
+export function chatWidth(width: number, L: Pick<HudLayout, "margin" | "bottom" | "stacked">): number {
+  if (L.stacked) {
+    const gap = 2 * L.margin + BOTTOM_GAP;
+    const menu = V34.menu.anchor.x - menuCell(0).x;
+    return Math.max(V34.chat.box.w, Math.min(CHAT_A.w, Math.floor((width - gap) / L.bottom - menu)));
+  }
+  const room = (width / 2 - L.margin - BOTTOM_GAP - (V34.hotbar.anchor.x - V34.hotbar.left) * L.bottom) / L.bottom;
+  return Math.max(V34.chat.box.w, Math.min(CHAT_A.w, Math.floor(room)));
+}
+
 export function hudLayout(width: number, height: number, percent: number): HudLayout {
   const s = hudScale(width, height, percent);
-  return { ...s, bottom: Math.min(s.canvas, bottomFit(width, s.margin)) };
+  const stacked = width < 980 && height >= 540 && height > width * 0.78;
+  const margin = Math.min(s.margin, Math.round(width * 0.025));
+  const usable = width - 2 * margin;
+  const statusRight = V34.status.shell.x + V34.status.shell.w - V34.status.anchor.x;
+  const topRight = V34.shortcuts.anchor.x - (stacked ? RAIL_LEFT : shortcutCenter(0) - V34.shortcuts.box.w / 2);
+  const topFit = (usable - BOTTOM_GAP) / (statusRight + topRight);
+  // กันที่ให้หัวเควส แถวแชต และช่องเล่นตรงกลาง เมื่อหน้าต่างใกล้สี่เหลี่ยม
+  const canvas = Math.max(0.01, Math.min(s.canvas, topFit, stacked ? height / 1180 : height / 690));
+  const css = canvas === s.canvas ? s.css : canvas / 0.85;
+  const bottom = Math.max(0.01, Math.min(canvas, stacked ? usable / V34.hotbar.frame.w : bottomFit(width, margin)));
+  const topY = stacked ? Math.round(margin + V34.shortcuts.frame.h * canvas + 6) : margin;
+  const mid = (shortcutCenter(0) + shortcutCenter(5)) / 2;
+  const shortcutsX = stacked ? Math.round(width / 2 + (V34.shortcuts.anchor.x - mid) * canvas) : width - margin;
+  const dockY = height - margin - (stacked ? Math.ceil((V34.hotbar.anchor.y - V34.hotbar.buffs.y) * bottom + 10) : 0);
+  return { canvas, css, margin, bottom, stacked, topY, shortcutsX, dockY };
 }
 
 /** กล่องในพิกัดภาพ 1920 ของกลุ่มที่ยึด anchor → กล่องบนจอ (จุดยึดอยู่ที่ (ax, ay) บนจอ) */
@@ -114,13 +150,13 @@ export function blockRects(width: number, height: number, percent: number): Reco
   const menuTop = menuCell(0);
   const menuLast = menuCell(7);
   return {
-    status: toScreen({ x: 28, y: 27, w: 346, h: 242 - 27 }, V34.status.anchor, m, m, L.canvas),
-    shortcuts: toScreen({ x: first, y: sc.box.top, w: last - first, h: sc.labelY + 10 - sc.box.top }, sc.anchor, width - m, m, L.canvas),
+    status: toScreen({ x: 28, y: 27, w: 346, h: 242 - 27 }, V34.status.anchor, m, L.topY, L.canvas),
+    shortcuts: toScreen({ x: first, y: sc.box.top, w: last - first, h: sc.labelY + 10 - sc.box.top }, sc.anchor, L.shortcutsX, m, L.canvas),
     /** มินิแมป A สูงราว 232 พิกเซลที่ HUD 85% (หัว 41 + ช่องแผนที่ 182 + ขอบ) */
-    minimap: { x: width - m - RAIL_WIDTH * L.css, y: m, w: RAIL_WIDTH * L.css, h: 232 * L.css },
-    chat: toScreen(V34.chat.box, V34.chat.anchor, m, height - m, L.bottom),
+    minimap: { x: width - m - RAIL_WIDTH * L.css, y: L.topY, w: RAIL_WIDTH * L.css, h: 232 * L.css },
+    chat: toScreen({ x: V34.chat.anchor.x, y: V34.chat.anchor.y - CHAT_A.h, w: chatWidth(width, L), h: CHAT_A.h }, V34.chat.anchor, m, L.dockY, L.bottom),
     hotbar: toScreen({ x: hb.left, y: hb.autoGear.y - hb.autoGear.r, w: hb.right - hb.left, h: hb.shell.y + hb.shell.h - (hb.autoGear.y - hb.autoGear.r) }, hb.anchor, width / 2, height - m, L.bottom),
-    menu: toScreen({ x: menuTop.x, y: menuTop.y, w: menuLast.x + menuLast.w - menuTop.x, h: menuLast.y + menuLast.h - menuTop.y }, V34.menu.anchor, width - m, height - m, L.bottom),
+    menu: toScreen({ x: menuTop.x, y: menuTop.y, w: menuLast.x + menuLast.w - menuTop.x, h: menuLast.y + menuLast.h - menuTop.y }, V34.menu.anchor, width - m, L.dockY, L.bottom),
   };
 }
 

@@ -1,0 +1,167 @@
+import { FIRST_MAP, type ItemStack, type MonsterView, type PlayerView } from "@upclass/shared";
+import { equipmentOf } from "@upclass/shared/data/equipment.ts";
+import { getMove } from "@upclass/shared/data/moves.ts";
+import { skillReach } from "@upclass/shared/rules/combat.ts";
+import { canPayMp } from "@upclass/shared/rules/mana.ts";
+import { lineOfSight } from "@upclass/shared/rules/skill-area.ts";
+import { distance, huntSupplies, autoChoice, canHunt, huntOrder, huntingSkills,
+  type AutoChoice, type HuntOrder, type Point } from "../logic/auto-hunt.ts";
+import { collisionFor, layoutFor } from "../logic/map-collision.ts";
+import { playerSlot } from "../logic/player-slot.ts";
+import { dropClaim, dropHidden } from "../logic/world-rules.ts";
+import type { FieldStateLike } from "../net/link.ts";
+import { AutoWindow } from "../ui/auto-window.ts";
+import type { HudView } from "../view/renderer.ts";
+import type { PartyControl } from "./party-control.ts";
+import type { PotionControl } from "./potion-control.ts";
+
+interface Situation {
+  state?: FieldStateLike | undefined;
+  me?: PlayerView | undefined;
+  ranks: Record<string, number> | undefined;
+  bag: Iterable<ItemStack>;
+  mp: number | undefined;
+  maxMp: number;
+  connected: boolean;
+  blocked: boolean;
+  serverNow: number;
+}
+interface Host {
+  hud: HudView;
+  party: PartyControl;
+  potions: PotionControl;
+  read(): Situation;
+  available(id:string):boolean;
+  cancel():void;
+  act(order:HuntOrder,now:number):boolean;
+}
+type Run = { origin:Point; party:string|undefined; following:string|undefined; focus?:string; next:number };
+
+/** ผู้ช่วยส่งคำสั่งผ่านเส้นทางเดียวกับผู้เล่น ไม่มี timer ทำงานหลังปิดฉาก */
+export class AutoControl {
+  private readonly win: AutoWindow;
+  private readonly key = "upclass.auto.v1." + FIRST_MAP.id + "." + playerSlot();
+  private config = autoChoice(null);
+  private run: Run | undefined;
+  private readonly avoid = new Map<string,number>();
+  private readonly sight = collisionFor(FIRST_MAP.id, FIRST_MAP);
+  private readonly hidden = () => { if (document.hidden) this.stop("พักเกม"); };
+
+  constructor(el:HTMLElement,private readonly host:Host) {
+    this.win = new AutoWindow(el);
+    try { this.config = autoChoice(JSON.parse(localStorage.getItem(this.key) ?? "null")); } catch { /* ใช้ค่าเริ่มต้น */ }
+    host.hud.onAuto?.(settings => this.toggle(settings));
+    document.addEventListener("visibilitychange", this.hidden);
+  }
+  get active() { return !!this.run; }
+  get open() { return this.win.isOpen; }
+
+  private toggle(settings:boolean) {
+    const h = this.host;
+    if (this.run) {
+      this.stop("หยุดล่าแล้ว");
+      if (!settings) return;
+    }
+    const s = h.read();
+    if (s.state?.mapId !== FIRST_MAP.id) return h.hud.notice("ใช้ AUTO ได้ในทุ่งใบอ่อน", "info");
+    if (!s.connected || !s.me || s.me.hp <= 0 || s.blocked) return h.hud.notice("ปิดหน้าต่างอื่นและรอตัวละครพร้อมก่อน", "info");
+    h.cancel();
+    const submit = (draft: AutoChoice, start:boolean) => {
+      const config = autoChoice(draft);
+      const cur = h.read();
+      const { me } = cur;
+      const mage = !!me?.mageTrial;
+      const skills = huntingSkills(config,h.potions.slots.entries(),cur.ranks);
+      if (!me || !cur.connected || cur.state?.mapId !== FIRST_MAP.id || me.hp <= 0 || cur.blocked)
+        return "ตัวละครยังไม่พร้อม";
+      if (start) {
+        const error = canHunt(config, mage, skills);
+        if (error) return error;
+        if (mage && me.gear?.get("right-hand")) return "ถอดอาวุธมือขวาก่อนใช้คทา";
+        if (config.follow && !h.party.followPos()) return "เลือกติดตามสมาชิกในปาร์ตี้ก่อน";
+        if (h.party.followingId() && !config.follow) return "เปิดล่าตามสมาชิก หรือเลิกติดตามก่อน";
+      }
+      this.config = config;
+      try { localStorage.setItem(this.key, JSON.stringify(config)); }
+      catch { h.hud.notice("ใช้การตั้งค่าได้เฉพาะหน้านี้", "info"); }
+      if (start) {
+        h.cancel();
+        this.run = {origin:{x:me.x,y:me.y},party:h.party.partyId(),following:h.party.followingId(),next:0};
+        this.avoid.clear();
+        h.hud.setAuto?.(true);
+        h.hud.notice("AUTO เริ่มล่า · เดินหรือตีเองเพื่อหยุด", "info");
+      } else h.hud.notice("บันทึกการตั้งค่า AUTO แล้ว", "info");
+      return undefined;
+    };
+    if (!settings) {
+      const error = submit(this.config,true);
+      if (!error) return;
+      h.hud.notice(error,"warn");
+    }
+    this.win.open({config:structuredClone(this.config),slots:h.potions.slots.entries(),
+      ranks:s.ranks ?? {}, mage:!!s.me.mageTrial,area:"ทุ่งใบอ่อน",inParty:!!h.party.partyId(),
+      following:!!h.party.followPos(),submit,party:()=>{ this.win.close(); h.party.toggleWindow(); }});
+  }
+
+  pickupFailed(id:string, full:boolean) {
+    if (!this.run) return;
+    if (full) return this.stop("กระเป๋าเต็ม");
+    this.avoid.set(id,performance.now()+3000);
+  }
+
+  stop(reason:string) {
+    if (!this.run) return;
+    this.run = undefined;
+    this.host.cancel();
+    this.host.hud.setAuto?.(false);
+    if (reason) this.host.hud.notice("AUTO · " + reason,"info");
+  }
+  destroy() {
+    document.removeEventListener("visibilitychange",this.hidden);
+    this.win.destroy();
+    this.run = undefined;
+  }
+  tick(now:number) {
+    const r = this.run;
+    if (!r) return;
+    const h = this.host, c = this.config;
+    const {state,me,blocked,connected,bag,ranks,serverNow,mp,maxMp} = h.read();
+    if (!state || !me || !connected || state.mapId !== FIRST_MAP.id || document.hidden) return this.stop("ออกจากพื้นที่ล่า");
+    if (me.hp <= 0) return this.stop("ตัวละครล้ม");
+    if (layoutFor(state.mapId)?.links?.some(link=>link.to && distance(me,link) < link.radius+75))
+      return this.stop("อยู่ใกล้ประตูย้ายแผนที่");
+    if (blocked) return this.stop("พักล่าระหว่างเปิดหน้าต่าง");
+    if (c.leave && r.party && r.party !== h.party.partyId()) return this.stop("ออกจากปาร์ตี้");
+    if (r.following !== h.party.followingId()) return this.stop("เปลี่ยนการติดตาม");
+    if (now < r.next) return;
+    r.next = now + 140;
+    const anchor = c.follow ? h.party.followPos() : r.origin;
+    if (!anchor) return this.stop("ไม่พบสมาชิกที่ติดตาม");
+    if (me.mageTrial && me.gear?.get("right-hand")) return this.stop("ต้องใช้คทา");
+    const supplies = huntSupplies(c,me,mp,maxMp,bag);
+    if (supplies.stop) return this.stop(supplies.stop);
+    if (supplies.use) h.potions.autoUse(supplies.use);
+    const skills = huntingSkills(c,h.potions.slots.entries(),ranks);
+    const err = canHunt(c,!!me.mageTrial,skills);
+    if (err) return this.stop(err);
+    if (!c.basic && !supplies.use && mp !== undefined && !skills.some(id => canPayMp(mp,id) && getMove(id)?.beats.some(b => b.damage > 0)))
+      return this.stop("มานาไม่พอ");
+    const mobs: MonsterView[] = [];
+    const drops: (Point & {id:string;gear:boolean})[] = [];
+    state.monsters.forEach((m) => { if (m.mode !== "dead" && m.hp > 0) mobs.push(m); });
+    state.drops.forEach((d,id)=>{
+      if (dropHidden(d,me.id) || dropClaim(d,me.id,serverNow,h.party.partyId()) === "other") return;
+      drops.push({id, x:d.x, y:d.y, gear: !!equipmentOf(d.itemTypeId)});
+    });
+    const ready = skills.flatMap(id => {
+      const move = getMove(id);
+      return move && h.available(id) && mp !== undefined && canPayMp(mp,id) ? [{id,reach:skillReach(move)}] : [];
+    });
+    for (const [key,until] of this.avoid) if (until <= now) this.avoid.delete(key);
+    const order = huntOrder({me,anchor,config:c,mage:!!me.mageTrial,mobs,drops,ready,focus:r.focus,
+      avoid:id=>this.avoid.has(id),clear:p=>lineOfSight(this.sight,me,p)});
+    if (order.kind === "attack") r.focus = order.target.id;
+    else if (r.focus && !mobs.some(m=>m.id===r.focus)) delete r.focus;
+    if (!h.act(order,now) && order.kind === "approach") this.avoid.set(order.id,now+3500);
+  }
+}

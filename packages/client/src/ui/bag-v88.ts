@@ -63,6 +63,7 @@ interface BagUi {
   capacity: HTMLSpanElement;
   search: HTMLInputElement;
   sort: HTMLSelectElement;
+  groupBtn: HTMLButtonElement;
   lockBtn: HTMLButtonElement;
   cats: Record<V88Category, HTMLButtonElement>;
   grid: HTMLDivElement;
@@ -584,11 +585,18 @@ export class V88Windows {
       o.value = k;
       o.textContent = TH.v88.sort[k] ?? k;
     }
-    sort.addEventListener("change", () => {
-      this.sort = sort.value as V88Sort;
+    const setOrder = (order: V88Sort) => {
+      this.sort = order;
       this.closeDetail();
+      this.ui.grid.scrollTop = 0;
       this.renderBag();
-    });
+    };
+    sort.addEventListener("change", () => setOrder(sort.value as V88Sort));
+
+    // G7.26 เรียงเฉพาะมุมมอง ไม่เปลี่ยนกองจริง การล็อก หรือคำค้น
+    const groupBtn = tabButton(p, "d2-abs v88-group", "");
+    place(groupBtn, 237.5, 196, 159, 41);
+    groupBtn.addEventListener("click", () => setOrder(this.sort === "category" ? "bag" : "category"));
 
     const lockBtn = tabButton(p, "d2-abs d2-lock", "");
     place(lockBtn, 408.5, 196, 157, 41);
@@ -625,7 +633,7 @@ export class V88Windows {
       },
       { passive: true },
     );
-    return { wallet: pill, walletText, capacity, search, sort, lockBtn, cats, grid };
+    return { wallet: pill, walletText, capacity, search, sort, groupBtn, lockBtn, cats, grid };
   }
 
   // ---------- กล่องรายละเอียด (ชี้ที่ช่อง) ----------
@@ -962,6 +970,10 @@ export class V88Windows {
       b.setAttribute("aria-pressed", String(on));
     }
     ui.sort.value = this.sort;
+    const grouped = this.sort === "category";
+    ui.groupBtn.textContent = grouped ? "คืนลำดับเดิม" : "จัดกลุ่ม";
+    ui.groupBtn.title = grouped ? "กลับไปดูลำดับเดิมในกระเป๋า" : "เรียงตามหมวดและชื่อ โดยไม่ย้ายของ";
+    ui.groupBtn.style.setProperty("--d2-skin", d2BorderImage(grouped ? "tab-active" : "tab"));
     const lb = ui.lockBtn;
     lb.replaceChildren();
     img(d2Art("badge-locked"), "d2-lock-ico", lb);
@@ -1085,6 +1097,7 @@ export class V88Windows {
       }),
       search: boxOf(this.ui.search.parentElement),
       sortBox: boxOf(this.ui.sort.parentElement),
+      groupBox: boxOf(this.ui.groupBtn),
       grid: { box: gridBox, scrollTop: grid.scrollTop, scrollHeight: grid.scrollHeight, clientHeight: grid.clientHeight, slots: slots.length },
       slots: filled,
       popup: {
@@ -1168,6 +1181,7 @@ export function ensureStyle(): void {
   style.textContent = `
 .v88-capacity{font:${T.emphasis} ${T.qty}px/30px ${font};color:${C.sub};text-align:right}
 .v88-coins span{font-variant-numeric:tabular-nums}
+.v88-group{font-size:16px}
 .v88-cat{justify-content:flex-start;padding:0 12px;gap:10px;font-size:17px}
 .v88-cat.on{color:${C.text}}
 .v88-cat-img{width:30px;height:30px;flex:none;pointer-events:none}

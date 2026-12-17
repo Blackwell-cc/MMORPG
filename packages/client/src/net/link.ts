@@ -30,6 +30,7 @@ import type {
   RewardEvent,
   TransferEvent,
 } from "@upclass/shared";
+import type { ChatBlockMessage, ChatBlocksEvent, ChatEvent, ChatReportMessage, ChatReportResult, ChatResult, ChatSendMessage } from "@upclass/shared";
 import type { LinkStatus } from "../logic/text-th.ts";
 import type { BuybackMessage, BuybackResult, LockItemMessage, LockResult, SellCartMessage, SellCartResult, SellMessage, SellResult } from "./shop-protocol.ts";
 import type { BuyCartMessage, BuyCartResult, BuyMessage, BuyResult, UseItemMessage, UseItemResult } from "./shop-protocol.ts";
@@ -108,6 +109,14 @@ export interface LinkEvents {
   nameRequired: (e: NameRequiredEvent) => void;
   /** (แชมป์ G1.2) ผลการตั้งชื่อ (S2C.nameResult) */
   nameResult: (e: NameResult) => void;
+  /** (แชมป์ G11.4) ข้อความแชตที่ส่งถึงเรา รวมของเราเอง (S2C.chat) */
+  chat: (e: ChatEvent) => void;
+  /** (แชมป์ G11.4) ผลส่งข้อความ (S2C.chatResult) */
+  chatResult: (e: ChatResult) => void;
+  /** (แชมป์ G11.5) รายชื่อที่เราบล็อก (S2C.chatBlocks) */
+  chatBlocks: (e: ChatBlocksEvent) => void;
+  /** (แชมป์ G11.5) ผลรายงานข้อความ (S2C.chatReportResult) */
+  chatReportResult: (e: ChatReportResult) => void;
 }
 
 export interface GameLink {
@@ -165,6 +174,14 @@ export interface GameLink {
    * ห้องที่ไม่มีตัวรับตัดการเชื่อมต่อ: ฉากส่งเฉพาะหลังได้ S2C.nameRequired (เซิร์ฟเวอร์รองรับ)
    */
   sendChooseName?(msg: ChooseNameMessage): boolean;
+  /**
+   * (แชมป์ G11.4 / G11.5) แชต · requestId เดิมได้ผลเดิม ไม่ส่งข้อความซ้ำ (ส่งซ้ำได้หลังต่อใหม่)
+   * เมืองและทุ่งรับทั้งสี่ข้อความ · chatSync ขอรายชื่อที่บล็อก (ส่งหลังเข้าห้อง)
+   */
+  sendChat?(msg: ChatSendMessage): boolean;
+  sendChatBlock?(msg: ChatBlockMessage): boolean;
+  sendChatReport?(msg: ChatReportMessage): boolean;
+  sendChatSync?(): boolean;
   /**
    * (ลูกทีม ง 13 ธ.ค.) ขอพุ่ง · ห้องที่ไม่มีตัวรับ "dash" จะตัดการเชื่อมต่อ (Colyseus 0.18 นอกโหมดพัฒนา)
    * ฉากจึงส่งเฉพาะเมื่อสถานะตัวเรามี dashReadyAt (เซิร์ฟเวอร์รองรับ)

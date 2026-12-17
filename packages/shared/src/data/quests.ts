@@ -3,10 +3,12 @@
 // เหตุการณ์เดียวกันนับได้ครั้งเดียวต่อภารกิจ (เช่น คุยกับ NPC ตัวเดิมซ้ำไม่นับเพิ่ม) และไม่เกิน goal
 // ยังไม่มีรางวัล: ตัวเลขรางวัลต้องให้เจ้าของตัดสินก่อน
 
+import { npcInSentence } from "./npc-names.ts";
+
 export interface QuestDef {
   id: string;
   title: string;
-  /** สิ่งที่ต้องทำ แสดงต่อท้ายชื่อ เช่น "ก้าวแรกของนักผจญภัย · คุยกับเจ้าหน้าที่กิลด์ 0/1" */
+  /** สิ่งที่ต้องทำ แสดงต่อท้ายชื่อ เช่น "ก้าวแรกของนักผจญภัย · คุยกับมีนา เจ้าหน้าที่กิลด์ 0/1" */
   objective: string;
   goal: number;
   /** อะไรนับความคืบหน้า ตอนนี้มีแบบเดียว: คุยกับ NPC */
@@ -16,7 +18,7 @@ export interface QuestDef {
 export const FIRST_STEPS_QUEST: QuestDef = {
   id: "first-steps",
   title: "ก้าวแรกของนักผจญภัย",
-  objective: "คุยกับเจ้าหน้าที่กิลด์",
+  objective: `คุยกับ${npcInSentence("guild-clerk")}`,
   goal: 1,
   trigger: { kind: "talk", npcId: "guild-clerk" },
 };
