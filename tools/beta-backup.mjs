@@ -2,7 +2,7 @@
 //   npm run beta:backup                         ใช้ค่าตั้งเดียวกับ npm run beta (.env / UPCLASS_SAVE_FILE / UPCLASS_BACKUP_DIR / UPCLASS_BACKUP_KEEP)
 //   npm run beta:backup -- --file <เซฟ> --dir <โฟลเดอร์> --keep 7
 //   npm run beta:backup -- --list               ดูรายการชุดสำรอง
-// --keep = เก็บชุดล่าสุดของแต่ละวันย้อนหลังกี่วัน (+ 3 ชุดล่าสุดเสมอ) · ไม่ใส่ --dir = UPCLASS_BACKUP_DIR หรือ backups ข้างไฟล์เซฟ
+// --keep = เก็บกี่วัน: ชุดล่าสุดของแต่ละวัน นับเฉพาะวันที่มีชุดสำรอง (+ 3 ชุดล่าสุดเสมอ) · ไม่ใส่ --dir = UPCLASS_BACKUP_DIR หรือ backups ข้างไฟล์เซฟ
 // ชุดใหม่ตรวจไม่ผ่าน = ไม่ลบชุดเก่า จบด้วยรหัส 1 (G17.11 แชมป์ 17 ธ.ค.)
 // ใช้กับตัวตั้งเวลาของเครื่องได้ (Task Scheduler / cron) ถ้าไม่ใช้ตัวตั้งเวลาในเซิร์ฟเวอร์ (UPCLASS_BACKUP_EVERY_HOURS)
 import { existsSync } from "node:fs";
@@ -55,7 +55,7 @@ if (values.list) {
 try {
   const r = backupSave(file, dir, keep);
   console.log(`สำรองแล้ว: ${r.file} (${Math.round(r.bytes / 1024)} KB, ${r.ms} ms) · ผู้เล่น ${r.players} · รุ่นข้อมูล ${r.schemaVersion} · ตรวจไฟล์ผ่าน`);
-  if (r.removed.length > 0) console.log(`ลบชุดเก่า ${r.removed.length} ชุด (เก็บชุดล่าสุดของแต่ละวันย้อนหลัง ${keep} วัน + 3 ชุดล่าสุด)`);
+  if (r.removed.length > 0) console.log(`ลบชุดเก่า ${r.removed.length} ชุด (เก็บชุดล่าสุดของ ${keep} วันล่าสุดที่มีชุดสำรอง + 3 ชุดล่าสุด)`);
 } catch (err) {
   console.error(`สำรองไม่สำเร็จ: ${err instanceof Error ? err.message : err}`);
   process.exit(1);

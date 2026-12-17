@@ -5,7 +5,7 @@
 // สเปก: coord/quest-ui-v71.md, coord/map-ui-v71.md, coord/visual-handoff-v72.md (สาขา codex/visual-team-v71)
 
 // import.meta.env มีเฉพาะตอนรันผ่าน Vite (เทสต์ node ไม่มี) ใช้ "/" แทน
-import { HOLLOWWOOD_OPEN } from "@upclass/shared/data/meadow-gates.ts";
+import { AMBER_OPEN, CAMP_OPEN, CRYSTAL_OPEN, HOLLOWWOOD_OPEN, MILL_OPEN, WEST_OPEN } from "@upclass/shared/data/west-access.ts";
 
 const ROOT = `${import.meta.env?.BASE_URL ?? "/"}art/v71/`;
 export const QUEST_ART = `${ROOT}quest/`;
@@ -76,6 +76,12 @@ export const MAP_PICTURES: Readonly<Record<string, string>> = {
   "meadow-01": "meadow-01.webp",
   // (แชมป์ G9.33) ป่าปิดอยู่ไม่โหลดภาพแผนที่ป่าล่วงหน้า (prefetchMapPictures โหลดทุกแมพในรายการนี้ 808 KB)
   ...(HOLLOWWOOD_OPEN ? { "hollowwood-01": "hollowwood-01.webp" } : {}),
+  // (แชมป์ G9.50) แมพใหม่ทั้งหกโหลดภาพแผนที่เฉพาะเมื่อเปิดสวิตช์ของแมพนั้น (west-access.ts) ภาพละราว 1 MB
+  ...(WEST_OPEN ? { "forest-stairs-01": "forest-stairs-01.webp", "watchtower-01": "watchtower-01.webp" } : {}),
+  ...(CAMP_OPEN ? { "caravan-camp-01": "caravan-camp-01.webp" } : {}),
+  ...(MILL_OPEN ? { "windmill-bluff-01": "windmill-bluff-01.webp" } : {}),
+  ...(AMBER_OPEN ? { "amber-root-01": "amber-root-01.webp" } : {}),
+  ...(CRYSTAL_OPEN ? { "crystal-cavern-01": "crystal-cavern-01.webp" } : {}),
 };
 
 /** ป้ายแมพบนการ์ดย้ายพื้นที่ */
@@ -83,6 +89,12 @@ export const MAP_BADGES: Readonly<Record<string, string>> = {
   "town-01": MAP_UI.townBadge.file,
   "meadow-01": MAP_UI.meadowBadge.file,
   "hollowwood-01": "../../hollowwood/rings.webp",
+  "forest-stairs-01": MAP_UI.meadowBadge.file,
+  "windmill-bluff-01": MAP_UI.meadowBadge.file,
+  "crystal-cavern-01": MAP_UI.meadowBadge.file,
+  "amber-root-01": MAP_UI.meadowBadge.file,
+  "caravan-camp-01": MAP_UI.meadowBadge.file,
+  "watchtower-01": MAP_UI.townBadge.file,
 };
 
 export function questArt(p: { file: string }): string {

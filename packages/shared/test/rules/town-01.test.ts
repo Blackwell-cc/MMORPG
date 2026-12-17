@@ -1,3 +1,4 @@
+import { AMBER_OPEN, CAMP_OPEN, WEST_OPEN } from "@upclass/shared/data/west-access.ts";
 // หมู่บ้านนักผจญภัย town-01 ผังเต็ม v69: ขอบชนของเมืองแยกจากทุ่ง ต้องเดินถึงจุดสำคัญ คนประกอบฉาก และประตูทุ่งได้ทุกจุด
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -124,7 +125,7 @@ test("ประตูตะวันออกเฉียงเหนือ mead
     { x: 6060, y: 550, radius: 56, arrive: { x: 6060, y: 785 }, to: "meadow-01" },
   );
   assert.deepEqual(TOWN_01.links!.map((l) => l.id), ["meadow-gate", "amber-gate", "camp-gate", "steps-gate"]);
-  assert.deepEqual(TOWN_01.links!.map(l=>l.to), ["meadow-01",null,null,null]);
+  assert.deepEqual(TOWN_01.links!.map(l=>l.to), ["meadow-01",AMBER_OPEN ? "amber-root-01" : null,CAMP_OPEN ? "caravan-camp-01" : null,WEST_OPEN ? "forest-stairs-01" : null]);
   for (const l of TOWN_01.links!) {
     assert.ok(fromSpawn.near(l.x,l.y,l.radius-R), l.id);
     assert.ok(!isBlocked(TOWN,l.arrive.x,l.arrive.y,R));

@@ -7,6 +7,7 @@ import { compileCollision, emptyCollisionWorld, isBlocked, moveBody, nearestFree
 import { PLAYER } from "../../src/data/player.ts";
 import { FIRST_MAP } from "../../src/constants.ts";
 import { HOLLOWWOOD_OPEN } from "../../src/data/meadow-gates.ts";
+import { CRYSTAL_OPEN } from "../../src/data/west-access.ts";
 
 const R = PLAYER.bodyRadius;
 
@@ -137,7 +138,8 @@ test("ผังทุ่งใบอ่อน v64: พื้นเดินถ�
   for (const l of MEADOW_01.landmarks ?? []) assert.ok(f.reachable(l.x, l.y), `ถึง ${l.name} (${l.x},${l.y})`);
   for (const link of MEADOW_01.links ?? []) {
     // ประตูเมืองเปิดไปลานกิลด์แล้ว (v68) ถ้ำยังปิด · (แชมป์ G9.33) ทางป่าโพรงไม้เปิดเฉพาะเมื่อ UPCLASS_HOLLOWWOOD=1
-    const to = link.id === "town-gate" ? "town-01" : link.id === "hollow-gate" && HOLLOWWOOD_OPEN ? "hollowwood-01" : null;
+    const to = link.id === "town-gate" ? "town-01" : link.id === "hollow-gate" && HOLLOWWOOD_OPEN ? "hollowwood-01"
+      : link.id === "crystal-gate" && CRYSTAL_OPEN ? "crystal-cavern-01" : null;
     assert.equal(link.to, to, `ปลายทางของ ${link.label}`);
     assert.equal(isBlocked(MEADOW, link.x, link.y, R), false, `กลางจุดเชื่อม ${link.label} ยืนได้`);
     assert.equal(isBlocked(MEADOW, link.arrive.x, link.arrive.y, R), false, `จุดกลับมาของ ${link.label} ยืนได้`);
