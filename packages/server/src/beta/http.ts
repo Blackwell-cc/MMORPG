@@ -12,6 +12,7 @@ import { BETA_INFO_PATH, BETA_INVITE_PATH, type BetaInfo } from "@upclass/shared
 import { inviteGate } from "./invite.ts";
 import { betaLog, maskIp } from "./log.ts";
 import { WINDOW_MS, serverStats, serverWindows } from "./instrument.ts";
+import { activeCommitTiming } from "../persistence/commit-timing.ts";
 
 /** ส่วนที่ใช้ของแอป express (ไม่ต้องพึ่งชนิดข้อมูลของ express) */
 export interface MiddlewareHost {
@@ -165,6 +166,8 @@ export function healthBody(opts: BetaHttpOptions, startedAt: number, windowsSinc
     memoryMB: { rss: Math.round(mem.rss / 1048576), heapUsed: Math.round(mem.heapUsed / 1048576) },
     cpuMicros: { user: cpu.user, system: cpu.system },
     node: process.version,
+    // (G18.24 แชมป์) เวลา COMMIT ต่อรายการ เฉพาะตอนตั้ง UPCLASS_COMMIT_TIMING=1 · ไม่ตั้ง = ไม่มีช่องนี้
+    ...(activeCommitTiming() ? { commits: activeCommitTiming()!.snapshot() } : {}),
   };
   if (windowsSince !== undefined) {
     body.windowMs = WINDOW_MS;

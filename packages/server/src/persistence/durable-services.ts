@@ -12,6 +12,7 @@ import { createLootService, type LootOptions } from "../loot/loot-service.ts";
 import type { ServerServices } from "../services.ts";
 import { createShopService, type ShopOptions, type ShopService } from "../shop/shop-service.ts";
 import { openSqliteBackend, type SqliteBackendOptions } from "./sqlite-backend.ts";
+import { commitTimingFromEnv, setActiveCommitTiming } from "./commit-timing.ts";
 import type { SaveBackend } from "./types.ts";
 
 /** ไฟล์บันทึกตั้งต้น packages/server/data/upclass.sqlite (ไฟล์ *.sqlite ถูก .gitignore แล้ว) */
@@ -49,7 +50,10 @@ export interface DurableServices extends ServerServices {
 
 /** ระบบบันทึกถาวร (SQLite) + ระบบของบนพื้น + แมพล่าสุดและภารกิจ ใช้แทน createMemoryServices() ได้ทันที */
 export function createDurableServices(dbFile: string, options: DurableOptions = {}): DurableServices {
-  const save = openSqliteBackend(dbFile, options.sqlite);
+  // (G18.24) UPCLASS_COMMIT_TIMING=1 = วัดเวลา COMMIT ให้ /health อ่าน (ไม่ตั้ง = ไม่วัด เหมือนเดิมทุกอย่าง)
+  const sqlite = options.sqlite?.commitTiming ? options.sqlite : { ...options.sqlite, commitTiming: commitTimingFromEnv() };
+  const save = openSqliteBackend(dbFile, sqlite);
+  if (sqlite.commitTiming) setActiveCommitTiming(sqlite.commitTiming);
   const loot = createLootService(save, options.loot);
   return {
     save,
