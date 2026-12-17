@@ -308,7 +308,10 @@ const inspect = (area, closed) => step(`แผนที่ใหญ่ ${area.id
 });
 // รีโหลด: กลับห้องเดิมที่จุดรับ ±24 ตัวเราตัวเดียว
 const reload = (area, at0, name) => step(`รีโหลดกลับ ${area.id} (${name})`, async (id) => {
+  // ป้ายบนหน้าเดิม แล้วรอจนเป็นหน้าใหม่ (ไม่อ่านค่าจากหน้าเดิมก่อนโหลดใหม่)
+  await page.eval("globalThis.__sfOld = 1");
   await page.send("Page.reload");
+  await waitFor("หน้าใหม่", () => page.eval("globalThis.__sfOld === undefined && !!globalThis.__upclass").catch(() => false), 60_000, 300);
   await waitMap(area.id);
   await sleep(1500);
   const at = round(await me(page));
