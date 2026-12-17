@@ -26,6 +26,7 @@ import { skillDetails } from "../logic/skill-details.ts";
 import { TH } from "../logic/text-th.ts";
 import type { GrowthOutcome, GrowthView, ShopActions } from "../view/renderer.ts";
 import { boxOf, ensureStyle as ensureD2Style, keepInside, place } from "./shop-d2.ts";
+import { WarriorCareer } from "./warrior-career.ts";
 import { el, img } from "./town-panels.ts";
 
 const assetRoot = `${import.meta.env?.BASE_URL ?? "/"}art/`;
@@ -71,6 +72,7 @@ const effects: Readonly<Record<string, string>> = {
 
 export interface SkillWindowDeps {
   onArtLoad?(): void;
+  getCareerPlayer?(): { name: string; level: number } | undefined;
   /** เริ่มลากสกิลไปแถบลัด (ทีมแถบลัด) · ไม่มี = ลากไม่ได้ */
   beginSkillDrag?(skillId: string, e: PointerEvent): void;
 }
@@ -93,7 +95,7 @@ export class SkillWindow {
   private plan: SkillPlan = {};
   private readonly summary: HTMLButtonElement;
   private readonly planPanel: HTMLElement;
-  private readonly careers: HTMLElement;
+  private readonly careers: WarriorCareer;
   private readonly changes: HTMLElement;
   private readonly minus: HTMLButtonElement;
   private readonly reset: HTMLButtonElement;
@@ -171,32 +173,20 @@ export class SkillWindow {
     const career = el("button", "skw-nav d2-abs", head);
     place(career, 1040, 12, 150, 40);
     career.textContent = "เส้นทางอาชีพ  ›";
-    this.careers = el("div", "skw-careers d2-abs", this.frame);
-    this.careers.hidden = true;
-    place(this.careers, 18, 79, 1227, 584);
-    const jobs = [
-      ["นักรบ", "คลาส 1", "ดาบและโล่", "กวาดศัตรูเป็นกลุ่ม ขัดจังหวะด้วยโล่"],
-      ["อัศวินคมดาบ", "คลาส 2", "โจมตีต่อเนื่อง", "พุ่งตัดแนวหน้า ต่อคอมโบขณะเคลื่อนที่"],
-      ["จ้าวคมดาบ", "คลาส 3", "ปิดฉากรวดเร็ว", "ฟันรัวด้วยดาบคู่ ปิดฉากด้วยการโจมตีหนัก"],
-      ["พาลาดิน", "คลาส 2", "แนวหน้าป้องกัน", "ดึงศัตรูเข้าหาตัว รับแรงปะทะด้วยโล่"],
-      ["พาลาดินหลวง", "คลาส 3", "พิทักษ์ปาร์ตี้", "ปกป้องเพื่อน กวาดศัตรูด้วยแสงศักดิ์สิทธิ์"],
-    ] as const;
-    for (const [name, tier, role, description] of jobs) {
-      const card = el("article", "skw-job", this.careers);
-      el("i", "", card);
-      const bio = el("div", "", card);
-      el("small", "", bio).textContent = tier;
-      el("b", "", bio).textContent = name;
-      el("strong", "", bio).textContent = role;
-      el("p", "", bio).textContent = description;
-    }
-    const back = el("button", "skw-nav", this.careers);
-    back.textContent = "‹ กลับสู่ผังสกิล";
-    back.onclick = () => { this.careers.hidden = true; career.focus(); };
+    this.careers = new WarriorCareer(this.root, {
+      player: () => deps.getCareerPlayer?.(),
+      growth: () => this.growth,
+      effect: effectAtRank,
+      select: (id) => {
+        this.selected = id;
+        this.feedback = "";
+        this.render();
+        this.nodes.find(n => n.id === id)?.btn.focus();
+      },
+    });
     career.onclick = () => {
       this.planPanel.hidden = true;
-      this.careers.hidden = !this.careers.hidden;
-      if (!this.careers.hidden) back.focus();
+      this.careers.open();
     };
     img(v109Art("icon-skill-point"), "skw-star", pill);
     this.points = el("span", "", pill);
@@ -231,7 +221,6 @@ export class SkillWindow {
     this.summary = el("button", "skw-nav d2-abs", head);
     place(this.summary, 546, 12, 246, 40);
     this.summary.onclick = () => {
-      this.careers.hidden = true;
       panel.hidden = !panel.hidden;
     };
     this.summary.setAttribute("aria-live", "polite");
@@ -349,7 +338,8 @@ export class SkillWindow {
     this.opened = false;
     if (!this.pending) this.plan = {};
     this.feedback = "";
-    this.planPanel.hidden = this.careers.hidden = true;
+    this.careers.close();
+    this.planPanel.hidden = true;
     this.root.hidden = true;
     document.removeEventListener("keydown", this.onKey);
     window.removeEventListener("resize", this.onResize);
@@ -365,6 +355,7 @@ export class SkillWindow {
 
   setGrowth(g: GrowthView): void {
     this.growth = { ...g, ...(g.skillRanks ? { skillRanks: { ...g.skillRanks } } : {}) };
+    this.careers.refresh();
     if (!this.pending && Object.keys(this.plan).length && !validPlan(g, this.plan)) {
       this.plan = {};
       this.feedback = "ข้อมูลสกิลเปลี่ยนแล้ว กรุณาวางแผนอีกครั้ง";
@@ -435,6 +426,7 @@ export class SkillWindow {
     const host = this.root.parentElement;
     if (!host) return;
     const r = host.getBoundingClientRect();
+    this.careers.layout();
     this.fit = d2Fit(r.width || window.innerWidth, r.height || window.innerHeight);
     this.stage.style.transform = `translate(${this.fit.x}px, ${this.fit.y}px) scale(${this.fit.scale})`;
   }
@@ -442,7 +434,10 @@ export class SkillWindow {
   private readonly onKey = (e: KeyboardEvent) => {
     if (e.key !== "Escape" || !this.opened) return;
     e.stopPropagation();
-    if (!this.careers.hidden || !this.planPanel.hidden) this.careers.hidden = this.planPanel.hidden = true;
+    if (this.careers.isOpen) {
+      e.preventDefault();
+      this.careers.back();
+    } else if (!this.planPanel.hidden) this.planPanel.hidden = true;
     else this.close();
   };
 
@@ -712,22 +707,9 @@ export function ensureStyle(): void {
 .skw-board::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--dial) center/69% auto no-repeat;opacity:.42;pointer-events:none}
 .skw-nav{border:1px solid #ac9059;background:#112d30;border-radius:8px;color:#ffdf98;font:600 16px/1.4 ${font};cursor:pointer}
 .skw-nav:hover,.skw-nav:focus-visible{background:#285449}
-.skw .skw-plan[hidden],.skw .skw-careers[hidden]{display:none}
+.skw .skw-plan[hidden]{display:none}
 .skw .skw-plan{z-index:6;box-shadow:0 8px 35px #13221fb0;height:auto!important;max-height:480px}
 .skw .skw-plan-title{cursor:pointer;border:none}
-.skw-careers{display:grid;grid-template-columns:1.1fr 2fr 2fr;grid-template-rows:1fr 1fr 42px;gap:16px;padding:20px;box-sizing:border-box;background:#f6e9c9;z-index:5;border-radius:10px}
-.skw-careers .skw-nav{grid-column:3;justify-self:end;padding:0 20px}
-.skw-job{display:flex;align-items:center;gap:16px;overflow:hidden;background:#fff6e1;border:2px solid #b1743c;border-radius:12px;color:#1d3439;font:500 16px/1.5 ${font};padding-right:18px}
-.skw-job:nth-child(n+4){border-color:#467698}
-.skw-job i{display:block;flex:0 0 190px;height:190px;box-shadow:0 -50px #153d40,0 50px #153d40;background:#153d40 url("${assetRoot}v109-jobs.png") left top/200% auto no-repeat}
-.skw-job:nth-child(3) i{background-position:right top}
-.skw-job:nth-child(4) i{background-position:left bottom}
-.skw-job:nth-child(5) i{background-position:right bottom}
-.skw-job:first-child{grid-row:1/3;flex-direction:column;padding:40px 15px;text-align:center;background:#173f41;color:#fff1cf}
-.skw-job:first-child i{width:100%;background:transparent url("${assetRoot}v109-base.png") center/contain no-repeat;box-shadow:none}
-.skw-job b{display:block;font-size:24px;margin:4px 0 10px}
-.skw-job strong{display:inline-block;border-radius:14px;background:#21544d;color:#fff4cf;padding:2px 12px}
-.skw-job p{margin:12px 0}
 .skw-arrow{border-left:8px solid;border-block:5px solid transparent}
 .skw-chain{display:flex;gap:7px;align-items:stretch}
 .skw-chain-item{flex:1;display:flex;align-items:center;gap:7px;background:#213b3d;border:1px solid #59716a;border-radius:8px;min-width:0;padding:5px 8px;color:#ffdc99;font:500 14px/19px ${font};text-align:left;white-space:nowrap;cursor:pointer}

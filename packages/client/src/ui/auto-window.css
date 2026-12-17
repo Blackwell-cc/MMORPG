@@ -1,0 +1,100 @@
+.auto-window {
+  inset: 0; margin: auto; border: 0; padding: 0; max-width: 100vw; max-height: 100vh;
+  font: 500 19px/1.45 Prompt, Tahoma, sans-serif; color: #383727; background: transparent;
+  filter: drop-shadow(0 10px 22px #061e21aa); pointer-events: auto; user-select: none;
+}
+.auto-window::backdrop { background: #091e1ba6; }
+.auto-window *, .auto-window *::before, .auto-window *::after { box-sizing: border-box; }
+.auto-window [hidden] { display: none !important; }
+.auto-window :is(button,input) { color: inherit; font: inherit; cursor: pointer; margin: 0; }
+.auto-window button { background: none; padding: 0; border: 0; font-weight: 600; }
+.auto-window button:hover { filter: brightness(1.09); }
+.auto-window :focus-visible { outline: 3px solid #169daf; outline-offset: 3px; }
+.auto-window .au-sheet {
+  position: relative; display: grid; grid-template-rows: 66px minmax(0,1fr) 57px;
+  isolation: isolate; border-radius: 10px; overflow: hidden;
+}
+.auto-window .au-sheet::before {
+  position: absolute; inset: 0; content:""; border: solid transparent;
+  border-width: 66px 36px 57px; border-image: var(--au-board) 120 96 116 fill; z-index: -1;
+}
+.auto-window :is(header, footer, h2, h3, label, .au-stop,.au-party,.au-more,.au-party-button) {
+  display: flex; align-items: center; gap: 12px;
+}
+.auto-window i { width: 35px; height: 35px; clip-path: inset(0 1px); display: inline-block; background: var(--au-icons) 0 0/500% 500% no-repeat; flex: none; }
+.auto-window header { justify-content: center; color:#fff0c7; text-shadow:0 2px #0a2925; }
+.auto-window header b { font-size: 30px; }
+.auto-window header span { position: absolute; left: 40px; font-size: 16px; color:#ffdda1; max-width: 24%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.auto-window .au-close { position: absolute; right: 35px; }
+.au-close img { width: 36px; display: block; }
+.auto-window .au-body { display:grid; grid-template-columns: 1fr 1fr; padding: 22px 18px 26px; overflow-y: auto; overscroll-behavior: contain; }
+.au-body section { min-width: 0; padding: 0 24px; }
+.au-body section + section { border-left: 1px solid #c59763; }
+.au-body h2,.au-body h3 { color: #163f36; font-size: 24px; margin: 0 0 16px; font-weight: 600; }
+.au-body h2::after, .au-body h3::after { content:""; height: 1px; background: #d1a368; flex: 1; }
+.au-body h3 { margin-top: 18px; font-size: 20px; }
+.au-body small { font-size: 16px; order: 2; color: #257044; }
+.au-body .au-count { border: 1px solid #8fb778; background:#d9e9bd; padding: 2px 16px; border-radius: 24px; color:#194537; }
+.auto-window .au-targets { display: grid; gap: 9px; grid-template-columns: repeat(6,1fr); margin: 20px 0 22px; }
+.auto-window .au-targets button { position: relative; aspect-ratio: 1; border-radius: 9px; background:var(--au-mobs) 0 0/300% 200%; box-shadow: inset 0 0 0 1px #624922; }
+.au-targets [aria-pressed=true] { outline: 3px solid #146455; outline-offset: 1px; }
+.au-targets [aria-pressed=true]::after { content:"✓"; position:absolute; right:-4px; top:-6px; color:#704512; font-weight:bold; width:23px; line-height:19px; background:linear-gradient(#fff4bf,#f7bb45); border:2px solid; border-radius:50%; }
+.auto-window .au-mode { display:flex; background:#e1c89c; padding:3px; border:1px solid #bc8742; border-radius:12px; }
+.au-mode button { flex:1; color:#674b2f; min-height:42px; }
+.auto-window :is(.au-mode button[aria-pressed=true],.au-more,.au-party-button) {
+  color:#fff2cc; border-radius:10px; background:linear-gradient(#386f5d,#113d36); box-shadow:inset 0 0 0 2px #f5bc56,0 0 0 1px #60442a;
+}
+.auto-window label { min-height: 55px; cursor:pointer; }
+.au-body label + label:not(.au-bar label) { border-top:1px solid #dbb77e; }
+.auto-window label:has(input:disabled) { opacity:.56; cursor:default; }
+.auto-window input:disabled { cursor:default; }
+.auto-window input[type=checkbox] { appearance:none; margin-left:auto; width:26px; height:26px; border:2px solid #af7730; background:#fff4d7; border-radius:6px; box-shadow:inset 0 1px 4px #6f451b33; }
+.auto-window input[type=checkbox]:checked { background:linear-gradient(#346656,#112f2a); border-color:#e5a632; }
+.auto-window input[type=checkbox]:checked::after { content:""; display:block; width:15px; height:9px; border:solid #ffd460; border-width:0 0 3px 3px; transform:translate(4px,5px) rotate(-45deg); }
+.auto-window .au-fair { font-size:16px; color:#314f3b; }
+.auto-window .au-fair input { margin:0; }
+.au-bar { display:grid; grid-template-columns: repeat(8,1fr); padding:13px 7px; background:linear-gradient(#224f43,#10322e); border:2px solid #a57b3f; border-radius:13px; margin-bottom:11px; }
+.au-bar label { flex-direction:column; position:relative; gap:8px; justify-content:space-between; }
+.au-bar label:not(:has(input)) { cursor:default; }
+.au-bar label b { position:absolute; top:-5px; left:2px; color:#443022; background:#fff0c5; border-radius:4px; width:19px; text-align:center; font-size:14px; }
+.au-bar label>span { display:grid; place-items:center; width:54px; height:54px; overflow:hidden; border:2px solid #9b7e56; border-radius:10px; background:linear-gradient(#2c4041,#172126); color:#bea577; }
+.au-bar label>span:has(>img) { border-color:#edb658; }
+.au-bar label>span>img:not(.ui-item) { width:100%; height:100%; }
+.au-bar small { color:#b0c3b9; font-size:14px; }
+.auto-window .au-bar input { margin:auto; }
+.auto-window input[type=range] {
+  --fill:#509773; flex:1; min-width:60px; height:14px; border-radius:10px; appearance:none; border:2px solid #6b4a2b;
+  background:linear-gradient(to right, var(--fill) var(--au-pct), #533821 var(--au-pct));
+}
+.auto-window input[name=hp] { --fill:#e76758; }
+.auto-window input[name=mp] { --fill:#499de6; }
+.auto-window input[type=range]::-webkit-slider-thumb {
+  appearance:none; width:24px; height:24px; border-radius:50%; border:2px solid #814d19;
+  background:linear-gradient(#fffab4,#e99922); box-shadow:inset 0 0 0 2px #ffedb5,0 2px 4px #64361266;
+}
+.au-body strong { min-width:62px; font-size:18px; text-align:right; }
+.au-stop { background:#f7dfad; padding:13px 17px; min-height:82px; color:#6d4218; border:1px solid #d59945; border-radius:11px; font-weight:600; margin-top:12px; }
+.au-stop small { display:block; color:#815835; font-size:15px; font-weight:500; }
+.auto-window :is(.au-more,.au-party-button) { width:100%; height:57px; margin-top:20px; padding:0 18px; font-size:20px; }
+.au-more small { margin-left:auto; color:#ffdf9f; order:0; }
+.au-more b,.au-party-button b { font-size:32px; }
+.au-party-button b { margin-left:auto; }
+.au-scene,.au-party { border-radius:14px; border:2px solid #a87936; color:#ffefca; overflow:hidden; }
+.au-scene { background:var(--au-meadow) center/cover; height:188px; position:relative; }
+.au-scene span { position:absolute; top:9px; left:9px; border-radius:10px; background:#133931da; padding:5px 12px; font-size:16px; }
+.au-scene img,.au-ring { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); }
+.au-scene img { height:51%; }
+.au-ring { aspect-ratio:2.1; border:3px dashed #fff6c3; border-radius:50%; background:#fff89733; transition:width .18s; }
+.au-party { min-height:81px; padding:10px 20px; background:linear-gradient(90deg,#0d2e28dc,#29594880),var(--au-meadow) center/cover; font-weight:600; font-size:20px; }
+.au-body p { font-size:17px; color:#654829; }
+.au-body .au-tip { min-height:52px; margin-bottom:15px; }
+.auto-window footer { padding:0 36px; color:#e6eddf; font-size:16px; }
+.auto-window footer span { flex:1; line-height:1.35; }
+.auto-window .au-error { color:#ffc78a; }
+.auto-window footer button { min-width:176px; height:42px; border-radius:9px; border:2px solid #714412; background:linear-gradient(#fff9e6,#f4dcad); color:#5b3716; font-size:19px; box-shadow:inset 0 0 0 2px #ffefc5,0 2px #462804; }
+.auto-window footer .au-go { background:linear-gradient(#ffdc86,#e7a536); }
+.auto-window.au-narrow .au-body { grid-template-columns:1fr; gap:22px; }
+.au-narrow .au-body section+section { border-left:0; }
+.auto-window.au-narrow header b { font-size:24px; }
+.auto-window.au-narrow footer { padding:0 19px; font-size:14px; }
+.auto-window.au-narrow footer button { min-width:108px; }
