@@ -623,10 +623,12 @@ async function main() {
     // ---------- 9 ----------
     await check(9, "ข ปิดหน้าเกม · ก เห็น ข ออฟไลน์พร้อมเวลาเห็นล่าสุด · ข เปิดใหม่ ออนไลน์ รายชื่อกลับมาครบ", async () => {
       await b.send("Page.navigate", { url: "about:blank" });
+      // (G18.22) งบ 30 วินาที: ปิดหน้าตอนเครื่องหนักซ็อกเก็ตอาจไม่ปิดเรียบร้อย เซิร์ฟเวอร์รู้จากปิงไม่ตอบ (3 วินาที × 2 ≈ 6–9 วินาที)
+      // + เผื่อย้ายแมพ FRIENDS.travelGraceMs 8 วินาที + รอบส่ง syncMs 1 วินาที ≈ 15–18 วินาทีก่อนเครื่องช้า · 20 วินาทีเดิมตึงเกิน
       const off = await waitFor("ก เห็น ข ออฟไลน์", async () => {
         const f = friendOf(await snapOf(a), NAMES.b);
         return f && !f.online ? f : undefined;
-      }, 20_000).catch(() => undefined);
+      }, 30_000).catch(() => undefined);
       await sleep(400);
       const ago = await a.eval(`document.querySelector('${rowSel(idB)} .frd-ago')?.textContent ?? ""`);
       await a.shot("09a-offline");
