@@ -444,13 +444,16 @@ async function main() {
       const rect = await a.eval(panelRect);
       const inside = rect && rect.left >= 0 && rect.top >= 0 && rect.right <= rect.w + 0.5 && rect.bottom <= rect.h + 0.5;
       const empty = await a.where(".frd-empty");
+      // ปุ่ม + เพิ่มเพื่อน อยู่ในแผงทั้งปุ่ม (เคยล้นขอบขวา 17 ธ.ค.)
+      const addInside = await a.eval(`(() => { const p = document.querySelector(".frd-panel").getBoundingClientRect(); const b = document.querySelector(".frd-add").getBoundingClientRect(); return b.width > 0 && b.left >= p.left && b.right <= p.right - 4; })()`);
       await a.shot("02-panel-empty");
-      return { pass: open1 && inside && !!empty, detail: `เปิด ${open1 ? "ใช่" : "ไม่"} · กล่อง ${rect ? `${Math.round(rect.left)},${Math.round(rect.top)}–${Math.round(rect.right)},${Math.round(rect.bottom)} ในจอ ${rect.w}x${rect.h}` : "ไม่เห็น"}` };
+      return { pass: open1 && inside && !!empty && addInside, detail: `ปุ่มเพิ่มเพื่อนอยู่ในแผง ${addInside ? "ใช่" : "ไม่"} · เปิด ${open1 ? "ใช่" : "ไม่"} · กล่อง ${rect ? `${Math.round(rect.left)},${Math.round(rect.top)}–${Math.round(rect.right)},${Math.round(rect.bottom)} ในจอ ${rect.w}x${rect.h}` : "ไม่เห็น"}` };
     });
 
     // ---------- 3 ----------
     await check(3, "ก พิมพ์ชื่อ ข → เพิ่มเพื่อน → ยืนยันส่งคำขอ · ข เห็นคำขอเข้า (ป้ายแท็บ 1)", async () => {
       await requestByName(a, NAMES.b);
+      const addTyped = await a.eval(`(() => { const p = document.querySelector(".frd-panel").getBoundingClientRect(); const b = document.querySelector(".frd-add").getBoundingClientRect(); return b.right <= p.right - 4; })()`);
       const sa = await waitFor("ก เห็นคำขอที่ส่ง", async () => {
         const s = await snapOf(a);
         return has(s?.outgoing, NAMES.b) ? s : undefined;
@@ -465,7 +468,7 @@ async function main() {
       await waitFor("ข แผงเพื่อนเปิด", async () => (await b.social())?.panelOpen, 4_000);
       const badge = await b.eval(`document.querySelector(".frd-tab[data-tab=requests] .frd-badge")?.textContent ?? ""`);
       await b.shot("03-badge");
-      return { pass: !!sa && !!sb && r?.ok && event && badge === "1", detail: `ผล ${r?.ok ? "สำเร็จ" : r?.reason} · ข ได้แจ้ง ${event ? "ใช่" : "ไม่"} · ป้าย "${badge}"` };
+      return { pass: !!sa && !!sb && r?.ok && event && badge === "1" && addTyped, detail: `ปุ่มเพิ่มเพื่อนในแผงหลังพิมพ์ ${addTyped ? "ใช่" : "ไม่"} · ผล ${r?.ok ? "สำเร็จ" : r?.reason} · ข ได้แจ้ง ${event ? "ใช่" : "ไม่"} · ป้าย "${badge}"` };
     });
 
     // ---------- 4 ----------

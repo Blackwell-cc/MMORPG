@@ -272,6 +272,8 @@ export class FriendsPanel {
       Math.floor(now / 30_000),
       blocks ? blocks.list() : null,
       !!this.deps.whisper(),
+      // เพื่อนที่อยู่ในปาร์ตี้เรา (ปุ่มชวนปิด) เปลี่ยนได้โดยรายชื่อไม่เปลี่ยน
+      (this.snap?.friends ?? []).filter((f) => this.deps.inMyParty(f.playerId)).map((f) => f.playerId),
     ]);
     if (!force && key === this.key) return;
     this.key = key;
@@ -887,7 +889,7 @@ function css(): string {
 .frd-badge{border-radius:20px;background:#bd432d;color:#fff;font-size:14px;min-width:22px;text-align:center;border:1px solid #8c321b;line-height:20px}
 .frd-main{flex:1;min-height:0;display:flex;flex-direction:column;padding:0 18px 18px}
 .frd-find-row{display:flex;align-items:center;gap:10px;margin:12px 0 4px;flex:none}
-.frd-find{flex:auto;display:flex;align-items:center;gap:15px;height:42px;border-radius:9px;background:#fffbf0;color:#796748;font-size:16px;border:1px solid #ba955b;padding:0 14px;box-shadow:inset 0 2px 2px #9b743022}
+.frd-find{flex:auto;min-width:0;display:flex;align-items:center;gap:15px;height:42px;border-radius:9px;background:#fffbf0;color:#796748;font-size:16px;border:1px solid #ba955b;padding:0 14px;box-shadow:inset 0 2px 2px #9b743022}
 .frd-find input{flex:1;min-width:0;border:0;background:none;font:inherit;color:#1b3733;outline:none}
 .frd-find input::placeholder{color:#796748}
 .frd-glass{position:relative;flex:none;border:2px solid currentColor;width:15px;height:15px;border-radius:50%}
@@ -897,6 +899,7 @@ function css(): string {
 .frd-light{background:linear-gradient(#fff8e8,#f8e8c5)!important;box-shadow:inset 0 0 0 2px #fff5d6aa,0 2px #80572d}
 .frd-gold{background:linear-gradient(#ffe9a6,#efb94f)!important;border-color:#a9601b!important;box-shadow:inset 0 0 0 2px #fff3b4ac,0 2px #8d511b}
 .frd-red{background:linear-gradient(#cd6346,#a43828)!important;border:1px solid #702b20!important;color:#fff6da!important;box-shadow:inset 0 0 0 1px #ffc49d,0 2px #5d241a}
+.frd-add{flex:none;white-space:nowrap}
 .frd-add b{font-size:25px;line-height:1}
 .frd-body{flex:1;min-height:0;overflow:auto;margin-right:-8px;padding-right:8px}
 .frd-list{display:flex;flex-direction:column}
