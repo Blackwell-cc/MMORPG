@@ -88,6 +88,9 @@ const { CONSUMABLES } = await import("@upclass/shared/data/consumables.ts");
 const { compileCollision, isBlocked } = await import("@upclass/shared/rules/collision.ts");
 const { RouteGrid, RouteFollower, eightWay, findRoute, routeLength } = await import(new URL("../../packages/client/src/logic/route.ts", import.meta.url).href);
 const { worldMapMarkers } = await import(new URL("../../packages/client/src/logic/world-map.ts", import.meta.url).href);
+const SKILL_TREE = await import(new URL("../../packages/client/src/logic/skill-tree.ts", import.meta.url).href);
+const SKILL_NODE_IDS = Object.keys(SKILL_TREE.SKILL_NODES);
+const SKILL_LINK_IDS = SKILL_TREE.skillLinks(undefined).map((l) => `${l.from}>${l.to}`);
 
 // ---------- ตัวเลือก ----------
 const args = process.argv.slice(2);
@@ -929,8 +932,11 @@ function arrowAt(r, slot) {
   const edge = r.popup.side === "below" ? slot.box.y + slot.box.h : slot.box.y;
   return Math.abs(t.x - cx) <= 2 && Math.abs(t.y - edge) <= 3;
 }
-// (G4.4 · แชมป์ 15 ธ.ค.) MP Job Lv ค่าสเตตัส (STR …) แสดงแล้ว · พลังต่อสู้ยังซ่อน (ยังไม่มีสูตร)
-const V88_HIDDEN_TEXT = ["UP Coin", "น้ำหนัก", "จัดอัตโนมัติ", "ความหายาก", "พลังต่อสู้"];
+// (G4.4 · แชมป์ 15 ธ.ค.) MP Job Lv ค่าสเตตัส (STR …) แสดงแล้ว
+// (G18.19 · แชมป์ 17 ธ.ค.) ส่วน "พลังต่อสู้" เปิดตามภาพ V109 ที่เจ้าของรับ (G4.10 → G4.11 coord/visual-handoff-growth-v109.md: ไอคอน 7 ชิ้น รอสูตร G4.5 ก่อนเปิดค่าจริง)
+// จึงย้ายจากรายการคำที่ต้องซ่อนไปตรวจแทนว่าไม่แต่งตัวเลขเอง: 7 แถวตาม combatIcons · ค่าที่ยังไม่มีสูตรเป็น "—" · HP สูงสุดตรงเซิร์ฟเวอร์
+const V88_HIDDEN_TEXT = ["UP Coin", "น้ำหนัก", "จัดอัตโนมัติ", "ความหายาก"];
+const V88_COMBAT_ROWS = ["พลังโจมตี", "พลังป้องกัน", "พลังโจมตีเวท", "ความแม่นยำ", "โอกาสคริติคอล", "ความเร็วโจมตี", "HP สูงสุด"];
 
 async function stepBag(page, playerName) {
   const NAME =
@@ -973,6 +979,10 @@ async function stepBag(page, playerName) {
       ch.hero.loaded;
     const text = await page.eval("document.querySelector('.d2.v88').innerText");
     const hiddenShown = V88_HIDDEN_TEXT.filter((t) => text.includes(t));
+    const combat = await page.eval(`(() => { const s = document.querySelector(".d2.v88 .v88-combat"); if (!s) return null;
+      return { head: s.querySelector(".v88-section")?.textContent ?? "", rows: [...s.querySelectorAll(".v88-combat-row")].map((r) => ({ label: r.querySelector("span")?.textContent ?? "", value: r.querySelector("b")?.textContent ?? "", icon: !!r.querySelector("img")?.complete && (r.querySelector("img")?.naturalWidth ?? 0) > 0 })) }; })()`);
+    const combatOk = !!combat && combat.head === "พลังต่อสู้" && combat.rows.length === V88_COMBAT_ROWS.length &&
+      combat.rows.every((row, i) => row.label === V88_COMBAT_ROWS[i] && row.icon && (row.label === "HP สูงสุด" ? row.value.replace(/\D/g, "") === String(stats.maxHp) : row.value === "—"));
     const rows = new Set(r.slots.filter((s) => s.visible).map((s) => s.row));
     // V97 (14 ธ.ค.): ไอคอนหมวด 7 ชิ้นโหลดครบ · พื้นช่องอุปกรณ์ว่างตามรหัสช่อง (ไม่เพิ่มลูก DOM) · ฉากหลัง glade
     // เงากลางแท่น (185,303) · ช่องเหรียญยึดขอบขวา x 522
@@ -1136,7 +1146,7 @@ async function stepBag(page, playerName) {
     const lockSends = diff.every((d) => /^lockItem \+2$/.test(d)) && diff.length === 1;
 
     const pass =
-      artOk && sameSlots && noCoinSlot && jellyArt && moneyOk && capOk && charOk && hiddenShown.length === 0 && rows.size === 6 &&
+      artOk && sameSlots && noCoinSlot && jellyArt && moneyOk && capOk && charOk && hiddenShown.length === 0 && combatOk && rows.size === 6 &&
       Object.values(v97).every(Boolean) &&
       first.side === "below" && first.arrow && first.inBag && first.info && first.selected && first.pointer && closedByButton &&
       last.row === 6 && last.side === "above" && last.arrow && last.inBag && last.info && last.pointer && escPopup &&
@@ -1146,7 +1156,7 @@ async function stepBag(page, playerName) {
       "1b",
       NAME,
       pass,
-      `ภาพครบ ${artOk} · ช่อง ${r.slots.length} ตรงเซิร์ฟเวอร์ ${sameSlots} (${items.length} กอง จำนวน ${items.map((s) => s.qty).join(",")}) · เหรียญไม่กินช่อง ${noCoinSlot} ป้ายเงิน "${r.wallet}" เซิร์ฟเวอร์ ${coins} · "${r.capacity}" · ไอคอน V93 ${jellyArt} · แถวที่เห็น ${rows.size} · ตัวละคร ${JSON.stringify({ name: ch.name, cls: ch.cls, hp: ch.hp, lv: ch.lv, pct: ch.lvPct })} ช่องอุปกรณ์ว่าง ${ch.equip.filter((e) => e.empty).length}/7 · V97 ${JSON.stringify(v97)} ช่องเหรียญ ${JSON.stringify(r.walletBox)} · ปุ่มเปิดกระเป๋าในเมนู (ไม่นับผล) ${JSON.stringify(menuCover)} · ซ่อน ${hiddenShown.length ? "หลุด " + hiddenShown.join(",") : "ครบ"} · แถวแรก ${JSON.stringify(first)} ปุ่มปิด ${closedByButton} · แถว ${last.row} ${JSON.stringify(last)} Esc ปิดกล่อง ${escPopup} · ที่มา "${p1.popup.from}" ราคา "${p1.popup.sell}" · ล็อก: โหมด ${lockMode} เซิร์ฟเวอร์ล็อก ${!!locked} ไม่เปิดกล่อง ${noPopupInLockMode} ออกโหมด ${lockModeOff} กล่อง ${lockedPopup} ปลดจากกล่อง ${!!unlocked} ${unlockedPopup} · หมวด ${JSON.stringify(cats)} ค้นหา ${searchNone}/${searchJelly} เรียงจำนวน ${sorted.slice(0, 3).join(",")}… · ล้อ+คลิกขวา กระเป๋า ${pokedBag.ok} (คลิกขวาเปิดกล่อง ${rightOpens}) ตัวละคร ${pokedChar.ok} ลาก ${dragOk} · Esc ปิด ${closed} · เปิดจากเมนูอีกครั้ง ${reopened} ปุ่ม X ปิด ${toggledClosed} · ส่งออก ${diff.join(", ") || "ไม่มี"}`,
+      `ภาพครบ ${artOk} · ช่อง ${r.slots.length} ตรงเซิร์ฟเวอร์ ${sameSlots} (${items.length} กอง จำนวน ${items.map((s) => s.qty).join(",")}) · เหรียญไม่กินช่อง ${noCoinSlot} ป้ายเงิน "${r.wallet}" เซิร์ฟเวอร์ ${coins} · "${r.capacity}" · ไอคอน V93 ${jellyArt} · แถวที่เห็น ${rows.size} · ตัวละคร ${JSON.stringify({ name: ch.name, cls: ch.cls, hp: ch.hp, lv: ch.lv, pct: ch.lvPct })} ช่องอุปกรณ์ว่าง ${ch.equip.filter((e) => e.empty).length}/7 · V97 ${JSON.stringify(v97)} ช่องเหรียญ ${JSON.stringify(r.walletBox)} · ปุ่มเปิดกระเป๋าในเมนู (ไม่นับผล) ${JSON.stringify(menuCover)} · ซ่อน ${hiddenShown.length ? "หลุด " + hiddenShown.join(",") : "ครบ"} · พลังต่อสู้ ${combatOk} ${JSON.stringify(combat?.rows.map((r) => `${r.label}=${r.value}${r.icon ? "" : "(ไม่มีไอคอน)"}`))} · แถวแรก ${JSON.stringify(first)} ปุ่มปิด ${closedByButton} · แถว ${last.row} ${JSON.stringify(last)} Esc ปิดกล่อง ${escPopup} · ที่มา "${p1.popup.from}" ราคา "${p1.popup.sell}" · ล็อก: โหมด ${lockMode} เซิร์ฟเวอร์ล็อก ${!!locked} ไม่เปิดกล่อง ${noPopupInLockMode} ออกโหมด ${lockModeOff} กล่อง ${lockedPopup} ปลดจากกล่อง ${!!unlocked} ${unlockedPopup} · หมวด ${JSON.stringify(cats)} ค้นหา ${searchNone}/${searchJelly} เรียงจำนวน ${sorted.slice(0, 3).join(",")}… · ล้อ+คลิกขวา กระเป๋า ${pokedBag.ok} (คลิกขวาเปิดกล่อง ${rightOpens}) ตัวละคร ${pokedChar.ok} ลาก ${dragOk} · Esc ปิด ${closed} · เปิดจากเมนูอีกครั้ง ${reopened} ปุ่ม X ปิด ${toggledClosed} · ส่งออก ${diff.join(", ") || "ไม่มี"}`,
     );
   } catch (err) {
     await page.shot("01b-fail");
@@ -1969,12 +1979,13 @@ async function openSkills(page, what) {
   if (!btn) throw new Error("ไม่พบปุ่มสกิลในเมนู");
   const bc = center(btn.box);
   await page.click(bc.x, bc.y);
-  return skillsWait(page, what, (r) => r.open && r.artReady && r.nodes.length === 11 && /\d/.test(r.points), 10_000);
+  // (G18.20 · แชมป์ 17 ธ.ค.) จำนวนช่องอ่านจาก SKILL_NODES ที่หน้าต่างใช้วาด (G4.15 เจ้าของเลือกเปิดครบ 16 สกิล 3 สาย 5/6/5) ไม่ตั้งเลขตายตัว
+  return skillsWait(page, what, (r) => r.open && r.artReady && r.nodes.length === SKILL_NODE_IDS.length && SKILL_NODE_IDS.every((id) => r.nodes.some((n) => n.id === id)) && /\d/.test(r.points), 10_000);
 }
 const pointsOf = (r) => Number(/(\d+)/.exec(r?.points ?? "")?.[1] ?? NaN);
 
 /**
- * 4k: ปุ่มสกิลในเมนู (เมาส์จริง) เปิดผังสกิล → 11 ช่องอยู่ในหน้าต่าง ไม่ทับแถบลัด สกิลที่ยังไม่มีท่าในเกมเป็นสีเทา
+ * 4k: ปุ่มสกิลในเมนู (เมาส์จริง) เปิดผังสกิล → ทุกช่องของ SKILL_NODES (16 ช่องตั้งแต่ G4.15) อยู่ในหน้าต่าง ไม่ทับแถบลัด สกิลที่ยังไม่มีท่าในเกมเป็นสีเทา
  * → คลิกดาบกวาด กด "อัปเป็น Lv. N" → ส่ง learnSkills 1 ครั้ง เซิร์ฟเวอร์ตอบผ่าน ใช้ 1 แต้ม ระดับ +1 · Esc ปิด
  * → รีโหลดหน้า (ตัวเดิม) เปิดใหม่ ระดับยังเป็นค่าใหม่ แต้มเหลือเท่าเดิม
  * ตัวละครใหม่ Job Lv 1 มี 0 แต้ม: เซิร์ฟเวอร์ทดสอบต้องใส่ --job-level-for "เมืองข-=2" (ให้ 1 แต้ม)
@@ -1999,7 +2010,8 @@ async function stepSkills(page) {
       hotbarFree: !!hotbar && f.y + f.h <= hotbar.slotTop,
       grey: r0.nodes.filter((n) => n.state === "not-in-game").length === NOT_IN_GAME,
       sweep: sweep0?.state === "learned",
-      links: r0.links.length === 8,
+      // (G18.20) เส้นเงื่อนไขตาม skillLinks() ชุดเดียวกับที่หน้าต่างวาด ครบทุกคู่ ไม่ตั้งเลขตายตัว
+      links: r0.links.length === SKILL_LINK_IDS.length && SKILL_LINK_IDS.every((id) => r0.links.some((l) => l.link === id)),
     };
     const left0 = pointsOf(r0);
     const rank0 = sweep0?.rank ?? NaN;
