@@ -1,3 +1,4 @@
+import { WEST_OPEN } from "@upclass/shared/data/west-access.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { HOLLOWWOOD_01 as forest, MEADOW_01 as field } from "@upclass/shared/data/maps.ts";
@@ -13,7 +14,7 @@ const west = field.links!.find(g => g.id === "hollow-gate")!;
 const east = forest.links!.find(g => g.id === "meadow-hollow")!;
 const south = forest.links!.find(g => g.id === "moss-pass")!;
 
-test("G9.32 • forest access requires the server flag, south pass always remains closed", () => {
+test("G9.32 • forest access requires the server flag, south pass requires additional opt-in", () => {
   assert.equal(roomForMap(forest.id), HOLLOWWOOD_OPEN ? ROOM_HOLLOWWOOD : undefined);
   assert.equal(west.to, HOLLOWWOOD_OPEN ? forest.id : null);
   assert.equal(checkLinks(west, field)?.to ?? null, west.to);
@@ -21,8 +22,8 @@ test("G9.32 • forest access requires the server flag, south pass always remain
   assert.equal(east.to, field.id);
   assert.equal(west.y, east.y);
   assert.ok(east.x > forest.width * .9 && west.x < field.width * .1);
-  assert.equal(south.to, null);
-  assert.equal(checkLinks(south, forest), null);
+  assert.equal(south.to, WEST_OPEN ? "forest-stairs-01" : null);
+  assert.equal(checkLinks(south, forest)?.to ?? null, south.to);
   assert.equal(forest.links!.length, 2);
   assert.equal(field.links!.find(l => l.id === "cave")!.to, null);
 });
