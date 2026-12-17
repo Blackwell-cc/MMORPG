@@ -14,7 +14,7 @@ import { HOLLOWWOOD_OPEN } from "@upclass/shared/data/meadow-gates.ts";
 import { INVITE_REJECT_CODE, INVITE_TEXT, SERVER_FULL_CODE, SERVER_FULL_TEXT } from "@upclass/shared/beta.ts";
 import { createServer } from "../../src/app.ts";
 import { readBetaConfig } from "../../src/beta/config.ts";
-import { isInstrumented } from "../../src/beta/instrument.ts";
+import { closeWindow, isInstrumented } from "../../src/beta/instrument.ts";
 import { betaServerSetup } from "../../src/beta/setup.ts";
 import { createMemoryServices } from "../../src/testing/memory-services.ts";
 import { freePort } from "../rooms/boot-free-port.ts";
@@ -105,6 +105,18 @@ test("/health ตอบรุ่น เวลาเปิด ห้อง ผู
   assert.equal(typeof h.players, "number");
   assert.equal(typeof h.rooms, "number");
   assert.equal(h.inviteRequired, true);
+  assert.equal("windows" in h, false, "/health ปกติไม่ส่งช่วง 5 วินาที");
+});
+
+test("/health?windows=<ms> ส่งช่วงละ 5 วินาทีที่จบหลังเวลานั้น · ค่าแปลก = ทั้งหมด (G18.23)", async () => {
+  const w = closeWindow();
+  const all = (await (await fetch(`${base()}/health?windows=0`)).json()) as { windowMs: number; windows: Array<{ end: number; loopMaxMs: number }> };
+  assert.equal(all.windowMs, 5000);
+  assert.ok(all.windows.some((x) => x.end === w.end));
+  const odd = (await (await fetch(`${base()}/health?windows=abc`)).json()) as { windows: unknown[] };
+  assert.equal(odd.windows.length, all.windows.length);
+  const none = (await (await fetch(`${base()}/health?windows=${w.end}`)).json()) as { windows: Array<{ end: number }> };
+  assert.ok(none.windows.every((x) => x.end > w.end));
 });
 
 test("/beta บอกหน้าเกมว่าต้องใช้รหัส · /beta/invite ตรวจรหัส ผิด = 403 พร้อมเหตุภาษาไทย", async () => {
