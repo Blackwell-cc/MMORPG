@@ -124,7 +124,8 @@ test("SQLite: ปิดเปิดเซิร์ฟเวอร์ใหม่
 });
 
 test("SQLite: อัปเดตไฟล์รุ่น 9 → 10 · ชื่อเดิมอยู่ครบ (ซ้ำกันอยู่ก็ได้) ทุกตัวยังไม่ตั้งชื่อ · ตั้งชื่อเดิมของตัวเองได้", async () => {
-  assert.equal(SCHEMA_VERSION, 10);
+  // (แชมป์ ทีม E 16 ธ.ค.) รุ่น 11 เพื่อนต่อท้ายแล้ว: ทดสอบขั้น 9 → 10 ตรง ๆ แล้วเปิดด้วยตัวบันทึก (อัปเดตต่อถึงรุ่นล่าสุด)
+  assert.ok(SCHEMA_VERSION >= 10);
   const file = joinPath(dir, "v9.sqlite");
   const db = new DatabaseSync(file);
   migrate(db, 9);
@@ -133,7 +134,7 @@ test("SQLite: อัปเดตไฟล์รุ่น 9 → 10 · ชื่�
     INSERT INTO players (player_id, player_key, name, level, exp, created_at, updated_at) VALUES ('p2', 'k2', 'Hunter', 2, 0, 0, 0);
     INSERT INTO players (player_id, player_key, name, level, exp, created_at, updated_at) VALUES ('p3', 'k3', 'Hunter', 1, 0, 0, 0);
   `);
-  migrate(db);
+  migrate(db, 10);
   assert.equal((db.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, 10);
   db.close();
 

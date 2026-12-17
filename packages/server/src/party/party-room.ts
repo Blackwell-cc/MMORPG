@@ -2,9 +2,11 @@
 // ห้องเรียก attachPartyRoom(this, ...) ใน onCreate และ detach() ใน onDispose เท่านั้น
 // ตะขอนี้รับข้อความ C2S.party* (ห้องที่ไม่มีตัวรับข้อความจะตัดการเชื่อมต่อ จึงต้องรับทุกห้อง) และอ่านที่นั่งจากสถานะห้อง
 // ไม่แตะ onJoin onLeave onDrop: บริการเห็นการเข้า ออก หลุด และย้ายแมพจาก state.players เอง
+// (G11.16 G11.17 G11.19 · 16 ธ.ค.) ตะขอเดียวกันลงทะเบียนห้องกับบริการเพื่อนด้วย (C2S.friend C2S.profile) ห้องไม่ต้องแก้เพิ่ม
 import { C2S, type PartyAction } from "@upclass/shared";
 import type { PartyOf } from "@upclass/shared/rules/party.ts";
 import { getPartyService, type PartyRoomLink, type PartyService, type SeatView } from "./party-service.ts";
+import { getSocialService, type SocialService } from "../social/social-service.ts";
 
 /** ผู้เล่นในสถานะห้อง (PlayerState ของ rooms/state.ts) ส่วนที่ปาร์ตี้อ่าน */
 interface SeatState {
@@ -32,6 +34,8 @@ export interface PartyRoomOptions {
   /** มานาของผู้เล่น (ห้องเก็บใน GrowthSeat ไม่อยู่ในสถานะ) · ไม่ส่ง = แสดง "—" */
   mpOf?(playerId: string): { mp: number; maxMp: number } | undefined;
   service?: PartyService;
+  /** (G11.17) บริการเพื่อน · ไม่ส่ง = ตัวเดียวของเซิร์ฟเวอร์ */
+  social?: SocialService;
 }
 
 export interface PartyRoomHandle {
@@ -79,6 +83,14 @@ export function attachPartyRoom(room: PartyHostRoom, options: PartyRoomOptions =
     });
   }
   service.addRoom(link);
+  const social = options.social ?? getSocialService();
+  room.onMessage(C2S.friend, (client, message) => {
+    social.handleFriend(link, client.sessionId, message).catch((err) => console.error("[friends] friend ไม่สำเร็จ", err));
+  });
+  room.onMessage(C2S.profile, (client, message) => {
+    social.handleProfile(link, client.sessionId, message).catch((err) => console.error("[friends] profile ไม่สำเร็จ", err));
+  });
+  social.addRoom(link);
   return {
     link,
     killPartyOf() {
@@ -90,6 +102,7 @@ export function attachPartyRoom(room: PartyHostRoom, options: PartyRoomOptions =
     },
     detach() {
       service.removeRoom(link);
+      social.removeRoom(link);
     },
   };
 }

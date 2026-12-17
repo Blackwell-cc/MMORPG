@@ -42,6 +42,12 @@ export const C2S = {
   partyLead: "partyLead",
   partyFollow: "partyFollow",
   partyRules: "partyRules",
+  /**
+   * (G11.16 G11.17 G11.19 แชมป์ ทีม E 16 ธ.ค.) เพื่อนและโปรไฟล์ · ทุ่งและเมือง · ทุกข้อความมี requestId · รูปข้อมูลใน social.ts
+   * friend = ขอ ตอบรับ ปฏิเสธ ยกเลิก ลบ ติดดาว (FriendMessage) คำตอบ S2C.friendResult · profile = ดูโปรไฟล์ (ProfileMessage) คำตอบ S2C.profileResult
+   */
+  friend: "friend",
+  profile: "profile",
   /** (ลูกทีม ข เพิ่ม 12 ธ.ค.) คุยกับ NPC หรือเปิดกระดาน */
   interact: "interact",
   /** (ลูกทีม ก เพิ่ม 13 ธ.ค.) ขอ Dash (กด Shift) ใช้ได้ทั้งทุ่งและเมือง · ค่าใน data/dash.ts · ดู DashMessage */
@@ -320,6 +326,14 @@ export const S2C = {
   partyInvites: "partyInvites",
   partyResult: "partyResult",
   partyEvent: "partyEvent",
+  /**
+   * (G11.16 G11.17 G11.19 แชมป์ ทีม E 16 ธ.ค.) เพื่อนและโปรไฟล์ · รูปข้อมูลใน social.ts
+   * friends = รายชื่อเพื่อนและคำขอทั้งก้อน (FriendsSnapshot) · friendResult = ผลคำขอ · friendEvent = แจ้งสั้น · profileResult = โปรไฟล์ (ProfileResult)
+   */
+  friends: "friends",
+  friendResult: "friendResult",
+  friendEvent: "friendEvent",
+  profileResult: "profileResult",
   inventory: "inventory",
   rejected: "rejected",
   /** (ลูกทีม ข เพิ่ม 12 ธ.ค.) คำตอบของ C2S.interact · ปฏิเสธส่งเป็น rejected: too-far / not-interactive / unknown-target */

@@ -7,6 +7,7 @@ import type { ItemService } from "./items/item-service.ts";
 import type { StorageService } from "./items/storage-service.ts";
 import type { ShopService } from "./shop/shop-service.ts";
 import type { GrowthLedger } from "./persistence/types.ts";
+import type { FriendLedger } from "./social/friend-ledger.ts";
 
 export interface ServerServices {
   save: SaveStore;
@@ -41,6 +42,11 @@ export interface ServerServices {
    * createDurableServices() ใส่ตัว SQLite ให้แล้ว · createMemoryServices() ใส่ตัวในหน่วยความจำ
    */
   storage?: StorageService;
+  /**
+   * (แชมป์ ทีม E เพิ่ม 16 ธ.ค. G11.17 G11.19) เพื่อนและคำขอเป็นเพื่อน (ฐานข้อมูลรุ่น 11) · ไม่ใส่ = ใช้เพื่อนไม่ได้ (friendResult "unavailable-service") แต่ดูโปรไฟล์คนในห้องได้
+   * createDurableServices() ใส่ตัว SQLite ให้แล้ว · createMemoryServices() ใส่ตัวในหน่วยความจำ
+   */
+  friends?: FriendLedger;
 }
 
 let current: ServerServices | null = null;

@@ -43,6 +43,8 @@ export interface DurableServices extends ServerServices {
   growth: SaveBackend;
   /** (คลัง N10) ฝากและถอน ไฟล์เดียวกับ save */
   storage: StorageService;
+  /** (รุ่น 11 G11.17 · แชมป์ ทีม E) เพื่อนและคำขอ ไฟล์เดียวกับ save */
+  friends: SaveBackend;
 }
 
 /** ระบบบันทึกถาวร (SQLite) + ระบบของบนพื้น + แมพล่าสุดและภารกิจ ใช้แทน createMemoryServices() ได้ทันที */
@@ -58,5 +60,6 @@ export function createDurableServices(dbFile: string, options: DurableOptions = 
     equipment: createEquipmentService(save, { bag: options.loot }),
     growth: save,
     storage: createStorageService(save, { bag: options.loot }),
+    friends: save,
   };
 }
