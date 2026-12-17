@@ -1,12 +1,26 @@
 // (G17.8 แชมป์ ทีม F 16 ธ.ค. 2026) สำรองเซฟขณะเปิดใช้งาน หมุนเวียนเก็บ N ชุด และกู้คืนแล้วเซิร์ฟเวอร์อ่านได้จริง
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import fs, { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
+import { DatabaseSync } from "node:sqlite";
 import { tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { createDurableServices, SCHEMA_VERSION } from "../../src/persistence/index.ts";
-import { backupSave, inspectSave, listBackups, restoreSave } from "../../src/beta/backup.ts";
+import {
+  backupSave,
+  inspectSave,
+  listBackups,
+  pickBackupsToRemove,
+  restoreSave,
+  saveLeftoverProblem,
+  scheduleBackups,
+  type BackupResult,
+} from "../../src/beta/backup.ts";
 
+const root = fileURLToPath(new URL("../../../../", import.meta.url));
 const dir = mkdtempSync(join(tmpdir(), "upclass-backup-"));
 after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }));
 
@@ -76,4 +90,325 @@ test("กู้คืนจากไฟล์เสียหรือไม่�
   assert.throws(() => restoreSave(junk, save));
   assert.throws(() => restoreSave(join(dir, "bad", "missing.sqlite"), save), /ไฟล์สำรองใช้ไม่ได้/);
   assert.equal(inspectSave(save).players, 1);
+});
+
+// ---- G17.11 / G17.12 (แชมป์ 17 ธ.ค. 2026) ตามที่ทีม B ตรวจ: เปิดปิดถี่ไม่ดันชุดดีทิ้ง · กู้พังกลางทางเซฟเดิมไม่หาย ----
+
+async function makeSave(name: string, label: string): Promise<{ save: string; backups: string }> {
+  const save = join(dir, name, "beta.sqlite");
+  const s = createDurableServices(save);
+  await s.save.loadOrCreatePlayer(KEY_A, label);
+  await s.save.close();
+  return { save, backups: join(dir, name, "backups") };
+}
+
+const at = (day: number, h = 0, m = 0) => new Date(Date.UTC(2026, 11, day, h, m));
+const names = (files: string[]) => files.map((f) => basename(f));
+
+test("เปิดเซิร์ฟเวอร์ใหม่ขณะชุดล่าสุดยังใหม่: ไม่สำรองตอนเปิด รอจนครบรอบนับจากชุดล่าสุด", async (t) => {
+  const { save, backups } = await makeSave("restart", "เปิดปิดถี่");
+  backupSave(save, backups, 7, at(17, 8));
+  t.mock.timers.enable({ apis: ["setTimeout", "setInterval", "Date"], now: at(17, 9).getTime() });
+  const results: { ok: boolean; result?: BackupResult }[] = [];
+  const stop = scheduleBackups(save, { dir: backups, everyHours: 24, keep: 7 }, (r) => results.push(r));
+  try {
+    t.mock.timers.tick(60_000);
+    assert.equal(results.length, 0, "ชุดล่าสุดอายุ 1 ชม. ไม่ต้องสำรองตอนเปิด");
+    t.mock.timers.tick(22 * 3_600_000);
+    assert.equal(results.length, 0, "ยังไม่ครบ 24 ชม. นับจากชุด 08:00");
+    t.mock.timers.tick(59 * 60_000);
+    assert.equal(results.length, 1, "ครบ 24 ชม. พอดีแล้วสำรอง");
+    assert.equal(results[0]!.ok, true);
+    assert.equal(basename(results[0]!.result!.file), "beta-20261218-080000.sqlite");
+    t.mock.timers.tick(24 * 3_600_000);
+    assert.equal(results.length, 2, "แล้วทุก 24 ชม.");
+  } finally {
+    stop();
+  }
+});
+
+test("เปิดเซิร์ฟเวอร์ครั้งแรกหรือชุดล่าสุดเก่ากว่ารอบ: สำรองหลังเปิด 1 นาทีเหมือนเดิม", async (t) => {
+  const { save, backups } = await makeSave("first", "ครั้งแรก");
+  t.mock.timers.enable({ apis: ["setTimeout", "setInterval", "Date"], now: at(17, 9).getTime() });
+  const results: unknown[] = [];
+  const stop = scheduleBackups(save, { dir: backups, everyHours: 24, keep: 7 }, (r) => results.push(r));
+  try {
+    t.mock.timers.tick(60_000);
+    assert.equal(results.length, 1);
+  } finally {
+    stop();
+  }
+});
+
+test("หมุนเวียนตามวัน: ชุดดีของ 10 ธ.ค. ไม่ถูกดันทิ้งโดยการสำรอง 7 ครั้งห่าง 5 นาทีในวันเดียว", async () => {
+  const { save, backups } = await makeSave("crashloop", "ชุดดี");
+  const good = backupSave(save, backups, 7, at(10, 12));
+  for (let i = 0; i < 7; i++) backupSave(save, backups, 7, at(17, 9, i * 5));
+  assert.deepEqual(names(listBackups(save, backups)), [
+    "beta-20261217-093000.sqlite",
+    "beta-20261217-092500.sqlite",
+    "beta-20261217-092000.sqlite",
+    basename(good.file),
+  ]);
+});
+
+test("หมุนเวียนตามวัน: เก็บชุดล่าสุดของแต่ละวันย้อนหลัง keep วัน + 3 ชุดล่าสุดเสมอ", () => {
+  const files: string[] = [];
+  for (let d = 10; d >= 1; d--) for (const h of ["180000", "120000"]) files.push(`beta-202612${String(d).padStart(2, "0")}-${h}.sqlite`);
+  const removed = new Set(pickBackupsToRemove(files, 7));
+  const kept = files.filter((f) => !removed.has(f));
+  assert.deepEqual(kept, [
+    "beta-20261210-180000.sqlite",
+    "beta-20261210-120000.sqlite",
+    "beta-20261209-180000.sqlite",
+    "beta-20261208-180000.sqlite",
+    "beta-20261207-180000.sqlite",
+    "beta-20261206-180000.sqlite",
+    "beta-20261205-180000.sqlite",
+    "beta-20261204-180000.sqlite",
+  ]);
+});
+
+test("ชุดสำรองใหม่ตรวจไม่ผ่าน: ไม่ลบชุดเก่าเลย ไม่นับเป็นชุดล่าสุด (ทั้งตัวตั้งเวลาและ beta:backup)", async () => {
+  const { save, backups } = await makeSave("badnew", "ชุดดี");
+  for (let d = 1; d <= 4; d++) backupSave(save, backups, 7, at(d));
+  const before = listBackups(save, backups);
+  // เซฟกลายเป็นไฟล์ SQLite ที่ไม่ใช่เซฟเกม (ไม่มีตาราง players)
+  for (const suffix of ["", "-wal", "-shm"]) rmSync(save + suffix, { force: true });
+  const db = new DatabaseSync(save);
+  db.exec("CREATE TABLE other (x INTEGER)");
+  db.close();
+  assert.throws(() => backupSave(save, backups, 1, at(5)), /ตรวจไม่ผ่าน.*ไม่ลบชุดเก่า/);
+  assert.deepEqual(listBackups(save, backups), before);
+  assert.ok(existsSync(join(backups, "beta-20261205-000000.sqlite.bad")), "ชุดเสียเก็บไว้ดูสาเหตุ");
+  const cli = runTool("beta-backup.mjs", ["--file", save, "--dir", backups, "--keep", "1"]);
+  assert.equal(cli.status, 1, cli.stdout + cli.stderr);
+  assert.match(cli.stderr, /ไม่ลบชุดเก่า/);
+  assert.deepEqual(listBackups(save, backups), before);
+  assert.equal(readdirSync(backups).filter((f) => f.endsWith(".bad")).length, 1, "ชุดเสียเก็บแค่ชุดล่าสุด");
+});
+
+test("สำรองแล้วเก็บกวาด .part ที่ค้างนานจากเครื่องดับกลางทาง ไม่แตะ .part ที่เพิ่งเริ่ม", async () => {
+  const { save, backups } = await makeSave("parts", "กวาด");
+  mkdirSync(backups, { recursive: true });
+  const stale = join(backups, "beta-20261201-000000.sqlite.part");
+  const fresh = join(backups, "beta-20261201-000001.sqlite.part");
+  const other = join(backups, "other-20261201-000000.sqlite.part");
+  for (const f of [stale, fresh, other]) writeFileSync(f, "ค้าง");
+  const old = (Date.now() - 2 * 3_600_000) / 1000;
+  utimesSync(stale, old, old);
+  utimesSync(other, old, old);
+  backupSave(save, backups, 7, at(2));
+  assert.equal(existsSync(stale), false);
+  assert.equal(existsSync(fresh), true);
+  assert.equal(existsSync(other), true, "ไม่แตะไฟล์ของเซฟอื่น");
+});
+
+test("กู้คืนแล้วคัดลอกไม่สำเร็จ: เซฟเดิมยังอยู่ที่เดิม ไม่เกิดเซฟว่างตอนเปิดใหม่", async () => {
+  const save = join(dir, "rfail", "beta.sqlite");
+  const live = createDurableServices(save);
+  await live.save.loadOrCreatePlayer(KEY_A, "ต้องไม่หาย");
+  const b = backupSave(save, join(dir, "rfail", "backups"), 7, at(16));
+  await live.save.loadOrCreatePlayer(KEY_B, "หลังสำรอง");
+  await live.save.close();
+  // ทำให้ขั้นคัดลอกพัง (แทนดิสก์เต็มหรือ EPERM): มีโฟลเดอร์ชื่อเดียวกับไฟล์พักชั่วคราว
+  mkdirSync(`${save}.restoring`);
+  assert.throws(() => restoreSave(b.file, save, at(17)), /เซฟเดิมยังอยู่ที่เดิม/);
+  assert.ok(existsSync(save), "เซฟเดิมต้องยังอยู่");
+  assert.equal(inspectSave(save).players, 2);
+  assert.deepEqual(readdirSync(dirname(save)).filter((f) => f.includes("before-restore")), [], "ยังไม่ย้ายอะไรออก");
+  rmSync(`${save}.restoring`, { recursive: true });
+  // ทางปกติ: กู้ได้ ไม่เหลือไฟล์พัก กู้ซ้ำวินาทีเดียวกันไม่ทับไฟล์เดิมที่ย้ายไว้
+  const first = restoreSave(b.file, save, at(17));
+  const second = restoreSave(b.file, save, at(17));
+  assert.equal(first.players, 1);
+  assert.equal(existsSync(`${save}.restoring`), false);
+  assert.notEqual(first.keptAs, second.keptAs);
+  assert.equal(inspectSave(first.keptAs!).players, 2);
+});
+
+function cleanEnv(): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = { ...process.env };
+  for (const k of Object.keys(env)) if (k.startsWith("UPCLASS_") || k === "PORT") delete env[k];
+  return env;
+}
+
+function runTool(script: string, args: string[], extra: NodeJS.ProcessEnv = {}) {
+  return spawnSync(process.execPath, [join(root, "tools", script), ...args], { cwd: root, env: { ...cleanEnv(), ...extra }, encoding: "utf8", timeout: 60_000 });
+}
+
+test("beta:restore รับ --dir และไม่เอาค่าของ --port ไปเป็นชื่อไฟล์สำรอง", async () => {
+  const { save } = await makeSave("cli", "กู้ผ่านคำสั่ง");
+  const elsewhere = join(dir, "cli-elsewhere");
+  const b = backupSave(save, elsewhere, 7, at(16));
+  const plan = runTool("beta-restore.mjs", ["--file", save, "--dir", elsewhere, "latest"]);
+  assert.equal(plan.status, 0, plan.stdout + plan.stderr);
+  assert.ok(plan.stdout.includes(basename(b.file)), plan.stdout);
+  assert.match(plan.stdout, /ยังไม่ได้กู้/);
+
+  // ไม่ใส่ --dir = โฟลเดอร์ backups ข้างไฟล์ที่ระบุด้วย --file · --port มาก่อนชื่อชุด
+  const near = backupSave(save, join(dirname(save), "backups"), 7, at(17));
+  const viaPort = runTool("beta-restore.mjs", ["--port", "1", "--file", save, "latest"]);
+  assert.equal(viaPort.status, 0, viaPort.stdout + viaPort.stderr);
+  assert.ok(viaPort.stdout.includes(basename(near.file)), viaPort.stdout);
+
+  const done = runTool("beta-restore.mjs", ["--file", save, "--dir", elsewhere, "--port", "1", "latest", "--yes"]);
+  assert.equal(done.status, 0, done.stdout + done.stderr);
+  assert.match(done.stdout, /กู้คืนแล้ว/);
+  assert.equal(inspectSave(save).players, 1);
+});
+
+// ---- G17.12 รอบสอง (แชมป์ 17 ธ.ค. ตามที่ทีม B ตรวจซ้ำ): ถูกปิดกลางการกู้ = ชื่อเซฟต้องยังเป็นเซฟที่ใช้ได้ ----
+
+// ของจริงไว้ใช้ตอนตรวจ (ระหว่างทดสอบ fs.* ถูกห่อ)
+const realCopy = fs.copyFileSync;
+const realRm = fs.rmSync;
+
+/** ห่อ renameSync copyFileSync rmSync ให้ตรวจก่อนและหลังทุกครั้ง = ทุกจุดที่เครื่องอาจดับหรือโปรแกรมถูกปิด */
+function atEveryFileStep(check: (step: string) => void, run: () => void): number {
+  const fsAny = fs as unknown as Record<string, (...args: unknown[]) => unknown>;
+  const names = ["renameSync", "copyFileSync", "rmSync"];
+  const orig = new Map(names.map((n) => [n, fsAny[n]!]));
+  let steps = 0;
+  for (const n of names) {
+    fsAny[n] = (...args: unknown[]) => {
+      const what = `${n}(${args.filter((a) => typeof a === "string").map((a) => basename(a as string)).join(" → ")})`;
+      check(`ก่อน ${what}`);
+      const r = orig.get(n)!(...args);
+      steps++;
+      check(`หลัง ${what}`);
+      return r;
+    };
+  }
+  syncBuiltinESMExports();
+  try {
+    run();
+  } finally {
+    for (const [n, fn] of orig) fsAny[n] = fn;
+    syncBuiltinESMExports();
+  }
+  return steps;
+}
+
+test("ถูกปิดกลางการกู้ตรงไหนก็ตาม: ชื่อเซฟมีเซฟที่ใช้ได้เสมอ (เซฟเดิมหรือชุดที่กู้) ไม่มีช่วงที่ไม่มีเซฟ", async () => {
+  const save = join(dir, "crash", "beta.sqlite");
+  const live = createDurableServices(save);
+  await live.save.loadOrCreatePlayer(KEY_A, "ก่อนสำรอง");
+  const b = backupSave(save, join(dir, "crash", "backups"), 7, at(16));
+  await live.save.loadOrCreatePlayer(KEY_B, "หลังสำรอง");
+  await live.save.close();
+  const probe = join(dir, "crash-probe.sqlite");
+  const problems: string[] = [];
+  const seen: number[] = [];
+  const check = (step: string) => {
+    if (!existsSync(save)) {
+      problems.push(`${step}: ไม่มีไฟล์เซฟ`);
+      return;
+    }
+    // ตรวจจากสำเนา ไม่เปิดไฟล์เซฟเอง (ไม่ทิ้ง -wal -shm ข้างเซฟระหว่างทาง)
+    realCopy(save, probe);
+    const info = inspectSave(probe);
+    for (const s of ["", "-wal", "-shm"]) realRm(probe + s, { force: true });
+    if (!info.ok || (info.players !== 1 && info.players !== 2)) problems.push(`${step}: เซฟใช้ไม่ได้ (${info.problem ?? `ผู้เล่น ${info.players}`})`);
+    else if (seen.at(-1) !== info.players) seen.push(info.players);
+  };
+  const steps = atEveryFileStep(check, () => {
+    restoreSave(b.file, save, at(17));
+  });
+  assert.ok(steps >= 3, `ห่อได้ ${steps} ขั้น`);
+  assert.deepEqual(problems, []);
+  assert.deepEqual(seen, [2, 1], "เซฟเดิม (2 คน) แล้วเปลี่ยนเป็นชุดที่กู้ (1 คน) ในขั้นเดียว");
+  assert.equal(existsSync(`${save}.restoring`), false);
+  assert.equal(existsSync(`${save}-wal`), false, "ไม่มี -wal เก่าติดมากับเซฟที่กู้");
+});
+
+test("ถูกปิดตอนเปลี่ยนชื่อ .restoring ทับเซฟ (ตามที่ทีม B ลอง): เซฟเดิมยังอยู่ ไม่มีไฟล์ไหนหาย", async () => {
+  const save = join(dir, "kill", "beta.sqlite");
+  const live = createDurableServices(save);
+  await live.save.loadOrCreatePlayer(KEY_A, "ก่อนสำรอง");
+  const b = backupSave(save, join(dir, "kill", "backups"), 7, at(16));
+  await live.save.loadOrCreatePlayer(KEY_B, "หลังสำรอง");
+  await live.save.close();
+  const fsAny = fs as unknown as Record<string, (...args: unknown[]) => unknown>;
+  const realRename = fsAny.renameSync!;
+  let killedState: { save: boolean; players: number; files: string[] } | undefined;
+  fsAny.renameSync = (from: unknown, to: unknown) => {
+    if (to === save && String(from).endsWith(".restoring")) {
+      // สภาพไฟล์ ณ วินาทีที่ถูกปิด (ก่อนเปลี่ยนชื่อ) แล้วหยุดตรงนี้
+      killedState = { save: existsSync(save), players: existsSync(save) ? inspectSave(save).players : 0, files: readdirSync(dirname(save)).sort() };
+      throw new Error("ถูกปิด");
+    }
+    return realRename(from, to);
+  };
+  syncBuiltinESMExports();
+  try {
+    assert.throws(() => restoreSave(b.file, save, at(17)), /เซฟเดิมยังอยู่ที่เดิม/);
+  } finally {
+    fsAny.renameSync = realRename;
+    syncBuiltinESMExports();
+  }
+  assert.ok(killedState, "ต้องไปถึงขั้นเปลี่ยนชื่อ");
+  assert.equal(killedState.save, true, `ตอนถูกปิดต้องมีเซฟ: ${killedState.files.join(" ")}`);
+  assert.equal(killedState.players, 2);
+  assert.equal(saveLeftoverProblem(save), undefined, "มีเซฟ = เปิดเซิร์ฟเวอร์ได้ตามปกติ");
+  assert.equal(inspectSave(save).players, 2);
+});
+
+test("กู้ขณะเซิร์ฟเวอร์ยังเปิดไฟล์เซฟอยู่: ไม่ทำ (ยังมี -wal) เซฟไม่ถูกแตะ", async () => {
+  const save = join(dir, "busy", "beta.sqlite");
+  const live = createDurableServices(save);
+  try {
+    await live.save.loadOrCreatePlayer(KEY_A, "ยังเล่นอยู่");
+    const b = backupSave(save, join(dir, "busy", "backups"), 7, at(16));
+    await live.save.loadOrCreatePlayer(KEY_B, "ยังเล่นอยู่ 2");
+    assert.throws(() => restoreSave(b.file, save, at(17)), /ยังเปิดไฟล์เซฟอยู่/);
+    assert.equal(existsSync(`${save}.restoring`), false);
+    assert.deepEqual(readdirSync(dirname(save)).filter((f) => f.includes("before-restore")), []);
+  } finally {
+    await live.save.close();
+  }
+  assert.equal(inspectSave(save).players, 2);
+});
+
+test("กู้ทับเซฟที่เสียจนเปิดไม่ได้: กู้ได้ และเก็บไฟล์เสียไว้ข้าง ๆ", async () => {
+  const { save, backups } = await makeSave("broken", "ชุดดี");
+  const b = backupSave(save, backups, 7, at(16));
+  for (const s of ["", "-wal", "-shm"]) rmSync(save + s, { force: true });
+  writeFileSync(save, "not a database ".repeat(500));
+  const r = restoreSave(b.file, save, at(17));
+  assert.equal(inspectSave(save).players, 1);
+  assert.ok(r.keptAs && existsSync(r.keptAs));
+});
+
+test("เปิดเซิร์ฟเวอร์ตอนเซฟหายแต่มีไฟล์ค้างจากการกู้คืน: ไม่เปิด บอกทางแก้ (npm run beta และเปิดตรง)", async () => {
+  const { save } = await makeSave("guard", "ห้ามหาย");
+  assert.equal(saveLeftoverProblem(save), undefined, "มีเซฟ = เปิดได้");
+  assert.equal(saveLeftoverProblem(join(dir, "guard-first", "beta.sqlite")), undefined, "เปิดครั้งแรก ไม่มีอะไรค้าง = เปิดได้");
+  // สภาพที่โค้ดรุ่นก่อนทิ้งไว้เมื่อถูกปิดกลางการกู้ (หรือย้ายไฟล์ผิดเอง)
+  const aside = `${save}.before-restore-20261217-090000`;
+  renameSync(save, aside);
+  const p1 = saveLeftoverProblem(save)!;
+  assert.match(p1, /ไม่เปิดเซิร์ฟเวอร์/);
+  assert.match(p1, /npm run beta:restore -- latest --yes/);
+  assert.match(p1, /เปลี่ยนชื่อไฟล์ beta\.sqlite\.before-restore-20261217-090000 เป็น beta\.sqlite/);
+  // มี .restoring ที่ใช้ได้: แนะนำชุดนั้น (ตั้งใจจะกู้อยู่แล้ว) · .restoring เสีย: แนะนำเซฟเดิม
+  copyFileSync(aside, `${save}.restoring`);
+  assert.match(saveLeftoverProblem(save)!, /เปลี่ยนชื่อไฟล์ beta\.sqlite\.restoring เป็น beta\.sqlite/);
+  writeFileSync(`${save}.restoring`, "ครึ่ง ๆ กลาง ๆ");
+  assert.match(saveLeftoverProblem(save)!, /เปลี่ยนชื่อไฟล์ beta\.sqlite\.before-restore-20261217-090000 เป็น beta\.sqlite/);
+
+  const env = { UPCLASS_SAVE_FILE: save, UPCLASS_OPEN_BETA: "1" };
+  const check = runTool("beta-start.mjs", ["--check"], env);
+  assert.equal(check.status, 1, check.stdout + check.stderr);
+  assert.match(check.stderr, /\[beta\] ไม่เปิดเซิร์ฟเวอร์/);
+  // เปิดเซิร์ฟเวอร์ตรง (ไม่ผ่าน npm run beta) ก็ไม่สร้างเซฟว่าง
+  const direct = spawnSync(process.execPath, ["--import", "tsx", join(root, "packages/server/src/index.ts")], {
+    cwd: root,
+    env: { ...cleanEnv(), ...env, UPCLASS_ENV: "production", PORT: "2903", UPCLASS_HOST: "127.0.0.1", UPCLASS_BACKUP_EVERY_HOURS: "0" },
+    encoding: "utf8",
+    timeout: 30_000,
+  });
+  assert.equal(direct.status, 1, direct.stdout + direct.stderr);
+  assert.match(direct.stderr, /\[beta\] ไม่เปิดเซิร์ฟเวอร์/);
+  assert.equal(existsSync(save), false, "ต้องไม่สร้างเซฟว่าง");
 });

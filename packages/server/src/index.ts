@@ -5,7 +5,7 @@ import { createServer } from "./app.ts";
 import { createDurableServices, resolveSaveFile } from "./persistence/index.ts";
 import { DEFAULT_SAVE_FILE } from "./persistence/durable-services.ts";
 import { playtestFromEnv, resolvePlaytestSaveFile, setPlaytest, withPlaytestStart } from "./playtest.ts";
-import { loadBetaConfigOrExit, startBetaRuntime } from "./beta/runtime.ts";
+import { guardSaveOrExit, loadBetaConfigOrExit, startBetaRuntime } from "./beta/runtime.ts";
 import { betaServerSetup } from "./beta/setup.ts";
 
 // (G17.7 แชมป์ ทีม F 16 ธ.ค.) โหมดจริงเปิดด้วย UPCLASS_ENV=production (npm run beta) · ค่าตั้งผิดกติกา = ไม่เปิด
@@ -18,6 +18,8 @@ const betaOn = beta.production || beta.inviteCodes.size > 0;
 const playtest = !beta.production && playtestFromEnv();
 setPlaytest(playtest);
 const saveFile = beta.production ? beta.saveFile : playtest ? resolvePlaytestSaveFile(process.env, DEFAULT_SAVE_FILE) : resolveSaveFile();
+// (G17.12 แชมป์ 17 ธ.ค.) โหมดจริง: เซฟหายแต่มีไฟล์ค้างจากการกู้คืน = ไม่เปิด (ไม่สร้างเซฟว่างทับ)
+if (beta.production) guardSaveOrExit(saveFile);
 const durable = createDurableServices(saveFile);
 const services = playtest ? withPlaytestStart(durable) : durable;
 const server = createServer(services, betaOn ? betaServerSetup(beta) : undefined);
