@@ -134,11 +134,18 @@ async function launch(label) {
       try {
         ws.close();
       } catch {}
-      proc.kill();
+      // รอ Chrome ปิดจริงก่อนลบโปรไฟล์ (เดิมรอ 0.3 วินาทีแล้วลบไม่ทัน ไฟล์ยังล็อก โปรไฟล์ค้างใน %TEMP% ราว 50–100 MB ต่อหน้าต่าง)
+      const exited = proc.exitCode !== null ? Promise.resolve() : new Promise((r) => proc.once("exit", r));
+      // Windows: ปิดทั้งต้นไม้ของ Chrome (โปรเซสลูกยังล็อกไฟล์โปรไฟล์ถ้าปิดแค่ตัวหลัก)
+      if (process.platform === "win32") spawn("taskkill", ["/pid", String(proc.pid), "/T", "/F"], { stdio: "ignore" });
+      else proc.kill();
+      await Promise.race([exited, sleep(5000)]);
       await sleep(300);
       try {
-        fs.rmSync(profile, { recursive: true, force: true });
-      } catch {}
+        fs.rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+      } catch (err) {
+        log(`ลบโปรไฟล์ไม่สำเร็จ ${profile}: ${err.message}`);
+      }
     },
   };
   return page;

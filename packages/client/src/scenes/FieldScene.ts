@@ -77,6 +77,7 @@ import { StorageControl } from "./storage-control.ts";
 import { PartyControl } from "./party-control.ts";
 import { PARTY } from "@upclass/shared/data/party.ts";
 import { NameControl } from "./name-control.ts";
+import { ChatControl } from "./chat-control.ts";
 import { StorageWindow } from "../ui/storage-window.ts";
 import { BAG_CAPACITY } from "../logic/shop-cart.ts";
 import { PotionControl } from "./potion-control.ts";
@@ -246,6 +247,8 @@ export class FieldScene extends Phaser.Scene {
   private followSteering = false;
   /** (แชมป์ G1.2) หน้าตั้งชื่อครั้งแรก */
   private naming?: NameControl;
+  /** (แชมป์ G11.4) แชตผู้เล่น · ต่อเมื่อ HUD มีแผงแชต A */
+  private chat?: ChatControl;
   private storageWin: StorageWindow | undefined;
   private followProxy!: Phaser.GameObjects.Zone;
   /** ซูมกล้อง V80 (ล้อเมาส์ 100–150% · ปุ่ม 0) · ลูกทีม ก รอบ 9 */
@@ -459,6 +462,18 @@ export class FieldScene extends Phaser.Scene {
       newRequestId: () => this.newRequestId(),
       notice: (text) => this.hud.notice(text, "good"),
     });
+    if (this.hud.chat) {
+      this.chat = new ChatControl({
+        link: this.link,
+        panel: this.hud.chat,
+        newRequestId: () => this.newRequestId(),
+        notice: (text, tone) => this.hud.notice(text, tone),
+        selfId: () => {
+          const st = this.link.state;
+          return (st && this.myView(st)?.id) || undefined;
+        },
+      });
+    }
     this.hud.onTrackerOpen?.(() => this.openQuestList());
     this.hud.onMenu?.((id) => this.onHudMenu(id));
     this.potions = new PotionControl({
@@ -603,6 +618,7 @@ export class FieldScene extends Phaser.Scene {
       this.storageWin = undefined;
       this.party.destroy();
       this.naming?.destroy();
+      this.chat?.destroy();
       this.naming = undefined;
       this.transferScreen?.destroy();
       this.talk = this.board = this.transferScreen = undefined;
@@ -2580,6 +2596,8 @@ export class FieldScene extends Phaser.Scene {
       storageWindow: () => this.storageWin,
       /** (แชมป์ G1.2) หน้าตั้งชื่อ: read() log submit() */
       naming: () => this.naming,
+      /** (แชมป์ G11.4) แชต: __upclass.chat().log / __upclass.hud.chat() */
+      chat: () => this.chat,
       /** (คลัง N10) โหมดจำลองไม่มีเมือง: เรียก __upclass.openStorage() เพื่อคุยกับเจ้าหน้าที่คลังจำลอง */
       openStorage: () => this.requestInteract(STORAGE_NPC_ID, performance.now(), this.link.status === "connected"),
       equipped: () => this.equipped,
