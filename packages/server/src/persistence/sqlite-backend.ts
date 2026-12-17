@@ -37,6 +37,7 @@ import type { AllocateDecision, LearnDecision } from "@upclass/shared/rules/grow
 import { planDeposit } from "@upclass/shared/rules/storage.ts";
 import { decideName } from "./name-choice.ts";
 import { migrate } from "./schema.ts";
+import { shmReader, type CommitTiming } from "./commit-timing.ts";
 import { blockListSql, commitFriendSql, findPlayerByNameSql, playerCardsSql, prepareFriendStatements, readFriendGraph, setBlockSql, type FriendStatements } from "./friend-sql.ts";
 import type { BlockEntry, FriendCommit, FriendGraph, NameLookup, PlayerCard } from "../social/friend-ledger.ts";
 import type { FriendStep } from "@upclass/shared/rules/friends.ts";
@@ -92,6 +93,13 @@ export interface SqliteBackendOptions {
    * ใช้จำลองดิสก์ช้าโดยบล็อกเธรดในนี้ · ไม่ใส่ = ไม่ตรวจอะไรเพิ่ม
    */
   onDiskFlush?: (operation: string) => void;
+  /**
+   * (G18.24) วัดเวลา COMMIT ต่อรายการและนับ checkpoint (ดู commit-timing.ts) · ไม่ใส่ = ไม่วัด ไม่อ่านไฟล์ -shm
+   * ไม่เปลี่ยนผลการบันทึกใด ๆ: ทำ COMMIT เดิมตัวเดียวกัน แค่จับเวลารอบนอก
+   */
+  commitTiming?: CommitTiming;
+  /** ทดสอบเท่านั้น: PRAGMA wal_autocheckpoint (จำนวนหน้า) ให้ checkpoint เกิดเร็วในเทสต์ · ไม่ใส่ = ค่าของ SQLite (1000) */
+  walAutocheckpointPages?: number;
 }
 
 /** เปิดไฟล์บันทึก (สร้างโฟลเดอร์และตารางถ้ายังไม่มี) ใช้ ":memory:" สำหรับทดสอบที่ไม่ต้องเก็บถาวร */
@@ -110,6 +118,11 @@ class SqliteSaveBackend implements SaveBackend {
   readonly #full: boolean;
   readonly #onDiskFlush: ((operation: string) => void) | undefined;
   readonly #probe: { changes: Query; synchronous: Query } | undefined;
+  /** (G18.24) ตัววัดเวลา COMMIT · undefined = ไม่วัด */
+  readonly #timing: CommitTiming | undefined;
+  #closeShm: (() => void) | undefined;
+  /** อยู่ใน #withoutDiskWait (COMMIT แบบไม่รอดิสก์) · ใช้แยกสถิติเท่านั้น */
+  #relaxed = false;
   #closed = false;
 
   constructor(file: string, options: SqliteBackendOptions) {
@@ -118,6 +131,10 @@ class SqliteSaveBackend implements SaveBackend {
     try {
       db.exec("PRAGMA journal_mode = WAL");
       db.exec(`PRAGMA synchronous = ${options.synchronous === "normal" ? "NORMAL" : "FULL"}`);
+      if (options.walAutocheckpointPages !== undefined) {
+        assertInt(options.walAutocheckpointPages, "walAutocheckpointPages", 0);
+        db.exec(`PRAGMA wal_autocheckpoint = ${options.walAutocheckpointPages}`);
+      }
       migrate(db);
       this.#q = prepareStatements(db);
       this.#friends = prepareFriendStatements(db);
@@ -134,6 +151,13 @@ class SqliteSaveBackend implements SaveBackend {
       throw err;
     }
     this.#db = db;
+    this.#timing = options.commitTiming;
+    if (this.#timing) {
+      // ไฟล์ -shm มีแล้วหลังเปิดแบบ WAL และ migrate · อ่านไม่ได้ = วัดแต่เวลา
+      const shm = shmReader(resolve(file));
+      this.#closeShm = shm?.close;
+      this.#timing.attachWalIndex(shm?.read);
+    }
   }
 
   async loadOrCreatePlayer(playerKey: string, name: string): Promise<PlayerProgress> {
@@ -867,6 +891,7 @@ class SqliteSaveBackend implements SaveBackend {
   async close(): Promise<void> {
     if (this.#closed) return;
     this.#closed = true;
+    this.#closeShm?.();
     this.#db.close();
   }
 
@@ -939,7 +964,9 @@ class SqliteSaveBackend implements SaveBackend {
     try {
       value = fn();
       if (value instanceof Promise) throw new Error("งานในรายการฐานข้อมูลต้องเป็น synchronous");
-      this.#db.exec("COMMIT");
+      const timing = this.#timing;
+      if (timing === undefined) this.#db.exec("COMMIT");
+      else timing.time(operation, this.#relaxed || !this.#full, () => this.#db.exec("COMMIT"));
     } catch (err) {
       if (this.#db.isTransaction) this.#db.exec("ROLLBACK");
       throw err;
@@ -957,9 +984,11 @@ class SqliteSaveBackend implements SaveBackend {
     this.#assertOpen();
     if (!this.#full) return fn();
     this.#db.exec("PRAGMA synchronous = NORMAL");
+    this.#relaxed = true;
     try {
       return fn();
     } finally {
+      this.#relaxed = false;
       this.#db.exec("PRAGMA synchronous = FULL");
     }
   }
