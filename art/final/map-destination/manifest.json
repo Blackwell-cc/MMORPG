@@ -1,0 +1,27 @@
+{
+  "id": "map-destination",
+  "task": "G9.55",
+  "usage": "G2.11",
+  "viewBox": [
+    0,
+    0,
+    48,
+    48
+  ],
+  "anchor": [
+    24,
+    48
+  ],
+  "cssSize": 26,
+  "encoding": "UTF-8 LF",
+  "files": {
+    "direct": {
+      "file": "direct.svg",
+      "sha256": "38c7611ed403e4d8a40c51376bcb59aaf14c7bf3c3f59c1c3ab65409ee51da7b"
+    },
+    "adjusted": {
+      "file": "adjusted.svg",
+      "sha256": "24dc777859643d528c0ffce80abebd9c176614d5f0926ebd8f530594fe59ee71"
+    }
+  }
+}
