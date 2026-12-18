@@ -28,7 +28,8 @@ const range = (k:Key):Range|undefined => k==="ne" ? [Math.min(...beasts.map(m=>m
 const name = (k:Key)=>TH.mapNames[ids[k]]!;
 const live = (k:Key)=>!!roomForMap(ids[k]);
 const outer = (key:string)=>g.outer.find(z=>z.id===key);
-const inside = (key:string):key is Key=>Object.hasOwn(ids,key);
+// (แชมป์ G9.59) สวิตช์หุบสนปิด: n-05 ต้องเป็นเขตรอบนอกเหมือนเดิม ไม่โชว์ชื่อแมพที่ยังไม่เปิด
+const inside = (key:string):key is Key=>Object.hasOwn(ids,key)&&(key!==pine||live(pine));
 const title = (key:string)=>inside(key)?name(key):"เขตรอบนอก"+({n:"เหนือ",s:"ใต้",e:"ตะวันออก",w:"ตะวันตก"}[key[0]!]??"");
 const caption = (k:Key)=>k==="c"?"เขตปลอดภัย":(k==="ne"?"มอนสเตอร์":"แนะนำ")+" Lv. "+range(k)?.join("–");
 const sides = ["เหนือ","ตะวันออก","ใต้","ตะวันตก"];
