@@ -76,7 +76,13 @@ try{
  await page.waitForTimeout(28500);
  await verify("tree",37.86,56.96);
  await go("n",/โพรงไม้/);await verify("hollowwood",41.15,20.6);
- await go("n-04",/เนินเหมย/);await verify("south",64.3,78.21);
+ await go("n-04",/เนินเหมย/);await verify("south",64.3,80.66);
+ await openM();
+ const port=await page.locator(".wmap-port").boundingBox();
+ await page.mouse.click(port.x+port.width*1097/1672,port.y+port.height*809/941,{button:"right"});
+ await page.waitForTimeout(300);
+ if(await page.locator(".wmap").isVisible())await closeM();
+ await page.mouse.move(3,300);await page.waitForTimeout(2500);await shot("arch");
  await go("n-05",/หุบสน/);await verify("pines",8.85,47.18);
  assert.deepEqual(errs,[]);console.log("Both pairs, four crossings and local walk OK");
 } catch(err){console.log(errs);await shot("failure");throw err} finally {await browser.close();child.kill()}
