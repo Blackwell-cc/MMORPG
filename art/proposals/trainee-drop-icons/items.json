@@ -1,0 +1,36 @@
+[
+  {
+    "itemTypeId": "top.traveler-outfit",
+    "name": "เสื้อนักเดินทาง",
+    "slot": "body",
+    "slotName": "ลำตัว",
+    "minLevel": 1,
+    "icon": "traveler-outfit.png",
+    "monster": "sprout-bun",
+    "from": "กระต่ายใบอ่อน",
+    "range": [
+      3,
+      6
+    ],
+    "detail": "ฮู้ดพับ · เกราะไหล่ใบโอ๊ก · เข็มขัดหนัง",
+    "design": "G7.50-03",
+    "iconStatus": "pending-review"
+  },
+  {
+    "itemTypeId": "bottom.traveler-pants",
+    "name": "กางเกงนักเดินทาง",
+    "slot": "legs",
+    "slotName": "ขา",
+    "minLevel": 1,
+    "icon": "traveler-pants.png",
+    "monster": "puffcap",
+    "from": "เห็ดปุ๊กปิ๊ก",
+    "range": [
+      2,
+      5
+    ],
+    "detail": "ผ้าสีมะกอก · เย็บหนังเสริมเข่าสองข้าง",
+    "design": "G7.50-03",
+    "iconStatus": "pending-review"
+  }
+]
