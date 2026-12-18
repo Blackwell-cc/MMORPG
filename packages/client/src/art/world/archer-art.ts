@@ -5,6 +5,7 @@ import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import type { WarriorView } from "./warrior.ts";
 import type { SlimeView } from "./slime.ts";
 import type { WorldImages } from "./assets.ts";
+import { outfitLayers } from "./outfit-layers.ts";
 import { UNIT } from "./units.ts";
 
 import archer from "../../../../../previews/archer-stills-v1/a.png?url";
@@ -79,6 +80,24 @@ export class ArcherArt {
     this.textures ??= { archer: texture(archer), hunter: texture(hunter), mantles: texture(mantles) };
   }
   has(id: string) { return this.bodies.has(id); }
+  private kit(base: Record<string,string>, bits: number) {
+    const kit = { ...base };
+    if (bits & 1) { kit.body="wolf"; kit.wrists="steel"; }
+    if (bits & 2) { kit.legs="wolf"; kit.feet="wolf"; }
+    if (bits & 4) kit["right-hand"]="wolf";
+    if (bits & 8) kit["left-hand"]="wolf";
+    return kit;
+  }
+  drawPortrait(c: Ctx, img: WorldImages, bits: number) {
+    const art = this.textures;
+    if (!rig || !art?.archer.naturalWidth || !art.hunter.naturalWidth || !art.mantles.naturalWidth) return false;
+    const kit = this.kit(rig.defaults.archer, bits);
+    art.tailor ??= rig.prepare(art,"forest");
+    const images = { ...art, face:img.idle, parts:img.rig, shield:img.wolfShield, outfit03:outfitLayers(img,bits) };
+    const pose = rig.skeleton({kit, hero:{x:0,y:0,side:1}, targets:[], moving:false, time:0, gait:"jog", walked:0},0);
+    rig.actor(c,images,"archer",kit,194,498,1,1,false,{pose});
+    return true;
+  }
   portrait() {
     if (!this.portraitCache) {
       const canvas = document.createElement("canvas");
@@ -139,16 +158,12 @@ export class ArcherArt {
       return;
     }
     const { actor, defaults, player, prepare, skeleton } = rig;
-    const kit = { ...defaults.archer };
-    if (p.rigBits & 1) { kit.body="wolf"; kit.wrists="steel"; }
-    if (p.rigBits & 2) { kit.legs="wolf"; kit.feet="wolf"; }
-    if (p.rigBits & 4) kit["right-hand"]="wolf";
-    if (p.rigBits & 8) kit["left-hand"]="wolf";
+    const kit = this.kit(defaults.archer, p.rigBits);
     c.save(); c.translate(p.x,p.y);
     if (!alive) { c.rotate(-side*1.13); c.globalAlpha *= .68; }
     if (!calm && p.hurt && now-p.hurt.time < .1) c.filter="brightness(1.45)";
     art.tailor ??= prepare(art,"forest");
-    const images = { ...art, face:img.idle, parts:img.rig, shield:img.wolfShield, shadow:img.shadow };
+    const images = { ...art, face:img.idle, parts:img.rig, shield:img.wolfShield, shadow:img.shadow, outfit03:outfitLayers(img,p.rigBits) };
     const ms = b.cast ? Math.max(0,(now-b.cast.start)*1000) : 0;
     const targets = target && b.cast ? [{id:b.cast.target,x:target.wx,cy:aim(target).y}] : [];
     const pose = skeleton({kit,hero:{...b.prev,side},targets,moving,time:now*1000,gait:"jog",walked:b.walked,cast:b.cast},ms);

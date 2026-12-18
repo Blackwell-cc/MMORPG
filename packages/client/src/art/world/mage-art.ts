@@ -4,6 +4,9 @@ import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import type { WarriorView } from "./warrior.ts";
 import type { SlimeView } from "./slime.ts";
 import type { WorldImages } from "./assets.ts";
+import { outfitLayers } from "./outfit-layers.ts";
+import { warriorKit } from "./warrior-rig.ts";
+import { evaluate } from "./codex/warrior-v99g/warrior-rig-v99b/motion.mjs";
 import { UNIT } from "./units.ts";
 import { draw, sets, skeleton, scale, charge, bolt, impact, arrive, destination } from "./codex/mage/mage.mjs";
 
@@ -21,6 +24,22 @@ type Ctx = CanvasRenderingContext2D;
 // decides when a shot exists and which hit it produced.
 export class MageArt {
   private portraitCache?: { url: string; canvas: HTMLCanvasElement };
+
+  private kit(bits: number) {
+    const kit = sets().mage;
+    if (bits & 1) kit.body = "wolf";
+    if (bits & 2) kit.legs = "wolf";
+    if (bits & 4) kit["right-hand"] = "wolf";
+    if (bits & 8) kit["left-hand"] = "wolf";
+    return kit;
+  }
+
+  drawPortrait(c: Ctx, img: WorldImages, bits: number, mage: boolean) {
+    const kit = mage ? this.kit(bits) : warriorKit(bits);
+    const rig = mage ? skeleton({kit,moving:false,time:0,gait:"walk",walked:0,cast:false},0) : evaluate("idle",0);
+    draw(c,{face:img.idle,parts:img.rig,shield:img.wolfShield,outfit03:outfitLayers(img,bits)},
+      mage ? "mage" : "warrior",kit,rig,204,498,1,1);
+  }
 
   portrait(img: WorldImages) {
     if (!this.portraitCache) {
@@ -80,11 +99,7 @@ export class MageArt {
 
   draw(ctx: Ctx, img: WorldImages, p: WarriorView, now: number, calm: boolean, monsters: Map<string, SlimeView>) {
     const body = this.bodies.get(p.id)!;
-    const kit = sets().mage;
-    if (p.rigBits & 1) kit.body = "wolf";
-    if (p.rigBits & 2) kit.legs = "wolf";
-    if (p.rigBits & 4) kit["right-hand"] = "wolf";
-    if (p.rigBits & 8) kit["left-hand"] = "wolf";
+    const kit = this.kit(p.rigBits);
     const alive = p.life.kind === "alive";
     if (body.cast && (!alive || (now-body.cast.start)*1000 >= MAGE_PERIOD_MS || (p.rigBits & 4))) body.cast = undefined;
     const target = body.cast?.target ? monsters.get(body.cast.target) : undefined;
@@ -102,7 +117,7 @@ export class MageArt {
     ctx.translate(p.x,p.y);
     if (!alive) { ctx.rotate(-side*1.13); ctx.globalAlpha *= .68; }
     if (!calm && p.hurt && now-p.hurt.time < .1) ctx.filter = "brightness(1.45)";
-    draw(ctx,{face:img.idle,parts:img.rig,shield:img.wolfShield,shadow:img.shadow},"mage",kit,r,0,0,scale/UNIT,side);
+    draw(ctx,{outfit03:outfitLayers(img,p.rigBits),face:img.idle,parts:img.rig,shield:img.wolfShield,shadow:img.shadow},"mage",kit,r,0,0,scale/UNIT,side);
     if (body.cast && r.crystal) {
       ctx.scale(side*scale/UNIT,scale/UNIT);
       charge(ctx,r,ms,calm);

@@ -567,7 +567,7 @@ export class ArtHud implements HudView {
 
   setPlayerStats(s: PlayerStats): void {
     const key = `${s.rangedPortrait?.job}|${s.name}|${s.level}|${s.exp}|${s.expToNext}|${Math.round(s.hp)}|${s.maxHp}`;
-    if (key === this.statsKey) return;
+    if (key === this.statsKey && s.outfitPortrait === this.stats?.outfitPortrait) return;
     this.statsKey = key;
     if (s.rangedPortrait?.job !== this.stats?.rangedPortrait?.job) this.hotbarDirty = true;
     this.health.set(s.hp, s.maxHp, performance.now());
@@ -1029,7 +1029,7 @@ export class ArtHud implements HudView {
     P.oval(76, 78, 56, 56, BRASS, DARK, 3);
     P.oval(76, 78, 51, 51, "#658c74", DARK, 2);
     const hero = this.images.hero;
-    const mage = this.stats?.rangedPortrait?.canvas;
+    const mage = this.stats?.outfitPortrait?.canvas ?? this.stats?.rangedPortrait?.canvas;
     if (mage) P.clip(27, 29, 98, 98, 49, () => c.drawImage(mage, -6, 12, 148, 200));
     else if (hero) P.clip(27, 29, 98, 98, 49, () => c.drawImage(hero, 18, 23, 124, 182));
     P.sprig(33, 119, 1, 0.86);

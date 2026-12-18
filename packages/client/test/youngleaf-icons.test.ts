@@ -65,7 +65,7 @@ test("ไฟล์ภาพในเกมตรง sha256 ใน SOURCE.json �
 test("ยาและอุปกรณ์มีภาพบนพื้น (เดิมตกเป็นวุ้น) · สัดส่วนความสูงตรงไฟล์จริง", () => {
   for (const [id, url] of Object.entries(EXTRA_ITEM_ICONS)) {
     const file = url.slice(url.lastIndexOf("/") + 1, -4);
-    const measured = contentHeight(readFileSync(pub(`art/v93-extra/${file}.png`)));
+    const measured = contentHeight(readFileSync(pub(url.slice(1))));
     assert.equal(EXTRA_ITEM_CONTENT[file], measured, file);
     assert.deepEqual(itemWorldArt(id), { url, content: measured }, id);
   }

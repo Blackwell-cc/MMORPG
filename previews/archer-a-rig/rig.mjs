@@ -26,8 +26,10 @@ export function actor(c,img,id,k,x,y,size,side=1,shadow=true,motion){
   c.scale(Math.min(1,Math.max(.24,Math.hypot(q.x-p.x,q.y-p.y)/len)),1)
   c.rotate(-t);c.translate(-p.x,-p.y);draw();c.restore()
  }
- const drawing=r.shot>0&&r.shot<800&&k.body==='forest'
+ const layers=img.outfit03
+ const drawing=!layers?.arm&&r.shot>0&&r.shot<800&&k.body==='forest'
  function arm(j){
+  if(layers?.arm)return layers.arm(c,r,j)
   const b=r[j]
   if(j==='right'&&drawing){
    projected(b.shoulder,b.elbow,50,()=>{
@@ -57,12 +59,14 @@ export function actor(c,img,id,k,x,y,size,side=1,shadow=true,motion){
  c.save();c.translate(x,y);c.scale(size*side,size)
  c.lineJoin=c.lineCap='round';c.imageSmoothingQuality='high'
  if(shadow)c.drawImage(img.shadow,-171,-34,355,69)
- if(k.shoulders==='moss')a.cape(c,r)
+ if(!layers?.chest&&k.shoulders==='moss')a.cape(c,r)
  if(k.shoulders==='indigo')fit.cloak(c,r)
  if(k.back==='arrows')a.quiver(c,r)
- leg(r.far,false);leg(r.near,true)
+ if(layers?.legs)layers.legs(c,r)
+ else{leg(r.far,false);leg(r.near,true)}
  arm('left')
- if(top){
+ if(layers?.chest)layers.chest(c,r)
+ else if(top){
   top.chest(c,r,true)
   joint(c,r.chest,()=>{
    const {p,g}=brush(c)
@@ -73,8 +77,8 @@ export function actor(c,img,id,k,x,y,size,side=1,shadow=true,motion){
  }else if(k.body==='armor'||k.body==='wolf')joint(c,r.chest,()=>w.torso(c,img,k.body==='wolf'))
  else joint(c,r.chest,()=>brush(c).p('M-51 -88 Q-22 -123 42 -99 L58 12 Q12 31 -56 14Z','#e4c3a2'))
  arm('right')
- fit.mantle(c,img,r,k.shoulders)
- joint(c,r.neck,()=>portrait(c,img,id,k,r))
+ if(!layers?.chest)fit.mantle(c,img,r,k.shoulders)
+ joint(c,r.neck,()=>{portrait(c,img,id,k,r);layers?.head?.(c)})
  if(r.string){
   c.save();c.globalAlpha*=1-.64*Math.min(1,r.string.flex/18)
   a.bow(c,r,true);c.restore()

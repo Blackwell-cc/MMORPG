@@ -62,17 +62,25 @@ export function draw(c,img,actor,kit,r,x,y,size,side=1,guide=false){
  c.save();c.translate(x,y);c.scale(size*side,size)
  c.lineJoin=c.lineCap='round';c.imageSmoothingQuality='high'
  if(img.shadow)c.drawImage(img.shadow,-171,-34,355,69)
- const robe=kit.body==='robe'
+ const layers=img.outfit03
+ const robe=!layers?.chest&&kit.body==='robe'
  if(robe)cloak(c,r)
- leg(c,r.far,false,kit.legs);leg(c,r.near,true,kit.legs)
- sleeve(c,r.left,kit.body,kit['left-hand']==='book')
- if(robe)tunic(c,r)
+ if(layers?.legs)layers.legs(c,r)
+ else{leg(c,r.far,false,kit.legs);leg(c,r.near,true,kit.legs)}
+ if(layers?.arm)layers.arm(c,r,'left')
+ else sleeve(c,r.left,kit.body,kit['left-hand']==='book')
+ if(layers?.chest)layers.chest(c,r)
+ else if(robe)tunic(c,r)
  else if(kit.body==='none')shirt(c,r)
  else joint(c,r.chest,()=>w.torso(c,img,kit.body==='wolf'))
  if(robe){sleeve(c,r.right,kit.body);stole(c,r)}
- joint(c,r.neck,()=>head(c,img,actor,kit,r))
+ joint(c,r.neck,()=>{
+   head(c,img,actor,layers?.head?{...kit,head:'none'}:kit,r)
+   layers?.head?.(c)
+ })
  item(c,img,r,kit['left-hand'])
- if(!robe)sleeve(c,r.right,kit.body)
+ if(layers?.arm)layers.arm(c,r,'right')
+ else if(!robe)sleeve(c,r.right,kit.body)
  const k=kit['right-hand']
  if(k==='staff')staff(c,r.right.hand,r.projection)
  else joint(c,r.right.hand,()=>k==='none'?w.glove(c):w.sword(c,k==='wolf'))

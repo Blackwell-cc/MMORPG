@@ -181,6 +181,7 @@ export interface DamageSpec {
 export type ScreenRect = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 
 export interface WorldRenderer {
+  outfitPortrait?(): PlayerStats["outfitPortrait"];
   rangedPortrait?(archer: boolean): PlayerStats["rangedPortrait"];
   rangedCast?(e: import("@upclass/shared").ActionEvent, elapsed: number): void;
   rangedBolt?(e: import("@upclass/shared").MageBoltEvent, elapsed: number): void;
@@ -244,6 +245,7 @@ export interface SpeakerArt {
 }
 
 export interface PlayerStats {
+  outfitPortrait?: { url: string; canvas: HTMLCanvasElement };
   rangedPortrait?: { job: "Archer" | "Mage"; url: string; canvas: HTMLCanvasElement };
   name: string;
   level: number;

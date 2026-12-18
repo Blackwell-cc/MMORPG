@@ -1,0 +1,41 @@
+// Parallel local playtest for a checkout whose normal ports may be in use.
+// Uses the standard server, rooms, persistence and Vite application.
+import { fileURLToPath } from "node:url";
+import { createServer as vite } from "vite";
+import { createServer } from "../packages/server/src/app.ts";
+import { createDurableServices } from "../packages/server/src/persistence/index.ts";
+import { DEFAULT_SAVE_FILE } from "../packages/server/src/persistence/durable-services.ts";
+import { resolvePlaytestSaveFile, setPlaytest, withPlaytestStart } from "../packages/server/src/playtest.ts";
+import { combatStatsFromEnv, setCombatStats } from "../packages/server/src/growth/combat-stats.ts";
+
+import { MEADOW_DROPS } from "../packages/shared/src/data/youngleaf.ts";
+import { ITEM } from "../packages/shared/src/data/items.ts";
+
+if (process.env.UPCLASS_ENV === "production") throw Error("Local playtest only");
+// Only this loopback process uses guaranteed outfit drops. Keep existing references
+// held by the monster definitions, including the level variants.
+for (const [species, id] of Object.entries({
+  "leaf-slime": ITEM.leatherCap, puffcap: ITEM.travelerPants, "sprout-bun": ITEM.travelerOutfit,
+})) {
+  const rows = MEADOW_DROPS[species];
+  const gear = rows?.find(row => row.itemTypeId === id);
+  if (!rows || !gear) throw Error("Missing drop: " + id);
+  Array.prototype.splice.call(rows, 0, rows.length, { ...gear, chance: 1 });
+}
+const host = "127.0.0.1", port = 2586;
+const path = (part: string) => fileURLToPath(new URL("../" + part, import.meta.url));
+process.env.UPCLASS_PLAYTEST = "1";
+process.env.UPCLASS_PLAYTEST_PORT = String(port);
+setPlaytest(true);
+setCombatStats(combatStatsFromEnv());
+const file = resolvePlaytestSaveFile({
+  ...process.env, UPCLASS_PLAYTEST_SAVE_FILE:path("packages/server/data/oak-outfit-03.sqlite"),
+}, DEFAULT_SAVE_FILE);
+const services = withPlaytestStart(createDurableServices(file));
+const game = createServer(services);
+const client = await vite({ root:path("packages/client"), server:{ host, port:5356, strictPort:true } });
+game.onShutdown(async () => { await client.close(); await services.save.close(); });
+await game.listen(port,host);
+await client.listen();
+client.printUrls();
+if (process.argv.includes("--open")) client.openBrowser();
