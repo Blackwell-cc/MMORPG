@@ -388,7 +388,7 @@ function patch(room: Room, roomName: string, opts: InstrumentOptions): void {
       // พาไปห้องที่ถูก (4310) เป็นทางปกติ ไม่นับว่าถูกปฏิเสธ
       if (code !== JOIN_REDIRECT_CODE) {
         totals.rejected++;
-        betaLog("join-rejected", { room: roomName, reason: (err as Error)?.message, code, net });
+        betaLog("join-rejected", { room: roomName, reason: (err as Error)?.message, errorCode: code, net });
       }
       throw err;
     }
@@ -418,7 +418,7 @@ function patch(room: Room, roomName: string, opts: InstrumentOptions): void {
         await onJoin.call(this, client, ...rest);
       } catch (err) {
         totals.rejected++;
-        betaLog("join-rejected", { room: roomName, name: characterName(client.auth), reason: (err as Error)?.message, code: errorCode(err) });
+        betaLog("join-rejected", { room: roomName, name: characterName(client.auth), reason: (err as Error)?.message, errorCode: errorCode(err) });
         throw err;
       }
       totals.joins++;
@@ -426,11 +426,12 @@ function patch(room: Room, roomName: string, opts: InstrumentOptions): void {
     };
   }
 
+  // (G17.20 แชมป์ 18 ธ.ค.) รหัสปิดและรหัสผิดพลาดใช้ชื่อ closeCode / errorCode: ช่องชื่อ `code` ถูก betaLog ตัดทิ้งเพราะกันรหัสเชิญ
   const onLeave = own("onLeave");
   if (onLeave) {
     r.onLeave = function (this: Room, client: { auth?: unknown }, code?: number) {
       totals.leaves++;
-      betaLog("leave", { room: roomName, name: characterName(client.auth), code, players: Math.max(0, playerCount()) });
+      betaLog("leave", { room: roomName, name: characterName(client.auth), closeCode: code, players: Math.max(0, playerCount()) });
       return onLeave.call(this, client, code);
     };
   }
@@ -438,7 +439,7 @@ function patch(room: Room, roomName: string, opts: InstrumentOptions): void {
   const onDrop = own("onDrop");
   if (onDrop) {
     r.onDrop = function (this: Room, client: { auth?: unknown }, code?: number) {
-      betaLog("drop", { room: roomName, name: characterName(client.auth), code });
+      betaLog("drop", { room: roomName, name: characterName(client.auth), closeCode: code });
       return onDrop.call(this, client, code);
     };
   }

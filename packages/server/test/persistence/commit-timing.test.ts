@@ -77,7 +77,7 @@ test("เปิดวัดหรือไม่เปิด ผลการบ�
 test("นับ checkpoint: WAL เกินเกณฑ์ = มี COMMIT ที่ checkpoint · ปิด autocheckpoint = ไม่มีเลย (ไม่นับผิด)", async (t) => {
   const run = async (pages: number) => {
     const timing = new CommitTiming();
-    const { save } = tempSaves(t).open({ sqlite: { commitTiming: timing, walAutocheckpointPages: pages, synchronous: "normal" } });
+    const { save } = tempSaves(t).open({ sqlite: { commitTiming: timing, walAutocheckpointPages: pages, synchronous: "normal", checkpointWorker: false } });
     const p = await save.loadOrCreatePlayer("k", "บี");
     for (let i = 0; i < 60; i++) await save.applyKillReward({ rewardId: `r${i}`, playerId: p.playerId, expGained: 1, newLevel: 1, newExp: i + 1 });
     await save.close();

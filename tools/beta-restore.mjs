@@ -8,6 +8,7 @@
 import { existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { loadBetaEnv } from "./beta-env.mjs";
 import { parseArgs } from "node:util";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -28,7 +29,8 @@ if (positionals.length !== 1) {
   process.exit(2);
 }
 const which = positionals[0];
-if (existsSync(join(root, ".env"))) process.loadEnvFile(join(root, ".env"));
+// .env ที่รากคลัง หรือไฟล์ที่ UPCLASS_ENV_FILE ชี้ (G18.27)
+loadBetaEnv(root);
 process.env.UPCLASS_ENV = "production";
 process.env.UPCLASS_OPEN_BETA ??= "1";
 

@@ -1,9 +1,11 @@
 // (G17.8 แชมป์ ทีม F 16 ธ.ค. 2026) สำรองเซฟขณะเปิดใช้งาน หมุนเวียนเก็บ N ชุด และกู้คืนแล้วเซิร์ฟเวอร์อ่านได้จริง
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import fs, { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { syncBuiltinESMExports } from "node:module";
+import type { AddressInfo } from "node:net";
 import { DatabaseSync } from "node:sqlite";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
@@ -23,6 +25,21 @@ import {
 const root = fileURLToPath(new URL("../../../../", import.meta.url));
 const dir = mkdtempSync(join(tmpdir(), "upclass-backup-"));
 after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }));
+
+// (G18.27 แชมป์ 18 ธ.ค.) ทุกคำสั่งในไฟล์นี้แยกจากเบต้าที่เปิดเล่นจริงในเครื่องเดียวกัน (toolEnv):
+// ไฟล์ค่าตั้งว่างในโฟลเดอร์ชั่วคราวแทน .env · พอร์ตว่างแทน 8080 (beta:restore ถาม /health ที่พอร์ตนี้) · เซฟตั้งต้นในโฟลเดอร์ชั่วคราว
+const testEnvFile = join(dir, "test.env");
+writeFileSync(testEnvFile, "");
+const testPort = await freePort();
+
+/** พอร์ตที่เพิ่งว่าง (ขอจากเครื่องแล้วปิดทันที) */
+async function freePort(): Promise<number> {
+  const srv = createServer();
+  await new Promise<void>((ok) => srv.listen(0, "127.0.0.1", ok));
+  const { port } = srv.address() as AddressInfo;
+  await new Promise<void>((ok) => srv.close(() => ok()));
+  return port;
+}
 
 const KEY_A = "backup-test-player-a-0000000000";
 const KEY_B = "backup-test-player-b-0000000000";
@@ -227,14 +244,32 @@ test("กู้คืนแล้วคัดลอกไม่สำเร็�
   assert.equal(inspectSave(first.keptAs!).players, 2);
 });
 
-function cleanEnv(): NodeJS.ProcessEnv {
+/** ค่าตั้งของทุกคำสั่งที่เทสต์นี้เปิด: ตัด UPCLASS_* และ PORT ของเครื่องออก แล้วชี้ทุกอย่างไปที่ของทดสอบ (extra ทับได้) */
+function toolEnv(extra: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = { ...process.env };
-  for (const k of Object.keys(env)) if (k.startsWith("UPCLASS_") || k === "PORT") delete env[k];
-  return env;
+  for (const k of Object.keys(env)) if (k.toUpperCase().startsWith("UPCLASS_") || k.toUpperCase() === "PORT") delete env[k];
+  return { ...env, UPCLASS_ENV_FILE: testEnvFile, PORT: String(testPort), UPCLASS_SAVE_FILE: join(dir, "unused", "beta.sqlite"), ...extra };
 }
 
 function runTool(script: string, args: string[], extra: NodeJS.ProcessEnv = {}) {
-  return spawnSync(process.execPath, [join(root, "tools", script), ...args], { cwd: root, env: { ...cleanEnv(), ...extra }, encoding: "utf8", timeout: 60_000 });
+  return spawnSync(process.execPath, [join(root, "tools", script), ...args], { cwd: root, env: toolEnv(extra), encoding: "utf8", timeout: 60_000 });
+}
+
+/** แบบไม่บล็อกเธรดเทสต์: เซิร์ฟเวอร์ปลอมในเทสต์ตอบ /health ได้ระหว่างรอ */
+function runToolAsync(script: string, args: string[], extra: NodeJS.ProcessEnv = {}): Promise<{ status: number | null; stdout: string; stderr: string }> {
+  return new Promise((ok, fail) => {
+    const child = spawn(process.execPath, [join(root, "tools", script), ...args], { cwd: root, env: toolEnv(extra) });
+    let stdout = "";
+    let stderr = "";
+    child.stdout.setEncoding("utf8").on("data", (d: string) => (stdout += d));
+    child.stderr.setEncoding("utf8").on("data", (d: string) => (stderr += d));
+    const timer = setTimeout(() => child.kill(), 60_000);
+    child.on("error", fail);
+    child.on("close", (status) => {
+      clearTimeout(timer);
+      ok({ status, stdout, stderr });
+    });
+  });
 }
 
 test("beta:restore รับ --dir และไม่เอาค่าของ --port ไปเป็นชื่อไฟล์สำรอง", async () => {
@@ -248,11 +283,11 @@ test("beta:restore รับ --dir และไม่เอาค่าของ
 
   // ไม่ใส่ --dir = โฟลเดอร์ backups ข้างไฟล์ที่ระบุด้วย --file · --port มาก่อนชื่อชุด
   const near = backupSave(save, join(dirname(save), "backups"), 7, at(17));
-  const viaPort = runTool("beta-restore.mjs", ["--port", "1", "--file", save, "latest"]);
+  const viaPort = runTool("beta-restore.mjs", ["--port", String(testPort), "--file", save, "latest"]);
   assert.equal(viaPort.status, 0, viaPort.stdout + viaPort.stderr);
   assert.ok(viaPort.stdout.includes(basename(near.file)), viaPort.stdout);
 
-  const done = runTool("beta-restore.mjs", ["--file", save, "--dir", elsewhere, "--port", "1", "latest", "--yes"]);
+  const done = runTool("beta-restore.mjs", ["--file", save, "--dir", elsewhere, "--port", String(testPort), "latest", "--yes"]);
   assert.equal(done.status, 0, done.stdout + done.stderr);
   assert.match(done.stdout, /กู้คืนแล้ว/);
   assert.equal(inspectSave(save).players, 1);
@@ -400,15 +435,55 @@ test("เปิดเซิร์ฟเวอร์ตอนเซฟหาย�
   const env = { UPCLASS_SAVE_FILE: save, UPCLASS_OPEN_BETA: "1" };
   const check = runTool("beta-start.mjs", ["--check"], env);
   assert.equal(check.status, 1, check.stdout + check.stderr);
+  assert.ok(check.stdout.includes(`อ่านค่าตั้งจาก ${testEnvFile}`), check.stdout);
   assert.match(check.stderr, /\[beta\] ไม่เปิดเซิร์ฟเวอร์/);
   // เปิดเซิร์ฟเวอร์ตรง (ไม่ผ่าน npm run beta) ก็ไม่สร้างเซฟว่าง
   const direct = spawnSync(process.execPath, ["--import", "tsx", join(root, "packages/server/src/index.ts")], {
     cwd: root,
-    env: { ...cleanEnv(), ...env, UPCLASS_ENV: "production", PORT: "2903", UPCLASS_HOST: "127.0.0.1", UPCLASS_BACKUP_EVERY_HOURS: "0" },
+    env: toolEnv({ ...env, UPCLASS_ENV: "production", UPCLASS_HOST: "127.0.0.1", UPCLASS_BACKUP_EVERY_HOURS: "0" }),
     encoding: "utf8",
     timeout: 30_000,
   });
   assert.equal(direct.status, 1, direct.stdout + direct.stderr);
   assert.match(direct.stderr, /\[beta\] ไม่เปิดเซิร์ฟเวอร์/);
   assert.equal(existsSync(save), false, "ต้องไม่สร้างเซฟว่าง");
+});
+
+test("beta:restore ถาม /health ที่พอร์ตของค่าตั้ง (ในเทสต์ = พอร์ตทดสอบ ไม่ใช่ 8080): ยังตอบอยู่ = ไม่กู้ เซฟเดิมไม่เปลี่ยน", async () => {
+  const save = join(dir, "alive", "beta.sqlite");
+  const live = createDurableServices(save);
+  await live.save.loadOrCreatePlayer(KEY_A, "สำรองไว้");
+  backupSave(save, join(dir, "alive", "backups"), 7, at(16));
+  await live.save.loadOrCreatePlayer(KEY_B, "ยังเล่นอยู่");
+  await live.save.close();
+  const asked: string[] = [];
+  const srv = createServer((req, res) => {
+    asked.push(`${req.method} ${req.url}`);
+    res.writeHead(200, { "Content-Type": "application/json" }).end('{"ok":true}');
+  });
+  await new Promise<void>((ok) => srv.listen(0, "127.0.0.1", ok));
+  const port = (srv.address() as AddressInfo).port;
+  try {
+    const r = await runToolAsync("beta-restore.mjs", ["--file", save, "latest", "--yes"], { PORT: String(port) });
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.ok(r.stderr.includes(`ยังเปิดอยู่ที่พอร์ต ${port}`), r.stderr);
+  } finally {
+    await new Promise<void>((ok) => srv.close(() => ok()));
+  }
+  assert.deepEqual(asked, ["GET /health"], "ถามแค่ /health ครั้งเดียว");
+  assert.equal(inspectSave(save).players, 2, "ไม่กู้ทับ");
+  assert.deepEqual(readdirSync(dirname(save)).filter((f) => f.includes("before-restore")), []);
+});
+
+test("UPCLASS_ENV_FILE: คำสั่งเบต้าอ่านไฟล์ที่ชี้แทน .env · ชี้ไฟล์ที่ไม่มี = หยุด ไม่ไปใช้ค่าอื่น", async () => {
+  const { save } = await makeSave("envfile", "ค่าตั้งแยก");
+  const fromFile = join(dir, "envfile-backups");
+  const custom = join(dir, "custom.env");
+  writeFileSync(custom, `UPCLASS_BACKUP_DIR=${fromFile.replaceAll("\\", "/")}\n`);
+  const list = runTool("beta-backup.mjs", ["--file", save, "--list"], { UPCLASS_ENV_FILE: custom });
+  assert.equal(list.status, 0, list.stdout + list.stderr);
+  assert.ok(list.stdout.includes(fromFile), list.stdout);
+  const missing = runTool("beta-backup.mjs", ["--file", save, "--list"], { UPCLASS_ENV_FILE: join(dir, "no-such.env") });
+  assert.equal(missing.status, 1, missing.stdout + missing.stderr);
+  assert.match(missing.stderr, /ไม่พบไฟล์ค่าตั้ง/);
 });

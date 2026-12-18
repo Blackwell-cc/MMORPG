@@ -15,6 +15,8 @@
 //       · ก บล็อกจาก ··· เพื่อนยังเป็นเพื่อน ข ไม่เห็นพื้นที่ ก · ปลดแล้วเห็นอีก
 //   บล็อกอยู่หลังเซิร์ฟเวอร์เริ่มใหม่ ตรวจในเทสต์ packages/server/test/chat/chat-blocks-saved.test.ts
 //   (G11.40) ข้อ 15–16 ตรวจเมนูชื่ออยู่ในจอและอยู่ชั้นบนสุด ทั้งกลางเมนูและตรงที่ทับบรรทัดคำแนะนำปุ่ม (elementFromPoint)
+//  (G18.26) 18. ข ปิดหน้าแล้วเปิดใหม่ทันที (ไม่รอออฟไลน์) เข้าเกมได้ภายใน 15 วินาที
+//   19. ข เปิดแท็บที่สองตัวละครเดิม (Chrome เดียวกัน = playerKey เดียวกัน) แท็บใหม่เข้าเกม แท็บเก่าหยุดที่ moved ไม่แย่งคืน
 //
 // ต้องมีเซิร์ฟเวอร์ทดสอบและหน้าเว็บ vite dev รันอยู่ก่อน (ห้ามใช้พอร์ต 2567/5173 ของเจ้าของ):
 //   node --import tsx tools/e2e/test-server.mts --port 2801 --save <ไฟล์ทิ้งได้.sqlite>
@@ -251,7 +253,23 @@ async function launch(label, chrome) {
   await page.send("Runtime.enable");
   await page.send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 1, mobile: false });
   await page.send("Page.addScriptToEvaluateOnNewDocument", { source: AUTO_NAME_JS });
-  return { page, proc, exited: new Promise((resolve) => proc.once("exit", resolve)) };
+  return { page, proc, debugPort, exited: new Promise((resolve) => proc.once("exit", resolve)) };
+}
+
+/** (G18.26) แท็บที่สองใน Chrome เดียวกัน: โปรไฟล์เดียวกันจึงได้ playerKey เดียวกัน (ป้าย label เดิม = slot และชื่อเดิม) · ปิดด้วย Page.close */
+async function secondTab(browser, label) {
+  const target = await (await fetch(`http://127.0.0.1:${browser.debugPort}/json/new?about:blank`, { method: "PUT" })).json();
+  const ws = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((resolve, reject) => {
+    ws.addEventListener("open", resolve, { once: true });
+    ws.addEventListener("error", reject, { once: true });
+  });
+  const page = new Page(label, ws);
+  await page.send("Page.enable");
+  await page.send("Runtime.enable");
+  await page.send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 1, mobile: false });
+  await page.send("Page.addScriptToEvaluateOnNewDocument", { source: AUTO_NAME_JS });
+  return page;
 }
 
 /**
@@ -804,6 +822,43 @@ async function main() {
       const seen = await waitFor("ข เห็นพื้นที่ ก อีก", async () => friendOf(await snapOf(b), NAMES.a)?.mapId, 8_000).catch(() => undefined);
       await a.key("Escape");
       return { pass: tab.includes(NAMES.b) && cleared && back && !!friends && !!hidden && !!seen, detail: `แท็บบล็อกหลังเปิดใหม่ [${tab.join(", ")}] · ปลด ${cleared ? "ใช่" : "ไม่"} · ข้อความกลับมา ${back ? "ใช่" : "ไม่"} · เป็นเพื่อน ${friends ? "ใช่" : "ไม่"} · บล็อกแล้วยังเป็นเพื่อนและซ่อนพื้นที่ ${hidden ? "ใช่" : "ไม่"} · ปลดแล้วเห็น ${seen ?? "ไม่"}` };
+    });
+
+    // ---------- 18 ----------
+    // (G18.26) เซิร์ฟเวอร์ให้หน้าใหม่รับช่วงทันทีแม้ซ็อกเก็ตเก่ายังไม่หลุด (เดิมได้ already-playing จนซ็อกเก็ตเก่าหลุด บางครั้งเกิน 2 นาที)
+    await check(18, "ข ปิดหน้าแล้วเปิดใหม่ทันที (ไม่รอออฟไลน์) · เข้าเกมได้ภายใน 15 วินาที · ก เห็น ข ออนไลน์", async () => {
+      await b.send("Page.navigate", { url: "about:blank" });
+      const t0 = Date.now();
+      await open(b);
+      const took = (Date.now() - t0) / 1000;
+      const online = await waitFor("ก เห็น ข ออนไลน์", async () => friendOf(await snapOf(a), NAMES.b)?.online, 15_000).catch(() => false);
+      await b.shot("18-quick-reopen");
+      return { pass: took <= 15 && !!online, detail: `เข้าเกมใหม่ใน ${took.toFixed(1)} วินาที (ไม่เกิน 15) · ก เห็น ข ออนไลน์ ${online ? "ใช่" : "ไม่"}` };
+    });
+
+    // ---------- 19 ----------
+    // (G18.26) แท็บที่เปิดทีหลังได้ตัวละคร แท็บเก่าถูกตัดด้วย 4311 ขึ้น moved และไม่ต่อใหม่เอง (สองแท็บไม่แย่งกันไปมา)
+    await check(19, "ข เปิดแท็บที่สองตัวละครเดิม · แท็บใหม่เข้าเกม แท็บเก่าหยุดที่ moved ไม่แย่งคืน · ไม่มีตัวซ้ำ · ก เห็น ข ออนไลน์", async () => {
+      const b2 = await secondTab(browsers[1], "b");
+      try {
+        const t0 = Date.now();
+        await open(b2);
+        const took = (Date.now() - t0) / 1000;
+        const moved = await waitFor("แท็บเก่าหยุด", async () => (await b.view())?.status === "moved", 10_000).catch(() => false);
+        await sleep(3_000); // ให้เวลาแท็บเก่าลองต่อใหม่ถ้ามันจะลอง (ไม่ควร)
+        const [oldView, newView] = await Promise.all([b.view(), b2.view()]);
+        const copies = newView?.players.filter((p) => p.id === idB).length ?? 0;
+        const online = await waitFor("ก เห็น ข ออนไลน์", async () => friendOf(await snapOf(a), NAMES.b)?.online, 8_000).catch(() => false);
+        await b.shot("19a-old-tab-moved");
+        await b2.shot("19b-new-tab");
+        const errs = b2.errors.filter((e) => !/favicon|net::ERR_ABORTED/.test(e));
+        return {
+          pass: !!moved && oldView?.status === "moved" && newView?.status === "connected" && copies === 1 && !!online && errs.length === 0,
+          detail: `แท็บใหม่เข้าเกมใน ${took.toFixed(1)} วินาที · แท็บเก่า ${oldView?.status ?? "?"} · แท็บใหม่ ${newView?.status ?? "?"} เห็น ข ${copies} ตัว · ก เห็น ข ออนไลน์ ${online ? "ใช่" : "ไม่"}${errs.length ? ` · ข้อผิดพลาดแท็บใหม่ ${errs.slice(0, 2).join(" | ")}` : ""}`,
+        };
+      } finally {
+        await b2.send("Page.close").catch(() => {});
+      }
     });
 
     const errors = browsers.flatMap((x) => x.page.errors.map((e) => `${x.page.label}: ${e}`)).filter((e) => !/favicon|net::ERR_ABORTED/.test(e));
