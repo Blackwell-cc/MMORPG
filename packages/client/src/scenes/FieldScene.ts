@@ -2056,7 +2056,7 @@ export class FieldScene extends Phaser.Scene {
     if (mine) {
       const rangedPortrait = rangedTrial(mine) ? this.world.rangedPortrait?.(!!mine.archerTrial) : undefined;
       if (rangedPortrait) this.naming?.setRangedImage(rangedPortrait.url);
-      this.hud.setPlayerStats({ equipmentClass: equipmentClassOf(mine), rangedPortrait, name: mine.name, level: mine.level, exp: mine.exp, expToNext: mine.expToNext, hp: mine.hp, maxHp: mine.maxHp });
+      this.hud.setPlayerStats({ equipmentClass: equipmentClassOf(mine), outfitPortrait: this.world.outfitPortrait?.(), rangedPortrait, name: mine.name, level: mine.level, exp: mine.exp, expToNext: mine.expToNext, hp: mine.hp, maxHp: mine.maxHp });
     }
     const left = Math.max(0, this.gate.skillReadyAtServer() - this.serverNow);
     this.hud.setSkillText(left > 0 ? TH.skillWait(formatSeconds(left)) : TH.skillReady, left === 0);

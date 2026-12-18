@@ -952,7 +952,7 @@ export class V88Windows {
     const s = this.stats;
     const cu = this.cu;
     cu.name.textContent = s?.name ?? "—";
-    const portrait = s?.rangedPortrait?.url ?? HUD_ASSETS.hero.url;
+    const portrait = s?.outfitPortrait?.url ?? s?.rangedPortrait?.url ?? HUD_ASSETS.hero.url;
     if (cu.hero.getAttribute("src") !== portrait) cu.hero.src = portrait;
     cu.cls.textContent = s ? `${s.rangedPortrait?.job ?? TH.v88.className} · ${TH.v88.level(s.level)}` : TH.v88.className;
     const hp = barFraction(s?.hp ?? 0, s?.maxHp ?? 0);

@@ -91,7 +91,7 @@ test("ผลสำเร็จ: แทนที่กระเป๋าทั้
   assert.deepEqual(h.ctl.log.map((l) => l.duplicate), [false, true]);
   assert.equal(h.ctl.requestUnequip("head"), true);
   h.ctl.onResult(result({ requestId: "r2", slot: "head" }));
-  assert.equal(h.notices.at(-1)!.text, TH.equip.removed("หมวกหนัง"));
+  assert.equal(h.notices.at(-1)!.text, TH.equip.removed("ผ้าคาดหัวใบโอ๊ก"));
 });
 
 test("ผลไม่สำเร็จ: แจ้งเหตุภาษาไทย (เตือน) · ยังแทนที่กระเป๋าตามเซิร์ฟเวอร์ · ผลที่ไม่ได้ขอไม่แจ้งอะไร", () => {

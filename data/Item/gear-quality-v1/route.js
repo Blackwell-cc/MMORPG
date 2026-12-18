@@ -22,7 +22,7 @@ globalThis.LevelRoute = {
       "gear": [
         {
           "key": "hat.leather-cap",
-          "name": "หมวกหนัง",
+          "name": "ผ้าคาดหัวใบโอ๊ก",
           "base": 0.005,
           "sell": 17,
           "level": 1,
