@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ColyseusTestServer } from "@colyseus/testing";
 import { ROOM_FIELD } from "@upclass/shared";
-import { ROOM_AMBER, ROOM_CAMP, ROOM_PLUM, ROOM_PINES, ROOM_CRYSTAL, ROOM_HOLLOWWOOD, ROOM_MILL, ROOM_STAIRS, ROOM_TOWN, ROOM_WATCHTOWER } from "@upclass/shared/data/world.ts";
+import { MAP_ROOMS, ROOM_AMBER, ROOM_CAMP, ROOM_PLUM, ROOM_PINES, ROOM_CRYSTAL, ROOM_HOLLOWWOOD, ROOM_MILL, ROOM_STAIRS, ROOM_TOWN, ROOM_WATCHTOWER } from "@upclass/shared/data/world.ts";
 import { AMBER_OPEN, CAMP_OPEN, PLUM_OPEN, PINES_OPEN, CRYSTAL_OPEN, MILL_OPEN, WEST_OPEN } from "@upclass/shared/data/west-access.ts";
 import { HOLLOWWOOD_OPEN } from "@upclass/shared/data/meadow-gates.ts";
 import { INVITE_REJECT_CODE, INVITE_TEXT, SERVER_FULL_CODE, SERVER_FULL_TEXT } from "@upclass/shared/beta.ts";
@@ -119,6 +119,12 @@ test("/health บอกสวิตช์ค่าพลัง G4.20 (combatStat
   } finally {
     setCombatStats(before);
   }
+});
+
+test("/health บอกแผนที่ที่เซิร์ฟเวอร์เปิด (maps) ตรงกับ MAP_ROOMS (G17.23)", async () => {
+  const h = (await (await fetch(`${base()}/health`)).json()) as { maps: unknown };
+  assert.deepEqual(h.maps, Object.keys(MAP_ROOMS).sort());
+  assert.ok((h.maps as string[]).includes("meadow-01") && (h.maps as string[]).includes("town-01"), "ทุ่งแรกกับเมืองเปิดเสมอ");
 });
 
 test("/health?windows=<ms> ส่งช่วงละ 5 วินาทีที่จบหลังเวลานั้น · ค่าแปลก = ทั้งหมด (G18.23)", async () => {
