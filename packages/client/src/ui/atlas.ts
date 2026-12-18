@@ -8,12 +8,12 @@ import { gateStatus, type Range } from "../art/world/paint-village.ts";
 import { geometry as g } from "./atlas-geometry.ts";
 import { personGlyph } from "./player-badge.ts";
 import { meadowCard } from "./atlas-field.ts";
-import { worldMapMarkers, mapPercent } from "../logic/world-map.ts";
 import { css } from "./atlas-style.ts";
 
 const ids = { n:"hollowwood-01", ne:"meadow-01", e:"crystal-cavern-01",
   nw:"forest-stairs-01", c:"town-01", se:"amber-root-01",
   w:"watchtower-01", sw:"caravan-camp-01", s:"windmill-bluff-01" } as const;
+export const atlasMapIds = ids;
 type Key = keyof typeof ids;
 const core = g.matrix.flat();
 const anchors:Record<Key,number[]> = {n:[620,357],ne:[831,347],e:[1042,356],nw:[596,472],c:[819,482],
@@ -49,7 +49,6 @@ export function atlasRoute(from:Key,to:Key):Key[]{
   }
   return [];
 }
-type Point = { x:number; y:number };
 const lock='<circle r="13" fill="#292116" stroke="#d7b271" stroke-width="1.6"/><image x="-8" y="-8" width="16" height="16" href="'+MAP_UI_ART+'lock.png"/>';
 const terrain=(import.meta.env?.BASE_URL??"/")+"art/atlas/patch1.webp";
 const compass=MAP_UI_ART+"compass.png";
@@ -58,40 +57,47 @@ export class Atlas {
   private panel=document.createElement("section");
   private current:Key="c";
   private selected="c";
-  private area?:Key;
-  private self?:Point;
-  private others:readonly Point[]=[];
   private level=0;
   private get<T extends Element=HTMLElement>(sel:string){return this.panel.querySelector<T>(sel)!}
-  constructor(host:HTMLElement,private back:()=>void,close:()=>void){
+  constructor(host:HTMLElement,private back:()=>void,close:()=>void,private travel:(path:string[])=>boolean){
     const el=this.panel;
     el.className="u-atlas";el.hidden=true;el.setAttribute("aria-label","แผนที่โลก");
     el.innerHTML=`<style>${css}</style>
       <header><img src="${compass}" alt=""><h2>แผนที่โลก</h2>
-        <nav><button class="ua-whole">ทั้งทวีป</button></nav>
+        <span class="ua-whole">ทั้งทวีป</span>
         <span class="ua-hero"></span><button class="ua-back">แผนที่ย่อย</button><button class="ua-close" aria-label="ปิดแผนที่">×</button>
       </header>
       <div class="ua-body"><div class="ua-left">
-        <div class="ua-window"><svg class="ua-land" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="เลือกเขตบนแผนที่"></svg></div>
-        <footer><button class="ua-home">◎ <span></span></button><span class="ua-key">◆ เปิดแล้ว　<img src="${MAP_UI_ART}lock.png" alt=""> ยังไม่เปิด</span></footer>
+        <div class="ua-window"><svg class="ua-land far" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="เลือกเขตบนแผนที่"></svg></div>
+        <footer><button class="ua-home">◎ <span></span></button><span class="ua-key">คลิกขวาที่เขตเพื่อเดินไป　<img src="${MAP_UI_ART}lock.png" alt=""> ยังไม่เปิด</span></footer>
       </div><aside aria-live="polite"></aside></div><div class="ua-tip" hidden></div>`;
     host.append(el);
     this.get(".ua-back").onclick=()=>this.hide();
     this.get(".ua-close").onclick=close;
     this.get(".ua-home").onclick=()=>this.pick(this.current);
-    this.get(".ua-whole").onclick=()=>{this.draw();this.card()};
     el.addEventListener("click",e=>{
       const target=(e.target as Element).closest("[data-key]");
       if(target)this.pick(target.getAttribute("data-key")!);
     });
     const svg=this.get<SVGSVGElement>(".ua-land");
+    svg.addEventListener("contextmenu",e=>{
+      if(e.button!==2)return;
+      e.preventDefault();
+      e.stopPropagation();
+      const k=(e.target as Element).closest(".ua-zone")?.getAttribute("data-key");
+      if(!k)return;
+      this.pick(k);
+      if(!inside(k)||!live(k)||k===this.current)return;
+      const path=atlasRoute(this.current,k);
+      if(path.length>1&&this.travel(path.map(key=>ids[key])))close();
+    });
     svg.addEventListener("pointermove",e=>{
       if(e.pointerType==="touch")return;
       const key=(e.target as Element).closest("[data-key]")?.getAttribute("data-key");
       const tip=this.get(".ua-tip");
       tip.hidden=!key;
       if(!key)return;
-      const text=title(key)+"  ·  "+(inside(key)&&live(key)?caption(key):"ยังไม่เปิด");
+      const text=title(key)+"  ·  "+(inside(key)&&live(key)?caption(key)+(key===this.current?"":" · คลิกขวาเพื่อเดินไป"):"ยังไม่เปิด");
       if(tip.textContent!==text)tip.textContent=text;
       const b=el.getBoundingClientRect();
       tip.style.left=Math.max(4,Math.min(b.width-tip.offsetWidth-6,e.clientX-b.left+12))+"px";
@@ -114,35 +120,28 @@ export class Atlas {
   open(mapId:string,level:number){
     const here=core.find(k=>ids[k]===mapId);
     if(!here)throw Error("Unknown atlas location");
-    this.current=here;this.selected=here;this.level=level;this.self=undefined;this.others=[];
+    this.current=here;this.selected=here;this.level=level;
     this.panel.hidden=false;
     this.get(".ua-home span").textContent="คุณอยู่ที่"+name(here);
+    this.get(".ua-back").title="แผนที่ย่อย · "+name(here);
     this.draw();this.card();this.get(".ua-back").focus({preventScroll:true});
   }
   hide(){
     if(this.panel.hidden)return;
-    this.area=undefined;this.panel.hidden=true;this.get(".ua-tip").hidden=true;this.back();
+    this.panel.hidden=true;this.get(".ua-tip").hidden=true;this.back();
   }
   setLevel(level:number){this.level=level;if(!this.panel.hidden)this.card()}
   private pick(key:string){
     if(!inside(key)&&!outer(key))return;
     this.selected=key;this.get(".ua-tip").hidden=true;
-    if(inside(key)&&live(key)){
-      this.drawArea(key);
-      this.get(".ua-whole").focus({preventScroll:true});
-    }else if(this.area)this.draw();
+    // Selection changes the card only. The parent WorldMap always owns the current room.
     for(const zone of this.panel.querySelectorAll<SVGElement>(".ua-zone"))zone.setAttribute("aria-pressed",String(zone.dataset.key===key));
     this.card();
   }
   private draw(){
     this.get(".ua-tip").hidden=true;
     const svg=this.get<SVGSVGElement>(".ua-land");
-    this.area=undefined;
-    this.get(".ua-whole").setAttribute("aria-pressed","true");
-    this.get(".ua-key").innerHTML='◆ เปิดแล้ว　<img src="'+MAP_UI_ART+'lock.png" alt=""> ยังไม่เปิด';
     svg.setAttribute("viewBox","0 0 1672 941");
-    svg.setAttribute("aria-label","เลือกเขตบนแผนที่");
-    svg.setAttribute("class","ua-land far");
     const zone=(k:string,d:string)=>`<path class="ua-zone" role="button" tabindex="0" aria-label="${title(k)} · ${inside(k)&&live(k)?"เปิดแล้ว":"ยังไม่เปิด"}" aria-pressed="${k===this.selected}" d="${d}" data-key="${k}"/>`;
     const line=(d:string,w:number)=>`<path d="${d}" stroke="#142628" stroke-width="${w+1.5}" opacity=".7"/><path d="${d}" stroke="#fff2c6" stroke-width="${w}"/>`;
     const factor=1.52;
@@ -168,59 +167,6 @@ export class Atlas {
           <rect x="${-w/2}" y="-14" width="${w}" height="27" rx="13" fill="${current?"#005955":"#0a2326ed"}" stroke="${current?"#affff1":"#ecd299"}" stroke-width="1.25"/>
           <text fill="${current?"#c6fff5":"#fff3d5"}" y="5" font-size="15" text-anchor="middle">${label}</text></g>`;
       }).join("")}</g>`;
-  }
-  position(self:Point|undefined,others:readonly Point[]){
-    if(this.panel.hidden)return;
-    this.self=self;this.others=others;
-    if(this.area!==this.current)return;
-    const layout=layoutForMap(ids[this.current])!;
-    const place=(marker:SVGElement,point:Point,scale:number)=>{
-      const {left,top}=mapPercent(point,layout);
-      marker.setAttribute("transform",`translate(${left*12.8} ${top*7.2}) scale(${scale})`);
-    };
-    const badge=this.get<SVGElement>("#ua-self");
-    badge.setAttribute("visibility",self?"visible":"hidden");
-    if(self)place(badge,self,1.65);
-    const dots=this.get<SVGElement>("#ua-others");
-    if(dots.childElementCount!==others.length)
-      dots.innerHTML='<circle r="8" fill="#9edaff" stroke="#09212d" stroke-width="3"/>'.repeat(others.length);
-    others.forEach((p,i)=>place(dots.children[i] as SVGElement,p,1));
-  }
-  private drawArea(k:Key){
-    const svg=this.get<SVGSVGElement>(".ua-land");
-    const layout=layoutForMap(ids[k])!;
-    this.area=k;
-    this.get(".ua-whole").setAttribute("aria-pressed","false");
-    this.get(".ua-key").textContent="◆ ประตู　● จุดสำคัญ";
-    svg.setAttribute("viewBox","0 0 1280 720");
-    svg.setAttribute("aria-label","แผนที่ย่อย "+name(k));
-    svg.setAttribute("class","ua-land area");
-    const labels:{x:number;y:number;w:number}[]=[];
-    const pins=worldMapMarkers(layout).sort((a,b)=>Number(!!b.exit)-Number(!!a.exit)).map(m=>{
-      const {left,top}=mapPercent(m,layout);
-      const x=left*12.8,y=top*7.2;
-      const to=m.exit&&layout.links?.find(l=>l.id===m.exit?.id)?.to;
-      const dest=core.find(t=>ids[t]===to);
-      const open=dest&&live(dest);
-      const label=dest&&open?"ไป"+name(dest):m.name+(m.exit?" · ล็อก":"");
-      const w=32+[...label].filter(c=>!/[ัิ-ฺ็-๎]/.test(c)).length*15;
-      const tx=Math.min(1270-w/2,Math.max(w/2+10,x));
-      const ty=[-40,40,-84,84,-128,128].map(d=>y+d).find(v=>v>22&&v<698&&
-        !labels.some(p=>Math.abs(v-p.y)<42&&Math.abs(tx-p.x)<(w+p.w)/2+6));
-      const mark=m.exit?(open?'<path d="M0-13 13 0 0 13-13 0Z" fill="#ffd878" stroke="#3e2411" stroke-width="3"/>':lock):
-        '<circle r="8" fill="#fff2c7" stroke="#193233" stroke-width="3"/>';
-      if(ty===undefined)return `<g transform="translate(${x} ${y})"><title>${label}</title>${mark}</g>`;
-      labels.push({x:tx,y:ty,w});
-      return `<g transform="translate(${x} ${y})">${mark}</g>
-        <g transform="translate(${tx} ${ty})"><rect x="${-w/2}" y="-19" width="${w}" height="38" rx="13" fill="#081d20e6" stroke="${open?"#ffcf77":"#bcd9c8"}" stroke-width="2"/>
-        <text y="8" fill="${open?"#ffdf98":"#fff7df"}" font-size="23" text-anchor="middle">${label}</text></g>`;
-    }).join("");
-    svg.style.transformOrigin=anchors[k][0]!/16.72+"% "+anchors[k][1]!/9.41+"%";
-    svg.innerHTML=`<image href="${mapPicture(ids[k])}" width="1280" height="720" preserveAspectRatio="none"/>${pins}
-      ${k===this.current?'<g id="ua-others"></g><g id="ua-self" aria-label="ตำแหน่งของฉัน">'+personGlyph+'</g>':""}`;
-    this.position(this.self,this.others);
-    if(!matchMedia("(prefers-reduced-motion: reduce)").matches)
-      svg.animate([{transform:"scale(.72)",opacity:.3},{transform:"scale(1)",opacity:1}],{duration:260,easing:"ease-out"});
   }
   private card(){
     this.get(".ua-hero").textContent=this.level>0?"ตัวละคร Lv. "+this.level:"";

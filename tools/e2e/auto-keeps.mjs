@@ -1,0 +1,388 @@
+// เทสต์ AUTO ติ๊กมอนทุกชนิดและล่าต่อเมื่อกดเอง (G12.9 G12.10 · แชมป์ 19 ธ.ค.) · เจ้าของไฟล์: แชมป์
+//
+// เปิด Chrome แบบไม่มีหน้าจอ 1 ตัว เงียบ (--mute-audio และ ?mute=1) กับเซิร์ฟเวอร์ทดสอบโหมดทดลองเล่น:
+//   node --import tsx tools/e2e/test-server.mts --port 2801 --save <ไฟล์ทิ้งได้> --playtest
+//   node tools/e2e/auto-keeps.mjs --client http://localhost:5301 --port 2801 --size 1366x768 --out <โฟลเดอร์> [--skip-mage]
+// ตรวจ:
+//   a1. ตัวละครใหม่ (ไม่มีค่าที่บันทึก) เปิดหน้า AUTO: มอน 6 ชนิดติ๊กครบ "เลือก 6 / 6" · ภาพ auto-targets-all.png
+//   a2. เลิกติ๊กแล้วติ๊กกลับได้ทุกชนิด ไม่มีข้อความ "เลือกได้ไม่เกิน 4 ชนิด" · บันทึกแล้วค่าในเครื่องมี 6 ชนิด
+//   a3. ค่าเก่าในเครื่อง (4 ชนิด บันทึกก่อน G12.9 ไม่มีรุ่น) โหลดตามเดิม "เลือก 4 / 6" · ภาพ auto-targets-old4.png
+//   a3b. ค่าเริ่มต้นเดิม (สไลม์ + เห็ด ไม่มีรุ่น) โหลดเป็นทุกตัว "เลือก 6 / 6"
+//   a4. เริ่มล่า (ติ๊กสกิลช่อง 1 ปิดยามานา) AUTO ตีเอง
+//   a5. ระหว่าง AUTO กด Q T เลข 3 และคลิกซ้าย: AUTO ไม่หยุด · กระแทกโล่ (T ไม่ได้ติ๊กให้ AUTO) ออกท่าจริง · AUTO ตีต่อหลังจากนั้น
+//   a6. มานาหมด (ไม่มียามานา): AUTO ไม่หยุด ตีธรรมดาต่ออีก 6 วินาที
+//   a7. ยังหยุดเมื่อเดินเอง: W · คลิกขวา · Shift
+//   a8. (Mage ถ้าไม่ใส่ --skip-mage) กด Q และคลิกซ้ายระหว่าง AUTO ไม่หยุด · W หยุด
+//   a9. ไม่มี error ในหน้าเว็บ
+// ไม่ตรวจ: AUTO ในแท็บที่ซ่อน (tools/check-auto-tabs.cjs ของ Codex) · ยา HP หมดแล้วหยุด (เทสต์ client auto-keeps-hunting)
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import net from "node:net";
+
+const args = process.argv.slice(2);
+const opt = (name, fallback) => {
+  const i = args.indexOf(`--${name}`);
+  return i >= 0 && args[i + 1] && !args[i + 1].startsWith("--") ? args[i + 1] : fallback;
+};
+const flag = (name) => args.includes(`--${name}`);
+const CLIENT = opt("client", "http://localhost:5173").replace(/\/$/, "");
+const GAME_PORT = Number(opt("port", "2567"));
+const [W, H] = opt("size", "1366x768").split("x").map(Number);
+const OUT = path.resolve(opt("out", path.join(os.tmpdir(), `upclass-auto-keeps-${Date.now()}`)));
+const GL = opt("gl", process.platform === "win32" ? "d3d11" : "swiftshader");
+const GL_FLAGS = { d3d11: ["--use-angle=d3d11", "--ignore-gpu-blocklist", "--enable-gpu"], swiftshader: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }[GL] ?? [];
+fs.mkdirSync(OUT, { recursive: true });
+
+if (GAME_PORT === 2567 || GAME_PORT === 8080) {
+  console.error("ห้ามใช้พอร์ต 2567 หรือ 8080 (เกมที่เจ้าของและเพื่อนเล่นอยู่) · ใส่ --port ของเซิร์ฟเวอร์ทดสอบ");
+  process.exit(2);
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const T0 = Date.now();
+const log = (...m) => console.log(`[${((Date.now() - T0) / 1000).toFixed(1).padStart(6)}s]`, ...m);
+const results = [];
+function check(id, title, ok, detail) {
+  results.push({ id, title, ok: !!ok, detail });
+  log(`${ok ? "ผ่าน" : "ไม่ผ่าน"} · ${id}. ${title}${detail ? ` · ${typeof detail === "string" ? detail : JSON.stringify(detail)}` : ""}`);
+}
+
+function findChrome() {
+  return [
+    opt("chrome", process.env.CHROME_PATH),
+    "C:/Program Files/Google/Chrome/Application/chrome.exe",
+    "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe",
+    process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, "Google/Chrome/Application/chrome.exe"),
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "/usr/bin/google-chrome",
+  ].filter(Boolean).find((p) => fs.existsSync(p));
+}
+
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const srv = net.createServer();
+    srv.unref();
+    srv.on("error", reject);
+    srv.listen(0, "127.0.0.1", () => {
+      const { port } = srv.address();
+      srv.close(() => resolve(port));
+    });
+  });
+}
+
+class Page {
+  constructor(ws) {
+    this.ws = ws;
+    this.id = 0;
+    this.pending = new Map();
+    this.errors = [];
+    ws.addEventListener("message", (m) => {
+      const msg = JSON.parse(m.data);
+      if (msg.method === "Runtime.exceptionThrown") this.errors.push((msg.params.exceptionDetails.exception?.description ?? msg.params.exceptionDetails.text).slice(0, 300));
+      if (msg.method === "Runtime.consoleAPICalled" && msg.params.type === "error") this.errors.push(msg.params.args.map((a) => a.value ?? a.description ?? "").join(" ").slice(0, 300));
+      if (msg.id && this.pending.has(msg.id)) {
+        this.pending.get(msg.id)(msg);
+        this.pending.delete(msg.id);
+      }
+    });
+  }
+  send(method, params = {}, timeoutMs = 20_000) {
+    return new Promise((resolve, reject) => {
+      const i = ++this.id;
+      const timer = setTimeout(() => (this.pending.delete(i), reject(new Error(`${method} ไม่ตอบ`))), timeoutMs);
+      this.pending.set(i, (msg) => {
+        clearTimeout(timer);
+        if (msg.error) reject(new Error(`${method}: ${msg.error.message}`));
+        else resolve(msg.result);
+      });
+      this.ws.send(JSON.stringify({ id: i, method, params }));
+    });
+  }
+  async eval(expression) {
+    const r = await this.send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
+    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
+    return r.result?.value;
+  }
+  async read(expr) {
+    for (let i = 0; i < 5; i++) {
+      const v = await this.eval(`globalThis.__upclass ? (${expr}) : undefined`).catch(() => undefined);
+      if (v !== undefined) return v;
+      await sleep(100);
+    }
+    return undefined;
+  }
+  /** ปุ่มจริงผ่าน CDP (Phaser ฟัง keydown ของหน้า) */
+  async press(code, key, vk, holdMs = 60) {
+    await this.send("Input.dispatchKeyEvent", { type: "keyDown", code, key, windowsVirtualKeyCode: vk });
+    await sleep(holdMs);
+    await this.send("Input.dispatchKeyEvent", { type: "keyUp", code, key, windowsVirtualKeyCode: vk });
+  }
+  async click(x, y, button = "left") {
+    const buttons = button === "left" ? 1 : 2;
+    await this.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+    await this.send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button, buttons, clickCount: 1 });
+    await sleep(40);
+    await this.send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button, buttons: 0, clickCount: 1 });
+  }
+  async shot(name) {
+    const { data } = await this.send("Page.captureScreenshot", { format: "png" });
+    const file = path.join(OUT, name);
+    fs.writeFileSync(file, Buffer.from(data, "base64"));
+    return file;
+  }
+}
+
+/** (G1.2) ตัวละครใหม่เจอหน้าตั้งชื่อก่อน · เทสต์นี้ไม่ได้ทดสอบหน้านั้น: กดยืนยันชื่อจาก ?name= ทันที (แบบเดียวกับ social.mjs) */
+const AUTO_NAME_JS = `(() => { setInterval(() => { try {
+  const n = globalThis.__upclass?.naming?.(); if (!n || n.flow.phase !== "editing") return;
+  if (n.flow.error === "taken") n.flow.setText(n.flow.text + Math.floor(Math.random() * 10));
+  n.submit(); } catch {} }, 150); })()`;
+
+async function launch() {
+  const chrome = findChrome();
+  if (!chrome) throw new Error("ไม่พบ Chrome");
+  const debugPort = await freePort();
+  const profile = path.join(OUT, "profile");
+  const proc = spawn(chrome, [
+    "--headless=new", `--remote-debugging-port=${debugPort}`, `--user-data-dir=${profile}`, `--window-size=${W},${H}`,
+    "--no-first-run", "--no-default-browser-check", "--mute-audio", "--hide-scrollbars", ...GL_FLAGS,
+    "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows", "about:blank",
+  ], { stdio: "ignore" });
+  let target;
+  for (let i = 0; i < 50 && !target; i++) {
+    await sleep(200);
+    try {
+      target = (await (await fetch(`http://127.0.0.1:${debugPort}/json/list`)).json()).find((t) => t.type === "page");
+    } catch { /* ยังไม่พร้อม */ }
+  }
+  if (!target) throw new Error("เปิด Chrome ไม่ได้");
+  const ws = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((resolve, reject) => (ws.addEventListener("open", resolve, { once: true }), ws.addEventListener("error", reject, { once: true })));
+  const page = new Page(ws);
+  await page.send("Page.enable");
+  await page.send("Runtime.enable");
+  await page.send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 1, mobile: false });
+  await page.send("Page.addScriptToEvaluateOnNewDocument", { source: AUTO_NAME_JS });
+  return { page, proc, debugPort, exited: new Promise((r) => proc.once("exit", r)) };
+}
+
+async function closeChrome(br) {
+  try {
+    const { webSocketDebuggerUrl } = await (await fetch(`http://127.0.0.1:${br.debugPort}/json/version`)).json();
+    const ws = new WebSocket(webSocketDebuggerUrl);
+    await new Promise((resolve, reject) => (ws.addEventListener("open", resolve, { once: true }), ws.addEventListener("error", reject, { once: true })));
+    ws.send(JSON.stringify({ id: 1, method: "Browser.close" }));
+  } catch { /* ปิดแล้ว */ }
+  await Promise.race([br.exited, sleep(8000)]);
+  if (br.proc.exitCode === null) br.proc.kill();
+}
+
+async function waitFor(what, fn, timeoutMs = 30_000, every = 150) {
+  const end = Date.now() + timeoutMs;
+  while (Date.now() < end) {
+    const v = await fn();
+    if (v) return v;
+    await sleep(every);
+  }
+  throw new Error(`รอ "${what}" เกิน ${timeoutMs / 1000} วินาที`);
+}
+
+const SLOT = String(Date.now()).slice(-6);
+const KEY = {
+  Q: ["KeyQ", "q", 81], T: ["KeyT", "t", 84], W: ["KeyW", "w", 87], THREE: ["Digit3", "3", 51], SHIFT: ["ShiftLeft", "Shift", 16],
+};
+const OLD4 = ["slime.leaf", "bun.sprout", "crab.pebble", "beetle.acorn"];
+
+async function join(page, who, extra = {}) {
+  const q = new URLSearchParams({ mute: "1", slot: `ak${who}${SLOT}`, name: `Auto${who}${SLOT.slice(-3)}`, port: String(GAME_PORT), ...extra });
+  await page.send("Page.navigate", { url: `${CLIENT}/?${q}` });
+  const v = await waitFor(`${who} เข้าทุ่ง`, async () => {
+    const v = await page.read("__upclass.view()");
+    return v?.status === "connected" && v.mapId === "meadow-01" && v.players.some((p) => p.self) ? v : undefined;
+  }, 60_000, 300);
+  await waitFor(`${who} ผ่านหน้าตั้งชื่อ`, async () => (await page.read("__upclass.naming?.()?.open === true ? 0 : 1")) === 1, 20_000);
+  // swingLog เก็บแค่ 40 รายการล่าสุด: นับท่าของเราทั้งหมดจากการ push แทน
+  await page.eval(`(() => { const log = __upclass.swings; if (log.__ak) return true; log.__ak = []; const push = log.push.bind(log);
+    log.push = (...e) => { for (const s of e) if (s.own) log.__ak.push(s.moveId); return push(...e); }; return true; })()`);
+  return v;
+}
+
+const autoOn = (page) => page.read("__upclass.scene.auto.active");
+const ownSwings = (page) => page.read("__upclass.swings.__ak ?? []");
+/** หน้า AUTO: ปุ่มมอนที่ติ๊ก ข้อความนับ ข้อความเตือน */
+const panel = (page) => page.eval(`(() => {
+  const d = document.querySelector("dialog.auto-window");
+  if (!d?.open) return { open: false };
+  const tiles = [...d.querySelectorAll(".au-targets button")];
+  const foot = d.querySelector("footer span");
+  return { open: true, tiles: tiles.length, pressed: tiles.filter((b) => b.getAttribute("aria-pressed") === "true").map((b) => b.title),
+    count: d.querySelector(".au-count")?.textContent, note: foot?.textContent, error: foot?.classList.contains("au-error") };
+})()`);
+const clickIn = (page, selector, index = 0) => page.eval(`(() => { const el = document.querySelectorAll(${JSON.stringify(selector)})[${index}]; if (!el) return false; el.click(); return true; })()`);
+const openSettings = async (page) => {
+  await clickIn(page, '[data-hunt="settings"]');
+  return waitFor("หน้า AUTO เปิด", async () => { const p = await panel(page); return p.open ? p : undefined; }, 10_000);
+};
+const savedKey = (page) => page.eval(`Object.keys(localStorage).find((k) => k.startsWith("upclass.auto.v1.")) ?? null`);
+/** จุดบนพื้นห่างตัวละคร (ไม่ทับแถบ HUD) */
+const ground = { x: Math.round(W * 0.62), y: Math.round(H * 0.42) };
+
+async function warrior(page) {
+  await join(page, "w");
+  await waitFor("รู้ระดับสกิลตั้งต้น", async () => {
+    const r = await page.read("__upclass.hotbar.ranks()");
+    return r && (r["warrior.skill1"] ?? 0) > 0 && (r["warrior.bash"] ?? 0) > 0 ? r : undefined;
+  }, 15_000);
+
+  // a1 ค่าเริ่มต้นติ๊กทุกตัว
+  let p = await openSettings(page);
+  await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 3, y: 3 });
+  log("ภาพ", await page.shot("auto-targets-all.png"));
+  check("a1", "ตัวละครใหม่ติ๊กมอนครบ 6 ชนิด", p.tiles === 6 && p.pressed.length === 6 && p.count === "เลือก 6 / 6", p);
+
+  // a2 เลิกติ๊ก 2 ตัวแล้วติ๊กกลับ ไม่มีเพดาน 4
+  await clickIn(page, ".au-targets button", 1);
+  await clickIn(page, ".au-targets button", 4);
+  const four = await panel(page);
+  await clickIn(page, ".au-targets button", 1);
+  await clickIn(page, ".au-targets button", 4);
+  p = await panel(page);
+  await clickIn(page, ".au-save");
+  const key = await waitFor("บันทึกค่าในเครื่อง", () => savedKey(page), 5_000);
+  const saved = JSON.parse(await page.eval(`localStorage.getItem(${JSON.stringify(key)})`));
+  check("a2", "ติ๊กกลับได้ครบทุกชนิดและบันทึก 6 ชนิด", four.count === "เลือก 4 / 6" && p.count === "เลือก 6 / 6" && !p.error && saved.targets.length === 6,
+    { four: four.count, back: p.count, note: p.note, saved: saved.targets.length });
+
+  // a3 ค่าเก่า 4 ชนิดโหลดตามเดิม (ค่าที่บันทึกก่อน G12.9 ไม่มี v)
+  const legacy = (targets) => page.eval(`(() => { const k = ${JSON.stringify(key)}; const { v, ...rest } = JSON.parse(localStorage.getItem(k));
+    localStorage.setItem(k, JSON.stringify({ ...rest, targets: ${JSON.stringify(targets)} })); return v; })()`);
+  check("a2v", "ค่าที่บันทึกหลัง G12.9 มีรุ่น", saved.v === 2, { v: saved.v });
+  await legacy(["slime.leaf", "puffcap.sleepy"]);
+  await join(page, "w");
+  p = await openSettings(page);
+  check("a3b", "ค่าเริ่มต้นเดิม (สไลม์ + เห็ด) โหลดเป็นทุกตัว", p.count === "เลือก 6 / 6", { count: p.count });
+  await legacy(OLD4);
+  await join(page, "w");
+  p = await openSettings(page);
+  await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 3, y: 3 });
+  log("ภาพ", await page.shot("auto-targets-old4.png"));
+  // ลำดับในแมพ: สไลม์ 0 เห็ด 1 กระต่าย 2 ปู 3 ด้วง 4 ก็อบลิน 5
+  const idx = await page.eval(`[...document.querySelectorAll(".au-targets button")].flatMap((b, i) => b.getAttribute("aria-pressed") === "true" ? [i] : [])`);
+  check("a3", "ค่าเก่า 4 ชนิดในเครื่องยังโหลดได้ตามเดิม", p.count === "เลือก 4 / 6" && idx.join() === "0,2,3,4", { count: p.count, pressed: p.pressed });
+
+  // a4 เริ่มล่า: ติ๊กกลับครบ ติ๊กสกิลช่อง 1 ปิดยามานา (มานาจะหมดจริง)
+  for (let i = 0; i < 6; i++) {
+    const pressed = await page.eval(`document.querySelectorAll(".au-targets button")[${i}].getAttribute("aria-pressed")`);
+    if (pressed !== "true") await clickIn(page, ".au-targets button", i);
+  }
+  await page.eval(`(() => {
+    const d = document.querySelector("dialog.auto-window");
+    const slot = d.querySelector('input[aria-label^="ช่อง 1"]');
+    if (slot && !slot.checked) { slot.checked = true; slot.dispatchEvent(new Event("change")); }
+    const mp = d.querySelector('input[name="mp"]');
+    mp.value = "0"; mp.dispatchEvent(new Event("input"));
+    return true;
+  })()`);
+  await clickIn(page, ".au-go");
+  await waitFor("AUTO เริ่ม", () => autoOn(page), 5_000);
+  const first = await waitFor("AUTO ออกท่าเอง", async () => ((await ownSwings(page)) ?? []).length > 0, 40_000);
+  log("ภาพ", await page.shot("auto-running.png"));
+  check("a4", "เริ่มล่าและ AUTO ตีเอง", first);
+
+  // a5 กดเองระหว่าง AUTO ไม่หยุด
+  const before = (await ownSwings(page)).length;
+  const stayed = [];
+  for (const k of ["Q", "T", "THREE", "Q", "T"]) {
+    await page.press(...KEY[k]);
+    await sleep(700);
+    stayed.push(await autoOn(page));
+  }
+  await page.click(ground.x, ground.y, "left");
+  await sleep(500);
+  stayed.push(await autoOn(page));
+  const bash = await waitFor("กระแทกโล่ที่กดเองออกท่า", async () => ((await ownSwings(page)) ?? []).includes("warrior.bash"), 8_000).catch(() => false);
+  const mid = (await ownSwings(page)).length;
+  await waitFor("AUTO ตีต่อหลังกดเอง", async () => ((await ownSwings(page)) ?? []).length > mid, 15_000).catch(() => false);
+  const after = (await ownSwings(page)).length;
+  check("a5", "กด Q T 3 และคลิกซ้ายระหว่าง AUTO ไม่หยุด และท่าที่กดเองออกจริง", stayed.every(Boolean) && bash && after > mid,
+    { stayed, bash, swings: [before, mid, after] });
+
+  // a6 มานาหมดแล้วยังล่าต่อ
+  const drained = await waitFor("มานาเหลือไม่พอดาบกวาด", async () => {
+    const m = await page.read("__upclass.mana()");
+    if (m && m.mp !== undefined && m.mp < 8) return m;
+    await page.press(...KEY.Q);
+    return undefined;
+  }, 90_000, 450).catch(() => undefined);
+  const swingsAtEmpty = (await ownSwings(page)).length;
+  let on = true;
+  for (let i = 0; i < 12 && on; i++) {
+    await sleep(500);
+    on = !!(await autoOn(page));
+  }
+  const tail = (await ownSwings(page)).slice(swingsAtEmpty);
+  check("a6", "มานาหมดแล้ว AUTO ไม่หยุดและตีธรรมดาต่อ", drained && on && tail.includes("warrior.basic"), { mana: drained, on, tail: tail.slice(-6) });
+
+  // a7 เดินเองยังหยุด
+  const stops = {};
+  const restart = async () => {
+    await clickIn(page, '[data-hunt="toggle"]');
+    return waitFor("AUTO เริ่มอีกครั้ง", () => autoOn(page), 5_000).catch(() => false);
+  };
+  await page.press(...KEY.W, 250);
+  await sleep(300);
+  stops.w = !(await autoOn(page));
+  stops.restart1 = await restart();
+  await page.click(ground.x, ground.y, "right");
+  await sleep(300);
+  stops.right = !(await autoOn(page));
+  stops.restart2 = await restart();
+  await page.press(...KEY.SHIFT);
+  await sleep(300);
+  stops.shift = !(await autoOn(page));
+  check("a7", "ยังหยุดเมื่อเดินเอง (W คลิกขวา Shift)", Object.values(stops).every(Boolean), stops);
+}
+
+async function mage(page) {
+  await join(page, "m", { mage: "1" });
+  await clickIn(page, '[data-hunt="toggle"]');
+  await waitFor("AUTO เริ่ม (Mage)", () => autoOn(page), 8_000);
+  await waitFor("Mage ยิงเอง", async () => ((await ownSwings(page)) ?? []).length > 0, 40_000);
+  const stayed = [];
+  await page.press(...KEY.Q);
+  await sleep(600);
+  stayed.push(await autoOn(page));
+  await page.click(ground.x, ground.y, "left");
+  await sleep(600);
+  stayed.push(await autoOn(page));
+  const mid = (await ownSwings(page)).length;
+  const more = await waitFor("Mage ยิงต่อ", async () => ((await ownSwings(page)) ?? []).length > mid, 15_000).catch(() => false);
+  await page.press(...KEY.W, 250);
+  await sleep(300);
+  const stopped = !(await autoOn(page));
+  check("a8", "Mage กด Q และคลิกซ้ายระหว่าง AUTO ไม่หยุด · W หยุด", stayed.every(Boolean) && more && stopped, { stayed, more, stopped });
+}
+
+async function main() {
+  log(`client ${CLIENT} · เซิร์ฟเวอร์ ${GAME_PORT} · ${W}x${H} · ผล ${OUT}`);
+  const br = await launch();
+  try {
+    await warrior(br.page);
+    if (!flag("skip-mage")) await mage(br.page);
+  } catch (e) {
+    check("x", "สคริปต์จบไม่ครบ", false, String(e?.message ?? e));
+    await br.page.shot("failed.png").catch(() => undefined);
+  } finally {
+    check("a9", "ไม่มี error ในหน้าเว็บ", br.page.errors.length === 0, br.page.errors.slice(0, 3));
+    await closeChrome(br);
+    fs.rmSync(path.join(OUT, "profile"), { recursive: true, force: true });
+  }
+  fs.writeFileSync(path.join(OUT, "results.json"), JSON.stringify(results, null, 2));
+  const failed = results.filter((r) => !r.ok);
+  log(failed.length ? `ไม่ผ่าน ${failed.length} ข้อ: ${failed.map((r) => r.id).join(" ")}` : `ผ่านทั้งหมด ${results.length} ข้อ`);
+  process.exitCode = failed.length ? 1 : 0;
+}
+
+main();

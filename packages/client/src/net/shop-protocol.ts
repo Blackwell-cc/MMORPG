@@ -47,6 +47,10 @@ export type { BuyCartFailReason, BuyCartMessage, BuyCartResult } from "@upclass/
 export const BUY_CART_MESSAGE = C2S.buyCart;
 export const BUY_CART_RESULT_MESSAGE = S2C.buyCartResult;
 
+export type { BrewPotionMessage, BrewPotionResult, BrewPotionFailReason } from "@upclass/shared";
+export const BREW_POTION_MESSAGE = C2S.brewPotion;
+export const BREW_POTION_RESULT_MESSAGE = S2C.brewPotionResult;
+
 // (Session B เพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) สวมและถอด · คำตอบมีกระเป๋าและ equipped ทั้งใบ
 export type { EquipFailReason, EquipMessage, EquipResult, EquippedItem, EquipSlot, UnequipMessage } from "@upclass/shared";
 export const EQUIP_MESSAGE = C2S.equip;

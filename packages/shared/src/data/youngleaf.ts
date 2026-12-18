@@ -74,6 +74,7 @@ export const YOUNGLEAF_MOVE_KEYS: Readonly<Record<string, string>> = {
 };
 
 // ---------- ตารางดรอป (design.drops ของ Codex · สุ่มแยกทุกแถว แหวนอำพันอยู่แถว mapRare แถวเดียว ห้ามสุ่มรอบแมพเพิ่ม) ----------
+// (G6.46 เจ้าของสั่ง 19 ธ.ค. 2026) ได้หลายแถวเก็บแถวที่หายากสุดแถวเดียว จำนวน 1 (rules/combat.ts rollDrops) · ตัวเลขในตารางไม่เปลี่ยน
 
 const row = (itemTypeId: string, chance: number, min: number, max: number, pool: string): DropChance => ({ itemTypeId, chance, min, max, pool });
 const ring = row(ITEM.amberRing, 0.0005, 1, 1, "mapRare");

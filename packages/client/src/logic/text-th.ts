@@ -503,6 +503,16 @@ export const TH = {
   },
   /** (หัวหน้าเพิ่ม 13 ธ.ค. ร้านยา) ซื้อในแท็บซื้อของร้าน D2 และปุ่มใช้ยา · ราคา ฟื้น คูลดาวน์ เป็นค่าทดลอง ยังไม่อนุมัติ */
   potion: {
+    brewed: (name: string, qty: number) => "ปรุง" + name + " สำเร็จ " + qty + " ขวด",
+    brewFail: "ปรุงยาไม่สำเร็จ",
+    brewReasons: {
+      "too-far": "เดินเข้าไปใกล้พริมอีกนิดเพื่อปรุงยา",
+      "not-shop": "ปรุงยาได้ที่ร้านของพริมเท่านั้น",
+      "bad-qty": "จำนวนขวดที่ขอปรุงไม่ถูกต้อง",
+      "unknown-recipe": "ไม่พบสูตรยานี้",
+      "not-enough": "วัตถุดิบไม่พอ ตรวจจำนวนและของที่ล็อกไว้ในกระเป๋า",
+      "bag-full": "กระเป๋าเต็ม กรุณาเว้นที่สำหรับขวดยา",
+    },
     bought: (name: string, qty: number, coins: string) => `ซื้อ ${name} ×${qty} จ่าย ${coins} เหรียญ`,
     chatBought: (name: string, qty: number, coins: string) => `ซื้อ ${name} ×${qty} จ่าย ${coins} เหรียญ`,
     buyFail: "ซื้อไม่สำเร็จ",

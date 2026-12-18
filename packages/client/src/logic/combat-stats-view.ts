@@ -1,0 +1,64 @@
+// ค่าพลังต่อสู้ในหน้าต่างสเตตัส (G4.20 แชมป์ 19 ธ.ค. 2026)
+// แหล่งเดียว: S2C.growth.combat ที่เซิร์ฟเวอร์คิด (ไคลเอนต์ไม่คิดสูตรเอง)
+// หน้าต่างสเตตัส V88 ใช้ combatRows · กรอบรูปตัวละคร (G15.26 ทีม G) ใช้ฟังก์ชันเดียวกันได้ทันที
+// live = false: สวิตช์ค่าพลังบนเซิร์ฟเวอร์ปิด (ค่าเริ่มต้น) ตัวเลขคือค่าที่เกมใช้ตอนนี้ แต้ม STR VIT INT ยังไม่มีผล
+
+import type { CombatStatsView } from "@upclass/shared";
+import { formatCount } from "../art/hud/hud-math.ts";
+
+/** ลำดับแถวเดียวกับไอคอน V109 (combatIcons) */
+export const COMBAT_ROW_IDS = ["stat-atk", "stat-def", "stat-matk", "stat-hit", "stat-crit", "stat-aspd", "stat-maxhp"] as const;
+export type CombatRowId = (typeof COMBAT_ROW_IDS)[number];
+
+export const COMBAT_ROW_LABELS: Record<CombatRowId, string> = {
+  "stat-atk": "พลังโจมตี",
+  "stat-def": "พลังป้องกัน",
+  "stat-matk": "พลังโจมตีเวท",
+  "stat-hit": "ความแม่นยำ",
+  "stat-crit": "โอกาสคริติคอล",
+  "stat-aspd": "ความเร็วโจมตี",
+  "stat-maxhp": "HP สูงสุด",
+};
+
+/** คำอธิบายตอนชี้ (title) · สวิตช์เปิด = บอกว่าแต้มไหนเพิ่มค่านี้ */
+const LIVE_HINT: Record<CombatRowId, string> = {
+  "stat-atk": "ขึ้นตามเลเวลและอาชีพ · STR 1 แต้ม = +1",
+  "stat-def": "ลดดาเมจที่โดน · ขึ้นตามเลเวลและอาชีพ · VIT 1 แต้ม = +0.5",
+  "stat-matk": "ขึ้นตามเลเวลและอาชีพ · INT 1 แต้ม = +2",
+  "stat-hit": "ยังไม่มีระบบนี้",
+  "stat-crit": "ตีแรง ×1.5",
+  "stat-aspd": "ยังไม่มีระบบนี้",
+  "stat-maxhp": "ขึ้นตามเลเวลและอาชีพ · VIT 1 แต้ม = +2",
+};
+export const COMBAT_OFF_HINT = "ค่าที่เกมใช้ตอนนี้ ขึ้นตามเลเวลอย่างเดียว · แต้มสเตตัสยังไม่เพิ่มค่านี้ (สูตรใหม่รอเจ้าของอนุมัติ)";
+
+export interface CombatRow {
+  id: CombatRowId;
+  label: string;
+  /** "—" = ยังไม่มีข้อมูลหรือยังไม่มีระบบนี้ */
+  value: string;
+  hint: string;
+}
+
+/**
+ * แถวพลังต่อสู้ 7 แถว · maxHp ส่งค่าจากแถบตัวละคร (PlayerState) ถ้ามี เพราะเป็นค่าที่ใช้จริงขณะนั้น
+ * ไม่มี combat (ยังไม่ได้ S2C.growth หรือเซิร์ฟเวอร์รุ่นเก่า) = "—" ยกเว้น HP สูงสุด
+ */
+export function combatRows(combat: CombatStatsView | undefined, maxHp?: number): CombatRow[] {
+  const hp = maxHp ?? combat?.maxHp;
+  const values: Record<CombatRowId, string> = {
+    "stat-atk": combat ? formatCount(combat.atk) : "—",
+    "stat-def": combat ? formatCount(combat.def) : "—",
+    "stat-matk": combat ? formatCount(combat.matk) : "—",
+    "stat-hit": "—",
+    "stat-crit": combat ? `${combat.critPct}%` : "—",
+    "stat-aspd": "—",
+    "stat-maxhp": hp === undefined ? "—" : formatCount(hp),
+  };
+  return COMBAT_ROW_IDS.map((id) => ({
+    id,
+    label: COMBAT_ROW_LABELS[id],
+    value: values[id],
+    hint: !combat ? "" : combat.live || id === "stat-hit" || id === "stat-aspd" || id === "stat-crit" ? LIVE_HINT[id] : COMBAT_OFF_HINT,
+  }));
+}

@@ -27,6 +27,7 @@ import type { GrowthLedger, GrowthLoad } from "../persistence/types.ts";
 import { isRequestId } from "../shop/shop-service.ts";
 import { MAX_REQUEST_ID_LENGTH } from "../loot/rules.ts";
 import { createMemoryGrowthLedger } from "./memory-growth.ts";
+import { combatStatsOn } from "./combat-stats.ts";
 
 /** จำงานลงแต้มล่าสุดต่อผู้เล่นไม่เกินเท่านี้ (เหมือนร้าน) */
 const JOB_MEMORY = 64;
@@ -73,6 +74,8 @@ export class GrowthSeat {
   record: GrowthRecord;
   /** ค่าเปลี่ยนแล้วยังไม่ได้ส่ง (flushGrowth ส่งแล้วล้าง) */
   dirty = false;
+  /** (G4.20 ทีม H) ตัวละคร Mage ทดลอง: ค่าพลัง Warrior ไม่ใช้ แม้สวิตช์ UPCLASS_COMBAT_STATS เปิด (ห้องตั้งตอนสร้างตัวละคร) */
+  trialMage = false;
   /** งานลงแต้มต่อ "ชนิด:requestId" */
   readonly jobs = new Map<string, Promise<Decided>>();
 
@@ -87,7 +90,12 @@ export class GrowthSeat {
   }
 
   snapshot(level: number): GrowthSnapshot {
-    return growthSnapshot({ level, jobId: this.jobId, jobLevel: this.jobLevel, jobExp: this.jobExp, mp: this.mp, maxMp: this.maxMp, record: this.record });
+    return growthSnapshot({ level, jobId: this.jobId, jobLevel: this.jobLevel, jobExp: this.jobExp, mp: this.mp, maxMp: this.maxMp, record: this.record, combatLive: this.combatLive });
+  }
+
+  /** (G4.20 ทีม H) สูตรค่าพลัง G4.20 มีผลกับตัวละครนี้ไหม: สวิตช์เปิด และไม่ใช่ Mage ทดลอง */
+  get combatLive(): boolean {
+    return combatStatsOn() && !this.trialMage;
   }
 
   /** ทีม ก: ค่าเปลี่ยน (มานา Job EXP) ให้ห้องส่งรอบหน้า */

@@ -14,6 +14,7 @@ import { TUNING } from "../config/tuning.ts";
 import { SeenOnce } from "../logic/dedupe.ts";
 import { countOf, useBlock } from "../logic/potion.ts";
 import { HotbarItems } from "../logic/hotbar-items.ts";
+import { BrewRequests } from "../logic/brew-requests.ts";
 import { PendingRequests } from "../logic/requests.ts";
 import { itemName, QUIET_REJECTS, rejectText, TH } from "../logic/text-th.ts";
 import { formatCount } from "../art/hud/hud-math.ts";
@@ -60,7 +61,10 @@ export class PotionControl {
   readonly buyLog: Array<{ requestId: string; ok: boolean; reason?: string; qty: number; coinsSpent: number; duplicate: boolean; lines?: number }> = [];
   readonly useLog: Array<{ requestId: string; itemTypeId?: string; ok: boolean; reason?: string; healed: number; hpAfter: number; mpRestored?: number; mpAfter?: number; duplicate: boolean; blocked?: string; rejected?: boolean }> = [];
 
+  readonly brew: BrewRequests;
+
   constructor(private readonly host: PotionHost) {
+    this.brew = new BrewRequests(host);
     host.hud.onItemSlotDrop?.((d) => this.onSlotDrop(d));
   }
 
@@ -266,6 +270,7 @@ export class PotionControl {
 
   /** ปฏิเสธก่อนตัดสินของคำขอซื้อ/ใช้ที่รออยู่ · true = จัดการแล้ว */
   onRejected(e: RejectedEvent): boolean {
+    if (this.brew.rejected(e)) return true;
     const { hud } = this.host;
     if (e.requestId && (this.pendingBuys.take(e.requestId) || this.pendingCarts.take(e.requestId))) {
       this.host.hud.shopOutcome?.({ kind: "buy", ok: false });
@@ -282,6 +287,7 @@ export class PotionControl {
   }
 
   expire(now: number): void {
+    this.brew.expire(now);
     const buys = this.pendingBuys.expire(now, TUNING.pendingTimeoutMs).length + this.pendingCarts.expire(now, TUNING.pendingTimeoutMs).length;
     const uses = this.pendingUses.expire(now, TUNING.pendingTimeoutMs).length;
     if (buys > 0) this.host.hud.shopOutcome?.({ kind: "buy", ok: false });
@@ -293,6 +299,7 @@ export class PotionControl {
 
   /** กลับเข้าห้องเดิม: ส่งคำขอที่ค้างซ้ำด้วยรหัสเดิม (เซิร์ฟเวอร์ไม่หักเงิน/ยาซ้ำ) */
   resend(): void {
+    this.brew.resend();
     const { link } = this.host;
     for (const { requestId, data } of this.pendingBuys.resendAll(performance.now())) link.sendBuy?.({ requestId, ...data });
     for (const { requestId, data } of this.pendingCarts.resendAll(performance.now())) link.sendBuyCart?.({ requestId, ...data });
@@ -301,6 +308,7 @@ export class PotionControl {
 
   /** ได้ห้องใหม่ (ย้ายแมพ): คำขอที่ค้างเป็นของห้องเดิม ส่งต่อไม่ได้ · คูลดาวน์ของห้องเดิมไม่ใช้ต่อ (เซิร์ฟเวอร์เริ่มใหม่ต่อห้อง) */
   onRoomChanged(): void {
+    this.brew.clear();
     this.pendingBuys.expire(Number.POSITIVE_INFINITY, 0);
     this.pendingCarts.expire(Number.POSITIVE_INFINITY, 0);
     this.pendingUses.expire(Number.POSITIVE_INFINITY, 0);

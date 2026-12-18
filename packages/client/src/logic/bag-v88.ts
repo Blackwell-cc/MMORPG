@@ -150,6 +150,51 @@ export const V88_PANELS = {
   bag: [822, 28.5, 592.5, 755],
 } as const satisfies Record<string, readonly [number, number, number, number]>;
 
+/**
+ * (G15.27 · แชมป์ 19 ธ.ค. ทีม G) ย่อหน้าต่างตัวละครและกระเป๋าลง 20% ทั้งชุด (สเกลเดียว ไม่ยืดภาพ) จากขนาดเต็มจอแบบ D2
+ * เดิมสองหน้าต่างสูงเกือบเต็มจอ ทับแถบลัด 1–8 · ย่อแล้วขอบบนเท่าเดิม ขอบล่างจึงอยู่เหนือแถบลัด
+ * ถ้ายังทับ (HUD ใหญ่ จอเตี้ย) ย่อเพิ่มจนอยู่เหนือแถบลัด ไม่ต่ำกว่า V88_MIN_SHRINK
+ */
+export const V88_SHRINK = 0.8;
+export const V88_MIN_SHRINK = 0.6;
+/** ระยะเว้นเหนือแถบลัด (พิกเซลจอ) */
+export const V88_HOTBAR_GAP = 10;
+const V88_CANVAS = { w: 1440, h: 810 } as const;
+/** ขอบล่างสุดของสองหน้าต่าง (หน่วยผัง) */
+export const V88_BOTTOM = Math.max(V88_PANELS.character[1] + V88_PANELS.character[3], V88_PANELS.bag[1] + V88_PANELS.bag[3]);
+
+export interface V88Fit {
+  /** สเกลจากหน่วยผังเป็นพิกเซลจอ */
+  scale: number;
+  /** มุมซ้ายบนของผังบนจอ (พิกเซล) */
+  x: number;
+  y: number;
+  /** กระเป๋าเลื่อนขวาจากตำแหน่งผังเดิม (หน่วยผัง) ให้ขอบขวาห่างขอบจอเท่าตัวละครห่างขอบซ้าย */
+  bagShift: number;
+}
+
+/**
+ * (G15.26 G15.27) จัดหน้าต่างบนจอ width × height: ตัวละครชิดซ้าย (ใต้รูปโปรไฟล์ที่เปิดมัน) กระเป๋าชิดขวา (ฝั่งปุ่มกระเป๋า)
+ * ตรงกลางเห็นตัวละครในเกม · hotbarTop = ขอบบนของกลุ่มแถบลัดบนจอ ไม่มี = ย่อ 20% อย่างเดียว
+ */
+export function v88Fit(width: number, height: number, hotbarTop?: number): V88Fit {
+  const base = Math.max(0.1, Math.min(width / V88_CANVAS.w, height / V88_CANVAS.h));
+  const y = Math.round((height - V88_CANVAS.h * base) / 2);
+  let scale = base * V88_SHRINK;
+  if (hotbarTop !== undefined && Number.isFinite(hotbarTop)) {
+    const room = (hotbarTop - V88_HOTBAR_GAP - y) / V88_BOTTOM;
+    scale = Math.max(base * V88_MIN_SHRINK, Math.min(scale, room));
+  }
+  return { scale, x: 0, y, bagShift: width / scale - V88_CANVAS.w };
+}
+
+/** กล่องหน้าต่างบนจอ (พิกเซล) ก่อนผู้เล่นลากย้าย */
+export function v88PanelRect(key: keyof typeof V88_PANELS, fit: V88Fit): Rect {
+  const [x, y, w, h] = V88_PANELS[key];
+  const left = x + (key === "bag" ? fit.bagShift : 0);
+  return { x: fit.x + left * fit.scale, y: fit.y + y * fit.scale, w: w * fit.scale, h: h * fit.scale };
+}
+
 /** ตำแหน่งแบบ V97 (ตัวละครแคบ) เก็บไว้เทียบ · ไม่ได้ใช้วาด */
 export const V97_PANELS_NARROW = {
   character: [196, 21, 420, 766.5],

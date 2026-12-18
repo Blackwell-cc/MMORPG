@@ -44,6 +44,10 @@
 //   อุปกรณ์ขั้น B (Session B 14 ธ.ค.): 8q ที่ช่างตีเหล็ก ซื้อดาบ+โล่นักเดินทางในตะกร้าเดียว (buyCart) → เปิดกระเป๋า V88 จากเมนู คลิกของ กด "สวมใส่"
 //      → ไอคอนในช่องมือขวา/มือซ้าย ช่องในกระเป๋าว่างลง · ขายของที่สวมไม่ได้ (ส่ง sell ตรง ๆ ได้ not-enough · ร้านไม่ลิสต์) → คลิกช่องที่มีของ กด "ถอด" ของกลับกระเป๋า
 //      ต้องมีเงิน ≥ 110 (ค่าทดลอง 60 + 50) → รันเซิร์ฟเวอร์ทดสอบเพิ่ม --give currency.coin:100 (ข ใช้ --give-for ของตัวเอง ไม่กระทบ)
+//   G15.25–G15.27 (แชมป์ 19 ธ.ค. ทีม G): 4p กดรูปโปรไฟล์ซ้ายบน (เมาส์จริง) เปิดหน้าตัวละครอย่างเดียว ตัวไม่ขยับ (คลิกขวาที่รูปก็ไม่เดิน)
+//      ป้ายแต้มสเตตัสบนรูป = แต้มเหลือในหน้าตัวละคร · ป้ายแต้มสกิลบนปุ่มสกิล = แต้มในผังสกิล · ปุ่มกระเป๋าเปิดกระเป๋าคู่กันได้
+//      ทั้งสองหน้าต่างย่อ 20% สเกลเดียว ไม่ทับแถบลัด 1–8 และเมนู ที่ขนาดจอที่รันและอีกขนาด (1366×768 ↔ 1920×1080 สลับด้วย DevTools)
+//      4g 4k ตรวจเพิ่มว่าป้ายลดลงทันทีที่เซิร์ฟเวอร์ยืนยันการลงแต้ม (เหลือ 0 = ป้ายหาย) · 1b 8q เปิดหน้าตัวละครจากรูป (ปุ่มกระเป๋าเปิดแค่กระเป๋า)
 //   G4.4/G4.6 (แชมป์ 15 ธ.ค.): 4g หน้าต่างสเตตัส V88 ลง STR 1 แต้ม รีโหลดแล้วค่ายังอยู่ · 4k ผังสกิลจากปุ่มสกิลในเมนู อัปดาบกวาด 1 ระดับ
 //      รีโหลดแล้วระดับยังอยู่ · ข ต้องมีแต้มสกิล → รันเซิร์ฟเวอร์ทดสอบเพิ่ม --job-level-for "เมืองข-=2" · ปุ่มที่ยังไม่เปิดใน 1l เหลือ 15 (G11.2 16 ธ.ค.: ปุ่มปาร์ตี้ในเมนูเปิดแล้ว เหลือ 14)
 //   v71 (13 ธ.ค.): 2v ภาพผู้พูด = คนในฉากตรงจุด NPC (ภาพและทิศ) วาดครั้งเดียว · 4v แตะตัวติดตาม = รายการอ่านอย่างเดียว ไม่ส่งคำขอ
@@ -82,12 +86,16 @@ const { TOWN_V69_ACTORS } = await import("@upclass/shared/data/town-v69.generate
 // (G5.19 · แชมป์ 16 ธ.ค.) จำนวนสกิลที่ยังไม่อยู่ในเกม (ผังสีเทา) อ่านจากตารางสกิล ไม่ตายตัว: G5.19 เปิด 5 ปุ่มแล้ว 10 → 5
 const { SKILLS: SKILL_TABLE } = await import("@upclass/shared/data/growth.ts");
 const NOT_IN_GAME = SKILL_TABLE.filter((s) => !s.inGame).length;
-const { ITEM } = await import("@upclass/shared/data/items.ts");
+const { ITEM, ITEM_TYPES } = await import("@upclass/shared/data/items.ts");
 const { buyPriceOf, BUY_MAX_QTY } = await import("@upclass/shared/data/shop.ts");
 const { CONSUMABLES } = await import("@upclass/shared/data/consumables.ts");
 const { compileCollision, isBlocked } = await import("@upclass/shared/rules/collision.ts");
 const { RouteGrid, RouteFollower, eightWay, findRoute, routeLength } = await import(new URL("../../packages/client/src/logic/route.ts", import.meta.url).href);
 const { worldMapMarkers } = await import(new URL("../../packages/client/src/logic/world-map.ts", import.meta.url).href);
+// (G15.27 ทีม G) ขนาดหน้าต่างตัวละคร/กระเป๋าตามผัง และอัตราย่อ
+const { V88_PANELS, V88_SHRINK } = await import(new URL("../../packages/client/src/logic/bag-v88.ts", import.meta.url).href);
+// (G4.20 ทีม H · ตรวจโดยทีม G) แปลง S2C.growth.combat เป็นข้อความแถวพลังต่อสู้ แบบเดียวกับหน้าต่าง
+const { combatRows } = await import(new URL("../../packages/client/src/logic/combat-stats-view.ts", import.meta.url).href);
 
 // ---------- ตัวเลือก ----------
 const args = process.argv.slice(2);
@@ -923,6 +931,57 @@ async function v88Wait(page, what, test, ms = 5_000) {
     return r && test(r) ? r : undefined;
   }, ms);
 }
+/** (G15.26 ทีม G) กดรูปโปรไฟล์ซ้ายบน (เมาส์จริง) ให้หน้าตัวละครเปิด (เปิดอยู่แล้ว = ไม่กด) */
+const badgesOf = (page) => hudRead(page, "badges()");
+async function openCharacter(page, what = "หน้าตัวละครเปิด") {
+  const now = await v88(page);
+  if (now?.shown?.character) return now;
+  const b = await waitFor("รูปโปรไฟล์", async () => (await badgesOf(page))?.portrait?.box ?? undefined, 5_000);
+  const c = center(b);
+  await page.click(c.x, c.y);
+  return v88Wait(page, what, (r) => r.shown?.character && r.character?.equip?.every((e) => !!e.box), 5_000);
+}
+/** (G15.25) ตัวเลขบนป้ายตามกติกาเดียวกับเกม (logic/hud-points.ts): 0 = ซ่อน · เกิน 99 = 99+ */
+const badgeText = (n) => (Number.isFinite(n) && n >= 1 ? (n > 99 ? "99+" : String(Math.floor(n))) : "");
+/** (G4.20) ค่าในแถวพลังต่อสู้ของหน้าตัวละคร { "stat-atk": "52", ... } (null = หน้าตัวละครไม่ได้เปิด) */
+const combatOf = (page) => page.eval(`(() => { const p = document.querySelector(".d2.v88 .v88-character .v88-combat"); if (!p?.offsetWidth) return null; return Object.fromEntries([...p.querySelectorAll(".v88-combat-row[data-combat]")].map((r) => [r.dataset.combat, r.querySelector("b")?.innerText ?? ""])); })()`);
+/** (G4.20) แถวที่เซิร์ฟเวอร์ส่งค่ามา: โจมตี ป้องกัน โจมตีเวท คริติคอล (ความแม่นยำ ความเร็วโจมตียังไม่มีระบบ = "—") */
+const COMBAT_SERVER_ROWS = ["stat-atk", "stat-def", "stat-matk", "stat-crit"];
+const combatSame = (shown, combat) => !!shown && !!combat && combatRows(combat).every((r) => !COMBAT_SERVER_ROWS.includes(r.id) || shown[r.id] === r.value);
+/**
+ * (G15.27) หน้าต่าง V88 ที่เปิดอยู่: ไม่ทับกลุ่มแถบลัด (ช่อง 1–8 กล่อง Shift/คลิก AUTO) และเมนู · อยู่ในจอ · ย่อสเกลเดียวทั้งกว้างและสูง
+ * · ตัวละครกับกระเป๋าไม่ทับกัน · กลางช่องลัด 1–8 และปุ่มเมนูทุกปุ่มกดถึง HUD (ไม่โดนหน้าต่างบัง)
+ */
+async function windowsClear(page, r) {
+  const blocks = (await hudRead(page, "blocks()")) ?? {};
+  const slots = ((await hudRead(page, "slots()")) ?? []).filter((x) => x.kind === "slot" && x.box).map((x) => x.box);
+  const menu = ((await hudRead(page, "menuButtons()")) ?? []).map((x) => x.box).filter(Boolean);
+  const vp = await page.eval("({ w: innerWidth, h: innerHeight })");
+  const ps = Object.entries(r.panels).filter(([, b]) => b);
+  const hb = blocks.hotbar;
+  const free = (pts) => page.eval(`(${JSON.stringify(pts)}).every((p) => { const e = document.elementFromPoint(p.x, p.y); return !!e && !e.closest(".d2.v88") && !!e.closest(".ahud"); })`);
+  const base = Math.min(vp.w / 1440, vp.h / 810);
+  return {
+    size: `${vp.w}x${vp.h}`,
+    shown: ps.map(([k]) => k).join("+"),
+    hotbarTop: hb?.y,
+    menuTop: blocks.menu?.y,
+    bottoms: Object.fromEntries(ps.map(([k, b]) => [k, Math.round(b.y + b.h)])),
+    scale: Math.round(r.fit.scale * 1e4) / 1e4,
+    ok: {
+      hotbar: !!hb && slots.length === 8 && ps.length > 0 && ps.every(([, b]) => b.y + b.h <= hb.y && !boxOverlap(b, hb) && slots.every((x) => !boxOverlap(b, x))),
+      menu: !!blocks.menu && ps.every(([, b]) => !boxOverlap(b, blocks.menu)),
+      onScreen: ps.every(([, b]) => b.x >= -1 && b.y >= -1 && b.x + b.w <= vp.w + 1 && b.y + b.h <= vp.h + 1),
+      apart: !(r.panels.character && r.panels.bag) || r.panels.character.x + r.panels.character.w < r.panels.bag.x,
+      shrunk: Math.abs(r.fit.scale - base * V88_SHRINK) < 0.002,
+      uniform: ps.every(([k, b]) => Math.abs(b.w / V88_PANELS[k][2] - r.fit.scale) < 0.01 && Math.abs(b.h / V88_PANELS[k][3] - r.fit.scale) < 0.01),
+      slotsFree: slots.length === 8 && (await free(slots.map(center))),
+      menuFree: menu.length === 8 && (await free(menu.map(center))),
+    },
+  };
+}
+const clearOk = (c) => Object.values(c.ok).every(Boolean);
+
 /** ปลายลูกศรชี้ที่ช่อง: แนวนอนกลางช่อง · แนวตั้งแตะขอบล่าง (กล่องอยู่ใต้) หรือขอบบน (กล่องอยู่เหนือ) */
 function arrowAt(r, slot) {
   const t = r.popup.tip;
@@ -936,7 +995,7 @@ const V88_HIDDEN_TEXT = ["UP Coin", "น้ำหนัก", "จัดอัต
 
 async function stepBag(page, playerName) {
   const NAME =
-    "ตัวละคร + กระเป๋า V88 จากเมนู (เมาส์จริง ผู้เล่น ข 28 กอง + เงิน): ช่องและจำนวนตามเซิร์ฟเวอร์ เหรียญไม่กินช่อง (อยู่ที่ป้ายเงิน) ไอคอนเยลลี่ V93 · กล่องรายละเอียดชี้ช่องแถวแรก (ใต้) และแถวสุดท้าย (เหนือ) ที่มาจากข้อมูลจริง · ล็อกจากปุ่มล็อกและจากกล่อง (ในเมือง) เซิร์ฟเวอร์ยืนยัน · หมวด ค้นหา เรียง · ล้อ คลิกขวา ลากในหน้าต่างไม่ถึงโลก · Esc ปิดกล่องก่อนแล้วจึงปิดหน้าต่าง · ภาพ V97 (ไอคอนหมวด ช่องอุปกรณ์ว่าง ฉาก glade เงากลางแท่น ช่องเหรียญยึดขวา ลูกศรขึ้น/ลง) · วัดว่าหน้าต่างทับปุ่มเปิดกระเป๋าในเมนูหรือไม่ (ไม่นับผล)";
+    "ตัวละคร + กระเป๋า V88 จากเมนู (เมาส์จริง ผู้เล่น ข 28 กอง + เงิน): ช่องและจำนวนตามเซิร์ฟเวอร์ เหรียญไม่กินช่อง (อยู่ที่ป้ายเงิน) ไอคอนเยลลี่ V93 · กล่องรายละเอียดชี้ช่องแถวแรก (ใต้) และแถวสุดท้าย (เหนือ) ที่มาจากข้อมูลจริง · ล็อกจากปุ่มล็อกและจากกล่อง (ในเมือง) เซิร์ฟเวอร์ยืนยัน · หมวด ค้นหา เรียง · ล้อ คลิกขวา ลากในหน้าต่างไม่ถึงโลก · Esc ปิดกล่องก่อนแล้วจึงปิดหน้าต่าง · ภาพ V97 (ไอคอนหมวด ช่องอุปกรณ์ว่าง ฉาก glade เงากลางแท่น ช่องเหรียญยึดขวา ลูกศรขึ้น/ลง) · (G15.26 G15.27) ปุ่มกระเป๋าเปิดแค่กระเป๋า รูปโปรไฟล์เปิดหน้าตัวละครคู่กัน หน้าต่างไม่บังปุ่มกระเป๋า กดซ้ำปิด";
   if (ART === "0") return skip("1b", NAME, "ตัววาดชั่วคราว (--art 0) ไม่มี HUD V34");
   let stage = "เปิด";
   try {
@@ -944,7 +1003,11 @@ async function stepBag(page, playerName) {
     const btn = ((await hudRead(page, "menuButtons()")) ?? []).find((b) => b.action === "bag");
     const bc = center(btn.box);
     await page.click(bc.x, bc.y);
-    const r0 = await v88Wait(page, "กระเป๋า V88 เปิด", (r) => r.open && r.slots.length > 0, 5_000);
+    const r00 = await v88Wait(page, "กระเป๋า V88 เปิด", (r) => r.open && r.slots.length > 0, 5_000);
+    // (G15.26 ทีม G) ปุ่มกระเป๋าเปิดแค่กระเป๋า · หน้าตัวละครเปิดจากรูปโปรไฟล์ (เปิดคู่กัน)
+    const bagOnly = r00.shown.bag && !r00.shown.character;
+    const r0 = await openCharacter(page, "หน้าตัวละครเปิดคู่กระเป๋า");
+    const bothOpen = r0.shown.bag && r0.shown.character;
     // ภาพทั้งหมดโหลดล่วงหน้าแล้ว รอได้ถึง 10 วินาที
     let art = r0;
     for (let i = 0; i < 50 && !(art.artReady && art.slots.every((s) => s.iconLoaded)) && !art.artMissing.length; i++) {
@@ -992,9 +1055,12 @@ async function stepBag(page, playerName) {
       ["พลังโจมตี", "atk"], ["พลังป้องกัน", "def"], ["พลังโจมตีเวท", "matk"],
       ["ความแม่นยำ", "hit"], ["โอกาสคริติคอล", "crit"], ["ความเร็วโจมตี", "aspd"], ["HP สูงสุด", "maxhp"],
     ];
+    // (G4.20 ทีม H) โจมตี ป้องกัน โจมตีเวท คริติคอล = ตัวเลขจากเซิร์ฟเวอร์ (S2C.growth.combat · เทียบค่าตรงใน 4g) · แม่นยำ ความเร็วโจมตี = "—"
+    const combatValue = (id, v) =>
+      id === "maxhp" ? v === stats.maxHp.toLocaleString("en-US") : id === "crit" ? /^\d+%$/.test(v) : id === "hit" || id === "aspd" ? v === "—" : /^\d[\d,]*$/.test(v);
     const combatOk = combat?.title === "พลังต่อสู้" && combat.rows.length === expectedCombat.length &&
       expectedCombat.every(([label, id]) => combat.rows.some(row => row.label === label &&
-        row.icon === "stat-" + id + ".png" && row.value === (id === "maxhp" ? stats.maxHp.toLocaleString("en-US") : "—")));
+        row.icon === "stat-" + id + ".png" && combatValue(id, row.value)));
     const rows = new Set(r.slots.filter((s) => s.visible).map((s) => s.row));
     // V97 (14 ธ.ค.): ไอคอนหมวด 7 ชิ้นโหลดครบ · พื้นช่องอุปกรณ์ว่างตามรหัสช่อง (ไม่เพิ่มลูก DOM) · ฉากหลัง glade
     // เงากลางแท่น (185,303) · ช่องเหรียญยึดขอบขวา x 522
@@ -1007,8 +1073,8 @@ async function stepBag(page, playerName) {
       shadow: !!gl && !!ch.shadow && Math.abs(ch.shadow.x + ch.shadow.w / 2 - (gl.x + 185 * k)) <= 1.5 && Math.abs(ch.shadow.y + ch.shadow.h / 2 - (gl.y + 303 * k)) <= 1.5,
       wallet: !!r.walletBox && Math.abs(r.walletBox.x + r.walletBox.w - (r.panels.bag.x + 522 * k)) <= 1.5 && r.walletBox.w >= 126 * k - 1,
     };
-    // V97 ตั้งใจให้หน้าต่างไม่ทับปุ่มเปิดกระเป๋า (ช่องซ้ายบนของเมนู 4 × 2 ใน HUD V34) แต่ตำแหน่งตามเอกสาร (ขอบขวากระเป๋า x 1240.5)
-    // ยังทับปุ่มนี้ที่ HUD ขนาดปกติ · วัดเก็บไว้ในรายละเอียด ไม่นับผ่าน/ไม่ผ่าน จนกว่าหัวหน้ากับ Codex เลือกตำแหน่ง (coord/visual-integration-v97.md)
+    // V97 ตั้งใจให้หน้าต่างไม่ทับปุ่มเปิดกระเป๋า (ช่องซ้ายบนของเมนู 4 × 2 ใน HUD V34)
+    // (G15.27 ทีม G) ย่อ 20% แล้วขอบล่างอยู่เหนือแถบลัดและเมนู ปุ่มเปิดกระเป๋าจึงกดได้ · นับผลแล้ว
     const menuCover = {
       free: await page.eval(`(() => { const e = document.elementFromPoint(${bc.x}, ${bc.y}); return !!e && !e.closest(".d2.v88"); })()`),
       button: { x: Math.round(btn.box.x), w: Math.round(btn.box.w) },
@@ -1146,18 +1212,24 @@ async function stepBag(page, playerName) {
     }
     const closed = !(await v88(page)).open;
     // เปิดอีกครั้งจากปุ่มเมนู (เริ่มหมวดทั้งหมด) แล้วปิดด้วยปุ่ม X ของกระเป๋า
-    // (ตำแหน่ง V97 ยังทับปุ่มเปิดกระเป๋าในเมนูที่ HUD ขนาดปกติ (menuCover) จึงปิดด้วย X หรือ Esc ไม่ใช่กดปุ่มเมนูซ้ำ)
+    // (G15.27 ทีม G) ย่อแล้วไม่ทับปุ่มเมนู จึงตรวจกดปุ่มเมนูซ้ำเพื่อปิดด้วย (menuToggle)
     await page.click(bc.x, bc.y);
-    const reopened = (await v88Wait(page, "เปิดอีกครั้ง", (x) => x.open, 3_000).then(() => true, () => false)) && (await v88(page)).category === "all";
+    const reopened = (await v88Wait(page, "เปิดอีกครั้ง", (x) => x.open, 3_000).then(() => true, () => false)) && (await v88(page)).category === "all" && !(await v88(page)).shown.character;
     const xBox = await page.eval("(() => { const b = document.querySelector('.d2.v88 .v88-bag .d2-close'); if (!b) return null; const r = b.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; })()");
     const xc = center(xBox);
     await page.click(xc.x, xc.y);
     await sleep(200);
     const toggledClosed = !(await v88(page)).open;
+    // (G15.27) ปุ่มกระเป๋าไม่โดนบังแล้ว: กดเปิด กดซ้ำปิด
+    await page.click(bc.x, bc.y);
+    const menuOpen = await v88Wait(page, "ปุ่มเมนูเปิดกระเป๋า", (x) => x.shown.bag, 3_000).then(() => true, () => false);
+    await page.click(bc.x, bc.y);
+    const menuToggle = menuOpen && (await v88Wait(page, "ปุ่มเมนูปิดกระเป๋า", (x) => !x.open, 3_000).then(() => true, () => false));
     const diff = sentDiff(before, await sentByType(page));
     const lockSends = diff.every((d) => /^lockItem \+2$/.test(d)) && diff.length === 1;
 
     const pass =
+      bagOnly && bothOpen && menuCover.free && menuToggle &&
       artOk && sameSlots && noCoinSlot && jellyArt && moneyOk && capOk && charOk && combatOk && hiddenShown.length === 0 && rows.size === 6 &&
       Object.values(v97).every(Boolean) &&
       first.side === "below" && first.arrow && first.inBag && first.info && first.selected && first.pointer && closedByButton &&
@@ -1168,7 +1240,7 @@ async function stepBag(page, playerName) {
       "1b",
       NAME,
       pass,
-      `ภาพครบ ${artOk} · ช่อง ${r.slots.length} ตรงเซิร์ฟเวอร์ ${sameSlots} (${items.length} กอง จำนวน ${items.map((s) => s.qty).join(",")}) · เหรียญไม่กินช่อง ${noCoinSlot} ป้ายเงิน "${r.wallet}" เซิร์ฟเวอร์ ${coins} · "${r.capacity}" · ไอคอน V93 ${jellyArt} · พลังต่อสู้ V109 ${combatOk ? "ครบ" : JSON.stringify(combat)} · แถวที่เห็น ${rows.size} · ตัวละคร ${JSON.stringify({ name: ch.name, cls: ch.cls, hp: ch.hp, lv: ch.lv, pct: ch.lvPct })} ช่องอุปกรณ์ว่าง ${ch.equip.filter((e) => e.empty).length}/7 · V97 ${JSON.stringify(v97)} ช่องเหรียญ ${JSON.stringify(r.walletBox)} · ปุ่มเปิดกระเป๋าในเมนู (ไม่นับผล) ${JSON.stringify(menuCover)} · ซ่อน ${hiddenShown.length ? "หลุด " + hiddenShown.join(",") : "ครบ"} · แถวแรก ${JSON.stringify(first)} ปุ่มปิด ${closedByButton} · แถว ${last.row} ${JSON.stringify(last)} Esc ปิดกล่อง ${escPopup} · ที่มา "${p1.popup.from}" ราคา "${p1.popup.sell}" · ล็อก: โหมด ${lockMode} เซิร์ฟเวอร์ล็อก ${!!locked} ไม่เปิดกล่อง ${noPopupInLockMode} ออกโหมด ${lockModeOff} กล่อง ${lockedPopup} ปลดจากกล่อง ${!!unlocked} ${unlockedPopup} · หมวด ${JSON.stringify(cats)} ค้นหา ${searchNone}/${searchJelly} เรียงจำนวน ${sorted.slice(0, 3).join(",")}… · ล้อ+คลิกขวา กระเป๋า ${pokedBag.ok} (คลิกขวาเปิดกล่อง ${rightOpens}) ตัวละคร ${pokedChar.ok} ลาก ${dragOk} · Esc ปิด ${closed} · เปิดจากเมนูอีกครั้ง ${reopened} ปุ่ม X ปิด ${toggledClosed} · ส่งออก ${diff.join(", ") || "ไม่มี"}`,
+      `ปุ่มกระเป๋าเปิดแค่กระเป๋า ${bagOnly} รูปโปรไฟล์เปิดตัวละครคู่ ${bothOpen} ปุ่มเมนูไม่โดนบัง ${menuCover.free} กดซ้ำปิด ${menuToggle} · ภาพครบ ${artOk} · ช่อง ${r.slots.length} ตรงเซิร์ฟเวอร์ ${sameSlots} (${items.length} กอง จำนวน ${items.map((s) => s.qty).join(",")}) · เหรียญไม่กินช่อง ${noCoinSlot} ป้ายเงิน "${r.wallet}" เซิร์ฟเวอร์ ${coins} · "${r.capacity}" · ไอคอน V93 ${jellyArt} · พลังต่อสู้ V109 ${combatOk ? "ครบ" : JSON.stringify(combat)} · แถวที่เห็น ${rows.size} · ตัวละคร ${JSON.stringify({ name: ch.name, cls: ch.cls, hp: ch.hp, lv: ch.lv, pct: ch.lvPct })} ช่องอุปกรณ์ว่าง ${ch.equip.filter((e) => e.empty).length}/7 · V97 ${JSON.stringify(v97)} ช่องเหรียญ ${JSON.stringify(r.walletBox)} · ปุ่มเปิดกระเป๋าในเมนู ${JSON.stringify(menuCover)} · ซ่อน ${hiddenShown.length ? "หลุด " + hiddenShown.join(",") : "ครบ"} · แถวแรก ${JSON.stringify(first)} ปุ่มปิด ${closedByButton} · แถว ${last.row} ${JSON.stringify(last)} Esc ปิดกล่อง ${escPopup} · ที่มา "${p1.popup.from}" ราคา "${p1.popup.sell}" · ล็อก: โหมด ${lockMode} เซิร์ฟเวอร์ล็อก ${!!locked} ไม่เปิดกล่อง ${noPopupInLockMode} ออกโหมด ${lockModeOff} กล่อง ${lockedPopup} ปลดจากกล่อง ${!!unlocked} ${unlockedPopup} · หมวด ${JSON.stringify(cats)} ค้นหา ${searchNone}/${searchJelly} เรียงจำนวน ${sorted.slice(0, 3).join(",")}… · ล้อ+คลิกขวา กระเป๋า ${pokedBag.ok} (คลิกขวาเปิดกล่อง ${rightOpens}) ตัวละคร ${pokedChar.ok} ลาก ${dragOk} · Esc ปิด ${closed} · เปิดจากเมนูอีกครั้ง ${reopened} ปุ่ม X ปิด ${toggledClosed} · ส่งออก ${diff.join(", ") || "ไม่มี"}`,
     );
   } catch (err) {
     await page.shot("01b-fail");
@@ -1609,8 +1681,21 @@ const potionsOf = (page, type = POTION) =>
   page.eval(`[...__upclass.scene.bag.values()].filter((x) => x.itemTypeId === ${JSON.stringify(type)}).reduce((n, x) => n + x.qty, 0)`);
 const potionLog = (page, which) => page.eval(`__upclass.potion().${which}.map((e) => ({ ...e }))`).catch(() => []);
 
+async function addPrimPotion(page, key) {
+  const before = await d2(page);
+  const card = before.cards.find((c) => c.key === key);
+  await page.click(center(card.box).x, center(card.box).y);
+  const selected = await waitFor("เปิดรายละเอียด " + key, async () => {
+    const view = await d2(page);
+    return view?.detail?.includes(ITEM_TYPES[key].name) ? view : undefined;
+  }, 3_000);
+  const lines = (view) => JSON.stringify(view.cart.map((line) => [line.key, line.qty]));
+  if (lines(before) !== lines(selected)) throw new Error("คลิกดูรายละเอียดแล้วตะกร้าเปลี่ยนก่อนกดเพิ่ม " + key);
+  await clickSel(page, ".d2-detail .prim-add");
+}
+
 async function stepBuyPotion(page) {
-  const NAME = "(รอบ 2) แม่ค้าน้ำยา ร้าน D2 (เมาส์จริง): E เปิด → แท็บซื้อ การ์ดยา 3 ขนาด ไอคอน V93 · คลิกการ์ดเล็กและกลาง ได้ชิ้นละ 1 · ปุ่มสูงสุด 9,999 ต่ำสุดกลับ 1 · ตะกร้า 2 บรรทัด · ยืนยันสองครั้งซื้อทั้งตะกร้าครั้งเดียว เงินลดตามราคารวม ยา +1 ทั้งสองชนิด ตะกร้าว่าง · ส่งรหัสเดิมซ้ำ 3 ครั้ง หักครั้งเดียว · กด 1 (เลิกใช้แล้ว) ไม่ส่ง · Esc ปิด";
+  const NAME = "(รอบ 2) แม่ค้าน้ำยา ร้าน D2 (เมาส์จริง): E เปิด → แท็บซื้อ การ์ดยา 3 ขนาด ไอคอน V93 · ดูรายละเอียดแล้วกดเพิ่มยาเล็กและกลาง ได้ชิ้นละ 1 · ปุ่มสูงสุด 9,999 ต่ำสุดกลับ 1 · ตะกร้า 2 บรรทัด · ยืนยันสองครั้งซื้อทั้งตะกร้าครั้งเดียว เงินลดตามราคารวม ยา +1 ทั้งสองชนิด ตะกร้าว่าง · ส่งรหัสเดิมซ้ำ 3 ครั้ง หักครั้งเดียว · กด 1 (เลิกใช้แล้ว) ไม่ส่ง · Esc ปิด";
   const seller = npcsOnMap("town-01").find((n) => n.id === "potion-seller");
   const pS = buyPriceOf("potion-seller", POTION);
   const pM = buyPriceOf("potion-seller", POTION_M);
@@ -1637,10 +1722,9 @@ async function stepBuyPotion(page) {
     }, 3_000);
     const icons = await waitFor("ไอคอนยา 3 ขนาดโหลด", () =>
       page.eval(`(() => { const out = ${JSON.stringify([POTION, POTION_M, POTION_L])}.map((k) => { const i = document.querySelector('.d2-card[data-key="' + k + '"] img'); return i && i.naturalWidth > 0 ? i.naturalWidth + "x" + i.naturalHeight + " " + i.getAttribute("src") : null; }); return out.every(Boolean) ? out : undefined; })()`), 5_000).catch(() => ["ไม่ขึ้น"]);
-    // คลิกการ์ด = ใส่ตะกร้า 1 ชิ้น (เจ้าของขอ 14 ธ.ค.) · ปุ่มสูงสุด = BUY_MAX_QTY · ต่ำสุด = 1 · ทำกับยาเล็กแล้วยากลาง
+    // เลือกการ์ดแล้วกดเพิ่มทีละ 1 ชิ้น · ปุ่มสูงสุด = BUY_MAX_QTY · ต่ำสุด = 1 · ทำกับยาเล็กแล้วยากลาง
     const toOne = async (key, lines) => {
-      const card = (await d2(page)).cards.find((c) => c.key === key);
-      await page.click(center(card.box).x, center(card.box).y);
+      await addPrimPotion(page, key);
       const full = await waitFor(`${key} เข้าตะกร้า`, async () => {
         const x = await d2(page);
         return x?.cart.length === lines ? x : undefined;
@@ -1717,7 +1801,7 @@ async function stepBuyPotion(page) {
       "8p",
       NAME,
       pass,
-      `เดินถึง ${reached} · ไอคอน ${JSON.stringify(icons)} · คลิกการ์ด ตะกร้า เล็ก ${JSON.stringify(fullS)} กลาง ${JSON.stringify(fullM)} (คลิกได้ 1 · ปุ่มสูงสุด ${BUY_MAX_QTY}) → 2 บรรทัด ${JSON.stringify(two.cart.map((l) => l.qty))} ยืนยันกดได้ ${!two.confirm.disabled} · ราคา ${pS}/${pM} · เริ่ม เงิน ${start.coins} ยาเล็ก ${s0} กลาง ${m0} · ยืนยัน 2 ครั้ง: ${JSON.stringify(r1)} → เงิน ${b1.coins} ยาเล็ก ${s1} กลาง ${m1} ตะกร้า ${after.cart.length} · รหัสเดิม 3 ครั้ง ${JSON.stringify(same.map((e) => ({ ok: e.ok, spent: e.coinsSpent, dup: e.duplicate })))} → เงิน ${b2.coins} ยาเล็ก ${s2} · Esc ปิด ${closed} · กด 1 ส่งออก ${oneDiff.join(", ") || "ไม่มี"} บันทึกใช้ยา +${oneLog} · ส่งออกทั้งข้อ ${diff.join(", ")}`,
+      `เดินถึง ${reached} · ไอคอน ${JSON.stringify(icons)} · ดูรายละเอียดแล้วเพิ่มลงตะกร้า เล็ก ${JSON.stringify(fullS)} กลาง ${JSON.stringify(fullM)} (คลิกได้ 1 · ปุ่มสูงสุด ${BUY_MAX_QTY}) → 2 บรรทัด ${JSON.stringify(two.cart.map((l) => l.qty))} ยืนยันกดได้ ${!two.confirm.disabled} · ราคา ${pS}/${pM} · เริ่ม เงิน ${start.coins} ยาเล็ก ${s0} กลาง ${m0} · ยืนยัน 2 ครั้ง: ${JSON.stringify(r1)} → เงิน ${b1.coins} ยาเล็ก ${s1} กลาง ${m1} ตะกร้า ${after.cart.length} · รหัสเดิม 3 ครั้ง ${JSON.stringify(same.map((e) => ({ ok: e.ok, spent: e.coinsSpent, dup: e.duplicate })))} → เงิน ${b2.coins} ยาเล็ก ${s2} · Esc ปิด ${closed} · กด 1 ส่งออก ${oneDiff.join(", ") || "ไม่มี"} บันทึกใช้ยา +${oneLog} · ส่งออกทั้งข้อ ${diff.join(", ")}`,
     );
   } catch (err) {
     await page.shot("08p-fail");
@@ -1726,12 +1810,13 @@ async function stepBuyPotion(page) {
 }
 
 // ---------- (ยา MP · ลูกทีม ข 14 ธ.ค.): 8m ซื้อยา MP 1 ขวด (หลัง 8q) · 7m ลากไปช่อง 4 ใช้ในทุ่งหลังกด Q (หลัง 7p) ----------
+const MP_S = ITEM.mpPotionS;
 const MP_M = ITEM.mpPotionM;
 const MP_L = ITEM.mpPotionL;
 const manaOf = (page) => page.eval("(() => { const m = __upclass.potion().mana; return m ? { mp: m.mp, maxMp: m.maxMp } : null; })()").catch(() => null);
 
 async function stepBuyMpPotion(page) {
-  const NAME = "(ยา MP) แม่ค้าน้ำยา ร้าน D2 (เมาส์จริง): แท็บซื้อมีการ์ดยา 5 ชนิด (HP 3 + MP 2) ไอคอน V93 ยา MP 256×256 · คลิกการ์ดยามานากลาง ตะกร้า 1 ชิ้น · ยืนยัน เงินลดตามราคา (30 ค่าทดลอง) ยา MP +1 · Esc ปิด";
+  const NAME = "(ยา MP) แม่ค้าน้ำยา ร้าน D2 (เมาส์จริง): แท็บซื้อมีการ์ดยา 6 ชนิด (HP 3 + MP 3) ไอคอน V93 ยา MP 256×256 · ดูรายละเอียดแล้วกดเพิ่มยามานากลาง ตะกร้า 1 ชิ้น · ยืนยัน เงินลดตามราคา (30 ค่าทดลอง) ยา MP +1 · Esc ปิด";
   const seller = npcsOnMap("town-01").find((n) => n.id === "potion-seller");
   const price = buyPriceOf("potion-seller", MP_M);
   if (!seller || price === undefined) return skip("8m", NAME, "สาขานี้ยังไม่มียา MP");
@@ -1749,15 +1834,14 @@ async function stepBuyMpPotion(page) {
     await waitFor("ร้าน D2 เปิด", async () => ((await d2(page))?.shopOpen ? true : undefined), 8_000);
     const t = (await d2(page)).tabs.buy;
     await page.click(center(t.box).x, center(t.box).y);
-    const keys = [POTION, POTION_M, POTION_L, MP_M, MP_L];
-    const v0 = await waitFor("แท็บซื้อมีการ์ดยา 5 ชนิด", async () => {
+    const keys = [POTION, POTION_M, POTION_L, MP_S, MP_M, MP_L];
+    const v0 = await waitFor("แท็บซื้อมีการ์ดยา 6 ชนิด", async () => {
       const x = await d2(page);
       return x?.tab === "buy" && keys.every((k) => x.cards.some((c) => c.key === k)) ? x : undefined;
     }, 3_000);
     const icons = await waitFor("ไอคอนยา MP โหลด", () =>
-      page.eval(`(() => { const out = ${JSON.stringify([MP_M, MP_L])}.map((k) => { const i = document.querySelector('.d2-card[data-key="' + k + '"] img'); return i && i.naturalWidth > 0 ? i.naturalWidth + "x" + i.naturalHeight + " " + i.getAttribute("src") : null; }); return out.every(Boolean) ? out : undefined; })()`), 5_000).catch(() => ["ไม่ขึ้น"]);
-    const card = v0.cards.find((c) => c.key === MP_M);
-    await page.click(center(card.box).x, center(card.box).y);
+      page.eval(`(() => { const out = ${JSON.stringify([MP_S, MP_M, MP_L])}.map((k) => { const i = document.querySelector('.d2-card[data-key="' + k + '"] img'); return i && i.naturalWidth > 0 ? i.naturalWidth + "x" + i.naturalHeight + " " + i.getAttribute("src") : null; }); return out.every(Boolean) ? out : undefined; })()`), 5_000).catch(() => ["ไม่ขึ้น"]);
+    await addPrimPotion(page, MP_M);
     const one = await waitFor("ยามานากลางเข้าตะกร้า 1 ชิ้น", async () => {
       const x = await d2(page);
       return x?.cart.length === 1 && x.cart[0].key === MP_M && x.cart[0].qty === 1 ? x : undefined;
@@ -1777,7 +1861,7 @@ async function stepBuyMpPotion(page) {
     const closed = !(await d2(page))?.open;
     const diff = sentDiff(sent0, await sentByType(page));
     const pass =
-      reached && v0.cards.length >= 5 && icons.length === 2 && icons.every((i) => /^256x256 .*mp-[ml]\.png$/.test(i)) &&
+      reached && v0.cards.length === 6 && icons.length === 3 && icons.every((i) => /^256x256 .*mp-[sml]\.png$/.test(i)) &&
       r.ok && r.coinsSpent === price && b1.coins === start.coins - price && n1 === n0 + 1 && closed && diff.includes("buyCart +1") && !diff.some((d) => d.startsWith("buy +"));
     record(
       "8m",
@@ -1878,13 +1962,12 @@ async function stepUseMpPotion(page) {
 
 // ---------- G4.4 (แชมป์ 15 ธ.ค.): หน้าต่างสเตตัสในหน้าต่างตัวละคร V88 ----------
 
-/** เปิด V88 จากปุ่มเมนู แล้วรอให้ค่าสเตตัสจากเซิร์ฟเวอร์ขึ้น */
+/** (G15.26 ทีม G) เปิดหน้าตัวละครจากรูปโปรไฟล์ซ้ายบน (เดิมจากปุ่มกระเป๋า) แล้วรอให้ค่าสเตตัสจากเซิร์ฟเวอร์ขึ้น */
 async function openStats(page, what) {
-  const btn = ((await hudRead(page, "menuButtons()")) ?? []).find((b) => b.action === "bag");
-  if (!btn) throw new Error("ไม่พบปุ่มกระเป๋าในเมนู");
-  const bc = center(btn.box);
-  await page.click(bc.x, bc.y);
-  return v88Wait(page, what, (r) => r.open && r.character?.stat?.rows?.length === 6 && /^\d+$/.test(r.character.stat.rows[0].value), 10_000);
+  const b = await waitFor("รูปโปรไฟล์", async () => (await badgesOf(page))?.portrait?.box ?? undefined, 10_000);
+  const c = center(b);
+  await page.click(c.x, c.y);
+  return v88Wait(page, what, (r) => r.shown?.character && r.character?.stat?.rows?.length === 6 && /^\d+$/.test(r.character.stat.rows[0].value), 10_000);
 }
 async function closeStats(page) {
   for (let i = 0; i < 3 && (await v88(page))?.open; i++) {
@@ -1895,11 +1978,120 @@ async function closeStats(page) {
 const leftOf = (st) => Number(/(\d+)/.exec(st?.left ?? "")?.[1] ?? NaN);
 
 /**
+ * 4p (G15.25 G15.26 G15.27 · แชมป์ 19 ธ.ค. ทีม G): ป้ายแต้ม · รูปโปรไฟล์เปิดหน้าตัวละคร · หน้าต่างย่อไม่ทับแถบลัดสองขนาดจอ
+ * คลิกขวาที่รูป = ไม่เดิน ไม่เปิดอะไร · คลิกซ้าย = หน้าตัวละครอย่างเดียว ตัวไม่ขยับ · ป้ายบนรูป = แต้มเหลือในหน้าตัวละคร
+ * ปุ่มกระเป๋า = เปิดคู่ ไม่ทับกัน · ไม่ทับแถบลัด 1–8 และเมนู (ทดสอบด้วยการกดจริงกลางช่องลัด) · สลับขนาดจออีกขนาดแล้วตรวจซ้ำ
+ * ปุ่ม X ของตัวละครปิดแค่ตัวละคร · Esc ปิดที่เหลือ · ป้ายบนปุ่มสกิล = แต้มในผังสกิล
+ */
+async function stepPortrait(page) {
+  const NAME = "รูปโปรไฟล์และป้ายแต้ม (G15.25–G15.27): กดรูปซ้ายบนเปิดหน้าตัวละครอย่างเดียว ตัวไม่ขยับ · ป้ายแต้มสเตตัสบนรูป แต้มสกิลบนปุ่มสกิล ตรงกับเซิร์ฟเวอร์ · เปิดคู่กระเป๋าได้ · ย่อ 20% ไม่ทับแถบลัด 1–8 และเมนู ที่ 1366×768 และ 1920×1080";
+  if (ART === "0") return skip("4p", NAME, "ตัววาดชั่วคราว (--art 0) ไม่มี HUD V34");
+  let stage = "ป้าย";
+  const other = W === 1920 && H === 1080 ? [1366, 768] : [1920, 1080];
+  try {
+    await closeStats(page);
+    const b0 = await waitFor("ป้ายและรูปโปรไฟล์", async () => {
+      const x = await badgesOf(page);
+      return x?.portrait?.box ? x : undefined;
+    }, 10_000);
+    const pc = center(b0.portrait.box);
+    // ป้ายวางที่มุมขวาบนของรูป / มุมขวาบนของปุ่มสกิล
+    const skillBtn = ((await hudRead(page, "menuButtons()")) ?? []).find((b) => b.action === "skills");
+    const near = (badge, box) => !!badge && !!box && boxOverlap(badge, box) && center(badge).x > box.x + box.w / 2 && center(badge).y < box.y + box.h / 2;
+    const place = { stat: !b0.stat.shown || near(b0.stat.box, b0.portrait.box), skill: !b0.skill.shown || near(b0.skill.box, skillBtn?.box) };
+
+    stage = "คลิกขวาที่รูป";
+    const w0 = await worldState(page);
+    await page.rightClick(pc.x, pc.y);
+    await sleep(700);
+    const w1 = await worldState(page);
+    const right = { still: sameWorld(w0, w1), closed: !(await v88(page))?.open };
+
+    stage = "คลิกรูป";
+    await page.click(pc.x, pc.y);
+    const r1 = await v88Wait(page, "หน้าตัวละครเปิด", (r) => r.shown?.character && r.character?.stat?.rows?.length === 6 && /^\d+$/.test(r.character.stat.rows[0].value) && r.character.equip.every((e) => !!e.box), 10_000);
+    await sleep(500);
+    const w2 = await worldState(page);
+    const left = leftOf(r1.character.stat);
+    const plusAt = center(r1.character.stat.rows[0].plus.box);
+    const opened = {
+      only: r1.shown.character && !r1.shown.bag,
+      still: sameWorld(w1, w2),
+      statBadge: b0.stat.text === badgeText(left) && b0.stat.shown === left > 0,
+      // จุดกดตรงภาพหลังย่อ: กลางปุ่ม + STR คือปุ่มนั้น
+      hitPlus: await page.eval(`(() => { const e = document.elementFromPoint(${plusAt.x}, ${plusAt.y}); const b = e?.closest(".v88-stat-btn.more"); return !!b && b === document.querySelector(".d2.v88 .v88-character .v88-stat-btn.more"); })()`),
+    };
+    const geo1 = await windowsClear(page, r1);
+    await page.shot("04p-character");
+
+    stage = "เปิดกระเป๋าคู่";
+    const bagBtn = ((await hudRead(page, "menuButtons()")) ?? []).find((b) => b.action === "bag");
+    await page.click(center(bagBtn.box).x, center(bagBtn.box).y);
+    const r2 = await v88Wait(page, "เปิดคู่", (r) => r.shown.character && r.shown.bag && r.slots.length > 0, 5_000);
+    await sleep(300);
+    const geo2 = await windowsClear(page, r2);
+    const slot0 = r2.slots[0] ? center(r2.slots[0].box) : undefined;
+    const hitSlot = !!slot0 && (await page.eval(`(() => { const e = document.elementFromPoint(${slot0.x}, ${slot0.y}); return e?.closest(".v88-slot")?.dataset.stack ?? null; })()`)) === r2.slots[0].stackId;
+    await page.shot("04p-both");
+
+    stage = `จอ ${other[0]}×${other[1]}`;
+    await page.send("Emulation.setDeviceMetricsOverride", { width: other[0], height: other[1], deviceScaleFactor: 1, mobile: false });
+    const want = Math.min(other[0] / 1440, other[1] / 810) * V88_SHRINK;
+    await waitFor("จัดหน้าต่างใหม่", async () => {
+      const v = await v88(page);
+      const vp = await page.eval("[innerWidth, innerHeight]");
+      return vp[0] === other[0] && vp[1] === other[1] && v?.panels?.character && v?.panels?.bag && Math.abs(v.fit.scale - want) < 0.002 ? v : undefined;
+    }, 8_000);
+    await sleep(800);
+    const geo3 = await windowsClear(page, await v88(page));
+    await page.shot(`04p-both-${other[0]}`);
+    await page.send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 1, mobile: false });
+    await waitFor("กลับขนาดเดิม", async () => {
+      const v = await v88(page);
+      const vp = await page.eval("[innerWidth, innerHeight]");
+      return vp[0] === W && vp[1] === H && v?.panels?.character && Math.abs(v.fit.scale - Math.min(W / 1440, H / 810) * V88_SHRINK) < 0.002 ? v : undefined;
+    }, 8_000);
+    await sleep(800);
+
+    stage = "ปิด";
+    const xBox = await page.eval("(() => { const b = document.querySelector('.d2.v88 .v88-character .d2-close'); if (!b) return null; const r = b.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; })()");
+    await page.click(center(xBox).x, center(xBox).y);
+    const xOnly = await v88Wait(page, "X ปิดแค่ตัวละคร", (r) => r.open && !r.shown.character && r.shown.bag, 3_000).then(() => true, () => false);
+    await page.key("Escape");
+    const escAll = await v88Wait(page, "Esc ปิดกระเป๋า", (r) => !r.open, 3_000).then(() => true, () => false);
+
+    stage = "ป้ายสกิล";
+    const rs = await openSkills(page, "ผังสกิล (ป้าย)");
+    const skillPts = pointsOf(rs);
+    const b1 = await badgesOf(page);
+    const skill = { same: b1?.skill?.text === badgeText(skillPts) && b1?.skill?.shown === skillPts > 0 };
+    await page.key("Escape");
+    await skillsWait(page, "ปิดผังสกิล", (r) => !r.open, 2_000).catch(() => undefined);
+
+    const pass = Object.values(place).every(Boolean) && Object.values(right).every(Boolean) && Object.values(opened).every(Boolean) &&
+      clearOk(geo1) && clearOk(geo2) && clearOk(geo3) && hitSlot && xOnly && escAll && skill.same;
+    record(
+      "4p",
+      NAME,
+      pass,
+      `ป้าย สเตตัส "${b0.stat.text}" สกิล "${b0.skill.text}" ที่วาง ${JSON.stringify(place)} · คลิกขวาที่รูป ${JSON.stringify(right)} · คลิกรูป ${JSON.stringify(opened)} แต้มเหลือ ${left} · ตัวละครอย่างเดียว ${JSON.stringify(geo1)} · คู่กระเป๋า ${JSON.stringify(geo2)} กดช่องแรกถึง ${hitSlot} · ${JSON.stringify(geo3)} · X ปิดแค่ตัวละคร ${xOnly} Esc ปิดที่เหลือ ${escAll} · ป้ายสกิลเทียบผัง ${skillPts} ${JSON.stringify(skill)}`,
+    );
+  } catch (err) {
+    await page.shot("04p-fail");
+    await page.send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 1, mobile: false }).catch(() => undefined);
+    const st = await v88(page);
+    record("4p", NAME, false, `ช่วง "${stage}" · ${err.message} · หน้าต่าง ${JSON.stringify(st?.shown)} ${JSON.stringify(st?.panels)} ป้าย ${JSON.stringify(await badgesOf(page))}`);
+    await closeStats(page).catch(() => undefined);
+    await page.key("Escape").catch(() => undefined);
+  }
+}
+
+/**
  * 4g: เปิดหน้าต่างตัวละคร → ครึ่งขวามี 6 แถว · กด + ที่ STR (เมาส์จริง) → +1 สีเขียว แต้มเหลือลด 1 → ยืนยันการปรับ
  * → ส่ง allocateStats 1 ครั้ง เซิร์ฟเวอร์ตอบผ่าน ใช้ 1 แต้ม · รีโหลดหน้า (ตัวเดิม) แล้วเปิดใหม่ STR ยังเป็นค่าใหม่ แต้มเหลือเท่าเดิม
  */
 async function stepStats(page) {
-  const NAME = "หน้าต่างสเตตัส V88 (G4.4): กด + STR แล้วยืนยัน → เซิร์ฟเวอร์ลง 1 แต้ม · รีโหลดหน้าแล้ว STR ยังเป็นค่าใหม่";
+  const NAME = "หน้าต่างสเตตัส V88 (G4.4) จากรูปโปรไฟล์ (G15.26): กด + STR แล้วยืนยัน → เซิร์ฟเวอร์ลง 1 แต้ม ป้ายบนรูปลดตาม (G15.25) · แถวโจมตี ป้องกัน โจมตีเวท คริติคอลตรงกับเซิร์ฟเวอร์ (G4.20) · รีโหลดหน้าแล้ว STR ยังเป็นค่าใหม่";
   if (ART === "0") return skip("4g", NAME, "ตัววาดชั่วคราว (--art 0) ไม่มี HUD V34");
   let stage = "เปิด";
   try {
@@ -1918,17 +2110,27 @@ async function stepStats(page) {
       job: /^Job Lv\. \d+$/.test(r0.character.jobLv),
     };
     if (!(left0 > 0)) throw new Error(`ไม่มีแต้มให้ลง (${s0.left})`);
+    // (G15.25 G15.26 ทีม G) เปิดจากรูปโปรไฟล์ = หน้าตัวละครอย่างเดียว · ป้ายบนรูป = แต้มเหลือ
+    const badge0 = (await badgesOf(page))?.stat?.text;
+    const portrait = { only: r0.shown.character && !r0.shown.bag, badge: badge0 === badgeText(left0) };
+    // (G4.20 ทีม H) แถวโจมตี ป้องกัน โจมตีเวท อยู่ในหน้าตัวละครจากรูปโปรไฟล์ และเป็นตัวเลข
+    const combat0 = await combatOf(page);
+    look.combat = !!combat0 && ["stat-atk", "stat-def", "stat-matk"].every((id) => /^\d[\d,]*$/.test(combat0[id] ?? ""));
 
     stage = "กด + STR";
     const plus = center(s0.rows[0].plus.box);
     await page.click(plus.x, plus.y);
     const r1 = await v88Wait(page, "STR +1", (r) => r.character.stat.rows[0].gain.trim() === "+1", 3_000);
     const s1 = r1.character.stat;
+    // ป้ายนับตามเซิร์ฟเวอร์: จัดไว้ยังไม่ส่ง = ป้ายเท่าเดิม
+    portrait.planBadge = (await badgesOf(page))?.stat?.text === badgeText(left0);
     const planned = { left: leftOf(s1) === left0 - 1, value: s1.rows[0].value === String(str0), ready: !s1.confirm.disabled && !s1.reset.disabled && !s1.rows[0].minus.disabled };
     await page.shot("04g-planned");
 
     stage = "ยืนยันการปรับ";
     const before = await sentByType(page);
+    // (G4.20) เก็บข้อมูลเติบโตที่เซิร์ฟเวอร์ส่งหลังยืนยัน ไว้เทียบแถวพลังต่อสู้
+    await page.eval("(() => { window.__e2eGrowth = []; __upclass.link.on('growth', (g) => window.__e2eGrowth.push(g)); return true; })()");
     const ok = center(s1.confirm.box);
     await page.click(ok.x, ok.y);
     const r2 = await v88Wait(page, "ผลยืนยัน", (r) => !r.character.stat.pending && r.character.stat.rows[0].value === String(str0 + 1), 8_000);
@@ -1941,6 +2143,16 @@ async function stepStats(page) {
       server: last?.ok === true && last.spent === 1 && !last.duplicate,
       once: sent.length === 1 && sent[0] === "allocateStats +1",
     };
+    // ป้ายลดทันทีที่เซิร์ฟเวอร์ยืนยัน (เหลือ 0 = ป้ายหาย)
+    const badge2 = await waitFor("ป้ายแต้มสเตตัสลด", async () => {
+      const x = (await badgesOf(page))?.stat;
+      return x && x.text === badgeText(left0 - 1) && x.shown === left0 - 1 > 0 ? x : undefined;
+    }, 3_000).catch(() => (badgesOf(page)).then((x) => x?.stat));
+    portrait.liveBadge = badge2?.text === badgeText(left0 - 1) && badge2?.shown === left0 - 1 > 0;
+    // (G4.20) แถวพลังต่อสู้ = ค่าที่เซิร์ฟเวอร์ส่งมาล่าสุด
+    const grown = await waitFor("ข้อมูลเติบโตหลังยืนยัน", async () => (await page.eval("(window.__e2eGrowth ?? []).at(-1)?.combat ?? null")) ?? undefined, 3_000).catch(() => undefined);
+    const combat2 = await combatOf(page);
+    confirmed.combat = combatSame(combat2, grown);
     await page.shot("04g-confirmed");
     await closeStats(page);
 
@@ -1957,17 +2169,19 @@ async function stepStats(page) {
     await sleep(800);
     const r3 = await openStats(page, "ค่าสเตตัสหลังรีโหลด");
     const s3 = r3.character.stat;
-    const kept = { str: s3.rows[0].value === String(str0 + 1), left: leftOf(s3) === left0 - 1, clean: s3.rows.every((x) => x.gain === "") };
+    const combat3 = await combatOf(page);
+    const kept = { str: s3.rows[0].value === String(str0 + 1), left: leftOf(s3) === left0 - 1, clean: s3.rows.every((x) => x.gain === ""), combat: combatSame(combat3, grown) };
     await page.shot("04g-after-reload");
     await closeStats(page);
 
-    const pass = look.ids === "str,agi,vit,int,dex,luk" && look.inside && look.icons && look.idle && look.mp && look.job &&
+    const pass = look.ids === "str,agi,vit,int,dex,luk" && look.inside && look.icons && look.idle && look.mp && look.job && look.combat &&
+      Object.values(portrait).every(Boolean) &&
       Object.values(planned).every(Boolean) && Object.values(confirmed).every(Boolean) && Object.values(kept).every(Boolean);
     record(
       "4g",
       NAME,
       pass,
-      `ก่อน STR ${str0} "${s0.left}" · หน้าตา ${JSON.stringify(look)} · กด + ${JSON.stringify(planned)} "${s1.left}" · ยืนยัน ${JSON.stringify(confirmed)} ส่ง ${sent.join(", ") || "ไม่มี"} ผล ${JSON.stringify(last)} · หลังรีโหลด STR ${s3.rows[0].value} "${s3.left}" ${JSON.stringify(kept)} · MP "${r3.character.mp}" "${r3.character.jobLv}"`,
+      `ก่อน STR ${str0} "${s0.left}" · หน้าตา ${JSON.stringify(look)} · รูปโปรไฟล์และป้าย ${JSON.stringify(portrait)} ("${badge0}") · กด + ${JSON.stringify(planned)} "${s1.left}" · ยืนยัน ${JSON.stringify(confirmed)} ส่ง ${sent.join(", ") || "ไม่มี"} ผล ${JSON.stringify(last)} · หลังรีโหลด STR ${s3.rows[0].value} "${s3.left}" ${JSON.stringify(kept)} · MP "${r3.character.mp}" "${r3.character.jobLv}" · พลังต่อสู้ (G4.20) ก่อน ${JSON.stringify(combat0)} หลังยืนยัน ${JSON.stringify(combat2)} เซิร์ฟเวอร์ ${JSON.stringify(grown)} หลังรีโหลด ${JSON.stringify(combat3)}`,
     );
   } catch (err) {
     await page.shot("04g-fail");
@@ -1999,10 +2213,46 @@ const pointsOf = (r) => Number(/(\d+)/.exec(r?.points ?? "")?.[1] ?? NaN);
  * 4k: ปุ่มสกิลในเมนู (เมาส์จริง) เปิดผังสกิล → ครบทุกช่องในตารางสกิลและอยู่ในหน้าต่าง ไม่ทับแถบลัด สกิลที่ยังไม่มีท่าในเกมเป็นสีเทา
  * → คลิกดาบกวาด กด "อัปเป็น Lv. N" → ส่ง learnSkills 1 ครั้ง เซิร์ฟเวอร์ตอบผ่าน ใช้ 1 แต้ม ระดับ +1 · Esc ปิด
  * → รีโหลดหน้า (ตัวเดิม) เปิดใหม่ ระดับยังเป็นค่าใหม่ แต้มเหลือเท่าเดิม
+ * (G4.19 แชมป์ 19 ธ.ค.) ก่อนอัป: กดดาบกวาดค้างแล้วลากด้วยเมาส์จริงไปกลางหน้าต่างสกิล ภาพที่ลากต้องอยู่บนสุด
+ *   (elementFromPoint ที่กลางภาพ = ภาพนั้น ไม่ใช่หน้าต่างสกิลที่ทับ) แล้วปล่อยนอกช่องลัด (ไม่เปลี่ยนแถบลัด)
  * ตัวละครใหม่ Job Lv 1 มี 0 แต้ม: เซิร์ฟเวอร์ทดสอบต้องใส่ --job-level-for "เมืองข-=2" (ให้ 1 แต้ม)
  */
+/**
+ * (G4.19 แชมป์ 19 ธ.ค.) กดค้างที่ from ลากด้วยเมาส์จริงไป to (ยังไม่ปล่อย) แล้วดูว่าภาพที่ลากอยู่บนสุดที่กลางภาพ
+ * ภาพตั้ง pointer-events none (elementFromPoint ข้ามมัน) จึงเปิดชั่วครู่ตอนตรวจ · frame = กล่องหน้าต่างสกิล (จุดตรวจต้องอยู่ในหน้าต่าง)
+ * ปล่อยที่ to (นอกช่องลัด = ไม่วาง)
+ */
+async function dragGhostTop(page, from, to, frame) {
+  const steps = 10;
+  await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: from.x, y: from.y });
+  await page.send("Input.dispatchMouseEvent", { type: "mousePressed", x: from.x, y: from.y, button: "left", buttons: 1, clickCount: 1 });
+  for (let i = 1; i <= steps; i++) {
+    const x = from.x + ((to.x - from.x) * i) / steps;
+    const y = from.y + ((to.y - from.y) * i) / steps;
+    await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y, button: "left", buttons: 1 });
+    await sleep(16);
+  }
+  await sleep(120);
+  const probe = await page.eval(`(() => {
+    const g = document.querySelector(".hotbar-drag-ghost");
+    if (!g) return { ghost: false };
+    const r = g.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    g.style.pointerEvents = "auto";
+    const top = document.elementFromPoint(x, y);
+    g.style.pointerEvents = "none";
+    const name = (e) => e ? e.tagName.toLowerCase() + (typeof e.className === "string" && e.className ? "." + e.className.split(" ")[0] : "") : null;
+    return { ghost: true, onTop: !!top && g.contains(top), top: name(top), x: Math.round(x), y: Math.round(y) };
+  })()`).catch((e) => ({ ghost: false, error: String(e) }));
+  await page.shot("04k-drag-ghost");
+  await page.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: to.x, y: to.y, button: "left", buttons: 0, clickCount: 1 });
+  await sleep(200);
+  const inFrame = probe.ghost && probe.x >= frame.x && probe.x <= frame.x + frame.w && probe.y >= frame.y && probe.y <= frame.y + frame.h;
+  return { ...probe, inFrame, ok: !!(probe.ghost && probe.onTop && inFrame) };
+}
+
 async function stepSkills(page) {
-  const NAME = "ผังสกิล V47 แบบ B (G4.6): ปุ่มสกิลในเมนูเปิดผัง → คลิกดาบกวาด วางแต้มและยืนยัน → เซิร์ฟเวอร์ลง 1 แต้ม ระดับ +1 · รีโหลดแล้วระดับยังอยู่";
+  const NAME = "ผังสกิล V47 แบบ B (G4.6): ปุ่มสกิลในเมนูเปิดผัง → คลิกดาบกวาด วางแต้มและยืนยัน → เซิร์ฟเวอร์ลง 1 แต้ม ระดับ +1 ป้ายแต้มบนปุ่มสกิลลดตาม (G15.25) · รีโหลดแล้วระดับยังอยู่";
   if (ART === "0") return skip("4k", NAME, "ตัววาดชั่วคราว (--art 0) ไม่มี HUD V34");
   const SWEEP = "warrior.skill1";
   let stage = "เปิด";
@@ -2035,6 +2285,12 @@ async function stepSkills(page) {
     const left0 = pointsOf(r0);
     const rank0 = sweep0?.rank ?? NaN;
     if (!(left0 > 0)) throw new Error(`ไม่มีแต้มสกิล ("${r0.points}") · รันเซิร์ฟเวอร์ทดสอบด้วย --job-level-for "เมืองข-=2"`);
+    // (G15.25 ทีม G) ป้ายบนปุ่มสกิล = แต้มในผัง
+    const skillBadge0 = (await badgesOf(page))?.skill;
+    look.badge = skillBadge0?.text === badgeText(left0) && skillBadge0?.shown === true;
+
+    stage = "ลากดาบกวาด (G4.19)";
+    const dragTop = await dragGhostTop(page, center(sweep0.box), { x: Math.round(f.x + f.w / 2), y: Math.round(f.y + f.h / 2) }, f);
 
     stage = "คลิกดาบกวาด";
     const nc = center(sweep0.box);
@@ -2059,6 +2315,12 @@ async function stepSkills(page) {
       server: last?.ok === true && last.spent === 1 && !last.duplicate,
       once: sent.length === 1 && sent[0] === "learnSkills +1",
     };
+    // ป้ายลดทันทีที่เซิร์ฟเวอร์ยืนยัน (เหลือ 0 = ป้ายหาย)
+    const skillBadge1 = await waitFor("ป้ายแต้มสกิลลด", async () => {
+      const x = (await badgesOf(page))?.skill;
+      return x && x.text === badgeText(left0 - 1) && x.shown === left0 - 1 > 0 ? x : undefined;
+    }, 3_000).catch(() => badgesOf(page).then((x) => x?.skill));
+    learned.badge = skillBadge1?.text === badgeText(left0 - 1) && skillBadge1?.shown === left0 - 1 > 0;
     await page.shot("04k-learned");
     await page.key("Escape");
     const closed = await skillsWait(page, "Esc ปิด", (r) => !r.open, 2_000).then(() => true, () => false);
@@ -2079,12 +2341,12 @@ async function stepSkills(page) {
     await page.shot("04k-after-reload");
     await page.key("Escape");
 
-    const pass = Object.values(look).every(Boolean) && Object.values(learned).every(Boolean) && closed && Object.values(kept).every(Boolean);
+    const pass = Object.values(look).every(Boolean) && dragTop.ok && Object.values(learned).every(Boolean) && closed && Object.values(kept).every(Boolean);
     record(
       "4k",
       NAME,
       pass,
-      `ก่อน ดาบกวาด Lv ${rank0} "${r0.points}" · หน้าตา ${JSON.stringify(look)} (หน้าต่าง ${JSON.stringify(f)} ช่องลัด 1–8 ${JSON.stringify(hotbar)}) · อัป ${JSON.stringify(learned)} ส่ง ${sent.join(", ") || "ไม่มี"} ผล ${JSON.stringify(last)} · Esc ปิด ${closed} · หลังรีโหลด ${JSON.stringify(kept)} "${r3.points}"`,
+      `ลากดาบกวาดเหนือหน้าต่างสกิล (G4.19) ${dragTop.ok ? "ภาพที่ลากอยู่บนสุด" : "**ภาพที่ลากถูกทับหรือไม่มี**"} ${JSON.stringify(dragTop)} · ก่อน ดาบกวาด Lv ${rank0} "${r0.points}" · หน้าตา ${JSON.stringify(look)} (หน้าต่าง ${JSON.stringify(f)} ช่องลัด 1–8 ${JSON.stringify(hotbar)}) · อัป ${JSON.stringify(learned)} ส่ง ${sent.join(", ") || "ไม่มี"} ผล ${JSON.stringify(last)} · Esc ปิด ${closed} · หลังรีโหลด ${JSON.stringify(kept)} "${r3.points}"`,
     );
   } catch (err) {
     await page.shot("04k-fail");
@@ -2161,6 +2423,9 @@ async function stepEquip(page) {
     const btn = ((await hudRead(page, "menuButtons()")) ?? []).find((b) => b.action === "bag");
     await page.click(center(btn.box).x, center(btn.box).y);
     let bag = await v88Wait(page, "กระเป๋า V88 มีดาบและโล่", (r) => r.open && !!stackOf(r, SWORD) && !!stackOf(r, SHIELD), 5_000);
+    // (G15.26 ทีม G) ปุ่มกระเป๋าเปิดแค่กระเป๋า · ช่องที่สวมอยู่ในหน้าตัวละครจากรูปโปรไฟล์
+    await openCharacter(page, "หน้าตัวละครคู่กระเป๋า");
+    bag = await v88(page);
     const slotsBefore = bag.slots.length;
     const wear = async (type, slotId) => {
       const from = stackOf(bag, type);
@@ -2205,6 +2470,7 @@ async function stepEquip(page) {
       await page.click(center(b2.box).x, center(b2.box).y);
       bag = await v88Wait(page, "กระเป๋า V88 เปิดอีกครั้ง", (r) => r.open, 5_000);
     }
+    bag = await openCharacter(page, "หน้าตัวละครเปิดอีกครั้ง");
     const slot = bag.character.equip.find((e) => e.id === "right-hand");
     await page.click(center(slot.box).x, center(slot.box).y);
     const popOff = await v88Wait(page, "กล่องรายละเอียดของที่สวม", (r) => r.popup.open && r.popup.equippedSlot === "right-hand" && r.popup.equip.shown, 3_000);
@@ -3276,6 +3542,8 @@ async function main() {
       }
     }
 
+    // 4p (G15.25–G15.27 · แชมป์ 19 ธ.ค. ทีม G): รูปโปรไฟล์ ป้ายแต้ม หน้าต่างย่อไม่ทับแถบลัดสองขนาดจอ (ก่อนลงแต้ม ป้ายยังขึ้นทั้งสอง)
+    await stepPortrait(b);
     // 4g (G4.4 · แชมป์ 15 ธ.ค.): หน้าต่างสเตตัส ลง STR 1 แต้ม แล้วรีโหลดหน้า ข (ท้ายรอบ จึงไม่กระทบข้ออื่น)
     await stepStats(b);
     // 4k (G4.6 · แชมป์ 15 ธ.ค.): ผังสกิล อัปดาบกวาด 1 ระดับ แล้วรีโหลดหน้า ข

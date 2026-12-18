@@ -67,6 +67,7 @@ import { WalkPickup } from "../logic/walk-pickup.ts";
 import { aimAngle, pickNearestTarget, type TargetCandidate } from "../logic/targeting.ts";
 import { formatSeconds, itemName, QUIET_REJECTS, rejectText, TH, type LinkStatus } from "../logic/text-th.ts";
 import { menuShortcut } from "../logic/menu-shortcuts.ts";
+import { gateLegs, WorldJourney } from "../logic/world-journey.ts";
 import { worldMapMarkers } from "../logic/world-map.ts";
 import { isTownMap, nearestInteractable, newlyCompleted, npcAt, questLines, townNpcs, withinTalkRange, type TrackerLine } from "../logic/town.ts";
 import { QuestBoard, TalkDialog, TransferScreen } from "../ui/town-panels.ts";
@@ -279,6 +280,10 @@ export class FieldScene extends Phaser.Scene {
   private readonly dash = new DashControl({ distance: DASH.distance, durationMs: DASH.durationMs, cooldownMs: DASH.cooldownMs });
   /** คลิกขวาที่ยังไม่ได้ใช้ (จุดในโลกตอนคลิก) */
   private rightClick: Vec2 | undefined;
+  /** (G2.11) คลิกขวาบนแผนที่ใหญ่ที่ยังไม่ได้ใช้ (จุดในโลก) และบันทึกการเดินจากแผนที่ที่ยังเดินอยู่ (ไว้ซ่อนหมุดตอนหยุด) */
+  private mapClick: Vec2 | undefined;
+  private mapWalk: object | undefined;
+  private journey: WorldJourney | undefined;
   /** ห้องนี้รองรับการพุ่ง (สถานะตัวเรามี dashReadyAt) · ไม่รองรับแล้วส่ง "dash" ไป ห้องจะตัดการเชื่อมต่อ */
   private dashSupported = false;
   private dashHudReadyAt = Number.NaN;
@@ -465,6 +470,12 @@ export class FieldScene extends Phaser.Scene {
     this.hud = r.hud;
     const host = this.game.canvas.parentElement ?? document.body;
     this.worldMap = new WorldMap(host);
+    this.worldMap.onTravel = path => this.beginJourney(path);
+    this.worldMap.onCancelTravel = () => this.cancelJourney();
+    this.worldMap.onWalk = (p) => {
+      this.cancelJourney();
+      if (!this.auto.open) this.mapClick = p;
+    };
     this.talk = new TalkDialog(host);
     this.board = new QuestBoard(host);
     this.transferScreen = new TransferScreen(host);
@@ -623,11 +634,12 @@ export class FieldScene extends Phaser.Scene {
     for (const name of ONE_SHOT_KEYS) this.keyTaps.watch(name, this.keys[name], Phaser.Input.Keyboard.Events.DOWN);
     for (const [name] of SKILL_KEYS) this.keyTaps.watch(name, this.keys[name], Phaser.Input.Keyboard.Events.DOWN);
     // Menus and switching tabs do not take control of the character.
-    const manual: KeyName[] = ["W", "A", "S", "D", "Q", "SHIFT",
-      ...HOTBAR_KEY_NAMES.map(([name]) => name), ...SKILL_KEYS.map(([name]) => name)];
+    // (G12.10) Only walking takes control back: attacks, skills and potions run alongside AUTO.
+    const manual: KeyName[] = ["W", "A", "S", "D", "SHIFT"];
     for (const key of manual) {
       this.keys[key].on(Phaser.Input.Keyboard.Events.DOWN, (_key: Phaser.Input.Keyboard.Key, e: KeyboardEvent) => {
         if (e.ctrlKey || e.metaKey || e.altKey) return;
+        this.cancelJourney();
         this.auto.stop("กลับมาควบคุมเอง");
       });
     }
@@ -637,8 +649,11 @@ export class FieldScene extends Phaser.Scene {
     // จำการคลิกไว้จากเหตุการณ์ ไม่ใช่แค่ดูปุ่มตอนวาดเฟรม: คลิกเร็ว ๆ ที่กดและปล่อยระหว่างสองเฟรมจะได้ไม่หาย
     this.input.on(Phaser.Input.Events.POINTER_DOWN, (p: Phaser.Input.Pointer) => {
       if (this.auto.open) return;
-      if (p.leftButtonDown() || p.rightButtonDown()) this.auto.stop("กลับมาควบคุมเอง");
-      if (p.leftButtonDown()) this.basicQueuedAt = performance.now();
+      // (G9.56) คลิกซ้ายหรือขวา = เลิกเดินทางข้ามแมพที่สั่งจากแผนที่โลก
+      if (p.leftButtonDown() || p.rightButtonDown()) this.cancelJourney();
+      // (G12.10) คลิกขวาเดิน = หยุด AUTO · คลิกซ้ายตีไม่หยุด AUTO ปล่อยให้ AUTO เลือกเป้าเอง
+      if (p.rightButtonDown()) this.auto.stop("กลับมาควบคุมเอง");
+      if (p.leftButtonDown() && !this.auto.active) this.basicQueuedAt = performance.now();
       if (p.rightButtonDown()) this.queueRightClick(p);
     });
 
@@ -670,6 +685,7 @@ export class FieldScene extends Phaser.Scene {
       l.on("lockResult", (e) => this.shopReq.onLock(e)),
       l.on("buyResult", (e) => this.potions.onBuyResult(e)),
       l.on("useItemResult", (e) => this.potions.onUseItemResult(e)),
+      l.on("brewPotionResult", (e) => this.potions.brew.result(e)),
       l.on("buyCartResult", (e) => this.potions.onBuyCartResult(e)),
       l.on("equipResult", (e) => this.equips.onResult(e)),
       l.on("storageResult", (e) => this.storage.onResult(e)),
@@ -698,6 +714,7 @@ export class FieldScene extends Phaser.Scene {
       this.hud.destroy?.();
       this.fpsBox?.destroy();
       this.fpsBox = undefined;
+      this.cancelJourney();
       this.worldMap?.destroy();
       this.worldMap = undefined;
       this.talk?.destroy();
@@ -719,6 +736,12 @@ export class FieldScene extends Phaser.Scene {
     // เฟรมที่ห่างจากเฟรมก่อนนาน (หน้าเว็บค้าง) ทำให้ ClickMover รายงาน blocked ทั้งที่ไม่ได้ติด: ส่งช่วงห่างไปให้ไม่วาดกากบาท
     this.clickMove.onStop = (rec) => {
       if (rec.stop) this.walkMarks.stopped(rec, rec.stop, performance.now(), this.frameGapMs);
+      if (rec === this.mapWalk) {
+        this.mapWalk = undefined;
+        this.worldMap?.setPin(undefined);
+        if (rec.stop === "arrived") this.journey?.reachedGate(performance.now());
+        else if (rec.stop !== "transfer") this.cancelJourney(rec.stop === "blocked" ? "เส้นทางถูกกีดขวาง" : undefined);
+      }
     };
     if (import.meta.env.DEV) this.exposeDebug();
     this.link.start();
@@ -784,7 +807,8 @@ export class FieldScene extends Phaser.Scene {
     const esc = this.keyTaps.take("ESC") && !this.social.escape() && !this.party.escape();
     if (this.keyTaps.take("O") && this.transferTo === undefined) this.social.toggle();
     // (ลูกทีม ง เฟส 2) เลข 1–8 ใช้ของในช่องนั้น: ยา = ทางเดิมของร้านยา · สกิล = ทางเดียวกับ Q · Q = สกิลช่อง 1
-    const skillPressed = this.auto.active ? undefined : this.readHotbarKeys();
+    // (G12.10) Read the bar during AUTO too: potions and skills pressed by hand do not stop it.
+    const skillPressed = this.readHotbarKeys();
     if (this.town) this.handleTownInput(now, connected, esc);
     else {
       // นอกเมืองเปิดได้แค่รายการภารกิจจากตัวติดตาม (อ่านอย่างเดียว) Esc ปิด
@@ -792,13 +816,15 @@ export class FieldScene extends Phaser.Scene {
         this.board?.close();
         if (this.isMage()) this.releaseMage();
       }
-      if (this.auto.active) this.auto.tick(now);
-      else if (!this.auto.open) this.handleCombatInput(now, connected, skillPressed);
+      if (this.auto.active) {
+        if (!this.castDuringAuto(now, connected, skillPressed)) this.auto.tick(now);
+      } else if (!this.auto.open) this.handleCombatInput(now, connected, skillPressed);
     }
     this.potions.updateSlots();
     this.hotbar.update();
     this.updateSpeaker();
     this.expirePending(now);
+    if (this.journey?.timedOut(performance.now())) this.cancelJourney("หยุดนำทาง เพราะยังผ่านประตูไม่ได้");
     this.checkArrival(connected, state);
     this.updateHud(now, state);
     this.hud.update(now, this.scale.width, this.scale.height);
@@ -961,7 +987,7 @@ export class FieldScene extends Phaser.Scene {
     // ปุ่ม WASD ชนะเสมอ ไม่กดปุ่มใช้ทางที่คลิกขวาไว้ (ลูกทีม ง) · ย้ายแมพอยู่/หลุด หยุดเดินตามคลิก
     if (!canMove) this.clickMove.cancel(this.transferTo !== undefined ? "transfer" : "disconnected", this.selfPos(), now);
     const keysDir = this.auto.open || document.hidden ? { x:0, y:0 } : inputVector(usable);
-    if (keysDir.x || keysDir.y || this.rightClick) this.auto.stop("กลับมาควบคุมเอง");
+    if (keysDir.x || keysDir.y || this.rightClick || this.mapClick) this.auto.stop("กลับมาควบคุมเอง");
     // (G5.19) แทงเปิดทาง: ตั้งแต่ส่งคำขอจนพุ่งถึงปลายทาง เซิร์ฟเวอร์ไม่รับคำสั่งเดิน · ตัวเราไม่เดินเอง
     const ownT = this.serverNow + this.link.rttMs() / 2;
     const thrusting = this.thrustActive(ownT, pose);
@@ -1224,6 +1250,7 @@ export class FieldScene extends Phaser.Scene {
     const requestId = this.newRequestId();
     if (this.link.sendAttack({kind:"basic",requestId,targetId:id,aimX:Math.round(target.rx),aimY:Math.round(target.ry)})) {
       this.mageRequest = requestId;
+      this.stopMapWalk(performance.now());
       // Confirmation replaces this timeout with the authoritative cast clock.
       this.mageReady = this.serverNow + 1300;
     }
@@ -1261,6 +1288,20 @@ export class FieldScene extends Phaser.Scene {
         this.tryAttack(order.skill ? "skill" : "basic",target,target.id,now,true,false,order.skill);
       }
     }
+    return true;
+  }
+
+  /** (G12.10) A skill pressed by hand while AUTO runs: cast it the same way as without AUTO, then AUTO carries on. */
+  private castDuringAuto(now: number, connected: boolean, skillPressed: string | undefined): boolean {
+    // The mage's Q only re-picks the nearest target; AUTO already chooses targets.
+    if (this.isMage()) {
+      this.mageNearest = false;
+      return false;
+    }
+    if (skillPressed === undefined || !isSkillMove(skillPressed)) return false;
+    const me = this.selfPos();
+    const mouse = this.input.activePointer.positionToCamera(this.cameras.main) as Phaser.Math.Vector2;
+    this.tryAttack("skill", mouse, me ? this.skillTargetFrom(me, skillPressed) : undefined, now, connected, true, skillPressed);
     return true;
   }
 
@@ -1427,6 +1468,10 @@ export class FieldScene extends Phaser.Scene {
   }
 
   private onTransfer(e: TransferEvent): void {
+    this.mapClick = undefined;
+    if (this.journey && !this.journey.transfer(e.fromMapId, e.toMapId, e.linkId, performance.now())) {
+      this.cancelJourney("หยุดนำทาง เพราะเข้าประตูอื่น");
+    }
     this.auto.stop("เปลี่ยนแผนที่");
     this.transferTo = e.toMapId;
     this.transferJoined = false;
@@ -1460,6 +1505,13 @@ export class FieldScene extends Phaser.Scene {
       last.arrivedAt = performance.now();
       last.arrivedMap = state.mapId;
       last.heldBlocked = this.heldBlock.active;
+    }
+    const result = this.journey?.arrive(state.mapId);
+    if (result === "next") this.walkToGate();
+    else if (result === "unexpected") this.cancelJourney("หยุดนำทาง เพราะแผนที่เปลี่ยน");
+    else if (result === "done") {
+      this.cancelJourney();
+      this.hud.notice("ถึง" + mapNameOf(state.mapId) + "แล้ว", "good");
     }
   }
 
@@ -1504,6 +1556,7 @@ export class FieldScene extends Phaser.Scene {
     if (targetId) msg.targetId = targetId;
     if (kind === "skill") msg.skillId = skillId;
     if (!this.link.sendAttack(msg)) return false;
+    this.stopMapWalk(now);
 
     this.pendingAttacks.add(requestId, { kind }, now);
     this.gate.sent(requestId, plan);
@@ -1846,6 +1899,7 @@ export class FieldScene extends Phaser.Scene {
   }
 
   private onStatus(status: LinkStatus, detail?: string, canRetry?: boolean): void {
+    if (status !== "connected" && status !== "transferring") this.cancelJourney();
     if (status !== "connected") this.auto.stop("ขาดการเชื่อมต่อ");
     // (ลูกทีม ก รอบ 19) เข้าห้องหมดเวลาติดกัน: ข้อความพร้อมปุ่มลองอีกครั้ง
     const retry = status === "stopped" && canRetry && this.link.retryNow ? () => void this.link.retryNow?.() : undefined;
@@ -2062,6 +2116,7 @@ export class FieldScene extends Phaser.Scene {
   private controlDir(keys: Vec2, now: number, pose: LifePose, confirmed: Vec2): Vec2 {
     const me = this.selfPos();
     const pressed = keys.x !== 0 || keys.y !== 0;
+    if (pressed || pose.kind !== "alive" || this.auto.active || this.auto.open) this.cancelJourney();
     if (pressed) this.clickMove.cancel("keys", me, now);
     else if (pose.kind !== "alive") this.clickMove.cancel("down", me, now);
     const dialogOpen = !!(this.talk?.isOpen || this.board?.isOpen);
@@ -2069,8 +2124,10 @@ export class FieldScene extends Phaser.Scene {
     this.dialogWasOpen = dialogOpen;
     const click = this.rightClick;
     this.rightClick = undefined;
+    const mapClick = this.mapClick;
+    this.mapClick = undefined;
     // (G11.2) ขยับเอง = หยุดติดตามสมาชิก · ไม่ขยับ = เดินตามสมาชิกที่ติดตาม (ระบบเดินตามคลิก)
-    if (pressed || click) {
+    if (pressed || click || mapClick) {
       this.party.ownMove();
       this.followSteering = false;
     }
@@ -2081,6 +2138,7 @@ export class FieldScene extends Phaser.Scene {
       // แสงจุดคลิก V96.4: เฉพาะคลิกพื้นของตัวเรา หลังหาทาง ก่อน steer (คลิก NPC/มอน และคลิกที่ข้ามไปไม่มีแสง)
       if (target.kind === "ground") this.noteWalkMarker(ok, now);
     }
+    else if (mapClick && me && !pressed && pose.kind === "alive") this.startMapWalk(me, mapClick, now);
     const route = me ? this.clickMove.steer(me, now, { x: confirmed.x, y: confirmed.y }) : { x: 0, y: 0 };
     if (this.keyTaps.take("SHIFT") && !this.auto.active) this.tryDash(pressed ? keys : route, now, pose);
     if (pressed) return keys;
@@ -2088,11 +2146,69 @@ export class FieldScene extends Phaser.Scene {
   }
 
   /** แสงที่ปลายทางของคำสั่งเดินบนพื้นที่เพิ่งเริ่ม: ปลายทางจริงของทาง (direct/adjusted) หรือจุดคลิก (no-route) */
-  private noteWalkMarker(ok: boolean, now: number): void {
+  /**
+   * (G2.11) คลิกขวาบนแผนที่ใหญ่: เดินด้วยทางเดียวกับคลิกพื้น (เป้าเป็นพื้นเสมอ ไม่เลือก NPC/มอนใต้จุด)
+   * หมุดอยู่ที่ปลายทางจริง (จุดที่เดินไม่ได้ = จุดเดินได้ใกล้สุด) · หยุดด้วยเหตุใดก็ซ่อนหมุด (onStop)
+   */
+  private startMapWalk(me: Vec2, p: Vec2, now: number): void {
+    const ok = this.clickMove.start(me, { x: p.x, y: p.y, kind: "ground" }, now);
+    const result = this.noteWalkMarker(ok, now);
+    const end = ok ? this.clickMove.route?.at(-1) : undefined;
+    this.mapWalk = end ? this.clickMove.log[this.clickMove.log.length - 1] : undefined;
+    this.worldMap?.setPin(end, result === "adjusted" ? "adjusted" : "direct");
+  }
+
+  private beginJourney(path: string[]): boolean {
+    if (this.transferTo || this.link.status !== "connected" || this.auto.open ||
+        this.selfPose.kind !== "alive" || !this.selfPos()) return false;
+    const legs = gateLegs(this.mapId, path);
+    if (!legs.length) return false;
+    this.cancelJourney();
+    this.auto.stop("กลับมาควบคุมเอง");
+    this.party.ownMove();
+    this.followSteering = false;
+    this.rightClick = undefined;
+    this.mapClick = undefined;
+    this.journey = new WorldJourney(legs);
+    this.walkToGate();
+    return true;
+  }
+
+  private walkToGate(): void {
+    const journey = this.journey, leg = journey?.current;
+    const me = this.selfPos();
+    if (!journey || !leg || !me || leg.from !== this.mapId || this.selfPose.kind !== "alive") {
+      this.cancelJourney("หยุดนำทาง");
+      return;
+    }
+    this.startMapWalk(me, leg.gate, performance.now());
+    const end = this.clickMove.route?.at(-1);
+    if (!this.mapWalk || !end || Math.hypot(end.x - leg.gate.x, end.y - leg.gate.y) > leg.gate.radius) {
+      this.cancelJourney("ไม่พบทางไปประตู " + leg.gate.label);
+      return;
+    }
+    const via = leg.to === journey.destination ? "" : " ผ่าน" + mapNameOf(leg.to);
+    this.worldMap?.showJourney("ไป" + mapNameOf(journey.destination) + via + " · " + journey.progress);
+  }
+
+  private cancelJourney(reason?: string): void {
+    if (!this.journey) return;
+    this.journey = undefined;
+    this.worldMap?.showJourney();
+    if (this.mapWalk) this.clickMove.cancel("replaced", this.selfPos(), performance.now());
+    if (reason) this.hud.notice(reason, "warn");
+  }
+
+  /** (G2.11) ตีหรือใช้สกิล = เลิกเดินที่สั่งจากแผนที่ใหญ่ (คลิกพื้นและเดินล่ามอนของ AUTO ไม่เกี่ยว) */
+  private stopMapWalk(now: number): void {
+    if (this.mapWalk) this.clickMove.cancel("attack", this.selfPos(), now);
+  }
+
+  private noteWalkMarker(ok: boolean, now: number) {
     const rec = this.clickMove.log[this.clickMove.log.length - 1];
     const grid = this.clickMove.grid();
     if (!rec || !grid) return;
-    this.walkMarks.click(rec, rec.clicked, ok ? this.clickMove.route : undefined, (p) => grid.cellOf(p), now);
+    return this.walkMarks.click(rec, rec.clicked, ok ? this.clickMove.route : undefined, (p) => grid.cellOf(p), now).result;
   }
 
   /** สิ่งที่คลิกขวา: NPC (เมือง) หรือมอนที่ยังอยู่ = เดินไปหาแล้วหยุดใกล้ ๆ (ไม่คุย ไม่ตีเอง) · อื่น ๆ = พื้น */
@@ -2572,6 +2688,15 @@ export class FieldScene extends Phaser.Scene {
   /** ปุ่มเมนูของ HUD ที่ฉากทำเอง (กระเป๋าและตั้งค่า HUD เปิดเอง) */
   private onHudMenu(id: HudMenuId): void {
     if (this.transferTo) return;
+    if (id === "map") {
+      if (this.naming?.open || this.auto.open || this.storageWin?.isOpen ||
+          this.talk?.isOpen || this.social.anyOpen || document.querySelector("dialog[open]")) return;
+      if (this.board?.isOpen) this.board.close();
+      if (this.party.windowOpen) {
+        this.party.escape();
+        if (this.party.windowOpen) return;
+      }
+    }
     if (id === "party") this.party.toggleWindow();
     else if (id === "quest") this.openQuestList();
     else if (this.worldMap && !this.worldMap.isOpen) {
@@ -2640,7 +2765,12 @@ export class FieldScene extends Phaser.Scene {
   private shopView() {
     const s = this.shop!;
     const pending = this.pendingSells.find(() => true) !== undefined || this.shopReq.cartPending;
-    return { npcId: s.npcId, title: s.title, npcName: s.title, offers: s.offers, stock: s.stock, buyback: s.buyback, cart: s.cart, pending, buyPending: this.potions.buyPending, buyCart: this.link.sendBuyCart !== undefined };
+    return {
+      npcId: s.npcId, title: s.title, npcName: s.title, offers: s.offers, stock: s.stock, buyback: s.buyback, cart: s.cart,
+      pending, buyPending: this.potions.buyPending, buyCart: this.link.sendBuyCart !== undefined,
+      canBrew: s.npcId === "potion-seller" && this.link.sendBrewPotion !== undefined,
+      brewPending: this.potions.brew.pending,
+    };
   }
 
   private refreshShop(): void {
@@ -2735,7 +2865,8 @@ export class FieldScene extends Phaser.Scene {
       },
       buyback: (lines) => this.shopReq.buyback(lines),
       lock: (stackId, locked) => this.shopReq.lock(stackId, locked),
-      buy: (lines) => this.potions.buyLines(lines),
+      buy: (lines) => !this.potions.brew.pending && this.potions.buyLines(lines),
+      brew: (itemTypeId, qty) => !this.potions.buyPending && !this.shopReq.cartPending && this.potions.brew.request(itemTypeId, qty),
       equip: (stackId) => this.equips.requestEquip(stackId),
       unequip: (slot) => this.equips.requestUnequip(slot),
       allocateStats: (add) => this.growthReq.requestAllocate(add),

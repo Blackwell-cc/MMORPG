@@ -21,6 +21,7 @@ import {
   statPointsLeft,
   zeroStats,
 } from "../../src/rules/growth.ts";
+import { warriorCombatStats } from "../../src/rules/derived-stats.ts";
 
 const SKILL1 = "warrior.skill1";
 const per = GROWTH.statPoints.perLevel;
@@ -173,6 +174,8 @@ test("ข้อมูลส่งเจ้าของ (S2C.growth) คิดจ
     statPoints: statPointsEarned(3) - 2,
     skillRanks: skillRanksOf({}),
     skillPoints: skillPointsEarned(2),
+    // (G4.20) ค่าพลังต่อสู้ สวิตช์ปิด (combatLive ไม่ใส่) = ค่าที่เกมใช้วันนี้ · ตัวเลขตรวจใน derived-stats.test.ts
+    combat: warriorCombatStats({ level: 3, jobId: GROWTH.job.startJobId, stats: effectiveStats(record.statsAdded), skillRanks: skillRanksOf({}) }, false),
   });
   assert.notEqual(g.statsAdded, record.statsAdded, "สำเนา ไม่ใช่ตัวเดียวกับที่เซิร์ฟเวอร์ถือ");
   assert.equal(playerMaxMp(10, effectiveStats({ ...zeroStats(), int: 50 })), GROWTH.mp.max);

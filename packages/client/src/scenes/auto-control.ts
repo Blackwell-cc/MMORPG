@@ -4,7 +4,7 @@ import { getMove } from "@upclass/shared/data/moves.ts";
 import { skillReach } from "@upclass/shared/rules/combat.ts";
 import { canPayMp } from "@upclass/shared/rules/mana.ts";
 import { lineOfSight } from "@upclass/shared/rules/skill-area.ts";
-import { distance, huntSupplies, autoChoice, canHunt, huntOrder, huntingSkills,
+import { distance, huntSupplies, autoChoice, autoLoad, autoSaved, canHunt, huntOrder, huntingSkills,
   type AutoChoice, type HuntOrder, type Point } from "../logic/auto-hunt.ts";
 import { collisionFor, layoutFor } from "../logic/map-collision.ts";
 import { playerSlot } from "../logic/player-slot.ts";
@@ -48,7 +48,7 @@ export class AutoControl {
 
   constructor(el:HTMLElement,private readonly host:Host) {
     this.win = new AutoWindow(el);
-    try { this.config = autoChoice(JSON.parse(localStorage.getItem(this.key) ?? "null")); } catch { /* ใช้ค่าเริ่มต้น */ }
+    try { this.config = autoLoad(JSON.parse(localStorage.getItem(this.key) ?? "null")); } catch { /* ใช้ค่าเริ่มต้น */ }
     host.hud.onAuto?.(settings => this.toggle(settings));
   }
   get active() { return !!this.run; }
@@ -80,14 +80,14 @@ export class AutoControl {
         if (h.party.followingId() && !config.follow) return "เปิดล่าตามสมาชิก หรือเลิกติดตามก่อน";
       }
       this.config = config;
-      try { localStorage.setItem(this.key, JSON.stringify(config)); }
+      try { localStorage.setItem(this.key, JSON.stringify(autoSaved(config))); }
       catch { h.hud.notice("ใช้การตั้งค่าได้เฉพาะหน้านี้", "info"); }
       if (start) {
         h.cancel();
         this.run = {origin:{x:me.x,y:me.y},party:h.party.partyId(),following:h.party.followingId(),next:0};
         this.avoid.clear();
         h.hud.setAuto?.(true);
-        h.hud.notice("AUTO เริ่มล่า · เดินหรือตีเองเพื่อหยุด", "info");
+        h.hud.notice("AUTO เริ่มล่า · เดินเองหรือกด AUTO เพื่อหยุด", "info");
       } else h.hud.notice("บันทึกการตั้งค่า AUTO แล้ว", "info");
       return undefined;
     };
@@ -140,8 +140,7 @@ export class AutoControl {
     const skills = huntingSkills(c,h.potions.slots.entries(),ranks);
     const err = canHunt(c,!!me.mageTrial,skills);
     if (err) return this.stop(err);
-    if (!c.basic && !supplies.use && mp !== undefined && !skills.some(id => canPayMp(mp,id) && getMove(id)?.beats.some(b => b.damage > 0)))
-      return this.stop("มานาไม่พอ");
+    // (G12.10) มานาไม่พอไม่หยุด: ready ด้านล่างตัดสกิลที่จ่ายมานาไม่ได้ huntOrder จึงตีธรรมดาแทน หรือรอถ้าปิดตีธรรมดา
     const mobs: MonsterView[] = [];
     const drops: (Point & {id:string;gear:boolean})[] = [];
     state.monsters.forEach((m) => { if (m.mode !== "dead" && m.hp > 0) mobs.push(m); });

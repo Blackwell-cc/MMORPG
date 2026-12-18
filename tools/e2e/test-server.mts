@@ -28,6 +28,7 @@ import { createServer } from "../../packages/server/src/app.ts";
 import { createDurableServices } from "../../packages/server/src/persistence/index.ts";
 import { configureLinkLayouts } from "../../packages/server/src/world/layouts.ts";
 import { setPlaytest, withPlaytestStart } from "../../packages/server/src/playtest.ts";
+import { combatStatsFromEnv, combatStatsOn, setCombatStats } from "../../packages/server/src/growth/combat-stats.ts";
 
 const args = process.argv.slice(2);
 const opt = (name: string, fallback: string): string => {
@@ -140,6 +141,9 @@ if (give.length > 0 || giveFor || jobLevelFor) {
   if (jobLevelFor) console.log(`ทดสอบ: ชื่อขึ้นต้น ${jobLevelFor.prefix} เริ่ม Job Lv ${jobLevelFor.level}`);
 }
 if (playtest) console.log("ทดสอบ: โหมดทดลองเล่น (monsterBreak เปิด ตัวละครใหม่ได้ของตั้งต้น) เฉพาะโปรเซสนี้");
+// (G4.20) UPCLASS_COMBAT_STATS=1 ตอนเปิดเทสต์ = เปิดค่าพลัง Warrior เหมือนเซิร์ฟเวอร์จริง (index.ts)
+setCombatStats(combatStatsFromEnv());
+if (combatStatsOn()) console.log("ค่าพลัง G4.20 เปิด (UPCLASS_COMBAT_STATS)");
 const server = createServer(playtest ? withPlaytestStart(services) : services);
 server.onShutdown(() => {
   for (const close of closeOnShutdown) close();

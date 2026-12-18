@@ -7,12 +7,15 @@
 // (G4.4 · แชมป์ 15 ธ.ค.) ครึ่งขวาค่าสเตตัส +/− คืนแต้ม ยืนยันการปรับ (ส่ง C2S.allocateStats ครั้งเดียว) · MP และ Job Lv ฝั่งซ้าย
 //   ค่าจริงมาจาก S2C.growth เท่านั้น · พลังต่อสู้ยังซ่อน (ยังไม่มีสูตร)
 //   ลูกศรกล่องรายละเอียด · ป้ายไอเทมที่ยังไม่มีภาพ (item-icon.ts) · หน้าต่างเลื่อนเข้าหากึ่งกลาง (logic V88_PANELS)
+// (G15.26 G15.27 · แชมป์ 19 ธ.ค. ทีม G) สองหน้าต่างเปิดปิดแยกกัน: รูปโปรไฟล์ซ้ายบน = ตัวละคร · ปุ่มกระเป๋า (I) = กระเป๋า
+//   ย่อ 20% ทั้งชุด ตัวละครชิดซ้าย กระเป๋าชิดขวา ขอบล่างอยู่เหนือแถบลัด (logic v88Fit)
 
 import { formatCount } from "../art/hud/hud-math.ts";
+import { COMBAT_ROW_LABELS, combatRows, type CombatRowId } from "../logic/combat-stats-view.ts";
 import { HUD_ASSETS } from "../art/hud/assets.ts";
 import { ICON } from "../art/hud/paint.ts";
 import { combatIcons, statChrome, v109Art } from "../art/ui/v109-art.ts";
-import { D2_BOARD_IMAGE, D2_CLOSE, D2_COLORS as C, D2_CREST, D2_TYPE as T, d2Art, d2ArtUrls, d2BoardImageScaled, d2BorderImage, d2Fit } from "../art/ui/v86-art.ts";
+import { D2_BOARD_IMAGE, D2_CLOSE, D2_COLORS as C, D2_CREST, D2_TYPE as T, d2Art, d2ArtUrls, d2BoardImageScaled, d2BorderImage } from "../art/ui/v86-art.ts";
 import { V97_BAG_ICON, V97_EMPTY_SLOT, V97_GLADE, V97_POINTER, V97_SHADOW, V97_STEP_ICON, loadV97Art, v97Art } from "../art/ui/v97-art.ts";
 import {
   barFraction,
@@ -27,9 +30,11 @@ import {
   V88_POPUP,
   V88_SORTS,
   V88_STAT,
+  v88Fit,
   v88UsedSlots,
   v88View,
   type PopupPlace,
+  type V88Fit,
   type Rect,
   type V88Category,
   type V88Sort,
@@ -47,6 +52,7 @@ import { el, img } from "./town-panels.ts";
 
 const STYLE_ID = "upclass-v88-style";
 type PanelKey = "character" | "bag";
+const PANEL_KEYS: readonly PanelKey[] = ["character", "bag"];
 
 /** สิ่งในภาพ V88 ที่ยังไม่มีระบบ จึงไม่แสดง (รายงานเจ้าของ · read().hidden) */
 export const V88_HIDDEN = ["weight", "up-coin", "auto-arrange", "rarity-filter", "equip-button", "compare", "combat-power", "set-bonus", "equip-count"] as const;
@@ -55,6 +61,8 @@ export interface V88Deps {
   notice(text: string, tone: NoticeTone): void;
   /** (หัวหน้าเพิ่ม 14 ธ.ค. ร้านยารอบ 2) กดค้างที่ช่องที่มีของ: เริ่มลากไปแถบลัดได้ (ui/hotbar-drag.ts) */
   onItemPointerDown?(e: PointerEvent, itemTypeId: string): void;
+  /** (G15.27) ขอบบนของกลุ่มแถบลัดบนจอ (พิกเซลเทียบ host) · หน้าต่างย่อให้ขอบล่างอยู่เหนือค่านี้ */
+  hotbarTop?(): number | undefined;
 }
 
 interface BagUi {
@@ -109,7 +117,8 @@ interface CharUi {
 
 /** (G4.4) ครึ่งขวาค่าสเตตัส */
 interface StatUi {
-  maxHp: HTMLElement;
+  /** (G4.20) ค่าในแถวพลังต่อสู้ ตามไอคอน V109 */
+  combat: Record<CombatRowId, HTMLElement>;
   left: HTMLElement;
   rows: Array<{ id: StatId; value: HTMLElement; gain: HTMLElement; minus: HTMLButtonElement; plus: HTMLButtonElement }>;
   reset: HTMLButtonElement;
@@ -129,6 +138,8 @@ export class V88Windows {
     return i;
   });
   private opened = false;
+  /** (G15.26) หน้าต่างที่แสดงอยู่ · opened = มีอย่างน้อยหนึ่งหน้าต่าง */
+  private readonly shown: Record<PanelKey, boolean> = { character: false, bag: false };
   private v97Art: readonly HTMLImageElement[] = [];
   private bag: BagLine[] = [];
   private wallet: number | undefined;
@@ -151,7 +162,7 @@ export class V88Windows {
   private detail: { stackId: string; at: PopupPlace; scrollTop: number; equippedSlot?: string; h: number } | undefined;
   /** (อุปกรณ์ขั้น B) ของที่สวมอยู่ตามที่เซิร์ฟเวอร์ยืนยัน */
   private equipped: EquippedLine[] = [];
-  private fit = d2Fit(1440, 810);
+  private fit: V88Fit = v88Fit(1440, 810);
   private readonly offset: Record<PanelKey, { x: number; y: number }> = { character: { x: 0, y: 0 }, bag: { x: 0, y: 0 } };
   private readonly ui: BagUi;
   private readonly pu: PopUi;
@@ -176,6 +187,7 @@ export class V88Windows {
       p.setAttribute("role", "dialog");
       p.setAttribute("aria-label", label);
       keepInside(p);
+      p.hidden = true;
       return p;
     };
     this.panels = { character: mk("character", TH.v88.charTitle), bag: mk("bag", TH.v88.bagTitle) };
@@ -190,27 +202,61 @@ export class V88Windows {
     return this.opened;
   }
 
-  toggle(): void {
-    if (this.opened) this.close();
-    else this.open();
+  /** หน้าต่างที่แสดงอยู่ (ทดสอบและ HUD) */
+  isShown(key: PanelKey): boolean {
+    return this.opened && this.shown[key];
   }
 
-  open(): void {
-    if (this.opened) return;
-    this.opened = true;
-    this.v97Art = loadV97Art();
-    this.root.hidden = false;
-    // เปิดใหม่ทุกครั้ง: หมวดทั้งหมด ไม่มีคำค้นค้าง ไม่อยู่ในโหมดล็อก เริ่มที่แถวบนสุด
-    this.category = "all";
-    this.query = "";
-    this.ui.search.value = "";
-    this.lockMode = false;
-    document.addEventListener("keydown", this.onKey);
-    document.addEventListener("pointerdown", this.onDocPointer, true);
-    window.addEventListener("resize", this.onResize);
+  /** ปุ่มกระเป๋าในเมนูและปุ่ม I: เปิด/ปิดเฉพาะกระเป๋า (หน้าตัวละครที่เปิดอยู่ยังเปิดต่อ) */
+  toggle(): void {
+    this.toggleBag();
+  }
+
+  toggleBag(): void {
+    if (this.isShown("bag")) this.hide("bag");
+    else this.open("bag");
+  }
+
+  /** (G15.26) รูปโปรไฟล์ซ้ายบน: เปิด/ปิดเฉพาะหน้าตัวละคร (สเตตัส ลงแต้ม ของที่สวม) ไม่เปิดกระเป๋า */
+  toggleCharacter(): void {
+    if (this.isShown("character")) this.hide("character");
+    else this.open("character");
+  }
+
+  open(key: PanelKey = "bag"): void {
+    if (this.isShown(key)) return;
+    if (!this.opened) {
+      this.opened = true;
+      this.v97Art = loadV97Art();
+      this.root.hidden = false;
+      document.addEventListener("keydown", this.onKey);
+      document.addEventListener("pointerdown", this.onDocPointer, true);
+      window.addEventListener("resize", this.onResize);
+    }
+    this.shown[key] = true;
+    this.panels[key].hidden = false;
+    if (key === "bag") {
+      // เปิดกระเป๋าใหม่ทุกครั้ง: หมวดทั้งหมด ไม่มีคำค้นค้าง ไม่อยู่ในโหมดล็อก เริ่มที่แถวบนสุด
+      this.category = "all";
+      this.query = "";
+      this.ui.search.value = "";
+      this.lockMode = false;
+    }
     this.layout();
     this.render();
-    this.ui.grid.scrollTop = 0;
+    if (key === "bag") this.ui.grid.scrollTop = 0;
+  }
+
+  /** ปิดหน้าต่างเดียว · ไม่เหลือหน้าต่างไหน = ปิดทั้งหมด */
+  private hide(key: PanelKey): void {
+    if (!this.opened) return;
+    const d = this.detail;
+    if (d && (key === "character") === (d.equippedSlot !== undefined)) this.closeDetail();
+    if (key === "bag") this.lockMode = false;
+    this.shown[key] = false;
+    this.panels[key].hidden = true;
+    if (!PANEL_KEYS.some((k) => this.shown[k])) return this.close();
+    this.render();
   }
 
   close(): void {
@@ -218,8 +264,19 @@ export class V88Windows {
     this.closeDetail();
     this.opened = false;
     this.lockMode = false;
+    for (const k of PANEL_KEYS) {
+      this.shown[k] = false;
+      this.panels[k].hidden = true;
+    }
     this.root.hidden = true;
     this.removeListeners();
+  }
+
+  /** (G15.27) HUD เปลี่ยนขนาด (แถบลัดย้าย) ขณะหน้าต่างเปิด: จัดใหม่ */
+  relayout(): void {
+    if (!this.opened) return;
+    this.closeDetail();
+    this.layout();
   }
 
   destroy(): void {
@@ -299,9 +356,16 @@ export class V88Windows {
     const host = this.root.parentElement;
     if (!host) return;
     const r = host.getBoundingClientRect();
-    this.fit = d2Fit(r.width || window.innerWidth, r.height || window.innerHeight);
+    this.fit = v88Fit(r.width || window.innerWidth, r.height || window.innerHeight, this.deps.hotbarTop?.());
     this.stage.style.transform = `translate(${this.fit.x}px, ${this.fit.y}px) scale(${this.fit.scale})`;
+    // (G15.26) กระเป๋าชิดขวาจอ ตัวละครชิดซ้าย
+    this.panels.bag.style.left = `${this.panelX("bag")}px`;
     this.clampOffsets();
+  }
+
+  /** ขอบซ้ายของหน้าต่าง (หน่วยผัง) ก่อนผู้เล่นลากย้าย */
+  private panelX(key: PanelKey): number {
+    return V88_PANELS[key][0] + (key === "bag" ? this.fit.bagShift : 0);
   }
 
   /** ส่วนของผังที่อยู่บนจอ (หน่วยผัง) */
@@ -316,7 +380,8 @@ export class V88Windows {
     const v = this.viewBounds();
     for (const key of ["character", "bag"] as const) {
       const o = this.offset[key];
-      const [x, y, w] = V88_PANELS[key];
+      const [, y, w] = V88_PANELS[key];
+      const x = this.panelX(key);
       o.x = Math.min(v.x + v.w - 80 - x, Math.max(v.x - w + 80 - x, o.x));
       o.y = Math.min(v.y + v.h - 60 - y, Math.max(v.y - y, o.y));
       this.panels[key].style.translate = `${o.x}px ${o.y}px`;
@@ -371,7 +436,7 @@ export class V88Windows {
     title.textContent = TH.v88.charTitle;
     // (G4.4) หน้าต่างกว้างตาม V88: จุดลาก 381 · ปุ่มปิดห่างขอบขวา 54 เท่าเดิม
     sprite("move", head, 381, 38, "d2-move").title = TH.d2.move;
-    place(this.closeButton(head, TH.d2.close, () => this.close()), w - 54, 30);
+    place(this.closeButton(head, TH.d2.close, () => this.hide("character")), w - 54, 30);
     this.mover(head, "character");
 
     const sec = el("div", "v88-section d2-abs", p);
@@ -497,20 +562,17 @@ export class V88Windows {
     const combat = el("section", "v88-combat d2-abs", p);
     place(combat, S.head.x, 467, S.head.w, 270);
     el("div", "v88-section", combat).textContent = "พลังต่อสู้";
-    // G4.5 ยังไม่มีค่าพลังอื่นที่เซิร์ฟเวอร์ยืนยัน ใช้เฉพาะ HP สูงสุดจากแถบตัวละคร
-    const labels = {
-      "stat-atk": "พลังโจมตี", "stat-def": "พลังป้องกัน", "stat-matk": "พลังโจมตีเวท",
-      "stat-hit": "ความแม่นยำ", "stat-crit": "โอกาสคริติคอล", "stat-aspd": "ความเร็วโจมตี", "stat-maxhp": "HP สูงสุด",
-    };
-    const maxHp = el("b", "");
+    // (G4.20) ค่าจาก S2C.growth.combat ผ่าน combatRows · HP สูงสุดจากแถบตัวละคร
+    const values = {} as StatUi["combat"];
     for (const key of combatIcons) {
       const row = el("div", "v88-combat-row", combat);
+      row.dataset.combat = key;
       img(v109Art(key), "", row);
-      el("span", "", row).textContent = labels[key];
-      if (key === "stat-maxhp") row.appendChild(maxHp);
-      else el("b", "", row).textContent = "—";
+      el("span", "", row).textContent = COMBAT_ROW_LABELS[key];
+      values[key] = el("b", "", row);
+      values[key].textContent = "—";
     }
-    return { left, rows, reset, confirm, confirmText, maxHp };
+    return { left, rows, reset, confirm, confirmText, combat: values };
   }
 
   /** ปุ่ม − / + ของแถวสเตตัส: พื้น V109 กับภาพ V97 minus/plus 14 × 14 (เหมือนตะกร้าร้าน) */
@@ -555,7 +617,7 @@ export class V88Windows {
     const pill = walletPill(head, "bag");
     const walletText = pill.querySelector("span")!;
     pill.title = TH.v88.coins;
-    place(this.closeButton(head, TH.d2.close, () => this.close()), 538, 30);
+    place(this.closeButton(head, TH.d2.close, () => this.hide("bag")), 538, 30);
     this.mover(head, "bag");
 
     const capacity = el("span", "v88-capacity d2-abs", p);
@@ -912,7 +974,12 @@ export class V88Windows {
     const st = this.cu.stat;
     const src = this.statSource();
     const busy = this.statPending || !src;
-    st.maxHp.textContent = this.stats ? formatCount(this.stats.maxHp) : "—";
+    for (const r of combatRows(this.growth?.combat, this.stats?.maxHp)) {
+      const b = st.combat[r.id];
+      b.textContent = r.value;
+      if (r.hint) b.parentElement!.title = r.hint;
+      else b.parentElement!.removeAttribute("title");
+    }
     st.left.textContent = src ? TH.v88.statLeft(planLeft(src, this.plan)) : "";
     for (const r of st.rows) {
       const planned = this.plan[r.id];
@@ -1071,10 +1138,12 @@ export class V88Windows {
     const d = this.detail;
     return {
       open: this.opened,
+      /** (G15.26) หน้าต่างที่แสดงอยู่ */
+      shown: { character: this.isShown("character"), bag: this.isShown("bag") },
       artReady: [...this.preload, ...this.v97Art].every((i) => i.complete && i.naturalWidth > 0),
       artMissing: [...this.preload, ...this.v97Art].filter((i) => i.complete && i.naturalWidth === 0).map((i) => i.src),
       fit: { ...this.fit },
-      panels: { character: boxOf(this.panels.character), bag: boxOf(this.panels.bag) },
+      panels: { character: this.isShown("character") ? boxOf(this.panels.character) : null, bag: this.isShown("bag") ? boxOf(this.panels.bag) : null },
       hidden: [...V88_HIDDEN],
       category: this.category,
       sort: this.sort,
@@ -1179,6 +1248,7 @@ export function ensureStyle(): void {
   style.id = STYLE_ID;
   const font = `${T.font},Tahoma,sans-serif`;
   style.textContent = `
+.v88 .d2-panel[hidden]{display:none}
 .v88-capacity{font:${T.emphasis} ${T.qty}px/30px ${font};color:${C.sub};text-align:right}
 .v88-coins span{font-variant-numeric:tabular-nums}
 .v88-group{font-size:16px}
@@ -1249,7 +1319,8 @@ export function ensureStyle(): void {
 .v88-combat-row{display:flex;gap:9px;height:31px;align-items:center;font:${T.regular} 15px/1.3 ${font};border-bottom:1px dotted #c9a66b99}
 .v88-combat-row img{width:22px;height:22px}
 .v88-combat-row b{margin-left:auto;color:#205c47}
-.v88-tip{display:flex;align-items:center;gap:8px;font:${T.regular} 14px/24px ${font};color:${C.sub}}
+/* (G15.27) ย่อทั้งชุด 20%: บรรทัดคำแนะนำเล็กสุดในหน้าต่าง ขยาย 14 → 15 ให้ยังอ่านได้ที่ 1366 */
+.v88-tip{display:flex;align-items:center;gap:8px;font:${T.regular} 15px/24px ${font};color:${C.sub};white-space:nowrap}
 `;
   document.head.appendChild(style);
 }
