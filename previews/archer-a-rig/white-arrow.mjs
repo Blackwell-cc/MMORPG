@@ -63,9 +63,9 @@ function arc(c,r,width,a,b,aspect){
  c.quadraticCurveTo(Math.cos(m)*dist,Math.sin(m)*dist,r*Math.cos(a),r*Math.sin(a))
  c.closePath();fill(c,'#f7ffff',1);c.restore()
 }
-function release(c,ms,reduced){
+export function release(c,ms,reduced,anchor=launch){
  const u=ms/135,p=travel(u)
- c.save();c.translate(launch.x,launch.y);c.rotate(launch.a*RAD)
+ c.save();c.translate(anchor.x,anchor.y);c.rotate(anchor.a*RAD)
  c.globalAlpha=1-smooth(u)
  bloom(c,7,0,55,37,.88)
  if(!reduced){
@@ -83,13 +83,13 @@ function release(c,ms,reduced){
  gleam(c,0,0,(reduced?14:24)*(1-u),0,1.48)
  c.restore()
 }
-function wake(c,f){
+export function wake(c,f,pointAt=t=>flight(t,1e6),origin=launch){
  // Evaluate earlier points along the shot, never relative to the current bow.
  const age=Math.max(f.age,0),now=free+f.elapsed-age
  c.save();c.globalAlpha=1-smooth(age/85)
- const tail=flight(now,1e6)
+ const tail=pointAt(now)
  c.translate(tail.x,tail.y);c.rotate(tail.a*RAD)
- const length=Math.min(tail.x-launch.x,264)*(1-smooth(age/85))
+ const length=Math.min(tail.x-origin.x,264)*(1-smooth(age/85))
  const g=c.createLinearGradient(-length,0,32,0)
  g.addColorStop(0,'#e9faff00');g.addColorStop(.72,'#ddf8ffb0');g.addColorStop(1,'#ffffff')
  bloom(c,0,0,125,19,.6)
@@ -101,7 +101,7 @@ function wake(c,f){
  c.restore()
  for(const [gap,y,r] of [[12,17,4],[22,-14,6],[30,7,3],[45,22,5],[51,-8,4],[66,-20,3]]){
   if(now-gap<=free)continue
-  const q=flight(now-gap,1e6)
+  const q=pointAt(now-gap)
   c.save();c.globalAlpha=(1-smooth(age/85))*(1-gap/95)
   gleam(c,q.x,q.y+y,r,.12);c.restore()
  }
@@ -111,8 +111,8 @@ const splinters=[
  [-66,163,4,179],[-31,97,3,230],[24,134,4,188],[55,87,3,224],
  [81,164,4,152],[115,115,4,243],[136,185,5,187],[159,123,3,215]
 ]
-function strike(c,f,reduced){
- const ms=f.age,tip=at(f.bolt,shaft,0)
+export function strike(c,f,reduced,tip=at(f.bolt,shaft,0)){
+ const ms=f.age
  c.save();c.translate(tip.x,tip.y);c.rotate(tip.a*RAD)
  if(reduced){
   c.globalAlpha=.87*(1-smooth(ms/112))
