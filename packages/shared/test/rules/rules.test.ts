@@ -161,15 +161,27 @@ test("EXP และเลเวล: ขึ้นเลเวลเมื่อ�
   assert.deepEqual(applyExpGain(10, 0, 999), { level: 10, exp: 0, expToNext: 0, leveledUp: false, levelsGained: 0 });
 });
 
-test("ดรอป: แต่ละแถวสุ่มแยกกัน และใส่ seed เดิมได้ผลเดิม", () => {
+test("ดรอป (G6.46): สุ่มทุกแถว ได้หลายแถวเก็บชิ้นที่หายากสุดชิ้นเดียว จำนวน 1 · ไม่ได้สักแถว = ไม่ดรอป · seed เดิมผลเดิม", () => {
   const table = [
     { itemTypeId: "a", chance: 0.8, min: 1, max: 2 },
     { itemTypeId: "b", chance: 0.6, min: 2, max: 6 },
+    { itemTypeId: "c", chance: 0.3, min: 1, max: 1 },
+    { itemTypeId: "d", chance: 0.3, min: 1, max: 1 },
   ];
-  assert.deepEqual(rollDrops(table, () => 0.1), [
-    { itemTypeId: "a", qty: 1 },
-    { itemTypeId: "b", qty: 2 },
-  ]);
+  // ทุกแถวสำเร็จ: c กับ d หายากเท่ากัน เอาแถวที่มาก่อน · จำนวน 1 แม้ตารางบอก 2–6
+  assert.deepEqual(rollDrops(table, () => 0.1), [{ itemTypeId: "c", qty: 1 }]);
+  // สำเร็จแค่ a กับ b (0.5 < 0.6 แต่ไม่ < 0.3) = เก็บ b ที่หายากกว่า จำนวน 1
+  assert.deepEqual(rollDrops(table, () => 0.5), [{ itemTypeId: "b", qty: 1 }]);
   assert.deepEqual(rollDrops(table, () => 0.99), []);
+  // ใช้ rng แถวละ 1 ครั้งเสมอ (ไม่สุ่มจำนวนเพิ่ม)
+  let calls = 0;
+  rollDrops(table, () => (calls++, 0.1));
+  assert.equal(calls, table.length);
+  // ทั้ง seed ได้ไม่เกิน 1 ชิ้น
+  const rng = createRng(5);
+  for (let i = 0; i < 2000; i++) {
+    const out = rollDrops(table, rng);
+    assert.ok(out.length <= 1 && out.every((d) => d.qty === 1));
+  }
   assert.deepEqual(rollDrops(table, createRng(5)), rollDrops(table, createRng(5)));
 });
