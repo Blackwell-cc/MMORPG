@@ -1,0 +1,44 @@
+<!doctype html><html lang="th"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ทหารฝึกหัด 03 · ห้องลองชุด</title>
+<style>
+@font-face{font-family:Prompt;src:url(../field-hud/prompt/Prompt-Medium.ttf)}
+*{box-sizing:border-box}body{background:#102d2a;color:#fff1d8;margin:0;font:18px/1.4 Prompt,sans-serif}
+main{max-width:1392px;margin:auto;padding:23px 28px;background:#102d2a}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:20px}
+h1,h2,p,figure{margin:0;font-weight:500}h1{font-size:30px}small{color:#a8d7c6;font-size:18px}
+#compare{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+section{overflow:hidden;border-radius:17px;background:#205048}
+h2{font-size:26px;color:#ffe0a0;text-align:center;padding:11px}
+figure{position:relative;background:radial-gradient(ellipse,#fffcef,#ebdbc1);overflow:hidden}
+figure+figure{border-top:3px solid #b5ac8d}
+canvas{display:block;width:100%}
+figcaption{position:absolute;top:14px;left:13px;background:#235047;color:#fff2d8;font-size:16px;padding:5px 15px;border-radius:20px}
+#room{padding-bottom:25px;border-bottom:1px solid #466960}
+#room h1{font-size:28px}#room header a{color:#ffdf9c}
+#viewer{display:grid;grid-template-columns:1fr 1fr 340px;gap:12px}
+#pair{display:contents}#pair figure{border-radius:15px;border:0}
+aside{display:flex;flex-direction:column;gap:13px;justify-content:center}
+button{display:flex;align-items:center;justify-content:center;gap:11px;cursor:pointer;min-height:46px;border:1px solid #618b7c;background:#1d403b;color:#f5ebd3;font:17px Prompt;border-radius:12px;padding:7px}
+button:hover,button:focus-visible{outline:2px solid #f9ce75}
+button[aria-pressed=true]{color:#ffe1a4;background:#345841;border-color:#b1bb75}
+button b{font-weight:500;font-size:15px;display:block;color:#bce0c6}
+[data-slot]{justify-content:flex-start;text-align:left;width:100%;font-size:19px}
+[data-slot] img{width:72px;border-radius:8px;background:#fbefd9}
+aside div{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+aside p{font-size:16px;color:#b1d8c9}#status{min-height:48px;color:#fff2cf}
+@media(max-width:980px){#viewer{grid-template-columns:1fr 1fr}aside{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr}aside p{grid-column:1/-1;min-height:0!important}header{flex-wrap:wrap}figcaption{font-size:12px;left:6px;top:6px;padding:2px 5px}h2{font-size:19px}main{padding:14px}#compare{gap:10px}h1,#room h1{font-size:22px}}
+@media(max-width:690px){aside div{grid-column:1/-1}#viewer{gap:6px}#compare{grid-template-columns:1fr}aside{gap:8px}button{font-size:15px}button[data-slot]{flex-direction:column;text-align:center;font-size:14px;gap:4px}[data-slot] img{width:48px}#sheet header small{display:none}#room header a{font-size:15px}}
+</style>
+<main id="room">
+<header><h1>ห้องลองชุดทหารฝึกหัด 03</h1><a href="#sheet">ดูทั้ง 3 แบบพร้อมกัน ↓</a></header>
+<div id="viewer"><div id="pair">
+<figure><canvas width="848" height="1016"></canvas><figcaption>Warrior</figcaption></figure>
+<figure><canvas width="848" height="1016"></canvas><figcaption>Mage</figcaption></figure></div>
+<aside>
+<p>เลือกไอเทมเพื่อสวมหรือถอดทั้งสองอาชีพ</p>
+<button data-slot="body"><img src="../../art/proposals/trainee-drop-icons/traveler-outfit.png" alt=""><span>เสื้อนักเดินทาง<b></b></span></button>
+<button data-slot="legs"><img src="../../art/proposals/trainee-drop-icons/traveler-pants.png" alt=""><span>กางเกงนักเดินทาง<b></b></span></button>
+<div><button id="reset">ถอดทั้งสอง</button><button id="both">สวมทั้งสอง</button></div>
+<div><button id="band">ผ้าคาดหัว B</button><button id="zoom">ขยายช่วงเอว</button></div>
+<p id="status" aria-live="polite"></p></aside></div>
+</main><main id="sheet"><header><small>UPCLASS　/　ทุ่งใบอ่อน</small><h1>ทหารฝึกหัด 03　·　ลองสวมแยกชิ้น</h1><small>Lv. 1　/　ผ้าคาดหัว B</small></header><div id="compare"></div></main>
+<script>/*APP*/</script></html>
