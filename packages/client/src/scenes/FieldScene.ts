@@ -2109,10 +2109,10 @@ export class FieldScene extends Phaser.Scene {
    */
   private startMapWalk(me: Vec2, p: Vec2, now: number): void {
     const ok = this.clickMove.start(me, { x: p.x, y: p.y, kind: "ground" }, now);
-    this.noteWalkMarker(ok, now);
+    const result = this.noteWalkMarker(ok, now);
     const end = ok ? this.clickMove.route?.at(-1) : undefined;
     this.mapWalk = end ? this.clickMove.log[this.clickMove.log.length - 1] : undefined;
-    this.worldMap?.setPin(end);
+    this.worldMap?.setPin(end, result === "adjusted" ? "adjusted" : "direct");
   }
 
   /** (G2.11) ตีหรือใช้สกิล = เลิกเดินที่สั่งจากแผนที่ใหญ่ (คลิกพื้นและเดินล่ามอนของ AUTO ไม่เกี่ยว) */
@@ -2120,11 +2120,11 @@ export class FieldScene extends Phaser.Scene {
     if (this.mapWalk) this.clickMove.cancel("attack", this.selfPos(), now);
   }
 
-  private noteWalkMarker(ok: boolean, now: number): void {
+  private noteWalkMarker(ok: boolean, now: number) {
     const rec = this.clickMove.log[this.clickMove.log.length - 1];
     const grid = this.clickMove.grid();
     if (!rec || !grid) return;
-    this.walkMarks.click(rec, rec.clicked, ok ? this.clickMove.route : undefined, (p) => grid.cellOf(p), now);
+    return this.walkMarks.click(rec, rec.clicked, ok ? this.clickMove.route : undefined, (p) => grid.cellOf(p), now).result;
   }
 
   /** สิ่งที่คลิกขวา: NPC (เมือง) หรือมอนที่ยังอยู่ = เดินไปหาแล้วหยุดใกล้ ๆ (ไม่คุย ไม่ตีเอง) · อื่น ๆ = พื้น */

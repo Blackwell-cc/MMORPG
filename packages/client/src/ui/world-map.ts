@@ -24,6 +24,11 @@ export interface WorldMapDot {
   y: number;
 }
 
+const destination = {
+  direct: new URL("../art/ui/map-destination/direct.svg", import.meta.url).href,
+  adjusted: new URL("../art/ui/map-destination/adjusted.svg", import.meta.url).href,
+};
+const walkHint = "คลิกขวาเพื่อเดินไปยังจุดหมาย";
 const STYLE_ID = "upclass-world-map-style";
 
 /** ความสูงหัว + ท้ายกรอบ (เดโม --chrome) และระยะขอบกรอบถึงช่องแผนที่ ตามขนาดจอ */
@@ -53,7 +58,8 @@ export class WorldMap {
   private readonly labels: HTMLDivElement;
   private readonly dots: HTMLDivElement;
   private readonly selfMark: HTMLDivElement;
-  /** (G2.11) หมุดปลายทางของการเดินจากแผนที่ · ภาพจริงรอ G9.55 ระหว่างนี้เป็นวง CSS สีแสงจุดคลิก V96.4 */
+  /** G9.55 · วางปลายหมุดที่จุดจบของทางเดินจริง */
+  private readonly walkHint: HTMLSpanElement;
   private readonly walkPin: HTMLDivElement;
   private pinAt: { x: number; y: number } | undefined;
   /** (G2.11) คลิกขวาบนช่องแผนที่ของแมพที่ยืนอยู่ = เดินไปจุดนั้น (จุดในโลก) · ฉากเป็นคนเดิน */
@@ -157,6 +163,9 @@ export class WorldMap {
     legendItem(legend, MAP_UI.other, TH.worldMap.others);
     legendItem(legend, MAP_UI.landmark, TH.worldMap.landmark);
     legendItem(legend, MAP_UI.exit, TH.worldMap.exit);
+    this.walkHint = el("span", "wmap-walk-hint", foot);
+    this.walkHint.setAttribute("role", "status");
+    this.walkHint.textContent = walkHint;
   }
 
   get isOpen(): boolean {
@@ -178,7 +187,9 @@ export class WorldMap {
   }
 
   /** (G2.11) หมุดปลายทาง (จุดในโลกที่เดินไปจริง) · undefined = ซ่อน (ถึง หยุด หรือยกเลิก) */
-  setPin(p: { x: number; y: number } | undefined): void {
+  setPin(p: { x: number; y: number } | undefined, kind: keyof typeof destination = "direct"): void {
+    this.walkPin.dataset.kind = kind;
+    this.walkHint.dataset.kind = kind;
     this.pinAt = p ? { x: p.x, y: p.y } : undefined;
     this.placePin();
   }
@@ -186,11 +197,15 @@ export class WorldMap {
   private placePin(): void {
     if (!this.pinAt || !this.view) {
       this.walkPin.hidden = true;
+      this.walkHint.textContent = walkHint;
       return;
     }
     const p = mapPercent(this.pinAt, this.view);
     place(this.walkPin, p.left, p.top);
     this.walkPin.hidden = false;
+    this.walkHint.textContent = this.walkPin.dataset.kind === "adjusted"
+      ? "กำลังเดินไปจุดใกล้สุดที่ไปได้"
+      : "กำลังเดินไปยังหมุด";
   }
 
   toggle(view: WorldMapView): void {
@@ -231,6 +246,7 @@ export class WorldMap {
     }
     // จุดผู้เล่นทับป้าย (เช่นยืนที่จุดเกิด "ลานใบอ่อน"): ยกป้ายขึ้นพร้อมพื้นเข้ม ลูกศรยังอยู่ที่หมุด
     const marks = [...(self ? [mapPercent(self, world)] : []), ...others.map((o) => mapPercent(o, world))];
+    if (this.pinAt) marks.push(mapPercent(this.pinAt, world));
     const size = { width: this.port.clientWidth, height: this.port.clientHeight };
     const under = labelsUnderMarks(this.labelSpots, marks, size);
     this.labelSpots.forEach((s, i) => s.node.classList.toggle("dodge", under[i] === true));
@@ -398,7 +414,14 @@ function ensureStyle(): void {
 .wmap-other{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;background:url("${mapUiArt(MAP_UI.other)}") center/contain no-repeat;filter:drop-shadow(0 1px 2px #0d180d)}
 .wmap-self{position:absolute;width:28px;height:28px;margin:-14px 0 0 -14px;filter:drop-shadow(0 1px 2px #0d180d);z-index:4}
 .wmap-self svg{width:100%;height:100%;display:block}
-.wmap-walk-pin{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;z-index:3;border-radius:50%;border:2px solid #51c1ff;background:radial-gradient(circle,#bff3ff 0 2px,#438cff55 3px 100%);box-shadow:0 0 6px #438cff,0 0 2px #0d180d}
+.wmap-walk-pin{position:absolute;transform:translate(-50%,-100%);width:clamp(24px,2cqw,32px);aspect-ratio:1;z-index:3;filter:drop-shadow(0 2px 2px #041c31) drop-shadow(0 0 4px #51c1ff);background:var(--walk-art) center/contain no-repeat}
+.wmap-walk-pin::after{content:"";position:absolute;left:50%;top:100%;transform:translate(-50%,-50%);width:60%;height:22%;border-radius:50%;border:1.5px solid #c0f7ff;box-shadow:0 0 0 1px #17315a,0 0 5px #51c1ff}
+.wmap-walk-pin,.wmap-walk-hint{--walk-art:url("${destination.direct}")}
+.wmap-walk-pin[data-kind="adjusted"],.wmap-walk-hint[data-kind="adjusted"]{--walk-art:url("${destination.adjusted}")}
+.wmap-walk-hint{display:flex;align-items:center;gap:5px;color:#c3eeff;font-weight:500;white-space:nowrap}
+.wmap-walk-hint::before{content:"";width:20px;height:20px;background:var(--walk-art) center/contain no-repeat}
+.wmap-foot{container-type:inline-size}
+@container(max-width:640px){.wmap-walk-hint{display:none}}
 .wmap-foot{height:58px;padding:0 26px 6px 28px;font-size:14px}
 .wmap-legend{gap:24px;color:#efd093;font-weight:500}
 .wmap-legend-item{gap:7px;white-space:nowrap}
