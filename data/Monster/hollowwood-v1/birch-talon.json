@@ -159,7 +159,7 @@
         "pool": "treasure"
       },
       {
-        "name": "หมวกหนัง",
+        "name": "ผ้าคาดหัวใบโอ๊ก",
         "itemTypeId": "hat.leather-cap",
         "chance": 0.005,
         "min": 1,

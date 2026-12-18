@@ -33,9 +33,9 @@ export const ITEM_ART_FILES: Readonly<Record<string, ItemArt>> = {
  * (ร้านยารอบ 2 · 14 ธ.ค.) เพิ่ม hp-m hp-l แบบเดียวกัน (ไบต์ตรง art/final/items-v93/png/hp-m.png hp-l.png)
  * (ยา MP · ลูกทีม ข 14 ธ.ค.) เพิ่ม mp-s mp-m mp-l แบบเดียวกัน (ไบต์ตรง art/final/items-v93/png/mp-s.png mp-m.png mp-l.png · test/potion.test.ts)
  */
-/** (อุปกรณ์ ขั้น B) ชื่อไฟล์ภาพใน art/final/items-v93/png ของรหัสอุปกรณ์ · weapon.traveler-sword → traveler-sword · หมวกหนังใน manifest ชื่อ cap */
+/** (อุปกรณ์ ขั้น B) ชื่อไฟล์ภาพใน art/final/items-v93/png ของรหัสอุปกรณ์ · weapon.traveler-sword → traveler-sword · G7.56 คงรหัสหมวกเดิมและใช้ผ้าคาดหัวใบโอ๊ก */
 export function equipmentIconFile(itemTypeId: string): string {
-  return itemTypeId === ITEM.leatherCap ? "cap" : itemTypeId.slice(itemTypeId.indexOf(".") + 1);
+  return itemTypeId === ITEM.leatherCap ? "oak-headband" : itemTypeId.slice(itemTypeId.indexOf(".") + 1);
 }
 
 export const EXTRA_ITEM_ICONS: Readonly<Record<string, string>> = {
@@ -45,9 +45,12 @@ export const EXTRA_ITEM_ICONS: Readonly<Record<string, string>> = {
   [ITEM.mpPotionS]: `${import.meta.env?.BASE_URL ?? "/"}art/v93-extra/mp-s.png`,
   [ITEM.mpPotionM]: `${import.meta.env?.BASE_URL ?? "/"}art/v93-extra/mp-m.png`,
   [ITEM.mpPotionL]: `${import.meta.env?.BASE_URL ?? "/"}art/v93-extra/mp-l.png`,
-  // (อุปกรณ์ ขั้น B · 14 ธ.ค.) ไอคอนอุปกรณ์ 17 ชิ้น ไบต์ตรง art/final/items-v93/png/<id>.png (test/equipment-icons.test.ts)
+  // ชุด 03 ใช้ PNG ที่รับแล้วในทางเดินใหม่เพื่อหลีกเลี่ยงแคช V93
   ...Object.fromEntries(
-    EQUIPMENT_ITEM_IDS.map((type) => [type, `${import.meta.env?.BASE_URL ?? "/"}art/v93-extra/${equipmentIconFile(type)}.png`]),
+    EQUIPMENT_ITEM_IDS.map((type) => {
+      const folder = type === ITEM.leatherCap || type === ITEM.travelerOutfit || type === ITEM.travelerPants ? "outfit03" : "v93-extra";
+      return [type, `${import.meta.env?.BASE_URL ?? "/"}art/${folder}/${equipmentIconFile(type)}.png`];
+    }),
   ),
 };
 
@@ -80,11 +83,11 @@ export function pickItemIcon(itemTypeId: string | undefined, size: number, prefe
  */
 export const EXTRA_ITEM_CONTENT: Readonly<Record<string, number>> = {
   "azure-wolf-outfit": 0.824, "azure-wolf-pants": 0.695, "azure-wolf-shield": 0.84, "azure-wolf-sword": 0.918,
-  cap: 0.844, "hp-l": 0.883, "hp-m": 0.789, "hp-s": 0.664,
+  "oak-headband": 0.503, "hp-l": 0.883, "hp-m": 0.789, "hp-s": 0.664,
   "moon-alpha-outfit": 0.898, "moon-alpha-pants": 0.852, "moon-alpha-shield": 0.891, "moon-alpha-sword": 0.922,
   "mp-l": 0.883, "mp-m": 0.789, "mp-s": 0.664,
   "tracker-outfit": 0.766, "tracker-pants": 0.797, "tracker-shield": 0.797, "tracker-sword": 0.844,
-  "traveler-outfit": 0.727, "traveler-pants": 0.711, "traveler-shield": 0.711, "traveler-sword": 0.746,
+  "traveler-outfit": 0.788, "traveler-pants": 0.802, "traveler-shield": 0.711, "traveler-sword": 0.746,
 };
 
 /**

@@ -117,7 +117,7 @@ export const ITEM_TYPES: Readonly<Record<string, ItemTypeDef>> = {
   [ITEM.moonAlphaShield]: { itemTypeId: ITEM.moonAlphaShield, name: "โล่จ่าฝูงจันทรา", maxStack: 1 },
   [ITEM.moonAlphaOutfit]: { itemTypeId: ITEM.moonAlphaOutfit, name: "เสื้อจ่าฝูงจันทรา", maxStack: 1 },
   [ITEM.moonAlphaPants]: { itemTypeId: ITEM.moonAlphaPants, name: "กางเกงจ่าฝูงจันทรา", maxStack: 1 },
-  [ITEM.leatherCap]: { itemTypeId: ITEM.leatherCap, name: "หมวกหนัง", maxStack: 1 },
+  [ITEM.leatherCap]: { itemTypeId: ITEM.leatherCap, name: "ผ้าคาดหัวใบโอ๊ก", maxStack: 1 },
   // (G7.21 แชมป์ 15 ธ.ค.) ของดรอปทุ่งใบอ่อน · ชื่อ = label ของ Codex · กองละ 99 แบบเยลลี่ แหวน 1 · **ค่าทดลอง ยังไม่อนุมัติ**
   // (G7.45 ข้อเสนอ รอเจ้าของ) เกรดตามหมวดดรอป: วัตถุดิบ สมุนไพร ของขาย = ธรรมดา · ของสะสม (3%) = เขียว · สมบัติ (0.3%) = ฟ้า · แหวนอำพัน = ม่วง
   ...meadowItems([
