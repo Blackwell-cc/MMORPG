@@ -7,6 +7,7 @@
 //   ปุ่มของระบบที่ยังไม่มี กดแล้วบอก "ยังไม่เปิด" สั้น ๆ ไม่ส่งอะไรไปเซิร์ฟเวอร์
 // วาดเป็นชั้น DOM ทับเกม: แผงรูปทรงวาดด้วย canvas 2D ตามโค้ดต้นฉบับของ Codex ข้อความแชทและหน้าต่างใช้ HTML
 // ชั้นนี้ไม่รับคลิก ยกเว้นปุ่มของ HUD เอง
+import { vitalGem, vitalMeter } from "../vital-meter.ts";
 import { menuKeyHint, type MenuShortcut } from "../../logic/menu-shortcuts.ts";
 import { drawElement } from "../world/monster-mark.ts";
 import { MAP_LAYOUTS } from "@upclass/shared/data/maps.ts";
@@ -420,6 +421,7 @@ export class ArtHud implements HudView {
     this.autoButton = auto;
     auto.dataset.hunt = "toggle";
     auto.setAttribute("aria-pressed", "false");
+    auto.setAttribute("aria-label", "เริ่ม AUTO");
     auto.addEventListener("click", () => this.autoHandler?.(false));
     const g = hb.autoGear;
     const gear = this.hotbar.hit({ x: g.x - g.r, y: g.y - g.r, w: g.r * 2, h: g.r * 2 }, `${TH.r8.auto} · ${TH.r8.menu[7]}`);
@@ -937,7 +939,7 @@ export class ArtHud implements HudView {
     this.root.style.setProperty("--t", String(L.css));
     if (this.status.place(m, L.topY, L.canvas, dpr)) this.statusDirty = true;
     if (this.shortcuts.place(L.shortcutsX, m, L.canvas, dpr)) this.staticDirty = true;
-    if (this.hotbar.place(width / 2, height - m, L.bottom, dpr)) this.hotbarDirty = true;
+    if (this.hotbar.place(width / 2, height - m, L.combat, Math.max(dpr, 1.5))) this.hotbarDirty = true;
     if (this.menu.place(width - m, L.dockY, L.bottom, dpr)) this.staticDirty = true;
     this.chatAnchor.style.transform = `translate(${Math.round(m)}px,${Math.round(L.dockY)}px) scale(${L.bottom})`;
     this.chat.setWidth(chatWidth(width, L));
@@ -955,7 +957,9 @@ export class ArtHud implements HudView {
     this.help.hidden = L.stacked;
     this.perf.hidden = L.stacked;
     // คำแนะนำปุ่มอยู่เหนือแถวบัฟ · ตัวเลขประสิทธิภาพอยู่เหนือเมนูขวาล่าง
-    this.help.style.bottom = `${Math.round(m + (V34.hotbar.anchor.y - V34.hotbar.buffs.y) * L.bottom + 8)}px`;
+    this.tip.style.transformOrigin = "center bottom";
+    this.tip.style.transform = `translate(-50%,-100%) scale(${L.bottom / L.combat})`;
+    this.help.style.bottom = `${Math.round(m + (V34.hotbar.anchor.y - V34.hotbar.buffs.y) * L.combat + 8)}px`;
     this.perf.style.right = `${m}px`;
     this.perf.style.bottom = `${Math.round(m + (V34.menu.anchor.y - V34.menu.frame.y) * L.bottom + 4)}px`;
     this.staticDirty = true;
@@ -1002,13 +1006,14 @@ export class ArtHud implements HudView {
     if (g) P.num(`${TH.r8.jobLv} ${g.jobLevel}`, 353, 79, 16, "#cde6d6", "right");
     else dim(c, () => P.num(`${TH.r8.jobLv} —`, 353, 79, 16, "#cde6d6", "right"));
 
-    // HP จริง · MP ยังไม่มีระบบ: แถบว่างจาง ๆ กับ "—"
-    P.num("HP", 153, 105, 14, CREAM);
-    P.bar(172, 96, 182, 18, ratio(s.hp, s.maxHp), "#ff9987", "#d43849");
+    P.num("HP", 145, 105, 14, CREAM);
+    vitalMeter(c, 174, 95, 180, 20, ratio(s.hp, s.maxHp), "health", true);
+    vitalGem(c, 169, 105, false);
     P.num(hpText(s.hp, s.maxHp), 263, 104, 16, WHITE, "center", 3);
     const mpRow = (): void => {
-      P.num("MP", 153, 129, 14, CREAM);
-      P.bar(172, 120, 182, 18, g ? ratio(g.mp, g.maxMp) : 0, "#7edbff", "#2a7ce0");
+      P.num("MP", 145, 129, 14, CREAM);
+      vitalMeter(c, 174, 119, 180, 20, g ? ratio(g.mp, g.maxMp) : 0, "mana", true);
+      vitalGem(c, 169, 129, true);
       P.num(g ? mpText(g.mp, g.maxMp) : "—", 263, 128, 16, WHITE, "center", 3);
     };
     if (g) mpRow();
@@ -1099,11 +1104,31 @@ export class ArtHud implements HudView {
     const P = this.paintBar(c);
     const hb = V34.hotbar;
     const a = hb.auto;
-    P.shell(a.x, a.y, a.w, a.h, P.grad(a.y, a.h, this.hunting ? "#38a264" : "#28665d", "#154739"), 25);
-    P.icon(ICON.auto, 1248, 991, 36);
-    P.num(TH.r8.auto, 1311, 990, 26, "#fff2bf");
-    P.oval(1261, 1024, 4, 4, this.hunting ? "#ffe98a" : "#b6d5cb");
-    P.txt(this.hunting ? "กำลังล่า" : "เริ่มล่า", 1274, 1024, 16, WHITE, "left");
+    const active = this.hunting;
+    // Keep the brass edge on standby. Only actual hunting lights the bezel and lamp.
+    P.shell(a.x, a.y, a.w, a.h, P.grad(a.y, a.h, active ? "#239658" : "#495464", active ? "#09402f" : "#20212e"), 25);
+    c.save();
+    if (active) {
+      c.shadowColor = "#47ff8a";
+      c.shadowBlur = 6;
+      c.beginPath();
+      c.roundRect(a.x + 3, a.y + 3, a.w - 6, a.h - 6, [23, 5, 23, 5]);
+      c.strokeStyle = "#85ffad";
+      c.lineWidth = 3;
+      c.stroke();
+    }
+    P.icon(ICON.auto, 1248, 990, 38);
+    P.num(TH.r8.auto, 1310, 990, 28, active ? "#f1ffcf" : "#fff2d1");
+    c.restore();
+    P.box(1240, 1010, 111, 30, 15, active ? "#083624" : "#1a1d29");
+    c.save();
+    if (active) {
+      c.shadowColor = "#43ff87";
+      c.shadowBlur = 7;
+    }
+    P.oval(1257, 1025, 6, 6, active ? "#7aff97" : "#a8afbd");
+    c.restore();
+    P.txt(active ? "กำลังล่า" : "เริ่มล่า", 1305, 1025, 19, active ? "#c0ffcb" : "#ece8df", "center");
     P.oval(hb.autoGear.x, hb.autoGear.y, hb.autoGear.r, hb.autoGear.r, CREAM, DARK);
     P.icon(ICON.settings, hb.autoGear.x, hb.autoGear.y, 25);
   }
@@ -1207,13 +1232,13 @@ export class ArtHud implements HudView {
       P.num(formatCount(item.count), x + w - 5, y + h - 11, 16, WHITE, "right", 4);
       c.globalAlpha = base;
     }
-    const kw = Math.max(23, P.measure(d.key, 15) + 10);
-    P.box(x - 2, y - 5, kw, 22, 6, CREAM, INK);
-    P.num(d.key, x - 2 + kw / 2, y + 5, 15, INK);
+    const kw = Math.max(25, P.measure(d.key, 18) + 10);
+    P.box(x - 2, y - 5, kw, 24, 6, CREAM, INK);
+    P.num(d.key, x - 2 + kw / 2, y + 6, 18, INK);
     // Q ใช้สกิลช่อง 1 (หัวหน้าตกลง) · ป้าย Q เล็กมุมขวาล่าง (มุมซ้ายล่างโดนใบไม้ของกรอบบัง · สกิลไม่มีจำนวน มุมนี้ว่าง)
     if (skill && d.key === QUICK_SKILL_KEY) {
       P.box(x + d.box.w - 20, y + h - 19, 22, 20, 6, CREAM, INK);
-      P.num(TH.r8.sweepKey, x + d.box.w - 9, y + h - 9, 13, INK);
+      P.num(TH.r8.sweepKey, x + d.box.w - 9, y + h - 9, 15, INK);
     }
     c.globalAlpha = 1;
   }
