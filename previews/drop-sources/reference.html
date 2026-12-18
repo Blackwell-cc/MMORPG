@@ -1,0 +1,32 @@
+<!doctype html><html lang="th"><meta charset="UTF-8"><title>UPCLASS · ภาพอ้างอิงไอเทม</title>
+<style>
+@font-face{font-family:Prompt;src:url(../field-hud/prompt/Prompt-Medium.ttf)}
+body{margin:0;background:#102925;color:#f5ebd5;font:18px/1.5 Prompt,sans-serif}main{width:1180px;margin:auto;padding:27px 28px 30px}
+small{font-size:16px;color:#92cec3;letter-spacing:.4px}h1,h2,p{margin:0;font-weight:500}h1{font-size:32px;margin-bottom:17px}h2{color:#ffdc9a;font-size:23px}section{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:18px}
+article{padding:20px;background:#1d3c37;border:1px solid #43665a;border-radius:16px}
+figure{display:flex;align-items:center;justify-content:space-around;gap:2px;margin:17px 0;background:#f4ead4;border-radius:10px;overflow:hidden}
+figure div{width:50%;height:268px;position:relative;overflow:hidden}img{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:190px}
+.suit img{width:510px;top:-237px;transform:translateX(-50%)}
+
+aside{display:flex;justify-content:space-between;font-size:16px;color:#b3d5ca}
+b{color:#ffda95;font-weight:400}p{margin-top:6px}code{font-size:15px;color:#b3d5ca}
+.new div{width:100%;height:187px}.new img{width:186px}header{display:flex;justify-content:space-between;align-items:center}
+</style>
+<main><header><small>UPCLASS ONLINE　/　ทุ่งใบอ่อน</small><small>G7.43　·　ภาพอ้างอิง</small></header><h1></h1><section></section></main>
+<script>const items=[{"key":"bottom.traveler-pants","id":"bottom.traveler-pants","name":"กางเกงนักเดินทาง","map":"meadow-01","pool":"equipment","icon":"../../art/final/items-v93/png/traveler-pants.png","fresh":false,"sell":20,"sources":[{"monster":"puffcap","chance":0.006,"min":1,"max":1,"name":"เห็ดปุ๊กปิ๊ก","range":[2,5]}],"fit":12,"slot":"legs","level":1,"trial":0.0224,"gradeOdds":[0.01456,0.0056,0.00224,0,0]},{"key":"top.traveler-outfit","id":"top.traveler-outfit","name":"เสื้อนักเดินทาง","map":"meadow-01","pool":"equipment","icon":"../../art/final/items-v93/png/traveler-outfit.png","fresh":false,"sell":27,"sources":[{"monster":"sprout-bun","chance":0.006,"min":1,"max":1,"name":"กระต่ายใบอ่อน","range":[3,6]}],"fit":13,"slot":"body","level":1,"trial":0.0112,"gradeOdds":[0.00728,0.0028,0.00112,0,0]},{"key":"meadow.shell-shard","id":"meadow.shell-shard","name":"เศษกระดองหิน","map":"meadow-01","pool":"material","icon":"../../art/proposals/meadow-materials/shell-shard.png","fresh":true,"sell":5,"sources":[{"monster":"pebble-crab","chance":0.76,"min":1,"max":1,"name":"ปูหินลำธาร","range":[4,8]}]},{"key":"meadow.acorn-husk","id":"meadow.acorn-husk","name":"เปลือกลูกโอ๊ก","map":"meadow-01","pool":"material","icon":"../../art/proposals/meadow-materials/acorn-husk.png","fresh":true,"sell":5,"sources":[{"monster":"acorn-beetle","chance":0.78,"min":1,"max":1,"name":"ด้วงลูกโอ๊ก","range":[6,10]}]},{"key":"meadow.old-cloth","id":"meadow.old-cloth","name":"เศษผ้าเก่า","map":"meadow-01","pool":"material","icon":"../../art/proposals/meadow-materials/old-cloth.png","fresh":true,"sell":6,"sources":[{"monster":"rookie-goblin","chance":0.8,"min":1,"max":1,"name":"กอบลินฝึกหัด","range":[8,12]}]}]
+const fresh=location.search.includes('new')
+const captions={
+ 'bottom.traveler-pants':['','','รอภาพสวมใหม่','ผ้าสีทราย ผูกเชือก','ถอนแบบทรงรัดแล้ว'],
+ 'top.traveler-outfit':['suit','../traveler-body-slot/equipped.png','ภาพนิ่ง A ที่รับแล้ว G7.38','คอผูกเชือก มีเข็มขัด','คอผูกเชือก ชายเสื้อเรียบ']
+}
+document.querySelector('h1').textContent=fresh?'วัตถุดิบ 3 ชิ้นที่เสนอให้ใช้แทนป้ายชั่วคราว':'ภาพอ้างอิงชุดนักเดินทาง'
+for(const t of items){
+ if(fresh?!t.fresh:!captions[t.key])continue
+ const card=document.createElement('article'),s=t.sources[0]
+ const [css,src,caption,before,after]=captions[t.key]||[]
+ card.innerHTML='<h2>'+t.name+'</h2><code>'+t.key+'</code><figure class="'+(fresh?'new':'')+'"><div><img src="'+t.icon+'"></div>'+(!src?'':'<div class="'+css+'"><img src="'+src+'"></div>')+'</figure>'+
+ (fresh?'<aside><span>'+s.name+' · Lv.'+s.range.join('–')+'</span></aside><p>ดรอป <b>'+Number((100*s.chance).toFixed(4))+'%</b>　ขาย <b>'+t.sell+' เหรียญ</b></p>':
+ '<aside><span>ไอคอนในเกม</span><span>'+caption+'</span></aside><p><b>ไอคอน</b>　'+before+'</p><p><b>ภาพสวม</b>　'+after+'</p>')
+ document.querySelector('section').append(card)
+}
+</script></html>

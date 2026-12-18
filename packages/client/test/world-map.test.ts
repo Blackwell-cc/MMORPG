@@ -2,7 +2,7 @@ import { CRYSTAL_OPEN, HOLLOWWOOD_OPEN } from "@upclass/shared/data/west-access.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { MEADOW_01 } from "@upclass/shared/data/maps.ts";
-import { fitWorldMap, labelsUnderMarks, mapPercent, worldMapMarkers } from "../src/logic/world-map.ts";
+import { fitWorldMap, labelsUnderMarks, mapPercent, worldFromMap, worldMapMarkers } from "../src/logic/world-map.ts";
 
 test("big map of meadow-01: all 11 landmarks named once, town gate is an open exit, cave is marked not open", () => {
   const markers = worldMapMarkers(MEADOW_01);
@@ -68,4 +68,28 @@ test("labels a player mark sits on move out of the way (meadow spawn label vs. s
   assert.deepEqual(labelsUnderMarks(one, [{ left: 50, top: 50 - (20 / 601) * 100 }], port), [true]);
   // labels flipped below their pin check below instead
   assert.deepEqual(labelsUnderMarks([{ left: 50, top: 5, below: true }], [{ left: 50, top: 5 + (20 / 601) * 100 }], port), [true]);
+});
+
+// (G2.11 แชมป์ 19 ธ.ค.) คลิกขวาบนแผนที่ใหญ่ = เดินไปจุดนั้น: จุดบนช่องแผนที่ → จุดในโลก
+test("map click to world point: the inverse of mapPercent at any port size (1366 and 1920 ports)", () => {
+  const world = { width: MEADOW_01.width, height: MEADOW_01.height };
+  for (const port of [{ width: 1135, height: 638 }, { width: 1600, height: 900 }, { width: 333, height: 187 }]) {
+    for (const p of [{ x: 4568, y: 2312 }, { x: 900, y: 3500 }, { x: 7000, y: 400 }]) {
+      const pc = mapPercent(p, world);
+      const back = worldFromMap({ x: (pc.left / 100) * port.width, y: (pc.top / 100) * port.height }, port, world)!;
+      assert.ok(Math.abs(back.x - p.x) < 1e-6 && Math.abs(back.y - p.y) < 1e-6, `${JSON.stringify(p)} on ${port.width}px → ${JSON.stringify(back)}`);
+    }
+  }
+  assert.deepEqual(worldFromMap({ x: 400, y: 200 }, { width: 800, height: 400 }, { width: 7680, height: 4320 }), { x: 3840, y: 2160 });
+});
+
+test("map click to world point: corners stay inside the map, outside the port or an empty port gives nothing", () => {
+  const world = { width: 7680, height: 4320 };
+  const port = { width: 768, height: 432 };
+  assert.deepEqual(worldFromMap({ x: 0, y: 0 }, port, world), { x: 1, y: 1 });
+  assert.deepEqual(worldFromMap({ x: 768, y: 432 }, port, world), { x: 7679, y: 4319 });
+  assert.equal(worldFromMap({ x: -1, y: 10 }, port, world), undefined);
+  assert.equal(worldFromMap({ x: 10, y: 433 }, port, world), undefined);
+  assert.equal(worldFromMap({ x: 10, y: 10 }, { width: 0, height: 0 }, world), undefined);
+  assert.equal(worldFromMap({ x: Number.NaN, y: 10 }, port, world), undefined);
 });

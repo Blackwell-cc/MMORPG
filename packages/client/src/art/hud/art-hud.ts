@@ -463,10 +463,17 @@ export class ArtHud implements HudView {
     this.rail = el("div", "ahud-rail", this.root);
     this.mini = el("div", "ahud-mini", this.rail);
     this.mini.hidden = true;
+    // Only the +/- controls change zoom. The rest of the minimap is an M shortcut.
+    keepClickFromGame(this.mini);
+    this.mini.addEventListener("contextmenu", e => { e.preventDefault(); e.stopPropagation(); });
+    this.mini.addEventListener("click", e => {
+      if (e.button === 0 && !(e.target as Element).closest(".ahud-mini-ctl")) this.pressShortcut("map");
+    });
     const title = el("div", "ahud-mini-title", this.mini);
     this.miniName = el("span", "", title);
     const port = el("div", "ahud-mini-port", this.mini);
     this.miniCanvas = el("canvas", "", port);
+    this.miniCanvas.title = title.title = "เปิดแผนที่ (M)";
     this.miniCanvas.setAttribute("aria-hidden", "true");
     const miniCtx = this.miniCanvas.getContext("2d");
     if (!miniCtx) throw new Error("canvas 2D ไม่พร้อม");

@@ -7,6 +7,7 @@
 //   node tools/beta-update.mjs rehearse --new … --old … --env … [--spare-port 2903]   ซ้อมทั้งขั้นบนสำเนาเซฟ พอร์ตสำรอง ไม่แตะของจริง
 //   node tools/beta-update.mjs go       --new … --old … --env … --pid <PID ของเซิร์ฟเวอร์เดิม>   อัปเดตจริง
 //   node tools/beta-update.mjs rollback --old … --env … [--restore <ไฟล์สำรอง>]   ถอยกลับเอง
+// go/rehearse: --set UPCLASS_ชื่อ=ค่า (ใส่ซ้ำได้) = ค่าตั้งเพิ่มให้รุ่นใหม่โดยไม่แก้ไฟล์ค่าตั้ง เช่น --set UPCLASS_COMBAT_STATS=1 (ถอยกลับเปิดรุ่นเดิมโดยไม่มีค่านี้)
 // ทุกโหมด: --tmp <โฟลเดอร์ชั่วคราว> (แคช tsx ของเซิร์ฟเวอร์และไฟล์ซ้อม ควรอยู่ D:) · --tunnel-metrics 127.0.0.1:20241
 //
 // go ทำตามลำดับ: ผู้เล่น 0 คน → สำรองเซฟและตรวจชุดสำรอง → ผู้เล่นยัง 0 → หยุด PID เดิม (ต้องเป็นตัวที่ฟังพอร์ตอยู่)
@@ -24,7 +25,7 @@ import { parseArgs, parseEnv } from "node:util";
 
 const here = fileURLToPath(new URL("..", import.meta.url));
 const MODES = ["check", "build", "rehearse", "go", "rollback"];
-const usage = `ใช้: node tools/beta-update.mjs ${MODES.join("|")} --new <โฟลเดอร์> --old <โฟลเดอร์> --env <ไฟล์> [--pid <PID>] [--ref <git ref>] [--spare-port 2903] [--restore <ไฟล์สำรอง>] [--tmp <โฟลเดอร์>]`;
+const usage = `ใช้: node tools/beta-update.mjs ${MODES.join("|")} --new <โฟลเดอร์> --old <โฟลเดอร์> --env <ไฟล์> [--pid <PID>] [--ref <git ref>] [--spare-port 2903] [--restore <ไฟล์สำรอง>] [--set UPCLASS_ชื่อ=ค่า] [--tmp <โฟลเดอร์>]`;
 
 let values;
 let mode;
@@ -41,6 +42,7 @@ try {
       restore: { type: "string" },
       tmp: { type: "string" },
       "tunnel-metrics": { type: "string" },
+      set: { type: "string", multiple: true },
     },
   });
   values = parsed.values;
@@ -61,6 +63,32 @@ const metrics = values["tunnel-metrics"] ?? "127.0.0.1:20241";
 const newRoot = values.new ? resolve(values.new) : undefined;
 const oldRoot = values.old ? resolve(values.old) : undefined;
 const envFile = values.env ? resolve(values.env) : process.env.UPCLASS_ENV_FILE ? resolve(process.env.UPCLASS_ENV_FILE) : undefined;
+
+// --set: ค่าที่สคริปต์ใช้ตรวจเอง (เซฟ พอร์ต ที่อยู่หน้าเกม รุ่น ไฟล์ค่าตั้ง) เปลี่ยนไม่ได้ · ค่ามีได้แค่อักษรธรรมดา (ส่งผ่าน cmd)
+const LOCKED_SETTINGS = new Set(["UPCLASS_ENV", "UPCLASS_ENV_FILE", "UPCLASS_SAVE_FILE", "UPCLASS_PORT", "UPCLASS_HOST", "UPCLASS_CLIENT_DIST", "UPCLASS_VERSION", "UPCLASS_PLAYTEST"]);
+const extraSets = {};
+for (const pair of values.set ?? []) {
+  const m = /^(UPCLASS_[A-Z0-9_]+)=([A-Za-z0-9_.,:/\\-]*)$/.exec(pair);
+  if (!m || LOCKED_SETTINGS.has(m[1])) {
+    console.error(`--set ${pair} ใช้ไม่ได้: ต้องเป็น UPCLASS_ชื่อ=ค่า (ค่ามีแค่ตัวอักษร ตัวเลข . , : / \\ - _) และไม่ใช่ ${[...LOCKED_SETTINGS].join(" ")}`);
+    process.exit(2);
+  }
+  extraSets[m[1]] = m[2];
+}
+/** สวิตช์ที่ /health บอกสถานะได้: ชื่อค่าตั้ง → ช่องใน /health (ช่องไม่มี = รุ่นนั้นยังไม่บอก) */
+const HEALTH_SWITCHES = { UPCLASS_COMBAT_STATS: "combatStats" };
+// เหมือนฝั่งเซิร์ฟเวอร์ (combatStatsFromEnv): ตัดช่องว่าง ตัวเล็ก แล้วเท่ากับ "1" หรือ "true" เท่านั้น ("yes" = ปิด)
+const isOn = (v) => ["1", "true"].includes(String(v).trim().toLowerCase());
+/** พิมพ์สวิตช์จาก /health · คืนรายการที่ไม่ตรงกับ --set */
+function switchMismatches(h, label) {
+  const out = [];
+  for (const [name, field] of Object.entries(HEALTH_SWITCHES)) {
+    if (!h || !(field in h)) continue;
+    say(`${label}: /health ${field} = ${h[field]}`);
+    if (name in extraSets && h[field] !== isOn(extraSets[name])) out.push(`${name}=${extraSets[name]} แต่ /health ${field} = ${h[field]}`);
+  }
+  return out;
+}
 
 /** ตัวแปรแวดล้อมของโปรเซสลูก: ล้าง UPCLASS_* และ PORT ที่ค้างในหน้าต่างนี้ ใช้ไฟล์ค่าตั้งเดียว · แคช tsx ไปที่ --tmp */
 function childEnv(extra = {}) {
@@ -263,7 +291,8 @@ async function check() {
   const fileEnv = parseEnv(readFileSync(envFile, "utf8"));
   const shown = Object.entries(fileEnv).map(([k, v]) => (/(_FILE|_DIR|_EVERY_HOURS|_KEEP|_MAX_PLAYERS|^PORT|_PORT|_HOST)$/.test(k) || v === "1" ? `${k}=${v}` : `${k}=<ซ่อน>`));
   say(`ไฟล์ค่าตั้ง ${envFile}: ${shown.join(" · ")}`);
-  const fresh = configOf(newRoot);
+  const fresh = configOf(newRoot, extraSets);
+  if (Object.keys(extraSets).length) say(`ค่าตั้งเพิ่มให้รุ่นใหม่ (--set): ${Object.entries(extraSets).map(([k, v]) => `${k}=${v}`).join(" ")}`);
   say(`รุ่นใหม่ ${newRoot}: รุ่น ${fresh.version} · รุ่นข้อมูล ${fresh.schema} · พอร์ต ${fresh.port} · เซฟ ${fresh.saveFile} · รหัสเชิญ ${fresh.invites} · ผู้เล่นสูงสุด ${fresh.maxPlayers} · บันทึก ${fresh.logDir ?? "(รุ่นนี้ยังไม่มี G17.22)"}`);
   need(existsSync(join(fresh.clientDist, "index.html")) && fresh.version !== "dev", `รุ่นใหม่ยังไม่ได้ build (สั่ง build ก่อน): ${fresh.clientDist}`);
   let old = null;
@@ -386,12 +415,14 @@ async function main() {
       const run = async (root, cfg, tag) => {
         const save = join(dir, `${tag}.sqlite`);
         copyFileSync(b.file, save);
-        const overrides = { PORT: String(spare), UPCLASS_SAVE_FILE: save, UPCLASS_LOG_DIR: join(dir, `${tag}-logs`), UPCLASS_BACKUP_EVERY_HOURS: "0", UPCLASS_BACKUP_DIR: join(dir, `${tag}-auto-backups`) };
+        const overrides = { ...(tag === "new" ? extraSets : {}), PORT: String(spare), UPCLASS_SAVE_FILE: save, UPCLASS_LOG_DIR: join(dir, `${tag}-logs`), UPCLASS_BACKUP_EVERY_HOURS: "0", UPCLASS_BACKUP_DIR: join(dir, `${tag}-auto-backups`) };
         const pid = startServer(root, { title: `UPCLASS rehearse ${tag}`, overrides, hidden: true, consoleLog: join(dir, `${tag}-console.log`) });
         say(`ซ้อม ${tag}: เปิดบนพอร์ต ${spare} (cmd PID ${pid}) รอ /health รุ่น ${cfg.version}…`);
         try {
           const h = await waitUp(spare, cfg.version);
           say(`ซ้อม ${tag}: /health ตอบรุ่น ${h.version} ผู้เล่น ${h.players}`);
+          const mismatch = switchMismatches(h, `ซ้อม ${tag}`);
+          need(tag !== "new" || mismatch.length === 0, `ซ้อม ${tag}: สวิตช์ไม่ตรง ${mismatch.join(" · ")}`);
           smoke(newRoot, spare);
           const after = inspect(save);
           need(after.ok && after.players === b.players && after.schema === cfg.schema, `ซ้อม ${tag}: เซฟหลังเปิด รุ่นข้อมูล ${after.schema} ผู้เล่น ${after.players} (คาด ${cfg.schema} / ${b.players})`);
@@ -431,11 +462,13 @@ async function main() {
   const again = await health(c.fresh.port);
   need(again?.players === 0, `มีผู้เล่นเข้ามาระหว่างสำรอง (${again?.players}) ไม่อัปเดต`);
   await stopServer(c.fresh.port, pid);
+  let switchWarnings = [];
   try {
-    const cmdPid = startServer(newRoot, { title: `UPCLASS beta ${c.fresh.port} ${c.fresh.version}` });
+    const cmdPid = startServer(newRoot, { title: `UPCLASS beta ${c.fresh.port} ${c.fresh.version}`, overrides: extraSets });
     say(`เปิดรุ่นใหม่ในหน้าต่างใหม่ (cmd PID ${cmdPid}) รอ /health…`);
     const h = await waitUp(c.fresh.port, c.fresh.version);
     say(`/health รุ่น ${h.version} ผู้เล่น ${h.players}`);
+    switchWarnings = switchMismatches(h, "รุ่นใหม่");
     smoke(newRoot, c.fresh.port);
     const after = inspect(c.fresh.saveFile);
     need(after.ok && after.players >= b.players && after.schema === c.fresh.schema, `เซฟหลังเปิด: รุ่นข้อมูล ${after.schema} ผู้เล่น ${after.players} (คาด ${c.fresh.schema} / อย่างน้อย ${b.players})`);
@@ -459,6 +492,10 @@ async function main() {
   if (pub.health?.version === c.fresh.version) say(`ลิงก์สาธารณะ https://${pub.hostname} ตอบรุ่น ${pub.health.version} · อัปเดตเสร็จ`);
   else {
     say(`ในเครื่องผ่านแต่ลิงก์สาธารณะ${pub.hostname ? ` https://${pub.hostname} ตอบ ${pub.health ? `รุ่น ${pub.health.version}` : "ไม่ได้"}` : "หาไม่เจอ"}: ตรวจ tunnel (ไม่ถอยกลับเอง เพราะเซิร์ฟเวอร์ใหม่ในเครื่องผ่านแล้ว)`);
+    process.exitCode = 2;
+  }
+  if (switchWarnings.length) {
+    say(`สวิตช์ไม่ตรงกับ --set: ${switchWarnings.join(" · ")} (ไม่ถอยกลับเอง: เซิร์ฟเวอร์ใหม่ผ่านการตรวจอื่นแล้ว)`);
     process.exitCode = 2;
   }
 }
