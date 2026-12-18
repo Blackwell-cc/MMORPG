@@ -709,6 +709,30 @@
       "sourceId": "hollowwood-01",
       "bytes": 899544,
       "quality": 94
+    },
+    "sun-ruins-01": {
+      "file": "sun-ruins-01.webp",
+      "cell": [
+        1920,
+        1080
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 7104,
+      "worldHeight": 3996,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "approved",
+      "source": "G9.64 · art/final/sun-ruins/layout.json",
+      "sourceId": "sun-ruins-01",
+      "bytes": 1031820,
+      "quality": 94
     }
   }
 }

@@ -25,7 +25,7 @@ import {
   type UseItemResult,
 } from "@upclass/shared";
 import { consumableOf, restoresMp } from "@upclass/shared/data/consumables.ts";
-import { PLUM_RIDGE, BELL_PINES, CRYSTAL_CAVERN, AMBER_ROOT, WINDMILL_BLUFF, CARAVAN_CAMP, FOREST_STAIRS, WATCHTOWER, HOLLOWWOOD_01, MEADOW_01, type MapLayout } from "@upclass/shared/data/maps.ts";
+import { SUN_RUINS, PLUM_RIDGE, BELL_PINES, CRYSTAL_CAVERN, AMBER_ROOT, WINDMILL_BLUFF, CARAVAN_CAMP, FOREST_STAIRS, WATCHTOWER, HOLLOWWOOD_01, MEADOW_01, type MapLayout } from "@upclass/shared/data/maps.ts";
 import type { MoveBeat, MoveDef } from "@upclass/shared/data/moves.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import { expToNextLevel } from "@upclass/shared/data/progression.ts";
@@ -1716,6 +1716,10 @@ export class WindmillBluffRoom extends EmptyHuntingField {
 
 export class AmberRootRoom extends EmptyHuntingField {
   protected override readonly fieldLayout = AMBER_ROOT;
+}
+
+export class SunRuinsRoom extends EmptyHuntingField {
+  protected override readonly fieldLayout = SUN_RUINS;
 }
 
 export class PlumRidgeRoom extends EmptyHuntingField {

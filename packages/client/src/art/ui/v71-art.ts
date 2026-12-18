@@ -5,7 +5,7 @@
 // สเปก: coord/quest-ui-v71.md, coord/map-ui-v71.md, coord/visual-handoff-v72.md (สาขา codex/visual-team-v71)
 
 // import.meta.env มีเฉพาะตอนรันผ่าน Vite (เทสต์ node ไม่มี) ใช้ "/" แทน
-import { AMBER_OPEN, CAMP_OPEN, PLUM_OPEN, PINES_OPEN, CRYSTAL_OPEN, HOLLOWWOOD_OPEN, MILL_OPEN, WEST_OPEN } from "@upclass/shared/data/west-access.ts";
+import { AMBER_OPEN, CAMP_OPEN, SUN_OPEN, PLUM_OPEN, PINES_OPEN, CRYSTAL_OPEN, HOLLOWWOOD_OPEN, MILL_OPEN, WEST_OPEN } from "@upclass/shared/data/west-access.ts";
 
 const ROOT = `${import.meta.env?.BASE_URL ?? "/"}art/v71/`;
 export const QUEST_ART = `${ROOT}quest/`;
@@ -81,6 +81,7 @@ export const MAP_PICTURES: Readonly<Record<string, string>> = {
   ...(CAMP_OPEN ? { "caravan-camp-01": "caravan-camp-01.webp" } : {}),
   ...(MILL_OPEN ? { "windmill-bluff-01": "windmill-bluff-01.webp" } : {}),
   ...(AMBER_OPEN ? { "amber-root-01": "amber-root-01.webp" } : {}),
+  ...(SUN_OPEN ? { "sun-ruins-01": "sun-ruins-01.webp" } : {}),
   ...(PLUM_OPEN ? { "plum-ridge-01": "plum-ridge-01.webp" } : {}),
   ...(PINES_OPEN ? { "bell-pines-01": "bell-pines-01.webp" } : {}),
   ...(CRYSTAL_OPEN ? { "crystal-cavern-01": "crystal-cavern-01.webp" } : {}),
@@ -93,6 +94,7 @@ export const MAP_BADGES: Readonly<Record<string, string>> = {
   "hollowwood-01": "../../hollowwood/rings.webp",
   "forest-stairs-01": MAP_UI.meadowBadge.file,
   "windmill-bluff-01": MAP_UI.meadowBadge.file,
+  "sun-ruins-01": MAP_UI.meadowBadge.file,
   "plum-ridge-01": MAP_UI.meadowBadge.file,
   "bell-pines-01": MAP_UI.meadowBadge.file,
   "crystal-cavern-01": MAP_UI.meadowBadge.file,
