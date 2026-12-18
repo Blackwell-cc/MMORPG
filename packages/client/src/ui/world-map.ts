@@ -64,6 +64,10 @@ export class WorldMap {
   private pinAt: { x: number; y: number } | undefined;
   /** (G2.11) คลิกขวาบนช่องแผนที่ของแมพที่ยืนอยู่ = เดินไปจุดนั้น (จุดในโลก) · ฉากเป็นคนเดิน */
   onWalk?: (p: { x: number; y: number }) => void;
+  onTravel?: (path: string[]) => boolean;
+  onCancelTravel?: () => void;
+  private readonly journey: HTMLDivElement;
+  private readonly destinationLabel: HTMLSpanElement;
   private readonly otherMarks = new Map<string, HTMLDivElement>();
   /** ตำแหน่งป้ายแต่ละอัน (ร้อยละ) ไว้หาว่าจุดผู้เล่นทับป้ายไหน */
   private labelSpots: Array<{ node: HTMLDivElement; left: number; top: number; below: boolean }> = [];
@@ -84,6 +88,17 @@ export class WorldMap {
   constructor(private readonly host: HTMLElement) {
     ensureHudStyle();
     ensureStyle();
+    this.journey = el("div", "wmap-journey", host);
+    this.journey.hidden = true;
+    this.destinationLabel = el("span", "", this.journey);
+    this.destinationLabel.setAttribute("role", "status");
+    const stop = el("button", "", this.journey);
+    stop.type = "button";
+    stop.textContent = "หยุดเดิน";
+    stop.onclick = () => this.onCancelTravel?.();
+    for (const event of ["pointerdown", "mousedown", "contextmenu"]) {
+      this.journey.addEventListener(event, e => { e.stopPropagation(); e.preventDefault(); });
+    }
     this.root = el("div", "wmap", host);
     this.root.hidden = true;
     this.root.setAttribute("role", "dialog");
@@ -119,7 +134,7 @@ export class WorldMap {
         this.atlas ??= new Atlas(this.root, () => {
           this.frame.hidden = false;
           continent.focus();
-        }, () => this.close());
+        }, () => this.close(), path => this.onTravel?.(path) ?? false);
         this.atlas.open(this.view.mapId, this.level);
         this.frame.hidden = true;
       } catch {
@@ -166,6 +181,11 @@ export class WorldMap {
     this.walkHint = el("span", "wmap-walk-hint", foot);
     this.walkHint.setAttribute("role", "status");
     this.walkHint.textContent = walkHint;
+  }
+
+  showJourney(label?: string): void {
+    this.journey.hidden = !label;
+    this.destinationLabel.textContent = label ?? "";
   }
 
   get isOpen(): boolean {
@@ -278,6 +298,7 @@ export class WorldMap {
   destroy(): void {
     this.root.removeEventListener("pointerdown", this.onBackdrop);
     window.removeEventListener("keydown", this.onKey, true);
+    this.journey.remove();
     this.root.remove();
     this.otherMarks.clear();
   }
@@ -363,6 +384,9 @@ function ensureStyle(): void {
   const style = document.createElement("style");
   style.id = STYLE_ID;
   style.textContent = `
+.wmap-journey:not([hidden]){position:absolute;top:12%;left:50%;transform:translateX(-50%);z-index:8;display:flex;align-items:center;gap:12px;background:#0c302fef;border:1px solid #dcb46e;box-shadow:0 3px 9px #0005;border-radius:20px;color:#fff1cf;padding:4px 5px 4px 15px;font:500 14px Prompt,Tahoma,sans-serif;max-width:86%;width:max-content}
+.wmap-journey button{cursor:pointer;border:1px solid #d6b075;background:#663728;border-radius:16px;color:#fff1cf;font:inherit;padding:4px 12px;white-space:nowrap}
+.wmap-journey button:hover{background:#984532}
 .wmap{position:absolute;inset:0;z-index:50;display:grid;place-items:center;background:#071715aa;backdrop-filter:blur(2.5px);font:600 16px Prompt,Tahoma,sans-serif;color:#fff2cf;user-select:none;-webkit-user-select:none}
 .wmap[hidden],.wmap [hidden]{display:none!important}
 .wmap *{box-sizing:border-box}

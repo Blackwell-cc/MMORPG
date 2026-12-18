@@ -67,6 +67,7 @@ import { WalkPickup } from "../logic/walk-pickup.ts";
 import { aimAngle, pickNearestTarget, type TargetCandidate } from "../logic/targeting.ts";
 import { formatSeconds, itemName, QUIET_REJECTS, rejectText, TH, type LinkStatus } from "../logic/text-th.ts";
 import { menuShortcut } from "../logic/menu-shortcuts.ts";
+import { gateLegs, WorldJourney } from "../logic/world-journey.ts";
 import { worldMapMarkers } from "../logic/world-map.ts";
 import { isTownMap, nearestInteractable, newlyCompleted, npcAt, questLines, townNpcs, withinTalkRange, type TrackerLine } from "../logic/town.ts";
 import { QuestBoard, TalkDialog, TransferScreen } from "../ui/town-panels.ts";
@@ -282,6 +283,7 @@ export class FieldScene extends Phaser.Scene {
   /** (G2.11) คลิกขวาบนแผนที่ใหญ่ที่ยังไม่ได้ใช้ (จุดในโลก) และบันทึกการเดินจากแผนที่ที่ยังเดินอยู่ (ไว้ซ่อนหมุดตอนหยุด) */
   private mapClick: Vec2 | undefined;
   private mapWalk: object | undefined;
+  private journey: WorldJourney | undefined;
   /** ห้องนี้รองรับการพุ่ง (สถานะตัวเรามี dashReadyAt) · ไม่รองรับแล้วส่ง "dash" ไป ห้องจะตัดการเชื่อมต่อ */
   private dashSupported = false;
   private dashHudReadyAt = Number.NaN;
@@ -468,7 +470,10 @@ export class FieldScene extends Phaser.Scene {
     this.hud = r.hud;
     const host = this.game.canvas.parentElement ?? document.body;
     this.worldMap = new WorldMap(host);
+    this.worldMap.onTravel = path => this.beginJourney(path);
+    this.worldMap.onCancelTravel = () => this.cancelJourney();
     this.worldMap.onWalk = (p) => {
+      this.cancelJourney();
       if (!this.auto.open) this.mapClick = p;
     };
     this.talk = new TalkDialog(host);
@@ -634,6 +639,7 @@ export class FieldScene extends Phaser.Scene {
     for (const key of manual) {
       this.keys[key].on(Phaser.Input.Keyboard.Events.DOWN, (_key: Phaser.Input.Keyboard.Key, e: KeyboardEvent) => {
         if (e.ctrlKey || e.metaKey || e.altKey) return;
+        this.cancelJourney();
         this.auto.stop("กลับมาควบคุมเอง");
       });
     }
@@ -643,7 +649,10 @@ export class FieldScene extends Phaser.Scene {
     // จำการคลิกไว้จากเหตุการณ์ ไม่ใช่แค่ดูปุ่มตอนวาดเฟรม: คลิกเร็ว ๆ ที่กดและปล่อยระหว่างสองเฟรมจะได้ไม่หาย
     this.input.on(Phaser.Input.Events.POINTER_DOWN, (p: Phaser.Input.Pointer) => {
       if (this.auto.open) return;
-      if (p.leftButtonDown() || p.rightButtonDown()) this.auto.stop("กลับมาควบคุมเอง");
+      if (p.leftButtonDown() || p.rightButtonDown()) {
+        this.cancelJourney();
+        this.auto.stop("กลับมาควบคุมเอง");
+      }
       if (p.leftButtonDown()) this.basicQueuedAt = performance.now();
       if (p.rightButtonDown()) this.queueRightClick(p);
     });
@@ -704,6 +713,7 @@ export class FieldScene extends Phaser.Scene {
       this.hud.destroy?.();
       this.fpsBox?.destroy();
       this.fpsBox = undefined;
+      this.cancelJourney();
       this.worldMap?.destroy();
       this.worldMap = undefined;
       this.talk?.destroy();
@@ -728,6 +738,8 @@ export class FieldScene extends Phaser.Scene {
       if (rec === this.mapWalk) {
         this.mapWalk = undefined;
         this.worldMap?.setPin(undefined);
+        if (rec.stop === "arrived") this.journey?.reachedGate(performance.now());
+        else if (rec.stop !== "transfer") this.cancelJourney(rec.stop === "blocked" ? "เส้นทางถูกกีดขวาง" : undefined);
       }
     };
     if (import.meta.env.DEV) this.exposeDebug();
@@ -809,6 +821,7 @@ export class FieldScene extends Phaser.Scene {
     this.hotbar.update();
     this.updateSpeaker();
     this.expirePending(now);
+    if (this.journey?.timedOut(performance.now())) this.cancelJourney("หยุดนำทาง เพราะยังผ่านประตูไม่ได้");
     this.checkArrival(connected, state);
     this.updateHud(now, state);
     this.hud.update(now, this.scale.width, this.scale.height);
@@ -1438,6 +1451,10 @@ export class FieldScene extends Phaser.Scene {
   }
 
   private onTransfer(e: TransferEvent): void {
+    this.mapClick = undefined;
+    if (this.journey && !this.journey.transfer(e.fromMapId, e.toMapId, e.linkId, performance.now())) {
+      this.cancelJourney("หยุดนำทาง เพราะเข้าประตูอื่น");
+    }
     this.auto.stop("เปลี่ยนแผนที่");
     this.transferTo = e.toMapId;
     this.transferJoined = false;
@@ -1471,6 +1488,13 @@ export class FieldScene extends Phaser.Scene {
       last.arrivedAt = performance.now();
       last.arrivedMap = state.mapId;
       last.heldBlocked = this.heldBlock.active;
+    }
+    const result = this.journey?.arrive(state.mapId);
+    if (result === "next") this.walkToGate();
+    else if (result === "unexpected") this.cancelJourney("หยุดนำทาง เพราะแผนที่เปลี่ยน");
+    else if (result === "done") {
+      this.cancelJourney();
+      this.hud.notice("ถึง" + mapNameOf(state.mapId) + "แล้ว", "good");
     }
   }
 
@@ -1858,6 +1882,7 @@ export class FieldScene extends Phaser.Scene {
   }
 
   private onStatus(status: LinkStatus, detail?: string, canRetry?: boolean): void {
+    if (status !== "connected" && status !== "transferring") this.cancelJourney();
     if (status !== "connected") this.auto.stop("ขาดการเชื่อมต่อ");
     // (ลูกทีม ก รอบ 19) เข้าห้องหมดเวลาติดกัน: ข้อความพร้อมปุ่มลองอีกครั้ง
     const retry = status === "stopped" && canRetry && this.link.retryNow ? () => void this.link.retryNow?.() : undefined;
@@ -2074,6 +2099,7 @@ export class FieldScene extends Phaser.Scene {
   private controlDir(keys: Vec2, now: number, pose: LifePose, confirmed: Vec2): Vec2 {
     const me = this.selfPos();
     const pressed = keys.x !== 0 || keys.y !== 0;
+    if (pressed || pose.kind !== "alive" || this.auto.active || this.auto.open) this.cancelJourney();
     if (pressed) this.clickMove.cancel("keys", me, now);
     else if (pose.kind !== "alive") this.clickMove.cancel("down", me, now);
     const dialogOpen = !!(this.talk?.isOpen || this.board?.isOpen);
@@ -2116,6 +2142,47 @@ export class FieldScene extends Phaser.Scene {
   }
 
   /** (G2.11) ตีหรือใช้สกิล = เลิกเดินที่สั่งจากแผนที่ใหญ่ (คลิกพื้นและเดินล่ามอนของ AUTO ไม่เกี่ยว) */
+  private beginJourney(path: string[]): boolean {
+    if (this.transferTo || this.link.status !== "connected" || this.auto.open ||
+        this.selfPose.kind !== "alive" || !this.selfPos()) return false;
+    const legs = gateLegs(this.mapId, path);
+    if (!legs.length) return false;
+    this.cancelJourney();
+    this.auto.stop("กลับมาควบคุมเอง");
+    this.party.ownMove();
+    this.followSteering = false;
+    this.rightClick = undefined;
+    this.mapClick = undefined;
+    this.journey = new WorldJourney(legs);
+    this.walkToGate();
+    return true;
+  }
+
+  private walkToGate(): void {
+    const journey = this.journey, leg = journey?.current;
+    const me = this.selfPos();
+    if (!journey || !leg || !me || leg.from !== this.mapId || this.selfPose.kind !== "alive") {
+      this.cancelJourney("หยุดนำทาง");
+      return;
+    }
+    this.startMapWalk(me, leg.gate, performance.now());
+    const end = this.clickMove.route?.at(-1);
+    if (!this.mapWalk || !end || Math.hypot(end.x - leg.gate.x, end.y - leg.gate.y) > leg.gate.radius) {
+      this.cancelJourney("ไม่พบทางไปประตู " + leg.gate.label);
+      return;
+    }
+    const via = leg.to === journey.destination ? "" : " ผ่าน" + mapNameOf(leg.to);
+    this.worldMap?.showJourney("ไป" + mapNameOf(journey.destination) + via + " · " + journey.progress);
+  }
+
+  private cancelJourney(reason?: string): void {
+    if (!this.journey) return;
+    this.journey = undefined;
+    this.worldMap?.showJourney();
+    if (this.mapWalk) this.clickMove.cancel("replaced", this.selfPos(), performance.now());
+    if (reason) this.hud.notice(reason, "warn");
+  }
+
   private stopMapWalk(now: number): void {
     if (this.mapWalk) this.clickMove.cancel("attack", this.selfPos(), now);
   }
@@ -2604,6 +2671,15 @@ export class FieldScene extends Phaser.Scene {
   /** ปุ่มเมนูของ HUD ที่ฉากทำเอง (กระเป๋าและตั้งค่า HUD เปิดเอง) */
   private onHudMenu(id: HudMenuId): void {
     if (this.transferTo) return;
+    if (id === "map") {
+      if (this.naming?.open || this.auto.open || this.storageWin?.isOpen ||
+          this.talk?.isOpen || this.social.anyOpen || document.querySelector("dialog[open]")) return;
+      if (this.board?.isOpen) this.board.close();
+      if (this.party.windowOpen) {
+        this.party.escape();
+        if (this.party.windowOpen) return;
+      }
+    }
     if (id === "party") this.party.toggleWindow();
     else if (id === "quest") this.openQuestList();
     else if (this.worldMap && !this.worldMap.isOpen) {
