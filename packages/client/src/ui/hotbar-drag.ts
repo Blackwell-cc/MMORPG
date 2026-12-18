@@ -145,7 +145,7 @@ export class HotbarDrag {
       width: `${GHOST_PX}px`,
       height: `${GHOST_PX}px`,
       pointerEvents: "none",
-      zIndex: "10000",
+      zIndex: "2147483647",
       opacity: "0.85",
       filter: "drop-shadow(0 3px 4px rgba(0,0,0,.5))",
     });
@@ -159,7 +159,9 @@ export class HotbarDrag {
       Object.assign(img.style, { width: "100%", height: "100%", objectFit: "contain" });
       g.append(img);
     }
-    this.parent.append(g);
+    // (G4.19 แชมป์ 19 ธ.ค.) ภาพที่ลากอยู่บนสุดเหนือทุกหน้าต่าง: วางที่ body ไม่ใช่ใน HUD
+    // HUD (.ahud z-index 1) เป็นชั้นของตัวเอง z-index ของภาพที่อยู่ข้างในจึงสูงได้แค่ในชั้น HUD หน้าต่างสกิล/กระเป๋าที่อยู่นอก HUD ทับภาพตอนลาก
+    (this.parent.ownerDocument.body ?? this.parent).append(g);
     return g;
   }
 }

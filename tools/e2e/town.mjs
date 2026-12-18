@@ -2011,8 +2011,44 @@ const pointsOf = (r) => Number(/(\d+)/.exec(r?.points ?? "")?.[1] ?? NaN);
  * 4k: ปุ่มสกิลในเมนู (เมาส์จริง) เปิดผังสกิล → ครบทุกช่องในตารางสกิลและอยู่ในหน้าต่าง ไม่ทับแถบลัด สกิลที่ยังไม่มีท่าในเกมเป็นสีเทา
  * → คลิกดาบกวาด กด "อัปเป็น Lv. N" → ส่ง learnSkills 1 ครั้ง เซิร์ฟเวอร์ตอบผ่าน ใช้ 1 แต้ม ระดับ +1 · Esc ปิด
  * → รีโหลดหน้า (ตัวเดิม) เปิดใหม่ ระดับยังเป็นค่าใหม่ แต้มเหลือเท่าเดิม
+ * (G4.19 แชมป์ 19 ธ.ค.) ก่อนอัป: กดดาบกวาดค้างแล้วลากด้วยเมาส์จริงไปกลางหน้าต่างสกิล ภาพที่ลากต้องอยู่บนสุด
+ *   (elementFromPoint ที่กลางภาพ = ภาพนั้น ไม่ใช่หน้าต่างสกิลที่ทับ) แล้วปล่อยนอกช่องลัด (ไม่เปลี่ยนแถบลัด)
  * ตัวละครใหม่ Job Lv 1 มี 0 แต้ม: เซิร์ฟเวอร์ทดสอบต้องใส่ --job-level-for "เมืองข-=2" (ให้ 1 แต้ม)
  */
+/**
+ * (G4.19 แชมป์ 19 ธ.ค.) กดค้างที่ from ลากด้วยเมาส์จริงไป to (ยังไม่ปล่อย) แล้วดูว่าภาพที่ลากอยู่บนสุดที่กลางภาพ
+ * ภาพตั้ง pointer-events none (elementFromPoint ข้ามมัน) จึงเปิดชั่วครู่ตอนตรวจ · frame = กล่องหน้าต่างสกิล (จุดตรวจต้องอยู่ในหน้าต่าง)
+ * ปล่อยที่ to (นอกช่องลัด = ไม่วาง)
+ */
+async function dragGhostTop(page, from, to, frame) {
+  const steps = 10;
+  await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: from.x, y: from.y });
+  await page.send("Input.dispatchMouseEvent", { type: "mousePressed", x: from.x, y: from.y, button: "left", buttons: 1, clickCount: 1 });
+  for (let i = 1; i <= steps; i++) {
+    const x = from.x + ((to.x - from.x) * i) / steps;
+    const y = from.y + ((to.y - from.y) * i) / steps;
+    await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y, button: "left", buttons: 1 });
+    await sleep(16);
+  }
+  await sleep(120);
+  const probe = await page.eval(`(() => {
+    const g = document.querySelector(".hotbar-drag-ghost");
+    if (!g) return { ghost: false };
+    const r = g.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    g.style.pointerEvents = "auto";
+    const top = document.elementFromPoint(x, y);
+    g.style.pointerEvents = "none";
+    const name = (e) => e ? e.tagName.toLowerCase() + (typeof e.className === "string" && e.className ? "." + e.className.split(" ")[0] : "") : null;
+    return { ghost: true, onTop: !!top && g.contains(top), top: name(top), x: Math.round(x), y: Math.round(y) };
+  })()`).catch((e) => ({ ghost: false, error: String(e) }));
+  await page.shot("04k-drag-ghost");
+  await page.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: to.x, y: to.y, button: "left", buttons: 0, clickCount: 1 });
+  await sleep(200);
+  const inFrame = probe.ghost && probe.x >= frame.x && probe.x <= frame.x + frame.w && probe.y >= frame.y && probe.y <= frame.y + frame.h;
+  return { ...probe, inFrame, ok: !!(probe.ghost && probe.onTop && inFrame) };
+}
+
 async function stepSkills(page) {
   const NAME = "ผังสกิล V47 แบบ B (G4.6): ปุ่มสกิลในเมนูเปิดผัง → คลิกดาบกวาด วางแต้มและยืนยัน → เซิร์ฟเวอร์ลง 1 แต้ม ระดับ +1 · รีโหลดแล้วระดับยังอยู่";
   if (ART === "0") return skip("4k", NAME, "ตัววาดชั่วคราว (--art 0) ไม่มี HUD V34");
@@ -2047,6 +2083,9 @@ async function stepSkills(page) {
     const left0 = pointsOf(r0);
     const rank0 = sweep0?.rank ?? NaN;
     if (!(left0 > 0)) throw new Error(`ไม่มีแต้มสกิล ("${r0.points}") · รันเซิร์ฟเวอร์ทดสอบด้วย --job-level-for "เมืองข-=2"`);
+
+    stage = "ลากดาบกวาด (G4.19)";
+    const dragTop = await dragGhostTop(page, center(sweep0.box), { x: Math.round(f.x + f.w / 2), y: Math.round(f.y + f.h / 2) }, f);
 
     stage = "คลิกดาบกวาด";
     const nc = center(sweep0.box);
@@ -2091,12 +2130,12 @@ async function stepSkills(page) {
     await page.shot("04k-after-reload");
     await page.key("Escape");
 
-    const pass = Object.values(look).every(Boolean) && Object.values(learned).every(Boolean) && closed && Object.values(kept).every(Boolean);
+    const pass = Object.values(look).every(Boolean) && dragTop.ok && Object.values(learned).every(Boolean) && closed && Object.values(kept).every(Boolean);
     record(
       "4k",
       NAME,
       pass,
-      `ก่อน ดาบกวาด Lv ${rank0} "${r0.points}" · หน้าตา ${JSON.stringify(look)} (หน้าต่าง ${JSON.stringify(f)} ช่องลัด 1–8 ${JSON.stringify(hotbar)}) · อัป ${JSON.stringify(learned)} ส่ง ${sent.join(", ") || "ไม่มี"} ผล ${JSON.stringify(last)} · Esc ปิด ${closed} · หลังรีโหลด ${JSON.stringify(kept)} "${r3.points}"`,
+      `ลากดาบกวาดเหนือหน้าต่างสกิล (G4.19) ${dragTop.ok ? "ภาพที่ลากอยู่บนสุด" : "**ภาพที่ลากถูกทับหรือไม่มี**"} ${JSON.stringify(dragTop)} · ก่อน ดาบกวาด Lv ${rank0} "${r0.points}" · หน้าตา ${JSON.stringify(look)} (หน้าต่าง ${JSON.stringify(f)} ช่องลัด 1–8 ${JSON.stringify(hotbar)}) · อัป ${JSON.stringify(learned)} ส่ง ${sent.join(", ") || "ไม่มี"} ผล ${JSON.stringify(last)} · Esc ปิด ${closed} · หลังรีโหลด ${JSON.stringify(kept)} "${r3.points}"`,
     );
   } catch (err) {
     await page.shot("04k-fail");
