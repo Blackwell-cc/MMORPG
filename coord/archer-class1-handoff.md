@@ -2,9 +2,13 @@
 
 [กระดาน G5.25](../task-board.md#archer) · [SOP สร้างตัวละคร](../docs/character-creation-sop.md) · [มาตรฐานอุปกรณ์ S15](../docs/23-character-equipment-standard.md)
 
+## 19 ธ.ค. 2026 · ขั้น 6 ทดลองล่ามอน
+
+**G5.30 · Codex** แชมป์รับเอฟเฟกต์ขั้น 5 จอง codex/archer-field-six ที่ previews/archer-field/ previews/archer-a-rig/ coord/screens-archer-field/ และเอกสารนี้ เพื่อทดลองเดิน หันและยิงมอนในทุ่งใบอ่อนแยกจากเกมจริง พอร์ต 5326
+
 ## 19 ธ.ค. 2026 · ขั้น 5 แสงลูกศรขาว
 
-**G5.29 · รอแชมป์ตรวจแสง** [คลิป 19.5 วินาที](screens-archer-a/Archer-FX-05.mp4) · [ภาพหกจังหวะ](screens-archer-a/release-impact-05.png) · [ขนาดเล่นจริง](screens-archer-a/field-hit-05.png)
+**G5.29 · แชมป์รับแสงแล้ว** [คลิป 19.5 วินาที](screens-archer-a/Archer-FX-05.mp4) · [ภาพหกจังหวะ](screens-archer-a/release-impact-05.png) · [ขนาดเล่นจริง](screens-archer-a/field-hit-05.png)
 
 **ยืนยันแล้ว** แชมป์รับท่ายิงขั้น 4 และเลือกลูกศรแสงขาว คงท่า 800 ms และวิถีเดิม
 
