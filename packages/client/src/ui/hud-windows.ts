@@ -8,6 +8,7 @@ import { ICON } from "../art/hud/paint.ts";
 import { borderImage, QUEST_UI, questArt } from "../art/ui/v71-art.ts";
 import { WORLD_ART } from "../art/world/assets.ts";
 import { displaySettings, type DisplayKey, type DisplaySettings, type DisplayStore } from "../logic/display-settings.ts";
+import { MENU_KEYS } from "../logic/menu-shortcuts.ts";
 import { HOTBAR_KEYS } from "../logic/hotbar-items.ts";
 import { SOUND_GROUPS, soundSettings, type SoundGroup, type SoundSettings, type SoundStore } from "../logic/sound-settings.ts";
 import { SKILL_KEYS } from "../logic/warrior-skills.ts";
@@ -162,7 +163,7 @@ const CONTROLS: ReadonlyArray<{ title: string; icon: number; rows: ReadonlyArray
       ["ใช้ช่องลัด", `${HOTBAR_KEYS[0]}–${HOTBAR_KEYS[HOTBAR_KEYS.length - 1]}`],
       ["คุยกับ NPC", "E"],
       ["เก็บของ", "F"],
-      ["เปิดแผนที่", "M"],
+      ["เปิดแผนที่", MENU_KEYS.map],
       ["เปิดหรือปิดเสียง", "F7"],
       ["ปิดหน้าต่าง", "Esc"],
     ],
@@ -395,6 +396,13 @@ export class SettingsWindow extends HudWindow {
         el("span", "", r).textContent = text;
         this.keys(r, keys);
       }
+    }
+    const menuKeys = el("div", "set-menu-keys", controls);
+    for (const [label, key] of [["กระเป๋า", MENU_KEYS.bag], ["สกิล", MENU_KEYS.skills],
+      ["ภารกิจ", MENU_KEYS.quest], ["ปาร์ตี้", MENU_KEYS.party], ["เพื่อน", "O"]] as const) {
+      const item = el("span", "", menuKeys);
+      this.keys(item, key);
+      el("span", "", item).textContent = label;
     }
     const hint = el("div", "set-keyhint", controls);
     iconNode(ICON.flameSword, "set-keyhint-ico", hint);
@@ -813,7 +821,9 @@ function ensureStyle(): void {
 .set-card{padding:0 16px 2px;border:1px solid #bc9054;border-radius:13px;box-shadow:inset 0 0 0 3px #fff8e4,0 2px #d3af79;background:#fff5da}
 .set-card-head{display:flex;align-items:center;gap:10px;margin:0 -16px 2px;padding:8px 15px;background:linear-gradient(#25584b,#153e38);border-radius:12px 12px 0 0;color:#fff1c6;font-size:20px;font-weight:600}
 .set-card-ico{width:34px;height:34px}
-.set-key-row{height:46px;font-size:18px}
+.set-key-row{height:39px;font-size:18px}
+.set-menu-keys{display:flex;justify-content:space-evenly;align-items:center;margin-top:12px;color:#20493f;font:600 16px Prompt,Tahoma,sans-serif}
+.set-menu-keys>span{display:flex;gap:7px;align-items:center}
 .set-keyhint{display:flex;align-items:center;gap:12px;padding:11px 18px;border:1px solid #c89852;border-radius:12px;background:#f5e3b9;margin-top:16px;font-size:20px;color:#20493f}
 .set-keyhint-ico{width:50px;height:50px;border:2px solid #754e26;border-radius:10px;background-color:#6b2a1c}
 .set-keyhint-text{margin-right:auto;display:flex;flex-direction:column}

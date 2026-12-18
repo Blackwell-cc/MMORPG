@@ -87,7 +87,7 @@ const DROP_ICON_HEIGHT = 34;
  * ใช้กับเงา วงแสง ไอคอน ระยะเด้ง และภาพลอยเข้าตัว · ระยะเก็บของไม่เกี่ยว (กติกาเซิร์ฟเวอร์)
  */
 export const DROP_ART_SCALE = 0.8;
-const DROP_LABEL = { size: 13 / UNIT, below: 17 } as const;
+const DROP_LABEL = { size: (13 * 0.8) / UNIT, below: 17, height: 18 / UNIT, pad: 7 / UNIT } as const;
 
 /** มุมนอนของท่าล้มชั่วคราว (เรเดียน) เกือบราบพื้น */
 const LIE_ANGLE = Math.PI * 0.46;
@@ -1121,7 +1121,7 @@ export class ArtWorld implements WorldRenderer {
         ctx.restore();
       } else m.drawBar(ctx, now);
     }
-    this.drawDropIcons(ctx, now);
+    this.drawDropForeground(ctx, now);
     if (displaySettings.on("targetName")) {
       ctx.save();
       for (const m of this.monsters.values()) {
@@ -1145,7 +1145,6 @@ export class ArtWorld implements WorldRenderer {
       ctx.restore();
     }
     this.drawNameplates(ctx);
-    this.drawDropsLabels(ctx);
     for (const p of this.players.values()) if (p.hurt) paintWarriorHurt(ctx, p.hurt, now, img.hurtFx, CALM);
     const mobs = [...this.monsters.values()].map((m) => [m, { visible: !m.hidden && !(m.targeted && lowered.has(m)), x: m.x, y: m.y }]);
     // (G15.16) สวิตช์ "แสดงตัวเลขความเสียหาย" ในหน้าตั้งค่า หมวดหน้าจอ: ปิด = ไม่วาดเลขดาเมจ เลขโล่ และป้ายโบนัส
@@ -1465,6 +1464,12 @@ export class ArtWorld implements WorldRenderer {
     }
   }
 
+  // Draw two complete passes: a later drop's caption must never cover an earlier icon.
+  private drawDropForeground(ctx: CanvasRenderingContext2D, now: number): void {
+    this.drawDropsLabels(ctx);
+    this.drawDropIcons(ctx, now);
+  }
+
   /** ไอคอนของตก ลอยเด้งเบา ๆ วาดทับตัวละครแบบเดโม จะได้ไม่ถูกตัวละครบัง */
   private drawDropIcons(ctx: CanvasRenderingContext2D, now: number): void {
     for (const d of this.drops.values()) {
@@ -1488,8 +1493,20 @@ export class ArtWorld implements WorldRenderer {
       const y = toDemo(d.wy);
       const name = itemLabel(d.itemTypeId, d.qty);
       const ly = y + DROP_LABEL.below;
-      atScreenSize(ctx, x, ly, this.labelZoom, () =>
-        v34Text(ctx, d.inRange ? `F · ${name}` : name, x, ly, DROP_LABEL.size, 3 / UNIT, d.inRange ? "#caf9ff" : "#fffaf0"));
+      atScreenSize(ctx, x, ly, this.labelZoom, () => {
+        const { size, height, pad } = DROP_LABEL;
+        const text = d.inRange ? `F · ${name}` : name;
+        ctx.font = `600 ${size}px ${NAME_FONT}`;
+        const width = ctx.measureText(text).width + pad * 2;
+        ctx.beginPath();
+        ctx.roundRect(x - width / 2, ly - height / 2, width, height, height / 2);
+        ctx.fillStyle = "rgba(0,0,0,0.48)";
+        ctx.fill();
+        ctx.strokeStyle = d.inRange ? "#aff7ff80" : "#fff2ce44";
+        ctx.lineWidth = 1 / UNIT;
+        ctx.stroke();
+        v34Text(ctx, text, x, ly, size, 1.6 / UNIT, d.inRange ? "#d1fbff" : "#fffaf0");
+      });
     }
     ctx.restore();
   }
