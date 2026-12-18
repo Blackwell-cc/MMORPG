@@ -1,7 +1,7 @@
 // ทดสอบกติกาการชนและผังทุ่งใบอ่อน v64 · เจ้าของไฟล์: หัวหน้า
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { SUN_RUINS, PLUM_RIDGE, HOLLOWWOOD_01, BELL_PINES, MEADOW_01, PROP_DEFS, type MapLayout, type PropDef } from "../../src/data/maps.ts";
+import { WILDWOOD, SUN_RUINS, PLUM_RIDGE, HOLLOWWOOD_01, BELL_PINES, MEADOW_01, PROP_DEFS, type MapLayout, type PropDef } from "../../src/data/maps.ts";
 import { MEADOW_V64_CROSSINGS, MEADOW_V64_SOURCE } from "../../src/data/meadow-v64.generated.ts";
 import { compileCollision, emptyCollisionWorld, isBlocked, moveBody, nearestFree, pushOut } from "../../src/rules/collision.ts";
 import { PLAYER } from "../../src/data/player.ts";
@@ -201,14 +201,14 @@ test("ช่องแคบกว่าตัว: เดินดันเข้
   }
 });
 
-for(const [map,w,h,marks] of [[BELL_PINES,7680,4320,4],[PLUM_RIDGE,7904,4446,5],[SUN_RUINS,7104,3996,5]] as const)
+for(const [map,w,h,marks] of [[BELL_PINES,7680,4320,4],[PLUM_RIDGE,7904,4446,5],[SUN_RUINS,7104,3996,5],[WILDWOOD,10080,5670,5]] as const)
 test(map.id+" · landmarks, exits and arrivals are connected", () => {
   const world = compileCollision(map);
   const f = floodFromSpawn(16,R,map);
   assert.deepEqual([map.width,map.height,map.paintedInGround],[w,h,false]);
   assert(!isBlocked(world,map.spawn.x,map.spawn.y,map.spawn.clearRadius));
   assert.equal(map.landmarks!.length,marks);
-  assert.equal(map.links!.length,4);
+  assert.equal(map.links!.length,map.id===WILDWOOD.id?3:4);
   assert(f.reached/f.total > .70);
   console.log(map.id+" reachable", (100*f.reached/f.total).toFixed(2)+"% of total");
   for(const p of [...map.landmarks!,...map.links!,...map.links!.map(g=>g.arrive)]){
@@ -246,4 +246,16 @@ test("Sun Ruins · the mosaic and sanctuary aisle can be crossed in both directi
   }
   for(let x=plaza.x-675;x<=plaza.x+675;x+=6)assert(!isBlocked(world,x,plaza.y,R));
   for(const dx of [-340,340])assert(isBlocked(world,plaza.x+dx,Math.round(map.height*391/941),R));
+});
+
+test("Wildwood · roots block the trunk only, the canopy and eastern approach stay walkable", () => {
+  const map=WILDWOOD,world=compileCollision(map);
+  const tree=map.props.find(p=>p.id.startsWith("elder-"))!;
+  assert(isBlocked(world,tree.x,tree.y,R));
+  for(let dx=-650;dx<=650;dx+=10){
+    assert(!isBlocked(world,tree.x+dx,tree.y-480,R));
+    assert(!isBlocked(world,tree.x+dx,tree.y+375,R));
+  }
+  const gate=map.links!.find(g=>g.id==="sun-arch")!;
+  for(let x=gate.arrive.x;x<=gate.x;x+=5) assert(!isBlocked(world,x,gate.y,R));
 });

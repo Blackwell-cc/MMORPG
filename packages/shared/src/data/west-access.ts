@@ -5,6 +5,7 @@ export const PLUM_OPEN = PINES_OPEN && HOLLOWWOOD_OPEN && process.env.UPCLASS_PL
 
 // The stone gate has exactly one reciprocal link into Plum Ridge.
 export const SUN_OPEN = PLUM_OPEN && process.env.UPCLASS_SUN_RUINS === "1";
+export const WILDWOOD_OPEN = SUN_OPEN && process.env.UPCLASS_WILDWOOD === "1";
 
 // G9.35 requires both ends of the woodland pass. Build client and server together.
 export const WEST_OPEN = HOLLOWWOOD_OPEN && process.env.UPCLASS_WEST_FIELDS === "1";

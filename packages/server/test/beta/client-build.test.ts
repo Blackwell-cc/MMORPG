@@ -27,7 +27,7 @@ function openMaps(env: Record<string, string>): { maps: string[]; pines: string;
 
 test("ชื่อสวิตช์ที่หน้าเกมฝังอ่านจาก define ใน vite.config.ts จริง (มีแผนที่ใหม่ทั้งสอง)", () => {
   const names = clientSwitchNames(viteConfig);
-  for (const n of ["UPCLASS_HOLLOWWOOD", "UPCLASS_BELL_PINES", "UPCLASS_PLUM_RIDGE"]) assert.ok(names.includes(n), n);
+  for (const n of ["UPCLASS_HOLLOWWOOD", "UPCLASS_BELL_PINES", "UPCLASS_PLUM_RIDGE", "UPCLASS_SUN_RUINS", "UPCLASS_WILDWOOD"]) assert.ok(names.includes(n), n);
   assert.deepEqual(names, [...new Set(names)].sort(), "ไม่ซ้ำ เรียงแล้ว");
   assert.deepEqual(clientSwitchNames('define: { "process.env.UPCLASS_A": 1, x: process.env.UPCLASS_A }'), ["UPCLASS_A"]);
 });
@@ -73,4 +73,10 @@ test("โค้ดจริง: ไม่มีค่า = เปิดแค่
 test("โค้ดจริง: เนินเหมยต้องเปิดป่าโพรงไม้และชายสนด้วย ไม่งั้นไม่เปิด", () => {
   const plumOnly = openMaps({ UPCLASS_PLUM_RIDGE: "1", UPCLASS_BELL_PINES: "1" });
   assert.ok(!plumOnly.maps.includes(plumOnly.plum), "ไม่มีป่าโพรงไม้ = เนินเหมยปิด");
+});
+
+test("Wildwood requires the complete upstream gate chain", () => {
+  const all = { UPCLASS_HOLLOWWOOD:"1", UPCLASS_BELL_PINES:"1", UPCLASS_PLUM_RIDGE:"1", UPCLASS_SUN_RUINS:"1", UPCLASS_WILDWOOD:"1" };
+  assert.ok(openMaps(all).maps.includes("wildwood-01"));
+  for (const k of Object.keys(all)) assert.ok(!openMaps({...all,[k]:"0"}).maps.includes("wildwood-01"),k);
 });
