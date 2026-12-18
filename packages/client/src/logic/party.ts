@@ -94,6 +94,8 @@ export const PARTY_TH = {
   menuUnfollow: "หยุดติดตาม",
   menuLead: "โอนหัวหน้าปาร์ตี้",
   menuKick: "เชิญออกจากกลุ่ม",
+  menuProfile: "ดูโปรไฟล์",
+  friends: "รายชื่อเพื่อน",
   confirmLead: (name: string) => `โอนตำแหน่งให้ ${name} ใช่ไหม?`,
   confirmLeadHint: "คุณจะเป็นสมาชิกธรรมดา หัวหน้าคนใหม่ตั้งกติกาและชวนเพื่อนได้",
   confirmKick: (name: string) => `เชิญ ${name} ออกจากกลุ่มใช่ไหม?`,

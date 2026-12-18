@@ -2,17 +2,25 @@
 //   npm run beta:backup                         ใช้ค่าตั้งเดียวกับ npm run beta (.env / UPCLASS_SAVE_FILE / UPCLASS_BACKUP_DIR / UPCLASS_BACKUP_KEEP)
 //   npm run beta:backup -- --file <เซฟ> --dir <โฟลเดอร์> --keep 7
 //   npm run beta:backup -- --list               ดูรายการชุดสำรอง
+// --keep = เก็บกี่วัน: ชุดล่าสุดของแต่ละวัน นับเฉพาะวันที่มีชุดสำรอง (+ 3 ชุดล่าสุดเสมอ) · ไม่ใส่ --dir = UPCLASS_BACKUP_DIR หรือ backups ข้างไฟล์เซฟ
+// ชุดใหม่ตรวจไม่ผ่าน = ไม่ลบชุดเก่า จบด้วยรหัส 1 (G17.11 แชมป์ 17 ธ.ค.)
 // ใช้กับตัวตั้งเวลาของเครื่องได้ (Task Scheduler / cron) ถ้าไม่ใช้ตัวตั้งเวลาในเซิร์ฟเวอร์ (UPCLASS_BACKUP_EVERY_HOURS)
 import { existsSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { parseArgs } from "node:util";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const args = process.argv.slice(2);
-const opt = (name) => {
-  const i = args.indexOf(`--${name}`);
-  return i >= 0 && args[i + 1] && !args[i + 1].startsWith("--") ? args[i + 1] : undefined;
-};
+let values;
+try {
+  ({ values } = parseArgs({
+    options: { file: { type: "string" }, dir: { type: "string" }, keep: { type: "string" }, list: { type: "boolean" } },
+    allowPositionals: false,
+  }));
+} catch (err) {
+  console.error(`${err instanceof Error ? err.message : err}\nใช้: npm run beta:backup -- [--file <เซฟ>] [--dir <โฟลเดอร์>] [--keep <วัน>] [--list]`);
+  process.exit(2);
+}
 if (existsSync(join(root, ".env"))) process.loadEnvFile(join(root, ".env"));
 process.env.UPCLASS_ENV = "production";
 // สำรองไม่ต้องใช้รหัสเชิญ: ไม่ให้กติกาของการเปิดเซิร์ฟเวอร์มาขวาง
@@ -24,26 +32,30 @@ const { readBetaConfig } = await import(pathToFileURL(join(root, "packages/serve
 const { backupSave, inspectSave, listBackups } = await import(pathToFileURL(join(root, "packages/server/src/beta/backup.ts")).href);
 
 const cfg = readBetaConfig(process.env);
-const file = resolve(opt("file") ?? cfg.saveFile);
-const dir = resolve(opt("dir") ?? cfg.backup.dir);
-const keep = Number(opt("keep") ?? cfg.backup.keep);
+const file = resolve(values.file ?? cfg.saveFile);
+const dir = resolve(values.dir ?? (process.env.UPCLASS_BACKUP_DIR?.trim() ? cfg.backup.dir : join(dirname(file), "backups")));
+const keepArg = Number(values.keep ?? cfg.backup.keep);
+const keep = Number.isInteger(keepArg) && keepArg > 0 ? keepArg : 7;
 
-if (args.includes("--list")) {
+if (values.list) {
   const list = listBackups(file, dir);
   if (list.length === 0) console.log(`ยังไม่มีชุดสำรองของ ${file} ใน ${dir}`);
   for (const f of list) {
-    const info = inspectSave(f);
+    let info;
+    try {
+      info = inspectSave(f);
+    } catch (err) {
+      info = { ok: false, problem: err instanceof Error ? err.message : String(err), schemaVersion: 0, players: 0 };
+    }
     console.log(`${f}  ${info.ok ? "ใช้ได้" : `เสีย (${info.problem})`}  รุ่น ${info.schemaVersion}  ผู้เล่น ${info.players}`);
   }
   process.exit(0);
 }
 
 try {
-  const r = backupSave(file, dir, Number.isInteger(keep) && keep > 0 ? keep : 7);
-  const info = inspectSave(r.file);
-  console.log(`สำรองแล้ว: ${r.file} (${Math.round(r.bytes / 1024)} KB, ${r.ms} ms) · ผู้เล่น ${info.players} · รุ่นข้อมูล ${info.schemaVersion} · ตรวจไฟล์ ${info.ok ? "ผ่าน" : "ไม่ผ่าน"}`);
-  if (r.removed.length > 0) console.log(`ลบชุดเก่า ${r.removed.length} ชุด (เก็บไว้ ${keep} ชุด)`);
-  if (!info.ok) process.exit(1);
+  const r = backupSave(file, dir, keep);
+  console.log(`สำรองแล้ว: ${r.file} (${Math.round(r.bytes / 1024)} KB, ${r.ms} ms) · ผู้เล่น ${r.players} · รุ่นข้อมูล ${r.schemaVersion} · ตรวจไฟล์ผ่าน`);
+  if (r.removed.length > 0) console.log(`ลบชุดเก่า ${r.removed.length} ชุด (เก็บชุดล่าสุดของ ${keep} วันล่าสุดที่มีชุดสำรอง + 3 ชุดล่าสุด)`);
 } catch (err) {
   console.error(`สำรองไม่สำเร็จ: ${err instanceof Error ? err.message : err}`);
   process.exit(1);

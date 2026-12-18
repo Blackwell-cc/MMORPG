@@ -6,6 +6,8 @@ import { MEADOW_V64_CROSSINGS, MEADOW_V64_SOURCE } from "../../src/data/meadow-v
 import { compileCollision, emptyCollisionWorld, isBlocked, moveBody, nearestFree, pushOut } from "../../src/rules/collision.ts";
 import { PLAYER } from "../../src/data/player.ts";
 import { FIRST_MAP } from "../../src/constants.ts";
+import { HOLLOWWOOD_OPEN } from "../../src/data/meadow-gates.ts";
+import { CRYSTAL_OPEN } from "../../src/data/west-access.ts";
 
 const R = PLAYER.bodyRadius;
 
@@ -75,8 +77,8 @@ test("ผังทุ่งใบอ่อน v64: รู้จักของ�
   assert.equal(MEADOW_01.height, FIRST_MAP.height);
   assert.deepEqual([MEADOW_01.width, MEADOW_01.height], [7680, 4320]);
   assert.equal(MEADOW_01.paintedInGround, false);
-  assert.equal(MEADOW_01.props.length, 943);
-  assert.equal(MEADOW.circles.length + MEADOW.rects.length, 1186);
+  assert.equal(MEADOW_01.props.length, 937);
+  assert.equal(MEADOW.circles.length + MEADOW.rects.length, 1177);
   for (const p of MEADOW_01.props) assert.ok(PROP_DEFS[p.id], `รู้จัก ${p.id}`);
   const { x, y, clearRadius } = MEADOW_01.spawn;
   assert.deepEqual([x, y], [3840, 2160]);
@@ -135,8 +137,10 @@ test("ผังทุ่งใบอ่อน v64: พื้นเดินถ�
   assert.equal(MEADOW_01.landmarks?.length, 11);
   for (const l of MEADOW_01.landmarks ?? []) assert.ok(f.reachable(l.x, l.y), `ถึง ${l.name} (${l.x},${l.y})`);
   for (const link of MEADOW_01.links ?? []) {
-    // ประตูเมืองเปิดไปลานกิลด์แล้ว (v68) ถ้ำยังปิด
-    assert.equal(link.to, link.id === "town-gate" ? "town-01" : null, `ปลายทางของ ${link.label}`);
+    // ประตูเมืองเปิดไปลานกิลด์แล้ว (v68) ถ้ำยังปิด · (แชมป์ G9.33) ทางป่าโพรงไม้เปิดเฉพาะเมื่อ UPCLASS_HOLLOWWOOD=1
+    const to = link.id === "town-gate" ? "town-01" : link.id === "hollow-gate" && HOLLOWWOOD_OPEN ? "hollowwood-01"
+      : link.id === "crystal-gate" && CRYSTAL_OPEN ? "crystal-cavern-01" : null;
+    assert.equal(link.to, to, `ปลายทางของ ${link.label}`);
     assert.equal(isBlocked(MEADOW, link.x, link.y, R), false, `กลางจุดเชื่อม ${link.label} ยืนได้`);
     assert.equal(isBlocked(MEADOW, link.arrive.x, link.arrive.y, R), false, `จุดกลับมาของ ${link.label} ยืนได้`);
     assert.ok(Math.hypot(link.arrive.x - link.x, link.arrive.y - link.y) > link.radius + R, "จุดกลับมาอยู่นอกวงจุดเชื่อม");

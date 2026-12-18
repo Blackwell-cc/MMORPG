@@ -444,6 +444,174 @@
       "sourceBytes": 4440653,
       "bytes": 747760,
       "quality": 90
+    },
+    "hollowwood-01": {
+      "file": "hollowwood-01.webp",
+      "cell": [
+        1920,
+        1080
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 7680,
+      "worldHeight": 4320,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "G9.31 · art/final/hollowwood/layout.json",
+      "sourceId": "hollowwood-01",
+      "bytes": 808698,
+      "quality": 92
+    },
+    "forest-stairs-01": {
+      "file": "forest-stairs-01.webp",
+      "cell": [
+        1920,
+        1080
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 6208,
+      "worldHeight": 3492,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "G9.49 · art/final/six-fields/forest-stairs-01/layout.json",
+      "sourceId": "forest-stairs-01",
+      "bytes": 1040798,
+      "quality": 94
+    },
+    "watchtower-01": {
+      "file": "watchtower-01.webp",
+      "cell": [
+        1920,
+        1080
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 4800,
+      "worldHeight": 2700,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "G9.49 · art/final/six-fields/watchtower-01/layout.json",
+      "sourceId": "watchtower-01",
+      "bytes": 1077674,
+      "quality": 94
+    },
+    "caravan-camp-01": {
+      "file": "caravan-camp-01.webp",
+      "cell": [
+        1920,
+        1080
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 8208,
+      "worldHeight": 4617,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "G9.49 · art/final/six-fields/caravan-camp-01/layout.json",
+      "sourceId": "caravan-camp-01",
+      "bytes": 1078420,
+      "quality": 94
+    },
+    "windmill-bluff-01": {
+      "file": "windmill-bluff-01.webp",
+      "cell": [
+        1920,
+        1080
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 5136,
+      "worldHeight": 2889,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "G9.49 · art/final/six-fields/windmill-bluff-01/layout.json",
+      "sourceId": "windmill-bluff-01",
+      "bytes": 1080548,
+      "quality": 94
+    },
+    "amber-root-01": {
+      "file": "amber-root-01.webp",
+      "cell": [
+        1920,
+        1080
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 8416,
+      "worldHeight": 4734,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "G9.49 · art/final/six-fields/amber-root-01/layout.json",
+      "sourceId": "amber-root-01",
+      "bytes": 1075638,
+      "quality": 94
+    },
+    "crystal-cavern-01": {
+      "file": "crystal-cavern-01.webp",
+      "cell": [
+        1920,
+        1080
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 5616,
+      "worldHeight": 3159,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "approved",
+      "source": "G9.49 · art/final/six-fields/crystal-cavern-01/layout.json",
+      "sourceId": "crystal-cavern-01",
+      "bytes": 992418,
+      "quality": 94
     }
   }
 }

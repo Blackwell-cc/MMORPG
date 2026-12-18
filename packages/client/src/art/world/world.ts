@@ -7,7 +7,9 @@ import Phaser from "phaser";
 import type { AreaShape, MonsterMode } from "@upclass/shared";
 import { getMove } from "@upclass/shared/data/moves.ts";
 import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
+import { drawElement, monsterCaption } from "./monster-mark.ts";
 import { FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
+import { paintMeadow } from "./paint-meadow.ts";
 import { fieldRange, paintVillage } from "./paint-village.ts";
 import type { MapLayout } from "@upclass/shared/data/maps.ts";
 import type { CollisionWorld } from "@upclass/shared/rules/collision.ts";
@@ -25,6 +27,7 @@ import type {
   SpeakerArt,
   SwingSpec,
   TelegraphHandle,
+  ScreenRect,
   Vec2,
   WorldRenderer,
 } from "../../view/renderer.ts";
@@ -49,6 +52,7 @@ import {
 import { paintDash, durationS as DASH_FX_S } from "./codex/dash-v82/paint-dash.mjs";
 import { paintWalkMarker, durationS as WALK_FX_S } from "./codex/walk-marker-v96/paint-walk-marker.mjs";
 import { ICON_COIN, iconRect, worldImages, type WorldImages } from "./assets.ts";
+import { MageArt } from "./mage-art.ts";
 import { makeAction, poseTime, WarriorView } from "./warrior.ts";
 import { RIG_ON, type RigArt } from "./warrior-rig.ts";
 import { IMPACT_GRACE_S, strikeOf, type StrikeRun } from "./warrior-strikes.ts";
@@ -80,12 +84,11 @@ const DROP_ART = new Map<string, HTMLImageElement>();
 const DROP_ICON_HEIGHT = 34;
 
 /**
- * ขนาดภาพของตกบนพื้นเทียบกับภาพเดิมของ Codex (r8 13 ธ.ค.: เจ้าของให้เล็กลงราว 60%)
+ * G7.27 ขยายสองเท่าจาก 0.4 โดยไม่แตะระยะเก็บของ
  * ใช้กับเงา วงแสง ไอคอน ระยะเด้ง และภาพลอยเข้าตัว · ระยะเก็บของไม่เกี่ยว (กติกาเซิร์ฟเวอร์)
  */
-export const DROP_ART_SCALE = 0.4;
-/** ป้ายชื่อของตก (หน่วยเดโม): 13 = ราว 16 พิกเซลบนจอ เดิม 15 · ห่างใต้จุดของ 18 หน่วย (เดิม 31) */
-const DROP_LABEL = { size: 13, below: 18 } as const;
+export const DROP_ART_SCALE = 0.8;
+const DROP_LABEL = { size: (13 * 0.8) / UNIT, below: 17, height: 18 / UNIT, pad: 7 / UNIT } as const;
 
 /** มุมนอนของท่าล้มชั่วคราว (เรเดียน) เกือบราบพื้น */
 const LIE_ANGLE = Math.PI * 0.46;
@@ -228,6 +231,7 @@ export class ArtWorld implements WorldRenderer {
   private readonly npcs = new Set<NpcArtView>();
   private worldW = 0;
   private worldH = 0;
+  private readonly mage = new MageArt();
   private readonly players = new Map<string, WarriorView>();
   /** ภาพท่าพุ่ง V82 ต่อผู้เล่น (ฉากส่งทุกเฟรมผ่าน PlayerSprite.setDash) · ชั้นท่าพุ่งของลูกทีม ง รอบ 11 */
   private readonly dashFx = new Map<string, DashFx>();
@@ -249,6 +253,11 @@ export class ArtWorld implements WorldRenderer {
   /** (แชมป์ G10.19) เครื่องหมายเควสปัจจุบัน และกรอบคลิกของมันในพิกัดโลก (วัดตอนวาด) */
   private questMarkSpec?: { npcId: string; kind: QuestMarkKind };
   private questMarkHit?: { npcId: string; x: number; y: number; hw: number; hh: number };
+  /** (G9.25) กรอบ HUD บนจอ ให้ป้ายประตูหมู่บ้านหลบ */
+  private hudFrames: () => readonly ScreenRect[] = () => [];
+  /** (G9.25) ป้ายประตูที่วาดในเฟรมล่าสุด (กล่อง CSS px และวิธีวาง) ให้ e2e ตรวจ */
+  private gateSigns: { id: string; box: ScreenRect; how: string }[] = [];
+  readonly gateSignLog = () => this.gateSigns;
   private shakeAt = -20;
   private shakeStrength = 0;
   private audio: AudioContext | undefined;
@@ -314,6 +323,10 @@ export class ArtWorld implements WorldRenderer {
 
   // ---------- WorldRenderer ----------
 
+  setHudFrames(read: () => readonly ScreenRect[]): void {
+    this.hudFrames = read;
+  }
+
   createGround(width: number, height: number): void {
     // เปลี่ยนแมพแล้วขนาดโลกเปลี่ยน: พื้นสำรองต้องสร้างใหม่ตามขนาดใหม่
     if (width !== this.worldW || height !== this.worldH) this.ground = undefined;
@@ -337,7 +350,7 @@ export class ArtWorld implements WorldRenderer {
     const art =
       old && old.layout.id === layout.id
         ? old
-        : !layout.paintedInGround && hasMapArt(layout.id)
+        : hasMapArt(layout.id)
           ? new MapArt(layout, () => Math.min(2, window.devicePixelRatio || 1) * this.decodeScale())
           : undefined;
     if (old && old !== art) old.dispose();
@@ -369,11 +382,25 @@ export class ArtWorld implements WorldRenderer {
     return this.props?.art?.stats();
   }
 
+  magePortrait() {
+    const img = this.ensureArt();
+    return img ? this.mage.portrait(img) : undefined;
+  }
+  mageCast(e: import("@upclass/shared").ActionEvent, elapsed: number): void {
+    this.mage.cast(e, nowS()-elapsed/1000);
+  }
+  mageBolt(e: import("@upclass/shared").MageBoltEvent, elapsed: number): void {
+    this.mage.launch(e, nowS()-elapsed/1000);
+  }
+  mageImpact(actionId: string): void { this.mage.contact(actionId, nowS(), this.monsters); }
+  cancelMage(id: string): void { this.mage.cancel(id); }
+
   createPlayer(init: { id: string; isSelf: boolean }): PlayerSprite {
     const view = new WarriorView(init.id, init.isSelf);
     this.players.set(init.id, view);
     const world = this;
     return {
+      setMageTrial: (enabled) => this.mage.set(init.id, enabled),
       setPosition: (x, y) => view.moveTo(x, y, nowS()),
       setFacing: (angle) => view.setFacingAngle(angle),
       setHp: (hp, maxHp) => {
@@ -393,6 +420,7 @@ export class ArtWorld implements WorldRenderer {
       setDash: (fx) => {
         if (world.players.get(init.id) !== view) return;
         view.dash = fx ?? undefined;
+        if (fx) world.mage.cancel(init.id);
         if (fx) world.dashFx.set(init.id, fx);
         else world.dashFx.delete(init.id);
       },
@@ -406,6 +434,7 @@ export class ArtWorld implements WorldRenderer {
       setWard: (leftMs: number, rank: number) => view.rig.setWard(leftMs / 1000, rank, nowS()),
       destroy: () => {
         if (world.players.get(init.id) === view) {
+          world.mage.set(init.id, false);
           world.players.delete(init.id);
           world.dashFx.delete(init.id);
         }
@@ -604,6 +633,11 @@ export class ArtWorld implements WorldRenderer {
       // คำว่า BREAK วาดโดย break-fx.mjs ของ Codex ที่ตัวมอนแล้ว จึงไม่ส่ง broke ให้ตัววาดเลข (ไม่ซ้ำสองคำ)
       const part = splitDamage({ damage: spec.amount, ...(spec.absorbed !== undefined ? { absorbed: spec.absorbed } : {}), ...(spec.bonusPct !== undefined ? { bonusPct: spec.bonusPct } : {}) });
       const showMain = part.hp > 0 || part.shield === 0;
+      // G5-c19. Separate the two damage readouts when a mob catches the Mage.
+      // Only the text moves. Leave the spark and hit coordinates on the mob.
+      const hero = this.selfView();
+      const close = hero && this.mage.has(hero.id) && Math.abs(x-hero.x) < 86 && Math.abs(y-hero.y) < 115;
+      const readout = close ? hero.x + (x < hero.x ? -82 : 82) : undefined;
       if (showMain) {
         this.effects.push({
           type: "hit",
@@ -614,13 +648,14 @@ export class ArtWorld implements WorldRenderer {
           exposed: false,
           time: now,
           damage: part.hp,
+          ...(readout !== undefined ? { numberX: readout - 18 } : {}),
           x,
           y,
           id: spec.targetId ?? "",
           angle,
         });
       }
-      if (part.shield > 0) this.shieldNumbers.push({ time: now, x, y, amount: part.shield });
+      if (part.shield > 0) this.shieldNumbers.push({ time: now, x: readout === undefined ? x : readout + 26, y, amount: part.shield });
       if (part.bonusPct > 0 && part.hp > 0) this.bonusTags.push({ time: now, x, y, pct: part.bonusPct });
       if (this.shieldNumbers.length > 24) this.shieldNumbers.shift();
       if (this.bonusTags.length > 24) this.bonusTags.shift();
@@ -650,7 +685,7 @@ export class ArtWorld implements WorldRenderer {
         time: now,
         angle,
         amount: spec.amount,
-        x: p.x,
+        x: p.isSelf && this.mage.has(p.id) ? p.x + (from && from.x < p.x ? 69 : -69) : p.x,
         y: p.y,
         contactX: from ? (from.x + p.x) / 2 - 3 : p.x,
         contactY: p.y - 37,
@@ -957,12 +992,18 @@ export class ArtWorld implements WorldRenderer {
     // แสงจุดคลิกเดิน V96.4: หลังพื้น สะพาน และท่าพุ่ง ใต้ตัวละครและวงเตือน พิกเซลโลก (กล้องแปลงพิกัดและซูมครั้งเดียว)
     this.drawWalkMarkers(ctx, view, now);
     const village = this.layout?.id === "town-01" ? this.layout : undefined;
+    const meadow = this.layout && [
+      "meadow-01", "hollowwood-01", "forest-stairs-01", "watchtower-01",
+      "caravan-camp-01", "windmill-bluff-01", "amber-root-01", "crystal-cavern-01",
+    ].includes(this.layout.id) ? this.layout : undefined;
+    const gateTime = (REDUCED_MOTION?.matches ?? CALM) ? 0 : now;
     let gatePlayer: {x:number;y:number;level:number} | undefined;
-    if (village) {
+    if (village || meadow) {
       for (const p of this.players.values()) {
         if (p.isSelf) { gatePlayer = { x:p.wx, y:p.wy, level:p.level }; break; }
       }
-      if (gatePlayer) paintVillage(ctx, "floor", village.links ?? [], view, gatePlayer, zoom, (REDUCED_MOTION?.matches ?? CALM) ? 0 : now, VILLAGE_RANGES);
+      if (gatePlayer && village) paintVillage(ctx, "floor", village.links ?? [], view, gatePlayer, zoom, gateTime, VILLAGE_RANGES);
+      if (gatePlayer && meadow) paintMeadow(ctx, "floor", meadow.links ?? [], view, gatePlayer, zoom, gateTime);
     }
 
     // จากนี้วาดในหน่วยเดโม
@@ -1038,6 +1079,7 @@ export class ArtWorld implements WorldRenderer {
     }
     actors.sort((a, b) => a.y - b.y);
     for (const a of actors) a.draw();
+    this.mage.front(ctx, now, CALM, this.monsters);
     // ?debug=collide: เส้นขอบชนทับภาพทุกอย่าง จะได้เทียบกับภาพได้ชัด
     if (this.props) {
       ctx.save();
@@ -1069,23 +1111,51 @@ export class ArtWorld implements WorldRenderer {
     for (const p of this.players.values()) this.drawLevelUp(ctx, p, now, true);
 
     // ป้ายบนหัว: แถบ HP มอน ไอคอนของตก (ลำดับเดียวกับเดโม: ของอยู่บนตัวละคร) ชื่อผู้เล่น ชื่อของ เลขดาเมจ
-    for (const m of this.monsters.values()) m.drawBar(ctx, now);
-    this.drawDropIcons(ctx, now);
-    for (const m of this.monsters.values()) this.drawTargetName(ctx, m, now);
+    // A monster running from below can put its caption and bars over
+    // the caster's face. Keep both together at its feet while they overlap.
+    const local = this.selfView();
+    const mage = local && this.mage.has(local.id) ? local : undefined;
+    const lowered = new Set<SlimeView>();
+    for (const m of this.monsters.values()) {
+      if (mage && !m.hidden && m.hp > 0 && !m.stunLook(now) &&
+          Math.abs(m.x - mage.x) < 79 && m.y >= mage.y - 8 && m.y < mage.y + 116) {
+        lowered.add(m);
+        ctx.save();
+        ctx.translate(0, m.barOffset() + 34);
+        m.drawBar(ctx, now);
+        ctx.restore();
+      } else m.drawBar(ctx, now);
+    }
+    this.drawDropForeground(ctx, now);
+    if (displaySettings.on("targetName")) {
+      ctx.save();
+      for (const m of this.monsters.values()) {
+        if (m.hidden || m.hp <= 0 || m.wx < view.x - 170 || m.wx > view.right + 170 ||
+            m.wy < view.y - 130 || m.wy > view.bottom + 200) continue;
+        this.drawMonsterLabel(ctx, m, now, lowered.has(m));
+      }
+      ctx.restore();
+    }
     this.drawTownTags(ctx, view, now);
-    if (village && gatePlayer) {
+    this.gateSigns = [];
+    if ((village || meadow) && gatePlayer) {
       ctx.save();
       ctx.scale(1 / UNIT, 1 / UNIT);
-      paintVillage(ctx, "sign", village.links ?? [], view, gatePlayer, zoom, 0, VILLAGE_RANGES);
+      // (G9.25 G9.30) ป้ายทั้งสองแมพหลบกรอบ HUD ที่วัดจากจอจริง
+      const avoid = { frames: this.hudFrames(), onPlaced: (id: string, box: ScreenRect, how: string) => this.gateSigns.push({ id, box, how }) };
+      if (meadow) paintMeadow(ctx, "sign", meadow.links ?? [], view, gatePlayer, zoom, 0, avoid);
+      // (G9.50) ป้าย "เลเวลทดลอง" ของ Codex เฉพาะประตูที่เปิดด้วยสวิตช์แล้ว · ปิดสวิตช์ = ป้ายเหมือนเดิม
+      const trial = ["steps-gate", "camp-gate", "amber-gate"].filter((id) => village?.links?.some((l) => l.id === id && l.to));
+      if (village) paintVillage(ctx, "sign", village.links ?? [], view, gatePlayer, zoom, 0, VILLAGE_RANGES, trial, avoid);
       ctx.restore();
     }
     this.drawNameplates(ctx);
-    this.drawDropsLabels(ctx);
     for (const p of this.players.values()) if (p.hurt) paintWarriorHurt(ctx, p.hurt, now, img.hurtFx, CALM);
-    const mobs = [...this.monsters.values()].map((m) => [m, { visible: !m.hidden, x: m.x, y: m.y }]);
+    const mobs = [...this.monsters.values()].map((m) => [m, { visible: !m.hidden && !(m.targeted && lowered.has(m)), x: m.x, y: m.y }]);
     // (G15.16) สวิตช์ "แสดงตัวเลขความเสียหาย" ในหน้าตั้งค่า หมวดหน้าจอ: ปิด = ไม่วาดเลขดาเมจ เลขโล่ และป้ายโบนัส
     if (displaySettings.on("damageNumbers")) {
-      paintNumbers(ctx, this.effects, now, CALM, mobs);
+      const numbers = mage ? this.effects.map(e => typeof e.numberX === "number" ? { ...e, x: e.numberX } : e) : this.effects;
+      paintNumbers(ctx, numbers, now, CALM, mobs);
       this.drawShieldNumbers(ctx, now);
     }
     this.drawDodges(ctx, now);
@@ -1293,6 +1363,13 @@ export class ArtWorld implements WorldRenderer {
 
   private drawWarrior(ctx: CanvasRenderingContext2D, img: WorldImages, p: WarriorView, now: number, calm: boolean): void {
     this.drawLevelUp(ctx, p, now, false);
+    if (this.mage.has(p.id)) {
+      ctx.save();
+      if (p.disconnected) ctx.globalAlpha *= .4;
+      this.mage.draw(ctx, img, p, now, calm, this.monsters);
+      ctx.restore();
+      return;
+    }
     const frame = p.frame(now);
     ctx.save();
     if (p.disconnected) ctx.globalAlpha = 0.4;
@@ -1412,6 +1489,12 @@ export class ArtWorld implements WorldRenderer {
     }
   }
 
+  // Draw two complete passes: a later drop's caption must never cover an earlier icon.
+  private drawDropForeground(ctx: CanvasRenderingContext2D, now: number): void {
+    this.drawDropsLabels(ctx);
+    this.drawDropIcons(ctx, now);
+  }
+
   /** ไอคอนของตก ลอยเด้งเบา ๆ วาดทับตัวละครแบบเดโม จะได้ไม่ถูกตัวละครบัง */
   private drawDropIcons(ctx: CanvasRenderingContext2D, now: number): void {
     for (const d of this.drops.values()) {
@@ -1428,15 +1511,29 @@ export class ArtWorld implements WorldRenderer {
   }
 
   private drawDropsLabels(ctx: CanvasRenderingContext2D): void {
-    const { label } = this.loot;
+    ctx.save();
     for (const d of this.drops.values()) {
       if (!d.inRange && d.claim === "other") continue;
       const x = toDemo(d.wx);
       const y = toDemo(d.wy);
       const name = itemLabel(d.itemTypeId, d.qty);
       const ly = y + DROP_LABEL.below;
-      atScreenSize(ctx, x, ly, this.labelZoom, () => label(d.inRange ? `F · ${name}` : name, x, ly, d.inRange ? "#caf9ff" : "#fffaf0", DROP_LABEL.size));
+      atScreenSize(ctx, x, ly, this.labelZoom, () => {
+        const { size, height, pad } = DROP_LABEL;
+        const text = d.inRange ? `F · ${name}` : name;
+        ctx.font = `600 ${size}px ${NAME_FONT}`;
+        const width = ctx.measureText(text).width + pad * 2;
+        ctx.beginPath();
+        ctx.roundRect(x - width / 2, ly - height / 2, width, height, height / 2);
+        ctx.fillStyle = "rgba(0,0,0,0.48)";
+        ctx.fill();
+        ctx.strokeStyle = d.inRange ? "#aff7ff80" : "#fff2ce44";
+        ctx.lineWidth = 1 / UNIT;
+        ctx.stroke();
+        v34Text(ctx, text, x, ly, size, 1.6 / UNIT, d.inRange ? "#d1fbff" : "#fffaf0");
+      });
     }
+    ctx.restore();
   }
 
   private drawItemIcon(ctx: CanvasRenderingContext2D, itemTypeId: string, x: number, y: number, s: number): void {
@@ -1455,7 +1552,7 @@ export class ArtWorld implements WorldRenderer {
   }
 
   /**
-   * (ลูกทีม ค รอบ 12) ของตกที่มีภาพ V93 (ตอนนี้เยลลี่ png/jelly.png): ตัวภาพสูงเท่าวุ้นที่วาดเดิม (DROP_ICON_HEIGHT × s ≈ 13 px ที่กล้องเริ่มต้น)
+   * (ลูกทีม ค รอบ 12) ของตกที่มีภาพ V93 (ตอนนี้เยลลี่ png/jelly.png): ตัวภาพสูงเท่าวุ้นที่วาดเดิม (DROP_ICON_HEIGHT × s ≈ 27 หน่วยเดโม ที่กล้องเริ่มต้น)
    * เงาและจังหวะเด้งยังมาจาก drawDrops เหมือนเดิม · คืน false ระหว่างที่ภาพยังโหลดไม่เสร็จ ให้ใช้ตัววาดเดิมไปก่อน
    */
   private drawDropArt(ctx: CanvasRenderingContext2D, itemTypeId: string, x: number, y: number, s: number): boolean {
@@ -1605,7 +1702,7 @@ export class ArtWorld implements WorldRenderer {
     // (G5.19) ยกป้ายหนีตัวที่กระโดดหรือชูดาบตอนร่ายสกิล (พิกเซลโลก → หน่วยเดโม)
     const now = nowS();
     const calm = REDUCED_MOTION ? REDUCED_MOTION.matches : CALM;
-    const rigLift = (p: WarriorView): number => (RIG_ON ? toDemo(p.rig.labelLift(now, calm)) : 0);
+    const rigLift = (p: WarriorView): number => this.mage.has(p.id) ? toDemo(18) : (RIG_ON ? toDemo(p.rig.labelLift(now, calm)) : 0);
     // V80: ป้ายคงขนาดบนจอ (s = 1/ซูม) ยึดที่ขอบล่างป้าย (-132) กรอบที่ใช้หลบกันจึงสูง 38·s
     const s = this.labelZoom > 0 ? 1 / this.labelZoom : 1;
     let lifts: Map<string, number> | undefined;
@@ -1640,16 +1737,23 @@ export class ArtWorld implements WorldRenderer {
     });
   }
 
-  /** ชื่อมอนที่ล็อกเป้าอยู่ แสดงเฉพาะตัวที่ล็อก ตามแบบ V34 (ไม่มีเลเวลมอนในวง 1) */
-  private drawTargetName(ctx: CanvasRenderingContext2D, m: SlimeView, now: number): void {
-    // (G15.16) สวิตช์ "แสดงชื่อมอนสเตอร์" ในหน้าตั้งค่า หมวดการเล่น
-    if (!m.targeted || m.hidden || m.hp <= 0 || !displaySettings.on("targetName")) return;
-    // (G6.23) ระหว่างสตัน ชื่อหลบให้คำ BREAK และดาววน ป้ายโบนัส/เวลาใต้เท้าแทน (แบบ paint.mjs ที่สลับชื่อเป็นป้ายสตัน)
-    if (m.stunLook(now)) return;
-    const baseName = MONSTER_TYPES[m.typeId]?.name;
-    const name = baseName && (m.level === undefined ? baseName : `Lv. ${m.level}  ${baseName}`);
-    const at = m.y - m.barOffset() - 18;
-    if (name) atScreenSize(ctx, m.x, at, this.labelZoom, () => v34Text(ctx, name, m.x, at, 16 / UNIT, 4 / UNIT));
+  /** ทุกตัวแสดงเลเวลและธาตุ ตัวที่เลือกมีชื่อด้วย */
+  private drawMonsterLabel(ctx: CanvasRenderingContext2D, m: SlimeView, now: number, below: boolean): void {
+    const stunned = !!m.stunLook(now);
+    const selected = m.targeted && !stunned;
+    const caption = monsterCaption(m.typeId, selected);
+    if (!caption) return;
+    // Keep BREAK, stars and bonus timer readable. A lowered bar already has a gap for its caption.
+    const at = stunned ? m.y + 83 : below ? m.y + 16 : m.y - m.barOffset() - 15;
+    const size = (selected ? 15 : 13) / UNIT;
+    const icon = (selected ? 20 : 17) / UNIT;
+    atScreenSize(ctx, m.x, at, this.labelZoom, () => {
+      ctx.font = `600 ${size}px ${NAME_FONT}`;
+      const width = ctx.measureText(caption).width;
+      const offset = (icon + 3 / UNIT) / 2;
+      drawElement(ctx, m.typeId, m.x - (width + 3 / UNIT) / 2, at, icon);
+      v34Text(ctx, caption, m.x + offset, at, size, (selected ? 4 : 3) / UNIT);
+    });
   }
 }
 
@@ -1678,7 +1782,7 @@ function nameplateText(p: WarriorView): string {
 }
 
 /** ตัวอักษรขาวขอบเข้มแบบ txt() ใน V34 */
-function v34Text(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, stroke: number): void {
+function v34Text(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, stroke: number, color = "#fffaf0"): void {
   ctx.font = `600 ${size}px ${NAME_FONT}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
@@ -1686,7 +1790,7 @@ function v34Text(ctx: CanvasRenderingContext2D, text: string, x: number, y: numb
   ctx.lineWidth = stroke;
   ctx.strokeStyle = "#302128";
   ctx.strokeText(text, x, y);
-  ctx.fillStyle = "#fffaf0";
+  ctx.fillStyle = color;
   ctx.fillText(text, x, y);
 }
 
@@ -1807,5 +1911,5 @@ class DashLayerLog {
   }
 }
 
-// Only confirmed monster data is shown in the game.
-const VILLAGE_RANGES = { "meadow-gate": fieldRange(FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES) };
+// Meadow uses live monster data. The three other gate signs mark their ranges as provisional.
+const VILLAGE_RANGES = { "amber-gate": [7,10] as const, "camp-gate": [6,9] as const, "steps-gate": [3,5] as const, "meadow-gate": fieldRange(FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES) };

@@ -1,0 +1,14 @@
+/** Physical keys also work while the OS keyboard layout is Thai. */
+export const MENU_KEYS = { bag: "I", skills: "K", quest: "J", map: "M", party: "P" } as const;
+export type MenuShortcut = keyof typeof MENU_KEYS;
+const actions = new Map((Object.keys(MENU_KEYS) as MenuShortcut[]).map(action => ["Key" + MENU_KEYS[action], action]));
+
+export function menuShortcut(e: Pick<KeyboardEvent, "code" | "ctrlKey" | "metaKey" | "altKey" | "shiftKey" |
+  "defaultPrevented" | "repeat" | "isComposing">): MenuShortcut | undefined {
+  if (e.defaultPrevented || e.isComposing || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+  return actions.get(e.code);
+}
+
+export function menuKeyHint(action: string): string | undefined {
+  return Object.hasOwn(MENU_KEYS, action) ? MENU_KEYS[action as MenuShortcut] : undefined;
+}

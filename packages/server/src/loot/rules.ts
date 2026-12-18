@@ -2,7 +2,7 @@
 // วง 2 จะเปลี่ยนความจุเป็นน้ำหนักหน่วย WT ตาม 05-plan.md หัวข้อ "กระเป๋านับน้ำหนัก"
 
 /** จำนวนกองสูงสุดในกระเป๋า วง 1 ยังไม่จำกัดน้ำหนัก ใช้เพดานใหญ่ ๆ นี้แทน เกินแล้วตอบ "bag-full" (ทดลอง) */
-export const BAG_MAX_STACKS = 200;
+export { BAG_MAX_STACKS } from "@upclass/shared/data/bag-cap.ts";
 
 /** จำนวนสูงสุดต่อกองสำรอง ใช้เฉพาะชนิดที่ไม่มี maxStack ในตารางของ (shared/data/items.ts) (ทดลอง) */
 export const STACK_MAX_QTY = 9999;

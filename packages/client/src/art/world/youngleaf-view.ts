@@ -72,10 +72,13 @@ function bakePose(look: YoungleafLook, frame: HTMLCanvasElement, state: "idle" |
   const dpr = Math.min(2, Math.max(1, globalThis.devicePixelRatio || 1));
   const s = k * UNIT * 1.25 * dpr;
   const [ax, ay, h] = look.anchor;
-  const ox = Math.max(0, ax - 0.95 * h);
-  const oy = Math.max(0, ay - 1.2 * h);
-  const w = Math.min(512, ax + 0.95 * h) - ox;
-  const hh = Math.min(512, ay + 0.2 * h) - oy;
+  // The 229 px body excludes both ears. Include the full bunny plus headroom
+  // for the 64 px leap and rotating ears, without changing scale or pivot.
+  const fullCell = look.key === "sprout-bun";
+  const ox = fullCell ? 0 : Math.max(0, ax - 0.95 * h);
+  const oy = fullCell ? -80 : Math.max(0, ay - 1.2 * h);
+  const w = fullCell ? 512 : Math.min(512, ax + 0.95 * h) - ox;
+  const hh = fullCell ? 512 - oy : Math.min(512, ay + 0.2 * h) - oy;
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.ceil(w * s));
   canvas.height = Math.max(1, Math.ceil(hh * s));
@@ -115,7 +118,7 @@ export class YoungleafView extends SlimeView {
   }
 
   override barOffset(): number {
-    return WARRIOR_HEIGHT_DEMO * this.look.topVsWarrior + 16;
+    return WARRIOR_HEIGHT_DEMO * this.look.topVsWarrior + (this.look.key === "sprout-bun" ? 30 : 16);
   }
 
   override shadowScale(): number {

@@ -10,6 +10,8 @@ import type { TutorialConfirmStep, TutorialStepId, TutorialTarget } from "./data
 
 /** ตัวเลือกตอนเข้าห้อง */
 export interface JoinOptions {
+  /** G5.8 · ignored unless both playtest gates are on. */
+  mageTrial?: boolean;
   /** รหัสสุ่มที่เก็บในเครื่องผู้เล่น ใช้แทนบัญชีจนถึงวง 4 ห้ามแสดงให้ผู้เล่นอื่นเห็น */
   playerKey: string;
   /** ชื่อตัวละครที่แสดงบนหัว */
@@ -27,6 +29,7 @@ export interface JoinOptions {
 export const C2S = {
   input: "input",
   attack: "attack",
+  mageCancel: "mageCancel",
   pickup: "pickup",
   /**
    * (G11.2 G11.3 แชมป์ ทีม E 16 ธ.ค.) ปาร์ตี้ · ใช้ได้ทั้งทุ่งและเมือง · ทุกข้อความมี requestId · คำตอบ S2C.partyResult · รูปข้อมูลใน party.ts
@@ -40,6 +43,12 @@ export const C2S = {
   partyLead: "partyLead",
   partyFollow: "partyFollow",
   partyRules: "partyRules",
+  /**
+   * (G11.16 G11.17 G11.19 แชมป์ ทีม E 16 ธ.ค.) เพื่อนและโปรไฟล์ · ทุ่งและเมือง · ทุกข้อความมี requestId · รูปข้อมูลใน social.ts
+   * friend = ขอ ตอบรับ ปฏิเสธ ยกเลิก ลบ ติดดาว (FriendMessage) คำตอบ S2C.friendResult · profile = ดูโปรไฟล์ (ProfileMessage) คำตอบ S2C.profileResult
+   */
+  friend: "friend",
+  profile: "profile",
   /** (ลูกทีม ข เพิ่ม 12 ธ.ค.) คุยกับ NPC หรือเปิดกระดาน */
   interact: "interact",
   /** (ลูกทีม ก เพิ่ม 13 ธ.ค.) ขอ Dash (กด Shift) ใช้ได้ทั้งทุ่งและเมือง · ค่าใน data/dash.ts · ดู DashMessage */
@@ -74,6 +83,14 @@ export const C2S = {
   chooseName: "chooseName",
   /** (G10.2 แชมป์ 16 ธ.ค.) บทสอน: ยืนยันสมัครหรือส่งเควสที่เจ้าหน้าที่กิลด์ · คำตอบ S2C.tutorialResult · ดู TutorialConfirmMessage · เมืองเท่านั้น */
   tutorialConfirm: "tutorialConfirm",
+  /** (แชมป์ เพิ่ม 16 ธ.ค. G11.4) ส่งข้อความแชต · คำตอบ S2C.chatResult · ดู ChatSendMessage ใน chat.ts · เมืองและทุ่ง */
+  chatSend: "chatSend",
+  /** (แชมป์ เพิ่ม 16 ธ.ค. G11.5) บล็อก/ปลดบล็อกผู้เล่น · คำตอบ S2C.chatBlocks · ดู ChatBlockMessage */
+  chatBlock: "chatBlock",
+  /** (แชมป์ เพิ่ม 16 ธ.ค. G11.5) รายงานข้อความ · คำตอบ S2C.chatReportResult · ดู ChatReportMessage */
+  chatReport: "chatReport",
+  /** (แชมป์ เพิ่ม 16 ธ.ค. G11.5) ขอรายชื่อที่บล็อกไว้ (ส่งหลังเข้าห้อง) · คำตอบ S2C.chatBlocks · ไม่มีเนื้อหา */
+  chatSync: "chatSync",
 } as const;
 
 /** ทิศที่ผู้เล่นกดเดิน ค่า -1 ถึง 1 เซิร์ฟเวอร์คุมความเร็วเอง ส่งเมื่อทิศเปลี่ยน */
@@ -300,6 +317,7 @@ export interface UseItemMessage {
 
 export const S2C = {
   action: "action",
+  mageBolt: "mageBolt",
   hit: "hit",
   reward: "reward",
   pickupResult: "pickupResult",
@@ -311,6 +329,14 @@ export const S2C = {
   partyInvites: "partyInvites",
   partyResult: "partyResult",
   partyEvent: "partyEvent",
+  /**
+   * (G11.16 G11.17 G11.19 แชมป์ ทีม E 16 ธ.ค.) เพื่อนและโปรไฟล์ · รูปข้อมูลใน social.ts
+   * friends = รายชื่อเพื่อนและคำขอทั้งก้อน (FriendsSnapshot) · friendResult = ผลคำขอ · friendEvent = แจ้งสั้น · profileResult = โปรไฟล์ (ProfileResult)
+   */
+  friends: "friends",
+  friendResult: "friendResult",
+  friendEvent: "friendEvent",
+  profileResult: "profileResult",
   inventory: "inventory",
   rejected: "rejected",
   /** (ลูกทีม ข เพิ่ม 12 ธ.ค.) คำตอบของ C2S.interact · ปฏิเสธส่งเป็น rejected: too-far / not-interactive / unknown-target */
@@ -354,6 +380,14 @@ export const S2C = {
   tutorial: "tutorial",
   /** (G10.2 แชมป์ 16 ธ.ค.) คำตอบของ C2S.tutorialConfirm · ดู TutorialResult */
   tutorialResult: "tutorialResult",
+  /** (แชมป์ เพิ่ม 16 ธ.ค. G11.4) ข้อความแชตที่ส่งถึงเรา (รวมข้อความของเราเอง) · ดู ChatEvent */
+  chat: "chat",
+  /** (แชมป์ เพิ่ม 16 ธ.ค. G11.4) คำตอบของ C2S.chatSend · ดู ChatResult */
+  chatResult: "chatResult",
+  /** (แชมป์ เพิ่ม 16 ธ.ค. G11.5) รายชื่อที่เราบล็อก · ดู ChatBlocksEvent */
+  chatBlocks: "chatBlocks",
+  /** (แชมป์ เพิ่ม 16 ธ.ค. G11.5) คำตอบของ C2S.chatReport · ดู ChatReportResult */
+  chatReportResult: "chatReportResult",
 } as const;
 
 /** พื้นที่ของท่า ใช้วาดวงเตือนและตรวจการโดนฝั่งเซิร์ฟเวอร์ angle เป็นเรเดียน */
@@ -368,6 +402,15 @@ export type AreaShape =
  * ประกาศท่า 1 ครั้ง ทั้งของผู้เล่นและมอน ส่งก่อนผล
  * ฝั่งภาพเริ่มท่าและวาดวงเตือนจากข้อความนี้ ส่วนผลรอ HitEvent
  */
+export interface MageBoltEvent {
+  actionId: string;
+  actorId: string;
+  targetId: string;
+  x: number;
+  y: number;
+  launchedAt: number;
+}
+
 export interface ActionEvent {
   actionId: string;
   /** รหัสในห้องของผู้ทำท่า */

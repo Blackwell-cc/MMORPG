@@ -26,6 +26,8 @@ process.env.UPCLASS_ENV = "production";
 const { register } = await import("tsx/esm/api");
 register();
 const { readBetaConfig, BetaConfigError } = await import(pathToFileURL(join(root, "packages/server/src/beta/config.ts")).href);
+const { saveLeftoverProblem } = await import(pathToFileURL(join(root, "packages/server/src/beta/backup.ts")).href);
+const { saveDiskOf, saveDiskMessage } = await import(pathToFileURL(join(root, "packages/server/src/beta/disk.ts")).href);
 
 let cfg;
 try {
@@ -39,6 +41,15 @@ try {
   throw err;
 }
 console.log(`[beta] พอร์ต ${cfg.port} · เซฟ ${cfg.saveFile} · รหัสเชิญ ${cfg.inviteCodes.size} รหัส · ผู้เล่นสูงสุด ${cfg.maxPlayers || "ไม่จำกัด"} · สำรองทุก ${cfg.backup.everyHours || "–"} ชม.`);
+// (G17.12 แชมป์ 17 ธ.ค.) เซฟหายแต่มีไฟล์ค้างจากการกู้คืน: บอกทางแก้ก่อน build (เซิร์ฟเวอร์เองก็ตรวจซ้ำก่อนเปิดเซฟ)
+const leftover = saveLeftoverProblem(cfg.saveFile);
+if (leftover) {
+  console.error(leftover.split("\n").map((line) => `[beta] ${line}`).join("\n"));
+  process.exit(1);
+}
+// (G18.23 แชมป์ 18 ธ.ค.) เซฟบนฮาร์ดดิสก์จานหมุนทำเกมกระตุก: เตือนอย่างเดียว ไม่หยุด (ตรวจเฉพาะ Windows ไม่รู้ชนิด = เงียบ)
+const disk = saveDiskMessage(saveDiskOf(cfg.saveFile));
+for (const line of disk.lines) (disk.warn ? console.warn : console.log)(`[beta] ${line}`);
 if (args.includes("--check")) process.exit(0);
 
 if (!args.includes("--no-build")) {

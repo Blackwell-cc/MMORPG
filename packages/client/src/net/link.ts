@@ -22,6 +22,12 @@ import type {
   PartyInvitesEvent,
   PartyResult,
   PartySnapshot,
+  FriendEvent,
+  FriendMessage,
+  FriendResult,
+  FriendsSnapshot,
+  ProfileMessage,
+  ProfileResult,
   PickupMessage,
   PickupResult,
   PlayerView,
@@ -31,6 +37,7 @@ import type {
   TransferEvent,
 } from "@upclass/shared";
 import { MAIN_QUEST_ACTION, MAIN_QUEST_STATE, MAIN_QUEST_RESULT, type MainQuestAction, type MainQuestView, type MainQuestResult } from "@upclass/shared/data/main-quests.ts";
+import type { ChatBlockMessage, ChatBlocksEvent, ChatEvent, ChatReportMessage, ChatReportResult, ChatResult, ChatSendMessage } from "@upclass/shared";
 import type { LinkStatus } from "../logic/text-th.ts";
 import type { BuybackMessage, BuybackResult, LockItemMessage, LockResult, SellCartMessage, SellCartResult, SellMessage, SellResult } from "./shop-protocol.ts";
 import type { BuyCartMessage, BuyCartResult, BuyMessage, BuyResult, UseItemMessage, UseItemResult } from "./shop-protocol.ts";
@@ -58,6 +65,7 @@ export interface LinkEvents {
   mainQuest: (view: MainQuestView) => void;
   mainQuestResult: (result: MainQuestResult) => void;
   action: (e: ActionEvent) => void;
+  mageBolt: (e: import("@upclass/shared").MageBoltEvent) => void;
   hit: (e: HitEvent) => void;
   reward: (e: RewardEvent) => void;
   pickupResult: (e: PickupResult) => void;
@@ -107,6 +115,14 @@ export interface LinkEvents {
   partyResult: (e: PartyResult) => void;
   /** (G11.2) เหตุการณ์สั้นสำหรับแชท (S2C.partyEvent) */
   partyEvent: (e: PartyEvent) => void;
+  /** (G11.17 G11.19 แชมป์ ทีม E) รายชื่อเพื่อนและคำขอทั้งก้อน (S2C.friends) ตอนเปลี่ยนและตอนได้ที่นั่งใหม่ */
+  friends: (e: FriendsSnapshot) => void;
+  /** (G11.17) ผลคำขอเพื่อน (S2C.friendResult) */
+  friendResult: (e: FriendResult) => void;
+  /** (G11.17) แจ้งสั้น: มีคำขอใหม่ คำขอของเราได้รับการตอบรับ (S2C.friendEvent) */
+  friendEvent: (e: FriendEvent) => void;
+  /** (G11.16) โปรไฟล์ (S2C.profileResult) */
+  profileResult: (e: ProfileResult) => void;
   /** (แชมป์ G1.2) ตัวละครยังไม่ได้เลือกชื่อ (S2C.nameRequired) ตอนเข้าห้องและทุกครั้งที่ต่อใหม่จนกว่าจะบันทึก */
   nameRequired: (e: NameRequiredEvent) => void;
   /** (แชมป์ G1.2) ผลการตั้งชื่อ (S2C.nameResult) */
@@ -115,6 +131,14 @@ export interface LinkEvents {
   tutorial: (e: TutorialEvent) => void;
   /** (แชมป์ G10.19) ผลยืนยันกับเจ้าหน้าที่กิลด์ (S2C.tutorialResult) */
   tutorialResult: (e: TutorialResult) => void;
+  /** (แชมป์ G11.4) ข้อความแชตที่ส่งถึงเรา รวมของเราเอง (S2C.chat) */
+  chat: (e: ChatEvent) => void;
+  /** (แชมป์ G11.4) ผลส่งข้อความ (S2C.chatResult) */
+  chatResult: (e: ChatResult) => void;
+  /** (แชมป์ G11.5) รายชื่อที่เราบล็อก (S2C.chatBlocks) */
+  chatBlocks: (e: ChatBlocksEvent) => void;
+  /** (แชมป์ G11.5) ผลรายงานข้อความ (S2C.chatReportResult) */
+  chatReportResult: (e: ChatReportResult) => void;
 }
 
 export interface GameLink {
@@ -130,6 +154,7 @@ export interface GameLink {
   /** คืน false เมื่อยังไม่ได้เชื่อมต่อ (ไม่ได้ส่ง) */
   sendInput(msg: InputMessage): boolean;
   sendAttack(msg: AttackMessage): boolean;
+  cancelMage?(): void;
   sendPickup(msg: PickupMessage): boolean;
   /** คุยกับ NPC หรือเปิดกระดาน เซิร์ฟเวอร์ตรวจระยะเอง ส่งซ้ำด้วย requestId เดิมได้คำตอบเดิม */
   sendInteract(msg: InteractMessage): boolean;
@@ -165,6 +190,10 @@ export interface GameLink {
    * ไม่มีเมธอดนี้ (โหมดจำลอง) = ปาร์ตี้ใช้ไม่ได้
    */
   sendParty?(action: PartyAction, msg: { requestId: string } & Record<string, unknown>): boolean;
+  /** (G11.17 G11.19 แชมป์ ทีม E) คำขอเพื่อน (C2S.friend) · requestId เดิมได้ผลเดิม ไม่ทำซ้ำ · ไม่มี = โหมดจำลอง (ปิดปุ่มเพื่อน) */
+  sendFriend?(msg: FriendMessage): boolean;
+  /** (G11.16) ดูโปรไฟล์ (C2S.profile) */
+  sendProfile?(msg: ProfileMessage): boolean;
 
   /**
    * (แชมป์ G1.2) ตั้งชื่อตัวละคร (C2S.chooseName) · requestId เดิมได้ผลเดิม ไม่บันทึกซ้ำ
@@ -177,6 +206,14 @@ export interface GameLink {
    */
   sendTutorialConfirm?(msg: TutorialConfirmMessage): boolean;
   sendMainQuestAction?(msg: MainQuestAction): boolean;
+  /**
+   * (แชมป์ G11.4 / G11.5) แชต · requestId เดิมได้ผลเดิม ไม่ส่งข้อความซ้ำ (ส่งซ้ำได้หลังต่อใหม่)
+   * เมืองและทุ่งรับทั้งสี่ข้อความ · chatSync ขอรายชื่อที่บล็อก (ส่งหลังเข้าห้อง)
+   */
+  sendChat?(msg: ChatSendMessage): boolean;
+  sendChatBlock?(msg: ChatBlockMessage): boolean;
+  sendChatReport?(msg: ChatReportMessage): boolean;
+  sendChatSync?(): boolean;
   /**
    * (ลูกทีม ง 13 ธ.ค.) ขอพุ่ง · ห้องที่ไม่มีตัวรับ "dash" จะตัดการเชื่อมต่อ (Colyseus 0.18 นอกโหมดพัฒนา)
    * ฉากจึงส่งเฉพาะเมื่อสถานะตัวเรามี dashReadyAt (เซิร์ฟเวอร์รองรับ)

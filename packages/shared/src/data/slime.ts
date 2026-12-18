@@ -86,6 +86,8 @@ export interface MonsterTypeDef {
   name: string;
   /** (G6.3) เลเวลมอน (ค่าทดลองจาก data/Monster/<key>.json) · ไม่มี = ไม่แสดง */
   level?: number;
+  /** Codex affinity for display only. No damage multipliers. */
+  element?: "normal" | "plant" | "wind" | "water" | "earth" | "fire";
   /** (G6.3) รหัสในสมุดมอนของ Codex (ชื่อไฟล์ data/Monster/<key>.json) */
   codexKey?: string;
   maxHp: number;
@@ -128,6 +130,7 @@ export const SLIME_LEAF: MonsterTypeDef = {
   name: "สไลม์ใบไม้",
   level: 1,
   codexKey: "leaf-slime",
+  element: "water",
   maxHp: 120,
   bodyRadius: SLIME_BODY_RADIUS,
   exp: 12,

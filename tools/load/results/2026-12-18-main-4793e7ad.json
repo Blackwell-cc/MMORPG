@@ -1,0 +1,207 @@
+{
+  "task": "G18.16",
+  "date": "2026-12-18",
+  "code": "main 4793e7ad (branch claude/beta-load 01a65a3a: docs and board only on top)",
+  "machine": {
+    "cpu": "Intel Core i5-10400 2.90GHz, 12 logical",
+    "ramGB": 31.9,
+    "saveDisk": "D: WDC WD10EZEX HDD (SATA, spinning)",
+    "os": "Windows 11 Pro",
+    "node": "v24.24.0"
+  },
+  "idleBefore": {
+    "systemCpuAvgPct": 8.6,
+    "systemCpuMaxPct": 46.3,
+    "ramUsedPct": 47.9,
+    "note": "10 one-second samples; no node test processes; owner's npm run playtest dev servers running untouched"
+  },
+  "method": "fresh tools/load/load-server.mts per N on 127.0.0.1:2902, throwaway save on D:, --max 0; npm run beta:load bots (30% town, 70% field), ramp 150 ms, warmup 30 s, measure 3 min",
+  "runs": [
+    {
+      "n": 10,
+      "systemCpuPctWholeRun": 7.2,
+      "minFreeRamGB": 17.7,
+      "serverLogEvents": {
+        "text": 4,
+        "load-server": 1,
+        "room-create": 5,
+        "room-dispose": 5,
+        "join": 10,
+        "leave": 10
+      },
+      "label": "N10",
+      "bots": 10,
+      "town": 3,
+      "field": 7,
+      "seconds": 180,
+      "players": 10,
+      "rooms": {
+        "town": {
+          "rooms": 1,
+          "players": 3
+        },
+        "field": {
+          "rooms": 1,
+          "players": 7
+        }
+      },
+      "server": {
+        "cpuPct": 2.8,
+        "tickAvgMs": 0.19,
+        "tickP95MsWorst": 1,
+        "tickMaxMs": 5.38,
+        "ticksPerSec": 40,
+        "msgsInPerSec": 19.3,
+        "msgHandlerAvgMs": 0.086,
+        "msgErrors": 0,
+        "eventLoopP99MsWorst": 29.9,
+        "eventLoopMaxMs": 329.78,
+        "rssMB": {
+          "idle": 130,
+          "max": 114
+        },
+        "heapMB": {
+          "idle": 41,
+          "max": 39
+        }
+      },
+      "bots_side": {
+        "joined": 10,
+        "joinFailed": 0,
+        "rejoins": 0,
+        "sentPerSec": 19.3,
+        "attacksPerSec": 4.8,
+        "recvKBpsPerBot": 3.86,
+        "recvKBpsTotal": 38.6,
+        "patchesPerSecPerBot": 15.7,
+        "msgsPerSecPerBot": 8.4,
+        "botProcessCpuPct": 2.2,
+        "errors": []
+      }
+    },
+    {
+      "n": 30,
+      "systemCpuPctWholeRun": 6.2,
+      "minFreeRamGB": 17.9,
+      "serverLogEvents": {
+        "text": 10,
+        "load-server": 1,
+        "room-create": 11,
+        "room-dispose": 11,
+        "join": 30,
+        "leave": 30
+      },
+      "label": "N30",
+      "bots": 30,
+      "town": 9,
+      "field": 21,
+      "seconds": 180,
+      "players": 30,
+      "rooms": {
+        "town": {
+          "rooms": 1,
+          "players": 9
+        },
+        "field": {
+          "rooms": 1,
+          "players": 21
+        }
+      },
+      "server": {
+        "cpuPct": 4.8,
+        "tickAvgMs": 0.36,
+        "tickP95MsWorst": 1.66,
+        "tickMaxMs": 13.28,
+        "ticksPerSec": 39.5,
+        "msgsInPerSec": 60.2,
+        "msgHandlerAvgMs": 0.09,
+        "msgErrors": 0,
+        "eventLoopP99MsWorst": 216.01,
+        "eventLoopMaxMs": 483.66,
+        "rssMB": {
+          "idle": 131,
+          "max": 119
+        },
+        "heapMB": {
+          "idle": 29,
+          "max": 42
+        }
+      },
+      "bots_side": {
+        "joined": 30,
+        "joinFailed": 0,
+        "rejoins": 0,
+        "sentPerSec": 60.2,
+        "attacksPerSec": 9.6,
+        "recvKBpsPerBot": 6.36,
+        "recvKBpsTotal": 190.8,
+        "patchesPerSecPerBot": 14.3,
+        "msgsPerSecPerBot": 13.9,
+        "botProcessCpuPct": 5.1,
+        "errors": []
+      }
+    },
+    {
+      "n": 50,
+      "systemCpuPctWholeRun": 5.5,
+      "minFreeRamGB": 17.9,
+      "serverLogEvents": {
+        "text": 16,
+        "load-server": 1,
+        "room-create": 17,
+        "room-dispose": 17,
+        "join": 50,
+        "leave": 50
+      },
+      "label": "N50",
+      "bots": 50,
+      "town": 15,
+      "field": 35,
+      "seconds": 180,
+      "players": 50,
+      "rooms": {
+        "town": {
+          "rooms": 1,
+          "players": 15
+        },
+        "field": {
+          "rooms": 1,
+          "players": 35
+        }
+      },
+      "server": {
+        "cpuPct": 6.9,
+        "tickAvgMs": 0.52,
+        "tickP95MsWorst": 2.84,
+        "tickMaxMs": 12.41,
+        "ticksPerSec": 39,
+        "msgsInPerSec": 96.2,
+        "msgHandlerAvgMs": 0.082,
+        "msgErrors": 0,
+        "eventLoopP99MsWorst": 215.75,
+        "eventLoopMaxMs": 588.78,
+        "rssMB": {
+          "idle": 130,
+          "max": 126
+        },
+        "heapMB": {
+          "idle": 41,
+          "max": 42
+        }
+      },
+      "bots_side": {
+        "joined": 50,
+        "joinFailed": 0,
+        "rejoins": 0,
+        "sentPerSec": 96.2,
+        "attacksPerSec": 12.4,
+        "recvKBpsPerBot": 8.68,
+        "recvKBpsTotal": 434.1,
+        "patchesPerSecPerBot": 14.2,
+        "msgsPerSecPerBot": 16,
+        "botProcessCpuPct": 8.8,
+        "errors": []
+      }
+    }
+  ]
+}

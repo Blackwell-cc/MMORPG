@@ -32,6 +32,7 @@ export const PlayerState = schema({
    * มีเฉพาะช่องที่สวม ถอดแล้วลบคีย์ · เซิร์ฟเวอร์ตั้งจากของที่บันทึกไว้เท่านั้น ดู ./gear.ts · ห้ามเปลี่ยนชื่อ (ทีมภาพใช้วาดชุดบนตัวละคร)
    */
   gear: t.map("string"),
+  mageTrial: t.boolean().default(false),
 });
 export type PlayerState = SchemaType<typeof PlayerState>;
 

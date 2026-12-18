@@ -44,6 +44,8 @@ const CROWN = crest(
 const DOOR = crest(
   '<path d="M7 39V6h24v33h-7" fill="#e6c08b"/><path d="M8 7 23 11V44L8 39Z" fill="#bf7142"/><circle cx="19" cy="26" r="1.8" fill="#ffdb68"/><path fill="#ee6441" d="M26 20h8v-7l12 11-12 11v-7h-8Z"/>',
 );
+/** บัตรโปรไฟล์ (social.cjs ของ Codex) */
+const PROFILE_CARD = `<svg width="38" height="38" viewBox="0 0 36 36" stroke="#542e19" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="32" height="27" rx="4" fill="#d59035"/><rect x="4.5" y="6.5" width="27" height="22" rx="2" fill="#ffefb4"/><circle cx="13" cy="15" r="4.5" fill="#ffdc8e"/><path d="M6 27Q6 20 13 20Q20 20 20 27Z" fill="#5ab8d4"/><path d="M22 13h6m-6 5h6m-6 5h4" stroke="#844d23" stroke-width="2"/></svg>`;
 /** สัญลักษณ์สถานะในกรอบ C (render.cjs ของ party-hud) */
 const MARK: Record<string, string> = {
   leader: '<path fill="#ffc44b" d="M5 22 2 7l8 6 6-10 6 10 8-6-3 15Z"/><path fill="#ffdb6c" d="M5 22h22v5H5z"/><path fill="#ec5834" d="m16 11 4 5-4 5-4-5z"/>',
@@ -62,6 +64,10 @@ export interface PartyUiDeps {
   setRules(exp: PartyExpMode, loot: PartyLootMode, version: number): void;
   answer(inviteId: string, accept: boolean, rulesVersion: number): void;
   mapName(mapId: string): string;
+  /** (G11.16) เปิดโปรไฟล์สมาชิก · ไม่มี = ไม่มีปุ่มในเมนู */
+  profile?(row: MemberRow): void;
+  /** (G11.19) เปิดรายชื่อเพื่อน · ไม่มี = ไม่มีปุ่มท้ายหน้าต่าง */
+  friends?(): void;
 }
 
 /** ไอคอนจากแผ่น 5×5 ของ HUD */
@@ -210,12 +216,17 @@ export class PartyWindow {
     this.leaveBtn = button("pty-red", PARTY_TH.leave, foot, () =>
       this.confirm.ask(PARTY_TH.confirmLeave, PARTY_TH.confirmLeaveHint, DOOR, () => this.deps.leave()),
     );
+    if (deps.friends) {
+      const friends = button("pty-cream", PARTY_TH.friends, foot, () => this.deps.friends?.());
+      friends.classList.add("pty-friends");
+    }
     button("pty-cream", PARTY_TH.close, foot, () => this.close());
 
     this.menu = new MemberMenu(this.stage, {
       follow: (id) => this.deps.follow(id),
       lead: (row) => this.askLead(row),
       kick: (row) => this.askKick(row),
+      ...(deps.profile ? { profile: (row: MemberRow) => this.deps.profile?.(row) } : {}),
     });
     this.confirm = new ConfirmBox(this.stage);
     this.sharing = new SharingDialog(this.stage, (exp, loot) => this.view && this.deps.setRules(exp, loot, this.view.rules.version));
@@ -399,6 +410,8 @@ interface MenuDeps {
   follow(playerId: string | null): void;
   lead(row: MemberRow): void;
   kick(row: MemberRow): void;
+  /** (G11.16) ดูโปรไฟล์ อยู่บนสุดของเมนู */
+  profile?(row: MemberRow): void;
 }
 
 export class MemberMenu {
@@ -450,11 +463,13 @@ export class MemberMenu {
       });
       items.push(b);
     };
+    const profile = this.deps.profile;
+    if (profile) item(PROFILE_CARD, PARTY_TH.menuProfile, "", () => profile(row));
     if (can.unfollow) item(ICON.boot, PARTY_TH.menuUnfollow, "", () => this.deps.follow(null));
     else if (can.follow) item(ICON.boot, PARTY_TH.menuFollow, "", () => this.deps.follow(row.playerId));
     if (can.lead) item(CROWN, PARTY_TH.menuLead, "", () => this.deps.lead(row));
     if (can.kick) item(DOOR, PARTY_TH.menuKick, "danger", () => this.deps.kick(row));
-    if (items.length === 0) {
+    if (items.length === (profile ? 1 : 0)) {
       const none = el("p", "pty-menu-none");
       none.textContent = row.here ? PARTY_TH.leaderSets : row.state.text || PARTY_TH.offline;
       items.push(none);

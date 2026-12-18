@@ -3,7 +3,7 @@
 // เปิด Chrome headless 2 ตัว (ผู้เล่น ก และ ข) แบบเกมจริง ไม่มี ?map= : หน้าเว็บเข้าห้องทุ่งก่อน เซิร์ฟเวอร์ตอบ JOIN_REDIRECT_CODE
 // พาไปห้องเมืองเอง (เซิร์ฟเวอร์ทดสอบรันด้วย --start-map town-01 ตัวละครใหม่จึงเริ่มที่เมือง)
 // --new-player (13 ธ.ค.): เส้นทางจริงของผู้เล่นใหม่ เซิร์ฟเวอร์ทดสอบรัน *ไม่ใส่* --start-map ตัวละครใหม่เกิดในทุ่งตามกติกาจริง
-//   0. ทั้งคู่เกิดในทุ่ง (ไม่มีการพาไปห้องอื่น มีช่องลัดโจมตี) → เดินด้วย A* ไปหน้าประตูเมือง (6620,560) → เดินเข้าประตู
+//   0. ทั้งคู่เกิดในทุ่ง (ไม่มีการพาไปห้องอื่น มีช่องลัดโจมตี) → เดินด้วย A* ไปหน้าประตูเมือง (5500,3990) → เดินเข้าประตู
 //      → จอเปลี่ยนแมพ → ถึงลานกิลด์ที่จุดมาถึง (ไม่เดินต่อเองจากปุ่มที่ค้าง) แล้วทำข้อ 1-8 ตามปกติ
 //      (ข้อ 1 ตรวจว่าเข้าเมืองโดยเดินผ่านประตู ไม่ใช่ 4310)
 // คุมด้วยปุ่มและเมาส์จริงผ่าน DevTools protocol อ่านสถานะจาก window.__upclass แล้วตรวจ:
@@ -16,8 +16,8 @@
 //   5b. ก เดินไปหลังอาคารกิลด์ (3558,424): อาคารที่บังตัวเราจางลง (ภาพ 05b)
 //   6. ข เห็น ก ที่ตำแหน่งเดียวกับที่เซิร์ฟเวอร์ยืนยัน
 //   6b. แผนที่ใหญ่ในเมือง: M เปิด (ภาพ v71/map/town-01.webp ชื่อ "หมู่บ้านนักผจญภัย" จุดสำคัญ 11 จุด ประตูทุ่งเปิด) Esc ปิด
-//   7. ย้ายแมพไปกลับ 3 รอบ (--rounds N): ก เดินเข้าประตูเมือง (6060,550) → จอเปลี่ยนแมพ (อย่างน้อย 400 ms) → ถึงทุ่งที่ (6620,720)
-//      (มีช่องลัดโจมตี ไม่เดินต่อเองจากปุ่มที่ค้าง) → เดินเข้าประตูทุ่ง (6620,560) → กลับเมืองที่ (6060,785) · ภารกิจยัง 1/1
+//   7. ย้ายแมพไปกลับ 3 รอบ (--rounds N): ก เดินเข้าประตูเมือง (6060,550) → จอเปลี่ยนแมพ (อย่างน้อย 400 ms) → ถึงทุ่งที่ (5500,3808)
+//      (มีช่องลัดโจมตี ไม่เดินต่อเองจากปุ่มที่ค้าง) → เดินเข้าประตูทุ่ง (5500,3990) → กลับเมืองที่ (6060,785) · ภารกิจยัง 1/1
 //      รอบ 1, 3: ข อยู่เมือง เห็น ก หายตอนออก และปรากฏที่จุดมาถึงตอนกลับ · รอบ 2: ข ไปรอที่ทุ่ง เห็น ก ปรากฏที่จุดมาถึงฝั่งทุ่งและหายตอนกลับ
 //   7b. ก รีโหลดแท็บเดิม (ห้องที่จำไว้ในแท็บ) → กลับห้องเมือง ตัวเดิม ไม่ซ้ำตัว
 //   7c. ก ออกเกมตอนอยู่เมือง (ปิดแท็บ) แล้วเปิดแท็บใหม่ไม่มี ?map= ทันที → เข้าทุ่งแล้วถูกพาไปเมือง
@@ -444,7 +444,7 @@ const RESOURCE_JS = `(() => {
 })()`;
 
 const me = (v) => v?.players.find((p) => p.self);
-/** ประตูเมืองฝั่งเมือง (v69 meadow-gate (6060,550) มาถึง (6060,785)) และฝั่งทุ่ง (town-gate (6620,560) มาถึง (6620,720)) */
+/** ประตูเมืองฝั่งเมือง (v69 meadow-gate (6060,550) มาถึง (6060,785)) และฝั่งทุ่ง (town-gate (5500,3990) มาถึง (5500,3808)) */
 const TOWN_GATE = TOWN_01.links.find((l) => l.to === "meadow-01");
 const MEADOW_GATE = MEADOW_01.links.find((l) => l.to === "town-01");
 /** ความลื่นและการโหลดภาพ (กล่อง ?fps=1 · performance.memory ของ Chrome · ตัวนับของ MapArt) */
@@ -840,7 +840,7 @@ async function stepMiniFrame(page) {
 }
 
 async function stepLocked(page) {
-  const NAME = "ปุ่มของระบบที่ยังไม่มี (ปุ่มลัดบน 6 · AUTO · แท็บแชท 3 · ช่องแชท · เมนู 2) กดด้วยเมาส์จริง ขึ้น “ยังไม่เปิด” ไม่ส่งอะไรไปเซิร์ฟเวอร์ · แท็บระบบเปิดได้";
+  const NAME = "ปุ่มของระบบที่ยังไม่มี (ปุ่มลัดบน 6 · เมนู 2 · ปาร์ตี้ G11.2 และแชต A G11.4 เปิดแล้ว ไม่นับ) กดด้วยเมาส์จริง ขึ้น “ยังไม่เปิด” ไม่ส่งอะไรไปเซิร์ฟเวอร์ · แท็บระบบเปิดได้";
   if (ART === "0") return skip("1l", NAME, "ตัววาดชั่วคราว (--art 0) ไม่มี HUD V34");
   try {
     const list = (await hudRead(page, "locked()")) ?? [];
@@ -857,10 +857,13 @@ async function stepLocked(page) {
       const n = (await hudRead(page, "notices()")) ?? [];
       if (!n.some((t) => t.includes("ยังไม่เปิด") && t.includes(L.name))) bad.push(`${L.name}: ไม่มีข้อความแจ้ง (${n.join(" / ")})`);
     }
-    // แท็บแชทที่มีจริง: ระบบ แล้วกลับทั้งหมด
-    const tabs = await page.eval(`[...document.querySelectorAll(".ahud-chat-tab")].map((b) => { const r = b.getBoundingClientRect(); return { id: b.dataset.tab, x: r.x + r.width / 2, y: r.y + r.height / 2 }; })`);
+    // แท็บแชต: ระบบ (แชต A G11.13 อยู่ในปุ่ม •••) แล้วกลับทั้งหมด
+    const tabs = await page.eval(`[...document.querySelectorAll(".chat-a-tab")].map((b) => { const r = b.getBoundingClientRect(); return { id: b.dataset.tab, x: r.x + r.width / 2, y: r.y + r.height / 2 }; })`);
     const sys = tabs.find((t) => t.id === "system");
     await page.click(sys.x, sys.y);
+    await sleep(150);
+    const sysItem = await page.eval(`(() => { const b = document.querySelector('.chat-a-pop[data-kind="more"] .chat-a-do'); const r = b?.getBoundingClientRect(); return r && { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+    if (sysItem) await page.click(sysItem.x, sysItem.y);
     await sleep(150);
     const chatSys = await hudRead(page, "chat()");
     await page.shot("01l-locked");
@@ -871,9 +874,8 @@ async function stepLocked(page) {
     record(
       "1l",
       NAME,
-      // (G4.6 · แชมป์ 15 ธ.ค.) ปุ่มสกิลในเมนูเปิดผังสกิลแล้ว: ปุ่มที่ยังไม่เปิดเหลือ 15 (เมนู 3)
-      // (G11.2 · แชมป์ 16 ธ.ค.) ปุ่มปาร์ตี้ในเมนูเปิดหน้าต่างปาร์ตี้แล้ว: เหลือ 14 (เมนู 2) · แท็บแชท "ปาร์ตี้" ยังไม่เปิด (G11.13)
-      list.length === 14 && bad.length === 0 && diff.length === 0 && chatSys?.tab === "system" && chatSys.lines.length > 0,
+      // (G4.6 · แชมป์ 15 ธ.ค.) ปุ่มสกิลในเมนูเปิดผังสกิลแล้ว (เมนู 3) · (G11.4 16 ธ.ค.) แท็บแชต 3 กับช่องแชตเปิดแล้ว: เหลือ 11 · (G11.2 16 ธ.ค.) ปุ่มปาร์ตี้ในเมนูเปิดหน้าต่างปาร์ตี้แล้ว: เหลือ 10 (เมนู 2)
+      list.length === 8 && await page.eval("document.querySelectorAll('[data-hunt]:not([data-locked])').length === 2") && bad.length === 0 && diff.length === 0 && chatSys?.tab === "system" && chatSys.lines.length > 0,
       `ปุ่ม ${list.length} ปุ่ม (${list.map((l) => l.name).join(", ")}) · ปัญหา ${bad.join(" | ") || "-"} · ข้อความที่ส่งออกระหว่างกด ${diff.join(", ") || "ไม่มี"} · แท็บระบบ ${JSON.stringify(chatSys)}`,
     );
   } catch (err) {
@@ -945,8 +947,8 @@ function arrowAt(r, slot) {
   const edge = r.popup.side === "below" ? slot.box.y + slot.box.h : slot.box.y;
   return Math.abs(t.x - cx) <= 2 && Math.abs(t.y - edge) <= 3;
 }
-// (G4.4 · แชมป์ 15 ธ.ค.) MP Job Lv ค่าสเตตัส (STR …) แสดงแล้ว · พลังต่อสู้ยังซ่อน (ยังไม่มีสูตร)
-const V88_HIDDEN_TEXT = ["UP Coin", "น้ำหนัก", "จัดอัตโนมัติ", "ความหายาก", "พลังต่อสู้"];
+// (G4.4 · แชมป์ 15 ธ.ค.) MP Job Lv ค่าสเตตัส (STR …) และพลังต่อสู้ V109 แสดงแล้ว · ตรวจ HP สูงสุดจากเซิร์ฟเวอร์
+const V88_HIDDEN_TEXT = ["UP Coin", "น้ำหนัก", "จัดอัตโนมัติ", "ความหายาก"];
 
 async function stepBag(page, playerName) {
   const NAME =
@@ -989,6 +991,26 @@ async function stepBag(page, playerName) {
       ch.hero.loaded;
     const text = await page.eval("document.querySelector('.d2.v88').innerText");
     const hiddenShown = V88_HIDDEN_TEXT.filter((t) => text.includes(t));
+    // G4.11 · check the rendered panel, not just the presence of a heading.
+    const combat = await page.eval(`(() => {
+      const panel = document.querySelector(".d2.v88 .v88-combat");
+      if (!panel?.offsetWidth) return null;
+      return {
+        title: panel.querySelector(".v88-section")?.innerText,
+        rows: [...panel.querySelectorAll(".v88-combat-row")].map(row => {
+          const icon = row.querySelector("img");
+          return { label: row.querySelector("span")?.innerText, value: row.querySelector("b")?.innerText,
+            icon: icon?.complete && icon.naturalWidth > 0 && icon.src.split("/").pop() };
+        }),
+      };
+    })()`);
+    const expectedCombat = [
+      ["พลังโจมตี", "atk"], ["พลังป้องกัน", "def"], ["พลังโจมตีเวท", "matk"],
+      ["ความแม่นยำ", "hit"], ["โอกาสคริติคอล", "crit"], ["ความเร็วโจมตี", "aspd"], ["HP สูงสุด", "maxhp"],
+    ];
+    const combatOk = combat?.title === "พลังต่อสู้" && combat.rows.length === expectedCombat.length &&
+      expectedCombat.every(([label, id]) => combat.rows.some(row => row.label === label &&
+        row.icon === "stat-" + id + ".png" && row.value === (id === "maxhp" ? stats.maxHp.toLocaleString("en-US") : "—")));
     const rows = new Set(r.slots.filter((s) => s.visible).map((s) => s.row));
     // V97 (14 ธ.ค.): ไอคอนหมวด 7 ชิ้นโหลดครบ · พื้นช่องอุปกรณ์ว่างตามรหัสช่อง (ไม่เพิ่มลูก DOM) · ฉากหลัง glade
     // เงากลางแท่น (185,303) · ช่องเหรียญยึดขอบขวา x 522
@@ -1152,7 +1174,7 @@ async function stepBag(page, playerName) {
     const lockSends = diff.every((d) => /^lockItem \+2$/.test(d)) && diff.length === 1;
 
     const pass =
-      artOk && sameSlots && noCoinSlot && jellyArt && moneyOk && capOk && charOk && hiddenShown.length === 0 && rows.size === 6 &&
+      artOk && sameSlots && noCoinSlot && jellyArt && moneyOk && capOk && charOk && combatOk && hiddenShown.length === 0 && rows.size === 6 &&
       Object.values(v97).every(Boolean) &&
       first.side === "below" && first.arrow && first.inBag && first.info && first.selected && first.pointer && closedByButton &&
       last.row === 6 && last.side === "above" && last.arrow && last.inBag && last.info && last.pointer && escPopup &&
@@ -1162,7 +1184,7 @@ async function stepBag(page, playerName) {
       "1b",
       NAME,
       pass,
-      `ภาพครบ ${artOk} · ช่อง ${r.slots.length} ตรงเซิร์ฟเวอร์ ${sameSlots} (${items.length} กอง จำนวน ${items.map((s) => s.qty).join(",")}) · เหรียญไม่กินช่อง ${noCoinSlot} ป้ายเงิน "${r.wallet}" เซิร์ฟเวอร์ ${coins} · "${r.capacity}" · ไอคอน V93 ${jellyArt} · แถวที่เห็น ${rows.size} · ตัวละคร ${JSON.stringify({ name: ch.name, cls: ch.cls, hp: ch.hp, lv: ch.lv, pct: ch.lvPct })} ช่องอุปกรณ์ว่าง ${ch.equip.filter((e) => e.empty).length}/7 · V97 ${JSON.stringify(v97)} ช่องเหรียญ ${JSON.stringify(r.walletBox)} · ปุ่มเปิดกระเป๋าในเมนู (ไม่นับผล) ${JSON.stringify(menuCover)} · ซ่อน ${hiddenShown.length ? "หลุด " + hiddenShown.join(",") : "ครบ"} · แถวแรก ${JSON.stringify(first)} ปุ่มปิด ${closedByButton} · แถว ${last.row} ${JSON.stringify(last)} Esc ปิดกล่อง ${escPopup} · ที่มา "${p1.popup.from}" ราคา "${p1.popup.sell}" · ล็อก: โหมด ${lockMode} เซิร์ฟเวอร์ล็อก ${!!locked} ไม่เปิดกล่อง ${noPopupInLockMode} ออกโหมด ${lockModeOff} กล่อง ${lockedPopup} ปลดจากกล่อง ${!!unlocked} ${unlockedPopup} · หมวด ${JSON.stringify(cats)} ค้นหา ${searchNone}/${searchJelly} เรียงจำนวน ${sorted.slice(0, 3).join(",")}… · ล้อ+คลิกขวา กระเป๋า ${pokedBag.ok} (คลิกขวาเปิดกล่อง ${rightOpens}) ตัวละคร ${pokedChar.ok} ลาก ${dragOk} · Esc ปิด ${closed} · เปิดจากเมนูอีกครั้ง ${reopened} ปุ่ม X ปิด ${toggledClosed} · ส่งออก ${diff.join(", ") || "ไม่มี"}`,
+      `ภาพครบ ${artOk} · ช่อง ${r.slots.length} ตรงเซิร์ฟเวอร์ ${sameSlots} (${items.length} กอง จำนวน ${items.map((s) => s.qty).join(",")}) · เหรียญไม่กินช่อง ${noCoinSlot} ป้ายเงิน "${r.wallet}" เซิร์ฟเวอร์ ${coins} · "${r.capacity}" · ไอคอน V93 ${jellyArt} · พลังต่อสู้ V109 ${combatOk ? "ครบ" : JSON.stringify(combat)} · แถวที่เห็น ${rows.size} · ตัวละคร ${JSON.stringify({ name: ch.name, cls: ch.cls, hp: ch.hp, lv: ch.lv, pct: ch.lvPct })} ช่องอุปกรณ์ว่าง ${ch.equip.filter((e) => e.empty).length}/7 · V97 ${JSON.stringify(v97)} ช่องเหรียญ ${JSON.stringify(r.walletBox)} · ปุ่มเปิดกระเป๋าในเมนู (ไม่นับผล) ${JSON.stringify(menuCover)} · ซ่อน ${hiddenShown.length ? "หลุด " + hiddenShown.join(",") : "ครบ"} · แถวแรก ${JSON.stringify(first)} ปุ่มปิด ${closedByButton} · แถว ${last.row} ${JSON.stringify(last)} Esc ปิดกล่อง ${escPopup} · ที่มา "${p1.popup.from}" ราคา "${p1.popup.sell}" · ล็อก: โหมด ${lockMode} เซิร์ฟเวอร์ล็อก ${!!locked} ไม่เปิดกล่อง ${noPopupInLockMode} ออกโหมด ${lockModeOff} กล่อง ${lockedPopup} ปลดจากกล่อง ${!!unlocked} ${unlockedPopup} · หมวด ${JSON.stringify(cats)} ค้นหา ${searchNone}/${searchJelly} เรียงจำนวน ${sorted.slice(0, 3).join(",")}… · ล้อ+คลิกขวา กระเป๋า ${pokedBag.ok} (คลิกขวาเปิดกล่อง ${rightOpens}) ตัวละคร ${pokedChar.ok} ลาก ${dragOk} · Esc ปิด ${closed} · เปิดจากเมนูอีกครั้ง ${reopened} ปุ่ม X ปิด ${toggledClosed} · ส่งออก ${diff.join(", ") || "ไม่มี"}`,
     );
   } catch (err) {
     await page.shot("01b-fail");
@@ -1985,12 +2007,12 @@ async function openSkills(page, what) {
   if (!btn) throw new Error("ไม่พบปุ่มสกิลในเมนู");
   const bc = center(btn.box);
   await page.click(bc.x, bc.y);
-  return skillsWait(page, what, (r) => r.open && r.artReady && r.nodes.length === 11 && /\d/.test(r.points), 10_000);
+  return skillsWait(page, what, (r) => r.open && r.artReady && r.nodes.length === SKILL_TABLE.length && /\d/.test(r.points), 10_000);
 }
 const pointsOf = (r) => Number(/(\d+)/.exec(r?.points ?? "")?.[1] ?? NaN);
 
 /**
- * 4k: ปุ่มสกิลในเมนู (เมาส์จริง) เปิดผังสกิล → 11 ช่องอยู่ในหน้าต่าง ไม่ทับแถบลัด สกิลที่ยังไม่มีท่าในเกมเป็นสีเทา
+ * 4k: ปุ่มสกิลในเมนู (เมาส์จริง) เปิดผังสกิล → ครบทุกช่องในตารางสกิลและอยู่ในหน้าต่าง ไม่ทับแถบลัด สกิลที่ยังไม่มีท่าในเกมเป็นสีเทา
  * → คลิกดาบกวาด กด "อัปเป็น Lv. N" → ส่ง learnSkills 1 ครั้ง เซิร์ฟเวอร์ตอบผ่าน ใช้ 1 แต้ม ระดับ +1 · Esc ปิด
  * → รีโหลดหน้า (ตัวเดิม) เปิดใหม่ ระดับยังเป็นค่าใหม่ แต้มเหลือเท่าเดิม
  * ตัวละครใหม่ Job Lv 1 มี 0 แต้ม: เซิร์ฟเวอร์ทดสอบต้องใส่ --job-level-for "เมืองข-=2" (ให้ 1 แต้ม)
@@ -2009,13 +2031,22 @@ async function stepSkills(page) {
     const hotbar = slotTops.length === 8 ? { slotTop: Math.min(...slotTops) } : undefined;
     const inside = (b) => !!b && b.x >= f.x - 1 && b.x + b.w <= f.x + f.w + 1 && b.y >= f.y - 1 && b.y + b.h <= f.y + f.h + 1;
     const sweep0 = r0.nodes.find((n) => n.id === SWEEP);
+    const byId = new Map(r0.nodes.map((n) => [n.id, n]));
+    const prerequisites = SKILL_TABLE.filter((s) => s.needs);
     const look = {
       onScreen: f.x >= 0 && f.y >= 0 && f.x + f.w <= vp.w && f.y + f.h <= vp.h,
       nodes: r0.nodes.every((n) => inside(n.box)) && inside(r0.detail.button.box),
       hotbarFree: !!hotbar && f.y + f.h <= hotbar.slotTop,
       grey: r0.nodes.filter((n) => n.state === "not-in-game").length === NOT_IN_GAME,
       sweep: sweep0?.state === "learned",
-      links: r0.links.length === 8,
+      tree: SKILL_TABLE.every((s) => {
+        const node = byId.get(s.id);
+        const met = !s.needs || byId.get(s.needs.skillId)?.rank >= s.needs.rank;
+        return node?.state === (!s.inGame ? "not-in-game" : node.rank > 0 ? "learned" : met ? "ready" : "locked");
+      }),
+      links: r0.links.length === prerequisites.length && prerequisites.every(({ id, needs }) =>
+        r0.links.some((l) => l.link === needs.skillId + ">" + id && l.text === "Lv. " + needs.rank &&
+          l.met === (byId.get(needs.skillId)?.rank >= needs.rank))),
     };
     const left0 = pointsOf(r0);
     const rank0 = sweep0?.rank ?? NaN;
@@ -2551,8 +2582,8 @@ async function main() {
         await a.shot("00a-meadow-spawn");
         await b.shot("00a-meadow-spawn");
         // เดินพร้อมกันไปหน้าประตู (ใต้วงประตู) คนละข้างเล็กน้อย
-        const nearA = snap("meadow-01", { x: gate.x - 36, y: gate.y + gate.radius + 110 });
-        const nearB = snap("meadow-01", { x: gate.x + 36, y: gate.y + gate.radius + 110 });
+        const nearA = snap("meadow-01", { x: gate.x - 36, y: gate.y - gate.radius - 110 });
+        const nearB = snap("meadow-01", { x: gate.x + 36, y: gate.y - gate.radius - 110 });
         const routeLen = Math.round(routeLength(findRoute(MAPS["meadow-01"].grid, spawnA, nearA) ?? []));
         const w0 = Date.now();
         const [okA, okB] = await Promise.all([walkTo(a, "meadow-01", nearA, 24, 60_000), walkTo(b, "meadow-01", nearB, 24, 60_000)]);
@@ -2571,7 +2602,7 @@ async function main() {
             }
             return false;
           };
-          await walkTo(p, "meadow-01", snap("meadow-01", { x: gate.x, y: gate.y + gate.radius - 10 }), 6, 15_000, ticket);
+          await walkTo(p, "meadow-01", snap("meadow-01", { x: gate.x, y: gate.y - gate.radius + 10 }), 6, 15_000, ticket);
           if (!(await ticket())) {
             const held = new Set();
             await setKeys(p, held, { x: 0, y: -1 });
@@ -3003,7 +3034,7 @@ async function main() {
         try {
           if (bInMeadow) {
             await cross(b, "town-01", TOWN_GATE, "meadow-01");
-            await walkTo(b, "meadow-01", snap("meadow-01", { x: MEADOW_GATE.arrive.x + 170, y: MEADOW_GATE.arrive.y + 110 }), 16, 10_000);
+            await walkTo(b, "meadow-01", snap("meadow-01", { x: MEADOW_GATE.arrive.x + 170, y: MEADOW_GATE.arrive.y - 110 }), 16, 10_000);
           }
           const out = await cross(a, "town-01", TOWN_GATE, "meadow-01", i === 1 ? "07-transfer-screen" : undefined);
           const hudMeadow = await a.eval(HUD_JS);
@@ -3157,7 +3188,7 @@ async function main() {
         await sleep(800);
         await a.shot("09b-town-gate-sign");
         await cross(a, "town-01", TOWN_GATE, "meadow-01");
-        await stop("meadow-gate", "meadow-01", { x: MEADOW_GATE.arrive.x, y: MEADOW_GATE.arrive.y + 60 });
+        await stop("meadow-gate", "meadow-01", { x: MEADOW_GATE.arrive.x, y: MEADOW_GATE.arrive.y - 60 });
         // แผนที่ทุ่ง: ทางที่ยังไม่เปิด (ถ้ำ) มีป้าย "ยังไม่เปิด" + กุญแจ · ตัวติดตามในทุ่งแตะได้ (อ่านอย่างเดียว)
         await a.key("KeyM");
         meadowMap = await waitFor("แผนที่ทุ่งเปิด", async () => {

@@ -9,7 +9,6 @@ import { ErrorCode, Room, ServerError, type Client, type Deferred } from "colyse
 import {
   C2S,
   CLOSE_CODE_MOVED,
-  FIRST_MAP,
   REJECT_TRANSFERRING,
   S2C,
   SERVER_TICK_MS,
@@ -28,7 +27,7 @@ import {
   type UseItemResult,
 } from "@upclass/shared";
 import { consumableOf, restoresMp } from "@upclass/shared/data/consumables.ts";
-import { MEADOW_01 } from "@upclass/shared/data/maps.ts";
+import { CRYSTAL_CAVERN, AMBER_ROOT, WINDMILL_BLUFF, CARAVAN_CAMP, FOREST_STAIRS, WATCHTOWER, HOLLOWWOOD_01, MEADOW_01, type MapLayout } from "@upclass/shared/data/maps.ts";
 import type { MoveBeat, MoveDef } from "@upclass/shared/data/moves.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import { expToNextLevel } from "@upclass/shared/data/progression.ts";
@@ -55,7 +54,7 @@ import {
   topDamagePlayer,
   type AttackRejectReason,
 } from "@upclass/shared/rules/combat.ts";
-import { isBlocked, nearestFree, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
+import { compileCollision, isBlocked, nearestFree, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { angleTo, clamp, distance, isInArea, type Point } from "@upclass/shared/rules/geometry.ts";
 import { applyShieldHit, shieldHitKey } from "@upclass/shared/rules/monster-shield.ts";
 import { applyExpGain } from "@upclass/shared/rules/progression.ts";
@@ -82,6 +81,8 @@ import { flushGrowth, GrowthSeat, handleGrowthRequest, loadGrowthFor, sendGrowth
 import { maxWarriorHp } from "../growth/warrior-hp.ts";
 import type { GrowthLoad } from "../persistence/types.ts";
 import { currentFieldRoomConfig, type FieldRoomConfig } from "./config.ts";
+import { MAGE_BASIC } from "@upclass/shared/data/mage.ts";
+import { playtestIdentity, canCast, releaseBolt, advanceBolt, type MageFlight } from "./mage.ts";
 import { DashMotor } from "./dash.ts";
 import { MonsterBrain, layoutSpawns, moveBodyNoSink, type MonsterHost, type PendingAttack } from "./monsters.ts";
 import { planYoungleaf } from "./spawns.ts";
@@ -93,6 +94,7 @@ import { planKillDrops, splitKillExp } from "@upclass/shared/rules/party.ts";
 import { itemStackCap } from "../loot/loot-service.ts";
 import { copyGear, GearReads, loadEquipped, syncGear } from "./gear.ts";
 import { handleChooseName, sendNameRequired } from "../naming/name-messages.ts";
+import { attachChatRoom, type ChatRoomHandle } from "../chat/chat-room.ts";
 import { checkJoinOptions, dashSeqOf, parseAttack, parseDash, parseInput, parsePickup, RequestMemory } from "./validate.ts";
 
 /** ลบของหมดเวลาและซิงก์ของบนพื้นทุกเท่านี้ · ทดลอง */
@@ -106,7 +108,7 @@ type UseDecision = Omit<UseItemResult, "inventory">;
 
 /** client.auth ของห้องนี้: ตัวละครที่โหลดแล้ว + ตั๋วย้ายแมพจากตัวเลือกตอนเข้า (ยังไม่ตรวจ) */
 /** (G7.16) equipped = ของที่สวมที่บันทึกไว้ ใช้ตั้ง PlayerState.gear ก่อนผู้เล่นอื่นเห็นตัวละคร */
-type FieldAuth = PlayerProgress & { transferTicket: string | null; growth: GrowthLoad; equipped: EquippedItem[] };
+type FieldAuth = PlayerProgress & { mageTrial: boolean; transferTicket: string | null; growth: GrowthLoad; equipped: EquippedItem[] };
 
 /** ข้อมูลของผู้เล่น 1 คนที่อยู่ฝั่งเซิร์ฟเวอร์เท่านั้น */
 interface PlayerRuntime {
@@ -183,6 +185,7 @@ interface ThrustRun {
 /** จังหวะโดนของผู้เล่นที่รอถึงเวลา */
 interface PendingHit {
   cast: CastProgress;
+  mage?: MageFlight;
   at: number;
   actionId: string;
   hitIndex: number;
@@ -204,6 +207,11 @@ const requestIdOf = (raw: unknown): string | undefined =>
 
 export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHost {
   override state = new FieldState();
+  protected readonly fieldLayout: MapLayout = MEADOW_01;
+
+  protected fieldConfig(): FieldRoomConfig {
+    return currentFieldRoomConfig();
+  }
   /** เวลาเซิร์ฟเวอร์ล่าสุดที่ห้องใช้ตัดสิน */
   now = 0;
   rng: Rng = Math.random;
@@ -231,9 +239,18 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   /** (G11.2) ปาร์ตี้ (บริการกลาง ../party/) */
   private party?: PartyRoomHandle;
 
+  /** (แชมป์ G11.4) ตะขอแชต · ต่อใน onCreate ถอดใน onDispose */
+  private chat: ChatRoomHandle | undefined;
+
   override messages = {
     [C2S.input]: (client: Client, msg: unknown) => this.handleInput(client, msg),
     [C2S.attack]: (client: Client, msg: unknown) => this.handleAttack(client, msg),
+    [C2S.mageCancel]: (client: Client) => {
+      const rt = this.runtimes.get(client.sessionId);
+      if (!rt?.state.mageTrial) return;
+      rt.buffered = null;
+      this.cancelWindup(rt);
+    },
     [C2S.pickup]: (client: Client, msg: unknown) => this.handlePickup(client, msg),
     [C2S.dash]: (client: Client, msg: unknown) => this.handleDash(client, msg),
     [C2S.useItem]: (client: Client, msg: unknown) => this.handleUseItem(client, msg),
@@ -258,11 +275,12 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   // ---------- วงจรชีวิตห้อง ----------
 
   override onCreate() {
-    this.cfg = currentFieldRoomConfig();
+    this.chat = attachChatRoom(this);
+    this.cfg = this.fieldConfig();
     this.rng = this.cfg.random;
     this.now = this.readClock();
-    this.exits = new LinkWatcher(FIRST_MAP.id, linkLayoutFor(FIRST_MAP.id) ?? MEADOW_01);
-    this.state.mapId = FIRST_MAP.id;
+    this.exits = new LinkWatcher(this.fieldLayout.id, linkLayoutFor(this.fieldLayout.id) ?? this.fieldLayout);
+    this.state.mapId = this.fieldLayout.id;
     this.state.serverTime = this.now;
     // บ้านสไลม์อยู่ในเขตล่าฝั่งตะวันตกของลำธาร (HUNT_ZONE x 1840–4240) สุ่มด้วยตัวสุ่มของห้อง ทดสอบกำหนดเองได้ด้วย slimeSpawns
     if(this.cfg.questLevelBands ?? !this.cfg.manualClock){
@@ -292,15 +310,16 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   override async onAuth(_client: Client, options: unknown): Promise<FieldAuth> {
     const check = checkJoinOptions(options);
     if (!check.ok) throw new ServerError(ErrorCode.AUTH_FAILED, check.reason);
-    const { playerKey, name } = check.value;
+    const { name } = check.value;
+    const { playerKey, mageTrial } = playtestIdentity(check.value.playerKey, options);
     // ตั๋วย้ายแมพ (ถ้ามี) ใช้ตอนเข้าห้อง · checkJoinOptions ไม่ส่งช่องนี้ต่อ
     const transferTicket = readTransferTicket(options);
     let progress = await getServices().save.loadOrCreatePlayer(playerKey, name);
     // ตัวละครเดียวอยู่ได้ห้องเดียว + ไม่มีตั๋วต้องเข้าแมพล่าสุด (ระบบของลูกทีม ข ใน ../world/entry.ts)
-    const released = await admitToMap({ playerId: progress.playerId, mapId: FIRST_MAP.id, roomId: this.roomId, ticketId: transferTicket, now: this.readClock() });
+    const released = await admitToMap({ playerId: progress.playerId, mapId: this.fieldLayout.id, roomId: this.roomId, ticketId: transferTicket, now: this.readClock() });
     // ห้องเก่าเพิ่งปล่อยตัวละคร (บันทึกที่ค้างเสร็จแล้ว): อ่านค่าล่าสุดอีกครั้ง
     if (released) progress = await getServices().save.loadOrCreatePlayer(playerKey, name);
-    return { ...progress, transferTicket, growth: await loadGrowthFor(progress.playerId), equipped: await loadEquipped(getServices(), progress.playerId) };
+    return { ...progress, mageTrial, transferTicket, growth: await loadGrowthFor(progress.playerId), equipped: await loadEquipped(getServices(), progress.playerId) };
   }
 
   override async onJoin(client: Client) {
@@ -326,10 +345,10 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     sendGrowth(client, rt.growth, rt.state.level);
     await this.sendInventory(client, rt.playerId);
     this.resendTransfer(client, rt);
-    await sendQuestSnapshot(client, rt.playerId, "FieldRoom", FIRST_MAP.id);
+    await sendQuestSnapshot(client, rt.playerId, "FieldRoom", this.fieldLayout.id);
     await sendNameRequired(client, rt.playerId, "FieldRoom");
     this.spawnTutorialJelly(rt,await getServices().tutorial?.pendingLoot(rt.playerId));
-    if (!existing) await recordArrival(rt.playerId, FIRST_MAP.id);
+    if (!existing) await recordArrival(rt.playerId, this.fieldLayout.id);
   }
 
   override onDrop(client: Client) {
@@ -355,7 +374,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     sendGrowth(client, rt.growth, rt.state.level);
     await this.sendInventory(client, rt.playerId);
     this.resendTransfer(client, rt);
-    await sendQuestSnapshot(client, rt.playerId, "FieldRoom", FIRST_MAP.id);
+    await sendQuestSnapshot(client, rt.playerId, "FieldRoom", this.fieldLayout.id);
     await sendNameRequired(client, rt.playerId, "FieldRoom");
     this.spawnTutorialJelly(rt,await getServices().tutorial?.pendingLoot(rt.playerId));
   }
@@ -374,6 +393,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
    * ตอนนี้ทุกคนผ่าน onLeave แล้ว (ห้องกำลังปิด Colyseus ไม่รอต่อใหม่) งานทั้งหมดจึงอยู่ใน departing
    */
   override async onDispose() {
+    this.chat?.detach();
     this.party?.detach();
     getPresence().standRoom(this.roomId);
     await waitAtMost(this.departing.all(), SETTLE_WAIT_MS, `[FieldRoom ${this.roomId}] ปิดห้อง`);
@@ -414,8 +434,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   /** จุดเกิดและจุดฟื้นของผู้เล่น: สุ่มรอบจุดเกิด แล้วเลื่อนออกจากของกีดขวางไปที่ว่างที่ใกล้ที่สุด */
   private spawnPoint(): Point {
     const { playerSpawn: s, playerSpawnJitter: j } = this.cfg;
-    const x = clamp(s.x + randomBetween(this.rng, -j, j), 0, FIRST_MAP.width);
-    const y = clamp(s.y + randomBetween(this.rng, -j, j), 0, FIRST_MAP.height);
+    const x = clamp(s.x + randomBetween(this.rng, -j, j), 0, this.fieldLayout.width);
+    const y = clamp(s.y + randomBetween(this.rng, -j, j), 0, this.fieldLayout.height);
     return nearestFree(this.cfg.collision, x, y, PLAYER.bodyRadius);
   }
 
@@ -432,6 +452,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
   private createRuntime(sessionId: string, progress: FieldAuth): PlayerRuntime {
     const st = new PlayerState();
+    st.mageTrial = progress.mageTrial;
     st.jobLevel = progress.growth.jobLevel;
     syncGear(st.gear, progress.equipped);
     st.id = progress.playerId;
@@ -480,6 +501,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     st.name = o.name;
     st.x = o.x;
     st.y = o.y;
+    st.mageTrial = o.mageTrial;
     st.facing = o.facing;
     st.hp = o.hp;
     st.maxHp = o.maxHp;
@@ -568,6 +590,10 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     rt.move = { x: msg.moveX, y: msg.moveY };
   }
 
+  private cancelWindup(rt: PlayerRuntime) {
+    this.pendingHits = this.pendingHits.filter((h) => h.sessionId !== rt.sessionId || !!h.mage?.shot);
+  }
+
   private handleAttack(client: Client, raw: unknown) {
     const rt = this.runtimes.get(client.sessionId);
     if (!rt) return;
@@ -581,6 +607,11 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (this.isGettingUp(rt.state)) return this.reject(client, msg.requestId, "getting-up");
     // ได้ตั๋วย้ายแมพแล้ว: ยืนรอเปลี่ยนห้อง ตีไม่ได้
     if (this.exits.isFrozen(rt.playerId, this.now)) return this.reject(client, msg.requestId, REJECT_TRANSFERRING);
+    if (rt.state.mageTrial) {
+      if (msg.kind !== "basic") return this.reject(client, msg.requestId, "unknown-skill");
+      if (!msg.targetId || !canCast(rt.state, this.monsterBrains.get(msg.targetId), this.cfg.sight, this.now))
+        return this.reject(client, msg.requestId, "mage-no-target");
+    }
     if (msg.kind === "skill" && !WARRIOR_SKILLS[msg.skillId ?? WARRIOR_SKILL1.moveId])
       return this.reject(client, msg.requestId, "unknown-skill");
     if (msg.kind === "skill") {
@@ -615,9 +646,9 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const outcome = rt.dash.request(p, parseDash(raw), this.now, busy);
     if (outcome === "started") {
       // Dash ตัดท่าตีของตัวเอง: จังหวะที่ยังไม่โดนถูกยกเลิก ไม่อย่างนั้นท่าตีจะไปโดนจากจุดที่พุ่งไปถึง (ระยะตีเพิ่มได้ถึง 180) · รอเจ้าของยืนยัน
-      this.pendingHits = this.pendingHits.filter((h) => h.sessionId !== rt.sessionId);
+      this.cancelWindup(rt);
       rt.buffered = null;
-      rt.actionEndsAt = Math.min(rt.actionEndsAt, this.now);
+      if (!p.mageTrial) rt.actionEndsAt = Math.min(rt.actionEndsAt, this.now);
       // (G5.13) Dash ตัดแทงเปิดทางที่กำลังพุ่ง (V108: ไม่ล้างบัฟตั้งโล่)
       rt.thrust = null;
     } else if (outcome !== "resent") this.reject(client, dashSeqOf(raw), outcome);
@@ -626,7 +657,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   private async handleMainQuestAction(client:Client,raw:unknown){
  const rt=this.runtimes.get(client.sessionId);if(!rt)return;
  rt.saves=rt.saves.catch(err=>console.error("[mainQuest] previous save",err)).then(async()=>{
- await handleMainQuest(client,raw,{playerId:rt.playerId,mapId:FIRST_MAP.id,position:{x:rt.state.x,y:rt.state.y},frozen:this.exits.isFrozen(rt.playerId,this.readClock())});
+ await handleMainQuest(client,raw,{playerId:rt.playerId,mapId:this.fieldLayout.id,position:{x:rt.state.x,y:rt.state.y},frozen:this.exits.isFrozen(rt.playerId,this.readClock())});
  const tutorial=getServices().tutorial;
  if(tutorial){const p=await tutorial.progress(rt.playerId);rt.state.level=p.level;rt.state.exp=p.exp;rt.state.expToNext=expToNextLevel(p.level);rt.state.maxHp=maxWarriorHp(p.level,rt.growth.record.skillsLearned);
  rt.growth.applyJob(applyJobExpGain(p.jobLevel,p.jobExp,0),rt.state);sendGrowth(client,rt.growth,p.level);}
@@ -658,7 +689,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       }));
       client.send(S2C.pickupResult, result);
       if (result.ok) await this.sendInventory(client, rt.playerId);
-      if (result.ok) await tutorialFact(client, rt.playerId, { kind: "pickup", itemTypeId: result.stack?.itemTypeId ?? "", qty: 1, key: msg.dropId }, "FieldRoom", FIRST_MAP.id);
+      if (result.ok) await tutorialFact(client, rt.playerId, { kind: "pickup", itemTypeId: result.stack?.itemTypeId ?? "", qty: 1, key: msg.dropId }, "FieldRoom", this.fieldLayout.id);
     } catch (err) {
       console.error("[FieldRoom] เก็บของไม่สำเร็จ", err);
       this.reject(client, msg.requestId, "pickup-failed");
@@ -735,7 +766,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       client.send(S2C.equipResult, { ...decision, inventory } satisfies EquipResult);
       if (decision.ok) client.send(S2C.inventory, inventory);
       const worn = kind === "equip" && decision.ok ? inventory.equipped?.find((e) => e.slot === decision.slot) : undefined;
-      if (worn) await tutorialFact(client, rt.playerId, { kind: "equip", itemTypeId: worn.itemTypeId }, "FieldRoom", FIRST_MAP.id);
+      if (worn) await tutorialFact(client, rt.playerId, { kind: "equip", itemTypeId: worn.itemTypeId }, "FieldRoom", this.fieldLayout.id);
     } catch (err) {
       console.error("[FieldRoom] สวม/ถอดไม่สำเร็จ (ระบบบันทึก)", err);
       this.reject(client, requestId, "save-error");
@@ -848,7 +879,21 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       requestId: msg.requestId,
     };
 
-    if (msg.kind === "basic") {
+    if (p.mageTrial) {
+      const m = msg.targetId ? this.monsterBrains.get(msg.targetId) : undefined;
+      if (msg.kind !== "basic" || this.exits.isFrozen(rt.playerId, this.now) || !canCast(p, m, this.cfg.sight, this.now)) return;
+      const beat = MAGE_BASIC.beats[0];
+      p.facing = angleTo(p, m.state);
+      rt.actionEndsAt = startAt + MAGE_BASIC.durationMs;
+      event.moveId = MAGE_BASIC.moveId;
+      event.targetId = m.id;
+      event.angle = p.facing;
+      event.resolvesAt = startAt + beat.atMs;
+      this.pendingHits.push({
+        at: event.resolvesAt, sessionId: rt.sessionId, actionId, hitIndex: 0, targetId: m.id,
+        move: MAGE_BASIC, beat, angle: p.facing, cast: new CastProgress(0), mage: { spawn: m.spawnSeq },
+      });
+    } else if (msg.kind === "basic") {
       const index = nextComboIndex({
         lastIndex: rt.comboIndex,
         lastEndsAt: rt.comboEndsAt,
@@ -937,6 +982,24 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const rt = this.runtimes.get(h.sessionId);
     if (!rt || rt.state.hp <= 0) return;
     const p = rt.state;
+    if (h.mage && h.targetId) {
+      const m = this.monsterBrains.get(h.targetId);
+      if (!p.mageTrial || p.disconnected || this.exits.isFrozen(rt.playerId, this.now) ||
+          !m?.alive || m.shielded || m.spawnSeq !== h.mage.spawn) return;
+      if (!h.mage.shot) {
+        if (!canCast(p, m, this.cfg.sight, this.now)) return;
+        p.facing = angleTo(p, m.state);
+        const shot = h.mage.shot = releaseBolt(p, m, h.at);
+        this.broadcast(S2C.mageBolt, {
+          actionId: h.actionId, actorId: rt.sessionId, targetId: m.id, x: shot.x, y: shot.y, launchedAt: h.at,
+        } satisfies import("@upclass/shared").MageBoltEvent);
+      }
+      const result = advanceBolt(h.mage.shot, m, this.now);
+      h.at = this.now;
+      if (result === "fly") this.pendingHits.push(h);
+      if (result === "hit") this.hitMonster(rt, m, h);
+      return;
+    }
     if (h.move.targeting === "lock") {
       const m = h.targetId ? this.monsterBrains.get(h.targetId) : undefined;
       // เป้าต้องยังอยู่ในระยะตอนถึงจังหวะโดน ไม่อย่างนั้นฟันวืด
@@ -1150,6 +1213,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
   /** ระดับสกิลที่เรียนแล้ว (รวมระดับเริ่ม) */
   private skillRank(rt: PlayerRuntime, skillId: string): number {
+    if (rt.state.mageTrial) return 0;
     const skill = SKILL_BY_ID.get(skillId);
     return skill ? skillRankOf(rt.growth.record.skillsLearned, skill) : 0;
   }
@@ -1232,8 +1296,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       const fact = { kind: "kill", typeId: m.def.typeId, key: rewardId } as const;
       rt.saves = rt.saves
         .then(async () => {
-          await tutorialFact(send, playerId, fact, "FieldRoom", FIRST_MAP.id);
-          await getServices().mainQuest?.kill(playerId, { key: rewardId, typeId: m.def.typeId, level: m.def.level ?? 1, mapId: FIRST_MAP.id });
+          await tutorialFact(send, playerId, fact, "FieldRoom", this.fieldLayout.id);
+          await getServices().mainQuest?.kill(playerId, { key: rewardId, typeId: m.def.typeId, level: m.def.level ?? 1, mapId: this.fieldLayout.id });
           await sendMainQuest(send, playerId);
         })
         // (G10.35) งานนับพลาดต้องไม่ค้างคิวบันทึกถัดไปของผู้เล่น
@@ -1460,7 +1524,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   /** เข้าห้องพร้อมตั๋วที่ใช้ได้: ยืนที่จุดมาถึงแทนจุดเกิด · ไม่มีตั๋ว ตั๋วผิด ใช้แล้ว หรือหมดอายุ = จุดเกิดปกติ */
   private placeByTicket(p: PlayerState, ticketId: string | null) {
     const radius = PLAYER.bodyRadius;
-    const { at } = placeArrival({ ticketId, playerId: p.id, mapId: FIRST_MAP.id, now: this.now, world: this.cfg.collision, radius });
+    const { at } = placeArrival({ ticketId, playerId: p.id, mapId: this.fieldLayout.id, now: this.now, world: this.cfg.collision, radius });
     if (!at) return;
     p.x = at.x;
     p.y = at.y;
@@ -1480,7 +1544,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   private takeSeat(playerId: string) {
     getPresence().sit({
       playerId,
-      mapId: FIRST_MAP.id,
+      mapId: this.fieldLayout.id,
       roomId: this.roomId,
       roomName: this.roomName,
       release: () => this.releasePlayer(playerId),
@@ -1513,6 +1577,10 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   private async handleGrowth(kind: "stats" | "skills", client: Client, raw: unknown) {
     const rt = this.runtimes.get(client.sessionId);
     if (!rt) return;
+    if (kind === "skills" && rt.state.mageTrial) {
+      const id = (raw as { requestId?: unknown } | null)?.requestId;
+      return this.reject(client, typeof id === "string" ? id : undefined, "unknown-skill");
+    }
     await handleGrowthRequest(kind, client, rt.growth, raw, {
       playerId: rt.playerId,
       level: rt.state.level,
@@ -1663,4 +1731,47 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       this.onPlayerKilled(rt);
     }
   }
+}
+
+// Room selection is server-owned. Keep the meadow's original combat and travel
+// lifecycle without inheriting its spawn tables or obstacles in the forest.
+abstract class EmptyHuntingField extends FieldRoom {
+
+  protected override fieldConfig(): FieldRoomConfig {
+    const collision = compileCollision(this.fieldLayout);
+    return {
+      ...super.fieldConfig(),
+      collision, sight: collision,
+      playerSpawn: this.fieldLayout.spawn, playerSpawnJitter: 0,
+      slimeCount: 0, slimeSpawns: [], youngleafSites: [],
+    };
+  }
+}
+
+export class HollowwoodRoom extends EmptyHuntingField {
+  protected override readonly fieldLayout = HOLLOWWOOD_01;
+}
+
+export class ForestStairsRoom extends EmptyHuntingField {
+  protected override readonly fieldLayout = FOREST_STAIRS;
+}
+
+export class WatchtowerRoom extends EmptyHuntingField {
+  protected override readonly fieldLayout = WATCHTOWER;
+}
+
+export class CaravanCampRoom extends EmptyHuntingField {
+  protected override readonly fieldLayout = CARAVAN_CAMP;
+}
+
+export class WindmillBluffRoom extends EmptyHuntingField {
+  protected override readonly fieldLayout = WINDMILL_BLUFF;
+}
+
+export class AmberRootRoom extends EmptyHuntingField {
+  protected override readonly fieldLayout = AMBER_ROOT;
+}
+
+export class CrystalCavernRoom extends EmptyHuntingField {
+  protected override readonly fieldLayout = CRYSTAL_CAVERN;
 }

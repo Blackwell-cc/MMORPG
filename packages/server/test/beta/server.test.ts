@@ -8,11 +8,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ColyseusTestServer } from "@colyseus/testing";
 import { ROOM_FIELD } from "@upclass/shared";
-import { ROOM_TOWN } from "@upclass/shared/data/world.ts";
+import { ROOM_AMBER, ROOM_CAMP, ROOM_CRYSTAL, ROOM_HOLLOWWOOD, ROOM_MILL, ROOM_STAIRS, ROOM_TOWN, ROOM_WATCHTOWER } from "@upclass/shared/data/world.ts";
+import { AMBER_OPEN, CAMP_OPEN, CRYSTAL_OPEN, MILL_OPEN, WEST_OPEN } from "@upclass/shared/data/west-access.ts";
+import { HOLLOWWOOD_OPEN } from "@upclass/shared/data/meadow-gates.ts";
 import { INVITE_REJECT_CODE, INVITE_TEXT, SERVER_FULL_CODE, SERVER_FULL_TEXT } from "@upclass/shared/beta.ts";
 import { createServer } from "../../src/app.ts";
 import { readBetaConfig } from "../../src/beta/config.ts";
-import { isInstrumented } from "../../src/beta/instrument.ts";
+import { closeWindow, isInstrumented } from "../../src/beta/instrument.ts";
 import { betaServerSetup } from "../../src/beta/setup.ts";
 import { createMemoryServices } from "../../src/testing/memory-services.ts";
 import { freePort } from "../rooms/boot-free-port.ts";
@@ -66,7 +68,12 @@ const joinOpts = (n: number, extra: Record<string, unknown> = {}) => ({ playerKe
 
 test("ทุกห้องถูกห่อ (ห้องใหม่ที่ไม่ผ่าน room(...) ใน app.ts จะไม่ผ่านเทสต์นี้)", () => {
   const rooms = (server as unknown as { "~rooms": Record<string, { klass: unknown }> })["~rooms"];
-  assert.deepEqual(Object.keys(rooms).sort(), [ROOM_FIELD, ROOM_TOWN].sort());
+  // (แชมป์ G9.33 G9.50) ห้องแมพใหม่มีเฉพาะเมื่อเปิดสวิตช์ของแมพนั้น (west-access.ts) และต้องถูกห่อเหมือนห้องอื่น
+  const opt = (on: boolean, ...names: string[]) => (on ? names : []);
+  assert.deepEqual(Object.keys(rooms).sort(), [
+    ROOM_FIELD, ROOM_TOWN, ...opt(HOLLOWWOOD_OPEN, ROOM_HOLLOWWOOD), ...opt(WEST_OPEN, ROOM_STAIRS, ROOM_WATCHTOWER),
+    ...opt(CAMP_OPEN, ROOM_CAMP), ...opt(MILL_OPEN, ROOM_MILL), ...opt(AMBER_OPEN, ROOM_AMBER), ...opt(CRYSTAL_OPEN, ROOM_CRYSTAL),
+  ].sort());
   for (const [name, h] of Object.entries(rooms)) assert.equal(isInstrumented(h.klass), true, `ห้อง ${name} ยังไม่ถูกห่อ`);
 });
 
@@ -98,6 +105,18 @@ test("/health ตอบรุ่น เวลาเปิด ห้อง ผู
   assert.equal(typeof h.players, "number");
   assert.equal(typeof h.rooms, "number");
   assert.equal(h.inviteRequired, true);
+  assert.equal("windows" in h, false, "/health ปกติไม่ส่งช่วง 5 วินาที");
+});
+
+test("/health?windows=<ms> ส่งช่วงละ 5 วินาทีที่จบหลังเวลานั้น · ค่าแปลก = ทั้งหมด (G18.23)", async () => {
+  const w = closeWindow();
+  const all = (await (await fetch(`${base()}/health?windows=0`)).json()) as { windowMs: number; windows: Array<{ end: number; loopMaxMs: number }> };
+  assert.equal(all.windowMs, 5000);
+  assert.ok(all.windows.some((x) => x.end === w.end));
+  const odd = (await (await fetch(`${base()}/health?windows=abc`)).json()) as { windows: unknown[] };
+  assert.equal(odd.windows.length, all.windows.length);
+  const none = (await (await fetch(`${base()}/health?windows=${w.end}`)).json()) as { windows: Array<{ end: number }> };
+  assert.ok(none.windows.every((x) => x.end > w.end));
 });
 
 test("/beta บอกหน้าเกมว่าต้องใช้รหัส · /beta/invite ตรวจรหัส ผิด = 403 พร้อมเหตุภาษาไทย", async () => {

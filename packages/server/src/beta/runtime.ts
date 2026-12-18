@@ -1,6 +1,6 @@
 // (G17.7 G17.8 แชมป์ ทีม F 16 ธ.ค. 2026) งานรอบตัวของโหมดจริง: อ่านค่าตั้ง บันทึกตอนเปิด ตั้งเวลาสำรองเซฟ
 import { BetaConfigError, readBetaConfig, type BetaConfig } from "./config.ts";
-import { scheduleBackups } from "./backup.ts";
+import { saveLeftoverProblem, scheduleBackups } from "./backup.ts";
 import { betaLog } from "./log.ts";
 import { watchProcessErrors } from "./setup.ts";
 
@@ -16,6 +16,17 @@ export function loadBetaConfigOrExit(env: NodeJS.ProcessEnv = process.env): Beta
     }
     throw err;
   }
+}
+
+/**
+ * (G17.12 แชมป์ 17 ธ.ค.) ไม่มีไฟล์เซฟแต่มีไฟล์ค้างจากการกู้คืน = ไม่เปิด (เปิดต่อจะสร้างเซฟว่าง ตัวละครทุกตัวหาย)
+ * พิมพ์ทางแก้ภาษาไทยแล้วจบโปรเซส
+ */
+export function guardSaveOrExit(saveFile: string): void {
+  const problem = saveLeftoverProblem(saveFile);
+  if (problem === undefined) return;
+  console.error(problem.split("\n").map((line) => `[beta] ${line}`).join("\n"));
+  process.exit(1);
 }
 
 /** เริ่มงานรอบตัวของโหมดจริง คืนฟังก์ชันหยุด (เรียกตอนปิดเซิร์ฟเวอร์) */

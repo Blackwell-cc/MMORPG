@@ -14,6 +14,7 @@ import { bagRulesOf, createShopService, type ShopOptions, type ShopService } fro
 import { createMainQuestService } from "../main-quest/main-quest-service.ts";
 import { createTutorialService, type TutorialService } from "../tutorial/tutorial-service.ts";
 import { openSqliteBackend, type SqliteBackendOptions } from "./sqlite-backend.ts";
+import { commitTimingFromEnv, setActiveCommitTiming } from "./commit-timing.ts";
 import type { SaveBackend } from "./types.ts";
 
 /** ไฟล์บันทึกตั้งต้น packages/server/data/upclass.sqlite (ไฟล์ *.sqlite ถูก .gitignore แล้ว) */
@@ -47,11 +48,16 @@ export interface DurableServices extends ServerServices {
   storage: StorageService;
   /** (G10.2) บทสอนต่อกัน ไฟล์เดียวกับ save */
   tutorial: TutorialService;
+  /** (รุ่น 11 G11.17 · แชมป์ ทีม E) เพื่อนและคำขอ ไฟล์เดียวกับ save */
+  friends: SaveBackend;
 }
 
 /** ระบบบันทึกถาวร (SQLite) + ระบบของบนพื้น + แมพล่าสุดและภารกิจ ใช้แทน createMemoryServices() ได้ทันที */
 export function createDurableServices(dbFile: string, options: DurableOptions = {}): DurableServices {
-  const save = openSqliteBackend(dbFile, options.sqlite);
+  // (G18.24) UPCLASS_COMMIT_TIMING=1 = วัดเวลา COMMIT ให้ /health อ่าน (ไม่ตั้ง = ไม่วัด เหมือนเดิมทุกอย่าง)
+  const sqlite = options.sqlite?.commitTiming ? options.sqlite : { ...options.sqlite, commitTiming: commitTimingFromEnv() };
+  const save = openSqliteBackend(dbFile, sqlite);
+  if (sqlite.commitTiming) setActiveCommitTiming(sqlite.commitTiming);
   const loot = createLootService(save, options.loot);
   return {
     save,
@@ -64,5 +70,6 @@ export function createDurableServices(dbFile: string, options: DurableOptions = 
     storage: createStorageService(save, { bag: options.loot }),
     mainQuest: createMainQuestService(save,bagRulesOf(options.loot)),
     tutorial: createTutorialService(save, { bagRules: bagRulesOf(options.loot) }),
+    friends: save,
   };
 }

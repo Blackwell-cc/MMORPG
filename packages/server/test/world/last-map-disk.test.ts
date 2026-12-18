@@ -181,7 +181,7 @@ test("ดิสก์ช้า (ทุกรายการที่รอดิ
       const sdk = (await colyseus.sdk.joinById(field.roomId, { playerKey: key, name: "Hop" })) as SdkRoom;
       await (sdk as any).waitForInitialState();
       const st = field.state.players.get(sdk.sessionId)!;
-      // ใต้วงประตูเมือง กระจายซ้ายขวา เดินขึ้นเหนือตรง ๆ เข้าวง
+      // เหนือวงประตูเมือง กระจายซ้ายขวา เดินลงใต้ตรง ๆ เข้าวง
       st.x = TOWN_GATE.arrive.x - 25 + i * 10;
       st.y = TOWN_GATE.arrive.y;
       const h: Hopper = { key, id: st.id, sdk, room: "field", walkAt: 5 + i * 4, hops: 0 };
@@ -214,7 +214,7 @@ test("ดิสก์ช้า (ทุกรายการที่รอดิ
       for (const h of hoppers) {
         if (h.room === "moving" || tick !== h.walkAt) continue;
         const rt = runtimesOf(h.room === "field" ? field : town).get(h.sdk.sessionId);
-        if (rt) rt.move = { x: 0, y: -1 };
+        if (rt) rt.move = { x: 0, y: h.room === "field" ? 1 : -1 };
       }
       field.advance(50);
       (field as any).broadcastPatch();

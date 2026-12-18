@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 const root=fileURLToPath(new URL('../../../',import.meta.url));
 const require=createRequire(new URL('../../../previews/npc-motion-v71/package.json',import.meta.url));
-const browser=await require('playwright').chromium.launch({channel:'chrome',headless:true});
+const browser=await require('playwright').chromium.launch({channel:'chrome',headless:true,args:['--mute-audio']});
 try{
   const page=await browser.newPage();
   const bundle=await build({absWorkingDir:root,entryPoints:['art/proposals/warrior-guard-v108/entry.mjs'],

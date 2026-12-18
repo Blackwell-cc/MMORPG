@@ -22,6 +22,7 @@ import {
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { NPC_BY_ID } from "@upclass/shared/data/npcs.ts";
 import { FIRST_STEPS_QUEST } from "@upclass/shared/data/quests.ts";
+import { MEADOW_01 } from "@upclass/shared/data/maps.ts";
 import { TOWN_01 } from "@upclass/shared/data/town-01.ts";
 import { TOWN_V69_LANDMARKS } from "@upclass/shared/data/town-v69.generated.ts";
 import { ROOM_TOWN, TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
@@ -232,7 +233,10 @@ test("G10.2 ครบ 9 ขั้น: สมัคร → สวมดาบ →
   assert.ok(drop, "มีเยลลี่ตกในระยะเก็บ");
   await send(field.room, f, C2S.pickup, { requestId: "tut-pick", dropId: drop.id });
   t = await waitStep(f, "return-town", "หลังเก็บเยลลี่");
-  assert.deepEqual(t.target, { kind: "gate", mapId: FIRST_MAP.id, toMapId: TOWN_MAP_ID, linkId: "town-gate", x: 6620, y: 560 });
+  // ประตูหมู่บ้านของทุ่งย้ายได้ (G9.x) อ่านจุดจากแมพจริง ไม่ฝังพิกัด
+  const townGate = MEADOW_01.links?.find((l) => l.id === "town-gate");
+  assert.ok(townGate, "ทุ่งมีประตูหมู่บ้าน");
+  assert.deepEqual(t.target, { kind: "gate", mapId: FIRST_MAP.id, toMapId: TOWN_MAP_ID, linkId: "town-gate", x: townGate.x, y: townGate.y });
   // ทุ่งไม่รับคำยืนยันบทสอน
   await send(field.room, f, C2S.tutorialConfirm, { requestId: "tut-in-field", step: "report-guild" });
   await until(() => f.rejected.some((r) => r.requestId === "tut-in-field" && r.reason === "not-here"), "ในทุ่ง = not-here");
