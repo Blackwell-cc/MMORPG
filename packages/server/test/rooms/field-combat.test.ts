@@ -136,9 +136,10 @@ test("สองคนตีตัวเดียวกัน แบ่ง EXP �
 
   // 13 ธ.ค. เจ้าของสั่งให้มอนไม่ดรอปเหรียญ · (G7.21 แชมป์ 15 ธ.ค. แก้ตั้งใจ) ตาราง 7 แถวของ Codex ตัวสุ่ม 0.1 ได้ 3 ชิ้น
   // เยลลี่ 80% กลีบชบา 22% เมล็ดใส 15% (แถวอื่นโอกาสต่ำกว่า 0.1)
-  await until(() => a.state.drops.size === 3, "เห็นของดรอป 3 ชิ้น");
+  // (G6.46 แชมป์ 19 ธ.ค. แก้ตั้งใจ) มอน 1 ตัวดรอป 1 ชิ้น: เก็บแถวที่หายากสุด (เมล็ดใส) จำนวน 1
+  await until(() => a.state.drops.size === 1, "เห็นของดรอป 1 ชิ้น");
   const drops = [...room.state.drops.values()];
-  assert.deepEqual(drops.map((d) => d.itemTypeId).sort(), [ITEM.slimeJelly, ITEM.hibiscus, ITEM.clearSeed].sort());
+  assert.deepEqual(drops.map((d) => [d.itemTypeId, d.qty]), [[ITEM.clearSeed, 1]]);
   assert.ok(drops.every((d) => d.priorityOwnerId === idA), "A ทำดาเมจมากสุด ได้สิทธิ์เก็บก่อน");
 });
 
@@ -393,9 +394,10 @@ test("เก็บของดรอป: ได้ผลและกระเป
   for (let i = 0; i < 5; i++) await basicHit(room, a);
   // 13 ธ.ค. มอนไม่ดรอปเหรียญแล้ว: ใช้เยลลี่ชิ้นเดียวทั้งคนอื่นขอก่อนเวลาและเจ้าของสิทธิ์เก็บ
   // (G7.21 แชมป์ 15 ธ.ค. แก้ตั้งใจ) ตาราง 7 แถวของ Codex ตัวสุ่ม 0.1 ได้ 3 ชิ้น (เยลลี่ กลีบชบา เมล็ดใส)
-  await until(() => room.state.drops.size === 3, "มีของดรอป 3 ชิ้น");
+  // (G6.46 แก้ตั้งใจ) มอน 1 ตัวดรอป 1 ชิ้น (เมล็ดใส)
+  await until(() => room.state.drops.size === 1, "มีของดรอป 1 ชิ้น");
   const me = room.state.players.get(a.sessionId)!;
-  const near = [...room.state.drops.values()].find((d) => d.itemTypeId === ITEM.slimeJelly);
+  const near = [...room.state.drops.values()][0];
   const far = near;
 
   await sendAndWait(room, b, C2S.pickup, { requestId: "b-pick", dropId: far!.id });
@@ -411,7 +413,7 @@ test("เก็บของดรอป: ได้ผลและกระเป
   assert.deepEqual(a.pickups[1], a.pickups[0], "คำขอเดิมได้ผลเดิม");
   const bag = await services.save.getInventory(me.id);
   assert.equal(bag.length, 1, "ของในกระเป๋าไม่ซ้ำ");
-  await until(() => a.state.drops.size === 2 && !a.state.drops.has(near!.id), "ของที่เก็บแล้วหายจากพื้นในทุกเครื่อง");
+  await until(() => a.state.drops.size === 0 && !a.state.drops.has(near!.id), "ของที่เก็บแล้วหายจากพื้นในทุกเครื่อง");
 
   await sendAndWait(room, a, C2S.pickup, { requestId: "ghost", dropId: "not-in-this-room" });
   await until(() => a.pickups.length === 3, "ได้ผลของชิ้นที่ไม่มี");

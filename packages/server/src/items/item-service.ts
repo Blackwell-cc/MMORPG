@@ -4,11 +4,11 @@
 //
 // กันซ้ำแบบเดียวกับร้านรับซื้อ: คำขอเดิม (ผู้เล่น + requestId) ที่ยังทำอยู่ได้งานเดียวกัน
 // และฐานข้อมูลตรวจคำขอซ้ำในรายการเดียวกับการหักเงิน/หักของ (สำเร็จแล้วส่งซ้ำ = ผลเดิม แม้ปิดเปิดเซิร์ฟเวอร์)
-import type { BuyCartFailReason, BuyFailReason } from "@upclass/shared";
+import { BREW_MAX_QTY, POTION_RECIPES, type BrewPotionFailReason, type BuyCartFailReason, type BuyFailReason } from "@upclass/shared";
 import { consumableOf } from "@upclass/shared/data/consumables.ts";
 import { BUY_MAX_QTY, buyPriceOf, shopStockOf } from "@upclass/shared/data/shop.ts";
 import type { LootOptions } from "../loot/loot-service.ts";
-import type { BuyCartRecord, BuyRecord, ItemLedger, UseRecord } from "../persistence/types.ts";
+import type { BrewRecord, BuyCartRecord, BuyRecord, ItemLedger, UseRecord } from "../persistence/types.ts";
 import { bagRulesOf, isRequestId } from "../shop/shop-service.ts";
 
 /** ห้องเมืองตรวจร้านกับระยะแล้ว · itemTypeId และ qty ยังไม่ตรวจ */
@@ -48,6 +48,8 @@ export interface UseRequest {
 }
 
 export interface ItemService {
+  findBrew(playerId: string, requestId: string): Promise<BrewRecord | undefined>;
+  brew(input: BuyRequest): Promise<BrewRecord | Exclude<BrewPotionFailReason, "too-far">>;
   findBuy(playerId: string, requestId: string): Promise<BuyRecord | undefined>;
   buy(input: BuyRequest): Promise<BuyRecord | Exclude<BuyFailReason, "too-far" | "not-shop">>;
   findUse(playerId: string, requestId: string): Promise<UseRecord | undefined>;
@@ -68,6 +70,18 @@ export function createItemService(ledger: ItemLedger, options: ItemOptions = {})
   const buys = new Map<string, ReturnType<ItemService["buy"]>>();
   const uses = new Map<string, ReturnType<ItemService["use"]>>();
   const carts = new Map<string, ReturnType<ItemService["buyCart"]>>();
+
+  const brews = new Map<string, ReturnType<ItemService["brew"]>>();
+
+  async function runBrew(input: BuyRequest): ReturnType<ItemService["brew"]> {
+    const { requestId, playerId, npcId, itemTypeId, qty } = input;
+    if (npcId !== "potion-seller") return "not-shop";
+    const recipe = POTION_RECIPES.find((entry) => entry.itemTypeId === itemTypeId);
+    if (!recipe) return "unknown-recipe";
+    if (typeof qty !== "number" || !Number.isSafeInteger(qty) || qty < 1 || qty > BREW_MAX_QTY) return "bad-qty";
+    return ledger.commitBrew({ requestId, playerId, itemTypeId: recipe.itemTypeId,
+      ingredients: recipe.ingredients, qty, bagRules: bagRules(recipe.itemTypeId) });
+  }
 
   async function runBuy(input: BuyRequest): ReturnType<ItemService["buy"]> {
     const { requestId, playerId, npcId, itemTypeId, qty } = input;
@@ -114,6 +128,8 @@ export function createItemService(ledger: ItemLedger, options: ItemOptions = {})
     use: (input) => once(uses, input, runUse),
     findBuyCart: (playerId, requestId) => ledger.findBuyCart(playerId, requestId),
     buyCart: (input) => once(carts, input, runCart),
+    findBrew: (playerId, requestId) => ledger.findBrew(playerId, requestId),
+    brew: (input) => once(brews, input, runBrew),
   };
 }
 

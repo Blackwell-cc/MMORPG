@@ -44,6 +44,8 @@ import type {
 } from "../../view/renderer.ts";
 import { SettingsWindow } from "../../ui/hud-windows.ts";
 import { V88Windows } from "../../ui/bag-v88.ts";
+import { HudBadges } from "../../ui/hud-badges.ts";
+import { pointBadges } from "../../logic/hud-points.ts";
 import { SkillWindow } from "../../ui/skill-window.ts";
 import { D2Shop } from "../../ui/shop-d2.ts";
 import { HotbarDrag, isItemSource, itemIconImage, type DragSource } from "../../ui/hotbar-drag.ts";
@@ -318,6 +320,9 @@ export class ArtHud implements HudView {
   private readonly shopD2: D2Shop;
   /** (รอบ 12) ตัวละคร + กระเป๋า V88 ที่เปิดจากเมนู · ในร้านยังใช้กระเป๋า D2 */
   private readonly v88: V88Windows;
+  /** (G15.25 G15.26 ทีม G) รูปโปรไฟล์กดเปิดหน้าตัวละคร + ป้ายแต้มสเตตัส (รูป) และแต้มสกิล (ปุ่มสกิล) */
+  private readonly badges: HudBadges;
+  private points?: { statPoints?: number; skillPoints?: number };
   private readonly settingsWindow: SettingsWindow;
   /** (G4.6) ผังสกิลจากปุ่มสกิลในเมนู */
   private readonly skillWindow: SkillWindow;
@@ -440,6 +445,15 @@ export class ArtHud implements HudView {
       if (m.action === "locked") b.dataset.locked = m.name;
       b.addEventListener("click", () => this.pressMenu(i));
     });
+    this.badges = new HudBadges({
+      portraitHit: (box, label) => this.status.hit(box, label),
+      statusLayer: this.status.el,
+      statusAnchor: V34.status.anchor,
+      menuLayer: this.menu.el,
+      menuAnchor: V34.menu.anchor,
+      skillCell: menuCell(MENU.findIndex((m) => m.action === "skills")),
+      onPortrait: () => this.pressPortrait(),
+    });
 
     // แชท (DOM ยึดมุมซ้ายล่าง)
     this.chatAnchor = el("div", "ahud-anchor ahud-chat-anchor", this.root);
@@ -449,10 +463,17 @@ export class ArtHud implements HudView {
     this.rail = el("div", "ahud-rail", this.root);
     this.mini = el("div", "ahud-mini", this.rail);
     this.mini.hidden = true;
+    // Only the +/- controls change zoom. The rest of the minimap is an M shortcut.
+    keepClickFromGame(this.mini);
+    this.mini.addEventListener("contextmenu", e => { e.preventDefault(); e.stopPropagation(); });
+    this.mini.addEventListener("click", e => {
+      if (e.button === 0 && !(e.target as Element).closest(".ahud-mini-ctl")) this.pressShortcut("map");
+    });
     const title = el("div", "ahud-mini-title", this.mini);
     this.miniName = el("span", "", title);
     const port = el("div", "ahud-mini-port", this.mini);
     this.miniCanvas = el("canvas", "", port);
+    this.miniCanvas.title = title.title = "เปิดแผนที่ (M)";
     this.miniCanvas.setAttribute("aria-hidden", "true");
     const miniCtx = this.miniCanvas.getContext("2d");
     if (!miniCtx) throw new Error("canvas 2D ไม่พร้อม");
@@ -500,6 +521,8 @@ export class ArtHud implements HudView {
       onItemPointerDown: (e, itemTypeId) => {
         if (canAssign("3", itemTypeId)) this.itemDrag.begin(e, { from: "bag", itemTypeId });
       },
+      // (G15.27) หน้าต่างอยู่เหนือกลุ่มแถบลัด (รวมกล่อง Shift / คลิก)
+      hotbarTop: () => (this.layoutNow ? this.hotbar.screen({ x: 0, y: HOTBAR_FRAME.y, w: 0, h: 0 }).y : undefined),
     });
     this.skillWindow = new SkillWindow(this.host, {
       getCareerPlayer: () => this.stats,
@@ -550,12 +573,15 @@ export class ArtHud implements HudView {
     this.stats = { ...s };
     this.statusDirty = true;
     this.v88.setStats(s);
+    this.refreshBadges();
   }
 
   setGrowth(g: GrowthView): void {
     // (G4.4 · แชมป์) หน้าต่างตัวละคร V88 ใช้ทั้งก้อน (MP Job Lv ค่าสเตตัส) · ส่งต่อก่อนเช็กว่า HUD เปลี่ยนไหม
     this.v88.setGrowth(g);
     this.skillWindow.setGrowth(g);
+    this.points = { statPoints: g.statPoints, skillPoints: g.skillPoints };
+    this.refreshBadges();
     const o = this.growth;
     if (o && o.mp === g.mp && o.maxMp === g.maxMp && o.jobLevel === g.jobLevel && o.jobExp === g.jobExp && o.jobExpToNext === g.jobExpToNext) return;
     this.growth = { mp: g.mp, maxMp: g.maxMp, jobLevel: g.jobLevel, jobExp: g.jobExp, jobExpToNext: g.jobExpToNext };
@@ -894,6 +920,20 @@ export class ArtHud implements HudView {
     }
   }
 
+  /** (G15.26) รูปโปรไฟล์ซ้ายบน: หน้าตัวละคร (สเตตัส ลงแต้ม ของที่สวม) โดยไม่เปิดกระเป๋า · ปิดหน้าต่างใหญ่อื่นเหมือนปุ่มกระเป๋า */
+  private pressPortrait(): void {
+    if (this.settingsWindow.isOpen || this.shopD2.shopOpen) return;
+    this.itemDrag.cancel();
+    this.shopD2.close();
+    this.skillWindow.close();
+    this.v88.toggleCharacter();
+  }
+
+  /** (G15.25) ป้ายแต้มจากเซิร์ฟเวอร์ · Mage ยังไม่มีผังสกิล จึงไม่ขึ้นป้ายบนปุ่มสกิล */
+  private refreshBadges(): void {
+    this.badges.set(pointBadges(this.points, !this.stats?.magePortrait));
+  }
+
   /** (G11.12 แชมป์ ทีม E) ขนาด HUD ตอนนี้ ให้กรอบปาร์ตี้ */
   hudPercent(): number {
     return this.percent;
@@ -959,6 +999,7 @@ export class ArtHud implements HudView {
     this.perf.style.right = `${m}px`;
     this.perf.style.bottom = `${Math.round(m + (V34.menu.anchor.y - V34.menu.frame.y) * L.bottom + 4)}px`;
     this.staticDirty = true;
+    this.v88.relayout();
   }
 
   private markAllDirty(): void {
@@ -1635,6 +1676,8 @@ export class ArtHud implements HudView {
       bag: () => this.shopD2.read(),
       /** (รอบ 12) ตัวละคร + กระเป๋า V88 จากเมนู */
       v88: () => this.v88.read(),
+      /** (G15.25 G15.26) ป้ายแต้มและรูปโปรไฟล์ */
+      badges: () => this.badges.read(),
       /** (G4.6) ผังสกิล */
       skills: () => this.skillWindow.read(),
       shop: () => this.shopD2.read(),

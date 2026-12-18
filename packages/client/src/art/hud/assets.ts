@@ -108,7 +108,7 @@ function hudCss(): string {
 .ahud-rail{position:absolute;top:0;right:0;width:294px;display:grid;gap:13px;transform-origin:100% 0;transition:opacity .18s ease}
 .ahud-rail.ahud-near-gate:not(:hover):not(:focus-within){opacity:.14}
 .ahud-mini,.ahud-card{border:2px solid #dfb463;outline:2px solid #152923;border-radius:16px 7px;box-shadow:0 5px 10px #11282275;overflow:hidden}
-.ahud-mini{background:linear-gradient(#255649,#12332e);color:#fff1c9;padding:0 5px 5px}
+.ahud-mini{pointer-events:auto;cursor:pointer;touch-action:manipulation;background:linear-gradient(#255649,#12332e);color:#fff1c9;padding:0 5px 5px}
 .ahud-mini-title{display:flex;align-items:center;gap:12px;padding:5px 7px 6px;font-weight:600;font-size:19px;line-height:1.55;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ahud-mini-port{position:relative;overflow:hidden;border-radius:9px;border:1px solid #102925;height:180px}
 .ahud-mini-port canvas{display:block;width:278px;height:178px}

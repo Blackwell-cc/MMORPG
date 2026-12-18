@@ -16,6 +16,7 @@ import { createServer } from "../../src/app.ts";
 import { readBetaConfig } from "../../src/beta/config.ts";
 import { closeWindow, isInstrumented } from "../../src/beta/instrument.ts";
 import { betaServerSetup } from "../../src/beta/setup.ts";
+import { setCombatStats } from "../../src/growth/combat-stats.ts";
 import { createMemoryServices } from "../../src/testing/memory-services.ts";
 import { freePort } from "../rooms/boot-free-port.ts";
 
@@ -106,6 +107,18 @@ test("/health ตอบรุ่น เวลาเปิด ห้อง ผู
   assert.equal(typeof h.rooms, "number");
   assert.equal(h.inviteRequired, true);
   assert.equal("windows" in h, false, "/health ปกติไม่ส่งช่วง 5 วินาที");
+});
+
+test("/health บอกสวิตช์ค่าพลัง G4.20 (combatStats) ตามค่าที่เซิร์ฟเวอร์ใช้จริง", async () => {
+  const health = async () => ((await (await fetch(`${base()}/health`)).json()) as { combatStats: unknown }).combatStats;
+  const before = setCombatStats(false);
+  try {
+    assert.equal(await health(), false);
+    setCombatStats(true);
+    assert.equal(await health(), true);
+  } finally {
+    setCombatStats(before);
+  }
 });
 
 test("/health?windows=<ms> ส่งช่วงละ 5 วินาทีที่จบหลังเวลานั้น · ค่าแปลก = ทั้งหมด (G18.23)", async () => {

@@ -65,6 +65,24 @@ export function mapPercent(p: { x: number; y: number }, world: { width: number; 
 }
 
 /**
+ * (G2.11 แชมป์ 19 ธ.ค.) จุดที่คลิกบนช่องแผนที่ (px จากมุมซ้ายบนของช่อง) เป็นจุดในโลก · กลับด้านของ mapPercent
+ * port = ขนาดช่องแผนที่บนจอ · คลิกนอกช่อง (หรือช่องยังไม่มีขนาด) = undefined
+ * ขอบช่องพอดีขอบแมพ จึงบีบให้อยู่ในแมพเสมอ (จุดที่เดินไม่ได้ ตัวเดินตามคลิกเลื่อนไปจุดเดินได้ใกล้สุดเอง)
+ */
+export function worldFromMap(
+  at: { x: number; y: number },
+  port: { width: number; height: number },
+  world: { width: number; height: number },
+): { x: number; y: number } | undefined {
+  if (!(port.width > 0 && port.height > 0 && world.width > 0 && world.height > 0)) return undefined;
+  if (!Number.isFinite(at.x) || !Number.isFinite(at.y)) return undefined;
+  if (at.x < 0 || at.y < 0 || at.x > port.width || at.y > port.height) return undefined;
+  const x = (at.x / port.width) * world.width;
+  const y = (at.y / port.height) * world.height;
+  return { x: Math.min(world.width - 1, Math.max(1, x)), y: Math.min(world.height - 1, Math.max(1, y)) };
+}
+
+/**
  * ป้ายที่มีจุดผู้เล่น (ลูกศรตัวเรา/จุดคนอื่น) ทับอยู่ ต้องหลบให้อ่านได้ (12 ธ.ค. รอบ 2)
  * ป้ายอยู่เหนือหมุด (below = ใต้หมุด) กว้างข้างละ halfWidth px · จุดที่อยู่ในช่วงหมุดถึงตัวป้ายถือว่าทับ
  * labels/marks เป็นร้อยละของแมพ (mapPercent) · port = ขนาดช่องแผนที่บนจอเป็น px

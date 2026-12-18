@@ -16,6 +16,8 @@ export type ClickMoveStop =
   | "map"
   | "dialog"
   | "dash"
+  /** (G2.11) ตีหรือใช้สกิลระหว่างเดินตามคลิกบนแผนที่ใหญ่ */
+  | "attack"
   | "down"
   | "transfer"
   | "replaced"
