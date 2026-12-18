@@ -6,7 +6,7 @@ import { playerBadge } from "./player-badge.ts";
 import type { Atlas } from "./atlas.ts";
 import { ensureHudStyle } from "../art/hud/assets.ts";
 import { TH } from "../logic/text-th.ts";
-import { fitWorldMap, labelsUnderMarks, mapPercent, type WorldMapMarker } from "../logic/world-map.ts";
+import { fitWorldMap, labelsUnderMarks, mapPercent, worldFromMap, type WorldMapMarker } from "../logic/world-map.ts";
 import { borderImage, MAP_UI, mapUiArt } from "../art/ui/v71-art.ts";
 
 export interface WorldMapView {
@@ -53,6 +53,11 @@ export class WorldMap {
   private readonly labels: HTMLDivElement;
   private readonly dots: HTMLDivElement;
   private readonly selfMark: HTMLDivElement;
+  /** (G2.11) หมุดปลายทางของการเดินจากแผนที่ · ภาพจริงรอ G9.55 ระหว่างนี้เป็นวง CSS สีแสงจุดคลิก V96.4 */
+  private readonly walkPin: HTMLDivElement;
+  private pinAt: { x: number; y: number } | undefined;
+  /** (G2.11) คลิกขวาบนช่องแผนที่ของแมพที่ยืนอยู่ = เดินไปจุดนั้น (จุดในโลก) · ฉากเป็นคนเดิน */
+  onWalk?: (p: { x: number; y: number }) => void;
   private readonly otherMarks = new Map<string, HTMLDivElement>();
   /** ตำแหน่งป้ายแต่ละอัน (ร้อยละ) ไว้หาว่าจุดผู้เล่นทับป้ายไหน */
   private labelSpots: Array<{ node: HTMLDivElement; left: number; top: number; below: boolean }> = [];
@@ -133,6 +138,19 @@ export class WorldMap {
     this.selfMark.innerHTML = playerBadge;
     this.selfMark.setAttribute("aria-label", TH.worldMap.you);
     this.selfMark.hidden = true;
+    this.walkPin = el("div", "wmap-walk-pin", this.dots);
+    this.walkPin.hidden = true;
+    // (G2.11) คลิกขวาบนช่องแผนที่: แปลงเป็นจุดในโลกแล้วให้ฉากเดิน · ไม่ส่งต่อให้เกม (ไม่มีแสงคลิกพื้นหลังแผนที่ ไม่มีเมนู)
+    this.port.addEventListener("pointerdown", (e) => {
+      if (e.button !== 2) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (!this.view || this.frame.hidden) return;
+      const box = this.port.getBoundingClientRect();
+      const at = worldFromMap({ x: e.clientX - box.left, y: e.clientY - box.top }, box, this.view);
+      if (at) this.onWalk?.(at);
+    });
+    this.root.addEventListener("contextmenu", (e) => e.preventDefault());
     const foot = el("div", "wmap-foot", this.frame);
     const legend = el("div", "wmap-legend", foot);
     legendItem(legend, MAP_UI.self, TH.worldMap.you);
@@ -157,6 +175,22 @@ export class WorldMap {
   close(): void {
     this.atlas?.hide();
     this.root.hidden = true;
+  }
+
+  /** (G2.11) หมุดปลายทาง (จุดในโลกที่เดินไปจริง) · undefined = ซ่อน (ถึง หยุด หรือยกเลิก) */
+  setPin(p: { x: number; y: number } | undefined): void {
+    this.pinAt = p ? { x: p.x, y: p.y } : undefined;
+    this.placePin();
+  }
+
+  private placePin(): void {
+    if (!this.pinAt || !this.view) {
+      this.walkPin.hidden = true;
+      return;
+    }
+    const p = mapPercent(this.pinAt, this.view);
+    place(this.walkPin, p.left, p.top);
+    this.walkPin.hidden = false;
   }
 
   toggle(view: WorldMapView): void {
@@ -203,7 +237,7 @@ export class WorldMap {
   }
 
   /** ข้อมูลไว้ให้สคริปต์ทดสอบอ่าน (ตอนพัฒนา) */
-  debug(): { open: boolean; labels: string[]; dodged: string[]; exits: string[]; closedExits: string[]; others: number; self?: { left: number; top: number }; size: { width: number; height: number } } {
+  debug(): { open: boolean; labels: string[]; dodged: string[]; exits: string[]; closedExits: string[]; others: number; self?: { left: number; top: number }; size: { width: number; height: number }; port: { x: number; y: number }; pin?: { x: number; y: number } } {
     const box = this.port.getBoundingClientRect();
     const left = parseFloat(this.selfMark.style.left);
     const top = parseFloat(this.selfMark.style.top);
@@ -219,6 +253,9 @@ export class WorldMap {
       others: this.otherMarks.size,
       ...(this.selfMark.hidden ? {} : { self: { left, top } }),
       size: { width: Math.round(box.width), height: Math.round(box.height) },
+      // (G2.11) มุมซ้ายบนของช่องแผนที่บนจอ (ให้สคริปต์ทดสอบคลิกขวาจริงได้) และหมุดปลายทาง
+      port: { x: Math.round(box.left), y: Math.round(box.top) },
+      ...(this.pinAt && !this.walkPin.hidden ? { pin: { ...this.pinAt } } : {}),
     };
   }
 
@@ -230,6 +267,7 @@ export class WorldMap {
   }
 
   private setView(view: WorldMapView): void {
+    if (this.view && this.view.mapId !== view.mapId) this.pinAt = undefined;
     const key = `${view.mapId}|${view.imageUrl}|${view.width}|${view.height}|${view.markers.length}`;
     this.view = view;
     if (key === this.viewKey) return;
@@ -240,6 +278,7 @@ export class WorldMap {
     const nodes = view.markers.map((m) => this.makeLabel(m, view));
     this.labels.replaceChildren(...nodes);
     this.labelSpots = nodes.map((node, i) => ({ node, ...mapPercent(view.markers[i]!, view), below: node.classList.contains("below") }));
+    this.placePin();
   }
 
   private makeLabel(m: WorldMapMarker, world: { width: number; height: number }): HTMLDivElement {
@@ -359,6 +398,7 @@ function ensureStyle(): void {
 .wmap-other{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;background:url("${mapUiArt(MAP_UI.other)}") center/contain no-repeat;filter:drop-shadow(0 1px 2px #0d180d)}
 .wmap-self{position:absolute;width:28px;height:28px;margin:-14px 0 0 -14px;filter:drop-shadow(0 1px 2px #0d180d);z-index:4}
 .wmap-self svg{width:100%;height:100%;display:block}
+.wmap-walk-pin{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;z-index:3;border-radius:50%;border:2px solid #51c1ff;background:radial-gradient(circle,#bff3ff 0 2px,#438cff55 3px 100%);box-shadow:0 0 6px #438cff,0 0 2px #0d180d}
 .wmap-foot{height:58px;padding:0 26px 6px 28px;font-size:14px}
 .wmap-legend{gap:24px;color:#efd093;font-weight:500}
 .wmap-legend-item{gap:7px;white-space:nowrap}
