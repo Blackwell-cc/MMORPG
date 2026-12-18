@@ -78,6 +78,8 @@ export interface HudLayout extends HudScale {
    * จอแคบที่แถวล่างไม่พอ (เช่น 1366 × 768 ที่ HUD 85%) ย่อแถวล่างลงจนไม่ทับกัน แถวบนยังใช้ขนาดที่เลือก
    */
   bottom: number;
+  /** G15.23 แถบต่อสู้มีสเกลของตัวเอง ไม่ย่อแชตหรือเมนูตาม */
+  combat: number;
   /** จอแคบแยกปุ่มบนและแถบลัดล่างออกเป็นแถวของตนเอง */
   stacked: boolean;
   topY: number;
@@ -130,8 +132,9 @@ export function hudLayout(width: number, height: number, percent: number): HudLa
   const topY = stacked ? Math.round(margin + V34.shortcuts.frame.h * canvas + 6) : margin;
   const mid = (shortcutCenter(0) + shortcutCenter(5)) / 2;
   const shortcutsX = stacked ? Math.round(width / 2 + (V34.shortcuts.anchor.x - mid) * canvas) : width - margin;
-  const dockY = height - margin - (stacked ? Math.ceil((V34.hotbar.anchor.y - V34.hotbar.buffs.y) * bottom + 10) : 0);
-  return { canvas, css, margin, bottom, stacked, topY, shortcutsX, dockY };
+  const combat = bottom * 0.7;
+  const dockY = height - margin - (stacked ? Math.ceil((V34.hotbar.anchor.y - V34.hotbar.buffs.y) * combat + 10) : 0);
+  return { canvas, css, margin, bottom, combat, stacked, topY, shortcutsX, dockY };
 }
 
 /** กล่องในพิกัดภาพ 1920 ของกลุ่มที่ยึด anchor → กล่องบนจอ (จุดยึดอยู่ที่ (ax, ay) บนจอ) */
@@ -155,7 +158,7 @@ export function blockRects(width: number, height: number, percent: number): Reco
     /** มินิแมป A สูงราว 232 พิกเซลที่ HUD 85% (หัว 41 + ช่องแผนที่ 182 + ขอบ) */
     minimap: { x: width - m - RAIL_WIDTH * L.css, y: L.topY, w: RAIL_WIDTH * L.css, h: 232 * L.css },
     chat: toScreen({ x: V34.chat.anchor.x, y: V34.chat.anchor.y - CHAT_A.h, w: chatWidth(width, L), h: CHAT_A.h }, V34.chat.anchor, m, L.dockY, L.bottom),
-    hotbar: toScreen({ x: hb.left, y: hb.autoGear.y - hb.autoGear.r, w: hb.right - hb.left, h: hb.shell.y + hb.shell.h - (hb.autoGear.y - hb.autoGear.r) }, hb.anchor, width / 2, height - m, L.bottom),
+    hotbar: toScreen({ x: hb.left, y: hb.autoGear.y - hb.autoGear.r, w: hb.right - hb.left, h: hb.shell.y + hb.shell.h - (hb.autoGear.y - hb.autoGear.r) }, hb.anchor, width / 2, height - m, L.combat),
     menu: toScreen({ x: menuTop.x, y: menuTop.y, w: menuLast.x + menuLast.w - menuTop.x, h: menuLast.y + menuLast.h - menuTop.y }, V34.menu.anchor, width - m, L.dockY, L.bottom),
   };
 }

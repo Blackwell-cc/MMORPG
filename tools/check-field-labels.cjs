@@ -7,6 +7,41 @@ const { mkdtempSync, mkdirSync } = require("node:fs");
 const { tmpdir } = require("node:os");
 const assert = require("node:assert/strict");
 
+async function checkCombatHud(page, out) {
+  const auto = page.locator('[data-hunt="toggle"]');
+  const gear = page.locator('[data-hunt="settings"]');
+  for (const [width,height] of [[1280,720],[1366,768],[1920,913]]) {
+    await page.setViewportSize({width,height});
+    await page.waitForTimeout(220);
+    const sizes = await page.evaluate(() => {
+      const hud = window.__upclassGame.scene.scenes[0].hud;
+      const slots = [...document.querySelectorAll(".ahud-hotbar [data-key]")].filter(b => /^[1-8]$/.test(b.dataset.key));
+      return [hud.layoutNow.bottom, slots.map(b=>b.getBoundingClientRect().width)];
+    });
+    assert.equal(sizes[1].length,8);
+    for(const size of sizes[1]) assert.ok(Math.abs(size - sizes[0]*68*0.7)<0.1);
+    console.log("PASS combat HUD",width,"slot px",sizes[1][0]);
+  }
+  await page.mouse.move(10,300);
+  await page.screenshot({path:join(out,"off.png")});
+  assert.equal(await auto.getAttribute("aria-pressed"),"false");
+  await auto.click();
+  await page.waitForFunction(()=>window.__upclassGame.scene.scenes[0].auto.active,null,{timeout:4000});
+  await page.mouse.move(10,300);
+  await page.waitForTimeout(350);
+  assert.equal(await auto.getAttribute("aria-pressed"),"true");
+  await page.screenshot({path:join(out,"on.png")});
+  await auto.click();
+  await page.waitForFunction(()=>!window.__upclassGame.scene.scenes[0].auto.active);
+  assert.equal(await auto.getAttribute("aria-pressed"),"false");
+  await gear.click();
+  await page.locator(".au-more").waitFor({timeout:3000});
+  await page.keyboard.press("Escape");
+  await page.setViewportSize({width:1366,height:768});
+  await page.waitForTimeout(250);
+  console.log("PASS toggle AUTO and settings");
+}
+
 async function checkMenus(browser, out) {
   const w = await browser.newPage({viewport:{width:1366,height:768},locale:"th-TH"});
   const errors = [];
@@ -28,6 +63,7 @@ async function checkMenus(browser, out) {
     await w.keyboard.press("Enter");
     await input.waitFor({state:"hidden"});
     await w.waitForTimeout(1200);
+    await checkCombatHud(w, out);
     for(const key of "ikjmp"){
       await expect(key,key);
       await expect(key,"");

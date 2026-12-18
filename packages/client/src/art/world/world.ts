@@ -3,6 +3,7 @@
 // เรียกโค้ดเดิมได้ตรงตัว จึงได้ภาพตรงต้นแบบที่สุดโดยไม่วาดใหม่ Phaser ยังดูแลฉาก กล้อง และการกดปุ่มเหมือนเดิม
 //
 // กติกา: ทุกอย่างที่วาดมาจากข้อมูลที่ฉากส่งมา (ผลที่เซิร์ฟเวอร์ยืนยัน หรือท่าที่เริ่มแล้ว) ตัววาดไม่ตัดสินผลใด ๆ
+import { vitalMeter } from "../vital-meter.ts";
 import Phaser from "phaser";
 import type { AreaShape, MonsterMode } from "@upclass/shared";
 import { getMove } from "@upclass/shared/data/moves.ts";
@@ -1659,9 +1660,11 @@ export class ArtWorld implements WorldRenderer {
     ctx.save();
     ctx.globalAlpha = p.disconnected ? 0.5 : 1;
     v34Text(ctx, nameplateText(p), x, y - 160 * k, 18 * k, 5 * k);
-    if (p.maxHp > 0) v34Bar(ctx, x - 51.5 * k, y - 142 * k, 103 * k, 9 * k, Math.max(0, p.hp) / p.maxHp, "#acff8b", "#35b35f");
+    ctx.translate(x, y);
+    ctx.scale(k, k);
+    if (p.maxHp > 0) vitalMeter(ctx, -52, -145, 104, 11, p.hp / p.maxHp, "life");
     const mpFrac = p.isSelf ? overheadMpFraction(this.ownMp) : undefined;
-    if (mpFrac !== undefined) v34Bar(ctx, x - 51.5 * k, y - 131 * k, 103 * k, 7 * k, mpFrac, "#85dfff", "#388ee8");
+    if (mpFrac !== undefined) vitalMeter(ctx, -50, -132, 100, 7, mpFrac, "mana");
     ctx.restore();
   }
 
@@ -1769,30 +1772,6 @@ function v34Text(ctx: CanvasRenderingContext2D, text: string, x: number, y: numb
 }
 
 /** หลอดแบบ bar() ใน V34: กรอบเข้ม พื้นน้ำตาลเข้ม เนื้อไล่สี แถบเงาขาวบาง */
-function v34Bar(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, p: number, top: string, bottom: string): void {
-  const k = 1 / UNIT;
-  ctx.beginPath();
-  ctx.roundRect(x, y, w, h, h / 2);
-  ctx.fillStyle = "#3a3032";
-  ctx.fill();
-  ctx.strokeStyle = V34_INK;
-  ctx.lineWidth = 2 * k;
-  ctx.stroke();
-  const f = (w - 4 * k) * Math.min(1, Math.max(0, p));
-  if (f <= 0) return;
-  const g = ctx.createLinearGradient(0, y, 0, y + h);
-  g.addColorStop(0, top);
-  g.addColorStop(1, bottom);
-  ctx.beginPath();
-  ctx.roundRect(x + 2 * k, y + 2 * k, f, h - 4 * k, (h - 4 * k) / 2);
-  ctx.fillStyle = g;
-  ctx.fill();
-  ctx.beginPath();
-  ctx.roundRect(x + 5 * k, y + 3 * k, Math.max(k, f - 7 * k), Math.max(k, h * 0.18), 4 * k);
-  ctx.fillStyle = "#ffffff61";
-  ctx.fill();
-}
-
 function itemLabel(itemTypeId: string, qty: number): string {
   const name = ITEM_TYPES[itemTypeId]?.name ?? itemTypeId;
   return qty > 1 ? `${name} ×${qty}` : name;
