@@ -10,7 +10,8 @@ import { createArtRenderer, preloadArt } from "./art/index.ts";
 import { ColyseusLink, defaultEndpoint, getPlayerKey, playerName, playerSlot } from "./net/connection.ts";
 import type { GameLink } from "./net/link.ts";
 import { runBetaGate, showBetaTag } from "./ui/beta-gate.ts";
-import { betaUiEnabled, loadInviteCode } from "./logic/invite-code.ts";
+import { betaUiEnabled, fetchBetaInfo, loadInviteCode } from "./logic/invite-code.ts";
+import { hasClassChoice, needsClassPick, pickerHref } from "./logic/class-pick.ts";
 
 // ภาพจริงที่เจ้าของอนุมัติอยู่ใน src/art/ · ?art=0 กลับไปใช้รูปทรงชั่วคราว (เทียบภาพ หรือเครื่องที่โหลดภาพใหญ่ไม่ไหว)
 const useArt = new URLSearchParams(location.search).get("art") !== "0";
@@ -32,7 +33,19 @@ async function createLink(): Promise<GameLink> {
   return new ColyseusLink({ playerKey, name, slot, inviteCode });
 }
 
+/**
+ * (G18.29 แชมป์ ทีม H) เบต้าเปิดคลาสทดลอง (GET /beta บอก trialClasses): ลิงก์ที่ยังไม่เลือกอาชีพไปหน้าเลือก Warrior Mage Archer ก่อน
+ * เฉพาะไฟล์ build จริง (ตอนพัฒนาใช้หน้าเลือกของโหมดทดลอง G18.18) · ปิดสวิตช์หรือถามไม่ได้ = เข้าเกมเป็น Warrior เหมือนเดิม
+ */
+async function goPickClass(): Promise<boolean> {
+  if (!import.meta.env.PROD || hasClassChoice(location.search)) return false;
+  if (!needsClassPick(location.search, await fetchBetaInfo(defaultEndpoint()))) return false;
+  location.replace(pickerHref(location.search));
+  return true;
+}
+
 async function boot(): Promise<void> {
+  if (await goPickClass()) return;
   // (G17.6 แชมป์ ทีม F) ไฟล์ build จริงบอกตรง ๆ ว่ายังเป็นเบต้า (ตอนพัฒนาดูได้ด้วย ?beta=1)
   if (betaUiEnabled(import.meta.env.PROD, location.search)) {
     showBetaTag();
