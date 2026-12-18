@@ -823,7 +823,7 @@ export class FieldScene extends Phaser.Scene {
     this.mapId = mapId;
     const collision = collisionFor(mapId, FIRST_MAP);
     this.predictor.setWorld(collision, GAME_RULES.bodyRadius);
-    this.clickMove.setWorld(collision);
+    this.clickMove.setWorld(collision, this.gateRings(mapId));
     this.plannerMode = "map";
     // แสงจุดคลิกของแมพเดิมไม่ตามมา
     this.walkMarks.clear();
@@ -2339,7 +2339,7 @@ export class FieldScene extends Phaser.Scene {
         ],
       };
     }
-    this.clickMove.setWorld(world);
+    this.clickMove.setWorld(world, this.gateRings(this.mapId));
     this.plannerMode = world === real ? "map" : mode;
     return this.plannerMode;
   }
@@ -2511,6 +2511,11 @@ export class FieldScene extends Phaser.Scene {
   }
 
   /** (G11.2) ติดตามสมาชิก: ห่างเกิน followGap × 1.5 และไม่ได้เดินอยู่ = เดินไปหาแล้วหยุดใกล้ ๆ (เป้าหมายขยับ ทางปรับตาม) */
+  /** (G2.10) วงประตูที่ย้ายแมพได้ของแมพนี้ (to ไม่ว่าง): คลิกขวาไม่เดินผ่านวงที่ไม่ใช่ที่หมาย */
+  private gateRings(mapId: string): { x: number; y: number; radius: number }[] {
+    return (layoutFor(mapId)?.links ?? []).filter((l) => l.to).map((l) => ({ x: l.x, y: l.y, radius: l.radius }));
+  }
+
   private steerFollow(me: Vec2, now: number): void {
     const t = this.party.followPos();
     // เลิกติดตาม (ปุ่มหยุด เป้าหมายออกจากพื้นที่): หยุดทางที่เดินตามอยู่ ไม่เดินต่อไปจุดเดิม
