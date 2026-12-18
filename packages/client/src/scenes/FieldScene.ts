@@ -670,6 +670,7 @@ export class FieldScene extends Phaser.Scene {
       l.on("lockResult", (e) => this.shopReq.onLock(e)),
       l.on("buyResult", (e) => this.potions.onBuyResult(e)),
       l.on("useItemResult", (e) => this.potions.onUseItemResult(e)),
+      l.on("brewPotionResult", (e) => this.potions.brew.result(e)),
       l.on("buyCartResult", (e) => this.potions.onBuyCartResult(e)),
       l.on("equipResult", (e) => this.equips.onResult(e)),
       l.on("storageResult", (e) => this.storage.onResult(e)),
@@ -2635,7 +2636,12 @@ export class FieldScene extends Phaser.Scene {
   private shopView() {
     const s = this.shop!;
     const pending = this.pendingSells.find(() => true) !== undefined || this.shopReq.cartPending;
-    return { npcId: s.npcId, title: s.title, npcName: s.title, offers: s.offers, stock: s.stock, buyback: s.buyback, cart: s.cart, pending, buyPending: this.potions.buyPending, buyCart: this.link.sendBuyCart !== undefined };
+    return {
+      npcId: s.npcId, title: s.title, npcName: s.title, offers: s.offers, stock: s.stock, buyback: s.buyback, cart: s.cart,
+      pending, buyPending: this.potions.buyPending, buyCart: this.link.sendBuyCart !== undefined,
+      canBrew: s.npcId === "potion-seller" && this.link.sendBrewPotion !== undefined,
+      brewPending: this.potions.brew.pending,
+    };
   }
 
   private refreshShop(): void {
@@ -2730,7 +2736,8 @@ export class FieldScene extends Phaser.Scene {
       },
       buyback: (lines) => this.shopReq.buyback(lines),
       lock: (stackId, locked) => this.shopReq.lock(stackId, locked),
-      buy: (lines) => this.potions.buyLines(lines),
+      buy: (lines) => !this.potions.brew.pending && this.potions.buyLines(lines),
+      brew: (itemTypeId, qty) => !this.potions.buyPending && !this.shopReq.cartPending && this.potions.brew.request(itemTypeId, qty),
       equip: (stackId) => this.equips.requestEquip(stackId),
       unequip: (slot) => this.equips.requestUnequip(slot),
       allocateStats: (add) => this.growthReq.requestAllocate(add),

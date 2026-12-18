@@ -14,6 +14,7 @@ import {
   C2S,
   FIRST_MAP,
   S2C,
+  type BrewPotionResult,
   type BuyCartResult,
   type BuyResult,
   type GrowthSnapshot,
@@ -80,7 +81,7 @@ const COOLDOWN = CONSUMABLES[POTION]!.cooldownMs;
 const NEAR_BUYER: MapLayout = { ...TOWN_01, spawn: { x: BUYER.x, y: BUYER.y, clearRadius: 0 } };
 const FIELD = { slimes: [{ x: 3000, y: 3000 }], spawn: { x: 1000, y: 800 } };
 
-type Msg = { type: string; msg: BuyResult | BuyCartResult | UseItemResult | RejectedEvent | InteractionEvent | SellResult };
+type Msg = { type: string; msg: BrewPotionResult | BuyResult | BuyCartResult | UseItemResult | RejectedEvent | InteractionEvent | SellResult };
 
 interface Client {
   sdk: SdkRoom;
@@ -91,7 +92,7 @@ interface Client {
 
 function watch(sdk: SdkRoom, playerId: string): Client {
   const c: Client = { sdk, playerId, answers: [], inventories: [] };
-  for (const type of [S2C.buyResult, S2C.buyCartResult, S2C.useItemResult, S2C.rejected, S2C.interaction, S2C.sellResult]) sdk.onMessage(type, (msg: Msg["msg"]) => c.answers.push({ type, msg }));
+  for (const type of [S2C.brewPotionResult, S2C.buyResult, S2C.buyCartResult, S2C.useItemResult, S2C.rejected, S2C.interaction, S2C.sellResult]) sdk.onMessage(type, (msg: Msg["msg"]) => c.answers.push({ type, msg }));
   sdk.onMessage(S2C.inventory, (m: InventorySnapshot) => c.inventories.push(m));
   for (const type of [S2C.quest, S2C.transfer, S2C.action, S2C.hit, S2C.reward, S2C.pickupResult]) sdk.onMessage(type, () => {});
   return c;
@@ -356,18 +357,18 @@ test("รอบ 2 คุยกับแม่ค้าน้ำยา: เปิ
     { itemTypeId: POTION, price: 12 },
     { itemTypeId: MID, price: 30 },
     { itemTypeId: BIG, price: 75 },
-    // (ยา MP · ลูกทีม ข 14 ธ.ค.) ยา MP กลาง/ใหญ่ 30/75 (ค่าทดลอง รอเจ้าของ) · แม่ค้ายังรับซื้อเฉพาะยา HP (เจ้าของเลือก)
+    { itemTypeId: ITEM.mpPotionS, price: 12 },
     { itemTypeId: ITEM.mpPotionM, price: 30 },
     { itemTypeId: ITEM.mpPotionL, price: 75 },
   ]);
-  assert.deepEqual(open.shop!.offers.map((o) => o.itemTypeId).sort(), [BIG, MID, POTION].sort());
+  assert.deepEqual(open.shop!.offers.map((o) => o.itemTypeId).sort(), [BIG, MID, POTION, MP_S, MP_M, MP_L].sort());
   await seller.c.sdk.leave();
 
   const trader = await enterTown("potion-r2-open-trader", { layout: NEAR_TRADER });
   const t = (await ask<InteractionEvent>(trader.c, C2S.interact, { requestId: "open-trader", targetId: TRADER.id })).msg as InteractionEvent;
   assert.deepEqual(t.shop!.stock, []);
   // (อุปกรณ์ ขั้น B 14 ธ.ค.) ร้านรับซื้อรับทุกอย่างที่มีราคา รวมอุปกรณ์ 17 ชิ้น
-  assert.deepEqual(new Set(t.shop!.offers.map((o) => o.itemTypeId)), new Set([ITEM.slimeJelly, POTION, MID, BIG, ITEM.mpPotionM, ITEM.mpPotionL, ...EQUIPMENT_ITEM_IDS, ...MEADOW_LOOT_ITEM_IDS])); // (G7.21 แก้ตั้งใจ) + ของดรอปทุ่งใบอ่อน 26 ชิ้น
+  assert.deepEqual(new Set(t.shop!.offers.map((o) => o.itemTypeId)), new Set([ITEM.slimeJelly, POTION, MID, BIG, MP_S, MP_M, MP_L, ...EQUIPMENT_ITEM_IDS, ...MEADOW_LOOT_ITEM_IDS])); // (G7.21 แก้ตั้งใจ) + ของดรอปทุ่งใบอ่อน 26 ชิ้น
   await trader.c.sdk.leave();
 });
 
@@ -498,6 +499,7 @@ test("รอบ 2 ฟื้นแต่ละขนาด: เล็ก 40 ก�
 
 // ---------- (ยา MP · ลูกทีม ข 14 ธ.ค.) ใช้ยา MP ในทุ่ง: เติมมานาของห้อง (ไม่บันทึก) · ตารางใช้ของเดิม ไม่แก้รุ่นไฟล์ ----------
 
+const MP_S = ITEM.mpPotionS;
 const MP_M = ITEM.mpPotionM;
 const MP_L = ITEM.mpPotionL;
 /** มานาในห้องฝั่งเซิร์ฟเวอร์ (แบบเดียวกับ test/rooms/mana-job.test.ts) */
@@ -508,12 +510,12 @@ function setMp(room: FieldRoom, c: Client, mp: number) {
   rt.mpCarry = 0;
 }
 
-test("(ยา MP) ค่าทดลอง: กลาง 40 ใหญ่ 100 MP ไม่ฟื้น HP · คูลดาวน์ 3 วินาทีกลุ่ม mp · แม่ค้าขาย 30/75 · ร้านรับซื้อรับคืน 15/37", () => {
+test("(ยา MP) ค่าทดลอง: เล็ก 16 กลาง 40 ใหญ่ 100 MP ไม่ฟื้น HP · คูลดาวน์ 3 วินาทีกลุ่ม mp · แม่ค้าขาย 12/30/75", () => {
   assert.deepEqual(
-    [MP_M, MP_L].map((t) => [CONSUMABLES[t]!.mp, CONSUMABLES[t]!.heal, CONSUMABLES[t]!.cooldownMs, CONSUMABLES[t]!.cooldownGroup]),
-    [[40, 0, 3000, "mp"], [100, 0, 3000, "mp"]],
+    [MP_S, MP_M, MP_L].map((t) => [CONSUMABLES[t]!.mp, CONSUMABLES[t]!.heal, CONSUMABLES[t]!.cooldownMs, CONSUMABLES[t]!.cooldownGroup]),
+    [[16, 0, 3000, "mp"], [40, 0, 3000, "mp"], [100, 0, 3000, "mp"]],
   );
-  assert.deepEqual([MP_M, MP_L].map((t) => buyPriceOf(BUYER.id, t)), [30, 75]);
+  assert.deepEqual([MP_S, MP_M, MP_L].map((t) => buyPriceOf(BUYER.id, t)), [12, 30, 75]);
 });
 
 test("(ยา MP) ฟื้นมานาไม่เกิน MP สูงสุด ไม่แตะ HP · หัก 1 ขวด · เจ้าของได้ S2C.growth ค่าใหม่", async () => {
@@ -536,6 +538,14 @@ test("(ยา MP) ฟื้นมานาไม่เกิน MP สูงส�
   assert.equal(qtyOf(await bagOf(c.playerId), MP_M), 1);
   room.advance(50);
   await until(() => growths.at(-1)?.mp === max - 60, "เครื่องผู้เล่นเห็นมานาใหม่ (S2C.growth)");
+
+  await give(c.playerId, MP_S, 1);
+  assert.equal((await useItem(c, "mp-small-block", MP_S)).msg.reason, "cooldown");
+  room.advance(CONSUMABLES[MP_S]!.cooldownMs);
+  setMp(room, c, max - 31);
+  const vial = (await useItem(c, "mp-small", MP_S)).msg;
+  assert.deepEqual([vial.ok, vial.mpRestored, vial.mpAfter, vial.healed], [true, 16, max - 15, 0]);
+  assert.equal(qtyOf(await bagOf(c.playerId), MP_S), 0);
 
   // ขาดน้อยกว่าค่าฟื้น: ฟื้นแค่ที่ขาด
   room.advance(CONSUMABLES[MP_L]!.cooldownMs);
@@ -622,4 +632,35 @@ test("(ยา MP) ส่งซ้ำ: requestId เดิม 4 ครั้ง�
   assert.equal(seatOf(next.room, next.c).growth.mp, 10, "ไม่ฟื้นซ้ำในห้องใหม่");
   assert.equal(qtyOf(await bagOf(next.c.playerId), MP_M), 2, "ไม่หักซ้ำ");
   await next.c.sdk.leave();
+});
+
+test("ปรุงยาได้เฉพาะใกล้พริม · ไม่รับสูตรจากไคลเอนต์ · ส่งซ้ำไม่หักซ้ำ", async () => {
+  const brew = (c: Client, requestId: string, npcId = BUYER.id) =>
+    ask<BrewPotionResult>(c, C2S.brewPotion, { requestId, npcId, itemTypeId: MID, qty: 2, ingredients: [] });
+  const far = await enterTown("brew-far");
+  assert.equal((await brew(far.c, "far")).msg.reason, "too-far");
+  await far.c.sdk.leave();
+  const { c } = await enterTown("brew-near", { layout: NEAR_BUYER });
+  assert.equal((await brew(c, "wrong", TRADER.id)).msg.reason, "not-shop");
+  assert.equal((await brew(c, "empty")).msg.reason, "not-enough");
+  await give(c.playerId, ITEM.hibiscus, 11);
+  await give(c.playerId, ITEM.slimeJelly, 6);
+  const reply = await brew(c, "brew-2");
+  assert.equal(reply.type, S2C.brewPotionResult);
+  assert.equal(reply.msg.ok, true);
+  assert.equal(reply.msg.qty, 2);
+  const bag = reply.msg.inventory.stacks;
+  assert.equal(qtyOf(bag, ITEM.hibiscus), 1);
+  assert.equal(qtyOf(bag, ITEM.slimeJelly), 0);
+  assert.equal(qtyOf(bag, MID), 2);
+  assert.deepEqual(await brew(c, "brew-2"), reply);
+  await c.sdk.leave();
+});
+
+test("ปรุงยาในทุ่งไม่ได้", async () => {
+  const { c } = await enterField("brew-field");
+  const reply = await ask<RejectedEvent>(c, C2S.brewPotion, { requestId: "brew-field", npcId: BUYER.id, itemTypeId: MID, qty: 1 });
+  assert.equal(reply.type, S2C.rejected);
+  assert.equal(reply.msg.reason, "not-here");
+  await c.sdk.leave();
 });

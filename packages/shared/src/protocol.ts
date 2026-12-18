@@ -66,6 +66,7 @@ export const C2S = {
   useItem: "useItem",
   /** (หัวหน้าเพิ่ม 14 ธ.ค. ร้านยารอบ 2) ซื้อทั้งตะกร้า (หลายชนิด) ครั้งเดียว ได้ครบหรือไม่ได้เลย · คำตอบ S2C.buyCartResult · ดู BuyCartMessage */
   buyCart: "buyCart",
+  brewPotion: "brewPotion",
   /** (หัวหน้าเพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) สวมของ 1 ชิ้นจากกระเป๋า · เซิร์ฟเวอร์หาช่องจากชนิดเอง · คำตอบ S2C.equipResult · ดู EquipMessage */
   equip: "equip",
   /** (หัวหน้าเพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) ถอดของจากช่อง กลับเข้ากระเป๋า · คำตอบ S2C.equipResult · ดู UnequipMessage */
@@ -234,6 +235,14 @@ export interface BuyCartLine {
   qty: number;
 }
 
+/** G7.22 · request only the output. The server resolves ingredients and available stacks. */
+export interface BrewPotionMessage {
+  requestId: string;
+  npcId: string;
+  itemTypeId: string;
+  qty: number;
+}
+
 /**
  * ซื้อทั้งตะกร้าจากร้าน npcId · ตรวจทุกบรรทัดก่อน: ระยะ ร้าน ชนิดที่ร้านขาย (SHOP_STOCK) จำนวน ชนิดไม่ซ้ำ
  * แล้วหักเงินรวมกับใส่ของทุกบรรทัดในรายการเดียว (เงินไม่พอหรือกระเป๋าเต็ม = ไม่มีอะไรเปลี่ยน)
@@ -356,6 +365,7 @@ export const S2C = {
   useItemResult: "useItemResult",
   /** (หัวหน้าเพิ่ม 14 ธ.ค. ร้านยารอบ 2) คำตอบของ C2S.buyCart · ดู BuyCartResult */
   buyCartResult: "buyCartResult",
+  brewPotionResult: "brewPotionResult",
   /** (หัวหน้าเพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) คำตอบของ C2S.equip และ C2S.unequip · ดู EquipResult */
   equipResult: "equipResult",
   /**
@@ -740,6 +750,16 @@ export interface BoughtLine {
   itemTypeId: string;
   qty: number;
   price: number;
+}
+
+export type BrewPotionFailReason = "not-shop" | "too-far" | "bad-qty" | "unknown-recipe" | "not-enough" | "bag-full";
+export interface BrewPotionResult {
+  requestId: string;
+  ok: boolean;
+  itemTypeId: string;
+  qty: number;
+  reason?: BrewPotionFailReason;
+  inventory: InventorySnapshot;
 }
 
 /** (หัวหน้าเพิ่ม 14 ธ.ค. ร้านยารอบ 2) ผลการซื้อทั้งตะกร้า · ไม่สำเร็จ: bought ว่าง coinsSpent 0 · inventory = กระเป๋าทั้งใบตอนตอบ */

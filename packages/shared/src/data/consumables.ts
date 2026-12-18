@@ -25,7 +25,8 @@ export const CONSUMABLES: Readonly<Record<string, ConsumableDef>> = {
   [ITEM.hpPotionS]: { itemTypeId: ITEM.hpPotionS, heal: 40, cooldownMs: 3000, cooldownGroup: "hp", status: "experimental" },
   [ITEM.hpPotionM]: { itemTypeId: ITEM.hpPotionM, heal: 100, cooldownMs: 3000, cooldownGroup: "hp", status: "experimental" },
   [ITEM.hpPotionL]: { itemTypeId: ITEM.hpPotionL, heal: 250, cooldownMs: 3000, cooldownGroup: "hp", status: "experimental" },
-  // (ยา MP · ลูกทีม ข 14 ธ.ค.) **ค่าทดลอง รอเจ้าของ**: ฟื้น 40 / 100 MP (MP สูงสุดตอนนี้ 120) · คูลดาวน์ 3000 ms กลุ่ม "mp" แยกจากยา HP
+  // ยา MP ทุกขนาดใช้คูลดาวน์ร่วมกัน แยกจากยา HP
+  [ITEM.mpPotionS]: { itemTypeId: ITEM.mpPotionS, heal: 0, mp: 16, cooldownMs: 3000, cooldownGroup: "mp", status: "experimental" },
   [ITEM.mpPotionM]: { itemTypeId: ITEM.mpPotionM, heal: 0, mp: 40, cooldownMs: 3000, cooldownGroup: "mp", status: "experimental" },
   [ITEM.mpPotionL]: { itemTypeId: ITEM.mpPotionL, heal: 0, mp: 100, cooldownMs: 3000, cooldownGroup: "mp", status: "experimental" },
 };

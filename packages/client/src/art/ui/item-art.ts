@@ -31,7 +31,7 @@ export const ITEM_ART_FILES: Readonly<Record<string, ItemArt>> = {
  * คัดมือไว้นอกโฟลเดอร์ของ sync-visual-v93 (เครื่องมือนั้นลบโฟลเดอร์ตัวเองทุกครั้ง) · ไบต์ตรง art/final/items-v93/png/hp-s.png (test/potion.test.ts)
  * ย้ายเข้า ITEM_ART_FILES เมื่อ Codex เพิ่ม itemTypeIds["potion.hp-s"] และภาพ UI
  * (ร้านยารอบ 2 · 14 ธ.ค.) เพิ่ม hp-m hp-l แบบเดียวกัน (ไบต์ตรง art/final/items-v93/png/hp-m.png hp-l.png)
- * (ยา MP · ลูกทีม ข 14 ธ.ค.) เพิ่ม mp-m mp-l แบบเดียวกัน (ไบต์ตรง art/final/items-v93/png/mp-m.png mp-l.png · test/potion.test.ts)
+ * (ยา MP · ลูกทีม ข 14 ธ.ค.) เพิ่ม mp-s mp-m mp-l แบบเดียวกัน (ไบต์ตรง art/final/items-v93/png/mp-s.png mp-m.png mp-l.png · test/potion.test.ts)
  */
 /** (อุปกรณ์ ขั้น B) ชื่อไฟล์ภาพใน art/final/items-v93/png ของรหัสอุปกรณ์ · weapon.traveler-sword → traveler-sword · หมวกหนังใน manifest ชื่อ cap */
 export function equipmentIconFile(itemTypeId: string): string {
@@ -42,6 +42,7 @@ export const EXTRA_ITEM_ICONS: Readonly<Record<string, string>> = {
   [ITEM.hpPotionS]: `${import.meta.env?.BASE_URL ?? "/"}art/v93-extra/hp-s.png`,
   [ITEM.hpPotionM]: `${import.meta.env?.BASE_URL ?? "/"}art/v93-extra/hp-m.png`,
   [ITEM.hpPotionL]: `${import.meta.env?.BASE_URL ?? "/"}art/v93-extra/hp-l.png`,
+  [ITEM.mpPotionS]: `${import.meta.env?.BASE_URL ?? "/"}art/v93-extra/mp-s.png`,
   [ITEM.mpPotionM]: `${import.meta.env?.BASE_URL ?? "/"}art/v93-extra/mp-m.png`,
   [ITEM.mpPotionL]: `${import.meta.env?.BASE_URL ?? "/"}art/v93-extra/mp-l.png`,
   // (อุปกรณ์ ขั้น B · 14 ธ.ค.) ไอคอนอุปกรณ์ 17 ชิ้น ไบต์ตรง art/final/items-v93/png/<id>.png (test/equipment-icons.test.ts)
@@ -81,7 +82,7 @@ export const EXTRA_ITEM_CONTENT: Readonly<Record<string, number>> = {
   "azure-wolf-outfit": 0.824, "azure-wolf-pants": 0.695, "azure-wolf-shield": 0.84, "azure-wolf-sword": 0.918,
   cap: 0.844, "hp-l": 0.883, "hp-m": 0.789, "hp-s": 0.664,
   "moon-alpha-outfit": 0.898, "moon-alpha-pants": 0.852, "moon-alpha-shield": 0.891, "moon-alpha-sword": 0.922,
-  "mp-l": 0.883, "mp-m": 0.789,
+  "mp-l": 0.883, "mp-m": 0.789, "mp-s": 0.664,
   "tracker-outfit": 0.766, "tracker-pants": 0.797, "tracker-shield": 0.797, "tracker-sword": 0.844,
   "traveler-outfit": 0.727, "traveler-pants": 0.711, "traveler-shield": 0.711, "traveler-sword": 0.746,
 };
