@@ -8,7 +8,7 @@ const names=['ศีรษะ','ลำตัว','ขา','มือขวา','
 const cnvs=[...document.querySelectorAll('canvas')]
 const get=id=>items[id-1]
 const first=items.find(a=>a.catalogKey===new URL(location.href).searchParams.get('item'))
-let kit=first?[...presets[0]]:[...presets[2]],side=1,selected=first?.id??7
+let kit=first?[...presets[0]]:[...presets[4]],side=1,selected=first?.id??16
 if(first)kit[order.indexOf(first.slot)]=selected
 const button=(label,fn)=>{const b=document.createElement('button');b.innerHTML=label;b.onclick=fn;return b}
 const badge=(a,size)=>GearUI.badge(a,a.pool==='mapRare'&&$('#grade').value==='common'?'uncommon':$('#grade').value,size)
