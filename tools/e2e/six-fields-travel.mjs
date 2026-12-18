@@ -12,6 +12,7 @@
 //   --mode west    บันไดป่ากับป่า หมู่บ้าน หอคอย ทางค่ายปิด (G9.35) · เปิด HOLLOWWOOD WEST_FIELDS · เริ่ม forest-stairs-01
 //   --mode pines   (แชมป์ G9.59) ทุ่ง ↔ หุบสนระฆังเก่า ด่านเหนือ รีโหลด และคลิกขวาบนแผนที่โลก (G9.56) ไปและกลับ · เปิดเฉพาะ BELL_PINES · เริ่ม meadow-01
 //   --mode pines-off (แชมป์ G9.59) ปิดทุกสวิตช์: ด่านเหนือปิด ช่อง n-05 n-04 เป็นเขตรอบนอกที่ล็อก ไม่โหลดภาพหุบสนและเนินเหมย · เริ่ม meadow-01
+//   --mode sun     (แชมป์ G9.65) เนินเหมย ↔ ซากนครสุริยศิลา รีโหลด ลานสุริยัน ทางตะวันตกปิด และคลิกขวาบนแผนที่โลก w-02 n-04 · เปิด HOLLOWWOOD BELL_PINES PLUM_RIDGE SUN_RUINS · เริ่ม plum-ridge-01
 //   --mode plum    (แชมป์ G9.61) หุบสน ↔ เนินเหมยชายสน ↔ ป่าโพรงไม้ รีโหลด และคลิกขวาบนแผนที่โลก · เปิด HOLLOWWOOD BELL_PINES PLUM_RIDGE · เริ่ม bell-pines-01
 // วิธีรัน (สคริปต์พิมพ์คำสั่งที่ตรงโหมดให้ด้วย --print):
 //   (packages/client) <สวิตช์> node ../../node_modules/vite/bin/vite.js --port 5231 --strictPort
@@ -199,7 +200,7 @@ async function walk(page, x, y, timeoutMs = 40_000) {
 
 // ---------- โหมดและสวิตช์ (ฝั่งสคริปต์ต้องตรงกับเซิร์ฟเวอร์และ vite) ----------
 // (แชมป์ G9.59) BELL_PINES ต่อท้าย: โหมดเดิมนับ on ไม่ถึงตัวนี้จึงปิดเสมอ · โหมด pines ใช้ only (สวิตช์อิสระ ไม่ต่อลำดับ)
-const KEYS = ["HOLLOWWOOD", "WEST_FIELDS", "CARAVAN_CAMP", "WINDMILL", "AMBER_BRIDGE", "CRYSTAL_CAVERN", "BELL_PINES", "PLUM_RIDGE"];
+const KEYS = ["HOLLOWWOOD", "WEST_FIELDS", "CARAVAN_CAMP", "WINDMILL", "AMBER_BRIDGE", "CRYSTAL_CAVERN", "BELL_PINES", "PLUM_RIDGE", "SUN_RUINS"];
 const MODES = {
   layers: { on: 6, start: "crystal-cavern-01" },
   crystal: { on: 6, start: "crystal-cavern-01" },
@@ -214,6 +215,8 @@ const MODES = {
   "pines-off": { only: [], start: "meadow-01" },
   // (แชมป์ G9.61) เนินเหมยชายสน: เปิด HOLLOWWOOD BELL_PINES PLUM_RIDGE · หุบสน ↔ เนินเหมย ↔ ป่าโพรงไม้ และเดินจากแผนที่โลก · เริ่ม bell-pines-01
   plum: { only: ["HOLLOWWOOD", "BELL_PINES", "PLUM_RIDGE"], start: "bell-pines-01" },
+  // (แชมป์ G9.65) ซากนครสุริยศิลา: เปิด HOLLOWWOOD BELL_PINES PLUM_RIDGE SUN_RUINS · เนินเหมย ↔ ซากนคร และเดินจากแผนที่โลก · เริ่ม plum-ridge-01
+  sun: { only: ["HOLLOWWOOD", "BELL_PINES", "PLUM_RIDGE", "SUN_RUINS"], start: "plum-ridge-01" },
 };
 const MODE = opt("mode", "");
 if (!MODES[MODE]) {
@@ -437,9 +440,9 @@ try {
       await transfer(road, caravan, "tower-east");
       await transfer(caravan, road, "camp-west");
       await locked(cliff, "cliff-locked");
-    } else if (MODE === "pines" || MODE === "pines-off" || MODE === "plum") {
+    } else if (MODE === "pines" || MODE === "pines-off" || MODE === "plum" || MODE === "sun") {
       // (แชมป์ G9.59) หุบสนระฆังเก่า · แผนที่โลก: M → ปุ่มแผนที่โลก → ช่อง .ua-zone[data-key] · คลิกด้วยเมาส์จริงผ่าน DevTools
-      const P = L.BELL_PINES, R = L.PLUM_RIDGE;
+      const P = L.BELL_PINES, R = L.PLUM_RIDGE, SU = L.SUN_RUINS;
       const reserve = M.links.find((g) => g.id === "reserve-gate");
       const towers = P.links.find((g) => g.id === "meadow-towers");
       const mouse = async (x, y, button) => {
@@ -493,7 +496,7 @@ try {
           `ป้าย "${z.label}" · การ์ด "${card.replace(/\s+/g, " ").slice(0, 80)}" · แถบ "${String(route).replace(/\s+/g, " ").slice(0, 60)}" · ถึง ${JSON.stringify(at)} (ควร ${JSON.stringify(arrive)}) · ตั๋ว ${t0}→${t1}`];
       });
       // ช่องวงนอกที่ยังไม่เปิด: ป้าย "เขตรอบนอกเหนือ" การ์ดล็อก ไม่บอกชื่อแมพ คลิกขวาไม่เดิน ไม่มีตั๋ว
-      const lockedZone = (k, secret) => step(`แผนที่โลก: ช่อง ${k} ยังเป็นเขตรอบนอกที่ล็อก ไม่บอกชื่อแมพ คลิกขวาไม่เดิน`, async (id) => {
+      const lockedZone = (k, secret, want = "เขตรอบนอกเหนือ") => step(`แผนที่โลก: ช่อง ${k} ยังเป็นเขตรอบนอกที่ล็อก ไม่บอกชื่อแมพ คลิกขวาไม่เดิน`, async (id) => {
         const t0 = await tickets(page);
         const p0 = await me(page);
         await openAtlas();
@@ -510,10 +513,23 @@ try {
         await sleep(800);
         const p1 = await me(page);
         const t1 = await tickets(page);
-        return [z.label === "เขตรอบนอกเหนือ · ยังไม่เปิด" && /เขตรอบนอกเหนือ/.test(card) && !secret.test(z.label + card) && !route && dist(p0, p1) < 5 && t1 === t0,
+        return [z.label === `${want} · ยังไม่เปิด` && card.includes(want) && !secret.test(z.label + card) && !route && dist(p0, p1) < 5 && t1 === t0,
           `ป้าย "${z.label}" · การ์ด "${card.replace(/\s+/g, " ").slice(0, 80)}" · แถบ ${route} · ขยับ ${Math.round(dist(p0, p1))} · ตั๋ว ${t0}→${t1}`];
       });
-      if (MODE === "plum") {
+      if (MODE === "sun") {
+        const ruins = R.links.find((g) => g.id === "ruins");
+        const plumArch = SU.links.find((g) => g.id === "plum-arch");
+        await inspect(R, R.links.filter((g) => !g.to).length);
+        await transfer(ruins, plumArch, "sun-from-ridge");
+        await artReady(SU);
+        await inspect(SU, SU.links.filter((g) => !g.to).length);
+        await reload(SU, plumArch.arrive, "reconnect");
+        await reach(SU.landmarks.find((l) => l.id === "plaza"), "plaza");
+        await locked(SU.links.find((g) => g.id === "wildwood"), "wildwood-closed");
+        await transfer(plumArch, ruins, "ridge-from-sun");
+        await atlasWalk("w-02", SU, plumArch.arrive, "atlas-to-sun", /ตะวันออก · ซุ้มศิลา/);
+        await atlasWalk("n-04", R, ruins.arrive, "atlas-to-ridge", /ตะวันตก · ซุ้มศิลา/);
+      } else if (MODE === "plum") {
         const F2 = L.HOLLOWWOOD_01;
         const trail = P.links.find((g) => g.id === "trail");
         const pineTrail = R.links.find((g) => g.id === "pine-trail");
@@ -525,6 +541,9 @@ try {
         await inspect(R, 2);
         await reload(R, pineTrail.arrive, "reconnect");
         await reach(R.landmarks.find((l) => l.id === "wish"), "wish");
+        // (แชมป์ G9.65) ซากนครปิด: ซุ้มศิลาตะวันตกของเนินเหมยยังปิด ช่อง w-02 ยังล็อก
+        await locked(R.links.find((g) => g.id === "ruins"), "ruins-closed");
+        await lockedZone("w-02", /สุริย/, "เขตรอบนอกตะวันตก");
         await transfer(rootArch, plumPass, "hollowwood-from-ridge");
         await inspect(F2, F2.links.filter((g) => !g.to).length);
         await reach({ x: plumPass.x, y: plumPass.y + 150 }, "roots-arch");
@@ -542,15 +561,17 @@ try {
         await atlasWalk("ne", M, reserve.arrive, "atlas-to-meadow");
         // (แชมป์ G9.61) เนินเหมยปิด (ต้องเปิดคู่ HOLLOWWOOD): ช่อง n-04 ยังล็อก ทางเกวียนตะวันตกของหุบสนยังปิด
         await lockedZone("n-04", /เนินเหมย|เหมย/);
+        await lockedZone("w-02", /สุริย/, "เขตรอบนอกตะวันตก");
         await transfer(reserve, towers, "pines-again");
         await locked(P.links.find((g) => g.id === "trail"), "trail-closed");
       } else {
         await inspect(M, 4);
         await lockedZone("n-05", /หุบสน|ระฆัง/);
         await lockedZone("n-04", /เนินเหมย|เหมย/);
+        await lockedZone("w-02", /สุริย/, "เขตรอบนอกตะวันตก");
         await locked(reserve, "reserve-closed");
         await step("ไม่โหลดภาพหุบสนและเนินเหมย (art/…bell-pines-01 meadow-pines plum-ridge-01 hollowwood-plum) ตอนสวิตช์ปิด · vite dev ส่งไฟล์ผังเป็นโมดูลอยู่แล้ว ชุด build ตรวจใน bundle-locked-maps", async () => {
-          const hits = await page.eval(`performance.getEntriesByType("resource").map((r) => r.name).filter((u) => u.includes("/art/") && /bell-pines|meadow-pines|plum-ridge|hollowwood-plum/.test(u))`);
+          const hits = await page.eval(`performance.getEntriesByType("resource").map((r) => r.name).filter((u) => u.includes("/art/") && /bell-pines|meadow-pines|plum-ridge|hollowwood-plum|sun-ruins/.test(u))`);
           return [hits.length === 0, hits.slice(0, 3).join(" | ") || "ไม่มี"];
         });
       }
