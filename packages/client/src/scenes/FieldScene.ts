@@ -623,8 +623,8 @@ export class FieldScene extends Phaser.Scene {
     for (const name of ONE_SHOT_KEYS) this.keyTaps.watch(name, this.keys[name], Phaser.Input.Keyboard.Events.DOWN);
     for (const [name] of SKILL_KEYS) this.keyTaps.watch(name, this.keys[name], Phaser.Input.Keyboard.Events.DOWN);
     // Menus and switching tabs do not take control of the character.
-    const manual: KeyName[] = ["W", "A", "S", "D", "Q", "SHIFT",
-      ...HOTBAR_KEY_NAMES.map(([name]) => name), ...SKILL_KEYS.map(([name]) => name)];
+    // (G12.10) Only walking takes control back: attacks, skills and potions run alongside AUTO.
+    const manual: KeyName[] = ["W", "A", "S", "D", "SHIFT"];
     for (const key of manual) {
       this.keys[key].on(Phaser.Input.Keyboard.Events.DOWN, (_key: Phaser.Input.Keyboard.Key, e: KeyboardEvent) => {
         if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -637,8 +637,9 @@ export class FieldScene extends Phaser.Scene {
     // จำการคลิกไว้จากเหตุการณ์ ไม่ใช่แค่ดูปุ่มตอนวาดเฟรม: คลิกเร็ว ๆ ที่กดและปล่อยระหว่างสองเฟรมจะได้ไม่หาย
     this.input.on(Phaser.Input.Events.POINTER_DOWN, (p: Phaser.Input.Pointer) => {
       if (this.auto.open) return;
-      if (p.leftButtonDown() || p.rightButtonDown()) this.auto.stop("กลับมาควบคุมเอง");
-      if (p.leftButtonDown()) this.basicQueuedAt = performance.now();
+      // (G12.10) Right-click walks and stops AUTO; a left-click attack is left to AUTO's own target.
+      if (p.rightButtonDown()) this.auto.stop("กลับมาควบคุมเอง");
+      if (p.leftButtonDown() && !this.auto.active) this.basicQueuedAt = performance.now();
       if (p.rightButtonDown()) this.queueRightClick(p);
     });
 
@@ -784,7 +785,8 @@ export class FieldScene extends Phaser.Scene {
     const esc = this.keyTaps.take("ESC") && !this.social.escape() && !this.party.escape();
     if (this.keyTaps.take("O") && this.transferTo === undefined) this.social.toggle();
     // (ลูกทีม ง เฟส 2) เลข 1–8 ใช้ของในช่องนั้น: ยา = ทางเดิมของร้านยา · สกิล = ทางเดียวกับ Q · Q = สกิลช่อง 1
-    const skillPressed = this.auto.active ? undefined : this.readHotbarKeys();
+    // (G12.10) Read the bar during AUTO too: potions and skills pressed by hand do not stop it.
+    const skillPressed = this.readHotbarKeys();
     if (this.town) this.handleTownInput(now, connected, esc);
     else {
       // นอกเมืองเปิดได้แค่รายการภารกิจจากตัวติดตาม (อ่านอย่างเดียว) Esc ปิด
@@ -792,8 +794,9 @@ export class FieldScene extends Phaser.Scene {
         this.board?.close();
         if (this.isMage()) this.releaseMage();
       }
-      if (this.auto.active) this.auto.tick(now);
-      else if (!this.auto.open) this.handleCombatInput(now, connected, skillPressed);
+      if (this.auto.active) {
+        if (!this.castDuringAuto(now, connected, skillPressed)) this.auto.tick(now);
+      } else if (!this.auto.open) this.handleCombatInput(now, connected, skillPressed);
     }
     this.potions.updateSlots();
     this.hotbar.update();
@@ -1261,6 +1264,20 @@ export class FieldScene extends Phaser.Scene {
         this.tryAttack(order.skill ? "skill" : "basic",target,target.id,now,true,false,order.skill);
       }
     }
+    return true;
+  }
+
+  /** (G12.10) A skill pressed by hand while AUTO runs: cast it the same way as without AUTO, then AUTO carries on. */
+  private castDuringAuto(now: number, connected: boolean, skillPressed: string | undefined): boolean {
+    // The mage's Q only re-picks the nearest target; AUTO already chooses targets.
+    if (this.isMage()) {
+      this.mageNearest = false;
+      return false;
+    }
+    if (skillPressed === undefined || !isSkillMove(skillPressed)) return false;
+    const me = this.selfPos();
+    const mouse = this.input.activePointer.positionToCamera(this.cameras.main) as Phaser.Math.Vector2;
+    this.tryAttack("skill", mouse, me ? this.skillTargetFrom(me, skillPressed) : undefined, now, connected, true, skillPressed);
     return true;
   }
 

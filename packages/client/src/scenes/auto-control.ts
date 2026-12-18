@@ -87,7 +87,7 @@ export class AutoControl {
         this.run = {origin:{x:me.x,y:me.y},party:h.party.partyId(),following:h.party.followingId(),next:0};
         this.avoid.clear();
         h.hud.setAuto?.(true);
-        h.hud.notice("AUTO เริ่มล่า · เดินหรือตีเองเพื่อหยุด", "info");
+        h.hud.notice("AUTO เริ่มล่า · เดินเองหรือกด AUTO เพื่อหยุด", "info");
       } else h.hud.notice("บันทึกการตั้งค่า AUTO แล้ว", "info");
       return undefined;
     };
@@ -140,8 +140,7 @@ export class AutoControl {
     const skills = huntingSkills(c,h.potions.slots.entries(),ranks);
     const err = canHunt(c,!!me.mageTrial,skills);
     if (err) return this.stop(err);
-    if (!c.basic && !supplies.use && mp !== undefined && !skills.some(id => canPayMp(mp,id) && getMove(id)?.beats.some(b => b.damage > 0)))
-      return this.stop("มานาไม่พอ");
+    // (G12.10) มานาไม่พอไม่หยุด: ready ด้านล่างตัดสกิลที่จ่ายมานาไม่ได้ huntOrder จึงตีธรรมดาแทน หรือรอถ้าปิดตีธรรมดา
     const mobs: MonsterView[] = [];
     const drops: (Point & {id:string;gear:boolean})[] = [];
     state.monsters.forEach((m) => { if (m.mode !== "dead" && m.hp > 0) mobs.push(m); });
