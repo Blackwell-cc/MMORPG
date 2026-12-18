@@ -60,7 +60,7 @@ try{
  }
  assert(await pin.isVisible());assert.equal(await pin.getAttribute("data-kind"),"adjusted");await shot("adjusted");
  await cancel();await page.click(".wmap-continent");await page.waitForSelector(".ua-zone");
- await page.locator('.ua-zone[data-key="e"]').click({button:"right"});
+ await page.locator('.ua-zone[data-key="e-02"]').click({button:"right"});
  await page.click(".ua-back");await page.waitForTimeout(350);
  assert(await pin.isHidden());assert.deepEqual(errs,[]);
  console.log("built client: direct, reopen, manual stop, adjusted, atlas guard passed");

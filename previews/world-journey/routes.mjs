@@ -1,0 +1,69 @@
+// Run as a standalone test so flag changes do not leak into other suites.
+import assert from "node:assert/strict";
+const locked = process.argv.includes("--locked");
+for (const k of ["HOLLOWWOOD","WEST_FIELDS","CARAVAN_CAMP","WINDMILL","AMBER_BRIDGE","CRYSTAL_CAVERN"])
+  process.env["UPCLASS_"+k] = locked ? "0" : "1";
+const { atlasRoute, atlasMapIds } = await import("../../packages/client/src/ui/atlas.ts");
+const { gateLegs, WorldJourney } = await import("../../packages/client/src/logic/world-journey.ts");
+const { layoutForMap, roomForMap } = await import("@upclass/shared/data/world.ts");
+const { PLAYER } = await import("@upclass/shared/data/player.ts");
+const { collisionFor } = await import("../../packages/client/src/logic/map-collision.ts");
+const { ClickMover } = await import("../../packages/client/src/logic/click-move.ts");
+const { moveBody } = await import("@upclass/shared/rules/collision.ts");
+const { normalize } = await import("../../packages/client/src/logic/input.ts");
+const ids=atlasMapIds, keys=["n","ne","e","nw","c","se","w","sw","s"];
+const active=keys.filter(k=>roomForMap(ids[k]));
+assert.equal(active.length,locked?2:9);
+let pairs=0, runs=0;
+for(const a of keys)for(const b of keys){
+  const path=atlasRoute(a,b).map(k=>ids[k]);
+  const legs=gateLegs(ids[a],path);
+  if(a===b||!active.includes(a)||!active.includes(b)){
+    assert.equal(legs.length,0);continue;
+  }
+  const distance = Math.abs(keys.indexOf(a)%3-keys.indexOf(b)%3)+Math.abs(Math.floor(keys.indexOf(a)/3)-Math.floor(keys.indexOf(b)/3));
+  assert.equal(legs.length,distance,a+" -> "+b);
+  const j=new WorldJourney(legs);
+  for(const leg of legs){
+    assert.equal(j.current,leg);
+    assert(!j.transfer(leg.from,leg.to,"other",0));
+    j.reachedGate(1);assert(!j.timedOut(100));assert(j.timedOut(6000));
+    assert(j.transfer(leg.from,leg.to,leg.gate.id,100));
+    assert(!j.timedOut(8000));
+    assert.equal(j.arrive(leg.to),leg.to===ids[b]?"done":"next");
+  }
+  assert.equal(j.current,undefined);
+  pairs++;
+}
+assert.deepEqual(gateLegs(ids.ne,[ids.ne,ids.c,ids.ne]),[]);
+assert.deepEqual(gateLegs(ids.ne,[ids.ne,ids.sw]),[]);
+assert.deepEqual(gateLegs(ids.ne,[ids.ne,"locked"]),[]);
+const redirected=new WorldJourney(gateLegs(ids.ne,[ids.ne,ids.c]));
+assert.equal(redirected.arrive(ids.c),"unexpected");
+assert(redirected.transfer(ids.ne,ids.c,redirected.current.gate.id,0));
+assert.equal(redirected.arrive(ids.e),"unexpected");
+console.log(pairs,"ordered atlas pairs, locked/invalid, timeout and redirect OK");
+for(const key of active){
+  const layout=layoutForMap(ids[key]),world=collisionFor(layout.id,layout);
+  const exits=layout.links.filter(g=>g.to&&roomForMap(g.to));
+  const mover=new ClickMover({radius:PLAYER.bodyRadius});
+  mover.setWorld(world,exits);
+  for(const entry of exits)for(const gate of exits){
+    if(entry===gate)continue;
+    const note=key+" "+entry.id+" -> "+gate.id;
+    let p=entry.arrive;
+    assert(mover.start(p,{x:gate.x,y:gate.y,kind:"ground"},0),note);
+    let crossed;
+    const dt=1000/30;
+    for(let t=dt;t<120000&&mover.active;t+=dt){
+      const v=normalize(mover.steer(p,t,p)),step=PLAYER.walkSpeed*dt/1000;
+      p=moveBody(world,p.x,p.y,v.x*step,v.y*step,PLAYER.bodyRadius);
+      crossed=exits.find(g=>Math.hypot(g.x-p.x,g.y-p.y)<=g.radius);
+      if(crossed)break;
+    }
+    assert.equal(crossed?.id,gate.id,note+" "+mover.log.at(-1)?.stop);
+    mover.cancel("transfer",p,performance.now());runs++;
+  }
+}
+assert.equal(runs,locked?0:44);
+console.log(runs,"arrival-to-exit walks at 30 fps OK");
