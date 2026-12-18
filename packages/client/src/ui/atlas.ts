@@ -10,18 +10,19 @@ import { personGlyph } from "./player-badge.ts";
 import { meadowCard } from "./atlas-field.ts";
 import { css } from "./atlas-style.ts";
 
-const pine = "n-05";
-const ids = { [pine]:"bell-pines-01", n:"hollowwood-01", ne:"meadow-01", e:"crystal-cavern-01",
+const pine = "n-05", plum = "n-04";
+const ids = { [plum]:"plum-ridge-01", [pine]:"bell-pines-01", n:"hollowwood-01", ne:"meadow-01", e:"crystal-cavern-01",
   nw:"forest-stairs-01", c:"town-01", se:"amber-root-01",
   w:"watchtower-01", sw:"caravan-camp-01", s:"windmill-bluff-01" } as const;
 export const atlasMapIds = ids;
 type Key = keyof typeof ids;
 const pineZone = g.outer.find(o=>o.id===pine)!;
+const plumZone = g.outer.find(o=>o.id===plum)!;
 const core:Key[] = [...g.matrix.flat()];
-if(roomForMap(ids[pine]))core.push(pine);
-const outside = g.outer.filter(o=>o.id!==pine || !roomForMap(ids[pine]));
-const zonePath = (k:Key)=>k===pine?pineZone.d:g.zones[k];
-const anchors:Record<Key,number[]> = {[pine]:[...pineZone.anchor],n:[620,357],ne:[831,347],e:[1042,356],nw:[596,472],c:[819,482],
+for(const k of [pine,plum] as const)if(roomForMap(ids[k]))core.push(k);
+const outside = g.outer.filter(o=>!core.some(k=>k===o.id));
+const zonePath = (k:Key)=>k===pine?pineZone.d:k===plum?plumZone.d:g.zones[k];
+const anchors:Record<Key,number[]> = {[plum]:[...plumZone.anchor],[pine]:[pineZone.anchor[0],pineZone.anchor[1]+12],n:[620,357],ne:[831,347],e:[1042,356],nw:[596,472],c:[819,482],
  se:[1045,479],w:[599,578],sw:[810,610],s:[1033,580]};
 const beasts = [SLIME_LEAF,...YOUNGLEAF_TYPES];
 const range = (k:Key):Range|undefined => k==="ne" ? [Math.min(...beasts.map(m=>m.level!)),Math.max(...beasts.map(m=>m.level!))] : suggested[ids[k]];
@@ -35,12 +36,17 @@ const caption = (k:Key)=>k==="c"?"เขตปลอดภัย":(k==="ne"?"ม
 const sides = ["เหนือ","ตะวันออก","ใต้","ตะวันตก"];
 function exits(k:Key){
   const links=layoutForMap(ids[k])?.links;
-  const edges:readonly (readonly [Key,Key,string])[]=[...g.links,["ne",pine,"ด่านหอคู่"]];
-  return edges.flatMap<{next:Key;label:string;side:number}>(([a,b,label])=>{
+  // The atlas grid describes only the original nine zones. For the outer ring,
+  // specify the bearing from the first zone, with the inverse for the return.
+  const edges:readonly (readonly [Key,Key,string,number?])[]=[
+    ...g.links, ["ne",pine,"ด่านหอคู่",0], ["n",plum,"ซุ้มรากไม้",0], [plum,pine,"ทางเกวียน",1],
+  ];
+  return edges.flatMap<{next:Key;label:string;side:number}>(([a,b,label,bearing])=>{
     const next=a===k?b:b===k?a:null;
     if(!next||!live(k)||!live(next)||!links?.some(l=>l.to===ids[next])||
       !layoutForMap(ids[next])?.links?.some(l=>l.to===ids[k])) return [];
-    const side=k===pine?2:next===pine?0:[-3,1,3,-1].indexOf(core.indexOf(next)-core.indexOf(k));
+    const side=bearing===undefined ? [-3,1,3,-1].indexOf(core.indexOf(next)-core.indexOf(k))
+      : k===a ? bearing : (bearing+2)%4;
     return [{next,label,side}];
   }).sort((a,b)=>a.side-b.side);
 }

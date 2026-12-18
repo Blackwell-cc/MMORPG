@@ -14,11 +14,18 @@ import { HOLLOWWOOD_01 as forestBase } from "./hollowwood.generated.ts";
 import { MILL_BASE, AMBER_BASE } from "./windmill-bluff.generated.ts";
 import { CAMP_BASE } from "./caravan-camp.generated.ts";
 import { FOREST_STAIRS, WATCHTOWER as towerBase } from "./west-fields.generated.ts";
+import { PLUM_BASE } from "./plum-ridge.generated.ts";
+import { openPlumArch } from "./plum-gates.ts";
 import { PINES_BASE } from "./bell-pines.generated.ts";
 import { CRYSTAL_BASE } from "./crystal-cavern.generated.ts";
-import { PINES_OPEN, CRYSTAL_OPEN, AMBER_OPEN, MILL_OPEN, CAMP_OPEN, WEST_OPEN, HOLLOWWOOD_OPEN } from "./west-access.ts";
+import { PLUM_OPEN, PINES_OPEN, CRYSTAL_OPEN, AMBER_OPEN, MILL_OPEN, CAMP_OPEN, WEST_OPEN, HOLLOWWOOD_OPEN } from "./west-access.ts";
 export { FOREST_STAIRS };
-export const BELL_PINES: MapLayout = /* @__PURE__ */ (() => (PINES_OPEN ? PINES_BASE : {
+export const PLUM_RIDGE: MapLayout = /* @__PURE__ */ (() => PLUM_OPEN ? PLUM_BASE : {
+  ...PLUM_BASE, links:PLUM_BASE.links!.map(g=>({...g,to:null})),
+})();
+export const BELL_PINES: MapLayout = /* @__PURE__ */ (() => (PLUM_OPEN ? {
+  ...PINES_BASE, links:PINES_BASE.links!.map(g=>g.id==="trail" ? {...g,to:PLUM_BASE.id,label:"เนินเหมยชายสน"} : g),
+} : PINES_OPEN ? PINES_BASE : {
   ...PINES_BASE, links: PINES_BASE.links!.map(g => ({ ...g, to: null })),
 }))();
 // The crystal pass opens only when both neighbouring fields are reachable.
@@ -43,10 +50,12 @@ export const CARAVAN_CAMP: MapLayout = /* @__PURE__ */ (() => ({
 export const WATCHTOWER: MapLayout = /* @__PURE__ */ (() => (CAMP_OPEN ? {
   ...towerBase, links: towerBase.links!.map(g => g.id === "caravan" ? { ...g, to: CARAVAN_CAMP.id } : g),
 } : towerBase))();
-export const HOLLOWWOOD_01: MapLayout = /* @__PURE__ */ (() => (WEST_OPEN ? {
+const forestWithStairs: MapLayout = /* @__PURE__ */ (() => (WEST_OPEN ? {
   ...forestBase,
   links: forestBase.links!.map(g => g.id === "moss-pass" ? { ...g, to: FOREST_STAIRS.id } : g),
 } : forestBase))();
+export const HOLLOWWOOD_01: MapLayout = /* @__PURE__ */ (() =>
+  PLUM_OPEN ? openPlumArch(forestWithStairs) : forestWithStairs)();
 import { FIELD_DEFS, FIELD_LINKS, fieldProps } from "./meadow-gates.ts";
 import { TOWN_01 } from "./town-01.ts";
 
@@ -145,6 +154,7 @@ export const MAP_LAYOUTS: Readonly<Record<string, MapLayout>> = { [MEADOW_01.id]
   ...(CAMP_OPEN ? { [CARAVAN_CAMP.id]: CARAVAN_CAMP } : {}),
   ...(MILL_OPEN ? { [WINDMILL_BLUFF.id]: WINDMILL_BLUFF } : {}),
   ...(AMBER_OPEN ? { [AMBER_ROOT.id]: AMBER_ROOT } : {}),
+  ...(PLUM_OPEN ? { [PLUM_RIDGE.id]: PLUM_RIDGE } : {}),
   ...(PINES_OPEN ? { [BELL_PINES.id]: BELL_PINES } : {}),
   ...(CRYSTAL_OPEN ? { [CRYSTAL_CAVERN.id]: CRYSTAL_CAVERN } : {}),
 };

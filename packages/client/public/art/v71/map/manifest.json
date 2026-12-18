@@ -661,6 +661,54 @@
       "sourceBytes": 4440653,
       "bytes": 904292,
       "quality": 94
+    },
+    "plum-ridge-01": {
+      "file": "plum-ridge-01.webp",
+      "cell": [
+        1920,
+        1080
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 7904,
+      "worldHeight": 4446,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "approved",
+      "source": "G9.60 · art/final/plum-ridge/layout.json",
+      "sourceId": "plum-ridge-01",
+      "bytes": 959184,
+      "quality": 94
+    },
+    "hollowwood-plum": {
+      "file": "hollowwood-plum.webp",
+      "cell": [
+        1920,
+        1080
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 7680,
+      "worldHeight": 4320,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "proposal",
+      "source": "G9.60 · hollowwood.mjs",
+      "sourceId": "hollowwood-01",
+      "bytes": 899544,
+      "quality": 94
     }
   }
 }
