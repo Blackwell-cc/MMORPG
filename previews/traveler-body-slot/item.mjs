@@ -21,6 +21,10 @@ export function traveler(image){
  return {
    slot:'body',catalogKey:'top.traveler-outfit',
    draw(c,r){
+     this.lining(c,r)
+     for(const t of transforms(r))this.part(c,t)
+   },
+   lining(c,r){
      // Interior seam allowance under the two rotating caps. Never draw
      // this outside the garment or onto the character's bare arm.
      c.save()
@@ -38,7 +42,8 @@ export function traveler(image){
        c.restore()
      }
      c.restore()
-     for(const t of transforms(r)){
+   },
+   part(c,t){
        c.save()
        c.translate(t.x,t.y)
        c.rotate(t.angle)
@@ -47,7 +52,6 @@ export function traveler(image){
        c.clip(paths.get(t.bone))
        c.drawImage(image,0,0)
        c.restore()
-     }
    }
  }
 }
