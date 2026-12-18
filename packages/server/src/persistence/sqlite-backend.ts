@@ -605,6 +605,8 @@ class SqliteSaveBackend implements SaveBackend {
     const { playerId, requestId, itemTypeId, qty, ingredients, bagRules } = input;
     assertText(playerId, "playerId");
     assertText(requestId, "requestId");
+    // (G8.32) ฐานข้อมูลตรวจเอง ไม่พึ่งผู้เรียกอย่างเดียว: รหัสยาวเกิน 128 = กุญแจใบเสร็จอาจทับรหัสซื้อจริง (ดู BREW_KEY_PREFIX)
+    if (requestId.length > MAX_REQUEST_ID_LENGTH) throw new Error(`requestId ยาวเกิน ${MAX_REQUEST_ID_LENGTH}`);
     assertText(itemTypeId, "itemTypeId");
     assertInt(qty, "qty", 1);
     if (!ingredients.length || itemTypeId === ITEM.coin) throw new Error("invalid recipe");
