@@ -1,7 +1,7 @@
 // ทดสอบกติกาการชนและผังทุ่งใบอ่อน v64 · เจ้าของไฟล์: หัวหน้า
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { PLUM_RIDGE, HOLLOWWOOD_01, BELL_PINES, MEADOW_01, PROP_DEFS, type MapLayout, type PropDef } from "../../src/data/maps.ts";
+import { SUN_RUINS, PLUM_RIDGE, HOLLOWWOOD_01, BELL_PINES, MEADOW_01, PROP_DEFS, type MapLayout, type PropDef } from "../../src/data/maps.ts";
 import { MEADOW_V64_CROSSINGS, MEADOW_V64_SOURCE } from "../../src/data/meadow-v64.generated.ts";
 import { compileCollision, emptyCollisionWorld, isBlocked, moveBody, nearestFree, pushOut } from "../../src/rules/collision.ts";
 import { PLAYER } from "../../src/data/player.ts";
@@ -201,7 +201,7 @@ test("ช่องแคบกว่าตัว: เดินดันเข้
   }
 });
 
-for(const [map,w,h,marks] of [[BELL_PINES,7680,4320,4],[PLUM_RIDGE,7904,4446,5]] as const)
+for(const [map,w,h,marks] of [[BELL_PINES,7680,4320,4],[PLUM_RIDGE,7904,4446,5],[SUN_RUINS,7104,3996,5]] as const)
 test(map.id+" · landmarks, exits and arrivals are connected", () => {
   const world = compileCollision(map);
   const f = floodFromSpawn(16,R,map);
@@ -231,4 +231,19 @@ test("Hollowwood · only the matching root arch opens a northern passage",()=>{
     assert(f.reachable(entry.arrive.x,entry.arrive.y));
     for(let y=120;y<entry.y;y+=8)assert(!isBlocked(world,entry.x,y,R));
   }
+});
+
+test("Sun Ruins · the mosaic and sanctuary aisle can be crossed in both directions",()=>{
+  const map=SUN_RUINS,world=compileCollision(map);
+  const plaza=map.landmarks!.find(p=>p.id==="plaza")!;
+  const mosaic=map.props.find(p=>p.id.startsWith("mosaic-"))!;
+  assert.deepEqual(map.defs![mosaic.id]!.colliders,[]);
+  assert.equal(mosaic.x,plaza.x);
+  assert.equal(mosaic.y,plaza.y);
+  for(const dx of [-48,0,48]){
+    for(let y=plaza.y-585;y<=plaza.y+300;y+=6)
+      assert(!isBlocked(world,plaza.x+dx,y,R),"blocked aisle at "+y);
+  }
+  for(let x=plaza.x-675;x<=plaza.x+675;x+=6)assert(!isBlocked(world,x,plaza.y,R));
+  for(const dx of [-340,340])assert(isBlocked(world,plaza.x+dx,Math.round(map.height*391/941),R));
 });

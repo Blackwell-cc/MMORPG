@@ -1,17 +1,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PLUM_RIDGE as ridge, HOLLOWWOOD_01 as grove, BELL_PINES as pines, TOWN_01 } from "@upclass/shared/data/maps.ts";
-import { PINES_OPEN, HOLLOWWOOD_OPEN, PLUM_OPEN } from "@upclass/shared/data/west-access.ts";
+import { PINES_OPEN, HOLLOWWOOD_OPEN, PLUM_OPEN, SUN_OPEN } from "@upclass/shared/data/west-access.ts";
 import { ROOM_PLUM, roomForMap } from "@upclass/shared/data/world.ts";
 import { entryMapFor } from "../../src/world/entry.ts";
 import { arrivalPoint, checkLinks, LinkWatcher } from "../../src/world/links.ts";
 import { TransferDesk } from "../../src/world/transfer-desk.ts";
 
-test("Plum Ridge · both neighbours required, only east and south enabled",()=>{
+test("Plum Ridge · both neighbours required, west requires Sun Ruins",()=>{
   assert.equal(PLUM_OPEN,PINES_OPEN && HOLLOWWOOD_OPEN && process.env.UPCLASS_PLUM_RIDGE==="1");
   assert.equal(roomForMap(ridge.id),PLUM_OPEN?ROOM_PLUM:undefined);
   assert.equal(entryMapFor(ridge.id),PLUM_OPEN?ridge.id:TOWN_01.id);
-  assert.deepEqual(ridge.links!.filter(g=>g.to).map(g=>g.id),PLUM_OPEN?["pine-trail","root-arch"]:[]);
+  assert.deepEqual(ridge.links!.filter(g=>g.to).map(g=>g.id),SUN_OPEN?["pine-trail","root-arch","ruins"]:PLUM_OPEN?["pine-trail","root-arch"]:[]);
   for(const g of ridge.links!){
     assert.equal(checkLinks(g.arrive,ridge),null);
     if(!g.to)assert.equal(checkLinks(g,ridge),null);
