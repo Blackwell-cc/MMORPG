@@ -279,6 +279,9 @@ export class FieldScene extends Phaser.Scene {
   private readonly dash = new DashControl({ distance: DASH.distance, durationMs: DASH.durationMs, cooldownMs: DASH.cooldownMs });
   /** คลิกขวาที่ยังไม่ได้ใช้ (จุดในโลกตอนคลิก) */
   private rightClick: Vec2 | undefined;
+  /** (G2.11) คลิกขวาบนแผนที่ใหญ่ที่ยังไม่ได้ใช้ (จุดในโลก) และบันทึกการเดินจากแผนที่ที่ยังเดินอยู่ (ไว้ซ่อนหมุดตอนหยุด) */
+  private mapClick: Vec2 | undefined;
+  private mapWalk: object | undefined;
   /** ห้องนี้รองรับการพุ่ง (สถานะตัวเรามี dashReadyAt) · ไม่รองรับแล้วส่ง "dash" ไป ห้องจะตัดการเชื่อมต่อ */
   private dashSupported = false;
   private dashHudReadyAt = Number.NaN;
@@ -465,6 +468,9 @@ export class FieldScene extends Phaser.Scene {
     this.hud = r.hud;
     const host = this.game.canvas.parentElement ?? document.body;
     this.worldMap = new WorldMap(host);
+    this.worldMap.onWalk = (p) => {
+      if (!this.auto.open) this.mapClick = p;
+    };
     this.talk = new TalkDialog(host);
     this.board = new QuestBoard(host);
     this.transferScreen = new TransferScreen(host);
@@ -720,6 +726,10 @@ export class FieldScene extends Phaser.Scene {
     // เฟรมที่ห่างจากเฟรมก่อนนาน (หน้าเว็บค้าง) ทำให้ ClickMover รายงาน blocked ทั้งที่ไม่ได้ติด: ส่งช่วงห่างไปให้ไม่วาดกากบาท
     this.clickMove.onStop = (rec) => {
       if (rec.stop) this.walkMarks.stopped(rec, rec.stop, performance.now(), this.frameGapMs);
+      if (rec === this.mapWalk) {
+        this.mapWalk = undefined;
+        this.worldMap?.setPin(undefined);
+      }
     };
     if (import.meta.env.DEV) this.exposeDebug();
     this.link.start();
@@ -962,7 +972,7 @@ export class FieldScene extends Phaser.Scene {
     // ปุ่ม WASD ชนะเสมอ ไม่กดปุ่มใช้ทางที่คลิกขวาไว้ (ลูกทีม ง) · ย้ายแมพอยู่/หลุด หยุดเดินตามคลิก
     if (!canMove) this.clickMove.cancel(this.transferTo !== undefined ? "transfer" : "disconnected", this.selfPos(), now);
     const keysDir = this.auto.open || document.hidden ? { x:0, y:0 } : inputVector(usable);
-    if (keysDir.x || keysDir.y || this.rightClick) this.auto.stop("กลับมาควบคุมเอง");
+    if (keysDir.x || keysDir.y || this.rightClick || this.mapClick) this.auto.stop("กลับมาควบคุมเอง");
     // (G5.19) แทงเปิดทาง: ตั้งแต่ส่งคำขอจนพุ่งถึงปลายทาง เซิร์ฟเวอร์ไม่รับคำสั่งเดิน · ตัวเราไม่เดินเอง
     const ownT = this.serverNow + this.link.rttMs() / 2;
     const thrusting = this.thrustActive(ownT, pose);
@@ -1225,6 +1235,7 @@ export class FieldScene extends Phaser.Scene {
     const requestId = this.newRequestId();
     if (this.link.sendAttack({kind:"basic",requestId,targetId:id,aimX:Math.round(target.rx),aimY:Math.round(target.ry)})) {
       this.mageRequest = requestId;
+      this.stopMapWalk(performance.now());
       // Confirmation replaces this timeout with the authoritative cast clock.
       this.mageReady = this.serverNow + 1300;
     }
@@ -1505,6 +1516,7 @@ export class FieldScene extends Phaser.Scene {
     if (targetId) msg.targetId = targetId;
     if (kind === "skill") msg.skillId = skillId;
     if (!this.link.sendAttack(msg)) return false;
+    this.stopMapWalk(now);
 
     this.pendingAttacks.add(requestId, { kind }, now);
     this.gate.sent(requestId, plan);
@@ -2070,8 +2082,10 @@ export class FieldScene extends Phaser.Scene {
     this.dialogWasOpen = dialogOpen;
     const click = this.rightClick;
     this.rightClick = undefined;
+    const mapClick = this.mapClick;
+    this.mapClick = undefined;
     // (G11.2) ขยับเอง = หยุดติดตามสมาชิก · ไม่ขยับ = เดินตามสมาชิกที่ติดตาม (ระบบเดินตามคลิก)
-    if (pressed || click) {
+    if (pressed || click || mapClick) {
       this.party.ownMove();
       this.followSteering = false;
     }
@@ -2082,6 +2096,7 @@ export class FieldScene extends Phaser.Scene {
       // แสงจุดคลิก V96.4: เฉพาะคลิกพื้นของตัวเรา หลังหาทาง ก่อน steer (คลิก NPC/มอน และคลิกที่ข้ามไปไม่มีแสง)
       if (target.kind === "ground") this.noteWalkMarker(ok, now);
     }
+    else if (mapClick && me && !pressed && pose.kind === "alive") this.startMapWalk(me, mapClick, now);
     const route = me ? this.clickMove.steer(me, now, { x: confirmed.x, y: confirmed.y }) : { x: 0, y: 0 };
     if (this.keyTaps.take("SHIFT") && !this.auto.active) this.tryDash(pressed ? keys : route, now, pose);
     if (pressed) return keys;
@@ -2089,6 +2104,23 @@ export class FieldScene extends Phaser.Scene {
   }
 
   /** แสงที่ปลายทางของคำสั่งเดินบนพื้นที่เพิ่งเริ่ม: ปลายทางจริงของทาง (direct/adjusted) หรือจุดคลิก (no-route) */
+  /**
+   * (G2.11) คลิกขวาบนแผนที่ใหญ่: เดินด้วยทางเดียวกับคลิกพื้น (เป้าเป็นพื้นเสมอ ไม่เลือก NPC/มอนใต้จุด)
+   * หมุดอยู่ที่ปลายทางจริง (จุดที่เดินไม่ได้ = จุดเดินได้ใกล้สุด) · หยุดด้วยเหตุใดก็ซ่อนหมุด (onStop)
+   */
+  private startMapWalk(me: Vec2, p: Vec2, now: number): void {
+    const ok = this.clickMove.start(me, { x: p.x, y: p.y, kind: "ground" }, now);
+    this.noteWalkMarker(ok, now);
+    const end = ok ? this.clickMove.route?.at(-1) : undefined;
+    this.mapWalk = end ? this.clickMove.log[this.clickMove.log.length - 1] : undefined;
+    this.worldMap?.setPin(end);
+  }
+
+  /** (G2.11) ตีหรือใช้สกิล = เลิกเดินที่สั่งจากแผนที่ใหญ่ (คลิกพื้นและเดินล่ามอนของ AUTO ไม่เกี่ยว) */
+  private stopMapWalk(now: number): void {
+    if (this.mapWalk) this.clickMove.cancel("attack", this.selfPos(), now);
+  }
+
   private noteWalkMarker(ok: boolean, now: number): void {
     const rec = this.clickMove.log[this.clickMove.log.length - 1];
     const grid = this.clickMove.grid();
