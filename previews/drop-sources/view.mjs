@@ -35,12 +35,13 @@ function show(a){
  (a.fit?line('เรททดลองรวมทุกเกรด',rate(a.trial))+
  '<div class="slots">'+['ขาว','เขียว','ฟ้า'].map((name,i)=>'<div style="color:'+['#faf4df','#86e3a5','#88ceff'][i]+'"><span>'+name+' ต่อการล่า</span>'+rate(a.gradeOdds[i])+'</div>').join('')+'</div>':'')+
  (stats?'<div class="gold">'+stats+'</div>':'')+
+ (a.fit&&a.id?'<a href="six.html">ดูออปชันสุ่มของอุปกรณ์ทุ่งใบอ่อน ↗</a>':'')+
  (a.description?'<p class="note">'+a.description+'</p>':'')+
- (a.fit?'<div class="line"><small>ภาพสวมเก่า G7.32 · ใช้เทียบเท่านั้น</small><a href="../hollowwood-fitting/index.html?item='+a.key+'">เปิดภาพเดิม ↗</a></div><div class="comparison">'+['Warrior','Mage'].map(t=>'<figure><canvas width="470" height="549"></canvas>'+t+'</figure>').join('')+'</div>':
+ (a.fit&&a.key!=='bottom.traveler-pants'?'<div class="line"><small>ภาพสวมเก่า G7.32 · ใช้เทียบเท่านั้น</small><a href="../hollowwood-fitting/index.html?item='+a.key+'">เปิดภาพเดิม ↗</a></div><div class="comparison">'+['Warrior','Mage'].map(t=>'<figure><canvas width="470" height="549"></canvas>'+t+'</figure>').join('')+'</div>':
  '<div id="solo">'+[40,64,156].map(n=>'<img src="'+a.icon+'" width="'+n+'" height="'+n+'" alt="'+a.name+'">').join('')+'<div class="muted">40 / 64 / 156 px</div></div>')+
  (a.fresh?'<div class="note">ภาพเสนอใหม่ · เกมยังใช้ป้ายชั่วคราว</div>':'')+
  (a.key==='ring.amber'?'<div class="note">ขายได้ในโค้ดปัจจุบัน · รอข้อสรุปเรื่องสวมใส่</div>':'')+
- (a.key==='bottom.traveler-pants'?'<div class="note">ไอคอนเดิมเป็นผ้าสีทรายผูกเชือก ส่วน <a href="../traveler-layers/compare.png">กางเกงทดลอง G7.42</a> เป็นสีน้ำเงินคาดเข็มขัด ยังแยกไว้คนละแบบ</div>':'')+
+ (a.key==='bottom.traveler-pants'?'<div class="note">คงไอคอนผ้าสีทรายผูกเชือก · ถอนภาพทรงรัดแล้ว รอภาพสวมใหม่</div>':'')+
  (a.key==='top.traveler-outfit'?'<div class="note">ไอคอนมีเข็มขัดที่เอว · <a href="../traveler-body-slot/equipped.png">ภาพนิ่ง A ที่รับแล้ว</a> เป็นชายเสื้อเรียบ</div>':'')
  if(a.fit){
    const kit=order.map(o=>o===a.slot?a.fit:0)

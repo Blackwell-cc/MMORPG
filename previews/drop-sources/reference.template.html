@@ -7,7 +7,7 @@ article{padding:20px;background:#1d3c37;border:1px solid #43665a;border-radius:1
 figure{display:flex;align-items:center;justify-content:space-around;gap:2px;margin:17px 0;background:#f4ead4;border-radius:10px;overflow:hidden}
 figure div{width:50%;height:268px;position:relative;overflow:hidden}img{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:190px}
 .suit img{width:510px;top:-237px;transform:translateX(-50%)}
-.legs img{width:1045px;top:-111px;transform:translateX(-50%)}
+
 aside{display:flex;justify-content:space-between;font-size:16px;color:#b3d5ca}
 b{color:#ffda95;font-weight:400}p{margin-top:6px}code{font-size:15px;color:#b3d5ca}
 .new div{width:100%;height:187px}.new img{width:186px}header{display:flex;justify-content:space-between;align-items:center}
@@ -16,15 +16,15 @@ b{color:#ffda95;font-weight:400}p{margin-top:6px}code{font-size:15px;color:#b3d5
 <script>const items=/*ITEMS*/
 const fresh=location.search.includes('new')
 const captions={
- 'bottom.traveler-pants':['legs','../traveler-layers/compare.png','กางเกงทดลอง G7.42','ผ้าสีทราย ผูกเชือก','ผ้าสีน้ำเงิน มีเข็มขัดและกระเป๋า'],
+ 'bottom.traveler-pants':['','','รอภาพสวมใหม่','ผ้าสีทราย ผูกเชือก','ถอนแบบทรงรัดแล้ว'],
  'top.traveler-outfit':['suit','../traveler-body-slot/equipped.png','ภาพนิ่ง A ที่รับแล้ว G7.38','คอผูกเชือก มีเข็มขัด','คอผูกเชือก ชายเสื้อเรียบ']
 }
-document.querySelector('h1').textContent=fresh?'วัตถุดิบ 3 ชิ้นที่เสนอให้ใช้แทนป้ายชั่วคราว':'เทียบไอคอนต้นทางกับภาพสวมทีละชิ้น'
+document.querySelector('h1').textContent=fresh?'วัตถุดิบ 3 ชิ้นที่เสนอให้ใช้แทนป้ายชั่วคราว':'ภาพอ้างอิงชุดนักเดินทาง'
 for(const t of items){
  if(fresh?!t.fresh:!captions[t.key])continue
  const card=document.createElement('article'),s=t.sources[0]
  const [css,src,caption,before,after]=captions[t.key]||[]
- card.innerHTML='<h2>'+t.name+'</h2><code>'+t.key+'</code><figure class="'+(fresh?'new':'')+'"><div><img src="'+t.icon+'"></div>'+(fresh?'':'<div class="'+css+'"><img src="'+src+'"></div>')+'</figure>'+
+ card.innerHTML='<h2>'+t.name+'</h2><code>'+t.key+'</code><figure class="'+(fresh?'new':'')+'"><div><img src="'+t.icon+'"></div>'+(!src?'':'<div class="'+css+'"><img src="'+src+'"></div>')+'</figure>'+
  (fresh?'<aside><span>'+s.name+' · Lv.'+s.range.join('–')+'</span></aside><p>ดรอป <b>'+Number((100*s.chance).toFixed(4))+'%</b>　ขาย <b>'+t.sell+' เหรียญ</b></p>':
  '<aside><span>ไอคอนในเกม</span><span>'+caption+'</span></aside><p><b>ไอคอน</b>　'+before+'</p><p><b>ภาพสวม</b>　'+after+'</p>')
  document.querySelector('section').append(card)

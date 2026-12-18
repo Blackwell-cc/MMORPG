@@ -71,12 +71,24 @@ assert.equal(items.length,69)
 assert.equal(items.filter(a=>a.fit).length,16)
 assert.equal(items.filter(a=>a.fresh).length,3)
 assert.equal(new Set(items.map(a=>a.icon)).size,69)
+const six=items.filter(a=>a.fit&&a.map==='meadow-01').map(a=>{
+ assert.equal(a.level,equipmentOf(a.id).minLevel)
+ assert.equal(a.sources.length,1)
+ assert(a.level<10 && a.gradeOdds.slice(3).every(n=>!n))
+ const options=Object.keys(trial.rules.slots[a.slot]).map(key=>{
+   const {values,unit}=trial.rules.affixes[key]
+   return {key,values:values.map(v=>unit==='bp'?v/100:v),unit:unit==='bp'?'%':''}
+ })
+ return {...a,options,sources:a.sources.map(s=>({...s,...monsters[s.monster]}))}
+})
+assert.equal(six.length,6)
+const review=read('six.template.html').replace('/*SIX*/',()=>JSON.stringify(six))
 const data={monsters,items}
 const app=await bundle('../drop-sources/view.mjs','iife')
 const refs=items.filter(t=>t.fresh||['bottom.traveler-pants','top.traveler-outfit'].includes(t.key)).map(a=>({...a,sources:a.sources.map(s=>({...s,...monsters[s.monster]}))}))
 const card=read('reference.template.html').replace('/*ITEMS*/',()=>JSON.stringify(refs))
 const html=read('template.html').replace('/*DATA*/',()=>JSON.stringify(data)).replace('/*APP*/',()=>app)
-for(const [key,value] of Object.entries({'index.html':html,'reference.html':card,'registry.json':JSON.stringify(data,null,2)+'\n'})){
+for(const [key,value] of Object.entries({'index.html':html,'six.html':review,'reference.html':card,'registry.json':JSON.stringify(data,null,2)+'\n'})){
  if(process.argv.includes('--write'))writeFileSync(file(key),value)
  else assert.equal(read(key),value)
 }
