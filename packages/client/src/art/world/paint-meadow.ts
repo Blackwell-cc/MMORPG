@@ -3,7 +3,7 @@ import { ring, gateStatus, type Range, type GateView, type SignAvoid } from "./p
 import { dodgeSign, signBox } from "./sign-dodge.ts";
 
 // Training recommendations only. Server links govern travel.
-const suggested: Record<string,Range | undefined> = {
+export const suggested: Record<string,Range | undefined> = {
   "windmill-bluff-01":[7,10], "amber-root-01":[7,10], "crystal-cavern-01":[8,10],
   "forest-stairs-01":[3,5], "watchtower-01":[5,7], "caravan-camp-01":[6,9], "hollowwood-01":[2,4],
 };
