@@ -1,0 +1,23 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ทุ่งใบอ่อน · การ์ดพื้นที่ | UPCLASS Online</title><style>
+@font-face{font-family:Prompt;src:url("@@font@@") format("truetype");font-weight:100 900}
+:root{--field:url("@@meadow@@")}
+@@css@@
+.portrait{background-image:url("@@portraits@@")}
+</style></head>
+<body><main>
+<header><img id="rose" alt=""><h1>แผนที่โลก</h1><nav><button id="far">ทั้งทวีป</button><button id="near" aria-pressed="true">เก้าเขต</button></nav><span class="demo">ตัวอย่างการ์ดพื้นที่</span></header>
+<div class="body"><section id="map"><div class="frame"><svg id="art" xmlns="http://www.w3.org/2000/svg" aria-label="แผนที่โลก ตำแหน่งปัจจุบันอยู่ทุ่งใบอ่อน"></svg></div><footer><span>◎　คุณอยู่ที่ทุ่งใบอ่อน</span><small>◆　เปิดแล้ว　　 <img id="lock" alt="">　ยังไม่เปิด</small></footer></section>
+<aside><div id="hero"><div><small>◉　ตำแหน่งปัจจุบัน</small><h2>ทุ่งใบอ่อน</h2></div><span>Lv. 1–6</span></div>
+<div id="pad"><div class="line"><h3>มอนสเตอร์ประจำพื้นที่</h3><em>6 ชนิด</em></div>
+<div id="roster"></div>
+<div class="line"><h3>ไอเทมที่ดรอป</h3><em id="from"></em></div>
+<div id="loot"></div>
+<div id="detail" role="status"></div>
+<div class="line"><h3>บอสประจำพื้นที่</h3><em>ยังไม่เปิดในเบต้า</em></div>
+<button id="boss" aria-haspopup="dialog"><span class="royal"><span class="portrait"></span></span><span class="spec"><small>แบบเสนอ</small><strong>ราชาสไลม์ใบไม้</strong><span id="boss-elem"></span></span><span class="more">ดูตัวอย่าง　›</span></button>
+<details id="travel"><summary>จุดสำคัญและทางเชื่อม 3 ประตู</summary><p>ลานใบอ่อน · ศาลไม้สองฤดู · สะพานต้นเบิร์ช</p><dl><dt>ตะวันตก</dt><dd>โพรงไม้ → ป่าโพรงไม้</dd><dt>ตะวันออก</dt><dd>ช่องผาผลึก → ถ้ำผลึก</dd><dt>ใต้</dt><dd>ประตูเมือง → หมู่บ้านนักผจญภัย</dd></dl></details>
+</div></aside></div></main>
+<dialog><button id="dismiss" aria-label="ปิด">×</button><div id="boss-face" class="royal"><span class="portrait"></span></div><small>ตัวอย่างบอส · ยังไม่เปิดในเบต้า</small><h2>ราชาสไลม์ใบไม้</h2><div id="bossstat"></div><p>ผู้พิทักษ์ลานใบอ่อนที่ออกจากพุ่มไม้เมื่อฝูงสไลม์ตกอยู่ในอันตราย</p><div class="pending">ยังไม่กำหนดเวลาเกิดและรางวัล</div></dialog>
+<script>const atlas=@@data@@;
+@@script@@
+</script></body></html>
