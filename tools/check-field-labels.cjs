@@ -7,6 +7,56 @@ const { mkdtempSync, mkdirSync } = require("node:fs");
 const { tmpdir } = require("node:os");
 const assert = require("node:assert/strict");
 
+async function checkMenus(browser, out) {
+  const w = await browser.newPage({viewport:{width:1366,height:768},locale:"th-TH"});
+  const errors = [];
+  w.on("pageerror", e => errors.push(e.message));
+  const opened = () => w.evaluate(()=>{
+    const scene = window.__upclassGame.scene.scenes[0];
+    return [scene.hud.v88.isOpen, scene.hud.skillWindow.isOpen, scene.board.isOpen,
+      scene.worldMap.isOpen, scene.party.windowOpen].map((v,i)=>v ? "ikjmp"[i] : "").join("");
+  });
+  const expect = async (key, value) => {
+    await w.keyboard.press(key);
+    await w.waitForTimeout(105);
+    assert.equal(await opened(), value, key + " expected " + value);
+  };
+  try {
+    await w.goto("http://127.0.0.1:58934/?play=warrior&mute=1&port=28934");
+    const input = w.locator(".nm-root input");
+    await input.fill("Aster");
+    await w.keyboard.press("Enter");
+    await input.waitFor({state:"hidden"});
+    await w.waitForTimeout(1200);
+    for(const key of "ikjmp"){
+      await expect(key,key);
+      await expect(key,"");
+    }
+    for(const key of "ikjmpi") await expect(key,key);
+    await expect("Escape","");
+    await w.keyboard.down("k");
+    await w.keyboard.down("k");
+    await w.keyboard.up("k");
+    assert.equal(await opened(),"k");
+    await expect("k","");
+    await expect("Shift+i","");
+    const chat = w.locator(".chat-a-input");
+    await chat.click();
+    await w.keyboard.type("ikjmp");
+    assert.equal(await chat.inputValue(),"ikjmp");
+    assert.equal(await opened(),"");
+    await w.keyboard.press("Escape");
+    await w.locator('[data-menu="settings"]').click();
+    await w.locator('button[data-tab="controls"]').click();
+    await w.screenshot({path:join(out,"controls.png")});
+    assert.deepEqual(errors,[]);
+    console.log("PASS menu keys, switching, held key, modifier, typing");
+  } catch(e) {
+    await w.screenshot({path:join(out,"failed-menu.png")}).catch(()=>{});
+    throw e;
+  } finally { await w.close(); }
+}
+
 async function check() {
   const out = process.env.LIVE_SHOTS || mkdtempSync(join(tmpdir(), "upclass-field-"));
   mkdirSync(out, { recursive: true });
@@ -23,6 +73,7 @@ async function check() {
     });
     await client.listen();
     browser = await chromium.launch({channel:"chrome",args:["--mute-audio","--enable-unsafe-swiftshader"]});
+    await checkMenus(browser, out);
     page = await browser.newPage({viewport:{width:1280,height:720},locale:"th-TH"});
     const errors = [];
     page.on("pageerror", e => errors.push(e.message));
@@ -93,13 +144,31 @@ async function check() {
       const { DROP_ART_SCALE } = await import("/src/art/world/world.ts");
       const loot = [...window.captions].filter(([,font])=>{
         const size = parseFloat(font.match(/([0-9.]+)px/)?.[1] ?? "0");
-        return Math.abs(size * UNIT - 13) < 0.01;
+        return Math.abs(size * UNIT - 10.4) < 0.01;
       }).map(([t])=>t);
       return { loot, scale:DROP_ART_SCALE };
     });
     console.log(texts);
     assert.equal(texts.scale, 2 * 0.4);
-    assert.ok(texts.loot.some(t=>!t.startsWith("Lv.")), "13px Prompt loot text");
+    assert.ok(texts.loot.some(t=>!t.startsWith("Lv.")), "10.4px Prompt loot text");
+    // Two stacked items on an isolated canvas. The first icon intersects the second name.
+    const layers = await page.evaluate(() => {
+      const world = window.__upclassGame.scene.scenes[0].world;
+      const sample = [...world.drops.values()][0];
+      const probe = Object.create(world);
+      const events = [];
+      const ctx = document.createElement("canvas").getContext("2d");
+      ctx.roundRect = () => events.push("pill");
+      ctx.fillText = () => events.push("name");
+      probe.drawItemIcon = () => events.push("icon");
+      probe.labelZoom = 1;
+      probe.drops = new Map([100,60].map((wy,i) =>
+        [i,{...sample, wx:100, wy, claim:"free", inRange:i===1, bornAt:0}]));
+      probe.drawDropForeground(ctx,2);
+      return events;
+    });
+    assert.deepEqual(layers,["pill","name","pill","name","icon","icon"]);
+    console.log("PASS overlapping icon priority");
     if (texts.loot.some(t=>t.startsWith("F · "))) {
       await page.keyboard.press("f");
       await page.waitForFunction(()=>window.__upclassGame.scene.scenes[0].pickupLog.some(r=>r.ok),null,{timeout:5500});

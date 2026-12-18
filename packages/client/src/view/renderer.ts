@@ -448,6 +448,7 @@ export interface HudView {
   onAuto?(handler: (settings: boolean) => void): void;
   setAuto?(running: boolean): void;
   onMenu?(handler: (id: HudMenuId) => void): void;
+  pressShortcut?(action: import("../logic/menu-shortcuts.ts").MenuShortcut): void;
   /**
    * (ลูกทีม ค เพิ่ม r8) หน้าร้านรับซื้อ เปิดหลังเซิร์ฟเวอร์ตอบ InteractionEvent kind "shop"
    * แถวสร้างจากราคาที่ร้านบอกกับของในกระเป๋า (setBag) · กดขาย = onSell (ฉากส่งคำขอ C2S.sell เอง) · HUD ไม่ส่งอะไรเอง

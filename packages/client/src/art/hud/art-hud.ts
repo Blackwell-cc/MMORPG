@@ -7,6 +7,7 @@
 //   ปุ่มของระบบที่ยังไม่มี กดแล้วบอก "ยังไม่เปิด" สั้น ๆ ไม่ส่งอะไรไปเซิร์ฟเวอร์
 // วาดเป็นชั้น DOM ทับเกม: แผงรูปทรงวาดด้วย canvas 2D ตามโค้ดต้นฉบับของ Codex ข้อความแชทและหน้าต่างใช้ HTML
 // ชั้นนี้ไม่รับคลิก ยกเว้นปุ่มของ HUD เอง
+import { menuKeyHint, type MenuShortcut } from "../../logic/menu-shortcuts.ts";
 import { drawElement } from "../world/monster-mark.ts";
 import { MAP_LAYOUTS } from "@upclass/shared/data/maps.ts";
 import { FIELD_LINKS } from "@upclass/shared/data/meadow-gates.ts";
@@ -430,6 +431,11 @@ export class ArtHud implements HudView {
     MENU.forEach((m, i) => {
       const b = this.menu.hit(menuCell(i), m.name);
       b.dataset.menu = m.action;
+      const key = menuKeyHint(m.action);
+      if (key) {
+        b.setAttribute("aria-keyshortcuts", key);
+        b.title = `${m.name} (${key})`;
+      }
       if (m.action === "locked") b.dataset.locked = m.name;
       b.addEventListener("click", () => this.pressMenu(i));
     });
@@ -834,6 +840,12 @@ export class ArtHud implements HudView {
     this.notice(TH.r8.locked(name), "info");
   }
 
+  pressShortcut(action: MenuShortcut): void {
+    if (this.settingsWindow.isOpen || (this.shopD2.shopOpen && action !== "bag")) return;
+    this.itemDrag.cancel();
+    this.pressMenu(MENU.findIndex(m => m.action === action));
+  }
+
   private pressMenu(i: number): void {
     const m = MENU[i];
     if (!m) return;
@@ -1063,6 +1075,11 @@ export class ArtHud implements HudView {
         P.box(x + 3, y + 3, w - 6, h - 6, 10, P.grad(y, h, "#fff7db", "#ebce94"), "#e8b45c", 1.5);
         P.icon(m.icon, x + w / 2, y + 28, 42);
         P.txt(m.name, x + w / 2, y + 60, 17, INK);
+        const key = menuKeyHint(m.action);
+        if (key) {
+          P.box(x + 4, y + 4, 20, 19, 6, "#193c34", "#bf9452", 1.25);
+          P.txt(key, x + 14, y + 14, 15, "#fff3ce");
+        }
         if (m.action === "locked") this.drawLock(c, x + 74, y + 7);
       });
     }

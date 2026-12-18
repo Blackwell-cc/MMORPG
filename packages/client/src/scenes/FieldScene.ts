@@ -66,6 +66,7 @@ import { ServerClock, telegraphProgress } from "../logic/server-clock.ts";
 import { SERVER_DELAY_DEFAULTS, ServerDelay, ownStepMs, releaseCreditMs } from "../logic/server-delay.ts";
 import { aimAngle, pickNearestDrop, pickNearestTarget, type TargetCandidate } from "../logic/targeting.ts";
 import { formatSeconds, itemName, QUIET_REJECTS, rejectText, TH, type LinkStatus } from "../logic/text-th.ts";
+import { menuShortcut } from "../logic/menu-shortcuts.ts";
 import { worldMapMarkers } from "../logic/world-map.ts";
 import { isTownMap, nearestInteractable, newlyCompleted, npcAt, questLines, townNpcs, withinTalkRange, type TrackerLine } from "../logic/town.ts";
 import { QuestBoard, TalkDialog, TransferScreen } from "../ui/town-panels.ts";
@@ -114,7 +115,7 @@ export interface FieldSceneDeps {
   preloadRenderer?: (scene: Phaser.Scene) => void;
 }
 
-type KeyName = "W" | "A" | "S" | "D" | "Q" | "F" | "E" | "M" | "O" | "ESC" | "F8" | "F9" | "SHIFT" | HotbarKeyName | SkillKeyName;
+type KeyName = "W" | "A" | "S" | "D" | "Q" | "F" | "E" | "O" | "ESC" | "F8" | "F9" | "SHIFT" | HotbarKeyName | SkillKeyName;
 /** (G5.19) ปุ่มสกิลตายตัว R T G B Y (logic/warrior-skills.ts SKILL_KEYS) */
 type SkillKeyName = (typeof SKILL_KEYS)[number][0];
 /** (ร้านยารอบ 2) ช่องลัด 3–7 ใช้ยาที่วางไว้ · เลิกปุ่ม 1 */
@@ -135,7 +136,7 @@ const Q_SLOT_KEY = "1";
 const MAGE_HELP = "WASD หรือคลิกขวา เดิน · คลิกมอนเพื่อล็อกยิง · Q ตัวใกล้ · Esc เลิกล็อก · Shift พุ่ง · F เก็บของ";
 /** (แชมป์ 1.2.8) ปุ่มที่ทำงานครั้งต่อการกด (ไม่ใช่กดค้าง) · นับจากเหตุการณ์กดลงทั้งหมด ไม่ใช้ JustDown (logic/key-taps.ts) */
 /** (G11.19 แชมป์ ทีม E) O = เปิด/ปิดรายชื่อเพื่อน (ยังไม่มีปุ่มในเมนู HUD) */
-const ONE_SHOT_KEYS = ["Q", "ESC", "F", "E", "M", "O", "SHIFT", "F8", "F9"] as const satisfies readonly KeyName[];
+const ONE_SHOT_KEYS = ["Q", "ESC", "F", "E", "O", "SHIFT", "F8", "F9"] as const satisfies readonly KeyName[];
 /** การกดของแถบลัด: เลขช่อง "1"–"8" และ "Q" */
 const HOTBAR_TAPS: ReadonlySet<string> = new Set([...HOTBAR_KEY_NAMES.map(([, key]) => key), "Q"]);
 /** (G5.19) การกดปุ่มสกิลตายตัว R T G B Y */
@@ -609,7 +610,7 @@ export class FieldScene extends Phaser.Scene {
     this.followProxy = this.add.zone(FIRST_MAP.width / 2, FIRST_MAP.height / 2, 1, 1);
     cam.startFollow(this.followProxy, false, 0.25, 0.25);
 
-    this.keys = this.input.keyboard!.addKeys("W,A,S,D,Q,F,E,M,O,ESC,F8,F9,SHIFT,ONE,TWO,THREE,FOUR,FIVE,SIX,SEVEN,EIGHT,R,T,G,B,Y") as Record<KeyName, Phaser.Input.Keyboard.Key>;
+    this.keys = this.input.keyboard!.addKeys("W,A,S,D,Q,F,E,O,ESC,F8,F9,SHIFT,ONE,TWO,THREE,FOUR,FIVE,SIX,SEVEN,EIGHT,R,T,G,B,Y") as Record<KeyName, Phaser.Input.Keyboard.Key>;
     // (แชมป์ 1.2.8) จำการกดจากเหตุการณ์กดลง (ปุ่มค้างไม่นับซ้ำ) · ปุ่มถูกทำลายพร้อมฉาก ตัวฟังหายไปด้วย · WASD ยังอ่านแบบกดค้าง (isDown)
     this.keyTaps.clear();
     for (const [name, key] of HOTBAR_KEY_NAMES) this.keyTaps.watch(key, this.keys[name], Phaser.Input.Keyboard.Events.DOWN);
@@ -618,6 +619,8 @@ export class FieldScene extends Phaser.Scene {
     for (const key of Object.values(this.keys)) {
       key.on(Phaser.Input.Keyboard.Events.DOWN, () => this.auto.stop("กลับมาควบคุมเอง"));
     }
+    // Use physical DOM key codes so shortcuts work in Thai and stay out of text inputs.
+    window.addEventListener("keydown", this.onMenuKey);
     this.input.mouse?.disableContextMenu();
     // จำการคลิกไว้จากเหตุการณ์ ไม่ใช่แค่ดูปุ่มตอนวาดเฟรม: คลิกเร็ว ๆ ที่กดและปล่อยระหว่างสองเฟรมจะได้ไม่หาย
     this.input.on(Phaser.Input.Events.POINTER_DOWN, (p: Phaser.Input.Pointer) => {
@@ -675,6 +678,7 @@ export class FieldScene extends Phaser.Scene {
       l.on("nameResult", (e) => this.naming?.onResult(e)),
     );
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      window.removeEventListener("keydown", this.onMenuKey);
       this.unsubscribe.splice(0).forEach((u) => u());
       this.auto.destroy();
       this.world.destroy?.();
@@ -1911,10 +1915,6 @@ export class FieldScene extends Phaser.Scene {
   private updateWorldMap(now: number, state: FieldStateLike | undefined, esc: boolean): void {
     const map = this.worldMap;
     if (!map) return;
-    if (this.keyTaps.take("M")) {
-      map.toggle(this.worldMapView());
-      this.lastWorldMapAt = 0;
-    }
     if (esc) map.close();
     if (!map.isOpen || now - this.lastWorldMapAt < 100) return;
     this.lastWorldMapAt = now;
@@ -2500,6 +2500,30 @@ export class FieldScene extends Phaser.Scene {
   }
 
   // ---------- r8: เมนู HUD แชทระบบ ร้านรับซื้อ (ลูกทีม ค) ----------
+
+  private readonly onMenuKey = (e: KeyboardEvent): void => {
+    const action = menuShortcut(e);
+    if (!action || this.transferTo || this.naming?.open || this.auto.open || this.storageWin?.isOpen ||
+        this.talk?.isOpen || this.social.anyOpen || document.querySelector("dialog[open]")) return;
+    const target = e.target;
+    if (target instanceof Element && target.closest("input,textarea,select,[contenteditable],[role=textbox]")) return;
+    e.preventDefault();
+    this.auto.stop("กลับมาควบคุมเอง");
+    if (this.worldMap?.isOpen) {
+      this.worldMap.close();
+      if (action === "map") return;
+    }
+    if (this.board?.isOpen) {
+      this.board.close();
+      if (action === "quest") return;
+    }
+    if (this.party.windowOpen && action !== "party") {
+      this.party.escape();
+      if (this.party.windowOpen) return;
+    }
+    if (this.hud.pressShortcut) this.hud.pressShortcut(action);
+    else if (action !== "bag" && action !== "skills") this.onHudMenu(action);
+  };
 
   /** ปุ่มเมนูของ HUD ที่ฉากทำเอง (กระเป๋าและตั้งค่า HUD เปิดเอง) */
   private onHudMenu(id: HudMenuId): void {
