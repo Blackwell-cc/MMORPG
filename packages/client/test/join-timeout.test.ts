@@ -38,6 +38,7 @@ class FakeRoom {
   constructor(readonly sessionId: string, readonly name = "field") {
     this.reconnectionToken = `${name}-room:${sessionId}`;
   }
+  onStateChange() {}
   onMessage() {}
   onDrop() {}
   onReconnect() {}

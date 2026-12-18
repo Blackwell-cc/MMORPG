@@ -45,13 +45,11 @@ export class AutoControl {
   private run: Run | undefined;
   private readonly avoid = new Map<string,number>();
   private readonly sight = collisionFor(FIRST_MAP.id, FIRST_MAP);
-  private readonly hidden = () => { if (document.hidden) this.stop("พักเกม"); };
 
   constructor(el:HTMLElement,private readonly host:Host) {
     this.win = new AutoWindow(el);
     try { this.config = autoChoice(JSON.parse(localStorage.getItem(this.key) ?? "null")); } catch { /* ใช้ค่าเริ่มต้น */ }
     host.hud.onAuto?.(settings => this.toggle(settings));
-    document.addEventListener("visibilitychange", this.hidden);
   }
   get active() { return !!this.run; }
   get open() { return this.win.isOpen; }
@@ -117,7 +115,6 @@ export class AutoControl {
     if (reason) this.host.hud.notice("AUTO · " + reason,"info");
   }
   destroy() {
-    document.removeEventListener("visibilitychange",this.hidden);
     this.win.destroy();
     this.run = undefined;
   }
@@ -125,12 +122,11 @@ export class AutoControl {
     const r = this.run;
     if (!r) return;
     const h = this.host, c = this.config;
-    const {state,me,blocked,connected,bag,ranks,serverNow,mp,maxMp} = h.read();
-    if (!state || !me || !connected || state.mapId !== FIRST_MAP.id || document.hidden) return this.stop("ออกจากพื้นที่ล่า");
+    const {state,me,connected,bag,ranks,serverNow,mp,maxMp} = h.read();
+    if (!state || !me || !connected || state.mapId !== FIRST_MAP.id) return this.stop("ออกจากพื้นที่ล่า");
     if (me.hp <= 0) return this.stop("ตัวละครล้ม");
     if (layoutFor(state.mapId)?.links?.some(link=>link.to && distance(me,link) < link.radius+75))
       return this.stop("อยู่ใกล้ประตูย้ายแผนที่");
-    if (blocked) return this.stop("พักล่าระหว่างเปิดหน้าต่าง");
     if (c.leave && r.party && r.party !== h.party.partyId()) return this.stop("ออกจากปาร์ตี้");
     if (r.following !== h.party.followingId()) return this.stop("เปลี่ยนการติดตาม");
     if (now < r.next) return;

@@ -60,6 +60,7 @@ export interface FieldStateLike {
 }
 
 export interface LinkEvents {
+  fieldPatch: () => void;
   action: (e: ActionEvent) => void;
   mageBolt: (e: import("@upclass/shared").MageBoltEvent) => void;
   hit: (e: HitEvent) => void;

@@ -2,6 +2,7 @@
 // วิธีวาดและตัวเลขตัดภาพมาจาก previews/warrior-wide-sweep/app.mjs ของ Codex (drawWarrior, currentBlade)
 // เวลาท่า: ลำดับภาพของเดโมถูกยืด/หดให้จังหวะเหวี่ยง โดน และจบท่า ตรงกับตารางท่าของเซิร์ฟเวอร์ (shared/data)
 // (G16.8 แชมป์ 15 ธ.ค.) ค่าเริ่มวาดด้วยโครงข้อต่อ V99g (warrior-rig.ts) · ภาพเดิมข้างล่างใช้เมื่อเปิด ?warrior=old
+import { HpMotion } from "../../logic/hp-motion.ts";
 import { getMove, type MoveDef } from "@upclass/shared/data/moves.ts";
 import { ATTACK, BASIC_ATTACKS, SWORD_MARKS, WARRIOR_POSES } from "./codex/painters.js";
 import type { WorldImages } from "./assets.ts";
@@ -126,6 +127,7 @@ export class WarriorView {
   wx = 0;
   wy = 0;
   facing: 1 | -1 = 1;
+  readonly health = new HpMotion();
   hp = 1;
   maxHp = 1;
   name = "";
