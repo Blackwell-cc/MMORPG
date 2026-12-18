@@ -100,7 +100,7 @@ export interface SqliteBackendOptions {
    */
   commitTiming?: CommitTiming;
   /**
-   * (G18.27) checkpoint ในเธรดแยกแทนในรายการของเกม (ดู checkpoint-worker.ts) · ฐานในหน่วยความจำไม่ใช้
+   * (G18.28) checkpoint ในเธรดแยกแทนในรายการของเกม (ดู checkpoint-worker.ts) · ฐานในหน่วยความจำไม่ใช้
    * ไม่ใส่/false = แบบเดิม (SQLite checkpoint เองในรายการที่ WAL เกิน 1000 หน้า) · createDurableServices เปิดให้เป็นค่าเริ่มต้น
    */
   checkpointWorker?: boolean | CheckpointWorkerOptions;
@@ -127,7 +127,7 @@ class SqliteSaveBackend implements SaveBackend {
   /** (G18.24) ตัววัดเวลา COMMIT · undefined = ไม่วัด */
   readonly #timing: CommitTiming | undefined;
   #closeShm: (() => void) | undefined;
-  /** (G18.27) เธรด checkpoint · undefined = เกม checkpoint เองแบบเดิม */
+  /** (G18.28) เธรด checkpoint · undefined = เกม checkpoint เองแบบเดิม */
   #checkpointer: CheckpointWorker | undefined;
   #closeWalIndex: (() => void) | undefined;
   /** อยู่ใน #withoutDiskWait (COMMIT แบบไม่รอดิสก์) · ใช้แยกสถิติเท่านั้น */
@@ -170,7 +170,7 @@ class SqliteSaveBackend implements SaveBackend {
     if (options.checkpointWorker && file !== ":memory:") this.#startCheckpointer(resolve(file), options.checkpointWorker === true ? {} : options.checkpointWorker);
   }
 
-  /** (G18.27) ปิด checkpoint อัตโนมัติของเกม แล้วให้ worker ทำแทน · อ่าน -shm ไม่ได้ = ไม่เริ่ม (คงแบบเดิมไว้ ปลอดภัยกว่า) */
+  /** (G18.28) ปิด checkpoint อัตโนมัติของเกม แล้วให้ worker ทำแทน · อ่าน -shm ไม่ได้ = ไม่เริ่ม (คงแบบเดิมไว้ ปลอดภัยกว่า) */
   #startCheckpointer(file: string, options: CheckpointWorkerOptions): void {
     const wal = shmReader(file);
     if (!wal) return;
@@ -193,17 +193,17 @@ class SqliteSaveBackend implements SaveBackend {
     this.#timing?.attachCheckpointWorker({ activityToken: () => worker.activityToken(), stats: () => worker.stats() });
   }
 
-  /** (G18.27) ทดสอบ/ตรวจ: สถานะเธรด checkpoint · undefined = ไม่ได้ใช้ */
+  /** (G18.28) ทดสอบ/ตรวจ: สถานะเธรด checkpoint · undefined = ไม่ได้ใช้ */
   checkpointWorkerStats() {
     return this.#checkpointer?.stats();
   }
 
-  /** (G18.27) ทดสอบ: จำลองเธรด checkpoint ตายเอง */
+  /** (G18.28) ทดสอบ: จำลองเธรด checkpoint ตายเอง */
   async killCheckpointWorkerForTest(): Promise<void> {
     await this.#checkpointer?.terminateForTest();
   }
 
-  /** (G18.27) ทดสอบ: สั่งเธรด checkpoint ทำทันทีแล้วรอ */
+  /** (G18.28) ทดสอบ: สั่งเธรด checkpoint ทำทันทีแล้วรอ */
   async checkpointNowForTest(): Promise<void> {
     await this.#checkpointer?.checkpointNow();
   }
@@ -939,7 +939,7 @@ class SqliteSaveBackend implements SaveBackend {
   async close(): Promise<void> {
     if (this.#closed) return;
     this.#closed = true;
-    // (G18.27) worker checkpoint รอบสุดท้ายและปิดการเชื่อมต่อของตัวเองก่อน ฐานของเกมจึงปิดเป็นตัวสุดท้าย (SQLite checkpoint ทั้งหมดและลบ -wal)
+    // (G18.28) worker checkpoint รอบสุดท้ายและปิดการเชื่อมต่อของตัวเองก่อน ฐานของเกมจึงปิดเป็นตัวสุดท้าย (SQLite checkpoint ทั้งหมดและลบ -wal)
     await this.#checkpointer?.stop();
     this.#closeWalIndex?.();
     this.#closeShm?.();

@@ -29,9 +29,9 @@ export interface CommitOpStats {
 
 export interface CommitTimingSnapshot {
   enabled: true;
-  /** (G18.27) COMMIT ที่เห็น checkpoint แต่ worker กำลังทำอยู่พร้อมกัน (ไม่นับเป็นของเธรดเกม) */
+  /** (G18.28) COMMIT ที่เห็น checkpoint แต่ worker กำลังทำอยู่พร้อมกัน (ไม่นับเป็นของเธรดเกม) */
   workerCheckpointsDuringCommit: number;
-  /** (G18.27) สถานะเธรด checkpoint · ไม่มีช่องนี้ = เกม checkpoint เองแบบเดิม */
+  /** (G18.28) สถานะเธรด checkpoint · ไม่มีช่องนี้ = เกม checkpoint เองแบบเดิม */
   checkpointWorker?: unknown;
   sinceMs: number;
   checkpointDetect: boolean;
@@ -126,7 +126,7 @@ export class CommitTiming {
     this.#wal = reader;
   }
 
-  /** (G18.27) ต่อกับเธรด checkpoint: checkpoint ที่เกิดระหว่าง COMMIT ขณะ worker ทำงานเป็นของ worker */
+  /** (G18.28) ต่อกับเธรด checkpoint: checkpoint ที่เกิดระหว่าง COMMIT ขณะ worker ทำงานเป็นของ worker */
   attachCheckpointWorker(worker: { activityToken: () => number; stats: () => unknown }): void {
     this.#worker = worker;
   }

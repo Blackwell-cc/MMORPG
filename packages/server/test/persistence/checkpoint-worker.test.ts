@@ -1,4 +1,4 @@
-// (G18.27 แชมป์ 18 ธ.ค. 2026) checkpoint ในเธรดแยก: เธรดเกมไม่ checkpoint เลย · ข้อมูลครบ · ปิดแล้วไม่เหลือ -wal
+// (G18.28 แชมป์ 18 ธ.ค. 2026) checkpoint ในเธรดแยก: เธรดเกมไม่ checkpoint เลย · ข้อมูลครบ · ปิดแล้วไม่เหลือ -wal
 // สำรอง (VACUUM INTO) ระหว่าง worker ทำงานได้ชุดที่ครบ และกู้คืน (settleSave) ใช้ได้ · ตาข่ายกันพลาดและ worker ตาย
 import { test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
