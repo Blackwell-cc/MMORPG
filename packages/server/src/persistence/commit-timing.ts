@@ -29,6 +29,10 @@ export interface CommitOpStats {
 
 export interface CommitTimingSnapshot {
   enabled: true;
+  /** (G18.28) COMMIT ที่เห็น checkpoint แต่ worker กำลังทำอยู่พร้อมกัน (ไม่นับเป็นของเธรดเกม) */
+  workerCheckpointsDuringCommit: number;
+  /** (G18.28) สถานะเธรด checkpoint · ไม่มีช่องนี้ = เกม checkpoint เองแบบเดิม */
+  checkpointWorker?: unknown;
   sinceMs: number;
   checkpointDetect: boolean;
   bucketsMs: readonly number[];
@@ -109,6 +113,8 @@ export class CommitTiming {
   readonly #all = emptyStats();
   readonly #since = Date.now();
   #wal: WalIndexReader | undefined;
+  #worker: { activityToken: () => number; stats: () => unknown } | undefined;
+  #workerOverlaps = 0;
   readonly #now: () => number;
 
   constructor(options: { now?: () => number } = {}) {
@@ -120,17 +126,29 @@ export class CommitTiming {
     this.#wal = reader;
   }
 
+  /** (G18.28) ต่อกับเธรด checkpoint: checkpoint ที่เกิดระหว่าง COMMIT ขณะ worker ทำงานเป็นของ worker */
+  attachCheckpointWorker(worker: { activityToken: () => number; stats: () => unknown }): void {
+    this.#worker = worker;
+  }
+
   /** ทำ COMMIT (ส่งมาเป็นฟังก์ชัน) แล้วบันทึกเวลาและ checkpoint · ข้อผิดพลาดของ commit ส่งต่อตามเดิมและไม่นับ */
   time(operation: string, relaxed: boolean, commit: () => void): void {
+    const token0 = this.#worker?.activityToken();
     const before = this.#wal?.();
     const t0 = this.#now();
     commit();
     const ms = this.#now() - t0;
     const after = before ? this.#wal?.() : undefined;
+    const token1 = this.#worker?.activityToken();
     let checkpointed = false;
     if (before && after) {
       const restarted = after.mxFrame < before.mxFrame;
       checkpointed = restarted ? after.nBackfill > 0 : after.nBackfill > before.nBackfill;
+    }
+    // worker เริ่ม/จบ checkpoint ระหว่างนั้น (หรือกำลังทำอยู่ = เลขคี่): ไม่ใช่ของเธรดเกม
+    if (checkpointed && token0 !== undefined && (token0 !== token1 || token0 % 2 === 1)) {
+      checkpointed = false;
+      this.#workerOverlaps++;
     }
     this.record(operation, ms, relaxed, checkpointed);
   }
@@ -166,6 +184,8 @@ export class CommitTiming {
     for (const [op, s] of [...this.#byOp].sort(([a], [b]) => a.localeCompare(b))) byOperation[op] = out(s);
     return {
       enabled: true,
+      workerCheckpointsDuringCommit: this.#workerOverlaps,
+      ...(this.#worker ? { checkpointWorker: this.#worker.stats() } : {}),
       sinceMs: this.#since,
       checkpointDetect: this.#wal !== undefined,
       bucketsMs: COMMIT_BUCKETS_MS.map((b) => (Number.isFinite(b) ? b : -1)),
