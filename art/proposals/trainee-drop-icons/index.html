@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ทุ่งใบอ่อน · ไอคอนชุดทหารฝึกหัด 03</title>
+<link rel="stylesheet" href="../../../data/Item/gear-quality-v1/badge.css">
+<style>
+@font-face{font-family:Prompt;src:url(../../../previews/field-hud/prompt/Prompt-Medium.ttf)}
+*{box-sizing:border-box}
+body{margin:0;background:#0f2927;color:#fff1d7;font:18px/1.42 Prompt,sans-serif}
+main{margin:auto;max-width:1280px;background:radial-gradient(ellipse at 50% 0,#214a40,#102e2c 76%);padding:24px 28px}
+header,footer,.row,.grades{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{margin:0 2px 21px}footer{margin:19px 2px 0}
+small,footer,footer a{color:#b0d6c8;font-size:16px}header small{letter-spacing:.5px}
+h1,h2,p{margin:0;font-weight:500}h1{font-size:31px}h2{font-size:23px;color:#ffdf9c}
+section{display:grid;grid-template-columns:1fr 444px 1fr;gap:18px}
+article{background:#1b3b37;border:1px solid #487062;border-radius:17px;padding:17px;display:flex;flex-direction:column;gap:12px}
+a.hero{background:radial-gradient(ellipse,#fff9eb,#efdfbe);border-radius:10px;display:grid;place-items:center;height:263px;position:relative}
+.hero img{position:absolute;width:100%;height:100%;object-fit:contain}
+.hero b{position:absolute;bottom:10px;left:10px;font:17px Prompt;background:#213d36;color:#fff1d7;border-radius:7px;padding:2px 9px}
+p{color:#f5ebd3;font-size:17px}.grades{justify-content:flex-start;gap:14px;margin-top:auto;padding-top:12px;border-top:1px solid #436458}
+.grades small{flex:1}
+figure{margin:0;position:relative;overflow:hidden;border-radius:17px;align-self:center;width:100%;aspect-ratio:444/509;background:#f6ebd5}
+figure img{position:absolute;width:324.324324%;max-width:none;left:-216.666667%;top:-28.0943026%}
+figure.mage img{top:-132.612967%}
+figcaption{position:absolute;bottom:7px;text-align:center;width:100%;font-size:16px;color:#23463c}
+button{font:17px Prompt;color:#f1efdd;background:transparent;cursor:pointer;border:1px solid #8ba595;padding:6px 15px;border-radius:24px;margin-left:5px}
+button[aria-pressed="true"]{background:#ffe1a5;border-color:#ffe1a5;color:#1d3c35}nav{display:flex}
+@media(max-width:1210px){main{max-width:465px;padding:14px}section{grid-template-columns:minmax(0,1fr)}header,footer{align-items:flex-start;flex-direction:column}figure{grid-row:1}figcaption{font-size:13px;bottom:4px}article{padding:12px}h1{font-size:25px}h2{font-size:20px}.grades{gap:8px}.grades small,small{font-size:14px}}
+</style>
+<main><header><div><small>UPCLASS ONLINE　 /　 ทุ่งใบอ่อน　·　Lv. 1</small><h1>ชุดทหารฝึกหัด 03  ·  ไอเทมดรอป</h1></div>
+<nav><button aria-pressed="true">Warrior</button><button aria-pressed="false">Mage</button></nav></header>
+<section><article></article>
+<figure><img alt="ภาพสวมชุด 03 ที่เลือก" src="../../../previews/meadow-trailwear/compare.png"><figcaption>Warrior　·　แบบที่เลือก</figcaption></figure>
+<article></article></section>
+<footer><span>ตัวอย่างในช่องไอเทม　·　ธรรมดา / ดี / หายาก</span><a href="../../../previews/meadow-trailwear/03.png">ดูภาพชุดต้นฉบับ ↗</a></footer></main>
+<script src="../../../data/Item/gear-quality-v1/book.js"></script>
+<script src="../../../data/Item/gear-quality-v1/badge.js"></script>
+<script>
+const gear=[{"itemTypeId":"top.traveler-outfit","name":"เสื้อนักเดินทาง","slot":"body","slotName":"ลำตัว","minLevel":1,"icon":"traveler-outfit.png","monster":"sprout-bun","from":"กระต่ายใบอ่อน","range":[3,6],"detail":"ฮู้ดพับ · เกราะไหล่ใบโอ๊ก · เข็มขัดหนัง","design":"G7.50-03","iconStatus":"pending-review"},{"itemTypeId":"bottom.traveler-pants","name":"กางเกงนักเดินทาง","slot":"legs","slotName":"ขา","minLevel":1,"icon":"traveler-pants.png","monster":"puffcap","from":"เห็ดปุ๊กปิ๊ก","range":[2,5],"detail":"ผ้าสีมะกอก · เย็บหนังเสริมเข่าสองข้าง","design":"G7.50-03","iconStatus":"pending-review"}]
+for(const [i,box] of [...document.querySelectorAll('article')].entries()){
+ const t=gear[i]
+ box.innerHTML='<div class="row"><h2>'+t.name+'</h2><small>'+t.slotName+'</small></div>'+
+ '<a class="hero" href="'+t.icon+'"><img src="'+t.icon+'" alt="'+t.name+'"><b>Lv. '+t.minLevel+'</b></a>'+
+ '<p>'+t.detail+'</p><div class="row"><small>ดรอปจาก '+t.from+'</small><small>Lv. '+t.range.join('–')+'</small></div>'+
+ '<div class="grades"><small>ขนาด 56 px</small>'+GearBook.rules.grades.slice(0,3).map(g=>GearUI.badge(t,g.key,56)).join('')+'</div>'
+}
+const buttons=[...document.querySelectorAll('button')]
+for(const [i,btn] of buttons.entries())btn.onclick=()=>{
+ document.querySelector('figure').classList.toggle('mage',i===1)
+ document.querySelector('figcaption').textContent=btn.textContent+'　·　แบบที่เลือก'
+ buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===btn)))
+}
+</script></html>

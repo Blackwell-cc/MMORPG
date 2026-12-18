@@ -1,0 +1,12 @@
+@import '../mage-hunt/field.css';
+#fill{background:linear-gradient(#fff,#dbf8ff 50%,#7bc9df)}
+#controls{width:min(352px,calc(100% - 30px))}
+#gear{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}
+#gear label{display:block;font-size:12px;color:#ffdfad;margin:0}
+#gear select{display:block;width:100%;margin-top:3px;font-size:13px}
+#target .line{gap:12px}
+#status{color:#f0edc0}
+#gear select:focus-visible,button:focus-visible{outline:3px solid #fff69b}
+@media(max-width:820px){footer{gap:8px}footer span:nth-child(4){display:none}}
+@media(max-width:530px){#controls{top:10px;right:10px;max-height:calc(100dvh - 20px)}}
+@media(max-height:510px){#target{left:52%;transform:translateX(-44%) scale(.7)}#toggle{max-width:134px;margin-left:auto}#touch{bottom:10px}}

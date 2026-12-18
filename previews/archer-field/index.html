@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>UPCLASS Online • Archer • ล่ามอนทุ่งใบอ่อน</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="./field.css">
+</head>
+<body>
+<main id="game" aria-label="สนามทดลองทุ่งใบอ่อน"></main>
+<div id="loader">กำลังเข้าสู่ทุ่งใบอ่อน…</div>
+<header class="plate">
+ <canvas id="portrait" width="156" height="156"></canvas>
+ <div class="stats">
+  <div class="line"><strong>Archer</strong><span id="status">เลือกเป้า</span></div>
+  <div class="bar hp"><div id="life"></div></div>
+  <div class="bar"><div id="fill"></div></div>
+  <div class="line small"><span id="health">HP 100 / 100</span><b id="hits">ล่าได้ 0</b></div>
+ </div>
+</header>
+<div id="target" class="plate" hidden><div class="line"><strong id="mob"></strong><span id="mode"></span></div><div class="bar hp"><div id="enemy"></div></div><div class="bar"><div id="guard"></div></div><div class="line small"><span id="dist"></span><b id="mobhp"></b></div></div>
+<aside>
+ <div id="region" class="plate">
+  <canvas id="mini" width="320" height="180" aria-label="แผนที่ย่อ"></canvas>
+  <div class="line"><i></i> ทุ่งใบอ่อน · ทดลอง <i></i></div>
+ </div>
+ <button id="toggle" aria-expanded="false" aria-controls="controls">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 6h6m5 0h7M3 17h12m5 0h1"/><circle cx="11" cy="6" r="2.6"/><circle cx="17" cy="17" r="2.6"/></svg> ชุดและการทดสอบ
+ </button>
+</aside>
+<section class="plate" id="controls" hidden>
+ <div class="line"><strong>สนามทดลอง</strong><button id="close" aria-label="ปิด">×</button></div>
+ <div class="pair"><button id="near">ล็อกตัวใกล้</button><button id="free">เลิกล็อก</button></div>
+ <div class="pair"><button id="pause">หยุดภาพ</button><button id="step">ขยับ 1 เฟรม</button></div>
+ <div class="pair checks">
+  <label><input type="checkbox" id="fx" checked>แสงลูกศร</label><label><input type="checkbox" id="limit">วงระยะยิง</label>
+  <label><input type="checkbox" id="slow">ช้าลง ¼×</label><label><input type="checkbox" id="walk">เดินช้า</label>
+ </div>
+ <div class="line divider"><strong>อุปกรณ์</strong><button id="default">คืนชุด Archer</button></div>
+ <div id="gear"></div>
+ <button id="reset">กลับจุดเริ่มต้น</button>
+ <small>ห้องทดลองในเครื่อง · ไม่บันทึกผล</small>
+</section>
+<div id="notice" hidden role="status"></div>
+<footer class="plate">
+ <span><kbd>WASD</kbd> หรือคลิกขวาเดิน</span>
+ <span><kbd>คลิกซ้าย</kbd> ล็อกแล้วยิงต่อเนื่อง</span>
+ <span><kbd>Q</kbd> เป้าใกล้</span>
+ <span><kbd>Esc</kbd> เลิกล็อก</span>
+ <span><kbd>Shift</kbd> พุ่ง</span>
+ <span><kbd>R</kbd> กลับจุดเริ่ม</span>
+</footer>
+<div id="touch"><button id="dash">พุ่ง</button><span>แตะพื้นเดิน · แตะมอนล็อก</span><button id="shoot">ล็อก</button></div>
+<script type="module" src="./scene.mjs"></script>
+</body></html>
