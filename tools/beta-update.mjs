@@ -2,7 +2,8 @@
 // ใช้กับเครื่องแชมป์ (Windows) ที่เปิดเบต้าบนพอร์ตเดียวกับลิงก์ชั่วคราว (tunnel ชี้ 127.0.0.1:8080) · ไม่แตะ tunnel
 //
 //   node tools/beta-update.mjs check    --new <โฟลเดอร์รุ่นใหม่> --old <โฟลเดอร์รุ่นที่เปิดอยู่> --env <ไฟล์ค่าตั้ง>
-//   node tools/beta-update.mjs build    --new <โฟลเดอร์> [--ref origin/main]   สร้างโฟลเดอร์ (git worktree) ถ้ายังไม่มี + npm ci + build หน้าเกม
+//   node tools/beta-update.mjs build    --new <โฟลเดอร์> [--ref origin/main]   สร้างโฟลเดอร์ (git worktree) หรือย้ายไปรุ่น --ref + npm ci + build หน้าเกม
+//                                       (ไม่ย้ายโฟลเดอร์ที่เบต้ากำลังเปิดอยู่ · อัปเดตครั้งถัดไปใช้โฟลเดอร์ใหม่ และ --old = โฟลเดอร์ที่เปิดอยู่)
 //   node tools/beta-update.mjs rehearse --new … --old … --env … [--spare-port 2903]   ซ้อมทั้งขั้นบนสำเนาเซฟ พอร์ตสำรอง ไม่แตะของจริง
 //   node tools/beta-update.mjs go       --new … --old … --env … --pid <PID ของเซิร์ฟเวอร์เดิม>   อัปเดตจริง
 //   node tools/beta-update.mjs rollback --old … --env … [--restore <ไฟล์สำรอง>]   ถอยกลับเอง
@@ -314,11 +315,30 @@ async function rollback(old, port, restoreFile) {
 async function main() {
   if (mode === "build") {
     need(newRoot, "ใส่ --new <โฟลเดอร์>");
+    const git = (cwd, ...a) => spawnSync("git", ["-C", cwd, ...a], { encoding: "utf8" });
     if (!existsSync(newRoot)) {
       const ref = values.ref ?? "origin/main";
+      git(here, "fetch", "-q", "origin");
       say(`สร้างโฟลเดอร์ ${newRoot} จาก ${ref} (git worktree --detach)`);
       const g = spawnSync("git", ["-C", here, "worktree", "add", "--detach", newRoot, ref], { stdio: "inherit" });
       need(g.status === 0, "git worktree add ไม่ผ่าน");
+    } else if (values.ref) {
+      // ย้ายโฟลเดอร์ที่มีอยู่ไปรุ่นที่สั่ง · ห้ามย้ายโฟลเดอร์ที่เบต้ากำลังเปิดอยู่ (หน้าเกมจะเปลี่ยนใต้เซิร์ฟเวอร์ที่เปิดอยู่)
+      const dirty = git(newRoot, "status", "--porcelain", "--untracked-files=no").stdout.trim();
+      need(!dirty, `${newRoot} มีไฟล์แก้ค้าง ไม่ย้ายรุ่น:\n${dirty}`);
+      let built = null;
+      try {
+        built = JSON.parse(readFileSync(join(newRoot, "packages/client/dist/build-info.json"), "utf8")).commit;
+      } catch {
+        // ยังไม่เคย build
+      }
+      const port = envFile ? configOf(newRoot).port : 8080;
+      const live = await health(port);
+      need(!built || live?.version !== built, `${newRoot} คือรุ่นที่เปิดอยู่บนพอร์ต ${port} (รุ่น ${built}) ไม่ย้ายรุ่น: build ลงโฟลเดอร์ใหม่แทน`);
+      need(git(newRoot, "fetch", "-q", "origin").status === 0, "git fetch ไม่ผ่าน");
+      const co = git(newRoot, "checkout", "-q", "--detach", values.ref);
+      need(co.status === 0, `git checkout ${values.ref} ไม่ผ่าน: ${co.stderr.trim()}`);
+      say(`ย้าย ${newRoot} ไปรุ่น ${git(newRoot, "rev-parse", "--short", "HEAD").stdout.trim()} (${values.ref})`);
     }
     // ติดตั้งแล้วจาก package-lock เดียวกัน (npm ci เขียน node_modules/.package-lock.json) = ไม่ติดตั้งซ้ำ
     const lock = join(newRoot, "package-lock.json");
@@ -330,8 +350,8 @@ async function main() {
       const r = spawnSync(step, { cwd: newRoot, stdio: "inherit", shell: true, env: childEnv() });
       need(r.status === 0, `${step} ไม่ผ่าน`);
     }
-    const git = (...a) => spawnSync("git", ["-C", newRoot, ...a], { encoding: "utf8" }).stdout.trim();
-    const commit = git("rev-parse", "--short", "HEAD") + (git("status", "--porcelain", "--untracked-files=no") ? "-dirty" : "");
+    const out = (...a) => git(newRoot, ...a).stdout.trim();
+    const commit = out("rev-parse", "--short", "HEAD") + (out("status", "--porcelain", "--untracked-files=no") ? "-dirty" : "");
     // build ไม่ต้องใช้ไฟล์ค่าตั้ง: ใช้แค่ที่อยู่หน้าเกม (ไม่มีรหัสเชิญก็อ่านค่าได้)
     const cfg = configOf(newRoot, envFile ? {} : { UPCLASS_OPEN_BETA: "1" });
     writeFileSync(join(cfg.clientDist, "build-info.json"), JSON.stringify({ commit, builtAt: new Date().toISOString() }, null, 2));
