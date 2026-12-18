@@ -110,3 +110,15 @@ test("Mage and Warrior keep independent keys, potion slots and skill shortcuts",
   assert.equal(new HotbarItems(store, mage).get("3"), M);
   assert.equal(new HotbarItems(store, extra).get("3"), undefined);
 });
+
+test("G5.31 Archer and its secondary slot are separate from Mage and Warrior",()=>{
+  const store=memory();
+  const archer=playerSlot("?archer=1"), extra=playerSlot("?archer=1&slot=picker-extra");
+  const others=["?mage=1","?play=warrior","?slot=archer.main.default","?mage=1&slot=picker-extra"].map(playerSlot);
+  assert.equal(new Set([archer,extra,...others]).size,6);
+  const bar=new HotbarItems(store,archer);
+  assert.equal(bar.entry("1"),undefined);
+  assert.equal(bar.assign("3",M),true);
+  assert.equal(new HotbarItems(store,archer).get("3"),M);
+  for(const slot of [extra,...others])assert.equal(new HotbarItems(store,slot).get("3"),undefined);
+});

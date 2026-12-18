@@ -31,7 +31,7 @@ export class NameControl {
   private readonly screen: NameScreen;
   private portrait?: string;
 
-  setMageImage(url: string) {
+  setRangedImage(url: string) {
     if (this.portrait === url) return;
     this.portrait = url;
     this.screen.setPortrait(url);

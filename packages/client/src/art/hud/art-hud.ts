@@ -79,6 +79,7 @@ import {
 } from "./hud-math.ts";
 import { BRASS, CREAM, DARK, GOLD, ICON, INK, WHITE, makePaint, type Paint } from "./paint.ts";
 import { chatWidth, hudLayout, menuCell, shortcutCenter, slotBox, V34, type Anchor, type Box, type HudLayout } from "./v34-layout.ts";
+import { paintArrow } from "../world/archer-art.ts";
 import { bolt as drawMageBolt } from "../world/codex/mage/mage.mjs";
 
 /** แผงที่วาดด้วย canvas ยึดจุดหนึ่งบนจอ ขยายด้วย CSS transform และตั้งความละเอียด canvas ตามสเกลจริง */
@@ -565,10 +566,10 @@ export class ArtHud implements HudView {
   }
 
   setPlayerStats(s: PlayerStats): void {
-    const key = `${!!s.magePortrait}|${s.name}|${s.level}|${s.exp}|${s.expToNext}|${Math.round(s.hp)}|${s.maxHp}`;
+    const key = `${s.rangedPortrait?.job}|${s.name}|${s.level}|${s.exp}|${s.expToNext}|${Math.round(s.hp)}|${s.maxHp}`;
     if (key === this.statsKey) return;
     this.statsKey = key;
-    if (!!s.magePortrait !== !!this.stats?.magePortrait) this.hotbarDirty = true;
+    if (s.rangedPortrait?.job !== this.stats?.rangedPortrait?.job) this.hotbarDirty = true;
     this.health.set(s.hp, s.maxHp, performance.now());
     this.stats = { ...s };
     this.statusDirty = true;
@@ -888,7 +889,7 @@ export class ArtHud implements HudView {
         this.v88.toggle();
         return;
       case "skills":
-        if (this.stats?.magePortrait) return this.notice("Mage · คลิกมอนสเตอร์เพื่อยิงเวท หรือกด Q เลือกตัวใกล้สุด", "info");
+        if (this.stats?.rangedPortrait) return this.notice(this.stats.rangedPortrait.job + " · คลิกมอนสเตอร์เพื่อยิง หรือกด Q เลือกตัวใกล้สุด", "info");
         // ผังสกิลกว้างเกือบเต็มจอ: ปิดหน้าต่างอื่นก่อน (ร้านที่เปิดอยู่ปิดด้วย เหมือนตั้งค่า)
         this.settingsWindow.close();
         this.shopD2.close();
@@ -931,7 +932,7 @@ export class ArtHud implements HudView {
 
   /** (G15.25) ป้ายแต้มจากเซิร์ฟเวอร์ · Mage ยังไม่มีผังสกิล จึงไม่ขึ้นป้ายบนปุ่มสกิล */
   private refreshBadges(): void {
-    this.badges.set(pointBadges(this.points, !this.stats?.magePortrait));
+    this.badges.set(pointBadges(this.points, !this.stats?.rangedPortrait));
   }
 
   /** (G11.12 แชมป์ ทีม E) ขนาด HUD ตอนนี้ ให้กรอบปาร์ตี้ */
@@ -1028,7 +1029,7 @@ export class ArtHud implements HudView {
     P.oval(76, 78, 56, 56, BRASS, DARK, 3);
     P.oval(76, 78, 51, 51, "#658c74", DARK, 2);
     const hero = this.images.hero;
-    const mage = this.stats?.magePortrait?.canvas;
+    const mage = this.stats?.rangedPortrait?.canvas;
     if (mage) P.clip(27, 29, 98, 98, 49, () => c.drawImage(mage, -6, 12, 148, 200));
     else if (hero) P.clip(27, 29, 98, 98, 49, () => c.drawImage(hero, 18, 23, 124, 182));
     P.sprig(33, 119, 1, 0.86);
@@ -1037,7 +1038,7 @@ export class ArtHud implements HudView {
     P.num(lv, 353, 51, 22, GOLD, "right");
     const nameMax = 353 - P.measure(lv, 22) - 12 - 145;
     P.num(P.fit(s.name, 26, nameMax), 145, 51, 26, WHITE, "left");
-    P.txt(mage ? "Mage" : TH.r8.className, 145, 79, 15, "#cde6d6", "left");
+    P.txt(this.stats?.rangedPortrait?.job ?? TH.r8.className, 145, 79, 15, "#cde6d6", "left");
     // (ค่าชั่วคราว รอเจ้าของ) Job Lv / MP / Job EXP ใช้รูปแบบเดียวกับ Lv / HP / Base EXP · ยังไม่มี growth = "—" จาง ๆ
     const g = this.growth;
     if (g) P.num(`${TH.r8.jobLv} ${g.jobLevel}`, 353, 79, 16, "#cde6d6", "right");
@@ -1248,7 +1249,7 @@ export class ArtHud implements HudView {
     c.globalAlpha = base;
     if (skill) {
       c.globalAlpha = skill.dim ? base * 0.4 : base;
-      if (this.stats?.magePortrait) paintSpell(c,x+34,y+34,62);
+      if (this.stats?.rangedPortrait) (this.stats.rangedPortrait.job === "Archer" ? paintArrow : paintSpell)(c,x+34,y+34,62);
       else this.drawSkillArt(c, P, skill.skillId, x, y);
       c.globalAlpha = base;
     }
@@ -1290,7 +1291,7 @@ export class ArtHud implements HudView {
     if (disabled) c.drawImage(disabled, icon.x, icon.y, s, s);
     c.globalAlpha = off ? OFF_ALPHA : 1;
     if (!disabled) P.box(icon.x, icon.y, s, s, 10, P.grad(icon.y, s, d.tint, "#201e27"), "#a68e69", 1.4);
-    if (this.stats?.magePortrait && d.kind === "basic") paintSpell(c,x+s/2,icon.y+s/2,s);
+    if (this.stats?.rangedPortrait && d.kind === "basic") (this.stats.rangedPortrait.job === "Archer" ? paintArrow : paintSpell)(c,x+s/2,icon.y+s/2,s);
     else if (d.icon !== undefined) P.icon(d.icon, x + s / 2, icon.y + s / 2, 36);
     this.drawCooldown(c, P, icon, off ? undefined : this.faceFor(d), 9, 22);
     const tx = x + s + 6;
@@ -1372,8 +1373,8 @@ export class ArtHud implements HudView {
       else if (item) name.textContent = ITEM_TYPES[item.itemTypeId]?.name ?? item.itemTypeId;
       hint.textContent = skill ? TH.hotbar.skillHint(d.key) : item ? TH.potion.slotItemHint(d.key) : TH.hotbar.emptyHint(d.key);
     }
-    if (this.stats?.magePortrait && (d.kind === "basic" || (d.kind === "slot" && this.skillFaces.has(d.key)))) {
-      name.textContent = "ลูกพลังเวท";
+    if (this.stats?.rangedPortrait && (d.kind === "basic" || (d.kind === "slot" && this.skillFaces.has(d.key)))) {
+      name.textContent = this.stats.rangedPortrait.job === "Archer" ? "ลูกศรแสงขาว" : "ลูกพลังเวท";
       hint.textContent = "คลิกมอนสเตอร์เพื่อล็อกยิง · Q เลือกตัวใกล้ · Esc เลิกล็อก";
     }
     this.tip.replaceChildren(name, hint);

@@ -58,7 +58,7 @@ try {
     const s = window.__upclassGame.scene.scenes[0], l = s.link, me = l.state.players.get(l.sessionId);
     const t = s.monsters.get("bun-1"), c = s.cameras.main;
     const point = (x,y) => [(x-c.worldView.x)*c.zoom,(y-c.worldView.y)*c.zoom];
-    return {x:me.x,y:me.y,hp:me.hp,exp:me.exp,lock:s.mageLock,casts:s.swingLog.filter(a=>a.moveId==="mage.basic").length,
+    return {x:me.x,y:me.y,hp:me.hp,exp:me.exp,lock:s.rangedLock,casts:s.swingLog.filter(a=>a.moveId==="mage.basic").length,
       kills:s.hitLog.filter(h=>h.killed && h.targetId==="bun-1").length,
       distance:t && Math.hypot(t.rx-me.x,t.ry-me.y),target:t && point(t.rx,t.ry-33),
       drops:[...l.state.drops.values()].map(d=>({item:d.itemTypeId,point:point(d.x,d.y)})),
@@ -89,7 +89,7 @@ try {
   await page.mouse.move(...first.target);
   await page.waitForTimeout(300);
   await page.mouse.click(...(await inspect()).target);
-  await page.waitForFunction(()=>window.__upclassGame.scene.scenes[0].mageLock==="bun-1",null,{timeout:2500});
+  await page.waitForFunction(()=>window.__upclassGame.scene.scenes[0].rangedLock==="bun-1",null,{timeout:2500});
   await walk("a",300);
   await page.waitForFunction(()=>window.__upclassGame.scene.scenes[0].world.mage.shots.size>0,null,{timeout:3500});
   await snap("02-bolt");
@@ -109,7 +109,7 @@ try {
   await walk("w",740);
   await page.waitForFunction(()=>{
     const s=window.__upclassGame.scene.scenes[0],l=s.link;
-    return !s.mageLock && l.state.players.get(l.sessionId).exp>0;
+    return !s.rangedLock && l.state.players.get(l.sessionId).exp>0;
   },null,{timeout:16000});
   await page.waitForTimeout(400);
   const result=await inspect();

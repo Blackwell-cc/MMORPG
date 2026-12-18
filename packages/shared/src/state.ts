@@ -6,6 +6,7 @@ import type { EquipSlot } from "./protocol.ts";
 
 export interface PlayerView {
   mageTrial?: boolean;
+  archerTrial?: boolean;
   /** รหัสถาวรของผู้เล่น (playerId) ไม่ใช่ playerKey · คีย์ใน players คือ sessionId */
   id: string;
   name: string;

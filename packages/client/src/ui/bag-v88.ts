@@ -947,9 +947,9 @@ export class V88Windows {
     const s = this.stats;
     const cu = this.cu;
     cu.name.textContent = s?.name ?? "—";
-    const portrait = s?.magePortrait?.url ?? HUD_ASSETS.hero.url;
+    const portrait = s?.rangedPortrait?.url ?? HUD_ASSETS.hero.url;
     if (cu.hero.getAttribute("src") !== portrait) cu.hero.src = portrait;
-    cu.cls.textContent = s ? `${s.magePortrait ? "Mage" : TH.v88.className} · ${TH.v88.level(s.level)}` : TH.v88.className;
+    cu.cls.textContent = s ? `${s.rangedPortrait?.job ?? TH.v88.className} · ${TH.v88.level(s.level)}` : TH.v88.className;
     const hp = barFraction(s?.hp ?? 0, s?.maxHp ?? 0);
     cu.hpFill.style.width = `${hp * 100}%`;
     cu.hpText.textContent = s ? `${formatCount(Math.max(0, Math.round(s.hp)))} / ${formatCount(s.maxHp)}` : "—";
