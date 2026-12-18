@@ -244,10 +244,12 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const existing = this.runtimeByPlayerId(progress.playerId);
     let rt: TownRuntime;
     if (existing) {
-      // ตัวละครเดียวกันอยู่สองที่ในห้องเดียวไม่ได้
-      if (!existing.state.disconnected) throw new ServerError(ErrorCode.APPLICATION_ERROR, "already-playing");
+      // ตัวละครเดียวกันอยู่สองที่ในห้องเดียวไม่ได้: ในห้องมีตัวละครนี้ตัวเดียวเสมอ
       // หลุดแล้วเปิดหน้าใหม่ภายในเวลารอ: รับตำแหน่งเดิม ไม่ใช้ตั๋ว (ตั๋วยังอยู่ให้ใช้ที่อื่นได้)
+      // (G18.26 แชมป์) หน้าเก่ายังต่ออยู่: หน้าใหม่รับช่วงแบบเดียวกัน ไม่โหลดจากบันทึกใหม่ แล้วตัดหน้าเก่าด้วย CLOSE_CODE_MOVED (ทางเดียวกับ releasePlayer)
+      const live = existing.state.disconnected ? undefined : this.clients.getById(existing.sessionId);
       rt = this.takeOver(existing, client.sessionId);
+      live?.leave(CLOSE_CODE_MOVED);
     } else {
       rt = this.createRuntime(client.sessionId, progress, ticket, growth, equipped);
       rt.state.mageTrial = mageTrial;
@@ -449,6 +451,15 @@ export class TownRoom extends Room<{ state: FieldState }> {
     }
   }
 
+  /**
+   * (G18.26 แชมป์) หน้าที่ถือตัวละครนี้อยู่ตอนนี้: ระหว่างรอบันทึก หน้าที่ขอไว้อาจถูกหน้าใหม่รับช่วงไปแล้ว
+   * กระเป๋าหลังงานเสร็จจึงส่งให้หน้าปัจจุบัน (ผลของคำขอยังส่งให้หน้าที่ขอ) · ตัวละครไม่อยู่ห้องนี้แล้วหรือหลุดอยู่ = หน้าที่ขอ
+   */
+  private holderOf(playerId: string, asked: Client): Client {
+    const rt = this.runtimeByPlayerId(playerId);
+    return (rt && this.clients.getById(rt.sessionId)) ?? asked;
+  }
+
   private reject(client: Client, requestId: string | undefined, reason: string) {
     client.send(S2C.rejected, rejection(requestId, reason));
   }
@@ -573,7 +584,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
       const inventory = await this.inventoryOf(rt.playerId);
       const buyback = await shop.listBuyback(rt.playerId);
       client.send(S2C.sellResult, { ...decision, inventory, buyback } satisfies SellResult);
-      if (decision.ok) client.send(S2C.inventory, inventory);
+      if (decision.ok) this.holderOf(rt.playerId, client).send(S2C.inventory, inventory);
     } catch (err) {
       console.error("[TownRoom] ขายไม่สำเร็จ (ระบบบันทึก)", err);
       this.reject(client, requestId, "save-error");
@@ -616,7 +627,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
       const inventory = await this.inventoryOf(rt.playerId);
       const buyback = await shop.listBuyback(rt.playerId);
       reply(client, decision, inventory, buyback);
-      if (decision.ok) client.send(S2C.inventory, inventory);
+      if (decision.ok) this.holderOf(rt.playerId, client).send(S2C.inventory, inventory);
     } catch (err) {
       console.error(`[TownRoom] ${label}ไม่สำเร็จ (ระบบบันทึก)`, err);
       this.reject(client, requestId, "save-error");
@@ -761,7 +772,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
       const decision = await job;
       const inventory = await this.inventoryOf(rt.playerId);
       client.send(S2C.equipResult, { ...decision, inventory } satisfies EquipResult);
-      if (decision.ok) client.send(S2C.inventory, inventory);
+      if (decision.ok) this.holderOf(rt.playerId, client).send(S2C.inventory, inventory);
     } catch (err) {
       console.error("[TownRoom] สวม/ถอดไม่สำเร็จ (ระบบบันทึก)", err);
       this.reject(client, requestId, "save-error");
@@ -798,7 +809,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
       const decision = await job;
       const [inventory, contents] = await Promise.all([this.inventoryOf(rt.playerId), storage.snapshot(rt.playerId)]);
       client.send(S2C.storageResult, { ...decision, inventory, storage: contents } satisfies StorageResult);
-      if (decision.ok) client.send(S2C.inventory, inventory);
+      if (decision.ok) this.holderOf(rt.playerId, client).send(S2C.inventory, inventory);
     } catch (err) {
       console.error("[TownRoom] ฝาก/ถอนไม่สำเร็จ (ระบบบันทึก)", err);
       this.reject(client, requestId, "save-error");

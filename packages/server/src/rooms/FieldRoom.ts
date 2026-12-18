@@ -324,10 +324,13 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const existing = this.runtimeByPlayerId(progress.playerId);
     let rt: PlayerRuntime;
     if (existing) {
-      // ตัวละครเดียวกันเล่นสองที่พร้อมกันไม่ได้ เพราะ EXP จะคำนวณจากค่าเก่าแล้วทับกัน
-      if (!existing.state.disconnected) throw new ServerError(ErrorCode.APPLICATION_ERROR, "already-playing");
+      // ตัวละครเดียวกันเล่นสองที่พร้อมกันไม่ได้ เพราะ EXP จะคำนวณจากค่าเก่าแล้วทับกัน: ในห้องมีตัวละครนี้ตัวเดียวเสมอ
       // หลุดแล้วเปิดหน้าเกมใหม่ (ไม่มีรหัสต่อใหม่) ภายในเวลารอ: รับสถานะเดิมมาทั้งหมด
+      // (G18.26 แชมป์) หน้าเก่ายังต่ออยู่ (ลืมแท็บ อีกเครื่อง เบราว์เซอร์ค้างซ็อกเก็ต): หน้าใหม่รับช่วงแบบเดียวกัน
+      // ไม่โหลดจากบันทึกใหม่ (ตัวละครในหน่วยความจำเล่นต่อ) แล้วตัดหน้าเก่าด้วย CLOSE_CODE_MOVED ทางเดียวกับ releasePlayer (หน้าเก่าไม่ต่อใหม่เอง)
+      const live = existing.state.disconnected ? undefined : this.clients.getById(existing.sessionId);
       rt = this.takeOver(existing, client.sessionId);
+      live?.leave(CLOSE_CODE_MOVED);
     } else {
       rt = this.createRuntime(client.sessionId, progress);
       this.placeByTicket(rt.state, progress.transferTicket);
@@ -560,6 +563,15 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     }
   }
 
+  /**
+   * (G18.26 แชมป์) หน้าที่ถือตัวละครนี้อยู่ตอนนี้: ระหว่างรอบันทึก หน้าที่ขอไว้อาจถูกหน้าใหม่รับช่วงไปแล้ว
+   * กระเป๋าหลังงานเสร็จจึงส่งให้หน้าปัจจุบัน (ผลของคำขอยังส่งให้หน้าที่ขอ) · ตัวละครไม่อยู่ห้องนี้แล้วหรือหลุดอยู่ = หน้าที่ขอ
+   */
+  private holderOf(playerId: string, asked: Client): Client {
+    const rt = this.runtimeByPlayerId(playerId);
+    return (rt && this.clients.getById(rt.sessionId)) ?? asked;
+  }
+
   private sendToPlayer(playerId: string, type: string, payload: unknown) {
     const rt = this.runtimeByPlayerId(playerId);
     if (!rt || rt.state.disconnected) return;
@@ -670,7 +682,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
         now: this.readClock(),
       }));
       client.send(S2C.pickupResult, result);
-      if (result.ok) await this.sendInventory(client, rt.playerId);
+      if (result.ok) await this.sendInventory(this.holderOf(rt.playerId, client), rt.playerId);
     } catch (err) {
       console.error("[FieldRoom] เก็บของไม่สำเร็จ", err);
       this.reject(client, msg.requestId, "pickup-failed");
@@ -707,7 +719,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       const decision = await job;
       const inventory = await this.inventoryOf(rt.playerId);
       client.send(S2C.useItemResult, { ...decision, inventory } satisfies UseItemResult);
-      if (decision.ok) client.send(S2C.inventory, inventory);
+      if (decision.ok) this.holderOf(rt.playerId, client).send(S2C.inventory, inventory);
     } catch (err) {
       console.error("[FieldRoom] ใช้ของไม่สำเร็จ (ระบบบันทึก)", err);
       this.reject(client, requestId, "save-error");
@@ -745,7 +757,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       const decision = await job;
       const inventory = await this.inventoryOf(rt.playerId);
       client.send(S2C.equipResult, { ...decision, inventory } satisfies EquipResult);
-      if (decision.ok) client.send(S2C.inventory, inventory);
+      if (decision.ok) this.holderOf(rt.playerId, client).send(S2C.inventory, inventory);
     } catch (err) {
       console.error("[FieldRoom] สวม/ถอดไม่สำเร็จ (ระบบบันทึก)", err);
       this.reject(client, requestId, "save-error");
