@@ -1338,6 +1338,7 @@
       ],
       "worldHeight": 2109,
       "worldWidth": 3205.5958083832334,
+      "canopyAlpha": 0.28,
       "layer": "depth",
       "shadow": [
         1154,
