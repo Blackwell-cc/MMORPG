@@ -4,7 +4,7 @@
 
 ## 19 ธ.ค. 2026 · ผังสกิลคลาส 1
 
-G5.33 · Codex · `codex/archer-elements` · จอง `coord/archer*.md` และ `previews/archer-skill-plan/` เสนอสามสาย ลม ไฟ พืช พร้อมพาสซีฟและทางต่อคลาส 2 ยังไม่ผลิตท่าหรือเปลี่ยนเกม
+G5.33 · [ข้อเสนอ 9d982904](archer-skills-g533.md) · [ลองจัดแต้ม](../previews/archer-skill-plan/index.html) · [ภาพรวม](../previews/archer-skill-plan/preview.png) · ลม ไฟ พืช พร้อมพาสซีฟและทางต่อคลาส 2 ยังไม่ผลิตท่าหรือเปลี่ยนเกม รอเลือกแบบก่อน G5.34
 
 ## 19 ธ.ค. 2026 · ขั้น 7 เล่นร่วมกันในเกมหลัก
 
