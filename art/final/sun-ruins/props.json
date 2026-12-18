@@ -1,0 +1,79 @@
+{
+  "arch": {
+    "file": "../plum-ridge-01/props/arch.webp",
+    "cell": [
+      598,
+      437
+    ]
+  },
+  "plum": {
+    "file": "../plum-ridge-01/props/plum.webp",
+    "cell": [
+      495,
+      428
+    ]
+  },
+  "roots": {
+    "file": "../plum-ridge-01/props/roots.webp",
+    "cell": [
+      589,
+      441
+    ]
+  },
+  "sun": {
+    "file": "props/sun.webp",
+    "cell": [
+      588,
+      471
+    ]
+  },
+  "mosaic": {
+    "file": "props/mosaic.webp",
+    "cell": [
+      576,
+      279
+    ]
+  },
+  "mask": {
+    "file": "props/mask.webp",
+    "cell": [
+      573,
+      537
+    ]
+  },
+  "stag": {
+    "file": "props/stag.webp",
+    "cell": [
+      497,
+      556
+    ]
+  },
+  "lintel": {
+    "file": "props/lintel.webp",
+    "cell": [
+      484,
+      544
+    ]
+  },
+  "fountain": {
+    "file": "props/fountain.webp",
+    "cell": [
+      560,
+      445
+    ]
+  },
+  "pillar": {
+    "file": "props/pillar.webp",
+    "cell": [
+      360,
+      542
+    ]
+  },
+  "drum": {
+    "file": "props/drum.webp",
+    "cell": [
+      502,
+      382
+    ]
+  }
+}
