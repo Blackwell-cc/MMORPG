@@ -1934,7 +1934,15 @@ async function frameGapIn(page, from, to) {
 }
 
 async function fxDash(a, b, to, d, shot, grid = GRID) {
-  const arrived = await walkTo(a, to, 8, 40_000, undefined, grid);
+  // (G2.10 แชมป์ 19 ธ.ค.) เดินด้วย WASD ของสคริปต์บางครั้งค้างหัวสะพาน (15c ฝั่งขวาไปจบที่ (4293, 2213) แล้วพุ่งกลางทุ่ง):
+  // ไม่ถึงจุดยืน = เดินใหม่อีกครั้งก่อนพุ่ง และบอกเหตุในผล (ไม่ใช่ภาพท่าพุ่งผิด)
+  let arrived = await walkTo(a, to, 8, 40_000, undefined, grid);
+  let walkWhy = arrived ? undefined : lastWalk.why;
+  if (!arrived) {
+    log(`${shot}: เดินไม่ถึงจุดยืน (${walkWhy}) เดินใหม่`);
+    arrived = await walkTo(a, to, 8, 40_000, undefined, grid);
+    walkWhy = arrived ? `ถึงในรอบสอง (รอบแรก ${walkWhy})` : `ไม่ถึงสองรอบ (${lastWalk.why})`;
+  }
   await a.key(keyOf(d), 70);
   await sleep(700);
   await waitFor("คูลดาวน์พุ่งหมด", async () => ((await controls(a)).dash.ready ? true : undefined), 5_000, 100).catch(() => undefined);
@@ -1964,7 +1972,7 @@ async function fxDash(a, b, to, d, shot, grid = GRID) {
   const series = await b.eval("globalThis.__dashSeries || null").catch(() => null);
   const timing = seenTiming(series, s0);
   fs.writeFileSync(path.join(OUT, `${shot}-fx.json`), JSON.stringify({ s0, s1, sid, timing, gaps, ra, rb, series }, null, 1));
-  return { arrived, s0, s1, sid, own: ra.layer?.players?.[sid], seen: rb.layer?.players?.[sid], ra, rb, frames, timing, gaps };
+  return { arrived, walkWhy, s0, s1, sid, own: ra.layer?.players?.[sid], seen: rb.layer?.players?.[sid], ra, rb, frames, timing, gaps };
 }
 
 /**
@@ -2026,7 +2034,7 @@ async function dashFxChecks(a, b) {
       const pass = rr.arrived && fullFx(rr.own, 0.06, rr.gaps.a) && fullFx(rr.seen, seenFirstMax(rr), rr.gaps.b) && wa.hits === 0 && wb.hits === 0 && atBank && travelled < DASH.distance - 20 &&
         dist(rr.own.path[rr.own.path.length - 1], rr.s1) < 2 && dist(rr.seen.path[rr.seen.path.length - 1], rr.s1) < 1;
       ok &&= pass;
-      lines.push(`${bank.name} ${fmtP(rr.s0)}→${fmtP(rr.s1)} ไป ${travelled.toFixed(1)} px ${atBank ? "ติดริมน้ำ" : "**ไม่ติดน้ำ**"} · ก: ${fxText(rr.own)}${gapNote(rr.own, 0.06, rr.gaps.a)} ทับน้ำ ${wa.hits} ห่างน้ำน้อยสุด ${wa.clearance.toFixed(1)} px · ข: ${fxText(rr.seen)}${gapNote(rr.seen, seenFirstMax(rr), rr.gaps.b)} ทับน้ำ ${wb.hits} ห่างน้อยสุด ${wb.clearance.toFixed(1)} px · ${seenTimingText(rr)} · ${frameText(rr.frames.a)} · ${frameText(rr.frames.b)}`);
+      lines.push(`${bank.name}${rr.walkWhy ? ` (เดินไปจุดยืน: ${rr.walkWhy})` : ""} ${fmtP(rr.s0)}→${fmtP(rr.s1)} ไป ${travelled.toFixed(1)} px ${atBank ? "ติดริมน้ำ" : "**ไม่ติดน้ำ**"} · ก: ${fxText(rr.own)}${gapNote(rr.own, 0.06, rr.gaps.a)} ทับน้ำ ${wa.hits} ห่างน้ำน้อยสุด ${wa.clearance.toFixed(1)} px · ข: ${fxText(rr.seen)}${gapNote(rr.seen, seenFirstMax(rr), rr.gaps.b)} ทับน้ำ ${wb.hits} ห่างน้อยสุด ${wb.clearance.toFixed(1)} px · ${seenTimingText(rr)} · ${frameText(rr.frames.a)} · ${frameText(rr.frames.b)}`);
     }
     record("15c", "พุ่งเข้าน้ำทั้งสองฝั่ง: เส้นลมหยุดที่ริมน้ำ ไม่ลากข้ามน้ำ (ตัวเราและหน้าต่าง ข)", ok, lines.join(" · "));
 
