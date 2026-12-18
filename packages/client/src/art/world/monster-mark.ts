@@ -1,7 +1,7 @@
 import { MONSTER_TYPES, type MonsterTypeDef } from "@upclass/shared/data/slime.ts";
 
 type Element = NonNullable<MonsterTypeDef["element"]>;
-const art = {
+export const elementArt = {
   water: new URL("../../../../../data/Monster/meadow-levels/elements/water.svg", import.meta.url).href,
   plant: new URL("../../../../../data/Monster/meadow-levels/elements/plant.svg", import.meta.url).href,
   earth: new URL("../../../../../data/Monster/meadow-levels/elements/earth.svg", import.meta.url).href,
@@ -24,7 +24,7 @@ export function drawElement(ctx: CanvasRenderingContext2D, typeId: string, x: nu
   let image = images.get(kind);
   if (!image) {
     image = new Image();
-    image.src = art[kind];
+    image.src = elementArt[kind];
     images.set(kind, image);
   }
   if (!image.complete || !image.naturalWidth) return false;
