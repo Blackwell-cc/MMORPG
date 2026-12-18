@@ -7,6 +7,7 @@
 //   ปุ่มของระบบที่ยังไม่มี กดแล้วบอก "ยังไม่เปิด" สั้น ๆ ไม่ส่งอะไรไปเซิร์ฟเวอร์
 // วาดเป็นชั้น DOM ทับเกม: แผงรูปทรงวาดด้วย canvas 2D ตามโค้ดต้นฉบับของ Codex ข้อความแชทและหน้าต่างใช้ HTML
 // ชั้นนี้ไม่รับคลิก ยกเว้นปุ่มของ HUD เอง
+import { drawElement } from "../world/monster-mark.ts";
 import { MAP_LAYOUTS } from "@upclass/shared/data/maps.ts";
 import { FIELD_LINKS } from "@upclass/shared/data/meadow-gates.ts";
 import type Phaser from "phaser";
@@ -1434,9 +1435,10 @@ export class ArtHud implements HudView {
       circle(p.x, p.y, 3.6, "#513812", "#fff1bc", 1);
       circle(p.x, p.y, 2.2, "#ffe274");
     }
-    // มอน: แบบเดียวกับ classic.js
+    // G6.34 ใช้ตราเดียวกับป้ายเหนือมอน รอโหลดภาพให้วาดจุดเดิมไปก่อน
     for (const m of v.monsters) {
       const p = miniPoint(m, pr);
+      if (m.typeId && drawElement(c, m.typeId, p.x, p.y, 14)) continue;
       circle(p.x, p.y, 5, "#411e1c", "#fbe5b2", 1);
       circle(p.x, p.y, 3.2, "#ff735d");
     }

@@ -7,6 +7,7 @@ import Phaser from "phaser";
 import type { AreaShape, MonsterMode } from "@upclass/shared";
 import { getMove } from "@upclass/shared/data/moves.ts";
 import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
+import { drawElement, monsterCaption } from "./monster-mark.ts";
 import { FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import { paintMeadow } from "./paint-meadow.ts";
 import { fieldRange, paintVillage } from "./paint-village.ts";
@@ -82,12 +83,11 @@ const DROP_ART = new Map<string, HTMLImageElement>();
 const DROP_ICON_HEIGHT = 34;
 
 /**
- * ขนาดภาพของตกบนพื้นเทียบกับภาพเดิมของ Codex (r8 13 ธ.ค.: เจ้าของให้เล็กลงราว 60%)
+ * G7.27 ขยายสองเท่าจาก 0.4 โดยไม่แตะระยะเก็บของ
  * ใช้กับเงา วงแสง ไอคอน ระยะเด้ง และภาพลอยเข้าตัว · ระยะเก็บของไม่เกี่ยว (กติกาเซิร์ฟเวอร์)
  */
-export const DROP_ART_SCALE = 0.4;
-/** ป้ายชื่อของตก (หน่วยเดโม): 13 = ราว 16 พิกเซลบนจอ เดิม 15 · ห่างใต้จุดของ 18 หน่วย (เดิม 31) */
-const DROP_LABEL = { size: 13, below: 18 } as const;
+export const DROP_ART_SCALE = 0.8;
+const DROP_LABEL = { size: 13 / UNIT, below: 17 } as const;
 
 /** มุมนอนของท่าล้มชั่วคราว (เรเดียน) เกือบราบพื้น */
 const LIE_ANGLE = Math.PI * 0.46;
@@ -1106,15 +1106,15 @@ export class ArtWorld implements WorldRenderer {
     for (const p of this.players.values()) this.drawLevelUp(ctx, p, now, true);
 
     // ป้ายบนหัว: แถบ HP มอน ไอคอนของตก (ลำดับเดียวกับเดโม: ของอยู่บนตัวละคร) ชื่อผู้เล่น ชื่อของ เลขดาเมจ
-    // A locked monster running from below can put its name and bars over
+    // A monster running from below can put its caption and bars over
     // the caster's face. Keep both together at its feet while they overlap.
     const local = this.selfView();
     const mage = local && this.mage.has(local.id) ? local : undefined;
-    let lowered: SlimeView | undefined;
+    const lowered = new Set<SlimeView>();
     for (const m of this.monsters.values()) {
-      if (mage && m.targeted && !m.hidden && m.hp > 0 && !m.stunLook(now) &&
+      if (mage && !m.hidden && m.hp > 0 && !m.stunLook(now) &&
           Math.abs(m.x - mage.x) < 79 && m.y >= mage.y - 8 && m.y < mage.y + 116) {
-        lowered = m;
+        lowered.add(m);
         ctx.save();
         ctx.translate(0, m.barOffset() + 34);
         m.drawBar(ctx, now);
@@ -1122,7 +1122,15 @@ export class ArtWorld implements WorldRenderer {
       } else m.drawBar(ctx, now);
     }
     this.drawDropIcons(ctx, now);
-    for (const m of this.monsters.values()) this.drawTargetName(ctx, m, now, m === lowered);
+    if (displaySettings.on("targetName")) {
+      ctx.save();
+      for (const m of this.monsters.values()) {
+        if (m.hidden || m.hp <= 0 || m.wx < view.x - 170 || m.wx > view.right + 170 ||
+            m.wy < view.y - 130 || m.wy > view.bottom + 200) continue;
+        this.drawMonsterLabel(ctx, m, now, lowered.has(m));
+      }
+      ctx.restore();
+    }
     this.drawTownTags(ctx, view, now);
     this.gateSigns = [];
     if ((village || meadow) && gatePlayer) {
@@ -1139,7 +1147,7 @@ export class ArtWorld implements WorldRenderer {
     this.drawNameplates(ctx);
     this.drawDropsLabels(ctx);
     for (const p of this.players.values()) if (p.hurt) paintWarriorHurt(ctx, p.hurt, now, img.hurtFx, CALM);
-    const mobs = [...this.monsters.values()].map((m) => [m, { visible: !m.hidden && m !== lowered, x: m.x, y: m.y }]);
+    const mobs = [...this.monsters.values()].map((m) => [m, { visible: !m.hidden && !(m.targeted && lowered.has(m)), x: m.x, y: m.y }]);
     // (G15.16) สวิตช์ "แสดงตัวเลขความเสียหาย" ในหน้าตั้งค่า หมวดหน้าจอ: ปิด = ไม่วาดเลขดาเมจ เลขโล่ และป้ายโบนัส
     if (displaySettings.on("damageNumbers")) {
       const numbers = mage ? this.effects.map(e => typeof e.numberX === "number" ? { ...e, x: e.numberX } : e) : this.effects;
@@ -1473,15 +1481,17 @@ export class ArtWorld implements WorldRenderer {
   }
 
   private drawDropsLabels(ctx: CanvasRenderingContext2D): void {
-    const { label } = this.loot;
+    ctx.save();
     for (const d of this.drops.values()) {
       if (!d.inRange && d.claim === "other") continue;
       const x = toDemo(d.wx);
       const y = toDemo(d.wy);
       const name = itemLabel(d.itemTypeId, d.qty);
       const ly = y + DROP_LABEL.below;
-      atScreenSize(ctx, x, ly, this.labelZoom, () => label(d.inRange ? `F · ${name}` : name, x, ly, d.inRange ? "#caf9ff" : "#fffaf0", DROP_LABEL.size));
+      atScreenSize(ctx, x, ly, this.labelZoom, () =>
+        v34Text(ctx, d.inRange ? `F · ${name}` : name, x, ly, DROP_LABEL.size, 3 / UNIT, d.inRange ? "#caf9ff" : "#fffaf0"));
     }
+    ctx.restore();
   }
 
   private drawItemIcon(ctx: CanvasRenderingContext2D, itemTypeId: string, x: number, y: number, s: number): void {
@@ -1500,7 +1510,7 @@ export class ArtWorld implements WorldRenderer {
   }
 
   /**
-   * (ลูกทีม ค รอบ 12) ของตกที่มีภาพ V93 (ตอนนี้เยลลี่ png/jelly.png): ตัวภาพสูงเท่าวุ้นที่วาดเดิม (DROP_ICON_HEIGHT × s ≈ 13 px ที่กล้องเริ่มต้น)
+   * (ลูกทีม ค รอบ 12) ของตกที่มีภาพ V93 (ตอนนี้เยลลี่ png/jelly.png): ตัวภาพสูงเท่าวุ้นที่วาดเดิม (DROP_ICON_HEIGHT × s ≈ 27 หน่วยเดโม ที่กล้องเริ่มต้น)
    * เงาและจังหวะเด้งยังมาจาก drawDrops เหมือนเดิม · คืน false ระหว่างที่ภาพยังโหลดไม่เสร็จ ให้ใช้ตัววาดเดิมไปก่อน
    */
   private drawDropArt(ctx: CanvasRenderingContext2D, itemTypeId: string, x: number, y: number, s: number): boolean {
@@ -1685,15 +1695,23 @@ export class ArtWorld implements WorldRenderer {
     });
   }
 
-  /** ชื่อมอนที่ล็อกเป้าอยู่ แสดงเฉพาะตัวที่ล็อก ตามแบบ V34 (ไม่มีเลเวลมอนในวง 1) */
-  private drawTargetName(ctx: CanvasRenderingContext2D, m: SlimeView, now: number, below: boolean): void {
-    // (G15.16) สวิตช์ "แสดงชื่อมอนสเตอร์" ในหน้าตั้งค่า หมวดการเล่น
-    if (!m.targeted || m.hidden || m.hp <= 0 || !displaySettings.on("targetName")) return;
-    // (G6.23) ระหว่างสตัน ชื่อหลบให้คำ BREAK และดาววน ป้ายโบนัส/เวลาใต้เท้าแทน (แบบ paint.mjs ที่สลับชื่อเป็นป้ายสตัน)
-    if (m.stunLook(now)) return;
-    const name = MONSTER_TYPES[m.typeId]?.name;
-    const at = below ? m.y + 16 : m.y - m.barOffset() - 18;
-    if (name) atScreenSize(ctx, m.x, at, this.labelZoom, () => v34Text(ctx, name, m.x, at, 16 / UNIT, 4 / UNIT));
+  /** ทุกตัวแสดงเลเวลและธาตุ ตัวที่เลือกมีชื่อด้วย */
+  private drawMonsterLabel(ctx: CanvasRenderingContext2D, m: SlimeView, now: number, below: boolean): void {
+    const stunned = !!m.stunLook(now);
+    const selected = m.targeted && !stunned;
+    const caption = monsterCaption(m.typeId, selected);
+    if (!caption) return;
+    // Keep BREAK, stars and bonus timer readable. A lowered bar already has a gap for its caption.
+    const at = stunned ? m.y + 83 : below ? m.y + 16 : m.y - m.barOffset() - 15;
+    const size = (selected ? 15 : 13) / UNIT;
+    const icon = (selected ? 20 : 17) / UNIT;
+    atScreenSize(ctx, m.x, at, this.labelZoom, () => {
+      ctx.font = `600 ${size}px ${NAME_FONT}`;
+      const width = ctx.measureText(caption).width;
+      const offset = (icon + 3 / UNIT) / 2;
+      drawElement(ctx, m.typeId, m.x - (width + 3 / UNIT) / 2, at, icon);
+      v34Text(ctx, caption, m.x + offset, at, size, (selected ? 4 : 3) / UNIT);
+    });
   }
 }
 
@@ -1722,7 +1740,7 @@ function nameplateText(p: WarriorView): string {
 }
 
 /** ตัวอักษรขาวขอบเข้มแบบ txt() ใน V34 */
-function v34Text(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, stroke: number): void {
+function v34Text(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, stroke: number, color = "#fffaf0"): void {
   ctx.font = `600 ${size}px ${NAME_FONT}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
@@ -1730,7 +1748,7 @@ function v34Text(ctx: CanvasRenderingContext2D, text: string, x: number, y: numb
   ctx.lineWidth = stroke;
   ctx.strokeStyle = "#302128";
   ctx.strokeText(text, x, y);
-  ctx.fillStyle = "#fffaf0";
+  ctx.fillStyle = color;
   ctx.fillText(text, x, y);
 }
 
