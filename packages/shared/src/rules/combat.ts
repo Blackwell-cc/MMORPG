@@ -106,16 +106,21 @@ export interface DamageRoll {
   critical: boolean;
 }
 
-/** ดาเมจของผู้เล่น = ดาเมจท่า × ตัวคูณเลเวล × คริติคอล ปัดเป็นจำนวนเต็ม อย่างน้อย 1 */
+/**
+ * ดาเมจของผู้เล่น = ดาเมจท่า × ตัวคูณเลเวล × คริติคอล ปัดเป็นจำนวนเต็ม อย่างน้อย 1
+ * (G4.20 ทีม H) attackFactor = ตัวคูณจาก ATK (rules/derived-stats.ts attackFactor) ใช้แทนตัวคูณเลเวลเมื่อสวิตช์ค่าพลังเปิด
+ */
 export function rollPlayerDamage(input: {
   baseDamage: number;
   level: number;
   rng: Rng;
   criticalChance: number;
   criticalMultiplier: number;
+  attackFactor?: number;
 }): DamageRoll {
   const critical = input.rng() < input.criticalChance;
-  const raw = input.baseDamage * playerAttackMultiplier(input.level) * (critical ? input.criticalMultiplier : 1);
+  const factor = input.attackFactor ?? playerAttackMultiplier(input.level);
+  const raw = input.baseDamage * factor * (critical ? input.criticalMultiplier : 1);
   return { damage: Math.max(1, Math.round(raw)), critical };
 }
 

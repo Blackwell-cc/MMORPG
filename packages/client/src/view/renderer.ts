@@ -10,7 +10,7 @@ import type { ChatEvent } from "@upclass/shared";
 import type { ChatPanel } from "../ui/chat-panel.ts";
 import type { ReviveView } from "../logic/field-revive.ts";
 import type Phaser from "phaser";
-import type { AreaShape, AttackKind, MonsterMode, StatBlock } from "@upclass/shared";
+import type { AreaShape, AttackKind, CombatStatsView, MonsterMode, StatBlock } from "@upclass/shared";
 import type { EquipSlot } from "@upclass/shared/data/equipment.ts";
 import type { MapLayout } from "@upclass/shared/data/maps.ts";
 import type { CollisionWorld } from "@upclass/shared/rules/collision.ts";
@@ -379,6 +379,8 @@ export interface GrowthView {
   statPoints?: number;
   skillRanks?: Record<string, number>;
   skillPoints?: number;
+  /** (แชมป์ เพิ่ม 19 ธ.ค. G4.20) ค่าพลังต่อสู้ที่เซิร์ฟเวอร์คิด · แสดงผ่าน logic/combat-stats-view.ts */
+  combat?: CombatStatsView;
 }
 
 /** (แชมป์ เพิ่ม 15 ธ.ค. G4.4) ผลคำขอเติบโต: stats = ลงแต้มสเตตัส · skills = ลงแต้มสกิล */

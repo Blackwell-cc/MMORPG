@@ -28,7 +28,7 @@ import { consumableOf, restoresMp } from "@upclass/shared/data/consumables.ts";
 import { CRYSTAL_CAVERN, AMBER_ROOT, WINDMILL_BLUFF, CARAVAN_CAMP, FOREST_STAIRS, WATCHTOWER, HOLLOWWOOD_01, MEADOW_01, type MapLayout } from "@upclass/shared/data/maps.ts";
 import type { MoveBeat, MoveDef } from "@upclass/shared/data/moves.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
-import { expToNextLevel, playerMaxHp } from "@upclass/shared/data/progression.ts";
+import { expToNextLevel } from "@upclass/shared/data/progression.ts";
 import { SLIME_LEAF } from "@upclass/shared/data/slime.ts";
 import {
   SKILL_STUN_FALLBACK_MS,
@@ -55,6 +55,7 @@ import {
 import { compileCollision, isBlocked, nearestFree, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { angleTo, clamp, distance, isInArea, type Point } from "@upclass/shared/rules/geometry.ts";
 import { applyShieldHit, shieldHitKey } from "@upclass/shared/rules/monster-shield.ts";
+import { attackFactor, defenseFactor } from "@upclass/shared/rules/derived-stats.ts";
 import { applyExpGain } from "@upclass/shared/rules/progression.ts";
 // (ลูกทีม ก 14 ธ.ค. ขั้น 2) มานาและ Job EXP จากการล่า · ตัวเลขอยู่ใน data/growth.ts
 import { bonusMove, bonusTier, guardSpeed, WARRIOR_BONUS_RULES as B } from "@upclass/shared/data/warrior-bonuses.ts";
@@ -74,6 +75,7 @@ import { assertNotElsewhere, getPresence, PendingWork, SETTLE_WAIT_MS, waitAtMos
 import { recordArrival, sendQuestSnapshot } from "../world/world-services.ts";
 // (ลูกทีม ข 14 ธ.ค.) ระบบเติบโต: มานา Job สเตตัส แต้มสกิล ดู ../growth/room-growth.ts
 import { flushGrowth, GrowthSeat, handleGrowthRequest, loadGrowthFor, sendGrowth } from "../growth/room-growth.ts";
+import { seatCombatStats } from "../growth/combat-stats.ts";
 import type { GrowthLoad } from "../persistence/types.ts";
 import { currentFieldRoomConfig, type FieldRoomConfig } from "./config.ts";
 import { MAGE_BASIC } from "@upclass/shared/data/mage.ts";
@@ -106,8 +108,12 @@ type UseDecision = Omit<UseItemResult, "inventory">;
 type FieldAuth = PlayerProgress & { mageTrial: boolean; transferTicket: string | null; growth: GrowthLoad; equipped: EquippedItem[] };
 
 /** ข้อมูลของผู้เล่น 1 คนที่อยู่ฝั่งเซิร์ฟเวอร์เท่านั้น */
-function maxWarriorHp(level: number, learned: Readonly<Record<string, number>>) {
-  return Math.round(playerMaxHp(level) * (1 + traitValue("heart", learned["warrior.heart"] ?? 0) / 100));
+/**
+ * HP สูงสุด = HP ตามเลเวล × หัวใจเหล็ก (สวิตช์ค่าพลังปิด เท่าเดิม)
+ * (G4.20 ทีม H) สวิตช์ UPCLASS_COMBAT_STATS เปิด: สูตร G4.20 (อาชีพ เลเวล VIT) · Mage ทดลองใช้แบบเดิมเสมอ
+ */
+function maxWarriorHp(level: number, seat: GrowthSeat) {
+  return seatCombatStats(seat, level).maxHp;
 }
 
 interface PlayerRuntime {
@@ -455,7 +461,9 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     st.level = progress.level;
     st.exp = progress.exp;
     st.expToNext = expToNextLevel(progress.level);
-    st.maxHp = maxWarriorHp(progress.level, progress.growth.record.skillsLearned);
+    const growth = new GrowthSeat(progress.growth, progress.level);
+    growth.trialMage = progress.mageTrial;
+    st.maxHp = maxWarriorHp(progress.level, growth);
     st.hp = st.maxHp;
     const at = this.spawnPoint();
     st.x = at.x;
@@ -482,7 +490,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       itemUses: new Map(),
       equips: new Map(),
       gearReads: new GearReads(),
-      growth: new GrowthSeat(progress.growth, progress.level),
+      growth,
       mpCarry: 0,
       thrust: null,
 
@@ -1045,6 +1053,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       rng: this.rng,
       criticalChance: WARRIOR_COMBAT.criticalChance,
       criticalMultiplier: WARRIOR_COMBAT.criticalMultiplier,
+      // (G4.20 ทีม H) สวิตช์ค่าพลังเปิด: ดาเมจตาม ATK (STR เลเวล อาชีพ) แทนตัวคูณเลเวล · ปิดหรือ Mage ทดลอง = เท่าเดิม
+      attackFactor: rt.growth.combatLive ? attackFactor(seatCombatStats(rt.growth, rt.state.level).atk) : undefined,
     });
     const s = m.state;
     const hit: HitEvent = { actionId: h.actionId, hitIndex: h.hitIndex, targetId: m.id, targetKind: "monster", damage: 0, critical: roll.critical, hpAfter: 0, killed: false };
@@ -1264,8 +1274,10 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     p.exp = r.exp;
     p.expToNext = r.expToNext;
     if (r.leveledUp) {
-      p.maxHp = maxWarriorHp(r.level, rt.growth.record.skillsLearned);
+      p.maxHp = maxWarriorHp(r.level, rt.growth);
       if (p.hp > 0) p.hp = p.maxHp;
+      // (G4.20) แต้มสเตตัสและค่าพลังในหน้าต่างขึ้นกับเลเวล: ส่ง S2C.growth ใหม่ท้ายรอบ (แม้ Job เต็มแล้ว)
+      rt.growth.markDirty();
     }
     let job: JobLevelResult | undefined;
     // Job เต็มแล้ว (ฮันเตอร์ฝึกหัด Job 10): ไม่ได้ Job EXP อีก รางวัลจึงไม่บอกและไม่บันทึกส่วน Job
@@ -1515,12 +1527,11 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       frozen: this.exits.isFrozen(rt.playerId, this.readClock()),
       room: "FieldRoom",
     });
-    if (kind === "skills") {
-      const p = rt.state;
-      const max = maxWarriorHp(p.level, rt.growth.record.skillsLearned);
-      if (p.hp > 0) p.hp = Math.min(max, p.hp + Math.max(0, max - p.maxHp));
-      p.maxHp = max;
-    }
+    // หัวใจเหล็ก (สกิล) และ VIT (G4.20 เมื่อสวิตช์เปิด) เปลี่ยน HP สูงสุด: HP ปัจจุบันเพิ่มเท่าที่สูงสุดเพิ่ม
+    const p = rt.state;
+    const max = maxWarriorHp(p.level, rt.growth);
+    if (p.hp > 0) p.hp = Math.min(max, p.hp + Math.max(0, max - p.maxHp));
+    p.maxHp = max;
   }
 
   /** ตั๋วที่ยังไม่หมดอายุส่งซ้ำ (ต่อใหม่ หรือเปิดหน้าใหม่รับช่วงตัวละคร) */
@@ -1630,7 +1641,9 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const heart = bonusTier(this.skillRank(rt, "warrior.heart"));
     const bonusDef = heart && p.hp * 100 < p.maxHp * (heart === 2 ? B.heart.maxBelow : B.heart.below) ? B.heart.defPct : 0;
     const def = (guarded ? p.guardDefPct : 0) + bonusDef;
-    const amount = damage > 0 ? Math.max(1, Math.round(guardedDamage(damage, def) * (1 - resistance / 100))) : 0;
+    // (G4.20 ทีม H) สวิตช์ค่าพลังเปิด: DEF ของตัวละครลดดาเมจก่อน แล้วบัฟตั้งโล่/หัวใจเหล็กคูณต่อเหมือนเดิม (ปัดครั้งเดียวท้ายสุด)
+    const raw = rt.growth.combatLive ? damage * defenseFactor(seatCombatStats(rt.growth, p.level).def) : damage;
+    const amount = damage > 0 ? Math.max(1, Math.round(guardedDamage(raw, def) * (1 - resistance / 100))) : 0;
     const absorbed = rt.rallyUntil > this.now ? Math.min(p.rallyShield, amount) : 0;
     p.rallyShield -= absorbed;
     const dealt = Math.min(amount - absorbed, p.hp);
