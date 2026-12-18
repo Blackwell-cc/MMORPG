@@ -1,13 +1,13 @@
 // ทดสอบกติกาการชนและผังทุ่งใบอ่อน v64 · เจ้าของไฟล์: หัวหน้า
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MEADOW_01, PROP_DEFS, type MapLayout, type PropDef } from "../../src/data/maps.ts";
+import { BELL_PINES, MEADOW_01, PROP_DEFS, type MapLayout, type PropDef } from "../../src/data/maps.ts";
 import { MEADOW_V64_CROSSINGS, MEADOW_V64_SOURCE } from "../../src/data/meadow-v64.generated.ts";
 import { compileCollision, emptyCollisionWorld, isBlocked, moveBody, nearestFree, pushOut } from "../../src/rules/collision.ts";
 import { PLAYER } from "../../src/data/player.ts";
 import { FIRST_MAP } from "../../src/constants.ts";
 import { HOLLOWWOOD_OPEN } from "../../src/data/meadow-gates.ts";
-import { CRYSTAL_OPEN } from "../../src/data/west-access.ts";
+import { PINES_OPEN, CRYSTAL_OPEN } from "../../src/data/west-access.ts";
 
 const R = PLAYER.bodyRadius;
 
@@ -78,7 +78,7 @@ test("ผังทุ่งใบอ่อน v64: รู้จักของ�
   assert.deepEqual([MEADOW_01.width, MEADOW_01.height], [7680, 4320]);
   assert.equal(MEADOW_01.paintedInGround, false);
   assert.equal(MEADOW_01.props.length, 937);
-  assert.equal(MEADOW.circles.length + MEADOW.rects.length, 1177);
+  assert.equal(MEADOW.circles.length + MEADOW.rects.length, PINES_OPEN ? 1178 : 1177);
   for (const p of MEADOW_01.props) assert.ok(PROP_DEFS[p.id], `รู้จัก ${p.id}`);
   const { x, y, clearRadius } = MEADOW_01.spawn;
   assert.deepEqual([x, y], [3840, 2160]);
@@ -86,24 +86,25 @@ test("ผังทุ่งใบอ่อน v64: รู้จักของ�
 });
 
 /** ตารางช่องเดินได้ของทุ่ง และพื้นที่ที่เดินต่อเนื่องจากจุดเกิดได้ (ไล่น้ำท่วม 4 ทิศ) */
-function floodFromSpawn(cell: number, r: number) {
-  const cols = Math.floor(MEADOW_01.width / cell);
-  const rows = Math.floor(MEADOW_01.height / cell);
+function floodFromSpawn(cell: number, r: number, layout = MEADOW_01) {
+  const world = compileCollision(layout);
+  const cols = Math.floor(layout.width / cell);
+  const rows = Math.floor(layout.height / cell);
   const free = new Uint8Array(cols * rows);
   let count = 0;
   for (let j = 0; j < rows; j++)
     for (let i = 0; i < cols; i++) {
       const px = (i + 0.5) * cell;
       const py = (j + 0.5) * cell;
-      const inside = px >= r && py >= r && px <= MEADOW_01.width - r && py <= MEADOW_01.height - r;
-      if (inside && !isBlocked(MEADOW, px, py, r)) {
+      const inside = px >= r && py >= r && px <= layout.width - r && py <= layout.height - r;
+      if (inside && !isBlocked(world, px, py, r)) {
         free[j * cols + i] = 1;
         count += 1;
       }
     }
   const seen = new Uint8Array(free.length);
   const at = (x: number, y: number) => Math.floor(y / cell) * cols + Math.floor(x / cell);
-  const start = at(MEADOW_01.spawn.x, MEADOW_01.spawn.y);
+  const start = at(layout.spawn.x, layout.spawn.y);
   const queue = [start];
   seen[start] = 1;
   let reached = 0;
@@ -139,6 +140,7 @@ test("ผังทุ่งใบอ่อน v64: พื้นเดินถ�
   for (const link of MEADOW_01.links ?? []) {
     // ประตูเมืองเปิดไปลานกิลด์แล้ว (v68) ถ้ำยังปิด · (แชมป์ G9.33) ทางป่าโพรงไม้เปิดเฉพาะเมื่อ UPCLASS_HOLLOWWOOD=1
     const to = link.id === "town-gate" ? "town-01" : link.id === "hollow-gate" && HOLLOWWOOD_OPEN ? "hollowwood-01"
+      : link.id === "reserve-gate" && PINES_OPEN ? "bell-pines-01"
       : link.id === "crystal-gate" && CRYSTAL_OPEN ? "crystal-cavern-01" : null;
     assert.equal(link.to, to, `ปลายทางของ ${link.label}`);
     assert.equal(isBlocked(MEADOW, link.x, link.y, R), false, `กลางจุดเชื่อม ${link.label} ยืนได้`);
@@ -197,4 +199,21 @@ test("ช่องแคบกว่าตัว: เดินดันเข้
     p = moveBody(w, p.x, p.y, (ux / ul) * 1.5, (uy / ul) * 1.5, 22);
     assert.equal(isBlocked(w, p.x, p.y, 22), false, `ก้าว ${i} ไม่ซ้อน (${p.x.toFixed(2)}, ${p.y.toFixed(2)})`);
   }
+});
+
+test("Bell Pines · the bell, pool, lodge, runestone and four approaches are connected", () => {
+  const map = BELL_PINES, world = compileCollision(map);
+  const f = floodFromSpawn(16,R,map);
+  assert.deepEqual([map.width,map.height,map.paintedInGround],[7680,4320,false]);
+  assert(!isBlocked(world,map.spawn.x,map.spawn.y,map.spawn.clearRadius));
+  assert.equal(map.landmarks!.length,4);
+  assert.equal(map.links!.length,4);
+  assert(f.reached/f.total > .70);
+  console.log("Bell Pines reachable", (100*f.reached/f.total).toFixed(2)+"% of total");
+  for(const p of [...map.landmarks!,...map.links!,...map.links!.map(g=>g.arrive)]){
+    assert(!isBlocked(world,p.x,p.y,"radius" in p && typeof p.radius === "number" ? p.radius : R),JSON.stringify(p));
+    assert(f.reachable(p.x,p.y),JSON.stringify(p));
+  }
+  for(const g of map.links!)assert(Math.hypot(g.x-g.arrive.x,g.y-g.arrive.y)>g.radius+R);
+  assert(map.props.every(p=>map.defs?.[p.id]));
 });

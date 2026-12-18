@@ -14,9 +14,13 @@ import { HOLLOWWOOD_01 as forestBase } from "./hollowwood.generated.ts";
 import { MILL_BASE, AMBER_BASE } from "./windmill-bluff.generated.ts";
 import { CAMP_BASE } from "./caravan-camp.generated.ts";
 import { FOREST_STAIRS, WATCHTOWER as towerBase } from "./west-fields.generated.ts";
+import { PINES_BASE } from "./bell-pines.generated.ts";
 import { CRYSTAL_BASE } from "./crystal-cavern.generated.ts";
-import { CRYSTAL_OPEN, AMBER_OPEN, MILL_OPEN, CAMP_OPEN, WEST_OPEN, HOLLOWWOOD_OPEN } from "./west-access.ts";
+import { PINES_OPEN, CRYSTAL_OPEN, AMBER_OPEN, MILL_OPEN, CAMP_OPEN, WEST_OPEN, HOLLOWWOOD_OPEN } from "./west-access.ts";
 export { FOREST_STAIRS };
+export const BELL_PINES: MapLayout = /* @__PURE__ */ (() => (PINES_OPEN ? PINES_BASE : {
+  ...PINES_BASE, links: PINES_BASE.links!.map(g => ({ ...g, to: null })),
+}))();
 // The crystal pass opens only when both neighbouring fields are reachable.
 export const CRYSTAL_CAVERN: MapLayout = /* @__PURE__ */ (() => (CRYSTAL_OPEN ? CRYSTAL_BASE : {
   ...CRYSTAL_BASE, links: CRYSTAL_BASE.links!.map(g => ({ ...g, to: null })),
@@ -141,5 +145,6 @@ export const MAP_LAYOUTS: Readonly<Record<string, MapLayout>> = { [MEADOW_01.id]
   ...(CAMP_OPEN ? { [CARAVAN_CAMP.id]: CARAVAN_CAMP } : {}),
   ...(MILL_OPEN ? { [WINDMILL_BLUFF.id]: WINDMILL_BLUFF } : {}),
   ...(AMBER_OPEN ? { [AMBER_ROOT.id]: AMBER_ROOT } : {}),
+  ...(PINES_OPEN ? { [BELL_PINES.id]: BELL_PINES } : {}),
   ...(CRYSTAL_OPEN ? { [CRYSTAL_CAVERN.id]: CRYSTAL_CAVERN } : {}),
 };

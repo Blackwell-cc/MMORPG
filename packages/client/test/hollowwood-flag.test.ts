@@ -2,6 +2,7 @@
 // รันชุดเทสต์ด้วย UPCLASS_HOLLOWWOOD=1 เพื่อตรวจฝั่งเปิด
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { PINES_OPEN } from "@upclass/shared/data/west-access.ts";
 import { HOLLOWWOOD_OPEN } from "@upclass/shared/data/meadow-gates.ts";
 import { MEADOW_01 } from "@upclass/shared/data/maps.ts";
 import { MAP_ROOMS } from "@upclass/shared/data/world.ts";
@@ -15,8 +16,9 @@ test("G9.33 สวิตช์ป่าโพรงไม้: ปิด = ไม
     assert.equal(MAP_PICTURES["hollowwood-01"], "hollowwood-01.webp");
     assert.equal(west.to, "hollowwood-01");
   } else {
-    assert.deepEqual(Object.keys(MAP_ROOMS).sort(), ["meadow-01", "town-01"]);
-    assert.deepEqual(Object.keys(MAP_PICTURES).sort(), ["meadow-01", "town-01"]);
+    const open = [...(PINES_OPEN ? ["bell-pines-01"] : []), "meadow-01", "town-01"];
+    assert.deepEqual(Object.keys(MAP_ROOMS).sort(), open);
+    assert.deepEqual(Object.keys(MAP_PICTURES).sort(), open);
     assert.equal(west.to, null);
   }
 });
