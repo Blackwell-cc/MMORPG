@@ -6,12 +6,13 @@ import { AUTO_DEFAULT, AUTO_FULL, autoChoice, canHunt, huntOrder, huntSupplies, 
 
 const me = {x:0,y:0};
 const mob = {id:"a",typeId:"slime.leaf",hp:100,maxHp:100,x:100,y:0};
-const base = {me,anchor:me,config:AUTO_DEFAULT,mage:false,mobs:[mob],drops:[],ready:[],avoid:()=>false,clear:()=>true};
+// (G12.9) ค่าเริ่มต้นตีทุกชนิด · การทดสอบเดิมเลือกเฉพาะสไลม์เพื่อตรวจการข้ามชนิดที่ไม่ได้ติ๊ก
+const base = {me,anchor:me,config:{...AUTO_DEFAULT,targets:["slime.leaf"]},mage:false,mobs:[mob],drops:[],ready:[],avoid:()=>false,clear:()=>true};
 
-test("untrusted settings cannot activate a passive, exceed four species or bypass radius limits",()=>{
+test("untrusted settings cannot activate a passive, add unknown species or bypass radius limits",()=>{
   const c = autoChoice({radius:700,hp:-1,mp:3,basic:"true",targets:["slime.leaf","no","slime.leaf","bun.sprout","puffcap.sleepy","crab.pebble","beetle.acorn"],
     skills:["warrior.heart","warrior.rally","warrior.rally","bad"]});
-  assert.equal(c.targets.length,4);
+  assert.deepEqual(c.targets,["slime.leaf","puffcap.sleepy","bun.sprout","crab.pebble","beetle.acorn"]);
   assert.deepEqual(c.skills,["warrior.rally"]);
   assert.deepEqual([c.hp,c.mp,c.radius,c.basic],[55,30,15,true]);
   assert.ok(canHunt({...c,targets:[]},false,[]));
@@ -63,6 +64,6 @@ test("stop at 90% of real stack capacity, exclude wallet and handle both potion 
   assert.equal(huntSupplies(AUTO_DEFAULT,{...p,hp:55},29,100,[mp]).use,mp.itemTypeId);
   assert.equal(huntSupplies(AUTO_DEFAULT,{...p,hp:55},29,100,[mp,{itemTypeId:ITEM.mpPotionS,qty:1}]).use,ITEM.mpPotionS);
   assert.ok(huntSupplies(AUTO_DEFAULT,p,10,100,[mp]).stop);
-  assert.ok(huntSupplies(AUTO_DEFAULT,{...p,hp:100},10,100,[hp]).stop);
+  assert.deepEqual(huntSupplies(AUTO_DEFAULT,{...p,hp:100},10,100,[hp]),{});
   assert.deepEqual(huntSupplies({...AUTO_DEFAULT,hp:0,mp:0},p,0,100,[]),{});
 });

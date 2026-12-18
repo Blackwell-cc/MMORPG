@@ -43,7 +43,7 @@ const panel = `
       <h3>เก็บของและหยุดล่า</h3>
       <label><i data-icon="0"></i>เก็บยา เหรียญ และวัตถุดิบ<input type="checkbox" name="loot"></label>
       <label><i data-icon="22"></i>เก็บอุปกรณ์<input type="checkbox" name="gear"></label>
-      <div class="au-stop"><i data-icon="19"></i><div>หยุดเมื่อกระเป๋าถึง 90% (${AUTO_FULL} กอง)<small>หรือเมื่อ HP / MP ต่ำกว่าเกณฑ์แล้วไม่มียาใช้</small></div></div>
+      <div class="au-stop"><i data-icon="19"></i><div>หยุดเมื่อกระเป๋าถึง 90% (${AUTO_FULL} กอง)<small>หรือเมื่อ HP ต่ำกว่าเกณฑ์แล้วไม่มียาฟื้น HP</small></div></div>
       <button class="au-more"><i data-icon="8"></i>ตั้งค่าเพิ่มเติม<small></small><b>›</b></button>
     </section>
   </div>
@@ -137,7 +137,7 @@ export class AutoWindow {
     const bar = find(".au-bar");
     targets.replaceChildren();
     bar.replaceChildren();
-    const count = () => find(".au-count").textContent = `เลือก ${draft.targets.length} / 4`;
+    const count = () => find(".au-count").textContent = `เลือก ${draft.targets.length} / ${FIELD_MONSTER_TYPE_IDS.length}`;
     count();
     for (const [i, id] of FIELD_MONSTER_TYPE_IDS.entries()) {
       const b = el("button", "", targets);
@@ -147,9 +147,9 @@ export class AutoWindow {
       b.setAttribute("aria-pressed", String(draft.targets.includes(id)));
       b.style.backgroundPosition = `${(i % 3) * 50}% ${Math.floor(i / 3) * 100}%`;
       b.onclick = () => {
+        // (G12.9) ติ๊กได้ทุกชนิด ไม่จำกัดจำนวน
         if (draft.targets.includes(id)) draft.targets = draft.targets.filter(t => t !== id);
-        else if (draft.targets.length < 4) draft.targets.push(id);
-        else return note("เลือกได้ไม่เกิน 4 ชนิด ยกเลิกเป้าหมายเดิมก่อน", true);
+        else draft.targets = FIELD_MONSTER_TYPE_IDS.filter(t => t === id || draft.targets.includes(t));
         b.setAttribute("aria-pressed", String(draft.targets.includes(id)));
         count();
         note(name);

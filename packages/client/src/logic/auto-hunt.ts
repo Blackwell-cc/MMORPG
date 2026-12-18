@@ -13,13 +13,31 @@ export type AutoChoice = {
   hp: number; mp: number; follow: boolean; leave: boolean;
 };
 export const AUTO_DEFAULT: AutoChoice = {
-  targets: [...FIELD_MONSTER_TYPE_IDS.slice(0, 2)], skills: [], basic: true, fair: true,
+  // (G12.9) ค่าเริ่มต้นติ๊กมอนทุกชนิดในแมพ = ตีทุกตัว
+  targets: [...FIELD_MONSTER_TYPE_IDS], skills: [], basic: true, fair: true,
   radius: 15, roam: false, back: true, loot: true, gear: true, hp: 55, mp: 30,
   follow: false, leave: true,
 };
 // ระยะทดลองสำหรับทุ่งใบอ่อน ปรับได้โดยไม่กระทบระยะโจมตีจริง
 export const FIELD_UNITS_PER_METRE = 64;
 export const AUTO_FULL = Math.ceil(BAG_MAX_STACKS * 0.9);
+
+/** (G12.9) รุ่นของค่าที่บันทึกในเครื่อง · ค่าที่ไม่มีรุ่นบันทึกก่อน G12.9 */
+export const AUTO_SAVE_VERSION = 2;
+/** ค่าเริ่มต้นเดิมก่อน G12.9 (2 ชนิดแรก) ไม่มีใครเลือกเอง */
+const OLD_DEFAULT_TARGETS = ["slime.leaf", "puffcap.sleepy"];
+/** ค่าที่เขียนลงเครื่อง: ใส่รุ่นไว้ เพื่อให้ค่าที่เลือกเองหลัง G12.9 ไม่ถูกแปลงซ้ำ */
+export function autoSaved(config: AutoChoice): AutoChoice & { v: number } {
+  return { ...config, v: AUTO_SAVE_VERSION };
+}
+/** อ่านค่าจากเครื่อง (ใช้ตอนโหลดเท่านั้น): ค่าเริ่มต้นเดิม (สไลม์ + เห็ด) ที่บันทึกก่อน G12.9 ไม่มีใครเลือกเอง จึงเป็นทุกตัว */
+export function autoLoad(saved: unknown): AutoChoice {
+  const config = autoChoice(saved);
+  const old = saved && typeof saved === "object" ? saved as Record<string, unknown> : undefined;
+  if (old && old.v === undefined && Array.isArray(old.targets) && old.targets.length === OLD_DEFAULT_TARGETS.length &&
+      config.targets.join() === OLD_DEFAULT_TARGETS.join()) config.targets = [...FIELD_MONSTER_TYPE_IDS];
+  return config;
+}
 
 export function autoChoice(value: unknown): AutoChoice {
   const result = structuredClone(AUTO_DEFAULT);
@@ -32,7 +50,11 @@ export function autoChoice(value: unknown): AutoChoice {
   for (const k of ["basic","fair","roam","back","loot","gear","follow","leave"] as const) {
     if (typeof input[k] === "boolean") result[k] = input[k];
   }
-  if (Array.isArray(input.targets)) result.targets = FIELD_MONSTER_TYPE_IDS.filter(id => (input.targets as unknown[]).includes(id)).slice(0,4);
+  // (G12.9) ไม่จำกัดจำนวน · ค่าเก่าที่บันทึกไว้ (สูงสุด 4 ชนิด) ใช้ตามเดิม · ว่างหรือไม่มีชนิดที่รู้จัก = ทุกตัว
+  if (Array.isArray(input.targets)) {
+    const picked = FIELD_MONSTER_TYPE_IDS.filter(id => (input.targets as unknown[]).includes(id));
+    if (picked.length) result.targets = picked;
+  }
   if (Array.isArray(input.skills)) result.skills = [...new Set(input.skills.filter((id): id is string =>
     typeof id === "string" && !!SKILL_BY_ID.get(id)?.inGame && SKILL_BY_ID.get(id)?.kind !== "passive"))].slice(0,8);
   return result;
@@ -60,7 +82,8 @@ export function huntSupplies(
   if (!hp && !(mp !== undefined && mp * 100 < maxMp * config.mp)) return {};
   const items = hp ? [ITEM.hpPotionS, ITEM.hpPotionM, ITEM.hpPotionL] : [ITEM.mpPotionS, ITEM.mpPotionM, ITEM.mpPotionL];
   const use = items.find(id=>stacks.some(i=>i.itemTypeId===id));
-  return use ? {use} : {stop:hp ? "ยาฟื้น HP หมด" : "ยาฟื้น MP หมด"};
+  // (G12.10) ยามานาหมดไม่หยุด: ตีธรรมดาต่อ หรือรอมานาถ้าปิดตีธรรมดา · ยา HP หมดยังหยุดกันล้ม
+  return use ? {use} : hp ? {stop:"ยาฟื้น HP หมด"} : {};
 }
 
 type Mob = Point & { id: string; typeId: string; hp: number; maxHp: number; shield?: number; shieldMax?: number };
