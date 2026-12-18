@@ -78,7 +78,10 @@ export function draw(c,img,actor,kit,r,x,y,size,side=1,guide=false){
    head(c,img,actor,layers?.head?{...kit,head:'none'}:kit,r)
    layers?.head?.(c)
  })
- item(c,img,r,kit['left-hand'])
+ if(actor==='warrior'&&layers?.shield){
+   item(c,img,r,'none')
+   layers.shield(c,r)
+ }else item(c,img,r,kit['left-hand'])
  if(layers?.arm)layers.arm(c,r,'right')
  else if(!robe)sleeve(c,r.right,kit.body)
  const k=kit['right-hand']
