@@ -1,6 +1,7 @@
 // North of the meadow. Both ends depend on the same switch, independent of the western chain.
 export const PINES_OPEN = process.env.UPCLASS_BELL_PINES === "1";
 export const HOLLOWWOOD_OPEN = process.env.UPCLASS_HOLLOWWOOD === "1";
+export const PLUM_OPEN = PINES_OPEN && HOLLOWWOOD_OPEN && process.env.UPCLASS_PLUM_RIDGE === "1";
 
 // G9.35 requires both ends of the woodland pass. Build client and server together.
 export const WEST_OPEN = HOLLOWWOOD_OPEN && process.env.UPCLASS_WEST_FIELDS === "1";

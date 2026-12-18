@@ -1,13 +1,13 @@
 // ทดสอบกติกาการชนและผังทุ่งใบอ่อน v64 · เจ้าของไฟล์: หัวหน้า
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { BELL_PINES, MEADOW_01, PROP_DEFS, type MapLayout, type PropDef } from "../../src/data/maps.ts";
+import { PLUM_RIDGE, HOLLOWWOOD_01, BELL_PINES, MEADOW_01, PROP_DEFS, type MapLayout, type PropDef } from "../../src/data/maps.ts";
 import { MEADOW_V64_CROSSINGS, MEADOW_V64_SOURCE } from "../../src/data/meadow-v64.generated.ts";
 import { compileCollision, emptyCollisionWorld, isBlocked, moveBody, nearestFree, pushOut } from "../../src/rules/collision.ts";
 import { PLAYER } from "../../src/data/player.ts";
 import { FIRST_MAP } from "../../src/constants.ts";
 import { HOLLOWWOOD_OPEN } from "../../src/data/meadow-gates.ts";
-import { PINES_OPEN, CRYSTAL_OPEN } from "../../src/data/west-access.ts";
+import { PLUM_OPEN, PINES_OPEN, CRYSTAL_OPEN } from "../../src/data/west-access.ts";
 
 const R = PLAYER.bodyRadius;
 
@@ -201,19 +201,34 @@ test("ช่องแคบกว่าตัว: เดินดันเข้
   }
 });
 
-test("Bell Pines · the bell, pool, lodge, runestone and four approaches are connected", () => {
-  const map = BELL_PINES, world = compileCollision(map);
+for(const [map,w,h,marks] of [[BELL_PINES,7680,4320,4],[PLUM_RIDGE,7904,4446,5]] as const)
+test(map.id+" · landmarks, exits and arrivals are connected", () => {
+  const world = compileCollision(map);
   const f = floodFromSpawn(16,R,map);
-  assert.deepEqual([map.width,map.height,map.paintedInGround],[7680,4320,false]);
+  assert.deepEqual([map.width,map.height,map.paintedInGround],[w,h,false]);
   assert(!isBlocked(world,map.spawn.x,map.spawn.y,map.spawn.clearRadius));
-  assert.equal(map.landmarks!.length,4);
+  assert.equal(map.landmarks!.length,marks);
   assert.equal(map.links!.length,4);
   assert(f.reached/f.total > .70);
-  console.log("Bell Pines reachable", (100*f.reached/f.total).toFixed(2)+"% of total");
+  console.log(map.id+" reachable", (100*f.reached/f.total).toFixed(2)+"% of total");
   for(const p of [...map.landmarks!,...map.links!,...map.links!.map(g=>g.arrive)]){
     assert(!isBlocked(world,p.x,p.y,"radius" in p && typeof p.radius === "number" ? p.radius : R),JSON.stringify(p));
     assert(f.reachable(p.x,p.y),JSON.stringify(p));
   }
   for(const g of map.links!)assert(Math.hypot(g.x-g.arrive.x,g.y-g.arrive.y)>g.radius+R);
   assert(map.props.every(p=>map.defs?.[p.id]));
+});
+
+test("Hollowwood · only the matching root arch opens a northern passage",()=>{
+  const map=HOLLOWWOOD_01, f=floodFromSpawn(16,R,map);
+  const entry=map.links!.find(g=>g.id==="plum-pass");
+  assert.equal(!!entry,PLUM_OPEN);
+  const world=compileCollision(map);
+  assert.equal(isBlocked(world,3020,180,R),!PLUM_OPEN);
+  assert(isBlocked(world,2350,180,R));
+  if(entry){
+    assert(f.reachable(entry.x,entry.y));
+    assert(f.reachable(entry.arrive.x,entry.arrive.y));
+    for(let y=120;y<entry.y;y+=8)assert(!isBlocked(world,entry.x,y,R));
+  }
 });
