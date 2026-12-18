@@ -1,12 +1,11 @@
-import {pose,screen} from '../mage-folio/motion.mjs'
+import {rig,guide} from './stride.mjs'
 import * as fit from './fitting.mjs'
 import * as t from './tailor.mjs'
 export {prepare} from './fitting.mjs'
 import {brush,joint,ink} from '../mage-folio/brush.mjs'
 import * as w from '../warrior-rig-v99b/wardrobe.mjs'
-import {at,sizes} from '../warrior-rig-v99/skeleton.mjs'
 import * as a from './kit.mjs'
-export {screen}
+export {rig,screen} from './stride.mjs'
 export const ids=['warrior','archer','mage']
 export const names={warrior:'Warrior',archer:'Archer',mage:'Mage'}
 export const defaults={
@@ -30,20 +29,6 @@ export const slots={
 export const swap=(kits,x,y,key='all')=>{
  for(const k of key==='all'?Object.keys(slots):[key])[kits[x][k],kits[y][k]]=[kits[y][k],kits[x][k]]
 }
-function bend(arm,upper,fore,roll){
- const shoulder={...arm.shoulder,a:upper}
- const elbow=at(shoulder,sizes.upper,0,fore-upper)
- return {shoulder,elbow,hand:at(elbow,sizes.fore,0,roll-fore)}
-}
-
-export function rig(kit){
- const r=pose(kit,{mode:'idle',ms:0,distance:0})
- r.fold=0
- if(kit['right-hand']==='staff')r.right=bend(r.right,138,161,-9.5)
- if(kit['left-hand']==='bow')r.left=bend(r.left,50.25,12.75,-.8)
- if(kit['right-hand']==='none')r.right=bend(r.right,117,99,8.75)
- return r
-}
 function portrait(c,img,id,k,r){
  const draw=()=>id==='mage'?fit.scholar(c,img):id==='archer'?a.hunter(c,img,r):w.head(c,img)
  if(k.head==='atlas')fit.cap(c,img,draw)
@@ -54,8 +39,8 @@ function portrait(c,img,id,k,r){
   for(const [x,v] of [[12,18],[61,12]]){e(x,-29,v,16,'#7ce5ff30',ink,3.8);e(x,-29,v,16,null,'#deb169',1.8)}
  }
 }
-export function actor(c,img,id,k,x,y,size,side=1,shadow=true){
- const r=rig(k),top=img.tailor[k.body]
+export function actor(c,img,id,k,x,y,size,side=1,shadow=true,motion){
+ const r=rig(k,motion),top=img.tailor[k.body]
  function arm(j){
   const b=r[j]
   if(k.body==='armor')w.upperArm(c,b,false)
@@ -110,6 +95,7 @@ export function actor(c,img,id,k,x,y,size,side=1,shadow=true){
   if(right==='blade')joint(c,r.right.hand,()=>w.sword(c,false))
   glove(r.right)
  }
+ if(motion?.guide)guide(c,r)
  c.restore()
  return r
 }
