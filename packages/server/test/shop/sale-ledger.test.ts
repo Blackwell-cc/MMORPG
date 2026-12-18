@@ -46,10 +46,10 @@ test("ราคาที่เสนอ: เยลลี่ชิ้นละ 2 
   assert.deepEqual(
     // (G7.21 แชมป์ 15 ธ.ค. แก้ตั้งใจ) ของดรอปทุ่งใบอ่อน 26 ชิ้นตรวจราคาเทียบ JSON ของ Codex ใน test/youngleaf/youngleaf-data.test.ts
     Object.fromEntries(Object.entries(SELL_PRICES).filter(([id]) => !EQUIPMENT_ITEM_IDS.includes(id) && !MEADOW_LOOT_ITEM_IDS.includes(id))),
-    // (ยา MP · ลูกทีม ข 14 ธ.ค.) ยา MP ขายคืน 15/37 (ค่าทดลอง)
-    { [JELLY]: 2, [ITEM.hpPotionS]: 6, [ITEM.hpPotionM]: 15, [ITEM.hpPotionL]: 37, [ITEM.mpPotionM]: 15, [ITEM.mpPotionL]: 37 },
+    // (ยา MP · ลูกทีม ข 14 ธ.ค.) ยา MP ขายคืน 6/15/37 (ค่าทดลอง)
+    { [JELLY]: 2, [ITEM.hpPotionS]: 6, [ITEM.hpPotionM]: 15, [ITEM.hpPotionL]: 37, [ITEM.mpPotionS]: 6, [ITEM.mpPotionM]: 15, [ITEM.mpPotionL]: 37 },
   );
-  assert.equal(Object.keys(SELL_PRICES).length, 6 + 17 + 26);
+  assert.equal(Object.keys(SELL_PRICES).length, 7 + 17 + 26);
   assert.equal(sellPriceOf(JELLY), 2);
   for (const id of [COIN, "toString", "__proto__", "constructor", "mat.unknown", ""]) assert.equal(sellPriceOf(id), undefined, id);
 });

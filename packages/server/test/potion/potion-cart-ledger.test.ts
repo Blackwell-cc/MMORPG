@@ -197,3 +197,57 @@ test("N5: ตะกร้าช่างตีเหล็กซื้ออุ�
   assert.deepEqual(full, { reason: "bag-full", itemTypeId: first.itemTypeId }, "กระเป๋าจุ 3 กอง (เงินอยู่ในกระเป๋าเงินแยก) ซื้อ 4 ชิ้นไม่ได้");
   assert.equal(qtyOf(await tiny.s.save.getInventory(p2), first.itemTypeId), 0, "ย้อนทั้งหมด ไม่ได้ของสักชิ้น");
 });
+
+test("ปรุงยา · ตรวจชนิด จำนวน ร้าน และกองล็อก · ย้อนวัตถุดิบกองแรกเมื่อขาดกองถัดไป", async () => {
+  const { s } = fresh();
+  const { playerId } = await s.save.loadOrCreatePlayer("brew-check", "P");
+  await give(s, playerId, ITEM.hibiscus, 3);
+  await give(s, playerId, JELLY, 1);
+  const input = { requestId: "craft", playerId, npcId: SHOP, itemTypeId: S, qty: 1 };
+  for (const qty of [0, -1, 1.5, 1000, Number.NaN, "2"]) {
+    assert.equal(await s.items.brew({ ...input, qty }), "bad-qty");
+  }
+  assert.equal(await s.items.brew({ ...input, npcId: "town-buyer" }), "not-shop");
+  assert.equal(await s.items.brew({ ...input, itemTypeId: COIN }), "unknown-recipe");
+  const locked = (await s.save.getInventory(playerId)).find((st) => st.itemTypeId === JELLY)!;
+  await s.shop.lock({ playerId, requestId: "lock", stackId: locked.stackId, locked: true });
+  const before = await s.save.getInventory(playerId);
+  assert.equal(await s.items.brew(input), "not-enough");
+  assert.deepEqual(await s.save.getInventory(playerId), before);
+  assert.equal(await s.items.findBrew(playerId, input.requestId), undefined);
+  await give(s, playerId, JELLY, 1);
+  assert.deepEqual(await s.items.brew(input), { itemTypeId: S, qty: 1 });
+  const bag = await s.save.getInventory(playerId);
+  assert.equal(qtyOf(bag, JELLY), 1);
+  assert.equal(bag.find((st) => st.stackId === locked.stackId)?.locked, true);
+});
+
+test("ปรุงยา · กระเป๋าเต็มย้อนคืนครบ · ใช้ช่องที่เพิ่งว่างได้ · คำขอซ้ำพร้อมกันและข้ามการเปิดไฟล์", async () => {
+  const { s, file } = fresh({ loot: { maxBagStacks: 2 } });
+  const { playerId } = await s.save.loadOrCreatePlayer("brew-full", "P");
+  await give(s, playerId, ITEM.bluebell, 10);
+  await give(s, playerId, ITEM.purpleMushroom, 7);
+  const input = { requestId: "blue", playerId, npcId: SHOP, itemTypeId: ITEM.mpPotionM, qty: 1 };
+  const before = await s.save.getInventory(playerId);
+  assert.equal(await s.items.brew(input), "bag-full");
+  assert.deepEqual(await s.save.getInventory(playerId), before);
+  const expected = { itemTypeId: ITEM.mpPotionM, qty: 2 };
+  const run = () => s.items.brew({ ...input, qty: 2 });
+  assert.deepEqual(await Promise.all([run(), run()]), [expected, expected]);
+  const bag = await s.save.getInventory(playerId);
+  assert.equal(qtyOf(bag, ITEM.mpPotionM), 2);
+  assert.equal(qtyOf(bag, ITEM.purpleMushroom), 1);
+  assert.equal(qtyOf(bag, ITEM.bluebell), 0);
+  await s.save.close();
+  const next = createDurableServices(file);
+  open.push(next);
+  assert.deepEqual(await next.items.findBrew(playerId, input.requestId), expected);
+  assert.equal(await next.items.findBuyCart(playerId, input.requestId), undefined);
+  await give(next, playerId, COIN, 100);
+  const bought = await cart(next, playerId, input.requestId, [{ itemTypeId: S, qty: 1 }]);
+  assert.ok("bought" in bought);
+  assert.deepEqual(await next.items.findBrew(playerId, input.requestId), expected);
+  const beforeRetry = await next.save.getInventory(playerId);
+  assert.deepEqual(await next.items.brew(input), expected);
+  assert.deepEqual(await next.save.getInventory(playerId), beforeRetry);
+});

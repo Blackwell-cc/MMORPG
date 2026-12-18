@@ -258,6 +258,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     [C2S.unequip]: (client: Client, msg: unknown) => this.handleEquip(client, msg, "unequip"),
     // (ร้านยา) ทุ่งไม่มีร้าน · มีตัวรับไว้ตอบปฏิเสธ (ห้องที่ไม่มีตัวรับข้อความจะตัดการเชื่อมต่อ)
     [C2S.buy]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "not-here"),
+    [C2S.brewPotion]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "not-here"),
     [C2S.buyCart]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "not-here"),
     // (คลัง N10) ทุ่งไม่มีเจ้าหน้าที่คลัง · ตอบปฏิเสธแบบเดียวกับร้าน
     [C2S.storageDeposit]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "not-here"),

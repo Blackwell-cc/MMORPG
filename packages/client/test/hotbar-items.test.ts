@@ -83,7 +83,7 @@ test("จำไว้ในเครื่องนี้: เขียนทุ
 
 test("(ยา MP · ลูกทีม ข 14 ธ.ค.) ยา MP วางช่อง 3–7 ได้ · คูลดาวน์ตามกลุ่ม: ยา HP ติดคูลดาวน์ ช่องยา MP ไม่ติด (readyAt ต่อชนิด)", () => {
   const MP = ITEM.mpPotionM;
-  for (const t of [MP, ITEM.mpPotionL]) assert.equal(canAssign("4", t), true, t);
+  for (const t of [ITEM.mpPotionS, MP, ITEM.mpPotionL]) assert.equal(canAssign("4", t), true, t);
   const h = new HotbarItems(memory());
   h.assign("3", S);
   h.assign("4", MP);

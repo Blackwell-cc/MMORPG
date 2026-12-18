@@ -74,6 +74,10 @@ const PARTY_MESSAGE: Record<PartyAction, string> = {
   rules: C2S.partyRules,
 };
 import {
+  BREW_POTION_MESSAGE,
+  BREW_POTION_RESULT_MESSAGE,
+  type BrewPotionMessage,
+  type BrewPotionResult,
   BUY_CART_MESSAGE,
   BUY_CART_RESULT_MESSAGE,
   BUY_MESSAGE,
@@ -393,6 +397,10 @@ export class ColyseusLink implements GameLink {
     return this.send(BUY_CART_MESSAGE, msg);
   }
 
+  sendBrewPotion(msg: BrewPotionMessage): boolean {
+    return this.send(BREW_POTION_MESSAGE, msg);
+  }
+
   /** (Session B · อุปกรณ์ขั้น B) */
   sendEquip(msg: EquipMessage): boolean {
     return this.send(EQUIP_MESSAGE, msg);
@@ -631,6 +639,7 @@ export class ColyseusLink implements GameLink {
     room.onMessage(LOCK_RESULT_MESSAGE, (e: LockResult) => this.emitter.emit("lockResult", e));
     room.onMessage(BUY_RESULT_MESSAGE, (e: BuyResult) => this.emitter.emit("buyResult", e));
     room.onMessage(USE_ITEM_RESULT_MESSAGE, (e: UseItemResult) => this.emitter.emit("useItemResult", e));
+    room.onMessage(BREW_POTION_RESULT_MESSAGE, (e: BrewPotionResult) => this.emitter.emit("brewPotionResult", e));
     room.onMessage(BUY_CART_RESULT_MESSAGE, (e: BuyCartResult) => this.emitter.emit("buyCartResult", e));
     room.onMessage(EQUIP_RESULT_MESSAGE, (e: EquipResult) => this.emitter.emit("equipResult", e));
     room.onMessage(STORAGE_RESULT_MESSAGE, (e: StorageResult) => this.emitter.emit("storageResult", e));
