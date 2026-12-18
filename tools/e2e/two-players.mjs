@@ -210,7 +210,7 @@ class Page {
 
   keyEvent(type, code) {
     // (ลูกทีม ง เฟส 2) เลข 1–8 ของแถบลัด: Digit1–Digit8 (keyCode 49–56)
-    const VK = { KeyW: 87, KeyA: 65, KeyS: 83, KeyD: 68, KeyQ: 81, KeyF: 70, KeyM: 77, Escape: 27, ShiftLeft: 16, Digit1: 49, Digit2: 50, Digit3: 51, Digit4: 52, Digit5: 53, Digit6: 54, Digit7: 55, Digit8: 56 };
+    const VK = { KeyW: 87, KeyA: 65, KeyS: 83, KeyD: 68, KeyQ: 81, KeyM: 77, Escape: 27, ShiftLeft: 16, Digit1: 49, Digit2: 50, Digit3: 51, Digit4: 52, Digit5: 53, Digit6: 54, Digit7: 55, Digit8: 56 };
     const key = code === "Escape" ? "Escape" : code === "ShiftLeft" ? "Shift" : code.startsWith("Digit") ? code.slice(5) : code.slice(3).toLowerCase();
     return this.send("Input.dispatchKeyEvent", { type, code, key, windowsVirtualKeyCode: VK[code] ?? 0 });
   }
@@ -2489,17 +2489,15 @@ async function main() {
           .filter((d) => !d.owner || d.owner === self.id)
           .sort((p, q) => dist(p, self.drawn) - dist(q, self.drawn))[0];
         if (mine) {
-          const reached = await walkTo(a, mine, 24, 8_000);
-          const candidate = await a.eval("__upclass.pickupCandidate() ?? null");
           const answered = await a.eval("__upclass.pickups.length");
-          const before = bagCount(await a.view());
-          await a.key("KeyF", 80);
+          const before = bagCount(v);
+          const reached = await walkTo(a, mine, 24, 8_000);
           const answers = await waitFor("คำตอบการเก็บของ", async () => {
             const list = await a.eval(`__upclass.pickups.slice(${answered})`);
             return list.length ? list : undefined;
           }, 3_000).catch(() => undefined);
           const after = bagCount(await a.view());
-          const note = `${mine.itemTypeId} ×${mine.qty} · เดินถึง ${reached ? "ใช่" : "ไม่"} · ในระยะ ${candidate ?? "ไม่มี"} · เซิร์ฟเวอร์ตอบ ${answers ? answers.map((r) => (r.ok ? "สำเร็จ" : r.reason)).join(",") : "ไม่ตอบ"} · กระเป๋า ${before}→${after}`;
+          const note = `${mine.itemTypeId} ×${mine.qty} · เดินถึง ${reached ? "ใช่" : "ไม่"} · เดินเก็บอัตโนมัติ · เซิร์ฟเวอร์ตอบ ${answers ? answers.map((r) => (r.ok ? "สำเร็จ" : r.reason)).join(",") : "ไม่ตอบ"} · กระเป๋า ${before}→${after}`;
           pickTries.push(note);
           log(`เก็บของ: ${note}`);
           if (after > before) {

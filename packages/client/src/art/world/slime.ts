@@ -341,7 +341,11 @@ export class SlimeView {
       if (sw > 0) {
         ctx.beginPath();
         ctx.roundRect(x, y + height + 2, sw, 4, 1.5);
-        ctx.fillStyle = "#bcbec1";
+        const ice = ctx.createLinearGradient(0, y + height + 2, 0, y + height + 6);
+        ice.addColorStop(0, "#f4ffff");
+        ice.addColorStop(0.4, "#8de6ff");
+        ice.addColorStop(1, "#3996da");
+        ctx.fillStyle = ice;
         ctx.fill();
       }
     }

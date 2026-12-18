@@ -2,21 +2,20 @@ import { MONSTER_TYPES, type MonsterTypeDef } from "@upclass/shared/data/slime.t
 
 type Element = NonNullable<MonsterTypeDef["element"]>;
 const art = {
-  water: { name: "น้ำ", url: new URL("../../../../../data/Monster/meadow-levels/elements/water.svg", import.meta.url).href },
-  plant: { name: "พืช", url: new URL("../../../../../data/Monster/meadow-levels/elements/plant.svg", import.meta.url).href },
-  earth: { name: "ดิน", url: new URL("../../../../../data/Monster/meadow-levels/elements/earth.svg", import.meta.url).href },
-  wind: { name: "ลม", url: new URL("../../../../../data/Monster/meadow-levels/elements/wind.svg", import.meta.url).href },
-  normal: { name: "ปกติ", url: new URL("../../../../../data/Monster/meadow-levels/elements/normal.svg", import.meta.url).href },
-  fire: { name: "ไฟ", url: new URL("../../../../../data/Monster/meadow-levels/elements/fire.svg", import.meta.url).href },
-} satisfies Record<Element, { name: string; url: string }>;
+  water: new URL("../../../../../data/Monster/meadow-levels/elements/water.svg", import.meta.url).href,
+  plant: new URL("../../../../../data/Monster/meadow-levels/elements/plant.svg", import.meta.url).href,
+  earth: new URL("../../../../../data/Monster/meadow-levels/elements/earth.svg", import.meta.url).href,
+  wind: new URL("../../../../../data/Monster/meadow-levels/elements/wind.svg", import.meta.url).href,
+  normal: new URL("../../../../../data/Monster/meadow-levels/elements/normal.svg", import.meta.url).href,
+  fire: new URL("../../../../../data/Monster/meadow-levels/elements/fire.svg", import.meta.url).href,
+} satisfies Record<Element, string>;
 const images = new Map<Element, HTMLImageElement>();
 
-export function monsterCaption(typeId: string, selected: boolean): string {
+export function monsterCaption(typeId: string): string {
   const def = MONSTER_TYPES[typeId];
   if (!def) return "";
   const level = def.level ? `Lv. ${def.level}` : "";
-  const element = art[def.element ?? "normal"].name;
-  return [level, selected ? def.name : "", element].filter(Boolean).join("  ");
+  return [level, def.name].filter(Boolean).join("  ");
 }
 
 /** Shared with the classic minimap. Decode each approved medal only once. */
@@ -25,7 +24,7 @@ export function drawElement(ctx: CanvasRenderingContext2D, typeId: string, x: nu
   let image = images.get(kind);
   if (!image) {
     image = new Image();
-    image.src = art[kind].url;
+    image.src = art[kind];
     images.set(kind, image);
   }
   if (!image.complete || !image.naturalWidth) return false;

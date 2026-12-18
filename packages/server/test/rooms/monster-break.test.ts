@@ -1,4 +1,4 @@
-// (G6.10 แชมป์ 15 ธ.ค. 2026) โล่มอน BREAK สตัน โบนัส ในห้องแมพจริง · เปิดสวิตช์ monsterBreak เฉพาะในทดสอบ (เกมจริงยังปิด)
+// (G6.10 แชมป์ 15 ธ.ค. 2026) โล่มอน BREAK สตัน โบนัส ในห้องแมพจริง · ทดสอบทั้งกรณีเปิดและปิด
 // ค่าโล่สไลม์ 42 สตัน 1150 โบนัส 35% เป็นค่าทดลอง ยังไม่อนุมัติ · Warrior Lv.1 ตีปกติ 18 → 24 → 36 สกิล 74 (ตัวสุ่ม 0.1 ไม่ติดคริติคอล)
 import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
@@ -35,7 +35,7 @@ const swing = (room: FieldRoom, p: TestPlayer, kind: "basic" | "skill" = "basic"
   sendAndWait(room, p, C2S.attack, { requestId: newRequestId(), kind, ...aim });
 const playerId = (room: FieldRoom, p: TestPlayer) => room.state.players.get(p.sessionId)!.id;
 
-test("ปิดสวิตช์ (ค่าเริ่มของเกมจริง): ไม่มีโล่ ไม่มีช่องโล่ใน event ดาเมจเข้า HP ตรงแบบเดิม", async () => {
+test("ปิดสวิตช์เฉพาะห้องทดสอบ: ไม่มีโล่ ไม่มีช่องโล่ใน event ดาเมจเข้า HP ตรงแบบเดิม", async () => {
   const { room } = await breakRoom(false);
   const a = await join(colyseus, room, "key-off-a", "A");
   const slime = room.monster(SLIME)!;

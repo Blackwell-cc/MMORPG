@@ -455,7 +455,6 @@ class PlaceholderMonster implements MonsterSprite {
 
 class PlaceholderDrop implements DropSprite {
   private readonly box: Phaser.GameObjects.Rectangle;
-  private readonly hint: Phaser.GameObjects.Text;
   private readonly root: Phaser.GameObjects.Container;
   private claim: DropClaim | undefined;
 
@@ -469,11 +468,6 @@ class PlaceholderDrop implements DropSprite {
           .setOrigin(0, 0.5),
       );
     }
-    this.hint = scene.add
-      .text(0, -16, "F", { fontFamily: FONT, fontSize: "13px", color: "#ffe066", stroke: "#000000", strokeThickness: 3, resolution: TEXT_RES })
-      .setOrigin(0.5, 1)
-      .setVisible(false);
-    parts.push(this.hint);
     this.root = scene.add.container(0, 0, parts).setDepth(DEPTH.drop);
   }
 
@@ -488,7 +482,7 @@ class PlaceholderDrop implements DropSprite {
   }
 
   setInRange(inRange: boolean): void {
-    this.hint.setVisible(inRange);
+    this.box.setStrokeStyle(2, inRange ? 0xffe066 : COLOR.outline);
   }
 
   destroy(): void {
