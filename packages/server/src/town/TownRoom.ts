@@ -255,8 +255,8 @@ export class TownRoom extends Room<{ state: FieldState }> {
       rt = this.createRuntime(client.sessionId, progress, ticket, growth, equipped);
       rt.state.mageTrial = mageTrial;
       rt.growth.trialMage = mageTrial;
-      // (G4.20 ทีม H) สวิตช์ค่าพลังเปิด: HP สูงสุดตามสูตรเดียวกับห้องทุ่ง · ปิด = แบบเดิม
-      if (rt.growth.combatLive) rt.state.hp = rt.state.maxHp = seatCombatStats(rt.growth, rt.state.level).maxHp;
+      // (G4.20 G4.21 ทีม H) HP สูงสุดสูตรเดียวกับห้องทุ่งเสมอ: นับหัวใจเหล็ก · สวิตช์ค่าพลังเปิด = นับ VIT และอาชีพด้วย
+      rt.state.hp = rt.state.maxHp = seatCombatStats(rt.growth, rt.state.level).maxHp;
     }
     this.runtimes.set(rt.sessionId, rt);
     this.state.players.set(rt.sessionId, rt.state);
@@ -562,13 +562,11 @@ export class TownRoom extends Room<{ state: FieldState }> {
       frozen: this.exits.isFrozen(rt.playerId, this.readClock()),
       room: "TownRoom",
     });
-    // (G4.20 ทีม H) สวิตช์ค่าพลังเปิด: VIT และหัวใจเหล็กเปลี่ยน HP สูงสุด (HP ปัจจุบันเพิ่มเท่าที่สูงสุดเพิ่ม เหมือนห้องทุ่ง)
-    if (rt.growth.combatLive) {
-      const p = rt.state;
-      const max = seatCombatStats(rt.growth, p.level).maxHp;
-      if (p.hp > 0) p.hp = Math.min(max, p.hp + Math.max(0, max - p.maxHp));
-      p.maxHp = max;
-    }
+    // (G4.20 G4.21 ทีม H) หัวใจเหล็ก รีเซ็ต และ VIT (สวิตช์ค่าพลังเปิด) เปลี่ยน HP สูงสุด: HP ปัจจุบันเพิ่มเท่าที่สูงสุดเพิ่ม เหมือนห้องทุ่ง
+    const p = rt.state;
+    const max = seatCombatStats(rt.growth, p.level).maxHp;
+    if (p.hp > 0) p.hp = Math.min(max, p.hp + Math.max(0, max - p.maxHp));
+    p.maxHp = max;
   }
 
   private async handleSell(client: Client, raw: unknown) {
