@@ -36,6 +36,7 @@ const MAP_ART_DIRS: Readonly<Record<string, string>> = {
   "hollowwood-01": "art/hollowwood/",
   "forest-stairs-01": "art/forest-stairs-01/",
   "windmill-bluff-01": "art/windmill-bluff-01/",
+  "wildwood-01": "art/wildwood-01/",
   "sun-ruins-01": "art/sun-ruins-01/",
   "plum-ridge-01": "art/plum-ridge-01/",
   "bell-pines-01": "art/bell-pines-01/",
@@ -80,6 +81,7 @@ interface TileSpec {
 }
 
 interface SpriteSpec {
+  canopyAlpha?: number; // Optional opacity for wide canopies while the player is behind them.
   spin?: boolean; // detached mill sails, centered on their bearing
   id: string;
   file: string;
@@ -672,16 +674,19 @@ export class MapArt {
         this.fade.delete(o.index);
         continue;
       }
+      const canopy = o.spec.canopyAlpha;
       const covers =
         focus !== undefined &&
         o.p.y > focus.y &&
-        (this.fadeV69
+        (canopy !== undefined
+          ? focus.y >= o.top && focus.x >= o.left && focus.x <= o.right
+          : this.fadeV69
           ? o.p.y - focus.y < o.ay &&
             Math.abs(o.p.x - focus.x) < o.spec.worldWidth * 0.47 &&
             !(o.p.id === "gate" && Math.abs(focus.x - o.p.x) < 100 && focus.y > o.p.y - 50)
           : o.p.y - focus.y < o.spec.worldHeight * 0.87 && Math.abs(o.p.x - focus.x) < o.spec.worldWidth * 0.4);
       const faded = this.fadeV69 ? (o.spec.worldWidth > V69_WIDE ? V69_FADE_WIDE : V69_FADE_SMALL) : FADE_ALPHA;
-      const target = covers ? faded : 1;
+      const target = covers ? (canopy ?? faded) : 1;
       const prev = this.fade.get(o.index) ?? target;
       const alpha = prev < target ? Math.min(target, prev + step) : Math.max(target, prev - step);
       if (alpha >= 1) this.fade.delete(o.index);
