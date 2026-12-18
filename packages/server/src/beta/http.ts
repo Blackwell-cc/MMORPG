@@ -14,6 +14,7 @@ import { betaLog, betaLogFileStats, maskIp } from "./log.ts";
 import { WINDOW_MS, serverStats, serverWindows } from "./instrument.ts";
 import { activeCommitTiming } from "../persistence/commit-timing.ts";
 import { combatStatsOn } from "../growth/combat-stats.ts";
+import { trialClassesAllowed, trialClassesOn } from "../trial-classes.ts";
 
 /** ส่วนที่ใช้ของแอป express (ไม่ต้องพึ่งชนิดข้อมูลของ express) */
 export interface MiddlewareHost {
@@ -169,6 +170,8 @@ export function healthBody(opts: BetaHttpOptions, startedAt: number, windowsSinc
     node: process.version,
     // (G4.20 ทีม H) สวิตช์ค่าพลัง Warrior UPCLASS_COMBAT_STATS เปิดไหม · ใช้ตรวจหลัง deploy ว่าค่าถึงเซิร์ฟเวอร์จริง
     combatStats: combatStatsOn(),
+    // (G18.29 ทีม H) สวิตช์คลาสทดลอง UPCLASS_TRIAL_CLASSES เปิดไหม · ใช้ตรวจหลัง deploy
+    trialClasses: trialClassesOn(),
     // (G18.24 แชมป์) เวลา COMMIT ต่อรายการ เฉพาะตอนตั้ง UPCLASS_COMMIT_TIMING=1 · ไม่ตั้ง = ไม่มีช่องนี้
     ...(activeCommitTiming() ? { commits: activeCommitTiming()!.snapshot() } : {}),
     // (G17.22) ไฟล์บันทึก: จำนวนบรรทัด ข้อผิดพลาด บรรทัดที่ทิ้ง (ไม่บอกที่อยู่ไฟล์)
@@ -199,7 +202,8 @@ export function mountBetaHttp(app: MiddlewareHost, opts: BetaHttpOptions): void 
     try {
       if (path === "/health" && (method === "GET" || method === "HEAD")) return sendJson(res, 200, healthBody(opts, startedAt, windowsParam(query)));
       if (path === BETA_INFO_PATH && method === "GET") {
-        const info: BetaInfo = { beta: opts.production, inviteRequired: inviteGate().required, version: opts.version };
+        // (G18.29) trialClasses = หน้าเกมพาไปหน้าเลือก Warrior Mage Archer (ทดลอง) · ปิด = Warrior อย่างเดียวเหมือนเดิม
+        const info: BetaInfo = { beta: opts.production, inviteRequired: inviteGate().required, version: opts.version, trialClasses: trialClassesAllowed() };
         return sendJson(res, 200, info);
       }
       if (path === BETA_INVITE_PATH && method === "POST") {

@@ -49,6 +49,8 @@ export interface BetaInfo {
   inviteRequired: boolean;
   /** รุ่นที่ build (commit) */
   version: string;
+  /** (G18.29) เซิร์ฟเวอร์รับ Mage และ Archer ทดลอง (UPCLASS_TRIAL_CLASSES) · ไม่มีหรือ false = Warrior อย่างเดียว */
+  trialClasses?: boolean;
 }
 
 export type InviteCheckResult = { ok: true } | { ok: false; reason: InviteRejectReason; message: string };
