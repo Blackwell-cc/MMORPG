@@ -319,3 +319,22 @@ test("G4.15 หัวใจเหล็กคิดจาก HP ฐานคร�
   assert.equal(back.growths[0]!.skillRanks["warrior.heart"], 1);
   assert.equal(state().maxHp, max);
 });
+
+test("G4.21 เมืองนับหัวใจเหล็กเหมือนทุ่ง: ลงในเมืองแล้ว HP สูงสุดขึ้นทันที · เข้าเมืองใหม่ยังนับ (สวิตช์ค่าพลังปิด)", async () => {
+  const key = "growth-heart-town";
+  const { playerId } = await services.save.loadOrCreatePlayer(key, "Heart");
+  await services.save.applyKillReward({ rewardId: "seed-heart-town", playerId, expGained: 0, newLevel: 1, newExp: 0, newJobLevel: 3, newJobExp: 0 });
+  const { room } = await makeTown();
+  const a = await enterTown(room, key);
+  const state = () => room.state.players.get(a.sessionId)!;
+  const base = state().maxHp;
+  const max = Math.round(base * 1.03);
+  assert.equal((await learn(a, "heart-town-1", { "warrior.steadfast": 2, "warrior.heart": 1 })).msg.spent, 2);
+  assert.deepEqual([state().maxHp, state().hp], [max, max]);
+  await a.sdk.leave();
+  const second = await makeTown();
+  const b = await enterTown(second.room, key);
+  const again = second.room.state.players.get(b.sessionId)!;
+  assert.deepEqual([again.maxHp, again.hp], [max, max], "เข้าเมืองใหม่ HP สูงสุดเท่าห้องทุ่ง");
+  await b.sdk.leave();
+});
