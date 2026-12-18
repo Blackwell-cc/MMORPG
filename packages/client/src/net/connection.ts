@@ -613,6 +613,9 @@ export class ColyseusLink implements GameLink {
     Object.assign(room.reconnection, reconnectPlan(RECONNECT_WINDOW_SECONDS), { minUptime: 1000 });
     this.tokens.save(room.reconnectionToken);
 
+    room.onStateChange(() => {
+      if (this.room === room) this.emitter.emit("fieldPatch");
+    });
     room.onMessage(S2C.action, (e) => this.emitter.emit("action", e));
     room.onMessage(S2C.mageBolt, (e) => this.emitter.emit("mageBolt", e));
     room.onMessage(S2C.hit, (e) => this.emitter.emit("hit", e));
