@@ -14,13 +14,19 @@ import { HOLLOWWOOD_01 as forestBase } from "./hollowwood.generated.ts";
 import { MILL_BASE, AMBER_BASE } from "./windmill-bluff.generated.ts";
 import { CAMP_BASE } from "./caravan-camp.generated.ts";
 import { FOREST_STAIRS, WATCHTOWER as towerBase } from "./west-fields.generated.ts";
+import { SUN_BASE } from "./sun-ruins.generated.ts";
 import { PLUM_BASE } from "./plum-ridge.generated.ts";
 import { openPlumArch } from "./plum-gates.ts";
 import { PINES_BASE } from "./bell-pines.generated.ts";
 import { CRYSTAL_BASE } from "./crystal-cavern.generated.ts";
-import { PLUM_OPEN, PINES_OPEN, CRYSTAL_OPEN, AMBER_OPEN, MILL_OPEN, CAMP_OPEN, WEST_OPEN, HOLLOWWOOD_OPEN } from "./west-access.ts";
+import { SUN_OPEN, PLUM_OPEN, PINES_OPEN, CRYSTAL_OPEN, AMBER_OPEN, MILL_OPEN, CAMP_OPEN, WEST_OPEN, HOLLOWWOOD_OPEN } from "./west-access.ts";
 export { FOREST_STAIRS };
-export const PLUM_RIDGE: MapLayout = /* @__PURE__ */ (() => PLUM_OPEN ? PLUM_BASE : {
+export const SUN_RUINS: MapLayout = /* @__PURE__ */ (() => SUN_OPEN ? SUN_BASE : {
+  ...SUN_BASE, links:SUN_BASE.links!.map(g=>({...g,to:null})),
+})();
+export const PLUM_RIDGE: MapLayout = /* @__PURE__ */ (() => SUN_OPEN ? {
+  ...PLUM_BASE, links:PLUM_BASE.links!.map(g=>g.id==="ruins" ? {...g,to:SUN_BASE.id,label:"ซากนครสุริยศิลา"} : g),
+} : PLUM_OPEN ? PLUM_BASE : {
   ...PLUM_BASE, links:PLUM_BASE.links!.map(g=>({...g,to:null})),
 })();
 export const BELL_PINES: MapLayout = /* @__PURE__ */ (() => (PLUM_OPEN ? {
@@ -154,6 +160,7 @@ export const MAP_LAYOUTS: Readonly<Record<string, MapLayout>> = { [MEADOW_01.id]
   ...(CAMP_OPEN ? { [CARAVAN_CAMP.id]: CARAVAN_CAMP } : {}),
   ...(MILL_OPEN ? { [WINDMILL_BLUFF.id]: WINDMILL_BLUFF } : {}),
   ...(AMBER_OPEN ? { [AMBER_ROOT.id]: AMBER_ROOT } : {}),
+  ...(SUN_OPEN ? { [SUN_RUINS.id]: SUN_RUINS } : {}),
   ...(PLUM_OPEN ? { [PLUM_RIDGE.id]: PLUM_RIDGE } : {}),
   ...(PINES_OPEN ? { [BELL_PINES.id]: BELL_PINES } : {}),
   ...(CRYSTAL_OPEN ? { [CRYSTAL_CAVERN.id]: CRYSTAL_CAVERN } : {}),
