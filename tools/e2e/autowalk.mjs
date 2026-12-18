@@ -11,6 +11,15 @@
 //   a4. เป้าในกระเป๋า / NPC ที่ไม่มี: คืน false ไม่เดิน
 //   a5. จากเมืองนำทางไปสไลม์ในทุ่ง: ข้ามประตูแล้วหยุดในระยะตีของสไลม์ ไม่ส่งคำขอตีเอง จบ arrived
 //   a6. ไม่มี error ในหน้าเว็บ
+//
+// (G2.10 แชมป์ 18 ธ.ค.) --mode town: เกิดในเมือง (เซิร์ฟเวอร์ใส่ --start-map town-01)
+//   node --import tsx tools/e2e/test-server.mts --port 2731 --save <ไฟล์ทิ้งได้> --start-map town-01
+//   node tools/e2e/autowalk.mjs --mode town --client http://localhost:5229 --port 2731 --out <โฟลเดอร์>
+//   t1–t4.  จากจุดเกิด (3840,1260) นำทางไปมีนา พริม โทบี้ และประตูทุ่ง
+//   t5.     จากทุ่งนำทางกลับเมือง มาถึงจุดมาถึงของประตู
+//   t6–t9.  จากจุดมาถึง (6060,785) นำทางไปมีนา พริม โทบี้ และประตูทุ่ง
+//   ทุกข้อ: จบ arrived · NPC = เซิร์ฟเวอร์ตอบรับการคุย (ไม่ "ไกลเกิน") · ไม่เข้าวงประตูไหนเลยยกเว้นข้อที่เป้าคือประตู · ไม่เกิน 45 วินาที
+//   t10.    ไม่มี error ในหน้าเว็บ
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -26,6 +35,7 @@ const CLIENT = opt("client", "http://localhost:5229").replace(/\/$/, "");
 const GAME_PORT = Number(opt("port", "2729"));
 const SIZE = opt("size", "1366x768");
 const [W, H] = SIZE.split("x").map(Number);
+const MODE = opt("mode", "meadow");
 const OUT = path.resolve(opt("out", path.join(os.tmpdir(), `upclass-autowalk-${Date.now()}`)));
 const GL = opt("gl", process.platform === "win32" ? "d3d11" : "swiftshader");
 const GL_FLAGS = { d3d11: ["--use-angle=d3d11", "--ignore-gpu-blocklist", "--enable-gpu"], swiftshader: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }[GL] ?? [];
@@ -35,6 +45,11 @@ if (GAME_PORT === 2567) {
 }
 fs.mkdirSync(OUT, { recursive: true });
 
+// (แชมป์ 17 ธ.ค.) main มี G1.2 ตั้งชื่อตอนเข้าครั้งแรก: กดยืนยันชื่อที่เติมไว้ (จาก e336369d แบบ town.mjs)
+const AUTO_NAME_JS = `(() => { setInterval(() => { try {
+  const n = globalThis.__upclass?.naming?.(); if (!n || n.flow.phase !== "editing") return;
+  if (n.flow.error === "taken") n.flow.setText(n.flow.text + Math.floor(Math.random() * 10));
+  n.submit(); } catch {} }, 150); })()`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const T0 = Date.now();
 const log = (...m) => console.log(`[${((Date.now() - T0) / 1000).toFixed(1).padStart(6)}s]`, ...m);
@@ -142,6 +157,7 @@ async function launch() {
   await page.send("Page.enable");
   await page.send("Runtime.enable");
   await page.send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 1, mobile: false });
+  await page.send("Page.addScriptToEvaluateOnNewDocument", { source: AUTO_NAME_JS });
   return { page, proc, debugPort, exited: new Promise((r) => proc.once("exit", r)) };
 }
 
@@ -198,9 +214,109 @@ const key = async (page, code, key, vk, holdMs = 0) => {
   await page.send("Input.dispatchKeyEvent", { type: "keyUp", code, key, windowsVirtualKeyCode: vk });
 };
 
+/** (G2.10) นำทางในเมืองจากจุดเกิดและจุดมาถึงจากทุ่ง */
+async function townTour(page) {
+  const SPAWN = { x: 3840, y: 1260 };
+  const ARRIVAL = { x: 6060, y: 785 };
+  const NPCS = [
+    ["mina", "guild-clerk"],
+    ["prim", "potion-seller"],
+    ["toby", "town-buyer"],
+  ];
+  const closeDialogs = async () => {
+    for (let i = 0; i < 2; i++) {
+      await key(page, "Escape", "Escape", 27, 40);
+      await sleep(250);
+    }
+  };
+  const goTo = async (p) => {
+    const r = await walk(page, p.x, p.y, 60_000);
+    return `ไป (${p.x}, ${p.y}) ${r.stop} ที่ ${JSON.stringify(r.at)}`;
+  };
+  /** นำทาง 1 ครั้ง: คืนผลจบ เวลา ตั๋วย้ายแมพที่เพิ่ม แมพสุดท้าย */
+  const guide = async (target, timeoutMs = 90_000) => {
+    await page.eval("globalThis.__awEnds = []");
+    const ticketsBefore = await tickets(page);
+    const talksBefore = (await page.read("__upclass.town.interactLog().length")) ?? 0;
+    const t0 = Date.now();
+    const ok = await startWalk(page, target);
+    await waitFor("นำทางจบ", async () => (await walking(page)) === false, timeoutMs, 200);
+    await sleep(1200);
+    const r = await lastWalk(page);
+    const talks = (await page.read(`__upclass.town.interactLog().slice(${talksBefore})`)) ?? [];
+    return { ok, r, s: (Date.now() - t0) / 1000, newTickets: (await tickets(page)) - ticketsBefore, map: await mapOf(page), talks, at: round(await me(page)) };
+  };
+  const npcCase = async (id, from, [name, npcId]) => {
+    try {
+      const g = await guide({ kind: "npc", mapId: "town-01", npcId });
+      const talk = g.talks.find((e) => e.npcId === npcId);
+      await page.shot(`${id}-${name}`);
+      check(id, `จาก${from}นำทางไป ${name}: ถึง คุยได้ ไม่เข้าประตู`,
+        g.ok === true && g.r.end === "arrived" && talk?.ok === true && g.newTickets === 0 && g.map === "town-01" && g.s <= 45,
+        `เริ่ม ${g.ok} · จบ ${g.r.end} (${g.r.stop}) · ${g.s.toFixed(1)} วินาที · คุย ${JSON.stringify(g.talks.map((e) => ({ npc: e.npcId, ok: e.ok, reason: e.reason })))} · ตั๋วย้ายแมพเพิ่ม ${g.newTickets} · แมพ ${g.map} · หยุดที่ ${JSON.stringify(g.at)}`);
+    } catch (err) {
+      await page.shot(`${id}-fail`);
+      check(id, `จาก${from}นำทางไป ${name}`, false, err.message);
+    }
+    await closeDialogs();
+  };
+  const gateCase = async (id, from) => {
+    try {
+      const g = await guide({ kind: "gate", mapId: "town-01", toMapId: "meadow-01" });
+      const last = await page.read("__upclass.town.transferLog().at(-1) ?? false");
+      check(id, `จาก${from}นำทางไปประตูทุ่ง: เข้าประตูทุ่งเท่านั้น`,
+        g.ok === true && g.r.end === "arrived" && g.newTickets === 1 && last?.linkId === "meadow-gate" && g.map === "meadow-01" && g.s <= 45,
+        `เริ่ม ${g.ok} · จบ ${g.r.end} (${g.r.stop}) · ${g.s.toFixed(1)} วินาที · ตั๋วเพิ่ม ${g.newTickets} ประตู ${last?.linkId} · แมพ ${g.map}`);
+    } catch (err) {
+      await page.shot(`${id}-fail`);
+      check(id, `จาก${from}นำทางไปประตูทุ่ง`, false, err.message);
+    }
+  };
+  const back = async (p) => log(await goTo(p).catch((e) => `กลับจุดเริ่มไม่สำเร็จ ${e.message}`));
+
+  await page.shot("t0-spawn");
+  for (const [i, n] of NPCS.entries()) {
+    await back(SPAWN);
+    await npcCase(`t${i + 1}`, "จุดเกิด", n);
+  }
+  await back(SPAWN);
+  await gateCase("t4", "จุดเกิด");
+  try {
+    await waitFor("อยู่ในทุ่ง", async () => (await mapOf(page)) === "meadow-01", 20_000, 300);
+    await sleep(1500);
+    const g = await guide({ kind: "gate", mapId: "meadow-01", toMapId: "town-01" }, 150_000);
+    await waitFor("กลับเมือง", async () => (await mapOf(page)) === "town-01" && (await me(page)), 20_000, 300);
+    await sleep(1500);
+    const at = round(await me(page));
+    check("t5", "จากทุ่งนำทางกลับเมือง: มาถึงหน้าประตูทุ่งฝั่งเมือง", g.ok === true && g.r.end === "arrived" && dist(at, ARRIVAL) <= 60,
+      `เริ่ม ${g.ok} · จบ ${g.r.end} (${g.r.stop}) · ${g.s.toFixed(1)} วินาที · มาถึง ${JSON.stringify(at)}`);
+  } catch (err) {
+    await page.shot("t5-fail");
+    check("t5", "จากทุ่งนำทางกลับเมือง", false, err.message);
+  }
+  for (const [i, n] of NPCS.entries()) {
+    if (i > 0) await back(ARRIVAL);
+    await npcCase(`t${i + 6}`, "จุดมาถึง", n);
+  }
+  await back(ARRIVAL);
+  await gateCase("t9", "จุดมาถึง");
+  check("t10", "ไม่มี error ในหน้าเว็บ", page.errors.length === 0, page.errors.length ? page.errors.slice(0, 3).join(" | ") : "ไม่มี");
+}
+
 const br = await launch();
 const page = br.page;
 try {
+  if (MODE === "town") {
+    log(`autowalk.mjs --mode town · ${CLIENT} · เซิร์ฟเวอร์ ${GAME_PORT} · ${SIZE} · ผลที่ ${OUT}`);
+    const q = new URLSearchParams({ mute: "1", slot: `awt${String(Date.now()).slice(-6)}`, name: "TownWalk", port: String(GAME_PORT) });
+    await page.send("Page.navigate", { url: `${CLIENT}/?${q}` });
+    await waitFor("เข้าเมือง", async () => {
+      const v = await page.read("__upclass.view()");
+      return v?.status === "connected" && v.mapId === "town-01" && v.players.some((p) => p.self) ? v : undefined;
+    }, 60_000, 300);
+    await sleep(2000);
+    await townTour(page);
+  } else {
   log(`autowalk.mjs · ${CLIENT} · เซิร์ฟเวอร์ ${GAME_PORT} · ${SIZE} · ผลที่ ${OUT}`);
   const q = new URLSearchParams({ mute: "1", slot: `aw${String(Date.now()).slice(-6)}`, name: "WalkCheck", port: String(GAME_PORT) });
   await page.send("Page.navigate", { url: `${CLIENT}/?${q}` });
@@ -295,6 +411,7 @@ try {
   }
 
   check("a6", "ไม่มี error ในหน้าเว็บ", page.errors.length === 0, page.errors.length ? page.errors.slice(0, 3).join(" | ") : "ไม่มี");
+  }
 } finally {
   await closeChrome(br);
   const pass = results.filter((r) => r.ok).length;
