@@ -3,7 +3,8 @@ const rad=Math.PI/180
 // Each fit is immutable during playback. The class only supplies a solved rig.
 export function fit(image,item){
  const [w,h]=layout.canvas
- if(!image.width||!image.height||Math.abs(image.width*h-image.height*w)>Math.max(w,h))
+ // PNG export may round the two axes independently by a pixel.
+ if(!image.width||!image.height||Math.abs(image.width*h-image.height*w)>(w+h))
    throw Error('ใช้ภาพโปร่งใสตามสัดส่วน '+w+' × '+h)
  const [ox,oy]=layout.origin
  const texture=prepare(image,item.tint)
