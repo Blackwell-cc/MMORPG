@@ -7,7 +7,7 @@ import { mountBetaHttp, type MiddlewareHost } from "./http.ts";
 import { INVITE_REJECT_CODE, SERVER_FULL_CODE } from "@upclass/shared/beta.ts";
 import { admitJoin, instrumentRoom, startLoopMonitor } from "./instrument.ts";
 import { InviteGate, setInviteGate } from "./invite.ts";
-import { betaLog, enableBetaLog } from "./log.ts";
+import { betaLog, enableBetaLog, flushBetaLogFileSync } from "./log.ts";
 
 /**
  * CORS ของการจับคู่ห้อง (/matchmake): โหมดจริงตอบเฉพาะ origin ที่ตั้งไว้ หรือ origin ของเซิร์ฟเวอร์เอง
@@ -98,5 +98,9 @@ export function betaServerSetup(cfg: BetaConfig, opts: { startedAt?: number; log
 
 /** บันทึกข้อผิดพลาดที่หลุดถึงระดับโปรเซส (ไม่เปลี่ยนพฤติกรรมเดิมของ Node: แค่ดูแล้วปล่อยต่อ) */
 export function watchProcessErrors(): void {
-  process.on("uncaughtExceptionMonitor", (err, origin) => betaLog("error", { where: origin, error: err }));
+  process.on("uncaughtExceptionMonitor", (err, origin) => {
+    betaLog("error", { where: origin, error: err });
+    // (G17.22) โปรเซสกำลังล้ม: เขียนบรรทัดที่ค้างลงไฟล์บันทึกทันที
+    flushBetaLogFileSync();
+  });
 }

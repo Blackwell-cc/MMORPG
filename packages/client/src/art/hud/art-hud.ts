@@ -61,7 +61,6 @@ import {
   cooldownFace,
   cooldownKey,
   expText,
-  facingFrom,
   formatCount,
   hpText,
   mpText,
@@ -349,8 +348,6 @@ export class ArtHud implements HudView {
   private dashFace: CooldownFace = cooldownFace(0, 0);
   private minimap?: MinimapView;
   private zoom: number = MINI_ZOOM.start;
-  private facing: 1 | -1 = 1;
-  private lastSelfX?: number;
   private miniPx = 0;
   /** กรอบมุมกล้องที่วาดรอบล่าสุด (หน่วยช่องมินิแมป) ไว้ให้สคริปต์ทดสอบเทียบกับกล้องจริง */
   private miniFrameNow?: { pr: MiniProjection; view?: { x: number; y: number; width: number; height: number }; rect?: MiniRect };
@@ -639,10 +636,6 @@ export class ArtHud implements HudView {
   }
 
   setMinimap(view: MinimapView): void {
-    if (view.self) {
-      this.facing = facingFrom(this.lastSelfX, view.self.x, this.facing);
-      this.lastSelfX = view.self.x;
-    }
     this.minimap = view;
     // Keep the east gate visible at the camera boundary. Controls still work at full opacity.
     const east = view.mapId === "meadow-01" ? FIELD_LINKS.find(g => g.id === "crystal-gate")
@@ -1495,10 +1488,12 @@ export class ArtHud implements HudView {
     if (v.self) {
       const a = miniPoint(v.self, pr);
       c.save();
+      // A stationary person glyph keeps the exact feet position readable in all directions.
       c.translate(a.x, a.y);
-      c.scale(this.facing, 1);
-      glyph("M13 0L-10 -10L-6 0L-10 10Z", "#ffe066", "#18231e", 2.7);
-      glyph("M9 0L-7 -7L-4 0Z", "#fff8c2", null);
+      circle(0, 0, 13, "#062824", "#051913", 2);
+      circle(0, 0, 11.5, "#067671", "#ffe39c", 2.2);
+      circle(0, -3.2, 3.8, "#fff9e0");
+      glyph("M-7 6C-7 -1 7 -1 7 6Q0 9 -7 6Z", "#fff9e0", null);
       c.restore();
     }
     c.save();

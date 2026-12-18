@@ -1,0 +1,1934 @@
+{
+  "monsters": {
+    "leaf-slime": {
+      "name": "สไลม์ใบไม้",
+      "range": [
+        1,
+        4
+      ]
+    },
+    "puffcap": {
+      "name": "เห็ดปุ๊กปิ๊ก",
+      "range": [
+        2,
+        5
+      ]
+    },
+    "sprout-bun": {
+      "name": "กระต่ายใบอ่อน",
+      "range": [
+        3,
+        6
+      ]
+    },
+    "pebble-crab": {
+      "name": "ปูหินลำธาร",
+      "range": [
+        4,
+        8
+      ]
+    },
+    "acorn-beetle": {
+      "name": "ด้วงลูกโอ๊ก",
+      "range": [
+        6,
+        10
+      ]
+    },
+    "rookie-goblin": {
+      "name": "กอบลินฝึกหัด",
+      "range": [
+        8,
+        12
+      ]
+    },
+    "thorn-chestnut": {
+      "name": "เกาลัดหนาม",
+      "range": [
+        10,
+        12
+      ]
+    },
+    "longwing-hornet": {
+      "name": "แตนปีกยาว",
+      "range": [
+        11,
+        13
+      ]
+    },
+    "bank-finskip": {
+      "name": "ปลาครีบค้ำ",
+      "range": [
+        12,
+        14
+      ]
+    },
+    "log-grub": {
+      "name": "หนอนขอนไม้",
+      "range": [
+        13,
+        15
+      ]
+    },
+    "slate-pangolin": {
+      "name": "ตัวนิ่มเกล็ดหิน",
+      "range": [
+        14,
+        16
+      ]
+    },
+    "maple-fang": {
+      "name": "เขี้ยวเมเปิล",
+      "range": [
+        15,
+        17
+      ]
+    }
+  },
+  "items": [
+    {
+      "key": "mat.slime-jelly",
+      "id": "mat.slime-jelly",
+      "name": "เยลลี่สไลม์",
+      "map": "meadow-01",
+      "pool": "material",
+      "icon": "../../art/final/items-v93/png/jelly.png",
+      "fresh": false,
+      "sell": 2,
+      "sources": [
+        {
+          "monster": "leaf-slime",
+          "chance": 0.8,
+          "min": 1,
+          "max": 2
+        }
+      ]
+    },
+    {
+      "key": "herb.hibiscus",
+      "id": "herb.hibiscus",
+      "name": "กลีบชบาแดง",
+      "map": "meadow-01",
+      "pool": "herb",
+      "icon": "../../art/final/youngleaf-icons-v1/png/hibiscus.png",
+      "fresh": false,
+      "sell": 2,
+      "sources": [
+        {
+          "monster": "leaf-slime",
+          "chance": 0.22,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "sprout-bun",
+          "chance": 0.26,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "pebble-crab",
+          "chance": 0.3,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "meadow.clear-seed",
+      "id": "meadow.clear-seed",
+      "name": "เมล็ดใส",
+      "map": "meadow-01",
+      "pool": "trade",
+      "icon": "../../art/final/youngleaf-icons-v1/png/clear-seed.png",
+      "fresh": false,
+      "sell": 2,
+      "sources": [
+        {
+          "monster": "leaf-slime",
+          "chance": 0.15,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "meadow.dew",
+      "id": "meadow.dew",
+      "name": "หยดน้ำค้าง",
+      "map": "meadow-01",
+      "pool": "collectible",
+      "icon": "../../art/final/youngleaf-icons-v1/png/dew.png",
+      "fresh": false,
+      "sell": 6,
+      "sources": [
+        {
+          "monster": "leaf-slime",
+          "chance": 0.03,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "meadow.jelly-pearl",
+      "id": "meadow.jelly-pearl",
+      "name": "ไข่มุกวุ้น",
+      "map": "meadow-01",
+      "pool": "treasure",
+      "icon": "../../art/final/youngleaf-icons-v1/png/jelly-pearl.png",
+      "fresh": false,
+      "sell": 25,
+      "sources": [
+        {
+          "monster": "leaf-slime",
+          "chance": 0.003,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "hat.leather-cap",
+      "id": "hat.leather-cap",
+      "name": "หมวกหนัง",
+      "map": "meadow-01",
+      "pool": "equipment",
+      "icon": "../../art/final/items-v93/png/cap.png",
+      "fresh": false,
+      "sell": 17,
+      "sources": [
+        {
+          "monster": "leaf-slime",
+          "chance": 0.005,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "fit": 11,
+      "slot": "head",
+      "level": 1,
+      "trial": 0.025,
+      "gradeOdds": [
+        0.01625,
+        0.00625,
+        0.0025,
+        0,
+        0
+      ]
+    },
+    {
+      "key": "ring.amber",
+      "id": "ring.amber",
+      "name": "แหวนอำพัน",
+      "map": "meadow-01",
+      "pool": "mapRare",
+      "icon": "../../art/final/items-v93/png/amber.png",
+      "fresh": false,
+      "sell": 150,
+      "sources": [
+        {
+          "monster": "leaf-slime",
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "puffcap",
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "sprout-bun",
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "pebble-crab",
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "acorn-beetle",
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "rookie-goblin",
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "meadow.purple-mushroom",
+      "id": "meadow.purple-mushroom",
+      "name": "เห็ดม่วง",
+      "map": "meadow-01",
+      "pool": "material",
+      "icon": "../../art/final/items-v93/png/violet.png",
+      "fresh": false,
+      "sell": 2,
+      "sources": [
+        {
+          "monster": "puffcap",
+          "chance": 0.8,
+          "min": 1,
+          "max": 2
+        }
+      ]
+    },
+    {
+      "key": "herb.bluebell",
+      "id": "herb.bluebell",
+      "name": "ดอกระฆังฟ้า",
+      "map": "meadow-01",
+      "pool": "herb",
+      "icon": "../../art/final/youngleaf-icons-v1/png/bluebell.png",
+      "fresh": false,
+      "sell": 2,
+      "sources": [
+        {
+          "monster": "puffcap",
+          "chance": 0.28,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "acorn-beetle",
+          "chance": 0.32,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "rookie-goblin",
+          "chance": 0.36,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "meadow.cap-chip",
+      "id": "meadow.cap-chip",
+      "name": "สะเก็ดหมวกเห็ด",
+      "map": "meadow-01",
+      "pool": "trade",
+      "icon": "../../art/final/youngleaf-icons-v1/png/cap-chip.png",
+      "fresh": false,
+      "sell": 2,
+      "sources": [
+        {
+          "monster": "puffcap",
+          "chance": 0.15,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "meadow.spores",
+      "id": "meadow.spores",
+      "name": "สปอร์เรืองแสง",
+      "map": "meadow-01",
+      "pool": "collectible",
+      "icon": "../../art/final/youngleaf-icons-v1/png/spores.png",
+      "fresh": false,
+      "sell": 7,
+      "sources": [
+        {
+          "monster": "puffcap",
+          "chance": 0.03,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "meadow.glass-shroom",
+      "id": "meadow.glass-shroom",
+      "name": "เห็ดแก้วจิ๋ว",
+      "map": "meadow-01",
+      "pool": "treasure",
+      "icon": "../../art/final/youngleaf-icons-v1/png/glass-shroom.png",
+      "fresh": false,
+      "sell": 30,
+      "sources": [
+        {
+          "monster": "puffcap",
+          "chance": 0.003,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "bottom.traveler-pants",
+      "id": "bottom.traveler-pants",
+      "name": "กางเกงนักเดินทาง",
+      "map": "meadow-01",
+      "pool": "equipment",
+      "icon": "../../art/final/items-v93/png/traveler-pants.png",
+      "fresh": false,
+      "sell": 20,
+      "sources": [
+        {
+          "monster": "puffcap",
+          "chance": 0.006,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "fit": 12,
+      "slot": "legs",
+      "level": 1,
+      "trial": 0.0224,
+      "gradeOdds": [
+        0.01456,
+        0.0056,
+        0.00224,
+        0,
+        0
+      ]
+    },
+    {
+      "key": "meadow.young-leaf",
+      "id": "meadow.young-leaf",
+      "name": "ใบอ่อน",
+      "map": "meadow-01",
+      "pool": "material",
+      "icon": "../../art/final/items-v93/png/leaf.png",
+      "fresh": false,
+      "sell": 3,
+      "sources": [
+        {
+          "monster": "sprout-bun",
+          "chance": 0.85,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "meadow.fluff",
+      "id": "meadow.fluff",
+      "name": "ปุยขนนุ่ม",
+      "map": "meadow-01",
+      "pool": "trade",
+      "icon": "../../art/final/youngleaf-icons-v1/png/fluff.png",
+      "fresh": false,
+      "sell": 3,
+      "sources": [
+        {
+          "monster": "sprout-bun",
+          "chance": 0.15,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "meadow.grass-braid",
+      "id": "meadow.grass-braid",
+      "name": "ดอกหญ้าถัก",
+      "map": "meadow-01",
+      "pool": "collectible",
+      "icon": "../../art/final/youngleaf-icons-v1/png/grass-braid.png",
+      "fresh": false,
+      "sell": 8,
+      "sources": [
+        {
+          "monster": "sprout-bun",
+          "chance": 0.03,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "meadow.clover",
+      "id": "meadow.clover",
+      "name": "โคลเวอร์สี่แฉก",
+      "map": "meadow-01",
+      "pool": "treasure",
+      "icon": "../../art/final/youngleaf-icons-v1/png/clover.png",
+      "fresh": false,
+      "sell": 35,
+      "sources": [
+        {
+          "monster": "sprout-bun",
+          "chance": 0.003,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "top.traveler-outfit",
+      "id": "top.traveler-outfit",
+      "name": "เสื้อนักเดินทาง",
+      "map": "meadow-01",
+      "pool": "equipment",
+      "icon": "../../art/final/items-v93/png/traveler-outfit.png",
+      "fresh": false,
+      "sell": 27,
+      "sources": [
+        {
+          "monster": "sprout-bun",
+          "chance": 0.006,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "fit": 13,
+      "slot": "body",
+      "level": 1,
+      "trial": 0.0112,
+      "gradeOdds": [
+        0.00728,
+        0.0028,
+        0.00112,
+        0,
+        0
+      ]
+    },
+    {
+      "key": "meadow.shell-shard",
+      "id": "meadow.shell-shard",
+      "name": "เศษกระดองหิน",
+      "map": "meadow-01",
+      "pool": "material",
+      "icon": "../../art/proposals/meadow-materials/shell-shard.png",
+      "fresh": true,
+      "sell": 5,
+      "sources": [
+        {
+          "monster": "pebble-crab",
+          "chance": 0.76,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "meadow.wave-pebble",
+      "id": "meadow.wave-pebble",
+      "name": "กรวดลายคลื่น",
+      "map": "meadow-01",
+      "pool": "trade",
+      "icon": "../../art/final/youngleaf-icons-v1/png/wave-pebble.png",
+      "fresh": false,
+      "sell": 3,
+      "sources": [
+        {
+          "monster": "pebble-crab",
+          "chance": 0.15,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "meadow.rainbow-shell",
+      "id": "meadow.rainbow-shell",
+      "name": "เปลือกหอยลายรุ้ง",
+      "map": "meadow-01",
+      "pool": "collectible",
+      "icon": "../../art/final/youngleaf-icons-v1/png/rainbow-shell.png",
+      "fresh": false,
+      "sell": 10,
+      "sources": [
+        {
+          "monster": "pebble-crab",
+          "chance": 0.03,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "meadow.stream-pearl",
+      "id": "meadow.stream-pearl",
+      "name": "มุกลำธาร",
+      "map": "meadow-01",
+      "pool": "treasure",
+      "icon": "../../art/final/youngleaf-icons-v1/png/stream-pearl.png",
+      "fresh": false,
+      "sell": 45,
+      "sources": [
+        {
+          "monster": "pebble-crab",
+          "chance": 0.003,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "offhand.traveler-shield",
+      "id": "offhand.traveler-shield",
+      "name": "โล่นักเดินทาง",
+      "map": "meadow-01",
+      "pool": "equipment",
+      "icon": "../../art/final/items-v93/png/traveler-shield.png",
+      "fresh": false,
+      "sell": 25,
+      "sources": [
+        {
+          "monster": "pebble-crab",
+          "chance": 0.008,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "fit": 14,
+      "slot": "left-hand",
+      "level": 1,
+      "trial": 0.0101,
+      "gradeOdds": [
+        0.006564999999999999,
+        0.002525,
+        0.00101,
+        0,
+        0
+      ]
+    },
+    {
+      "key": "meadow.acorn-husk",
+      "id": "meadow.acorn-husk",
+      "name": "เปลือกลูกโอ๊ก",
+      "map": "meadow-01",
+      "pool": "material",
+      "icon": "../../art/proposals/meadow-materials/acorn-husk.png",
+      "fresh": true,
+      "sell": 5,
+      "sources": [
+        {
+          "monster": "acorn-beetle",
+          "chance": 0.78,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "meadow.resin",
+      "id": "meadow.resin",
+      "name": "เศษยางไม้",
+      "map": "meadow-01",
+      "pool": "trade",
+      "icon": "../../art/final/youngleaf-icons-v1/png/resin.png",
+      "fresh": false,
+      "sell": 4,
+      "sources": [
+        {
+          "monster": "acorn-beetle",
+          "chance": 0.15,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "meadow.jade-wing",
+      "id": "meadow.jade-wing",
+      "name": "ปีกเหลือบเขียว",
+      "map": "meadow-01",
+      "pool": "collectible",
+      "icon": "../../art/final/youngleaf-icons-v1/png/jade-wing.png",
+      "fresh": false,
+      "sell": 11,
+      "sources": [
+        {
+          "monster": "acorn-beetle",
+          "chance": 0.03,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "meadow.gold-acorn",
+      "id": "meadow.gold-acorn",
+      "name": "ลูกโอ๊กทอง",
+      "map": "meadow-01",
+      "pool": "treasure",
+      "icon": "../../art/final/youngleaf-icons-v1/png/gold-acorn.png",
+      "fresh": false,
+      "sell": 55,
+      "sources": [
+        {
+          "monster": "acorn-beetle",
+          "chance": 0.003,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "offhand.tracker-shield",
+      "id": "offhand.tracker-shield",
+      "name": "โล่พรานป่า",
+      "map": "meadow-01",
+      "pool": "equipment",
+      "icon": "../../art/final/items-v93/png/tracker-shield.png",
+      "fresh": false,
+      "sell": 62,
+      "sources": [
+        {
+          "monster": "acorn-beetle",
+          "chance": 0.005,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "fit": 15,
+      "slot": "left-hand",
+      "level": 5,
+      "trial": 0.0183,
+      "gradeOdds": [
+        0.011895000000000001,
+        0.004575,
+        0.00183,
+        0,
+        0
+      ]
+    },
+    {
+      "key": "meadow.old-cloth",
+      "id": "meadow.old-cloth",
+      "name": "เศษผ้าเก่า",
+      "map": "meadow-01",
+      "pool": "material",
+      "icon": "../../art/proposals/meadow-materials/old-cloth.png",
+      "fresh": true,
+      "sell": 6,
+      "sources": [
+        {
+          "monster": "rookie-goblin",
+          "chance": 0.8,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "meadow.copper-button",
+      "id": "meadow.copper-button",
+      "name": "กระดุมทองแดง",
+      "map": "meadow-01",
+      "pool": "trade",
+      "icon": "../../art/final/youngleaf-icons-v1/png/copper-button.png",
+      "fresh": false,
+      "sell": 5,
+      "sources": [
+        {
+          "monster": "rookie-goblin",
+          "chance": 0.15,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "meadow.camp-pin",
+      "id": "meadow.camp-pin",
+      "name": "เข็มกลัดค่ายเก่า",
+      "map": "meadow-01",
+      "pool": "collectible",
+      "icon": "../../art/final/youngleaf-icons-v1/png/camp-pin.png",
+      "fresh": false,
+      "sell": 13,
+      "sources": [
+        {
+          "monster": "rookie-goblin",
+          "chance": 0.03,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "meadow.silver-badge",
+      "id": "meadow.silver-badge",
+      "name": "ตรายามเงิน",
+      "map": "meadow-01",
+      "pool": "treasure",
+      "icon": "../../art/final/youngleaf-icons-v1/png/silver-badge.png",
+      "fresh": false,
+      "sell": 65,
+      "sources": [
+        {
+          "monster": "rookie-goblin",
+          "chance": 0.003,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "weapon.tracker-sword",
+      "id": "weapon.tracker-sword",
+      "name": "ดาบพรานป่า",
+      "map": "meadow-01",
+      "pool": "equipment",
+      "icon": "../../art/final/items-v93/png/tracker-sword.png",
+      "fresh": false,
+      "sell": 75,
+      "sources": [
+        {
+          "monster": "rookie-goblin",
+          "chance": 0.005,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "fit": 16,
+      "slot": "right-hand",
+      "level": 5,
+      "trial": 0.05,
+      "gradeOdds": [
+        0.0275,
+        0.0125,
+        0.01,
+        0,
+        0
+      ]
+    },
+    {
+      "key": "hw-thorn-chestnut-material",
+      "id": null,
+      "name": "เปลือกเกาลัดหนาม",
+      "map": "hollowwood-01",
+      "pool": "material",
+      "icon": "../../data/Monster/loot/hollowwood-01/art/icons/materials-01.png",
+      "sell": 7,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "วัตถุดิบจากเกาลัดหนาม บริเวณชายป่าฝั่งทุ่ง",
+      "sources": [
+        {
+          "monster": "thorn-chestnut",
+          "chance": 0.73,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "hw-starbloom",
+      "id": null,
+      "name": "ดอกดาวชาด",
+      "map": "hollowwood-01",
+      "pool": "herb",
+      "icon": "../../data/Monster/loot/hollowwood-01/art/icons/gear-11.png",
+      "sell": 2,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "ขึ้นใต้ร่มไม้ตรงดงเห็ดแดง ใช้แทนกลีบชบาแดงในสูตรยา HP อัตรา 1 ต่อ 1",
+      "sources": [
+        {
+          "monster": "thorn-chestnut",
+          "chance": 0.3,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "log-grub",
+          "chance": 0.36,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "maple-fang",
+          "chance": 0.4,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "hw-thorn-chestnut-trade",
+      "id": null,
+      "name": "เยื่อหุ้มเกาลัด",
+      "map": "hollowwood-01",
+      "pool": "trade",
+      "icon": "../../data/Monster/loot/hollowwood-01/art/icons/materials-07.png",
+      "sell": 4,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "ของสะสมจากเกาลัดหนาม บริเวณชายป่าฝั่งทุ่ง ขายได้โดยไม่กระทบสูตร",
+      "sources": [
+        {
+          "monster": "thorn-chestnut",
+          "chance": 0.15,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "hw-thorn-chestnut-collectible",
+      "id": null,
+      "name": "เกาลัดแฝดชายป่า",
+      "map": "hollowwood-01",
+      "pool": "collectible",
+      "icon": "../../data/Monster/loot/hollowwood-01/art/icons/treasures-01.png",
+      "sell": 12,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "ของสะสมจากเกาลัดหนาม บริเวณชายป่าฝั่งทุ่ง ขายได้โดยไม่กระทบสูตร",
+      "sources": [
+        {
+          "monster": "thorn-chestnut",
+          "chance": 0.03,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "hw-thorn-chestnut-treasure",
+      "id": null,
+      "name": "เกาลัดทองคำ",
+      "map": "hollowwood-01",
+      "pool": "treasure",
+      "icon": "../../data/Monster/loot/hollowwood-01/art/icons/treasures-07.png",
+      "sell": 60,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "ของสะสมจากเกาลัดหนาม บริเวณชายป่าฝั่งทุ่ง ขายได้โดยไม่กระทบสูตร",
+      "sources": [
+        {
+          "monster": "thorn-chestnut",
+          "chance": 0.003,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "hw-burr-knees",
+      "id": null,
+      "name": "กางเกงสนับหนาม",
+      "map": "hollowwood-01",
+      "pool": "equipment",
+      "icon": "../../data/Monster/loot/hollowwood-01/art/icons/gear-01.png",
+      "sell": 120,
+      "stats": {
+        "str": 0,
+        "agi": 1,
+        "vit": 1,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "เปลือกที่เกาลัดใช้หุบกัดกลายเป็นสนับเข่า ขอบนอกมีหนามแต่ด้านในบุไหม",
+      "sources": [
+        {
+          "monster": "thorn-chestnut",
+          "chance": 0.0045,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "fit": 1,
+      "slot": "legs",
+      "level": 10,
+      "trial": 0.0098,
+      "gradeOdds": [
+        0.00588,
+        0.00245,
+        0.00147,
+        0,
+        0
+      ]
+    },
+    {
+      "key": "hw-moss-crown",
+      "id": null,
+      "name": "มงกุฎตอไม้ตื่น",
+      "map": "hollowwood-01",
+      "pool": "mapRare",
+      "icon": "../../data/Monster/loot/hollowwood-01/art/icons/gear-09.png",
+      "sell": 250,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 1,
+        "int": 1,
+        "dex": 0,
+        "luk": 1
+      },
+      "description": "ยอดตอไม้ยักษ์ที่ยังแตกหน่ออยู่ กลางวงมงกุฎฝังเมล็ดสีเขียวของป่า",
+      "sources": [
+        {
+          "monster": "thorn-chestnut",
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "longwing-hornet",
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "bank-finskip",
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "log-grub",
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "slate-pangolin",
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "maple-fang",
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "fit": 9,
+      "slot": "head",
+      "level": 10,
+      "trial": 0.0005,
+      "gradeOdds": [
+        0,
+        0.00045,
+        0.00005,
+        0,
+        0
+      ]
+    },
+    {
+      "key": "hw-gate-lantern",
+      "id": null,
+      "name": "คทาโคมปากโพรง",
+      "map": "hollowwood-01",
+      "pool": "mapRare",
+      "icon": "../../data/Monster/loot/hollowwood-01/art/icons/gear-10.png",
+      "sell": 450,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 3,
+        "dex": 1,
+        "luk": 1
+      },
+      "description": "ปลายรากโอบโคมดวงเล็กซึ่งส่องแสงสีเดียวกับโคมคู่ตรงทางเข้าโพรงไม้",
+      "sources": [
+        {
+          "monster": "thorn-chestnut",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "longwing-hornet",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "bank-finskip",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "log-grub",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "slate-pangolin",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "maple-fang",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "fit": 10,
+      "slot": "right-hand",
+      "level": 15,
+      "trial": 0.0001,
+      "gradeOdds": [
+        0,
+        0.00009,
+        0.00001,
+        0,
+        0
+      ]
+    },
+    {
+      "key": "hw-longwing-hornet-material",
+      "id": null,
+      "name": "เส้นใยปีกแตน",
+      "map": "hollowwood-01",
+      "pool": "material",
+      "icon": "../../data/Monster/loot/hollowwood-01/art/icons/materials-02.png",
+      "sell": 7,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "วัตถุดิบจากแตนปีกยาว บริเวณดงเบิร์ช",
+      "sources": [
+        {
+          "monster": "longwing-hornet",
+          "chance": 0.77,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "hw-falls-orchid",
+      "id": null,
+      "name": "กล้วยไม้ม่านธาร",
+      "map": "hollowwood-01",
+      "pool": "herb",
+      "icon": "../../data/Monster/loot/hollowwood-01/art/icons/gear-12.png",
+      "sell": 2,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "เกาะหินชื้นตามแนวละอองน้ำตก ใช้แทนดอกระฆังฟ้าในสูตรยา MP อัตรา 1 ต่อ 1",
+      "sources": [
+        {
+          "monster": "longwing-hornet",
+          "chance": 0.32,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "bank-finskip",
+          "chance": 0.34,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "monster": "slate-pangolin",
+          "chance": 0.38,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "hw-longwing-hornet-trade",
+      "id": null,
+      "name": "ช่องรังแตน",
+      "map": "hollowwood-01",
+      "pool": "trade",
+      "icon": "../../data/Monster/loot/hollowwood-01/art/icons/materials-08.png",
+      "sell": 5,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "ของสะสมจากแตนปีกยาว บริเวณดงเบิร์ช ขายได้โดยไม่กระทบสูตร",
+      "sources": [
+        {
+          "monster": "longwing-hornet",
+          "chance": 0.15,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "hw-longwing-hornet-collectible",
+      "id": null,
+      "name": "น้ำผึ้งใบบิร์ช",
+      "map": "hollowwood-01",
+      "pool": "collectible",
+      "icon": "../../data/Monster/loot/hollowwood-01/art/icons/treasures-02.png",
+      "sell": 14,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "ของสะสมจากแตนปีกยาว บริเวณดงเบิร์ช ขายได้โดยไม่กระทบสูตร",
+      "sources": [
+        {
+          "monster": "longwing-hornet",
+          "chance": 0.03,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "hw-longwing-hornet-treasure",
+      "id": null,
+      "name": "แตนโบราณในอำพัน",
+      "map": "hollowwood-01",
+      "pool": "treasure",
+      "icon": "../../data/Monster/loot/hollowwood-01/art/icons/treasures-08.png",
+      "sell": 70,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "ของสะสมจากแตนปีกยาว บริเวณดงเบิร์ช ขายได้โดยไม่กระทบสูตร",
+      "sources": [
+        {
+          "monster": "longwing-hornet",
+          "chance": 0.003,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "hw-wasp-foil",
+      "id": null,
+      "name": "ดาบเหล็กในปีกยาว",
+      "map": "hollowwood-01",
+      "pool": "equipment",
+      "icon": "../../data/Monster/loot/hollowwood-01/art/icons/gear-02.png",
+      "sell": 175,
+      "stats": {
+        "str": 2,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 1,
+        "luk": 0
+      },
+      "description": "รูปทรงเรียวยาวตามเหล็กใน เส้นใยปีกสีทองพันด้ามคู่กับเอ็นครีบ",
+      "sources": [
+        {
+          "monster": "longwing-hornet",
+          "chance": 0.0035,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "fit": 2,
+      "slot": "right-hand",
+      "level": 10,
+      "trial": 0.01,
+      "gradeOdds": [
+        0.006,
+        0.0025,
+        0.0015,
+        0,
+        0
+      ]
+    },
+    {
+      "key": "hw-bank-finskip-material",
+      "id": null,
+      "name": "เอ็นครีบค้ำ",
+      "map": "hollowwood-01",
+      "pool": "material",
+      "icon": "../../data/Monster/loot/hollowwood-01/art/icons/materials-03.png",
+      "sell": 8,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "วัตถุดิบจากปลาครีบค้ำ บริเวณตลิ่งบ่อน้ำตก",
+      "sources": [
+        {
+          "monster": "bank-finskip",
+          "chance": 0.8,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "hw-bank-finskip-trade",
+      "id": null,
+      "name": "เกล็ดเงินลายธาร",
+      "map": "hollowwood-01",
+      "pool": "trade",
+      "icon": "../../data/Monster/loot/hollowwood-01/art/icons/materials-09.png",
+      "sell": 6,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "ของสะสมจากปลาครีบค้ำ บริเวณตลิ่งบ่อน้ำตก ขายได้โดยไม่กระทบสูตร",
+      "sources": [
+        {
+          "monster": "bank-finskip",
+          "chance": 0.15,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "hw-bank-finskip-collectible",
+      "id": null,
+      "name": "กรวดริ้วน้ำตก",
+      "map": "hollowwood-01",
+      "pool": "collectible",
+      "icon": "../../data/Monster/loot/hollowwood-01/art/icons/treasures-03.png",
+      "sell": 16,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "ของสะสมจากปลาครีบค้ำ บริเวณตลิ่งบ่อน้ำตก ขายได้โดยไม่กระทบสูตร",
+      "sources": [
+        {
+          "monster": "bank-finskip",
+          "chance": 0.03,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "hw-bank-finskip-treasure",
+      "id": null,
+      "name": "มุกเกลียวธาร",
+      "map": "hollowwood-01",
+      "pool": "treasure",
+      "icon": "../../data/Monster/loot/hollowwood-01/art/icons/treasures-09.png",
+      "sell": 85,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "ของสะสมจากปลาครีบค้ำ บริเวณตลิ่งบ่อน้ำตก ขายได้โดยไม่กระทบสูตร",
+      "sources": [
+        {
+          "monster": "bank-finskip",
+          "chance": 0.003,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "hw-fin-collar",
+      "id": null,
+      "name": "เสื้อครีบธารา",
+      "map": "hollowwood-01",
+      "pool": "equipment",
+      "icon": "../../data/Monster/loot/hollowwood-01/art/icons/gear-03.png",
+      "sell": 165,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 1,
+        "int": 2,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "ครีบค้ำที่ช่วยปลาทรงตัวในน้ำตกพับซ้อนรอบคอเสื้อ",
+      "sources": [
+        {
+          "monster": "bank-finskip",
+          "chance": 0.004,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "fit": 3,
+      "slot": "body",
+      "level": 10,
+      "trial": 0.0104,
+      "gradeOdds": [
+        0.00624,
+        0.0026,
+        0.00156,
+        0,
+        0
+      ]
+    },
+    {
+      "key": "hw-log-grub-material",
+      "id": null,
+      "name": "ไหมพันแก่นขอน",
+      "map": "hollowwood-01",
+      "pool": "material",
+      "icon": "../../data/Monster/loot/hollowwood-01/art/icons/materials-04.png",
+      "sell": 9,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "วัตถุดิบจากหนอนขอนไม้ บริเวณโคนตอไม้ยักษ์",
+      "sources": [
+        {
+          "monster": "log-grub",
+          "chance": 0.81,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "hw-log-grub-trade",
+      "id": null,
+      "name": "ขุยขอนหอม",
+      "map": "hollowwood-01",
+      "pool": "trade",
+      "icon": "../../data/Monster/loot/hollowwood-01/art/icons/materials-10.png",
+      "sell": 6,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "ของสะสมจากหนอนขอนไม้ บริเวณโคนตอไม้ยักษ์ ขายได้โดยไม่กระทบสูตร",
+      "sources": [
+        {
+          "monster": "log-grub",
+          "chance": 0.15,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "hw-log-grub-collectible",
+      "id": null,
+      "name": "คราบหนอนวงปี",
+      "map": "hollowwood-01",
+      "pool": "collectible",
+      "icon": "../../data/Monster/loot/hollowwood-01/art/icons/treasures-04.png",
+      "sell": 18,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "ของสะสมจากหนอนขอนไม้ บริเวณโคนตอไม้ยักษ์ ขายได้โดยไม่กระทบสูตร",
+      "sources": [
+        {
+          "monster": "log-grub",
+          "chance": 0.03,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "hw-log-grub-treasure",
+      "id": null,
+      "name": "ขอนหยกตอยักษ์",
+      "map": "hollowwood-01",
+      "pool": "treasure",
+      "icon": "../../data/Monster/loot/hollowwood-01/art/icons/treasures-10.png",
+      "sell": 100,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "ของสะสมจากหนอนขอนไม้ บริเวณโคนตอไม้ยักษ์ ขายได้โดยไม่กระทบสูตร",
+      "sources": [
+        {
+          "monster": "log-grub",
+          "chance": 0.003,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "hw-log-buckler",
+      "id": null,
+      "name": "โล่วงปีตอยักษ์",
+      "map": "hollowwood-01",
+      "pool": "equipment",
+      "icon": "../../data/Monster/loot/hollowwood-01/art/icons/gear-04.png",
+      "sell": 150,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 2,
+        "int": 0,
+        "dex": 1,
+        "luk": 0
+      },
+      "description": "ขอนที่หนอนกัดจนกลวงจึงเบา เห็ดขอบโล่ขึ้นตามอายุขอน",
+      "sources": [
+        {
+          "monster": "log-grub",
+          "chance": 0.003,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "fit": 4,
+      "slot": "left-hand",
+      "level": 10,
+      "trial": 0.0073,
+      "gradeOdds": [
+        0.004379999999999999,
+        0.001825,
+        0.0010949999999999998,
+        0,
+        0
+      ]
+    },
+    {
+      "key": "hw-silk-knot",
+      "id": null,
+      "name": "กางเกงไหมขอนไม้",
+      "map": "hollowwood-01",
+      "pool": "equipment",
+      "icon": "../../data/Monster/loot/hollowwood-01/art/icons/gear-05.png",
+      "sell": 275,
+      "stats": {
+        "str": 0,
+        "agi": 2,
+        "vit": 0,
+        "int": 0,
+        "dex": 1,
+        "luk": 0
+      },
+      "description": "ไหมจากโพรงหนอนถักสลับใยปีกแตน ผูกปมให้ขยับเข่าได้คล่อง",
+      "sources": [
+        {
+          "monster": "log-grub",
+          "chance": 0.0015,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "fit": 5,
+      "slot": "legs",
+      "level": 15,
+      "trial": 0.0037,
+      "gradeOdds": [
+        0.0022199999999999998,
+        0.000925,
+        0.0005549999999999999,
+        0,
+        0
+      ]
+    },
+    {
+      "key": "hw-slate-pangolin-material",
+      "id": null,
+      "name": "แผ่นเกล็ดศิลา",
+      "map": "hollowwood-01",
+      "pool": "material",
+      "icon": "../../data/Monster/loot/hollowwood-01/art/icons/materials-05.png",
+      "sell": 10,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "วัตถุดิบจากตัวนิ่มเกล็ดหิน บริเวณโขดหินก่อนบันไดป่า",
+      "sources": [
+        {
+          "monster": "slate-pangolin",
+          "chance": 0.83,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "hw-slate-pangolin-trade",
+      "id": null,
+      "name": "หินพิมพ์เกล็ด",
+      "map": "hollowwood-01",
+      "pool": "trade",
+      "icon": "../../data/Monster/loot/hollowwood-01/art/icons/materials-11.png",
+      "sell": 7,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "ของสะสมจากตัวนิ่มเกล็ดหิน บริเวณโขดหินก่อนบันไดป่า ขายได้โดยไม่กระทบสูตร",
+      "sources": [
+        {
+          "monster": "slate-pangolin",
+          "chance": 0.15,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "hw-slate-pangolin-collectible",
+      "id": null,
+      "name": "เกล็ดสายแร่เงิน",
+      "map": "hollowwood-01",
+      "pool": "collectible",
+      "icon": "../../data/Monster/loot/hollowwood-01/art/icons/treasures-05.png",
+      "sell": 21,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "ของสะสมจากตัวนิ่มเกล็ดหิน บริเวณโขดหินก่อนบันไดป่า ขายได้โดยไม่กระทบสูตร",
+      "sources": [
+        {
+          "monster": "slate-pangolin",
+          "chance": 0.03,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "hw-slate-pangolin-treasure",
+      "id": null,
+      "name": "หินดาวในรอยเกล็ด",
+      "map": "hollowwood-01",
+      "pool": "treasure",
+      "icon": "../../data/Monster/loot/hollowwood-01/art/icons/treasures-11.png",
+      "sell": 120,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "ของสะสมจากตัวนิ่มเกล็ดหิน บริเวณโขดหินก่อนบันไดป่า ขายได้โดยไม่กระทบสูตร",
+      "sources": [
+        {
+          "monster": "slate-pangolin",
+          "chance": 0.003,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "hw-shale-wall",
+      "id": null,
+      "name": "โล่เกล็ดผาซ้อน",
+      "map": "hollowwood-01",
+      "pool": "equipment",
+      "icon": "../../data/Monster/loot/hollowwood-01/art/icons/gear-06.png",
+      "sell": 340,
+      "stats": {
+        "str": 1,
+        "agi": 0,
+        "vit": 3,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "เกล็ดตัวนิ่มเรียงเหลื่อมแบบเดียวกับตอนมันม้วนตัว เกล็ดแต่ละแผ่นมีหินฝังตามร่อง",
+      "sources": [
+        {
+          "monster": "slate-pangolin",
+          "chance": 0.0022,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "fit": 6,
+      "slot": "left-hand",
+      "level": 15,
+      "trial": 0.0114,
+      "gradeOdds": [
+        0.006840000000000001,
+        0.00285,
+        0.0017100000000000001,
+        0,
+        0
+      ]
+    },
+    {
+      "key": "hw-maple-fang-material",
+      "id": null,
+      "name": "แก่นรากเมเปิล",
+      "map": "hollowwood-01",
+      "pool": "material",
+      "icon": "../../data/Monster/loot/hollowwood-01/art/icons/materials-06.png",
+      "sell": 11,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "วัตถุดิบจากเขี้ยวเมเปิล บริเวณขอนไม้ดงเห็ดแดง",
+      "sources": [
+        {
+          "monster": "maple-fang",
+          "chance": 0.83,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "hw-maple-fang-trade",
+      "id": null,
+      "name": "ใบเมเปิลชาด",
+      "map": "hollowwood-01",
+      "pool": "trade",
+      "icon": "../../data/Monster/loot/hollowwood-01/art/icons/materials-12.png",
+      "sell": 8,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "ของสะสมจากเขี้ยวเมเปิล บริเวณขอนไม้ดงเห็ดแดง ขายได้โดยไม่กระทบสูตร",
+      "sources": [
+        {
+          "monster": "maple-fang",
+          "chance": 0.15,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "hw-maple-fang-collectible",
+      "id": null,
+      "name": "หยดยางเมเปิล",
+      "map": "hollowwood-01",
+      "pool": "collectible",
+      "icon": "../../data/Monster/loot/hollowwood-01/art/icons/treasures-06.png",
+      "sell": 24,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "ของสะสมจากเขี้ยวเมเปิล บริเวณขอนไม้ดงเห็ดแดง ขายได้โดยไม่กระทบสูตร",
+      "sources": [
+        {
+          "monster": "maple-fang",
+          "chance": 0.03,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "hw-maple-fang-treasure",
+      "id": null,
+      "name": "เขี้ยวแก้วใบชาด",
+      "map": "hollowwood-01",
+      "pool": "treasure",
+      "icon": "../../data/Monster/loot/hollowwood-01/art/icons/treasures-12.png",
+      "sell": 140,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "ของสะสมจากเขี้ยวเมเปิล บริเวณขอนไม้ดงเห็ดแดง ขายได้โดยไม่กระทบสูตร",
+      "sources": [
+        {
+          "monster": "maple-fang",
+          "chance": 0.003,
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "hw-maple-saber",
+      "id": null,
+      "name": "ดาบเขี้ยวเมเปิล",
+      "map": "hollowwood-01",
+      "pool": "equipment",
+      "icon": "../../data/Monster/loot/hollowwood-01/art/icons/gear-07.png",
+      "sell": 400,
+      "stats": {
+        "str": 3,
+        "agi": 1,
+        "vit": 0,
+        "int": 0,
+        "dex": 1,
+        "luk": 0
+      },
+      "description": "รากสีชาดเลื้อยโอบคมดาบ แผ่นกันมือเป็นใบเมเปิลแบบที่เขี้ยวเมเปิลใช้พรางตัว",
+      "sources": [
+        {
+          "monster": "maple-fang",
+          "chance": 0.0016,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "fit": 7,
+      "slot": "right-hand",
+      "level": 15,
+      "trial": 0.0067,
+      "gradeOdds": [
+        0.00402,
+        0.001675,
+        0.001005,
+        0,
+        0
+      ]
+    },
+    {
+      "key": "hw-scarlet-mantle",
+      "id": null,
+      "name": "เสื้อคลุมรากชาด",
+      "map": "hollowwood-01",
+      "pool": "equipment",
+      "icon": "../../data/Monster/loot/hollowwood-01/art/icons/gear-08.png",
+      "sell": 375,
+      "stats": {
+        "str": 1,
+        "agi": 0,
+        "vit": 2,
+        "int": 1,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "คอเสื้อซ้อนใบเมเปิลสีเดียวกับดงเห็ดแดง เปลือกรากถักกับไหมเป็นแผ่นอก",
+      "sources": [
+        {
+          "monster": "maple-fang",
+          "chance": 0.0012,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "fit": 8,
+      "slot": "body",
+      "level": 15,
+      "trial": 0.005,
+      "gradeOdds": [
+        0.003,
+        0.00125,
+        0.00075,
+        0,
+        0
+      ]
+    }
+  ]
+}
