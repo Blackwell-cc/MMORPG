@@ -903,6 +903,31 @@ export interface GrowthSnapshot {
   skillRanks: Record<string, number>;
   /** แต้มสกิลที่ยังลงได้ */
   skillPoints: number;
+  /**
+   * (G4.20 ทีม H) ค่าพลังต่อสู้ที่เซิร์ฟเวอร์คิด (rules/derived-stats.ts) · หน้าต่างสเตตัสและหน้าตัวละครอ่านอย่างเดียว
+   * ไม่มี = เซิร์ฟเวอร์รุ่นเก่า (แสดง "—")
+   */
+  combat?: CombatStatsView;
+}
+
+/**
+ * (G4.20 ทีม H) ค่าพลังต่อสู้ของตัวเรา · live = false: สวิตช์ UPCLASS_COMBAT_STATS ปิด ตัวเลขเป็นค่าที่เกมใช้จริงวันนี้
+ * (ATK ตามเลเวล · DEF ยังไม่ลดดาเมจ · แต้มสเตตัสยังไม่มีผล) · live = true: สูตร G4.20 เต็ม มีผลกับดาเมจและ HP จริง
+ */
+export interface CombatStatsView {
+  /** พลังโจมตี · ดาเมจ = ดาเมจท่า × atk ÷ ATK ตัวอ้างอิง (50) */
+  atk: number;
+  /** พลังป้องกัน · ดาเมจที่รับ = ดาเมจมอน × (100 + 10) ÷ (100 + def) */
+  def: number;
+  /** พลังโจมตีเวท (ยังไม่มีท่าที่ใช้) */
+  matk: number;
+  /** พลังป้องกันเวท (ยังไม่มีมอนที่ตีเวท) */
+  mdef: number;
+  /** HP สูงสุดตามสูตรเดียวกับห้อง */
+  maxHp: number;
+  /** โอกาสคริติคอลเป็นเปอร์เซ็นต์ */
+  critPct: number;
+  live: boolean;
 }
 
 /**

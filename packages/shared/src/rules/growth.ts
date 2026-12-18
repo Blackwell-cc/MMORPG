@@ -9,6 +9,7 @@
 import { GROWTH, SKILL_BY_ID, SKILLS, STAT_IDS, type SkillDef } from "../data/growth.ts";
 import type { GrowthSnapshot } from "../protocol.ts";
 import type { GrowthRecord, StatBlock, StatId } from "../services.ts";
+import { warriorCombatStats } from "./derived-stats.ts";
 
 /** จำนวนเต็มตั้งแต่ 0 (ค่าผิดรูป NaN ไม่ใช่ตัวเลข = 0) */
 const whole = (n: unknown) => (typeof n === "number" && Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0);
@@ -215,10 +216,14 @@ export interface GrowthInput {
   mp: number;
   maxMp: number;
   record: GrowthRecord;
+  /** (G4.20 ทีม H) สวิตช์ค่าพลังต่อสู้ของเซิร์ฟเวอร์ (UPCLASS_COMBAT_STATS) · ไม่ใส่ = ปิด (ค่าที่เกมใช้วันนี้) */
+  combatLive?: boolean;
 }
 
 /** สร้าง S2C.growth จากค่าบนเซิร์ฟเวอร์ (ทุกห้องและโหมดจำลองใช้ตัวเดียวกัน) */
 export function growthSnapshot(g: GrowthInput): GrowthSnapshot {
+  const stats = effectiveStats(g.record.statsAdded);
+  const skillRanks = skillRanksOf(g.record.skillsLearned);
   return {
     jobId: g.jobId,
     jobLevel: lvl(g.jobLevel),
@@ -227,11 +232,12 @@ export function growthSnapshot(g: GrowthInput): GrowthSnapshot {
     jobExpToNext: jobExpToNext(g.jobLevel),
     mp: whole(g.mp),
     maxMp: whole(g.maxMp),
-    stats: effectiveStats(g.record.statsAdded),
+    stats,
     statsAdded: { ...g.record.statsAdded },
     statPoints: statPointsLeft(g.level, g.record.statsAdded),
-    skillRanks: skillRanksOf(g.record.skillsLearned),
+    skillRanks,
     skillPoints: skillPointsLeft(g.jobLevel, g.record.skillsLearned),
+    combat: warriorCombatStats({ level: g.level, jobId: g.jobId, stats, skillRanks }, g.combatLive === true),
   };
 }
 
