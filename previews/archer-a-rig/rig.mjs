@@ -3,6 +3,7 @@ import * as fit from './fitting.mjs'
 import * as t from './tailor.mjs'
 export {prepare} from './fitting.mjs'
 import {brush,joint,ink} from '../mage-folio/brush.mjs'
+import {RAD} from '../warrior-rig-v99/skeleton.mjs'
 import * as w from '../warrior-rig-v99b/wardrobe.mjs'
 import * as a from './kit.mjs'
 export {rig,screen} from './stride.mjs'
@@ -40,9 +41,22 @@ function portrait(c,img,id,k,r){
  }
 }
 export function actor(c,img,id,k,x,y,size,side=1,shadow=true,motion){
- const r=rig(k,motion),top=img.tailor[k.body]
+ const r=motion?.pose??rig(k,motion),top=img.tailor[k.body]
+ function projected(p,q,len,draw){
+  const t=p.a*RAD
+  c.save();c.translate(p.x,p.y);c.rotate(t)
+  c.scale(Math.min(1,Math.max(.24,Math.hypot(q.x-p.x,q.y-p.y)/len)),1)
+  c.rotate(-t);c.translate(-p.x,-p.y);draw();c.restore()
+ }
+ const drawing=r.shot>0&&r.shot<800&&k.body==='forest'
  function arm(j){
   const b=r[j]
+  if(j==='right'&&drawing){
+   projected(b.shoulder,b.elbow,50,()=>{
+    fit.under(c,b,'upper');top.right(c,r,true);top.right(c,r)
+   })
+   return
+  }
   if(k.body==='armor')w.upperArm(c,b,false)
   else{
    fit.under(c,b)
@@ -83,6 +97,20 @@ export function actor(c,img,id,k,x,y,size,side=1,shadow=true,motion){
  arm('right')
  fit.mantle(c,img,r,k.shoulders)
  joint(c,r.neck,()=>portrait(c,img,id,k,r))
+ if(r.string){
+  c.save();c.globalAlpha*=1-.64*Math.min(1,r.string.flex/18)
+  a.bow(c,r,true);c.restore()
+ }
+ if(drawing)projected(r.right.elbow,r.right.hand,47,()=>{
+  fit.under(c,r.right,'lower');t.sleeve(c,r.right,k.wrists)
+ })
+ if(drawing&&r.shot>280&&r.shot<555){
+  joint(c,r.right.elbow,()=>{
+   const {p,hide}=brush(c)
+   c.globalAlpha*=Math.min(1,(r.shot-280)/36,(555-r.shot)/42)
+   p('M-10 -17 C-29 -14 -30 14 -10 17 Q-5 0 -10 -17Z',hide(-18,-14,-12,16),ink,2.8)
+  })
+ }
  const left=k['left-hand'],right=k['right-hand']
  if(left==='bow'){a.bow(c,r);glove(r.left,true,true)}
  else if(left==='book'){fit.book(c,img,r.left);t.cradled(c,r.left,k.wrists)}
@@ -90,7 +118,9 @@ export function actor(c,img,id,k,x,y,size,side=1,shadow=true,motion){
   if(left==='shield')joint(c,r.left.hand,()=>w.shield(c,img,false))
   glove(r.left,false,true)
  }
- if(right==='staff'){fit.staff(c,img,r.right);glove(r.right,true)}
+ if(motion?.arrow)motion.arrow(c,r)
+ if(motion?.drawHand)motion.drawHand(c,r,k.wrists,glove)
+ else if(right==='staff'){fit.staff(c,img,r.right);glove(r.right,true)}
  else{
   if(right==='blade')joint(c,r.right.hand,()=>w.sword(c,false))
   glove(r.right)

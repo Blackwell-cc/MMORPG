@@ -37,6 +37,7 @@ export function quiver(c,r){
  joint(c,r.chest,()=>{
   c.save();c.translate(-80,-85);c.rotate(-.47+.12*r.cape*RAD)
   for(let i=0;i<3;i++){
+   if(i===1&&r.loaded)continue
    c.save();c.translate((i-1)*12,[-2,-10,-4][i]);c.rotate((i-1)*.078)
    p('M-2 14 V-42 H2 V14Z','#9c6a49',ink,2.6)
    p('M-6 -21 V-51 L0 -45 L6 -51 V-21 L0 -16Z',g(-6,-48,7,-21,'#956850','#fff0cc','#fff7e6','#af856d'),ink,2.2)
@@ -72,13 +73,23 @@ export function cape(c,r){
   c.restore()
  })
 }
-export function bow(c,r){
+export function bow(c,r,upperStringOnly=false){
  // The wrist anchors a rigid recurve. One uninterrupted string between its two nocks.
  joint(c,r.left.hand,()=>{
   const {p,f,g,hide}=brush(c)
-  p('M-9 -143 L-9 122',null,'#301d1c',2.45)
+  if(r.string){
+   const {top,bottom,x,y}=r.string,d=new Path2D()
+   if(upperStringOnly){d.moveTo(top.x,top.y);d.lineTo(x,y)}
+   else{d.moveTo(x,y);d.lineTo(bottom.x,bottom.y)}
+   p(d,null,'#301d1c',upperStringOnly?2.45-.8*Math.min(1,r.string.flex/12):2.45)
+  }else p('M-9 -143 L-9 122',null,'#301d1c',2.45)
+  if(upperStringOnly)return
   for(const sign of [-1,1]){
    c.save()
+   if(r.string){
+    const y=sign===1?-25:21.25
+    c.translate(0,y);c.rotate(-sign*r.string.flex*RAD);c.translate(0,-y)
+   }
    c.transform(1,0,.13,sign===1?1:-.85,0,0)
    p('M-2 -25 C-1 -41 23 -45 19 -74 C17 -92 -2 -115 10 -143 L18 -143 C11 -114 46 -96 33 -52 Q11 -38 9 -23Z',g(1,-103,39,-87,'#824529','#d1813d','#ffcc6d','#f5aa4b','#934b26'),ink,3)
    f('M13 -137 C17 -114 40 -90 31 -61 Q38 -86 21 -110Z','#ffed99')
