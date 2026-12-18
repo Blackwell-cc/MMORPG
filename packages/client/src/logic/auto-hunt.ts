@@ -2,7 +2,7 @@ import { FIELD_MONSTER_TYPE_IDS } from "@upclass/shared/data/slime.ts";
 import { SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
 import { BAG_MAX_STACKS } from "@upclass/shared/data/bag-cap.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
-import { PICKUP_RANGE } from "@upclass/shared";
+import { CONTACT_RADIUS } from "./walk-pickup.ts";
 import { MAGE_RANGE } from "@upclass/shared/data/mage.ts";
 import type { HotbarLayout } from "./hotbar-items.ts";
 
@@ -84,13 +84,13 @@ export function huntOrder(input: PlanInput): HuntOrder {
   const inside = (p: Point) => config.roam || distance(anchor,p) <= radius;
   const nearest = (a:Point,b:Point) => distance(me,a)-distance(me,b);
   const drop = input.drops.filter(d => inside(d) && !avoid(d.id) && (d.gear ? config.gear : config.loot)).sort(nearest)[0];
-  if (drop && distance(me, drop) <= PICKUP_RANGE - 4) return { kind:"pickup", id:drop.id };
+  if (drop && distance(me, drop) <= CONTACT_RADIUS) return { kind:"pickup", id:drop.id };
   const candidates = input.mobs.filter(m => m.hp > 0 && inside(m) && !avoid(m.id) &&
     config.targets.includes(m.typeId) && (!config.fair || m.id === focus ||
     (m.hp === m.maxHp && (m.shield ?? 0) >= (m.shieldMax ?? 0))));
   const mob = candidates.find(m => m.id === focus) ?? candidates.sort(nearest)[0];
   if (drop && (!mob || mob.id !== focus) && distance(me,drop) < 500)
-    return {kind:"approach",id:drop.id, point:drop,gap:PICKUP_RANGE * .6};
+    return {kind:"approach",id:drop.id, point:drop,gap:CONTACT_RADIUS * .6};
   if (!mob) {
     if (!config.roam && config.back && distance(me,anchor) > 55) return {kind:"approach",id:"home",point:anchor,gap:30};
     return {kind:"wait"};

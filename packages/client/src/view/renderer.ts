@@ -99,7 +99,7 @@ export interface MonsterSprite {
 export interface DropSprite {
   setPosition(x: number, y: number): void;
   setClaim(claim: DropClaim): void;
-  /** ของชิ้นนี้อยู่ในระยะกด F */
+  /** กำลังเก็บของชิ้นนี้ */
   setInRange(inRange: boolean): void;
   destroy(): void;
 }
@@ -287,7 +287,7 @@ export interface MinimapView {
   /** ส่วนของโลกที่กล้องเห็นอยู่จริง (cam.worldView · พิกัดโลก) เปลี่ยนตามซูม 100–150% · ลูกทีม ก รอบ 9 เพิ่ม ให้ HUD วาดกรอบมุมมอง */
   view?: { x: number; y: number; width: number; height: number };
   players: MinimapDot[];
-  monsters: MinimapDot[];
+  monsters: (MinimapDot & { typeId?: string })[];
   drops: MinimapDot[];
 }
 
@@ -448,6 +448,7 @@ export interface HudView {
   onAuto?(handler: (settings: boolean) => void): void;
   setAuto?(running: boolean): void;
   onMenu?(handler: (id: HudMenuId) => void): void;
+  pressShortcut?(action: import("../logic/menu-shortcuts.ts").MenuShortcut): void;
   /**
    * (ลูกทีม ค เพิ่ม r8) หน้าร้านรับซื้อ เปิดหลังเซิร์ฟเวอร์ตอบ InteractionEvent kind "shop"
    * แถวสร้างจากราคาที่ร้านบอกกับของในกระเป๋า (setBag) · กดขาย = onSell (ฉากส่งคำขอ C2S.sell เอง) · HUD ไม่ส่งอะไรเอง

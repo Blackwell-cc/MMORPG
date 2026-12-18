@@ -117,9 +117,7 @@ try {
   assert.equal(result.kills,1);
   if (result.drops.length) {
     if(!result.candidate) await page.mouse.click(...result.drops[0].point,{button:"right"});
-    await page.waitForFunction(()=>!!window.__upclassGame.scene.scenes[0].pickupCandidate,null,{timeout:3500});
-    await page.keyboard.press("f");
-    await page.waitForFunction(()=>window.__upclassGame.scene.scenes[0].pickupLog.some(p=>p.ok),null,{timeout:3000});
+    await page.waitForFunction(()=>window.__upclassGame.scene.scenes[0].pickupLog.some(p=>p.ok),null,{timeout:6500});
     console.log("received",(await inspect()).picked);
   }
   await page.waitForTimeout(550);

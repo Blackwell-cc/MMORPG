@@ -111,6 +111,7 @@ export const MEADOW_DROPS: Readonly<Record<string, readonly DropChance[]>> = {
 interface YoungleafSpec {
   typeId: string;
   codexKey: string;
+  element: NonNullable<MonsterTypeDef["element"]>;
   name: string;
   level: number;
   maxHp: number;
@@ -124,6 +125,7 @@ function youngleaf(s: YoungleafSpec): MonsterTypeDef {
   return {
     typeId: s.typeId,
     codexKey: s.codexKey,
+    element: s.element,
     name: s.name,
     level: s.level,
     maxHp: s.maxHp,
@@ -148,33 +150,33 @@ function youngleaf(s: YoungleafSpec): MonsterTypeDef {
 // ระยะเริ่มท่า (triggerRange) = reach ใน room.mjs [73, 86, 98, 88, 115, 103] (สไลม์ใช้ค่าเดิมใน slime.ts)
 
 export const PUFFCAP: MonsterTypeDef = youngleaf({
-  typeId: "puffcap.sleepy", codexKey: "puffcap", name: "เห็ดปุ๊กปิ๊ก", level: 2, maxHp: 145, exp: 15, chaseSpeed: 57,
+  typeId: "puffcap.sleepy", codexKey: "puffcap", element: "plant", name: "เห็ดปุ๊กปิ๊ก", level: 2, maxHp: 145, exp: 15, chaseSpeed: 57,
   shield: { max: 60, stunMs: 1250, bonusPct: 35 },
   attack: { move: PUFFCAP_BONK, triggerRange: 86 },
 });
 
 export const SPROUT_BUN: MonsterTypeDef = youngleaf({
-  typeId: "bun.sprout", codexKey: "sprout-bun", name: "กระต่ายใบอ่อน", level: 3, maxHp: 130, exp: 17, chaseSpeed: 118,
+  typeId: "bun.sprout", codexKey: "sprout-bun", element: "wind", name: "กระต่ายใบอ่อน", level: 3, maxHp: 130, exp: 17, chaseSpeed: 118,
   shield: { max: 50, stunMs: 950, bonusPct: 30 },
   // ง้าง: ถอยหนึ่งครั้ง แล้วกระโดดกลับมาเตะ (ถึงจุดเดิมตอนโดน) · ระยะถอย 24 = Claude ใส่ชั่วคราว
   attack: { move: BUN_KICK, triggerRange: 98, motion: { kind: "hop-back", distance: 24 } },
 });
 
 export const PEBBLE_CRAB: MonsterTypeDef = youngleaf({
-  typeId: "crab.pebble", codexKey: "pebble-crab", name: "ปูหินลำธาร", level: 4, maxHp: 200, exp: 21, chaseSpeed: 62,
+  typeId: "crab.pebble", codexKey: "pebble-crab", element: "earth", name: "ปูหินลำธาร", level: 4, maxHp: 200, exp: 21, chaseSpeed: 62,
   shield: { max: 110, stunMs: 1400, bonusPct: 50 },
   attack: { move: CRAB_PINCH, triggerRange: 88 },
 });
 
 export const ACORN_BEETLE: MonsterTypeDef = youngleaf({
-  typeId: "beetle.acorn", codexKey: "acorn-beetle", name: "ด้วงลูกโอ๊ก", level: 5, maxHp: 180, exp: 23, chaseSpeed: 92,
+  typeId: "beetle.acorn", codexKey: "acorn-beetle", element: "plant", name: "ด้วงลูกโอ๊ก", level: 5, maxHp: 180, exp: 23, chaseSpeed: 92,
   shield: { max: 86, stunMs: 1150, bonusPct: 40 },
   // พุ่งตรงตามทิศที่ล็อกตอนง้าง ไม่เลี้ยวตาม หยุดที่ของกีดขวาง · ระยะ 96 ใน 160 ms = Claude ใส่ชั่วคราว
   attack: { move: BEETLE_CHARGE, triggerRange: 115, motion: { kind: "charge", distance: 96, ms: 160 } },
 });
 
 export const ROOKIE_GOBLIN: MonsterTypeDef = youngleaf({
-  typeId: "goblin.rookie", codexKey: "rookie-goblin", name: "กอบลินฝึกหัด", level: 6, maxHp: 230, exp: 28, chaseSpeed: 101,
+  typeId: "goblin.rookie", codexKey: "rookie-goblin", element: "normal", name: "กอบลินฝึกหัด", level: 6, maxHp: 230, exp: 28, chaseSpeed: 101,
   shield: { max: 100, stunMs: 1050, bonusPct: 40 },
   attack: { move: GOBLIN_SWING, triggerRange: 103 },
 });

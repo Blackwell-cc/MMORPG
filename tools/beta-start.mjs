@@ -27,6 +27,7 @@ const { register } = await import("tsx/esm/api");
 register();
 const { readBetaConfig, BetaConfigError } = await import(pathToFileURL(join(root, "packages/server/src/beta/config.ts")).href);
 const { saveLeftoverProblem } = await import(pathToFileURL(join(root, "packages/server/src/beta/backup.ts")).href);
+const { saveDiskOf, saveDiskMessage } = await import(pathToFileURL(join(root, "packages/server/src/beta/disk.ts")).href);
 
 let cfg;
 try {
@@ -46,6 +47,9 @@ if (leftover) {
   console.error(leftover.split("\n").map((line) => `[beta] ${line}`).join("\n"));
   process.exit(1);
 }
+// (G18.23 แชมป์ 18 ธ.ค.) เซฟบนฮาร์ดดิสก์จานหมุนทำเกมกระตุก: เตือนอย่างเดียว ไม่หยุด (ตรวจเฉพาะ Windows ไม่รู้ชนิด = เงียบ)
+const disk = saveDiskMessage(saveDiskOf(cfg.saveFile));
+for (const line of disk.lines) (disk.warn ? console.warn : console.log)(`[beta] ${line}`);
 if (args.includes("--check")) process.exit(0);
 
 if (!args.includes("--no-build")) {

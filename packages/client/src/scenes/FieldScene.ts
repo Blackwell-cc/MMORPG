@@ -11,7 +11,6 @@ import { AutoControl } from "./auto-control.ts";
 import { distance as huntDistance, type HuntOrder } from "../logic/auto-hunt.ts";
 import {
   FIRST_MAP,
-  PICKUP_RANGE,
   SERVER_TICK_MS,
   type ActionEvent,
   type AttackKind,
@@ -64,8 +63,10 @@ import { LocalPredictor } from "../logic/prediction.ts";
 import { createRequestIdFactory, PendingRequests } from "../logic/requests.ts";
 import { ServerClock, telegraphProgress } from "../logic/server-clock.ts";
 import { SERVER_DELAY_DEFAULTS, ServerDelay, ownStepMs, releaseCreditMs } from "../logic/server-delay.ts";
-import { aimAngle, pickNearestDrop, pickNearestTarget, type TargetCandidate } from "../logic/targeting.ts";
+import { WalkPickup } from "../logic/walk-pickup.ts";
+import { aimAngle, pickNearestTarget, type TargetCandidate } from "../logic/targeting.ts";
 import { formatSeconds, itemName, QUIET_REJECTS, rejectText, TH, type LinkStatus } from "../logic/text-th.ts";
+import { menuShortcut } from "../logic/menu-shortcuts.ts";
 import { worldMapMarkers } from "../logic/world-map.ts";
 import { isTownMap, nearestInteractable, newlyCompleted, npcAt, questLines, townNpcs, withinTalkRange, type TrackerLine } from "../logic/town.ts";
 import { QuestBoard, TalkDialog, TransferScreen } from "../ui/town-panels.ts";
@@ -114,7 +115,7 @@ export interface FieldSceneDeps {
   preloadRenderer?: (scene: Phaser.Scene) => void;
 }
 
-type KeyName = "W" | "A" | "S" | "D" | "Q" | "F" | "E" | "M" | "O" | "ESC" | "F8" | "F9" | "SHIFT" | HotbarKeyName | SkillKeyName;
+type KeyName = "W" | "A" | "S" | "D" | "Q" | "E" | "O" | "ESC" | "F8" | "F9" | "SHIFT" | HotbarKeyName | SkillKeyName;
 /** (G5.19) ปุ่มสกิลตายตัว R T G B Y (logic/warrior-skills.ts SKILL_KEYS) */
 type SkillKeyName = (typeof SKILL_KEYS)[number][0];
 /** (ร้านยารอบ 2) ช่องลัด 3–7 ใช้ยาที่วางไว้ · เลิกปุ่ม 1 */
@@ -132,10 +133,10 @@ const HOTBAR_KEY_NAMES: ReadonlyArray<[HotbarKeyName, string]> = [
 ];
 /** Q = ใช้สกิลในช่อง 1 (หัวหน้าตกลงเฟส 2 · ค่าเริ่มต้นช่อง 1 = ดาบกวาด ผู้เล่นเห็นเหมือนเดิม) */
 const Q_SLOT_KEY = "1";
-const MAGE_HELP = "WASD หรือคลิกขวา เดิน · คลิกมอนเพื่อล็อกยิง · Q ตัวใกล้ · Esc เลิกล็อก · Shift พุ่ง · F เก็บของ";
+const MAGE_HELP = "WASD หรือคลิกขวา เดิน · คลิกมอนเพื่อล็อกยิง · Q ตัวใกล้ · Esc เลิกล็อก · Shift พุ่ง · เดินทับเพื่อเก็บของ";
 /** (แชมป์ 1.2.8) ปุ่มที่ทำงานครั้งต่อการกด (ไม่ใช่กดค้าง) · นับจากเหตุการณ์กดลงทั้งหมด ไม่ใช้ JustDown (logic/key-taps.ts) */
 /** (G11.19 แชมป์ ทีม E) O = เปิด/ปิดรายชื่อเพื่อน (ยังไม่มีปุ่มในเมนู HUD) */
-const ONE_SHOT_KEYS = ["Q", "ESC", "F", "E", "M", "O", "SHIFT", "F8", "F9"] as const satisfies readonly KeyName[];
+const ONE_SHOT_KEYS = ["Q", "ESC", "E", "O", "SHIFT", "F8", "F9"] as const satisfies readonly KeyName[];
 /** การกดของแถบลัด: เลขช่อง "1"–"8" และ "Q" */
 const HOTBAR_TAPS: ReadonlySet<string> = new Set([...HOTBAR_KEY_NAMES.map(([, key]) => key), "Q"]);
 /** (G5.19) การกดปุ่มสกิลตายตัว R T G B Y */
@@ -352,6 +353,7 @@ export class FieldScene extends Phaser.Scene {
   private skillLockId: string | undefined;
   private skillLockUntil = 0;
   readonly swingLog: SwingLogEntry[] = [];
+  private readonly walkPickup = new WalkPickup();
   private pickupCandidate: string | undefined;
 
   private readonly hitsSeen = new SeenOnce();
@@ -397,7 +399,7 @@ export class FieldScene extends Phaser.Scene {
   /** (ลูกทีม ง เฟส 2) ระดับสกิลจาก S2C.growth ล่าสุด · ยังไม่ได้ = ไม่ตัดสิน */
   private knownSkillRanks: Record<string, number> | undefined;
   /**
-   * (แชมป์ 1.2.8) การกดปุ่มทุกปุ่มที่ทำงานครั้งต่อการกด (แถบลัด 1–8 Q Esc F E M Shift F8 F9) · จำจากเหตุการณ์กดลง ไม่ใช้ JustDown
+   * (แชมป์ 1.2.8) การกดปุ่มทุกปุ่มที่ทำงานครั้งต่อการกด (แถบลัด 1–8 Q Esc E M Shift F8 F9) · จำจากเหตุการณ์กดลง ไม่ใช้ JustDown
    * เพราะ Phaser ล้างค่า "เพิ่งกด" ตอนปล่อยปุ่ม: แตะเร็ว ๆ ที่กดและปล่อยในเฟรมเดียวกัน (เฟรมสะดุดนานกว่าการแตะ) จะหายไป
    * ชื่อการกด = เลขช่อง "1"–"8" หรือชื่อปุ่มใน ONE_SHOT_KEYS
    */
@@ -609,7 +611,7 @@ export class FieldScene extends Phaser.Scene {
     this.followProxy = this.add.zone(FIRST_MAP.width / 2, FIRST_MAP.height / 2, 1, 1);
     cam.startFollow(this.followProxy, false, 0.25, 0.25);
 
-    this.keys = this.input.keyboard!.addKeys("W,A,S,D,Q,F,E,M,O,ESC,F8,F9,SHIFT,ONE,TWO,THREE,FOUR,FIVE,SIX,SEVEN,EIGHT,R,T,G,B,Y") as Record<KeyName, Phaser.Input.Keyboard.Key>;
+    this.keys = this.input.keyboard!.addKeys("W,A,S,D,Q,E,O,ESC,F8,F9,SHIFT,ONE,TWO,THREE,FOUR,FIVE,SIX,SEVEN,EIGHT,R,T,G,B,Y") as Record<KeyName, Phaser.Input.Keyboard.Key>;
     // (แชมป์ 1.2.8) จำการกดจากเหตุการณ์กดลง (ปุ่มค้างไม่นับซ้ำ) · ปุ่มถูกทำลายพร้อมฉาก ตัวฟังหายไปด้วย · WASD ยังอ่านแบบกดค้าง (isDown)
     this.keyTaps.clear();
     for (const [name, key] of HOTBAR_KEY_NAMES) this.keyTaps.watch(key, this.keys[name], Phaser.Input.Keyboard.Events.DOWN);
@@ -618,6 +620,8 @@ export class FieldScene extends Phaser.Scene {
     for (const key of Object.values(this.keys)) {
       key.on(Phaser.Input.Keyboard.Events.DOWN, () => this.auto.stop("กลับมาควบคุมเอง"));
     }
+    // Use physical DOM key codes so shortcuts work in Thai and stay out of text inputs.
+    window.addEventListener("keydown", this.onMenuKey);
     this.input.mouse?.disableContextMenu();
     // จำการคลิกไว้จากเหตุการณ์ ไม่ใช่แค่ดูปุ่มตอนวาดเฟรม: คลิกเร็ว ๆ ที่กดและปล่อยระหว่างสองเฟรมจะได้ไม่หาย
     this.input.on(Phaser.Input.Events.POINTER_DOWN, (p: Phaser.Input.Pointer) => {
@@ -675,6 +679,7 @@ export class FieldScene extends Phaser.Scene {
       l.on("nameResult", (e) => this.naming?.onResult(e)),
     );
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      window.removeEventListener("keydown", this.onMenuKey);
       this.unsubscribe.splice(0).forEach((u) => u());
       this.auto.destroy();
       this.world.destroy?.();
@@ -730,7 +735,7 @@ export class FieldScene extends Phaser.Scene {
       this.syncPlayers(state, now, delta, connected);
       this.stepDashTrails(state, now);
       this.syncMonsters(state, now);
-      this.syncDrops(state, serverNow);
+      this.syncDrops(state, serverNow, now, connected);
     }
     this.playQueuedSwing(now);
     this.updateTelegraphs(serverNow, now);
@@ -1016,13 +1021,13 @@ export class FieldScene extends Phaser.Scene {
     }
   }
 
-  private syncDrops(state: FieldStateLike, serverNow: number): void {
-    const myId = this.myView(state)?.id || undefined;
+  private syncDrops(state: FieldStateLike, serverNow: number, now: number, connected: boolean): void {
+    const player = this.myView(state);
+    const myId = player?.id || undefined;
     const partyId = this.party.partyId();
-    const me = this.selfPos();
-    this.pickupCandidate = me
-      ? pickNearestDrop(this.iterDrops(state, myId), me, PICKUP_RANGE)
-      : undefined;
+    const canCollect = connected && myId && player && player.hp > 0 && !player.disconnected &&
+      !this.town && !this.transferTo && !this.naming?.open && !this.auto.active && !this.auto.open;
+    const eligible: Array<{ id: string; x: number; y: number }> = [];
     const seen = this.seenKeys;
     seen.clear();
     state.drops.forEach((d, key) => {
@@ -1035,23 +1040,23 @@ export class FieldScene extends Phaser.Scene {
         this.drops.set(key, sprite);
       }
       sprite.setPosition(d.x, d.y);
-      sprite.setClaim(dropClaim(d, myId, serverNow, partyId));
-      sprite.setInRange(key === this.pickupCandidate);
+      const claim = dropClaim(d, myId, serverNow, partyId);
+      sprite.setClaim(claim);
+      const pending = !!this.pendingPickups.find(p => p.dropId === key);
+      sprite.setInRange(pending);
+      if (canCollect && !pending && claim !== "other" && !this.claimedDrops.has(key)) {
+        eligible.push({ id: key, x: d.x, y: d.y });
+      }
     });
+    // Use the room's feet position even when local movement prediction is ahead.
+    this.pickupCandidate = canCollect ? this.walkPickup.next(now, player, eligible) : undefined;
+    if (this.pickupCandidate) this.tryPickup(now, this.pickupCandidate);
     for (const [key, sprite] of this.drops) {
       if (!seen.has(key)) {
         sprite.destroy();
         this.drops.delete(key);
       }
     }
-  }
-
-  private iterDrops(state: FieldStateLike, myId: string | undefined): Array<{ id: string; x: number; y: number }> {
-    const list: Array<{ id: string; x: number; y: number }> = [];
-    state.drops.forEach((d, key) => {
-      if (!this.claimedDrops.has(key) && !dropHidden(d, myId)) list.push({ id: key, x: d.x, y: d.y });
-    });
-    return list;
   }
 
   /** (G6.10) ท่ามอนที่ยังไม่ถึงจังหวะโดนของมอนตัวนี้ถูกยกเลิก (โล่แตก/สตัน): ลบวงเตือนทันที ไม่ค้างจนหมดเวลา */
@@ -1203,7 +1208,7 @@ export class FieldScene extends Phaser.Scene {
       this.clickMove.cancel("replaced",me,now);
       this.autoRoute = undefined;
     }
-    if (order.kind === "pickup") this.tryPickup(now,true,order.id);
+    if (order.kind === "pickup") this.tryPickup(now, order.id);
     if (order.kind === "attack") {
       const target = order.target;
       if (this.isMage()) {
@@ -1227,13 +1232,11 @@ export class FieldScene extends Phaser.Scene {
 
     // ตีปกติล็อกตัวที่ใกล้เมาส์ · สกิล (Q) ล็อกตัวที่ใกล้ตัวละครที่สุดในระยะสกิล (เจ้าของสั่ง 14 ธ.ค.)
     if (this.isMage()) {
-      if (this.keyTaps.take("F")) this.tryPickup(now, connected);
       this.mageInput(now, mouse, connected);
       return;
     }
     const target = me ? pickNearestTarget(this.targetCandidates(), mouse, me, TUNING.targetSearchRange) : undefined;
 
-    if (this.keyTaps.take("F")) this.tryPickup(now, connected);
     const clickQueued = now - this.basicQueuedAt <= CLICK_BUFFER_MS;
     // สกิลจากแถบลัด (เลข 1–8 หรือ Q = ช่อง 1) · วันนี้ส่งได้แค่ดาบกวาด (สกิลอื่นยังไม่มีในเกม จึงวางบนแถบไม่ได้)
     if (skillPressed !== undefined && isSkillMove(skillPressed)) {
@@ -1517,16 +1520,10 @@ export class FieldScene extends Phaser.Scene {
     return now + (serverTime - this.serverNow) - this.link.rttMs() / 2;
   }
 
-  private tryPickup(now: number, connected: boolean, dropId = this.pickupCandidate): void {
-    if (!connected) {
-      this.hud.notice(TH.notConnected, "warn");
-      return;
-    }
-    const drop = dropId ? this.link.state?.drops.get(dropId) : undefined;
-    if (!dropId || !drop) {
-      this.hud.notice(TH.nothingToPick, "info");
-      return;
-    }
+  private tryPickup(now: number, dropId: string): void {
+    if (this.link.status !== "connected") return;
+    const drop = this.link.state?.drops.get(dropId);
+    if (!drop || this.claimedDrops.has(dropId)) return;
     if (this.pendingPickups.find((p) => p.dropId === dropId)) return; // ขอชิ้นนี้ไปแล้ว รอคำตอบ
     const requestId = this.newRequestId();
     if (!this.link.sendPickup({ requestId, dropId })) return;
@@ -1736,6 +1733,7 @@ export class FieldScene extends Phaser.Scene {
       if (actorId) this.world.playPickup?.({ at: { x: pending.x, y: pending.y }, itemTypeId: pending.itemTypeId, actorId });
     }
     else {
+      this.walkPickup.failed(r.dropId, r.reason === "bag-full", performance.now());
       this.auto.pickupFailed(r.dropId,r.reason === "bag-full");
       this.hud.notice(r.reason ? TH.pickupFail[r.reason] : rejectText("unknown"), "warn");
     }
@@ -1878,6 +1876,8 @@ export class FieldScene extends Phaser.Scene {
     this.selfAttackMoveId = undefined;
     this.thrust = undefined;
     this.pendingPickups.clear();
+    this.walkPickup.reset();
+    this.pickupCandidate = undefined;
     this.pendingInteracts.clear();
     this.claimedDrops.clear();
     this.clock.reset();
@@ -1911,10 +1911,6 @@ export class FieldScene extends Phaser.Scene {
   private updateWorldMap(now: number, state: FieldStateLike | undefined, esc: boolean): void {
     const map = this.worldMap;
     if (!map) return;
-    if (this.keyTaps.take("M")) {
-      map.toggle(this.worldMapView());
-      this.lastWorldMapAt = 0;
-    }
     if (esc) map.close();
     if (!map.isOpen || now - this.lastWorldMapAt < 100) return;
     this.lastWorldMapAt = now;
@@ -1975,9 +1971,9 @@ export class FieldScene extends Phaser.Scene {
     state.players.forEach((p, key) => {
       if (key !== sid && !p.disconnected) players.push({ id: key, x: p.x, y: p.y });
     });
-    const monsters: MinimapDot[] = [];
+    const monsters: (MinimapDot & { typeId: string })[] = [];
     state.monsters.forEach((m, key) => {
-      if (m.mode !== "dead") monsters.push({ id: key, x: m.x, y: m.y });
+      if (m.mode !== "dead") monsters.push({ id: key, typeId: m.typeId, x: m.x, y: m.y });
     });
     const drops: MinimapDot[] = [];
     state.drops.forEach((d, key) => drops.push({ id: key, x: d.x, y: d.y }));
@@ -1998,6 +1994,7 @@ export class FieldScene extends Phaser.Scene {
   }
 
   private refreshBag(): void {
+    this.walkPickup.bagChanged();
     let coins = 0;
     for (const s of this.bag.values()) if (s.itemTypeId === ITEM.coin) coins += s.qty;
     this.hud.setWallet?.(coins);
@@ -2501,6 +2498,30 @@ export class FieldScene extends Phaser.Scene {
 
   // ---------- r8: เมนู HUD แชทระบบ ร้านรับซื้อ (ลูกทีม ค) ----------
 
+  private readonly onMenuKey = (e: KeyboardEvent): void => {
+    const action = menuShortcut(e);
+    if (!action || this.transferTo || this.naming?.open || this.auto.open || this.storageWin?.isOpen ||
+        this.talk?.isOpen || this.social.anyOpen || document.querySelector("dialog[open]")) return;
+    const target = e.target;
+    if (target instanceof Element && target.closest("input,textarea,select,[contenteditable],[role=textbox]")) return;
+    e.preventDefault();
+    this.auto.stop("กลับมาควบคุมเอง");
+    if (this.worldMap?.isOpen) {
+      this.worldMap.close();
+      if (action === "map") return;
+    }
+    if (this.board?.isOpen) {
+      this.board.close();
+      if (action === "quest") return;
+    }
+    if (this.party.windowOpen && action !== "party") {
+      this.party.escape();
+      if (this.party.windowOpen) return;
+    }
+    if (this.hud.pressShortcut) this.hud.pressShortcut(action);
+    else if (action !== "bag" && action !== "skills") this.onHudMenu(action);
+  };
+
   /** ปุ่มเมนูของ HUD ที่ฉากทำเอง (กระเป๋าและตั้งค่า HUD เปิดเอง) */
   private onHudMenu(id: HudMenuId): void {
     if (this.transferTo) return;
@@ -2736,7 +2757,7 @@ export class FieldScene extends Phaser.Scene {
       /** (ลูกทีม ง 14 ธ.ค.) ภาพรอยฟันที่เล่น: ทิศ เป้าที่ล็อก ของเราหรือของคนอื่น */
       swings: this.swingLog,
       pickups: this.pickupLog,
-      /** ของที่จะเก็บถ้ากด F ตอนนี้ (อยู่ในระยะ) */
+      /** ของที่กำลังขอเก็บเมื่อเดินทับ */
       pickupCandidate: () => this.pickupCandidate,
       duplicates: () => this.duplicateHitsIgnored,
       /** (ลูกทีม ก 14 ธ.ค.) มานาที่ฉากรู้ (S2C.growth ล่าสุด) และจำนวนครั้งที่กด Q แล้วไม่ส่งเพราะทายว่ามานาไม่พอ */

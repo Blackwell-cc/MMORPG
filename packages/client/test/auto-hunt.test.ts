@@ -47,9 +47,10 @@ test("mage keeps distance, both classes walk around blocked shots",()=>{
 });
 
 test("apply item and equipment filters separately and respect the radius",()=>{
-  const drops=[{id:"herb",x:65,y:0,gear:false},{id:"helm",x:10,y:0,gear:true}];
+  const drops=[{id:"herb",x:32,y:0,gear:false},{id:"helm",x:10,y:0,gear:true}];
   assert.deepEqual(huntOrder({...base,drops,config:{...AUTO_DEFAULT,gear:false}}),{kind:"pickup",id:"herb"});
   assert.deepEqual(huntOrder({...base,drops,config:{...AUTO_DEFAULT,loot:false}}),{kind:"pickup",id:"helm"});
+  assert.equal(huntOrder({...base,drops:[{...drops[0]!,x:65}]}).kind,"approach");
   assert.equal(huntOrder({...base,drops:[{...drops[0]!,x:1800}]}).kind,"attack");
 });
 

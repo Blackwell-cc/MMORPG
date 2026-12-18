@@ -39,6 +39,8 @@ export async function makeRoom(
     collision: emptyCollisionWorld(FIRST_MAP.width, FIRST_MAP.height),
     // (G6.3 แชมป์ 15 ธ.ค.) ชุดทดสอบเดิมมีแต่สไลม์ที่วางเอง · เทสต์มอนทุ่งใบอ่อนใส่ youngleafSites เอง
     youngleafSites: [],
+    // Tests with fixed HP/kill timing model unshielded targets. BREAK suites opt in via rest.
+    monsterBreak: false,
     ...rest,
   });
   const room = (await colyseus.createRoom(ROOM_FIELD, {})) as unknown as FieldRoom;

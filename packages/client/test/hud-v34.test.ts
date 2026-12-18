@@ -128,7 +128,17 @@ test("(G15.16) HUD 50%: ทุกกลุ่มย่อเข้าหาจ�
     assert.ok(Math.abs(half.shortcuts.x + half.shortcuts.w - (full.shortcuts.x + full.shortcuts.w + (w - L50.margin - (full.shortcuts.x + full.shortcuts.w)) / 2)) < 0.01);
     assert.ok(Math.abs(half.hotbar.x + half.hotbar.w / 2 - (w / 2 + (full.hotbar.x + full.hotbar.w / 2 - w / 2) * (L50.bottom / hudLayout(w, h, 100).bottom))) < 0.01);
     assert.ok(Math.abs(half.menu.x + half.menu.w - (w - L50.margin - (w - L50.margin - full.menu.x - full.menu.w) * (L50.bottom / hudLayout(w, h, 100).bottom))) < 0.01);
-    // ช่องลัด 68 พิกเซลที่ 100% เหลือครึ่งเดียว (แถวล่างที่ 1366 ย่อตามพื้นที่อยู่แล้ว)
+    // ค่าฐานของแถวล่างก่อนย่อแถบสกิลอีก 30%
     assert.ok(L50.bottom <= 0.5 + 1e-9 && L50.bottom > 0.4, `แถวล่าง ${w}: ${L50.bottom}`);
+  }
+});
+
+test("G15.23 shrink combat controls by 30% around the original anchor independently of chat and menu", () => {
+  for (const [w,h] of SIZES) for (const p of PERCENTS) {
+    const { combat, bottom } = hudLayout(w,h,p);
+    const boxes = blockRects(w,h,p);
+    assert.equal(combat, bottom * 0.7);
+    assert.equal(boxes.hotbar.w, (V34.hotbar.right - V34.hotbar.left) * combat);
+    assert.equal(boxes.hotbar.x, w / 2 + (V34.hotbar.left - V34.hotbar.anchor.x) * combat);
   }
 });
