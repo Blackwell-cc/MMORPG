@@ -2,9 +2,13 @@
 
 [กระดาน G5.25](../task-board.md#archer) · [SOP สร้างตัวละคร](../docs/character-creation-sop.md) · [มาตรฐานอุปกรณ์ S15](../docs/23-character-equipment-standard.md)
 
+## 19 ธ.ค. 2026 · ขั้น 7 เล่นร่วมกันในเกมหลัก
+
+**G5.31** แชมป์รับการเดินยิง G5.30 · codex/archer-shared-playtest · Archer ใน playtest เกมหลักร่วม Warrior และ Mage · จอง packages/shared (archer.basic, archerTrial, ใช้ช่องส่งกระสุนเดิม) server (FieldRoom, TownRoom, โจมตีระยะไกล) client (picker เซฟช่อง ภาพ HUD ควบคุม AUTO) tools/check-shared-archer และ coord/archer* ไม่มี migration ไอเทม NPC หรือการปล่อยเบต้า
+
 ## 19 ธ.ค. 2026 · ขั้น 6 ทดลองล่ามอน
 
-**G5.30 · รอแชมป์ทดลอง** [วิธีเปิดและการควบคุม](../previews/archer-field/README.md) · [คลิปเล่นจริง](screens-archer-field/Archer-Field-06.mp4) · [ตอนมอนเข้าประชิด](screens-archer-field/close.png) · [สลับอุปกรณ์](screens-archer-field/kit.png)
+**G5.30 · แชมป์รับการเดินยิงแล้ว** [วิธีเปิดและการควบคุม](../previews/archer-field/README.md) · [คลิปเล่นจริง](screens-archer-field/Archer-Field-06.mp4) · [ตอนมอนเข้าประชิด](screens-archer-field/close.png) · [สลับอุปกรณ์](screens-archer-field/kit.png)
 
 ![ท่ายิงในทุ่งใบอ่อน](screens-archer-field/arrow.png)
 
