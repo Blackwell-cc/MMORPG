@@ -74,8 +74,8 @@ export class GrowthSeat {
   record: GrowthRecord;
   /** ค่าเปลี่ยนแล้วยังไม่ได้ส่ง (flushGrowth ส่งแล้วล้าง) */
   dirty = false;
-  /** (G4.20 ทีม H) ตัวละคร Mage ทดลอง: ค่าพลัง Warrior ไม่ใช้ แม้สวิตช์ UPCLASS_COMBAT_STATS เปิด (ห้องตั้งตอนสร้างตัวละคร) */
-  trialMage = false;
+  /** (G4.20 ทีม H) ตัวละคร Mage และ Archer ทดลอง: ค่าพลัง Warrior ไม่ใช้ แม้สวิตช์ UPCLASS_COMBAT_STATS เปิด (ห้องตั้งตอนสร้างตัวละคร) */
+  trialRanged = false;
   /** งานลงแต้มต่อ "ชนิด:requestId" */
   readonly jobs = new Map<string, Promise<Decided>>();
 
@@ -93,9 +93,9 @@ export class GrowthSeat {
     return growthSnapshot({ level, jobId: this.jobId, jobLevel: this.jobLevel, jobExp: this.jobExp, mp: this.mp, maxMp: this.maxMp, record: this.record, combatLive: this.combatLive });
   }
 
-  /** (G4.20 ทีม H) สูตรค่าพลัง G4.20 มีผลกับตัวละครนี้ไหม: สวิตช์เปิด และไม่ใช่ Mage ทดลอง */
+  /** (G4.20 ทีม H) สูตรค่าพลัง G4.20 มีผลกับตัวละครนี้ไหม: สวิตช์เปิด และไม่ใช่ Mage และ Archer ทดลอง */
   get combatLive(): boolean {
-    return combatStatsOn() && !this.trialMage;
+    return combatStatsOn() && !this.trialRanged;
   }
 
   /** ทีม ก: ค่าเปลี่ยน (มานา Job EXP) ให้ห้องส่งรอบหน้า */

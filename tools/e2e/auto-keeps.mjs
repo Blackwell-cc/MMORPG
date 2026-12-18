@@ -2,7 +2,7 @@
 //
 // เปิด Chrome แบบไม่มีหน้าจอ 1 ตัว เงียบ (--mute-audio และ ?mute=1) กับเซิร์ฟเวอร์ทดสอบโหมดทดลองเล่น:
 //   node --import tsx tools/e2e/test-server.mts --port 2801 --save <ไฟล์ทิ้งได้> --playtest
-//   node tools/e2e/auto-keeps.mjs --client http://localhost:5301 --port 2801 --size 1366x768 --out <โฟลเดอร์> [--skip-mage]
+//   node tools/e2e/auto-keeps.mjs --client http://localhost:5301 --port 2801 --size 1366x768 --out <โฟลเดอร์> [--skip-mage] [--skip-archer]
 // ตรวจ:
 //   a1. ตัวละครใหม่ (ไม่มีค่าที่บันทึก) เปิดหน้า AUTO: มอน 6 ชนิดติ๊กครบ "เลือก 6 / 6" · ภาพ auto-targets-all.png
 //   a2. เลิกติ๊กแล้วติ๊กกลับได้ทุกชนิด ไม่มีข้อความ "เลือกได้ไม่เกิน 4 ชนิด" · บันทึกแล้วค่าในเครื่องมี 6 ชนิด
@@ -13,6 +13,7 @@
 //   a6. มานาหมด (ไม่มียามานา): AUTO ไม่หยุด ตีธรรมดาต่ออีก 6 วินาที
 //   a7. ยังหยุดเมื่อเดินเอง: W · คลิกขวา · Shift
 //   a8. (Mage ถ้าไม่ใส่ --skip-mage) กด Q และคลิกซ้ายระหว่าง AUTO ไม่หยุด · W หยุด
+//   a8b. (Archer G5.31 ถ้าไม่ใส่ --skip-archer) เหมือน a8 และท่าที่ออกต้องเป็น archer.basic
 //   a9. ไม่มี error ในหน้าเว็บ
 // ไม่ตรวจ: AUTO ในแท็บที่ซ่อน (tools/check-auto-tabs.cjs ของ Codex) · ยา HP หมดแล้วหยุด (เทสต์ client auto-keeps-hunting)
 import { spawn } from "node:child_process";
@@ -345,11 +346,13 @@ async function warrior(page) {
   check("a7", "ยังหยุดเมื่อเดินเอง (W คลิกขวา Shift)", Object.values(stops).every(Boolean), stops);
 }
 
-async function mage(page) {
-  await join(page, "m", { mage: "1" });
+/** (G5.32 แชมป์ 19 ธ.ค.) คลาสทดลองยิงไกล Mage (a8) และ Archer (a8b) ใช้ข้อตรวจเดียวกัน · Archer ตรวจด้วยว่าท่าที่ออกเป็นลูกศร */
+async function ranged(page, kind) {
+  const C = kind === "archer" ? { id: "a8b", who: "a", name: "Archer", move: "archer.basic" } : { id: "a8", who: "m", name: "Mage", move: undefined };
+  await join(page, C.who, { [kind]: "1" });
   await clickIn(page, '[data-hunt="toggle"]');
-  await waitFor("AUTO เริ่ม (Mage)", () => autoOn(page), 8_000);
-  await waitFor("Mage ยิงเอง", async () => ((await ownSwings(page)) ?? []).length > 0, 40_000);
+  await waitFor(`AUTO เริ่ม (${C.name})`, () => autoOn(page), 8_000);
+  await waitFor(`${C.name} ยิงเอง`, async () => ((await ownSwings(page)) ?? []).length > 0, 40_000);
   const stayed = [];
   await page.press(...KEY.Q);
   await sleep(600);
@@ -358,11 +361,14 @@ async function mage(page) {
   await sleep(600);
   stayed.push(await autoOn(page));
   const mid = (await ownSwings(page)).length;
-  const more = await waitFor("Mage ยิงต่อ", async () => ((await ownSwings(page)) ?? []).length > mid, 15_000).catch(() => false);
+  const more = await waitFor(`${C.name} ยิงต่อ`, async () => ((await ownSwings(page)) ?? []).length > mid, 15_000).catch(() => false);
   await page.press(...KEY.W, 250);
   await sleep(300);
   const stopped = !(await autoOn(page));
-  check("a8", "Mage กด Q และคลิกซ้ายระหว่าง AUTO ไม่หยุด · W หยุด", stayed.every(Boolean) && more && stopped, { stayed, more, stopped });
+  const moves = [...new Set(await ownSwings(page))];
+  const rightMove = !C.move || (moves.length === 1 && moves[0] === C.move);
+  check(C.id, `${C.name} กด Q และคลิกซ้ายระหว่าง AUTO ไม่หยุด · W หยุด${C.move ? " · ยิงด้วย " + C.move : ""}`,
+    stayed.every(Boolean) && more && stopped && rightMove, { stayed, more, stopped, moves });
 }
 
 async function main() {
@@ -370,7 +376,8 @@ async function main() {
   const br = await launch();
   try {
     await warrior(br.page);
-    if (!flag("skip-mage")) await mage(br.page);
+    if (!flag("skip-mage")) await ranged(br.page, "mage");
+    if (!flag("skip-archer")) await ranged(br.page, "archer");
   } catch (e) {
     check("x", "สคริปต์จบไม่ครบ", false, String(e?.message ?? e));
     await br.page.shot("failed.png").catch(() => undefined);

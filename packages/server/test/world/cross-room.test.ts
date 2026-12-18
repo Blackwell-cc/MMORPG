@@ -978,3 +978,32 @@ test("ตัวละครที่บันทึกว่าอยู่ town
   const n = await enter(field, "cross-key-v69-newbie");
   assert.deepEqual(xy(at(field, n)), FIELD_START);
 });
+
+test("G5.31 Archer keeps the same save and class through town and back", async () => {
+  const { setPlaytest } = await import("../../src/playtest.ts");
+  const prior = setPlaytest(true);
+  try {
+    const { field, town } = await openRooms();
+    const key = "cross-archer-test";
+    const archer = { archerTrial: true };
+    const p = await enter(field, key, archer);
+    const id = at(field, p).id;
+    assert.equal(field.state.players.get(p.sessionId)!.archerTrial, true);
+    const toTown = await walkToTicket(field, p, 0, 1, 2000);
+    await leave(field, p);
+    const q = await enter(town, key, { ...archer, transferTicket: toTown.ticket });
+    assert.equal(at(town, q).id, id);
+    assert.equal(town.state.players.get(q.sessionId)!.archerTrial, true);
+    assert.equal(town.state.players.get(q.sessionId)!.mageTrial, false);
+    assert.equal(town.lastRedeem.get(id)?.ok, true);
+    const toField = await walkToTicket(town, q, 0, -1, 1000);
+    await leave(town, q);
+    const back = await enter(field, key, { ...archer, transferTicket: toField.ticket });
+    assert.equal(at(field, back).id, id);
+    assert.deepEqual(xy(at(field, back)), GATE.arrive);
+    assert.equal(field.state.players.get(back.sessionId)!.archerTrial, true);
+    await leave(field, back);
+  } finally {
+    setPlaytest(prior);
+  }
+});

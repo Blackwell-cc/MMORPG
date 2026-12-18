@@ -24,8 +24,10 @@ export function characterPicker(): Plugin {
         if (req.url === "/") req.url = "/characters.html";
         if (!req.url?.startsWith("/__playtest/")) return next();
         const target = req.url.slice("/__playtest/".length);
+        const port = Number(process.env.UPCLASS_PLAYTEST_PORT || 2567);
+        if (port !== 2567) res.setHeader("X-Playtest-Port",String(port));
         const ok = target === "lab" ? await listening("localhost", 28914)
-          : (target === "warrior" || target === "mage") && await listening("localhost", 2567);
+          : (target === "warrior" || target === "mage" || target === "archer") && await listening(port === 2567 ? "localhost" : "127.0.0.1", port);
         res.writeHead(ok ? 204 : 503, { "Cache-Control": "no-store" }).end();
       });
     },

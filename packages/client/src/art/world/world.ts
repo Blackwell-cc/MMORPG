@@ -53,6 +53,7 @@ import {
 import { paintDash, durationS as DASH_FX_S } from "./codex/dash-v82/paint-dash.mjs";
 import { paintWalkMarker, durationS as WALK_FX_S } from "./codex/walk-marker-v96/paint-walk-marker.mjs";
 import { ICON_COIN, iconRect, worldImages, type WorldImages } from "./assets.ts";
+import { ArcherArt } from "./archer-art.ts";
 import { MageArt } from "./mage-art.ts";
 import { makeAction, poseTime, WarriorView } from "./warrior.ts";
 import { RIG_ON, type RigArt } from "./warrior-rig.ts";
@@ -232,6 +233,8 @@ export class ArtWorld implements WorldRenderer {
   private worldW = 0;
   private worldH = 0;
   private readonly mage = new MageArt();
+  private readonly archer = new ArcherArt();
+  private isRanged(id: string) { return this.mage.has(id) || this.archer.has(id); }
   private readonly players = new Map<string, WarriorView>();
   /** ภาพท่าพุ่ง V82 ต่อผู้เล่น (ฉากส่งทุกเฟรมผ่าน PlayerSprite.setDash) · ชั้นท่าพุ่งของลูกทีม ง รอบ 11 */
   private readonly dashFx = new Map<string, DashFx>();
@@ -379,24 +382,27 @@ export class ArtWorld implements WorldRenderer {
     return this.props?.art?.stats();
   }
 
-  magePortrait() {
+  rangedPortrait(archer: boolean) {
     const img = this.ensureArt();
-    return img ? this.mage.portrait(img) : undefined;
+    const face = archer ? this.archer.portrait() : img && this.mage.portrait(img);
+    return face ? { ...face, job: archer ? "Archer" as const : "Mage" as const } : undefined;
   }
-  mageCast(e: import("@upclass/shared").ActionEvent, elapsed: number): void {
-    this.mage.cast(e, nowS()-elapsed/1000);
+  rangedCast(e: import("@upclass/shared").ActionEvent, elapsed: number): void {
+    (this.archer.has(e.actorId) ? this.archer : this.mage).cast(e, nowS()-elapsed/1000);
   }
-  mageBolt(e: import("@upclass/shared").MageBoltEvent, elapsed: number): void {
-    this.mage.launch(e, nowS()-elapsed/1000);
+  rangedBolt(e: import("@upclass/shared").MageBoltEvent, elapsed: number): void {
+    if (e.projectile === "arrow") this.archer.launch(e, nowS()-elapsed/1000, this.monsters);
+    else this.mage.launch(e, nowS()-elapsed/1000);
   }
-  mageImpact(actionId: string): void { this.mage.contact(actionId, nowS(), this.monsters); }
-  cancelMage(id: string): void { this.mage.cancel(id); }
+  rangedImpact(actionId: string): void { this.mage.contact(actionId, nowS(), this.monsters); this.archer.contact(actionId,nowS(),this.monsters); }
+  cancelRanged(id: string): void { this.mage.cancel(id); this.archer.cancel(id); }
 
   createPlayer(init: { id: string; isSelf: boolean }): PlayerSprite {
     const view = new WarriorView(init.id, init.isSelf);
     this.players.set(init.id, view);
     const world = this;
     return {
+      setArcherTrial: (enabled) => this.archer.set(init.id,enabled),
       setMageTrial: (enabled) => this.mage.set(init.id, enabled),
       setPosition: (x, y) => view.moveTo(x, y, nowS()),
       setFacing: (angle) => view.setFacingAngle(angle),
@@ -418,7 +424,7 @@ export class ArtWorld implements WorldRenderer {
       setDash: (fx) => {
         if (world.players.get(init.id) !== view) return;
         view.dash = fx ?? undefined;
-        if (fx) world.mage.cancel(init.id);
+        if (fx) world.cancelRanged(init.id);
         if (fx) world.dashFx.set(init.id, fx);
         else world.dashFx.delete(init.id);
       },
@@ -433,6 +439,7 @@ export class ArtWorld implements WorldRenderer {
       destroy: () => {
         if (world.players.get(init.id) === view) {
           world.mage.set(init.id, false);
+          world.archer.set(init.id, false);
           world.players.delete(init.id);
           world.dashFx.delete(init.id);
         }
@@ -633,7 +640,7 @@ export class ArtWorld implements WorldRenderer {
       // G5-c19. Separate the two damage readouts when a mob catches the Mage.
       // Only the text moves. Leave the spark and hit coordinates on the mob.
       const hero = this.selfView();
-      const close = hero && this.mage.has(hero.id) && Math.abs(x-hero.x) < 86 && Math.abs(y-hero.y) < 115;
+      const close = hero && this.isRanged(hero.id) && Math.abs(x-hero.x) < 86 && Math.abs(y-hero.y) < 115;
       const readout = close ? hero.x + (x < hero.x ? -82 : 82) : undefined;
       if (showMain) {
         this.effects.push({
@@ -682,7 +689,7 @@ export class ArtWorld implements WorldRenderer {
         time: now,
         angle,
         amount: spec.amount,
-        x: p.isSelf && this.mage.has(p.id) ? p.x + (from && from.x < p.x ? 69 : -69) : p.x,
+        x: p.isSelf && this.isRanged(p.id) ? p.x + (from && from.x < p.x ? 69 : -69) : p.x,
         y: p.y,
         contactX: from ? (from.x + p.x) / 2 - 3 : p.x,
         contactY: p.y - 37,
@@ -1077,6 +1084,7 @@ export class ArtWorld implements WorldRenderer {
     actors.sort((a, b) => a.y - b.y);
     for (const a of actors) a.draw();
     this.mage.front(ctx, now, CALM, this.monsters);
+    this.archer.front(ctx, now, CALM, this.monsters);
     // ?debug=collide: เส้นขอบชนทับภาพทุกอย่าง จะได้เทียบกับภาพได้ชัด
     if (this.props) {
       ctx.save();
@@ -1111,7 +1119,7 @@ export class ArtWorld implements WorldRenderer {
     // A monster running from below can put its caption and bars over
     // the caster's face. Keep both together at its feet while they overlap.
     const local = this.selfView();
-    const mage = local && this.mage.has(local.id) ? local : undefined;
+    const mage = local && this.isRanged(local.id) ? local : undefined;
     const lowered = new Set<SlimeView>();
     for (const m of this.monsters.values()) {
       if (mage && !m.hidden && m.hp > 0 && !m.stunLook(now) &&
@@ -1340,10 +1348,10 @@ export class ArtWorld implements WorldRenderer {
 
   private drawWarrior(ctx: CanvasRenderingContext2D, img: WorldImages, p: WarriorView, now: number, calm: boolean): void {
     this.drawLevelUp(ctx, p, now, false);
-    if (this.mage.has(p.id)) {
+    if (this.isRanged(p.id)) {
       ctx.save();
       if (p.disconnected) ctx.globalAlpha *= .4;
-      this.mage.draw(ctx, img, p, now, calm, this.monsters);
+      (this.archer.has(p.id) ? this.archer : this.mage).draw(ctx, img, p, now, calm, this.monsters);
       ctx.restore();
       return;
     }
@@ -1683,7 +1691,7 @@ export class ArtWorld implements WorldRenderer {
     // (G5.19) ยกป้ายหนีตัวที่กระโดดหรือชูดาบตอนร่ายสกิล (พิกเซลโลก → หน่วยเดโม)
     const now = nowS();
     const calm = REDUCED_MOTION ? REDUCED_MOTION.matches : CALM;
-    const rigLift = (p: WarriorView): number => this.mage.has(p.id) ? toDemo(18) : (RIG_ON ? toDemo(p.rig.labelLift(now, calm)) : 0);
+    const rigLift = (p: WarriorView): number => this.isRanged(p.id) ? toDemo(18) : (RIG_ON ? toDemo(p.rig.labelLift(now, calm)) : 0);
     // V80: ป้ายคงขนาดบนจอ (s = 1/ซูม) ยึดที่ขอบล่างป้าย (-132) กรอบที่ใช้หลบกันจึงสูง 38·s
     const s = this.labelZoom > 0 ? 1 / this.labelZoom : 1;
     let lifts: Map<string, number> | undefined;

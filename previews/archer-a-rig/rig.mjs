@@ -35,19 +35,19 @@ export function actor(c,img,id,k,x,y,size,side=1,shadow=true,motion){
    })
    return
   }
-  if(k.body==='armor')w.upperArm(c,b,false)
+  if(k.body==='armor'||k.body==='wolf')w.upperArm(c,b,k.body==='wolf')
   else{
    fit.under(c,b)
    if(top&&j==='left')fit.farSleeve(c,b,k.body==='forest')
    else if(top){top[j](c,r,true);top[j](c,r)}
   }
-  if(k.wrists==='steel')w.lowerArm(c,b,false)
+  if(k.wrists==='steel')w.lowerArm(c,b,k.body==='wolf')
   else t.sleeve(c,b,k.wrists)
  }
  function leg(b,near){
-  if(k.legs==='linen')w.thigh(c,b,false,near)
+  if(k.legs==='linen'||k.legs==='wolf')w.thigh(c,b,k.legs==='wolf',near)
   else t.trouser(c,b,k.legs)
-  if(k.feet==='leather')w.boot(c,b,false,near)
+  if(k.feet==='leather'||k.feet==='wolf')w.boot(c,b,k.feet==='wolf',near)
   else t.boot(c,b,k.feet,near)
  }
  function glove(b,grip=false,mirror=false){
@@ -70,7 +70,7 @@ export function actor(c,img,id,k,x,y,size,side=1,shadow=true,motion){
   })
   top.chest(c,r)
   fit.belt(c,r,k.body==='forest')
- }else if(k.body==='armor')joint(c,r.chest,()=>w.torso(c,img,false))
+ }else if(k.body==='armor'||k.body==='wolf')joint(c,r.chest,()=>w.torso(c,img,k.body==='wolf'))
  else joint(c,r.chest,()=>brush(c).p('M-51 -88 Q-22 -123 42 -99 L58 12 Q12 31 -56 14Z','#e4c3a2'))
  arm('right')
  fit.mantle(c,img,r,k.shoulders)
@@ -93,14 +93,14 @@ export function actor(c,img,id,k,x,y,size,side=1,shadow=true,motion){
  if(left==='bow'){a.bow(c,r);glove(r.left,true,true)}
  else if(left==='book'){fit.book(c,img,r.left);t.cradled(c,r.left,k.wrists)}
  else{
-  if(left==='shield')joint(c,r.left.hand,()=>w.shield(c,img,false))
+  if(left==='shield'||left==='wolf')joint(c,r.left.hand,()=>w.shield(c,img,left==='wolf'))
   glove(r.left,false,true)
  }
  if(motion?.arrow)motion.arrow(c,r)
  if(motion?.drawHand)motion.drawHand(c,r,k.wrists,glove)
  else if(right==='staff'){fit.staff(c,img,r.right);glove(r.right,true)}
  else{
-  if(right==='blade')joint(c,r.right.hand,()=>w.sword(c,false))
+  if(right==='blade'||right==='wolf')joint(c,r.right.hand,()=>w.sword(c,right==='wolf'))
   glove(r.right)
  }
  if(motion?.guide)guide(c,r)

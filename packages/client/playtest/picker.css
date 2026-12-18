@@ -3,7 +3,7 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:radial-gradient(ellipse at 50% 35%,#23273a,#12141f 60%,#0c0e15);color:#fff6e6;font-family:Prompt,sans-serif;min-height:100svh;display:grid;place-items:center}
-main{text-align:center;width:min(670px,94vw);padding:28px 0}
+main{text-align:center;width:min(862px,94vw);padding:28px 0}
 .brand{font:600 12px Georgia,serif;letter-spacing:3px;color:#e7d3a3;display:flex;align-items:center;justify-content:center;gap:6px}
 .brand:before,.brand:after{content:"";height:1px;width:60px;background:linear-gradient(90deg,transparent,#b39557);margin:0 9px}
 .brand:after{transform:rotate(180deg)}
@@ -11,12 +11,14 @@ main{text-align:center;width:min(670px,94vw);padding:28px 0}
 h1{font-size:clamp(22px,4vw,28px);font-weight:400;color:#ffda79;margin:9px auto 19px}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 button:focus-visible{outline:3px solid #9adcfb;outline-offset:4px}
-.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(6px,1.5vw,13px)}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(6px,1.5vw,13px)}
 .cards button{display:flex;align-items:center;flex-direction:column;padding:18px 3px 17px;border:1px solid #4a4e5c;background:linear-gradient(#242733,#1a1d27);border-radius:12px;transition:border-color .14s,box-shadow .14s}
 .cards button:hover{border-color:#b8a278}
 .cards [aria-pressed=true]{border-color:#ffcd55;box-shadow:inset 0 0 0 1px #ffcd55,0 0 23px #efb13426;background:linear-gradient(#312e2c,#1c1e28 80%)}
 .portrait{position:relative;display:block;border:2px solid #535969;width:min(112px,21vw);aspect-ratio:1;border-radius:50%;overflow:hidden;background:#11131d}
 .portrait img{position:absolute;width:113%;left:-2%;top:-1%}
+#archer{width:130%;left:-13%;top:-11%;background:radial-gradient(ellipse at 50% 25%,#50653f,#141e20 51%)}
+@media(max-width:660px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}main{max-width:440px;padding:12px 0}.portrait{max-width:79px}}
 #mage{width:154%;left:-28%;top:-11%;background:radial-gradient(ellipse at 50% 25%,#605d8d,#19192c 48%)}
 [aria-pressed=true] .portrait{border-color:#d2a962}
 .cards strong{display:block;font-size:clamp(14px,3vw,20px);margin:10px 0 2px;font-weight:400}

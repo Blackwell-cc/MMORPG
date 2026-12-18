@@ -56,6 +56,7 @@ import { clamp, distance, type Point } from "@upclass/shared/rules/geometry.ts";
 import { randomBetween, type Rng } from "@upclass/shared/rules/random.ts";
 import { FieldState, PlayerState } from "../rooms/state.ts";
 import { DashMotor } from "../rooms/dash.ts";
+import { rangedTrial } from "@upclass/shared/data/archer.ts";
 import { playtestIdentity } from "../rooms/mage.ts";
 import { checkJoinOptions, dashSeqOf, parseDash, parseInput } from "../rooms/validate.ts";
 import { getServices } from "../services.ts";
@@ -85,6 +86,7 @@ const ANSWER_MEMORY = 64;
 
 export interface TownAuth {
   mageTrial: boolean;
+  archerTrial: boolean;
   progress: PlayerProgress;
   /** ตั๋วย้ายแมพจากตัวเลือกตอนเข้าห้อง (ยังไม่ตรวจ) */
   ticket: string | null;
@@ -228,17 +230,17 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const check = checkJoinOptions(options);
     if (!check.ok) throw new ServerError(ErrorCode.AUTH_FAILED, check.reason);
     const { name } = check.value;
-    const { playerKey, mageTrial } = playtestIdentity(check.value.playerKey, options);
+    const { playerKey, mageTrial, archerTrial } = playtestIdentity(check.value.playerKey, options);
     const ticket = readTransferTicket(options);
     let progress = await getServices().save.loadOrCreatePlayer(playerKey, name);
     const released = await admitToMap({ playerId: progress.playerId, mapId: TOWN_MAP_ID, roomId: this.roomId, ticketId: ticket, now: this.readClock() });
     // ห้องเก่าเพิ่งปล่อยตัวละคร (บันทึกที่ค้างเสร็จแล้ว): อ่านค่าล่าสุดอีกครั้ง
     if (released) progress = await getServices().save.loadOrCreatePlayer(playerKey, name);
-    return { progress, ticket, mageTrial, growth: await loadGrowthFor(progress.playerId), equipped: await loadEquipped(getServices(), progress.playerId) };
+    return { progress, ticket, mageTrial, archerTrial, growth: await loadGrowthFor(progress.playerId), equipped: await loadEquipped(getServices(), progress.playerId) };
   }
 
   override async onJoin(client: Client) {
-    const { progress, ticket, growth, equipped, mageTrial } = client.auth as TownAuth;
+    const { progress, ticket, growth, equipped, mageTrial, archerTrial } = client.auth as TownAuth;
     this.now = this.readClock();
     // ตรวจซ้ำ (ระหว่าง onAuth กับตอนนี้อาจมีห้องอื่นรับตัวละครไป) · จากบรรทัดนี้ถึง sit ห้ามมี await
     assertNotElsewhere(progress.playerId, this.roomId);
@@ -254,7 +256,8 @@ export class TownRoom extends Room<{ state: FieldState }> {
     } else {
       rt = this.createRuntime(client.sessionId, progress, ticket, growth, equipped);
       rt.state.mageTrial = mageTrial;
-      rt.growth.trialMage = mageTrial;
+      rt.state.archerTrial = archerTrial;
+      rt.growth.trialRanged = rangedTrial(rt.state);
       // (G4.20 G4.21 ทีม H) HP สูงสุดสูตรเดียวกับห้องทุ่งเสมอ: นับหัวใจเหล็ก · สวิตช์ค่าพลังเปิด = นับ VIT และอาชีพด้วย
       rt.state.hp = rt.state.maxHp = seatCombatStats(rt.growth, rt.state.level).maxHp;
     }
@@ -377,6 +380,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const o = old.state;
     st.id = o.id;
     st.mageTrial = o.mageTrial;
+    st.archerTrial = o.archerTrial;
     st.name = o.name;
     st.x = o.x;
     st.y = o.y;
@@ -552,7 +556,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
   private async handleGrowth(kind: "stats" | "skills", client: Client, raw: unknown) {
     const rt = this.runtimes.get(client.sessionId);
     if (!rt) return;
-    if (kind === "skills" && rt.state.mageTrial) {
+    if (kind === "skills" && rangedTrial(rt.state)) {
       const id = (raw as { requestId?: unknown } | null)?.requestId;
       return this.reject(client, typeof id === "string" ? id : undefined, "unknown-skill");
     }
