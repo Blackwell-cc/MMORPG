@@ -74,6 +74,7 @@ import { TH } from "../logic/text-th.ts";
 import type { BagLine, NoticeTone, ShopActions, ShopOutcome, ShopView } from "../view/renderer.ts";
 import type { ShopHotbar } from "./hotbar-drag.ts";
 import { itemIcon as sharedItemIcon } from "./item-icon.ts";
+import { PrimBrew, buyDetails, potionEffect } from "./prim-shop.ts";
 import { el, img } from "./town-panels.ts";
 
 const STYLE_ID = "upclass-shop-d2-style";
@@ -226,6 +227,10 @@ export class D2Shop {
   });
   private readonly bagPanel: HTMLElement;
   private readonly shopPanel: HTMLElement;
+  private readonly prim: PrimBrew;
+  private brewing = false;
+  private buyQty = 1;
+  private get isPrim() { return this.npcId === "potion-seller"; }
   private mode: Mode = "closed";
   private bagShown = false;
   private view: ShopView | undefined;
@@ -262,6 +267,7 @@ export class D2Shop {
   private readonly onKey = (e: KeyboardEvent) => {
     if (e.key !== "Escape" || this.mode === "closed") return;
     e.stopPropagation();
+    if (this.prim.dismiss()) return;
     if (this.drag) return this.cancelDrag();
     if (this.popoverOpen) return this.setPopover(false);
     this.close();
@@ -276,6 +282,7 @@ export class D2Shop {
     bagSearch: HTMLInputElement;
     bagCat: HTMLSelectElement;
     merchant: HTMLDivElement;
+    portrait: HTMLImageElement;
     merchantName: HTMLElement;
     merchantLines: HTMLElement;
     walletRow: HTMLDivElement;
@@ -326,6 +333,13 @@ export class D2Shop {
     this.bagPanel.setAttribute("aria-label", TH.d2.bagTitle);
     this.shopPanel.setAttribute("aria-label", TH.d2.shopTitle);
     this.el = { ...this.buildBag(), ...this.buildShop() };
+    this.prim = new PrimBrew(this.shopPanel, (brew) => {
+      if (brew === this.brewing) return;
+      this.setPopover(false);
+      this.brewing = brew;
+      this.query = this.el.search.value = "";
+      this.render();
+    });
   }
 
   // ---------- เปิด ปิด ----------
@@ -367,6 +381,12 @@ export class D2Shop {
     this.mode = "shop";
     this.bagShown = true;
     if (!same) {
+      this.brewing = false;
+      this.prim.reset();
+      this.buyQty = 1;
+      this.category = "all";
+      this.query = this.el.search.value = "";
+      this.selected.buy = undefined;
       // ร้านที่มีของขายเปิดที่แท็บซื้อก่อน · ร้านรับซื้ออย่างเดียวเปิดที่แท็บขาย
       this.tab = this.hasStock() ? "buy" : "sell";
       this.failed = undefined;
@@ -385,6 +405,7 @@ export class D2Shop {
   close(): void {
     if (this.mode === "closed") return;
     this.cancelDrag();
+    this.prim.dismiss();
     this.setPopover(false);
     this.mode = "closed";
     this.root.hidden = true;
@@ -437,6 +458,10 @@ export class D2Shop {
   }
 
   outcome(o: ShopOutcome): void {
+    if (o.kind === "brew") {
+      if (this.isOpen) this.render();
+      return;
+    }
     if (o.kind === "lock") {
       if (o.stackId) this.lockPending.delete(o.stackId);
     } else {
@@ -557,7 +582,7 @@ export class D2Shop {
     place(tip, 28, 628, 360, 24);
     infoDot(tip);
     const bagTip = el("span", "", tip);
-    return { slots, capacity, lockBtn, bagSearch, bagCat, merchant, merchantName, merchantLines, walletRow, bagTip };
+    return { slots, capacity, lockBtn, bagSearch, bagCat, merchant, portrait, merchantName, merchantLines, walletRow, bagTip };
   }
 
   // ---------- สร้างแผงร้าน ----------
@@ -635,6 +660,7 @@ export class D2Shop {
     search.setAttribute("aria-label", TH.d2.search);
     search.addEventListener("input", () => {
       this.query = search.value;
+      if (this.brewing) return this.renderShop();
       this.renderCatalog();
     });
     const sortBox = el("label", "d2-field d2-select d2-abs", p);
@@ -866,6 +892,7 @@ export class D2Shop {
 
   /** ของจากกระเป๋าเข้าตะกร้าขาย (คลิกขวา / ลาก) · บอกเหตุถ้าใส่ไม่ได้ */
   private bagToCart(stackId: string, mode: "add" | "toggle"): void {
+    if (this.brewing) return;
     if (this.mode !== "shop") return;
     const line = this.bag.find((l) => l.stackId === stackId);
     if (!line) return;
@@ -911,7 +938,7 @@ export class D2Shop {
   }
 
   private pending(): boolean {
-    return this.sending !== undefined || this.view?.pending === true || this.view?.buyPending === true;
+    return this.view?.brewPending === true || this.sending !== undefined || this.view?.pending === true || this.view?.buyPending === true;
   }
 
   private canConfirm(tab: ShopTab): boolean {
@@ -1003,8 +1030,17 @@ export class D2Shop {
     this.el.walletRow.hidden = shop;
     if (shop) {
       this.el.merchantName.textContent = this.view?.npcName || this.view?.title || "";
-      this.el.merchantLines.replaceChildren(...(TH.d2.merchantSays[this.tab] ?? []).map((t) => Object.assign(document.createElement("span"), { textContent: t })));
-      this.el.bagTip.textContent = TH.d2.bagTip[this.tab] ?? "";
+      const prim = this.isPrim;
+      this.el.merchant.classList.toggle("prim-merchant", prim);
+      const url = prim ? "/art/v81/npc/portraits/potion-seller.webp" : d2Art("merchant");
+      if (this.el.portrait.getAttribute("src") !== url) this.el.portrait.src = url;
+      const lines = !prim ? TH.d2.merchantSays[this.tab] ?? [] : this.brewing
+        ? ["มีสมุนไพรติดกระเป๋ามาไหมคะ", "เลือกสูตรแล้วมาปรุงยากันค่ะ"]
+        : this.tab === "buy" ? ["ลองดูสรรพคุณก่อนได้นะคะ", "ถูกใจแล้วค่อยใส่ตะกร้าค่ะ"]
+        : this.tab === "sell" ? ["พริมรับซื้อยาทั้งหกชนิดค่ะ", "เลือกขวดที่อยากขายได้เลยนะคะ"]
+        : ["อยากได้ยาที่ขายไปคืนไหมคะ", "เลือกดูรายการได้เลยค่ะ"];
+      this.el.merchantLines.replaceChildren(...lines.map((t) => Object.assign(document.createElement("span"), { textContent: t })));
+      this.el.bagTip.textContent = prim && this.brewing ? "กดวัตถุดิบในสูตรเพื่อดูแหล่งที่มา" : prim && this.tab === "buy" ? "เลือกยาเพื่ออ่านรายละเอียดก่อนใส่ตะกร้า" : TH.d2.bagTip[this.tab] ?? "";
     } else {
       this.el.walletRow.replaceChildren();
       coin(this.el.walletRow, 28);
@@ -1067,8 +1103,25 @@ export class D2Shop {
     const v = this.view;
     if (!v || this.mode !== "shop") return;
     const tab = this.tab;
-    this.el.title.textContent = TH.d2.shopTitle;
+    const prim = this.isPrim;
+    this.shopPanel.classList.toggle("prim", prim);
+    this.shopPanel.classList.toggle("buying", prim && tab === "buy");
+    this.shopPanel.classList.toggle("selling", prim && tab === "sell");
+    this.shopPanel.classList.toggle("brewing", this.brewing);
+    this.el.section.parentElement!.classList.toggle("prim-hide", prim);
+    this.el.sectionRight.classList.toggle("prim-hide", prim);
+    this.el.search.parentElement!.classList.toggle("prim-search", prim);
+    this.el.search.placeholder = prim ? this.brewing ? "ค้นหาสูตรยา" : "ค้นหาชื่อยา" : TH.d2.search;
+    this.el.search.setAttribute("aria-label", this.el.search.placeholder);
+    this.prim.show(prim, this.brewing);
+    this.el.title.textContent = prim ? "ร้านน้ำยาของพริม" : TH.d2.shopTitle;
     setWallet(this.el.wallet, "shop", this.wallet === undefined ? "—" : formatCount(this.wallet));
+    if (this.brewing) {
+      this.prim.render(this.bag, this.query, !!v.canBrew && !this.pending(), (id, qty) => {
+        if (!this.pending() && this.actions?.brew?.(id, qty)) this.render();
+      });
+      return;
+    }
     this.el.section.textContent = TH.d2.section[tab] ?? "";
     const sell = tab === "sell";
     this.el.autoBtn.hidden = !sell;
@@ -1112,6 +1165,11 @@ export class D2Shop {
     const all = this.sources(tab);
     const list = sortSources(filterSources(all, this.category, this.query), this.sorts[tab]);
     const cart = this.carts[tab];
+    const preview = this.isPrim && tab === "buy";
+    if (preview && !list.some(s => s.key === this.selected.buy)) {
+      this.selected.buy = list[0]?.key;
+      this.buyQty = 1;
+    }
     const grid = this.el.catalog;
     grid.replaceChildren();
     for (const c of ["all", ...CATEGORIES] as CategoryFilter[]) this.el.cats[c].classList.toggle("on", c === this.category);
@@ -1132,17 +1190,28 @@ export class D2Shop {
       el("span", "d2-card-qty", card).textContent = tab === "buy" ? "" : `×${formatCount(s.max)}`;
       if (state === "locked") sprite("badge-locked", card, 97.5, 5.5, "d2-badge");
       else if (inCart) sprite("badge-checked", card, 97.5, 5.5, "d2-badge");
-      itemIcon(s.itemTypeId, card, 48, "d2-card-ico", 48);
+      itemIcon(s.itemTypeId, card, this.isPrim ? 61 : 48, "d2-card-ico", 48);
+      if (preview) {
+        const active = s.key === this.selected.buy;
+        card.classList.toggle("preview", active);
+        card.setAttribute("aria-pressed", String(active));
+      }
       el("b", "d2-card-name", card).textContent = s.name;
       const price = el("span", "d2-card-price", card);
       if (state === "locked") price.textContent = TH.d2.lockedTag;
       else {
+        if (this.isPrim) potionEffect(price, s.itemTypeId);
         coin(price, 18);
         el("span", "", price).textContent = s.price === undefined ? "—" : formatCount(s.price);
       }
       card.setAttribute("aria-label", `${s.name} ×${s.max}${state === "locked" ? ` ${TH.d2.lockedTag}` : ""}`);
       card.addEventListener("click", () => {
         this.selected[tab] = s.key;
+        if (preview) {
+          this.buyQty = 1;
+          this.renderCatalog();
+          return;
+        }
         if (state === "locked") {
           this.deps.notice(TH.d2.lockedNoSell, "info");
           this.renderCatalog();
@@ -1156,12 +1225,12 @@ export class D2Shop {
       });
       card.addEventListener("contextmenu", (e) => {
         e.preventDefault();
-        if (!cartable(s)) return;
+        if (preview || !cartable(s)) return;
         if (tab === "buy") this.changeCart((c) => (c.has(s.key) ? remove(c, s.key) : setQty(c, s, 1)));
         else this.changeCart((c) => toggle(c, s));
       });
     }
-    this.renderDetail(all);
+    this.renderDetail(preview ? list : all);
   }
 
   private renderDetail(all: readonly CartSource[]): void {
@@ -1172,7 +1241,23 @@ export class D2Shop {
     const d = this.el.detail;
     d.replaceChildren();
     d.hidden = !s;
+    const preview = this.isPrim && tab === "buy";
+    d.classList.toggle("prim-buy", preview);
     if (!s) return;
+    if (preview) {
+      const inCart = cart.get(s.key) ?? 0;
+      const funds = (this.wallet ?? 0) - cartTotals(cart, this.sources(tab)).total;
+      const max = this.pending() || !s.price ? 0 : Math.min(s.max - inCart, Math.floor(funds / s.price));
+      const qty = this.buyQty;
+      buyDetails(d, s, qty, max, n => {
+        this.buyQty = n;
+        this.renderDetail(all);
+      }, () => {
+        this.buyQty = 1;
+        this.changeCart(current => setQty(current, s, (current.get(s.key) ?? 0) + qty));
+      });
+      return;
+    }
     const box = el("span", "d2-detail-slot", d);
     skin(box, "slot-item");
     itemIcon(s.itemTypeId, box, 40, "", 48);

@@ -31,7 +31,7 @@ test("(รอบ 2) สินค้าของแม่ค้าน้ำยา
     { itemTypeId: POTION, price: 12 },
     { itemTypeId: ITEM.hpPotionM, price: 30 },
     { itemTypeId: ITEM.hpPotionL, price: 75 },
-    // (ยา MP · ลูกทีม ข 14 ธ.ค.) ยา MP กลาง/ใหญ่ 30/75 (ค่าทดลอง รอเจ้าของ)
+    { itemTypeId: ITEM.mpPotionS, price: 12 },
     { itemTypeId: ITEM.mpPotionM, price: 30 },
     { itemTypeId: ITEM.mpPotionL, price: 75 },
   ]);
@@ -79,10 +79,10 @@ test("(ยา MP) ปุ่มใช้ยา MP: มานาเต็ม = ful
   assert.equal(useBlock({ ...ok, inField: false }), "not-here");
 });
 
-test("(ยา MP) ไอคอนยามานากลาง/ใหญ่: ไฟล์ใน public ไบต์ตรงภาพที่อนุมัติ (sha256 ใน manifest V93 ของ Codex) ขนาดตาม manifest · ชื่อตาม label", () => {
+test("(ยา MP) ไอคอนยามานา 3 ขนาด: ไฟล์ใน public ไบต์ตรงภาพที่อนุมัติ (sha256 ใน manifest V93 ของ Codex) ขนาดตาม manifest · ชื่อตาม label", () => {
   const manifestPath = fileURLToPath(new URL("../../../art/final/items-v93/manifest.json", import.meta.url));
   const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as { items: { id: string; label: string; status: string; sha256: string; cell: number[] }[] };
-  for (const [type, id] of [[ITEM.mpPotionM, "mp-m"], [ITEM.mpPotionL, "mp-l"]] as const) {
+  for (const [type, id] of [[ITEM.mpPotionS, "mp-s"], [ITEM.mpPotionM, "mp-m"], [ITEM.mpPotionL, "mp-l"]] as const) {
     assert.deepEqual(pickItemIcon(type, 48), { kind: "art", url: EXTRA_ITEM_ICONS[type] });
     assert.ok(EXTRA_ITEM_ICONS[type]!.endsWith(`art/v93-extra/${id}.png`), type);
     const item = manifest.items.find((i) => i.id === id)!;
