@@ -20,7 +20,7 @@ function fingers(c,r,kind,glove){
   f('M-12 -12 Q-5 -20 6 -16 L-6 -13Z','#ffd79191')
  })
 }
-function arrow(c,r,white){
+export function arrow(c,r,white){
  if(!r.arrow)return
  const light=white&&r.shot>=free,hit=r.arrow.hit
  joint(c,r.arrow,()=>{
@@ -54,8 +54,8 @@ function arrow(c,r,white){
   }
  })
 }
-export function player(c,img,{time=0,range=ranges.far,x=0,y=0,k=1,side=1,white=false,gear={}}){
- const r=shot(time,range)
+export function player(c,img,{time=0,range=ranges.far,x=0,y=0,k=1,side=1,white=false,gear={},pose}){
+ const r=pose??shot(time,range)
  return actor(c,img,'archer',{...defaults.archer,...gear},x,y,k,side,true,
   {pose:r,drawHand:fingers,arrow:(ctx,r)=>arrow(ctx,r,white)})
 }
@@ -68,7 +68,7 @@ export function phase(t,range){
  if(t<impact(range))return 'ลูกศรพุ่ง'
  return 'คืนท่า'
 }
-function dummy(c,x,y){
+export function dummy(c,x,y,kick=0){
  const {p,g,e,hide,brass}=brush(c)
  c.save();c.translate(x,y);c.lineJoin='round'
  const bottom=-y
@@ -78,7 +78,8 @@ function dummy(c,x,y){
   path.moveTo(-17,23);path.lineTo(dx-w/2,bottom-4);path.lineTo(dx+w/2,bottom-4);path.lineTo(4,23);path.closePath()
   p(path,hide(dx-12,135,dx+16,136),ink,3.3)
  }
- p('M-54 166 L41 166 L45 178 L-58 178Z',hide(-48,163,45,176),ink,3.1)
+ if(bottom>178)p('M-54 166 L41 166 L45 178 L-58 178Z',hide(-48,163,45,176),ink,3.1)
+ c.translate(kick,0)
  e(24,0,80,113,hide(-55,-65,46,99),ink,5)
  e(6,0,82,113,g(-69,-91,74,75,'#945636','#e5b976','#99623c','#6b392b'),ink,4.2)
  for(const [r,color] of [[96,'#fff0c8'],[75,'#365552'],[56,'#f8eac7'],[37,'#b54f39'],[15,brass(-6,-10,3,14)]]){
@@ -90,12 +91,8 @@ function dummy(c,x,y){
  }
  c.restore()
 }
-export function scene(c,img,state){
- const {time,side=1,field=false,dark=false,near=false}=state
- const range=field?ranges.field:near?ranges.near:ranges.far
- const k=field?screen:zoom
- const ax=(W-range*k)/2+25*k,x=side===1?ax:W-ax,y=field?350:504
- c.save();c.imageSmoothingQuality='high'
+export function backdrop(c,img,field,dark,y){
+ c.imageSmoothingQuality='high'
  if(field)c.drawImage(img.bg,0,0,W,H)
  else{
   const bg=c.createLinearGradient(0,0,0,H)
@@ -105,6 +102,13 @@ export function scene(c,img,state){
   c.fillStyle=dark?'#738273':'#c2a270';c.fillRect(0,y,W,1.5)
   for(let i=36;i<W;i+=71)c.fillRect(i,y+1,1.4,7)
  }
+}
+export function scene(c,img,state){
+ const {time,side=1,field=false,dark=false,near=false}=state
+ const range=field?ranges.field:near?ranges.near:ranges.far
+ const k=field?screen:zoom
+ const ax=(W-range*k)/2+25*k,x=side===1?ax:W-ax,y=field?350:504
+ c.save();backdrop(c,img,field,dark,y)
  const target=shot(800,range).arrow
  const tip=at(target,shaft,0)
  c.save();c.translate(x,y);c.scale(k*side,k)
