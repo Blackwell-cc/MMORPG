@@ -72,3 +72,30 @@ for(const key of active){
 }
 assert.equal(runs,locked?0:64);
 console.log(runs,"arrival-to-exit walks at 30 fps OK");
+
+// Test actual click movement between every landmark and the gate arrival,
+// including a detour under the tree. A flood fill alone cannot prove this.
+if(!locked){
+  const layout=layoutForMap(ids["w-01"]),world=collisionFor(layout.id,layout);
+  const east=layout.links.find(g=>g.to===ids["w-02"]);
+  const mover=new ClickMover({radius:PLAYER.bodyRadius});
+  mover.setWorld(world,[east]);
+  const spots=[{id:"arrival",...east.arrive},...layout.landmarks,{id:"canopy",x:3641,y:2410}];
+  let trips=0;
+  for(const a of spots)for(const b of spots){
+    if(a===b)continue;
+    const note=a.id+" -> "+b.id;
+    let p={x:a.x,y:a.y};
+    assert(mover.start(p,{x:b.x,y:b.y,kind:"ground"},0),note);
+    const dt=1000/30;
+    for(let t=dt;t<120000&&mover.active;t+=dt){
+      const v=normalize(mover.steer(p,t,p)), step=PLAYER.walkSpeed*dt/1000;
+      p=moveBody(world,p.x,p.y,v.x*step,v.y*step,PLAYER.bodyRadius);
+      assert(Math.hypot(p.x-east.x,p.y-east.y)>east.radius,note);
+    }
+    assert.equal(mover.log.at(-1)?.stop,"arrived",note);
+    assert(Math.hypot(p.x-b.x,p.y-b.y)<42,note);
+    trips++;
+  }
+  console.log(trips,"walks between Wildwood arrival, landmarks and canopy OK");
+}

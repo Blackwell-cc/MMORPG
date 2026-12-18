@@ -24,14 +24,14 @@ export function plan(){
    if(!sprites[name]){
      sprites[name]={id:name,file:local[key]?file:"../six-fields/"+file,cell,
        anchor:anchor??[Math.round(cell[0]*(o.ax??.5)),Math.round(cell[1]*(o.ay??.9))],
-       worldHeight:H,worldWidth:W,layer:o.flat?"deck":"depth",
+       worldHeight:H,worldWidth:W,...(o.canopyAlpha ? {canopyAlpha:o.canopyAlpha} : {}),layer:o.flat?"deck":"depth",
        shadow:o.flat||o.rim||o.noShadow?null:[Math.round(W*.36),Math.round(W*.08)]};
      layout.defs[name]={id:name,height:H,colliders,label:o.label??key};
    }
    layout.props.push({id:name,...point(x,y),...(o.flip?{flip:true}:{})});
  }
  // Only block the root bases. The canopy is a depth sprite and fades over the player.
- add("elder",682,478,350,[rect(0,-14,118,70),rect(0,3,208,39),rect(0,10,265,18)],{ay:.89,label:"ต้นพฤกษาบรรพกาล"});
+ add("elder",682,478,350,[rect(0,-14,118,70),rect(0,3,208,39),rect(0,10,265,18)],{ay:.89,canopyAlpha:.28,label:"ต้นพฤกษาบรรพกาล"});
  add("spring",279,239,185,[rect(0,-17,149,94),rect(0,-9,198,59),rect(0,18,112,37)],{ay:.78,label:"ตาน้ำใต้รากไม้"});
  add("guardian",1253,704,208,[rect(0,-14,185,54),rect(48,-34,61,56)],{ay:.878,label:"กวางผู้พิทักษ์"});
  add("log",337,724,125,[rect(0,-16,180,43),rect(55,-4,62,38)],{ay:.87,label:"ขอนไม้เห็ดแดง"});

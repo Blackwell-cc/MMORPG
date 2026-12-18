@@ -39,8 +39,8 @@ try{
  const zone=k=>page.locator('.ua-zone[data-key="'+k+'"]');
  const self=()=>page.locator(".wmap-self").evaluate(e=>[e.style.left,e.style.top]);
  const clickAtlas=async()=>{await page.click(".wmap-continent");await zone("ne").waitFor()};
- const openM=async()=>{await page.keyboard.press("m");await page.waitForSelector(".wmap-continent");await page.waitForTimeout(300)};
- const closeM=async()=>{await page.keyboard.press("Escape");await page.waitForSelector(".wmap",{state:"hidden"})};
+ const openM=async()=>{await page.waitForTimeout(450);await page.keyboard.press("m",{delay:90});await page.waitForSelector(".wmap-continent");await page.waitForTimeout(300)};
+ const closeM=async()=>{await page.keyboard.press("Escape",{delay:80});await page.waitForSelector(".wmap",{state:"hidden"})};
 
  const go=async (key,match)=>{
    await openM();await clickAtlas();
