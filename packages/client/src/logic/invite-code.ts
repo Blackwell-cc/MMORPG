@@ -70,7 +70,8 @@ export async function fetchBetaInfo(base: string, fetcher: FetchLike = fetch, ti
     if (!res.ok) return undefined;
     const body = (await res.json()) as Partial<BetaInfo>;
     if (typeof body?.inviteRequired !== "boolean") return undefined;
-    return { beta: body.beta === true, inviteRequired: body.inviteRequired, version: typeof body.version === "string" ? body.version : "" };
+    // (G18.29) trialClasses มีเฉพาะเมื่อเซิร์ฟเวอร์เปิดคลาสทดลอง (ไม่มี = Warrior อย่างเดียว เหมือนเซิร์ฟเวอร์รุ่นก่อน)
+    return { beta: body.beta === true, inviteRequired: body.inviteRequired, version: typeof body.version === "string" ? body.version : "", ...(body.trialClasses === true ? { trialClasses: true } : {}) };
   } catch {
     return undefined;
   }
