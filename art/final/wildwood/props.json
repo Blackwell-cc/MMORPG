@@ -1,0 +1,51 @@
+{
+  "plum": {
+    "file": "../plum-ridge-01/props/plum.webp",
+    "cell": [
+      495,
+      428
+    ]
+  },
+  "roots": {
+    "file": "../plum-ridge-01/props/roots.webp",
+    "cell": [
+      589,
+      441
+    ]
+  },
+  "elder": {
+    "file": "props/elder.webp",
+    "cell": [
+      1523,
+      1002
+    ]
+  },
+  "spring": {
+    "file": "props/spring.webp",
+    "cell": [
+      572,
+      466
+    ]
+  },
+  "guardian": {
+    "file": "props/guardian.webp",
+    "cell": [
+      579,
+      484
+    ]
+  },
+  "log": {
+    "file": "props/log.webp",
+    "cell": [
+      662,
+      338
+    ]
+  },
+  "column": {
+    "file": "props/column.webp",
+    "cell": [
+      193,
+      449
+    ]
+  }
+}
