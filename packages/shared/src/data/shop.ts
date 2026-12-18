@@ -28,7 +28,7 @@ export const SELL_PRICES: Readonly<Record<string, number>> = {
   [ITEM.hpPotionS]: 6,
   [ITEM.hpPotionM]: 15,
   [ITEM.hpPotionL]: 37,
-  // ยา MP รับซื้อครึ่งราคา ปัดเศษลง
+  // ยา MP รับซื้อครึ่งราคา ปัดเศษลง (เล็ก 6 · กลาง 15 · ใหญ่ 37) · **ค่าทดลอง รอเจ้าของ** (G8.31)
   [ITEM.mpPotionS]: 6,
   [ITEM.mpPotionM]: 15,
   [ITEM.mpPotionL]: 37,
@@ -50,6 +50,7 @@ export const SELL_PRICES: Readonly<Record<string, number>> = {
 /**
  * (ร้านยารอบ 2) ร้านไหนรับซื้ออะไร (รหัส NPC → ชนิด) · "all" = ทุกชนิดที่มีราคาใน SELL_PRICES
  * ร้านรับซื้อรับทุกอย่างที่มีราคา · พริมรับเฉพาะยา HP และ MP อย่างละ 3 ขนาด
+ * (G8.31) เจ้าของเลือก 14 ธ.ค. ให้แม่ค้ารับเฉพาะยา HP 3 ขนาด · ร้านพริม B (G8.28 Codex) เพิ่มยา MP · ราคารับซื้อ **ค่าทดลอง รอเจ้าของ**
  */
 export const SHOP_BUYS: Readonly<Record<string, "all" | readonly string[]>> = {
   "town-buyer": "all",
@@ -90,6 +91,7 @@ export interface ShopStockLine {
 /**
  * สินค้าของแต่ละร้าน (รหัส NPC → รายการ) · ห้ามเติมจากภาพตัวอย่าง D2
  * ร้านพริม B ขายยา HP และ MP อย่างละ 3 ขนาด · ร้านรับซื้อ (town-buyer) รับซื้ออย่างเดียว
+ * (G8.31) **ราคา HP 12 / 30 / 75 · MP 12 / 30 / 75 เหรียญ = ค่าทดลอง รอเจ้าของ** (ยามานาขวดเล็ก 12 เพิ่มในร้านพริม B)
  */
 export const SHOP_STOCK: Readonly<Record<string, readonly ShopStockLine[]>> = {
   "potion-seller": [
