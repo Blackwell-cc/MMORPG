@@ -94,6 +94,8 @@ const { RouteGrid, RouteFollower, eightWay, findRoute, routeLength } = await imp
 const { worldMapMarkers } = await import(new URL("../../packages/client/src/logic/world-map.ts", import.meta.url).href);
 // (G15.27 ทีม G) ขนาดหน้าต่างตัวละคร/กระเป๋าตามผัง และอัตราย่อ
 const { V88_PANELS, V88_SHRINK } = await import(new URL("../../packages/client/src/logic/bag-v88.ts", import.meta.url).href);
+// (G4.20 ทีม H · ตรวจโดยทีม G) แปลง S2C.growth.combat เป็นข้อความแถวพลังต่อสู้ แบบเดียวกับหน้าต่าง
+const { combatRows } = await import(new URL("../../packages/client/src/logic/combat-stats-view.ts", import.meta.url).href);
 
 // ---------- ตัวเลือก ----------
 const args = process.argv.slice(2);
@@ -941,6 +943,11 @@ async function openCharacter(page, what = "หน้าตัวละครเ�
 }
 /** (G15.25) ตัวเลขบนป้ายตามกติกาเดียวกับเกม (logic/hud-points.ts): 0 = ซ่อน · เกิน 99 = 99+ */
 const badgeText = (n) => (Number.isFinite(n) && n >= 1 ? (n > 99 ? "99+" : String(Math.floor(n))) : "");
+/** (G4.20) ค่าในแถวพลังต่อสู้ของหน้าตัวละคร { "stat-atk": "52", ... } (null = หน้าตัวละครไม่ได้เปิด) */
+const combatOf = (page) => page.eval(`(() => { const p = document.querySelector(".d2.v88 .v88-character .v88-combat"); if (!p?.offsetWidth) return null; return Object.fromEntries([...p.querySelectorAll(".v88-combat-row[data-combat]")].map((r) => [r.dataset.combat, r.querySelector("b")?.innerText ?? ""])); })()`);
+/** (G4.20) แถวที่เซิร์ฟเวอร์ส่งค่ามา: โจมตี ป้องกัน โจมตีเวท คริติคอล (ความแม่นยำ ความเร็วโจมตียังไม่มีระบบ = "—") */
+const COMBAT_SERVER_ROWS = ["stat-atk", "stat-def", "stat-matk", "stat-crit"];
+const combatSame = (shown, combat) => !!shown && !!combat && combatRows(combat).every((r) => !COMBAT_SERVER_ROWS.includes(r.id) || shown[r.id] === r.value);
 /**
  * (G15.27) หน้าต่าง V88 ที่เปิดอยู่: ไม่ทับกลุ่มแถบลัด (ช่อง 1–8 กล่อง Shift/คลิก AUTO) และเมนู · อยู่ในจอ · ย่อสเกลเดียวทั้งกว้างและสูง
  * · ตัวละครกับกระเป๋าไม่ทับกัน · กลางช่องลัด 1–8 และปุ่มเมนูทุกปุ่มกดถึง HUD (ไม่โดนหน้าต่างบัง)
@@ -1048,9 +1055,12 @@ async function stepBag(page, playerName) {
       ["พลังโจมตี", "atk"], ["พลังป้องกัน", "def"], ["พลังโจมตีเวท", "matk"],
       ["ความแม่นยำ", "hit"], ["โอกาสคริติคอล", "crit"], ["ความเร็วโจมตี", "aspd"], ["HP สูงสุด", "maxhp"],
     ];
+    // (G4.20 ทีม H) โจมตี ป้องกัน โจมตีเวท คริติคอล = ตัวเลขจากเซิร์ฟเวอร์ (S2C.growth.combat · เทียบค่าตรงใน 4g) · แม่นยำ ความเร็วโจมตี = "—"
+    const combatValue = (id, v) =>
+      id === "maxhp" ? v === stats.maxHp.toLocaleString("en-US") : id === "crit" ? /^\d+%$/.test(v) : id === "hit" || id === "aspd" ? v === "—" : /^\d[\d,]*$/.test(v);
     const combatOk = combat?.title === "พลังต่อสู้" && combat.rows.length === expectedCombat.length &&
       expectedCombat.every(([label, id]) => combat.rows.some(row => row.label === label &&
-        row.icon === "stat-" + id + ".png" && row.value === (id === "maxhp" ? stats.maxHp.toLocaleString("en-US") : "—")));
+        row.icon === "stat-" + id + ".png" && combatValue(id, row.value)));
     const rows = new Set(r.slots.filter((s) => s.visible).map((s) => s.row));
     // V97 (14 ธ.ค.): ไอคอนหมวด 7 ชิ้นโหลดครบ · พื้นช่องอุปกรณ์ว่างตามรหัสช่อง (ไม่เพิ่มลูก DOM) · ฉากหลัง glade
     // เงากลางแท่น (185,303) · ช่องเหรียญยึดขอบขวา x 522
@@ -2081,7 +2091,7 @@ async function stepPortrait(page) {
  * → ส่ง allocateStats 1 ครั้ง เซิร์ฟเวอร์ตอบผ่าน ใช้ 1 แต้ม · รีโหลดหน้า (ตัวเดิม) แล้วเปิดใหม่ STR ยังเป็นค่าใหม่ แต้มเหลือเท่าเดิม
  */
 async function stepStats(page) {
-  const NAME = "หน้าต่างสเตตัส V88 (G4.4) จากรูปโปรไฟล์ (G15.26): กด + STR แล้วยืนยัน → เซิร์ฟเวอร์ลง 1 แต้ม ป้ายบนรูปลดตาม (G15.25) · รีโหลดหน้าแล้ว STR ยังเป็นค่าใหม่";
+  const NAME = "หน้าต่างสเตตัส V88 (G4.4) จากรูปโปรไฟล์ (G15.26): กด + STR แล้วยืนยัน → เซิร์ฟเวอร์ลง 1 แต้ม ป้ายบนรูปลดตาม (G15.25) · แถวโจมตี ป้องกัน โจมตีเวท คริติคอลตรงกับเซิร์ฟเวอร์ (G4.20) · รีโหลดหน้าแล้ว STR ยังเป็นค่าใหม่";
   if (ART === "0") return skip("4g", NAME, "ตัววาดชั่วคราว (--art 0) ไม่มี HUD V34");
   let stage = "เปิด";
   try {
@@ -2103,6 +2113,9 @@ async function stepStats(page) {
     // (G15.25 G15.26 ทีม G) เปิดจากรูปโปรไฟล์ = หน้าตัวละครอย่างเดียว · ป้ายบนรูป = แต้มเหลือ
     const badge0 = (await badgesOf(page))?.stat?.text;
     const portrait = { only: r0.shown.character && !r0.shown.bag, badge: badge0 === badgeText(left0) };
+    // (G4.20 ทีม H) แถวโจมตี ป้องกัน โจมตีเวท อยู่ในหน้าตัวละครจากรูปโปรไฟล์ และเป็นตัวเลข
+    const combat0 = await combatOf(page);
+    look.combat = !!combat0 && ["stat-atk", "stat-def", "stat-matk"].every((id) => /^\d[\d,]*$/.test(combat0[id] ?? ""));
 
     stage = "กด + STR";
     const plus = center(s0.rows[0].plus.box);
@@ -2116,6 +2129,8 @@ async function stepStats(page) {
 
     stage = "ยืนยันการปรับ";
     const before = await sentByType(page);
+    // (G4.20) เก็บข้อมูลเติบโตที่เซิร์ฟเวอร์ส่งหลังยืนยัน ไว้เทียบแถวพลังต่อสู้
+    await page.eval("(() => { window.__e2eGrowth = []; __upclass.link.on('growth', (g) => window.__e2eGrowth.push(g)); return true; })()");
     const ok = center(s1.confirm.box);
     await page.click(ok.x, ok.y);
     const r2 = await v88Wait(page, "ผลยืนยัน", (r) => !r.character.stat.pending && r.character.stat.rows[0].value === String(str0 + 1), 8_000);
@@ -2134,6 +2149,10 @@ async function stepStats(page) {
       return x && x.text === badgeText(left0 - 1) && x.shown === left0 - 1 > 0 ? x : undefined;
     }, 3_000).catch(() => (badgesOf(page)).then((x) => x?.stat));
     portrait.liveBadge = badge2?.text === badgeText(left0 - 1) && badge2?.shown === left0 - 1 > 0;
+    // (G4.20) แถวพลังต่อสู้ = ค่าที่เซิร์ฟเวอร์ส่งมาล่าสุด
+    const grown = await waitFor("ข้อมูลเติบโตหลังยืนยัน", async () => (await page.eval("(window.__e2eGrowth ?? []).at(-1)?.combat ?? null")) ?? undefined, 3_000).catch(() => undefined);
+    const combat2 = await combatOf(page);
+    confirmed.combat = combatSame(combat2, grown);
     await page.shot("04g-confirmed");
     await closeStats(page);
 
@@ -2150,18 +2169,19 @@ async function stepStats(page) {
     await sleep(800);
     const r3 = await openStats(page, "ค่าสเตตัสหลังรีโหลด");
     const s3 = r3.character.stat;
-    const kept = { str: s3.rows[0].value === String(str0 + 1), left: leftOf(s3) === left0 - 1, clean: s3.rows.every((x) => x.gain === "") };
+    const combat3 = await combatOf(page);
+    const kept = { str: s3.rows[0].value === String(str0 + 1), left: leftOf(s3) === left0 - 1, clean: s3.rows.every((x) => x.gain === ""), combat: combatSame(combat3, grown) };
     await page.shot("04g-after-reload");
     await closeStats(page);
 
-    const pass = look.ids === "str,agi,vit,int,dex,luk" && look.inside && look.icons && look.idle && look.mp && look.job &&
+    const pass = look.ids === "str,agi,vit,int,dex,luk" && look.inside && look.icons && look.idle && look.mp && look.job && look.combat &&
       Object.values(portrait).every(Boolean) &&
       Object.values(planned).every(Boolean) && Object.values(confirmed).every(Boolean) && Object.values(kept).every(Boolean);
     record(
       "4g",
       NAME,
       pass,
-      `ก่อน STR ${str0} "${s0.left}" · หน้าตา ${JSON.stringify(look)} · รูปโปรไฟล์และป้าย ${JSON.stringify(portrait)} ("${badge0}") · กด + ${JSON.stringify(planned)} "${s1.left}" · ยืนยัน ${JSON.stringify(confirmed)} ส่ง ${sent.join(", ") || "ไม่มี"} ผล ${JSON.stringify(last)} · หลังรีโหลด STR ${s3.rows[0].value} "${s3.left}" ${JSON.stringify(kept)} · MP "${r3.character.mp}" "${r3.character.jobLv}"`,
+      `ก่อน STR ${str0} "${s0.left}" · หน้าตา ${JSON.stringify(look)} · รูปโปรไฟล์และป้าย ${JSON.stringify(portrait)} ("${badge0}") · กด + ${JSON.stringify(planned)} "${s1.left}" · ยืนยัน ${JSON.stringify(confirmed)} ส่ง ${sent.join(", ") || "ไม่มี"} ผล ${JSON.stringify(last)} · หลังรีโหลด STR ${s3.rows[0].value} "${s3.left}" ${JSON.stringify(kept)} · MP "${r3.character.mp}" "${r3.character.jobLv}" · พลังต่อสู้ (G4.20) ก่อน ${JSON.stringify(combat0)} หลังยืนยัน ${JSON.stringify(combat2)} เซิร์ฟเวอร์ ${JSON.stringify(grown)} หลังรีโหลด ${JSON.stringify(combat3)}`,
     );
   } catch (err) {
     await page.shot("04g-fail");
