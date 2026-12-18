@@ -25,7 +25,12 @@ try{
  })
  await page.goto('https://fit.test/')
  await page.addScriptTag({content:code})
- const result=await page.evaluate(async source=>{
+ const source=process.argv.includes('--base')
+ const trail=!source&&process.argv.includes('--trail')
+ const folder=trail?'meadow-trailwear':'meadow-outfit-study'
+ const dest=new URL('../'+folder+'/',import.meta.url)
+ const study=trail?JSON.parse(readFileSync(new URL('study.json',dest),'utf8')):null
+ const result=await page.evaluate(async ({source,folder,study})=>{
   const {wardrobe,fit,sample,portrait,head}=window.still
   const r=sample(0).r
   const load=async file=>{const img=new Image();img.src=file;await img.decode();return img}
@@ -55,8 +60,8 @@ try{
     c.strokeStyle='#3a1d16';c.lineWidth=13;c.stroke(new Path2D(seam))
     c.restore()
   }
-  const anchors=[[0.494,6,1],[0.496,6,1],[0.496,6,1]]
-  const kits=await Promise.all(['01','02','03'].map(key=>load('previews/meadow-outfit-study/'+key+'.png')))
+  const anchors=study?.anchors??[[0.494,6,1],[0.496,6,1],[0.496,6,1]]
+  const kits=await Promise.all(['01','02','03'].map(key=>load('previews/'+folder+'/'+key+'.png')))
   const meadow=await load('art/final/meadow-v64/ground/1-1.webp')
   await document.fonts.load('26px Prompt')
   // Fit to the rest pose using the center of the neck plug and the lowest boot edge.
@@ -88,7 +93,7 @@ try{
     wrap(c)
     c.restore()
   }
-  const titles=['นักเก็บดอกไม้','ผู้เดินเลียบธาร','เด็กสวนใบอ่อน']
+  const titles=study?.titles??['นักเก็บดอกไม้','ผู้เดินเลียบธาร','เด็กสวนใบอ่อน']
   const names=['Warrior','Mage']
   function poster(field,ids){
     const w=1440,h=field?680:ids.length===2?1208:676
@@ -97,7 +102,7 @@ try{
     function box(x,y,W,H,R,fill){c.beginPath();c.roundRect(x,y,W,H,R);c.fillStyle=fill;c.fill()}
     box(0,0,w,h,0,'#112e2c')
     text('UPCLASS  /  ทุ่งใบอ่อน',32,46,22,'#b7e3c8','left')
-    text(field?'ลองสีชุดในทุ่งใบอ่อน':'เสื้อและกางเกงทุ่งใบอ่อน',720,48,30,'#ffeed3')
+    text(field?'ลองสีชุดในทุ่งใบอ่อน':study?'ชุดนักผจญภัยทุ่งใบอ่อน':'เสื้อและกางเกงทุ่งใบอ่อน',720,48,30,'#ffeed3')
     text('Lv. 1　 /　ผ้าคาดหัว B',1406,46,21,'#b7e3c8','right')
     if(field){
       c.drawImage(meadow,0,355,1920,755,0,75,w,566)
@@ -105,7 +110,8 @@ try{
     for(const [j,title] of titles.entries()){
       const cx=256+j*464
       if(field){
-        box(cx-129,104,258,50,25,'#10312cec')
+        const labelWidth=study?310:258
+        box(cx-labelWidth/2,104,labelWidth,50,25,'#10312cec')
         for(const id of ids){
           const px=cx+(id?107:-107)
           drawOne(c,id,j,px,533,.735)
@@ -131,7 +137,7 @@ try{
   out.compare=poster(false,[0,1])
   out.field=poster(true,[0,1])
   return out
- },process.argv.includes('--base'))
- for(const [file,data] of Object.entries(result))writeFileSync(new URL(file+'.png',import.meta.url),Buffer.from(data,'base64'))
+ },{source,folder,study})
+ for(const [file,data] of Object.entries(result))writeFileSync(new URL(file+'.png',dest),Buffer.from(data,'base64'))
  console.log(Object.keys(result))
 }finally{await browser.close()}
