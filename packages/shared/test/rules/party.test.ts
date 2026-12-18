@@ -134,15 +134,18 @@ test("ของดรอปไม่มีปาร์ตี้: สุ่มค
   }
 });
 
-test("ของใครของมัน: แต่ละคนสุ่มของตัวเอง เป็นของคนนั้นจนหาย คนอื่นไม่เห็น · รวมทั้งทีมราว 1.1 เท่าของคนเดียว", () => {
+test("ของใครของมัน: แต่ละคนสุ่มของตัวเอง เป็นของคนนั้นจนหาย คนอื่นไม่เห็น · (G6.46) คนละไม่เกิน 1 ชิ้นต่อตัว", () => {
   const p = party("p1", ["a", "b"], "equal", "personal");
   const rng = createRng(11);
   const N = 4000;
   let jellyTeam = 0;
   const owners = new Set<string>();
   for (let i = 0; i < N; i++) {
-    for (const d of planKillDrops({ table: TABLE, shares: [{ playerId: "a", damage: 5 }], partyOf: ofMembers(p), rng, stackCap: caps })) {
+    const plan = planKillDrops({ table: TABLE, shares: [{ playerId: "a", damage: 5 }], partyOf: ofMembers(p), rng, stackCap: caps });
+    for (const id of ["a", "b"]) assert.ok(plan.filter((d) => d.ownerId === id).length <= 1, "(G6.46) คนละไม่เกิน 1 ชิ้นต่อตัว");
+    for (const d of plan) {
       assert.equal(d.personal, true);
+      assert.equal(d.qty, 1);
       assert.equal(d.ownerForLife, true);
       assert.equal(d.partyId, "p1");
       owners.add(d.ownerId!);
@@ -150,8 +153,11 @@ test("ของใครของมัน: แต่ละคนสุ่มข
     }
   }
   assert.deepEqual([...owners].sort(), ["a", "b"]);
-  const ratio = jellyTeam / N / 0.8;
-  assert.ok(Math.abs(ratio - 2 * PARTY.loot.personalChance[1]!) < 0.05, `ทีมได้เยลลี่ ${ratio.toFixed(2)} เท่าของคนเดียว`);
+  // (G6.46 แชมป์ 19 ธ.ค. แก้ตั้งใจ) ดรอป 1 ชิ้นต่อการสุ่ม 1 ครั้ง: สมาชิกแต่ละคนได้ไม่เกิน 1 ชิ้นต่อตัว ·
+  //   เยลลี่ (แถวง่าย) ได้เมื่อดาบไม่ตก: คนละ 0.8f × (1 − 0.5f) · ทั้งทีม = 2 เท่า
+  const f = PARTY.loot.personalChance[1]!;
+  const expected = 2 * 0.8 * f * (1 - 0.5 * f);
+  assert.ok(Math.abs(jellyTeam / N - expected) < 0.04, `ทีมได้เยลลี่ ${(jellyTeam / N).toFixed(3)} ต่อตัว (คาด ${expected.toFixed(3)})`);
 });
 
 test("ใครเก็บก่อนได้ก่อน: สุ่มครั้งเดียว สมาชิกที่มีสิทธิ์ทุกคนเก็บได้ในช่วงเก็บก่อน", () => {
@@ -181,21 +187,25 @@ test("สุ่มผู้รับ: แต่ละกองมีเจ้า
 
 test("แบ่งเท่ากัน: ของซ้อนได้หารเท่า เศษวนคิว ของชิ้นเดียววนคิว ไม่มีของหายหรือเกิน", () => {
   const p = party("p1", ["a", "b"], "equal", "equal");
-  const table = [
-    { itemTypeId: "jelly", chance: 1, min: 3, max: 3 },
-    { itemTypeId: "sword", chance: 1, min: 1, max: 1 },
-  ];
+  // (G6.46 แชมป์ 19 ธ.ค. แก้ตั้งใจ) มอน 1 ตัวดรอป 1 ชิ้น จำนวน 1 เสมอ: ของซ้อนได้ 1 ชิ้นหารไม่ได้ จึงวนคิวเหมือนของชิ้นเดียว
+  //   แยกตาราง เยลลี่อย่างเดียว / ดาบอย่างเดียว (ตารางที่มีทั้งสองแถวโอกาส 1 จะได้แถวแรกที่หายากเท่ากัน)
+  const jellyOnly = [{ itemTypeId: "jelly", chance: 1, min: 3, max: 3 }];
+  const swordOnly = [{ itemTypeId: "sword", chance: 1, min: 1, max: 1 }];
   const got = new Map<string, number>();
-  for (let i = 0; i < 4; i++) {
-    for (const d of planKillDrops({ table, shares: [{ playerId: "a", damage: 1 }], partyOf: ofMembers(p), rng: createRng(i), stackCap: caps })) {
-      assert.equal(d.ownerForLife, true);
-      const key = `${d.ownerId}:${d.itemTypeId}`;
-      got.set(key, (got.get(key) ?? 0) + d.qty);
+  for (const table of [jellyOnly, swordOnly]) {
+    for (let i = 0; i < 4; i++) {
+      const plan = planKillDrops({ table, shares: [{ playerId: "a", damage: 1 }], partyOf: ofMembers(p), rng: createRng(i), stackCap: caps });
+      assert.equal(plan.length, 1, "ตัวละ 1 ชิ้น");
+      for (const d of plan) {
+        assert.equal(d.ownerForLife, true);
+        const key = `${d.ownerId}:${d.itemTypeId}`;
+        got.set(key, (got.get(key) ?? 0) + d.qty);
+      }
     }
   }
-  // 4 ตัว × เยลลี่ 3 = 12 → คนละ 6 · ดาบ 4 เล่ม → คนละ 2
-  assert.equal(got.get("a:jelly"), 6);
-  assert.equal(got.get("b:jelly"), 6);
+  // 4 ตัว × เยลลี่ 1 = 4 → คนละ 2 · ดาบ 4 เล่ม → คนละ 2
+  assert.equal(got.get("a:jelly"), 2);
+  assert.equal(got.get("b:jelly"), 2);
   assert.equal(got.get("a:sword"), 2);
   assert.equal(got.get("b:sword"), 2);
 });

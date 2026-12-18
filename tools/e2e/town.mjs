@@ -86,7 +86,7 @@ const { TOWN_V69_ACTORS } = await import("@upclass/shared/data/town-v69.generate
 // (G5.19 · แชมป์ 16 ธ.ค.) จำนวนสกิลที่ยังไม่อยู่ในเกม (ผังสีเทา) อ่านจากตารางสกิล ไม่ตายตัว: G5.19 เปิด 5 ปุ่มแล้ว 10 → 5
 const { SKILLS: SKILL_TABLE } = await import("@upclass/shared/data/growth.ts");
 const NOT_IN_GAME = SKILL_TABLE.filter((s) => !s.inGame).length;
-const { ITEM } = await import("@upclass/shared/data/items.ts");
+const { ITEM, ITEM_TYPES } = await import("@upclass/shared/data/items.ts");
 const { buyPriceOf, BUY_MAX_QTY } = await import("@upclass/shared/data/shop.ts");
 const { CONSUMABLES } = await import("@upclass/shared/data/consumables.ts");
 const { compileCollision, isBlocked } = await import("@upclass/shared/rules/collision.ts");
@@ -1671,8 +1671,21 @@ const potionsOf = (page, type = POTION) =>
   page.eval(`[...__upclass.scene.bag.values()].filter((x) => x.itemTypeId === ${JSON.stringify(type)}).reduce((n, x) => n + x.qty, 0)`);
 const potionLog = (page, which) => page.eval(`__upclass.potion().${which}.map((e) => ({ ...e }))`).catch(() => []);
 
+async function addPrimPotion(page, key) {
+  const before = await d2(page);
+  const card = before.cards.find((c) => c.key === key);
+  await page.click(center(card.box).x, center(card.box).y);
+  const selected = await waitFor("เปิดรายละเอียด " + key, async () => {
+    const view = await d2(page);
+    return view?.detail?.includes(ITEM_TYPES[key].name) ? view : undefined;
+  }, 3_000);
+  const lines = (view) => JSON.stringify(view.cart.map((line) => [line.key, line.qty]));
+  if (lines(before) !== lines(selected)) throw new Error("คลิกดูรายละเอียดแล้วตะกร้าเปลี่ยนก่อนกดเพิ่ม " + key);
+  await clickSel(page, ".d2-detail .prim-add");
+}
+
 async function stepBuyPotion(page) {
-  const NAME = "(รอบ 2) แม่ค้าน้ำยา ร้าน D2 (เมาส์จริง): E เปิด → แท็บซื้อ การ์ดยา 3 ขนาด ไอคอน V93 · คลิกการ์ดเล็กและกลาง ได้ชิ้นละ 1 · ปุ่มสูงสุด 9,999 ต่ำสุดกลับ 1 · ตะกร้า 2 บรรทัด · ยืนยันสองครั้งซื้อทั้งตะกร้าครั้งเดียว เงินลดตามราคารวม ยา +1 ทั้งสองชนิด ตะกร้าว่าง · ส่งรหัสเดิมซ้ำ 3 ครั้ง หักครั้งเดียว · กด 1 (เลิกใช้แล้ว) ไม่ส่ง · Esc ปิด";
+  const NAME = "(รอบ 2) แม่ค้าน้ำยา ร้าน D2 (เมาส์จริง): E เปิด → แท็บซื้อ การ์ดยา 3 ขนาด ไอคอน V93 · ดูรายละเอียดแล้วกดเพิ่มยาเล็กและกลาง ได้ชิ้นละ 1 · ปุ่มสูงสุด 9,999 ต่ำสุดกลับ 1 · ตะกร้า 2 บรรทัด · ยืนยันสองครั้งซื้อทั้งตะกร้าครั้งเดียว เงินลดตามราคารวม ยา +1 ทั้งสองชนิด ตะกร้าว่าง · ส่งรหัสเดิมซ้ำ 3 ครั้ง หักครั้งเดียว · กด 1 (เลิกใช้แล้ว) ไม่ส่ง · Esc ปิด";
   const seller = npcsOnMap("town-01").find((n) => n.id === "potion-seller");
   const pS = buyPriceOf("potion-seller", POTION);
   const pM = buyPriceOf("potion-seller", POTION_M);
@@ -1699,10 +1712,9 @@ async function stepBuyPotion(page) {
     }, 3_000);
     const icons = await waitFor("ไอคอนยา 3 ขนาดโหลด", () =>
       page.eval(`(() => { const out = ${JSON.stringify([POTION, POTION_M, POTION_L])}.map((k) => { const i = document.querySelector('.d2-card[data-key="' + k + '"] img'); return i && i.naturalWidth > 0 ? i.naturalWidth + "x" + i.naturalHeight + " " + i.getAttribute("src") : null; }); return out.every(Boolean) ? out : undefined; })()`), 5_000).catch(() => ["ไม่ขึ้น"]);
-    // คลิกการ์ด = ใส่ตะกร้า 1 ชิ้น (เจ้าของขอ 14 ธ.ค.) · ปุ่มสูงสุด = BUY_MAX_QTY · ต่ำสุด = 1 · ทำกับยาเล็กแล้วยากลาง
+    // เลือกการ์ดแล้วกดเพิ่มทีละ 1 ชิ้น · ปุ่มสูงสุด = BUY_MAX_QTY · ต่ำสุด = 1 · ทำกับยาเล็กแล้วยากลาง
     const toOne = async (key, lines) => {
-      const card = (await d2(page)).cards.find((c) => c.key === key);
-      await page.click(center(card.box).x, center(card.box).y);
+      await addPrimPotion(page, key);
       const full = await waitFor(`${key} เข้าตะกร้า`, async () => {
         const x = await d2(page);
         return x?.cart.length === lines ? x : undefined;
@@ -1779,7 +1791,7 @@ async function stepBuyPotion(page) {
       "8p",
       NAME,
       pass,
-      `เดินถึง ${reached} · ไอคอน ${JSON.stringify(icons)} · คลิกการ์ด ตะกร้า เล็ก ${JSON.stringify(fullS)} กลาง ${JSON.stringify(fullM)} (คลิกได้ 1 · ปุ่มสูงสุด ${BUY_MAX_QTY}) → 2 บรรทัด ${JSON.stringify(two.cart.map((l) => l.qty))} ยืนยันกดได้ ${!two.confirm.disabled} · ราคา ${pS}/${pM} · เริ่ม เงิน ${start.coins} ยาเล็ก ${s0} กลาง ${m0} · ยืนยัน 2 ครั้ง: ${JSON.stringify(r1)} → เงิน ${b1.coins} ยาเล็ก ${s1} กลาง ${m1} ตะกร้า ${after.cart.length} · รหัสเดิม 3 ครั้ง ${JSON.stringify(same.map((e) => ({ ok: e.ok, spent: e.coinsSpent, dup: e.duplicate })))} → เงิน ${b2.coins} ยาเล็ก ${s2} · Esc ปิด ${closed} · กด 1 ส่งออก ${oneDiff.join(", ") || "ไม่มี"} บันทึกใช้ยา +${oneLog} · ส่งออกทั้งข้อ ${diff.join(", ")}`,
+      `เดินถึง ${reached} · ไอคอน ${JSON.stringify(icons)} · ดูรายละเอียดแล้วเพิ่มลงตะกร้า เล็ก ${JSON.stringify(fullS)} กลาง ${JSON.stringify(fullM)} (คลิกได้ 1 · ปุ่มสูงสุด ${BUY_MAX_QTY}) → 2 บรรทัด ${JSON.stringify(two.cart.map((l) => l.qty))} ยืนยันกดได้ ${!two.confirm.disabled} · ราคา ${pS}/${pM} · เริ่ม เงิน ${start.coins} ยาเล็ก ${s0} กลาง ${m0} · ยืนยัน 2 ครั้ง: ${JSON.stringify(r1)} → เงิน ${b1.coins} ยาเล็ก ${s1} กลาง ${m1} ตะกร้า ${after.cart.length} · รหัสเดิม 3 ครั้ง ${JSON.stringify(same.map((e) => ({ ok: e.ok, spent: e.coinsSpent, dup: e.duplicate })))} → เงิน ${b2.coins} ยาเล็ก ${s2} · Esc ปิด ${closed} · กด 1 ส่งออก ${oneDiff.join(", ") || "ไม่มี"} บันทึกใช้ยา +${oneLog} · ส่งออกทั้งข้อ ${diff.join(", ")}`,
     );
   } catch (err) {
     await page.shot("08p-fail");
@@ -1788,12 +1800,13 @@ async function stepBuyPotion(page) {
 }
 
 // ---------- (ยา MP · ลูกทีม ข 14 ธ.ค.): 8m ซื้อยา MP 1 ขวด (หลัง 8q) · 7m ลากไปช่อง 4 ใช้ในทุ่งหลังกด Q (หลัง 7p) ----------
+const MP_S = ITEM.mpPotionS;
 const MP_M = ITEM.mpPotionM;
 const MP_L = ITEM.mpPotionL;
 const manaOf = (page) => page.eval("(() => { const m = __upclass.potion().mana; return m ? { mp: m.mp, maxMp: m.maxMp } : null; })()").catch(() => null);
 
 async function stepBuyMpPotion(page) {
-  const NAME = "(ยา MP) แม่ค้าน้ำยา ร้าน D2 (เมาส์จริง): แท็บซื้อมีการ์ดยา 5 ชนิด (HP 3 + MP 2) ไอคอน V93 ยา MP 256×256 · คลิกการ์ดยามานากลาง ตะกร้า 1 ชิ้น · ยืนยัน เงินลดตามราคา (30 ค่าทดลอง) ยา MP +1 · Esc ปิด";
+  const NAME = "(ยา MP) แม่ค้าน้ำยา ร้าน D2 (เมาส์จริง): แท็บซื้อมีการ์ดยา 6 ชนิด (HP 3 + MP 3) ไอคอน V93 ยา MP 256×256 · ดูรายละเอียดแล้วกดเพิ่มยามานากลาง ตะกร้า 1 ชิ้น · ยืนยัน เงินลดตามราคา (30 ค่าทดลอง) ยา MP +1 · Esc ปิด";
   const seller = npcsOnMap("town-01").find((n) => n.id === "potion-seller");
   const price = buyPriceOf("potion-seller", MP_M);
   if (!seller || price === undefined) return skip("8m", NAME, "สาขานี้ยังไม่มียา MP");
@@ -1811,15 +1824,14 @@ async function stepBuyMpPotion(page) {
     await waitFor("ร้าน D2 เปิด", async () => ((await d2(page))?.shopOpen ? true : undefined), 8_000);
     const t = (await d2(page)).tabs.buy;
     await page.click(center(t.box).x, center(t.box).y);
-    const keys = [POTION, POTION_M, POTION_L, MP_M, MP_L];
-    const v0 = await waitFor("แท็บซื้อมีการ์ดยา 5 ชนิด", async () => {
+    const keys = [POTION, POTION_M, POTION_L, MP_S, MP_M, MP_L];
+    const v0 = await waitFor("แท็บซื้อมีการ์ดยา 6 ชนิด", async () => {
       const x = await d2(page);
       return x?.tab === "buy" && keys.every((k) => x.cards.some((c) => c.key === k)) ? x : undefined;
     }, 3_000);
     const icons = await waitFor("ไอคอนยา MP โหลด", () =>
-      page.eval(`(() => { const out = ${JSON.stringify([MP_M, MP_L])}.map((k) => { const i = document.querySelector('.d2-card[data-key="' + k + '"] img'); return i && i.naturalWidth > 0 ? i.naturalWidth + "x" + i.naturalHeight + " " + i.getAttribute("src") : null; }); return out.every(Boolean) ? out : undefined; })()`), 5_000).catch(() => ["ไม่ขึ้น"]);
-    const card = v0.cards.find((c) => c.key === MP_M);
-    await page.click(center(card.box).x, center(card.box).y);
+      page.eval(`(() => { const out = ${JSON.stringify([MP_S, MP_M, MP_L])}.map((k) => { const i = document.querySelector('.d2-card[data-key="' + k + '"] img'); return i && i.naturalWidth > 0 ? i.naturalWidth + "x" + i.naturalHeight + " " + i.getAttribute("src") : null; }); return out.every(Boolean) ? out : undefined; })()`), 5_000).catch(() => ["ไม่ขึ้น"]);
+    await addPrimPotion(page, MP_M);
     const one = await waitFor("ยามานากลางเข้าตะกร้า 1 ชิ้น", async () => {
       const x = await d2(page);
       return x?.cart.length === 1 && x.cart[0].key === MP_M && x.cart[0].qty === 1 ? x : undefined;
@@ -1839,7 +1851,7 @@ async function stepBuyMpPotion(page) {
     const closed = !(await d2(page))?.open;
     const diff = sentDiff(sent0, await sentByType(page));
     const pass =
-      reached && v0.cards.length >= 5 && icons.length === 2 && icons.every((i) => /^256x256 .*mp-[ml]\.png$/.test(i)) &&
+      reached && v0.cards.length === 6 && icons.length === 3 && icons.every((i) => /^256x256 .*mp-[sml]\.png$/.test(i)) &&
       r.ok && r.coinsSpent === price && b1.coins === start.coins - price && n1 === n0 + 1 && closed && diff.includes("buyCart +1") && !diff.some((d) => d.startsWith("buy +"));
     record(
       "8m",

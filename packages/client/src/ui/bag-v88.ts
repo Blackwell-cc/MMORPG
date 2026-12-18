@@ -11,6 +11,7 @@
 //   ย่อ 20% ทั้งชุด ตัวละครชิดซ้าย กระเป๋าชิดขวา ขอบล่างอยู่เหนือแถบลัด (logic v88Fit)
 
 import { formatCount } from "../art/hud/hud-math.ts";
+import { COMBAT_ROW_LABELS, combatRows, type CombatRowId } from "../logic/combat-stats-view.ts";
 import { HUD_ASSETS } from "../art/hud/assets.ts";
 import { ICON } from "../art/hud/paint.ts";
 import { combatIcons, statChrome, v109Art } from "../art/ui/v109-art.ts";
@@ -116,7 +117,8 @@ interface CharUi {
 
 /** (G4.4) ครึ่งขวาค่าสเตตัส */
 interface StatUi {
-  maxHp: HTMLElement;
+  /** (G4.20) ค่าในแถวพลังต่อสู้ ตามไอคอน V109 */
+  combat: Record<CombatRowId, HTMLElement>;
   left: HTMLElement;
   rows: Array<{ id: StatId; value: HTMLElement; gain: HTMLElement; minus: HTMLButtonElement; plus: HTMLButtonElement }>;
   reset: HTMLButtonElement;
@@ -560,20 +562,17 @@ export class V88Windows {
     const combat = el("section", "v88-combat d2-abs", p);
     place(combat, S.head.x, 467, S.head.w, 270);
     el("div", "v88-section", combat).textContent = "พลังต่อสู้";
-    // G4.5 ยังไม่มีค่าพลังอื่นที่เซิร์ฟเวอร์ยืนยัน ใช้เฉพาะ HP สูงสุดจากแถบตัวละคร
-    const labels = {
-      "stat-atk": "พลังโจมตี", "stat-def": "พลังป้องกัน", "stat-matk": "พลังโจมตีเวท",
-      "stat-hit": "ความแม่นยำ", "stat-crit": "โอกาสคริติคอล", "stat-aspd": "ความเร็วโจมตี", "stat-maxhp": "HP สูงสุด",
-    };
-    const maxHp = el("b", "");
+    // (G4.20) ค่าจาก S2C.growth.combat ผ่าน combatRows · HP สูงสุดจากแถบตัวละคร
+    const values = {} as StatUi["combat"];
     for (const key of combatIcons) {
       const row = el("div", "v88-combat-row", combat);
+      row.dataset.combat = key;
       img(v109Art(key), "", row);
-      el("span", "", row).textContent = labels[key];
-      if (key === "stat-maxhp") row.appendChild(maxHp);
-      else el("b", "", row).textContent = "—";
+      el("span", "", row).textContent = COMBAT_ROW_LABELS[key];
+      values[key] = el("b", "", row);
+      values[key].textContent = "—";
     }
-    return { left, rows, reset, confirm, confirmText, maxHp };
+    return { left, rows, reset, confirm, confirmText, combat: values };
   }
 
   /** ปุ่ม − / + ของแถวสเตตัส: พื้น V109 กับภาพ V97 minus/plus 14 × 14 (เหมือนตะกร้าร้าน) */
@@ -975,7 +974,12 @@ export class V88Windows {
     const st = this.cu.stat;
     const src = this.statSource();
     const busy = this.statPending || !src;
-    st.maxHp.textContent = this.stats ? formatCount(this.stats.maxHp) : "—";
+    for (const r of combatRows(this.growth?.combat, this.stats?.maxHp)) {
+      const b = st.combat[r.id];
+      b.textContent = r.value;
+      if (r.hint) b.parentElement!.title = r.hint;
+      else b.parentElement!.removeAttribute("title");
+    }
     st.left.textContent = src ? TH.v88.statLeft(planLeft(src, this.plan)) : "";
     for (const r of st.rows) {
       const planned = this.plan[r.id];

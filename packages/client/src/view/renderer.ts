@@ -10,7 +10,7 @@ import type { ChatEvent } from "@upclass/shared";
 import type { ChatPanel } from "../ui/chat-panel.ts";
 import type { ReviveView } from "../logic/field-revive.ts";
 import type Phaser from "phaser";
-import type { AreaShape, AttackKind, MonsterMode, StatBlock } from "@upclass/shared";
+import type { AreaShape, AttackKind, CombatStatsView, MonsterMode, StatBlock } from "@upclass/shared";
 import type { EquipSlot } from "@upclass/shared/data/equipment.ts";
 import type { MapLayout } from "@upclass/shared/data/maps.ts";
 import type { CollisionWorld } from "@upclass/shared/rules/collision.ts";
@@ -345,11 +345,13 @@ export interface ShopView {
   buyPending?: boolean;
   /** (หัวหน้าเพิ่ม 14 ธ.ค. ร้านยารอบ 2) ซื้อทั้งตะกร้าหลายชนิดในคำขอเดียวได้ · ไม่มี = 1 ชนิดต่อคำขอ */
   buyCart?: boolean;
+  canBrew?: boolean;
+  brewPending?: boolean;
 }
 
 /** (ลูกทีม ค เพิ่ม รอบ 11) ผลคำขอร้าน/ล็อกที่หน้าต่างต้องรู้ (ข้อความแจ้งเตือนฉากขึ้นเอง) */
 export interface ShopOutcome {
-  kind: "sell" | "buyback" | "lock" | "buy";
+  kind: "sell" | "buyback" | "lock" | "buy" | "brew";
   ok: boolean;
   /** ขาย/ซื้อคืนไม่สำเร็จเพราะบรรทัดหนึ่ง: stackId / entryId ที่ติด (ชี้บรรทัดในตะกร้า) */
   failedKey?: string;
@@ -377,6 +379,8 @@ export interface GrowthView {
   statPoints?: number;
   skillRanks?: Record<string, number>;
   skillPoints?: number;
+  /** (แชมป์ เพิ่ม 19 ธ.ค. G4.20) ค่าพลังต่อสู้ที่เซิร์ฟเวอร์คิด · แสดงผ่าน logic/combat-stats-view.ts */
+  combat?: CombatStatsView;
 }
 
 /** (แชมป์ เพิ่ม 15 ธ.ค. G4.4) ผลคำขอเติบโต: stats = ลงแต้มสเตตัส · skills = ลงแต้มสกิล */
@@ -386,6 +390,7 @@ export interface GrowthOutcome {
 }
 
 export interface ShopActions {
+  brew?(itemTypeId: string, qty: number): boolean;
   sellCart(lines: { stackId: string; qty: number }[]): boolean;
   buyback(lines: { entryId: string; qty: number }[]): boolean;
   lock(stackId: string, locked: boolean): boolean;

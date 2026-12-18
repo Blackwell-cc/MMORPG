@@ -38,6 +38,8 @@ import {
   type SellCartResult,
   type BuyFailReason,
   type BuyResult,
+  type BrewPotionFailReason,
+  type BrewPotionResult,
   type BuyCartFailReason,
   type BuyCartResult,
   type StorageResult,
@@ -74,6 +76,7 @@ import type { BuybackRecord, BuyCartRecord, BuyRecord, CartSaleRecord, GrowthLoa
 import type { ItemService } from "../items/item-service.ts";
 import type { StorageDecision } from "../items/storage-service.ts";
 import { flushGrowth, GrowthSeat, handleGrowthRequest, loadGrowthFor, sendGrowth } from "../growth/room-growth.ts";
+import { seatCombatStats } from "../growth/combat-stats.ts";
 import { handleChooseName, sendNameRequired } from "../naming/name-messages.ts";
 import { attachChatRoom, type ChatRoomHandle } from "../chat/chat-room.ts";
 
@@ -124,6 +127,7 @@ interface TownRuntime {
   buys: Map<string, Promise<BuyDecision>>;
   /** (ร้านยารอบ 2) ผลซื้อทั้งตะกร้าล่าสุดต่อ requestId · กติกาเดียวกับ sales */
   buyCarts: Map<string, Promise<BuyCartDecision>>;
+  brews: Map<string, Promise<BrewDecision>>;
   /** (อุปกรณ์ขั้น B) ผลสวม/ถอดล่าสุดต่อ requestId (equip และ unequip ใช้ชุดเดียว) · กติกาเดียวกับ sales */
   equips: Map<string, Promise<EquipDecision>>;
   /** (คลัง N10) ผลฝาก/ถอนล่าสุดต่อ requestId (ฝากและถอนใช้ชุดเดียว) · กติกาเดียวกับ sales */
@@ -141,6 +145,7 @@ type LockDecision = Omit<LockResult, "inventory">;
 type CartDecision = Omit<SellCartResult, "inventory" | "buyback">;
 type BuybackDecision = Omit<BuybackResult, "inventory" | "buyback">;
 type BuyDecision = Omit<BuyResult, "inventory">;
+type BrewDecision = Omit<BrewPotionResult, "inventory">;
 type BuyCartDecision = Omit<BuyCartResult, "inventory">;
 
 export class TownRoom extends Room<{ state: FieldState }> {
@@ -174,6 +179,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
       this.handleShopJob(client, msg, "ซื้อคืน", (rt) => rt.buybacks, (rt, shop, raw, id) => this.answerBuyback(rt, shop, raw, id),
         (c, d, inventory, buyback) => c.send(S2C.buybackResult, { ...d, inventory, buyback } satisfies BuybackResult)),
     [C2S.buy]: (client: Client, msg: unknown) => this.handleBuy(client, msg),
+    [C2S.brewPotion]: (client: Client, msg: unknown) => this.handleBrew(client, msg),
     [C2S.buyCart]: (client: Client, msg: unknown) => this.handleBuyCart(client, msg),
     // (อุปกรณ์ขั้น B) สวม/ถอดได้ในเมือง (ไม่ต้องอยู่ใกล้ร้าน)
     [C2S.equip]: (client: Client, msg: unknown) => this.handleEquip(client, msg, "equip"),
@@ -248,6 +254,9 @@ export class TownRoom extends Room<{ state: FieldState }> {
     } else {
       rt = this.createRuntime(client.sessionId, progress, ticket, growth, equipped);
       rt.state.mageTrial = mageTrial;
+      rt.growth.trialMage = mageTrial;
+      // (G4.20 ทีม H) สวิตช์ค่าพลังเปิด: HP สูงสุดตามสูตรเดียวกับห้องทุ่ง · ปิด = แบบเดิม
+      if (rt.growth.combatLive) rt.state.hp = rt.state.maxHp = seatCombatStats(rt.growth, rt.state.level).maxHp;
     }
     this.runtimes.set(rt.sessionId, rt);
     this.state.players.set(rt.sessionId, rt.state);
@@ -358,7 +367,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     st.y = at.y;
     return {
       sessionId, playerId: progress.playerId, state: st, move: { x: 0, y: 0 }, reconnection: null, answers: new Map(), dash: new DashMotor(),
-      sales: new Map(), locks: new Map(), carts: new Map(), buybacks: new Map(), buys: new Map(), buyCarts: new Map(), equips: new Map(),
+      sales: new Map(), locks: new Map(), carts: new Map(), buybacks: new Map(), buys: new Map(), buyCarts: new Map(), brews: new Map(), equips: new Map(),
       stores: new Map(), gearReads: new GearReads(), growth: new GrowthSeat(growth, progress.level),
     };
   }
@@ -553,6 +562,13 @@ export class TownRoom extends Room<{ state: FieldState }> {
       frozen: this.exits.isFrozen(rt.playerId, this.readClock()),
       room: "TownRoom",
     });
+    // (G4.20 ทีม H) สวิตช์ค่าพลังเปิด: VIT และหัวใจเหล็กเปลี่ยน HP สูงสุด (HP ปัจจุบันเพิ่มเท่าที่สูงสุดเพิ่ม เหมือนห้องทุ่ง)
+    if (rt.growth.combatLive) {
+      const p = rt.state;
+      const max = seatCombatStats(rt.growth, p.level).maxHp;
+      if (p.hp > 0) p.hp = Math.min(max, p.hp + Math.max(0, max - p.maxHp));
+      p.maxHp = max;
+    }
   }
 
   private async handleSell(client: Client, raw: unknown) {
@@ -695,6 +711,24 @@ export class TownRoom extends Room<{ state: FieldState }> {
     if (typeof npc === "string") return fail(npc);
     const outcome = await items.buy({ requestId, playerId: rt.playerId, npcId: npc.id, itemTypeId, qty });
     return typeof outcome === "string" ? fail(outcome) : done(outcome);
+  }
+
+  private handleBrew(client: Client, raw: unknown) {
+    const items = getServices().items;
+    if (!items) return this.reject(client, requestIdOf(raw), "shop-unavailable");
+    return this.handleShopJob(client, raw, "ปรุงยา", (rt) => rt.brews, (rt, _shop, msg, id) => this.answerBrew(rt, items, msg, id),
+      (c, d, inventory) => c.send(S2C.brewPotionResult, { ...d, inventory } satisfies BrewPotionResult));
+  }
+
+  private async answerBrew(rt: TownRuntime, items: ItemService, raw: Record<string, unknown>, requestId: string): Promise<BrewDecision> {
+    const fail = (reason: BrewPotionFailReason): BrewDecision => ({ requestId, ok: false, reason, itemTypeId: "", qty: 0 });
+    const stored = await items.findBrew(rt.playerId, requestId);
+    if (stored) return { requestId, ok: true, ...stored };
+    if (raw.npcId !== "potion-seller") return fail("not-shop");
+    const npc = this.shopNear(rt, raw.npcId);
+    if (typeof npc === "string") return fail(npc);
+    const outcome = await items.brew({ requestId, playerId: rt.playerId, npcId: npc.id, itemTypeId: raw.itemTypeId, qty: raw.qty });
+    return typeof outcome === "string" ? fail(outcome) : { requestId, ok: true, ...outcome };
   }
 
   /** (ร้านยารอบ 2) ซื้อทั้งตะกร้า: ไม่มีบริการ items = shop-unavailable · ที่เหลือผ่าน handleShopJob เหมือนซื้อคืน */
@@ -909,6 +943,7 @@ function settleAnswers(rt: TownRuntime): Promise<void> {
     ...rt.buybacks.values(),
     ...rt.buys.values(),
     ...rt.buyCarts.values(),
+    ...rt.brews.values(),
     ...rt.equips.values(),
     ...rt.stores.values(),
     rt.growth.settle(),

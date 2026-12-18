@@ -9,7 +9,8 @@ export const ITEM = {
   /** (ร้านยารอบ 2 · 14 ธ.ค.) ยาฟื้นพลังขวดกลาง/ใหญ่ · ค่าทดลอง ยังไม่อนุมัติ */
   hpPotionM: "potion.hp-m",
   hpPotionL: "potion.hp-l",
-  /** (ยา MP · ลูกทีม ข 14 ธ.ค.) ยาฟื้นมานาขวดกลาง/ใหญ่ · ชื่อตาม manifest V93 · ค่าฟื้น ราคา **ค่าทดลอง รอเจ้าของ** (data/consumables.ts · data/shop.ts) */
+  /** ยาฟื้นมานา 3 ขนาดของร้านพริม B · ชื่อตาม manifest V93 · (G8.31) ค่าฟื้น ราคา กองละ = **ค่าทดลอง รอเจ้าของ** (data/consumables.ts · data/shop.ts) */
+  mpPotionS: "potion.mp-s",
   mpPotionM: "potion.mp-m",
   mpPotionL: "potion.mp-l",
   /** (อุปกรณ์ ขั้น B · 14 ธ.ค.) อุปกรณ์ 17 ชิ้น ชื่อตาม art/final/items-v93/manifest.json · ชนิดและราคาเป็นค่าทดลอง ยังไม่อนุมัติ · ช่องสวมและเลเวลใน data/equipment.ts */
@@ -79,7 +80,8 @@ export const ITEM_TYPES: Readonly<Record<string, ItemTypeDef>> = {
   [ITEM.hpPotionS]: { itemTypeId: ITEM.hpPotionS, name: "ยาฟื้นพลังขวดเล็ก", maxStack: 9999 },
   [ITEM.hpPotionM]: { itemTypeId: ITEM.hpPotionM, name: "ยาฟื้นพลังขวดกลาง", maxStack: 9999 },
   [ITEM.hpPotionL]: { itemTypeId: ITEM.hpPotionL, name: "ยาฟื้นพลังขวดใหญ่", maxStack: 9999 },
-  // (ยา MP · ลูกทีม ข 14 ธ.ค.) กองละ 9,999 เท่ายา HP · ชื่อ = label ใน manifest V93 · ค่าทดลอง รอเจ้าของ
+  // ยา MP กองละ 9,999 เท่ายา HP · (G8.31) ค่าทดลอง ยังไม่อนุมัติ
+  [ITEM.mpPotionS]: { itemTypeId: ITEM.mpPotionS, name: "ยาฟื้นมานาขวดเล็ก", maxStack: 9999 },
   [ITEM.mpPotionM]: { itemTypeId: ITEM.mpPotionM, name: "ยาฟื้นมานาขวดกลาง", maxStack: 9999 },
   [ITEM.mpPotionL]: { itemTypeId: ITEM.mpPotionL, name: "ยาฟื้นมานาขวดใหญ่", maxStack: 9999 },
   // (อุปกรณ์ ขั้น B) ชิ้นเดียวต่อช่อง ซ้อนไม่ได้ (maxStack 1) · **ค่าทดลอง ยังไม่อนุมัติ** · ชื่อ = label ใน manifest V93 ของ Codex

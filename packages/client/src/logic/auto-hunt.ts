@@ -58,7 +58,7 @@ export function huntSupplies(
   if (stacks.length >= AUTO_FULL) return {stop:"กระเป๋าใกล้เต็ม"};
   const hp = me.hp * 100 < me.maxHp * config.hp;
   if (!hp && !(mp !== undefined && mp * 100 < maxMp * config.mp)) return {};
-  const items = hp ? [ITEM.hpPotionS, ITEM.hpPotionM, ITEM.hpPotionL] : [ITEM.mpPotionM, ITEM.mpPotionL];
+  const items = hp ? [ITEM.hpPotionS, ITEM.hpPotionM, ITEM.hpPotionL] : [ITEM.mpPotionS, ITEM.mpPotionM, ITEM.mpPotionL];
   const use = items.find(id=>stacks.some(i=>i.itemTypeId===id));
   return use ? {use} : {stop:hp ? "ยาฟื้น HP หมด" : "ยาฟื้น MP หมด"};
 }

@@ -263,11 +263,25 @@ export interface BuyCartFail {
   itemTypeId?: string;
 }
 
+export interface BrewRecord {
+  itemTypeId: string;
+  qty: number;
+}
+
+export interface BrewCommit extends BrewRecord {
+  requestId: string;
+  playerId: string;
+  ingredients: readonly { itemTypeId: string; qty: number }[];
+  bagRules: BagRules;
+}
+
 /**
  * (ร้านยา รุ่น 6) ซื้อและใช้ของ · ทุก commit ทำในรายการเดียว ไม่สำเร็จไม่เปลี่ยนอะไรและไม่บันทึก
  * คำขอที่สำเร็จแล้ว (ผู้เล่น + requestId) ส่งซ้ำได้ผลเดิม · ผู้เล่นที่ไม่มีในฐานข้อมูล = error
  */
 export interface ItemLedger {
+  findBrew(playerId: string, requestId: string): Promise<BrewRecord | undefined>;
+  commitBrew(input: BrewCommit): Promise<BrewRecord | "not-enough" | "bag-full">;
   findBuy(playerId: string, requestId: string): Promise<BuyRecord | undefined>;
   /** เงินไม่พอ = "not-enough-coins" · กระเป๋าไม่มีที่ = "bag-full" · ไม่งั้นหักเงิน ใส่ของ และจดคำขอพร้อมกัน */
   commitBuy(input: BuyCommit): Promise<BuyRecord | "not-enough-coins" | "bag-full">;

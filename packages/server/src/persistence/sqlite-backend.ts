@@ -37,6 +37,7 @@ import type { AllocateDecision, LearnDecision } from "@upclass/shared/rules/grow
 import { planDeposit } from "@upclass/shared/rules/storage.ts";
 import { decideName } from "./name-choice.ts";
 import { migrate } from "./schema.ts";
+import { MAX_REQUEST_ID_LENGTH } from "../loot/rules.ts";
 import { shmReader, type CommitTiming } from "./commit-timing.ts";
 import { CheckpointWorker, SQLITE_DEFAULT_AUTOCHECKPOINT, type CheckpointWorkerOptions } from "./checkpoint-worker.ts";
 import { blockListSql, commitFriendSql, findPlayerByNameSql, playerCardsSql, prepareFriendStatements, readFriendGraph, setBlockSql, type FriendStatements } from "./friend-sql.ts";
@@ -48,6 +49,8 @@ import type {
   BuybackFail,
   BuybackRecord,
   BuybackWindow,
+  BrewCommit,
+  BrewRecord,
   BuyCartCommit,
   BuyCartFail,
   BuyCartRecord,
@@ -584,6 +587,61 @@ class SqliteSaveBackend implements SaveBackend {
   }
 
   // ---------- ร้านยารอบ 2: ซื้อทั้งตะกร้า (ฐานข้อมูลรุ่น 7) ----------
+
+  #brewOf(playerId: string, requestId: string): BrewRecord | undefined {
+    const row = this.#q.buyCartById.get(playerId, BREW_KEY_PREFIX + requestId);
+    if (!row) return undefined;
+    const record = JSON.parse(str(row, "result_json")) as BuyCartRecord;
+    const { itemTypeId, qty } = record.bought[0]!;
+    return { itemTypeId, qty };
+  }
+
+  async findBrew(playerId: string, requestId: string): Promise<BrewRecord | undefined> {
+    this.#assertOpen();
+    return this.#brewOf(playerId, requestId);
+  }
+
+  async commitBrew(input: BrewCommit): Promise<BrewRecord | "not-enough" | "bag-full"> {
+    const { playerId, requestId, itemTypeId, qty, ingredients, bagRules } = input;
+    assertText(playerId, "playerId");
+    assertText(requestId, "requestId");
+    // (G8.32) ฐานข้อมูลตรวจเอง ไม่พึ่งผู้เรียกอย่างเดียว: รหัสยาวเกิน 128 = กุญแจใบเสร็จอาจทับรหัสซื้อจริง (ดู BREW_KEY_PREFIX)
+    if (requestId.length > MAX_REQUEST_ID_LENGTH) throw new Error(`requestId ยาวเกิน ${MAX_REQUEST_ID_LENGTH}`);
+    assertText(itemTypeId, "itemTypeId");
+    assertInt(qty, "qty", 1);
+    if (!ingredients.length || itemTypeId === ITEM.coin) throw new Error("invalid recipe");
+    try {
+      return this.#transaction("commitBrew", () => {
+        const prior = this.#brewOf(playerId, requestId);
+        if (prior) return prior;
+        // Consume small unlocked stacks first so an exhausted stack can free a slot.
+        // Reject through Abort to undo all earlier deductions if a later step fails.
+        for (const ingredient of ingredients) {
+          let left = ingredient.qty * qty;
+          assertInt(left, "ingredient amount", 1);
+          for (const row of this.#q.unlockedOfType.all(playerId, ingredient.itemTypeId)) {
+            const stackId = str(row, "stack_id");
+            const have = int(row, "qty");
+            const take = Math.min(left, have);
+            if (take === have) this.#q.deleteStack.run(stackId);
+            else this.#q.takeQty.run(take, stackId);
+            left -= take;
+            if (left === 0) break;
+          }
+          if (left) throw new Abort("not-enough");
+        }
+        if (!this.#addManyToBag(playerId, itemTypeId, qty, bagRules)) throw new Abort("bag-full");
+        const receipt: BuyCartRecord = {
+          requestId, npcId: "potion-seller", bought: [{ itemTypeId, qty, price: 0 }], coinsSpent: 0,
+        };
+        this.#q.insertBuyCart.run(playerId, BREW_KEY_PREFIX + requestId, receipt.npcId, 0, JSON.stringify(receipt), Date.now());
+        return { itemTypeId, qty };
+      });
+    } catch (err) {
+      if (err instanceof Abort) return err.value as "not-enough" | "bag-full";
+      throw err;
+    }
+  }
 
   async findBuyCart(playerId: string, requestId: string): Promise<BuyCartRecord | undefined> {
     this.#assertOpen();
@@ -1333,6 +1391,11 @@ function toEntry(row: Row): BuybackEntry {
     expiresAt: int(row, "expires_at"),
   };
 }
+
+// G7.22 · A brew is a zero-coin store receipt. Keep its persisted key prefix fixed
+// beyond every valid client requestId so buying and brewing can reuse the same ID.
+const BREW_KEY_PREFIX = "brew:".padEnd(129, ":");
+if (MAX_REQUEST_ID_LENGTH >= BREW_KEY_PREFIX.length) throw new Error("Reserved brew receipt key overlaps client request IDs");
 
 /** (รอบ 10) ยกเลิกรายการฐานข้อมูลพร้อมผล (โยนจากใน #transaction แล้วรับข้างนอก รายการย้อนกลับทั้งหมด) */
 class Abort<T> extends Error {
