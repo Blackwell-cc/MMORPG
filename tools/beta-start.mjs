@@ -12,15 +12,13 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { loadBetaEnv } from "./beta-env.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const args = process.argv.slice(2);
-const envFile = join(root, ".env");
-// ค่าที่ตั้งในหน้าต่างคำสั่งมาก่อนค่าในไฟล์ .env
-if (existsSync(envFile)) {
-  process.loadEnvFile(envFile);
-  console.log("[beta] อ่านค่าตั้งจาก .env");
-}
+// ค่าที่ตั้งในหน้าต่างคำสั่งมาก่อนค่าในไฟล์ .env (หรือไฟล์ที่ UPCLASS_ENV_FILE ชี้ G18.27)
+const envFile = loadBetaEnv(root);
+if (envFile) console.log(`[beta] อ่านค่าตั้งจาก ${envFile}`);
 process.env.UPCLASS_ENV = "production";
 
 const { register } = await import("tsx/esm/api");
