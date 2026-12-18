@@ -3,6 +3,7 @@ import { equipmentOf } from "@upclass/shared/data/equipment.ts";
 import { getMove } from "@upclass/shared/data/moves.ts";
 import { skillReach } from "@upclass/shared/rules/combat.ts";
 import { canPayMp } from "@upclass/shared/rules/mana.ts";
+import { rangedTrial } from "@upclass/shared/data/archer.ts";
 import { lineOfSight } from "@upclass/shared/rules/skill-area.ts";
 import { distance, huntSupplies, autoChoice, autoLoad, autoSaved, canHunt, huntOrder, huntingSkills,
   type AutoChoice, type HuntOrder, type Point } from "../logic/auto-hunt.ts";
@@ -68,13 +69,14 @@ export class AutoControl {
       const config = autoChoice(draft);
       const cur = h.read();
       const { me } = cur;
-      const mage = !!me?.mageTrial;
+      const mage = rangedTrial(me);
       const skills = huntingSkills(config,h.potions.slots.entries(),cur.ranks);
       if (!me || !cur.connected || cur.state?.mapId !== FIRST_MAP.id || me.hp <= 0 || cur.blocked)
         return "ตัวละครยังไม่พร้อม";
       if (start) {
         const error = canHunt(config, mage, skills);
         if (error) return error;
+        if (me.archerTrial && (me.gear?.get("right-hand") || me.gear?.get("left-hand"))) return "ถอดของทั้งสองมือก่อนใช้ธนู";
         if (mage && me.gear?.get("right-hand")) return "ถอดอาวุธมือขวาก่อนใช้คทา";
         if (config.follow && !h.party.followPos()) return "เลือกติดตามสมาชิกในปาร์ตี้ก่อน";
         if (h.party.followingId() && !config.follow) return "เปิดล่าตามสมาชิก หรือเลิกติดตามก่อน";
@@ -97,7 +99,7 @@ export class AutoControl {
       h.hud.notice(error,"warn");
     }
     this.win.open({config:structuredClone(this.config),slots:h.potions.slots.entries(),
-      ranks:s.ranks ?? {}, mage:!!s.me.mageTrial,area:"ทุ่งใบอ่อน",inParty:!!h.party.partyId(),
+      ranks:s.ranks ?? {}, mage:!!s.me.mageTrial,archer:!!s.me.archerTrial,area:"ทุ่งใบอ่อน",inParty:!!h.party.partyId(),
       following:!!h.party.followPos(),submit,party:()=>{ this.win.close(); h.party.toggleWindow(); }});
   }
 
@@ -133,12 +135,13 @@ export class AutoControl {
     r.next = now + 140;
     const anchor = c.follow ? h.party.followPos() : r.origin;
     if (!anchor) return this.stop("ไม่พบสมาชิกที่ติดตาม");
+    if (me.archerTrial && (me.gear?.get("right-hand") || me.gear?.get("left-hand"))) return this.stop("ต้องใช้ธนู");
     if (me.mageTrial && me.gear?.get("right-hand")) return this.stop("ต้องใช้คทา");
     const supplies = huntSupplies(c,me,mp,maxMp,bag);
     if (supplies.stop) return this.stop(supplies.stop);
     if (supplies.use) h.potions.autoUse(supplies.use);
     const skills = huntingSkills(c,h.potions.slots.entries(),ranks);
-    const err = canHunt(c,!!me.mageTrial,skills);
+    const err = canHunt(c,rangedTrial(me),skills);
     if (err) return this.stop(err);
     // (G12.10) มานาไม่พอไม่หยุด: ready ด้านล่างตัดสกิลที่จ่ายมานาไม่ได้ huntOrder จึงตีธรรมดาแทน หรือรอถ้าปิดตีธรรมดา
     const mobs: MonsterView[] = [];
@@ -153,7 +156,7 @@ export class AutoControl {
       return move && h.available(id) && mp !== undefined && canPayMp(mp,id) ? [{id,reach:skillReach(move)}] : [];
     });
     for (const [key,until] of this.avoid) if (until <= now) this.avoid.delete(key);
-    const order = huntOrder({me,anchor,config:c,mage:!!me.mageTrial,mobs,drops,ready,focus:r.focus,
+    const order = huntOrder({me,anchor,config:c,mage:!!me.mageTrial,archer:!!me.archerTrial,mobs,drops,ready,focus:r.focus,
       avoid:id=>this.avoid.has(id),clear:p=>lineOfSight(this.sight,me,p)});
     if (order.kind === "attack") r.focus = order.target.id;
     else if (r.focus && !mobs.some(m=>m.id===r.focus)) delete r.focus;

@@ -1,0 +1,14 @@
+type Ctx = CanvasRenderingContext2D;
+type Point = { x: number; y: number; a: number };
+type Kit = Record<string, string>;
+interface Pose { serving?: Point; elevation?: number }
+export const defaults: { archer: Kit };
+export function prepare(img: object, only: string): object;
+export function skeleton(s: {kit:Kit; hero:{x:number;y:number;side:number}; targets:{id:string;x:number;cy:number}[];
+  moving:boolean; time:number; gait:string; walked:number; cast?:{target:string; angle?:number}}, ms:number):Pose;
+export function actor(c:Ctx,img:object,id:string,kit:Kit,x:number,y:number,size:number,side:number,shadow:boolean,motion?:{pose:Pose}):void;
+export function player(c:Ctx,img:object,s:{pose:Pose;gear:Kit;k:number;side:number}):void;
+export function arrow(c:Ctx,s:{arrow:Point;shot:number},white:boolean):void;
+export function release(c:Ctx,ms:number,reduced:boolean,anchor:Point):void;
+export function strike(c:Ctx,f:{age:number},reduced:boolean,tip:Point):void;
+export function wake(c:Ctx,f:{age:number;elapsed:number},pointAt:(time:number)=>Point,origin:{x:number}):void;

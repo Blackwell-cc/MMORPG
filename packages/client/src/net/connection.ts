@@ -303,6 +303,8 @@ export class ColyseusLink implements GameLink {
     this.joinOptions = opts.inviteCode ? { playerKey: opts.playerKey, name: opts.name, inviteCode: opts.inviteCode } : { playerKey: opts.playerKey, name: opts.name };
     if (typeof location !== "undefined" && new URLSearchParams(location.search).get("mage") === "1") {
       this.joinOptions.mageTrial = true;
+    } else if (typeof location !== "undefined" && new URLSearchParams(location.search).get("archer") === "1") {
+      this.joinOptions.archerTrial = true;
     }
     const remembered = this.rooms.load();
     this.roomName = opts.roomName ?? testMapRoom() ?? remembered?.roomName ?? ROOM_FIELD;

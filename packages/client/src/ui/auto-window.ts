@@ -8,6 +8,7 @@ import { HOTBAR_KEYS, type HotbarLayout } from "../logic/hotbar-items.ts";
 import { itemIcon } from "./item-icon.ts";
 import { el, img } from "./town-panels.ts";
 import targetsArt from "../../../../data/Monster/youngleaf-v1.png?url";
+import archerArt from "../../playtest/archer.png?url";
 import mageArt from "../../../../art/proposals/mage-b-fit/idle.png?url";
 import "./auto-window.css";
 
@@ -16,6 +17,7 @@ export interface AutoWindowContext {
   slots: HotbarLayout;
   ranks: Record<string, number>;
   mage: boolean;
+  archer?: boolean;
   area: string;
   inParty: boolean;
   following: boolean;
@@ -130,8 +132,8 @@ export class AutoWindow {
     const go = find<HTMLButtonElement>(".au-go");
     const extra = find<HTMLButtonElement>(".au-more");
     find("header span").textContent = ctx.area;
-    find(".au-basic").textContent = ctx.mage ? "ใช้เวทโจมตีธรรมดา" : "ใช้การโจมตีธรรมดา";
-    find<HTMLImageElement>(".au-scene img").src = ctx.mage ? mageArt : HUD_ASSETS.hero.url;
+    find(".au-basic").textContent = ctx.archer ? "ยิงธนูโจมตีธรรมดา" : ctx.mage ? "ใช้เวทโจมตีธรรมดา" : "ใช้การโจมตีธรรมดา";
+    find<HTMLImageElement>(".au-scene img").src = ctx.archer ? archerArt : ctx.mage ? mageArt : HUD_ASSETS.hero.url;
     find(".au-party").textContent = ctx.following ? "กำลังติดตามสมาชิก" : ctx.inParty ? "อยู่ในปาร์ตี้" : "ยังไม่มีปาร์ตี้";
     const targets = find(".au-targets");
     const bar = find(".au-bar");
@@ -162,7 +164,7 @@ export class AutoWindow {
       const slot = el("label", "", bar);
       const face = el("span", "", slot);
       el("b", "", slot).textContent = key;
-      const skill = entry?.kind === "skill" && !ctx.mage ? SKILL_BY_ID.get(entry.id) : undefined;
+      const skill = entry?.kind === "skill" && !ctx.archer && !ctx.mage ? SKILL_BY_ID.get(entry.id) : undefined;
       if (skill && skill.inGame && skill.kind !== "passive" && (ctx.ranks[skill.id] ?? 0) > 0) {
         usable.add(skill.id);
         const icon = skillArt(skill.id);
