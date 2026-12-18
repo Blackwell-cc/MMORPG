@@ -64,6 +64,7 @@
 //   --only skill                     ตรวจเฉพาะข้อ 1 และ 16 (สกิล Q ล็อกมอนที่ใกล้ตัวที่สุด)
 //   --only marker                    ตรวจเฉพาะข้อ 1 และ 17 (แสงจุดคลิกเดิน V96.4)
 //   --only hotbar                    ตรวจเฉพาะข้อ 1 และ 18 (แถบลัด 1–8 เฟส 2)
+//   --only mapwalk                   (แชมป์ G2.11 19 ธ.ค.) ตรวจเฉพาะข้อ 1 และ 20 (กด M คลิกขวาบนแผนที่ใหญ่แล้วเดินไปเอง)
 //   --only revive                    (แชมป์ G3.6 16 ธ.ค.) ตรวจเฉพาะข้อ 1 และ 19 (แผงฟื้นอัตโนมัติแบบ C ในทุ่งใบอ่อน)
 //   --boot-timeout 120               วินาทีที่รอหน้าเว็บโหลดเสร็จ ก่อนเริ่มนับ 30 วินาทีของการเข้าห้องในข้อ 1 (ลูกทีม ก รอบ 19)
 // หมายเหตุ FPS: headless ไม่ล็อกตามจอ (vsync) ค่าที่ได้จึงสูงกว่าจอจริงได้ ใช้ดูว่ามีเฟรมสะดุดหรือไม่ ไม่ใช่ค่าบนเครื่องเจ้าของ
@@ -1434,6 +1435,132 @@ async function walkMarkerCheck(a, b) {
   }
 }
 
+/**
+ * (แชมป์ G2.11 19 ธ.ค.) 20. กด M แล้วคลิกขวาบนแผนที่ใหญ่ = ปักหมุดและเดินไปเอง (ทางเดียวกับคลิกขวาที่พื้น)
+ * 20a คลิกขวาฝั่งตะวันออกบนแผนที่: คำสั่งเดินมี 1 อัน (คลิกไม่ทะลุไปถึงพื้นหลังแผนที่) หมุดอยู่ที่ปลายทาง แผนที่ยังเปิด
+ *     ถึงภายใน 45 วินาที ไม่เหยียบที่เดินไม่ได้ หมุดหายตอนถึง และหน้าต่าง ข เห็น ก ตรงตำแหน่งที่เซิร์ฟเวอร์ส่ง
+ * 20b คลิกขวาบนแผนที่แล้วกด Esc ปิด: ยังเดินต่อจนถึง
+ * 20c คลิกขวาบนแผนที่แล้วกด S: เลิกเดินทันที หมุดหาย
+ */
+async function mapWalkCheck(a, b) {
+  const readMap = () => a.eval("__upclass.worldMap.read()").catch(() => undefined);
+  const openMap = async () => {
+    if (!(await readMap())?.open) await a.key("KeyM", 80);
+    return waitFor("แผนที่เปิด", async () => {
+      const r = await readMap();
+      return r?.open && r.size.width > 0 ? r : undefined;
+    }, 3_000).catch(() => undefined);
+  };
+  // จุดบนแผนที่ (หน้าจอ) ของจุดในโลก · ใช้ขนาดช่องจริงที่หน้าเว็บรายงาน
+  const pageOf = (m, p) => ({ x: Math.round(m.port.x + (p.x / MEADOW_01.width) * m.size.width), y: Math.round(m.port.y + (p.y / MEADOW_01.height) * m.size.height) });
+  const waitDone = (ms) => waitFor("เดินจากแผนที่จบ", async () => {
+    const c = await controls(a);
+    return c.clickActive ? undefined : c;
+  }, ms, 100);
+  const pick = (here, dxs, dy = 0) => {
+    for (const dx of dxs) {
+      const p = snap({ x: Math.min(MEADOW_01.width - 120, Math.max(120, here.x + dx)), y: Math.min(MEADOW_01.height - 120, Math.max(120, here.y + dy)) });
+      const r = dist(p, here) > Math.abs(dx) * 0.6 && findRoute(GRID, here, p);
+      if (r) return p;
+    }
+    return undefined;
+  };
+
+  // ---------- 20a ----------
+  {
+    const here = await predicted(a);
+    const goal = here && pick(here, [1500, 1300, 1100, 900, 700]);
+    const map = goal && (await openMap());
+    if (!goal || !map?.port) {
+      record("20a", "กด M คลิกขวาบนแผนที่ใหญ่ แล้วเดินไปเอง", false, !goal ? `หาจุดเดินได้ฝั่งตะวันออกของ ${fmtP(here)} ไม่ได้` : "แผนที่ใหญ่ไม่เปิด หรือไม่มี port ใน read() (หน้าเว็บยังไม่มีงาน G2.11)");
+      return;
+    }
+    const menu = await a.eval(`(() => { const e = new MouseEvent("contextmenu", { bubbles: true, cancelable: true }); document.querySelector(".wmap-port")?.dispatchEvent(e); return e.defaultPrevented; })()`);
+    const before = (await controls(a)).clickLog.length;
+    const from = await serverSelf(a);
+    await trackStart(a, NAMES.a);
+    await trackStart(b, NAMES.a);
+    const at = pageOf(map, goal);
+    const t0 = Date.now();
+    await a.rightClick(at.x, at.y);
+    await sleep(600);
+    const mid = await readMap();
+    const ctlMid = await controls(a);
+    await a.shot("20-map-walk");
+    const done = await waitDone(45_000).catch(() => undefined);
+    const walkMs = Date.now() - t0;
+    await sleep(700);
+    const segA = await trackStop(a);
+    await trackStop(b);
+    const after = await readMap();
+    await a.shot("20-map-walk-end");
+    const fresh = (done ?? ctlMid).clickLog.slice(before);
+    const rec = fresh.at(-1);
+    const end = await serverSelf(a);
+    const seenB = byName(await b.view(), NAMES.a)[0];
+    const routeEnd = rec?.route?.at(-1);
+    const clickOff = rec ? dist(rec.clicked, goal) : Infinity;
+    const pinOff = mid?.pin && routeEnd ? dist(mid.pin, routeEnd) : Infinity;
+    const blocked = segA.filter((p) => !isFree(p)).length;
+    const gap = end && routeEnd ? dist(end, routeEnd) : Infinity;
+    const bGap = seenB?.drawn && end ? dist(seenB.drawn, end) : Infinity;
+    const ok = menu && fresh.length === 1 && rec?.kind === "ground" && clickOff <= 16 && ctlMid.clickActive && mid?.open && pinOff < 1 &&
+      rec?.stop === "arrived" && gap <= 40 && blocked === 0 && !after?.pin && after?.open && bGap < 2;
+    record("20a", "กด M คลิกขวาฝั่งตะวันออกบนแผนที่ใหญ่: ปักหมุด เดินไปเองถึงภายในเวลา ข เห็นตรงเซิร์ฟเวอร์", ok,
+      `จาก ${fmtP(from)} คลิกบนแผนที่ที่จอ (${at.x}, ${at.y}) = ${fmtP(rec?.clicked)} (ตั้งใจ ${fmtP(goal)} ห่าง ${clickOff.toFixed(1)} px) · คำสั่งเดินใหม่ ${fresh.length} อัน (ต้อง 1 = ไม่ทะลุถึงพื้น) ชนิด ${rec?.kind ?? "?"}` +
+      ` · เมนูคลิกขวาบนแผนที่ปิด ${menu ? "ใช่" : "**ไม่**"} · 0.6 วิหลังคลิก แผนที่ ${mid?.open ? "ยังเปิด" : "**ปิด**"} หมุด ${fmtP(mid?.pin)} ห่างปลายทาง ${pinOff.toFixed(1)} px` +
+      ` · จบ ${rec?.stop ?? "ไม่จบใน 45 วินาที"} ใน ${(walkMs / 1000).toFixed(1)} วินาที ที่ ${fmtP(end)} ห่างปลายทาง ${gap.toFixed(1)} px · เหยียบที่เดินไม่ได้ ${blocked} จุด` +
+      ` · จบแล้วหมุด${after?.pin ? "**ยังอยู่**" : "หาย"} แผนที่${after?.open ? "ยังเปิด" : "**ปิด**"} · ข เห็น ก ห่างจากเซิร์ฟเวอร์ ${bGap.toFixed(1)} px`);
+  }
+
+  // ---------- 20b ----------
+  {
+    const here = await predicted(a);
+    const goal = here && pick(here, [-700, -600, -500, -400]);
+    const map = goal && (await openMap());
+    if (!goal || !map?.port) {
+      record("20b", "คลิกขวาบนแผนที่แล้วกด Esc ปิด: ยังเดินต่อ", false, "หาจุดหรือเปิดแผนที่ไม่ได้");
+    } else {
+      const at = pageOf(map, goal);
+      await a.rightClick(at.x, at.y);
+      await sleep(400);
+      await a.key("Escape", 80);
+      await sleep(300);
+      const closed = (await readMap())?.open === false;
+      const walking = (await controls(a)).clickActive;
+      const done = await waitDone(30_000).catch(() => undefined);
+      const rec = done?.clickLog.at(-1);
+      const end = await serverSelf(a);
+      const gap = end && rec?.route?.at(-1) ? dist(end, rec.route.at(-1)) : Infinity;
+      record("20b", "คลิกขวาบนแผนที่แล้วกด Esc ปิด: ยังเดินต่อจนถึง", closed && walking && rec?.stop === "arrived" && gap <= 40,
+        `Esc แล้วแผนที่${closed ? "ปิด" : "**ยังเปิด**"} · ยังเดินอยู่ ${walking ? "ใช่" : "**ไม่**"} · จบ ${rec?.stop ?? "ไม่จบใน 30 วินาที"} ห่างปลายทาง ${gap.toFixed(1)} px`);
+    }
+  }
+
+  // ---------- 20c ----------
+  {
+    const here = await predicted(a);
+    const goal = here && pick(here, [900, 700, 500, -900, -700, -500]);
+    const map = goal && (await openMap());
+    if (!goal || !map?.port) {
+      record("20c", "คลิกขวาบนแผนที่แล้วกด S: เลิกเดิน", false, "หาจุดหรือเปิดแผนที่ไม่ได้");
+    } else {
+      const at = pageOf(map, goal);
+      await a.rightClick(at.x, at.y);
+      await sleep(500);
+      const pinned = !!(await readMap())?.pin;
+      await a.hold(["KeyS"], 150);
+      await sleep(200);
+      const c = await controls(a);
+      const after = await readMap();
+      const rec = c.clickLog.at(-1);
+      record("20c", "คลิกขวาบนแผนที่แล้วกด S: เลิกเดินทันที หมุดหาย", pinned && !c.clickActive && rec?.stop === "keys" && !after?.pin,
+        `ก่อนกด หมุด${pinned ? "มี" : "**ไม่มี**"} · กด S แล้วเดินตามคลิก ${c.clickActive ? "**ยังเดิน**" : "หยุด"} เหตุ ${rec?.stop ?? "?"} · หมุด${after?.pin ? "**ยังอยู่**" : "หาย"}`);
+      await a.key("Escape", 80);
+    }
+  }
+}
+
 async function controlsChecks(a, b) {
   const ctl0 = await controls(a).catch(() => undefined);
   if (!ctl0) {
@@ -2215,6 +2342,10 @@ async function main() {
       return await finishOnly(a, b);
     }
     // (แชมป์ G3.6) --only revive: ตรวจเฉพาะแผงฟื้นอัตโนมัติแบบ C
+    if (ONLY === "mapwalk") {
+      await mapWalkCheck(a, b);
+      return await finishOnly(a, b);
+    }
     if (ONLY === "revive") {
       await reviveCardCheck(a, b);
       return await finishOnly(a, b);
