@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UPCLASS Online · วางแผนสกิล Archer</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#253d37;background:#f6efde;font:16px/1.52 "Leelawadee UI",Tahoma,sans-serif;font-variant-numeric:tabular-nums}
+main,.wrap{width:min(1390px,95%);margin:auto}header{background:radial-gradient(circle at 18% 10%,#346151,transparent 32%),#113c37;color:#fff5d9;border-bottom:3px solid #c8984f}
+.wrap,.row,.title,.step,.bar,.controls,.rule{display:flex;align-items:center;gap:9px}.wrap,.row,.bar{justify-content:space-between}
+header .wrap{min-height:115px}.hero{align-self:stretch;width:105px;position:relative;overflow:hidden;flex-shrink:0}.hero img{position:absolute;width:110px;top:6px}h1,h2,h3,p{margin:0}h1{font-size:clamp(24px,3vw,32px);line-height:1.3}.brand{font:bold 15px Georgia;letter-spacing:2px;color:#f6ce82}.head{flex:1}.head p,.budget{font-size:14px;color:#f3dfb7}.budget{text-align:right}.budget b{font:bold 34px Georgia;color:#ffe09c}.track{border-radius:10px;background:#102c29;height:7px;overflow:hidden;display:flex;width:170px}.track i{width:0}
+button,select{font:inherit;color:inherit;background:#fffcf1;border:1px solid #c7b990;border-radius:9px;padding:7px 13px;cursor:pointer;min-height:38px}button:disabled{opacity:.44;cursor:default}button:enabled:hover,button[aria-pressed=true]{background:#16443b;color:#fff9dc;border-color:#16443b}button:focus-visible,select:focus-visible{outline:3px solid #db8d22;outline-offset:2px}
+.bar{flex-wrap:wrap;margin:16px 0}.controls{flex-wrap:wrap}.controls>span{font-weight:bold}.controls button,.controls select{font-size:15px}.choice{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+article{border:1px solid #cbbd9c;border-radius:16px;background:#fffdf5;overflow:hidden;box-shadow:0 3px 7px #6147190f;display:flex;flex-direction:column}
+.wind{--ink:#543081;--fade:#f3eefb;--ground:#553581;--shine:#d9baff}.fire{--ink:#953b22;--fade:#fff0df;--ground:#953f24;--shine:#ffb36e}.plant{--ink:#32613e;--fade:#eaf4df;--ground:#346143;--shine:#b6e785}
+.cap{color:white;background:linear-gradient(125deg,var(--ground),color-mix(in srgb,var(--ground),#13191e 34%));padding:14px 16px}.cap img{width:45px;height:45px}.cap h2{font-size:23px;line-height:1.25}.cap p{font-size:14px;color:#fff6e2}.cost{font-size:14px;text-align:right;color:var(--shine)}.cost b{font-size:21px;color:white}
+.farm{padding:9px 15px;background:var(--fade);color:var(--ink);font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap}
+section{padding:12px 15px 11px;border-bottom:1px solid #e4d9bc;flex:1}.action{display:flex;gap:7px;align-items:center}.action small{font-size:12px;font-weight:bold;color:var(--ink);background:var(--fade);border-radius:6px;padding:3px 7px}.desc{color:#46524b;font-size:15px;margin:3px 0;line-height:1.43}.row h3{font-size:18px;line-height:1.3;color:var(--ink)}.step{gap:3px;flex-shrink:0}.step button{width:31px;min-height:31px;height:31px;padding:0;font-size:18px;line-height:1;color:var(--ink);border-color:#dbceaf;background:#fffaf0}.rank{font:bold 15px Tahoma;text-align:center;min-width:33px}
+.pass{padding-left:12px;border-left:3px solid var(--ink);margin-top:9px}.pass b{font-size:15px;color:var(--ink)}.pass .desc{font-size:14px;margin-bottom:0}.pass small{font-size:12px;font-weight:400}.path{background:var(--fade);padding:12px 15px;font-size:14px;color:var(--ink)}.path strong{font-size:16px}.path p{margin:3px 0}.ready{font-weight:bold}.rule{justify-content:space-between;gap:12px;color:#495949;font-size:14px;margin:0 0 12px;flex-wrap:wrap}.foot{background:#eee4cd;padding:13px 18px;border-radius:12px;margin:15px 0 30px;font-size:14px}.foot p+p{margin-top:5px}
+@media(max-width:1090px){.choice{gap:8px}section,.path,.cap,.farm{padding:10px}.row h3{font-size:16px}.pass{padding-left:7px}.action{gap:4px}.action small{padding:3px 4px}.pass small{display:block}.step button{width:30px}.step{gap:2px}.step .rank{min-width:30px}.controls{gap:6px}}
+@media(max-width:920px){.choice{grid-template-columns:1fr}.wrap,main{width:min(660px,94%)}.hero{width:76px}.hero img{width:94px}.head p{font-size:13px}.track{width:105px}header .wrap{min-height:102px}.cap,.farm,section,.path{padding:12px 15px}.row h3{font-size:18px}.step button{width:38px;height:38px}.pass small{display:inline}.step .rank{min-width:35px}.choice{gap:18px}.bar{margin:12px 0}.bar button,.bar select{padding:7px 10px}}
+@media(max-width:540px){.hero{width:54px}.hero img{width:72px;left:-9px;top:16px}.brand{font-size:11px;letter-spacing:1px}.head p{font-size:12px}.head h1{font-size:20px}.budget b{font-size:26px}.track{width:80px}.budget{font-size:12px}.controls>span{width:100%}.controls{gap:5px}.bar button,.bar select{font-size:14px}.step button{width:34px}.step .rank{min-width:31px}.pass small{display:block}.action small{font-size:11px}.row h3{font-size:16px}.row{gap:4px}.farm{font-size:14px}.rule{gap:5px}.wrap{gap:4px}.head{min-width:0}}
+</style></head>
+<body><header><div class="wrap">
+<div class="hero"><img src="../../packages/client/playtest/archer.png" alt=""></div>
+<div class="head"><div class="brand">UPCLASS ONLINE</div><h1>Archer · คลาส 1</h1><p>ผังทดลองสามธาตุ · ยังไม่ผูกกับเซฟเกม</p></div>
+<div class="budget" aria-live="polite">แต้มเหลือ <b id="left">49</b> / 49<div class="track"><i style="background:#c49bff"></i><i style="background:#ff9a5e"></i><i style="background:#a3da7b"></i></div>Job Lv. 50 (เสนอ)</div>
+</div></header>
+<main>
+<div class="bar">
+<div class="controls" id="preset"><span>ลองจัดสาย</span><button data-build="0">ลม + พืช</button><button data-build="1">ไฟ + ลม</button><button data-build="2">พืช + ไฟ</button><button data-build="-1">คืนแต้ม</button></div>
+<div class="controls"><label for="enemy">เป้าหมาย</label><select id="enemy"><option value="3">เห็ดปุ๊กปิ๊ก · พืช</option><option value="2">สไลม์ใบไม้ · น้ำ</option><option value="4">ปูหินลำธาร · ดิน</option><option value="5">กระต่ายใบอ่อน · ลม</option><option value="0">กอบลินฝึกหัด · ปกติ</option><option value="1">เป้าจำลอง · ไฟ</option></select>
+<select id="count" aria-label="จำนวนมอน"><option value="1">ตัวเดียว</option><option value="4">ฝูง 4 ตัว</option></select><select id="compare" aria-label="ระดับเปรียบเทียบ"><option value="max">เทียบระดับเต็ม</option><option value="actual">ตามแต้มที่ลง</option></select></div>
+</div>
+<div class="rule"><span>กด + หรือ − เพื่อจัดแต้ม · ท่าโจมตีเริ่มฟรีสายละ 1 ระดับ · พาสซีฟต้องมีท่าต้นทางระดับ 2 และอัปได้ไม่เกินท่าต้นทาง</span><b>คำอธิบายแสดงผลเมื่ออัปเต็ม</b></div>
+<div class="choice" id="cards"></div>
+<div class="foot"><p><b>วิธีอ่านดาเมจ</b> เทียบท่าโจมตีหนึ่งครั้งเมื่ออัปเต็ม หรือเลือก “ตามแต้มที่ลง” รวมดาเมจต่อเนื่องจนครบและเงื่อนไขพาสซีฟที่ทำได้สูงสุด ตั้งฐานยิงปกติเท่ากับ 100 ไม่นับดาเมจศรปกติที่ใช้กระตุ้นหนาม บัฟ เกราะ หรือคริติคอล ตัวเลขฝูงรวมทุกเป้าในวง ตารางธาตุยังเป็นข้อเสนอ</p>
+<p><b>การจัดชุด</b> ลงแต้มข้ามสายได้ เลือกเข้าต่อสู้ครั้งละ 1 ท่าโจมตี 1 ท่าป้องกัน และ 1 บัฟ พาสซีฟทำงานคู่กับท่าที่เลือกเท่านั้น ท่าโจมตีใช้ 8 MP รอ 5 วินาที ท่าป้องกันใช้ 10 MP รอ 12 วินาที ทุกบัฟธาตุใช้ 12 MP อยู่ 10 วินาทีและใช้คูลดาวน์ร่วม 20 วินาที</p>
+<p><b>ต่อคลาส 2</b> เมื่อเปลี่ยนคลาสแล้ว ต้องจ่ายในธาตุนั้นอย่างน้อย 18 แต้ม ท่าต้นทางระดับ 4 และพาสซีฟคู่กันระดับ 3 จึงเรียนท่าขั้นต่อไปได้ แสดงเงื่อนไขแยกแต่ละคู่ไว้ท้ายสาย</p></div>
+</main>
+<script>
+const plan=[
+  {
+    "key": "wind",
+    "name": "ลม",
+    "tag": "ล่าเป้าเดี่ยว",
+    "title": "เหยี่ยววายุ",
+    "next": "พายุเจาะฟ้า",
+    "tip": "ต่อจากศรสามสาย ดอกสุดท้ายเจาะไปโดนตัวที่อยู่หลังเป้าหลัก",
+    "a": [
+      [
+        "ศรสามสาย",
+        "ยิงเป้าเดิม 3 ดอก ดอกละ 65% เดินระหว่างยิงได้",
+        "ลมส่งท้าย",
+        "ถ้าสองดอกแรกโดน ศรดอกสุดท้ายเพิ่มจาก 65% เป็น 110%"
+      ],
+      [
+        "ก้าวสวนลม",
+        "ยิงลมลงพื้น ถอย 140 หน่วยโดยยังเล็งเป้าเดิม โดนโจมตีได้",
+        "เท้าเบา",
+        "หลังถอย เพิ่มความเร็วเดิน 20% นาน 2 วินาที"
+      ],
+      [
+        "สายลมหนุน",
+        "เปลี่ยนศรปกติเป็นลม เพิ่มระยะยิงปกติ 15%",
+        "เก็บแรงลม",
+        "เดินครบ 100 หน่วย ศรปกติดอกถัดไปแรงขึ้น 20% เก็บได้ 1 ครั้ง"
+      ]
+    ],
+    "icon": "../../data/Monster/meadow-levels/elements/wind.svg"
+  },
+  {
+    "key": "fire",
+    "name": "ไฟ",
+    "tag": "เก็บมอนเป็นฝูง",
+    "title": "พรานเพลิง",
+    "next": "ฝนศรอัคคี",
+    "tip": "ต่อจากศรระเบิด ยิงขึ้นฟ้าให้ฝนศรตกซ้ำบริเวณจุดระเบิด",
+    "a": [
+      [
+        "ศรระเบิด",
+        "เป้าหลักรับ 150% มอนรอบเป้าอีกไม่เกิน 3 ตัวรับตัวละ 75%",
+        "ไฟคุ",
+        "เผาเป้าหลักเพิ่ม 15% ทุกวินาที นาน 3 วินาที"
+      ],
+      [
+        "ม่านเถ้าถ่าน",
+        "ยิงพื้นสร้างวงควัน 4 วินาที ยืนในวงแล้วรับความเสียหายลดลง 30%",
+        "เถ้าคุ้มกาย",
+        "ออกจากวงหรือวงจบ ยังลดดาเมจต่ออีก 2 วินาที"
+      ],
+      [
+        "จุดสายธนู",
+        "ศรปกติเป็นไฟ ทุกดอกที่ 3 ที่โดน สาดไฟใส่อีก 2 ตัว ตัวละ 40%",
+        "โหมเพลิง",
+        "ดอกที่ 3 แรงขึ้น 30% ที่เป้าหลักหากเป้ายังติดไฟคุ"
+      ]
+    ],
+    "icon": "../../data/Monster/meadow-levels/elements/fire.svg"
+  },
+  {
+    "key": "plant",
+    "name": "พืช",
+    "tag": "คุมพื้นที่และฟื้นตัว",
+    "title": "ผู้พิทักษ์ไพร",
+    "next": "ดงหนามกลืนกิน",
+    "tip": "ต่อจากศรกาฝาก เมื่อเมล็ดโตเต็มที่จะแตกหนามลามไปยังตัวข้างเคียง",
+    "a": [
+      [
+        "ศรกาฝาก",
+        "ยิง 100% ฝังเมล็ดสร้างดาเมจเพิ่ม 20% ทุกวินาที นาน 4 วินาที",
+        "หนามแตกยอด",
+        "ยิงปกติโดนเป้าที่ฝังเมล็ด เพิ่มอีก 10% ต่อครั้ง สูงสุด 4 ครั้ง"
+      ],
+      [
+        "กับดักรากไม้",
+        "ยิงลงพื้น วางกับดัก 6 วินาที ตรึงมอนที่เข้าวงได้ 3 ตัว นาน 2 วินาที",
+        "เปลือกไม้",
+        "กับดักทำงานแล้วได้โล่ 10% ของ HP สูงสุด นาน 4 วินาที ครั้งเดียวต่อกับดัก"
+      ],
+      [
+        "พรพงไพร",
+        "ศรปกติเป็นพืช ทุก 3 ดอกที่ยิงโดน ฟื้น 2% ของ HP สูงสุด",
+        "หยาดน้ำค้าง",
+        "ครบ 3 ดอกตามเงื่อนไขพรพงไพร คืน MP อีก 2 หน่วย แม้ HP เต็ม"
+      ]
+    ],
+    "icon": "../../data/Monster/meadow-levels/elements/plant.svg"
+  }
+];
+const mult=[[1,1,1,1,1,1],[1,0.75,0.75,1.5,1,1],[1,1.5,0.75,0.75,1.5,1],[1,0.75,1.5,0.75,1.5,0.75],[1,1.5,1,0.75,0.75,1.5],[1,1,1,1.5,0.75,0.75]];
+const fresh=()=>plan.map(()=>[1,0,0,0,0,0]);
+let ranks=fresh();
+const get=id=>document.getElementById(id);
+const sum=a=>a.reduce((a,b)=>a+b,0);
+const paid=i=>sum(ranks[i])-1;
+const left=()=>49-ranks.reduce((total,r,i)=>total+paid(i),0);
+const types=['โจมตี','ป้องกัน','บัฟ'];
+
+function step(i,n,name){
+  return '<div class="step"><button data-step="'+i+','+n+',-1" aria-label="ลด '+name+'">−</button><span class="rank" id="r'+i+n+'"></span><button data-step="'+i+','+n+',1" aria-label="เพิ่ม '+name+'">+</button></div>';
+}
+get("cards").innerHTML=plan.map((s,i)=>
+  '<article class="'+s.key+'"><div class="cap row"><div class="title"><img alt="" src="'+s.icon+'"><div><h2>'+s.name+' · '+s.title+'</h2><p>'+s.tag+'</p></div></div><div class="cost"><b id="paid'+i+'"></b> / 29<br>แต้มที่ใช้</div></div>'+
+  '<div class="farm" aria-live="polite" id="farm'+i+'"></div>'+
+  s.a.map(([n,d,p,q],j)=>'<section><div class="row"><div class="action"><small>'+types[j]+'</small><h3>'+n+'</h3></div>'+step(i,j*2,n)+'</div>'+
+    '<p class="desc">'+d+'</p><div class="pass"><div class="row"><b><small>พาสซีฟ ↳ </small>'+p+'</b>'+step(i,j*2+1,p)+'</div><p class="desc">'+q+'</p></div></section>').join('')+
+  '<div class="path"><strong>ท่าโจมตีคลาส 2 · '+s.next+'</strong><p>'+s.tip+'</p><div id="unlock'+i+'"></div></div></article>'
+).join("");
+function can(i,n,v){
+  const r=ranks[i],next=r[n]+v;
+  if(next<Number(n===0)||next>5||(v>0&&!left()))return false;
+  if(n%2)return next===0||r[n-1]>=Math.max(2,next);
+  return !r[n+1]||next>=Math.max(2,r[n+1]);
+}
+function total(i,n,a,p){
+  if(i===0)return 3*(40+5*a)+9*p;
+  if(i===1)return 100+10*a+9*p+Math.min(n-1,3)*(50+5*a);
+  return 60+8*a+4*(10+2*a)+8*p;
+}
+function redraw(){
+  get("left").textContent=left();
+  plan.forEach((s,i)=>{
+    document.querySelectorAll(".track i")[i].style.width=paid(i)/49*100+"%";
+    get("paid"+i).textContent=paid(i);
+    ranks[i].forEach((x,n)=>get("r"+i+n).textContent=x+"/5");
+    const m=mult[[5,1,3][i]][+get("enemy").value],n=+get("count").value;
+    const max=get("compare").value==="max";
+    const damage=(max?total(i,n,5,5):total(i,n,...ranks[i]))*m;
+    get("farm"+i).innerHTML="<span>"+(m===1?"ปกติ":m>1?"ได้เปรียบ":"เสียเปรียบ")+" ×"+m+"</span><span>ดาเมจ"+(max?"เต็ม":"ตามแต้ม")+" "+Number(damage.toFixed(2))+"</span>";
+    const nodes=types.map((name,j)=>paid(i)>=18&&ranks[i][2*j]>=4&&ranks[i][2*j+1]>=3?name:"").filter(Boolean);
+    get("unlock"+i).innerHTML=nodes.length?'<b class="ready">✓ ผ่านเงื่อนไข · '+nodes.join(" / ")+'</b>':paid(i)<18?"ขาดอีก "+(18-paid(i))+" แต้มในสายนี้ และต้องผ่านเกณฑ์คู่สกิล":"ต้องมีท่าระดับ 4 คู่กับพาสซีฟระดับ 3";
+  });
+  for(const b of document.querySelectorAll("[data-step]"))b.disabled=!can(...b.dataset.step.split(",").map(Number));
+}
+function build(i){
+  get('compare').value=i<0?'max':'actual';
+  ranks=fresh();
+  if(i>=0){ranks[i].fill(5);ranks[(i+2)%3]=[4,3,5,4,3,2]}
+  redraw();
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");
+  if(!b)return;
+  if(b.hasAttribute("data-build"))build(+b.dataset.build);
+  if(b.dataset.step){
+    const [i,n,v]=b.dataset.step.split(",").map(Number);
+    if(get("compare").value!=="actual")get("compare").value="actual";
+    if(can(i,n,v)){ranks[i][n]+=v;redraw()}
+  }
+});
+for(const id of ["enemy","count","compare"])get(id).onchange=redraw;
+redraw();
+</script></body></html>
