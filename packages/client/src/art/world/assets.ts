@@ -20,6 +20,10 @@ export const WORLD_ART = {
   // Warrior V99g (G16.8): ชิ้นส่วนโครงข้อต่อ (ภาพดิบที่พรีวิวที่เจ้าของรับใช้ · sha256 ใน codex/warrior-v99g/SOURCE.json)
   // หน้าใช้ idle.png ข้างบน (ไบต์เดียวกับ art/final/warrior-v8/idle.png) · โล่หมาป่าครามใช้ไฟล์ของ V93 ที่คัดไว้แล้ว
   rig: { key: "art.warrior.rig-v99g", file: "v99g/rig.png", base: "art" },
+  oakBand: { key: "art.outfit03.oakBand", file: "outfit03/oakBand.png", base: "art" },
+  travelBody: { key: "art.outfit03.travelBody", file: "outfit03/travelBody.png", base: "art" },
+  travelLegs: { key: "art.outfit03.travelLegs", file: "outfit03/travelLegs.png", base: "art" },
+  travelAtlas: { key: "art.outfit03.travelAtlas", file: "outfit03/travelAtlas.png", base: "art" },
   wolfShield: { key: "art.warrior.azure-wolf-shield", file: "v93-extra/azure-wolf-shield.png", base: "art" },
 } as const;
 

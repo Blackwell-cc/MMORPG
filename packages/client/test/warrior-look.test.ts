@@ -22,8 +22,8 @@ test("ชิ้นเดียวของหมาป่าคราม = บ�
   assert.equal(lookBits({ legs: ITEM.azureWolfPants }), 2);
 });
 
-test("ลุคอื่น (traveler tracker moon-alpha) และหมวก = ชิ้นเริ่มต้น (ยังไม่มีภาพบนตัว ไม่วาดใหม่)", () => {
-  assert.equal(lookBits({ body: ITEM.travelerOutfit, legs: ITEM.trackerPants, "right-hand": ITEM.moonAlphaSword, "left-hand": ITEM.moonAlphaShield, head: ITEM.leatherCap }), 0);
+test("ชุด 03 ใช้บิตใหม่และไม่เปลี่ยนชิ้นอื่น", () => {
+  assert.equal(lookBits({ body: ITEM.travelerOutfit, legs: ITEM.trackerPants, "right-hand": ITEM.moonAlphaSword, "left-hand": ITEM.moonAlphaShield, head: ITEM.leatherCap }), 48);
   assert.equal(lookBits({ body: ITEM.moonAlphaOutfit, "right-hand": ITEM.azureWolfSword }), 4);
 });
 
@@ -39,7 +39,7 @@ test("ของที่เราสวม (InventorySnapshot.equipped) → ช�
     { slot: "nope", itemTypeId: ITEM.azureWolfPants },
   ]);
   assert.deepEqual(gear, { "right-hand": ITEM.azureWolfSword, body: ITEM.travelerOutfit });
-  assert.equal(lookBits(gear), 4);
+  assert.equal(lookBits(gear), 36);
 });
 
 test("ของคนอื่นจาก PlayerState.gear (MapSchema) อ่านแบบกันพัง: ยังไม่มีฟิลด์ = undefined", () => {
@@ -56,4 +56,18 @@ test("ของคนอื่นจาก PlayerState.gear (MapSchema) อ่�
   const read = gearOfRemote({ gear });
   assert.deepEqual(read, { legs: ITEM.azureWolfPants, "left-hand": ITEM.azureWolfShield });
   assert.equal(lookBits(read), 10);
+});
+
+test("outfit 03: independent local and remote slots, mixed with wolf gear", () => {
+  const ids = [ITEM.leatherCap, ITEM.travelerOutfit, ITEM.travelerPants];
+  for (let mask = 0; mask < 8; mask++) {
+    const items = ["head", "body", "legs"].flatMap((slot, i) => mask & (1 << i) ? [{slot, itemTypeId:ids[i]!}] : []);
+    const local = gearOfEquipped(items);
+    const remote = gearOfRemote({ gear: new Map(items.map(e => [e.slot,e.itemTypeId])) } as Parameters<typeof gearOfRemote>[0]);
+    assert.equal(lookBits(local), mask << 4);
+    assert.equal(lookBits(remote), mask << 4);
+    assert.equal(lookBits({...local,"right-hand":ITEM.azureWolfSword,"left-hand":ITEM.azureWolfShield}), (mask << 4) | 12);
+  }
+  assert.equal(lookBits({ head: ITEM.travelerOutfit, body: ITEM.leatherCap }), 0);
+  assert.equal(lookBits({ body: ITEM.azureWolfOutfit, legs: ITEM.travelerPants }), 65);
 });

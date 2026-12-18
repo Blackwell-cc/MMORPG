@@ -1,8 +1,7 @@
 // ชุดบนตัว Warrior V99g (แชมป์ · G16.8 · 15 ธ.ค. 2026) · ฟังก์ชันล้วน ภาพอย่างเดียว ไม่ตัดสินอะไรในเกม
 // ของที่สวม (ช่อง → รหัสไอเทม) → บิตชิ้นของชุด V99g ที่ wardrobe.mjs ของ Codex รับ
 //   บิต 1 เสื้อ · 2 กางเกง · 4 มือขวา (ดาบ) · 8 มือซ้าย (โล่) = ชิ้นหมาป่าคราม · บิต 0 = ชิ้นเริ่มต้นของช่องนั้น
-// V99g มีภาพบนตัวแค่ชุดเริ่มต้นกับชุดหมาป่าคราม: ของอื่น (traveler tracker moon-alpha หมวก) และช่องว่างใช้ชิ้นเริ่มต้น
-// ไม่วาดภาพใหม่ · ภาพของลุคอื่นต้องขอ Codex
+// G7.56 เพิ่มบิตแยกของคาดหัว เสื้อ และกางเกง 03 โดยไม่เปลี่ยนบิตมือหรือสถานะเกม
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { EQUIP_SLOTS, equipmentOf, type EquipSlot } from "@upclass/shared/data/equipment.ts";
 import type { PlayerView } from "@upclass/shared";
@@ -20,6 +19,9 @@ const WOLF_PIECE: Readonly<Partial<Record<EquipSlot, string>>> = {
   "left-hand": ITEM.azureWolfShield,
 };
 
+export const OUTFIT_03 = { head: 16, body: 32, legs: 64 } as const;
+export const OUTFIT_03_MASK = OUTFIT_03.head | OUTFIT_03.body | OUTFIT_03.legs;
+
 /** ของที่สวม → บิตชุด V99g · ไอเทมที่ไม่ใช่อุปกรณ์ของช่องนั้นไม่นับ */
 export function lookBits(gear: WornGear | undefined): number {
   if (!gear) return 0;
@@ -29,6 +31,9 @@ export function lookBits(gear: WornGear | undefined): number {
     if (!id || equipmentOf(id)?.slot !== slot) continue;
     if (WOLF_PIECE[slot] === id) bits |= LOOK_BIT[slot];
   }
+  if (gear.head === ITEM.leatherCap) bits |= OUTFIT_03.head;
+  if (gear.body === ITEM.travelerOutfit) bits |= OUTFIT_03.body;
+  if (gear.legs === ITEM.travelerPants) bits |= OUTFIT_03.legs;
   return bits;
 }
 

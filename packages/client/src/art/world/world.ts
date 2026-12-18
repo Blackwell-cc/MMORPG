@@ -59,7 +59,7 @@ import { makeAction, poseTime, WarriorView } from "./warrior.ts";
 import { RIG_ON, type RigArt } from "./warrior-rig.ts";
 import { IMPACT_GRACE_S, strikeOf, type StrikeRun } from "./warrior-strikes.ts";
 import { markers as rallyMarkers } from "./codex/warrior-v99g/warrior-play-v103/effects.mjs";
-import { lookBits, type WornGear } from "../../logic/warrior-look.ts";
+import { lookBits, OUTFIT_03_MASK, type WornGear } from "../../logic/warrior-look.ts";
 import { SLIME_ART_SCALE, SlimeView } from "./slime.ts";
 import { YoungleafView } from "./youngleaf-view.ts";
 import { splitDamage, YOUNGLEAF_LOOKS, youngleafKey } from "./youngleaf-look.ts";
@@ -380,6 +380,27 @@ export class ArtWorld implements WorldRenderer {
   /** ตัวเลขการโหลดพื้นแบบเป็นชิ้น (ไว้ตรวจ FPS และหน่วยความจำ) */
   mapArtStats(): MapArtStats | undefined {
     return this.props?.art?.stats();
+  }
+
+  // Keep the status badge and character sheet on the same pose and gear.
+  private dressed?: { key: string; url: string; canvas: HTMLCanvasElement };
+  outfitPortrait() {
+    const p = this.selfView();
+    if (!p || !(p.rigBits & OUTFIT_03_MASK)) return;
+    const archer = this.archer.has(p.id);
+    const mage = this.mage.has(p.id);
+    const key = [p.rigBits, archer, mage].join(":");
+    if (this.dressed?.key === key) return this.dressed;
+    const img = this.ensureArt();
+    if (!img) return;
+    const canvas = document.createElement("canvas");
+    canvas.width = 388;
+    canvas.height = 524;
+    const c = canvas.getContext("2d")!;
+    if (archer) {
+      if (!this.archer.drawPortrait(c, img, p.rigBits)) return;
+    } else this.mage.drawPortrait(c, img, p.rigBits, mage);
+    return this.dressed = { key, canvas, url: canvas.toDataURL() };
   }
 
   rangedPortrait(archer: boolean) {
