@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import { characterPicker } from "./playtest/plugin.ts";
 
@@ -15,5 +16,8 @@ export default defineConfig({
     "process.env.UPCLASS_HOLLOWWOOD": JSON.stringify(process.env.UPCLASS_HOLLOWWOOD === "1" ? "1" : "0") },
   server: { port: 5173, strictPort: true },
   // Phaser ทั้งก้อนใหญ่ราว 1.5 MB เป็นเรื่องปกติ ค่อยแบ่งไฟล์เมื่อเกมโตขึ้น
-  build: { chunkSizeWarningLimit: 2000, rollupOptions: { treeshake: { moduleSideEffects: (id) => !/\.generated\.ts$/.test(id) } } },
+  // (G18.29 ทีม H) หน้าเลือก Warrior Mage Archer (ทดลอง) อยู่ในไฟล์ build ด้วย · แสดงเมื่อเซิร์ฟเวอร์เปิด UPCLASS_TRIAL_CLASSES
+  build: { chunkSizeWarningLimit: 2000, rollupOptions: {
+    input: { main: fileURLToPath(new URL("./index.html", import.meta.url)), characters: fileURLToPath(new URL("./characters.html", import.meta.url)) },
+    treeshake: { moduleSideEffects: (id) => !/\.generated\.ts$/.test(id) } } },
 });

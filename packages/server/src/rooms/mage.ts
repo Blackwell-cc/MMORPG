@@ -4,14 +4,14 @@ import { AIM_HEIGHT, MAGE_RANGE, MAGE_SPEED, MAGE_TIP } from "@upclass/shared/da
 import { distance, type Point } from "@upclass/shared/rules/geometry.ts";
 import { lineOfSight } from "@upclass/shared/rules/skill-area.ts";
 import type { CollisionWorld } from "@upclass/shared/rules/collision.ts";
-import { playtestOn } from "../playtest.ts";
+import { trialClassesAllowed } from "../trial-classes.ts";
 import type { MonsterBrain } from "./monsters.ts";
 import type { PlayerState } from "./state.ts";
 
-// Playtest only. Both rooms derive the same save identity, even across transfers.
+// Playtest, or the trial-classes switch on the beta (G18.29 UPCLASS_TRIAL_CLASSES). Both rooms derive the same save identity, even across transfers.
 export function playtestIdentity(key: string, options: unknown) {
   const enabled = mageTrial(options);
-  const archerTrial = !enabled && playtestOn() && typeof options === "object" && options !== null &&
+  const archerTrial = !enabled && trialClassesAllowed() && typeof options === "object" && options !== null &&
     "archerTrial" in options && options.archerTrial === true;
   // Internal identities exceed the valid raw join key length. Keep both older namespaces intact.
   const prefix = enabled ? "mage:" : archerTrial ? "archer:" : "";
@@ -20,7 +20,7 @@ export function playtestIdentity(key: string, options: unknown) {
 }
 
 export function mageTrial(options: unknown): boolean {
-  return playtestOn() &&
+  return trialClassesAllowed() &&
     typeof options === "object" && options !== null && "mageTrial" in options && options.mageTrial === true;
 }
 

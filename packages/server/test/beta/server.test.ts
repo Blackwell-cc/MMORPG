@@ -17,6 +17,7 @@ import { readBetaConfig } from "../../src/beta/config.ts";
 import { closeWindow, isInstrumented } from "../../src/beta/instrument.ts";
 import { betaServerSetup } from "../../src/beta/setup.ts";
 import { setCombatStats } from "../../src/growth/combat-stats.ts";
+import { setTrialClasses } from "../../src/trial-classes.ts";
 import { createMemoryServices } from "../../src/testing/memory-services.ts";
 import { freePort } from "../rooms/boot-free-port.ts";
 
@@ -139,7 +140,7 @@ test("/health?windows=<ms> ส่งช่วงละ 5 วินาทีท�
 });
 
 test("/beta บอกหน้าเกมว่าต้องใช้รหัส · /beta/invite ตรวจรหัส ผิด = 403 พร้อมเหตุภาษาไทย", async () => {
-  assert.deepEqual(await (await fetch(`${base()}/beta`)).json(), { beta: true, inviteRequired: true, version: "test1234" });
+  assert.deepEqual(await (await fetch(`${base()}/beta`)).json(), { beta: true, inviteRequired: true, version: "test1234", trialClasses: false });
   const post = (code: unknown) => fetch(`${base()}/beta/invite`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) });
   const wrong = await post("NOPE-NOPE");
   assert.equal(wrong.status, 403);
@@ -204,4 +205,20 @@ test("รหัสถูก: เข้าได้ /health นับผู้เ
   const all = lines.join("\n");
   assert.doesNotMatch(all, /beta-test-player-key/, "ห้ามมี playerKey ในบันทึก");
   assert.doesNotMatch(all, /UPC-?TEST-?CODE1/i, "ห้ามมีรหัสเชิญในบันทึก");
+});
+
+test("/health และ /beta บอกสวิตช์คลาสทดลอง G18.29 (trialClasses) ตามค่าที่เซิร์ฟเวอร์ใช้จริง", async () => {
+  const read = async () => {
+    const h = (await (await fetch(`${base()}/health`)).json()) as { trialClasses: unknown };
+    const b = (await (await fetch(`${base()}/beta`)).json()) as { trialClasses: unknown };
+    return [h.trialClasses, b.trialClasses];
+  };
+  const before = setTrialClasses(false);
+  try {
+    assert.deepEqual(await read(), [false, false]);
+    setTrialClasses(true);
+    assert.deepEqual(await read(), [true, true]);
+  } finally {
+    setTrialClasses(before);
+  }
 });

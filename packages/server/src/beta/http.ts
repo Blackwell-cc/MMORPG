@@ -10,6 +10,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import { BETA_INFO_PATH, BETA_INVITE_PATH, type BetaInfo } from "@upclass/shared/beta.ts";
 import { inviteGate } from "./invite.ts";
+import { trialClassesAllowed, trialClassesOn } from "../trial-classes.ts";
 import { betaLog, betaLogFileStats, maskIp } from "./log.ts";
 import { WINDOW_MS, serverStats, serverWindows } from "./instrument.ts";
 import { activeCommitTiming } from "../persistence/commit-timing.ts";
@@ -159,6 +160,8 @@ export function healthBody(opts: BetaHttpOptions, startedAt: number, windowsSinc
     players: s.players,
     byRoom: s.byRoom,
     inviteRequired: inviteGate().required,
+    // (G18.29 ทีม H) สวิตช์คลาสทดลอง UPCLASS_TRIAL_CLASSES เปิดไหม · ใช้ตรวจหลัง deploy (beta-update HEALTH_SWITCHES)
+    trialClasses: trialClassesOn(),
     tick: s.tick,
     messages: s.messages,
     joins: s.joins,
@@ -202,7 +205,8 @@ export function mountBetaHttp(app: MiddlewareHost, opts: BetaHttpOptions): void 
     try {
       if (path === "/health" && (method === "GET" || method === "HEAD")) return sendJson(res, 200, healthBody(opts, startedAt, windowsParam(query)));
       if (path === BETA_INFO_PATH && method === "GET") {
-        const info: BetaInfo = { beta: opts.production, inviteRequired: inviteGate().required, version: opts.version };
+        // (G18.29) trialClasses = หน้าเกมพาไปหน้าเลือก Warrior Mage Archer (ทดลอง) · ปิด = Warrior อย่างเดียวเหมือนเดิม
+        const info: BetaInfo = { beta: opts.production, inviteRequired: inviteGate().required, version: opts.version, trialClasses: trialClassesAllowed() };
         return sendJson(res, 200, info);
       }
       if (path === BETA_INVITE_PATH && method === "POST") {

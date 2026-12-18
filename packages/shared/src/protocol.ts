@@ -9,7 +9,7 @@ import type { ItemStack, QuestRecord, StatBlock, StatId } from "./services.ts";
 
 /** ตัวเลือกตอนเข้าห้อง */
 export interface JoinOptions {
-  /** G5.8 · ignored unless both playtest gates are on. */
+  /** G5.8 G5.31 · ignored unless playtest is on or the server sets UPCLASS_TRIAL_CLASSES (G18.29). */
   mageTrial?: boolean;
   archerTrial?: boolean;
   /** รหัสสุ่มที่เก็บในเครื่องผู้เล่น ใช้แทนบัญชีจนถึงวง 4 ห้ามแสดงให้ผู้เล่นอื่นเห็น */
