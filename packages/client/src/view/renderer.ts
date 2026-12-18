@@ -287,7 +287,7 @@ export interface MinimapView {
   /** ส่วนของโลกที่กล้องเห็นอยู่จริง (cam.worldView · พิกัดโลก) เปลี่ยนตามซูม 100–150% · ลูกทีม ก รอบ 9 เพิ่ม ให้ HUD วาดกรอบมุมมอง */
   view?: { x: number; y: number; width: number; height: number };
   players: MinimapDot[];
-  monsters: MinimapDot[];
+  monsters: (MinimapDot & { typeId?: string })[];
   drops: MinimapDot[];
 }
 
