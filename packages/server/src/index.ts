@@ -23,11 +23,11 @@ if (beta.production) guardSaveOrExit(saveFile);
 const durable = createDurableServices(saveFile);
 const services = playtest ? withPlaytestStart(durable) : durable;
 const server = createServer(services, betaOn ? betaServerSetup(beta) : undefined);
-const stopBeta = beta.production ? startBetaRuntime(beta, saveFile) : () => {};
-// ปิดเซิร์ฟเวอร์ (Ctrl+C) แล้วปิดไฟล์บันทึกให้เรียบร้อย
-server.onShutdown(() => {
-  stopBeta();
-  return services.save.close();
+const stopBeta = beta.production ? startBetaRuntime(beta, saveFile) : async () => {};
+// ปิดเซิร์ฟเวอร์ (Ctrl+C) แล้วปิดไฟล์บันทึกให้เรียบร้อย (โหมดจริงรอไฟล์บันทึกเหตุการณ์นานสุด 2 วินาที)
+server.onShutdown(async () => {
+  await stopBeta();
+  await services.save.close();
 });
 const port = beta.production ? beta.port : GAME_PORT;
 await server.listen(port, beta.host);

@@ -32,6 +32,8 @@ export interface BetaConfig {
   maxPlayers: number;
   clientDist: string;
   backup: { dir: string; everyHours: number; keep: number };
+  /** (G17.22) โฟลเดอร์ไฟล์บันทึก server-YYYY-MM-DD.log (UPCLASS_LOG_DIR) · ตั้งต้น = โฟลเดอร์ของไฟล์เซฟ */
+  logDir: string;
   version: string;
 }
 
@@ -132,6 +134,7 @@ export function readBetaConfig(env: NodeJS.ProcessEnv = process.env): BetaConfig
       everyHours: int(env, "UPCLASS_BACKUP_EVERY_HOURS", production ? 24 : 0, 0, 24 * 30),
       keep: int(env, "UPCLASS_BACKUP_KEEP", 7, 1, 1000),
     },
+    logDir: resolve(env.UPCLASS_LOG_DIR?.trim() || dirname(saveFile)),
     version: readVersion(env, clientDist),
   };
 }

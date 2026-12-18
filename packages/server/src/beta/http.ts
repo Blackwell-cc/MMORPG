@@ -10,7 +10,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import { BETA_INFO_PATH, BETA_INVITE_PATH, type BetaInfo } from "@upclass/shared/beta.ts";
 import { inviteGate } from "./invite.ts";
-import { betaLog, maskIp } from "./log.ts";
+import { betaLog, betaLogFileStats, maskIp } from "./log.ts";
 import { WINDOW_MS, serverStats, serverWindows } from "./instrument.ts";
 import { activeCommitTiming } from "../persistence/commit-timing.ts";
 
@@ -168,6 +168,8 @@ export function healthBody(opts: BetaHttpOptions, startedAt: number, windowsSinc
     node: process.version,
     // (G18.24 แชมป์) เวลา COMMIT ต่อรายการ เฉพาะตอนตั้ง UPCLASS_COMMIT_TIMING=1 · ไม่ตั้ง = ไม่มีช่องนี้
     ...(activeCommitTiming() ? { commits: activeCommitTiming()!.snapshot() } : {}),
+    // (G17.22) ไฟล์บันทึก: จำนวนบรรทัด ข้อผิดพลาด บรรทัดที่ทิ้ง (ไม่บอกที่อยู่ไฟล์)
+    ...(betaLogFileStats() ? { logFile: betaLogFileStats() } : {}),
   };
   if (windowsSince !== undefined) {
     body.windowMs = WINDOW_MS;
