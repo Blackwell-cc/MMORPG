@@ -90,6 +90,7 @@ import { DropState, FieldState, PlayerState } from "./state.ts";
 import { attachPartyRoom, type PartyRoomHandle } from "../party/party-room.ts";
 import { planKillDrops, splitKillExp } from "@upclass/shared/rules/party.ts";
 import { itemStackCap } from "../loot/loot-service.ts";
+import { equipmentClassOf } from "@upclass/shared/data/equipment.ts";
 import { copyGear, GearReads, loadEquipped, syncGear } from "./gear.ts";
 import { handleChooseName, sendNameRequired } from "../naming/name-messages.ts";
 import { attachChatRoom, type ChatRoomHandle } from "../chat/chat-room.ts";
@@ -457,7 +458,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     st.mageTrial = progress.mageTrial;
     st.archerTrial = progress.archerTrial;
     st.jobLevel = progress.growth.jobLevel;
-    syncGear(st.gear, progress.equipped);
+    syncGear(st.gear, progress.equipped, equipmentClassOf(st));
     st.id = progress.playerId;
     st.name = progress.name;
     st.level = progress.level;
@@ -755,7 +756,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       if (this.exits.isFrozen(rt.playerId, this.readClock())) return this.reject(client, requestId, REJECT_TRANSFERRING);
       const fresh = this.pickupWork.track(
         rt.playerId,
-        equipment.answer({ requestId, playerId: rt.playerId, kind, stackId: body.stackId, slot: body.slot, level: rt.state.level, dead: rt.state.hp <= 0 }),
+        equipment.answer({ requestId, playerId: rt.playerId, role: equipmentClassOf(rt.state), kind, stackId: body.stackId, slot: body.slot, level: rt.state.level, dead: rt.state.hp <= 0 }),
       );
       job = fresh;
       rt.equips.set(requestId, fresh);

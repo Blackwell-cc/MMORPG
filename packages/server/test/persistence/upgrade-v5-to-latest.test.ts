@@ -74,7 +74,7 @@ test("ไฟล์รุ่น 5 ที่มีข้อมูลระบบ�
   const used = await s.items.use({ requestId: "u-1", playerId: "vet", itemTypeId: ITEM.hpPotionS, healed: 40, hpAfter: 100, readyAt: 5 });
   assert.equal(typeof used, "object");
   const pick = await s.save.commitPickup({ requestId: "g-1", playerId: "vet", dropId: "d-1", itemTypeId: ITEM.travelerSword, qty: 1 }, BAG);
-  const eq = await s.equipment.answer({ requestId: "e-1", playerId: "vet", kind: "equip", stackId: pick.stack!.stackId, level: 9, dead: false });
+  const eq = await s.equipment.answer({ requestId: "e-1", playerId: "vet", kind: "equip", role: "warrior", stackId: pick.stack!.stackId, level: 9, dead: false });
   assert.equal(eq.ok, true, JSON.stringify(eq));
   const st = await s.growth.commitStats({ playerId: "vet", requestId: "s-1", decide: (cur) => decideAllocate(9, cur.statsAdded, { vit: 1 }) });
   assert.equal(st.repeated, false);
@@ -98,7 +98,7 @@ test("ไฟล์รุ่น 5 ที่มีข้อมูลระบบ�
   s = saves.open();
   assert.deepEqual(await s.items.buyCart({ requestId: "c-1", playerId: "vet", npcId: "potion-seller", lines: [{ itemTypeId: ITEM.hpPotionL, qty: 3 }] }), cart);
   assert.deepEqual(await s.items.findUse("vet", "u-1"), used);
-  assert.equal((await s.equipment.answer({ requestId: "e-1", playerId: "vet", kind: "equip", stackId: pick.stack!.stackId, level: 9, dead: false })).ok, true);
+  assert.equal((await s.equipment.answer({ requestId: "e-1", playerId: "vet", kind: "equip", role: "warrior", stackId: pick.stack!.stackId, level: 9, dead: false })).ok, true);
   assert.equal((await s.growth.commitStats({ playerId: "vet", requestId: "s-1", decide: (cur) => decideAllocate(9, cur.statsAdded, { vit: 1 }) })).repeated, true);
   assert.deepEqual(await s.save.commitDeposit(deposit("m-1", "vet", "j1", 5)), dep);
   assert.deepEqual(await snapshot(), before);

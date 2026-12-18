@@ -369,6 +369,9 @@ export const TH = {
     levelTooLow: (lv: number) => `เลเวลไม่ถึง (ต้อง Lv. ${lv})`,
     /** ข้างปุ่มถอด */
     wornTag: "สวมอยู่",
+    shieldOnly: "เฉพาะ Warrior",
+    wrongClass: "อาชีพนี้ใช้ไม่ได้",
+    inactiveGear: "ใช้ไม่ได้ · ถอดคืนได้",
     sourceShop: "ซื้อที่ช่างตีเหล็ก",
     worn: (name: string) => `สวม${name}แล้ว`,
     removed: (name: string) => `ถอด${name}แล้ว`,

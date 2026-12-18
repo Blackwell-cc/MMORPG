@@ -566,7 +566,7 @@ export class ArtHud implements HudView {
   }
 
   setPlayerStats(s: PlayerStats): void {
-    const key = `${s.rangedPortrait?.job}|${s.name}|${s.level}|${s.exp}|${s.expToNext}|${Math.round(s.hp)}|${s.maxHp}`;
+    const key = `${s.equipmentClass}|${s.rangedPortrait?.job}|${s.name}|${s.level}|${s.exp}|${s.expToNext}|${Math.round(s.hp)}|${s.maxHp}`;
     if (key === this.statsKey) return;
     this.statsKey = key;
     if (s.rangedPortrait?.job !== this.stats?.rangedPortrait?.job) this.hotbarDirty = true;

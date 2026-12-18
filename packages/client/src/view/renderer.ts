@@ -244,6 +244,7 @@ export interface SpeakerArt {
 }
 
 export interface PlayerStats {
+  equipmentClass?: import("@upclass/shared/data/equipment.ts").EquipmentClass;
   rangedPortrait?: { job: "Archer" | "Mage"; url: string; canvas: HTMLCanvasElement };
   name: string;
   level: number;

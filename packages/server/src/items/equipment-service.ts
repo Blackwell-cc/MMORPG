@@ -4,7 +4,7 @@
 //
 // กันซ้ำ: คำขอเดิม (ผู้เล่น + requestId) ที่ยังทำอยู่ได้งานเดียวกัน · สำเร็จแล้วส่งซ้ำ = ผลเดิม แม้ปิดเปิดเซิร์ฟเวอร์ (ฐานข้อมูล)
 import { isEquipSlot, type EquipFailReason, type EquippedItem, type EquipResult } from "@upclass/shared";
-import { equipmentOf } from "@upclass/shared/data/equipment.ts";
+import { allowsEquipment, equipmentOf, type EquipmentClass } from "@upclass/shared/data/equipment.ts";
 import type { LootOptions } from "../loot/loot-service.ts";
 import type { EquipJudge, EquipLedger, EquipRecord } from "../persistence/types.ts";
 import { bagRulesOf, isRequestId } from "../shop/shop-service.ts";
@@ -15,6 +15,8 @@ export type EquipDecision = Omit<EquipResult, "inventory">;
 
 /** ห้องส่งสถานะที่ห้องรู้มาด้วย · stackId / slot ยังไม่ตรวจรูป */
 export interface EquipRequest {
+  /** Resolved by the room. Never read this from the equip message. */
+  role: EquipmentClass;
   requestId: string;
   playerId: string;
   kind: "equip" | "unequip";
@@ -59,7 +61,7 @@ export function createEquipmentService(ledger: EquipLedger, options: EquipmentOp
     if (!isRequestId(input.stackId)) return fail("not-found");
     const judge: EquipJudge = (itemTypeId) => {
       const def = equipmentOf(itemTypeId);
-      if (!def) return "not-equippable";
+      if (!def || !allowsEquipment(def, input.role)) return "not-equippable";
       return level < def.minLevel ? "level-too-low" : def.slot;
     };
     const outcome = await ledger.commitEquip({ requestId, playerId, stackId: input.stackId, judge, maxBagStacks });

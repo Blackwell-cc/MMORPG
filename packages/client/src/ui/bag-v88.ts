@@ -817,7 +817,7 @@ export class V88Windows {
     if (!line) return this.closeDetail();
     const info = itemInfo(line.itemTypeId ?? "", line.name);
     const pu = this.pu;
-    const eq = equipStateOf(line.itemTypeId, this.stats?.level);
+    const eq = equipStateOf(line.itemTypeId, this.stats?.level, this.stats?.equipmentClass);
     const key = `${line.stackId}|${line.qty}|${line.locked ? 1 : 0}|${this.lockPending.has(line.stackId) ? 1 : 0}|${this.lockAvailable ? 1 : 0}|${d.equippedSlot ?? ""}|${eq.kind}|${this.actions?.equip ? 1 : 0}`;
     if (pu.pop.dataset.key === key) return;
     pu.pop.dataset.key = key;
@@ -858,9 +858,14 @@ export class V88Windows {
     if (showEquip) {
       const act = worn ? this.actions?.unequip : this.actions?.equip;
       pu.equipBtn.textContent = worn ? TH.equip.takeOff : TH.equip.wear;
-      pu.equipBtn.disabled = !act || eq.kind === "low";
-      pu.equipBtn.title = eq.kind === "low" && !worn ? TH.equip.levelTooLow(eq.minLevel) : "";
-      pu.equipNote.textContent = worn ? TH.equip.wornTag : eq.kind === "low" ? TH.equip.levelTooLow(eq.minLevel) : eq.kind === "ok" ? TH.equip.needLevel(eq.minLevel) : "";
+      const blocked = eq.kind === "restricted"
+        ? (eq.shield ? TH.equip.shieldOnly : TH.equip.wrongClass)
+        : eq.kind === "low" ? TH.equip.levelTooLow(eq.minLevel) : "";
+      pu.equipBtn.disabled = !act || (!worn && !!blocked);
+      pu.equipBtn.title = worn ? "" : blocked;
+      pu.equipNote.textContent = worn
+        ? (eq.kind === "restricted" ? TH.equip.inactiveGear : TH.equip.wornTag)
+        : blocked || (eq.kind === "ok" ? TH.equip.needLevel(eq.minLevel) : "");
     }
   }
 
