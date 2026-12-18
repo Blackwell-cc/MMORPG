@@ -2,7 +2,7 @@ import {solve} from '../warrior-rig-v99/skeleton.mjs'
 import {head,leg} from '../warrior-rig-v99b/wardrobe.mjs'
 
 // Static study only. Lower the forearms without moving either shoulder.
-window.renderBase=face=>{
+window.renderBase=(face,drawShirt)=>{
  const r=solve({arm:[112,-16,0],off:[60,16,0]})
  const cv=document.createElement('canvas')
  cv.width=640
@@ -85,6 +85,12 @@ window.renderBase=face=>{
  fill('M-43 -14 Q-37 -6 15 -6 L-23 -12Z M49 -16 L26 -11 L47 -22Z','#222637')
  c.restore()
  arm(r.right,true)
+ if(drawShirt){
+   c.save()
+   c.translate(r.chest.x,r.chest.y)
+   drawShirt({c,p,fill,line,gradient,ink})
+   c.restore()
+ }
  c.save()
  c.translate(r.neck.x,r.neck.y)
  head(c,{face})
