@@ -71,14 +71,14 @@ test("จุดที่ใกล้จุดเกิดเกิน 402 ถู
   assert.throws(() => planYoungleaf(empty, s, [{ typeId: "nope.none", dx: 600, dy: 0 }]), /ไม่มีชนิดมอน/);
 });
 
-test("ห้องจริง (ค่าเริ่ม): จุดของ Codex ครบ 15 จุด · สวิตช์ BREAK ปิดในโหมดปกติ เปิดในโหมดทดลอง", () => {
+test("ห้องจริง (ค่าเริ่ม): จุดของ Codex ครบ 15 จุด · เปิด BREAK ทั้งโหมดปกติและทดลอง", () => {
   const before = setPlaytest(false);
   try {
     resetFieldRoomConfig();
     let cfg = currentFieldRoomConfig();
     assert.equal(cfg.youngleafSites, YOUNGLEAF_SITES);
     assert.equal(cfg.youngleafMinDistance, 402);
-    assert.equal(cfg.monsterBreak, false, "โหมดปกติ: ยังปิดตามเดิม");
+    assert.equal(cfg.monsterBreak, true, "เปิดโล่โดยไม่ต้องใช้เซฟทดลอง");
     setPlaytest(true);
     resetFieldRoomConfig();
     cfg = currentFieldRoomConfig();

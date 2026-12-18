@@ -39,7 +39,7 @@ export class PendingRequests<T> {
     return this.items.has(requestId);
   }
 
-  /** หาคำขอที่ยังรออยู่ตามเงื่อนไข เช่นกันกด F ซ้ำกับของชิ้นเดิม */
+  /** หาคำขอที่ยังรออยู่ตามเงื่อนไข เช่นกันขอเก็บซ้ำกับของชิ้นเดิม */
   find(pred: (data: T) => boolean): string | undefined {
     for (const [id, e] of this.items) if (pred(e.data)) return id;
     return undefined;

@@ -91,7 +91,10 @@ async function check() {
     await input.fill("Mira");
     await page.keyboard.press("Enter");
     await input.waitFor({state:"hidden"});
-    await page.waitForFunction(()=>[...window.captions.keys()].some(t=>t.startsWith("Lv. 3") && t.includes("ลม")));
+    await page.waitForFunction(()=>[...window.captions.keys()].some(t=>t.startsWith("Lv. 3") && t.endsWith("กระต่ายใบอ่อน")));
+    const shielded = await page.evaluate(() => [...window.__upclassGame.scene.scenes[0].link.state.monsters.values()].map(m => m.shieldMax));
+    assert.ok(shielded.length && shielded.every(max => max > 0), "shields on every monster");
+    console.log("PASS shields",shielded.length);
     await page.keyboard.down("s");
     await page.keyboard.down("a");
     await page.waitForTimeout(830);
@@ -159,7 +162,7 @@ async function check() {
       const events = [];
       const ctx = document.createElement("canvas").getContext("2d");
       ctx.roundRect = () => events.push("pill");
-      ctx.fillText = () => events.push("name");
+      ctx.fillText = text => events.push(text.startsWith("F · ") ? "manual" : "name");
       probe.drawItemIcon = () => events.push("icon");
       probe.labelZoom = 1;
       probe.drops = new Map([100,60].map((wy,i) =>
@@ -169,14 +172,21 @@ async function check() {
     });
     assert.deepEqual(layers,["pill","name","pill","name","icon","icon"]);
     console.log("PASS overlapping icon priority");
-    if (texts.loot.some(t=>t.startsWith("F · "))) {
-      await page.keyboard.press("f");
-      await page.waitForFunction(()=>window.__upclassGame.scene.scenes[0].pickupLog.some(r=>r.ok),null,{timeout:5500});
-      console.log("PASS F pickup");
-    }
+    assert.ok(!texts.loot.some(t=>t.startsWith("F · ")));
+    const target = await page.evaluate(() => {
+      const s = window.__upclassGame.scene.scenes[0], c = s.cameras.main;
+      const d = [...s.link.state.drops.values()][0];
+      return d && [(d.x-c.worldView.x)*c.zoom, (d.y-c.worldView.y)*c.zoom];
+    });
+    if (target) await page.mouse.click(...target, {button:"right"});
+    await page.waitForFunction(()=>window.__upclassGame.scene.scenes[0].pickupLog.some(r=>r.ok),null,{timeout:8500});
+    const log = await page.evaluate(()=>window.__upclassGame.scene.scenes[0].pickupLog);
+    assert.equal(new Set(log.map(r=>r.dropId)).size, log.length);
+    console.log("PASS walk pickup", log.length);
+    await page.screenshot({path:join(out,"picked.png")});
     await page.reload();
     await page.waitForFunction(()=>window.__upclassGame?.scene.scenes[0]?.link?.status === "connected"
-      && [...window.captions.keys()].some(t=>t.startsWith("Lv. 3") && t.includes("ลม")));
+      && [...window.captions.keys()].some(t=>t.startsWith("Lv. 3") && t.endsWith("กระต่ายใบอ่อน")));
     console.log("PASS reconnect");
     assert.deepEqual(errors,[]);
     console.log("PASS",out);

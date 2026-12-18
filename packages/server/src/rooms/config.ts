@@ -8,7 +8,6 @@ import { FIELD_SLIME_COUNT } from "@upclass/shared/data/slime.ts";
 import { YOUNGLEAF_SITES, YOUNGLEAF_SPAWN_MIN_DISTANCE, type YoungleafSite } from "@upclass/shared/data/youngleaf.ts";
 import { compileCollision, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import type { Point } from "@upclass/shared/rules/geometry.ts";
-import { playtestOn } from "../playtest.ts";
 
 /**
  * ตัวเลือก ข ของช่องโหว่ตีข้ามน้ำ (รอเจ้าของตัดสิน · ค่าเริ่มปิด เกมจริงไม่เปลี่ยน)
@@ -61,7 +60,7 @@ export interface FieldRoomConfig {
   dash: DashDef;
   /**
    * (G6.10 แชมป์ 15 ธ.ค.) โล่มอน BREAK สตัน และโบนัส (ค่าโล่ใน MonsterTypeDef.shield ค่าทดลอง ยังไม่อนุมัติ)
-   * ค่าเริ่มปิด: เกมจริงไม่เปลี่ยนจนภาพโล่ BREAK และสตันฝั่งเครื่องผู้เล่นพร้อม (รอ G16.8) · ทดสอบเปิดได้
+   * G6.43 เปิดทุกห้องตามที่เจ้าของยืนยัน ใช้ผลร่วมกันจากเซิร์ฟเวอร์
    */
   monsterBreak: boolean;
   /**
@@ -94,9 +93,7 @@ function defaults(): FieldRoomConfig {
     // สวิตช์ตัวเลือก ข: ปิดอยู่ · เปิดโดยแก้บรรทัดนี้เป็น { shieldMaxMs: <ตัวเลขที่เจ้าของเลือก>, giveUpAcrossWater: true }
     slimeGiveUpReset: null,
     dash: DASH,
-    // สวิตช์ G6.10: ปิดอยู่ · เปิดโดยแก้เป็น true เมื่อเครื่องผู้เล่นแสดงโล่ BREAK และสตันได้แล้ว
-    // (G18.10 แชมป์ 15 ธ.ค.) โหมดทดลองเล่น (npm run playtest) เปิดให้ก่อน · โหมดปกติยังปิด หัวหน้าตัดสินตอนรวมงาน
-    monsterBreak: playtestOn(),
+    monsterBreak: true,
     youngleafSites: YOUNGLEAF_SITES,
     youngleafMinDistance: YOUNGLEAF_SPAWN_MIN_DISTANCE,
   };

@@ -99,7 +99,7 @@ export interface MonsterSprite {
 export interface DropSprite {
   setPosition(x: number, y: number): void;
   setClaim(claim: DropClaim): void;
-  /** ของชิ้นนี้อยู่ในระยะกด F */
+  /** กำลังเก็บของชิ้นนี้ */
   setInRange(inRange: boolean): void;
   destroy(): void;
 }

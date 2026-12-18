@@ -4,7 +4,7 @@
 
 /**
  * playerNames = ป้ายชื่อผู้เล่นเหนือหัว · damageNumbers = เลขดาเมจและเลขโล่
- * targetName = ชื่อมอนที่เลือกเหนือหลอดเลือด · targetRing = วงแหวนใต้มอนที่เลือก · dodgeText = คำว่า "หลบ" เหนือตัวเมื่อหลบได้
+ * targetName = ชื่อมอนทุกตัวเหนือหลอดเลือด · targetRing = วงแหวนใต้มอนที่เลือก · dodgeText = คำว่า "หลบ" เหนือตัวเมื่อหลบได้
  */
 export type DisplayKey = "playerNames" | "damageNumbers" | "targetName" | "targetRing" | "dodgeText";
 export const DISPLAY_KEYS: readonly DisplayKey[] = ["playerNames", "damageNumbers", "targetName", "targetRing", "dodgeText"];
