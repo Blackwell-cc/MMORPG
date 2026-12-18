@@ -1963,7 +1963,7 @@ export class FieldScene extends Phaser.Scene {
     state?.players.forEach((p, key) => {
       if (key !== sid && !p.disconnected) others.push({ id: key, x: p.x, y: p.y });
     });
-    map.update(this.selfPos(), others);
+    map.update(this.selfPos(), others, state ? this.myView(state)?.level : undefined);
   }
 
   private worldMapView() {
