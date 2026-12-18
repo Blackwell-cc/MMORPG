@@ -1,6 +1,7 @@
 import { AMBER_OPEN, CAMP_OPEN, WEST_OPEN } from "@upclass/shared/data/west-access.ts";
 // หมู่บ้านนักผจญภัย town-01 ผังเต็ม v69: ขอบชนของเมืองแยกจากทุ่ง ต้องเดินถึงจุดสำคัญ คนประกอบฉาก และประตูทุ่งได้ทุกจุด
 import assert from "node:assert/strict";
+import { PINES_OPEN } from "../../src/data/west-access.ts";
 import { test } from "node:test";
 import { MAP_LAYOUTS, MEADOW_01, PROP_DEFS, TOWN_01, TOWN_01_SPOTS, propDefsOf } from "../../src/data/maps.ts";
 import { TOWN_V69_ACTORS, TOWN_V69_PROPOSED_LINKS, TOWN_V69_SOURCE } from "../../src/data/town-v69.generated.ts";
@@ -90,7 +91,7 @@ test("ขอบชนของเมืองแยกจากทุ่ง: ช
   );
   // ทุ่งไม่เปลี่ยน
   const meadowWorld = compileCollision(MEADOW_01);
-  assert.equal(meadowWorld.circles.length + meadowWorld.rects.length, 1177);
+  assert.equal(meadowWorld.circles.length + meadowWorld.rects.length, PINES_OPEN ? 1178 : 1177);
 });
 
 test("เดินถึงได้เกิน 70% ของเมือง จุดสำคัญครบ 11 จุด และคนประกอบฉากทั้ง 45 ตำแหน่ง", () => {

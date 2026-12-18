@@ -10,30 +10,37 @@ import { personGlyph } from "./player-badge.ts";
 import { meadowCard } from "./atlas-field.ts";
 import { css } from "./atlas-style.ts";
 
-const ids = { n:"hollowwood-01", ne:"meadow-01", e:"crystal-cavern-01",
+const pine = "n-05";
+const ids = { [pine]:"bell-pines-01", n:"hollowwood-01", ne:"meadow-01", e:"crystal-cavern-01",
   nw:"forest-stairs-01", c:"town-01", se:"amber-root-01",
   w:"watchtower-01", sw:"caravan-camp-01", s:"windmill-bluff-01" } as const;
 export const atlasMapIds = ids;
 type Key = keyof typeof ids;
-const core = g.matrix.flat();
-const anchors:Record<Key,number[]> = {n:[620,357],ne:[831,347],e:[1042,356],nw:[596,472],c:[819,482],
+const pineZone = g.outer.find(o=>o.id===pine)!;
+const core:Key[] = [...g.matrix.flat()];
+if(roomForMap(ids[pine]))core.push(pine);
+const outside = g.outer.filter(o=>o.id!==pine || !roomForMap(ids[pine]));
+const zonePath = (k:Key)=>k===pine?pineZone.d:g.zones[k];
+const anchors:Record<Key,number[]> = {[pine]:[...pineZone.anchor],n:[620,357],ne:[831,347],e:[1042,356],nw:[596,472],c:[819,482],
  se:[1045,479],w:[599,578],sw:[810,610],s:[1033,580]};
 const beasts = [SLIME_LEAF,...YOUNGLEAF_TYPES];
 const range = (k:Key):Range|undefined => k==="ne" ? [Math.min(...beasts.map(m=>m.level!)),Math.max(...beasts.map(m=>m.level!))] : suggested[ids[k]];
 const name = (k:Key)=>TH.mapNames[ids[k]]!;
 const live = (k:Key)=>!!roomForMap(ids[k]);
 const outer = (key:string)=>g.outer.find(z=>z.id===key);
-const inside = (key:string):key is Key=>Object.hasOwn(ids,key);
+// (แชมป์ G9.59) สวิตช์หุบสนปิด: n-05 ต้องเป็นเขตรอบนอกเหมือนเดิม ไม่โชว์ชื่อแมพที่ยังไม่เปิด
+const inside = (key:string):key is Key=>Object.hasOwn(ids,key)&&(key!==pine||live(pine));
 const title = (key:string)=>inside(key)?name(key):"เขตรอบนอก"+({n:"เหนือ",s:"ใต้",e:"ตะวันออก",w:"ตะวันตก"}[key[0]!]??"");
 const caption = (k:Key)=>k==="c"?"เขตปลอดภัย":(k==="ne"?"มอนสเตอร์":"แนะนำ")+" Lv. "+range(k)?.join("–");
 const sides = ["เหนือ","ตะวันออก","ใต้","ตะวันตก"];
 function exits(k:Key){
   const links=layoutForMap(ids[k])?.links;
-  return g.links.flatMap(([a,b,label])=>{
+  const edges:readonly (readonly [Key,Key,string])[]=[...g.links,["ne",pine,"ด่านหอคู่"]];
+  return edges.flatMap<{next:Key;label:string;side:number}>(([a,b,label])=>{
     const next=a===k?b:b===k?a:null;
     if(!next||!live(k)||!live(next)||!links?.some(l=>l.to===ids[next])||
       !layoutForMap(ids[next])?.links?.some(l=>l.to===ids[k])) return [];
-    const side=[-3,1,3,-1].indexOf(core.indexOf(next)-core.indexOf(k));
+    const side=k===pine?2:next===pine?0:[-3,1,3,-1].indexOf(core.indexOf(next)-core.indexOf(k));
     return [{next,label,side}];
   }).sort((a,b)=>a.side-b.side);
 }
@@ -145,7 +152,7 @@ export class Atlas {
     const zone=(k:string,d:string)=>`<path class="ua-zone" role="button" tabindex="0" aria-label="${title(k)} · ${inside(k)&&live(k)?"เปิดแล้ว":"ยังไม่เปิด"}" aria-pressed="${k===this.selected}" d="${d}" data-key="${k}"/>`;
     const line=(d:string,w:number)=>`<path d="${d}" stroke="#142628" stroke-width="${w+1.5}" opacity=".7"/><path d="${d}" stroke="#fff2c6" stroke-width="${w}"/>`;
     const factor=1.52;
-    svg.innerHTML=`<defs><clipPath id="ua-open">${core.filter(live).map(k=>'<path d="'+g.zones[k]+'"/>').join("")}</clipPath>
+    svg.innerHTML=`<defs><clipPath id="ua-open">${core.filter(live).map(k=>'<path d="'+zonePath(k)+'"/>').join("")}</clipPath>
       <image id="ua-earth" href="${terrain}" width="1672" height="941"/></defs>
       <use href="#ua-earth" style="filter:grayscale(.88) brightness(.71)"/>
       <use href="#ua-earth" clip-path="url(#ua-open)"/>
@@ -153,9 +160,9 @@ export class Atlas {
         <g opacity=".67">${line(g.rest,1.3*factor)}</g>${line(g.borders,1.65*factor)}
       </g>
       <path d="${g.frame}" fill="none" stroke="#ffe0a0" stroke-width="${2*factor}"/>
-      ${g.outer.map(o=>zone(o.id,o.d)).join("")}${core.map(k=>zone(k,g.zones[k])).join("")}
+      ${outside.map(o=>zone(o.id,o.d)).join("")}${core.map(k=>zone(k,zonePath(k))).join("")}
       <g pointer-events="none">
-      ${g.outer.map(o=>`<g transform="translate(${o.anchor}) scale(1.32)">${lock}</g>`).join("")}
+      ${outside.map(o=>`<g transform="translate(${o.anchor}) scale(1.32)">${lock}</g>`).join("")}
       ${core.map(k=>{
         const [x,y]=anchors[k] as [number,number];
         const current=this.current===k,opened=live(k);

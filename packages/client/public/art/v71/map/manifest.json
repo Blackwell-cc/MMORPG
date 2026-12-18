@@ -612,6 +612,55 @@
       "sourceId": "crystal-cavern-01",
       "bytes": 992418,
       "quality": 94
+    },
+    "bell-pines-01": {
+      "file": "bell-pines-01.webp",
+      "cell": [
+        1920,
+        1080
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 7680,
+      "worldHeight": 4320,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "approved",
+      "source": "G9.58 · art/final/bell-pines/layout.json",
+      "sourceId": "bell-pines-01",
+      "bytes": 957628,
+      "quality": 94
+    },
+    "meadow-pines": {
+      "file": "meadow-pines.webp",
+      "cell": [
+        1920,
+        1080
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 7680,
+      "worldHeight": 4320,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "approved",
+      "source": "G9.58 · meadow.mjs",
+      "sourceId": "meadow-01",
+      "sourceBytes": 4440653,
+      "bytes": 904292,
+      "quality": 94
     }
   }
 }

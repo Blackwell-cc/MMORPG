@@ -10,6 +10,8 @@
 //   --mode mill-closed  กังหัน สะพานเหนือปิด (G9.42) · ปิด UPCLASS_AMBER_BRIDGE และ CRYSTAL · เริ่ม windmill-bluff-01
 //   --mode camp    ค่ายกระโจมกับหมู่บ้านและหอคอย ทางผาปิด (G9.39) · เปิด HOLLOWWOOD WEST_FIELDS CARAVAN_CAMP · เริ่ม caravan-camp-01
 //   --mode west    บันไดป่ากับป่า หมู่บ้าน หอคอย ทางค่ายปิด (G9.35) · เปิด HOLLOWWOOD WEST_FIELDS · เริ่ม forest-stairs-01
+//   --mode pines   (แชมป์ G9.59) ทุ่ง ↔ หุบสนระฆังเก่า ด่านเหนือ รีโหลด และคลิกขวาบนแผนที่โลก (G9.56) ไปและกลับ · เปิดเฉพาะ BELL_PINES · เริ่ม meadow-01
+//   --mode pines-off (แชมป์ G9.59) ปิดทุกสวิตช์: ด่านเหนือปิด ช่อง n-05 เป็นเขตรอบนอกที่ล็อก ไม่โหลดภาพหุบสน · เริ่ม meadow-01
 // วิธีรัน (สคริปต์พิมพ์คำสั่งที่ตรงโหมดให้ด้วย --print):
 //   (packages/client) <สวิตช์> node ../../node_modules/vite/bin/vite.js --port 5231 --strictPort
 //   <สวิตช์> node --import tsx tools/e2e/test-server.mts --port 2735 --start-map <แมพเริ่ม> --save <ไฟล์ทิ้งได้>
@@ -195,7 +197,8 @@ async function walk(page, x, y, timeoutMs = 40_000) {
 }
 
 // ---------- โหมดและสวิตช์ (ฝั่งสคริปต์ต้องตรงกับเซิร์ฟเวอร์และ vite) ----------
-const KEYS = ["HOLLOWWOOD", "WEST_FIELDS", "CARAVAN_CAMP", "WINDMILL", "AMBER_BRIDGE", "CRYSTAL_CAVERN"];
+// (แชมป์ G9.59) BELL_PINES ต่อท้าย: โหมดเดิมนับ on ไม่ถึงตัวนี้จึงปิดเสมอ · โหมด pines ใช้ only (สวิตช์อิสระ ไม่ต่อลำดับ)
+const KEYS = ["HOLLOWWOOD", "WEST_FIELDS", "CARAVAN_CAMP", "WINDMILL", "AMBER_BRIDGE", "CRYSTAL_CAVERN", "BELL_PINES"];
 const MODES = {
   layers: { on: 6, start: "crystal-cavern-01" },
   crystal: { on: 6, start: "crystal-cavern-01" },
@@ -204,13 +207,17 @@ const MODES = {
   "mill-closed": { on: 4, start: "windmill-bluff-01" },
   camp: { on: 3, start: "caravan-camp-01" },
   west: { on: 2, start: "forest-stairs-01" },
+  // (แชมป์ G9.59) หุบสนระฆังเก่า: เปิดเฉพาะ BELL_PINES · ทุ่ง ↔ หุบสน ด่านเหนือของทุ่ง และเดินจากแผนที่โลก (G9.56) · เริ่ม meadow-01
+  pines: { only: ["BELL_PINES"], start: "meadow-01" },
+  // (แชมป์ G9.59) ปิดทุกสวิตช์ (ค่าเบต้า): ด่านเหนือยังปิด ช่อง n-05 บนแผนที่โลกยังเป็นเขตรอบนอกที่ล็อก ไม่โหลดภาพหุบสน
+  "pines-off": { only: [], start: "meadow-01" },
 };
 const MODE = opt("mode", "");
 if (!MODES[MODE]) {
   console.error(`ใส่ --mode ${Object.keys(MODES).join("|")}`);
   process.exit(2);
 }
-const env = Object.fromEntries(KEYS.map((k, i) => [`UPCLASS_${k}`, i < MODES[MODE].on ? "1" : "0"]));
+const env = Object.fromEntries(KEYS.map((k, i) => [`UPCLASS_${k}`, (MODES[MODE].only ? MODES[MODE].only.includes(k) : i < MODES[MODE].on) ? "1" : "0"]));
 Object.assign(process.env, env);
 if (args.includes("--print")) {
   const e = Object.entries(env).map(([k, v]) => `${k}=${v}`).join(" ");
@@ -303,7 +310,8 @@ const inspect = (area, closed) => step(`แผนที่ใหญ่ ${area.id
   }
   await key("Escape", "Escape", 27);
   await sleep(400);
-  return [mobs === 0 && map.exits.length === area.links.length && map.closedExits.length === closed && clear,
+  // (แชมป์ G9.59) ทุ่งใบอ่อนมีมอนจริง ตรวจ "ไม่มีมอน" เฉพาะแมพใหม่
+  return [(mobs === 0 || area.id === "meadow-01") && map.exits.length === area.links.length && map.closedExits.length === closed && clear,
     `มอน ${mobs} · ทางออก ${JSON.stringify(map.exits)} · ปิด ${JSON.stringify(map.closedExits)}${clear === true ? "" : " · ลูกศรตัวเราทับป้ายทางใต้"}`];
 });
 // รีโหลด: กลับห้องเดิมที่จุดรับ ±24 ตัวเราตัวเดียว
@@ -426,6 +434,100 @@ try {
       await transfer(road, caravan, "tower-east");
       await transfer(caravan, road, "camp-west");
       await locked(cliff, "cliff-locked");
+    } else if (MODE === "pines" || MODE === "pines-off") {
+      // (แชมป์ G9.59) หุบสนระฆังเก่า · แผนที่โลก: M → ปุ่มแผนที่โลก → ช่อง .ua-zone[data-key] · คลิกด้วยเมาส์จริงผ่าน DevTools
+      const P = L.BELL_PINES;
+      const reserve = M.links.find((g) => g.id === "reserve-gate");
+      const towers = P.links.find((g) => g.id === "meadow-towers");
+      const mouse = async (x, y, button) => {
+        await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+        for (const type of ["mousePressed", "mouseReleased"]) {
+          await page.send("Input.dispatchMouseEvent", { type, x, y, button, buttons: type === "mousePressed" ? (button === "right" ? 2 : 1) : 0, clickCount: 1 });
+        }
+      };
+      const openAtlas = async () => {
+        await key("m", "KeyM", 77);
+        await waitFor("ปุ่มแผนที่โลก", () => page.eval(`!!document.querySelector(".wmap-continent")?.getClientRects().length`), 10_000);
+        await page.eval(`document.querySelector(".wmap-continent").click()`);
+        await waitFor("ช่องทุ่งบนแผนที่โลก", () => page.eval(`!!document.querySelector('.ua-zone[data-key="ne"]')?.getClientRects().length`), 10_000);
+        await sleep(500);
+      };
+      const closeAll = async () => {
+        for (let i = 0; i < 3; i++) {
+          if (!(await page.eval(`!!document.querySelector(".wmap")?.getClientRects().length && !document.querySelector(".wmap").hidden`).catch(() => false))) break;
+          await key("Escape", "Escape", 27);
+          await sleep(350);
+        }
+      };
+      // จุดในช่อง (ไม่ใช่แค่กลางกรอบ เพราะช่องเป็นรูปทรงอิสระ) + ป้ายอ่านออกเสียง
+      const zoneAt = (k) => page.eval(`(() => { const z = document.querySelector('.ua-zone[data-key="${k}"]'); if (!z) return false;
+        const b = z.getBoundingClientRect(); const label = z.getAttribute("aria-label");
+        for (let i = 1; i < 10; i++) for (let j = 1; j < 10; j++) { const x = b.left + b.width * i / 10, y = b.top + b.height * j / 10;
+          if (document.elementFromPoint(x, y)?.closest?.(".ua-zone")?.getAttribute("data-key") === "${k}") return { x, y, label }; }
+        return { label }; })()`);
+      const journey = () => page.eval(`(() => { const j = document.querySelector(".wmap-journey"); return !!j && !j.hidden && j.getClientRects().length > 0 ? j.innerText : false; })()`);
+      const aside = () => page.eval(`document.querySelector(".u-atlas aside")?.innerText ?? ""`);
+      // G9.56: คลิกขวาช่องบนแผนที่โลก → เดินผ่านประตูถึงแมพปลายทางที่จุดรับ ตั๋ว 1 ใบ
+      const atlasWalk = (k, dest, arrive, name, expectAside) => step(`แผนที่โลก: คลิกขวา ${k} เดินไป ${dest.id} (${name})`, async (id) => {
+        const t0 = await tickets(page);
+        await openAtlas();
+        const z = await zoneAt(k);
+        if (!z?.x) return [false, `หาจุดในช่อง ${k} ไม่เจอ · ${JSON.stringify(z)}`];
+        await mouse(z.x, z.y, "left");
+        await sleep(400);
+        const card = await aside();
+        await page.shot(`${id}-${name}-card`);
+        await mouse(z.x, z.y, "right");
+        const route = await waitFor("แถบเส้นทาง", journey, 5_000).catch(() => false);
+        await waitMap(dest.id, 150_000);
+        await waitFor("แถบเส้นทางหาย", async () => !(await journey()), 30_000).catch(() => undefined);
+        await sleep(1500);
+        const at = round(await me(page));
+        await page.shot(`${id}-${name}`);
+        await closeAll();
+        const t1 = await tickets(page);
+        return [!!route && near(at, arrive, 40) && t1 === t0 + 1 && (!expectAside || expectAside.test(card)),
+          `ป้าย "${z.label}" · การ์ด "${card.replace(/\s+/g, " ").slice(0, 80)}" · แถบ "${String(route).replace(/\s+/g, " ").slice(0, 60)}" · ถึง ${JSON.stringify(at)} (ควร ${JSON.stringify(arrive)}) · ตั๋ว ${t0}→${t1}`];
+      });
+      if (MODE === "pines") {
+        await inspect(M, 3);
+        await transfer(reserve, towers, "pines-from-meadow");
+        await artReady(P);
+        await inspect(P, 3);
+        await reload(P, towers.arrive, "reconnect");
+        await reach(P.landmarks.find((l) => l.id === "bell"), "bell");
+        await transfer(towers, reserve, "meadow-from-pines");
+        await atlasWalk("n-05", P, towers.arrive, "atlas-to-pines", /ใต้ · ด่านหอคู่/);
+        await atlasWalk("ne", M, reserve.arrive, "atlas-to-meadow");
+      } else {
+        await inspect(M, 4);
+        await step("แผนที่โลก: ช่อง n-05 ยังเป็นเขตรอบนอกที่ล็อก ไม่บอกชื่อหุบสน คลิกขวาไม่เดิน", async (id) => {
+          const t0 = await tickets(page);
+          const p0 = await me(page);
+          await openAtlas();
+          const z = await zoneAt("n-05");
+          if (!z?.x) return [false, `หาจุดในช่อง n-05 ไม่เจอ · ${JSON.stringify(z)}`];
+          await mouse(z.x, z.y, "left");
+          await sleep(400);
+          const card = await aside();
+          await mouse(z.x, z.y, "right");
+          await sleep(1500);
+          const route = await journey();
+          await page.shot(`${id}-atlas-locked`);
+          await closeAll();
+          await sleep(800);
+          const p1 = await me(page);
+          const t1 = await tickets(page);
+          const hidden = !/หุบสน|ระฆัง/.test(z.label + card);
+          return [z.label === "เขตรอบนอกเหนือ · ยังไม่เปิด" && /เขตรอบนอกเหนือ/.test(card) && hidden && !route && dist(p0, p1) < 5 && t1 === t0,
+            `ป้าย "${z.label}" · การ์ด "${card.replace(/\s+/g, " ").slice(0, 80)}" · แถบ ${route} · ขยับ ${Math.round(dist(p0, p1))} · ตั๋ว ${t0}→${t1}`];
+        });
+        await locked(reserve, "reserve-closed");
+        await step("ไม่โหลดภาพหุบสน (art/…bell-pines-01 / meadow-pines) ตอนสวิตช์ปิด · vite dev ส่งไฟล์ผังเป็นโมดูลอยู่แล้ว ชุด build ตรวจใน bundle-locked-maps", async () => {
+          const hits = await page.eval(`performance.getEntriesByType("resource").map((r) => r.name).filter((u) => u.includes("/art/") && /bell-pines|meadow-pines/.test(u))`);
+          return [hits.length === 0, hits.slice(0, 3).join(" | ") || "ไม่มี"];
+        });
+      }
     } else if (MODE === "west") {
       const [north, east, south] = S.links;
       const [bridge, caravan] = W.links;

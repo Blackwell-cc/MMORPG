@@ -4,6 +4,7 @@ import { dodgeSign, signBox } from "./sign-dodge.ts";
 
 // Training recommendations only. Server links govern travel.
 export const suggested: Record<string,Range | undefined> = {
+  "bell-pines-01":[11,15],
   "windmill-bluff-01":[7,10], "amber-root-01":[7,10], "crystal-cavern-01":[8,10],
   "forest-stairs-01":[3,5], "watchtower-01":[5,7], "caravan-camp-01":[6,9], "hollowwood-01":[2,4],
 };
