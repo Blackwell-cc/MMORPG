@@ -1,0 +1,53 @@
+// (G9.38 · แชมป์ 18 ธ.ค.) ผังแมพที่ยังปิดต้องไม่อยู่ในชุด JS ที่ผู้เล่นโหลด
+// สร้างไคลเอนต์จริงด้วย vite สองรอบ (ไม่เขียนไฟล์): ปิดทุกสวิตช์ต้องไม่มีผังของแมพที่ล็อก
+// เปิดทุกสวิตช์ต้องมีครบ (ยืนยันว่าเครื่องหมายที่ใช้ตรวจหาเจอจริงเมื่อผังอยู่ในชุด)
+// เครื่องหมาย = จุดเกิดของผัง เช่น x:2509,y:1910,clearRadius:170 ซึ่งมีเฉพาะในไฟล์ผังนั้น
+// ถ้าเทสต์นี้พัง แปลว่ามีโค้ดใหม่อ้างผังแมพที่ล็อกโดยไม่ผ่านสวิตช์ (ดู MAP_LAYOUTS ใน maps.ts)
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { build, type Rollup } from "vite";
+import type { MapLayout } from "@upclass/shared/data/maps.ts";
+import { HOLLOWWOOD_01 } from "@upclass/shared/data/hollowwood.generated.ts";
+import { FOREST_STAIRS, WATCHTOWER } from "@upclass/shared/data/west-fields.generated.ts";
+import { CAMP_BASE } from "@upclass/shared/data/caravan-camp.generated.ts";
+import { MILL_BASE, AMBER_BASE } from "@upclass/shared/data/windmill-bluff.generated.ts";
+import { CRYSTAL_BASE } from "@upclass/shared/data/crystal-cavern.generated.ts";
+import { MEADOW_01, TOWN_01 } from "@upclass/shared/data/maps.ts";
+
+const CLIENT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const FLAGS = ["UPCLASS_HOLLOWWOOD", "UPCLASS_WEST_FIELDS", "UPCLASS_CARAVAN_CAMP", "UPCLASS_WINDMILL", "UPCLASS_AMBER_BRIDGE", "UPCLASS_CRYSTAL_CAVERN"];
+const LOCKED: readonly MapLayout[] = [HOLLOWWOOD_01, FOREST_STAIRS, WATCHTOWER, CAMP_BASE, MILL_BASE, AMBER_BASE, CRYSTAL_BASE];
+
+/** จุดเกิดตามที่ตัวย่อโค้ดเขียน: {x:2509,y:1910,clearRadius:170} */
+const marker = (l: MapLayout) => Object.entries(l.spawn).map(([k, v]) => `${k}:${v}`).join(",");
+
+/** สร้างไคลเอนต์ด้วยสวิตช์ที่กำหนด คืนโค้ด JS ทั้งหมดของชุด */
+async function bundle(on: boolean): Promise<string> {
+  const saved = Object.fromEntries(FLAGS.map((k) => [k, process.env[k]]));
+  for (const k of FLAGS) process.env[k] = on ? "1" : "0";
+  try {
+    const out = await build({ root: CLIENT, configFile: path.join(CLIENT, "vite.config.ts"), logLevel: "silent", build: { write: false, sourcemap: false } });
+    const outputs = (Array.isArray(out) ? out : [out]) as Rollup.RollupOutput[];
+    return outputs.flatMap((o) => o.output).filter((c): c is Rollup.OutputChunk => c.type === "chunk").map((c) => c.code).join("\n");
+  } finally {
+    for (const k of FLAGS) {
+      if (saved[k] === undefined) delete process.env[k];
+      else process.env[k] = saved[k];
+    }
+  }
+}
+
+test("ปิดทุกสวิตช์: ชุด JS ไม่มีผังแมพที่ล็อก 7 ผัง แต่มีทุ่งและหมู่บ้าน", async () => {
+  const js = await bundle(false);
+  const found = LOCKED.filter((l) => js.includes(marker(l))).map((l) => l.id);
+  assert.deepEqual(found, [], `ผังที่ล็อกหลุดเข้าชุด: ${found.join(", ")}`);
+  for (const l of [MEADOW_01, TOWN_01]) assert.ok(js.includes(`"${l.id}"`), `ไม่พบ ${l.id} ในชุด`);
+});
+
+test("เปิดทุกสวิตช์: ชุด JS มีผังครบทั้ง 7 ผัง (เครื่องหมายที่ใช้ตรวจหาเจอจริง)", async () => {
+  const js = await bundle(true);
+  const missing = LOCKED.filter((l) => !js.includes(marker(l))).map((l) => `${l.id} (${marker(l)})`);
+  assert.deepEqual(missing, [], `ผังที่ควรมีแต่หาไม่เจอ: ${missing.join(", ")}`);
+});

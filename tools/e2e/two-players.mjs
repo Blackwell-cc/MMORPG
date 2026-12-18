@@ -322,9 +322,20 @@ async function launch(label, debugPort, chrome) {
   await page.send("Page.enable");
   await page.send("Runtime.enable");
   await page.send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 1, mobile: false });
+  await page.send("Page.addScriptToEvaluateOnNewDocument", { source: AUTO_NAME_JS });
   const exited = new Promise((resolve) => proc.once("exit", resolve));
   return { page, proc, profile, exited };
 }
+
+/**
+ * (แชมป์ 18 ธ.ค.) หน้าตั้งชื่อ G1.2 (อยู่ใน main ตั้งแต่ 16 ธ.ค.) คลุมเกมให้ตัวละครใหม่ทุกตัวในเซิร์ฟเวอร์ที่มีเซฟ
+ * รอบ r58 ก ติดหน้านี้ เดิน ตี พุ่ง ไม่ได้ทั้งรอบ · เทสต์นี้ไม่ได้ทดสอบหน้านั้น (ดู name-first-login.mjs)
+ * จึงกดยืนยันชื่อที่เติมไว้ทันทีแบบ town.mjs และ social.mjs · ชื่อซ้ำ = เติมเลขท้ายแล้วกดใหม่ · ไม่มีหน้า = ไม่ทำอะไร
+ */
+const AUTO_NAME_JS = `(() => { globalThis.__e2eAutoNamed = 0; setInterval(() => { try {
+  const n = globalThis.__upclass?.naming?.(); if (!n || n.flow.phase !== "editing") return;
+  if (n.flow.error === "taken") n.flow.setText(n.flow.text + Math.floor(Math.random() * 10));
+  n.submit(); globalThis.__e2eAutoNamed += 1; } catch {} }, 150); })()`;
 
 /** GPU ที่หน้านี้ใช้วาดจริง (ใส่ในผล) */
 const GPU_NAME = `(() => { const gl = document.createElement("canvas").getContext("webgl");
@@ -2148,7 +2159,11 @@ async function main() {
         return await waitFor(`${p.label} เข้าห้อง`, async () => {
           const v = await p.view();
           if (v) last = `สถานะ ${v.status} · ผู้เล่นในห้อง ${v.players.length} · ตัวเรา ${me(v) ? "มี" : "ไม่มี"}`;
-          return v?.status === "connected" && me(v)?.drawn ? v : undefined;
+          if (!(v?.status === "connected" && me(v)?.drawn)) return undefined;
+          // หน้าตั้งชื่อ (G1.2) ต้องปิดก่อน ระหว่างนั้นหน้าคลุมเกม กดอะไรไม่ได้
+          const phase = await p.eval("globalThis.__upclass?.naming?.()?.flow.phase ?? 'hidden'").catch(() => "hidden");
+          if (phase !== "hidden" && phase !== "done") { last = `หน้าตั้งชื่อยังเปิด (${phase})`; return undefined; }
+          return v;
         }, 30_000);
       } catch (err) {
         const url = await p.eval("location.href").catch(() => "?");
@@ -2428,7 +2443,9 @@ async function main() {
       const stuckClosed = reopened && (await waitFor("แผนที่ปิดตอน Esc ค้าง", async () => ((await a.eval("__upclass.worldMap.read()"))?.open === false ? true : undefined), 3_000).catch(() => false));
       if (!stuckClosed) await a.eval("__upclass.worldMap.close?.()");
       const ratio = read?.size ? read.size.width / read.size.height : 0;
-      const landmarks = MEADOW_01.landmarks.length;
+      // (แชมป์ 18 ธ.ค.) ชื่อบนแผนที่ = จุดสำคัญ + ทางออกที่ไม่ตรงกับจุดสำคัญ (worldMapMarkers) · Codex G9.29–G9.47 เพิ่มทางออก
+      // ถ้ำผลึก ป่าโพรงไม้ ฯลฯ ที่ไม่มีจุดสำคัญคู่ ทุ่งจึงมี 14 ชื่อจากจุดสำคัญ 11 · นับแบบเดิมจึงตกทุกรอบตั้งแต่ 17 ธ.ค.
+      const landmarks = worldMapMarkers(MEADOW_01).length;
       // ยืนใกล้จุดสำคัญ (เช่นจุดเกิด "ลานใบอ่อน"): ป้ายนั้นต้องหลบลูกศรตัวเรา (12 ธ.ค. รอบ 2)
       const nearLabel = self ? MEADOW_01.landmarks.find((l) => Math.hypot(l.x - self.x, l.y - self.y) < 150) : undefined;
       const dodgeOk = !nearLabel || (read?.dodged ?? []).includes(nearLabel.name);

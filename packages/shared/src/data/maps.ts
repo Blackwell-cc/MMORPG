@@ -15,34 +15,34 @@ import { MILL_BASE, AMBER_BASE } from "./windmill-bluff.generated.ts";
 import { CAMP_BASE } from "./caravan-camp.generated.ts";
 import { FOREST_STAIRS, WATCHTOWER as towerBase } from "./west-fields.generated.ts";
 import { CRYSTAL_BASE } from "./crystal-cavern.generated.ts";
-import { CRYSTAL_OPEN, AMBER_OPEN, MILL_OPEN, CAMP_OPEN, WEST_OPEN } from "./west-access.ts";
+import { CRYSTAL_OPEN, AMBER_OPEN, MILL_OPEN, CAMP_OPEN, WEST_OPEN, HOLLOWWOOD_OPEN } from "./west-access.ts";
 export { FOREST_STAIRS };
 // The crystal pass opens only when both neighbouring fields are reachable.
-export const CRYSTAL_CAVERN: MapLayout = CRYSTAL_OPEN ? CRYSTAL_BASE : {
+export const CRYSTAL_CAVERN: MapLayout = /* @__PURE__ */ (() => (CRYSTAL_OPEN ? CRYSTAL_BASE : {
   ...CRYSTAL_BASE, links: CRYSTAL_BASE.links!.map(g => ({ ...g, to: null })),
-};
-export const AMBER_ROOT: MapLayout = {
+}))();
+export const AMBER_ROOT: MapLayout = /* @__PURE__ */ (() => ({
   ...AMBER_BASE, links: AMBER_BASE.links!.map(g => ({
     ...g, to: g.id === "crystal-cave" && CRYSTAL_OPEN ? CRYSTAL_CAVERN.id : AMBER_OPEN ? g.to : null,
   })),
-};
-export const WINDMILL_BLUFF: MapLayout = {
+}))();
+export const WINDMILL_BLUFF: MapLayout = /* @__PURE__ */ (() => ({
   ...MILL_BASE, links: MILL_BASE.links!.map(g => ({
     ...g, to: (g.id === "amber-bridge" ? AMBER_OPEN : MILL_OPEN) ? g.to : null,
   })),
-};
-export const CARAVAN_CAMP: MapLayout = {
+}))();
+export const CARAVAN_CAMP: MapLayout = /* @__PURE__ */ (() => ({
   ...CAMP_BASE, links: CAMP_BASE.links!.map(g => ({
     ...g, to: g.id === "cliff-pass" && MILL_OPEN ? WINDMILL_BLUFF.id : CAMP_OPEN ? g.to : null,
   })),
-};
-export const WATCHTOWER: MapLayout = CAMP_OPEN ? {
+}))();
+export const WATCHTOWER: MapLayout = /* @__PURE__ */ (() => (CAMP_OPEN ? {
   ...towerBase, links: towerBase.links!.map(g => g.id === "caravan" ? { ...g, to: CARAVAN_CAMP.id } : g),
-} : towerBase;
-export const HOLLOWWOOD_01: MapLayout = WEST_OPEN ? {
+} : towerBase))();
+export const HOLLOWWOOD_01: MapLayout = /* @__PURE__ */ (() => (WEST_OPEN ? {
   ...forestBase,
   links: forestBase.links!.map(g => g.id === "moss-pass" ? { ...g, to: FOREST_STAIRS.id } : g),
-} : forestBase;
+} : forestBase))();
 import { FIELD_DEFS, FIELD_LINKS, fieldProps } from "./meadow-gates.ts";
 import { TOWN_01 } from "./town-01.ts";
 
@@ -135,9 +135,11 @@ export const MEADOW_01: MapLayout = {
 
 export { TOWN_01, TOWN_01_SPOTS } from "./town-01.ts";
 
-export const MAP_LAYOUTS: Readonly<Record<string, MapLayout>> = { [MEADOW_01.id]: MEADOW_01, [TOWN_01.id]: TOWN_01, [HOLLOWWOOD_01.id]: HOLLOWWOOD_01,
-  [FOREST_STAIRS.id]: FOREST_STAIRS, [WATCHTOWER.id]: WATCHTOWER,
-  [CARAVAN_CAMP.id]: CARAVAN_CAMP,
-  [WINDMILL_BLUFF.id]: WINDMILL_BLUFF, [AMBER_ROOT.id]: AMBER_ROOT,
-  [CRYSTAL_CAVERN.id]: CRYSTAL_CAVERN,
+export const MAP_LAYOUTS: Readonly<Record<string, MapLayout>> = { [MEADOW_01.id]: MEADOW_01, [TOWN_01.id]: TOWN_01,
+  ...(HOLLOWWOOD_OPEN ? { [HOLLOWWOOD_01.id]: HOLLOWWOOD_01 } : {}),
+  ...(WEST_OPEN ? { [FOREST_STAIRS.id]: FOREST_STAIRS, [WATCHTOWER.id]: WATCHTOWER } : {}),
+  ...(CAMP_OPEN ? { [CARAVAN_CAMP.id]: CARAVAN_CAMP } : {}),
+  ...(MILL_OPEN ? { [WINDMILL_BLUFF.id]: WINDMILL_BLUFF } : {}),
+  ...(AMBER_OPEN ? { [AMBER_ROOT.id]: AMBER_ROOT } : {}),
+  ...(CRYSTAL_OPEN ? { [CRYSTAL_CAVERN.id]: CRYSTAL_CAVERN } : {}),
 };
