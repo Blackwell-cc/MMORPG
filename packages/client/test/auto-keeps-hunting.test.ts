@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { FIELD_MONSTER_TYPE_IDS } from "@upclass/shared/data/slime.ts";
-import { AUTO_DEFAULT, autoChoice, canHunt, huntOrder, huntSupplies } from "../src/logic/auto-hunt.ts";
+import { AUTO_DEFAULT, AUTO_SAVE_VERSION, autoChoice, autoLoad, autoSaved, canHunt, huntOrder, huntSupplies } from "../src/logic/auto-hunt.ts";
 
 const me = { x: 0, y: 0 };
 const mob = { id: "a", typeId: "goblin.rookie", hp: 100, maxHp: 100, x: 100, y: 0 };
@@ -26,12 +26,25 @@ test("G12.9 every type can be ticked and old saved lists load as they were", () 
   const all = autoChoice({ targets: [...FIELD_MONSTER_TYPE_IDS].reverse() });
   assert.deepEqual(all.targets, [...FIELD_MONSTER_TYPE_IDS], "all six, in map order");
   const old = { targets: ["slime.leaf", "bun.sprout", "crab.pebble", "beetle.acorn"], hp: 40, radius: 20 };
-  const back = autoChoice(JSON.parse(JSON.stringify(old)));
+  const back = autoLoad(JSON.parse(JSON.stringify(old)));
   assert.deepEqual(back.targets, old.targets);
   assert.deepEqual([back.hp, back.radius], [40, 20]);
-  assert.deepEqual(autoChoice({ targets: ["slime.leaf", "puffcap.sleepy"] }).targets, ["slime.leaf", "puffcap.sleepy"]);
+  assert.deepEqual(autoLoad({ targets: ["slime.leaf", "bun.sprout"] }).targets, ["slime.leaf", "bun.sprout"], "another old pair stays");
+  for (const saved of [null, {}, { targets: [] }]) assert.deepEqual(autoLoad(saved).targets, [...FIELD_MONSTER_TYPE_IDS]);
   assert.equal(canHunt(all, false, []), undefined);
   assert.ok(canHunt({ ...all, targets: [] }, false, []), "unticking all still asks for one type before starting");
+});
+
+test("G12.9 the old preset (slime + puffcap, saved before G12.9) loads as all six; a later choice of the same pair stays", () => {
+  const oldPreset = { ...AUTO_DEFAULT, targets: ["slime.leaf", "puffcap.sleepy"], hp: 35 };
+  const loaded = autoLoad(JSON.parse(JSON.stringify(oldPreset)));
+  assert.deepEqual(loaded.targets, [...FIELD_MONSTER_TYPE_IDS], "nobody chose the old preset");
+  assert.equal(loaded.hp, 35, "the rest of the old settings stay");
+  const chosen = JSON.parse(JSON.stringify(autoSaved({ ...AUTO_DEFAULT, targets: ["slime.leaf", "puffcap.sleepy"] })));
+  assert.equal(chosen.v, AUTO_SAVE_VERSION);
+  assert.deepEqual(autoLoad(chosen).targets, ["slime.leaf", "puffcap.sleepy"], "chosen after G12.9 and saved with a version");
+  assert.deepEqual(autoChoice({ ...AUTO_DEFAULT, targets: ["slime.leaf", "puffcap.sleepy"] }).targets, ["slime.leaf", "puffcap.sleepy"],
+    "settings in memory (the AUTO page) are never converted");
 });
 
 test("G12.9 the default attacks any type, an unticked type is still skipped", () => {
@@ -67,6 +80,8 @@ test("G12.10 only walking takes control back from AUTO", () => {
   assert.match(field, /const skillPressed = this\.readHotbarKeys\(\);/, "the bar is read during AUTO");
   assert.match(field, /if \(!this\.castDuringAuto\(now, connected, skillPressed\)\) this\.auto\.tick\(now\);/);
   assert.doesNotMatch(control, /stop\("มานาไม่พอ"\)/);
+  assert.match(control, /this\.config = autoLoad\(JSON\.parse\(localStorage\.getItem/, "saved settings load through autoLoad");
+  assert.match(control, /localStorage\.setItem\(this\.key, JSON\.stringify\(autoSaved\(config\)\)\)/, "saves carry the version");
   for (const reason of ["ตัวละครล้ม", "ออกจากพื้นที่ล่า", "หยุดล่าแล้ว", "กระเป๋าเต็ม"]) assert.ok(control.includes(`"${reason}"`), reason);
   for (const reason of ["เปลี่ยนแผนที่", "ขาดการเชื่อมต่อ"]) assert.ok(field.includes(`this.auto.stop("${reason}")`), reason);
 });

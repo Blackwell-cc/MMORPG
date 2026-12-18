@@ -4,7 +4,7 @@ import { getMove } from "@upclass/shared/data/moves.ts";
 import { skillReach } from "@upclass/shared/rules/combat.ts";
 import { canPayMp } from "@upclass/shared/rules/mana.ts";
 import { lineOfSight } from "@upclass/shared/rules/skill-area.ts";
-import { distance, huntSupplies, autoChoice, canHunt, huntOrder, huntingSkills,
+import { distance, huntSupplies, autoChoice, autoLoad, autoSaved, canHunt, huntOrder, huntingSkills,
   type AutoChoice, type HuntOrder, type Point } from "../logic/auto-hunt.ts";
 import { collisionFor, layoutFor } from "../logic/map-collision.ts";
 import { playerSlot } from "../logic/player-slot.ts";
@@ -48,7 +48,7 @@ export class AutoControl {
 
   constructor(el:HTMLElement,private readonly host:Host) {
     this.win = new AutoWindow(el);
-    try { this.config = autoChoice(JSON.parse(localStorage.getItem(this.key) ?? "null")); } catch { /* ใช้ค่าเริ่มต้น */ }
+    try { this.config = autoLoad(JSON.parse(localStorage.getItem(this.key) ?? "null")); } catch { /* ใช้ค่าเริ่มต้น */ }
     host.hud.onAuto?.(settings => this.toggle(settings));
   }
   get active() { return !!this.run; }
@@ -80,7 +80,7 @@ export class AutoControl {
         if (h.party.followingId() && !config.follow) return "เปิดล่าตามสมาชิก หรือเลิกติดตามก่อน";
       }
       this.config = config;
-      try { localStorage.setItem(this.key, JSON.stringify(config)); }
+      try { localStorage.setItem(this.key, JSON.stringify(autoSaved(config))); }
       catch { h.hud.notice("ใช้การตั้งค่าได้เฉพาะหน้านี้", "info"); }
       if (start) {
         h.cancel();

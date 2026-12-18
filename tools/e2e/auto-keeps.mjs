@@ -6,7 +6,8 @@
 // ตรวจ:
 //   a1. ตัวละครใหม่ (ไม่มีค่าที่บันทึก) เปิดหน้า AUTO: มอน 6 ชนิดติ๊กครบ "เลือก 6 / 6" · ภาพ auto-targets-all.png
 //   a2. เลิกติ๊กแล้วติ๊กกลับได้ทุกชนิด ไม่มีข้อความ "เลือกได้ไม่เกิน 4 ชนิด" · บันทึกแล้วค่าในเครื่องมี 6 ชนิด
-//   a3. ค่าเก่าในเครื่อง (4 ชนิด) โหลดตามเดิม "เลือก 4 / 6" · ภาพ auto-targets-old4.png
+//   a3. ค่าเก่าในเครื่อง (4 ชนิด บันทึกก่อน G12.9 ไม่มีรุ่น) โหลดตามเดิม "เลือก 4 / 6" · ภาพ auto-targets-old4.png
+//   a3b. ค่าเริ่มต้นเดิม (สไลม์ + เห็ด ไม่มีรุ่น) โหลดเป็นทุกตัว "เลือก 6 / 6"
 //   a4. เริ่มล่า (ติ๊กสกิลช่อง 1 ปิดยามานา) AUTO ตีเอง
 //   a5. ระหว่าง AUTO กด Q T เลข 3 และคลิกซ้าย: AUTO ไม่หยุด · กระแทกโล่ (T ไม่ได้ติ๊กให้ AUTO) ออกท่าจริง · AUTO ตีต่อหลังจากนั้น
 //   a6. มานาหมด (ไม่มียามานา): AUTO ไม่หยุด ตีธรรมดาต่ออีก 6 วินาที
@@ -246,8 +247,15 @@ async function warrior(page) {
   check("a2", "ติ๊กกลับได้ครบทุกชนิดและบันทึก 6 ชนิด", four.count === "เลือก 4 / 6" && p.count === "เลือก 6 / 6" && !p.error && saved.targets.length === 6,
     { four: four.count, back: p.count, note: p.note, saved: saved.targets.length });
 
-  // a3 ค่าเก่า 4 ชนิดโหลดตามเดิม
-  await page.eval(`localStorage.setItem(${JSON.stringify(key)}, JSON.stringify({ ...JSON.parse(localStorage.getItem(${JSON.stringify(key)})), targets: ${JSON.stringify(OLD4)} }))`);
+  // a3 ค่าเก่า 4 ชนิดโหลดตามเดิม (ค่าที่บันทึกก่อน G12.9 ไม่มี v)
+  const legacy = (targets) => page.eval(`(() => { const k = ${JSON.stringify(key)}; const { v, ...rest } = JSON.parse(localStorage.getItem(k));
+    localStorage.setItem(k, JSON.stringify({ ...rest, targets: ${JSON.stringify(targets)} })); return v; })()`);
+  check("a2v", "ค่าที่บันทึกหลัง G12.9 มีรุ่น", saved.v === 2, { v: saved.v });
+  await legacy(["slime.leaf", "puffcap.sleepy"]);
+  await join(page, "w");
+  p = await openSettings(page);
+  check("a3b", "ค่าเริ่มต้นเดิม (สไลม์ + เห็ด) โหลดเป็นทุกตัว", p.count === "เลือก 6 / 6", { count: p.count });
+  await legacy(OLD4);
   await join(page, "w");
   p = await openSettings(page);
   await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 3, y: 3 });

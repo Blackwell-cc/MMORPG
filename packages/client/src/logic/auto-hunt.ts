@@ -22,6 +22,23 @@ export const AUTO_DEFAULT: AutoChoice = {
 export const FIELD_UNITS_PER_METRE = 64;
 export const AUTO_FULL = Math.ceil(BAG_MAX_STACKS * 0.9);
 
+/** (G12.9) รุ่นของค่าที่บันทึกในเครื่อง · ค่าที่ไม่มีรุ่นบันทึกก่อน G12.9 */
+export const AUTO_SAVE_VERSION = 2;
+/** ค่าเริ่มต้นเดิมก่อน G12.9 (2 ชนิดแรก) ไม่มีใครเลือกเอง */
+const OLD_DEFAULT_TARGETS = ["slime.leaf", "puffcap.sleepy"];
+/** ค่าที่เขียนลงเครื่อง: ใส่รุ่นไว้ เพื่อให้ค่าที่เลือกเองหลัง G12.9 ไม่ถูกแปลงซ้ำ */
+export function autoSaved(config: AutoChoice): AutoChoice & { v: number } {
+  return { ...config, v: AUTO_SAVE_VERSION };
+}
+/** อ่านค่าจากเครื่อง (ใช้ตอนโหลดเท่านั้น): ค่าเริ่มต้นเดิม (สไลม์ + เห็ด) ที่บันทึกก่อน G12.9 ไม่มีใครเลือกเอง จึงเป็นทุกตัว */
+export function autoLoad(saved: unknown): AutoChoice {
+  const config = autoChoice(saved);
+  const old = saved && typeof saved === "object" ? saved as Record<string, unknown> : undefined;
+  if (old && old.v === undefined && Array.isArray(old.targets) && old.targets.length === OLD_DEFAULT_TARGETS.length &&
+      config.targets.join() === OLD_DEFAULT_TARGETS.join()) config.targets = [...FIELD_MONSTER_TYPE_IDS];
+  return config;
+}
+
 export function autoChoice(value: unknown): AutoChoice {
   const result = structuredClone(AUTO_DEFAULT);
   if (!value || typeof value !== "object") return result;
