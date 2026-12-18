@@ -11,7 +11,7 @@ export function plan(){
  const layout={id,width,height,spawn:{...point(715,480),clearRadius:180},paintedInGround:false,
    links:[gate("plum-arch","เนินเหมยชายสน",1477,464,1412,469,"plum-ridge-01"),
      gate("mountain","ช่องเขาคบไฟคู่",575,78,575,137),
-     gate("wildwood","ซุ้มรากไม้ตะวันตก",196,480,255,480),
+     gate("wildwood","ซุ้มรากไม้ตะวันตก",216,480,271,480),
      gate("caravan","ด่านธงสุริยัน",985,862,955,800)],
    landmarks:[mark("plaza","ลานสุริยัน",715,480),mark("mask","เศียรผู้พิทักษ์",298,322),
      mark("portico","วิหารเถาวัลย์",1240,261),mark("fountain","บ่อบัวโบราณ",327,782),

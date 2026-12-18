@@ -36,11 +36,11 @@
     {
       "id": "wildwood",
       "label": "ซุ้มรากไม้ตะวันตก",
-      "x": 833,
+      "x": 918,
       "y": 2038,
       "radius": 60,
       "arrive": {
-        "x": 1083,
+        "x": 1151,
         "y": 2038
       },
       "to": null
@@ -4810,181 +4810,203 @@
       "y": 1671
     },
     {
+      "id": "detail-blossoms-22",
+      "x": 6639,
+      "y": 1069,
+      "flip": true
+    },
+    {
+      "id": "detail-buttercups-17",
+      "x": 2123,
+      "y": 1697
+    },
+    {
+      "id": "detail-bracken-14",
+      "x": 285,
+      "y": 2731,
+      "flip": true
+    },
+    {
       "id": "detail-moss-22",
-      "x": 6349,
-      "y": 2587,
+      "x": 2381,
+      "y": 802,
       "flip": true
     },
     {
-      "id": "detail-daisy-14",
-      "x": 3398,
-      "y": 3724,
-      "flip": true
+      "id": "detail-moss-22",
+      "x": 4059,
+      "y": 1214
     },
     {
-      "id": "detail-daisy-11",
-      "x": 4950,
-      "y": 2459
+      "id": "detail-bracken-14",
+      "x": 6577,
+      "y": 1757
     },
     {
-      "id": "detail-daisy-14",
-      "x": 3809,
-      "y": 309,
-      "flip": true
+      "id": "detail-buttercups-14",
+      "x": 1881,
+      "y": 3016
     },
     {
-      "id": "detail-buttercups-22",
-      "x": 6586,
-      "y": 3085,
+      "id": "detail-fern-11",
+      "x": 1535,
+      "y": 1006,
       "flip": true
     },
     {
       "id": "detail-moss-14",
-      "x": 4015,
-      "y": 1139
+      "x": 236,
+      "y": 995
+    },
+    {
+      "id": "detail-moss-11",
+      "x": 631,
+      "y": 1804
+    },
+    {
+      "id": "detail-moss-11",
+      "x": 1429,
+      "y": 1049,
+      "flip": true
+    },
+    {
+      "id": "detail-bracken-14",
+      "x": 4336,
+      "y": 1843,
+      "flip": true
+    },
+    {
+      "id": "detail-bracken-14",
+      "x": 5214,
+      "y": 2426,
+      "flip": true
+    },
+    {
+      "id": "detail-fern-14",
+      "x": 1310,
+      "y": 1093,
+      "flip": true
+    },
+    {
+      "id": "detail-daisy-14",
+      "x": 3830,
+      "y": 953,
+      "flip": true
     },
     {
       "id": "detail-moss-14",
-      "x": 4556,
-      "y": 1579
+      "x": 6732,
+      "y": 3288
+    },
+    {
+      "id": "detail-bracken-17",
+      "x": 365,
+      "y": 1277,
+      "flip": true
+    },
+    {
+      "id": "detail-daisy-14",
+      "x": 3722,
+      "y": 1719,
+      "flip": true
+    },
+    {
+      "id": "detail-blossoms-14",
+      "x": 5234,
+      "y": 3281,
+      "flip": true
     },
     {
       "id": "detail-daisy-11",
-      "x": 2174,
-      "y": 1062,
+      "x": 4157,
+      "y": 967,
       "flip": true
     },
     {
       "id": "detail-daisy-17",
-      "x": 248,
-      "y": 896,
+      "x": 6706,
+      "y": 3014
+    },
+    {
+      "id": "detail-fern-22",
+      "x": 2198,
+      "y": 1267
+    },
+    {
+      "id": "detail-daisy-17",
+      "x": 5054,
+      "y": 2813
+    },
+    {
+      "id": "detail-daisy-22",
+      "x": 6120,
+      "y": 2982,
       "flip": true
     },
     {
-      "id": "detail-blossoms-11",
-      "x": 4269,
-      "y": 1263,
+      "id": "detail-bracken-17",
+      "x": 2961,
+      "y": 976,
+      "flip": true
+    },
+    {
+      "id": "detail-daisy-11",
+      "x": 5372,
+      "y": 716,
+      "flip": true
+    },
+    {
+      "id": "detail-blossoms-14",
+      "x": 966,
+      "y": 3521
+    },
+    {
+      "id": "detail-moss-11",
+      "x": 5842,
+      "y": 1593
+    },
+    {
+      "id": "detail-blossoms-17",
+      "x": 3756,
+      "y": 3380,
+      "flip": true
+    },
+    {
+      "id": "detail-daisy-22",
+      "x": 5403,
+      "y": 2378
+    },
+    {
+      "id": "detail-buttercups-14",
+      "x": 5802,
+      "y": 3673
+    },
+    {
+      "id": "detail-bracken-17",
+      "x": 2282,
+      "y": 1822,
       "flip": true
     },
     {
       "id": "detail-blossoms-17",
-      "x": 1891,
-      "y": 904
-    },
-    {
-      "id": "detail-blossoms-11",
-      "x": 4105,
-      "y": 1870,
+      "x": 837,
+      "y": 3716,
       "flip": true
-    },
-    {
-      "id": "detail-moss-14",
-      "x": 2305,
-      "y": 1872
-    },
-    {
-      "id": "detail-daisy-17",
-      "x": 1095,
-      "y": 3074,
-      "flip": true
-    },
-    {
-      "id": "detail-fern-17",
-      "x": 4022,
-      "y": 343
-    },
-    {
-      "id": "detail-daisy-14",
-      "x": 685,
-      "y": 2878,
-      "flip": true
-    },
-    {
-      "id": "detail-daisy-22",
-      "x": 1782,
-      "y": 2318,
-      "flip": true
-    },
-    {
-      "id": "detail-daisy-22",
-      "x": 3183,
-      "y": 3645
-    },
-    {
-      "id": "detail-fern-14",
-      "x": 4285,
-      "y": 1297
-    },
-    {
-      "id": "detail-daisy-11",
-      "x": 2688,
-      "y": 3339
-    },
-    {
-      "id": "detail-daisy-17",
-      "x": 2547,
-      "y": 1694
-    },
-    {
-      "id": "detail-daisy-22",
-      "x": 311,
-      "y": 2950,
-      "flip": true
-    },
-    {
-      "id": "detail-bracken-11",
-      "x": 1974,
-      "y": 3515,
-      "flip": true
-    },
-    {
-      "id": "detail-bracken-17",
-      "x": 3474,
-      "y": 1380
-    },
-    {
-      "id": "detail-daisy-22",
-      "x": 5667,
-      "y": 617,
-      "flip": true
-    },
-    {
-      "id": "detail-daisy-17",
-      "x": 354,
-      "y": 265
-    },
-    {
-      "id": "detail-daisy-14",
-      "x": 4874,
-      "y": 1794,
-      "flip": true
-    },
-    {
-      "id": "detail-blossoms-11",
-      "x": 4061,
-      "y": 2232
-    },
-    {
-      "id": "detail-moss-22",
-      "x": 2108,
-      "y": 1993,
-      "flip": true
-    },
-    {
-      "id": "detail-moss-22",
-      "x": 3694,
-      "y": 1326,
-      "flip": true
-    },
-    {
-      "id": "detail-bracken-17",
-      "x": 5783,
-      "y": 2654
     },
     {
       "id": "detail-bracken-14",
-      "x": 681,
-      "y": 986
+      "x": 6032,
+      "y": 1140
+    },
+    {
+      "id": "detail-daisy-17",
+      "x": 5710,
+      "y": 1080
+    },
+    {
+      "id": "detail-moss-11",
+      "x": 4543,
+      "y": 2724
     },
     {
       "id": "detail-blossoms-17",
@@ -6433,15 +6455,16 @@
       "y": 809
     },
     {
-      "id": "detail-fern-17",
-      "x": 6821,
-      "y": 3304,
+      "id": "detail-moss-22",
+      "x": 639,
+      "y": 1865,
       "flip": true
     },
     {
-      "id": "detail-fern-17",
-      "x": 4147,
-      "y": 2516
+      "id": "detail-blossoms-17",
+      "x": 5145,
+      "y": 2548,
+      "flip": true
     },
     {
       "id": "detail-fern-11",
