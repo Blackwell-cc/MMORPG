@@ -1,0 +1,251 @@
+import { consumableOf } from "@upclass/shared/data/consumables.ts";
+import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
+import { BREW_MAX_QTY, POTION_RECIPES, type PotionRecipe } from "@upclass/shared/data/recipes.ts";
+import { SLIME_LEAF } from "@upclass/shared/data/slime.ts";
+import { PUFFCAP, SPROUT_BUN, PEBBLE_CRAB, ACORN_BEETLE, ROOKIE_GOBLIN } from "@upclass/shared/data/youngleaf.ts";
+import type { BagLine } from "../view/renderer.ts";
+import type { CartSource } from "../logic/shop-cart.ts";
+import { itemIcon } from "./item-icon.ts";
+import { el } from "./town-panels.ts";
+import "./prim-shop.css";
+
+const name = (id: string) => ITEM_TYPES[id]?.name ?? id;
+const monsters = [SLIME_LEAF, PUFFCAP, SPROUT_BUN, PEBBLE_CRAB, ACORN_BEETLE, ROOKIE_GOBLIN];
+const notes: Record<string, string> = {
+  [ITEM.hpPotionS]: "เติมเลือดระหว่างล่า เหมาะสำหรับนักผจญภัยที่เพิ่งเริ่มออกเดินทาง",
+  [ITEM.hpPotionM]: "เหมาะเมื่อเสียเลือดมากระหว่างต่อสู้ ฟื้นได้ไม่เกิน HP สูงสุด",
+  [ITEM.hpPotionL]: "พกไว้รับมือศัตรูที่โจมตีหนัก ฟื้นได้ไม่เกิน HP สูงสุด",
+  [ITEM.mpPotionS]: "เติมมานาระหว่างต่อสู้ ลากขวดยาจากกระเป๋าไปวางบนแถบลัดเพื่อใช้ได้ทันที",
+  [ITEM.mpPotionM]: "เหมาะกับการใช้สกิลต่อเนื่อง ฟื้นได้ไม่เกิน MP สูงสุด",
+  [ITEM.mpPotionL]: "ใช้เมื่อมานาใกล้หมดและต้องร่ายสกิลต่อ ฟื้นได้ไม่เกิน MP สูงสุด",
+};
+
+function text(parent: HTMLElement, label: string, cls = "", tag: "b" | "small" | "span" | "strong" = "span") {
+  const node = el(tag, cls, parent);
+  node.textContent = label;
+  return node;
+}
+
+function button(parent: HTMLElement, label: string, cls: string, click: () => void, disabled = false) {
+  const b = el("button", cls, parent);
+  b.type = "button";
+  b.textContent = label;
+  b.disabled = disabled;
+  b.addEventListener("click", click);
+  return b;
+}
+
+function stepper(parent: HTMLElement, qty: number, max: number, set: (n: number) => void) {
+  const row = el("div", "prim-step", parent);
+  button(row, "−", "", () => set(qty - 1), qty <= 1).ariaLabel = "ลดจำนวน";
+  el("output", "", row).textContent = String(qty);
+  button(row, "+", "", () => set(qty + 1), qty >= max).ariaLabel = "เพิ่มจำนวน";
+}
+
+export function potionEffect(parent: HTMLElement, id: string, full = false) {
+  const def = consumableOf(id);
+  if (!def) return;
+  const label = def.mp ? "MP" : "HP";
+  const amount = def.mp ?? def.heal;
+  text(parent, full ? `ฟื้นฟู ${label} ${amount} หน่วยทันที` : `${label} +${amount}`, def.mp ? "prim-blue" : "prim-red", "strong");
+  if (full) text(parent, `ใช้ซ้ำได้ทุก ${def.cooldownMs / 1000} วินาที`, "", "small");
+}
+
+function info(parent: HTMLElement, id: string) {
+  const box = el("div", "prim-info", parent);
+  itemIcon(id, el("div", "prim-orb", box), 80);
+  const desc = el("div", "", box);
+  text(desc, name(id), "", "b");
+  potionEffect(desc, id, true);
+  return box;
+}
+
+export function buyDetails(parent: HTMLElement, s: CartSource, qty: number, max: number, update: (n: number) => void, add: () => void) {
+  const price = el("div", "prim-price", info(parent, s.itemTypeId));
+  text(price, "ราคาต่อขวด", "", "small");
+  const cost = el("div", "prim-row", price);
+  itemIcon(ITEM.coin, cost, 20);
+  text(cost, String(s.price), "", "b");
+  text(el("div", "prim-desc", parent), notes[s.itemTypeId] ?? "");
+  const row = el("div", "prim-actions", parent);
+  stepper(row, qty, max, update);
+  const action = button(row, "เพิ่มลงตะกร้า", "prim-btn gold prim-add", add, qty > max);
+  itemIcon(ITEM.coin, action, 21);
+  text(action, String((s.price ?? 0) * qty));
+}
+
+export class PrimBrew {
+  private selected = POTION_RECIPES[0]!;
+  private qty = 1;
+  private modal?: HTMLElement;
+  private opener?: HTMLElement;
+  readonly panel: HTMLElement;
+  readonly nav: HTMLElement;
+  private readonly shopBtn: HTMLButtonElement;
+  private readonly brewBtn: HTMLButtonElement;
+
+  constructor(private readonly host: HTMLElement, switchTab: (brew: boolean) => void) {
+    this.nav = el("div", "prim-nav", host);
+    this.panel = el("div", "prim-brew", host);
+    this.shopBtn = button(this.nav, "", "d2-btn", () => switchTab(false));
+    itemIcon(ITEM.hpPotionM, this.shopBtn, 28);
+    text(this.shopBtn, "ของใช้");
+    this.brewBtn = button(this.nav, "", "d2-btn", () => switchTab(true));
+    itemIcon(ITEM.hibiscus, this.brewBtn, 26);
+    text(this.brewBtn, "ปรุงยา");
+    this.show(false, false);
+  }
+
+  show(prim: boolean, brew: boolean) {
+    this.nav.hidden = !prim;
+    this.panel.hidden = !brew;
+    this.shopBtn.classList.toggle("on", !brew);
+    this.brewBtn.classList.toggle("on", brew);
+    this.shopBtn.setAttribute("aria-pressed", String(!brew));
+    this.brewBtn.setAttribute("aria-pressed", String(brew));
+    if (!brew) this.dismiss();
+  }
+
+  reset() {
+    this.dismiss();
+    this.selected = POTION_RECIPES[0]!;
+    this.qty = 1;
+    this.panel.replaceChildren();
+  }
+
+  dismiss() {
+    if (!this.modal) return false;
+    this.modal.remove();
+    this.modal = undefined;
+    this.opener?.focus({ preventScroll: true });
+    return true;
+  }
+
+  private sources(id: string, have: number, opener: HTMLElement) {
+    this.opener = opener;
+    const shade = this.modal = el("div", "prim-shade", this.host);
+    const dialog = el("div", "prim-dialog", shade);
+    dialog.setAttribute("role", "dialog");
+    dialog.setAttribute("aria-label", "แหล่งวัตถุดิบ");
+    dialog.setAttribute("aria-modal", "true");
+    const header = el("header", "prim-flex", dialog);
+    text(header, "แหล่งวัตถุดิบ");
+    const close = button(header, "×", "d2-btn", () => this.dismiss());
+    close.ariaLabel = "ปิด";
+    const head = el("div", "prim-row", dialog);
+    itemIcon(id, head, 66);
+    const desc = el("div", "", head);
+    text(desc, name(id), "prim-sub", "b");
+    text(desc, `มีพร้อมใช้ ${have} ชิ้น`, "", "small");
+    const title = el("div", "prim-flex", dialog);
+    text(title, "ทุ่งใบอ่อน", "", "b");
+    text(title, "โอกาสดรอป", "", "small");
+    monsters.forEach((mon, index) => {
+      const drop = mon.drops.find(d => d.itemTypeId === id);
+      if (!drop) return;
+      const row = el("div", "prim-row prim-tile", dialog);
+      const icon = el("div", "prim-mon", row);
+      icon.style.backgroundPosition = `${(index % 3) * 50}% ${index < 3 ? 0 : 100}%`;
+      const labels = el("div", "", row);
+      text(labels, mon.name, "", "b");
+      const qty = drop.min === drop.max ? String(drop.min) : `${drop.min}–${drop.max}`;
+      text(labels, `Lv. ${mon.level} · ครั้งละ ${qty} ชิ้น`, "", "small");
+      text(row, `${Number((drop.chance * 100).toFixed(3))}%`, "prim-tag", "b");
+    });
+    const back = button(dialog, "กลับ", "prim-btn gold", () => this.dismiss());
+    shade.onclick = e => { if (e.target === shade) this.dismiss(); };
+    dialog.onkeydown = e => {
+      if (e.key === "Tab") {
+        e.preventDefault();
+        (document.activeElement === close ? back : close).focus();
+      }
+    };
+    close.focus({ preventScroll: true });
+  }
+
+  render(bag: readonly BagLine[], query: string, enabled: boolean, submit: (id: string, n: number) => void) {
+    const have = (id: string) => bag.reduce((n, line) => n + (line.itemTypeId === id && !line.locked ? line.qty : 0), 0);
+    const max = (recipe: PotionRecipe) => Math.min(BREW_MAX_QTY, ...recipe.ingredients.map(m => Math.floor(have(m.itemTypeId) / m.qty)));
+    const redraw = () => this.render(bag, query, enabled, submit);
+    const results = POTION_RECIPES.filter(r => [r, ...r.ingredients].some(i => name(i.itemTypeId).includes(query.trim())));
+    const top = this.panel.querySelector(".prim-scroll")?.scrollTop ?? 0;
+    this.panel.replaceChildren();
+    const left = el("section", "", this.panel);
+    const heading = el("div", "prim-flex", left);
+    text(heading, "สูตรยาทุ่งใบอ่อน", "prim-sub", "b");
+    text(heading, `${results.length} สูตร`, "", "small");
+    const list = el("div", "prim-scroll", left);
+    list.tabIndex = 0;
+    if (!results.length) {
+      text(list, "ไม่พบสูตรยา");
+      return;
+    }
+    if (!results.includes(this.selected)) {
+      this.selected = results[0]!;
+      this.qty = 1;
+    }
+    const material = (parent: HTMLElement, id: string) => {
+      const btn = button(parent, "", "prim-mat", () => this.sources(id, have(id), btn));
+      btn.title = "ดูแหล่งวัตถุดิบ · " + name(id);
+      return btn;
+    };
+    for (const recipe of results) {
+      const tile = el("div", "prim-tile prim-recipe" + (this.selected === recipe ? " on" : ""), list);
+      const pick = button(tile, "", "prim-row prim-pick", () => {
+        this.selected = recipe;
+        this.qty = 1;
+        redraw();
+      });
+      itemIcon(recipe.itemTypeId, pick, 66);
+      const detail = el("div", "", pick);
+      text(detail, name(recipe.itemTypeId), "", "b");
+      potionEffect(detail, recipe.itemTypeId);
+      const available = max(recipe);
+      text(pick, available ? `ปรุงได้ ${available} ขวด` : "วัตถุดิบไม่พอ", available ? "prim-tag" : "prim-tag short");
+      const chips = el("div", "prim-row", tile);
+      for (const m of recipe.ingredients) {
+        const chip = material(chips, m.itemTypeId);
+        itemIcon(m.itemTypeId, chip, 36);
+        text(chip, name(m.itemTypeId));
+        text(chip, "×" + m.qty, "", "b");
+      }
+    }
+    list.scrollTop = top;
+    text(left, "ทุกสูตรใช้วัตถุดิบจากกระเป๋าเดียวกัน ยกเว้นกองที่ล็อกไว้", "", "b");
+    text(left, "กดรูปหรือชื่อวัตถุดิบเพื่อดูแหล่งที่หาได้", "", "small");
+
+    const right = el("section", "prim-craft", this.panel);
+    const recipe = this.selected;
+    const available = max(recipe);
+    this.qty = Math.max(1, Math.min(this.qty, available));
+    const amount = this.qty;
+    text(right, "ยาที่จะปรุง", "prim-sub", "b");
+    info(el("div", "prim-tile", right), recipe.itemTypeId);
+    const row = el("div", "prim-flex", right);
+    text(row, "จำนวนที่ปรุง", "", "b");
+    const set = (qty: number) => { this.qty = qty; redraw(); };
+    stepper(row, amount, available, set);
+    button(row, "สูงสุด", "prim-btn", () => set(available), !available);
+    const title = el("div", "prim-flex", right);
+    text(title, `วัตถุดิบสำหรับ ${amount} ขวด`, "", "b");
+    text(title, "มี / ใช้", "", "small");
+    for (const m of recipe.ingredients) {
+      const id = m.itemTypeId;
+      const chip = material(right, id);
+      itemIcon(id, chip, 45);
+      const detail = el("div", "", chip);
+      text(detail, name(id));
+      const need = m.qty * amount;
+      const leftOver = have(id) - need;
+      text(detail, leftOver < 0 ? `ขาดอีก ${-leftOver} ชิ้น` : `หลังปรุงเหลือ ${leftOver} ชิ้น`, leftOver < 0 ? "prim-red" : "", "small");
+      text(chip, `${have(id)} / ${need}`, "", "b");
+    }
+    const summary = el("div", "prim-total", right);
+    for (const [label, value] of [["ผลลัพธ์", `${amount} ขวด`], ["ค่าปรุง", "ฟรี"]] as const) {
+      const line = el("div", "prim-flex", summary);
+      text(line, label);
+      text(line, value, "", "b");
+    }
+    button(right, available ? `ปรุงยา ${amount} ขวด` : "วัตถุดิบไม่พอ", "prim-btn gold", () => submit(recipe.itemTypeId, amount), !available || !enabled);
+  }
+}

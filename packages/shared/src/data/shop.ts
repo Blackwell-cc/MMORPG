@@ -28,7 +28,8 @@ export const SELL_PRICES: Readonly<Record<string, number>> = {
   [ITEM.hpPotionS]: 6,
   [ITEM.hpPotionM]: 15,
   [ITEM.hpPotionL]: 37,
-  // (ยา MP · ลูกทีม ข 14 ธ.ค.) ขายคืนครึ่งราคาปัดลงแบบยา HP · **ค่าทดลอง รอเจ้าของ** · ร้านรับซื้อรับ (all) แม่ค้ายังไม่รับ (เจ้าของเลือก "รับเฉพาะยา HP 3 ขนาด")
+  // ยา MP รับซื้อครึ่งราคา ปัดเศษลง
+  [ITEM.mpPotionS]: 6,
   [ITEM.mpPotionM]: 15,
   [ITEM.mpPotionL]: 37,
   // (อุปกรณ์ ขั้น B · 14 ธ.ค.) ครึ่งราคาซื้อปัดลง · ค่าทดลอง ยังไม่อนุมัติ
@@ -48,11 +49,11 @@ export const SELL_PRICES: Readonly<Record<string, number>> = {
 
 /**
  * (ร้านยารอบ 2) ร้านไหนรับซื้ออะไร (รหัส NPC → ชนิด) · "all" = ทุกชนิดที่มีราคาใน SELL_PRICES
- * เจ้าของเลือก 14 ธ.ค.: ร้านรับซื้อรับทุกอย่างที่มีราคา · แม่ค้าน้ำยารับเฉพาะยา HP 3 ขนาด
+ * ร้านรับซื้อรับทุกอย่างที่มีราคา · พริมรับเฉพาะยา HP และ MP อย่างละ 3 ขนาด
  */
 export const SHOP_BUYS: Readonly<Record<string, "all" | readonly string[]>> = {
   "town-buyer": "all",
-  "potion-seller": [ITEM.hpPotionS, ITEM.hpPotionM, ITEM.hpPotionL],
+  "potion-seller": [ITEM.hpPotionS, ITEM.hpPotionM, ITEM.hpPotionL, ITEM.mpPotionS, ITEM.mpPotionM, ITEM.mpPotionL],
   // (อุปกรณ์ ขั้น B) ช่างตีเหล็กรับซื้อเฉพาะอุปกรณ์ 17 ชิ้น
   smith: EQUIPMENT_ITEM_IDS,
 };
@@ -88,15 +89,14 @@ export interface ShopStockLine {
 
 /**
  * สินค้าของแต่ละร้าน (รหัส NPC → รายการ) · ห้ามเติมจากภาพตัวอย่าง D2
- * (ร้านยารอบ 2 · เจ้าของเลือก 14 ธ.ค.) แม่ค้าน้ำยาขายยา HP 3 ขนาด · ร้านรับซื้อ (town-buyer) รับซื้ออย่างเดียว
- * **ราคา 12 / 30 / 75 เหรียญ = ค่าทดลอง ยังไม่อนุมัติ**
+ * ร้านพริม B ขายยา HP และ MP อย่างละ 3 ขนาด · ร้านรับซื้อ (town-buyer) รับซื้ออย่างเดียว
  */
 export const SHOP_STOCK: Readonly<Record<string, readonly ShopStockLine[]>> = {
   "potion-seller": [
     { itemTypeId: ITEM.hpPotionS, price: 12 },
     { itemTypeId: ITEM.hpPotionM, price: 30 },
     { itemTypeId: ITEM.hpPotionL, price: 75 },
-    // (ยา MP · ลูกทีม ข 14 ธ.ค.) **ราคา 30 / 75 = ค่าทดลอง รอเจ้าของ** (แบบเดียวกับยา HP กลาง/ใหญ่)
+    { itemTypeId: ITEM.mpPotionS, price: 12 },
     { itemTypeId: ITEM.mpPotionM, price: 30 },
     { itemTypeId: ITEM.mpPotionL, price: 75 },
   ],

@@ -201,7 +201,7 @@ export class WorldMap {
   /** ตำแหน่งตัวเราและผู้เล่นอื่น เรียกได้ทุกเฟรม ไม่เปิดอยู่ก็ไม่ทำอะไร */
   update(self: { x: number; y: number } | undefined, others: readonly WorldMapDot[], level = 0): void {
     if (this.level !== level) { this.level = level; this.atlas?.setLevel(level); }
-    if (this.frame.hidden) { this.atlas?.position(self, others); return; }
+    if (this.frame.hidden) return;
     if (!this.isOpen || !this.view) return;
     this.layout();
     const world = this.view;
