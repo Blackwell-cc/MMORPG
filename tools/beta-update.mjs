@@ -77,7 +77,8 @@ for (const pair of values.set ?? []) {
 }
 /** สวิตช์ที่ /health บอกสถานะได้: ชื่อค่าตั้ง → ช่องใน /health (ช่องไม่มี = รุ่นนั้นยังไม่บอก) */
 const HEALTH_SWITCHES = { UPCLASS_COMBAT_STATS: "combatStats" };
-const isOn = (v) => ["1", "true", "yes"].includes(String(v).trim().toLowerCase());
+// เหมือนฝั่งเซิร์ฟเวอร์ (combatStatsFromEnv): ตัดช่องว่าง ตัวเล็ก แล้วเท่ากับ "1" หรือ "true" เท่านั้น ("yes" = ปิด)
+const isOn = (v) => ["1", "true"].includes(String(v).trim().toLowerCase());
 /** พิมพ์สวิตช์จาก /health · คืนรายการที่ไม่ตรงกับ --set */
 function switchMismatches(h, label) {
   const out = [];
