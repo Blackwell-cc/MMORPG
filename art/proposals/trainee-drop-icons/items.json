@@ -14,7 +14,7 @@
     ],
     "detail": "ฮู้ดพับ · เกราะไหล่ใบโอ๊ก · เข็มขัดหนัง",
     "design": "G7.50-03",
-    "iconStatus": "pending-review"
+    "iconStatus": "approved"
   },
   {
     "itemTypeId": "bottom.traveler-pants",
@@ -31,6 +31,6 @@
     ],
     "detail": "ผ้าสีมะกอก · เย็บหนังเสริมเข่าสองข้าง",
     "design": "G7.50-03",
-    "iconStatus": "pending-review"
+    "iconStatus": "approved"
   }
 ]
