@@ -159,6 +159,8 @@ export function healthBody(opts: BetaHttpOptions, startedAt: number, windowsSinc
     players: s.players,
     byRoom: s.byRoom,
     inviteRequired: inviteGate().required,
+    // (G18.29 ทีม H) สวิตช์คลาสทดลอง UPCLASS_TRIAL_CLASSES เปิดไหม · ใช้ตรวจหลัง deploy (beta-update HEALTH_SWITCHES)
+    trialClasses: trialClassesOn(),
     tick: s.tick,
     messages: s.messages,
     joins: s.joins,
@@ -170,8 +172,6 @@ export function healthBody(opts: BetaHttpOptions, startedAt: number, windowsSinc
     node: process.version,
     // (G4.20 ทีม H) สวิตช์ค่าพลัง Warrior UPCLASS_COMBAT_STATS เปิดไหม · ใช้ตรวจหลัง deploy ว่าค่าถึงเซิร์ฟเวอร์จริง
     combatStats: combatStatsOn(),
-    // (G18.29 ทีม H) สวิตช์คลาสทดลอง UPCLASS_TRIAL_CLASSES เปิดไหม · ใช้ตรวจหลัง deploy
-    trialClasses: trialClassesOn(),
     // (G18.24 แชมป์) เวลา COMMIT ต่อรายการ เฉพาะตอนตั้ง UPCLASS_COMMIT_TIMING=1 · ไม่ตั้ง = ไม่มีช่องนี้
     ...(activeCommitTiming() ? { commits: activeCommitTiming()!.snapshot() } : {}),
     // (G17.22) ไฟล์บันทึก: จำนวนบรรทัด ข้อผิดพลาด บรรทัดที่ทิ้ง (ไม่บอกที่อยู่ไฟล์)
