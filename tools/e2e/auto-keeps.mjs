@@ -134,6 +134,12 @@ class Page {
   }
 }
 
+/** (G1.2) ตัวละครใหม่เจอหน้าตั้งชื่อก่อน · เทสต์นี้ไม่ได้ทดสอบหน้านั้น: กดยืนยันชื่อจาก ?name= ทันที (แบบเดียวกับ social.mjs) */
+const AUTO_NAME_JS = `(() => { setInterval(() => { try {
+  const n = globalThis.__upclass?.naming?.(); if (!n || n.flow.phase !== "editing") return;
+  if (n.flow.error === "taken") n.flow.setText(n.flow.text + Math.floor(Math.random() * 10));
+  n.submit(); } catch {} }, 150); })()`;
+
 async function launch() {
   const chrome = findChrome();
   if (!chrome) throw new Error("ไม่พบ Chrome");
@@ -158,6 +164,7 @@ async function launch() {
   await page.send("Page.enable");
   await page.send("Runtime.enable");
   await page.send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 1, mobile: false });
+  await page.send("Page.addScriptToEvaluateOnNewDocument", { source: AUTO_NAME_JS });
   return { page, proc, debugPort, exited: new Promise((r) => proc.once("exit", r)) };
 }
 
@@ -195,6 +202,7 @@ async function join(page, who, extra = {}) {
     const v = await page.read("__upclass.view()");
     return v?.status === "connected" && v.mapId === "meadow-01" && v.players.some((p) => p.self) ? v : undefined;
   }, 60_000, 300);
+  await waitFor(`${who} ผ่านหน้าตั้งชื่อ`, async () => (await page.read("__upclass.naming?.()?.open === true ? 0 : 1")) === 1, 20_000);
   // swingLog เก็บแค่ 40 รายการล่าสุด: นับท่าของเราทั้งหมดจากการ push แทน
   await page.eval(`(() => { const log = __upclass.swings; if (log.__ak) return true; log.__ak = []; const push = log.push.bind(log);
     log.push = (...e) => { for (const s of e) if (s.own) log.__ak.push(s.moveId); return push(...e); }; return true; })()`);
