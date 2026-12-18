@@ -98,12 +98,13 @@ test("ปาร์ตี้ค่าเริ่มต้น (EXP เท่า�
   assert.equal(a.rewards[0]!.expGained, 7, "13 หาร 2 เศษให้คนตีมากกว่า");
   assert.equal(b.rewards[0]!.expGained, 6);
   // ตัวสุ่ม 0.1: แต่ละคนสุ่มตารางเอง โอกาส × 0.55 → เยลลี่ (44%) และกลีบชบา (12.1%) ตก เมล็ดใส (8.25%) ไม่ตก
-  await until(() => room.state.drops.size === 4, "ของ 4 กอง");
+  // (G6.46 แก้ตั้งใจ) ได้หลายแถวเก็บแถวหายากสุด 1 ชิ้น: แต่ละคนได้กลีบชบา 1 กอง
+  await until(() => room.state.drops.size === 2, "ของ 2 กอง คนละ 1");
   const drops = [...room.state.drops.values()];
   const pid = wa.snaps.at(-1)!.party!.partyId;
   for (const owner of [idA, idB]) {
     const mine = drops.filter((d) => d.priorityOwnerId === owner);
-    assert.deepEqual(mine.map((d) => d.itemTypeId).sort(), [ITEM.slimeJelly, ITEM.hibiscus].sort(), `ของของ ${owner}`);
+    assert.deepEqual(mine.map((d) => [d.itemTypeId, d.qty]), [[ITEM.hibiscus, 1]], `ของของ ${owner}`);
   }
   assert.ok(drops.every((d) => d.personal && d.priorityParty === pid));
   const record = services.loot.listDrops().find((d) => room.state.drops.has(d.dropId) && d.priorityOwnerId === idB)!;
@@ -118,7 +119,8 @@ test("หัวหน้าเปลี่ยนกติกา (ตามส่
   await killTogether(room, a, b);
   assert.equal(a.rewards[0]!.expGained, 8, "13 × 78/120 = 8.45");
   assert.equal(b.rewards[0]!.expGained, 5, "13 × 42/120 = 4.55 เศษมากกว่าได้ 1");
-  await until(() => room.state.drops.size === 3, "ของ 3 กอง (สุ่มครั้งเดียวเหมือนคนเดียว)");
+  // (G6.46 แก้ตั้งใจ) สุ่มครั้งเดียวเหมือนคนเดียว ได้ 1 ชิ้น (เมล็ดใส แถวหายากสุดที่ตก)
+  await until(() => room.state.drops.size === 1, "ของ 1 กอง (สุ่มครั้งเดียวเหมือนคนเดียว)");
   // บริการของบนพื้นใช้ร่วมกันทุกเทสต์ในไฟล์นี้: ดูเฉพาะกองของห้องนี้
   for (const d of services.loot.listDrops().filter((r) => room.state.drops.has(r.dropId))) {
     assert.equal(d.priorityOwnerId, idA);
