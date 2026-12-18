@@ -2,12 +2,13 @@
 import {fit} from '../shared-shirt/fit.mjs'
 import {joint,brush,ink} from '../mage-folio/brush.mjs'
 import {RAD} from '../warrior-rig-v99/skeleton.mjs'
-export function prepare(img){
+export function prepare(img,only){
  const result={}
  for(const [id,name,tones] of [
   ['forest','hunter',['#211d17','#9c9b57','#555d33','#263423']],
   ['robe','atlas-jacket',['#211d2c','#8178b5','#41407e','#17183e']]
  ]){
+  if(only&&only!==id)continue
   const src=img[name],cv=document.createElement('canvas')
   cv.width=1435;cv.height=1096
   const ctx=cv.getContext('2d');ctx.imageSmoothingQuality='high'
