@@ -1,4 +1,4 @@
-import { CRYSTAL_OPEN, HOLLOWWOOD_OPEN } from "@upclass/shared/data/west-access.ts";
+import { PINES_OPEN, CRYSTAL_OPEN, HOLLOWWOOD_OPEN } from "@upclass/shared/data/west-access.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { MEADOW_01 } from "@upclass/shared/data/maps.ts";
@@ -13,7 +13,7 @@ test("big map of meadow-01: all 11 landmarks named once, town gate is an open ex
   const exits = markers.filter((m) => m.exit);
   assert.deepEqual(exits.map((m) => m.exit!.id).sort(), ["cave", "crystal-gate", "hollow-gate", "reserve-gate", "town-gate"]);
   const open = Object.fromEntries(exits.map((m) => [m.exit!.id, m.exit!.open]));
-  assert.deepEqual(open, { "town-gate": true, cave: false, "reserve-gate": false, "hollow-gate": HOLLOWWOOD_OPEN, "crystal-gate": CRYSTAL_OPEN }, "town gate leads to the guild plaza (v68), cave still leads nowhere");
+  assert.deepEqual(open, { "town-gate": true, cave: false, "reserve-gate": PINES_OPEN, "hollow-gate": HOLLOWWOOD_OPEN, "crystal-gate": CRYSTAL_OPEN }, "town gate leads to the guild plaza (v68), cave still leads nowhere");
   // ป้ายทางออกอยู่ที่จุดเชื่อมจริง (ยืนตรงนั้นแล้วเซิร์ฟเวอร์จะพาไป เมื่อเปิดใช้)
   const gate = exits.find((m) => m.exit!.id === "town-gate")!;
   assert.deepEqual([gate.x, gate.y], [5_500, 3990]);

@@ -2,11 +2,11 @@
 import type { ColliderShape, MapLink, PropDef, PropPlacement } from "./maps.ts";
 
 // One opt-in for the server and the matching Vite build. Locked by default.
-import { CRYSTAL_OPEN, HOLLOWWOOD_OPEN } from "./west-access.ts";
+import { PINES_OPEN, CRYSTAL_OPEN, HOLLOWWOOD_OPEN } from "./west-access.ts";
 export { HOLLOWWOOD_OPEN };
 export const FIELD_LINKS: readonly MapLink[] = [
   { id: "town-gate", label: "หมู่บ้านนักผจญภัย", x: 5500, y: 3990, radius: 56, arrive: { x: 5500, y: 3808 }, to: "town-01" },
-  { id: "reserve-gate", label: "ด่านสำรอง", x: 6620, y: 650, radius: 48, arrive: { x: 6620, y: 755 }, to: null },
+  { id: "reserve-gate", label: PINES_OPEN ? "หุบสนระฆังเก่า" : "ด่านสำรอง", x: 6620, y: 650, radius: 48, arrive: { x: 6620, y: PINES_OPEN ? 904 : 755 }, to: PINES_OPEN ? "bell-pines-01" : null },
   { id: "hollow-gate", label: "ป่าโพรงไม้", x: 280, y: 2160, radius: 56, arrive: { x: 448, y: 2160 }, to: HOLLOWWOOD_OPEN ? "hollowwood-01" : null },
   { id: "crystal-gate", label: "ถ้ำผลึก", x: 7410, y: 2100, radius: 56, arrive: { x: 7160, y: 2100 }, to: CRYSTAL_OPEN ? "crystal-cavern-01" : null },
   // This interior dungeon is independent of the eastern crystal pass.
@@ -44,7 +44,9 @@ function path(side:string,x:number,y:number,w:number,h:number):FieldPiece {
 }
 const pieces:FieldPiece[] = [
   gate("south","หอคู่ทางกลับหมู่บ้าน",5500,4140,720,[444,805],[rect(-198,-60,206,144),rect(198,-60,206,144)]),
-  gate("north","ด่านสำรอง",6620,566,558,[444,798],[rect(0,-64,474,132)]),
+  PINES_OPEN
+    ? { ...gate("north","หอคู่ทางไปหุบสน",6620,566,558,[444,805],[rect(-154,-47,160,112),rect(154,-47,160,112)]),file:"gates/south.webp",shadow:null }
+    : gate("north","ด่านสำรอง",6620,566,558,[444,798],[rect(0,-64,474,132)]),
   gate("west","โพรงไม้",249,2088,537,[624,765],[rect(-133,-94,176,166),rect(25,-130,195,87)]),
   gate("east","ช่องผาผลึก",7440,2056,558,[321,805],[rect(143,-88,180,181),rect(-12,-137,160,90)]),
   path("glade",3730,2594,220,514),

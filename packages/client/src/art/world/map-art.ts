@@ -35,6 +35,7 @@ const MAP_ART_DIRS: Readonly<Record<string, string>> = {
   "hollowwood-01": "art/hollowwood/",
   "forest-stairs-01": "art/forest-stairs-01/",
   "windmill-bluff-01": "art/windmill-bluff-01/",
+  "bell-pines-01": "art/bell-pines-01/",
   "crystal-cavern-01": "art/crystal-cavern-01/",
   "amber-root-01": "art/amber-root-01/",
   "caravan-camp-01": "art/caravan-camp-01/",

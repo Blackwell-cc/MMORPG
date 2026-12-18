@@ -2,9 +2,9 @@
 import { defineServer, defineRoom, type Room, type ServerOptions } from "colyseus";
 import { ROOM_FIELD } from "@upclass/shared";
 import { HOLLOWWOOD_OPEN } from "@upclass/shared/data/meadow-gates.ts";
-import { CRYSTAL_OPEN, AMBER_OPEN, MILL_OPEN, CAMP_OPEN, WEST_OPEN } from "@upclass/shared/data/west-access.ts";
-import { ROOM_CRYSTAL, ROOM_AMBER, ROOM_MILL, ROOM_CAMP, ROOM_STAIRS, ROOM_WATCHTOWER, ROOM_HOLLOWWOOD, ROOM_TOWN } from "@upclass/shared/data/world.ts";
-import { CrystalCavernRoom, AmberRootRoom, WindmillBluffRoom, CaravanCampRoom, FieldRoom, HollowwoodRoom, ForestStairsRoom, WatchtowerRoom } from "./rooms/FieldRoom.ts";
+import { PINES_OPEN, CRYSTAL_OPEN, AMBER_OPEN, MILL_OPEN, CAMP_OPEN, WEST_OPEN } from "@upclass/shared/data/west-access.ts";
+import { ROOM_PINES, ROOM_CRYSTAL, ROOM_AMBER, ROOM_MILL, ROOM_CAMP, ROOM_STAIRS, ROOM_WATCHTOWER, ROOM_HOLLOWWOOD, ROOM_TOWN } from "@upclass/shared/data/world.ts";
+import { BellPinesRoom, CrystalCavernRoom, AmberRootRoom, WindmillBluffRoom, CaravanCampRoom, FieldRoom, HollowwoodRoom, ForestStairsRoom, WatchtowerRoom } from "./rooms/FieldRoom.ts";
 import { TownRoom } from "./town/TownRoom.ts";
 import { setServices, type ServerServices } from "./services.ts";
 import { createMemoryServices } from "./testing/memory-services.ts";
@@ -27,6 +27,7 @@ export function createServer(services: ServerServices = createMemoryServices(), 
       [ROOM_FIELD]: defineRoom(room(FieldRoom, ROOM_FIELD)),
       [ROOM_TOWN]: defineRoom(room(TownRoom, ROOM_TOWN)),
       ...(MILL_OPEN ? { [ROOM_MILL]: defineRoom(room(WindmillBluffRoom, ROOM_MILL)) } : {}),
+      ...(PINES_OPEN ? { [ROOM_PINES]: defineRoom(room(BellPinesRoom, ROOM_PINES)) } : {}),
       ...(CRYSTAL_OPEN ? { [ROOM_CRYSTAL]: defineRoom(room(CrystalCavernRoom, ROOM_CRYSTAL)) } : {}),
       ...(AMBER_OPEN ? { [ROOM_AMBER]: defineRoom(room(AmberRootRoom, ROOM_AMBER)) } : {}),
       ...(CAMP_OPEN ? { [ROOM_CAMP]: defineRoom(room(CaravanCampRoom, ROOM_CAMP)) } : {}),
