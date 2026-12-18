@@ -41,10 +41,20 @@ function texture(url: string) {
 export function paintArrow(c: Ctx, x: number, y: number, size: number) {
   c.save();
   c.translate(x, y);
-  c.rotate(-.78);
-  c.scale(size/202, size/130);
-  c.translate(-105, 0);
-  rig?.arrow(c, { arrow: zero, shot: free }, true);
+  // The HUD may cache its first paint before the full animation bundle arrives.
+  c.scale(size/48,size/48);
+  c.rotate(-Math.PI/4);
+  c.lineJoin = "round";
+  c.lineWidth = 2;
+  c.strokeStyle = "#302435";
+  c.shadowColor = "#99edff";
+  c.shadowBlur = size * .09;
+  const profile = new Path2D("M23 0 L6 -8 L9 -2 L-10 -2 L-16 -7 H-23 L-18 0 L-23 7 H-16 L-10 2 L9 2 L6 8 Z");
+  c.fillStyle = "#faffff";
+  c.stroke(profile);
+  c.fill(profile);
+  c.fillStyle = "#88cdea";
+  c.fill(new Path2D("M23 0 H10 L6 8 Z M-18 0 H-10 L-16 7 H-23 Z"));
   c.restore();
 }
 
