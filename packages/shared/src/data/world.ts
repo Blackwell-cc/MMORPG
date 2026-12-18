@@ -4,13 +4,14 @@
 
 import { FIRST_MAP, ROOM_FIELD } from "../constants.ts";
 import { HOLLOWWOOD_OPEN } from "./meadow-gates.ts";
-import { SUN_OPEN, PLUM_OPEN, PINES_OPEN, CRYSTAL_OPEN, AMBER_OPEN, MILL_OPEN, CAMP_OPEN, WEST_OPEN } from "./west-access.ts";
-import { SUN_RUINS, PLUM_RIDGE, BELL_PINES, CRYSTAL_CAVERN, AMBER_ROOT, WINDMILL_BLUFF, CARAVAN_CAMP, FOREST_STAIRS, WATCHTOWER, HOLLOWWOOD_01, MAP_LAYOUTS, TOWN_01, type MapLayout } from "./maps.ts";
+import { WILDWOOD_OPEN, SUN_OPEN, PLUM_OPEN, PINES_OPEN, CRYSTAL_OPEN, AMBER_OPEN, MILL_OPEN, CAMP_OPEN, WEST_OPEN } from "./west-access.ts";
+import { WILDWOOD, SUN_RUINS, PLUM_RIDGE, BELL_PINES, CRYSTAL_CAVERN, AMBER_ROOT, WINDMILL_BLUFF, CARAVAN_CAMP, FOREST_STAIRS, WATCHTOWER, HOLLOWWOOD_01, MAP_LAYOUTS, TOWN_01, type MapLayout } from "./maps.ts";
 
 /** เมืองแรก: ลานกิลด์ ฉากทดสอบ 1 จอ */
 export const TOWN_MAP_ID = TOWN_01.id;
 export const ROOM_STAIRS = "forest-stairs";
 export const ROOM_MILL = "windmill-bluff";
+export const ROOM_WILDWOOD = "wildwood";
 export const ROOM_SUN = "sun-ruins";
 export const ROOM_PLUM = "plum-ridge";
 export const ROOM_PINES = "bell-pines";
@@ -27,6 +28,7 @@ export const MAP_ROOMS: Readonly<Record<string, string>> = {
   [FIRST_MAP.id]: ROOM_FIELD,
   [TOWN_MAP_ID]: ROOM_TOWN,
   ...(MILL_OPEN ? { [WINDMILL_BLUFF.id]: ROOM_MILL } : {}),
+  ...(WILDWOOD_OPEN ? { [WILDWOOD.id]: ROOM_WILDWOOD } : {}),
   ...(SUN_OPEN ? { [SUN_RUINS.id]: ROOM_SUN } : {}),
   ...(PLUM_OPEN ? { [PLUM_RIDGE.id]: ROOM_PLUM } : {}),
   ...(PINES_OPEN ? { [BELL_PINES.id]: ROOM_PINES } : {}),

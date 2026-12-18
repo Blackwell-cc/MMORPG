@@ -2,9 +2,9 @@
 import { defineServer, defineRoom, type Room, type ServerOptions } from "colyseus";
 import { ROOM_FIELD } from "@upclass/shared";
 import { HOLLOWWOOD_OPEN } from "@upclass/shared/data/meadow-gates.ts";
-import { SUN_OPEN, PLUM_OPEN, PINES_OPEN, CRYSTAL_OPEN, AMBER_OPEN, MILL_OPEN, CAMP_OPEN, WEST_OPEN } from "@upclass/shared/data/west-access.ts";
-import { ROOM_SUN, ROOM_PLUM, ROOM_PINES, ROOM_CRYSTAL, ROOM_AMBER, ROOM_MILL, ROOM_CAMP, ROOM_STAIRS, ROOM_WATCHTOWER, ROOM_HOLLOWWOOD, ROOM_TOWN } from "@upclass/shared/data/world.ts";
-import { SunRuinsRoom, PlumRidgeRoom, BellPinesRoom, CrystalCavernRoom, AmberRootRoom, WindmillBluffRoom, CaravanCampRoom, FieldRoom, HollowwoodRoom, ForestStairsRoom, WatchtowerRoom } from "./rooms/FieldRoom.ts";
+import { WILDWOOD_OPEN, SUN_OPEN, PLUM_OPEN, PINES_OPEN, CRYSTAL_OPEN, AMBER_OPEN, MILL_OPEN, CAMP_OPEN, WEST_OPEN } from "@upclass/shared/data/west-access.ts";
+import { ROOM_WILDWOOD, ROOM_SUN, ROOM_PLUM, ROOM_PINES, ROOM_CRYSTAL, ROOM_AMBER, ROOM_MILL, ROOM_CAMP, ROOM_STAIRS, ROOM_WATCHTOWER, ROOM_HOLLOWWOOD, ROOM_TOWN } from "@upclass/shared/data/world.ts";
+import { WildwoodRoom, SunRuinsRoom, PlumRidgeRoom, BellPinesRoom, CrystalCavernRoom, AmberRootRoom, WindmillBluffRoom, CaravanCampRoom, FieldRoom, HollowwoodRoom, ForestStairsRoom, WatchtowerRoom } from "./rooms/FieldRoom.ts";
 import { TownRoom } from "./town/TownRoom.ts";
 import { setServices, type ServerServices } from "./services.ts";
 import { createMemoryServices } from "./testing/memory-services.ts";
@@ -27,6 +27,7 @@ export function createServer(services: ServerServices = createMemoryServices(), 
       [ROOM_FIELD]: defineRoom(room(FieldRoom, ROOM_FIELD)),
       [ROOM_TOWN]: defineRoom(room(TownRoom, ROOM_TOWN)),
       ...(MILL_OPEN ? { [ROOM_MILL]: defineRoom(room(WindmillBluffRoom, ROOM_MILL)) } : {}),
+      ...(WILDWOOD_OPEN ? { [ROOM_WILDWOOD]: defineRoom(room(WildwoodRoom, ROOM_WILDWOOD)) } : {}),
       ...(SUN_OPEN ? { [ROOM_SUN]: defineRoom(room(SunRuinsRoom, ROOM_SUN)) } : {}),
       ...(PLUM_OPEN ? { [ROOM_PLUM]: defineRoom(room(PlumRidgeRoom, ROOM_PLUM)) } : {}),
       ...(PINES_OPEN ? { [ROOM_PINES]: defineRoom(room(BellPinesRoom, ROOM_PINES)) } : {}),
