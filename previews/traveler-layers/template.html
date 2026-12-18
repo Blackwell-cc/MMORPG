@@ -1,0 +1,18 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UPCLASS · ห้องลองชุดเดินทาง</title>
+<style>
+@font-face{font-family:Prompt;src:url(../field-hud/prompt/Prompt-Medium.ttf)}
+body{margin:0;background:#112323;color:#ffefcd;font:15px Prompt,sans-serif}
+main{margin:1.5vh auto;max-width:min(1280px,133vh)}
+canvas{width:100%;display:block;border-radius:14px}
+nav{display:flex;align-items:center;gap:7px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+button{font:inherit;cursor:pointer;border-radius:8px;background:#203939;border:1px solid #476461;color:#faf0da;padding:5px 13px}
+button[aria-pressed=true],button:hover{background:#f2d397;color:#122322}
+#gear button[aria-pressed=true]{background:#34675f;color:white;border-color:#8ad1b8}
+input{width:98%;margin:14px 1% 0;accent-color:#dbb77b}
+</style>
+<main><canvas width="1280" height="720"></canvas>
+<input type="range" min="0" max="10599" value="0" aria-label="เวลา">
+<nav><button id="play">หยุด</button><button data-t="0">ยืน</button><button data-t="2200">เดิน</button><button data-t="5050">วิ่ง</button><button data-t="7450">ฟันดาบ / ร่ายเวท</button>
+<button id="slow">0.25×</button><button id="flip">กลับด้าน</button><button id="step">ทีละเฟรม</button><button id="zoom">ขยายกางเกง</button></nav>
+<nav id="presets"></nav><nav id="gear"></nav></main><script>/*APP*/</script></html>
