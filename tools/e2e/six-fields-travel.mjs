@@ -310,7 +310,8 @@ const inspect = (area, closed) => step(`แผนที่ใหญ่ ${area.id
   }
   await key("Escape", "Escape", 27);
   await sleep(400);
-  return [mobs === 0 && map.exits.length === area.links.length && map.closedExits.length === closed && clear,
+  // (แชมป์ G9.59) ทุ่งใบอ่อนมีมอนจริง ตรวจ "ไม่มีมอน" เฉพาะแมพใหม่
+  return [(mobs === 0 || area.id === "meadow-01") && map.exits.length === area.links.length && map.closedExits.length === closed && clear,
     `มอน ${mobs} · ทางออก ${JSON.stringify(map.exits)} · ปิด ${JSON.stringify(map.closedExits)}${clear === true ? "" : " · ลูกศรตัวเราทับป้ายทางใต้"}`];
 });
 // รีโหลด: กลับห้องเดิมที่จุดรับ ±24 ตัวเราตัวเดียว
@@ -522,8 +523,8 @@ try {
             `ป้าย "${z.label}" · การ์ด "${card.replace(/\s+/g, " ").slice(0, 80)}" · แถบ ${route} · ขยับ ${Math.round(dist(p0, p1))} · ตั๋ว ${t0}→${t1}`];
         });
         await locked(reserve, "reserve-closed");
-        await step("ไม่โหลดภาพหุบสน (bell-pines-01 / meadow-pines) ตอนสวิตช์ปิด", async () => {
-          const hits = await page.eval(`performance.getEntriesByType("resource").map((r) => r.name).filter((u) => /bell-pines|meadow-pines/.test(u))`);
+        await step("ไม่โหลดภาพหุบสน (art/…bell-pines-01 / meadow-pines) ตอนสวิตช์ปิด · vite dev ส่งไฟล์ผังเป็นโมดูลอยู่แล้ว ชุด build ตรวจใน bundle-locked-maps", async () => {
+          const hits = await page.eval(`performance.getEntriesByType("resource").map((r) => r.name).filter((u) => u.includes("/art/") && /bell-pines|meadow-pines/.test(u))`);
           return [hits.length === 0, hits.slice(0, 3).join(" | ") || "ไม่มี"];
         });
       }
