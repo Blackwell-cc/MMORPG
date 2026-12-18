@@ -60,12 +60,12 @@ export function farSleeve(c,b,forest){
   p('M27 -19 Q24 -6 27 14',null,'#d19950',1.9)
  })
 }
-export function under(c,b){
+export function under(c,b,part='all'){
  const {p,g}=brush(c)
- joint(c,b.shoulder,()=>{
+ if(part!=='lower')joint(c,b.shoulder,()=>{
   p('M-6 -17 H49 Q65 -14 62 1 Q61 17 48 17 L-6 17 Q-26 0 -6 -17Z',g(30,-17,30,17,'#a46849','#f5b786','#ffdcaf','#c07a54'),ink,3.2)
  })
- joint(c,b.elbow,()=>{
+ if(part!=='upper')joint(c,b.elbow,()=>{
   p('M-8 -15 Q-13 0 -8 16 L48 14 V-15Z',g(15,-16,15,16,'#b57549','#efbf95','#fdcea1','#c87552'),ink,2)
  })
 }
