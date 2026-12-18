@@ -1,5 +1,46 @@
-# G7.56 · สวมชุด 03 ในเกม
+# G7.56 · ชุด 03 ในทุ่งใบอ่อน
 
-Codex · codex/oak-gear-live · จาก main 07f31907 · G7.55 → G7.56 → G7.15
+เจ้าของรับไอคอนผ้าคาดหัวใบโอ๊ก G7.55 แล้ว ใช้ภาพสวม G7.52–54 และไอคอน G7.51 กับ G7.55 ทั้งสามชิ้นแยกช่องกัน เข็มขัดอยู่กับเสื้อ
 
-เจ้าของรับภาพสวมและไอคอนทั้งสาม เชื่อม hat.leather-cap, top.traveler-outfit, bottom.traveler-pants กับการดรอป กระเป๋าและการสวม แก้ชื่อหมวกใน packages/shared/src/data/items.ts, ตัวเลือกภาพใน packages/client/src/art/ui/item-art.ts, art/world และ logic/warrior-look.ts, ภาพ public/art, ตัวตรวจ, เอกสาร และ task-board.md ไม่เปลี่ยนรหัสอุปกรณ์ พอร์ตหลัก ข้อความเครือข่าย เรท เซฟ หรือฐานข้อมูลจริง งานโค้ดส่งให้หัวหน้าตรวจและรวม
+โค้ด 96ee9716 บน `codex/oak-gear-live` รับ main 1da1674e แล้ว ทดสอบในเครื่องด้วยไคลเอนต์และเซิร์ฟเวอร์เกม รอหัวหน้า Claude ตรวจและรวมเข้า main ยังไม่ลงเบต้า
+
+## เปิดลอง
+
+จากรากคลังหลังติดตั้งแพ็กเกจด้วย `npm ci` ใช้ `node --import tsx tools/oak-playtest.mts` แล้วเปิด [เลือก Warrior, Mage หรือ Archer](http://127.0.0.1:5356/) ห้อง Colyseus ใช้ 127.0.0.1 พอร์ต 2586 และไฟล์ `packages/server/data/oak-outfit-03.sqlite` แยกจากเซฟหลัก ห้ามใช้ตัวเปิดนี้กับเซิร์ฟเวอร์จริง
+
+| มอนสเตอร์ | ภาพของตก | รหัสที่เก็บในเซฟ | ช่อง | โอกาสต่อแถวในเกมปกติ |
+|---|---|---|---|---|
+| สไลม์ใบไม้ | [ผ้าคาดหัวใบโอ๊ก](screens-oak-gear/headband.png) | hat.leather-cap | head | 0.5% |
+| เห็ดปุ๊กปิ๊ก | [กางเกงนักเดินทาง](screens-oak-gear/pants.png) | bottom.traveler-pants | legs | 0.6% |
+| กระต่ายใบอ่อน | [เสื้อนักเดินทาง](screens-oak-gear/shirt.png) | top.traveler-outfit | body | 0.6% |
+
+ตัวเปิดนี้ให้สามชนิดข้างต้นดรอปเฉพาะชิ้นประจำตัวทุกครั้ง โดยปรับตารางในหน่วยความจำของโพรเซสนี้เท่านั้น ใช้ตัวเปิดปกติของเกมเมื่อต้องการลองเรทเดิมและกฎเลือกแถวหายากสุด การเก็บของ การสวมและการบันทึกยังให้เซิร์ฟเวอร์ตัดสินตามปกติ
+
+1. ตั้งชื่อ เดินด้วย WASD หรือคลิกขวา คลิกซ้ายโจมตี เดินทับไอเทมที่ตก
+2. กด I ดู[กระเป๋า](screens-oak-gear/bag.png) คลิกไอเทมแล้วกดสวมใส่ ทั้งสามชิ้นใส่ได้ตั้งแต่เลเวล 1
+3. คลิกรูปมุมซ้ายบน เทียบรูปตัวละคร ช่องอุปกรณ์ และตัวในแผนที่ ตรวจ [Warrior](screens-oak-gear/warrior.png) · [Mage](screens-oak-gear/mage.png) · [Archer](screens-oak-gear/archer.png)
+4. รีโหลดหน้าเดิมในโปรไฟล์เดิม ตรวจของที่สวมครบสามช่อง คลิกช่องที่สวมแล้วกดถอดทีละชิ้น ภาพและของในกระเป๋าต้องกลับตามช่องจริง
+
+## การเชื่อมงาน
+
+- `packages/shared/src/data/items.ts` และข้อมูลอ้างอิงใน data/Monster กับ data/Item เปลี่ยนชื่อที่แสดงของหมวกเดิม เก็บรหัสเดิมทั้งหมด ไม่มี migration ข้อความใหม่ หรือการแก้ค่าสเตตัส เลเวล ราคาและอัตราดรอปปกติ
+- `packages/client/public/art/outfit03` เก็บภาพที่เลือกไว้ตรงกับต้นฉบับ ตรวจไบต์ผ่าน `packages/client/test/equipment-icons.test.ts` ตัวเลือก `art/ui/item-art.ts` ใช้ร่วมกับของตก เก็บ กระเป๋า ร้านและช่องสวม
+- `logic/warrior-look.ts` อ่านของที่สวมของเราและผู้เล่นอื่น ใช้บิตแสดงผลแยกอิสระ `art/world/outfit03.mjs` ใช้กับพรีวิวและเกม ตัววาด Warrior, Mage และ Archer ใช้ข้อต่อเดิม รูปมุมจอและหน้าต่างตัวละครอ่านชุดเดียวกัน
+- ต้นฉบับโครงใน `previews/mage-folio/rig.mjs` และ `previews/archer-a-rig/rig.mjs` สร้างไฟล์ฝั่งเกมด้วย `node tools/mage-art.mjs` และ `node tools/archer-art.mjs` ตัวอย่าง G7.53–54 สร้างใหม่โดยเพิ่ม `--write` ต่อท้ายคำสั่งตรวจตัวอย่าง
+- G7.15 / G7-c1 ยังคงงานเปลี่ยนอาชีพถาวรและอุปกรณ์อื่น ๆ ห้องนี้ใช้ตัวเลือกอาชีพทดสอบ ไม่มีการเปลี่ยนคลาสถาวร
+
+## ผลตรวจ
+
+Chrome ในเครื่องผ่านการล่า เก็บ กดสวมจากกระเป๋า ตรวจช่องและเข้าใหม่ทั้งสามอาชีพ ตรวจถอดครบทีละชิ้นบน Warrior ภาพในเอกสารมาจากห้องนี้
+
+```sh
+npm run typecheck
+npm run build
+node --import tsx --test --test-concurrency=3 "packages/client/test/**/*.test.ts"
+node --import tsx --test --test-name-pattern="ตารางดรอป" packages/server/test/youngleaf/youngleaf-data.test.ts
+node previews/trainee-motion/build.mjs
+node previews/trainee-headwear/build.mjs
+node coord/check-task-board.mjs
+```
+
+ตรวจชนิดข้อมูลและ build ผ่าน มีคำเตือน Vite ขนาดชุดหลัก เทสต์ client ผ่าน 576 ข้าม 1 เทสต์ตารางดรอปผ่าน 2 หลังปรับชื่อในสมุดมอนสเตอร์ การรันเทสต์รวมพบปัญหาเดิม G18.17 / G6-c1 กระต่ายในเกม HP 130 EXP 17 แต่ JSON 144 และ 16 จึงยังไม่ผ่านเทสต์เทียบค่าสเตตัส เก็บค่าต่อสู้เดิมไว้รอการตัดสินใจ
