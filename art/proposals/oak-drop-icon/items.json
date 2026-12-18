@@ -1,0 +1,54 @@
+[
+  {
+    "itemTypeId": "hat.leather-cap",
+    "name": "ผ้าคาดหัวใบโอ๊ก",
+    "slot": "head",
+    "slotName": "ศีรษะ",
+    "minLevel": 1,
+    "icon": "oak-headband.png",
+    "monster": "leaf-slime",
+    "from": "สไลม์ใบไม้",
+    "range": [
+      1,
+      4
+    ],
+    "detail": "ผ้าสีมะกอก · หมุดใบโอ๊กทองเหลือง",
+    "design": "G7.54",
+    "wearStatus": "approved",
+    "iconStatus": "pending-review"
+  },
+  {
+    "itemTypeId": "top.traveler-outfit",
+    "name": "เสื้อนักเดินทาง",
+    "slot": "body",
+    "slotName": "ลำตัว",
+    "minLevel": 1,
+    "icon": "../trainee-drop-icons/traveler-outfit.png",
+    "monster": "sprout-bun",
+    "from": "กระต่ายใบอ่อน",
+    "range": [
+      3,
+      6
+    ],
+    "detail": "ฮู้ดพับ · เกราะไหล่ใบโอ๊ก · เข็มขัดหนัง",
+    "design": "G7.50-03",
+    "iconStatus": "approved"
+  },
+  {
+    "itemTypeId": "bottom.traveler-pants",
+    "name": "กางเกงนักเดินทาง",
+    "slot": "legs",
+    "slotName": "ขา",
+    "minLevel": 1,
+    "icon": "../trainee-drop-icons/traveler-pants.png",
+    "monster": "puffcap",
+    "from": "เห็ดปุ๊กปิ๊ก",
+    "range": [
+      2,
+      5
+    ],
+    "detail": "ผ้าสีมะกอก · เย็บหนังเสริมเข่าสองข้าง",
+    "design": "G7.50-03",
+    "iconStatus": "approved"
+  }
+]

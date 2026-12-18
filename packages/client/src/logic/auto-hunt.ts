@@ -3,6 +3,7 @@ import { SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
 import { BAG_MAX_STACKS } from "@upclass/shared/data/bag-cap.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { CONTACT_RADIUS } from "./walk-pickup.ts";
+import { ARCHER_RANGE } from "@upclass/shared/data/archer.ts";
 import { MAGE_RANGE } from "@upclass/shared/data/mage.ts";
 import type { HotbarLayout } from "./hotbar-items.ts";
 
@@ -89,7 +90,7 @@ export function huntSupplies(
 type Mob = Point & { id: string; typeId: string; hp: number; maxHp: number; shield?: number; shieldMax?: number };
 type Drop = Point & { id:string; gear:boolean };
 type PlanInput = {
-  me: Point; anchor: Point; mage: boolean; focus?: string | undefined; config: AutoChoice;
+  me: Point; anchor: Point; mage: boolean; archer?: boolean; focus?: string | undefined; config: AutoChoice;
   mobs: Mob[]; drops: Drop[]; ready: {id:string; reach:number}[];
   avoid: (id:string) => boolean; clear: (p:Point) => boolean;
 };
@@ -119,9 +120,9 @@ export function huntOrder(input: PlanInput): HuntOrder {
     return {kind:"wait"};
   }
   const d = distance(me,mob);
-  const reach = mage ? MAGE_RANGE - 20 : 132;
+  const reach = input.archer ? ARCHER_RANGE - 20 : mage ? MAGE_RANGE - 20 : 132;
   const open = clear(mob);
-  if (!mage && open) {
+  if (!input.archer && !mage && open) {
     const skill = ready.find(s => d <= Math.max(s.reach - 18,reach));
     if (skill) return {kind:"attack",target:mob,skill:skill.id};
   }

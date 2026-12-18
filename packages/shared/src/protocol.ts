@@ -11,6 +11,7 @@ import type { ItemStack, QuestRecord, StatBlock, StatId } from "./services.ts";
 export interface JoinOptions {
   /** G5.8 · ignored unless both playtest gates are on. */
   mageTrial?: boolean;
+  archerTrial?: boolean;
   /** รหัสสุ่มที่เก็บในเครื่องผู้เล่น ใช้แทนบัญชีจนถึงวง 4 ห้ามแสดงให้ผู้เล่นอื่นเห็น */
   playerKey: string;
   /** ชื่อตัวละครที่แสดงบนหัว */
@@ -406,6 +407,8 @@ export type AreaShape =
  * ฝั่งภาพเริ่มท่าและวาดวงเตือนจากข้อความนี้ ส่วนผลรอ HitEvent
  */
 export interface MageBoltEvent {
+  /** Existing launch channel. Unmarked events remain Mage bolts. */
+  projectile?: "arrow";
   actionId: string;
   actorId: string;
   targetId: string;

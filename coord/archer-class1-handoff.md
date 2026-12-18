@@ -2,15 +2,21 @@
 
 [กระดาน G5.25](../task-board.md#archer) · [SOP สร้างตัวละคร](../docs/character-creation-sop.md) · [มาตรฐานอุปกรณ์ S15](../docs/23-character-equipment-standard.md)
 
+## 19 ธ.ค. 2026 · ขั้น 7 เล่นร่วมกันในเกมหลัก
+
+**G5.31 · พร้อมให้ลองในเกมหลักบนเครื่อง** [วิธีเข้าและตรวจ](archer-shared-playtest.md) · [คลิปเกมหลัก](screens-archer-game/Archer-Game-07.mp4) · [หน้าเลือก](screens-archer-game/picker.png) · [สามคลาสในทุ่ง](screens-archer-game/shared.png) · [เดินยิง](screens-archer-game/flight.png)
+
+Codex · `codex/archer-shared-playtest` · โค้ด ecdf5d6e และ 108f8dcb · เซฟทดสอบแยก เลือก Archer ในหน้าร่วมกับ Warrior และ Mage แชมป์รับรุ่นเดินยิง G5.30 แล้ว รอทดลองรุ่นนี้และให้หัวหน้า Claude ตรวจรวมเข้า main ตามกติกาทีม
+
 ## 19 ธ.ค. 2026 · ขั้น 6 ทดลองล่ามอน
 
-**G5.30 · รอแชมป์ทดลอง** [วิธีเปิดและการควบคุม](../previews/archer-field/README.md) · [คลิปเล่นจริง](screens-archer-field/Archer-Field-06.mp4) · [ตอนมอนเข้าประชิด](screens-archer-field/close.png) · [สลับอุปกรณ์](screens-archer-field/kit.png)
+**G5.30 · แชมป์รับการเดินยิงแล้ว** [วิธีเปิดและการควบคุม](../previews/archer-field/README.md) · [คลิปเล่นจริง](screens-archer-field/Archer-Field-06.mp4) · [ตอนมอนเข้าประชิด](screens-archer-field/close.png) · [สลับอุปกรณ์](screens-archer-field/kit.png)
 
 ![ท่ายิงในทุ่งใบอ่อน](screens-archer-field/arrow.png)
 
 แชมป์รับแสงขาว G5.29 แล้ว ลองคลิกกระต่ายทางซ้ายล่าง กด D ถอยสั้น ๆ แล้วปล่อยให้มอนวิ่งตาม ใช้ Q เลือกเป้าตัวใกล้สุดในระยะ Esc ปลดล็อก และ R เริ่มรอบใหม่
 
-Codex · codex/archer-field-six · 6918e847 · พรีวิวแยกบน 127.0.0.1 พอร์ต 5326 ใช้ผังและมอนของเกม เซิร์ฟเวอร์ชั่วคราวประมวลผลการยิง ตรวจ 19 กรณีและทดสอบผ่านเบราว์เซอร์ ค่าระยะยิงและดาเมจยังเป็นข้อเสนอ ไม่มีการแก้เซฟหรือเชื่อมเกมหลัก รอรับการควบคุมก่อน G5.31
+Codex · codex/archer-field-six · 6918e847 · พรีวิวแยกบน 127.0.0.1 พอร์ต 5326 ใช้ผังและมอนของเกม เซิร์ฟเวอร์ชั่วคราวประมวลผลการยิง ตรวจ 19 กรณีและทดสอบผ่านเบราว์เซอร์ ค่าระยะยิงและดาเมจยังเป็นข้อเสนอ ไม่มีการแก้เซฟหรือเชื่อมเกมหลัก แชมป์รับการควบคุมแล้ว ต่อ G5.31
 
 ## 19 ธ.ค. 2026 · ขั้น 5 แสงลูกศรขาว
 
@@ -168,6 +174,7 @@ node previews/archer-a-rig/check.mjs
 | 19 ธ.ค. 2026 · G5.26 | [ขั้น 3](screens-archer-a/Archer-03.mp4) | ผ่าน · รับท่าเดิน | รอตรวจท่ายิง | G5.28 ปิดเอฟเฟกต์ก่อน |
 | 19 ธ.ค. 2026 · G5.28 | [ขั้น 4 รุ่น 04](screens-archer-a/Archer-Shot-04.mp4) | ผ่าน · รับท่ายิงและเลือกแสงขาว | ตรวจแสงตอนยิงและกระทบ | G5.29 |
 | 19 ธ.ค. 2026 · G5.29 | [ขั้น 5 รุ่น 05](screens-archer-a/Archer-FX-05.mp4) | ผ่าน · รับเอฟเฟกต์ | ตรวจการเดินยิง | G5.30 |
-| 19 ธ.ค. 2026 · G5.30 | [ขั้น 6 รุ่น 06](screens-archer-field/Archer-Field-06.mp4) | รับท่าและแสง | รอทดลองเดิน หัน ยิงมอน | G5.31 เมื่อรับการควบคุม |
+| 19 ธ.ค. 2026 · G5.30 | [ขั้น 6 รุ่น 06](screens-archer-field/Archer-Field-06.mp4) | ผ่าน · รับการเดินยิง | ย้ายไปทดสอบในเกมหลัก | G5.31 |
+| 19 ธ.ค. 2026 · G5.31 | [ขั้น 7 ร่วมทุ่ง](archer-shared-playtest.md) | รอรับรุ่นเกมหลัก | ทดลองเดินยิงและเก็บ EXP กับเซฟแยก | หัวหน้า Claude ตรวจรวม |
 
 Codex · `codex/archer-a-choice` บันทึกผล G5.25 และขั้นถัดไป G5.26 ใน `coord/archer-class1-handoff.md` และแถว Archer บนกระดาน รูปต้นแบบมาจาก `codex/archer-stills-v1` ไม่มีการจองชื่อข้อความ ไอเทม NPC หรือฐานข้อมูล

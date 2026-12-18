@@ -2,6 +2,7 @@ import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import type { ColyseusTestServer } from "@colyseus/testing";
 import { C2S, S2C, FIRST_MAP, type MageBoltEvent } from "@upclass/shared";
+import { ARCHER_BASIC } from "@upclass/shared/data/archer.ts";
 import { MAGE_BASIC, MAGE_PERIOD_MS } from "@upclass/shared/data/mage.ts";
 import { emptyCollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { createServer } from "../../src/app.ts";
@@ -22,8 +23,8 @@ after(async () => {
   await server.shutdown();
 });
 
-async function enter(room: FieldRoom, mageTrial = true, playerKey = newRequestId("mage-test-player")) {
-  const sdk = await server.sdk.joinById(room.roomId, {playerKey,name:"Test",mageTrial});
+async function enter(room: FieldRoom, mageTrial = true, playerKey = newRequestId("mage-test-player"), archerTrial = false) {
+  const sdk = await server.sdk.joinById(room.roomId, {playerKey,name:"Test",mageTrial,archerTrial});
   const player = watch(sdk);
   const bolts: MageBoltEvent[] = [];
   sdk.onMessage(S2C.mageBolt,(b: MageBoltEvent)=>bolts.push(b));
@@ -151,5 +152,91 @@ test("buffered cast rate and normal EXP path, no extra reward after death",async
   await room.settleSaves();
   assert.equal(p.rewards.length,1);
   assert.equal(p.rewards[0]!.expGained,12);
+  assert.equal(room.state.players.get(p.sessionId)!.exp,12);
+});
+
+test("G5.31 opt-in Archer uses a third identity and cannot use Warrior skills", async () => {
+  const {room}=await setup(), key=newRequestId("same-key");
+  setPlaytest(false);
+  const warrior=await enter(room,false,key,true);
+  assert.equal(room.state.players.get(warrior.sessionId)?.archerTrial,false);
+  setPlaytest(true);
+  const mage=await enter(room,true,key);
+  const archer=await enter(room,false,key,true);
+  assert.equal(room.state.players.size,3);
+  const me=room.state.players.get(archer.sessionId)!;
+  assert.equal(me.archerTrial,true);
+  assert.equal(me.mageTrial,false);
+  assert.equal(room.state.players.get(mage.sessionId)?.archerTrial,false);
+  await sendAndWait(room,archer,C2S.learnSkills,{requestId:newRequestId(),ranks:{"warrior.thrust":1}});
+  await sendAndWait(room,archer,C2S.attack,{requestId:newRequestId(),kind:"skill",targetId:"slime-1",aimX:1410,aimY:800});
+  await cast(room,archer,"missing");
+  await until(()=>archer.rejected.length===3);
+  assert.equal(archer.actions.length,0);
+});
+
+test("G5.31 walking Archer releases once at 444 ms and all three clients agree on the hit",async()=>{
+  const {room}=await setup(), archer=await enter(room,false,undefined,true);
+  const mage=await enter(room),warrior=await enter(room,false);
+  await sendAndWait(room,archer,C2S.input,{seq:1,moveX:0,moveY:1});
+  const id=newRequestId();
+  await cast(room,archer,"slime-1",id);
+  await cast(room,archer,"slime-1",id);
+  room.advance(400);
+  assert.equal(archer.bolts.length,0);
+  room.advance(100);
+  await until(()=>archer.bolts.length===1);
+  const event=archer.bolts[0]!,action=archer.actions[0]!;
+  assert.equal(action.moveId,ARCHER_BASIC.moveId);
+  assert.equal(event.projectile,"arrow");
+  assert.equal(event.launchedAt-action.startedAt,444);
+  assert.ok(event.y>765);
+  assert.equal(room.monster("slime-1")!.state.shield,42);
+  await sendAndWait(room,archer,C2S.mageCancel,{});
+  room.advance(500);
+  await until(()=>[warrior,mage,archer].every(p=>p.hits.length===1));
+  for(const viewer of [warrior,mage]){
+    assert.deepEqual(viewer.bolts,archer.bolts);
+    assert.deepEqual(viewer.hits,archer.hits);
+  }
+  assert.equal(archer.hits[0]!.targetId,"slime-1");
+  assert.ok(archer.hits[0]!.absorbed!>0);
+});
+
+for(const mode of ["left-hand","right-hand","range","dash","cancel","respawn"] as const){
+  test("G5.31 prevents invalid arrow damage on "+mode,async()=>{
+    const {room}=await setup(), p=await enter(room,false,undefined,true);
+    const me=room.state.players.get(p.sessionId)!, m=room.monster("slime-1")!;
+    await cast(room,p);
+    room.advance(mode==="respawn"?500:300);
+    if(mode==="respawn")m.spawnSeq++;
+    if(mode==="range")me.x-=200;
+    if(mode==="left-hand"||mode==="right-hand")me.gear.set(mode,"test-weapon");
+    if(mode==="cancel")await sendAndWait(room,p,C2S.mageCancel,{});
+    if(mode==="dash")await sendAndWait(room,p,C2S.dash,{seq:1,dirX:1,dirY:0});
+    room.advance(950);
+    assert.equal(m.state.shield,42);
+    assert.equal(p.hits.length,0);
+  });
+}
+
+test("G5.31 buffered shots keep 800 ms period and killing a monster earns EXP once",async()=>{
+  const {room}=await setup(),p=await enter(room,false,undefined,true);
+  const m=room.monster("slime-1")!;
+  await cast(room,p);
+  room.advance(720);
+  await cast(room,p);
+  room.advance(200);
+  await until(()=>p.actions.length>=2);
+  assert.equal(p.actions[1]!.startedAt-p.actions[0]!.startedAt,800);
+  for(let n=0;n<15&&m.alive;n++){
+    room.advance(850);
+    if(m.alive)await cast(room,p);
+  }
+  await until(()=>p.rewards.length===1);
+  await cast(room,p);
+  room.advance(1200);
+  await room.settleSaves();
+  assert.equal(p.rewards.length,1);
   assert.equal(room.state.players.get(p.sessionId)!.exp,12);
 });

@@ -36,6 +36,7 @@ import { pickNearestInReach, skillReach } from "@upclass/shared/rules/combat.ts"
 import { WARRIOR_THRUST } from "@upclass/shared/data/warrior.ts";
 import { canPayMp, REJECT_NO_MP } from "@upclass/shared/rules/mana.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
+import { ARCHER_BASIC, ARCHER_RANGE, rangedTrial } from "@upclass/shared/data/archer.ts";
 import { MAGE_BASIC, MAGE_PERIOD_MS, MAGE_RANGE } from "@upclass/shared/data/mage.ts";
 import { GAME_RULES, TUNING } from "../config/tuning.ts";
 import { reviveView } from "../logic/field-revive.ts";
@@ -134,7 +135,7 @@ const HOTBAR_KEY_NAMES: ReadonlyArray<[HotbarKeyName, string]> = [
 ];
 /** Q = ใช้สกิลในช่อง 1 (หัวหน้าตกลงเฟส 2 · ค่าเริ่มต้นช่อง 1 = ดาบกวาด ผู้เล่นเห็นเหมือนเดิม) */
 const Q_SLOT_KEY = "1";
-const MAGE_HELP = "WASD หรือคลิกขวา เดิน · คลิกมอนเพื่อล็อกยิง · Q ตัวใกล้ · Esc เลิกล็อก · Shift พุ่ง · เดินทับเพื่อเก็บของ";
+const RANGED_HELP = "WASD หรือคลิกขวา เดิน · คลิกมอนเพื่อล็อกยิง · Q ตัวใกล้ · Esc เลิกล็อก · Shift พุ่ง · เดินทับเพื่อเก็บของ";
 /** (แชมป์ 1.2.8) ปุ่มที่ทำงานครั้งต่อการกด (ไม่ใช่กดค้าง) · นับจากเหตุการณ์กดลงทั้งหมด ไม่ใช้ JustDown (logic/key-taps.ts) */
 /** (G11.19 แชมป์ ทีม E) O = เปิด/ปิดรายชื่อเพื่อน (ยังไม่มีปุ่มในเมนู HUD) */
 const ONE_SHOT_KEYS = ["Q", "ESC", "E", "O", "SHIFT", "F8", "F9"] as const satisfies readonly KeyName[];
@@ -611,7 +612,7 @@ export class FieldScene extends Phaser.Scene {
         this.clickMove.cancel("replaced", this.selfPos(), performance.now());
         this.rightClick = undefined;
         this.basicQueuedAt = Number.NEGATIVE_INFINITY;
-        this.releaseMage();
+        this.releaseRanged();
         this.targetIfChanged(undefined);
       },
       act: (order,now) => this.huntInput(order,now),
@@ -666,7 +667,7 @@ export class FieldScene extends Phaser.Scene {
       l.on("reconnected", () => this.onReconnected()),
       l.on("roomChanged", () => this.onRoomChanged()),
       l.on("action", (e) => this.onAction(e)),
-      l.on("mageBolt", (e) => { if (!document.hidden) this.world.mageBolt?.(e, Math.max(0, this.serverNow-e.launchedAt)); }),
+      l.on("mageBolt", (e) => { if (!document.hidden) this.world.rangedBolt?.(e, Math.max(0, this.serverNow-e.launchedAt)); }),
       l.on("hit", (e) => this.onHit(e)),
       l.on("reward", (e) => this.onReward(e)),
       // (ลูกทีม ก 14 ธ.ค.) เก็บแค่มานาไว้ทาย "no-mp" ก่อนส่งสกิล
@@ -814,7 +815,7 @@ export class FieldScene extends Phaser.Scene {
       // นอกเมืองเปิดได้แค่รายการภารกิจจากตัวติดตาม (อ่านอย่างเดียว) Esc ปิด
       if (esc) {
         this.board?.close();
-        if (this.isMage()) this.releaseMage();
+        if (this.isRanged()) this.releaseRanged();
       }
       if (this.auto.active) {
         if (!this.castDuringAuto(now, connected, skillPressed)) this.auto.tick(now);
@@ -877,7 +878,7 @@ export class FieldScene extends Phaser.Scene {
     }
     this.talk?.close();
     this.board?.close();
-    const help = this.town ? TH.helpTown : this.isMage() ? MAGE_HELP : TH.help;
+    const help = this.town ? TH.helpTown : this.isRanged() ? RANGED_HELP : TH.help;
     this.hud.setHelp(this.link.isFake ? `${help}\n${TH.helpFake}` : help);
     this.hud.setCombatAvailable?.(!this.town);
     this.hud.setLockAvailable?.(this.lockAvailable());
@@ -946,6 +947,7 @@ export class FieldScene extends Phaser.Scene {
       r.sprite.setLifePose?.(this.poseOf(key, p));
       // (G16.8) ชุดบนตัวคนอื่นจาก PlayerState.gear (ทีม B · G7.16) · ยังไม่มีฟิลด์ = ชุดเริ่มต้น
       r.sprite.setMageTrial?.(!!p.mageTrial);
+      r.sprite.setArcherTrial?.(!!p.archerTrial);
       r.sprite.setGear?.(gearOfRemote(p));
       // (V108) บัฟตั้งโล่ของคนอื่น · ระดับภาพจาก guardDefPct
       r.sprite.setWard?.((p.guardUntil ?? 0) - this.serverNow, wardRankOf(p.guardDefPct));
@@ -970,7 +972,7 @@ export class FieldScene extends Phaser.Scene {
     if (!this.self || this.self.key !== sid) {
       this.self?.sprite.destroy();
       this.self = { key: sid, sprite: this.world.createPlayer({ id: sid, isSelf: true }) };
-      if (mine.mageTrial && !this.town) this.hud.setHelp(MAGE_HELP);
+      if (rangedTrial(mine) && !this.town) this.hud.setHelp(RANGED_HELP);
       this.self.sprite.setGear?.(gearOfEquipped(this.equipped));
       this.predictor.reset(mine.x, mine.y, now);
       this.cameras.main.centerOn(mine.x, mine.y);
@@ -1032,6 +1034,7 @@ export class FieldScene extends Phaser.Scene {
     if ((dir.x !== 0 || dir.y !== 0) && now >= this.facingLockedUntil && pose.kind === "alive") this.selfFacing = Math.atan2(dir.y, dir.x);
     const s = this.self.sprite;
     s.setMageTrial?.(!!mine.mageTrial);
+    s.setArcherTrial?.(!!mine.archerTrial);
     s.setPosition(this.predictor.x, this.predictor.y);
     s.setFacing(this.selfFacing);
     s.setHp(mine.hp, mine.maxHp);
@@ -1158,8 +1161,8 @@ export class FieldScene extends Phaser.Scene {
       else if (e?.kind === "skill" && !this.town) skill ??= this.hotbar.usableSkillAt(key);
     };
     for (const tap of this.keyTaps.takeAll(HOTBAR_TAPS)) {
-      if (this.isMage() && (tap === "Q" || (tap === Q_SLOT_KEY && this.hotbar.skillAt(Q_SLOT_KEY)))) {
-        this.mageNearest = true;
+      if (this.isRanged() && (tap === "Q" || (tap === Q_SLOT_KEY && this.hotbar.skillAt(Q_SLOT_KEY)))) {
+        this.rangedNearest = true;
         continue;
       }
       if (tap !== "Q") press(tap);
@@ -1170,7 +1173,7 @@ export class FieldScene extends Phaser.Scene {
     // (G5.19) R T G B Y: สกิลตายตัว ไม่ผูกกับช่องลัด · ในเมืองเงียบเหมือน Q · ยังไม่ได้เรียน = บอกแล้วไม่ส่ง
     for (const tap of this.keyTaps.takeAll(SKILL_TAPS)) {
       const id = SKILL_KEYS.find(([key]) => key === tap)?.[1];
-      if (id !== undefined && !this.town && !this.isMage()) skill ??= this.hotbar.usableSkill(id);
+      if (id !== undefined && !this.town && !this.isRanged()) skill ??= this.hotbar.usableSkill(id);
     }
     return skill;
   }
@@ -1181,78 +1184,83 @@ export class FieldScene extends Phaser.Scene {
     return cooldownFace(this.gate.skillReadyAtServer(skillId) - this.serverNow, getMove(skillId)?.cooldownMs ?? 0);
   }
 
-  private mageLock?: string;
-  private mageReady = 0;
-  private mageRequest?: string;
-  private mageNearest = false;
-  private mageNoticeAt = 0;
+  private rangedLock?: string;
+  private rangedReady = 0;
+  private rangedRequest?: string;
+  private rangedNearest = false;
+  private rangedNoticeAt = 0;
 
-  private isMage(): boolean {
+  private rangedPlayer() {
     const sid = this.link.sessionId;
-    return !!sid && !this.town && !!this.link.state?.players?.get(sid)?.mageTrial;
+    return sid && !this.town ? this.link.state?.players?.get(sid) : undefined;
   }
 
-  private releaseMage(): void {
-    if (this.mageLock) {
+  private isRanged(): boolean { return rangedTrial(this.rangedPlayer()); }
+
+  private releaseRanged(): void {
+    if (this.rangedLock) {
       this.link.cancelMage?.();
-      if (this.self) this.world.cancelMage?.(this.self.key);
-      this.monsters.get(this.mageLock)?.sprite.setTargeted(false);
+      if (this.self) this.world.cancelRanged?.(this.self.key);
+      this.monsters.get(this.rangedLock)?.sprite.setTargeted(false);
       this.targetedId = undefined;
     }
-    this.mageLock = undefined;
-    this.mageRequest = undefined;
-    this.mageNearest = false;
+    this.rangedLock = undefined;
+    this.rangedRequest = undefined;
+    this.rangedNearest = false;
   }
 
-  private mageInput(now: number, mouse: Vec2, connected: boolean): void {
+  private rangedInput(now: number, mouse: Vec2, connected: boolean): void {
     const me = this.selfPos();
     const click = now - this.basicQueuedAt <= CLICK_BUFFER_MS;
     this.basicQueuedAt = Number.NEGATIVE_INFINITY;
     if (!me || !connected || this.selfPose.kind !== "alive" || this.transferTo !== undefined || (document.hidden && !this.auto.active)) {
-      this.releaseMage();
+      this.releaseRanged();
       return;
     }
     const hint = (message: string) => {
-      if (now < this.mageNoticeAt) return;
+      if (now < this.rangedNoticeAt) return;
       this.hud.notice(message, "info");
-      this.mageNoticeAt = now + 1600;
+      this.rangedNoticeAt = now + 1600;
     };
-    if (click || this.mageNearest) {
-      const nearest = this.mageNearest;
-      this.mageNearest = false;
+    const archer = this.rangedPlayer()?.archerTrial;
+    const reach = archer ? ARCHER_RANGE : MAGE_RANGE;
+    if (click || this.rangedNearest) {
+      const nearest = this.rangedNearest;
+      this.rangedNearest = false;
       let selected: string | undefined;
-      let best = nearest ? MAGE_RANGE + .01 : 54;
+      let best = nearest ? reach + .01 : 54;
       for (const t of this.targetCandidates()) {
         if (!t.alive) continue;
         const d = nearest ? Math.hypot(t.x-me.x,t.y-me.y) : Math.hypot(t.x-mouse.x,(t.y-33-mouse.y)*.88);
         if (d < best) { best = d; selected = t.id; }
       }
-      if (selected !== this.mageLock) this.releaseMage();
-      this.mageLock = selected;
-      if (nearest && !selected) hint("ยังไม่มีมอนสเตอร์ในระยะคทา");
+      if (selected !== this.rangedLock) this.releaseRanged();
+      this.rangedLock = selected;
+      if (nearest && !selected) hint("ยังไม่มีมอนสเตอร์ในระยะยิง");
     }
-    const id = this.mageLock;
+    const id = this.rangedLock;
     if (!id) return;
     const target = this.monsters.get(id);
-    if (!target || !this.isAliveMonster(id)) return this.releaseMage();
+    if (!target || !this.isAliveMonster(id)) return this.releaseRanged();
     target.sprite.setTargeted(true);
     this.targetedId = id;
     const dx = target.rx-me.x, dy = target.ry-me.y;
     const d = Math.hypot(dx,dy);
-    if (d > 1100) return this.releaseMage();
+    if (d > 1100) return this.releaseRanged();
     this.selfFacing = Math.atan2(dy,dx);
-    if (d > MAGE_RANGE) { hint("เข้าใกล้เป้าหมายอีกนิดเพื่อยิงเวท"); return; }
-    if (gearOfEquipped(this.equipped)["right-hand"]) {
-      hint("ถอดอาวุธมือขวาเพื่อกลับไปถือคทาทดลอง");
-      return this.releaseMage();
+    if (d > reach) { hint("เข้าใกล้เป้าหมายอีกนิดเพื่อยิง"); return; }
+    const gear = gearOfEquipped(this.equipped);
+    if (gear["right-hand"] || (archer && gear["left-hand"])) {
+      hint(archer ? "ถอดของทั้งสองมือเพื่อกลับไปใช้ธนู" : "ถอดอาวุธมือขวาเพื่อกลับไปถือคทาทดลอง");
+      return this.releaseRanged();
     }
-    if (this.serverNow < this.mageReady) return;
+    if (this.serverNow < this.rangedReady) return;
     const requestId = this.newRequestId();
     if (this.link.sendAttack({kind:"basic",requestId,targetId:id,aimX:Math.round(target.rx),aimY:Math.round(target.ry)})) {
-      this.mageRequest = requestId;
+      this.rangedRequest = requestId;
       this.stopMapWalk(performance.now());
       // Confirmation replaces this timeout with the authoritative cast clock.
-      this.mageReady = this.serverNow + 1300;
+      this.rangedReady = this.serverNow + 1300;
     }
   }
 
@@ -1260,7 +1268,7 @@ export class FieldScene extends Phaser.Scene {
     const me = this.selfPos();
     if (!me || this.selfPose.kind !== "alive") return false;
     if (order.kind !== "attack") {
-      if (this.mageLock) this.releaseMage();
+      if (this.rangedLock) this.releaseRanged();
       this.targetIfChanged(undefined);
     }
     if (order.kind === "approach") {
@@ -1277,12 +1285,12 @@ export class FieldScene extends Phaser.Scene {
     if (order.kind === "pickup") this.tryPickup(now, order.id);
     if (order.kind === "attack") {
       const target = order.target;
-      if (this.isMage()) {
-        if (this.mageLock !== target.id) {
-          this.releaseMage();
-          this.mageLock = target.id;
+      if (this.isRanged()) {
+        if (this.rangedLock !== target.id) {
+          this.releaseRanged();
+          this.rangedLock = target.id;
         }
-        this.mageInput(now,target,true);
+        this.rangedInput(now,target,true);
       } else {
         this.targetIfChanged(target.id);
         this.tryAttack(order.skill ? "skill" : "basic",target,target.id,now,true,false,order.skill);
@@ -1294,8 +1302,8 @@ export class FieldScene extends Phaser.Scene {
   /** (G12.10) A skill pressed by hand while AUTO runs: cast it the same way as without AUTO, then AUTO carries on. */
   private castDuringAuto(now: number, connected: boolean, skillPressed: string | undefined): boolean {
     // The mage's Q only re-picks the nearest target; AUTO already chooses targets.
-    if (this.isMage()) {
-      this.mageNearest = false;
+    if (this.isRanged()) {
+      this.rangedNearest = false;
       return false;
     }
     if (skillPressed === undefined || !isSkillMove(skillPressed)) return false;
@@ -1311,8 +1319,8 @@ export class FieldScene extends Phaser.Scene {
     const me = this.selfPos();
 
     // ตีปกติล็อกตัวที่ใกล้เมาส์ · สกิล (Q) ล็อกตัวที่ใกล้ตัวละครที่สุดในระยะสกิล (เจ้าของสั่ง 14 ธ.ค.)
-    if (this.isMage()) {
-      this.mageInput(now, mouse, connected);
+    if (this.isRanged()) {
+      this.rangedInput(now, mouse, connected);
       return;
     }
     const target = me ? pickNearestTarget(this.targetCandidates(), mouse, me, TUNING.targetSearchRange) : undefined;
@@ -1648,16 +1656,17 @@ export class FieldScene extends Phaser.Scene {
     this.actionActors.set(e.actionId, e.actorId);
     if (this.actionActors.size > ACTION_ACTORS_MAX) this.actionActors.delete(this.actionActors.keys().next().value!);
     const own = e.actorId === this.link.sessionId;
-    if (e.moveId === MAGE_BASIC.moveId && e.actorKind === "player") {
+    if ((e.moveId === MAGE_BASIC.moveId || e.moveId === ARCHER_BASIC.moveId) && e.actorKind === "player") {
+      const duration = e.moveId === ARCHER_BASIC.moveId ? ARCHER_BASIC.durationMs : MAGE_PERIOD_MS;
       if (own) {
-        this.mageRequest = undefined;
-        this.mageReady = e.startedAt + MAGE_PERIOD_MS - Math.max(0,GAME_RULES.inputBufferMs-TUNING.sendSafetyMs);
+        this.rangedRequest = undefined;
+        this.rangedReady = e.startedAt + duration - Math.max(0,GAME_RULES.inputBufferMs-TUNING.sendSafetyMs);
         const local = performance.now();
         this.selfAttackFrom = this.toLocal(e.startedAt,local);
-        this.selfAttackUntil = this.toLocal(e.startedAt+MAGE_PERIOD_MS,local);
+        this.selfAttackUntil = this.toLocal(e.startedAt+duration,local);
         this.facingLockedUntil = this.selfAttackUntil;
       }
-      if (!document.hidden && (!own || this.mageLock === e.targetId)) this.world.mageCast?.(e,Math.max(0,this.serverNow-e.startedAt));
+      if (!document.hidden && (!own || this.rangedLock === e.targetId)) this.world.rangedCast?.(e,Math.max(0,this.serverNow-e.startedAt));
       this.noteSwing({at:performance.now(),own,moveId:e.moveId,actorId:e.actorId,actionId:e.actionId,angle:e.angle ?? 0,targetId:e.targetId});
       return;
     }
@@ -1751,7 +1760,7 @@ export class FieldScene extends Phaser.Scene {
       this.duplicateHitsIgnored++;
       return;
     }
-    this.world.mageImpact?.(e.actionId);
+    this.world.rangedImpact?.(e.actionId);
     const onSelf = e.targetId === this.link.sessionId;
     const at = document.hidden ? undefined : onSelf ? this.selfPos() : this.entityPos(e.targetId);
     this.hitLog.push({
@@ -1860,13 +1869,13 @@ export class FieldScene extends Phaser.Scene {
   }
 
   private onRejected(e: RejectedEvent): void {
-    if (e.requestId && this.mageRequest === e.requestId) {
-      this.mageRequest = undefined;
-      this.mageReady = this.serverNow + 180;
+    if (e.requestId && this.rangedRequest === e.requestId) {
+      this.rangedRequest = undefined;
+      this.rangedReady = this.serverNow + 180;
       if (e.reason === "mage-no-target") {
-        if (performance.now() >= this.mageNoticeAt) {
+        if (performance.now() >= this.rangedNoticeAt) {
           this.hud.notice("ขยับให้พ้นสิ่งกีดขวางหรือเข้าใกล้เป้าหมาย", "info");
-          this.mageNoticeAt = performance.now()+1800;
+          this.rangedNoticeAt = performance.now()+1800;
         }
         return;
       }
@@ -1951,8 +1960,8 @@ export class FieldScene extends Phaser.Scene {
   }
 
   private clearWorld(): void {
-    this.releaseMage();
-    this.mageReady = 0;
+    this.releaseRanged();
+    this.rangedReady = 0;
     this.self?.sprite.destroy();
     this.self = undefined;
     for (const r of this.others.values()) r.sprite.destroy();
@@ -2035,14 +2044,14 @@ export class FieldScene extends Phaser.Scene {
   private updateHud(now: number, state: FieldStateLike | undefined): void {
     const mine = state ? this.myView(state) : undefined;
     if (mine) {
-      const magePortrait = mine.mageTrial ? this.world.magePortrait?.() : undefined;
-      if (magePortrait) this.naming?.setMageImage(magePortrait.url);
-      this.hud.setPlayerStats({ magePortrait, name: mine.name, level: mine.level, exp: mine.exp, expToNext: mine.expToNext, hp: mine.hp, maxHp: mine.maxHp });
+      const rangedPortrait = rangedTrial(mine) ? this.world.rangedPortrait?.(!!mine.archerTrial) : undefined;
+      if (rangedPortrait) this.naming?.setRangedImage(rangedPortrait.url);
+      this.hud.setPlayerStats({ rangedPortrait, name: mine.name, level: mine.level, exp: mine.exp, expToNext: mine.expToNext, hp: mine.hp, maxHp: mine.maxHp });
     }
     const left = Math.max(0, this.gate.skillReadyAtServer() - this.serverNow);
     this.hud.setSkillText(left > 0 ? TH.skillWait(formatSeconds(left)) : TH.skillReady, left === 0);
     this.hud.setCooldown?.("skill1", left, getMove(GAME_RULES.skillMoveId)?.cooldownMs ?? 0);
-    if (this.isMage()) this.hud.setCooldown?.("basic", Math.max(0, this.selfAttackUntil-now), MAGE_PERIOD_MS);
+    if (this.isRanged()) this.hud.setCooldown?.("basic", Math.max(0, this.selfAttackUntil-now), this.rangedPlayer()?.archerTrial ? ARCHER_BASIC.durationMs : MAGE_PERIOD_MS);
     else this.hud.setCooldown?.("basic", 0, 0);
     this.updateDashHud();
     if (state && now - this.lastMinimapAt >= 200) {
@@ -2288,9 +2297,9 @@ export class FieldScene extends Phaser.Scene {
    * ฝั่งเกมทำตาม: เดินเร็วปกติทันที (ไม่ช้าลงเพราะท่าตี) และลืมคำขอตีที่ถูกทิ้ง ตีต่อได้ทันทีหลังพุ่ง
    */
   private cutAttackForDash(now: number): void {
-    if (this.isMage() && this.self) {
-      this.world.cancelMage?.(this.self.key);
-      this.mageReady = Math.max(this.mageReady,this.serverNow+DASH.durationMs);
+    if (this.isRanged() && this.self) {
+      this.world.cancelRanged?.(this.self.key);
+      this.rangedReady = Math.max(this.rangedReady,this.serverNow+DASH.durationMs);
     }
     const dropped = this.gate.cutForDash(this.serverNow + this.link.rttMs() / 2);
     if (dropped && this.pendingAttacks.take(dropped)) this.forgetAttack(dropped);

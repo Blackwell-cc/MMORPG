@@ -1,8 +1,9 @@
+import archer from "./archer.png?url";
 import mage from "../../../art/proposals/mage-b-fit/idle.png?url";
 
-type Job = "warrior" | "mage";
+type Job = "warrior" | "mage" | "archer";
 type Card = Job | "extra";
-const jobs = { warrior: "Warrior", mage: "Mage" };
+const jobs = { warrior: "Warrior", mage: "Mage", archer: "Archer" };
 const cards = document.querySelectorAll<HTMLButtonElement>("[data-card]");
 const options = document.querySelectorAll<HTMLButtonElement>("[data-job]");
 const choice = document.querySelector<HTMLElement>("#choice")!;
@@ -10,10 +11,11 @@ const enter = document.querySelector<HTMLButtonElement>("#enter")!;
 const note = document.querySelector<HTMLParagraphElement>("#note")!;
 const lab = document.querySelector<HTMLButtonElement>("#lab")!;
 document.querySelector<HTMLImageElement>("#mage")!.src = mage;
+document.querySelector<HTMLImageElement>("#archer")!.src = archer;
 let card: Card = "warrior";
 let extra: Job = "warrior";
 let revision = 0;
-const extraKey = (job: Job) => job === "mage" ? "upclass.extra.shared.mage" : "upclass.extra.warrior";
+const extraKey = (job: Job) => job !== "warrior" ? "upclass.extra.shared." + job : "upclass.extra.warrior";
 
 function select(next: Card) {
   card = next;
@@ -28,7 +30,7 @@ function select(next: Card) {
   note.className = "";
   note.textContent = card === "extra"
     ? "มีช่องสำรองอาชีพละ 1 ช่อง · ตั้งชื่อเมื่อเข้าเกมครั้งแรก"
-    : card === "mage" ? "เล่นร่วมกับ Warrior ในแผนที่เดียวกัน · แยกเซฟตามตัวละคร" : "ใช้เซฟ Warrior เดิมบนเบราว์เซอร์นี้";
+    : card === "archer" ? "คลิกมอนเพื่อล็อกเป้า · เดินและยิงต่อเนื่องได้ด้วย WASD" : card === "mage" ? "เล่นร่วมกับ Warrior ในแผนที่เดียวกัน · แยกเซฟตามตัวละคร" : "ใช้เซฟ Warrior เดิมบนเบราว์เซอร์นี้";
 }
 
 async function launch(target: Job | "lab") {
@@ -39,8 +41,10 @@ async function launch(target: Job | "lab") {
     const reply = await fetch("/__playtest/" + target, { cache: "no-store" });
     if (id !== revision) return;
     if (reply.status !== 204) throw Error();
-    const url = new URL(target === "mage" ? "/?mage=1"
+    const url = new URL(target === "archer" ? "/?archer=1" : target === "mage" ? "/?mage=1"
       : target === "lab" ? "/?port=28914" : "/?play=warrior", location.href);
+    const port = reply.headers.get("X-Playtest-Port");
+    if (port && target !== "lab") url.searchParams.set("port",port);
     if (card === "extra" && target !== "lab") {
       url.searchParams.set("slot", "picker-extra");
       localStorage.setItem(extraKey(target), "1");

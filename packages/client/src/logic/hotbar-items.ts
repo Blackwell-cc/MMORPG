@@ -240,8 +240,10 @@ export class HotbarItems {
     });
   }
 
+  private get rangedSlot() { return /^(mage|archer)\./.test(this.slot); }
+
   private get layoutKey() {
-    return this.slot.startsWith("mage.") ? HOTBAR_LAYOUT_KEY + "." + this.slot : HOTBAR_LAYOUT_KEY;
+    return this.rangedSlot ? HOTBAR_LAYOUT_KEY + "." + this.slot : HOTBAR_LAYOUT_KEY;
   }
 
   private load(): HotbarLayout {
@@ -249,10 +251,10 @@ export class HotbarItems {
     let old: string | null | undefined;
     try {
       raw = this.storage?.getItem(this.layoutKey);
-      if (this.slot.startsWith("mage.")) return parseHotbar(raw) ?? {};
+      if (this.rangedSlot) return parseHotbar(raw) ?? {};
       if (raw === null || raw === undefined) old = this.storage?.getItem(HOTBAR_ITEMS_KEY);
     } catch {
-      return this.slot.startsWith("mage.") ? {} : defaultHotbar(undefined);
+      return this.rangedSlot ? {} : defaultHotbar(undefined);
     }
     return parseHotbar(raw) ?? defaultHotbar(old);
   }
