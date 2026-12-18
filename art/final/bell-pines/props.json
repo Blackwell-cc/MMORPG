@@ -1,0 +1,41 @@
+{
+  "towers": {
+    "file": "../v64/gates/south.webp",
+    "cell": [
+      887,
+      887
+    ],
+    "anchor": [
+      444,
+      805
+    ]
+  },
+  "bell": {
+    "file": "props/bell.webp",
+    "cell": [
+      585,
+      459
+    ]
+  },
+  "lodge": {
+    "file": "props/lodge.webp",
+    "cell": [
+      581,
+      376
+    ]
+  },
+  "pool": {
+    "file": "props/pool.webp",
+    "cell": [
+      569,
+      497
+    ]
+  },
+  "stone": {
+    "file": "props/stone.webp",
+    "cell": [
+      463,
+      434
+    ]
+  }
+}
