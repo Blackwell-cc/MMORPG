@@ -1,7 +1,9 @@
+import { playerBadge } from "./player-badge.ts";
 // แผนที่ใหญ่ (ปุ่ม M เปิด/ปิด, Esc ปิด) · เจ้าของไฟล์: ลูกทีม ค
 // v71 (13 ธ.ค. 2026): กรอบ เข็มทิศ ปุ่มปิด หมุด ป้ายชื่อ ป้าย "ยังไม่เปิด" + กุญแจ และไอคอนคำอธิบาย 4 อัน
 // จากชุด map-ui-v71 ของธาร (coord/map-ui-v71.md) ขนาดตามเดโม previews/journey-v73/travel/travel.css
 // ภาพแผนที่ = WebP v71 ของแมพ (ทั้งแมพ 16:9 เท่าโลก) ป้ายและจุดวางเป็นร้อยละของแมพ ภาพไม่ยืด
+import type { Atlas } from "./atlas.ts";
 import { ensureHudStyle } from "../art/hud/assets.ts";
 import { TH } from "../logic/text-th.ts";
 import { fitWorldMap, labelsUnderMarks, mapPercent, type WorldMapMarker } from "../logic/world-map.ts";
@@ -42,6 +44,8 @@ function img(src: string, className: string, parent?: HTMLElement): HTMLImageEle
 
 export class WorldMap {
   private readonly root: HTMLDivElement;
+  private atlas?: Atlas;
+  private level = 0;
   private readonly frame: HTMLDivElement;
   private readonly title: HTMLHeadingElement;
   private readonly port: HTMLDivElement;
@@ -54,8 +58,6 @@ export class WorldMap {
   private labelSpots: Array<{ node: HTMLDivElement; left: number; top: number; below: boolean }> = [];
   private view?: WorldMapView;
   private viewKey = "";
-  private facing: 1 | -1 = 1;
-  private lastSelfX?: number;
   private lastHost = "";
   private readonly onBackdrop = (e: PointerEvent) => {
     if (e.target === this.root) this.close();
@@ -94,6 +96,27 @@ export class WorldMap {
     const [esc, word] = (rest ?? "Esc ปิด").split(" ");
     el("kbd", "", keys).textContent = esc ?? "Esc";
     keys.append(word ?? "");
+    const continent = el("button", "wmap-continent", keys);
+    continent.type = "button";
+    continent.textContent = "แผนที่โลก";
+    continent.onclick = async () => {
+      if (!this.view || continent.disabled) return;
+      continent.disabled = true;
+      try {
+        const { Atlas } = await import("./atlas.ts");
+        if (!this.isOpen || !this.root.isConnected) return;
+        this.atlas ??= new Atlas(this.root, () => {
+          this.frame.hidden = false;
+          continent.focus();
+        }, () => this.close());
+        this.atlas.open(this.view.mapId, this.level);
+        this.frame.hidden = true;
+      } catch {
+        continent.textContent = "โหลดแผนที่อีกครั้ง";
+      } finally {
+        continent.disabled = false;
+      }
+    };
     const close = el("button", "wmap-close", keys);
     close.type = "button";
     close.setAttribute("aria-label", TH.worldMap.closeLabel);
@@ -107,7 +130,8 @@ export class WorldMap {
     this.labels = el("div", "wmap-layer", this.port);
     this.dots = el("div", "wmap-layer", this.port);
     this.selfMark = el("div", "wmap-self", this.dots);
-    img(mapUiArt(MAP_UI.self), "", this.selfMark);
+    this.selfMark.innerHTML = playerBadge;
+    this.selfMark.setAttribute("aria-label", TH.worldMap.you);
     this.selfMark.hidden = true;
     const foot = el("div", "wmap-foot", this.frame);
     const legend = el("div", "wmap-legend", foot);
@@ -123,6 +147,7 @@ export class WorldMap {
 
   /** เปิดแผนที่ของแมพนี้ (เปิดอยู่แล้วแต่แมพเปลี่ยน วาดป้ายใหม่) */
   open(view: WorldMapView): void {
+    if (this.view?.mapId !== view.mapId) this.atlas?.hide();
     this.setView(view);
     this.root.hidden = false;
     this.lastHost = "";
@@ -130,6 +155,7 @@ export class WorldMap {
   }
 
   close(): void {
+    this.atlas?.hide();
     this.root.hidden = true;
   }
 
@@ -139,16 +165,15 @@ export class WorldMap {
   }
 
   /** ตำแหน่งตัวเราและผู้เล่นอื่น เรียกได้ทุกเฟรม ไม่เปิดอยู่ก็ไม่ทำอะไร */
-  update(self: { x: number; y: number } | undefined, others: readonly WorldMapDot[]): void {
+  update(self: { x: number; y: number } | undefined, others: readonly WorldMapDot[], level = 0): void {
+    if (this.level !== level) { this.level = level; this.atlas?.setLevel(level); }
+    if (this.frame.hidden) { this.atlas?.position(self, others); return; }
     if (!this.isOpen || !this.view) return;
     this.layout();
     const world = this.view;
     if (self) {
-      if (this.lastSelfX !== undefined && Math.abs(self.x - this.lastSelfX) >= 0.5) this.facing = self.x > this.lastSelfX ? 1 : -1;
-      this.lastSelfX = self.x;
       const p = mapPercent(self, world);
       place(this.selfMark, p.left, p.top);
-      this.selfMark.style.setProperty("--flip", String(this.facing));
       this.selfMark.hidden = false;
     } else {
       this.selfMark.hidden = true;
@@ -215,7 +240,6 @@ export class WorldMap {
     const nodes = view.markers.map((m) => this.makeLabel(m, view));
     this.labels.replaceChildren(...nodes);
     this.labelSpots = nodes.map((node, i) => ({ node, ...mapPercent(view.markers[i]!, view), below: node.classList.contains("below") }));
-    this.lastSelfX = undefined;
   }
 
   private makeLabel(m: WorldMapMarker, world: { width: number; height: number }): HTMLDivElement {
@@ -266,7 +290,8 @@ function place(node: HTMLElement, left: number, top: number): void {
 
 function legendItem(parent: HTMLElement, icon: { file: string }, text: string): void {
   const item = el("span", "wmap-legend-item", parent);
-  img(mapUiArt(icon), "", item);
+  if (icon === MAP_UI.self) item.innerHTML = playerBadge;
+  else img(mapUiArt(icon), "", item);
   item.append(text);
 }
 
@@ -286,6 +311,10 @@ function ensureStyle(): void {
 .wmap{position:absolute;inset:0;z-index:50;display:grid;place-items:center;background:#071715aa;backdrop-filter:blur(2.5px);font:600 16px Prompt,Tahoma,sans-serif;color:#fff2cf;user-select:none;-webkit-user-select:none}
 .wmap[hidden],.wmap [hidden]{display:none!important}
 .wmap *{box-sizing:border-box}
+.wmap-legend-item svg{width:19px;height:19px}
+.wmap-continent{padding:6px 14px;border-radius:20px;border:1px solid #ebcc8e;background:#18483f;color:#ffdf99;font:600 15px Prompt,Tahoma,sans-serif;cursor:pointer;white-space:nowrap;margin-right:8px}
+.wmap-continent:hover,.wmap-continent:focus-visible{background:#f8da98;color:#102a26}
+@media(max-width:520px){.wmap-continent{padding:4px 8px;font-size:12px;margin-right:2px}}
 .wmap-frame{--inset:17px;position:relative;isolation:isolate;padding:0 var(--inset);filter:drop-shadow(0 9px 16px #03120ea8)}
 .wmap-frame::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border:48px solid transparent;border-image:${borderImage(mapUiArt(MAP_UI.frame), MAP_UI.frame.nineSlice)}}
 .wmap-head,.wmap-foot,.wmap-heading,.wmap-keys,.wmap-legend,.wmap-legend-item{display:flex;align-items:center}
@@ -328,8 +357,8 @@ function ensureStyle(): void {
 .wmap-label.from-left .wmap-closed{transform:translateX(-14px)}
 .wmap-label.from-right .wmap-closed{transform:translateX(calc(-100% + 14px))}
 .wmap-other{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;background:url("${mapUiArt(MAP_UI.other)}") center/contain no-repeat;filter:drop-shadow(0 1px 2px #0d180d)}
-.wmap-self{position:absolute;width:28px;height:28px;margin:-14px 0 0 -14px;transform:scaleX(var(--flip,1));filter:drop-shadow(0 1px 2px #0d180d);z-index:4}
-.wmap-self img{width:100%;height:100%;display:block}
+.wmap-self{position:absolute;width:28px;height:28px;margin:-14px 0 0 -14px;filter:drop-shadow(0 1px 2px #0d180d);z-index:4}
+.wmap-self svg{width:100%;height:100%;display:block}
 .wmap-foot{height:58px;padding:0 26px 6px 28px;font-size:14px}
 .wmap-legend{gap:24px;color:#efd093;font-weight:500}
 .wmap-legend-item{gap:7px;white-space:nowrap}

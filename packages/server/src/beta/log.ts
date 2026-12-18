@@ -23,6 +23,35 @@ type Writer = (line: string) => void;
 
 let writer: Writer | null = null;
 
+/** (G17.22) ไฟล์บันทึกคู่กับ stdout (npm run beta เปิดใน startBetaRuntime) · บรรทัดเดียวกันทุกตัวอักษร */
+interface LogFileSink {
+  write(line: string): void;
+  flushSync(): void;
+  stats(): { lines: number; errors: number; dropped: number };
+}
+let fileSink: LogFileSink | null = null;
+
+/** ตั้งไฟล์บันทึก (null = เลิกเขียนไฟล์) · คืนตัวเดิม */
+export function setBetaLogFile(sink: LogFileSink | null): LogFileSink | null {
+  const before = fileSink;
+  fileSink = sink;
+  return before;
+}
+
+/** ตัวเลขของไฟล์บันทึกให้ /health · ไม่มีไฟล์ = undefined */
+export function betaLogFileStats(): { lines: number; errors: number; dropped: number } | undefined {
+  return fileSink?.stats();
+}
+
+/** โปรเซสกำลังล้ม: เขียนบรรทัดที่ค้างลงไฟล์ทันที */
+export function flushBetaLogFileSync(): void {
+  try {
+    fileSink?.flushSync();
+  } catch {
+    // ไม่ให้การล้มซ้อนการล้ม
+  }
+}
+
 /** เปิดบันทึก (ไม่ส่ง = พิมพ์ลง stdout) · ส่ง null = ปิด */
 export function enableBetaLog(w: Writer | null = (line) => process.stdout.write(line + "\n")): void {
   writer = w;
@@ -42,10 +71,24 @@ export function betaLog(event: BetaEvent, fields: Record<string, unknown> = {}):
     if (SECRET_FIELDS.has(k) || v === undefined) continue;
     out[k] = v instanceof Error ? `${v.name}: ${v.message}` : v;
   }
+  let line: string;
   try {
-    writer(JSON.stringify(out));
+    line = JSON.stringify(out);
   } catch {
     // ค่าที่แปลงเป็น JSON ไม่ได้: ไม่ให้การบันทึกทำเกมล้ม
+    return;
+  }
+  try {
+    writer(line);
+  } catch {
+    // stdout มีปัญหา: ไม่ให้เกมล้ม
+  }
+  if (fileSink) {
+    try {
+      fileSink.write(line);
+    } catch {
+      // ไฟล์มีปัญหา: ไม่ให้เกมล้ม (ตัวไฟล์นับข้อผิดพลาดเอง)
+    }
   }
 }
 
