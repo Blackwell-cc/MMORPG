@@ -1102,8 +1102,8 @@
         19
       ]
     },
-    "roots-150": {
-      "id": "roots-150",
+    "roots-118": {
+      "id": "roots-118",
       "file": "props/roots.webp",
       "cell": [
         589,
@@ -1113,12 +1113,12 @@
         295,
         415
       ],
-      "worldHeight": 709,
-      "worldWidth": 946.9410430839002,
+      "worldHeight": 558,
+      "worldWidth": 745.265306122449,
       "layer": "depth",
       "shadow": [
-        341,
-        76
+        268,
+        60
       ]
     },
     "arch-109": {
