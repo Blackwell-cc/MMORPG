@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Warrior · เสื้อนักเดินทาง A</title>
+<style>
+@font-face{font-family:Prompt;src:url(../field-hud/prompt/Prompt-Medium.ttf)}
+*{box-sizing:border-box}
+body{margin:0;background:#142522;color:#fff5e2;font-family:Prompt,sans-serif}
+main{max-width:1040px;margin:auto}
+header,figcaption,nav{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{padding:14px 3%;font-size:clamp(16px,2.3vw,23px);background:#233735}
+header span{color:#e4bd7d;font-size:.66em;letter-spacing:.09em}
+section{display:flex;gap:2px;justify-content:center;background:#d5cec0}
+figure{margin:0;width:50%;max-width:520px}
+figcaption{justify-content:center;background:#fbf6ed;color:#382b20;font-size:clamp(13px,2vw,19px);padding:9px 0;border-bottom:1px solid #d5cec0}
+img{display:block;width:100%}
+nav{justify-content:center;padding:16px 4px;flex-wrap:wrap}
+button,a{font:inherit;font-size:14px;padding:7px 12px;color:#ffe9c4;background:#28413f;border:1px solid #58736d;border-radius:8px;cursor:pointer;text-decoration:none}
+button[aria-pressed=true]{background:#f4d49b;color:#302114}
+section:has([hidden]) figure:not([hidden]){width:100%}
+</style>
+<main>
+<div id="review">
+<header>Warrior · เสื้อนักเดินทาง A<span>UPCLASS ONLINE</span></header>
+<section>
+<figure><figcaption>เสื้อกล้ามเดิม</figcaption><img src="../warrior-base-review/warrior.png" alt="Warrior ฐานมือเปล่า"></figure>
+<figure><figcaption>เปลี่ยนเป็นเสื้อนักเดินทาง A</figcaption><img src="equipped.png" alt="Warrior ใส่เสื้อนักเดินทาง A"></figure>
+</section>
+</div>
+<nav aria-label="เลือกภาพนิ่ง">
+<button aria-pressed="true">เทียบคู่</button><button>เสื้อกล้าม</button><button>เสื้อ A</button>
+<a href="detail.png">ดูรอยต่อ</a><a href="traveler-a.png">เปิดชิ้นเสื้อ</a>
+</nav>
+</main>
+<script>
+const choices=document.querySelectorAll('button')
+choices.forEach((button,i)=>button.onclick=()=>{
+ document.querySelectorAll('figure').forEach((f,n)=>f.hidden=i>0&&n!==i-1)
+ choices.forEach(b=>b.setAttribute('aria-pressed',String(b===button)))
+})
+</script>
+</html>

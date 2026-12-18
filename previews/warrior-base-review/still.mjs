@@ -2,7 +2,9 @@ import {solve} from '../warrior-rig-v99/skeleton.mjs'
 import {head,leg} from '../warrior-rig-v99b/wardrobe.mjs'
 
 // Static study only. Lower the forearms without moving either shoulder.
-window.renderBase=(face,drawShirt,scale=1.6)=>{
+// The body slot replaces the starter top. The legacy callback is for G7.35 studies.
+window.renderBase=(face,drawShirt,scale=1.6,body=null,portrait=null)=>{
+ if(body && (body.slot!=='body'||typeof body.draw!=='function'||drawShirt))throw Error('Expected one body item')
  const r=solve({arm:[112,-16,0],off:[60,16,0]})
  const cv=document.createElement('canvas')
  cv.width=Math.round(400*scale)
@@ -75,16 +77,26 @@ window.renderBase=(face,drawShirt,scale=1.6)=>{
  fill('M-50 0 Q-6 10 54 0 L58 11 Q17 20 -49 11Z','#a4765a')
  fill('M-52 11 Q-32 18 -21 28 L-46 18Z M52 15 L27 26 L63 18Z','#b6886a')
  line('M-3 35 L3 23 Q8 20 14 20 M3 23 L-3 18','#714c3a',2.7)
- // Neutral, close-fitting sleeveless underlayer, no armor or item details.
+ // Skin at the neck belongs to the wearer.
  p('M-27 -103 L-16 -113 L-16 -119 L21 -119 L22 -108 L39 -100 L41 -72 L-34 -72Z',gradient(0,-122,0,-89,'#a15946','#f2ab83','#ffd8b2'))
- p('M-48 -98 L-20 -111 Q-5 -87 13 -88 Q28 -88 28 -106 L48 -97 Q40 -75 54 -55 L47 -15 L51 3 Q6 16 -49 4 L-45 -12 L-53 -54 Q-38 -76 -48 -98Z',gradient(-50,-43,54,-59,'#2b2c3a','#465167','#626f83','#4d596c','#292e40'))
- fill('M-44 -55 Q-18 -43 21 -50 L-17 -42 Q-3 -26 29 -23 L-36 -28 Q-26 -18 6 -11 L-42 -15Z','#2e344777')
- fill('M-24 -70 Q7 -54 37 -70 Q19 -56 -10 -60Z','#b9cce345')
- line('M-24 -108 Q-9 -81 14 -82 Q32 -83 33 -102 M-42 -95 Q-31 -69 -47 -52 M43 -95 Q36 -71 50 -54','#252837',2.6)
- line('M-17 -101 Q1 -81 17 -86 M-37 -3 Q2 4 42 -4','#a8b2c8',1.7)
- fill('M-43 -14 Q-37 -6 15 -6 L-23 -12Z M49 -16 L26 -11 L47 -22Z','#222637')
+ if(!body){
+   p('M-48 -98 L-20 -111 Q-5 -87 13 -88 Q28 -88 28 -106 L48 -97 Q40 -75 54 -55 L47 -15 L51 3 Q6 16 -49 4 L-45 -12 L-53 -54 Q-38 -76 -48 -98Z',gradient(-50,-43,54,-59,'#2b2c3a','#465167','#626f83','#4d596c','#292e40'))
+   fill('M-44 -55 Q-18 -43 21 -50 L-17 -42 Q-3 -26 29 -23 L-36 -28 Q-26 -18 6 -11 L-42 -15Z','#2e344777')
+   fill('M-24 -70 Q7 -54 37 -70 Q19 -56 -10 -60Z','#b9cce345')
+   line('M-24 -108 Q-9 -81 14 -82 Q32 -83 33 -102 M-42 -95 Q-31 -69 -47 -52 M43 -95 Q36 -71 50 -54','#252837',2.6)
+   line('M-17 -101 Q1 -81 17 -86 M-37 -3 Q2 4 42 -4','#a8b2c8',1.7)
+   fill('M-43 -14 Q-37 -6 15 -6 L-23 -12Z M49 -16 L26 -11 L47 -22Z','#222637')
+ }
  c.restore()
  arm(r.right,true)
+ if(body){
+   c.save()
+   c.translate(r.chest.x,r.chest.y)
+   fill('M-27 -103 L-23 -116 L-18 -119 L21 -119 L22 -108 L39 -100 L41 -72 L-34 -72Z',gradient(0,-122,0,-89,'#a15946','#f2ab83','#ffd8b2'))
+   c.translate(-r.chest.x,-r.chest.y)
+   body.draw(c,r)
+   c.restore()
+ }
  if(drawShirt){
    c.save()
    c.translate(r.chest.x,r.chest.y)
@@ -94,6 +106,13 @@ window.renderBase=(face,drawShirt,scale=1.6)=>{
  c.save()
  c.translate(r.neck.x,r.neck.y)
  head(c,{face})
+ if(portrait && scale===1.6){
+   // Use the approved opaque portrait at its native 640 px framing. Its
+   // antialiased ink would otherwise blend slightly with different collars.
+   c.setTransform(1,0,0,1,0,0)
+   c.clip(new Path2D('M0 0H640V346H409L381 369L369 371H352L333 366L310 361L292 355L273 351H0Z'))
+   c.drawImage(portrait,0,0)
+ }
  c.restore()
  return {png:cv.toDataURL(),r}
 }
