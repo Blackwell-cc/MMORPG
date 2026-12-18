@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UPCLASS Online · โล่นักเดินทาง</title>
+<style>
+@font-face{font-family:Prompt;src:url(../field-hud/prompt/Prompt-Medium.ttf)}
+*{box-sizing:border-box}body{margin:0;background:#0d2523;color:#fff1cd;font:16px Prompt,sans-serif}
+main{width:min(1260px,100%);padding:26px 30px 18px;margin:auto}
+header,footer,.tools,.actions,.badge{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header,footer,.tools{justify-content:space-between}
+h1,h2,p{margin:0}h1{font:30px Prompt;line-height:1.35}h2{font:22px Prompt}
+.hint{font-size:14px;color:#afd0bb}small{font-size:13px}
+.badge img{width:78px;height:78px;border:1px solid #a68b54;background:radial-gradient(#fff6d9,#dfc091);border-radius:15px}
+.eyebrow{font-size:12px;letter-spacing:2px;color:#f5c47b}
+.meta{text-align:right;line-height:1.75}
+.tools{margin:22px 0 15px;border-top:1px solid #31544b;padding-top:16px}
+.actions{gap:5px}button{cursor:pointer;color:#dceade;font:15px Prompt;background:#193a34;border:1px solid #406257;border-radius:8px;padding:8px 18px}
+button[aria-pressed=true]{background:#f6d08a;color:#3b2a19;border-color:#ffe3a8}button:hover{border-color:#f5ce7d}
+section{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+article{background:linear-gradient(#fdf1d3,#e6cf9d);border:2px solid #ab8951;border-radius:16px;overflow:hidden;color:#42291c;text-align:center;box-shadow:0 5px 14px #0004}
+.label{display:flex;align-items:center;justify-content:space-between;padding:14px 20px 2px}
+.label small{color:#755a35} .stage{height:388px;display:grid;position:relative;place-items:center;background:radial-gradient(ellipse at 50% 54%,#fffbdf 0%,transparent 72%)}
+.stage:before{content:'';position:absolute;width:60%;height:9%;border-radius:50%;bottom:4%;background:radial-gradient(ellipse,#58381873,transparent 72%)}
+.stage img{position:relative;max-width:100%;height:auto;width:359px;display:block}
+.flip .stage img{transform:scaleX(-1)}
+.caption{border-top:1px solid #9579424d;padding:13px 8px;background:#fff1cb7a}
+.caption span{color:#825f32;font-size:14px} .caption strong{font-weight:400}
+.mini .stage:before{width:24%;height:5%;bottom:35%}.mini .stage img{width:114px}
+footer{font-size:14px;color:#bcdbce;margin-top:18px}
+footer b{font-weight:400;color:#f5c47b}a{color:#f9d488}
+@media(max-width:1040px){.stage{height:31vw}.stage img{max-height:99%;object-fit:contain}.stage:before{bottom:3%}.label{padding:10px 12px 0}.caption span{display:block}}
+@media(max-width:760px){main{padding:15px}.meta{text-align:left}.tools{margin-top:14px}.label{padding:10px 20px 0}section{grid-template-columns:1fr}.stage{height:min(93vw,378px)}.caption span{display:inline}button{padding:8px 11px}.badge img{width:65px;height:65px}h1{font-size:25px}.eyebrow{letter-spacing:1px}}
+</style>
+<main>
+<header>
+<div class="badge"><img alt="ไอคอนโล่นักเดินทาง" src="../../art/final/items-v93/png/traveler-shield.png"><div><div class="eyebrow">UPCLASS ONLINE　 /　 04 OF 06</div><h1>โล่นักเดินทาง</h1><p class="hint">ชุด 03　·　มือซ้าย　·　สวมได้ตั้งแต่ Lv. 1</p></div></div>
+<div class="meta">ทุ่งใบอ่อน　 /　 ปูหินลำธาร<p class="hint">โอกาสในตารางดรอป 0.8%　·　ขายคืน 25 เหรียญ</p></div>
+</header>
+<div class="tools">
+<div class="actions"><button id="base" aria-pressed="false">ของเดิม</button><button id="shield" aria-pressed="true">สวมโล่นักเดินทาง</button></div>
+<div class="actions"><button id="flip" aria-pressed="false">กลับด้าน</button><button id="mini" aria-pressed="false">ดูขนาดย่อ</button></div>
+</div>
+<section aria-live="polite"></section>
+<footer><p><b>ภาพนิ่งทดลอง</b>　เมื่อสวมโล่จะเก็บของเดิมในมือซ้าย ท่าโจมตีในเกมยังคงเดิม</p><a href="../../art/final/items-v93/png/traveler-shield.png">ดูไอคอนต้นฉบับ ↗</a></footer>
+</main>
+<script>
+const q=s=>document.querySelector(s),grid=q('section')
+const types=[['Warrior','โล่เริ่มต้น'],['Mage','หนังสือเวท'],['Archer','ธนู']]
+function paint(mode){
+ for(const k of ['base','shield']) q('#'+k).setAttribute('aria-pressed',mode===k)
+ grid.innerHTML=types.map(([job,old])=>'<article><div class="label"><h2>'+job+'</h2><small>Lv. 1</small></div><div class="stage"><img alt="'+job+' '+(mode==='shield'?'ถือโล่นักเดินทาง':'ถือ'+old)+'" src="'+job.toLowerCase()+'-'+mode+'.png"></div><div class="caption">'+(mode==='shield'?'<span>'+old+'　→　</span><strong>โล่นักเดินทาง</strong>':'<strong>'+old+'</strong>')+'</div></article>').join('')
+}
+for(const k of ['base','shield'])q('#'+k).onclick=()=>paint(k)
+for(const k of ['flip','mini'])q('#'+k).onclick=()=>q('#'+k).setAttribute('aria-pressed',grid.classList.toggle(k))
+paint('shield')
+</script></html>
