@@ -14,6 +14,7 @@ import { betaLog, betaLogFileStats, maskIp } from "./log.ts";
 import { WINDOW_MS, serverStats, serverWindows } from "./instrument.ts";
 import { activeCommitTiming } from "../persistence/commit-timing.ts";
 import { combatStatsOn } from "../growth/combat-stats.ts";
+import { MAP_ROOMS } from "@upclass/shared/data/world.ts";
 
 /** ส่วนที่ใช้ของแอป express (ไม่ต้องพึ่งชนิดข้อมูลของ express) */
 export interface MiddlewareHost {
@@ -169,6 +170,8 @@ export function healthBody(opts: BetaHttpOptions, startedAt: number, windowsSinc
     node: process.version,
     // (G4.20 ทีม H) สวิตช์ค่าพลัง Warrior UPCLASS_COMBAT_STATS เปิดไหม · ใช้ตรวจหลัง deploy ว่าค่าถึงเซิร์ฟเวอร์จริง
     combatStats: combatStatsOn(),
+    // (G17.23 แชมป์) แผนที่ที่เซิร์ฟเวอร์เปิดให้ย้ายไปได้ (ตามสวิตช์แผนที่ตอนเปิด) · beta-update เทียบกับแผนที่ที่หน้าเกม build มา
+    maps: Object.keys(MAP_ROOMS).sort(),
     // (G18.24 แชมป์) เวลา COMMIT ต่อรายการ เฉพาะตอนตั้ง UPCLASS_COMMIT_TIMING=1 · ไม่ตั้ง = ไม่มีช่องนี้
     ...(activeCommitTiming() ? { commits: activeCommitTiming()!.snapshot() } : {}),
     // (G17.22) ไฟล์บันทึก: จำนวนบรรทัด ข้อผิดพลาด บรรทัดที่ทิ้ง (ไม่บอกที่อยู่ไฟล์)
