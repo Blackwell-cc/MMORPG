@@ -74,6 +74,7 @@ import type { BuybackRecord, BuyCartRecord, BuyRecord, CartSaleRecord, GrowthLoa
 import type { ItemService } from "../items/item-service.ts";
 import type { StorageDecision } from "../items/storage-service.ts";
 import { flushGrowth, GrowthSeat, handleGrowthRequest, loadGrowthFor, sendGrowth } from "../growth/room-growth.ts";
+import { seatCombatStats } from "../growth/combat-stats.ts";
 import { handleChooseName, sendNameRequired } from "../naming/name-messages.ts";
 import { attachChatRoom, type ChatRoomHandle } from "../chat/chat-room.ts";
 
@@ -248,6 +249,9 @@ export class TownRoom extends Room<{ state: FieldState }> {
     } else {
       rt = this.createRuntime(client.sessionId, progress, ticket, growth, equipped);
       rt.state.mageTrial = mageTrial;
+      rt.growth.trialMage = mageTrial;
+      // (G4.20 ทีม H) สวิตช์ค่าพลังเปิด: HP สูงสุดตามสูตรเดียวกับห้องทุ่ง · ปิด = แบบเดิม
+      if (rt.growth.combatLive) rt.state.hp = rt.state.maxHp = seatCombatStats(rt.growth, rt.state.level).maxHp;
     }
     this.runtimes.set(rt.sessionId, rt);
     this.state.players.set(rt.sessionId, rt.state);
@@ -553,6 +557,13 @@ export class TownRoom extends Room<{ state: FieldState }> {
       frozen: this.exits.isFrozen(rt.playerId, this.readClock()),
       room: "TownRoom",
     });
+    // (G4.20 ทีม H) สวิตช์ค่าพลังเปิด: VIT และหัวใจเหล็กเปลี่ยน HP สูงสุด (HP ปัจจุบันเพิ่มเท่าที่สูงสุดเพิ่ม เหมือนห้องทุ่ง)
+    if (rt.growth.combatLive) {
+      const p = rt.state;
+      const max = seatCombatStats(rt.growth, p.level).maxHp;
+      if (p.hp > 0) p.hp = Math.min(max, p.hp + Math.max(0, max - p.maxHp));
+      p.maxHp = max;
+    }
   }
 
   private async handleSell(client: Client, raw: unknown) {
