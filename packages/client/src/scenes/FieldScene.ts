@@ -844,7 +844,7 @@ export class FieldScene extends Phaser.Scene {
     this.autoWalk.onMapChanged(mapId, performance.now());
     const collision = collisionFor(mapId, FIRST_MAP);
     this.predictor.setWorld(collision, GAME_RULES.bodyRadius);
-    this.clickMove.setWorld(collision);
+    this.clickMove.setWorld(collision, this.gateRings(mapId));
     this.plannerMode = "map";
     // แสงจุดคลิกของแมพเดิมไม่ตามมา
     this.walkMarks.clear();
@@ -2197,6 +2197,11 @@ export class FieldScene extends Phaser.Scene {
   }
 
   /** (G10.20) สิ่งที่ตัวนำทางอ่านจากฉาก · เรียกตอนสร้างฟิลด์ ใช้ฟังก์ชันลูกศรอ่านค่าปัจจุบันทุกครั้ง */
+  /** (G2.10) วงประตูที่ย้ายแมพได้ของแมพนี้ (to ไม่ว่าง): คลิกขวาและนำทางไม่เดินผ่านวงที่ไม่ใช่ที่หมาย */
+  private gateRings(mapId: string): { x: number; y: number; radius: number }[] {
+    return (layoutFor(mapId)?.links ?? []).filter((l) => l.to).map((l) => ({ x: l.x, y: l.y, radius: l.radius }));
+  }
+
   private autoWalkHost(): AutoWalkHost {
     const live = (key: string) => {
       const m = this.link.state?.monsters.get(key);
@@ -2247,6 +2252,16 @@ export class FieldScene extends Phaser.Scene {
       },
       stopWalk: (now) => this.clickMove.cancel("replaced", this.selfPos(), now),
       interact: (npcId) => this.requestInteract(npcId, performance.now(), this.link.status === "connected"),
+      confirmed: () => {
+        const st = this.link.state;
+        const v = st ? this.myView(st) : undefined;
+        return v ? { x: v.x, y: v.y } : undefined;
+      },
+      prepare: () => {
+        this.talk?.close();
+        this.board?.close();
+        this.worldMap?.close();
+      },
     };
   }
 
@@ -2471,7 +2486,7 @@ export class FieldScene extends Phaser.Scene {
         ],
       };
     }
-    this.clickMove.setWorld(world);
+    this.clickMove.setWorld(world, this.gateRings(this.mapId));
     this.plannerMode = world === real ? "map" : mode;
     return this.plannerMode;
   }

@@ -56,6 +56,13 @@ export interface AutoWalkHost {
   stopWalk(now: number): void;
   /** ขอคุย NPC (เหมือนคลิก NPC) */
   interact(npcId: string): void;
+  /**
+   * (G2.10) ตำแหน่งตัวเราที่เซิร์ฟเวอร์ยืนยันล่าสุด (ไม่มี = ใช้ตัวที่ทายไว้) · ถึง NPC แล้วรอจนตัวนี้อยู่ในระยะคุยก่อนขอคุย
+   * (เดิมขอคุยทันทีตอนตัวที่ทายไว้ถึง เซิร์ฟเวอร์ยังตามไม่ทัน ตอบ "ไกลเกิน")
+   */
+  confirmed?(): RoutePoint | undefined;
+  /** (G2.10) ปิดหน้าต่างที่กันการเดิน (บทพูด ร้าน กระดาน แผนที่) ก่อนเริ่มนำทาง · เดิมกดนำทางตอนร้านยาเปิดอยู่แล้วไม่ขยับ */
+  prepare?(): void;
 }
 
 /** ย้ายแมพระหว่างนำทางได้ไม่เกินเท่านี้ (บทสอน: เมือง ↔ ทุ่ง ครั้งเดียว) */
@@ -64,6 +71,10 @@ export const MAX_HOPS = 2;
 export const DROP_STOP = PICKUP_RANGE - 36;
 /** ถึงกลางประตูแล้วห้องไม่ย้ายภายในเท่านี้ = ประตูปิด/ไปไม่ได้ จบแบบติด */
 export const GATE_WAIT_MS = 3000;
+/** (G2.10) ถึง NPC แล้วรอตัวที่เซิร์ฟเวอร์ยืนยันเข้าระยะคุยได้ไม่เกินเท่านี้ แล้วขอคุยเลย (เซิร์ฟเวอร์ตัดสินเอง) */
+export const TALK_WAIT_MS = 1500;
+/** (G2.10) ตัวที่เซิร์ฟเวอร์ยืนยันต้องห่าง NPC ไม่เกินนี้จึงขอคุย (เผื่อจากระยะคุยของเซิร์ฟเวอร์) */
+export const TALK_CONFIRM = TALK_RANGE - 16;
 
 /** จุดหมายของการเดินช่วงนี้ · final = ถึงแล้วจบ (ไม่ใช่ประตูทางผ่าน) */
 export interface AutoWalkLeg {
@@ -82,6 +93,8 @@ export function planLeg(target: AutoWalkTarget, host: Pick<AutoWalkHost, "mapId"
   const mapId = host.mapId();
   const me = host.me();
   if (!me) return undefined;
+  // (G2.10) เป้าคือประตูที่พามาแมพนี้ (เช่น "กลับเมือง" ตอนอยู่ในเมืองแล้ว): ถึงแล้ว ไม่เดินย้อนเข้าประตูกลับไปแมพเดิม
+  if (target.kind === "gate" && target.toMapId === mapId) return undefined;
   if (target.mapId !== mapId) {
     // ประตูบนแมพนี้ที่พาไปแมพของเป้า (บทสอนมีแค่เมือง ↔ ทุ่ง ไม่ต้องหาหลายทอด)
     const gate = nearestOf(host.links().filter((l) => l.to === target.mapId), me);
@@ -144,6 +157,8 @@ export class AutoWalk implements AutoWalkApi {
   /** เข้าประตูแล้ว รอถึงแมพนี้ */
   private awaitMap: string | undefined;
   private awaitSince = 0;
+  /** (G2.10) ถึง NPC แล้ว รอตัวที่เซิร์ฟเวอร์ยืนยันเข้าระยะคุย */
+  private talkWait: { npcId: string; since: number } | undefined;
 
   constructor(private readonly host: AutoWalkHost) {}
 
@@ -157,7 +172,9 @@ export class AutoWalk implements AutoWalkApi {
     const record: AutoWalkRecord = { at: now, target, started: false, legs: 0, hops: 0 };
     this.log.push(record);
     if (this.log.length > 30) this.log.shift();
-    if (target.kind === "bag" || !this.host.canWalk()) return false;
+    if (target.kind === "bag") return false;
+    this.host.prepare?.();
+    if (!this.host.canWalk()) return false;
     this.current = record;
     this.target = target;
     if (!this.walkLeg(now)) {
@@ -191,7 +208,11 @@ export class AutoWalk implements AutoWalkApi {
         this.awaitSince = now;
         return;
       }
-      if (leg?.npcId) this.host.interact(leg.npcId);
+      if (leg?.npcId) {
+        this.talkWait = { npcId: leg.npcId, since: now };
+        this.update(now);
+        return;
+      }
       this.finish("arrived", why, now);
       return;
     }
@@ -206,6 +227,17 @@ export class AutoWalk implements AutoWalkApi {
   /** ทุกเฟรม (หลังรู้แมพและสถานะย้ายแมพของเฟรมนี้) */
   update(now: number): void {
     if (!this.target) return;
+    if (this.talkWait) {
+      const wait = this.talkWait;
+      const npc = this.host.npcs().find((n) => n.id === wait.npcId);
+      // ไม่รู้ตำแหน่งที่เซิร์ฟเวอร์ยืนยัน = ขอคุยเลยแบบเดิม
+      const at = this.host.confirmed?.();
+      if (npc && at && dist(at, npc) > TALK_CONFIRM && now - wait.since < TALK_WAIT_MS) return;
+      this.talkWait = undefined;
+      this.host.interact(wait.npcId);
+      this.finish("arrived", "arrived", now);
+      return;
+    }
     if (this.awaitMap !== undefined) {
       if (this.host.transferring()) return;
       const mapId = this.host.mapId();
@@ -252,6 +284,7 @@ export class AutoWalk implements AutoWalkApi {
     this.rec = undefined;
     this.current = undefined;
     this.awaitMap = undefined;
+    this.talkWait = undefined;
     this.onAutoWalkEnd?.(end);
   }
 }

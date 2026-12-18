@@ -126,8 +126,9 @@ const DIRS: ReadonlyArray<readonly [number, number, number]> = [
 /**
  * ทางเดินจาก from ไป to เป็นจุดเลี้ยว (ทุกช่วงตรงแนว 8 ทิศ ตรงกับปุ่ม WASD)
  * จุดแรกและจุดสุดท้ายเป็นกลางช่องว่างที่ใกล้ from/to ที่สุด ไปไม่ถึงคืน undefined
+ * (G2.10 แชมป์ 18 ธ.ค.) avoid = ช่องที่ห้ามเดินผ่านเพิ่มเฉพาะครั้งนี้ (1 = ห้าม) เช่นวงประตูที่ไม่ใช่ที่หมาย · ช่องเริ่มเดินได้เสมอ
  */
-export function findRoute(grid: RouteGrid, from: RoutePoint, to: RoutePoint): RoutePoint[] | undefined {
+export function findRoute(grid: RouteGrid, from: RoutePoint, to: RoutePoint, avoid?: Uint8Array): RoutePoint[] | undefined {
   const start = grid.nearestFree(from);
   const goal = grid.nearestFree(to);
   if (start < 0 || goal < 0) return undefined;
@@ -157,7 +158,7 @@ export function findRoute(grid: RouteGrid, from: RoutePoint, to: RoutePoint): Ro
       const nr = r + dr;
       if (nc < 0 || nr < 0 || nc >= grid.cols || nr >= grid.rows) continue;
       const ni = nr * grid.cols + nc;
-      if (closed[ni] || !grid.isFree(ni)) continue;
+      if (closed[ni] || !grid.isFree(ni) || (avoid && avoid[ni] === 1)) continue;
       // ไม่ตัดมุมเฉียงผ่านช่องติดของ
       if (dc !== 0 && dr !== 0 && (!grid.isFree(r * grid.cols + nc) || !grid.isFree(nr * grid.cols + c))) continue;
       const ng = g[cur]! + cost;
@@ -230,11 +231,28 @@ export class RouteFollower {
     return this.points[this.index];
   }
 
-  steer(pos: RoutePoint): { x: -1 | 0 | 1; y: -1 | 0 | 1 } {
+  /** (G2.10) ระยะตามทางที่เหลือจาก pos: ถึงจุดเลี้ยวถัดไป แล้วตามจุดที่เหลือจนสุดทาง */
+  remaining(pos: RoutePoint): number {
+    if (this.done) return 0;
+    let d = Math.hypot(this.points[this.index]!.x - pos.x, this.points[this.index]!.y - pos.y);
+    for (let i = this.index + 1; i < this.points.length; i++) d += Math.hypot(this.points[i]!.x - this.points[i - 1]!.x, this.points[i]!.y - this.points[i - 1]!.y);
+    return d;
+  }
+
+  /**
+   * ทิศ 8 ทางไปจุดเลี้ยวถัดไป · step = ระยะที่ตัวขยับในเฟรมล่าสุด
+   * (G2.10 แชมป์ 18 ธ.ค.) เฟรมช้า (เครื่องกระตุก 8 fps ก้าวละ ~27 px) ก้าวข้ามจุดเลี้ยวที่รัศมี 12 px (จุดสุดท้าย 6 px)
+   * แล้วหันกลับไปกลับมาไม่จบ (เคยวนหน้าร้านยาเกิน 1 นาที) จึงขยายรัศมีตามก้าว และนับว่าผ่านจุดแล้วเมื่อเลยจุดไปตามแนวทาง
+   */
+  steer(pos: RoutePoint, step = 0): { x: -1 | 0 | 1; y: -1 | 0 | 1 } {
     while (!this.done) {
       const t = this.points[this.index]!;
       const last = this.index === this.points.length - 1;
-      if (Math.hypot(t.x - pos.x, t.y - pos.y) > (last ? this.reach / 2 : this.reach)) return eightWay(t.x - pos.x, t.y - pos.y);
+      const d = Math.hypot(t.x - pos.x, t.y - pos.y);
+      const reach = last ? Math.max(this.reach / 2, step / 2 + 1) : Math.max(this.reach, step);
+      const prev = this.points[this.index - 1];
+      const passed = !!prev && d <= this.reach + step && (pos.x - t.x) * (t.x - prev.x) + (pos.y - t.y) * (t.y - prev.y) > 0;
+      if (d > reach && !passed) return eightWay(t.x - pos.x, t.y - pos.y);
       this.index++;
     }
     return { x: 0, y: 0 };

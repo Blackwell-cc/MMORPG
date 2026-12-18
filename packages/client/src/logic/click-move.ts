@@ -45,6 +45,22 @@ export interface ClickMoveOptions {
   retargetPx?: number;
   /** ตำแหน่งที่เซิร์ฟเวอร์ยืนยันห่างตัวที่ทายไว้ไม่เกินนี้จึงใช้ตรวจทิศ (เกินนี้ = เพิ่งต่อใหม่/หน่วงมาก ไม่ใช้) */
   confirmedWithin?: number;
+  /** (G2.10) ทางเดินเว้นห่างวงประตูที่ไม่ใช่ที่หมายเท่านี้ (นอกเหนือรัศมีตัว) */
+  ringMargin?: number;
+  /**
+   * (G2.10) ระยะตามทางที่เหลือไม่ลดลงอย่างน้อย gainPx ภายใน noGainMs (นับแบบเดียวกับเวลาติด) = เดินวนอยู่กับที่
+   * หาทางใหม่จากตรงนั้น ไม่เกิน maxReplans ครั้ง แล้วหยุดเป็น "blocked" (เดิมวนได้เกิน 1 นาทีเพราะยังขยับอยู่ ตัวจับติดไม่ทำงาน)
+   */
+  noGainMs?: number;
+  gainPx?: number;
+  maxReplans?: number;
+}
+
+/** (G2.10) วงประตูบนแมพ: เข้าวงแล้วเซิร์ฟเวอร์ย้ายแมพ ทางเดินจึงเลี่ยงวงที่ไม่ใช่ที่หมาย */
+export interface ClickMoveRing {
+  x: number;
+  y: number;
+  radius: number;
 }
 
 /** สิ่งที่คลิก */
@@ -73,6 +89,8 @@ export interface ClickMoveRecord {
   stop?: ClickMoveStop;
   stoppedAt?: number;
   stopPos?: RoutePoint;
+  /** (G2.10) หาทางใหม่ระหว่างเดินกี่ครั้ง (เดินวนไม่ใกล้ขึ้น) */
+  replans?: number;
 }
 
 /**
@@ -111,6 +129,18 @@ export class ClickMover {
   /** ทิศที่ตั้งใจเดินเฟรมก่อน (ก่อนเลี่ยงขอบ) ไว้ถือทิศเดิมเมื่อเป้าอยู่แถวเส้นแบ่งทิศ */
   private heading: Vec2 | undefined;
   private current: ClickMoveRecord | undefined;
+  /** (G2.10) วงประตูที่ย้ายแมพได้ของแมพนี้ */
+  private rings: readonly ClickMoveRing[] = [];
+  /** (G2.10) ช่องที่การเดินครั้งนี้ห้ามผ่าน (วงประตูที่ไม่ใช่ที่หมาย) */
+  private avoid: Uint8Array | undefined;
+  /** (G2.10) วงประตูที่การเดินครั้งนี้เลี่ยง: ตัวเข้าใกล้วงเกินขอบ = หยุด (กันหลุดเข้าประตูเมื่อตำแหน่งที่ใช้วางทางคลาดจากตัวจริง) */
+  private avoidRings: ClickMoveRing[] = [];
+  /** (G2.10) ระยะตามทางที่เหลือที่สั้นที่สุดที่เคยถึง และเวลาที่ผ่านมาโดยไม่ใกล้ขึ้น */
+  private bestLeft = Infinity;
+  /** (G2.10) ตำแหน่งเฟรมก่อน: ระยะก้าวต่อเฟรม (เฟรมช้า = ก้าวยาว) ใช้ขยายรัศมีถึงจุดเลี้ยว */
+  private lastPos: RoutePoint | undefined;
+  private sinceGainMs = 0;
+  private replans = 0;
   /** การเดินตามคลิกล่าสุด (เก่าสุดถูกลบ) */
   readonly log: ClickMoveRecord[] = [];
   /**
@@ -131,12 +161,20 @@ export class ClickMover {
       retargetMs: 300,
       retargetPx: 40,
       confirmedWithin: 64,
+      ringMargin: 12,
+      noGainMs: 3000,
+      gainPx: 24,
+      maxReplans: 2,
       ...opts,
     };
   }
 
-  /** โลกชนของแมพปัจจุบัน · เปลี่ยนแมพแล้วหยุดเดิน (ตารางหาทางสร้างครั้งแรกที่คลิกในแมพนั้น) */
-  setWorld(world: CollisionWorld): void {
+  /**
+   * โลกชนของแมพปัจจุบัน · เปลี่ยนแมพแล้วหยุดเดิน (ตารางหาทางสร้างครั้งแรกที่คลิกในแมพนั้น)
+   * (G2.10) rings = วงประตูที่ย้ายแมพได้ (to ไม่ว่าง) ทางเดินไม่ผ่านวงเหล่านี้ เว้นแต่ที่หมายอยู่ในวงนั้นเอง
+   */
+  setWorld(world: CollisionWorld, rings: readonly ClickMoveRing[] = []): void {
+    this.rings = rings;
     if (world === this.world) return;
     this.cancel("map", undefined, 0);
     this.world = world;
@@ -218,8 +256,10 @@ export class ClickMover {
    * จุดที่จะเดินไปจริงเมื่อคลิกที่ p: ช่องว่างที่ใกล้ p ที่สุดที่เดินจาก from ไปถึงได้
    * (คลิกในน้ำ/ต้นไม้/ที่ปิดล้อม = ไปจุดที่ใกล้ที่สุดที่ไปได้) · ไม่มีในระยะ maxRings ช่องคืน undefined
    * ไม่ให้ A* ค้นทั้งแมพเพื่อจะรู้ว่าไปไม่ถึง (ทุ่งทั้งแมพราว 60 ms ต่อคลิก)
+   * (G2.10) จุดที่ห่างคลิกพอ ๆ กัน เลือกฝั่งที่ใกล้ตัวเรา (คะแนน = ห่างคลิก + ครึ่งหนึ่งของระยะจากตัวเรา):
+   * คลิกบนหลังคาบ้านไปหน้าบ้านฝั่งที่เรายืน ไม่อ้อมไปหลังบ้าน · avoid = ช่องที่ห้ามใช้ (วงประตูที่ไม่ใช่ที่หมาย)
    */
-  reachableNear(from: RoutePoint, p: RoutePoint, maxRings = 24): RoutePoint | undefined {
+  reachableNear(from: RoutePoint, p: RoutePoint, maxRings = 24, avoid?: Uint8Array): RoutePoint | undefined {
     const grid = this.grid();
     if (!grid) return undefined;
     const startCell = grid.nearestFree(from);
@@ -227,7 +267,7 @@ export class ClickMover {
     const areas = this.areasOf(grid);
     const want = areas[startCell]!;
     const center = grid.cellOf(p);
-    if (areas[center] === want) return grid.centerOf(center);
+    if (areas[center] === want && !(avoid && avoid[center] === 1)) return grid.centerOf(center);
     const cc = center % grid.cols;
     const cr = (center - cc) / grid.cols;
     // ค้นเป็นวงสี่เหลี่ยมออกไป · เจอแล้วค้นต่ออีกจนวงถัดไปไม่มีทางใกล้กว่า (มุมวงไกลกว่ากลางขอบวง)
@@ -242,9 +282,10 @@ export class ClickMover {
           const r = cr + dr;
           if (c < 0 || r < 0 || c >= grid.cols || r >= grid.rows) continue;
           const i = r * grid.cols + c;
-          if (areas[i] !== want) continue;
+          if (areas[i] !== want || (avoid && avoid[i] === 1)) continue;
           const q = grid.centerOf(i);
-          const d = Math.hypot(q.x - p.x, q.y - p.y);
+          // คะแนนไม่น้อยกว่าระยะห่างคลิก จึงหยุดค้นตามเงื่อนไขเดิมได้ (วงถัดไปห่างคลิกเกินคะแนนที่ดีที่สุดแล้ว)
+          const d = Math.hypot(q.x - p.x, q.y - p.y) + 0.5 * Math.hypot(q.x - from.x, q.y - from.y);
           if (d < bestD) {
             bestD = d;
             best = i;
@@ -255,11 +296,39 @@ export class ClickMover {
     return best >= 0 ? grid.centerOf(best) : undefined;
   }
 
-  /** ทางจาก from ไปจุดที่ไปได้ใกล้ p ที่สุด */
+  /** ทางจาก from ไปจุดที่ไปได้ใกล้ p ที่สุด (ไม่ผ่านช่องใน this.avoid) */
   private plan(from: RoutePoint, p: RoutePoint): RoutePoint[] | undefined {
     const grid = this.grid();
-    const reachable = this.reachableNear(from, p);
-    return grid && reachable ? findRoute(grid, from, reachable) : undefined;
+    const reachable = this.reachableNear(from, p, 24, this.avoid);
+    return grid && reachable ? findRoute(grid, from, reachable, this.avoid) : undefined;
+  }
+
+  /**
+   * (G2.10) ช่องในวงประตูที่การเดินนี้ต้องเลี่ยง: ทุกวงที่ย้ายแมพได้ ยกเว้นวงที่ที่หมายอยู่ข้างใน (ตั้งใจเข้าประตูนั้น)
+   * และวงที่ตัวเรายืนทับอยู่ (เพิ่งมาถึงหรือยืนในวงปิด ต้องเดินออกได้) · ไม่มีวงต้องเลี่ยง = undefined
+   */
+  private avoidFor(from: RoutePoint, goal: RoutePoint): Uint8Array | undefined {
+    const grid = this.grid();
+    if (!grid || this.rings.length === 0) return undefined;
+    const pad = this.opts.radius + this.opts.ringMargin;
+    let mask: Uint8Array | undefined;
+    for (const ring of this.rings) {
+      if (Math.hypot(goal.x - ring.x, goal.y - ring.y) <= ring.radius + pad) continue;
+      if (Math.hypot(from.x - ring.x, from.y - ring.y) <= ring.radius + this.opts.radius) continue;
+      this.avoidRings.push(ring);
+      mask ??= new Uint8Array(grid.cols * grid.rows);
+      const reach = ring.radius + pad;
+      const c0 = Math.max(0, Math.floor((ring.x - reach) / grid.cell));
+      const c1 = Math.min(grid.cols - 1, Math.floor((ring.x + reach) / grid.cell));
+      const r0 = Math.max(0, Math.floor((ring.y - reach) / grid.cell));
+      const r1 = Math.min(grid.rows - 1, Math.floor((ring.y + reach) / grid.cell));
+      for (let r = r0; r <= r1; r++) {
+        for (let c = c0; c <= c1; c++) {
+          if (Math.hypot((c + 0.5) * grid.cell - ring.x, (r + 0.5) * grid.cell - ring.y) < reach) mask[r * grid.cols + c] = 1;
+        }
+      }
+    }
+    return mask;
   }
 
   /** เริ่มเดินจาก from ไปสิ่งที่คลิก · หาทางไม่ได้คืน false (ไม่เดิน) · กำลังเดินอยู่ = เปลี่ยนที่หมาย */
@@ -267,6 +336,8 @@ export class ClickMover {
     if (this.active) this.cancel("replaced", from, now);
     const t0 = performance.now();
     const goal = { x: target.x, y: target.y };
+    this.avoidRings = [];
+    this.avoid = this.avoidFor(from, goal);
     const route = this.plan(from, goal);
     const record: ClickMoveRecord = {
       at: now,
@@ -294,6 +365,10 @@ export class ClickMover {
     this.stillMs = 0;
     this.lastSteerAt = now;
     this.retargetAt = now + this.opts.retargetMs;
+    this.bestLeft = Infinity;
+    this.sinceGainMs = 0;
+    this.replans = 0;
+    this.lastPos = { x: from.x, y: from.y };
     return true;
   }
 
@@ -316,6 +391,8 @@ export class ClickMover {
         if (route) {
           this.follower = new RouteFollower(route, this.opts.turnReach);
           this.goal = { x: p.x, y: p.y };
+          this.bestLeft = Infinity;
+          this.sinceGainMs = 0;
           if (this.current) {
             this.current.route = route.map((q) => ({ x: q.x, y: q.y }));
             this.current.routePx = Math.round(routeLength(route));
@@ -331,8 +408,17 @@ export class ClickMover {
     }
     const route = this.follower!;
     const last = route.points[route.points.length - 1]!;
-    if (route.done || Math.hypot(last.x - pos.x, last.y - pos.y) <= this.opts.arriveWithin) {
+    // ก้าวเฟรมล่าสุด (ไม่เกิน 64 px: ตำแหน่งกระโดดเพราะเซิร์ฟเวอร์แก้ ไม่ใช่ก้าว)
+    const step = this.lastPos ? Math.min(64, Math.hypot(pos.x - this.lastPos.x, pos.y - this.lastPos.y)) : 0;
+    this.lastPos = { x: pos.x, y: pos.y };
+    if (route.done || Math.hypot(last.x - pos.x, last.y - pos.y) <= Math.max(this.opts.arriveWithin, step / 2 + 1)) {
       this.cancel("arrived", pos, now);
+      return ZERO;
+    }
+
+    // (G2.10) ตัวหลุดเข้าใกล้วงประตูที่ไม่ใช่ที่หมาย (ห่างขอบวงไม่ถึงครึ่งตัว): หยุดก่อนเซิร์ฟเวอร์ย้ายแมพ
+    if (this.avoidRings.some((r) => Math.hypot(pos.x - r.x, pos.y - r.y) <= r.radius + this.opts.radius / 2)) {
+      this.cancel("blocked", pos, now);
       return ZERO;
     }
 
@@ -349,8 +435,32 @@ export class ClickMover {
       return ZERO;
     }
 
+    // (G2.10) ยังขยับแต่ไม่ใกล้ขึ้น (วนชนมุมบ้าน แผงตลาด หรือเซิร์ฟเวอร์ดึงกลับซ้ำ ๆ): หาทางใหม่จากตรงนี้ ครบแล้วหยุด
+    const left = route.remaining(pos);
+    if (left < this.bestLeft - this.opts.gainPx) {
+      this.bestLeft = left;
+      this.sinceGainMs = 0;
+    } else if ((this.sinceGainMs += Math.min(frameMs, this.opts.frameCapMs)) > this.opts.noGainMs) {
+      const again = this.replans < this.opts.maxReplans ? this.plan(pos, goal) : undefined;
+      if (!again) {
+        this.cancel("blocked", pos, now);
+        return ZERO;
+      }
+      this.replans++;
+      this.follower = new RouteFollower(again, this.opts.turnReach);
+      this.heading = undefined;
+      this.bestLeft = Infinity;
+      this.sinceGainMs = 0;
+      if (this.current) {
+        this.current.route = again.map((q) => ({ x: q.x, y: q.y }));
+        this.current.routePx = Math.round(routeLength(again));
+        this.current.replans = this.replans;
+      }
+      return this.steer(pos, now, confirmed);
+    }
+
     const aimedAt = route.target;
-    const raw = route.steer(pos);
+    const raw = route.steer(pos, step);
     if (raw.x === 0 && raw.y === 0) {
       // ผ่านจุดสุดท้ายแล้วแต่ยังไม่ถึงระยะหยุด: เดินตรงเข้าหาจุดสุดท้ายระยะสั้น ๆ
       const d = eightWay(last.x - pos.x, last.y - pos.y);
@@ -420,6 +530,8 @@ export class ClickMover {
     this.target = undefined;
     this.goal = undefined;
     this.progressFrom = undefined;
+    this.avoid = undefined;
+    this.avoidRings = [];
     const rec = this.current;
     this.current = undefined;
     if (rec && rec.stop === undefined) {

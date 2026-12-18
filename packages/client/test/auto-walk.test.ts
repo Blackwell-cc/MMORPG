@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { MapLink } from "@upclass/shared/data/maps.ts";
 import type { ClickMoveRecord, ClickMoveStop, ClickMoveTarget } from "../src/logic/click-move.ts";
-import { AutoWalk, GATE_WAIT_MS, planLeg, type AutoWalkEnd, type AutoWalkHost, type AutoWalkTarget } from "../src/scenes/auto-walk.ts";
+import { AutoWalk, GATE_WAIT_MS, TALK_WAIT_MS, planLeg, type AutoWalkEnd, type AutoWalkHost, type AutoWalkTarget } from "../src/scenes/auto-walk.ts";
 
 const link = (id: string, x: number, y: number, to: string): MapLink => ({ id, label: id, x, y, radius: 50, arrive: { x, y: y + 100 }, to });
 
@@ -251,4 +251,49 @@ test("restart mid-walk: the old leg's replaced stop arrives during walk() and do
   f.st.map = "meadow-01";
   aw.update(20);
   assert.deepEqual(ends, ["cancelled", "arrived"]);
+});
+
+// (G2.10 แชมป์ 18 ธ.ค.) เจ้าของเจอในเมือง: ขั้น "กลับเมือง" ค้างตอนอยู่ในเมืองแล้ว กดนำทางแล้วเดินขึ้นเหนือออกประตูทุ่ง
+test("gate target that leads to the map we are already on: nothing to walk (never walks back out through the gate)", () => {
+  const { aw, st, ends, host } = setup();
+  const home = { kind: "gate" as const, mapId: "meadow-01", toMapId: "town-01", linkId: "town-gate" };
+  assert.equal(planLeg(home, host), undefined);
+  assert.equal(aw.startAutoWalk(home), false);
+  assert.equal(st.walks.length, 0, "no walk toward the town's meadow gate");
+  assert.deepEqual(ends, []);
+});
+
+test("NPC: after arriving, talks only once the server's position is within talk range (or after a short wait)", () => {
+  const confirmed = { x: 100, y: 100 };
+  const a = setup({ confirmed: () => confirmed });
+  a.aw.startAutoWalk({ kind: "npc", mapId: "town-01", npcId: "guild" });
+  a.stop("arrived", 1_000);
+  assert.deepEqual(a.st.talks, [], "server still far behind: wait");
+  assert.equal(a.aw.autoWalking, true);
+  a.aw.update(1_200);
+  assert.deepEqual(a.st.talks, []);
+  confirmed.x = 260;
+  confirmed.y = 260;
+  a.aw.update(1_250);
+  assert.deepEqual(a.st.talks, ["guild"], "server caught up: talk once");
+  assert.deepEqual(a.ends, ["arrived"]);
+  a.aw.update(1_300);
+  assert.deepEqual(a.st.talks, ["guild"]);
+
+  const b = setup({ confirmed: () => ({ x: 100, y: 100 }) });
+  b.aw.startAutoWalk({ kind: "npc", mapId: "town-01", npcId: "guild" });
+  b.stop("arrived", 1_000);
+  b.aw.update(1_000 + TALK_WAIT_MS - 1);
+  assert.deepEqual(b.st.talks, []);
+  b.aw.update(1_000 + TALK_WAIT_MS);
+  assert.deepEqual(b.st.talks, ["guild"], "never caught up: ask anyway, the server decides");
+  assert.deepEqual(b.ends, ["arrived"]);
+});
+
+test("pressing guide with a shop or dialog open closes it first, then walks (the go-field step did not move before)", () => {
+  let open = true;
+  const { aw, st } = setup({ prepare: () => (open = false), canWalk: () => !open });
+  assert.equal(aw.startAutoWalk({ kind: "gate", mapId: "town-01", toMapId: "meadow-01" }), true);
+  assert.equal(open, false);
+  assert.equal(st.walks[0]!.target.id, "meadow-gate");
 });
