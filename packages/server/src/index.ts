@@ -8,6 +8,7 @@ import { playtestFromEnv, resolvePlaytestSaveFile, setPlaytest, withPlaytestStar
 import { guardSaveOrExit, loadBetaConfigOrExit, startBetaRuntime } from "./beta/runtime.ts";
 import { betaServerSetup } from "./beta/setup.ts";
 import { combatStatsFromEnv, setCombatStats } from "./growth/combat-stats.ts";
+import { setTrialClasses, trialClassesFromEnv } from "./trial-classes.ts";
 
 // (G17.7 แชมป์ ทีม F 16 ธ.ค.) โหมดจริงเปิดด้วย UPCLASS_ENV=production (npm run beta) · ค่าตั้งผิดกติกา = ไม่เปิด
 // ไม่ตั้ง = โหมดพัฒนาเหมือนเดิม (พอร์ต 2567 เซฟเดิม) ยกเว้นตั้งรหัสเชิญไว้: เปิดประตูรหัสเชิญให้ลองในเครื่องได้
@@ -21,6 +22,9 @@ setPlaytest(playtest);
 // (G4.20 ทีม H) UPCLASS_COMBAT_STATS=1: ค่าพลัง Warrior (ATK DEF HP จากเลเวล สเตตัส อาชีพ) มีผลจริง · ไม่ตั้ง = เท่าเกมวันนี้
 const combatStats = combatStatsFromEnv();
 setCombatStats(combatStats);
+// (G18.29 ทีม H) UPCLASS_TRIAL_CLASSES=1: รับ Mage และ Archer ทดลองบนเซิร์ฟเวอร์จริงด้วย (ไม่ให้ของโหมดทดลอง) · ไม่ตั้ง = Warrior อย่างเดียว
+const trialClasses = trialClassesFromEnv();
+setTrialClasses(trialClasses);
 const saveFile = beta.production ? beta.saveFile : playtest ? resolvePlaytestSaveFile(process.env, DEFAULT_SAVE_FILE) : resolveSaveFile();
 // (G17.12 แชมป์ 17 ธ.ค.) โหมดจริง: เซฟหายแต่มีไฟล์ค้างจากการกู้คืน = ไม่เปิด (ไม่สร้างเซฟว่างทับ)
 if (beta.production) guardSaveOrExit(saveFile);
@@ -38,6 +42,7 @@ await server.listen(port, beta.host);
 console.log(`UPCLASS server: ws://${beta.host ?? "localhost"}:${port}`);
 console.log(`บันทึกข้อมูลที่: ${saveFile}`);
 if (combatStats) console.log("ค่าพลัง G4.20 เปิด: ดาเมจตาม ATK · DEF ลดดาเมจที่รับ · HP ตามสูตร (ข้อเสนอ รอเจ้าของ)");
+if (trialClasses) console.log("คลาสทดลอง G18.29 เปิด: เลือก Warrior Mage Archer (ทดลอง) ได้ · ตัวละครใหม่เริ่มเลเวล 1 ไม่มีของโหมดทดลอง");
 if (playtest) console.log("โหมดทดลองเล่น: เซฟแยก ตัวละครใหม่ได้ Job Lv สูงสุด ยาและเหรียญ เปิดโล่ BREAK (ค่าทดลอง)");
 if (beta.production) console.log(`โหมดจริง (เบต้า): เปิดเกมที่ http://localhost:${port}/ · รหัสเชิญ ${beta.inviteCodes.size} รหัส · สถานะ /health`);
 else if (betaOn) console.log(`เปิดประตูรหัสเชิญ ${beta.inviteCodes.size} รหัส (โหมดพัฒนา) · เปิดหน้าเกมด้วย ?beta=1 เพื่อขึ้นหน้าใส่รหัส`);

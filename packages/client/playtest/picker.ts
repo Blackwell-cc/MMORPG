@@ -1,5 +1,11 @@
 import archer from "./archer.png?url";
 import mage from "../../../art/proposals/mage-b-fit/idle.png?url";
+import { classGameHref } from "../src/logic/class-pick.ts";
+import { fetchBetaInfo } from "../src/logic/invite-code.ts";
+
+// (G18.29 แชมป์ ทีม H) ไฟล์ build จริง (เบต้าออนไลน์): ไม่มี /__playtest ไม่สลับพอร์ต ไม่มีห้อง Warrior Lv.10
+// เลือกแล้วไปหน้าเกมบนเซิร์ฟเวอร์เดียวกันทันที · เซิร์ฟเวอร์ไม่เปิดคลาสทดลอง = กลับหน้าเกมแบบเดิม (Warrior)
+const online = import.meta.env.PROD;
 
 type Job = "warrior" | "mage" | "archer";
 type Card = Job | "extra";
@@ -15,6 +21,8 @@ document.querySelector<HTMLImageElement>("#archer")!.src = archer;
 let card: Card = "warrior";
 let extra: Job = "warrior";
 let revision = 0;
+// ปุ่มห้อง Warrior Lv.10 ซ่อนไว้ใน HTML (ไม่กระพริบบนเบต้า) · ตอนพัฒนาแสดงตามเดิม
+lab.hidden = online;
 const extraKey = (job: Job) => job !== "warrior" ? "upclass.extra.shared." + job : "upclass.extra.warrior";
 
 function select(next: Card) {
@@ -31,9 +39,16 @@ function select(next: Card) {
   note.textContent = card === "extra"
     ? "มีช่องสำรองอาชีพละ 1 ช่อง · ตั้งชื่อเมื่อเข้าเกมครั้งแรก"
     : card === "archer" ? "คลิกมอนเพื่อล็อกเป้า · เดินและยิงต่อเนื่องได้ด้วย WASD" : card === "mage" ? "เล่นร่วมกับ Warrior ในแผนที่เดียวกัน · แยกเซฟตามตัวละคร" : "ใช้เซฟ Warrior เดิมบนเบราว์เซอร์นี้";
+  if (online && job !== "warrior") note.textContent += " · อาชีพทดลอง ตัวละครอาจถูกรีเซ็ตเมื่อเปิดอาชีพจริง";
 }
 
 async function launch(target: Job | "lab") {
+  if (online) {
+    if (target === "lab") return;
+    if (card === "extra") localStorage.setItem(extraKey(target), "1");
+    location.assign(classGameHref(location.search, target, card === "extra"));
+    return;
+  }
   const id = ++revision;
   note.className = "";
   note.textContent = "กำลังเชื่อมต่อเซิร์ฟเวอร์…";
@@ -63,3 +78,11 @@ enter.onclick = () => launch(card === "extra" ? extra : card);
 lab.onclick = () => launch("lab");
 window.addEventListener("pageshow", () => select(card));
 select("warrior");
+if (online) {
+  // ถามเซิร์ฟเวอร์ก่อนให้กดเข้าเกม: ปิดคลาสทดลองหรือถามไม่ได้ = หน้าเกม Warrior แบบเดิม
+  enter.disabled = true;
+  void fetchBetaInfo(location.origin).then((info) => {
+    if (info?.trialClasses !== true) return location.replace(classGameHref(location.search));
+    enter.disabled = false;
+  });
+}
