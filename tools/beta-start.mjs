@@ -39,6 +39,8 @@ try {
   throw err;
 }
 console.log(`[beta] พอร์ต ${cfg.port} · เซฟ ${cfg.saveFile} · รหัสเชิญ ${cfg.inviteCodes.size} รหัส · ผู้เล่นสูงสุด ${cfg.maxPlayers || "ไม่จำกัด"} · สำรองทุก ${cfg.backup.everyHours || "–"} ชม.`);
+// (G17.22) บันทึกเหตุการณ์ (เข้า ออก หลุดพร้อมรหัสปิด ข้อผิดพลาด) ลงไฟล์รายวันด้วย ไม่ใช่แค่หน้าต่างนี้
+console.log(`[beta] บันทึกเหตุการณ์ลงไฟล์ ${join(cfg.logDir, "server-<วันที่>.log")} (UPCLASS_LOG_DIR)`);
 // (G17.12 แชมป์ 17 ธ.ค.) เซฟหายแต่มีไฟล์ค้างจากการกู้คืน: บอกทางแก้ก่อน build (เซิร์ฟเวอร์เองก็ตรวจซ้ำก่อนเปิดเซฟ)
 const leftover = saveLeftoverProblem(cfg.saveFile);
 if (leftover) {

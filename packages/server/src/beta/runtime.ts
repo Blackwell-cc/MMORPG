@@ -1,7 +1,8 @@
 // (G17.7 G17.8 แชมป์ ทีม F 16 ธ.ค. 2026) งานรอบตัวของโหมดจริง: อ่านค่าตั้ง บันทึกตอนเปิด ตั้งเวลาสำรองเซฟ
 import { BetaConfigError, readBetaConfig, type BetaConfig } from "./config.ts";
 import { saveLeftoverProblem, scheduleBackups } from "./backup.ts";
-import { betaLog } from "./log.ts";
+import { betaLog, setBetaLogFile } from "./log.ts";
+import { BetaLogFile } from "./log-file.ts";
 import { watchProcessErrors } from "./setup.ts";
 
 /** อ่านค่าตั้ง · ผิดกติกา = พิมพ์เหตุภาษาไทยแล้วจบโปรเซส (ไม่เปิดเซิร์ฟเวอร์ครึ่ง ๆ กลาง ๆ) */
@@ -29,8 +30,11 @@ export function guardSaveOrExit(saveFile: string): void {
   process.exit(1);
 }
 
-/** เริ่มงานรอบตัวของโหมดจริง คืนฟังก์ชันหยุด (เรียกตอนปิดเซิร์ฟเวอร์) */
-export function startBetaRuntime(cfg: BetaConfig, saveFile: string): () => void {
+/** เริ่มงานรอบตัวของโหมดจริง คืนฟังก์ชันหยุด (เรียกตอนปิดเซิร์ฟเวอร์ รอไฟล์บันทึกเขียนครบนานสุด 2 วินาที) */
+export function startBetaRuntime(cfg: BetaConfig, saveFile: string): () => Promise<void> {
+  // (G17.22) บันทึกลงไฟล์ด้วย (stdout เหมือนเดิม): เปิดใหม่ด้วยเครื่องมือไหนก็ไม่หาย
+  const logFile = new BetaLogFile(cfg.logDir);
+  setBetaLogFile(logFile);
   watchProcessErrors();
   betaLog("start", {
     version: cfg.version,
@@ -47,8 +51,10 @@ export function startBetaRuntime(cfg: BetaConfig, saveFile: string): () => void 
     if (r.ok) betaLog("backup", { file: r.result.file, bytes: r.result.bytes, ms: r.result.ms, removed: r.result.removed.length });
     else betaLog("backup-error", { error: r.error as Error });
   });
-  return () => {
+  return async () => {
     stopBackups();
     betaLog("stop", {});
+    await logFile.close();
+    setBetaLogFile(null);
   };
 }
