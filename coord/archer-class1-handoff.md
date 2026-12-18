@@ -4,9 +4,9 @@
 
 ## 19 ธ.ค. 2026 · ผังสกิลคลาส 1
 
-G5.35 · Codex · `codex/archer-skills-v2` · จอง `coord/archer-skills-v2.md` และ `previews/archer-skill-paths/` ขยายทางเลือกในแต่ละธาตุตามคำขอแชมป์ ยังไม่เปลี่ยนเกม
+**G5.35 · รุ่น 02 รอแชมป์เลือก** · [ข้อเสนอ 265a4003](archer-skills-v2.md) · [ผังทดลอง](../previews/archer-skill-paths/index.html) · [ภาพ](../previews/archer-skill-paths/preview.png) · 12 สกิลต่อธาตุ 6 รูปแบบการเล่น ผสมชุดได้ ยังไม่เปลี่ยนเกม รอรับแบบก่อน G5.34
 
-G5.33 · [ข้อเสนอ 9d982904](archer-skills-g533.md) · [ลองจัดแต้ม](../previews/archer-skill-plan/index.html) · [ภาพรวม](../previews/archer-skill-plan/preview.png) · ลม ไฟ พืช พร้อมพาสซีฟและทางต่อคลาส 2 ยังไม่ผลิตท่าหรือเปลี่ยนเกม รอเลือกแบบก่อน G5.34
+G5.33 · รุ่น 01 เก็บไว้เทียบ · [ข้อเสนอ 9d982904](archer-skills-g533.md) · [ลองจัดแต้ม](../previews/archer-skill-plan/index.html) · [ภาพรวม](../previews/archer-skill-plan/preview.png) · ลม ไฟ พืช พร้อมพาสซีฟและทางต่อคลาส 2 ยังไม่ผลิตท่าหรือเปลี่ยนเกม รอเลือกแบบก่อน G5.34
 
 ## 19 ธ.ค. 2026 · ขั้น 7 เล่นร่วมกันในเกมหลัก
 
