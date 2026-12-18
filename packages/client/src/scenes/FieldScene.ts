@@ -1975,9 +1975,9 @@ export class FieldScene extends Phaser.Scene {
     state.players.forEach((p, key) => {
       if (key !== sid && !p.disconnected) players.push({ id: key, x: p.x, y: p.y });
     });
-    const monsters: MinimapDot[] = [];
+    const monsters: (MinimapDot & { typeId: string })[] = [];
     state.monsters.forEach((m, key) => {
-      if (m.mode !== "dead") monsters.push({ id: key, x: m.x, y: m.y });
+      if (m.mode !== "dead") monsters.push({ id: key, typeId: m.typeId, x: m.x, y: m.y });
     });
     const drops: MinimapDot[] = [];
     state.drops.forEach((d, key) => drops.push({ id: key, x: d.x, y: d.y }));
