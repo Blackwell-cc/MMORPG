@@ -1,6 +1,25 @@
 import {createRequire} from 'node:module'
 import {writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
+import {moduleFor} from '../mage-b-fit/bridge.mjs'
+import {sizes} from '../warrior-rig-v99/skeleton.mjs'
+
+const {ready,grip}=await moduleFor('../hollowwood-fitting/fit.mjs')
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
+// Blade tips in the original artwork, before the whole stage is flipped.
+const tips={2:[332,40],7:[300,23],16:[221,26]}
+for(const actor of ['warrior','mage'])for(const id of [2,7,16])for(const left of [0,4,6,14,15]){
+ const {r}=ready([11,13,12,id,left],actor)
+ for(const b of [r.left,r.right]){
+   assert.ok(Math.abs(distance(b.elbow,b.shoulder)-sizes.upper)<1e-6)
+   assert.ok(Math.abs(distance(b.hand,b.elbow)-sizes.fore)<1e-6)
+ }
+ const {x,y,a,size,width=362}=grip[id]
+ const [u,v]=tips[id],h=r.right.hand
+ const rad=(h.a+a)*Math.PI/180
+ const dx=((u-x)*Math.cos(rad)-(v-y)*Math.sin(rad))*size/width*(actor==='mage'?.83:1)
+ assert.ok(h.x>r.right.elbow.x && dx>(actor==='warrior'?180:145) && h.x+dx<255,actor+' blade '+id)
+}
 const req=createRequire(new URL('../npc-motion-v71/package.json',import.meta.url))
 const {chromium}=req(process.env.UPCLASS_PLAYWRIGHT||'playwright')
 const browser=await chromium.launch({channel:'chrome'})
@@ -35,6 +54,7 @@ try{
  await p.goto(here('index.html').href)
  await p.waitForSelector('[data-ready]')
  await p.evaluate(()=>document.fonts.ready)
+ assert.equal(await p.locator('[data-preset="4"]').getAttribute('aria-pressed'),'true')
  if(process.argv.includes('--screens')){
    await p.screenshot({fullPage:true,quality:93,type:'jpeg'}).then(data=>writeFileSync(here('review.jpg'),data))
    for(const [i,f] of [[4,'meadow'],[1,'river'],[2,'maple'],[3,'lantern']]){
@@ -70,5 +90,5 @@ try{
    }
  }
  assert.deepEqual(errors,[])
- console.log('16 book links, Hollowwood link, trial rates, 64 swap/remove scenarios, both wearers')
+ console.log('30 sword poses, 16 book links, Hollowwood link, trial rates, 64 swap/remove scenarios, both wearers')
 }finally{await browser.close()}
