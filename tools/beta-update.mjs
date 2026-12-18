@@ -8,6 +8,8 @@
 //   node tools/beta-update.mjs go       --new … --old … --env … --pid <PID ของเซิร์ฟเวอร์เดิม>   อัปเดตจริง
 //   node tools/beta-update.mjs rollback --old … --env … [--restore <ไฟล์สำรอง>]   ถอยกลับเอง
 // go/rehearse: --set UPCLASS_ชื่อ=ค่า (ใส่ซ้ำได้) = ค่าตั้งเพิ่มให้รุ่นใหม่โดยไม่แก้ไฟล์ค่าตั้ง เช่น --set UPCLASS_COMBAT_STATS=1 (ถอยกลับเปิดรุ่นเดิมโดยไม่มีค่านี้)
+// build: ใส่ --env และ --set ชุดเดียวกับตอนเปิด · สวิตช์แผนที่ถูกฝังในหน้าเกมตอน build (vite define) จึงต้อง build ด้วยค่าเดียวกับเซิร์ฟเวอร์
+//   build-info.json จดสวิตช์และแผนที่ที่หน้าเกมเปิด · check/rehearse/go ไม่ไปต่อถ้าไม่ตรงกับเซิร์ฟเวอร์ (รุ่น b0e06865 เคยหลุด: หน้าเกมปิดแผนที่ทั้งหมด)
 // ทุกโหมด: --tmp <โฟลเดอร์ชั่วคราว> (แคช tsx ของเซิร์ฟเวอร์และไฟล์ซ้อม ควรอยู่ D:) · --tunnel-metrics 127.0.0.1:20241
 //
 // go ทำตามลำดับ: ผู้เล่น 0 คน → สำรองเซฟและตรวจชุดสำรอง → ผู้เล่นยัง 0 → หยุด PID เดิม (ต้องเป็นตัวที่ฟังพอร์ตอยู่)
@@ -22,6 +24,7 @@ import { DatabaseSync } from "node:sqlite";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { parseArgs, parseEnv } from "node:util";
+import { clientSwitchNames, clientSwitches, mapDiff, sameMaps, serverVars, switchDiff } from "./beta-client-build.mjs";
 
 const here = fileURLToPath(new URL("..", import.meta.url));
 const MODES = ["check", "build", "rehearse", "go", "rollback"];
@@ -80,8 +83,12 @@ const HEALTH_SWITCHES = { UPCLASS_COMBAT_STATS: "combatStats" };
 // เหมือนฝั่งเซิร์ฟเวอร์ (combatStatsFromEnv): ตัดช่องว่าง ตัวเล็ก แล้วเท่ากับ "1" หรือ "true" เท่านั้น ("yes" = ปิด)
 const isOn = (v) => ["1", "true"].includes(String(v).trim().toLowerCase());
 /** พิมพ์สวิตช์จาก /health · คืนรายการที่ไม่ตรงกับ --set */
-function switchMismatches(h, label) {
+function switchMismatches(h, label, wantMaps) {
   const out = [];
+  if (h && Array.isArray(h.maps)) {
+    say(`${label}: /health maps (${h.maps.length}) = ${h.maps.join(" ")}`);
+    if (wantMaps && !sameMaps(h.maps, wantMaps)) out.push(mapDiff("แผนที่ในเซิร์ฟเวอร์", h.maps, wantMaps));
+  } else if (wantMaps) say(`${label}: /health ยังไม่บอกแผนที่ (รุ่นนี้ไม่มีช่อง maps)`);
   for (const [name, field] of Object.entries(HEALTH_SWITCHES)) {
     if (!h || !(field in h)) continue;
     say(`${label}: /health ${field} = ${h[field]}`);
@@ -261,6 +268,34 @@ function smoke(root, port) {
   need(r.status === 0 && failed.length === 0, "beta:smoke ไม่ผ่าน");
 }
 
+/** build-info.json ของหน้าเกม (ไม่มี/อ่านไม่ได้ = null) */
+function buildInfoOf(dist) {
+  try {
+    return JSON.parse(readFileSync(join(dist, "build-info.json"), "utf8"));
+  } catch {
+    return null;
+  }
+}
+
+/** แผนที่ที่โค้ดของโฟลเดอร์นั้นเปิด เมื่อตั้งค่า vars (ตาราง MAP_ROOMS ชุดเดียวกับที่เซิร์ฟเวอร์และหน้าเกมใช้) */
+function mapsOf(root, vars) {
+  const code = `
+    import { pathToFileURL } from "node:url";
+    const { MAP_ROOMS } = await import(pathToFileURL(process.cwd() + "/packages/shared/src/data/world.ts").href);
+    console.log(JSON.stringify(Object.keys(MAP_ROOMS).sort()));`;
+  const env = childEnv(vars);
+  delete env.UPCLASS_ENV_FILE;
+  const r = spawnSync(process.execPath, ["--import", "tsx", "--input-type=module", "-e", code], { cwd: root, env, encoding: "utf8", windowsHide: true });
+  need(r.status === 0, `อ่านรายการแผนที่ของ ${root} ไม่ได้: ${(r.stderr ?? "").trim().split("\n").slice(-2).join(" ")}`);
+  return JSON.parse(r.stdout.trim().split("\n").pop());
+}
+
+/** สวิตช์ที่หน้าเกมของโฟลเดอร์นั้นควรฝัง เมื่อตั้งค่า vars */
+function switchesOf(root, vars) {
+  const file = join(root, "packages/client/vite.config.ts");
+  return clientSwitches(existsSync(file) ? clientSwitchNames(readFileSync(file, "utf8")) : [], vars);
+}
+
 /** ชื่อ UPCLASS_* ที่โค้ดอ่าน (ใช้เทียบว่ารุ่นใหม่มีสวิตช์ใหม่ที่ .env ยังไม่ตั้งไหม) */
 function envNamesIn(root) {
   const names = new Set();
@@ -295,12 +330,28 @@ async function check() {
   if (Object.keys(extraSets).length) say(`ค่าตั้งเพิ่มให้รุ่นใหม่ (--set): ${Object.entries(extraSets).map(([k, v]) => `${k}=${v}`).join(" ")}`);
   say(`รุ่นใหม่ ${newRoot}: รุ่น ${fresh.version} · รุ่นข้อมูล ${fresh.schema} · พอร์ต ${fresh.port} · เซฟ ${fresh.saveFile} · รหัสเชิญ ${fresh.invites} · ผู้เล่นสูงสุด ${fresh.maxPlayers} · บันทึก ${fresh.logDir ?? "(รุ่นนี้ยังไม่มี G17.22)"}`);
   need(existsSync(join(fresh.clientDist, "index.html")) && fresh.version !== "dev", `รุ่นใหม่ยังไม่ได้ build (สั่ง build ก่อน): ${fresh.clientDist}`);
+  // หน้าเกมต้อง build ด้วยสวิตช์ชุดเดียวกับที่เซิร์ฟเวอร์จะเปิด (ไฟล์ค่าตั้ง + --set)
+  const vars = serverVars(fileEnv, extraSets);
+  const wantMaps = mapsOf(newRoot, vars);
+  const info = buildInfoOf(fresh.clientDist);
+  say(`แผนที่ที่เซิร์ฟเวอร์รุ่นใหม่จะเปิด (${wantMaps.length}): ${wantMaps.join(" ")}`);
+  const rebuild = "สั่ง build ใหม่ด้วย --env และ --set ชุดเดียวกับตอนเปิด";
+  need(Array.isArray(info?.maps), `หน้าเกมรุ่นใหม่ไม่ได้จดว่า build ด้วยแผนที่ชุดไหน (build ด้วยวิธีอื่น) · ${rebuild}`);
+  need(sameMaps(info.maps, wantMaps), `หน้าเกมกับเซิร์ฟเวอร์รุ่นใหม่เปิดแผนที่ไม่ตรงกัน: ${mapDiff("หน้าเกม", info.maps, wantMaps)} · ${rebuild}`);
+  const swDiff = switchDiff(info.switches, switchesOf(newRoot, vars));
+  need(swDiff && swDiff.length === 0, `สวิตช์ในหน้าเกมรุ่นใหม่ไม่ตรง: ${swDiff ? swDiff.join(" · ") : "ไม่ได้จด"} · ${rebuild}`);
+  say(`หน้าเกมรุ่นใหม่ build ด้วยแผนที่ชุดเดียวกัน · สวิตช์ที่เปิด: ${Object.entries(info.switches).filter(([, v]) => v === "1").map(([k]) => k).join(" ") || "-"}`);
   let old = null;
   if (oldRoot) {
     old = configOf(oldRoot);
     say(`รุ่นเดิมสำหรับถอยกลับ ${oldRoot}: รุ่น ${old.version} · รุ่นข้อมูล ${old.schema} · หน้าเกม ${existsSync(join(old.clientDist, "index.html")) ? "มี" : "ไม่มี"}`);
     need(existsSync(join(old.clientDist, "index.html")), `รุ่นเดิมไม่มีหน้าเกมที่ build แล้ว ถอยกลับไม่ได้: ${old.clientDist}`);
     need(old.saveFile === fresh.saveFile && old.port === fresh.port, "รุ่นใหม่กับรุ่นเดิมอ่านเซฟหรือพอร์ตคนละที่");
+    // ถอยกลับเปิดรุ่นเดิมด้วยไฟล์ค่าตั้งอย่างเดียว (ไม่มี --set) · แค่เตือน: ถอยกลับเป็นทางหนีไฟ
+    const oldInfo = buildInfoOf(old.clientDist);
+    const oldWant = mapsOf(oldRoot, serverVars(fileEnv));
+    if (!Array.isArray(oldInfo?.maps)) say(`เตือน: หน้าเกมรุ่นเดิมไม่ได้จดแผนที่ ถอยกลับแล้วแผนที่ในหน้าเกมอาจไม่ตรงเซิร์ฟเวอร์ (เซิร์ฟเวอร์เดิมเปิด ${oldWant.length} แผนที่)`);
+    else if (!sameMaps(oldInfo.maps, oldWant)) say(`เตือน: ถอยกลับแล้ว${mapDiff("หน้าเกมรุ่นเดิม", oldInfo.maps, oldWant)}`);
     const oldNames = envNamesIn(oldRoot);
     const added = [...envNamesIn(newRoot)].filter((n) => !oldNames.has(n));
     if (added.length) say(`ชื่อค่าตั้งที่รุ่นใหม่เพิ่มมา (ไฟล์ค่าตั้ง${added.some((n) => n in fileEnv) ? "ตั้งบางตัวแล้ว" : "ยังไม่ตั้ง"}): ${added.join(" ")}`);
@@ -318,7 +369,7 @@ async function check() {
   const pub = await publicHealth();
   say(pub.hostname ? `ลิงก์สาธารณะ https://${pub.hostname} · ${pub.health ? `ตอบรุ่น ${pub.health.version}` : "ไม่ตอบ"}` : `ไม่พบลิงก์ชั่วคราว (ถาม ${metrics} ไม่ได้)`);
   say(`ที่ว่าง: ดิสก์เซฟ ${freeGB(dirname(fresh.saveFile))} GB · โฟลเดอร์ชั่วคราว ${freeGB(tmpRoot)} GB (${tmpRoot})`);
-  return { fresh, old, live, owner, save, pub };
+  return { fresh, old, live, owner, save, pub, wantMaps };
 }
 
 async function rollback(old, port, restoreFile) {
@@ -374,17 +425,23 @@ async function main() {
     const installed = join(newRoot, "node_modules/.package-lock.json");
     const fresh = existsSync(installed) && statSync(installed).mtimeMs >= statSync(lock).mtimeMs;
     if (fresh) say("ข้าม npm ci (ติดตั้งแล้วจาก package-lock เดียวกัน)");
+    // หน้าเกมฝังสวิตช์แผนที่ตอน build: ให้ค่าเดียวกับเซิร์ฟเวอร์ (ไฟล์ค่าตั้ง + --set)
+    const buildVars = serverVars(envFile ? parseEnv(readFileSync(envFile, "utf8")) : {}, extraSets);
     for (const step of [...(fresh ? [] : ["npm ci --no-audit --no-fund"]), "npm run build -w @upclass/client"]) {
       say(step);
-      const r = spawnSync(step, { cwd: newRoot, stdio: "inherit", shell: true, env: childEnv() });
+      const r = spawnSync(step, { cwd: newRoot, stdio: "inherit", shell: true, env: childEnv(step.includes("build") ? buildVars : {}) });
       need(r.status === 0, `${step} ไม่ผ่าน`);
     }
     const out = (...a) => git(newRoot, ...a).stdout.trim();
     const commit = out("rev-parse", "--short", "HEAD") + (out("status", "--porcelain", "--untracked-files=no") ? "-dirty" : "");
     // build ไม่ต้องใช้ไฟล์ค่าตั้ง: ใช้แค่ที่อยู่หน้าเกม (ไม่มีรหัสเชิญก็อ่านค่าได้)
     const cfg = configOf(newRoot, envFile ? {} : { UPCLASS_OPEN_BETA: "1" });
-    writeFileSync(join(cfg.clientDist, "build-info.json"), JSON.stringify({ commit, builtAt: new Date().toISOString() }, null, 2));
+    const switches = switchesOf(newRoot, buildVars);
+    const maps = mapsOf(newRoot, buildVars);
+    writeFileSync(join(cfg.clientDist, "build-info.json"), JSON.stringify({ commit, builtAt: new Date().toISOString(), switches, maps }, null, 2));
     say(`build เสร็จ รุ่น ${commit} ที่ ${cfg.clientDist}`);
+    say(`หน้าเกมเปิดแผนที่ (${maps.length}): ${maps.join(" ")} · สวิตช์ที่เปิด: ${Object.entries(switches).filter(([, v]) => v === "1").map(([k]) => k).join(" ") || "-"}`);
+    if (!envFile) say("เตือน: build โดยไม่มี --env = หน้าเกมปิดสวิตช์แผนที่ทั้งหมด (check จะไม่ผ่านถ้าเซิร์ฟเวอร์เปิดแผนที่)");
     return;
   }
 
@@ -421,7 +478,7 @@ async function main() {
         try {
           const h = await waitUp(spare, cfg.version);
           say(`ซ้อม ${tag}: /health ตอบรุ่น ${h.version} ผู้เล่น ${h.players}`);
-          const mismatch = switchMismatches(h, `ซ้อม ${tag}`);
+          const mismatch = switchMismatches(h, `ซ้อม ${tag}`, tag === "new" ? c.wantMaps : undefined);
           need(tag !== "new" || mismatch.length === 0, `ซ้อม ${tag}: สวิตช์ไม่ตรง ${mismatch.join(" · ")}`);
           smoke(newRoot, spare);
           const after = inspect(save);
@@ -468,7 +525,7 @@ async function main() {
     say(`เปิดรุ่นใหม่ในหน้าต่างใหม่ (cmd PID ${cmdPid}) รอ /health…`);
     const h = await waitUp(c.fresh.port, c.fresh.version);
     say(`/health รุ่น ${h.version} ผู้เล่น ${h.players}`);
-    switchWarnings = switchMismatches(h, "รุ่นใหม่");
+    switchWarnings = switchMismatches(h, "รุ่นใหม่", c.wantMaps);
     smoke(newRoot, c.fresh.port);
     const after = inspect(c.fresh.saveFile);
     need(after.ok && after.players >= b.players && after.schema === c.fresh.schema, `เซฟหลังเปิด: รุ่นข้อมูล ${after.schema} ผู้เล่น ${after.players} (คาด ${c.fresh.schema} / อย่างน้อย ${b.players})`);
@@ -495,7 +552,7 @@ async function main() {
     process.exitCode = 2;
   }
   if (switchWarnings.length) {
-    say(`สวิตช์ไม่ตรงกับ --set: ${switchWarnings.join(" · ")} (ไม่ถอยกลับเอง: เซิร์ฟเวอร์ใหม่ผ่านการตรวจอื่นแล้ว)`);
+    say(`สวิตช์หรือแผนที่ไม่ตรง: ${switchWarnings.join(" · ")} (ไม่ถอยกลับเอง: เซิร์ฟเวอร์ใหม่ผ่านการตรวจอื่นแล้ว)`);
     process.exitCode = 2;
   }
 }
