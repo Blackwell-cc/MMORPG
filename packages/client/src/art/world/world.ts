@@ -401,6 +401,7 @@ export class ArtWorld implements WorldRenderer {
       setPosition: (x, y) => view.moveTo(x, y, nowS()),
       setFacing: (angle) => view.setFacingAngle(angle),
       setHp: (hp, maxHp) => {
+        view.health.set(hp, maxHp, performance.now());
         view.hp = hp;
         view.maxHp = maxHp;
       },
@@ -1662,7 +1663,10 @@ export class ArtWorld implements WorldRenderer {
     v34Text(ctx, nameplateText(p), x, y - 160 * k, 18 * k, 5 * k);
     ctx.translate(x, y);
     ctx.scale(k, k);
-    if (p.maxHp > 0) vitalMeter(ctx, -52, -145, 104, 11, p.hp / p.maxHp, "life");
+    if (p.maxHp > 0) {
+      const hp = p.health.sample(performance.now());
+      vitalMeter(ctx, -52, -145, 104, 11, hp.fill, "life", false, hp.trail, hp.flash);
+    }
     const mpFrac = p.isSelf ? overheadMpFraction(this.ownMp) : undefined;
     if (mpFrac !== undefined) vitalMeter(ctx, -50, -132, 100, 7, mpFrac, "mana");
     ctx.restore();

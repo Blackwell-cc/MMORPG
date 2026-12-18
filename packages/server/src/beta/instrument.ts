@@ -426,7 +426,7 @@ function patch(room: Room, roomName: string, opts: InstrumentOptions): void {
     };
   }
 
-  // (G17.18 แชมป์ 18 ธ.ค.) รหัสปิดและรหัสผิดพลาดใช้ชื่อ closeCode / errorCode: ช่องชื่อ `code` ถูก betaLog ตัดทิ้งเพราะกันรหัสเชิญ
+  // (G17.20 แชมป์ 18 ธ.ค.) รหัสปิดและรหัสผิดพลาดใช้ชื่อ closeCode / errorCode: ช่องชื่อ `code` ถูก betaLog ตัดทิ้งเพราะกันรหัสเชิญ
   const onLeave = own("onLeave");
   if (onLeave) {
     r.onLeave = function (this: Room, client: { auth?: unknown }, code?: number) {

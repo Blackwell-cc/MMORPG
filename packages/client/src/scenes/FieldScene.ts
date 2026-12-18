@@ -592,6 +592,11 @@ export class FieldScene extends Phaser.Scene {
       available: id => this.gate.skillReadyAtServer(id) <= this.serverNow,
       cancel: () => {
         this.autoRoute = undefined;
+        // No following frame to release movement when supplies run out in another tab.
+        if (document.hidden) {
+          const idle = this.moves.next({ x: 0, y: 0 });
+          if (idle && this.link.status === "connected" && !this.transferTo) this.link.sendInput(idle);
+        }
         this.clickMove.cancel("replaced", this.selfPos(), performance.now());
         this.rightClick = undefined;
         this.basicQueuedAt = Number.NEGATIVE_INFINITY;
@@ -617,8 +622,14 @@ export class FieldScene extends Phaser.Scene {
     for (const [name, key] of HOTBAR_KEY_NAMES) this.keyTaps.watch(key, this.keys[name], Phaser.Input.Keyboard.Events.DOWN);
     for (const name of ONE_SHOT_KEYS) this.keyTaps.watch(name, this.keys[name], Phaser.Input.Keyboard.Events.DOWN);
     for (const [name] of SKILL_KEYS) this.keyTaps.watch(name, this.keys[name], Phaser.Input.Keyboard.Events.DOWN);
-    for (const key of Object.values(this.keys)) {
-      key.on(Phaser.Input.Keyboard.Events.DOWN, () => this.auto.stop("กลับมาควบคุมเอง"));
+    // Menus and switching tabs do not take control of the character.
+    const manual: KeyName[] = ["W", "A", "S", "D", "Q", "SHIFT",
+      ...HOTBAR_KEY_NAMES.map(([name]) => name), ...SKILL_KEYS.map(([name]) => name)];
+    for (const key of manual) {
+      this.keys[key].on(Phaser.Input.Keyboard.Events.DOWN, (_key: Phaser.Input.Keyboard.Key, e: KeyboardEvent) => {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        this.auto.stop("กลับมาควบคุมเอง");
+      });
     }
     // Use physical DOM key codes so shortcuts work in Thai and stay out of text inputs.
     window.addEventListener("keydown", this.onMenuKey);
@@ -635,11 +646,12 @@ export class FieldScene extends Phaser.Scene {
 
     const l = this.link;
     this.unsubscribe.push(
+      l.on("fieldPatch", () => this.onFieldPatch()),
       l.on("status", (s, detail, canRetry) => this.onStatus(s, detail, canRetry)),
       l.on("reconnected", () => this.onReconnected()),
       l.on("roomChanged", () => this.onRoomChanged()),
       l.on("action", (e) => this.onAction(e)),
-      l.on("mageBolt", (e) => this.world.mageBolt?.(e, Math.max(0, this.serverNow-e.launchedAt))),
+      l.on("mageBolt", (e) => { if (!document.hidden) this.world.mageBolt?.(e, Math.max(0, this.serverNow-e.launchedAt)); }),
       l.on("hit", (e) => this.onHit(e)),
       l.on("reward", (e) => this.onReward(e)),
       // (ลูกทีม ก 14 ธ.ค.) เก็บแค่มานาไว้ทาย "no-mp" ก่อนส่งสกิล
@@ -712,7 +724,34 @@ export class FieldScene extends Phaser.Scene {
     this.link.start();
   }
 
+  // Phaser stops requesting frames in a hidden tab. Room patches keep gameplay
+  // moving without timers, drawing the HUD, or accumulating catch-up attacks.
+  private lastBackgroundAt = 0;
+  private onFieldPatch(): void {
+    if (!document.hidden || !this.auto.active) return;
+    const now = performance.now();
+    const delta = this.lastBackgroundAt ? Math.min(100, now - this.lastBackgroundAt) : 0;
+    this.lastBackgroundAt = now;
+    const state = this.link.state;
+    if (!state?.players || !state.monsters || !state.drops || this.link.status !== "connected" ||
+        this.transferTo !== undefined || state.mapId !== FIRST_MAP.id) {
+      this.auto.stop("ออกจากพื้นที่ล่า");
+      return;
+    }
+    this.clock.observe(state.serverTime, now);
+    this.serverNow = this.clock.now(now) + this.link.rttMs() / 2;
+    this.keyTaps.clear();
+    this.syncPlayers(state, now, delta, true);
+    this.syncMonsters(state, now);
+    this.playQueuedSwing(now);
+    this.updateTelegraphs(this.serverNow, now);
+    this.expirePending(now);
+    this.auto.tick(now);
+  }
+
   override update(_time: number, delta: number): void {
+    if (document.hidden && this.auto.active) return;
+    this.lastBackgroundAt = 0;
     const now = performance.now();
     this.frameGapMs = this.gapFrameAt === undefined ? 0 : now - this.gapFrameAt;
     this.gapFrameAt = now;
@@ -745,7 +784,7 @@ export class FieldScene extends Phaser.Scene {
     const esc = this.keyTaps.take("ESC") && !this.social.escape() && !this.party.escape();
     if (this.keyTaps.take("O") && this.transferTo === undefined) this.social.toggle();
     // (ลูกทีม ง เฟส 2) เลข 1–8 ใช้ของในช่องนั้น: ยา = ทางเดิมของร้านยา · สกิล = ทางเดียวกับ Q · Q = สกิลช่อง 1
-    const skillPressed = this.readHotbarKeys();
+    const skillPressed = this.auto.active ? undefined : this.readHotbarKeys();
     if (this.town) this.handleTownInput(now, connected, esc);
     else {
       // นอกเมืองเปิดได้แค่รายการภารกิจจากตัวติดตาม (อ่านอย่างเดียว) Esc ปิด
@@ -921,7 +960,7 @@ export class FieldScene extends Phaser.Scene {
     this.observeDash(mine, now);
     // ปุ่ม WASD ชนะเสมอ ไม่กดปุ่มใช้ทางที่คลิกขวาไว้ (ลูกทีม ง) · ย้ายแมพอยู่/หลุด หยุดเดินตามคลิก
     if (!canMove) this.clickMove.cancel(this.transferTo !== undefined ? "transfer" : "disconnected", this.selfPos(), now);
-    const keysDir = this.auto.open ? { x:0, y:0 } : inputVector(usable);
+    const keysDir = this.auto.open || document.hidden ? { x:0, y:0 } : inputVector(usable);
     if (keysDir.x || keysDir.y || this.rightClick) this.auto.stop("กลับมาควบคุมเอง");
     // (G5.19) แทงเปิดทาง: ตั้งแต่ส่งคำขอจนพุ่งถึงปลายทาง เซิร์ฟเวอร์ไม่รับคำสั่งเดิน · ตัวเราไม่เดินเอง
     const ownT = this.serverNow + this.link.rttMs() / 2;
@@ -1143,7 +1182,7 @@ export class FieldScene extends Phaser.Scene {
     const me = this.selfPos();
     const click = now - this.basicQueuedAt <= CLICK_BUFFER_MS;
     this.basicQueuedAt = Number.NEGATIVE_INFINITY;
-    if (!me || !connected || this.selfPose.kind !== "alive" || this.transferTo !== undefined || document.hidden) {
+    if (!me || !connected || this.selfPose.kind !== "alive" || this.transferTo !== undefined || (document.hidden && !this.auto.active)) {
       this.releaseMage();
       return;
     }
@@ -1496,8 +1535,10 @@ export class FieldScene extends Phaser.Scene {
     if (!from) return;
     this.selfFacing = q.angle;
     const actorId = this.self?.key;
-    this.world.playSwing({ ...q.spec, from, angle: q.angle, own: true, ...(actorId ? { actorId } : {}) });
-    if (actorId && q.hitAngle !== undefined) this.world.setSwingAngle?.(actorId, q.spec.moveId, q.hitAngle);
+    if (!document.hidden) {
+      this.world.playSwing({ ...q.spec, from, angle: q.angle, own: true, ...(actorId ? { actorId } : {}) });
+      if (actorId && q.hitAngle !== undefined) this.world.setSwingAngle?.(actorId, q.spec.moveId, q.hitAngle);
+    }
     this.noteSwing({ at: performance.now(), own: true, moveId: q.spec.moveId, angle: q.angle, requestId: q.requestId, ...(q.targetId ? { targetId: q.targetId } : {}) });
   }
 
@@ -1563,7 +1604,7 @@ export class FieldScene extends Phaser.Scene {
         this.selfAttackUntil = this.toLocal(e.startedAt+MAGE_PERIOD_MS,local);
         this.facingLockedUntil = this.selfAttackUntil;
       }
-      if (!own || this.mageLock === e.targetId) this.world.mageCast?.(e,Math.max(0,this.serverNow-e.startedAt));
+      if (!document.hidden && (!own || this.mageLock === e.targetId)) this.world.mageCast?.(e,Math.max(0,this.serverNow-e.startedAt));
       this.noteSwing({at:performance.now(),own,moveId:e.moveId,actorId:e.actorId,actionId:e.actionId,angle:e.angle ?? 0,targetId:e.targetId});
       return;
     }
@@ -1573,6 +1614,8 @@ export class FieldScene extends Phaser.Scene {
     if (own && e.actorKind === "player" && e.path) {
       this.thrust = { path: e.path, holdUntil: e.path.toAt + this.link.rttMs() + SERVER_TICK_MS + 50 };
     }
+    // State has been applied. Do not queue hidden swings, particles or sound for the return frame.
+    if (document.hidden) return;
     // ภาพทางพุ่ง (ของทุกคน) · ภาพยังไม่เริ่มก็เก็บไว้ใช้ตอนเริ่ม
     if (e.actorKind === "player" && e.path) this.world.setStrikePath?.(e.actorId, e.moveId, e.path);
 
@@ -1657,7 +1700,7 @@ export class FieldScene extends Phaser.Scene {
     }
     this.world.mageImpact?.(e.actionId);
     const onSelf = e.targetId === this.link.sessionId;
-    const at = onSelf ? this.selfPos() : this.entityPos(e.targetId);
+    const at = document.hidden ? undefined : onSelf ? this.selfPos() : this.entityPos(e.targetId);
     this.hitLog.push({
       receivedAt: Date.now(),
       actionId: e.actionId,
@@ -1730,7 +1773,7 @@ export class FieldScene extends Phaser.Scene {
       this.hud.notice(TH.picked(itemName(r.stack?.itemTypeId ?? pending.itemTypeId), pending.qty), "good");
       this.hud.addChat?.({ kind: "loot", text: TH.r8.chatPicked(itemName(r.stack?.itemTypeId ?? pending.itemTypeId), pending.qty) });
       const actorId = this.self?.key;
-      if (actorId) this.world.playPickup?.({ at: { x: pending.x, y: pending.y }, itemTypeId: pending.itemTypeId, actorId });
+      if (!document.hidden && actorId) this.world.playPickup?.({ at: { x: pending.x, y: pending.y }, itemTypeId: pending.itemTypeId, actorId });
     }
     else {
       this.walkPickup.failed(r.dropId, r.reason === "bag-full", performance.now());
@@ -2022,7 +2065,7 @@ export class FieldScene extends Phaser.Scene {
     if (pressed) this.clickMove.cancel("keys", me, now);
     else if (pose.kind !== "alive") this.clickMove.cancel("down", me, now);
     const dialogOpen = !!(this.talk?.isOpen || this.board?.isOpen);
-    if (dialogOpen && !this.dialogWasOpen) this.clickMove.cancel("dialog", me, now);
+    if (dialogOpen && !this.dialogWasOpen && !this.auto.active) this.clickMove.cancel("dialog", me, now);
     this.dialogWasOpen = dialogOpen;
     const click = this.rightClick;
     this.rightClick = undefined;
@@ -2039,7 +2082,7 @@ export class FieldScene extends Phaser.Scene {
       if (target.kind === "ground") this.noteWalkMarker(ok, now);
     }
     const route = me ? this.clickMove.steer(me, now, { x: confirmed.x, y: confirmed.y }) : { x: 0, y: 0 };
-    if (this.keyTaps.take("SHIFT")) this.tryDash(pressed ? keys : route, now, pose);
+    if (this.keyTaps.take("SHIFT") && !this.auto.active) this.tryDash(pressed ? keys : route, now, pose);
     if (pressed) return keys;
     return this.clickMove.active ? route : { x: 0, y: 0 };
   }
@@ -2505,7 +2548,6 @@ export class FieldScene extends Phaser.Scene {
     const target = e.target;
     if (target instanceof Element && target.closest("input,textarea,select,[contenteditable],[role=textbox]")) return;
     e.preventDefault();
-    this.auto.stop("กลับมาควบคุมเอง");
     if (this.worldMap?.isOpen) {
       this.worldMap.close();
       if (action === "map") return;

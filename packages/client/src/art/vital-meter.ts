@@ -7,7 +7,7 @@ const facets = {
 } as const;
 
 export function vitalMeter(c: CanvasRenderingContext2D, x: number, y: number,
-  w: number, h: number, value: number, kind: Vital, panel = false): void {
+  w: number, h: number, value: number, kind: Vital, panel = false, trail = value, flash = 0): void {
   const [light, top, mid, base] = facets[kind];
   const fraction = Math.min(1, Math.max(0, value));
   const rim = panel ? 2.5 : 1.7;
@@ -31,6 +31,17 @@ export function vitalMeter(c: CanvasRenderingContext2D, x: number, y: number,
   c.clip();
   c.fillStyle = "#202032";
   c.fillRect(0, 0, w, h);
+  if (trail > fraction) {
+    const amber = c.createLinearGradient(0, rim, 0, h - rim);
+    amber.addColorStop(0, "#fff5c6");
+    amber.addColorStop(1, "#ed9c47");
+    c.fillStyle = amber;
+    c.fillRect(rim, rim, width * trail, height);
+    if (flash > 0) {
+      c.fillStyle = `rgba(255,252,223,${flash})`;
+      c.fillRect(rim, rim, width * trail, height);
+    }
+  }
   if (fraction > 0) {
     const fill = c.createLinearGradient(0, rim, 0, h - rim);
     fill.addColorStop(0, light);
@@ -42,15 +53,7 @@ export function vitalMeter(c: CanvasRenderingContext2D, x: number, y: number,
     c.fillRect(rim, rim, span, height);
     c.fillStyle = "#ffffff49";
     c.fillRect(rim, rim + height * 0.13, span, height * 0.21);
-    if (fraction < 1) {
-      c.fillStyle = light;
-      const edge = Math.min(span, panel ? 2 : 1.5);
-      c.fillRect(rim + span - edge, rim, edge, height);
-    }
-  }
-  for (let i = 1; i < 4; i++) {
-    c.fillStyle = "#1e172967";
-    c.fillRect(rim + Math.round(i * width / 4), rim, 1, height * (panel ? 0.38 : 0.55));
+
   }
   c.restore();
   c.restore();

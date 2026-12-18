@@ -7,6 +7,7 @@
 //   ปุ่มของระบบที่ยังไม่มี กดแล้วบอก "ยังไม่เปิด" สั้น ๆ ไม่ส่งอะไรไปเซิร์ฟเวอร์
 // วาดเป็นชั้น DOM ทับเกม: แผงรูปทรงวาดด้วย canvas 2D ตามโค้ดต้นฉบับของ Codex ข้อความแชทและหน้าต่างใช้ HTML
 // ชั้นนี้ไม่รับคลิก ยกเว้นปุ่มของ HUD เอง
+import { HpMotion } from "../../logic/hp-motion.ts";
 import { vitalGem, vitalMeter } from "../vital-meter.ts";
 import { menuKeyHint, type MenuShortcut } from "../../logic/menu-shortcuts.ts";
 import { drawElement } from "../world/monster-mark.ts";
@@ -329,6 +330,7 @@ export class ArtHud implements HudView {
   private readonly notices: Notice[] = [];
   private readonly onSceneEnd = () => this.destroy();
 
+  private readonly health = new HpMotion();
   private stats?: PlayerStats;
   /** มานา Job Lv Job EXP จาก setGrowth · ยังไม่มี = "—" จาง ๆ */
   private growth?: { mp: number; maxMp: number; jobLevel: number; jobExp: number; jobExpToNext: number };
@@ -547,6 +549,7 @@ export class ArtHud implements HudView {
     if (key === this.statsKey) return;
     this.statsKey = key;
     if (!!s.magePortrait !== !!this.stats?.magePortrait) this.hotbarDirty = true;
+    this.health.set(s.hp, s.maxHp, performance.now());
     this.stats = { ...s };
     this.statusDirty = true;
     this.v88.setStats(s);
@@ -1007,7 +1010,9 @@ export class ArtHud implements HudView {
     else dim(c, () => P.num(`${TH.r8.jobLv} —`, 353, 79, 16, "#cde6d6", "right"));
 
     P.num("HP", 145, 105, 14, CREAM);
-    vitalMeter(c, 174, 95, 180, 20, ratio(s.hp, s.maxHp), "health", true);
+    const hp = this.health.sample(performance.now());
+    vitalMeter(c, 174, 95, 180, 20, hp.fill, "health", true, hp.trail, hp.flash);
+    this.statusDirty = hp.moving;
     vitalGem(c, 169, 105, false);
     P.num(hpText(s.hp, s.maxHp), 263, 104, 16, WHITE, "center", 3);
     const mpRow = (): void => {
@@ -1081,10 +1086,7 @@ export class ArtHud implements HudView {
         P.icon(m.icon, x + w / 2, y + 28, 42);
         P.txt(m.name, x + w / 2, y + 60, 17, INK);
         const key = menuKeyHint(m.action);
-        if (key) {
-          P.box(x + 4, y + 4, 20, 19, 6, "#193c34", "#bf9452", 1.25);
-          P.txt(key, x + 14, y + 14, 15, "#fff3ce");
-        }
+        if (key) P.num(key, x + 14, y + 15, 15, "#493320");
         if (m.action === "locked") this.drawLock(c, x + 74, y + 7);
       });
     }
