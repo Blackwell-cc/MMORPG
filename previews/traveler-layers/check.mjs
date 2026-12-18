@@ -52,6 +52,7 @@ try{
      }
    }
    const ids=Object.keys(slots)
+   if(ids.includes('pants')||Object.values(window.sets).some(kit=>kit.pants))throw Error('Retired fit')
    for(let i=0;i<2**ids.length;i++)for(const j of [0,1]){
      const state=Object.fromEntries(ids.map((id,k)=>[id,!!(i&(1<<k))]))
      const r=(j?caster:sample)(8200).r
@@ -67,7 +68,7 @@ try{
    out.width=1440;out.height=568
    const c=out.getContext('2d')
    c.fillStyle='#112b2a';c.fillRect(0,0,out.width,out.height)
-   for(const [i,title] of ['เดิม','เปลี่ยนเฉพาะกางเกง','เพิ่มรองเท้า ถุงมือ และปลอกแขน'].entries()){
+   for(const [i,title] of ['เดิม','เปลี่ยนเฉพาะรองเท้า','เพิ่มถุงมือและปลอกแขน'].entries()){
      window.frame(0,Object.values(window.sets)[i],1,true)
      c.drawImage(cv,61,90,476,500,480*i+2,68,476,500)
      c.fillStyle=i===1?'#ffda91':'#fff2d6';c.font='24px Prompt';c.textAlign='center'
@@ -79,7 +80,7 @@ try{
  const shots=await page.evaluate(()=>{
    const cv=document.querySelector('canvas')
    const take=(ms,mode,zoom=false,dir=1)=>{window.frame(ms,Object.values(window.sets)[mode],dir,zoom);return cv.toDataURL().split(',')[1]}
-   const data={full:take(0,3),pants:take(300,1),walk:take(3120,2,true),attack:take(8190,3),mid:take(3300,2)}
+   const data={full:take(0,3),boots:take(300,1),walk:take(3120,2,true),attack:take(8190,3),mid:take(3300,2)}
    return data
  })
  for(const [name,data] of Object.entries(shots))writeFileSync(new URL(name+'.png',import.meta.url),Buffer.from(data,'base64'))
@@ -99,5 +100,5 @@ try{
  if(+await slider.inputValue()!==8160)throw Error('clock')
  await page.click('#step')
  if(+await slider.inputValue()<=8160)throw Error('step')
- console.log('All 8 controls, pause, flip, zoom and step passed')
+ console.log('All 7 controls, pause, flip, zoom and step passed')
 }finally{await browser.close()}

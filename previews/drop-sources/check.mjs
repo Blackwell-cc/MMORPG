@@ -36,7 +36,7 @@ try{
        await document.querySelector('#hero').decode()
        if(document.querySelector('code').textContent!==a.key)throw Error(a.key)
        const canvases=[...document.querySelectorAll('canvas')]
-       if(canvases.length!==(a.fit?2:0))throw Error('Class count')
+       if(canvases.length!==(a.fit&&a.key!=='bottom.traveler-pants'?2:0))throw Error('Class count')
        for(const cv of canvases){
          const d=cv.getContext('2d').getImageData(0,0,470,549).data
          let count=0
@@ -47,7 +47,7 @@ try{
      }
      return n
    })
-   assert.equal(result,32)
+   assert.equal(result,30)
    for(const [map,count] of [['meadow-01',33],['hollowwood-01',36]]){
      await page.click('#maps button[value="'+map+'"]')
      assert.equal(await page.locator('.tile').count(),count)
@@ -67,6 +67,20 @@ try{
    await page.evaluate(async()=>{await document.fonts.ready;await Promise.all([...document.images].map(i=>i.decode()))})
    await page.locator('main').screenshot({path:fileURLToPath(here(name+'.png'))})
  }
+ await page.goto(here('six.html').href)
+ await page.evaluate(async()=>{await document.fonts.ready;await Promise.all([...document.images].map(i=>i.decode()))})
+ assert.equal(await page.locator('article').count(),6)
+ await page.locator('main').screenshot({path:fileURLToPath(here('six.png'))})
+ for(const width of [1240,375]){
+   await page.setViewportSize({width,height:820})
+   for(const article of await page.locator('article').all()){
+     await article.locator('button').click()
+     assert.equal(await page.locator('dialog h2').textContent(),await article.locator('h2').textContent())
+     assert.equal(await page.locator('dialog .row').count(),9)
+     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+     await page.keyboard.press('Escape')
+   }
+ }
  assert.deepEqual(errors,[])
- console.log('69 icons, 32 old fittings, 12 monsters, 2 maps, 3 materials, local file OK')
+ console.log('69 icons, 30 old fittings, six gear cards, 12 monsters, 2 maps, 3 materials, local file OK')
 }finally{await browser.close()}

@@ -1,4 +1,4 @@
-import {head,leg,boot} from '../../packages/client/src/art/world/codex/warrior-v99g/warrior-rig-v99b/wardrobe.mjs'
+import {head,leg} from '../../packages/client/src/art/world/codex/warrior-v99g/warrior-rig-v99b/wardrobe.mjs'
 import {RAD} from '../../packages/client/src/art/world/codex/warrior-v99g/warrior-rig-v99/skeleton.mjs'
 import {portrait} from '../../packages/client/src/art/world/codex/mage/mage.mjs'
 import {tank} from '../shared-shirt/actor.mjs'
@@ -67,27 +67,14 @@ export function wardrobe(img){
      })
    }
    function lower(b,near){
-     if(!kit.pants&&!kit.boots)return leg(c,b,false,near)
-     // A short fabric lining bridges the two cutouts even at maximum knee bend.
-     if(kit.pants)node(b.knee,()=>{
-       const g=c.createLinearGradient(-21,0,21,0)
-       g.addColorStop(0,'#24233b');g.addColorStop(.48,'#3e4168');g.addColorStop(1,'#151325')
-       shape('M-21 -4 Q-20 -23 0 -23 Q19 -23 21 -4 L21 13 Q0 27 -21 13Z',g,'#251a25',3)
-     })
+     if(!kit.boots)return leg(c,b,false,near)
      node(b.hip,()=>{
        c.rotate(-Math.PI/2)
-       if(kit.pants){
-         c.clip(new Path2D('M-33 85 L-33 9 Q-33 -4 -12 -4 H12 Q33 -4 33 9 V85Z'))
-         piece('thigh')
-       }
-       else{
-         const g=c.createLinearGradient(-26,0,25,15)
-         for(const [i,col] of ['#996b54','#deb997','#cca88e','#a07761'].entries())g.addColorStop(i/3,col)
-         shape('M-25 -6 Q-21 -21 5 -22 Q27 -23 28 -6 L30 50 Q35 78 22 86 Q2 101 -22 84 Q-31 72 -27 53Z',g)
-         shape('M-26 23 Q-14 33 12 36 L-5 41 L12 49 Q-13 45 -25 40 L-22 56 L-28 59Z','#9a735d',null)
-       }
+       const g=c.createLinearGradient(-26,0,25,15)
+       for(const [i,col] of ['#996b54','#deb997','#cca88e','#a07761'].entries())g.addColorStop(i/3,col)
+       shape('M-25 -6 Q-21 -21 5 -22 Q27 -23 28 -6 L30 50 Q35 78 22 86 Q2 101 -22 84 Q-31 72 -27 53Z',g)
+       shape('M-26 23 Q-14 33 12 36 L-5 41 L12 49 Q-13 45 -25 40 L-22 56 L-28 59Z','#9a735d',null)
      })
-     if(!kit.boots)return boot(c,b,false,near)
      // The shaft follows the shin. Only the foot turns with ankle roll.
      node(b.knee,()=>{
        c.rotate(-Math.PI/2)
@@ -103,15 +90,13 @@ export function wardrobe(img){
    }
    arm(r.left);hand(r.left,true)
    lower(r.far,false);lower(r.near,true)
-   if(!kit.pants){
-     node(r.root,()=>{
-       const g=c.createLinearGradient(-56,0,58,0)
-       g.addColorStop(0,'#95664f');g.addColorStop(.55,'#dfb794');g.addColorStop(1,'#aa785f')
-       shape('M-55 -9 Q-54 -21 -28 -22 H33 Q55 -22 56 -6 L56 11 Q16 27 -5 24 Q-41 24 -54 15Z',g,null)
-       shape('M-40 9 Q10 19 49 9 L48 14 Q5 23 -40 13Z','#99614788',null)
-       shape('M-5 24 L3 18 L14 16 M3 18 L-6 15',null,'#774631',2.7)
-     })
-   }
+   node(r.root,()=>{
+     const g=c.createLinearGradient(-56,0,58,0)
+     g.addColorStop(0,'#95664f');g.addColorStop(.55,'#dfb794');g.addColorStop(1,'#aa785f')
+     shape('M-55 -9 Q-54 -21 -28 -22 H33 Q55 -22 56 -6 L56 11 Q16 27 -5 24 Q-41 24 -54 15Z',g,null)
+     shape('M-40 9 Q10 19 49 9 L48 14 Q5 23 -40 13Z','#99614788',null)
+     shape('M-5 24 L3 18 L14 16 M3 18 L-6 15',null,'#774631',2.7)
+   })
    if(shirt){
      shirt.left(c,r,true)
      shirt.left(c,r)
@@ -120,10 +105,6 @@ export function wardrobe(img){
    node(r.chest,()=>shape('M-27 -101 L-20 -123 L24 -119 L36 -95 L25 -73 L-25 -77Z',skin(120)))
    if(shirt)shirt.chest(c,r)
    else node(r.chest,()=>tank(c))
-   if(kit.pants)node(r.root,()=>{
-     c.clip(new Path2D('M-68 -1 L-47 -6 Q-16 1 1 -2 Q28 -1 50 -6 H68 V42 H-68Z'))
-     piece('waist')
-   })
    if(kit.off)node(r.left.hand,()=>{
      c.rotate((-r.left.hand.a*.8+(mage?-10:6))*RAD)
      c.translate(7,-2)
