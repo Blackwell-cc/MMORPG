@@ -122,22 +122,6 @@ test("/health บอกสวิตช์ค่าพลัง G4.20 (combatStat
   }
 });
 
-test("/health และ /beta บอกสวิตช์คลาสทดลอง G18.29 (trialClasses) ตามค่าที่เซิร์ฟเวอร์ใช้จริง", async () => {
-  const read = async () => {
-    const h = (await (await fetch(`${base()}/health`)).json()) as { trialClasses: unknown };
-    const b = (await (await fetch(`${base()}/beta`)).json()) as { trialClasses: unknown };
-    return [h.trialClasses, b.trialClasses];
-  };
-  const before = setTrialClasses(false);
-  try {
-    assert.deepEqual(await read(), [false, false]);
-    setTrialClasses(true);
-    assert.deepEqual(await read(), [true, true]);
-  } finally {
-    setTrialClasses(before);
-  }
-});
-
 test("/health?windows=<ms> ส่งช่วงละ 5 วินาทีที่จบหลังเวลานั้น · ค่าแปลก = ทั้งหมด (G18.23)", async () => {
   const w = closeWindow();
   const all = (await (await fetch(`${base()}/health?windows=0`)).json()) as { windowMs: number; windows: Array<{ end: number; loopMaxMs: number }> };
@@ -215,4 +199,20 @@ test("รหัสถูก: เข้าได้ /health นับผู้เ
   const all = lines.join("\n");
   assert.doesNotMatch(all, /beta-test-player-key/, "ห้ามมี playerKey ในบันทึก");
   assert.doesNotMatch(all, /UPC-?TEST-?CODE1/i, "ห้ามมีรหัสเชิญในบันทึก");
+});
+
+test("/health และ /beta บอกสวิตช์คลาสทดลอง G18.29 (trialClasses) ตามค่าที่เซิร์ฟเวอร์ใช้จริง", async () => {
+  const read = async () => {
+    const h = (await (await fetch(`${base()}/health`)).json()) as { trialClasses: unknown };
+    const b = (await (await fetch(`${base()}/beta`)).json()) as { trialClasses: unknown };
+    return [h.trialClasses, b.trialClasses];
+  };
+  const before = setTrialClasses(false);
+  try {
+    assert.deepEqual(await read(), [false, false]);
+    setTrialClasses(true);
+    assert.deepEqual(await read(), [true, true]);
+  } finally {
+    setTrialClasses(before);
+  }
 });
