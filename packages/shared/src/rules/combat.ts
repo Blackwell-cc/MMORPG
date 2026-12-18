@@ -5,7 +5,7 @@ import type { DropSpec } from "../services.ts";
 import type { DropChance } from "../data/slime.ts";
 import { playerAttackMultiplier } from "../data/progression.ts";
 import { distance, type Point } from "./geometry.ts";
-import { randomInt, type Rng } from "./random.ts";
+import type { Rng } from "./random.ts";
 
 /** เหตุผลที่เซิร์ฟเวอร์ปฏิเสธคำขอโจมตี (RejectedEvent.reason) */
 export type AttackRejectReason =
@@ -155,12 +155,18 @@ export function topDamagePlayer(shares: readonly DamageShare[]): string | null {
   return best?.playerId ?? null;
 }
 
-/** สุ่มของดรอปจากตาราง แต่ละแถวสุ่มแยกกัน */
+/**
+ * สุ่มของดรอปจากตาราง · (G6.46 เจ้าของสั่ง 19 ธ.ค. 2026) มอน 1 ตัวได้ของ 1 ชิ้นเท่านั้น
+ * - สุ่มทุกแถวแยกกันเหมือนเดิม (ใช้ rng แถวละ 1 ครั้งตามลำดับตาราง)
+ * - ได้หลายแถว = เก็บแถวที่หายากที่สุด (โอกาสต่ำสุด เสมอกันเอาแถวที่มาก่อนในตาราง) · ของหายากจึงตกในอัตราเดิมพอดี
+ * - จำนวน 1 เสมอ (min/max ในตารางไม่ใช้แล้ว ตารางของ Codex ไม่แก้) · ไม่ได้สักแถว = ไม่ดรอป
+ * ปาร์ตี้แบบของใครของมัน: สมาชิกแต่ละคนเรียกครั้งละตัว จึงได้คนละไม่เกิน 1 ชิ้น
+ */
 export function rollDrops(table: readonly DropChance[], rng: Rng): DropSpec[] {
-  const out: DropSpec[] = [];
+  let pick: DropChance | undefined;
   for (const row of table) {
     if (rng() >= row.chance) continue;
-    out.push({ itemTypeId: row.itemTypeId, qty: randomInt(rng, row.min, row.max) });
+    if (!pick || row.chance < pick.chance) pick = row;
   }
-  return out;
+  return pick ? [{ itemTypeId: pick.itemTypeId, qty: 1 }] : [];
 }

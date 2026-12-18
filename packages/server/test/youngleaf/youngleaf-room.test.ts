@@ -261,7 +261,7 @@ test("โล่แตกระหว่างปูหินง้างท่�
   assert.ok(!a.hits.some((h) => h.targetKind === "player"), "ไม่มีผลโดนผู้เล่น");
 });
 
-test("มอนตายดรอปหลายชิ้น: วางเป็นตาราง ห่างกันอย่างน้อย 36 ไม่ทับของกีดขวาง", async () => {
+test("มอนตายดรอป 1 ชิ้น (G6.46): วางไม่ทับของกีดขวาง", async () => {
   // สไลม์ (ตาราง 7 แถว ตัวสุ่ม 0.1 ได้ 3 ชิ้น) ตายข้างต้นไม้: ช่องที่ทับต้นไม้ย้ายไปที่ว่าง
   const tree: CollisionWorld = { width: FIRST_MAP.width, height: FIRST_MAP.height, circles: [{ x: 1160, y: 820, r: 30 }], rects: [] };
   const { room } = await makeRoom(colyseus, { slimes: [{ x: 1100, y: 800 }], spawn: { x: 1040, y: 800 }, collision: tree });
@@ -271,7 +271,8 @@ test("มอนตายดรอปหลายชิ้น: วางเป็
     await sendAndWait(room, a, C2S.attack, { requestId: newRequestId(), kind: "basic", aimX: slime.state.x, aimY: slime.state.y });
     room.advance(450);
   }
-  await until(() => room.state.drops.size === 3, "ดรอป 3 ชิ้น");
+  // (G6.46 แชมป์ 19 ธ.ค. แก้ตั้งใจ) มอน 1 ตัวดรอป 1 ชิ้น · การวางหลายชิ้นเป็นตาราง (ปาร์ตี้ของใครของมัน) ตรวจที่ layoutDrops ใน youngleaf-services.test.ts
+  await until(() => room.state.drops.size === 1, "ดรอป 1 ชิ้น");
   const drops = [...room.state.drops.values()].map((d) => ({ x: d.x, y: d.y }));
   for (const [i, p] of drops.entries()) {
     assert.ok(!isBlocked(tree, p.x, p.y, DROP_RADIUS), `ชิ้นที่ ${i} ไม่ทับต้นไม้`);
