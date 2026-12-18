@@ -2,9 +2,13 @@
 
 [กระดาน G5.25](../task-board.md#archer) · [SOP สร้างตัวละคร](../docs/character-creation-sop.md) · [มาตรฐานอุปกรณ์ S15](../docs/23-character-equipment-standard.md)
 
+## 19 ธ.ค. 2026 · ขั้น 5 แสงลูกศรขาว
+
+**G5.29 · Codex** แชมป์รับท่ายิงขั้น 4 และเลือกแสงขาว จอง `codex/archer-white-hit` ที่ `previews/archer-a-rig/` และ `coord/screens-archer-a/` สำหรับแสงตอนยิงและกระทบในพรีวิวเท่านั้น
+
 ## 19 ธ.ค. 2026 · ขั้น 4 ท่ายิงปกติรุ่น 04
 
-**G5.28 · รอแชมป์ตรวจ** [เปิดคลิปปิดเอฟเฟกต์ 1× และ ¼×](screens-archer-a/Archer-Shot-04.mp4) · [จังหวะเล็ง](screens-archer-a/aim-04.png) · [ลูกศรระหว่างทาง](screens-archer-a/no-light-04.png) · [กล้อง 100%](screens-archer-a/field-shot-04.png)
+**G5.28 · แชมป์รับท่ายิงแล้ว** [เปิดคลิปปิดเอฟเฟกต์ 1× และ ¼×](screens-archer-a/Archer-Shot-04.mp4) · [จังหวะเล็ง](screens-archer-a/aim-04.png) · [ลูกศรระหว่างทาง](screens-archer-a/no-light-04.png) · [กล้อง 100%](screens-archer-a/field-shot-04.png)
 
 ![ขึ้นสาย ง้าง เล็ง และปล่อยลูกศร](screens-archer-a/shot-04.png)
 
