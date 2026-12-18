@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="th"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UPCLASS Online · ห้องลองชุด</title>
+<style>
+@font-face{font-family:Prompt;src:url("__FONT__") format('truetype');font-weight:600;font-display:swap}
+*{box-sizing:border-box}
+:root{--pine:#113c36;--gold:#efc276;--cream:#fff8e8;--rule:#d9c198;--muted:#735841;color:var(--pine);font:600 16px Prompt,Tahoma,sans-serif;background:#efe1c6}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 34% 27%,#fffdf1,transparent 65%)}
+header{display:flex;align-items:center;gap:22px;background:var(--pine);color:var(--cream);border-bottom:3px solid var(--gold);padding:17px max(4%,calc((100% - 1580px)/2))}
+header strong{font:bold 25px Georgia,serif;letter-spacing:1px}
+header em{color:var(--gold);font-style:normal}
+header span{padding-left:22px;border-left:1px solid #759085}
+header small{margin-left:auto;color:var(--gold);font-size:14px}
+main{max-width:1660px;margin:auto;padding:clamp(14px,2.6vw,40px);display:grid;grid-template-columns:minmax(0,1fr) minmax(276px,23%);gap:clamp(18px,2.5vw,36px)}
+button,select{font:inherit;font-size:14px;color:inherit;cursor:pointer;border:1px solid var(--rule);border-radius:6px;background:#fff9eb;padding:9px 14px;min-height:40px}
+button:focus-visible,select:focus-visible{outline:3px solid #288477;outline-offset:2px}
+button:hover,select:hover{background:#ffedc6;border-color:#aa7a4a}
+button[aria-pressed=true]:not(.hero),button.primary{background:var(--pine);color:#fff4d4;border-color:var(--pine)}
+button.primary:hover{background:#20594d}
+h1,h2,p{margin:0}h1{font-size:clamp(22px,2vw,31px)}h2{font-size:20px}
+.tools,.actions,footer{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tools{justify-content:space-between;gap:14px;margin-bottom:20px}
+.lineup{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:linear-gradient(#f6e6c8,#fffcf2 53%,#f2dcba);border:1px solid var(--rule);border-radius:12px;overflow:hidden;box-shadow:0 8px 25px #6637150c}
+.hero{display:flex;flex-direction:column;align-items:center;background:radial-gradient(ellipse,#fffdf8,transparent 69%);padding:0;border:none;border-radius:0;position:relative;isolation:isolate;box-shadow:inset 1px 0 #d8b78760}
+.hero:first-child{box-shadow:none}
+.hero:hover{background-color:#f6e1bc66}
+.hero[aria-pressed=true]{background-color:#ffefce;box-shadow:inset 0 0 0 2px #b4833c}
+.hero[aria-pressed=true] b{color:var(--pine)}
+.hero[aria-pressed=true] b:after{content:'✦';position:absolute;margin-left:10px;color:#b77a2b}
+.hero canvas{width:100%;aspect-ratio:410/574;display:block;position:relative}
+.hero b{display:block;padding:13px 0 18px;border-top:1px solid #ceb284;width:88%;font:bold clamp(18px,1.75vw,27px) Georgia,serif;color:#73513a}
+.lineup.field .hero{background:url("__FIELD__") center 48%/auto 115%}
+.lineup.field .hero b{color:#fff7df;background:#153f36d9;border-radius:6px 6px 0 0;border:none}
+footer{margin-top:18px;gap:10px}
+footer span{margin-right:4px}footer button:last-of-type{margin-left:auto}
+aside{align-self:start;padding:20px;background:#fffaf0;border:1px solid var(--rule);border-radius:12px;box-shadow:0 7px 30px #5844130b}
+aside h2{border-bottom:1px solid var(--rule);padding-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+aside h2 span{color:#80532e;font:bold 22px Georgia,serif}
+#slots{margin:14px 0}
+label{display:grid;grid-template-columns:31% minmax(0,1fr);gap:4px;align-items:center;margin:6px 0;color:var(--muted);font-size:14px}
+select{width:100%;padding:5px 7px;color:var(--pine);background:#fffdf6;min-height:36px}
+aside button{width:100%}p{margin:12px 0 0;font-size:13px;color:var(--muted)}
+#status:empty{display:none}
+@media(min-width:1440px){label{margin:10px 0}select{min-height:40px}}
+@media(max-width:1020px){main{grid-template-columns:1fr}#slots{display:grid;grid-template-columns:1fr 1fr;column-gap:24px}aside{padding:15px}header{padding:14px 18px}}
+@media(max-width:630px){main{padding:12px;gap:14px}.tools{margin-bottom:12px;gap:9px}header{gap:10px}header strong{font-size:19px}header span{padding-left:10px;font-size:14px}header small{display:none}.actions{gap:5px}.actions button,footer button{font-size:13px;padding:6px 8px}.hero b{font-size:16px}.hero[aria-pressed=true] b:after{display:none}#slots{display:block}footer{gap:6px;margin-top:12px}footer button:last-of-type{margin-left:0}footer span{font-size:13px}.hero b{padding:9px 0}}
+</style></head>
+<body>
+<header><strong><em>✦</em> UPCLASS</strong><span>ห้องลองชุด</span><small>ภาพนิ่งเสนอแบบ &nbsp; / &nbsp; 03</small></header>
+<main>
+<section aria-label="ลองชุดบนโครงร่วม">
+<div class="tools"><h1>เทียบชุดสามอาชีพ</h1><div class="actions">
+<button id="plain" aria-pressed="false">ดูเฉพาะชุด</button>
+<button id="turn" aria-pressed="false">หันซ้าย</button>
+<button id="field" aria-pressed="false">กล้อง 100%</button></div></div>
+<div class="lineup" id="lineup"></div>
+<footer><span>สลับทั้งชุด</span><button id="swap-warrior">Archer ⇄ Warrior</button><button id="swap-mage">Archer ⇄ Mage</button><button id="reset">คืนค่าทั้งหมด</button></footer>
+<p id="status" role="status">กำลังเตรียมชุด…</p>
+</section>
+<aside><h2>เปลี่ยนชิ้นสวม <span id="name"></span></h2><div id="slots"></div><button id="restore" class="primary">คืนชุดประจำคลาส</button><p>เลือกตัวละครจากภาพเพื่อลองอุปกรณ์ทีละชิ้น</p></aside>
+</main>
+<script>window.artSources=__ART__;</script>
+<script>__SCRIPT__</script>
+</body></html>

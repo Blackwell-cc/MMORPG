@@ -13,6 +13,7 @@ import { css } from "./atlas-style.ts";
 const ids = { n:"hollowwood-01", ne:"meadow-01", e:"crystal-cavern-01",
   nw:"forest-stairs-01", c:"town-01", se:"amber-root-01",
   w:"watchtower-01", sw:"caravan-camp-01", s:"windmill-bluff-01" } as const;
+export const atlasMapIds = ids;
 type Key = keyof typeof ids;
 const core = g.matrix.flat();
 const anchors:Record<Key,number[]> = {n:[620,357],ne:[831,347],e:[1042,356],nw:[596,472],c:[819,482],
@@ -58,7 +59,7 @@ export class Atlas {
   private selected="c";
   private level=0;
   private get<T extends Element=HTMLElement>(sel:string){return this.panel.querySelector<T>(sel)!}
-  constructor(host:HTMLElement,private back:()=>void,close:()=>void){
+  constructor(host:HTMLElement,private back:()=>void,close:()=>void,private travel:(path:string[])=>boolean){
     const el=this.panel;
     el.className="u-atlas";el.hidden=true;el.setAttribute("aria-label","แผนที่โลก");
     el.innerHTML=`<style>${css}</style>
@@ -68,7 +69,7 @@ export class Atlas {
       </header>
       <div class="ua-body"><div class="ua-left">
         <div class="ua-window"><svg class="ua-land far" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="เลือกเขตบนแผนที่"></svg></div>
-        <footer><button class="ua-home">◎ <span></span></button><span class="ua-key">◆ เปิดแล้ว　<img src="${MAP_UI_ART}lock.png" alt=""> ยังไม่เปิด</span></footer>
+        <footer><button class="ua-home">◎ <span></span></button><span class="ua-key">คลิกขวาที่เขตเพื่อเดินไป　<img src="${MAP_UI_ART}lock.png" alt=""> ยังไม่เปิด</span></footer>
       </div><aside aria-live="polite"></aside></div><div class="ua-tip" hidden></div>`;
     host.append(el);
     this.get(".ua-back").onclick=()=>this.hide();
@@ -79,13 +80,24 @@ export class Atlas {
       if(target)this.pick(target.getAttribute("data-key")!);
     });
     const svg=this.get<SVGSVGElement>(".ua-land");
+    svg.addEventListener("contextmenu",e=>{
+      if(e.button!==2)return;
+      e.preventDefault();
+      e.stopPropagation();
+      const k=(e.target as Element).closest(".ua-zone")?.getAttribute("data-key");
+      if(!k)return;
+      this.pick(k);
+      if(!inside(k)||!live(k)||k===this.current)return;
+      const path=atlasRoute(this.current,k);
+      if(path.length>1&&this.travel(path.map(key=>ids[key])))close();
+    });
     svg.addEventListener("pointermove",e=>{
       if(e.pointerType==="touch")return;
       const key=(e.target as Element).closest("[data-key]")?.getAttribute("data-key");
       const tip=this.get(".ua-tip");
       tip.hidden=!key;
       if(!key)return;
-      const text=title(key)+"  ·  "+(inside(key)&&live(key)?caption(key):"ยังไม่เปิด");
+      const text=title(key)+"  ·  "+(inside(key)&&live(key)?caption(key)+(key===this.current?"":" · คลิกขวาเพื่อเดินไป"):"ยังไม่เปิด");
       if(tip.textContent!==text)tip.textContent=text;
       const b=el.getBoundingClientRect();
       tip.style.left=Math.max(4,Math.min(b.width-tip.offsetWidth-6,e.clientX-b.left+12))+"px";

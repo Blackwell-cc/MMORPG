@@ -1,0 +1,25 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UPCLASS · สมุดภาพของดรอป</title>
+<style>
+@font-face{font-family:Prompt;src:url(../field-hud/prompt/Prompt-Medium.ttf)}
+*{box-sizing:border-box}body{margin:0;background:#102522;color:#f9f1de;font:15px/1.55 Prompt,sans-serif}
+main{margin:0 auto;padding:22px 30px;max-width:1450px}header,nav,.heading,.line,.slots{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,.line{justify-content:space-between}h1,h2,p,h3{margin:0;font-weight:500}h1{font-size:30px}h2{font-size:25px}small,.muted{font-size:13px;color:#adc7be}.gold,b,a{color:#ffd387;font-weight:500}header{margin-bottom:19px}button,input,select{font:inherit;color:inherit;background:#1e3835;border:1px solid #45605a;padding:8px 13px;border-radius:9px;cursor:pointer}input{cursor:text;flex:1;min-width:120px}input::placeholder{color:#9ab5af}button:hover,button:focus-visible{border-color:#ffdc98}button[aria-pressed=true]{background:#f3cd87;color:#1a342f}
+.split{display:grid;grid-template-columns:minmax(420px,1fr) minmax(420px,.91fr);gap:24px}nav{gap:6px;margin-bottom:12px}nav button{font-size:14px}.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:8px;margin-top:10px}
+.tile{position:relative;display:flex;align-items:center;flex-direction:column;gap:4px;min-height:122px;padding:9px 3px;line-height:1.27;font-size:13px;border:1px solid #37524b;background:#1a3531}
+.tile[aria-pressed=true]{box-shadow:inset 0 0 0 1px #eec982;background:#344a3e;color:#ffdf9e;border-color:#ffda94}
+.tile small{font-size:11px}.tile i{position:absolute;top:7px;right:8px;font:12px Prompt;color:#fce0a6}
+.tile img{height:65px;width:70px;object-fit:contain}aside{background:#1a3531;padding:18px;border-radius:15px;border:1px solid #45635a;align-self:start;position:sticky;top:12px}#hero{width:100px;height:100px;object-fit:contain;border-radius:15px;background:#efe3c9;padding:4px}.heading{flex-wrap:nowrap;gap:14px}code{color:#addaca;overflow-wrap:anywhere}.line{padding:8px 0;border-bottom:1px solid #35564e;gap:4px}
+.slots{gap:6px;margin:9px 0}.slots div{background:#112b28;flex:1;text-align:center;border-radius:8px;padding:7px 3px}.slots span{display:block;font-size:12px}.note{font-size:13px;padding:10px 12px;background:#122a27;border-radius:8px;color:#e4ddc8;margin-top:9px}
+.comparison{display:grid;grid-template-columns:1fr 1fr;gap:2px;margin:9px 0;border-radius:10px;overflow:hidden;background:#c1bca8}
+figure{margin:0;background:radial-gradient(#fff8ea,#e0d9c5);text-align:center;color:#233833;padding:8px 0}canvas{width:100%;max-width:219px;display:block;margin:auto}
+#solo{text-align:center;padding:12px;background:#132925;border-radius:12px;margin-top:12px}
+#solo img{object-fit:contain;vertical-align:bottom;margin:6px 10px}.line:last-child{border:0}footer{margin-top:20px;font-size:13px;color:#b4c8c0}
+@media(max-width:950px){.split{display:flex;flex-direction:column}.list{max-height:330px;overflow:auto}aside{position:static;width:100%}main{padding:12px}.list{grid-template-columns:repeat(auto-fill,minmax(103px,1fr))}h2{font-size:20px}}
+</style>
+<main><header><div><small class="gold">UPCLASS ONLINE　 /　 สมุดภาคสนาม</small><h1>ไอเทมดรอป</h1></div><nav id="maps"></nav></header>
+<div class="split"><section><nav id="groups"></nav>
+<nav><input id="search" type="search" placeholder="ค้นหาชื่อหรือรหัสไอเทม" aria-label="ค้นหา"><select id="monster" aria-label="มอนสเตอร์"></select></nav>
+<div class="line"><span id="count"></span><small>เลือกไอเทมเพื่อดูแหล่งดรอป</small></div>
+<div id="items" class="list"></div></section><aside id="info"></aside></div>
+<footer><a href="six.html">อุปกรณ์ทุ่งใบอ่อน 6 ชิ้น</a>　·　<a href="reference.html">ต้นแบบกางเกงและเสื้อ A</a>　·　<a href="reference.html?new">ดู 3 ภาพเสนอใหม่</a><br>อัตราต่อมอนสเตอร์หนึ่งตัว · ทุ่งใบอ่อนอ้างอิงตารางในโค้ด ป่าโพรงไม้เป็นข้อเสนอ · เรททดลอง G7.24 แยกจากค่าในเกม · ภาพสวมเดิมใช้ตรวจจุดที่ต่างจากไอคอน</footer>
+</main><script>window.data=/*DATA*/;/*APP*/</script></html>

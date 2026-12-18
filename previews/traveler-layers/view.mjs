@@ -4,9 +4,9 @@ import {sample,caster,stages,end} from './motion.mjs'
 import {attacks,total} from '../traveler-motion/timeline.mjs'
 const el=s=>document.querySelector(s)
 const canvas=el('canvas'),c=canvas.getContext('2d',{alpha:false,willReadFrequently:location.search.includes('test')})
-const slots={shirt:'เสื้อ A',pants:'กางเกง',boots:'รองเท้า',guard:'ปลอกแขน',glove:'ถุงมือ',hat:'หมวก',main:'มือหลัก',off:'มือรอง'}
-const base={shirt:true},lower={...base,pants:true},travel={...lower,boots:true,guard:true,glove:true},full={...travel,hat:true,main:true,off:true}
-const presets={'เดิม':base,'กางเกงใหม่':lower,'ชุดเดินทาง':travel,'ครบชุด':full}
+const slots={shirt:'เสื้อ A',boots:'รองเท้า',guard:'ปลอกแขน',glove:'ถุงมือ',hat:'หมวก',main:'มือหลัก',off:'มือรอง'}
+const base={shirt:true},lower={...base,boots:true},travel={...lower,guard:true,glove:true},full={...travel,hat:true,main:true,off:true}
+const presets={'เดิม':base,'รองเท้าใหม่':lower,'ชุดเดินทาง':travel,'ครบชุด':full}
 async function init(){
  const img={}
  await Promise.all(Object.entries({face:'../../art/final/warrior-v8/idle.png',shade:'../../art/final/warrior-v8/shadow.png',
