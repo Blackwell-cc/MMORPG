@@ -1,0 +1,58 @@
+{
+  "wish": {
+    "file": "props/wish.webp",
+    "cell": [
+      598,
+      453
+    ]
+  },
+  "roots": {
+    "file": "props/roots.webp",
+    "cell": [
+      589,
+      441
+    ]
+  },
+  "plum": {
+    "file": "props/plum.webp",
+    "cell": [
+      495,
+      428
+    ]
+  },
+  "arch": {
+    "file": "props/arch.webp",
+    "cell": [
+      598,
+      437
+    ]
+  },
+  "house": {
+    "file": "props/house.webp",
+    "cell": [
+      500,
+      441
+    ]
+  },
+  "well": {
+    "file": "props/well.webp",
+    "cell": [
+      425,
+      394
+    ]
+  },
+  "dryer": {
+    "file": "props/dryer.webp",
+    "cell": [
+      500,
+      391
+    ]
+  },
+  "pool": {
+    "file": "props/pool.webp",
+    "cell": [
+      568,
+      356
+    ]
+  }
+}
