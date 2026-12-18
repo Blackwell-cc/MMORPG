@@ -5,9 +5,9 @@
 // --keep = เก็บกี่วัน: ชุดล่าสุดของแต่ละวัน นับเฉพาะวันที่มีชุดสำรอง (+ 3 ชุดล่าสุดเสมอ) · ไม่ใส่ --dir = UPCLASS_BACKUP_DIR หรือ backups ข้างไฟล์เซฟ
 // ชุดใหม่ตรวจไม่ผ่าน = ไม่ลบชุดเก่า จบด้วยรหัส 1 (G17.11 แชมป์ 17 ธ.ค.)
 // ใช้กับตัวตั้งเวลาของเครื่องได้ (Task Scheduler / cron) ถ้าไม่ใช้ตัวตั้งเวลาในเซิร์ฟเวอร์ (UPCLASS_BACKUP_EVERY_HOURS)
-import { existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { loadBetaEnv } from "./beta-env.mjs";
 import { parseArgs } from "node:util";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -21,7 +21,8 @@ try {
   console.error(`${err instanceof Error ? err.message : err}\nใช้: npm run beta:backup -- [--file <เซฟ>] [--dir <โฟลเดอร์>] [--keep <วัน>] [--list]`);
   process.exit(2);
 }
-if (existsSync(join(root, ".env"))) process.loadEnvFile(join(root, ".env"));
+// .env ที่รากคลัง หรือไฟล์ที่ UPCLASS_ENV_FILE ชี้ (G18.27)
+loadBetaEnv(root);
 process.env.UPCLASS_ENV = "production";
 // สำรองไม่ต้องใช้รหัสเชิญ: ไม่ให้กติกาของการเปิดเซิร์ฟเวอร์มาขวาง
 process.env.UPCLASS_OPEN_BETA ??= "1";
