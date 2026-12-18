@@ -38,7 +38,7 @@ try{
  await page.click(".wmap-continent");await page.waitForSelector(".ua-zone");
  await page.waitForTimeout(700);console.log(await page.locator(".ua-home").innerText());
  await page.locator('.ua-zone[data-key="ne"]').click();
- await page.waitForSelector(".ua-land.area");await page.mouse.move(0,0);await page.waitForTimeout(450);await shot("ingame");
+ assert.equal(await page.locator(".ua-zone").count(),37);await page.mouse.move(0,0);await page.waitForTimeout(450);await shot("ingame");
  for(let i=0;i<6;i++){
    await page.locator("#roster button").nth(i).click();
    assert.equal(await page.locator("#loot button").count(),7);
@@ -48,10 +48,16 @@ try{
    }
  }
  await page.click("#boss");await page.waitForSelector("#ua-lore");await shot("boss");
- await page.click(".ua-whole");await page.mouse.move(0,0);await page.waitForTimeout(350);await shot("continent");
+ await page.click(".ua-home");await page.mouse.move(0,0);await page.waitForTimeout(350);await shot("continent");
  await page.click('.ua-zone[data-key="se"]');await page.waitForTimeout(250);await page.mouse.move(0,0);
  assert((await page.locator("aside").innerText()).includes("อันตราย"));
- await page.click('.ua-back');await page.keyboard.press("Escape");await page.waitForSelector(".wmap",{state:"hidden"});
+ await page.click('.ua-zone[data-key="e"]');await page.mouse.move(0,0);
+ assert((await page.locator("aside").innerText()).includes("หัวใจผลึก"));
+ assert.equal(await page.locator(".ua-zone").count(),37);
+ await page.waitForTimeout(500);await shot("inspect-cave");
+ await page.click('.ua-back');
+ assert.equal(await page.locator(".wmap-title").innerText(),"ทุ่งใบอ่อน");
+ await page.keyboard.press("Escape");await page.waitForSelector(".wmap",{state:"hidden"});
  // A separate browser context and invite. No live credentials or saves.
  const friend=await browser.newPage({viewport:{width:1280,height:720}});
  friend.setDefaultTimeout(30000);
@@ -64,8 +70,9 @@ try{
  await page.bringToFront();
  await page.keyboard.press("m");await page.waitForSelector(".wmap-other");
  await page.click(".wmap-continent");await page.click('.ua-zone[data-key="ne"]');
- await page.waitForSelector("#ua-others circle");
- assert.equal(await page.locator("#ua-others circle").count(),1);
+ await page.click('.ua-zone[data-key="e"]');await page.click(".ua-back");
+ await page.waitForSelector(".wmap-other");
+ assert.equal(await page.locator(".wmap-other").count(),1);
  await page.waitForTimeout(500);await shot("friends");
  console.log("two separate clients on the same map and one other marker OK");
  assert.deepEqual(errs,[]);
