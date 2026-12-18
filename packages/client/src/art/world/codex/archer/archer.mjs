@@ -1364,8 +1364,10 @@ function actor(c, img, id, k, x, y, size, side = 1, shadow = true, motion2) {
     draw();
     c.restore();
   }
-  const drawing = r.shot > 0 && r.shot < 800 && k.body === "forest";
+  const layers = img.outfit03;
+  const drawing = !layers?.arm && r.shot > 0 && r.shot < 800 && k.body === "forest";
   function arm2(j) {
+    if (layers?.arm) return layers.arm(c, r, j);
     const b = r[j];
     if (j === "right" && drawing) {
       projected(b.shoulder, b.elbow, 50, () => {
@@ -1403,13 +1405,17 @@ function actor(c, img, id, k, x, y, size, side = 1, shadow = true, motion2) {
   c.lineJoin = c.lineCap = "round";
   c.imageSmoothingQuality = "high";
   if (shadow) c.drawImage(img.shadow, -171, -34, 355, 69);
-  if (k.shoulders === "moss") cape(c, r);
+  if (!layers?.chest && k.shoulders === "moss") cape(c, r);
   if (k.shoulders === "indigo") cloak(c, r);
   if (k.back === "arrows") quiver(c, r);
-  leg2(r.far, false);
-  leg2(r.near, true);
+  if (layers?.legs) layers.legs(c, r);
+  else {
+    leg2(r.far, false);
+    leg2(r.near, true);
+  }
   arm2("left");
-  if (top) {
+  if (layers?.chest) layers.chest(c, r);
+  else if (top) {
     top.chest(c, r, true);
     joint(c, r.chest, () => {
       const { p, g } = brush(c);
@@ -1420,8 +1426,11 @@ function actor(c, img, id, k, x, y, size, side = 1, shadow = true, motion2) {
   } else if (k.body === "armor" || k.body === "wolf") joint(c, r.chest, () => torso(c, img, k.body === "wolf"));
   else joint(c, r.chest, () => brush(c).p("M-51 -88 Q-22 -123 42 -99 L58 12 Q12 31 -56 14Z", "#e4c3a2"));
   arm2("right");
-  mantle(c, img, r, k.shoulders);
-  joint(c, r.neck, () => portrait(c, img, id, k, r));
+  if (!layers?.chest) mantle(c, img, r, k.shoulders);
+  joint(c, r.neck, () => {
+    portrait(c, img, id, k, r);
+    layers?.head?.(c);
+  });
   if (r.string) {
     c.save();
     c.globalAlpha *= 1 - 0.64 * Math.min(1, r.string.flex / 18);

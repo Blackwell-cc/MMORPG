@@ -248,7 +248,7 @@ globalThis.GearBook = {
   "items": [
     {
       "catalogKey": "hat.leather-cap",
-      "name": "หมวกหนัง",
+      "name": "ผ้าคาดหัวใบโอ๊ก",
       "minLevel": 1,
       "slot": "head",
       "chance": 0.005,

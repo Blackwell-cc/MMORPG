@@ -9,6 +9,8 @@
 // ?warrior=old = ภาพ Warrior เดิม (warrior-v8 + wide-sweep) ไว้เทียบ
 import type { LifePose } from "../../view/renderer.ts";
 import { evaluate } from "./codex/warrior-v99g/warrior-rig-v99b/motion.mjs";
+import { outfitLayers, type OutfitImages } from "./outfit-layers.ts";
+import { draw as drawLayers } from "./codex/mage/mage.mjs";
 import { dress, type WardrobeImages } from "./codex/warrior-v99g/warrior-rig-v99b/wardrobe.mjs";
 import { at, sizes, solve, type Joint, type Rig } from "./codex/warrior-v99g/warrior-rig-v99/skeleton.mjs";
 import { locomotion, profiles, scale as GAIT_SCALE } from "./codex/warrior-v99g/warrior-gait-v99c/gait.mjs";
@@ -37,8 +39,15 @@ const JUMP_PX = 65;
 /** (V108) บัฟที่ไม่เห็นท่าร่าย: เริ่มที่เวลานี้ในบัฟ = หลังแสงพุ่งจบ (aegis paintSigil flare จบที่ 0.96) */
 const WARD_SETTLED_S = 1;
 
+export function warriorKit(bits: number) {
+  return {
+    head: "none", body: bits & 1 ? "wolf" : "armor", legs: bits & 2 ? "wolf" : "linen",
+    "right-hand": bits & 4 ? "wolf" : "blade", "left-hand": bits & 8 ? "wolf" : "shield",
+  };
+}
+
 /** ภาพที่โครงใช้ (จาก WorldImages) */
-export interface RigArt {
+export interface RigArt extends Partial<OutfitImages> {
   idle: CanvasImageSource;
   rig: CanvasImageSource;
   wolfShield: CanvasImageSource;
@@ -163,6 +172,12 @@ export class RigState {
     this.drawnBits = bits;
 
     const parts: WardrobeImages = { face: art.idle, parts: art.rig, shield: art.wolfShield };
+    const layers = outfitLayers(art, bits);
+    // The shared wardrobe delegates armor, linen and both hands to the V99g painters.
+    const paintBody = () => {
+      if (!layers) return dress(ctx, parts, pose, bits);
+      drawLayers(ctx, { ...parts, outfit03: layers }, "warrior", warriorKit(bits), pose, 0, 0, 1, 1);
+    };
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(RIG_SCALE * face * ((pose as { mirror?: number }).mirror ?? 1), RIG_SCALE);
@@ -175,15 +190,15 @@ export class RigState {
       const t = now - run.cast.start;
       const params = { rig: pose, bits, dy: run.cast.dy };
       run.def.trail?.(ctx, t, params, calm);
-      dress(ctx, parts, pose, bits);
+      paintBody();
       run.def.edge(ctx, t, params, calm);
     } else if (attack) {
       const fx = { action: attack, rig: pose, bits };
       const t = motionMs(attack, now) / 1000;
       paintRibbon(ctx, t, fx, calm);
-      dress(ctx, parts, pose, bits);
+      paintBody();
       paintEdge(ctx, t, fx, calm);
-    } else dress(ctx, parts, pose, bits);
+    } else paintBody();
     ctx.restore();
     if (run?.def.id === "storm") {
       ctx.save();
