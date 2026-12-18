@@ -1,7 +1,7 @@
 import '../warrior-base-review/still.mjs'
 
 // Three still silhouettes in local chest space. Identical unarmed pose and lighting.
-function shirt({c,p,fill,line,gradient:g,ink},id){
+export function shirt({c,p,fill,line,gradient:g,ink},id,finish){
  const A=id==='A',B=id==='B'
  const seam='#744734', shade='#97604866', sun='#fff5d9'
  const linen=g(-61,-42,61,-32,'#a77458','#e5b992','#fce1bb','#ffebce','#f5d6b2','#c18d71')
@@ -35,6 +35,7 @@ function shirt({c,p,fill,line,gradient:g,ink},id){
    if(A){
      p('M-86 -60 Q-65 -60 -43 -45 L-46 -36 Q-68 -49 -89 -50Z',g(-84,-57,-52,-43,'#a26847','#f1be7a','#a0674b'),ink,3)
      line('M-84 -57 Q-68 -56 -47 -44',sun,1.9)
+     finish?.sleeve(far)
    }else if(B){
      p('M-90 -36 Q-68 -35 -46 -28 L-45 -16 Q-67 -22 -92 -23Z','#a67053',ink,3)
      p('M-92 -39 Q-69 -41 -43 -32 L-46 -20 Q-65 -28 -94 -25Z',g(-94,-32,-43,-30,'#bf8d66','#ffe0ac','#ffe9c9','#bd815c'),ink,3)
@@ -84,6 +85,7 @@ function shirt({c,p,fill,line,gradient:g,ink},id){
    line('M-51 -96 Q-45 -85 -48 -75',sun,1.8)
    c.restore()
  }
+ if(finish)clip(torso,finish.cloth)
  // Neck and lacing follow the three-quarter view.
  p('M-21 -118 Q6 -112 31 -112 L15 -68Z',g(8,-110,10,-71,'#a2583e','#e6a077','#ffdbb5'),ink,3)
  if(A){
@@ -98,6 +100,7 @@ function shirt({c,p,fill,line,gradient:g,ink},id){
    p('M15 -85 L19 -102 L32 -114 L37 -99Z',linen,ink,3)
    trim('M-22 -101 Q-2 -93 12 -84 L34 -98',3)
  }
+ if(finish)return finish.neck()
  const y=A?-81:B?-78:-82
  for(const dx of [-1,1]){
    line('M'+(13+dx*10)+' '+(y-2)+' l'+(-dx*3)+' 21','#965639',5)
