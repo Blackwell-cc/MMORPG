@@ -66,11 +66,27 @@ export const ITEM = {
 
 export type ItemTypeId = (typeof ITEM)[keyof typeof ITEM];
 
+/**
+ * (G7.45 แชมป์ 19 ธ.ค. 2026) ระดับเกรดของชนิดไอเทม · ชื่อรหัสตามมาตรฐาน G7.23 ของ Codex (data/Item/gear-quality-v1/rules.json)
+ * common ขาว · uncommon เขียว · rare ฟ้า · epic ม่วง (legendary ส้มทองของ G7.23 ยังไม่มีไอเทมในเกม จึงยังไม่ใส่)
+ * เกรดอย่างเดียวไม่แสดงอะไร · แสงของตก G7.44 ของ Codex จะอ่านจาก itemGrade() ภายหลัง
+ * **ค่าในตารางเป็นข้อเสนอ รอเจ้าของ** ดู coord/item-grades-proposal.md
+ */
+export type ItemGrade = "common" | "uncommon" | "rare" | "epic";
+
+/** (G7.45) เกรดเรียงจากต่ำไปสูง */
+export const ITEM_GRADES: readonly ItemGrade[] = ["common", "uncommon", "rare", "epic"];
+
 export interface ItemTypeDef {
   itemTypeId: string;
   name: string;
   /** วางซ้อนในช่องเดียวได้สูงสุดกี่ชิ้น */
   maxStack: number;
+  /**
+   * (G7.45) เกรดของชนิดนี้ · ไม่มี = ธรรมดา (common) · **ข้อเสนอ รอเจ้าของ**
+   * อุปกรณ์: ตาม G7.23 เกรดสุ่มรายชิ้นตอนดรอป (G7.13 ยังไม่ทำ) ช่องนี้จึงเป็นเกรดฐานของชนิด = ธรรมดา
+   */
+  grade?: ItemGrade;
 }
 
 export const ITEM_TYPES: Readonly<Record<string, ItemTypeDef>> = {
@@ -103,18 +119,19 @@ export const ITEM_TYPES: Readonly<Record<string, ItemTypeDef>> = {
   [ITEM.moonAlphaPants]: { itemTypeId: ITEM.moonAlphaPants, name: "กางเกงจ่าฝูงจันทรา", maxStack: 1 },
   [ITEM.leatherCap]: { itemTypeId: ITEM.leatherCap, name: "หมวกหนัง", maxStack: 1 },
   // (G7.21 แชมป์ 15 ธ.ค.) ของดรอปทุ่งใบอ่อน · ชื่อ = label ของ Codex · กองละ 99 แบบเยลลี่ แหวน 1 · **ค่าทดลอง ยังไม่อนุมัติ**
+  // (G7.45 ข้อเสนอ รอเจ้าของ) เกรดตามหมวดดรอป: วัตถุดิบ สมุนไพร ของขาย = ธรรมดา · ของสะสม (3%) = เขียว · สมบัติ (0.3%) = ฟ้า · แหวนอำพัน = ม่วง
   ...meadowItems([
     [ITEM.hibiscus, "กลีบชบาแดง"], [ITEM.bluebell, "ดอกระฆังฟ้า"],
     [ITEM.purpleMushroom, "เห็ดม่วง"], [ITEM.youngLeaf, "ใบอ่อน"], [ITEM.shellShard, "เศษกระดองหิน"],
     [ITEM.acornHusk, "เปลือกลูกโอ๊ก"], [ITEM.oldCloth, "เศษผ้าเก่า"],
-    [ITEM.clearSeed, "เมล็ดใส"], [ITEM.dew, "หยดน้ำค้าง"], [ITEM.jellyPearl, "ไข่มุกวุ้น"],
-    [ITEM.capChip, "สะเก็ดหมวกเห็ด"], [ITEM.spores, "สปอร์เรืองแสง"], [ITEM.glassShroom, "เห็ดแก้วจิ๋ว"],
-    [ITEM.fluff, "ปุยขนนุ่ม"], [ITEM.grassBraid, "ดอกหญ้าถัก"], [ITEM.clover, "โคลเวอร์สี่แฉก"],
-    [ITEM.wavePebble, "กรวดลายคลื่น"], [ITEM.rainbowShell, "เปลือกหอยลายรุ้ง"], [ITEM.streamPearl, "มุกลำธาร"],
-    [ITEM.resin, "เศษยางไม้"], [ITEM.jadeWing, "ปีกเหลือบเขียว"], [ITEM.goldAcorn, "ลูกโอ๊กทอง"],
-    [ITEM.copperButton, "กระดุมทองแดง"], [ITEM.campPin, "เข็มกลัดค่ายเก่า"], [ITEM.silverBadge, "ตรายามเงิน"],
+    [ITEM.clearSeed, "เมล็ดใส"], [ITEM.dew, "หยดน้ำค้าง", "uncommon"], [ITEM.jellyPearl, "ไข่มุกวุ้น", "rare"],
+    [ITEM.capChip, "สะเก็ดหมวกเห็ด"], [ITEM.spores, "สปอร์เรืองแสง", "uncommon"], [ITEM.glassShroom, "เห็ดแก้วจิ๋ว", "rare"],
+    [ITEM.fluff, "ปุยขนนุ่ม"], [ITEM.grassBraid, "ดอกหญ้าถัก", "uncommon"], [ITEM.clover, "โคลเวอร์สี่แฉก", "rare"],
+    [ITEM.wavePebble, "กรวดลายคลื่น"], [ITEM.rainbowShell, "เปลือกหอยลายรุ้ง", "uncommon"], [ITEM.streamPearl, "มุกลำธาร", "rare"],
+    [ITEM.resin, "เศษยางไม้"], [ITEM.jadeWing, "ปีกเหลือบเขียว", "uncommon"], [ITEM.goldAcorn, "ลูกโอ๊กทอง", "rare"],
+    [ITEM.copperButton, "กระดุมทองแดง"], [ITEM.campPin, "เข็มกลัดค่ายเก่า", "uncommon"], [ITEM.silverBadge, "ตรายามเงิน", "rare"],
   ], 99),
-  [ITEM.amberRing]: { itemTypeId: ITEM.amberRing, name: "แหวนอำพัน", maxStack: 1 },
+  [ITEM.amberRing]: { itemTypeId: ITEM.amberRing, name: "แหวนอำพัน", maxStack: 1, grade: "epic" },
 };
 
 /** (G7.21) รายการของดรอปทุ่งใบอ่อน 26 ชิ้น เรียงตามตารางของ Codex */
@@ -125,6 +142,14 @@ export const MEADOW_LOOT_ITEM_IDS: readonly string[] = [
   ITEM.copperButton, ITEM.campPin, ITEM.silverBadge, ITEM.amberRing,
 ];
 
-function meadowItems(rows: readonly (readonly [string, string])[], maxStack: number): Record<string, ItemTypeDef> {
-  return Object.fromEntries(rows.map(([itemTypeId, name]) => [itemTypeId, { itemTypeId, name, maxStack }]));
+function meadowItems(rows: readonly (readonly [string, string, ItemGrade?])[], maxStack: number): Record<string, ItemTypeDef> {
+  return Object.fromEntries(rows.map(([itemTypeId, name, grade]) => [itemTypeId, grade ? { itemTypeId, name, maxStack, grade } : { itemTypeId, name, maxStack }]));
+}
+
+/**
+ * (G7.45) เกรดของชนิดไอเทม · ฟังก์ชันล้วน ฝั่งเกมเรียกจากรหัสชนิดได้เลย ไม่ต้องเพิ่มข้อมูลในสถานะห้อง
+ * ไม่มีเกรดหรือไม่รู้จักรหัส = ธรรมดา · อุปกรณ์ที่สุ่มเกรดรายชิ้นแล้ว (G7.13 ภายหลัง) ให้ใช้เกรดของชิ้นนั้นแทน
+ */
+export function itemGrade(itemTypeId: string): ItemGrade {
+  return ITEM_TYPES[itemTypeId]?.grade ?? "common";
 }
