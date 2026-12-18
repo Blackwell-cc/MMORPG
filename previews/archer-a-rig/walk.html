@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UPCLASS Online · Archer A · ทดลองเดิน</title>
+<style>
+@font-face{font-family:Prompt;src:url("__FONT__") format("truetype");font-display:swap;font-weight:600}
+*{box-sizing:border-box}
+:root{font:600 16px Prompt,Tahoma,sans-serif;color:#123c36;background:#eee1c7;--pine:#123c36;--cream:#fff8e8;--line:#d0ae73}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 48% 10%,#fffbee,transparent 75%)}
+header{background:var(--pine);border-bottom:3px solid #e2b774;color:#fff7dc}
+h1{font:700 24px Georgia,serif;letter-spacing:1.3px;margin:0}
+h1 span{color:#f8ca81}
+.bar,main{width:min(1350px,96vw,calc((100svh - 260px) * 2.47));min-width:min(96vw,940px);margin:auto}
+.bar,.row,.set,nav{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+.bar{padding:13px 0;gap:20px}
+.bar small{margin-left:auto;color:#f9ce86;font-size:14px}
+.bar strong{border-left:1px solid #74958a;padding-left:19px}
+.row{justify-content:space-between;margin:14px 0}
+button,select{border:1px solid var(--line);font:inherit;font-size:14px;background:#fffaf0;color:var(--pine);padding:8px 15px;border-radius:7px;cursor:pointer;min-height:41px}
+button:focus-visible,select:focus-visible,canvas:focus-visible{outline:3px solid #398775;outline-offset:2px}
+button:hover,select:hover{background:#ffe7b6}
+button[aria-pressed=true],.primary{color:var(--cream);background:var(--pine);border-color:var(--pine)}
+#travel{min-width:125px}
+#speed{min-width:61px}
+.stage{position:relative;overflow:hidden;background:#fff8e7;border:1px solid #b48c50;border-radius:12px;box-shadow:0 4px 13px #51370f15}
+canvas{display:block;width:100%;aspect-ratio:1350/546;touch-action:manipulation;cursor:crosshair;outline:none}
+#status{position:absolute;left:13px;top:12px;pointer-events:none;font-size:13px;padding:4px 11px;background:#143d34ea;color:#fff2cc;border-radius:5px}
+.controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between;padding:13px 0}
+.hold{touch-action:none;user-select:none;width:66px;font-size:17px;font-family:Tahoma,sans-serif}
+.help{font-size:14px;color:#685137;margin:0}
+.gear{padding:14px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff9ebd9;border:1px solid #d9bf91;border-radius:10px}
+.gear label{margin-right:6px}
+#reset{margin-left:auto}
+#hint{font-size:13px;color:#80552f;margin:7px 0;min-height:25px}
+@media(max-width:850px){
+ .bar{gap:9px}.bar strong{padding-left:10px;font-size:14px}.bar small{display:none}
+ .row,.controls{gap:8px;margin:9px 0}.controls{padding:3px 0}.gear{padding:10px}
+ .gear,.set,nav{gap:5px}button,select{padding:7px 9px;font-size:13px}
+ .hold{width:56px}.help{font-size:13px}#status{font-size:11px;top:6px;left:6px;padding:3px 6px}
+}
+@media(max-width:520px){
+ .bar{padding:10px 0}h1{font-size:18px}.bar strong{font-size:13px}
+ .row nav,.row .set{width:100%}.row button{flex:auto}
+ .gear label{width:100%}.gear button{flex:auto}.gear select{width:100%}
+ .hold{width:55px}#reset{margin-left:0}.controls .set{width:100%;justify-content:center}
+}
+</style></head>
+<body>
+<header><div class="bar"><h1><span>✦</span> UPCLASS</h1><strong>Archer A &nbsp; · &nbsp; นักล่าพงไพร</strong><small>ชุด 03 &nbsp; / &nbsp; ขั้น 3 &nbsp; การเคลื่อนไหว</small></div></header>
+<main>
+<div class="row">
+<nav aria-label="มุมมอง"><button id="solo">ภาพขยาย</button><button id="field">ทุ่งใบอ่อน 100%</button><button id="trio">เทียบสามอาชีพ</button></nav>
+<div class="set"><button id="guide">ดูข้อต่อ</button><button id="speed">1×</button><button id="pause">พักภาพ</button><button id="step" aria-label="เดินหน้าหนึ่งเฟรม">ทีละเฟรม</button></div>
+</div>
+<div class="stage"><canvas id="world" width="1350" height="546" tabindex="0" aria-label="สนามทดลองเดินของ Archer"></canvas><span id="status">กำลังเตรียมภาพ…</span></div>
+<div class="controls">
+<div class="set"><button class="hold" id="left" aria-label="เดินซ้าย">◀</button><button id="travel">เดินอัตโนมัติ</button><button class="hold" id="right" aria-label="เดินขวา">▶</button><button id="face">หันกลับ</button></div>
+<p class="help">กด A / D หรือ ← → ค้างเพื่อเดิน ปล่อยเพื่อหยุด · บนทุ่งใช้ WASD คลิกขวาหรือแตะจุดหมาย</p>
+</div>
+<div class="gear">
+<label for="part">สลับกับ Archer</label><select id="part"><option value="all">ทั้งชุดและอาวุธ</option></select>
+<button id="warrior" class="primary">⇄ &nbsp; Warrior</button><button id="mage" class="primary">⇄ &nbsp; Mage</button>
+<button id="unequip">ถอดจาก Archer</button><button id="reset">คืนชุดทั้งสาม</button>
+</div><p id="hint" role="status"></p>
+</main>
+<script>window.artSources=__ART__;</script>
+<script>__SCRIPT__</script>
+</body></html>
