@@ -13,13 +13,14 @@ import { HOLLOWWOOD_01 } from "@upclass/shared/data/hollowwood.generated.ts";
 import { FOREST_STAIRS, WATCHTOWER } from "@upclass/shared/data/west-fields.generated.ts";
 import { CAMP_BASE } from "@upclass/shared/data/caravan-camp.generated.ts";
 import { MILL_BASE, AMBER_BASE } from "@upclass/shared/data/windmill-bluff.generated.ts";
+import { PLUM_BASE } from "@upclass/shared/data/plum-ridge.generated.ts";
 import { PINES_BASE } from "@upclass/shared/data/bell-pines.generated.ts";
 import { CRYSTAL_BASE } from "@upclass/shared/data/crystal-cavern.generated.ts";
 import { MEADOW_01, TOWN_01 } from "@upclass/shared/data/maps.ts";
 
 const CLIENT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const FLAGS = ["UPCLASS_HOLLOWWOOD", "UPCLASS_WEST_FIELDS", "UPCLASS_CARAVAN_CAMP", "UPCLASS_WINDMILL", "UPCLASS_AMBER_BRIDGE", "UPCLASS_CRYSTAL_CAVERN", "UPCLASS_BELL_PINES"];
-const LOCKED: readonly MapLayout[] = [HOLLOWWOOD_01, FOREST_STAIRS, WATCHTOWER, CAMP_BASE, MILL_BASE, AMBER_BASE, CRYSTAL_BASE, PINES_BASE];
+const FLAGS = ["UPCLASS_HOLLOWWOOD", "UPCLASS_WEST_FIELDS", "UPCLASS_CARAVAN_CAMP", "UPCLASS_WINDMILL", "UPCLASS_AMBER_BRIDGE", "UPCLASS_CRYSTAL_CAVERN", "UPCLASS_BELL_PINES", "UPCLASS_PLUM_RIDGE"];
+const LOCKED: readonly MapLayout[] = [HOLLOWWOOD_01, FOREST_STAIRS, WATCHTOWER, CAMP_BASE, MILL_BASE, AMBER_BASE, CRYSTAL_BASE, PINES_BASE, PLUM_BASE];
 
 /** จุดเกิดตามที่ตัวย่อโค้ดเขียน: {x:2509,y:1910,clearRadius:170} */
 const marker = (l: MapLayout) => Object.entries(l.spawn).map(([k, v]) => `${k}:${v}`).join(",");
@@ -40,14 +41,14 @@ async function bundle(on: boolean): Promise<string> {
   }
 }
 
-test("ปิดทุกสวิตช์: ชุด JS ไม่มีผังแมพที่ล็อก 8 ผัง แต่มีทุ่งและหมู่บ้าน", async () => {
+test("ปิดทุกสวิตช์: ชุด JS ไม่มีผังแมพที่ล็อก 9 ผัง แต่มีทุ่งและหมู่บ้าน", async () => {
   const js = await bundle(false);
   const found = LOCKED.filter((l) => js.includes(marker(l))).map((l) => l.id);
   assert.deepEqual(found, [], `ผังที่ล็อกหลุดเข้าชุด: ${found.join(", ")}`);
   for (const l of [MEADOW_01, TOWN_01]) assert.ok(js.includes(`"${l.id}"`), `ไม่พบ ${l.id} ในชุด`);
 });
 
-test("เปิดทุกสวิตช์: ชุด JS มีผังครบทั้ง 8 ผัง (เครื่องหมายที่ใช้ตรวจหาเจอจริง)", async () => {
+test("เปิดทุกสวิตช์: ชุด JS มีผังครบทั้ง 9 ผัง (เครื่องหมายที่ใช้ตรวจหาเจอจริง)", async () => {
   const js = await bundle(true);
   const missing = LOCKED.filter((l) => !js.includes(marker(l))).map((l) => `${l.id} (${marker(l)})`);
   assert.deepEqual(missing, [], `ผังที่ควรมีแต่หาไม่เจอ: ${missing.join(", ")}`);

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { PINES_OPEN } from "@upclass/shared/data/west-access.ts";
+import { PINES_OPEN, PLUM_OPEN } from "@upclass/shared/data/west-access.ts";
 import { MAP_PICTURES, MAP_UI, QUEST_UI, DIALOG_PORTRAIT_WINDOW, borderImage } from "../src/art/ui/v71-art.ts";
 import { IDLE_PAD, idleFrameAt, idleFrameRect, npcPhase, portraitPlacement, speakerAt, stillRect, type IdleSheet } from "../src/logic/npc-idle.ts";
 import { TOWN_V69_ACTORS } from "@upclass/shared/data/town-v69.generated.ts";
@@ -49,7 +49,7 @@ test("v71 map UI numbers match map/manifest.json; one WebP 1920x1080 per map", (
     if (s.nineSlice) assert.deepEqual("nineSlice" in piece ? piece.nineSlice : undefined, s.nineSlice, key);
   }
   for (const [mapId, file] of Object.entries(MAP_PICTURES)) {
-    const s = m.maps[mapId === "meadow-01" && PINES_OPEN ? "meadow-pines" : mapId];
+    const s = m.maps[mapId === "meadow-01" && PINES_OPEN ? "meadow-pines" : mapId === "hollowwood-01" && PLUM_OPEN ? "hollowwood-plum" : mapId];
     assert.ok(s, mapId);
     assert.equal(s.file, file);
     assert.deepEqual(s.cell, [1920, 1080]);

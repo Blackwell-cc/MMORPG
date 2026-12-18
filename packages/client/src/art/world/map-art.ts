@@ -1,3 +1,4 @@
+import { GROVE_SPRITES } from "@upclass/shared/data/plum-gates.ts";
 import { FIELD_SPRITES } from "@upclass/shared/data/meadow-gates.ts";
 // ภาพแมพแบบแยกชิ้นตาม manifest.json ของ Codex (ทุ่งใบอ่อน v64) · เจ้าของไฟล์: หัวหน้า (12 ธ.ค. 2026)
 //
@@ -35,6 +36,7 @@ const MAP_ART_DIRS: Readonly<Record<string, string>> = {
   "hollowwood-01": "art/hollowwood/",
   "forest-stairs-01": "art/forest-stairs-01/",
   "windmill-bluff-01": "art/windmill-bluff-01/",
+  "plum-ridge-01": "art/plum-ridge-01/",
   "bell-pines-01": "art/bell-pines-01/",
   "crystal-cavern-01": "art/crystal-cavern-01/",
   "amber-root-01": "art/amber-root-01/",
@@ -289,6 +291,7 @@ export class MapArt {
       }
       const field = this.layout.id === "meadow-01";
       if (field) Object.assign(m.sprites, FIELD_SPRITES);
+      if (this.layout.id === "hollowwood-01") Object.assign(m.sprites, GROVE_SPRITES);
       const placed: PlacedProp[] = [];
       if (!this.layout.paintedInGround) this.layout.props.forEach((p, index) => {
         if (field && p.id.startsWith("edge-south") && Math.abs(p.x - 5500) < 100) return;
