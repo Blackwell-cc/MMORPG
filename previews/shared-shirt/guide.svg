@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1435" height="1096" viewBox="0 0 1435 1096">
+<title>UPCLASS • short sleeve cut lines and pivots • hide before export</title>
+<g id="left" stroke="#ce3b71" stroke-width="4">
+ <path d="M956 110 Q1114 347 1050 557 L1100 578 Q1190 502 1300 492 L1395 25 L980 22Z" fill="#ce3b71" fill-opacity=".085" stroke-dasharray="12 5"/>
+ <g transform="translate(1076.5033112582782 356.95364238410593)">
+  <circle r="21" fill="white" fill-opacity=".7"/>
+  <path d="M-33 0H33 M0 -33V33" />
+  <path transform="rotate(60)" d="M34 0H134 L120 -8 M134 0L120 8" fill="none"/>
+ </g>
+</g>
+<g id="chest" stroke="#04775f" stroke-width="4">
+ <path d="M425 100 Q562 369 411 549 L424 595 L387 781 L319 1040 H1170 L1078 541 Q1126 328 978 110 L962 32 H438Z" fill="#04775f" fill-opacity=".085" stroke-dasharray="12 5"/>
+ <g transform="translate(752 900)">
+  <circle r="21" fill="white" fill-opacity=".7"/>
+  <path d="M-33 0H33 M0 -33V33" />
+  <path transform="rotate(-90)" d="M34 0H134 L120 -8 M134 0L120 8" fill="none"/>
+ </g>
+</g>
+<g id="right" stroke="#3756c5" stroke-width="4">
+ <path d="M75 539 Q225 480 393 612 Q588 374 474 125 L440 64 H50Z" fill="#3756c5" fill-opacity=".085" stroke-dasharray="12 5"/>
+ <g transform="translate(427.49668874172187 337.08609271523176)">
+  <circle r="21" fill="white" fill-opacity=".7"/>
+  <path d="M-33 0H33 M0 -33V33" />
+  <path transform="rotate(112)" d="M34 0H134 L120 -8 M134 0L120 8" fill="none"/>
+ </g>
+</g>
+</svg>

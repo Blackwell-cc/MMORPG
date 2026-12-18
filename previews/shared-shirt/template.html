@@ -1,0 +1,17 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Warrior × Mage · ห้องลองเสื้อ</title>
+<style>
+@font-face{font-family:Prompt;src:url(../field-hud/prompt/Prompt-Medium.ttf)}
+body{background:#10201f;color:#ffefcd;font:16px Prompt,sans-serif;margin:0}
+main{margin:2vh auto;max-width:min(1280px,142vh)}
+canvas{width:100%;display:block}button,select,label{font:inherit;background:#223936;color:#faebd0;border:1px solid #58746a;border-radius:7px;padding:6px 13px;cursor:pointer}
+button:hover,button[aria-pressed=true]{color:#162826;background:#ebc88a}
+nav{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+input[type=range]{display:block;width:96%;margin:14px auto;accent-color:#e9bd73}
+</style>
+<main><canvas width="1280" height="720"></canvas><input aria-label="เวลา" type="range" min="0" max="10599" value="0">
+<nav><button id="play">หยุด</button><button data-t="0">ยืน</button><button data-t="2200">เดิน</button><button data-t="5050">วิ่ง</button><button data-t="7450">โจมตี / ร่ายเวท</button><button id="slow">0.25×</button><button id="flip">กลับด้าน</button><button id="step">ทีละเฟรม</button></nav>
+<nav style="margin-top:12px;align-items:center">สวมทั้งสองอาชีพ <select aria-label="เสื้อ"></select>
+<label>ลองไฟล์ PNG<input type=file hidden accept="image/png" id="png"></label>
+<output aria-live="polite">ใช้ภาพตรงแม่แบบ 1435 × 1096</output></nav></main>
+<script>window.field=/*DATA*/;/*APP*/</script></html>

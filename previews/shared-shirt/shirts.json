@@ -1,0 +1,33 @@
+[
+  {
+    "key": "top.traveler-outfit",
+    "name": "นักเดินทาง A",
+    "texture": "../traveler-body-slot/traveler-a.png"
+  },
+  {
+    "key": "preview.teal",
+    "name": "ทดลองสีเขียว",
+    "texture": "../traveler-body-slot/traveler-a.png",
+    "tint": "#166665",
+    "colors": {
+      "left": [
+        "#1c373a",
+        "#38716a",
+        "#32665f",
+        "#204341"
+      ],
+      "chest": [
+        "#233839",
+        "#72a699",
+        "#42786f",
+        "#163636"
+      ],
+      "right": [
+        "#233839",
+        "#69a094",
+        "#487e75",
+        "#32594d"
+      ]
+    }
+  }
+]
