@@ -11,6 +11,8 @@ import { DatabaseSync } from "node:sqlite";
 import type { ItemStack } from "@upclass/shared";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { BUY_MAX_QTY, buyPriceOf, shopStockOf } from "@upclass/shared/data/shop.ts";
+import { POTION_RECIPES } from "@upclass/shared/data/recipes.ts";
+import { MAX_REQUEST_ID_LENGTH } from "../../src/loot/rules.ts";
 import { createDurableServices, type DurableOptions, type DurableServices } from "../../src/persistence/index.ts";
 import { migrate, SCHEMA_VERSION } from "../../src/persistence/schema.ts";
 
@@ -250,4 +252,19 @@ test("ปรุงยา · กระเป๋าเต็มย้อนคื�
   const beforeRetry = await next.save.getInventory(playerId);
   assert.deepEqual(await next.items.brew(input), expected);
   assert.deepEqual(await next.save.getInventory(playerId), beforeRetry);
+});
+
+test("(G8.32) ฐานข้อมูลปฏิเสธรหัสคำขอปรุงยาที่ยาวเกิน 128 เอง ไม่เปลี่ยนกระเป๋า · ยาว 128 พอดีปรุงได้", async () => {
+  const { s } = fresh();
+  const { playerId } = await s.save.loadOrCreatePlayer("brew-long-id", "P");
+  await give(s, playerId, ITEM.hibiscus, 2);
+  await give(s, playerId, JELLY, 1);
+  const recipe = POTION_RECIPES.find((r) => r.itemTypeId === S)!;
+  const commit = (requestId: string) =>
+    s.save.commitBrew({ requestId, playerId, itemTypeId: S, qty: 1, ingredients: recipe.ingredients, bagRules: { maxBagStacks: 10, maxStackQty: 9999, stackable: true } });
+  const before = await s.save.getInventory(playerId);
+  await assert.rejects(commit("x".repeat(MAX_REQUEST_ID_LENGTH + 1)), /requestId/);
+  assert.deepEqual(await s.save.getInventory(playerId), before, "ไม่หักวัตถุดิบ");
+  assert.deepEqual(await commit("y".repeat(MAX_REQUEST_ID_LENGTH)), { itemTypeId: S, qty: 1 });
+  assert.equal(qtyOf(await s.save.getInventory(playerId), S), 1);
 });
