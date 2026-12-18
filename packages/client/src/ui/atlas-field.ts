@@ -1,0 +1,89 @@
+import { FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
+import { ITEM_TYPES } from "@upclass/shared/data/items.ts";
+import { elementArt } from "../art/world/monster-mark.ts";
+import { pickItemIcon } from "../art/ui/item-art.ts";
+import { mapPicture } from "../art/ui/v71-art.ts";
+import { fieldStyle } from "./atlas-field-style.ts";
+
+const elements = {water:"น้ำ", wind:"ลม", plant:"พืช", earth:"ดิน", normal:"ปกติ", fire:"ไฟ"};
+const groups:Record<string,string> = {material:"วัตถุดิบ", herb:"สมุนไพร", trade:"ของซื้อขาย", collectible:"ของสะสม", treasure:"สมบัติ", equipment:"อุปกรณ์", mapRare:"ของหายากประจำแมป"};
+const tileOrder = ["slime.leaf","puffcap.sleepy","bun.sprout","crab.pebble","beetle.acorn","goblin.rookie"];
+const monsters = FIELD_MONSTER_TYPE_IDS.map(id => MONSTER_TYPES[id]!);
+const element = (kind:keyof typeof elements) =>
+  `<span class="el ${kind}"><img src="${elementArt[kind]}" alt="">${elements[kind]}</span>`;
+const crown = '<svg class="crown" viewBox="0 0 80 50" aria-hidden="true"><path d="M10 38 4 9l21 13L40 3l15 19L76 9l-6 29z" fill="#ffcf55" stroke="#673915" stroke-width="4" stroke-linejoin="round"/><path d="M10 34H70V44H10Z" fill="#d78b2f" stroke="#633817" stroke-width="3"/><path d="m40 19 7 11-7 11-7-11z" fill="#6ff8ec" stroke="#275754" stroke-width="2"/><path d="M14 36H29M51 36H66" stroke="#ffeb9e" stroke-width="3"/></svg>';
+
+// Display data only. This panel never requests a roll, travel or a boss spawn.
+export function meadowCard(box:HTMLElement, current:boolean, risk:string, route:string,
+  spots:string, links:string, count:number) {
+  const get = (selector:string) => box.querySelector<HTMLElement>(selector)!;
+  const levels = monsters.map(m=>m.level!);
+  box.innerHTML = `<style>${fieldStyle}</style><section class="ua-field">
+    <div id="hero" style="--field:url('${mapPicture("meadow-01")}')">
+      <div><small>${current?"◎ ตำแหน่งปัจจุบัน":"✓ เปิดแล้ว"}</small><h2>ทุ่งใบอ่อน</h2></div>
+      <div class="ua-range">Lv. ${Math.min(...levels)}–${Math.max(...levels)} ${risk}</div>
+    </div>
+    <div id="pad">${route}
+      <div class="line"><h3>มอนสเตอร์ประจำพื้นที่</h3><em>${monsters.length} ชนิด</em></div>
+      <div id="roster">${monsters.map(m=>{
+        const tile = tileOrder.indexOf(m.typeId);
+        const picture = tile < 0 ? "" : `<span class="portrait" style="background-position:${(tile%3)*50}% ${tile>2?100:0}%"></span>`;
+        return `<button type="button">${picture}<span class="copy"><b>${m.name}</b>
+          <span class="props">Lv. ${m.level} ${element(m.element??"normal")}</span></span></button>`;
+      }).join("")}</div>
+      <div class="line"><h3>ไอเทมที่ดรอป</h3><em id="from"></em></div>
+      <div id="loot"></div><div id="detail" role="status"></div>
+      <div class="line"><h3>บอสประจำพื้นที่</h3><em>ยังไม่เปิดในเบต้า</em></div>
+      <button id="boss" aria-expanded="false" aria-controls="ua-lore">
+        <span class="royal"><span class="portrait"></span>${crown}</span>
+        <span class="spec"><small>ตัวอย่างบอส</small><strong>ราชาสไลม์ใบไม้</strong>
+          <span id="boss-elem">${element("water")}<span class="boss-lvl">Lv. 7</span></span></span>
+        <span class="more">ดูตัวอย่าง　›</span>
+      </button>
+      <div id="ua-lore" hidden>ผู้พิทักษ์ลานใบอ่อนที่ออกจากพุ่มไม้เมื่อฝูงสไลม์ตกอยู่ในอันตราย<br>ยังไม่กำหนดเวลาเกิดและรางวัล</div>
+      <details id="travel"><summary>จุดสำคัญและทางเชื่อม ${count} ประตู</summary><p>${spots}</p>${links}</details>
+    </div>
+  </section>`;
+  const boss = get("#boss"), lore = get("#ua-lore");
+  boss.onclick=()=>{
+    lore.hidden=!lore.hidden;
+    boss.setAttribute("aria-expanded",String(!lore.hidden));
+    get(".more").textContent=lore.hidden?"ดูตัวอย่าง　›":"ย่อข้อมูล　⌃";
+    if(!lore.hidden)lore.scrollIntoView({block:"nearest"});
+  };
+  const roster = Array.from(box.querySelectorAll<HTMLButtonElement>("#roster button"));
+  const loot = get("#loot");
+  const select = (index:number)=>{
+    const m = monsters[index]!;
+    roster.forEach((b,j)=>b.setAttribute("aria-pressed",String(j===index)));
+    get("#from").textContent=m.name;
+    let selected=0;
+    const choices = m.drops.map(({itemTypeId,pool},j)=>{
+      const el=document.createElement("button");
+      el.className=pool??"";
+      el.type="button";
+      el.setAttribute("aria-label",ITEM_TYPES[itemTypeId]!.name);
+      const icon=pickItemIcon(itemTypeId,48);
+      if(icon.kind==="art"||icon.kind==="unknown"){
+        const img=new Image();img.src=icon.url;img.alt="";el.append(img);
+      }else el.textContent="?";
+      el.onpointerenter=e=>{if(e.pointerType==="mouse")inspect(j)};
+      el.onfocus=()=>inspect(j);
+      el.onclick=()=>{selected=j;inspect(j)};
+      return el;
+    });
+    const inspect = (j:number)=>{
+      const d=m.drops[j]!;
+      choices.forEach((b,k)=>b.setAttribute("aria-pressed",String(k===j)));
+      const qty=d.min===d.max?d.min:d.min+"–"+d.max;
+      get("#detail").innerHTML=`<div><strong>${ITEM_TYPES[d.itemTypeId]!.name}</strong>
+        <small>${groups[d.pool??""]??"ไอเทม"} · ${qty} ชิ้น</small></div>
+        <div class="chance"><small>โอกาสดรอปพื้นฐาน</small><b>${+(100*d.chance).toFixed(3)}%</b></div>`;
+    };
+    loot.replaceChildren(...choices);
+    loot.onpointerleave=()=>inspect(selected);
+    inspect(0);
+  };
+  roster.forEach((b,i)=>b.onclick=()=>select(i));
+  select(0);
+}
