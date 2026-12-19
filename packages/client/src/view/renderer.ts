@@ -201,7 +201,6 @@ export interface WorldRenderer {
   showDamage(spec: DamageSpec): void;
   /** (U8 ข้อเสนอ) มานาตัวเราจาก S2C.growth ไว้วาดหลอด MP ใต้หลอด HP เหนือหัว · ยังไม่เรียก = ไม่มีหลอด */
   setOwnMp?(mp: number, maxMp: number): void;
-  setOwnStride?(ready: boolean): void;
   /** แสงเลเวลอัปที่ตัวผู้เล่น เรียกครั้งเดียวต่อรางวัลที่เซิร์ฟเวอร์ยืนยัน */
   playLevelUp?(actorId: string): void;
   /** ภาพของลอยเข้าตัวหลังเซิร์ฟเวอร์ยืนยันว่าเก็บสำเร็จ เรียกครั้งเดียวต่อคำขอ */
@@ -387,7 +386,6 @@ export interface GrowthView {
   statsAdded?: StatBlock;
   statPoints?: number;
   skillRanks?: Record<string, number>;
-  archerStride?: number;
   skillPoints?: number;
   /** (แชมป์ เพิ่ม 19 ธ.ค. G4.20) ค่าพลังต่อสู้ที่เซิร์ฟเวอร์คิด · แสดงผ่าน logic/combat-stats-view.ts */
   combat?: CombatStatsView;
@@ -490,8 +488,8 @@ export interface HudView {
   /** (ลูกทีม ง เพิ่ม 14 ธ.ค. เฟส 2) หน้าช่องสกิลบนแถบลัด 1–8 (ไอคอน ชื่อ จาง คูลดาวน์) · ช่องที่ไม่อยู่ในรายการ = ไม่มีสกิล */
   setSkillSlots?(faces: SkillSlotFace[]): void;
   /** (ลูกทีม ง เฟส 2) ผู้เล่นลากสกิลลงช่อง/ออกจากช่อง · from "skill" = จากหน้าต่างสกิล · อื่น ๆ = ปุ่มช่องเดิม · to undefined = ปล่อยนอกช่อง */
-  onArcherSkill?(handler: (key: "1" | "2" | "R") => void): void;
-  setWing?(rank: number, activeMs: number, waitMs: number): void;
+  onArcherSkill?(handler: (key: "1" | "2" | "T" | "R") => void): void;
+  setArcherTimers?(rank: number, activeMs: number, waitMs: number, tempestRank: number, tempestMs: number): void;
   onSkillSlotDrop?(handler: (drop: { from: string; skillId: string; to: string | undefined }) => void): void;
   /** (ลูกทีม ง เฟส 2) เริ่มลากสกิลจาก pointerdown นี้ (หน้าต่างสกิลของทีม ค และ hook ทดสอบตอน dev) */
   beginSkillDrag?(skillId: string, e: PointerEvent): void;

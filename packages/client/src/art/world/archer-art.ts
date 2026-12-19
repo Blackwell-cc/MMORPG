@@ -1,12 +1,12 @@
 import type { ActionEvent, MageBoltEvent } from "@upclass/shared";
-import { ARCHER_PIERCE, PIERCE, PIERCE_PATH, ARCHER_BASIC, ARCHER_VOLLEY, VOLLEY, ARCHER_SCALE as scale, ARCHER_SPEED, SHAFT } from "@upclass/shared/data/archer.ts";
+import { TEMPEST, ARCHER_PIERCE, PIERCE, PIERCE_PATH, ARCHER_BASIC, ARCHER_VOLLEY, VOLLEY, ARCHER_SCALE as scale, ARCHER_SPEED, SHAFT } from "@upclass/shared/data/archer.ts";
 import { AIM_HEIGHT } from "@upclass/shared/data/mage.ts";
 import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import type { WarriorView } from "./warrior.ts";
 import type { SlimeView } from "./slime.ts";
 import type { WorldImages } from "./assets.ts";
 import { outfitLayers } from "./outfit-layers.ts";
-import { wingGust, windSeal, windDraw, windFlight, windBurst } from "./archer-wind.ts";
+import { drawTempest, type StormFlight, wingGust, windSeal, windDraw, windFlight, windBurst } from "./archer-wind.ts";
 import { UNIT } from "./units.ts";
 
 import archer from "../../../../../previews/archer-stills-v1/a.png?url";
@@ -106,6 +106,7 @@ function drawWindArrow(c: Ctx, w: WindArrow, now: number, calm: boolean) {
 // The server owns target, release and damage. Interpolate only the visible shaft.
 export class ArcherArt {
   private bodies = new Map<string, Body>();
+  private storms = new Map<string,StormFlight>();
   private wind = new Map<string, WindArrow>();
   private shots = new Map<string, Shot>();
   private flashes: Mark[] = [];
@@ -164,9 +165,14 @@ export class ArcherArt {
   }
   cast(e: ActionEvent, start: number) {
     const b = this.bodies.get(e.actorId);
-    if (b && e.targetId) b.cast = { start, target:e.targetId, id:e.actionId, volley:e.moveId === VOLLEY.id, pierce:e.moveId === PIERCE.id };
+    if (b && e.targetId) b.cast = { start, target:e.targetId, id:e.actionId, volley:e.moveId === VOLLEY.id, pierce:e.moveId === PIERCE.id || e.moveId === TEMPEST.id };
   }
   launch(e: MageBoltEvent, start: number, monsters: Map<string,SlimeView>) {
+    if (e.tempest) {
+      this.storms.set(e.actionId,{...e.tempest, bow:{x:e.x,y:e.y}, start});
+      this.flashes.push({x:e.x,y:e.y,at:start,pierce:true,angle:Math.atan2(e.tempest.y-e.y,e.tempest.x-e.x)});
+      return;
+    }
     if (e.pierce) {
       this.wind.set(e.actionId, {ray:e.pierce,bow:{x:e.x,y:e.y},started:start,actorId:e.actorId,stop:e.pierce.length});
       this.flashes.push({x:e.x,y:e.y,at:start,pierce:true,angle:Math.atan2(e.pierce.dy,e.pierce.dx)});
@@ -181,6 +187,7 @@ export class ArcherArt {
       d:0, last:start, started:start, angle });
   }
   contact(action: string, now: number, monsters: Map<string,SlimeView>, hitIndex: number, targetId?: string) {
+    if (this.storms.has(action)) return;
     const w = this.wind.get(action);
     if (w) {
       const t = targetId && monsters.get(targetId);
@@ -211,6 +218,15 @@ export class ArcherArt {
     }
     this.impacts.push({ ...end, angle:b.angle, at:now });
     this.shots.delete(id);
+  }
+
+  stormGround(c:Ctx, now:number, calm:boolean) {
+    if (!this.storms.size) return;
+    c.save(); c.scale(1/UNIT,1/UNIT);
+    for (const [id,f] of this.storms) {
+      if (!drawTempest(c,f,now,calm,true)) this.storms.delete(id);
+    }
+    c.restore();
   }
 
   ground(c: Ctx, p: WarriorView, now: number, calm: boolean) {
@@ -276,12 +292,13 @@ export class ArcherArt {
   }
 
   front(c: Ctx, now: number, calm: boolean, monsters: Map<string,SlimeView>) {
-    if (!rig || (!this.shots.size && !this.wind.size && !this.flashes.length && !this.impacts.length && !this.forks.length)) return;
+    if (!rig || (!this.shots.size && !this.storms.size && !this.wind.size && !this.flashes.length && !this.impacts.length && !this.forks.length)) return;
     const { arrow, release, strike, wake } = rig;
     c.save(); c.scale(1/UNIT,1/UNIT);
     const local = (b:Point & {angle:number}, unit=scale) => {
       c.save(); c.translate(b.x,b.y); c.rotate(b.angle); c.scale(unit,unit);
     };
+    for (const storm of this.storms.values()) drawTempest(c,storm,now,calm,false);
     for (const [id,flight] of this.wind) {
       if (!drawWindArrow(c,flight,now,calm)) this.wind.delete(id);
     }

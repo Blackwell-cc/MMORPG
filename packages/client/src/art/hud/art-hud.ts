@@ -50,7 +50,8 @@ import { SkillWindow } from "../../ui/skill-window.ts";
 import { D2Shop } from "../../ui/shop-d2.ts";
 import { HotbarDrag, isItemSource, itemIconImage, type DragSource } from "../../ui/hotbar-drag.ts";
 import { setArcherIcon } from "../../ui/archer-skill-board.ts";
-import { WING, WING_TIME, wingPercent, STRIDE, STRIDE_DISTANCE, stridePercent, VOLLEY, PIERCE, PIERCE_PATH, ARCHER_PIERCE } from "@upclass/shared/data/archer.ts";
+import { buffTime } from "../../logic/buff-time.ts";
+import { WING, WING_TIME, wingPercent, TEMPEST, ARCHER_TEMPEST, STORM, VOLLEY, PIERCE, PIERCE_PATH, ARCHER_PIERCE } from "@upclass/shared/data/archer.ts";
 import { canAssign, HOTBAR_KEYS, type ItemSlotFace, type SkillSlotFace } from "../../logic/hotbar-items.ts";
 import { HUD_ASSETS, ensureHudStyle, hudFontsReady, hudImage, mapArt, type HudAsset } from "./assets.ts";
 import { mapPictureBitmap, hasMapPicture } from "../ui/map-picture.ts";
@@ -370,15 +371,14 @@ export class ArtHud implements HudView {
   /** (ลูกทีม ง เฟส 2) สกิลบนช่อง 1–8 ตามปุ่ม · ฉากส่งมาทุกเฟรม (วาดใหม่เมื่อเปลี่ยน) */
   private volleyRank = 0;
   private volleyIcon?: HTMLImageElement;
-  private readonly strideBadge: HTMLElement;
-  private readonly strideLabel: HTMLElement;
-  private readonly strideValue: HTMLElement;
   private pierceRank = 0;
   private readonly wingButton: HTMLButtonElement;
-  private readonly wingText: HTMLElement;
-  private wingKey = "";
-  private archerPress?: (key: "1" | "2" | "R") => void;
-  onArcherSkill(handler: (key: "1" | "2" | "R") => void) { this.archerPress = handler; }
+  private readonly tempestButton: HTMLButtonElement;
+  private readonly wingStatus: HTMLElement;
+  private readonly wingTime: HTMLElement;
+  private timerKey = "";
+  private archerPress?: (key: "1" | "2" | "T" | "R") => void;
+  onArcherSkill(handler: (key: "1" | "2" | "T" | "R") => void) { this.archerPress = handler; }
   private skillFaces = new Map<string, SkillSlotFace>();
   private skillFacesKey = "";
   private skillDropHandler: ((drop: { from: string; skillId: string; to: string | undefined }) => void) | undefined;
@@ -431,24 +431,31 @@ export class ArtHud implements HudView {
 
     // ช่องลัด + AUTO
     this.hotbar = new CanvasPanel(this.root, HOTBAR_FRAME, V34.hotbar.anchor, "hotbar");
-    const badge = this.strideBadge = el("div", "ahud-stride", this.hotbar.el);
-    badge.hidden = true;
-    badge.style.left = (V34.hotbar.buffs.x - V34.hotbar.anchor.x) + "px";
-    badge.style.top = (V34.hotbar.buffs.y - V34.hotbar.anchor.y) + "px";
-    setArcherIcon(el("span", "as-art", badge), STRIDE.codexId);
-    this.strideLabel = el("strong", "", badge);
-    this.strideLabel.setAttribute("role", "status");
-    this.strideValue = el("span", "ahud-stride-value", badge);
-    this.strideValue.setAttribute("aria-hidden", "true");
-    el("i", "", badge);
-    const wing = this.wingButton = this.hotbar.hit({x:1118,y:894,w:254,h:54}, WING.name);
-    wing.classList.add("ahud-wing");
-    wing.hidden = true;
-    setArcherIcon(el("span", "as-art", wing), WING.codexId);
-    el("kbd", "", wing).textContent = "R";
-    this.wingText = el("strong", "", wing);
-    el("i", "", wing);
-    wing.addEventListener("click", () => this.archerPress?.("R"));
+    const windKey = (key:"T"|"R", skill:typeof WING | typeof TEMPEST, x:number) => {
+      const button = this.hotbar.hit({x,y:894,w:54,h:54},skill.name);
+      button.classList.add("ahud-wind-key");
+      button.dataset.key = key;
+      button.hidden = true;
+      setArcherIcon(el("span","as-art",button),skill.codexId);
+      el("kbd","",button).textContent = key;
+      el("b","",button);
+      button.addEventListener("click", () => this.archerPress?.(key));
+      return button;
+    };
+    this.wingButton = windKey("T",WING,801);
+    this.tempestButton = windKey("R",TEMPEST,866);
+
+    // Duration belongs to the active effect. Recast timers stay on the two controls.
+    const status = this.wingStatus = el("div","ahud-buff",this.hotbar.el);
+    status.hidden = true;
+    status.tabIndex = 0;
+    status.setAttribute("role","img");
+    status.style.left = (1118 - V34.hotbar.anchor.x) + "px";
+    status.style.top = (V34.hotbar.buffs.y - V34.hotbar.anchor.y) + "px";
+    keepClickFromGame(status);
+    setArcherIcon(el("span","as-art",status),WING.codexId);
+    this.wingTime = el("b","",status);
+    el("span","ahud-buff-tip",status).setAttribute("role","tooltip");
     this.tip = el("div", "ahud-tip", this.hotbar.el);
     this.tip.hidden = true;
     SLOTS.forEach((d, i) => this.makeSlotButton(d, i));
@@ -608,47 +615,45 @@ export class ArtHud implements HudView {
     this.refreshBadges();
   }
 
-  setWing(rank: number, activeMs: number, waitMs: number) {
-    const active = activeMs > 0;
-    const state = active ? "active" : waitMs > 0 ? "cooldown" : "ready";
-    const left = Math.max(0, active ? activeMs : waitMs);
-    const key = rank ? [rank, state, Math.ceil(left/100)].join("/") : "off";
-    if (this.wingKey === key) return;
-    this.wingKey = key;
-    const button = this.wingButton;
-    button.hidden = !rank;
-    if (!rank) return;
-    const pct = wingPercent(rank);
-    const seconds = (Math.ceil(left/100)/10).toFixed(1);
-    const fraction = active ? left/WING_TIME.durationMs : 1-left/WING_TIME.cooldownMs;
-    button.style.setProperty("--fill", String(Math.max(0,Math.min(1,fraction))));
-    button.dataset.state = state;
-    button.setAttribute("aria-disabled", String(state !== "ready"));
-    const text = active ? `+${pct}% · ${seconds} วิ` : waitMs > 0 ? `รอ ${seconds} วิ` : WING.name;
-    this.wingText.textContent = text;
-    button.setAttribute("aria-label", `${WING.name} · R · ${state === "ready" ? "พร้อมใช้" : text}`);
-    button.title = `${WING.name} · R · ระยะยิงและความเร็วเดิน +${pct}% นาน ${WING_TIME.durationMs/1000} วิ · ${WING.mpCost} MP`;
-  }
-
-  private showStride(g: GrowthView) {
-    const rank = g.skillRanks?.[STRIDE.id] ?? 0;
-    const badge = this.strideBadge;
-    badge.hidden = !this.combat || !rank;
-    badge.dataset.rank = String(rank);
-    if (!rank) return;
-    const distance = g.archerStride ?? 0;
-    const ready = distance >= STRIDE_DISTANCE;
-    badge.style.setProperty("--charge", String(distance / STRIDE_DISTANCE));
-    badge.dataset.ready = String(ready);
-    const value = ready ? `+${stridePercent(rank)}%` : `${distance}/${STRIDE_DISTANCE}`;
-    const label = ready ? "พร้อมยิง" : STRIDE.name;
-    if (this.strideLabel.textContent !== label) this.strideLabel.textContent = label;
-    this.strideLabel.setAttribute("aria-label", ready ? `${STRIDE.name} พร้อมยิง ${value}` : STRIDE.name);
-    this.strideValue.textContent = value;
+  setArcherTimers(rank:number, activeMs:number, waitMs:number, tempestRank:number, tempestMs:number) {
+    // The first server snapshot can lead the interpolated client clock by a frame.
+    activeMs = Math.min(activeMs,WING_TIME.durationMs);
+    waitMs = Math.min(waitMs,WING_TIME.cooldownMs);
+    tempestMs = Math.min(tempestMs,ARCHER_TEMPEST.cooldownMs);
+    const tenths = [activeMs,waitMs,tempestMs].map(ms => Math.ceil(Math.max(0,ms)/100));
+    const key = [rank,tempestRank,...tenths].join("/");
+    if (this.timerKey === key) return;
+    this.timerKey = key;
+    const paint = (node:HTMLElement, ms:number, duration:number) => {
+      node.style.setProperty("--shade", Math.min(100,Math.max(0,100*ms/duration))+"%");
+    };
+    const setKey = (button:HTMLButtonElement, learned:number, left:number, cd:number, label:string) => {
+      button.hidden = !learned;
+      if (!learned) return;
+      button.dataset.cooling = String(left > 0);
+      button.querySelector("b")!.textContent = buffTime(left);
+      button.setAttribute("aria-label", label + (left > 0 ? " · รอ "+buffTime(left)+" วิ" : ""));
+      button.title = label;
+      paint(button,left,cd);
+    };
+    const bonus = "ระยะยิงและความเร็วเดิน +" + wingPercent(rank) + "%";
+    setKey(this.wingButton,rank,waitMs,WING_TIME.cooldownMs,
+      `${WING.name} · T · ${bonus} นาน ${WING_TIME.durationMs/1000} วิ · ${WING.mpCost} MP`);
+    setKey(this.tempestButton,tempestRank,tempestMs,ARCHER_TEMPEST.cooldownMs,
+      `${TEMPEST.name} · R · พายุโจมตีสูงสุด ${STORM.targets} ตัว · ${TEMPEST.mpCost} MP`);
+    const status = this.wingStatus;
+    status.hidden = !rank || activeMs <= 0;
+    if (status.hidden) return;
+    const time = buffTime(activeMs);
+    this.wingTime.textContent = time;
+    status.dataset.expiring = String(activeMs <= 3000);
+    paint(status,WING_TIME.durationMs-activeMs,WING_TIME.durationMs);
+    const tip = `${WING.name} Lv. ${rank}\n${bonus}\nเหลือ ${Math.ceil(activeMs/1000)} วินาที`;
+    status.setAttribute("aria-label",tip);
+    status.querySelector(".ahud-buff-tip")!.textContent = tip;
   }
 
   setGrowth(g: GrowthView): void {
-    this.showStride(g);
     // (G4.4 · แชมป์) หน้าต่างตัวละคร V88 ใช้ทั้งก้อน (MP Job Lv ค่าสเตตัส) · ส่งต่อก่อนเช็กว่า HUD เปลี่ยนไหม
     this.v88.setGrowth(g);
     this.skillWindow.setGrowth(g);
@@ -776,7 +781,8 @@ export class ArtHud implements HudView {
   setCombatAvailable(available: boolean): void {
     if (available === this.combat) return;
     this.combat = available;
-    this.strideBadge.hidden = !available || !Number(this.strideBadge.dataset.rank);
+    if (!available) this.wingStatus.hidden = this.wingButton.hidden = this.tempestButton.hidden = true;
+    this.timerKey = "";
     this.hotbarDirty = true;
   }
 
@@ -1278,7 +1284,6 @@ export class ArtHud implements HudView {
   paintBar(c: CanvasRenderingContext2D): Paint {
     const P = makePaint(c, this.images.icons);
     const hb = V34.hotbar;
-    // พาสซีฟก้าวเก็บแรงอยู่ในแถวบัฟเหนือช่องลัดของ HUD จริงเท่านั้น
     P.shell(hb.shell.x, hb.shell.y, hb.shell.w, hb.shell.h, P.grad(hb.shell.y, hb.shell.h, "#28544e", "#13292e"), 24);
     // (เฟส 2) กล่อง Shift / คลิก (V48) ฐานเดียวกับแถบลัด
     const ab = ACTION_BOX;

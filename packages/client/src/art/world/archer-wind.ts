@@ -1,4 +1,4 @@
-import { WING_TIME, ARCHER_PIERCE, ARCHER_VOLLEY, PIERCE_PATH, SHAFT } from "@upclass/shared/data/archer.ts";
+import { STORM, WING_TIME, ARCHER_PIERCE, ARCHER_VOLLEY, PIERCE_PATH, SHAFT } from "@upclass/shared/data/archer.ts";
 import { durationS, paintCast, sealAngle } from "./codex/warrior-v99g/warrior-play-v99f/cast.mjs";
 import { TAU, clamp, ease } from "./codex/warrior-v99g/warrior-play-v99f/ink.mjs";
 
@@ -78,27 +78,6 @@ export function wingGust(c: Ctx, remainingMs: number, calm: boolean, moving: boo
     }
     c.restore();
   }
-  c.restore();
-}
-
-// Own nameplate only. A small arrowhead and paired fletching stay legible at field zoom.
-export function windReady(c: Ctx, x: number, y: number) {
-  c.save();
-  c.translate(x, y);
-  bloom(c, 0, 0, 21, 21, "#f1d8ff");
-  c.beginPath();
-  c.arc(0, 0, 12, 0, TAU);
-  c.fillStyle = "#50268d";
-  c.fill();
-  c.lineWidth = 4; c.strokeStyle = "#251633"; c.stroke();
-  c.lineWidth = 2; c.strokeStyle = "#ffe09b"; c.stroke();
-  c.rotate(Math.PI / 4);
-  c.beginPath();
-  c.moveTo(0, -9); c.lineTo(6, 2); c.lineTo(0, -1); c.lineTo(-6, 2); c.closePath();
-  c.fillStyle = white; c.fill();
-  c.beginPath();
-  c.moveTo(-5, 6); c.lineTo(0, 3); c.lineTo(5, 6);
-  c.lineWidth = 2.5; c.strokeStyle = lilac; c.stroke();
   c.restore();
 }
 
@@ -287,4 +266,137 @@ export function windFlight(c: Ctx, length: number, age: number, fade: number, ca
   c.beginPath(); c.moveTo(0,0); c.lineTo(-70,-11); c.lineTo(-120,0); c.lineTo(-70,11);
   c.fillStyle=white; c.fill();
   star(c,-33,0,18+beat*4); c.restore();
+}
+
+export interface StormFlight {
+  bow:{x:number;y:number};
+  start:number;
+  x:number;
+  y:number;
+  flightMs:number;
+}
+
+function windHead(c:Ctx, x:number, y:number, angle:number, size:number) {
+  c.save(); c.translate(x,y); c.rotate(angle); c.scale(size,size);
+  c.beginPath(); c.moveTo(1.25,0); c.lineTo(-1,-.7); c.lineTo(-.48,0); c.lineTo(-1,.7); c.closePath();
+  c.lineWidth=.18; c.strokeStyle="#8d48ef"; c.stroke(); c.fillStyle=white; c.fill();
+  c.beginPath(); c.moveTo(1.25,0); c.lineTo(-.48,0); c.lineTo(-1,.7); c.fillStyle="#adabff"; c.fill();
+  c.restore();
+}
+
+// Back half is under the actors, front half rises over them. Both follow the same
+// spiral, anchored to the server's impact point even after the locked target dies.
+function spiral(c:Ctx, phase:number, radius:number, y:number, under:boolean, width:number) {
+  const xAt=(a:number)=>radius*Math.cos(a);
+  const yAt=(a:number,u:number)=>y+radius*.34*Math.sin(a)+65*(1-u);
+  // The outside edge widens into the arrowhead, the tail thins to a wisp.
+  c.beginPath();
+  for (let i=0; i<=38; ++i) {
+    const u=i/38, a=phase-(1-u)*4.65;
+    const x=xAt(a), y=yAt(a,u);
+    if (i===0 || (Math.sin(a)<0)!==under) c.moveTo(x,y);
+    else c.lineTo(x,y);
+  }
+  c.lineWidth=width*1.6; c.strokeStyle="#944bff83"; c.stroke();
+  c.lineWidth=width*.33; c.strokeStyle="#fbf6ffed"; c.stroke();
+  c.beginPath();
+  for (let i=0;i<=76;i++) {
+    const u=1-Math.abs(38-i)/38, a=phase-(1-u)*4.65;
+    const side=i>38 && (Math.sin(a)<0)===under ? 1 : 0;
+    c.lineTo(xAt(a),yAt(a,u)+side*width*(.25+2*u)*Math.sin(Math.PI*u));
+  }
+  c.fillStyle="#e1cdffa1"; c.fill();
+  if ((Math.sin(phase)<0)===under) {
+    const x=xAt(phase), py=yAt(phase,1);
+    bloom(c,x,py,39,34,"#c2aaffec");
+    windHead(c,x,py,Math.atan2(radius*.34*Math.cos(phase)-14,-radius*Math.sin(phase)),width*1.75);
+  }
+}
+
+export function drawTempest(c:Ctx,f:StormFlight,now:number,calm:boolean,under:boolean) {
+  const elapsed=(now-f.start)*1000;
+  const ms=elapsed-f.flightMs;
+  const finish=ms-STORM.intervalMs*STORM.pulses;
+  if (finish>=440) return false;
+  if (elapsed<0) return true;
+  c.save();
+  c.translate(f.x,f.y);
+  c.lineCap="round";
+  const radius=STORM.radius;
+  const fade=1-ease(finish/440);
+  const pulse=ms<0 || finish>=0 ? 0 : (1-(ms%STORM.intervalMs)/STORM.intervalMs)**2;
+  const spin=calm ? 0 : ms*.007;
+  const burst=ease(finish/305);
+  if (under) {
+    c.save();
+    c.globalAlpha*=fade*(ms<0 ? .48*elapsed/f.flightMs : .94);
+    const r=radius*(.88+.12*ease((ms+f.flightMs)/f.flightMs));
+    const fill=c.createRadialGradient(0,0,0,0,0,r);
+    fill.addColorStop(0,"#793be183"); fill.addColorStop(.68,"#7030b844");
+    fill.addColorStop(.97,"#c6a1ffd6"); fill.addColorStop(1,"#743ad566");
+    c.fillStyle=fill; c.beginPath(); c.arc(0,0,r,0,TAU); c.fill();
+    c.strokeStyle=white; c.lineWidth=1.8; c.stroke();
+    c.rotate(spin*.32);
+    for(let i=0;i<12;++i) {
+      c.rotate(TAU/12);
+      c.lineWidth=3; c.beginPath(); c.arc(0,0,r-9,.05,TAU/12-.05); c.stroke();
+      star(c,r-10,0,i%3===0 ? 13 : 7);
+      if (i%3===0) windHead(c,r-23,0,Math.PI,8);
+    }
+    c.restore();
+  } else if (ms<0) {
+    const u=elapsed/f.flightMs;
+    const dx=f.bow.x-f.x,dy=f.bow.y-f.y+28;
+    const arc=calm ? 0 : Math.min(32,Math.hypot(dx,dy)*.085);
+    c.translate(dx*(1-u),dy*(1-u)-28-4*arc*u*(1-u));
+    c.rotate(Math.atan2(-dy-4*arc*(1-u),-dx));
+    const length=Math.min(210,Math.max(SHAFT,Math.hypot(dx*u,dy*u+4*arc*u*(1-u))));
+    windFlight(c,length,elapsed/1000,0,calm);
+    windHead(c,0,0,0,16);
+    c.restore();
+    return true;
+  }
+  if (ms>=0) {
+    c.globalAlpha*=fade;
+    const growth=.46+.54*ease(ms/190);
+    const swell=calm ? 1 : 1+.08*pulse;
+    c.save(); c.globalAlpha*=1-ease(finish/190);
+    for (let i=0;i<(calm ? 2 : 4);i++) {
+      const radiusAtHeight=(57+31*i)*growth*swell*(1+.2*burst);
+      spiral(c,spin+i*2.24,radiusAtHeight,-(58+47*i)*growth-35*burst,under,6+i);
+    }
+    c.restore();
+    if (!under) {
+      if (!calm) {
+        for(let i=0;i<23;++i) {
+          const u=(ms/570+i*.618)%1;
+          const a=i*2.4+spin*.62;
+          const r=33+u*119+60*burst;
+          star(c,Math.cos(a)*r,Math.sin(a)*r*.47-u*208,Math.sin(Math.PI*u)*(4+i%7));
+        }
+      }
+      bloom(c,0,-34,112,126,calm ? "#b786ff36" : "#ba83ff85");
+      if (finish<0) {
+        c.save(); c.globalAlpha*=calm ? .45 : .45+.55*pulse;
+        star(c,0,-33,23+17*pulse); c.restore();
+      } else {
+        const r=15+burst*(radius-15);
+        c.save(); c.translate(0,-32); c.scale(1,.68);
+        c.strokeStyle="#ac65ffa6"; c.lineWidth=calm ? 7 : 23;
+        c.beginPath(); c.arc(0,0,r,0,TAU); c.stroke();
+        c.strokeStyle=white; c.lineWidth=3.5; c.stroke();
+        if (!calm) for(let i=0;i<12;++i) {
+          c.rotate(TAU/12);
+          const tail=r*(.34+burst*.49);
+          c.beginPath(); c.moveTo(tail,0); c.lineTo(r,0); c.stroke();
+          windHead(c,r,0,0,12);
+        }
+        c.restore();
+        bloom(c,0,-35,r,r,calm ? "#ccaaff88" : "#f3dfffdb");
+        star(c,0,-38,calm ? 38 : 118*(1-burst)+19);
+      }
+    }
+  }
+  c.restore();
+  return true;
 }

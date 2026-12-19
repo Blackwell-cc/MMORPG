@@ -1,8 +1,8 @@
 // G5.34 • The planner and the live board share the first skill and its rank curve.
-import { WING, WING_TIME, wingPercent, ARCHER_PIERCE, PIERCE, PIERCE_PATH, piercePercent, STRIDE, STRIDE_DISTANCE, stridePercent, VOLLEY, VOLLEY_ECHO, volleyPercent } from "@upclass/shared/data/archer.ts";
+import { WING, WING_TIME, wingPercent, ARCHER_PIERCE, PIERCE, PIERCE_PATH, piercePercent, TEMPEST, ARCHER_TEMPEST, STORM, tempestPercent, VOLLEY, VOLLEY_ECHO, volleyPercent } from "@upclass/shared/data/archer.ts";
 
 export const ARCHER_PATHS = [
-  ["volley", "pierce", "stride", "wing"],
+  ["volley", "pierce", "wing", "tempest"],
   ["brand", "rain", "ember", "burst"],
   ["seed", "thorns", "dew", "roots"],
 ] as const;
@@ -49,12 +49,12 @@ export const ARCHER_SKILLS: Record<ArcherId, ArcherSkill> = {
   pierce: { ...group, name: PIERCE.name, max: PIERCE.maxRank, cost: PIERCE.mpCost, cooldown: ARCHER_PIERCE.cooldownMs / 1000,
     effect: `ยิงศรลมกว้าง ${PIERCE_PATH.halfWidth*2} หน่วย ทะลุสูงสุด ${PIERCE_PATH.targets} ตัว โดนตัวละ 1 ครั้ง หยุดเมื่อชนกำแพง`,
     value: r => `ดาเมจ ${piercePercent(r)}% ต่อเป้า` },
-  stride: { ...passive, name: STRIDE.name, max: STRIDE.maxRank,
-    effect: `เดินครบ ${STRIDE_DISTANCE} หน่วย เสริมสกิลลมชุดถัดไป เก็บได้ 1 ครั้ง พุ่งไม่นับ ยิงปกติไม่ใช้แรง`,
-    value: r => `ดาเมจชุดถัดไป +${stridePercent(r)}%` },
   wing: { ...buff, name: WING.name, max: WING.maxRank, cost: WING.mpCost, cooldown: WING_TIME.cooldownMs/1000,
     effect: `เพิ่มระยะยิงและความเร็วเดิน ${WING_TIME.durationMs/1000} วินาที กดระหว่างยิงได้โดยไม่เสียจังหวะ`,
     value: r => `ระยะยิงและความเร็วเดิน +${wingPercent(r)}%` },
+  tempest: { ...group, name:TEMPEST.name, max:TEMPEST.maxRank, cost:TEMPEST.mpCost, cooldown:ARCHER_TEMPEST.cooldownMs/1000,
+    effect: `ยิงศรสร้างพายุ ณ จุดที่เล็ง รัศมี ${STORM.radius} หน่วย โจมตีสูงสุด ${STORM.targets} ตัว 3 ระลอกแล้วระเบิดปิดท้าย ออกจากวงจะหลบได้`,
+    value: r => `${tempestPercent(r,0)}% × 3 + ${tempestPercent(r,STORM.pulses)}%` },
   brand: { ...main, name: "ศรตีตรา",
     effect: "ยิงเป้าเดียวและฝากรอยไหม้ไว้ 3 วินาที ยิงซ้ำเพื่อต่อเวลา รอยไหม้ใช้คู่กับเชื้อใต้เถ้า",
     value: r => `ดาเมจ ${90+2*r}% ต่อชุด` },
@@ -106,7 +106,7 @@ export function requirements(id: ArcherId, plan: ArcherPlan): Requirement[] {
     label: `Lv. ${n}`, text: `${ARCHER_SKILLS[key].name} Lv.${n}`, met: plan[key] >= n, candidates: [key],
   });
   const some = (keys: readonly ArcherId[], n: number, kind: string): Requirement => ({
-    label: `${kind} Lv.${n}`, text: `${kind === "ติดตัว" ? "พาสซีฟประจำสาย" : kind}ใดก็ได้ Lv.${n}`, met: keys.some(key => plan[key] >= n), candidates: keys,
+    label: `${kind} Lv.${n}`, text: `${kind}ใดก็ได้ Lv.${n}`, met: keys.some(key => plan[key] >= n), candidates: keys,
   });
   if (id === "sight") return [some(ARCHER_BASES, 2, "ท่าหลัก")];
   if (id === "mark") return [at("sight", 3), {
@@ -116,12 +116,12 @@ export function requirements(id: ArcherId, plan: ArcherPlan): Requirement[] {
   }];
   if (id === "quiver") return [
     some(areas, 3, "ท่าหมู่"),
-    some(supports, 2, "ติดตัว"),
+    some(supports, 2, "สกิลเสริม"),
   ];
-  for (const [first, area, passiveId, special] of ARCHER_PATHS) {
+  for (const [first, area, supportId, special] of ARCHER_PATHS) {
     if (id === area) return [at(first, 2)];
-    if (id === passiveId) return [at(first, id === STRIDE.codexId ? STRIDE.needs.rank : 3)];
-    if (id === special) return id === WING.codexId ? [at(area,WING.needs.rank), at(passiveId,WING.alsoNeeds.rank)] : [at(area, 1), at(passiveId, 1)];
+    if (id === supportId) return [at(first, id === WING.codexId ? WING.needs.rank : 3)];
+    if (id === special) return id === TEMPEST.codexId ? [at(area,TEMPEST.needs.rank), at(supportId,TEMPEST.alsoNeeds.rank)] : [at(area, 1), at(supportId, 1)];
   }
   return [];
 }

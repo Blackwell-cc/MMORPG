@@ -1,3 +1,4 @@
+import { buffTime } from "../src/logic/buff-time.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -8,7 +9,7 @@ import {
 test("Archer board • three free starters, three shared passives and no Warrior skill", () => {
   assert.equal(new Set(ARCHER_IDS).size, 15);
   assert.deepEqual(ARCHER_SHARED.map(id => ARCHER_SKILLS[id].name), ["เนตรเวหา", "หมายหัว", "ชีพจรนักล่า"]);
-  assert.equal(ARCHER_IDS.filter(id => ARCHER_SKILLS[id].kind === "ติดตัว").length, 6);
+  assert.equal(ARCHER_IDS.filter(id => ARCHER_SKILLS[id].kind === "ติดตัว").length, 5);
   const plan = initialPlan();
   assert.equal(spent(plan), 0);
   assert.deepEqual(ARCHER_IDS.filter(id => available(plan,id)), ARCHER_BASES);
@@ -89,7 +90,12 @@ test("Archer • badges identify all three paths and shared prerequisites use an
   const plan = { ...initialPlan(), brand:3, rain:3, seed:3, dew:2, sight:3 };
   assert.deepEqual(requirements("mark",plan).map(rule => rule.met), [true,true]);
   assert.deepEqual(requirements("quiver",plan).map(rule => rule.candidates),
-    [["pierce","rain","thorns"],["stride","ember","dew"]]);
+    [["pierce","rain","thorns"],["wing","ember","dew"]]);
   assert.deepEqual(requirements("burst",plan).map(rule => rule.met), [true,false]);
   assert.deepEqual(requirements("roots",plan).map(rule => rule.met), [false,true]);
+});
+
+test("Buff time fits a square, counts down and disappears on expiry",()=>{
+  assert.deepEqual([7200000,3600000,3599999,120000,60000,59000,5100,1000,1,0,-10].map(buffTime),
+    ["2H","1H","59M","2M","1M","59","6","1","1","",""]);
 });

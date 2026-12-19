@@ -411,7 +411,8 @@ export interface MageBoltEvent {
   projectile?: "arrow";
   /** Server hit index, unique per arrow in a single volley. */
   arrowIndex?: number;
-  /** Frozen ground-space ray at release. The existing x/y are still the bow grip. */
+  /** Frozen destination or ray at release. The existing x/y are still the bow grip. */
+  tempest?: { x: number; y: number; flightMs: number };
   pierce?: { x: number; y: number; dx: number; dy: number; length: number };
   actionId: string;
   actorId: string;
@@ -908,8 +909,6 @@ export interface GrowthSnapshot {
   statPoints: number;
   /** ระดับจริงของทุกสกิลใน SKILLS (data/growth.ts) รวมระดับเริ่มต้น */
   skillRanks: Record<string, number>;
-  /** ระยะสะสมก้าวเก็บแรงของเจ้าของตัวละครในห้องนี้ (เฉพาะ Archer ที่เรียนแล้ว) */
-  archerStride?: number;
   /** แต้มสกิลที่ยังลงได้ */
   skillPoints: number;
   /**
