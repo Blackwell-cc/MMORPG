@@ -7,6 +7,7 @@
 //   node tools/beta-update.mjs rehearse --new … --old … --env … [--spare-port 2903]   ซ้อมทั้งขั้นบนสำเนาเซฟ พอร์ตสำรอง ไม่แตะของจริง
 //   node tools/beta-update.mjs go       --new … --old … --env … --pid <PID ของเซิร์ฟเวอร์เดิม>   อัปเดตจริง
 //   node tools/beta-update.mjs rollback --old … --env … [--restore <ไฟล์สำรอง>]   ถอยกลับเอง
+//   node tools/beta-update.mjs start    --new … --env … [--set …]   เปิดเบต้าตอนไม่มีเซิร์ฟเวอร์เปิดอยู่ (เช่น หลังเครื่องรีสตาร์ต) ด้วยการตรวจชุดเดียวกับ go
 // go/rehearse: --set UPCLASS_ชื่อ=ค่า (ใส่ซ้ำได้) = ค่าตั้งเพิ่มให้รุ่นใหม่โดยไม่แก้ไฟล์ค่าตั้ง เช่น --set UPCLASS_COMBAT_STATS=1 (ถอยกลับเปิดรุ่นเดิมโดยไม่มีค่านี้)
 // build: ใส่ --env และ --set ชุดเดียวกับตอนเปิด · สวิตช์แผนที่ถูกฝังในหน้าเกมตอน build (vite define) จึงต้อง build ด้วยค่าเดียวกับเซิร์ฟเวอร์
 //   build-info.json จดสวิตช์และแผนที่ที่หน้าเกมเปิด · check/rehearse/go ไม่ไปต่อถ้าไม่ตรงกับเซิร์ฟเวอร์ (รุ่น b0e06865 เคยหลุด: หน้าเกมปิดแผนที่ทั้งหมด)
@@ -19,7 +20,7 @@
 import { spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statfsSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
@@ -27,7 +28,7 @@ import { parseArgs, parseEnv } from "node:util";
 import { clientSwitchNames, clientSwitches, mapDiff, sameMaps, serverVars, switchDiff } from "./beta-client-build.mjs";
 
 const here = fileURLToPath(new URL("..", import.meta.url));
-const MODES = ["check", "build", "rehearse", "go", "rollback"];
+const MODES = ["check", "build", "rehearse", "go", "rollback", "start"];
 const usage = `ใช้: node tools/beta-update.mjs ${MODES.join("|")} --new <โฟลเดอร์> --old <โฟลเดอร์> --env <ไฟล์> [--pid <PID>] [--ref <git ref>] [--spare-port 2903] [--restore <ไฟล์สำรอง>] [--set UPCLASS_ชื่อ=ค่า] [--tmp <โฟลเดอร์>]`;
 
 let values;
@@ -504,6 +505,51 @@ async function main() {
     } finally {
       rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
     }
+    return;
+  }
+
+  if (mode === "start") {
+    // (G17.25) เปิดเบต้าตอนพอร์ตว่าง: ไม่มีของเดิมให้ถอยกลับ ตรวจไม่ผ่าน = ปิดตัวที่เพิ่งเปิดแล้วบอกสภาพ
+    need(!c.live && !c.owner, `พอร์ต ${c.fresh.port} มีเซิร์ฟเวอร์อยู่แล้ว (PID ${c.owner?.pid ?? "?"}) ใช้ go แทน`);
+    // สำเนาไฟล์เซฟดิบ (รวม -wal -shm) ก่อน: ไม่มีโปรเซสเปิดเซฟ คัดลอกตรงได้ครบ (กันพลาดก่อนเซิร์ฟเวอร์รวม WAL)
+    const stamp = new Date().toISOString().replace(/[-:]/g, "").replace("T", "-").slice(0, 15);
+    const raw = join(dirname(c.fresh.backupDir), `raw-before-start-${stamp}`);
+    mkdirSync(raw, { recursive: true });
+    const copied = [];
+    for (const suffix of ["", "-wal", "-shm"]) {
+      const from = c.fresh.saveFile + suffix;
+      if (existsSync(from)) {
+        copyFileSync(from, join(raw, basename(from)));
+        copied.push(`${suffix || "เซฟ"} ${statSync(from).size} B`);
+      }
+    }
+    say(`สำเนาดิบก่อนเปิด ${raw}: ${copied.join(" · ")}`);
+    const b = backupNow(newRoot);
+    need(b.players >= c.save.players, "ชุดสำรองมีผู้เล่นน้อยกว่าเซฟ");
+    need(!(await health(c.fresh.port)) && !portOwner(c.fresh.port), `มีโปรเซสมาฟังพอร์ต ${c.fresh.port} ระหว่างสำรอง ไม่เปิด`);
+    try {
+      const cmdPid = startServer(newRoot, { title: `UPCLASS beta ${c.fresh.port} ${c.fresh.version}`, overrides: extraSets });
+      say(`เปิดรุ่น ${c.fresh.version} ในหน้าต่างใหม่ (cmd PID ${cmdPid}) รอ /health…`);
+      const h = await waitUp(c.fresh.port, c.fresh.version);
+      say(`/health รุ่น ${h.version} ผู้เล่น ${h.players}`);
+      const mismatch = switchMismatches(h, "รุ่นที่เปิด", c.wantMaps);
+      need(mismatch.length === 0, `สวิตช์หรือแผนที่ไม่ตรง: ${mismatch.join(" · ")}`);
+      smoke(newRoot, c.fresh.port);
+      const after = inspect(c.fresh.saveFile);
+      need(after.ok && after.players >= b.players && after.schema === c.fresh.schema, `เซฟหลังเปิด: รุ่นข้อมูล ${after.schema} ผู้เล่น ${after.players} (คาด ${c.fresh.schema} / ≥${b.players})`);
+      say(`เซฟโหลดครบ: ผู้เล่น ${after.players} · รุ่นข้อมูล ${after.schema}`);
+    } catch (err) {
+      say(`ไม่ผ่าน: ${err instanceof Error ? err.message : err}`);
+      if (portOwner(c.fresh.port)) await stopServer(c.fresh.port);
+      say(`สภาพตอนนี้: เกมปิดอยู่ (พอร์ต ${c.fresh.port} ว่าง) · เซฟ ${c.fresh.saveFile} · ชุดสำรอง ${b.file} · สำเนาดิบ ${raw}`);
+      process.exitCode = 1;
+      return;
+    }
+    const owner = portOwner(c.fresh.port);
+    say(`เซิร์ฟเวอร์ PID ${owner?.pid} · หน้าต่าง "UPCLASS beta ${c.fresh.port} ${c.fresh.version}" · ชุดสำรองก่อนเปิด ${b.file}`);
+    const pub = await publicHealth();
+    if (!pub.hostname) say(`ยังไม่มีลิงก์สาธารณะ (${metrics} ไม่ตอบ): เปิด cloudflared tunnel --url http://127.0.0.1:${c.fresh.port} --metrics ${metrics} แล้วสั่ง check`);
+    else say(`ลิงก์สาธารณะ https://${pub.hostname} ${pub.health?.version === c.fresh.version ? `ตอบรุ่น ${pub.health.version}` : "ยังไม่ตอบรุ่นนี้"}`);
     return;
   }
 
