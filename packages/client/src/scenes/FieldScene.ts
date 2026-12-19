@@ -36,7 +36,7 @@ import { pickNearestInReach, skillReach } from "@upclass/shared/rules/combat.ts"
 import { WARRIOR_THRUST } from "@upclass/shared/data/warrior.ts";
 import { canPayMp, REJECT_NO_MP } from "@upclass/shared/rules/mana.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
-import { ARCHER_BASIC, ARCHER_RANGE, rangedTrial } from "@upclass/shared/data/archer.ts";
+import { ARCHER_BASIC, ARCHER_RANGE, ARCHER_VOLLEY, VOLLEY, rangedTrial } from "@upclass/shared/data/archer.ts";
 import { MAGE_BASIC, MAGE_PERIOD_MS, MAGE_RANGE } from "@upclass/shared/data/mage.ts";
 import { GAME_RULES, TUNING } from "../config/tuning.ts";
 import { reviveView } from "../logic/field-revive.ts";
@@ -141,6 +141,7 @@ const HOTBAR_KEY_NAMES: ReadonlyArray<[HotbarKeyName, string]> = [
 ];
 /** Q = ใช้สกิลในช่อง 1 (หัวหน้าตกลงเฟส 2 · ค่าเริ่มต้นช่อง 1 = ดาบกวาด ผู้เล่นเห็นเหมือนเดิม) */
 const Q_SLOT_KEY = "1";
+const ARCHER_HELP = "WASD เดิน · คลิกมอนยิงปกติ · Q หรือ 1 สามศรไล่เงา (กดค้างยิงต่อเนื่อง) · Esc เลิกล็อก · Shift พุ่ง";
 const RANGED_HELP = "WASD หรือคลิกขวา เดิน · คลิกมอนเพื่อล็อกยิง · Q ตัวใกล้ · Esc เลิกล็อก · Shift พุ่ง · เดินทับเพื่อเก็บของ";
 /** (แชมป์ 1.2.8) ปุ่มที่ทำงานครั้งต่อการกด (ไม่ใช่กดค้าง) · นับจากเหตุการณ์กดลงทั้งหมด ไม่ใช้ JustDown (logic/key-taps.ts) */
 /** (G11.19 แชมป์ ทีม E) O = เปิด/ปิดรายชื่อเพื่อน (ยังไม่มีปุ่มในเมนู HUD) */
@@ -637,6 +638,7 @@ export class FieldScene extends Phaser.Scene {
     this.keys = this.input.keyboard!.addKeys("W,A,S,D,Q,E,O,ESC,F8,F9,SHIFT,ONE,TWO,THREE,FOUR,FIVE,SIX,SEVEN,EIGHT,R,T,G,B,Y") as Record<KeyName, Phaser.Input.Keyboard.Key>;
     // (แชมป์ 1.2.8) จำการกดจากเหตุการณ์กดลง (ปุ่มค้างไม่นับซ้ำ) · ปุ่มถูกทำลายพร้อมฉาก ตัวฟังหายไปด้วย · WASD ยังอ่านแบบกดค้าง (isDown)
     this.keyTaps.clear();
+    this.hud.onArcherVolley?.(() => { if (this.rangedPlayer()?.archerTrial) this.queueVolley(); });
     for (const [name, key] of HOTBAR_KEY_NAMES) this.keyTaps.watch(key, this.keys[name], Phaser.Input.Keyboard.Events.DOWN);
     for (const name of ONE_SHOT_KEYS) this.keyTaps.watch(name, this.keys[name], Phaser.Input.Keyboard.Events.DOWN);
     for (const [name] of SKILL_KEYS) this.keyTaps.watch(name, this.keys[name], Phaser.Input.Keyboard.Events.DOWN);
@@ -821,7 +823,10 @@ export class FieldScene extends Phaser.Scene {
       // นอกเมืองเปิดได้แค่รายการภารกิจจากตัวติดตาม (อ่านอย่างเดียว) Esc ปิด
       if (esc) {
         this.board?.close();
-        if (this.isRanged()) this.releaseRanged();
+        if (this.isRanged()) {
+          this.releaseRanged();
+          this.volleySuppressed = this.keys.Q.isDown || this.keys.ONE.isDown;
+        }
       }
       if (this.auto.active) {
         if (!this.castDuringAuto(now, connected, skillPressed)) this.auto.tick(now);
@@ -884,7 +889,7 @@ export class FieldScene extends Phaser.Scene {
     }
     this.talk?.close();
     this.board?.close();
-    const help = this.town ? TH.helpTown : this.isRanged() ? RANGED_HELP : TH.help;
+    const help = this.town ? TH.helpTown : this.rangedPlayer()?.archerTrial ? ARCHER_HELP : this.isRanged() ? RANGED_HELP : TH.help;
     this.hud.setHelp(this.link.isFake ? `${help}\n${TH.helpFake}` : help);
     this.hud.setCombatAvailable?.(!this.town);
     this.hud.setLockAvailable?.(this.lockAvailable());
@@ -978,7 +983,7 @@ export class FieldScene extends Phaser.Scene {
     if (!this.self || this.self.key !== sid) {
       this.self?.sprite.destroy();
       this.self = { key: sid, sprite: this.world.createPlayer({ id: sid, isSelf: true }) };
-      if (rangedTrial(mine) && !this.town) this.hud.setHelp(RANGED_HELP);
+      if (rangedTrial(mine) && !this.town) this.hud.setHelp(mine.archerTrial ? ARCHER_HELP : RANGED_HELP);
       this.self.sprite.setGear?.(this.activeGear());
       this.predictor.reset(mine.x, mine.y, now);
       this.cameras.main.centerOn(mine.x, mine.y);
@@ -1167,6 +1172,10 @@ export class FieldScene extends Phaser.Scene {
       else if (e?.kind === "skill" && !this.town) skill ??= this.hotbar.usableSkillAt(key);
     };
     for (const tap of this.keyTaps.takeAll(HOTBAR_TAPS)) {
+      if (this.rangedPlayer()?.archerTrial && (tap === "Q" || tap === Q_SLOT_KEY)) {
+        this.queueVolley();
+        continue;
+      }
       if (this.isRanged() && (tap === "Q" || (tap === Q_SLOT_KEY && this.hotbar.skillAt(Q_SLOT_KEY)))) {
         this.rangedNearest = true;
         continue;
@@ -1190,6 +1199,12 @@ export class FieldScene extends Phaser.Scene {
     return cooldownFace(this.gate.skillReadyAtServer(skillId) - this.serverNow, getMove(skillId)?.cooldownMs ?? 0);
   }
 
+  private volleyQueuedUntil = 0;
+  private volleySuppressed = false;
+  private rangedPeriod: number = ARCHER_BASIC.durationMs;
+  private queueVolley() {
+    if (!this.town && !this.volleySuppressed && !this.hud.windowOpen?.() && !document.hidden) this.volleyQueuedUntil = performance.now() + 850;
+  }
   private rangedLock?: string;
   private rangedReady = 0;
   private rangedRequest?: string;
@@ -1220,6 +1235,7 @@ export class FieldScene extends Phaser.Scene {
       this.targetedId = undefined;
     }
     this.rangedLock = undefined;
+    this.volleyQueuedUntil = 0;
     this.rangedRequest = undefined;
     this.rangedNearest = false;
   }
@@ -1239,6 +1255,12 @@ export class FieldScene extends Phaser.Scene {
     };
     const archer = this.rangedPlayer()?.archerTrial;
     const reach = archer ? ARCHER_RANGE : MAGE_RANGE;
+    if (click) this.volleyQueuedUntil = 0;
+    const held = this.keys.Q.isDown || this.keys.ONE.isDown;
+    if (!held) this.volleySuppressed = false;
+    const wantsVolley = archer && !this.volleySuppressed && !this.hud.windowOpen?.() && !document.hidden &&
+      (now < this.volleyQueuedUntil || held);
+    if (wantsVolley && !this.rangedLock && !this.auto.active) this.rangedNearest = true;
     if (click || this.rangedNearest) {
       const nearest = this.rangedNearest;
       this.rangedNearest = false;
@@ -1249,7 +1271,7 @@ export class FieldScene extends Phaser.Scene {
         const d = nearest ? Math.hypot(t.x-me.x,t.y-me.y) : Math.hypot(t.x-mouse.x,(t.y-33-mouse.y)*.88);
         if (d < best) { best = d; selected = t.id; }
       }
-      if (selected !== this.rangedLock) this.releaseRanged();
+      if (this.rangedLock && selected !== this.rangedLock) this.releaseRanged();
       this.rangedLock = selected;
       if (nearest && !selected) hint("ยังไม่มีมอนสเตอร์ในระยะยิง");
     }
@@ -1272,9 +1294,13 @@ export class FieldScene extends Phaser.Scene {
     }
     if (this.serverNow < this.rangedReady) return;
     const requestId = this.newRequestId();
-    if (this.link.sendAttack({kind:"basic",requestId,targetId:id,aimX:Math.round(target.rx),aimY:Math.round(target.ry)})) {
+    const volley = wantsVolley && (this.knownMp ?? 0) >= VOLLEY.mpCost;
+    if (wantsVolley && !volley) hint("มานาไม่พอ · ยิงปกติระหว่างรอฟื้น");
+    if (this.link.sendAttack({kind:volley ? "skill" : "basic", ...(volley ? {skillId:VOLLEY.id} : {}),
+      requestId,targetId:id,aimX:Math.round(target.rx),aimY:Math.round(target.ry)})) {
+      this.volleyQueuedUntil = 0;
       this.rangedRequest = requestId;
-      this.stopMapWalk(performance.now());
+      if (!archer) this.stopMapWalk(performance.now());
       // Confirmation replaces this timeout with the authoritative cast clock.
       this.rangedReady = this.serverNow + 1300;
     }
@@ -1677,9 +1703,11 @@ export class FieldScene extends Phaser.Scene {
     this.actionActors.set(e.actionId, e.actorId);
     if (this.actionActors.size > ACTION_ACTORS_MAX) this.actionActors.delete(this.actionActors.keys().next().value!);
     const own = e.actorId === this.link.sessionId;
-    if ((e.moveId === MAGE_BASIC.moveId || e.moveId === ARCHER_BASIC.moveId) && e.actorKind === "player") {
-      const duration = e.moveId === ARCHER_BASIC.moveId ? ARCHER_BASIC.durationMs : MAGE_PERIOD_MS;
+    if ((e.moveId === MAGE_BASIC.moveId || e.moveId === ARCHER_BASIC.moveId || e.moveId === VOLLEY.id) && e.actorKind === "player") {
+      const duration = e.moveId === VOLLEY.id ? ARCHER_VOLLEY.durationMs :
+        e.moveId === ARCHER_BASIC.moveId ? ARCHER_BASIC.durationMs : MAGE_PERIOD_MS;
       if (own) {
+        this.rangedPeriod = duration;
         this.rangedRequest = undefined;
         this.rangedReady = e.startedAt + duration - Math.max(0,GAME_RULES.inputBufferMs-TUNING.sendSafetyMs);
         const local = performance.now();
@@ -1781,7 +1809,7 @@ export class FieldScene extends Phaser.Scene {
       this.duplicateHitsIgnored++;
       return;
     }
-    this.world.rangedImpact?.(e.actionId);
+    this.world.rangedImpact?.(e.actionId, e.hitIndex);
     const onSelf = e.targetId === this.link.sessionId;
     const at = document.hidden ? undefined : onSelf ? this.selfPos() : this.entityPos(e.targetId);
     this.hitLog.push({
@@ -2094,7 +2122,7 @@ export class FieldScene extends Phaser.Scene {
     const left = Math.max(0, this.gate.skillReadyAtServer() - this.serverNow);
     this.hud.setSkillText(left > 0 ? TH.skillWait(formatSeconds(left)) : TH.skillReady, left === 0);
     this.hud.setCooldown?.("skill1", left, getMove(GAME_RULES.skillMoveId)?.cooldownMs ?? 0);
-    if (this.isRanged()) this.hud.setCooldown?.("basic", Math.max(0, this.selfAttackUntil-now), this.rangedPlayer()?.archerTrial ? ARCHER_BASIC.durationMs : MAGE_PERIOD_MS);
+    if (this.isRanged()) this.hud.setCooldown?.("basic", Math.max(0, this.selfAttackUntil-now), this.rangedPeriod);
     else this.hud.setCooldown?.("basic", 0, 0);
     this.updateDashHud();
     if (state && now - this.lastMinimapAt >= 200) {

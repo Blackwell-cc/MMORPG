@@ -260,6 +260,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
       rt.state.archerTrial = archerTrial;
       syncGear(rt.state.gear, equipped, equipmentClassOf(rt.state));
       rt.growth.trialRanged = rangedTrial(rt.state);
+      rt.growth.archerTrial = !!rt.state.archerTrial;
       // (G4.20 G4.21 ทีม H) HP สูงสุดสูตรเดียวกับห้องทุ่งเสมอ: นับหัวใจเหล็ก · สวิตช์ค่าพลังเปิด = นับ VIT และอาชีพด้วย
       rt.state.hp = rt.state.maxHp = seatCombatStats(rt.growth, rt.state.level).maxHp;
     }
@@ -557,7 +558,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
   private async handleGrowth(kind: "stats" | "skills", client: Client, raw: unknown) {
     const rt = this.runtimes.get(client.sessionId);
     if (!rt) return;
-    if (kind === "skills" && rangedTrial(rt.state)) {
+    if (kind === "skills" && rt.state.mageTrial) {
       const id = (raw as { requestId?: unknown } | null)?.requestId;
       return this.reject(client, typeof id === "string" ? id : undefined, "unknown-skill");
     }

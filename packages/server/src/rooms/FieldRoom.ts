@@ -78,7 +78,7 @@ import { flushGrowth, GrowthSeat, handleGrowthRequest, loadGrowthFor, sendGrowth
 import { seatCombatStats } from "../growth/combat-stats.ts";
 import type { GrowthLoad } from "../persistence/types.ts";
 import { currentFieldRoomConfig, type FieldRoomConfig } from "./config.ts";
-import { ARCHER_BASIC, rangedTrial } from "@upclass/shared/data/archer.ts";
+import { ARCHER_BASIC, ARCHER_VOLLEY, VOLLEY, VOLLEY_ECHO, volleyDamage, rangedTrial } from "@upclass/shared/data/archer.ts";
 import { MAGE_BASIC } from "@upclass/shared/data/mage.ts";
 import { playtestIdentity, canCast, releaseArrow, releaseBolt, advanceBolt, type MageFlight } from "./mage.ts";
 import { DashMotor } from "./dash.ts";
@@ -193,6 +193,7 @@ interface ThrustRun {
 interface PendingHit {
   cast: CastProgress;
   mage?: MageFlight;
+  volleyRank?: number;
   at: number;
   actionId: string;
   hitIndex: number;
@@ -466,6 +467,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     st.expToNext = expToNextLevel(progress.level);
     const growth = new GrowthSeat(progress.growth, progress.level);
     growth.trialRanged = rangedTrial(progress);
+    growth.archerTrial = progress.archerTrial;
     st.maxHp = maxWarriorHp(progress.level, growth);
     st.hp = st.maxHp;
     const at = this.spawnPoint();
@@ -624,11 +626,11 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // ได้ตั๋วย้ายแมพแล้ว: ยืนรอเปลี่ยนห้อง ตีไม่ได้
     if (this.exits.isFrozen(rt.playerId, this.now)) return this.reject(client, msg.requestId, REJECT_TRANSFERRING);
     if (rangedTrial(rt.state)) {
-      if (msg.kind !== "basic") return this.reject(client, msg.requestId, "unknown-skill");
+      if (msg.kind !== "basic" && !(rt.state.archerTrial && msg.skillId === VOLLEY.id)) return this.reject(client, msg.requestId, "unknown-skill");
       if (!msg.targetId || !canCast(rt.state, this.monsterBrains.get(msg.targetId), this.cfg.sight, this.now))
         return this.reject(client, msg.requestId, "mage-no-target");
     }
-    if (msg.kind === "skill" && !WARRIOR_SKILLS[msg.skillId ?? WARRIOR_SKILL1.moveId])
+    if (!rangedTrial(rt.state) && msg.kind === "skill" && !WARRIOR_SKILLS[msg.skillId ?? WARRIOR_SKILL1.moveId])
       return this.reject(client, msg.requestId, "unknown-skill");
     if (msg.kind === "skill") {
       const skillId = msg.skillId ?? WARRIOR_SKILL1.moveId;
@@ -861,6 +863,14 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   }
 
   private startAttack(rt: PlayerRuntime, msg: AttackMessage, startAt: number) {
+    const volley = rt.state.archerTrial && msg.kind === "skill" && msg.skillId === VOLLEY.id;
+    // A buffered shot may have lost its target before the start, so recheck before paying.
+    const target = msg.targetId ? this.monsterBrains.get(msg.targetId) : undefined;
+    if (rangedTrial(rt.state) && (this.exits.isFrozen(rt.playerId, this.now) || !canCast(rt.state, target, this.cfg.sight, this.now))) {
+      const client = this.clients.getById(rt.sessionId);
+      if (client) this.reject(client, msg.requestId, "mage-no-target");
+      return;
+    }
     // (ลูกทีม ก 14 ธ.ค. ขั้น 2) หักมานาตอนท่าเริ่มจริง ครั้งเดียวต่อคำขอ: คำขอที่รอคิวหักตอนเริ่ม · ส่ง requestId ซ้ำไม่ถึงที่นี่
     // ตีปกติไม่ใช้มานา · ระหว่างรอคิวไม่มีอะไรหักมานาได้ จึงพอเสมอ (ตรวจซ้ำกันพลาด)
     if (msg.kind === "skill" && !this.spendMp(rt, msg.skillId ?? WARRIOR_SKILL1.moveId)) {
@@ -883,20 +893,21 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     };
 
     if (rangedTrial(p)) {
-      const m = msg.targetId ? this.monsterBrains.get(msg.targetId) : undefined;
-      if (msg.kind !== "basic" || this.exits.isFrozen(rt.playerId, this.now) || !canCast(p, m, this.cfg.sight, this.now)) return;
-      const move = p.archerTrial ? ARCHER_BASIC : MAGE_BASIC;
-      const beat = move.beats[0];
+      const m = target!;
+      const move = volley ? ARCHER_VOLLEY : p.archerTrial ? ARCHER_BASIC : MAGE_BASIC;
+      const rank = volley ? this.skillRank(rt, VOLLEY.id) : 0;
       p.facing = angleTo(p, m.state);
       rt.actionEndsAt = startAt + move.durationMs;
       event.moveId = move.moveId;
       event.targetId = m.id;
       event.angle = p.facing;
-      event.resolvesAt = startAt + beat.atMs;
-      this.pendingHits.push({
-        at: event.resolvesAt, sessionId: rt.sessionId, actionId, hitIndex: 0, targetId: m.id,
-        move, beat, angle: p.facing, cast: new CastProgress(0), mage: { spawn: m.spawnSeq },
-      });
+      event.resolvesAt = startAt + move.beats[0]!.atMs;
+      const cast = new CastProgress(0);
+      move.beats.forEach((beat, hitIndex) => this.pendingHits.push({
+        at: startAt + beat.atMs, sessionId: rt.sessionId, actionId, hitIndex, targetId: m.id,
+        move, beat, angle: p.facing, cast, mage: { spawn: m.spawnSeq },
+        ...(volley ? { volleyRank: rank, baseDamage: volleyDamage(rank, hitIndex) } : {}),
+      }));
     } else if (msg.kind === "basic") {
       const index = nextComboIndex({
         lastIndex: rt.comboIndex,
@@ -982,6 +993,27 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     for (const h of due) this.resolveHit(h);
   }
 
+  // The lead arrow sends two wind trails through the pack. Each follows one
+  // distinct, visible spawn. Reuse the normal flight, hit, credit and loot rules.
+  private splitVolley(rt: PlayerRuntime, primary: MonsterBrain, h: PendingHit, rank: number) {
+    const origin = h.mage!.shot!;
+    const p = rt.state;
+    const pack = [...this.monsterBrains.values()].filter(m =>
+      m !== primary && distance(primary.state, m.state) <= VOLLEY_ECHO.reach &&
+      canCast(p, m, this.cfg.sight, this.now) && lineOfSight(this.cfg.sight, primary.state, m.state)
+    ).sort((a,b) => distance(primary.state, a.state) - distance(primary.state, b.state) || a.id.localeCompare(b.id));
+    pack.slice(0, VOLLEY_ECHO.targets).forEach((m, index) => {
+      const hitIndex = ARCHER_VOLLEY.beats.length + index;
+      const shot = { x: origin.x, y: origin.y, lastAt: this.now, traveled: 0 };
+      this.pendingHits.push({ ...h, at:this.now, hitIndex, targetId:m.id,
+        baseDamage:volleyDamage(rank, hitIndex), mage:{spawn:m.spawnSeq, shot} });
+      this.broadcast(S2C.mageBolt, {
+        actionId:h.actionId, actorId:rt.sessionId, targetId:m.id, x:shot.x, y:shot.y,
+        launchedAt:this.now, projectile:"arrow", arrowIndex:hitIndex,
+      } satisfies import("@upclass/shared").MageBoltEvent);
+    });
+  }
+
   private resolveHit(h: PendingHit) {
     const rt = this.runtimes.get(h.sessionId);
     if (!rt || rt.state.hp <= 0) return;
@@ -997,12 +1029,16 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
         this.broadcast(S2C.mageBolt, {
           actionId: h.actionId, actorId: rt.sessionId, targetId: m.id, x: shot.x, y: shot.y, launchedAt: h.at,
           ...(p.archerTrial ? { projectile: "arrow" as const } : {}),
+          ...(h.volleyRank ? { arrowIndex: h.hitIndex } : {}),
         } satisfies import("@upclass/shared").MageBoltEvent);
       }
       const result = advanceBolt(h.mage.shot, m, this.now, p.archerTrial);
       h.at = this.now;
       if (result === "fly") this.pendingHits.push(h);
-      if (result === "hit") this.hitMonster(rt, m, h);
+      if (result === "hit") {
+        if (h.volleyRank && h.hitIndex === 0) this.splitVolley(rt, m, h, h.volleyRank);
+        this.hitMonster(rt, m, h);
+      }
       return;
     }
     if (h.move.targeting === "lock") {
@@ -1220,6 +1256,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
   /** ระดับสกิลที่เรียนแล้ว (รวมระดับเริ่ม) */
   private skillRank(rt: PlayerRuntime, skillId: string): number {
+    if (rt.state.archerTrial && skillId === VOLLEY.id) return skillRankOf(rt.growth.record.skillsLearned, VOLLEY);
     if (rangedTrial(rt.state)) return 0;
     const skill = SKILL_BY_ID.get(skillId);
     return skill ? skillRankOf(rt.growth.record.skillsLearned, skill) : 0;
@@ -1523,7 +1560,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   private async handleGrowth(kind: "stats" | "skills", client: Client, raw: unknown) {
     const rt = this.runtimes.get(client.sessionId);
     if (!rt) return;
-    if (kind === "skills" && rangedTrial(rt.state)) {
+    if (kind === "skills" && rt.state.mageTrial) {
       const id = (raw as { requestId?: unknown } | null)?.requestId;
       return this.reject(client, typeof id === "string" ? id : undefined, "unknown-skill");
     }
