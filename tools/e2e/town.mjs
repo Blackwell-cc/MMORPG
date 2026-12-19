@@ -41,15 +41,15 @@
 //   ร้านยา (หัวหน้า 13 ธ.ค. · รอบ 1 ข้างล่างเลิกใช้แล้ว): 8p แท็บซื้อร้าน D2 (เมาส์จริง): การ์ดยา V93 คลิกเข้าตะกร้าได้ไม่เกิน 10 · ต่ำสุดเหลือ 1 · ยืนยันสองครั้งซื้อครั้งเดียว
 //      เงินลดตามราคา ยา +1 ตะกร้าว่าง · ส่งรหัสเดิมซ้ำไม่หักซ้ำ · กด 1 ในเมืองไม่ส่ง · ใช้เงินจากข้อ 8s/8c (ราคาทดลอง 12 ต้องมีอย่างน้อย 24)
 //      7p (รอบย้ายแมพรอบ 1 ตอนอยู่ทุ่ง): HP เต็มกด 1 ไม่ส่ง · ตีสไลม์ให้มันตีกลับจน HP ลด · กด 1 ฟื้นไม่เกิน HP สูงสุด ยา −1 · กดซ้ำทันทีไม่ส่ง · ส่งรหัสเดิมซ้ำไม่หักซ้ำ
-//   อุปกรณ์ขั้น B (Session B 14 ธ.ค.): 8q ที่ช่างตีเหล็ก ซื้อดาบ+โล่นักเดินทางในตะกร้าเดียว (buyCart) → เปิดกระเป๋า V88 จากเมนู คลิกของ กด "สวมใส่"
+//   อุปกรณ์ขั้น B (Session B 14 ธ.ค.): 8q ที่ช่างตีเหล็ก ซื้อดาบ+เสื้อฝึกหัดในตะกร้าเดียว (buyCart) → เปิดกระเป๋า V88 จากเมนู คลิกของ กด "สวมใส่"
 //      → ไอคอนในช่องมือขวา/มือซ้าย ช่องในกระเป๋าว่างลง · ขายของที่สวมไม่ได้ (ส่ง sell ตรง ๆ ได้ not-enough · ร้านไม่ลิสต์) → คลิกช่องที่มีของ กด "ถอด" ของกลับกระเป๋า
-//      ต้องมีเงิน ≥ 110 (ค่าทดลอง 60 + 50) → รันเซิร์ฟเวอร์ทดสอบเพิ่ม --give currency.coin:100 (ข ใช้ --give-for ของตัวเอง ไม่กระทบ)
+//      ต้องมีเงิน ≥ 115 (ค่าทดลอง 60 + 55) → รันเซิร์ฟเวอร์ทดสอบเพิ่ม --give currency.coin:100 (ข ใช้ --give-for ของตัวเอง ไม่กระทบ)
 //   G15.25–G15.27 (แชมป์ 19 ธ.ค. ทีม G): 4p กดรูปโปรไฟล์ซ้ายบน (เมาส์จริง) เปิดหน้าตัวละครอย่างเดียว ตัวไม่ขยับ (คลิกขวาที่รูปก็ไม่เดิน)
 //      ป้ายแต้มสเตตัสบนรูป = แต้มเหลือในหน้าตัวละคร · ป้ายแต้มสกิลบนปุ่มสกิล = แต้มในผังสกิล · ปุ่มกระเป๋าเปิดกระเป๋าคู่กันได้
 //      ทั้งสองหน้าต่างย่อ 20% สเกลเดียว ไม่ทับแถบลัด 1–8 และเมนู ที่ขนาดจอที่รันและอีกขนาด (1366×768 ↔ 1920×1080 สลับด้วย DevTools)
 //      4g 4k ตรวจเพิ่มว่าป้ายลดลงทันทีที่เซิร์ฟเวอร์ยืนยันการลงแต้ม (เหลือ 0 = ป้ายหาย) · 1b 8q เปิดหน้าตัวละครจากรูป (ปุ่มกระเป๋าเปิดแค่กระเป๋า)
 //   G4.4/G4.6 (แชมป์ 15 ธ.ค.): 4g หน้าต่างสเตตัส V88 ลง STR 1 แต้ม รีโหลดแล้วค่ายังอยู่ · 4k ผังสกิลจากปุ่มสกิลในเมนู อัปดาบกวาด 1 ระดับ
-//      รีโหลดแล้วระดับยังอยู่ · ข ต้องมีแต้มสกิล → รันเซิร์ฟเวอร์ทดสอบเพิ่ม --job-level-for "เมืองข-=2" · ปุ่มที่ยังไม่เปิดใน 1l เหลือ 15 (G11.2 16 ธ.ค.: ปุ่มปาร์ตี้ในเมนูเปิดแล้ว เหลือ 14)
+//      รีโหลดแล้วระดับยังอยู่ · ข ต้องมีแต้มสกิล → รันเซิร์ฟเวอร์ทดสอบเพิ่ม --job-level-for "เมืองข-=2" --bron-level-10-for "เมืองก-" · ปุ่มที่ยังไม่เปิดใน 1l เหลือ 15 (G11.2 16 ธ.ค.: ปุ่มปาร์ตี้ในเมนูเปิดแล้ว เหลือ 14)
 //   v71 (13 ธ.ค.): 2v ภาพผู้พูด = คนในฉากตรงจุด NPC (ภาพและทิศ) วาดครั้งเดียว · 4v แตะตัวติดตาม = รายการอ่านอย่างเดียว ไม่ส่งคำขอ
 //      6c ป้ายชื่อคนยืนชิดไม่ทับ · 7 การ์ดย้ายพื้นที่มีป้ายแมพทั้งสองทาง · 9v ท่าพัก NPC (เฟรมเปลี่ยนตามเวลา ต่างกันตามจุด)
 //      แผนที่ทุ่ง (ถ้ำยังไม่เปิด + กุญแจ) ตัวติดตามในทุ่ง · ข้อ 9 เพิ่มเฟรมช้า (long-animation-frame) และหน่วยความจำแผ่นท่าพัก
@@ -58,8 +58,8 @@
 // ต้องมีเซิร์ฟเวอร์ก่อน:
 //   node --import tsx tools/e2e/test-server.mts --port 2667 --save <ไฟล์ทิ้งได้ ใหม่ทุกรอบ> --start-map town-01 \
 //     --give mat.slime-jelly:40,mat.slime-jelly:25,mat.slime-jelly:6,currency.coin:100 \
-//     --give-for "เมืองข-=mat.slime-jelly:1..28,currency.coin:137" --job-level-for "เมืองข-=2"
-//   (ครบทุกตัวเลือกนี้ถึงจะผ่านทุกข้อ: เจล 3 กองของ ก = 8s/1b · เงิน ก ≥ 110 = ค่าทดลอง · ของ 28 กองและเงินของ ข = 1b/คลัง
+//     --give-for "เมืองข-=mat.slime-jelly:1..28,currency.coin:137" --job-level-for "เมืองข-=2" --bron-level-10-for "เมืองก-"
+//   (ครบทุกตัวเลือกนี้ถึงจะผ่านทุกข้อ: เจล 3 กองของ ก = 8s/1b · เงิน ก ≥ 115 = ค่าทดลอง · ของ 28 กองและเงินของ ข = 1b/คลัง
 //    · Job Lv 2 ของ ข = แต้มสกิล · ขาดตัวไหนจะล้มกลางทาง ไฟล์บันทึกต้องใหม่ เพราะตัวละครเดิมไม่ได้ของซ้ำ)
 //   (--new-player: ไม่ใส่ --start-map · ประตูเมืองเปิดในผังจริงแล้ว ไม่ต้องใส่ --open-links)
 //   cd packages/client && npx vite --port 5174 --strictPort                                     (หน้าเว็บแบบพัฒนา)
@@ -2368,23 +2368,23 @@ function slotArtOf(r, id) {
 
 function slotArtOk(worn, off) {
   const framed = (a) => a.image === "" && (a.frame === "item" || a.frame === "selected");
-  return framed(worn.right) && framed(worn.left) && worn.head.image === "empty-head.png" && worn.head.frame === "" &&
-    off.right.image === "empty-right-hand.png" && off.right.frame === "" && framed(off.left);
+  return framed(worn.right) && framed(worn.body) && worn.head.image === "empty-head.png" && worn.head.frame === "" &&
+    off.right.image === "empty-right-hand.png" && off.right.frame === "" && framed(off.body);
 }
 
 async function stepEquip(page) {
-  const NAME = "(อุปกรณ์ขั้น B) ช่างตีเหล็ก (เมาส์จริง): ซื้อดาบ+โล่นักเดินทางตะกร้าเดียว → เมนูเปิดกระเป๋า V88 → คลิกของ กด สวมใส่ → ไอคอนในช่องมือขวา/มือซ้าย ช่องกระเป๋าว่างลง · ขายของที่สวมไม่ได้ (ร้านไม่ลิสต์ ส่งตรงได้ not-enough) · คลิกช่องที่มีของ กด ถอด → ของกลับกระเป๋า · ช่องที่สวมไม่มีภาพช่องว่าง V97 ได้กรอบ D2 · ถอดแล้วกลับเป็นภาพ empty-*";
+  const NAME = "(อุปกรณ์ขั้น B) ช่างตีเหล็ก (เมาส์จริง): ซื้อดาบ+เสื้อฝึกหัดตะกร้าเดียว → เมนูเปิดกระเป๋า V88 → คลิกของ กด สวมใส่ → ไอคอนในช่องมือขวา/ลำตัว ช่องกระเป๋าว่างลง · ขายของที่สวมไม่ได้ (ร้านไม่ลิสต์ ส่งตรงได้ not-enough) · คลิกช่องที่มีของ กด ถอด → ของกลับกระเป๋า · ช่องที่สวมไม่มีภาพช่องว่าง V97 ได้กรอบ D2 · ถอดแล้วกลับเป็นภาพ empty-*";
   const smith = npcsOnMap("town-01").find((n) => n.id === "smith");
-  const SWORD = ITEM.travelerSword;
-  const SHIELD = ITEM.travelerShield;
+  const SWORD = "weapon.training-sword";
+  const SHIRT = "top.training-shirt";
   const pSword = buyPriceOf("smith", SWORD);
-  const pShield = buyPriceOf("smith", SHIELD);
-  if (!smith || pSword === undefined || pShield === undefined) return skip("8q", NAME, "สาขานี้ยังไม่มีช่างตีเหล็ก");
+  const pShirt = buyPriceOf("smith", SHIRT);
+  if (!smith || pSword === undefined || pShirt === undefined) return skip("8q", NAME, "สาขานี้ยังไม่มีช่างตีเหล็ก");
   if (ART === "0") return skip("8q", NAME, "ตัววาดชั่วคราว (--art 0) ไม่มีหน้าต่างร้าน");
   const stackOf = (r, type) => r.slots.find((x) => x.itemTypeId === type);
   try {
     const start = await bagOf(page);
-    const need = pSword + pShield;
+    const need = pSword + pShirt;
     if (start.coins < need) throw new Error(`ต้องมีเงินอย่างน้อย ${need} (มี ${start.coins}) · รันเซิร์ฟเวอร์ทดสอบเพิ่ม --give ${ITEM.coin}:100`);
     const reached = await walkTo(page, "town-01", snap("town-01", { x: smith.x, y: smith.y + 80 }), 24, 60_000);
     // (G18.9) เดินไม่ถึงแล้วกด E ไปก็ไม่มีร้านให้เปิด: บอกสาเหตุการเดินแทน "รอร้านเปิดเกินเวลา"
@@ -2395,11 +2395,11 @@ async function stepEquip(page) {
     await waitFor("ร้านช่างตีเหล็กเปิด", async () => ((await d2(page))?.shopOpen ? true : undefined), 8_000);
     const t = (await d2(page)).tabs.buy;
     await page.click(center(t.box).x, center(t.box).y);
-    await waitFor("แท็บซื้อมีดาบและโล่", async () => {
+    await waitFor("แท็บซื้อมีดาบและเสื้อ", async () => {
       const x = await d2(page);
-      return x?.tab === "buy" && [SWORD, SHIELD].every((k) => x.cards.some((c) => c.key === k)) ? x : undefined;
+      return x?.tab === "buy" && [SWORD, SHIRT].every((k) => x.cards.some((c) => c.key === k)) ? x : undefined;
     }, 3_000);
-    for (const key of [SWORD, SHIELD]) {
+    for (const key of [SWORD, SHIRT]) {
       const card = (await d2(page)).cards.find((c) => c.key === key);
       await page.click(center(card.box).x, center(card.box).y);
     }
@@ -2422,7 +2422,7 @@ async function stepEquip(page) {
     // เปิดกระเป๋า V88 จากเมนู · คลิกดาบ → กล่องรายละเอียดมีปุ่มสวมใส่
     const btn = ((await hudRead(page, "menuButtons()")) ?? []).find((b) => b.action === "bag");
     await page.click(center(btn.box).x, center(btn.box).y);
-    let bag = await v88Wait(page, "กระเป๋า V88 มีดาบและโล่", (r) => r.open && !!stackOf(r, SWORD) && !!stackOf(r, SHIELD), 5_000);
+    let bag = await v88Wait(page, "กระเป๋า V88 มีดาบและเสื้อ", (r) => r.open && !!stackOf(r, SWORD) && !!stackOf(r, SHIRT), 5_000);
     // (G15.26 ทีม G) ปุ่มกระเป๋าเปิดแค่กระเป๋า · ช่องที่สวมอยู่ในหน้าตัวละครจากรูปโปรไฟล์
     await openCharacter(page, "หน้าตัวละครคู่กระเป๋า");
     bag = await v88(page);
@@ -2438,14 +2438,14 @@ async function stepEquip(page) {
       return info;
     };
     const swordPop = await wear(SWORD, "right-hand");
-    const shieldPop = await wear(SHIELD, "left-hand");
+    const shirtPop = await wear(SHIRT, "body");
     await sleep(300);
     bag = await v88(page);
     const eq = (id) => bag.character.equip.find((e) => e.id === id);
     const worn = await equippedOf(page);
-    const icons = ["right-hand", "left-hand"].map((id) => ({ id, src: eq(id)?.iconSrc ?? "", loaded: eq(id)?.iconLoaded }));
+    const icons = ["right-hand", "body"].map((id) => ({ id, src: eq(id)?.iconSrc ?? "", loaded: eq(id)?.iconLoaded }));
     // V97: ช่องที่สวมของไม่มีภาพช่องว่าง empty-* และได้กรอบ D2 slot-item/slot-selected · ช่องที่ยังว่าง (หัว) ยังเป็นภาพ empty-* ไม่มีกรอบ
-    const wornArt = { right: slotArtOf(bag, "right-hand"), left: slotArtOf(bag, "left-hand"), head: slotArtOf(bag, "head") };
+    const wornArt = { right: slotArtOf(bag, "right-hand"), body: slotArtOf(bag, "body"), head: slotArtOf(bag, "head") };
     await page.shot("08q-equipped");
 
     // ขายของที่สวมไม่ได้: ส่งตรงต้อง not-enough · ร้าน (ช่างตีเหล็ก) ไม่ลิสต์ของที่สวมในแท็บขาย
@@ -2457,7 +2457,7 @@ async function stepEquip(page) {
       const x = await d2(page);
       return x?.shopOpen ? x : undefined;
     }, 8_000);
-    const listed = shop2.bag.filter((x) => x.itemTypeId === SWORD || x.itemTypeId === SHIELD).length;
+    const listed = shop2.bag.filter((x) => x.itemTypeId === SWORD || x.itemTypeId === SHIRT).length;
     await page.key("Escape");
     await sleep(300);
     if ((await d2(page))?.shopOpen) await page.key("Escape");
@@ -2481,7 +2481,7 @@ async function stepEquip(page) {
     await sleep(300);
     const wornAfter = await equippedOf(page);
     const bagAfter = await bagOf(page);
-    const offArt = { right: slotArtOf(bag, "right-hand"), left: slotArtOf(bag, "left-hand") };
+    const offArt = { right: slotArtOf(bag, "right-hand"), body: slotArtOf(bag, "body") };
     const diff = sentDiff(sent0, await sentByType(page));
     await page.shot("08q-take-off");
     await page.key("Escape");
@@ -2490,19 +2490,19 @@ async function stepEquip(page) {
 
     const pass =
       reached && two.cart.length === 2 && bought.ok && bought.lines === 2 && bought.coinsSpent === need && afterBuy.coins === start.coins - need &&
-      swordPop.text === "สวมใส่" && !swordPop.disabled && shieldPop.text === "สวมใส่" && !shieldPop.disabled &&
-      worn.length === 2 && worn.some((e) => e.slot === "right-hand" && e.itemTypeId === SWORD) && worn.some((e) => e.slot === "left-hand" && e.itemTypeId === SHIELD) &&
-      icons.every((i) => i.src.includes("art/v93-extra/traveler-") && i.loaded === true) &&
+      swordPop.text === "สวมใส่" && !swordPop.disabled && shirtPop.text === "สวมใส่" && !shirtPop.disabled &&
+      worn.length === 2 && worn.some((e) => e.slot === "right-hand" && e.itemTypeId === SWORD) && worn.some((e) => e.slot === "body" && e.itemTypeId === SHIRT) &&
+      icons.every((i) => i.src.includes("art/bron/training-") && i.loaded === true) &&
       slotArtOk(wornArt, offArt) &&
       sellRes.ok === false && sellRes.reason === "not-enough" && listed === 0 &&
       offInfo.text === "ถอด" && !offInfo.disabled &&
-      wornAfter.length === 1 && wornAfter[0].slot === "left-hand" && bagAfter.items === afterBuy.items - 1 && !!stackOf(bag, SWORD) &&
+      wornAfter.length === 1 && wornAfter[0].slot === "body" && bagAfter.items === afterBuy.items - 1 && !!stackOf(bag, SWORD) &&
       diff.some((d) => d.startsWith("buyCart +1")) && diff.some((d) => d.startsWith("equip +2")) && diff.some((d) => d.startsWith("unequip +1"));
     record(
       "8q",
       NAME,
       pass,
-      `เดินถึง ${reached} · ซื้อตะกร้า ${JSON.stringify(bought)} เงิน ${start.coins} → ${afterBuy.coins} (ราคา ${pSword}+${pShield}) · ช่องกระเป๋าก่อนสวม ${slotsBefore} · ปุ่ม ดาบ ${JSON.stringify(swordPop)} โล่ ${JSON.stringify(shieldPop)} · เซิร์ฟเวอร์ยืนยันสวม ${JSON.stringify(worn.map((e) => `${e.slot}:${e.itemTypeId}`))} · ไอคอนช่อง ${JSON.stringify(icons)} · ภาพช่อง V97 สวม ${JSON.stringify(wornArt)} ถอด ${JSON.stringify(offArt)} · ขายของที่สวมตรง ๆ ${JSON.stringify({ ok: sellRes.ok, reason: sellRes.reason })} ร้านลิสต์ของที่สวม ${listed} · ปุ่มถอด ${JSON.stringify(offInfo)} → ยังสวม ${JSON.stringify(wornAfter.map((e) => e.slot))} ของในกระเป๋า ${afterBuy.items} → ${bagAfter.items} · ส่งออกทั้งข้อ ${diff.join(", ")}`,
+      `เดินถึง ${reached} · ซื้อตะกร้า ${JSON.stringify(bought)} เงิน ${start.coins} → ${afterBuy.coins} (ราคา ${pSword}+${pShirt}) · ช่องกระเป๋าก่อนสวม ${slotsBefore} · ปุ่ม ดาบ ${JSON.stringify(swordPop)} เสื้อ ${JSON.stringify(shirtPop)} · เซิร์ฟเวอร์ยืนยันสวม ${JSON.stringify(worn.map((e) => `${e.slot}:${e.itemTypeId}`))} · ไอคอนช่อง ${JSON.stringify(icons)} · ภาพช่อง V97 สวม ${JSON.stringify(wornArt)} ถอด ${JSON.stringify(offArt)} · ขายของที่สวมตรง ๆ ${JSON.stringify({ ok: sellRes.ok, reason: sellRes.reason })} ร้านลิสต์ของที่สวม ${listed} · ปุ่มถอด ${JSON.stringify(offInfo)} → ยังสวม ${JSON.stringify(wornAfter.map((e) => e.slot))} ของในกระเป๋า ${afterBuy.items} → ${bagAfter.items} · ส่งออกทั้งข้อ ${diff.join(", ")}`,
     );
   } catch (err) {
     await page.shot("08q-fail");
@@ -3230,7 +3230,7 @@ async function main() {
     await stepCart(a);
     // 8p (ร้านยารอบ 2): ซื้อยาเล็ก+กลางทั้งตะกร้าที่แม่ค้าน้ำยาในแท็บซื้อของร้าน D2 ด้วยเงินจากข้อ 8s/8c
     await stepBuyPotion(a);
-    // 8q (อุปกรณ์ขั้น B): ซื้อดาบ+โล่นักเดินทางที่ช่างตีเหล็ก สวม ถอด ขายของที่สวมไม่ได้ (ต้องมีเงิน ≥ 110 หลัง 8p)
+    // 8q (อุปกรณ์ขั้น B): ซื้อดาบ+เสื้อฝึกหัดที่ช่างตีเหล็ก สวม ถอด ขายของที่สวมไม่ได้ (ต้องมีเงิน ≥ 115 หลัง 8p)
     await stepEquip(a);
     // 8m (ยา MP · ลูกทีม ข): ซื้อยามานากลาง 1 ขวดที่แม่ค้าน้ำยา (หลัง 8q ให้เงินพอซื้ออุปกรณ์ก่อน)
     await stepBuyMpPotion(a);

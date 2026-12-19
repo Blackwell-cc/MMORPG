@@ -1,3 +1,4 @@
+import { TRAINING } from "./training.ts";
 // อุปกรณ์ที่สวมได้ · ขั้น B ของระบบอุปกรณ์ (วง 1) · 14 ธันวาคม 2026
 // **ตัวเลขทุกตัวในไฟล์นี้เป็นค่าทดลอง ยังไม่อนุมัติ** (เจ้าของให้ Claude ตั้งชื่อ ราคา เลเวลเอง · ยังไม่มีผลต่อการต่อสู้ ไม่มีภาพเสื้อผ้าบนตัว)
 // เซิร์ฟเวอร์เป็นคนตัดสินว่าสวมได้ไหมจากตารางนี้เสมอ
@@ -26,9 +27,9 @@ export function equipmentClassOf(player: { mageTrial?: boolean; archerTrial?: bo
   return player.mageTrial ? "mage" : player.archerTrial ? "archer" : "warrior";
 }
 
-export function allowsEquipment(def: Pick<EquipmentDef, "slot" | "hand">, role: EquipmentClass): boolean {
+export function allowsEquipment(def: Pick<EquipmentDef, "slot" | "hand"> & { itemTypeId?: string }, role: EquipmentClass): boolean {
   if (def.slot !== "left-hand" && def.slot !== "right-hand") return !def.hand;
-  if (!def.hand) return false;
+  if (!def.hand || (role === "hunter-trainee" && def.itemTypeId === "weapon.training-sword")) return false;
   const rule = HAND_RULES[def.hand];
   return rule.slot === def.slot && (rule.roles as readonly EquipmentClass[]).includes(role);
 }
@@ -95,6 +96,11 @@ export const EQUIPMENT: Readonly<Record<string, EquipmentDef>> = Object.fromEntr
     piece(ITEM.moonAlphaOutfit, "body", T["moon-alpha"]),
     piece(ITEM.moonAlphaPants, "legs", T["moon-alpha"]),
     piece(ITEM.leatherCap, "head", 1),
+    held(ITEM.leafStaff, "staff", 10),
+    held(ITEM.acornBow, "bow", 10),
+    ...TRAINING.map(item => "hand" in item
+      ? held(item.id, item.hand, item.level)
+      : piece(item.id, item.slot, item.level)),
   ].map((d) => [d.itemTypeId, d]),
 );
 

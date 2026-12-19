@@ -37,7 +37,12 @@ test("ตารางดรอป 6 ชนิดตรงกับ JSON ขอ�
   for (const key of KEYS) {
     const rows = codex(key).design.drops;
     const ours = MEADOW_DROPS[key]!;
-    assert.equal(ours.length, rows.length, key);
+    assert.ok(ours.length >= rows.length, key);
+    for (const extra of ours.slice(rows.length)) {
+      assert.equal(extra.pool, "equipment");
+      assert.ok(extra.chance > 0 && extra.chance <= .005);
+      assert.equal(extra.max, 1);
+    }
     assert.deepEqual(byKey(key).drops, ours, `${key} ใช้ตารางนี้`);
     rows.forEach((d, i) => {
       const o = ours[i]!;
