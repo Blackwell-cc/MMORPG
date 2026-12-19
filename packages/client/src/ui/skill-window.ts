@@ -4,6 +4,7 @@
 // G4.11 · ภาพ V109 · ค่าเวลาอ่านจากตารางท่าจริงเท่านั้น ไม่มีท่าไม่แสดงตัวเลข
 // ลากสกิลที่เรียนแล้วไปแถบลัด: เรียก deps.beginSkillDrag (API ของทีมแถบลัดใน ui/hotbar-drag.ts) ไม่มีระบบลากของตัวเอง
 
+import { VOLLEY } from "@upclass/shared/data/archer.ts";
 import { SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
 import { getMove } from "@upclass/shared/data/moves.ts";
 import { skillArt, skillChrome, skillLock, v109Art } from "../art/ui/v109-art.ts";
@@ -197,7 +198,9 @@ export class SkillWindow {
     if (this.opened) return;
     this.frame.hidden = archer;
     if (archer) {
-      this.archer ??= new ArcherSkillBoard(this.stage, () => this.close());
+      this.archer ??= new ArcherSkillBoard(this.stage, () => this.close(),
+        rank => this.actions?.learnSkills?.({ [VOLLEY.id]: rank }) ?? false);
+      this.archer.sync(this.growth);
       this.archer.show();
     } else if (this.archer) this.archer.frame.hidden = true;
     this.opened = true;
@@ -230,6 +233,7 @@ export class SkillWindow {
 
   setGrowth(g: GrowthView): void {
     this.growth = { ...g, ...(g.skillRanks ? { skillRanks: { ...g.skillRanks } } : {}) };
+    this.archer?.sync(this.growth);
     this.careers.refresh();
     if (!this.pending && Object.keys(this.plan).length && !validPlan(g, this.plan)) {
       this.plan = {};
@@ -245,6 +249,7 @@ export class SkillWindow {
 
   growthOutcome(o: GrowthOutcome): void {
     if (o.kind !== "skills") return;
+    this.archer?.outcome(o.ok);
     if (!this.pending) return;
     this.pending = false;
     this.feedback = o.ok ? "บันทึกการอัปสกิลแล้ว" : "ยังไม่ยืนยัน ตรวจสอบแต้มอีกครั้ง";

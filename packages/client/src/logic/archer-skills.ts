@@ -1,4 +1,6 @@
-// G5.39 • Archer Class 1. Planner only: no cast IDs, character progression or network writes.
+// G5.34 • The planner and the live board share the first skill and its rank curve.
+import { VOLLEY, VOLLEY_ECHO, volleyPercent } from "@upclass/shared/data/archer.ts";
+
 export const ARCHER_PATHS = [
   ["volley", "pierce", "stride", "wing"],
   ["brand", "rain", "ember", "burst"],
@@ -41,9 +43,9 @@ export const ARCHER_SKILLS: Record<ArcherId, ArcherSkill> = {
   quiver: { ...passive, name: "ชีพจรนักล่า",
     effect: "ท่าหมู่โดนศัตรูอย่างน้อย 3 ตัวในชุดเดียว นับ 1 ครั้ง สลับสายสะสมต่อได้ โดนซ้ำตัวเดิมนับตัวเดียว",
     value: r => `คืน 1 MP ทุก ${5-r} ชุดที่เข้าเงื่อนไข` },
-  volley: { ...main, name: "สามศรไล่เงา",
-    effect: "ยิง 3 ดอกต่อชุดใส่เป้าเดียว เดินยิงได้ กดค้างเพื่อยิงต่อเนื่อง",
-    value: r => `ดอกละ ${30+r}%  ·  รวม ${(30+r)*3}%` },
+  volley: { ...main, name: VOLLEY.name, max: VOLLEY.maxRank, cost: VOLLEY.mpCost,
+    effect: `ยิง 3 ดอก ศรแรกแตกใส่อีก ${VOLLEY_ECHO.targets} ตัวในระยะ ${VOLLEY_ECHO.reach} ที่ยิงถึง ตัวละ ${VOLLEY_ECHO.fraction*100}% ของทั้งชุด`,
+    value: r => `ดอกละ ${volleyPercent(r)}%  ·  รวม ${volleyPercent(r)*3}%` },
   pierce: { ...group, name: "ศรผ่าแนว",
     effect: "ยิงทะลุแนวศัตรูผ่านเป้าหลัก สูงสุด 4 ตัว แต่ละตัวโดนได้ครั้งเดียวต่อชุด",
     value: r => `ดาเมจ ${75+4*r}% ต่อเป้า` },
@@ -88,7 +90,7 @@ export function initialPlan(): ArcherPlan {
 }
 
 export function spent(plan: ArcherPlan): number {
-  return ARCHER_IDS.reduce((sum, id) => sum + plan[id] - start(id), 0);
+  return ARCHER_IDS.reduce((sum, id) => sum + Math.max(0, plan[id] - start(id)), 0);
 }
 
 export interface Requirement {

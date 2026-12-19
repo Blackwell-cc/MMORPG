@@ -13,7 +13,8 @@ const enter=async(job,w=1440,h=810)=>{
  p.on("pageerror",err=>errors.push(err.message))
  p.on("console",msg=>{if(msg.type()==="error"&&!msg.location().url.endsWith('/favicon.ico'))warnings.push(msg.text().slice(0,90))})
  p.setDefaultTimeout(12500)
- await p.goto('http://127.0.0.1:5330/?'+(job==='warrior'?'play=warrior':job+'=1')+'&port=2576')
+ const volley=process.argv.includes('--volley')
+ await p.goto('http://127.0.0.1:'+(volley?5332:5330)+'/?'+(job==='warrior'?'play=warrior':job+'=1')+'&port='+(volley?2578:2576))
  const input=p.locator('.nm-root input')
  await input.fill('Bryn'+Math.floor(Math.random()*90000))
  await p.keyboard.press('Enter')
@@ -32,6 +33,7 @@ const click=s=>panel.locator(s).click(),skill=k=>click('.skw-node[data-skill="'+
 const raise=async(k,times=1)=>{await skill(k); for(let n=0;n<times;n++)await click('.skw-up')}
 const left=async()=>Number((await panel.locator('.skw-points').innerText()).match(/\d+/)[0])
 const snap=async name=>{if(process.env.G539_OUTPUT){await p.screenshot({path:process.env.G539_OUTPUT+'/'+name+'.png'})}}
+await panel.getByRole('button',{name:'ลองผัง',exact:true}).click()
 await snap('first')
 assert.equal(await panel.locator('.skw-node').count(),15)
 assert.equal(await panel.locator('.skw-node-row .passive').count(),6)

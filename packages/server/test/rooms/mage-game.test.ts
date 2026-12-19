@@ -1,8 +1,8 @@
 import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import type { ColyseusTestServer } from "@colyseus/testing";
-import { C2S, S2C, FIRST_MAP, type MageBoltEvent } from "@upclass/shared";
-import { ARCHER_BASIC } from "@upclass/shared/data/archer.ts";
+import { C2S, S2C, FIRST_MAP, type LearnSkillsResult, type MageBoltEvent } from "@upclass/shared";
+import { ARCHER_BASIC, ARCHER_VOLLEY, VOLLEY, volleyDamage } from "@upclass/shared/data/archer.ts";
 import { MAGE_BASIC, MAGE_PERIOD_MS } from "@upclass/shared/data/mage.ts";
 import { emptyCollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { createServer } from "../../src/app.ts";
@@ -168,28 +168,32 @@ test("G5.31 opt-in Archer uses a third identity and cannot use Warrior skills", 
   assert.equal(me.archerTrial,true);
   assert.equal(me.mageTrial,false);
   assert.equal(room.state.players.get(mage.sessionId)?.archerTrial,false);
+  const results: LearnSkillsResult[] = [];
+  archer.sdk.onMessage(S2C.learnSkillsResult, (r: LearnSkillsResult) => results.push(r));
   await sendAndWait(room,archer,C2S.learnSkills,{requestId:newRequestId(),ranks:{"warrior.thrust":1}});
+  await until(()=>results.length===1);
+  assert.equal(results[0]!.reason,"unknown-skill");
   await sendAndWait(room,archer,C2S.attack,{requestId:newRequestId(),kind:"skill",targetId:"slime-1",aimX:1410,aimY:800});
   await cast(room,archer,"missing");
-  await until(()=>archer.rejected.length===3);
+  await until(()=>archer.rejected.length===2);
   assert.equal(archer.actions.length,0);
 });
 
-test("G5.31 walking Archer releases once at 444 ms and all three clients agree on the hit",async()=>{
+test("G5.31 walking Archer releases once at 355 ms and all three clients agree on the hit",async()=>{
   const {room}=await setup(), archer=await enter(room,false,undefined,true);
   const mage=await enter(room),warrior=await enter(room,false);
   await sendAndWait(room,archer,C2S.input,{seq:1,moveX:0,moveY:1});
   const id=newRequestId();
   await cast(room,archer,"slime-1",id);
   await cast(room,archer,"slime-1",id);
-  room.advance(400);
+  room.advance(340);
   assert.equal(archer.bolts.length,0);
   room.advance(100);
   await until(()=>archer.bolts.length===1);
   const event=archer.bolts[0]!,action=archer.actions[0]!;
   assert.equal(action.moveId,ARCHER_BASIC.moveId);
   assert.equal(event.projectile,"arrow");
-  assert.equal(event.launchedAt-action.startedAt,444);
+  assert.equal(event.launchedAt-action.startedAt,355);
   assert.ok(event.y>765);
   assert.equal(room.monster("slime-1")!.state.shield,42);
   await sendAndWait(room,archer,C2S.mageCancel,{});
@@ -220,15 +224,15 @@ for(const mode of ["left-hand","right-hand","range","dash","cancel","respawn"] a
   });
 }
 
-test("G5.31 buffered shots keep 800 ms period and killing a monster earns EXP once",async()=>{
+test("G5.31 buffered shots keep 640 ms period and killing a monster earns EXP once",async()=>{
   const {room}=await setup(),p=await enter(room,false,undefined,true);
   const m=room.monster("slime-1")!;
   await cast(room,p);
-  room.advance(720);
+  room.advance(560);
   await cast(room,p);
   room.advance(200);
   await until(()=>p.actions.length>=2);
-  assert.equal(p.actions[1]!.startedAt-p.actions[0]!.startedAt,800);
+  assert.equal(p.actions[1]!.startedAt-p.actions[0]!.startedAt,640);
   for(let n=0;n<15&&m.alive;n++){
     room.advance(850);
     if(m.alive)await cast(room,p);
@@ -239,4 +243,94 @@ test("G5.31 buffered shots keep 800 ms period and killing a monster earns EXP on
   await room.settleSaves();
   assert.equal(p.rewards.length,1);
   assert.equal(room.state.players.get(p.sessionId)!.exp,12);
+});
+
+const shoot = (room:FieldRoom, p:TestPlayer, id=newRequestId()) =>
+  sendAndWait(room,p,C2S.attack,{kind:"skill",skillId:VOLLEY.id,requestId:id,targetId:"slime-1",aimX:0,aimY:0});
+
+test("G5.34 one payment, three locked arrows, two separate nearby targets and identical observers", async () => {
+  setPlaytest(true);
+  const {room}=await makeRoom(server,{spawn:{x:1000,y:800},slimes:[
+    {x:1310,y:800},{x:1400,y:830},{x:1370,y:740},{x:1440,y:810}],
+    sight:emptyCollisionWorld(FIRST_MAP.width,FIRST_MAP.height),monsterBreak:true});
+  const p=await enter(room,false,undefined,true), viewer=await enter(room,false);
+  await until(()=>p.growths.length>0);
+  const before=p.growths.at(-1)!;
+  assert.equal(before.skillRanks[VOLLEY.id],1);
+  const id=newRequestId();
+  await sendAndWait(room,p,C2S.input,{seq:1,moveX:0,moveY:1});
+  await shoot(room,p,id);
+  await shoot(room,p,id);
+  room.advance(200);
+  assert.equal(p.bolts.length,0);
+  for(let i=0;i<16;i++)room.advance(40);
+  await until(()=>p.hits.length>=5 && viewer.hits.length>=5);
+  assert.deepEqual(p.hits,viewer.hits);
+  assert.deepEqual(p.bolts,viewer.bolts);
+  assert.equal(p.actions.filter(e=>e.moveId===VOLLEY.id).length,1);
+  // 2 MP/s regen restores the point after 500ms. Inspect the debit before regeneration.
+  assert.equal(Math.min(...p.growths.map(g=>g.mp)),before.mp-1);
+  assert.deepEqual(p.bolts.filter(b=>b.targetId==="slime-1").map(b=>b.launchedAt-p.actions[0]!.startedAt), ARCHER_VOLLEY.beats.map(b=>b.atMs));
+  assert.equal(p.hits.filter(e=>e.targetId==="slime-1").length,3);
+  assert.equal(new Set(p.hits.map(e=>e.targetId)).size,3);
+  assert.equal(new Set(p.hits.map(e=>e.hitIndex)).size,5);
+  assert.equal(p.hits.length,5);
+  assert.ok(room.state.players.get(p.sessionId)!.y>800);
+});
+
+test("G5.34 Warrior and Mage cannot request Archer volleys and dash cancels arrows still on the string",async()=>{
+  const {room}=await setup(), p=await enter(room,false,undefined,true);
+  for(const other of [await enter(room,false),await enter(room)]){
+    await shoot(room,other);
+    await until(()=>other.rejected.length===1);
+    assert.equal(other.rejected[0]!.reason,"unknown-skill");
+  }
+  await shoot(room,p);
+  room.advance(260);
+  await sendAndWait(room,p,C2S.dash,{seq:1,dirX:0,dirY:1});
+  for(let i=0;i<14;i++) room.advance(40);
+  await until(()=>p.hits.some(h=>h.targetId==="slime-1"));
+  assert.equal(p.bolts.filter(b=>b.targetId==="slime-1").length,1);
+  assert.equal(p.hits.filter(h=>h.targetId==="slime-1").length,1);
+});
+
+test("G5.34 held volley starts a fresh salvo every 600 ms without overlapping the previous cast",async()=>{
+  const {room}=await setup(), p=await enter(room,false,undefined,true);
+  await shoot(room,p);
+  room.advance(500); // 100 ms before recovery ends, within the input buffer.
+  await shoot(room,p);
+  room.advance(1000);
+  await until(()=>p.hits.length>=8);
+  const actions=p.actions.filter(e=>e.moveId===VOLLEY.id);
+  assert.equal(actions.length,2);
+  assert.equal(actions[1]!.startedAt-actions[0]!.startedAt,600);
+  for (const action of actions) {
+    assert.equal(p.hits.filter(h=>h.actionId===action.actionId && h.targetId==="slime-1").length,3);
+  }
+});
+
+test("G5.34 rejects ranks over cap without spending points, and a distant monster is not an echo target",async()=>{
+  const {room}=await setup(), p=await enter(room,false,undefined,true);
+  const answers:LearnSkillsResult[]=[];
+  p.sdk.onMessage(S2C.learnSkillsResult,(r:LearnSkillsResult)=>answers.push(r));
+  await until(()=>p.growths.length>0);
+  await sendAndWait(room,p,C2S.learnSkills,{requestId:newRequestId(), ranks:{[VOLLEY.id]:11}});
+  await until(()=>answers.length>0);
+  const result=answers[0]!;
+  assert.equal(result.reason,"over-cap");
+  assert.equal(result.growth.skillPoints,p.growths[0]!.skillPoints);
+  assert.equal(result.growth.skillRanks[VOLLEY.id],1);
+  room.monster("slime-2")!.state.x=800;
+  await shoot(room,p);
+  for(let i=0;i<25;i++)room.advance(40);
+  await until(()=>p.hits.length>=3);
+  assert.equal(p.bolts.length,3);
+  assert.ok(p.hits.every(hit=>hit.targetId==="slime-1"));
+});
+
+test("G5.34 volley total scales from 93% to 120% before criticals",()=>{
+  for(let rank=1;rank<=10;rank++){
+    const total=ARCHER_VOLLEY.beats.reduce((sum,_,i)=>sum+volleyDamage(rank,i),0);
+    assert.equal(total,Math.round(17*(30+rank)*3/100));
+  }
 });

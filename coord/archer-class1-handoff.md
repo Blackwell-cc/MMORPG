@@ -4,6 +4,9 @@
 
 ## 19 ธ.ค. 2026 · ผังสกิลคลาส 1
 
+**G5.34** เจ้าของรับผัง 07 · Codex จอง `codex/archer-volley` เฉพาะการเรียนและยิง archer.volley กับอัตรายิงปกติ Archer ใน shared/data/archer, protocol, server/rooms/FieldRoom, growth/room-growth, town/TownRoom, client/ui, scenes/FieldScene, art/world/archer-art, art/hud/art-hud.ts เฉพาะช่อง 1 และคำใบ้ (ไม่แตะมินิแมป), tools/archer-playtest และชุดตรวจ ใช้รหัสคำขอเดิม ฐานข้อมูลเดิมและเซฟทดลองแยก
+
+
 **G5.39 · รุ่น 07 แทนรุ่น 06** · [ภาพในเกม](../previews/archer-board-v6/all.png) · [วิธีลองและผลตรวจ](../previews/archer-board-v6/README.md) · Codex ส่ง 803a1d1c ใน `codex/archer-skill-board` รอหัวหน้า Claude ตรวจรวม เจ้าของยืนยันให้ยึดหน้าต่าง Warrior ใช้โครงร่วม `ui/skill-frame.ts` วางไอคอนและเส้นเงื่อนไขในผังเดิม เพิ่มตราลม ไฟ พืช และตราดาวสำหรับสามพาสซีฟร่วม ชื่อสายและตำแหน่งสกิลร่วมรอเจ้าของดูผล จำลองแต้มในเครื่องเท่านั้น ระบบเรียน ใช้ท่าจริงและเซฟต่อ G5.34
 
 **G5.39 · ประวัติรุ่น 06** · เจ้าของเลือกชื่อ **เนตรเวหา หมายหัว ชีพจรนักล่า** ใช้ 12 ชื่ออื่นคงเดิม ผังที่แยกพาสซีฟอาชีพเป็นแถวบนถูกแทนด้วยรุ่น 07 ตามที่เจ้าของเปิดดู Warrior แล้ว

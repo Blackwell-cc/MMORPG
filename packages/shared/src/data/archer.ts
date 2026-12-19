@@ -1,3 +1,4 @@
+import type { SkillDef } from "./growth.ts";
 import type { MoveDef } from "./moves.ts";
 
 // G5.31 • timings and dimensions from the approved Archer stage 6 trial.
@@ -8,9 +9,29 @@ export const SHAFT = 211 * ARCHER_SCALE;
 export const ARCHER_BASIC = {
   moveId: "archer.basic", name: "ลูกศรแสงขาว", actor: "player",
   targeting: "lock", telegraphed: false,
-  durationMs: 800, cooldownMs: 800,
-  beats: [{ atMs: 444, damage: 17, reach: ARCHER_RANGE, push: 0, hitStopMs: 0, lunge: 0 }],
+  durationMs: 640, cooldownMs: 640,
+  beats: [{ atMs: 355, damage: 17, reach: ARCHER_RANGE, push: 0, hitStopMs: 0, lunge: 0 }],
 } as const satisfies MoveDef;
+
+// G5.34 • Wind volley. One MP payment and three separate release beats per cast.
+export const VOLLEY = {
+  id: "archer.volley", codexId: "volley", name: "สามศรไล่เงา", kind: "active",
+  startRank: 1, maxRank: 10, needs: null, mpCost: 1, inGame: true,
+} as const satisfies SkillDef;
+export const ARCHER_SKILL_BOOK: ReadonlyMap<string, SkillDef> = new Map([[VOLLEY.id, VOLLEY]]);
+export const ARCHER_VOLLEY = {
+  ...ARCHER_BASIC, moveId: VOLLEY.id, name: VOLLEY.name, durationMs: 600, cooldownMs: 0,
+  beats: [240, 316, 392].map(atMs => ({ ...ARCHER_BASIC.beats[0], atMs })),
+} as const satisfies MoveDef;
+
+export const VOLLEY_ECHO = { reach: 320, targets: 2, fraction: .65 } as const;
+export const volleyPercent = (rank: number) => 30 + Math.max(1, Math.min(rank, VOLLEY.maxRank));
+// Round the whole salvo instead of three identical rounded hits at low ranks.
+export function volleyDamage(rank: number, index: number) {
+  const each = ARCHER_BASIC.beats[0].damage * volleyPercent(rank) / 100;
+  if (index >= ARCHER_VOLLEY.beats.length) return Math.round(each * 3 * VOLLEY_ECHO.fraction);
+  return Math.round(each * (index + 1)) - Math.round(each * index);
+}
 
 export function rangedTrial(p?: { mageTrial?: boolean; archerTrial?: boolean }) {
   return !!(p?.mageTrial || p?.archerTrial);
