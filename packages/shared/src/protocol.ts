@@ -409,6 +409,10 @@ export type AreaShape =
 export interface MageBoltEvent {
   /** Existing launch channel. Unmarked events remain Mage bolts. */
   projectile?: "arrow";
+  /** Server hit index, unique per arrow in a single volley. */
+  arrowIndex?: number;
+  /** Frozen ground-space ray at release. The existing x/y are still the bow grip. */
+  pierce?: { x: number; y: number; dx: number; dy: number; length: number };
   actionId: string;
   actorId: string;
   targetId: string;

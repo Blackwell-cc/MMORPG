@@ -1,0 +1,143 @@
+// G5.34 • The planner and the live board share the first skill and its rank curve.
+import { ARCHER_PIERCE, PIERCE, piercePercent, VOLLEY, VOLLEY_ECHO, volleyPercent } from "@upclass/shared/data/archer.ts";
+
+export const ARCHER_PATHS = [
+  ["volley", "pierce", "stride", "wing"],
+  ["brand", "rain", "ember", "burst"],
+  ["seed", "thorns", "dew", "roots"],
+] as const;
+export const ARCHER_SHARED = ["sight", "mark", "quiver"] as const;
+export const ARCHER_IDS = [...ARCHER_SHARED, ...ARCHER_PATHS.flat()];
+export type ArcherId = (typeof ARCHER_IDS)[number];
+export const ELEMENTS = ["wind", "fire", "plant"] as const;
+export function archerElement(id: ArcherId) {
+  const index = ARCHER_PATHS.findIndex(path => path.some(key => key === id));
+  return ELEMENTS[index] ?? "shared";
+}
+
+export type ArcherPlan = Readonly<Record<ArcherId, number>>;
+
+type ArcherSkill = {
+  name: string;
+  kind: "กดใช้" | "บัฟ" | "ติดตัว";
+  max: number;
+  cost: number;
+  cooldown: number;
+  effect: string;
+  value: (rank: number) => string;
+};
+
+const main = { kind: "กดใช้", max: 10, cost: 1, cooldown: 0 } as const;
+const group = { ...main, cost: 2, cooldown: 1.2 };
+const passive = { kind: "ติดตัว", max: 3, cost: 0, cooldown: 0 } as const;
+const buff = { kind: "บัฟ", max: 3, cost: 3, cooldown: 10 } as const;
+
+// Same rank curves as the G5.37 planner. Percent damage uses one normal white arrow as its base.
+export const ARCHER_SKILLS: Record<ArcherId, ArcherSkill> = {
+  sight: { ...passive, name: "เนตรเวหา", max: 5,
+    effect: "เมื่อถือธนู เพิ่ม DEX และระยะยิงของศรปกติกับทุกสกิลโจมตี โดยไม่ขยายวงโจมตี",
+    value: r => `DEX +${r}  ·  ระยะยิง +${r}%` },
+  mark: { ...passive, name: "หมายหัว",
+    effect: "ยิงท่าหลักหรือหมู่โดนเป้าเดิมครบ 4 ชุด ชุดที่ 4 แรงขึ้นเฉพาะเป้าหลัก เปลี่ยนเป้าหรือพลาดจะเริ่มนับใหม่",
+    value: r => `ชุดที่ 4 บวก ${15*r}% ของศรปกติ` },
+  quiver: { ...passive, name: "ชีพจรนักล่า",
+    effect: "ท่าหมู่โดนศัตรูอย่างน้อย 3 ตัวในชุดเดียว นับ 1 ครั้ง สลับสายสะสมต่อได้ โดนซ้ำตัวเดิมนับตัวเดียว",
+    value: r => `คืน 1 MP ทุก ${5-r} ชุดที่เข้าเงื่อนไข` },
+  volley: { ...main, name: VOLLEY.name, max: VOLLEY.maxRank, cost: VOLLEY.mpCost,
+    effect: `ยิง 3 ดอก ศรแรกแตกใส่อีก ${VOLLEY_ECHO.targets} ตัวในระยะ ${VOLLEY_ECHO.reach} ที่ยิงถึง ตัวละ ${VOLLEY_ECHO.fraction*100}% ของทั้งชุด`,
+    value: r => `ดอกละ ${volleyPercent(r)}%  ·  รวม ${volleyPercent(r)*3}%` },
+  pierce: { ...group, name: PIERCE.name, max: PIERCE.maxRank, cost: PIERCE.mpCost, cooldown: ARCHER_PIERCE.cooldownMs / 1000,
+    effect: "ยิงศรลมเป็นเส้นตรงทะลุศัตรูสูงสุด 4 ตัว โดนตัวละ 1 ครั้ง หยุดเมื่อชนกำแพง",
+    value: r => `ดาเมจ ${piercePercent(r)}% ต่อเป้า` },
+  stride: { ...passive, name: "ก้าวเก็บแรง",
+    effect: "เดินสะสม 100 หน่วย เพิ่มดาเมจท่าโจมตีชุดถัดไปในสายนี้ เก็บได้ 1 ครั้ง ไม่นับระยะพุ่ง",
+    value: r => `ดาเมจชุดถัดไป +${r*5}%` },
+  wing: { ...buff, name: "ปีกหนุนศร",
+    effect: "เพิ่มระยะยิงและความเร็วเดิน 6 วินาที ใช้ร่วมกับเนตรเวหาได้",
+    value: r => `ระยะยิงและความเร็วเดิน +${5*r}%` },
+  brand: { ...main, name: "ศรตีตรา",
+    effect: "ยิงเป้าเดียวและฝากรอยไหม้ไว้ 3 วินาที ยิงซ้ำเพื่อต่อเวลา รอยไหม้ใช้คู่กับเชื้อใต้เถ้า",
+    value: r => `ดาเมจ ${90+2*r}% ต่อชุด` },
+  rain: { ...group, name: "ฝนศรสีชาด",
+    effect: "ยิงศรตกเป็นวงตรงจุดที่เป้ายืนตอนปล่อย โจมตี 2 ระลอก สูงสุด 4 ตัว",
+    value: r => `2 × ${30+2*r}%  ·  รวม ${60+4*r}% ต่อเป้า` },
+  ember: { ...passive, name: "เชื้อใต้เถ้า",
+    effect: "เมื่อท่าโจมตีในสายนี้โดนเป้าที่มีรอยไหม้อยู่ก่อน เพิ่มดาเมจครั้งเดียวต่อเป้าต่อชุด",
+    value: r => `บวก ${5*r}% ของศรปกติ` },
+  burst: { ...buff, name: "เพลิงส่งท้าย",
+    effect: "นาน 6 วินาที เมื่อศรในสายนี้ล้มศัตรู จะระเบิดใส่ตัวใกล้เคียงสูงสุด 3 ตัว ไม่เกิน 1 ครั้งต่อวินาที ไม่ระเบิดซ้อน",
+    value: r => `ดาเมจระเบิด ${20+15*r}% ต่อเป้า` },
+  seed: { ...main, name: "ศรฝังเมล็ด",
+    effect: "ฝังเมล็ดไว้ 3 วินาที สูงสุด 1 เมล็ดต่อเป้าต่อผู้ยิง ยิงซ้ำเพื่อต่อเวลา",
+    value: r => `ดาเมจ ${80+2*r}% ต่อชุด` },
+  thorns: { ...group, name: "หนามบานสะพรั่ง",
+    effect: "ยิงหนามรอบเป้า สูงสุด 4 ตัว หากเป้าหลักมีเมล็ดของเรา จะใช้เมล็ดเพิ่มดาเมจให้ทั้งวง",
+    value: r => `ตัวละ ${60+3*r}%  ·  มีเมล็ด ${95+3*r}%` },
+  dew: { ...passive, name: "น้ำค้างเลี้ยงชีพ",
+    effect: "โจมตีด้วยสกิลในสายนี้โดนอย่างน้อย 1 ตัว นับ 1 ชุด เมื่อครบฟื้น 1% ของ HP สูงสุดและ 1 MP",
+    value: r => `ฟื้นทุก ${11-2*r} ชุดที่โดน` },
+  roots: { ...buff, kind: "กดใช้", name: "รากโอบกาย",
+    effect: "ตรึงศัตรูรอบตัวสูงสุด 4 ตัวนาน 1.5 วินาที พร้อมสร้างโล่ 4 วินาที ยังได้โล่แม้บอสต้านการตรึง",
+    value: r => `โล่ ${2+2*r}% ของ HP สูงสุด` },
+};
+
+export const ARCHER_BASES = ARCHER_PATHS.map(path => path[0]);
+const areas = ARCHER_PATHS.map(path => path[1]);
+const supports = ARCHER_PATHS.map(path => path[2]);
+export const start = (id: ArcherId) => ARCHER_BASES.some(base => base === id) ? 1 : 0;
+export function initialPlan(): ArcherPlan {
+  return Object.fromEntries(ARCHER_IDS.map(id => [id, start(id)])) as ArcherPlan;
+}
+
+export function spent(plan: ArcherPlan): number {
+  return ARCHER_IDS.reduce((sum, id) => sum + Math.max(0, plan[id] - start(id)), 0);
+}
+
+export interface Requirement {
+  /** Short label on the path. A shared gate can refer to a group rather than one source. */
+  label: string;
+  text: string;
+  met: boolean;
+  candidates: readonly ArcherId[];
+}
+
+export function requirements(id: ArcherId, plan: ArcherPlan): Requirement[] {
+  const at = (key: ArcherId, n: number): Requirement => ({
+    label: `Lv. ${n}`, text: `${ARCHER_SKILLS[key].name} Lv.${n}`, met: plan[key] >= n, candidates: [key],
+  });
+  const some = (keys: readonly ArcherId[], n: number, kind: string): Requirement => ({
+    label: `${kind} Lv.${n}`, text: `${kind === "ติดตัว" ? "พาสซีฟประจำสาย" : kind}ใดก็ได้ Lv.${n}`, met: keys.some(key => plan[key] >= n), candidates: keys,
+  });
+  if (id === "sight") return [some(ARCHER_BASES, 2, "ท่าหลัก")];
+  if (id === "mark") return [at("sight", 3), {
+    label: "หลัก 5 หรือ 3+3", text: "ท่าหลัก 1 สาย Lv.5 หรือ 2 สายอย่างละ Lv.3",
+    met: ARCHER_BASES.some(key => plan[key] >= 5) || ARCHER_BASES.filter(key => plan[key] >= 3).length >= 2,
+    candidates: ARCHER_BASES,
+  }];
+  if (id === "quiver") return [
+    some(areas, 3, "ท่าหมู่"),
+    some(supports, 2, "ติดตัว"),
+  ];
+  for (const [first, area, passiveId, special] of ARCHER_PATHS) {
+    if (id === area) return [at(first, 2)];
+    if (id === passiveId) return [at(first, 3)];
+    if (id === special) return [at(area, 1), at(passiveId, 1)];
+  }
+  return [];
+}
+
+export const available = (plan: ArcherPlan, id: ArcherId) => requirements(id, plan).every(item => item.met);
+
+export function planBlock(plan: ArcherPlan, id: ArcherId, delta: 1 | -1, budget: number): string {
+  if (delta === 1) {
+    if (plan[id] >= ARCHER_SKILLS[id].max) return "เต็มระดับแล้ว";
+    if (!available(plan, id)) return "ยังขาดเงื่อนไข";
+    if (spent(plan) >= budget) return "แต้มทดลองหมด";
+  } else {
+    if (plan[id] <= start(id)) return "ไม่มีแต้มให้คืน";
+    const next = { ...plan, [id]: plan[id] - 1 };
+    const blocked = ARCHER_IDS.find(key => next[key] > 0 && !available(next, key));
+    if (blocked) return `ต้องคืนแต้ม “${ARCHER_SKILLS[blocked].name}” ก่อน`;
+  }
+  return "";
+}
