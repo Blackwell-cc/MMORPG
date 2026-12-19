@@ -11,14 +11,16 @@ import { isRequestId } from "../shop/shop-service.ts";
 /** ข้อความในช่องชื่อยาวได้ไม่เกินนี้ก่อนถือว่ารูปผิด (กันข้อความใหญ่ผิดปกติ ชื่อยาวเกินกติกาตอบ too-long ตามปกติ) */
 const RAW_NAME_LIMIT = 256;
 
-/** ส่งหน้าตั้งชื่อถ้าตัวละครยังไม่ได้ตั้ง · อ่านไม่ได้ = ไม่ส่ง (เล่นต่อได้ เข้าใหม่ครั้งหน้าลองอีก) */
+/** ส่งหน้าตั้งชื่อถ้าตัวละครยังไม่ได้ตั้ง · แจ้งผลแยกให้หน้ารอเข้าเกมโดยไม่ใช้เวลาหน่วงเดา */
 export async function sendNameRequired(client: Client, playerId: string, tag: string): Promise<void> {
   const save = getServices().save;
-  if (!save.nameChoice) return;
+  if (!save.nameChoice) { client.send(S2C.nameChecked, { ok: true }); return; }
   try {
     const now = await save.nameChoice(playerId);
     if (!now.chosen) client.send(S2C.nameRequired, { current: now.name, maxLength: PLAYER_NAME_MAX } satisfies NameRequiredEvent);
+    else client.send(S2C.nameChecked, { ok: true });
   } catch (err) {
+    client.send(S2C.nameChecked, { ok: false });
     console.error(`[${tag}] อ่านสถานะชื่อไม่สำเร็จ`, err);
   }
 }

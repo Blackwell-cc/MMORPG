@@ -263,8 +263,8 @@ export class MapArt {
     let missing = tilesFallback;
     for (const file of this.visibleFiles ?? []) {
       const e = this.cache.get(file);
-      // A missing decorative prop may degrade gracefully. Never reveal unpainted ground.
-      if (!e?.bitmap && !e?.failed) missing++;
+      // The initial screen requires every visible sprite. A failed request must not count as loaded.
+      if (!e?.bitmap) missing++;
     }
     const total = tilesShown + (this.visibleFiles?.size ?? 0);
     return 1 - missing / total;

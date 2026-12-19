@@ -253,6 +253,7 @@ export type JoinClient = Pick<Client, "joinOrCreate" | "reconnect">;
 export class ColyseusLink implements GameLink {
   readonly isFake = false;
   private _status: LinkStatus = "connecting";
+  entryName: "checking" | "ready" | "failed" = "checking";
   private room: Room | undefined;
   private readonly client: JoinClient;
   private readonly emitter = new LinkEmitter();
@@ -655,8 +656,14 @@ export class ColyseusLink implements GameLink {
     room.onMessage(BUY_CART_RESULT_MESSAGE, (e: BuyCartResult) => this.emitter.emit("buyCartResult", e));
     room.onMessage(EQUIP_RESULT_MESSAGE, (e: EquipResult) => this.emitter.emit("equipResult", e));
     room.onMessage(STORAGE_RESULT_MESSAGE, (e: StorageResult) => this.emitter.emit("storageResult", e));
-    // (แชมป์ G1.2) ตั้งชื่อครั้งแรก · ห้องที่ยังไม่มีระบบนี้ไม่ส่งมา ลงทะเบียนไว้ไม่เสียหาย
-    room.onMessage(NAME_REQUIRED_MESSAGE, (e: NameRequiredEvent) => this.emitter.emit("nameRequired", e));
+    // (แชมป์ G1.2) ตั้งชื่อครั้งแรก · รอผลตรวจจากห้องก่อนเปิดฉาก
+    room.onMessage(S2C.nameChecked, (e: { ok: boolean }) => {
+      this.entryName = e.ok ? "ready" : "failed";
+    });
+    room.onMessage(NAME_REQUIRED_MESSAGE, (e: NameRequiredEvent) => {
+      this.entryName = "ready";
+      this.emitter.emit("nameRequired", e);
+    });
     room.onMessage(NAME_RESULT_MESSAGE, (e: NameResult) => this.emitter.emit("nameResult", e));
     // (แชมป์ G11.4 / G11.5) แชต
     room.onMessage(S2C.chat, (e: ChatEvent) => this.emitter.emit("chat", e));

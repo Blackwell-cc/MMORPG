@@ -385,6 +385,7 @@ export const S2C = {
   storageResult: "storageResult",
   /** (แชมป์ เพิ่ม 16 ธ.ค. G1.2) ตัวละครนี้ยังไม่ได้ตั้งชื่อ: เปิดหน้าตั้งชื่อ · ส่งถึงเจ้าตัวหลังเข้าห้องทุกครั้งจนกว่าจะตั้งสำเร็จ · ดู NameRequiredEvent */
   nameRequired: "nameRequired",
+  nameChecked: "nameChecked",
   /** (แชมป์ เพิ่ม 16 ธ.ค. G1.2) คำตอบของ C2S.chooseName · ดู NameResult */
   nameResult: "nameResult",
   /** (G10.2 แชมป์ 16 ธ.ค.) สถานะบทสอนของผู้เล่นคนนี้ ส่งตอนเข้าห้อง ต่อใหม่ และทุกครั้งที่ขั้นหรือตัวนับเปลี่ยน · ดู TutorialEvent */

@@ -19,7 +19,7 @@ import {
   type TutorialResult,
 } from "@upclass/shared";
 import { ITEM } from "@upclass/shared/data/items.ts";
-import { NPC_BY_ID } from "@upclass/shared/data/npcs.ts";
+import { NPC_BY_ID, TALK_RANGE } from "@upclass/shared/data/npcs.ts";
 import { FIRST_STEPS_QUEST } from "@upclass/shared/data/quests.ts";
 import { MEADOW_01 } from "@upclass/shared/data/maps.ts";
 import { TOWN_01 } from "@upclass/shared/data/town-01.ts";
@@ -314,9 +314,9 @@ test("G10.2 หัวหน้าตัดสิน: เกมจริงให
   const c = watch(sdk, playerId);
   await until(() => c.tutorials.length > 0, "ได้บทสอน");
   const me = town.state.players.get(sdk.sessionId)!;
-  assert.ok(Math.hypot(me.x - guild.x, me.y - guild.y) < 60, `ยืนหน้ากิลด์ (${me.x.toFixed(0)}, ${me.y.toFixed(0)})`);
+  assert.ok(Math.hypot(me.x - guild.x, me.y - guild.y) <= TOWN_01.spawn.clearRadius, `ยืนหน้ากิลด์ (${me.x.toFixed(0)}, ${me.y.toFixed(0)})`);
   assert.equal(tutorialOf(c)!.step, "join-guild");
-  assert.ok(Math.hypot(me.x - CLERK.x, me.y - CLERK.y) < 300, "เจ้าหน้าที่กิลด์อยู่ใกล้ เดินไม่กี่ก้าว");
+  assert.ok(Math.hypot(me.x - CLERK.x, me.y - CLERK.y) <= TALK_RANGE, "กด E ที่จุดเกิดเพื่อคุยกับมีนาได้ทันที");
   await leave(c);
 
   // ตัวละครเดิมที่อยู่ทุ่ง: เข้าทุ่งได้ตามเดิม

@@ -15,7 +15,7 @@ export interface NameScreenHandlers {
 }
 
 const T = {
-  title: "ลงทะเบียนนักผจญภัย",
+  title: "นักผจญภัยคนใหม่",
   heading: "ตั้งชื่อตัวละคร",
   lead: "เพื่อนร่วมทางจะเห็นชื่อนี้เหนือหัวคุณ",
   label: "ชื่อตัวละคร",
@@ -214,7 +214,7 @@ function ensureStyle(): void {
   s.dataset.upclass = "name-screen";
   // ค่าจาก previews/guild-name/style.css (แบบ A) ที่ขนาด 1600×900 · พื้นหลังเป็นเกมที่มัวลง ไม่ใช่ภาพลาน (ไม่ได้อยู่ในรายการภาพของ handoff)
   s.textContent = `
-.nm-root{position:absolute;inset:0;z-index:40;overflow:hidden;background:radial-gradient(ellipse,#13262170,#061c20d6);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);font:500 20px/1.55 Prompt,Tahoma,sans-serif;color:#37291e;white-space:nowrap;user-select:none;-webkit-user-select:none}
+.nm-root{position:absolute;inset:0;z-index:58;overflow:hidden;background:radial-gradient(ellipse,#1326219c,#061c20ed);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);font:500 20px/1.55 Prompt,Tahoma,sans-serif;color:#37291e;white-space:nowrap;user-select:none;-webkit-user-select:none}
 .nm-root[hidden]{display:none}
 .nm-root *{box-sizing:border-box}
 .nm-stage{position:absolute;left:50%;top:50%;width:${DESIGN_W}px;height:${DESIGN_H}px;transform-origin:50% 50%;display:grid;place-items:center}

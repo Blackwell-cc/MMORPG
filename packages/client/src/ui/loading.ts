@@ -11,6 +11,8 @@ export function startArrival() {
   const meter = root.querySelector(".arrival-track")!;
   const retry = root.querySelector("button")!;
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let started = false;
+  let startedAt = 0;
   let percent = 0;
   let readyAt: number | undefined;
   let removed = false;
@@ -18,6 +20,7 @@ export function startArrival() {
 
   // Do not send movement or text to the client while its first frame is covered.
   const block = (e: KeyboardEvent) => {
+    if (e.target instanceof Element && e.target.closest(".nm-root")) return;
     if (e.ctrlKey || e.metaKey || e.altKey || e.key === "F5" || e.key === "F12" || e.target === retry) return;
     if (e.key === "Tab" && !retry.hidden) retry.focus();
     e.preventDefault();
@@ -25,10 +28,12 @@ export function startArrival() {
   };
   window.addEventListener("keydown", block, true);
   retry.onclick = () => location.reload();
-  const slow = window.setTimeout(() => {
+  const armRetry = () => window.setTimeout(() => {
+    if (!started) title.textContent = "ตรวจสอบตัวละครนานกว่าปกติ";
     label.textContent = "ใช้เวลาโหลดนานกว่าปกติ";
     retry.hidden = false;
   }, 30000);
+  let slow = armRetry();
   function close() {
     if (removed) return;
     removed = true;
@@ -44,7 +49,34 @@ export function startArrival() {
     root?.style.setProperty("--progress", percent + "%");
   }
   return {
-    assets: (fraction: number) => advance(arrivalPercent(fraction, false)),
+    // Do not start a map progress bar until the server has resolved the name.
+    waitForName(status: LinkStatus, check: "checking" | "ready" | "failed" | undefined, editing: boolean) {
+      if (removed || started) return false;
+      if (status !== "connected" && status !== "connecting") {
+        close();
+        return false;
+      }
+      if (editing) {
+        clearTimeout(slow);
+        root.classList.add("naming");
+        return true;
+      }
+      if (check === "failed") {
+        clearTimeout(slow);
+        title.textContent = "ตรวจสอบชื่อไม่สำเร็จ";
+        retry.hidden = false;
+        return true;
+      }
+      if (status !== "connected" || check === "checking") return true;
+      started = true;
+      startedAt = performance.now();
+      clearTimeout(slow);
+      slow = armRetry();
+      root.classList.remove("checking-name", "naming");
+      title.textContent = "เตรียมเข้าสู่เกม";
+      retry.hidden = true;
+      return false;
+    },
     close,
     tick(status: LinkStatus, locationName: string | undefined, coverage: number | undefined) {
       if (removed) return true;
@@ -55,7 +87,9 @@ export function startArrival() {
       if (leaving) return false;
       if (locationName && title.textContent !== locationName) title.textContent = locationName;
       const connected = status === "connected";
-      advance(arrivalPercent(1, connected, coverage));
+      const available = arrivalPercent(1, connected, coverage);
+      const elapsed = performance.now() - startedAt;
+      advance(reduced ? available : Math.min(available, Math.floor(elapsed / 6)));
       if (!connected || !locationName || coverage !== 1) {
         readyAt = undefined;
         return false;
@@ -63,7 +97,7 @@ export function startArrival() {
       // Require consecutive painted frames at the player's camera, not just a loaded manifest.
       const now = performance.now();
       readyAt ??= now;
-      if (now - readyAt < 80) return false;
+      if (now - readyAt < 120 || (!reduced && elapsed < 650)) return false;
       leaving = true;
       clearTimeout(slow);
       retry.hidden = true;

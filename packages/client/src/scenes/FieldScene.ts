@@ -7,6 +7,8 @@
 // - เลขดาเมจขึ้นครั้งเดียวต่อ (actionId, hitIndex, targetId)
 // - ทุกภาพผูกกับรหัสในสถานะ และสร้างใหม่จากสถานะทุกเฟรม จึงไม่วาดซ้ำแม้ต่อใหม่
 import Phaser from "phaser";
+import mageEntry from "../../playtest/mage-03.png?url";
+import archerEntry from "../../playtest/archer.png?url";
 import { startArrival } from "../ui/loading.ts";
 import { AutoControl } from "./auto-control.ts";
 import { distance as huntDistance, type HuntOrder } from "../logic/auto-hunt.ts";
@@ -487,17 +489,25 @@ export class FieldScene extends Phaser.Scene {
   }
 
   private arrival: ReturnType<typeof startArrival>;
+  private readonly meetClerk = {
+    label: "คุยกับมีนา", walking: false,
+    onPress: () => {
+      if (!this.talk?.isOpen && !this.board?.isOpen && this.npcInRange === "guild-clerk")
+        this.requestInteract("guild-clerk", performance.now(), this.link.status === "connected");
+    },
+  };
+  private showingClerkHelp = false;
+  private get canMeetClerk() {
+    return this.tutorial?.flow.event?.step === "join-guild" && this.npcInRange === "guild-clerk";
+  }
 
   preload(): void {
     this.arrival = startArrival();
-    if (this.arrival) this.load.on("progress", this.arrival.assets);
     this.preloadRenderer?.(this);
   }
 
   create(): void {
     if (this.arrival) {
-      this.load.off("progress", this.arrival.assets);
-      this.arrival.assets(1);
       this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.arrival.close);
     }
     const r = this.createRenderer(this);
@@ -522,7 +532,7 @@ export class FieldScene extends Phaser.Scene {
     this.naming = new NameControl(host, {
       link: this.link,
       newRequestId: () => this.newRequestId(),
-      notice: (text) => this.hud.notice(text, "good"),
+      notice: (text) => { if (!this.arrival) this.hud.notice(text, "good"); },
     });
     // (แชมป์ G10.19) บทสอนใช้ตัวติดตามภารกิจเดิม (G10-c6) จึงมีเฉพาะ HUD ที่มีตัวติดตาม
     if (this.hud.setQuests) {
@@ -530,10 +540,13 @@ export class FieldScene extends Phaser.Scene {
         link: this.link,
         newRequestId: () => this.newRequestId(),
         autoWalk: this.autoWalk,
-        bagOpen: () => this.hud.bagOpen?.() ?? false,
+        bagOpen: () => !!this.arrival || (this.hud.bagOpen?.() ?? false),
         openBag: () => this.hud.openBag?.(),
-        notice: (t, tone) => this.hud.notice(t, tone),
+        notice: (t, tone) => {
+          if (!this.canMeetClerk || tone !== "info") this.hud.notice(t, tone);
+        },
       });
+      this.tutorial.frame(); // Hold the first prompt until the arrival screen has closed.
     }
     this.autoWalk.onAutoWalkEnd = why => { if(why !== "arrived")this.pendingMainPoint=undefined; };
     this.mainQuest = new MainQuestControl({
@@ -677,7 +690,7 @@ export class FieldScene extends Phaser.Scene {
       act: (order,now) => this.huntInput(order,now),
     });
     this.wireShopActions();
-    this.applyMap(FIRST_MAP.id);
+    if (!this.arrival) this.applyMap(FIRST_MAP.id);
     if (this.flags.showFps) this.fpsBox = new FpsBox(host);
 
     // กล้อง V80 (เจ้าของอนุมัติ 13 ธ.ค.): 100% = สเกล 0.805 (1 หน่วยโลก = 0.805 พิกเซล CSS) ซูมเข้าด้วยล้อได้ถึง 150% (scenes/camera-zoom.ts)
@@ -861,11 +874,23 @@ export class FieldScene extends Phaser.Scene {
     this.frameGapMs = this.gapFrameAt === undefined ? 0 : now - this.gapFrameAt;
     this.gapFrameAt = now;
     this.measureFrame(now);
+    if (this.arrival?.waitForName(this.link.status, this.link.entryName, !!this.naming?.open)) {
+      const me = this.link.state?.players?.get(this.link.sessionId);
+      if (me?.mageTrial || me?.archerTrial) this.naming?.setRangedImage(me.archerTrial ? archerEntry : mageEntry);
+      this.keyTaps.clear();
+      return;
+    }
     this.frameMainQuest();
     if (this.tutorial) {
       this.tutorial.frame();
+      if (this.showingClerkHelp !== this.canMeetClerk) {
+        this.showingClerkHelp = this.canMeetClerk;
+        if (this.town) this.hud.setHelp(this.showingClerkHelp
+          ? "กด E คุยกับมีนา  ›  เลือก “เควส”  ›  อ่านรายละเอียดแล้วกด “รับเควส”"
+          : TH.helpTown);
+      }
       this.hud.setQuests?.(this.questTrackerLines());
-      this.hud.setQuestGuide?.(this.tutorial.ownsTracker ? this.tutorial.guide : this.mainQuest?.guide);
+      this.hud.setQuestGuide?.(this.canMeetClerk ? this.meetClerk : this.tutorial.ownsTracker ? this.tutorial.guide : this.mainQuest?.guide);
       // (แชมป์ G10.19) ! / ? เหนือหัว NPC ที่ขั้นนี้ต้องไปหา (เฉพาะในเมือง)
       this.world.setQuestMark?.(this.town ? this.tutorial.questMark : undefined);
     }
@@ -892,7 +917,9 @@ export class FieldScene extends Phaser.Scene {
     if (this.arrival) {
       const map = this.self && state?.mapId;
       const coverage = map ? (this.world.arrivalCoverage?.() ?? 1) : undefined;
-      if (this.arrival.tick(this.link.status, map ? mapNameOf(map) : undefined, coverage)) this.arrival = undefined;
+      if (this.arrival.tick(this.link.status, map ? mapNameOf(map) : undefined, coverage)) {
+        this.arrival = undefined;
+      }
     }
     this.playQueuedSwing(now);
     this.updateTelegraphs(serverNow, now);
@@ -1668,6 +1695,9 @@ export class FieldScene extends Phaser.Scene {
     const t = this.tutorial;
     if (!t?.ownsTracker) { const line=this.mainQuest?.line; return line?[line]:this.trackerLines; }
     const line = t.questLine;
+    if (line && this.canMeetClerk) {
+      return [{ ...line, objective: "กด E คุยกับมีนาเพื่อรับเควส" }];
+    }
     return line ? [line] : [];
   }
 

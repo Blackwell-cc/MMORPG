@@ -145,6 +145,7 @@ export interface LinkEvents {
 
 export interface GameLink {
   readonly status: LinkStatus;
+  readonly entryName?: "checking" | "ready" | "failed";
   /** รหัสในห้องของเรา (คีย์ใน players) ว่างก่อนเข้าห้อง */
   readonly sessionId: string;
   readonly state: FieldStateLike | undefined;

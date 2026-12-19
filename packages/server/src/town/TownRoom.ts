@@ -253,6 +253,9 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const { progress, ticket, growth, equipped, mageTrial, archerTrial } = client.auth as TownAuth;
     this.now = this.readClock();
     // ตรวจซ้ำ (ระหว่าง onAuth กับตอนนี้อาจมีห้องอื่นรับตัวละครไป) · จากบรรทัดนี้ถึง sit ห้ามมี await
+    // Preserve transfer points and returning players' existing map.
+    const firstVisit = !ticket && !!getServices().tutorial &&
+      (await worldStore().getLastMap(progress.playerId)) === null;
     assertNotElsewhere(progress.playerId, this.roomId);
     const existing = this.runtimeByPlayerId(progress.playerId);
     let rt: TownRuntime;
@@ -264,7 +267,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
       rt = this.takeOver(existing, client.sessionId);
       live?.leave(CLOSE_CODE_MOVED);
     } else {
-      rt = this.createRuntime(client.sessionId, progress, ticket, growth);
+      rt = this.createRuntime(client.sessionId, progress, ticket, growth, firstVisit);
       rt.state.mageTrial = mageTrial;
       rt.state.archerTrial = archerTrial;
       syncGear(rt.state.gear, equipped, equipmentClassOf(rt.state));
@@ -348,15 +351,21 @@ export class TownRoom extends Room<{ state: FieldState }> {
     return this.cfg.manualClock ? this.cfg.manualClock.t : Date.now();
   }
 
-  private spawnPoint(): Point {
+  private spawnPoint(firstVisit: boolean): Point {
     const { layout, collision, playerSpawnJitter: j } = this.cfg;
     const r = PLAYER.bodyRadius;
+    const clerk = firstVisit && NPC_BY_ID.get("guild-clerk");
+    if (clerk) {
+      const at = nearestFree(collision, clerk.x - 111 + randomBetween(this.rng, -8, 8),
+        clerk.y + 42 + randomBetween(this.rng, -12, 12), r);
+      if (distance(at, clerk) <= TALK_RANGE) return at;
+    }
     const x = clamp(layout.spawn.x + randomBetween(this.rng, -j, j), r, collision.width - r);
     const y = clamp(layout.spawn.y + randomBetween(this.rng, -j, j), r, collision.height - r);
     return nearestFree(collision, x, y, r);
   }
 
-  private createRuntime(sessionId: string, progress: PlayerProgress, ticket: string | null, growth: GrowthLoad): TownRuntime {
+  private createRuntime(sessionId: string, progress: PlayerProgress, ticket: string | null, growth: GrowthLoad, firstVisit: boolean): TownRuntime {
     const st = new PlayerState();
     st.jobLevel = growth.jobLevel;
     st.id = progress.playerId;
@@ -376,7 +385,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
       desk: this.desk,
     });
     this.lastRedeem.set(progress.playerId, arrival.result);
-    const at = arrival.at ?? this.spawnPoint();
+    const at = arrival.at ?? this.spawnPoint(firstVisit);
     st.x = at.x;
     st.y = at.y;
     return {

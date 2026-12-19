@@ -191,3 +191,13 @@
   #arrival.leaving, .arrival-fill { transition: none }
   .arrival-fill::before { animation: none }
 }
+
+/* The name check and editor precede the actual map load. */
+#arrival.checking-name .arrival-track,
+#arrival.checking-name .arrival-readout,
+#arrival.naming .arrival-caption { display: none }
+#arrival.checking-name:not(.naming) { background: radial-gradient(ellipse, #173a32, #081c1e) }
+#arrival.checking-name:not(.naming) .arrival-landscape { visibility: hidden }
+#arrival.checking-name .arrival-caption { bottom: 47% }
+#arrival.checking-name h1 { font-size: clamp(15px, 1.3vw, 21px) }
+#arrival.naming .arrival-landscape img { filter: blur(4px) brightness(.7) }
