@@ -27,7 +27,8 @@ test("parseSoundSettings: ไม่มีค่า/ค่าเสีย ใช�
 
 test("soundGroup: ฝีเท้า · เก็บของ/ของตก/เลเวลอัป · ที่เหลือ (รวมโจมตีของมอนและท่าใหม่) เป็นต่อสู้และสกิล", () => {
   assert.equal(soundGroup("step"), "steps");
-  for (const k of ["collect", "softDrop", "levelUp"]) assert.equal(soundGroup(k), "pickup");
+  for (const k of ["collect", "softDrop", "levelUp", "buy", "sell", "potion", "quest", "deny", "warp"]) assert.equal(soundGroup(k), "pickup", k);
+  assert.equal(soundGroup("dash"), "combat");
   for (const k of ["basic", "sweep", "basicHit", "sweepHit", "charge", "slamWind", "slamLand", "warriorHurt", "death", "someNewSkill"]) {
     assert.equal(soundGroup(k), "combat", k);
   }

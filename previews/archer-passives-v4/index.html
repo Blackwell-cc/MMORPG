@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UPCLASS • นักธนู คลาส 1 • พาสซีฟอาชีพ</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
+  <linearGradient id="gold" x2=".3" y2="1"><stop stop-color="#fff6af"/><stop offset=".46" stop-color="#ffcd48"/><stop offset="1" stop-color="#de7021"/></linearGradient>
+  <linearGradient id="silver" x2=".7" y2="1"><stop stop-color="white"/><stop offset=".55" stop-color="#beffff"/><stop offset="1" stop-color="#64aada"/></linearGradient>
+  <radialGradient id="a"><stop stop-color="#f9be39"/><stop offset=".62" stop-color="#a7520e"/><stop offset="1" stop-color="#431723"/></radialGradient>
+  <radialGradient id="b"><stop stop-color="#fbce64"/><stop offset=".55" stop-color="#cc4036"/><stop offset="1" stop-color="#521135"/></radialGradient>
+  <radialGradient id="c"><stop stop-color="#38faca"/><stop offset=".6" stop-color="#078280"/><stop offset="1" stop-color="#032951"/></radialGradient>
+  <symbol id="art12" viewBox="0 0 80 80">
+    <rect width="80" height="80" fill="url(#a)"/>
+    <path fill="#fff2bc" d="M4 21Q20 4 43 22L76 6 58 30 78 23 56 47 15 37Z"/>
+    <path fill="#371c25" stroke="#ffcf61" stroke-width="2" d="M3 23Q29 39 46 29L75 14 61 32 76 27Q53 75 21 53L9 64 14 46Z"/>
+    <path fill="url(#gold)" d="M14 34Q41 48 67 29 36 68 14 34M7 67L24 55 38 62Z"/>
+    <circle cx="40" cy="42" r="14" fill="url(#gold)" stroke="#441a17" stroke-width="3"/>
+    <ellipse cx="41" cy="42" rx="6" ry="10" fill="#291525"/>
+    <path fill="white" d="m48 25 3 9 10 2-10 3-3 9-2-9-10-3 10-2ZM60 53l2 5 6 2-6 2-2 6-2-6-6-2 6-2Z"/>
+  </symbol>
+  <symbol id="art13" viewBox="0 0 80 80">
+    <rect width="80" height="80" fill="url(#b)"/>
+    <g fill="none" stroke="#ffdb68" stroke-width="3"><circle cx="29" cy="50" r="24"/><circle cx="29" cy="50" r="15"/><path d="M29 17v16M29 67v13M0 50h12M47 50h15"/></g>
+    <path fill="url(#gold)" stroke="#55191b" stroke-width="3" d="M44 25 49 10 70 1 68 12 79 11 65 33 55 36Z"/>
+    <path stroke="#481125" stroke-width="8" d="M30 51 69 10"/><path stroke="white" stroke-width="4" d="M30 51 69 10"/>
+    <path fill="url(#silver)" stroke="#591732" stroke-width="2" d="m18 61 14-31 6 12 11 5Z"/>
+    <path fill="white" d="m19 46 2 11 12 3-12 3-2 11-2-11-11-3 11-3ZM24 6l2 7 7 2-7 2-2 7-2-7-7-2 7-2Z"/>
+  </symbol>
+  <symbol id="art14" viewBox="0 0 80 80">
+    <rect width="80" height="80" fill="url(#c)"/>
+    <path d="M13 44C3 17 36 8 55 21L51 30 74 29 64 6 60 14C29-5-6 18 13 44Z" fill="url(#silver)" stroke="#073950" stroke-width="2"/>
+    <g transform="rotate(28 40 41)" stroke="#3a1d1b" stroke-width="2.5" stroke-linejoin="round">
+    <path fill="url(#gold)" d="M29 47 23 20 28 9 35 17 31 46 35 44 37 13 44 3 50 15 43 44 47 45 56 14 66 9 65 23 52 48Z"/>
+    <path d="M28 10 31 45M44 5l-6 43M65 10 49 47" fill="none"/>
+    <path fill="#8d3926" d="M26 37 55 35 49 73 30 73Z"/><path fill="url(#gold)" d="M22 32 58 32 58 43 22 43ZM29 68H51V74H29Z"/>
+    <path fill="url(#silver)" d="m40 44 7 9-7 11-7-11Z"/>
+    </g>
+    <path d="M67 36Q78 65 28 60L34 52 9 58 23 77 24 68Q86 78 67 36" fill="url(#silver)" stroke="#063c4e" stroke-width="2"/>
+    <path fill="white" d="m61 47 2 8 10 2-10 2-2 9-2-9-9-2 9-2Z"/>
+  </symbol>
+</defs></svg>
+<main>
+<header>
+  <div class="portrait"></div>
+  <div class="title"><b>UPCLASS ONLINE</b><h1>ผังสกิลนักธนู <span>คลาส 1</span></h1></div>
+  <div class="points"><span>แต้มคงเหลือ</span><strong id="left"></strong><select id="budget" aria-label="งบแต้มทดลอง"><option value="12">จาก 12</option><option value="24">จาก 24</option><option value="49">จาก 49</option></select></div>
+</header>
+<nav id="examples" aria-label="ชุดทดลอง"></nav>
+<div class="layout">
+<section class="tree">
+  <div class="section"><h2>พาสซีฟอาชีพ</h2><span>ใช้ร่วมกันทั้ง 3 ธาตุ</span></div>
+  <div id="shared"></div>
+  <div class="section"><h2>สกิลธาตุ</h2><span>เลือกไอคอนเพื่อดูเงื่อนไข</span></div>
+  <div id="elements"></div>
+</section>
+<aside id="detail" aria-live="polite"></aside>
+</div>
+<footer><span>ผังทดลอง 04 &nbsp;·&nbsp; ไม่มีผลกับตัวละครในเกม</span><span>ท่าหลักเริ่มฟรี Lv.1 &nbsp;·&nbsp; ทุกระดับที่เพิ่มใช้ 1 แต้ม</span></footer>
+</main>
+<script src="plan.js"></script>
+<script src="ui.js"></script>
+</body></html>

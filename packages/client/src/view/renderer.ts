@@ -205,6 +205,8 @@ export interface WorldRenderer {
   playLevelUp?(actorId: string): void;
   /** ภาพของลอยเข้าตัวหลังเซิร์ฟเวอร์ยืนยันว่าเก็บสำเร็จ เรียกครั้งเดียวต่อคำขอ */
   playPickup?(spec: { at: Vec2; itemTypeId: string; actorId: string }): void;
+  /** (G16.40) เสียงของตัวเรา ตรงกลาง: dash buy sell potion quest deny warp */
+  playSound?(kind: string): void;
   /** ท่าของมอนที่ไม่มีวงเตือน (เช่น สไลม์เบียด) elapsedMs = ท่าเริ่มไปแล้วกี่มิลลิวินาที */
   playMonsterMove?(spec: { actorId: string; moveId: string; elapsedMs: number; targetId?: string }): void;
   /**
