@@ -13,6 +13,23 @@ const approved: Record<string, [string, string]> = {
   "top.traveler-outfit": ["เสื้อนักเดินทาง", "trainee-drop-icons/traveler-outfit"],
   "bottom.traveler-pants": ["กางเกงนักเดินทาง", "trainee-drop-icons/traveler-pants"],
 };
+/** (G7.59) ไฟล์ชุด 03 ในเกมย่อจากต้นฉบับที่รับแล้ว: บันทึก sha256 ต้นฉบับ → ไฟล์ย่อ และขนาด */
+type Shrunk = { file: string; source: string; sourceSha256: string; sourceSize: number[]; size: number[]; sha256: string };
+const shrunk = (JSON.parse(readFileSync(new URL("../public/art/outfit03/SOURCE.json", import.meta.url), "utf8")) as { files: Shrunk[] }).files;
+const sha = (b: Buffer) => createHash("sha256").update(b).digest("hex");
+function checkShrunk(file: string, source: string, size?: number[]) {
+  const row = shrunk.find((r) => r.file === file);
+  assert.ok(row, file + " ไม่มีใน SOURCE.json");
+  assert.equal(row.source, source, file);
+  assert.equal(sha(readFileSync(new URL("../../../" + source, import.meta.url))), row.sourceSha256, file + " ต้นฉบับเปลี่ยน");
+  const png = readFileSync(new URL("../public/art/outfit03/" + file, import.meta.url));
+  assert.equal(sha(png), row.sha256, file);
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], row.size, file);
+  if (size) assert.deepEqual(row.size, size, file);
+  // ย่อ ไม่ขยาย และคงสัดส่วน (ต่างกันไม่เกิน 1 พิกเซลจากการปัดขึ้น)
+  assert.ok(row.size[0]! <= row.sourceSize[0]! && row.size[1]! <= row.sourceSize[1]!, file);
+  assert.ok(Math.abs(row.size[1]! - (row.size[0]! * row.sourceSize[1]!) / row.sourceSize[0]!) <= 1, file);
+}
 const manifestPath = fileURLToPath(new URL("../../../art/final/items-v93/manifest.json", import.meta.url));
 const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as { items: { id: string; label: string; status: string; sha256: string; cell: number[] }[] };
 
@@ -26,8 +43,7 @@ test("(อุปกรณ์ ขั้น B) ไอคอน 17 ชิ้น: �
       const url = "/art/outfit03/" + id + ".png";
       assert.equal(ITEM_TYPES[type]?.name, name);
       for (const size of [48, 64]) assert.deepEqual(pickItemIcon(type, size), { kind: "art", url });
-      const icon = readFileSync(new URL("../public" + url, import.meta.url));
-      assert.ok(icon.equals(readFileSync(new URL("../../../art/proposals/" + source + ".png", import.meta.url))));
+      checkShrunk(id + ".png", "art/proposals/" + source + ".png", [256, 256]);
       continue;
     }
     const item = manifest.items.find((i) => i.id === id);
@@ -42,15 +58,13 @@ test("(อุปกรณ์ ขั้น B) ไอคอน 17 ชิ้น: �
   }
 });
 
-test("outfit 03: each rig uses the approved transparent layers", () => {
+test("outfit 03: each rig uses the approved transparent layers (G7.59 ย่อจากต้นฉบับ ไม่วาดใหม่)", () => {
   const sources = {
     oakBand: "trainee-headwear/oak",
     travelBody: "trainee-slots/body",
     travelLegs: "trainee-slots/legs",
     travelAtlas: "meadow-trailwear/03",
   };
-  for (const [key, path] of Object.entries(sources)) {
-    const png = readFileSync(new URL("../public/art/outfit03/" + key + ".png", import.meta.url));
-    assert.ok(png.equals(readFileSync(new URL("../../../previews/" + path + ".png", import.meta.url))), key);
-  }
+  for (const [key, path] of Object.entries(sources)) checkShrunk(key + ".png", "previews/" + path + ".png", key === "oakBand" ? [250, 125] : [285, 328]);
+  assert.equal(shrunk.length, 7);
 });
