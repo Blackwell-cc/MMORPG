@@ -31,13 +31,13 @@
   "localMultiplayerVerified": true,
   "verificationReport": "coord/codex-main-check-2026-12-13.md",
   "friendBeta": {
-    "task": "G5.43",
-    "version": "10015807",
+    "task": "G6.53",
+    "version": "fba069b2",
     "verifiedOn": "2026-12-20",
     "deployed": true,
     "onlineVerified": true,
-    "scope": "Invite-only temporary HTTPS. Mage 03 selector, five Mage asset hashes and invite gate verified. Field casting, HUD and equipment checked on separate QA data.",
+    "scope": "Invite-only beta. Public HTTPS health, bundle and seven equipment PNG endpoints verified. Both rooms, set effects and SQLite tested in isolation without a live player login.",
     "externalFriendPlaytestVerified": false,
-    "report": "coord/star-mage-543.md"
+    "report": "coord/forest-stairs-live.md"
   }
 }
