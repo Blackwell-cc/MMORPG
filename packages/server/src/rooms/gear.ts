@@ -3,21 +3,22 @@
 // ใช้ทั้งห้องทุ่ง (FieldRoom) และเมือง (TownRoom): ตอนเข้าห้อง (onAuth อ่านมาก่อน) และทุกครั้งที่อ่านกระเป๋า (InventorySnapshot มี equipped)
 import type { MapSchema } from "@colyseus/schema";
 import { isEquipSlot, type EquippedItem, type InventorySnapshot } from "@upclass/shared";
+import { activeEquipment, equipmentClassOf, type EquipmentClass } from "@upclass/shared/data/equipment.ts";
 import { inventorySnapshot } from "../items/inventory-snapshot.ts";
 import type { ServerServices } from "../services.ts";
 import type { PlayerState } from "./state.ts";
 
 /** ทำให้ gear ตรงกับของที่สวม: ช่องที่ไม่ได้สวมลบคีย์ทิ้ง · ตั้งเฉพาะช่องที่เปลี่ยน (ไม่มีอะไรเปลี่ยน = ไม่ส่งอะไรเพิ่ม) */
-export function syncGear(gear: MapSchema<string>, equipped: readonly EquippedItem[]): void {
+export function syncGear(gear: MapSchema<string>, equipped: readonly EquippedItem[], role: EquipmentClass): void {
   const want = new Map<string, string>();
-  for (const e of equipped) if (isEquipSlot(e.slot) && e.itemTypeId) want.set(e.slot, e.itemTypeId);
+  for (const e of equipped) if (isEquipSlot(e.slot) && e.itemTypeId && activeEquipment(e.slot, e.itemTypeId, role)) want.set(e.slot, e.itemTypeId);
   for (const slot of [...gear.keys()]) if (!want.has(slot)) gear.delete(slot);
   for (const [slot, itemTypeId] of want) if (gear.get(slot) !== itemTypeId) gear.set(slot, itemTypeId);
 }
 
 /** เปิดหน้าใหม่รับช่วงตัวละคร (PlayerState ตัวใหม่): ลอกของที่สวมจากตัวเดิม */
 export function copyGear(from: PlayerState, to: PlayerState): void {
-  syncGear(to.gear, [...from.gear.entries()].map(([slot, itemTypeId]) => ({ slot, itemTypeId, stackId: "" }) as EquippedItem));
+  syncGear(to.gear, [...from.gear.entries()].map(([slot, itemTypeId]) => ({ slot, itemTypeId, stackId: "" }) as EquippedItem), equipmentClassOf(to));
 }
 
 /**
@@ -36,7 +37,7 @@ export class GearReads {
     if (ticket > this.applied) {
       this.applied = ticket;
       const state = target();
-      if (state) syncGear(state.gear, inventory.equipped ?? []);
+      if (state) syncGear(state.gear, inventory.equipped ?? [], equipmentClassOf(state));
     }
     return inventory;
   }

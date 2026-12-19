@@ -15,6 +15,8 @@ import { ITEM } from "@upclass/shared/data/items.ts";
 import { TOWN_01, type MapLayout } from "@upclass/shared/data/maps.ts";
 import { NPC_BY_ID } from "@upclass/shared/data/npcs.ts";
 import { ROOM_TOWN, TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
+import { setTrialClasses } from "../../src/trial-classes.ts";
+import { playtestIdentity } from "../../src/rooms/mage.ts";
 import { createServer } from "../../src/app.ts";
 import { createEquipmentService } from "../../src/items/equipment-service.ts";
 import { createDurableServices, type DurableServices } from "../../src/persistence/index.ts";
@@ -76,23 +78,23 @@ function watch(sdk: SdkRoom, playerId: string): Client {
   return c;
 }
 
-async function enterTown(playerKey: string, overrides: TownRoomOverrides = {}): Promise<{ room: TownRoom; c: Client; me: { level: number } }> {
+async function enterTown(playerKey: string, overrides: TownRoomOverrides = {}, trial: { mageTrial?: boolean; archerTrial?: boolean } = {}): Promise<{ room: TownRoom; c: Client; me: { level: number } }> {
   const clock: ManualClock = { t: 3_000_000 };
   configureTownRoom({ manualClock: clock, random: () => 0.5, playerSpawnJitter: 0, ...overrides });
   const room = (await colyseus.createRoom(ROOM_TOWN, {})) as unknown as TownRoom;
-  const { playerId } = await services.save.loadOrCreatePlayer(playerKey, "Smith");
+  const { playerId } = await services.save.loadOrCreatePlayer(playtestIdentity(playerKey, trial).playerKey, "Smith");
   await services.world.setLastMap(playerId, TOWN_MAP_ID);
-  const sdk = (await colyseus.sdk.joinById(room.roomId, { playerKey, name: "Smith" })) as SdkRoom;
+  const sdk = (await colyseus.sdk.joinById(room.roomId, { ...trial, playerKey, name: "Smith" })) as SdkRoom;
   const c = watch(sdk, playerId);
   await (sdk as any).waitForInitialState();
   await until(() => c.inventories.length > 0, "ได้กระเป๋าตอนเข้าเมือง");
   return { room, c, me: room.state.players.get(sdk.sessionId)! };
 }
 
-async function enterField(playerKey: string): Promise<{ room: FieldRoom; c: Client; me: any }> {
+async function enterField(playerKey: string, trial: { mageTrial?: boolean; archerTrial?: boolean } = {}): Promise<{ room: FieldRoom; c: Client; me: any }> {
   const { room } = await makeRoom(colyseus, FIELD);
-  const { playerId } = await services.save.loadOrCreatePlayer(playerKey, "User");
-  const sdk = (await colyseus.sdk.joinById(room.roomId, { playerKey, name: "User" })) as SdkRoom;
+  const { playerId } = await services.save.loadOrCreatePlayer(playtestIdentity(playerKey, trial).playerKey, "User");
+  const sdk = (await colyseus.sdk.joinById(room.roomId, { ...trial, playerKey, name: "User" })) as SdkRoom;
   const c = watch(sdk, playerId);
   await (sdk as any).waitForInitialState();
   await until(() => c.inventories.length > 0, "ได้กระเป๋าตอนเข้าทุ่ง");
@@ -318,4 +320,65 @@ test("ปิดเปิดเซิร์ฟเวอร์: ของที่
   const field = await enterField(KEY);
   assert.equal(field.c.inventories.at(-1)!.equipped!.length, 2, "ทุ่งก็ส่ง equipped ตอนเข้า");
   await field.c.sdk.leave();
+});
+
+for (const zone of ["town", "field"] as const) {
+  for (const role of ["mage", "archer", "warrior"] as const) {
+    test(`G7.61 ${zone} ${role}: common outfit and protected hand slots`, async () => {
+      const before = setTrialClasses(true);
+      const trial = { mageTrial: role === "mage", archerTrial: role === "archer" };
+      const key = `fit-${zone}-${role}`;
+      try {
+        const room = zone === "town" ? await enterTown(key, {}, trial) : await enterField(key, trial);
+        const { c } = room;
+        try {
+          const state = room.room.state.players.get(c.sdk.sessionId)!;
+          assert.equal(state.mageTrial, trial.mageTrial);
+          assert.equal(state.archerTrial, trial.archerTrial);
+          for (const id of [CAP, ITEM.travelerOutfit, ITEM.travelerPants]) {
+            const stack = await give(c.playerId, id);
+            assert.equal((await equip(c, "wear-" + stack, stack)).msg.ok, true);
+            assert.equal(state.gear.get(equipmentOf(id)!.slot), id);
+          }
+          for (const id of [SHIELD, SWORD]) {
+            const stackId = await give(c.playerId, id);
+            const slot = equipmentOf(id)!.slot;
+            const reply = (await ask<EquipResult>(c, C2S.equip, {
+              requestId: "hand-" + stackId, stackId, role: "warrior", mageTrial: false, archerTrial: false,
+            })).msg;
+            const allowed = role === "warrior";
+            assert.equal(reply.ok, allowed);
+            if (!allowed) assert.equal(reply.reason, "not-equippable");
+            assert.equal(stackIds(await bagOf(c.playerId)).includes(stackId), !allowed);
+            assert.equal(state.gear.get(slot), allowed ? id : undefined);
+            assert.equal(reply.inventory.equipped?.some(e => e.stackId === stackId), allowed);
+          }
+          assert.equal(state.gear.size, role === "warrior" ? 5 : 3);
+        } finally { await c.sdk.leave(); }
+      } finally { setTrialClasses(before); }
+    });
+  }
+}
+
+test("G7.61 old Mage shield is inactive, removable and cannot be re-equipped", async () => {
+  const previous = setTrialClasses(true);
+  try {
+    const key = "legacy-mage";
+    const trial = { mageTrial: true };
+    const { playerId } = await services.save.loadOrCreatePlayer(playtestIdentity(key, trial).playerKey, "User");
+    const stackId = await give(playerId, SHIELD);
+    const legacy = await services.equipment!.answer({ requestId: "legacy", playerId, kind: "equip", stackId, role:"warrior", level: 1, dead: false });
+    assert.equal(legacy.ok, true);
+    const { c, me } = await enterField(key, trial);
+    try {
+      assert.equal(me.gear.has("left-hand"), false);
+      assert.equal(c.inventories.at(-1)?.equipped?.[0]?.stackId, stackId);
+      const cloth = await give(playerId, CAP);
+      assert.equal((await equip(c, "wear-cap", cloth)).msg.ok, true);
+      assert.equal(me.gear.has("left-hand"), false);
+      assert.equal((await unequip(c, "safe-remove", "left-hand")).msg.ok, true);
+      assert.equal((await equip(c, "retry", stackId)).msg.reason, "not-equippable");
+      assert.deepEqual(stackIds(await bagOf(playerId)), [stackId]);
+    } finally { await c.sdk.leave(); }
+  } finally { setTrialClasses(previous); }
 });

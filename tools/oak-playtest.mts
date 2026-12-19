@@ -15,6 +15,7 @@ if (process.env.UPCLASS_ENV === "production") throw Error("Local playtest only")
 // Only this loopback process uses guaranteed outfit drops. Keep existing references
 // held by the monster definitions, including the level variants.
 for (const [species, id] of Object.entries({
+  ...(process.argv.includes("--hands") ? { "pebble-crab": ITEM.travelerShield } : {}),
   "leaf-slime": ITEM.leatherCap, puffcap: ITEM.travelerPants, "sprout-bun": ITEM.travelerOutfit,
 })) {
   const rows = MEADOW_DROPS[species];
@@ -22,18 +23,19 @@ for (const [species, id] of Object.entries({
   if (!rows || !gear) throw Error("Missing drop: " + id);
   Array.prototype.splice.call(rows, 0, rows.length, { ...gear, chance: 1 });
 }
-const host = "127.0.0.1", port = 2586;
+const hands = process.argv.includes("--hands");
+const host = "127.0.0.1", port = hands ? 2588 : 2586;
 const path = (part: string) => fileURLToPath(new URL("../" + part, import.meta.url));
 process.env.UPCLASS_PLAYTEST = "1";
 process.env.UPCLASS_PLAYTEST_PORT = String(port);
 setPlaytest(true);
 setCombatStats(combatStatsFromEnv());
 const file = resolvePlaytestSaveFile({
-  ...process.env, UPCLASS_PLAYTEST_SAVE_FILE:path("packages/server/data/oak-outfit-03.sqlite"),
+  ...process.env, UPCLASS_PLAYTEST_SAVE_FILE:path(hands ? "packages/server/data/hand-classes.sqlite" : "packages/server/data/oak-outfit-03.sqlite"),
 }, DEFAULT_SAVE_FILE);
 const services = withPlaytestStart(createDurableServices(file));
 const game = createServer(services);
-const client = await vite({ root:path("packages/client"), server:{ host, port:5356, strictPort:true } });
+const client = await vite({ root:path("packages/client"), server:{ host, port:hands ? 5358 : 5356, strictPort:true } });
 game.onShutdown(async () => { await client.close(); await services.save.close(); });
 await game.listen(port,host);
 await client.listen();
