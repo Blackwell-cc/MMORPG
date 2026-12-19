@@ -1,6 +1,7 @@
 const catalog = [
   {
     "icon": "bow",
+    "previousLevel": 5,
     "item": {
       "itemTypeId": "weapon.acorn-bow",
       "name": "ธนูปีกด้วงลูกโอ๊ก",
@@ -10,14 +11,14 @@ const catalog = [
       "itemTypeId": "weapon.acorn-bow",
       "hand": "bow",
       "slot": "left-hand",
-      "minLevel": 5,
+      "minLevel": 10,
       "status": "experimental"
     },
     "roles": [
       "archer"
     ],
     "stats": {
-      "atk": 5
+      "atk": 7
     },
     "grade": "common",
     "sell": 50,
@@ -34,6 +35,7 @@ const catalog = [
   },
   {
     "icon": "staff",
+    "previousLevel": 1,
     "item": {
       "itemTypeId": "weapon.leaf-staff",
       "name": "คทาหยดใบอ่อน",
@@ -43,14 +45,14 @@ const catalog = [
       "itemTypeId": "weapon.leaf-staff",
       "hand": "staff",
       "slot": "right-hand",
-      "minLevel": 1,
+      "minLevel": 10,
       "status": "experimental"
     },
     "roles": [
       "mage"
     ],
     "stats": {
-      "matk": 3
+      "matk": 6
     },
     "grade": "common",
     "sell": 30,
@@ -67,6 +69,7 @@ const catalog = [
   },
   {
     "icon": "book",
+    "previousLevel": 2,
     "item": {
       "itemTypeId": "offhand.puffcap-book",
       "name": "ตำราสปอร์ปุ๊กปิ๊ก",
@@ -76,14 +79,14 @@ const catalog = [
       "itemTypeId": "offhand.puffcap-book",
       "hand": "spellbook",
       "slot": "left-hand",
-      "minLevel": 2,
+      "minLevel": 10,
       "status": "experimental"
     },
     "roles": [
       "mage"
     ],
     "stats": {
-      "maxMp": 8
+      "maxMp": 12
     },
     "grade": "common",
     "sell": 25,

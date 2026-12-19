@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import {writeFileSync,readFileSync} from 'node:fs'
+import {CLASS_MIN} from '../meadow-equip-levels/policy.ts'
 import {candidates} from './drops.ts'
 import {rollDrops} from '../../packages/shared/src/rules/combat.ts'
 import {EQUIPMENT, activeEquipment, type EquipmentClass} from '../../packages/shared/src/data/equipment.ts'
@@ -65,13 +66,13 @@ try {
     const worn=await s.equipment.getEquipped(playerId)
     assert.ok(worn.some(v=>v.slot===equipment.slot && v.itemTypeId===id))
     if(role==='archer') {
-      assert.ok((await s.equipment.answer({playerId,requestId:request(),kind:'unequip',slot:equipment.slot,role,level:5,dead:false})).ok)
+      assert.ok((await s.equipment.answer({playerId,requestId:request(),kind:'unequip',slot:equipment.slot,role,level:CLASS_MIN,dead:false})).ok)
     }
     console.log(id,role,equipment.slot,(p*100).toFixed(4)+'%')
   }
   assert.equal((await s.equipment.getEquipped(playerId)).length,2)
   for(const slot of ['right-hand','left-hand'] as const){
-    assert.ok((await s.equipment.answer({playerId,requestId:request(),kind:'unequip',slot,role:'mage',level:5,dead:false})).ok)
+    assert.ok((await s.equipment.answer({playerId,requestId:request(),kind:'unequip',slot,role:'mage',level:CLASS_MIN,dead:false})).ok)
     assert.equal((await s.equipment.getEquipped(playerId)).length,slot==='right-hand'?1:0)
   }
   assert.equal((await s.save.getInventory(playerId)).length,3)
