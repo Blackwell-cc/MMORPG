@@ -54,7 +54,7 @@ export function drawTownTag(
   now: number,
   key: string,
   mark?: "accept" | "report",
-): void {
+): number {
   const person = tag.kind === "talk";
   const { x, y } = tag;
   c.save();
@@ -114,4 +114,5 @@ export function drawTownTag(
     c.fillText(key, kx + 15, y + 0.5);
   }
   c.restore();
+  return width;
 }

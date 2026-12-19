@@ -70,7 +70,7 @@ import { NpcArtView } from "../town/npc-view.ts";
 import { drawTownTag, QUEST_MARK_HIT, questMarkCenter } from "../town/town-tags.ts";
 import { plateLabel, type QuestMarkKind } from "../../logic/tutorial.ts";
 import { shownMarkers } from "../../logic/town-markers.ts";
-import { stackPlates, type Plate } from "../../logic/nameplates.ts";
+import { stackPlates, type Plate, type PlateBounds } from "../../logic/nameplates.ts";
 import { overheadMpFraction, type OwnMp } from "../../logic/overhead-mp.ts";
 import { WALK_MARKER, type WalkMarkerResult, type WalkMarkerView } from "../../logic/walk-marker.ts";
 import { groupVolume, PREVIEW_CUE, SOUND_GROUPS, soundGroup, soundSettings, type SoundGroup, type SoundSettings } from "../../logic/sound-settings.ts";
@@ -252,6 +252,7 @@ export class ArtWorld implements WorldRenderer {
   private labelZoom = 1;
   /** (แชมป์ G10.19) เครื่องหมายเควสปัจจุบัน และกรอบคลิกของมันในพิกัดโลก (วัดตอนวาด) */
   private questMarkSpec?: { npcId: string; kind: QuestMarkKind };
+  private readonly townTagBounds: PlateBounds[] = [];
   private questMarkHit?: { npcId: string; x: number; y: number; hw: number; hh: number };
   /** (G9.25) กรอบ HUD บนจอ ให้ป้ายประตูหมู่บ้านหลบ */
   private hudFrames: () => readonly ScreenRect[] = () => [];
@@ -1240,10 +1241,11 @@ export class ArtWorld implements WorldRenderer {
    * ตำแหน่งป้ายจาก manifest ของ Codex · ตัวที่อยู่ในระยะกดแสดงปุ่ม E
    */
   private drawTownTags(ctx: CanvasRenderingContext2D, view: Phaser.Geom.Rectangle, now: number): void {
+    this.townTagBounds.length = 0;
+    this.questMarkHit = undefined;
     const markers = this.props?.art?.markers;
     if (!markers?.length || !this.layout) return;
     const npcs = [...this.npcs];
-    this.questMarkHit = undefined;
     const tags = shownMarkers(
       markers,
       npcs.map((n) => n.init),
@@ -1258,9 +1260,21 @@ export class ArtWorld implements WorldRenderer {
       const npc = t.npcId ? npcs.find((n) => n.init.id === t.npcId) : undefined;
       const mark = t.npcId && this.questMarkSpec?.npcId === t.npcId ? this.questMarkSpec.kind : undefined;
       const tag = t.npcId ? { ...t, label: plateLabel(t.npcId, t.label) } : t;
-      atScreenSize(ctx, t.x, t.y, this.labelZoom, () => drawTownTag(ctx, tag, !!npc?.inRange, now, "E", mark));
+      const z = this.labelZoom > 0 ? this.labelZoom : 1;
+      atScreenSize(ctx, t.x, t.y, z, () => {
+        const width = drawTownTag(ctx, tag, !!npc?.inRange, now, "E", mark);
+        if (!npc) return;
+        // Keep the clickable NPC tag and quest marker anchored. Lift overlapping player bars.
+        const reserve = (left: number, top: number, right: number, bottom: number) => {
+          this.townTagBounds.push({
+            left: toDemo(t.x + left / z), right: toDemo(t.x + right / z),
+            top: toDemo(t.y + top / z), bottom: toDemo(t.y + bottom / z),
+          });
+        };
+        reserve(-width / 2, -21, width / 2 + (npc.inRange ? 40 : 0), 21);
+        if (mark) reserve(-21, questMarkCenter(0) - 21, 21, questMarkCenter(0) + 21);
+      });
       if (mark && t.npcId) {
-        const z = this.labelZoom > 0 ? this.labelZoom : 1;
         const c = questMarkCenter(t.y);
         this.questMarkHit = { npcId: t.npcId, x: t.x, y: t.y + (c - t.y) / z, hw: QUEST_MARK_HIT.w / 2 / z, hh: QUEST_MARK_HIT.h / 2 / z };
       }
@@ -1707,7 +1721,7 @@ export class ArtWorld implements WorldRenderer {
     const s = this.labelZoom > 0 ? 1 / this.labelZoom : 1;
     let lifts: Map<string, number> | undefined;
     let plates: Plate[] = [];
-    if (list.length > 1) {
+    if (list.length > 1 || this.townTagBounds.length) {
       ctx.font = `600 ${18 * k}px ${NAME_FONT}`;
       plates = list.map((p, i) => ({
         id: String(i),
@@ -1718,7 +1732,7 @@ export class ArtWorld implements WorldRenderer {
         depth: p.y,
         self: p.isSelf,
       }));
-      lifts = stackPlates(plates, 2 * k * s);
+      lifts = stackPlates(plates, 2 * k * s, this.townTagBounds);
     }
     // (G15.16) สวิตช์ "แสดงชื่อผู้เล่น": ปิด = ไม่วาดป้าย แต่ยังคิดตำแหน่งไว้ให้คำว่าหลบลอยที่เดิม
     const show = displaySettings.on("playerNames");

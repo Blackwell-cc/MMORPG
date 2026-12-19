@@ -1,3 +1,4 @@
+import type { JournalEntry } from "../logic/quest-journal.ts";
 import type { TalkAction } from "../logic/quest-offer.ts";
 import { openQuestOffer } from "./quest-offer.ts";
 // กล่องบทพูด แผงกระดานภารกิจ และการ์ดย้ายพื้นที่ · เจ้าของไฟล์: ลูกทีม ค
@@ -327,7 +328,9 @@ export class QuestBoard {
   /** เปิดจากไหน: กระดานจริงในเมือง หรือแตะตัวติดตาม (อ่านอย่างเดียว) */
   source: "board" | "tracker" = "board";
 
-  constructor(host: HTMLElement) {
+  private selected: string | undefined;
+  private detail: HTMLDialogElement | undefined;
+  constructor(host: HTMLElement, private entries: () => JournalEntry[] = () => []) {
     ensureHudStyle();
     ensurePanelStyle();
     this.root = el("div", "tboard", host);
@@ -357,6 +360,7 @@ export class QuestBoard {
   }
 
   open(lines: readonly TrackerLine[], source: "board" | "tracker" = "board"): void {
+    this.hideEntry();
     this.source = source;
     this.note.textContent = source === "tracker" ? TH.town.boardNoteTracker : TH.town.boardNote;
     // ลายน้ำอาคาร: โหลดเมื่อเปิดครั้งแรก (ในเมืองภาพนี้อยู่ในแคชแล้วจากฉาก)
@@ -367,11 +371,32 @@ export class QuestBoard {
   }
 
   update(lines: readonly TrackerLine[]): void {
-    const key = JSON.stringify(lines);
+    const entries = this.entries();
+    const key = JSON.stringify([lines, entries]);
     if (key === this.key) return;
     this.key = key;
     // รายการยาวแล้วซ่อนลายน้ำ ไม่ให้ทับแถว
-    this.hall.hidden = lines.length > 1;
+    const journal = entries.length > 0;
+    this.frame.classList.toggle("journal", journal);
+    this.frame.classList.toggle("v71-skin", !journal);
+    const title = journal ? "สมุดภารกิจ" : TH.town.boardTitle;
+    this.frame.querySelector(".tboard-title")!.textContent = title;
+    this.frame.setAttribute("aria-label", title);
+    this.body.querySelector("h3")!.textContent = journal ? "รายการเควส · " + entries.length : TH.town.guildName;
+    this.hall.hidden = journal || lines.length > 1;
+    if (journal) {
+      this.note.textContent = "เลือกเควสเพื่อดูเป้าหมายและรางวัล";
+      const focused = this.list.querySelector<HTMLElement>(":focus")?.dataset.quest;
+      this.list.replaceChildren(...entries.map(entry => this.row(entry)));
+      const selected = entries.find(entry => entry.id === this.selected);
+      if (selected) this.showEntry(selected);
+      else {
+        this.hideEntry();
+        this.focusRow(focused);
+      }
+      return;
+    }
+    this.hideEntry();
     if (lines.length === 0) {
       const empty = el("p", "tboard-empty");
       empty.textContent = TH.town.boardEmpty;
@@ -395,7 +420,41 @@ export class QuestBoard {
     );
   }
 
+  private row(entry: JournalEntry): HTMLButtonElement {
+    const done = entry.status === "สำเร็จแล้ว";
+    const row = el("button", "journal-row");
+    row.type = "button";
+    row.classList.toggle("done", done);
+    row.classList.toggle("ready", entry.status === "พร้อมส่ง");
+    row.dataset.quest = entry.id;
+    img(questArt(done ? QUEST_UI.stamp : QUEST_UI.notice), "tboard-notice", row);
+    const copy = el("span", "jr-copy", row);
+    el("b", "", copy).textContent = entry.offer.title;
+    el("small", "", copy).textContent = done ? entry.offer.category : entry.action;
+    el("span", "journal-status", row).textContent = entry.status + (entry.progress ? "  " + entry.progress : "");
+    row.onclick = () => this.showEntry(entry);
+    return row;
+  }
+  private showEntry(entry: JournalEntry): void {
+    this.hideEntry();
+    this.selected = entry.id;
+    this.detail = openQuestOffer(this.root, entry.offer, { entry, exit: () => this.close() }, () => {
+      this.hideEntry();
+      this.focusRow(entry.id);
+    });
+  }
+  private focusRow(id?: string): void {
+    const rows = [...this.list.querySelectorAll<HTMLButtonElement>(".journal-row")];
+    (rows.find(row => row.dataset.quest === id) ?? rows[0])?.focus({ preventScroll: true });
+  }
+  private hideEntry(): void {
+    this.detail?.close();
+    this.detail?.remove();
+    this.detail = undefined;
+    this.selected = undefined;
+  }
   close(): void {
+    this.hideEntry();
     this.root.hidden = true;
   }
 
@@ -409,6 +468,7 @@ export class QuestBoard {
   }
 
   destroy(): void {
+    this.close();
     this.root.remove();
   }
 }
