@@ -2736,7 +2736,7 @@ export class FieldScene extends Phaser.Scene {
       if (this.party.windowOpen) return;
     }
     if (this.hud.pressShortcut) this.hud.pressShortcut(action);
-    else if (action !== "bag" && action !== "skills") this.onHudMenu(action);
+    else if (action === "quest" || action === "map" || action === "party") this.onHudMenu(action);
   };
 
   /** ปุ่มเมนูของ HUD ที่ฉากทำเอง (กระเป๋าและตั้งค่า HUD เปิดเอง) */

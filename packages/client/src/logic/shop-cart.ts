@@ -16,7 +16,7 @@ export function categoryOf(itemTypeId: string): ItemCategory {
   const prefix = itemTypeId.split(".")[0] ?? "";
   if (prefix === "use" || prefix === "potion" || prefix === "food") return "use";
   if (prefix === "weapon") return "weapon";
-  if (prefix === "gear" || prefix === "armor" || prefix === "equip") return "gear";
+  if (["offhand", "hat", "top", "bottom"].includes(prefix) || prefix === "gear" || prefix === "armor" || prefix === "equip") return "gear";
   return "material";
 }
 

@@ -48,8 +48,8 @@ const held = (JSON.parse(readFileSync(new URL("../public/art/meadow-hands/held/S
 const manifestPath = fileURLToPath(new URL("../../../art/final/items-v93/manifest.json", import.meta.url));
 const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as { items: { id: string; label: string; status: string; sha256: string; cell: number[] }[] };
 
-test("(อุปกรณ์ ขั้น B) ไอคอน 20 ชิ้น: ไบต์ตรง manifest (sha256) ขนาดตาม manifest ชื่อไทยตรง label · เลือกด้วยรหัสไอเทมจริง", () => {
-  assert.equal(EQUIPMENT_ITEM_IDS.length, 20);
+test("(อุปกรณ์ ขั้น B) ไอคอน 26 ชิ้น: ไบต์ตรง manifest (sha256) ขนาดตาม manifest ชื่อไทยตรง label · เลือกด้วยรหัสไอเทมจริง", () => {
+  assert.equal(EQUIPMENT_ITEM_IDS.length, 26);
   for (const type of EQUIPMENT_ITEM_IDS) {
     const id = equipmentIconFile(type);
     if (["acorn-bow", "leaf-staff", "puffcap-book"].includes(id)) {
@@ -75,6 +75,13 @@ test("(อุปกรณ์ ขั้น B) ไอคอน 20 ชิ้น: �
       // ย่อ ไม่ขยาย และคงสัดส่วน (ต่างไม่เกิน 1 พิกเซล)
       assert.ok(row.size[0]! < row.sourceSize[0]! && row.size[1]! < row.sourceSize[1]!, id);
       assert.ok(Math.abs(row.size[1]! - (row.size[0]! * row.sourceSize[1]!) / row.sourceSize[0]!) <= 1, id);
+      continue;
+    }
+    if (EXTRA_ITEM_ICONS[type]?.includes("/art/bron/")) {
+      const url = "/art/bron/" + id + ".png";
+      assert.deepEqual(pickItemIcon(type, 48), {kind: "art", url});
+      const bytes = readFileSync(new URL("../public" + url, import.meta.url));
+      assert.ok(bytes.readUInt32BE(16) >= 128);
       continue;
     }
     const selected = approved[type];

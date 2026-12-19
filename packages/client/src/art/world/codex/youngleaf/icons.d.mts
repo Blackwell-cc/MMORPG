@@ -9,5 +9,3 @@ export interface YoungleafIcon {
   content: number;
 }
 export const ICONS: readonly YoungleafIcon[];
-/** ป้ายชั่วคราวของ Codex สำหรับของที่ยังไม่มีภาพ · svg = เอกสาร SVG viewBox 64 ทั้งก้อน */
-export const BADGES: readonly { label: string; svg: string }[];

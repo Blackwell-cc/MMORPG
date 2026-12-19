@@ -1,3 +1,6 @@
+import { BONUS_KEYS, gearBonusTotals } from "@upclass/shared/data/training.ts";
+import type { GrowthSeat } from "../growth/room-growth.ts";
+import { seatCombatStats } from "../growth/combat-stats.ts";
 // (G7.16 · แชมป์ 15 ธ.ค. 2026) ของที่สวมให้ผู้เล่นอื่นเห็น: PlayerState.gear (คีย์ = ช่อง EquipSlot ค่า = itemTypeId)
 // เซิร์ฟเวอร์เป็นคนเขียนคนเดียว เอามาจากของที่สวมที่บันทึกไว้ (equipped_items) ไม่มีข้อความให้ผู้เล่นตั้งค่าเอง
 // ใช้ทั้งห้องทุ่ง (FieldRoom) และเมือง (TownRoom): ตอนเข้าห้อง (onAuth อ่านมาก่อน) และทุกครั้งที่อ่านกระเป๋า (InventorySnapshot มี equipped)
@@ -46,4 +49,20 @@ export class GearReads {
 /** ตอนเข้าห้อง (onAuth): ของที่สวมที่บันทึกไว้ · ไม่มีบริการสวมใส่ (ตัวจำลอง) = ว่าง */
 export async function loadEquipped(services: ServerServices, playerId: string): Promise<EquippedItem[]> {
   return (await services.equipment?.getEquipped(playerId)) ?? [];
+}
+
+// G8.33 Read only the server's active loadout. Equipping HP gear must never heal on swap.
+// (G7.75 แชมป์ ทีม H) ทางเดียวของค่าจากอุปกรณ์ทุกชิ้น (ของฝึกหัดและของเดิม G7.66) · PlayerState.gear มีแต่ของที่ใช้ได้ (syncGear)
+// HP สูงสุดคิดใหม่ทั้งก้อนจาก seatCombatStats (สูตรเดียวกับตอนเข้าห้องและเลื่อนเลเวล) · HP ปัจจุบันไม่เพิ่ม ลดเมื่อเกินเท่านั้น
+// คิดจากของที่สวมล้วน: อ่านซ้ำ ส่งคำขอซ้ำ หรือถอดสวมวนได้ค่าเดิม ไม่สะสม · คืน true เมื่อค่าเปลี่ยน
+export function syncGearBonus(p: PlayerState, seat: GrowthSeat): boolean {
+  const next = gearBonusTotals(p.gear.values());
+  const prev = seat.gearBonus;
+  if (BONUS_KEYS.every((k) => next[k] === prev[k])) return false;
+  seat.gearBonus = next;
+  seat.markDirty();
+  const max = seatCombatStats(seat, p.level).maxHp;
+  p.hp = Math.min(p.hp, max);
+  p.maxHp = max;
+  return true;
 }

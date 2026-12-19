@@ -72,16 +72,25 @@
   ],
   "iconSets": [
     {
+      "commit": "c2d4bbc2d1b2c9d8403ad111e985f7ab0f5d1643",
       "manifest": "art/final/youngleaf-icons-v1/manifest.json",
       "status": "approved",
       "approvedOn": "2026-12-15",
       "approval": "ไอคอน 01–20 เท่านั้น อัตราดรอป ราคา สูตร และหน้าสมุดมอนสเตอร์ยังแยกพิจารณา"
     },
     {
+      "commit": "c2d4bbc2d1b2c9d8403ad111e985f7ab0f5d1643",
       "manifest": "art/final/items-v93/manifest.json",
       "status": "approved",
       "approvedOn": null,
       "approval": "2026-12-13. Approval covers icon art only. V91 supplies accessories, potions and loot. V93 supplies four looks including V92 F. No new item types, stats, levels, drop rules or set bonuses."
+    },
+    {
+      "commit": "03f396660e6c395e59558f0faed91055d428c310",
+      "manifest": "art/final/meadow-materials/manifest.json",
+      "status": "approved",
+      "approvedOn": "2026-12-19",
+      "approval": "G7.70 เจ้าของรับไอคอนวัตถุดิบทั้งสามชิ้นเพื่อใช้แทนป้ายชั่วคราวในเกม"
     }
   ],
   "rollback": "ลบ codex/youngleaf/ public/art/youngleaf/ แล้วถอดจุดเรียกใน art/world และ art/ui/item-art.ts",
@@ -307,6 +316,30 @@
       "bytes": 50409,
       "sha256": "bdd7172241ba5cbf28f5e427b531a0924a0bf2327e2dc7438b7a6bbd3fe96bcd",
       "content": 0.742
+    },
+    {
+      "source": "art/final/meadow-materials/png/shell-shard.png",
+      "served": "art/youngleaf/icons/shell-shard.png",
+      "label": "เศษกระดองหิน",
+      "bytes": 61448,
+      "sha256": "eae44c4e504a4b31a1eb9d675ca61aba55f3bff6a671fc403dbe5151e1d0e82e",
+      "content": 0.84
+    },
+    {
+      "source": "art/final/meadow-materials/png/acorn-husk.png",
+      "served": "art/youngleaf/icons/acorn-husk.png",
+      "label": "เปลือกลูกโอ๊ก",
+      "bytes": 57039,
+      "sha256": "0498610fa0030535199d2124f3afbbc39fe40b25ce3a2925f6efa9b5e3bc79e5",
+      "content": 0.852
+    },
+    {
+      "source": "art/final/meadow-materials/png/old-cloth.png",
+      "served": "art/youngleaf/icons/old-cloth.png",
+      "label": "เศษผ้าเก่า",
+      "bytes": 66583,
+      "sha256": "55d63652be60687b0d0a2dee7c4a5bb54b3660767e9c82a88e34c926059a24cd",
+      "content": 0.785
     }
   ]
 }

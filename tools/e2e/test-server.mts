@@ -61,13 +61,17 @@ if (args.includes("open-links") || args.includes("--open-links")) {
 
 if (args.includes("--outfit-drops")) {
   // ตารางเดิมที่มอนแต่ละตัวอ้างถึงอยู่ (รวมตัวแปรเลเวล) จึงแก้ในอาร์เรย์เดิม
-  for (const [species, id] of Object.entries({ "leaf-slime": ITEM.leatherCap, puffcap: ITEM.travelerPants, "sprout-bun": ITEM.travelerOutfit })) {
-    const rows = MEADOW_DROPS[species];
-    const gear = rows?.find((row) => row.itemTypeId === id);
-    if (!rows || !gear) throw new Error("ไม่มีแถวดรอป " + id);
+  // (G7.77) ทุกชนิดในทุ่งดรอปชุด 03 หนึ่งชิ้นทุกครั้ง แบ่งเป็นคู่ (บางรอบมีแค่บางชนิดเกิดใกล้จุดเริ่ม)
+  const pieces = [ITEM.leatherCap, ITEM.travelerPants, ITEM.travelerOutfit];
+  const rowOf = Object.fromEntries(pieces.map((id) => [id, Object.values(MEADOW_DROPS).flat().find((row) => row.itemTypeId === id)]));
+  const plan: Record<string, string> = { "leaf-slime": ITEM.leatherCap, puffcap: ITEM.travelerPants, "sprout-bun": ITEM.travelerOutfit, "pebble-crab": ITEM.leatherCap, "acorn-beetle": ITEM.travelerPants, "rookie-goblin": ITEM.travelerOutfit };
+  for (const [species, rows] of Object.entries(MEADOW_DROPS)) {
+    const id = plan[species] ?? pieces[0]!;
+    const gear = rowOf[id];
+    if (!gear) throw new Error("ไม่มีแถวดรอป " + id);
     Array.prototype.splice.call(rows, 0, rows.length, { ...gear, chance: 1 });
   }
-  console.log("ทดสอบ: ชุด 03 ดรอปทุกครั้งจากสไลม์ใบไม้ เห็ดปุ๊กปิ๊ก กระต่ายใบอ่อน (เฉพาะโปรเซสนี้)");
+  console.log("ทดสอบ: ชุด 03 ดรอปทุกครั้งจากสไลม์ใบไม้ เห็ดปุ๊กปิ๊ก กระต่ายใบอ่อน (ปู ด้วง ก็อบลินดรอปผ้าคาดหัว กางเกง เสื้อ) เฉพาะโปรเซสนี้");
 }
 
 const playtest = args.includes("--playtest");
@@ -121,7 +125,9 @@ const jobLevelFor = (() => {
   if (at < 1 || !Number.isInteger(level) || level < 1) throw new Error(`--job-level-for ผิดรูปแบบ: ${raw} (ใช้ ชื่อขึ้นต้น=เลเวลอาชีพ)`);
   return { prefix: raw.slice(0, at), level };
 })();
-if (give.length > 0 || giveFor || jobLevelFor) {
+// G8.33 optional fixture for the level-10 shopping/equip scenario. Test DB only.
+const trainingPrefix = opt("bron-level-10-for", "");
+if (give.length > 0 || giveFor || jobLevelFor || trainingPrefix) {
   const db = new DatabaseSync(saveFile, { timeout: 5000 });
   const insert = db.prepare("INSERT OR IGNORE INTO item_stacks (stack_id, player_id, item_type_id, qty, created_at) VALUES (?, ?, ?, ?, ?)");
   // (รอบ 12) เหรียญอยู่ในกระเป๋าเงิน players.coins (รุ่น 3) ไม่ใช่กองของ · currency.coin:N = เพิ่มเงิน N
@@ -133,6 +139,10 @@ if (give.length > 0 || giveFor || jobLevelFor) {
     const p = await loadOrCreate(playerKey, name);
     if (p.level === 1 && p.exp === 0 && (await save.getInventory(p.playerId)).length === 0) {
       // ชนิดเดียวกันซ้ำ = คนละกอง (รอบ 11: ทดสอบขายหลายกองในตะกร้าเดียว) · กองแรกใช้รหัสเดิม
+      if (trainingPrefix && name.startsWith(trainingPrefix)) {
+        db.prepare("UPDATE players SET level = 10 WHERE player_id = ?").run(p.playerId);
+        p.level = 10;
+      }
       const seen = new Map<string, number>();
       const list = giveFor && name.startsWith(giveFor.prefix) ? giveFor.give : give;
       for (const g of list) {

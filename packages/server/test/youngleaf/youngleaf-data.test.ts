@@ -9,6 +9,7 @@ import { SELL_PRICES, sellPriceAt } from "@upclass/shared/data/shop.ts";
 import { FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES, SLIME_LEAF, type MonsterTypeDef } from "@upclass/shared/data/slime.ts";
 import {
   MEADOW_BASE_DROPS, MEADOW_DROPS,
+  PROPOSED_GEAR_DROPS,
   YOUNGLEAF_BODY_RADIUS,
   YOUNGLEAF_MOVE_KEYS,
   YOUNGLEAF_SITES,
@@ -37,8 +38,14 @@ test("ตารางต้นทางก่อนปรับเรท G7.68 �
   for (const key of KEYS) {
     const rows = codex(key).design.drops;
     const ours = MEADOW_BASE_DROPS[key]!;
+    // (G7.75 ทีม H) ตารางจริงตรง JSON ของ Codex ทุกแถว · แถวของเดิมที่ G8.33 เสนอแยกไว้ (PROPOSED_GEAR_DROPS) ยังไม่เปิด
     assert.equal(ours.length, rows.length, key);
-    assert.deepEqual(byKey(key).drops, MEADOW_DROPS[key], `${key} ใช้ตารางนี้`);
+    for (const extra of PROPOSED_GEAR_DROPS[key] ?? []) {
+      assert.equal(extra.pool, "equipment");
+      assert.ok(extra.chance > 0 && extra.chance <= .005);
+      assert.deepEqual([extra.min, extra.max], [1, 1]);
+    }
+    assert.deepEqual(byKey(key).drops, MEADOW_DROPS[key], `${key} ใช้ตารางนี้ (G7.68 paired จาก MEADOW_BASE_DROPS)`);
     rows.forEach((d, i) => {
       const o = ours[i]!;
       if (d.itemTypeId) assert.equal(o.itemTypeId, d.itemTypeId, `${key} แถว ${i}`);

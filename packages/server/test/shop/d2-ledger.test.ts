@@ -72,9 +72,9 @@ test("ข้อมูลร้าน (ข้อเสนอ): ตะกร้า
   assert.deepEqual(BUYBACK_RULES, { status: "proposal", maxEntries: 10, windowMs: 30 * MIN, price: "same-as-sale" });
   assert.equal(BUYBACK_MAX_LINES, 10);
   // (ร้านยารอบ 2 14 ธ.ค.) แม่ค้าน้ำยาขายยา HP/MP อย่างละ 3 ขนาด (ราคาทดลอง) · ร้านรับซื้อรับซื้ออย่างเดียว · ร้านอื่นยังว่าง
-  // (อุปกรณ์ ขั้น B 14 ธ.ค.) ช่างตีเหล็กขายอุปกรณ์ 17 ชิ้น (ราคาทดลอง)
+  // (อุปกรณ์ ขั้น B 14 ธ.ค.) ช่างตีเหล็กขายอุปกรณ์ฝึกหัด 6 ชิ้น (ราคาทดลอง)
   assert.deepEqual(Object.keys(SHOP_STOCK), ["potion-seller", "smith"]);
-  assert.equal(shopStockOf("smith").length, 17);
+  assert.equal(shopStockOf("smith").length, 6);
   // (ยา MP · ลูกทีม ข 14 ธ.ค.) + ยา MP กลาง/ใหญ่ (ค่าทดลอง)
   assert.deepEqual(shopStockOf("potion-seller").map((s) => s.itemTypeId), [ITEM.hpPotionS, ITEM.hpPotionM, ITEM.hpPotionL, ITEM.mpPotionS, ITEM.mpPotionM, ITEM.mpPotionL]);
   assert.deepEqual(shopStockOf(BUYER), []);

@@ -1,7 +1,11 @@
 // ชนิดของที่ดรอปได้ในวง 1 · เจ้าของไฟล์: ลูกทีม ก
 // ชื่อเป็นชื่อชั่วคราว ไอคอนและภาพรอเจ้าของอนุมัติงานของ Codex
 
+import { TRAINING } from "./training.ts";
+
 export const ITEM = {
+  leafStaff: "weapon.leaf-staff",
+  acornBow: "weapon.acorn-bow",
   slimeJelly: "mat.slime-jelly",
   coin: "currency.coin",
   /** (หัวหน้าเพิ่ม 13 ธ.ค. ร้านยา) ยาฟื้นพลังขวดเล็ก · ค่าฟื้นและคูลดาวน์ใน data/consumables.ts (ทดลอง) */
@@ -18,8 +22,6 @@ export const ITEM = {
   travelerShield: "offhand.traveler-shield",
   travelerOutfit: "top.traveler-outfit",
   travelerPants: "bottom.traveler-pants",
-  acornBow: "weapon.acorn-bow",
-  leafStaff: "weapon.leaf-staff",
   puffcapBook: "offhand.puffcap-book",
   trackerSword: "weapon.tracker-sword",
   trackerShield: "offhand.tracker-shield",
@@ -93,6 +95,9 @@ export interface ItemTypeDef {
 }
 
 export const ITEM_TYPES: Readonly<Record<string, ItemTypeDef>> = {
+  ...Object.fromEntries(TRAINING.map(({ id, name }) => [id, { itemTypeId: id, name, maxStack: 1 }])),
+  [ITEM.leafStaff]: { itemTypeId: ITEM.leafStaff, name: "คทาหยดใบอ่อน", maxStack: 1 },
+  [ITEM.acornBow]: { itemTypeId: ITEM.acornBow, name: "ธนูปีกด้วงลูกโอ๊ก", maxStack: 1 },
   [ITEM.slimeJelly]: { itemTypeId: ITEM.slimeJelly, name: "เยลลี่สไลม์", maxStack: 99 },
   [ITEM.coin]: { itemTypeId: ITEM.coin, name: "เหรียญ", maxStack: 999_999 },
   // (ร้านยารอบ 2) กองละ 9,999 = ค่าทดลอง ยังไม่อนุมัติ (เจ้าของ: "มีเท่าไหร่ก็ได้" · ถ้าให้ทีมเลือกกลับไป 99)
@@ -108,8 +113,6 @@ export const ITEM_TYPES: Readonly<Record<string, ItemTypeDef>> = {
   [ITEM.travelerShield]: { itemTypeId: ITEM.travelerShield, name: "โล่นักเดินทาง", maxStack: 1 },
   [ITEM.travelerOutfit]: { itemTypeId: ITEM.travelerOutfit, name: "เสื้อนักเดินทาง", maxStack: 1 },
   [ITEM.travelerPants]: { itemTypeId: ITEM.travelerPants, name: "กางเกงนักเดินทาง", maxStack: 1 },
-  [ITEM.acornBow]: { itemTypeId: ITEM.acornBow, name: "ธนูปีกด้วงลูกโอ๊ก", maxStack: 1 },
-  [ITEM.leafStaff]: { itemTypeId: ITEM.leafStaff, name: "คทาหยดใบอ่อน", maxStack: 1 },
   [ITEM.puffcapBook]: { itemTypeId: ITEM.puffcapBook, name: "ตำราสปอร์ปุ๊กปิ๊ก", maxStack: 1 },
   [ITEM.trackerSword]: { itemTypeId: ITEM.trackerSword, name: "ดาบพรานป่า", maxStack: 1 },
   [ITEM.trackerShield]: { itemTypeId: ITEM.trackerShield, name: "โล่พรานป่า", maxStack: 1 },

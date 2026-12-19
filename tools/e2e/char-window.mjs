@@ -1,0 +1,331 @@
+// เทสต์หน้าตัวละคร: ปุ่ม C · ดูผลแต้มก่อนกด + · ค่าจากอุปกรณ์ (G15.30 G4.22 G7.77 · แชมป์ ทีม G 19 ธ.ค.) · เจ้าของไฟล์: แชมป์
+//
+// เปิด Chrome แบบไม่มีหน้าจอ 1 ตัว เงียบ (--mute-audio และ ?mute=1) กับเซิร์ฟเวอร์ทดสอบ:
+//   สวิตช์ค่าพลังเปิด:  UPCLASS_COMBAT_STATS=1 node --import tsx tools/e2e/test-server.mts --port 2801 --save <ไฟล์ทิ้งได้>
+//                       node tools/e2e/char-window.mjs --client http://localhost:5301 --port 2801 --combat on --out <โฟลเดอร์>
+//   สวิตช์ปิด (ค่าเริ่มต้น): เซิร์ฟเวอร์ไม่ตั้ง UPCLASS_COMBAT_STATS แล้วใส่ --combat off
+// ตรวจ (ตัวละครใหม่ Lv 1 มีแต้มสเตตัส 5):
+//   c1. กด C (ปุ่มจริง KeyC ส่งตัวอักษรไทย "แ" แบบแป้นไทย) เปิดหน้าตัวละคร ไม่เปิดกระเป๋า · รูปโปรไฟล์บอกปุ่ม C
+//   c2. ชี้ + ของ STR (ยังไม่กด): on = พลังโจมตีขึ้น " +1" แถวเดียว แถว STR ขึ้น " +1" แบบจาง คำแนะนำ "STR +1 → พลังโจมตี +1"
+//       off = ไม่มีแถวพลังต่อสู้ไหนเปลี่ยน ไม่มีคำแนะนำ · ภาพ c2-preview-str.png
+//   c3. ชี้ + ของ VIT: on = HP สูงสุด +2 · ไม่มีพลังโจมตี · off = ไม่มี · ภาพ c3-preview-vit.png
+//   c4. กด + STR จริง: แต้มที่จัดไว้ยังแสดงผล (พลังโจมตี +1 ไม่จาง) · คืนแต้มแล้วหาย · ไม่ส่งอะไรไปเซิร์ฟเวอร์
+//   c5. ค่าจากอุปกรณ์: วันนี้อุปกรณ์ยังไม่มีค่าพลัง ไม่มีส่วน "(+N)" ที่ไหนเลย
+//   c6. พิมพ์ในช่องแชท: กด C ไม่ปิดหน้าต่าง (ตัวอักษรเข้าช่องแชท) · กด C ค้าง (repeat) ไม่สลับ
+//   c7. กด C อีกครั้งปิดหน้าตัวละคร · ภาพ c7-closed.png
+//   c8. ไม่มี error ในหน้าเว็บ
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import net from "node:net";
+
+const args = process.argv.slice(2);
+const opt = (name, fallback) => {
+  const i = args.indexOf(`--${name}`);
+  return i >= 0 && args[i + 1] && !args[i + 1].startsWith("--") ? args[i + 1] : fallback;
+};
+const CLIENT = opt("client", "http://localhost:5173").replace(/\/$/, "");
+const GAME_PORT = Number(opt("port", "2567"));
+const [W, H] = opt("size", "1366x768").split("x").map(Number);
+const OUT = path.resolve(opt("out", path.join(os.tmpdir(), `upclass-char-window-${Date.now()}`)));
+const COMBAT = opt("combat", "on");
+const GL = opt("gl", process.platform === "win32" ? "d3d11" : "swiftshader");
+const GL_FLAGS = { d3d11: ["--use-angle=d3d11", "--ignore-gpu-blocklist", "--enable-gpu"], swiftshader: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }[GL] ?? [];
+if (GAME_PORT === 2567 || GAME_PORT === 8080) {
+  console.error("ห้ามใช้พอร์ต 2567 (เกมของเจ้าของ) หรือ 8080 (เบต้า)");
+  process.exit(2);
+}
+if (COMBAT !== "on" && COMBAT !== "off") {
+  console.error("--combat ต้องเป็น on หรือ off (ตรงกับ UPCLASS_COMBAT_STATS ของเซิร์ฟเวอร์ทดสอบ)");
+  process.exit(2);
+}
+fs.mkdirSync(OUT, { recursive: true });
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const t0 = Date.now();
+const log = (...a) => console.log(`[${((Date.now() - t0) / 1000).toFixed(1).padStart(6)}s]`, ...a);
+const results = [];
+const check = (id, name, ok, detail) => {
+  results.push({ id, ok });
+  log(ok ? "ผ่าน" : "ไม่ผ่าน", `· ${id}. ${name}`, detail === undefined ? "" : `· ${JSON.stringify(detail)}`);
+};
+
+function findChrome() {
+  return [
+    process.env.CHROME_PATH,
+    "C:/Program Files/Google/Chrome/Application/chrome.exe",
+    "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe",
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "/usr/bin/google-chrome",
+  ].filter(Boolean).find((p) => fs.existsSync(p));
+}
+
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const srv = net.createServer();
+    srv.unref();
+    srv.on("error", reject);
+    srv.listen(0, "127.0.0.1", () => {
+      const { port } = srv.address();
+      srv.close(() => resolve(port));
+    });
+  });
+}
+
+class Page {
+  constructor(ws) {
+    this.ws = ws;
+    this.id = 0;
+    this.pending = new Map();
+    this.errors = [];
+    ws.addEventListener("message", (m) => {
+      const msg = JSON.parse(m.data);
+      if (msg.method === "Runtime.exceptionThrown") this.errors.push((msg.params.exceptionDetails.exception?.description ?? msg.params.exceptionDetails.text).slice(0, 300));
+      if (msg.method === "Runtime.consoleAPICalled" && msg.params.type === "error") this.errors.push(msg.params.args.map((a) => a.value ?? a.description ?? "").join(" ").slice(0, 300));
+      if (msg.id && this.pending.has(msg.id)) {
+        this.pending.get(msg.id)(msg);
+        this.pending.delete(msg.id);
+      }
+    });
+  }
+  send(method, params = {}, timeoutMs = 20_000) {
+    return new Promise((resolve, reject) => {
+      const i = ++this.id;
+      const timer = setTimeout(() => (this.pending.delete(i), reject(new Error(`${method} ไม่ตอบ`))), timeoutMs);
+      this.pending.set(i, (msg) => {
+        clearTimeout(timer);
+        if (msg.error) reject(new Error(`${method}: ${msg.error.message}`));
+        else resolve(msg.result);
+      });
+      this.ws.send(JSON.stringify({ id: i, method, params }));
+    });
+  }
+  async eval(expression) {
+    const r = await this.send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
+    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
+    return r.result?.value;
+  }
+  async read(expr) {
+    for (let i = 0; i < 5; i++) {
+      const v = await this.eval(`globalThis.__upclass ? (${expr}) : undefined`).catch(() => undefined);
+      if (v !== undefined) return v;
+      await sleep(100);
+    }
+    return undefined;
+  }
+  /** ปุ่มจริงผ่าน CDP: code = ปุ่มบนแป้น · key/text = ตัวอักษรที่แป้นพิมพ์ตอนนั้นให้ (แป้นไทย KeyC = "แ") */
+  async press(code, key, vk, { text, repeat = false } = {}) {
+    await this.send("Input.dispatchKeyEvent", { type: "keyDown", code, key, windowsVirtualKeyCode: vk, autoRepeat: repeat, ...(text ? { text } : {}) });
+    await sleep(50);
+    await this.send("Input.dispatchKeyEvent", { type: "keyUp", code, key, windowsVirtualKeyCode: vk });
+  }
+  async move(x, y) {
+    await this.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+  }
+  async click(x, y) {
+    await this.move(x, y);
+    await this.send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", buttons: 1, clickCount: 1 });
+    await sleep(40);
+    await this.send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", buttons: 0, clickCount: 1 });
+  }
+  async shot(name) {
+    const { data } = await this.send("Page.captureScreenshot", { format: "png" });
+    const file = path.join(OUT, name);
+    fs.writeFileSync(file, Buffer.from(data, "base64"));
+    return file;
+  }
+}
+
+/** ตัวละครใหม่เจอหน้าตั้งชื่อก่อน · เทสต์นี้ไม่ได้ทดสอบหน้านั้น: กดยืนยันชื่อจาก ?name= ทันที (แบบเดียวกับ auto-keeps.mjs) */
+const AUTO_NAME_JS = `(() => { setInterval(() => { try {
+  const n = globalThis.__upclass?.naming?.(); if (!n || n.flow.phase !== "editing") return;
+  if (n.flow.error === "taken") n.flow.setText(n.flow.text + Math.floor(Math.random() * 10));
+  n.submit(); } catch {} }, 150); })()`;
+
+async function launch() {
+  const chrome = findChrome();
+  if (!chrome) throw new Error("ไม่พบ Chrome");
+  const debugPort = await freePort();
+  const proc = spawn(chrome, [
+    "--headless=new", `--remote-debugging-port=${debugPort}`, `--user-data-dir=${path.join(OUT, "profile")}`, `--window-size=${W},${H}`,
+    "--no-first-run", "--no-default-browser-check", "--mute-audio", "--hide-scrollbars", ...GL_FLAGS,
+    "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows", "about:blank",
+  ], { stdio: "ignore" });
+  let target;
+  for (let i = 0; i < 50 && !target; i++) {
+    await sleep(200);
+    try {
+      target = (await (await fetch(`http://127.0.0.1:${debugPort}/json/list`)).json()).find((t) => t.type === "page");
+    } catch { /* ยังไม่พร้อม */ }
+  }
+  if (!target) throw new Error("เปิด Chrome ไม่ได้");
+  const ws = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((resolve, reject) => (ws.addEventListener("open", resolve, { once: true }), ws.addEventListener("error", reject, { once: true })));
+  const page = new Page(ws);
+  await page.send("Page.enable");
+  await page.send("Runtime.enable");
+  await page.send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 1, mobile: false });
+  await page.send("Page.addScriptToEvaluateOnNewDocument", { source: AUTO_NAME_JS });
+  return { page, proc, debugPort, exited: new Promise((r) => proc.once("exit", r)) };
+}
+
+async function closeChrome(br) {
+  try {
+    const { webSocketDebuggerUrl } = await (await fetch(`http://127.0.0.1:${br.debugPort}/json/version`)).json();
+    const ws = new WebSocket(webSocketDebuggerUrl);
+    await new Promise((resolve, reject) => (ws.addEventListener("open", resolve, { once: true }), ws.addEventListener("error", reject, { once: true })));
+    ws.send(JSON.stringify({ id: 1, method: "Browser.close" }));
+  } catch { /* ปิดแล้ว */ }
+  await Promise.race([br.exited, sleep(8000)]);
+  if (br.proc.exitCode === null) br.proc.kill();
+}
+
+async function waitFor(what, fn, timeoutMs = 30_000, every = 150) {
+  const end = Date.now() + timeoutMs;
+  while (Date.now() < end) {
+    const v = await fn();
+    if (v) return v;
+    await sleep(every);
+  }
+  throw new Error(`รอ "${what}" เกิน ${timeoutMs / 1000} วินาที`);
+}
+
+const center = (b) => ({ x: Math.round(b.x + b.w / 2), y: Math.round(b.y + b.h / 2) });
+const hud = (page, expr) => page.eval(`globalThis.__upclassHud ? __upclassHud.${expr} : undefined`).catch(() => undefined);
+const v88 = (page) => hud(page, "v88()");
+const KEY_C = ["KeyC", "แ", 67];
+const shown = async (page) => (await v88(page))?.shown ?? { character: false, bag: false };
+/** แถวพลังต่อสู้ที่มีส่วนเปลี่ยน (gain ไม่ว่าง) */
+const changed = (combat) => Object.fromEntries(Object.entries(combat ?? {}).filter(([, c]) => c.gain).map(([id, c]) => [id, c.gain.trim()]));
+/** ภาพของหน้าต่าง (img และพื้นหลัง CSS) โหลดครบก่อนถ่ายภาพ · เปิดครั้งแรกหลังเปิดเว็บเย็นอาจยังไม่ขึ้น (ไม่เกิน 10 วินาที) */
+const artReady = (page) => page.eval(`(async () => {
+  const root = document.querySelector(".d2.v88");
+  if (!root) return false;
+  const urls = new Set();
+  for (const el of root.querySelectorAll("*")) for (const m of getComputedStyle(el).backgroundImage.matchAll(/url\\("?([^")]+)"?\\)/g)) urls.add(m[1]);
+  const wait = [...urls].map((u) => new Promise((r) => { const i = new Image(); i.onload = i.onerror = r; i.src = u; }));
+  for (const i of root.querySelectorAll("img")) if (!i.complete) wait.push(new Promise((r) => { i.onload = i.onerror = r; }));
+  await Promise.race([Promise.all(wait), new Promise((r) => setTimeout(r, 10000))]);
+  return urls.size;
+})()`);
+const gearParts = (st) => [...Object.values(st?.combat ?? {}).map((c) => c.gear), ...(st?.rows ?? []).map((r) => r.gear)].filter(Boolean);
+
+const SLOT = String(Date.now()).slice(-6);
+const br = await launch();
+const page = br.page;
+try {
+  log("หน้าเว็บ", CLIENT, "เกม พอร์ต", GAME_PORT, "สวิตช์ค่าพลัง", COMBAT, "ภาพ", OUT);
+  const q = new URLSearchParams({ mute: "1", slot: `cw${SLOT}`, name: `Char${SLOT.slice(-4)}`, port: String(GAME_PORT) });
+  await page.send("Page.navigate", { url: `${CLIENT}/?${q}` });
+  await waitFor("เข้าเกม", async () => {
+    const v = await page.read("__upclass.view()");
+    return v?.status === "connected" && v.players.some((p) => p.self);
+  }, 90_000, 300);
+  await waitFor("ผ่านหน้าตั้งชื่อ", async () => (await page.read("__upclass.naming?.()?.open === true ? 0 : 1")) === 1, 20_000);
+  // แต้มสเตตัสจากเซิร์ฟเวอร์มาถึงแล้ว (ตัวละครใหม่ Lv 1 มี 5 แต้ม)
+  await waitFor("ข้อมูลเติบโต", async () => {
+    const r = await v88(page);
+    return r && (await page.eval(`(() => { document.body.focus(); return true; })()`));
+  }, 10_000);
+  await page.move(Math.round(W * 0.6), Math.round(H * 0.4));
+  await sleep(1200);
+
+  // c1 กด C เปิดหน้าตัวละคร
+  const before = await shown(page);
+  await page.press(...KEY_C);
+  const open = await waitFor("หน้าตัวละครเปิดด้วย C", async () => ((await shown(page)).character ? await v88(page) : undefined), 5_000).catch(() => undefined);
+  const portrait = await page.eval(`(() => { const p = document.querySelector(".ahud-hit.ahud-portrait"); return p ? { title: p.title, keys: p.getAttribute("aria-keyshortcuts") } : null; })()`);
+  await waitFor("ค่าสเตตัสจากเซิร์ฟเวอร์", async () => /\d/.test((await v88(page))?.character?.stat?.left ?? ""), 10_000).catch(() => undefined);
+  log("ภาพในหน้าต่างพร้อม", await artReady(page).catch(() => "?"));
+  await sleep(300);
+  const r1 = await v88(page);
+  check("c1", "กด C (แป้นไทย) เปิดหน้าตัวละคร ไม่เปิดกระเป๋า · รูปโปรไฟล์บอกปุ่ม C", !before.character && !!open && open.shown.bag === false &&
+    portrait?.keys === "C" && /\(C\)/.test(portrait?.title ?? "") && /5/.test(r1?.character?.stat?.left ?? ""),
+    { before, after: open?.shown, portrait, left: r1?.character?.stat?.left });
+
+  // c2 ชี้ + STR ยังไม่กด
+  const rows = r1.character.stat.rows;
+  const str = rows.find((r) => r.id === "str");
+  const vit = rows.find((r) => r.id === "vit");
+  await page.move(center(str.plus.box).x, center(str.plus.box).y);
+  await sleep(250);
+  const r2 = await v88(page);
+  const st2 = r2.character.stat;
+  const s2 = st2.rows.find((r) => r.id === "str");
+  const c2 = changed(st2.combat);
+  const c2ok = COMBAT === "on"
+    ? JSON.stringify(c2) === JSON.stringify({ "stat-atk": "+1" }) && st2.combat["stat-atk"].preview && s2.gain.trim() === "+1" && s2.gainPreview &&
+      s2.plusTitle === "STR +1 → พลังโจมตี +1" && st2.hover === "str" && st2.plan.str === 0
+    : Object.keys(c2).length === 0 && s2.plusTitle === "" && st2.plan.str === 0;
+  log("ภาพ", await page.shot("c2-preview-str.png"));
+  check("c2", COMBAT === "on" ? "ชี้ + STR: พลังโจมตี +1 แถวเดียว (จาง) · คำแนะนำ STR +1 → พลังโจมตี +1" : "สวิตช์ปิด: ชี้ + STR ไม่มีแถวไหนเปลี่ยน ไม่มีคำแนะนำ", c2ok,
+    { changed: c2, strGain: s2.gain, strPreview: s2.gainPreview, title: s2.plusTitle, hover: st2.hover, plan: st2.plan });
+
+  // c3 ชี้ + VIT
+  await page.move(center(vit.plus.box).x, center(vit.plus.box).y);
+  await sleep(250);
+  const st3 = (await v88(page)).character.stat;
+  const c3 = changed(st3.combat);
+  const v3 = st3.rows.find((r) => r.id === "vit");
+  const c3ok = COMBAT === "on"
+    ? c3["stat-maxhp"] === "+2" && !c3["stat-atk"] && !c3["stat-matk"] && (c3["stat-def"] === undefined || c3["stat-def"] === "+1") &&
+      /^VIT \+1 → .*HP สูงสุด \+2/.test(v3.plusTitle) && st3.rows.find((r) => r.id === "str").gain === ""
+    : Object.keys(c3).length === 0 && v3.plusTitle === "";
+  log("ภาพ", await page.shot("c3-preview-vit.png"));
+  check("c3", COMBAT === "on" ? "ชี้ + VIT: HP สูงสุด +2 · ไม่มีพลังโจมตี · STR ไม่ค้าง" : "สวิตช์ปิด: ชี้ + VIT ไม่มีอะไรเปลี่ยน", c3ok, { changed: c3, title: v3.plusTitle });
+
+  // c4 กด + STR จริง: แต้มที่จัดไว้ยังแสดงผล · คืนแต้มแล้วหาย
+  await page.click(center(str.plus.box).x, center(str.plus.box).y);
+  await sleep(250);
+  const st4 = (await v88(page)).character.stat;
+  const c4 = changed(st4.combat);
+  const planOk = st4.plan.str === 1 && st4.rows.find((r) => r.id === "str").gain.trim() === "+1";
+  const after4 = COMBAT === "on" ? JSON.stringify(c4) === JSON.stringify({ "stat-atk": "+1" }) && !st4.combat["stat-atk"].preview : Object.keys(c4).length === 0;
+  await page.move(Math.round(W * 0.6), Math.round(H * 0.4));
+  await page.click(center(st4.reset.box).x, center(st4.reset.box).y);
+  await sleep(250);
+  const st4b = (await v88(page)).character.stat;
+  check("c4", "กด + แล้ว: แต้มที่จัดไว้ยังแสดงผลเต็ม (ไม่จาง) · คืนแต้มแล้วทุกแถวว่าง · ยังไม่ส่ง", planOk && after4 && Object.keys(changed(st4b.combat)).length === 0 && st4b.plan.str === 0 && !st4b.pending,
+    { plan: st4.plan, changed: c4, afterReset: changed(st4b.combat), pending: st4b.pending });
+
+  // c5 ค่าจากอุปกรณ์: วันนี้ไม่มี
+  const parts = gearParts(st4b);
+  check("c5", "อุปกรณ์ยังไม่มีค่าพลัง: ไม่มีส่วน (+N) จากอุปกรณ์", parts.length === 0, { parts });
+
+  // c6 พิมพ์ในช่องแชท / กดค้าง: C ไม่สลับหน้าต่าง
+  const focused = await page.eval(`(() => { const i = document.querySelector("input.chat-a-input"); if (!i) return false; i.focus(); return document.activeElement === i; })()`);
+  await page.press("KeyC", "c", 67, { text: "c" });
+  await sleep(200);
+  const typed = await page.eval(`document.querySelector("input.chat-a-input")?.value ?? ""`);
+  const s6 = await shown(page);
+  await page.eval(`(() => { const i = document.querySelector("input.chat-a-input"); if (i) { i.value = ""; i.blur(); } document.body.focus(); return true; })()`);
+  await page.press(...KEY_C, { repeat: true });
+  await sleep(200);
+  const s6b = await shown(page);
+  check("c6", "พิมพ์ C ในช่องแชทไม่ปิดหน้าต่าง · C ที่กดค้าง (repeat) ไม่สลับ", focused && typed.includes("c") && s6.character && s6b.character, { focused, typed, inChat: s6, repeat: s6b });
+
+  // c7 กด C อีกครั้งปิด
+  await page.press(...KEY_C);
+  const closed = await waitFor("หน้าตัวละครปิดด้วย C", async () => ((await shown(page)).character ? undefined : true), 5_000).catch(() => false);
+  const r7 = await v88(page);
+  log("ภาพ", await page.shot("c7-closed.png"));
+  // เปิดใหม่ตอนเมาส์ไม่ได้ชี้ +: ไม่ค้างผลดูก่อนกด
+  await page.press(...KEY_C);
+  await waitFor("เปิดอีกครั้ง", async () => (await shown(page)).character, 5_000).catch(() => undefined);
+  const st7 = (await v88(page))?.character?.stat;
+  await page.press(...KEY_C);
+  await sleep(200);
+  check("c7", "กด C อีกครั้งปิดหน้าตัวละคร · เปิดใหม่ไม่ค้างผลดูก่อนกด", closed === true && r7?.open === false && st7?.hover === null && Object.keys(changed(st7?.combat)).length === 0,
+    { closed, open: r7?.open, reopenHover: st7?.hover });
+
+  check("c8", "ไม่มี error ในหน้าเว็บ", page.errors.length === 0, { errors: page.errors.slice(0, 5) });
+} catch (err) {
+  await page.shot("fail.png").catch(() => undefined);
+  check("x", "หยุดกลางคัน", false, String(err?.message ?? err));
+} finally {
+  await closeChrome(br);
+  const pass = results.filter((r) => r.ok).length;
+  log(`สรุป ผ่าน ${pass}/${results.length} · ${OUT}`);
+  process.exitCode = pass === results.length ? 0 : 1;
+}
