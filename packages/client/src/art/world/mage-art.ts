@@ -4,6 +4,7 @@ import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import type { WarriorView } from "./warrior.ts";
 import type { SlimeView } from "./slime.ts";
 import type { WorldImages } from "./assets.ts";
+import { focus, hug } from "./meadow-hands.mjs";
 import { outfitLayers } from "./outfit-layers.ts";
 import { warriorKit } from "./warrior-rig.ts";
 import { evaluate } from "./codex/warrior-v99g/warrior-rig-v99b/motion.mjs";
@@ -37,7 +38,9 @@ export class MageArt {
   drawPortrait(c: Ctx, img: WorldImages, bits: number, mage: boolean) {
     const kit = mage ? this.kit(bits) : warriorKit(bits);
     const rig = mage ? skeleton({kit,moving:false,time:0,gait:"walk",walked:0,cast:false},0) : evaluate("idle",0);
-    draw(c,{face:img.idle,parts:img.rig,shield:img.wolfShield,outfit03:outfitLayers(img,bits)},
+    const outfit03 = outfitLayers(img,bits);
+    if (mage && outfit03?.book) hug(rig);
+    draw(c,{face:img.idle,parts:img.rig,shield:img.wolfShield,outfit03},
       mage ? "mage" : "warrior",kit,rig,204,498,1,1);
   }
 
@@ -117,12 +120,16 @@ export class MageArt {
     ctx.translate(p.x,p.y);
     if (!alive) { ctx.rotate(-side*1.13); ctx.globalAlpha *= .68; }
     if (!calm && p.hurt && now-p.hurt.time < .1) ctx.filter = "brightness(1.45)";
-    draw(ctx,{outfit03:outfitLayers(img,p.rigBits),face:img.idle,parts:img.rig,shield:img.wolfShield,shadow:img.shadow},"mage",kit,r,0,0,scale/UNIT,side);
+    const outfit03 = outfitLayers(img,p.rigBits);
+    if (outfit03?.book) hug(r);
+    if (outfit03?.staff) r.crystal = focus(r);
+    draw(ctx,{outfit03,face:img.idle,parts:img.rig,shield:img.wolfShield,shadow:img.shadow},"mage",kit,r,0,0,scale/UNIT,side);
     if (body.cast && r.crystal) {
       ctx.scale(side*scale/UNIT,scale/UNIT);
       charge(ctx,r,ms,calm);
       // Use the exact release frame even if the last painted frame was early.
-      const tip = skeleton({kit,moving,time:now*1000,gait:"jog",walked:body.walked,cast:true},500).tip;
+      const release = skeleton({kit,moving,time:now*1000,gait:"jog",walked:body.walked,cast:true},500);
+      const tip = outfit03?.staff ? focus(release) : release.tip;
       if (tip) body.tip = { x:p.wx+side*tip.x*scale, y:p.wy+tip.y*scale };
     }
     ctx.restore();

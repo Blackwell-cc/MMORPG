@@ -75,10 +75,10 @@ export function meadowCard(box:HTMLElement, current:boolean, risk:string, route:
     const inspect = (j:number)=>{
       const d=m.drops[j]!;
       choices.forEach((b,k)=>b.setAttribute("aria-pressed",String(k===j)));
-      const qty=d.min===d.max?d.min:d.min+"–"+d.max;
+      const qty=1;
       get("#detail").innerHTML=`<div><strong>${ITEM_TYPES[d.itemTypeId]!.name}</strong>
         <small>${groups[d.pool??""]??"ไอเทม"} · ${qty} ชิ้น</small></div>
-        <div class="chance"><small>โอกาสดรอปพื้นฐาน</small><b>${+(100*d.chance).toFixed(3)}%</b></div>`;
+        <div class="chance"><small>โอกาสได้รับ</small><b>${+(100*(d.winnerChance ?? d.chance)).toFixed(5)}%</b></div>`;
     };
     loot.replaceChildren(...choices);
     loot.onpointerleave=()=>inspect(selected);

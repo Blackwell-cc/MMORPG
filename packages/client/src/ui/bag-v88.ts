@@ -10,6 +10,7 @@
 // (G15.26 G15.27 · แชมป์ 19 ธ.ค. ทีม G) สองหน้าต่างเปิดปิดแยกกัน: รูปโปรไฟล์ซ้ายบน = ตัวละคร · ปุ่มกระเป๋า (I) = กระเป๋า
 //   ย่อ 20% ทั้งชุด ตัวละครชิดซ้าย กระเป๋าชิดขวา ขอบล่างอยู่เหนือแถบลัด (logic v88Fit)
 
+import { buyPriceOf } from "@upclass/shared/data/shop.ts";
 import { formatCount } from "../art/hud/hud-math.ts";
 import { COMBAT_ROW_LABELS, combatRows, type CombatRowId } from "../logic/combat-stats-view.ts";
 import { HUD_ASSETS } from "../art/hud/assets.ts";
@@ -819,9 +820,9 @@ export class V88Windows {
     const panel = within.getBoundingClientRect();
     const bounds = { x: (panel.left - root.left - this.fit.x) / s + 14, w: panel.width / s - 28 };
     const type = who.equippedSlot ? this.equipped.find((e) => e.slot === who.equippedSlot)?.itemTypeId : this.bag.find((l) => l.stackId === who.stackId)?.itemTypeId;
-    // Each monster has a name and an odds line. Equipment also has the smith line.
+    // Only items stocked by the smith have an additional purchase source.
     const equipment = !!who.equippedSlot || equipStateOf(type, this.stats?.level).kind !== "none";
-    const sourceRows = itemInfo(type ?? "", "").sources.length * 2 + Number(equipment);
+    const sourceRows = itemInfo(type ?? "", "").sources.length * 2 + Number(buyPriceOf("smith", type ?? "") !== undefined);
     const extra = Math.max(0, sourceRows - 2) * 22;
     const h = V88_POPUP.h + extra + (equipment ? POPUP_EQUIP_EXTRA : 0);
     const pu = this.pu;
@@ -876,7 +877,7 @@ export class V88Windows {
     pu.sub.textContent = `${TH.v88.categories[info.category] ?? ""} · ${TH.v88.qty(formatCount(line.qty))}`;
     pu.desc.textContent = TH.v88.describe[info.itemTypeId] ?? TH.v88.describeNone;
     pu.from.replaceChildren();
-    if (eq.kind !== "none") pu.from.textContent = TH.equip.sourceShop;
+    if (buyPriceOf("smith", info.itemTypeId) !== undefined) pu.from.textContent = TH.equip.sourceShop;
     else if (info.sources.length === 0) pu.from.textContent = TH.v88.noSource;
     for (const src of info.sources) {
       const where = src.mapIds.map((m) => TH.mapNames[m] ?? m).join(", ");

@@ -49,7 +49,7 @@ test("ราคาที่เสนอ: เยลลี่ชิ้นละ 2 
     // (ยา MP · ลูกทีม ข 14 ธ.ค.) ยา MP ขายคืน 6/15/37 (ค่าทดลอง)
     { [JELLY]: 2, [ITEM.hpPotionS]: 6, [ITEM.hpPotionM]: 15, [ITEM.hpPotionL]: 37, [ITEM.mpPotionS]: 6, [ITEM.mpPotionM]: 15, [ITEM.mpPotionL]: 37 },
   );
-  assert.equal(Object.keys(SELL_PRICES).length, 7 + 17 + 26);
+  assert.equal(Object.keys(SELL_PRICES).length, 7 + 20 + 26);
   assert.equal(sellPriceOf(JELLY), 2);
   for (const id of [COIN, "toString", "__proto__", "constructor", "mat.unknown", ""]) assert.equal(sellPriceOf(id), undefined, id);
 });

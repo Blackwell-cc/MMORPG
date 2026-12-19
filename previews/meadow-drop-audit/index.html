@@ -28,18 +28,18 @@ article{padding:10px}figure img{width:96px;height:96px}article strong{font-size:
 <main>
 <div id="overview">
 <header><div><b>UPCLASS ONLINE　/　ทุ่งใบอ่อน</b><h1>ตรวจภาพของดรอป 36 ชิ้น</h1></div>
-<div>ในเกมมีไอคอนจริง <b>30</b>　ป้ายชั่วคราว <b>3</b>　อยู่ในชุดทดลอง <b>3</b></div></header>
+<div>ในเกมมีไอคอนจริง <b>33</b>　ป้ายชั่วคราว <b>3</b>　เชื่อมของเฉพาะอาชีพเพิ่ม <b>3</b></div></header>
 <h2>วัตถุดิบที่ยังใช้ป้ายชั่วคราว</h2>
 <section id="badges"></section>
-<h2>มีไอคอนและภาพสวมในชุดทดลองแล้ว รอเชื่อมกับเกม</h2>
+<h2>Archer และ Mage · ดรอปและสวมได้ในเกมทดสอบ</h2>
 <section id="trial"></section>
-<h2>มีไอคอนในเกมแล้ว แต่ภาพตอนสวมยังใช้ของพื้นฐาน</h2>
+<h2>Warrior · ดาบและโล่พรานป่า</h2>
 <section id="tracker"></section>
 <p class="note">แหวนอำพันมีภาพและดรอปได้แล้ว ส่วนช่องสวมแหวนยังไม่เปิดใช้</p>
 </div>
 <details><summary>ตรวจภาพรายชิ้นและลองสุ่มตามเรทที่รับแล้ว</summary>
 <nav><label>แหล่งดรอป <select id="source"></select></label>
-<label>แสดง <select id="filter"><option>ทั้งหมด</option><option>ป้ายชั่วคราว</option><option>ชุดทดลอง</option><option>อุปกรณ์ 9 ชิ้น</option></select></label>
+<label>แสดง <select id="filter"><option>ทั้งหมด</option><option>ป้ายชั่วคราว</option><option>ธนู คทา ตำรา</option><option>อุปกรณ์ 9 ชิ้น</option></select></label>
 <button>ลองล่า 100 ตัว</button></nav>
 <p id="roll" aria-live="polite">เลือกมอนสเตอร์แล้วกดลองล่าเพื่อดูของที่สุ่มได้จากตารางทดลอง</p>
 <table><thead><tr><th>ไอเทม</th><th>ต้นฉบับ</th><th>พื้น</th><th>กระเป๋า</th><th class="wide">ร้าน</th><th>แบบทดลอง</th><th class="wide">ขาย</th></tr></thead>
@@ -52,17 +52,18 @@ article{padding:10px}figure img{width:96px;height:96px}article strong{font-size:
 <script>
 const $=q=>document.querySelector(q)
 const img=p=>p?'<img alt="" src="'+p+'">':'—'
-const badge=r=>'<article><strong>'+r.name+'</strong><p>'+r.sources[0]+' · ขาย '+r.sell+' เหรียญ</p><div class="compare"><figure>'+img(r.images[1])+'ในเกม</figure><b>→</b><figure>'+img(r.file)+'แบบเสนอ</figure></div></article>'
-const card=r=>'<article class="gear">'+img(r.file)+'<div>'+r.name+'<small>'+(r.id.endsWith('bow')?'Archer':r.status==='trial'?'Mage':'Warrior')+' · Lv.'+r.level+' ตามแบบทดลอง</small></div></article>'
+const badge=r=>'<article><strong>'+r.name+'</strong><p>'+r.sources[0]+' · ขาย '+r.sell+' เหรียญ</p><div class="compare"><figure>'+img(r.images[1])+'ในเกม</figure><b>→</b><figure>'+img(r.file)+'แบบที่รับแล้ว</figure></div></article>'
+const newHand=r=>['weapon.acorn-bow','weapon.leaf-staff','offhand.puffcap-book'].includes(r.id)
+const card=r=>'<article class="gear">'+img(r.file)+'<div>'+r.name+'<small>'+(r.id.endsWith('bow')?'Archer':newHand(r)?'Mage':'Warrior')+' · Lv.'+r.liveLevel+' ในเกมทดสอบ</small></div></article>'
 $('#badges').innerHTML=audit.filter(r=>r.status==='badge').map(badge).join('')
-$('#trial').innerHTML=audit.filter(r=>r.status==='trial').map(card).join('')
-$('#tracker').innerHTML=audit.filter(r=>r.bits===0).map(card).join('')
+$('#trial').innerHTML=audit.filter(newHand).map(card).join('')
+$('#tracker').innerHTML=audit.filter(r=>r.id.includes('tracker-')).map(card).join('')
 const {names,policies:{paired}}=review
 $('#source').innerHTML=['ทั้งแมพ',...names].map(n=>'<option>'+n+'</option>').join('')
 const index=()=>$('#source').selectedIndex-1
 function show(){
  const i=index(),f=$('#filter').selectedIndex
- $('tbody').innerHTML=audit.filter(r=>(i<0||paired[i][r.id]>0)&&[true,r.status==='badge',r.status==='trial',r.level][f]).map(r=>{
+ $('tbody').innerHTML=audit.filter(r=>(i<0||paired[i][r.id]>0)&&[true,r.status==='badge',newHand(r),r.level][f]).map(r=>{
  const rate=i<0?r.proposed.length+' ชนิด':(paired[i][r.id]*100).toFixed(5)+'%'
  return '<tr><td>'+r.name+'<small>'+(r.status==='badge'?'ป้ายชั่วคราว':r.status==='trial'?'รอเชื่อม':r.bits===0?'ภาพสวมพื้นฐาน':'มีไอคอน')+'</small></td><td>'+img(r.file)+'</td>'+r.images.map((s,k)=>'<td class="'+(k===2?'wide':'')+'">'+img(s)+'</td>').join('')+'<td>'+rate+'</td><td class="wide">'+r.sell+'</td></tr>'
  }).join('')||'<tr><td colspan="7">ไม่มีรายการในกลุ่มนี้</td></tr>'

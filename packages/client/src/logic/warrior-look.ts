@@ -21,6 +21,8 @@ const WOLF_PIECE: Readonly<Partial<Record<EquipSlot, string>>> = {
 
 export const OUTFIT_03 = { head: 16, body: 32, legs: 64, shield: 128 } as const;
 // Visual flags are client-local. G7.72 socket() and shieldSocket() use the same bits.
+export const MEADOW_HANDS = { bow: 1024, staff: 2048, book: 4096 } as const;
+export const MEADOW_HAND_MASK = MEADOW_HANDS.bow | MEADOW_HANDS.staff | MEADOW_HANDS.book;
 export const TRACKER = { sword: 256, shield: 512 } as const;
 export const OUTFIT_03_MASK = OUTFIT_03.head | OUTFIT_03.body | OUTFIT_03.legs | OUTFIT_03.shield;
 
@@ -33,6 +35,9 @@ export function lookBits(gear: WornGear | undefined): number {
     if (!id || equipmentOf(id)?.slot !== slot) continue;
     if (WOLF_PIECE[slot] === id) bits |= LOOK_BIT[slot];
   }
+  if (gear["left-hand"] === ITEM.acornBow) bits |= MEADOW_HANDS.bow;
+  if (gear["right-hand"] === ITEM.leafStaff) bits |= MEADOW_HANDS.staff;
+  if (gear["left-hand"] === ITEM.puffcapBook) bits |= MEADOW_HANDS.book;
   if (gear["right-hand"] === ITEM.trackerSword) bits |= TRACKER.sword;
   if (gear["left-hand"] === ITEM.trackerShield) bits |= TRACKER.shield;
   if (gear["left-hand"] === ITEM.travelerShield) bits |= OUTFIT_03.shield;

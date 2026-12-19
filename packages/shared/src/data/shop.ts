@@ -24,6 +24,7 @@ const EQUIPMENT_BUY_PRICES: Readonly<Record<string, number>> = {
  */
 export const SELL_PRICES: Readonly<Record<string, number>> = {
   [ITEM.slimeJelly]: 2,
+  [ITEM.acornBow]: 50, [ITEM.leafStaff]: 30, [ITEM.puffcapBook]: 25,
   // (ร้านยารอบ 2 · เจ้าของเลือก 14 ธ.ค.) ขายคืนครึ่งราคาปัดลง · ค่าทดลอง ยังไม่อนุมัติ
   [ITEM.hpPotionS]: 6,
   [ITEM.hpPotionM]: 15,
@@ -103,7 +104,7 @@ export const SHOP_STOCK: Readonly<Record<string, readonly ShopStockLine[]>> = {
     { itemTypeId: ITEM.mpPotionL, price: 75 },
   ],
   // (อุปกรณ์ ขั้น B · 14 ธ.ค.) ช่างตีเหล็กขายอุปกรณ์ 17 ชิ้น · **ราคาทดลอง ยังไม่อนุมัติ** · ซื้อที่นี่ที่เดียว (มอนไม่ดรอป)
-  smith: EQUIPMENT_ITEM_IDS.map((itemTypeId) => ({ itemTypeId, price: EQUIPMENT_BUY_PRICES[itemTypeId]! })),
+  smith: EQUIPMENT_ITEM_IDS.filter(id => Object.hasOwn(EQUIPMENT_BUY_PRICES, id)).map((itemTypeId) => ({ itemTypeId, price: EQUIPMENT_BUY_PRICES[itemTypeId]! })),
 };
 
 /**

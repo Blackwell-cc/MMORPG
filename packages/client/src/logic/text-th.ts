@@ -335,6 +335,9 @@ export const TH = {
     sellEach: (p: string) => `ชิ้นละ ${p} เหรียญ`,
     sellNo: "ร้านไม่รับซื้อ",
     describe: {
+      "weapon.acorn-bow": "ธนูปีกด้วงสำหรับ Archer · มือซ้าย · Lv.10",
+      "weapon.leaf-staff": "คทาสำหรับ Mage · มือขวา · Lv.10",
+      "offhand.puffcap-book": "ตำราสำหรับ Mage · มือซ้าย · Lv.10",
       "mat.slime-jelly": "เยลลี่ที่สไลม์ใบไม้ทำตก ขายให้ร้านในหมู่บ้านได้",
       "offhand.traveler-shield": "โล่ไม้ขอบโลหะสำหรับมือซ้ายของ Warrior",
       "hat.leather-cap": "ผ้าคาดหัวใบโอ๊ก สวมได้ทุกอาชีพ",
