@@ -55,6 +55,8 @@ export function parseSoundSettings(raw: string | null | undefined): SoundSetting
 export function soundGroup(kind: string): SoundGroup {
   if (kind === "step") return "steps";
   if (kind === "collect" || kind === "softDrop" || kind === "levelUp") return "pickup";
+  // (G16.40) เสียงร้านค้า ยา ภารกิจ ทำไม่ได้ วาร์ป อยู่กลุ่มเดียวกับเก็บของ · Dash อยู่กลุ่มต่อสู้
+  if (kind === "buy" || kind === "sell" || kind === "potion" || kind === "quest" || kind === "deny" || kind === "warp") return "pickup";
   return "combat";
 }
 

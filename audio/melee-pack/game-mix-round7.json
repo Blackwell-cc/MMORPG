@@ -1,0 +1,121 @@
+{
+ "base": "C:/Users/Phanu/AppData/Local/Temp/claude/s/862039283890/scratchpad",
+ "groups": {
+  "dash": "1 · Dash พุ่งตัว (แชมป์ขอ)",
+  "money": "2 · ซื้อ / ขายของ (แชมป์ขอ) เลือกตัวซื้อ 1 ตัวขาย 1",
+  "level": "3 · เลเวลอัป (เสนอ)",
+  "potion": "4 · ดื่มยา (เสนอ)",
+  "item": "5 · เก็บของ i / ของตกพื้น o (เสนอ)",
+  "equip": "6 · สวมใส่อุปกรณ์ (เสนอ)",
+  "ui": "7 · กดปุ่ม เปิดปิดหน้าต่าง (เสนอ)",
+  "quest": "8 · ภารกิจสำเร็จ (เสนอ)",
+  "error": "9 · ทำไม่ได้ เช่น เงินไม่พอ สกิลยังไม่พร้อม (เสนอ)",
+  "travel": "10 · เดินทาง ทุ่ง ↔ ลานกิลด์ (เสนอ)"
+ },
+ "recipes": [
+  {
+   "id": "dash_d7",
+   "group": "dash",
+   "th": "d7 · ผสม ลมสะบัด + ลมยาว",
+   "note": "d2 + ลมแผ่วท้าย",
+   "len": 0.55,
+   "loud": -11,
+   "layers": [
+    {
+     "src": "fs2/f389590.mp3"
+    },
+    {
+     "src": "fs2/f449996.mp3",
+     "at": 30,
+     "gain": -7
+    }
+   ],
+   "fadeOut": 0.4
+  },
+  {
+   "id": "coin_m1",
+   "group": "money",
+   "th": "m1 · ถุงเงิน",
+   "note": "PhilSavlem Money Bag · เหมาะตอนซื้อ (จ่ายเงิน)",
+   "len": 0.7,
+   "loud": -12,
+   "layers": [
+    {
+     "src": "fs2/f338260.mp3"
+    }
+   ],
+   "fadeOut": 0.4
+  },
+  {
+   "id": "potion_p1",
+   "group": "potion",
+   "th": "p1 · ดื่มยา",
+   "note": "ValentinPetiteau Potion drink swallow",
+   "len": 1,
+   "loud": -12,
+   "layers": [
+    {
+     "src": "fs2/f574077.mp3"
+    }
+   ],
+   "fadeOut": 0.4
+  },
+  {
+   "id": "pickup_i1",
+   "group": "item",
+   "th": "i1 · เก็บของ",
+   "note": "1bob grab-item",
+   "len": 0.6,
+   "loud": -13,
+   "layers": [
+    {
+     "src": "fs2/f651515.mp3"
+    }
+   ],
+   "fadeOut": 0.4
+  },
+  {
+   "id": "quest_q1",
+   "group": "quest",
+   "th": "q1 · สำเร็จ",
+   "note": "Kastenfrosch successful",
+   "len": 1.2,
+   "loud": -11,
+   "layers": [
+    {
+     "src": "fs2/f162473.mp3"
+    }
+   ],
+   "fadeOut": 0.4
+  },
+  {
+   "id": "deny_x3",
+   "group": "error",
+   "th": "x3 · ปฏิเสธ (บัซ)",
+   "note": "Jacco18 access denied buzz",
+   "len": 0.35,
+   "loud": -16,
+   "layers": [
+    {
+     "src": "fs2/f419023.mp3"
+    }
+   ],
+   "fadeOut": 0.4
+  },
+  {
+   "id": "warp_t3",
+   "group": "travel",
+   "th": "t3 · วาร์ปเร็ว",
+   "note": "GammaGool Fast Warp In",
+   "len": 1,
+   "loud": -11,
+   "layers": [
+    {
+     "src": "fs2/f735062.mp3"
+    }
+   ],
+   "fadeOut": 0.4
+  }
+ ],
+ "demos": []
+}
