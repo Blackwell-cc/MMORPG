@@ -19,8 +19,8 @@ const WOLF_PIECE: Readonly<Partial<Record<EquipSlot, string>>> = {
   "left-hand": ITEM.azureWolfShield,
 };
 
-export const OUTFIT_03 = { head: 16, body: 32, legs: 64 } as const;
-export const OUTFIT_03_MASK = OUTFIT_03.head | OUTFIT_03.body | OUTFIT_03.legs;
+export const OUTFIT_03 = { head: 16, body: 32, legs: 64, shield: 128 } as const;
+export const OUTFIT_03_MASK = OUTFIT_03.head | OUTFIT_03.body | OUTFIT_03.legs | OUTFIT_03.shield;
 
 /** ของที่สวม → บิตชุด V99g · ไอเทมที่ไม่ใช่อุปกรณ์ของช่องนั้นไม่นับ */
 export function lookBits(gear: WornGear | undefined): number {
@@ -31,6 +31,7 @@ export function lookBits(gear: WornGear | undefined): number {
     if (!id || equipmentOf(id)?.slot !== slot) continue;
     if (WOLF_PIECE[slot] === id) bits |= LOOK_BIT[slot];
   }
+  if (gear["left-hand"] === ITEM.travelerShield) bits |= OUTFIT_03.shield;
   if (gear.head === ITEM.leatherCap) bits |= OUTFIT_03.head;
   if (gear.body === ITEM.travelerOutfit) bits |= OUTFIT_03.body;
   if (gear.legs === ITEM.travelerPants) bits |= OUTFIT_03.legs;

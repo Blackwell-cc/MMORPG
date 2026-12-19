@@ -71,6 +71,7 @@ import { currentTownRoomConfig, type TownRoomConfig } from "./config.ts";
 import { parseInteract, requestIdOf } from "./validate.ts";
 import type { EquipDecision } from "../items/equipment-service.ts";
 import { inventorySnapshot } from "../items/inventory-snapshot.ts";
+import { equipmentClassOf } from "@upclass/shared/data/equipment.ts";
 import { copyGear, GearReads, loadEquipped, syncGear } from "../rooms/gear.ts";
 import { isRequestId, type ShopService } from "../shop/shop-service.ts";
 import type { BuybackRecord, BuyCartRecord, BuyRecord, CartSaleRecord, GrowthLoad, SaleRecord } from "../persistence/types.ts";
@@ -254,9 +255,10 @@ export class TownRoom extends Room<{ state: FieldState }> {
       rt = this.takeOver(existing, client.sessionId);
       live?.leave(CLOSE_CODE_MOVED);
     } else {
-      rt = this.createRuntime(client.sessionId, progress, ticket, growth, equipped);
+      rt = this.createRuntime(client.sessionId, progress, ticket, growth);
       rt.state.mageTrial = mageTrial;
       rt.state.archerTrial = archerTrial;
+      syncGear(rt.state.gear, equipped, equipmentClassOf(rt.state));
       rt.growth.trialRanged = rangedTrial(rt.state);
       // (G4.20 G4.21 ทีม H) HP สูงสุดสูตรเดียวกับห้องทุ่งเสมอ: นับหัวใจเหล็ก · สวิตช์ค่าพลังเปิด = นับ VIT และอาชีพด้วย
       rt.state.hp = rt.state.maxHp = seatCombatStats(rt.growth, rt.state.level).maxHp;
@@ -344,10 +346,9 @@ export class TownRoom extends Room<{ state: FieldState }> {
     return nearestFree(collision, x, y, r);
   }
 
-  private createRuntime(sessionId: string, progress: PlayerProgress, ticket: string | null, growth: GrowthLoad, equipped: EquippedItem[]): TownRuntime {
+  private createRuntime(sessionId: string, progress: PlayerProgress, ticket: string | null, growth: GrowthLoad): TownRuntime {
     const st = new PlayerState();
     st.jobLevel = growth.jobLevel;
-    syncGear(st.gear, equipped);
     st.id = progress.playerId;
     st.name = progress.name;
     st.level = progress.level;
@@ -773,7 +774,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     let job = rt.equips.get(requestId);
     if (!job) {
       if (this.exits.isFrozen(rt.playerId, this.readClock())) return this.reject(client, requestId, REJECT_TRANSFERRING);
-      const fresh = equipment.answer({ requestId, playerId: rt.playerId, kind, stackId: body.stackId, slot: body.slot, level: rt.state.level, dead: false });
+      const fresh = equipment.answer({ requestId, playerId: rt.playerId, role: equipmentClassOf(rt.state), kind, stackId: body.stackId, slot: body.slot, level: rt.state.level, dead: false });
       job = fresh;
       rt.equips.set(requestId, fresh);
       if (rt.equips.size > ANSWER_MEMORY) rt.equips.delete(rt.equips.keys().next().value!);

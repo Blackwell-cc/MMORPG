@@ -86,6 +86,7 @@ interface PopUi {
   desc: HTMLElement;
   from: HTMLElement;
   sell: HTMLElement;
+  sellLabel: HTMLElement;
   lockBtn: HTMLButtonElement;
   lockNote: HTMLElement;
   /** (อุปกรณ์ขั้น B) ปุ่มสวมใส่ / ถอด และข้อความข้างปุ่ม · ซ่อนเมื่อของชิ้นนี้ไม่ใช่อุปกรณ์ */
@@ -725,26 +726,19 @@ export class V88Windows {
     place(fromLabel, 22, 140, 88, 22);
     fromLabel.textContent = TH.v88.from;
     const from = el("div", "v88-pop-value d2-abs", pop);
-    place(from, 110, 140, 228, 44);
     const sellLabel = el("span", "v88-pop-label d2-abs", pop);
-    place(sellLabel, 22, 190, 88, 24);
     sellLabel.textContent = TH.v88.sell;
     const sell = el("div", "v88-pop-value v88-pop-sell d2-abs", pop);
-    place(sell, 110, 190, 228, 24);
     const lockBtn = tabButton(pop, "d2-abs d2-lock v88-pop-lock", "");
-    place(lockBtn, 22, 234, 160, 34);
     lockBtn.addEventListener("click", () => {
       if (this.detail) this.requestLock(this.detail.stackId);
     });
     const lockNote = el("span", "v88-pop-note d2-abs", pop);
-    place(lockNote, 188, 234, 150, 34);
     const equipBtn = tabButton(pop, "d2-abs v88-pop-equip", "");
-    place(equipBtn, 22, 234 + 44, 160, 34);
     equipBtn.hidden = true;
     equipBtn.addEventListener("click", () => this.pressEquipButton());
     const equipNote = el("span", "v88-pop-note d2-abs", pop);
-    place(equipNote, 188, 234 + 44, 150, 34);
-    return { pop, arrow, ico, name, sub, desc, from, sell, lockBtn, lockNote, equipBtn, equipNote };
+    return { pop, arrow, ico, name, sub, desc, from, sell, sellLabel, lockBtn, lockNote, equipBtn, equipNote };
   }
 
   private slotOf(stackId: string): HTMLElement | undefined {
@@ -784,7 +778,19 @@ export class V88Windows {
     const panel = within.getBoundingClientRect();
     const bounds = { x: (panel.left - root.left - this.fit.x) / s + 14, w: panel.width / s - 28 };
     const type = who.equippedSlot ? this.equipped.find((e) => e.slot === who.equippedSlot)?.itemTypeId : this.bag.find((l) => l.stackId === who.stackId)?.itemTypeId;
-    const h = V88_POPUP.h + (who.equippedSlot || equipStateOf(type, this.stats?.level).kind !== "none" ? POPUP_EQUIP_EXTRA : 0);
+    // Each monster has a name and an odds line. Equipment also has the smith line.
+    const equipment = !!who.equippedSlot || equipStateOf(type, this.stats?.level).kind !== "none";
+    const sourceRows = itemInfo(type ?? "", "").sources.length * 2 + Number(equipment);
+    const extra = Math.max(0, sourceRows - 2) * 22;
+    const h = V88_POPUP.h + extra + (equipment ? POPUP_EQUIP_EXTRA : 0);
+    const pu = this.pu;
+    place(pu.from, 110, 140, 228, 44 + extra);
+    place(pu.sellLabel, 22, 190 + extra, 88, 24);
+    place(pu.sell, 110, 190 + extra, 228, 24);
+    place(pu.lockBtn, 22, 234 + extra, 160, 34);
+    place(pu.lockNote, 188, 234 + extra, 150, 34);
+    place(pu.equipBtn, 22, 234 + extra + POPUP_EQUIP_EXTRA, 160, 34);
+    place(pu.equipNote, 188, 234 + extra + POPUP_EQUIP_EXTRA, 150, 34);
     const at = placePopup(rect, { w: V88_POPUP.w, h }, this.viewBounds(), V88_POPUP, bounds);
     this.detail = { ...who, at, scrollTop: this.ui.grid.scrollTop, h };
     const { pop, arrow } = this.pu;
@@ -796,7 +802,7 @@ export class V88Windows {
     if (!arrow.src.endsWith(src)) arrow.src = src;
     arrow.className = `v88-arrow ${up ? "up" : "down"}`;
     const P = V97_POINTER;
-    place(arrow, at.arrowX - P.half, up ? -(P.h - P.overlap) : V88_POPUP.h - P.overlap, P.w, P.h);
+    place(arrow, at.arrowX - P.half, up ? -(P.h - P.overlap) : h - P.overlap, P.w, P.h);
     pop.hidden = false;
     this.render();
   }
@@ -817,7 +823,7 @@ export class V88Windows {
     if (!line) return this.closeDetail();
     const info = itemInfo(line.itemTypeId ?? "", line.name);
     const pu = this.pu;
-    const eq = equipStateOf(line.itemTypeId, this.stats?.level);
+    const eq = equipStateOf(line.itemTypeId, this.stats?.level, this.stats?.equipmentClass);
     const key = `${line.stackId}|${line.qty}|${line.locked ? 1 : 0}|${this.lockPending.has(line.stackId) ? 1 : 0}|${this.lockAvailable ? 1 : 0}|${d.equippedSlot ?? ""}|${eq.kind}|${this.actions?.equip ? 1 : 0}`;
     if (pu.pop.dataset.key === key) return;
     pu.pop.dataset.key = key;
@@ -858,9 +864,14 @@ export class V88Windows {
     if (showEquip) {
       const act = worn ? this.actions?.unequip : this.actions?.equip;
       pu.equipBtn.textContent = worn ? TH.equip.takeOff : TH.equip.wear;
-      pu.equipBtn.disabled = !act || eq.kind === "low";
-      pu.equipBtn.title = eq.kind === "low" && !worn ? TH.equip.levelTooLow(eq.minLevel) : "";
-      pu.equipNote.textContent = worn ? TH.equip.wornTag : eq.kind === "low" ? TH.equip.levelTooLow(eq.minLevel) : eq.kind === "ok" ? TH.equip.needLevel(eq.minLevel) : "";
+      const blocked = eq.kind === "restricted"
+        ? (eq.shield ? TH.equip.shieldOnly : TH.equip.wrongClass)
+        : eq.kind === "low" ? TH.equip.levelTooLow(eq.minLevel) : "";
+      pu.equipBtn.disabled = !act || (!worn && !!blocked);
+      pu.equipBtn.title = worn ? "" : blocked;
+      pu.equipNote.textContent = worn
+        ? (eq.kind === "restricted" ? TH.equip.inactiveGear : TH.equip.wornTag)
+        : blocked || (eq.kind === "ok" ? TH.equip.needLevel(eq.minLevel) : "");
     }
   }
 

@@ -1,0 +1,37 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { activeEquipment, allowsEquipment, EQUIPMENT, HAND_RULES, type EquipmentClass, type HandKind } from "@upclass/shared/data/equipment.ts";
+import { ITEM } from "@upclass/shared/data/items.ts";
+import { equipStateOf } from "../src/logic/equip.ts";
+
+test("G7.61 outfit 03 and all current hand items obey the class matrix", () => {
+  const roles: EquipmentClass[] = ["hunter-trainee", "warrior", "mage", "archer"];
+  for (const role of roles) {
+    for (const id of [ITEM.leatherCap, ITEM.travelerOutfit, ITEM.travelerPants]) {
+      assert.equal(equipStateOf(id, 1, role).kind, "ok");
+    }
+    const hands = Object.values(EQUIPMENT).filter(e => e.slot.endsWith("-hand"));
+    assert.equal(hands.length, 8);
+    for (const def of hands) {
+      const shield = def.slot === "left-hand";
+      const allowed = role === "warrior" || (role === "hunter-trainee" && !shield);
+      assert.equal(equipStateOf(def.itemTypeId, 99, role).kind, allowed ? "ok" : "restricted");
+      assert.equal(activeEquipment(def.slot, def.itemTypeId, role), allowed);
+    }
+  }
+  assert.equal(equipStateOf(ITEM.trackerShield, 1, "warrior").kind, "low");
+  assert.equal(equipStateOf(ITEM.trackerShield, 1, "archer").kind, "restricted");
+  assert.equal(activeEquipment("right-hand", ITEM.travelerShield, "warrior"), false);
+  assert.equal(activeEquipment("left-hand", "unknown", "warrior"), false);
+});
+
+test("G7.61 reserve staff, spellbook and bow for the right roles and hands", () => {
+  for (const hand of ["staff", "spellbook", "bow"] as HandKind[]) {
+    const slot = hand === "staff" ? "right-hand" : "left-hand";
+    assert.equal(HAND_RULES[hand].slot, slot);
+    for (const role of ["hunter-trainee","mage","archer","warrior"] as EquipmentClass[]) {
+      assert.equal(allowsEquipment({slot, hand},role), role === (hand === "bow" ? "archer" : "mage"));
+    }
+  }
+  assert.equal(allowsEquipment({slot:"left-hand"},"warrior"),false);
+});

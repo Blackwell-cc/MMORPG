@@ -71,3 +71,9 @@ test("outfit 03: independent local and remote slots, mixed with wolf gear", () =
   assert.equal(lookBits({ head: ITEM.travelerOutfit, body: ITEM.leatherCap }), 0);
   assert.equal(lookBits({ body: ITEM.azureWolfOutfit, legs: ITEM.travelerPants }), 65);
 });
+
+test("G7.61 โล่นักเดินทางใช้มือซ้ายของ Warrior แยกจากชุด 03", () => {
+  assert.equal(lookBits({"left-hand": ITEM.travelerShield}), 128);
+  assert.equal(lookBits({"right-hand": ITEM.travelerShield}), 0);
+  assert.equal(lookBits({"left-hand": ITEM.travelerShield, body: ITEM.travelerOutfit, legs: ITEM.travelerPants, head: ITEM.leatherCap}), 240);
+});

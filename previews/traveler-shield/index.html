@@ -36,18 +36,23 @@ footer b{font-weight:400;color:#f5c47b}a{color:#f9d488}
 <div class="meta">ทุ่งใบอ่อน　 /　 ปูหินลำธาร<p class="hint">โอกาสในตารางดรอป 0.8%　·　ขายคืน 25 เหรียญ</p></div>
 </header>
 <div class="tools">
-<div class="actions"><button id="base" aria-pressed="false">ของเดิม</button><button id="shield" aria-pressed="true">สวมโล่นักเดินทาง</button></div>
+<div class="actions"><button id="base" aria-pressed="false">ของเดิม</button><button id="shield" aria-pressed="true">สวมโล่ให้ Warrior</button></div>
 <div class="actions"><button id="flip" aria-pressed="false">กลับด้าน</button><button id="mini" aria-pressed="false">ดูขนาดย่อ</button></div>
 </div>
 <section aria-live="polite"></section>
-<footer><p><b>ภาพนิ่งทดลอง</b>　เมื่อสวมโล่จะเก็บของเดิมในมือซ้าย ท่าโจมตีในเกมยังคงเดิม</p><a href="../../art/final/items-v93/png/traveler-shield.png">ดูไอคอนต้นฉบับ ↗</a></footer>
+<footer><p><b>ชุด 03 ใช้ได้ทุกอาชีพ</b>　โล่เฉพาะ Warrior เท่านั้น Mage และ Archer ใช้อุปกรณ์ประจำอาชีพ</p><a href="../../art/final/items-v93/png/traveler-shield.png">ดูไอคอนต้นฉบับ ↗</a></footer>
 </main>
 <script>
 const q=s=>document.querySelector(s),grid=q('section')
 const types=[['Warrior','โล่เริ่มต้น'],['Mage','หนังสือเวท'],['Archer','ธนู']]
 function paint(mode){
  for(const k of ['base','shield']) q('#'+k).setAttribute('aria-pressed',mode===k)
- grid.innerHTML=types.map(([job,old])=>'<article><div class="label"><h2>'+job+'</h2><small>Lv. 1</small></div><div class="stage"><img alt="'+job+' '+(mode==='shield'?'ถือโล่นักเดินทาง':'ถือ'+old)+'" src="'+job.toLowerCase()+'-'+mode+'.png"></div><div class="caption">'+(mode==='shield'?'<span>'+old+'　→　</span><strong>โล่นักเดินทาง</strong>':'<strong>'+old+'</strong>')+'</div></article>').join('')
+ grid.innerHTML=types.map(([job,old])=>{
+   const wear=job==='Warrior'&&mode==='shield'
+   const item=wear?'โล่นักเดินทาง':old
+   const caption=wear?'<span>'+old+'　→　</span>'+item:job==='Warrior'?old:old+'　<span>ใช้โล่ไม่ได้</span>'
+   return '<article><div class="label"><h2>'+job+'</h2><small>Lv. 1</small></div><div class="stage"><img alt="'+job+' ถือ'+item+'" src="'+job.toLowerCase()+'-'+(wear?'shield':'base')+'.png"></div><div class="caption">'+caption+'</div></article>'
+ }).join('')
 }
 for(const k of ['base','shield'])q('#'+k).onclick=()=>paint(k)
 for(const k of ['flip','mini'])q('#'+k).onclick=()=>q('#'+k).setAttribute('aria-pressed',grid.classList.toggle(k))
