@@ -11,14 +11,15 @@ import { resolvePlaytestSaveFile, setPlaytest, withPlaytestStart } from "../pack
 import { combatStatsFromEnv, setCombatStats } from "../packages/server/src/growth/combat-stats.ts";
 
 if (process.env.UPCLASS_ENV === "production") throw Error("Local playtest only");
-const wind = process.argv.includes("--wind");
+const stride = process.argv.includes("--stride");
+const wind = stride || process.argv.includes("--wind");
 const pierce = wind || process.argv.includes("--pierce");
 const line = pierce && process.argv.includes("--line");
 const volley = process.argv.includes("--volley");
 const host = "127.0.0.1";
-const offset = pierce ? 4 + 2 * Number(wind) + Number(line) : volley ? 2 : 0;
+const offset = pierce ? (stride ? 8 : wind ? 6 : 4) + Number(line) : volley ? 2 : 0;
 const port = 2576 + offset;
-const trial = wind ? (line ? "wind-line" : "wind") : line ? "line" : pierce ? "pierce" : volley ? "volley" : "shared";
+const trial = stride ? (line ? "stride-line" : "stride") : wind ? (line ? "wind-line" : "wind") : line ? "line" : pierce ? "pierce" : volley ? "volley" : "shared";
 const path = (part: string) => fileURLToPath(new URL("../" + part, import.meta.url));
 process.env.UPCLASS_PLAYTEST = "1";
 process.env.UPCLASS_PLAYTEST_PORT = String(port);

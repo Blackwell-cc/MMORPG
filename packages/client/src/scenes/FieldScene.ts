@@ -36,7 +36,7 @@ import { pickNearestInReach, skillReach } from "@upclass/shared/rules/combat.ts"
 import { WARRIOR_THRUST } from "@upclass/shared/data/warrior.ts";
 import { canPayMp, REJECT_NO_MP } from "@upclass/shared/rules/mana.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
-import { ARCHER_PIERCE, PIERCE, ARCHER_BASIC, ARCHER_RANGE, ARCHER_VOLLEY, VOLLEY, rangedTrial } from "@upclass/shared/data/archer.ts";
+import { ARCHER_PIERCE, PIERCE, ARCHER_BASIC, ARCHER_RANGE, ARCHER_VOLLEY, VOLLEY, STRIDE_DISTANCE, rangedTrial } from "@upclass/shared/data/archer.ts";
 import { MAGE_BASIC, MAGE_PERIOD_MS, MAGE_RANGE } from "@upclass/shared/data/mage.ts";
 import { GAME_RULES, TUNING } from "../config/tuning.ts";
 import { reviveView } from "../logic/field-revive.ts";
@@ -1935,6 +1935,7 @@ export class FieldScene extends Phaser.Scene {
     this.knownSkillRanks = { ...g.skillRanks };
     this.hud.setGrowth?.(g);
     this.world.setOwnMp?.(g.mp, g.maxMp);
+    this.world.setOwnStride?.((g.archerStride ?? 0) >= STRIDE_DISTANCE);
     this.potions.onGrowth(g); // (ยา MP · ลูกทีม ข) รู้มานาไว้ทาย "full-mp"
   }
 
@@ -2047,6 +2048,7 @@ export class FieldScene extends Phaser.Scene {
     if (this.transferTo) this.transferJoined = true;
     // (ลูกทีม ก) ห้องใหม่ส่ง growth ตอนเข้า · ระหว่างนั้นไม่ทายมานา
     this.knownMp = undefined;
+    this.world.setOwnStride?.(false);
     this.clearWorld();
     this.link.sendInput(this.moves.force(this.moves.current));
   }

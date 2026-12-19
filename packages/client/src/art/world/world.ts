@@ -57,6 +57,7 @@ import { paintDash, durationS as DASH_FX_S } from "./codex/dash-v82/paint-dash.m
 import { paintWalkMarker, durationS as WALK_FX_S } from "./codex/walk-marker-v96/paint-walk-marker.mjs";
 import { ICON_COIN, iconRect, worldImages, type WorldImages } from "./assets.ts";
 import { ArcherArt } from "./archer-art.ts";
+import { windReady } from "./archer-wind.ts";
 import { MageArt } from "./mage-art.ts";
 import { makeAction, poseTime, WarriorView } from "./warrior.ts";
 import { RIG_ON, type RigArt } from "./warrior-rig.ts";
@@ -813,6 +814,15 @@ export class ArtWorld implements WorldRenderer {
 
   /** (U8 ข้อเสนอ) มานาตัวเรา ใช้วาดหลอด MP เหนือหัวเฉพาะตัวเรา */
   private ownMp?: OwnMp;
+  private ownStrideReady = false;
+
+  setOwnStride(ready: boolean): void {
+    this.ownStrideReady = ready;
+  }
+
+  private showsStride(p: WarriorView): boolean {
+    return p.isSelf && this.ownStrideReady && p.hp > 0 && this.archer.has(p.id);
+  }
 
   setOwnMp(mp: number, maxMp: number): void {
     this.ownMp = { mp, maxMp };
@@ -1748,6 +1758,7 @@ export class ArtWorld implements WorldRenderer {
     }
     const mpFrac = p.isSelf ? overheadMpFraction(this.ownMp) : undefined;
     if (mpFrac !== undefined) vitalMeter(ctx, -50, -132, 100, 7, mpFrac, "mana");
+    if (this.showsStride(p)) windReady(ctx, 68, -136);
     ctx.restore();
   }
 
@@ -1773,7 +1784,7 @@ export class ArtWorld implements WorldRenderer {
         id: String(i),
         x: p.x,
         top: p.y - 132 * k - 38 * k * s - rigLift(p),
-        width: Math.max(103 * k, ctx.measureText(nameplateText(p)).width + 10 * k) * s,
+        width: Math.max((this.showsStride(p) ? 168 : 103) * k, ctx.measureText(nameplateText(p)).width + 10 * k) * s,
         height: (38 + (p.isSelf && overheadMpFraction(this.ownMp) !== undefined ? 8 : 0)) * k * s,
         depth: p.y,
         self: p.isSelf,

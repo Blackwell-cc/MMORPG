@@ -23,15 +23,22 @@ export const PIERCE = {
   id: "archer.pierce", codexId: "pierce", name: "ศรผ่าแนว", kind: "active",
   startRank: 0, maxRank: 10, needs: {skillId: VOLLEY.id, rank: 2}, mpCost: 8, inGame: true,
 } as const satisfies SkillDef;
+export const STRIDE = {
+  id: "archer.stride", codexId: "stride", name: "ก้าวเก็บแรง", kind: "passive",
+  startRank: 0, maxRank: 3, needs: {skillId: VOLLEY.id, rank: 3}, mpCost: 0, inGame: true,
+} as const satisfies SkillDef;
+export const STRIDE_DISTANCE = 100;
+export const stridePercent = (rank: number) => 5 * Math.max(0, Math.min(rank, STRIDE.maxRank));
+
 export const ARCHER_PIERCE = {
   ...ARCHER_BASIC, moveId: PIERCE.id, name: PIERCE.name, durationMs: 600, cooldownMs: 1200,
   beats: [{ ...ARCHER_BASIC.beats[0], atMs: 305, reach: 760 }],
 } as const satisfies MoveDef;
 export const PIERCE_PATH = { speed: 1770, halfWidth: 72, nose: 32, targets: 4, height: 34 } as const;
 export const piercePercent = (rank: number) => 170 + 10 * Math.max(1, Math.min(rank, PIERCE.maxRank));
-export const pierceDamage = (rank: number) => Math.round(ARCHER_BASIC.beats[0].damage * piercePercent(rank) / 100);
+export const pierceDamage = (rank: number, boost = 0) => Math.round(ARCHER_BASIC.beats[0].damage * piercePercent(rank) / 100 * (1 + boost / 100));
 export const ARCHER_SKILL_BOOK: ReadonlyMap<string, SkillDef> = new Map<string, SkillDef>([
-  [VOLLEY.id, VOLLEY], [PIERCE.id, PIERCE],
+  [VOLLEY.id, VOLLEY], [PIERCE.id, PIERCE], [STRIDE.id, STRIDE],
 ]);
 export const ARCHER_VOLLEY = {
   ...ARCHER_BASIC, moveId: VOLLEY.id, name: VOLLEY.name, durationMs: 600, cooldownMs: 0,
@@ -41,8 +48,8 @@ export const ARCHER_VOLLEY = {
 export const VOLLEY_ECHO = { reach: 320, targets: 2, fraction: .65 } as const;
 export const volleyPercent = (rank: number) => 30 + Math.max(1, Math.min(rank, VOLLEY.maxRank));
 // Round the whole salvo instead of three identical rounded hits at low ranks.
-export function volleyDamage(rank: number, index: number) {
-  const each = ARCHER_BASIC.beats[0].damage * volleyPercent(rank) / 100;
+export function volleyDamage(rank: number, index: number, boost = 0) {
+  const each = ARCHER_BASIC.beats[0].damage * volleyPercent(rank) / 100 * (1 + boost / 100);
   if (index >= ARCHER_VOLLEY.beats.length) return Math.round(each * 3 * VOLLEY_ECHO.fraction);
   return Math.round(each * (index + 1)) - Math.round(each * index);
 }

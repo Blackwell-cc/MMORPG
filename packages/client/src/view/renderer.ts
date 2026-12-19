@@ -201,6 +201,7 @@ export interface WorldRenderer {
   showDamage(spec: DamageSpec): void;
   /** (U8 ข้อเสนอ) มานาตัวเราจาก S2C.growth ไว้วาดหลอด MP ใต้หลอด HP เหนือหัว · ยังไม่เรียก = ไม่มีหลอด */
   setOwnMp?(mp: number, maxMp: number): void;
+  setOwnStride?(ready: boolean): void;
   /** แสงเลเวลอัปที่ตัวผู้เล่น เรียกครั้งเดียวต่อรางวัลที่เซิร์ฟเวอร์ยืนยัน */
   playLevelUp?(actorId: string): void;
   /** ภาพของลอยเข้าตัวหลังเซิร์ฟเวอร์ยืนยันว่าเก็บสำเร็จ เรียกครั้งเดียวต่อคำขอ */
@@ -386,6 +387,7 @@ export interface GrowthView {
   statsAdded?: StatBlock;
   statPoints?: number;
   skillRanks?: Record<string, number>;
+  archerStride?: number;
   skillPoints?: number;
   /** (แชมป์ เพิ่ม 19 ธ.ค. G4.20) ค่าพลังต่อสู้ที่เซิร์ฟเวอร์คิด · แสดงผ่าน logic/combat-stats-view.ts */
   combat?: CombatStatsView;
