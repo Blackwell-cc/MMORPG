@@ -1,3 +1,5 @@
+import { smoothPanels } from "./panel-surface.ts";
+import { paintQuality } from "./gear-quality.ts";
 import { bronHeader, bronGroup, bronInfo } from "./bron-shop.ts";
 // ร้านค้า D2 และกระเป๋าแบบ D2 · เจ้าของไฟล์: ลูกทีม ค (รอบ 11 · 13 ธ.ค. 2026)
 // แบบที่เจ้าของเลือก: coord/visual-handoff-v86.md + coord/screens-v86/D2-{sell,buy,buyback}.png (สาขา codex/visual-team-v71)
@@ -218,6 +220,7 @@ export function isTyping(t: EventTarget | null): boolean {
 export class D2Shop {
   private readonly root: HTMLDivElement;
   private readonly stage: HTMLDivElement;
+  private readonly stopSmoothing: () => void;
   /** ภาพ D2 ที่โหลดล่วงหน้า (ถือไว้ให้โหลดจนจบ) · ภาพ V97 โหลดตอนเปิดครั้งแรก (loadV97Art) · read().artReady บอกว่าครบหรือยัง */
   private v97Art: readonly HTMLImageElement[] = [];
   private readonly preload: HTMLImageElement[] = [...d2ArtUrls()].map((url) => {
@@ -321,6 +324,7 @@ export class D2Shop {
     this.root = el("div", "d2", host);
     this.root.hidden = true;
     this.stage = el("div", "d2-stage", this.root);
+    this.stopSmoothing = smoothPanels(this.stage);
     const [bx, by, bw, bh] = D2_PANELS.bag;
     const [sx, sy, sw, sh] = D2_PANELS.shop;
     this.bagPanel = el("section", "d2-panel d2-bag", this.stage);
@@ -422,6 +426,7 @@ export class D2Shop {
   }
 
   destroy(): void {
+    this.stopSmoothing();
     document.removeEventListener("keydown", this.onKey);
     window.removeEventListener("resize", this.onResize);
     this.root.remove();
@@ -1082,6 +1087,7 @@ export class D2Shop {
     if (slot.dataset.key === key) return;
     slot.dataset.key = key;
     slot.replaceChildren();
+    paintQuality(slot, line);
     if (!line) {
       delete slot.dataset.stack;
       delete slot.dataset.item;
@@ -1201,6 +1207,9 @@ export class D2Shop {
       card.type = "button";
       card.dataset.key = s.key;
       card.dataset.item = s.itemTypeId;
+      const source = tab === "buyback" ? v.buyback?.find(b => b.entryId === s.key)
+        : tab === "sell" ? this.bag.find(b => b.stackId === s.key) : undefined;
+      if (source?.quality) paintQuality(card, source);
       skin(card, state === "locked" ? "card-locked" : state === "full" ? "card-full" : state === "selected" ? "card-selected" : "card-item");
       el("span", "d2-card-qty", card).textContent = tab === "buy" ? "" : `×${formatCount(s.max)}`;
       if (state === "locked") sprite("badge-locked", card, 97.5, 5.5, "d2-badge");
@@ -1563,6 +1572,18 @@ export function ensureStyle(): void {
 .d2-abs{position:absolute}
 .d2-panel{position:absolute;pointer-events:auto;isolation:isolate;filter:drop-shadow(0 6px 8px #1e120a66)}
 .d2-panel::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border:1px solid transparent;border-image:var(--d2-board)}
+.d2-stage [data-smooth="1"]::before{border:none!important;background:var(--panel-surface) center/100% 100% no-repeat}
+[data-grade]>.gear-frame{position:absolute;inset:0;z-index:1;pointer-events:none;border-radius:9px;box-shadow:inset 0 0 0 2px var(--quality),0 2px 4px #02142150}
+[data-grade].d2-card>.gear-frame{inset:4px auto auto 4px;width:55px;height:55px}
+[data-grade]:not(.d2-card)::before{content:none!important}
+[data-grade]:not(.d2-card){isolation:isolate;border-radius:9px;background:radial-gradient(ellipse at 52% 48%,color-mix(in srgb,var(--quality) 42%,#182133) 0%,#1b2537 80%)!important}
+[data-grade] .gear-frame::before,[data-grade] .gear-frame::after{position:absolute;display:block;z-index:3;font:bold 13px/16px Arial,sans-serif}
+[data-grade] .gear-frame::before{content:attr(data-rank);top:0;right:0;border-radius:0 9px 0 6px;color:#09182a;background:var(--quality);padding:1px 4px}
+[data-grade] .gear-frame::after{content:attr(data-level);bottom:2px;left:2px;padding:0 3px;color:white;background:#08101cf5;border-radius:0 5px 0 7px}
+[data-grade]>.ui-item{position:relative;z-index:0;pointer-events:none;filter:drop-shadow(0 1px 2px #0e1529b0)}
+[data-grade].open,[data-grade].in-cart{outline:2px solid #da922c;outline-offset:1px}
+[data-grade]>.d2-slot-qty{display:none}
+[data-grade]>.d2-badge{z-index:2}
 .d2-skin{position:relative;isolation:isolate}
 .d2-skin.d2-abs{position:absolute}
 .d2-skin::before{content:"";position:absolute;inset:-4px;z-index:-1;pointer-events:none;border:1px solid transparent;border-image:var(--d2-skin)}

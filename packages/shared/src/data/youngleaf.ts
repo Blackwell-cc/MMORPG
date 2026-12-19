@@ -60,7 +60,7 @@ export const CRAB_PINCH = monsterMove("crab.pinch", "ก้ามหนีบ", 
 /** ด้วงลูกโอ๊ก acorn-charge: พุ่งตรงสั้น ไม่เลี้ยวตาม แนวตรง 135 × 48 */
 export const BEETLE_CHARGE = monsterMove("beetle.charge", "พุ่งชนลูกโอ๊ก", { shape: "rect", reach: 135, width: 48 }, 10, 440, 1810);
 /** กอบลินฝึกหัด goblin-swing: ฟาดสั้นครั้งเดียว กรวย 85° ยื่น 76 */
-export const GOBLIN_SWING = monsterMove("goblin.swing", "ฟาดกระบอง", { shape: "cone", reach: 76, angleDeg: 85 }, 11, 470, 1480);
+export const GOBLIN_SWING = monsterMove("goblin.swing", "ฟาดกระบอง", { shape: "cone", reach: 76, angleDeg: 85 }, 14, 470, 1300);
 
 export const YOUNGLEAF_MOVES: readonly MoveDef[] = [PUFFCAP_BONK, BUN_KICK, CRAB_PINCH, BEETLE_CHARGE, GOBLIN_SWING];
 
@@ -119,7 +119,8 @@ const initialHands: Record<string, DropChance> = {
   puffcap: row(ITEM.puffcapBook, .008, 1, 1, "equipment"),
   "acorn-beetle": row(ITEM.acornBow, .012, 1, 1, "equipment"),
 };
-const baseExp: Record<string, number> = {
+// G7.68 frozen drop weights, not the EXP reward. Do not retune with level profiles.
+export const MEADOW_DROP_WEIGHTS: Readonly<Record<string, number>> = {
   "leaf-slime": 12, puffcap: 15, "sprout-bun": 17, "pebble-crab": 21, "acorn-beetle": 23, "rookie-goblin": 28,
 };
 function pairedDrops(key: string, original: readonly DropChance[]): DropChance[] {
@@ -134,7 +135,7 @@ function pairedDrops(key: string, original: readonly DropChance[]): DropChance[]
     if (offHands.some(id => id === item.itemTypeId)) offhand += chance;
     else if (!mainHands.some(id => id === item.itemTypeId)) winners.push({ ...item, chance });
   }
-  const each = -Math.expm1(Math.log1p(-.18) * baseExp[key]! / 2460);
+  const each = -Math.expm1(Math.log1p(-.18) * MEADOW_DROP_WEIGHTS[key]! / 2460);
   for (const id of mainHands) winners.push(row(id, each, 1, 1, "equipment"));
   if (offhand) {
     winners.push(row(ITEM.travelerShield, offhand * 4/13, 1, 1, "equipment"));
@@ -227,28 +228,28 @@ export const PUFFCAP: MonsterTypeDef = youngleaf({
 });
 
 export const SPROUT_BUN: MonsterTypeDef = youngleaf({
-  typeId: "bun.sprout", codexKey: "sprout-bun", element: "wind", name: "กระต่ายใบอ่อน", level: 3, maxHp: 130, exp: 17, chaseSpeed: 118,
-  shield: { max: 50, stunMs: 950, bonusPct: 30 },
+  typeId: "bun.sprout", codexKey: "sprout-bun", element: "wind", name: "กระต่ายใบอ่อน", level: 3, maxHp: 144, exp: 16, chaseSpeed: 118,
+  shield: { max: 54, stunMs: 950, bonusPct: 30 },
   // ง้าง: ถอยหนึ่งครั้ง แล้วกระโดดกลับมาเตะ (ถึงจุดเดิมตอนโดน) · ระยะถอย 24 = Claude ใส่ชั่วคราว
   attack: { move: BUN_KICK, triggerRange: 98, motion: { kind: "hop-back", distance: 24 } },
 });
 
 export const PEBBLE_CRAB: MonsterTypeDef = youngleaf({
-  typeId: "crab.pebble", codexKey: "pebble-crab", element: "earth", name: "ปูหินลำธาร", level: 4, maxHp: 200, exp: 21, chaseSpeed: 62,
-  shield: { max: 110, stunMs: 1400, bonusPct: 50 },
+  typeId: "crab.pebble", codexKey: "pebble-crab", element: "earth", name: "ปูหินลำธาร", level: 4, maxHp: 179, exp: 21, chaseSpeed: 62,
+  shield: { max: 96, stunMs: 1400, bonusPct: 50 },
   attack: { move: CRAB_PINCH, triggerRange: 88 },
 });
 
 export const ACORN_BEETLE: MonsterTypeDef = youngleaf({
-  typeId: "beetle.acorn", codexKey: "acorn-beetle", element: "plant", name: "ด้วงลูกโอ๊ก", level: 5, maxHp: 180, exp: 23, chaseSpeed: 92,
-  shield: { max: 86, stunMs: 1150, bonusPct: 40 },
+  typeId: "beetle.acorn", codexKey: "acorn-beetle", element: "plant", name: "ด้วงลูกโอ๊ก", level: 6, maxHp: 215, exp: 24, chaseSpeed: 92,
+  shield: { max: 99, stunMs: 1150, bonusPct: 40 },
   // พุ่งตรงตามทิศที่ล็อกตอนง้าง ไม่เลี้ยวตาม หยุดที่ของกีดขวาง · ระยะ 96 ใน 160 ms = Claude ใส่ชั่วคราว
   attack: { move: BEETLE_CHARGE, triggerRange: 115, motion: { kind: "charge", distance: 96, ms: 160 } },
 });
 
 export const ROOKIE_GOBLIN: MonsterTypeDef = youngleaf({
-  typeId: "goblin.rookie", codexKey: "rookie-goblin", element: "normal", name: "กอบลินฝึกหัด", level: 6, maxHp: 230, exp: 28, chaseSpeed: 101,
-  shield: { max: 100, stunMs: 1050, bonusPct: 40 },
+  typeId: "goblin.rookie", codexKey: "rookie-goblin", element: "normal", name: "กอบลินฝึกหัด", level: 8, maxHp: 281, exp: 31, chaseSpeed: 101,
+  shield: { max: 106, stunMs: 1050, bonusPct: 40 },
   attack: { move: GOBLIN_SWING, triggerRange: 103 },
 });
 

@@ -1,3 +1,4 @@
+import { FOREST_ITEMS } from "@upclass/shared/data/forest-loot.generated.ts";
 // ร้านยาผ่านห้องจริง + SQLite จริง · เพิ่มโดยหัวหน้า 13 ธันวาคม 2026
 // เมือง: C2S.buy ใกล้ร้านสำเร็จ · ไกลร้าน too-far · ส่งซ้ำได้ผลเดิมหักเงินครั้งเดียว · ไม่ใช่ร้าน · ไม่มีบริการ
 // ทุ่ง: C2S.useItem ฟื้นไม่เกิน HP สูงสุด · ล้มอยู่ใช้ไม่ได้ · HP เต็มใช้ไม่ได้ · คูลดาวน์ · ส่งซ้ำไม่หักซ้ำไม่ฟื้นซ้ำ · ไม่มียา
@@ -368,7 +369,7 @@ test("รอบ 2 คุยกับแม่ค้าน้ำยา: เปิ
   const t = (await ask<InteractionEvent>(trader.c, C2S.interact, { requestId: "open-trader", targetId: TRADER.id })).msg as InteractionEvent;
   assert.deepEqual(t.shop!.stock, []);
   // (อุปกรณ์ ขั้น B 14 ธ.ค.) ร้านรับซื้อรับทุกอย่างที่มีราคา รวมอุปกรณ์ 17 ชิ้น
-  assert.deepEqual(new Set(t.shop!.offers.map((o) => o.itemTypeId)), new Set([ITEM.slimeJelly, POTION, MID, BIG, MP_S, MP_M, MP_L, ...EQUIPMENT_ITEM_IDS, ...MEADOW_LOOT_ITEM_IDS])); // (G7.21 แก้ตั้งใจ) + ของดรอปทุ่งใบอ่อน 26 ชิ้น
+  assert.deepEqual(new Set(t.shop!.offers.map((o) => o.itemTypeId)), new Set([ITEM.slimeJelly, POTION, MID, BIG, MP_S, MP_M, MP_L, ...EQUIPMENT_ITEM_IDS, ...MEADOW_LOOT_ITEM_IDS, ...FOREST_ITEMS.map(i => i.id)])); // (G7.21 แก้ตั้งใจ) + ของดรอปทุ่งใบอ่อน 26 ชิ้น
   await trader.c.sdk.leave();
 });
 

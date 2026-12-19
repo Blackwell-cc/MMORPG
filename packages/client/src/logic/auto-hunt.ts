@@ -110,7 +110,7 @@ export function huntOrder(input: PlanInput): HuntOrder {
   const drop = input.drops.filter(d => inside(d) && !avoid(d.id) && (d.gear ? config.gear : config.loot)).sort(nearest)[0];
   if (drop && distance(me, drop) <= CONTACT_RADIUS) return { kind:"pickup", id:drop.id };
   const candidates = input.mobs.filter(m => m.hp > 0 && inside(m) && !avoid(m.id) &&
-    config.targets.includes(m.typeId) && (!config.fair || m.id === focus ||
+    (config.targets.includes(m.typeId) || (m.typeId.startsWith("hollow.") && FIELD_MONSTER_TYPE_IDS.every(id=>config.targets.includes(id)))) && (!config.fair || m.id === focus ||
     (m.hp === m.maxHp && (m.shield ?? 0) >= (m.shieldMax ?? 0))));
   const mob = candidates.find(m => m.id === focus) ?? candidates.sort(nearest)[0];
   if (drop && (!mob || mob.id !== focus) && distance(me,drop) < 500)

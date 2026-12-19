@@ -8,3 +8,7 @@ export function equipment(images: ImageSet): {
   staff?: ((ctx: Ctx) => void) | undefined;
   book?: ((ctx: Ctx, arm: ArmChain & {cover: Joint}) => void) | undefined;
 };
+
+export function at(h:Joint,x:number,y:number): {x:number;y:number};
+export function makeBow(img:{bow:HTMLCanvasElement|HTMLImageElement},fitted?:boolean): NonNullable<ReturnType<typeof equipment>["bow"]>;
+export function makeBook(img:{book:HTMLImageElement},drawCover?:(ctx:Ctx)=>void): NonNullable<ReturnType<typeof equipment>["book"]>;

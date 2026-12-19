@@ -1,5 +1,5 @@
 import archer from "./archer.png?url";
-import mage from "../../../art/proposals/mage-b-fit/idle.png?url";
+import mage from "./mage-03.png?url";
 import { classGameHref } from "../src/logic/class-pick.ts";
 import { fetchBetaInfo } from "../src/logic/invite-code.ts";
 

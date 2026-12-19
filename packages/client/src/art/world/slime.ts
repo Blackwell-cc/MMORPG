@@ -28,6 +28,7 @@ interface BumpPlay {
 }
 
 export class SlimeView {
+  level: number | undefined;
   wx = 0;
   wy = 0;
   /** หันไปทาง +x หรือไม่ ภาพต้นฉบับหันซ้าย */

@@ -10,7 +10,9 @@ import { createItemService, type ItemService } from "../items/item-service.ts";
 import { createStorageService, type StorageService } from "../items/storage-service.ts";
 import { createLootService, type LootOptions } from "../loot/loot-service.ts";
 import type { ServerServices } from "../services.ts";
-import { createShopService, type ShopOptions, type ShopService } from "../shop/shop-service.ts";
+import { bagRulesOf, createShopService, type ShopOptions, type ShopService } from "../shop/shop-service.ts";
+import { createMainQuestService } from "../main-quest/main-quest-service.ts";
+import { createTutorialService, type TutorialService } from "../tutorial/tutorial-service.ts";
 import { openSqliteBackend, type SqliteBackendOptions } from "./sqlite-backend.ts";
 import { commitTimingFromEnv, setActiveCommitTiming } from "./commit-timing.ts";
 import { checkpointWorkerFromEnv } from "./checkpoint-worker.ts";
@@ -45,6 +47,8 @@ export interface DurableServices extends ServerServices {
   growth: SaveBackend;
   /** (คลัง N10) ฝากและถอน ไฟล์เดียวกับ save */
   storage: StorageService;
+  /** (G10.2) บทสอนต่อกัน ไฟล์เดียวกับ save */
+  tutorial: TutorialService;
   /** (รุ่น 11 G11.17 · แชมป์ ทีม E) เพื่อนและคำขอ ไฟล์เดียวกับ save */
   friends: SaveBackend;
 }
@@ -67,6 +71,8 @@ export function createDurableServices(dbFile: string, options: DurableOptions = 
     equipment: createEquipmentService(save, { bag: options.loot }),
     growth: save,
     storage: createStorageService(save, { bag: options.loot }),
+    mainQuest: createMainQuestService(save,bagRulesOf(options.loot)),
+    tutorial: createTutorialService(save, { bagRules: bagRulesOf(options.loot) }),
     friends: save,
   };
 }
