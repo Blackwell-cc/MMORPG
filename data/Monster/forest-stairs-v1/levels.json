@@ -3,7 +3,7 @@
   "version": 1,
   "approval": {
     "scale": "approved",
-    "balance": "proposed",
+    "balance": "approved",
     "live": false
   },
   "species": [

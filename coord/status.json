@@ -31,13 +31,13 @@
   "localMultiplayerVerified": true,
   "verificationReport": "coord/codex-main-check-2026-12-13.md",
   "friendBeta": {
-    "task": "G17.28",
-    "version": "1ac7f992",
+    "task": "G5.43",
+    "version": "10015807",
     "verifiedOn": "2026-12-20",
     "deployed": true,
     "onlineVerified": true,
-    "scope": "Invite-only temporary HTTPS. Public client files, class picker and invitation gate verified. Playthrough tested on an isolated QA save.",
+    "scope": "Invite-only temporary HTTPS. Mage 03 selector, five Mage asset hashes and invite gate verified. Field casting, HUD and equipment checked on separate QA data.",
     "externalFriendPlaytestVerified": false,
-    "report": "coord/friend-full-952.md"
+    "report": "coord/star-mage-543.md"
   }
 }
