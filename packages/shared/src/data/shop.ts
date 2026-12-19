@@ -1,4 +1,4 @@
-import { FOREST_ITEMS } from "./forest-loot.generated.ts";
+import { FOREST_ITEMS } from "./field-catalog.ts";
 import { TRAINING } from "./training.ts";
 // ร้านรับซื้อในเมือง · เจ้าของไฟล์: ลูกทีม ข (เพิ่ม 13 ธันวาคม 2026 รอบ 8)
 // เจ้าของ 13 ธ.ค.: มอนไม่ดรอปเงิน ผู้เล่นได้เงินจากการขายของดรอปให้ร้านรับซื้อ (และตลาดกลางในอนาคต)

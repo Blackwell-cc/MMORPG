@@ -1,4 +1,4 @@
-import { FOREST_TYPES } from "@upclass/shared/data/forest-monsters.ts";
+import { FOREST_TYPES,STAIRS_TYPES } from "@upclass/shared/data/forest-monsters.ts";
 import { FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import { ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { elementArt } from "../art/world/monster-mark.ts";
@@ -16,14 +16,15 @@ const crown = '<svg class="crown" viewBox="0 0 80 50" aria-hidden="true"><path d
 
 // Display data only. This panel never requests a roll, travel or a boss spawn.
 export function meadowCard(box:HTMLElement, current:boolean, risk:string, route:string,
-  spots:string, links:string, count:number, forest=false) {
-  const monsters=forest ? FOREST_TYPES.filter((m,j)=>FOREST_TYPES.findIndex(x=>x.codexKey===m.codexKey)===j):meadow;
-  const atlas=forest?new URL("../../../../data/Monster/hollowwood-shapes/field-review/atlas.png",import.meta.url).href:"";
+  spots:string, links:string, count:number, forest=false, stairs=false) {
+  const fieldTypes=stairs?STAIRS_TYPES:FOREST_TYPES;
+  const monsters=forest ? fieldTypes.filter((m,j)=>fieldTypes.findIndex(x=>x.codexKey===m.codexKey)===j):meadow;
+  const atlas=stairs?new URL("../../../../data/Monster/forest-stairs-v1/field-review/atlas.png",import.meta.url).href:forest?new URL("../../../../data/Monster/hollowwood-shapes/field-review/atlas.png",import.meta.url).href:"";
   const get = (selector:string) => box.querySelector<HTMLElement>(selector)!;
-  const levels = (forest?FOREST_TYPES:monsters).map(m=>m.level!);
+  const levels = (forest?fieldTypes:monsters).map(m=>m.level!);
   box.innerHTML = `<style>${fieldStyle}</style><section class="ua-field">
-    <div id="hero" style="--field:url('${mapPicture(forest?"hollowwood-01":"meadow-01")}')">
-      <div><small>${current?"◎ ตำแหน่งปัจจุบัน":"✓ เปิดแล้ว"}</small><h2>${forest?"ป่าโพรงไม้":"ทุ่งใบอ่อน"}</h2></div>
+    <div id="hero" style="--field:url('${mapPicture(stairs?"forest-stairs-01":forest?"hollowwood-01":"meadow-01")}')">
+      <div><small>${current?"◎ ตำแหน่งปัจจุบัน":"✓ เปิดแล้ว"}</small><h2>${stairs?"บันไดป่า":forest?"ป่าโพรงไม้":"ทุ่งใบอ่อน"}</h2></div>
       <div class="ua-range">Lv. ${Math.min(...levels)}–${Math.max(...levels)} ${risk}</div>
     </div>
     <div id="pad">${route}

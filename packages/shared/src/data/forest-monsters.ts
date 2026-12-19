@@ -1,3 +1,4 @@
+import {STAIRS_SPECIES} from "./stairs.generated.ts";
 import { FOREST_SPECIES } from "./forest-loot.generated.ts";
 import type { MoveDef } from "./moves.ts";
 import type { MonsterTypeDef, MonsterAttackStep } from "./slime.ts";
@@ -6,7 +7,7 @@ import type { YoungleafSite } from "./youngleaf.ts";
 export const FOREST_TYPES: MonsterTypeDef[] = [];
 export const FOREST_SITES: YoungleafSite[] = [];
 export const FOREST_MOVES: MoveDef[] = [];
-export const forestArt = new Map<string, typeof FOREST_SPECIES[number]>();
+export const forestArt = new Map<string, typeof FOREST_SPECIES[number]|typeof STAIRS_SPECIES[number]>();
 for (const s of FOREST_SPECIES) {
   s.profiles.forEach(([level,maxHp,maxShield,damage,followup,exp],index)=>{
     const typeId = `hollow.${s.key}.${level}`;
@@ -34,6 +35,40 @@ for (const s of FOREST_SPECIES) {
     // Enter from the eastern meadow gate. Two staggered groups per habitat.
     for(const side of [-1,1]){
       FOREST_SITES.push({typeId,dx:s.x-3860+(1-index)*280+side*50,dy:s.y-2160+side*184+(index===1?62:0)});
+    }
+  });
+}
+
+// Keep the two fields' spawn tables separate. Positions relative to Forest Stairs spawn.
+export const STAIRS_TYPES: MonsterTypeDef[]=[];
+export const STAIRS_SITES: YoungleafSite[]=[];
+for(const s of STAIRS_SPECIES){
+  s.profiles.forEach(([level,maxHp,maxShield,damage,followup,exp],index)=>{
+    const typeId="hollow."+s.key+"."+level;
+    const move:MoveDef={
+      moveId:typeId+"."+s.move,name:s.moveName,actor:"monster",targeting:s.area,telegraphed:true,
+      durationMs:s.wind+320,cooldownMs:s.period,
+      ...(s.area==="cone"?{spread:s.spread}:{width:s.width}),
+      beats:[{atMs:s.wind,damage,reach:s.reach,push:0,hitStopMs:40,lunge:0}]
+    };
+    const attack:MonsterAttackStep={move,triggerRange:s.reach*.9};
+    if("chargeDistance" in s.ability)attack.motion={kind:"charge",distance:s.ability.chargeDistance,ms:s.ability.chargeMs};
+    FOREST_MOVES.push(move);
+    const def:MonsterTypeDef={typeId,name:s.name,level,element:s.element,codexKey:s.key,bodyRadius:Math.round(s.ratio*32),
+      maxHp,exp,wanderSpeed:Math.round(s.speed*.4),wanderRadius:90,idleMinMs:1800,idleMaxMs:3900,
+      chaseSpeed:s.speed,aggroRadius:s.aggro,loseInterestDistance:850,leashRadius:620,respawnMs:s.respawn,
+      shield:{max:maxShield,stunMs:s.stun,bonusPct:s.bonus},attackCycle:[attack],drops:s.drops};
+    if(followup && "followupAfterMs" in s.ability){
+      const ms=s.ability.followupAfterMs;
+      const extra:MoveDef={...move,moveId:typeId+".echo",name:s.element==="fire"?"ไฟสนวาบ":"คลื่นซ้ำ",
+        durationMs:ms+235,cooldownMs:s.period-s.wind,beats:[{...move.beats[0]!,atMs:ms,damage:followup}]};
+      def.followup={move:extra,triggerRange:s.reach};
+      FOREST_MOVES.push(extra);
+    }
+    STAIRS_TYPES.push(def);
+    forestArt.set(typeId,s);
+    for(const side of [-1,1]){
+      STAIRS_SITES.push({typeId,dx:s.x-2907+(index-1)*170+side*36,dy:s.y-1700+side*112});
     }
   });
 }

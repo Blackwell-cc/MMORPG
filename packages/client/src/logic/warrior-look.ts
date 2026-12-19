@@ -1,4 +1,4 @@
-import { FOREST_GEAR } from "@upclass/shared/data/forest-loot.generated.ts";
+import { FOREST_GEAR } from "@upclass/shared/data/field-catalog.ts";
 // ชุดบนตัว Warrior V99g (แชมป์ · G16.8 · 15 ธ.ค. 2026) · ฟังก์ชันล้วน ภาพอย่างเดียว ไม่ตัดสินอะไรในเกม
 // ของที่สวม (ช่อง → รหัสไอเทม) → บิตชิ้นของชุด V99g ที่ wardrobe.mjs ของ Codex รับ
 //   บิต 1 เสื้อ · 2 กางเกง · 4 มือขวา (ดาบ) · 8 มือซ้าย (โล่) = ชิ้นหมาป่าคราม · บิต 0 = ชิ้นเริ่มต้นของช่องนั้น
@@ -27,6 +27,15 @@ export const MEADOW_HAND_MASK = MEADOW_HANDS.bow | MEADOW_HANDS.staff | MEADOW_H
 export const TRACKER = { sword: 256, shield: 512 } as const;
 export const OUTFIT_03_MASK = OUTFIT_03.head | OUTFIT_03.body | OUTFIT_03.legs | OUTFIT_03.shield;
 
+// Disjoint per-slot fields above the 13 existing flags. One-hot bits would overflow JS bit 31.
+const fieldOffsets = {head:13,body:16,legs:19,"right-hand":22,"left-hand":26} as const;
+export const fieldCodes = FOREST_GEAR.map((i,j)=>{
+  const shift=fieldOffsets[i.slot], mask=(i.kind?15:7)<<shift;
+  const n=FOREST_GEAR.slice(0,j).filter(other=>other.slot===i.slot).length+1;
+  if(n>(mask>>>shift)) throw new Error("Equipment art slot overflow "+i.slot);
+  return {mask,value:n<<shift};
+});
+
 /** ของที่สวม → บิตชุด V99g · ไอเทมที่ไม่ใช่อุปกรณ์ของช่องนั้นไม่นับ */
 export function lookBits(gear: WornGear | undefined): number {
   if (!gear) return 0;
@@ -47,7 +56,7 @@ export function lookBits(gear: WornGear | undefined): number {
   if (gear.legs === ITEM.travelerPants) bits |= OUTFIT_03.legs;
   FOREST_GEAR.forEach((item,index)=>{
     if (gear[item.slot] !== item.id) return;
-    bits |= 1 << (13 + index);
+    bits |= fieldCodes[index]!.value;
     switch(item.kind){
       case "sword": bits |= TRACKER.sword;break;
       case "shield": bits |= TRACKER.shield;break;

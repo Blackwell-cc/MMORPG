@@ -1,4 +1,4 @@
-import { FOREST_ITEMS } from "./forest-loot.generated.ts";
+import { FOREST_ITEMS } from "./field-catalog.ts";
 // ชนิดของที่ดรอปได้ในวง 1 · เจ้าของไฟล์: ลูกทีม ก
 // ชื่อเป็นชื่อชั่วคราว ไอคอนและภาพรอเจ้าของอนุมัติงานของ Codex
 

@@ -1,4 +1,6 @@
-import { FOREST_ITEMS,FOREST_GEAR } from "@upclass/shared/data/forest-loot.generated.ts";
+import { SETS, SET_BY_ID } from "@upclass/shared/data/stairs.generated.ts";
+import {gearSets} from "@upclass/shared/rules/gear-sets.ts";
+import { FOREST_ITEMS,FOREST_GEAR } from "@upclass/shared/data/field-catalog.ts";
 import { smoothPanels } from "./panel-surface.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { paintQuality, LORE } from "./gear-quality.ts";
@@ -886,7 +888,8 @@ export class V88Windows {
     const type = entry?.itemTypeId;
     const equipment = !!who.equippedSlot || equipStateOf(type, this.stats?.level).kind !== "none";
     const n = entry?.quality?.options.length ?? 0;
-    const details = entry?.quality ? 65 + (n ? 36 + 22*n : 0) : type && gearBonusOf(type) ? 34 : 0;
+    const setRoom = type && SET_BY_ID[type] ? 55 : 0;
+    const details = entry?.quality ? setRoom + 65 + (n ? 36 + 22*n : 0) : type && gearBonusOf(type) ? 34 : 0;
     const moreNames = (itemInfo(type ?? "", "").sources.length > 4) ? 24 : 0;
     const extra = details + moreNames;
     const h = V88_POPUP.h + extra + (equipment ? POPUP_EQUIP_EXTRA : 0);
@@ -960,10 +963,18 @@ export class V88Windows {
       el("span","",r).textContent = name;
       el("b","",r).textContent = text;
     };
-    const format = (data:object) => Object.entries(data).map(([k,v])=>k.toUpperCase()+" +"+v).join("   ·   ");
+    const format = (data:object) => Object.entries(data).filter(([,v])=>v!==0).map(([k,v])=>k.toUpperCase()+" +"+v).join("   ·   ");
     if (q) row("ค่าสเตตัส", format(FIELD_ATTRIBUTES[id] ?? {}));
     const base = gearBonusOf(id);
     if (base) row("พลังต่อสู้",format(base));
+    const family=SET_BY_ID[id];
+    if (family) {
+      const set=gearSets(this.equipped,"maple",this.stats?.equipmentClass ?? "warrior");
+      const count=set.counts[family];
+      row(SETS[family].name, Math.min(count,3)+"/3"+(set.active===family?" · ใช้งาน":""));
+      row("2 ส่วน",family==="maple"?"ดาเมจ +1%":"HP +18");
+      row("3 ส่วน",family==="maple"?"คริ +0.75% · ตีโล่ +1.5%":"ลดที่รับ 1.25% · ตีโล่ +1.5%");
+    }
     if (q?.options.length) {
       const opts = el("span","gear-options",pu.desc);
       el("b","",opts).textContent = "ออปชันสุ่ม";

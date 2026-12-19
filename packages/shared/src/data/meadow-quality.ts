@@ -1,4 +1,4 @@
-import { FOREST_GEAR } from "./forest-loot.generated.ts";
+import { FOREST_GEAR } from "./field-catalog.ts";
 // G7.83. G7.24 normal meadow sources. Only the first three tiers can roll here.
 import { ITEM } from "./items.ts";
 import { equipmentOf } from "./equipment.ts";

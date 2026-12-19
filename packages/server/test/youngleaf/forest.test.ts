@@ -8,6 +8,7 @@ import {ROOM_HOLLOWWOOD} from "@upclass/shared/data/world.ts";
 import { C2S } from "@upclass/shared";
 import { HOLLOWWOOD_OPEN } from "@upclass/shared/data/west-access.ts";
 import { HOLLOWWOOD_01 } from "@upclass/shared/data/maps.ts";
+import { STAIRS_GEAR } from "@upclass/shared/data/stairs.generated.ts";
 import { FOREST_ITEMS, FOREST_GEAR } from "@upclass/shared/data/forest-loot.generated.ts";
 import { FOREST_SITES, FOREST_TYPES } from "@upclass/shared/data/forest-monsters.ts";
 import { ITEM_TYPES } from "@upclass/shared/data/items.ts";
@@ -57,7 +58,7 @@ test("all equipment: grant, pick up once, restrictions, swaps, rolled stats and 
  let s=open();
  try{
    const {playerId}=await s.save.loadOrCreatePlayer("test-hollow-gear","Forest");
-   for(const i of FOREST_GEAR){
+   for(const i of [...FOREST_GEAR,...STAIRS_GEAR]){
      const role=i.kind==="bow"?"archer":i.kind==="staff"||i.kind==="spellbook"?"mage":"warrior";
      for(const [n,x] of [.01,.6,.85].entries()){
        const quality=rollForestQuality(i.id,randomUUID(),()=>x)!;

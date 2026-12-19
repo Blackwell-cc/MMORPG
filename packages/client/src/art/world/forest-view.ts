@@ -5,20 +5,29 @@ import { calmNow,paintBreak } from "./monster-break.ts";
 import { WARRIOR_HEIGHT_DEMO } from "./youngleaf-view.ts";
 
 export const forestAtlasUrl = new URL("../../../../../data/Monster/hollowwood-shapes/field-review/atlas.png",import.meta.url).href;
-let atlas: HTMLImageElement|undefined;
+const stairsUrl=new URL("../../../../../data/Monster/forest-stairs-v1/field-review/atlas.png",import.meta.url).href;
+const sheets=new Map<string,HTMLImageElement>();
+const masks:Record<string,Path2D|undefined>={};
+const clips:Record<string,string>={
+  "stairs-gale-hawk":"M0 480 H528 V910 L449 918 L448 1023 H0Z",
+  "stairs-ember-squirrel":"M545 469 H970 V1023 H476 V730 L527 688Z"
+};
 export class ForestView extends SlimeView {
   private readonly art;
+  private readonly atlas?: HTMLImageElement;
   constructor(id:string,typeId:string) {
     super(id,typeId);
     this.art=forestArt.get(typeId)!;
     this.burst=true;
-    if(!atlas && typeof Image!=="undefined"){
-      atlas=new Image();
-      atlas.src=forestAtlasUrl;
+    if(typeof Image!=="undefined"){
+      const url=typeId.startsWith("hollow.stairs-")?stairsUrl:forestAtlasUrl;
+      let atlas=sheets.get(url);
+      if(!atlas){atlas=new Image();atlas.src=url;sheets.set(url,atlas)}
+      this.atlas=atlas;
     }
   }
   override bodyHeight(){return WARRIOR_HEIGHT_DEMO*this.art.ratio;}
-  override barOffset(){return this.bodyHeight()+24;}
+  override barOffset(){return this.bodyHeight()+24+(this.art.key==="stairs-gale-hawk"?34:0);}
   override tick(now:number){
     const result=super.tick(now);
     if(this.deadAt!==null && now-this.deadAt>.48)this.hidden=true;
@@ -31,6 +40,7 @@ export class ForestView extends SlimeView {
     this.clock.onAction(id,(now-elapsed)*1000,(now-elapsed+wind)*1000);
   }
   override draw(c:CanvasRenderingContext2D,_img:WorldImages,now:number){
+    const atlas=this.atlas;
     if(this.hidden||!atlas?.naturalWidth)return;
     const a=this.art,[sx,sy,sw,sh]=a.xywh;
     const h=this.bodyHeight(),w=h*sw/sh;
@@ -41,13 +51,13 @@ export class ForestView extends SlimeView {
     const step=this.moving&&!calm?Math.sin(now*15):0;
     const flight=a.key==="longwing-hornet";
     const jump=pose==="attack"&&!calm&&!stun?Math.sin(Math.PI*u):0;
-    const lift=flight?12+(calm?0:Math.sin(now*6)*4):Math.abs(step)*3;
+    const lift=a.key==="stairs-gale-hawk"?34:flight?12+(calm?0:Math.sin(now*6)*4):Math.abs(step)*3;
     c.save();
     c.translate(this.x+Math.cos(this.facingAngle)*jump*16,this.y+Math.sin(this.facingAngle)*jump*16);
     if(stun)paintBreak(c,0,0,h,stun,"back");
     c.save();
     c.translate(0,-h/2-lift-(a.area==="leap"||a.area==="circle"?jump*15:0)+dying*h*.35);
-    const right=a.key==="thorn-chestnut";
+    const right=["thorn-chestnut","stairs-hidden-pear","stairs-ringtail-civet","stairs-gale-hawk"].includes(a.key);
     c.scale(this.faceRight===right?1:-1,1);
     const roll=a.area==="roll"&&this.mode==="windup";
     c.rotate(stun?-.32:dying?-.86*dying:roll&&!calm?-u*Math.PI*2:step*.065-jump*.25);
@@ -55,6 +65,12 @@ export class ForestView extends SlimeView {
     c.globalAlpha*=1-dying;
     if(a.key==="log-grub"&&this.mode==="idle"&&!this.targeted&&!stun)c.globalAlpha*=.72;
     if(now-this.hitAt<.05)c.filter="brightness(2.2)";
+    const clip=clips[a.key];
+    if(clip){
+      const p=masks[a.key]??=new Path2D(clip);
+      const matrix=new DOMMatrix().translate(-w/2,-h/2).scale(w/sw,h/sh).translate(-sx,-sy);
+      const mask=new Path2D();mask.addPath(p,matrix);c.clip(mask);
+    }
     c.drawImage(atlas,sx,sy,sw,sh,-w/2,-h/2,w,h);
     c.restore();
     if(stun)paintBreak(c,0,0,h,stun,"front");

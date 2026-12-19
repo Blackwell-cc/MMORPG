@@ -11,9 +11,19 @@ type HandFit =
   | { kind:"shield"; size:number }
   | { kind:"staff"; grip:Point; jewel:Point; angle:number; width:number; length:number }
   | { kind:"spellbook"; angle:number; width:number; height:number }
-  | { kind:"bow"; grip:Point; top:Point; bottom:Point; clip:string };
+  | { kind:"bow"; grip:Point; top:Point; bottom:Point; clip:string; offset?:number };
 
 export const FOREST_HAND_FITS: Record<string,HandFit> = {
+  "fs-ember-blade": {kind:"sword",hilt:[73,252],angle:44,scale:.56},
+  "fs-solar-blade": {kind:"sword",hilt:[74,250],angle:45,scale:.57},
+  "fs-tide-wall": {kind:"shield",size:183},
+  "fs-tide-book": {kind:"spellbook",angle:-5,width:94,height:105},
+  "fs-ember-staff": {kind:"staff",grip:[134,199],jewel:[242,64],angle:-38,width:.71,length:1.04},
+  "fs-solar-staff": {kind:"staff",grip:[122,185],jewel:[208,65],angle:-35,width:.74,length:1.11},
+  "fs-ember-bow": {kind:"bow",grip:[128,150],top:[286,65],bottom:[102,292],
+    offset:60,clip:"M0 0 H324 V65 H278 L124 232 L94 282 L116 324 H0Z"},
+  "fs-solar-bow": {kind:"bow",grip:[111,147],top:[260,69],bottom:[93,286],
+    offset:60,clip:"M0 0 H324 V66 H250 L138 180 L71 260 L110 303 V345 H0Z"},
   "hw-wasp-foil": {kind:"sword",hilt:[96,280],angle:47,scale:.544},
   "hw-maple-saber": {kind:"sword",hilt:[84,275],angle:44,scale:.553},
   "hw-log-buckler": {kind:"shield",size:183},
@@ -74,7 +84,8 @@ function bowFrame(image:Image,fit:Extract<HandFit,{kind:"bow"}>) {
   sprite.width=480; sprite.height=984;
   const ctx=sprite.getContext("2d")!;
   ctx.scale(3,3);
-  ctx.translate(96,164);
+  // makeBow offsets its flex buffer by 36 art units. Keep the string attached to the nocks.
+  ctx.translate(fit.offset??96,164);
   ctx.transform(-34.7*(by-ay)/det,-116*(by+ay)/det,
     -34.7*(ax-bx)/det,116*(ax+bx)/det,0,0);
   ctx.translate(-x,-y);
