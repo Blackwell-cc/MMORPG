@@ -12,8 +12,8 @@ import { ITEM_TYPES } from "../../src/data/items.ts";
 import { NPC_BY_ID } from "../../src/data/npcs.ts";
 import { SELL_PRICES, SHOP_BUYS, SHOP_STOCK, buyPriceOf, sellPriceAt } from "../../src/data/shop.ts";
 
-test("อุปกรณ์ 56 ชิ้น: ชนิดไอเทม ซ้อนไม่ได้ · ช่อง · เลเวลต่ำสุดตามลุค · สถานะทดลอง", () => {
-  assert.equal(EQUIPMENT_ITEM_IDS.length, 56);
+test("อุปกรณ์ 65 ชิ้น: ชนิดไอเทม ซ้อนไม่ได้ · ช่อง · เลเวลต่ำสุดตามลุค · สถานะทดลอง", () => {
+  assert.equal(EQUIPMENT_ITEM_IDS.length, 65);
   const slotOf = { sword: "right-hand", shield: "left-hand", outfit: "body", pants: "legs", cap: "head" } as const;
   const levelOf = { traveler: 1, tracker: 5, "azure-wolf": 10, "moon-alpha": 15 } as const;
   for (const id of EQUIPMENT_ITEM_IDS) {
@@ -48,7 +48,7 @@ test("อุปกรณ์ 56 ชิ้น: ชนิดไอเทม ซ้�
   }
   assert.equal(equipmentOf("mat.slime-jelly"), undefined);
   assert.equal(equipmentOf("toString"), undefined);
-  assert.equal(Object.keys(EQUIPMENT).length, 56);
+  assert.equal(Object.keys(EQUIPMENT).length, 65);
 });
 
 test("ช่างตีเหล็ก: NPC ร้านในเมือง · ขายเฉพาะ 6 ราคาตามที่ตั้ง · รับซื้อครึ่งราคาปัดลง · รับเฉพาะอุปกรณ์", () => {
