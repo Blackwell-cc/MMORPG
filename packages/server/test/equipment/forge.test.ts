@@ -17,8 +17,14 @@ test("G8.10 risks, cap and stats", () => {
     const step = forgeStep(i)!;
     assert.equal(step.failure, i <= 5 ? i : i - 1);
     assert.equal(step.target, i + 1);
+    if (i > 0) assert.ok(step.coins > forgeStep(i - 1)!.coins);
+    if (i >= 5) assert.ok(step.chance < 50 && step.chance < forgeStep(i - 1)!.chance);
     assert.ok(step.chance > 0 && step.chance <= 100 && step.coins > 0);
   }
+  assert.deepEqual([5, 6, 7, 8, 9].map(i => {
+    const s = forgeStep(i)!;
+    return [s.chance, s.coins];
+  }), [[45, 550], [40, 900], [35, 1500], [30, 2400], [15, 4000]]);
   assert.equal(forgeStep(10), undefined);
   assert.equal(forgeStat("weapon.training-staff")?.stat, "matk");
   assert.equal(forgeStat("weapon.training-bow")?.stat, "atk");
@@ -71,7 +77,7 @@ test("G8.10 v11 upgrade, ownership, materials, durable replay, wear, storage and
     assert.deepEqual(a,b);
     assert.ok(a.ok && a.success && a.after === 1);
     const snapshot = await bag();
-    assert.equal(snapshot.find(x => x.itemTypeId === ITEM.coin)?.qty, 8970);
+    assert.equal(snapshot.find(x => x.itemTypeId === ITEM.coin)?.qty, 9000 - forgeStep(0)!.coins);
     assert.equal(snapshot.find(x => x.stackId === "rock")?.qty, 17);
     assert.equal(snapshot.find(x => x.stackId === "bron-two")?.forgeLevel, undefined);
     await s.save.close();
@@ -100,6 +106,30 @@ test("G8.10 v11 upgrade, ownership, materials, durable replay, wear, storage and
     assert.equal((await bag()).filter(x => x.forgeLevel === 2).length, 1);
     db.prepare("INSERT INTO forge_levels VALUES('bron-two',10)").run();
     assert.deepEqual(await s.save.commitForge(playerId, { ...msg, stackId: "bron-two",level:10,requestId:"cap" }), { ok:false,reason:"max",requestId:"cap" });
+    // A real high-tier roll must debit exactly once even on replay, regardless of outcome.
+    const top = forgeStep(9)!;
+    put.run("bron-nine", playerId, sword, 1);
+    db.prepare("INSERT INTO forge_levels VALUES('bron-nine',9)").run();
+    put.run("spores", playerId, ITEM.spores, 3);
+    const high = { ...msg, requestId: "high", stackId: "bron-nine", level: 9 };
+    const setCoins = db.prepare("UPDATE players SET coins=? WHERE player_id=?");
+    setCoins.run(top.coins - 1, playerId);
+    const before = await bag();
+    assert.deepEqual(await s.save.commitForge(playerId, { ...high, requestId: "short" }),
+      { requestId: "short", ok: false, reason: "coins" });
+    assert.deepEqual(await bag(), before);
+    setCoins.run(top.coins + 1, playerId);
+    const receipt = await s.save.commitForge(playerId, high);
+    assert.ok(receipt.ok);
+    assert.equal(receipt.after, receipt.success ? 10 : 8);
+    assert.deepEqual(await s.save.commitForge(playerId, high), receipt);
+    const after = await bag();
+    assert.equal(after.find(x => x.itemTypeId === ITEM.coin)?.qty, 1);
+    assert.equal(after.find(x => x.stackId === "bron-nine")?.forgeLevel, receipt.after);
+    for (const mat of top.materials) {
+      const sum = (rows: typeof after) => rows.reduce((n, row) => n + (row.itemTypeId === mat.id ? row.qty : 0), 0);
+      assert.equal(sum(before) - sum(after), mat.qty);
+    }
   } finally {
     db.close();
     await s.save.close();

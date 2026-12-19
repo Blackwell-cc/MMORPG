@@ -122,7 +122,7 @@ export class MageArt {
     if (alive && p.forgeLevel >= 7 && r.tip) {
       ctx.save();
       ctx.scale(side*scale/UNIT,scale/UNIT);
-      forgeGlow(ctx,r.tip.x,r.tip.y,p.forgeLevel,now,calm);
+      forgeGlow(ctx,r.tip.x,r.tip.y,p.forgeLevel,now, calm, !!body.cast);
       ctx.restore();
     }
     if (body.cast && r.crystal) {

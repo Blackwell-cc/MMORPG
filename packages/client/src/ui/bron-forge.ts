@@ -1,3 +1,4 @@
+import { forgeMotion, FORGE_MOTION_SECONDS } from "./bron-motion.ts";
 import { forgeStat, forgeStep, FORGE_MAX, type ForgeDecision, type ForgeFailure } from "@upclass/shared/data/forge.ts";
 import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import type { ShopView } from "../view/renderer.ts";
@@ -26,15 +27,15 @@ export class BronForge {
   private list: HTMLElement;
   private main: HTMLElement;
   private side: HTMLElement;
-  private fx: HTMLElement;
+  private frame?: number;
+  private draw?: ReturnType<typeof forgeMotion>;
+  get busy() { return this.frame !== undefined; }
   private view?: ShopView;
 
   constructor(private bag: HTMLElement, private shop: HTMLElement, private send: (id: string, level: number) => boolean) {
     this.list = add(bag, "div", "bf-list");
     this.main = add(shop, "div", "bf-main");
     this.side = add(shop, "div", "bf-side");
-    this.fx = add(shop, "div", "bf-fx");
-    this.fx.setAttribute("role", "status");
   }
 
   reset(last = "") {
@@ -42,7 +43,9 @@ export class BronForge {
     this.selection = "";
     this.last = last;
     this.view = undefined;
-    this.fx.replaceChildren();
+    if (this.frame !== undefined) cancelAnimationFrame(this.frame);
+    this.frame = undefined;
+    this.draw = undefined;
     this.list.replaceChildren();
     this.mode();
   }
@@ -59,6 +62,15 @@ export class BronForge {
     this.mode();
     if (!this.active) return;
     this.view = v;
+    if (this.busy) return;
+    const out = v.forgeOutcome;
+    if (out && out.requestId !== this.last) {
+      this.last = out.requestId;
+      if (out.ok && out.stackId === this.selection && this.draw) {
+        this.play(out);
+        return;
+      }
+    }
     const scroll = this.list.querySelector<HTMLElement>(".bf-grid")?.scrollTop ?? 0;
     this.list.replaceChildren();
     this.main.replaceChildren();
@@ -85,7 +97,6 @@ export class BronForge {
       b.disabled = !!v.forgePending;
       b.onclick = () => {
         this.selection = row.stackId;
-        this.fx.replaceChildren();
         this.render(v);
         const next = this.list.querySelector<HTMLElement>(".bf-grid")!;
         next.querySelector<HTMLElement>("[aria-pressed=true]")?.focus({ preventScroll: true });
@@ -104,20 +115,33 @@ export class BronForge {
     add(head, "b", "", ITEM_TYPES[id]!.name + " +" + lv);
     add(head, "small", "bf-tag", "slot" in selected ? "กำลังสวมใส่" : "ในกระเป๋า");
     const stage = add(this.main, "div", "bf-stage");
-    const disc = (n: number, cls: string) => {
-      const el = add(stage, "div", "bf-disc " + cls);
+    stage.setAttribute("role", "img");
+    stage.setAttribute("aria-label", step ? "จาก +" + lv + " เป็น +" + target : "สูงสุด +" + lv);
+    this.draw = undefined;
+    if (step) {
+      const canvas = add(stage, "canvas", "bf-motion");
+      canvas.width = 1050;
+      canvas.height = 450;
+      const icon = itemIcon(id, canvas, 100) as HTMLImageElement;
+      const draw = this.draw = forgeMotion(canvas, icon);
+      const preview = () => {
+        if (this.draw === draw && !this.busy) draw(0, true, lv, lv, true);
+      };
+      if (!icon.complete) icon.addEventListener("load", preview, { once: true });
+      preview();
+    } else {
+      const el = add(stage, "div", "bf-disc bf-next");
       itemIcon(id, el, 100);
-      add(el, "b", "", "+" + n);
-    };
-    if (step) { disc(lv, ""); add(stage, "strong", "", "»"); }
-    disc(target, "bf-next");
+      add(el, "b", "", "+" + lv);
+    }
     const stats = add(this.main, "div", "bf-row bf-stat");
     add(stats, "span", "", stat.label);
     add(stats, "b", "", "+" + (stat.base + lv) + (step ? "    →    +" + (stat.base + target) : ""));
-    if (stat.weapon) add(this.main, "div", "bf-note", lv >= 7 ? "อาวุธเปล่งแสงแล้ว" : "อาวุธเริ่มเปล่งแสงที่ +7");
-    if (v.forgeOutcome && v.forgeOutcome.requestId !== this.last) {
-      this.last = v.forgeOutcome.requestId;
-      this.effect(v.forgeOutcome);
+    const notes = add(this.main, "div", "bf-notes");
+    if (stat.weapon) add(notes, "div", "bf-note", lv === 10 ? "ออร่าสูงสุด +10" : lv >= 7 ? "ออร่าสูงสุดที่ +10" : "อาวุธเริ่มเปล่งแสงที่ +7");
+    if (out && (!out.ok || out.stackId === this.selection)) {
+      const message = !out.ok ? errors[out.reason] : (out.success ? "ตีบวกสำเร็จ +" : "ตีบวกพลาด ระดับ +") + out.after;
+      add(notes, "div", "bf-feedback", message).setAttribute("role", "status");
     }
     if (!step) {
       add(this.side, "h2", "bf-max", "ระดับสูงสุด +10");
@@ -167,21 +191,33 @@ export class BronForge {
     };
   }
 
-  private effect(result: ForgeDecision) {
-    this.fx.replaceChildren();
-    const win = result.ok && result.success;
-    const flash = add(this.fx, "div", win ? "bf-win" : "bf-miss");
-    if (result.ok) {
-      for (let i = 0; i < 24; i++) {
-        const spark = add(flash, "i", "");
-        const theta = i * Math.PI / 12, distance = 70 + (i % 5) * 17;
-        spark.style.setProperty("--dx", Math.cos(theta) * distance + "px");
-        spark.style.setProperty("--dy", (win ? Math.sin(theta) * distance : 44 + i * 3) + "px");
-        spark.style.animationDelay = (i % 4) * 32 + "ms";
-      }
+  // Keep the old selection and price on screen until the server result is revealed.
+  private play(result: Extract<ForgeDecision, { ok: true }>) {
+    const draw = this.draw!;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const start = performance.now();
+    const stage = this.main.querySelector(".bf-stage")!;
+    const hint = this.side.querySelector(".bf-hint");
+    if (hint) hint.textContent = "บรอนกำลังตีบวกอุปกรณ์";
+    const balance = this.side.querySelector(".bf-cost .bf-row:nth-child(2) span");
+    if (balance) balance.textContent = "เงินก่อนตีบวก";
+    stage.setAttribute("aria-busy", "true");
+    for (const b of this.list.querySelectorAll("button")) b.disabled = true;
+    const btn = this.side.querySelector("button");
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "กำลังตีบวก…";
     }
-    add(flash, "b", "", result.ok ? (win ? "ตีบวกสำเร็จ  +" + result.after :
-      "ตีบวกพลาด  " + (result.before === result.after ? "คงเดิม +" : "ลดเหลือ +") + result.after) : errors[result.reason]);
-    flash.onanimationend = e => { if (e.target === flash) flash.remove(); };
+    const tick = (now: number) => {
+      const t = Math.max(0, (now - start) / 1000);
+      if (t >= FORGE_MOTION_SECONDS) {
+        this.frame = undefined;
+        if (this.view) this.render(this.view);
+        return;
+      }
+      draw(t, result.success, result.before, result.after, calm);
+      this.frame = requestAnimationFrame(tick);
+    };
+    tick(start);
   }
 }

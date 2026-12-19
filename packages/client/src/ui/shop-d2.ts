@@ -339,7 +339,7 @@ export class D2Shop {
     this.el = { ...this.buildBag(), ...this.buildShop() };
     this.forge = new BronForge(this.bagPanel, this.shopPanel, (id, level) => !!this.actions?.forge?.(id, level));
     bronHeader(this.shopPanel, active => {
-      if (!this.isBron || this.pending() || this.view?.forgePending) return;
+      if (!this.isBron || this.pending() || this.view?.forgePending || this.forge.busy) return;
       this.cancelDrag();
       this.stage.querySelector(".bron-tip")?.remove();
       this.setPopover(false);

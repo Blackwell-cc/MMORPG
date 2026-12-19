@@ -174,7 +174,7 @@ export class ArcherArt {
     } else actor(c,images,"archer",kit,0,0,k,side,true,{pose});
     if (alive && p.forgeLevel >= 7) {
       c.scale(side*k,k);
-      forgeGlow(c,pose.left.hand.x,pose.left.hand.y,p.forgeLevel,now,calm);
+      forgeGlow(c,pose.left.hand.x,pose.left.hand.y,p.forgeLevel,now, calm, !!b.cast);
     }
     c.restore();
   }

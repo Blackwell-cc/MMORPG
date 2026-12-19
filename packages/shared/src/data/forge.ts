@@ -3,10 +3,11 @@ import { ITEM } from "./items.ts";
 import { trainingOf } from "./training.ts";
 
 // G8.10 Trial tuning: index is the CURRENT level. The server alone rolls and spends.
+// [success %, fee, shell shards, spores] · see tools/bron-forge-balance.mts
 const steps = [
-  [100, 30, 1, 0], [100, 50, 1, 0], [95, 80, 2, 0], [90, 120, 3, 1],
-  [85, 180, 4, 1], [75, 260, 6, 1], [65, 450, 8, 2], [60, 600, 10, 2],
-  [55, 800, 12, 3], [50, 1000, 15, 3],
+  [100, 50, 1, 0], [100, 80, 1, 0], [95, 120, 2, 0], [90, 200, 3, 1],
+  [85, 350, 4, 1], [45, 550, 6, 1], [40, 900, 8, 2], [35, 1500, 10, 2],
+  [30, 2400, 12, 3], [15, 4000, 15, 3],
 ] as const;
 export const FORGE_MAX = steps.length;
 

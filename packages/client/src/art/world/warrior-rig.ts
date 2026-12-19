@@ -203,7 +203,7 @@ export class RigState {
     } else paintBody();
     if (alive && v.forgeLevel && v.forgeLevel >= 7) {
       const { root, tip } = socket(pose, bits);
-      forgeGlow(ctx, root[0]*.23 + tip[0]*.77, root[1]*.23 + tip[1]*.77, v.forgeLevel, now, calm);
+      forgeGlow(ctx, root[0]*.23 + tip[0]*.77, root[1]*.23 + tip[1]*.77, v.forgeLevel, now, calm, !!attack);
     }
     ctx.restore();
     if (run?.def.id === "storm") {

@@ -166,6 +166,15 @@ if (give.length > 0 || giveFor || jobLevelFor || trainingPrefix) {
         seen.set(g.itemTypeId, n);
         insert.run(`e2e-give-${p.playerId}-${g.itemTypeId}${n > 1 ? `-${n}` : ""}`, p.playerId, g.itemTypeId, g.qty, Date.now());
       }
+      // Disposable smith test only. Exercise late tiers without modifying live rolls.
+      if (forgeTest) {
+        const seedLevel = db.prepare("INSERT INTO forge_levels(stack_id, level) VALUES(?, ?)");
+        for (const level of [5, 6, 9, 10]) {
+          const stack = "e2e-smith-" + p.playerId + "-" + level;
+          insert.run(stack, p.playerId, "weapon.training-sword", 1, Date.now());
+          seedLevel.run(stack, level);
+        }
+      }
       if (list.length > 0) console.log(`ทดสอบ: ให้ของตัวละครใหม่ ${p.name} ${list.map((g) => `${g.itemTypeId}×${g.qty}`).join(", ")}`);
       if (jobLevelFor && name.startsWith(jobLevelFor.prefix) && setJobLevel.run(jobLevelFor.level, p.playerId).changes > 0)
         console.log(`ทดสอบ: ตัวละครใหม่ ${p.name} เริ่ม Job Lv ${jobLevelFor.level}`);
