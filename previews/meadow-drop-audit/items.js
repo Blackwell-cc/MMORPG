@@ -16,6 +16,7 @@ const audit = [
       "../../packages/client/public/art/v93/items/ui/jelly-64@2x.png",
       "../../packages/client/public/art/v93/items/ui/jelly-48@2x.png"
     ],
+    "material": false,
     "status": "ready",
     "bits": null,
     "level": null,
@@ -43,6 +44,7 @@ const audit = [
       "../../packages/client/public/art/youngleaf/icons/hibiscus.png",
       "../../packages/client/public/art/youngleaf/icons/hibiscus.png"
     ],
+    "material": false,
     "status": "ready",
     "bits": null,
     "level": null,
@@ -66,6 +68,7 @@ const audit = [
       "../../packages/client/public/art/youngleaf/icons/clear-seed.png",
       "../../packages/client/public/art/youngleaf/icons/clear-seed.png"
     ],
+    "material": false,
     "status": "ready",
     "bits": null,
     "level": null,
@@ -89,6 +92,7 @@ const audit = [
       "../../packages/client/public/art/youngleaf/icons/dew.png",
       "../../packages/client/public/art/youngleaf/icons/dew.png"
     ],
+    "material": false,
     "status": "ready",
     "bits": null,
     "level": null,
@@ -112,6 +116,7 @@ const audit = [
       "../../packages/client/public/art/youngleaf/icons/jelly-pearl.png",
       "../../packages/client/public/art/youngleaf/icons/jelly-pearl.png"
     ],
+    "material": false,
     "status": "ready",
     "bits": null,
     "level": null,
@@ -135,6 +140,7 @@ const audit = [
       "../../packages/client/public/art/outfit03/oak-headband.png",
       "../../packages/client/public/art/outfit03/oak-headband.png"
     ],
+    "material": false,
     "status": "ready",
     "bits": 16,
     "level": 5,
@@ -168,6 +174,7 @@ const audit = [
       "../../packages/client/public/art/youngleaf/icons/amber.png",
       "../../packages/client/public/art/youngleaf/icons/amber.png"
     ],
+    "material": false,
     "status": "ready",
     "bits": null,
     "level": null,
@@ -194,6 +201,7 @@ const audit = [
       null,
       null
     ],
+    "material": false,
     "status": "trial",
     "bits": null,
     "level": 10,
@@ -217,6 +225,7 @@ const audit = [
       "../../packages/client/public/art/youngleaf/icons/violet.png",
       "../../packages/client/public/art/youngleaf/icons/violet.png"
     ],
+    "material": false,
     "status": "ready",
     "bits": null,
     "level": null,
@@ -244,6 +253,7 @@ const audit = [
       "../../packages/client/public/art/youngleaf/icons/bluebell.png",
       "../../packages/client/public/art/youngleaf/icons/bluebell.png"
     ],
+    "material": false,
     "status": "ready",
     "bits": null,
     "level": null,
@@ -267,6 +277,7 @@ const audit = [
       "../../packages/client/public/art/youngleaf/icons/cap-chip.png",
       "../../packages/client/public/art/youngleaf/icons/cap-chip.png"
     ],
+    "material": false,
     "status": "ready",
     "bits": null,
     "level": null,
@@ -290,6 +301,7 @@ const audit = [
       "../../packages/client/public/art/youngleaf/icons/spores.png",
       "../../packages/client/public/art/youngleaf/icons/spores.png"
     ],
+    "material": false,
     "status": "ready",
     "bits": null,
     "level": null,
@@ -313,6 +325,7 @@ const audit = [
       "../../packages/client/public/art/youngleaf/icons/glass-shroom.png",
       "../../packages/client/public/art/youngleaf/icons/glass-shroom.png"
     ],
+    "material": false,
     "status": "ready",
     "bits": null,
     "level": null,
@@ -336,6 +349,7 @@ const audit = [
       "../../packages/client/public/art/outfit03/traveler-pants.png",
       "../../packages/client/public/art/outfit03/traveler-pants.png"
     ],
+    "material": false,
     "status": "ready",
     "bits": 64,
     "level": 5,
@@ -359,6 +373,7 @@ const audit = [
       null,
       null
     ],
+    "material": false,
     "status": "trial",
     "bits": null,
     "level": 10,
@@ -382,6 +397,7 @@ const audit = [
       "../../packages/client/public/art/youngleaf/icons/leaf.png",
       "../../packages/client/public/art/youngleaf/icons/leaf.png"
     ],
+    "material": false,
     "status": "ready",
     "bits": null,
     "level": null,
@@ -405,6 +421,7 @@ const audit = [
       "../../packages/client/public/art/youngleaf/icons/fluff.png",
       "../../packages/client/public/art/youngleaf/icons/fluff.png"
     ],
+    "material": false,
     "status": "ready",
     "bits": null,
     "level": null,
@@ -428,6 +445,7 @@ const audit = [
       "../../packages/client/public/art/youngleaf/icons/grass-braid.png",
       "../../packages/client/public/art/youngleaf/icons/grass-braid.png"
     ],
+    "material": false,
     "status": "ready",
     "bits": null,
     "level": null,
@@ -451,6 +469,7 @@ const audit = [
       "../../packages/client/public/art/youngleaf/icons/clover.png",
       "../../packages/client/public/art/youngleaf/icons/clover.png"
     ],
+    "material": false,
     "status": "ready",
     "bits": null,
     "level": null,
@@ -474,6 +493,7 @@ const audit = [
       "../../packages/client/public/art/outfit03/traveler-outfit.png",
       "../../packages/client/public/art/outfit03/traveler-outfit.png"
     ],
+    "material": false,
     "status": "ready",
     "bits": 32,
     "level": 5,
@@ -491,13 +511,14 @@ const audit = [
     "proposed": [
       "ปูหินลำธาร"
     ],
-    "file": "../../art/proposals/meadow-materials/shell-shard.png",
+    "file": "../../art/final/meadow-materials/png/shell-shard.png",
     "images": [
-      "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cg%20stroke%3D%22%23392738%22%20stroke-width%3D%223%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20fill%3D%22%2374738c%22%20d%3D%22M6%2041L17%2020%2035%209%2052%2018%2059%2040%2043%2055%2020%2053Z%22%2F%3E%3Cpath%20fill%3D%22%23bbbcca%22%20d%3D%22M6%2041L17%2020%2035%209%2052%2018%2040%2038%2026%2044Z%22%2F%3E%3Cpath%20fill%3D%22%2392cae2%22%20d%3D%22M40%2038L52%2018%2059%2040Z%22%2F%3E%3Cpath%20d%3D%22M17%2020L31%2025%2026%2044%2020%2053M31%2025L35%209M26%2044L43%2055%22%20fill%3D%22none%22%2F%3E%3Cpath%20d%3D%22M20%2017L33%2010%22%20stroke%3D%22%23ffefbb%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E",
-      "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cg%20stroke%3D%22%23392738%22%20stroke-width%3D%223%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20fill%3D%22%2374738c%22%20d%3D%22M6%2041L17%2020%2035%209%2052%2018%2059%2040%2043%2055%2020%2053Z%22%2F%3E%3Cpath%20fill%3D%22%23bbbcca%22%20d%3D%22M6%2041L17%2020%2035%209%2052%2018%2040%2038%2026%2044Z%22%2F%3E%3Cpath%20fill%3D%22%2392cae2%22%20d%3D%22M40%2038L52%2018%2059%2040Z%22%2F%3E%3Cpath%20d%3D%22M17%2020L31%2025%2026%2044%2020%2053M31%2025L35%209M26%2044L43%2055%22%20fill%3D%22none%22%2F%3E%3Cpath%20d%3D%22M20%2017L33%2010%22%20stroke%3D%22%23ffefbb%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E",
-      "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cg%20stroke%3D%22%23392738%22%20stroke-width%3D%223%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20fill%3D%22%2374738c%22%20d%3D%22M6%2041L17%2020%2035%209%2052%2018%2059%2040%2043%2055%2020%2053Z%22%2F%3E%3Cpath%20fill%3D%22%23bbbcca%22%20d%3D%22M6%2041L17%2020%2035%209%2052%2018%2040%2038%2026%2044Z%22%2F%3E%3Cpath%20fill%3D%22%2392cae2%22%20d%3D%22M40%2038L52%2018%2059%2040Z%22%2F%3E%3Cpath%20d%3D%22M17%2020L31%2025%2026%2044%2020%2053M31%2025L35%209M26%2044L43%2055%22%20fill%3D%22none%22%2F%3E%3Cpath%20d%3D%22M20%2017L33%2010%22%20stroke%3D%22%23ffefbb%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
+      "../../packages/client/public/art/youngleaf/icons/shell-shard.png",
+      "../../packages/client/public/art/youngleaf/icons/shell-shard.png",
+      "../../packages/client/public/art/youngleaf/icons/shell-shard.png"
     ],
-    "status": "badge",
+    "material": true,
+    "status": "ready",
     "bits": null,
     "level": null,
     "liveLevel": null,
@@ -520,6 +541,7 @@ const audit = [
       "../../packages/client/public/art/youngleaf/icons/wave-pebble.png",
       "../../packages/client/public/art/youngleaf/icons/wave-pebble.png"
     ],
+    "material": false,
     "status": "ready",
     "bits": null,
     "level": null,
@@ -543,6 +565,7 @@ const audit = [
       "../../packages/client/public/art/youngleaf/icons/rainbow-shell.png",
       "../../packages/client/public/art/youngleaf/icons/rainbow-shell.png"
     ],
+    "material": false,
     "status": "ready",
     "bits": null,
     "level": null,
@@ -566,6 +589,7 @@ const audit = [
       "../../packages/client/public/art/youngleaf/icons/stream-pearl.png",
       "../../packages/client/public/art/youngleaf/icons/stream-pearl.png"
     ],
+    "material": false,
     "status": "ready",
     "bits": null,
     "level": null,
@@ -591,6 +615,7 @@ const audit = [
       "../../packages/client/public/art/v93-extra/traveler-shield.png",
       "../../packages/client/public/art/v93-extra/traveler-shield.png"
     ],
+    "material": false,
     "status": "ready",
     "bits": 128,
     "level": 10,
@@ -608,13 +633,14 @@ const audit = [
     "proposed": [
       "ด้วงลูกโอ๊ก"
     ],
-    "file": "../../art/proposals/meadow-materials/acorn-husk.png",
+    "file": "../../art/final/meadow-materials/png/acorn-husk.png",
     "images": [
-      "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cg%20stroke%3D%22%23392738%22%20stroke-width%3D%223%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20fill%3D%22%23a2572d%22%20d%3D%22M7%2025Q29%2040%2054%2013L57%2024Q56%2046%2034%2054L28%2059%2025%2052Q10%2049%207%2025Z%22%2F%3E%3Cpath%20fill%3D%22%23ffbc59%22%20d%3D%22M7%2025L15%2018%2022%2020%2025%2012%2039%2017%2046%2010%2054%2013Q39%2038%207%2025Z%22%2F%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%23e99641%22%20d%3D%22M14%2032Q18%2042%2027%2046M48%2028Q45%2041%2037%2045%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E",
-      "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cg%20stroke%3D%22%23392738%22%20stroke-width%3D%223%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20fill%3D%22%23a2572d%22%20d%3D%22M7%2025Q29%2040%2054%2013L57%2024Q56%2046%2034%2054L28%2059%2025%2052Q10%2049%207%2025Z%22%2F%3E%3Cpath%20fill%3D%22%23ffbc59%22%20d%3D%22M7%2025L15%2018%2022%2020%2025%2012%2039%2017%2046%2010%2054%2013Q39%2038%207%2025Z%22%2F%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%23e99641%22%20d%3D%22M14%2032Q18%2042%2027%2046M48%2028Q45%2041%2037%2045%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E",
-      "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cg%20stroke%3D%22%23392738%22%20stroke-width%3D%223%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20fill%3D%22%23a2572d%22%20d%3D%22M7%2025Q29%2040%2054%2013L57%2024Q56%2046%2034%2054L28%2059%2025%2052Q10%2049%207%2025Z%22%2F%3E%3Cpath%20fill%3D%22%23ffbc59%22%20d%3D%22M7%2025L15%2018%2022%2020%2025%2012%2039%2017%2046%2010%2054%2013Q39%2038%207%2025Z%22%2F%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%23e99641%22%20d%3D%22M14%2032Q18%2042%2027%2046M48%2028Q45%2041%2037%2045%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
+      "../../packages/client/public/art/youngleaf/icons/acorn-husk.png",
+      "../../packages/client/public/art/youngleaf/icons/acorn-husk.png",
+      "../../packages/client/public/art/youngleaf/icons/acorn-husk.png"
     ],
-    "status": "badge",
+    "material": true,
+    "status": "ready",
     "bits": null,
     "level": null,
     "liveLevel": null,
@@ -637,6 +663,7 @@ const audit = [
       "../../packages/client/public/art/youngleaf/icons/resin.png",
       "../../packages/client/public/art/youngleaf/icons/resin.png"
     ],
+    "material": false,
     "status": "ready",
     "bits": null,
     "level": null,
@@ -660,6 +687,7 @@ const audit = [
       "../../packages/client/public/art/youngleaf/icons/jade-wing.png",
       "../../packages/client/public/art/youngleaf/icons/jade-wing.png"
     ],
+    "material": false,
     "status": "ready",
     "bits": null,
     "level": null,
@@ -683,6 +711,7 @@ const audit = [
       "../../packages/client/public/art/youngleaf/icons/gold-acorn.png",
       "../../packages/client/public/art/youngleaf/icons/gold-acorn.png"
     ],
+    "material": false,
     "status": "ready",
     "bits": null,
     "level": null,
@@ -708,6 +737,7 @@ const audit = [
       "../../packages/client/public/art/v93-extra/tracker-shield.png",
       "../../packages/client/public/art/v93-extra/tracker-shield.png"
     ],
+    "material": false,
     "status": "ready",
     "bits": 0,
     "level": 10,
@@ -734,6 +764,7 @@ const audit = [
       null,
       null
     ],
+    "material": false,
     "status": "trial",
     "bits": null,
     "level": 10,
@@ -751,13 +782,14 @@ const audit = [
     "proposed": [
       "กอบลินฝึกหัด"
     ],
-    "file": "../../art/proposals/meadow-materials/old-cloth.png",
+    "file": "../../art/final/meadow-materials/png/old-cloth.png",
     "images": [
-      "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cg%20stroke%3D%22%23392738%22%20stroke-width%3D%223%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20fill%3D%22%23b85846%22%20d%3D%22M8%2018L44%207%2057%2036%2052%2050%2044%2044%2034%2056%2028%2049%2017%2054Z%22%2F%3E%3Cpath%20fill%3D%22%23e68960%22%20d%3D%22M8%2018L44%207%2030%2027%2017%2054Z%22%2F%3E%3Cpath%20d%3D%22M21%2037L38%2024%2051%2027M35%2034L39%2039M38%2031L43%2035%22%20stroke%3D%22%23ffe3ac%22%20fill%3D%22none%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E",
-      "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cg%20stroke%3D%22%23392738%22%20stroke-width%3D%223%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20fill%3D%22%23b85846%22%20d%3D%22M8%2018L44%207%2057%2036%2052%2050%2044%2044%2034%2056%2028%2049%2017%2054Z%22%2F%3E%3Cpath%20fill%3D%22%23e68960%22%20d%3D%22M8%2018L44%207%2030%2027%2017%2054Z%22%2F%3E%3Cpath%20d%3D%22M21%2037L38%2024%2051%2027M35%2034L39%2039M38%2031L43%2035%22%20stroke%3D%22%23ffe3ac%22%20fill%3D%22none%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E",
-      "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cg%20stroke%3D%22%23392738%22%20stroke-width%3D%223%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20fill%3D%22%23b85846%22%20d%3D%22M8%2018L44%207%2057%2036%2052%2050%2044%2044%2034%2056%2028%2049%2017%2054Z%22%2F%3E%3Cpath%20fill%3D%22%23e68960%22%20d%3D%22M8%2018L44%207%2030%2027%2017%2054Z%22%2F%3E%3Cpath%20d%3D%22M21%2037L38%2024%2051%2027M35%2034L39%2039M38%2031L43%2035%22%20stroke%3D%22%23ffe3ac%22%20fill%3D%22none%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
+      "../../packages/client/public/art/youngleaf/icons/old-cloth.png",
+      "../../packages/client/public/art/youngleaf/icons/old-cloth.png",
+      "../../packages/client/public/art/youngleaf/icons/old-cloth.png"
     ],
-    "status": "badge",
+    "material": true,
+    "status": "ready",
     "bits": null,
     "level": null,
     "liveLevel": null,
@@ -780,6 +812,7 @@ const audit = [
       "../../packages/client/public/art/youngleaf/icons/copper-button.png",
       "../../packages/client/public/art/youngleaf/icons/copper-button.png"
     ],
+    "material": false,
     "status": "ready",
     "bits": null,
     "level": null,
@@ -803,6 +836,7 @@ const audit = [
       "../../packages/client/public/art/youngleaf/icons/camp-pin.png",
       "../../packages/client/public/art/youngleaf/icons/camp-pin.png"
     ],
+    "material": false,
     "status": "ready",
     "bits": null,
     "level": null,
@@ -826,6 +860,7 @@ const audit = [
       "../../packages/client/public/art/youngleaf/icons/silver-badge.png",
       "../../packages/client/public/art/youngleaf/icons/silver-badge.png"
     ],
+    "material": false,
     "status": "ready",
     "bits": null,
     "level": null,
@@ -854,6 +889,7 @@ const audit = [
       "../../packages/client/public/art/v93-extra/tracker-sword.png",
       "../../packages/client/public/art/v93-extra/tracker-sword.png"
     ],
+    "material": false,
     "status": "ready",
     "bits": 0,
     "level": 10,
