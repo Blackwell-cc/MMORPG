@@ -1,0 +1,1855 @@
+{
+  "mapId": "hollowwood-01",
+  "status": "proposal-G6.50",
+  "policy": "shared-relic-first-then-rarest-success-one-or-none",
+  "monsters": [
+    {
+      "key": "thorn-chestnut",
+      "name": "เกาลัดหนาม",
+      "kills": 35,
+      "habitat": "ชายป่าฝั่งทุ่ง",
+      "element": "พืช",
+      "lore": "เมล็ดที่ถูกฝังไว้ริมทางงอกรากเป็นขา พอมันได้ยินเสียงคนเหยียบใบไม้ เปลือกสองซีกจะขยับเหมือนกำลังเคี้ยว",
+      "move": "งับเปลือกหนาม",
+      "profiles": [
+        {
+          "level": 10,
+          "maxHp": 372,
+          "maxShield": 130,
+          "basicDamage": 18,
+          "followupDamage": 0,
+          "exp": 38,
+          "stats": {
+            "str": 22,
+            "agi": 13,
+            "vit": 22,
+            "int": 6,
+            "dex": 18,
+            "luk": 8
+          }
+        },
+        {
+          "level": 11,
+          "maxHp": 414,
+          "maxShield": 140,
+          "basicDamage": 20,
+          "followupDamage": 0,
+          "exp": 41,
+          "stats": {
+            "str": 23,
+            "agi": 14,
+            "vit": 23,
+            "int": 6,
+            "dex": 19,
+            "luk": 8
+          }
+        },
+        {
+          "level": 12,
+          "maxHp": 457,
+          "maxShield": 150,
+          "basicDamage": 22,
+          "followupDamage": 0,
+          "exp": 44,
+          "stats": {
+            "str": 24,
+            "agi": 14,
+            "vit": 24,
+            "int": 7,
+            "dex": 20,
+            "luk": 9
+          }
+        }
+      ]
+    },
+    {
+      "key": "longwing-hornet",
+      "name": "แตนปีกยาว",
+      "kills": 34,
+      "habitat": "ดงเบิร์ช",
+      "element": "ลม",
+      "lore": "มันแขวนตัวนิ่งใต้กิ่งเบิร์ชจนดูเหมือนเมล็ดติดปีก ตัวที่บินออกมาเดี่ยว ๆ คือยามเฝ้ารัง",
+      "move": "ปีกตัดลม",
+      "profiles": [
+        {
+          "level": 11,
+          "maxHp": 396,
+          "maxShield": 128,
+          "basicDamage": 19,
+          "followupDamage": 0,
+          "exp": 40,
+          "stats": {
+            "str": 20,
+            "agi": 26,
+            "vit": 17,
+            "int": 9,
+            "dex": 25,
+            "luk": 10
+          }
+        },
+        {
+          "level": 12,
+          "maxHp": 439,
+          "maxShield": 138,
+          "basicDamage": 21,
+          "followupDamage": 0,
+          "exp": 43,
+          "stats": {
+            "str": 21,
+            "agi": 27,
+            "vit": 18,
+            "int": 9,
+            "dex": 26,
+            "luk": 10
+          }
+        },
+        {
+          "level": 13,
+          "maxHp": 483,
+          "maxShield": 148,
+          "basicDamage": 23,
+          "followupDamage": 0,
+          "exp": 46,
+          "stats": {
+            "str": 22,
+            "agi": 27,
+            "vit": 19,
+            "int": 10,
+            "dex": 27,
+            "luk": 11
+          }
+        }
+      ]
+    },
+    {
+      "key": "bank-finskip",
+      "name": "ปลาครีบค้ำ",
+      "kills": 33,
+      "habitat": "ตลิ่งบ่อน้ำตก",
+      "element": "น้ำ",
+      "lore": "ปลาตัวนี้ขึ้นมาหาแมลงบนฝั่ง ใช้ครีบยันพื้นต้านแรงน้ำจนพ่นน้ำจากกระพุ้งแก้มได้ไกล",
+      "move": "กระสุนธารา",
+      "profiles": [
+        {
+          "level": 12,
+          "maxHp": 453,
+          "maxShield": 143,
+          "basicDamage": 23,
+          "followupDamage": 0,
+          "exp": 45,
+          "stats": {
+            "str": 17,
+            "agi": 15,
+            "vit": 22,
+            "int": 26,
+            "dex": 23,
+            "luk": 9
+          }
+        },
+        {
+          "level": 13,
+          "maxHp": 497,
+          "maxShield": 153,
+          "basicDamage": 25,
+          "followupDamage": 0,
+          "exp": 48,
+          "stats": {
+            "str": 18,
+            "agi": 16,
+            "vit": 23,
+            "int": 26,
+            "dex": 24,
+            "luk": 9
+          }
+        },
+        {
+          "level": 14,
+          "maxHp": 542,
+          "maxShield": 163,
+          "basicDamage": 27,
+          "followupDamage": 0,
+          "exp": 51,
+          "stats": {
+            "str": 19,
+            "agi": 16,
+            "vit": 24,
+            "int": 27,
+            "dex": 25,
+            "luk": 10
+          }
+        }
+      ]
+    },
+    {
+      "key": "log-grub",
+      "name": "หนอนขอนไม้",
+      "kills": 31,
+      "habitat": "โคนตอไม้ยักษ์",
+      "element": "พืช",
+      "lore": "มันกัดขอนไม้หล่นจากตอยักษ์ให้กลวงแล้วใช้เป็นบ้าน เห็ดบนหลังโตตามอายุของขอนที่มันเลือก",
+      "move": "ขอนกระแทก",
+      "ability": "พรางเป็นขอนเก่า เมื่อพักจะเก็บขาไว้ เหลือดวงตากับป้ายชื่อให้เห็น ไม่มีโบนัสลอบโจมตี",
+      "profiles": [
+        {
+          "level": 13,
+          "maxHp": 499,
+          "maxShield": 180,
+          "basicDamage": 26,
+          "followupDamage": 0,
+          "exp": 50,
+          "stats": {
+            "str": 27,
+            "agi": 10,
+            "vit": 31,
+            "int": 7,
+            "dex": 17,
+            "luk": 8
+          }
+        },
+        {
+          "level": 14,
+          "maxHp": 544,
+          "maxShield": 190,
+          "basicDamage": 28,
+          "followupDamage": 0,
+          "exp": 53,
+          "stats": {
+            "str": 28,
+            "agi": 11,
+            "vit": 32,
+            "int": 7,
+            "dex": 18,
+            "luk": 8
+          }
+        },
+        {
+          "level": 15,
+          "maxHp": 590,
+          "maxShield": 200,
+          "basicDamage": 30,
+          "followupDamage": 0,
+          "exp": 56,
+          "stats": {
+            "str": 29,
+            "agi": 11,
+            "vit": 33,
+            "int": 8,
+            "dex": 19,
+            "luk": 9
+          }
+        }
+      ]
+    },
+    {
+      "key": "slate-pangolin",
+      "name": "ตัวนิ่มเกล็ดหิน",
+      "kills": 30,
+      "habitat": "โขดหินก่อนบันไดป่า",
+      "element": "ดิน",
+      "lore": "มันขุดรังใต้ผาหิน เศษหินที่อัดตามร่องเกล็ดทุกฤดูฝนทำให้แผ่นหลังหนากว่าท้อง",
+      "move": "กลิ้งผาหิน",
+      "ability": "เกล็ดซ้อน เพิ่มโล่ 35% จากค่าฐานของมอนเลเวลเดียวกัน ขณะม้วนหันเกล็ดออกรับดาเมจโล่น้อยลง 20% ถ้ากลิ้งพลาดจะเสียหลัก 1.2 วิและรับดาเมจโล่เพิ่ม 50% จากปกติแทน เมื่อ BREAK ยกเลิกการม้วนทันที",
+      "profiles": [
+        {
+          "level": 14,
+          "maxHp": 535,
+          "maxShield": 224,
+          "basicDamage": 29,
+          "followupDamage": 0,
+          "exp": 56,
+          "stats": {
+            "str": 28,
+            "agi": 15,
+            "vit": 36,
+            "int": 6,
+            "dex": 20,
+            "luk": 9
+          }
+        },
+        {
+          "level": 15,
+          "maxHp": 581,
+          "maxShield": 238,
+          "basicDamage": 31,
+          "followupDamage": 0,
+          "exp": 59,
+          "stats": {
+            "str": 29,
+            "agi": 16,
+            "vit": 37,
+            "int": 6,
+            "dex": 21,
+            "luk": 9
+          }
+        },
+        {
+          "level": 16,
+          "maxHp": 628,
+          "maxShield": 251,
+          "basicDamage": 33,
+          "followupDamage": 0,
+          "exp": 62,
+          "stats": {
+            "str": 30,
+            "agi": 16,
+            "vit": 38,
+            "int": 7,
+            "dex": 22,
+            "luk": 10
+          }
+        }
+      ]
+    },
+    {
+      "key": "maple-fang",
+      "name": "เขี้ยวเมเปิล",
+      "kills": 29,
+      "habitat": "ขอนไม้ดงเห็ดแดง",
+      "element": "พืช",
+      "lore": "รากเมเปิลที่ยังมีชีวิตพันรอบเศษเปลือกไม้เป็นหน้ากาก มันซุ่มข้างขอนผุในดงเห็ดแดง ใช้ใบสีชาดพรางตัวกลืนกับหมวกเห็ด",
+      "move": "เขี้ยวรากซ้อน",
+      "ability": "หากงับพลาด รากหน้าจะปักดินจนตวัดซ้ำไม่ได้ เปิดช่องให้สวน 1 วินาที",
+      "profiles": [
+        {
+          "level": 15,
+          "maxHp": 602,
+          "maxShield": 176,
+          "basicDamage": 22,
+          "followupDamage": 12,
+          "exp": 58,
+          "stats": {
+            "str": 30,
+            "agi": 23,
+            "vit": 28,
+            "int": 14,
+            "dex": 25,
+            "luk": 12
+          }
+        },
+        {
+          "level": 16,
+          "maxHp": 649,
+          "maxShield": 186,
+          "basicDamage": 24,
+          "followupDamage": 13,
+          "exp": 61,
+          "stats": {
+            "str": 31,
+            "agi": 24,
+            "vit": 29,
+            "int": 14,
+            "dex": 26,
+            "luk": 12
+          }
+        },
+        {
+          "level": 17,
+          "maxHp": 697,
+          "maxShield": 196,
+          "basicDamage": 26,
+          "followupDamage": 14,
+          "exp": 64,
+          "stats": {
+            "str": 32,
+            "agi": 24,
+            "vit": 30,
+            "int": 15,
+            "dex": 27,
+            "luk": 13
+          }
+        }
+      ]
+    }
+  ],
+  "items": {
+    "hw-thorn-chestnut-material": {
+      "catalogKey": "hw-thorn-chestnut-material",
+      "name": "เปลือกเกาลัดหนาม",
+      "itemTypeId": null,
+      "icon": "../art/icons/materials-01.png",
+      "pool": "material",
+      "sellPrice": 7,
+      "maxStack": 99,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "วัตถุดิบจากเกาลัดหนาม บริเวณชายป่าฝั่งทุ่ง",
+      "sources": [
+        {
+          "monster": "thorn-chestnut",
+          "chance": 0.73,
+          "winnerChance": 0.4156745770751
+        }
+      ]
+    },
+    "hw-starbloom": {
+      "catalogKey": "hw-starbloom",
+      "name": "ดอกดาวชาด",
+      "itemTypeId": null,
+      "icon": "../art/icons/gear-11.png",
+      "pool": "herb",
+      "sellPrice": 2,
+      "maxStack": 99,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "ขึ้นใต้ร่มไม้ตรงดงเห็ดแดง ใช้แทนกลีบชบาแดงในสูตรยา HP อัตรา 1 ต่อ 1",
+      "sources": [
+        {
+          "monster": "thorn-chestnut",
+          "chance": 0.3,
+          "winnerChance": 0.24403595523
+        },
+        {
+          "monster": "log-grub",
+          "chance": 0.36,
+          "winnerChance": 0.292694736276
+        },
+        {
+          "monster": "maple-fang",
+          "chance": 0.4,
+          "winnerChance": 0.32446902296115265
+        }
+      ]
+    },
+    "hw-thorn-chestnut-trade": {
+      "catalogKey": "hw-thorn-chestnut-trade",
+      "name": "เยื่อหุ้มเกาลัด",
+      "itemTypeId": null,
+      "icon": "../art/icons/materials-07.png",
+      "pool": "trade",
+      "sellPrice": 4,
+      "maxStack": 99,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "ของสะสมจากเกาลัดหนาม บริเวณชายป่าฝั่งทุ่ง ขายได้โดยไม่กระทบสูตร",
+      "sources": [
+        {
+          "monster": "thorn-chestnut",
+          "chance": 0.15,
+          "winnerChance": 0.1435505619
+        }
+      ]
+    },
+    "hw-thorn-chestnut-collectible": {
+      "catalogKey": "hw-thorn-chestnut-collectible",
+      "name": "เกาลัดแฝดชายป่า",
+      "itemTypeId": null,
+      "icon": "../art/icons/treasures-01.png",
+      "pool": "collectible",
+      "sellPrice": 12,
+      "maxStack": 99,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "ของสะสมจากเกาลัดหนาม บริเวณชายป่าฝั่งทุ่ง ขายได้โดยไม่กระทบสูตร",
+      "sources": [
+        {
+          "monster": "thorn-chestnut",
+          "chance": 0.03,
+          "winnerChance": 0.029598054000000002
+        }
+      ]
+    },
+    "hw-thorn-chestnut-treasure": {
+      "catalogKey": "hw-thorn-chestnut-treasure",
+      "name": "เกาลัดทองคำ",
+      "itemTypeId": null,
+      "icon": "../art/icons/treasures-07.png",
+      "pool": "treasure",
+      "sellPrice": 60,
+      "maxStack": 99,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "ของสะสมจากเกาลัดหนาม บริเวณชายป่าฝั่งทุ่ง ขายได้โดยไม่กระทบสูตร",
+      "sources": [
+        {
+          "monster": "thorn-chestnut",
+          "chance": 0.003,
+          "winnerChance": 0.0029982000000000003
+        }
+      ]
+    },
+    "hw-burr-knees": {
+      "catalogKey": "hw-burr-knees",
+      "name": "กางเกงสนับหนาม",
+      "itemTypeId": null,
+      "icon": "../art/icons/gear-01.png",
+      "pool": "equipment",
+      "sellPrice": 120,
+      "maxStack": 1,
+      "stats": {
+        "str": 0,
+        "agi": 1,
+        "vit": 1,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "slot": "legs",
+      "minLevel": 10,
+      "classes": "all",
+      "display": "visible",
+      "appearance": "pending-fit",
+      "description": "เปลือกที่เกาลัดใช้หุบกัดกลายเป็นสนับเข่า ขอบนอกมีหนามแต่ด้านในบุไหม",
+      "sources": [
+        {
+          "monster": "thorn-chestnut",
+          "chance": 0.009835389699215717,
+          "winnerChance": 0.0098
+        }
+      ],
+      "grades": {
+        "common": 0.6,
+        "uncommon": 0.25,
+        "rare": 0.15
+      }
+    },
+    "hw-moss-crown": {
+      "catalogKey": "hw-moss-crown",
+      "name": "มงกุฎตอไม้ตื่น",
+      "itemTypeId": null,
+      "icon": "../art/icons/gear-09.png",
+      "pool": "mapRare",
+      "sellPrice": 250,
+      "maxStack": 1,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 1,
+        "int": 1,
+        "dex": 0,
+        "luk": 1
+      },
+      "slot": "head",
+      "minLevel": 10,
+      "classes": "all",
+      "display": "visible",
+      "appearance": "pending-fit",
+      "description": "ยอดตอไม้ยักษ์ที่ยังแตกหน่ออยู่ กลางวงมงกุฎฝังเมล็ดสีเขียวของป่า",
+      "sources": [
+        {
+          "monster": "thorn-chestnut",
+          "chance": 0.0005,
+          "winnerChance": 0.0005
+        },
+        {
+          "monster": "longwing-hornet",
+          "chance": 0.0005,
+          "winnerChance": 0.0005
+        },
+        {
+          "monster": "bank-finskip",
+          "chance": 0.0005,
+          "winnerChance": 0.0005
+        },
+        {
+          "monster": "log-grub",
+          "chance": 0.0005,
+          "winnerChance": 0.0005
+        },
+        {
+          "monster": "slate-pangolin",
+          "chance": 0.0005,
+          "winnerChance": 0.0005
+        },
+        {
+          "monster": "maple-fang",
+          "chance": 0.0005,
+          "winnerChance": 0.0005
+        }
+      ],
+      "grades": {
+        "common": 0,
+        "uncommon": 0.9,
+        "rare": 0.1
+      }
+    },
+    "hw-gate-lantern": {
+      "catalogKey": "hw-gate-lantern",
+      "name": "คทาโคมปากโพรง",
+      "itemTypeId": null,
+      "icon": "../art/icons/gear-10.png",
+      "pool": "mapRare",
+      "sellPrice": 450,
+      "maxStack": 1,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 3,
+        "dex": 1,
+        "luk": 1
+      },
+      "slot": "right-hand",
+      "minLevel": 15,
+      "classes": [
+        "mage"
+      ],
+      "display": "visible",
+      "appearance": "pending-fit",
+      "description": "ปลายรากโอบโคมดวงเล็กซึ่งส่องแสงสีเดียวกับโคมคู่ตรงทางเข้าโพรงไม้",
+      "sources": [
+        {
+          "monster": "thorn-chestnut",
+          "chance": 0.0001,
+          "winnerChance": 0.0001
+        },
+        {
+          "monster": "longwing-hornet",
+          "chance": 0.0001,
+          "winnerChance": 0.0001
+        },
+        {
+          "monster": "bank-finskip",
+          "chance": 0.0001,
+          "winnerChance": 0.0001
+        },
+        {
+          "monster": "log-grub",
+          "chance": 0.0001,
+          "winnerChance": 0.0001
+        },
+        {
+          "monster": "slate-pangolin",
+          "chance": 0.0001,
+          "winnerChance": 0.0001
+        },
+        {
+          "monster": "maple-fang",
+          "chance": 0.0001,
+          "winnerChance": 0.0001
+        }
+      ],
+      "kind": "staff",
+      "bonus": {
+        "matk": 11,
+        "mp": 8
+      },
+      "role": "primary",
+      "grades": {
+        "common": 0,
+        "uncommon": 0.9,
+        "rare": 0.1
+      }
+    },
+    "hw-longwing-hornet-material": {
+      "catalogKey": "hw-longwing-hornet-material",
+      "name": "เส้นใยปีกแตน",
+      "itemTypeId": null,
+      "icon": "../art/icons/materials-02.png",
+      "pool": "material",
+      "sellPrice": 7,
+      "maxStack": 99,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "วัตถุดิบจากแตนปีกยาว บริเวณดงเบิร์ช",
+      "sources": [
+        {
+          "monster": "longwing-hornet",
+          "chance": 0.77,
+          "winnerChance": 0.4268306744147601
+        }
+      ]
+    },
+    "hw-falls-orchid": {
+      "catalogKey": "hw-falls-orchid",
+      "name": "กล้วยไม้ม่านธาร",
+      "itemTypeId": null,
+      "icon": "../art/icons/gear-12.png",
+      "pool": "herb",
+      "sellPrice": 2,
+      "maxStack": 99,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "เกาะหินชื้นตามแนวละอองน้ำตก ใช้แทนดอกระฆังฟ้าในสูตรยา MP อัตรา 1 ต่อ 1",
+      "sources": [
+        {
+          "monster": "longwing-hornet",
+          "chance": 0.32,
+          "winnerChance": 0.26085908291200005
+        },
+        {
+          "monster": "bank-finskip",
+          "chance": 0.34,
+          "winnerChance": 0.2752939738734552
+        },
+        {
+          "monster": "slate-pangolin",
+          "chance": 0.38,
+          "winnerChance": 0.30904954795800005
+        }
+      ]
+    },
+    "hw-longwing-hornet-trade": {
+      "catalogKey": "hw-longwing-hornet-trade",
+      "name": "ช่องรังแตน",
+      "itemTypeId": null,
+      "icon": "../art/icons/materials-08.png",
+      "pool": "trade",
+      "sellPrice": 5,
+      "maxStack": 99,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "ของสะสมจากแตนปีกยาว บริเวณดงเบิร์ช ขายได้โดยไม่กระทบสูตร",
+      "sources": [
+        {
+          "monster": "longwing-hornet",
+          "chance": 0.15,
+          "winnerChance": 0.1438561119
+        }
+      ]
+    },
+    "hw-longwing-hornet-collectible": {
+      "catalogKey": "hw-longwing-hornet-collectible",
+      "name": "น้ำผึ้งใบบิร์ช",
+      "itemTypeId": null,
+      "icon": "../art/icons/treasures-02.png",
+      "pool": "collectible",
+      "sellPrice": 14,
+      "maxStack": 99,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "ของสะสมจากแตนปีกยาว บริเวณดงเบิร์ช ขายได้โดยไม่กระทบสูตร",
+      "sources": [
+        {
+          "monster": "longwing-hornet",
+          "chance": 0.03,
+          "winnerChance": 0.029661054000000003
+        }
+      ]
+    },
+    "hw-longwing-hornet-treasure": {
+      "catalogKey": "hw-longwing-hornet-treasure",
+      "name": "แตนโบราณในอำพัน",
+      "itemTypeId": null,
+      "icon": "../art/icons/treasures-08.png",
+      "pool": "treasure",
+      "sellPrice": 70,
+      "maxStack": 99,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "ของสะสมจากแตนปีกยาว บริเวณดงเบิร์ช ขายได้โดยไม่กระทบสูตร",
+      "sources": [
+        {
+          "monster": "longwing-hornet",
+          "chance": 0.003,
+          "winnerChance": 0.0029982000000000003
+        }
+      ]
+    },
+    "hw-wasp-foil": {
+      "catalogKey": "hw-wasp-foil",
+      "name": "ดาบเหล็กในปีกยาว",
+      "itemTypeId": null,
+      "icon": "../art/icons/gear-02.png",
+      "pool": "equipment",
+      "sellPrice": 175,
+      "maxStack": 1,
+      "stats": {
+        "str": 2,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 1,
+        "luk": 0
+      },
+      "slot": "right-hand",
+      "minLevel": 10,
+      "classes": [
+        "warrior"
+      ],
+      "display": "visible",
+      "appearance": "pending-fit",
+      "description": "รูปทรงเรียวยาวตามเหล็กใน เส้นใยปีกสีทองพันด้ามคู่กับเอ็นครีบ",
+      "sources": [
+        {
+          "monster": "longwing-hornet",
+          "chance": 0.0038639030961204602,
+          "winnerChance": 0.00385
+        }
+      ],
+      "kind": "sword",
+      "bonus": {
+        "atk": 8
+      },
+      "role": "primary",
+      "grades": {
+        "common": 0.6,
+        "uncommon": 0.25,
+        "rare": 0.15
+      }
+    },
+    "hw-bank-finskip-material": {
+      "catalogKey": "hw-bank-finskip-material",
+      "name": "เอ็นครีบค้ำ",
+      "itemTypeId": null,
+      "icon": "../art/icons/materials-03.png",
+      "pool": "material",
+      "sellPrice": 8,
+      "maxStack": 99,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "วัตถุดิบจากปลาครีบค้ำ บริเวณตลิ่งบ่อน้ำตก",
+      "sources": [
+        {
+          "monster": "bank-finskip",
+          "chance": 0.8,
+          "winnerChance": 0.42751534766230687
+        }
+      ]
+    },
+    "hw-bank-finskip-trade": {
+      "catalogKey": "hw-bank-finskip-trade",
+      "name": "เกล็ดเงินลายธาร",
+      "itemTypeId": null,
+      "icon": "../art/icons/materials-09.png",
+      "pool": "trade",
+      "sellPrice": 6,
+      "maxStack": 99,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "ของสะสมจากปลาครีบค้ำ บริเวณตลิ่งบ่อน้ำตก ขายได้โดยไม่กระทบสูตร",
+      "sources": [
+        {
+          "monster": "bank-finskip",
+          "chance": 0.15,
+          "winnerChance": 0.14288614560905977
+        }
+      ]
+    },
+    "hw-bank-finskip-collectible": {
+      "catalogKey": "hw-bank-finskip-collectible",
+      "name": "กรวดริ้วน้ำตก",
+      "itemTypeId": null,
+      "icon": "../art/icons/treasures-03.png",
+      "pool": "collectible",
+      "sellPrice": 16,
+      "maxStack": 99,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "ของสะสมจากปลาครีบค้ำ บริเวณตลิ่งบ่อน้ำตก ขายได้โดยไม่กระทบสูตร",
+      "sources": [
+        {
+          "monster": "bank-finskip",
+          "chance": 0.03,
+          "winnerChance": 0.029461060950321603
+        }
+      ]
+    },
+    "hw-bank-finskip-treasure": {
+      "catalogKey": "hw-bank-finskip-treasure",
+      "name": "มุกเกลียวธาร",
+      "itemTypeId": null,
+      "icon": "../art/icons/treasures-09.png",
+      "pool": "treasure",
+      "sellPrice": 85,
+      "maxStack": 99,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "ของสะสมจากปลาครีบค้ำ บริเวณตลิ่งบ่อน้ำตก ขายได้โดยไม่กระทบสูตร",
+      "sources": [
+        {
+          "monster": "bank-finskip",
+          "chance": 0.003,
+          "winnerChance": 0.0029982000000000003
+        }
+      ]
+    },
+    "hw-fin-collar": {
+      "catalogKey": "hw-fin-collar",
+      "name": "เสื้อครีบธารา",
+      "itemTypeId": null,
+      "icon": "../art/icons/gear-03.png",
+      "pool": "equipment",
+      "sellPrice": 165,
+      "maxStack": 1,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 2,
+        "int": 0,
+        "dex": 0,
+        "luk": 1
+      },
+      "slot": "body",
+      "minLevel": 10,
+      "classes": "all",
+      "display": "visible",
+      "appearance": "pending-fit",
+      "description": "ครีบค้ำที่ช่วยปลาทรงตัวในน้ำตกพับซ้อนรอบคอเสื้อ",
+      "sources": [
+        {
+          "monster": "bank-finskip",
+          "chance": 0.010479271866624442,
+          "winnerChance": 0.0104
+        }
+      ],
+      "grades": {
+        "common": 0.6,
+        "uncommon": 0.25,
+        "rare": 0.15
+      }
+    },
+    "hw-log-grub-material": {
+      "catalogKey": "hw-log-grub-material",
+      "name": "ไหมพันแก่นขอน",
+      "itemTypeId": null,
+      "icon": "../art/icons/materials-04.png",
+      "pool": "material",
+      "sellPrice": 9,
+      "maxStack": 99,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "วัตถุดิบจากหนอนขอนไม้ บริเวณโคนตอไม้ยักษ์",
+      "sources": [
+        {
+          "monster": "log-grub",
+          "chance": 0.81,
+          "winnerChance": 0.4214804202374401
+        }
+      ]
+    },
+    "hw-log-grub-trade": {
+      "catalogKey": "hw-log-grub-trade",
+      "name": "ขุยขอนหอม",
+      "itemTypeId": null,
+      "icon": "../art/icons/materials-10.png",
+      "pool": "trade",
+      "sellPrice": 6,
+      "maxStack": 99,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "ของสะสมจากหนอนขอนไม้ บริเวณโคนตอไม้ยักษ์ ขายได้โดยไม่กระทบสูตร",
+      "sources": [
+        {
+          "monster": "log-grub",
+          "chance": 0.15,
+          "winnerChance": 0.1434778119
+        }
+      ]
+    },
+    "hw-log-grub-collectible": {
+      "catalogKey": "hw-log-grub-collectible",
+      "name": "คราบหนอนวงปี",
+      "itemTypeId": null,
+      "icon": "../art/icons/treasures-04.png",
+      "pool": "collectible",
+      "sellPrice": 18,
+      "maxStack": 99,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "ของสะสมจากหนอนขอนไม้ บริเวณโคนตอไม้ยักษ์ ขายได้โดยไม่กระทบสูตร",
+      "sources": [
+        {
+          "monster": "log-grub",
+          "chance": 0.03,
+          "winnerChance": 0.029583054000000004
+        }
+      ]
+    },
+    "hw-log-grub-treasure": {
+      "catalogKey": "hw-log-grub-treasure",
+      "name": "ขอนหยกตอยักษ์",
+      "itemTypeId": null,
+      "icon": "../art/icons/treasures-10.png",
+      "pool": "treasure",
+      "sellPrice": 100,
+      "maxStack": 99,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "ของสะสมจากหนอนขอนไม้ บริเวณโคนตอไม้ยักษ์ ขายได้โดยไม่กระทบสูตร",
+      "sources": [
+        {
+          "monster": "log-grub",
+          "chance": 0.003,
+          "winnerChance": 0.0029982000000000003
+        }
+      ]
+    },
+    "hw-log-buckler": {
+      "catalogKey": "hw-log-buckler",
+      "name": "โล่วงปีตอยักษ์",
+      "itemTypeId": null,
+      "icon": "../art/icons/gear-04.png",
+      "pool": "equipment",
+      "sellPrice": 150,
+      "maxStack": 1,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 2,
+        "int": 0,
+        "dex": 1,
+        "luk": 0
+      },
+      "slot": "left-hand",
+      "minLevel": 10,
+      "classes": [
+        "warrior"
+      ],
+      "display": "visible",
+      "appearance": "pending-fit",
+      "description": "ขอนที่หนอนกัดจนกลวงจึงเบา เห็ดขอบโล่ขึ้นตามอายุขอน",
+      "sources": [
+        {
+          "monster": "log-grub",
+          "chance": 0.003311916939531823,
+          "winnerChance": 0.0033
+        }
+      ],
+      "kind": "shield",
+      "bonus": {
+        "def": 6
+      },
+      "role": "secondary",
+      "grades": {
+        "common": 0.6,
+        "uncommon": 0.25,
+        "rare": 0.15
+      }
+    },
+    "hw-silk-knot": {
+      "catalogKey": "hw-silk-knot",
+      "name": "กางเกงไหมขอนไม้",
+      "itemTypeId": null,
+      "icon": "../art/icons/gear-05.png",
+      "pool": "equipment",
+      "sellPrice": 275,
+      "maxStack": 1,
+      "stats": {
+        "str": 0,
+        "agi": 2,
+        "vit": 0,
+        "int": 0,
+        "dex": 1,
+        "luk": 0
+      },
+      "slot": "legs",
+      "minLevel": 15,
+      "classes": "all",
+      "display": "visible",
+      "appearance": "pending-fit",
+      "description": "ไหมจากโพรงหนอนถักสลับใยปีกแตน ผูกปมให้ขยับเข่าได้คล่อง",
+      "sources": [
+        {
+          "monster": "log-grub",
+          "chance": 0.003738122116973317,
+          "winnerChance": 0.0037
+        }
+      ],
+      "grades": {
+        "common": 0.6,
+        "uncommon": 0.25,
+        "rare": 0.15
+      }
+    },
+    "hw-slate-pangolin-material": {
+      "catalogKey": "hw-slate-pangolin-material",
+      "name": "แผ่นเกล็ดศิลา",
+      "itemTypeId": null,
+      "icon": "../art/icons/materials-05.png",
+      "pool": "material",
+      "sellPrice": 10,
+      "maxStack": 99,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "วัตถุดิบจากตัวนิ่มเกล็ดหิน บริเวณโขดหินก่อนบันไดป่า",
+      "sources": [
+        {
+          "monster": "slate-pangolin",
+          "chance": 0.83,
+          "winnerChance": 0.41851815099786
+        }
+      ]
+    },
+    "hw-slate-pangolin-trade": {
+      "catalogKey": "hw-slate-pangolin-trade",
+      "name": "หินพิมพ์เกล็ด",
+      "itemTypeId": null,
+      "icon": "../art/icons/materials-11.png",
+      "pool": "trade",
+      "sellPrice": 7,
+      "maxStack": 99,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "ของสะสมจากตัวนิ่มเกล็ดหิน บริเวณโขดหินก่อนบันไดป่า ขายได้โดยไม่กระทบสูตร",
+      "sources": [
+        {
+          "monster": "slate-pangolin",
+          "chance": 0.15,
+          "winnerChance": 0.1435214619
+        }
+      ]
+    },
+    "hw-slate-pangolin-collectible": {
+      "catalogKey": "hw-slate-pangolin-collectible",
+      "name": "เกล็ดสายแร่เงิน",
+      "itemTypeId": null,
+      "icon": "../art/icons/treasures-05.png",
+      "pool": "collectible",
+      "sellPrice": 21,
+      "maxStack": 99,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "ของสะสมจากตัวนิ่มเกล็ดหิน บริเวณโขดหินก่อนบันไดป่า ขายได้โดยไม่กระทบสูตร",
+      "sources": [
+        {
+          "monster": "slate-pangolin",
+          "chance": 0.03,
+          "winnerChance": 0.029592054000000003
+        }
+      ]
+    },
+    "hw-slate-pangolin-treasure": {
+      "catalogKey": "hw-slate-pangolin-treasure",
+      "name": "หินดาวในรอยเกล็ด",
+      "itemTypeId": null,
+      "icon": "../art/icons/treasures-11.png",
+      "pool": "treasure",
+      "sellPrice": 120,
+      "maxStack": 99,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "ของสะสมจากตัวนิ่มเกล็ดหิน บริเวณโขดหินก่อนบันไดป่า ขายได้โดยไม่กระทบสูตร",
+      "sources": [
+        {
+          "monster": "slate-pangolin",
+          "chance": 0.003,
+          "winnerChance": 0.0029982000000000003
+        }
+      ]
+    },
+    "hw-shale-wall": {
+      "catalogKey": "hw-shale-wall",
+      "name": "โล่เกล็ดผาซ้อน",
+      "itemTypeId": null,
+      "icon": "../art/icons/gear-06.png",
+      "pool": "equipment",
+      "sellPrice": 340,
+      "maxStack": 1,
+      "stats": {
+        "str": 1,
+        "agi": 0,
+        "vit": 3,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "slot": "left-hand",
+      "minLevel": 15,
+      "classes": [
+        "warrior"
+      ],
+      "display": "visible",
+      "appearance": "pending-fit",
+      "description": "เกล็ดตัวนิ่มเรียงเหลื่อมแบบเดียวกับตอนมันม้วนตัว เกล็ดแต่ละแผ่นมีหินฝังตามร่อง",
+      "sources": [
+        {
+          "monster": "slate-pangolin",
+          "chance": 0.005018055968987611,
+          "winnerChance": 0.005
+        }
+      ],
+      "kind": "shield",
+      "bonus": {
+        "def": 9
+      },
+      "role": "secondary",
+      "grades": {
+        "common": 0.6,
+        "uncommon": 0.25,
+        "rare": 0.15
+      }
+    },
+    "hw-maple-fang-material": {
+      "catalogKey": "hw-maple-fang-material",
+      "name": "แก่นรากเมเปิล",
+      "itemTypeId": null,
+      "icon": "../art/icons/materials-06.png",
+      "pool": "material",
+      "sellPrice": 11,
+      "maxStack": 99,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "วัตถุดิบจากเขี้ยวเมเปิล บริเวณขอนไม้ดงเห็ดแดง",
+      "sources": [
+        {
+          "monster": "maple-fang",
+          "chance": 0.83,
+          "winnerChance": 0.403963933586635
+        }
+      ]
+    },
+    "hw-maple-fang-trade": {
+      "catalogKey": "hw-maple-fang-trade",
+      "name": "ใบเมเปิลชาด",
+      "itemTypeId": null,
+      "icon": "../art/icons/materials-12.png",
+      "pool": "trade",
+      "sellPrice": 8,
+      "maxStack": 99,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "ของสะสมจากเขี้ยวเมเปิล บริเวณขอนไม้ดงเห็ดแดง ขายได้โดยไม่กระทบสูตร",
+      "sources": [
+        {
+          "monster": "maple-fang",
+          "chance": 0.15,
+          "winnerChance": 0.1431480983652144
+        }
+      ]
+    },
+    "hw-maple-fang-collectible": {
+      "catalogKey": "hw-maple-fang-collectible",
+      "name": "หยดยางเมเปิล",
+      "itemTypeId": null,
+      "icon": "../art/icons/treasures-06.png",
+      "pool": "collectible",
+      "sellPrice": 24,
+      "maxStack": 99,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "ของสะสมจากเขี้ยวเมเปิล บริเวณขอนไม้ดงเห็ดแดง ขายได้โดยไม่กระทบสูตร",
+      "sources": [
+        {
+          "monster": "maple-fang",
+          "chance": 0.03,
+          "winnerChance": 0.029515071827879255
+        }
+      ]
+    },
+    "hw-maple-fang-treasure": {
+      "catalogKey": "hw-maple-fang-treasure",
+      "name": "เขี้ยวแก้วใบชาด",
+      "itemTypeId": null,
+      "icon": "../art/icons/treasures-12.png",
+      "pool": "treasure",
+      "sellPrice": 140,
+      "maxStack": 99,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "description": "ของสะสมจากเขี้ยวเมเปิล บริเวณขอนไม้ดงเห็ดแดง ขายได้โดยไม่กระทบสูตร",
+      "sources": [
+        {
+          "monster": "maple-fang",
+          "chance": 0.003,
+          "winnerChance": 0.0029754334832376387
+        }
+      ]
+    },
+    "hw-maple-saber": {
+      "catalogKey": "hw-maple-saber",
+      "name": "ดาบเขี้ยวเมเปิล",
+      "itemTypeId": null,
+      "icon": "../art/icons/gear-07.png",
+      "pool": "equipment",
+      "sellPrice": 400,
+      "maxStack": 1,
+      "stats": {
+        "str": 3,
+        "agi": 1,
+        "vit": 0,
+        "int": 0,
+        "dex": 1,
+        "luk": 0
+      },
+      "slot": "right-hand",
+      "minLevel": 15,
+      "classes": [
+        "warrior"
+      ],
+      "display": "visible",
+      "appearance": "pending-fit",
+      "description": "รากสีชาดเลื้อยโอบคมดาบ แผ่นกันมือเป็นใบเมเปิลแบบที่เขี้ยวเมเปิลใช้พรางตัว",
+      "sources": [
+        {
+          "monster": "maple-fang",
+          "chance": 0.0027574142427366027,
+          "winnerChance": 0.00275
+        }
+      ],
+      "kind": "sword",
+      "bonus": {
+        "atk": 12
+      },
+      "role": "primary",
+      "grades": {
+        "common": 0.6,
+        "uncommon": 0.25,
+        "rare": 0.15
+      }
+    },
+    "hw-scarlet-mantle": {
+      "catalogKey": "hw-scarlet-mantle",
+      "name": "เสื้อคลุมรากชาด",
+      "itemTypeId": null,
+      "icon": "../art/icons/gear-08.png",
+      "pool": "equipment",
+      "sellPrice": 375,
+      "maxStack": 1,
+      "stats": {
+        "str": 0,
+        "agi": 1,
+        "vit": 2,
+        "int": 0,
+        "dex": 0,
+        "luk": 1
+      },
+      "slot": "body",
+      "minLevel": 15,
+      "classes": "all",
+      "display": "visible",
+      "appearance": "pending-fit",
+      "description": "คอเสื้อซ้อนใบเมเปิลสีเดียวกับดงเห็ดแดง เปลือกรากถักกับไหมเป็นแผ่นอก",
+      "sources": [
+        {
+          "monster": "maple-fang",
+          "chance": 0.005056451603094717,
+          "winnerChance": 0.005
+        }
+      ],
+      "grades": {
+        "common": 0.6,
+        "uncommon": 0.25,
+        "rare": 0.15
+      }
+    },
+    "hw-amberwing-bow": {
+      "catalogKey": "hw-amberwing-bow",
+      "name": "ธนูปีกอำพัน",
+      "icon": "art/amberwing-bow.png",
+      "itemTypeId": null,
+      "pool": "equipment",
+      "maxStack": 1,
+      "display": "visible",
+      "appearance": "pending-fit",
+      "description": "เส้นใยปีกแตนถักเป็นสายธนู ปีกบางคู่เล็กตรงด้ามสั่นตามลม ช่วยให้นักธนูอ่านทิศลมใต้ดงเบิร์ช",
+      "sources": [
+        {
+          "monster": "longwing-hornet",
+          "chance": 0.003878890754114798,
+          "winnerChance": 0.00385
+        }
+      ],
+      "added": true,
+      "kind": "bow",
+      "classes": [
+        "archer"
+      ],
+      "slot": "left-hand",
+      "minLevel": 10,
+      "stats": {
+        "str": 0,
+        "agi": 2,
+        "vit": 1,
+        "int": 0,
+        "dex": 3,
+        "luk": 0
+      },
+      "bonus": {
+        "atk": 8
+      },
+      "role": "primary",
+      "sellPrice": 175,
+      "grades": {
+        "common": 0.6,
+        "uncommon": 0.25,
+        "rare": 0.15
+      }
+    },
+    "hw-mossring-book": {
+      "catalogKey": "hw-mossring-book",
+      "name": "ตำราวงปีมอส",
+      "icon": "art/mossring-book.png",
+      "itemTypeId": null,
+      "pool": "equipment",
+      "maxStack": 1,
+      "display": "visible",
+      "appearance": "pending-fit",
+      "description": "ช่างเย็บปกขอนไม้ด้วยไหมที่หนอนพันรอบตัว ร่องวงปีเก็บหยดน้ำค้างไว้หล่อเลี้ยงหมึกเวท",
+      "sources": [
+        {
+          "monster": "log-grub",
+          "chance": 0.003322922181794454,
+          "winnerChance": 0.0033
+        }
+      ],
+      "added": true,
+      "kind": "spellbook",
+      "classes": [
+        "mage"
+      ],
+      "slot": "left-hand",
+      "minLevel": 10,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 1,
+        "int": 0,
+        "dex": 1,
+        "luk": 1
+      },
+      "bonus": {
+        "mp": 15
+      },
+      "role": "secondary",
+      "sellPrice": 150,
+      "grades": {
+        "common": 0.6,
+        "uncommon": 0.25,
+        "rare": 0.15
+      }
+    },
+    "hw-fin-staff": {
+      "catalogKey": "hw-fin-staff",
+      "name": "คทาหยดครีบธาร",
+      "icon": "art/fin-staff.png",
+      "itemTypeId": null,
+      "pool": "equipment",
+      "maxStack": 1,
+      "display": "visible",
+      "appearance": "pending-fit",
+      "description": "เอ็นครีบที่ปลาครีบค้ำใช้ยันตัวต้านน้ำตก รั้งผลึกหยดน้ำไว้ตรงปลายคทา",
+      "sources": [
+        {
+          "monster": "bank-finskip",
+          "chance": 0.003980758554711565,
+          "winnerChance": 0.003966434989280002
+        }
+      ],
+      "added": true,
+      "kind": "staff",
+      "classes": [
+        "mage"
+      ],
+      "slot": "right-hand",
+      "minLevel": 10,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 2,
+        "dex": 1,
+        "luk": 0
+      },
+      "bonus": {
+        "matk": 7
+      },
+      "role": "primary",
+      "sellPrice": 175,
+      "grades": {
+        "common": 0.6,
+        "uncommon": 0.25,
+        "rare": 0.15
+      }
+    },
+    "hw-maple-bow": {
+      "catalogKey": "hw-maple-bow",
+      "name": "ธนูรากเมเปิล",
+      "icon": "art/maple-bow.png",
+      "itemTypeId": null,
+      "pool": "equipment",
+      "maxStack": 1,
+      "display": "visible",
+      "appearance": "pending-fit",
+      "description": "รากคู่ที่งอกจากหลังเขี้ยวเมเปิลยังคืนตัวได้แม้แห้งสนิท ช่างจึงดัดตามแนวรากเป็นคันธนู",
+      "sources": [
+        {
+          "monster": "maple-fang",
+          "chance": 0.002765038599552726,
+          "winnerChance": 0.00275
+        }
+      ],
+      "added": true,
+      "kind": "bow",
+      "classes": [
+        "archer"
+      ],
+      "slot": "left-hand",
+      "minLevel": 15,
+      "stats": {
+        "str": 0,
+        "agi": 3,
+        "vit": 2,
+        "int": 0,
+        "dex": 4,
+        "luk": 0
+      },
+      "bonus": {
+        "atk": 12
+      },
+      "role": "primary",
+      "sellPrice": 400,
+      "grades": {
+        "common": 0.6,
+        "uncommon": 0.25,
+        "rare": 0.15
+      }
+    },
+    "hw-slate-book": {
+      "catalogKey": "hw-slate-book",
+      "name": "ตำราเกล็ดศิลา",
+      "icon": "art/slate-book.png",
+      "itemTypeId": null,
+      "pool": "equipment",
+      "maxStack": 1,
+      "display": "visible",
+      "appearance": "pending-fit",
+      "description": "เกล็ดที่ตัวนิ่มผลัดทิ้งเรียงซ้อนเหมือนตอนมันม้วนตัว ปกตำราจึงรับแรงกระแทกแทนผู้ร่ายได้",
+      "sources": [
+        {
+          "monster": "slate-pangolin",
+          "chance": 0.00504336385106422,
+          "winnerChance": 0.005
+        }
+      ],
+      "added": true,
+      "kind": "spellbook",
+      "classes": [
+        "mage"
+      ],
+      "slot": "left-hand",
+      "minLevel": 15,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 2,
+        "int": 0,
+        "dex": 1,
+        "luk": 1
+      },
+      "bonus": {
+        "mp": 21,
+        "def": 2
+      },
+      "role": "secondary",
+      "sellPrice": 340,
+      "grades": {
+        "common": 0.6,
+        "uncommon": 0.25,
+        "rare": 0.15
+      }
+    },
+    "hw-maple-staff": {
+      "catalogKey": "hw-maple-staff",
+      "name": "คทาแก่นเมเปิล",
+      "icon": "art/maple-staff.png",
+      "itemTypeId": null,
+      "pool": "equipment",
+      "maxStack": 1,
+      "display": "visible",
+      "appearance": "pending-fit",
+      "description": "แก่นรากที่แตกแขนงเหมือนเขี้ยวโอบหยดอำพันไว้ ใบชาดตรงยอดสั่นทุกครั้งที่รวบรวมเวท",
+      "sources": [
+        {
+          "monster": "maple-fang",
+          "chance": 0.0020900929765731427,
+          "winnerChance": 0.002088838920787199
+        }
+      ],
+      "added": true,
+      "kind": "staff",
+      "classes": [
+        "mage"
+      ],
+      "slot": "right-hand",
+      "minLevel": 15,
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 4,
+        "dex": 1,
+        "luk": 0
+      },
+      "bonus": {
+        "matk": 11
+      },
+      "role": "primary",
+      "sellPrice": 400,
+      "grades": {
+        "common": 0.6,
+        "uncommon": 0.25,
+        "rare": 0.15
+      }
+    }
+  },
+  "report": {
+    "route": {
+      "minutes": 70,
+      "total": 192,
+      "counts": [
+        35,
+        34,
+        33,
+        31,
+        30,
+        29
+      ]
+    },
+    "before": {
+      "units": 170.7208264489734,
+      "equipment": 2.1637,
+      "coins": 1615.4901070082897,
+      "blue": 0.2731688030923667,
+      "roles": {
+        "warrior": {
+          "primary": 0.4153051817536252,
+          "secondary": 0.43509312264393096,
+          "bluePrimary": 0.07706636038774184,
+          "anyClassGear": 0.6697018760181661
+        },
+        "mage": {
+          "primary": 0.019017795813517036,
+          "secondary": 0,
+          "bluePrimary": 0.0019181675607227167,
+          "anyClassGear": 0.019017795813517036
+        },
+        "archer": {
+          "primary": 0,
+          "secondary": 0,
+          "bluePrimary": 0,
+          "anyClassGear": 0
+        }
+      }
+    },
+    "after": {
+      "units": 170.72127467436903,
+      "equipment": 2.1784686833490685,
+      "coins": 1617.2787942236703,
+      "blue": 0.27478645491139253,
+      "roles": {
+        "warrior": {
+          "primary": 0.19023604618653345,
+          "secondary": 0.2234120840289684,
+          "bluePrimary": 0.031111402086807405,
+          "anyClassGear": 0.3711470986795373
+        },
+        "mage": {
+          "primary": 0.19023604618653367,
+          "secondary": 0.2234120840289684,
+          "bluePrimary": 0.03018298179813217,
+          "anyClassGear": 0.37116303473409606
+        },
+        "archer": {
+          "primary": 0.19023604618653345,
+          "secondary": 0,
+          "bluePrimary": 0.031111402086807405,
+          "anyClassGear": 0.19023604618653345
+        }
+      }
+    },
+    "equalMix": {
+      "units": 171.02584546977567,
+      "equipment": 2.1873687651221503,
+      "coins": 1645.1395808723105,
+      "blue": 0.2757554103827137,
+      "roles": {
+        "warrior": {
+          "primary": 0.19067846447124115,
+          "secondary": 0.23369572528075988,
+          "bluePrimary": 0.031191256212075302,
+          "anyClassGear": 0.3798134477019728
+        },
+        "mage": {
+          "primary": 0.19209553771737375,
+          "secondary": 0.23369572528075988,
+          "bluePrimary": 0.03051749733262632,
+          "anyClassGear": 0.38091587315885556
+        },
+        "archer": {
+          "primary": 0.19067846447124115,
+          "secondary": 0,
+          "bluePrimary": 0.031191256212075302,
+          "anyClassGear": 0.19067846447124115
+        }
+      }
+    },
+    "zones": [
+      {
+        "key": "thorn-chestnut",
+        "before": 5.853064845585701,
+        "after": 5.853064845585701
+      },
+      {
+        "key": "longwing-hornet",
+        "before": 6.763138786207319,
+        "after": 6.371442202227321
+      },
+      {
+        "key": "bank-finskip",
+        "before": 7.461655841426401,
+        "after": 8.13437770102887
+      },
+      {
+        "key": "log-grub",
+        "before": 8.350297699048962,
+        "after": 8.24939509808896
+      },
+      {
+        "key": "slate-pangolin",
+        "before": 10.826022777394602,
+        "after": 10.359147973194599
+      },
+      {
+        "key": "maple-fang",
+        "before": 12.096950480079801,
+        "after": 12.443184082134255
+      }
+    ]
+  }
+}
