@@ -337,6 +337,8 @@ test("G7.83 actual slime kill resolves a grade after the winning item, then pick
   room.rng = () => draws.shift() ?? .99;
   await sendAndWait(room,p,C2S.attack,{requestId:"slime-hit",kind:"basic",aimX:1050,aimY:800,targetId:"slime-1"});
   room.advance(800);
+  // The tutorial resolves private jelly rights before publishing the drop batch.
+  await until(() => room.state.drops.size > 0, "graded drop after tutorial ledger");
   const [ground] = [...room.state.drops.values()];
   assert.equal(ground?.itemTypeId,ITEM.leafStaff);
   assert.equal(ground?.grade,"rare");
