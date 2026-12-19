@@ -1,6 +1,11 @@
 {
   "mapId": "caravan-camp-01",
-  "status": "proposed",
+  "status": "scale-approved-balance-proposed",
+  "approval": {
+    "design": "approved",
+    "scale": "approved",
+    "balance": "proposed"
+  },
   "live": false,
   "previousMap": "watchtower-01",
   "species": [

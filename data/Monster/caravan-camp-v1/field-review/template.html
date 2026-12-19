@@ -1,0 +1,36 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ค่ายกระโจม · เทียบขนาดกับ Warrior</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0e2824;color:#fff6df;font:17px/1.6 Tahoma,sans-serif}main{width:min(1450px,96%);margin:24px auto}header,.row,footer{display:flex;gap:12px;align-items:center;justify-content:space-between}small,output,b{color:#ffda97}small{letter-spacing:.16em}h1{margin:.2em 0;font-size:clamp(23px,3vw,34px)}p{color:#b9d9cb;margin:.45em 0 1.2em}button{color:inherit;font:inherit;cursor:pointer;border:1px solid #618576;border-radius:10px;background:#183932;padding:7px 14px}button:hover{background:#37614f}section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}article{border-radius:18px;background:#193d35;overflow:hidden;border:1px solid #405f50}canvas{width:100%;display:block}h2{margin:0;font-size:20px}.label{padding:14px 19px 17px}.loc{font-size:15px;color:#c4dfce}output{font-weight:bold;font-size:26px}input{width:100%;accent-color:#ffcc76;height:30px;min-width:50px}.controls{margin-top:8px}.controls button{padding:2px 12px;font-size:19px}footer{padding:20px 0;flex-wrap:wrap}a{color:#ffd590;text-underline-offset:4px}#values{overflow-wrap:anywhere} @media(max-width:885px){section{grid-template-columns:1fr}header{flex-wrap:wrap}}
+</style>
+<main><header><div><small>UPCLASS ONLINE　 /　 CARAVAN CAMP</small><h1>ค่ายกระโจม · เทียบขนาดกับ Warrior</h1></div><button id="reset">คืนขนาดเริ่มต้นทั้งหมด</button></header>
+<p>Warrior ชุดยามปีกชาด Lv.25 สูง 100% ทุกภาพ ปรับขนาดแต่ละตัวได้โดยเลื่อนแถบ หรือกด − และ + ทีละ 1%　วัดรวมยอดคลื่น เปลวไฟ และริ้วผ้า ไม่รวมเงาและระยะลอย · เปลี่ยนเฉพาะภาพเทียบในหน้านี้</p>
+<section id="cards"></section><footer><span id="values"></span><a href="#overview">ดูจุดทั้งหมดในแมพ ↓</a></footer><details id="overview" open><summary>ตำแหน่งทั้ง 6 จุดในแมพ · ขนาดตั้งต้น</summary><img alt="จุดเปรียบเทียบทั้งหกบนแผนที่ค่ายกระโจม" style="display:block;width:100%;border-radius:16px;margin-top:10px" src="/*MAP*/"></details></main>
+<script>
+const {atlas,data,unit}=/*SCENES*/;
+const sprites=new Image();sprites.src=atlas;
+async function start(){
+ await sprites.decode();
+ const reset=[];
+ const update=()=>document.querySelector('#values').textContent=Array.from(document.querySelectorAll('output')).map((v,i)=>'0'+(i+1)+' · '+v.value).join('　');
+ for(const m of data){
+ const bg=new Image();bg.src=m.scene;await bg.decode();
+ const card=document.createElement('article');
+ card.innerHTML='<canvas width="1360" height="816"></canvas><div class="label"><div class="row"><h2><b>0'+m.id+'</b>　'+m.name+'</h2><output></output></div><div class="loc">Lv.'+m.level+'　·　<span style="color:'+m.color+'">'+m.element+'</span>　·　'+m.zone+'</div><div class="row controls"><button aria-label="ลดขนาด '+m.name+'">−</button><input type="range" aria-label="'+m.name+'" min="35" max="140" value="'+m.size+'"><button aria-label="เพิ่มขนาด '+m.name+'">+</button></div></div>';
+ document.querySelector('section').append(card);
+ const c=card.querySelector('canvas').getContext('2d'),range=card.querySelector('input'),[minus,plus]=card.querySelectorAll('button');
+ function draw(){
+ const [sx,sy,w,h]=m.rect,k=unit*Number(range.value)/(100*h);
+ card.querySelector('output').value=range.value+'%';update();
+ c.drawImage(bg,0,0);c.save();c.scale(2,2);c.translate(430,267);c.scale(w*k*.46,9);
+ const g=c.createRadialGradient(0,0,.05,0,0,1.05);g.addColorStop(0,'#0b1210ac');g.addColorStop(1,'#07130900');c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore();
+ c.save();c.imageSmoothingQuality='high';c.scale(2,2);c.translate(430,270-m.lift);if(m.flip)c.scale(-1,1);
+ if(m.clip){c.beginPath();for(const [px,py]of m.clip)c.lineTo((px-sx-w/2)*k,(py-sy-h)*k);c.closePath();c.clip()}
+ c.drawImage(sprites,sx,sy,w,h,-w*k/2,-h*k,w*k,h*k);c.restore();
+ }
+ range.oninput=draw;minus.onclick=()=>{range.stepDown();draw()};plus.onclick=()=>{range.stepUp();draw()};
+ reset.push(()=>{range.value=m.size;draw()});draw();
+ }
+ document.querySelector('#reset').onclick=()=>reset.forEach(fn=>fn());
+}
+start();
+</script></html>
