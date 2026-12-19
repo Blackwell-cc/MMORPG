@@ -2,9 +2,10 @@ import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import type { ColyseusTestServer } from "@colyseus/testing";
 import { C2S, S2C, FIRST_MAP, type LearnSkillsResult, type MageBoltEvent } from "@upclass/shared";
-import { RAIN, ARCHER_RAIN, FIRE_RAIN, rainDamage, ARCHER_BRAND, BRAND, FIRE_BRAND, brandDamage, PIERCE, PIERCE_PATH, VOLLEY, WING, WING_TIME, TEMPEST, STORM, ARCHER_TEMPEST, tempestDamage, tempestPercent, pierceDamage, piercePercent, volleyDamage } from "@upclass/shared/data/archer.ts";
+import { RAIN, ARCHER_RAIN, FIRE_RAIN, rainDamage, rainPercent, ARCHER_BASIC, ARCHER_BRAND, BRAND, FIRE_BRAND, brandDamage, PIERCE, PIERCE_PATH, VOLLEY, WING, WING_TIME, TEMPEST, STORM, ARCHER_TEMPEST, tempestDamage, tempestPercent, pierceDamage, piercePercent, volleyDamage } from "@upclass/shared/data/archer.ts";
 import { emptyCollisionWorld, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { createServer } from "../../src/app.ts";
+import { referenceCombatStats } from "@upclass/shared/rules/derived-stats.ts";
 import { GrowthSeat } from "../../src/growth/room-growth.ts";
 import { createDurableServices } from "../../src/persistence/index.ts";
 import { setPlaytest, withPlaytestStart } from "../../src/playtest.ts";
@@ -505,7 +506,7 @@ test("Rain gates on Brand 2, persists and requires MP, a target and a separate c
   assert.equal(p.bolts.length,1);
 });
 
-test("Rain falls twice at the release point and is identical for observers",async()=>{
+test("Rain lands three times at the release point and is identical for observers",async()=>{
   const {room,p}=await field([1340,1400,1450,1500,1510,1530].map(at));
   const viewer=await join(room,false);
   await p.learn({...fireRanks,[RAIN.id]:5});
@@ -519,14 +520,19 @@ test("Rain falls twice at the release point and is identical for observers",asyn
   await until(()=>p.hits.length>=4);
   assert.equal(p.hits.length,4);
   room.advance(300);
-  await until(()=>p.hits.length>=8 && viewer.hits.length>=8);
+  assert.equal(p.hits.length,4);
+  room.advance(100);
+  await until(()=>p.hits.length>=8);
+  assert.equal(p.hits.length,8);
+  room.advance(350);
+  await until(()=>p.hits.length>=12 && viewer.hits.length>=12);
   assert.deepEqual(viewer.bolts,p.bolts);
   assert.deepEqual(viewer.hits,p.hits);
-  assert.equal(p.hits.length,8);
-  for(const i of [0,1]){
+  assert.equal(p.hits.length,12);
+  for(const i of [0,1,2]){
     const wave=p.hits.filter(h=>h.hitIndex===i);
     assert.deepEqual(wave.map(h=>h.targetId),["slime-1","slime-2","slime-3","slime-4"]);
-    assert.ok(wave.every(h=>!h.brand && h.damage===rainDamage(5,i)));
+    assert.ok(wave.every(h=>!h.brand && h.damage===rainDamage(5,i,ARCHER_BASIC.beats[0].damage)));
   }
   assert.ok(room.state.players.get(p.sessionId)!.x<1000);
 });
@@ -539,7 +545,46 @@ test("Rain respects cover, the 180-unit edge and a monster leaving after wave on
   room.advance(800);
   await until(()=>p.hits.length>=2);
   room.monster("slime-1")!.state.x=1700;
-  room.advance(300);
+  room.advance(350);
   await until(()=>p.hits.length>=3);
-  assert.deepEqual(p.hits.map(h=>h.targetId),["slime-1","slime-3","slime-3"]);
+  room.advance(400);
+  await until(()=>p.hits.length>=4);
+  assert.deepEqual(p.hits.map(h=>h.targetId),["slime-1","slime-3","slime-3","slime-3"]);
+});
+
+test("Rain follows the Archer's equipment, not a flat amount per wave",async()=>{
+  const {room,p}=await field([at(1340)]);
+  await p.learn({...fireRanks,[RAIN.id]:2});
+  const rt=room["runtimes"].get(p.sessionId)!;
+  rt.growth.gearBonus={...rt.growth.gearBonus,atk:referenceCombatStats().atk};
+  room.monster("slime-1")!.state.hp=1000;
+  await rainShot(room,p);
+  room.advance(1700);
+  await until(()=>p.hits.length>=3);
+  assert.deepEqual(p.hits.map(h=>h.damage),[10,10,11]); // 34 × 90% once rounded
+  assert.deepEqual(p.hits.map(h=>h.hitIndex),[0,1,2]);
+});
+
+test("Rain rounds the combined percentage against one normal arrow at all ranks",()=>{
+  assert.deepEqual([1,2,5,10].map(rainPercent),[28,30,36,46]);
+  for(let rank=1;rank<=RAIN.maxRank;rank++) for(const arrow of [17,18,20,25,37,100]){
+    const total=[0,1,2].reduce((n,i)=>n+rainDamage(rank,i,arrow),0);
+    assert.equal(total,Math.round(arrow*3*rainPercent(rank)/100));
+  }
+});
+
+test("Rain finishes all three beats when the next draw starts during the last fall",async()=>{
+  const {room,p}=await field([at(1340)]);
+  await p.learn(fireRanks);
+  room.monster("slime-1")!.state.hp=1000;
+  await rainShot(room,p);
+  room.advance(ARCHER_RAIN.cooldownMs);
+  await until(()=>p.hits.length===2);
+  await rainShot(room,p);
+  room.advance(1700);
+  await until(()=>p.hits.length>=6);
+  assert.equal(p.bolts.length,2);
+  for(const shot of p.bolts){
+    assert.deepEqual(p.hits.filter(h=>h.actionId===shot.actionId).map(h=>h.hitIndex),[0,1,2]);
+  }
 });

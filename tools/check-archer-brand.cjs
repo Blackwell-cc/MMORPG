@@ -1,4 +1,4 @@
-// Start tools/archer-playtest.mts --rain (or --blast/--brand). Use --shower to focus on slot 6. Add --line to both commands to check the clustered pack.
+// Start tools/archer-playtest.mts --downpour (or --rain/--blast/--brand). Use --shower to focus on slot 6. Add --line to both commands to check the clustered pack.
 // Gameplay via keyboard and mouse, debug surface only for observations.
 const { chromium } = require("node:module").createRequire(require.resolve("../previews/npc-motion-v71/package.json"))("playwright");
 const assert = require("node:assert/strict");
@@ -7,9 +7,10 @@ const output = process.env.G534_OUTPUT;
 const slot = "test" + Date.now().toString(36);
 const line=process.argv.includes("--line");
 const blast=process.argv.includes("--blast");
-const rain=process.argv.includes("--rain");
+const downpour=process.argv.includes("--downpour");
+const rain=downpour || process.argv.includes("--rain");
 const shower=rain && process.argv.includes("--shower");
-const offset = Number(line)+(rain?4:blast?2:0);
+const offset = Number(line)+(downpour?6:rain?4:blast?2:0);
 const url = `http://127.0.0.1:${5344+offset}/?archer=1&port=${2590+offset}&slot=${slot}`;
 
 async function main(){
@@ -86,6 +87,8 @@ async function main(){
       assert.match(await board.innerText(),/10 MP/);
       assert.match(await board.innerText(),/1.2 วินาที/);
       assert.match(await label(6),/ฝนศรสีชาด/);
+      assert.match(await board.innerText(),/3 ระลอก/);
+      assert.match(await board.innerText(),/3 × 30%.*90%/);
       await snap("rain");
     }
     assert.match(await label(5),/ศรตีตรา/);
@@ -151,6 +154,12 @@ async function main(){
       await snap("arrows");
       await p.waitForFunction(()=>window.__upclassGame.scene.scenes[0].hitLog.some(h=>h.hitIndex===1));
       await snap("second");
+      await p.waitForFunction(()=>{
+        const s=window.__upclassGame.scene.scenes[0];
+        const first=s.swingLog.find(a=>a.moveId==="archer.rain");
+        return s.hitLog.some(h=>h.actionId===first.actionId && h.hitIndex===2);
+      });
+      await snap("third");
       if(!line){
         await p.waitForFunction(()=>window.__upclassGame.scene.scenes[0].swingLog.filter(a=>a.moveId==="archer.rain").length>=2);
         await p.keyboard.up("6");
@@ -158,7 +167,7 @@ async function main(){
       const shot=await status();
       const cast=shot.swings.find(a=>a[1]==="archer.rain")[0];
       const pack=shot.hits.filter(h=>h[0]===cast);
-      for(const i of [0,1]){
+      for(const i of [0,1,2]){
         const ids=pack.filter(h=>h[1]===i).map(h=>h[2]);
         assert.equal(ids.length,new Set(ids).size);
         assert.ok(ids.length>0 && ids.length<=4);

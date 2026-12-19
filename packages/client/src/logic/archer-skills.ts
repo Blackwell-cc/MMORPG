@@ -59,7 +59,7 @@ export const ARCHER_SKILLS: Record<ArcherId, ArcherSkill> = {
     effect: `ระเบิดเมื่อกระทบ รัศมี ${FIRE_BRAND.radius} หน่วย รวมสูงสุด ${FIRE_BRAND.targets} ตัว รอบข้างรับ ${FIRE_BRAND.splashPct}% ของเป้าหลัก ติดรอยไหม้ ${FIRE_BRAND.markMs/1000} วิ`,
     value: r => `เป้าหลัก ${brandPercent(r)}% · รอบข้าง ${+(brandPercent(r)*FIRE_BRAND.splashPct/100).toFixed(1)}%` },
   rain: { ...group, name:RAIN.name, max:RAIN.maxRank, cost:RAIN.mpCost, cooldown:ARCHER_RAIN.cooldownMs/1000,
-    effect: `ฝนศรตก ${FIRE_RAIN.waves} ระลอกตรงจุดเล็งตอนปล่อย รัศมี ${FIRE_RAIN.radius} หน่วย สูงสุด ${FIRE_RAIN.targets} ตัว ออกจากวงเพื่อหลบได้`,
+    effect: `ฝนศรตก ${FIRE_RAIN.waves} ระลอก ห่างกัน ${FIRE_RAIN.intervalMs/1000} วิ ณ จุดเล็ง รัศมี ${FIRE_RAIN.radius} หน่วย สูงสุด ${FIRE_RAIN.targets} ตัว คิดจากศรปกติ`,
     value: r => `${FIRE_RAIN.waves} × ${rainPercent(r)}%  ·  รวม ${FIRE_RAIN.waves*rainPercent(r)}% ต่อเป้า` },
   ember: { ...passive, name: "เชื้อใต้เถ้า",
     effect: "เมื่อท่าโจมตีในสายนี้โดนเป้าที่มีรอยไหม้อยู่ก่อน เพิ่มดาเมจครั้งเดียวต่อเป้าต่อชุด",

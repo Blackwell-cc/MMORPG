@@ -318,6 +318,58 @@ function spiral(c:Ctx, phase:number, radius:number, y:number, under:boolean, wid
   }
 }
 
+// Tapered wisps curve into the eye at different distances. The brightest
+// part of the current stays inside the pack instead of tracing its boundary.
+function gust(c:Ctx, angle:number, length:number, width:number) {
+  c.save();
+  c.rotate(angle);
+  c.scale(length,width);
+  const g=c.createLinearGradient(-.22,0,1,0);
+  g.addColorStop(0,"#8d5aff00");
+  g.addColorStop(.36,"#b99affa3");
+  g.addColorStop(.6,"#f6eeff97");
+  g.addColorStop(1,"#9f6cff00");
+  c.fillStyle=g;
+  c.beginPath(); c.moveTo(-.22,.12);
+  c.bezierCurveTo(.15,.29,.83,.1,1,-.89);
+  c.bezierCurveTo(.94,.03,.42,.5,-.22,.12); c.fill();
+  c.restore();
+}
+
+function leaf(c:Ctx, angle:number, size:number, tilt:number, gold:boolean) {
+  c.save();
+  c.rotate(angle);
+  c.scale(size,size*tilt);
+  c.beginPath(); c.moveTo(-1,0);
+  c.quadraticCurveTo(-.36,-.86,1,-.16);
+  c.quadraticCurveTo(.19,.79,-1,0);
+  c.fillStyle=gold ? "#c79a40" : "#579443"; c.fill();
+  c.strokeStyle="#355037cc"; c.lineWidth=.08; c.stroke();
+  c.beginPath(); c.moveTo(-1,0);
+  c.quadraticCurveTo(-.36,-.86,1,-.16);
+  c.quadraticCurveTo(-.28,-.13,-1,0);
+  c.fillStyle=gold ? "#ffdc73" : "#bce96e"; c.fill();
+  c.beginPath(); c.moveTo(-1.3,.08); c.quadraticCurveTo(-.5,-.16,.62,-.14);
+  c.strokeStyle="#fff1ac"; c.stroke();
+  c.restore();
+}
+
+// Leaves spiral up with the shaft of wind, tumble, then scatter on the last hit.
+function debris(c:Ctx, ms:number, spin:number, burst:number, under:boolean) {
+  for(let i=0;i<18;i++){
+    const a=i*2.4+spin*(.76+.07*(i%5));
+    if((Math.sin(a)<0)!==under) continue;
+    const lift=(ms/860+i*.618)%1;
+    const h=lift*ease(ms/320);
+    const r=STORM.radius*(.42+.36*Math.cos(i*7.12)**2+.29*burst);
+    c.save();
+    c.translate(Math.cos(a)*r,Math.sin(a)*r*(.84-.52*h)-h*188-20*burst);
+    c.globalAlpha*=Math.min(1,Math.sin(lift*Math.PI)*3)*ease(ms/100);
+    leaf(c,a+1.4+.6*Math.sin(a*2),9+i%6,.25+.85*Math.abs(Math.sin(a*1.7+i)),i%4===0);
+    c.restore();
+  }
+}
+
 export function drawTempest(c:Ctx,f:StormFlight,now:number,calm:boolean,under:boolean) {
   const elapsed=(now-f.start)*1000;
   const ms=elapsed-f.flightMs;
@@ -335,18 +387,16 @@ export function drawTempest(c:Ctx,f:StormFlight,now:number,calm:boolean,under:bo
   if (under) {
     c.save();
     c.globalAlpha*=fade*(ms<0 ? .48*elapsed/f.flightMs : .94);
-    const r=radius*(.88+.12*ease((ms+f.flightMs)/f.flightMs));
-    const fill=c.createRadialGradient(0,0,0,0,0,r);
-    fill.addColorStop(0,"#793be183"); fill.addColorStop(.68,"#7030b844");
-    fill.addColorStop(.97,"#c6a1ffd6"); fill.addColorStop(1,"#743ad566");
-    c.fillStyle=fill; c.beginPath(); c.arc(0,0,r,0,TAU); c.fill();
-    c.strokeStyle=white; c.lineWidth=1.8; c.stroke();
-    c.rotate(spin*.32);
-    for(let i=0;i<12;++i) {
-      c.rotate(TAU/12);
-      c.lineWidth=3; c.beginPath(); c.arc(0,0,r-9,.05,TAU/12-.05); c.stroke();
-      star(c,r-10,0,i%3===0 ? 13 : 7);
-      if (i%3===0) windHead(c,r-23,0,Math.PI,8);
+    const r=radius*(.88+.12*ease(elapsed/f.flightMs));
+    bloom(c,0,0,r*1.1,r,"#5923c9b8");
+    for(let i=0;i<7;i++){
+      const a=i*2.4+spin*.48;
+      const d=r*(.32+.34*Math.sin(1.6*i)**2);
+      bloom(c,Math.cos(a)*d,Math.sin(a)*d,r*.47,r*.37,"#b089ff65");
+    }
+    c.globalAlpha*=calm ? .26 : .54+.2*pulse;
+    for(let i=0;i<4;i++){
+      gust(c,spin*.91+i*1.61,r*(.93-.115*i),r*(.54+.1*(i%2)));
     }
     c.restore();
   } else if (ms<0) {
@@ -363,6 +413,7 @@ export function drawTempest(c:Ctx,f:StormFlight,now:number,calm:boolean,under:bo
   }
   if (ms>=0) {
     c.globalAlpha*=fade;
+    if (!calm) debris(c,ms,spin,burst,under);
     const growth=.46+.54*ease(ms/190);
     const swell=calm ? 1 : 1+.08*pulse;
     c.save(); c.globalAlpha*=1-ease(finish/190);
@@ -373,7 +424,7 @@ export function drawTempest(c:Ctx,f:StormFlight,now:number,calm:boolean,under:bo
     c.restore();
     if (!under) {
       if (!calm) {
-        for(let i=0;i<23;++i) {
+        for(let i=0;i<11;++i) {
           const u=(ms/570+i*.618)%1;
           const a=i*2.4+spin*.62;
           const r=33+u*119+60*burst;
@@ -386,17 +437,17 @@ export function drawTempest(c:Ctx,f:StormFlight,now:number,calm:boolean,under:bo
         star(c,0,-33,23+17*pulse); c.restore();
       } else {
         const r=15+burst*(radius-15);
-        c.save(); c.translate(0,-32); c.scale(1,.68);
-        c.strokeStyle="#ac65ffa6"; c.lineWidth=calm ? 7 : 23;
-        c.beginPath(); c.arc(0,0,r,0,TAU); c.stroke();
-        c.strokeStyle=white; c.lineWidth=3.5; c.stroke();
-        if (!calm) for(let i=0;i<12;++i) {
-          c.rotate(TAU/12);
-          const tail=r*(.34+burst*.49);
-          c.beginPath(); c.moveTo(tail,0); c.lineTo(r,0); c.stroke();
-          windHead(c,r,0,0,12);
+        if (!calm) {
+          c.save(); c.translate(0,-32); c.scale(1,.68);
+          c.globalAlpha*=1-burst;
+          for(let i=0;i<7;++i) {
+            const a=spin*.43+i*2.4;
+            const reach=r*(.72+.3*Math.sin(i*3.8)**2);
+            gust(c,a,reach,reach*.66);
+            windHead(c,Math.cos(a)*reach,Math.sin(a)*reach,a+.5,10);
+          }
+          c.restore();
         }
-        c.restore();
         bloom(c,0,-35,r,r,calm ? "#ccaaff88" : "#f3dfffdb");
         star(c,0,-38,calm ? 38 : 118*(1-burst)+19);
       }

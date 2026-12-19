@@ -11,7 +11,8 @@ import { resolvePlaytestSaveFile, setPlaytest, withPlaytestStart } from "../pack
 import { combatStatsFromEnv, setCombatStats } from "../packages/server/src/growth/combat-stats.ts";
 
 if (process.env.UPCLASS_ENV === "production") throw Error("Local playtest only");
-const rain = process.argv.includes("--rain");
+const downpour = process.argv.includes("--downpour");
+const rain = downpour || process.argv.includes("--rain");
 const blast = rain || process.argv.includes("--blast");
 const brand = blast || process.argv.includes("--brand");
 const tempest = brand || process.argv.includes("--tempest");
@@ -22,9 +23,9 @@ const pierce = wind || process.argv.includes("--pierce");
 const line = pierce && process.argv.includes("--line");
 const volley = process.argv.includes("--volley");
 const host = "127.0.0.1";
-const offset = pierce ? (rain ? 18 : blast ? 16 : brand ? 14 : tempest ? 12 : wing ? 10 : stride ? 8 : wind ? 6 : 4) + Number(line) : volley ? 2 : 0;
+const offset = pierce ? (downpour ? 20 : rain ? 18 : blast ? 16 : brand ? 14 : tempest ? 12 : wing ? 10 : stride ? 8 : wind ? 6 : 4) + Number(line) : volley ? 2 : 0;
 const port = 2576 + offset;
-const trial = rain ? (line ? "rain-line" : "rain") : blast ? (line ? "blast-line" : "blast") : brand ? (line ? "brand-line" : "brand") : tempest ? (line ? "tempest-line" : "tempest") : wing ? (line ? "wing-line" : "wing") : stride ? (line ? "stride-line" : "stride") : wind ? (line ? "wind-line" : "wind") : line ? "line" : pierce ? "pierce" : volley ? "volley" : "shared";
+const trial = downpour ? (line ? "downpour-line" : "downpour") : rain ? (line ? "rain-line" : "rain") : blast ? (line ? "blast-line" : "blast") : brand ? (line ? "brand-line" : "brand") : tempest ? (line ? "tempest-line" : "tempest") : wing ? (line ? "wing-line" : "wing") : stride ? (line ? "stride-line" : "stride") : wind ? (line ? "wind-line" : "wind") : line ? "line" : pierce ? "pierce" : volley ? "volley" : "shared";
 const path = (part: string) => fileURLToPath(new URL("../" + part, import.meta.url));
 process.env.UPCLASS_PLAYTEST = "1";
 process.env.UPCLASS_PLAYTEST_PORT = String(port);

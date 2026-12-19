@@ -1082,7 +1082,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       const waves = rain ? FIRE_RAIN.waves : STORM.pulses+1;
       for (let i=0; i<waves; ++i) {
         this.pendingHits.push({...h, storm, at:h.at+flightMs+i*area.intervalMs, hitIndex:i,
-          baseDamage:rain ? rainDamage(rank,i) : tempestDamage(rank,i)});
+          baseDamage:rain ? ARCHER_BASIC.beats[0].damage : tempestDamage(rank,i)});
       }
       return;
     }
@@ -1212,6 +1212,9 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       attackFactor: rt.growth.combatLive ? attackFactor(seatCombatStats(rt.growth, rt.state.level).atk)
         : playerAttackMultiplier(rt.state.level) + (rt.state.mageTrial ? rt.growth.gearBonus.matk : rt.growth.gearBonus.atk) / referenceCombatStats().atk,
     });
+    // Rain uses the same roll as the shooter's basic attack, then takes one share.
+    const damage = h.move.moveId === RAIN.id && h.fireRank
+      ? rainDamage(h.fireRank, h.hitIndex, roll.damage) : roll.damage;
     const s = m.state;
     const hit: HitEvent = { actionId: h.actionId, hitIndex: h.hitIndex, targetId: m.id, targetKind: "monster", damage: 0, critical: roll.critical, hpAfter: 0, killed: false };
     if (factor !== 1) hit.side = true;
@@ -1229,7 +1232,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     }
     let killed: boolean;
     if (shieldDef) {
-      const r = applyShieldHit({ hp: s.hp, shield: s.shield, stunUntil: s.stunUntil }, shieldDef, roll.damage, h.at,
+      const r = applyShieldHit({ hp: s.hp, shield: s.shield, stunUntil: s.stunUntil }, shieldDef, damage, h.at,
         h.move.moveId === "warrior.bash" && h.cast.tier ? B.bash.breakPct / 100 : 0);
       s.hp = r.hpAfter;
       s.shield = r.shieldAfter;
@@ -1244,7 +1247,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       hit.stunUntil = r.stunUntil;
       killed = r.killed;
     } else {
-      const dealt = m.shielded ? 0 : Math.min(roll.damage, s.hp); // ทีม ก: ตัวเลือก ข (ปิดอยู่ shielded เป็น false เสมอ)
+      const dealt = m.shielded ? 0 : Math.min(damage, s.hp); // ทีม ก: ตัวเลือก ข (ปิดอยู่ shielded เป็น false เสมอ)
       s.hp -= dealt;
       m.onDamaged(rt.playerId, rt.sessionId, dealt, rt.state, h.beat.push);
       hit.damage = dealt;

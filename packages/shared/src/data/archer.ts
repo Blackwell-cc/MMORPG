@@ -73,7 +73,7 @@ export const brandPercent = (rank:number) => 125 + 5 * Math.max(1, Math.min(rank
 export const brandDamage = (rank:number, splash=false) =>
   Math.round(ARCHER_BASIC.beats[0].damage * brandPercent(rank)/100 * (splash ? FIRE_BRAND.splashPct/100 : 1));
 
-// G5-c53 • Fixed ground target. The same release and two impacts drive the room and renderer.
+// G5-c55 • A fixed target and a shared timeline for the room and renderer.
 export const RAIN = {
   id:"archer.rain", codexId:"rain", name:"ฝนศรสีชาด", kind:"active",
   startRank:0, maxRank:10, needs:{skillId:BRAND.id,rank:2}, mpCost:10, inGame:true,
@@ -81,12 +81,13 @@ export const RAIN = {
 export const ARCHER_RAIN = {
   ...ARCHER_BRAND, moveId:RAIN.id, name:RAIN.name, cooldownMs:1200,
 } as const satisfies MoveDef;
-export const FIRE_RAIN = { radius:180, targets:4, flightMs:440, intervalMs:280, waves:2 } as const;
-export const rainPercent = (rank:number) => 30 + 2 * Math.max(1,Math.min(rank,RAIN.maxRank));
-export function rainDamage(rank:number, index:number) {
-  // Round the total, avoiding cumulative rounding at low damage.
-  const each=ARCHER_BASIC.beats[0].damage * rainPercent(rank)/100;
-  return Math.round(each*(index+1))-Math.round(each*index);
+export const FIRE_RAIN = { radius:180, targets:4, flightMs:440, intervalMs:380, waves:3 } as const;
+export const rainPercent = (rank:number) => 26 + 2 * Math.max(1,Math.min(rank,RAIN.maxRank));
+// Split the ordinary arrow roll *after* level, equipment and this hit's crit.
+// Cumulative rounding keeps a full noncritical cast within half a point of its total.
+export function rainDamage(rank:number, index:number, arrowDamage:number) {
+  const scaled = arrowDamage * rainPercent(rank);
+  return Math.round(scaled * (index+1) / 100) - Math.round(scaled * index / 100);
 }
 
 export const ARCHER_SKILL_BOOK: ReadonlyMap<string, SkillDef> = new Map<string, SkillDef>([

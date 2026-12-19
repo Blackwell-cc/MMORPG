@@ -127,3 +127,10 @@ test("Archer MP • sustained shooting outpaces regeneration from a full startin
     assert.ok(pool.mp<cost);
   }
 });
+
+test("Rain shows three strikes and the combined arrow multiplier on the skill board",()=>{
+  const rain=ARCHER_SKILLS.rain;
+  assert.match(rain.effect,/3 ระลอก.*0\.38 วิ.*180 หน่วย.*4 ตัว.*ศรปกติ/);
+  assert.match(rain.value(2),/3 × 30%.*90%/);
+  assert.match(rain.value(10),/3 × 46%.*138%/);
+});
