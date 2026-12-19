@@ -47,7 +47,7 @@ export type LifePose = { kind: "alive" } | { kind: "down"; elapsedMs: number } |
 
 export interface PlayerSprite {
   setMageTrial?(enabled: boolean): void;
-  setArcherTrial?(enabled: boolean, wingMs?: number, burstMs?:number): void;
+  setArcherTrial?(enabled: boolean, wingMs?: number, burstMs?:number, burstRank?:number): void;
   setPosition(x: number, y: number): void;
   /** ทิศที่หัน เรเดียน */
   setFacing(angle: number): void;
@@ -188,7 +188,7 @@ export interface WorldRenderer {
   rangedCast?(e: import("@upclass/shared").ActionEvent, elapsed: number): void;
   rangedBolt?(e: import("@upclass/shared").MageBoltEvent, elapsed: number): void;
   fireBurst?(origin: {x:number; y:number}):void;
-  rangedImpact?(actionId: string, hitIndex?: number, targetId?: string, brand?: {x:number;y:number;remaining:number;casterId:string;finisher?:boolean}): void;
+  rangedImpact?(actionId: string, hitIndex?: number, targetId?: string, brand?: {x:number;y:number;remaining:number;casterId:string;finisher?:boolean}, seed?: {x:number;y:number;remaining:number;own:boolean}): void;
   cancelRanged?(id: string): void;
   createGround(width: number, height: number): void;
   /** (G9.25) ให้ป้ายในโลกอ่านกรอบ HUD บนจอเพื่อหลบ */

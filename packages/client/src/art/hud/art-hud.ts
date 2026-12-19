@@ -51,7 +51,7 @@ import { D2Shop } from "../../ui/shop-d2.ts";
 import { HotbarDrag, isItemSource, itemIconImage, type DragSource } from "../../ui/hotbar-drag.ts";
 import { ART as archerArt, liveSkills as archerSkills, setArcherIcon } from "../../ui/archer-skill-board.ts";
 import { buffTime } from "../../logic/buff-time.ts";
-import { BURST, FIRE_BURST, burstPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, BRAND, ARCHER_BRAND, FIRE_BRAND, WING, WING_TIME, wingPercent, TEMPEST, ARCHER_TEMPEST, STORM, VOLLEY, PIERCE, PIERCE_PATH, ARCHER_PIERCE } from "@upclass/shared/data/archer.ts";
+import { SEED, SEED_POD, burstDurationMs, BURST, FIRE_BURST, burstPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, BRAND, ARCHER_BRAND, FIRE_BRAND, WING, WING_TIME, wingPercent, TEMPEST, ARCHER_TEMPEST, STORM, VOLLEY, PIERCE, PIERCE_PATH, ARCHER_PIERCE } from "@upclass/shared/data/archer.ts";
 import { canAssign, HOTBAR_KEYS, type ItemSlotFace, type SkillSlotFace } from "../../logic/hotbar-items.ts";
 import { HUD_ASSETS, ensureHudStyle, hudFontsReady, hudImage, mapArt, type HudAsset } from "./assets.ts";
 import { mapPictureBitmap, hasMapPicture } from "../ui/map-picture.ts";
@@ -621,7 +621,7 @@ export class ArtHud implements HudView {
   }
 
   setBurstStatus(rank:number, activeMs:number) {
-    this.buffStatus(this.burstStatus, BURST.name, rank, activeMs, FIRE_BURST.durationMs,
+    this.buffStatus(this.burstStatus, BURST.name, rank, activeMs, burstDurationMs(rank),
       `ยิงปกติ +${FIRE_BURST.basicBonusPct}%\nทุกท่าที่สังหารมอนทำให้ระเบิด\nดาเมจ ${burstPercent(rank)}% · สูงสุด ${FIRE_BURST.targets} ตัว · 1 ครั้ง/วิ`);
   }
 
@@ -1474,7 +1474,8 @@ export class ArtHud implements HudView {
       if (def) {
         const rank = this.archerRanks[def.id] ?? 0;
         const info = def.id===WING.id ? `ระยะยิงและความเร็วเดิน +${wingPercent(rank)}% นาน ${WING_TIME.durationMs/1000} วิ`
-          : def.id===BURST.id ? `ยิงปกติ +${FIRE_BURST.basicBonusPct}% · ยิงมอนตาย ระเบิด ${burstPercent(rank)}% · ${FIRE_BURST.durationMs/1000} วิ`
+          : def.id===BURST.id ? `ยิงปกติ +${FIRE_BURST.basicBonusPct}% · ยิงมอนตาย ระเบิด ${burstPercent(rank)}% · ${burstDurationMs(rank)/1000} วิ`
+          : def.id===SEED.id ? `ฝังเมล็ด ${SEED_POD.markMs/1000} วิ · สูงสุด ${SEED_POD.targets} ตัว · กดค้างยิงซ้ำ`
           : def.id===TEMPEST.id ? `พายุสูงสุด ${STORM.targets} ตัว · รอ ${ARCHER_TEMPEST.cooldownMs/1000} วิ`
           : def.id===PIERCE.id ? `ทะลุ ${PIERCE_PATH.targets} ตัว · รอ ${ARCHER_PIERCE.cooldownMs/1000} วิ`
           : def.id===RAIN.id ? `ฝนศร ${FIRE_RAIN.waves} ระลอก · รอ ${ARCHER_RAIN.cooldownMs/1000} วิ`

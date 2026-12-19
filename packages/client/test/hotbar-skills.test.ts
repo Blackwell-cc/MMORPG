@@ -213,3 +213,20 @@ test("Burst learns in 7, respects a potion and persists a moved slot",()=>{
   assert.equal(reserved.get("7"),S);
   assert.equal(reserved.keyOfSkill("archer.burst"),"8");
 });
+
+test("Seed starts in 8 and sync never overwrites an existing binding",()=>{
+  const db=memory(), ranks={"archer.volley":1,"archer.brand":1,"archer.seed":1};
+  const h=new HotbarItems(db,"archer.seed");
+  h.syncArcher(ranks);
+  assert.equal(h.keyOfSkill("archer.seed"),"8");
+  assert.ok(h.move("8","3"));
+  const again=new HotbarItems(db,"archer.seed");
+  again.syncArcher(ranks);
+  assert.equal(again.keyOfSkill("archer.seed"),"3");
+  const moved=new HotbarItems(db,"archer.reserved");
+  moved.syncArcher({"archer.volley":1,"archer.brand":1});
+  assert.ok(moved.move("5","8"));
+  moved.syncArcher(ranks);
+  assert.equal(moved.keyOfSkill("archer.brand"),"8");
+  assert.ok(moved.keyOfSkill("archer.seed"));
+});

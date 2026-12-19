@@ -29,9 +29,7 @@ export const WING = {
   startRank:0, maxRank:3, needs:{skillId:VOLLEY.id,rank:3},
   mpCost:8, inGame:true,
 } as const satisfies SkillDef;
-// G5.60 • A farming buff can be renewed at expiry without spending MP while active.
-const huntingBuff = { durationMs:60_000, cooldownMs:60_000 } as const;
-export const WING_TIME = huntingBuff;
+export const WING_TIME = { durationMs:60_000, cooldownMs:60_000 } as const;
 export const wingPercent = (rank:number) => 5 * Math.max(0, Math.min(rank,WING.maxRank));
 export function wingFactor(p:{wingUntil?:number; wingRank?:number}, now:number) {
   return (p.wingUntil ?? 0) > now ? 1 + wingPercent(p.wingRank ?? 0) / 100 : 1;
@@ -100,16 +98,29 @@ export const EMBER = {
 export const emberPercent = (rank:number) => 5 * Math.max(0,Math.min(rank,EMBER.maxRank));
 
 // All Archer shots can trigger the finisher. Its own blast never triggers a second blast.
+const burstSeconds = [5,6,7,8,10] as const;
 export const BURST = {
   id:"archer.burst", codexId:"burst", name:"เพลิงส่งท้าย", kind:"buff",
-  startRank:0, maxRank:3, needs:{skillId:RAIN.id,rank:1}, alsoNeeds:{skillId:EMBER.id,rank:1},
+  startRank:0, maxRank:burstSeconds.length, needs:{skillId:RAIN.id,rank:1}, alsoNeeds:{skillId:EMBER.id,rank:1},
   mpCost:8, inGame:true,
 } as const satisfies SkillDef;
-export const FIRE_BURST = {...huntingBuff, basicBonusPct:10, intervalMs:1000, radius:200, targets:3} as const;
-export const burstPercent = (rank:number) => rank > 0 ? 20 + 15 * Math.min(rank,BURST.maxRank) : 0;
+export const burstDurationMs = (rank:number) => (burstSeconds[rank-1] ?? 0)*1000;
+export const FIRE_BURST = {cooldownMs:16_000, basicBonusPct:10, intervalMs:1000, radius:200, targets:3} as const;
+export const burstPercent = (rank:number) => rank > 0 ? 20 + 15 * Math.min(rank,3) : 0;
+
+// G5.63 • Base skill in the plant branch. Each shooter can refresh one seed per victim.
+export const SEED = {
+  id:"archer.seed", codexId:"seed", name:"ศรฝังเมล็ด", kind:"active",
+  startRank:1, maxRank:10, needs:null, mpCost:4, inGame:true,
+} as const satisfies SkillDef;
+export const ARCHER_SEED = {
+  ...ARCHER_BRAND, moveId:SEED.id, name:SEED.name, cooldownMs:0,
+} as const satisfies MoveDef;
+export const SEED_POD = {radius:145, targets:3, splashPct:50, markMs:3000} as const;
+export const seedPercent = (rank:number) => 80+2*Math.max(1,Math.min(rank,SEED.maxRank));
 
 export const ARCHER_SKILL_BOOK: ReadonlyMap<string, SkillDef> = new Map<string, SkillDef>([
-  [VOLLEY.id, VOLLEY], [PIERCE.id, PIERCE], [WING.id, WING], [TEMPEST.id, TEMPEST], [BRAND.id, BRAND], [RAIN.id, RAIN], [EMBER.id, EMBER], [BURST.id, BURST],
+  [VOLLEY.id, VOLLEY], [PIERCE.id, PIERCE], [WING.id, WING], [TEMPEST.id, TEMPEST], [BRAND.id, BRAND], [RAIN.id, RAIN], [EMBER.id, EMBER], [BURST.id, BURST], [SEED.id, SEED],
 ]);
 export const ARCHER_VOLLEY = {
   ...ARCHER_BASIC, moveId: VOLLEY.id, name: VOLLEY.name, durationMs: 600, cooldownMs: 0,

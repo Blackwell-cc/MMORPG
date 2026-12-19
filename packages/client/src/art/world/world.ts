@@ -435,9 +435,9 @@ export class ArtWorld implements WorldRenderer {
     this.burst.ignite(toDemo(origin.x),toDemo(origin.y),nowS());
     if (this.nearSelf(origin.x,origin.y)) this.cue("sweep",0,false,"",{wx:origin.x,wy:origin.y});
   }
-  rangedImpact(actionId: string, hitIndex = 0, targetId?: string, brand?:import("./archer-fire.ts").FireContact): void {
+  rangedImpact(actionId: string, hitIndex = 0, targetId?: string, brand?:import("./archer-fire.ts").FireContact, seed?:import("./archer-seed.ts").SeedContact): void {
     this.mage.contact(actionId, nowS(), this.monsters);
-    this.archer.contact(actionId, nowS(), this.monsters, hitIndex, targetId, brand);
+    this.archer.contact(actionId, nowS(), this.monsters, hitIndex, targetId, brand, seed);
   }
   cancelRanged(id: string): void { this.mage.cancel(id); this.archer.cancel(id); }
 
@@ -446,7 +446,7 @@ export class ArtWorld implements WorldRenderer {
     this.players.set(init.id, view);
     const world = this;
     return {
-      setArcherTrial: (enabled,wingMs,burstMs) => this.archer.set(init.id,enabled,wingMs,burstMs),
+      setArcherTrial: (enabled,wingMs,burstMs,rank) => this.archer.set(init.id,enabled,wingMs,burstMs,rank),
       setMageTrial: (enabled) => this.mage.set(init.id, enabled),
       setPosition: (x, y) => view.moveTo(x, y, nowS()),
       setFacing: (angle) => view.setFacingAngle(angle),

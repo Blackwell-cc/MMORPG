@@ -1,6 +1,6 @@
 // G5.57 • The death hit anchors a blast. Only reported secondary hits get a flash.
 // Scene coordinates are in demo units. Paths below are authored in world pixels.
-import { FIRE_BURST } from "@upclass/shared/data/archer.ts";
+import { FIRE_BURST, burstDurationMs } from "@upclass/shared/data/archer.ts";
 import { windSeal } from "./archer-wind.ts";
 import { UNIT } from "./units.ts";
 
@@ -44,8 +44,8 @@ function tongue(c:Ctx,x:number,y:number,len:number,w:number,tilt:number,flip:boo
   c.scale(.6,.67); c.fillStyle="#fffbd5"; c.fill(); c.restore();
 }
 
-export function drawFireBuff(c:Ctx,ms:number,calm:boolean,casting:boolean) {
-  const t=(FIRE_BURST.durationMs-ms)/1000;
+export function drawFireBuff(c:Ctx,ms:number,calm:boolean,casting:boolean,rank:number) {
+  const t=(burstDurationMs(rank)-ms)/1000;
   if (!casting && t<.6) windSeal(c,t,false,calm,true);
   c.save(); c.globalAlpha*=Math.min(1,ms/430)*(casting ? .48 : 1);
   c.save(); c.scale(1,.37); light(c,63,"#ffbb573a","#ff49084c"); c.restore();
@@ -65,9 +65,9 @@ const LIFE=1.04;
 
 // Three comet tails follow one tilted path. Split at the sides of the
 // ellipse, not at the tip of each comet, so a tail never pops across the bow.
-export function fireOrbit(c:Ctx, ms:number, calm:boolean, front:boolean) {
+export function fireOrbit(c:Ctx, ms:number, calm:boolean, front:boolean, rank:number) {
   if (!(ms>0)) return;
-  const t=Math.max(0,(FIRE_BURST.durationMs-ms)/1000);
+  const t=Math.max(0,(burstDurationMs(rank)-ms)/1000);
   const spin=calm ? .38 : .38+t*TAU/2.8;
   const flare=calm ? 0 : Math.sin(Math.PI*Math.min(1,t/.78));
   const rx=84+16*flare, ry=23+6*flare;

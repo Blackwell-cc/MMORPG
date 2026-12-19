@@ -1,4 +1,4 @@
-import { ARCHER_BRAND, STORM, WING_TIME, ARCHER_PIERCE, ARCHER_VOLLEY, PIERCE_PATH, SHAFT } from "@upclass/shared/data/archer.ts";
+import { ARCHER_SEED, ARCHER_BRAND, STORM, WING_TIME, ARCHER_PIERCE, ARCHER_VOLLEY, PIERCE_PATH, SHAFT } from "@upclass/shared/data/archer.ts";
 import { durationS, paintCast, sealAngle } from "./codex/warrior-v99g/warrior-play-v99f/cast.mjs";
 import { TAU, clamp, ease } from "./codex/warrior-v99g/warrior-play-v99f/ink.mjs";
 
@@ -90,8 +90,8 @@ export function wingGust(c: Ctx, remainingMs: number, calm: boolean, moving: boo
 // Use the actual V99g compass and its counter-rotating bands. Tint only its
 // isolated pixels so neither the floor nor another class's seal changes colour.
 let stamp: Ctx | undefined;
-export function windSeal(c: Ctx, t: number, pierce: boolean, calm: boolean, fire=false) {
-  const move=fire ? ARCHER_BRAND : pierce ? ARCHER_PIERCE : ARCHER_VOLLEY;
+export function windSeal(c: Ctx, t: number, pierce: boolean, calm: boolean, fire=false, seed=false) {
+  const move=seed ? ARCHER_SEED : fire ? ARCHER_BRAND : pierce ? ARCHER_PIERCE : ARCHER_VOLLEY;
   const release=move.beats[0]!.atMs/1000;
   const tail=move.durationMs/1000-release;
   if (t<0 || t>=move.durationMs/1000) return;
@@ -109,23 +109,24 @@ export function windSeal(c: Ctx, t: number, pierce: boolean, calm: boolean, fire
   g.save();
   g.globalCompositeOperation="source-in";
   const tint=g.createLinearGradient(-45,-57,35,57);
-  tint.addColorStop(0,fire ? "#d41c09" : "#9341ff"); tint.addColorStop(.21,fire ? "#fff38a" : white);
-  tint.addColorStop(.49,fire ? "#ff6c0f" : "#ad71ff"); tint.addColorStop(.68,fire ? "#ffdb70" : "#fbf4ff");
-  tint.addColorStop(1,fire ? "#f62d00" : "#a353ff");
+  tint.addColorStop(0,seed ? "#22a960" : fire ? "#d41c09" : "#9341ff"); tint.addColorStop(.21,seed ? "#efffa4" : fire ? "#fff38a" : white);
+  tint.addColorStop(.49,seed ? "#6df98a" : fire ? "#ff6c0f" : "#ad71ff"); tint.addColorStop(.68,seed ? "#fffad4" : fire ? "#ffdb70" : "#fbf4ff");
+  tint.addColorStop(1,seed ? "#03ce84" : fire ? "#f62d00" : "#a353ff");
   g.fillStyle=tint; g.fillRect(-128,-72,256,144);
   g.restore();
 
   const alpha=ease(t/.095)*(1-ease((t-release-.08)/(tail-.08)));
   const burst=calm ? 0 : ease((t-release+.07)/.09)*(1-ease((t-release)/.21));
-  const k=fire ? 1 : pierce ? 1.08 : .81;
+  const k=seed ? .93 : fire ? 1 : pierce ? 1.08 : .81;
   c.save(); c.scale(k,k);
-  c.globalAlpha*=pierce || fire ? 1 : .79;
+  c.globalAlpha*=pierce || fire || seed ? 1 : .79;
   if (fire) {
     c.save(); c.globalAlpha*=alpha; c.scale(1,.52);
     const glow=c.createRadialGradient(0,0,25,0,0,122);
     glow.addColorStop(0,"#f0440a36"); glow.addColorStop(.75,"#ff3d0bb8"); glow.addColorStop(1,"#fe260000");
     c.fillStyle=glow; c.fillRect(-122,-122,244,244); c.restore();
-  } else bloom(c,0,0,124,64,`rgba(116,48,239,${alpha*(.46+.32*burst)})`);
+  } else if (seed) bloom(c,0,0,128,67,`rgba(12,238,115,${alpha*(.64+.25*burst)})`);
+  else bloom(c,0,0,124,64,`rgba(116,48,239,${alpha*(.46+.32*burst)})`);
   c.drawImage(g.canvas,-128,-72,256,144);
   c.globalAlpha*=alpha;
   c.save(); c.scale(1,.53); c.rotate(sealAngle(clock,calm));
@@ -134,9 +135,9 @@ export function windSeal(c: Ctx, t: number, pierce: boolean, calm: boolean, fire
     c.beginPath(); c.moveTo(47,-5);
     c.bezierCurveTo(68,8,64,46,9,60);
     c.quadraticCurveTo(51,40,47,-5);
-    c.fillStyle=fire ? "#ffad2a" : "#f5dcffdc"; c.fill();
+    c.fillStyle=seed ? "#e3ff78" : fire ? "#ffad2a" : "#f5dcffdc"; c.fill();
     c.beginPath(); c.arc(0,0,106+burst*8,.09,1.13);
-    c.strokeStyle=fire ? "#ff3800" : violet; c.lineWidth=fire ? 6 : 3; c.stroke();
+    c.strokeStyle=seed ? "#19dc74" : fire ? "#ff3800" : violet; c.lineWidth=fire ? 6 : 3; c.stroke();
     c.strokeStyle=white; c.lineWidth=1.3; c.stroke();
     star(c,96+burst*9,0,12);
   }
@@ -145,7 +146,7 @@ export function windSeal(c: Ctx, t: number, pierce: boolean, calm: boolean, fire
     const u=(i*.373+t*1.7)%1, a=i*2.4+t*2.4;
     const x=Math.cos(a)*(85+burst*18), y=Math.sin(a)*43-65*u;
     c.save(); c.globalAlpha*=Math.sin(Math.PI*u);
-    c.strokeStyle=fire ? "#ff7100" : lilac; c.lineWidth=fire ? 3 : 1.6;
+    c.strokeStyle=seed ? "#95fc75" : fire ? "#ff7100" : lilac; c.lineWidth=fire ? 3 : 1.6;
     c.beginPath(); c.moveTo(x,y+8); c.lineTo(x+3,y-3); c.stroke();
     star(c,x+3,y-3,3+i%5); c.restore();
   }

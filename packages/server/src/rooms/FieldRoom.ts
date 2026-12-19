@@ -81,7 +81,7 @@ import type { GrowthLoad } from "../persistence/types.ts";
 import { currentFieldRoomConfig, type FieldRoomConfig } from "./config.ts";
 import { firePierce, pierceContacts, type PierceFlight } from "./pierce.ts";
 import { handsAllowCast } from "@upclass/shared/data/equipment.ts";
-import { BURST, FIRE_BURST, burstPercent, EMBER, emberPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, rainDamage, BRAND, ARCHER_BRAND, FIRE_BRAND, brandDamage, ARCHER_TEMPEST, TEMPEST, STORM, tempestDamage, WING, WING_TIME, wingFactor, ARCHER_BASIC, ARCHER_PIERCE, PIERCE, PIERCE_PATH, pierceDamage, ARCHER_SKILL_BOOK, ARCHER_VOLLEY, VOLLEY, VOLLEY_ECHO, volleyDamage, rangedTrial } from "@upclass/shared/data/archer.ts";
+import { SEED, ARCHER_SEED, SEED_POD, seedPercent, BURST, burstDurationMs, FIRE_BURST, burstPercent, EMBER, emberPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, rainDamage, BRAND, ARCHER_BRAND, FIRE_BRAND, brandDamage, ARCHER_TEMPEST, TEMPEST, STORM, tempestDamage, WING, WING_TIME, wingFactor, ARCHER_BASIC, ARCHER_PIERCE, PIERCE, PIERCE_PATH, pierceDamage, ARCHER_SKILL_BOOK, ARCHER_VOLLEY, VOLLEY, VOLLEY_ECHO, volleyDamage, rangedTrial } from "@upclass/shared/data/archer.ts";
 import { MAGE_BASIC } from "@upclass/shared/data/mage.ts";
 import { playtestIdentity, canCast, releaseArrow, releaseBolt, advanceBolt, type MageFlight } from "./mage.ts";
 import { DashMotor } from "./dash.ts";
@@ -133,6 +133,7 @@ interface PlayerRuntime {
   lastAttack: number;
   burstNextAt?: number;
   brands: Map<string, {spawn:number; until:number}>;
+  seeds: Map<string, {spawn:number; until:number}>;
   banners: Map<string, { pct: number; until: number }>;
   sessionId: string;
   playerId: string;
@@ -201,6 +202,8 @@ interface PendingHit {
   cast: CastProgress;
   mage?: MageFlight;
   windRank?: number;
+  seedRank?: number;
+  seedOrigin?: Point;
   fireRank?: number;
   emberPct?: number;
   burstRank?: number;
@@ -501,7 +504,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       lastDamagedAt: 0,
       respawnAt: 0,
       regenCarry: 0,
-      swordHits: 0, sweeps: 0, counters: 0, guardEndedAt: -Infinity, rallyUntil: 0, counterUntil: 0, lastBreath: this.now, lastAttack: this.now, banners: new Map(), brands: new Map(),
+      swordHits: 0, sweeps: 0, counters: 0, guardEndedAt: -Infinity, rallyUntil: 0, counterUntil: 0, lastBreath: this.now, lastAttack: this.now, banners: new Map(), brands: new Map(), seeds: new Map(),
       reconnection: null,
       saves: Promise.resolve(),
       dash: new DashMotor(this.cfg.dash),
@@ -655,7 +658,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       if (!this.spendMp(rt, msg.skillId)) return this.reject(client, msg.requestId, REJECT_NO_MP);
       if (fire) {
         p.burstRank = rank;
-        p.burstUntil = this.now + FIRE_BURST.durationMs;
+        p.burstUntil = this.now + burstDurationMs(rank);
         p.burstReadyAt = this.now + FIRE_BURST.cooldownMs;
       } else {
         p.wingRank = rank;
@@ -905,6 +908,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const volley = rt.state.archerTrial && msg.kind === "skill" && msg.skillId === VOLLEY.id;
     const pierce = rt.state.archerTrial && msg.kind === "skill" && msg.skillId === PIERCE.id;
     const rain = rt.state.archerTrial && msg.kind === "skill" && msg.skillId === RAIN.id;
+    const seed = rt.state.archerTrial && msg.kind === "skill" && msg.skillId === SEED.id;
     const brand = rt.state.archerTrial && msg.kind === "skill" && msg.skillId === BRAND.id;
     const tempest = rt.state.archerTrial && msg.kind === "skill" && msg.skillId === TEMPEST.id;
     // A buffered shot may have lost its target before the start, so recheck before paying.
@@ -937,7 +941,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
     if (rangedTrial(p)) {
       const m = target!;
-      const move = rain ? ARCHER_RAIN : brand ? ARCHER_BRAND : tempest ? ARCHER_TEMPEST : pierce ? ARCHER_PIERCE : volley ? ARCHER_VOLLEY : p.archerTrial ? ARCHER_BASIC : MAGE_BASIC;
+      const move = seed ? ARCHER_SEED : rain ? ARCHER_RAIN : brand ? ARCHER_BRAND : tempest ? ARCHER_TEMPEST : pierce ? ARCHER_PIERCE : volley ? ARCHER_VOLLEY : p.archerTrial ? ARCHER_BASIC : MAGE_BASIC;
       const rank = volley || pierce || tempest ? this.skillRank(rt, move.moveId) : 0;
       if (msg.kind === "skill" && move.cooldownMs > 0) rt.skillReadyAt.set(move.moveId, startAt + move.cooldownMs);
       p.facing = angleTo(p, m.state);
@@ -950,6 +954,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       move.beats.forEach((beat, hitIndex) => this.pendingHits.push({
         at: startAt + beat.atMs, sessionId: rt.sessionId, actionId, hitIndex, targetId: m.id,
         move, beat, angle: p.facing, cast, mage: { spawn: m.spawnSeq },
+        seedRank: seed ? this.skillRank(rt, SEED.id) : undefined,
         emberPct: brand || rain ? emberPercent(this.skillRank(rt,EMBER.id)) : undefined,
         fireRank: brand || rain ? this.skillRank(rt,move.moveId) : undefined,
         windRank: rank, baseDamage: pierce ? pierceDamage(rank) : volley ? volleyDamage(rank,hitIndex) : undefined,
@@ -1060,15 +1065,17 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     });
   }
 
-  private detonateBrand(rt:PlayerRuntime, lock:MonsterBrain, h:PendingHit, rank:number) {
-    const fireOrigin = {x:lock.state.x,y:lock.state.y};
+  private spreadArrow(rt:PlayerRuntime, lock:MonsterBrain, h:PendingHit) {
+    const area = h.seedRank ? SEED_POD : FIRE_BRAND;
+    const origin = {x:lock.state.x,y:lock.state.y};
     // Lock the blast centre and all victims on impact, before the first kill or knockback.
     const nearby = [...this.monsterBrains.values()].filter(m =>
-      m !== lock && m.alive && !m.shielded && distance(fireOrigin,m.state) <= FIRE_BRAND.radius &&
-      lineOfSight(this.cfg.sight,fireOrigin,m.state))
-      .sort((a,b) => distance(fireOrigin,a.state)-distance(fireOrigin,b.state) || a.id.localeCompare(b.id));
-    [lock,...nearby.slice(0,FIRE_BRAND.targets-1)].forEach((m,hitIndex) => {
-      this.hitMonster(rt,m,{...h,hitIndex,targetId:m.id,fireOrigin,baseDamage:brandDamage(rank,hitIndex>0)});
+      m !== lock && m.alive && !m.shielded && distance(origin,m.state) <= area.radius &&
+      lineOfSight(this.cfg.sight,origin,m.state))
+      .sort((a,b) => distance(origin,a.state)-distance(origin,b.state) || a.id.localeCompare(b.id));
+    [lock,...nearby.slice(0,area.targets-1)].forEach((m,hitIndex) => {
+      const hit = h.seedRank ? {seedOrigin:origin} : {fireOrigin:origin,baseDamage:brandDamage(h.fireRank!,hitIndex>0)};
+      this.hitMonster(rt,m,{...h,hitIndex,targetId:m.id,...hit});
     });
     this.finishArrowBeat(rt,h);
   }
@@ -1085,7 +1092,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       .sort((a,b) => distance(origin,a.state)-distance(origin,b.state) || a.id.localeCompare(b.id))
       .slice(0,FIRE_BURST.targets);
     // Reserve the full primary index range, including the two late Volley echoes.
-    const hitIndex = Math.max(FIRE_BRAND.targets, FIRE_RAIN.waves, STORM.pulses + 1,
+    const hitIndex = Math.max(SEED_POD.targets, FIRE_BRAND.targets, FIRE_RAIN.waves, STORM.pulses + 1,
       PIERCE_PATH.targets, ARCHER_VOLLEY.beats.length + VOLLEY_ECHO.targets) + h.hitIndex;
     for (const m of targets) this.hitMonster(rt,m,{
       cast:h.cast, sessionId:h.sessionId, actionId:h.actionId, hitIndex, targetId:m.id,
@@ -1177,6 +1184,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
           actionId: h.actionId, actorId: rt.sessionId, targetId: m.id, x: shot.x, y: shot.y, launchedAt: h.at,
           ...(p.archerTrial ? { projectile: "arrow" as const } : {}),
           ...(h.fireRank ? { fireArrow:true } : {}),
+          ...(h.seedRank ? { seedArrow:true } : {}),
           ...(h.windRank ? { arrowIndex: h.hitIndex } : {}),
         } satisfies import("@upclass/shared").MageBoltEvent);
       }
@@ -1184,7 +1192,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       h.at = this.now;
       if (result === "fly") this.pendingHits.push(h);
       if (result === "hit") {
-        if (h.fireRank) return this.detonateBrand(rt,m,h,h.fireRank);
+        if (h.fireRank || h.seedRank) return this.spreadArrow(rt,m,h);
         if (h.windRank && h.hitIndex === 0) this.splitVolley(rt, m, h, h.windRank);
         this.hitMonster(rt, m, h);
         if (p.archerTrial) this.finishArrowBeat(rt,h);
@@ -1253,6 +1261,10 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // Rain uses the same roll as the shooter's basic attack, then takes one share.
     let damage = h.move.moveId === RAIN.id && h.fireRank
       ? rainDamage(h.fireRank, h.hitIndex, roll.damage) : roll.damage;
+    if (h.seedRank) {
+      const share=h.hitIndex===0 ? 1 : SEED_POD.splashPct/100;
+      damage=Math.round(roll.damage*seedPercent(h.seedRank)*share/100);
+    }
     const empowered = rt.state.archerTrial && !h.burstRank && rt.state.burstUntil > this.now;
     if (h.burstRank) damage = Math.round(roll.damage * burstPercent(h.burstRank) / 100);
     else if (empowered && h.move.moveId === ARCHER_BASIC.moveId) {
@@ -1310,6 +1322,12 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       (h.cast.emberTargets ??= new Set()).add(m.id);
       hit.emberPct = emberPct;
     }
+    if (h.seedOrigin && hit.damage>0) {
+      const until=killed ? 0 : this.now+SEED_POD.markMs;
+      if (!killed) rt.seeds.set(m.id,{spawn:m.spawnSeq,until});
+      hit.seed={...h.seedOrigin,until,casterId:rt.sessionId};
+    }
+    if (killed) rt.seeds.delete(m.id);
     if (h.fireOrigin && hit.damage>0) {
       const until = killed ? 0 : h.at + FIRE_BRAND.markMs;
       if (killed) rt.brands.delete(m.id);
@@ -1627,9 +1645,9 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       if (rt.respawnAt > 0 && this.now >= rt.respawnAt) this.respawnPlayer(rt);
       return;
     }
-    for (const [id, mark] of rt.brands) {
+    for (const marks of [rt.brands,rt.seeds]) for (const [id, mark] of marks) {
       const m = this.monsterBrains.get(id);
-      if (mark.until<=this.now || !m?.alive || m.spawnSeq!==mark.spawn) rt.brands.delete(id);
+      if (mark.until<=this.now || !m?.alive || m.spawnSeq!==mark.spawn) marks.delete(id);
     }
     for (const [caster, b] of rt.banners) if (b.until <= this.now) rt.banners.delete(caster);
     // (G5.16) ตั้งโล่ครบเวลา
@@ -1805,7 +1823,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   private onPlayerKilled(rt: PlayerRuntime) {
     // วง 1 ตายไม่มีโทษ (ฮันเตอร์ฝึกหัด เลเวล 1–10) ล้มลง แล้วฟื้นที่จุดเกิดหลัง PLAYER.respawnMs
     rt.brands.clear();
-    // Losing the minute-long buffs must not lock the player out after respawn.
+    rt.seeds.clear();
+    // Clear both Archer buff timers on death so they can be renewed after respawn.
     rt.state.wingReadyAt = rt.state.wingUntil = rt.state.wingRank = 0;
     rt.state.burstReadyAt = rt.state.burstUntil = rt.state.burstRank = 0;
     rt.state.downAt = this.now;

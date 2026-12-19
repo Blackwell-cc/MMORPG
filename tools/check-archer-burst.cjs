@@ -5,7 +5,9 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const line = process.argv.includes("--line");
 const offset = Number(line) + (process.argv.includes("--qa") ? 2 : 0);
-const rank = line ? 3 : 1;
+const seed = process.argv.includes("--seed");
+const rank = line ? 5 : 1;
+const duration = line ? 10_000 : 5000;
 const output = process.env.G534_OUTPUT;
 const slot = "burst" + Date.now().toString(36);
 const url = `http://127.0.0.1:${5356+offset}/?archer=1&port=${2602+offset}&slot=${slot}`;
@@ -39,7 +41,7 @@ async function main(){
     assert.match(await board.innerText(),/ต้องมีฝนศรสีชาดและเชื้อใต้เถ้า/);
     const up=board.locator(".skw-up");
     assert.equal(await up.isDisabled(),true);
-    const plan=line ? [["volley",1],["pierce",1],["brand",2],["rain",1],["ember",1],["burst",3]]
+    const plan=line ? [["brand",2],["rain",1],["ember",1],["burst",5]]
       : [["volley",2],["pierce",1],["wing",1],["brand",2],["rain",1],["ember",1],["burst",1]];
     for(const [id,n] of plan){
       await select(id);
@@ -51,6 +53,11 @@ async function main(){
     await board.getByText(/อัปเป็น Lv./).waitFor();
     await p.mouse.move(60,330);
     await snap("board");
+    if(seed){
+      await select("seed");
+      assert.match(await board.innerText(),/ยิงซ้ำต่อเวลา/);
+      await snap("seed-board");
+    }
     await p.keyboard.press("Escape");
     await p.reload();
     await learned();
@@ -59,6 +66,7 @@ async function main(){
     assert.match(await p.locator('[data-slot="slot"][data-key="6"]').getAttribute("aria-label"),/ฝนศรสีชาด/);
     assert.equal(await p.locator('[data-slot="slot"][aria-label*="เชื้อใต้เถ้า"]').count(),0);
     assert.match(await p.locator('[data-slot="slot"][data-key="7"]').getAttribute("aria-label"),/เพลิงส่งท้าย/);
+    assert.match(await p.locator('[data-slot="slot"][data-key="8"]').getAttribute("aria-label"),/ศรฝังเมล็ด Lv. 1/);
     const walk=await p.evaluate(()=>{
       const s=window.__upclassGame.scene.scenes[0], pos=s.selfPos();
       const nearest=[...s.monsters.values()].map(m=>[m.rx-pos.x,m.ry-pos.y])
@@ -77,21 +85,21 @@ async function main(){
     assert.match(await icon.getAttribute("aria-label"),new RegExp("เพลิงส่งท้าย Lv. "+rank));
     assert.match(await icon.getAttribute("aria-label"),/ยิงปกติ .10%/);
     const ends=await p.evaluate(()=>window.__upclassGame.scene.scenes[0].rangedPlayer().burstUntil);
-    await remaining(59_600);
+    await remaining(duration-400);
     await snap("lift");
-    await remaining(58_300);
+    await remaining(duration-1100);
     await snap("buff");
     await icon.hover();
     await snap("tip");
     await p.mouse.move(60,330);
     await p.keyboard.press("7");
-    await remaining(52_500);
+    await remaining(duration-2000);
     assert.equal(await icon.isVisible(),true);
     assert.equal(await p.evaluate(()=>window.__upclassGame.scene.scenes[0].rangedPlayer().burstUntil),ends);
     await snap("orbit");
     // Wait before drawing aggro. Otherwise a death clears both timers early.
-    if (process.argv.includes("--expiry")) {
-      await icon.waitFor({state:"hidden",timeout:65000});
+    if (process.argv.includes("--expiry") || (!line && !seed)) {
+      await icon.waitFor({state:"hidden",timeout:duration+2000});
       const elapsed=await p.evaluate(end=>{
         const s=window.__upclassGame.scene.scenes[0];
         return s.serverNow-end;
@@ -99,8 +107,16 @@ async function main(){
       assert.ok(elapsed>=0 && elapsed<2000);
       await snap("expired");
       await p.keyboard.press("7");
-      await icon.waitFor({state:"visible",timeout:2500});
-      assert.ok(await p.evaluate(end=>window.__upclassGame.scene.scenes[0].rangedPlayer().burstUntil>end,ends));
+      assert.equal(await icon.isVisible(),false);
+      await p.waitForFunction(()=>{
+        const s=window.__upclassGame.scene.scenes[0];
+        return s.rangedPlayer().burstReadyAt<=s.serverNow;
+      });
+      if (line || seed) {
+        await p.keyboard.press("7");
+        await icon.waitFor({state:"visible",timeout:2500});
+        assert.ok(await p.evaluate(end=>window.__upclassGame.scene.scenes[0].rangedPlayer().burstUntil>end,ends));
+      }
     }
     if (!line) {
       await p.keyboard.press("3");
@@ -113,6 +129,44 @@ async function main(){
       await p.keyboard.up(walk.key);
       await snap("both");
     }
+    if(seed){
+      const start=await p.evaluate(()=>window.__upclassGame.scene.scenes[0].selfPos());
+      if(!line) await p.keyboard.down(walk.key);
+      await p.keyboard.down("8");
+      await p.waitForFunction(()=>window.__upclassGame.scene.scenes[0].swingLog.some(e=>e.own && e.moveId==="archer.seed"));
+      if(!line){
+        await p.waitForFunction(start=>{
+          const pos=window.__upclassGame.scene.scenes[0].selfPos();
+          return Math.hypot(start.x-pos.x,start.y-pos.y)>35;
+        },start);
+        await p.keyboard.up(walk.key);
+      }
+      await snap("cast");
+      await p.waitForFunction(()=>window.__upclassGame.scene.scenes[0].hitLog.some(h=>h.seedUntil>0));
+      await snap("sprout");
+      await p.waitForFunction(()=>window.__upclassGame.scene.scenes[0].swingLog.filter(e=>e.own && e.moveId==="archer.seed").length>=2);
+      await p.keyboard.up("8");
+      await p.waitForFunction(()=>new Set(window.__upclassGame.scene.scenes[0].hitLog.filter(h=>h.seedUntil!==undefined).map(h=>h.actionId)).size>=2);
+      await p.keyboard.press("Escape");
+      await snap("second");
+      const hits=await p.evaluate(()=>window.__upclassGame.scene.scenes[0].hitLog);
+      const pods=hits.filter(h=>h.seedUntil!==undefined);
+      const first=pods.filter(h=>h.actionId===pods[0].actionId);
+      if(line){
+        assert.equal(first.length,3);
+        assert.ok(hits.some(h=>h.burst));
+      } else {
+        assert.ok(pods.some(h=>h.targetId===pods[0].targetId && h.seedUntil>pods[0].seedUntil));
+        await p.waitForFunction(()=>{
+          const s=window.__upclassGame.scene.scenes[0];
+          return s.serverNow>Math.max(...s.hitLog.map(h=>h.seedUntil||0))+300;
+        });
+        await snap("clear");
+      }
+      assert.deepEqual(errors,[]);
+      console.log("PASS Seed",{rank,first:first.map(h=>[h.targetId,h.damage]),hits:pods.length,blast:hits.filter(h=>h.burstHit).length});
+      return;
+    }
     if (process.argv.includes("--brand")) await p.keyboard.press("5");
     else {
       const xy=await p.evaluate(()=>{
@@ -123,6 +177,12 @@ async function main(){
       });
       await p.mouse.click(...xy);
       await p.waitForFunction(()=>window.__upclassGame.scene.scenes[0].swingLog.some(e=>e.own && e.moveId==="archer.basic"));
+    }
+    // A short buff is best used just before the kill in the normal field.
+    if(!line){
+      await p.waitForFunction(()=>window.__upclassGame.scene.scenes[0].hitLog.some(h=>h.hpAfter>0 && h.hpAfter<=60));
+      await p.keyboard.press("7");
+      await icon.waitFor({state:"visible",timeout:2500});
     }
     await p.waitForFunction(()=>window.__upclassGame.scene.scenes[0].hitLog.some(h=>h.burst),null,{timeout:17500});
     await p.mouse.move(60,330);

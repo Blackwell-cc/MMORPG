@@ -2,7 +2,7 @@ import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import type { ColyseusTestServer } from "@colyseus/testing";
 import { C2S, S2C, FIRST_MAP, type LearnSkillsResult, type MageBoltEvent } from "@upclass/shared";
-import { BURST, FIRE_BURST, EMBER, RAIN, ARCHER_RAIN, FIRE_RAIN, rainDamage, rainPercent, ARCHER_BASIC, ARCHER_BRAND, BRAND, FIRE_BRAND, brandDamage, PIERCE, PIERCE_PATH, VOLLEY, WING, WING_TIME, TEMPEST, STORM, ARCHER_TEMPEST, tempestDamage, tempestPercent, pierceDamage, piercePercent, volleyDamage } from "@upclass/shared/data/archer.ts";
+import { SEED, SEED_POD, burstDurationMs, BURST, FIRE_BURST, EMBER, RAIN, ARCHER_RAIN, FIRE_RAIN, rainDamage, rainPercent, ARCHER_BASIC, ARCHER_BRAND, BRAND, FIRE_BRAND, brandDamage, PIERCE, PIERCE_PATH, VOLLEY, WING, WING_TIME, TEMPEST, STORM, ARCHER_TEMPEST, tempestDamage, tempestPercent, pierceDamage, piercePercent, volleyDamage } from "@upclass/shared/data/archer.ts";
 import { emptyCollisionWorld, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { createServer } from "../../src/app.ts";
 import { referenceCombatStats } from "@upclass/shared/rules/derived-stats.ts";
@@ -59,7 +59,7 @@ test("Pierce requires volley 2. Atomic learning and replay keep the same points 
   const ok=await p.learn(ranks,id);
   assert.equal(ok.spent,2);
   assert.equal(ok.growth.skillPoints,start.skillPoints-2);
-  assert.deepEqual(ok.growth.skillRanks,{...ranks,[BURST.id]:0,[EMBER.id]:0,[RAIN.id]:0,[BRAND.id]:1,[TEMPEST.id]:0,[WING.id]:0});
+  assert.deepEqual(ok.growth.skillRanks,{...ranks,[SEED.id]:1,[BURST.id]:0,[EMBER.id]:0,[RAIN.id]:0,[BRAND.id]:1,[TEMPEST.id]:0,[WING.id]:0});
   const again=await p.learn(ranks,id);
   assert.equal(again.repeated,true);
   assert.equal(again.growth.skillPoints,ok.growth.skillPoints);
@@ -218,7 +218,7 @@ test("Wing is self-only, requires Volley 3 and never stacks or double-charges",a
   assert.equal(me.wingUntil,start+121_000);
   const fresh=new GrowthSeat(await services.save.loadGrowth(room["runtimes"].get(p.sessionId)!.playerId),me.level);
   fresh.archerTrial=true;
-  assert.deepEqual(fresh.snapshot(me.level).skillRanks,{...wingRanks,[BURST.id]:0,[EMBER.id]:0,[RAIN.id]:0,[BRAND.id]:1,[TEMPEST.id]:0});
+  assert.deepEqual(fresh.snapshot(me.level).skillRanks,{...wingRanks,[SEED.id]:1,[BURST.id]:0,[EMBER.id]:0,[RAIN.id]:0,[BRAND.id]:1,[TEMPEST.id]:0});
 });
 
 test("Wing takes a rank snapshot and extends acquisition + pierce flight, then expires",async()=>{
@@ -696,7 +696,7 @@ test("Burst is an instant self buff with two gates, a saved rank, one payment an
     delete ranks[id];
     assert.equal((await p.learn(ranks)).reason,"needs-prerequisite");
   }
-  assert.equal((await p.learn({...burstRanks,[BURST.id]:4})).reason,"over-cap");
+  assert.equal((await p.learn({...burstRanks,[BURST.id]:6})).reason,"over-cap");
   assert.equal((await p.learn(burstRanks)).spent,7);
   const fresh=new GrowthSeat(await services.save.loadGrowth(rt.playerId),rt.state.level);
   fresh.archerTrial=true;
@@ -712,20 +712,20 @@ test("Burst is an instant self buff with two gates, a saved rank, one payment an
   await until(()=>p.rejected.length===3);
   assert.equal(p.rejected[2]!.reason,"cooldown");
   assert.equal(rt.state.burstRank,3);
-  assert.equal(rt.state.burstUntil-room["now"],60_000);
-  assert.equal(rt.state.burstReadyAt,rt.state.burstUntil);
+  assert.equal(rt.state.burstUntil-room["now"],7000);
+  assert.equal(rt.state.burstReadyAt-room["now"],16000);
   assert.equal(rt.growth.mp,52);
   assert.equal(p.actions.length,0);
   assert.equal(room.state.players.get(other.sessionId)!.burstUntil,0);
   const first=rt.state.burstUntil;
-  room.advance(FIRE_BURST.durationMs-50);
+  room.advance(FIRE_BURST.cooldownMs-50);
   await kindle(room,p);
   await until(()=>p.rejected.length===4);
   assert.equal(p.rejected[3]!.reason,"cooldown");
   assert.equal(rt.state.burstUntil,first);
   room.advance(50);
   await kindle(room,p);
-  assert.equal(rt.state.burstUntil,first+60_000);
+  assert.equal(rt.state.burstUntil,first+16000);
   rt.state.hp=0;
   room["onPlayerKilled"](rt);
   assert.equal(rt.state.burstUntil,0);
@@ -820,7 +820,7 @@ for (const [label,shootWind] of [["Volley",fireVolley],["Pierce",shoot],["Tempes
       await p.learn({...wingRanks,[WING.id]:1,[TEMPEST.id]:1});
       const me=room.state.players.get(p.sessionId)!;
       me.burstRank=1;
-      me.burstUntil=room["now"]+FIRE_BURST.durationMs;
+      me.burstUntil=room["now"]+burstDurationMs(1);
     } else {
       assert.ok((await p.learn({...burstRanks,[BURST.id]:1,...ranks})).ok);
       await kindle(room,p);
@@ -837,3 +837,95 @@ for (const [label,shootWind] of [["Volley",fireVolley],["Pierce",shoot],["Tempes
     }
   });
 }
+
+const plant=(room:FieldRoom,p:TestPlayer,id=newRequestId(),targetId="slime-1")=>
+  sendAndWait(room,p,C2S.attack,{kind:"skill",skillId:SEED.id,requestId:id,targetId,aimX:0,aimY:0});
+
+test("Burst lasts 5/6/7/8/10 seconds at cast rank, with 16 seconds between activations",async()=>{
+  const {room,p}=await field([]);
+  const me=room.state.players.get(p.sessionId)!;
+  for(const [i,seconds] of [5,6,7,8,10].entries()){
+    const r=await p.learn({...burstRanks,[BURST.id]:i+1});
+    assert.ok(r.ok);
+    assert.equal(r.growth.skillPoints,4-i);
+    await kindle(room,p);
+    const start=room["now"];
+    assert.equal(me.burstRank,i+1);
+    assert.equal(me.burstUntil-start,seconds*1000);
+    assert.equal(me.burstReadyAt-start,16_000);
+    room.advance(seconds*1000);
+    await kindle(room,p);
+    await until(()=>p.rejected.length===i+1);
+    assert.equal(p.rejected[i]!.reason,"cooldown");
+    room.advance(16_000-seconds*1000);
+  }
+});
+
+test("Seed is free at rank one, costs 4 MP once and marks only the two nearest neighbours",async()=>{
+  const {room,p}=await field([1340,1450,1410,1370,1490].map(at));
+  const rt=room["runtimes"].get(p.sessionId)!;
+  assert.equal(p.growths[0]!.skillRanks[SEED.id],1);
+  const before=rt.growth.mp, id=newRequestId();
+  await plant(room,p,id); await plant(room,p,id);
+  assert.equal(rt.growth.mp,before-4);
+  room.advance(600);
+  await until(()=>p.hits.length>=3);
+  assert.equal(p.bolts.length,1);
+  assert.equal(p.bolts[0]!.seedArrow,true);
+  assert.equal(p.bolts[0]!.launchedAt-p.actions[0]!.startedAt,305);
+  assert.deepEqual(p.hits.map(h=>[h.targetId,h.damage]),[["slime-1",14],["slime-4",7],["slime-3",7]]);
+  assert.ok(p.hits.every(h=>h.seed?.casterId===p.sessionId && h.seed.until>room["now"] && !h.brand));
+  assert.equal(rt.seeds.size,3);
+  assert.equal(rt.brands.size,0);
+  const prev=rt.seeds.get("slime-1")!.until;
+  await plant(room,p); room.advance(650);
+  await until(()=>p.hits.length>=6);
+  assert.ok(rt.seeds.get("slime-1")!.until>prev);
+  assert.equal(rt.seeds.size,3);
+  room.advance(SEED_POD.markMs);
+  assert.equal(rt.seeds.size,0);
+});
+
+test("Seed ownership, death, cover and range are independent from other players and fire",async()=>{
+  const sight={width:FIRST_MAP.width,height:FIRST_MAP.height,circles:[],rects:[{x0:1400,x1:1425,y0:700,y1:920}]};
+  const {room,p}=await field([at(1340),at(1430),{x:1340,y:946},{x:1340,y:945}],sight);
+  const other=await join(room);
+  const rt=room["runtimes"].get(p.sessionId)!, ally=room["runtimes"].get(other.sessionId)!;
+  await plant(room,p); room.advance(650);
+  await until(()=>p.hits.length>=2);
+  assert.deepEqual(p.hits.map(h=>h.targetId),["slime-1","slime-4"]);
+  const original=rt.seeds.get("slime-1")!.until;
+  assert.equal(ally.seeds.size,0);
+  await plant(room,other); room.advance(650);
+  assert.equal(rt.seeds.get("slime-1")!.until,original);
+  assert.ok(ally.seeds.get("slime-1")!.until>original);
+  rt.state.hp=0;
+  room["onPlayerKilled"](rt);
+  assert.equal(rt.seeds.size,0);
+  assert.ok(ally.seeds.has("slime-1"));
+});
+
+test("Seed costs and class gates are authoritative, and a seed kill can trigger Burst",async()=>{
+  const {room,p}=await field([1340,1500].map(at));
+  const warrior=await join(room,false);
+  await plant(room,warrior);
+  await until(()=>warrior.rejected.length>0);
+  assert.equal(warrior.rejected[0]!.reason,"unknown-skill");
+  const rt=room["runtimes"].get(p.sessionId)!;
+  rt.growth.mp=3;
+  await plant(room,p);
+  await until(()=>p.rejected.length>0);
+  assert.equal(p.rejected[0]!.reason,"no-mp");
+  assert.equal(rt.seeds.size,0);
+  rt.growth.mp=90;
+  assert.ok((await p.learn({...burstRanks,[SEED.id]:3})).ok);
+  room.monster("slime-1")!.state.hp=1;
+  await kindle(room,p);
+  await plant(room,p); room.advance(650);
+  await until(()=>p.hits.length>=2);
+  assert.equal(p.hits[0]!.seed!.until,0);
+  assert.ok(p.hits[0]!.burst);
+  assert.equal(p.hits[1]!.burstHit,true);
+  assert.equal(p.hits[1]!.seed,undefined);
+  assert.equal(rt.seeds.size,0);
+});

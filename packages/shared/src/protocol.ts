@@ -412,6 +412,7 @@ export interface MageBoltEvent {
   /** Server hit index, unique per arrow in a single volley. */
   arrowIndex?: number;
   fireArrow?: boolean;
+  seedArrow?: boolean;
   /** Frozen destination or ray at release. The existing x/y are still the bow grip. */
   tempest?: { x: number; y: number; flightMs: number };
   rain?: { x: number; y: number; flightMs: number };
@@ -458,6 +459,8 @@ export interface HitEvent {
   /** G5.57 • Only the lethal hit carries the origin. Splash contacts have their own hit keys. */
   burst?: {x:number; y:number};
   burstHit?: true;
+  /** Centre of the initial pod and personal mark expiry. */
+  seed?: {x:number; y:number; casterId:string; until:number};
   /** Fire impact origin and authoritative expiry. No damage is computed from this on the client. */
   brand?: { x:number; y:number; until:number; casterId:string };
   /** G5.55 • Percentage of a normal arrow added by Ember. Already included in damage. */

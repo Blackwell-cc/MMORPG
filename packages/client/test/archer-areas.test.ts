@@ -3,6 +3,7 @@ import test from "node:test";
 import { FIRE_RAIN, STORM } from "@upclass/shared/data/archer.ts";
 import { BurstArt, fireOrbit } from "../src/art/world/archer-burst.ts";
 import { EmberArt } from "../src/art/world/archer-fire.ts";
+import { SeedArt } from "../src/art/world/archer-seed.ts";
 import { drawRain } from "../src/art/world/archer-rain.ts";
 import { drawTempest } from "../src/art/world/archer-wind.ts";
 
@@ -99,14 +100,14 @@ for(const calm of [false,true]) {
       points.length=0;
       for(const front of [false,true]) {
         const before=points.length;
-        fireOrbit(c,left,calm,front);
+        fireOrbit(c,left,calm,front,5);
         assert.equal(depth,0);
         if(left>0) assert.ok(points.length>before);
       }
       if(left>0) assert.equal(points.length,3);
       return points.slice();
     };
-    const early=draw(58_000),late=draw(12_300);
+    const early=draw(8000),late=draw(2300);
     if(calm) assert.deepEqual(early,late);
     else assert.notDeepEqual(early,late);
     draw(1);
@@ -134,5 +135,45 @@ for(const calm of [false,true]) {
     art.draw(c,2.1,calm);
     assert.equal(lights,0);
     assert.equal(depth,0);
+  });
+}
+
+for (const calm of [false,true]) {
+  test(`Seed follows the local lock until its renewed expiry or death (calm=${calm})`, () => {
+    const art=new SeedArt();
+    let depth=0;
+    const c=new Proxy({
+      globalAlpha:1,
+      save(){ depth++; },
+      restore(){ depth--; },
+      createRadialGradient(){return {addColorStop(){}};},
+    },{get:(obj,key)=>Reflect.get(obj,key) ?? (()=>{})}) as unknown as CanvasRenderingContext2D;
+    const point={x:180,y:200};
+    const seed={x:110,y:220,remaining:3000,own:true};
+    const frame=(now:number,alive=true)=>{
+      art.draw(c,now,calm,id=>{
+        assert.equal(id,"slime");
+        return alive ? point : undefined;
+      });
+      assert.equal(depth,0);
+      return art.active;
+    };
+    art.impact("other",point,{...seed,own:false},0,true);
+    assert.equal(frame(.1),true);
+    assert.equal(frame(.51),false);
+    art.impact("slime",point,seed,1,false);
+    assert.equal(frame(1.2),true);
+    art.impact("slime",point,seed,2,true);
+    assert.equal(frame(4.9),true);
+    assert.equal(frame(5),false);
+    art.impact("slime",point,seed,6,false);
+    assert.equal(frame(6.6,false),false);
+    assert.equal(frame(7),false);
+    art.impact("slime",point,seed,8,false);
+    art.impact("slime",point,{...seed,remaining:0},9,false);
+    assert.equal(frame(9.6),false);
+    art.impact("slime",point,seed,10,false);
+    art.clearMarks();
+    assert.equal(frame(10.6),false);
   });
 }

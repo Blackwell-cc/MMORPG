@@ -23,7 +23,7 @@ test("Archer board • three free starters, three shared passives and no Warrior
     assert.ok(planBlock(max,id,1,100));
     for (let n=1; n<=max[id]; n++) assert.doesNotMatch(ARCHER_SKILLS[id].value(n), /undefined|NaN/);
   }
-  assert.equal(spent(max), 86);
+  assert.equal(spent(max), 88);
   assert.ok(ARCHER_IDS.every(id => available(max,id)));
 });
 
@@ -146,17 +146,18 @@ test("Ember matches the live skill book and requires the third Brand rank",()=>{
   assert.deepEqual([1,2,3].map(ARCHER_SKILLS.ember.value),["บวก 5% ของศรปกติ","บวก 10% ของศรปกติ","บวก 15% ของศรปกติ"]);
 });
 
-test("Burst uses both fire prerequisites, a minute-long self buff and the shared explosion curve",()=>{
+test("Burst uses both fire prerequisites, five durations and the shared explosion curve",()=>{
   const def=ARCHER_SKILL_BOOK.get("archer.burst")!;
   assert.equal(def.kind,"buff");
-  assert.equal(def.maxRank,3);
+  assert.equal(def.maxRank,5);
   assert.equal(def.mpCost,8);
-  assert.equal(ARCHER_SKILLS.burst.cooldown,60);
+  assert.equal(ARCHER_SKILLS.burst.cooldown,16);
   assert.equal(ARCHER_SKILLS.wing.cooldown,60);
   const plan={...initialPlan(),brand:3,rain:1,ember:1};
   assert.equal(available(plan,"burst"),true);
   assert.equal(available({...plan,rain:0},"burst"),false);
   assert.equal(available({...plan,ember:0},"burst"),false);
-  assert.match(ARCHER_SKILLS.burst.effect,/60 วิ.*ยิงปกติแรงขึ้น 10%.*ท่าใดก็ได้/);
-  assert.deepEqual([1,2,3].map(ARCHER_SKILLS.burst.value),["ดาเมจระเบิด 35% ต่อเป้า","ดาเมจระเบิด 50% ต่อเป้า","ดาเมจระเบิด 65% ต่อเป้า"]);
+  assert.match(ARCHER_SKILLS.burst.effect,/ยิงปกติแรงขึ้น 10%.*ท่าใดก็ได้/);
+  assert.deepEqual([1,2,3,4,5].map(ARCHER_SKILLS.burst.value),
+    ["5 วิ · ระเบิด 35%","6 วิ · ระเบิด 50%","7 วิ · ระเบิด 65%","8 วิ · ระเบิด 65%","10 วิ · ระเบิด 65%"]);
 });
