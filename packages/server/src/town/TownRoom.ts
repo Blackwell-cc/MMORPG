@@ -72,7 +72,7 @@ import { parseInteract, requestIdOf } from "./validate.ts";
 import type { EquipDecision } from "../items/equipment-service.ts";
 import { inventorySnapshot } from "../items/inventory-snapshot.ts";
 import { equipmentClassOf } from "@upclass/shared/data/equipment.ts";
-import { copyGear, GearReads, loadEquipped, syncGear } from "../rooms/gear.ts";
+import { copyGear, GearReads, gearStatsOf, loadEquipped, refreshSeatGear, syncGear } from "../rooms/gear.ts";
 import { isRequestId, type ShopService } from "../shop/shop-service.ts";
 import type { BuybackRecord, BuyCartRecord, BuyRecord, CartSaleRecord, GrowthLoad, SaleRecord } from "../persistence/types.ts";
 import type { ItemService } from "../items/item-service.ts";
@@ -260,6 +260,8 @@ export class TownRoom extends Room<{ state: FieldState }> {
       rt.state.archerTrial = archerTrial;
       syncGear(rt.state.gear, equipped, equipmentClassOf(rt.state));
       rt.growth.trialRanged = rangedTrial(rt.state);
+      // (G7.75 ทีม H) ค่าจากอุปกรณ์ที่สวมอยู่ (สวิตช์ค่าพลังเปิดจึงมีผล) ก่อนตั้ง HP สูงสุด
+      rt.growth.gear = gearStatsOf(rt.state);
       // (G4.20 G4.21 ทีม H) HP สูงสุดสูตรเดียวกับห้องทุ่งเสมอ: นับหัวใจเหล็ก · สวิตช์ค่าพลังเปิด = นับ VIT และอาชีพด้วย
       rt.state.hp = rt.state.maxHp = seatCombatStats(rt.growth, rt.state.level).maxHp;
     }
@@ -897,7 +899,11 @@ export class TownRoom extends Room<{ state: FieldState }> {
   private async inventoryOf(playerId: string): Promise<InventorySnapshot> {
     const rt = this.runtimeByPlayerId(playerId);
     if (!rt) return inventorySnapshot(getServices(), playerId);
-    return rt.gearReads.snapshot(getServices(), playerId, () => this.runtimeByPlayerId(playerId)?.state);
+    const inventory = await rt.gearReads.snapshot(getServices(), playerId, () => this.runtimeByPlayerId(playerId)?.state);
+    // (G7.75 ทีม H) ของที่สวมเปลี่ยน = ค่าพลังจากอุปกรณ์และ HP สูงสุดเปลี่ยน (ตัวละครที่ยังอยู่ในห้อง ณ ตอนนี้)
+    const now = this.runtimeByPlayerId(playerId);
+    if (now) refreshSeatGear(now.growth, now.state);
+    return inventory;
   }
 
   // ---------- รอบเวลาของห้อง ----------

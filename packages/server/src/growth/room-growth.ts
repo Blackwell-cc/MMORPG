@@ -22,6 +22,7 @@ import {
   type JobLevelResult,
 } from "@upclass/shared/rules/growth.ts";
 import type { GrowthRecord } from "@upclass/shared";
+import type { GearStats } from "@upclass/shared/rules/derived-stats.ts";
 import { getServices } from "../services.ts";
 import type { GrowthLedger, GrowthLoad } from "../persistence/types.ts";
 import { isRequestId } from "../shop/shop-service.ts";
@@ -76,6 +77,8 @@ export class GrowthSeat {
   dirty = false;
   /** (G4.20 ทีม H) ตัวละคร Mage และ Archer ทดลอง: ค่าพลัง Warrior ไม่ใช้ แม้สวิตช์ UPCLASS_COMBAT_STATS เปิด (ห้องตั้งตอนสร้างตัวละคร) */
   trialRanged = false;
+  /** (G7.75 ทีม H) ค่าจากอุปกรณ์ที่สวมและใช้ได้จริง · ห้องตั้งจาก PlayerState.gear (rooms/gear.ts refreshSeatGear) · คิดใหม่จากของที่สวมทุกครั้ง ไม่สะสม */
+  gear: GearStats = {};
   /** งานลงแต้มต่อ "ชนิด:requestId" */
   readonly jobs = new Map<string, Promise<Decided>>();
 
@@ -90,7 +93,7 @@ export class GrowthSeat {
   }
 
   snapshot(level: number): GrowthSnapshot {
-    return growthSnapshot({ level, jobId: this.jobId, jobLevel: this.jobLevel, jobExp: this.jobExp, mp: this.mp, maxMp: this.maxMp, record: this.record, combatLive: this.combatLive });
+    return growthSnapshot({ level, jobId: this.jobId, jobLevel: this.jobLevel, jobExp: this.jobExp, mp: this.mp, maxMp: this.maxMp, record: this.record, combatLive: this.combatLive, gear: this.gear });
   }
 
   /** (G4.20 ทีม H) สูตรค่าพลัง G4.20 มีผลกับตัวละครนี้ไหม: สวิตช์เปิด และไม่ใช่ Mage และ Archer ทดลอง */

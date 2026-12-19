@@ -91,7 +91,7 @@ import { attachPartyRoom, type PartyRoomHandle } from "../party/party-room.ts";
 import { planKillDrops, splitKillExp } from "@upclass/shared/rules/party.ts";
 import { itemStackCap } from "../loot/loot-service.ts";
 import { equipmentClassOf } from "@upclass/shared/data/equipment.ts";
-import { copyGear, GearReads, loadEquipped, syncGear } from "./gear.ts";
+import { copyGear, GearReads, gearStatsOf, loadEquipped, refreshSeatGear, syncGear } from "./gear.ts";
 import { handleChooseName, sendNameRequired } from "../naming/name-messages.ts";
 import { attachChatRoom, type ChatRoomHandle } from "../chat/chat-room.ts";
 import { checkJoinOptions, dashSeqOf, parseAttack, parseDash, parseInput, parsePickup, RequestMemory } from "./validate.ts";
@@ -466,6 +466,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     st.expToNext = expToNextLevel(progress.level);
     const growth = new GrowthSeat(progress.growth, progress.level);
     growth.trialRanged = rangedTrial(progress);
+    // (G7.75 ทีม H) ค่าจากอุปกรณ์ที่สวมอยู่ (สวิตช์ค่าพลังเปิดจึงมีผล) ก่อนตั้ง HP สูงสุด
+    growth.gear = gearStatsOf(st);
     st.maxHp = maxWarriorHp(progress.level, growth);
     st.hp = st.maxHp;
     const at = this.spawnPoint();
@@ -547,10 +549,14 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
    * (G7.16) กระเป๋าที่จะส่งให้เจ้าของ + ตั้ง PlayerState.gear ให้ทุกคนเห็นตาม equipped ล่าสุด
    * ตัวละครออกจากห้องแล้ว = อ่านอย่างเดียว
    */
-  private inventoryOf(playerId: string): Promise<InventorySnapshot> {
+  private async inventoryOf(playerId: string): Promise<InventorySnapshot> {
     const rt = this.runtimeByPlayerId(playerId);
     if (!rt) return inventorySnapshot(getServices(), playerId);
-    return rt.gearReads.snapshot(getServices(), playerId, () => this.runtimeByPlayerId(playerId)?.state);
+    const inventory = await rt.gearReads.snapshot(getServices(), playerId, () => this.runtimeByPlayerId(playerId)?.state);
+    // (G7.75 ทีม H) ของที่สวมเปลี่ยน = ค่าพลังจากอุปกรณ์และ HP สูงสุดเปลี่ยน (ตัวละครที่ยังอยู่ในห้อง ณ ตอนนี้)
+    const now = this.runtimeByPlayerId(playerId);
+    if (now) refreshSeatGear(now.growth, now.state);
+    return inventory;
   }
 
   /** (แชมป์ 16 ธ.ค. G1.2) C2S.chooseName · สำเร็จแล้วเปลี่ยนชื่อบนหัวทันที (ตัวละครที่ยังอยู่ในห้อง) */

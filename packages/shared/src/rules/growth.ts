@@ -9,7 +9,7 @@
 import { GROWTH, SKILL_BY_ID, SKILLS, STAT_IDS, type SkillDef } from "../data/growth.ts";
 import type { GrowthSnapshot } from "../protocol.ts";
 import type { GrowthRecord, StatBlock, StatId } from "../services.ts";
-import { warriorCombatStats } from "./derived-stats.ts";
+import { warriorCombatStats, type GearStats } from "./derived-stats.ts";
 
 /** จำนวนเต็มตั้งแต่ 0 (ค่าผิดรูป NaN ไม่ใช่ตัวเลข = 0) */
 const whole = (n: unknown) => (typeof n === "number" && Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0);
@@ -218,6 +218,8 @@ export interface GrowthInput {
   record: GrowthRecord;
   /** (G4.20 ทีม H) สวิตช์ค่าพลังต่อสู้ของเซิร์ฟเวอร์ (UPCLASS_COMBAT_STATS) · ไม่ใส่ = ปิด (ค่าที่เกมใช้วันนี้) */
   combatLive?: boolean;
+  /** (G7.75 ทีม H) ค่าจากอุปกรณ์ที่ใช้ได้จริง (gearCombat ของ activeGearTotals) · ไม่ใส่ = ไม่มี · มีผลเมื่อ combatLive เท่านั้น */
+  gear?: GearStats;
 }
 
 /** สร้าง S2C.growth จากค่าบนเซิร์ฟเวอร์ (ทุกห้องและโหมดจำลองใช้ตัวเดียวกัน) */
@@ -237,7 +239,7 @@ export function growthSnapshot(g: GrowthInput): GrowthSnapshot {
     statPoints: statPointsLeft(g.level, g.record.statsAdded),
     skillRanks,
     skillPoints: skillPointsLeft(g.jobLevel, g.record.skillsLearned),
-    combat: warriorCombatStats({ level: g.level, jobId: g.jobId, stats, skillRanks }, g.combatLive === true),
+    combat: warriorCombatStats({ level: g.level, jobId: g.jobId, stats, skillRanks, gear: g.gear }, g.combatLive === true),
   };
 }
 
