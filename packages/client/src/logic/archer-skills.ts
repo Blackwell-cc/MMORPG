@@ -1,5 +1,5 @@
 // G5.34 • The planner and the live board share the first skill and its rank curve.
-import { ARCHER_PIERCE, PIERCE, PIERCE_PATH, piercePercent, STRIDE, STRIDE_DISTANCE, stridePercent, VOLLEY, VOLLEY_ECHO, volleyPercent } from "@upclass/shared/data/archer.ts";
+import { WING, WING_TIME, wingPercent, ARCHER_PIERCE, PIERCE, PIERCE_PATH, piercePercent, STRIDE, STRIDE_DISTANCE, stridePercent, VOLLEY, VOLLEY_ECHO, volleyPercent } from "@upclass/shared/data/archer.ts";
 
 export const ARCHER_PATHS = [
   ["volley", "pierce", "stride", "wing"],
@@ -52,9 +52,9 @@ export const ARCHER_SKILLS: Record<ArcherId, ArcherSkill> = {
   stride: { ...passive, name: STRIDE.name, max: STRIDE.maxRank,
     effect: `เดินครบ ${STRIDE_DISTANCE} หน่วย เสริมสกิลลมชุดถัดไป เก็บได้ 1 ครั้ง พุ่งไม่นับ ยิงปกติไม่ใช้แรง`,
     value: r => `ดาเมจชุดถัดไป +${stridePercent(r)}%` },
-  wing: { ...buff, name: "ปีกหนุนศร",
-    effect: "เพิ่มระยะยิงและความเร็วเดิน 6 วินาที ใช้ร่วมกับเนตรเวหาได้",
-    value: r => `ระยะยิงและความเร็วเดิน +${5*r}%` },
+  wing: { ...buff, name: WING.name, max: WING.maxRank, cost: WING.mpCost, cooldown: WING_TIME.cooldownMs/1000,
+    effect: `เพิ่มระยะยิงและความเร็วเดิน ${WING_TIME.durationMs/1000} วินาที กดระหว่างยิงได้โดยไม่เสียจังหวะ`,
+    value: r => `ระยะยิงและความเร็วเดิน +${wingPercent(r)}%` },
   brand: { ...main, name: "ศรตีตรา",
     effect: "ยิงเป้าเดียวและฝากรอยไหม้ไว้ 3 วินาที ยิงซ้ำเพื่อต่อเวลา รอยไหม้ใช้คู่กับเชื้อใต้เถ้า",
     value: r => `ดาเมจ ${90+2*r}% ต่อชุด` },
@@ -121,7 +121,7 @@ export function requirements(id: ArcherId, plan: ArcherPlan): Requirement[] {
   for (const [first, area, passiveId, special] of ARCHER_PATHS) {
     if (id === area) return [at(first, 2)];
     if (id === passiveId) return [at(first, id === STRIDE.codexId ? STRIDE.needs.rank : 3)];
-    if (id === special) return [at(area, 1), at(passiveId, 1)];
+    if (id === special) return id === WING.codexId ? [at(area,WING.needs.rank), at(passiveId,WING.alsoNeeds.rank)] : [at(area, 1), at(passiveId, 1)];
   }
   return [];
 }

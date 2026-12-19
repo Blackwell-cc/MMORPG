@@ -50,7 +50,7 @@ import { SkillWindow } from "../../ui/skill-window.ts";
 import { D2Shop } from "../../ui/shop-d2.ts";
 import { HotbarDrag, isItemSource, itemIconImage, type DragSource } from "../../ui/hotbar-drag.ts";
 import { setArcherIcon } from "../../ui/archer-skill-board.ts";
-import { STRIDE, STRIDE_DISTANCE, stridePercent, VOLLEY, PIERCE, PIERCE_PATH, ARCHER_PIERCE } from "@upclass/shared/data/archer.ts";
+import { WING, WING_TIME, wingPercent, STRIDE, STRIDE_DISTANCE, stridePercent, VOLLEY, PIERCE, PIERCE_PATH, ARCHER_PIERCE } from "@upclass/shared/data/archer.ts";
 import { canAssign, HOTBAR_KEYS, type ItemSlotFace, type SkillSlotFace } from "../../logic/hotbar-items.ts";
 import { HUD_ASSETS, ensureHudStyle, hudFontsReady, hudImage, mapArt, type HudAsset } from "./assets.ts";
 import { mapPictureBitmap, hasMapPicture } from "../ui/map-picture.ts";
@@ -374,8 +374,11 @@ export class ArtHud implements HudView {
   private readonly strideLabel: HTMLElement;
   private readonly strideValue: HTMLElement;
   private pierceRank = 0;
-  private archerPress?: (key: "1" | "2") => void;
-  onArcherSkill(handler: (key: "1" | "2") => void) { this.archerPress = handler; }
+  private readonly wingButton: HTMLButtonElement;
+  private readonly wingText: HTMLElement;
+  private wingKey = "";
+  private archerPress?: (key: "1" | "2" | "R") => void;
+  onArcherSkill(handler: (key: "1" | "2" | "R") => void) { this.archerPress = handler; }
   private skillFaces = new Map<string, SkillSlotFace>();
   private skillFacesKey = "";
   private skillDropHandler: ((drop: { from: string; skillId: string; to: string | undefined }) => void) | undefined;
@@ -438,6 +441,14 @@ export class ArtHud implements HudView {
     this.strideValue = el("span", "ahud-stride-value", badge);
     this.strideValue.setAttribute("aria-hidden", "true");
     el("i", "", badge);
+    const wing = this.wingButton = this.hotbar.hit({x:1118,y:894,w:254,h:54}, WING.name);
+    wing.classList.add("ahud-wing");
+    wing.hidden = true;
+    setArcherIcon(el("span", "as-art", wing), WING.codexId);
+    el("kbd", "", wing).textContent = "R";
+    this.wingText = el("strong", "", wing);
+    el("i", "", wing);
+    wing.addEventListener("click", () => this.archerPress?.("R"));
     this.tip = el("div", "ahud-tip", this.hotbar.el);
     this.tip.hidden = true;
     SLOTS.forEach((d, i) => this.makeSlotButton(d, i));
@@ -595,6 +606,28 @@ export class ArtHud implements HudView {
     this.statusDirty = true;
     this.v88.setStats(s);
     this.refreshBadges();
+  }
+
+  setWing(rank: number, activeMs: number, waitMs: number) {
+    const active = activeMs > 0;
+    const state = active ? "active" : waitMs > 0 ? "cooldown" : "ready";
+    const left = Math.max(0, active ? activeMs : waitMs);
+    const key = rank ? [rank, state, Math.ceil(left/100)].join("/") : "off";
+    if (this.wingKey === key) return;
+    this.wingKey = key;
+    const button = this.wingButton;
+    button.hidden = !rank;
+    if (!rank) return;
+    const pct = wingPercent(rank);
+    const seconds = (Math.ceil(left/100)/10).toFixed(1);
+    const fraction = active ? left/WING_TIME.durationMs : 1-left/WING_TIME.cooldownMs;
+    button.style.setProperty("--fill", String(Math.max(0,Math.min(1,fraction))));
+    button.dataset.state = state;
+    button.setAttribute("aria-disabled", String(state !== "ready"));
+    const text = active ? `+${pct}% · ${seconds} วิ` : waitMs > 0 ? `รอ ${seconds} วิ` : WING.name;
+    this.wingText.textContent = text;
+    button.setAttribute("aria-label", `${WING.name} · R · ${state === "ready" ? "พร้อมใช้" : text}`);
+    button.title = `${WING.name} · R · ระยะยิงและความเร็วเดิน +${pct}% นาน ${WING_TIME.durationMs/1000} วิ · ${WING.mpCost} MP`;
   }
 
   private showStride(g: GrowthView) {

@@ -116,6 +116,16 @@ function hudCss(): string {
 .ahud-stride[data-ready=true] i:before{background:linear-gradient(90deg,#fae5ab,#fff,#fae5ab)}
 @media(prefers-reduced-motion:no-preference){.ahud-stride[data-ready=true]{animation:stride-ready .42s ease-out}}
 @keyframes stride-ready{40%{transform:translateY(-4px) scale(1.04);filter:brightness(1.35)}}
+.ahud-hit.ahud-wing{display:flex;align-items:center;gap:10px;font:600 23px/1 Prompt,Tahoma,sans-serif;padding:2px 9px 2px 3px;white-space:nowrap;color:#fff5d5;border:2px solid #ecc980;border-radius:14px 22px 14px 14px;background:linear-gradient(#424572,#21183e);box-shadow:0 0 0 2px #18232e,0 4px 8px #11152d66}
+.ahud-wing .as-art{width:45px;height:45px;border:2px solid #e0c3ff;border-radius:10px}
+.ahud-wing kbd{font:700 20px/1.15 system-ui;color:#3d2853;background:#ffe099;padding:1px 6px;border-radius:6px;box-shadow:0 2px #995e2c;margin-bottom:5px}
+.ahud-wing strong{font-weight:600;padding-bottom:5px;text-shadow:0 2px #20133d}
+.ahud-wing i{position:absolute;height:4px;bottom:5px;left:58px;right:14px;border-radius:4px;background:#16122d;overflow:hidden}
+.ahud-wing i:before{content:"";display:block;height:100%;background:linear-gradient(90deg,#a889fd,#fff);transform:scaleX(var(--fill));transform-origin:left}
+.ahud-wing[data-state=active]{color:white;border-color:#fff3b9;background:linear-gradient(#795aca,#432079);box-shadow:0 0 0 2px #301849,0 0 15px #eddcff}
+.ahud-wing[data-state=active] i:before{background:#ffea9a}
+.ahud-wing[data-state=cooldown]{filter:saturate(.4);cursor:default}
+.ahud-wing[data-state=cooldown] .as-art{opacity:.55}
 .ahud-tip{position:absolute;transform:translate(-50%,-100%);padding:11px 16px;background:#102b2dfc;border:2px solid #efc777;border-radius:13px;box-shadow:0 5px 16px #0006;width:max-content;font-size:17px;line-height:1.45;color:#f8efd6}
 .ahud-tip strong{color:#ffe098;font-weight:600}.ahud-tip span{display:block;color:#9bf5c9}
 .ahud-rail{position:absolute;top:0;right:0;width:294px;display:grid;gap:13px;transform-origin:100% 0;transition:opacity .18s ease}

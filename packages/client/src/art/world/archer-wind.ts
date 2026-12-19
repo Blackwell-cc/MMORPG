@@ -1,4 +1,4 @@
-import { ARCHER_PIERCE, ARCHER_VOLLEY, PIERCE_PATH, SHAFT } from "@upclass/shared/data/archer.ts";
+import { WING_TIME, ARCHER_PIERCE, ARCHER_VOLLEY, PIERCE_PATH, SHAFT } from "@upclass/shared/data/archer.ts";
 import { durationS, paintCast, sealAngle } from "./codex/warrior-v99g/warrior-play-v99f/cast.mjs";
 import { TAU, clamp, ease } from "./codex/warrior-v99g/warrior-play-v99f/ink.mjs";
 
@@ -22,6 +22,63 @@ function star(c: Ctx, x: number, y: number, size: number) {
   c.quadraticCurveTo(.09,.12,0,1); c.quadraticCurveTo(-.09,.12,-.75,0);
   c.quadraticCurveTo(-.09,-.12,0,-1);
   c.fillStyle=white; c.fill(); c.restore();
+}
+
+// The ground pass sits behind the actor, so the bow and target remain readable.
+export function wingGust(c: Ctx, remainingMs: number, calm: boolean, moving: boolean, shooting: boolean) {
+  const t = Math.max(0, (WING_TIME.durationMs - remainingMs)/1000);
+  const fade = ease(remainingMs/320);
+  const open = calm ? 1 : ease(t/.26);
+  const pulse = calm ? 0 : Math.sin(t * (moving ? 9 : 5));
+  const flare = calm ? 0 : open * (1-ease((t-.36)/.54));
+  if (!shooting && t < .6) windSeal(c,t,false,calm);
+  c.save();
+  c.globalAlpha *= fade * open;
+  // A low pair of wind currents follow the moving feet for the full buff.
+  c.save();
+  c.scale(1,.42);
+  c.rotate(calm ? 0 : -t*2.8);
+  for (let i=0; i<2; i++) {
+    c.rotate(Math.PI);
+    c.beginPath(); c.arc(0,0,50+flare*13,0,2.2);
+    c.strokeStyle="#9b6dffbb"; c.lineWidth=7; c.stroke();
+    c.strokeStyle="#fffaffee"; c.lineWidth=2.5; c.stroke();
+    star(c,50+flare*13,0,8);
+  }
+  c.restore();
+  for (const side of [-1,1]) {
+    c.save();
+    c.scale(side,1);
+    c.translate(14,-57+2*pulse);
+    c.rotate(.38*(1-open)-.19*flare-.055*pulse);
+    const size = .78 + .36*flare + (moving ? .08 : 0);
+    c.scale(size,size);
+    bloom(c,36,-15,57,42,"#9e4dffbb");
+    const plume = c.createLinearGradient(8,8,69,-36);
+    plume.addColorStop(0,"#8749e0b0"); plume.addColorStop(.62,"#c697fff5"); plume.addColorStop(1,white);
+    // Taper the four primaries individually and let the tips lag behind the leading edge.
+    for(let j=3; j>=0; j--) {
+      c.save(); c.rotate(j*(.236+.025*flare));
+      const span = 84-j*10;
+      c.beginPath(); c.moveTo(0,7);
+      c.bezierCurveTo(15,-25,49-j*5,-9,span,-49+j*3);
+      c.bezierCurveTo(span-10,-16,35,-2,0,15);
+      c.closePath();
+      c.fillStyle=plume; c.fill();
+      c.lineJoin="round"; c.strokeStyle="#6638c5"; c.lineWidth=3.6; c.stroke();
+      c.strokeStyle=white; c.lineWidth=1.65; c.stroke();
+      c.restore();
+    }
+    c.beginPath(); c.moveTo(6,4); c.quadraticCurveTo(33,-18,55,-15);
+    c.quadraticCurveTo(33,-10,6,14); c.fillStyle="#fff9e8"; c.fill();
+    star(c,46,-13,7+3*flare);
+    if (!calm) for(let j=0;j<4;j++) {
+      const u = (j*.25+t*(moving?1.27:.72))%1;
+      star(c,38+54*u,-15-42*u+9*Math.sin(j*5+t*3),Math.sin(Math.PI*u)*5);
+    }
+    c.restore();
+  }
+  c.restore();
 }
 
 // Own nameplate only. A small arrowhead and paired fletching stay legible at field zoom.

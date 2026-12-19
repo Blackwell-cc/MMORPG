@@ -30,6 +30,19 @@ export const STRIDE = {
 export const STRIDE_DISTANCE = 100;
 export const stridePercent = (rank: number) => 5 * Math.max(0, Math.min(rank, STRIDE.maxRank));
 
+// G5-c46 • self buff, independent of an arrow already being drawn.
+export const WING = {
+  id:"archer.wing", codexId:"wing", name:"ปีกหนุนศร", kind:"buff",
+  startRank:0, maxRank:3, needs:{skillId:PIERCE.id,rank:1}, alsoNeeds:{skillId:STRIDE.id,rank:1},
+  mpCost:3, inGame:true,
+} as const satisfies SkillDef;
+export const WING_TIME = { durationMs:6000, cooldownMs:10000 } as const;
+export const wingPercent = (rank:number) => 5 * Math.max(0, Math.min(rank,WING.maxRank));
+export function wingFactor(p:{wingUntil?:number; wingRank?:number}, now:number) {
+  return (p.wingUntil ?? 0) > now ? 1 + wingPercent(p.wingRank ?? 0) / 100 : 1;
+}
+export const archerRange = (p:Parameters<typeof wingFactor>[0], now:number) => Math.round(ARCHER_RANGE * wingFactor(p,now));
+
 export const ARCHER_PIERCE = {
   ...ARCHER_BASIC, moveId: PIERCE.id, name: PIERCE.name, durationMs: 600, cooldownMs: 1200,
   beats: [{ ...ARCHER_BASIC.beats[0], atMs: 305, reach: 760 }],
@@ -38,7 +51,7 @@ export const PIERCE_PATH = { speed: 1770, halfWidth: 72, nose: 32, targets: 4, h
 export const piercePercent = (rank: number) => 170 + 10 * Math.max(1, Math.min(rank, PIERCE.maxRank));
 export const pierceDamage = (rank: number, boost = 0) => Math.round(ARCHER_BASIC.beats[0].damage * piercePercent(rank) / 100 * (1 + boost / 100));
 export const ARCHER_SKILL_BOOK: ReadonlyMap<string, SkillDef> = new Map<string, SkillDef>([
-  [VOLLEY.id, VOLLEY], [PIERCE.id, PIERCE], [STRIDE.id, STRIDE],
+  [VOLLEY.id, VOLLEY], [PIERCE.id, PIERCE], [STRIDE.id, STRIDE], [WING.id, WING],
 ]);
 export const ARCHER_VOLLEY = {
   ...ARCHER_BASIC, moveId: VOLLEY.id, name: VOLLEY.name, durationMs: 600, cooldownMs: 0,

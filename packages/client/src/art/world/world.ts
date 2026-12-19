@@ -439,7 +439,7 @@ export class ArtWorld implements WorldRenderer {
     this.players.set(init.id, view);
     const world = this;
     return {
-      setArcherTrial: (enabled) => this.archer.set(init.id,enabled),
+      setArcherTrial: (enabled,wingMs) => this.archer.set(init.id,enabled,wingMs),
       setMageTrial: (enabled) => this.mage.set(init.id, enabled),
       setPosition: (x, y) => view.moveTo(x, y, nowS()),
       setFacing: (angle) => view.setFacingAngle(angle),

@@ -1,5 +1,5 @@
 // G5.34 · only server-backed skills may be learned. The full G5.39 planner is isolated.
-import { PIERCE, STRIDE, STRIDE_DISTANCE, VOLLEY } from "@upclass/shared/data/archer.ts";
+import { WING, PIERCE, STRIDE, STRIDE_DISTANCE, VOLLEY } from "@upclass/shared/data/archer.ts";
 import type { GrowthView } from "../view/renderer.ts";
 import {
   ARCHER_IDS, ARCHER_PATHS, ARCHER_SHARED, ARCHER_SKILLS, archerElement, available,
@@ -12,7 +12,7 @@ import { createSkillFrame, createSkillNode, drawSkillLink } from "./skill-frame.
 import { el } from "./town-panels.ts";
 import "./archer-skill-board.css";
 
-const liveSkills = [VOLLEY, PIERCE, STRIDE] as const;
+const liveSkills = [VOLLEY, PIERCE, STRIDE, WING] as const;
 type LiveId = typeof liveSkills[number]["codexId"];
 const isLive = (id: ArcherId) => liveSkills.some(s => s.codexId === id);
 
@@ -77,7 +77,7 @@ export class ArcherSkillBoard {
   private readonly liveNote: HTMLElement;
   private preview = false;
   private pending = false;
-  private ranks: Record<LiveId, number> = { volley: VOLLEY.startRank, pierce: PIERCE.startRank, stride: STRIDE.startRank };
+  private ranks: Record<LiveId, number> = { volley: VOLLEY.startRank, pierce: PIERCE.startRank, stride: STRIDE.startRank, wing: WING.startRank };
   private submitted: LiveId = "volley";
   private points = 0;
   private previewState = { plan:initialPlan(), accepted:initialPlan(), budget:budgets[0]! };
@@ -85,7 +85,7 @@ export class ArcherSkillBoard {
   sync(g?: GrowthView) {
     const rank = g?.skillRanks?.[VOLLEY.id];
     if (rank === undefined || g?.skillPoints === undefined) return;
-    const ranks = { volley: rank, pierce: g.skillRanks?.[PIERCE.id] ?? 0, stride: g.skillRanks?.[STRIDE.id] ?? 0 };
+    const ranks = { volley: rank, pierce: g.skillRanks?.[PIERCE.id] ?? 0, stride: g.skillRanks?.[STRIDE.id] ?? 0, wing: g.skillRanks?.[WING.id] ?? 0 };
     const changed = liveSkills.some(s => this.ranks[s.codexId] !== ranks[s.codexId]);
     if (!changed && this.points === g.skillPoints) return;
     const reset = changed || spent(this.plan) - spent(this.accepted) > g.skillPoints;
@@ -108,7 +108,7 @@ export class ArcherSkillBoard {
     this.pending = false;
     this.loadLive();
     const id = this.submitted;
-    const hint = id === "stride" ? `เดินครบ ${STRIDE_DISTANCE} หน่วยเพื่อเสริมสกิลลม` : `กด ${id === "pierce" ? "2" : "Q"} เพื่อยิง${ARCHER_SKILLS[id].name}`;
+    const hint = id === "wing" ? "กด R เพื่อใช้ปีกหนุนศรระหว่างเดินยิง" : id === "stride" ? `เดินครบ ${STRIDE_DISTANCE} หน่วยเพื่อเสริมสกิลลม` : `กด ${id === "pierce" ? "2" : "Q"} เพื่อยิง${ARCHER_SKILLS[id].name}`;
     this.select(id, ok ? `อัปเป็น Lv. ${this.ranks[id]} แล้ว · ${hint}` : "ยังไม่ได้อัป กรุณาตรวจแต้มอีกครั้ง");
   }
 
@@ -386,7 +386,7 @@ export class ArcherSkillBoard {
     dt.effect.textContent = skill.effect;
     dt.mana.textContent = passive ? "ไม่ใช้" : TH.skills.manaValue(skill.cost);
     dt.cooldown.textContent = passive ? "—" : skill.cooldown ? `${skill.cooldown} วินาที` : "ไม่มี";
-    dt.cast.textContent = passive ? "อัตโนมัติ" : id === "pierce" ? "0.60 วิ/ดอก" : skill.cost < 3 ? "0.60 วิ/ชุด" : "—";
+    dt.cast.textContent = id === "wing" ? "ทันที" : passive ? "อัตโนมัติ" : id === "pierce" ? "0.60 วิ/ดอก" : skill.cost < 3 ? "0.60 วิ/ชุด" : "—";
 
     levels.replaceChildren();
     const heading = el("div", "skw-level-head", levels);
@@ -449,6 +449,8 @@ export class ArcherSkillBoard {
       "ทดลองวางแต้มเท่านั้น · ไม่มีผลต่อการต่อสู้หรือเซฟ");
     if (!this.preview) dt.status.textContent = this.feedback || (closed ? `เปิดแล้ว ${liveSkills.length} สกิล · กด ลองผัง เพื่อดูอีก ${ARCHER_IDS.length-liveSkills.length} ท่า`
       : rank > this.accepted[id] ? "กดยืนยันเพื่อใช้แต้มของตัวละคร · เมื่อยืนยันแล้วคืนไม่ได้"
+      : id === "wing" ? rank ? "กด R หรือคลิกปีกหนุนศรเหนือแถบลัด · ไม่ต้องเลือกเป้า"
+        : available(plan,id) ? "กด + เพื่อเรียนปีกหนุนศร" : "ต้องมีศรผ่าแนวและก้าวเก็บแรงอย่างละ Lv. 1"
       : id === "stride" ? rank ? "ดูสัญลักษณ์พร้อมยิงเหนือแถบลัด · ใช้แรงเมื่อปล่อยศรสกิลลม"
         : available(plan,id) ? "กด + เพื่อเรียนก้าวเก็บแรง · ทำงานอัตโนมัติ" : `อัปสามศรไล่เงาเป็น Lv. ${STRIDE.needs.rank} ก่อน · ยืนยันพร้อมกันได้`
       : id === "pierce" ? rank ? "กด 2 ค้างเพื่อยิงซ้ำ · ยิงปกติระหว่างรอคูลดาวน์"

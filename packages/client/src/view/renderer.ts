@@ -47,7 +47,7 @@ export type LifePose = { kind: "alive" } | { kind: "down"; elapsedMs: number } |
 
 export interface PlayerSprite {
   setMageTrial?(enabled: boolean): void;
-  setArcherTrial?(enabled: boolean): void;
+  setArcherTrial?(enabled: boolean, wingMs?: number): void;
   setPosition(x: number, y: number): void;
   /** ทิศที่หัน เรเดียน */
   setFacing(angle: number): void;
@@ -490,7 +490,8 @@ export interface HudView {
   /** (ลูกทีม ง เพิ่ม 14 ธ.ค. เฟส 2) หน้าช่องสกิลบนแถบลัด 1–8 (ไอคอน ชื่อ จาง คูลดาวน์) · ช่องที่ไม่อยู่ในรายการ = ไม่มีสกิล */
   setSkillSlots?(faces: SkillSlotFace[]): void;
   /** (ลูกทีม ง เฟส 2) ผู้เล่นลากสกิลลงช่อง/ออกจากช่อง · from "skill" = จากหน้าต่างสกิล · อื่น ๆ = ปุ่มช่องเดิม · to undefined = ปล่อยนอกช่อง */
-  onArcherSkill?(handler: (key: "1" | "2") => void): void;
+  onArcherSkill?(handler: (key: "1" | "2" | "R") => void): void;
+  setWing?(rank: number, activeMs: number, waitMs: number): void;
   onSkillSlotDrop?(handler: (drop: { from: string; skillId: string; to: string | undefined }) => void): void;
   /** (ลูกทีม ง เฟส 2) เริ่มลากสกิลจาก pointerdown นี้ (หน้าต่างสกิลของทีม ค และ hook ทดสอบตอน dev) */
   beginSkillDrag?(skillId: string, e: PointerEvent): void;

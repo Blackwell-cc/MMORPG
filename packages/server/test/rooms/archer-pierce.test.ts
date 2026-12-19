@@ -2,7 +2,7 @@ import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import type { ColyseusTestServer } from "@colyseus/testing";
 import { C2S, S2C, FIRST_MAP, type LearnSkillsResult, type MageBoltEvent } from "@upclass/shared";
-import { PIERCE, PIERCE_PATH, VOLLEY, STRIDE, STRIDE_DISTANCE, stridePercent, pierceDamage, piercePercent, volleyDamage } from "@upclass/shared/data/archer.ts";
+import { PIERCE, PIERCE_PATH, VOLLEY, WING, WING_TIME, STRIDE, STRIDE_DISTANCE, stridePercent, pierceDamage, piercePercent, volleyDamage } from "@upclass/shared/data/archer.ts";
 import { emptyCollisionWorld, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { createServer } from "../../src/app.ts";
 import { GrowthSeat } from "../../src/growth/room-growth.ts";
@@ -58,7 +58,7 @@ test("Pierce requires volley 2. Atomic learning and replay keep the same points 
   const ok=await p.learn(ranks,id);
   assert.equal(ok.spent,2);
   assert.equal(ok.growth.skillPoints,start.skillPoints-2);
-  assert.deepEqual(ok.growth.skillRanks,{...ranks,[STRIDE.id]:0});
+  assert.deepEqual(ok.growth.skillRanks,{...ranks,[STRIDE.id]:0,[WING.id]:0});
   const again=await p.learn(ranks,id);
   assert.equal(again.repeated,true);
   assert.equal(again.growth.skillPoints,ok.growth.skillPoints);
@@ -215,7 +215,7 @@ test("Stride measures displacement after collision, ignores dash and idle, caps 
   const rt=room["runtimes"].get(p.sessionId)!;
   const fresh=new GrowthSeat(await services.save.loadGrowth(rt.playerId),rt.state.level);
   fresh.archerTrial=true;
-  assert.deepEqual(fresh.snapshot(rt.state.level).skillRanks,windRanks);
+  assert.deepEqual(fresh.snapshot(rt.state.level).skillRanks,{...windRanks,[WING.id]:0});
   assert.equal(fresh.snapshot(rt.state.level).archerStride,0);
   rt.state.hp=0;
   room["onPlayerKilled"](rt);
@@ -290,4 +290,108 @@ test("Reaching full after first release does not boost a volley halfway through"
   await until(()=>p.hits.length>=3);
   assert.deepEqual(p.hits.map(h=>h.damage),[6,5,6]);
   assert.equal(meter(room,p),100);
+});
+
+const wingRanks = {...windRanks,[WING.id]:3};
+const castWing=(room:FieldRoom,p:TestPlayer,requestId=newRequestId())=>
+  sendAndWait(room,p,C2S.attack,{kind:"skill",skillId:WING.id,requestId,aimX:0,aimY:0});
+
+test("Wing is self-only, requires both prerequisite branches and never stacks or double-charges",async()=>{
+  const {room,p}=await field([]);
+  const other=await join(room,false);
+  const g=room["runtimes"].get(p.sessionId)!.growth, me=room.state.players.get(p.sessionId)!;
+  await castWing(room,p);
+  await until(()=>p.rejected.length===1);
+  assert.equal(p.rejected[0]!.reason,"not-learned");
+  await castWing(room,other);
+  await until(()=>other.rejected.length===1);
+  assert.equal(other.rejected[0]!.reason,"unknown-skill");
+  for (const id of [STRIDE.id,PIERCE.id]) {
+    const partial:Record<string,number>={...wingRanks};
+    delete partial[id];
+    assert.equal((await p.learn(partial)).reason,"needs-prerequisite");
+  }
+  assert.equal((await p.learn({...wingRanks,[WING.id]:4})).reason,"over-cap");
+  assert.equal((await p.learn(wingRanks)).spent,7);
+  g.mp=2;
+  await castWing(room,p);
+  await until(()=>p.rejected.length===2);
+  assert.equal(p.rejected[1]!.reason,"no-mp");
+  assert.equal(me.wingUntil,0);
+  g.mp=20;
+  const id=newRequestId();
+  await castWing(room,p,id);
+  await castWing(room,p,id);
+  const start=me.wingUntil-WING_TIME.durationMs;
+  assert.equal(me.wingReadyAt-start,10000);
+  assert.equal(g.mp,17);
+  assert.equal(me.wingRank,3);
+  assert.equal(room.state.players.get(other.sessionId)!.wingUntil,0);
+  assert.equal(p.bolts.length,0);
+  assert.equal(p.actions.length,0);
+  await walk(room,p,1,1);
+  room.advance(1000);
+  assert.ok(Math.abs(me.x-1253)<.01,"220 x 1.15 while active");
+  await walk(room,p,2,0);
+  room.advance(5000);
+  await walk(room,p,3,1);
+  room.advance(1000);
+  assert.ok(Math.abs(me.x-1473)<.01,"normal speed after six seconds");
+  await castWing(room,p);
+  await until(()=>p.rejected.length===3);
+  assert.equal(p.rejected[2]!.reason,"cooldown");
+  assert.equal(me.wingReadyAt,start+10000);
+  room.advance(3000);
+  await castWing(room,p);
+  assert.equal(me.wingUntil,start+16000);
+  const fresh=new GrowthSeat(await services.save.loadGrowth(room["runtimes"].get(p.sessionId)!.playerId),me.level);
+  fresh.archerTrial=true;
+  assert.deepEqual(fresh.snapshot(me.level).skillRanks,wingRanks);
+});
+
+test("Wing takes a rank snapshot and extends acquisition + pierce flight, then expires",async()=>{
+  const {room,p}=await field([at(1525),at(1526),at(1575),at(1797),at(1815)]);
+  await p.learn({...wingRanks,[WING.id]:1});
+  await shoot(room,p);
+  await until(()=>p.rejected.length===1);
+  assert.equal(p.rejected[0]!.reason,"mage-no-target");
+  await castWing(room,p);
+  await p.learn({[WING.id]:3});
+  await shoot(room,p,"slime-2");
+  await until(()=>p.rejected.length===2);
+  assert.equal(p.rejected[1]!.reason,"mage-no-target");
+  await shoot(room,p);
+  room.advance(950);
+  await until(()=>p.hits.length>=4);
+  assert.equal(p.bolts[0]!.pierce!.length,798);
+  assert.deepEqual(p.hits.map(h=>h.targetId),["slime-1","slime-2","slime-3","slime-4"]);
+  room.advance(5250);
+  const far=room.monster("slime-5")!;
+  far.state.x=1520;
+  await shoot(room,p,"slime-5");
+  await until(()=>p.rejected.length===3);
+  assert.equal(p.rejected[2]!.reason,"mage-no-target");
+});
+
+test("Casting Wing mid-draw keeps the volley intact, does not spend Stride, clears on death",async()=>{
+  const {room,p}=await field([at(1380)]);
+  await p.learn(wingRanks);
+  const rt=room["runtimes"].get(p.sessionId)!;
+  rt.growth.walkStride(100);
+  const mp=rt.growth.mp;
+  await fireVolley(room,p);
+  room.advance(150);
+  await castWing(room,p);
+  assert.equal(meter(room,p),100);
+  assert.equal(rt.growth.mp,mp-WING.mpCost-VOLLEY.mpCost);
+  room.advance(650);
+  await until(()=>p.hits.length>=3);
+  assert.equal(p.bolts.length,3);
+  assert.equal(p.actions.length,1);
+  assert.equal(meter(room,p),0);
+  const cooldown=rt.state.wingReadyAt;
+  rt.state.hp=0;
+  room["onPlayerKilled"](rt);
+  assert.equal(rt.state.wingUntil,0);
+  assert.equal(rt.state.wingReadyAt,cooldown);
 });
