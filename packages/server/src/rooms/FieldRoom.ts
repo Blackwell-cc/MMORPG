@@ -1,4 +1,4 @@
-import { FOREST_SITES } from "@upclass/shared/data/forest-monsters.ts";
+import { FOREST_SITES,STAIRS_SITES } from "@upclass/shared/data/forest-monsters.ts";
 import { randomUUID as newGearId } from "node:crypto";
 import { rollForestQuality, rollMeadowQuality } from "@upclass/shared/data/meadow-quality.ts";
 import { MEADOW_ATTRIBUTES } from "@upclass/shared/data/training.ts";
@@ -1440,7 +1440,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
         if (remaining.length === 0) return;
         const spots = layoutDrops(this.cfg.collision, at, remaining.length);
         const drops = remaining.map((d, i) => {
-          const quality = this.fieldLayout.id===HOLLOWWOOD_01.id && d.qty===1 ? rollForestQuality(d.itemTypeId,newGearId(),this.rng) : this.fieldLayout.id === MEADOW_01.id && d.qty === 1 && Object.hasOwn(MEADOW_ATTRIBUTES, d.itemTypeId)
+          const quality = (this.fieldLayout.id===HOLLOWWOOD_01.id || this.fieldLayout.id===FOREST_STAIRS.id) && d.qty===1 ? rollForestQuality(d.itemTypeId,newGearId(),this.rng) : this.fieldLayout.id === MEADOW_01.id && d.qty === 1 && Object.hasOwn(MEADOW_ATTRIBUTES, d.itemTypeId)
             ? rollMeadowQuality(d.itemTypeId, newGearId(), this.rng) : undefined;
           return { ...d, ...(quality && {quality}), x: spots[i]!.x, y: spots[i]!.y };
         });
@@ -1900,6 +1900,7 @@ export class HollowwoodRoom extends EmptyHuntingField {
 
 export class ForestStairsRoom extends EmptyHuntingField {
   protected override readonly fieldLayout = FOREST_STAIRS;
+  protected override fieldConfig() { return {...super.fieldConfig(), youngleafSites: STAIRS_SITES}; }
 }
 
 export class WatchtowerRoom extends EmptyHuntingField {

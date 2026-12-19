@@ -1,4 +1,4 @@
-import { FOREST_ITEMS } from "@upclass/shared/data/forest-loot.generated.ts";
+import { FOREST_ITEMS } from "@upclass/shared/data/field-catalog.ts";
 // ร้านยาผ่านห้องจริง + SQLite จริง · เพิ่มโดยหัวหน้า 13 ธันวาคม 2026
 // เมือง: C2S.buy ใกล้ร้านสำเร็จ · ไกลร้าน too-far · ส่งซ้ำได้ผลเดิมหักเงินครั้งเดียว · ไม่ใช่ร้าน · ไม่มีบริการ
 // ทุ่ง: C2S.useItem ฟื้นไม่เกิน HP สูงสุด · ล้มอยู่ใช้ไม่ได้ · HP เต็มใช้ไม่ได้ · คูลดาวน์ · ส่งซ้ำไม่หักซ้ำไม่ฟื้นซ้ำ · ไม่มียา

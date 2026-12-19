@@ -1,9 +1,9 @@
 import { gripAngle, heldForestItem } from "./hollowwood-hands.ts";
 import { forestCrown, forestFitUrl, forestJacket, forestTrousers } from "./hollowwood-fit.ts";
-import { FOREST_GEAR } from "@upclass/shared/data/forest-loot.generated.ts";
+import { FOREST_GEAR } from "@upclass/shared/data/field-catalog.ts";
 import { forestIcons } from "../ui/forest-icons.ts";
 import { equipment } from "./meadow-hands.mjs";
-import { MEADOW_HANDS, OUTFIT_03, TRACKER } from "../../logic/warrior-look.ts";
+import { fieldCodes, MEADOW_HANDS, OUTFIT_03, TRACKER } from "../../logic/warrior-look.ts";
 import { cutOutfit, oak } from "./outfit03.mjs";
 import type { WorldImages } from "./assets.ts";
 import type { Rig } from "./codex/warrior-v99g/warrior-rig-v99/skeleton.mjs";
@@ -54,7 +54,8 @@ function forestParts(bits:number){
   const worn:Record<string,{image:HTMLImageElement;id:string}>={};
   let ready=true;
   if((bits>>>13) && typeof Image!=="undefined") FOREST_GEAR.forEach((i,j)=>{
-    if(!(bits & (1<<(13+j))))return;
+    const code=fieldCodes[j]!;
+    if((bits & code.mask)!==code.value)return;
     if(i.kind)selected.add(i.kind);
     let img=forestCache.get(i.id);
     if(!img){

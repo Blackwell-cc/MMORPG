@@ -1,4 +1,4 @@
-import { FOREST_GEAR } from "./forest-loot.generated.ts";
+import { FOREST_GEAR } from "./field-catalog.ts";
 // G8.33 · ค่าทดลองของบรอน ใช้ทั้งร้าน กระเป๋า และคำนวณจากของที่สวมบนเซิร์ฟเวอร์
 // (G7.75 แชมป์ ทีม H 19 ธ.ค. 2026) ตารางค่าจากอุปกรณ์มีที่เดียวคือไฟล์นี้: ของฝึกหัด (TRAINING) + ของเดิม (LEGACY_GEAR_BONUS)
 // เซิร์ฟเวอร์ (rooms/gear.ts syncGearBonus) กระเป๋า และหน้าตัวละครอ่าน gearBonusOf / gearBonusTotals เท่านั้น

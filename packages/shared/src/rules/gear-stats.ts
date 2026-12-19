@@ -1,3 +1,4 @@
+import {gearSets,combineSetOptions} from "./gear-sets.ts";
 import { CAPS, type Quality } from "../data/meadow-quality.ts";
 // (G7.77 · แชมป์ ทีม G 19 ธ.ค. 2026) ค่าที่ได้จากอุปกรณ์ที่สวม: ฟังก์ชันกลางที่หน้าตัวละครใช้วันนี้ และเซิร์ฟเวอร์ใช้เมื่ออุปกรณ์มีค่าพลัง
 // **วันนี้อุปกรณ์ยังไม่มีค่าพลัง** GEAR_STATS ว่าง จึงคืน 0 ทุกค่า · ห้ามตั้งค่าเอง: ใส่เมื่อเจ้าของอนุมัติตัวเลข (G7.13 และข้อเสนอ G7.66 ของ Codex)
@@ -5,7 +6,7 @@ import { CAPS, type Quality } from "../data/meadow-quality.ts";
 // หน้าตัวละครแสดงตัวเลขจากเซิร์ฟเวอร์เสมอ และบอกว่าส่วนไหนมาจากอุปกรณ์ (ซ่อนเมื่อเป็น 0)
 
 import { STAT_IDS } from "../data/growth.ts";
-import { activeEquipment, EQUIPMENT_ITEM_IDS, type EquipmentClass } from "../data/equipment.ts";
+import { activeEquipment, equipmentOf, EQUIPMENT_ITEM_IDS, type EquipmentClass } from "../data/equipment.ts";
 import { gearBonusOf, FIELD_ATTRIBUTES } from "../data/training.ts";
 import type { StatBlock } from "../services.ts";
 import type { GearStats } from "./derived-stats.ts";
@@ -89,8 +90,19 @@ export interface WornGear {
 export function activeGearTotals(worn: Iterable<WornGear>, role: EquipmentClass, table: Readonly<Record<string, GearStatLine>> = GEAR_STATS): GearTotals {
   const bySlot = new Map<string, WornGear>();
   for (const w of worn) if (w.itemTypeId) bySlot.set(w.slot, w);
-  const active = [...bySlot.values()].filter(w => activeEquipment(w.slot, w.itemTypeId, role));
-  return gearStatTotals(active, table);
+  const active = [...bySlot.values()].filter(w => {
+    const def = equipmentOf(w.itemTypeId);
+    return (!def || def.slot === w.slot) && activeEquipment(w.slot, w.itemTypeId, role);
+  });
+  const out = gearStatTotals(active, table);
+  const set = gearSets(active);
+  if (set.active) {
+    const rolled = out.bonus ?? {};
+    const combined = combineSetOptions(rolled, set.bonus);
+    out.hp += (combined.hp ?? 0) - (rolled.hp ?? 0);
+    out.bonus = combined;
+  }
+  return out;
 }
 
 /** ส่วนที่ warriorCombatStats รับ (input.gear) */

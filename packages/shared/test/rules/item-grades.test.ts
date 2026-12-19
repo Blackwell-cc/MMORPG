@@ -45,12 +45,12 @@ test("อุปกรณ์ทุกชิ้น ยา และเหรีย
   for (const id of Object.keys(CONSUMABLES)) assert.equal(itemGrade(id), "common", id);
 });
 
-test("จำนวนตามข้อเสนอ: เขียว 12 ฟ้า 12 ม่วง 1 ที่เหลือธรรมดา", () => {
+test("จำนวนตามข้อเสนอ: เขียว 18 ฟ้า 19 ม่วง 1 ที่เหลือธรรมดา", () => {
   const count = new Map<ItemGrade, number>();
   for (const id of Object.keys(ITEM_TYPES)) count.set(itemGrade(id), (count.get(itemGrade(id)) ?? 0) + 1);
-  assert.equal(count.get("uncommon"), 12);
-  assert.equal(count.get("rare"), 12);
+  assert.equal(count.get("uncommon"), 18);
+  assert.equal(count.get("rare"), 19);
   assert.equal(count.get("epic"), 1);
   assert.equal(itemGrade(ITEM.amberRing), "epic");
-  assert.equal(count.get("common"), Object.keys(ITEM_TYPES).length - 25);
+  assert.equal(count.get("common"), Object.keys(ITEM_TYPES).length - 38);
 });
