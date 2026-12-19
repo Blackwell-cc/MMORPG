@@ -1,3 +1,4 @@
+import { gripAngle, heldForestItem } from "./hollowwood-hands.ts";
 import { forestCrown, forestFitUrl, forestJacket, forestTrousers } from "./hollowwood-fit.ts";
 import { FOREST_GEAR } from "@upclass/shared/data/forest-loot.generated.ts";
 import { forestIcons } from "../ui/forest-icons.ts";
@@ -48,11 +49,13 @@ let cutParts: ReturnType<typeof cutOutfit> | undefined;
 const forestCache=new Map<string,HTMLImageElement>();
 const forestFailedAt=new Map<string,number>();
 function forestParts(bits:number){
-  const result:Record<string,HTMLImageElement>={};
+  const result:ReturnType<typeof heldForestItem>={};
+  const selected=new Set<string>();
   const worn:Record<string,{image:HTMLImageElement;id:string}>={};
   let ready=true;
   if((bits>>>13) && typeof Image!=="undefined") FOREST_GEAR.forEach((i,j)=>{
     if(!(bits & (1<<(13+j))))return;
+    if(i.kind)selected.add(i.kind);
     let img=forestCache.get(i.id);
     if(!img){
       const failed=forestFailedAt.get(i.id);
@@ -64,30 +67,22 @@ function forestParts(bits:number){
       forestCache.set(i.id,img);
     }
     if(img.complete && img.naturalWidth){
-      if(i.kind) result[i.kind]=img;
+      if(i.kind) Object.assign(result,heldForestItem(i.id,img));
       else worn[i.slot]={image:img,id:i.id};
     }
     else ready=false;
   });
-  return {parts:result,worn,ready};
-}
-function forestSword(image:HTMLImageElement){
-  return (c:Ctx,r:Rig)=>{
-    const h=r.right.hand;
-    c.save();c.translate(h.x,h.y);c.rotate((h.a+gripAngle)*Math.PI/180+.81);
-    c.drawImage(image,-53,-167,220,220);
-    c.restore();
-  };
+  return {parts:result,worn,ready,selected};
 }
 export function outfitReady(bits: number): boolean {
   const forest=forestParts(bits);
   const head = !(bits & OUTFIT_03.head) || !!forest.worn.head || !!layer("oakBand");
   const cloth = !(bits & (OUTFIT_03.body | OUTFIT_03.legs)) || !!sheetsFor();
-  const sword = !(bits & TRACKER.sword) || !!layer("trackerSword");
-  const shield = !(bits & TRACKER.shield) || !!layer("trackerShield");
-  const bow = !(bits & MEADOW_HANDS.bow) || !!layer("bow");
-  const staff = !(bits & MEADOW_HANDS.staff) || !!layer("staff");
-  const book = !(bits & MEADOW_HANDS.book) || !!layer("book");
+  const sword = forest.selected.has("sword") || !(bits & TRACKER.sword) || !!layer("trackerSword");
+  const shield = forest.selected.has("shield") || !(bits & TRACKER.shield) || !!layer("trackerShield");
+  const bow = forest.selected.has("bow") || !(bits & MEADOW_HANDS.bow) || !!layer("bow");
+  const staff = forest.selected.has("staff") || !(bits & MEADOW_HANDS.staff) || !!layer("staff");
+  const book = forest.selected.has("spellbook") || !(bits & MEADOW_HANDS.book) || !!layer("book");
   return forest.ready && head && cloth && sword && shield && bow && staff && book;
 }
 
@@ -122,7 +117,7 @@ function woodenShield(image: WorldImages["travelerShield"]) {
 
 // G7.71 approved grip. Keep the back and front cuts hidden inside the glove.
 // The hand pose stays immutable for the other painters and for skill sampling.
-const gripAngle = -7;
+
 function trackerSword(image: HTMLImageElement) {
   return (c: Ctx, r: Rig) => {
     const h = r.right.hand;
@@ -177,34 +172,29 @@ function trackerShield(image: HTMLImageElement) {
 /** Images the caller still supplies (the shield is shared with other gear and preloaded). */
 export type OutfitImages = Pick<WorldImages, "travelerShield">;
 export function outfitLayers(images: Partial<OutfitImages>, bits: number) {
-  const {parts:f,worn}=forestParts(bits);
+  const {parts:f,worn,selected}=forestParts(bits);
   const head = !!(bits & OUTFIT_03.head);
   const top = !!(bits & OUTFIT_03.body);
   const pants = !!(bits & OUTFIT_03.legs);
-  const blade = bits & TRACKER.sword ? layer("trackerSword") : undefined;
-  const guard = bits & TRACKER.shield ? layer("trackerShield") : undefined;
-  const sword = f.sword ? forestSword(f.sword) : blade ? trackerSword(blade) : undefined;
-  const shield = f.shield ? trackerShield(f.shield) : guard ? trackerShield(guard)
-    : bits & OUTFIT_03.shield && images.travelerShield ? woodenShield(images.travelerShield) : undefined;
+  const blade = !selected.has("sword") && bits & TRACKER.sword ? layer("trackerSword") : undefined;
+  const guard = !selected.has("shield") && bits & TRACKER.shield ? layer("trackerShield") : undefined;
+  const sword = f.sword ?? (blade ? trackerSword(blade) : undefined);
+  const shield = f.shield ?? (guard ? trackerShield(guard)
+    : bits & OUTFIT_03.shield && images.travelerShield ? woodenShield(images.travelerShield) : undefined);
   // Draw each piece once its image is ready; until then that slot keeps the base look.
   const oakBand = head && !worn.head ? layer("oakBand") : undefined;
   const sheets = top || pants ? sheetsFor() : undefined;
-  const bow = bits & MEADOW_HANDS.bow ? layer("bow") : undefined;
-  const staff = bits & MEADOW_HANDS.staff ? layer("staff") : undefined;
-  const book = bits & MEADOW_HANDS.book ? layer("book") : undefined;
-  if (!oakBand && !worn.head && !sheets && !shield && !sword && !bow && !staff && !book) return;
+  const bow = !selected.has("bow") && bits & MEADOW_HANDS.bow ? layer("bow") : undefined;
+  const staff = !selected.has("staff") && bits & MEADOW_HANDS.staff ? layer("staff") : undefined;
+  const book = !selected.has("spellbook") && bits & MEADOW_HANDS.book ? layer("book") : undefined;
+  if (!selected.size && !oakBand && !worn.head && !sheets && !shield && !sword && !bow && !staff && !book) return;
   if (sheets) cutParts ??= cutOutfit(sheets);
   const parts = sheets ? cutParts : undefined;
   const { lower, pelvis, arm, chest } = parts ?? {};
   const coat = parts && worn.body ? forestJacket(worn.body,parts) : undefined;
   return {
-    ...equipment({bow, staff, book:f.spellbook??book}),
-    ...(f.staff && {staff:(c:Ctx)=>{c.save();c.rotate(-.71);c.drawImage(f.staff!,-126,-184,304,304);c.restore();}}),
-    ...(f.bow && {bow:(c:Ctx,r:{string?:{x:number};shot:number})=>{
-      const draw=Math.max(0,Math.min(1,(-(r.string?.x??-35)-35)/113));
-      c.save();c.scale(-1,1-.12*draw);c.rotate(-.72);c.drawImage(f.bow!,-82,-144,228,228);c.restore();
-      if(draw>0){c.beginPath();c.moveTo(-54,-113);c.lineTo(r.string?.x??-35,-24);c.lineTo(-54,113);c.strokeStyle="#482d19";c.lineWidth=2;c.stroke();}
-    }}),
+    ...equipment({bow,staff,book}),
+    ...f,
     sword, gripAngle, shield,
     head: worn.head ? (c:Ctx)=>forestCrown(c,worn.head!) : oakBand ? (c:Ctx)=>oak(c,oakBand) : undefined,
     legs: worn.legs && parts ? forestTrousers(worn.legs,parts,top) :
