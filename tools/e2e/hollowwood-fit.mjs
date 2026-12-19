@@ -15,7 +15,7 @@ await p.evaluate(async entry=>{
 const load=f=>import("/src/art/world/"+f+".ts");
 const {ArcherArt}=await load("archer-art"),{MageArt}=await load("mage-art"),{lookBits}=await import("/src/logic/warrior-look.ts"),{outfitReady}=await import(performance.getEntriesByType('resource').find(e=>e.name.includes('/outfit-layers.ts')).name);
 const img={};for(const [k,v] of Object.entries({idle:'v62/warrior/idle.png',rig:'v99g/rig.png',wolfShield:'v93-extra/azure-wolf-shield.png'})){const i=new Image();i.src='/art/'+v;await i.decode();img[k]=i}
-const m=new MageArt(),a=new ArcherArt(); a.set('archer',true);
+const m=new MageArt(),a=new ArcherArt(); a.set('archer',true); m.set('mage',true);
 const ids={f:'hw-fin-collar',m:'hw-scarlet-mantle',b:'hw-burr-knees',s:'hw-silk-knot',c:'hw-moss-crown'};
 const {ITEM}=await import(entry);Object.assign(ids,{x:ITEM.travelerOutfit,y:ITEM.travelerPants,h:ITEM.leatherCap});
 window.drawCheck=async (kind,code,c)=>{
@@ -23,7 +23,7 @@ const bits=lookBits({head:ids[code[0]],body:ids[code[1]],legs:ids[code[2]]});
 for(let n=0;n<180;n++){
  if(outfitReady(bits)){
  if(kind===2){if(a.drawPortrait(c,img,bits))return}
- else{m.drawPortrait(c,img,bits,kind===1);return}}
+ else if(m.drawPortrait(c,img,bits,kind===1))return;}
  await new Promise(ok=>setTimeout(ok,40))}
 throw Error("loading "+code);
 };

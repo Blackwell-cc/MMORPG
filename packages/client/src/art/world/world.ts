@@ -418,13 +418,12 @@ export class ArtWorld implements WorldRenderer {
     const c = canvas.getContext("2d")!;
     if (archer) {
       if (!this.archer.drawPortrait(c, img, p.rigBits)) return;
-    } else this.mage.drawPortrait(c, img, p.rigBits, mage);
+    } else if (!this.mage.drawPortrait(c, img, p.rigBits, mage)) return;
     return this.dressed = { key, canvas, url: canvas.toDataURL() };
   }
 
   rangedPortrait(archer: boolean) {
-    const img = this.ensureArt();
-    const face = archer ? this.archer.portrait() : img && this.mage.portrait(img);
+    const face = archer ? this.archer.portrait() : this.mage.portrait();
     return face ? { ...face, job: archer ? "Archer" as const : "Mage" as const } : undefined;
   }
   rangedCast(e: import("@upclass/shared").ActionEvent, elapsed: number): void {
