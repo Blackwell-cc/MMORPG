@@ -13,7 +13,7 @@ try{
   await page.setViewportSize({width,height:930})
   await page.goto(file('index.html').href)
   await page.evaluate(async()=>{await document.fonts.ready;await Promise.all([...document.images].map(im=>im.decode()))})
-  assert.equal(await page.locator('tbody img').count(),36+33*3)
+  assert.equal(await page.locator('tbody img').count(),36+36*3)
   assert.equal(await page.locator('figure img').count(),6)
   if(width===1160&&process.argv.includes('--write'))await page.screenshot({path:fileURLToPath(file('review.png')),clip:{x:0,y:0,width,height:Math.ceil((await page.locator('#overview').boundingBox()).height)+50}})
   await page.locator('summary').click()

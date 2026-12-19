@@ -179,7 +179,14 @@ const audit = [
     "name": "คทาหยดใบอ่อน",
     "sell": 30,
     "group": "main",
-    "sources": [],
+    "sources": [
+      "สไลม์ใบไม้",
+      "เห็ดปุ๊กปิ๊ก",
+      "กระต่ายใบอ่อน",
+      "ปูหินลำธาร",
+      "ด้วงลูกโอ๊ก",
+      "กอบลินฝึกหัด"
+    ],
     "proposed": [
       "สไลม์ใบไม้",
       "เห็ดปุ๊กปิ๊ก",
@@ -190,15 +197,15 @@ const audit = [
     ],
     "file": "../meadow-class-drops/icon-staff.png",
     "images": [
-      null,
-      null,
-      null
+      "../../packages/client/public/art/meadow-hands/leaf-staff.png",
+      "../../packages/client/public/art/meadow-hands/leaf-staff.png",
+      "../../packages/client/public/art/meadow-hands/leaf-staff.png"
     ],
-    "status": "trial",
-    "bits": null,
+    "status": "ready",
+    "bits": 2048,
     "level": 10,
-    "liveLevel": null,
-    "novice": null
+    "liveLevel": 10,
+    "novice": false
   },
   {
     "id": "meadow.purple-mushroom",
@@ -347,7 +354,11 @@ const audit = [
     "name": "ตำราสปอร์ปุ๊กปิ๊ก",
     "sell": 25,
     "group": "support",
-    "sources": [],
+    "sources": [
+      "เห็ดปุ๊กปิ๊ก",
+      "ปูหินลำธาร",
+      "ด้วงลูกโอ๊ก"
+    ],
     "proposed": [
       "เห็ดปุ๊กปิ๊ก",
       "ปูหินลำธาร",
@@ -355,15 +366,15 @@ const audit = [
     ],
     "file": "../meadow-class-drops/icon-book.png",
     "images": [
-      null,
-      null,
-      null
+      "../../packages/client/public/art/meadow-hands/puffcap-book.png",
+      "../../packages/client/public/art/meadow-hands/puffcap-book.png",
+      "../../packages/client/public/art/meadow-hands/puffcap-book.png"
     ],
-    "status": "trial",
-    "bits": null,
+    "status": "ready",
+    "bits": 4096,
     "level": 10,
-    "liveLevel": null,
-    "novice": null
+    "liveLevel": 10,
+    "novice": false
   },
   {
     "id": "meadow.young-leaf",
@@ -578,7 +589,9 @@ const audit = [
     "sell": 25,
     "group": "support",
     "sources": [
-      "ปูหินลำธาร"
+      "เห็ดปุ๊กปิ๊ก",
+      "ปูหินลำธาร",
+      "ด้วงลูกโอ๊ก"
     ],
     "proposed": [
       "เห็ดปุ๊กปิ๊ก",
@@ -695,6 +708,8 @@ const audit = [
     "sell": 62,
     "group": "support",
     "sources": [
+      "เห็ดปุ๊กปิ๊ก",
+      "ปูหินลำธาร",
       "ด้วงลูกโอ๊ก"
     ],
     "proposed": [
@@ -709,7 +724,7 @@ const audit = [
       "../../packages/client/public/art/v93-extra/tracker-shield.png"
     ],
     "status": "ready",
-    "bits": 0,
+    "bits": 512,
     "level": 10,
     "liveLevel": 5,
     "novice": false
@@ -719,7 +734,14 @@ const audit = [
     "name": "ธนูปีกด้วงลูกโอ๊ก",
     "sell": 50,
     "group": "main",
-    "sources": [],
+    "sources": [
+      "สไลม์ใบไม้",
+      "เห็ดปุ๊กปิ๊ก",
+      "กระต่ายใบอ่อน",
+      "ปูหินลำธาร",
+      "ด้วงลูกโอ๊ก",
+      "กอบลินฝึกหัด"
+    ],
     "proposed": [
       "สไลม์ใบไม้",
       "เห็ดปุ๊กปิ๊ก",
@@ -730,15 +752,15 @@ const audit = [
     ],
     "file": "../meadow-class-drops/icon-bow.png",
     "images": [
-      null,
-      null,
-      null
+      "../../packages/client/public/art/meadow-hands/acorn-bow.png",
+      "../../packages/client/public/art/meadow-hands/acorn-bow.png",
+      "../../packages/client/public/art/meadow-hands/acorn-bow.png"
     ],
-    "status": "trial",
-    "bits": null,
+    "status": "ready",
+    "bits": 1024,
     "level": 10,
-    "liveLevel": null,
-    "novice": null
+    "liveLevel": 10,
+    "novice": false
   },
   {
     "id": "meadow.old-cloth",
@@ -838,6 +860,11 @@ const audit = [
     "sell": 75,
     "group": "main",
     "sources": [
+      "สไลม์ใบไม้",
+      "เห็ดปุ๊กปิ๊ก",
+      "กระต่ายใบอ่อน",
+      "ปูหินลำธาร",
+      "ด้วงลูกโอ๊ก",
       "กอบลินฝึกหัด"
     ],
     "proposed": [
@@ -855,7 +882,7 @@ const audit = [
       "../../packages/client/public/art/v93-extra/tracker-sword.png"
     ],
     "status": "ready",
-    "bits": 0,
+    "bits": 256,
     "level": 10,
     "liveLevel": 5,
     "novice": true
