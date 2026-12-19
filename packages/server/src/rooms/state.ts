@@ -37,6 +37,9 @@ export const PlayerState = schema({
   wingUntil: t.number().default(0),
   wingReadyAt: t.number().default(0),
   wingRank: t.number().default(0),
+  burstUntil: t.number().default(0),
+  burstReadyAt: t.number().default(0),
+  burstRank: t.number().default(0),
 });
 export type PlayerState = SchemaType<typeof PlayerState>;
 

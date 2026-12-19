@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { FIRE_RAIN, STORM } from "@upclass/shared/data/archer.ts";
+import { BurstArt } from "../src/art/world/archer-burst.ts";
 import { EmberArt } from "../src/art/world/archer-fire.ts";
 import { drawRain } from "../src/art/world/archer-rain.ts";
 import { drawTempest } from "../src/art/world/archer-wind.ts";
@@ -74,6 +75,31 @@ for (const calm of [false,true]) {
     assert.equal(cue(3.1),"");
     lights=0;
     art.draw(ctx,3.4,calm);
+    assert.equal(lights,0);
+    assert.equal(depth,0);
+  });
+}
+
+for(const calm of [false,true]) {
+  test(`Burst draws a soft footprint and clears sparks even in reduced motion (calm=${calm})`,()=>{
+    const art=new BurstArt();
+    let depth=0, lights=0;
+    const c=new Proxy({
+      globalAlpha:1,
+      save(){ depth++; },
+      restore(){ depth--; },
+      arc(){ assert.fail("hard target outline"); },
+      createRadialGradient(){lights++; return {addColorStop(){}};},
+    },{get:(obj,key)=>Reflect.get(obj,key) ?? (()=>{})}) as unknown as CanvasRenderingContext2D;
+    art.ignite(150,140,1);
+    art.contact(174,188,1);
+    art.ground(c,1.18,calm);
+    art.draw(c,1.18,calm);
+    assert.ok(lights>=4);
+    assert.equal(depth,0);
+    lights=0;
+    art.ground(c,2.1,calm);
+    art.draw(c,2.1,calm);
     assert.equal(lights,0);
     assert.equal(depth,0);
   });

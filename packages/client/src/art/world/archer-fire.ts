@@ -3,7 +3,7 @@ import { EMBER, FIRE_BRAND, SHAFT } from "@upclass/shared/data/archer.ts";
 
 type Ctx = CanvasRenderingContext2D;
 type Point = {x:number; y:number};
-export type FireContact = Point & {casterId:string;remaining:number};
+export type FireContact = Point & {casterId:string;remaining:number;finisher?:boolean};
 const TAU = Math.PI*2;
 
 function halo(c:Ctx, r:number, hot:string) {
@@ -149,8 +149,8 @@ export class FireArt {
 
   impact(id:string, point:Point|undefined, fire:FireContact, now:number, secondary:boolean) {
     const key=fire.casterId+"/"+id;
-    if (!secondary) this.blasts.push({x:fire.x,y:fire.y,at:now});
-    else if (point) this.sparks.push({...point,at:now});
+    if (!secondary && !fire.finisher) this.blasts.push({x:fire.x,y:fire.y,at:now});
+    if (secondary && point) this.sparks.push({...point,at:now});
     if (fire.remaining>0) this.marks.set(key,{id,end:now+fire.remaining/1000});
     else this.marks.delete(key);
   }

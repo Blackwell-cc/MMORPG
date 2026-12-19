@@ -7,6 +7,7 @@ import type { SlimeView } from "./slime.ts";
 import type { WorldImages } from "./assets.ts";
 import { outfitLayers } from "./outfit-layers.ts";
 import { drawTempest, type StormFlight, wingGust, windSeal, windDraw, windFlight, windBurst } from "./archer-wind.ts";
+import { drawFireBuff } from "./archer-burst.ts";
 import { drawRain } from "./archer-rain.ts";
 import { FireArt, fireFlight, fireDraw, type FireContact } from "./archer-fire.ts";
 import { UNIT } from "./units.ts";
@@ -19,7 +20,7 @@ import idle from "../../../playtest/archer.png?url";
 type Ctx = CanvasRenderingContext2D;
 type Point = { x: number; y: number };
 type Mark = Point & { at: number; angle: number; pierce?: boolean };
-type Body = { wingMs: number; prev?: Point; walked: number; cast?: { target: string; start: number; angle?: number; id: string; volley: boolean; pierce: boolean; fire:boolean } };
+type Body = { burstMs:number; wingMs: number; prev?: Point; walked: number; cast?: { target: string; start: number; angle?: number; id: string; volley: boolean; pierce: boolean; fire:boolean } };
 type Shot = MageBoltEvent & { origin: Point; d: number; angle: number; last: number; started: number };
 // Rooms without an Archer should not pay to load the animation bundle.
 type Rig = typeof import("./codex/archer/archer.mjs");
@@ -120,15 +121,15 @@ export class ArcherArt {
   private textures?: { archer: HTMLImageElement; hunter: HTMLImageElement; mantles: HTMLImageElement; tailor?: object };
   private stand?: HTMLImageElement;
 
-  set(id: string, active: boolean, wingMs = 0) {
+  set(id: string, active: boolean, wingMs = 0, burstMs = 0) {
     if (!active) {
       for (const [k,w] of this.wind) if (w.actorId === id) this.wind.delete(k);
       if (this.bodies.delete(id)) for (const [k,b] of this.shots) if (b.actorId === id) this.shots.delete(k);
       return;
     }
     const body = this.bodies.get(id);
-    if (body) body.wingMs = wingMs;
-    else this.bodies.set(id, { walked: 0, wingMs });
+    if (body) { body.wingMs = wingMs; body.burstMs = burstMs; }
+    else this.bodies.set(id, { walked: 0, wingMs, burstMs });
     loadRig();
     this.stand ??= texture(idle);
     this.textures ??= { archer: texture(archer), hunter: texture(hunter), mantles: texture(mantles) };
@@ -251,6 +252,11 @@ export class ArcherArt {
     const body = this.bodies.get(p.id);
     if (!body || p.life.kind!=="alive" || p.disconnected || (p.rigBits & 12)) return;
     const cast = body.cast;
+    if (body.burstMs > 0) {
+      c.save(); c.translate(p.x,p.y); c.scale(1/UNIT,1/UNIT);
+      drawFireBuff(c,body.burstMs,calm,!!cast?.fire);
+      c.restore();
+    }
     if (body.wingMs > 0) {
       c.save(); c.translate(p.x,p.y); c.scale(1/UNIT,1/UNIT);
       wingGust(c, body.wingMs, calm, p.isSelf ? p.walkIntent : p.moving, !!(cast?.pierce || cast?.volley || cast?.fire));

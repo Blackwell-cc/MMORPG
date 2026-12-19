@@ -97,8 +97,17 @@ export const EMBER = {
 } as const satisfies SkillDef;
 export const emberPercent = (rank:number) => 5 * Math.max(0,Math.min(rank,EMBER.maxRank));
 
+// G5.57 • Instant self buff. A fire kill, never its secondary damage, can ignite a pack.
+export const BURST = {
+  id:"archer.burst", codexId:"burst", name:"เพลิงส่งท้าย", kind:"buff",
+  startRank:0, maxRank:3, needs:{skillId:RAIN.id,rank:1}, alsoNeeds:{skillId:EMBER.id,rank:1},
+  mpCost:8, inGame:true,
+} as const satisfies SkillDef;
+export const FIRE_BURST = {durationMs:6000, cooldownMs:10000, intervalMs:1000, radius:200, targets:3} as const;
+export const burstPercent = (rank:number) => rank > 0 ? 20 + 15 * Math.min(rank,BURST.maxRank) : 0;
+
 export const ARCHER_SKILL_BOOK: ReadonlyMap<string, SkillDef> = new Map<string, SkillDef>([
-  [VOLLEY.id, VOLLEY], [PIERCE.id, PIERCE], [WING.id, WING], [TEMPEST.id, TEMPEST], [BRAND.id, BRAND], [RAIN.id, RAIN], [EMBER.id, EMBER],
+  [VOLLEY.id, VOLLEY], [PIERCE.id, PIERCE], [WING.id, WING], [TEMPEST.id, TEMPEST], [BRAND.id, BRAND], [RAIN.id, RAIN], [EMBER.id, EMBER], [BURST.id, BURST],
 ]);
 export const ARCHER_VOLLEY = {
   ...ARCHER_BASIC, moveId: VOLLEY.id, name: VOLLEY.name, durationMs: 600, cooldownMs: 0,

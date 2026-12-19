@@ -36,7 +36,7 @@ import { pickNearestInReach, skillReach } from "@upclass/shared/rules/combat.ts"
 import { WARRIOR_THRUST } from "@upclass/shared/data/warrior.ts";
 import { canPayMp, REJECT_NO_MP } from "@upclass/shared/rules/mana.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
-import { ARCHER_RAIN, RAIN, BRAND, ARCHER_BRAND, ARCHER_SKILL_BOOK, WING_TIME, ARCHER_PIERCE, PIERCE, ARCHER_BASIC, WING, archerRange, wingFactor, ARCHER_VOLLEY, VOLLEY, TEMPEST, ARCHER_TEMPEST, rangedTrial } from "@upclass/shared/data/archer.ts";
+import { BURST, FIRE_BURST, ARCHER_RAIN, RAIN, BRAND, ARCHER_BRAND, ARCHER_SKILL_BOOK, WING_TIME, ARCHER_PIERCE, PIERCE, ARCHER_BASIC, WING, archerRange, wingFactor, ARCHER_VOLLEY, VOLLEY, TEMPEST, ARCHER_TEMPEST, rangedTrial } from "@upclass/shared/data/archer.ts";
 import { MAGE_BASIC, MAGE_PERIOD_MS, MAGE_RANGE } from "@upclass/shared/data/mage.ts";
 import { GAME_RULES, TUNING } from "../config/tuning.ts";
 import { reviveView } from "../logic/field-revive.ts";
@@ -206,6 +206,8 @@ const ACTION_ACTORS_MAX = 256;
 
 /** บันทึกการโดนที่ได้จากเซิร์ฟเวอร์ ใช้เทียบกับตัวเลขบนจอ (เกณฑ์ข้อ 2) */
 export interface HitLogEntry {
+  burst?: {x:number; y:number};
+  burstHit?:true;
   emberPct?: number;
   receivedAt: number;
   actionId: string;
@@ -959,7 +961,7 @@ export class FieldScene extends Phaser.Scene {
       r.sprite.setLifePose?.(this.poseOf(key, p));
       // (G16.8) ชุดบนตัวคนอื่นจาก PlayerState.gear (ทีม B · G7.16) · ยังไม่มีฟิลด์ = ชุดเริ่มต้น
       r.sprite.setMageTrial?.(!!p.mageTrial);
-      r.sprite.setArcherTrial?.(!!p.archerTrial, (p.wingUntil ?? 0) - this.serverNow);
+      r.sprite.setArcherTrial?.(!!p.archerTrial, (p.wingUntil ?? 0) - this.serverNow, (p.burstUntil ?? 0) - this.serverNow);
       r.sprite.setGear?.(gearOfRemote(p));
       // (V108) บัฟตั้งโล่ของคนอื่น · ระดับภาพจาก guardDefPct
       r.sprite.setWard?.((p.guardUntil ?? 0) - this.serverNow, wardRankOf(p.guardDefPct));
@@ -1046,7 +1048,7 @@ export class FieldScene extends Phaser.Scene {
     if ((dir.x !== 0 || dir.y !== 0) && now >= this.facingLockedUntil && pose.kind === "alive") this.selfFacing = Math.atan2(dir.y, dir.x);
     const s = this.self.sprite;
     s.setMageTrial?.(!!mine.mageTrial);
-    s.setArcherTrial?.(!!mine.archerTrial, (mine.wingUntil ?? 0) - this.serverNow);
+    s.setArcherTrial?.(!!mine.archerTrial, (mine.wingUntil ?? 0) - this.serverNow, (mine.burstUntil ?? 0) - this.serverNow);
     s.setPosition(this.predictor.x, this.predictor.y);
     s.setFacing(this.selfFacing);
     s.setHp(mine.hp, mine.maxHp);
@@ -1200,6 +1202,7 @@ export class FieldScene extends Phaser.Scene {
 
   /** หน้าคูลดาวน์ของสกิลบนแถบลัด · (G5.19) คูลดาวน์แยกท่าตามที่เซิร์ฟเวอร์ยืนยัน */
   private skillCooldownFace(skillId: string): CooldownFace {
+    if (skillId===BURST.id) return cooldownFace(Math.min(FIRE_BURST.cooldownMs,(this.rangedPlayer()?.burstReadyAt ?? 0)-this.serverNow),FIRE_BURST.cooldownMs);
     if (skillId===WING.id) return cooldownFace(Math.min(WING_TIME.cooldownMs,(this.rangedPlayer()?.wingReadyAt ?? 0)-this.serverNow),WING_TIME.cooldownMs);
     if (skillId===TEMPEST.id) return cooldownFace(this.tempestReady-this.serverNow,ARCHER_TEMPEST.cooldownMs);
     if (skillId===PIERCE.id) return cooldownFace(this.pierceReady-this.serverNow,ARCHER_PIERCE.cooldownMs);
@@ -1232,12 +1235,12 @@ export class FieldScene extends Phaser.Scene {
     if (this.town || this.hud.windowOpen?.() || document.hidden) return;
     const skill = ARCHER_SKILL_BOOK.get(id);
     if (!skill || skill.kind === "passive" || !this.knownSkillRanks?.[id]) return;
-    if (id === WING.id) {
+    if (id === WING.id || id === BURST.id) {
       const me = this.rangedPlayer();
       if (!me?.archerTrial || me.hp <= 0 || (me.dashUntil ?? 0) > this.serverNow) return;
-      if ((me.wingReadyAt ?? 0) > this.serverNow) return;
-      if ((this.knownMp ?? 0) < WING.mpCost) return this.hud.notice("มานาไม่พอสำหรับปีกหนุนศร", "info");
-      this.link.sendAttack({kind:"skill",skillId:WING.id,requestId:this.newRequestId(),aimX:0,aimY:0});
+      if (((id===BURST.id ? me.burstReadyAt : me.wingReadyAt) ?? 0) > this.serverNow) return;
+      if ((this.knownMp ?? 0) < skill.mpCost) return this.hud.notice("มานาไม่พอสำหรับ"+skill.name, "info");
+      this.link.sendAttack({kind:"skill",skillId:id,requestId:this.newRequestId(),aimX:0,aimY:0});
       return;
     }
     if (id === RAIN.id && this.serverNow + GAME_RULES.inputBufferMs < this.rainReady) return;
@@ -1262,6 +1265,7 @@ export class FieldScene extends Phaser.Scene {
   private rangedLock?: string;
   private rangedReady = 0;
   private rangedRequest?: string;
+  private retiredArcherRequest?: string;
   private rangedNearest = false;
   private rangedNoticeAt = 0;
 
@@ -1888,7 +1892,14 @@ export class FieldScene extends Phaser.Scene {
       this.duplicateHitsIgnored++;
       return;
     }
-    this.world.rangedImpact?.(e.actionId, e.hitIndex, e.targetId, e.brand ? { ...e.brand, remaining:Math.max(0,e.brand.until-this.serverNow) } : undefined);
+    if (e.burst && !document.hidden) this.world.fireBurst?.(e.burst);
+    if (!e.burstHit) this.world.rangedImpact?.(e.actionId, e.hitIndex, e.targetId, e.brand ? { ...e.brand, finisher:!!e.burst, remaining:Math.max(0,e.brand.until-this.serverNow) } : undefined);
+    // A killing shot can arrive one state update before the dead target disappears.
+    // Cancel the follow-up and ignore only its stale out-of-range rejection.
+    if (e.killed && e.targetKind==="monster" && e.targetId===this.rangedLock && this.rangedPlayer()?.archerTrial) {
+      this.retiredArcherRequest = this.rangedRequest;
+      this.releaseRanged();
+    }
     const onSelf = e.targetId === this.link.sessionId;
     const at = document.hidden ? undefined : onSelf ? this.selfPos() : this.entityPos(e.targetId);
     this.hitLog.push({
@@ -1901,6 +1912,8 @@ export class FieldScene extends Phaser.Scene {
       hpAfter: e.hpAfter,
       killed: e.killed,
       shown: at !== undefined,
+      ...(e.burst ? {burst:e.burst} : {}),
+      ...(e.burstHit ? {burstHit:e.burstHit} : {}),
       ...(e.emberPct ? { emberPct: e.emberPct } : {}),
       ...(e.dodged ? { dodged: true } : {}),
       // (G6.23 e2e) ส่วนโล่ โล่แตก โบนัส สตัน ตามที่ห้องส่ง
@@ -1923,6 +1936,7 @@ export class FieldScene extends Phaser.Scene {
     this.world.showDamage({
       at,
       amount: e.damage,
+      ...(e.burstHit ? {burstHit:true} : {}),
       ...(e.emberPct ? { ember: { actionId:e.actionId, percent:e.emberPct } } : {}),
       critical: e.critical,
       targetKind: e.targetKind,
@@ -2022,6 +2036,10 @@ export class FieldScene extends Phaser.Scene {
   private denySoundAt = 0;
 
   private onRejected(e: RejectedEvent): void {
+    if (e.requestId && e.requestId===this.retiredArcherRequest && e.reason==="mage-no-target") {
+      this.retiredArcherRequest=undefined;
+      return;
+    }
     if (e.requestId && this.rangedRequest === e.requestId) {
       this.rangedRequest = undefined;
       this.rangedReady = this.serverNow + 180;
@@ -2203,6 +2221,7 @@ export class FieldScene extends Phaser.Scene {
     }
     const left = Math.max(0, this.gate.skillReadyAtServer() - this.serverNow);
     this.hud.setSkillText(left > 0 ? TH.skillWait(formatSeconds(left)) : TH.skillReady, left === 0);
+    this.hud.setBurstStatus?.(mine?.archerTrial && !this.town ? mine.burstRank ?? 0 : 0,(mine?.burstUntil ?? 0)-this.serverNow);
     const wingMs = (mine?.wingUntil ?? 0) - this.serverNow;
     this.hud.setWingStatus?.(mine?.archerTrial && !this.town ? mine.wingRank ?? 0 : 0,wingMs);
     if (this.rangedPlayer()?.archerTrial) this.hud.setCooldown?.("skill1", Math.max(0,this.pierceReady-this.serverNow), ARCHER_PIERCE.cooldownMs);

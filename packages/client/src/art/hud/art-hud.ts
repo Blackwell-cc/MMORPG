@@ -51,7 +51,7 @@ import { D2Shop } from "../../ui/shop-d2.ts";
 import { HotbarDrag, isItemSource, itemIconImage, type DragSource } from "../../ui/hotbar-drag.ts";
 import { ART as archerArt, liveSkills as archerSkills, setArcherIcon } from "../../ui/archer-skill-board.ts";
 import { buffTime } from "../../logic/buff-time.ts";
-import { RAIN, ARCHER_RAIN, FIRE_RAIN, BRAND, ARCHER_BRAND, FIRE_BRAND, WING, WING_TIME, wingPercent, TEMPEST, ARCHER_TEMPEST, STORM, VOLLEY, PIERCE, PIERCE_PATH, ARCHER_PIERCE } from "@upclass/shared/data/archer.ts";
+import { BURST, FIRE_BURST, burstPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, BRAND, ARCHER_BRAND, FIRE_BRAND, WING, WING_TIME, wingPercent, TEMPEST, ARCHER_TEMPEST, STORM, VOLLEY, PIERCE, PIERCE_PATH, ARCHER_PIERCE } from "@upclass/shared/data/archer.ts";
 import { canAssign, HOTBAR_KEYS, type ItemSlotFace, type SkillSlotFace } from "../../logic/hotbar-items.ts";
 import { HUD_ASSETS, ensureHudStyle, hudFontsReady, hudImage, mapArt, type HudAsset } from "./assets.ts";
 import { mapPictureBitmap, hasMapPicture } from "../ui/map-picture.ts";
@@ -374,8 +374,7 @@ export class ArtHud implements HudView {
   private tempestIcon?: HTMLImageElement;
   private archerRanks:Record<string,number> = {};
   private readonly wingStatus: HTMLElement;
-  private readonly wingTime: HTMLElement;
-  private timerKey = "";
+  private readonly burstStatus: HTMLElement;
   private archerPress?: (skillId:string) => void;
   onArcherSkill(handler: (skillId:string) => void) { this.archerPress = handler; }
   private skillFaces = new Map<string, SkillSlotFace>();
@@ -441,16 +440,22 @@ export class ArtHud implements HudView {
     // ช่องลัด + AUTO
     this.hotbar = new CanvasPanel(this.root, HOTBAR_FRAME, V34.hotbar.anchor, "hotbar");
     // Only active effects live above the normal eight slots.
-    const status = this.wingStatus = el("div","ahud-buff",this.hotbar.el);
-    status.hidden = true;
-    status.tabIndex = 0;
-    status.setAttribute("role","img");
-    status.style.left = (1118 - V34.hotbar.anchor.x) + "px";
-    status.style.top = (V34.hotbar.buffs.y - V34.hotbar.anchor.y) + "px";
-    keepClickFromGame(status);
-    setArcherIcon(el("span","as-art",status),WING.codexId);
-    this.wingTime = el("b","",status);
-    el("span","ahud-buff-tip",status).setAttribute("role","tooltip");
+    const buffIcon = (id:"wing"|"burst", offset:number) => {
+      const status=el("div","ahud-buff",this.hotbar.el);
+      status.hidden=true;
+      status.tabIndex=0;
+      status.dataset.buff=id;
+      status.setAttribute("role","img");
+      status.style.left=(1118 + offset - V34.hotbar.anchor.x) + "px";
+      status.style.top=(V34.hotbar.buffs.y - V34.hotbar.anchor.y) + "px";
+      keepClickFromGame(status);
+      setArcherIcon(el("span","as-art",status),id);
+      el("b","",status);
+      el("span","ahud-buff-tip",status).setAttribute("role","tooltip");
+      return status;
+    };
+    this.wingStatus=buffIcon(WING.codexId,0);
+    this.burstStatus=buffIcon(BURST.codexId,66);
     this.tip = el("div", "ahud-tip", this.hotbar.el);
     this.tip.hidden = true;
     SLOTS.forEach((d, i) => this.makeSlotButton(d, i));
@@ -611,21 +616,28 @@ export class ArtHud implements HudView {
   }
 
   setWingStatus(rank:number, activeMs:number) {
-    activeMs = Math.max(0,Math.min(activeMs,WING_TIME.durationMs));
-    const key = rank + "/" + Math.ceil(activeMs/100);
-    if (this.timerKey === key) return;
-    this.timerKey = key;
-    const bonus = "ระยะยิงและความเร็วเดิน +" + wingPercent(rank) + "%";
-    const status = this.wingStatus;
-    status.hidden = !rank || activeMs <= 0;
-    if (status.hidden) return;
-    const time = buffTime(activeMs);
-    this.wingTime.textContent = time;
-    status.dataset.expiring = String(activeMs <= 3000);
-    status.style.setProperty("--shade", 100*(1-activeMs/WING_TIME.durationMs)+"%");
-    const tip = `${WING.name} Lv. ${rank}\n${bonus}\nเหลือ ${Math.ceil(activeMs/1000)} วินาที`;
+    this.buffStatus(this.wingStatus, WING.name, rank, activeMs, WING_TIME.durationMs,
+      "ระยะยิงและความเร็วเดิน +" + wingPercent(rank) + "%");
+  }
+
+  setBurstStatus(rank:number, activeMs:number) {
+    this.buffStatus(this.burstStatus, BURST.name, rank, activeMs, FIRE_BURST.durationMs,
+      "ล้มมอนด้วยศรไฟ ระเบิด " + burstPercent(rank) + "%\nสูงสุด 3 ตัว · 1 ครั้งต่อวินาที");
+  }
+
+  private buffStatus(status:HTMLElement, name:string, rank:number, remaining:number, duration:number, bonus:string) {
+    const activeMs=Math.max(0,Math.min(remaining,duration));
+    const key=rank + "/" + Math.ceil(activeMs/100);
+    if(status.dataset.timer===key) return;
+    status.dataset.timer=key;
+    status.hidden=!rank || activeMs<=0;
+    if(status.hidden) return;
+    status.querySelector("b")!.textContent=buffTime(activeMs);
+    status.dataset.expiring=String(activeMs<=3000);
+    status.style.setProperty("--shade",100*(1-activeMs/duration)+"%");
+    const tip=name+" Lv. "+rank+"\n"+bonus+"\nเหลือ "+Math.ceil(activeMs/1000)+" วินาที";
     status.setAttribute("aria-label",tip);
-    status.querySelector(".ahud-buff-tip")!.textContent = tip;
+    status.querySelector(".ahud-buff-tip")!.textContent=tip;
   }
 
   setGrowth(g: GrowthView): void {
@@ -748,8 +760,10 @@ export class ArtHud implements HudView {
   setCombatAvailable(available: boolean): void {
     if (available === this.combat) return;
     this.combat = available;
-    if (!available) this.wingStatus.hidden = true;
-    this.timerKey = "";
+    for(const status of [this.wingStatus,this.burstStatus]) {
+      if(!available) status.hidden=true;
+      delete status.dataset.timer;
+    }
     this.hotbarDirty = true;
   }
 
@@ -1460,6 +1474,7 @@ export class ArtHud implements HudView {
       if (def) {
         const rank = this.archerRanks[def.id] ?? 0;
         const info = def.id===WING.id ? `ระยะยิงและความเร็วเดิน +${wingPercent(rank)}% นาน 6 วิ`
+          : def.id===BURST.id ? "ล้มด้วยศรไฟ ระเบิด "+burstPercent(rank)+"% · บัฟ 6 วิ"
           : def.id===TEMPEST.id ? `พายุสูงสุด ${STORM.targets} ตัว · รอ ${ARCHER_TEMPEST.cooldownMs/1000} วิ`
           : def.id===PIERCE.id ? `ทะลุ ${PIERCE_PATH.targets} ตัว · รอ ${ARCHER_PIERCE.cooldownMs/1000} วิ`
           : def.id===RAIN.id ? `ฝนศร ${FIRE_RAIN.waves} ระลอก · รอ ${ARCHER_RAIN.cooldownMs/1000} วิ`

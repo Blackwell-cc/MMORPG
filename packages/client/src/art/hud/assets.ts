@@ -108,6 +108,7 @@ function hudCss(): string {
 .ahud-buff:before{content:"";position:absolute;inset:0;z-index:1;background:conic-gradient(#170f39a8 var(--shade),transparent 0);border-radius:6px}
 .ahud-buff b{position:absolute;z-index:2;bottom:0;right:3px;text-shadow:0 2px 2px #160929,2px 0 2px #160929,-2px 0 2px #160929,0 -2px 2px #160929}
 .ahud-buff{cursor:help;border-color:#a8ffe8;box-shadow:0 0 0 2px #18423d,0 0 10px #9bf8f1}
+.ahud-buff[data-buff=burst]{border-color:#ffd45a;box-shadow:0 0 0 2px #591908,0 0 12px #ff5d15}
 .ahud-buff[data-expiring=true]{border-color:#ffcb77;color:#ffeca9}
 .ahud-buff-tip{display:none;position:absolute;left:50%;bottom:calc(100% + 64px);transform:translateX(-50%);border:2px solid #ecc57d;border-radius:12px;box-shadow:0 4px 10px #0005;padding:10px 18px;background:#102b2dfa;color:#b5ffde;font:500 23px/1.42 Prompt,Tahoma,sans-serif;white-space:pre;text-align:center;pointer-events:none}
 .ahud-buff-tip::first-line{color:#ffde93;font-weight:700}

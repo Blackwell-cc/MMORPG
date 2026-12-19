@@ -57,6 +57,7 @@ import { paintDash, durationS as DASH_FX_S } from "./codex/dash-v82/paint-dash.m
 import { paintWalkMarker, durationS as WALK_FX_S } from "./codex/walk-marker-v96/paint-walk-marker.mjs";
 import { ICON_COIN, iconRect, worldImages, type WorldImages } from "./assets.ts";
 import { ArcherArt } from "./archer-art.ts";
+import { BurstArt } from "./archer-burst.ts";
 import { EmberArt } from "./archer-fire.ts";
 import { MageArt } from "./mage-art.ts";
 import { makeAction, poseTime, WarriorView } from "./warrior.ts";
@@ -241,6 +242,7 @@ export class ArtWorld implements WorldRenderer {
   private worldH = 0;
   private readonly mage = new MageArt();
   private readonly archer = new ArcherArt();
+  private readonly burst = new BurstArt();
   private readonly ember = new EmberArt();
   private isRanged(id: string) { return this.mage.has(id) || this.archer.has(id); }
   private readonly players = new Map<string, WarriorView>();
@@ -429,6 +431,10 @@ export class ArtWorld implements WorldRenderer {
     }
     else this.mage.launch(e, nowS()-elapsed/1000);
   }
+  fireBurst(origin:{x:number;y:number}) {
+    this.burst.ignite(toDemo(origin.x),toDemo(origin.y),nowS());
+    if (this.nearSelf(origin.x,origin.y)) this.cue("sweep",0,false,"",{wx:origin.x,wy:origin.y});
+  }
   rangedImpact(actionId: string, hitIndex = 0, targetId?: string, brand?:import("./archer-fire.ts").FireContact): void {
     this.mage.contact(actionId, nowS(), this.monsters);
     this.archer.contact(actionId, nowS(), this.monsters, hitIndex, targetId, brand);
@@ -440,7 +446,7 @@ export class ArtWorld implements WorldRenderer {
     this.players.set(init.id, view);
     const world = this;
     return {
-      setArcherTrial: (enabled,wingMs) => this.archer.set(init.id,enabled,wingMs),
+      setArcherTrial: (enabled,wingMs,burstMs) => this.archer.set(init.id,enabled,wingMs,burstMs),
       setMageTrial: (enabled) => this.mage.set(init.id, enabled),
       setPosition: (x, y) => view.moveTo(x, y, nowS()),
       setFacing: (angle) => view.setFacingAngle(angle),
@@ -663,6 +669,7 @@ export class ArtWorld implements WorldRenderer {
       const m = spec.targetId ? this.monsters.get(spec.targetId) : undefined;
       const x = m ? m.x : toDemo(spec.at.x);
       const y = m ? m.y : toDemo(spec.at.y);
+      if (spec.burstHit) this.burst.contact(x,y,now);
       if (spec.ember) this.ember.ignite(spec.ember.actionId, spec.ember.percent, !!attacker?.isSelf, x, y, now);
       const angle = attacker ? Math.atan2(y - attacker.y, x - attacker.x) : 0;
       m?.hit(now, kind === "sweep" ? 1 : spec.critical ? 0.75 : 0.53, angle, spec.killed === true);
@@ -1079,6 +1086,7 @@ export class ArtWorld implements WorldRenderer {
     // ชั้นพื้น: รอยแตกและตราดาบกวาด วงเตือน วงใต้เท้า เงา ของบนพื้น
     const rigCalm = REDUCED_MOTION ? REDUCED_MOTION.matches : CALM;
     this.archer.stormGround(ctx,now,rigCalm);
+    this.burst.ground(ctx,now,rigCalm);
     for (const p of this.players.values()) {
       if (this.archer.has(p.id) && p.wx>=view.x-150 && p.wx<=view.right+150 && p.wy>=view.y-85 && p.wy<=view.bottom+85)
         this.archer.ground(ctx,p,now,rigCalm);
@@ -1150,6 +1158,7 @@ export class ArtWorld implements WorldRenderer {
     this.mage.front(ctx, now, CALM, this.monsters);
     this.archer.front(ctx, now, rigCalm, this.monsters);
     this.ember.draw(ctx, now, rigCalm);
+    this.burst.draw(ctx,now,rigCalm);
     // ?debug=collide: เส้นขอบชนทับภาพทุกอย่าง จะได้เทียบกับภาพได้ชัด
     if (this.props) {
       ctx.save();

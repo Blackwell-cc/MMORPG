@@ -81,7 +81,7 @@ import type { GrowthLoad } from "../persistence/types.ts";
 import { currentFieldRoomConfig, type FieldRoomConfig } from "./config.ts";
 import { firePierce, pierceContacts, type PierceFlight } from "./pierce.ts";
 import { handsAllowCast } from "@upclass/shared/data/equipment.ts";
-import { EMBER, emberPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, rainDamage, BRAND, ARCHER_BRAND, FIRE_BRAND, brandDamage, ARCHER_TEMPEST, TEMPEST, STORM, tempestDamage, WING, WING_TIME, wingFactor, ARCHER_BASIC, ARCHER_PIERCE, PIERCE, PIERCE_PATH, pierceDamage, ARCHER_SKILL_BOOK, ARCHER_VOLLEY, VOLLEY, VOLLEY_ECHO, volleyDamage, rangedTrial } from "@upclass/shared/data/archer.ts";
+import { BURST, FIRE_BURST, burstPercent, EMBER, emberPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, rainDamage, BRAND, ARCHER_BRAND, FIRE_BRAND, brandDamage, ARCHER_TEMPEST, TEMPEST, STORM, tempestDamage, WING, WING_TIME, wingFactor, ARCHER_BASIC, ARCHER_PIERCE, PIERCE, PIERCE_PATH, pierceDamage, ARCHER_SKILL_BOOK, ARCHER_VOLLEY, VOLLEY, VOLLEY_ECHO, volleyDamage, rangedTrial } from "@upclass/shared/data/archer.ts";
 import { MAGE_BASIC } from "@upclass/shared/data/mage.ts";
 import { playtestIdentity, canCast, releaseArrow, releaseBolt, advanceBolt, type MageFlight } from "./mage.ts";
 import { DashMotor } from "./dash.ts";
@@ -131,6 +131,7 @@ interface PlayerRuntime {
   counterUntil: number;
   lastBreath: number;
   lastAttack: number;
+  burstNextAt?: number;
   brands: Map<string, {spawn:number; until:number}>;
   banners: Map<string, { pct: number; until: number }>;
   sessionId: string;
@@ -173,6 +174,7 @@ interface PlayerRuntime {
 // Shared only by beats of one accepted cast. Collision retries never increment it.
 class CastProgress {
   emberTargets?: Set<string>;
+  burst?: Point & {rank:number};
   contacts = 0;
   kills = 0;
   interrupted = false;
@@ -201,6 +203,7 @@ interface PendingHit {
   windRank?: number;
   fireRank?: number;
   emberPct?: number;
+  burstRank?: number;
   fireOrigin?: {x:number; y:number};
   storm?: { x:number; y:number; targets?: Map<string,number> };
   pierce?: PierceFlight;
@@ -640,18 +643,25 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (this.isGettingUp(rt.state)) return this.reject(client, msg.requestId, "getting-up");
     // ได้ตั๋วย้ายแมพแล้ว: ยืนรอเปลี่ยนห้อง ตีไม่ได้
     if (this.exits.isFrozen(rt.playerId, this.now)) return this.reject(client, msg.requestId, REJECT_TRANSFERRING);
-    // Wing is instant. It has its own cooldown and never replaces or cancels a queued shot.
-    if (rt.state.archerTrial && msg.kind === "skill" && msg.skillId === WING.id) {
+    // Instant buffs have independent clocks and never replace a buffered arrow.
+    if (rt.state.archerTrial && msg.kind === "skill" && (msg.skillId === WING.id || msg.skillId === BURST.id)) {
       const p = rt.state;
-      const rank = this.skillRank(rt, WING.id);
+      const rank = this.skillRank(rt, msg.skillId);
       if (!rank) return this.reject(client, msg.requestId, "not-learned");
       if (p.disconnected || p.dashUntil > this.now) return this.reject(client, msg.requestId, "busy");
       if (!handsAllowCast(p,p.gear)) return this.reject(client,msg.requestId,"mage-no-target");
-      if (p.wingReadyAt > this.now) return this.reject(client, msg.requestId, "cooldown");
-      if (!this.spendMp(rt, WING.id)) return this.reject(client, msg.requestId, REJECT_NO_MP);
-      p.wingRank = rank;
-      p.wingUntil = this.now + WING_TIME.durationMs;
-      p.wingReadyAt = this.now + WING_TIME.cooldownMs;
+      const fire = msg.skillId === BURST.id;
+      if ((fire ? p.burstReadyAt : p.wingReadyAt) > this.now) return this.reject(client, msg.requestId, "cooldown");
+      if (!this.spendMp(rt, msg.skillId)) return this.reject(client, msg.requestId, REJECT_NO_MP);
+      if (fire) {
+        p.burstRank = rank;
+        p.burstUntil = this.now + FIRE_BURST.durationMs;
+        p.burstReadyAt = this.now + FIRE_BURST.cooldownMs;
+      } else {
+        p.wingRank = rank;
+        p.wingUntil = this.now + WING_TIME.durationMs;
+        p.wingReadyAt = this.now + WING_TIME.cooldownMs;
+      }
       return;
     }
     if (rangedTrial(rt.state)) {
@@ -1060,6 +1070,25 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     [lock,...nearby.slice(0,FIRE_BRAND.targets-1)].forEach((m,hitIndex) => {
       this.hitMonster(rt,m,{...h,hitIndex,targetId:m.id,fireOrigin,baseDamage:brandDamage(rank,hitIndex>0)});
     });
+    this.finishFireBeat(rt,h);
+  }
+
+  // Resolve the original splash/wave first, even if several of its victims die.
+  // Secondary hits share the kill/MP budget but carry no Brand, Ember or fire trigger.
+  private finishFireBeat(rt:PlayerRuntime, h:PendingHit) {
+    const origin = h.cast.burst;
+    if (!origin) return;
+    h.cast.burst = undefined;
+    const targets = [...this.monsterBrains.values()]
+      .filter(m => m.alive && !m.shielded && distance(origin,m.state) <= FIRE_BURST.radius &&
+        lineOfSight(this.cfg.sight,origin,m.state))
+      .sort((a,b) => distance(origin,a.state)-distance(origin,b.state) || a.id.localeCompare(b.id))
+      .slice(0,FIRE_BURST.targets);
+    const hitIndex = Math.max(FIRE_BRAND.targets,FIRE_RAIN.waves) + h.hitIndex;
+    for (const m of targets) this.hitMonster(rt,m,{
+      cast:h.cast, sessionId:h.sessionId, actionId:h.actionId, hitIndex, targetId:m.id,
+      at:this.now, angle:h.angle, move:h.move, beat:ARCHER_BASIC.beats[0], burstRank:origin.rank,
+    });
   }
 
   private resolveArrowArea(rt: PlayerRuntime, h: PendingHit) {
@@ -1102,6 +1131,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       const m = this.monsterBrains.get(id);
       if (m && m.spawnSeq === spawn && inside(m)) this.hitMonster(rt,m,{...h,targetId:id});
     }
+    if (rain) this.finishFireBeat(rt,h);
   }
 
   private resolveHit(h: PendingHit) {
@@ -1219,6 +1249,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // Rain uses the same roll as the shooter's basic attack, then takes one share.
     let damage = h.move.moveId === RAIN.id && h.fireRank
       ? rainDamage(h.fireRank, h.hitIndex, roll.damage) : roll.damage;
+    if (h.burstRank) damage = Math.round(roll.damage * burstPercent(h.burstRank) / 100);
     // Check before Brand applies/refreshes its mark. Rain's three beats share
     // CastProgress, while overlapping casts have independent victim sets.
     const mark = h.emberPct ? rt.brands.get(m.id) : undefined;
@@ -1279,6 +1310,12 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     }
     hit.hpAfter = s.hp;
     hit.killed = killed;
+    if (h.burstRank) hit.burstHit = true;
+    if (killed && h.fireRank && rt.state.burstUntil > this.now && (rt.burstNextAt ?? 0) <= this.now) {
+      rt.burstNextAt = this.now + FIRE_BURST.intervalMs;
+      hit.burst = {x:s.x, y:s.y};
+      h.cast.burst = {...hit.burst, rank:rt.state.burstRank};
+    }
     if (!killed && !m.shielded) this.applyHitEffects(rt, m, h, hit);
     this.broadcast(S2C.hit, hit);
     if (hit.damage && h.move.moveId === "warrior.thrust" && h.cast.tier === 2 && ++h.cast.contacts === B.thrust.contacts) this.restoreMp(rt, B.thrust.mp);
@@ -1761,6 +1798,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // วง 1 ตายไม่มีโทษ (ฮันเตอร์ฝึกหัด เลเวล 1–10) ล้มลง แล้วฟื้นที่จุดเกิดหลัง PLAYER.respawnMs
     rt.brands.clear();
     rt.state.wingUntil = rt.state.wingRank = 0;
+    rt.state.burstUntil = rt.state.burstRank = 0;
     rt.state.downAt = this.now;
     rt.respawnAt = this.now + PLAYER.respawnMs;
     rt.buffered = null;

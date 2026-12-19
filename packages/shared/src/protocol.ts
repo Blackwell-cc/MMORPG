@@ -455,6 +455,9 @@ export interface ActionEvent {
 
 /** ผลการโดน 1 ครั้งต่อจังหวะต่อเป้าหมาย ฝั่งภาพแสดงเลขดาเมจตามข้อความนี้ครั้งเดียว */
 export interface HitEvent {
+  /** G5.57 • Only the lethal hit carries the origin. Splash contacts have their own hit keys. */
+  burst?: {x:number; y:number};
+  burstHit?: true;
   /** Fire impact origin and authoritative expiry. No damage is computed from this on the client. */
   brand?: { x:number; y:number; until:number; casterId:string };
   /** G5.55 • Percentage of a normal arrow added by Ember. Already included in damage. */

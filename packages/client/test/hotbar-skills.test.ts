@@ -196,3 +196,20 @@ test("Archer learns into free slots, keeps potions, swaps keys and remembers rem
   assert.equal(potions.get("6"),S);
   assert.equal(potions.keyOfSkill("archer.rain"),"8");
 });
+
+test("Burst learns in 7, respects a potion and persists a moved slot",()=>{
+  const db=memory();
+  const ranks={"archer.volley":1,"archer.brand":3,"archer.rain":1,"archer.ember":1,"archer.burst":1};
+  const h=new HotbarItems(db,"archer.burst");
+  h.syncArcher(ranks);
+  assert.equal(h.keyOfSkill("archer.burst"),"7");
+  assert.ok(h.move("7","4"));
+  const reload=new HotbarItems(db,"archer.burst");
+  reload.syncArcher(ranks);
+  assert.equal(reload.keyOfSkill("archer.burst"),"4");
+  const reserved=new HotbarItems(db,"archer.fire");
+  reserved.assign("7",S);
+  reserved.syncArcher(ranks);
+  assert.equal(reserved.get("7"),S);
+  assert.equal(reserved.keyOfSkill("archer.burst"),"8");
+});
