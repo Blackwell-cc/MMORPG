@@ -1,0 +1,30 @@
+{
+  "bells": {
+    "file": "props/bells.webp",
+    "cell": [
+      554,
+      519
+    ]
+  },
+  "lotus": {
+    "file": "props/lotus.webp",
+    "cell": [
+      593,
+      399
+    ]
+  },
+  "lupine": {
+    "file": "props/lupine.webp",
+    "cell": [
+      592,
+      309
+    ]
+  },
+  "silk": {
+    "file": "props/silk.webp",
+    "cell": [
+      598,
+      296
+    ]
+  }
+}

@@ -757,6 +757,30 @@
       "sourceId": "wildwood-01",
       "bytes": 973906,
       "quality": 94
+    },
+    "pollen-bells-01": {
+      "file": "pollen-bells-01.webp",
+      "cell": [
+        1920,
+        1080
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 6208,
+      "worldHeight": 3492,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "approved",
+      "source": "G9.70 · art/final/pollen-bells/layout.json",
+      "sourceId": "pollen-bells-01",
+      "bytes": 1014728,
+      "quality": 94
     }
   }
 }
