@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { FIRE_RAIN, STORM } from "@upclass/shared/data/archer.ts";
 import { BurstArt, fireOrbit } from "../src/art/world/archer-burst.ts";
+import { RootArt } from "../src/art/world/archer-roots.ts";
 import { DewArt } from "../src/art/world/archer-dew.ts";
 import { EmberArt } from "../src/art/world/archer-fire.ts";
 import { SeedArt } from "../src/art/world/archer-seed.ts";
@@ -257,6 +258,49 @@ for(const calm of [false,true]){
     fx.draw(ctx,5.6,calm,actors,true);
     fx.caption(ctx,5.6,calm,actor,"sans-serif",true,false);
     assert.deepEqual(labels,[]);
+    assert.equal(depth,0);
+  });
+}
+
+for (const calm of [false,true]){
+  test(`Roots wraps living targets, tracks the shield and releases both layers (calm=${calm})`,()=>{
+    const fx=new RootArt(), anchors:number[][]=[];
+    let depth=0, atOrigin=true;
+    const c=new Proxy({
+      globalAlpha:1,
+      save(){depth++;},restore(){if(--depth===0) atOrigin=true;},
+      translate(x:number,y:number){
+        if(atOrigin) anchors.push([x,y]);
+        atOrigin=false;
+      },
+      createRadialGradient(){return {addColorStop(){}};},
+      createLinearGradient(){return {addColorStop(){}};},
+    },{get:(obj,key)=>Reflect.get(obj,key)??(()=>{})}) as unknown as CanvasRenderingContext2D;
+    const m={x:293,y:135,bodyHeight:()=>58,alive:true};
+    const p={x:200,y:135,life:{kind:"alive"},disconnected:false};
+    fx.setRoot(m,1500,0);
+    fx.setShield(p,4000,8,0);
+    for(const front of [false,true]){
+      fx.monster(c,m,.75,calm,front);
+      fx.player(c,p,.75,calm,front);
+    }
+    assert.deepEqual(anchors.splice(0),[[293,135],[200,135],[293,135],[200,135]]);
+    m.alive=false;
+    fx.monster(c,m,1,calm,true);
+    m.alive=true;
+    fx.monster(c,m,1.51,calm,true);
+    p.x=136;
+    fx.setShield(p,2000,2,2);
+    fx.player(c,p,2.2,calm,true);
+    assert.deepEqual(anchors.splice(0),[[136,135]]);
+    fx.setShield(p,1500,0,2.5);
+    fx.player(c,p,2.91,calm,true);
+    fx.setShield(p,500,4,3.5);
+    p.disconnected=true;
+    fx.player(c,p,3.7,calm,false);
+    p.disconnected=false;
+    fx.player(c,p,4.1,calm,true);
+    assert.deepEqual(anchors,[]);
     assert.equal(depth,0);
   });
 }

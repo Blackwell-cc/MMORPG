@@ -9,7 +9,7 @@ import { playerSlot } from "./player-slot.ts";
 // - ค่าเริ่มต้น: ช่อง 1 = ดาบกวาด (Q ใช้สกิลช่อง 1 ผู้เล่นเห็นเหมือนเดิม) · 3–7 = ยาที่เคยวางไว้ (ย้ายมาจากที่เก็บเดิม)
 // - ยังไม่มีหน้าต่างสกิลให้ลากกลับ (ทีม ค ทำ) จึงกันสกิลหลุดออกจากแถบ (keepSkills) ไม่งั้นผู้เล่นเสียท่าไปถาวรในเครื่องนี้
 import { consumableOf } from "@upclass/shared/data/consumables.ts";
-import { ARCHER_SKILL_BOOK, VOLLEY, PIERCE, WING, TEMPEST, BRAND, RAIN, BURST, SEED, THORNS } from "@upclass/shared/data/archer.ts";
+import { ARCHER_SKILL_BOOK, VOLLEY, PIERCE, WING, TEMPEST, BRAND, RAIN, BURST, SEED, THORNS, ROOTS } from "@upclass/shared/data/archer.ts";
 import { SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
 import { WARRIOR_SKILL1 } from "@upclass/shared/data/warrior.ts";
 import { cooldownFace, type CooldownFace } from "../art/hud/hud-math.ts";
@@ -116,11 +116,11 @@ export class HotbarItems {
     if (!this.archer || !ranks[VOLLEY.id]) return;
     let changed = false;
     // Learnable skills now outnumber the eight slots. Try the key beside Seed first.
-    const preferred = [VOLLEY,PIERCE,WING,TEMPEST,BRAND,RAIN,BURST,SEED,THORNS];
+    const preferred = [VOLLEY,PIERCE,WING,TEMPEST,BRAND,RAIN,BURST,SEED,THORNS,ROOTS];
     preferred.forEach(({id},i) => {
       if (!ranks[id] || this.introduced.has(id)) return;
       if (!this.keyOfSkill(id)) {
-        const base = HOTBAR_KEYS[i] ?? "7";
+        const base = HOTBAR_KEYS[i] ?? (id===ROOTS.id ? "6" : "7");
         const k = !this.slots[base] ? base : [...HOTBAR_KEYS].reverse().find(key=>!this.slots[key]);
         if (!k) return;
         this.slots[k] = {kind:"skill",id};

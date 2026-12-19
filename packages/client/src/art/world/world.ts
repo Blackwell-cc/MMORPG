@@ -58,6 +58,7 @@ import { paintWalkMarker, durationS as WALK_FX_S } from "./codex/walk-marker-v96
 import { ICON_COIN, iconRect, worldImages, type WorldImages } from "./assets.ts";
 import { ArcherArt } from "./archer-art.ts";
 import { BurstArt } from "./archer-burst.ts";
+import { RootArt } from "./archer-roots.ts";
 import { DewArt, type DewGain } from "./archer-dew.ts";
 import { EmberArt } from "./archer-fire.ts";
 import { MageArt } from "./mage-art.ts";
@@ -246,6 +247,7 @@ export class ArtWorld implements WorldRenderer {
   private readonly burst = new BurstArt();
   private readonly ember = new EmberArt();
   private readonly dew = new DewArt();
+  private readonly roots = new RootArt();
   private isRanged(id: string) { return this.mage.has(id) || this.archer.has(id); }
   private readonly players = new Map<string, WarriorView>();
   /** ภาพท่าพุ่ง V82 ต่อผู้เล่น (ฉากส่งทุกเฟรมผ่าน PlayerSprite.setDash) · ชั้นท่าพุ่งของลูกทีม ง รอบ 11 */
@@ -261,7 +263,7 @@ export class ArtWorld implements WorldRenderer {
   private pickups: PickupFx[] = [];
   private dodges: DodgeFx[] = [];
   /** (G6.10) เลขส่วนที่โล่ดูด (สีเทา) และป้ายโบนัสระหว่างสตัน ลอยข้างเลข HP */
-  private shieldNumbers: Array<{ time: number; x: number; y: number; amount: number }> = [];
+  private shieldNumbers: Array<{ time: number; x: number; y: number; amount: number; roots?:boolean }> = [];
   private bonusTags: Array<{ time: number; x: number; y: number; pct: number }> = [];
   /** ซูมกล้องของเฟรมนี้ (V80 ของทีม ก: 0.805–1.5) ป้ายบนโลกใช้คงขนาดบนจอ */
   private labelZoom = 1;
@@ -454,6 +456,7 @@ export class ArtWorld implements WorldRenderer {
     this.players.set(init.id, view);
     const world = this;
     return {
+      setRootShield: (ms,amount) => this.roots.setShield(view,ms,amount,nowS()),
       setArcherTrial: (enabled,wingMs,burstMs,rank) => this.archer.set(init.id,enabled,wingMs,burstMs,rank),
       setMageTrial: (enabled) => this.mage.set(init.id, enabled),
       setPosition: (x, y) => view.moveTo(x, y, nowS()),
@@ -513,6 +516,7 @@ export class ArtWorld implements WorldRenderer {
       },
       // (G6.10) โล่และสตันจากสถานะห้อง
       setShield: (shield, shieldMax) => view.setShield(shield, shieldMax),
+      setRoot: ms => this.roots.setRoot(view,ms,nowS()),
       setStun: (leftMs) => view.setStun(leftMs, nowS()),
       setHp: (hp, maxHp) => view.setHp(hp, maxHp),
       setMode: (mode: MonsterMode) => {
@@ -739,11 +743,17 @@ export class ArtWorld implements WorldRenderer {
       if (!p) return;
       const from = spec.attackerId ? (this.monsters.get(spec.attackerId) ?? this.players.get(spec.attackerId)) : undefined;
       const angle = from ? Math.atan2(p.y - from.y, p.x - from.x) : p.facing > 0 ? Math.PI : 0;
+      const readout = p.isSelf && this.isRanged(p.id) ? p.x + (from && from.x < p.x ? 69 : -69) : p.x;
+      if (spec.absorbed && this.archer.has(p.id)) {
+        this.shieldNumbers.push({time:now, x:readout, y:p.y+19, amount:spec.absorbed, roots:true});
+        if (this.shieldNumbers.length > 24) this.shieldNumbers.shift();
+        if (!spec.amount) return;
+      }
       p.hurt = {
         time: now,
         angle,
         amount: spec.amount,
-        x: p.isSelf && this.isRanged(p.id) ? p.x + (from && from.x < p.x ? 69 : -69) : p.x,
+        x: readout,
         y: p.y,
         contactX: from ? (from.x + p.x) / 2 - 3 : p.x,
         contactY: p.y - 37,
@@ -1145,9 +1155,17 @@ export class ArtWorld implements WorldRenderer {
     const bottom = toDemo(view.y + view.height) + 220;
     for (const m of this.monsters.values()) {
       if (m.hidden || m.x < left || m.x > right || m.y < top || m.y > bottom) continue;
-      actors.push({ y: m.y, draw: () => m.draw(ctx, img, now) });
+      actors.push({ y: m.y, draw: () => {
+        this.roots.monster(ctx,m,now,rigCalm,false);
+        m.draw(ctx, img, now);
+        this.roots.monster(ctx,m,now,rigCalm,true);
+      }});
     }
-    for (const p of this.players.values()) actors.push({ y: p.y, draw: () => this.drawWarrior(ctx, img, p, now, rigCalm) });
+    for (const p of this.players.values()) actors.push({ y: p.y, draw: () => {
+      this.roots.player(ctx,p,now,rigCalm,false);
+      this.drawWarrior(ctx, img, p, now, rigCalm);
+      this.roots.player(ctx,p,now,rigCalm,true);
+    }});
     // ของประกอบและคนประกอบฉาก (เมือง v69) ที่มีภาพแยกชิ้น เรียงตามจุดยึดที่โคน วาดในพิกเซลโลก ของที่บังตัวเราโปร่งลง
     let focus: { x: number; y: number } | undefined;
     for (const p of this.players.values()) if (p.isSelf) focus = { x: p.wx, y: p.wy };
@@ -1673,6 +1691,14 @@ export class ArtWorld implements WorldRenderer {
     for (const n of this.shieldNumbers) {
       const { dy, alpha } = rise(now - n.time);
       ctx.globalAlpha = alpha;
+      if (n.roots) {
+        const text = "โล่ −"+n.amount;
+        ctx.font = "700 17px "+NAME_FONT;
+        ctx.fillStyle="#c0ff86"; ctx.lineWidth=4.5;
+        ctx.strokeText(text,n.x,n.y-86-dy);
+        ctx.fillText(text,n.x,n.y-86-dy);
+        continue;
+      }
       ctx.font = '700 24px "Warrior Combat", sans-serif';
       ctx.lineWidth = 4.2;
       ctx.fillStyle = "#d4d6da";

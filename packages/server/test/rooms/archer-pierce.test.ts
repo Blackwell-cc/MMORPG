@@ -2,7 +2,7 @@ import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import type { ColyseusTestServer } from "@colyseus/testing";
 import { C2S, S2C, FIRST_MAP, type LearnSkillsResult, type MageBoltEvent } from "@upclass/shared";
-import { DEW, dewInterval, THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, SEED_POD, burstDurationMs, BURST, FIRE_BURST, EMBER, RAIN, ARCHER_RAIN, FIRE_RAIN, rainDamage, rainPercent, ARCHER_BASIC, ARCHER_BRAND, BRAND, FIRE_BRAND, brandDamage, PIERCE, PIERCE_PATH, VOLLEY, WING, WING_TIME, TEMPEST, STORM, ARCHER_TEMPEST, tempestDamage, tempestPercent, pierceDamage, piercePercent, volleyDamage } from "@upclass/shared/data/archer.ts";
+import { ROOTS, ROOT_GUARD, DEW, dewInterval, THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, SEED_POD, burstDurationMs, BURST, FIRE_BURST, EMBER, RAIN, ARCHER_RAIN, FIRE_RAIN, rainDamage, rainPercent, ARCHER_BASIC, ARCHER_BRAND, BRAND, FIRE_BRAND, brandDamage, PIERCE, PIERCE_PATH, VOLLEY, WING, WING_TIME, TEMPEST, STORM, ARCHER_TEMPEST, tempestDamage, tempestPercent, pierceDamage, piercePercent, volleyDamage } from "@upclass/shared/data/archer.ts";
 import { emptyCollisionWorld, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { createServer } from "../../src/app.ts";
 import { referenceCombatStats } from "@upclass/shared/rules/derived-stats.ts";
@@ -59,7 +59,7 @@ test("Pierce requires volley 2. Atomic learning and replay keep the same points 
   const ok=await p.learn(ranks,id);
   assert.equal(ok.spent,2);
   assert.equal(ok.growth.skillPoints,start.skillPoints-2);
-  assert.deepEqual(ok.growth.skillRanks,{...ranks,[DEW.id]:0,[THORNS.id]:0,[SEED.id]:1,[BURST.id]:0,[EMBER.id]:0,[RAIN.id]:0,[BRAND.id]:1,[TEMPEST.id]:0,[WING.id]:0});
+  assert.deepEqual(ok.growth.skillRanks,{...ranks,[ROOTS.id]:0,[DEW.id]:0,[THORNS.id]:0,[SEED.id]:1,[BURST.id]:0,[EMBER.id]:0,[RAIN.id]:0,[BRAND.id]:1,[TEMPEST.id]:0,[WING.id]:0});
   const again=await p.learn(ranks,id);
   assert.equal(again.repeated,true);
   assert.equal(again.growth.skillPoints,ok.growth.skillPoints);
@@ -218,7 +218,7 @@ test("Wing is self-only, requires Volley 3 and never stacks or double-charges",a
   assert.equal(me.wingUntil,start+121_000);
   const fresh=new GrowthSeat(await services.save.loadGrowth(room["runtimes"].get(p.sessionId)!.playerId),me.level);
   fresh.archerTrial=true;
-  assert.deepEqual(fresh.snapshot(me.level).skillRanks,{...wingRanks,[DEW.id]:0,[THORNS.id]:0,[SEED.id]:1,[BURST.id]:0,[EMBER.id]:0,[RAIN.id]:0,[BRAND.id]:1,[TEMPEST.id]:0});
+  assert.deepEqual(fresh.snapshot(me.level).skillRanks,{...wingRanks,[ROOTS.id]:0,[DEW.id]:0,[THORNS.id]:0,[SEED.id]:1,[BURST.id]:0,[EMBER.id]:0,[RAIN.id]:0,[BRAND.id]:1,[TEMPEST.id]:0});
 });
 
 test("Wing takes a rank snapshot and extends acquisition + pierce flight, then expires",async()=>{
@@ -1131,3 +1131,113 @@ test("Dew skips unrelated and cancelled casts, reports actual capped gains and r
   rt.dewShots=3; rt.state.hp=0; room["onPlayerKilled"](rt);
   assert.equal(rt.dewShots,0);
 });
+
+const rootPlan = {[SEED.id]:3,[THORNS.id]:1,[DEW.id]:1,[ROOTS.id]:3};
+const bindRoots=(room:FieldRoom,p:TestPlayer,requestId=newRequestId())=>
+  sendAndWait(room,p,C2S.attack,{kind:"skill",skillId:ROOTS.id,requestId,aimX:1,aimY:0});
+
+test("Roots checks both prerequisites, MP and request replay, and shields without a target",async()=>{
+  const {room,p}=await field([at(1500)]);
+  const rt=room["runtimes"].get(p.sessionId)!;
+  const other=await join(room,false);
+  await bindRoots(room,p); await bindRoots(room,other);
+  await until(()=>p.rejected.length===1 && other.rejected.length===1);
+  assert.equal(p.rejected[0]!.reason,"not-learned");
+  assert.equal(other.rejected[0]!.reason,"unknown-skill");
+  for (const id of [THORNS.id,DEW.id]) assert.equal((await p.learn({...rootPlan,[id]:0})).reason,"needs-prerequisite");
+  assert.equal((await p.learn({...rootPlan,[ROOTS.id]:4})).reason,"over-cap");
+  assert.equal((await p.learn(rootPlan)).spent,7);
+  rt.growth.mp=7;
+  await bindRoots(room,p); await until(()=>p.rejected.length===2);
+  assert.equal(p.rejected[1]!.reason,"no-mp");
+  assert.equal(rt.state.rootShield,0);
+  rt.growth.mp=40;
+  const id=newRequestId();
+  await bindRoots(room,p,id); await bindRoots(room,p,id);
+  const start=room["now"];
+  assert.equal(rt.growth.mp,32);
+  assert.equal(rt.state.rootShield,8);
+  assert.equal(rt.state.rootsReadyAt,start+10000);
+  assert.equal(rt.state.rootShieldUntil,start+4000);
+  assert.equal(room.state.players.get(other.sessionId)!.rootShield,0);
+  assert.equal(room.monster("slime-1")!.state.rootUntil,0);
+  assert.equal(p.bolts.length,0);
+  await bindRoots(room,p); await until(()=>p.rejected.length===3);
+  assert.equal(p.rejected[2]!.reason,"cooldown");
+  assert.equal(rt.growth.mp,32);
+  room.advance(3950);
+  assert.equal(rt.state.rootShield,8);
+  room.advance(100);
+  assert.equal(rt.state.rootShield,0);
+  room.advance(6000);
+  await bindRoots(room,p);
+  assert.equal(rt.state.rootShield,8);
+  rt.state.hp=0; room["onPlayerKilled"](rt);
+  assert.equal(rt.state.rootShield+rt.state.rootShieldUntil+rt.state.rootsReadyAt,0);
+});
+
+test("Roots holds only four closest valid targets, ignores bosses and walls and releases chase",async()=>{
+  const sight={width:FIRST_MAP.width,height:FIRST_MAP.height,circles:[],rects:[{x0:920,x1:940,y0:760,y1:840}]};
+  const {room,p}=await field([at(900),at(1070),at(1220),at(1160),{x:1000,y:640},{x:1000,y:990},at(1100)],sight);
+  const boss=room.monster("slime-2")!;
+  Object.assign(boss,{def:{...boss.def,boss:true}});
+  assert.ok((await p.learn(rootPlan)).ok);
+  const chasing=room.monster("slime-7")!;
+  chasing.taunt(p.sessionId,room["now"]+4000);
+  await bindRoots(room,p);
+  const ends=room["now"]+ROOT_GUARD.holdMs;
+  for(let i=1;i<=7;i++){
+    const m=room.monster("slime-"+i)!;
+    assert.equal(m.state.rootUntil,i>=4?ends:0,"slime-"+i);
+    assert.equal(m.state.hp,m.state.maxHp);
+    assert.equal(m.state.stunUntil,0);
+  }
+  room.monster("slime-4")!.die(room["now"]);
+  assert.equal(room.monster("slime-4")!.state.rootUntil,0);
+  room.advance(1450);
+  assert.equal(chasing.state.x,1100);
+  assert.equal(chasing.state.mode,"idle");
+  room.advance(200);
+  assert.ok(chasing.state.x<1100);
+  assert.equal(chasing.state.rootUntil,0);
+  assert.equal(chasing.state.mode,"chase");
+});
+
+test("Roots includes exactly the radius, keeps a queued arrow and does not consume a seed",async()=>{
+  const {room,p}=await field([at(1220),at(1221)]);
+  assert.ok((await p.learn(rootPlan)).ok);
+  await plant(room,p);
+  room.advance(100);
+  await bindRoots(room,p);
+  assert.ok(room.monster("slime-1")!.state.rootUntil>0);
+  assert.equal(room.monster("slime-2")!.state.rootUntil,0);
+  room.advance(600);
+  const rt=room["runtimes"].get(p.sessionId)!;
+  assert.equal(rt.dewShots,1);
+  assert.ok(rt.seeds.has("slime-1"));
+  assert.equal(room.monster("slime-1")!.state.x,1220);
+});
+
+for(const [rank,shield] of [[1,4],[2,6],[3,8]] as const){
+  test(`Roots rank ${rank} permits nearby attacks, absorbs only ${shield} and passes overflow to HP`,async()=>{
+    const {room,p}=await field([at(1045)]);
+    const rt=room["runtimes"].get(p.sessionId)!;
+    assert.ok((await p.learn({...rootPlan,[ROOTS.id]:rank})).ok);
+    const mob=room.monster("slime-1")!;
+    mob.taunt(p.sessionId,room["now"]+5000);
+    room.advance(50);
+    assert.equal(mob.state.mode,"windup");
+    await bindRoots(room,p);
+    assert.equal(rt.state.rootShield,shield);
+    room.advance(550);
+    await until(()=>p.hits.some(h=>h.absorbed));
+    assert.equal(p.hits[0]!.absorbed,Math.min(shield,6));
+    assert.equal(rt.state.rootShield,Math.max(0,shield-6));
+    assert.equal(rt.state.hp,100-Math.max(0,6-shield));
+    assert.ok(mob.state.rootUntil>room["now"]);
+    room.advance(1500);
+    await until(()=>p.hits.length>=2);
+    assert.equal(rt.state.rootShield,0);
+    assert.equal(rt.state.hp,100-12+shield);
+  });
+}

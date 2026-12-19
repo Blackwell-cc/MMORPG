@@ -81,7 +81,7 @@ import type { GrowthLoad } from "../persistence/types.ts";
 import { currentFieldRoomConfig, type FieldRoomConfig } from "./config.ts";
 import { firePierce, pierceContacts, type PierceFlight } from "./pierce.ts";
 import { handsAllowCast } from "@upclass/shared/data/equipment.ts";
-import { DEW, DEW_RESTORE, dewInterval, THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, ARCHER_SEED, SEED_POD, seedPercent, BURST, burstDurationMs, FIRE_BURST, burstPercent, EMBER, emberPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, rainDamage, BRAND, ARCHER_BRAND, FIRE_BRAND, brandDamage, ARCHER_TEMPEST, TEMPEST, STORM, tempestDamage, WING, WING_TIME, wingFactor, ARCHER_BASIC, ARCHER_PIERCE, PIERCE, PIERCE_PATH, pierceDamage, ARCHER_SKILL_BOOK, ARCHER_VOLLEY, VOLLEY, VOLLEY_ECHO, volleyDamage, rangedTrial } from "@upclass/shared/data/archer.ts";
+import { ROOTS, ROOT_GUARD, rootShieldPct, DEW, DEW_RESTORE, dewInterval, THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, ARCHER_SEED, SEED_POD, seedPercent, BURST, burstDurationMs, FIRE_BURST, burstPercent, EMBER, emberPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, rainDamage, BRAND, ARCHER_BRAND, FIRE_BRAND, brandDamage, ARCHER_TEMPEST, TEMPEST, STORM, tempestDamage, WING, WING_TIME, wingFactor, ARCHER_BASIC, ARCHER_PIERCE, PIERCE, PIERCE_PATH, pierceDamage, ARCHER_SKILL_BOOK, ARCHER_VOLLEY, VOLLEY, VOLLEY_ECHO, volleyDamage, rangedTrial } from "@upclass/shared/data/archer.ts";
 import { MAGE_BASIC } from "@upclass/shared/data/mage.ts";
 import { playtestIdentity, canCast, releaseArrow, releaseBolt, advanceBolt, type MageFlight } from "./mage.ts";
 import { DashMotor } from "./dash.ts";
@@ -651,16 +651,19 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // ได้ตั๋วย้ายแมพแล้ว: ยืนรอเปลี่ยนห้อง ตีไม่ได้
     if (this.exits.isFrozen(rt.playerId, this.now)) return this.reject(client, msg.requestId, REJECT_TRANSFERRING);
     // Instant buffs have independent clocks and never replace a buffered arrow.
-    if (rt.state.archerTrial && msg.kind === "skill" && (msg.skillId === WING.id || msg.skillId === BURST.id)) {
+    if (rt.state.archerTrial && msg.kind === "skill" && (msg.skillId === WING.id || msg.skillId === BURST.id || msg.skillId === ROOTS.id)) {
       const p = rt.state;
       const rank = this.skillRank(rt, msg.skillId);
       if (!rank) return this.reject(client, msg.requestId, "not-learned");
       if (p.disconnected || p.dashUntil > this.now) return this.reject(client, msg.requestId, "busy");
       if (!handsAllowCast(p,p.gear)) return this.reject(client,msg.requestId,"mage-no-target");
       const fire = msg.skillId === BURST.id;
-      if ((fire ? p.burstReadyAt : p.wingReadyAt) > this.now) return this.reject(client, msg.requestId, "cooldown");
+      const roots = msg.skillId === ROOTS.id;
+      if ((roots ? p.rootsReadyAt : fire ? p.burstReadyAt : p.wingReadyAt) > this.now) return this.reject(client, msg.requestId, "cooldown");
       if (!this.spendMp(rt, msg.skillId)) return this.reject(client, msg.requestId, REJECT_NO_MP);
-      if (fire) {
+      if (roots) {
+        this.castRoots(p,rank);
+      } else if (fire) {
         p.burstRank = rank;
         p.burstUntil = this.now + burstDurationMs(rank);
         p.burstReadyAt = this.now + FIRE_BURST.cooldownMs;
@@ -1588,6 +1591,20 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     this.restoreMp(rt, huntRefund(ranks) + (triple ? B.hunt.mp : 0));
   }
 
+  private castRoots(p:PlayerState, rank:number) {
+    p.rootShield = Math.ceil(p.maxHp * rootShieldPct(rank) / 100);
+    p.rootShieldUntil = this.now + ROOT_GUARD.shieldMs;
+    p.rootsReadyAt = this.now + ROOT_GUARD.cooldownMs;
+    // The client cannot select the centre or supply targets. Resistant mobs
+    // do not consume any of the four slots, even when closest to the caster.
+    const targets = [...this.monsterBrains.values()]
+      .filter(m => m.alive && !m.shielded && !m.def.boss &&
+        distance(p,m.state) <= ROOT_GUARD.radius && lineOfSight(this.cfg.sight,p,m.state))
+      .sort((a,b) => distance(p,a.state)-distance(p,b.state) || a.id.localeCompare(b.id))
+      .slice(0,ROOT_GUARD.targets);
+    for (const m of targets) m.root(this.now + ROOT_GUARD.holdMs);
+  }
+
   private applyDew(rt:PlayerRuntime, cast:CastProgress, hit:HitEvent) {
     const every=cast.dewEvery;
     cast.dewEvery=0; // The same cast is shared by every splash contact.
@@ -1691,6 +1708,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       p.paceUntil = tier ? p.guardUntil + 1000 * (tier === 2 ? B.pace.maxSeconds : B.pace.seconds) : 0;
       this.endGuard(rt);
     }
+    if (p.rootShield && this.now >= p.rootShieldUntil) p.rootShield = 0;
     if (p.rallyShield && this.now >= rt.rallyUntil) p.rallyShield = 0;
     if (p.paceUntil && this.now >= p.paceUntil) p.paceUntil = 0;
     if (p.disconnected) return;
@@ -1859,7 +1877,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     rt.brands.clear();
     rt.seeds.clear();
     rt.dewShots=0;
-    // Clear both Archer buff timers on death so they can be renewed after respawn.
+    rt.state.rootsReadyAt = rt.state.rootShieldUntil = rt.state.rootShield = 0;
+    // Clear Archer buff timers on death so they can be renewed after respawn.
     rt.state.wingReadyAt = rt.state.wingUntil = rt.state.wingRank = 0;
     rt.state.burstReadyAt = rt.state.burstUntil = rt.state.burstRank = 0;
     rt.state.downAt = this.now;
@@ -1938,8 +1957,11 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // (G4.20 ทีม H) สวิตช์ค่าพลังเปิด: DEF ของตัวละครลดดาเมจก่อน แล้วบัฟตั้งโล่/หัวใจเหล็กคูณต่อเหมือนเดิม (ปัดครั้งเดียวท้ายสุด)
     const raw = rt.growth.combatLive || rt.growth.gearBonus.def > 0 ? damage * defenseFactor(seatCombatStats(rt.growth, p.level).def) : damage;
     const amount = damage > 0 ? Math.max(1, Math.round(guardedDamage(raw, def) * (1 - resistance / 100))) : 0;
-    const absorbed = rt.rallyUntil > this.now ? Math.min(p.rallyShield, amount) : 0;
-    p.rallyShield -= absorbed;
+    const rootsAbsorbed = p.rootShieldUntil > this.now ? Math.min(p.rootShield, amount) : 0;
+    p.rootShield -= rootsAbsorbed;
+    const rallyAbsorbed = rt.rallyUntil > this.now ? Math.min(p.rallyShield, amount-rootsAbsorbed) : 0;
+    p.rallyShield -= rallyAbsorbed;
+    const absorbed = rootsAbsorbed + rallyAbsorbed;
     const dealt = Math.min(amount - absorbed, p.hp);
     p.hp -= dealt;
     rt.lastDamagedAt = this.now;

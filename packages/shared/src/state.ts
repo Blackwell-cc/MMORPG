@@ -50,6 +50,9 @@ export interface PlayerView {
   burstUntil?: number;
   burstReadyAt?: number;
   burstRank?: number;
+  rootShield?: number;
+  rootShieldUntil?: number;
+  rootsReadyAt?: number;
   rallyShield?: number;
   /**
    * (ลูกทีม ข เพิ่ม 14 ธ.ค.) เลเวลอาชีพ (Job Lv) ทุกคนเห็น · ค่าอื่นของระบบเติบโต (มานา สเตตัส แต้ม Job EXP)
@@ -92,6 +95,8 @@ export interface MonsterView {
   tauntUntil?: number;
   /** (G5.16) รหัสในห้องของผู้เล่นที่เรียก (เครื่องหมายเหนือมอน) · "" = ไม่มี */
   tauntBy?: string;
+  /** Anchored in place, still able to attack. */
+  rootUntil?: number;
 }
 
 export interface DropView {

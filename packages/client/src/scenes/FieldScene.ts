@@ -36,7 +36,7 @@ import { pickNearestInReach, skillReach } from "@upclass/shared/rules/combat.ts"
 import { WARRIOR_THRUST } from "@upclass/shared/data/warrior.ts";
 import { canPayMp, REJECT_NO_MP } from "@upclass/shared/rules/mana.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
-import { THORNS, ARCHER_THORNS, SEED, ARCHER_SEED, BURST, FIRE_BURST, ARCHER_RAIN, RAIN, BRAND, ARCHER_BRAND, ARCHER_SKILL_BOOK, WING_TIME, ARCHER_PIERCE, PIERCE, ARCHER_BASIC, WING, archerRange, wingFactor, ARCHER_VOLLEY, VOLLEY, TEMPEST, ARCHER_TEMPEST, rangedTrial } from "@upclass/shared/data/archer.ts";
+import { ROOTS, ROOT_GUARD, THORNS, ARCHER_THORNS, SEED, ARCHER_SEED, BURST, FIRE_BURST, ARCHER_RAIN, RAIN, BRAND, ARCHER_BRAND, ARCHER_SKILL_BOOK, WING_TIME, ARCHER_PIERCE, PIERCE, ARCHER_BASIC, WING, archerRange, wingFactor, ARCHER_VOLLEY, VOLLEY, TEMPEST, ARCHER_TEMPEST, rangedTrial } from "@upclass/shared/data/archer.ts";
 import { MAGE_BASIC, MAGE_PERIOD_MS, MAGE_RANGE } from "@upclass/shared/data/mage.ts";
 import { GAME_RULES, TUNING } from "../config/tuning.ts";
 import { reviveView } from "../logic/field-revive.ts";
@@ -965,6 +965,7 @@ export class FieldScene extends Phaser.Scene {
       r.sprite.setLifePose?.(this.poseOf(key, p));
       // (G16.8) ชุดบนตัวคนอื่นจาก PlayerState.gear (ทีม B · G7.16) · ยังไม่มีฟิลด์ = ชุดเริ่มต้น
       r.sprite.setMageTrial?.(!!p.mageTrial);
+      r.sprite.setRootShield?.((p.rootShieldUntil ?? 0)-this.serverNow,p.rootShield ?? 0);
       r.sprite.setArcherTrial?.(!!p.archerTrial, (p.wingUntil ?? 0) - this.serverNow, (p.burstUntil ?? 0) - this.serverNow, p.burstRank);
       r.sprite.setGear?.(gearOfRemote(p));
       // (V108) บัฟตั้งโล่ของคนอื่น · ระดับภาพจาก guardDefPct
@@ -1052,6 +1053,7 @@ export class FieldScene extends Phaser.Scene {
     if ((dir.x !== 0 || dir.y !== 0) && now >= this.facingLockedUntil && pose.kind === "alive") this.selfFacing = Math.atan2(dir.y, dir.x);
     const s = this.self.sprite;
     s.setMageTrial?.(!!mine.mageTrial);
+    s.setRootShield?.((mine.rootShieldUntil ?? 0)-this.serverNow,mine.rootShield ?? 0);
     s.setArcherTrial?.(!!mine.archerTrial, (mine.wingUntil ?? 0) - this.serverNow, (mine.burstUntil ?? 0) - this.serverNow, mine.burstRank);
     s.setPosition(this.predictor.x, this.predictor.y);
     s.setFacing(this.selfFacing);
@@ -1095,6 +1097,7 @@ export class FieldScene extends Phaser.Scene {
       // (G6.10) โล่และสตันจากสถานะห้อง · สตัน = ท่าที่ง้างอยู่ถูกยกเลิก (ห้องไม่ส่งฮิตตามมา) ลบวงเตือน
       r.sprite.setShield?.(m.shield ?? 0, m.shieldMax ?? 0);
       const stunLeft = (m.stunUntil ?? 0) - this.serverNow;
+      r.sprite.setRoot?.((m.rootUntil ?? 0)-this.serverNow);
       r.sprite.setStun?.(stunLeft > 0 ? stunLeft : 0);
       if (m.mode === "stunned") this.cancelTelegraphsOf(key);
     });
@@ -1206,6 +1209,7 @@ export class FieldScene extends Phaser.Scene {
 
   /** หน้าคูลดาวน์ของสกิลบนแถบลัด · (G5.19) คูลดาวน์แยกท่าตามที่เซิร์ฟเวอร์ยืนยัน */
   private skillCooldownFace(skillId: string): CooldownFace {
+    if (skillId===ROOTS.id) return cooldownFace(Math.min(ROOT_GUARD.cooldownMs,(this.rangedPlayer()?.rootsReadyAt ?? 0)-this.serverNow),ROOT_GUARD.cooldownMs);
     if (skillId===BURST.id) return cooldownFace(Math.min(FIRE_BURST.cooldownMs,(this.rangedPlayer()?.burstReadyAt ?? 0)-this.serverNow),FIRE_BURST.cooldownMs);
     if (skillId===WING.id) return cooldownFace(Math.min(WING_TIME.cooldownMs,(this.rangedPlayer()?.wingReadyAt ?? 0)-this.serverNow),WING_TIME.cooldownMs);
     if (skillId===TEMPEST.id) return cooldownFace(this.tempestReady-this.serverNow,ARCHER_TEMPEST.cooldownMs);
@@ -1243,10 +1247,10 @@ export class FieldScene extends Phaser.Scene {
     if (this.town || this.hud.windowOpen?.() || document.hidden) return;
     const skill = ARCHER_SKILL_BOOK.get(id);
     if (!skill || skill.kind === "passive" || !this.knownSkillRanks?.[id]) return;
-    if (id === WING.id || id === BURST.id) {
+    if (id === WING.id || id === BURST.id || id === ROOTS.id) {
       const me = this.rangedPlayer();
       if (!me?.archerTrial || me.hp <= 0 || (me.dashUntil ?? 0) > this.serverNow) return;
-      if (((id===BURST.id ? me.burstReadyAt : me.wingReadyAt) ?? 0) > this.serverNow) return;
+      if (((id===ROOTS.id ? me.rootsReadyAt : id===BURST.id ? me.burstReadyAt : me.wingReadyAt) ?? 0) > this.serverNow) return;
       if ((this.knownMp ?? 0) < skill.mpCost) return this.hud.notice("มานาไม่พอสำหรับ"+skill.name, "info");
       this.link.sendAttack({kind:"skill",skillId:id,requestId:this.newRequestId(),aimX:0,aimY:0});
       return;
@@ -2247,6 +2251,8 @@ export class FieldScene extends Phaser.Scene {
     }
     const left = Math.max(0, this.gate.skillReadyAtServer() - this.serverNow);
     this.hud.setSkillText(left > 0 ? TH.skillWait(formatSeconds(left)) : TH.skillReady, left === 0);
+    this.hud.setRootsStatus?.(mine?.archerTrial && !this.town ? this.knownSkillRanks?.[ROOTS.id] ?? 0 : 0,
+      (mine?.rootShieldUntil ?? 0)-this.serverNow,mine?.rootShield ?? 0);
     this.hud.setBurstStatus?.(mine?.archerTrial && !this.town ? mine.burstRank ?? 0 : 0,(mine?.burstUntil ?? 0)-this.serverNow);
     const wingMs = (mine?.wingUntil ?? 0) - this.serverNow;
     this.hud.setWingStatus?.(mine?.archerTrial && !this.town ? mine.wingRank ?? 0 : 0,wingMs);

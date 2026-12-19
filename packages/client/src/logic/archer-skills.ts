@@ -1,5 +1,5 @@
 // G5.34 • The planner and the live board share the first skill and its rank curve.
-import { DEW, DEW_RESTORE, dewInterval, THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, SEED_POD, seedPercent, burstDurationMs, BURST, FIRE_BURST, burstPercent, EMBER, emberPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, rainPercent, ARCHER_BRAND, BRAND, FIRE_BRAND, brandPercent, WING, WING_TIME, wingPercent, ARCHER_PIERCE, PIERCE, PIERCE_PATH, piercePercent, TEMPEST, ARCHER_TEMPEST, STORM, tempestPercent, VOLLEY, VOLLEY_ECHO, volleyPercent } from "@upclass/shared/data/archer.ts";
+import { ROOTS, ROOT_GUARD, rootShieldPct, DEW, DEW_RESTORE, dewInterval, THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, SEED_POD, seedPercent, burstDurationMs, BURST, FIRE_BURST, burstPercent, EMBER, emberPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, rainPercent, ARCHER_BRAND, BRAND, FIRE_BRAND, brandPercent, WING, WING_TIME, wingPercent, ARCHER_PIERCE, PIERCE, PIERCE_PATH, piercePercent, TEMPEST, ARCHER_TEMPEST, STORM, tempestPercent, VOLLEY, VOLLEY_ECHO, volleyPercent } from "@upclass/shared/data/archer.ts";
 
 export const ARCHER_PATHS = [
   ["volley", "pierce", "wing", "tempest"],
@@ -76,9 +76,9 @@ export const ARCHER_SKILLS: Record<ArcherId, ArcherSkill> = {
   dew: { ...passive, name:DEW.name, max:DEW.maxRank, cost:DEW.mpCost,
     effect: `ศรฝังเมล็ดหรือหนามบานสะพรั่งโดนหลายตัวนับ 1 ชุด ครบแล้วฟื้น HP ${DEW_RESTORE.hpPct}% ของค่าสูงสุด และ MP ${DEW_RESTORE.mp}`,
     value: r => `ฟื้นทุก ${dewInterval(r)} ชุดที่โดน` },
-  roots: { ...buff, kind: "กดใช้", name: "รากโอบกาย",
-    effect: "ตรึงศัตรูรอบตัวสูงสุด 4 ตัวนาน 1.5 วินาที พร้อมสร้างโล่ 4 วินาที ยังได้โล่แม้บอสต้านการตรึง",
-    value: r => `โล่ ${2+2*r}% ของ HP สูงสุด` },
+  roots: { ...buff, kind: "กดใช้", name:ROOTS.name, max:ROOTS.maxRank, cost:ROOTS.mpCost, cooldown:ROOT_GUARD.cooldownMs/1000,
+    effect: `ตรึงมอนใกล้ตัว ${ROOT_GUARD.targets} ตัว ${ROOT_GUARD.holdMs/1000} วิ มอนยังตีได้ บอสต้านราก ได้โล่ ${ROOT_GUARD.shieldMs/1000} วิแม้ไม่มีเป้า`,
+    value: r => `โล่ ${rootShieldPct(r)}% ของ HP สูงสุด` },
 };
 
 export const ARCHER_BASES = ARCHER_PATHS.map(path => path[0]);
@@ -121,6 +121,7 @@ export function requirements(id: ArcherId, plan: ArcherPlan): Requirement[] {
   for (const [first, area, supportId, special] of ARCHER_PATHS) {
     if (id === area) return [at(first, id === RAIN.codexId ? RAIN.needs.rank : id === THORNS.codexId ? THORNS.needs.rank : PIERCE.needs.rank)];
     if (id === supportId) return [at(first, id === WING.codexId ? WING.needs.rank : id === EMBER.codexId ? EMBER.needs.rank : DEW.needs.rank)];
+    if (id === ROOTS.codexId) return [at("thorns",ROOTS.needs.rank), at("dew",ROOTS.alsoNeeds.rank)];
     if (id === BURST.codexId) return [at("rain",BURST.needs.rank), at("ember",BURST.alsoNeeds.rank)];
     if (id === special) return id === TEMPEST.codexId ? [at(area,TEMPEST.needs.rank), at(supportId,TEMPEST.alsoNeeds.rank)] : [at(area, 1), at(supportId, 1)];
   }

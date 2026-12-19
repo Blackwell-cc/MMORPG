@@ -253,3 +253,20 @@ test("Thorns pairs with Seed without replacing Burst, a potion or a full bar",()
   assert.equal(full.keyOfSkill("archer.burst"),"7");
   assert.equal(full.keyOfSkill("archer.seed"),"8");
 });
+
+test("Roots takes slot 6 beside Thorns and Seed without replacing assigned keys or potions",()=>{
+  const db=memory(), ranks={"archer.volley":1,"archer.brand":1,"archer.seed":3,"archer.thorns":1,"archer.dew":1,"archer.roots":3};
+  const h=new HotbarItems(db,"archer.roots");
+  h.syncArcher(ranks);
+  assert.equal(h.keyOfSkill("archer.roots"),"6");
+  assert.equal(h.keyOfSkill("archer.dew"),undefined);
+  assert.ok(h.move("6","2"));
+  const again=new HotbarItems(db,"archer.roots");
+  again.syncArcher(ranks);
+  assert.equal(again.keyOfSkill("archer.roots"),"2");
+  const reserved=new HotbarItems(db,"archer.leaves");
+  reserved.assign("6",S);
+  reserved.syncArcher(ranks);
+  assert.equal(reserved.keyOfSkill("archer.roots"),"4");
+  assert.equal(reserved.get("6"),S);
+});

@@ -47,6 +47,7 @@ export type LifePose = { kind: "alive" } | { kind: "down"; elapsedMs: number } |
 
 export interface PlayerSprite {
   setMageTrial?(enabled: boolean): void;
+  setRootShield?(remainingMs:number, shield:number): void;
   setArcherTrial?(enabled: boolean, wingMs?: number, burstMs?:number, burstRank?:number): void;
   setPosition(x: number, y: number): void;
   /** ทิศที่หัน เรเดียน */
@@ -91,6 +92,7 @@ export interface MonsterSprite {
   /** (G5.19 แชมป์) มอนถูกคำรามเรียก (MonsterView.tauntUntil > เวลาเซิร์ฟเวอร์) ส่งทุกเฟรม · ภาพเครื่องหมายเหนือหัว */
   setTaunted?(taunted: boolean): void;
   /** (G6.10 แชมป์ เพิ่ม) โล่จาก MonsterView.shield/shieldMax · shieldMax 0 = ไม่มีโล่ */
+  setRoot?(remainingMs:number): void;
   setShield?(shield: number, shieldMax: number): void;
   /** (G6.10 แชมป์ เพิ่ม) สตันที่เหลือ (ms) = MonsterView.stunUntil - เวลาเซิร์ฟเวอร์ตอนนี้ · 0 = ไม่สตัน */
   setStun?(leftMs: number): void;
@@ -493,6 +495,7 @@ export interface HudView {
   setSkillSlots?(faces: SkillSlotFace[]): void;
   /** (ลูกทีม ง เฟส 2) ผู้เล่นลากสกิลลงช่อง/ออกจากช่อง · from "skill" = จากหน้าต่างสกิล · อื่น ๆ = ปุ่มช่องเดิม · to undefined = ปล่อยนอกช่อง */
   onArcherSkill?(handler: (skillId:string) => void): void;
+  setRootsStatus?(rank:number, activeMs:number, shield:number): void;
   setBurstStatus?(rank:number, activeMs:number): void;
   setWingStatus?(rank:number, activeMs:number): void;
   onSkillSlotDrop?(handler: (drop: { from: string; skillId: string; to: string | undefined }) => void): void;

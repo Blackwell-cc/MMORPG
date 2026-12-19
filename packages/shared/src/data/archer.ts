@@ -139,8 +139,17 @@ export const DEW = {
 export const DEW_RESTORE = {hpPct:1,mp:1} as const;
 export const dewInterval = (rank:number) => rank>0 ? 11-2*Math.min(rank,DEW.maxRank) : 0;
 
+// G5.66 • An instant defensive cast around the Archer. The shield is independent of target count.
+export const ROOTS = {
+  id:"archer.roots", codexId:"roots", name:"รากโอบกาย", kind:"buff",
+  startRank:0, maxRank:3, needs:{skillId:THORNS.id,rank:1}, alsoNeeds:{skillId:DEW.id,rank:1},
+  mpCost:8, inGame:true,
+} as const satisfies SkillDef;
+export const ROOT_GUARD = {radius:220, targets:4, holdMs:1500, shieldMs:4000, cooldownMs:10000} as const;
+export const rootShieldPct = (rank:number) => rank>0 ? 2+2*Math.min(rank,ROOTS.maxRank) : 0;
+
 export const ARCHER_SKILL_BOOK: ReadonlyMap<string, SkillDef> = new Map<string, SkillDef>([
-  [VOLLEY.id, VOLLEY], [PIERCE.id, PIERCE], [WING.id, WING], [TEMPEST.id, TEMPEST], [BRAND.id, BRAND], [RAIN.id, RAIN], [EMBER.id, EMBER], [BURST.id, BURST], [SEED.id, SEED], [THORNS.id, THORNS], [DEW.id, DEW],
+  [VOLLEY.id, VOLLEY], [PIERCE.id, PIERCE], [WING.id, WING], [TEMPEST.id, TEMPEST], [BRAND.id, BRAND], [RAIN.id, RAIN], [EMBER.id, EMBER], [BURST.id, BURST], [SEED.id, SEED], [THORNS.id, THORNS], [DEW.id, DEW], [ROOTS.id, ROOTS],
 ]);
 export const ARCHER_VOLLEY = {
   ...ARCHER_BASIC, moveId: VOLLEY.id, name: VOLLEY.name, durationMs: 600, cooldownMs: 0,

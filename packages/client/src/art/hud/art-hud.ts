@@ -51,7 +51,7 @@ import { D2Shop } from "../../ui/shop-d2.ts";
 import { HotbarDrag, isItemSource, itemIconImage, type DragSource } from "../../ui/hotbar-drag.ts";
 import { ART as archerArt, liveSkills as archerSkills, setArcherIcon } from "../../ui/archer-skill-board.ts";
 import { buffTime } from "../../logic/buff-time.ts";
-import { THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, SEED_POD, burstDurationMs, BURST, FIRE_BURST, burstPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, BRAND, ARCHER_BRAND, FIRE_BRAND, WING, WING_TIME, wingPercent, TEMPEST, ARCHER_TEMPEST, STORM, VOLLEY, PIERCE, PIERCE_PATH, ARCHER_PIERCE } from "@upclass/shared/data/archer.ts";
+import { ROOTS, ROOT_GUARD, rootShieldPct, THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, SEED_POD, burstDurationMs, BURST, FIRE_BURST, burstPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, BRAND, ARCHER_BRAND, FIRE_BRAND, WING, WING_TIME, wingPercent, TEMPEST, ARCHER_TEMPEST, STORM, VOLLEY, PIERCE, PIERCE_PATH, ARCHER_PIERCE } from "@upclass/shared/data/archer.ts";
 import { canAssign, HOTBAR_KEYS, type ItemSlotFace, type SkillSlotFace } from "../../logic/hotbar-items.ts";
 import { HUD_ASSETS, ensureHudStyle, hudFontsReady, hudImage, mapArt, type HudAsset } from "./assets.ts";
 import { mapPictureBitmap, hasMapPicture } from "../ui/map-picture.ts";
@@ -374,6 +374,7 @@ export class ArtHud implements HudView {
   private tempestIcon?: HTMLImageElement;
   private archerRanks:Record<string,number> = {};
   private readonly wingStatus: HTMLElement;
+  private readonly rootsStatus: HTMLElement;
   private readonly burstStatus: HTMLElement;
   private archerPress?: (skillId:string) => void;
   onArcherSkill(handler: (skillId:string) => void) { this.archerPress = handler; }
@@ -440,7 +441,7 @@ export class ArtHud implements HudView {
     // ช่องลัด + AUTO
     this.hotbar = new CanvasPanel(this.root, HOTBAR_FRAME, V34.hotbar.anchor, "hotbar");
     // Only active effects live above the normal eight slots.
-    const buffIcon = (id:"wing"|"burst", offset:number) => {
+    const buffIcon = (id:"wing"|"burst"|"roots", offset:number) => {
       const status=el("div","ahud-buff",this.hotbar.el);
       status.hidden=true;
       status.tabIndex=0;
@@ -456,6 +457,7 @@ export class ArtHud implements HudView {
     };
     this.wingStatus=buffIcon(WING.codexId,0);
     this.burstStatus=buffIcon(BURST.codexId,66);
+    this.rootsStatus=buffIcon(ROOTS.codexId,132);
     this.tip = el("div", "ahud-tip", this.hotbar.el);
     this.tip.hidden = true;
     SLOTS.forEach((d, i) => this.makeSlotButton(d, i));
@@ -625,9 +627,14 @@ export class ArtHud implements HudView {
       `ยิงปกติ +${FIRE_BURST.basicBonusPct}%\nทุกท่าที่สังหารมอนทำให้ระเบิด\nดาเมจ ${burstPercent(rank)}% · สูงสุด ${FIRE_BURST.targets} ตัว · 1 ครั้ง/วิ`);
   }
 
+  setRootsStatus(rank:number, activeMs:number, shield:number): void {
+    this.buffStatus(this.rootsStatus, ROOTS.name, rank, shield>0 ? activeMs : 0, ROOT_GUARD.shieldMs,
+      "โล่เหลือ "+shield+" หน่วย\nตรึงได้สูงสุด "+ROOT_GUARD.targets+" ตัว นาน "+ROOT_GUARD.holdMs/1000+" วิ");
+  }
+
   private buffStatus(status:HTMLElement, name:string, rank:number, remaining:number, duration:number, bonus:string) {
     const activeMs=Math.max(0,Math.min(remaining,duration));
-    const key=rank + "/" + Math.ceil(activeMs/100);
+    const key=rank + "/" + Math.ceil(activeMs/100) + "/" + bonus;
     if(status.dataset.timer===key) return;
     status.dataset.timer=key;
     status.hidden=!rank || activeMs<=0;
@@ -760,7 +767,7 @@ export class ArtHud implements HudView {
   setCombatAvailable(available: boolean): void {
     if (available === this.combat) return;
     this.combat = available;
-    for(const status of [this.wingStatus,this.burstStatus]) {
+    for(const status of [this.wingStatus,this.burstStatus,this.rootsStatus]) {
       if(!available) status.hidden=true;
       delete status.dataset.timer;
     }
@@ -1475,6 +1482,7 @@ export class ArtHud implements HudView {
         const rank = this.archerRanks[def.id] ?? 0;
         const info = def.id===WING.id ? `ระยะยิงและความเร็วเดิน +${wingPercent(rank)}% นาน ${WING_TIME.durationMs/1000} วิ`
           : def.id===BURST.id ? `ยิงปกติ +${FIRE_BURST.basicBonusPct}% · ยิงมอนตาย ระเบิด ${burstPercent(rank)}% · ${burstDurationMs(rank)/1000} วิ`
+          : def.id===ROOTS.id ? `ตรึง ${ROOT_GUARD.targets} ตัว ${ROOT_GUARD.holdMs/1000} วิ · โล่ ${rootShieldPct(rank)}% นาน ${ROOT_GUARD.shieldMs/1000} วิ · รอ ${ROOT_GUARD.cooldownMs/1000} วิ`
           : def.id===THORNS.id ? `สูงสุด ${THORN_BLOOM.targets} ตัว · ปกติ ${thornPercent(rank,false)}% · ใช้เมล็ด ${thornPercent(rank,true)}% · รอ ${ARCHER_THORNS.cooldownMs/1000} วิ`
           : def.id===SEED.id ? `ฝังเมล็ด ${SEED_POD.markMs/1000} วิ · สูงสุด ${SEED_POD.targets} ตัว · กดค้างยิงซ้ำ`
           : def.id===TEMPEST.id ? `พายุสูงสุด ${STORM.targets} ตัว · รอ ${ARCHER_TEMPEST.cooldownMs/1000} วิ`

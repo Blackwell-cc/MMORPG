@@ -182,3 +182,15 @@ test("Dew requires Seed 3, costs no MP and restores more often at each rank",()=
   assert.equal(available({...initialPlan(),seed:3},"dew"),true);
   assert.deepEqual([1,2,3].map(ARCHER_SKILLS.dew.value),["ฟื้นทุก 9 ชุดที่โดน","ฟื้นทุก 7 ชุดที่โดน","ฟื้นทุก 5 ชุดที่โดน"]);
 });
+
+test("Roots has two plant prerequisites and the same shield and timing as the field",()=>{
+  const plan={...initialPlan(),seed:3,thorns:1,dew:1};
+  assert.equal(available(plan,"roots"),true);
+  assert.equal(available({...plan,thorns:0},"roots"),false);
+  assert.equal(available({...plan,dew:0},"roots"),false);
+  const def=ARCHER_SKILLS.roots;
+  assert.equal(def.max,3);
+  assert.equal(def.cooldown,10);
+  assert.equal(def.cost,8);
+  assert.deepEqual([1,2,3].map(def.value),["โล่ 4% ของ HP สูงสุด","โล่ 6% ของ HP สูงสุด","โล่ 8% ของ HP สูงสุด"]);
+});
