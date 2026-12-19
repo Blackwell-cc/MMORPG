@@ -48,6 +48,7 @@ import { AutoWalk, type AutoWalkHost } from "./auto-walk.ts";
 import { WalkMarkers } from "../logic/walk-marker.ts";
 import { equipmentClassOf, activeEquipment, handsAllowCast } from "@upclass/shared/data/equipment.ts";
 import { gearOfEquipped, gearOfRemote } from "../logic/warrior-look.ts";
+import { journalEntries } from "../logic/quest-journal.ts";
 import { KeyTaps } from "../logic/key-taps.ts";
 import { facesNearest, isSkillMove, SKILL_KEYS, thrustPoint, wardRankOf, type ThrustPath } from "../logic/warrior-skills.ts";
 import type { CollisionWorld } from "@upclass/shared/rules/collision.ts";
@@ -506,7 +507,7 @@ export class FieldScene extends Phaser.Scene {
       if (!me) return undefined;
       return this.world.outfitPortrait?.()?.url ?? (rangedTrial(me) ? this.world.rangedPortrait?.(!!me.archerTrial)?.url : undefined);
     });
-    this.board = new QuestBoard(host);
+    this.board = new QuestBoard(host, () => journalEntries(this.tutorial?.flow.event, this.mainQuest?.view));
     this.transferScreen = new TransferScreen(host);
     this.naming = new NameControl(host, {
       link: this.link,
@@ -727,7 +728,10 @@ export class FieldScene extends Phaser.Scene {
       l.on("roomChanged", () => {this.tutorial?.onReconnected();this.mainQuest?.reconnect();}),
       l.on("mainQuest", e => {this.mainQuest?.receive(e);if(this.board?.isOpen)this.board.update(this.questTrackerLines());}),
       l.on("mainQuestResult", e => this.mainQuest?.result(e)),
-      l.on("tutorial", (e) => this.tutorial?.onTutorial(e)),
+      l.on("tutorial", (e) => {
+        this.tutorial?.onTutorial(e);
+        if (this.board?.isOpen) this.board.update(this.questTrackerLines());
+      }),
       l.on("tutorialResult", (e) => this.tutorial?.onResult(e)),
       l.on("action", (e) => this.onAction(e)),
       l.on("mageBolt", (e) => { if (!document.hidden) this.world.rangedBolt?.(e, Math.max(0, this.serverNow-e.launchedAt)); }),
@@ -1528,6 +1532,7 @@ export class FieldScene extends Phaser.Scene {
       this.board?.close();
       this.closeShop();
     }
+    if (this.board?.isOpen) return;
     if (this.keyTaps.take("E") && !esc) {
       if (this.talk?.isOpen) this.talk.next();
       else if (this.mainQuest?.near) this.mainQuest.press();
