@@ -1,5 +1,5 @@
 // G5.34 • The planner and the live board share the first skill and its rank curve.
-import { ARCHER_BRAND, BRAND, FIRE_BRAND, brandPercent, WING, WING_TIME, wingPercent, ARCHER_PIERCE, PIERCE, PIERCE_PATH, piercePercent, TEMPEST, ARCHER_TEMPEST, STORM, tempestPercent, VOLLEY, VOLLEY_ECHO, volleyPercent } from "@upclass/shared/data/archer.ts";
+import { RAIN, ARCHER_RAIN, FIRE_RAIN, rainPercent, ARCHER_BRAND, BRAND, FIRE_BRAND, brandPercent, WING, WING_TIME, wingPercent, ARCHER_PIERCE, PIERCE, PIERCE_PATH, piercePercent, TEMPEST, ARCHER_TEMPEST, STORM, tempestPercent, VOLLEY, VOLLEY_ECHO, volleyPercent } from "@upclass/shared/data/archer.ts";
 
 export const ARCHER_PATHS = [
   ["volley", "pierce", "wing", "tempest"],
@@ -58,9 +58,9 @@ export const ARCHER_SKILLS: Record<ArcherId, ArcherSkill> = {
   brand: { ...main, name:BRAND.name, max:BRAND.maxRank, cost:BRAND.mpCost, cooldown:ARCHER_BRAND.cooldownMs/1000,
     effect: `ระเบิดเมื่อกระทบ รัศมี ${FIRE_BRAND.radius} หน่วย รวมสูงสุด ${FIRE_BRAND.targets} ตัว รอบข้างรับ ${FIRE_BRAND.splashPct}% ของเป้าหลัก ติดรอยไหม้ ${FIRE_BRAND.markMs/1000} วิ`,
     value: r => `เป้าหลัก ${brandPercent(r)}% · รอบข้าง ${+(brandPercent(r)*FIRE_BRAND.splashPct/100).toFixed(1)}%` },
-  rain: { ...group, name: "ฝนศรสีชาด",
-    effect: "ยิงศรตกเป็นวงตรงจุดที่เป้ายืนตอนปล่อย โจมตี 2 ระลอก สูงสุด 4 ตัว",
-    value: r => `2 × ${30+2*r}%  ·  รวม ${60+4*r}% ต่อเป้า` },
+  rain: { ...group, name:RAIN.name, max:RAIN.maxRank, cost:RAIN.mpCost, cooldown:ARCHER_RAIN.cooldownMs/1000,
+    effect: `ฝนศรตก ${FIRE_RAIN.waves} ระลอกตรงจุดเล็งตอนปล่อย รัศมี ${FIRE_RAIN.radius} หน่วย สูงสุด ${FIRE_RAIN.targets} ตัว ออกจากวงเพื่อหลบได้`,
+    value: r => `${FIRE_RAIN.waves} × ${rainPercent(r)}%  ·  รวม ${FIRE_RAIN.waves*rainPercent(r)}% ต่อเป้า` },
   ember: { ...passive, name: "เชื้อใต้เถ้า",
     effect: "เมื่อท่าโจมตีในสายนี้โดนเป้าที่มีรอยไหม้อยู่ก่อน เพิ่มดาเมจครั้งเดียวต่อเป้าต่อชุด",
     value: r => `บวก ${5*r}% ของศรปกติ` },
@@ -119,7 +119,7 @@ export function requirements(id: ArcherId, plan: ArcherPlan): Requirement[] {
     some(supports, 2, "สกิลเสริม"),
   ];
   for (const [first, area, supportId, special] of ARCHER_PATHS) {
-    if (id === area) return [at(first, 2)];
+    if (id === area) return [at(first, id === RAIN.codexId ? RAIN.needs.rank : 2)];
     if (id === supportId) return [at(first, id === WING.codexId ? WING.needs.rank : 3)];
     if (id === special) return id === TEMPEST.codexId ? [at(area,TEMPEST.needs.rank), at(supportId,TEMPEST.alsoNeeds.rank)] : [at(area, 1), at(supportId, 1)];
   }

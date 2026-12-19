@@ -69,11 +69,13 @@ const BLAST_SECONDS=.56;
 // One world-space blast per arrow. Keep the footprint centred on the server's
 // impact point even when the target dies or moves out of the ring.
 function explosion(c:Ctx,u:number,calm:boolean) {
-  const radius=FIRE_BRAND.radius;
+  // Authoring space includes the core, shock front and fragments. Scale all of them together.
+  const radius=210;
+  c.save();
+  c.scale(FIRE_BRAND.radius/radius,FIRE_BRAND.radius/radius);
   const expansion=1-(1-Math.min(1,u*1.72))**3;
   const r=radius*(calm ? 1 : .13+.87*expansion);
   const fade=Math.min(1,(1-u)*1.8);
-  c.save();
   c.globalAlpha*=fade*(calm ? .6 : 1);
   // A transparent rim leaves the pack and its damage numbers legible.
   const wave=c.createRadialGradient(0,0,0,0,0,r);

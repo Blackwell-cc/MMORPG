@@ -161,10 +161,10 @@ test("หน้าช่องสกิล: ชื่อไทย คูลด�
 test("Archer learns into free slots, keeps potions, swaps keys and remembers removals independently",()=>{
   const db=memory();
   const slot="archer.hunter";
-  const ranks={"archer.volley":1,"archer.pierce":1,"archer.wing":1,"archer.tempest":1,"archer.brand":1};
+  const ranks={"archer.volley":1,"archer.pierce":1,"archer.wing":1,"archer.tempest":1,"archer.brand":2,"archer.rain":1};
   const h=new HotbarItems(db,slot);
   h.syncArcher(ranks);
-  assert.deepEqual(HOTBAR_KEYS.slice(0,5).map(k=>h.entry(k)?.id),Object.keys(ranks));
+  assert.deepEqual(HOTBAR_KEYS.slice(0,6).map(k=>h.entry(k)?.id),Object.keys(ranks));
   assert.ok(h.move("3","1"));
   assert.ok(h.clear("4"));
   h.syncArcher(ranks);
@@ -186,4 +186,10 @@ test("Archer learns into free slots, keeps potions, swaps keys and remembers rem
   assert.equal(fresh.get("5"),M);
   assert.ok(fresh.keyOfSkill("archer.wing"));
   assert.ok(fresh.keyOfSkill("archer.brand"));
+  assert.ok(fresh.keyOfSkill("archer.rain"));
+  const potions=new HotbarItems(db,"archer.potions");
+  potions.assign("6",S);
+  potions.syncArcher(ranks);
+  assert.equal(potions.get("6"),S);
+  assert.equal(potions.keyOfSkill("archer.rain"),"8");
 });

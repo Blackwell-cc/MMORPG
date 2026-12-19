@@ -1,5 +1,5 @@
 import type { ActionEvent, MageBoltEvent } from "@upclass/shared";
-import { BRAND, ARCHER_BRAND, TEMPEST, ARCHER_PIERCE, PIERCE, PIERCE_PATH, ARCHER_BASIC, ARCHER_VOLLEY, VOLLEY, ARCHER_SCALE as scale, ARCHER_SPEED, SHAFT } from "@upclass/shared/data/archer.ts";
+import { RAIN, BRAND, ARCHER_BRAND, TEMPEST, ARCHER_PIERCE, PIERCE, PIERCE_PATH, ARCHER_BASIC, ARCHER_VOLLEY, VOLLEY, ARCHER_SCALE as scale, ARCHER_SPEED, SHAFT } from "@upclass/shared/data/archer.ts";
 import { AIM_HEIGHT } from "@upclass/shared/data/mage.ts";
 import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import type { WarriorView } from "./warrior.ts";
@@ -7,6 +7,7 @@ import type { SlimeView } from "./slime.ts";
 import type { WorldImages } from "./assets.ts";
 import { outfitLayers } from "./outfit-layers.ts";
 import { drawTempest, type StormFlight, wingGust, windSeal, windDraw, windFlight, windBurst } from "./archer-wind.ts";
+import { drawRain } from "./archer-rain.ts";
 import { FireArt, fireFlight, fireDraw, type FireContact } from "./archer-fire.ts";
 import { UNIT } from "./units.ts";
 
@@ -108,6 +109,7 @@ function drawWindArrow(c: Ctx, w: WindArrow, now: number, calm: boolean) {
 export class ArcherArt {
   private bodies = new Map<string, Body>();
   private fire = new FireArt();
+  private rains = new Map<string,StormFlight>();
   private storms = new Map<string,StormFlight>();
   private wind = new Map<string, WindArrow>();
   private shots = new Map<string, Shot>();
@@ -168,9 +170,13 @@ export class ArcherArt {
   }
   cast(e: ActionEvent, start: number) {
     const b = this.bodies.get(e.actorId);
-    if (b && e.targetId) b.cast = { start, target:e.targetId, id:e.actionId, fire:e.moveId===BRAND.id, volley:e.moveId === VOLLEY.id, pierce:e.moveId === PIERCE.id || e.moveId === TEMPEST.id };
+    if (b && e.targetId) b.cast = { start, target:e.targetId, id:e.actionId, fire:e.moveId===BRAND.id || e.moveId===RAIN.id, volley:e.moveId === VOLLEY.id, pierce:e.moveId === PIERCE.id || e.moveId === TEMPEST.id };
   }
   launch(e: MageBoltEvent, start: number, monsters: Map<string,SlimeView>) {
+    if (e.rain) {
+      this.rains.set(e.actionId,{...e.rain,bow:{x:e.x,y:e.y},start});
+      return;
+    }
     if (e.tempest) {
       this.storms.set(e.actionId,{...e.tempest, bow:{x:e.x,y:e.y}, start});
       this.flashes.push({x:e.x,y:e.y,at:start,pierce:true,angle:Math.atan2(e.tempest.y-e.y,e.tempest.x-e.x)});
@@ -196,7 +202,7 @@ export class ArcherArt {
       this.fire.impact(targetId,t ? aim(t) : undefined,fire,now,hitIndex>0);
       return;
     }
-    if (this.storms.has(action)) return;
+    if (this.storms.has(action) || this.rains.has(action)) return;
     const w = this.wind.get(action);
     if (w) {
       const t = targetId && monsters.get(targetId);
@@ -230,8 +236,11 @@ export class ArcherArt {
   }
 
   stormGround(c:Ctx, now:number, calm:boolean) {
-    if (!this.storms.size) return;
+    if (!this.rains.size && !this.storms.size) return;
     c.save(); c.scale(1/UNIT,1/UNIT);
+    for (const [id,f] of this.rains) {
+      if (!drawRain(c,f,now,calm,true)) this.rains.delete(id);
+    }
     for (const [id,f] of this.storms) {
       if (!drawTempest(c,f,now,calm,true)) this.storms.delete(id);
     }
@@ -302,7 +311,7 @@ export class ArcherArt {
   }
 
   front(c: Ctx, now: number, calm: boolean, monsters: Map<string,SlimeView>) {
-    if (!rig || (!this.fire.active && !this.shots.size && !this.storms.size && !this.wind.size && !this.flashes.length && !this.impacts.length && !this.forks.length)) return;
+    if (!rig || (!this.fire.active && !this.rains.size && !this.shots.size && !this.storms.size && !this.wind.size && !this.flashes.length && !this.impacts.length && !this.forks.length)) return;
     const { arrow, release, strike, wake } = rig;
     c.save(); c.scale(1/UNIT,1/UNIT);
     const local = (b:Point & {angle:number}, unit=scale) => {
@@ -312,6 +321,7 @@ export class ArcherArt {
       const m=monsters.get(id);
       return m && m.hp>0 ? aim(m) : undefined;
     });
+    for (const rain of this.rains.values()) drawRain(c,rain,now,calm,false);
     for (const storm of this.storms.values()) drawTempest(c,storm,now,calm,false);
     for (const [id,flight] of this.wind) {
       if (!drawWindArrow(c,flight,now,calm)) this.wind.delete(id);

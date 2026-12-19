@@ -1,4 +1,4 @@
-// Start tools/archer-playtest.mts --blast (or --brand). Add --line to both commands to check the clustered pack.
+// Start tools/archer-playtest.mts --rain (or --blast/--brand). Use --shower to focus on slot 6. Add --line to both commands to check the clustered pack.
 // Gameplay via keyboard and mouse, debug surface only for observations.
 const { chromium } = require("node:module").createRequire(require.resolve("../previews/npc-motion-v71/package.json"))("playwright");
 const assert = require("node:assert/strict");
@@ -7,7 +7,9 @@ const output = process.env.G534_OUTPUT;
 const slot = "test" + Date.now().toString(36);
 const line=process.argv.includes("--line");
 const blast=process.argv.includes("--blast");
-const offset = Number(line)+(blast?2:0);
+const rain=process.argv.includes("--rain");
+const shower=rain && process.argv.includes("--shower");
+const offset = Number(line)+(rain?4:blast?2:0);
 const url = `http://127.0.0.1:${5344+offset}/?archer=1&port=${2590+offset}&slot=${slot}`;
 
 async function main(){
@@ -47,6 +49,7 @@ async function main(){
     await p.locator(".nm-root input").waitFor({state:"hidden"});
     await ready();
     const start=await status();
+    if(line && rain) assert.equal(start.near[0]?.[1],305,"reset the isolated --rain --line host between runs to restore the staged pack");
     console.log("spawn",start);
     assert.equal(start.rank,1);
     const skill=key=>board.locator('.skw-node[data-skill="'+key+'"]');
@@ -64,18 +67,27 @@ async function main(){
     assert.equal(start.brand,1);
     await open();
     const available=await points();
-    for (const [id,n] of [["volley",2],["pierce",1],["wing",1],["tempest",1],["brand",4]]) {
+    for (const [id,n] of [["volley",2],["pierce",1],["wing",1],["tempest",1],...(rain?[["brand",2],["rain",2]]:[["brand",4]])]) {
       await skill(id).click();
       for(let i=0;i<n;i++) await up.click();
     }
     assert.equal(await points(),available-9);
     await confirm.click();
-    await p.waitForFunction(()=>window.__upclassGame.scene.scenes[0].knownSkillRanks["archer.brand"]===5);
+    await p.waitForFunction(n=>window.__upclassGame.scene.scenes[0].knownSkillRanks["archer.brand"]===n,rain?3:5);
     await skill("brand").click();
     assert.match(await board.innerText(),/14 MP/);
     assert.match(await board.innerText(),/2 วินาที/);
-    assert.match(await board.innerText(),/300%/);
+    assert.match(await board.innerText(),rain?/140%/:/150%/);
+    assert.match(await board.innerText(),/90 หน่วย/);
     await snap("board");
+    if (rain) {
+      await skill("rain").click();
+      assert.match(await board.innerText(),/180 หน่วย/);
+      assert.match(await board.innerText(),/10 MP/);
+      assert.match(await board.innerText(),/1.2 วินาที/);
+      assert.match(await label(6),/ฝนศรสีชาด/);
+      await snap("rain");
+    }
     assert.match(await label(5),/ศรตีตรา/);
     assert.match(await label(3),/ปีกหนุนศร/);
     assert.match(await label(4),/ศรพายุเวหา/);
@@ -115,6 +127,48 @@ async function main(){
     await snap("buff");
     assert.match(await badge.innerText(),/5%/);
     await p.mouse.move(80,300);
+    if(shower){
+      assert.match(await label(6),/ฝนศรสีชาด/);
+      if(!line){
+        const [, ,dx,dy]=(await status()).near[0];
+        const k=Math.abs(dx)>Math.abs(dy)?(dx<0?"a":"d"):(dy<0?"w":"s");
+        await p.keyboard.down(k);
+        await p.waitForFunction(()=>{
+          const s=window.__upclassGame.scene.scenes[0],pos=s.selfPos();
+          return [...s.monsters.values()].some(m=>Math.hypot(m.rx-pos.x,m.ry-pos.y)<435);
+        });
+        await p.keyboard.down("6");
+        await p.waitForFunction(()=>window.__upclassGame.scene.scenes[0].swingLog.some(a=>a.moveId==="archer.rain"));
+        await p.keyboard.up(k);
+      } else await key(6).click();
+      await p.mouse.move(80,300);
+      await p.waitForFunction(()=>window.__upclassGame.scene.scenes[0].swingLog.some(a=>a.moveId==="archer.rain"));
+      await snap("seal");
+      await p.waitForFunction(()=>{
+        const s=window.__upclassGame.scene.scenes[0];
+        return s.rainReady-s.serverNow<620;
+      });
+      await snap("arrows");
+      await p.waitForFunction(()=>window.__upclassGame.scene.scenes[0].hitLog.some(h=>h.hitIndex===1));
+      await snap("second");
+      if(!line){
+        await p.waitForFunction(()=>window.__upclassGame.scene.scenes[0].swingLog.filter(a=>a.moveId==="archer.rain").length>=2);
+        await p.keyboard.up("6");
+      }
+      const shot=await status();
+      const cast=shot.swings.find(a=>a[1]==="archer.rain")[0];
+      const pack=shot.hits.filter(h=>h[0]===cast);
+      for(const i of [0,1]){
+        const ids=pack.filter(h=>h[1]===i).map(h=>h[2]);
+        assert.equal(ids.length,new Set(ids).size);
+        assert.ok(ids.length>0 && ids.length<=4);
+        if(line)assert.equal(ids.length,4);
+      }
+      await p.keyboard.press("Escape");
+      assert.deepEqual(errors,[]);
+      console.log("PASS: rain",line?"pack":"field",pack);
+      return;
+    }
     if (!line) {
       const [, ,dx,dy]=(await status()).near[0];
       const k=Math.abs(dx)>Math.abs(dy)?(dx<0?"a":"d"):(dy<0?"w":"s");
@@ -132,18 +186,19 @@ async function main(){
       await p.mouse.move(80,300);
       await p.waitForFunction(()=>window.__upclassGame.scene.scenes[0].swingLog.some(a=>a.moveId==="archer.brand"));
     }
-    await snap("seal");
-    await p.waitForFunction(()=>window.__upclassGame.scene.scenes[0].hitLog.some(h=>h.hitIndex===0));
-    await snap("impact");
-    const cooldown=await p.evaluate(()=>{
-      const s=window.__upclassGame.scene.scenes[0];
-      return s.brandReady-s.serverNow;
-    });
-    assert.ok(cooldown>0 && cooldown<=2000,"server-confirmed cooldown appears on the slot");
+    // Capture the clock before encoding screenshots on slow machines.
+    // The acknowledgement may arrive before the next render updates serverNow.
+    await p.waitForFunction(()=>{
+      const s=window.__upclassGame.scene.scenes[0], remaining=s.brandReady-s.serverNow;
+      return remaining>0 && remaining<=2000;
+    },null,{timeout:2000});
     if (line) {
       await key(5).click();
       assert.equal((await status()).swings.filter(a=>a[1]==="archer.brand").length,1);
     }
+    await snap("seal");
+    await p.waitForFunction(()=>window.__upclassGame.scene.scenes[0].hitLog.some(h=>h.hitIndex===0));
+    await snap("impact");
     if (!line) {
       await p.waitForFunction(()=>window.__upclassGame.scene.scenes[0].swingLog.filter(a=>a.moveId==="archer.brand").length>1);
       await p.keyboard.up("5");
@@ -152,8 +207,8 @@ async function main(){
     const cast=shot.swings.find(a=>a[1]==="archer.brand")[0];
     const pack=shot.hits.filter(h=>h[0]===cast);
     assert.equal(pack.length,new Set(pack.map(h=>h[2])).size);
-    assert.ok(pack.length>0&&pack.length<=6);
-    if (line) assert.equal(pack.length,blast?6:4);
+    assert.ok(pack.length>0&&pack.length<=4);
+    if (line) assert.equal(pack.length,rain?3:1);
     console.log("first cast",pack);
     if(line){
       await p.keyboard.press("4");
@@ -161,7 +216,7 @@ async function main(){
     }
     await p.keyboard.press("Escape");
     assert.deepEqual(errors,[]);
-    console.log("PASS: five slots, K drag, swap, reload, buff, brand",line?"pack":"field");
+    console.log("PASS: hotbar, K drag, swap, reload, buff, brand",line?"pack":"field");
   }catch(err){
     console.error("status",await status().catch(()=>null),errors);
     await snap("failure");

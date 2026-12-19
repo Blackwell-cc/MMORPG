@@ -414,6 +414,7 @@ export interface MageBoltEvent {
   fireArrow?: boolean;
   /** Frozen destination or ray at release. The existing x/y are still the bow grip. */
   tempest?: { x: number; y: number; flightMs: number };
+  rain?: { x: number; y: number; flightMs: number };
   pierce?: { x: number; y: number; dx: number; dy: number; length: number };
   actionId: string;
   actorId: string;

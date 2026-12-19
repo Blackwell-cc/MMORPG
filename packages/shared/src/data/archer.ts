@@ -68,13 +68,29 @@ export const ARCHER_BRAND = {
   ...ARCHER_BASIC, moveId:BRAND.id, name:BRAND.name, durationMs:600, cooldownMs:2000,
   beats:[{...ARCHER_BASIC.beats[0],atMs:305}],
 } as const satisfies MoveDef;
-export const FIRE_BRAND = { radius:210, targets:6, splashPct:80, markMs:3000 } as const;
-export const brandPercent = (rank:number) => 250 + 10 * Math.max(1, Math.min(rank,BRAND.maxRank));
+export const FIRE_BRAND = { radius:90, targets:4, splashPct:60, markMs:3000 } as const;
+export const brandPercent = (rank:number) => 125 + 5 * Math.max(1, Math.min(rank,BRAND.maxRank));
 export const brandDamage = (rank:number, splash=false) =>
   Math.round(ARCHER_BASIC.beats[0].damage * brandPercent(rank)/100 * (splash ? FIRE_BRAND.splashPct/100 : 1));
 
+// G5-c53 • Fixed ground target. The same release and two impacts drive the room and renderer.
+export const RAIN = {
+  id:"archer.rain", codexId:"rain", name:"ฝนศรสีชาด", kind:"active",
+  startRank:0, maxRank:10, needs:{skillId:BRAND.id,rank:2}, mpCost:10, inGame:true,
+} as const satisfies SkillDef;
+export const ARCHER_RAIN = {
+  ...ARCHER_BRAND, moveId:RAIN.id, name:RAIN.name, cooldownMs:1200,
+} as const satisfies MoveDef;
+export const FIRE_RAIN = { radius:180, targets:4, flightMs:440, intervalMs:280, waves:2 } as const;
+export const rainPercent = (rank:number) => 30 + 2 * Math.max(1,Math.min(rank,RAIN.maxRank));
+export function rainDamage(rank:number, index:number) {
+  // Round the total, avoiding cumulative rounding at low damage.
+  const each=ARCHER_BASIC.beats[0].damage * rainPercent(rank)/100;
+  return Math.round(each*(index+1))-Math.round(each*index);
+}
+
 export const ARCHER_SKILL_BOOK: ReadonlyMap<string, SkillDef> = new Map<string, SkillDef>([
-  [VOLLEY.id, VOLLEY], [PIERCE.id, PIERCE], [WING.id, WING], [TEMPEST.id, TEMPEST], [BRAND.id, BRAND],
+  [VOLLEY.id, VOLLEY], [PIERCE.id, PIERCE], [WING.id, WING], [TEMPEST.id, TEMPEST], [BRAND.id, BRAND], [RAIN.id, RAIN],
 ]);
 export const ARCHER_VOLLEY = {
   ...ARCHER_BASIC, moveId: VOLLEY.id, name: VOLLEY.name, durationMs: 600, cooldownMs: 0,
