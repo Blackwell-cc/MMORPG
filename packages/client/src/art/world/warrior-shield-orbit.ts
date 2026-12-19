@@ -1,4 +1,4 @@
-// G16.43 • Guard's server-confirmed lifetime drives both sides of the orbit.
+// G16.44 • Guard's server-confirmed lifetime drives both sides of the orbit.
 // Local world pixels, with the character's feet at (0, 0). No combat state here.
 type Ctx = CanvasRenderingContext2D;
 const TAU = Math.PI * 2;

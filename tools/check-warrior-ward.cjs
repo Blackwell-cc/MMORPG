@@ -1,4 +1,4 @@
-// G16.43 • Learn Guard in the real board, then verify the replicated buff and its drawings.
+// G16.44 • Learn Guard in the real board, then verify the replicated buff and its drawings.
 const {chromium}=require("node:module").createRequire(require.resolve("../previews/npc-motion-v71/package.json"))("playwright");
 const fs=require("node:fs"),assert=require("node:assert/strict");
 const out=process.env.UPCLASS_WARD_OUT || require("node:os").tmpdir()+"/warrior-ward-check";
