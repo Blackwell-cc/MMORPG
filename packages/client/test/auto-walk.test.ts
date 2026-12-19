@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { MapLink } from "@upclass/shared/data/maps.ts";
 import type { ClickMoveRecord, ClickMoveStop, ClickMoveTarget } from "../src/logic/click-move.ts";
+import { WalkPickup } from "../src/logic/walk-pickup.ts";
 import { AutoWalk, GATE_WAIT_MS, planLeg, type AutoWalkEnd, type AutoWalkHost, type AutoWalkTarget } from "../src/scenes/auto-walk.ts";
 
 const link = (id: string, x: number, y: number, to: string): MapLink => ({ id, label: id, x, y, radius: 50, arrive: { x, y: y + 100 }, to });
@@ -204,11 +205,12 @@ test("มอน: ตัวที่ยังอยู่ใกล้สุดข
   assert.equal(planLeg({ kind: "monster", mapId: "meadow-01", typeId: "wolf" }, host), undefined);
 });
 
-test("ของตก: ของเราก่อน (ไกลกว่าก็ตาม) หยุดในระยะเก็บ ไม่เก็บเอง · ไม่มีของชนิดนั้น = ไปไม่ได้", () => {
+test("ของตก: ของเราก่อน (ไกลกว่าก็ตาม) หยุดในระยะเดินเก็บ · ไม่มีของชนิดนั้น = ไปไม่ได้", () => {
   const { aw, st, host, ends, stop } = setup();
   const leg = planLeg({ kind: "drops", mapId: "town-01", itemTypeId: "jelly" }, host)!;
   assert.equal(leg.walk.id, "d2");
-  assert.ok(leg.walk.stopWithin! < 96);
+  const feet = { x: leg.walk.x - leg.walk.stopWithin!, y: leg.walk.y };
+  assert.equal(new WalkPickup().next(1000, feet, [...host.drops()]), "d2");
   assert.equal(planLeg({ kind: "drops", mapId: "town-01", itemTypeId: "gem" }, host), undefined);
   aw.startAutoWalk({ kind: "drops", mapId: "town-01", itemTypeId: "jelly" });
   stop("arrived");

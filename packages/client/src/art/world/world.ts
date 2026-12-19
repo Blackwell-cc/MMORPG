@@ -1530,11 +1530,10 @@ export class ArtWorld implements WorldRenderer {
       if (!d.inRange && d.claim === "other") continue;
       const x = toDemo(d.wx);
       const y = toDemo(d.wy);
-      const name = itemLabel(d.itemTypeId, d.qty);
+      const text = itemLabel(d.itemTypeId, d.qty);
       const ly = y + DROP_LABEL.below;
       atScreenSize(ctx, x, ly, this.labelZoom, () => {
         const { size, height, pad } = DROP_LABEL;
-        const text = d.inRange ? `F · ${name}` : name;
         ctx.font = `600 ${size}px ${NAME_FONT}`;
         const width = ctx.measureText(text).width + pad * 2;
         ctx.beginPath();

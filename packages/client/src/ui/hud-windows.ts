@@ -140,7 +140,7 @@ const SWITCHES: ReadonlyArray<{ key: DisplayKey; tab: SettingsTab; title: string
 ];
 
 /**
- * คู่มือปุ่ม (อ่านอย่างเดียว) ตามโค้ดล่าสุด: scenes/FieldScene.ts (WASD Q F E M Shift 1–8 R T G B Y คลิกซ้าย/ขวา) และ F7 ใน art/world/world.ts
+ * คู่มือปุ่ม (อ่านอย่างเดียว) ตามโค้ดล่าสุด: scenes/FieldScene.ts (WASD Q E M Shift 1–8 R T G B Y คลิกซ้าย/ขวา) และ F7 ใน art/world/world.ts
  * Q ใช้สกิลช่อง 1 (หัวหน้าตกลง) · R T G B Y ปุ่มสกิลตายตัว (G5.19 logic/warrior-skills.ts SKILL_KEYS)
  */
 const CONTROLS: ReadonlyArray<{ title: string; icon: number; rows: ReadonlyArray<readonly [string, string]> }> = [
@@ -162,7 +162,7 @@ const CONTROLS: ReadonlyArray<{ title: string; icon: number; rows: ReadonlyArray
     rows: [
       ["ใช้ช่องลัด", `${HOTBAR_KEYS[0]}–${HOTBAR_KEYS[HOTBAR_KEYS.length - 1]}`],
       ["คุยกับ NPC", "E"],
-      ["เก็บของ", "F"],
+      ["เก็บของ", "เดินทับ"],
       ["เปิดแผนที่", MENU_KEYS.map],
       ["เปิดหรือปิดเสียง", "F7"],
       ["ปิดหน้าต่าง", "Esc"],
