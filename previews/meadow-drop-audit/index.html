@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ทุ่งใบอ่อน • ตรวจภาพของดรอป</title>
+<style>
+@font-face{font-family:Prompt;src:url(../field-hud/prompt/Prompt-Medium.ttf)}
+@font-face{font-family:Prompt;src:url(../field-hud/prompt/Prompt-SemiBold.ttf);font-weight:700}
+*{box-sizing:border-box}body{margin:0;background:#0c2422;color:#fbf3df;font:15px/1.55 Prompt,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1100px;margin:auto;padding:26px 22px}header,nav,.flex{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+small,footer,p,label{color:#b4d7cc}b,a,h2,summary{color:#ffda95}
+h1,h2,p{margin:3px 0}h1{font-size:29px}h2{font-size:19px;margin-top:18px}
+header{border-bottom:1px solid #47645b;padding-bottom:14px}section{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:10px 0}
+article{padding:15px 18px;background:#1a3c36;border:1px solid #345851;border-radius:15px}article strong{font-size:18px}
+.compare{display:flex;align-items:center;justify-content:space-evenly;gap:10px;margin:4px 0 0}
+figure{margin:0;text-align:center;font-size:13px;color:#c4d9d3}
+img{background:#f8eed6;border-radius:10px;object-fit:contain;padding:4px;width:50px;height:50px;vertical-align:middle}
+figure img{width:118px;height:118px;padding:6px;display:block;margin:5px auto}
+figure:first-child img{width:66px;height:66px}
+.gear{display:flex;gap:13px;align-items:center;padding:12px} .gear img{width:64px;height:64px}.gear small{display:block}
+.note{background:#16342f;border-radius:10px;padding:10px 14px;margin:8px 0 18px}
+details{border-top:1px solid #4b6b60;padding:15px 0}summary{cursor:pointer;font-size:17px}nav{padding:12px 0}
+select,button{font:inherit;color:inherit;background:#1b4039;border:1px solid #537466;border-radius:8px;padding:7px 11px;cursor:pointer}
+button{background:#ffda95;color:#3e2b14}table{border-collapse:collapse;width:100%}th,td{padding:6px;text-align:center;border-bottom:1px solid #31534b}
+th{color:#b5d9c6;font-size:13px}th:first-child,td:first-child{text-align:left}td small{display:block}
+#roll{min-height:55px}footer{font-size:13px}
+@media(max-width:940px){main{padding:14px 10px}h1{font-size:23px}h2{font-size:17px}body{font-size:13px}section{grid-template-columns:1fr;gap:8px}
+article{padding:10px}figure img{width:96px;height:96px}article strong{font-size:16px}.wide{display:none}th,td{font-size:11px;padding:5px 2px}td img{width:36px;height:36px}}
+</style>
+<main>
+<div id="overview">
+<header><div><b>UPCLASS ONLINE　/　ทุ่งใบอ่อน</b><h1>ตรวจภาพของดรอป 36 ชิ้น</h1></div>
+<div>ในเกมมีไอคอนจริง <b>30</b>　ป้ายชั่วคราว <b>3</b>　อยู่ในชุดทดลอง <b>3</b></div></header>
+<h2>วัตถุดิบที่ยังใช้ป้ายชั่วคราว</h2>
+<section id="badges"></section>
+<h2>มีไอคอนและภาพสวมในชุดทดลองแล้ว รอเชื่อมกับเกม</h2>
+<section id="trial"></section>
+<h2>มีไอคอนในเกมแล้ว แต่ภาพตอนสวมยังใช้ของพื้นฐาน</h2>
+<section id="tracker"></section>
+<p class="note">แหวนอำพันมีภาพและดรอปได้แล้ว ส่วนช่องสวมแหวนยังไม่เปิดใช้</p>
+</div>
+<details><summary>ตรวจภาพรายชิ้นและลองสุ่มตามเรทที่รับแล้ว</summary>
+<nav><label>แหล่งดรอป <select id="source"></select></label>
+<label>แสดง <select id="filter"><option>ทั้งหมด</option><option>ป้ายชั่วคราว</option><option>ชุดทดลอง</option><option>อุปกรณ์ 9 ชิ้น</option></select></label>
+<button>ลองล่า 100 ตัว</button></nav>
+<p id="roll" aria-live="polite">เลือกมอนสเตอร์แล้วกดลองล่าเพื่อดูของที่สุ่มได้จากตารางทดลอง</p>
+<table><thead><tr><th>ไอเทม</th><th>ต้นฉบับ</th><th>พื้น</th><th>กระเป๋า</th><th class="wide">ร้าน</th><th>แบบทดลอง</th><th class="wide">ขาย</th></tr></thead>
+<tbody></tbody></table></details>
+<footer>ช่องพื้น กระเป๋า และร้านแสดงภาพที่โค้ดปัจจุบันเลือกใช้ ขีดหมายถึงยังไม่ได้เชื่อมในเกม อัตราทดลองเป็นโอกาสสุดท้ายต่อมอนสเตอร์ 1 ตัว<br>
+ทดลองสุ่มในหน้านี้เท่านั้น ไม่มีผลต่อเกมหรือเซฟผู้เล่น　<a href="../meadow-drop-balance/index.html">ดูโอกาสสะสมถึง Lv.10 ↗</a></footer>
+</main>
+<script src="../meadow-drop-balance/results.js"></script>
+<script src="items.js"></script>
+<script>
+const $=q=>document.querySelector(q)
+const img=p=>p?'<img alt="" src="'+p+'">':'—'
+const badge=r=>'<article><strong>'+r.name+'</strong><p>'+r.sources[0]+' · ขาย '+r.sell+' เหรียญ</p><div class="compare"><figure>'+img(r.images[1])+'ในเกม</figure><b>→</b><figure>'+img(r.file)+'แบบเสนอ</figure></div></article>'
+const card=r=>'<article class="gear">'+img(r.file)+'<div>'+r.name+'<small>'+(r.id.endsWith('bow')?'Archer':r.status==='trial'?'Mage':'Warrior')+' · Lv.'+r.level+' ตามแบบทดลอง</small></div></article>'
+$('#badges').innerHTML=audit.filter(r=>r.status==='badge').map(badge).join('')
+$('#trial').innerHTML=audit.filter(r=>r.status==='trial').map(card).join('')
+$('#tracker').innerHTML=audit.filter(r=>r.bits===0).map(card).join('')
+const {names,policies:{paired}}=review
+$('#source').innerHTML=['ทั้งแมพ',...names].map(n=>'<option>'+n+'</option>').join('')
+const index=()=>$('#source').selectedIndex-1
+function show(){
+ const i=index(),f=$('#filter').selectedIndex
+ $('tbody').innerHTML=audit.filter(r=>(i<0||paired[i][r.id]>0)&&[true,r.status==='badge',r.status==='trial',r.level][f]).map(r=>{
+ const rate=i<0?r.proposed.length+' ชนิด':(paired[i][r.id]*100).toFixed(5)+'%'
+ return '<tr><td>'+r.name+'<small>'+(r.status==='badge'?'ป้ายชั่วคราว':r.status==='trial'?'รอเชื่อม':r.bits===0?'ภาพสวมพื้นฐาน':'มีไอคอน')+'</small></td><td>'+img(r.file)+'</td>'+r.images.map((s,k)=>'<td class="'+(k===2?'wide':'')+'">'+img(s)+'</td>').join('')+'<td>'+rate+'</td><td class="wide">'+r.sell+'</td></tr>'
+ }).join('')||'<tr><td colspan="7">ไม่มีรายการในกลุ่มนี้</td></tr>'
+ $('#roll').textContent=i<0?'ทั้งแมพจะสุ่มมอนสเตอร์ทั้งหกชนิดด้วยโอกาสเท่ากัน':'เลือก '+names[i]+' แล้ว การสุ่มรวมของทุกกลุ่ม'
+}
+$('#source').onchange=$('#filter').onchange=show
+$('button').onclick=()=>{
+ const counts={}
+ for(let n=0;n<100;n++){
+   const row=paired[index()<0?Math.floor(Math.random()*names.length):index()]
+   let u=Math.random()
+   for(const [key,p] of Object.entries(row)){
+     u-=p
+     if(u<0){counts[key]=(counts[key]||0)+1;break}
+   }
+ }
+ $('#roll').textContent='ผลสุ่ม 100 ตัว รวมทุกกลุ่ม　'+Object.entries(counts).map(([id,q])=>(id==='none'?'ไม่ดรอป':audit.find(r=>r.id===id).name)+' × '+q).join('　')
+}
+show()
+</script></html>
