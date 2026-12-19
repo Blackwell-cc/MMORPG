@@ -1,5 +1,5 @@
 import { FIRST_MAP, type ItemStack, type MonsterView, type PlayerView } from "@upclass/shared";
-import { equipmentOf } from "@upclass/shared/data/equipment.ts";
+import { equipmentOf, handsAllowCast } from "@upclass/shared/data/equipment.ts";
 import { getMove } from "@upclass/shared/data/moves.ts";
 import { skillReach } from "@upclass/shared/rules/combat.ts";
 import { canPayMp } from "@upclass/shared/rules/mana.ts";
@@ -76,8 +76,8 @@ export class AutoControl {
       if (start) {
         const error = canHunt(config, mage, skills);
         if (error) return error;
-        if (me.archerTrial && (me.gear?.get("right-hand") || me.gear?.get("left-hand"))) return "ถอดของทั้งสองมือก่อนใช้ธนู";
-        if (mage && me.gear?.get("right-hand")) return "ถอดอาวุธมือขวาก่อนใช้คทา";
+        // (G7.64) ถืออาวุธของอาชีพตัวเองได้ · กฎเดียวกับเซิร์ฟเวอร์ (handsAllowCast)
+        if (mage && !handsAllowCast(me, me.gear)) return me.archerTrial ? "ถอดของที่ Archer ใช้ไม่ได้ออกจากมือก่อนใช้ธนู" : "ถอดของที่ Mage ใช้ไม่ได้ออกจากมือก่อนใช้คทา";
         if (config.follow && !h.party.followPos()) return "เลือกติดตามสมาชิกในปาร์ตี้ก่อน";
         if (h.party.followingId() && !config.follow) return "เปิดล่าตามสมาชิก หรือเลิกติดตามก่อน";
       }
@@ -135,8 +135,7 @@ export class AutoControl {
     r.next = now + 140;
     const anchor = c.follow ? h.party.followPos() : r.origin;
     if (!anchor) return this.stop("ไม่พบสมาชิกที่ติดตาม");
-    if (me.archerTrial && (me.gear?.get("right-hand") || me.gear?.get("left-hand"))) return this.stop("ต้องใช้ธนู");
-    if (me.mageTrial && me.gear?.get("right-hand")) return this.stop("ต้องใช้คทา");
+    if (rangedTrial(me) && !handsAllowCast(me, me.gear)) return this.stop(me.archerTrial ? "ต้องใช้ธนู" : "ต้องใช้คทา");
     const supplies = huntSupplies(c,me,mp,maxMp,bag);
     if (supplies.stop) return this.stop(supplies.stop);
     if (supplies.use) h.potions.autoUse(supplies.use);

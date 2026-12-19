@@ -4,6 +4,7 @@ import { AIM_HEIGHT, MAGE_RANGE, MAGE_SPEED, MAGE_TIP } from "@upclass/shared/da
 import { distance, type Point } from "@upclass/shared/rules/geometry.ts";
 import { lineOfSight } from "@upclass/shared/rules/skill-area.ts";
 import type { CollisionWorld } from "@upclass/shared/rules/collision.ts";
+import { handsAllowCast } from "@upclass/shared/data/equipment.ts";
 import { trialClassesAllowed } from "../trial-classes.ts";
 import type { MonsterBrain } from "./monsters.ts";
 import type { PlayerState } from "./state.ts";
@@ -31,8 +32,8 @@ export interface MageFlight {
 
 export function canCast(p: PlayerState, m: MonsterBrain | undefined, sight: CollisionWorld, now: number): m is MonsterBrain {
   return !!m && m.alive && !m.shielded && !p.disconnected && p.hp > 0 &&
-    p.dashUntil <= now && !p.gear.has("right-hand") &&
-    (!p.archerTrial || !p.gear.has("left-hand")) &&
+    // (G7.64) ถืออาวุธของอาชีพตัวเองได้ (คทา ตำรา ธนู) · ของอาชีพอื่นในมือ = ร่าย/ยิงไม่ได้
+    p.dashUntil <= now && handsAllowCast(p, p.gear) &&
     distance(p, m.state) <= (p.archerTrial ? ARCHER_RANGE : MAGE_RANGE) && lineOfSight(sight, p, m.state);
 }
 

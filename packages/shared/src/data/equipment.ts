@@ -40,6 +40,23 @@ export function activeEquipment(slot: string, id: string, role: EquipmentClass):
   return !!def && def.slot === slot && allowsEquipment(def, role);
 }
 
+/**
+ * (G7.64 แชมป์ 19 ธ.ค. 2026) Mage และ Archer ร่ายหรือยิงได้เมื่อของในมือทุกชิ้นเป็นของที่อาชีพนั้นใช้ได้ตาม HAND_RULES
+ * (คทามือขวาและตำรามือซ้ายของ Mage · ธนูมือซ้ายของ Archer) หรือมือว่าง · ของอาชีพอื่นในมือ = ไม่ได้
+ * เซิร์ฟเวอร์ (canCast) และ AUTO ฝั่งเกมใช้ฟังก์ชันเดียวกัน · gear = ของที่แสดงบนตัว (syncGear กรองของผิดอาชีพออกแล้ว)
+ */
+export function handsAllowCast(
+  player: { mageTrial?: boolean; archerTrial?: boolean },
+  gear: { get(slot: string): string | undefined } | undefined,
+): boolean {
+  const role = equipmentClassOf(player);
+  for (const slot of ["right-hand", "left-hand"] as const) {
+    const id = gear?.get(slot);
+    if (id && !activeEquipment(slot, id, role)) return false;
+  }
+  return true;
+}
+
 export interface EquipmentDef {
   hand?: HandKind;
   itemTypeId: string;
