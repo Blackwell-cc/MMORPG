@@ -1,0 +1,77 @@
+{
+  "outfit": "03",
+  "status": "approved",
+  "task": "G7.60",
+  "files": [
+    {
+      "file": "oak-headband.png",
+      "role": "icon",
+      "source": "art/proposals/oak-drop-icon/oak-headband.png",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "sha256": "820427d09c3cbf8f08a3838e800f1317b6717be07737eabc1b9831cbd379e70d"
+    },
+    {
+      "file": "traveler-outfit.png",
+      "role": "icon",
+      "source": "art/proposals/trainee-drop-icons/traveler-outfit.png",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "sha256": "a7ecf6b5c0bb26c4210a3eaa59a12454789b10ad3acab34cce6e80b188a7f579"
+    },
+    {
+      "file": "traveler-pants.png",
+      "role": "icon",
+      "source": "art/proposals/trainee-drop-icons/traveler-pants.png",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "sha256": "d6316eeb6c3534586e47fc773e35a78efe10cc854148eb9f984c1bb7270f19fa"
+    },
+    {
+      "file": "oakBand.png",
+      "role": "layer",
+      "source": "previews/trainee-headwear/oak.png",
+      "dimensions": [
+        1774,
+        887
+      ],
+      "sha256": "78f2c04b8402ca25b707ac788ca9c2cf4885b04d045d149e0f455eca42e879b7"
+    },
+    {
+      "file": "travelBody.png",
+      "role": "layer",
+      "source": "previews/trainee-slots/body.png",
+      "dimensions": [
+        1169,
+        1345
+      ],
+      "sha256": "7e35549921e7cbedbe037ec0512186e0d2e34478f7c85e75b6e48e9cc3d7ecee"
+    },
+    {
+      "file": "travelLegs.png",
+      "role": "layer",
+      "source": "previews/trainee-slots/legs.png",
+      "dimensions": [
+        1169,
+        1345
+      ],
+      "sha256": "eea695328f182a3ca205f2bb9b1fdbe8e2a2ee31b69733645c0a1cd3e73d0bf2"
+    },
+    {
+      "file": "travelAtlas.png",
+      "role": "layer",
+      "source": "previews/meadow-trailwear/03.png",
+      "dimensions": [
+        1169,
+        1345
+      ],
+      "sha256": "c294a62a7155c7f72bdca95c3d99fa54d103c1f8fdee8ca801dd13400b999052"
+    }
+  ]
+}

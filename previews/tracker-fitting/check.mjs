@@ -19,7 +19,9 @@ try{
    const path=new URL(route.request().url()).pathname.slice(1)
    if(!path)return route.fulfill({body:'<!DOCTYPE html><title>G7.71</title>',contentType:'text/html'})
    if(!/^packages\/client\/(src\/art\/world\/|public\/art\/)/.test(path))return route.abort()
-   return route.fulfill({body:readFileSync(file('../../'+path)),contentType:path.endsWith('.png')?'image/png':'text/javascript'})
+   // G7.71 was approved at master resolution. G7.59's runtime copies are covered in live.mts.
+   const asset=path.replace(/^packages\/client\/public\/art\/outfit03\//,'art/final/outfit03/')
+   return route.fulfill({body:readFileSync(file('../../'+asset)),contentType:path.endsWith('.png')?'image/png':'text/javascript'})
  })
  await page.goto('https://pose.test/')
  const frames=await page.evaluate(render)

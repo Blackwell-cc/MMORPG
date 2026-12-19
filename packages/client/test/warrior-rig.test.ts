@@ -8,6 +8,8 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { WARRIOR_BASIC_COMBO, WARRIOR_SKILL1 } from "@upclass/shared/data/warrior.ts";
 import { makeAction } from "../src/art/world/warrior.ts";
+import { TRACKER } from "../src/logic/warrior-look.ts";
+import { shieldSocket } from "../src/art/world/codex/warrior-v99g/warrior-play-v101/motion.mjs";
 import { RIG_ON, rollOf, sweepOrigin } from "../src/art/world/warrior-rig.ts";
 import { motionMs, poseAt, socket, timing } from "../src/art/world/codex/warrior-v99g/warrior-play-v99f/poses.mjs";
 
@@ -15,16 +17,18 @@ const DIR = new URL("../src/art/world/codex/warrior-v99g/", import.meta.url);
 const source = JSON.parse(readFileSync(new URL("SOURCE.json", DIR), "utf8"));
 const sha256 = (buf: Buffer) => createHash("sha256").update(buf).digest("hex");
 
-test("โมดูล V99g ในเกม = บรรทัดหัว 1 บรรทัด + ไบต์ต้นฉบับที่ 5c24a01 (แก้มือไม่ได้)", () => {
+test("โมดูล V99g ในเกม = บรรทัดหัว 1 บรรทัด + ไบต์ต้นฉบับที่ 5c24a01 และจุดยึด G7.72 (แก้มือไม่ได้)", () => {
   assert.equal(source.set, "warrior-v99g");
   assert.equal(source.source.commit, "5c24a0119067fab16954d1082f66c8ad7e55995f");
   assert.equal(source.manifestStatus, "approved");
   assert.equal(source.modules.length, 12);
-  for (const m of source.modules as Array<{ path: string; bytes: number; sha256: string }>) {
+  for (const m of source.modules as Array<{ path: string; bytes: number; sha256: string; commit?: string }>) {
     const raw = readFileSync(new URL(m.path, DIR));
     const nl = raw.indexOf(10);
     const head = raw.subarray(0, nl).toString("utf8");
-    assert.match(head, /^\/\/ คัดจาก previews\/.+ @ 5c24a01 /, m.path);
+    const revision = m.path === "warrior-play-v99f/poses.mjs" ? "40ec711c80d89d1152360992bf950a46719d4dbc" : source.source.commit;
+    assert.equal(m.commit ?? source.source.commit, revision);
+    assert.ok(head.startsWith("// คัดจาก previews/" + m.path + " @ " + revision.slice(0, 7) + " "), m.path);
     const body = raw.subarray(nl + 1);
     assert.equal(body.length, m.bytes, m.path);
     assert.equal(sha256(body), m.sha256, `${m.path} ถูกแก้มือ (คัดใหม่ด้วย tools/sync-visual-v99g.mjs)`);
@@ -96,4 +100,22 @@ test("ม้วนหน้า: ช่วงเวลาภาพท่าพุ
   assert.deepEqual(rollOf(fx, 1125), { u: 0.5, face: -1 });
   assert.equal(rollOf(fx, 1250), null);
   assert.equal(rollOf({ ...fx, path: [{ x: 5 }, { x: 5.5 }] }, 1100)?.face, 0);
+});
+
+test("G7.72 weapon and shield anchors follow the equipped wrist independently", () => {
+  for (const action of [basic(0), basic(1), basic(2), skill(0)]) {
+    for (const ms of [0, ...timing(action)]) {
+      const rig = poseAt(action,ms);
+      const bits = TRACKER.sword | TRACKER.shield;
+      const h = rig.right.hand;
+      const angle = (h.a - 7) * Math.PI / 180;
+      const blade = socket(rig,bits);
+      assert.ok(Math.hypot(blade.tip[0]-h.x-195*Math.cos(angle),blade.tip[1]-h.y-195*Math.sin(angle)) < 1e-6);
+      assert.deepEqual(socket(rig,TRACKER.shield),socket(rig,0));
+      assert.deepEqual(shieldSocket(rig,TRACKER.sword),shieldSocket(rig,0));
+      const {rim,center,rx,ry} = shieldSocket(rig,bits);
+      assert.deepEqual([rx,ry],[52,80]);
+      assert.ok(Math.abs(Math.hypot(rim.x-center.x,rim.y-center.y)-52)<1e-6);
+    }
+  }
 });

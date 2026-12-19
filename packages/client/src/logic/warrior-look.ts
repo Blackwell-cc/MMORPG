@@ -20,6 +20,8 @@ const WOLF_PIECE: Readonly<Partial<Record<EquipSlot, string>>> = {
 };
 
 export const OUTFIT_03 = { head: 16, body: 32, legs: 64, shield: 128 } as const;
+// Visual flags are client-local. G7.72 socket() and shieldSocket() use the same bits.
+export const TRACKER = { sword: 256, shield: 512 } as const;
 export const OUTFIT_03_MASK = OUTFIT_03.head | OUTFIT_03.body | OUTFIT_03.legs | OUTFIT_03.shield;
 
 /** ของที่สวม → บิตชุด V99g · ไอเทมที่ไม่ใช่อุปกรณ์ของช่องนั้นไม่นับ */
@@ -31,6 +33,8 @@ export function lookBits(gear: WornGear | undefined): number {
     if (!id || equipmentOf(id)?.slot !== slot) continue;
     if (WOLF_PIECE[slot] === id) bits |= LOOK_BIT[slot];
   }
+  if (gear["right-hand"] === ITEM.trackerSword) bits |= TRACKER.sword;
+  if (gear["left-hand"] === ITEM.trackerShield) bits |= TRACKER.shield;
   if (gear["left-hand"] === ITEM.travelerShield) bits |= OUTFIT_03.shield;
   if (gear.head === ITEM.leatherCap) bits |= OUTFIT_03.head;
   if (gear.body === ITEM.travelerOutfit) bits |= OUTFIT_03.body;
