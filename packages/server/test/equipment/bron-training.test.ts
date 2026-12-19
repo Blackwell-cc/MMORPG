@@ -22,6 +22,7 @@ test("G8.33 · training stats agree with HUD, repeated reads and swaps cannot he
   assert.equal(stats.def, base.def + 3);
   assert.equal(stats.atk, base.atk + 4);
   assert.deepEqual(seat.snapshot(10).combat, stats);
+  p.mageTrial = true;
   p.gear.set("right-hand", "weapon.training-staff");
   syncGearBonus(p, seat);
   assert.equal(seatCombatStats(seat, 10).matk, base.matk + 4);

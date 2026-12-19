@@ -1,3 +1,4 @@
+import { meadowLevel } from "@upclass/shared/data/meadow-quality.ts";
 // สวมและถอดอุปกรณ์ · เพิ่มโดย Session B 14 ธันวาคม 2026 (ต่อจากฐานข้อมูลรุ่น 7 ของหัวหน้า)
 // ห้องตรวจสิ่งที่ห้องรู้ (ล้มอยู่ · เลเวลปัจจุบัน) ที่นี่ตรวจรูปข้อความ ชนิดสวมได้ไหม เลเวล แล้วให้ฐานข้อมูลทำรายการเดียว
 // ช่อง เลเวลต่ำสุด (data/equipment.ts) เป็นค่าทดลอง ยังไม่อนุมัติ · ยังไม่มีผลกับการต่อสู้
@@ -59,10 +60,10 @@ export function createEquipmentService(ledger: EquipLedger, options: EquipmentOp
       return "reason" in outcome ? fail(outcome.reason, input.slot) : done(outcome);
     }
     if (!isRequestId(input.stackId)) return fail("not-found");
-    const judge: EquipJudge = (itemTypeId) => {
+    const judge: EquipJudge = (itemTypeId, quality) => {
       const def = equipmentOf(itemTypeId);
-      if (!def || !allowsEquipment(def, input.role)) return "not-equippable";
-      return level < def.minLevel ? "level-too-low" : def.slot;
+      if (!def || !allowsEquipment(def, input.role) || (quality && def.hand && input.role === "hunter-trainee")) return "not-equippable";
+      return level < (quality ? meadowLevel(itemTypeId) : def.minLevel) ? "level-too-low" : def.slot;
     };
     const outcome = await ledger.commitEquip({ requestId, playerId, stackId: input.stackId, judge, maxBagStacks });
     return "reason" in outcome ? fail(outcome.reason) : done(outcome);

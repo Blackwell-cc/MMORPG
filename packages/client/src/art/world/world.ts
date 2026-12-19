@@ -524,8 +524,8 @@ export class ArtWorld implements WorldRenderer {
     };
   }
 
-  createDrop(init: { id: string; itemTypeId: string; qty: number }): DropSprite {
-    const d: DropView = { ...init, wx: 0, wy: 0, claim: "free", inRange: false, bornAt: nowS(), tier: dropGlowTier(init.itemTypeId) };
+  createDrop(init: { grade?: string; id: string; itemTypeId: string; qty: number }): DropSprite {
+    const d: DropView = { ...init, wx: 0, wy: 0, claim: "free", inRange: false, bornAt: nowS(), tier: dropGlowTier(init.itemTypeId, init.grade) };
     this.drops.set(init.id, d);
     let placed = false;
     return {

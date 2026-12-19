@@ -1,3 +1,15 @@
+import { gearCombat } from "@upclass/shared/rules/gear-stats.ts";
+import { STAT_IDS } from "@upclass/shared/data/growth.ts";
+import { referenceCombatStats, progressionCombat } from "@upclass/shared/rules/derived-stats.ts";
+import { playerAttackMultiplier } from "@upclass/shared/data/progression.ts";
+let progress = false;
+export const gearEffectsOn = () => progress;
+export function setGearEffects(enabled: boolean) { const prior = progress; progress = enabled; return prior; }
+export function equippedStats(seat: GrowthSeat) {
+  const stats = effectiveStats(seat.record.statsAdded);
+  for (const id of STAT_IDS) stats[id] += seat.worn.stats[id];
+  return stats;
+}
 // (G4.20 · แชมป์ ทีม H 19 ธ.ค. 2026) สวิตช์ค่าพลังต่อสู้ Warrior (ATK DEF HP จากเลเวล สเตตัส อาชีพ)
 // ค่าเริ่มต้นปิด: ดาเมจ ดาเมจที่รับ และ HP เท่าเกมวันนี้ทุกอย่าง (หน้าต่างสเตตัสแสดงค่าที่ใช้จริงวันนี้)
 // เปิดด้วย UPCLASS_COMBAT_STATS=1 ตอนเปิดเซิร์ฟเวอร์ · หัวหน้าเปิดหลังเจ้าของรับตาราง coord/warrior-stats-proposal.md
@@ -31,6 +43,8 @@ export function combatStatsFromEnv(env: NodeJS.ProcessEnv = process.env): boolea
  * ห้องเรียกตอนตี ตอนโดนตี และตอนตั้ง HP สูงสุด (คิดใหม่ทุกครั้ง ไม่เก็บ จึงตรงกับแต้มและเลเวลล่าสุดเสมอ)
  */
 export function seatCombatStats(seat: GrowthSeat, level: number, gear?: GearStats): CombatStatsView {
+  if (progress) return progressionCombat({ level, jobId:seat.jobId, stats:equippedStats(seat), skillRanks: skillRanksOf(seat.record.skillsLearned),
+    gear:gear ?? gearCombat(seat.worn) },seat.combatLive ? "full" : "level");
   const bonus = seat.gearBonus;
   // (G7.75 ทีม H) สวิตช์เปิด (Warrior): ค่าจากอุปกรณ์เข้าสูตร G4.20 ทาง input.gear (HP จากอุปกรณ์ได้ % หัวใจเหล็กด้วย)
   // เหมือนที่หน้าตัวละครคิดดูผลก่อนกด + (stat-preview) จึงตรงกันทุกตัวเลข · สวิตช์ปิดหรือ Mage/Archer ทดลอง: บวกบนค่าตามเลเวล (G8.33)
@@ -40,4 +54,22 @@ export function seatCombatStats(seat: GrowthSeat, level: number, gear?: GearStat
   }
   const base = warriorCombatStats({ level, jobId: seat.jobId, stats: effectiveStats(seat.record.statsAdded), skillRanks: skillRanksOf(seat.record.skillsLearned), gear }, false);
   return { ...base, atk: base.atk + bonus.atk, matk: base.matk + bonus.matk, def: base.def + bonus.def, maxHp: base.maxHp + bonus.hp };
+}
+// G7.83 • trial classes still use the original level curve. +6 MATK is worth +7 physical ATK.
+export function meadowAttackFactor(level: number, mage: boolean, gear?: GearStats) {
+  const bonus = mage ? (gear?.matk ?? 0) * 7 / 6 : (gear?.atk ?? 0);
+  return playerAttackMultiplier(level) + bonus / referenceCombatStats().atk;
+}
+
+// Carry sub-point bonuses across hits of one player, keeping separate ledgers for each effect.
+// This avoids rounding a 0.35% bonus to zero on every beginner hit.
+export class GearFractions {
+  private rest = { damage: 0, guard: 0, break: 0, defense: 0 };
+  take(key: keyof GearFractions["rest"], base: number, bp: number) {
+    if (base <= 0 || bp <= 0) return 0;
+    const total = this.rest[key] + base * bp;
+    const whole = Math.floor(total / 10000);
+    this.rest[key] = total - whole * 10000;
+    return whole;
+  }
 }
