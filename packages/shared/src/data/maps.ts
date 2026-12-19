@@ -13,7 +13,9 @@ import {
 import { HOLLOWWOOD_01 as forestBase } from "./hollowwood.generated.ts";
 import { MILL_BASE, AMBER_BASE } from "./windmill-bluff.generated.ts";
 import { CAMP_BASE } from "./caravan-camp.generated.ts";
+import { WIND_BASE } from "./wind-rise.generated.ts";
 import { POLLEN_BASE } from "./pollen-bells.generated.ts";
+import { westLamps } from "./wind-gates.ts";
 import { westStairs } from "./pollen-gates.ts";
 import { FOREST_STAIRS as stairsBase, WATCHTOWER as towerBase } from "./west-fields.generated.ts";
 import { WILDWOOD_BASE } from "./wildwood.generated.ts";
@@ -22,19 +24,27 @@ import { PLUM_BASE } from "./plum-ridge.generated.ts";
 import { openPlumArch } from "./plum-gates.ts";
 import { PINES_BASE } from "./bell-pines.generated.ts";
 import { CRYSTAL_BASE } from "./crystal-cavern.generated.ts";
-import { POLLEN_OPEN, WILDWOOD_OPEN, SUN_OPEN, PLUM_OPEN, PINES_OPEN, CRYSTAL_OPEN, AMBER_OPEN, MILL_OPEN, CAMP_OPEN, WEST_OPEN, HOLLOWWOOD_OPEN } from "./west-access.ts";
+import { WIND_OPEN, POLLEN_OPEN, WILDWOOD_OPEN, SUN_OPEN, PLUM_OPEN, PINES_OPEN, CRYSTAL_OPEN, AMBER_OPEN, MILL_OPEN, CAMP_OPEN, WEST_OPEN, HOLLOWWOOD_OPEN } from "./west-access.ts";
 export const FOREST_STAIRS = /* @__PURE__ */ (() => POLLEN_OPEN ? westStairs(stairsBase) : stairsBase)();
-export const POLLEN: MapLayout = /* @__PURE__ */ (() => POLLEN_OPEN ? POLLEN_BASE : {
+export const WIND_RISE: MapLayout = /* @__PURE__ */ (() => WIND_OPEN ? WIND_BASE : {
+  ...WIND_BASE, links: WIND_BASE.links!.map(g => ({ ...g, to: null })),
+})();
+export const POLLEN: MapLayout = /* @__PURE__ */ (() => WIND_OPEN ? {
+  ...POLLEN_BASE, links: POLLEN_BASE.links!.map(g => g.id === "wind-pennants" ? {...g,to:"wind-rise-01"} : g),
+} : POLLEN_OPEN ? POLLEN_BASE : {
   ...POLLEN_BASE, links: POLLEN_BASE.links!.map(g => ({ ...g, to: null })),
 })();
 export const WILDWOOD: MapLayout = /* @__PURE__ */ (() => WILDWOOD_OPEN ? WILDWOOD_BASE : {
   ...WILDWOOD_BASE, links: WILDWOOD_BASE.links!.map(g => ({ ...g, to: null })),
 })();
-export const SUN_RUINS: MapLayout = /* @__PURE__ */ (() => WILDWOOD_OPEN ? {
-  ...SUN_BASE, links: SUN_BASE.links!.map(g => g.id === "wildwood" ? { ...g, to: WILDWOOD_BASE.id, label: "ป่าพฤกษาบรรพกาล" } : g),
-} : SUN_OPEN ? SUN_BASE : {
-  ...SUN_BASE, links:SUN_BASE.links!.map(g=>({...g,to:null})),
-})();
+export const SUN_RUINS: MapLayout = /* @__PURE__ */ (() => ({
+  ...SUN_BASE, links: SUN_BASE.links!.map(g => {
+    if (!SUN_OPEN) return {...g,to:null};
+    if (WIND_OPEN && g.id === "caravan") return {...g,id:"wind-descent",to:"wind-rise-01",label:"เนินรวงลม"};
+    if (WILDWOOD_OPEN && g.id === "wildwood") return {...g,to:"wildwood-01",label:"ป่าพฤกษาบรรพกาล"};
+    return g;
+  }),
+}))();
 export const PLUM_RIDGE: MapLayout = /* @__PURE__ */ (() => SUN_OPEN ? {
   ...PLUM_BASE, links:PLUM_BASE.links!.map(g=>g.id==="ruins" ? {...g,to:SUN_BASE.id,label:"ซากนครสุริยศิลา"} : g),
 } : PLUM_OPEN ? PLUM_BASE : {
@@ -71,8 +81,10 @@ const forestWithStairs: MapLayout = /* @__PURE__ */ (() => (WEST_OPEN ? {
   ...forestBase,
   links: forestBase.links!.map(g => g.id === "moss-pass" ? { ...g, to: FOREST_STAIRS.id } : g),
 } : forestBase))();
-export const HOLLOWWOOD_01: MapLayout = /* @__PURE__ */ (() =>
-  PLUM_OPEN ? openPlumArch(forestWithStairs) : forestWithStairs)();
+export const HOLLOWWOOD_01: MapLayout = /* @__PURE__ */ (() => {
+  const forest = PLUM_OPEN ? openPlumArch(forestWithStairs) : forestWithStairs;
+  return WIND_OPEN ? westLamps(forest) : forest;
+})();
 import { FIELD_DEFS, FIELD_LINKS, fieldProps } from "./meadow-gates.ts";
 import { TOWN_01 } from "./town-01.ts";
 
@@ -171,6 +183,7 @@ export const MAP_LAYOUTS: Readonly<Record<string, MapLayout>> = { [MEADOW_01.id]
   ...(CAMP_OPEN ? { [CARAVAN_CAMP.id]: CARAVAN_CAMP } : {}),
   ...(MILL_OPEN ? { [WINDMILL_BLUFF.id]: WINDMILL_BLUFF } : {}),
   ...(AMBER_OPEN ? { [AMBER_ROOT.id]: AMBER_ROOT } : {}),
+  ...(WIND_OPEN ? { [WIND_RISE.id]: WIND_RISE } : {}),
   ...(POLLEN_OPEN ? { [POLLEN.id]: POLLEN } : {}),
   ...(WILDWOOD_OPEN ? { [WILDWOOD.id]: WILDWOOD } : {}),
   ...(SUN_OPEN ? { [SUN_RUINS.id]: SUN_RUINS } : {}),

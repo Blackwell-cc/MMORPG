@@ -1,3 +1,4 @@
+import { WIND_GATE_SPRITES } from "@upclass/shared/data/wind-gates.ts";
 import { GROVE_SPRITES } from "@upclass/shared/data/plum-gates.ts";
 import { FIELD_SPRITES } from "@upclass/shared/data/meadow-gates.ts";
 // ภาพแมพแบบแยกชิ้นตาม manifest.json ของ Codex (ทุ่งใบอ่อน v64) · เจ้าของไฟล์: หัวหน้า (12 ธ.ค. 2026)
@@ -36,6 +37,7 @@ const MAP_ART_DIRS: Readonly<Record<string, string>> = {
   "hollowwood-01": "art/hollowwood/",
   "forest-stairs-01": "art/forest-stairs-01/",
   "windmill-bluff-01": "art/windmill-bluff-01/",
+  "wind-rise-01": "art/wind-rise-01/",
   "pollen-bells-01": "art/pollen-bells-01/",
   "wildwood-01": "art/wildwood-01/",
   "sun-ruins-01": "art/sun-ruins-01/",
@@ -297,6 +299,7 @@ export class MapArt {
       const field = this.layout.id === "meadow-01";
       if (field) Object.assign(m.sprites, FIELD_SPRITES);
       if (this.layout.id === "hollowwood-01") Object.assign(m.sprites, GROVE_SPRITES);
+      if (this.layout.defs?.["wind-post"]) Object.assign(m.sprites, WIND_GATE_SPRITES);
       if (this.layout.id === "forest-stairs-01" && this.layout.defs?.["pollen-paving"]) {
         Object.assign(m.sprites, {
           "pollen-paving": { id:"pollen-paving", file:"../v64/gates/path-west.webp", cell:[1204,240],
@@ -307,7 +310,7 @@ export class MapArt {
       }
       // One cache entry per file. Tiny meadow blooms must not set the
       // decode resolution of the same flower used as the main landmark.
-      if (this.layout.id === "pollen-bells-01") {
+      if (this.layout.id === "wind-rise-01" || this.layout.id === "pollen-bells-01") {
         for (const spec of Object.values(m.sprites)) {
           const largest = this.decodeSize.get(spec.file);
           if (!largest || largest.worldHeight < spec.worldHeight) this.decodeSize.set(spec.file, spec);
