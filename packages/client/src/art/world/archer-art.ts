@@ -1,5 +1,5 @@
 import type { ActionEvent, MageBoltEvent } from "@upclass/shared";
-import { ARCHER_BASIC, ARCHER_VOLLEY, VOLLEY, ARCHER_SCALE as scale, ARCHER_SPEED, SHAFT } from "@upclass/shared/data/archer.ts";
+import { ARCHER_PIERCE, PIERCE, PIERCE_PATH, ARCHER_BASIC, ARCHER_VOLLEY, VOLLEY, ARCHER_SCALE as scale, ARCHER_SPEED, SHAFT } from "@upclass/shared/data/archer.ts";
 import { AIM_HEIGHT } from "@upclass/shared/data/mage.ts";
 import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import type { WarriorView } from "./warrior.ts";
@@ -16,7 +16,7 @@ import idle from "../../../playtest/archer.png?url";
 type Ctx = CanvasRenderingContext2D;
 type Point = { x: number; y: number };
 type Mark = Point & { at: number; angle: number };
-type Body = { prev?: Point; walked: number; cast?: { target: string; start: number; angle?: number; id: string; volley: boolean } };
+type Body = { prev?: Point; walked: number; cast?: { target: string; start: number; angle?: number; id: string; volley: boolean; pierce: boolean } };
 type Shot = MageBoltEvent & { origin: Point; d: number; angle: number; last: number; started: number };
 // Rooms without an Archer should not pay to load the animation bundle.
 type Rig = typeof import("./codex/archer/archer.mjs");
@@ -31,8 +31,8 @@ const zero = { x: 0, y: 0, a: 0 };
 // leaves the walk cycle and the world-space trajectory independent.
 const free = 444;
 const shotKey = (action: string, hit: number) => `${action}/${hit}`;
-function poseAt(ms: number, volley: boolean) {
-  const move = volley ? ARCHER_VOLLEY : ARCHER_BASIC;
+function poseAt(ms: number, volley: boolean, pierce: boolean) {
+  const move = pierce ? ARCHER_PIERCE : volley ? ARCHER_VOLLEY : ARCHER_BASIC;
   const first = move.beats[0]!.atMs;
   if (ms <= first) return free * ms / first;
   const last = move.beats[move.beats.length - 1]!.atMs;
@@ -71,9 +71,80 @@ export function paintArrow(c: Ctx, x: number, y: number, size: number) {
   c.restore();
 }
 
+type WindArrow = {
+  ray: NonNullable<MageBoltEvent["pierce"]>; bow: Point; started: number; actorId: string; stop: number;
+};
+
+function windSeal(c: Ctx, phase: number, calm: boolean) {
+  c.save();
+  c.scale(1/UNIT,.42/UNIT);
+  c.globalAlpha *= .8 * Math.min(1,phase*5, (1-phase)*4);
+  c.rotate(calm ? 0 : phase*1.45);
+  c.lineWidth=2.4;
+  c.strokeStyle="#a7ffef";
+  c.beginPath(); c.arc(0,0,44,0,Math.PI*2); c.stroke();
+  for (let i=0;i<4;i++) {
+    c.rotate(Math.PI*.5);
+    c.strokeStyle="#60dfff";
+    c.beginPath(); c.arc(0,0,51,.09,1.48); c.stroke();
+    c.fillStyle="#ffedad";
+    c.beginPath(); c.moveTo(39,0); c.lineTo(49,-4); c.lineTo(59,0); c.lineTo(49,4); c.fill();
+  }
+  c.restore();
+}
+
+// The server's ray stays in world space, even when the archer runs or the first monster dies.
+function drawWindArrow(c: Ctx, w: WindArrow, now: number, calm: boolean) {
+  const {ray:r, bow} = w;
+  const traveled=SHAFT+Math.max(0,now-w.started)*PIERCE_PATH.speed;
+  const tip=Math.min(traveled,w.stop);
+  const fade=Math.max(0,traveled-w.stop)/(PIERCE_PATH.speed*.155);
+  if (fade>=1 || tip<=0) return false;
+  // Ease the height difference from the serving to the hit line over the first
+  // few shaft lengths. In particular, a close horizontal shot must not point down.
+  const weight = Math.max(0, 1 - tip / Math.min(r.length, SHAFT * 3));
+  const x = r.x + r.dx*tip + (bow.x-r.x)*weight;
+  const y = r.y + r.dy*tip - PIERCE_PATH.height + (bow.y-r.y+PIERCE_PATH.height)*weight;
+  const length=Math.min(calm ? 144 : 560, Math.hypot(x-bow.x,y-bow.y));
+  if (length<1) return true;
+  c.save(); c.translate(x,y);
+  c.rotate(Math.atan2(y-bow.y,x-bow.x));
+  c.globalAlpha *= (1-fade)**2;
+  const trail=c.createLinearGradient(-length,0,0,0);
+  trail.addColorStop(0,"#2295ff00"); trail.addColorStop(.5,"#39caff88"); trail.addColorStop(1,"#8bffef");
+  c.lineCap="round";
+  c.strokeStyle=trail;
+  for (const width of [22,10,5]) {
+    c.save(); c.globalAlpha*=width===22 ? .28 : .86;
+    c.lineWidth=width; c.beginPath(); c.moveTo(-length,0); c.lineTo(0,0); c.stroke(); c.restore();
+  }
+  if (!calm) for (const side of [-1,1]) {
+    c.save(); c.scale(1,side);
+    c.strokeStyle=trail; c.lineWidth=2;
+    c.beginPath(); c.moveTo(-length,4); c.bezierCurveTo(-length*.74,33,-length*.42,-9,0,2); c.stroke();
+    c.strokeStyle="#c9ffff"; c.lineWidth=1.5;
+    c.beginPath(); c.moveTo(-length*.54,7); c.quadraticCurveTo(-length*.27,17,0,1); c.stroke();
+    for(let j=0;j<4;j++) {
+      const k=((now-w.started)*3.6+j*.25+(side>0 ? .09 : 0))%1;
+      c.fillStyle=j%2?"#fff1ad":"#aaffee";
+      c.fillRect(-length*k,11+8*Math.sin(j*5+k*3),Math.min(11, length*.07),2);
+    }
+    c.restore();
+  }
+  c.strokeStyle="#f7ffff"; c.lineWidth=3; c.beginPath(); c.moveTo(-length*.82,0); c.lineTo(0,0); c.stroke();
+  if (traveled<=w.stop) {
+    c.fillStyle="#71f4ff"; c.lineWidth=1.8;
+    c.beginPath(); c.moveTo(2,0); c.lineTo(-29,-10); c.lineTo(-21,0); c.lineTo(-29,10); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle="#fff"; c.beginPath(); c.moveTo(2,0); c.lineTo(-22,-3); c.lineTo(-22,3); c.fill();
+  }
+  c.restore();
+  return true;
+}
+
 // The server owns target, release and damage. Interpolate only the visible shaft.
 export class ArcherArt {
   private bodies = new Map<string, Body>();
+  private wind = new Map<string, WindArrow>();
   private shots = new Map<string, Shot>();
   private flashes: Mark[] = [];
   private impacts: Mark[] = [];
@@ -84,6 +155,7 @@ export class ArcherArt {
 
   set(id: string, active: boolean) {
     if (!active) {
+      for (const [k,w] of this.wind) if (w.actorId === id) this.wind.delete(k);
       if (this.bodies.delete(id)) for (const [k,b] of this.shots) if (b.actorId === id) this.shots.delete(k);
       return;
     }
@@ -128,9 +200,14 @@ export class ArcherArt {
   }
   cast(e: ActionEvent, start: number) {
     const b = this.bodies.get(e.actorId);
-    if (b && e.targetId) b.cast = { start, target:e.targetId, id:e.actionId, volley:e.moveId === VOLLEY.id };
+    if (b && e.targetId) b.cast = { start, target:e.targetId, id:e.actionId, volley:e.moveId === VOLLEY.id, pierce:e.moveId === PIERCE.id };
   }
   launch(e: MageBoltEvent, start: number, monsters: Map<string,SlimeView>) {
+    if (e.pierce) {
+      this.wind.set(e.actionId, {ray:e.pierce,bow:{x:e.x,y:e.y},started:start,actorId:e.actorId,stop:e.pierce.length});
+      this.flashes.push({x:e.x,y:e.y,at:start,angle:Math.atan2(e.pierce.dy,e.pierce.dx)});
+      return;
+    }
     const t = monsters.get(e.targetId);
     if (!t) return;
     const a = aim(t), angle = Math.atan2(a.y-e.y, a.x-e.x);
@@ -139,7 +216,21 @@ export class ArcherArt {
     this.shots.set(shotKey(e.actionId, e.arrowIndex ?? 0), { ...e, origin:{x:e.x, y:e.y}, x:e.x+reach*Math.cos(angle), y:e.y+reach*Math.sin(angle),
       d:0, last:start, started:start, angle });
   }
-  contact(action: string, now: number, monsters: Map<string,SlimeView>, hitIndex: number) {
+  contact(action: string, now: number, monsters: Map<string,SlimeView>, hitIndex: number, targetId?: string) {
+    const w = this.wind.get(action);
+    if (w) {
+      const t = targetId && monsters.get(targetId);
+      if (t) {
+        const r=w.ray;
+        this.impacts.push({...aim(t), angle:Math.atan2(r.dy,r.dx), at:now});
+        // A server contact can lead the interpolated tip by a frame plus the target radius.
+        // Catch up along the original ray without steering toward a moving target.
+        const along = Math.min(r.length,Math.max(0,(t.wx-r.x)*r.dx+(t.wy-r.y)*r.dy));
+        w.started = Math.min(w.started, now - (along-SHAFT)/PIERCE_PATH.speed);
+        if (hitIndex+1 >= PIERCE_PATH.targets) w.stop = along;
+      }
+      return;
+    }
     const id = shotKey(action, hitIndex);
     const b = this.shots.get(id);
     if (!b) return;
@@ -161,7 +252,7 @@ export class ArcherArt {
   draw(c: Ctx, img: WorldImages, p: WarriorView, now: number, calm: boolean, monsters: Map<string,SlimeView>) {
     const b = this.bodies.get(p.id)!, art = this.textures!;
     const alive = p.life.kind === "alive";
-    if (b.cast && (!alive || (now-b.cast.start)*1000 >= (b.cast.volley ? ARCHER_VOLLEY : ARCHER_BASIC).durationMs || p.rigBits & 12)) b.cast = undefined;
+    if (b.cast && (!alive || (now-b.cast.start)*1000 >= (b.cast.pierce ? ARCHER_PIERCE : b.cast.volley ? ARCHER_VOLLEY : ARCHER_BASIC).durationMs || p.rigBits & 12)) b.cast = undefined;
     const target = b.cast && monsters.get(b.cast.target);
     const side = target && Math.abs(target.wx-p.wx)>3 ? Math.sign(target.wx-p.wx) : p.facing;
     const moving = alive && (p.isSelf ? p.walkIntent : p.moving);
@@ -184,11 +275,12 @@ export class ArcherArt {
     const { actor, defaults, player, prepare, skeleton } = rig;
     const kit = this.kit(defaults.archer, p.rigBits);
     c.save(); c.translate(p.x,p.y);
+    if (b.cast?.pierce) windSeal(c, Math.max(0,(now-b.cast.start)*1000/ARCHER_PIERCE.durationMs),calm);
     if (!alive) { c.rotate(-side*1.13); c.globalAlpha *= .68; }
     if (!calm && p.hurt && now-p.hurt.time < .1) c.filter="brightness(1.45)";
     art.tailor ??= prepare(art,"forest");
     const images = { ...art, face:img.idle, parts:img.rig, shield:img.wolfShield, shadow:img.shadow, outfit03:outfitLayers(img,p.rigBits) };
-    const ms = b.cast ? poseAt(Math.max(0,(now-b.cast.start)*1000), b.cast.volley) : 0;
+    const ms = b.cast ? poseAt(Math.max(0,(now-b.cast.start)*1000), b.cast.volley, b.cast.pierce) : 0;
     const targets = target && b.cast ? [{id:b.cast.target,x:target.wx,cy:aim(target).y}] : [];
     const pose = skeleton({kit,hero:{...b.prev,side},targets,moving,time:now*1000,gait:"jog",walked:b.walked,cast:b.cast},ms);
     if (b.cast) {
@@ -199,12 +291,15 @@ export class ArcherArt {
   }
 
   front(c: Ctx, now: number, calm: boolean, monsters: Map<string,SlimeView>) {
-    if (!rig || (!this.shots.size && !this.flashes.length && !this.impacts.length && !this.forks.length)) return;
+    if (!rig || (!this.shots.size && !this.wind.size && !this.flashes.length && !this.impacts.length && !this.forks.length)) return;
     const { arrow, release, strike, wake } = rig;
     c.save(); c.scale(1/UNIT,1/UNIT);
     const local = (b:Point & {angle:number}) => {
       c.save(); c.translate(b.x,b.y); c.rotate(b.angle); c.scale(scale,scale);
     };
+    for (const [id,flight] of this.wind) {
+      if (!drawWindArrow(c,flight,now,calm)) this.wind.delete(id);
+    }
     this.forks = this.forks.filter(f => !calm && now-f.at < .19);
     for (const f of this.forks) {
       const t = (now - f.at) / .19;

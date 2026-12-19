@@ -1,5 +1,5 @@
 // G5.34 • The planner and the live board share the first skill and its rank curve.
-import { VOLLEY, VOLLEY_ECHO, volleyPercent } from "@upclass/shared/data/archer.ts";
+import { ARCHER_PIERCE, PIERCE, piercePercent, VOLLEY, VOLLEY_ECHO, volleyPercent } from "@upclass/shared/data/archer.ts";
 
 export const ARCHER_PATHS = [
   ["volley", "pierce", "stride", "wing"],
@@ -46,9 +46,9 @@ export const ARCHER_SKILLS: Record<ArcherId, ArcherSkill> = {
   volley: { ...main, name: VOLLEY.name, max: VOLLEY.maxRank, cost: VOLLEY.mpCost,
     effect: `ยิง 3 ดอก ศรแรกแตกใส่อีก ${VOLLEY_ECHO.targets} ตัวในระยะ ${VOLLEY_ECHO.reach} ที่ยิงถึง ตัวละ ${VOLLEY_ECHO.fraction*100}% ของทั้งชุด`,
     value: r => `ดอกละ ${volleyPercent(r)}%  ·  รวม ${volleyPercent(r)*3}%` },
-  pierce: { ...group, name: "ศรผ่าแนว",
-    effect: "ยิงทะลุแนวศัตรูผ่านเป้าหลัก สูงสุด 4 ตัว แต่ละตัวโดนได้ครั้งเดียวต่อชุด",
-    value: r => `ดาเมจ ${75+4*r}% ต่อเป้า` },
+  pierce: { ...group, name: PIERCE.name, max: PIERCE.maxRank, cost: PIERCE.mpCost, cooldown: ARCHER_PIERCE.cooldownMs / 1000,
+    effect: "ยิงศรลมเป็นเส้นตรงทะลุศัตรูสูงสุด 4 ตัว โดนตัวละ 1 ครั้ง หยุดเมื่อชนกำแพง",
+    value: r => `ดาเมจ ${piercePercent(r)}% ต่อเป้า` },
   stride: { ...passive, name: "ก้าวเก็บแรง",
     effect: "เดินสะสม 100 หน่วย เพิ่มดาเมจท่าโจมตีชุดถัดไปในสายนี้ เก็บได้ 1 ครั้ง ไม่นับระยะพุ่ง",
     value: r => `ดาเมจชุดถัดไป +${r*5}%` },

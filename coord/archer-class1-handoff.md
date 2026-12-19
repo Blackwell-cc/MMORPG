@@ -4,6 +4,8 @@
 
 ## 19 ธ.ค. 2026 · ผังสกิลคลาส 1
 
+**G5.34 · ศรผ่าแนว** เจ้าของรับสามศรแล้ว จอง codex/archer-pierce จาก 8b4f23f6 รวม 60e78209 เฉพาะ archer.pierce และช่อง 2 ใน shared/data/archer, protocol, server/rooms/FieldRoom และ pierce, client/logic/archer-skills, ui/archer-skill-board และ skill-window, scenes/FieldScene, art/world/archer-art และ world, art/hud/art-hud, view/renderer, tools และ tests เส้นทางสกิล ไม่แตะงานเสียง G16.42 หรือการตรวจสามศรของ G5.41 ใช้ข้อความและฐานข้อมูลเดิม
+
 **G5.34 · สามศรไล่เงา** เจ้าของรับผัง 07 และให้เริ่มทดลองเดินยิงหลายเป้ากับเพิ่มความเร็วโจมตีปกติ โค้ด `e5209dbd` สาขา `codex/archer-volley` รวมผัง G5.39 ไว้แล้ว รอ Claude ตรวจรวม ภาพจากเครื่องทดลอง [อัปเป็น Lv.3](../previews/archer-volley/saved.png) · [ยิงมอนกลุ่มทางตะวันตก](../previews/archer-volley/pack.png)
 
 ### วิธีลองในเกม

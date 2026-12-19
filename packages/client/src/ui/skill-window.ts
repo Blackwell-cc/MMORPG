@@ -4,7 +4,6 @@
 // G4.11 · ภาพ V109 · ค่าเวลาอ่านจากตารางท่าจริงเท่านั้น ไม่มีท่าไม่แสดงตัวเลข
 // ลากสกิลที่เรียนแล้วไปแถบลัด: เรียก deps.beginSkillDrag (API ของทีมแถบลัดใน ui/hotbar-drag.ts) ไม่มีระบบลากของตัวเอง
 
-import { VOLLEY } from "@upclass/shared/data/archer.ts";
 import { SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
 import { getMove } from "@upclass/shared/data/moves.ts";
 import { skillArt, skillChrome, skillLock, v109Art } from "../art/ui/v109-art.ts";
@@ -199,7 +198,7 @@ export class SkillWindow {
     this.frame.hidden = archer;
     if (archer) {
       this.archer ??= new ArcherSkillBoard(this.stage, () => this.close(),
-        rank => this.actions?.learnSkills?.({ [VOLLEY.id]: rank }) ?? false);
+        ranks => this.actions?.learnSkills?.(ranks) ?? false);
       this.archer.sync(this.growth);
       this.archer.show();
     } else if (this.archer) this.archer.frame.hidden = true;

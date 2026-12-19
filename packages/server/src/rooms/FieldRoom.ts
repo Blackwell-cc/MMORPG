@@ -78,7 +78,8 @@ import { flushGrowth, GrowthSeat, handleGrowthRequest, loadGrowthFor, sendGrowth
 import { seatCombatStats } from "../growth/combat-stats.ts";
 import type { GrowthLoad } from "../persistence/types.ts";
 import { currentFieldRoomConfig, type FieldRoomConfig } from "./config.ts";
-import { ARCHER_BASIC, ARCHER_VOLLEY, VOLLEY, VOLLEY_ECHO, volleyDamage, rangedTrial } from "@upclass/shared/data/archer.ts";
+import { firePierce, pierceContacts, type PierceFlight } from "./pierce.ts";
+import { ARCHER_BASIC, ARCHER_PIERCE, PIERCE, PIERCE_PATH, pierceDamage, ARCHER_SKILL_BOOK, ARCHER_VOLLEY, VOLLEY, VOLLEY_ECHO, volleyDamage, rangedTrial } from "@upclass/shared/data/archer.ts";
 import { MAGE_BASIC } from "@upclass/shared/data/mage.ts";
 import { playtestIdentity, canCast, releaseArrow, releaseBolt, advanceBolt, type MageFlight } from "./mage.ts";
 import { DashMotor } from "./dash.ts";
@@ -194,6 +195,7 @@ interface PendingHit {
   cast: CastProgress;
   mage?: MageFlight;
   volleyRank?: number;
+  pierce?: PierceFlight;
   at: number;
   actionId: string;
   hitIndex: number;
@@ -626,7 +628,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // ได้ตั๋วย้ายแมพแล้ว: ยืนรอเปลี่ยนห้อง ตีไม่ได้
     if (this.exits.isFrozen(rt.playerId, this.now)) return this.reject(client, msg.requestId, REJECT_TRANSFERRING);
     if (rangedTrial(rt.state)) {
-      if (msg.kind !== "basic" && !(rt.state.archerTrial && msg.skillId === VOLLEY.id)) return this.reject(client, msg.requestId, "unknown-skill");
+      if (msg.kind !== "basic" && !(rt.state.archerTrial && msg.skillId && ARCHER_SKILL_BOOK.has(msg.skillId))) return this.reject(client, msg.requestId, "unknown-skill");
       if (!msg.targetId || !canCast(rt.state, this.monsterBrains.get(msg.targetId), this.cfg.sight, this.now))
         return this.reject(client, msg.requestId, "mage-no-target");
     }
@@ -864,6 +866,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
   private startAttack(rt: PlayerRuntime, msg: AttackMessage, startAt: number) {
     const volley = rt.state.archerTrial && msg.kind === "skill" && msg.skillId === VOLLEY.id;
+    const pierce = rt.state.archerTrial && msg.kind === "skill" && msg.skillId === PIERCE.id;
     // A buffered shot may have lost its target before the start, so recheck before paying.
     const target = msg.targetId ? this.monsterBrains.get(msg.targetId) : undefined;
     if (rangedTrial(rt.state) && (this.exits.isFrozen(rt.playerId, this.now) || !canCast(rt.state, target, this.cfg.sight, this.now))) {
@@ -894,8 +897,9 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
     if (rangedTrial(p)) {
       const m = target!;
-      const move = volley ? ARCHER_VOLLEY : p.archerTrial ? ARCHER_BASIC : MAGE_BASIC;
-      const rank = volley ? this.skillRank(rt, VOLLEY.id) : 0;
+      const move = pierce ? ARCHER_PIERCE : volley ? ARCHER_VOLLEY : p.archerTrial ? ARCHER_BASIC : MAGE_BASIC;
+      const rank = volley || pierce ? this.skillRank(rt, move.moveId) : 0;
+      if (pierce) rt.skillReadyAt.set(PIERCE.id, startAt + ARCHER_PIERCE.cooldownMs);
       p.facing = angleTo(p, m.state);
       rt.actionEndsAt = startAt + move.durationMs;
       event.moveId = move.moveId;
@@ -906,6 +910,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       move.beats.forEach((beat, hitIndex) => this.pendingHits.push({
         at: startAt + beat.atMs, sessionId: rt.sessionId, actionId, hitIndex, targetId: m.id,
         move, beat, angle: p.facing, cast, mage: { spawn: m.spawnSeq },
+        ...(pierce ? { baseDamage: pierceDamage(rank) } : {}),
         ...(volley ? { volleyRank: rank, baseDamage: volleyDamage(rank, hitIndex) } : {}),
       }));
     } else if (msg.kind === "basic") {
@@ -1018,6 +1023,29 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const rt = this.runtimes.get(h.sessionId);
     if (!rt || rt.state.hp <= 0) return;
     const p = rt.state;
+    if (h.mage && h.targetId && h.move.moveId === PIERCE.id) {
+      if (!p.archerTrial || p.disconnected || this.exits.isFrozen(rt.playerId, this.now)) return;
+      if (!h.pierce) {
+        const lock = this.monsterBrains.get(h.targetId);
+        if (!canCast(p, lock, this.cfg.sight, this.now) || lock.spawnSeq !== h.mage.spawn) return;
+        p.facing = angleTo(p, lock.state);
+        const grip = h.mage.shot = releaseArrow(p, lock, h.at);
+        h.pierce = firePierce(p,lock.state,this.cfg.sight,h.at);
+        this.broadcast(S2C.mageBolt, {
+          actionId:h.actionId, actorId:rt.sessionId, targetId:lock.id, projectile:"arrow",
+          x:grip.x, y:grip.y, launchedAt:h.at, pierce:h.pierce.ray,
+        } satisfies import("@upclass/shared").MageBoltEvent);
+      }
+      const flight = h.pierce;
+      h.at = this.now;
+      for (const {m} of pierceContacts(flight,this.now,this.monsterBrains.values(),this.cfg.sight)) {
+        const hitIndex = flight.pierced.size;
+        flight.pierced.add(m.id);
+        this.hitMonster(rt,m,{...h,hitIndex,targetId:m.id});
+      }
+      if (flight.traveled < flight.ray.length && flight.pierced.size < PIERCE_PATH.targets) this.pendingHits.push(h);
+      return;
+    }
     if (h.mage && h.targetId) {
       const m = this.monsterBrains.get(h.targetId);
       if (!rangedTrial(p) || p.disconnected || this.exits.isFrozen(rt.playerId, this.now) ||
@@ -1256,7 +1284,10 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
   /** ระดับสกิลที่เรียนแล้ว (รวมระดับเริ่ม) */
   private skillRank(rt: PlayerRuntime, skillId: string): number {
-    if (rt.state.archerTrial && skillId === VOLLEY.id) return skillRankOf(rt.growth.record.skillsLearned, VOLLEY);
+    if (rt.state.archerTrial) {
+      const def = ARCHER_SKILL_BOOK.get(skillId);
+      return def ? skillRankOf(rt.growth.record.skillsLearned, def) : 0;
+    }
     if (rangedTrial(rt.state)) return 0;
     const skill = SKILL_BY_ID.get(skillId);
     return skill ? skillRankOf(rt.growth.record.skillsLearned, skill) : 0;

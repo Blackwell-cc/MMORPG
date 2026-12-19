@@ -49,7 +49,7 @@ import { pointBadges } from "../../logic/hud-points.ts";
 import { SkillWindow } from "../../ui/skill-window.ts";
 import { D2Shop } from "../../ui/shop-d2.ts";
 import { HotbarDrag, isItemSource, itemIconImage, type DragSource } from "../../ui/hotbar-drag.ts";
-import { VOLLEY } from "@upclass/shared/data/archer.ts";
+import { VOLLEY, PIERCE } from "@upclass/shared/data/archer.ts";
 import { canAssign, HOTBAR_KEYS, type ItemSlotFace, type SkillSlotFace } from "../../logic/hotbar-items.ts";
 import { HUD_ASSETS, ensureHudStyle, hudFontsReady, hudImage, mapArt, type HudAsset } from "./assets.ts";
 import { mapPictureBitmap, hasMapPicture } from "../ui/map-picture.ts";
@@ -369,8 +369,9 @@ export class ArtHud implements HudView {
   /** (ลูกทีม ง เฟส 2) สกิลบนช่อง 1–8 ตามปุ่ม · ฉากส่งมาทุกเฟรม (วาดใหม่เมื่อเปลี่ยน) */
   private volleyRank = 0;
   private volleyIcon?: HTMLImageElement;
-  private volleyPress?: () => void;
-  onArcherVolley(handler: () => void) { this.volleyPress = handler; }
+  private pierceRank = 0;
+  private archerPress?: (key: "1" | "2") => void;
+  onArcherSkill(handler: (key: "1" | "2") => void) { this.archerPress = handler; }
   private skillFaces = new Map<string, SkillSlotFace>();
   private skillFacesKey = "";
   private skillDropHandler: ((drop: { from: string; skillId: string; to: string | undefined }) => void) | undefined;
@@ -586,6 +587,15 @@ export class ArtHud implements HudView {
     // (G4.4 · แชมป์) หน้าต่างตัวละคร V88 ใช้ทั้งก้อน (MP Job Lv ค่าสเตตัส) · ส่งต่อก่อนเช็กว่า HUD เปลี่ยนไหม
     this.v88.setGrowth(g);
     this.skillWindow.setGrowth(g);
+    const pierce = g.skillRanks?.[PIERCE.id] ?? 0;
+    if (pierce !== this.pierceRank) {
+      this.pierceRank = pierce;
+      const i = SLOTS.findIndex(d => d.kind === "slot" && d.key === "2");
+      const slot = SLOTS[i];
+      if (slot) this.slotButtons[i]?.setAttribute("aria-label", pierce
+        ? `${PIERCE.name} Lv. ${pierce} · 2` : `${slot.name} · ${slot.hint}`);
+      this.hotbarDirty = true;
+    }
     const rank = g.skillRanks?.[VOLLEY.id] ?? 0;
     if (rank !== this.volleyRank) {
       this.volleyRank = rank;
@@ -651,6 +661,7 @@ export class ArtHud implements HudView {
   setSkillSlots(faces: SkillSlotFace[]): void {
     if (this.volleyRank) {
       faces = [{ key:"1", skillId:VOLLEY.id, name:VOLLEY.name, dim:false, cooldown:this.cooldowns.basic }];
+      if (this.pierceRank) faces.push({ key:"2", skillId:PIERCE.id, name:PIERCE.name, dim:false, cooldown:this.cooldowns.skill1 });
     }
     const key = faces.map((f) => `${f.key}|${f.skillId}|${f.dim ? 1 : 0}|${cooldownKey(f.cooldown)}`).join(";");
     if (key === this.skillFacesKey) return;
@@ -1273,7 +1284,9 @@ export class ArtHud implements HudView {
     c.globalAlpha = base;
     if (skill) {
       c.globalAlpha = skill.dim ? base * 0.4 : base;
-      if (skill.skillId === VOLLEY.id && this.volleyIcon?.naturalWidth) {
+      if (skill.skillId === PIERCE.id && this.volleyIcon?.naturalWidth) {
+        c.drawImage(this.volleyIcon,418,344,88,69,x+5,y+5,58,58);
+      } else if (skill.skillId === VOLLEY.id && this.volleyIcon?.naturalWidth) {
         c.drawImage(this.volleyIcon,152,376,109,84,x+5,y+5,58,58);
       } else if (this.stats?.rangedPortrait) (this.stats.rangedPortrait.job === "Archer" ? paintArrow : paintSpell)(c,x+34,y+34,62);
       else this.drawSkillArt(c, P, skill.skillId, x, y);
@@ -1337,7 +1350,7 @@ export class ArtHud implements HudView {
       b.dataset.key = d.key;
       b.addEventListener("pointerdown", (e) => {
         const skill = this.skillFaces.get(d.key);
-        if (skill?.skillId === VOLLEY.id) return;
+        if (skill?.skillId === VOLLEY.id || skill?.skillId === PIERCE.id) return;
         if (skill) {
           this.itemDrag.begin(e, { from: "skillSlot", key: d.key, skillId: skill.skillId });
           return;
@@ -1358,7 +1371,9 @@ export class ArtHud implements HudView {
     b.addEventListener("blur", hide);
     b.addEventListener("click", () => {
       if (this.volleyRank && this.combat && d.kind === "slot" && d.key === QUICK_SKILL_KEY) {
-        this.volleyPress?.();
+        this.archerPress?.("1");
+      } else if (this.pierceRank && this.combat && d.kind === "slot" && d.key === "2") {
+        this.archerPress?.("2");
       } else show();
     });
   }
@@ -1411,6 +1426,10 @@ export class ArtHud implements HudView {
     if (this.volleyRank && d.kind === "slot" && d.key === QUICK_SKILL_KEY) {
       name.textContent = VOLLEY.name + " · Lv. " + this.volleyRank;
       hint.textContent = "Q หรือ 1 · กดค้างเพื่อยิงต่อเนื่อง · 1 MP ต่อชุด";
+    }
+    if (this.pierceRank && d.kind === "slot" && d.key === "2") {
+      name.textContent = PIERCE.name + " · Lv. " + this.pierceRank;
+      hint.textContent = "2 · ยิงทะลุ 4 ตัว · 2 MP · รอ 1.2 วิ";
     }
     this.tip.replaceChildren(name, hint);
     const box = d.box;
