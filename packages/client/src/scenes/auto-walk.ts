@@ -3,12 +3,12 @@
 // สัญญากับทีมหน้าจอ (G10.19) และทีมเซิร์ฟเวอร์ (G10.2) อยู่ใน playtest-contract.md หัวข้อ "D (แชมป์) reply to item 4"
 // - ใช้ตัวเดินตามคลิกขวาตัวเดิม (logic/click-move.ts) หาทางด้วยกติกาชนเดียวกับเซิร์ฟเวอร์ เซิร์ฟเวอร์ยังตัดสินตำแหน่งทุกก้าว
 // - เป้าอยู่อีกแมพ = เดินเข้าประตูที่ไปแมพนั้นก่อน ถึงแมพใหม่แล้วเดินต่ออัตโนมัติ (ไม่เกิน MAX_HOPS ครั้ง)
-// - หยุด (ผู้เล่นคุมเองเมื่อไรก็หยุด): แตะ WASD (สั้นแค่ไหนก็หยุด G10.10) คลิกขวาเดินเอง Shift พุ่ง ตี/สกิล กด F เก็บของ
+// - หยุด (ผู้เล่นคุมเองเมื่อไรก็หยุด): แตะ WASD (สั้นแค่ไหนก็หยุด G10.10) คลิกขวาเดินเอง Shift พุ่ง ตี/สกิล
 //   เปิดบทพูด ล้ม หลุด ย้ายแมพที่ไม่ได้ตั้งใจ · (หัวหน้า 16 ธ.ค.: พุ่งยกเลิกนำทาง ไม่ทำตามพรีวิว V109c ที่พุ่งแล้วเดินต่อ)
 // - ถึง NPC = ขอคุยแบบเดียวกับคลิก NPC (เปิดบทพูดอย่างเดียว ไม่ยืนยันอะไร) · ถึงมอน = หยุดในระยะตี ไม่ตีเอง
-// - ถึงของตก = หยุดในระยะเก็บ ไม่เก็บเอง (ผู้เล่นกด F) · ของในกระเป๋า (bag) = ไม่ต้องเดิน คืน false
+// - ถึงของตก = หยุดในระยะเดินทับให้ระบบเก็บอัตโนมัติ · ของในกระเป๋า (bag) = ไม่ต้องเดิน คืน false
 import { TALK_RANGE } from "@upclass/shared/data/npcs.ts";
-import { PICKUP_RANGE } from "@upclass/shared/constants.ts";
+import { CONTACT_RADIUS } from "../logic/walk-pickup.ts";
 import type { MapLink } from "@upclass/shared/data/maps.ts";
 import { CLICK_STOP, type ClickMoveRecord, type ClickMoveStop, type ClickMoveTarget } from "../logic/click-move.ts";
 import type { RoutePoint } from "../logic/route.ts";
@@ -61,7 +61,7 @@ export interface AutoWalkHost {
 /** ย้ายแมพระหว่างนำทางได้ไม่เกินเท่านี้ (บทสอน: เมือง ↔ ทุ่ง ครั้งเดียว) */
 export const MAX_HOPS = 2;
 /** หยุดห่างของตกเท่านี้ (ในระยะเก็บ เผื่อตัวที่เซิร์ฟเวอร์ยืนยันขาดจากตัวที่ทาย) */
-export const DROP_STOP = PICKUP_RANGE - 36;
+export const DROP_STOP = CONTACT_RADIUS * 0.6;
 /** ถึงกลางประตูแล้วห้องไม่ย้ายภายในเท่านี้ = ประตูปิด/ไปไม่ได้ จบแบบติด */
 export const GATE_WAIT_MS = 3000;
 

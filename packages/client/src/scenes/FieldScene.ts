@@ -1820,8 +1820,7 @@ export class FieldScene extends Phaser.Scene {
     if (this.pendingPickups.find((p) => p.dropId === dropId)) return; // ขอชิ้นนี้ไปแล้ว รอคำตอบ
     const requestId = this.newRequestId();
     if (!this.link.sendPickup({ requestId, dropId })) return;
-    this.pendingMainPoint=undefined;
-    this.autoWalk.stopAutoWalk();
+    // Walking over loot is passive. Keep the current route, including the next leg after a gate.
     this.pendingPickups.add(requestId, { dropId, itemTypeId: drop.itemTypeId, qty: drop.qty, x: drop.x, y: drop.y }, now);
   }
 
