@@ -80,6 +80,7 @@ import { DECODE_SCALE_KEY } from "../../logic/camera-zoom.ts";
 import { displaySettings } from "../../logic/display-settings.ts";
 import { TH } from "../../logic/text-th.ts";
 import { itemWorldArt } from "../ui/item-art.ts";
+import { outfitReady } from "./outfit-layers.ts";
 
 /** (ลูกทีม ค รอบ 12) ภาพของตก V93 ที่โหลดแล้ว ตามรหัสไอเทม · ความสูงตัววุ้นเดิมของ loot.mjs ที่ s = 1 (y −18 ถึง 16) */
 const DROP_ART = new Map<string, HTMLImageElement>();
@@ -394,7 +395,8 @@ export class ArtWorld implements WorldRenderer {
     if (!p || !(p.rigBits & OUTFIT_03_MASK)) return;
     const archer = this.archer.has(p.id);
     const mage = this.mage.has(p.id);
-    const key = [p.rigBits, archer, mage].join(":");
+    // (G7.59) Layers load on first use: keep the cache key apart until they are ready, or the badge keeps the base look.
+    const key = [p.rigBits, archer, mage, outfitReady(p.rigBits)].join(":");
     if (this.dressed?.key === key) return this.dressed;
     const img = this.ensureArt();
     if (!img) return;

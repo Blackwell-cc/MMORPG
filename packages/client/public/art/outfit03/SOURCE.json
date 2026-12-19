@@ -1,0 +1,117 @@
+{
+ "note": "G7.59 · downscaled from Codex's approved sources (read-only) with Pillow 13 LANCZOS (premultiplied RGBA), PNG optimize. Icons 256x256 like every other equipment icon; on-body layers at the largest size drawn (388x524 portrait at 1 px per art unit: oakBand 250x125 art units, sheets 1169x1345 x 276/1135). Cut coordinates stay on the 1169x1345 sheet (outfit03.mjs scales by image width). See coord/outfit03-size.md.",
+ "files": [
+  {
+   "file": "oak-headband.png",
+   "source": "art/proposals/oak-drop-icon/oak-headband.png",
+   "sourceSha256": "820427d09c3cbf8f08a3838e800f1317b6717be07737eabc1b9831cbd379e70d",
+   "sourceSize": [
+    1254,
+    1254
+   ],
+   "sourceBytes": 697770,
+   "size": [
+    256,
+    256
+   ],
+   "sha256": "e019688c7b114dbed9e2f98df75d26567cbf9a9cc9272a7969f55326077c7e54",
+   "bytes": 38205
+  },
+  {
+   "file": "traveler-outfit.png",
+   "source": "art/proposals/trainee-drop-icons/traveler-outfit.png",
+   "sourceSha256": "a7ecf6b5c0bb26c4210a3eaa59a12454789b10ad3acab34cce6e80b188a7f579",
+   "sourceSize": [
+    1254,
+    1254
+   ],
+   "sourceBytes": 1392824,
+   "size": [
+    256,
+    256
+   ],
+   "sha256": "9d240795e28753bc295b2e8ea0f8a44b2122e316b89d77cd09411f1fd55f1626",
+   "bytes": 73927
+  },
+  {
+   "file": "traveler-pants.png",
+   "source": "art/proposals/trainee-drop-icons/traveler-pants.png",
+   "sourceSha256": "d6316eeb6c3534586e47fc773e35a78efe10cc854148eb9f984c1bb7270f19fa",
+   "sourceSize": [
+    1254,
+    1254
+   ],
+   "sourceBytes": 1238410,
+   "size": [
+    256,
+    256
+   ],
+   "sha256": "3d577960d122e3fe46799114857f6091c5c25d1a9158421ba566eea985fb6c70",
+   "bytes": 58698
+  },
+  {
+   "file": "oakBand.png",
+   "source": "previews/trainee-headwear/oak.png",
+   "sourceSha256": "78f2c04b8402ca25b707ac788ca9c2cf4885b04d045d149e0f455eca42e879b7",
+   "sourceSize": [
+    1774,
+    887
+   ],
+   "sourceBytes": 602626,
+   "size": [
+    250,
+    125
+   ],
+   "sha256": "d46298ccd0f758995545f474a90c3354113eb803c87ae3f6d3b4c7b40410f28e",
+   "bytes": 17940
+  },
+  {
+   "file": "travelBody.png",
+   "source": "previews/trainee-slots/body.png",
+   "sourceSha256": "7e35549921e7cbedbe037ec0512186e0d2e34478f7c85e75b6e48e9cc3d7ecee",
+   "sourceSize": [
+    1169,
+    1345
+   ],
+   "sourceBytes": 618064,
+   "size": [
+    285,
+    328
+   ],
+   "sha256": "ba769376b11479af8112ef9f5d80a922b54f0e64f8279a1fd000c35c2779d44f",
+   "bytes": 41138
+  },
+  {
+   "file": "travelLegs.png",
+   "source": "previews/trainee-slots/legs.png",
+   "sourceSha256": "eea695328f182a3ca205f2bb9b1fdbe8e2a2ee31b69733645c0a1cd3e73d0bf2",
+   "sourceSize": [
+    1169,
+    1345
+   ],
+   "sourceBytes": 342939,
+   "size": [
+    285,
+    328
+   ],
+   "sha256": "55df5a4022512401cdc8b1b2037e4761a9443af89fcbf2d9226d3cee80928f26",
+   "bytes": 21034
+  },
+  {
+   "file": "travelAtlas.png",
+   "source": "previews/meadow-trailwear/03.png",
+   "sourceSha256": "c294a62a7155c7f72bdca95c3d99fa54d103c1f8fdee8ca801dd13400b999052",
+   "sourceSize": [
+    1169,
+    1345
+   ],
+   "sourceBytes": 1142992,
+   "size": [
+    285,
+    328
+   ],
+   "sha256": "2bfe5a859d400d453b56b11e6a6cd4ff65b7376b666e4001df190659346bf030",
+   "bytes": 92344
+  }
+ ]
+}
