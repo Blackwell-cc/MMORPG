@@ -8,6 +8,8 @@
 // วาดเป็นชั้น DOM ทับเกม: แผงรูปทรงวาดด้วย canvas 2D ตามโค้ดต้นฉบับของ Codex ข้อความแชทและหน้าต่างใช้ HTML
 // ชั้นนี้ไม่รับคลิก ยกเว้นปุ่มของ HUD เอง
 import { HpMotion } from "../../logic/hp-motion.ts";
+import { skillArt } from "../ui/v109-art.ts";
+import { buffTime } from "../../logic/buff-time.ts";
 import { vitalGem, vitalMeter } from "../vital-meter.ts";
 import { menuKeyHint, type MenuShortcut } from "../../logic/menu-shortcuts.ts";
 import { drawElement } from "../world/monster-mark.ts";
@@ -294,6 +296,7 @@ export class ArtHud implements HudView {
   private readonly chatAnchor: HTMLDivElement;
   /** (แชมป์ G11.4) แชต A ตามภาพ G11.13 · ฉากต่อกับเซิร์ฟเวอร์ผ่าน scenes/chat-control.ts */
   readonly chat: ChatPanel;
+  private readonly guardStatus: HTMLDivElement;
   private readonly tip: HTMLDivElement;
   private readonly rail: HTMLDivElement;
   private readonly mini: HTMLDivElement;
@@ -427,6 +430,18 @@ export class ArtHud implements HudView {
 
     // ช่องลัด + AUTO
     this.hotbar = new CanvasPanel(this.root, HOTBAR_FRAME, V34.hotbar.anchor, "hotbar");
+    this.guardStatus = el("div","ahud-guard-buff",this.hotbar.el);
+    this.guardStatus.hidden = true;
+    this.guardStatus.tabIndex = 0;
+    this.guardStatus.setAttribute("role","img");
+    this.guardStatus.style.left = (1118 - V34.hotbar.anchor.x) + "px";
+    this.guardStatus.style.top = (V34.hotbar.buffs.y - V34.hotbar.anchor.y) + "px";
+    const guardIcon = el("img","",this.guardStatus);
+    guardIcon.src = skillArt("warrior.guard")!;
+    guardIcon.alt = "";
+    el("b","",this.guardStatus);
+    el("span","ahud-guard-tip",this.guardStatus).setAttribute("role","tooltip");
+    keepClickFromGame(this.guardStatus);
     this.tip = el("div", "ahud-tip", this.hotbar.el);
     this.tip.hidden = true;
     SLOTS.forEach((d, i) => this.makeSlotButton(d, i));
@@ -590,6 +605,20 @@ export class ArtHud implements HudView {
     this.statusDirty = true;
     this.v88.setStats(s);
     this.refreshBadges();
+  }
+
+  setGuardStatus(remainingMs:number, defPct:number): void {
+    const seconds=Math.ceil(Math.max(0,remainingMs)/1000);
+    const key=seconds+"/"+defPct;
+    if(this.guardStatus.dataset.time===key) return;
+    this.guardStatus.dataset.time=key;
+    this.guardStatus.hidden=seconds<=0 || defPct<=0;
+    if(this.guardStatus.hidden) return;
+    this.guardStatus.querySelector("b")!.textContent=buffTime(seconds*1000);
+    this.guardStatus.dataset.expiring=String(seconds<=3);
+    const tip=`ตั้งโล่\nDEF +${defPct}%\nเหลือ ${seconds} วินาที`;
+    this.guardStatus.setAttribute("aria-label",tip);
+    this.guardStatus.querySelector("span")!.textContent=tip;
   }
 
   setGrowth(g: GrowthView): void {
@@ -1698,6 +1727,7 @@ export class ArtHud implements HudView {
     add(shown(this.questCard));
     add(shown(this.chat.box));
     add(union(this.hotbar.el.querySelectorAll(".ahud-hit")));
+    add(shown(this.guardStatus));
     add(union(this.menu.el.querySelectorAll(".ahud-hit")));
     return (this.frames = boxes);
   }

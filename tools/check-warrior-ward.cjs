@@ -2,14 +2,16 @@
 const {chromium}=require("node:module").createRequire(require.resolve("../previews/npc-motion-v71/package.json"))("playwright");
 const fs=require("node:fs"),assert=require("node:assert/strict");
 const out=process.env.UPCLASS_WARD_OUT || require("node:os").tmpdir()+"/warrior-ward-check";
-const root="http://127.0.0.1:5364/?port=2610&slot=";
+const line=process.argv.includes("--bash");
+const bash=line || process.argv.includes("--field-bash");
+const root=line ? "http://127.0.0.1:5365/?port=2611&slot=" : "http://127.0.0.1:5364/?port=2610&slot=";
 const suffix=Date.now().toString(36);
 const calm=process.argv.includes("--calm");
 fs.mkdirSync(out,{recursive:true});
 (async()=>{
  const browser=await chromium.launch({channel:"chrome",args:["--enable-unsafe-swiftshader","--disable-background-timer-throttling"]});
  const context=await browser.newContext({
-  viewport:{width:1280,height:800},locale:"th-TH",reducedMotion:calm?"reduce":"no-preference",
+  viewport:process.argv.includes("--compact") ? {width:1024,height:640} : {width:1280,height:800},locale:"th-TH",reducedMotion:calm?"reduce":"no-preference",
   ...(process.env.UPCLASS_WARD_VIDEO ? {recordVideo:{dir:out+"/video",size:{width:1280,height:800}}} : {})
  });
  const errors=[];
@@ -43,6 +45,21 @@ fs.mkdirSync(out,{recursive:true});
   await p.keyboard.press("Escape");
   await p.reload();
   await p.waitForFunction(()=>window.__upclassGame?.scene.scenes[0].knownSkillRanks?.["warrior.guard"]===5);
+  await p.waitForFunction(()=>[...window.__upclassGame.scene.scenes[0].targetCandidates()].some(m=>m.alive));
+  if(bash && !line) {
+    const key=await p.evaluate(()=>{
+      const s=window.__upclassGame.scene.scenes[0],p=s.selfPos();
+      const ns=[...s.targetCandidates()].filter(m=>m.alive).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y));
+      const m=ns[0],dx=m.x-p.x,dy=m.y-p.y;
+      return Math.abs(dx)>Math.abs(dy) ? (dx<0?"a":"d") : (dy<0?"w":"s");
+    });
+    await p.keyboard.down(key);
+    await p.waitForFunction(()=>{
+      const s=window.__upclassGame.scene.scenes[0],p=s.selfPos();
+      return [...s.targetCandidates()].some(m=>m.alive && Math.hypot(m.x-p.x,m.y-p.y)<245);
+    });
+    await p.keyboard.up(key);
+  }
   await p.keyboard.press("b");
   await p.waitForFunction(()=>{
     const s=window.__upclassGame.scene.scenes[0],me=s.link.state.players.get(s.link.sessionId);
@@ -50,6 +67,9 @@ fs.mkdirSync(out,{recursive:true});
   });
   const id=await p.evaluate(()=>window.__upclassGame.scene.scenes[0].link.sessionId);
   const active=await me(p);
+  const icon=p.locator(".ahud-guard-buff");
+  await icon.waitFor({state:"visible"});
+  assert.match(await icon.getAttribute("aria-label"),/DEF .30%.*เหลือ/s);
   assert.equal(active.guardDefPct,30);
   const remaining=async max=>p.waitForFunction(max=>{
     const s=window.__upclassGame.scene.scenes[0],me=s.link.state.players.get(s.link.sessionId);
@@ -57,6 +77,28 @@ fs.mkdirSync(out,{recursive:true});
   },max);
   await remaining(8400);
   await snap(p,"orbit");
+  const bounds=await icon.boundingBox(),viewport=p.viewportSize();
+  assert.ok(bounds.x>=0 && bounds.y>=0 && bounds.x+bounds.width<=viewport.width && bounds.y+bounds.height<=viewport.height);
+  await icon.hover();
+  const tipBounds=await p.locator(".ahud-guard-tip").boundingBox();
+  assert.ok(tipBounds.x>=0 && tipBounds.y>=0 && tipBounds.x+tipBounds.width<=viewport.width);
+  await snap(p,"tooltip");
+  await p.mouse.move(300,100);
+  if(bash){
+    const from=await p.evaluate(()=>window.__upclassGame.scene.scenes[0].selfPos());
+    await p.keyboard.press("t");
+    await p.waitForFunction(()=>window.__upclassGame.scene.scenes[0].swingLog.some(e=>e.moveId==="warrior.bash"));
+    await p.waitForFunction(()=>window.__upclassGame.scene.scenes[0].hitLog.some(h=>h.damage>0 && h.stunUntil));
+    const result=await p.evaluate(()=>{
+      const s=window.__upclassGame.scene.scenes[0],id=s.swingLog.find(a=>a.moveId==="warrior.bash")?.actionId;
+      return {pos:s.selfPos(),hits:s.hitLog.filter(h=>h.stunUntil && h.damage>0),server:s.link.state.players.get(s.link.sessionId).toJSON()};
+    });
+    if(line)assert.ok(Math.hypot(result.pos.x-from.x,result.pos.y-from.y)>50);
+    assert.ok(Math.hypot(result.pos.x-from.x,result.pos.y-from.y)<=119);
+    if(line)assert.equal(result.hits.length,1);else assert.ok(result.hits.length>0);
+    await snap(p,"bash");
+    console.log("BASH",result.hits.map(h=>({damage:h.damage,stunUntil:h.stunUntil})));
+  }
   const started=await p.evaluate(()=>window.__upclassGame.scene.scenes[0].selfPos());
   await p.keyboard.down("a");
   await p.waitForFunction(x=>window.__upclassGame.scene.scenes[0].selfPos().x<x-55,started.x);
@@ -84,6 +126,7 @@ fs.mkdirSync(out,{recursive:true});
     return me.guardUntil<=s.serverNow;
   });
   await snap(p,"expired");
+  await icon.waitFor({state:"hidden"});
   await p.waitForFunction(()=>window.__upclassGame.scene.scenes[0].selfAttackUntil<performance.now());
   assert.equal((await me(p)).maxHp,before.maxHp);
   assert.deepEqual(errors,[]);

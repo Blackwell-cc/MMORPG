@@ -21,7 +21,6 @@ import { durationS as SWEEP_S, paintSweep } from "./codex/warrior-v99g/warrior-p
 import { profile } from "./codex/warrior-v99g/warrior-play-v99g/profile.mjs";
 import { stormFront } from "./codex/warrior-v99g/warrior-play-v103/effects.mjs";
 import { UNIT } from "./units.ts";
-import { paintShell, paintSigil, type WardParams } from "./codex/warrior-v99g/warrior-play-v108/aegis.mjs";
 import { StrikeRun, strikeOf, type StrikePathView } from "./warrior-strikes.ts";
 import { paintShieldOrbit } from "./warrior-shield-orbit.ts";
 
@@ -37,7 +36,7 @@ const STRIDE = profiles.jog.stride * GAIT_SCALE;
 const TAKEOFF_S = 0.092;
 /** เลื่อนไกลกว่านี้ในเฟรมเดียว (พิกเซลโลก) = วาร์ปหรือย้ายจุด ไม่ใช่ก้าว */
 const JUMP_PX = 65;
-/** (V108) บัฟที่ไม่เห็นท่าร่าย: เริ่มที่เวลานี้ในบัฟ = หลังแสงพุ่งจบ (aegis paintSigil flare จบที่ 0.96) */
+/** (V108) บัฟที่ไม่เห็นท่าร่าย: เริ่มที่เวลานี้ในบัฟ = หลังแสงพุ่งจบ (ไม่เล่นช่วงเปิดซ้ำเมื่อเพิ่งเห็นผู้เล่น) */
 const WARD_SETTLED_S = 1;
 
 export function warriorKit(bits: number) {
@@ -276,11 +275,6 @@ export class RigState {
     if (this.ward) this.block = now;
   }
 
-  private wardParams(v: RigActor, now: number): WardParams {
-    const w = this.ward!;
-    return { x: v.wx, y: v.wy, left: w.until - now, rank: w.rank, hitAge: now - this.block };
-  }
-
   /** ยกป้ายชื่อ (พิกเซลโลก) ตามท่าที่ร่ายอยู่ */
   labelLift(now: number, calm: boolean): number {
     const run = this.run;
@@ -348,8 +342,6 @@ export class RigState {
       if (age >= cast.contactS + SEAL_TAIL_S) this.cast = undefined;
       else paintCast(ctx, age, { x: v.wx, y: v.wy, contactS: cast.contactS }, calm);
     }
-    // (V108) วงเวทและตราใบไม้ด้านหลังตัวระหว่างบัฟตั้งโล่ (controller ground: หลังแสงพื้นของท่า)
-    if (this.ward) paintSigil(ctx, now - this.ward.start, this.wardParams(v, now), calm);
   }
 
   /**
@@ -373,8 +365,6 @@ export class RigState {
         if (age >= 0 && age < limit) run.def.contactFx(ctx, age, { x: h.x, y: h.y, dx: run.cast.dx, dy: run.cast.dy }, calm);
       }
     }
-    // (V108) ริบบิ้นและเกล็ดข้างตัวระหว่างบัฟตั้งโล่
-    if (this.ward) paintShell(ctx, now - this.ward.start, this.wardParams(v, now), calm);
   }
 
   /** มีภาพพื้นค้างอยู่ไหม (ไว้ข้ามคนที่ไม่มี) */

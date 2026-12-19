@@ -435,6 +435,7 @@ export interface HudView {
   /** action = ปุ่มในกล่องสถานะ (ไม่มี = ไม่มีปุ่ม) */
   setConnection(status: LinkStatus, text: string, hint?: string, action?: ConnectionAction): void;
   setPlayerStats(stats: PlayerStats): void;
+  setGuardStatus?(remainingMs:number, defPct:number): void;
   setBag(lines: BagLine[]): void;
   setSkillText(text: string, ready: boolean): void;
   setPerf(stats: PerfStats): void;

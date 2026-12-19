@@ -37,6 +37,7 @@ import {
 } from "@upclass/shared";
 import { consumableOf, restoresMp } from "@upclass/shared/data/consumables.ts";
 import { WIND_RISE, POLLEN, WILDWOOD, SUN_RUINS, PLUM_RIDGE, BELL_PINES, CRYSTAL_CAVERN, AMBER_ROOT, WINDMILL_BLUFF, CARAVAN_CAMP, FOREST_STAIRS, WATCHTOWER, HOLLOWWOOD_01, MEADOW_01, type MapLayout } from "@upclass/shared/data/maps.ts";
+import { WARRIOR_BASH, SHIELD_ADVANCE } from "@upclass/shared/data/warrior.ts";
 import type { MoveBeat, MoveDef } from "@upclass/shared/data/moves.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import { expToNextLevel } from "@upclass/shared/data/progression.ts";
@@ -991,7 +992,11 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       // (G5.13–G5.16 แชมป์) ดาบกวาด กระแทกโล่ ผ่าหนัก: หันหาตัวใกล้สุดในระยะ · แทงเปิดทาง ตั้งโล่ คำราม: ทางเล็ง
       const faceNearest = move.targeting === "cone" || move.targeting === "disk" || move.moveId === WARRIOR_CLEAVE.moveId;
       const alive = [...this.monsterBrains.values()].filter((m) => m.alive).map((m) => m.state);
-      const target = faceNearest ? pickNearestInReach(p, alive, skillReach(move), msg.targetId, WARRIOR_COMBAT.reachTolerance) : undefined;
+      const bash = move.moveId === WARRIOR_BASH.moveId;
+      const candidates = bash ? alive.filter(m => lineOfSight(this.cfg.sight,p,m)) : alive;
+      const target = faceNearest ? pickNearestInReach(p, candidates,
+        skillReach(move) + (bash ? SHIELD_ADVANCE.distance : 0), msg.targetId,
+        bash ? 0 : WARRIOR_COMBAT.reachTolerance) : undefined;
       const angle = target ? angleTo(p, target) : aimAngle;
       const baseDamage = warriorSkillDamage(move.moveId, rank, move.beats[0]?.damage ?? 0);
       p.facing = angle;
@@ -1006,11 +1011,17 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       const area = move.targeting === "cone" ? undefined : skillArea(move, p, angle);
       if (area) event.area = area;
       if (move.targeting === "corridor") this.startThrust(rt, move, actionId, startAt, angle, baseDamage, event, cast);
-      else
+      else {
+        if (bash) {
+          const length = target ? Math.max(0,Math.min(SHIELD_ADVANCE.distance,distance(p,target)-SHIELD_ADVANCE.stopGap)) : SHIELD_ADVANCE.distance;
+          this.startThrust(rt,move,actionId,startAt,angle,baseDamage,event,cast,length);
+          if(event.path) event.area = skillArea(move,{x:event.path.toX,y:event.path.toY},angle);
+        }
         move.beats.forEach((beat, hitIndex) =>
           this.pendingHits.push({ cast, at: startAt + beat.atMs, actionId, hitIndex, sessionId: rt.sessionId, move, beat, angle,
             baseDamage: wave && hitIndex === 1 ? Math.round(baseDamage * B.sweep.wavePct / 100) : baseDamage }),
         );
+      }
     }
     rt.currentMove = event.moveId;
     rt.lastAttack = startAt;
@@ -1297,11 +1308,11 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   }
 
   /** (G5.13) เริ่มแทงเปิดทาง: ทางพุ่งตัดสินตอนนี้ หยุดก้าวแรกที่ชน (ไม่ไถลอ้อม) · ส่งทางพุ่งใน ActionEvent.path */
-  private startThrust(rt: PlayerRuntime, move: MoveDef, actionId: string, startAt: number, angle: number, baseDamage: number, event: ActionEvent, cast: CastProgress) {
+  private startThrust(rt: PlayerRuntime, move: MoveDef, actionId: string, startAt: number, angle: number, baseDamage: number, event: ActionEvent, cast: CastProgress, length = move.beats[0]?.reach ?? 0) {
     const p = rt.state;
     const from = { x: p.x, y: p.y };
     const travel = move.travel ?? { fromMs: 0, toMs: 0 };
-    const limit = thrustTravelLimit(this.cfg.collision, from, angle, move.beats[0]?.reach ?? 0, PLAYER.bodyRadius);
+    const limit = thrustTravelLimit(this.cfg.collision, from, angle, length, PLAYER.bodyRadius);
     const fromAt = startAt + travel.fromMs;
     const toAt = startAt + travel.toMs;
     rt.thrust = { cast, from, angle, limit, fromAt, toAt, actionId, move, baseDamage, swept: 0 };
@@ -1322,6 +1333,10 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     p.x = t.from.x + Math.cos(t.angle) * d;
     p.y = t.from.y + Math.sin(t.angle) * d;
     p.facing = t.angle;
+    if (t.move.moveId === WARRIOR_BASH.moveId) {
+      if (u >= 1) rt.thrust = null;
+      return true;
+    }
     const width = t.move.width ?? 0;
     const crossed = [...this.monsterBrains.values()]
       .map((m) => ({ m, along: m.alive ? inCorridor(t.from, t.angle, t.swept, d, width, m.state) : undefined }))

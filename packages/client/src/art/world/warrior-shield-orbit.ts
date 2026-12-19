@@ -24,7 +24,7 @@ function outline(c: Ctx) {
   c.closePath();
 }
 
-function shield(c: Ctx, hit: number) {
+export function energyShield(c: Ctx, hit = 0) {
   halo(c, 36 + hit * 9, hit > 0 ? "#c4faff9c" : "#25cbff70");
   c.lineJoin = "round";
   const enamel = c.createLinearGradient(-13, -20, 13, 20);
@@ -63,16 +63,16 @@ export function paintShieldOrbit(c: Ctx, age: number, left: number, calm: boolea
   const open = calm ? 1 : .74 + .26 * clamp(age / .25);
   const hit = hitAge >= 0 ? 1 - clamp(hitAge / .32) : 0;
   const angle = calm ? .42 : .42 + age * TAU / 3.2;
-  const radiusX = 98 * open, radiusY = 25 * open, centreY = -45;
+  const radiusX = 72 * open, radiusY = 20 * open, centreY = -43;
   c.save();
   c.globalAlpha *= clamp(left / .3) * (front ? .96 : .78);
   for (let i = 0; i < 3; i++) {
     const head = angle + i * TAU / 3;
-    const span = calm ? .3 : .96;
+    const span = TAU / 3 + .08;
     for (let j = 12; j > 0; j--) {
       const a = head - span * j / 12, b = a + span / 12;
       if ((Math.sin((a + b) / 2) >= 0) !== front) continue;
-      const strength = 1 - (j - .5) / 12;
+      const strength = .24 + .76 * (1 - (j - .5) / 12);
       c.beginPath();
       c.moveTo(Math.cos(a) * radiusX, centreY + Math.sin(a) * radiusY);
       c.lineTo(Math.cos(b) * radiusX, centreY + Math.sin(b) * radiusY);
@@ -89,7 +89,7 @@ export function paintShieldOrbit(c: Ctx, age: number, left: number, calm: boolea
     const scale = .83 + .13 * depth;
     c.scale(scale * (.93 + .07 * Math.abs(Math.cos(head))), scale);
     c.rotate(calm ? 0 : -.09 * Math.cos(head));
-    shield(c, hit);
+    energyShield(c, hit);
     c.restore();
   }
   c.restore();
