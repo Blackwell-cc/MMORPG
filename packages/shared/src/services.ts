@@ -7,6 +7,7 @@ import type { NameResult, PickupResult } from "./protocol.ts";
 
 /** ของ 1 กองในกระเป๋า ทุกกองมีรหัสไม่ซ้ำ */
 export interface ItemStack {
+  forgeLevel?: number;
   stackId: string;
   itemTypeId: string;
   qty: number;

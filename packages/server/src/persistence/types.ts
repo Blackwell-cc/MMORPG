@@ -398,7 +398,8 @@ export interface StorageLedger {
 }
 
 /** การบันทึกถาวรทั้งหมดของลูกทีม ข (รวมแมพล่าสุดและภารกิจตั้งแต่ฐานข้อมูลรุ่น 2 · กระเป๋าเงินและการขายรุ่น 3 · ล็อกและซื้อคืนรุ่น 4 · เติบโตรุ่น 5 · ซื้อและใช้ของรุ่น 6 · ซื้อทั้งตะกร้ารุ่น 7 · สวมถอดรุ่น 8 · คลังรุ่น 9) */
-export interface SaveBackend extends SaveStore, PickupLedger, WorldStore, ShopLedger, GrowthLedger, ItemLedger, EquipLedger, StorageLedger, FriendLedger {
+import type { ForgeLedger } from "@upclass/shared/data/forge.ts";
+export interface SaveBackend extends ForgeLedger, SaveStore, PickupLedger, WorldStore, ShopLedger, GrowthLedger, ItemLedger, EquipLedger, StorageLedger, FriendLedger {
   /** (แชมป์ 16 ธ.ค. G1.2) ตัว SQLite ตั้งชื่อได้เสมอ */
   nameChoice: NonNullable<SaveStore["nameChoice"]>;
   chooseName: NonNullable<SaveStore["chooseName"]>;

@@ -459,7 +459,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     st.mageTrial = progress.mageTrial;
     st.archerTrial = progress.archerTrial;
     st.jobLevel = progress.growth.jobLevel;
-    syncGear(st.gear, progress.equipped, equipmentClassOf(st));
+    syncGear(st.gear, progress.equipped, equipmentClassOf(st), st.forgeLevels);
     st.id = progress.playerId;
     st.name = progress.name;
     st.level = progress.level;

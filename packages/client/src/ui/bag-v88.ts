@@ -1,3 +1,4 @@
+import { forgeStat } from "@upclass/shared/data/forge.ts";
 import { trainingOf, bonusLines } from "@upclass/shared/data/training.ts";
 // หน้าต่างตัวละคร + กระเป๋า V88 ที่เปิดจากเมนู (ลูกทีม ค รอบ 12)
 // ผังตาม coord/screens-v93/V88-shield.png (ผังเท่านั้น) · วาดด้วยชิ้น V86/V71 ที่คัดไว้แล้ว ไม่มีภาพใหม่
@@ -820,22 +821,24 @@ export class V88Windows {
     if (!d) return;
     const worn = d.equippedSlot ? this.equipped.find((e) => e.slot === d.equippedSlot) : undefined;
     if (d.equippedSlot && !worn) return this.closeDetail();
-    const line: BagLine | undefined = worn ? { stackId: worn.stackId, name: worn.name, qty: 1, itemTypeId: worn.itemTypeId } : this.bag.find((l) => l.stackId === d.stackId);
+    const line: BagLine | undefined = worn ? { forgeLevel: worn.forgeLevel, stackId: worn.stackId, name: worn.name, qty: 1, itemTypeId: worn.itemTypeId } : this.bag.find((l) => l.stackId === d.stackId);
     if (!line) return this.closeDetail();
     const info = itemInfo(line.itemTypeId ?? "", line.name);
     const pu = this.pu;
     const eq = equipStateOf(line.itemTypeId, this.stats?.level, this.stats?.equipmentClass);
-    const key = `${line.stackId}|${line.qty}|${line.locked ? 1 : 0}|${this.lockPending.has(line.stackId) ? 1 : 0}|${this.lockAvailable ? 1 : 0}|${d.equippedSlot ?? ""}|${eq.kind}|${this.actions?.equip ? 1 : 0}`;
+    const key = `${line.stackId}|${line.qty}|${line.forgeLevel ?? 0}|${line.locked ? 1 : 0}|${this.lockPending.has(line.stackId) ? 1 : 0}|${this.lockAvailable ? 1 : 0}|${d.equippedSlot ?? ""}|${eq.kind}|${this.actions?.equip ? 1 : 0}`;
     if (pu.pop.dataset.key === key) return;
     pu.pop.dataset.key = key;
     pu.pop.dataset.stack = line.stackId;
     pu.pop.setAttribute("aria-label", info.name);
     pu.ico.replaceChildren();
     itemIcon(line.itemTypeId, pu.ico, 44, "v88-pop-item", 48);
-    pu.name.textContent = info.name;
+    pu.name.textContent = line.forgeLevel ? line.name : info.name;
     pu.sub.textContent = `${TH.v88.categories[info.category] ?? ""} · ${TH.v88.qty(formatCount(line.qty))}`;
     const training = trainingOf(info.itemTypeId);
     pu.desc.textContent = training ? bonusLines(training).map(([name, value]) => name + " +" + value).join(" · ") : TH.v88.describe[info.itemTypeId] ?? TH.v88.describeNone;
+    const upgrade = forgeStat(info.itemTypeId);
+    if (upgrade && line.forgeLevel) pu.desc.textContent += " · ตีบวกเพิ่ม" + upgrade.label + " +" + line.forgeLevel;
     pu.from.replaceChildren();
     if (training) pu.from.textContent = "ซื้อที่บรอน · " + training.role;
     else if (info.sources.length === 0) pu.from.textContent = TH.v88.noSource;
@@ -1014,7 +1017,7 @@ export class V88Windows {
       const id = slot.dataset.slot ?? "";
       const item = this.equipped.find((e) => e.slot === id);
       const open = item !== undefined && this.detail?.equippedSlot === id;
-      const key = item ? `${item.stackId}|${item.itemTypeId}|${open ? 1 : 0}` : "";
+      const key = item ? `${item.stackId}|${item.itemTypeId}|${item.forgeLevel ?? 0}|${open ? 1 : 0}` : "";
       if (slot.dataset.key === key) continue;
       slot.dataset.key = key;
       slot.replaceChildren();
@@ -1033,6 +1036,7 @@ export class V88Windows {
       slot.dataset.stack = item.stackId;
       slot.dataset.item = item.itemTypeId;
       itemIcon(item.itemTypeId, slot, 48, "v88-ico", 64);
+      if (item.forgeLevel) el("span", "v88-qty", slot).textContent = "+" + item.forgeLevel;
       slot.setAttribute("aria-label", `${TH.v88.equip[id] ?? id} ${item.name}`);
     }
   }
@@ -1094,7 +1098,7 @@ export class V88Windows {
   private fillSlot(slot: HTMLElement, line: BagLine | undefined): void {
     const open = line !== undefined && this.detail?.stackId === line.stackId;
     const pending = line !== undefined && this.lockPending.has(line.stackId);
-    const key = line ? `${line.stackId}|${line.itemTypeId}|${line.qty}|${line.locked ? 1 : 0}|${pending ? 1 : 0}|${open ? 1 : 0}` : "";
+    const key = line ? `${line.stackId}|${line.itemTypeId}|${line.qty}|${line.forgeLevel ?? 0}|${line.locked ? 1 : 0}|${pending ? 1 : 0}|${open ? 1 : 0}` : "";
     if (slot.dataset.key === key) return;
     slot.dataset.key = key;
     slot.replaceChildren();
@@ -1111,7 +1115,7 @@ export class V88Windows {
     slot.className = `v88-slot d2-skin${line.locked ? " locked" : ""}${pending ? " pending" : ""}${open ? " open" : ""}`;
     slot.style.setProperty("--d2-skin", d2BorderImage(open ? "slot-selected" : "slot-item"));
     itemIcon(line.itemTypeId, slot, 52, "v88-ico", 64);
-    el("span", "v88-qty", slot).textContent = formatCount(line.qty);
+    el("span", "v88-qty", slot).textContent = line.forgeLevel ? "+" + line.forgeLevel : formatCount(line.qty);
     if (line.locked) sprite("badge-locked", slot, 49, -4, "d2-badge");
     slot.setAttribute("aria-label", `${line.name} ${formatCount(line.qty)}${line.locked ? ` ${TH.v88.lockedTag}` : ""}`);
   }

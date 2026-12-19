@@ -1,3 +1,4 @@
+import { forgeStat } from "@upclass/shared/data/forge.ts";
 import { trainingOf } from "@upclass/shared/data/training.ts";
 import type { GrowthSeat } from "../growth/room-growth.ts";
 // (G7.16 · แชมป์ 15 ธ.ค. 2026) ของที่สวมให้ผู้เล่นอื่นเห็น: PlayerState.gear (คีย์ = ช่อง EquipSlot ค่า = itemTypeId)
@@ -11,16 +12,24 @@ import type { ServerServices } from "../services.ts";
 import type { PlayerState } from "./state.ts";
 
 /** ทำให้ gear ตรงกับของที่สวม: ช่องที่ไม่ได้สวมลบคีย์ทิ้ง · ตั้งเฉพาะช่องที่เปลี่ยน (ไม่มีอะไรเปลี่ยน = ไม่ส่งอะไรเพิ่ม) */
-export function syncGear(gear: MapSchema<string>, equipped: readonly EquippedItem[], role: EquipmentClass): void {
+export function syncGear(gear: MapSchema<string>, equipped: readonly EquippedItem[], role: EquipmentClass, levels?: MapSchema<number>): void {
   const want = new Map<string, string>();
   for (const e of equipped) if (isEquipSlot(e.slot) && e.itemTypeId && activeEquipment(e.slot, e.itemTypeId, role)) want.set(e.slot, e.itemTypeId);
+  if (levels) {
+    for (const slot of [...levels.keys()]) if (!want.has(slot)) levels.delete(slot);
+    for (const e of equipped) {
+      if (!want.has(e.slot)) continue;
+      if (e.forgeLevel) levels.set(e.slot, e.forgeLevel);
+      else if (levels.has(e.slot)) levels.delete(e.slot);
+    }
+  }
   for (const slot of [...gear.keys()]) if (!want.has(slot)) gear.delete(slot);
   for (const [slot, itemTypeId] of want) if (gear.get(slot) !== itemTypeId) gear.set(slot, itemTypeId);
 }
 
 /** เปิดหน้าใหม่รับช่วงตัวละคร (PlayerState ตัวใหม่): ลอกของที่สวมจากตัวเดิม */
 export function copyGear(from: PlayerState, to: PlayerState): void {
-  syncGear(to.gear, [...from.gear.entries()].map(([slot, itemTypeId]) => ({ slot, itemTypeId, stackId: "" }) as EquippedItem), equipmentClassOf(to));
+  syncGear(to.gear, [...from.gear.entries()].map(([slot, itemTypeId]) => ({ slot, itemTypeId, stackId: "", forgeLevel: from.forgeLevels.get(slot) }) as EquippedItem), equipmentClassOf(to), to.forgeLevels);
 }
 
 /**
@@ -39,7 +48,7 @@ export class GearReads {
     if (ticket > this.applied) {
       this.applied = ticket;
       const state = target();
-      if (state) syncGear(state.gear, inventory.equipped ?? [], equipmentClassOf(state));
+      if (state) syncGear(state.gear, inventory.equipped ?? [], equipmentClassOf(state), state.forgeLevels);
     }
     return inventory;
   }
@@ -53,7 +62,9 @@ export async function loadEquipped(services: ServerServices, playerId: string): 
 // G8.33 Read only the server's active loadout. Equipping HP gear must never heal on swap.
 export function syncTraining(p: PlayerState, seat: GrowthSeat): void {
   const next = { atk: 0, matk: 0, def: 0, hp: 0 };
-  for (const id of p.gear.values()) {
+  for (const [slot, id] of p.gear) {
+    const forge = forgeStat(id);
+    if (forge) next[forge.stat] += p.forgeLevels.get(slot) ?? 0;
     const item = trainingOf(id);
     if (!item) continue;
     next.atk += item.atk ?? 0;

@@ -10,6 +10,7 @@ import type { GrowthLedger } from "./persistence/types.ts";
 import type { FriendLedger } from "./social/friend-ledger.ts";
 
 export interface ServerServices {
+  forge?: import("@upclass/shared/data/forge.ts").ForgeLedger;
   save: SaveStore;
   loot: LootService;
   /**

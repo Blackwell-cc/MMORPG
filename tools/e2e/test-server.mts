@@ -1,3 +1,7 @@
+// --bron-forge uses the real smith and a disposable save with test materials.
+import { npcsOnMap } from "../../packages/shared/src/data/npcs.ts";
+import { TRAINING } from "../../packages/shared/src/data/training.ts";
+import { setTrialClasses } from "../../packages/server/src/trial-classes.ts";
 // เซิร์ฟเวอร์เกมสำหรับทดสอบ e2e เท่านั้น · เจ้าของไฟล์: ลูกทีม ค (เพิ่ม 12 ธันวาคม 2026)
 // รันโค้ดเซิร์ฟเวอร์ตัวจริงของหัวหน้า/ทีม ข (packages/server/src/app.ts ไม่แก้) บนพอร์ตอื่น กับไฟล์บันทึกทิ้งได้
 // ไม่ใช่เซิร์ฟเวอร์เกมจริง ไม่ deploy · ตัวเลือก --open-links เปิดจุดเชื่อมเฉพาะในโปรเซสนี้
@@ -39,6 +43,13 @@ const opt = (name: string, fallback: string): string => {
   const i = args.indexOf(`--${name}`);
   return i >= 0 && args[i + 1] && !args[i + 1]!.startsWith("--") ? args[i + 1]! : fallback;
 };
+const forgeTest = args.includes("--bron-forge");
+if (forgeTest) {
+  if (args.includes("--save") || args.includes("--playtest")) throw new Error("ใช้เซฟชั่วคราวสำหรับทดสอบตีบวกเท่านั้น");
+  setTrialClasses(true);
+  const smith = npcsOnMap(TOWN_MAP_ID).find(n => n.id === "smith")!;
+  Object.assign(TOWN_01.spawn, { x: smith.x, y: smith.y + 66 });
+}
 const port = Number(opt("port", "2667"));
 const saveFile = path.resolve(opt("save", path.join(os.tmpdir(), `upclass-e2e-save-${process.pid}.sqlite`)));
 if (port === 2567) {
@@ -75,7 +86,7 @@ const playtest = args.includes("--playtest");
 if (playtest) setPlaytest(true);
 const durable = createDurableServices(saveFile);
 const closeOnShutdown: Array<() => void> = [];
-const startMap = opt("start-map", "");
+const startMap = forgeTest ? TOWN_MAP_ID : opt("start-map", "");
 if (startMap && !roomForMap(startMap)) {
   console.error(`ไม่มีห้องของแมพ ${startMap}`);
   process.exit(2);
@@ -104,7 +115,12 @@ function parseGive(list: string): Give[] {
       return Array.from({ length: hi - lo + 1 }, (_, i) => ({ itemTypeId, qty: lo + i }));
     });
 }
-const give = parseGive(opt("give", ""));
+const give = forgeTest ? [
+  { itemTypeId: ITEM.coin, qty: 500000 },
+  ...TRAINING.map(t => ({ itemTypeId: t.id, qty: 1 })),
+  ...Array.from({ length: 18 }, () => ({ itemTypeId: ITEM.shellShard, qty: 99 })),
+  ...Array.from({ length: 6 }, () => ({ itemTypeId: ITEM.spores, qty: 99 })),
+] : parseGive(opt("give", ""));
 const giveFor = (() => {
   const raw = opt("give-for", "");
   if (!raw) return undefined;
@@ -135,7 +151,7 @@ if (give.length > 0 || giveFor || jobLevelFor || trainingPrefix) {
     const p = await loadOrCreate(playerKey, name);
     if (p.level === 1 && p.exp === 0 && (await save.getInventory(p.playerId)).length === 0) {
       // ชนิดเดียวกันซ้ำ = คนละกอง (รอบ 11: ทดสอบขายหลายกองในตะกร้าเดียว) · กองแรกใช้รหัสเดิม
-      if (trainingPrefix && name.startsWith(trainingPrefix)) {
+      if (forgeTest || (trainingPrefix && name.startsWith(trainingPrefix))) {
         db.prepare("UPDATE players SET level = 10 WHERE player_id = ?").run(p.playerId);
         p.level = 10;
       }

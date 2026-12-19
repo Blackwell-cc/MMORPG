@@ -1,3 +1,4 @@
+import { forgeGlow } from "./forge-glow.ts";
 import type { ActionEvent, MageBoltEvent } from "@upclass/shared";
 import { MAGE_PERIOD_MS, MAGE_RATE, MAGE_SPEED, AIM_HEIGHT } from "@upclass/shared/data/mage.ts";
 import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
@@ -118,6 +119,12 @@ export class MageArt {
     if (!alive) { ctx.rotate(-side*1.13); ctx.globalAlpha *= .68; }
     if (!calm && p.hurt && now-p.hurt.time < .1) ctx.filter = "brightness(1.45)";
     draw(ctx,{outfit03:outfitLayers(img,p.rigBits),face:img.idle,parts:img.rig,shield:img.wolfShield,shadow:img.shadow},"mage",kit,r,0,0,scale/UNIT,side);
+    if (alive && p.forgeLevel >= 7 && r.tip) {
+      ctx.save();
+      ctx.scale(side*scale/UNIT,scale/UNIT);
+      forgeGlow(ctx,r.tip.x,r.tip.y,p.forgeLevel,now,calm);
+      ctx.restore();
+    }
     if (body.cast && r.crystal) {
       ctx.scale(side*scale/UNIT,scale/UNIT);
       charge(ctx,r,ms,calm);

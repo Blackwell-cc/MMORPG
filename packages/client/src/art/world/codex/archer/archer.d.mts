@@ -1,7 +1,7 @@
 type Ctx = CanvasRenderingContext2D;
 type Point = { x: number; y: number; a: number };
 type Kit = Record<string, string>;
-interface Pose { serving?: Point; elevation?: number }
+interface Pose { left: { hand: Point }; serving?: Point; elevation?: number }
 export const defaults: { archer: Kit };
 export function prepare(img: object, only: string): object;
 export function skeleton(s: {kit:Kit; hero:{x:number;y:number;side:number}; targets:{id:string;x:number;cy:number}[];

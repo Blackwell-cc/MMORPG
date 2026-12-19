@@ -298,7 +298,7 @@ export class StorageWindow {
     s.empty.hidden = !(isFiltering(s.filter) && shownStore === 0 && view.storage.stacks.length > 0);
     this.fill(s.grid, cells.length, (slot, i) => {
       const st = cells[i]?.stack;
-      this.paint(slot, st ? { key: `s${st.slot}`, itemTypeId: st.itemTypeId, qty: st.qty, name: itemName(st.itemTypeId) } : undefined);
+      this.paint(slot, st ? { key: `s${st.slot}`, itemTypeId: st.itemTypeId, qty: st.qty, name: itemName(st.itemTypeId), level: st.forgeLevel } : undefined);
       if (st) slot.dataset.slot = String(st.slot);
       else delete slot.dataset.slot;
     }, (slot, e) => {
@@ -312,7 +312,7 @@ export class StorageWindow {
     b.empty.hidden = !(isFiltering(b.filter) && lines.length === 0 && this.bag.length > 0);
     this.fill(b.grid, gridCellCount(lines.length), (slot, i) => {
       const l = lines[i];
-      this.paint(slot, l ? { key: l.stackId, itemTypeId: l.itemTypeId ?? "", qty: l.qty, name: l.name, locked: l.locked === true } : undefined);
+      this.paint(slot, l ? { key: l.stackId, itemTypeId: l.itemTypeId ?? "", qty: l.qty, name: l.name, level: l.forgeLevel, locked: l.locked === true } : undefined);
       if (l) slot.dataset.stack = l.stackId;
       else delete slot.dataset.stack;
     }, (slot, e) => {
@@ -339,8 +339,8 @@ export class StorageWindow {
     [...grid.children].forEach((node, i) => paint(node as HTMLElement, i));
   }
 
-  private paint(slot: HTMLElement, item: { key: string; itemTypeId: string; qty: number; name: string; locked?: boolean } | undefined): void {
-    const key = item ? `${item.key}|${item.itemTypeId}|${item.qty}|${item.locked ? 1 : 0}` : "";
+  private paint(slot: HTMLElement, item: { key: string; itemTypeId: string; qty: number; name: string; level?: number; locked?: boolean } | undefined): void {
+    const key = item ? `${item.key}|${item.level ?? 0}|${item.itemTypeId}|${item.qty}|${item.locked ? 1 : 0}` : "";
     if (slot.dataset.key === key) return;
     slot.dataset.key = key;
     slot.replaceChildren();
@@ -353,7 +353,8 @@ export class StorageWindow {
     slot.className = `sta-slot${item.locked ? " locked" : ""}`;
     const icon = itemIcon(item.itemTypeId, slot, 56, "sta-ico", 64);
     icon.style.width = icon.style.height = "87%";
-    if (item.qty > 1) el("strong", "", slot).textContent = formatCount(item.qty);
+    if (item.level) el("strong", "", slot).textContent = "+" + item.level;
+    else if (item.qty > 1) el("strong", "", slot).textContent = formatCount(item.qty);
     if (item.locked) img(d2Art("badge-locked"), "sta-badge", slot);
     const label = `${item.name} ${formatCount(item.qty)}`;
     slot.setAttribute("aria-label", label);

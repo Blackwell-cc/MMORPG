@@ -1,3 +1,4 @@
+import { forgeGlow } from "./forge-glow.ts";
 // Warrior V99g ในเกมจริง (แชมป์ · G16.8 · 15 ธ.ค. 2026) · ภาพอย่างเดียว ไม่เปลี่ยนตัวเลขเกม
 // ตัวต่อของ previews/warrior-play-v99f/review.mjs (drawSelf, drawArea, logSwing) เขียนใหม่ให้ใช้กับผู้เล่นทุกคนในเกม
 // ตัววาดทั้งหมดเป็นของ Codex ที่คัดไบต์ตรง (codex/warrior-v99g/ · tools/sync-visual-v99g.mjs) ไฟล์นี้แค่เลือกท่าและส่งเวลา
@@ -55,6 +56,7 @@ export interface RigArt extends Partial<OutfitImages> {
 
 /** สิ่งที่ตัววาดโครงอ่านจาก WarriorView */
 export interface RigActor {
+  readonly forgeLevel?: number;
   readonly wx: number;
   readonly wy: number;
   readonly facing: 1 | -1;
@@ -199,6 +201,10 @@ export class RigState {
       paintBody();
       paintEdge(ctx, t, fx, calm);
     } else paintBody();
+    if (alive && v.forgeLevel && v.forgeLevel >= 7) {
+      const { root, tip } = socket(pose, bits);
+      forgeGlow(ctx, root[0]*.23 + tip[0]*.77, root[1]*.23 + tip[1]*.77, v.forgeLevel, now, calm);
+    }
     ctx.restore();
     if (run?.def.id === "storm") {
       ctx.save();

@@ -62,6 +62,7 @@ export interface PlayerSprite {
   /** (G16.8 แชมป์) ตัวเรา: มีคำสั่งเดินในเฟรมนี้ไหม (ส่งทุกเฟรม) · ไม่มีคำสั่ง = ท่ายืนทันที · คนอื่นไม่ส่ง (ใช้การเลื่อนจริง) */
   setWalking?(on: boolean): void;
   /** (G16.8 แชมป์) ของที่สวม ช่อง → รหัสไอเทม (ภาพชุดบนตัว) · undefined = ยังไม่รู้ ใช้ชุดเริ่มต้น */
+  setForgeGlow?(level: number): void;
   setGear?(gear: Partial<Record<EquipSlot, string>> | undefined): void;
   /** (G5.19 แชมป์ · V108) บัฟตั้งโล่ DEF ส่งทุกเฟรม · leftMs = PlayerView.guardUntil − เวลาเซิร์ฟเวอร์ (≤ 0 = ไม่มีบัฟ) · rank = ระดับตั้งโล่ (ภาพประกาย) */
   setWard?(leftMs: number, rank: number): void;
@@ -260,6 +261,7 @@ export interface PlayerStats {
 
 /** (Session B เพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) ของที่สวมอยู่ 1 ช่อง ตามที่เซิร์ฟเวอร์ยืนยัน (ไม่อยู่ใน BagLine) */
 export interface EquippedLine {
+  forgeLevel?: number;
   slot: string;
   stackId: string;
   itemTypeId: string;
@@ -267,6 +269,7 @@ export interface EquippedLine {
 }
 
 export interface BagLine {
+  forgeLevel?: number;
   stackId: string;
   name: string;
   qty: number;
@@ -332,6 +335,9 @@ export type HudMenuId = "quest" | "map" | "party";
 
 /** (ลูกทีม ค เพิ่ม r8) ร้านรับซื้อที่เปิดอยู่ */
 export interface ShopView {
+  forgeBag?: import("@upclass/shared").InventorySnapshot;
+  forgePending?: boolean;
+  forgeOutcome?: import("@upclass/shared/data/forge.ts").ForgeDecision;
   npcId: string;
   /** ชื่อร้าน/ชื่อ NPC */
   title: string;
@@ -342,7 +348,7 @@ export interface ShopView {
   /** (ลูกทีม ค เพิ่ม รอบ 11 ร้าน D2) สินค้าแท็บซื้อจากเซิร์ฟเวอร์ (ว่าง = ร้านยังไม่มีระบบซื้อ แท็บซื้อแสดงว่าง) */
   stock?: { itemTypeId: string; price: number }[];
   /** (ลูกทีม ค เพิ่ม รอบ 11) รายการซื้อคืนจากเซิร์ฟเวอร์ ใหม่สุดก่อน (เวลาเป็นนาฬิกาเซิร์ฟเวอร์) */
-  buyback?: { entryId: string; itemTypeId: string; qty: number; price: number; soldAt: number; expiresAt: number }[];
+  buyback?: { forgeLevel?: number; entryId: string; itemTypeId: string; qty: number; price: number; soldAt: number; expiresAt: number }[];
   /** (ลูกทีม ค เพิ่ม รอบ 11) เซิร์ฟเวอร์รองรับตะกร้าและซื้อคืน · false = ขายได้ครั้งละ 1 รายการ ซื้อคืนปิด */
   cart?: boolean;
   /** (ลูกทีม ค เพิ่ม รอบ 11) ชื่อ NPC ในการ์ดพ่อค้าข้างกระเป๋า */
@@ -396,6 +402,7 @@ export interface GrowthOutcome {
 }
 
 export interface ShopActions {
+  forge?: (stackId: string, level: number) => boolean;
   brew?(itemTypeId: string, qty: number): boolean;
   sellCart(lines: { stackId: string; qty: number }[]): boolean;
   buyback(lines: { entryId: string; qty: number }[]): boolean;

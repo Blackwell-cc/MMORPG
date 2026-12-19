@@ -456,6 +456,7 @@ export class ArtWorld implements WorldRenderer {
         view.walkIntent = on;
       },
       // (G16.8) ของที่สวม → ชุดบนโครง V99g
+      setForgeGlow: (level: number) => { view.forgeLevel = level; },
       setGear: (gear: WornGear | undefined) => view.setGear(lookBits(gear)),
       // (G5.19) ตั้งโล่ตามเซิร์ฟเวอร์
       setWard: (leftMs: number, rank: number) => view.rig.setWard(leftMs / 1000, rank, nowS()),

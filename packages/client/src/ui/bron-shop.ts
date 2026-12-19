@@ -1,3 +1,4 @@
+import { forgeStat } from "@upclass/shared/data/forge.ts";
 import { bonusLines, trainingOf } from "@upclass/shared/data/training.ts";
 import { equipmentOf } from "@upclass/shared/data/equipment.ts";
 import { ITEM_TYPES } from "@upclass/shared/data/items.ts";
@@ -13,7 +14,7 @@ function label(parent: HTMLElement, tag: string, value: string, cls = "") {
   return node;
 }
 
-export function bronHeader(panel: HTMLElement) {
+export function bronHeader(panel: HTMLElement, switchTab: (forge: boolean) => void) {
   const nav = label(panel, "div", "", "bron-nav");
   for (const [title, icon] of [["ร้านอุปกรณ์", "shop"], ["ตีบวก", "upgrade"], ["สร้างอุปกรณ์", "make"], ["หลอมคืน", "melt"]] as const) {
     const tab = label(nav, "span", title);
@@ -21,7 +22,15 @@ export function bronHeader(panel: HTMLElement) {
     image.src = "/art/bron/" + icon + ".svg";
     image.alt = "";
     tab.prepend(image);
-    if (title !== "ร้านอุปกรณ์") {
+    if (icon === "upgrade" || icon === "shop") {
+      tab.dataset.tab = icon;
+      tab.setAttribute("role", "button");
+      tab.tabIndex = 0;
+      tab.onclick = () => switchTab(icon === "upgrade");
+      tab.onkeydown = e => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tab.click(); }
+      };
+    } else {
       tab.title = "ยังไม่เปิดให้บริการ";
       tab.setAttribute("aria-disabled", "true");
     }
@@ -39,7 +48,7 @@ export function bronGroup(grid: HTMLElement, weapon: boolean) {
 }
 
 // Place against the stage, outside the scrolling grid. Measure after fonts and HUD scale.
-export function bronInfo(stage: HTMLElement, card: HTMLButtonElement, id: string, price: number | undefined, buying: boolean) {
+export function bronInfo(stage: HTMLElement, card: HTMLButtonElement, id: string, price: number | undefined, buying: boolean, level = 0) {
   const item = trainingOf(id);
   const def = equipmentOf(id);
   if (!def) return;
@@ -54,7 +63,7 @@ export function bronInfo(stage: HTMLElement, card: HTMLButtonElement, id: string
     icon.alt = "";
     head.append(icon);
     const caption = label(head, "div", "");
-    label(caption, "b", ITEM_TYPES[id]!.name);
+    label(caption, "b", ITEM_TYPES[id]!.name + (level ? " +" + level : ""));
     label(caption, "small", "ระดับธรรมดา");
     const row = (title: string, value: string, cls = "") => {
       const line = label(tip, "div", title, "bron-row " + cls);
@@ -70,6 +79,8 @@ export function bronInfo(stage: HTMLElement, card: HTMLButtonElement, id: string
       const source = itemSources(id).map(m => m.monsterName).join(" · ");
       if (source) label(tip, "p", "ดรอปจาก " + source);
     }
+    const upgrade = forgeStat(id);
+    if (level && upgrade) row("ตีบวกเพิ่ม" + upgrade.label, "+" + level, "bron-stat");
     if (price !== undefined) row(buying ? "ราคาซื้อ" : "ราคาขาย", price.toLocaleString("en-US") + " เหรียญ", "bron-price");
     card.setAttribute("aria-description", tip.innerText);
     const box = stage.getBoundingClientRect(), at = card.getBoundingClientRect();
