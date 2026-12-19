@@ -83,11 +83,11 @@ export function pickItemIcon(itemTypeId: string | undefined, size: number, prefe
  */
 export const EXTRA_ITEM_CONTENT: Readonly<Record<string, number>> = {
   "azure-wolf-outfit": 0.824, "azure-wolf-pants": 0.695, "azure-wolf-shield": 0.84, "azure-wolf-sword": 0.918,
-  "oak-headband": 0.503, "hp-l": 0.883, "hp-m": 0.789, "hp-s": 0.664,
+  "oak-headband": 0.504, "hp-l": 0.883, "hp-m": 0.789, "hp-s": 0.664,
   "moon-alpha-outfit": 0.898, "moon-alpha-pants": 0.852, "moon-alpha-shield": 0.891, "moon-alpha-sword": 0.922,
   "mp-l": 0.883, "mp-m": 0.789, "mp-s": 0.664,
   "tracker-outfit": 0.766, "tracker-pants": 0.797, "tracker-shield": 0.797, "tracker-sword": 0.844,
-  "traveler-outfit": 0.788, "traveler-pants": 0.802, "traveler-shield": 0.711, "traveler-sword": 0.746,
+  "traveler-outfit": 0.789, "traveler-pants": 0.805, "traveler-shield": 0.711, "traveler-sword": 0.746,
 };
 
 /**

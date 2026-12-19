@@ -15,6 +15,8 @@
 //               เขียนลงไฟล์บันทึกทิ้งได้ของโปรเซสนี้โดยตรง ใช้เทสต์ขายของที่ร้านรับซื้อโดยไม่ต้องล่ามอนก่อน (ของจริงได้จากการล่าเท่านั้น)
 //   (รอบ 12) จำนวนแบบช่วง itemTypeId:ต่ำ..สูง = หลายกอง จำนวน ต่ำ, ต่ำ+1, … , สูง เช่น mat.slime-jelly:1..28 = 28 กอง
 // --give-for <ชื่อขึ้นต้น=รายการ> (รอบ 12): ตัวละครใหม่ที่ชื่อขึ้นต้นแบบนี้ได้รายการนี้แทน --give (ใช้ให้ผู้เล่น ข ของ town.mjs มีของเต็ม 6 แถว)
+// --outfit-drops (แชมป์ G7.59 · 19 ธ.ค.): สไลม์ใบไม้ เห็ดปุ๊กปิ๊ก กระต่ายใบอ่อน ดรอปชุด 03 ประจำตัวทุกครั้ง (แบบ tools/oak-playtest.mts)
+//               แก้ตารางในหน่วยความจำของโปรเซสนี้เท่านั้น ใช้ tools/e2e/outfit03.mjs · การเก็บ สวม บันทึกยังเป็นของเซิร์ฟเวอร์ตามปกติ
 // --playtest (แชมป์ G6.23 · 16 ธ.ค.): โหมดเดียวกับ npm run playtest (setPlaytest(true) = เปิด monsterBreak ในห้องทุ่ง
 //               + ของตั้งต้นของโหมดทดลอง withPlaytestStart) แต่ใช้พอร์ตและไฟล์บันทึกทิ้งได้ของโปรเซสนี้ ไม่แตะ playtest.sqlite
 import os from "node:os";
@@ -29,6 +31,8 @@ import { createDurableServices } from "../../packages/server/src/persistence/ind
 import { configureLinkLayouts } from "../../packages/server/src/world/layouts.ts";
 import { setPlaytest, withPlaytestStart } from "../../packages/server/src/playtest.ts";
 import { combatStatsFromEnv, combatStatsOn, setCombatStats } from "../../packages/server/src/growth/combat-stats.ts";
+import { MEADOW_DROPS } from "../../packages/shared/src/data/youngleaf.ts";
+import { ITEM } from "../../packages/shared/src/data/items.ts";
 
 const args = process.argv.slice(2);
 const opt = (name: string, fallback: string): string => {
@@ -53,6 +57,17 @@ if (args.includes("open-links") || args.includes("--open-links")) {
     [TOWN_MAP_ID]: withLink(TOWN_01, "meadow", FIRST_MAP.id),
   });
   console.log("ทดสอบ: เปิดจุดเชื่อม ทุ่ง town-gate ↔ ลานกิลด์ meadow (เฉพาะโปรเซสนี้)");
+}
+
+if (args.includes("--outfit-drops")) {
+  // ตารางเดิมที่มอนแต่ละตัวอ้างถึงอยู่ (รวมตัวแปรเลเวล) จึงแก้ในอาร์เรย์เดิม
+  for (const [species, id] of Object.entries({ "leaf-slime": ITEM.leatherCap, puffcap: ITEM.travelerPants, "sprout-bun": ITEM.travelerOutfit })) {
+    const rows = MEADOW_DROPS[species];
+    const gear = rows?.find((row) => row.itemTypeId === id);
+    if (!rows || !gear) throw new Error("ไม่มีแถวดรอป " + id);
+    Array.prototype.splice.call(rows, 0, rows.length, { ...gear, chance: 1 });
+  }
+  console.log("ทดสอบ: ชุด 03 ดรอปทุกครั้งจากสไลม์ใบไม้ เห็ดปุ๊กปิ๊ก กระต่ายใบอ่อน (เฉพาะโปรเซสนี้)");
 }
 
 const playtest = args.includes("--playtest");
