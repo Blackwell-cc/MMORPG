@@ -181,6 +181,8 @@ export interface DamageSpec {
 export type ScreenRect = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 
 export interface WorldRenderer {
+  /** Fraction of the initial visible map already drawn. */
+  arrivalCoverage?(): number;
   outfitPortrait?(): PlayerStats["outfitPortrait"];
   rangedPortrait?(archer: boolean): PlayerStats["rangedPortrait"];
   rangedCast?(e: import("@upclass/shared").ActionEvent, elapsed: number): void;
