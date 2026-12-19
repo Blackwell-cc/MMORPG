@@ -26,19 +26,7 @@ function state(t,i,id,age=-1,book=true){
       Object.assign(r.arrow,at(r.left.hand,-depth,-24))
     }
   }
-  if(!bow&&book){
-    // Maintain a shallow cradle even when the torso leans to cast.
-    const lift=active?ease(ms/330)*(1-ease((ms-510)/430)):0
-    const {shoulder:s,elbow:e,hand:h}=r.left
-    h.x+=31+lift*2
-    h.y-=10+lift*9
-    h.a-=lift*5
-    const x=h.x-s.x,y=h.y-s.y,d=Math.hypot(x,y)
-    const a=Math.atan2(y,x)+Math.acos(Math.min(1,(2500+d*d-2209)/(100*d)))
-    s.a=a*180/Math.PI
-    e.x=s.x+50*Math.cos(a);e.y=s.y+50*Math.sin(a)
-    e.a=Math.atan2(h.y-e.y,h.x-e.x)*180/Math.PI
-  }
+  // Mage uses the original grimoire pose, including the wrist angle and elbow.
   return {r,kit,ms,active}
 }
 function blend(r,from,f){

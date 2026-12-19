@@ -92,6 +92,43 @@ async function init(){
      text(name,x+153,745,19,active?'#172e27':'#d9e9ce')
    }
  }
+ // One camera for the pose, one tracking the book. Both use this frame's same skeleton.
+ function mageView(t,reference){
+   const q=sample(t,1,true),h=q.r.left.hand
+   box(0,0,1280,768,'#102b28')
+   text('UPCLASS    /    MAGE',30,43,23,'#e1efda','left')
+   text('ตำราสปอร์ปุ๊กปิ๊ก    ·    มือซ้าย',1250,43,23,'#ffdb96','right')
+   function panel(x,w,caption,draw){
+     clip(x,70,w,625)
+     const g=c.createRadialGradient(x+w/2,370,60,x+w/2,370,490)
+     g.addColorStop(0,'#fff7df');g.addColorStop(1,'#e5d2a4')
+     box(x,70,w,625,g)
+     draw(x+w/2)
+     c.restore()
+     text(caption,x+w/2,740,22,'#ffe3ab')
+   }
+   function live(x,y,k){
+     c.save();c.translate(x,y);c.scale(k,k)
+     paint(c,img,q,false);c.restore()
+   }
+   if(reference){
+     panel(0,426,'ท่าจับจากภาพอ้างอิง',mid=>c.drawImage(reference,mid-250,120,500,520))
+     panel(428,425,'ท่าจับใหม่กับตำราเห็ด',mid=>live(mid,612,1))
+   }else{
+     const pos=zone.x-zone.left+distance(t),y=zone.y-zone.top
+     panel(0,853,['ยืน','เดิน','วิ่ง','ร่ายเวท'][q.i],mid=>{
+       const k=1.8
+       const field=n=>c.drawImage(maps[n],mid-50-pos*k,636-y*k,zone.w*k,zone.h*k)
+       field(0)
+       c.save();c.translate(mid-50,636);c.scale(1,.17)
+       const shadow=c.createRadialGradient(0,0,0,0,0,166)
+       shadow.addColorStop(0,'#231912bc');shadow.addColorStop(1,'#20150c00')
+       box(-168,-168,336,336,shadow);c.restore()
+       live(mid-50,636,1.12);field(1)
+     })
+   }
+   panel(855,425,'ขยายมือซ้าย',mid=>live(mid-(h.x-17)*2.65,393-(h.y-28)*2.65,2.65))
+ }
  function tick(now){
    if(playing){time=(time+Math.min(75,now-prev)*(controls.slow?.25:1))%duration;slider.value=time;frame(time)}
    prev=now;requestAnimationFrame(tick)
@@ -105,6 +142,6 @@ async function init(){
  el('#play').onclick=()=>pause(!playing)
  slider.oninput=()=>{pause(false);time=+slider.value;frame(time)}
  for(const b of document.querySelectorAll('[data-t]'))b.onclick=()=>{time=+b.dataset.t;pause(true)}
- frame(0);window.review={frame,sample};requestAnimationFrame(tick)
+ frame(0);window.review={frame,sample,mageView};requestAnimationFrame(tick)
 }
 init().catch(e=>{console.error(e);document.body.prepend(String(e))})

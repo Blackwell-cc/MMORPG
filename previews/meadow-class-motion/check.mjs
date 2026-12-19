@@ -73,26 +73,10 @@ try{
  if(process.argv.includes('--write')){
    const compare=await page.evaluate(async()=>{
      const img=new Image()
-     img.src='../meadow-class-drops/mage-both.png'
+     img.src='../traveler-shield/mage-base.png'
      await img.decode()
-     window.review.frame(0,{zoom:true,light:false,clean:true})
-     const sheet=document.createElement('canvas')
-     sheet.width=1100;sheet.height=454
-     const ctx=sheet.getContext('2d')
-     ctx.fillStyle='#0d2724';ctx.fillRect(0,0,1100,454)
-     const bg=ctx.createRadialGradient(275,242,50,275,242,435)
-     bg.addColorStop(0,'#fff8df');bg.addColorStop(1,'#c1caaa')
-     ctx.fillStyle=bg;ctx.fillRect(0,0,549,454)
-     ctx.save();ctx.beginPath();ctx.rect(0,0,549,454);ctx.clip()
-     ctx.drawImage(img,275-(250+79)*2.15,241-(492-167-27)*2.15,1075,1118)
-     ctx.restore()
-     ctx.drawImage(document.querySelector('canvas'),685,251,549,454,551,0,549,454)
-     for(const [i,label] of ['ท่าจับเดิม','ท่ารองสันล่าง'].entries()){
-       ctx.fillStyle='#173d34';ctx.beginPath();ctx.roundRect(i*551+14,12,178,41,19);ctx.fill()
-       ctx.font='20px Prompt';ctx.textAlign='center';ctx.fillStyle='#ffdfa5'
-       ctx.fillText(label,i*551+103,40)
-     }
-     return sheet.toDataURL().split(',')[1]
+     window.review.mageView(0,img)
+     return document.querySelector('canvas').toDataURL().split(',')[1]
    })
    writeFileSync(out('compare.png'),Buffer.from(compare,'base64'))
    await save('field',7460)
@@ -100,6 +84,7 @@ try{
    await save('release',7540,{zoom:true,light:false})
    await save('run',5210)
  }
+ if(process.argv.includes('--mage'))await movie(page,false,true)
  if(process.argv.includes('--video')){await movie(page,false);await movie(page,true)}
  assert.deepEqual(errors,[])
 }finally{await browser.close()}

@@ -36,11 +36,13 @@ const swap={name:'meadow-grips',setup(b){
     const contents=src.includes('function staff2(')
       ? src.replace(/    p\("M-10 -114 L9 -114[\s\S]*?(?=    hand\(c, true\);)/,
         '    window.gear.staff(c);c.restore();\n')
-        .replace(/function grimoire\(c, b\) \{[\s\S]*?\n\}/,
-          'function grimoire(c,b){joint(c,b.hand,()=>window.gear.book(c));}')
+        // Keep the game grimoire's back hand and fingers exactly as in traveler-shield.
+        .replace(/    p\("M-14 -47 Q-15 -51[\s\S]*?(?=    p\("M20 -19 C28 -7)/,
+          '    window.gear.book(c);\n')
       : src.replace(/function bow\(c, r, upperStringOnly = false\) \{[\s\S]*?\n\}/,
           'function bow(c,r,upper=false){if(!upper)joint(c,r.left.hand,()=>window.gear.bow(c,r))}')+'\nexport {fingers};'
     assert.ok(contents.includes('window.gear.'))
+    if(src.includes('function staff2('))assert.ok(contents.includes('window.gear.book(c)') && contents.includes('M20 -19 C28 -7'))
     return {contents,loader:'js'}
   })
 }}

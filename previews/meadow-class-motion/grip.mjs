@@ -45,32 +45,20 @@ export function equipment(img){
       c.drawImage(flexed(flex),-96,-164*vy,144,328*vy)
     },
     book(c){
-      // Palm behind the back cover. Thumb pinches the fore-edge, fingertips curl up beneath pages.
-      const path=(s,fill,edge='#341e22',width=2.6)=>{
-        const p=new Path2D(s)
-        if(fill){c.fillStyle=fill;c.fill(p)}
-        if(edge){c.strokeStyle=edge;c.lineWidth=width;c.stroke(p)}
-      }
-      const hide=(x,y,w,h)=>{
-        const g=c.createLinearGradient(x,y,x+w,y+h)
-        ;['#cf8852','#975237','#643327','#482420'].forEach((v,i)=>g.addColorStop(i/3,v))
-        return g
-      }
-      path('M-23 -20 Q-33 1 -16 12 C-5 20 19 16 28 6 Q40 -5 37 -25 Q32 -38 20 -32 L-4 -27Z',hide(-8,-24,6,40))
+      // Keep the page block visible on the left. Project the approved cover into
+      // the same book plane as the class grimoire, underneath the original glove.
       c.save()
-      c.translate(-6,-44);c.rotate(-.105)
-      c.drawImage(img.book,-56,-56,112,112)
+      c.translate(-16,-53)
+      c.transform(1,-.48,0,1,0,0)
+      const {book}=img
+      c.beginPath();c.roundRect(0,0,42,64,3)
+      c.fillStyle='#6c3026';c.fill()
+      c.save();c.clip()
+      c.drawImage(book,book.width*.305,book.height*.097,book.width*.50,book.height*.63,0,0,42,64)
       c.restore()
-      path('M-23 1 Q-8 6 14 -2 L27 -8 Q36 5 18 12 Q-7 24 -23 9Z',hide(-6,-4,4,22))
-      path('M20 6 Q31 -2 30 -13 Q28 -21 23 -24 C17 -31 21 -37 28 -35 Q38 -33 40 -20 Q43 -5 36 4 Q32 9 23 11',hide(29,-30,9,34))
-      path('M23 -31 Q26 -36 33 -28 L35 -24 Q29 -29 23 -31','#f6b378',null)
-      path('M30 -17 Q35 -20 39 -20',null,'#572a23',1.6)
-      for(const [x,y,len] of [[9,3,14],[-2,4,13],[-12,4,10],[-21,3,7]]){
-        c.save();c.translate(x,y);c.rotate(.18)
-        path('M-5 5 L-6 '+(-len+5)+' Q-5 '+(-len-2)+' 1 '+(-len)+' Q6 '+(-len+1)+' 5 -2 L5 4 Q2 9 -5 5Z',hide(-3,-len,4,len+5),'#3b2020',2)
-        path('M-3 '+(-len+5)+' q2 -4 5 -2',null,'#df9464',1.5)
-        c.restore()
-      }
+      c.strokeStyle='#331d24';c.lineWidth=3
+      c.beginPath();c.roundRect(0,0,42,64,3);c.stroke()
+      c.restore()
     }
   }
 }
