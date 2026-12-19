@@ -1,3 +1,4 @@
+import { FOREST_GEAR } from "./field-catalog.ts";
 // G8.33 · ค่าทดลองของบรอน ใช้ทั้งร้าน กระเป๋า และคำนวณจากของที่สวมบนเซิร์ฟเวอร์
 // (G7.75 แชมป์ ทีม H 19 ธ.ค. 2026) ตารางค่าจากอุปกรณ์มีที่เดียวคือไฟล์นี้: ของฝึกหัด (TRAINING) + ของเดิม (LEGACY_GEAR_BONUS)
 // เซิร์ฟเวอร์ (rooms/gear.ts syncGearBonus) กระเป๋า และหน้าตัวละครอ่าน gearBonusOf / gearBonusTotals เท่านั้น
@@ -10,14 +11,13 @@ export const TRAINING = [
   { id: "bottom.training-pants", slot: "legs", name: "กางเกงฝึกหัด", price: 40, level: 5, role: "ทุกอาชีพ", def: 1, lore: "กางเกงผ้าหนาเสริมเข่าแบบที่พลเดินสารใช้ เดินทางไกลได้คล่องตัว" },
 ] as const;
 
-export type Bonus = Partial<Record<"atk" | "matk" | "def" | "hp", number>>;
+export type Bonus = Partial<Record<"atk" | "matk" | "def" | "hp" | "mp", number>>;
 export type Training = typeof TRAINING[number] & Bonus;
 export const trainingOf = (id: string): Training | undefined => TRAINING.find(row => row.id === id);
 
 /**
  * (G7.75 แชมป์ ทีม H 19 ธ.ค. 2026) ค่าทดลองของอุปกรณ์เดิม จาก G7.66 ที่เจ้าของรับ ("ใช้ค่าที่เสนอ") · รวมทีละชิ้น ไม่มีโบนัสชุด
  * รหัสเขียนเป็นข้อความตรง เพราะ items.ts import ไฟล์นี้ (import กลับจะวนกัน) · เทสต์ตรวจว่าตรงกับ ITEM และ EQUIPMENT ทุกตัว
- * ตำราเห็ดพัฟ (MP +12) ยังไม่ใส่: ยังไม่มีไอเทม และเซิร์ฟเวอร์ยังไม่มีทาง MP สูงสุดจากอุปกรณ์ (G7.76)
  */
 export const LEGACY_GEAR_BONUS: Readonly<Record<string, Bonus>> = {
   "hat.leather-cap": { hp: 10 },
@@ -28,6 +28,7 @@ export const LEGACY_GEAR_BONUS: Readonly<Record<string, Bonus>> = {
   "weapon.tracker-sword": { atk: 7 },
   "weapon.acorn-bow": { atk: 7 },
   "weapon.leaf-staff": { matk: 6 },
+  "offhand.puffcap-book": { mp: 12 },
 };
 
 export const BONUS_KEYS = ["atk", "matk", "def", "hp"] as const;
@@ -35,11 +36,13 @@ export type BonusTotals = Record<(typeof BONUS_KEYS)[number], number>;
 export const noBonus = (): BonusTotals => ({ atk: 0, matk: 0, def: 0, hp: 0 });
 
 /** ค่าจากอุปกรณ์หนึ่งชิ้น (ของฝึกหัดหรือของเดิม) · ไม่มีค่า = undefined */
+const forestBonuses = new Map<string,Bonus>(FOREST_GEAR.map(i=>[i.id,i.bonus]));
 export function gearBonusOf(id: string): Bonus | undefined {
-  const row = trainingOf(id) ?? (Object.hasOwn(LEGACY_GEAR_BONUS, id) ? LEGACY_GEAR_BONUS[id] : undefined);
+  const row = forestBonuses.get(id) ?? trainingOf(id) ?? (Object.hasOwn(LEGACY_GEAR_BONUS, id) ? LEGACY_GEAR_BONUS[id] : undefined);
   if (!row) return undefined;
   const out: Bonus = {};
   for (const k of BONUS_KEYS) if (row[k]) out[k] = row[k];
+  if (row.mp) out.mp = row.mp;
   return out;
 }
 
@@ -59,5 +62,22 @@ export function bonusLines(item: Bonus): [string, number][] {
   if (item.matk) lines.push(["พลังโจมตีเวท", item.matk]);
   if (item.def) lines.push(["พลังป้องกัน", item.def]);
   if (item.hp) lines.push(["พลังชีวิตสูงสุด", item.hp]);
+  if (item.mp) lines.push(["มานาสูงสุด",item.mp]);
   return lines;
 }
+
+
+// G7.86 • Attribute budget applies only to identified meadow drops, never shop/tutorial copies.
+export const MEADOW_ATTRIBUTES: Record<string, Partial<import("../services.ts").StatBlock>> = {
+  "hat.leather-cap": { luk: 1 },
+  "top.traveler-outfit": { vit: 1 },
+  "bottom.traveler-pants": { agi: 1 },
+  "offhand.traveler-shield": { vit: 1 },
+  "offhand.tracker-shield": { vit: 1 },
+  "weapon.tracker-sword": { str: 2, vit: 1 },
+  "weapon.acorn-bow": { dex: 2, agi: 1 },
+  "weapon.leaf-staff": { int: 1, dex: 1 },
+  "offhand.puffcap-book": { luk: 1 },
+};
+
+export const FIELD_ATTRIBUTES: typeof MEADOW_ATTRIBUTES = { ...MEADOW_ATTRIBUTES, ...Object.fromEntries(FOREST_GEAR.map(i=>[i.id,i.stats])) };

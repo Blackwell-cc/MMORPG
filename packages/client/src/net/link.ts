@@ -36,6 +36,7 @@ import type {
   RewardEvent,
   TransferEvent,
 } from "@upclass/shared";
+import { MAIN_QUEST_ACTION, MAIN_QUEST_STATE, MAIN_QUEST_RESULT, type MainQuestAction, type MainQuestView, type MainQuestResult } from "@upclass/shared/data/main-quests.ts";
 import type { ChatBlockMessage, ChatBlocksEvent, ChatEvent, ChatReportMessage, ChatReportResult, ChatResult, ChatSendMessage } from "@upclass/shared";
 import type { LinkStatus } from "../logic/text-th.ts";
 import type { BuybackMessage, BuybackResult, LockItemMessage, LockResult, SellCartMessage, SellCartResult, SellMessage, SellResult } from "./shop-protocol.ts";
@@ -43,6 +44,7 @@ import type { BrewPotionMessage, BrewPotionResult, BuyCartMessage, BuyCartResult
 import type { EquipMessage, EquipResult, UnequipMessage } from "./shop-protocol.ts";
 import type { StorageDepositMessage, StorageResult, StorageWithdrawMessage } from "./shop-protocol.ts";
 import type { ChooseNameMessage, NameRequiredEvent, NameResult } from "./name-protocol.ts";
+import type { TutorialConfirmMessage, TutorialEvent, TutorialResult } from "./tutorial-protocol.ts";
 
 /** สิ่งที่ทั้ง MapSchema ของ Colyseus และ Map ธรรมดามีเหมือนกัน */
 export interface ReadonlyMapLike<V> {
@@ -61,6 +63,8 @@ export interface FieldStateLike {
 
 export interface LinkEvents {
   fieldPatch: () => void;
+  mainQuest: (view: MainQuestView) => void;
+  mainQuestResult: (result: MainQuestResult) => void;
   action: (e: ActionEvent) => void;
   mageBolt: (e: import("@upclass/shared").MageBoltEvent) => void;
   hit: (e: HitEvent) => void;
@@ -125,6 +129,10 @@ export interface LinkEvents {
   nameRequired: (e: NameRequiredEvent) => void;
   /** (แชมป์ G1.2) ผลการตั้งชื่อ (S2C.nameResult) */
   nameResult: (e: NameResult) => void;
+  /** (แชมป์ G10.19) ขั้นบทสอนของเรา (S2C.tutorial) ตอนเข้าห้อง ต่อใหม่ และเมื่อเปลี่ยน · ไม่มาเลย = เซิร์ฟเวอร์นี้ไม่มีบทสอน */
+  tutorial: (e: TutorialEvent) => void;
+  /** (แชมป์ G10.19) ผลยืนยันกับเจ้าหน้าที่กิลด์ (S2C.tutorialResult) */
+  tutorialResult: (e: TutorialResult) => void;
   /** (แชมป์ G11.4) ข้อความแชตที่ส่งถึงเรา รวมของเราเอง (S2C.chat) */
   chat: (e: ChatEvent) => void;
   /** (แชมป์ G11.4) ผลส่งข้อความ (S2C.chatResult) */
@@ -137,6 +145,7 @@ export interface LinkEvents {
 
 export interface GameLink {
   readonly status: LinkStatus;
+  readonly entryName?: "checking" | "ready" | "failed";
   /** รหัสในห้องของเรา (คีย์ใน players) ว่างก่อนเข้าห้อง */
   readonly sessionId: string;
   readonly state: FieldStateLike | undefined;
@@ -195,6 +204,12 @@ export interface GameLink {
    * ห้องที่ไม่มีตัวรับตัดการเชื่อมต่อ: ฉากส่งเฉพาะหลังได้ S2C.nameRequired (เซิร์ฟเวอร์รองรับ)
    */
   sendChooseName?(msg: ChooseNameMessage): boolean;
+  /**
+   * (แชมป์ G10.19) ยืนยันสมัครกิลด์ / ส่งเควสกับเจ้าหน้าที่กิลด์ · requestId เดิมได้ผลเดิม ไม่ให้ของซ้ำ
+   * ฉากส่งเฉพาะเมื่อเคยได้ S2C.tutorial แล้ว (เซิร์ฟเวอร์รองรับ) เพราะห้องที่ไม่มีตัวรับจะตัดการเชื่อมต่อ
+   */
+  sendTutorialConfirm?(msg: TutorialConfirmMessage): boolean;
+  sendMainQuestAction?(msg: MainQuestAction): boolean;
   /**
    * (แชมป์ G11.4 / G11.5) แชต · requestId เดิมได้ผลเดิม ไม่ส่งข้อความซ้ำ (ส่งซ้ำได้หลังต่อใหม่)
    * เมืองและทุ่งรับทั้งสี่ข้อความ · chatSync ขอรายชื่อที่บล็อก (ส่งหลังเข้าห้อง)

@@ -29,7 +29,7 @@ const zonePath = (k:Key)=>k===wind?windZone.d:k===pollen?pollenZone.d:k===wild?w
 const anchors:Record<Key,number[]> = {[wind]:[...windZone.anchor],[pollen]:[402,500],[wild]:[...wildZone.anchor],[sun]:[sunZone.anchor[0]+10,sunZone.anchor[1]+16],[plum]:[...plumZone.anchor],[pine]:[pineZone.anchor[0],pineZone.anchor[1]+12],n:[620,357],ne:[831,347],e:[1042,356],nw:[596,472],c:[819,482],
  se:[1045,479],w:[599,578],sw:[810,610],s:[1033,580]};
 const beasts = [SLIME_LEAF,...YOUNGLEAF_TYPES];
-const range = (k:Key):Range|undefined => k==="ne" ? [Math.min(...beasts.map(m=>m.level!)),Math.max(...beasts.map(m=>m.level!))] : suggested[ids[k]];
+const range = (k:Key):Range|undefined => k==="n" ? [10,17] : k==="ne" ? [Math.min(...beasts.map(m=>m.level!)),Math.max(...beasts.map(m=>m.level!))] : suggested[ids[k]];
 const name = (k:Key)=>TH.mapNames[ids[k]]!;
 const live = (k:Key)=>!!roomForMap(ids[k]);
 const outer = (key:string)=>g.outer.find(z=>z.id===key);
@@ -206,8 +206,8 @@ export class Atlas {
     const row=routes.map(({next,label,side})=>`<button class="ua-row" data-key="${next}"><i>${["↑","→","↓","←"][side]}</i><span>${name(next)}<small>${sides[side]} · ${label}</small></span><b>›</b></button>`).join("");
     const spots=layout.landmarks?.filter(l=>!layout.links?.some(gate=>!gate.to&&gate.label===l.name)).slice(0,3).map(l=>l.name).join(" · ");
     const route=path.length>1?`<h4>เส้นทางจากจุดที่อยู่ · ${path.length-1} ประตู</h4><p>${path.map(p=>p==="c"?"หมู่บ้าน":name(p)).join("  →  ")}</p>`:"";
-    if(k==="ne"){
-      meadowCard(box,this.current===k,risk,route,spots??"",row,routes.length);
+    if(k==="ne" || k==="n" || k==="nw"){
+      meadowCard(box,this.current===k,risk,route,spots??"",row,routes.length,k==="n"||k==="nw",k==="nw");
       return;
     }
     const picture=mapPicture(ids[k]);

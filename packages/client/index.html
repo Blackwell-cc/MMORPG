@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="/src/ui/loading.css" />
     <title>UPCLASS Online · วง 1</title>
     <style>
       html, body { margin: 0; height: 100%; overflow: hidden; background: #1d2a1f; }
@@ -12,6 +13,21 @@
     </style>
   </head>
   <body>
+    <section id="arrival" class="checking-name" aria-label="กำลังเข้าสู่ UPCLASS Online">
+      <div class="arrival-landscape">
+        <img src="/art/loading/village-full.webp" alt="UPCLASS Online" fetchpriority="high" width="1672" height="941" draggable="false">
+      </div>
+      <div class="arrival-caption">
+        <h1>กำลังตรวจสอบตัวละคร</h1>
+        <div class="arrival-track" role="progressbar" aria-label="กำลังโหลด" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <i aria-hidden="true"></i>
+          <div class="arrival-fill"></div>
+          <i aria-hidden="true"></i>
+        </div>
+        <div class="arrival-readout"><span>กำลังโหลด</span><strong>0%</strong></div>
+        <button hidden type="button">ลองใหม่</button>
+      </div>
+    </section>
     <div id="game"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

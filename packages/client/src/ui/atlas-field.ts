@@ -1,3 +1,4 @@
+import { FOREST_TYPES,STAIRS_TYPES } from "@upclass/shared/data/forest-monsters.ts";
 import { FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import { ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { elementArt } from "../art/world/monster-mark.ts";
@@ -8,28 +9,31 @@ import { fieldStyle } from "./atlas-field-style.ts";
 const elements = {water:"น้ำ", wind:"ลม", plant:"พืช", earth:"ดิน", normal:"ปกติ", fire:"ไฟ"};
 const groups:Record<string,string> = {material:"วัตถุดิบ", herb:"สมุนไพร", trade:"ของซื้อขาย", collectible:"ของสะสม", treasure:"สมบัติ", equipment:"อุปกรณ์", mapRare:"ของหายากประจำแมป"};
 const tileOrder = ["slime.leaf","puffcap.sleepy","bun.sprout","crab.pebble","beetle.acorn","goblin.rookie"];
-const monsters = FIELD_MONSTER_TYPE_IDS.map(id => MONSTER_TYPES[id]!);
+const meadow = FIELD_MONSTER_TYPE_IDS.map(id => MONSTER_TYPES[id]!);
 const element = (kind:keyof typeof elements) =>
   `<span class="el ${kind}"><img src="${elementArt[kind]}" alt="">${elements[kind]}</span>`;
 const crown = '<svg class="crown" viewBox="0 0 80 50" aria-hidden="true"><path d="M10 38 4 9l21 13L40 3l15 19L76 9l-6 29z" fill="#ffcf55" stroke="#673915" stroke-width="4" stroke-linejoin="round"/><path d="M10 34H70V44H10Z" fill="#d78b2f" stroke="#633817" stroke-width="3"/><path d="m40 19 7 11-7 11-7-11z" fill="#6ff8ec" stroke="#275754" stroke-width="2"/><path d="M14 36H29M51 36H66" stroke="#ffeb9e" stroke-width="3"/></svg>';
 
 // Display data only. This panel never requests a roll, travel or a boss spawn.
 export function meadowCard(box:HTMLElement, current:boolean, risk:string, route:string,
-  spots:string, links:string, count:number) {
+  spots:string, links:string, count:number, forest=false, stairs=false) {
+  const fieldTypes=stairs?STAIRS_TYPES:FOREST_TYPES;
+  const monsters=forest ? fieldTypes.filter((m,j)=>fieldTypes.findIndex(x=>x.codexKey===m.codexKey)===j):meadow;
+  const atlas=stairs?new URL("../../../../data/Monster/forest-stairs-v1/field-review/atlas.png",import.meta.url).href:forest?new URL("../../../../data/Monster/hollowwood-shapes/field-review/atlas.png",import.meta.url).href:"";
   const get = (selector:string) => box.querySelector<HTMLElement>(selector)!;
-  const levels = monsters.map(m=>m.level!);
+  const levels = (forest?fieldTypes:monsters).map(m=>m.level!);
   box.innerHTML = `<style>${fieldStyle}</style><section class="ua-field">
-    <div id="hero" style="--field:url('${mapPicture("meadow-01")}')">
-      <div><small>${current?"◎ ตำแหน่งปัจจุบัน":"✓ เปิดแล้ว"}</small><h2>ทุ่งใบอ่อน</h2></div>
+    <div id="hero" style="--field:url('${mapPicture(stairs?"forest-stairs-01":forest?"hollowwood-01":"meadow-01")}')">
+      <div><small>${current?"◎ ตำแหน่งปัจจุบัน":"✓ เปิดแล้ว"}</small><h2>${stairs?"บันไดป่า":forest?"ป่าโพรงไม้":"ทุ่งใบอ่อน"}</h2></div>
       <div class="ua-range">Lv. ${Math.min(...levels)}–${Math.max(...levels)} ${risk}</div>
     </div>
     <div id="pad">${route}
       <div class="line"><h3>มอนสเตอร์ประจำพื้นที่</h3><em>${monsters.length} ชนิด</em></div>
       <div id="roster">${monsters.map(m=>{
-        const tile = tileOrder.indexOf(m.typeId);
-        const picture = tile < 0 ? "" : `<span class="portrait" style="background-position:${(tile%3)*50}% ${tile>2?100:0}%"></span>`;
+        const tile = forest?monsters.indexOf(m):tileOrder.indexOf(m.typeId);
+        const picture = tile < 0 ? "" : `<span class="portrait" style="${forest?"background-image:url("+atlas+");":""}background-position:${(tile%3)*50}% ${tile>2?100:0}%"></span>`;
         return `<button type="button">${picture}<span class="copy"><b>${m.name}</b>
-          <span class="props">Lv. ${m.level} ${element(m.element??"normal")}</span></span></button>`;
+          <span class="props">Lv. ${m.level}${forest?"–"+(m.level!+2):""} ${element(m.element??"normal")}</span></span></button>`;
       }).join("")}</div>
       <div class="line"><h3>ไอเทมที่ดรอป</h3><em id="from"></em></div>
       <div id="loot"></div><div id="detail" role="status"></div>
@@ -45,6 +49,7 @@ export function meadowCard(box:HTMLElement, current:boolean, risk:string, route:
     </div>
   </section>`;
   const boss = get("#boss"), lore = get("#ua-lore");
+  if(forest){boss.previousElementSibling?.remove();boss.remove();lore.remove();}
   boss.onclick=()=>{
     lore.hidden=!lore.hidden;
     boss.setAttribute("aria-expanded",String(!lore.hidden));

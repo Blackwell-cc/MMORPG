@@ -52,6 +52,7 @@ export interface MonsterHost {
 
 export interface PendingAttack {
   actionId: string;
+  landed?: boolean;
   move: MoveDef;
   startedAt: number;
   resolvesAt: number;
@@ -91,6 +92,13 @@ export class MonsterBrain {
   private wanderTo: Point | null = null;
   private idleUntil = 0;
   private recoverUntil = 0;
+  private flareCount = 0;
+  private offBalanceUntil = 0;
+  shieldFactor(now:number) {
+    if(this.def.codexKey==="stairs-sunhorn-ram")return now<this.offBalanceUntil ? 1.3 : 1;
+    if(this.def.codexKey!=="slate-pangolin")return 1;
+    return now<this.offBalanceUntil ? 1.5 : this.attack||this.charge ? .8 : 1;
+  }
   private attackReadyAt = 0;
   private respawnAt = 0;
   /** กำลังเดินกลับบ้านหลังไล่ไกลเกิน leashRadius */
@@ -129,6 +137,7 @@ export class MonsterBrain {
   ) {
     this.state.id = id;
     this.state.typeId = def.typeId;
+    this.state.level=def.level??1;
     this.reset(host);
   }
 
@@ -158,6 +167,7 @@ export class MonsterBrain {
    * ฟื้นแล้วเริ่มง้างใหม่ได้ทันทีถ้าเป้ายังอยู่ในระยะ (ตาม rules.mjs: windup ใหม่ที่เวลาสิ้นสุดสตัน)
    */
   stun(until: number) {
+    this.offBalanceUntil = 0;
     this.attack = null;
     this.charge = null;
     this.wanderTo = null;
@@ -246,6 +256,7 @@ export class MonsterBrain {
   }
 
   private reset(host: MonsterHost) {
+    this.offBalanceUntil = 0;
     this.state.x = this.home.x;
     this.state.y = this.home.y;
     this.state.hp = this.def.maxHp;
@@ -257,6 +268,7 @@ export class MonsterBrain {
     this.attack = null;
     this.charge = null;
     this.attackCount = 0;
+    this.flareCount = 0;
     this.wanderTo = null;
     this.returning = false;
     this.push = { x: 0, y: 0 };
@@ -361,7 +373,21 @@ export class MonsterBrain {
         // (G6.3) กระต่ายกลับถึงจุดเริ่มท่าตอนเตะ (ตัดสินด้วยพื้นที่ที่ล็อกไว้ตอนเริ่มง้างอยู่แล้ว)
         if (attack.motion?.kind === "hop-back" && attack.origin) this.moveTo(host, attack.origin);
         host.resolveMonsterAttack(this, attack);
+        const key=this.def.codexKey;
+        const first=attack.move!==this.def.followup?.move;
+        if(key==="stairs-ringtail-civet" && attack.landed)
+          this.startCharge({kind:"charge",distance:55,ms:280},this.state.facing+Math.PI,now);
+        const canEcho=key!=="stairs-ember-squirrel" || (first && ++this.flareCount%2===0);
+        if(first && canEcho && this.def.followup && attack.landed){
+          this.startAttack(host,this.def.followup,attack.targetSession);
+          return;
+        }
+        const miss=!attack.landed && attack.move!==this.def.followup?.move;
+        if(miss && (key==="slate-pangolin" || key==="stairs-sunhorn-ram"))this.offBalanceUntil=now+1200;
         this.recoverUntil = Math.max(attack.resolvesAt, attack.startedAt + attack.move.durationMs);
+        if(miss && key==="stairs-hidden-pear")this.recoverUntil=Math.max(this.recoverUntil,now+800);
+        if(miss && (key==="stairs-gale-hawk" || key==="maple-fang"))this.recoverUntil=Math.max(this.recoverUntil,now+1000);
+        this.recoverUntil=Math.max(this.recoverUntil,this.offBalanceUntil);
         this.attackReadyAt = attack.startedAt + attack.move.cooldownMs;
         this.setMode("idle");
         if (attack.motion?.kind === "charge" && attack.angle !== undefined) this.startCharge(attack.motion, attack.angle, now);
@@ -385,7 +411,7 @@ export class MonsterBrain {
     const next = this.nextAttack;
     if (target && next) {
       const [sessionId, p] = target;
-      if (this.giveUpReset?.giveUpAcrossWater && segmentHitsRects(this.water, this.state, p)) {
+      if (!this.def.typeId.startsWith("hollow.") && this.giveUpReset?.giveUpAcrossWater && segmentHitsRects(this.water, this.state, p)) {
         this.giveUpChase(host);
         return;
       }

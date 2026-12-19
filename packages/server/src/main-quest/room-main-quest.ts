@@ -1,0 +1,17 @@
+import {getServices} from "../services.ts";
+import {inventorySnapshot} from "../items/inventory-snapshot.ts";
+import type {MainQuestAction} from "@upclass/shared/data/main-quests.ts";
+export async function sendMainQuest(client:{send(t:string,p:unknown):void},id:string){
+ const service=getServices().mainQuest;if(service)client.send("mainQuest",await service.view(id));
+}
+export async function handleMainQuest(client:{send(t:string,p:unknown):void},raw:unknown,ctx:{playerId:string;mapId:string;position:{x:number;y:number};frozen:boolean}){
+ const m=raw as Partial<MainQuestAction>|null;
+ if(!m||typeof m.requestId!=="string"||m.requestId.length>128||!m.requestId||typeof m.questId!=="string"||!["accept","interact","submit"].includes(m.action??""))return;
+ const service=getServices().mainQuest;
+ try{
+ const r=ctx.frozen?{ok:false,reason:"transferring"}:service?await service.act(ctx.playerId,m as MainQuestAction,ctx.mapId,ctx.position):{ok:false,reason:"unavailable"};
+ client.send("mainQuestResult",{requestId:m.requestId,...r});
+ if(r.ok&&m.action==="submit")client.send("inventory",await inventorySnapshot(getServices(),ctx.playerId));
+ await sendMainQuest(client,ctx.playerId);
+ }catch{client.send("mainQuestResult",{requestId:m.requestId,ok:false,reason:"save-error"});}
+}

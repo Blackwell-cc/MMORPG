@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { growthSnapshot } from "@upclass/shared/rules/growth.ts";
-import { warriorCombatStats } from "@upclass/shared/rules/derived-stats.ts";
+import { progressionCombat, warriorCombatStats } from "@upclass/shared/rules/derived-stats.ts";
 import { COMBAT_STATS } from "@upclass/shared/data/combat-stats.ts";
 import type { StatBlock, StatId } from "@upclass/shared";
 import { previewInSync, previewText, statPreview, type PreviewLine, type PreviewSource } from "../src/logic/stat-preview.ts";
@@ -112,4 +112,26 @@ test("client numbers out of step with the server (e.g. level not updated yet): s
   assert.deepEqual(statPreview({ ...src, level: 11 }, { str: 1 }), []);
   assert.deepEqual(statPreview({ ...src, combat: { ...src.combat, atk: src.combat.atk + 1 } }, { str: 1 }), []);
   assert.equal(previewInSync({ ...src, skillRanks: { "warrior.heart": 5 } }), false);
+});
+
+
+test("G7.86 all six attributes use the server's final numeric result, including gear and rounding", () => {
+  for (const mode of ["level","full"] as const) {
+    const s = source(10);
+    s.stats = {...s.stats,int:s.stats.int+1,dex:s.stats.dex+1};
+    s.gear = {matk:6,bonus:{crit:55}};
+    s.combat = progressionCombat(s,mode);
+    assert.ok(previewInSync(s));
+    const plan = {str:1,agi:2,vit:2,int:2,dex:2,luk:1};
+    const lines = asMap(statPreview(s,plan));
+    const stats = {...s.stats};
+    for(const id of Object.keys(plan) as StatId[]) stats[id] += plan[id];
+    const after = progressionCombat({...s,stats},mode);
+    assert.equal(lines.atk,3);
+    assert.equal(lines.def,2);
+    assert.equal(lines.matk,4);
+    assert.equal(lines.maxHp,4);
+    assert.equal(lines.critPct,0.1);
+    for(const l of statPreview(s,plan)) assert.ok(Math.abs(s.combat[l.key]+l.delta-after[l.key])<1e-8);
+  }
 });

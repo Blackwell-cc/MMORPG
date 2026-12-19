@@ -31,6 +31,7 @@ export interface ManualClock {
 }
 
 export interface FieldRoomConfig {
+  questLevelBands?: boolean;
   /** ตัวสุ่มของห้อง: จุดเกิด การเดินเล่น คริติคอล และของดรอป */
   random: () => number;
   /** ใส่เมื่อทดสอบ: ห้องไม่เดินเวลาเอง ทดสอบเรียก room.advance(ms) แทน */

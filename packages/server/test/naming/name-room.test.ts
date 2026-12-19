@@ -44,6 +44,7 @@ after(async () => {
 
 interface Seat {
   sdk: SdkRoom;
+  checked: boolean;
   required: NameRequiredEvent[];
   results: NameResult[];
   rejected: RejectedEvent[];
@@ -51,7 +52,8 @@ interface Seat {
 
 const QUIET = [S2C.inventory, S2C.quest, S2C.transfer, S2C.action, S2C.hit, S2C.reward, S2C.pickupResult, S2C.growth, S2C.interaction, S2C.storageResult];
 function seat(sdk: SdkRoom): Seat {
-  const s: Seat = { sdk, required: [], results: [], rejected: [] };
+  const s: Seat = { sdk, checked: false, required: [], results: [], rejected: [] };
+  sdk.onMessage(S2C.nameChecked, (m: { ok: boolean }) => { s.checked = m.ok; });
   sdk.onMessage(S2C.nameRequired, (m: NameRequiredEvent) => s.required.push(m));
   sdk.onMessage(S2C.nameResult, (m: NameResult) => s.results.push(m));
   sdk.onMessage(S2C.rejected, (m: RejectedEvent) => s.rejected.push(m));
@@ -135,6 +137,6 @@ test("ทุ่ง: ได้ nameRequired · หลุดแล้วต่อ�
   const { room: next } = await makeRoom(colyseus, { slimes: [], spawn: { x: 1000, y: 800 } });
   const again = await enter(next.roomId, "name-field", "นักล่า-ffff", FIRST_MAP.id);
   await until(() => nameOnHead(next, again.sdk.sessionId) === "Meadow", "เข้าใหม่ได้ชื่อจากเซฟ");
-  await new Promise((r) => setTimeout(r, 50));
+  await until(() => again.checked, "แจ้งหน้าจอว่าชื่อพร้อมแล้ว");
   assert.equal(again.required.length, 0, "ตั้งแล้วไม่ได้หน้าตั้งชื่อ");
 });

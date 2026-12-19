@@ -9,7 +9,7 @@ import { itemIcon } from "./item-icon.ts";
 import { el, img } from "./town-panels.ts";
 import targetsArt from "../../../../data/Monster/youngleaf-v1.png?url";
 import archerArt from "../../playtest/archer.png?url";
-import mageArt from "../../../../art/proposals/mage-b-fit/idle.png?url";
+import mageArt from "../../playtest/mage-03.png?url";
 import "./auto-window.css";
 
 export interface AutoWindowContext {

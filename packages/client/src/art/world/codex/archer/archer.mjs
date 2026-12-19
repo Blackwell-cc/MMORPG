@@ -719,6 +719,19 @@ function prepare2(img, only) {
     } : {};
     result[id] = fit(cv, { key: name, parts, colors: { left: tones, right: tones, chest: tones } });
   }
+  if (img.scholar && img["atlas-sky"] && result.robe) {
+    for (const key2 of ["capped", "bare"]) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 320;
+      canvas.height = 300;
+      const ctx = canvas.getContext("2d");
+      ctx.translate(160, 256);
+      ctx.imageSmoothingQuality = "high";
+      if (key2 === "capped") cap(ctx, img, () => scholar(ctx, img));
+      else scholar(ctx, img);
+      result[key2] = canvas;
+    }
+  }
   return result;
 }
 function mantle(c, img, r, key2) {
@@ -816,8 +829,11 @@ function book(c, img, b) {
     c.drawImage(img["atlas-focus"], 515, 521, 400, 537, -38, -65, 61, 83);
   });
 }
-function staff(c, img, b) {
-  joint(c, b.hand, () => c.drawImage(img["atlas-focus"], 65, 0, 440, 1536, -51, -165, 101, 355));
+function staff(c, img, b, projection = 1) {
+  joint(c, b.hand, () => {
+    c.scale(1, projection);
+    c.drawImage(img["atlas-focus"], 65, 0, 440, 1536, -51, -165, 101, 355);
+  });
 }
 
 // previews/archer-a-rig/tailor.mjs
@@ -1340,7 +1356,10 @@ var defaults = {
 // previews/archer-a-rig/rig.mjs
 function portrait(c, img, id, k, r) {
   const draw = () => id === "mage" ? scholar(c, img) : id === "archer" ? hunter(c, img, r) : head(c, img);
-  if (k.head === "atlas") cap(c, img, draw);
+  const capped = k.head === "atlas" && !img.outfit03?.head;
+  const face2 = id === "mage" && img.tailor[capped ? "capped" : "bare"];
+  if (face2) c.drawImage(face2, -160, -256);
+  else if (capped) cap(c, img, draw);
   else draw();
   if (k.fashion === "glass") {
     const { p, e } = brush(c);
@@ -1406,7 +1425,7 @@ function actor(c, img, id, k, x, y, size, side = 1, shadow = true, motion2) {
   c.imageSmoothingQuality = "high";
   if (shadow) c.drawImage(img.shadow, -171, -34, 355, 69);
   if (!layers?.chest && k.shoulders === "moss") cape(c, r);
-  if (k.shoulders === "indigo") cloak(c, r);
+  if (!layers?.chest && k.shoulders === "indigo") cloak(c, r);
   if (k.back === "arrows") quiver(c, r);
   if (layers?.legs) layers.legs(c, r);
   else {
@@ -1453,7 +1472,8 @@ function actor(c, img, id, k, x, y, size, side = 1, shadow = true, motion2) {
     if (layers?.bow) joint(c, r.left.hand, () => layers.bow(c, r));
     else bow(c, r);
     glove3(r.left, true, true);
-  } else if (left === "book") {
+  } else if (left === "book" && layers?.book && r.left.cover) layers.book(c, r.left);
+  else if (left === "book") {
     book(c, img, r.left);
     cradled(c, r.left, k.wrists);
   } else {
@@ -1463,7 +1483,11 @@ function actor(c, img, id, k, x, y, size, side = 1, shadow = true, motion2) {
   if (motion2?.arrow) motion2.arrow(c, r);
   if (motion2?.drawHand) motion2.drawHand(c, r, k.wrists, glove3);
   else if (right === "staff") {
-    staff(c, img, r.right);
+    if (layers?.staff) joint(c, r.right.hand, () => {
+      c.scale(1, r.projection ?? 1);
+      layers.staff(c);
+    });
+    else staff(c, img, r.right, r.projection);
     glove3(r.right, true);
   } else {
     if (right === "blade" || right === "wolf") joint(c, r.right.hand, () => sword(c, right === "wolf"));
@@ -1944,6 +1968,7 @@ export {
   player,
   prepare2 as prepare,
   release2 as release,
+  rig,
   skeleton,
   strike,
   wake
