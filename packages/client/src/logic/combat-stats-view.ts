@@ -59,6 +59,8 @@ export function combatRows(combat: CombatStatsView | undefined, maxHp?: number):
     id,
     label: COMBAT_ROW_LABELS[id],
     value: values[id],
-    hint: !combat ? "" : combat.live || id === "stat-hit" || id === "stat-aspd" || id === "stat-crit" ? LIVE_HINT[id] : COMBAT_OFF_HINT,
+    hint: !combat ? "" : combat.progression && id === "stat-atk" ? "STR หรือ DEX 1 แต้ม เพิ่มพลังโจมตี 1"
+      : combat.progression && id === "stat-def" ? "VIT และ AGI เพิ่มพลังป้องกัน คำนวณหลังปัดเศษ"
+      : combat.progression && id === "stat-crit" ? "LUK 1 แต้ม เพิ่มโอกาสคริติคอล 0.1 จุดเปอร์เซ็นต์" : combat.live || id === "stat-hit" || id === "stat-aspd" || id === "stat-crit" ? LIVE_HINT[id] : COMBAT_OFF_HINT,
   }));
 }

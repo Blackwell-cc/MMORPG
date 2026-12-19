@@ -20,6 +20,7 @@ export interface PlannedMonster {
 
 /** คำหน้าจุดของ typeId ใช้ทำรหัสในห้อง (puffcap.sleepy → puffcap) */
 export function monsterIdPrefix(typeId: string): string {
+  if(typeId.startsWith("hollow."))return typeId;
   return typeId.split(".")[0] || typeId;
 }
 

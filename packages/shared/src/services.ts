@@ -7,6 +7,7 @@ import type { NameResult, PickupResult } from "./protocol.ts";
 
 /** ของ 1 กองในกระเป๋า ทุกกองมีรหัสไม่ซ้ำ */
 export interface ItemStack {
+  quality?: import("./data/meadow-quality.ts").Quality;
   stackId: string;
   itemTypeId: string;
   qty: number;
@@ -43,6 +44,10 @@ export interface GrowthRecord {
 }
 
 export interface DropSpec {
+  quality?: import("./data/meadow-quality.ts").Quality;
+  /** Server-only stable tutorial entitlement. */
+  persistentId?: string;
+  exclusive?: boolean;
   itemTypeId: string;
   qty: number;
   /**
@@ -65,6 +70,7 @@ export interface DropSpec {
 
 /** ของ 1 ชิ้นบนพื้น อยู่ในหน่วยความจำของเซิร์ฟเวอร์ ไม่ต้องบันทึกถาวร */
 export interface DropRecord {
+  quality?: import("./data/meadow-quality.ts").Quality;
   dropId: string;
   itemTypeId: string;
   qty: number;

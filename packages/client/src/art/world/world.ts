@@ -1,3 +1,4 @@
+import { ForestView } from "./forest-view.ts";
 // ตัววาดโลกด้วยภาพที่เจ้าของอนุมัติ: วาดลงผืนผ้าใบ 2D ที่วางทับกล้อง Phaser ด้วยฟังก์ชันวาดของ Codex
 // ทำไมใช้ผืนผ้าใบ 2D: ภาพต้นแบบของ Codex ทั้งตัวละคร เอฟเฟกต์ เลข และเสียง เขียนด้วย Canvas 2D
 // เรียกโค้ดเดิมได้ตรงตัว จึงได้ภาพตรงต้นแบบที่สุดโดยไม่วาดใหม่ Phaser ยังดูแลฉาก กล้อง และการกดปุ่มเหมือนเดิม
@@ -72,9 +73,10 @@ import { warmSkillFx } from "../skill-warmup.ts";
 import { PropLayer } from "./props.ts";
 import { hasMapArt, MapArt, type MapArtStats } from "./map-art.ts";
 import { NpcArtView } from "../town/npc-view.ts";
-import { drawTownTag } from "../town/town-tags.ts";
+import { drawTownTag, QUEST_MARK_HIT, questMarkCenter } from "../town/town-tags.ts";
+import { plateLabel, type QuestMarkKind } from "../../logic/tutorial.ts";
 import { shownMarkers } from "../../logic/town-markers.ts";
-import { stackPlates, type Plate } from "../../logic/nameplates.ts";
+import { stackPlates, type Plate, type PlateBounds } from "../../logic/nameplates.ts";
 import { overheadMpFraction, type OwnMp } from "../../logic/overhead-mp.ts";
 import { WALK_MARKER, type WalkMarkerResult, type WalkMarkerView } from "../../logic/walk-marker.ts";
 import { groupVolume, PREVIEW_CUE, SOUND_GROUPS, soundGroup, soundSettings, type SoundGroup, type SoundSettings } from "../../logic/sound-settings.ts";
@@ -259,6 +261,10 @@ export class ArtWorld implements WorldRenderer {
   private bonusTags: Array<{ time: number; x: number; y: number; pct: number }> = [];
   /** ซูมกล้องของเฟรมนี้ (V80 ของทีม ก: 0.805–1.5) ป้ายบนโลกใช้คงขนาดบนจอ */
   private labelZoom = 1;
+  /** (แชมป์ G10.19) เครื่องหมายเควสปัจจุบัน และกรอบคลิกของมันในพิกัดโลก (วัดตอนวาด) */
+  private questMarkSpec?: { npcId: string; kind: QuestMarkKind };
+  private readonly townTagBounds: PlateBounds[] = [];
+  private questMarkHit?: { npcId: string; x: number; y: number; hw: number; hh: number };
   /** (G9.25) กรอบ HUD บนจอ ให้ป้ายประตูหมู่บ้านหลบ */
   private hudFrames: () => readonly ScreenRect[] = () => [];
   /** (G9.25) ป้ายประตูที่วาดในเฟรมล่าสุด (กล่อง CSS px และวิธีวาง) ให้ e2e ตรวจ */
@@ -386,6 +392,10 @@ export class ArtWorld implements WorldRenderer {
   }
 
   /** ตัวเลขการโหลดพื้นแบบเป็นชิ้น (ไว้ตรวจ FPS และหน่วยความจำ) */
+  arrivalCoverage(): number {
+    return this.props?.art?.arrivalCoverage() ?? 1;
+  }
+
   mapArtStats(): MapArtStats | undefined {
     return this.props?.art?.stats();
   }
@@ -486,7 +496,7 @@ export class ArtWorld implements WorldRenderer {
   createMonster(init: { id: string; typeId: string }): MonsterSprite {
     // (G6.23) มอนทุ่งใบอ่อน 5 ชนิด = rig ของ Codex · สไลม์ (และชนิดที่ไม่รู้จัก) = ภาพสไลม์เดิมที่อนุมัติแล้ว
     const key = youngleafKey(init.typeId);
-    const view = key && key !== "leaf-slime" ? new YoungleafView(init.id, init.typeId, YOUNGLEAF_LOOKS[key]) : new SlimeView(init.id, init.typeId);
+    const view = init.typeId.startsWith("hollow.") ? new ForestView(init.id,init.typeId) : key && key !== "leaf-slime" ? new YoungleafView(init.id, init.typeId, YOUNGLEAF_LOOKS[key]) : new SlimeView(init.id, init.typeId);
     this.monsters.set(init.id, view);
     return {
       setPosition: (x, y) => view.moveTo(x, y, nowS()),
@@ -498,6 +508,7 @@ export class ArtWorld implements WorldRenderer {
       // (G6.10) โล่และสตันจากสถานะห้อง
       setShield: (shield, shieldMax) => view.setShield(shield, shieldMax),
       setStun: (leftMs) => view.setStun(leftMs, nowS()),
+      setLevel: (level) => { view.level = level; },
       setHp: (hp, maxHp) => view.setHp(hp, maxHp),
       setMode: (mode: MonsterMode) => {
         const was = view.mode;
@@ -524,8 +535,8 @@ export class ArtWorld implements WorldRenderer {
     };
   }
 
-  createDrop(init: { id: string; itemTypeId: string; qty: number }): DropSprite {
-    const d: DropView = { ...init, wx: 0, wy: 0, claim: "free", inRange: false, bornAt: nowS(), tier: dropGlowTier(init.itemTypeId) };
+  createDrop(init: { grade?: string; id: string; itemTypeId: string; qty: number }): DropSprite {
+    const d: DropView = { ...init, wx: 0, wy: 0, claim: "free", inRange: false, bornAt: nowS(), tier: dropGlowTier(init.itemTypeId, init.grade) };
     this.drops.set(init.id, d);
     let placed = false;
     return {
@@ -561,7 +572,7 @@ export class ArtWorld implements WorldRenderer {
         const now = nowS();
         if (!started) {
           started = true;
-          if (slime instanceof YoungleafView) slime.startStrike(now, p * warnS, warnS, opts.actionId ?? "");
+          if (slime instanceof YoungleafView || slime instanceof ForestView) slime.startStrike(now, p * warnS, warnS, opts.actionId ?? "");
           else if (slime && area.shape === "circle") slime.startSlam(now, p * warnS, warnS, toDemo(area.radius));
           if (opts.hostile && this.nearSelf(area.x, area.y)) this.cue("slamWind", 0, false, slime ? monsterTag(slime.typeId) : "", { wx: area.x, wy: area.y });
         }
@@ -1302,6 +1313,8 @@ export class ArtWorld implements WorldRenderer {
    * ตำแหน่งป้ายจาก manifest ของ Codex · ตัวที่อยู่ในระยะกดแสดงปุ่ม E
    */
   private drawTownTags(ctx: CanvasRenderingContext2D, view: Phaser.Geom.Rectangle, now: number): void {
+    this.townTagBounds.length = 0;
+    this.questMarkHit = undefined;
     const markers = this.props?.art?.markers;
     if (!markers?.length || !this.layout) return;
     const npcs = [...this.npcs];
@@ -1317,9 +1330,40 @@ export class ArtWorld implements WorldRenderer {
       if (this.layout.id === "town-01" && t.linkId === "meadow-gate") continue;
       if (t.x < view.x - 240 || t.x > view.right + 240 || t.y < view.y - 40 || t.y > view.bottom + 40) continue;
       const npc = t.npcId ? npcs.find((n) => n.init.id === t.npcId) : undefined;
-      atScreenSize(ctx, t.x, t.y, this.labelZoom, () => drawTownTag(ctx, t, !!npc?.inRange, now, "E"));
+      const mark = t.npcId && this.questMarkSpec?.npcId === t.npcId ? this.questMarkSpec.kind : undefined;
+      const tag = t.npcId ? { ...t, label: plateLabel(t.npcId, t.label) } : t;
+      const z = this.labelZoom > 0 ? this.labelZoom : 1;
+      atScreenSize(ctx, t.x, t.y, z, () => {
+        const width = drawTownTag(ctx, tag, !!npc?.inRange, now, "E", mark);
+        if (!npc) return;
+        // Keep the clickable NPC tag and quest marker anchored. Lift overlapping player bars.
+        const reserve = (left: number, top: number, right: number, bottom: number) => {
+          this.townTagBounds.push({
+            left: toDemo(t.x + left / z), right: toDemo(t.x + right / z),
+            top: toDemo(t.y + top / z), bottom: toDemo(t.y + bottom / z),
+          });
+        };
+        reserve(-width / 2, -21, width / 2 + (npc.inRange ? 40 : 0), 21);
+        if (mark) reserve(-21, questMarkCenter(0) - 21, 21, questMarkCenter(0) + 21);
+      });
+      if (mark && t.npcId) {
+        const c = questMarkCenter(t.y);
+        this.questMarkHit = { npcId: t.npcId, x: t.x, y: t.y + (c - t.y) / z, hw: QUEST_MARK_HIT.w / 2 / z, hh: QUEST_MARK_HIT.h / 2 / z };
+      }
     }
     ctx.restore();
+  }
+
+  /** (แชมป์ G10.19) เครื่องหมายเควสเหนือป้าย NPC */
+  setQuestMark(mark: { npcId: string; kind: QuestMarkKind } | undefined): void {
+    this.questMarkSpec = mark;
+    if (!mark) this.questMarkHit = undefined;
+  }
+
+  questMarkAt(p: { x: number; y: number }): string | undefined {
+    const h = this.questMarkHit;
+    if (!h || !this.questMarkSpec || h.npcId !== this.questMarkSpec.npcId) return undefined;
+    return Math.abs(p.x - h.x) <= h.hw && Math.abs(p.y - h.y) <= h.hh ? h.npcId : undefined;
   }
 
   /**
@@ -1763,7 +1807,7 @@ export class ArtWorld implements WorldRenderer {
     const s = this.labelZoom > 0 ? 1 / this.labelZoom : 1;
     let lifts: Map<string, number> | undefined;
     let plates: Plate[] = [];
-    if (list.length > 1) {
+    if (list.length > 1 || this.townTagBounds.length) {
       ctx.font = `600 ${18 * k}px ${NAME_FONT}`;
       plates = list.map((p, i) => ({
         id: String(i),
@@ -1774,7 +1818,7 @@ export class ArtWorld implements WorldRenderer {
         depth: p.y,
         self: p.isSelf,
       }));
-      lifts = stackPlates(plates, 2 * k * s);
+      lifts = stackPlates(plates, 2 * k * s, this.townTagBounds);
     }
     // (G15.16) สวิตช์ "แสดงชื่อผู้เล่น": ปิด = ไม่วาดป้าย แต่ยังคิดตำแหน่งไว้ให้คำว่าหลบลอยที่เดิม
     const show = displaySettings.on("playerNames");

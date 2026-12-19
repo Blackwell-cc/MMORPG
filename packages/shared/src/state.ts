@@ -67,6 +67,7 @@ export interface GearView {
 export type MonsterMode = "idle" | "wander" | "chase" | "windup" | "stunned" | "dead";
 
 export interface MonsterView {
+  level?: number;
   id: string;
   /** รหัสชนิดมอนในตารางข้อมูล เช่น "slime.leaf" */
   typeId: string;
@@ -88,6 +89,7 @@ export interface MonsterView {
 }
 
 export interface DropView {
+  grade?: string;
   id: string;
   itemTypeId: string;
   qty: number;

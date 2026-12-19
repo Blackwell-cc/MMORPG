@@ -1,3 +1,4 @@
+import { FOREST_GEAR } from "@upclass/shared/data/forest-loot.generated.ts";
 // ชุดบนตัว Warrior V99g (แชมป์ · G16.8 · 15 ธ.ค. 2026) · ฟังก์ชันล้วน ภาพอย่างเดียว ไม่ตัดสินอะไรในเกม
 // ของที่สวม (ช่อง → รหัสไอเทม) → บิตชิ้นของชุด V99g ที่ wardrobe.mjs ของ Codex รับ
 //   บิต 1 เสื้อ · 2 กางเกง · 4 มือขวา (ดาบ) · 8 มือซ้าย (โล่) = ชิ้นหมาป่าคราม · บิต 0 = ชิ้นเริ่มต้นของช่องนั้น
@@ -44,6 +45,18 @@ export function lookBits(gear: WornGear | undefined): number {
   if (gear.head === ITEM.leatherCap) bits |= OUTFIT_03.head;
   if (gear.body === ITEM.travelerOutfit) bits |= OUTFIT_03.body;
   if (gear.legs === ITEM.travelerPants) bits |= OUTFIT_03.legs;
+  FOREST_GEAR.forEach((item,index)=>{
+    if (gear[item.slot] !== item.id) return;
+    bits |= 1 << (13 + index);
+    switch(item.kind){
+      case "sword": bits |= TRACKER.sword;break;
+      case "shield": bits |= TRACKER.shield;break;
+      case "bow": bits |= MEADOW_HANDS.bow;break;
+      case "staff": bits |= MEADOW_HANDS.staff;break;
+      case "spellbook": bits |= MEADOW_HANDS.book;break;
+      default: bits |= OUTFIT_03[item.slot];break;
+    }
+  });
   return bits;
 }
 
