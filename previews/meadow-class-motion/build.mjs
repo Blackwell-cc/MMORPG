@@ -31,18 +31,26 @@ for(const o of MEADOW_01.props.filter(S).sort((a,b)=>layer(a)-layer(b)||a.y-b.y)
 
 // Expose preview-only drawing hooks at the exact grip and underneath the original fingers.
 const swap={name:'meadow-grips',setup(b){
+  // With the book equipped the forearm belongs above the cover, never behind the chest.
+  b.onLoad({filter:/[\\/]outfit03\.mjs$/},({path})=>{
+    const src=readFileSync(path,'utf8')
+    const contents=src.replace("+'L'+h.x+' '+h.y","+(b.cover?'':'L'+h.x+' '+h.y)")
+      .replace('   joint(c,e,()=>{','   if(b.cover)return\n   joint(c,e,()=>{')
+    assert.match(contents,/if\(b\.cover\)return/)
+    return {contents,loader:'js'}
+  })
   b.onLoad({filter:/[\\/]codex[\\/](archer|mage)[\\/]\w+\.mjs$/},({path})=>{
     const src=readFileSync(path,'utf8')
     const contents=src.includes('function staff2(')
       ? src.replace(/    p\("M-10 -114 L9 -114[\s\S]*?(?=    hand\(c, true\);)/,
         '    window.gear.staff(c);c.restore();\n')
-        // Keep the game grimoire's back hand and fingers exactly as in traveler-shield.
-        .replace(/    p\("M-14 -47 Q-15 -51[\s\S]*?(?=    p\("M20 -19 C28 -7)/,
-          '    window.gear.book(c);\n')
+        // Use the book slot's paint order between the torso and staff arm.
+        .replace(/function grimoire\(c, b\) \{[\s\S]*?\n\}/,
+          'function grimoire(c,b){window.gear.book(c,b)}')
       : src.replace(/function bow\(c, r, upperStringOnly = false\) \{[\s\S]*?\n\}/,
           'function bow(c,r,upper=false){if(!upper)joint(c,r.left.hand,()=>window.gear.bow(c,r))}')+'\nexport {fingers};'
     assert.ok(contents.includes('window.gear.'))
-    if(src.includes('function staff2('))assert.ok(contents.includes('window.gear.book(c)') && contents.includes('M20 -19 C28 -7'))
+    if(src.includes('function staff2('))assert.ok(contents.includes('window.gear.book(c,b)'))
     return {contents,loader:'js'}
   })
 }}

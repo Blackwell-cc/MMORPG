@@ -26,7 +26,6 @@ function state(t,i,id,age=-1,book=true){
       Object.assign(r.arrow,at(r.left.hand,-depth,-24))
     }
   }
-  // Mage uses the original grimoire pose, including the wrist angle and elbow.
   return {r,kit,ms,active}
 }
 function blend(r,from,f){
@@ -40,6 +39,21 @@ function blend(r,from,f){
   for(const j of ['neck','head','root','chest'])point(r[j],from[j])
   for(const limb of ['left','right','near','far'])for(const j of Object.keys(r[limb]))point(r[limb][j],from[limb][j])
 }
+// Anchor the book and the wrist to the ribcage AFTER the locomotion/cast blend.
+// Solve the elbow outwards at the original 50/47 lengths so it follows the shoulder.
+function hug(r){
+  const {chest,left}=r,s=left.shoulder
+  // Roll the book-side shoulder forward to keep the pauldron clear of the spine.
+  const offset=at(chest,9,0)
+  s.x+=offset.x-chest.x;s.y+=offset.y-chest.y
+  const h=left.hand={...at(chest,17,-38),a:chest.a}
+  const dx=h.x-s.x,dy=h.y-s.y,d=Math.hypot(dx,dy)
+  const bend=Math.atan2(dy,dx)-Math.acos(Math.min(1,(50*50+d*d-47*47)/(100*d)))
+  s.a=bend*180/Math.PI
+  const e=left.elbow={x:s.x+50*Math.cos(bend),y:s.y+50*Math.sin(bend)}
+  e.a=Math.atan2(h.y-e.y,h.x-e.x)*180/Math.PI
+  left.cover={...at(chest,27,-59),a:chest.a+3}
+}
 export function sample(t,id,book=true){
   const i=stages.findLastIndex(n=>t>=n)
   const start=attacks.findLast(n=>t>=n),age=start===undefined?-1:t-start
@@ -51,6 +65,7 @@ export function sample(t,id,book=true){
     if(fade<1)blend(q.r,state(t,i,id,-1,book).r,fade)
   }
   if(t>duration-180)blend(q.r,state(0,0,id,-1,book).r,ease((t-duration+180)/180))
+  if(id&&book)hug(q.r)
   if(id)q.r.crystal=focus(q.r)
   if(age>=0){
     const launch=id?500/MAGE_RATE:444

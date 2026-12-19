@@ -25,6 +25,20 @@ try{
  }
  const report=await page.evaluate(()=>{
    const stats=[]
+   // Verify position in chest coordinates, including the transition blends and the two releases.
+   for(let n=0;n<=606;n++){
+     const t=n*1000/60, {r}=window.review.sample(t,1,true)
+     const {shoulder,elbow,hand,cover}=r.left
+     const d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
+     const angle=-r.chest.a*Math.PI/180
+     for(const [pt,u,v] of [[cover,27,-59],[hand,17,-38]]){
+       const x=pt.x-r.chest.x,y=pt.y-r.chest.y
+       if(Math.hypot(x*Math.cos(angle)-y*Math.sin(angle)-u,x*Math.sin(angle)+y*Math.cos(angle)-v)>1e-6)throw Error('grip drift '+t)
+     }
+     if(Math.abs(d(shoulder,elbow)-50)>1e-6 || Math.abs(d(elbow,hand)-47)>1e-6)throw Error('arm length '+t)
+     const bare=window.review.sample(t,1,false).r
+     if(bare.left.cover || d(bare.right.hand,r.right.hand)>1e-6)throw Error('slot coupling '+t)
+   }
    for(let id=0;id<2;id++){
      const samples=Array.from({length:607},(_,i)=>window.review.sample(i*1000/60,id))
      for(const side of ['left','right']){
@@ -73,7 +87,7 @@ try{
  if(process.argv.includes('--write')){
    const compare=await page.evaluate(async()=>{
      const img=new Image()
-     img.src='../traveler-shield/mage-base.png'
+     img.src='./approved-mage.png'
      await img.decode()
      window.review.mageView(0,img)
      return document.querySelector('canvas').toDataURL().split(',')[1]

@@ -77,7 +77,7 @@ async function init(){
      g.addColorStop(0,'#fff8df');g.addColorStop(1,'#c1caaa')
      box(x,251,639,454,g)
      const h=q.r.left.hand,k=zoom?(id?2.15:1.92):.84
-     if(zoom)draw(mid-side*(h.x-(id?5:76))*k,492-(h.y-(id?27:0))*k,k)
+     if(zoom)draw(mid-side*(h.x-(id?(book?-10:5):76))*k,492-(h.y-(id?27:0))*k,k)
      else draw(mid-side*34,674,k)
      if(!opts.clean){
        box(x+18,268,112,35,'#183c33',18)
@@ -112,8 +112,8 @@ async function init(){
      paint(c,img,q,false);c.restore()
    }
    if(reference){
-     panel(0,426,'ท่าจับจากภาพอ้างอิง',mid=>c.drawImage(reference,mid-250,120,500,520))
-     panel(428,425,'ท่าจับใหม่กับตำราเห็ด',mid=>live(mid,612,1))
+     panel(0,426,'ภาพที่เลือก',mid=>c.drawImage(reference,0,0,759,1024,mid-198,130,396,535))
+     panel(428,425,'ท่ากอดตำราบนโครง Mage',mid=>live(mid,612,1))
    }else{
      const pos=zone.x-zone.left+distance(t),y=zone.y-zone.top
      panel(0,853,['ยืน','เดิน','วิ่ง','ร่ายเวท'][q.i],mid=>{
@@ -127,7 +127,7 @@ async function init(){
        live(mid-50,636,1.12);field(1)
      })
    }
-   panel(855,425,'ขยายมือซ้าย',mid=>live(mid-(h.x-17)*2.65,393-(h.y-28)*2.65,2.65))
+   panel(855,425,'ขยายมือซ้าย',mid=>live(mid-(h.x+10)*2.65,393-(h.y-28)*2.65,2.65))
  }
  function tick(now){
    if(playing){time=(time+Math.min(75,now-prev)*(controls.slow?.25:1))%duration;slider.value=time;frame(time)}
