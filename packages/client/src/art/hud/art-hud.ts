@@ -622,7 +622,7 @@ export class ArtHud implements HudView {
 
   setBurstStatus(rank:number, activeMs:number) {
     this.buffStatus(this.burstStatus, BURST.name, rank, activeMs, FIRE_BURST.durationMs,
-      "ล้มมอนด้วยศรไฟ ระเบิด " + burstPercent(rank) + "%\nสูงสุด 3 ตัว · 1 ครั้งต่อวินาที");
+      `ยิงปกติ +${FIRE_BURST.basicBonusPct}%\nทุกท่าที่สังหารมอนทำให้ระเบิด\nดาเมจ ${burstPercent(rank)}% · สูงสุด ${FIRE_BURST.targets} ตัว · 1 ครั้ง/วิ`);
   }
 
   private buffStatus(status:HTMLElement, name:string, rank:number, remaining:number, duration:number, bonus:string) {
@@ -632,7 +632,7 @@ export class ArtHud implements HudView {
     status.dataset.timer=key;
     status.hidden=!rank || activeMs<=0;
     if(status.hidden) return;
-    status.querySelector("b")!.textContent=buffTime(activeMs);
+    status.querySelector("b")!.textContent=buffTime(Math.ceil(activeMs/1000)*1000);
     status.dataset.expiring=String(activeMs<=3000);
     status.style.setProperty("--shade",100*(1-activeMs/duration)+"%");
     const tip=name+" Lv. "+rank+"\n"+bonus+"\nเหลือ "+Math.ceil(activeMs/1000)+" วินาที";
@@ -1473,8 +1473,8 @@ export class ArtHud implements HudView {
       const def = archerSkills.find(s=>s.id===skill?.skillId);
       if (def) {
         const rank = this.archerRanks[def.id] ?? 0;
-        const info = def.id===WING.id ? `ระยะยิงและความเร็วเดิน +${wingPercent(rank)}% นาน 6 วิ`
-          : def.id===BURST.id ? "ล้มด้วยศรไฟ ระเบิด "+burstPercent(rank)+"% · บัฟ 6 วิ"
+        const info = def.id===WING.id ? `ระยะยิงและความเร็วเดิน +${wingPercent(rank)}% นาน ${WING_TIME.durationMs/1000} วิ`
+          : def.id===BURST.id ? `ยิงปกติ +${FIRE_BURST.basicBonusPct}% · ยิงมอนตาย ระเบิด ${burstPercent(rank)}% · ${FIRE_BURST.durationMs/1000} วิ`
           : def.id===TEMPEST.id ? `พายุสูงสุด ${STORM.targets} ตัว · รอ ${ARCHER_TEMPEST.cooldownMs/1000} วิ`
           : def.id===PIERCE.id ? `ทะลุ ${PIERCE_PATH.targets} ตัว · รอ ${ARCHER_PIERCE.cooldownMs/1000} วิ`
           : def.id===RAIN.id ? `ฝนศร ${FIRE_RAIN.waves} ระลอก · รอ ${ARCHER_RAIN.cooldownMs/1000} วิ`

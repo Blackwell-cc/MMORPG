@@ -12,6 +12,7 @@ import { combatStatsFromEnv, setCombatStats } from "../packages/server/src/growt
 
 if (process.env.UPCLASS_ENV === "production") throw Error("Local playtest only");
 const burst = process.argv.includes("--burst");
+const qa = burst && process.argv.includes("--qa");
 const ember = burst || process.argv.includes("--ember");
 const downpour = ember || process.argv.includes("--downpour");
 const rain = downpour || process.argv.includes("--rain");
@@ -25,7 +26,7 @@ const pierce = wind || process.argv.includes("--pierce");
 const line = pierce && process.argv.includes("--line");
 const volley = process.argv.includes("--volley");
 const host = "127.0.0.1";
-const offset = pierce ? (burst ? 26 : ember ? 22 : downpour ? 20 : rain ? 18 : blast ? 16 : brand ? 14 : tempest ? 12 : wing ? 10 : stride ? 8 : wind ? 6 : 4) + Number(line) : volley ? 2 : 0;
+const offset = pierce ? (burst ? (qa ? 28 : 26) : ember ? 22 : downpour ? 20 : rain ? 18 : blast ? 16 : brand ? 14 : tempest ? 12 : wing ? 10 : stride ? 8 : wind ? 6 : 4) + Number(line) : volley ? 2 : 0;
 const port = 2576 + offset;
 const trial = burst ? (line ? "burst-line" : "burst") : ember ? (line ? "ember-line" : "ember") : downpour ? (line ? "downpour-line" : "downpour") : rain ? (line ? "rain-line" : "rain") : blast ? (line ? "blast-line" : "blast") : brand ? (line ? "brand-line" : "brand") : tempest ? (line ? "tempest-line" : "tempest") : wing ? (line ? "wing-line" : "wing") : stride ? (line ? "stride-line" : "stride") : wind ? (line ? "wind-line" : "wind") : line ? "line" : pierce ? "pierce" : volley ? "volley" : "shared";
 const path = (part: string) => fileURLToPath(new URL("../" + part, import.meta.url));
@@ -34,7 +35,7 @@ process.env.UPCLASS_PLAYTEST_PORT = String(port);
 setPlaytest(true);
 setCombatStats(combatStatsFromEnv());
 const file = resolvePlaytestSaveFile({
-  ...process.env, UPCLASS_PLAYTEST_SAVE_FILE:path(`packages/server/data/archer-${trial}.sqlite`),
+  ...process.env, UPCLASS_PLAYTEST_SAVE_FILE:path(`packages/server/data/archer-${trial}${qa ? "-qa" : ""}.sqlite`),
 }, DEFAULT_SAVE_FILE);
 const services = withPlaytestStart(createDurableServices(file));
 // Optional, separate local process. Burst also stages low-HP slimes for an immediate finisher.

@@ -4,15 +4,17 @@ const { chromium } = require("node:module").createRequire(require.resolve("../pr
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const line = process.argv.includes("--line");
+const offset = Number(line) + (process.argv.includes("--qa") ? 2 : 0);
 const rank = line ? 3 : 1;
 const output = process.env.G534_OUTPUT;
 const slot = "burst" + Date.now().toString(36);
-const url = `http://127.0.0.1:${5356+Number(line)}/?archer=1&port=${2602+Number(line)}&slot=${slot}`;
+const url = `http://127.0.0.1:${5356+offset}/?archer=1&port=${2602+offset}&slot=${slot}`;
 
 async function main(){
   const browser=await chromium.launch({channel:"chrome",args:line ? ["--disable-webgl","--disable-accelerated-2d-canvas"] : ["--enable-unsafe-swiftshader","--disable-background-timer-throttling"]});
   const p=await browser.newPage({
     viewport:line ? {width:1069,height:905} : {width:1069,height:705}, locale:"th-TH",
+    ...(process.env.BURST_VIDEO ? {recordVideo:{dir:process.env.BURST_VIDEO,size:{width:1069,height:line?905:705}}} : {}),
     reducedMotion:process.argv.includes("--calm") ? "reduce" : "no-preference",
   });
   p.setDefaultTimeout(18000);
@@ -65,41 +67,65 @@ async function main(){
       return {key:Math.abs(x)>Math.abs(y)?(x<0?"a":"d"):(y<0?"w":"s"),d:Math.round(Math.hypot(x,y))};
     });
     if(line) assert.equal(walk.d,285,"start a fresh --burst --line host");
-    else {
+    const icon=p.locator('.ahud-buff[data-buff="burst"]');
+    const remaining=async ms=>p.waitForFunction(max=>{
+      const s=window.__upclassGame.scene.scenes[0], me=s.rangedPlayer();
+      return me.burstUntil-s.serverNow<=max;
+    },ms);
+    await p.keyboard.press("7");
+    await icon.waitFor({state:"visible"});
+    assert.match(await icon.getAttribute("aria-label"),new RegExp("เพลิงส่งท้าย Lv. "+rank));
+    assert.match(await icon.getAttribute("aria-label"),/ยิงปกติ .10%/);
+    const ends=await p.evaluate(()=>window.__upclassGame.scene.scenes[0].rangedPlayer().burstUntil);
+    await remaining(59_600);
+    await snap("lift");
+    await remaining(58_300);
+    await snap("buff");
+    await icon.hover();
+    await snap("tip");
+    await p.mouse.move(60,330);
+    await p.keyboard.press("7");
+    await remaining(52_500);
+    assert.equal(await icon.isVisible(),true);
+    assert.equal(await p.evaluate(()=>window.__upclassGame.scene.scenes[0].rangedPlayer().burstUntil),ends);
+    await snap("orbit");
+    // Wait before drawing aggro. Otherwise a death clears both timers early.
+    if (process.argv.includes("--expiry")) {
+      await icon.waitFor({state:"hidden",timeout:65000});
+      const elapsed=await p.evaluate(end=>{
+        const s=window.__upclassGame.scene.scenes[0];
+        return s.serverNow-end;
+      },ends);
+      assert.ok(elapsed>=0 && elapsed<2000);
+      await snap("expired");
+      await p.keyboard.press("7");
+      await icon.waitFor({state:"visible",timeout:2500});
+      assert.ok(await p.evaluate(end=>window.__upclassGame.scene.scenes[0].rangedPlayer().burstUntil>end,ends));
+    }
+    if (!line) {
+      await p.keyboard.press("3");
+      await p.locator('.ahud-buff[data-buff="wing"]').waitFor({state:"visible"});
       await p.keyboard.down(walk.key);
       await p.waitForFunction(()=>{
         const s=window.__upclassGame.scene.scenes[0], pos=s.selfPos();
-        return [...s.monsters.values()].some(m=>Math.hypot(m.rx-pos.x,m.ry-pos.y)<400);
+        return [...s.monsters.values()].some(m=>Math.hypot(m.rx-pos.x,m.ry-pos.y)<390);
       });
-      await p.keyboard.press("5");
-      await p.waitForFunction(()=>window.__upclassGame.scene.scenes[0].swingLog.some(a=>a.moveId==="archer.brand"));
       await p.keyboard.up(walk.key);
-      await p.keyboard.press("2");
-      await p.waitForFunction(()=>{
-        const s=window.__upclassGame.scene.scenes[0];
-        const target=s.swingLog.find(a=>a.own && a.moveId==="archer.brand")?.targetId;
-        return s.hitLog.some(h=>h.hpAfter<=79 && h.hpAfter>0 && h.targetId===target);
-      });
-      await p.keyboard.press("3");
+      await snap("both");
     }
-    const icon=p.locator('.ahud-buff[data-buff="burst"]');
-    await p.keyboard.press("7");
-    if (line) {
-      await icon.waitFor({state:"visible"});
-      assert.match(await icon.getAttribute("aria-label"),new RegExp("เพลิงส่งท้าย Lv. "+rank));
-      await snap("buff");
-      await p.keyboard.press("5");
-    } else {
-      // Lock remains on the damaged monster. Keep both fire skills pressed while moving.
-      await p.keyboard.down("5");
-      await p.keyboard.down("6");
-      await p.waitForFunction(()=>{
-        const me=window.__upclassGame.scene.scenes[0].rangedPlayer();
-        return me.burstRank===1 && me.wingRank===1;
+    if (process.argv.includes("--brand")) await p.keyboard.press("5");
+    else {
+      const xy=await p.evaluate(()=>{
+        const s=window.__upclassGame.scene.scenes[0],c=s.cameras.main,pos=s.selfPos();
+        const d=m=>Math.hypot(m.rx-pos.x,m.ry-pos.y);
+        const m=[...s.monsters.values()].sort((a,b)=>d(a)-d(b))[0];
+        return [(m.rx-c.worldView.x)*c.zoom,(m.ry-32-c.worldView.y)*c.zoom];
       });
+      await p.mouse.click(...xy);
+      await p.waitForFunction(()=>window.__upclassGame.scene.scenes[0].swingLog.some(e=>e.own && e.moveId==="archer.basic"));
     }
-    await p.waitForFunction(()=>window.__upclassGame.scene.scenes[0].hitLog.some(h=>h.burst),null,{timeout:7800});
-    if(!line){await p.keyboard.up("6"); await p.keyboard.up("5");}
+    await p.waitForFunction(()=>window.__upclassGame.scene.scenes[0].hitLog.some(h=>h.burst),null,{timeout:17500});
+    await p.mouse.move(60,330);
     await snap("ignition");
     await p.keyboard.press("Escape");
     assert.doesNotMatch(await p.locator("body").innerText(),/ขยับให้พ้นสิ่งกีดขวาง/);
@@ -113,16 +139,12 @@ async function main(){
       assert.equal(contacts.length,3);
       assert.equal(new Set(contacts.map(h=>h.targetId)).size,3);
     }
-    await icon.waitFor({state:"hidden",timeout:8500});
-    await p.keyboard.press("7");
-    await p.waitForFunction(()=>window.__upclassGame.scene.scenes[0].rangedPlayer().burstReadyAt>window.__upclassGame.scene.scenes[0].serverNow,null,{timeout:2000});
-    assert.equal(await icon.isVisible(),false);
     assert.deepEqual(errors,[]);
     console.log("PASS Burst",{rank,kill:boom[0].targetId,targets:contacts.map(h=>[h.targetId,h.damage])});
   } catch(e){
     await snap("failure");
     console.error(errors,await p.evaluate(()=>{const s=window.__upclassGame?.scene.scenes[0];return {hits:s?.hitLog.slice(-12),swings:s?.swingLog.slice(-8)};}));
     throw e;
-  } finally {await browser.close();}
+  } finally {await p.context().close();await browser.close();}
 }
 main().catch(err=>{console.error(err);process.exitCode=1;});

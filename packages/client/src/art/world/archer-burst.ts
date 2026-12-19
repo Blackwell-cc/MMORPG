@@ -62,6 +62,52 @@ export function drawFireBuff(c:Ctx,ms:number,calm:boolean,casting:boolean) {
 }
 
 const LIFE=1.04;
+
+// Three comet tails follow one tilted path. Split at the sides of the
+// ellipse, not at the tip of each comet, so a tail never pops across the bow.
+export function fireOrbit(c:Ctx, ms:number, calm:boolean, front:boolean) {
+  if (!(ms>0)) return;
+  const t=Math.max(0,(FIRE_BURST.durationMs-ms)/1000);
+  const spin=calm ? .38 : .38+t*TAU/2.8;
+  const flare=calm ? 0 : Math.sin(Math.PI*Math.min(1,t/.78));
+  const rx=84+16*flare, ry=23+6*flare;
+  const cy=-39-9*flare;
+  c.save();
+  c.globalAlpha*=Math.min(1,ms/350)*(front?1:.88);
+  for (let i=0;i<3;i++) {
+    const a=spin+i*TAU/3;
+    const sin=Math.sin(a), cos=Math.cos(a);
+    const span=calm ? .42 : 1.39;
+    // Draw in small tapered sections. The near arc crosses the shins, well below the face.
+    for(let j=12;j>0;j--) {
+      const b=a-span*j/12, end=b+span/12;
+      if ((Math.sin((b+end)*.5)>=0)!==front) continue;
+      const k=1-(j-.5)/12;
+      const x=rx*Math.cos(b), y=cy+ry*Math.sin(b);
+      c.beginPath(); c.moveTo(x,y); c.lineTo(rx*Math.cos(end),cy+ry*Math.sin(end));
+      c.lineCap="round";
+      c.lineWidth=(3+8*k)*(1+.24*flare);
+      c.strokeStyle=`rgba(255,65,6,${k*.72})`; c.stroke();
+      c.lineWidth=1+3*k; c.strokeStyle=`rgba(255,209,74,${k*.98})`; c.stroke();
+      if(!calm && j%3===0) {
+        const u=(t*1.16+j*.42+i*.17)%1;
+        spark(c,x+Math.cos(b)*7,y-u*23,-1.23,3.2*(1-u),9*(1-u),j%2===0);
+      }
+    }
+    if ((sin>=0)!==front) continue;
+    c.save();
+    c.translate(rx*cos,cy+ry*sin);
+    const size=1+.14*sin+.22*flare;
+    c.scale(size,size);
+    light(c,34,"#ffffa8","#ff6412aa");
+    const flicker=calm ? 0 : Math.sin(14*t+5*i);
+    tongue(c,0,9,32+flicker*3,19,.48*sin+.09*flicker,cos>0);
+    light(c,10,"#fffff7","#ffdf5a91");
+    c.restore();
+  }
+  c.restore();
+}
+
 export class BurstArt {
   private blasts:Flash[]=[];
   private hits:Flash[]=[];

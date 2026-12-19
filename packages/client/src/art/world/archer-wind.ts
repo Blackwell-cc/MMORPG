@@ -37,13 +37,19 @@ export function wingGust(c: Ctx, remainingMs: number, calm: boolean, moving: boo
   // A low pair of wind currents follow the moving feet for the full buff.
   c.save();
   c.scale(1,.42);
-  c.rotate(calm ? 0 : -t*2.8);
+  c.rotate(calm ? 0 : -t*2.5);
   for (let i=0; i<2; i++) {
     c.rotate(Math.PI);
-    c.beginPath(); c.arc(0,0,50+flare*13,0,2.2);
+    const radius=72+flare*13;
+    c.beginPath(); c.arc(0,0,radius,0,2.2);
     c.strokeStyle="#9b6dffbb"; c.lineWidth=7; c.stroke();
     c.strokeStyle="#fffaffee"; c.lineWidth=2.5; c.stroke();
-    star(c,50+flare*13,0,8);
+    // The low violet orbit stays distinct beneath the higher fire wisps.
+    c.save(); c.translate(radius,0); c.rotate(calm ? 0 : t*2.5);
+    c.scale(1,2.38);
+    bloom(c,0,0,21,21,"#cb96ff");
+    star(c,0,0,11+flare*3);
+    c.restore();
   }
   c.restore();
   for (const side of [-1,1]) {

@@ -65,7 +65,7 @@ export const ARCHER_SKILLS: Record<ArcherId, ArcherSkill> = {
     effect: "ศรตีตราหรือฝนศรสีชาดโดนเป้าที่มีรอยไหม้ของเราอยู่ก่อน เพิ่มดาเมจ 1 ครั้งต่อเป้าต่อชุด",
     value: r => `บวก ${emberPercent(r)}% ของศรปกติ` },
   burst: { ...buff, name:BURST.name, max:BURST.maxRank, cost:BURST.mpCost, cooldown:FIRE_BURST.cooldownMs/1000,
-    effect: `นาน ${FIRE_BURST.durationMs/1000} วิ ศรตีตราหรือฝนศรสีชาดล้มมอน ระเบิดใส่ ${FIRE_BURST.targets} ตัวใกล้สุดในระยะ ${FIRE_BURST.radius} หน่วย สูงสุด 1 ครั้ง/วิ ไม่ระเบิดซ้อน`,
+    effect: `นาน ${FIRE_BURST.durationMs/1000} วิ ยิงปกติแรงขึ้น ${FIRE_BURST.basicBonusPct}% ยิงมอนตายด้วยท่าใดก็ได้ ระเบิดใส่มอนใกล้สุด ${FIRE_BURST.targets} ตัว สูงสุด 1 ครั้ง/วิ`,
     value: r => `ดาเมจระเบิด ${burstPercent(r)}% ต่อเป้า` },
   seed: { ...main, name: "ศรฝังเมล็ด",
     effect: "ฝังเมล็ดไว้ 3 วินาที สูงสุด 1 เมล็ดต่อเป้าต่อผู้ยิง ยิงซ้ำเพื่อต่อเวลา",

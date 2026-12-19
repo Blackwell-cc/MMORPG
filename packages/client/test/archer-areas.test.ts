@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { FIRE_RAIN, STORM } from "@upclass/shared/data/archer.ts";
-import { BurstArt } from "../src/art/world/archer-burst.ts";
+import { BurstArt, fireOrbit } from "../src/art/world/archer-burst.ts";
 import { EmberArt } from "../src/art/world/archer-fire.ts";
 import { drawRain } from "../src/art/world/archer-rain.ts";
 import { drawTempest } from "../src/art/world/archer-wind.ts";
@@ -81,6 +81,38 @@ for (const calm of [false,true]) {
 }
 
 for(const calm of [false,true]) {
+  test(`Fire wisps orbit in front and behind for the full buff (calm=${calm})`,()=>{
+    let depth=0;
+    let origin:number[]=[];
+    const points:number[][]=[];
+    const c=new Proxy({
+      globalAlpha:1,
+      save(){ depth++; },
+      restore(){ depth--; },
+      translate(x:number,y:number){ if(depth===2) origin=[x,y]; },
+      createRadialGradient(...args:number[]){
+        if(args[5]===34) points.push(origin);
+        return {addColorStop(){}};
+      },
+    },{get:(obj,key)=>Reflect.get(obj,key) ?? (()=>{})}) as unknown as CanvasRenderingContext2D;
+    const draw=(left:number)=>{
+      points.length=0;
+      for(const front of [false,true]) {
+        const before=points.length;
+        fireOrbit(c,left,calm,front);
+        assert.equal(depth,0);
+        if(left>0) assert.ok(points.length>before);
+      }
+      if(left>0) assert.equal(points.length,3);
+      return points.slice();
+    };
+    const early=draw(58_000),late=draw(12_300);
+    if(calm) assert.deepEqual(early,late);
+    else assert.notDeepEqual(early,late);
+    draw(1);
+    assert.deepEqual(draw(0),[]);
+  });
+
   test(`Burst draws a soft footprint and clears sparks even in reduced motion (calm=${calm})`,()=>{
     const art=new BurstArt();
     let depth=0, lights=0;

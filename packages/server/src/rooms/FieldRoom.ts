@@ -1070,12 +1070,12 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     [lock,...nearby.slice(0,FIRE_BRAND.targets-1)].forEach((m,hitIndex) => {
       this.hitMonster(rt,m,{...h,hitIndex,targetId:m.id,fireOrigin,baseDamage:brandDamage(rank,hitIndex>0)});
     });
-    this.finishFireBeat(rt,h);
+    this.finishArrowBeat(rt,h);
   }
 
   // Resolve the original splash/wave first, even if several of its victims die.
   // Secondary hits share the kill/MP budget but carry no Brand, Ember or fire trigger.
-  private finishFireBeat(rt:PlayerRuntime, h:PendingHit) {
+  private finishArrowBeat(rt:PlayerRuntime, h:PendingHit) {
     const origin = h.cast.burst;
     if (!origin) return;
     h.cast.burst = undefined;
@@ -1084,7 +1084,9 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
         lineOfSight(this.cfg.sight,origin,m.state))
       .sort((a,b) => distance(origin,a.state)-distance(origin,b.state) || a.id.localeCompare(b.id))
       .slice(0,FIRE_BURST.targets);
-    const hitIndex = Math.max(FIRE_BRAND.targets,FIRE_RAIN.waves) + h.hitIndex;
+    // Reserve the full primary index range, including the two late Volley echoes.
+    const hitIndex = Math.max(FIRE_BRAND.targets, FIRE_RAIN.waves, STORM.pulses + 1,
+      PIERCE_PATH.targets, ARCHER_VOLLEY.beats.length + VOLLEY_ECHO.targets) + h.hitIndex;
     for (const m of targets) this.hitMonster(rt,m,{
       cast:h.cast, sessionId:h.sessionId, actionId:h.actionId, hitIndex, targetId:m.id,
       at:this.now, angle:h.angle, move:h.move, beat:ARCHER_BASIC.beats[0], burstRank:origin.rank,
@@ -1131,7 +1133,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       const m = this.monsterBrains.get(id);
       if (m && m.spawnSeq === spawn && inside(m)) this.hitMonster(rt,m,{...h,targetId:id});
     }
-    if (rain) this.finishFireBeat(rt,h);
+    this.finishArrowBeat(rt,h);
   }
 
   private resolveHit(h: PendingHit) {
@@ -1159,6 +1161,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
         flight.pierced.add(m.id);
         this.hitMonster(rt,m,{...h,hitIndex,targetId:m.id});
       }
+      this.finishArrowBeat(rt,h);
       if (flight.traveled < flight.ray.length && flight.pierced.size < PIERCE_PATH.targets) this.pendingHits.push(h);
       return;
     }
@@ -1184,6 +1187,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
         if (h.fireRank) return this.detonateBrand(rt,m,h,h.fireRank);
         if (h.windRank && h.hitIndex === 0) this.splitVolley(rt, m, h, h.windRank);
         this.hitMonster(rt, m, h);
+        if (p.archerTrial) this.finishArrowBeat(rt,h);
       }
       return;
     }
@@ -1249,7 +1253,11 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // Rain uses the same roll as the shooter's basic attack, then takes one share.
     let damage = h.move.moveId === RAIN.id && h.fireRank
       ? rainDamage(h.fireRank, h.hitIndex, roll.damage) : roll.damage;
+    const empowered = rt.state.archerTrial && !h.burstRank && rt.state.burstUntil > this.now;
     if (h.burstRank) damage = Math.round(roll.damage * burstPercent(h.burstRank) / 100);
+    else if (empowered && h.move.moveId === ARCHER_BASIC.moveId) {
+      damage = Math.round(roll.damage * (100 + FIRE_BURST.basicBonusPct) / 100);
+    }
     // Check before Brand applies/refreshes its mark. Rain's three beats share
     // CastProgress, while overlapping casts have independent victim sets.
     const mark = h.emberPct ? rt.brands.get(m.id) : undefined;
@@ -1311,7 +1319,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     hit.hpAfter = s.hp;
     hit.killed = killed;
     if (h.burstRank) hit.burstHit = true;
-    if (killed && h.fireRank && rt.state.burstUntil > this.now && (rt.burstNextAt ?? 0) <= this.now) {
+    if (killed && empowered && (rt.burstNextAt ?? 0) <= this.now) {
       rt.burstNextAt = this.now + FIRE_BURST.intervalMs;
       hit.burst = {x:s.x, y:s.y};
       h.cast.burst = {...hit.burst, rank:rt.state.burstRank};
@@ -1797,8 +1805,9 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   private onPlayerKilled(rt: PlayerRuntime) {
     // วง 1 ตายไม่มีโทษ (ฮันเตอร์ฝึกหัด เลเวล 1–10) ล้มลง แล้วฟื้นที่จุดเกิดหลัง PLAYER.respawnMs
     rt.brands.clear();
-    rt.state.wingUntil = rt.state.wingRank = 0;
-    rt.state.burstUntil = rt.state.burstRank = 0;
+    // Losing the minute-long buffs must not lock the player out after respawn.
+    rt.state.wingReadyAt = rt.state.wingUntil = rt.state.wingRank = 0;
+    rt.state.burstReadyAt = rt.state.burstUntil = rt.state.burstRank = 0;
     rt.state.downAt = this.now;
     rt.respawnAt = this.now + PLAYER.respawnMs;
     rt.buffered = null;

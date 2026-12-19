@@ -146,16 +146,17 @@ test("Ember matches the live skill book and requires the third Brand rank",()=>{
   assert.deepEqual([1,2,3].map(ARCHER_SKILLS.ember.value),["บวก 5% ของศรปกติ","บวก 10% ของศรปกติ","บวก 15% ของศรปกติ"]);
 });
 
-test("Burst uses both fire prerequisites, a 6s self buff and the shared explosion curve",()=>{
+test("Burst uses both fire prerequisites, a minute-long self buff and the shared explosion curve",()=>{
   const def=ARCHER_SKILL_BOOK.get("archer.burst")!;
   assert.equal(def.kind,"buff");
   assert.equal(def.maxRank,3);
   assert.equal(def.mpCost,8);
-  assert.equal(ARCHER_SKILLS.burst.cooldown,10);
+  assert.equal(ARCHER_SKILLS.burst.cooldown,60);
+  assert.equal(ARCHER_SKILLS.wing.cooldown,60);
   const plan={...initialPlan(),brand:3,rain:1,ember:1};
   assert.equal(available(plan,"burst"),true);
   assert.equal(available({...plan,rain:0},"burst"),false);
   assert.equal(available({...plan,ember:0},"burst"),false);
-  assert.match(ARCHER_SKILLS.burst.effect,/6 วิ/);
+  assert.match(ARCHER_SKILLS.burst.effect,/60 วิ.*ยิงปกติแรงขึ้น 10%.*ท่าใดก็ได้/);
   assert.deepEqual([1,2,3].map(ARCHER_SKILLS.burst.value),["ดาเมจระเบิด 35% ต่อเป้า","ดาเมจระเบิด 50% ต่อเป้า","ดาเมจระเบิด 65% ต่อเป้า"]);
 });

@@ -29,7 +29,9 @@ export const WING = {
   startRank:0, maxRank:3, needs:{skillId:VOLLEY.id,rank:3},
   mpCost:8, inGame:true,
 } as const satisfies SkillDef;
-export const WING_TIME = { durationMs:6000, cooldownMs:10000 } as const;
+// G5.60 • A farming buff can be renewed at expiry without spending MP while active.
+const huntingBuff = { durationMs:60_000, cooldownMs:60_000 } as const;
+export const WING_TIME = huntingBuff;
 export const wingPercent = (rank:number) => 5 * Math.max(0, Math.min(rank,WING.maxRank));
 export function wingFactor(p:{wingUntil?:number; wingRank?:number}, now:number) {
   return (p.wingUntil ?? 0) > now ? 1 + wingPercent(p.wingRank ?? 0) / 100 : 1;
@@ -97,13 +99,13 @@ export const EMBER = {
 } as const satisfies SkillDef;
 export const emberPercent = (rank:number) => 5 * Math.max(0,Math.min(rank,EMBER.maxRank));
 
-// G5.57 • Instant self buff. A fire kill, never its secondary damage, can ignite a pack.
+// All Archer shots can trigger the finisher. Its own blast never triggers a second blast.
 export const BURST = {
   id:"archer.burst", codexId:"burst", name:"เพลิงส่งท้าย", kind:"buff",
   startRank:0, maxRank:3, needs:{skillId:RAIN.id,rank:1}, alsoNeeds:{skillId:EMBER.id,rank:1},
   mpCost:8, inGame:true,
 } as const satisfies SkillDef;
-export const FIRE_BURST = {durationMs:6000, cooldownMs:10000, intervalMs:1000, radius:200, targets:3} as const;
+export const FIRE_BURST = {...huntingBuff, basicBonusPct:10, intervalMs:1000, radius:200, targets:3} as const;
 export const burstPercent = (rank:number) => rank > 0 ? 20 + 15 * Math.min(rank,BURST.maxRank) : 0;
 
 export const ARCHER_SKILL_BOOK: ReadonlyMap<string, SkillDef> = new Map<string, SkillDef>([

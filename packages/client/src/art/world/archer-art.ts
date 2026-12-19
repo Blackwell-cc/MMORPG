@@ -7,7 +7,7 @@ import type { SlimeView } from "./slime.ts";
 import type { WorldImages } from "./assets.ts";
 import { outfitLayers } from "./outfit-layers.ts";
 import { drawTempest, type StormFlight, wingGust, windSeal, windDraw, windFlight, windBurst } from "./archer-wind.ts";
-import { drawFireBuff } from "./archer-burst.ts";
+import { drawFireBuff, fireOrbit } from "./archer-burst.ts";
 import { drawRain } from "./archer-rain.ts";
 import { FireArt, fireFlight, fireDraw, type FireContact } from "./archer-fire.ts";
 import { UNIT } from "./units.ts";
@@ -293,7 +293,11 @@ export class ArcherArt {
     }
     const { actor, defaults, player, prepare, skeleton } = rig;
     const kit = this.kit(defaults.archer, p.rigBits);
+    const orbit = alive && !p.disconnected && b.burstMs>0 && !(p.rigBits & 12);
     c.save(); c.translate(p.x,p.y);
+    if (orbit) {
+      c.save(); c.scale(1/UNIT,1/UNIT); fireOrbit(c,b.burstMs,calm,false); c.restore();
+    }
     if (!alive) { c.rotate(-side*1.13); c.globalAlpha *= .68; }
     if (!calm && p.hurt && now-p.hurt.time < .1) c.filter="brightness(1.45)";
     art.tailor ??= prepare(art,"forest");
@@ -313,6 +317,9 @@ export class ArcherArt {
         c.restore();
       }
     } else actor(c,images,"archer",kit,0,0,k,side,true,{pose});
+    if (orbit) {
+      c.save(); c.scale(1/UNIT,1/UNIT); fireOrbit(c,b.burstMs,calm,true); c.restore();
+    }
     c.restore();
   }
 
@@ -364,6 +371,10 @@ export class ArcherArt {
       if (b.fireArrow) {
         local(b,1); fireFlight(c,b.d,now-b.started,calm); c.restore();
         continue;
+      }
+      // Keep the ordinary white shaft, with a slimmer fire wake than Brand.
+      if (b.arrowIndex===undefined && (this.bodies.get(b.actorId)?.burstMs ?? 0)>0) {
+        local(b,1); c.scale(.78,.5); fireFlight(c,b.d,now-b.started,calm); c.restore();
       }
       local(b);
       if (b.arrowIndex !== undefined) {
