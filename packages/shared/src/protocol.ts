@@ -411,7 +411,10 @@ export interface MageBoltEvent {
   projectile?: "arrow";
   /** Server hit index, unique per arrow in a single volley. */
   arrowIndex?: number;
-  /** Frozen ground-space ray at release. The existing x/y are still the bow grip. */
+  fireArrow?: boolean;
+  /** Frozen destination or ray at release. The existing x/y are still the bow grip. */
+  tempest?: { x: number; y: number; flightMs: number };
+  rain?: { x: number; y: number; flightMs: number };
   pierce?: { x: number; y: number; dx: number; dy: number; length: number };
   actionId: string;
   actorId: string;
@@ -452,6 +455,8 @@ export interface ActionEvent {
 
 /** ผลการโดน 1 ครั้งต่อจังหวะต่อเป้าหมาย ฝั่งภาพแสดงเลขดาเมจตามข้อความนี้ครั้งเดียว */
 export interface HitEvent {
+  /** Fire impact origin and authoritative expiry. No damage is computed from this on the client. */
+  brand?: { x:number; y:number; until:number; casterId:string };
   actionId: string;
   /** ลำดับจังหวะในท่า เริ่มที่ 0 */
   hitIndex: number;
