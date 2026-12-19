@@ -33,6 +33,7 @@ export async function render() {
   const x=250,y=492
   for(const id of ['warrior','mage','archer']) for(const mode of ['base','shield']) {
     c.clearRect(0,0,cvs.width,cvs.height)
+    if(mode==='shield' && id!=='warrior')continue
     const kit=id==='mage'?mage.sets().mage:{...archer.defaults[id]}
     if(mode==='shield')kit['left-hand']='none'
     const state={kit,hero:{x:0,y:0,side:1},targets:[],moving:false,time:0,gait:'walk',walked:0,cast:false}

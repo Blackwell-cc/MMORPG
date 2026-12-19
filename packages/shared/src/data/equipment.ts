@@ -8,7 +8,40 @@ import { ITEM } from "./items.ts";
 /** ช่องสวม · นิยามใน protocol.ts (สัญญากลาง) ตรงกับช่องที่ docs/23 และหน้าต่างตัวละคร V88 ใช้ */
 export { EQUIP_SLOTS, type EquipSlot } from "../protocol.ts";
 
+// G7.61 · Clothing fits every role. Hand slots use explicit categories, never a file or item name.
+export type EquipmentClass = "hunter-trainee" | "warrior" | "mage" | "archer";
+export type HandKind = "sword" | "shield" | "staff" | "spellbook" | "bow";
+
+export const HAND_RULES = {
+  sword: { slot: "right-hand", roles: ["hunter-trainee", "warrior"] },
+  shield: { slot: "left-hand", roles: ["warrior"] },
+  staff: { slot: "right-hand", roles: ["mage"] },
+  spellbook: { slot: "left-hand", roles: ["mage"] },
+  bow: { slot: "left-hand", roles: ["archer"] },
+} as const satisfies Record<HandKind, { slot: EquipSlot; roles: readonly EquipmentClass[] }>;
+
+// G18.29: the current playable roles are Warrior by default, Mage and Archer.
+// All three share a provisional growth jobId. G5.1 must supply the actual role once enabled.
+export function equipmentClassOf(player: { mageTrial?: boolean; archerTrial?: boolean }): EquipmentClass {
+  return player.mageTrial ? "mage" : player.archerTrial ? "archer" : "warrior";
+}
+
+export function allowsEquipment(def: Pick<EquipmentDef, "slot" | "hand">, role: EquipmentClass): boolean {
+  if (def.slot !== "left-hand" && def.slot !== "right-hand") return !def.hand;
+  if (!def.hand) return false;
+  const rule = HAND_RULES[def.hand];
+  return rule.slot === def.slot && (rule.roles as readonly EquipmentClass[]).includes(role);
+}
+
+// Invalid items in old saves stay removable. Never render them or block the class's normal attack.
+export function activeEquipment(slot: string, id: string, role: EquipmentClass): boolean {
+  if (slot !== "left-hand" && slot !== "right-hand") return true;
+  const def = equipmentOf(id);
+  return !!def && def.slot === slot && allowsEquipment(def, role);
+}
+
 export interface EquipmentDef {
+  hand?: HandKind;
   itemTypeId: string;
   slot: EquipSlot;
   /** เลเวลต่ำสุดที่สวมได้ · ค่าทดลอง (ลุคทั้ง 4 ถูกใช้เป็นขั้นเลเวลไปก่อน) */
@@ -22,24 +55,26 @@ const LOOK_MIN_LEVEL = { traveler: 1, tracker: 5, "azure-wolf": 10, "moon-alpha"
 
 const piece = (itemTypeId: string, slot: EquipSlot, minLevel: number): EquipmentDef => ({ itemTypeId, slot, minLevel, status: "experimental" });
 
+const held = (id: string, hand: HandKind, level: number): EquipmentDef => ({ ...piece(id, HAND_RULES[hand].slot, level), hand });
+
 const T = LOOK_MIN_LEVEL;
 
 export const EQUIPMENT: Readonly<Record<string, EquipmentDef>> = Object.fromEntries(
   [
-    piece(ITEM.travelerSword, "right-hand", T.traveler),
-    piece(ITEM.travelerShield, "left-hand", T.traveler),
+    held(ITEM.travelerSword, "sword", T.traveler),
+    held(ITEM.travelerShield, "shield", T.traveler),
     piece(ITEM.travelerOutfit, "body", T.traveler),
     piece(ITEM.travelerPants, "legs", T.traveler),
-    piece(ITEM.trackerSword, "right-hand", T.tracker),
-    piece(ITEM.trackerShield, "left-hand", T.tracker),
+    held(ITEM.trackerSword, "sword", T.tracker),
+    held(ITEM.trackerShield, "shield", T.tracker),
     piece(ITEM.trackerOutfit, "body", T.tracker),
     piece(ITEM.trackerPants, "legs", T.tracker),
-    piece(ITEM.azureWolfSword, "right-hand", T["azure-wolf"]),
-    piece(ITEM.azureWolfShield, "left-hand", T["azure-wolf"]),
+    held(ITEM.azureWolfSword, "sword", T["azure-wolf"]),
+    held(ITEM.azureWolfShield, "shield", T["azure-wolf"]),
     piece(ITEM.azureWolfOutfit, "body", T["azure-wolf"]),
     piece(ITEM.azureWolfPants, "legs", T["azure-wolf"]),
-    piece(ITEM.moonAlphaSword, "right-hand", T["moon-alpha"]),
-    piece(ITEM.moonAlphaShield, "left-hand", T["moon-alpha"]),
+    held(ITEM.moonAlphaSword, "sword", T["moon-alpha"]),
+    held(ITEM.moonAlphaShield, "shield", T["moon-alpha"]),
     piece(ITEM.moonAlphaOutfit, "body", T["moon-alpha"]),
     piece(ITEM.moonAlphaPants, "legs", T["moon-alpha"]),
     piece(ITEM.leatherCap, "head", 1),

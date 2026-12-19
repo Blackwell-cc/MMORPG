@@ -20,7 +20,7 @@ try {
   })
   await page.goto('https://fit.test/')
   const sprites=await page.evaluate(render)
-  assert.equal(Object.keys(sprites).length,6)
+  assert.equal(Object.keys(sprites).length,4)
   for(const [id,data] of Object.entries(sprites)){
     const png=Buffer.from(data,'base64')
     if(process.argv.includes('--write'))writeFileSync(out(id+'.png'),png)
@@ -39,7 +39,7 @@ try {
       assert.ok(diff<0.9,id+' changed')
     }
   }
-  console.log('Six idle renders passed bounds checks')
+  console.log('Four eligible idle renders passed bounds checks')
   await page.goto(out('index.html').href)
   const ready=()=>page.evaluate(async()=>{await document.fonts.ready;await Promise.all([...document.images].map(im=>im.decode()))})
   for(const width of [1280,850,375]){
@@ -49,7 +49,7 @@ try {
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
     for(const mode of ['shield','base']){
       await page.click('#'+mode);await ready()
-      assert.equal(await page.locator('article img[src$="-'+mode+'.png"]').count(),3)
+      assert.deepEqual(await page.locator('article img').evaluateAll(nodes=>nodes.map(im=>im.getAttribute('src'))),['warrior-'+mode+'.png','mage-base.png','archer-base.png'])
       if(width===1280 && process.argv.includes('--write'))await page.locator('main').screenshot({path:fileURLToPath(out(mode+'.png'))})
       for(const key of ['flip','mini']){
         await page.click('#'+key)

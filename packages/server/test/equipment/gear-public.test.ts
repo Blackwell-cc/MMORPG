@@ -108,7 +108,7 @@ async function give(playerId: string, itemTypeId: string): Promise<string> {
 /** สวมตรงที่ฐานข้อมูล (ก่อนเข้าห้อง) */
 async function wearDirect(playerId: string, itemTypeId: string): Promise<void> {
   const stackId = await give(playerId, itemTypeId);
-  const r = await services.equipment!.answer({ requestId: `gear-wear-${++seq}`, playerId, kind: "equip", stackId, slot: undefined, level: 10, dead: false });
+  const r = await services.equipment!.answer({ requestId: `gear-wear-${++seq}`, playerId, kind: "equip", role: "warrior", stackId, slot: undefined, level: 10, dead: false });
   assert.equal(r.ok, true);
 }
 
@@ -251,11 +251,11 @@ test("หน่วยย่อย: syncGear ตั้งเฉพาะช่อ
   syncGear(st.gear, [
     { slot: "head", stackId: "s1", itemTypeId: CAP },
     { slot: "tail" as never, stackId: "s2", itemTypeId: "x" },
-  ]);
+  ], "warrior");
   assert.deepEqual(Object.fromEntries(st.gear.entries()), { head: CAP });
-  syncGear(st.gear, [{ slot: "right-hand", stackId: "s3", itemTypeId: SWORD }]);
+  syncGear(st.gear, [{ slot: "right-hand", stackId: "s3", itemTypeId: SWORD }], "warrior");
   assert.deepEqual(Object.fromEntries(st.gear.entries()), { "right-hand": SWORD });
-  syncGear(st.gear, []);
+  syncGear(st.gear, [], "warrior");
   assert.equal(st.gear.size, 0);
 });
 

@@ -45,6 +45,7 @@ import { FpsBox } from "../debug/fps-box.ts";
 import { ActionGate, type ActionPlan } from "../logic/action-gate.ts";
 import { CLICK_STOP, ClickMover, type ClickMoveTarget } from "../logic/click-move.ts";
 import { WalkMarkers } from "../logic/walk-marker.ts";
+import { equipmentClassOf, activeEquipment } from "@upclass/shared/data/equipment.ts";
 import { gearOfEquipped, gearOfRemote } from "../logic/warrior-look.ts";
 import { KeyTaps } from "../logic/key-taps.ts";
 import { facesNearest, isSkillMove, SKILL_KEYS, thrustPoint, wardRankOf, type ThrustPath } from "../logic/warrior-skills.ts";
@@ -973,7 +974,7 @@ export class FieldScene extends Phaser.Scene {
       this.self?.sprite.destroy();
       this.self = { key: sid, sprite: this.world.createPlayer({ id: sid, isSelf: true }) };
       if (rangedTrial(mine) && !this.town) this.hud.setHelp(RANGED_HELP);
-      this.self.sprite.setGear?.(gearOfEquipped(this.equipped));
+      this.self.sprite.setGear?.(this.activeGear());
       this.predictor.reset(mine.x, mine.y, now);
       this.cameras.main.centerOn(mine.x, mine.y);
       this.followProxy.setPosition(mine.x, mine.y);
@@ -1195,6 +1196,15 @@ export class FieldScene extends Phaser.Scene {
     return sid && !this.town ? this.link.state?.players?.get(sid) : undefined;
   }
 
+  private activeGear() {
+    const state = this.link.state;
+    const me = state?.players && this.myView(state);
+    const role = me ? equipmentClassOf(me) : undefined;
+    return gearOfEquipped(this.equipped.filter(e => role
+      ? activeEquipment(e.slot, e.itemTypeId, role)
+      : e.slot !== "left-hand" && e.slot !== "right-hand"));
+  }
+
   private isRanged(): boolean { return rangedTrial(this.rangedPlayer()); }
 
   private releaseRanged(): void {
@@ -1249,7 +1259,7 @@ export class FieldScene extends Phaser.Scene {
     if (d > 1100) return this.releaseRanged();
     this.selfFacing = Math.atan2(dy,dx);
     if (d > reach) { hint("เข้าใกล้เป้าหมายอีกนิดเพื่อยิง"); return; }
-    const gear = gearOfEquipped(this.equipped);
+    const gear = this.activeGear();
     if (gear["right-hand"] || (archer && gear["left-hand"])) {
       hint(archer ? "ถอดของทั้งสองมือเพื่อกลับไปใช้ธนู" : "ถอดอาวุธมือขวาเพื่อกลับไปถือคทาทดลอง");
       return this.releaseRanged();
@@ -1850,7 +1860,7 @@ export class FieldScene extends Phaser.Scene {
     // ผลร้าน/ซื้อ/ใช้ยาบางทางส่งมาเฉพาะกอง: ไม่มี equipped = ของที่สวมไม่เปลี่ยน
     if (Array.isArray(s.equipped)) {
       this.equipped = s.equipped.map((e) => ({ ...e }));
-      this.self?.sprite.setGear?.(gearOfEquipped(this.equipped));
+      this.self?.sprite.setGear?.(this.activeGear());
       this.hud.setEquipped?.(this.equipped.map((e) => ({ slot: e.slot, stackId: e.stackId, itemTypeId: e.itemTypeId, name: itemName(e.itemTypeId) })));
     }
     this.refreshBag();
@@ -2046,7 +2056,7 @@ export class FieldScene extends Phaser.Scene {
     if (mine) {
       const rangedPortrait = rangedTrial(mine) ? this.world.rangedPortrait?.(!!mine.archerTrial) : undefined;
       if (rangedPortrait) this.naming?.setRangedImage(rangedPortrait.url);
-      this.hud.setPlayerStats({ outfitPortrait: this.world.outfitPortrait?.(), rangedPortrait, name: mine.name, level: mine.level, exp: mine.exp, expToNext: mine.expToNext, hp: mine.hp, maxHp: mine.maxHp });
+      this.hud.setPlayerStats({ equipmentClass: equipmentClassOf(mine), outfitPortrait: this.world.outfitPortrait?.(), rangedPortrait, name: mine.name, level: mine.level, exp: mine.exp, expToNext: mine.expToNext, hp: mine.hp, maxHp: mine.maxHp });
     }
     const left = Math.max(0, this.gate.skillReadyAtServer() - this.serverNow);
     this.hud.setSkillText(left > 0 ? TH.skillWait(formatSeconds(left)) : TH.skillReady, left === 0);
