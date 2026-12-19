@@ -29,6 +29,8 @@ export const SFX_POOLS = {
   // (G16.41) เก็บไอเท็มกลับเป็นเสียงสังเคราะห์เดิม แชมป์ว่าเหมาะกว่า i1
   dash: ["dash_d7"], money: ["coin_m1"], potion: ["potion_p1"],
   quest: ["quest_q1"], deny: ["deny_x3"], warp: ["warp_t3"],
+  // (G16.43) แชมป์เลือกจากหน้ารอบ 8: เปิดหน้าคุย k2 · รับภารกิจ a10 · กดปุ่มในหน้าคุย c1
+  talk: ["talk_k2"], questAccept: ["accept_a10"], click: ["click_c1"],
 } as const satisfies Record<string, readonly string[]>;
 export type SfxPool = keyof typeof SFX_POOLS;
 
@@ -48,6 +50,9 @@ const MAX_VOICES: Partial<Record<SfxPool, number>> = {
   quest: 1,
   deny: 1,
   warp: 1,
+  talk: 1,
+  questAccept: 1,
+  click: 2,
 };
 const DEFAULT_VOICES = 3;
 
@@ -147,6 +152,12 @@ export function sfxFor(kind: string, index: number, critical: boolean, tag = "")
       return pick("deny", 0.6, 1, 0);
     case "warp":
       return pick("warp", 0.8, 1, 0);
+    case "talk":
+      return pick("talk", 0.8, 1, 0.03);
+    case "questAccept":
+      return pick("questAccept", 0.9, 1, 0);
+    case "click":
+      return pick("click", 0.6, 1, 0.02);
     default:
       return undefined;
   }
