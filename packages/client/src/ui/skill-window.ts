@@ -4,10 +4,11 @@
 // G4.11 · ภาพ V109 · ค่าเวลาอ่านจากตารางท่าจริงเท่านั้น ไม่มีท่าไม่แสดงตัวเลข
 // ลากสกิลที่เรียนแล้วไปแถบลัด: เรียก deps.beginSkillDrag (API ของทีมแถบลัดใน ui/hotbar-drag.ts) ไม่มีระบบลากของตัวเอง
 
+import { VOLLEY } from "@upclass/shared/data/archer.ts";
 import { SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
 import { getMove } from "@upclass/shared/data/moves.ts";
 import { skillArt, skillChrome, skillLock, v109Art } from "../art/ui/v109-art.ts";
-import { D2_BOARD_IMAGE, D2_CLOSE, D2_COLORS as C, D2_CONFIRM_IMAGE, D2_CREST, D2_TYPE as T, d2Fit } from "../art/ui/v86-art.ts";
+import { D2_CLOSE, D2_COLORS as C, D2_CREST, D2_TYPE as T, d2Fit } from "../art/ui/v86-art.ts";
 import {
   learnBlock,
   lineCount,
@@ -16,7 +17,6 @@ import {
   rankOf,
   SKILL_LINES,
   SKILL_NODES,
-  SKILL_WINDOW as W,
   skillLinks,
   type SkillLineId,
 } from "../logic/skill-tree.ts";
@@ -25,12 +25,12 @@ import { bonusTier } from "@upclass/shared/data/warrior-bonuses.ts";
 import { skillDetails } from "../logic/skill-details.ts";
 import { TH } from "../logic/text-th.ts";
 import type { GrowthOutcome, GrowthView, ShopActions } from "../view/renderer.ts";
-import { boxOf, ensureStyle as ensureD2Style, keepInside, place } from "./shop-d2.ts";
+import { boxOf, ensureStyle as ensureD2Style, place } from "./shop-d2.ts";
 import { WarriorCareer } from "./warrior-career.ts";
+import { createSkillFrame, createSkillNode, drawSkillLink } from "./skill-frame.ts";
+import { ArcherSkillBoard } from "./archer-skill-board.ts";
 import { el, img } from "./town-panels.ts";
 
-const assetRoot = `${import.meta.env?.BASE_URL ?? "/"}art/`;
-const dial = assetRoot + "v109-dial.svg";
 const STYLE_ID = "upclass-skill-window-style";
 const seconds = (ms?: number) => ms === undefined ? "—" : `${Number((ms / 1000).toFixed(2))} วินาที`;
 
@@ -96,6 +96,7 @@ export class SkillWindow {
   private readonly summary: HTMLButtonElement;
   private readonly planPanel: HTMLElement;
   private readonly careers: WarriorCareer;
+  private archer?: ArcherSkillBoard;
   private readonly changes: HTMLElement;
   private readonly minus: HTMLButtonElement;
   private readonly reset: HTMLButtonElement;
@@ -103,23 +104,7 @@ export class SkillWindow {
   private feedback = "";
   private readonly lineCounts = new Map<SkillLineId, HTMLElement>();
   private readonly nodes: NodeUi[] = [];
-  private readonly dt: {
-    ico: HTMLElement;
-    line: HTMLElement;
-    kind: HTMLElement;
-    name: HTMLElement;
-    lv: HTMLElement;
-    pips: HTMLElement;
-    effect: HTMLElement;
-    status: HTMLElement;
-    mana: HTMLElement;
-    cooldown: HTMLElement;
-    cast: HTMLElement;
-    chain: HTMLElement;
-    btn: HTMLButtonElement;
-    btnMain: HTMLElement;
-    btnCost: HTMLElement;
-  };
+  private readonly dt: ReturnType<typeof createSkillFrame>["dt"];
   private readonly images = new Map<string, HTMLImageElement>();
 
   /** ใช้ภาพสีต้นฉบับเดียวกันใน Canvas ของช่องลัดและระหว่างลาก */
@@ -150,29 +135,19 @@ export class SkillWindow {
     this.root = el("div", "d2 skw", host);
     this.root.hidden = true;
     this.stage = el("div", "d2-stage", this.root);
-    const [fx, fy, fw, fh] = W.frame;
-    this.frame = el("section", "d2-panel skw-frame", this.stage);
-    place(this.frame, fx, fy, fw, fh);
-    this.frame.style.setProperty("--d2-board", D2_BOARD_IMAGE());
-    this.frame.setAttribute("role", "dialog");
-    this.frame.setAttribute("aria-label", TH.skills.title);
-    keepInside(this.frame);
-
-    // หัวหน้าต่าง: ตรา ชื่อ อาชีพ · ป้ายแต้มสกิล · ปุ่มปิด
-    const head = el("div", "skw-head d2-abs", this.frame);
-    place(head, 0, 0, fw, W.head);
-    place(img(D2_CREST, "d2-abs", head), 26, 13, 40, 40);
-    const title = el("span", "d2-title d2-abs", head);
-    place(title, 78, 14, 190, 36);
-    title.textContent = TH.skills.title;
-    const sub = el("span", "skw-sub d2-abs", head);
-    place(sub, 272, 14, 220, 36);
-    sub.textContent = TH.skills.sub;
-    const pill = el("div", "skw-points d2-abs", head);
-    place(pill, 805, 12, 222, 40);
-    const career = el("button", "skw-nav d2-abs", head);
-    place(career, 1040, 12, 150, 40);
-    career.textContent = "เส้นทางอาชีพ  ›";
+    const ui = createSkillFrame(this.stage, TH.skills.title, TH.skills.sub, () => this.close());
+    this.frame = ui.frame;
+    this.points = ui.points;
+    this.board = ui.board;
+    this.links = ui.links;
+    this.summary = ui.summary;
+    this.planPanel = ui.planPanel;
+    this.changes = ui.changes;
+    this.levels = ui.levels;
+    this.dt = ui.dt;
+    this.minus = ui.minus;
+    this.reset = ui.reset;
+    this.confirm = ui.confirm;
     this.careers = new WarriorCareer(this.root, {
       player: () => deps.getCareerPlayer?.(),
       growth: () => this.growth,
@@ -184,26 +159,10 @@ export class SkillWindow {
         this.nodes.find(n => n.id === id)?.btn.focus();
       },
     });
-    career.onclick = () => {
+    ui.career.onclick = () => {
       this.planPanel.hidden = true;
       this.careers.open();
     };
-    img(v109Art("icon-skill-point"), "skw-star", pill);
-    this.points = el("span", "", pill);
-    const close = el("button", "d2-close d2-abs", head);
-    close.type = "button";
-    close.setAttribute("aria-label", TH.skills.close);
-    img(D2_CLOSE, "", close);
-    place(close, fw - 54, 16);
-    close.addEventListener("click", () => this.close());
-
-    // กระดานผัง (ซ้าย)
-    const [bx, by, bw, bh] = W.board;
-    this.board = el("div", "skw-board d2-abs", this.frame);
-    place(this.board, bx, by, bw, bh);
-    this.board.style.setProperty("--dial", `url("${dial}")`);
-    this.links = el("div", "skw-links d2-abs", this.board);
-    place(this.links, 0, 0, bw, bh);
     for (const line of SKILL_LINES) {
       const h = el("div", "skw-line d2-abs", this.board);
       h.dataset.line = line.id;
@@ -212,103 +171,15 @@ export class SkillWindow {
       this.lineCounts.set(line.id, el("span", "skw-line-count", h));
     }
     for (const [id, n] of Object.entries(SKILL_NODES)) this.nodes.push(this.buildNode(id, n.x, n.y));
-    const panel = this.planPanel = el("section", "skw-plan d2-abs", this.frame);
-    place(panel, 502, 60, 290, 480);
-    panel.hidden = true;
-    const exitPlan = el("button", "skw-plan-title", panel);
-    exitPlan.textContent = "แผนอัปสกิล　　　ปิด ×";
-    exitPlan.onclick = () => { panel.hidden = true; this.summary.focus(); };
-    this.summary = el("button", "skw-nav d2-abs", head);
-    place(this.summary, 546, 12, 246, 40);
-    this.summary.onclick = () => {
-      panel.hidden = !panel.hidden;
-    };
-    this.summary.setAttribute("aria-live", "polite");
-    this.changes = el("div", "skw-changes", panel);
-    el("div", "skw-plan-note", panel).textContent = "ใช้แต้มเมื่อยืนยันเท่านั้น\nปิดหน้าต่างเพื่อล้างแผน";
-    const legend = el("div", "skw-legend d2-abs", this.board);
-    place(legend, 22, W.legend, bw - 44, 36);
-    const item = (cls: string, text: string) => {
-      const s = el("span", `skw-legend-item ${cls}`, legend);
-      el("i", "", s);
-      el("span", "", s).textContent = text;
-    };
-    item("learned", TH.skills.legendLearned);
-    item("ready", TH.skills.legendReady);
-    item("locked", TH.skills.legendLocked);
-
-    el("span", "skw-legend-note", legend).textContent = TH.skills.legendNote;
-
-    // แผงรายละเอียด (ขวา)
-    const [dx, dy, dw, dh] = W.detail;
-    const d = el("div", "skw-detail d2-abs", this.frame);
-    place(d, dx, dy, dw, dh);
-    const ico = el("div", "skw-detail-ico skw-art d2-abs", d);
-    place(ico, 20, 17, 56, 56);
-    const line = el("span", "skw-detail-line d2-abs", d);
-    place(line, 88, 16, 60, 22);
-    const kind = el("span", "skw-tag d2-abs", d);
-    place(kind, 150, 16, 56, 22);
-    const name = el("b", "skw-detail-name d2-abs", d);
-    place(name, 88, 40, 230, 42);
-    const lv = el("span", "skw-detail-lv d2-abs", d);
-    place(lv, 318, 26, 130, 30);
-    const pips = el("div", "skw-pips d2-abs", d);
-    place(pips, 338, 60, 110, 8);
-    const effect = el("p", "skw-status d2-abs", d);
-    place(effect, 21, 77, 426, 24);
-    const status = el("p", "skw-status skw-tip d2-abs", d);
-    place(status, 21, 437, 426, 24);
-    status.setAttribute("aria-live", "polite");
-    const info = (x: number, icon: "icon-mp" | "icon-cooldown" | "icon-cast", label: string) => {
-      const box = el("div", "skw-info d2-abs", d);
-      place(box, x, 105, 137, 44);
-      img(v109Art(icon), "skw-info-icon", box);
-      el("span", "skw-info-label", box).textContent = label;
-      return el("b", "skw-info-value", box);
-    };
-    const mana = info(21, "icon-mp", TH.skills.mana);
-    const cooldown = info(165, "icon-cooldown", "คูลดาวน์");
-    const cast = info(309, "icon-cast", "ออกท่า");
-    this.levels = el("section", "skw-levels d2-abs", d);
-    this.levels.setAttribute("aria-label", "เปรียบเทียบระดับและโบนัสสกิล");
-    place(this.levels, 21, 156, 426, 193);
-    const chain = el("div", "skw-chain d2-abs", d);
-    chain.setAttribute("aria-label", TH.skills.needsTitle);
-    const titleNeeds = el("b", "skw-section d2-abs", d);
-    titleNeeds.textContent = "เงื่อนไขการเรียน";
-    place(titleNeeds, 21, 354, 426, 23);
-    place(chain, 21, 381, 426, 51);
-    this.minus = el("button", "skw-minus d2-abs", d);
-    this.minus.type = "button";
-    this.minus.textContent = "−";
-    this.minus.setAttribute("aria-label", "คืน 1 แต้มจากสกิลนี้");
-    place(this.minus, 21, 463, 50, 43);
     this.minus.addEventListener("click", () => this.adjust(-1));
-    const btn = el("button", "d2-confirm d2-abs skw-up", d);
-    btn.type = "button";
-    place(btn, 79, 463, 368, 43);
-    btn.style.setProperty("--d2-next", D2_CONFIRM_IMAGE("next.png"));
-    btn.style.setProperty("--d2-next-hover", D2_CONFIRM_IMAGE("next-hover.png"));
-    btn.style.setProperty("--d2-next-pressed", D2_CONFIRM_IMAGE("next-pressed.png"));
-    const btnMain = el("span", "skw-up-main", btn);
-    const btnCost = el("span", "skw-up-cost", btn);
-    btn.addEventListener("click", () => this.adjust(1));
-    this.reset = el("button", "skw-reset d2-abs", d);
-    this.reset.type = "button";
-    this.reset.textContent = "ล้างแผน";
-    place(this.reset, 21, 522, 135, 43);
+    this.dt.btn.addEventListener("click", () => this.adjust(1));
     this.reset.addEventListener("click", () => {
       if (this.pending) return;
       this.plan = {};
       this.feedback = "คืนแต้มที่วางไว้ทั้งหมดแล้ว";
       this.render();
     });
-    this.confirm = el("button", "skw-confirm d2-abs", d);
-    this.confirm.type = "button";
-    place(this.confirm, 166, 522, 281, 43);
     this.confirm.addEventListener("click", () => this.confirmPlan());
-    this.dt = { ico, line, kind, name, lv, pips, effect, status, mana, cooldown, cast, chain, btn, btnMain, btnCost };
     this.render();
   }
 
@@ -318,13 +189,20 @@ export class SkillWindow {
     return this.opened;
   }
 
-  toggle(): void {
+  toggle(archer = false): void {
     if (this.opened) this.close();
-    else this.open();
+    else this.open(archer);
   }
 
-  open(): void {
+  open(archer = false): void {
     if (this.opened) return;
+    this.frame.hidden = archer;
+    if (archer) {
+      this.archer ??= new ArcherSkillBoard(this.stage, () => this.close(),
+        rank => this.actions?.learnSkills?.({ [VOLLEY.id]: rank }) ?? false);
+      this.archer.sync(this.growth);
+      this.archer.show();
+    } else if (this.archer) this.archer.frame.hidden = true;
     this.opened = true;
     this.root.hidden = false;
     document.addEventListener("keydown", this.onKey);
@@ -355,6 +233,7 @@ export class SkillWindow {
 
   setGrowth(g: GrowthView): void {
     this.growth = { ...g, ...(g.skillRanks ? { skillRanks: { ...g.skillRanks } } : {}) };
+    this.archer?.sync(this.growth);
     this.careers.refresh();
     if (!this.pending && Object.keys(this.plan).length && !validPlan(g, this.plan)) {
       this.plan = {};
@@ -370,6 +249,7 @@ export class SkillWindow {
 
   growthOutcome(o: GrowthOutcome): void {
     if (o.kind !== "skills") return;
+    this.archer?.outcome(o.ok);
     if (!this.pending) return;
     this.pending = false;
     this.feedback = o.ok ? "บันทึกการอัปสกิลแล้ว" : "ยังไม่ยืนยัน ตรวจสอบแต้มอีกครั้ง";
@@ -388,11 +268,7 @@ export class SkillWindow {
 
   private buildNode(id: string, x: number, y: number): NodeUi {
     const def = SKILL_BY_ID.get(id);
-    const half = W.node / 2;
-    const btn = el("button", "skw-node skw-art d2-abs", this.board);
-    btn.type = "button";
-    place(btn, x - half, y - half, W.node, W.node);
-    btn.dataset.skill = id;
+    const { btn, tag, lv } = createSkillNode(this.board, id, def?.name ?? id, def?.kind ?? "", x, y);
     const url = skillArt(id);
     if (url) {
       const image = img(url, "skw-node-ico", btn);
@@ -409,14 +285,6 @@ export class SkillWindow {
     btn.addEventListener("pointerdown", (e) => {
       if (def?.kind !== "passive" && nodeState(id, this.growth?.skillRanks, this.growth?.skillPoints) === "learned") this.deps.beginSkillDrag?.(id, e);
     });
-    const label = el("span", "skw-node-name d2-abs", this.board);
-    place(label, x - 70, y + half + 1, 140, 18);
-    label.textContent = def?.name ?? id;
-    const row = el("div", "skw-node-row d2-abs", this.board);
-    place(row, x - 70, y + half + 20, 140, 18);
-    const tag = el("span", `skw-tag ${def?.kind ?? ""}`, row);
-    tag.textContent = TH.skills.kinds[def?.kind ?? ""] ?? "";
-    const lv = el("span", "skw-node-lv", row);
     return { id, btn, tag, lv };
   }
 
@@ -434,6 +302,7 @@ export class SkillWindow {
   private readonly onKey = (e: KeyboardEvent) => {
     if (e.key !== "Escape" || !this.opened) return;
     e.stopPropagation();
+    if (this.frame.hidden && this.archer?.dismissPanel()) return;
     if (this.careers.isOpen) {
       e.preventDefault();
       this.careers.back();
@@ -446,6 +315,7 @@ export class SkillWindow {
   // ---------- วาด ----------
 
   private render(): void {
+    if (this.frame.hidden) return;
     const g = this.growth;
     const { ranks, spent, left: points } = previewPlan(g, this.plan);
     this.renderPlan(spent);
@@ -511,31 +381,11 @@ export class SkillWindow {
   /** เส้นหักฉากจากขอบขวาของสกิลก่อนหน้าไปขอบซ้ายของสกิลนี้ + ป้าย Lv. ที่ต้องมี · ครบแล้ว = เส้นทึบ ยังไม่ครบ = เส้นประ */
   private renderLinks(ranks: Readonly<Record<string, number>> | undefined): void {
     this.links.replaceChildren();
-    const half = W.node / 2;
     for (const l of skillLinks(ranks)) {
       const a = SKILL_NODES[l.from]!;
       const b = SKILL_NODES[l.to]!;
       const tone = { blade: "#ab571e", shield: "#236594", heart: "#207455" }[a.line];
-      const x0 = a.x + half;
-      const x1 = b.x - half;
-      const mid = Math.round((x0 + x1) / 2) - 26;
-      const cls = `skw-link ${l.met ? "met" : ""}`;
-      const seg = (x: number, y: number, w: number, h: number) => {
-        const line = el("i", cls, this.links);
-        line.style.setProperty("--tone", tone);
-        place(line, x, y, w, h);
-      };
-      seg(x0, a.y - 1, mid - x0, 2);
-      if (a.y !== b.y) seg(mid - 1, Math.min(a.y, b.y), 2, Math.abs(b.y - a.y));
-      seg(mid, b.y - 1, x1 - mid, 2);
-      const tag = el("span", `skw-link-lv ${l.met ? "met" : ""}`, this.links);
-      place(tag, mid + 6, b.y - 11, 44, 22);
-      tag.textContent = TH.skills.lv(l.rank);
-      if (l.met) tag.style.background = tag.style.borderColor = tone;
-      const arrow = el("i", "skw-arrow d2-abs", this.links);
-      arrow.style.color = tone;
-      place(arrow, x1 - 7, b.y - 5, 0, 0);
-      tag.dataset.link = `${l.from}>${l.to}`;
+      drawSkillLink(this.links, a, b, tone, `${l.from}>${l.to}`, TH.skills.lv(l.rank), l.met);
     }
   }
 
@@ -659,6 +509,7 @@ export class SkillWindow {
   // ---------- ทดสอบ ----------
 
   read() {
+    if (this.frame.hidden && this.archer) return this.archer.read(this.opened, this.fit);
     const g = this.growth;
     return {
       open: this.opened,

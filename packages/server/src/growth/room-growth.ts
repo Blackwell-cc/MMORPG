@@ -14,6 +14,8 @@ import { noBonus, type BonusTotals } from "@upclass/shared/data/training.ts";
 //
 // ทีม ก (ขั้น 2) ใช้ GrowthSeat: mp / maxMp / jobExp / jobLevel แล้วเรียก markDirty() ห้องส่ง S2C.growth ให้เองไม่เกินรอบละครั้ง (flushGrowth)
 
+import { ARCHER_SKILL_BOOK } from "@upclass/shared/data/archer.ts";
+import { skillRanksOf } from "@upclass/shared/rules/growth.ts";
 import { REJECT_TRANSFERRING, S2C, type AllocateStatsResult, type GrowthSnapshot, type LearnSkillsResult, type RejectedEvent } from "@upclass/shared";
 import {
   decideAllocate,
@@ -80,6 +82,7 @@ export class GrowthSeat {
   trialRanged = false;
   /** (G8.33 · G7.75) ค่าจากอุปกรณ์ที่สวมและใช้ได้จริง · ห้องตั้งผ่าน rooms/gear.ts syncGearBonus เท่านั้น */
   gearBonus: BonusTotals = noBonus();
+  archerTrial = false;
   /** งานลงแต้มต่อ "ชนิด:requestId" */
   readonly jobs = new Map<string, Promise<Decided>>();
 
@@ -96,6 +99,7 @@ export class GrowthSeat {
   snapshot(level: number): GrowthSnapshot {
     const result = growthSnapshot({ level, jobId: this.jobId, jobLevel: this.jobLevel, jobExp: this.jobExp, mp: this.mp, maxMp: this.maxMp, record: this.record, combatLive: this.combatLive });
     result.combat = seatCombatStats(this, level);
+    if (this.archerTrial) result.skillRanks = skillRanksOf(this.record.skillsLearned, ARCHER_SKILL_BOOK.values());
     return result;
   }
 
@@ -213,7 +217,7 @@ async function decideGrowth(
     if (!d.ok) return { type: S2C.allocateStatsResult, ok: false, payload: { requestId, ok: false, reason: d.reason, ...(d.stat ? { stat: d.stat } : {}), spent: 0 } };
     return { type: S2C.allocateStatsResult, ok: true, payload: { requestId, ok: true, added: d.added, spent: d.spent } };
   }
-  const out = await ledger.commitSkills({ playerId: ctx.playerId, requestId, decide: (cur) => decideLearn(jobLevel, cur.skillsLearned, raw["ranks"]) });
+  const out = await ledger.commitSkills({ playerId: ctx.playerId, requestId, decide: (cur) => decideLearn(jobLevel, cur.skillsLearned, raw["ranks"], seat.archerTrial ? ARCHER_SKILL_BOOK : undefined) });
   seat.record = out.record;
   if (out.repeated) return { type: S2C.learnSkillsResult, ok: true, payload: { requestId, ok: true, ranks: out.applied, spent: out.spent, repeated: true } };
   const d = out.decision;
