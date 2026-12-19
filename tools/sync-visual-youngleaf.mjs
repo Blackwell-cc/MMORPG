@@ -10,12 +10,11 @@
 //   โมดูล → packages/client/src/art/world/codex/youngleaf/<โฟลเดอร์เดิม>/<ไฟล์เดิม> (บรรทัดหัว 1 บรรทัด + ไบต์ต้นฉบับ)
 //   ภาพ  → packages/client/public/art/youngleaf/concepts.png และ public/art/youngleaf/icons/<id>.png (ไบต์ตรง)
 //   icons.mjs → codex/youngleaf/icons.mjs (เครื่องมือสร้าง) ชื่อไทย → ไฟล์ + สัดส่วนความสูงตัวภาพ (วัดจากช่องโปร่งใสของ PNG) ให้วางบนพื้นเท่ากัน
-//     + ป้ายชั่วคราว 3 ชิ้นที่ยังไม่มีภาพ (เศษกระดองหิน เปลือกลูกโอ๊ก เศษผ้าเก่า): คัดเส้น SVG ของ Codex จาก previews/youngleaf-hunt/loot-art.mjs ตรงตัว
-//       (พรีวิวที่เจ้าของเปิดเล่น ใช้ป้ายนี้แทนภาพจริงเหมือนกัน · ไม่ใช่ภาพที่ทีมวาดเอง)
+//     + ไอคอนวัตถุดิบ 3 ชิ้นที่รับแล้ว G7.70 จาก art/final/meadow-materials/ @ 03f39666
 // ไฟล์ชนิดข้อมูล *.d.mts ในโฟลเดอร์ทีมเขียนเอง (เครื่องมือนี้ไม่เขียนทับ)
 //
-// ใช้: node tools/sync-visual-youngleaf.mjs            คัดจาก c2d4bbc
-//      node tools/sync-visual-youngleaf.mjs --check    ตรวจอย่างเดียว: ไฟล์ในเกม = c2d4bbc = origin/main (sha256) · ไม่ตรง exit 1
+// ใช้: node tools/sync-visual-youngleaf.mjs            คัดจาก commit ที่ระบุในแต่ละชุด
+//      node tools/sync-visual-youngleaf.mjs --check    ตรวจอย่างเดียว: ไฟล์ในเกม = ต้นฉบับที่ปักไว้ = origin/main (sha256) · ไม่ตรง exit 1
 // ย้อนกลับ: ลบ codex/youngleaf/ public/art/youngleaf/ แล้วถอดจุดเรียกใน art/world/youngleaf*.ts และ art/ui/item-art.ts
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -36,8 +35,8 @@ export const MODULES = [
 const ICON_SETS = [
   { manifest: "art/final/youngleaf-icons-v1/manifest.json", dir: "art/final/youngleaf-icons-v1/", pick: undefined },
   { manifest: "art/final/items-v93/manifest.json", dir: "art/final/items-v93/", pick: ["leaf", "violet", "amber"] },
+  { manifest: "art/final/meadow-materials/manifest.json", dir: "art/final/meadow-materials/", commit: "03f396660e6c395e59558f0faed91055d428c310" },
 ];
-const BADGE_SRC = "previews/youngleaf-hunt/loot-art.mjs";
 const ATLAS = { src: "previews/monster-scale-v1/concepts.png", out: "packages/client/public/art/youngleaf/concepts.png" };
 const header = (rel) => `// คัดจาก previews/${rel} @ c2d4bbc (Codex · ทดลองเล่นตามที่เจ้าของขอ 15 ธ.ค. 2026 ยังไม่อนุมัติ) · tools/sync-visual-youngleaf.mjs · ห้ามแก้มือ\n`;
 
@@ -136,22 +135,23 @@ function main() {
   const icons = [];
   const sets = [];
   for (const set of ICON_SETS) {
-    const manifest = JSON.parse(show(PINNED, set.manifest)?.toString("utf8") ?? "null");
-    if (!manifest) fail(`ไม่มี ${set.manifest} ที่ ${PINNED.slice(0, 7)}`);
+    const revision = set.commit ?? PINNED;
+    const manifest = JSON.parse(show(revision, set.manifest)?.toString("utf8") ?? "null");
+    if (!manifest) fail(`ไม่มี ${set.manifest} ที่ ${revision.slice(0, 7)}`);
     if (manifest.status !== "approved") fail(`${set.manifest} สถานะ "${manifest.status}" (ต้องเป็น approved)`);
-    sets.push({ manifest: set.manifest, status: manifest.status, approvedOn: manifest.approvedOn ?? null, approval: manifest.approval ?? null });
+    sets.push({ commit: revision, manifest: set.manifest, status: manifest.status, approvedOn: manifest.approvedOn ?? null, approval: manifest.approval ?? null });
     for (const item of manifest.items) {
       if (set.pick && !set.pick.includes(item.id)) continue;
       const src = set.dir + item.file;
-      const pinned = show(PINNED, src);
-      if (!pinned) fail(`ไม่มี ${src} ที่ ${PINNED.slice(0, 7)}`);
+      const pinned = show(revision, src);
+      if (!pinned) fail(`ไม่มี ${src} ที่ ${revision.slice(0, 7)}`);
       if (sha256(pinned) !== item.sha256) fail(`${src} sha256 ไม่ตรง manifest (${sha256(pinned).slice(0, 12)} ≠ ${item.sha256.slice(0, 12)})`);
       const main = show(MAIN, src);
-      if (!main || !main.equals(pinned)) problems.push(`${src} ใน ${MAIN} ไม่ตรง ${PINNED.slice(0, 7)}`);
+      if (!main || !main.equals(pinned)) problems.push(`${src} ใน ${MAIN} ไม่ตรง ${revision.slice(0, 7)}`);
       icons.push({ id: item.id, label: item.label, src, out: `${ICON_OUT}${item.id}.png`, pinned, content: contentHeight(pinned) });
     }
   }
-  if (icons.length !== 23) fail(`ไอคอนต้องมี 23 ชิ้น (ได้ ${icons.length})`);
+  if (icons.length !== 26) fail(`ไอคอนต้องมี 26 ชิ้น (ได้ ${icons.length})`);
 
   const atlas = show(PINNED, ATLAS.src);
   if (!atlas) fail(`ไม่มี ${ATLAS.src} ที่ ${PINNED.slice(0, 7)}`);
@@ -166,21 +166,11 @@ function main() {
     return { key, name: j.name, heightVsWarrior: j.design.visual.heightVsWarrior, approval: { concept: j.approval.concept, scale: j.approval.scale, stunArt: j.approval.stunArt } };
   });
 
-  // ป้ายชั่วคราวของ Codex: ตัวห่อ SVG และเส้นของแต่ละชื่อ (ต้องมีครบ 3 ชิ้น)
-  const lootArt = show(PINNED, BADGE_SRC)?.toString("utf8");
-  if (!lootArt) fail(`ไม่มี ${BADGE_SRC} ที่ ${PINNED.slice(0, 7)}`);
-  if (lootArt !== show(MAIN, BADGE_SRC)?.toString("utf8")) problems.push(`${BADGE_SRC} ใน ${MAIN} ไม่ตรง ${PINNED.slice(0, 7)}`);
-  const wrap = /return 'data:image\/svg\+xml;charset=utf-8,'\+encodeURIComponent\('([^']*)'\+paths\+'([^']*)'\);/.exec(lootArt);
-  if (!wrap) fail(`หาตัวห่อ badge() ใน ${BADGE_SRC} ไม่พบ`);
-  const badges = [...lootArt.matchAll(/'([^']+)':badge\('([^']*)'\)/g)].map((m) => ({ label: m[1], svg: wrap[1] + m[2] + wrap[2] }));
-  if (badges.length !== 3) fail(`ป้ายชั่วคราวต้องมี 3 ชิ้น (ได้ ${badges.length})`);
   const iconsJson = icons.map(({ id, label, content }) => ({ id, label, file: `${id}.png`, content }));
   const iconsModule =
-    "// สร้างโดย tools/sync-visual-youngleaf.mjs จาก c2d4bbc · ห้ามแก้มือ\n" +
+    "// สร้างโดย tools/sync-visual-youngleaf.mjs ดูที่มาใน SOURCE.json · ห้ามแก้มือ\n" +
     "/** ไอคอนดรอปทุ่งใบอ่อน (อนุมัติแล้ว) · ชื่อไทย = label ใน manifest · content = สัดส่วนความสูงตัวภาพต่อขนาดไฟล์ */\n" +
-    `export const ICONS = ${JSON.stringify(iconsJson, null, 2)};\n` +
-    `/** ป้ายชั่วคราวของ Codex (${BADGE_SRC}) สำหรับของที่ยังไม่มีภาพ · SVG viewBox 64 */\n` +
-    `export const BADGES = ${JSON.stringify(badges, null, 2)};\n`;
+    `export const ICONS = ${JSON.stringify(iconsJson, null, 2)};\n`;
 
   if (CHECK) {
     for (const f of files) {
@@ -204,7 +194,7 @@ function main() {
       for (const p of problems) console.error(`ไม่ผ่าน: ${p}`);
       process.exit(1);
     }
-    console.log(`ตรวจผ่าน: ${files.length} โมดูล + แผ่นภาพ + ไอคอน ${icons.length} ชิ้น + ป้ายชั่วคราว 3 ชิ้น ตรง ${PINNED.slice(0, 7)} และ ${MAIN} (sha256) · ภาพมอนยังเป็นข้อเสนอ (ทดลองเล่นตามที่เจ้าของขอ)`);
+    console.log(`ตรวจผ่าน: ${files.length} โมดูล + แผ่นภาพ + ไอคอน ${icons.length} ชิ้น ตรง commit แต่ละชุดและ ${MAIN} (sha256) · ภาพมอนยังเป็นข้อเสนอ (ทดลองเล่นตามที่เจ้าของขอ)`);
     process.exit(0);
   }
 
@@ -241,5 +231,5 @@ function main() {
     ],
   };
   writeFileSync(path.join(OUT, "SOURCE.json"), JSON.stringify(record, null, 2) + "\n");
-  console.log(`คัด ${files.length} โมดูล แผ่นภาพ และไอคอน ${icons.length} ชิ้นจาก ${PINNED.slice(0, 7)} ไปที่ ${OUT}`);
+  console.log(`คัด ${files.length} โมดูล แผ่นภาพ และไอคอน ${icons.length} ชิ้นจาก commit แต่ละชุดไปที่ ${OUT}`);
 }
