@@ -22,3 +22,7 @@ Chrome แคชว่าง เปิดด้วยเซิร์ฟเวอ
 ```sh
 node --import tsx --test packages/client/test/loading.test.ts packages/client/test/bitmap-decode.test.ts packages/client/test/player-name.test.ts packages/client/test/town.test.ts packages/client/test/beta-invite.test.ts packages/client/test/world-map.test.ts
 ```
+
+## ปรับภาพเต็มจอ 19 ธ.ค. 2026
+
+เจ้าของขอให้ลดพื้นที่สีเขียวทึบด้านล่างและแสดงฉากให้เต็มจอ ยึดโลโก้และหลอดขนาดเดิมที่ผ่านแล้ว Codex ดูแลเฉพาะ packages/client/public/art/loading/, packages/client/index.html และ packages/client/src/ui/loading.css ใน codex/loading-a และชุดทดลอง codex/phase1-dialogue ไม่เปลี่ยนเซิร์ฟเวอร์ ข้อมูลบันทึก รหัส หรือข้อความเครือข่าย
