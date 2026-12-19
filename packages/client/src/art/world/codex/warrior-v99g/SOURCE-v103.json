@@ -62,8 +62,9 @@
     {
       "path": "warrior-play-v101/motion.mjs",
       "source": "previews/warrior-play-v101/motion.mjs",
-      "bytes": 3264,
-      "sha256": "1708aa109d8e8abdea73c8b69904fe0fc71d650d19f0575fd93776818ba969a4"
+      "commit": "40ec711c80d89d1152360992bf950a46719d4dbc",
+      "bytes": 3427,
+      "sha256": "08df7df86975e04bf2c02ec83f979b76d855611a2717f3fdeb589f64b3e6cc2c"
     },
     {
       "path": "warrior-play-v101/light.mjs",

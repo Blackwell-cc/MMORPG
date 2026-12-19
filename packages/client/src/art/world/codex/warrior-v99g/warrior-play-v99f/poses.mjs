@@ -1,4 +1,4 @@
-// คัดจาก previews/warrior-play-v99f/poses.mjs @ 5c24a01 (Codex V99g · เจ้าของรับ 15 ธ.ค. 2026) · tools/sync-visual-v99g.mjs · ห้ามแก้มือ
+// คัดจาก previews/warrior-play-v99f/poses.mjs @ 40ec711 (Codex V99g · เจ้าของรับ 15 ธ.ค. 2026) · tools/sync-visual-v99g.mjs · ห้ามแก้มือ
 import {REST,solve,track,at} from '../warrior-rig-v99/skeleton.mjs';
 export {rollPose} from '../warrior-play-v99e/poses.mjs';
 
@@ -73,6 +73,12 @@ export function poseAt(a,ms){
 export const strike=(a,now)=>poseAt(a,motionMs(a,now));
 export function socket(rig,bits){
   const hand=rig.right.hand;
+  // G7.72 tracker: visual attachment only. Match the grip and the tip in tracker-fitting.
+  if(bits&256){
+    const grip={...hand,a:hand.a-7};
+    const point=n=>{const p=at(grip,n,0);return [p.x,p.y]};
+    return {root:point(45),tip:point(195)};
+  }
   const point=n=>{const p=at(hand,n,0);return [p.x,p.y]};
   return {root:point(28),tip:point(bits&4?150.76:132)};
 }

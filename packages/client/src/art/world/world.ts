@@ -59,7 +59,7 @@ import { makeAction, poseTime, WarriorView } from "./warrior.ts";
 import { RIG_ON, type RigArt } from "./warrior-rig.ts";
 import { IMPACT_GRACE_S, strikeOf, type StrikeRun } from "./warrior-strikes.ts";
 import { markers as rallyMarkers } from "./codex/warrior-v99g/warrior-play-v103/effects.mjs";
-import { lookBits, OUTFIT_03_MASK, type WornGear } from "../../logic/warrior-look.ts";
+import { lookBits, OUTFIT_03_MASK, TRACKER, type WornGear } from "../../logic/warrior-look.ts";
 import { SLIME_ART_SCALE, SlimeView } from "./slime.ts";
 import { YoungleafView } from "./youngleaf-view.ts";
 import { splitDamage, YOUNGLEAF_LOOKS, youngleafKey } from "./youngleaf-look.ts";
@@ -386,7 +386,7 @@ export class ArtWorld implements WorldRenderer {
   private dressed?: { key: string; url: string; canvas: HTMLCanvasElement };
   outfitPortrait() {
     const p = this.selfView();
-    if (!p || !(p.rigBits & OUTFIT_03_MASK)) return;
+    if (!p || !(p.rigBits & (OUTFIT_03_MASK | TRACKER.sword | TRACKER.shield))) return;
     const archer = this.archer.has(p.id);
     const mage = this.mage.has(p.id);
     const key = [p.rigBits, archer, mage].join(":");

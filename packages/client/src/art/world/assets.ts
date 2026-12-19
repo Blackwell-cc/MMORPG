@@ -24,6 +24,8 @@ export const WORLD_ART = {
   travelBody: { key: "art.outfit03.travelBody", file: "outfit03/travelBody.png", base: "art" },
   travelLegs: { key: "art.outfit03.travelLegs", file: "outfit03/travelLegs.png", base: "art" },
   travelAtlas: { key: "art.outfit03.travelAtlas", file: "outfit03/travelAtlas.png", base: "art" },
+  trackerSword: { key: "art.warrior.tracker-sword", file: "v93-extra/tracker-sword.png", base: "art" },
+  trackerShield: { key: "art.warrior.tracker-shield", file: "v93-extra/tracker-shield.png", base: "art" },
   travelerShield: { key: "art.warrior.traveler-shield", file: "v93-extra/traveler-shield.png", base: "art" },
   wolfShield: { key: "art.warrior.azure-wolf-shield", file: "v93-extra/azure-wolf-shield.png", base: "art" },
 } as const;

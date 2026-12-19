@@ -85,7 +85,10 @@ export function draw(c,img,actor,kit,r,x,y,size,side=1,guide=false){
  if(layers?.arm)layers.arm(c,r,'right')
  else if(!robe)sleeve(c,r.right,kit.body)
  const k=kit['right-hand']
- if(k==='staff')staff(c,r.right.hand,r.projection)
+ if(actor==='warrior'&&layers?.sword){
+   layers.sword(c,r)
+   joint(c,r.right.hand,()=>w.glove(c),layers.gripAngle)
+ }else if(k==='staff')staff(c,r.right.hand,r.projection)
  else joint(c,r.right.hand,()=>k==='none'?w.glove(c):w.sword(c,k==='wolf'))
  if(guide)bones(c,{...r,orb:r.crystal,base:r.butt})
  c.restore()

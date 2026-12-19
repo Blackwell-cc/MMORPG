@@ -18,7 +18,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const PINNED = "b077d2880236da759e7066445a3cfeb03ce14182";
-const MAIN = "origin/main";
+// G7.72: only the attachment module changes. --candidate checks the review branch before merge.
+const TRACKER = "40ec711c80d89d1152360992bf950a46719d4dbc";
+const revisionOf = (rel) => rel === "warrior-play-v101/motion.mjs" ? TRACKER : PINNED;
+const MAIN = process.argv.includes("--candidate") ? "HEAD" : "origin/main";
 export const MODULES = [
   "warrior-play-v100/motion.mjs",
   "warrior-play-v100/light.mjs",
@@ -42,7 +45,7 @@ export const MODULES = [
 /** ไฟล์ที่ทีมเขียนเองแทนของ Codex ที่ไม่คัด (ต้องมีอยู่ · เครื่องมือไม่เขียนทับ) */
 const SHIMS = ["warrior-play-v102b/control.mjs"];
 const MANIFESTS = ["v100", "v101", "v102", "v102b", "v103"].map((v) => `previews/warrior-play-${v}/manifest.json`);
-const header = (rel) => `// คัดจาก previews/${rel} @ b077d28 (Codex V100–V103 · ทดลองเล่นตามที่เจ้าของขอ ยังไม่อนุมัติ) · tools/sync-visual-v103.mjs · ห้ามแก้มือ\n`;
+const header = (rel) => `// คัดจาก previews/${rel} @ ${revisionOf(rel).slice(0, 7)} (Codex V100–V103 · ทดลองเล่นตามที่เจ้าของขอ ยังไม่อนุมัติ) · tools/sync-visual-v103.mjs · ห้ามแก้มือ\n`;
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const OUT = path.join(root, "packages/client/src/art/world/codex/warrior-v99g/");
@@ -74,12 +77,13 @@ for (const m of MANIFESTS) {
 const files = [];
 for (const rel of MODULES) {
   const src = `previews/${rel}`;
-  const pinned = show(PINNED, src);
-  if (!pinned) fail(`ไม่มี ${src} ที่ ${PINNED.slice(0, 7)} (git fetch origin ก่อน)`);
+  const revision = revisionOf(rel);
+  const pinned = show(revision, src);
+  if (!pinned) fail(`ไม่มี ${src} ที่ ${revision.slice(0, 7)} (git fetch origin ก่อน)`);
   if (pinned.includes(13)) fail(`${src} ใน git มี CR (ต้องเป็น LF)`);
   const main = show(MAIN, src);
   if (!main) problems.push(`${src} ไม่มีใน ${MAIN}`);
-  else if (!main.equals(pinned)) problems.push(`${src} ใน ${MAIN} (${sha256(main).slice(0, 12)}) ไม่ตรง ${PINNED.slice(0, 7)} (${sha256(pinned).slice(0, 12)}) · Codex แก้ไฟล์นี้แล้ว ต้องคัดใหม่และตรวจภาพ`);
+  else if (!main.equals(pinned)) problems.push(`${src} ใน ${MAIN} (${sha256(main).slice(0, 12)}) ไม่ตรง ${revision.slice(0, 7)} (${sha256(pinned).slice(0, 12)}) · Codex แก้ไฟล์นี้แล้ว ต้องคัดใหม่และตรวจภาพ`);
   files.push({ rel, src, pinned });
 }
 for (const s of SHIMS) if (!existsSync(path.join(OUT, s))) problems.push(`ยังไม่มีตัวแทน ${s} (ทีมเขียนเอง)`);
@@ -100,7 +104,7 @@ if (CHECK) {
     for (const p of problems) console.error(`ไม่ผ่าน: ${p}`);
     process.exit(1);
   }
-  console.log(`ตรวจผ่าน: ${files.length} โมดูลตรง ${PINNED.slice(0, 7)} และ ${MAIN} (sha256) · ตัวแทน ${SHIMS.length} ไฟล์ · manifest ${[...new Set(Object.values(statuses))].join("/")} (ทดลองเล่น ยังไม่อนุมัติ)`);
+  console.log(`ตรวจผ่าน: ${files.length} โมดูลตรง ต้นฉบับที่ระบุและ ${MAIN} (sha256) · ตัวแทน ${SHIMS.length} ไฟล์ · manifest ${[...new Set(Object.values(statuses))].join("/")} (ทดลองเล่น ยังไม่อนุมัติ)`);
   process.exit(0);
 }
 
@@ -124,8 +128,8 @@ const record = {
   shims: SHIMS.map((s) => ({ path: s, note: "team-written stand-in (not Codex): exports flightMs/stunMs for aegis.mjs" })),
   dependsOn: "SOURCE.json (V99g modules, tools/sync-visual-v99g.mjs)",
   rollback: "ลบโฟลเดอร์ warrior-play-v10x และ SOURCE-v103.json · ลบ art/world/warrior-strikes.ts และจุดเรียก · inGame: false ใน growth.ts",
-  modules: files.map((f) => ({ path: f.rel, source: f.src, bytes: f.pinned.length, sha256: sha256(f.pinned) })),
+  modules: files.map((f) => ({ path: f.rel, source: f.src, ...(revisionOf(f.rel) !== PINNED ? { commit: TRACKER } : {}), bytes: f.pinned.length, sha256: sha256(f.pinned) })),
 };
 writeFileSync(path.join(OUT, "SOURCE-v103.json"), JSON.stringify(record, null, 2) + "\n");
-console.log(`คัด ${files.length} โมดูลจาก ${PINNED.slice(0, 7)} ไปที่ ${OUT}`);
+console.log(`คัด ${files.length} โมดูลจากต้นฉบับที่ระบุไปที่ ${OUT}`);
 if (problems.length) for (const p of problems) console.warn(`ยังต้องทำ: ${p}`);
