@@ -9,10 +9,27 @@ import { ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { EXTRA_ITEM_ICONS, equipmentIconFile, pickItemIcon } from "../src/art/ui/item-art.ts";
 
 const approved: Record<string, [string, string]> = {
-  "hat.leather-cap": ["ผ้าคาดหัวใบโอ๊ก", "oak-drop-icon/oak-headband"],
-  "top.traveler-outfit": ["เสื้อนักเดินทาง", "trainee-drop-icons/traveler-outfit"],
-  "bottom.traveler-pants": ["กางเกงนักเดินทาง", "trainee-drop-icons/traveler-pants"],
+  "hat.leather-cap": ["ผ้าคาดหัวใบโอ๊ก", "oak-headband"],
+  "top.traveler-outfit": ["เสื้อนักเดินทาง", "traveler-outfit"],
+  "bottom.traveler-pants": ["กางเกงนักเดินทาง", "traveler-pants"],
 };
+const outfitRoot = new URL("../../../art/final/outfit03/", import.meta.url);
+const outfit = JSON.parse(readFileSync(new URL("manifest.json", outfitRoot), "utf8")) as {
+  status: string;
+  files: { file: string; role: string; sha256: string; dimensions: number[] }[];
+};
+
+function checkOutfitFile(key: string, role: "icon" | "layer") {
+  const file = key + ".png";
+  const entry = outfit.files.find((item) => item.file === file);
+  assert.ok(entry, file);
+  assert.equal(entry.role, role, file);
+  const master = readFileSync(new URL(file, outfitRoot));
+  assert.equal(createHash("sha256").update(master).digest("hex"), entry.sha256, file);
+  assert.deepEqual([master.readUInt32BE(16), master.readUInt32BE(20)], entry.dimensions, file);
+  assert.ok(master.equals(readFileSync(new URL("../public/art/outfit03/" + file, import.meta.url))), file);
+}
+
 const manifestPath = fileURLToPath(new URL("../../../art/final/items-v93/manifest.json", import.meta.url));
 const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as { items: { id: string; label: string; status: string; sha256: string; cell: number[] }[] };
 
@@ -26,8 +43,8 @@ test("(อุปกรณ์ ขั้น B) ไอคอน 17 ชิ้น: �
       const url = "/art/outfit03/" + id + ".png";
       assert.equal(ITEM_TYPES[type]?.name, name);
       for (const size of [48, 64]) assert.deepEqual(pickItemIcon(type, size), { kind: "art", url });
-      const icon = readFileSync(new URL("../public" + url, import.meta.url));
-      assert.ok(icon.equals(readFileSync(new URL("../../../art/proposals/" + source + ".png", import.meta.url))));
+      assert.equal(id, source);
+      checkOutfitFile(source, "icon");
       continue;
     }
     const item = manifest.items.find((i) => i.id === id);
@@ -43,14 +60,7 @@ test("(อุปกรณ์ ขั้น B) ไอคอน 17 ชิ้น: �
 });
 
 test("outfit 03: each rig uses the approved transparent layers", () => {
-  const sources = {
-    oakBand: "trainee-headwear/oak",
-    travelBody: "trainee-slots/body",
-    travelLegs: "trainee-slots/legs",
-    travelAtlas: "meadow-trailwear/03",
-  };
-  for (const [key, path] of Object.entries(sources)) {
-    const png = readFileSync(new URL("../public/art/outfit03/" + key + ".png", import.meta.url));
-    assert.ok(png.equals(readFileSync(new URL("../../../previews/" + path + ".png", import.meta.url))), key);
-  }
+  assert.equal(outfit.status, "approved");
+  assert.equal(outfit.files.length, 7);
+  for (const key of ["oakBand", "travelBody", "travelLegs", "travelAtlas"]) checkOutfitFile(key, "layer");
 });
