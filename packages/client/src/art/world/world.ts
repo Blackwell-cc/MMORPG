@@ -8,6 +8,7 @@ import Phaser from "phaser";
 import type { AreaShape, MonsterMode } from "@upclass/shared";
 import { getMove } from "@upclass/shared/data/moves.ts";
 import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
+import { DropGlowPainter, dropGlowTier, type DropTier } from "./drop-glow.ts";
 import { drawElement, monsterCaption } from "./monster-mark.ts";
 import { FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import { paintWind } from "./paint-wind.ts";
@@ -171,6 +172,8 @@ interface DropView {
   claim: DropClaim;
   inRange: boolean;
   bornAt: number;
+  /** (G7.74) ระดับแสงตามเกรดของชนิดไอเทม คิดครั้งเดียวตอนของเกิด */
+  tier: DropTier;
 }
 
 interface WarningView {
@@ -271,6 +274,8 @@ export class ArtWorld implements WorldRenderer {
   /** (G5.19) มอนที่ถูกคำรามเรียก → เวลาวาดที่เห็นครั้งแรก (เครื่องหมายเหนือหัวค่อย ๆ ขึ้น) */
   private readonly taunts = new Map<string, number>();
   private readonly loot: ReturnType<typeof makeLootPainters>;
+  /** (G7.74) แสงของตกตามเกรด · ภาพแสงวาดไว้ครั้งเดียว */
+  private readonly dropGlow = new DropGlowPainter();
   private readonly onRender = (): void => this.render();
   private readonly onGesture = (): void => this.unlockAudio();
   private readonly onKey = (e: KeyboardEvent): void => {
@@ -514,7 +519,7 @@ export class ArtWorld implements WorldRenderer {
   }
 
   createDrop(init: { id: string; itemTypeId: string; qty: number }): DropSprite {
-    const d: DropView = { ...init, wx: 0, wy: 0, claim: "free", inRange: false, bornAt: nowS() };
+    const d: DropView = { ...init, wx: 0, wy: 0, claim: "free", inRange: false, bornAt: nowS(), tier: dropGlowTier(init.itemTypeId) };
     this.drops.set(init.id, d);
     let placed = false;
     return {
@@ -1489,18 +1494,23 @@ export class ArtWorld implements WorldRenderer {
     paintSlamImpact(ctx, now, scene, CALM);
   }
 
-  /** ของบนพื้น: เงาและวงแสงบาง ๆ บนพื้น (ของทั่วไปตามเอกสาร 36) */
+  /**
+   * ของบนพื้น: เงาและวงแสงบนพื้น (ของทั่วไปตามเอกสาร 36)
+   * (G7.74) แสงตามเกรด: ธรรมดาเท่าเดิม เขียวสว่างขึ้น ฟ้า/ม่วงมีลำแสงพุ่งตอนแตะพื้น (drop-glow.ts) · ลดเอฟเฟกต์อ่านทุกเฟรม
+   */
   private drawDropsGround(ctx: CanvasRenderingContext2D, now: number): void {
-    const { glow } = this.loot;
+    const glow = this.dropGlow;
+    const calm = REDUCED_MOTION ? REDUCED_MOTION.matches : CALM;
     for (const d of this.drops.values()) {
       const x = toDemo(d.wx);
       const y = toDemo(d.wy);
-      const u = Math.min(1, (now - d.bornAt) / 0.58);
+      const age = now - d.bornAt;
+      const u = Math.min(1, age / 0.58);
       ctx.save();
       ctx.globalAlpha = d.claim === "other" ? 0.5 : 1;
       const k = DROP_ART_SCALE;
-      glow(x, y, 30 * k, 9 * k, "#213331", 0.81);
-      glow(x, y - 9 * k, 32 * k, 23 * k, "#ffffed", 0.68 * u);
+      glow.spot(ctx, "#213331", x, y, 30 * k, 9 * k, 0.81);
+      glow.ground(ctx, d.tier, x, y, k, u, age, now, calm);
       ellipse(ctx, x, y, 18 * k, 8 * k, d.inRange ? "#ebfeff" : "#90edfbbb", 1.2);
       ctx.restore();
     }
@@ -1514,6 +1524,7 @@ export class ArtWorld implements WorldRenderer {
 
   /** ไอคอนของตก ลอยเด้งเบา ๆ วาดทับตัวละครแบบเดโม จะได้ไม่ถูกตัวละครบัง */
   private drawDropIcons(ctx: CanvasRenderingContext2D, now: number): void {
+    const calm = REDUCED_MOTION ? REDUCED_MOTION.matches : CALM;
     for (const d of this.drops.values()) {
       const age = now - d.bornAt;
       const u = Math.min(1, age / 0.58);
@@ -1522,7 +1533,11 @@ export class ArtWorld implements WorldRenderer {
       ctx.save();
       ctx.globalAlpha = d.claim === "other" ? 0.5 : 1;
       const k = DROP_ART_SCALE;
-      this.drawItemIcon(ctx, d.itemTypeId, toDemo(d.wx), toDemo(d.wy) - (20 + bounce) * k, (0.8 + 0.2 * u) * k);
+      const ix = toDemo(d.wx);
+      const iy = toDemo(d.wy) - (20 + bounce) * k;
+      // (G7.74) แสงรอบไอคอนตามเกรด ตามไอคอนทั้งตอนลอยตกและตอนวาง (ธรรมดาไม่มี เหมือนเดิม)
+      this.dropGlow.halo(ctx, d.tier, ix, iy, k, now, calm);
+      this.drawItemIcon(ctx, d.itemTypeId, ix, iy, (0.8 + 0.2 * u) * k);
       ctx.restore();
     }
   }
