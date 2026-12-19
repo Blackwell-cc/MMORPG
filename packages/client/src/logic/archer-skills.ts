@@ -7,6 +7,12 @@ export const ARCHER_PATHS = [
 export const ARCHER_SHARED = ["sight", "mark", "quiver"] as const;
 export const ARCHER_IDS = [...ARCHER_SHARED, ...ARCHER_PATHS.flat()];
 export type ArcherId = (typeof ARCHER_IDS)[number];
+export const ELEMENTS = ["wind", "fire", "plant"] as const;
+export function archerElement(id: ArcherId) {
+  const index = ARCHER_PATHS.findIndex(path => path.some(key => key === id));
+  return ELEMENTS[index] ?? "shared";
+}
+
 export type ArcherPlan = Readonly<Record<ArcherId, number>>;
 
 type ArcherSkill = {
@@ -36,7 +42,7 @@ export const ARCHER_SKILLS: Record<ArcherId, ArcherSkill> = {
     effect: "ท่าหมู่โดนศัตรูอย่างน้อย 3 ตัวในชุดเดียว นับ 1 ครั้ง สลับสายสะสมต่อได้ โดนซ้ำตัวเดิมนับตัวเดียว",
     value: r => `คืน 1 MP ทุก ${5-r} ชุดที่เข้าเงื่อนไข` },
   volley: { ...main, name: "สามศรไล่เงา",
-    effect: "ยิงศร 3 ดอกใส่เป้าเดียว เดินยิงได้ กดค้างเพื่อยิงต่อเนื่อง นับเป็นหนึ่งชุด",
+    effect: "ยิง 3 ดอกต่อชุดใส่เป้าเดียว เดินยิงได้ กดค้างเพื่อยิงต่อเนื่อง",
     value: r => `ดอกละ ${30+r}%  ·  รวม ${(30+r)*3}%` },
   pierce: { ...group, name: "ศรผ่าแนว",
     effect: "ยิงทะลุแนวศัตรูผ่านเป้าหลัก สูงสุด 4 ตัว แต่ละตัวโดนได้ครั้งเดียวต่อชุด",
@@ -86,6 +92,8 @@ export function spent(plan: ArcherPlan): number {
 }
 
 export interface Requirement {
+  /** Short label on the path. A shared gate can refer to a group rather than one source. */
+  label: string;
   text: string;
   met: boolean;
   candidates: readonly ArcherId[];
@@ -93,20 +101,20 @@ export interface Requirement {
 
 export function requirements(id: ArcherId, plan: ArcherPlan): Requirement[] {
   const at = (key: ArcherId, n: number): Requirement => ({
-    text: `${ARCHER_SKILLS[key].name} Lv.${n}`, met: plan[key] >= n, candidates: [key],
+    label: `Lv. ${n}`, text: `${ARCHER_SKILLS[key].name} Lv.${n}`, met: plan[key] >= n, candidates: [key],
   });
-  const some = (keys: readonly ArcherId[], n: number, text: string): Requirement => ({
-    text, met: keys.some(key => plan[key] >= n), candidates: keys,
+  const some = (keys: readonly ArcherId[], n: number, kind: string): Requirement => ({
+    label: `${kind} Lv.${n}`, text: `${kind === "ติดตัว" ? "พาสซีฟประจำสาย" : kind}ใดก็ได้ Lv.${n}`, met: keys.some(key => plan[key] >= n), candidates: keys,
   });
-  if (id === "sight") return [some(ARCHER_BASES, 2, "ท่าหลักสายใดก็ได้ Lv.2")];
+  if (id === "sight") return [some(ARCHER_BASES, 2, "ท่าหลัก")];
   if (id === "mark") return [at("sight", 3), {
-    text: "ท่าหลัก 1 สาย Lv.5 หรือ 2 สายอย่างละ Lv.3",
+    label: "หลัก 5 หรือ 3+3", text: "ท่าหลัก 1 สาย Lv.5 หรือ 2 สายอย่างละ Lv.3",
     met: ARCHER_BASES.some(key => plan[key] >= 5) || ARCHER_BASES.filter(key => plan[key] >= 3).length >= 2,
     candidates: ARCHER_BASES,
   }];
   if (id === "quiver") return [
-    some(areas, 3, "ท่าหมู่สายใดก็ได้ Lv.3"),
-    some(supports, 2, "พาสซีฟประจำสายใดก็ได้ Lv.2"),
+    some(areas, 3, "ท่าหมู่"),
+    some(supports, 2, "ติดตัว"),
   ];
   for (const [first, area, passiveId, special] of ARCHER_PATHS) {
     if (id === area) return [at(first, 2)];
