@@ -1,3 +1,7 @@
+import { ARCHER_SKILL_BOOK, ARCHER_BRAND, ARCHER_VOLLEY, VOLLEY, BRAND } from "@upclass/shared/data/archer.ts";
+import { regenMp, skillMpCost } from "@upclass/shared/rules/mana.ts";
+import { GROWTH } from "@upclass/shared/data/growth.ts";
+import { buffTime } from "../src/logic/buff-time.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -8,7 +12,7 @@ import {
 test("Archer board • three free starters, three shared passives and no Warrior skill", () => {
   assert.equal(new Set(ARCHER_IDS).size, 15);
   assert.deepEqual(ARCHER_SHARED.map(id => ARCHER_SKILLS[id].name), ["เนตรเวหา", "หมายหัว", "ชีพจรนักล่า"]);
-  assert.equal(ARCHER_IDS.filter(id => ARCHER_SKILLS[id].kind === "ติดตัว").length, 6);
+  assert.equal(ARCHER_IDS.filter(id => ARCHER_SKILLS[id].kind === "ติดตัว").length, 5);
   const plan = initialPlan();
   assert.equal(spent(plan), 0);
   assert.deepEqual(ARCHER_IDS.filter(id => available(plan,id)), ARCHER_BASES);
@@ -19,7 +23,7 @@ test("Archer board • three free starters, three shared passives and no Warrior
     assert.ok(planBlock(max,id,1,100));
     for (let n=1; n<=max[id]; n++) assert.doesNotMatch(ARCHER_SKILLS[id].value(n), /undefined|NaN/);
   }
-  assert.equal(spent(max), 86);
+  assert.equal(spent(max), 88);
   assert.ok(ARCHER_IDS.every(id => available(max,id)));
 });
 
@@ -89,7 +93,81 @@ test("Archer • badges identify all three paths and shared prerequisites use an
   const plan = { ...initialPlan(), brand:3, rain:3, seed:3, dew:2, sight:3 };
   assert.deepEqual(requirements("mark",plan).map(rule => rule.met), [true,true]);
   assert.deepEqual(requirements("quiver",plan).map(rule => rule.candidates),
-    [["pierce","rain","thorns"],["stride","ember","dew"]]);
+    [["pierce","rain","thorns"],["wing","ember","dew"]]);
   assert.deepEqual(requirements("burst",plan).map(rule => rule.met), [true,false]);
   assert.deepEqual(requirements("roots",plan).map(rule => rule.met), [false,true]);
+});
+
+test("Buff time fits a square, counts down and disappears on expiry",()=>{
+  assert.deepEqual([7200000,3600000,3599999,120000,60000,59000,5100,1000,1,0,-10].map(buffTime),
+    ["2H","1H","59M","2M","1M","59","6","1","1","",""]);
+});
+
+test("Archer MP • board follows server costs, passives and normal arrows stay free",()=>{
+  for(const skill of ARCHER_SKILL_BOOK.values()){
+    const id=skill.codexId as ArcherId;
+    assert.equal(ARCHER_SKILLS[id].cost, skillMpCost(skill.id));
+  }
+  for(const skill of Object.values(ARCHER_SKILLS)){
+    assert.equal(skill.cost===0,skill.kind==="ติดตัว");
+  }
+  assert.equal(skillMpCost("archer.basic"),0);
+  assert.equal(ARCHER_SKILLS.brand.cooldown,ARCHER_BRAND.cooldownMs/1000);
+});
+
+test("Archer MP • sustained shooting outpaces regeneration from a full starting pool",()=>{
+  for(const [id,period] of [[BRAND.id,ARCHER_BRAND.cooldownMs],[VOLLEY.id,ARCHER_VOLLEY.durationMs]] as const){
+    const cost=skillMpCost(id);
+    let pool={mp:Number(GROWTH.mp.max),carry:0}, casts=0;
+    while(pool.mp>=cost && casts<100){
+      pool=regenMp(pool.mp-cost,GROWTH.mp.max,pool.carry,period);
+      casts++;
+    }
+    assert.ok(casts*period>=18000 && casts*period<=30000);
+    assert.ok(pool.mp<cost);
+  }
+});
+
+test("Rain shows three strikes and the combined arrow multiplier on the skill board",()=>{
+  const rain=ARCHER_SKILLS.rain;
+  assert.match(rain.effect,/3 ระลอก.*0\.38 วิ.*180 หน่วย.*4 ตัว.*ศรปกติ/);
+  assert.match(rain.value(2),/3 × 30%.*90%/);
+  assert.match(rain.value(10),/3 × 46%.*138%/);
+});
+
+test("Ember matches the live skill book and requires the third Brand rank",()=>{
+  const ember=ARCHER_SKILL_BOOK.get("archer.ember")!;
+  assert.equal(ember.kind,"passive");
+  assert.equal(ember.mpCost,0);
+  assert.equal(ember.maxRank,3);
+  assert.deepEqual(ember.needs,{skillId:BRAND.id,rank:3});
+  assert.equal(available({...initialPlan(),brand:2},"ember"),false);
+  assert.equal(available({...initialPlan(),brand:3},"ember"),true);
+  assert.deepEqual([1,2,3].map(ARCHER_SKILLS.ember.value),["บวก 5% ของศรปกติ","บวก 10% ของศรปกติ","บวก 15% ของศรปกติ"]);
+});
+
+test("Burst uses both fire prerequisites, five durations and the shared explosion curve",()=>{
+  const def=ARCHER_SKILL_BOOK.get("archer.burst")!;
+  assert.equal(def.kind,"buff");
+  assert.equal(def.maxRank,5);
+  assert.equal(def.mpCost,8);
+  assert.equal(ARCHER_SKILLS.burst.cooldown,16);
+  assert.equal(ARCHER_SKILLS.wing.cooldown,60);
+  const plan={...initialPlan(),brand:3,rain:1,ember:1};
+  assert.equal(available(plan,"burst"),true);
+  assert.equal(available({...plan,rain:0},"burst"),false);
+  assert.equal(available({...plan,ember:0},"burst"),false);
+  assert.match(ARCHER_SKILLS.burst.effect,/ยิงปกติแรงขึ้น 10%.*ท่าใดก็ได้/);
+  assert.deepEqual([1,2,3,4,5].map(ARCHER_SKILLS.burst.value),
+    ["5 วิ · ระเบิด 35%","6 วิ · ระเบิด 50%","7 วิ · ระเบิด 65%","8 วิ · ระเบิด 65%","10 วิ · ระเบิด 65%"]);
+});
+
+test("Thorns matches the live prerequisite, cooldown and both damage curves",()=>{
+  const skill=ARCHER_SKILLS.thorns;
+  assert.equal(available(initialPlan(),"thorns"),false);
+  assert.equal(available({...initialPlan(),seed:2},"thorns"),true);
+  assert.equal(skill.cooldown,1.2);
+  assert.equal(skill.cost,10);
+  assert.match(skill.value(1),/63%.*98%/);
+  assert.match(skill.value(10),/90%.*125%/);
 });

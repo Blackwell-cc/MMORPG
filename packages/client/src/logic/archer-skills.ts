@@ -1,8 +1,8 @@
 // G5.34 • The planner and the live board share the first skill and its rank curve.
-import { ARCHER_PIERCE, PIERCE, piercePercent, VOLLEY, VOLLEY_ECHO, volleyPercent } from "@upclass/shared/data/archer.ts";
+import { THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, SEED_POD, seedPercent, burstDurationMs, BURST, FIRE_BURST, burstPercent, EMBER, emberPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, rainPercent, ARCHER_BRAND, BRAND, FIRE_BRAND, brandPercent, WING, WING_TIME, wingPercent, ARCHER_PIERCE, PIERCE, PIERCE_PATH, piercePercent, TEMPEST, ARCHER_TEMPEST, STORM, tempestPercent, VOLLEY, VOLLEY_ECHO, volleyPercent } from "@upclass/shared/data/archer.ts";
 
 export const ARCHER_PATHS = [
-  ["volley", "pierce", "stride", "wing"],
+  ["volley", "pierce", "wing", "tempest"],
   ["brand", "rain", "ember", "burst"],
   ["seed", "thorns", "dew", "roots"],
 ] as const;
@@ -27,10 +27,10 @@ type ArcherSkill = {
   value: (rank: number) => string;
 };
 
-const main = { kind: "กดใช้", max: 10, cost: 1, cooldown: 0 } as const;
-const group = { ...main, cost: 2, cooldown: 1.2 };
+const main = { kind: "กดใช้", max: 10, cost: VOLLEY.mpCost, cooldown: 0 } as const;
+const group = { ...main, cost: PIERCE.mpCost, cooldown: 1.2 };
 const passive = { kind: "ติดตัว", max: 3, cost: 0, cooldown: 0 } as const;
-const buff = { kind: "บัฟ", max: 3, cost: 3, cooldown: 10 } as const;
+const buff = { kind: "บัฟ", max: 3, cost: WING.mpCost, cooldown: 10 } as const;
 
 // Same rank curves as the G5.37 planner. Percent damage uses one normal white arrow as its base.
 export const ARCHER_SKILLS: Record<ArcherId, ArcherSkill> = {
@@ -47,32 +47,32 @@ export const ARCHER_SKILLS: Record<ArcherId, ArcherSkill> = {
     effect: `ยิง 3 ดอก ศรแรกแตกใส่อีก ${VOLLEY_ECHO.targets} ตัวในระยะ ${VOLLEY_ECHO.reach} ที่ยิงถึง ตัวละ ${VOLLEY_ECHO.fraction*100}% ของทั้งชุด`,
     value: r => `ดอกละ ${volleyPercent(r)}%  ·  รวม ${volleyPercent(r)*3}%` },
   pierce: { ...group, name: PIERCE.name, max: PIERCE.maxRank, cost: PIERCE.mpCost, cooldown: ARCHER_PIERCE.cooldownMs / 1000,
-    effect: "ยิงศรลมเป็นเส้นตรงทะลุศัตรูสูงสุด 4 ตัว โดนตัวละ 1 ครั้ง หยุดเมื่อชนกำแพง",
+    effect: `ยิงศรลมกว้าง ${PIERCE_PATH.halfWidth*2} หน่วย ทะลุสูงสุด ${PIERCE_PATH.targets} ตัว โดนตัวละ 1 ครั้ง หยุดเมื่อชนกำแพง`,
     value: r => `ดาเมจ ${piercePercent(r)}% ต่อเป้า` },
-  stride: { ...passive, name: "ก้าวเก็บแรง",
-    effect: "เดินสะสม 100 หน่วย เพิ่มดาเมจท่าโจมตีชุดถัดไปในสายนี้ เก็บได้ 1 ครั้ง ไม่นับระยะพุ่ง",
-    value: r => `ดาเมจชุดถัดไป +${r*5}%` },
-  wing: { ...buff, name: "ปีกหนุนศร",
-    effect: "เพิ่มระยะยิงและความเร็วเดิน 6 วินาที ใช้ร่วมกับเนตรเวหาได้",
-    value: r => `ระยะยิงและความเร็วเดิน +${5*r}%` },
-  brand: { ...main, name: "ศรตีตรา",
-    effect: "ยิงเป้าเดียวและฝากรอยไหม้ไว้ 3 วินาที ยิงซ้ำเพื่อต่อเวลา รอยไหม้ใช้คู่กับเชื้อใต้เถ้า",
-    value: r => `ดาเมจ ${90+2*r}% ต่อชุด` },
-  rain: { ...group, name: "ฝนศรสีชาด",
-    effect: "ยิงศรตกเป็นวงตรงจุดที่เป้ายืนตอนปล่อย โจมตี 2 ระลอก สูงสุด 4 ตัว",
-    value: r => `2 × ${30+2*r}%  ·  รวม ${60+4*r}% ต่อเป้า` },
-  ember: { ...passive, name: "เชื้อใต้เถ้า",
-    effect: "เมื่อท่าโจมตีในสายนี้โดนเป้าที่มีรอยไหม้อยู่ก่อน เพิ่มดาเมจครั้งเดียวต่อเป้าต่อชุด",
-    value: r => `บวก ${5*r}% ของศรปกติ` },
-  burst: { ...buff, name: "เพลิงส่งท้าย",
-    effect: "นาน 6 วินาที เมื่อศรในสายนี้ล้มศัตรู จะระเบิดใส่ตัวใกล้เคียงสูงสุด 3 ตัว ไม่เกิน 1 ครั้งต่อวินาที ไม่ระเบิดซ้อน",
-    value: r => `ดาเมจระเบิด ${20+15*r}% ต่อเป้า` },
-  seed: { ...main, name: "ศรฝังเมล็ด",
-    effect: "ฝังเมล็ดไว้ 3 วินาที สูงสุด 1 เมล็ดต่อเป้าต่อผู้ยิง ยิงซ้ำเพื่อต่อเวลา",
-    value: r => `ดาเมจ ${80+2*r}% ต่อชุด` },
-  thorns: { ...group, name: "หนามบานสะพรั่ง",
-    effect: "ยิงหนามรอบเป้า สูงสุด 4 ตัว หากเป้าหลักมีเมล็ดของเรา จะใช้เมล็ดเพิ่มดาเมจให้ทั้งวง",
-    value: r => `ตัวละ ${60+3*r}%  ·  มีเมล็ด ${95+3*r}%` },
+  wing: { ...buff, name: WING.name, max: WING.maxRank, cost: WING.mpCost, cooldown: WING_TIME.cooldownMs/1000,
+    effect: `เพิ่มระยะยิงและความเร็วเดิน ${WING_TIME.durationMs/1000} วินาที กดระหว่างยิงได้โดยไม่เสียจังหวะ`,
+    value: r => `ระยะยิงและความเร็วเดิน +${wingPercent(r)}%` },
+  tempest: { ...group, name:TEMPEST.name, max:TEMPEST.maxRank, cost:TEMPEST.mpCost, cooldown:ARCHER_TEMPEST.cooldownMs/1000,
+    effect: `ยิงศรสร้างพายุ ณ จุดที่เล็ง รัศมี ${STORM.radius} หน่วย โจมตีสูงสุด ${STORM.targets} ตัว 3 ระลอกแล้วระเบิดปิดท้าย ออกจากวงจะหลบได้`,
+    value: r => `${tempestPercent(r,0)}% × 3 + ${tempestPercent(r,STORM.pulses)}%` },
+  brand: { ...main, name:BRAND.name, max:BRAND.maxRank, cost:BRAND.mpCost, cooldown:ARCHER_BRAND.cooldownMs/1000,
+    effect: `ระเบิดเมื่อกระทบ รัศมี ${FIRE_BRAND.radius} หน่วย รวมสูงสุด ${FIRE_BRAND.targets} ตัว รอบข้างรับ ${FIRE_BRAND.splashPct}% ของเป้าหลัก ติดรอยไหม้ ${FIRE_BRAND.markMs/1000} วิ`,
+    value: r => `เป้าหลัก ${brandPercent(r)}% · รอบข้าง ${+(brandPercent(r)*FIRE_BRAND.splashPct/100).toFixed(1)}%` },
+  rain: { ...group, name:RAIN.name, max:RAIN.maxRank, cost:RAIN.mpCost, cooldown:ARCHER_RAIN.cooldownMs/1000,
+    effect: `ฝนศรตก ${FIRE_RAIN.waves} ระลอก ห่างกัน ${FIRE_RAIN.intervalMs/1000} วิ ณ จุดเล็ง รัศมี ${FIRE_RAIN.radius} หน่วย สูงสุด ${FIRE_RAIN.targets} ตัว คิดจากศรปกติ`,
+    value: r => `${FIRE_RAIN.waves} × ${rainPercent(r)}%  ·  รวม ${FIRE_RAIN.waves*rainPercent(r)}% ต่อเป้า` },
+  ember: { ...passive, name: EMBER.name, max: EMBER.maxRank, cost: EMBER.mpCost,
+    effect: "ศรตีตราหรือฝนศรสีชาดโดนเป้าที่มีรอยไหม้ของเราอยู่ก่อน เพิ่มดาเมจ 1 ครั้งต่อเป้าต่อชุด",
+    value: r => `บวก ${emberPercent(r)}% ของศรปกติ` },
+  burst: { ...buff, name:BURST.name, max:BURST.maxRank, cost:BURST.mpCost, cooldown:FIRE_BURST.cooldownMs/1000,
+    effect: `ยิงปกติแรงขึ้น ${FIRE_BURST.basicBonusPct}% ยิงมอนตายด้วยท่าใดก็ได้ ระเบิดใส่มอนใกล้สุด ${FIRE_BURST.targets} ตัว สูงสุด 1 ครั้ง/วิ`,
+    value: r => `${burstDurationMs(r)/1000} วิ · ระเบิด ${burstPercent(r)}%` },
+  seed: { ...main, name: SEED.name, cost:SEED.mpCost, max:SEED.maxRank,
+    effect: `แตกใส่ศัตรูใกล้เป้าอีก ${SEED_POD.targets-1} ตัว ฝังเมล็ด ${SEED_POD.markMs/1000} วิ ยิงซ้ำต่อเวลาได้ เมล็ดของผู้ยิงคนเดียวกันไม่ซ้อน`,
+    value: r => `เป้าหลัก ${seedPercent(r)}% · รอบข้าง ${seedPercent(r)*SEED_POD.splashPct/100}%` },
+  thorns: { ...group, name:THORNS.name, cost:THORNS.mpCost, max:THORNS.maxRank, cooldown:ARCHER_THORNS.cooldownMs/1000,
+    effect: `หนามแตกใส่ศัตรูรวมสูงสุด ${THORN_BLOOM.targets} ตัว ใช้เมล็ดของเราบนเป้าหลัก 1 เมล็ดเพิ่มดาเมจทั้งกลุ่ม`,
+    value: r => `ปกติ ${thornPercent(r,false)}% · มีเมล็ด ${thornPercent(r,true)}%` },
   dew: { ...passive, name: "น้ำค้างเลี้ยงชีพ",
     effect: "โจมตีด้วยสกิลในสายนี้โดนอย่างน้อย 1 ตัว นับ 1 ชุด เมื่อครบฟื้น 1% ของ HP สูงสุดและ 1 MP",
     value: r => `ฟื้นทุก ${11-2*r} ชุดที่โดน` },
@@ -106,7 +106,7 @@ export function requirements(id: ArcherId, plan: ArcherPlan): Requirement[] {
     label: `Lv. ${n}`, text: `${ARCHER_SKILLS[key].name} Lv.${n}`, met: plan[key] >= n, candidates: [key],
   });
   const some = (keys: readonly ArcherId[], n: number, kind: string): Requirement => ({
-    label: `${kind} Lv.${n}`, text: `${kind === "ติดตัว" ? "พาสซีฟประจำสาย" : kind}ใดก็ได้ Lv.${n}`, met: keys.some(key => plan[key] >= n), candidates: keys,
+    label: `${kind} Lv.${n}`, text: `${kind}ใดก็ได้ Lv.${n}`, met: keys.some(key => plan[key] >= n), candidates: keys,
   });
   if (id === "sight") return [some(ARCHER_BASES, 2, "ท่าหลัก")];
   if (id === "mark") return [at("sight", 3), {
@@ -116,12 +116,13 @@ export function requirements(id: ArcherId, plan: ArcherPlan): Requirement[] {
   }];
   if (id === "quiver") return [
     some(areas, 3, "ท่าหมู่"),
-    some(supports, 2, "ติดตัว"),
+    some(supports, 2, "สกิลเสริม"),
   ];
-  for (const [first, area, passiveId, special] of ARCHER_PATHS) {
-    if (id === area) return [at(first, 2)];
-    if (id === passiveId) return [at(first, 3)];
-    if (id === special) return [at(area, 1), at(passiveId, 1)];
+  for (const [first, area, supportId, special] of ARCHER_PATHS) {
+    if (id === area) return [at(first, id === RAIN.codexId ? RAIN.needs.rank : id === THORNS.codexId ? THORNS.needs.rank : PIERCE.needs.rank)];
+    if (id === supportId) return [at(first, id === WING.codexId ? WING.needs.rank : id === EMBER.codexId ? EMBER.needs.rank : 3)];
+    if (id === BURST.codexId) return [at("rain",BURST.needs.rank), at("ember",BURST.alsoNeeds.rank)];
+    if (id === special) return id === TEMPEST.codexId ? [at(area,TEMPEST.needs.rank), at(supportId,TEMPEST.alsoNeeds.rank)] : [at(area, 1), at(supportId, 1)];
   }
   return [];
 }
