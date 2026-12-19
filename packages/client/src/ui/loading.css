@@ -14,30 +14,35 @@
   overflow: hidden;
   user-select: none;
   color: #fff3c9;
-  background: radial-gradient(ellipse at 50% 65%, #21543d, #092e24 68%, #071f1c);
+  background: #332516;
   font: 600 16px/1.4 Arrival, Tahoma, sans-serif;
   text-align: center;
   isolation: isolate;
 }
 #arrival * { box-sizing: border-box }
-.arrival-landscape {
+.arrival-landscape, .arrival-landscape::after {
   position: absolute;
-  width: var(--art);
-  height: calc(var(--art) * .434);
-  left: 50%;
-  transform: translateX(-50%);
-  overflow: hidden;
-  /* The approved title and artwork end above the original preview's sample meter. */
-  mask-image: linear-gradient(black 77%, transparent);
+  inset: 0;
 }
-.arrival-landscape img { display: block; width: 100%; height: auto }
+.arrival-landscape img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 16% top;
+}
+.arrival-landscape::after {
+  content: "";
+  /* Local contrast over the sunlit path, keeping the flowers at both edges visible. */
+  background: radial-gradient(ellipse 29% 16% at 50% 93%, #241304ab 25%, transparent);
+}
 .arrival-caption {
   width: clamp(300px, calc(var(--art) * .35), 80vw);
   position: absolute;
   left: 50%;
-  bottom: max(5.6vh, env(safe-area-inset-bottom));
+  bottom: max(4.5vh, env(safe-area-inset-bottom));
   transform: translateX(-50%);
-  text-shadow: 0 2px 4px #031a11;
+  text-shadow: 0 1px 2px #231202, 0 2px 5px #241303, 0 0 9px #231306;
 }
 .arrival-caption h1 {
   margin: 0 0 clamp(9px, 1.7vh, 25px);
@@ -139,16 +144,42 @@
 }
 #arrival.leaving { opacity: 0; transition: opacity 400ms ease-in }
 @keyframes arrival-sheen { 0%,12% { background-position:120% 0 } 88%,100% { background-position:-20% 0 } }
-@media (min-aspect-ratio: 192/100) {
-  .arrival-landscape img { mask-image: linear-gradient(to right,transparent,black 3%,black 97%,transparent) }
+@media (min-aspect-ratio: 21/10) {
+  .arrival-landscape::before {
+    content: "";
+    position: absolute;
+    inset: -24px;
+    background: url("/art/loading/village-full.webp") center / cover;
+    filter: blur(16px) brightness(.65);
+  }
+  .arrival-landscape img {
+    position: relative;
+    margin: auto;
+    width: 205vh;
+    mask-image: linear-gradient(to right, transparent, black 3%, black 97%, transparent);
+  }
 }
-@media (max-aspect-ratio: 3/2) {
-  .arrival-landscape { top: calc(38% - var(--art) * .21); mask-image: linear-gradient(transparent,black 3%,black 76%,transparent) }
-  .arrival-caption { bottom: 10%; width: min(450px,78vw) }
+/* Frame the hero on narrow screens. Reuse the same artwork for the uncut crest. */
+@media (max-aspect-ratio: 31/20) {
+  .arrival-landscape img { object-position: right top }
+  .arrival-landscape::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: min(96vw, 70vh);
+    aspect-ratio: 2.32;
+    background: url("/art/loading/village-full.webp") left top / 252% auto;
+    mask-image: linear-gradient(black 80%, transparent), linear-gradient(to right, black 80%, transparent);
+    mask-composite: intersect;
+  }
+  .arrival-landscape::after {
+    background: radial-gradient(ellipse 60% 20% at 50% 93%, #241304ab, transparent);
+  }
+  .arrival-caption { width: min(450px,78vw) }
 }
-@media (orientation:portrait) {
-  .arrival-landscape { top: calc(39% - var(--art) * .24) }
-  .arrival-caption { top: calc(43% + var(--art) * .22); bottom: auto; width: 76vw }
+@media (orientation: portrait) {
+  .arrival-landscape img { object-position: 95% top }
+  .arrival-caption { bottom: max(6vh, env(safe-area-inset-bottom)); width: 76vw }
   .arrival-caption h1::before, .arrival-caption h1::after { display:none }
 }
 @media (max-height: 530px) and (orientation: landscape) {
