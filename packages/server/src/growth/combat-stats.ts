@@ -32,6 +32,6 @@ export function combatStatsFromEnv(env: NodeJS.ProcessEnv = process.env): boolea
  */
 export function seatCombatStats(seat: GrowthSeat, level: number, gear?: GearStats): CombatStatsView {
   const base = warriorCombatStats({ level, jobId: seat.jobId, stats: effectiveStats(seat.record.statsAdded), skillRanks: skillRanksOf(seat.record.skillsLearned), gear }, seat.combatLive);
-  const bonus = seat.training;
+  const bonus = seat.gearBonus;
   return { ...base, atk: base.atk + bonus.atk, matk: base.matk + bonus.matk, def: base.def + bonus.def, maxHp: base.maxHp + bonus.hp };
 }

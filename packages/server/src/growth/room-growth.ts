@@ -1,4 +1,5 @@
 import { seatCombatStats } from "./combat-stats.ts";
+import { noBonus, type BonusTotals } from "@upclass/shared/data/training.ts";
 // ระบบเติบโตในห้องแมพ (ทุ่งและเมืองใช้ชุดเดียวกัน) · เจ้าของไฟล์: ลูกทีม ข (14 ธ.ค. 2026)
 //
 // ใครเห็นอะไร:
@@ -77,7 +78,8 @@ export class GrowthSeat {
   dirty = false;
   /** (G4.20 ทีม H) ตัวละคร Mage และ Archer ทดลอง: ค่าพลัง Warrior ไม่ใช้ แม้สวิตช์ UPCLASS_COMBAT_STATS เปิด (ห้องตั้งตอนสร้างตัวละคร) */
   trialRanged = false;
-  training = { atk: 0, matk: 0, def: 0, hp: 0 };
+  /** (G8.33 · G7.75) ค่าจากอุปกรณ์ที่สวมและใช้ได้จริง · ห้องตั้งผ่าน rooms/gear.ts syncGearBonus เท่านั้น */
+  gearBonus: BonusTotals = noBonus();
   /** งานลงแต้มต่อ "ชนิด:requestId" */
   readonly jobs = new Map<string, Promise<Decided>>();
 

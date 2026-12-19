@@ -1,4 +1,4 @@
-import { trainingOf, bonusLines } from "@upclass/shared/data/training.ts";
+import { trainingOf, bonusLines, gearBonusOf } from "@upclass/shared/data/training.ts";
 // หน้าต่างตัวละคร + กระเป๋า V88 ที่เปิดจากเมนู (ลูกทีม ค รอบ 12)
 // ผังตาม coord/screens-v93/V88-shield.png (ผังเท่านั้น) · วาดด้วยชิ้น V86/V71 ที่คัดไว้แล้ว ไม่มีภาพใหม่
 // ข้อมูลจริงเท่านั้น: ของ เงิน และสถานะล็อกมาจากเซิร์ฟเวอร์ · ชื่อ ราคา ที่มา มาจาก packages/shared (logic/bag-v88.ts)
@@ -835,7 +835,11 @@ export class V88Windows {
     pu.name.textContent = info.name;
     pu.sub.textContent = `${TH.v88.categories[info.category] ?? ""} · ${TH.v88.qty(formatCount(line.qty))}`;
     const training = trainingOf(info.itemTypeId);
-    pu.desc.textContent = training ? bonusLines(training).map(([name, value]) => name + " +" + value).join(" · ") : TH.v88.describe[info.itemTypeId] ?? TH.v88.describeNone;
+    // (G7.75 ทีม H) ค่าจากอุปกรณ์มาจากตารางเดียวกับเซิร์ฟเวอร์ (gearBonusOf) · ของเดิมแสดงคำอธิบายเดิมแล้วต่อด้วยค่า
+    const bonus = gearBonusOf(info.itemTypeId);
+    const said = training ? undefined : TH.v88.describe[info.itemTypeId];
+    const parts = [...(said ? [said] : []), ...(bonus ? bonusLines(bonus).map(([name, value]) => name + " +" + value) : [])];
+    pu.desc.textContent = parts.length > 0 ? parts.join(" · ") : TH.v88.describeNone;
     pu.from.replaceChildren();
     if (training) pu.from.textContent = "ซื้อที่บรอน · " + training.role;
     else if (info.sources.length === 0) pu.from.textContent = TH.v88.noSource;
