@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UPCLASS Online · ห้องลองของดรอปทุ่งใบอ่อน</title>
+<link rel="stylesheet" href="./style.css">
+<main>
+  <header>
+    <div><small>UPCLASS ONLINE　/　ห้องลองอุปกรณ์</small><h1>ของดรอปทุ่งใบอ่อน</h1></div>
+    <nav><button id="turn">⇆　กลับด้าน</button><button id="toggle">ถอดทั้งหมด</button></nav>
+  </header>
+  <section>
+    <div class="stage">
+      <div class="tag">ชุด 03　·　ท่ายืน</div>
+      <div class="actors">
+        <figure><div><img id="archer" alt="Archer"></div><figcaption>Archer<span></span></figcaption></figure>
+        <figure><div><img id="mage" alt="Mage"></div><figcaption>Mage<span></span></figcaption></figure>
+      </div>
+    </div>
+    <div id="cards"></div>
+  </section>
+  <footer><b>แตะไอเทมเพื่อสวมและถอด</b> <span>เกรดทั่วไป · ค่าทดลอง · สุ่มติดหลายชิ้นได้ชิ้นที่หายากสุด</span></footer>
+</main>
+<script src="./catalog.js"></script>
+<script>
+const $=id=>document.getElementById(id)
+const held=new Set(catalog.map(r=>r.icon))
+const stat={atk:"โจมตี",matk:"โจมตีเวท",maxMp:"MP สูงสุด"}
+for(const {icon,item,equipment,roles,stats,sell,source,drop,probability} of catalog){
+  const key=Object.keys(stats)[0]
+  const card=document.createElement('button')
+  card.id=icon
+  card.innerHTML=`
+  <span class="icon"><img src="icon-${icon}.png" alt=""><b>Lv.${equipment.minLevel}</b></span>
+  <span class="info">
+    <small>${roles[0].toUpperCase()}　·　${equipment.slot==='left-hand'?'มือซ้าย':'มือขวา'}</small>
+    <strong>${item.name}</strong>
+    <span class="stat">${stat[key]} +${stats[key]} <i>ขาย ${sell} เหรียญ</i></span>
+    <span class="drop">${source}　${(drop.chance*100).toFixed(2)}% <em>ได้จริง ${(probability*100).toFixed(3)}%</em></span>
+  </span><span class="check"></span>`
+  card.onclick=()=>{held.has(icon)?held.delete(icon):held.add(icon);paint()}
+  $('cards').append(card)
+}
+function paint(){
+  const has=k=>held.has(k)
+  for(const {icon} of catalog){
+    $(icon).setAttribute('aria-pressed',has(icon))
+    $(icon).lastElementChild.textContent=has(icon)?'✓':'+'
+  }
+  $('archer').src=has('bow')?'archer-bow.png':'archer-base.png'
+  $('mage').src='mage-'+(has('staff')?(has('book')?'both':'staff'):(has('book')?'book':'base'))+'.png'
+  for(const role of ['archer','mage']){
+    const items=catalog.filter(r=>r.roles.includes(role)&&has(r.icon))
+    $(role).closest('figure').querySelector('span').textContent=items.map(r=>r.item.name).join(' + ')||'มือเปล่า'
+  }
+  $('toggle').textContent=held.size?'ถอดทั้งหมด':'สวมทั้งหมด'
+}
+$('toggle').onclick=()=>{if(held.size)held.clear();else catalog.forEach(r=>held.add(r.icon));paint()}
+$('turn').onclick=()=>document.querySelector('.actors').classList.toggle('flip')
+paint()
+</script>
+</html>
