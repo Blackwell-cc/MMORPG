@@ -6,6 +6,8 @@ import { allowsEquipment, EQUIPMENT, equipmentClassOf, HAND_RULES } from "@upcla
 import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { MEADOW_DROPS } from "@upclass/shared/data/youngleaf.ts";
 import { emptyCollisionWorld } from "@upclass/shared/rules/collision.ts";
+import { createEquipmentService } from "../../src/items/equipment-service.ts";
+import type { EquipLedger } from "../../src/persistence/types.ts";
 import { syncGear } from "../../src/rooms/gear.ts";
 import { canCast } from "../../src/rooms/mage.ts";
 import type { MonsterBrain } from "../../src/rooms/monsters.ts";
@@ -73,4 +75,31 @@ test("ของสลับอาชีพ: syncGear กรองออก (ไ�
   assert.equal(mage.gear.size, 0);
   mage.gear.set("left-hand", BOW);
   assert.equal(canShoot(mage), false, "Mage + ธนู");
+});
+
+// (แชมป์ G7.74) ผ่านบริการสวมของเซิร์ฟเวอร์จริง: judge ใช้ EQUIPMENT + allowsEquipment + minLevel
+// ledger ปลอมแค่หาของจาก stackId แล้วเรียก judge ตามที่ ledger จริงทำ
+test("บริการสวม: Warrior สวม 3 ชิ้นไม่ได้ · Lv.9 ต่ำไป · Archer ธนู Lv.10 สวมได้ซ้าย · Mage คทาขวา ตำราซ้าย", async () => {
+  const ledger: EquipLedger = {
+    getEquipped: async () => [],
+    findEquip: async () => undefined,
+    commitEquip: async ({ requestId, stackId, judge }) => {
+      const r = judge(stackId);
+      return r === "not-equippable" || r === "level-too-low" ? { reason: r } : { requestId, kind: "equip", slot: r, item: { stackId, itemTypeId: stackId } };
+    },
+    commitUnequip: async () => ({ reason: "slot-empty" }),
+  };
+  const svc = createEquipmentService(ledger);
+  let n = 0;
+  const ask = (role: "warrior" | "mage" | "archer" | "hunter-trainee", item: string, level: number) =>
+    svc.answer({ role, requestId: "r" + ++n, playerId: "p" + n, kind: "equip", stackId: item, level, dead: false });
+  for (const item of [BOW, STAFF, BOOK]) {
+    for (const role of ["warrior", "hunter-trainee"] as const) assert.deepEqual(await ask(role, item, 50), { requestId: "r" + n, ok: false, reason: "not-equippable" }, role + " " + item);
+  }
+  assert.deepEqual(await ask("archer", STAFF, 50), { requestId: "r" + n, ok: false, reason: "not-equippable" });
+  assert.deepEqual(await ask("mage", BOW, 50), { requestId: "r" + n, ok: false, reason: "not-equippable" });
+  assert.deepEqual(await ask("archer", BOW, 9), { requestId: "r" + n, ok: false, reason: "level-too-low" });
+  assert.deepEqual(await ask("archer", BOW, 10), { requestId: "r" + n, ok: true, slot: "left-hand" });
+  assert.deepEqual(await ask("mage", STAFF, 10), { requestId: "r" + n, ok: true, slot: "right-hand" });
+  assert.deepEqual(await ask("mage", BOOK, 10), { requestId: "r" + n, ok: true, slot: "left-hand" });
 });
