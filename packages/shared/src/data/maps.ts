@@ -13,15 +13,20 @@ import {
 import { HOLLOWWOOD_01 as forestBase } from "./hollowwood.generated.ts";
 import { MILL_BASE, AMBER_BASE } from "./windmill-bluff.generated.ts";
 import { CAMP_BASE } from "./caravan-camp.generated.ts";
-import { FOREST_STAIRS, WATCHTOWER as towerBase } from "./west-fields.generated.ts";
+import { POLLEN_BASE } from "./pollen-bells.generated.ts";
+import { westStairs } from "./pollen-gates.ts";
+import { FOREST_STAIRS as stairsBase, WATCHTOWER as towerBase } from "./west-fields.generated.ts";
 import { WILDWOOD_BASE } from "./wildwood.generated.ts";
 import { SUN_BASE } from "./sun-ruins.generated.ts";
 import { PLUM_BASE } from "./plum-ridge.generated.ts";
 import { openPlumArch } from "./plum-gates.ts";
 import { PINES_BASE } from "./bell-pines.generated.ts";
 import { CRYSTAL_BASE } from "./crystal-cavern.generated.ts";
-import { WILDWOOD_OPEN, SUN_OPEN, PLUM_OPEN, PINES_OPEN, CRYSTAL_OPEN, AMBER_OPEN, MILL_OPEN, CAMP_OPEN, WEST_OPEN, HOLLOWWOOD_OPEN } from "./west-access.ts";
-export { FOREST_STAIRS };
+import { POLLEN_OPEN, WILDWOOD_OPEN, SUN_OPEN, PLUM_OPEN, PINES_OPEN, CRYSTAL_OPEN, AMBER_OPEN, MILL_OPEN, CAMP_OPEN, WEST_OPEN, HOLLOWWOOD_OPEN } from "./west-access.ts";
+export const FOREST_STAIRS = /* @__PURE__ */ (() => POLLEN_OPEN ? westStairs(stairsBase) : stairsBase)();
+export const POLLEN: MapLayout = /* @__PURE__ */ (() => POLLEN_OPEN ? POLLEN_BASE : {
+  ...POLLEN_BASE, links: POLLEN_BASE.links!.map(g => ({ ...g, to: null })),
+})();
 export const WILDWOOD: MapLayout = /* @__PURE__ */ (() => WILDWOOD_OPEN ? WILDWOOD_BASE : {
   ...WILDWOOD_BASE, links: WILDWOOD_BASE.links!.map(g => ({ ...g, to: null })),
 })();
@@ -166,6 +171,7 @@ export const MAP_LAYOUTS: Readonly<Record<string, MapLayout>> = { [MEADOW_01.id]
   ...(CAMP_OPEN ? { [CARAVAN_CAMP.id]: CARAVAN_CAMP } : {}),
   ...(MILL_OPEN ? { [WINDMILL_BLUFF.id]: WINDMILL_BLUFF } : {}),
   ...(AMBER_OPEN ? { [AMBER_ROOT.id]: AMBER_ROOT } : {}),
+  ...(POLLEN_OPEN ? { [POLLEN.id]: POLLEN } : {}),
   ...(WILDWOOD_OPEN ? { [WILDWOOD.id]: WILDWOOD } : {}),
   ...(SUN_OPEN ? { [SUN_RUINS.id]: SUN_RUINS } : {}),
   ...(PLUM_OPEN ? { [PLUM_RIDGE.id]: PLUM_RIDGE } : {}),
