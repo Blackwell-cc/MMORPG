@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UPCLASS Online · Archer คลาส 1 · ผัง 03</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b2926;color:#ffeccb;font:16px/1.56 "Leelawadee UI",Tahoma,sans-serif}main{max-width:1240px;margin:auto;padding:10px 15px 35px}header,.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}header{padding:0 3px 9px}header strong{font:700 18px Georgia;letter-spacing:1.5px;color:#f2c680}small,header span{font-size:14px}h1,h2,p{margin:0}h1{font-size:23px}h2{font-size:19px;color:#a05b15}button{font:inherit;cursor:pointer}button:focus-visible,summary:focus-visible{outline:3px solid #339cff;outline-offset:2px}
+.board{position:relative;margin:auto;max-width:min(100%,117vh)}.board img{width:100%;display:block;border-radius:13px}
+.node{position:absolute;display:block;border:2px solid transparent;background:transparent;border-radius:9px;padding:0}
+.node:hover,.node[aria-pressed=true]{box-shadow:0 0 0 2px #fff9d2,0 0 0 4px #815222;border-color:#bb881f}
+#desc{background:#fff4d8;border-radius:13px;border:2px solid #dbab63;color:#312419;padding:12px 18px;margin:14px auto;max-width:min(100%,117vh)}
+#desc .row>strong{background:#174b41;color:#f7e0a1;border-radius:6px;padding:4px 10px;font-size:15px}
+#desc p{margin-top:5px}#tip{color:#725133}#type{font-size:14px;color:#40604f;margin-right:12px}.body{max-width:min(100%,117vh);margin:auto}details{padding:10px 0;border-top:1px solid #487061}summary{cursor:pointer;color:#f4ce86;font-size:17px;font-weight:bold}.list{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.list button{width:100%;text-align:left;padding:7px 11px;background:#16463d;color:#ffedcc;border:1px solid #578372;border-radius:8px}.list button[aria-pressed=true]{background:#f1c675;color:#302616}.list b{display:block}.list small{font-size:13px}
+.note{font-size:14px;color:#b8cfbd;margin:10px auto 0}
+@media(max-width:650px){main{padding:10px}.list{grid-template-columns:1fr 1fr}.board img{border-radius:6px}.node{border-radius:3px}.node[aria-pressed=true]{box-shadow:0 0 0 1px white}#desc{padding:9px 13px}h1{font-size:20px}#desc p{font-size:15px}header span{font-size:13px}}
+</style>
+</head>
+<body><main>
+<header><strong>UPCLASS ONLINE</strong><span>ข้อเสนอ 03 · เลือกไอคอนในผังเพื่ออ่านรายละเอียดใต้ภาพ</span></header>
+<div class="board" id="board"><img src="archer-03.png" alt="ผัง Archer คลาส 1 มีลม ไฟ พืช ธาตุละ 4 สกิล แผงด้านขวาเป็นภาพตัวอย่างฝนศรไฟ"></div>
+<div id="desc" aria-live="polite"><div class="row"><h1><span id="type"></span><span id="name"></span></h1><strong id="meta"></strong></div><p id="effect"></p><p id="tip"></p></div>
+<div class="body">
+<div id="list" class="list"></div>
+<details open><summary>วิธียิงต่อเนื่อง</summary>
+<p>กดค้างที่ท่าหลัก ยิงหนึ่งชุดทุก 0.60 วินาที กดท่าหมู่แทรกแล้วกลับไปยิงหลักเอง เช่น ศรเพลิง → ฝนศรไฟ → ศรเพลิง → ฝนศรไฟ ในวินาทีที่ 0 / 0.60 / 1.20 / 1.80</p>
+<p>ถ้าต้องการประหยัดมานา สลับท่าหมู่กับศรปกติสีขาวที่ใช้เวลา 0.80 วินาทีและไม่เสีย MP ขณะ MP ไม่พอให้ยิงศรปกติแทนตราบที่เป้ายังอยู่ในระยะ</p>
+</details>
+<details><summary>สมมติฐานมานาและดาเมจ</summary><p>100% เท่ากับดาเมจศรปกติหนึ่งดอกก่อนคูณธาตุ เมื่อเริ่มด้วย 120 MP ฟื้น 2 MP ต่อวินาที ยิงท่าหลักตลอด 60 วินาทีพร้อมบัฟ 6 ครั้ง ใช้รวม 118 MP ถ้าสลับท่าหมู่ครึ่งหนึ่งใช้ 168 MP และฟื้นระหว่างยิงจนเหลือ 72 MP ก่อนคิดพาสซีฟพืช</p></details>
+<p class="note">ตัวเลขเพื่อทดลอง · ภาพด้านขวาเป็นตัวอย่างฝนศรไฟคงที่ · หน้านี้ใช้ดูแนวคิดเท่านั้น ไม่มีการเปลี่ยนเซฟเกม</p></div>
+</main>
+<script>
+const skills=[
+  [
+    "ศรสามสาย",
+    "กดค้างยิง 3 ดอกใส่เป้าเดียว ดอกละ 40% รวม 120% เดินต่อได้ระหว่างยิง",
+    "ใช้ล่าตัวเดี่ยว ยิงถอย และเก็บมอนที่เหลือ HP น้อย"
+  ],
+  [
+    "ศรผ่าลม",
+    "ยิงทะลุเป็นเส้นผ่านเป้าหลัก โดนสูงสุด 4 ตัว ตัวละ 115%",
+    "วิ่งนำให้มอนเรียงแถวก่อนยิง ดอกเดียวโดนแต่ละตัวได้ครั้งเดียว"
+  ],
+  [
+    "เท้าเบา",
+    "เดินสะสมครบ 100 หน่วย ท่าโจมตีลมครั้งถัดไปแรงขึ้น 15% เก็บได้ 1 ครั้ง",
+    "ใช้ได้กับทั้งชุดศรสามสายหรือศรผ่าลม การพุ่งไม่สะสมระยะ"
+  ],
+  [
+    "ลมส่งศร",
+    "เพิ่มระยะยิง 15% และความเร็วเดิน 15% นาน 6 วินาที",
+    "ใช้ตอนวิ่งลากมอนหรือรักษาระยะห่างจากบอส"
+  ],
+  [
+    "ศรเพลิง",
+    "ยิงเป้าเดียว 110% และฝากรอยไหม้ 3 วินาที ยิงซ้ำเพื่อต่อเวลา",
+    "รอยไหม้เป็นเครื่องหมายสำหรับไฟคุ ไม่สร้างดาเมจเอง"
+  ],
+  [
+    "ฝนศรไฟ",
+    "ยิงศรตกเป็นวงรอบตำแหน่งเป้าตอนปล่อย โดนสูงสุด 4 ตัว ตัวละ 2 ครั้ง ครั้งละ 50%",
+    "วางวงบนฝูงที่เกาะกลุ่ม แต่ละตัวรับรวม 100% ก่อนพาสซีฟ"
+  ],
+  [
+    "ไฟคุ",
+    "ท่าโจมตีไฟที่โดนเป้ามีรอยไหม้อยู่ก่อนแล้ว ทำดาเมจไฟเพิ่ม 15% ของฐานต่อเป้า",
+    "คิดครั้งเดียวต่อการกดท่า แม้ฝนศรไฟจะโดนสองครั้ง ไม่ลบรอยไหม้"
+  ],
+  [
+    "เพลิงลาม",
+    "นาน 6 วินาที มอนที่ล้มด้วยศรไฟของเราจะระเบิดใส่ตัวรอบข้างสูงสุด 3 ตัว ตัวละ 65%",
+    "เกิดได้หนึ่งระเบิดต่อวินาที ดาเมจระเบิดไม่ทำให้ระเบิดต่อเป็นลูกโซ่"
+  ],
+  [
+    "ศรเมล็ด",
+    "ยิง 100% พร้อมฝังเมล็ด 3 วินาที สูงสุด 1 เมล็ดต่อเป้าต่อผู้ยิง",
+    "ยิงซ้ำเพื่อต่อเวลา ให้เลือกตัวกลางฝูงเป็นเป้าหลัก"
+  ],
+  [
+    "หนามระเบิด",
+    "ยิงหนามรอบเป้า โดนสูงสุด 4 ตัว ตัวละ 90% ถ้าเป้าหลักมีเมล็ดของเรา ใช้เมล็ดเพิ่มเป็นตัวละ 125%",
+    "ยิงได้แม้ไม่มีเมล็ด แต่คุ้มกว่าเมื่อใช้ต่อจากศรเมล็ด"
+  ],
+  [
+    "หยาดน้ำค้าง",
+    "ทุก 5 ครั้งที่ท่าโจมตีพืชโดน ฟื้น 1% ของ HP สูงสุดและ 1 MP",
+    "นับตามจำนวนครั้งที่ใช้ท่าโดนอย่างน้อยหนึ่งตัว ยิงหมู่โดน 4 ตัวก็นับหนึ่ง"
+  ],
+  [
+    "รากพิทักษ์",
+    "เรียกรากไม้รอบตัว ตรึงมอนสูงสุด 4 ตัวนาน 1.5 วินาที พร้อมได้โล่ 8% ของ HP สูงสุดนาน 4 วินาที",
+    "ใช้เปิดทางถอยเวลาโดนรุม บอสที่ต้านการตรึงยังโจมตีได้ ผู้เล่นยังได้รับโล่"
+  ]
+];
+const at=i=>['ลม','ไฟ','พืช'][Math.floor(i/4)];
+const cost=i=>['0 วิ · 1 MP','1.2 วิ · 2 MP','ติดตัว · ฟรี','10 วิ · 3 MP'][i%4];
+const get=id=>document.getElementById(id);
+function select(i){
+ get('name').textContent=skills[i][0];get('type').textContent=at(i)+' · '+(i%4===3?(i===11?'ป้องกัน':'บัฟ'):['ยิงหลัก','ยิงหมู่','พาสซีฟ'][i%4]);
+ get('meta').textContent=cost(i);get('effect').textContent=skills[i][1];get('tip').textContent=skills[i][2];
+ for(const b of document.querySelectorAll('[data-id]'))b.setAttribute('aria-pressed',String(+b.dataset.id===i));
+}
+skills.forEach(([name],i)=>{
+ const b=document.createElement('button');b.type='button';b.className='node';b.setAttribute('aria-label',at(i)+' '+name);b.title=name;b.dataset.id=i;
+ b.style.cssText='height:22.6%;width:9.7%;left:'+(15.35+12.29*(i%4))+'%;top:'+(18.1+25.92*Math.floor(i/4))+'%';
+ b.onclick=()=>select(i);get('board').append(b);
+ const link=document.createElement('button');link.dataset.id=i;link.type='button';link.innerHTML='<b>'+at(i)+' · '+name+'</b><small>'+cost(i)+'</small>';
+ link.onclick=()=>{select(i);if(innerWidth<720)get('desc').scrollIntoView({block:'nearest'})};get('list').append(link);
+});
+select(5);
+</script></body></html>
