@@ -36,7 +36,7 @@ import { pickNearestInReach, skillReach } from "@upclass/shared/rules/combat.ts"
 import { WARRIOR_THRUST } from "@upclass/shared/data/warrior.ts";
 import { canPayMp, REJECT_NO_MP } from "@upclass/shared/rules/mana.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
-import { ARCHER_PIERCE, PIERCE, ARCHER_BASIC, WING, archerRange, wingFactor, ARCHER_VOLLEY, VOLLEY, TEMPEST, ARCHER_TEMPEST, rangedTrial } from "@upclass/shared/data/archer.ts";
+import { BRAND, ARCHER_BRAND, ARCHER_SKILL_BOOK, WING_TIME, ARCHER_PIERCE, PIERCE, ARCHER_BASIC, WING, archerRange, wingFactor, ARCHER_VOLLEY, VOLLEY, TEMPEST, ARCHER_TEMPEST, rangedTrial } from "@upclass/shared/data/archer.ts";
 import { MAGE_BASIC, MAGE_PERIOD_MS, MAGE_RANGE } from "@upclass/shared/data/mage.ts";
 import { GAME_RULES, TUNING } from "../config/tuning.ts";
 import { reviveView } from "../logic/field-revive.ts";
@@ -141,7 +141,7 @@ const HOTBAR_KEY_NAMES: ReadonlyArray<[HotbarKeyName, string]> = [
 ];
 /** Q = ใช้สกิลในช่อง 1 (หัวหน้าตกลงเฟส 2 · ค่าเริ่มต้นช่อง 1 = ดาบกวาด ผู้เล่นเห็นเหมือนเดิม) */
 const Q_SLOT_KEY = "1";
-const ARCHER_HELP = "WASD เดิน · คลิกมอนล็อกยิง · Q/1 สามศร · 2 ผ่าแนว · T ปีกหนุนศร · R ศรพายุเวหา · Esc เลิกล็อก";
+const ARCHER_HELP = "WASD เดิน · คลิกมอนล็อกยิง · 1–8 ใช้สกิลหรือยา · Q ช่อง 1 · K ลากจัดสกิล · Esc เลิกล็อก";
 const RANGED_HELP = "WASD หรือคลิกขวา เดิน · คลิกมอนเพื่อล็อกยิง · Q ตัวใกล้ · Esc เลิกล็อก · Shift พุ่ง · เดินทับเพื่อเก็บของ";
 /** (แชมป์ 1.2.8) ปุ่มที่ทำงานครั้งต่อการกด (ไม่ใช่กดค้าง) · นับจากเหตุการณ์กดลงทั้งหมด ไม่ใช้ JustDown (logic/key-taps.ts) */
 /** (G11.19 แชมป์ ทีม E) O = เปิด/ปิดรายชื่อเพื่อน (ยังไม่มีปุ่มในเมนู HUD) */
@@ -825,7 +825,7 @@ export class FieldScene extends Phaser.Scene {
         this.board?.close();
         if (this.isRanged()) {
           this.releaseRanged();
-          this.volleySuppressed = this.keys.Q.isDown || this.keys.ONE.isDown || this.keys.TWO.isDown;
+          this.volleySuppressed = this.keys.Q.isDown || HOTBAR_KEY_NAMES.some(([name])=>this.keys[name].isDown);
         }
       }
       if (this.auto.active) {
@@ -1172,8 +1172,12 @@ export class FieldScene extends Phaser.Scene {
       else if (e?.kind === "skill" && !this.town) skill ??= this.hotbar.usableSkillAt(key);
     };
     for (const tap of this.keyTaps.takeAll(HOTBAR_TAPS)) {
-      if (this.rangedPlayer()?.archerTrial && (tap === "Q" || tap === Q_SLOT_KEY || tap === "2")) {
-        this.queueArcher(tap === "2" ? "2" : "1");
+      if (this.rangedPlayer()?.archerTrial) {
+        const key = tap==="Q" ? Q_SLOT_KEY : tap;
+        const id = this.hotbar.usableSkillAt(key);
+        if (id) this.queueArcher(id);
+        else if (tap==="Q") this.hud.notice(TH.hotbar.qEmpty,"info");
+        else if (this.potions.slots.entry(key)?.kind==="item") this.potions.useSlot(key);
         continue;
       }
       if (this.isRanged() && (tap === "Q" || (tap === Q_SLOT_KEY && this.hotbar.skillAt(Q_SLOT_KEY)))) {
@@ -1187,7 +1191,6 @@ export class FieldScene extends Phaser.Scene {
     }
     // (G5.19) R T G B Y: สกิลตายตัว ไม่ผูกกับช่องลัด · ในเมืองเงียบเหมือน Q · ยังไม่ได้เรียน = บอกแล้วไม่ส่ง
     for (const tap of this.keyTaps.takeAll(SKILL_TAPS)) {
-      if ((tap === "R" || tap === "T") && this.rangedPlayer()?.archerTrial) { this.queueArcher(tap); continue; }
       const id = SKILL_KEYS.find(([key]) => key === tap)?.[1];
       if (id !== undefined && !this.town && !this.isRanged()) skill ??= this.hotbar.usableSkill(id);
     }
@@ -1196,10 +1199,15 @@ export class FieldScene extends Phaser.Scene {
 
   /** หน้าคูลดาวน์ของสกิลบนแถบลัด · (G5.19) คูลดาวน์แยกท่าตามที่เซิร์ฟเวอร์ยืนยัน */
   private skillCooldownFace(skillId: string): CooldownFace {
+    if (skillId===WING.id) return cooldownFace(Math.min(WING_TIME.cooldownMs,(this.rangedPlayer()?.wingReadyAt ?? 0)-this.serverNow),WING_TIME.cooldownMs);
+    if (skillId===TEMPEST.id) return cooldownFace(this.tempestReady-this.serverNow,ARCHER_TEMPEST.cooldownMs);
+    if (skillId===PIERCE.id) return cooldownFace(this.pierceReady-this.serverNow,ARCHER_PIERCE.cooldownMs);
+    if (skillId===VOLLEY.id || skillId===BRAND.id) return cooldownFace(this.selfAttackUntil-performance.now(),this.rangedPeriod);
     if (!isSkillMove(skillId)) return cooldownFace(0, 0);
     return cooldownFace(this.gate.skillReadyAtServer(skillId) - this.serverNow, getMove(skillId)?.cooldownMs ?? 0);
   }
 
+  private brandQueuedUntil = 0;
   private volleyQueuedUntil = 0;
   private pierceQueuedUntil = 0;
   private pierceReady = 0;
@@ -1207,12 +1215,19 @@ export class FieldScene extends Phaser.Scene {
   private tempestReady = 0;
   private volleySuppressed = false;
   private rangedPeriod: number = ARCHER_BASIC.durationMs;
-  private queueArcher(key: "1" | "2" | "T" | "R") {
+  private holdingArcher(id:string) {
+    const key = this.potions.slots.keyOfSkill(id);
+    if (!key) return false;
+    return (key===Q_SLOT_KEY && this.keys.Q.isDown) ||
+      HOTBAR_KEY_NAMES.some(([name,n])=>key===n && this.keys[name].isDown);
+  }
+
+  private queueArcher(id:string) {
     if (this.town || this.hud.windowOpen?.() || document.hidden) return;
-    if (key === "T") {
+    if (!ARCHER_SKILL_BOOK.has(id) || !this.knownSkillRanks?.[id]) return;
+    if (id === WING.id) {
       const me = this.rangedPlayer();
       if (!me?.archerTrial || me.hp <= 0 || (me.dashUntil ?? 0) > this.serverNow) return;
-      if (!this.knownSkillRanks?.[WING.id]) return this.hud.notice("เรียนปีกหนุนศรในผังสกิลก่อน · กด K", "info");
       if ((me.wingReadyAt ?? 0) > this.serverNow) return;
       if ((this.knownMp ?? 0) < WING.mpCost) return this.hud.notice("มานาไม่พอสำหรับปีกหนุนศร", "info");
       this.link.sendAttack({kind:"skill",skillId:WING.id,requestId:this.newRequestId(),aimX:0,aimY:0});
@@ -1220,19 +1235,15 @@ export class FieldScene extends Phaser.Scene {
     }
     // A fresh down event (or a slot click) ends the suppression of keys held during Esc.
     this.volleySuppressed = false;
-    if (key === "2" && !this.knownSkillRanks?.[PIERCE.id]) {
-      this.hud.notice("เรียนศรผ่าแนวที่หน้าสกิล (K) · ต้องมีสามศรไล่เงา Lv.2", "info");
-      return;
-    }
     const now = performance.now();
-    if (key === "R") {
-      if (!this.knownSkillRanks?.[TEMPEST.id]) return this.hud.notice("เรียนศรพายุเวหาในผังก่อน · กด K", "info");
+    if (id === TEMPEST.id) {
       if (this.serverNow < this.tempestReady) return;
       if ((this.knownMp ?? 0) < TEMPEST.mpCost) return this.hud.notice("มานาไม่พอสำหรับศรพายุเวหา", "info");
     }
-    this.tempestQueuedUntil = key === "R" ? now + 850 : 0;
-    this.pierceQueuedUntil = key === "2" ? now + ARCHER_PIERCE.cooldownMs + 100 : 0;
-    this.volleyQueuedUntil = key === "1" ? now + 850 : 0;
+    this.tempestQueuedUntil = id === TEMPEST.id ? now + 850 : 0;
+    this.pierceQueuedUntil = id === PIERCE.id ? now + ARCHER_PIERCE.cooldownMs + 100 : 0;
+    this.brandQueuedUntil = id === BRAND.id ? now+850 : 0;
+    this.volleyQueuedUntil = id === VOLLEY.id ? now + 850 : 0;
   }
   private rangedLock?: string;
   private rangedReady = 0;
@@ -1269,7 +1280,7 @@ export class FieldScene extends Phaser.Scene {
       this.rangedReady = this.serverNow + Math.max(0, this.selfAttackUntil - performance.now());
     }
     this.rangedLock = undefined;
-    this.tempestQueuedUntil = this.volleyQueuedUntil = this.pierceQueuedUntil = 0;
+    this.brandQueuedUntil = this.tempestQueuedUntil = this.volleyQueuedUntil = this.pierceQueuedUntil = 0;
     this.rangedRequest = undefined;
     this.rangedNearest = false;
   }
@@ -1290,14 +1301,14 @@ export class FieldScene extends Phaser.Scene {
     const player = this.rangedPlayer();
     const archer = player?.archerTrial;
     const reach = archer ? archerRange(player,this.serverNow) : MAGE_RANGE;
-    if (click) this.tempestQueuedUntil = this.volleyQueuedUntil = this.pierceQueuedUntil = 0;
-    const held = this.keys.Q.isDown || this.keys.ONE.isDown;
-    if (!held && !this.keys.TWO.isDown) this.volleySuppressed = false;
+    if (click) this.brandQueuedUntil = this.tempestQueuedUntil = this.volleyQueuedUntil = this.pierceQueuedUntil = 0;
+    if (!this.keys.Q.isDown && !HOTBAR_KEY_NAMES.some(([name])=>this.keys[name].isDown)) this.volleySuppressed = false;
     const manual = archer && !this.volleySuppressed && !this.hud.windowOpen?.() && !document.hidden;
-    const wantsVolley = manual && (now < this.volleyQueuedUntil || held);
-    const wantsPierce = manual && !!this.knownSkillRanks?.[PIERCE.id] && (now < this.pierceQueuedUntil || this.keys.TWO.isDown);
+    const wantsVolley = manual && (now < this.volleyQueuedUntil || this.holdingArcher(VOLLEY.id));
+    const wantsBrand = manual && !!this.knownSkillRanks?.[BRAND.id] && (now < this.brandQueuedUntil || this.holdingArcher(BRAND.id));
+    const wantsPierce = manual && !!this.knownSkillRanks?.[PIERCE.id] && (now < this.pierceQueuedUntil || this.holdingArcher(PIERCE.id));
     const wantsTempest = manual && now < this.tempestQueuedUntil && this.serverNow >= this.tempestReady;
-    if ((wantsTempest || wantsVolley || wantsPierce) && !this.rangedLock && !this.auto.active) this.rangedNearest = true;
+    if ((wantsBrand || wantsTempest || wantsVolley || wantsPierce) && !this.rangedLock && !this.auto.active) this.rangedNearest = true;
     if (click || this.rangedNearest) {
       const nearest = this.rangedNearest;
       this.rangedNearest = false;
@@ -1332,12 +1343,12 @@ export class FieldScene extends Phaser.Scene {
     if (this.serverNow < this.rangedReady) return;
     const requestId = this.newRequestId();
     const buffer = Math.max(0,GAME_RULES.inputBufferMs-TUNING.sendSafetyMs);
-    const requested = wantsTempest ? TEMPEST : wantsPierce && this.serverNow + buffer >= this.pierceReady ? PIERCE : wantsVolley ? VOLLEY : undefined;
+    const requested = wantsTempest ? TEMPEST : wantsPierce && this.serverNow + buffer >= this.pierceReady ? PIERCE : wantsBrand ? BRAND : wantsVolley ? VOLLEY : undefined;
     const skill = requested && (this.knownMp ?? 0) >= requested.mpCost ? requested : undefined;
     if (requested && !skill) hint("มานาไม่พอ · ยิงปกติระหว่างรอฟื้น");
     if (this.link.sendAttack({kind:skill ? "skill" : "basic", ...(skill ? {skillId:skill.id} : {}),
       requestId,targetId:id,aimX:Math.round(target.rx),aimY:Math.round(target.ry)})) {
-      this.volleyQueuedUntil = 0;
+      this.brandQueuedUntil = this.volleyQueuedUntil = 0;
       if (skill === TEMPEST) this.tempestQueuedUntil = 0;
       if (skill === PIERCE) this.pierceQueuedUntil = 0;
       this.rangedRequest = requestId;
@@ -1744,8 +1755,8 @@ export class FieldScene extends Phaser.Scene {
     this.actionActors.set(e.actionId, e.actorId);
     if (this.actionActors.size > ACTION_ACTORS_MAX) this.actionActors.delete(this.actionActors.keys().next().value!);
     const own = e.actorId === this.link.sessionId;
-    if ((e.moveId === MAGE_BASIC.moveId || e.moveId === ARCHER_BASIC.moveId || e.moveId === VOLLEY.id || e.moveId === PIERCE.id || e.moveId === TEMPEST.id) && e.actorKind === "player") {
-      const duration = e.moveId === TEMPEST.id ? ARCHER_TEMPEST.durationMs : e.moveId === PIERCE.id ? ARCHER_PIERCE.durationMs : e.moveId === VOLLEY.id ? ARCHER_VOLLEY.durationMs :
+    if ((e.moveId === MAGE_BASIC.moveId || e.moveId === ARCHER_BASIC.moveId || e.moveId === VOLLEY.id || e.moveId === PIERCE.id || e.moveId === TEMPEST.id || e.moveId === BRAND.id) && e.actorKind === "player") {
+      const duration = e.moveId === BRAND.id ? ARCHER_BRAND.durationMs : e.moveId === TEMPEST.id ? ARCHER_TEMPEST.durationMs : e.moveId === PIERCE.id ? ARCHER_PIERCE.durationMs : e.moveId === VOLLEY.id ? ARCHER_VOLLEY.durationMs :
         e.moveId === ARCHER_BASIC.moveId ? ARCHER_BASIC.durationMs : MAGE_PERIOD_MS;
       if (own) {
         if (e.moveId === TEMPEST.id) this.tempestReady = e.startedAt + ARCHER_TEMPEST.cooldownMs;
@@ -1852,7 +1863,7 @@ export class FieldScene extends Phaser.Scene {
       this.duplicateHitsIgnored++;
       return;
     }
-    this.world.rangedImpact?.(e.actionId, e.hitIndex, e.targetId);
+    this.world.rangedImpact?.(e.actionId, e.hitIndex, e.targetId, e.brand ? { ...e.brand, remaining:Math.max(0,e.brand.until-this.serverNow) } : undefined);
     const onSelf = e.targetId === this.link.sessionId;
     const at = document.hidden ? undefined : onSelf ? this.selfPos() : this.entityPos(e.targetId);
     this.hitLog.push({
@@ -1955,6 +1966,7 @@ export class FieldScene extends Phaser.Scene {
     this.knownMp = g.mp;
     // (ลูกทีม ง เฟส 2) ระดับสกิลใช้ตัดสินว่าสกิลไหนวางบนแถบลัดได้ (เรียนแล้ว)
     this.knownSkillRanks = { ...g.skillRanks };
+    this.potions.slots.syncArcher(this.knownSkillRanks);
     this.hud.setGrowth?.(g);
     this.world.setOwnMp?.(g.mp, g.maxMp);
     this.potions.onGrowth(g); // (ยา MP · ลูกทีม ข) รู้มานาไว้ทาย "full-mp"
@@ -2165,9 +2177,7 @@ export class FieldScene extends Phaser.Scene {
     const left = Math.max(0, this.gate.skillReadyAtServer() - this.serverNow);
     this.hud.setSkillText(left > 0 ? TH.skillWait(formatSeconds(left)) : TH.skillReady, left === 0);
     const wingMs = (mine?.wingUntil ?? 0) - this.serverNow;
-    this.hud.setArcherTimers?.(mine?.archerTrial && !this.town ? (wingMs > 0 ? mine.wingRank : this.knownSkillRanks?.[WING.id]) ?? 0 : 0,
-      wingMs, (mine?.wingReadyAt ?? 0) - this.serverNow,
-      mine?.archerTrial && !this.town ? this.knownSkillRanks?.[TEMPEST.id] ?? 0 : 0, this.tempestReady - this.serverNow);
+    this.hud.setWingStatus?.(mine?.archerTrial && !this.town ? mine.wingRank ?? 0 : 0,wingMs);
     if (this.rangedPlayer()?.archerTrial) this.hud.setCooldown?.("skill1", Math.max(0,this.pierceReady-this.serverNow), ARCHER_PIERCE.cooldownMs);
     else this.hud.setCooldown?.("skill1", left, getMove(GAME_RULES.skillMoveId)?.cooldownMs ?? 0);
     if (this.isRanged()) this.hud.setCooldown?.("basic", Math.max(0, this.selfAttackUntil-now), this.rangedPeriod);

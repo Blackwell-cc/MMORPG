@@ -59,8 +59,22 @@ export const tempestPercent = (rank:number, index:number) =>
 export const tempestDamage = (rank:number, index:number) =>
   Math.round(ARCHER_BASIC.beats[0].damage * tempestPercent(rank,index) / 100);
 
+// G5-c48 • Fire starter. One hit on the lock, one splash per visible neighbour.
+export const BRAND = {
+  id:"archer.brand", codexId:"brand", name:"ศรตีตรา", kind:"active",
+  startRank:1, maxRank:10, needs:null, mpCost:1, inGame:true,
+} as const satisfies SkillDef;
+export const ARCHER_BRAND = {
+  ...ARCHER_BASIC, moveId:BRAND.id, name:BRAND.name, durationMs:600, cooldownMs:0,
+  beats:[{...ARCHER_BASIC.beats[0],atMs:305}],
+} as const satisfies MoveDef;
+export const FIRE_BRAND = { radius:210, targets:4, splashPct:65, markMs:3000 } as const;
+export const brandPercent = (rank:number) => 90 + 2 * Math.max(1, Math.min(rank,BRAND.maxRank));
+export const brandDamage = (rank:number, splash=false) =>
+  Math.round(ARCHER_BASIC.beats[0].damage * brandPercent(rank)/100 * (splash ? FIRE_BRAND.splashPct/100 : 1));
+
 export const ARCHER_SKILL_BOOK: ReadonlyMap<string, SkillDef> = new Map<string, SkillDef>([
-  [VOLLEY.id, VOLLEY], [PIERCE.id, PIERCE], [WING.id, WING], [TEMPEST.id, TEMPEST],
+  [VOLLEY.id, VOLLEY], [PIERCE.id, PIERCE], [WING.id, WING], [TEMPEST.id, TEMPEST], [BRAND.id, BRAND],
 ]);
 export const ARCHER_VOLLEY = {
   ...ARCHER_BASIC, moveId: VOLLEY.id, name: VOLLEY.name, durationMs: 600, cooldownMs: 0,

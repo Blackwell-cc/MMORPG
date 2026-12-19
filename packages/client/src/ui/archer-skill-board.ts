@@ -1,5 +1,5 @@
 // G5.34 · only server-backed skills may be learned. The full G5.39 planner is isolated.
-import { WING, PIERCE, TEMPEST, VOLLEY } from "@upclass/shared/data/archer.ts";
+import { BRAND, WING, PIERCE, TEMPEST, VOLLEY } from "@upclass/shared/data/archer.ts";
 import type { GrowthView } from "../view/renderer.ts";
 import {
   ARCHER_IDS, ARCHER_PATHS, ARCHER_SHARED, ARCHER_SKILLS, archerElement, available,
@@ -12,14 +12,14 @@ import { createSkillFrame, createSkillNode, drawSkillLink } from "./skill-frame.
 import { el } from "./town-panels.ts";
 import "./archer-skill-board.css";
 
-const liveSkills = [VOLLEY, PIERCE, WING, TEMPEST] as const;
+export const liveSkills = [VOLLEY, PIERCE, WING, TEMPEST, BRAND] as const;
 type LiveId = typeof liveSkills[number]["codexId"];
 const isLive = (id: ArcherId) => liveSkills.some(s => s.codexId === id);
 
 // Approved Archer 05 illustration. Only the indicated artwork rectangles are visible.
 // All names, values, paths and controls are live DOM, including the three revised passive names.
 type Rect = readonly [number, number, number, number];
-const ART: Record<Exclude<ArcherId,"tempest">, Rect> = {
+export const ART: Record<Exclude<ArcherId,"tempest">, Rect> = {
   sight: [311,134,100,98], mark: [562,135,104,97], quiver: [818,135,101,98],
   volley: [152,376,109,84], pierce: [418,344,88,69], wing: [815,377,109,83],
   brand: [152,552,109,100], rain: [418,551,88,62], ember: [418,637,88,67], burst: [815,571,109,82],
@@ -84,7 +84,7 @@ export class ArcherSkillBoard {
   private readonly liveNote: HTMLElement;
   private preview = false;
   private pending = false;
-  private ranks: Record<LiveId, number> = { volley: VOLLEY.startRank, pierce: PIERCE.startRank, tempest: TEMPEST.startRank, wing: WING.startRank };
+  private ranks: Record<LiveId, number> = { brand: BRAND.startRank, volley: VOLLEY.startRank, pierce: PIERCE.startRank, tempest: TEMPEST.startRank, wing: WING.startRank };
   private submitted: LiveId = "volley";
   private points = 0;
   private previewState = { plan:initialPlan(), accepted:initialPlan(), budget:budgets[0]! };
@@ -92,7 +92,7 @@ export class ArcherSkillBoard {
   sync(g?: GrowthView) {
     const rank = g?.skillRanks?.[VOLLEY.id];
     if (rank === undefined || g?.skillPoints === undefined) return;
-    const ranks = { volley: rank, pierce: g.skillRanks?.[PIERCE.id] ?? 0, tempest: g.skillRanks?.[TEMPEST.id] ?? 0, wing: g.skillRanks?.[WING.id] ?? 0 };
+    const ranks = { brand:g.skillRanks?.[BRAND.id] ?? 0, volley: rank, pierce: g.skillRanks?.[PIERCE.id] ?? 0, tempest: g.skillRanks?.[TEMPEST.id] ?? 0, wing: g.skillRanks?.[WING.id] ?? 0 };
     const changed = liveSkills.some(s => this.ranks[s.codexId] !== ranks[s.codexId]);
     if (!changed && this.points === g.skillPoints) return;
     const reset = changed || spent(this.plan) - spent(this.accepted) > g.skillPoints;
@@ -105,7 +105,7 @@ export class ArcherSkillBoard {
   }
 
   private loadLive(reset = true) {
-    this.accepted = { ...initialPlan(), brand:0, seed:0, ...this.ranks };
+    this.accepted = { ...initialPlan(), seed:0, ...this.ranks };
     this.plan = reset ? this.accepted : this.plan;
     this.budget = this.points + spent(this.accepted);
   }
@@ -115,11 +115,12 @@ export class ArcherSkillBoard {
     this.pending = false;
     this.loadLive();
     const id = this.submitted;
-    const hint = id === "wing" ? "กด T เพื่อใช้ปีกหนุนศรระหว่างเดินยิง" : `กด ${id === "tempest" ? "R" : id === "pierce" ? "2" : "Q"} เพื่อยิง${ARCHER_SKILLS[id].name}`;
+    const hint = "ลากไอคอนที่เรียนแล้วไปวางช่อง 1–8 ได้";
     this.select(id, ok ? `อัปเป็น Lv. ${this.ranks[id]} แล้ว · ${hint}` : "ยังไม่ได้อัป กรุณาตรวจแต้มอีกครั้ง");
   }
 
-  constructor(stage: HTMLElement, close: () => void, private readonly learn: (ranks: Record<string, number>) => boolean) {
+  constructor(stage: HTMLElement, close: () => void, private readonly learn: (ranks: Record<string, number>) => boolean,
+    private readonly drag?: (skillId:string, e:PointerEvent) => void) {
     const ui = this.ui = createSkillFrame(stage, "ผังสกิลนักธนู", "Archer · คลาส 1", close);
     this.frame = ui.frame;
     this.mode = el("button","skw-nav d2-abs",ui.head);
@@ -147,6 +148,10 @@ export class ArcherSkillBoard {
       const node = createSkillNode(ui.board, id, name, kinds[kind], point.x, point.y);
       icon(node.btn, id, true);
       node.btn.onclick = () => this.select(id);
+      const def = liveSkills.find(s=>s.codexId===id);
+      if (def) node.btn.addEventListener("pointerdown", e => {
+        if (!this.preview && this.ranks[def.codexId]>0) this.drag?.(def.id,e);
+      });
       this.nodes.set(id, { ...node, x: point.x, y: point.y });
     };
     const heading = (name: string, color: string, x: number, y: number) => {
@@ -393,7 +398,7 @@ export class ArcherSkillBoard {
     dt.effect.textContent = skill.effect;
     dt.mana.textContent = passive ? "ไม่ใช้" : TH.skills.manaValue(skill.cost);
     dt.cooldown.textContent = passive ? "—" : skill.cooldown ? `${skill.cooldown} วินาที` : "ไม่มี";
-    dt.cast.textContent = id === "wing" ? "ทันที" : passive ? "อัตโนมัติ" : id === "pierce" || id === "tempest" ? "0.60 วิ/ดอก" : skill.cost < 3 ? "0.60 วิ/ชุด" : "—";
+    dt.cast.textContent = id === "wing" ? "ทันที" : passive ? "อัตโนมัติ" : id === "pierce" || id === "tempest" || id === "brand" ? "0.60 วิ/ดอก" : skill.cost < 3 ? "0.60 วิ/ชุด" : "—";
 
     levels.replaceChildren();
     const heading = el("div", "skw-level-head", levels);
@@ -456,13 +461,10 @@ export class ArcherSkillBoard {
       "ทดลองวางแต้มเท่านั้น · ไม่มีผลต่อการต่อสู้หรือเซฟ");
     if (!this.preview) dt.status.textContent = this.feedback || (closed ? `เปิดแล้ว ${liveSkills.length} สกิล · กด ลองผัง เพื่อดูอีก ${ARCHER_IDS.length-liveSkills.length} ท่า`
       : rank > this.accepted[id] ? "กดยืนยันเพื่อใช้แต้มของตัวละคร · เมื่อยืนยันแล้วคืนไม่ได้"
-      : id === "wing" ? rank ? "กด T หรือคลิกปีกหนุนศรเหนือแถบลัด · ไม่ต้องเลือกเป้า"
-        : available(plan,id) ? "กด + เพื่อเรียนปีกหนุนศร" : "อัปสามศรไล่เงาเป็น Lv. 3 ก่อน · ยืนยันพร้อมกันได้"
-      : id === "tempest" ? rank ? "กด R เพื่อยิงพายุใส่กลุ่มมอนสเตอร์"
-        : available(plan,id) ? "กด + เพื่อเรียนศรพายุเวหา" : "ต้องมีศรผ่าแนวและปีกหนุนศรอย่างละ Lv. 1"
-      : id === "pierce" ? rank ? "กด 2 ค้างเพื่อยิงซ้ำ · ยิงปกติระหว่างรอคูลดาวน์"
-        : available(plan,id) ? "กด + เพื่อเรียนศรผ่าแนว · ใช้ปุ่ม 2" : "อัปสามศรไล่เงาเป็น Lv. 2 ก่อน · ยืนยันพร้อมกันได้"
-      : "กด Q หรือ 1 เพื่อยิง · กดค้างเพื่อยิงต่อเนื่อง · เดินยิงได้");
+      : rank ? "ลากไอคอนไปช่อง 1–8 ได้ · Q ใช้ช่อง 1" + (id==="wing" ? " · บัฟไม่ต้องเลือกเป้า" : id==="tempest" ? "" : " · กดค้างยิงต่อเนื่อง")
+      : available(plan,id) ? "กด + เพื่อเรียน"+skill.name
+      : id === "tempest" ? "ต้องมีศรผ่าแนวและปีกหนุนศรอย่างละ Lv. 1"
+      : "อัปสามศรไล่เงาเป็น Lv. " + (id==="wing" ? 3 : 2) + " ก่อน · ยืนยันพร้อมกันได้");
     dt.btnMain.textContent = addBlock || `+ วางแต้ม Lv. ${rank + 1}`;
     dt.btnCost.textContent = addBlock ? "" : "ใช้ 1 แต้ม";
     dt.btn.disabled = this.pending || !!addBlock;

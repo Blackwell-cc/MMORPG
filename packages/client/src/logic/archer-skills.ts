@@ -1,5 +1,5 @@
 // G5.34 • The planner and the live board share the first skill and its rank curve.
-import { WING, WING_TIME, wingPercent, ARCHER_PIERCE, PIERCE, PIERCE_PATH, piercePercent, TEMPEST, ARCHER_TEMPEST, STORM, tempestPercent, VOLLEY, VOLLEY_ECHO, volleyPercent } from "@upclass/shared/data/archer.ts";
+import { BRAND, FIRE_BRAND, brandPercent, WING, WING_TIME, wingPercent, ARCHER_PIERCE, PIERCE, PIERCE_PATH, piercePercent, TEMPEST, ARCHER_TEMPEST, STORM, tempestPercent, VOLLEY, VOLLEY_ECHO, volleyPercent } from "@upclass/shared/data/archer.ts";
 
 export const ARCHER_PATHS = [
   ["volley", "pierce", "wing", "tempest"],
@@ -55,9 +55,9 @@ export const ARCHER_SKILLS: Record<ArcherId, ArcherSkill> = {
   tempest: { ...group, name:TEMPEST.name, max:TEMPEST.maxRank, cost:TEMPEST.mpCost, cooldown:ARCHER_TEMPEST.cooldownMs/1000,
     effect: `ยิงศรสร้างพายุ ณ จุดที่เล็ง รัศมี ${STORM.radius} หน่วย โจมตีสูงสุด ${STORM.targets} ตัว 3 ระลอกแล้วระเบิดปิดท้าย ออกจากวงจะหลบได้`,
     value: r => `${tempestPercent(r,0)}% × 3 + ${tempestPercent(r,STORM.pulses)}%` },
-  brand: { ...main, name: "ศรตีตรา",
-    effect: "ยิงเป้าเดียวและฝากรอยไหม้ไว้ 3 วินาที ยิงซ้ำเพื่อต่อเวลา รอยไหม้ใช้คู่กับเชื้อใต้เถ้า",
-    value: r => `ดาเมจ ${90+2*r}% ต่อชุด` },
+  brand: { ...main, name:BRAND.name, max:BRAND.maxRank, cost:BRAND.mpCost,
+    effect: `ศรไฟลามไปอีกสูงสุด ${FIRE_BRAND.targets-1} ตัวในรัศมี ${FIRE_BRAND.radius} หน่วย โดนไฟลาม ${FIRE_BRAND.splashPct}% ของดอกหลัก ติดรอยไหม้ 3 วิ ยิงซ้ำต่อเวลา`,
+    value: r => `เป้าหลัก ${brandPercent(r)}% · ไฟลาม ${+(brandPercent(r)*FIRE_BRAND.splashPct/100).toFixed(1)}%` },
   rain: { ...group, name: "ฝนศรสีชาด",
     effect: "ยิงศรตกเป็นวงตรงจุดที่เป้ายืนตอนปล่อย โจมตี 2 ระลอก สูงสุด 4 ตัว",
     value: r => `2 × ${30+2*r}%  ·  รวม ${60+4*r}% ต่อเป้า` },

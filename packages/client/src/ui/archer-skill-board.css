@@ -1,5 +1,5 @@
 /* Archer-specific information on the D2 skill screen. The Warrior stylesheet owns the frame and nodes. */
-.as-frame .as-art, .ahud-wind-key .as-art, .ahud-buff .as-art {display:inline-block;flex:none;background:url('/art/archer-skills/board.png') no-repeat}
+.as-frame .as-art, .ahud-buff .as-art {display:inline-block;flex:none;background:url('/art/archer-skills/board.png') no-repeat}
 .as-frame .skw-node {cursor:pointer}
 .as-frame .skw-node.planned::before {top:0}
 .as-frame .skw-node-name {font-size:14.5px;line-height:17px}

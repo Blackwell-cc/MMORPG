@@ -103,12 +103,10 @@ function hudCss(): string {
 .ahud-anchor>canvas{position:absolute;display:block}
 .ahud-hit{position:absolute;padding:0;margin:0;background:transparent;border:0;border-radius:14%;pointer-events:auto;cursor:pointer;touch-action:manipulation}
 .ahud-hit:hover,.ahud-hit:focus-visible{outline:3px solid #fff2ad;box-shadow:0 0 0 5px #1b5146}
-.ahud-wind-key,.ahud-buff{position:absolute;box-sizing:border-box;width:54px;height:54px;background:#241c39;border:3px solid #f3d08a;border-radius:9px;box-shadow:0 0 0 2px #3d271f,0 3px 4px #162a2a95;color:white;font:800 27px/1 system-ui;pointer-events:auto}
-.ahud-wind-key .as-art,.ahud-buff .as-art{position:absolute;inset:0;border-radius:6px}
-.ahud-wind-key:before,.ahud-buff:before{content:"";position:absolute;inset:0;z-index:1;background:conic-gradient(#170f39a8 var(--shade),transparent 0);border-radius:6px}
-.ahud-wind-key kbd{position:absolute;z-index:2;left:-5px;top:-6px;padding:1px 5px;border-radius:5px;border:1px solid #3f2317;font:800 19px/1 system-ui;background:#ffdf99;color:#40253b}
-.ahud-wind-key b,.ahud-buff b{position:absolute;z-index:2;bottom:0;right:3px;text-shadow:0 2px 2px #160929,2px 0 2px #160929,-2px 0 2px #160929,0 -2px 2px #160929}
-.ahud-wind-key[data-cooling=true] .as-art{filter:saturate(.35)}
+.ahud-buff{position:absolute;box-sizing:border-box;width:54px;height:54px;background:#241c39;border:3px solid #f3d08a;border-radius:9px;box-shadow:0 0 0 2px #3d271f,0 3px 4px #162a2a95;color:white;font:800 27px/1 system-ui;pointer-events:auto}
+.ahud-buff .as-art{position:absolute;inset:0;border-radius:6px}
+.ahud-buff:before{content:"";position:absolute;inset:0;z-index:1;background:conic-gradient(#170f39a8 var(--shade),transparent 0);border-radius:6px}
+.ahud-buff b{position:absolute;z-index:2;bottom:0;right:3px;text-shadow:0 2px 2px #160929,2px 0 2px #160929,-2px 0 2px #160929,0 -2px 2px #160929}
 .ahud-buff{cursor:help;border-color:#a8ffe8;box-shadow:0 0 0 2px #18423d,0 0 10px #9bf8f1}
 .ahud-buff[data-expiring=true]{border-color:#ffcb77;color:#ffeca9}
 .ahud-buff-tip{display:none;position:absolute;left:50%;bottom:calc(100% + 64px);transform:translateX(-50%);border:2px solid #ecc57d;border-radius:12px;box-shadow:0 4px 10px #0005;padding:10px 18px;background:#102b2dfa;color:#b5ffde;font:500 23px/1.42 Prompt,Tahoma,sans-serif;white-space:pre;text-align:center;pointer-events:none}

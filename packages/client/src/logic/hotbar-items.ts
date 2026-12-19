@@ -9,6 +9,7 @@ import { playerSlot } from "./player-slot.ts";
 // - ค่าเริ่มต้น: ช่อง 1 = ดาบกวาด (Q ใช้สกิลช่อง 1 ผู้เล่นเห็นเหมือนเดิม) · 3–7 = ยาที่เคยวางไว้ (ย้ายมาจากที่เก็บเดิม)
 // - ยังไม่มีหน้าต่างสกิลให้ลากกลับ (ทีม ค ทำ) จึงกันสกิลหลุดออกจากแถบ (keepSkills) ไม่งั้นผู้เล่นเสียท่าไปถาวรในเครื่องนี้
 import { consumableOf } from "@upclass/shared/data/consumables.ts";
+import { ARCHER_SKILL_BOOK, VOLLEY, PIERCE, WING, TEMPEST, BRAND } from "@upclass/shared/data/archer.ts";
 import { SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
 import { WARRIOR_SKILL1 } from "@upclass/shared/data/warrior.ts";
 import { cooldownFace, type CooldownFace } from "../art/hud/hud-math.ts";
@@ -47,8 +48,8 @@ export function canAssign(key: string, itemTypeId: string | undefined): key is I
  * (เฟส 2) สกิลนี้วางบนแถบลัดได้ไหม: มีในเกมแล้ว เป็นท่ากดใช้ (ไม่ใช่ติดตัว)
  * ranks = ระดับจากเซิร์ฟเวอร์ (S2C.growth) · ยังไม่รู้ = ไม่ตัดสินเรื่องเรียนแล้วหรือยัง · รู้แล้วต้องมากกว่า 0
  */
-export function isPlaceableSkill(skillId: string | undefined, ranks?: Readonly<Record<string, number>>): boolean {
-  const def = typeof skillId === "string" ? SKILL_BY_ID.get(skillId) : undefined;
+export function isPlaceableSkill(skillId: string | undefined, ranks?: Readonly<Record<string, number>>, archer = false): boolean {
+  const def = typeof skillId === "string" ? (archer ? ARCHER_SKILL_BOOK : SKILL_BY_ID).get(skillId) : undefined;
   if (!def || !def.inGame || def.kind === "passive") return false;
   return ranks === undefined || (ranks[def.id] ?? 0) > 0;
 }
@@ -107,6 +108,27 @@ const sameEntry = (a: HotbarEntry | undefined, b: HotbarEntry) => a !== undefine
  */
 export class HotbarItems {
   private slots: HotbarLayout;
+  private readonly introduced = new Set<string>();
+  get archer() { return this.slot.startsWith("archer."); }
+
+  // Only auto-fill once per unlock. Keep moved/removed skills and never replace a potion.
+  syncArcher(ranks:Readonly<Record<string,number>>) {
+    if (!this.archer || !ranks[VOLLEY.id]) return;
+    let changed = false;
+    const preferred = [VOLLEY,PIERCE,WING,TEMPEST,BRAND];
+    preferred.forEach(({id},i) => {
+      if (!ranks[id] || this.introduced.has(id)) return;
+      if (!this.keyOfSkill(id)) {
+        const base = HOTBAR_KEYS[i]!;
+        const k = !this.slots[base] ? base : [...HOTBAR_KEYS].reverse().find(key=>!this.slots[key]);
+        if (!k) return;
+        this.slots[k] = {kind:"skill",id};
+      }
+      this.introduced.add(id);
+      changed = true;
+    });
+    if (changed) this.save();
+  }
   /**
    * ยังไม่มีหน้าต่างสกิล: สกิลออกจากแถบไม่ได้ (ลากออก วางยาทับ) ย้าย/สลับช่องได้
    * ทีม ค ตั้งเป็น false เมื่อหน้าต่างสกิลลากสกิลกลับมาวางได้แล้ว
@@ -118,6 +140,7 @@ export class HotbarItems {
     private readonly slot = typeof location === "undefined" ? "" : playerSlot(),
   ) {
     this.slots = this.load();
+    if (this.archer) this.keepSkills = false;
   }
 
   /** รหัสยาในช่อง (ช่องสกิล/ว่าง = undefined) · แบบเดิมของร้านยารอบ 2 */
@@ -180,7 +203,7 @@ export class HotbarItems {
    * ทับยาในช่องได้ · ทับสกิลอื่นได้เมื่อ keepSkills ปิด · ranks ดูหัวข้อ isPlaceableSkill
    */
   placeSkill(key: string, skillId: string, ranks?: Readonly<Record<string, number>>): boolean {
-    if (!isHotbarKey(key) || !isPlaceableSkill(skillId, ranks)) return false;
+    if (!isHotbarKey(key) || !isPlaceableSkill(skillId, ranks, this.archer)) return false;
     const e: HotbarEntry = { kind: "skill", id: skillId };
     const here = this.slots[key];
     if (sameEntry(here, e)) return true;
@@ -235,7 +258,7 @@ export class HotbarItems {
     return HOTBAR_KEYS.flatMap((key) => {
       const e = this.slots[key];
       if (e?.kind !== "skill") return [];
-      const name = SKILL_BY_ID.get(e.id)?.name ?? e.id;
+      const name = (this.archer ? ARCHER_SKILL_BOOK : SKILL_BY_ID).get(e.id)?.name ?? e.id;
       return [{ key, skillId: e.id, name, dim: ranks !== undefined && (ranks[e.id] ?? 0) <= 0, cooldown: cooldownOf(e.id) }];
     });
   }
@@ -251,6 +274,13 @@ export class HotbarItems {
     let old: string | null | undefined;
     try {
       raw = this.storage?.getItem(this.layoutKey);
+      if (this.archer) {
+        const seen = parseObject(raw)?.introduced;
+        if (Array.isArray(seen)) for (const id of seen) {
+          if (typeof id==="string" && ARCHER_SKILL_BOOK.has(id)) this.introduced.add(id);
+        }
+        return parseHotbar(raw,true) ?? {};
+      }
       if (this.rangedSlot) return parseHotbar(raw) ?? {};
       if (raw === null || raw === undefined) old = this.storage?.getItem(HOTBAR_ITEMS_KEY);
     } catch {
@@ -261,7 +291,7 @@ export class HotbarItems {
 
   private save(): void {
     try {
-      this.storage?.setItem(this.layoutKey, JSON.stringify(this.slots));
+      this.storage?.setItem(this.layoutKey, JSON.stringify(this.archer ? {...this.slots,introduced:[...this.introduced]} : this.slots));
     } catch {
       // เขียนไม่ได้ (โหมดส่วนตัว พื้นที่เต็ม) = ใช้ได้ในหน้านี้ แต่ไม่จำ
     }
@@ -291,7 +321,7 @@ export function defaultHotbar(oldItemsRaw: string | null | undefined): HotbarLay
  * (เฟส 2) อ่านที่เก็บใหม่ · อ่านไม่ออกเลย = undefined (ใช้ค่าเริ่มต้นแทน)
  * ช่องผิด ของที่อยู่ช่องนั้นไม่ได้ สกิลที่วางไม่ได้ และของซ้ำ (เก็บช่องแรก) ทิ้งไป
  */
-export function parseHotbar(raw: string | null | undefined): HotbarLayout | undefined {
+export function parseHotbar(raw: string | null | undefined, archer = false): HotbarLayout | undefined {
   const data = parseObject(raw);
   if (!data) return undefined;
   const out: HotbarLayout = {};
@@ -301,7 +331,7 @@ export function parseHotbar(raw: string | null | undefined): HotbarLayout | unde
     if (typeof v !== "object" || v === null) continue;
     const { kind, id } = v as { kind?: unknown; id?: unknown };
     if (typeof id !== "string") continue;
-    const ok = kind === "item" ? canAssign(key, id) : kind === "skill" ? isPlaceableSkill(id) : false;
+    const ok = kind === "item" ? canAssign(key, id) : kind === "skill" ? isPlaceableSkill(id,undefined,archer) : false;
     if (!ok || seen.has(`${kind}:${id}`)) continue;
     seen.add(`${kind}:${id}`);
     out[key] = { kind, id } as HotbarEntry;

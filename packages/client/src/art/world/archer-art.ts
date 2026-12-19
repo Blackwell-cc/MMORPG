@@ -1,5 +1,5 @@
 import type { ActionEvent, MageBoltEvent } from "@upclass/shared";
-import { TEMPEST, ARCHER_PIERCE, PIERCE, PIERCE_PATH, ARCHER_BASIC, ARCHER_VOLLEY, VOLLEY, ARCHER_SCALE as scale, ARCHER_SPEED, SHAFT } from "@upclass/shared/data/archer.ts";
+import { BRAND, ARCHER_BRAND, TEMPEST, ARCHER_PIERCE, PIERCE, PIERCE_PATH, ARCHER_BASIC, ARCHER_VOLLEY, VOLLEY, ARCHER_SCALE as scale, ARCHER_SPEED, SHAFT } from "@upclass/shared/data/archer.ts";
 import { AIM_HEIGHT } from "@upclass/shared/data/mage.ts";
 import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import type { WarriorView } from "./warrior.ts";
@@ -7,6 +7,7 @@ import type { SlimeView } from "./slime.ts";
 import type { WorldImages } from "./assets.ts";
 import { outfitLayers } from "./outfit-layers.ts";
 import { drawTempest, type StormFlight, wingGust, windSeal, windDraw, windFlight, windBurst } from "./archer-wind.ts";
+import { FireArt, fireFlight, fireDraw, type FireContact } from "./archer-fire.ts";
 import { UNIT } from "./units.ts";
 
 import archer from "../../../../../previews/archer-stills-v1/a.png?url";
@@ -17,7 +18,7 @@ import idle from "../../../playtest/archer.png?url";
 type Ctx = CanvasRenderingContext2D;
 type Point = { x: number; y: number };
 type Mark = Point & { at: number; angle: number; pierce?: boolean };
-type Body = { wingMs: number; prev?: Point; walked: number; cast?: { target: string; start: number; angle?: number; id: string; volley: boolean; pierce: boolean } };
+type Body = { wingMs: number; prev?: Point; walked: number; cast?: { target: string; start: number; angle?: number; id: string; volley: boolean; pierce: boolean; fire:boolean } };
 type Shot = MageBoltEvent & { origin: Point; d: number; angle: number; last: number; started: number };
 // Rooms without an Archer should not pay to load the animation bundle.
 type Rig = typeof import("./codex/archer/archer.mjs");
@@ -106,6 +107,7 @@ function drawWindArrow(c: Ctx, w: WindArrow, now: number, calm: boolean) {
 // The server owns target, release and damage. Interpolate only the visible shaft.
 export class ArcherArt {
   private bodies = new Map<string, Body>();
+  private fire = new FireArt();
   private storms = new Map<string,StormFlight>();
   private wind = new Map<string, WindArrow>();
   private shots = new Map<string, Shot>();
@@ -140,7 +142,7 @@ export class ArcherArt {
   }
   drawPortrait(c: Ctx, img: WorldImages, bits: number) {
     const art = this.textures;
-    if (!rig || !art?.archer.naturalWidth || !art.hunter.naturalWidth || !art.mantles.naturalWidth) return false;
+    if (!rig || !art || ![art.archer,art.hunter,art.mantles].every(img=>img.complete && img.naturalWidth)) return false;
     const kit = this.kit(rig.defaults.archer, bits);
     art.tailor ??= rig.prepare(art,"forest");
     const images = { ...art, face:img.idle, parts:img.rig, shield:img.wolfShield, outfit03:outfitLayers(img,bits) };
@@ -153,7 +155,8 @@ export class ArcherArt {
       const canvas = document.createElement("canvas");
       canvas.width = 388; canvas.height = 524;
       const stand = this.stand ??= texture(idle);
-      if (!stand.naturalWidth) return;
+      // Cached requests can expose naturalWidth before the PNG is drawable on reload.
+      if (!stand.complete || !stand.naturalWidth) return;
       canvas.getContext("2d")!.drawImage(stand,0,0);
       this.portraitCache = { url: idle, canvas };
     }
@@ -165,7 +168,7 @@ export class ArcherArt {
   }
   cast(e: ActionEvent, start: number) {
     const b = this.bodies.get(e.actorId);
-    if (b && e.targetId) b.cast = { start, target:e.targetId, id:e.actionId, volley:e.moveId === VOLLEY.id, pierce:e.moveId === PIERCE.id || e.moveId === TEMPEST.id };
+    if (b && e.targetId) b.cast = { start, target:e.targetId, id:e.actionId, fire:e.moveId===BRAND.id, volley:e.moveId === VOLLEY.id, pierce:e.moveId === PIERCE.id || e.moveId === TEMPEST.id };
   }
   launch(e: MageBoltEvent, start: number, monsters: Map<string,SlimeView>) {
     if (e.tempest) {
@@ -182,11 +185,17 @@ export class ArcherArt {
     if (!t) return;
     const a = aim(t), angle = Math.atan2(a.y-e.y, a.x-e.x);
     const reach = Math.min(SHAFT,Math.hypot(a.x-e.x,a.y-e.y));
-    if (!e.arrowIndex) this.flashes.push({ x:e.x,y:e.y,at:start,angle });
+    if (!e.fireArrow && !e.arrowIndex) this.flashes.push({ x:e.x,y:e.y,at:start,angle });
     this.shots.set(shotKey(e.actionId, e.arrowIndex ?? 0), { ...e, origin:{x:e.x, y:e.y}, x:e.x+reach*Math.cos(angle), y:e.y+reach*Math.sin(angle),
       d:0, last:start, started:start, angle });
   }
-  contact(action: string, now: number, monsters: Map<string,SlimeView>, hitIndex: number, targetId?: string) {
+  contact(action: string, now: number, monsters: Map<string,SlimeView>, hitIndex: number, targetId?: string, fire?:FireContact) {
+    if (fire && targetId) {
+      const t=monsters.get(targetId);
+      this.shots.delete(shotKey(action,0));
+      if (t) this.fire.impact(targetId,aim(t),fire,now,hitIndex>0);
+      return;
+    }
     if (this.storms.has(action)) return;
     const w = this.wind.get(action);
     if (w) {
@@ -235,19 +244,19 @@ export class ArcherArt {
     const cast = body.cast;
     if (body.wingMs > 0) {
       c.save(); c.translate(p.x,p.y); c.scale(1/UNIT,1/UNIT);
-      wingGust(c, body.wingMs, calm, p.isSelf ? p.walkIntent : p.moving, !!(cast?.pierce || cast?.volley));
+      wingGust(c, body.wingMs, calm, p.isSelf ? p.walkIntent : p.moving, !!(cast?.pierce || cast?.volley || cast?.fire));
       c.restore();
     }
-    if (!cast || !(cast.pierce || cast.volley)) return;
+    if (!cast || !(cast.pierce || cast.volley || cast.fire)) return;
     c.save(); c.translate(p.x,p.y); c.scale(1/UNIT,1/UNIT);
-    windSeal(c,now-cast.start,cast.pierce,calm);
+    windSeal(c,now-cast.start,cast.pierce,calm,cast.fire);
     c.restore();
   }
 
   draw(c: Ctx, img: WorldImages, p: WarriorView, now: number, calm: boolean, monsters: Map<string,SlimeView>) {
     const b = this.bodies.get(p.id)!, art = this.textures!;
     const alive = p.life.kind === "alive";
-    if (b.cast && (!alive || (now-b.cast.start)*1000 >= (b.cast.pierce ? ARCHER_PIERCE : b.cast.volley ? ARCHER_VOLLEY : ARCHER_BASIC).durationMs || p.rigBits & 12)) b.cast = undefined;
+    if (b.cast && (!alive || (now-b.cast.start)*1000 >= (b.cast.fire ? ARCHER_BRAND : b.cast.pierce ? ARCHER_PIERCE : b.cast.volley ? ARCHER_VOLLEY : ARCHER_BASIC).durationMs || p.rigBits & 12)) b.cast = undefined;
     const target = b.cast && monsters.get(b.cast.target);
     const side = target && Math.abs(target.wx-p.wx)>3 ? Math.sign(target.wx-p.wx) : p.facing;
     const moving = alive && (p.isSelf ? p.walkIntent : p.moving);
@@ -274,17 +283,18 @@ export class ArcherArt {
     if (!calm && p.hurt && now-p.hurt.time < .1) c.filter="brightness(1.45)";
     art.tailor ??= prepare(art,"forest");
     const images = { ...art, face:img.idle, parts:img.rig, shield:img.wolfShield, shadow:img.shadow, outfit03:outfitLayers(img,p.rigBits) };
-    const ms = b.cast ? poseAt(Math.max(0,(now-b.cast.start)*1000), b.cast.volley, b.cast.pierce) : 0;
+    const ms = b.cast ? poseAt(Math.max(0,(now-b.cast.start)*1000), b.cast.volley, b.cast.pierce || b.cast.fire) : 0;
     const targets = target && b.cast ? [{id:b.cast.target,x:target.wx,cy:aim(target).y}] : [];
     const pose = skeleton({kit,hero:{...b.prev,side},targets,moving,time:now*1000,gait:"jog",walked:b.walked,cast:b.cast},ms);
     if (b.cast) {
       if (ms>=free) b.cast.angle=pose.elevation;
       player(c,images,{pose,gear:kit,k,side});
-      if (b.cast.pierce && pose.serving && ms<free) {
+      if ((b.cast.pierce || b.cast.fire) && pose.serving && ms<free) {
         const grip=pose.serving;
         c.save(); c.translate(side*k*grip.x,k*grip.y); c.scale(side/UNIT,1/UNIT);
         c.rotate(grip.a*Math.PI/180);
-        windDraw(c,(now-b.cast.start)*1000/ARCHER_PIERCE.beats[0].atMs,calm);
+        if (b.cast.fire) fireDraw(c,(now-b.cast.start)*1000/ARCHER_BRAND.beats[0].atMs,calm);
+        else windDraw(c,(now-b.cast.start)*1000/ARCHER_PIERCE.beats[0].atMs,calm);
         c.restore();
       }
     } else actor(c,images,"archer",kit,0,0,k,side,true,{pose});
@@ -292,12 +302,16 @@ export class ArcherArt {
   }
 
   front(c: Ctx, now: number, calm: boolean, monsters: Map<string,SlimeView>) {
-    if (!rig || (!this.shots.size && !this.storms.size && !this.wind.size && !this.flashes.length && !this.impacts.length && !this.forks.length)) return;
+    if (!rig || (!this.fire.active && !this.shots.size && !this.storms.size && !this.wind.size && !this.flashes.length && !this.impacts.length && !this.forks.length)) return;
     const { arrow, release, strike, wake } = rig;
     c.save(); c.scale(1/UNIT,1/UNIT);
     const local = (b:Point & {angle:number}, unit=scale) => {
       c.save(); c.translate(b.x,b.y); c.rotate(b.angle); c.scale(unit,unit);
     };
+    if (this.fire.active) this.fire.draw(c,now,calm,id=>{
+      const m=monsters.get(id);
+      return m && m.hp>0 ? aim(m) : undefined;
+    });
     for (const storm of this.storms.values()) drawTempest(c,storm,now,calm,false);
     for (const [id,flight] of this.wind) {
       if (!drawWindArrow(c,flight,now,calm)) this.wind.delete(id);
@@ -331,6 +345,10 @@ export class ArcherArt {
       if (d>.01) b.angle = Math.atan2(dy,dx);
       b.x += step*Math.cos(b.angle); b.y += step*Math.sin(b.angle); b.d += step;
       if (target.hp<=0) continue;
+      if (b.fireArrow) {
+        local(b,1); fireFlight(c,b.d,now-b.started,calm); c.restore();
+        continue;
+      }
       local(b);
       if (b.arrowIndex !== undefined) {
         // Twin wind trails peel away on launch and converge on the locked target.
