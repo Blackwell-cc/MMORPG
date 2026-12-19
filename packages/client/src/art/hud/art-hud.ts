@@ -49,6 +49,7 @@ import { pointBadges } from "../../logic/hud-points.ts";
 import { SkillWindow } from "../../ui/skill-window.ts";
 import { D2Shop } from "../../ui/shop-d2.ts";
 import { HotbarDrag, isItemSource, itemIconImage, type DragSource } from "../../ui/hotbar-drag.ts";
+import { VOLLEY, PIERCE } from "@upclass/shared/data/archer.ts";
 import { canAssign, HOTBAR_KEYS, type ItemSlotFace, type SkillSlotFace } from "../../logic/hotbar-items.ts";
 import { HUD_ASSETS, ensureHudStyle, hudFontsReady, hudImage, mapArt, type HudAsset } from "./assets.ts";
 import { mapPictureBitmap, hasMapPicture } from "../ui/map-picture.ts";
@@ -366,6 +367,11 @@ export class ArtHud implements HudView {
   private itemDropHandler: ((drop: { from: string; itemTypeId: string; to: string | undefined }) => void) | undefined;
   private readonly itemDrag: HotbarDrag;
   /** (ลูกทีม ง เฟส 2) สกิลบนช่อง 1–8 ตามปุ่ม · ฉากส่งมาทุกเฟรม (วาดใหม่เมื่อเปลี่ยน) */
+  private volleyRank = 0;
+  private volleyIcon?: HTMLImageElement;
+  private pierceRank = 0;
+  private archerPress?: (key: "1" | "2") => void;
+  onArcherSkill(handler: (key: "1" | "2") => void) { this.archerPress = handler; }
   private skillFaces = new Map<string, SkillSlotFace>();
   private skillFacesKey = "";
   private skillDropHandler: ((drop: { from: string; skillId: string; to: string | undefined }) => void) | undefined;
@@ -581,6 +587,29 @@ export class ArtHud implements HudView {
     // (G4.4 · แชมป์) หน้าต่างตัวละคร V88 ใช้ทั้งก้อน (MP Job Lv ค่าสเตตัส) · ส่งต่อก่อนเช็กว่า HUD เปลี่ยนไหม
     this.v88.setGrowth(g);
     this.skillWindow.setGrowth(g);
+    const pierce = g.skillRanks?.[PIERCE.id] ?? 0;
+    if (pierce !== this.pierceRank) {
+      this.pierceRank = pierce;
+      const i = SLOTS.findIndex(d => d.kind === "slot" && d.key === "2");
+      const slot = SLOTS[i];
+      if (slot) this.slotButtons[i]?.setAttribute("aria-label", pierce
+        ? `${PIERCE.name} Lv. ${pierce} · 2` : `${slot.name} · ${slot.hint}`);
+      this.hotbarDirty = true;
+    }
+    const rank = g.skillRanks?.[VOLLEY.id] ?? 0;
+    if (rank !== this.volleyRank) {
+      this.volleyRank = rank;
+      const i = SLOTS.findIndex(d => d.kind === "slot" && d.key === QUICK_SKILL_KEY);
+      const slot = SLOTS[i];
+      if (slot) this.slotButtons[i]?.setAttribute("aria-label", rank
+        ? `${VOLLEY.name} Lv. ${rank} · Q หรือ 1` : `${slot.name} · ${slot.hint}`);
+      this.hotbarDirty = true;
+      if (rank && !this.volleyIcon) {
+        this.volleyIcon = new Image();
+        this.volleyIcon.onload = () => { this.hotbarDirty = true; };
+        this.volleyIcon.src = (import.meta.env?.BASE_URL ?? "/") + "art/archer-skills/board.png";
+      }
+    }
     this.points = { statPoints: g.statPoints, skillPoints: g.skillPoints };
     this.refreshBadges();
     const o = this.growth;
@@ -630,6 +659,10 @@ export class ArtHud implements HudView {
 
   /** (ลูกทีม ง เฟส 2) หน้าช่องสกิล 1–8 · วาดใหม่เมื่อเปลี่ยน (คูลดาวน์เปลี่ยนทุกเฟรมระหว่างนับ) */
   setSkillSlots(faces: SkillSlotFace[]): void {
+    if (this.volleyRank) {
+      faces = [{ key:"1", skillId:VOLLEY.id, name:VOLLEY.name, dim:false, cooldown:this.cooldowns.basic }];
+      if (this.pierceRank) faces.push({ key:"2", skillId:PIERCE.id, name:PIERCE.name, dim:false, cooldown:this.cooldowns.skill1 });
+    }
     const key = faces.map((f) => `${f.key}|${f.skillId}|${f.dim ? 1 : 0}|${cooldownKey(f.cooldown)}`).join(";");
     if (key === this.skillFacesKey) return;
     this.skillFacesKey = key;
@@ -891,12 +924,12 @@ export class ArtHud implements HudView {
         this.v88.toggle();
         return;
       case "skills":
-        if (this.stats?.rangedPortrait) return this.notice(this.stats.rangedPortrait.job + " · คลิกมอนสเตอร์เพื่อยิง หรือกด Q เลือกตัวใกล้สุด", "info");
+        if (this.stats?.equipmentClass === "mage" || this.stats?.rangedPortrait?.job === "Mage") return this.notice("Mage · คลิกมอนสเตอร์เพื่อยิง หรือกด Q เลือกตัวใกล้สุด", "info");
         // ผังสกิลกว้างเกือบเต็มจอ: ปิดหน้าต่างอื่นก่อน (ร้านที่เปิดอยู่ปิดด้วย เหมือนตั้งค่า)
         this.settingsWindow.close();
         this.shopD2.close();
         this.v88.close();
-        this.skillWindow.toggle();
+        this.skillWindow.toggle(this.stats?.equipmentClass === "archer" || this.stats?.rangedPortrait?.job === "Archer");
         return;
       case "settings":
         if (this.settingsWindow.isOpen) this.settingsWindow.close();
@@ -934,7 +967,7 @@ export class ArtHud implements HudView {
 
   /** (G15.25) ป้ายแต้มจากเซิร์ฟเวอร์ · Mage ยังไม่มีผังสกิล จึงไม่ขึ้นป้ายบนปุ่มสกิล */
   private refreshBadges(): void {
-    this.badges.set(pointBadges(this.points, !this.stats?.rangedPortrait));
+    this.badges.set(pointBadges(this.points, !!this.volleyRank || !this.stats?.rangedPortrait));
   }
 
   /** (G11.12 แชมป์ ทีม E) ขนาด HUD ตอนนี้ ให้กรอบปาร์ตี้ */
@@ -1251,7 +1284,11 @@ export class ArtHud implements HudView {
     c.globalAlpha = base;
     if (skill) {
       c.globalAlpha = skill.dim ? base * 0.4 : base;
-      if (this.stats?.rangedPortrait) (this.stats.rangedPortrait.job === "Archer" ? paintArrow : paintSpell)(c,x+34,y+34,62);
+      if (skill.skillId === PIERCE.id && this.volleyIcon?.naturalWidth) {
+        c.drawImage(this.volleyIcon,418,344,88,69,x+5,y+5,58,58);
+      } else if (skill.skillId === VOLLEY.id && this.volleyIcon?.naturalWidth) {
+        c.drawImage(this.volleyIcon,152,376,109,84,x+5,y+5,58,58);
+      } else if (this.stats?.rangedPortrait) (this.stats.rangedPortrait.job === "Archer" ? paintArrow : paintSpell)(c,x+34,y+34,62);
       else this.drawSkillArt(c, P, skill.skillId, x, y);
       c.globalAlpha = base;
     }
@@ -1313,6 +1350,7 @@ export class ArtHud implements HudView {
       b.dataset.key = d.key;
       b.addEventListener("pointerdown", (e) => {
         const skill = this.skillFaces.get(d.key);
+        if (skill?.skillId === VOLLEY.id || skill?.skillId === PIERCE.id) return;
         if (skill) {
           this.itemDrag.begin(e, { from: "skillSlot", key: d.key, skillId: skill.skillId });
           return;
@@ -1331,7 +1369,13 @@ export class ArtHud implements HudView {
     });
     b.addEventListener("focus", show);
     b.addEventListener("blur", hide);
-    b.addEventListener("click", show);
+    b.addEventListener("click", () => {
+      if (this.volleyRank && this.combat && d.kind === "slot" && d.key === QUICK_SKILL_KEY) {
+        this.archerPress?.("1");
+      } else if (this.pierceRank && this.combat && d.kind === "slot" && d.key === "2") {
+        this.archerPress?.("2");
+      } else show();
+    });
   }
 
   /** (เฟส 2) ปล่อยของที่ลาก: ยาไปทางเดิมของร้านยา · สกิลไปทางใหม่ (from "skill" = หน้าต่างสกิล อื่น ๆ = ปุ่มช่องเดิม) */
@@ -1378,6 +1422,14 @@ export class ArtHud implements HudView {
     if (this.stats?.rangedPortrait && (d.kind === "basic" || (d.kind === "slot" && this.skillFaces.has(d.key)))) {
       name.textContent = this.stats.rangedPortrait.job === "Archer" ? "ลูกศรแสงขาว" : "ลูกพลังเวท";
       hint.textContent = "คลิกมอนสเตอร์เพื่อล็อกยิง · Q เลือกตัวใกล้ · Esc เลิกล็อก";
+    }
+    if (this.volleyRank && d.kind === "slot" && d.key === QUICK_SKILL_KEY) {
+      name.textContent = VOLLEY.name + " · Lv. " + this.volleyRank;
+      hint.textContent = "Q หรือ 1 · กดค้างเพื่อยิงต่อเนื่อง · 1 MP ต่อชุด";
+    }
+    if (this.pierceRank && d.kind === "slot" && d.key === "2") {
+      name.textContent = PIERCE.name + " · Lv. " + this.pierceRank;
+      hint.textContent = "2 · ยิงทะลุ 4 ตัว · 2 MP · รอ 1.2 วิ";
     }
     this.tip.replaceChildren(name, hint);
     const box = d.box;
