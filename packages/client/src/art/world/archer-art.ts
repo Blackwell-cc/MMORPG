@@ -193,7 +193,7 @@ export class ArcherArt {
     if (fire && targetId) {
       const t=monsters.get(targetId);
       this.shots.delete(shotKey(action,0));
-      if (t) this.fire.impact(targetId,aim(t),fire,now,hitIndex>0);
+      this.fire.impact(targetId,t ? aim(t) : undefined,fire,now,hitIndex>0);
       return;
     }
     if (this.storms.has(action)) return;

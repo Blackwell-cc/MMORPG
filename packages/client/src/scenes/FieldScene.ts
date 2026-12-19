@@ -1202,12 +1202,14 @@ export class FieldScene extends Phaser.Scene {
     if (skillId===WING.id) return cooldownFace(Math.min(WING_TIME.cooldownMs,(this.rangedPlayer()?.wingReadyAt ?? 0)-this.serverNow),WING_TIME.cooldownMs);
     if (skillId===TEMPEST.id) return cooldownFace(this.tempestReady-this.serverNow,ARCHER_TEMPEST.cooldownMs);
     if (skillId===PIERCE.id) return cooldownFace(this.pierceReady-this.serverNow,ARCHER_PIERCE.cooldownMs);
-    if (skillId===VOLLEY.id || skillId===BRAND.id) return cooldownFace(this.selfAttackUntil-performance.now(),this.rangedPeriod);
+    if (skillId===BRAND.id) return cooldownFace(this.brandReady-this.serverNow,ARCHER_BRAND.cooldownMs);
+    if (skillId===VOLLEY.id) return cooldownFace(this.selfAttackUntil-performance.now(),this.rangedPeriod);
     if (!isSkillMove(skillId)) return cooldownFace(0, 0);
     return cooldownFace(this.gate.skillReadyAtServer(skillId) - this.serverNow, getMove(skillId)?.cooldownMs ?? 0);
   }
 
   private brandQueuedUntil = 0;
+  private brandReady = 0;
   private volleyQueuedUntil = 0;
   private pierceQueuedUntil = 0;
   private pierceReady = 0;
@@ -1233,6 +1235,7 @@ export class FieldScene extends Phaser.Scene {
       this.link.sendAttack({kind:"skill",skillId:WING.id,requestId:this.newRequestId(),aimX:0,aimY:0});
       return;
     }
+    if (id === BRAND.id && this.serverNow + GAME_RULES.inputBufferMs < this.brandReady) return;
     // A fresh down event (or a slot click) ends the suppression of keys held during Esc.
     this.volleySuppressed = false;
     const now = performance.now();
@@ -1341,9 +1344,14 @@ export class FieldScene extends Phaser.Scene {
       return this.releaseRanged();
     }
     if (this.serverNow < this.rangedReady) return;
-    const requestId = this.newRequestId();
     const buffer = Math.max(0,GAME_RULES.inputBufferMs-TUNING.sendSafetyMs);
-    const requested = wantsTempest ? TEMPEST : wantsPierce && this.serverNow + buffer >= this.pierceReady ? PIERCE : wantsBrand ? BRAND : wantsVolley ? VOLLEY : undefined;
+    // Fill the gap with normal shots, but don't start one that would delay the next explosion.
+    const untilFire = this.brandReady-this.serverNow;
+    const requested = wantsTempest ? TEMPEST
+      : wantsPierce && this.serverNow + buffer >= this.pierceReady ? PIERCE
+      : wantsBrand && untilFire <= buffer ? BRAND : wantsVolley ? VOLLEY : undefined;
+    if (wantsBrand && !requested && untilFire < ARCHER_BASIC.durationMs && (this.knownMp ?? 0) >= BRAND.mpCost) return;
+    const requestId = this.newRequestId();
     const skill = requested && (this.knownMp ?? 0) >= requested.mpCost ? requested : undefined;
     if (requested && !skill) hint("มานาไม่พอ · ยิงปกติระหว่างรอฟื้น");
     if (this.link.sendAttack({kind:skill ? "skill" : "basic", ...(skill ? {skillId:skill.id} : {}),
@@ -1759,6 +1767,7 @@ export class FieldScene extends Phaser.Scene {
       const duration = e.moveId === BRAND.id ? ARCHER_BRAND.durationMs : e.moveId === TEMPEST.id ? ARCHER_TEMPEST.durationMs : e.moveId === PIERCE.id ? ARCHER_PIERCE.durationMs : e.moveId === VOLLEY.id ? ARCHER_VOLLEY.durationMs :
         e.moveId === ARCHER_BASIC.moveId ? ARCHER_BASIC.durationMs : MAGE_PERIOD_MS;
       if (own) {
+        if (e.moveId === BRAND.id) this.brandReady = e.startedAt + ARCHER_BRAND.cooldownMs;
         if (e.moveId === TEMPEST.id) this.tempestReady = e.startedAt + ARCHER_TEMPEST.cooldownMs;
         if (e.moveId === PIERCE.id) this.pierceReady = e.startedAt + ARCHER_PIERCE.cooldownMs;
         this.rangedPeriod = duration;
@@ -2087,7 +2096,7 @@ export class FieldScene extends Phaser.Scene {
 
   private clearWorld(): void {
     this.releaseRanged();
-    this.rangedReady = this.pierceReady = this.tempestReady = 0;
+    this.rangedReady = this.brandReady = this.pierceReady = this.tempestReady = 0;
     this.self?.sprite.destroy();
     this.self = undefined;
     for (const r of this.others.values()) r.sprite.destroy();

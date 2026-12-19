@@ -22,7 +22,7 @@ type Rect = readonly [number, number, number, number];
 export const ART: Record<Exclude<ArcherId,"tempest">, Rect> = {
   sight: [311,134,100,98], mark: [562,135,104,97], quiver: [818,135,101,98],
   volley: [152,376,109,84], pierce: [418,344,88,69], wing: [815,377,109,83],
-  brand: [152,552,109,100], rain: [418,551,88,62], ember: [418,637,88,67], burst: [815,571,109,82],
+  brand: [153,572,106,82], rain: [418,551,88,62], ember: [418,637,88,67], burst: [815,571,109,82],
   seed: [152,751,109,79], thorns: [418,738,88,57], dew: [418,819,88,69], roots: [815,751,109,79],
 };
 
@@ -398,7 +398,9 @@ export class ArcherSkillBoard {
     dt.effect.textContent = skill.effect;
     dt.mana.textContent = passive ? "ไม่ใช้" : TH.skills.manaValue(skill.cost);
     dt.cooldown.textContent = passive ? "—" : skill.cooldown ? `${skill.cooldown} วินาที` : "ไม่มี";
-    dt.cast.textContent = id === "wing" ? "ทันที" : passive ? "อัตโนมัติ" : id === "pierce" || id === "tempest" || id === "brand" ? "0.60 วิ/ดอก" : skill.cost < 3 ? "0.60 วิ/ชุด" : "—";
+    dt.cast.textContent = passive ? "อัตโนมัติ" : id === "wing" ? "ทันที"
+      : id === "pierce" || id === "tempest" || id === "brand" ? "0.60 วิ/ดอก"
+      : skill.kind === "กดใช้" && id !== "roots" ? "0.60 วิ/ชุด" : "—";
 
     levels.replaceChildren();
     const heading = el("div", "skw-level-head", levels);

@@ -1,3 +1,6 @@
+import { ARCHER_SKILL_BOOK, ARCHER_BRAND, ARCHER_VOLLEY, VOLLEY, BRAND } from "@upclass/shared/data/archer.ts";
+import { regenMp, skillMpCost } from "@upclass/shared/rules/mana.ts";
+import { GROWTH } from "@upclass/shared/data/growth.ts";
 import { buffTime } from "../src/logic/buff-time.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -98,4 +101,29 @@ test("Archer • badges identify all three paths and shared prerequisites use an
 test("Buff time fits a square, counts down and disappears on expiry",()=>{
   assert.deepEqual([7200000,3600000,3599999,120000,60000,59000,5100,1000,1,0,-10].map(buffTime),
     ["2H","1H","59M","2M","1M","59","6","1","1","",""]);
+});
+
+test("Archer MP • board follows server costs, passives and normal arrows stay free",()=>{
+  for(const skill of ARCHER_SKILL_BOOK.values()){
+    const id=skill.codexId as ArcherId;
+    assert.equal(ARCHER_SKILLS[id].cost, skillMpCost(skill.id));
+  }
+  for(const skill of Object.values(ARCHER_SKILLS)){
+    assert.equal(skill.cost===0,skill.kind==="ติดตัว");
+  }
+  assert.equal(skillMpCost("archer.basic"),0);
+  assert.equal(ARCHER_SKILLS.brand.cooldown,ARCHER_BRAND.cooldownMs/1000);
+});
+
+test("Archer MP • sustained shooting outpaces regeneration from a full starting pool",()=>{
+  for(const [id,period] of [[BRAND.id,ARCHER_BRAND.cooldownMs],[VOLLEY.id,ARCHER_VOLLEY.durationMs]] as const){
+    const cost=skillMpCost(id);
+    let pool={mp:Number(GROWTH.mp.max),carry:0}, casts=0;
+    while(pool.mp>=cost && casts<100){
+      pool=regenMp(pool.mp-cost,GROWTH.mp.max,pool.carry,period);
+      casts++;
+    }
+    assert.ok(casts*period>=18000 && casts*period<=30000);
+    assert.ok(pool.mp<cost);
+  }
 });

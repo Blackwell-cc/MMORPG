@@ -926,7 +926,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       const m = target!;
       const move = brand ? ARCHER_BRAND : tempest ? ARCHER_TEMPEST : pierce ? ARCHER_PIERCE : volley ? ARCHER_VOLLEY : p.archerTrial ? ARCHER_BASIC : MAGE_BASIC;
       const rank = volley || pierce || tempest ? this.skillRank(rt, move.moveId) : 0;
-      if (pierce || tempest) rt.skillReadyAt.set(move.moveId, startAt + move.cooldownMs);
+      if (msg.kind === "skill" && move.cooldownMs > 0) rt.skillReadyAt.set(move.moveId, startAt + move.cooldownMs);
       p.facing = angleTo(p, m.state);
       rt.actionEndsAt = startAt + move.durationMs;
       event.moveId = move.moveId;
@@ -1046,9 +1046,9 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     });
   }
 
-  private resolveBrand(rt:PlayerRuntime, lock:MonsterBrain, h:PendingHit, rank:number) {
+  private detonateBrand(rt:PlayerRuntime, lock:MonsterBrain, h:PendingHit, rank:number) {
     const fireOrigin = {x:lock.state.x,y:lock.state.y};
-    // Snapshot before applying damage so a lethal primary hit still spreads the flame.
+    // Lock the blast centre and all victims on impact, before the first kill or knockback.
     const nearby = [...this.monsterBrains.values()].filter(m =>
       m !== lock && m.alive && !m.shielded && distance(fireOrigin,m.state) <= FIRE_BRAND.radius &&
       lineOfSight(this.cfg.sight,fireOrigin,m.state))
@@ -1142,7 +1142,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       h.at = this.now;
       if (result === "fly") this.pendingHits.push(h);
       if (result === "hit") {
-        if (h.fireRank) return this.resolveBrand(rt,m,h,h.fireRank);
+        if (h.fireRank) return this.detonateBrand(rt,m,h,h.fireRank);
         if (h.windRank && h.hitIndex === 0) this.splitVolley(rt, m, h, h.windRank);
         this.hitMonster(rt, m, h);
       }

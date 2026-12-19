@@ -51,7 +51,7 @@ import { D2Shop } from "../../ui/shop-d2.ts";
 import { HotbarDrag, isItemSource, itemIconImage, type DragSource } from "../../ui/hotbar-drag.ts";
 import { ART as archerArt, liveSkills as archerSkills, setArcherIcon } from "../../ui/archer-skill-board.ts";
 import { buffTime } from "../../logic/buff-time.ts";
-import { BRAND, WING, WING_TIME, wingPercent, TEMPEST, ARCHER_TEMPEST, STORM, VOLLEY, PIERCE, PIERCE_PATH, ARCHER_PIERCE } from "@upclass/shared/data/archer.ts";
+import { BRAND, ARCHER_BRAND, FIRE_BRAND, WING, WING_TIME, wingPercent, TEMPEST, ARCHER_TEMPEST, STORM, VOLLEY, PIERCE, PIERCE_PATH, ARCHER_PIERCE } from "@upclass/shared/data/archer.ts";
 import { canAssign, HOTBAR_KEYS, type ItemSlotFace, type SkillSlotFace } from "../../logic/hotbar-items.ts";
 import { HUD_ASSETS, ensureHudStyle, hudFontsReady, hudImage, mapArt, type HudAsset } from "./assets.ts";
 import { mapPictureBitmap, hasMapPicture } from "../ui/map-picture.ts";
@@ -1462,7 +1462,7 @@ export class ArtHud implements HudView {
         const info = def.id===WING.id ? `ระยะยิงและความเร็วเดิน +${wingPercent(rank)}% นาน 6 วิ`
           : def.id===TEMPEST.id ? `พายุสูงสุด ${STORM.targets} ตัว · รอ ${ARCHER_TEMPEST.cooldownMs/1000} วิ`
           : def.id===PIERCE.id ? `ทะลุ ${PIERCE_PATH.targets} ตัว · รอ ${ARCHER_PIERCE.cooldownMs/1000} วิ`
-          : def.id===BRAND.id ? "ไฟลามอีก 3 ตัว · รอยไหม้ 3 วิ" : "กดค้างเพื่อยิงต่อเนื่อง";
+          : def.id===BRAND.id ? `ระเบิดสูงสุด ${FIRE_BRAND.targets} ตัว · รอ ${ARCHER_BRAND.cooldownMs/1000} วิ` : "กดค้างเพื่อยิงต่อเนื่อง";
         name.textContent = def.name + " · Lv. " + rank;
         hint.textContent = `${d.key==="1" ? "Q หรือ 1" : d.key} · ${info} · ${def.mpCost} MP`;
       }

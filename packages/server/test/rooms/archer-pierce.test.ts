@@ -2,7 +2,7 @@ import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import type { ColyseusTestServer } from "@colyseus/testing";
 import { C2S, S2C, FIRST_MAP, type LearnSkillsResult, type MageBoltEvent } from "@upclass/shared";
-import { BRAND, FIRE_BRAND, brandDamage, PIERCE, PIERCE_PATH, VOLLEY, WING, WING_TIME, TEMPEST, STORM, ARCHER_TEMPEST, tempestDamage, tempestPercent, pierceDamage, piercePercent, volleyDamage } from "@upclass/shared/data/archer.ts";
+import { ARCHER_BRAND, BRAND, FIRE_BRAND, brandDamage, PIERCE, PIERCE_PATH, VOLLEY, WING, WING_TIME, TEMPEST, STORM, ARCHER_TEMPEST, tempestDamage, tempestPercent, pierceDamage, piercePercent, volleyDamage } from "@upclass/shared/data/archer.ts";
 import { emptyCollisionWorld, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { createServer } from "../../src/app.ts";
 import { GrowthSeat } from "../../src/growth/room-growth.ts";
@@ -140,18 +140,18 @@ test("Wide wind catches staggered targets at either edge, missing one unit past 
   assert.ok(p.hits.every(h=>h.damage>20));
 });
 
-test("Pierce uses 8 MP once per cast and refuses 7 MP without a projectile",async()=>{
+test("Pierce pays once per cast and refuses insufficient MP without a projectile",async()=>{
   const {room,p}=await field([at(1330)]);
   await p.learn(ranks);
   const seat=room["runtimes"].get(p.sessionId)!;
-  seat.growth.mp=7;
+  seat.growth.mp=PIERCE.mpCost-1;
   await shoot(room,p);
   await until(()=>p.rejected.length>0);
   assert.equal(p.rejected.at(-1)!.reason,"no-mp");
-  assert.equal(seat.growth.mp,7);
+  assert.equal(seat.growth.mp,PIERCE.mpCost-1);
   assert.equal(p.bolts.length,0);
   assert.equal(p.actions.length,0);
-  seat.growth.mp=8;
+  seat.growth.mp=PIERCE.mpCost;
   await shoot(room,p);
   await until(()=>p.actions.length===1);
   assert.equal(seat.growth.mp,0);
@@ -183,7 +183,7 @@ test("Wing is self-only, requires Volley 3 and never stacks or double-charges",a
   assert.equal((await p.learn({[VOLLEY.id]:2,[WING.id]:1})).reason,"needs-prerequisite");
   assert.equal((await p.learn({...wingRanks,[WING.id]:4})).reason,"over-cap");
   assert.equal((await p.learn(wingRanks)).spent,6);
-  g.mp=2;
+  g.mp=WING.mpCost-1;
   await castWing(room,p);
   await until(()=>p.rejected.length===2);
   assert.equal(p.rejected[1]!.reason,"no-mp");
@@ -194,7 +194,7 @@ test("Wing is self-only, requires Volley 3 and never stacks or double-charges",a
   await castWing(room,p,id);
   const start=me.wingUntil-WING_TIME.durationMs;
   assert.equal(me.wingReadyAt-start,10000);
-  assert.equal(g.mp,17);
+  assert.equal(g.mp,20-WING.mpCost);
   assert.equal(me.wingRank,3);
   assert.equal(room.state.players.get(other.sessionId)!.wingUntil,0);
   assert.equal(p.bolts.length,0);
@@ -284,18 +284,18 @@ test("Tempest requires both siblings, a lock and MP. Cannot pay twice or bypass 
   const rt=room["runtimes"].get(p.sessionId)!;
   assert.equal((await p.learn({...windRanks,[TEMPEST.id]:1})).reason,"needs-prerequisite");
   assert.equal((await p.learn(ultRanks)).spent,9);
-  rt.growth.mp=11;
+  rt.growth.mp=TEMPEST.mpCost-1;
   await stormShot(room,p);
   await until(()=>p.rejected.length===1);
-  assert.equal(rt.growth.mp,11);
-  rt.growth.mp=25;
+  assert.equal(rt.growth.mp,TEMPEST.mpCost-1);
+  rt.growth.mp=2*TEMPEST.mpCost;
   await stormShot(room,p,newRequestId(),"missing");
   await until(()=>p.rejected.length===2);
-  assert.equal(rt.growth.mp,25);
+  assert.equal(rt.growth.mp,2*TEMPEST.mpCost);
   const id=newRequestId();
   await stormShot(room,p,id);
   await stormShot(room,p,id);
-  assert.equal(rt.growth.mp,13);
+  assert.equal(rt.growth.mp,TEMPEST.mpCost);
   room.advance(400);
   await until(()=>p.bolts.length===1);
   assert.equal(p.hits.length,0);
@@ -357,8 +357,8 @@ test("Losing the target during draw cancels the storm before release",async()=>{
 const fireBrand=(room:FieldRoom,p:TestPlayer,requestId=newRequestId(),targetId="slime-1")=>
   sendAndWait(room,p,C2S.attack,{kind:"skill",skillId:BRAND.id,requestId,targetId,aimX:900,aimY:300});
 
-test("Fire starter learns with real points and hits the lock plus the nearest three only, even on a lethal opener",async()=>{
-  const {room,p}=await field([1340,1420,1450,1490,1510,1560].map(at));
+test("Fire starter learns with real points and hits the lock plus the nearest five only, even on a lethal opener",async()=>{
+  const {room,p}=await field([1340,1420,1450,1490,1510,1530,1540,1560].map(at));
   const viewer=await join(room,false);
   const rt=room["runtimes"].get(p.sessionId)!;
   assert.equal(p.growths[0]!.skillRanks[BRAND.id],1);
@@ -367,25 +367,26 @@ test("Fire starter learns with real points and hits the lock plus the nearest th
   room.monster("slime-1")!.state.hp=1;
   const id=newRequestId(),mp=rt.growth.mp;
   await fireBrand(room,p,id); await fireBrand(room,p,id);
-  assert.equal(rt.growth.mp,mp-1);
+  assert.equal(rt.growth.mp,mp-BRAND.mpCost);
   room.advance(300);
   assert.equal(p.bolts.length,0);
   room.advance(350);
-  await until(()=>p.hits.length>=4 && viewer.hits.length>=4);
+  await until(()=>p.hits.length>=6 && viewer.hits.length>=6);
   assert.equal(p.bolts.length,1);
   assert.equal(p.bolts[0]!.fireArrow,true);
   assert.equal(p.bolts[0]!.launchedAt-p.actions[0]!.startedAt,305);
-  assert.deepEqual(p.hits.map(h=>h.targetId),[1,2,3,4].map(n=>"slime-"+n));
-  assert.deepEqual(p.hits.map(h=>h.hitIndex),[0,1,2,3]);
+  assert.deepEqual(p.hits.map(h=>h.targetId),[1,2,3,4,5,6].map(n=>"slime-"+n));
+  assert.deepEqual(p.hits.map(h=>h.hitIndex),[0,1,2,3,4,5]);
+  assert.ok(p.hits.every(h=>h.brand?.x===1340 && h.brand.y===800));
   assert.deepEqual(p.hits,viewer.hits);
-  assert.equal(rt.brands.size,3);
+  assert.equal(rt.brands.size,5);
   assert.equal(p.hits[0]!.brand?.until,0);
   assert.ok(p.hits[1]!.brand!.until>p.bolts[0]!.launchedAt+FIRE_BRAND.markMs);
-  assert.equal(brandDamage(5),17);
-  assert.equal(brandDamage(5,true),11);
+  assert.equal(brandDamage(5),51);
+  assert.equal(brandDamage(5,true),41);
 });
 
-test("Fire cannot spread through cover or beyond 210. Recasts refresh a single mark per target per archer",async()=>{
+test("Explosion cannot hit through cover or beyond 210. Recasts refresh a single mark per target per archer",async()=>{
   const sight={width:FIRST_MAP.width,height:FIRST_MAP.height,circles:[],rects:[{x0:1400,x1:1425,y0:700,y1:920}]};
   const {room,p}=await field([at(1340),at(1460),{x:1340,y:1011},{x:1340,y:1010}],sight);
   const rt=room["runtimes"].get(p.sessionId)!;
@@ -396,9 +397,17 @@ test("Fire cannot spread through cover or beyond 210. Recasts refresh a single m
   assert.deepEqual(p.hits.map(h=>h.targetId),["slime-1","slime-4"]);
   const until1=rt.brands.get("slime-1")!.until;
   assert.equal(room["runtimes"].get(other.sessionId)!.brands.size,0);
+  assert.equal(ARCHER_BRAND.cooldownMs,2000);
+  assert.equal(rt.skillReadyAt.get(BRAND.id),p.actions[0]!.startedAt+2000);
+  const mp=rt.growth.mp;
+  await fireBrand(room,p);
+  await until(()=>p.rejected.some(r=>r.reason==="cooldown"));
+  assert.equal(rt.growth.mp,mp);
+  room.advance(1350);
   await fireBrand(room,p);
   room.advance(650);
   await until(()=>p.hits.length>=4);
+  assert.equal(p.actions[1]!.startedAt-p.actions[0]!.startedAt,2000);
   assert.equal(rt.brands.size,2);
   assert.ok(rt.brands.get("slime-1")!.until>until1);
   room.advance(3100);
@@ -416,13 +425,51 @@ test("Brand requires the bow class, a valid target and MP. Invalidated draw leav
   await fireBrand(room,p,newRequestId(),"missing");
   await until(()=>p.rejected.length===1);
   assert.equal(rt.growth.mp,mp);
-  rt.growth.mp=0;
+  rt.growth.mp=BRAND.mpCost-1;
   await fireBrand(room,p);
   await until(()=>p.rejected.length===2);
+  assert.equal(rt.growth.mp,BRAND.mpCost-1);
   rt.growth.mp=mp;
   await fireBrand(room,p);
   room.monster("slime-1")!.state.x=1900;
   room.advance(850);
   assert.equal(p.bolts.length,0);
   assert.equal(rt.brands.size,0);
+});
+
+test("Blast samples the pack at impact, not at draw or release",async()=>{
+  const {room,p}=await field([at(1420),at(1520),at(1660)]);
+  await fireBrand(room,p);
+  room.advance(350);
+  await until(()=>p.bolts.length===1);
+  assert.equal(p.hits.length,0);
+  room.monster("slime-1")!.state.x=1450;
+  room.monster("slime-2")!.state.x=1710;
+  room.monster("slime-3")!.state.x=1590;
+  room.advance(350);
+  await until(()=>p.hits.length>=2);
+  assert.deepEqual(p.hits.map(h=>h.targetId),["slime-1","slime-3"]);
+  assert.ok(p.hits.every(h=>h.brand?.x===1450 && h.brand.y===800));
+});
+
+test("Full 120 MP allows eleven fire casts at 2s intervals, then the next needs recovery",async()=>{
+  const {room,p}=await field([at(1330)]);
+  const rt=room["runtimes"].get(p.sessionId)!;
+  // Keep both combatants alive for the full test without a level-up, respawn or kill refund.
+  room.monster("slime-1")!.state.hp=2000;
+  rt.state.hp=2000;
+  assert.equal(rt.growth.mp,120);
+  for(let i=0;i<11;i++){
+    await fireBrand(room,p);
+    assert.equal(rt.growth.mp,106-10*i);
+    room.advance(2000);
+  }
+  assert.equal(rt.growth.mp,10);
+  await fireBrand(room,p);
+  await until(()=>p.rejected.some(r=>r.reason==="no-mp"));
+  assert.equal(rt.growth.mp,10);
+  assert.equal(p.bolts.length,11);
+  room.advance(2000);
+  await fireBrand(room,p);
+  assert.equal(rt.growth.mp,0);
 });

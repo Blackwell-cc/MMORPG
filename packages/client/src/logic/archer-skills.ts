@@ -1,5 +1,5 @@
 // G5.34 • The planner and the live board share the first skill and its rank curve.
-import { BRAND, FIRE_BRAND, brandPercent, WING, WING_TIME, wingPercent, ARCHER_PIERCE, PIERCE, PIERCE_PATH, piercePercent, TEMPEST, ARCHER_TEMPEST, STORM, tempestPercent, VOLLEY, VOLLEY_ECHO, volleyPercent } from "@upclass/shared/data/archer.ts";
+import { ARCHER_BRAND, BRAND, FIRE_BRAND, brandPercent, WING, WING_TIME, wingPercent, ARCHER_PIERCE, PIERCE, PIERCE_PATH, piercePercent, TEMPEST, ARCHER_TEMPEST, STORM, tempestPercent, VOLLEY, VOLLEY_ECHO, volleyPercent } from "@upclass/shared/data/archer.ts";
 
 export const ARCHER_PATHS = [
   ["volley", "pierce", "wing", "tempest"],
@@ -27,10 +27,10 @@ type ArcherSkill = {
   value: (rank: number) => string;
 };
 
-const main = { kind: "กดใช้", max: 10, cost: 1, cooldown: 0 } as const;
-const group = { ...main, cost: 2, cooldown: 1.2 };
+const main = { kind: "กดใช้", max: 10, cost: VOLLEY.mpCost, cooldown: 0 } as const;
+const group = { ...main, cost: PIERCE.mpCost, cooldown: 1.2 };
 const passive = { kind: "ติดตัว", max: 3, cost: 0, cooldown: 0 } as const;
-const buff = { kind: "บัฟ", max: 3, cost: 3, cooldown: 10 } as const;
+const buff = { kind: "บัฟ", max: 3, cost: WING.mpCost, cooldown: 10 } as const;
 
 // Same rank curves as the G5.37 planner. Percent damage uses one normal white arrow as its base.
 export const ARCHER_SKILLS: Record<ArcherId, ArcherSkill> = {
@@ -55,9 +55,9 @@ export const ARCHER_SKILLS: Record<ArcherId, ArcherSkill> = {
   tempest: { ...group, name:TEMPEST.name, max:TEMPEST.maxRank, cost:TEMPEST.mpCost, cooldown:ARCHER_TEMPEST.cooldownMs/1000,
     effect: `ยิงศรสร้างพายุ ณ จุดที่เล็ง รัศมี ${STORM.radius} หน่วย โจมตีสูงสุด ${STORM.targets} ตัว 3 ระลอกแล้วระเบิดปิดท้าย ออกจากวงจะหลบได้`,
     value: r => `${tempestPercent(r,0)}% × 3 + ${tempestPercent(r,STORM.pulses)}%` },
-  brand: { ...main, name:BRAND.name, max:BRAND.maxRank, cost:BRAND.mpCost,
-    effect: `ศรไฟลามไปอีกสูงสุด ${FIRE_BRAND.targets-1} ตัวในรัศมี ${FIRE_BRAND.radius} หน่วย โดนไฟลาม ${FIRE_BRAND.splashPct}% ของดอกหลัก ติดรอยไหม้ 3 วิ ยิงซ้ำต่อเวลา`,
-    value: r => `เป้าหลัก ${brandPercent(r)}% · ไฟลาม ${+(brandPercent(r)*FIRE_BRAND.splashPct/100).toFixed(1)}%` },
+  brand: { ...main, name:BRAND.name, max:BRAND.maxRank, cost:BRAND.mpCost, cooldown:ARCHER_BRAND.cooldownMs/1000,
+    effect: `ระเบิดเมื่อกระทบ รัศมี ${FIRE_BRAND.radius} หน่วย รวมสูงสุด ${FIRE_BRAND.targets} ตัว รอบข้างรับ ${FIRE_BRAND.splashPct}% ของเป้าหลัก ติดรอยไหม้ ${FIRE_BRAND.markMs/1000} วิ`,
+    value: r => `เป้าหลัก ${brandPercent(r)}% · รอบข้าง ${+(brandPercent(r)*FIRE_BRAND.splashPct/100).toFixed(1)}%` },
   rain: { ...group, name: "ฝนศรสีชาด",
     effect: "ยิงศรตกเป็นวงตรงจุดที่เป้ายืนตอนปล่อย โจมตี 2 ระลอก สูงสุด 4 ตัว",
     value: r => `2 × ${30+2*r}%  ·  รวม ${60+4*r}% ต่อเป้า` },

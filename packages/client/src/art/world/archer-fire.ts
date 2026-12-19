@@ -1,5 +1,5 @@
 // Fire is drawn in world pixels. Damage, affected actors and expiry come from the room.
-import { SHAFT } from "@upclass/shared/data/archer.ts";
+import { FIRE_BRAND, SHAFT } from "@upclass/shared/data/archer.ts";
 
 type Ctx = CanvasRenderingContext2D;
 type Point = {x:number; y:number};
@@ -63,44 +63,114 @@ export function fireFlight(c:Ctx, distance:number, age:number, calm:boolean) {
   }
 }
 
-type Spark = Point & {at:number; from?:Point};
-export class FireArt {
-  private sparks:Spark[]=[];
-  private marks=new Map<string,{id:string; end:number}>();
-  get active() { return this.sparks.length>0 || this.marks.size>0; }
+type Burst = Point & {at:number};
+const BLAST_SECONDS=.56;
 
-  impact(id:string, point:Point, fire:FireContact, now:number, secondary:boolean) {
+// One world-space blast per arrow. Keep the footprint centred on the server's
+// impact point even when the target dies or moves out of the ring.
+function explosion(c:Ctx,u:number,calm:boolean) {
+  const radius=FIRE_BRAND.radius;
+  const expansion=1-(1-Math.min(1,u*1.72))**3;
+  const r=radius*(calm ? 1 : .13+.87*expansion);
+  const fade=Math.min(1,(1-u)*1.8);
+  c.save();
+  c.globalAlpha*=fade*(calm ? .6 : 1);
+  // A transparent rim leaves the pack and its damage numbers legible.
+  const wave=c.createRadialGradient(0,0,0,0,0,r);
+  wave.addColorStop(0,"#ff6e130d");
+  wave.addColorStop(.74,"#ff34173b");
+  wave.addColorStop(.94,"#ff5718aa");
+  wave.addColorStop(1,"#ffda4500");
+  c.fillStyle=wave; c.fillRect(-r,-r,r*2,r*2);
+  c.beginPath(); c.arc(0,0,r,0,TAU);
+  c.strokeStyle="#b8230abe"; c.lineWidth=10-6*u; c.stroke();
+  c.strokeStyle="#fff69d"; c.lineWidth=4-3*u; c.stroke();
+  if (!calm) {
+    // Broken crescents and a fast outward fan of hot fragments.
+    for (let i=0;i<9;i++) {
+      const a=i*TAU/9+.17;
+      c.beginPath(); c.arc(0,0,r*(.82+.04*(i%3)),a,a+.32);
+      c.strokeStyle=i%2 ? "#ff841b" : "#fff39b"; c.lineWidth=6*(1-u); c.stroke();
+    }
+    for(let i=0;i<29;i++) {
+      const a=i*2.39996, k=.57+(i*13%29)*.015, d=r*k;
+      const lift=(68+12*(i%6))*4*u*(1-u);
+      c.save(); c.translate(Math.cos(a)*d,Math.sin(a)*d-lift); c.rotate(a+u*.65);
+      const w=(1-u)*(i%3===0?7:4);
+      c.fillStyle=i%3===0?"#ff5315":"#ffdc4b";
+      c.beginPath(); c.moveTo(2*w,0); c.lineTo(-w,w);
+      c.lineTo(-7*w,0); c.lineTo(-w,-w); c.fill();
+      c.fillStyle="#fffcd0"; c.fillRect(-w,-w*.42,2*w,w*.84); c.restore();
+    }
+  }
+  // Lift the heart of the explosion from the ground, then break it into flames.
+  c.translate(0,-30-(calm?0:46*u));
+  const heat=calm ? .56 : Math.max(0,1-u*1.17);
+  halo(c,35+99*heat,"#ffed8deb");
+  if (!calm) {
+    // A jagged front and rising tongues of fire break the symmetry of the shock wave.
+    c.save();
+    c.globalAlpha*=Math.max(0,1-u*u*1.52);
+    const reach=radius*(.22+.78*expansion);
+    for(const [k,colour] of [[1,"#e63509"],[.84,"#ff8a12"],[.56,"#fff27c"]] as const) {
+      c.beginPath();
+      for(let i=0;i<18;i++){
+        const a=i*TAU/18+.13, d=reach*k*(.6+.36*((i*7)%11)/10);
+        const x=Math.cos(a),y=Math.sin(a);
+        const base=reach*k*.24;
+        if(!i) c.moveTo(base*x,base*y);
+        c.quadraticCurveTo(x*d*.43-y*14,y*d*.38+x*14,x*d,y*d*.81);
+        c.quadraticCurveTo(x*d*.46-y*6,y*d*.42+x*6,Math.cos(a+TAU/18)*base,Math.sin(a+TAU/18)*base);
+      }
+      c.closePath(); c.fillStyle=colour; c.fill();
+    }
+    c.restore();
+    for (let i=0;i<9;i++) {
+      const a=i*2.4, d=expansion*(49+((i*7)%5)*13);
+      const x=Math.cos(a)*d,y=Math.sin(a)*d*.54-u*(i%4)*22;
+      flame(c,x,y,(2.2+2.6*heat)*(1-u),Math.cos(a)*(.8-u*.55));
+    }
+  }
+  const core=24+82*heat;
+  const bloom=c.createRadialGradient(0,0,0,0,0,core);
+  bloom.addColorStop(0,"#ffffed"); bloom.addColorStop(.32,"#fff7ac");
+  bloom.addColorStop(.53,"#ffb22c"); bloom.addColorStop(.8,"#ff491890"); bloom.addColorStop(1,"#ff310000");
+  c.fillStyle=bloom; c.fillRect(-core,-core,core*2,core*2);
+  c.restore();
+}
+
+export class FireArt {
+  private blasts:Burst[]=[];
+  private sparks:Burst[]=[];
+  private marks=new Map<string,{id:string; end:number}>();
+  get active() { return this.blasts.length>0 || this.sparks.length>0 || this.marks.size>0; }
+
+  impact(id:string, point:Point|undefined, fire:FireContact, now:number, secondary:boolean) {
     const key=fire.casterId+"/"+id;
-    this.sparks.push({...point,at:now,from:secondary ? {x:fire.x,y:fire.y-32} : undefined});
+    if (!secondary) this.blasts.push({x:fire.x,y:fire.y,at:now});
+    else if (point) this.sparks.push({...point,at:now});
     if (fire.remaining>0) this.marks.set(key,{id,end:now+fire.remaining/1000});
     else this.marks.delete(key);
   }
 
   draw(c:Ctx,now:number,calm:boolean,position:(id:string)=>Point|undefined) {
-    this.sparks=this.sparks.filter(s=>now-s.at<.38);
+    this.blasts=this.blasts.filter(b=>now-b.at<BLAST_SECONDS);
+    for(const b of this.blasts){
+      c.save(); c.translate(b.x,b.y);
+      explosion(c,Math.max(0,(now-b.at)/BLAST_SECONDS),calm);
+      c.restore();
+    }
+    this.sparks=this.sparks.filter(s=>now-s.at<.28);
     for (const s of this.sparks) {
-      const u=Math.max(0,(now-s.at)/.38);
-      c.save(); c.translate(s.x,s.y);
-      c.globalAlpha*=1-u;
-      if (s.from && u<.72) {
-        const dx=s.from.x-s.x,dy=s.from.y-s.y;
-        c.lineCap="round"; c.beginPath(); c.moveTo(dx,dy);
-        c.quadraticCurveTo(dx*.5,dy*.5-(calm?0:33),0,0);
-        for (const [w,col] of [[14,"#f83e0aa8"],[6,"#ff881b"],[2,"#fff78b"]] as const) {
-          c.lineWidth=w; c.strokeStyle=col; c.stroke();
+      const u=Math.max(0,(now-s.at)/.28);
+      c.save(); c.translate(s.x,s.y); c.globalAlpha*=1-u;
+      halo(c,50,"#ffdf60dc");
+      if(!calm){
+        c.rotate(.33); c.fillStyle="#fffec2";
+        for(let i=0;i<4;i++){
+          c.rotate(TAU/4); c.beginPath(); c.moveTo(0,-6);
+          c.lineTo(44*(1-u),0); c.lineTo(0,6); c.fill();
         }
-      }
-      const r=(s.from ? 53 : 96)*(1-(1-u)**3);
-      halo(c,r+29,"#ffdf60e6");
-      c.save(); c.scale(1,.64);
-      c.beginPath(); c.arc(0,0,r,0,TAU);
-      c.lineWidth=7; c.strokeStyle="#fc370abb"; c.stroke();
-      c.lineWidth=2.7; c.strokeStyle="#fff3aa"; c.stroke(); c.restore();
-      if (!calm) for(let i=0;i<10;i++) {
-        const a=i*TAU/10+u*.32, k=i%2 ? .75:1;
-        c.save(); c.translate(Math.cos(a)*r*k,Math.sin(a)*r*k*.7-u*26); c.rotate(a);
-        c.fillStyle=i%2 ? "#fff49c":"#ff6b16";
-        c.beginPath(); c.moveTo(18*(1-u),0); c.lineTo(-8,4); c.lineTo(-5,-4); c.fill(); c.restore();
       }
       c.restore();
     }
