@@ -587,9 +587,9 @@
         }
       ],
       "grades": {
-        "common": 0,
-        "uncommon": 0.9,
-        "rare": 0.1
+        "common": 0.6,
+        "uncommon": 0.25,
+        "rare": 0.15
       }
     },
     "hw-gate-lantern": {
@@ -655,9 +655,9 @@
       },
       "role": "primary",
       "grades": {
-        "common": 0,
-        "uncommon": 0.9,
-        "rare": 0.1
+        "common": 0.6,
+        "uncommon": 0.25,
+        "rare": 0.15
       }
     },
     "hw-longwing-hornet-material": {
@@ -1771,7 +1771,7 @@
       "units": 170.72127467436903,
       "equipment": 2.1784686833490685,
       "coins": 1617.2787942236703,
-      "blue": 0.27478645491139253,
+      "blue": 0.2789586960363736,
       "roles": {
         "warrior": {
           "primary": 0.19023604618653345,
@@ -1782,7 +1782,7 @@
         "mage": {
           "primary": 0.19023604618653367,
           "secondary": 0.2234120840289684,
-          "bluePrimary": 0.03018298179813217,
+          "bluePrimary": 0.031113710221126745,
           "anyClassGear": 0.37116303473409606
         },
         "archer": {
@@ -1797,7 +1797,7 @@
       "units": 171.02584546977567,
       "equipment": 2.1873687651221503,
       "coins": 1645.1395808723105,
-      "blue": 0.2757554103827137,
+      "blue": 0.2799221059155965,
       "roles": {
         "warrior": {
           "primary": 0.19067846447124115,
@@ -1808,7 +1808,7 @@
         "mage": {
           "primary": 0.19209553771737375,
           "secondary": 0.23369572528075988,
-          "bluePrimary": 0.03051749733262632,
+          "bluePrimary": 0.03144790639334161,
           "anyClassGear": 0.38091587315885556
         },
         "archer": {

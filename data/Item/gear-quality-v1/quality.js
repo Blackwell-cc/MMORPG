@@ -23,6 +23,8 @@
       check(Number.isInteger(entry)&&entry>=1,'Missing map entry level');
       const band=bands.filter(b=>b.entry<=entry).at(-1);
       check(['normal','boss','dungeon','rareMonster'].includes(source.kind),'Unknown source');
+      if(source.kind==='normal' && rules.field && source.mapId==='hollowwood-01')
+        return weights(root.FieldGrades.weights(source.mapId,item.catalogKey));
       if(source.mapId==='hollowwood-01' && rules.relics.includes(item.catalogKey))
         return weights(rules.relicWeights.slice());
       const trial=rules.field?.[item.catalogKey];
@@ -41,7 +43,9 @@
       const g=grades[grade],factor=scale(item.minLevel);
       check(g && Object.hasOwn(slots,item.slot) && item.catalogKey,'Invalid equipment');
       check(!g.unique||item.uniqueEffect,'Legendary effect required');
-      const pool=Object.entries(slots[item.slot]);
+      // Bow occupies the left hand but receives the attack option pool.
+      const isBow=item.kind==='bow'||item.catalogKey==='weapon.acorn-bow';
+      const pool=Object.entries(slots[isBow?'right-hand':item.slot]);
       const options=[];
       for(let i=0;i<g.rows;i++){
         const index=pick(pool.map(x=>x[1]),rng);
