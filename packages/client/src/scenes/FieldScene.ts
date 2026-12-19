@@ -110,6 +110,11 @@ import type {
   WorldRenderer,
 } from "../view/renderer.ts";
 
+/** (G16.40) กดสกิลที่เหลือเวลารอเกินนี้ถึงมีเสียงทำไม่ได้ (กดก่อนพร้อมนิดเดียวยังส่งล่วงหน้าได้) */
+const SKILL_DENY_MS = 300;
+/** (G16.40) เสียงทำไม่ได้ดังห่างกันอย่างน้อยเท่านี้ ไม่รัวตอนกดซ้ำ */
+const DENY_GAP_MS = 600;
+
 export interface FieldSceneDeps {
   link: GameLink;
   createRenderer: RendererFactory;
@@ -680,14 +685,14 @@ export class FieldScene extends Phaser.Scene {
       l.on("interaction", (e) => this.onInteraction(e)),
       l.on("quest", (e) => this.onQuest(e)),
       l.on("transfer", (e) => this.onTransfer(e)),
-      l.on("sellResult", (e) => this.onSellResult(e)),
-      l.on("sellCartResult", (e) => this.shopReq.onSellCart(e)),
-      l.on("buybackResult", (e) => this.shopReq.onBuyback(e)),
+      l.on("sellResult", (e) => { this.onSellResult(e); this.resultSound(e.ok, "sell", e.requestId); }),
+      l.on("sellCartResult", (e) => { this.shopReq.onSellCart(e); this.resultSound(e.ok, "sell", e.requestId); }),
+      l.on("buybackResult", (e) => { this.shopReq.onBuyback(e); this.resultSound(e.ok, "buy", e.requestId); }),
       l.on("lockResult", (e) => this.shopReq.onLock(e)),
-      l.on("buyResult", (e) => this.potions.onBuyResult(e)),
-      l.on("useItemResult", (e) => this.potions.onUseItemResult(e)),
+      l.on("buyResult", (e) => { this.potions.onBuyResult(e); this.resultSound(e.ok, "buy", e.requestId); }),
+      l.on("useItemResult", (e) => { this.potions.onUseItemResult(e); this.resultSound(e.ok, "potion", e.requestId); }),
       l.on("brewPotionResult", (e) => this.potions.brew.result(e)),
-      l.on("buyCartResult", (e) => this.potions.onBuyCartResult(e)),
+      l.on("buyCartResult", (e) => { this.potions.onBuyCartResult(e); this.resultSound(e.ok, "buy", e.requestId); }),
       l.on("equipResult", (e) => this.equips.onResult(e)),
       l.on("storageResult", (e) => this.storage.onResult(e)),
       l.on("party", (e) => this.party.onSnapshot(e)),
@@ -1328,6 +1333,8 @@ export class FieldScene extends Phaser.Scene {
     const clickQueued = now - this.basicQueuedAt <= CLICK_BUFFER_MS;
     // สกิลจากแถบลัด (เลข 1–8 หรือ Q = ช่อง 1) · วันนี้ส่งได้แค่ดาบกวาด (สกิลอื่นยังไม่มีในเกม จึงวางบนแถบไม่ได้)
     if (skillPressed !== undefined && isSkillMove(skillPressed)) {
+      // (G16.40) กดสกิลที่ยังไม่พร้อม = เสียงทำไม่ได้
+      if (this.gate.skillReadyAtServer(skillPressed) - this.serverNow > SKILL_DENY_MS) this.uiSound("deny");
       this.tryAttack("skill", mouse, me ? this.skillTargetFrom(me, skillPressed) : undefined, now, connected, true, skillPressed);
     } else if (clickQueued || pointer.leftButtonDown()) {
       if (this.tryAttack("basic", mouse, target, now, connected, clickQueued)) this.basicQueuedAt = Number.NEGATIVE_INFINITY;
@@ -1463,7 +1470,9 @@ export class FieldScene extends Phaser.Scene {
     this.trackerLines = questLines(e?.quests ?? []);
     this.questLog.push({ at: performance.now(), quests: this.trackerLines });
     if (this.questLog.length > 50) this.questLog.shift();
-    for (const q of newlyCompleted(before, this.trackerLines)) this.hud.notice(TH.town.questComplete(q.title), "good");
+    const done = newlyCompleted(before, this.trackerLines);
+    for (const q of done) this.hud.notice(TH.town.questComplete(q.title), "good");
+    if (done.length > 0) this.uiSound("quest");
     this.chatQuestProgress(before, this.trackerLines);
     this.hud.setQuests?.(this.trackerLines);
     if (this.board?.isOpen) this.board.update(this.trackerLines);
@@ -1476,6 +1485,7 @@ export class FieldScene extends Phaser.Scene {
   }
 
   private onTransfer(e: TransferEvent): void {
+    this.uiSound("warp");
     this.mapClick = undefined;
     if (this.journey && !this.journey.transfer(e.fromMapId, e.toMapId, e.linkId, performance.now())) {
       this.cancelJourney("หยุดนำทาง เพราะเข้าประตูอื่น");
@@ -1867,6 +1877,28 @@ export class FieldScene extends Phaser.Scene {
     this.world.setOwnMp?.(g.mp, g.maxMp);
     this.potions.onGrowth(g); // (ยา MP · ลูกทีม ข) รู้มานาไว้ทาย "full-mp"
   }
+
+  /** (G16.40) เสียงคำตอบร้านค้าและยา: สำเร็จ = เสียงของเรื่องนั้น · ไม่สำเร็จ = เสียงทำไม่ได้ */
+  private resultSound(ok: boolean, kind: string, requestId: string): void {
+    this.uiSound(ok ? kind : "deny", requestId);
+  }
+
+  /** (G16.40) เสียงของตัวเรา · คำขอเดียวกันดังครั้งเดียว · เสียงทำไม่ได้ห่างกันอย่างน้อย DENY_GAP_MS */
+  private uiSound(kind: string, requestId?: string): void {
+    if (requestId) {
+      if (this.soundedRequests.has(requestId)) return;
+      this.soundedRequests.add(requestId);
+      if (this.soundedRequests.size > 64) this.soundedRequests.delete(this.soundedRequests.values().next().value as string);
+    }
+    if (kind === "deny") {
+      const t = performance.now();
+      if (t < this.denySoundAt) return;
+      this.denySoundAt = t + DENY_GAP_MS;
+    }
+    this.world.playSound?.(kind);
+  }
+  private readonly soundedRequests = new Set<string>();
+  private denySoundAt = 0;
 
   private onRejected(e: RejectedEvent): void {
     if (e.requestId && this.rangedRequest === e.requestId) {
@@ -2261,6 +2293,7 @@ export class FieldScene extends Phaser.Scene {
     const block = this.dashBlock(now, pose);
     if (block) {
       if (block === "unsupported") this.hud.notice(TH.dash.unsupported, "info");
+      if (block === "cooldown") this.uiSound("deny");
       this.noteDash({ at: now, sent: false, block });
       return;
     }
@@ -2284,6 +2317,7 @@ export class FieldScene extends Phaser.Scene {
       return;
     }
     this.clickMove.cancel("dash", from, now);
+    this.uiSound("dash");
     this.cutAttackForDash(now);
     // หันไปทางพุ่งจนพุ่งจบ (ภาพใช้ท่าวิ่งเดิมของนักรบ ขาวิ่งตามระยะที่เลื่อน)
     this.selfFacing = Math.atan2(dir.y, dir.x);

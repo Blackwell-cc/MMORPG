@@ -25,6 +25,9 @@ export const SFX_POOLS = {
   deathHeavy: ["death_heavy_1", "death_heavy_2"],
   step: ["step_g1", "step_g2", "step_g3", "step_g4", "step_g5", "step_g6"],
   coin: ["coin_1"],
+  // (G16.40) แชมป์เลือกจากหน้ารอบ 7: Dash d7 · ซื้อขาย m1 · ดื่มยา p1 · เก็บของ i1 · ภารกิจ q1 · ทำไม่ได้ x3 · วาร์ป t3
+  dash: ["dash_d7"], money: ["coin_m1"], potion: ["potion_p1"], pickup: ["pickup_i1"],
+  quest: ["quest_q1"], deny: ["deny_x3"], warp: ["warp_t3"],
 } as const satisfies Record<string, readonly string[]>;
 export type SfxPool = keyof typeof SFX_POOLS;
 
@@ -39,6 +42,11 @@ const MAX_VOICES: Partial<Record<SfxPool, number>> = {
   skillCharge: 2,
   skillBurst: 2,
   guardBreak: 2,
+  dash: 1,
+  money: 2,
+  quest: 1,
+  deny: 1,
+  warp: 1,
 };
 const DEFAULT_VOICES = 3;
 
@@ -123,7 +131,20 @@ export function sfxFor(kind: string, index: number, critical: boolean, tag = "")
     case "step":
       return pick("step", 1, 1, 0.05);
     case "collect":
-      return tag === "coin" ? pick("coin", 0.8, 1, 0.02) : undefined;
+      return tag === "coin" ? pick("coin", 0.8, 1, 0.02) : pick("pickup", 0.8, 1, 0.03);
+    case "dash":
+      return pick("dash", 0.9, 1, 0.03);
+    case "buy":
+    case "sell":
+      return pick("money", 0.9, 1, 0.02);
+    case "potion":
+      return pick("potion", 0.9, 1, 0.02);
+    case "quest":
+      return pick("quest", 0.9, 1, 0);
+    case "deny":
+      return pick("deny", 0.6, 1, 0);
+    case "warp":
+      return pick("warp", 0.8, 1, 0);
     default:
       return undefined;
   }

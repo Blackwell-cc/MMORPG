@@ -731,6 +731,11 @@ export class ArtWorld implements WorldRenderer {
     if (this.players.get(spec.actorId)?.isSelf) this.cue("collect", 0, false, spec.itemTypeId === ITEM.coin ? "coin" : "");
   }
 
+  /** (G16.40) เสียงของตัวเรา (Dash ร้านค้า ยา ภารกิจ ทำไม่ได้ วาร์ป) ตรงกลาง */
+  playSound(kind: string): void {
+    this.cue(kind);
+  }
+
   // ---------- เสียง (Web Audio สังเคราะห์ของ Codex จาก audio.mjs) กด M เปิดปิด ----------
 
   private unlockAudio(): void {
