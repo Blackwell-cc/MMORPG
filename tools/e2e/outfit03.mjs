@@ -4,6 +4,9 @@
 // o3 ก สวมจากกระเป๋า: เซิร์ฟเวอร์บันทึก 3 ช่อง · ชั้นบนตัวโหลดตอนนี้ · ตัวในแผนที่และรูปมุมจอใส่ชุด (เก็บรูปไว้เทียบ)
 // o4 ข เดินไปหา ก: เห็น ก ใส่ชุด (บิตชุดจากตัววาด) และโหลดชั้นบนตัวเมื่อเห็นคนสวม
 // o5 ก รีโหลด: ยังสวมครบ ไม่ซ้ำในกระเป๋า รูปมุมจอใส่ชุด
+// --tracker (ตรวจ G7.72 ของ Codex · ต้องเปิดเซิร์ฟเวอร์ด้วย --give weapon.tracker-sword:1,offhand.tracker-shield:1,weapon.traveler-sword:1):
+// t1 ก สวมดาบและโล่พรานป่า: บิต 256/512 ของ ก ทั้งในจอ ก และจอ ข · ภาพพรานป่าไม่โหลดตอนเปิดเกม
+// t2 ก สลับเป็นดาบนักเดินทาง: บิตดาบพรานป่าหาย (ทั้งสองจอ) โล่ยังอยู่ · t3 ก รีโหลด: การสลับยังอยู่ ชุด 03 ยังอยู่ ข ยังเห็นถูก
 // x  ไม่มี error ในหน้าเว็บ
 //
 //   <สวิตช์ปิดหมด> node --import tsx tools/e2e/test-server.mts --port 2735 --save <ไฟล์ทิ้งได้> --outfit-drops
@@ -426,6 +429,7 @@ async function main() {
       await sleep(8_000);
       const [ma, mb] = [await a.eval(MEASURE_JS), await b.eval(MEASURE_JS)];
       numbers.boot = ma;
+      numbers.trackerAtBoot = [...(await resources(a)), ...(await resources(b))].filter((u) => /tracker-(sword|shield)[.]png/.test(u));
       await a.shot("o1-boot");
       const items = (await bag(a)).filter((s) => OUTFIT.includes(s.itemTypeId));
       return { pass: ma.outfit03.length === 0 && mb.outfit03.length === 0 && items.length === 0, detail: { a: ma, bOutfit03: mb.outfit03 } };
@@ -512,6 +516,54 @@ async function main() {
       savePng("o5-portrait-a", pic);
       return { pass: worn.length >= 3 && !!pic && still === before, detail: { worn: worn.map((e) => `${e.slot}:${e.itemTypeId}`), portrait: !!pic, spareInBag: { before, after: still } } };
     });
+
+    if (args.includes("--tracker")) {
+      const TS = 256, TH = 512;
+      const equipId = async (page, itemTypeId, tag) => {
+        const st = (await bag(page)).find((x) => x.itemTypeId === itemTypeId);
+        if (!st) throw new Error("ไม่มี " + itemTypeId + " ในกระเป๋า");
+        await page.eval(`__upclass.link.sendEquip({ requestId: "${tag}-${RUN}", stackId: ${JSON.stringify(st.stackId)} })`);
+      };
+      const bitsOf = async (page, self) => ((await rigs(page)).find((x) => x.isSelf === self && x.drawnAgoMs < 1000) ?? {}).bits;
+      const both = async (want, mask) => waitFor("บิตตรงทั้งสองจอ", async () => {
+        const [ba, bb] = [await bitsOf(a, true), await bitsOf(b, false)];
+        return ba !== undefined && bb !== undefined && (ba & mask) === want && (bb & mask) === want ? { a: ba, b: bb } : undefined;
+      }, 20_000).catch(async () => ({ timeout: true, a: await bitsOf(a, true), b: await bitsOf(b, false) }));
+      const trackerFiles = async (page) => (await resources(page)).filter((u) => /tracker-(sword|shield)[.]png/.test(u)).map((u) => u.slice(u.lastIndexOf("/") + 1));
+
+      await check("t1", "ก สวมดาบและโล่พรานป่า: ตัววาดของ ก และของ ข เห็นบิตดาบ+โล่ · ภาพพรานป่าไม่โหลดตอนเปิดเกม", async () => {
+        await equipId(a, "weapon.tracker-sword", "t1s");
+        await sleep(400);
+        await equipId(a, "offhand.tracker-shield", "t1h");
+        const seen = await both(TS | TH, TS | TH);
+        await sleep(800);
+        await a.shot("t1-a-tracker");
+        await b.shot("t1-b-sees-tracker");
+        savePng("t1-portrait-a", await portrait(a));
+        return { pass: !seen.timeout && numbers.trackerAtBoot.length === 0, detail: { bits: seen, atBoot: numbers.trackerAtBoot, aFiles: await trackerFiles(a), bFiles: await trackerFiles(b), worn: (await equipped(a)).map((e) => e.slot + ":" + e.itemTypeId) } };
+      });
+
+      await check("t2", "ก สลับเป็นดาบนักเดินทาง: บิตดาบพรานป่าหายทั้งสองจอ โล่พรานป่ายังอยู่", async () => {
+        await equipId(a, "weapon.traveler-sword", "t2s");
+        const seen = await both(TH, TS | TH);
+        await sleep(800);
+        await a.shot("t2-a-swapped");
+        await b.shot("t2-b-sees-swap");
+        savePng("t2-portrait-a", await portrait(a));
+        return { pass: !seen.timeout, detail: { bits: seen, worn: (await equipped(a)).map((e) => e.slot + ":" + e.itemTypeId) } };
+      });
+
+      await check("t3", "ก รีโหลด: ยังเป็นดาบนักเดินทาง+โล่พรานป่า และชุด 03 · ข เห็นเหมือนกัน", async () => {
+        await open(a);
+        const seen = await both(TH | OUTFIT_BITS, TS | TH | OUTFIT_BITS);
+        const pic = await waitFor("รูปมุมจอ", () => portrait(a), 20_000).catch(() => null);
+        await sleep(800);
+        await a.shot("t3-a-reload");
+        await b.shot("t3-b-after-reload");
+        savePng("t3-portrait-a", pic);
+        return { pass: !seen.timeout && !!pic, detail: { bits: seen, worn: (await equipped(a)).map((e) => e.slot + ":" + e.itemTypeId) } };
+      });
+    }
 
     const errors = browsers.flatMap((x) => x.page.errors.map((e) => `${x.page.label}: ${e}`)).filter((e) => !/favicon|net::ERR_ABORTED/.test(e));
     record("x", "ไม่มีข้อผิดพลาดในหน้าเว็บ", errors.length === 0, errors.length ? errors.slice(0, 5).join(" | ") : "ไม่มี");
