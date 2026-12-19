@@ -27,6 +27,7 @@ import { TH } from "../logic/text-th.ts";
 import type { GrowthOutcome, GrowthView, ShopActions } from "../view/renderer.ts";
 import { boxOf, ensureStyle as ensureD2Style, keepInside, place } from "./shop-d2.ts";
 import { WarriorCareer } from "./warrior-career.ts";
+import { ArcherSkillBoard } from "./archer-skill-board.ts";
 import { el, img } from "./town-panels.ts";
 
 const assetRoot = `${import.meta.env?.BASE_URL ?? "/"}art/`;
@@ -96,6 +97,7 @@ export class SkillWindow {
   private readonly summary: HTMLButtonElement;
   private readonly planPanel: HTMLElement;
   private readonly careers: WarriorCareer;
+  private archer?: ArcherSkillBoard;
   private readonly changes: HTMLElement;
   private readonly minus: HTMLButtonElement;
   private readonly reset: HTMLButtonElement;
@@ -318,13 +320,18 @@ export class SkillWindow {
     return this.opened;
   }
 
-  toggle(): void {
+  toggle(archer = false): void {
     if (this.opened) this.close();
-    else this.open();
+    else this.open(archer);
   }
 
-  open(): void {
+  open(archer = false): void {
     if (this.opened) return;
+    this.frame.hidden = archer;
+    if (archer) {
+      this.archer ??= new ArcherSkillBoard(this.stage, () => this.close());
+      this.archer.show();
+    } else if (this.archer) this.archer.frame.hidden = true;
     this.opened = true;
     this.root.hidden = false;
     document.addEventListener("keydown", this.onKey);
@@ -446,6 +453,7 @@ export class SkillWindow {
   // ---------- วาด ----------
 
   private render(): void {
+    if (this.frame.hidden) return;
     const g = this.growth;
     const { ranks, spent, left: points } = previewPlan(g, this.plan);
     this.renderPlan(spent);
@@ -659,6 +667,7 @@ export class SkillWindow {
   // ---------- ทดสอบ ----------
 
   read() {
+    if (this.frame.hidden && this.archer) return this.archer.read(this.opened, this.fit);
     const g = this.growth;
     return {
       open: this.opened,

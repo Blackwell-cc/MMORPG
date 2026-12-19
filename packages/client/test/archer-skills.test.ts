@@ -1,0 +1,82 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  ARCHER_BASES, ARCHER_IDS, ARCHER_PATHS, ARCHER_SHARED, ARCHER_SKILLS,
+  available, initialPlan, planBlock, spent, type ArcherId, type ArcherPlan,
+} from "../src/logic/archer-skills.ts";
+
+test("Archer board • three free starters, three shared passives and no Warrior skill", () => {
+  assert.equal(new Set(ARCHER_IDS).size, 15);
+  assert.deepEqual(ARCHER_SHARED.map(id => ARCHER_SKILLS[id].name), ["เนตรเวหา", "หมายหัว", "ชีพจรนักล่า"]);
+  assert.equal(ARCHER_IDS.filter(id => ARCHER_SKILLS[id].kind === "ติดตัว").length, 6);
+  const plan = initialPlan();
+  assert.equal(spent(plan), 0);
+  assert.deepEqual(ARCHER_IDS.filter(id => available(plan,id)), ARCHER_BASES);
+  const max = {...plan};
+  for (const id of ARCHER_IDS) {
+    assert.ok(planBlock(plan,id,-1,12));
+    max[id] = ARCHER_SKILLS[id].max;
+    assert.ok(planBlock(max,id,1,100));
+    for (let n=1; n<=max[id]; n++) assert.doesNotMatch(ARCHER_SKILLS[id].value(n), /undefined|NaN/);
+  }
+  assert.equal(spent(max), 86);
+  assert.ok(ARCHER_IDS.every(id => available(max,id)));
+});
+
+test("Archer board • both middle branches are required for the fourth skill", () => {
+  for (const [base,area,passive,end] of ARCHER_PATHS) {
+    const plan = {...initialPlan(), [base]:2};
+    assert.ok(available(plan,area));
+    assert.ok(available(plan,"sight"));
+    assert.ok(!available(plan,passive));
+    plan[base]++;
+    assert.ok(available(plan,passive));
+    plan[passive]++;
+    assert.ok(!available(plan,end));
+    plan[area]++;
+    assert.ok(available(plan,end));
+    plan[end]++;
+    assert.ok(planBlock(plan,area,-1,49));
+    assert.ok(planBlock(plan,passive,-1,49));
+    assert.ok(planBlock(plan,base,-1,49));
+    assert.equal(planBlock(plan,end,-1,49),"");
+  }
+});
+
+test("หมายหัว • both paths cost eight points; a surviving alternative permits refund", () => {
+  for (let a=1;a<=10;a++) for (let b=1;b<=10;b++) for (let c=1;c<=10;c++) for (let s=0;s<=5;s++) {
+    const ranked = [a,b,c].sort((x,y)=>y-x);
+    assert.equal(available({...initialPlan(), volley:a, brand:b, seed:c, sight:s},"mark"),
+      s>=3 && (ranked[0]!>=5 || ranked[1]!>=3));
+  }
+  for (const initial of [{volley:5},{volley:3,brand:3}]) {
+    const plan = {...initialPlan(), ...initial, sight:3, mark:1};
+    assert.equal(spent(plan),8);
+    assert.ok(planBlock(plan,"mark",1,8));
+    assert.equal(planBlock(plan,"mark",1,12),"");
+    assert.ok(planBlock(plan,"volley",-1,12));
+    assert.ok(planBlock(plan,"sight",-1,12));
+    assert.equal(planBlock({...plan,seed:5},"volley",-1,12),"");
+  }
+});
+
+test("ชีพจรนักล่า • all nine pairs, mixing paths and retaining prerequisites on refund", () => {
+  for (const [first,area] of ARCHER_PATHS) for (const [other,,passive] of ARCHER_PATHS) {
+    const plan = {...initialPlan()};
+    function add(id: ArcherId, n: number) {
+      while (plan[id]<n) {
+        assert.equal(planBlock(plan,id,1,12),"");
+        plan[id]++;
+      }
+    }
+    add(first,2); add(area,3); add(other,3); add(passive,1);
+    assert.ok(!available(plan,"quiver"));
+    add(passive,2); add("quiver",1);
+    assert.equal(spent(plan), first === other ? 8 : 9);
+    assert.ok(planBlock(plan,passive,-1,12));
+    assert.ok(planBlock(plan,area,-1,12));
+  }
+  const extra: ArcherPlan = {...initialPlan(),brand:2,rain:3,seed:3,thorns:3,dew:2,quiver:1};
+  assert.equal(planBlock(extra,"rain",-1,12),"");
+  assert.ok(planBlock(extra,"dew",-1,12));
+});
