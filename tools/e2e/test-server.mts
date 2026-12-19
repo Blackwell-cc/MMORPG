@@ -125,7 +125,9 @@ const jobLevelFor = (() => {
   if (at < 1 || !Number.isInteger(level) || level < 1) throw new Error(`--job-level-for ผิดรูปแบบ: ${raw} (ใช้ ชื่อขึ้นต้น=เลเวลอาชีพ)`);
   return { prefix: raw.slice(0, at), level };
 })();
-if (give.length > 0 || giveFor || jobLevelFor) {
+// G8.33 optional fixture for the level-10 shopping/equip scenario. Test DB only.
+const trainingPrefix = opt("bron-level-10-for", "");
+if (give.length > 0 || giveFor || jobLevelFor || trainingPrefix) {
   const db = new DatabaseSync(saveFile, { timeout: 5000 });
   const insert = db.prepare("INSERT OR IGNORE INTO item_stacks (stack_id, player_id, item_type_id, qty, created_at) VALUES (?, ?, ?, ?, ?)");
   // (รอบ 12) เหรียญอยู่ในกระเป๋าเงิน players.coins (รุ่น 3) ไม่ใช่กองของ · currency.coin:N = เพิ่มเงิน N
@@ -137,6 +139,10 @@ if (give.length > 0 || giveFor || jobLevelFor) {
     const p = await loadOrCreate(playerKey, name);
     if (p.level === 1 && p.exp === 0 && (await save.getInventory(p.playerId)).length === 0) {
       // ชนิดเดียวกันซ้ำ = คนละกอง (รอบ 11: ทดสอบขายหลายกองในตะกร้าเดียว) · กองแรกใช้รหัสเดิม
+      if (trainingPrefix && name.startsWith(trainingPrefix)) {
+        db.prepare("UPDATE players SET level = 10 WHERE player_id = ?").run(p.playerId);
+        p.level = 10;
+      }
       const seen = new Map<string, number>();
       const list = giveFor && name.startsWith(giveFor.prefix) ? giveFor.give : give;
       for (const g of list) {

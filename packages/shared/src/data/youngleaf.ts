@@ -77,6 +77,8 @@ export const YOUNGLEAF_MOVE_KEYS: Readonly<Record<string, string>> = {
 // (G6.46 เจ้าของสั่ง 19 ธ.ค. 2026) ได้หลายแถวเก็บแถวที่หายากสุดแถวเดียว จำนวน 1 (rules/combat.ts rollDrops) · ตัวเลขในตารางไม่เปลี่ยน
 
 const row = (itemTypeId: string, chance: number, min: number, max: number, pool: string): DropChance => ({ itemTypeId, chance, min, max, pool });
+// G8.33 · เพิ่มแหล่งทดลองเฉพาะของที่ยังไม่มีแหล่งในเกม โดยคงแถวเดิมและกฎดรอปเดียว (แยกเป็นข้อเสนอ PROPOSED_GEAR_DROPS ด้านล่าง)
+const gearDrop = (id: string, chance: number) => row(id, chance, 1, 1, "equipment");
 const ring = row(ITEM.amberRing, 0.0005, 1, 1, "mapRare");
 
 /** ตารางดรอปต่อชนิด คีย์ = รหัสของ Codex (ชื่อไฟล์ data/Monster/<key>.json) · 7 แถว เรียง material herb trade collectible treasure equipment mapRare */
@@ -105,6 +107,23 @@ export const MEADOW_DROPS: Readonly<Record<string, readonly DropChance[]>> = {
     row(ITEM.oldCloth, 0.8, 1, 1, "material"), row(ITEM.bluebell, 0.36, 1, 1, "herb"), row(ITEM.copperButton, 0.15, 1, 1, "trade"),
     row(ITEM.campPin, 0.03, 1, 1, "collectible"), row(ITEM.silverBadge, 0.003, 1, 1, "treasure"), row(ITEM.trackerSword, 0.005, 1, 1, "equipment"), ring,
   ],
+};
+
+/**
+ * (G8.33 Codex · แยกโดยแชมป์ ทีม H 19 ธ.ค. 2026 ตามหัวหน้า) **ข้อเสนอ ยังไม่เปิดในเกมจริง** แหล่งดรอปของเดิมที่ร้านบรอนเลิกขาย
+ * 13 แถว (ของเดิม 11 ชิ้น + ธนูลูกโอ๊ก + คทาใบอ่อน) · ทุกแถวที่เพิ่มลดโอกาสของแถวที่พบบ่อยกว่าในมอนตัวนั้นเล็กน้อย (ได้หลายแถวเก็บแถวที่หายากสุด)
+ * รอเจ้าของตัดสิน (หัวหน้าถาม) · เปิด = ต่อท้ายแถวของแต่ละชนิดใน MEADOW_DROPS (เช่น [...แถวเดิม, ...PROPOSED_GEAR_DROPS[key]])
+ */
+export const PROPOSED_GEAR_DROPS: Readonly<Record<string, readonly DropChance[]>> = {
+  "leaf-slime": [gearDrop(ITEM.travelerSword, 0.005)],
+  puffcap: [gearDrop(ITEM.trackerPants, 0.003)],
+  "sprout-bun": [gearDrop(ITEM.trackerOutfit, 0.003)],
+  "pebble-crab": [
+    gearDrop(ITEM.azureWolfShield, 0.001), gearDrop(ITEM.azureWolfPants, 0.001),
+    gearDrop(ITEM.moonAlphaShield, 0.0002), gearDrop(ITEM.moonAlphaPants, 0.0002),
+  ],
+  "acorn-beetle": [gearDrop(ITEM.acornBow, 0.005), gearDrop(ITEM.azureWolfOutfit, 0.001), gearDrop(ITEM.moonAlphaOutfit, 0.0002)],
+  "rookie-goblin": [gearDrop(ITEM.leafStaff, 0.005), gearDrop(ITEM.azureWolfSword, 0.001), gearDrop(ITEM.moonAlphaSword, 0.0002)],
 };
 
 // ---------- ชนิดมอน ----------

@@ -1,3 +1,4 @@
+import { trainingOf, bonusLines, gearBonusOf } from "@upclass/shared/data/training.ts";
 // หน้าต่างตัวละคร + กระเป๋า V88 ที่เปิดจากเมนู (ลูกทีม ค รอบ 12)
 // ผังตาม coord/screens-v93/V88-shield.png (ผังเท่านั้น) · วาดด้วยชิ้น V86/V71 ที่คัดไว้แล้ว ไม่มีภาพใหม่
 // ข้อมูลจริงเท่านั้น: ของ เงิน และสถานะล็อกมาจากเซิร์ฟเวอร์ · ชื่อ ราคา ที่มา มาจาก packages/shared (logic/bag-v88.ts)
@@ -44,7 +45,7 @@ import type { StatId } from "@upclass/shared";
 import { equipStateOf } from "../logic/equip.ts";
 import { addPoint, canAdd, canRemove, emptyPlan, fitPlan, planLeft, planToAdd, planTotal, removePoint, type StatPlan, type StatSource } from "../logic/stat-plan.ts";
 import { fromGearText, PREVIEW_ROW, previewText, signed, statPreview, type PreviewSource } from "../logic/stat-preview.ts";
-import { gearCombat, gearStatTotals, type GearTotals } from "@upclass/shared/rules/gear-stats.ts";
+import { activeGearTotals, gearCombat, type GearTotals } from "@upclass/shared/rules/gear-stats.ts";
 import { BAG_CAPACITY, bagSlotCount } from "../logic/shop-cart.ts";
 import { TH } from "../logic/text-th.ts";
 import type { BagLine, EquippedLine, GrowthOutcome, GrowthView, NoticeTone, PlayerStats, ShopActions, ShopOutcome } from "../view/renderer.ts";
@@ -339,6 +340,11 @@ export class V88Windows {
     this.statPending = false;
     if (o.ok) this.plan = emptyPlan();
     if (this.opened) this.renderCharacter();
+  }
+
+  /** (G7.75 ทีม H) ค่าจากของที่สวมและใช้ได้จริง (ตรงกับเซิร์ฟเวอร์) */
+  private wornGear(): GearTotals {
+    return activeGearTotals(this.equipped, this.stats?.equipmentClass ?? "warrior");
   }
 
   /** (G4.22) ข้อมูลที่การดูผลก่อนกด + ใช้ · ไม่ครบ = ไม่แสดง */
@@ -869,9 +875,14 @@ export class V88Windows {
     itemIcon(line.itemTypeId, pu.ico, 44, "v88-pop-item", 48);
     pu.name.textContent = info.name;
     pu.sub.textContent = `${TH.v88.categories[info.category] ?? ""} · ${TH.v88.qty(formatCount(line.qty))}`;
-    pu.desc.textContent = TH.v88.describe[info.itemTypeId] ?? TH.v88.describeNone;
+    const training = trainingOf(info.itemTypeId);
+    // (G7.75 ทีม H) ค่าจากอุปกรณ์มาจากตารางเดียวกับเซิร์ฟเวอร์ (gearBonusOf) · ของเดิมแสดงคำอธิบายเดิมแล้วต่อด้วยค่า
+    const bonus = gearBonusOf(info.itemTypeId);
+    const said = training ? undefined : TH.v88.describe[info.itemTypeId];
+    const parts = [...(said ? [said] : []), ...(bonus ? bonusLines(bonus).map(([name, value]) => name + " +" + value) : [])];
+    pu.desc.textContent = parts.length > 0 ? parts.join(" · ") : TH.v88.describeNone;
     pu.from.replaceChildren();
-    if (eq.kind !== "none") pu.from.textContent = TH.equip.sourceShop;
+    if (training) pu.from.textContent = "ซื้อที่บรอน · " + training.role;
     else if (info.sources.length === 0) pu.from.textContent = TH.v88.noSource;
     for (const src of info.sources) {
       const where = src.mapIds.map((m) => TH.mapNames[m] ?? m).join(", ");
@@ -1008,7 +1019,7 @@ export class V88Windows {
     const g = this.growth;
     cu.mpFill.style.width = `${barFraction(g?.mp ?? 0, g?.maxMp ?? 0) * 100}%`;
     cu.mpText.textContent = g ? `${formatCount(Math.max(0, Math.round(g.mp)))} / ${formatCount(g.maxMp)}` : "—";
-    const mpGear = gearStatTotals(this.equipped).mp;
+    const mpGear = this.wornGear().mp;
     if (mpGear) cu.mpText.title = fromGearText(signed(mpGear));
     else cu.mpText.removeAttribute("title");
     const job = barFraction(g?.jobExp ?? 0, g?.jobExpToNext ?? 0);
@@ -1024,8 +1035,8 @@ export class V88Windows {
     const st = this.cu.stat;
     const src = this.statSource();
     const busy = this.statPending || !src;
-    // (G7.77) ส่วนจากอุปกรณ์ที่สวม (ฟังก์ชันกลาง shared · วันนี้ 0 ทุกค่า จึงซ่อน)
-    const gear = gearStatTotals(this.equipped);
+    // (G7.77 · G7.75) ส่วนจากอุปกรณ์ที่สวม: ตารางเดียวกับเซิร์ฟเวอร์ เฉพาะของที่ใช้ได้กับอาชีพนี้ · 0 = ซ่อน
+    const gear = this.wornGear();
     // (G4.22) แต้มที่จัดไว้ + แต้มที่กำลังชี้ + (ยังไม่กด) → ค่าพลังที่จะเปลี่ยน · คิดด้วยสูตรเดียวกับเซิร์ฟเวอร์
     const preview = this.previewSource(gear);
     const hover = this.hoverStat && !busy && canAdd(src, this.plan, this.hoverStat) ? this.hoverStat : undefined;

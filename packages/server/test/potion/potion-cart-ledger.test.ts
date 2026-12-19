@@ -268,3 +268,16 @@ test("(G8.32) ฐานข้อมูลปฏิเสธรหัสคำข
   assert.deepEqual(await commit("y".repeat(MAX_REQUEST_ID_LENGTH)), { itemTypeId: S, qty: 1 });
   assert.equal(qtyOf(await s.save.getInventory(playerId), S), 1);
 });
+
+test("G8.33 บรอนปฏิเสธตะกร้าปนของดรอปโดยไม่หักเงินหรือส่งของบางส่วน", async () => {
+  const { s } = fresh();
+  const { playerId } = await s.save.loadOrCreatePlayer("bron-mixed", "Bron");
+  await give(s, playerId, COIN, 5000);
+  const before = await s.save.getInventory(playerId);
+  for (const id of ["weapon.traveler-sword", "weapon.leaf-staff", "weapon.acorn-bow", "hat.leather-cap"]) {
+    const result = await s.items.buyCart({ requestId: "mixed-" + id, playerId, npcId: "smith",
+      lines: [{ itemTypeId: "weapon.training-sword", qty: 1 }, { itemTypeId: id, qty: 1 }] });
+    assert.equal("bought" in result, false);
+    assert.deepEqual(await s.save.getInventory(playerId), before);
+  }
+});

@@ -1,12 +1,10 @@
-// (G7.65 แชมป์ 19 ธ.ค. 2026 ตรวจ G7.62) ของจริงที่ Codex เสนอ (previews/meadow-class-drops/drops.ts) กับกฎมือ G7.61 และ canCast G7.64
-// ของทั้งสามยังไม่ลงตารางเกม (ไม่เปิดดรอปจริง) · ลงตารางอุปกรณ์ชั่วคราวในเทสต์นี้แล้วลบคืน
-// เมื่อเชื่อมของจริงเข้า shared/data แล้ว ให้เปลี่ยนเทสต์นี้มาใช้ตารางจริงและลบส่วนลงทะเบียนชั่วคราว
+// G8.33 ธนูและคทาอยู่ในเกมจริง จำลองเฉพาะตำราที่รอเปิด
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { EquippedItem } from "@upclass/shared";
 import { allowsEquipment, EQUIPMENT, equipmentClassOf, HAND_RULES, type EquipmentDef } from "@upclass/shared/data/equipment.ts";
 import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
-import { MEADOW_DROPS } from "@upclass/shared/data/youngleaf.ts";
+import { MEADOW_DROPS, PROPOSED_GEAR_DROPS } from "@upclass/shared/data/youngleaf.ts";
 import { emptyCollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { candidates } from "../../../../previews/meadow-class-drops/drops.ts";
 import { syncGear } from "../../src/rooms/gear.ts";
@@ -25,8 +23,8 @@ function canShoot(p: PlayerState): boolean {
 }
 function withCandidates(run: () => void): void {
   const table = EQUIPMENT as Record<string, EquipmentDef>;
-  for (const c of candidates) table[c.equipment.itemTypeId] = c.equipment;
-  try { run(); } finally { for (const c of candidates) delete table[c.equipment.itemTypeId]; }
+  for (const c of candidates) if (c.equipment.hand === "spellbook") table[c.equipment.itemTypeId] = c.equipment;
+  try { run(); } finally { for (const c of candidates) if (c.equipment.hand === "spellbook") delete table[c.equipment.itemTypeId]; }
 }
 const role = (r: "mage" | "archer") => { const p = new PlayerState(); p.mageTrial = r === "mage"; p.archerTrial = r === "archer"; return p; };
 
@@ -44,9 +42,17 @@ test("ของ 3 ชิ้นตรงกับ HAND_RULES: ธนูมือ�
   assert.equal(HAND_RULES.spellbook.slot, "left-hand");
 });
 
-test("ยังไม่เปิดของจริง: ไม่มีในตารางไอเทม อุปกรณ์ และตารางดรอปทุ่ง · ตารางดรอปเดิมไม่เปลี่ยน (G6.46)", () => {
+test("G8.33 ธนูและคทาเป็นดรอปจริง ตำรายังรอเปิด", () => {
   for (const c of candidates) {
     const itemId = c.item.itemTypeId;
+    if (itemId !== BOOK) {
+      assert.ok(ITEM_TYPES[itemId]);
+      assert.equal(EQUIPMENT[itemId]?.hand, c.equipment.hand);
+      // (G7.75 ทีม H) แหล่งดรอปยังเป็นข้อเสนอ รอเจ้าของ: อยู่ใน PROPOSED_GEAR_DROPS ไม่อยู่ในตารางจริง
+      assert.ok(Object.values(PROPOSED_GEAR_DROPS).some(rows => rows.some(r => r.itemTypeId === itemId)));
+      assert.ok(!Object.values(MEADOW_DROPS).some(rows => rows.some(r => r.itemTypeId === itemId)));
+      continue;
+    }
     assert.equal(ITEM_TYPES[itemId], undefined, itemId);
     assert.equal(Object.hasOwn(EQUIPMENT, itemId), false, itemId);
     for (const [monster, rows] of Object.entries(MEADOW_DROPS)) assert.ok(!rows.some((r) => r.itemTypeId === itemId), `${monster} ${itemId}`);
@@ -86,5 +92,6 @@ test("ของสลับอาชีพ: syncGear กรองออก (ไ�
     mage.gear.set("left-hand", BOW);
     assert.equal(canShoot(mage), false, "Mage + ธนู");
   });
-  assert.equal(candidates.some((c) => Object.hasOwn(EQUIPMENT, c.item.itemTypeId)), false, "ลบคืนแล้ว");
+  assert.equal(Object.hasOwn(EQUIPMENT, BOOK), false, "ลบเฉพาะตำราจำลองแล้ว");
+  assert.ok(EQUIPMENT[STAFF] && EQUIPMENT[BOW]);
 });

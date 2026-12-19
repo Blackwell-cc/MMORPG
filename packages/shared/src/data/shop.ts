@@ -1,3 +1,4 @@
+import { TRAINING } from "./training.ts";
 // ร้านรับซื้อในเมือง · เจ้าของไฟล์: ลูกทีม ข (เพิ่ม 13 ธันวาคม 2026 รอบ 8)
 // เจ้าของ 13 ธ.ค.: มอนไม่ดรอปเงิน ผู้เล่นได้เงินจากการขายของดรอปให้ร้านรับซื้อ (และตลาดกลางในอนาคต)
 // เซิร์ฟเวอร์เป็นคนคิดเงินจากตารางนี้เสมอ เครื่องผู้เล่นส่งแค่ "ขายอะไร กี่ชิ้น"
@@ -9,7 +10,7 @@ import { ITEM } from "./items.ts";
  * (อุปกรณ์ ขั้น B · 14 ธ.ค.) ราคาซื้ออุปกรณ์ที่ช่างตีเหล็ก (เหรียญ) · **ค่าทดลอง ยังไม่อนุมัติ** (Claude ตั้งเอง เจ้าของให้ตั้งชื่อ ราคา เลเวลเอง)
  * ราคารับซื้อ = ครึ่งราคาปัดลง (คิดจากตารางนี้ที่เดียว)
  */
-const EQUIPMENT_BUY_PRICES: Readonly<Record<string, number>> = {
+const LEGACY_EQUIPMENT_VALUES: Readonly<Record<string, number>> = {
   [ITEM.travelerSword]: 60, [ITEM.travelerShield]: 50, [ITEM.travelerOutfit]: 55, [ITEM.travelerPants]: 40,
   [ITEM.trackerSword]: 150, [ITEM.trackerShield]: 125, [ITEM.trackerOutfit]: 140, [ITEM.trackerPants]: 100,
   [ITEM.azureWolfSword]: 350, [ITEM.azureWolfShield]: 300, [ITEM.azureWolfOutfit]: 330, [ITEM.azureWolfPants]: 240,
@@ -23,6 +24,8 @@ const EQUIPMENT_BUY_PRICES: Readonly<Record<string, number>> = {
  * เท่ากับเหรียญที่เคยดรอปเฉลี่ย (โอกาส 60% × 2–6 เหรียญ = 2.4)
  */
 export const SELL_PRICES: Readonly<Record<string, number>> = {
+  ...Object.fromEntries(TRAINING.map(({ id, price }) => [id, Math.floor(price / 2)])),
+  [ITEM.leafStaff]: 30, [ITEM.acornBow]: 50,
   [ITEM.slimeJelly]: 2,
   // (ร้านยารอบ 2 · เจ้าของเลือก 14 ธ.ค.) ขายคืนครึ่งราคาปัดลง · ค่าทดลอง ยังไม่อนุมัติ
   [ITEM.hpPotionS]: 6,
@@ -33,7 +36,7 @@ export const SELL_PRICES: Readonly<Record<string, number>> = {
   [ITEM.mpPotionM]: 15,
   [ITEM.mpPotionL]: 37,
   // (อุปกรณ์ ขั้น B · 14 ธ.ค.) ครึ่งราคาซื้อปัดลง · ค่าทดลอง ยังไม่อนุมัติ
-  ...Object.fromEntries(Object.entries(EQUIPMENT_BUY_PRICES).map(([id, price]) => [id, Math.floor(price / 2)])),
+  ...Object.fromEntries(Object.entries(LEGACY_EQUIPMENT_VALUES).map(([id, price]) => [id, Math.floor(price / 2)])),
   // (G7.21 แชมป์ 15 ธ.ค. 2026) ของดรอปทุ่งใบอ่อน 26 ชิ้น · ราคา = sellPrice ใน data/Monster/*.json ของ Codex (meadow-01.md)
   // **ค่าทดลอง ยังไม่อนุมัติ** · ร้านรับซื้อรับ (all) · ทดสอบเทียบกับไฟล์ของ Codex ทุกครั้ง (server/test/youngleaf)
   [ITEM.hibiscus]: 2, [ITEM.bluebell]: 2,
@@ -102,8 +105,8 @@ export const SHOP_STOCK: Readonly<Record<string, readonly ShopStockLine[]>> = {
     { itemTypeId: ITEM.mpPotionM, price: 30 },
     { itemTypeId: ITEM.mpPotionL, price: 75 },
   ],
-  // (อุปกรณ์ ขั้น B · 14 ธ.ค.) ช่างตีเหล็กขายอุปกรณ์ 17 ชิ้น · **ราคาทดลอง ยังไม่อนุมัติ** · ซื้อที่นี่ที่เดียว (มอนไม่ดรอป)
-  smith: EQUIPMENT_ITEM_IDS.map((itemTypeId) => ({ itemTypeId, price: EQUIPMENT_BUY_PRICES[itemTypeId]! })),
+  // G8.33 เฉพาะของฝึกหัด ของเก่ารับซื้อและคืนของเดิมได้
+  smith: TRAINING.map(({ id, price }) => ({ itemTypeId: id, price })),
 };
 
 /**

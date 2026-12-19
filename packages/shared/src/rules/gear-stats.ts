@@ -4,6 +4,8 @@
 // หน้าตัวละครแสดงตัวเลขจากเซิร์ฟเวอร์เสมอ และบอกว่าส่วนไหนมาจากอุปกรณ์ (ซ่อนเมื่อเป็น 0)
 
 import { STAT_IDS } from "../data/growth.ts";
+import { activeEquipment, EQUIPMENT_ITEM_IDS, type EquipmentClass } from "../data/equipment.ts";
+import { gearBonusOf } from "../data/training.ts";
 import type { StatBlock } from "../services.ts";
 import type { GearStats } from "./derived-stats.ts";
 
@@ -29,8 +31,16 @@ export interface GearTotals {
   mp: number;
 }
 
-/** ค่าต่อชนิดไอเทม (รหัสใน data/items.ts) · ว่างจนกว่าเจ้าของอนุมัติตัวเลข */
-export const GEAR_STATS: Readonly<Record<string, GearStatLine>> = {};
+/**
+ * ค่าต่อชนิดไอเทม (รหัสใน data/items.ts) · (G7.75 แชมป์ ทีม H 19 ธ.ค. 2026) มาจากตารางเดียวของเกม data/training.ts (gearBonusOf)
+ * ตัวเดียวกับที่เซิร์ฟเวอร์ใช้ (rooms/gear.ts syncGearBonus): ของฝึกหัด G8.33 + ของเดิม G7.66 ที่เจ้าของรับ · ไม่มีตารางที่สอง
+ */
+export const GEAR_STATS: Readonly<Record<string, GearStatLine>> = Object.fromEntries(
+  EQUIPMENT_ITEM_IDS.flatMap((id) => {
+    const b = gearBonusOf(id);
+    return b ? [[id, { ...b }] as const] : [];
+  }),
+);
 
 const COMBAT_KEYS = ["atk", "def", "matk", "mdef", "hp", "mp"] as const;
 const num = (n: unknown): number => (typeof n === "number" && Number.isFinite(n) ? n : 0);
@@ -49,6 +59,24 @@ export function gearStatTotals(equipped: readonly { itemTypeId: string }[], tabl
     for (const k of COMBAT_KEYS) out[k] += num(line[k]);
   }
   return out;
+}
+
+/** (G7.75 ทีม H) ของที่สวมจริงต่อช่อง (หน้าตัวละครใช้ this.equipped) */
+export interface WornGear {
+  slot: string;
+  itemTypeId: string;
+}
+
+/**
+ * (G7.75 ทีม H) รวมเฉพาะของที่ใช้ได้กับอาชีพนี้ (activeEquipment ตามกฎมือ) ช่องละชิ้น · ตรงกับเซิร์ฟเวอร์ที่นับจาก PlayerState.gear
+ * (เช่น Mage ที่เซฟเก่ายังสวมโล่ Warrior อยู่: โล่ไม่นับ)
+ */
+export function activeGearTotals(worn: Iterable<WornGear>, role: EquipmentClass, table: Readonly<Record<string, GearStatLine>> = GEAR_STATS): GearTotals {
+  const bySlot = new Map<string, string>();
+  for (const w of worn) if (w.itemTypeId) bySlot.set(w.slot, w.itemTypeId);
+  const active: { itemTypeId: string }[] = [];
+  for (const [slot, itemTypeId] of bySlot) if (activeEquipment(slot, itemTypeId, role)) active.push({ itemTypeId });
+  return gearStatTotals(active, table);
 }
 
 /** ส่วนที่ warriorCombatStats รับ (input.gear) */
