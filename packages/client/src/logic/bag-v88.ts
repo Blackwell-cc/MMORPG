@@ -97,7 +97,7 @@ export function itemSources(itemTypeId: string): ItemSource[] {
     for (const d of m.drops ?? []) {
       if (d.itemTypeId !== itemTypeId) continue;
       const mapIds = Object.keys(MAP_ROOMS).filter((mapId) => ROOM_MONSTERS[MAP_ROOMS[mapId]!]?.includes(m.typeId));
-      out.push({ monsterTypeId: m.typeId, monsterName: m.name, mapIds, chance: d.chance, min: d.min, max: d.max });
+      out.push({ monsterTypeId: m.typeId, monsterName: m.name, mapIds, chance: d.winnerChance ?? d.chance, min: 1, max: 1 });
     }
   }
   return out;
@@ -128,7 +128,7 @@ export function itemInfo(itemTypeId: string, fallbackName = itemTypeId): ItemInf
 
 /** "80%" · "1–2" */
 export function chanceText(chance: number): string {
-  return `${Math.round(chance * 1000) / 10}%`;
+  return `${+(chance * 100).toFixed(chance < .01 ? 5 : 1)}%`;
 }
 export function rangeText(min: number, max: number): string {
   return min === max ? `${min}` : `${min}–${max}`;

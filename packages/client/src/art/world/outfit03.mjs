@@ -84,7 +84,7 @@ export function cutOutfit(img){
  }
  function arm(c,b,j,top){
    const {shoulder:s,elbow:e,hand:h}=b
-   const full='M'+s.x+' '+s.y+'L'+e.x+' '+e.y+'L'+h.x+' '+h.y
+   const full='M'+s.x+' '+s.y+'L'+e.x+' '+e.y+(b.cover?'':'L'+h.x+' '+h.y)
    path(c,full,null,ink,34)
    path(c,full,null,ramp(c,e.x-15,e.y-8,e.x+15,e.y+6,'#d17d58','#ffcc9e','#ed996c'),27)
    if(top)joint(c,s,()=>{
@@ -93,6 +93,7 @@ export function cutOutfit(img){
      path(c,'M-8 12 Q-13 7 -13 1 L-10 -8 L-10 1Z','#fff3c9',null)
      c.rotate((j?-81:-111)*rad);sleeves[j](c)
    })
+   if(b.cover)return
    joint(c,e,()=>{
      c.scale(Math.hypot(h.x-e.x,h.y-e.y)/47,1)
      path(c,'M6 -15 Q13 -18 38 -14 L39 15 Q13 19 6 15 Q-2 3 6 -15Z',ramp(c,0,-15,0,15,'#98543d','#e4b48f','#ffdfb8','#c38263'))

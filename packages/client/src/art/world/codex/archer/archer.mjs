@@ -1434,7 +1434,7 @@ function actor(c, img, id, k, x, y, size, side = 1, shadow = true, motion2) {
   if (r.string) {
     c.save();
     c.globalAlpha *= 1 - 0.64 * Math.min(1, r.string.flex / 18);
-    bow(c, r, true);
+    if (!layers?.bow) bow(c, r, true);
     c.restore();
   }
   if (drawing) projected(r.right.elbow, r.right.hand, 47, () => {
@@ -1450,7 +1450,8 @@ function actor(c, img, id, k, x, y, size, side = 1, shadow = true, motion2) {
   }
   const left = k["left-hand"], right = k["right-hand"];
   if (left === "bow") {
-    bow(c, r);
+    if (layers?.bow) joint(c, r.left.hand, () => layers.bow(c, r));
+    else bow(c, r);
     glove3(r.left, true, true);
   } else if (left === "book") {
     book(c, img, r.left);

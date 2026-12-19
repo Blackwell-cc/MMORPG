@@ -1,3 +1,4 @@
+import {MEADOW_BASE_DROPS} from '../../packages/shared/src/data/youngleaf.ts'
 import assert from 'node:assert/strict'
 import {readFileSync,writeFileSync} from 'node:fs'
 import {FIELD_MONSTER_TYPE_IDS,MONSTER_TYPES,type DropChance} from '../../packages/shared/src/data/slime.ts'
@@ -12,7 +13,7 @@ export const monsters=FIELD_MONSTER_TYPE_IDS.map(k=>MONSTER_TYPES[k]!)
 assert.deepEqual(monsters.map(m=>m.codexKey),['leaf-slime','puffcap','sprout-bun','pebble-crab','acorn-beetle','rookie-goblin'])
 const partyOf=()=>undefined
 const shares=[{playerId:'solo',damage:1}]
-export const tables=monsters.map(m=>candidates.find(c=>c.monster===m.codexKey)?.table??m.drops)
+export const tables=monsters.map(m=>candidates.find(c=>c.monster===m.codexKey)?.table??MEADOW_BASE_DROPS[m.codexKey!]!)
 const exp=monsters.map(m=>splitKillExp(m.exp,shares,partyOf,'solo')[0]!.exp)
 assert.ok(exp.every(x=>x>0))
 const close=(a:number,b:number)=>assert.ok(Math.abs(a-b)<1e-10)
@@ -38,7 +39,7 @@ function weights(table:readonly DropChance[]){
   close(prob[ITEM.amberRing]!,0.0005)
   return gear.map(g=>prob[g.id]??0)
 }
-const current=monsters.map(m=>weights(m.drops)),approved=tables.map(weights)
+const current=monsters.map(m=>weights(MEADOW_BASE_DROPS[m.codexKey!]!)),approved=tables.map(weights)
 assert.equal(current.flat().filter(Boolean).length,6)
 assert.equal(approved.flat().filter(Boolean).length,9)
 for(const [j,item] of gear.entries()){

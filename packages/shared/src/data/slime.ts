@@ -53,6 +53,8 @@ export interface DropChance {
   itemTypeId: string;
   /** โอกาสดรอป 0 ถึง 1 */
   chance: number;
+  /** G7.73 final probability after the one-drop priority rule, for display. */
+  winnerChance?: number;
   /** (G6.46) ไม่ใช้แล้ว: มอน 1 ตัวดรอป 1 ชิ้นเสมอ (rules/combat.ts rollDrops) · เก็บไว้ตามตารางของ Codex */
   min: number;
   max: number;

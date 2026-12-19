@@ -1,3 +1,4 @@
+import {MEADOW_BASE_DROPS} from '../../packages/shared/src/data/youngleaf.ts'
 import assert from 'node:assert/strict'
 import {readFileSync,writeFileSync} from 'node:fs'
 import {MONSTER_TYPES,FIELD_MONSTER_TYPE_IDS,type DropChance} from '../../packages/shared/src/data/slime.ts'
@@ -12,7 +13,7 @@ const mobs=FIELD_MONSTER_TYPE_IDS.map(key=>MONSTER_TYPES[key]!)
 assert.deepEqual(mobs.map(m=>m.codexKey),['leaf-slime','puffcap','sprout-bun','pebble-crab','acorn-beetle','rookie-goblin'])
 const shares=[{playerId:'solo',damage:1}],partyOf=()=>undefined
 const exp=mobs.map(m=>splitKillExp(m.exp,shares,partyOf,'solo')[0]!.exp)
-const tables=mobs.map(m=>candidates.find(c=>c.monster===m.codexKey)?.table??m.drops)
+const tables=mobs.map(m=>candidates.find(c=>c.monster===m.codexKey)?.table??MEADOW_BASE_DROPS[m.codexKey!]!)
 const catalog:{id:string,name:string,role:string,sell:number}[]=JSON.parse(
   readFileSync(new URL('../meadow-equip-levels/catalog.js',import.meta.url),'utf8').replace(/^const drops = /,''))
 const ids=[...new Set(tables.flat().map(r=>r.itemTypeId))]

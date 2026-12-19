@@ -95,6 +95,9 @@ export const EQUIPMENT: Readonly<Record<string, EquipmentDef>> = Object.fromEntr
     piece(ITEM.moonAlphaOutfit, "body", T["moon-alpha"]),
     piece(ITEM.moonAlphaPants, "legs", T["moon-alpha"]),
     piece(ITEM.leatherCap, "head", 1),
+    held(ITEM.acornBow, "bow", 10),
+    held(ITEM.leafStaff, "staff", 10),
+    held(ITEM.puffcapBook, "spellbook", 10),
   ].map((d) => [d.itemTypeId, d]),
 );
 

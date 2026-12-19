@@ -1,7 +1,7 @@
 // G7.62 · Candidate definitions. No registration in the live catalog until approved.
 import { minimumLevel } from '../meadow-equip-levels/policy.ts';
 import { HAND_RULES, type EquipmentDef, type HandKind } from "../../packages/shared/src/data/equipment.ts";
-import { MEADOW_DROPS } from "../../packages/shared/src/data/youngleaf.ts";
+import { MEADOW_BASE_DROPS as MEADOW_DROPS } from "../../packages/shared/src/data/youngleaf.ts";
 import type { DropChance } from "../../packages/shared/src/data/slime.ts";
 
 function piece(icon: string, itemTypeId: string, name: string, hand: HandKind, previousLevel: number,
