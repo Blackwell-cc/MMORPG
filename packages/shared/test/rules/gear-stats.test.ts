@@ -3,15 +3,33 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { EQUIPMENT_ITEM_IDS } from "../../src/data/equipment.ts";
 import { STAT_IDS } from "../../src/data/growth.ts";
-import { emptyGearTotals, gearCombat, gearStatTotals, GEAR_STATS, hasGearStats } from "../../src/rules/gear-stats.ts";
+import { activeGearTotals, emptyGearTotals, gearCombat, gearStatTotals, GEAR_STATS, hasGearStats } from "../../src/rules/gear-stats.ts";
+import { gearBonusOf } from "../../src/data/training.ts";
+import { ITEM } from "../../src/data/items.ts";
 import { warriorCombatStats } from "../../src/rules/derived-stats.ts";
 
-test("today no equipment gives stats: every equippable item sums to zero", () => {
-  assert.deepEqual(GEAR_STATS, {}, "fill only with owner-approved numbers (G7.13, G7.66)");
-  const all = gearStatTotals(EQUIPMENT_ITEM_IDS.map((itemTypeId) => ({ itemTypeId })));
-  assert.deepEqual(all, emptyGearTotals());
-  assert.equal(hasGearStats(all), false);
+test("(G7.75) GEAR_STATS is the game's one table (data/training.ts gearBonusOf): owner-approved numbers only, items without a bonus sum to zero", () => {
+  for (const id of EQUIPMENT_ITEM_IDS) assert.deepEqual(GEAR_STATS[id], gearBonusOf(id), id);
+  assert.deepEqual(Object.keys(GEAR_STATS).sort(), EQUIPMENT_ITEM_IDS.filter((id) => gearBonusOf(id)).sort());
+  const none = EQUIPMENT_ITEM_IDS.filter((id) => !gearBonusOf(id));
+  assert.ok(none.length > 0);
+  assert.deepEqual(gearStatTotals(none.map((itemTypeId) => ({ itemTypeId }))), emptyGearTotals());
+  assert.equal(hasGearStats(gearStatTotals([{ itemTypeId: ITEM.trackerSword }])), true);
   assert.deepEqual(gearStatTotals([]), emptyGearTotals());
+});
+
+test("(G7.75) only gear the class can use counts, one per slot, like the server", () => {
+  const worn = [
+    { slot: "right-hand", itemTypeId: ITEM.trackerSword },
+    { slot: "left-hand", itemTypeId: ITEM.travelerShield },
+    { slot: "legs", itemTypeId: ITEM.travelerPants },
+  ];
+  const w = activeGearTotals(worn, "warrior");
+  assert.deepEqual([w.atk, w.def, w.hp], [7, 5, 15]);
+  const m = activeGearTotals(worn, "mage");
+  assert.deepEqual([m.atk, m.def, m.hp], [0, 2, 0], "sword and shield are not Mage gear");
+  assert.equal(activeGearTotals([{ slot: "left-hand", itemTypeId: ITEM.trackerSword }], "warrior").atk, 0, "wrong hand");
+  assert.equal(activeGearTotals([{ slot: "right-hand", itemTypeId: ITEM.trackerSword }, { slot: "right-hand", itemTypeId: ITEM.trackerSword }], "warrior").atk, 7, "no stacking");
 });
 
 test("sums every worn piece, ignores unknown ids and bad numbers", () => {
