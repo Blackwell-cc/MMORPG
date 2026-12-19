@@ -1,5 +1,6 @@
+import { FOREST_SITES } from "@upclass/shared/data/forest-monsters.ts";
 import { randomUUID as newGearId } from "node:crypto";
-import { rollMeadowQuality } from "@upclass/shared/data/meadow-quality.ts";
+import { rollForestQuality, rollMeadowQuality } from "@upclass/shared/data/meadow-quality.ts";
 import { MEADOW_ATTRIBUTES } from "@upclass/shared/data/training.ts";
 import { MEADOW_DROPS } from "@upclass/shared/data/youngleaf.ts";
 import { basicPower, openingFactor, openingJobExp, dodgePct } from "@upclass/shared/rules/class-opening.ts";
@@ -1166,7 +1167,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     let killed: boolean;
     if (shieldDef) {
       const extra = s.shield > 0 ? rt.growth.fractions.take("break",roll.damage,bonus?.break ?? 0) : 0;
-      const r = applyShieldHit({ hp: s.hp, shield: s.shield, stunUntil: s.stunUntil }, shieldDef, roll.damage, h.at,
+      const shieldDamage = s.shield > 0 ? Math.min(Math.round(roll.damage*m.shieldFactor(h.at)),Math.max(s.shield,roll.damage)) : roll.damage;
+      const r = applyShieldHit({ hp: s.hp, shield: s.shield, stunUntil: s.stunUntil }, shieldDef, shieldDamage, h.at,
         (h.move.moveId === "warrior.bash" && h.cast.tier ? B.bash.breakPct / 100 : 0) + extra / Math.max(1,roll.damage));
       s.hp = r.hpAfter;
       s.shield = r.shieldAfter;
@@ -1348,7 +1350,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const rolled = planKillDrops({ table: m.def.drops, shares, partyOf, rng: this.rng, stackCap: itemStackCap });
     const spots = layoutDrops(this.cfg.collision, at, rolled.length);
     const drops = rolled.map((d, i) => {
-      const quality = this.fieldLayout.id === MEADOW_01.id && d.qty === 1 && Object.hasOwn(MEADOW_ATTRIBUTES, d.itemTypeId)
+      const quality = this.fieldLayout.id===HOLLOWWOOD_01.id && d.qty===1 ? rollForestQuality(d.itemTypeId,newGearId(),this.rng) : this.fieldLayout.id === MEADOW_01.id && d.qty === 1 && Object.hasOwn(MEADOW_ATTRIBUTES, d.itemTypeId)
         ? rollMeadowQuality(d.itemTypeId, newGearId(), this.rng) : undefined;
       return { ...d, ...(quality && {quality}), x: spots[i]!.x, y: spots[i]!.y };
     });
@@ -1717,7 +1719,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (attack.area) {
       const area = attack.area;
       for (const [sid, rt] of this.runtimes) {
-        if (this.isHittablePlayer(rt) && isInArea(area, rt.state.x, rt.state.y, PLAYER.bodyRadius)) this.hitPlayer(sid, rt, attack, beat.damage, m.state);
+        if (this.isHittablePlayer(rt) && isInArea(area, rt.state.x, rt.state.y, PLAYER.bodyRadius) && (!m.def.typeId.startsWith("hollow.") || lineOfSight(this.cfg.sight,m.state,rt.state))) this.hitPlayer(sid, rt, attack, beat.damage, m.state);
       }
       return;
     }
@@ -1738,6 +1740,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       return;
     }
     // (G5.16 V108) บัฟตั้งโล่: DEF +guardDefPct ทุกทิศ → ดาเมจ × 100 ÷ (100 + DEF%) (ขั้นต่ำ 1)
+    attack.landed = true;
     const guarded = p.guardUntil > this.now && p.guardDefPct > 0 && damage > 0;
     const steadfast = this.skillRank(rt, "warrior.steadfast");
     const afterGuard = bonusTier(steadfast) === 2 ? B.steadfast.maxReduction : B.steadfast.reduction;
@@ -1801,6 +1804,7 @@ abstract class EmptyHuntingField extends FieldRoom {
 
 export class HollowwoodRoom extends EmptyHuntingField {
   protected override readonly fieldLayout = HOLLOWWOOD_01;
+  protected override fieldConfig() { return {...super.fieldConfig(), youngleafSites: FOREST_SITES}; }
 }
 
 export class ForestStairsRoom extends EmptyHuntingField {

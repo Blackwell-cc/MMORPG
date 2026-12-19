@@ -1,3 +1,4 @@
+import { FOREST_GEAR } from "./forest-loot.generated.ts";
 // G8.33 · ค่าทดลองของบรอน ใช้ทั้งร้าน กระเป๋า และคำนวณจากของที่สวมบนเซิร์ฟเวอร์
 // (G7.75 แชมป์ ทีม H 19 ธ.ค. 2026) ตารางค่าจากอุปกรณ์มีที่เดียวคือไฟล์นี้: ของฝึกหัด (TRAINING) + ของเดิม (LEGACY_GEAR_BONUS)
 // เซิร์ฟเวอร์ (rooms/gear.ts syncGearBonus) กระเป๋า และหน้าตัวละครอ่าน gearBonusOf / gearBonusTotals เท่านั้น
@@ -35,8 +36,9 @@ export type BonusTotals = Record<(typeof BONUS_KEYS)[number], number>;
 export const noBonus = (): BonusTotals => ({ atk: 0, matk: 0, def: 0, hp: 0 });
 
 /** ค่าจากอุปกรณ์หนึ่งชิ้น (ของฝึกหัดหรือของเดิม) · ไม่มีค่า = undefined */
+const forestBonuses = new Map<string,Bonus>(FOREST_GEAR.map(i=>[i.id,i.bonus]));
 export function gearBonusOf(id: string): Bonus | undefined {
-  const row = trainingOf(id) ?? (Object.hasOwn(LEGACY_GEAR_BONUS, id) ? LEGACY_GEAR_BONUS[id] : undefined);
+  const row = forestBonuses.get(id) ?? trainingOf(id) ?? (Object.hasOwn(LEGACY_GEAR_BONUS, id) ? LEGACY_GEAR_BONUS[id] : undefined);
   if (!row) return undefined;
   const out: Bonus = {};
   for (const k of BONUS_KEYS) if (row[k]) out[k] = row[k];
@@ -77,3 +79,5 @@ export const MEADOW_ATTRIBUTES: Record<string, Partial<import("../services.ts").
   "weapon.leaf-staff": { int: 1, dex: 1 },
   "offhand.puffcap-book": { luk: 1 },
 };
+
+export const FIELD_ATTRIBUTES: typeof MEADOW_ATTRIBUTES = { ...MEADOW_ATTRIBUTES, ...Object.fromEntries(FOREST_GEAR.map(i=>[i.id,i.stats])) };

@@ -1,3 +1,5 @@
+import { FOREST_GEAR } from "@upclass/shared/data/forest-loot.generated.ts";
+import { forestIcons } from "../ui/forest-icons.ts";
 import { equipment } from "./meadow-hands.mjs";
 import { MEADOW_HANDS, OUTFIT_03, TRACKER } from "../../logic/warrior-look.ts";
 import { cutOutfit, oak } from "./outfit03.mjs";
@@ -41,7 +43,30 @@ const sheetsFor = () => {
 let cutParts: ReturnType<typeof cutOutfit> | undefined;
 
 /** Every outfit 03 piece in these bits has its image ready. Starts loading the missing ones. */
+// Forest items keep the existing class grips and cloth joints. Higher bits are local only.
+const forestCache=new Map<string,HTMLImageElement>();
+function forestParts(bits:number){
+  const result:Record<string,HTMLImageElement>={};
+  let ready=true;
+  if((bits>>>13) && typeof Image!=="undefined") FOREST_GEAR.forEach((i,j)=>{
+    if(!(bits & (1<<(13+j))))return;
+    let img=forestCache.get(i.id);
+    if(!img){img=new Image(); img.src=forestIcons[i.id]!;forestCache.set(i.id,img);}
+    if(img.naturalWidth)result[i.kind??i.slot]=img;
+    else ready=false;
+  });
+  return {parts:result,ready};
+}
+function forestSword(image:HTMLImageElement){
+  return (c:Ctx,r:Rig)=>{
+    const h=r.right.hand;
+    c.save();c.translate(h.x,h.y);c.rotate((h.a+gripAngle)*Math.PI/180+.81);
+    c.drawImage(image,-53,-167,220,220);
+    c.restore();
+  };
+}
 export function outfitReady(bits: number): boolean {
+  if(!forestParts(bits).ready)return false;
   const head = !(bits & OUTFIT_03.head) || !!layer("oakBand");
   const cloth = !(bits & (OUTFIT_03.body | OUTFIT_03.legs)) || !!sheetsFor();
   const sword = !(bits & TRACKER.sword) || !!layer("trackerSword");
@@ -138,13 +163,14 @@ function trackerShield(image: HTMLImageElement) {
 /** Images the caller still supplies (the shield is shared with other gear and preloaded). */
 export type OutfitImages = Pick<WorldImages, "travelerShield">;
 export function outfitLayers(images: Partial<OutfitImages>, bits: number) {
+  const f=forestParts(bits).parts;
   const head = !!(bits & OUTFIT_03.head);
   const top = !!(bits & OUTFIT_03.body);
   const pants = !!(bits & OUTFIT_03.legs);
   const blade = bits & TRACKER.sword ? layer("trackerSword") : undefined;
   const guard = bits & TRACKER.shield ? layer("trackerShield") : undefined;
-  const sword = blade ? trackerSword(blade) : undefined;
-  const shield = guard ? trackerShield(guard)
+  const sword = f.sword ? forestSword(f.sword) : blade ? trackerSword(blade) : undefined;
+  const shield = f.shield ? trackerShield(f.shield) : guard ? trackerShield(guard)
     : bits & OUTFIT_03.shield && images.travelerShield ? woodenShield(images.travelerShield) : undefined;
   // Draw each piece once its image is ready; until then that slot keeps the base look.
   const oakBand = head ? layer("oakBand") : undefined;
@@ -157,15 +183,36 @@ export function outfitLayers(images: Partial<OutfitImages>, bits: number) {
   const parts = sheets ? cutParts : undefined;
   const { lower, pelvis, arm, chest } = parts ?? {};
   return {
-    ...equipment({bow, staff, book}),
+    ...equipment({bow, staff, book:f.spellbook??book}),
+    ...(f.staff && {staff:(c:Ctx)=>{c.save();c.rotate(-.71);c.drawImage(f.staff!,-126,-184,304,304);c.restore();}}),
+    ...(f.bow && {bow:(c:Ctx,r:{string?:{x:number};shot:number})=>{
+      const draw=Math.max(0,Math.min(1,(-(r.string?.x??-35)-35)/113));
+      c.save();c.scale(-1,1-.12*draw);c.rotate(-.72);c.drawImage(f.bow!,-82,-144,228,228);c.restore();
+      if(draw>0){c.beginPath();c.moveTo(-54,-113);c.lineTo(r.string?.x??-35,-24);c.lineTo(-54,113);c.strokeStyle="#482d19";c.lineWidth=2;c.stroke();}
+    }}),
     sword, gripAngle, shield,
-    head: oakBand ? (c: Ctx) => oak(c, oakBand) : undefined,
+    head: f.head ? (c:Ctx)=>c.drawImage(f.head!,-108,-206,210,166) : oakBand ? (c: Ctx) => oak(c, oakBand) : undefined,
     legs: pants && lower && pelvis ? (c: Ctx, r: Rig) => {
+      c.save();
+      if(f.legs)c.filter=f.legs.src.includes("gear-05")?"hue-rotate(144deg) saturate(.65)":"hue-rotate(-19deg) saturate(1.27)";
       lower(c, r.far, 1, true);
       lower(c, r.near, 0, true);
       pelvis(c, r, true, top);
+      c.restore();
+      if(f.legs)for(const limb of [r.far,r.near]){
+        c.save();c.translate(limb.hip.x,limb.hip.y);c.rotate((limb.hip.a-90)*Math.PI/180);
+        c.drawImage(f.legs,0,f.legs.height*.3,f.legs.width*.49,f.legs.height*.7,-28,14,56,65);c.restore();
+      }
     } : undefined,
-    chest: top && chest ? chest : undefined,
+    chest: top && chest ? (c:Ctx,r:Rig)=>{
+      c.save();
+      if(f.body)c.filter=f.body.src.includes("gear-03")?"hue-rotate(146deg)":"hue-rotate(-28deg) saturate(1.5)";
+      chest(c,r);c.restore();
+      if(f.body){
+        c.save();c.translate(r.chest.x,r.chest.y);c.rotate(r.chest.a*Math.PI/180);
+        c.drawImage(f.body,-81,-120,162,129);c.restore();
+      }
+    }:undefined,
     arm: top && arm ? (c: Ctx, r: Rig, side: "left" | "right") => arm(c, r[side], side === "left" ? 1 : 0, true) : undefined,
   };
 }

@@ -1,8 +1,9 @@
+import { FOREST_ITEMS,FOREST_GEAR } from "@upclass/shared/data/forest-loot.generated.ts";
 import { smoothPanels } from "./panel-surface.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { paintQuality, LORE } from "./gear-quality.ts";
 import { MEADOW_GRADES, meadowLevel, optionText } from "@upclass/shared/data/meadow-quality.ts";
-import { MEADOW_ATTRIBUTES } from "@upclass/shared/data/training.ts";
+import { FIELD_ATTRIBUTES } from "@upclass/shared/data/training.ts";
 import { trainingOf, gearBonusOf } from "@upclass/shared/data/training.ts";
 // หน้าต่างตัวละคร + กระเป๋า V88 ที่เปิดจากเมนู (ลูกทีม ค รอบ 12)
 // ผังตาม coord/screens-v93/V88-shield.png (ผังเท่านั้น) · วาดด้วยชิ้น V86/V71 ที่คัดไว้แล้ว ไม่มีภาพใหม่
@@ -946,19 +947,21 @@ export class V88Windows {
     const id = info.itemTypeId;
     const training = trainingOf(id);
     const q = line.quality;
+    const forest=FOREST_GEAR.find(i=>i.id===id);
+    const owner=forest?(!forest.kind?"ทุกอาชีพ":forest.kind==="bow"?"Archer":["staff","spellbook"].includes(forest.kind)?"Mage":"Warrior"):undefined;
     const grade = q && MEADOW_GRADES[q.grade];
     pu.sub.style.color = grade?.color ?? "";
-    if (q && grade) pu.sub.textContent = grade.name + "  ·  Lv." + meadowLevel(id) + "  ·  " + (training?.role ?? (id===ITEM.acornBow ? "Archer" : id===ITEM.leafStaff || id===ITEM.puffcapBook ? "Mage" : meadowLevel(id)===10 ? "Warrior" : "ทุกอาชีพ"));
+    if (q && grade) pu.sub.textContent = grade.name + "  ·  Lv." + meadowLevel(id) + "  ·  " + (owner ?? training?.role ?? (id===ITEM.acornBow ? "Archer" : id===ITEM.leafStaff || id===ITEM.puffcapBook ? "Mage" : meadowLevel(id)===10 ? "Warrior" : "ทุกอาชีพ"));
     pu.desc.replaceChildren();
     const lore = el("span","gear-lore",pu.desc);
-    lore.textContent = LORE[id] ?? training?.lore ?? TH.v88.describe[id] ?? TH.v88.describeNone;
+    lore.textContent = FOREST_ITEMS.find(i=>i.id===id)?.description ?? LORE[id] ?? training?.lore ?? TH.v88.describe[id] ?? TH.v88.describeNone;
     const row = (name:string, text:string) => {
       const r = el("span","gear-detail-row",pu.desc);
       el("span","",r).textContent = name;
       el("b","",r).textContent = text;
     };
     const format = (data:object) => Object.entries(data).map(([k,v])=>k.toUpperCase()+" +"+v).join("   ·   ");
-    if (q) row("ค่าสเตตัส", format(MEADOW_ATTRIBUTES[id] ?? {}));
+    if (q) row("ค่าสเตตัส", format(FIELD_ATTRIBUTES[id] ?? {}));
     const base = gearBonusOf(id);
     if (base) row("พลังต่อสู้",format(base));
     if (q?.options.length) {

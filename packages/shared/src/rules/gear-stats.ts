@@ -6,7 +6,7 @@ import { CAPS, type Quality } from "../data/meadow-quality.ts";
 
 import { STAT_IDS } from "../data/growth.ts";
 import { activeEquipment, EQUIPMENT_ITEM_IDS, type EquipmentClass } from "../data/equipment.ts";
-import { gearBonusOf, MEADOW_ATTRIBUTES } from "../data/training.ts";
+import { gearBonusOf, FIELD_ATTRIBUTES } from "../data/training.ts";
 import type { StatBlock } from "../services.ts";
 import type { GearStats } from "./derived-stats.ts";
 
@@ -62,7 +62,7 @@ export function gearStatTotals(equipped: readonly { itemTypeId: string; quality?
       if (seen.has(e.quality.instanceId)) continue;
       seen.add(e.quality.instanceId);
       const bonus = out.bonus ??= {};
-      for (const stat of STAT_IDS) out.stats[stat] += MEADOW_ATTRIBUTES[e.itemTypeId]?.[stat] ?? 0;
+      for (const stat of STAT_IDS) out.stats[stat] += FIELD_ATTRIBUTES[e.itemTypeId]?.[stat] ?? 0;
       for (const {id,value} of e.quality.options) {
         bonus[id] = Math.min(CAPS[id], (bonus[id] ?? 0) + value);
       }
