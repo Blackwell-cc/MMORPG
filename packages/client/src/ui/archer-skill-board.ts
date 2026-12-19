@@ -1,13 +1,14 @@
-// G5.39 · class-specific planning pane in the existing D2 skill window.
-// The planner is intentionally scoped to this HUD instance. It never submits Warrior learn requests.
-import { D2_CLOSE, D2_CREST } from "../art/ui/v86-art.ts";
-import { skillLock, v109Art } from "../art/ui/v109-art.ts";
+// G5.39 · keep the Warrior frame, dimensions, chrome and links. Only the local Archer
+// planner owns these ranks. It has no references to learn, cast, drag or save callbacks.
 import {
-  ARCHER_IDS, ARCHER_PATHS, ARCHER_SHARED, ARCHER_SKILLS, available, initialPlan,
-  planBlock, requirements, spent, start, type ArcherId, type ArcherPlan,
+  ARCHER_IDS, ARCHER_PATHS, ARCHER_SHARED, ARCHER_SKILLS, archerElement, available,
+  initialPlan, planBlock, requirements, spent, start, type ArcherId, type ArcherPlan,
 } from "../logic/archer-skills.ts";
-import { SKILL_WINDOW } from "../logic/skill-tree.ts";
-import { boxOf, keepInside, place } from "./shop-d2.ts";
+import { SKILL_LINES, SKILL_NODES } from "../logic/skill-tree.ts";
+import { TH } from "../logic/text-th.ts";
+import { boxOf, place } from "./shop-d2.ts";
+import { createSkillFrame, createSkillNode, drawSkillLink } from "./skill-frame.ts";
+import { el } from "./town-panels.ts";
 import "./archer-skill-board.css";
 
 // Approved Archer 05 illustration. Only the indicated artwork rectangles are visible.
@@ -19,87 +20,157 @@ const ART: Record<ArcherId, Rect> = {
   brand: [152,552,109,100], rain: [418,551,88,62], ember: [418,637,88,67], burst: [815,571,109,82],
   seed: [152,751,109,79], thorns: [418,738,88,57], dew: [418,819,88,69], roots: [815,751,109,79],
 };
-const art = ([x,y,w,h]: Rect, cls: string) => `<span aria-hidden="true" class="as-art ${cls}"
-  style="background-size:${167200/w}% ${94100/h}%;background-position:${100*x/(1672-w)}% ${100*y/(941-h)}%"></span>`;
-const badge = (id: ArcherId) => `<span class="as-kind" data-kind="${ARCHER_SKILLS[id].kind}">${ARCHER_SKILLS[id].kind}</span>`;
 
-function skill(id: ArcherId): string {
-  return `<button type="button" data-skill="${id}" class="as-node">
-    ${art(ART[id], "as-icon")}
-    <span class="as-label">${ARCHER_SKILLS[id].name}<span class="as-meta">${badge(id)}<span class="as-rank"></span></span></span>
-  </button>`;
+const branches = [
+  { name: "ไล่เงา", tone: "#196a97", role: "ยิงต่อเนื่องและเคลื่อนที่" },
+  { name: "ตีตรา", tone: "#ae4920", role: "เผาเป้าหมายและระเบิดเป็นวง" },
+  { name: "พงไพร", tone: "#207455", role: "ตรึงศัตรูและฟื้นพลัง" },
+] as const;
+const kinds = { "บัฟ": "buff", "กดใช้": "active", "ติดตัว": "passive" };
+const element = {
+  wind: { label: "ธาตุลม", path: '<path d="M3 9h11a3 3 0 1 0-3-3M2 13h16a3 3 0 1 1-3 3M5 17h4a2 2 0 1 1-2 2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>' },
+  fire: { label: "ธาตุไฟ", path: '<path fill="currentColor" d="M12 1c3 3 5 6 4 10 2-1 3-3 3-4 6 10-1 15-6 15 3-3 1-6-1-8 0 3-5 4-2 8C2 20 1 13 7 7c0 2 0 3 1 4 0-4 5-5 4-10Z"/>' },
+  plant: { label: "ธาตุพืช", path: '<path fill="currentColor" d="M3 17C0 4 13 6 21 2c0 8 0 19-14 18l10-12C10 13 7 17 4 22H1l2-5Z"/>' },
+  shared: { label: "ทุกธาตุ", path: '<path fill="currentColor" fill-rule="evenodd" d="m12 0 4 8 7 4-7 4-4 8-4-8-7-4 7-4Zm0 7-4 5 4 5 4-5Z"/>' },
+};
+
+function icon(parent: HTMLElement, id: ArcherId, badge = false) {
+  const [x,y,w,h] = ART[id];
+  const art = el("span", "skw-node-ico as-art", parent);
+  art.style.backgroundSize = `${167200/w}% ${94100/h}%`;
+  art.style.backgroundPosition = `${100*x/(1672-w)}% ${100*y/(941-h)}%`;
+  if (!badge) return;
+  const key = archerElement(id);
+  const medallion = el("span", "as-element", parent);
+  medallion.dataset.element = key;
+  medallion.title = element[key].label;
+  medallion.setAttribute("aria-hidden", "true");
+  medallion.innerHTML = `<svg viewBox="0 0 24 24">${element[key].path}</svg>`;
 }
 
-function path([base, area, passive, extra]: (typeof ARCHER_PATHS)[number]): string {
-  return `<div class="as-row">
-    <span class="as-fork"><i>Lv.2</i><i>Lv.3</i></span><span class="as-join"><i>Lv.1</i><i>Lv.1</i></span>
-    ${skill(base)}<div class="as-pair">${skill(area)}${skill(passive)}</div>${skill(extra)}
-  </div>`;
-}
+type Point = { x: number; y: number };
+type NodeUI = ReturnType<typeof createSkillNode> & Point;
+const budgets = [12, 24, 49];
 
 export class ArcherSkillBoard {
   readonly frame: HTMLElement;
-  private selected: ArcherId = "mark";
-  private plan: ArcherPlan = initialPlan();
-  private budget = 12;
-  private resetting = false;
-  private readonly nodes = new Map<ArcherId, HTMLButtonElement>();
+  private readonly ui: ReturnType<typeof createSkillFrame>;
+  private readonly nodes = new Map<ArcherId, NodeUI>();
+  private readonly counts: HTMLElement[] = [];
+  private readonly paths: HTMLElement;
+  private readonly budgetSelect: HTMLSelectElement;
+  private selected: ArcherId = "volley";
+  private plan = initialPlan();
+  private budget = budgets[0]!;
+  private accepted: ArcherPlan = initialPlan();
+  private feedback = "";
 
   constructor(stage: HTMLElement, close: () => void) {
-    const frame = this.frame = document.createElement("section");
-    frame.className = "d2-panel skw-frame as-frame";
-    frame.setAttribute("role", "dialog");
-    frame.setAttribute("aria-label", "ผังสกิลนักธนู");
-    place(frame, ...SKILL_WINDOW.frame);
-    keepInside(frame);
-    frame.innerHTML = `
-      <header class="skw-head">
-        <img width="40" height="40" src="${D2_CREST}" alt="">
-        <span class="d2-title">ผังสกิลนักธนู</span><strong>Archer · คลาส 1</strong>
-        <div class="as-points"><img src="${v109Art("icon-skill-point")}" alt="">แต้มทดลองเหลือ <b></b>
-          <select aria-label="จำนวนแต้มทดลอง"><option value="12">จาก 12</option><option value="24">จาก 24</option><option value="49">จาก 49</option></select>
-        </div>
-        <button type="button" class="as-reset">เริ่มใหม่</button>
-        <button type="button" class="d2-close" aria-label="ปิดผังสกิล"><img src="${D2_CLOSE}" alt=""></button>
-      </header>
-      <div class="as-tree">
-        <div class="as-shared"><strong>พาสซีฟอาชีพ</strong>${ARCHER_SHARED.map(skill).join("")}</div>
-        ${ARCHER_PATHS.map(path).join("")}
-        <div class="as-legend"><span>◆ วางแต้มแล้ว</span><span>◆ เรียนได้</span><span><img src="${skillLock}" alt=""> ยังล็อก</span>Lv. บนเส้นคือระดับที่ต้องใช้</div>
-      </div>
-      <aside>
-        <section class="as-info" aria-live="polite"></section>
-        <div class="as-actions">
-          <button type="button" class="as-minus">− คืน 1 แต้ม</button>
-          <button type="button" class="as-plus"></button>
-        </div>
-        <div class="as-note">ทดลองจัดแต้มเท่านั้น · ยังไม่หักแต้มจริงหรือเปิดใช้ท่า</div>
-      </aside>`;
-    stage.append(frame);
-    frame.querySelector(".d2-close")!.addEventListener("click", close);
-    for (const id of ARCHER_IDS) {
-      const btn = frame.querySelector<HTMLButtonElement>(`[data-skill="${id}"]`)!;
-      btn.addEventListener("click", () => this.select(id));
-      this.nodes.set(id, btn);
-    }
-    frame.querySelector<HTMLSelectElement>("select")!.onchange = e => {
-      const value = Number((e.target as HTMLSelectElement).value);
-      if ([12,24,49].includes(value) && value >= spent(this.plan)) this.budget = value;
-      this.select(this.selected);
+    const ui = this.ui = createSkillFrame(stage, "ผังสกิลนักธนู", "Archer · คลาส 1", close);
+    this.frame = ui.frame;
+    ui.frame.classList.add("as-frame");
+    const add = (id: ArcherId, point: Point) => {
+      const {name, kind} = ARCHER_SKILLS[id];
+      const node = createSkillNode(ui.board, id, name, kinds[kind], point.x, point.y);
+      icon(node.btn, id, true);
+      node.btn.onclick = () => this.select(id);
+      this.nodes.set(id, { ...node, x: point.x, y: point.y });
     };
-    frame.querySelector(".as-reset")!.addEventListener("click", () => {
-      if (this.resetting) this.plan = initialPlan();
-      this.resetting = !this.resetting;
-      this.render();
+    const heading = (name: string, color: string, x: number, y: number) => {
+      const title = el("div", "skw-line d2-abs", ui.board);
+      title.style.color = color;
+      place(title, x, y - 14, 170, 28);
+      el("span", "skw-line-name", title).textContent = name;
+      this.counts.push(el("span", "skw-line-count", title));
+    };
+    // Reuse the four V47 columns. The two prerequisites in each lane converge
+    // before the finisher. The last column has independent, multi-path gates.
+    const anchors = Object.values(SKILL_NODES);
+    const columns = [...new Set(anchors.map(n => n.x))].sort((a,b) => a-b);
+    const left = columns[0]!, fork = columns[1]!, join = columns[2]!, right = columns[3]!;
+    ARCHER_PATHS.forEach(([base, area, passive, special], i) => {
+      const branch = branches[i]!;
+      const line = SKILL_LINES[i]!;
+      const rows = anchors.filter(n => n.line === line.id);
+      const y = rows.find(n => n.x === left)!.y;
+      heading(branch.name, branch.tone, 30, line.y);
+      add(base, { x:left, y });
+      add(area, { x:fork, y:Math.min(...rows.map(n => n.y)) - (2-i) });
+      add(passive, { x:fork, y:Math.max(...rows.map(n => n.y)) - (2-i) });
+      add(special, { x:join, y });
+      add(ARCHER_SHARED[i]!, { x:right, y });
     });
-    frame.querySelector(".as-minus")!.addEventListener("click", () => this.change(-1));
-    frame.querySelector(".as-plus")!.addEventListener("click", () => this.change(1));
-    this.render();
+    heading("สกิลร่วม", "#855a21", 589, SKILL_LINES[0]!.y);
+
+    const note = ui.note;
+    note.replaceChildren();
+    const label = el("label", "", note);
+    label.textContent = "แต้มทดลอง ";
+    const select = this.budgetSelect = el("select", "", label);
+    select.setAttribute("aria-label", "จำนวนแต้มทดลอง");
+    for (const n of budgets) select.add(new Option(String(n), String(n)));
+    select.onchange = () => {
+      const n = Number(select.value);
+      if (budgets.includes(n) && n >= spent(this.plan)) this.budget = n;
+      this.render();
+    };
+    el("div", "", note).textContent = "แผนนี้อยู่ในหน้าต่างเกมจนกว่าจะรีเฟรช";
+    this.paths = this.careerPanel();
+    ui.career.onclick = () => {
+      ui.planPanel.hidden = true;
+      this.paths.hidden = !this.paths.hidden;
+    };
+    ui.summary.onclick = () => {
+      this.paths.hidden = true;
+      ui.planPanel.hidden = !ui.planPanel.hidden;
+    };
+    ui.minus.onclick = () => this.change(-1);
+    ui.dt.btn.onclick = () => this.change(1);
+    ui.reset.onclick = () => {
+      this.plan = this.accepted = initialPlan();
+      this.select(this.selected, "ล้างแต้มทดลองแล้ว");
+    };
+    ui.confirm.onclick = () => {
+      this.accepted = this.plan;
+      this.select(this.selected, "ยืนยันแผนทดลองแล้ว · ไม่มีผลกับการต่อสู้หรือเซฟ");
+    };
   }
 
-  private select(id: ArcherId) {
+  private careerPanel() {
+    const panel = el("section", "skw-plan as-career d2-abs", this.frame);
+    place(panel, 888, 60, 330, 320);
+    panel.hidden = true;
+    const close = el("button", "skw-plan-title", panel);
+    close.textContent = "นักธนู · คลาส 1　　　ปิด ×";
+    close.onclick = () => this.dismissPanel();
+    const paths = el("div", "skw-changes", panel);
+    branches.forEach(({name, role}, i) => {
+      const id = ARCHER_PATHS[i]![0];
+      const row = el("button", "skw-change", paths);
+      icon(row, id);
+      el("b", "", row).textContent = name;
+      el("span", "", row).textContent = role;
+      row.onclick = () => this.select(id);
+    });
+    el("div", "skw-plan-note", panel).textContent = "เลือกดูท่าเริ่มต้นของแต่ละสายได้ที่นี่";
+    return panel;
+  }
+
+  dismissPanel() {
+    for (const [panel, control] of [[this.paths, this.ui.career], [this.ui.planPanel, this.ui.summary]] as const) {
+      if (!panel.hidden) {
+        panel.hidden = true;
+        control.focus();
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private select(id: ArcherId, feedback = "") {
+    this.paths.hidden = this.ui.planPanel.hidden = true;
     this.selected = id;
-    this.resetting = false;
+    this.feedback = feedback;
     this.render();
   }
 
@@ -119,7 +190,7 @@ export class ArcherSkillBoard {
     return {
       open, fit: { ...fit }, frame: boxOf(this.frame), selected: this.selected, planningOnly: true,
       points: this.budget - spent(this.plan), plan: { ...this.plan },
-      nodes: Array.from(this.nodes, ([id, btn]) => ({
+      nodes: Array.from(this.nodes, ([id, {btn}]) => ({
         id, rank: this.plan[id], state: btn.dataset.state, box: boxOf(btn),
         tag: ARCHER_SKILLS[id].kind, selected: id === this.selected,
       })),
@@ -128,65 +199,167 @@ export class ArcherSkillBoard {
   }
 
   private render() {
-    const { frame, selected: id, plan, budget } = this;
+    const {ui, plan, selected, budget} = this;
     const used = spent(plan);
-    frame.querySelector(".as-points b")!.textContent = String(budget - used);
-    const select = frame.querySelector("select")!;
-    select.value = String(budget);
-    for (const opt of select.options) opt.disabled = Number(opt.value) < used;
-    const reset = frame.querySelector<HTMLButtonElement>(".as-reset")!;
-    reset.disabled = used === 0;
-    reset.textContent = this.resetting ? "ยืนยันล้าง" : "เริ่มใหม่";
-    const needs = requirements(id, plan);
-    const from = new Set(needs.flatMap(n => n.candidates));
-    for (const [key, btn] of this.nodes) {
-      const rank = plan[key];
-      const ready = available(plan, key);
-      btn.dataset.state = rank ? "learned" : ready ? "ready" : "locked";
-      btn.setAttribute("aria-pressed", String(key === id));
-      btn.classList.toggle("as-source", from.has(key));
-      const label = rank ? `Lv.${rank}` : ready ? "เรียนได้" : "ล็อก";
-      btn.querySelector(".as-rank")!.textContent = label;
+    const paid = ARCHER_IDS.filter(id => plan[id] > start(id));
+    ui.points.textContent = `แต้มทดลองคงเหลือ ${budget - used}`;
+    ui.summary.textContent = `ดูแผน · ${paid.length} สกิล · ${used} แต้ม  ▾`;
+    ui.confirm.disabled = ARCHER_IDS.every(id => plan[id] === this.accepted[id]);
+    ui.confirm.textContent = ui.confirm.disabled && used ? "ยืนยันแผนทดลองแล้ว" : "ยืนยันแผนทดลอง";
+    ui.reset.disabled = !used && !spent(this.accepted);
+    this.budgetSelect.value = String(budget);
+    for (const opt of this.budgetSelect.options) opt.disabled = Number(opt.value) < used;
+    ui.changes.replaceChildren();
+    if (!used) el("span", "skw-placeholder", ui.changes).textContent = "เลือกสกิลจากผังแล้วกดวางแต้ม";
+    for (const id of paid) {
+      const row = el("button", "skw-change", ui.changes);
+      row.setAttribute("aria-pressed", String(id === selected));
+      icon(row, id);
+      el("b", "", row).textContent = ARCHER_SKILLS[id].name;
+      el("span", "", row).textContent = `Lv. ${start(id)} → ${plan[id]}`;
+      row.onclick = () => this.select(id);
     }
-    frame.querySelectorAll(".as-row").forEach((row, i) => {
-      const [base, area, passive] = ARCHER_PATHS[i]!;
-      row.querySelectorAll("i").forEach((tag, j) => {
-        tag.classList.toggle("met", [plan[base]>=2,plan[base]>=3,plan[area]>=1,plan[passive]>=1][j]);
+    [...ARCHER_PATHS, ARCHER_SHARED].forEach((ids,i) => {
+      this.counts[i]!.textContent = `${ids.filter(id => plan[id]).length}/${ids.length}`;
+    });
+    const sources = new Set(requirements(selected, plan).flatMap(r => r.candidates));
+    for (const [id, {btn, lv}] of this.nodes) {
+      const rank = plan[id];
+      const ready = available(plan, id);
+      const added = rank > this.accepted[id];
+      btn.dataset.state = rank ? "learned" : ready ? "ready" : "locked";
+      btn.classList.toggle("selected", id === selected);
+      btn.classList.toggle("planned", added);
+      btn.classList.toggle("as-source", archerElement(selected) === "shared" && sources.has(id));
+      btn.setAttribute("aria-pressed", String(id === selected));
+      const {name,kind} = ARCHER_SKILLS[id];
+      const badge = element[archerElement(id)].label;
+      lv.textContent = rank ? TH.skills.lv(rank) : ready ? TH.skills.learnable : "";
+      lv.classList.toggle("planned", added);
+      btn.title = `${name} · ${badge} · ${kind} · ${lv.textContent || "ยังล็อก"}`;
+      btn.setAttribute("aria-label", btn.title);
+    }
+    this.renderLinks();
+    this.renderDetail();
+  }
+
+  private renderLinks() {
+    const {links} = this.ui;
+    links.replaceChildren();
+    ARCHER_PATHS.forEach(([, area, passive, end], i) => {
+      for (const to of [area, passive, end]) {
+        const gates = requirements(to, this.plan);
+        for (const {candidates, label, met} of gates) {
+          const from = candidates[0]!;
+          drawSkillLink(links, this.nodes.get(from)!, this.nodes.get(to)!, branches[i]!.tone,
+            `${from}>${to}`, label, met, { join: to === end, allMet: gates.every(g => g.met) });
+        }
+      }
+    });
+    // A single arrow from the neighbouring finisher would imply a false prerequisite.
+    // Use named group gates, with selectable individual sources in the detail panel.
+    for (const to of ARCHER_SHARED) {
+      const point = this.nodes.get(to)!;
+      const rules = requirements(to, this.plan);
+      rules.forEach((rule, i) => {
+        const y = point.y + (rules.length === 1 ? 0 : i ? 16 : -16);
+        const label = rule.candidates[0] === "sight" ? "เนตรเวหา Lv.3" : rule.label;
+        drawSkillLink(links, {x:502, y}, point, "#956a2c",
+          `${rule.candidates.join("|")}>${to}`, label, rule.met, { join: true, group: true, allMet: rules.every(r => r.met) });
       });
-    });
-    const def = ARCHER_SKILLS[id], rank = plan[id];
-    const plus = planBlock(plan, id, 1, budget), minus = planBlock(plan, id, -1, budget);
-    const active = def.kind !== "ติดตัว";
-    const costs = active ? `${def.cost} MP · คูลดาวน์ ${def.cooldown} วิ${def.cost<3 ? " · 0.60 วิ/ชุด" : ""}` : "ทำงานอัตโนมัติ · ไม่ใช้ MP";
-    const rules = needs.map(n => {
-      const keys = [...n.candidates].sort((a,b) => plan[b] - plan[a]);
-      return `<div class="as-rule ${n.met?"ok":""}">${n.met?"✓":"○"} ${n.text}
-        <div>${keys.map(k => `<button type="button" data-from="${k}">${ARCHER_SKILLS[k].name} Lv.${plan[k]}</button>`).join("")}</div></div>`;
-    }).join("");
-    const ranks = [rank,rank+1].filter(r => r>=1 && r<=def.max).map(r =>
-      `<div class="as-value ${r>rank?"next":""}"><b>${r===rank?"ปัจจุบัน":"ถัดไป"} Lv.${r}</b><span>${def.value(r)}</span></div>`).join("");
-    const info = frame.querySelector<HTMLElement>(".as-info")!;
-    info.scrollTop = 0;
-    info.innerHTML = `
-      <div class="as-head">${art(ART[id],"as-icon")}<div><h2>${def.name}</h2>${badge(id)} &nbsp; Lv. ${rank} / ${def.max}</div>
-      <span class="as-pips">${Array.from({length:def.max},(_,i)=>`<i class="${i<rank?"on":""}"></i>`).join("")}</span></div>
-      ${id==="mark"?art([1078,277,526,199],"as-target"):""}
-      <p class="as-effect">${def.effect}</p>
-      <div class="as-cost">${costs}</div>
-      ${ranks}
-      <h3>เงื่อนไข${needs.length>1?" · ต้องครบทั้งสองข้อ":""}</h3>
-      ${rules||'<div class="as-rule ok">✓ เริ่มที่ Lv.1 ฟรี</div>'}
-      ${!active || id === "roots" || id === "wing" ? "" : '<div class="as-cost">100% เท่ากับดาเมจศรปกติ 1 ดอก</div>'}
-      ${minus && rank>start(id)?`<div class="as-warning">${minus}</div>`:""}
-    `;
-    frame.querySelectorAll<HTMLButtonElement>("[data-from]").forEach(b => {
-      b.onclick = () => this.select(b.dataset.from as ArcherId);
-    });
-    const add = frame.querySelector<HTMLButtonElement>(".as-plus")!;
-    add.disabled = Boolean(plus);
-    add.textContent = plus || `+ วางแต้ม Lv.${rank+1}  ·  1 แต้ม`;
-    const remove = frame.querySelector<HTMLButtonElement>(".as-minus")!;
-    remove.disabled = Boolean(minus);
-    remove.title = minus;
+    }
+  }
+
+  private renderDetail() {
+    const {selected:id, plan, budget, ui} = this;
+    const {dt, levels} = ui;
+    const skill = ARCHER_SKILLS[id];
+    const rank = plan[id];
+    const needs = requirements(id, plan);
+    const addBlock = planBlock(plan, id, 1, budget);
+    const minusBlock = planBlock(plan, id, -1, budget);
+    const passive = skill.kind === "ติดตัว";
+    dt.ico.replaceChildren();
+    dt.ico.dataset.state = "learned";
+    icon(dt.ico, id, true);
+    dt.line.textContent = element[archerElement(id)].label;
+    dt.kind.className = `skw-tag d2-abs ${kinds[skill.kind]}`;
+    dt.kind.textContent = skill.kind;
+    dt.name.textContent = skill.name;
+    dt.lv.textContent = TH.skills.lvOf(rank, skill.max);
+    dt.pips.replaceChildren();
+    for (let i = 0; i < skill.max; i++) {
+      const state = i < this.accepted[id] ? "on" : "planned";
+      el("i", i < rank ? state : "", dt.pips);
+    }
+    dt.effect.textContent = skill.effect;
+    dt.mana.textContent = passive ? "ไม่ใช้" : TH.skills.manaValue(skill.cost);
+    dt.cooldown.textContent = passive ? "—" : skill.cooldown ? `${skill.cooldown} วินาที` : "ไม่มี";
+    dt.cast.textContent = passive ? "อัตโนมัติ" : skill.cost < 3 ? "0.60 วิ/ชุด" : "—";
+
+    levels.replaceChildren();
+    const heading = el("div", "skw-level-head", levels);
+    el("b", "", heading).textContent = "ผลตามระดับ";
+    if (!passive && id !== "wing" && id !== "roots") {
+      el("small", "", heading).textContent = "100% เท่ากับศรปกติ 1 ดอก";
+    }
+    const values = el("div", "skw-values", levels);
+    const column = (n: number, label: string, style: string) => {
+      const cell = el("div", "skw-value " + style, values);
+      el("span", "", cell).textContent = `${label} · Lv. ${n}`;
+      el("b", "", cell).textContent = n ? skill.value(n) : "ยังไม่ได้เรียน";
+    };
+    column(rank, rank === this.accepted[id] ? "ปัจจุบัน" : "ในแผน", "");
+    if (rank < skill.max) column(rank + 1, "ถัดไป", "next");
+    const heading2 = el("div", "skw-level-head", levels);
+    el("b", "", heading2).textContent = "ระดับสำคัญ";
+    const list = el("div", "skw-bonus-list", levels);
+    for (const n of [Math.ceil(skill.max / 2), skill.max]) {
+      const line = el("div", "skw-bonus", list);
+      const met = rank >= n;
+      line.dataset.state = met ? "active" : "locked";
+      el("i", "", line).textContent = met ? "✓" : "·";
+      el("b", "", line).textContent = TH.skills.lv(n);
+      el("span", "", line).textContent = skill.value(n);
+      el("small", "", line).textContent = met ? "ถึงแล้ว" : n === skill.max ? "สูงสุด" : "เป้าหมาย";
+    }
+
+    ui.titleNeeds.textContent = "เงื่อนไขการเรียน" + (needs.length > 1 ? " · ต้องครบทั้งสองข้อ" : "");
+    dt.chain.replaceChildren();
+    if (!needs.length) el("span", "skw-chain-item done", dt.chain).textContent = "✓ เริ่มต้นที่ Lv. 1 ฟรี";
+    for (const need of needs) {
+      const group = el("div", "skw-chain-item " + (need.met ? "done" : ""), dt.chain);
+      const single = need.candidates.length === 1;
+      if (single) icon(group, need.candidates[0]!);
+      const body = el("div", "as-rule", group);
+      const title = el(single ? "button" : "b", "", body);
+      title.textContent = need.text;
+      if (single) {
+        title.dataset.from = need.candidates[0]!;
+        title.onclick = () => this.select(need.candidates[0]!);
+      } else {
+        const choices = el("div", "as-choices", body);
+        for (const key of need.candidates) {
+          const link = el("button", "", choices);
+          link.dataset.from = key;
+          link.title = `${ARCHER_SKILLS[key].name} · ${TH.skills.lv(plan[key])}`;
+          link.setAttribute("aria-label", link.title);
+          icon(link, key);
+          el("span", "", link).textContent = String(plan[key]);
+          link.onclick = () => this.select(key);
+        }
+      }
+      const check = el("i", "", group);
+      check.textContent = need.met ? "✓" : "";
+      check.setAttribute("aria-label", need.met ? "ครบแล้ว" : "ยังไม่ครบ");
+    }
+    dt.status.textContent = this.feedback || (minusBlock && rank > start(id) ? minusBlock :
+      archerElement(id) === "shared" ? "ใช้ได้ทุกธาตุ · เลือกไอคอนด้านบนเพื่อดูท่าต้นทาง" :
+      "ทดลองวางแต้มเท่านั้น · ไม่มีผลต่อการต่อสู้หรือเซฟ");
+    dt.btnMain.textContent = addBlock || `+ วางแต้ม Lv. ${rank + 1}`;
+    dt.btnCost.textContent = addBlock ? "" : "ใช้ 1 แต้ม";
+    dt.btn.disabled = !!addBlock;
+    ui.minus.disabled = !!minusBlock;
+    ui.minus.title = minusBlock || "คืน 1 แต้มจากสกิลนี้";
   }
 }

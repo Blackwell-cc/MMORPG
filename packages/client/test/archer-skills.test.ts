@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   ARCHER_BASES, ARCHER_IDS, ARCHER_PATHS, ARCHER_SHARED, ARCHER_SKILLS,
-  available, initialPlan, planBlock, spent, type ArcherId, type ArcherPlan,
+  archerElement, available, initialPlan, planBlock, requirements, spent, type ArcherId, type ArcherPlan,
 } from "../src/logic/archer-skills.ts";
 
 test("Archer board • three free starters, three shared passives and no Warrior skill", () => {
@@ -79,4 +79,17 @@ test("ชีพจรนักล่า • all nine pairs, mixing paths and ret
   const extra: ArcherPlan = {...initialPlan(),brand:2,rain:3,seed:3,thorns:3,dew:2,quiver:1};
   assert.equal(planBlock(extra,"rain",-1,12),"");
   assert.ok(planBlock(extra,"dew",-1,12));
+});
+
+test("Archer • badges identify all three paths and shared prerequisites use any path", () => {
+  assert.deepEqual(ARCHER_SHARED.map(archerElement), ["shared", "shared", "shared"]);
+  for (const [index,path] of ARCHER_PATHS.entries()) {
+    assert.deepEqual(path.map(archerElement), Array(4).fill(["wind", "fire", "plant"][index]));
+  }
+  const plan = { ...initialPlan(), brand:3, rain:3, seed:3, dew:2, sight:3 };
+  assert.deepEqual(requirements("mark",plan).map(rule => rule.met), [true,true]);
+  assert.deepEqual(requirements("quiver",plan).map(rule => rule.candidates),
+    [["pierce","rain","thorns"],["stride","ember","dew"]]);
+  assert.deepEqual(requirements("burst",plan).map(rule => rule.met), [true,false]);
+  assert.deepEqual(requirements("roots",plan).map(rule => rule.met), [false,true]);
 });
