@@ -47,18 +47,21 @@ fs.mkdirSync(out,{recursive:true});
   await p.waitForFunction(()=>window.__upclassGame?.scene.scenes[0].knownSkillRanks?.["warrior.guard"]===5);
   await p.waitForFunction(()=>[...window.__upclassGame.scene.scenes[0].targetCandidates()].some(m=>m.alive));
   if(bash && !line) {
-    const key=await p.evaluate(()=>{
-      const s=window.__upclassGame.scene.scenes[0],p=s.selfPos();
-      const ns=[...s.targetCandidates()].filter(m=>m.alive).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y));
-      const m=ns[0],dx=m.x-p.x,dy=m.y-p.y;
-      return Math.abs(dx)>Math.abs(dy) ? (dx<0?"a":"d") : (dy<0?"w":"s");
-    });
-    await p.keyboard.down(key);
-    await p.waitForFunction(()=>{
-      const s=window.__upclassGame.scene.scenes[0],p=s.selfPos();
-      return [...s.targetCandidates()].some(m=>m.alive && Math.hypot(m.x-p.x,m.y-p.y)<245);
-    });
-    await p.keyboard.up(key);
+    let arrived=false;
+    for(let i=0;i<100;i++) {
+      const next=await p.evaluate(()=>{
+        const s=window.__upclassGame.scene.scenes[0],p=s.selfPos();
+        const ns=[...s.targetCandidates()].filter(m=>m.alive).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y));
+        if(!ns.length) return {arrived:false,keys:[]};
+        const m=ns[0],dx=m.x-p.x,dy=m.y-p.y;
+        return {arrived:Math.hypot(dx,dy)<245,keys:[...(Math.abs(dx)>35?[dx<0?"a":"d"]:[]),...(Math.abs(dy)>35?[dy<0?"w":"s"]:[])]};
+      });
+      if(next.arrived) {arrived=true;break;}
+      for(const key of next.keys) await p.keyboard.down(key);
+      await p.waitForTimeout(150);
+      for(const key of next.keys) await p.keyboard.up(key);
+    }
+    assert.ok(arrived,"walk to a live monster within Bash range");
   }
   await p.keyboard.press("b");
   await p.waitForFunction(()=>{
