@@ -31,7 +31,7 @@ test("ของฝึกหัด: ค่ามาจากแถว TRAINING �
     const b = gearBonusOf(t.id)!;
     assert.ok(b, t.id);
     assert.deepEqual(Object.keys(b).sort(), BONUS_KEYS.filter((k) => (t as Record<string, unknown>)[k]).sort(), t.id);
-    for (const k of BONUS_KEYS) assert.equal(b[k] ?? 0, (t as Record<string, number | undefined>)[k] ?? 0, `${t.id} ${k}`);
+    for (const k of BONUS_KEYS) assert.equal(b[k] ?? 0, (t as unknown as Record<string, number | undefined>)[k] ?? 0, `${t.id} ${k}`);
   }
 });
 
