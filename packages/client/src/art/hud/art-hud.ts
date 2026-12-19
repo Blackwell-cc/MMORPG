@@ -49,7 +49,7 @@ import { pointBadges } from "../../logic/hud-points.ts";
 import { SkillWindow } from "../../ui/skill-window.ts";
 import { D2Shop } from "../../ui/shop-d2.ts";
 import { HotbarDrag, isItemSource, itemIconImage, type DragSource } from "../../ui/hotbar-drag.ts";
-import { VOLLEY, PIERCE } from "@upclass/shared/data/archer.ts";
+import { VOLLEY, PIERCE, PIERCE_PATH, ARCHER_PIERCE } from "@upclass/shared/data/archer.ts";
 import { canAssign, HOTBAR_KEYS, type ItemSlotFace, type SkillSlotFace } from "../../logic/hotbar-items.ts";
 import { HUD_ASSETS, ensureHudStyle, hudFontsReady, hudImage, mapArt, type HudAsset } from "./assets.ts";
 import { mapPictureBitmap, hasMapPicture } from "../ui/map-picture.ts";
@@ -1429,7 +1429,7 @@ export class ArtHud implements HudView {
     }
     if (this.pierceRank && d.kind === "slot" && d.key === "2") {
       name.textContent = PIERCE.name + " · Lv. " + this.pierceRank;
-      hint.textContent = "2 · ยิงทะลุ 4 ตัว · 2 MP · รอ 1.2 วิ";
+      hint.textContent = `2 · ยิงทะลุ ${PIERCE_PATH.targets} ตัว · ${PIERCE.mpCost} MP · รอ ${ARCHER_PIERCE.cooldownMs/1000} วิ`;
     }
     this.tip.replaceChildren(name, hint);
     const box = d.box;

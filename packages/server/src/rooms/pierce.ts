@@ -38,7 +38,9 @@ export function pierceContacts(f: PierceFlight, now: number, mobs: Iterable<Mons
     const along=u*dx+v*dy, side=u*dy-v*dx;
     const radius=PIERCE_PATH.halfWidth+m.def.bodyRadius;
     if (along<0 || along>length || Math.abs(side)>radius) continue;
-    const half=Math.sqrt(radius*radius-side*side);
+    // Widen the wind across the shot without advancing the first impact.
+    // An elliptical front keeps the original depth at the centre, thinning to the wing tips.
+    const half=(PIERCE_PATH.nose+m.def.bodyRadius)*Math.sqrt(Math.max(0,1-(side/radius)**2));
     if (along+half<f.traveled || along-half>front || !lineOfSight(sight,f.ray,m.state)) continue;
     contacts.push({m,enter:Math.max(0,along-half)});
   }
