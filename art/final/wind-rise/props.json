@@ -1,0 +1,58 @@
+{
+  "kite": {
+    "file": "props/kite.webp",
+    "cell": [
+      565,
+      429
+    ]
+  },
+  "compass": {
+    "file": "props/compass.webp",
+    "cell": [
+      573,
+      313
+    ]
+  },
+  "jade": {
+    "file": "props/jade.webp",
+    "cell": [
+      565,
+      434
+    ]
+  },
+  "post": {
+    "file": "props/post.webp",
+    "cell": [
+      455,
+      514
+    ]
+  },
+  "slab": {
+    "file": "props/slab.webp",
+    "cell": [
+      577,
+      267
+    ]
+  },
+  "oats": {
+    "file": "props/oats.webp",
+    "cell": [
+      537,
+      428
+    ]
+  },
+  "pillar": {
+    "file": "props/pillar.webp",
+    "cell": [
+      492,
+      515
+    ]
+  },
+  "chimes": {
+    "file": "props/chimes.webp",
+    "cell": [
+      1352,
+      1116
+    ]
+  }
+}
