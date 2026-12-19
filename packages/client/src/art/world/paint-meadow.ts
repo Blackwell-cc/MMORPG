@@ -4,7 +4,7 @@ import { dodgeSign, signBox } from "./sign-dodge.ts";
 
 // Training recommendations only. Server links govern travel.
 export const suggested: Record<string,Range | undefined> = {
-  "wildwood-01":[16,20], "sun-ruins-01":[14,18], "plum-ridge-01":[12,16], "bell-pines-01":[11,15],
+  "pollen-bells-01":[8,12], "wildwood-01":[16,20], "sun-ruins-01":[14,18], "plum-ridge-01":[12,16], "bell-pines-01":[11,15],
   "windmill-bluff-01":[7,10], "amber-root-01":[7,10], "crystal-cavern-01":[8,10],
   "forest-stairs-01":[3,5], "watchtower-01":[5,7], "caravan-camp-01":[6,9], "hollowwood-01":[2,4],
 };
@@ -67,7 +67,7 @@ export function paintMeadow(ctx:CanvasRenderingContext2D, phase:"floor"|"sign", 
       ctx.translate(-p.half+25,0);
       if (open) {
         if(g.to !== "town-01") {
-          if(g.id === "wildwood" || g.id === "ruins" || g.id === "trail" || g.id === "meadow-pass" || g.id === "hollow-gate" || g.id === "tower-road" || g.id === "camp-pass") ctx.rotate(Math.PI);
+          if(g.id === "pollen-path" || g.id === "wildwood" || g.id === "ruins" || g.id === "trail" || g.id === "meadow-pass" || g.id === "hollow-gate" || g.id === "tower-road" || g.id === "camp-pass") ctx.rotate(Math.PI);
           if(g.id === "plum-pass" || g.id === "reserve-gate" || g.id === "crystal-cave" || g.id === "north-bridge" || g.id === "amber-bridge" || g.to==="hollowwood-01" && g.id==="moss-pass") ctx.rotate(-Math.PI/2);
           if(g.id === "root-arch" || g.id === "meadow-towers" || g.id === "amber-arch" || g.id === "south-bridge" || g.id === "mill-bridge" || g.to==="forest-stairs-01" && g.id==="moss-pass") ctx.rotate(Math.PI/2);
           ctx.beginPath();ctx.moveTo(-9,0);ctx.lineTo(8,0);ctx.moveTo(1,-7);ctx.lineTo(8,0);ctx.lineTo(1,7);
