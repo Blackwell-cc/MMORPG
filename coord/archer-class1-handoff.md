@@ -4,7 +4,9 @@
 
 ## 19 ธ.ค. 2026 · ผังสกิลคลาส 1
 
-**G5.36 · รุ่น 03 รอแชมป์เลือก** · [ข้อเสนอ cede5fe8](archer-skills-v3.md) · [ภาพ](../previews/archer-farm-v3/archer-03.png) · [หน้าตัวอย่าง](../previews/archer-farm-v3/index.html) · 3 ธาตุรวม 12 สกิล กดค้างยิงทุก 0.60 วิ สลับท่าหมู่คูลดาวน์ 1.2 วิ ตรวจจังหวะและมานาด้วยแบบจำลอง รอรับผังก่อน G5.34 ยังไม่แก้เกมหรือเซฟ
+G5.37 · Codex · `codex/archer-passives-v4` · จอง `coord/archer-skills-v4.md` และ `previews/archer-passives-v4/` สำหรับผังพาสซีฟอาชีพและตัวอย่างการลงแต้ม
+
+**G5.36 · รุ่น 03 แชมป์รับแนวจำนวนและไอคอน ขอเพิ่มพาสซีฟอาชีพ** · [ข้อเสนอ cede5fe8](archer-skills-v3.md) · [ภาพ](../previews/archer-farm-v3/archer-03.png) · [หน้าตัวอย่าง](../previews/archer-farm-v3/index.html) · 3 ธาตุรวม 12 สกิล กดค้างยิงทุก 0.60 วิ สลับท่าหมู่คูลดาวน์ 1.2 วิ ตรวจจังหวะและมานาด้วยแบบจำลอง รอรับผังก่อน G5.34 ยังไม่แก้เกมหรือเซฟ
 
 **G5.35 · รุ่น 02 เก็บไว้เทียบ** · [ข้อเสนอ 265a4003](archer-skills-v2.md) · [ผังทดลอง](../previews/archer-skill-paths/index.html) · [ภาพ](../previews/archer-skill-paths/preview.png) · 12 สกิลต่อธาตุ 6 รูปแบบการเล่น ผสมชุดได้ ยังไม่เปลี่ยนเกม รอรับแบบก่อน G5.34
 
