@@ -1,3 +1,4 @@
+import { WIND_GATE_SPRITES } from "@upclass/shared/data/wind-gates.ts";
 import { GROVE_SPRITES } from "@upclass/shared/data/plum-gates.ts";
 import { FIELD_SPRITES } from "@upclass/shared/data/meadow-gates.ts";
 // ภาพแมพแบบแยกชิ้นตาม manifest.json ของ Codex (ทุ่งใบอ่อน v64) · เจ้าของไฟล์: หัวหน้า (12 ธ.ค. 2026)
@@ -36,6 +37,8 @@ const MAP_ART_DIRS: Readonly<Record<string, string>> = {
   "hollowwood-01": "art/hollowwood/",
   "forest-stairs-01": "art/forest-stairs-01/",
   "windmill-bluff-01": "art/windmill-bluff-01/",
+  "wind-rise-01": "art/wind-rise-01/",
+  "pollen-bells-01": "art/pollen-bells-01/",
   "wildwood-01": "art/wildwood-01/",
   "sun-ruins-01": "art/sun-ruins-01/",
   "plum-ridge-01": "art/plum-ridge-01/",
@@ -218,6 +221,7 @@ const intersects = (a: Rect, x0: number, y0: number, x1: number, y1: number, pad
 export class MapArt {
   private manifest: Manifest | undefined;
   private readonly base: string;
+  private readonly decodeSize = new Map<string, SpriteSpec>();
   private readonly cache = new Map<string, Entry>();
   /** ภาพที่กำลังโหลด → เลขคำขอ (คำขอเก่าที่ถูกยกเลิกแล้วโหลดเสร็จทีหลังจะถูกทิ้ง ไม่ค้างในหน่วยความจำ) */
   private readonly pending = new Map<string, number>();
@@ -295,6 +299,23 @@ export class MapArt {
       const field = this.layout.id === "meadow-01";
       if (field) Object.assign(m.sprites, FIELD_SPRITES);
       if (this.layout.id === "hollowwood-01") Object.assign(m.sprites, GROVE_SPRITES);
+      if (this.layout.defs?.["wind-post"]) Object.assign(m.sprites, WIND_GATE_SPRITES);
+      if (this.layout.id === "forest-stairs-01" && this.layout.defs?.["pollen-paving"]) {
+        Object.assign(m.sprites, {
+          "pollen-paving": { id:"pollen-paving", file:"../v64/gates/path-west.webp", cell:[1204,240],
+            anchor:[602,120], worldHeight:138, worldWidth:808, layer:"water" },
+          "pollen-border": { id:"pollen-border", file:"../pollen-bells-01/props/lupine.webp", cell:[592,309],
+            anchor:[296,278], worldHeight:104, worldWidth:104*592/309, layer:"deck" },
+        });
+      }
+      // One cache entry per file. Tiny meadow blooms must not set the
+      // decode resolution of the same flower used as the main landmark.
+      if (this.layout.id === "wind-rise-01" || this.layout.id === "pollen-bells-01") {
+        for (const spec of Object.values(m.sprites)) {
+          const largest = this.decodeSize.get(spec.file);
+          if (!largest || largest.worldHeight < spec.worldHeight) this.decodeSize.set(spec.file, spec);
+        }
+      }
       const placed: PlacedProp[] = [];
       if (!this.layout.paintedInGround) this.layout.props.forEach((p, index) => {
         if (field && p.id.startsWith("edge-south") && Math.abs(p.x - 5500) < 100) return;
@@ -550,7 +571,10 @@ export class MapArt {
         const pri = seen.has(o.spec.file) ? PRI.spriteInView : PRI.spriteNear;
         // แผ่นท่าพัก: ถอดทั้งแผ่นครั้งเดียว (ย่อเหลือ 2 เท่าของขนาดแสดง) ใช้ร่วมทุกคนแบบเดียวกัน
         if (o.anim) this.request(o.spec.file, undefined, undefined, pri, this.sheetPixels(o.anim.sheet));
-        else this.request(o.spec.file, o.spec.worldWidth, o.spec.worldHeight, pri);
+        else {
+          const size = this.decodeSize.get(o.spec.file) ?? o.spec;
+          this.request(o.spec.file, size.worldWidth, size.worldHeight, pri);
+        }
       }
     }
     const spriteFiles = new Set([...Object.values(m.sprites), ...Object.values(m.cast ?? {})].map((s) => s.file));
