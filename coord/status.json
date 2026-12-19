@@ -31,13 +31,13 @@
   "localMultiplayerVerified": true,
   "verificationReport": "coord/codex-main-check-2026-12-13.md",
   "friendBeta": {
-    "task": "G17.27",
-    "version": "50a37643",
-    "verifiedOn": "2026-12-19",
+    "task": "G17.28",
+    "version": "1ac7f992",
+    "verifiedOn": "2026-12-20",
     "deployed": true,
     "onlineVerified": true,
-    "scope": "invite beta, temporary HTTPS and WSS from host with three clients using a separate QA database",
+    "scope": "Invite-only temporary HTTPS. Public client files, class picker and invitation gate verified. Playthrough tested on an isolated QA save.",
     "externalFriendPlaytestVerified": false,
-    "report": "coord/meadow-stat-lab.md"
+    "report": "coord/friend-full-952.md"
   }
 }
