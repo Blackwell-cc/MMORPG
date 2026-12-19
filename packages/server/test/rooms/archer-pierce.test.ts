@@ -2,7 +2,7 @@ import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import type { ColyseusTestServer } from "@colyseus/testing";
 import { C2S, S2C, FIRST_MAP, type LearnSkillsResult, type MageBoltEvent } from "@upclass/shared";
-import { PIERCE, VOLLEY, pierceDamage } from "@upclass/shared/data/archer.ts";
+import { PIERCE, PIERCE_PATH, VOLLEY, pierceDamage, piercePercent } from "@upclass/shared/data/archer.ts";
 import { emptyCollisionWorld, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { createServer } from "../../src/app.ts";
 import { createDurableServices } from "../../src/persistence/index.ts";
@@ -69,7 +69,7 @@ test("Pierce requires volley 2. Atomic learning and replay keep the same points 
 });
 
 test("Pierce releases once, reaches four in spatial order through the lock, skips off-axis, rear, and fifth targets",async()=>{
-  const {room,p}=await field([at(1360),at(1190),at(1640),at(1500),at(1720),{x:1270,y:890},at(915)]);
+  const {room,p}=await field([at(1360),at(1190),at(1640),at(1500),at(1720),{x:1270,y:910},at(915)]);
   const viewer=await join(room,false);
   assert.ok((await p.learn(ranks)).ok);
   const initial=p.growths.at(-1)!.mp, id=newRequestId();
@@ -88,7 +88,7 @@ test("Pierce releases once, reaches four in spatial order through the lock, skip
   assert.deepEqual(viewer.hits,p.hits);
   assert.deepEqual(p.hits.map(h=>h.targetId),["slime-2","slime-1","slime-4","slime-3"]);
   assert.deepEqual(p.hits.map(h=>h.hitIndex),[0,1,2,3]);
-  assert.equal(Math.min(...p.growths.map(g=>g.mp)),initial-2);
+  assert.equal(Math.min(...p.growths.map(g=>g.mp)),initial-PIERCE.mpCost);
   await shoot(room,p);
   await until(()=>p.rejected.length>0);
   assert.equal(p.rejected.at(-1)!.reason,"cooldown");
@@ -123,6 +123,39 @@ test("Pierce hits only once in front of a wall, even if the target stays in the 
   await until(()=>p.hits.length>=1);
   assert.ok(p.bolts[0]!.pierce!.length<=350);
   assert.deepEqual(p.hits.map(h=>h.targetId),["slime-1"]);
-  assert.equal(pierceDamage(1),13);
-  assert.equal(pierceDamage(10),20);
+});
+
+test("Wide wind catches staggered targets at either edge, missing one unit past the rim",async()=>{
+  const {room,p}=await field([at(1200),at(1330),at(1450),at(1570),at(1680)]);
+  await p.learn(ranks);
+  const edge=PIERCE_PATH.halfWidth+room.monster("slime-1")!.def.bodyRadius;
+  for(const [i,delta] of [edge,-edge,edge+1,-edge-1].entries()) {
+    room.monster("slime-"+(i+2))!.state.y+=delta;
+  }
+  await shoot(room,p);
+  room.advance(850);
+  await until(()=>p.hits.length>=3);
+  assert.deepEqual(p.hits.map(h=>h.targetId),["slime-1","slime-2","slime-3"]);
+  assert.ok(p.hits.every(h=>h.damage>20));
+});
+
+test("Pierce uses 8 MP once per cast and refuses 7 MP without a projectile",async()=>{
+  const {room,p}=await field([at(1330)]);
+  await p.learn(ranks);
+  const seat=room["runtimes"].get(p.sessionId)!;
+  seat.growth.mp=7;
+  await shoot(room,p);
+  await until(()=>p.rejected.length>0);
+  assert.equal(p.rejected.at(-1)!.reason,"no-mp");
+  assert.equal(seat.growth.mp,7);
+  assert.equal(p.bolts.length,0);
+  assert.equal(p.actions.length,0);
+  seat.growth.mp=8;
+  await shoot(room,p);
+  await until(()=>p.actions.length===1);
+  assert.equal(seat.growth.mp,0);
+  assert.equal(piercePercent(1),180);
+  assert.equal(piercePercent(10),270);
+  assert.equal(pierceDamage(1),31);
+  assert.equal(pierceDamage(10),46);
 });
