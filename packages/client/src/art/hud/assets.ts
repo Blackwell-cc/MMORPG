@@ -103,6 +103,12 @@ function hudCss(): string {
 .ahud-anchor>canvas{position:absolute;display:block}
 .ahud-hit{position:absolute;padding:0;margin:0;background:transparent;border:0;border-radius:14%;pointer-events:auto;cursor:pointer;touch-action:manipulation}
 .ahud-hit:hover,.ahud-hit:focus-visible{outline:3px solid #fff2ad;box-shadow:0 0 0 5px #1b5146}
+.ahud-guard-buff{position:absolute;box-sizing:border-box;width:54px;height:54px;border:3px solid #f4d48a;border-radius:9px;box-shadow:0 0 0 2px #244955,0 0 10px #63dcff;background:#123344;pointer-events:auto;cursor:help;color:white;font:800 27px/1 system-ui}
+.ahud-guard-buff img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:6px}
+.ahud-guard-buff b{position:absolute;bottom:0;right:3px;text-shadow:0 2px 2px #102331,2px 0 2px #102331,-2px 0 2px #102331}
+.ahud-guard-buff[data-expiring=true]{border-color:#ffbc62;color:#ffdd95}
+.ahud-guard-tip{display:none;position:absolute;left:50%;bottom:calc(100% + 22px);transform:translateX(-50%);background:#102b2dfc;border:2px solid #efc777;border-radius:10px;padding:12px 18px;white-space:pre;text-align:center;pointer-events:none;color:#b5ffde;font:500 22px/1.4 Prompt,Tahoma,sans-serif}
+.ahud-guard-buff:is(:hover,:focus-visible) .ahud-guard-tip{display:block}
 .ahud-tip{position:absolute;transform:translate(-50%,-100%);padding:11px 16px;background:#102b2dfc;border:2px solid #efc777;border-radius:13px;box-shadow:0 5px 16px #0006;width:max-content;font-size:17px;line-height:1.45;color:#f8efd6}
 .ahud-tip strong{color:#ffe098;font-weight:600}.ahud-tip span{display:block;color:#9bf5c9}
 .ahud-rail{position:absolute;top:0;right:0;width:294px;display:grid;gap:13px;transform-origin:100% 0;transition:opacity .18s ease}

@@ -33,7 +33,7 @@ import { STORAGE_NPC_ID } from "@upclass/shared/data/storage.ts";
 import { DASH } from "@upclass/shared/data/dash.ts";
 import { getMove, type MoveDef } from "@upclass/shared/data/moves.ts";
 import { pickNearestInReach, skillReach } from "@upclass/shared/rules/combat.ts";
-import { WARRIOR_THRUST } from "@upclass/shared/data/warrior.ts";
+import { WARRIOR_THRUST, WARRIOR_BASH, SHIELD_ADVANCE } from "@upclass/shared/data/warrior.ts";
 import { canPayMp, REJECT_NO_MP } from "@upclass/shared/rules/mana.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { ARCHER_PIERCE, PIERCE, ARCHER_BASIC, ARCHER_RANGE, ARCHER_VOLLEY, VOLLEY, rangedTrial } from "@upclass/shared/data/archer.ts";
@@ -362,6 +362,7 @@ export class FieldScene extends Phaser.Scene {
   private readonly telegraphs = new Map<string, LiveTelegraph>();
   private readonly seenKeys = new Set<string>();
   private targetedId: string | undefined;
+  private meleeTarget: {id:string; until:number} | undefined;
   /** (ลูกทีม ง 14 ธ.ค.) มอนที่สกิลล็อกไว้ แสดงเครื่องหมายเป้าที่ตัวนี้จนท่าสกิลจบ */
   private skillLockId: string | undefined;
   private skillLockUntil = 0;
@@ -1420,9 +1421,11 @@ export class FieldScene extends Phaser.Scene {
   private skillTargetFrom(me: Vec2, skillId: string = GAME_RULES.skillMoveId): string | undefined {
     const move = getMove(skillId);
     if (!move || !facesNearest(move)) return undefined;
-    const reach = skillId === GAME_RULES.skillMoveId ? GAME_RULES.skillLockReach : skillReach(move);
+    const bash = skillId === WARRIOR_BASH.moveId;
+    const reach = (skillId === GAME_RULES.skillMoveId ? GAME_RULES.skillLockReach : skillReach(move)) + (bash ? SHIELD_ADVANCE.distance : 0);
     const list = [...this.targetCandidates()].map((c) => ({ id: c.id, x: c.x, y: c.y, hp: c.alive ? 1 : 0 }));
-    return pickNearestInReach(me, list, reach)?.id;
+    const current = this.meleeTarget && this.meleeTarget.until > performance.now() ? this.meleeTarget.id : undefined;
+    return pickNearestInReach(me, list, reach, bash ? current : undefined)?.id;
   }
 
   private isAliveMonster(id: string): boolean {
@@ -1636,6 +1639,7 @@ export class FieldScene extends Phaser.Scene {
     if (targetId) msg.targetId = targetId;
     if (kind === "skill") msg.skillId = skillId;
     if (!this.link.sendAttack(msg)) return false;
+    if (targetId) this.meleeTarget = { id:targetId, until:now+2000 };
     this.stopMapWalk(now);
 
     this.pendingAttacks.add(requestId, { kind }, now);
@@ -2145,6 +2149,7 @@ export class FieldScene extends Phaser.Scene {
       if (rangedPortrait) this.naming?.setRangedImage(rangedPortrait.url);
       this.hud.setPlayerStats({ equipmentClass: equipmentClassOf(mine), outfitPortrait: this.world.outfitPortrait?.(), rangedPortrait, name: mine.name, level: mine.level, exp: mine.exp, expToNext: mine.expToNext, hp: mine.hp, maxHp: mine.maxHp });
     }
+    this.hud.setGuardStatus?.(mine && !this.town && mine.hp>0 ? (mine.guardUntil ?? 0)-this.serverNow : 0, mine?.guardDefPct ?? 0);
     const left = Math.max(0, this.gate.skillReadyAtServer() - this.serverNow);
     this.hud.setSkillText(left > 0 ? TH.skillWait(formatSeconds(left)) : TH.skillReady, left === 0);
     if (this.rangedPlayer()?.archerTrial) this.hud.setCooldown?.("skill1", Math.max(0,this.pierceReady-this.serverNow), ARCHER_PIERCE.cooldownMs);
