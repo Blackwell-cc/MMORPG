@@ -4,7 +4,9 @@
 
 ## 19 ธ.ค. 2026 · ผังสกิลคลาส 1
 
-**รอบล่าสุด G5-c47** [บัฟ T และศรพายุเวหา R](archer-tempest.md) · `0a0042b0` · [คลิปห้องซ้อม](../previews/archer-tempest/tempest.mp4) · [ไอคอนบัฟ](../previews/archer-tempest/buff.png) · รอเจ้าของลองและ Claude ตรวจรวม
+**รอบล่าสุด G5-c48** [ศรตีตราและย้ายท่าลงแถบลัด](archer-brand.md) · `f8ec0e3b` · [คลิป](../previews/archer-brand/brand.mp4) · รอเจ้าของลองและ Claude ตรวจรวม
+
+**เจ้าของรับสายลม G5-c47** [บัฟ T และศรพายุเวหา R](archer-tempest.md) · `0a0042b0` · [คลิปห้องซ้อม](../previews/archer-tempest/tempest.mp4) · [ไอคอนบัฟ](../previews/archer-tempest/buff.png) · ยกเลิกปุ่มเฉพาะ T และ R ใน G5-c48
 
 **รุ่นก่อน G5-c46** [ปีกหนุนศร](archer-wing.md) · `6472ee37` · บัฟ R เพิ่มระยะยิงและความเร็วเดิน 6 วินาที · [ดูภาพในทุ่ง](../previews/archer-wing/active.png) · เปลี่ยนปุ่มและผังใน G5-c47
 
