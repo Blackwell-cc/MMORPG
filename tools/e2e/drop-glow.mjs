@@ -327,22 +327,6 @@ const frameJs = (ms) => `new Promise((done) => {
   requestAnimationFrame(step);
 })`;
 
-async function crops(page, spots, name) {
-  const files = [];
-  for (const [i, s] of spots.entries()) {
-    try {
-      const clip = { x: Math.max(0, s.screen.x - 95), y: Math.max(0, s.screen.y - 300), width: 190, height: 360, scale: 1 };
-      const r = await page.send("Page.captureScreenshot", { format: "png", clip });
-      const file = path.join(OUT, `${name}-${i}-${GRADES[i % GRADES.length][0]}.png`);
-      fs.writeFileSync(file, Buffer.from(r.data, "base64"));
-      files.push(file);
-    } catch (err) {
-      log(`ตัดภาพ ${name} ${i} ไม่ได้: ${err.message}`);
-    }
-  }
-  return files;
-}
-
 async function phaseShots(page, tag, waits) {
   const spots = await page.eval(spawnJs(GRADES.map((g) => g[1]), tag));
   const out = { tiers: spots.map((s) => s.tier) };
@@ -352,8 +336,9 @@ async function phaseShots(page, tag, waits) {
     if (wait > 0) await sleep(wait);
     out[label] = await page.eval(ageJs(spots[3].id));
     await page.shot(`${tag}-${label}`);
-    await crops(page, spots, `${tag}-${label}`);
   }
+  // ตัดภาพรายเกรดหลังจบช่วงจับเวลา (ตัดระหว่างทางทำให้ภาพถัดไปช้า) · ตำแหน่งบนจอเก็บใน results.json
+  out.screens = spots.map((s) => [Math.round(s.screen.x), Math.round(s.screen.y)]);
   return { spots, out };
 }
 
@@ -378,16 +363,16 @@ async function main() {
     await sleep(4000);
 
     await check("g1-3", "ของตก 4 เกรดข้างตัว: ระดับแสง 0 1 2 3 · ภาพระหว่างตก ลำแสงพุ่ง และวางนิ่ง", async () => {
-      const { spots, out } = await phaseShots(a, "glow", [["falling", 250], ["burst", 760], ["rest", 3200]]);
+      const { spots, out } = await phaseShots(a, "glow", [["falling", 250], ["rising", 640], ["burst", 820], ["rest", 3200]]);
       numbers.normal = out;
-      return { pass: JSON.stringify(out.tiers) === "[0,1,2,3]" && out.falling < 0.58 && out.burst >= 0.58 && out.rest > 2, detail: { ...out, zoom: spots[0].zoom } };
+      return { pass: JSON.stringify(out.tiers) === "[0,1,2,3]" && out.falling < 0.58 && out.burst >= 0.58 && out.burst < 1.2 && out.rest > 2, detail: { ...out, zoom: spots[0].zoom } };
     });
 
     await check("g4", "ลดเอฟเฟกต์ (prefers-reduced-motion): ลำแสงนิ่ง ไม่มีประกาย · โค้ดอ่านค่าทุกเฟรม", async () => {
       await a.eval(CLEAR_JS);
       await a.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
       const reduced = await a.eval(`matchMedia("(prefers-reduced-motion: reduce)").matches`);
-      const { out } = await phaseShots(a, "calm", [["burst", 760], ["rest", 3200]]);
+      const { out } = await phaseShots(a, "calm", [["burst", 820], ["rest", 3200]]);
       await a.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "no-preference" }] });
       numbers.calm = out;
       return { pass: reduced === true && JSON.stringify(out.tiers) === "[0,1,2,3]", detail: { reduced, ...out } };

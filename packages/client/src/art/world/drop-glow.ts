@@ -54,15 +54,15 @@ export const DROP_GLOW: readonly DropGlowStyle[] = [
   { ground: { rx: 32, ry: 23, color: "#ffffed", alpha: 0.68 }, sparkles: 0 },
   {
     ground: { rx: 36, ry: 26, color: "#fbffe6", alpha: 0.9 },
-    tint: { rx: 46, ry: 16, color: "#8dff9e", alpha: 0.5 },
+    tint: { rx: 48, ry: 17, color: "#8dff9e", alpha: 0.62 },
     halo: { rx: 20, ry: 20, color: "#e6ffd6", alpha: 0.55 },
     sparkles: 0,
   },
   {
     ground: { rx: 38, ry: 27, color: "#f4fdff", alpha: 0.92 },
-    tint: { rx: 56, ry: 18, color: "#6cd4ff", alpha: 0.62 },
+    tint: { rx: 56, ry: 18, color: "#6cd4ff", alpha: 0.66 },
     halo: { rx: 22, ry: 22, color: "#dff6ff", alpha: 0.62 },
-    beam: { peak: 120, idle: 44, width: 0.55, decay: 1.6, outer: "#4fb8ff", mid: "#a9e4ff", core: "#f4fcff" },
+    beam: { peak: 140, idle: 74, width: 0.55, decay: 1.6, outer: "#4fb8ff", mid: "#a9e4ff", core: "#f4fcff" },
     sparkles: 0,
   },
   {
