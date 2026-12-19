@@ -72,7 +72,7 @@ function plus(stats: StatBlock, add: StatAdd): StatBlock {
  * ไม่แสดง ([]) เมื่อ: ไม่มีข้อมูล สวิตช์ปิด (combat.live = false) หรือค่าในเครื่องไม่ตรงกับเซิร์ฟเวอร์
  */
 export function statPreview(src: PreviewSource | undefined, add: StatAdd, planned: StatAdd = {}): PreviewLine[] {
-  if (!src?.combat?.live || !STAT_IDS.some((id) => (add[id] ?? 0) >= 1) || !previewInSync(src)) return [];
+  if (!src?.combat?.live || src.combat.gearOnly || !STAT_IDS.some((id) => (add[id] ?? 0) >= 1) || !previewInSync(src)) return [];
   const from = plus(src.stats, planned);
   const before = calc(src, from);
   const after = calc(src, plus(from, add));

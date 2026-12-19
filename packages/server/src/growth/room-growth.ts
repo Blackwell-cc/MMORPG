@@ -28,7 +28,7 @@ import type { GrowthLedger, GrowthLoad } from "../persistence/types.ts";
 import { isRequestId } from "../shop/shop-service.ts";
 import { MAX_REQUEST_ID_LENGTH } from "../loot/rules.ts";
 import { createMemoryGrowthLedger } from "./memory-growth.ts";
-import { combatStatsOn } from "./combat-stats.ts";
+import { combatStatsOn, gearEffectsOn, GearFractions } from "./combat-stats.ts";
 
 /** จำงานลงแต้มล่าสุดต่อผู้เล่นไม่เกินเท่านี้ (เหมือนร้าน) */
 const JOB_MEMORY = 64;
@@ -79,6 +79,7 @@ export class GrowthSeat {
   trialRanged = false;
   /** (G7.75 ทีม H) ค่าจากอุปกรณ์ที่สวมและใช้ได้จริง · ห้องตั้งจาก PlayerState.gear (rooms/gear.ts refreshSeatGear) · คิดใหม่จากของที่สวมทุกครั้ง ไม่สะสม */
   gear: GearStats = {};
+  fractions = new GearFractions();
   /** งานลงแต้มต่อ "ชนิด:requestId" */
   readonly jobs = new Map<string, Promise<Decided>>();
 
@@ -92,8 +93,22 @@ export class GrowthSeat {
     this.mp = this.maxMp;
   }
 
+  get gearLive(): boolean { return gearEffectsOn(); }
+  get gearOnly(): boolean {
+    return this.gearLive && !this.combatLive && Object.values(this.gear).some(Boolean);
+  }
+
+  setGear(gear: GearStats, initial = false) {
+    const delta = (gear.mp ?? 0) - (this.gear.mp ?? 0);
+    this.gear = gear;
+    this.fractions = new GearFractions();
+    if (!this.gearLive) return;
+    this.maxMp += delta;
+    this.mp = initial ? this.maxMp : Math.min(this.mp, this.maxMp);
+  }
+
   snapshot(level: number): GrowthSnapshot {
-    return growthSnapshot({ level, jobId: this.jobId, jobLevel: this.jobLevel, jobExp: this.jobExp, mp: this.mp, maxMp: this.maxMp, record: this.record, combatLive: this.combatLive, gear: this.gear });
+    return growthSnapshot({ level, jobId: this.jobId, jobLevel: this.jobLevel, jobExp: this.jobExp, mp: this.mp, maxMp: this.maxMp, record: this.record, combatLive: this.combatLive, gearOnly: this.gearOnly, gear: this.gear });
   }
 
   /** (G4.20 ทีม H) สูตรค่าพลัง G4.20 มีผลกับตัวละครนี้ไหม: สวิตช์เปิด และไม่ใช่ Mage และ Archer ทดลอง */

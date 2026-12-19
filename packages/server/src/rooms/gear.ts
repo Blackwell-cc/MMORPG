@@ -13,7 +13,9 @@ import type { ServerServices } from "../services.ts";
 import type { PlayerState } from "./state.ts";
 
 /** ทำให้ gear ตรงกับของที่สวม: ช่องที่ไม่ได้สวมลบคีย์ทิ้ง · ตั้งเฉพาะช่องที่เปลี่ยน (ไม่มีอะไรเปลี่ยน = ไม่ส่งอะไรเพิ่ม) */
+const privateEquipment = new WeakMap<MapSchema<string>, readonly EquippedItem[]>();
 export function syncGear(gear: MapSchema<string>, equipped: readonly EquippedItem[], role: EquipmentClass): void {
+  privateEquipment.set(gear, equipped);
   const want = new Map<string, string>();
   for (const e of equipped) if (isEquipSlot(e.slot) && e.itemTypeId && activeEquipment(e.slot, e.itemTypeId, role)) want.set(e.slot, e.itemTypeId);
   for (const slot of [...gear.keys()]) if (!want.has(slot)) gear.delete(slot);
@@ -22,7 +24,7 @@ export function syncGear(gear: MapSchema<string>, equipped: readonly EquippedIte
 
 /** เปิดหน้าใหม่รับช่วงตัวละคร (PlayerState ตัวใหม่): ลอกของที่สวมจากตัวเดิม */
 export function copyGear(from: PlayerState, to: PlayerState): void {
-  syncGear(to.gear, [...from.gear.entries()].map(([slot, itemTypeId]) => ({ slot, itemTypeId, stackId: "" }) as EquippedItem), equipmentClassOf(to));
+  syncGear(to.gear, privateEquipment.get(from.gear) ?? [...from.gear.entries()].map(([slot, itemTypeId]) => ({ slot, itemTypeId, stackId: "" }) as EquippedItem), equipmentClassOf(to));
 }
 
 /**
@@ -56,12 +58,12 @@ export async function loadEquipped(services: ServerServices, playerId: string): 
 
 /** ค่าจากของที่สวมตอนนี้ (PlayerState.gear มีแต่ของที่ใช้ได้แล้ว · กรอง activeEquipment ซ้ำอีกชั้น) */
 export function gearStatsOf(state: PlayerState): GearStats {
-  const worn = [...state.gear.entries()].map(([slot, itemTypeId]) => ({ slot, itemTypeId }));
+  const worn = privateEquipment.get(state.gear) ?? [...state.gear.entries()].map(([slot, itemTypeId]) => ({ slot, itemTypeId }));
   return gearCombat(activeGearTotals(worn, equipmentClassOf(state)));
 }
 
-const GEAR_KEYS = ["atk", "def", "matk", "mdef", "hp"] as const;
-const sameGear = (a: GearStats, b: GearStats) => GEAR_KEYS.every((k) => (a[k] ?? 0) === (b[k] ?? 0));
+const GEAR_KEYS = ["atk", "def", "matk", "mdef", "hp", "mp"] as const;
+const sameGear = (a: GearStats, b: GearStats) => GEAR_KEYS.every((k) => (a[k] ?? 0) === (b[k] ?? 0)) && JSON.stringify(a.bonus) === JSON.stringify(b.bonus);
 
 /**
  * ของที่สวมเปลี่ยน (หรือเข้าห้อง): ตั้ง seat.gear ใหม่จาก PlayerState.gear · ส่ง S2C.growth รอบหน้า · HP สูงสุดตาม
@@ -72,8 +74,8 @@ const sameGear = (a: GearStats, b: GearStats) => GEAR_KEYS.every((k) => (a[k] ??
 export function refreshSeatGear(seat: GrowthSeat, state: PlayerState): boolean {
   const gear = gearStatsOf(state);
   if (sameGear(seat.gear, gear)) return false;
-  seat.gear = gear;
-  if (!seat.combatLive) return false;
+  seat.setGear(gear);
+  if (!seat.gearLive) return false;
   seat.markDirty();
   const max = seatCombatStats(seat, state.level).maxHp;
   if (state.hp > 0) state.hp = state.hp >= state.maxHp ? max : Math.min(max, state.hp);

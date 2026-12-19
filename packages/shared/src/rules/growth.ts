@@ -218,7 +218,8 @@ export interface GrowthInput {
   record: GrowthRecord;
   /** (G4.20 ทีม H) สวิตช์ค่าพลังต่อสู้ของเซิร์ฟเวอร์ (UPCLASS_COMBAT_STATS) · ไม่ใส่ = ปิด (ค่าที่เกมใช้วันนี้) */
   combatLive?: boolean;
-  /** (G7.75 ทีม H) ค่าจากอุปกรณ์ที่ใช้ได้จริง (gearCombat ของ activeGearTotals) · ไม่ใส่ = ไม่มี · มีผลเมื่อ combatLive เท่านั้น */
+  gearOnly?: boolean;
+  /** (G7.75 ทีม H) ค่าจากอุปกรณ์ที่ใช้ได้จริง (gearCombat ของ activeGearTotals) · ไม่ใส่ = ไม่มี · ใช้เมื่อ combatLive หรือ gearOnly */
   gear?: GearStats;
 }
 
@@ -239,7 +240,7 @@ export function growthSnapshot(g: GrowthInput): GrowthSnapshot {
     statPoints: statPointsLeft(g.level, g.record.statsAdded),
     skillRanks,
     skillPoints: skillPointsLeft(g.jobLevel, g.record.skillsLearned),
-    combat: warriorCombatStats({ level: g.level, jobId: g.jobId, stats, skillRanks, gear: g.gear }, g.combatLive === true),
+    combat: warriorCombatStats({ level: g.level, jobId: g.jobId, stats, skillRanks, gear: g.gear, gearOnly: !!g.gearOnly }, g.combatLive === true),
   };
 }
 

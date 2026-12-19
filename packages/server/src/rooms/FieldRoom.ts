@@ -55,6 +55,7 @@ import {
 import { compileCollision, isBlocked, nearestFree, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { angleTo, clamp, distance, isInArea, type Point } from "@upclass/shared/rules/geometry.ts";
 import { applyShieldHit, shieldHitKey } from "@upclass/shared/rules/monster-shield.ts";
+import { meadowAttackFactor } from "../growth/combat-stats.ts";
 import { attackFactor, defenseFactor } from "@upclass/shared/rules/derived-stats.ts";
 import { applyExpGain } from "@upclass/shared/rules/progression.ts";
 // (ลูกทีม ก 14 ธ.ค. ขั้น 2) มานาและ Job EXP จากการล่า · ตัวเลขอยู่ใน data/growth.ts
@@ -88,6 +89,9 @@ import { layoutDrops } from "../loot/drop-layout.ts";
 import { DropState, FieldState, PlayerState } from "./state.ts";
 // (G11.2 G11.3 แชมป์ ทีม E) ปาร์ตี้: ตะขอห้อง และกติกาแบ่ง EXP/ของ
 import { attachPartyRoom, type PartyRoomHandle } from "../party/party-room.ts";
+import { MEADOW_GEAR_STATS } from "@upclass/shared/data/gear-stats.ts";
+import { rollMeadowQuality } from "@upclass/shared/data/meadow-quality.ts";
+import { randomUUID as newGearId } from "node:crypto";
 import { planKillDrops, splitKillExp } from "@upclass/shared/rules/party.ts";
 import { itemStackCap } from "../loot/loot-service.ts";
 import { equipmentClassOf } from "@upclass/shared/data/equipment.ts";
@@ -467,7 +471,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const growth = new GrowthSeat(progress.growth, progress.level);
     growth.trialRanged = rangedTrial(progress);
     // (G7.75 ทีม H) ค่าจากอุปกรณ์ที่สวมอยู่ (สวิตช์ค่าพลังเปิดจึงมีผล) ก่อนตั้ง HP สูงสุด
-    growth.gear = gearStatsOf(st);
+    growth.setGear(gearStatsOf(st), true);
     st.maxHp = maxWarriorHp(progress.level, growth);
     st.hp = st.maxHp;
     const at = this.spawnPoint();
@@ -1059,15 +1063,20 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const vulnerable = fracture && fracture.spawn === m.spawnSeq && fracture.until > h.at;
     let banner = 0;
     for (const b of rt.banners.values()) if (b.until > h.at) banner = Math.max(banner, b.pct);
+    const gear = rt.growth.gearLive ? rt.growth.gear : undefined;
+    const bonus = gear?.bonus;
+    const attack = rt.growth.combatLive ? attackFactor(seatCombatStats(rt.growth, rt.state.level).atk)
+      : meadowAttackFactor(rt.state.level, rt.state.mageTrial, gear);
     const roll = rollPlayerDamage({
       baseDamage: Math.round((h.baseDamage ?? h.beat.damage) * factor * (execute ? 1 + B.cleave.executePct / 100 : 1) * (1 + (counter + banner) / 100) * (vulnerable ? 1.1 : 1)),
       level: rt.state.level,
       rng: this.rng,
-      criticalChance: WARRIOR_COMBAT.criticalChance,
+      criticalChance: WARRIOR_COMBAT.criticalChance + (bonus?.crit ?? 0) / 10000,
       criticalMultiplier: WARRIOR_COMBAT.criticalMultiplier,
       // (G4.20 ทีม H) สวิตช์ค่าพลังเปิด: ดาเมจตาม ATK (STR เลเวล อาชีพ) แทนตัวคูณเลเวล · ปิดหรือ Mage ทดลอง = เท่าเดิม
-      attackFactor: rt.growth.combatLive ? attackFactor(seatCombatStats(rt.growth, rt.state.level).atk) : undefined,
+      attackFactor: attack,
     });
+    roll.damage += rt.growth.fractions.take("damage", roll.damage, bonus?.damage ?? 0);
     const s = m.state;
     const hit: HitEvent = { actionId: h.actionId, hitIndex: h.hitIndex, targetId: m.id, targetKind: "monster", damage: 0, critical: roll.critical, hpAfter: 0, killed: false };
     if (factor !== 1) hit.side = true;
@@ -1085,8 +1094,9 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     }
     let killed: boolean;
     if (shieldDef) {
+      const extra = s.shield > 0 ? rt.growth.fractions.take("break", roll.damage, bonus?.break ?? 0) : 0;
       const r = applyShieldHit({ hp: s.hp, shield: s.shield, stunUntil: s.stunUntil }, shieldDef, roll.damage, h.at,
-        h.move.moveId === "warrior.bash" && h.cast.tier ? B.bash.breakPct / 100 : 0);
+        (h.move.moveId === "warrior.bash" && h.cast.tier ? B.bash.breakPct / 100 : 0) + extra / Math.max(1, roll.damage));
       s.hp = r.hpAfter;
       s.shield = r.shieldAfter;
       if (r.broke && !r.killed) m.stun(r.stunUntil);
@@ -1260,7 +1270,11 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // (G11.3) สิทธิ์เก็บต่อกองตามกติกาของปาร์ตี้ที่ทำดาเมจรวมมากที่สุด · กลุ่มเดี่ยว = สุ่มครั้งเดียว คนทำดาเมจมากสุดเก็บก่อนแบบเดิม
     const rolled = planKillDrops({ table: m.def.drops, shares, partyOf, rng: this.rng, stackCap: itemStackCap });
     const spots = layoutDrops(this.cfg.collision, at, rolled.length);
-    const drops = rolled.map((d, i) => ({ ...d, x: spots[i]!.x, y: spots[i]!.y }));
+    const drops = rolled.map((d, i) => {
+      const quality = this.fieldLayout.id === MEADOW_01.id && d.qty === 1 && Object.hasOwn(MEADOW_GEAR_STATS, d.itemTypeId)
+        ? rollMeadowQuality(d.itemTypeId, newGearId(), this.rng) : undefined;
+      return { ...d, ...(quality && {quality}), x: spots[i]!.x, y: spots[i]!.y };
+    });
     if (drops.length > 0) {
       const records = getServices().loot.spawnDrops({
         monsterId: m.id,
@@ -1350,6 +1364,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
         s = new DropState();
         s.id = d.dropId;
         s.itemTypeId = d.itemTypeId;
+        s.grade = d.quality?.grade ?? "";
         s.qty = d.qty;
         s.x = d.x;
         s.y = d.y;
@@ -1654,8 +1669,13 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const bonusDef = heart && p.hp * 100 < p.maxHp * (heart === 2 ? B.heart.maxBelow : B.heart.below) ? B.heart.defPct : 0;
     const def = (guarded ? p.guardDefPct : 0) + bonusDef;
     // (G4.20 ทีม H) สวิตช์ค่าพลังเปิด: DEF ของตัวละครลดดาเมจก่อน แล้วบัฟตั้งโล่/หัวใจเหล็กคูณต่อเหมือนเดิม (ปัดครั้งเดียวท้ายสุด)
-    const raw = rt.growth.combatLive ? damage * defenseFactor(seatCombatStats(rt.growth, p.level).def) : damage;
-    const amount = damage > 0 ? Math.max(1, Math.round(guardedDamage(raw, def) * (1 - resistance / 100))) : 0;
+    const defense = rt.growth.gearLive ? defenseFactor(seatCombatStats(rt.growth, p.level).def) : 1;
+    const raw = damage * (rt.growth.combatLive ? defense : 1);
+    let amount = damage > 0 ? Math.max(1, Math.round(guardedDamage(raw, def) * (1 - resistance / 100))) : 0;
+    if (rt.growth.gearLive && amount > 1) {
+      if (!rt.growth.combatLive) amount -= rt.growth.fractions.take("defense", amount, Math.round((1 - defense) * 10000));
+      amount = Math.max(1, amount - rt.growth.fractions.take("guard", amount, rt.growth.gear.bonus?.guard ?? 0));
+    }
     const absorbed = rt.rallyUntil > this.now ? Math.min(p.rallyShield, amount) : 0;
     p.rallyShield -= absorbed;
     const dealt = Math.min(amount - absorbed, p.hp);

@@ -1,3 +1,6 @@
+import { paintQuality } from "./gear-quality.ts";
+import { MEADOW_GRADES, meadowLevel, optionText } from "@upclass/shared/data/meadow-quality.ts";
+import { MEADOW_GEAR_STATS } from "@upclass/shared/data/gear-stats.ts";
 // หน้าต่างตัวละคร + กระเป๋า V88 ที่เปิดจากเมนู (ลูกทีม ค รอบ 12)
 // ผังตาม coord/screens-v93/V88-shield.png (ผังเท่านั้น) · วาดด้วยชิ้น V86/V71 ที่คัดไว้แล้ว ไม่มีภาพใหม่
 // ข้อมูลจริงเท่านั้น: ของ เงิน และสถานะล็อกมาจากเซิร์ฟเวอร์ · ชื่อ ราคา ที่มา มาจาก packages/shared (logic/bag-v88.ts)
@@ -819,10 +822,11 @@ export class V88Windows {
     // ขอบหน้าต่างที่ช่องอยู่ (เว้นกรอบ 14 หน่วย) ใช้บีบกล่องแนวนอน
     const panel = within.getBoundingClientRect();
     const bounds = { x: (panel.left - root.left - this.fit.x) / s + 14, w: panel.width / s - 28 };
-    const type = who.equippedSlot ? this.equipped.find((e) => e.slot === who.equippedSlot)?.itemTypeId : this.bag.find((l) => l.stackId === who.stackId)?.itemTypeId;
+    const entry = who.equippedSlot ? this.equipped.find((e) => e.slot === who.equippedSlot) : this.bag.find((l) => l.stackId === who.stackId);
+    const type = entry?.itemTypeId;
     // Only items stocked by the smith have an additional purchase source.
     const equipment = !!who.equippedSlot || equipStateOf(type, this.stats?.level).kind !== "none";
-    const sourceRows = itemInfo(type ?? "", "").sources.length * 2 + Number(buyPriceOf("smith", type ?? "") !== undefined);
+    const sourceRows = itemInfo(type ?? "", "").sources.length * 2 + Number(!entry?.quality && buyPriceOf("smith", type ?? "") !== undefined);
     const extra = Math.max(0, sourceRows - 2) * 22;
     const h = V88_POPUP.h + extra + (equipment ? POPUP_EQUIP_EXTRA : 0);
     const pu = this.pu;
@@ -861,11 +865,11 @@ export class V88Windows {
     if (!d) return;
     const worn = d.equippedSlot ? this.equipped.find((e) => e.slot === d.equippedSlot) : undefined;
     if (d.equippedSlot && !worn) return this.closeDetail();
-    const line: BagLine | undefined = worn ? { stackId: worn.stackId, name: worn.name, qty: 1, itemTypeId: worn.itemTypeId } : this.bag.find((l) => l.stackId === d.stackId);
+    const line: BagLine | undefined = worn ? { ...worn, qty: 1 } : this.bag.find((l) => l.stackId === d.stackId);
     if (!line) return this.closeDetail();
     const info = itemInfo(line.itemTypeId ?? "", line.name);
     const pu = this.pu;
-    const eq = equipStateOf(line.itemTypeId, this.stats?.level, this.stats?.equipmentClass);
+    const eq = equipStateOf(line.itemTypeId, this.stats?.level, this.stats?.equipmentClass, !!line.quality);
     const key = `${line.stackId}|${line.qty}|${line.locked ? 1 : 0}|${this.lockPending.has(line.stackId) ? 1 : 0}|${this.lockAvailable ? 1 : 0}|${d.equippedSlot ?? ""}|${eq.kind}|${this.actions?.equip ? 1 : 0}`;
     if (pu.pop.dataset.key === key) return;
     pu.pop.dataset.key = key;
@@ -876,8 +880,24 @@ export class V88Windows {
     pu.name.textContent = info.name;
     pu.sub.textContent = `${TH.v88.categories[info.category] ?? ""} · ${TH.v88.qty(formatCount(line.qty))}`;
     pu.desc.textContent = TH.v88.describe[info.itemTypeId] ?? TH.v88.describeNone;
+    pu.sub.style.color = "";
+    pu.desc.style.whiteSpace = "";
+    pu.desc.style.fontSize = "";
+    const base = MEADOW_GEAR_STATS[line.itemTypeId ?? ""];
+    if (base && line.itemTypeId) {
+      const q = line.quality;
+      if (q) {
+        const grade = MEADOW_GRADES[q.grade];
+        pu.sub.style.color = grade.color;
+        pu.sub.textContent = grade.name + " · Lv." + meadowLevel(line.itemTypeId) + " · " + q.options.length + " ออปชัน";
+      }
+      pu.desc.style.whiteSpace = "pre-line";
+      pu.desc.style.fontSize = "14px";
+      pu.desc.textContent = Object.entries(base).map(([id,v]) => id.toUpperCase() + " +" + v).join(" · ")
+        + (q?.options.length ? "\n" + q.options.map(optionText).join(" · ") : "");
+    }
     pu.from.replaceChildren();
-    if (buyPriceOf("smith", info.itemTypeId) !== undefined) pu.from.textContent = TH.equip.sourceShop;
+    if (!line.quality && buyPriceOf("smith", info.itemTypeId) !== undefined) pu.from.textContent = TH.equip.sourceShop;
     else if (info.sources.length === 0) pu.from.textContent = TH.v88.noSource;
     for (const src of info.sources) {
       const where = src.mapIds.map((m) => TH.mapNames[m] ?? m).join(", ");
@@ -1037,7 +1057,7 @@ export class V88Windows {
     const hover = this.hoverStat && !busy && canAdd(src, this.plan, this.hoverStat) ? this.hoverStat : undefined;
     const planned = planToAdd(this.plan);
     const lines = statPreview(preview, hover ? { ...planned, [hover]: (planned[hover] ?? 0) + 1 } : planned);
-    const GEAR_ROW: Partial<Record<CombatRowId, number>> = { "stat-atk": gear.atk, "stat-def": gear.def, "stat-matk": gear.matk, "stat-maxhp": gear.hp };
+    const GEAR_ROW: Partial<Record<CombatRowId, number>> = { "stat-atk": gear.atk, "stat-def": gear.def, "stat-matk": gear.matk, "stat-maxhp": gear.hp, "stat-crit": (gear.bonus?.crit ?? 0) / 100 };
     for (const r of combatRows(this.growth?.combat, this.stats?.maxHp)) {
       const b = st.combat[r.id];
       b.textContent = r.value;
@@ -1051,7 +1071,9 @@ export class V88Windows {
       else b.parentElement!.removeAttribute("title");
     }
     // พลังป้องกันเวทและ MP ยังไม่มีแถวของตัวเอง: ส่วนจากอุปกรณ์บอกในคำแนะนำของหัวข้อ
-    const extra = [gear.mdef ? `พลังป้องกันเวท ${signed(gear.mdef)}` : "", gear.mp ? `MP ${signed(gear.mp)}` : ""].filter(Boolean).join(" · ");
+    const extra = [
+      ...(["damage","guard","break"] as const).map(id => gear.bonus?.[id] ? optionText({ id, value: gear.bonus[id] }) : ""),
+      gear.mdef ? `พลังป้องกันเวท ${signed(gear.mdef)}` : "", gear.mp ? `MP ${signed(gear.mp)}` : ""].filter(Boolean).join(" · ");
     if (extra) st.combatHead.title = fromGearText(extra);
     else st.combatHead.removeAttribute("title");
     st.left.textContent = src ? TH.v88.statLeft(planLeft(src, this.plan)) : "";
@@ -1088,6 +1110,7 @@ export class V88Windows {
       if (slot.dataset.key === key) continue;
       slot.dataset.key = key;
       slot.replaceChildren();
+      paintQuality(slot, item);
       slot.style.setProperty("--d2-skin", d2BorderImage(item ? (open ? "slot-selected" : "slot-item") : "slot-empty"));
       slot.classList.toggle("filled", item !== undefined);
       // V97: ช่องว่างใช้ภาพ empty-<ช่อง> (ไม่มีกรอบ D2) · สวมของแล้วเอาภาพช่องว่างออก ใช้กรอบ D2 slot-item / slot-selected
@@ -1168,6 +1191,7 @@ export class V88Windows {
     if (slot.dataset.key === key) return;
     slot.dataset.key = key;
     slot.replaceChildren();
+    paintQuality(slot, line);
     if (!line) {
       delete slot.dataset.stack;
       delete slot.dataset.item;

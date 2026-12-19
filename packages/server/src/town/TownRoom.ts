@@ -261,7 +261,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
       syncGear(rt.state.gear, equipped, equipmentClassOf(rt.state));
       rt.growth.trialRanged = rangedTrial(rt.state);
       // (G7.75 ทีม H) ค่าจากอุปกรณ์ที่สวมอยู่ (สวิตช์ค่าพลังเปิดจึงมีผล) ก่อนตั้ง HP สูงสุด
-      rt.growth.gear = gearStatsOf(rt.state);
+      rt.growth.setGear(gearStatsOf(rt.state), true);
       // (G4.20 G4.21 ทีม H) HP สูงสุดสูตรเดียวกับห้องทุ่งเสมอ: นับหัวใจเหล็ก · สวิตช์ค่าพลังเปิด = นับ VIT และอาชีพด้วย
       rt.state.hp = rt.state.maxHp = seatCombatStats(rt.growth, rt.state.level).maxHp;
     }

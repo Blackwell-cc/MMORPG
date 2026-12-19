@@ -51,7 +51,7 @@ export function combatRows(combat: CombatStatsView | undefined, maxHp?: number):
     "stat-def": combat ? formatCount(combat.def) : "—",
     "stat-matk": combat ? formatCount(combat.matk) : "—",
     "stat-hit": "—",
-    "stat-crit": combat ? `${combat.critPct}%` : "—",
+    "stat-crit": combat ? `${Math.round(combat.critPct * 100) / 100}%` : "—",
     "stat-aspd": "—",
     "stat-maxhp": hp === undefined ? "—" : formatCount(hp),
   };
@@ -59,6 +59,8 @@ export function combatRows(combat: CombatStatsView | undefined, maxHp?: number):
     id,
     label: COMBAT_ROW_LABELS[id],
     value: values[id],
-    hint: !combat ? "" : combat.live || id === "stat-hit" || id === "stat-aspd" || id === "stat-crit" ? LIVE_HINT[id] : COMBAT_OFF_HINT,
+    hint: !combat ? "" : combat.gearOnly && ["stat-atk","stat-def","stat-matk","stat-maxhp"].includes(id)
+      ? "รวมผลจากอุปกรณ์ที่ใช้ได้กับอาชีพนี้ · ใช้สูตรพื้นฐานตามเลเวล"
+      : combat.live || id === "stat-hit" || id === "stat-aspd" || id === "stat-crit" ? LIVE_HINT[id] : COMBAT_OFF_HINT,
   }));
 }

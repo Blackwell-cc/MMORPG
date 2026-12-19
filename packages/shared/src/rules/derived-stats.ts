@@ -22,7 +22,7 @@ import type { StatBlock } from "../services.ts";
 export type { CombatStatsView } from "../protocol.ts";
 
 /** ค่าที่ได้จากอุปกรณ์ที่สวม (G7.13 ยังไม่มีค่า ผู้เรียกไม่ต้องใส่) */
-export type GearStats = Partial<CombatStatBlock>;
+export type GearStats = Partial<CombatStatBlock> & { mp?: number; bonus?: import("./gear-stats.ts").GearTotals["bonus"] };
 
 export interface DerivedStatsInput {
   /** เลเวลตัวละคร */
@@ -35,6 +35,7 @@ export interface DerivedStatsInput {
   skillRanks?: Readonly<Record<string, number>>;
   /** ผลรวมค่าจากอุปกรณ์ที่สวม · ไม่ใส่ = ไม่มี */
   gear?: GearStats;
+  gearOnly?: boolean;
 }
 
 const num = (n: unknown): number => (typeof n === "number" && Number.isFinite(n) ? n : 0);
@@ -113,17 +114,19 @@ function heartFactor(skillRanks: Readonly<Record<string, number>> | undefined): 
 export function warriorCombatStats(input: DerivedStatsInput, live: boolean): CombatStatsView {
   const ref = referenceCombatStats();
   const heart = heartFactor(input.skillRanks);
-  const critPct = Math.round(WARRIOR_COMBAT.criticalChance * 1000) / 10;
+  const g = live || input.gearOnly ? input.gear : undefined;
+  const critPct = (Math.round(WARRIOR_COMBAT.criticalChance * 10000) + (g?.bonus?.crit ?? 0)) / 100;
   if (!live) {
     const levelOnly = formula({ level: input.level, jobId: TRAINEE_JOB_ID, stats: GROWTH.stats.base });
     return {
-      atk: Math.round(ref.atk * playerAttackMultiplier(lvl(input.level))),
-      def: ref.def,
-      matk: Math.round(levelOnly.matk),
-      mdef: Math.round(levelOnly.mdef),
-      maxHp: Math.round(playerMaxHp(lvl(input.level)) * heart),
+      atk: Math.round(ref.atk * playerAttackMultiplier(lvl(input.level))) + num(g?.atk),
+      def: ref.def + num(g?.def),
+      matk: Math.round(levelOnly.matk) + num(g?.matk),
+      mdef: Math.round(levelOnly.mdef) + num(g?.mdef),
+      maxHp: Math.round((playerMaxHp(lvl(input.level)) + num(g?.hp)) * heart),
       critPct,
-      live: false,
+      live: !!input.gearOnly,
+      ...(input.gearOnly && {gearOnly:true as const}),
     };
   }
   const f = formula(input);

@@ -1,5 +1,5 @@
 // (G7.75 · แชมป์ ทีม H 19 ธ.ค. 2026) ค่าทดลองของอุปกรณ์ทุ่งใบอ่อน (G7.66 ที่เจ้าของรับ) · รวมทีละชิ้น ไม่มีโบนัสชุด
-// เฉพาะของที่ใช้ได้จริงตาม HAND_RULES · สวิตช์ค่าพลังปิด = ไม่มีผล · ธนู คทา ตำรายังไม่ลงทะเบียนในเกม
+// เฉพาะของที่ใช้ได้จริงตาม HAND_RULES · สวิตช์ค่าพลังปิด = ไม่มีผล
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { EQUIPMENT, type EquipmentClass } from "../../src/data/equipment.ts";
@@ -32,16 +32,13 @@ test("ตารางตรงกับค่าที่เจ้าของ�
   }
 });
 
-test("ธนู คทา ตำรา: มีค่ารอไว้ แต่ยังไม่ลงทะเบียนเป็นไอเทมหรืออุปกรณ์", () => {
+test("อาวุธอาชีพ G7.73 ให้ค่าตามมือและอาชีพ", () => {
   for (const id of Object.values(PENDING_GEAR_ID)) {
-    assert.ok(Object.hasOwn(MEADOW_GEAR_STATS, id), `${id} มีค่า`);
-    assert.equal(Object.hasOwn(EQUIPMENT, id), false, `${id} ยังไม่อยู่ใน EQUIPMENT`);
-    assert.equal(Object.hasOwn(ITEM_TYPES, id), false, `${id} ยังไม่อยู่ใน ITEM_TYPES`);
-    assert.equal(Object.values(ITEM).includes(id as never), false, `${id} ยังไม่อยู่ใน ITEM`);
+    assert.ok(ITEM_TYPES[id] && EQUIPMENT[id] && MEADOW_GEAR_STATS[id]);
   }
-  // สวมไม่ได้วันนี้ จึงไม่ได้ค่า แม้อาชีพตรง
-  assert.deepEqual(activeGearTotals([{ slot: "left-hand", itemTypeId: PENDING_GEAR_ID.acornBow }], "archer"), emptyGearTotals());
-  assert.deepEqual(activeGearTotals([{ slot: "right-hand", itemTypeId: PENDING_GEAR_ID.leafStaff }], "mage"), emptyGearTotals());
+  assert.equal(activeGearTotals([{slot:"left-hand",itemTypeId:ITEM.acornBow}], "archer").atk,7);
+  assert.equal(activeGearTotals([{slot:"right-hand",itemTypeId:ITEM.leafStaff}], "mage").matk,6);
+  assert.equal(activeGearTotals([{slot:"left-hand",itemTypeId:ITEM.puffcapBook}], "mage").mp,12);
 });
 
 test("รวมทีละชิ้น ไม่มีโบนัสชุด: ชุดนักเดินทางครบ = ผลบวกของแต่ละชิ้นพอดี", () => {
@@ -89,14 +86,14 @@ test("ช่องเดียวกันซ้ำในรายการไ�
   assert.equal(activeGearTotals([{ slot: "right-hand", itemTypeId: ITEM.trackerSword }, { slot: "right-hand", itemTypeId: ITEM.travelerSword }], W).atk, 0);
 });
 
-test("ส่วนที่หน้าตัวละครแสดง = ส่วนที่เซิร์ฟเวอร์ใช้: สวิตช์ปิด 0 ทุกค่า · MP และสเตตัสยังไม่ใช้", () => {
+test("ส่วนที่หน้าตัวละครแสดง = ส่วนที่เซิร์ฟเวอร์ใช้: สวิตช์ปิด 0 ทุกค่า · สเตตัสยังไม่ใช้", () => {
   const worn = [{ slot: "right-hand", itemTypeId: ITEM.trackerSword }, { slot: "left-hand", itemTypeId: ITEM.travelerShield }];
   assert.deepEqual(appliedGearTotals(worn, W, false), emptyGearTotals());
   const on = appliedGearTotals(worn, W, true);
   assert.deepEqual(combatOf(on), { atk: 7, def: 3, matk: 0, mdef: 0, hp: 15, mp: 0 });
   const table = { "x.ring": { mp: 12, stats: { str: 3 }, atk: 1 } };
   const ring = appliedGearTotals([{ slot: "accessory-1", itemTypeId: "x.ring" }], W, true, table);
-  assert.deepEqual([ring.mp, ring.stats.str, ring.atk], [0, 0, 1]);
+  assert.deepEqual([ring.mp, ring.stats.str, ring.atk], [12, 0, 1]);
 });
 
 test("สวิตช์: เปิด ATK +7 จากดาบพรานป่า HP +15 จากโล่นักเดินทาง · ปิดไม่เปลี่ยนอะไร", () => {

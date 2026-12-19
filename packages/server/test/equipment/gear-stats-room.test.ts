@@ -1,6 +1,11 @@
+import { MEADOW_DROPS } from "@upclass/shared/data/youngleaf.ts";
+import { rollMeadowQuality } from "@upclass/shared/data/meadow-quality.ts";
+import { emptyCollisionWorld } from "@upclass/shared/rules/collision.ts";
+import { setGearEffects } from "../../src/growth/combat-stats.ts";
+import { watch as watchFight, sendAndWait } from "../rooms/helpers.ts";
 // (G7.75 · แชมป์ ทีม H 19 ธ.ค. 2026) ค่าพลังอุปกรณ์ทุ่งใบอ่อน (ค่าทดลอง G7.66 ที่เจ้าของรับ) ผ่านห้องจริง + SQLite จริง
 // สวิตช์ UPCLASS_COMBAT_STATS เปิด: ดาบพรานป่า ATK +7 ถอดแล้วกลับ · โล่นักเดินทาง HP สูงสุด +15 DEF +3 ไม่ฟื้น HP จากการสวม
-// สวมซ้ำ ส่งคำขอซ้ำ ถอดสวมวน ไม่ซ้อนโบนัส · เข้าห้องใหม่ด้วยของที่สวมไว้ได้ค่าเดิม · สวิตช์ปิดหรือ Mage ทดลอง = เกมวันนี้
+// สวมซ้ำ ส่งคำขอซ้ำ ถอดสวมวน ไม่ซ้อนโบนัส · เข้าห้องใหม่ด้วยของที่สวมไว้ได้ค่าเดิม · ปิดทั้งสองสวิตช์ = ค่าดั้งเดิม
 import { test, after, before, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -232,7 +237,7 @@ test("สวิตช์ปิด: สวมดาบและโล่แล้
   await c.sdk.leave();
 });
 
-test("Mage ทดลอง สวิตช์เปิด: กางเกงนักเดินทาง (ทุกอาชีพ) ยังไม่มีผล เพราะ Mage ยังไม่ใช้ค่าพลัง G4.20", async () => {
+test("Mage ได้ DEF จากกางเกงที่ใช้ร่วมกัน", async () => {
   const previous = setTrialClasses(true);
   try {
     setCombatStats(true);
@@ -244,9 +249,85 @@ test("Mage ทดลอง สวิตช์เปิด: กางเกงน
     assert.equal(r.ok, true);
     await settle(room);
     assert.equal(me.maxHp, maxBefore);
-    assert.deepEqual(c.growths.at(-1)!.combat, before);
+    assert.deepEqual(c.growths.at(-1)!.combat, { ...before, live: true, gearOnly: true, def: before.def + 2 });
     await c.sdk.leave();
   } finally {
     setTrialClasses(previous);
   }
+});
+
+
+test("G7.83 Lv.10 class weapons increase real first-hit damage in the meadow", async () => {
+  const old = setTrialClasses(true);
+  const prev = setGearEffects(true);
+  try {
+    for (const [role,id] of [["warrior",SWORD],["mage",ITEM.leafStaff],["archer",ITEM.acornBow]] as const) {
+      const trial = {mageTrial:role==="mage", archerTrial:role==="archer"};
+      async function fight(armed:boolean) {
+        const playerKey = "gear-" + role + "-" + Number(armed);
+        const { playerId } = await services.save.loadOrCreatePlayer(playtestIdentity(playerKey,trial).playerKey,"User");
+        await services.world.setLastMap(playerId,FIRST_MAP.id);
+        await services.save.applyKillReward({playerId,rewardId:"lv10-"+playerKey,expGained:2460,newLevel:10,newExp:0});
+        if (armed) {
+          const draws = [.99,0,.99,0,.99];
+          const quality = rollMeadowQuality(id,playerKey,()=>draws.shift()!)!;
+          const [g] = services.loot.spawnDrops({monsterId:playerKey,x:12,y:12,topDamagePlayerId:playerId,now:0,
+            drops:[{itemTypeId:id,qty:1,x:12,y:12,quality}]});
+          const got = await services.loot.pickup({requestId:"pick-"+playerKey,playerId,playerX:12,playerY:12,dropId:g!.dropId,now:1});
+          assert.ok(got.ok && got.stack);
+          assert.ok((await services.equipment.answer({requestId:"eq-"+playerKey,kind:"equip",playerId,role,level:10,dead:false,stackId:got.stack.stackId})).ok);
+        }
+        const aimX = role==="warrior" ? 1050 : 1200;
+        const { room } = await makeRoom(colyseus,{slimes:[{x:aimX,y:800}],spawn:{x:1000,y:800},monsterBreak:false,
+          sight:emptyCollisionWorld(FIRST_MAP.width,FIRST_MAP.height)});
+        const sdk = (await colyseus.sdk.joinById(room.roomId,{playerKey,name:"User",...trial})) as SdkRoom;
+        const p = watchFight(sdk);
+        await (sdk as any).waitForInitialState();
+        await until(()=>p.growths.length>0,"first growth "+role);
+        assert.equal(room.state.players.get(p.sessionId)!.level,10);
+        const crit = p.growths.at(-1)!.combat!.critPct;
+        await sendAndWait(room,p,C2S.attack,{requestId:"hit-"+playerKey,kind:"basic",aimX,aimY:800,targetId:"slime-1"});
+        room.advance(1300);
+        await until(()=>p.hits.some(h=>h.targetKind==="monster"),"hit "+role);
+        const hit = p.hits.find(h=>h.targetKind==="monster")!;
+        await sdk.leave();
+        return {damage:hit.damage,crit};
+      }
+      const before = await fight(false);
+      const after = await fight(true);
+      console.log("G7.83",role,{before,after});
+      assert.ok(after.damage>before.damage);
+      assert.equal(Math.round((after.crit-before.crit)*100),69);
+    }
+  } finally {
+    setGearEffects(prev);
+    setTrialClasses(old);
+  }
+});
+
+
+test("G7.83 actual slime kill resolves a grade after the winning item, then pickup preserves it", async () => {
+  const {room} = await makeRoom(colyseus,{slimes:[{x:1050,y:800}],spawn:{x:1000,y:800},monsterBreak:false});
+  const playerKey = "quality-slime";
+  const {playerId} = await services.save.loadOrCreatePlayer(playtestIdentity(playerKey,{}).playerKey,"User");
+  await services.world.setLastMap(playerId,FIRST_MAP.id);
+  const sdk = await colyseus.sdk.joinById(room.roomId,{playerKey,name:"User"}) as SdkRoom;
+  const p = watchFight(sdk);
+  await (sdk as any).waitForInitialState();
+  const slime = room.monster("slime-1")!;
+  slime.state.hp = 1;
+  // Force a drop only in this test. First call resolves the noncritical hit.
+  const draws = [.5,...MEADOW_DROPS["leaf-slime"]!.map(row => row.itemTypeId===ITEM.leafStaff ? 0 : .99999)];
+  room.rng = () => draws.shift() ?? .99;
+  await sendAndWait(room,p,C2S.attack,{requestId:"slime-hit",kind:"basic",aimX:1050,aimY:800,targetId:"slime-1"});
+  room.advance(800);
+  const [ground] = [...room.state.drops.values()];
+  assert.equal(ground?.itemTypeId,ITEM.leafStaff);
+  assert.equal(ground?.grade,"rare");
+  await sendAndWait(room,p,C2S.pickup,{requestId:"slime-pick",dropId:ground!.id});
+  const bag = await services.save.getInventory(playerId);
+  const staff = bag.find(b=>b.itemTypeId===ITEM.leafStaff);
+  assert.equal(staff?.quality?.grade,"rare");
+  assert.equal(staff.quality.options.length,2);
+  await sdk.leave();
 });

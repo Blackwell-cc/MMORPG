@@ -1,3 +1,4 @@
+import { paintQuality } from "./gear-quality.ts";
 // ร้านค้า D2 และกระเป๋าแบบ D2 · เจ้าของไฟล์: ลูกทีม ค (รอบ 11 · 13 ธ.ค. 2026)
 // แบบที่เจ้าของเลือก: coord/visual-handoff-v86.md + coord/screens-v86/D2-{sell,buy,buyback}.png (สาขา codex/visual-team-v71)
 // ภาพทุกชิ้นมาจากชุดที่อนุมัติ (public/art/v86/shop · v71/quest · v62/hud/icons.png) ตัวอักษร ตัวเลข และพื้นที่กดวางด้วยโค้ด
@@ -1078,6 +1079,7 @@ export class D2Shop {
     if (slot.dataset.key === key) return;
     slot.dataset.key = key;
     slot.replaceChildren();
+    paintQuality(slot, line);
     if (!line) {
       delete slot.dataset.stack;
       delete slot.dataset.item;
@@ -1186,6 +1188,9 @@ export class D2Shop {
       card.type = "button";
       card.dataset.key = s.key;
       card.dataset.item = s.itemTypeId;
+      const source = tab === "buyback" ? v.buyback?.find(b => b.entryId === s.key)
+        : tab === "sell" ? this.bag.find(b => b.stackId === s.key) : undefined;
+      if (source?.quality) paintQuality(card, source);
       skin(card, state === "locked" ? "card-locked" : state === "full" ? "card-full" : state === "selected" ? "card-selected" : "card-item");
       el("span", "d2-card-qty", card).textContent = tab === "buy" ? "" : `×${formatCount(s.max)}`;
       if (state === "locked") sprite("badge-locked", card, 97.5, 5.5, "d2-badge");
