@@ -1,0 +1,59 @@
+{
+ "base": "C:/Users/Phanu/AppData/Local/Temp/claude/s/862039283890/scratchpad",
+ "groups": {
+  "talk": "1 · กดคุยกับ NPC (ตอนหน้าต่างคุยเปิด)",
+  "quest": "2 · รับภารกิจ (กดรับเควส)",
+  "click": "3 · กดปุ่มในหน้าคุย (ถัดไป เลือกคำตอบ) เบา ๆ"
+ },
+ "recipes": [
+  {
+   "id": "talk_k2",
+   "group": "talk",
+   "th": "k2 · พลิกหน้าเร็ว",
+   "note": "partheeban turnPage",
+   "len": 0.45,
+   "loud": -16,
+   "layers": [
+    {
+     "src": "fs3/f457767.mp3"
+    }
+   ],
+   "fadeOut": 0.35
+  },
+  {
+   "id": "accept_a10",
+   "group": "quest",
+   "th": "a10 · ผสม พลิกหน้า + ประกาย",
+   "note": "Page Turn + Cartoon Wink Sparkle",
+   "len": 1.3,
+   "loud": -12,
+   "layers": [
+    {
+     "src": "fs3/f397548.mp3",
+     "gain": -3
+    },
+    {
+     "src": "fs3/f880770.mp3",
+     "at": 200,
+     "gain": -4
+    }
+   ],
+   "fadeOut": 0.35
+  },
+  {
+   "id": "click_c1",
+   "group": "click",
+   "th": "c1 · คลิกนุ่ม",
+   "note": "Jummit Soft UI Button Click",
+   "len": 0.25,
+   "loud": -19,
+   "layers": [
+    {
+     "src": "fs3/f528561.mp3"
+    }
+   ],
+   "fadeOut": 0.35
+  }
+ ],
+ "demos": []
+}
