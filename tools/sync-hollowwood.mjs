@@ -42,4 +42,4 @@ function emit(file,text){
 }
 const table=(name,rows)=>'export const '+name+' = [\n'+rows.map(x=>'  '+JSON.stringify(x)+',').join('\n')+'\n] as const;\n';
 emit('packages/shared/src/data/forest-loot.generated.ts',table('FOREST_ITEMS',defs)+table('FOREST_GEAR',gear)+table('FOREST_SPECIES',mobs));
-emit('packages/client/src/art/ui/forest-icons.ts','import {stairsIcons} from "./stairs-icons.ts";\nexport const forestIcons: Readonly<Record<string,string>> = {\n  ...stairsIcons,\n'+icons.join('\n')+'\n};\n');
+emit('packages/client/src/art/ui/forest-icons.ts','import {towerIcons} from "./tower-icons.ts";\nimport {stairsIcons} from "./stairs-icons.ts";\nexport const forestIcons: Readonly<Record<string,string>> = {\n  ...stairsIcons,...towerIcons,\n'+icons.join('\n')+'\n};\n');

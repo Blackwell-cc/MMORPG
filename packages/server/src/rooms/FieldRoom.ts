@@ -1,4 +1,4 @@
-import { FOREST_SITES,STAIRS_SITES } from "@upclass/shared/data/forest-monsters.ts";
+import { FOREST_SITES,STAIRS_SITES,TOWER_SITES } from "@upclass/shared/data/forest-monsters.ts";
 import { randomUUID as newGearId } from "node:crypto";
 import { rollForestQuality, rollMeadowQuality } from "@upclass/shared/data/meadow-quality.ts";
 import { MEADOW_ATTRIBUTES } from "@upclass/shared/data/training.ts";
@@ -246,6 +246,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     return this.cfg.collision;
   }
   private readonly runtimes = new Map<string, PlayerRuntime>();
+  private readonly towerSlow = new WeakMap<PlayerRuntime,number>();
   private readonly fractured = new WeakMap<MonsterBrain, { spawn: number; until: number }>();
   private readonly monsterBrains = new Map<string, MonsterBrain>();
   private pendingHits: PendingHit[] = [];
@@ -1440,7 +1441,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
         if (remaining.length === 0) return;
         const spots = layoutDrops(this.cfg.collision, at, remaining.length);
         const drops = remaining.map((d, i) => {
-          const quality = (this.fieldLayout.id===HOLLOWWOOD_01.id || this.fieldLayout.id===FOREST_STAIRS.id) && d.qty===1 ? rollForestQuality(d.itemTypeId,newGearId(),this.rng) : this.fieldLayout.id === MEADOW_01.id && d.qty === 1 && Object.hasOwn(MEADOW_ATTRIBUTES, d.itemTypeId)
+          const quality = (this.fieldLayout.id===HOLLOWWOOD_01.id || this.fieldLayout.id===FOREST_STAIRS.id || this.fieldLayout.id===WATCHTOWER.id) && d.qty===1 ? rollForestQuality(d.itemTypeId,newGearId(),this.rng) : this.fieldLayout.id === MEADOW_01.id && d.qty === 1 && Object.hasOwn(MEADOW_ATTRIBUTES, d.itemTypeId)
             ? rollMeadowQuality(d.itemTypeId, newGearId(), this.rng) : undefined;
           return { ...d, ...(quality && {quality}), x: spots[i]!.x, y: spots[i]!.y };
         });
@@ -1616,7 +1617,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       const attacking = this.now < rt.actionEndsAt;
       const pace = rt.growth.record.skillsLearned["warrior.pace"] ?? 0;
       const factor = guardSpeed(this.now, p.guardUntil, p.paceUntil, this.skillRank(rt, "warrior.guard"));
-      const speed = PLAYER.walkSpeed * factor * (attacking ? warriorMoveFactor(rt.currentMove, PLAYER.attackMoveFactor, pace) : 1);
+      const speed = PLAYER.walkSpeed * ((this.towerSlow.get(rt)??0) > this.now ? 0.85 : 1) * factor * (attacking ? warriorMoveFactor(rt.currentMove, PLAYER.attackMoveFactor, pace) : 1);
       // ชนต้นไม้ หิน น้ำ แล้วไถลไปตามขอบ และไม่ออกนอกแมพ
       const next = moveBodyNoSink(this.cfg.collision, p.x, p.y, (rt.move.x / len) * speed * dt, (rt.move.y / len) * speed * dt, PLAYER.bodyRadius);
       p.x = next.x;
@@ -1810,19 +1811,19 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (attack.area) {
       const area = attack.area;
       for (const [sid, rt] of this.runtimes) {
-        if (this.isHittablePlayer(rt) && isInArea(area, rt.state.x, rt.state.y, PLAYER.bodyRadius) && (!m.def.typeId.startsWith("hollow.") || lineOfSight(this.cfg.sight,m.state,rt.state))) this.hitPlayer(sid, rt, attack, beat.damage, m.state);
+        if (this.isHittablePlayer(rt) && isInArea(area, rt.state.x, rt.state.y, PLAYER.bodyRadius) && (!m.def.typeId.startsWith("hollow.") || lineOfSight(this.cfg.sight,m.state,rt.state))) this.hitPlayer(sid, rt, attack, beat.damage, m.state, m.def.codexKey==="tower-cistern-toad");
       }
       return;
     }
     const rt = this.runtimes.get(attack.targetSession);
-    if (rt && this.isHittablePlayer(rt) && distance(m.state, rt.state) <= beat.reach) this.hitPlayer(attack.targetSession, rt, attack, beat.damage, m.state);
+    if (rt && this.isHittablePlayer(rt) && distance(m.state, rt.state) <= beat.reach) this.hitPlayer(attack.targetSession, rt, attack, beat.damage, m.state, m.def.codexKey==="tower-cistern-toad");
   }
 
   private isHittablePlayer(rt: PlayerRuntime): boolean {
     return rt.state.hp > 0 && !rt.state.disconnected;
   }
 
-  private hitPlayer(sid: string, rt: PlayerRuntime, attack: PendingAttack, damage: number, from: Point) {
+  private hitPlayer(sid: string, rt: PlayerRuntime, attack: PendingAttack, damage: number, from: Point, slowOnHit=false) {
     const p = rt.state;
     // (ลูกทีม ก 13 ธ.ค.) ช่วงหลบของ Dash: ท่าพลาด ดาเมจ 0 ไม่ตัดการฟื้นเลือด ทุกคนเห็นว่าหลบ
     if (rt.dash.dodging(this.now) || (damage > 0 && openingClass(rt.growth) && this.rng() < dodgePct(equippedStats(rt.growth).agi) / 100)) {
@@ -1832,6 +1833,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     }
     // (G5.16 V108) บัฟตั้งโล่: DEF +guardDefPct ทุกทิศ → ดาเมจ × 100 ÷ (100 + DEF%) (ขั้นต่ำ 1)
     attack.landed = true;
+    if(slowOnHit)this.towerSlow.set(rt,this.now+1200);
     const guarded = p.guardUntil > this.now && p.guardDefPct > 0 && damage > 0;
     const steadfast = this.skillRank(rt, "warrior.steadfast");
     const afterGuard = bonusTier(steadfast) === 2 ? B.steadfast.maxReduction : B.steadfast.reduction;
@@ -1905,6 +1907,7 @@ export class ForestStairsRoom extends EmptyHuntingField {
 
 export class WatchtowerRoom extends EmptyHuntingField {
   protected override readonly fieldLayout = WATCHTOWER;
+  protected override fieldConfig() { return {...super.fieldConfig(), youngleafSites:TOWER_SITES}; }
 }
 
 export class CaravanCampRoom extends EmptyHuntingField {

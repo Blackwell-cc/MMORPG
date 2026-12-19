@@ -1,3 +1,4 @@
+import { TOWER_RECIPES } from "@upclass/shared/data/tower.generated.ts";
 // การบันทึกถาวรด้วย SQLite ที่มากับ Node (node:sqlite) เจ้าของไฟล์: ลูกทีม ข
 // node:sqlite ทำงานแบบ synchronous ทุกรายการจึงจบในจังหวะเดียว ไม่มีคำขออื่นแทรกกลางรายการ
 // ไฟล์เดียวใช้ได้กับเซิร์ฟเวอร์ตัวเดียวเท่านั้น หลายเครื่องพร้อมกันต้องรอตัว PostgreSQL (ราววง 4)
@@ -637,9 +638,11 @@ class SqliteSaveBackend implements SaveBackend {
       return this.#transaction("commitBrew", () => {
         const prior = this.#brewOf(playerId, requestId);
         if (prior) return prior;
+        const gear = TOWER_RECIPES.find(r=>r.output===itemTypeId);
+        if (gear && (qty !== 1 || this.#coinsOf(playerId)<gear.fee)) throw new Abort("not-enough");
         // Consume small unlocked stacks first so an exhausted stack can free a slot.
         // Reject through Abort to undo all earlier deductions if a later step fails.
-        for (const ingredient of ingredients) {
+        for (const ingredient of gear ? gear.ingredients.map(m=>({itemTypeId:m.id,qty:m.qty})) : ingredients) {
           let left = ingredient.qty * qty;
           assertInt(left, "ingredient amount", 1);
           for (const row of this.#q.unlockedOfType.all(playerId, ingredient.itemTypeId)) {
@@ -653,11 +656,14 @@ class SqliteSaveBackend implements SaveBackend {
           }
           if (left) throw new Abort("not-enough");
         }
-        if (!this.#addManyToBag(playerId, itemTypeId, qty, bagRules)) throw new Abort("bag-full");
+        const fee = gear?.fee ?? 0;
+        const quality:Quality|undefined=gear?{version:1,instanceId:randomUUID(),grade:"common",options:[]}:undefined;
+        if (!this.#addManyToBag(playerId, itemTypeId, qty, bagRules, quality?JSON.stringify(quality):null)) throw new Abort("bag-full");
+        if(fee)this.#q.spendCoins.run(fee,Date.now(),playerId);
         const receipt: BuyCartRecord = {
-          requestId, npcId: "potion-seller", bought: [{ itemTypeId, qty, price: 0 }], coinsSpent: 0,
+          requestId, npcId: "potion-seller", bought: [{ itemTypeId, qty, price:fee }], coinsSpent: fee,
         };
-        this.#q.insertBuyCart.run(playerId, BREW_KEY_PREFIX + requestId, receipt.npcId, 0, JSON.stringify(receipt), Date.now());
+        this.#q.insertBuyCart.run(playerId, BREW_KEY_PREFIX + requestId, receipt.npcId, fee, JSON.stringify(receipt), Date.now());
         return { itemTypeId, qty };
       });
     } catch (err) {

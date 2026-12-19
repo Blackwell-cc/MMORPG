@@ -1,3 +1,4 @@
+import {TOWER_GEAR} from "@upclass/shared/data/tower.generated.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -58,7 +59,7 @@ test("all equipment: grant, pick up once, restrictions, swaps, rolled stats and 
  let s=open();
  try{
    const {playerId}=await s.save.loadOrCreatePlayer("test-hollow-gear","Forest");
-   for(const i of [...FOREST_GEAR,...STAIRS_GEAR]){
+   for(const i of [...FOREST_GEAR,...STAIRS_GEAR,...TOWER_GEAR]){
      const role=i.kind==="bow"?"archer":i.kind==="staff"||i.kind==="spellbook"?"mage":"warrior";
      for(const [n,x] of [.01,.6,.85].entries()){
        const quality=rollForestQuality(i.id,randomUUID(),()=>x)!;

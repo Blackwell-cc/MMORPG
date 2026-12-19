@@ -1,20 +1,21 @@
 import { equipmentOf, activeEquipment, type EquipmentClass } from "../data/equipment.ts";
-import { SET_BY_ID, SETS } from "../data/stairs.generated.ts";
+import { SET_BY_ID, SETS } from "../data/field-catalog.ts";
 import { CAPS, type Quality } from "../data/meadow-quality.ts";
 
 export type SetKey = keyof typeof SETS;
 type Bonuses = Partial<Record<Quality["options"][number]["id"],number>>;
 // Caller has already resolved class restrictions and reduced equipment to one instance per slot.
 export function gearSets(worn:readonly {slot:string;itemTypeId:string}[], prefer:SetKey="maple", role?:EquipmentClass){
-  const groups={maple:new Set<string>(),slate:new Set<string>()};
+  const groups={pennant:new Set<string>(),maple:new Set<string>(),slate:new Set<string>()};
   for(const {itemTypeId:id,slot} of worn){
     const family=Object.hasOwn(SET_BY_ID,id)?SET_BY_ID[id]:undefined;
     if(equipmentOf(id)?.slot!==slot || (role && !activeEquipment(slot,id,role)))continue;
     if(family)groups[family].add(slot.endsWith("-hand")?"hand":slot);
   }
-  const counts={maple:groups.maple.size,slate:groups.slate.size};
-  const m=Math.min(3,counts.maple),s=Math.min(3,counts.slate);
-  const active=Math.max(m,s)<2?null:m===s?prefer:m>s?"maple":"slate";
+  const counts={pennant:groups.pennant.size,maple:groups.maple.size,slate:groups.slate.size};
+  const keys:SetKey[]=["maple","slate","pennant"];
+  const best=Math.min(3,Math.max(...Object.values(counts)));
+  const active=best<2?null:counts[prefer]>=best?prefer:keys.find(k=>counts[k]>=best)!;
   const bonus:Bonuses={};
   if(active)for(const tier of SETS[active].tiers){
     if(counts[active]<tier.count)continue;

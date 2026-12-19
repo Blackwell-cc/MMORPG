@@ -1,4 +1,4 @@
-import { SETS, SET_BY_ID } from "@upclass/shared/data/stairs.generated.ts";
+import { SETS, SET_BY_ID } from "@upclass/shared/data/field-catalog.ts";
 import {gearSets} from "@upclass/shared/rules/gear-sets.ts";
 import { FOREST_ITEMS,FOREST_GEAR } from "@upclass/shared/data/field-catalog.ts";
 import { smoothPanels } from "./panel-surface.ts";
@@ -972,8 +972,8 @@ export class V88Windows {
       const set=gearSets(this.equipped,"maple",this.stats?.equipmentClass ?? "warrior");
       const count=set.counts[family];
       row(SETS[family].name, Math.min(count,3)+"/3"+(set.active===family?" · ใช้งาน":""));
-      row("2 ส่วน",family==="maple"?"ดาเมจ +1%":"HP +18");
-      row("3 ส่วน",family==="maple"?"คริ +0.75% · ตีโล่ +1.5%":"ลดที่รับ 1.25% · ตีโล่ +1.5%");
+      row("2 ส่วน",family==="pennant"?"ตีโล่ +2%":family==="maple"?"ดาเมจ +1%":"HP +18");
+      row("3 ส่วน",family==="pennant"?"ดาเมจ +1.25% · ลดที่รับ 0.75%":family==="maple"?"คริ +0.75% · ตีโล่ +1.5%":"ลดที่รับ 1.25% · ตีโล่ +1.5%");
     }
     if (q?.options.length) {
       const opts = el("span","gear-options",pu.desc);

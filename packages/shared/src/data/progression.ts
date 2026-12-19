@@ -5,13 +5,13 @@ import { WEST_OPEN, HOLLOWWOOD_OPEN } from "./west-access.ts";
 // วง 1 มีสไลม์ชนิดเดียว จึงคาดว่า 10 นาทีแรกขึ้นได้ราวเลเวล 3–4
 
 /** เลเวลสูงสุดในวง 1 (เปลี่ยนอาชีพที่เลเวล 10 ยังไม่ทำ) · ทดลอง */
-export const MAX_LEVEL = WEST_OPEN ? 22 : HOLLOWWOOD_OPEN ? 17 : 10;
+export const MAX_LEVEL = WEST_OPEN ? 27 : HOLLOWWOOD_OPEN ? 17 : 10;
 
 /**
  * EXP ที่ต้องเก็บเพื่อขึ้นจากเลเวลนั้นไปเลเวลถัดไป · ทดลอง
  * ช่องที่ 0 คือเลเวล 1 → 2 ไปจนถึงเลเวล 9 → 10
  */
-export const EXP_TO_NEXT: readonly number[] = [60, 90, 130, 180, 240, 310, 390, 480, 580, ...(HOLLOWWOOD_OPEN ? [690,810,940,1080,1230,1390,1560] : []), ...(WEST_OPEN ? [1740,1930,2130,2340,2560] : [])];
+export const EXP_TO_NEXT: readonly number[] = [60, 90, 130, 180, 240, 310, 390, 480, 580, ...(HOLLOWWOOD_OPEN ? [690,810,940,1080,1230,1390,1560] : []), ...(WEST_OPEN ? [1740,1930,2130,2340,2560,2800,3050,3310,3580,3860] : [])];
 
 /** EXP ที่ต้องใช้ขึ้นเลเวลถัดไป คืน 0 เมื่อถึงเลเวลสูงสุดแล้ว */
 export function expToNextLevel(level: number): number {

@@ -41,6 +41,16 @@ function fill(c:Ctx, shape:string, color:string, outline=true) {
   }
 }
 export function forestCrown(c:Ctx, crown:Sprite) {
+  if(crown.id==="wt-crest"){
+    c.save();
+    // Mirror the open face to the same direction as the base rig.
+    c.scale(-.88,.87); c.translate(-198,-332);
+    c.clip(new Path2D("M0 0 H420 V420 H250 L247 321 L265 266 Q193 219 127 244 L108 259 L119 310 L105 420 H0 Z"));
+    c.drawImage(crown.image,0,0);c.restore();return;
+  }
+  if(crown.id==="wt-diadem"){
+    c.drawImage(crown.image,0,68,crown.image.width,166,-117,-156,234,105);return;
+  }
   if(crown.id==="fs-sun-band"){
     c.drawImage(crown.image,-111,-179,222,143);
     return;
@@ -61,6 +71,7 @@ export function forestCrown(c:Ctx, crown:Sprite) {
 }
 
 export function forestJacket(top:Sprite, base:Base) {
+  if(top.id==="wt-coat")return towerCoat(top.image,base);
   if(top.id==="fs-slate-vest")return slateTorso(top.image,base);
   const fit=jacket[top.id as keyof typeof jacket];
   const image=top.image;
@@ -103,7 +114,7 @@ export function forestJacket(top:Sprite, base:Base) {
 }
 
 export function forestTrousers(legs:Sprite,base:Base,top:boolean) {
-  if(legs.id.startsWith("fs-"))return stairsLegs(legs,base,top);
+  if(legs.id.startsWith("fs-")||legs.id==="wt-legs")return stairsLegs(legs,base,top);
   const fit=pants[legs.id as keyof typeof pants];
   return (c:Ctx,r:Rig) => {
     for (const j of [1,0] as const) {
@@ -158,19 +169,48 @@ function slateTorso(image:HTMLImageElement,base:Base){
   };
 }
 function stairsLegs(piece:Sprite,base:Base,top:boolean){
-  const slate=piece.id==="fs-slate-legs";
+  const tower=piece.id==="wt-legs";
+  const slate=tower||piece.id==="fs-slate-legs";
   return (c:Ctx,r:Rig)=>{
     for(const j of [1,0] as const){
       const leg=j?r.far:r.near;
       base.lower(c,leg,j,false);
       pivot(c,leg.hip,90);
       fill(c,"M-21 2 Q-9 -15 21 3 L25 54 Q20 70 0 71 Q-22 70 -25 54Z",slate?"#51362d":"#702a23");
-      c.drawImage(piece.image,j*162,54,162,slate?244:257,-38,-6,78,91);
+      if(tower)c.drawImage(piece.image,j?199:41,80,157,290,-34,-7,68,93);
+      else c.drawImage(piece.image,j*162,54,162,slate?244:257,-38,-6,78,91);
       c.restore();
     }
     pivot(c,r.root);
     fill(c,"M-44 0 Q0 -24 44 0 L44 15 H-44Z",slate?"#51362d":"#702a23",false);
-    if(!top)c.drawImage(piece.image,65,10,195,66,-49,-15,98,34);
+    if(!top&&tower)c.drawImage(piece.image,108,18,180,61,-46,-12,92,30);
+    else if(!top)c.drawImage(piece.image,65,10,195,66,-49,-15,98,34);
     c.restore();
+  };
+}
+
+// Separate moving shoulder plates from the belted chest. The shared base supplies forearms.
+function towerCoat(image:HTMLImageElement,base:Base){
+  function pad(c:Ctx,r:Rig,far:boolean){
+    const joint=far?r.left.shoulder:r.right.shoulder;
+    c.save();c.translate(joint.x,joint.y);c.rotate(r.chest.a*deg);
+    c.scale(far?-.43:.49,.45);c.translate(-103,-120);
+    c.clip(new Path2D("M10 55 L109 48 L182 108 L134 176 L94 205 L20 219Z"));
+    c.drawImage(image,0,0);c.restore();
+  }
+  return {
+    chest(c:Ctx,r:Rig){
+      pad(c,r,true);pivot(c,r.chest);
+      fill(c,"M-37 -68 L-29 -103 H31 L40 -68 L38 15 H-36Z","#37272a");
+      c.scale(.48,.46);c.translate(-207,-266);
+      c.clip(new Path2D("M117 17 H276 L298 99 L274 173 L323 367 H98 L137 189 L121 162 L178 111 L111 72Z"));
+      c.drawImage(image,0,0);c.restore();
+    },
+    arm(c:Ctx,r:Rig,side:"left"|"right"){
+      base.arm(c,r[side],side==="left"?1:0,false);
+      pivot(c,r[side].shoulder);
+      fill(c,"M-7 -16 L34 -16 L32 17 H-6Z","#403436");c.restore();
+      if(side==="right")pad(c,r,false);
+    }
   };
 }

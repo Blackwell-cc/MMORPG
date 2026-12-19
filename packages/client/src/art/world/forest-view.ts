@@ -5,6 +5,7 @@ import { calmNow,paintBreak } from "./monster-break.ts";
 import { WARRIOR_HEIGHT_DEMO } from "./youngleaf-view.ts";
 
 export const forestAtlasUrl = new URL("../../../../../data/Monster/hollowwood-shapes/field-review/atlas.png",import.meta.url).href;
+const towerUrl=new URL("../../../../../data/Monster/watchtower-v1/field-review/atlas.png",import.meta.url).href;
 const stairsUrl=new URL("../../../../../data/Monster/forest-stairs-v1/field-review/atlas.png",import.meta.url).href;
 const sheets=new Map<string,HTMLImageElement>();
 const masks:Record<string,Path2D|undefined>={};
@@ -20,14 +21,14 @@ export class ForestView extends SlimeView {
     this.art=forestArt.get(typeId)!;
     this.burst=true;
     if(typeof Image!=="undefined"){
-      const url=typeId.startsWith("hollow.stairs-")?stairsUrl:forestAtlasUrl;
+      const url=typeId.startsWith("hollow.tower-")?towerUrl:typeId.startsWith("hollow.stairs-")?stairsUrl:forestAtlasUrl;
       let atlas=sheets.get(url);
       if(!atlas){atlas=new Image();atlas.src=url;sheets.set(url,atlas)}
       this.atlas=atlas;
     }
   }
   override bodyHeight(){return WARRIOR_HEIGHT_DEMO*this.art.ratio;}
-  override barOffset(){return this.bodyHeight()+24+(this.art.key==="stairs-gale-hawk"?34:0);}
+  override barOffset(){return this.bodyHeight()+24+("lift" in this.art?this.art.lift:this.art.key==="stairs-gale-hawk"?34:0);}
   override tick(now:number){
     const result=super.tick(now);
     if(this.deadAt!==null && now-this.deadAt>.48)this.hidden=true;
@@ -51,13 +52,13 @@ export class ForestView extends SlimeView {
     const step=this.moving&&!calm?Math.sin(now*15):0;
     const flight=a.key==="longwing-hornet";
     const jump=pose==="attack"&&!calm&&!stun?Math.sin(Math.PI*u):0;
-    const lift=a.key==="stairs-gale-hawk"?34:flight?12+(calm?0:Math.sin(now*6)*4):Math.abs(step)*3;
+    const lift="lift" in a && a.lift?a.lift:a.key==="stairs-gale-hawk"?34:flight?12+(calm?0:Math.sin(now*6)*4):Math.abs(step)*3;
     c.save();
     c.translate(this.x+Math.cos(this.facingAngle)*jump*16,this.y+Math.sin(this.facingAngle)*jump*16);
     if(stun)paintBreak(c,0,0,h,stun,"back");
     c.save();
     c.translate(0,-h/2-lift-(a.area==="leap"||a.area==="circle"?jump*15:0)+dying*h*.35);
-    const right=["thorn-chestnut","stairs-hidden-pear","stairs-ringtail-civet","stairs-gale-hawk"].includes(a.key);
+    const right="right" in a?a.right:["thorn-chestnut","stairs-hidden-pear","stairs-ringtail-civet","stairs-gale-hawk"].includes(a.key);
     c.scale(this.faceRight===right?1:-1,1);
     const roll=a.area==="roll"&&this.mode==="windup";
     c.rotate(stun?-.32:dying?-.86*dying:roll&&!calm?-u*Math.PI*2:step*.065-jump*.25);

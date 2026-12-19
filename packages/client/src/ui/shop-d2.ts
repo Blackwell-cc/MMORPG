@@ -1044,7 +1044,7 @@ export class D2Shop {
       const url = this.isBron ? "/art/v81/npc/portraits/smith.webp" : prim ? "/art/v81/npc/portraits/potion-seller.webp" : d2Art("merchant");
       if (this.el.portrait.getAttribute("src") !== url) this.el.portrait.src = url;
       const lines = this.isBron ? ["อาวุธต้องเลือกให้ถนัดมือ", "ชุดฝึกหัดใช้ได้ทุกอาชีพ!"] : !prim ? TH.d2.merchantSays[this.tab] ?? [] : this.brewing
-        ? ["มีสมุนไพรติดกระเป๋ามาไหมคะ", "เลือกสูตรแล้วมาปรุงยากันค่ะ"]
+        ? ["มีสมุนไพรติดกระเป๋ามาไหมคะ", "เลือกสูตรแล้วมาคราฟต์กันค่ะ"]
         : this.tab === "buy" ? ["ลองดูสรรพคุณก่อนได้นะคะ", "ถูกใจแล้วค่อยใส่ตะกร้าค่ะ"]
         : this.tab === "sell" ? ["พริมรับซื้อยาทั้งหกชนิดค่ะ", "เลือกขวดที่อยากขายได้เลยนะคะ"]
         : ["อยากได้ยาที่ขายไปคืนไหมคะ", "เลือกดูรายการได้เลยค่ะ"];
@@ -1131,7 +1131,7 @@ export class D2Shop {
     this.el.title.textContent = prim ? "ร้านน้ำยาของพริม" : this.isBron ? "โรงตีเหล็กของบรอน" : TH.d2.shopTitle;
     setWallet(this.el.wallet, "shop", this.wallet === undefined ? "—" : formatCount(this.wallet));
     if (this.brewing) {
-      this.prim.render(this.bag, this.query, !!v.canBrew && !this.pending(), (id, qty) => {
+      this.prim.render(this.bag, this.wallet??0, this.query, !!v.canBrew && !this.pending(), (id, qty) => {
         if (!this.pending() && this.actions?.brew?.(id, qty)) this.render();
       });
       return;

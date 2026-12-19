@@ -665,3 +665,38 @@ test("ปรุงยาในทุ่งไม่ได้", async () => {
   assert.equal(reply.msg.reason, "not-here");
   await c.sdk.leave();
 });
+
+import { TOWER_RECIPES } from "@upclass/shared/data/tower.generated.ts";
+import { WEST_OPEN } from "@upclass/shared/data/west-access.ts";
+
+test("G6.55 tower crafting uses server prices, atomic inputs and unique common equipment",{skip:!WEST_OPEN},async()=>{
+ const {c}=await enterTown("tower-craft-near",{layout:NEAR_BUYER});
+ const craft=(itemTypeId:string,requestId:string,qty=1)=>ask<BrewPotionResult>(c,C2S.brewPotion,
+   {npcId:BUYER.id,requestId,itemTypeId,qty,fee:0,ingredients:[],grade:"rare"});
+ try{
+   assert.equal((await craft("wt-diadem","locked")).msg.reason,"unknown-recipe");
+   assert.equal((await craft("wt-coat","multi",2)).msg.reason,"bad-qty");
+   assert.equal((await craft("wt-coat","empty")).msg.reason,"not-enough");
+   for(const r of TOWER_RECIPES){
+     const [first,last]=r.ingredients;
+     await give(c.playerId,COIN,r.fee);
+     await give(c.playerId,first.id,first.qty);
+     const prior=await bagOf(c.playerId);
+     assert.equal((await craft(r.output,"missing-"+r.output)).msg.reason,"not-enough");
+     assert.deepEqual(await bagOf(c.playerId),prior);
+     await give(c.playerId,last.id,last.qty);
+     const reply=await craft(r.output,"ok-"+r.output);
+     assert.ok(reply.msg.ok);
+     const bag=reply.msg.inventory.stacks;
+     assert.equal(qtyOf(bag,COIN),qtyOf(prior,COIN)-r.fee);
+     assert.equal(qtyOf(bag,first.id),0);
+     assert.equal(qtyOf(bag,last.id),0);
+     const item=bag.find(i=>i.itemTypeId===r.output)!;
+     assert.equal(item.quality?.grade,"common");
+     assert.ok(item.quality?.instanceId);
+     assert.deepEqual(item.quality?.options,[]);
+     assert.deepEqual(await craft(r.output,"ok-"+r.output),reply);
+     assert.equal(qtyOf(await bagOf(c.playerId),r.output),1);
+   }
+ }finally{await c.sdk.leave()}
+});

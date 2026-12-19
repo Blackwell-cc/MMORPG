@@ -95,6 +95,7 @@ export class MonsterBrain {
   private flareCount = 0;
   private offBalanceUntil = 0;
   shieldFactor(now:number) {
+    if(this.def.codexKey==="tower-hearth-boar")return now<this.offBalanceUntil ? 1.35 : 1;
     if(this.def.codexKey==="stairs-sunhorn-ram")return now<this.offBalanceUntil ? 1.3 : 1;
     if(this.def.codexKey!=="slate-pangolin")return 1;
     return now<this.offBalanceUntil ? 1.5 : this.attack||this.charge ? .8 : 1;
@@ -119,6 +120,7 @@ export class MonsterBrain {
   /** (G6.10) รหัสฮิตที่คิดแล้วในชีวิตนี้ (shieldHitKey) ฮิตรหัสเดิมไม่คิดซ้ำ · ล้างเมื่อเกิดใหม่ */
   private readonly hitKeys = new Set<string>();
   /** (G6.3) ด้วงพุ่งหลังจังหวะโดน · null = ไม่ได้พุ่ง */
+  private returnDive=false;
   private charge: ChargeRun | null = null;
   /** (G5.14) กำลังกระเด็นจากกระแทกโล่: ทิศ ระยะทั้งหมด ระยะที่ไปแล้ว เวลาเริ่ม และนานเท่าไร */
   private knock: { dx: number; dy: number; distance: number; done: number; startedAt: number; ms: number } | null = null;
@@ -169,6 +171,7 @@ export class MonsterBrain {
   stun(until: number) {
     this.offBalanceUntil = 0;
     this.attack = null;
+    this.returnDive=false;
     this.charge = null;
     this.wanderTo = null;
     this.push = { x: 0, y: 0 };
@@ -207,6 +210,7 @@ export class MonsterBrain {
     }
     this.knock = { dx, dy, distance: distanceTotal, done: 0, startedAt: now, ms };
     // (G5.14 × G6.3) กระแทกโล่หยุดด้วงที่กำลังพุ่ง ไม่ให้พุ่งต่อพร้อมกระเด็น
+    this.returnDive=false;
     this.charge = null;
     this.push = { x: 0, y: 0 };
     this.wanderTo = null;
@@ -266,6 +270,7 @@ export class MonsterBrain {
     this.damageBy.clear();
     this.targetSession = null;
     this.attack = null;
+    this.returnDive=false;
     this.charge = null;
     this.attackCount = 0;
     this.flareCount = 0;
@@ -312,6 +317,7 @@ export class MonsterBrain {
     this.state.hp = 0;
     this.setMode("dead");
     this.attack = null;
+    this.returnDive=false;
     this.charge = null;
     this.targetSession = null;
     this.wanderTo = null;
@@ -382,13 +388,15 @@ export class MonsterBrain {
           this.startAttack(host,this.def.followup,attack.targetSession);
           return;
         }
+        this.returnDive=key==="tower-pennant-bat" && !!attack.landed;
         const miss=!attack.landed && attack.move!==this.def.followup?.move;
+        if(miss && key==="tower-hearth-boar")this.offBalanceUntil=now+1300;
         if(miss && (key==="slate-pangolin" || key==="stairs-sunhorn-ram"))this.offBalanceUntil=now+1200;
         this.recoverUntil = Math.max(attack.resolvesAt, attack.startedAt + attack.move.durationMs);
         if(miss && key==="stairs-hidden-pear")this.recoverUntil=Math.max(this.recoverUntil,now+800);
         if(miss && (key==="stairs-gale-hawk" || key==="maple-fang"))this.recoverUntil=Math.max(this.recoverUntil,now+1000);
         this.recoverUntil=Math.max(this.recoverUntil,this.offBalanceUntil);
-        this.attackReadyAt = attack.startedAt + attack.move.cooldownMs;
+        this.attackReadyAt = attack.startedAt + attack.move.cooldownMs + (miss && key==="tower-blossom-mantis"?650:0);
         this.setMode("idle");
         if (attack.motion?.kind === "charge" && attack.angle !== undefined) this.startCharge(attack.motion, attack.angle, now);
       } else if (this.attack.motion?.kind === "hop-back") {
@@ -396,7 +404,15 @@ export class MonsterBrain {
       }
       return;
     }
-    if (this.charge) this.runCharge(host, dt, now);
+    if (this.charge) {
+      const angle=Math.atan2(this.charge.uy,this.charge.ux);
+      this.runCharge(host, dt, now);
+      if(!this.charge && this.returnDive){
+        this.returnDive=false;
+        this.startCharge({kind:"charge",distance:65,ms:320},angle+Math.PI,now);
+      }
+      if(this.charge && this.def.codexKey==="tower-pennant-bat")return;
+    }
 
     if (this.shieldUntil > 0 && (now >= this.shieldUntil || distance(this.home, this.state) <= this.def.wanderRadius)) {
       this.shieldUntil = 0;

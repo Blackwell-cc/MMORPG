@@ -1,3 +1,4 @@
+import {TOWER_SPECIES} from "../../src/data/tower.generated.ts";
 import { FOREST_GEAR } from "../../src/data/field-catalog.ts";
 import { STAIRS_SPECIES } from "../../src/data/stairs.generated.ts";
 import {FOREST_SPECIES} from "../../src/data/forest-loot.generated.ts";
@@ -60,7 +61,7 @@ test("ช่างตีเหล็ก: NPC ร้านในเมือง �
   const live = new Set(Object.values(MEADOW_DROPS).flatMap(rows => rows.map(r => r.itemTypeId)));
   const proposed = Object.values(PROPOSED_GEAR_DROPS).flatMap(rows => rows.map(r => r.itemTypeId));
   for (const id of proposed) assert.equal(live.has(id), false, `${id} ยังเป็นข้อเสนอ ไม่อยู่ในตารางจริง`);
-  const drops = new Set([...live, ...proposed,...[...FOREST_SPECIES,...STAIRS_SPECIES].flatMap(s=>s.drops.map(d=>d.itemTypeId))]);
+  const drops = new Set([...live, ...proposed,...[...FOREST_SPECIES,...STAIRS_SPECIES,...TOWER_SPECIES].flatMap(s=>s.drops.map(d=>d.itemTypeId))]);
   for (const id of EQUIPMENT_ITEM_IDS) {
     const training = TRAINING.some(t => t.id === id);
     assert.equal(drops.has(id), !training, id);
