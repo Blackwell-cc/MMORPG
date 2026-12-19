@@ -34,27 +34,27 @@ export function render({monsters,items,report:r}){
  <div class="foot">รวมของแรร์อีก 2 ชิ้น　•　ขายเฉลี่ย ${fmt(r.zones[j].after)} เหรียญ / ตัว</div></article>`;
  return `<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
  <title>ป่าโพรงไม้ · สมุดมอนสเตอร์และของดรอป | UPCLASS Online</title><link rel="stylesheet" href="style.css"></head>
- <body><nav><a href="#forest">มอนสเตอร์</a><a href="#weapons">อุปกรณ์</a><a href="#drops">ตารางดรอป</a><a href="../../../hollowwood-shapes/field-review/compare.jpg">ดูในแผนที่ ↗</a>
+ <body><nav><a href="grades.html">เทียบ 3 สี ↗</a><a href="#forest">มอนสเตอร์</a><a href="#weapons">อุปกรณ์</a><a href="#drops">ตารางดรอป</a><a href="../../../hollowwood-shapes/field-review/compare.jpg">ดูในแผนที่ ↗</a>
  <label>ตัวอย่างเกรด <select id="grade"><option value="3">III หายาก</option><option value="2">II ดี</option><option value="1">I ธรรมดา</option></select></label></nav>
  <main><section id="forest">${title('01','ป่าโพรงไม้　<span>Lv.10–17</span>','6 ชนิด　 /　 42 ไอเทม　 /　 16 อุปกรณ์<br>เลือกไอคอนเพื่อดูรายละเอียดและแหล่งดรอป')}
  <div class="grid">${monsters.map(monster).join('')}</div>
- <aside><div><h3>แรร์ประจำป่า</h3>ล่าได้จากทั้ง 6 ชนิด</div>${rare.map(i=>button(i,icon(i)+`<span>${i.name}<br><b>${pct(i.sources[0].winnerChance)}</b> · ${i.classes==='all'?'ทุกอาชีพ':'Mage'}</span>`)).join('')}<span>G6.50　 /　 ฉบับเสนอ<br>ตัวอย่างเกรดตามที่เลือก · แรร์เริ่มที่ II</span></aside></section>
+ <aside><div><h3>แรร์ประจำป่า</h3>ล่าได้จากทั้ง 6 ชนิด</div>${rare.map(i=>button(i,icon(i)+`<span>${i.name}<br><b>${pct(i.sources[0].winnerChance)}</b> · ${i.classes==='all'?'ทุกอาชีพ':'Mage'}</span>`)).join('')}<span>G6.51　 /　 สมุดทดลอง<br>ทุกชิ้นมีสีขาว เขียว และฟ้า</span></aside></section>
  <section id="weapons">${title('02','อุปกรณ์ประจำอาชีพ','โอกาสในแถวคิดต่อมอนสเตอร์ 1 ตัว ทุกเกรดรวมกัน<br>ค่าสเตตัสพื้นฐานก่อนสุ่มออปชัน　•　ราคาเป็นเหรียญ')}
  <div class="grid">${cls('warrior','ดาบ + โล่')+cls('mage','คทา + ตำรา')+cls('archer','ธนู')}</div>
  <aside>${gear(rare[1])}<div><h3>โอกาสได้อาวุธหลักอย่างน้อยหนึ่งชิ้น　${pct(r.after.roles.warrior.primary)} ต่ออาชีพ</h3>
  เส้นทางจำลอง ${r.route.total} ตัว ใน ${r.route.minutes} นาที รวมคทาแรร์แล้ว　•　แต้มสเตตัสรวมจากอุปกรณ์ถือมือ Lv.10 เท่ากับ 6 และ Lv.15 เท่ากับ 9<br>
- อุปกรณ์ทั่วไป　I 60%　 II 25%　 III 15%　 /　 แรร์ประจำป่า　II 90%　 III 10%　 /　 เกรด III มี 2 ออปชัน</div></aside></section>
+ อุปกรณ์ทุกชิ้น รวมแรร์ประจำป่า　I 60%　 II 25%　 III 15%　 /　 เกรด III มี 2 ออปชัน</div></aside></section>
  <section id="drops">${title('03','สมุดดรอปแยกตามถิ่น','หนึ่งตัวให้ได้ไม่เกิน 1 ชิ้น รวมแรร์ประจำป่า<br>เปอร์เซ็นต์แสดงโอกาสได้รับหลังเลือกของดรอปหนึ่งชิ้น')}
  <div class="grid pair">${monsters.map(detail).join('')}</div><aside>${rare.map(gear).join('')}<div>ขายเฉลี่ยทั้งเส้นทาง ${fmt(r.after.coins)} เหรียญ<br>เทียบฐานเดิม ${fmt(r.before.coins)} เหรียญ</div></aside></section>
  </main><dialog><button id="close" aria-label="ปิด">×</button><div id="card"></div></dialog>
  ${list.map(i=>`<template id="${i.catalogKey}">${icon(i)}<h2>${i.name}</h2>${pool[i.pool]}　${i.slot?labels[i.classes==='all'?'all':i.classes[0]]+' · Lv.'+i.minLevel:''}
  <p>${i.description}</p><strong>${info(i.stats)}</strong> <b>${info(i.bonus)}</b>
  <p>${i.pool==='mapRare'?'มอนสเตอร์ทั้ง 6 ชนิด　'+pct(i.sources[0].winnerChance):i.sources.map(s=>monsters.find(m=>m.key===s.monster).name+'　'+pct(s.winnerChance,4)).join('<br>')}</p>
- ขาย ${i.sellPrice} เหรียญ${i.grades?`<p>โอกาสแต่ละเกรดเมื่อได้ชิ้นนี้<br>I　${pct(i.grades.common)}　　 II　${pct(i.grades.uncommon)}　　 III　${pct(i.grades.rare)}</p>`:''}</template>`).join('')}
+ ขาย ${i.sellPrice} เหรียญ${i.grades?`<p><a href="grades.html#${i.catalogKey.slice(3)}">เทียบออปชัน 3 สี ↗</a></p><p>โอกาสแต่ละเกรดเมื่อได้ชิ้นนี้<br>I　${pct(i.grades.common)}　　 II　${pct(i.grades.uncommon)}　　 III　${pct(i.grades.rare)}</p>`:''}</template>`).join('')}
  <script>
  const dlg=document.querySelector('dialog'),sel=document.querySelector('select');
  function grade(){document.querySelectorAll('.gear').forEach(el=>{
- const g=Math.max(+sel.value,el.classList.contains('relic')?2:1);
+ const g=+sel.value;
  el.dataset.grade=g;el.querySelector('em').textContent='I'.repeat(g);
  });}
  document.querySelectorAll('[data-item]').forEach(b=>b.onclick=()=>{

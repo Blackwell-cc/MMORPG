@@ -3,6 +3,7 @@ import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 import '../../../../Item/gear-quality-v1/route.js';
 import '../../../../Item/gear-quality-v1/pacing.js';
+import '../../../../Item/gear-quality-v1/field-grades.js';
 import {render} from './render.mjs';
 
 process.chdir(fileURLToPath(new URL('.',import.meta.url)));
@@ -19,8 +20,6 @@ const monsters=read(levels+'index.json').files.map((file,index)=>{
 const counts=monsters.map(m=>m.kills);
 const total=counts.reduce((a,b)=>a+b);
 const priorRates=Object.fromEntries(path.flatMap(m=>m.gear.map(g=>[g.key,g.base])));
-const normalGrades={common:.60,uncommon:.25,rare:.15};
-const relicGrades={common:0,uncommon:.90,rare:.10};
 const classOf={sword:'warrior',shield:'warrior',staff:'mage',spellbook:'mage',bow:'archer'};
 const primary=['sword','staff','bow'];
 const empty={str:0,agi:0,vit:0,int:0,dex:0,luk:0};
@@ -94,21 +93,22 @@ function table(catalog,targets) {
 }
 const before=table(original,priorRates),after=table(items,rates);
 for(const i of Object.values(items)){
-  if(i.slot) i.grades=i.pool==='mapRare'?relicGrades:normalGrades;
+  if(i.slot) i.grades=globalThis.FieldGrades.probabilities('hollowwood-01',i);
   for(const s of i.sources) {
     const {roll,win}=after.find(t=>t.monster===s.monster).rows.find(r=>r.key===i.catalogKey);
     Object.assign(s,{chance:roll,winnerChance:win});
   }
 }
 function summarize(tables,weights=counts) {
+  const blueRate=i=>tables===before && i.pool==='mapRare' ? 0.10 : (i.grades?.rare??0);
   const sum=f=>tables.reduce((n,t,j)=>n+weights[j]*t.rows.reduce((a,r)=>a+r.win*f(items[r.key]),0),0);
   const probability=f=>1-tables.reduce((v,t,j)=>v*Math.pow(1-t.rows.reduce((s,r)=>s+r.win*f(items[r.key]),0),weights[j]),1);
   const result={units:sum(()=>1),equipment:sum(i=>Number(!!i.slot)),coins:sum(i=>i.sellPrice),
-    blue:probability(i=>i.grades?.rare??0),roles:{}};
+    blue:probability(blueRate),roles:{}};
   for(const c of new Set(Object.values(classOf))){
     const is=(i,slot)=>Number(i.classes?.[0]===c&&i.role===slot);
     result.roles[c]={primary:probability(i=>is(i,'primary')),secondary:probability(i=>is(i,'secondary')),
-      bluePrimary:probability(i=>is(i,'primary')*(i.grades?.rare??0)),
+      bluePrimary:probability(i=>is(i,'primary')*blueRate(i)),
       anyClassGear:probability(i=>Number(i.classes?.[0]===c))};
   }
   return result;
@@ -122,4 +122,9 @@ const data={mapId:'hollowwood-01',status:'proposal-G6.50',policy:'shared-relic-f
   monsters,items,report};
 writeFileSync('catalog.json',JSON.stringify(data,null,2)+'\n');
 writeFileSync('index.html',render(data));
+const comparison={items:Object.fromEntries(Object.entries(items).filter(([,i])=>i.slot)),
+  monsters:monsters.map(({key,name})=>({key,name}))};
+const html=readFileSync('grades.template.html','utf8').replace('__FIELD_ITEMS__',
+  ()=>JSON.stringify(comparison).replaceAll('<','\\u003c'));
+writeFileSync('grades.html',html);
 console.log(JSON.stringify(report));

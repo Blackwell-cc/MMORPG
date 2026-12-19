@@ -1,5 +1,7 @@
 # G6.50 · ป่าโพรงไม้ · 19 ธ.ค. 2026
 
+**อัปเดต [G6.51](field-gear-grades.md)** เปลี่ยนเกรดของแรร์ประจำป่าเป็น 60/25/15% รวมขาวแล้ว ตารางและตัวเลขเกรดด้านล่างบันทึก G6.50 ก่อนปรับ
+
 Codex · codex/hollowwood-loot · ขอบเขต data/Monster/loot/hollowwood-01/review-v2 และเอกสารนี้
 [สมุดเปิดในเครื่อง](../data/Monster/loot/hollowwood-01/review-v2/index.html) · [มอนสเตอร์](../data/Monster/loot/hollowwood-01/review-v2/forest.jpg) · [อุปกรณ์](../data/Monster/loot/hollowwood-01/review-v2/weapons.jpg) · [ดรอป](../data/Monster/loot/hollowwood-01/review-v2/drops.jpg) · [ข้อมูล](../data/Monster/loot/hollowwood-01/review-v2/catalog.json)
 
