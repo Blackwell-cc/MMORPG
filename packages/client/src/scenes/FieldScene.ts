@@ -1115,7 +1115,7 @@ export class FieldScene extends Phaser.Scene {
       seen.add(key);
       let sprite = this.drops.get(key);
       if (!sprite) {
-        sprite = this.world.createDrop({ id: key, itemTypeId: d.itemTypeId, qty: d.qty });
+        sprite = this.world.createDrop({ ...(d.grade && {grade:d.grade}), id: key, itemTypeId: d.itemTypeId, qty: d.qty });
         this.drops.set(key, sprite);
       }
       sprite.setPosition(d.x, d.y);
@@ -1921,7 +1921,7 @@ export class FieldScene extends Phaser.Scene {
     if (Array.isArray(s.equipped)) {
       this.equipped = s.equipped.map((e) => ({ ...e }));
       this.self?.sprite.setGear?.(this.activeGear());
-      this.hud.setEquipped?.(this.equipped.map((e) => ({ slot: e.slot, stackId: e.stackId, itemTypeId: e.itemTypeId, name: itemName(e.itemTypeId) })));
+      this.hud.setEquipped?.(this.equipped.map((e) => ({ ...e, name: itemName(e.itemTypeId) })));
     }
     this.refreshBag();
   }
@@ -2197,7 +2197,7 @@ export class FieldScene extends Phaser.Scene {
     let coins = 0;
     for (const s of this.bag.values()) if (s.itemTypeId === ITEM.coin) coins += s.qty;
     this.hud.setWallet?.(coins);
-    const lines = [...this.bag.values()].map((s) => ({ stackId: s.stackId, name: itemName(s.itemTypeId), qty: s.qty, itemTypeId: s.itemTypeId, ...(s.locked ? { locked: true } : {}) }));
+    const lines = [...this.bag.values()].map((s) => ({ ...s, name: itemName(s.itemTypeId) }));
     lines.sort((a, b) => a.name.localeCompare(b.name, "th"));
     this.hud.setBag(lines);
     this.storageWin?.setBag(lines);
