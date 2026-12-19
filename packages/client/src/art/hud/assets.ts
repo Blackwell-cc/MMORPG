@@ -103,6 +103,16 @@ function hudCss(): string {
 .ahud-anchor>canvas{position:absolute;display:block}
 .ahud-hit{position:absolute;padding:0;margin:0;background:transparent;border:0;border-radius:14%;pointer-events:auto;cursor:pointer;touch-action:manipulation}
 .ahud-hit:hover,.ahud-hit:focus-visible{outline:3px solid #fff2ad;box-shadow:0 0 0 5px #1b5146}
+.ahud-buff{position:absolute;box-sizing:border-box;width:54px;height:54px;background:#241c39;border:3px solid #f3d08a;border-radius:9px;box-shadow:0 0 0 2px #3d271f,0 3px 4px #162a2a95;color:white;font:800 27px/1 system-ui;pointer-events:auto}
+.ahud-buff .as-art{position:absolute;inset:0;border-radius:6px}
+.ahud-buff:before{content:"";position:absolute;inset:0;z-index:1;background:conic-gradient(#170f39a8 var(--shade),transparent 0);border-radius:6px}
+.ahud-buff b{position:absolute;z-index:2;bottom:0;right:3px;text-shadow:0 2px 2px #160929,2px 0 2px #160929,-2px 0 2px #160929,0 -2px 2px #160929}
+.ahud-buff{cursor:help;border-color:#a8ffe8;box-shadow:0 0 0 2px #18423d,0 0 10px #9bf8f1}
+.ahud-buff[data-buff=burst]{border-color:#ffd45a;box-shadow:0 0 0 2px #591908,0 0 12px #ff5d15}
+.ahud-buff[data-expiring=true]{border-color:#ffcb77;color:#ffeca9}
+.ahud-buff-tip{display:none;position:absolute;left:50%;bottom:calc(100% + 64px);transform:translateX(-50%);border:2px solid #ecc57d;border-radius:12px;box-shadow:0 4px 10px #0005;padding:10px 18px;background:#102b2dfa;color:#b5ffde;font:500 23px/1.42 Prompt,Tahoma,sans-serif;white-space:pre;text-align:center;pointer-events:none}
+.ahud-buff-tip::first-line{color:#ffde93;font-weight:700}
+.ahud-buff:is(:hover,:focus-visible) .ahud-buff-tip{display:block}
 .ahud-tip{position:absolute;transform:translate(-50%,-100%);padding:11px 16px;background:#102b2dfc;border:2px solid #efc777;border-radius:13px;box-shadow:0 5px 16px #0006;width:max-content;font-size:17px;line-height:1.45;color:#f8efd6}
 .ahud-tip strong{color:#ffe098;font-weight:600}.ahud-tip span{display:block;color:#9bf5c9}
 .ahud-rail{position:absolute;top:0;right:0;width:294px;display:grid;gap:13px;transform-origin:100% 0;transition:opacity .18s ease}

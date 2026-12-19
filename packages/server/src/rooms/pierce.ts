@@ -14,12 +14,13 @@ export interface PierceFlight {
 }
 
 // The target sets direction once. Movement, death and retargeting cannot steer a released arrow.
-export function firePierce(p: Point, target: Point, sight: CollisionWorld, releasedAt: number): PierceFlight {
+export function firePierce(p: Point, target: Point, sight: CollisionWorld, releasedAt: number, rangeFactor = 1): PierceFlight {
   const a = Math.atan2(target.y-p.y, target.x-p.x);
   const dx = Math.cos(a), dy = Math.sin(a);
   let length = 0;
-  const reach = ARCHER_PIERCE.beats[0].reach;
-  for (let d=4; d<=reach; d+=4) {
+  const reach = Math.round(ARCHER_PIERCE.beats[0].reach * rangeFactor);
+  while (length < reach) {
+    const d = Math.min(reach, length + 4);
     if (isBlocked(sight,p.x+dx*d,p.y+dy*d,2)) break;
     length = d;
   }
@@ -38,7 +39,9 @@ export function pierceContacts(f: PierceFlight, now: number, mobs: Iterable<Mons
     const along=u*dx+v*dy, side=u*dy-v*dx;
     const radius=PIERCE_PATH.halfWidth+m.def.bodyRadius;
     if (along<0 || along>length || Math.abs(side)>radius) continue;
-    const half=Math.sqrt(radius*radius-side*side);
+    // Widen the wind across the shot without advancing the first impact.
+    // An elliptical front keeps the original depth at the centre, thinning to the wing tips.
+    const half=(PIERCE_PATH.nose+m.def.bodyRadius)*Math.sqrt(Math.max(0,1-(side/radius)**2));
     if (along+half<f.traveled || along-half>front || !lineOfSight(sight,f.ray,m.state)) continue;
     contacts.push({m,enter:Math.max(0,along-half)});
   }
