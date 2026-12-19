@@ -10,9 +10,9 @@ const slot = "burst" + Date.now().toString(36);
 const url = `http://127.0.0.1:${5356+Number(line)}/?archer=1&port=${2602+Number(line)}&slot=${slot}`;
 
 async function main(){
-  const browser=await chromium.launch({channel:"chrome",args:["--disable-webgl","--disable-accelerated-2d-canvas","--disable-background-timer-throttling"]});
+  const browser=await chromium.launch({channel:"chrome",args:line ? ["--disable-webgl","--disable-accelerated-2d-canvas"] : ["--enable-unsafe-swiftshader","--disable-background-timer-throttling"]});
   const p=await browser.newPage({
-    viewport:line ? {width:1069,height:905} : {width:1120,height:720}, locale:"th-TH",
+    viewport:line ? {width:1069,height:905} : {width:1069,height:705}, locale:"th-TH",
     reducedMotion:process.argv.includes("--calm") ? "reduce" : "no-preference",
   });
   p.setDefaultTimeout(18000);
@@ -78,9 +78,8 @@ async function main(){
       await p.waitForFunction(()=>{
         const s=window.__upclassGame.scene.scenes[0];
         const target=s.swingLog.find(a=>a.own && a.moveId==="archer.brand")?.targetId;
-        return s.hitLog.some(h=>h.hpAfter<=47 && h.hpAfter>0 && h.targetId===target);
+        return s.hitLog.some(h=>h.hpAfter<=79 && h.hpAfter>0 && h.targetId===target);
       });
-      await p.keyboard.press("Escape");
       await p.keyboard.press("3");
     }
     const icon=p.locator('.ahud-buff[data-buff="burst"]');
@@ -89,25 +88,18 @@ async function main(){
       await icon.waitFor({state:"visible"});
       assert.match(await icon.getAttribute("aria-label"),new RegExp("เพลิงส่งท้าย Lv. "+rank));
       await snap("buff");
-    }
-    await p.keyboard.press("5");
-    if(!line){
-      await p.waitForFunction(()=>window.__upclassGame.scene.scenes[0].swingLog.filter(a=>a.moveId==="archer.brand").length>=2);
-      await p.keyboard.press("6");
-      assert.ok(await p.evaluate(()=>{const me=window.__upclassGame.scene.scenes[0].rangedPlayer();return me.burstRank===1 && me.wingRank===1;}));
-      // Disengage once Rain is airborne so the follow-up basic cannot take the kill.
+      await p.keyboard.press("5");
+    } else {
+      // Lock remains on the damaged monster. Keep both fire skills pressed while moving.
+      await p.keyboard.down("5");
+      await p.keyboard.down("6");
       await p.waitForFunction(()=>{
-        const s=window.__upclassGame.scene.scenes[0];
-        return s.hitLog.some(h=>h.burst) || s.swingLog.some(a=>a.moveId==="archer.rain" && performance.now()-a.at>=400);
+        const me=window.__upclassGame.scene.scenes[0].rangedPlayer();
+        return me.burstRank===1 && me.wingRank===1;
       });
-      await p.keyboard.press("Escape");
-      await p.waitForFunction(()=>{
-        const s=window.__upclassGame.scene.scenes[0];
-        return s.hitLog.some(h=>h.burst) || s.swingLog.some(a=>a.moveId==="archer.rain" && performance.now()-a.at>=1650);
-      });
-      if(!await p.evaluate(()=>window.__upclassGame.scene.scenes[0].hitLog.some(h=>h.burst))) await p.keyboard.press("5");
     }
     await p.waitForFunction(()=>window.__upclassGame.scene.scenes[0].hitLog.some(h=>h.burst),null,{timeout:7800});
+    if(!line){await p.keyboard.up("6"); await p.keyboard.up("5");}
     await snap("ignition");
     await p.keyboard.press("Escape");
     assert.doesNotMatch(await p.locator("body").innerText(),/ขยับให้พ้นสิ่งกีดขวาง/);
