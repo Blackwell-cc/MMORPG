@@ -409,6 +409,8 @@ export type AreaShape =
 export interface MageBoltEvent {
   /** Existing launch channel. Unmarked events remain Mage bolts. */
   projectile?: "arrow";
+  /** Server hit index, unique per arrow in a single volley. */
+  arrowIndex?: number;
   actionId: string;
   actorId: string;
   targetId: string;

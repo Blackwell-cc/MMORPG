@@ -9,6 +9,7 @@
 // ถ้าจะเพิ่ม ให้มาคุยกับทีม ก: เติมที่ rt.growth.mp (ไม่เกิน maxMp แล้ว markDirty) ไม่ใช่ state.hp
 // คูลดาวน์แยกกลุ่ม "mp" · ปฏิเสธเมื่อมานาเต็ม · มานาไม่ save จึงไม่ต้องแก้รุ่นไฟล์บันทึก
 
+import { ARCHER_SKILL_BOOK } from "../data/archer.ts";
 import { GROWTH, SKILL_BY_ID } from "../data/growth.ts";
 
 /** เหตุผลที่เซิร์ฟเวอร์ตอบเมื่อมานาไม่พอใช้สกิล */
@@ -16,7 +17,7 @@ export const REJECT_NO_MP = "no-mp";
 
 /** มานาที่สกิลนี้ใช้ต่อครั้ง (รหัสสกิล = moveId) */
 export function skillMpCost(moveId: string): number {
-  const cost = SKILL_BY_ID.get(moveId)?.mpCost ?? 0;
+  const cost = (SKILL_BY_ID.get(moveId) ?? ARCHER_SKILL_BOOK.get(moveId))?.mpCost ?? 0;
   return Number.isFinite(cost) && cost > 0 ? Math.floor(cost) : 0;
 }
 
