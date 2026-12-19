@@ -103,6 +103,19 @@ function hudCss(): string {
 .ahud-anchor>canvas{position:absolute;display:block}
 .ahud-hit{position:absolute;padding:0;margin:0;background:transparent;border:0;border-radius:14%;pointer-events:auto;cursor:pointer;touch-action:manipulation}
 .ahud-hit:hover,.ahud-hit:focus-visible{outline:3px solid #fff2ad;box-shadow:0 0 0 5px #1b5146}
+.ahud-stride{position:absolute;display:grid;grid-template-columns:46px auto 88px;column-gap:9px;align-items:center;width:306px;height:54px;padding:2px 13px 2px 3px;pointer-events:none;white-space:nowrap;font-size:24px;line-height:1;font-weight:600;color:#fff6df;text-shadow:0 2px #150f2c;border:2px solid #e6bd7d;outline:2px solid #18232e;border-radius:15px 26px 26px 15px;background:linear-gradient(#363656,#161d33);box-shadow:0 4px 8px #11152d66}
+.ahud-stride .as-art{width:45px;height:45px;border:2px solid #c3afef;border-radius:10px}
+.ahud-stride strong{font-weight:600;padding-bottom:6px}
+.ahud-stride-value{text-align:right;padding-bottom:6px;color:#e8e3ff;font-size:22px;font-variant-numeric:tabular-nums}
+.ahud-stride i{position:absolute;left:57px;bottom:5px;right:18px;height:5px;background:#0b0f21;border-radius:4px;overflow:hidden}
+.ahud-stride i:before{content:"";display:block;height:100%;background:linear-gradient(90deg,#9872ff,#f0dfff);transform:scaleX(var(--charge));transform-origin:left}
+.ahud-stride[data-ready=true]{background:linear-gradient(#6749ac,#312069);border-color:#ffeaa6;box-shadow:inset 0 0 10px #deccff70,0 0 12px 2px #bda1ff}
+.ahud-stride[data-ready=true] .as-art{border-color:#fff7bc}
+.ahud-stride[data-ready=true] strong:before{content:"✓";color:#ffe598;margin-right:7px;font-family:system-ui,sans-serif}
+.ahud-stride[data-ready=true] .ahud-stride-value{color:#ffeb9e;font-size:26px}
+.ahud-stride[data-ready=true] i:before{background:linear-gradient(90deg,#fae5ab,#fff,#fae5ab)}
+@media(prefers-reduced-motion:no-preference){.ahud-stride[data-ready=true]{animation:stride-ready .42s ease-out}}
+@keyframes stride-ready{40%{transform:translateY(-4px) scale(1.04);filter:brightness(1.35)}}
 .ahud-tip{position:absolute;transform:translate(-50%,-100%);padding:11px 16px;background:#102b2dfc;border:2px solid #efc777;border-radius:13px;box-shadow:0 5px 16px #0006;width:max-content;font-size:17px;line-height:1.45;color:#f8efd6}
 .ahud-tip strong{color:#ffe098;font-weight:600}.ahud-tip span{display:block;color:#9bf5c9}
 .ahud-rail{position:absolute;top:0;right:0;width:294px;display:grid;gap:13px;transform-origin:100% 0;transition:opacity .18s ease}

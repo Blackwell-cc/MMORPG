@@ -14,7 +14,7 @@ import { noBonus, type BonusTotals } from "@upclass/shared/data/training.ts";
 //
 // ทีม ก (ขั้น 2) ใช้ GrowthSeat: mp / maxMp / jobExp / jobLevel แล้วเรียก markDirty() ห้องส่ง S2C.growth ให้เองไม่เกินรอบละครั้ง (flushGrowth)
 
-import { ARCHER_SKILL_BOOK } from "@upclass/shared/data/archer.ts";
+import { ARCHER_SKILL_BOOK, STRIDE, STRIDE_DISTANCE, stridePercent } from "@upclass/shared/data/archer.ts";
 import { skillRanksOf } from "@upclass/shared/rules/growth.ts";
 import { REJECT_TRANSFERRING, S2C, type AllocateStatsResult, type GrowthSnapshot, type LearnSkillsResult, type RejectedEvent } from "@upclass/shared";
 import {
@@ -83,6 +83,28 @@ export class GrowthSeat {
   /** (G8.33 · G7.75) ค่าจากอุปกรณ์ที่สวมและใช้ได้จริง · ห้องตั้งผ่าน rooms/gear.ts syncGearBonus เท่านั้น */
   gearBonus: BonusTotals = noBonus();
   archerTrial = false;
+  // Room-only charge. Keep fractions and only dirty the snapshot when the displayed count changes.
+  private strideDistance = 0;
+
+  walkStride(distance: number) {
+    if (!this.archerTrial || !this.record.skillsLearned[STRIDE.id] || this.strideDistance >= STRIDE_DISTANCE) return;
+    const previous = Math.floor(this.strideDistance);
+    this.strideDistance = Math.min(STRIDE_DISTANCE, this.strideDistance + distance);
+    if (Math.floor(this.strideDistance) !== previous) this.markDirty();
+  }
+
+  resetStride() {
+    if (this.strideDistance > 0) {
+      this.strideDistance = 0;
+      this.markDirty();
+    }
+  }
+
+  releaseStride(): number {
+    if (this.strideDistance < STRIDE_DISTANCE) return 0;
+    this.resetStride();
+    return stridePercent(this.record.skillsLearned[STRIDE.id] ?? 0);
+  }
   /** งานลงแต้มต่อ "ชนิด:requestId" */
   readonly jobs = new Map<string, Promise<Decided>>();
 
@@ -99,7 +121,10 @@ export class GrowthSeat {
   snapshot(level: number): GrowthSnapshot {
     const result = growthSnapshot({ level, jobId: this.jobId, jobLevel: this.jobLevel, jobExp: this.jobExp, mp: this.mp, maxMp: this.maxMp, record: this.record, combatLive: this.combatLive });
     result.combat = seatCombatStats(this, level);
-    if (this.archerTrial) result.skillRanks = skillRanksOf(this.record.skillsLearned, ARCHER_SKILL_BOOK.values());
+    if (this.archerTrial) {
+      result.skillRanks = skillRanksOf(this.record.skillsLearned, ARCHER_SKILL_BOOK.values());
+      if (result.skillRanks[STRIDE.id]) result.archerStride = Math.floor(this.strideDistance);
+    }
     return result;
   }
 

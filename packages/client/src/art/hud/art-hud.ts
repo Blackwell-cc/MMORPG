@@ -49,7 +49,8 @@ import { pointBadges } from "../../logic/hud-points.ts";
 import { SkillWindow } from "../../ui/skill-window.ts";
 import { D2Shop } from "../../ui/shop-d2.ts";
 import { HotbarDrag, isItemSource, itemIconImage, type DragSource } from "../../ui/hotbar-drag.ts";
-import { VOLLEY, PIERCE, PIERCE_PATH, ARCHER_PIERCE } from "@upclass/shared/data/archer.ts";
+import { setArcherIcon } from "../../ui/archer-skill-board.ts";
+import { STRIDE, STRIDE_DISTANCE, stridePercent, VOLLEY, PIERCE, PIERCE_PATH, ARCHER_PIERCE } from "@upclass/shared/data/archer.ts";
 import { canAssign, HOTBAR_KEYS, type ItemSlotFace, type SkillSlotFace } from "../../logic/hotbar-items.ts";
 import { HUD_ASSETS, ensureHudStyle, hudFontsReady, hudImage, mapArt, type HudAsset } from "./assets.ts";
 import { mapPictureBitmap, hasMapPicture } from "../ui/map-picture.ts";
@@ -369,6 +370,9 @@ export class ArtHud implements HudView {
   /** (ลูกทีม ง เฟส 2) สกิลบนช่อง 1–8 ตามปุ่ม · ฉากส่งมาทุกเฟรม (วาดใหม่เมื่อเปลี่ยน) */
   private volleyRank = 0;
   private volleyIcon?: HTMLImageElement;
+  private readonly strideBadge: HTMLElement;
+  private readonly strideLabel: HTMLElement;
+  private readonly strideValue: HTMLElement;
   private pierceRank = 0;
   private archerPress?: (key: "1" | "2") => void;
   onArcherSkill(handler: (key: "1" | "2") => void) { this.archerPress = handler; }
@@ -424,6 +428,16 @@ export class ArtHud implements HudView {
 
     // ช่องลัด + AUTO
     this.hotbar = new CanvasPanel(this.root, HOTBAR_FRAME, V34.hotbar.anchor, "hotbar");
+    const badge = this.strideBadge = el("div", "ahud-stride", this.hotbar.el);
+    badge.hidden = true;
+    badge.style.left = (V34.hotbar.buffs.x - V34.hotbar.anchor.x) + "px";
+    badge.style.top = (V34.hotbar.buffs.y - V34.hotbar.anchor.y) + "px";
+    setArcherIcon(el("span", "as-art", badge), STRIDE.codexId);
+    this.strideLabel = el("strong", "", badge);
+    this.strideLabel.setAttribute("role", "status");
+    this.strideValue = el("span", "ahud-stride-value", badge);
+    this.strideValue.setAttribute("aria-hidden", "true");
+    el("i", "", badge);
     this.tip = el("div", "ahud-tip", this.hotbar.el);
     this.tip.hidden = true;
     SLOTS.forEach((d, i) => this.makeSlotButton(d, i));
@@ -583,7 +597,25 @@ export class ArtHud implements HudView {
     this.refreshBadges();
   }
 
+  private showStride(g: GrowthView) {
+    const rank = g.skillRanks?.[STRIDE.id] ?? 0;
+    const badge = this.strideBadge;
+    badge.hidden = !this.combat || !rank;
+    badge.dataset.rank = String(rank);
+    if (!rank) return;
+    const distance = g.archerStride ?? 0;
+    const ready = distance >= STRIDE_DISTANCE;
+    badge.style.setProperty("--charge", String(distance / STRIDE_DISTANCE));
+    badge.dataset.ready = String(ready);
+    const value = ready ? `+${stridePercent(rank)}%` : `${distance}/${STRIDE_DISTANCE}`;
+    const label = ready ? "พร้อมยิง" : STRIDE.name;
+    if (this.strideLabel.textContent !== label) this.strideLabel.textContent = label;
+    this.strideLabel.setAttribute("aria-label", ready ? `${STRIDE.name} พร้อมยิง ${value}` : STRIDE.name);
+    this.strideValue.textContent = value;
+  }
+
   setGrowth(g: GrowthView): void {
+    this.showStride(g);
     // (G4.4 · แชมป์) หน้าต่างตัวละคร V88 ใช้ทั้งก้อน (MP Job Lv ค่าสเตตัส) · ส่งต่อก่อนเช็กว่า HUD เปลี่ยนไหม
     this.v88.setGrowth(g);
     this.skillWindow.setGrowth(g);
@@ -711,6 +743,7 @@ export class ArtHud implements HudView {
   setCombatAvailable(available: boolean): void {
     if (available === this.combat) return;
     this.combat = available;
+    this.strideBadge.hidden = !available || !Number(this.strideBadge.dataset.rank);
     this.hotbarDirty = true;
   }
 
@@ -1212,7 +1245,7 @@ export class ArtHud implements HudView {
   paintBar(c: CanvasRenderingContext2D): Paint {
     const P = makePaint(c, this.images.icons);
     const hb = V34.hotbar;
-    // บัฟ: ยังไม่มีระบบบัฟ แถวเหนือช่องลัดจึงว่างตามจริง
+    // พาสซีฟก้าวเก็บแรงอยู่ในแถวบัฟเหนือช่องลัดของ HUD จริงเท่านั้น
     P.shell(hb.shell.x, hb.shell.y, hb.shell.w, hb.shell.h, P.grad(hb.shell.y, hb.shell.h, "#28544e", "#13292e"), 24);
     // (เฟส 2) กล่อง Shift / คลิก (V48) ฐานเดียวกับแถบลัด
     const ab = ACTION_BOX;

@@ -24,6 +24,27 @@ function star(c: Ctx, x: number, y: number, size: number) {
   c.fillStyle=white; c.fill(); c.restore();
 }
 
+// Own nameplate only. A small arrowhead and paired fletching stay legible at field zoom.
+export function windReady(c: Ctx, x: number, y: number) {
+  c.save();
+  c.translate(x, y);
+  bloom(c, 0, 0, 21, 21, "#f1d8ff");
+  c.beginPath();
+  c.arc(0, 0, 12, 0, TAU);
+  c.fillStyle = "#50268d";
+  c.fill();
+  c.lineWidth = 4; c.strokeStyle = "#251633"; c.stroke();
+  c.lineWidth = 2; c.strokeStyle = "#ffe09b"; c.stroke();
+  c.rotate(Math.PI / 4);
+  c.beginPath();
+  c.moveTo(0, -9); c.lineTo(6, 2); c.lineTo(0, -1); c.lineTo(-6, 2); c.closePath();
+  c.fillStyle = white; c.fill();
+  c.beginPath();
+  c.moveTo(-5, 6); c.lineTo(0, 3); c.lineTo(5, 6);
+  c.lineWidth = 2.5; c.strokeStyle = lilac; c.stroke();
+  c.restore();
+}
+
 // Use the actual V99g compass and its counter-rotating bands. Tint only its
 // isolated pixels so neither the floor nor another class's seal changes colour.
 let stamp: Ctx | undefined;
