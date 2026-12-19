@@ -1,5 +1,5 @@
 import { TRAINING } from "../../src/data/training.ts";
-import { MEADOW_DROPS } from "../../src/data/youngleaf.ts";
+import { MEADOW_DROPS, PROPOSED_GEAR_DROPS } from "../../src/data/youngleaf.ts";
 // ข้อมูลอุปกรณ์ + ร้านช่างตีเหล็ก (ขั้น B · 14 ธ.ค. 2026) · ตัวเลขทุกตัวเป็นค่าทดลอง ยังไม่อนุมัติ
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -38,7 +38,11 @@ test("ช่างตีเหล็ก: NPC ร้านในเมือง �
   assert.equal(npc.shop, true);
   assert.equal(npc.role, "talk");
   assert.deepEqual(SHOP_STOCK.smith, TRAINING.map(({ id, price }) => ({ itemTypeId: id, price })));
-  const drops = new Set(Object.values(MEADOW_DROPS).flatMap(rows => rows.map(r => r.itemTypeId)));
+  // (G7.75 ทีม H) แหล่งดรอปของเดิมที่ Codex เสนอแยกไว้ใน PROPOSED_GEAR_DROPS ยังไม่เปิดจริง · นับรวมเพื่อตรวจว่ามีแหล่งรอครบ
+  const live = new Set(Object.values(MEADOW_DROPS).flatMap(rows => rows.map(r => r.itemTypeId)));
+  const proposed = Object.values(PROPOSED_GEAR_DROPS).flatMap(rows => rows.map(r => r.itemTypeId));
+  for (const id of proposed) assert.equal(live.has(id), false, `${id} ยังเป็นข้อเสนอ ไม่อยู่ในตารางจริง`);
+  const drops = new Set([...live, ...proposed]);
   for (const id of EQUIPMENT_ITEM_IDS) {
     const training = TRAINING.some(t => t.id === id);
     assert.equal(drops.has(id), !training, id);

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import type { EquippedItem } from "@upclass/shared";
 import { allowsEquipment, EQUIPMENT, equipmentClassOf, HAND_RULES, type EquipmentDef } from "@upclass/shared/data/equipment.ts";
 import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
-import { MEADOW_DROPS } from "@upclass/shared/data/youngleaf.ts";
+import { MEADOW_DROPS, PROPOSED_GEAR_DROPS } from "@upclass/shared/data/youngleaf.ts";
 import { emptyCollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { candidates } from "../../../../previews/meadow-class-drops/drops.ts";
 import { syncGear } from "../../src/rooms/gear.ts";
@@ -48,7 +48,9 @@ test("G8.33 ธนูและคทาเป็นดรอปจริง ต�
     if (itemId !== BOOK) {
       assert.ok(ITEM_TYPES[itemId]);
       assert.equal(EQUIPMENT[itemId]?.hand, c.equipment.hand);
-      assert.ok(Object.values(MEADOW_DROPS).some(rows => rows.some(r => r.itemTypeId === itemId)));
+      // (G7.75 ทีม H) แหล่งดรอปยังเป็นข้อเสนอ รอเจ้าของ: อยู่ใน PROPOSED_GEAR_DROPS ไม่อยู่ในตารางจริง
+      assert.ok(Object.values(PROPOSED_GEAR_DROPS).some(rows => rows.some(r => r.itemTypeId === itemId)));
+      assert.ok(!Object.values(MEADOW_DROPS).some(rows => rows.some(r => r.itemTypeId === itemId)));
       continue;
     }
     assert.equal(ITEM_TYPES[itemId], undefined, itemId);
