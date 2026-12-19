@@ -2,9 +2,9 @@
 // เปลี่ยนภาพชุดใหม่: คัดไฟล์ใหม่ลงโฟลเดอร์รุ่นใหม่ แล้วเปลี่ยน BASE ที่นี่ที่เดียว
 import type Phaser from "phaser";
 
-const BASE = `${import.meta.env.BASE_URL}art/v62/`;
+const BASE = `${import.meta.env?.BASE_URL ?? "/"}art/v62/`;
 /** โฟลเดอร์ภาพทั้งหมด (ภาพที่ไม่ได้อยู่ใน v62 ระบุ base เอง) */
-const ART = `${import.meta.env.BASE_URL}art/`;
+const ART = `${import.meta.env?.BASE_URL ?? "/"}art/`;
 
 export const WORLD_ART = {
   idle: { key: "art.warrior.idle", file: "warrior/idle.png" },
@@ -20,12 +20,7 @@ export const WORLD_ART = {
   // Warrior V99g (G16.8): ชิ้นส่วนโครงข้อต่อ (ภาพดิบที่พรีวิวที่เจ้าของรับใช้ · sha256 ใน codex/warrior-v99g/SOURCE.json)
   // หน้าใช้ idle.png ข้างบน (ไบต์เดียวกับ art/final/warrior-v8/idle.png) · โล่หมาป่าครามใช้ไฟล์ของ V93 ที่คัดไว้แล้ว
   rig: { key: "art.warrior.rig-v99g", file: "v99g/rig.png", base: "art" },
-  oakBand: { key: "art.outfit03.oakBand", file: "outfit03/oakBand.png", base: "art" },
-  travelBody: { key: "art.outfit03.travelBody", file: "outfit03/travelBody.png", base: "art" },
-  travelLegs: { key: "art.outfit03.travelLegs", file: "outfit03/travelLegs.png", base: "art" },
-  travelAtlas: { key: "art.outfit03.travelAtlas", file: "outfit03/travelAtlas.png", base: "art" },
-  trackerSword: { key: "art.warrior.tracker-sword", file: "v93-extra/tracker-sword.png", base: "art" },
-  trackerShield: { key: "art.warrior.tracker-shield", file: "v93-extra/tracker-shield.png", base: "art" },
+  // (G7.59) ชั้นบนตัวชุด 03 ไม่โหลดตอนเปิดเกม: outfit-layers.ts โหลดเองเมื่อมีตัวละครในฉากสวมชิ้นนั้น
   travelerShield: { key: "art.warrior.traveler-shield", file: "v93-extra/traveler-shield.png", base: "art" },
   wolfShield: { key: "art.warrior.azure-wolf-shield", file: "v93-extra/azure-wolf-shield.png", base: "art" },
 } as const;
