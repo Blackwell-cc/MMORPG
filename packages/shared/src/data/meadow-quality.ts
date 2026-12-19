@@ -1,0 +1,82 @@
+import { FOREST_GEAR } from "./forest-loot.generated.ts";
+// G7.83. G7.24 normal meadow sources. Only the first three tiers can roll here.
+import { ITEM } from "./items.ts";
+import { equipmentOf } from "./equipment.ts";
+import { MEADOW_ATTRIBUTES } from "./training.ts";
+
+export const MEADOW_GRADES = {
+  common: { name: "ธรรมดา", color: "#dbe1eb", count: 0 },
+  uncommon: { name: "ดี", color: "#72df94", count: 1 },
+  rare: { name: "หายาก", color: "#69baff", count: 2 },
+} as const;
+export const OPTIONS = {
+  hp: { name: "HP สูงสุด", unit: "", values: [4, 6, 8] },
+  mp: { name: "MP สูงสุด", unit: "", values: [3, 4, 5] },
+  damage: { name: "ดาเมจ", unit: "bp", values: [35, 55, 75] },
+  crit: { name: "โอกาสคริติคอล", unit: "bp", values: [25, 40, 55] },
+  break: { name: "ลดโล่มอนเพิ่ม", unit: "bp", values: [60, 90, 120] },
+  guard: { name: "ลดดาเมจที่ได้รับ", unit: "bp", values: [20, 30, 40] },
+} as const;
+export const CAPS = {
+  hp: 100,
+  mp: 65,
+  damage: 500,
+  crit: 400,
+  break: 650,
+  guard: 300,
+} as const;
+const weights = {
+  "right-hand": { damage: 35, crit: 30, break: 25, mp: 10 },
+  "left-hand": { hp: 35, guard: 35, break: 20, mp: 10 },
+  body: { hp: 40, guard: 30, mp: 20, damage: 10 },
+  legs: { hp: 30, crit: 30, guard: 20, mp: 20 },
+  head: { mp: 30, hp: 30, crit: 25, damage: 15 },
+} as const;
+type OptionId = keyof typeof OPTIONS;
+export type Grade = keyof typeof MEADOW_GRADES;
+export interface Quality {
+  version: 1;
+  instanceId: string;
+  grade: Grade;
+  options: { id: OptionId; value: number }[];
+}
+
+export const mainWeapon = (id: string) => id === ITEM.trackerSword || id === ITEM.acornBow || id === ITEM.leafStaff;
+const forest = new Map<string, typeof FOREST_GEAR[number]>(FOREST_GEAR.map(i=>[i.id,i]));
+export const meadowLevel = (id: string) => forest.get(id)?.level ?? (equipmentOf(id)?.hand ? 10 : 5);
+export function optionText(o: Quality["options"][number]) {
+  const def = OPTIONS[o.id];
+  return def.name + " +" + (def.unit === "bp" ? o.value / 100 + "%" : o.value);
+}
+
+function draw(weights: number[], rng: () => number) {
+  let cursor = rng() * weights.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < weights.length; i++) if ((cursor -= weights[i]!) < 0) return i;
+  throw new RangeError("Invalid quality roll");
+}
+
+// Called on the server after one item has won. A bow is held on the left but rolls weapon options.
+export function rollMeadowQuality(itemTypeId: string, instanceId: string, rng: () => number): Quality | undefined {
+  if (!Object.hasOwn(MEADOW_ATTRIBUTES, itemTypeId)) return;
+  return rollQuality(itemTypeId,instanceId,rng,mainWeapon(itemTypeId),false);
+}
+
+export function rollForestQuality(itemTypeId:string, instanceId:string, rng:()=>number):Quality|undefined {
+  const def=forest.get(itemTypeId);
+  if(!def)return;
+  return rollQuality(itemTypeId,instanceId,rng,def.kind==="bow"||def.kind==="staff"||def.kind==="sword",true);
+}
+
+function rollQuality(itemTypeId:string,instanceId:string,rng:()=>number,main:boolean,woods:boolean):Quality {
+  const grade = (["common","uncommon","rare"] as const)[draw(woods ? [60,25,15] : main ? [55,25,20] : [65,25,10], rng)]!;
+  const slot = main ? "right-hand" : equipmentOf(itemTypeId)!.slot;
+  const pool = Object.entries(weights[slot]) as [OptionId, number][];
+  const options: Quality["options"] = [];
+  const factor = meadowLevel(itemTypeId) >= 15 ? 1.5 : meadowLevel(itemTypeId) === 10 ? 1.25 : 1;
+  for (let i = 0; i < MEADOW_GRADES[grade].count; i++) {
+    const [id] = pool.splice(draw(pool.map(([, w]) => w),rng),1)[0]!;
+    const tier = draw([6500,3000,500],rng);
+    options.push({ id, value: Math.round(OPTIONS[id].values[tier]! * factor) });
+  }
+  return { version: 1, instanceId, grade, options };
+}

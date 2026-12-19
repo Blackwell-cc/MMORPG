@@ -192,7 +192,7 @@ export interface WorldRenderer {
   setHudFrames?(read: () => readonly ScreenRect[]): void;
   createPlayer(init: { id: string; isSelf: boolean }): PlayerSprite;
   createMonster(init: { id: string; typeId: string }): MonsterSprite;
-  createDrop(init: { id: string; itemTypeId: string; qty: number }): DropSprite;
+  createDrop(init: { grade?: string; id: string; itemTypeId: string; qty: number }): DropSprite;
   /** hostile = ท่าของมอน วาดเป็นวงเตือนสีแดง ท่าของผู้เล่นวาดจาง ๆ */
   createTelegraph(area: AreaShape, opts: { hostile: boolean; actorId?: string; moveId?: string; actionId?: string }): TelegraphHandle;
   /** ภาพรอยฟัน เล่นแล้วหายเอง */
@@ -260,6 +260,7 @@ export interface PlayerStats {
 
 /** (Session B เพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) ของที่สวมอยู่ 1 ช่อง ตามที่เซิร์ฟเวอร์ยืนยัน (ไม่อยู่ใน BagLine) */
 export interface EquippedLine {
+  quality?: import("@upclass/shared/data/meadow-quality.ts").Quality;
   slot: string;
   stackId: string;
   itemTypeId: string;
@@ -267,6 +268,7 @@ export interface EquippedLine {
 }
 
 export interface BagLine {
+  quality?: import("@upclass/shared/data/meadow-quality.ts").Quality;
   stackId: string;
   name: string;
   qty: number;
@@ -342,7 +344,7 @@ export interface ShopView {
   /** (ลูกทีม ค เพิ่ม รอบ 11 ร้าน D2) สินค้าแท็บซื้อจากเซิร์ฟเวอร์ (ว่าง = ร้านยังไม่มีระบบซื้อ แท็บซื้อแสดงว่าง) */
   stock?: { itemTypeId: string; price: number }[];
   /** (ลูกทีม ค เพิ่ม รอบ 11) รายการซื้อคืนจากเซิร์ฟเวอร์ ใหม่สุดก่อน (เวลาเป็นนาฬิกาเซิร์ฟเวอร์) */
-  buyback?: { entryId: string; itemTypeId: string; qty: number; price: number; soldAt: number; expiresAt: number }[];
+  buyback?: { quality?: import("@upclass/shared/data/meadow-quality.ts").Quality; entryId: string; itemTypeId: string; qty: number; price: number; soldAt: number; expiresAt: number }[];
   /** (ลูกทีม ค เพิ่ม รอบ 11) เซิร์ฟเวอร์รองรับตะกร้าและซื้อคืน · false = ขายได้ครั้งละ 1 รายการ ซื้อคืนปิด */
   cart?: boolean;
   /** (ลูกทีม ค เพิ่ม รอบ 11) ชื่อ NPC ในการ์ดพ่อค้าข้างกระเป๋า */

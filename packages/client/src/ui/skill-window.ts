@@ -1,3 +1,4 @@
+import { smoothPanels } from "./panel-surface.ts";
 // หน้าต่างสกิลแบบ B (G4.6 · แชมป์ 15 ธ.ค. 2026) เปิดจากปุ่ม "สกิล" ในเมนู
 // ผังตาม previews/skills/design/outputs/v47-skill-layout-B-lv5.png (เจ้าของอนุมัติแบบ B 10 ธ.ค.) · วางบนผัง D2 1440 × 810
 // ข้อมูลจริงเท่านั้น: ระดับ แต้มสกิล มาจาก S2C.growth · G4.12 ลองจัดแต้มในเครื่องก่อน ส่งระดับเป้าหมายเป็นชุดเมื่อยืนยัน
@@ -86,6 +87,7 @@ interface NodeUi {
 export class SkillWindow {
   private readonly root: HTMLDivElement;
   private readonly stage: HTMLDivElement;
+  private readonly stopSmoothing: () => void;
   private readonly frame: HTMLElement;
   private readonly board: HTMLElement;
   private readonly links: HTMLElement;
@@ -134,6 +136,7 @@ export class SkillWindow {
     this.root = el("div", "d2 skw", host);
     this.root.hidden = true;
     this.stage = el("div", "d2-stage", this.root);
+    this.stopSmoothing = smoothPanels(this.stage);
     const ui = createSkillFrame(this.stage, TH.skills.title, TH.skills.sub, () => this.close());
     this.frame = ui.frame;
     this.points = ui.points;
@@ -223,6 +226,7 @@ export class SkillWindow {
   }
 
   destroy(): void {
+    this.stopSmoothing();
     this.close();
     for (const image of this.images.values()) image.onload = null;
     this.root.remove();

@@ -1,4 +1,6 @@
-import { seatCombatStats } from "./combat-stats.ts";
+import { GROWTH } from "@upclass/shared/data/growth.ts";
+import { emptyGearTotals, type GearTotals } from "@upclass/shared/rules/gear-stats.ts";
+import { openingStats, openingClass, seatCombatStats, gearEffectsOn, GearFractions, equippedStats } from "./combat-stats.ts";
 import { noBonus, type BonusTotals } from "@upclass/shared/data/training.ts";
 // ระบบเติบโตในห้องแมพ (ทุ่งและเมืองใช้ชุดเดียวกัน) · เจ้าของไฟล์: ลูกทีม ข (14 ธ.ค. 2026)
 //
@@ -83,6 +85,22 @@ export class GrowthSeat {
   /** (G8.33 · G7.75) ค่าจากอุปกรณ์ที่สวมและใช้ได้จริง · ห้องตั้งผ่าน rooms/gear.ts syncGearBonus เท่านั้น */
   gearBonus: BonusTotals = noBonus();
   archerTrial = false;
+  worn = emptyGearTotals();
+  fractions = new GearFractions();
+
+  configureTrial(ranged: boolean, archer: boolean) {
+    this.trialRanged = ranged;
+    this.archerTrial = archer;
+    if (openingClass(this) === "mage") this.mp = this.maxMp = GROWTH.mp.max + 32;
+  }
+
+  setGear(next: GearTotals, initial = false) {
+    this.maxMp += next.mp - this.worn.mp;
+    this.mp = initial ? this.maxMp : Math.min(this.mp,this.maxMp);
+    this.worn = next;
+    this.gearBonus = {atk:next.atk,matk:next.matk,def:next.def,hp:next.hp};
+    this.fractions = new GearFractions();
+  }
   /** งานลงแต้มต่อ "ชนิด:requestId" */
   readonly jobs = new Map<string, Promise<Decided>>();
 
@@ -98,6 +116,7 @@ export class GrowthSeat {
 
   snapshot(level: number): GrowthSnapshot {
     const result = growthSnapshot({ level, jobId: this.jobId, jobLevel: this.jobLevel, jobExp: this.jobExp, mp: this.mp, maxMp: this.maxMp, record: this.record, combatLive: this.combatLive });
+    if (gearEffectsOn()) result.stats = equippedStats(this);
     result.combat = seatCombatStats(this, level);
     if (this.archerTrial) result.skillRanks = skillRanksOf(this.record.skillsLearned, ARCHER_SKILL_BOOK.values());
     return result;
@@ -210,7 +229,7 @@ async function decideGrowth(
   const level = ctx.level;
   const jobLevel = seat.jobLevel;
   if (kind === "stats") {
-    const out = await ledger.commitStats({ playerId: ctx.playerId, requestId, decide: (cur) => decideAllocate(level, cur.statsAdded, raw["add"]) });
+    const out = await ledger.commitStats({ playerId: ctx.playerId, requestId, decide: (cur) => decideAllocate(level, cur.statsAdded, raw["add"], openingStats(seat)) });
     seat.record = out.record;
     if (out.repeated) return { type: S2C.allocateStatsResult, ok: true, payload: { requestId, ok: true, added: out.applied, spent: out.spent, repeated: true } };
     const d = out.decision;

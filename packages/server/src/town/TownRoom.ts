@@ -259,9 +259,8 @@ export class TownRoom extends Room<{ state: FieldState }> {
       rt.state.mageTrial = mageTrial;
       rt.state.archerTrial = archerTrial;
       syncGear(rt.state.gear, equipped, equipmentClassOf(rt.state));
-      rt.growth.trialRanged = rangedTrial(rt.state);
-      syncGearBonus(rt.state, rt.growth);
-      rt.growth.archerTrial = !!rt.state.archerTrial;
+      rt.growth.configureTrial(rangedTrial(rt.state),!!rt.state.archerTrial);
+      syncGearBonus(rt.state, rt.growth, true);
       // (G4.20 G4.21 ทีม H) HP สูงสุดสูตรเดียวกับห้องทุ่งเสมอ: นับหัวใจเหล็ก · สวิตช์ค่าพลังเปิด = นับ VIT และอาชีพด้วย
       rt.state.hp = rt.state.maxHp = seatCombatStats(rt.growth, rt.state.level).maxHp;
     }

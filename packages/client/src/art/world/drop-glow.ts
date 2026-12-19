@@ -12,7 +12,8 @@ export type DropTier = 0 | 1 | 2 | 3;
 const TIER_OF: Readonly<Record<ItemGrade, DropTier>> = { common: 0, uncommon: 1, rare: 2, epic: 3 };
 
 /** เกรดของชนิดไอเทม → ระดับแสง · รหัสที่ไม่รู้จักหรือไม่มีเกรด = ธรรมดา */
-export function dropGlowTier(itemTypeId: string): DropTier {
+export function dropGlowTier(itemTypeId: string, grade?: string): DropTier {
+  if (grade && Object.hasOwn(TIER_OF, grade)) return TIER_OF[grade as ItemGrade];
   return TIER_OF[itemGrade(itemTypeId)] ?? 0;
 }
 

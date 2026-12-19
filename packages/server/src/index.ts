@@ -7,7 +7,7 @@ import { DEFAULT_SAVE_FILE } from "./persistence/durable-services.ts";
 import { playtestFromEnv, resolvePlaytestSaveFile, setPlaytest, withPlaytestStart } from "./playtest.ts";
 import { guardSaveOrExit, loadBetaConfigOrExit, startBetaRuntime } from "./beta/runtime.ts";
 import { betaServerSetup } from "./beta/setup.ts";
-import { combatStatsFromEnv, setCombatStats } from "./growth/combat-stats.ts";
+import { setClassTrial, combatStatsFromEnv, setCombatStats, setGearEffects } from "./growth/combat-stats.ts";
 import { setTrialClasses, trialClassesFromEnv } from "./trial-classes.ts";
 
 // (G17.7 แชมป์ ทีม F 16 ธ.ค.) โหมดจริงเปิดด้วย UPCLASS_ENV=production (npm run beta) · ค่าตั้งผิดกติกา = ไม่เปิด
@@ -22,6 +22,8 @@ setPlaytest(playtest);
 // (G4.20 ทีม H) UPCLASS_COMBAT_STATS=1: ค่าพลัง Warrior (ATK DEF HP จากเลเวล สเตตัส อาชีพ) มีผลจริง · ไม่ตั้ง = เท่าเกมวันนี้
 const combatStats = combatStatsFromEnv();
 setCombatStats(combatStats);
+setClassTrial(process.env.UPCLASS_CLASS_BALANCE === "1");
+setGearEffects(process.env.UPCLASS_COMBAT_STATS === undefined || combatStats);
 // (G18.29 ทีม H) UPCLASS_TRIAL_CLASSES=1: รับ Mage และ Archer ทดลองบนเซิร์ฟเวอร์จริงด้วย (ไม่ให้ของโหมดทดลอง) · ไม่ตั้ง = Warrior อย่างเดียว
 const trialClasses = trialClassesFromEnv();
 setTrialClasses(trialClasses);

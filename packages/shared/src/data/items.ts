@@ -1,3 +1,4 @@
+import { FOREST_ITEMS } from "./forest-loot.generated.ts";
 // ชนิดของที่ดรอปได้ในวง 1 · เจ้าของไฟล์: ลูกทีม ก
 // ชื่อเป็นชื่อชั่วคราว ไอคอนและภาพรอเจ้าของอนุมัติงานของ Codex
 
@@ -95,6 +96,7 @@ export interface ItemTypeDef {
 }
 
 export const ITEM_TYPES: Readonly<Record<string, ItemTypeDef>> = {
+  ...Object.fromEntries(FOREST_ITEMS.map(({id:itemTypeId,name,maxStack,grade})=>[itemTypeId,{itemTypeId,name,maxStack,grade}])),
   ...Object.fromEntries(TRAINING.map(({ id, name }) => [id, { itemTypeId: id, name, maxStack: 1 }])),
   [ITEM.leafStaff]: { itemTypeId: ITEM.leafStaff, name: "คทาหยดใบอ่อน", maxStack: 1 },
   [ITEM.acornBow]: { itemTypeId: ITEM.acornBow, name: "ธนูปีกด้วงลูกโอ๊ก", maxStack: 1 },

@@ -122,14 +122,14 @@ export class MageArt {
     if (!calm && p.hurt && now-p.hurt.time < .1) ctx.filter = "brightness(1.45)";
     const outfit03 = outfitLayers(img,p.rigBits);
     if (outfit03?.book) hug(r);
-    if (outfit03?.staff) r.crystal = focus(r);
+    if (outfit03?.staff) r.crystal = (outfit03.focus ?? focus)(r);
     draw(ctx,{outfit03,face:img.idle,parts:img.rig,shield:img.wolfShield,shadow:img.shadow},"mage",kit,r,0,0,scale/UNIT,side);
     if (body.cast && r.crystal) {
       ctx.scale(side*scale/UNIT,scale/UNIT);
       charge(ctx,r,ms,calm);
       // Use the exact release frame even if the last painted frame was early.
       const release = skeleton({kit,moving,time:now*1000,gait:"jog",walked:body.walked,cast:true},500);
-      const tip = outfit03?.staff ? focus(release) : release.tip;
+      const tip = outfit03?.staff ? (outfit03.focus ?? focus)(release) : release.tip;
       if (tip) body.tip = { x:p.wx+side*tip.x*scale, y:p.wy+tip.y*scale };
     }
     ctx.restore();

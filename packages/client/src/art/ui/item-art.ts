@@ -1,3 +1,4 @@
+import { forestIcons } from "./forest-icons.ts";
 import { trainingOf } from "@upclass/shared/data/training.ts";
 // ไอคอนไอเทม V93 ของ Codex (art/final/items-v93 · approved 13 ธ.ค. 2026) · ลูกทีม ค รอบ 12
 // คัดด้วย tools/sync-visual-v93.mjs → public/art/v93/items/ (ไบต์ตรงต้นฉบับ ดู SOURCE.json)
@@ -64,6 +65,7 @@ export type ItemIconPick = { kind: "art"; url: string } | { kind: "coin" } | { k
  * ไม่มีภาพ: มีข้อมูลไอเทมจริง (known) = ป้าย unknown ของ V97 · ไม่มีข้อมูล = วงกลมเส้นประ (ไม่ใช้ป้ายแทนช่องว่างหรือของที่มีภาพ)
  */
 export function pickItemIcon(itemTypeId: string | undefined, size: number, prefer?: 48 | 64, known: (id: string) => boolean = (id) => id in ITEM_TYPES): ItemIconPick {
+  if(itemTypeId && Object.hasOwn(forestIcons,itemTypeId))return {kind:"art",url:forestIcons[itemTypeId]!};
   if (itemTypeId === ITEM.coin) return { kind: "coin" };
   const art = itemTypeId ? ITEM_ART_FILES[itemTypeId] : undefined;
   if (!art) {
@@ -100,6 +102,7 @@ export const EXTRA_ITEM_CONTENT: Readonly<Record<string, number>> = {
  * (G6.23) เพิ่มยาและอุปกรณ์ (v93-extra ภาพ 256 เดียวกับในกระเป๋า) และของดรอปทุ่งใบอ่อน · ก่อนหน้านี้ทุกอย่างนอกจากเยลลี่ตกพื้นเป็นภาพวุ้น
  */
 export function itemWorldArt(itemTypeId: string): { url: string; content: number } | undefined {
+  if(Object.hasOwn(forestIcons,itemTypeId))return {url:forestIcons[itemTypeId]!,content:.87};
   const art = ITEM_ART_FILES[itemTypeId];
   if (art) return { url: ITEM_ART + art.world, content: art.content };
   const extra = Object.hasOwn(EXTRA_ITEM_ICONS, itemTypeId) ? EXTRA_ITEM_ICONS[itemTypeId] : undefined;

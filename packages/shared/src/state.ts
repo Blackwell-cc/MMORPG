@@ -88,6 +88,7 @@ export interface MonsterView {
 }
 
 export interface DropView {
+  grade?: string;
   id: string;
   itemTypeId: string;
   qty: number;

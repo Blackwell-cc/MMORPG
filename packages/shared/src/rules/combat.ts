@@ -168,6 +168,12 @@ export function topDamagePlayer(shares: readonly DamageShare[]): string | null {
  * ปาร์ตี้แบบของใครของมัน: สมาชิกแต่ละคนเรียกครั้งละตัว จึงได้คนละไม่เกิน 1 ชิ้น
  */
 export function rollDrops(table: readonly DropChance[], rng: Rng): DropSpec[] {
+  // Hollowwood: a single exclusive draw for the two relics, then rarest ordinary success.
+  if (table[0]?.itemTypeId.startsWith("hw-")) {
+    let roll = rng();
+    for(const r of table) if(r.pool==="mapRare" && (roll-=r.chance)<0) return [{itemTypeId:r.itemTypeId,qty:1}];
+    table=table.filter(r=>r.pool!=="mapRare");
+  }
   let pick: DropChance | undefined;
   for (const row of table) {
     if (rng() >= row.chance) continue;
