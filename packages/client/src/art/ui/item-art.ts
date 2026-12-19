@@ -68,7 +68,7 @@ export function pickItemIcon(itemTypeId: string | undefined, size: number, prefe
     // (อุปกรณ์/ยา) ภาพที่คัดมือไว้ก่อน · ไม่มีทั้งคู่: รหัสที่มีข้อมูลจริง = ป้าย unknown ของ V97 · ไม่มีข้อมูล = วงกลมเส้นประ
     const extra = itemTypeId && Object.hasOwn(EXTRA_ITEM_ICONS, itemTypeId) ? EXTRA_ITEM_ICONS[itemTypeId] : undefined;
     if (extra) return { kind: "art", url: extra };
-    // (G6.23 ทดลองเล่น) ของดรอปทุ่งใบอ่อน 23 ภาพ + ป้ายชั่วคราว 3 ชิ้น (art/ui/youngleaf-icons.ts)
+    // (G6.23 ทดลองเล่น) ของดรอปทุ่งใบอ่อน 26 ภาพ PNG (art/ui/youngleaf-icons.ts)
     const leaf = youngleafArt(itemTypeId);
     if (leaf) return { kind: "art", url: leaf.url };
   }

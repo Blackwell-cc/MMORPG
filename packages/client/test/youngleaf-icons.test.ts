@@ -16,13 +16,12 @@ const pub = (p: string) => `${root}packages/client/public/${p}`;
 const sha = (b: Buffer) => createHash("sha256").update(b).digest("hex");
 const types = (pairs: Record<string, string>) => Object.fromEntries(Object.entries(pairs).map(([id, name]) => [id, { itemTypeId: id, name, maxStack: 99 }]));
 
-test("ครบ 26 ชื่อ: ภาพจริง 23 + ป้ายชั่วคราว 3 (ของที่ยังไม่มีภาพ)", () => {
+test("ครบ 26 ชื่อ มีไฟล์ PNG ต่างกันทุกชิ้น", () => {
   assert.equal(YOUNGLEAF_ICON_LABELS.length, 26);
   const t = types(Object.fromEntries(YOUNGLEAF_ICON_LABELS.map((l, i) => [`mat.x${i}`, l])));
   const arts = YOUNGLEAF_ICON_LABELS.map((_, i) => youngleafArt(`mat.x${i}`, t));
-  assert.equal(arts.filter((a) => a && !a.temporary).length, 23);
-  const temp = YOUNGLEAF_ICON_LABELS.filter((_, i) => arts[i]?.temporary);
-  assert.deepEqual(temp.sort(), ["เปลือกลูกโอ๊ก", "เศษกระดองหิน", "เศษผ้าเก่า"].sort());
+  assert.equal(new Set(arts.map((a) => a?.url)).size, 26);
+  for (const a of arts) assert.ok(a?.url.endsWith(".png"));
   for (const a of arts) assert.ok(a && a.content > 0.5 && a.content <= 1);
 });
 
@@ -35,17 +34,24 @@ test("จับคู่ด้วยชื่อไทยในข้อมู�
   assert.equal(youngleafArt(undefined, t), undefined);
   // ชื่อที่ตรงกับคุณสมบัติของวัตถุ (toString) ไม่ทำให้พัง
   assert.equal(youngleafArt("toString", t), undefined);
-  assert.ok(youngleafArt("mat.crab", types({ "mat.crab": "เศษกระดองหิน" }))?.url.startsWith("data:image/svg+xml"));
+  assert.equal(youngleafArt("mat.crab", types({ "mat.crab": "เศษกระดองหิน" }))?.url, YOUNGLEAF_ICON_BASE + "shell-shard.png");
 });
 
-test("ไอเทมทุ่งใบอ่อน 26 รหัสของทีม ข มีภาพครบ (ป้ายชั่วคราว 3) · บนพื้นและในกระเป๋า · แท็บถูก", () => {
+test("ไอเทมทุ่งใบอ่อน 26 รหัสของทีม ข มีภาพครบ · บนพื้น ในกระเป๋าและร้าน · แท็บถูก", () => {
   assert.equal(MEADOW_LOOT_ITEM_IDS.length, 26);
-  const temp = MEADOW_LOOT_ITEM_IDS.filter((id) => youngleafArt(id)?.temporary);
-  assert.deepEqual([...temp].sort(), ["meadow.acorn-husk", "meadow.old-cloth", "meadow.shell-shard"]);
+  for (const key of ["acorn-husk", "old-cloth", "shell-shard"]) {
+    const url = YOUNGLEAF_ICON_BASE + key + ".png";
+    const icon = readFileSync(pub(url.slice(1)));
+    assert.equal(sha(icon), sha(readFileSync(root + "art/final/meadow-materials/png/" + key + ".png")));
+    assert.equal(icon.readUInt32BE(16), 256);
+    assert.equal(icon.readUInt32BE(20), 256);
+    assert.deepEqual(itemWorldArt("meadow." + key), { url, content: contentHeight(icon) });
+  }
   for (const id of MEADOW_LOOT_ITEM_IDS) {
     const art = youngleafArt(id);
     assert.ok(art, id);
-    assert.deepEqual(pickItemIcon(id, 64), { kind: "art", url: art.url }, id);
+    assert.deepEqual(pickItemIcon(id, 48, 48), { kind: "art", url: art.url }, id);
+    assert.deepEqual(pickItemIcon(id, 48, 64), { kind: "art", url: art.url }, id);
     assert.deepEqual(itemWorldArt(id), { url: art.url, content: art.content }, id);
     assert.equal(v88CategoryOf(id), id === "ring.amber" ? "gear" : "drop", id);
   }
@@ -55,7 +61,7 @@ test("ไอเทมทุ่งใบอ่อน 26 รหัสของท�
 
 test("ไฟล์ภาพในเกมตรง sha256 ใน SOURCE.json ของเครื่องมือคัด", () => {
   const src = JSON.parse(readFileSync(`${root}packages/client/src/art/world/codex/youngleaf/SOURCE.json`, "utf8")) as { images: { served: string; sha256: string }[] };
-  assert.equal(src.images.length, 24, "แผ่นภาพ 1 + ไอคอน 23");
+  assert.equal(src.images.length, 27, "แผ่นภาพ 1 + ไอคอน 26");
   for (const i of src.images) {
     assert.ok(existsSync(pub(i.served)), i.served);
     assert.equal(sha(readFileSync(pub(i.served))), i.sha256, i.served);
