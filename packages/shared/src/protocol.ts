@@ -6,6 +6,7 @@
 // เจ้าของไฟล์: หัวหน้า ลูกทีมเพิ่มช่องใหม่ได้เท่านั้น ห้ามลบหรือเปลี่ยนชื่อ และต้องเขียนบอกในรายงาน
 
 import type { ItemStack, QuestRecord, StatBlock, StatId } from "./services.ts";
+import type { TutorialConfirmStep, TutorialStepId, TutorialTarget } from "./data/tutorial.ts";
 
 /** ตัวเลือกตอนเข้าห้อง */
 export interface JoinOptions {
@@ -82,6 +83,8 @@ export const C2S = {
   storageWithdraw: "storageWithdraw",
   /** (แชมป์ เพิ่ม 16 ธ.ค. G1.2) ตั้งชื่อตัวละครครั้งแรก (ปุ่ม "เริ่มผจญภัย") · คำตอบ S2C.nameResult · ดู ChooseNameMessage · เมืองและทุ่ง */
   chooseName: "chooseName",
+  /** (G10.2 แชมป์ 16 ธ.ค.) บทสอน: ยืนยันสมัครหรือส่งเควสที่เจ้าหน้าที่กิลด์ · คำตอบ S2C.tutorialResult · ดู TutorialConfirmMessage · เมืองเท่านั้น */
+  tutorialConfirm: "tutorialConfirm",
   /** (แชมป์ เพิ่ม 16 ธ.ค. G11.4) ส่งข้อความแชต · คำตอบ S2C.chatResult · ดู ChatSendMessage ใน chat.ts · เมืองและทุ่ง */
   chatSend: "chatSend",
   /** (แชมป์ เพิ่ม 16 ธ.ค. G11.5) บล็อก/ปลดบล็อกผู้เล่น · คำตอบ S2C.chatBlocks · ดู ChatBlockMessage */
@@ -384,6 +387,10 @@ export const S2C = {
   nameRequired: "nameRequired",
   /** (แชมป์ เพิ่ม 16 ธ.ค. G1.2) คำตอบของ C2S.chooseName · ดู NameResult */
   nameResult: "nameResult",
+  /** (G10.2 แชมป์ 16 ธ.ค.) สถานะบทสอนของผู้เล่นคนนี้ ส่งตอนเข้าห้อง ต่อใหม่ และทุกครั้งที่ขั้นหรือตัวนับเปลี่ยน · ดู TutorialEvent */
+  tutorial: "tutorial",
+  /** (G10.2 แชมป์ 16 ธ.ค.) คำตอบของ C2S.tutorialConfirm · ดู TutorialResult */
+  tutorialResult: "tutorialResult",
   /** (แชมป์ เพิ่ม 16 ธ.ค. G11.4) ข้อความแชตที่ส่งถึงเรา (รวมข้อความของเราเอง) · ดู ChatEvent */
   chat: "chat",
   /** (แชมป์ เพิ่ม 16 ธ.ค. G11.4) คำตอบของ C2S.chatSend · ดู ChatResult */
@@ -1018,6 +1025,65 @@ export interface TransferEvent {
 /** (ลูกทีม ข เพิ่ม 12 ธ.ค.) ความคืบหน้าภารกิจทุกรายการ ชื่อและคำอธิบายอ่านจาก QUESTS ใน data/quests.ts */
 export interface QuestEvent {
   quests: QuestRecord[];
+}
+
+// ---------- (G10.2 แชมป์ 16 ธ.ค.) บทสอนต่อกัน 9 ขั้น (ลำดับ G10-c1 / V109b · รูปข้อความตามที่ลูกทีม ค เสนอ G10.12) ----------
+// ขั้นและจุดหมายอยู่ใน data/tutorial.ts (TUTORIAL_STEPS) · เซิร์ฟเวอร์นับทุกขั้นจากรายการที่ยืนยันแล้ว (สวม ซื้อ ย้ายแมพ ล่า เก็บ ขาย)
+// ข้อความจากเครื่องผู้เล่นมีแค่ C2S.tutorialConfirm (สมัคร ส่งเควส) · การเดินถึงจุดหมายไม่ทำรายการแทนผู้เล่น
+// ไม่ได้รับ S2C.tutorial เลย = เซิร์ฟเวอร์นี้ไม่มีบทสอน (ไม่แสดงตัวติดตาม) · ภารกิจแรก first-steps ยังส่งใน S2C.quest ตามเดิม
+
+/** สถานะบทสอนของผู้เล่นคนนี้ ตามที่บันทึกไว้ (ถึงผู้เล่นคนนั้นคนเดียว) */
+export interface TutorialEvent {
+  /** ขั้นปัจจุบัน · "done" = จบแล้ว */
+  step: TutorialStepId | "done";
+  /** ลำดับขั้น 0 ถึง totalSteps (เท่ากับ totalSteps = จบ) · ตัวติดตามแสดง stepIndex + 1 / totalSteps */
+  stepIndex: number;
+  totalSteps: number;
+  /** ทำไปแล้วกี่ครั้งในขั้นนี้ (ล่า 2 จาก 3) · ขั้นทำครั้งเดียว 0 */
+  progress: number;
+  /** เท่ากับ goal ใน TUTORIAL_STEPS · ขั้นทำครั้งเดียว 1 · จบแล้ว 0 */
+  goal: number;
+  /** จุดหมายของขั้นปัจจุบัน (ปุ่มนำทาง) · null = จบแล้ว */
+  target: TutorialTarget | null;
+  /** มีเฉพาะข้อความที่ส่งทันทีหลังส่งเควสสำเร็จ = แสดงธง A ครั้งเดียว · เข้าใหม่หรือต่อใหม่ภายหลังไม่มี */
+  justFinished?: true;
+  /**
+   * (V109c) มีเฉพาะข้อความที่ส่งทันทีหลังผ่านขั้น: ยอดสุดท้ายของขั้นที่เพิ่งผ่าน เรียงตามลำดับ (แสดง "✓ ชื่อขั้น n/n")
+   * ปกติ 1 รายการ · ล่าครบตอนมีเยลลี่แล้ว = 2 รายการ (hunt-slime แล้ว collect-loot) · ซื้อ/ขาย progress = จำนวนชิ้นของรายการนั้น (เกิน goal ได้)
+   */
+  passed?: TutorialPassed[];
+}
+
+/** ยอดของขั้นที่เพิ่งผ่าน (V109c) */
+export interface TutorialPassed {
+  step: TutorialStepId;
+  progress: number;
+  goal: number;
+}
+
+/** ยืนยันขั้นที่ต้องกดกับเจ้าหน้าที่กิลด์ (ต้องอยู่ในระยะ TALK_RANGE) · ปิดหน้าต่างโดยไม่ยืนยัน = ไม่ส่ง */
+export interface TutorialConfirmMessage {
+  requestId: string;
+  step: TutorialConfirmStep;
+}
+
+/**
+ * เหตุที่ยืนยันไม่สำเร็จ (ไม่มีอะไรเปลี่ยน) · wrong-step: ยังไม่ถึงขั้นนี้ · too-far: ไกลเจ้าหน้าที่เกิน TALK_RANGE
+ * bag-full: กระเป๋าไม่มีที่ให้ของรางวัล · transferring: ได้ตั๋วย้ายแมพแล้ว · unavailable: เซิร์ฟเวอร์ไม่มีบทสอน · save-error: บันทึกไม่สำเร็จ ส่งใหม่ได้
+ */
+export type TutorialConfirmFailReason = "wrong-step" | "too-far" | "bag-full" | "transferring" | "unavailable" | "save-error";
+
+/**
+ * คำตอบ C2S.tutorialConfirm · ok = ขั้นนี้ผ่านแล้ว (ตอนนี้ หรือผ่านไปก่อนแล้วจากคำขอเดิม/อีกหน้าต่าง ไม่ให้รางวัลซ้ำ)
+ * inventory มีเมื่อคำขอนี้ได้รางวัล (สมัคร: ดาบและเงิน) · ตามด้วย S2C.tutorial ขั้นใหม่ทุกครั้งที่ ok
+ * ข้อความผิดรูป (requestId หรือ step ผิด) ตอบ S2C.rejected bad-request แทน · ในทุ่งตอบ S2C.rejected not-here
+ */
+export interface TutorialResult {
+  requestId: string;
+  step: TutorialConfirmStep;
+  ok: boolean;
+  reason?: TutorialConfirmFailReason;
+  inventory?: InventorySnapshot;
 }
 
 // ---------- (ลูกทีม ข เพิ่ม 12 ธ.ค. รอบ 2) เข้าห้องผิด / ตัวละครย้ายห้อง ----------

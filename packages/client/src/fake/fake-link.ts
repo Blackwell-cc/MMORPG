@@ -74,6 +74,25 @@ import { STORAGE_NPC_ID } from "@upclass/shared/data/storage.ts";
 import { FakeStorage } from "./fake-storage.ts";
 import type { ChooseNameMessage, NameResult } from "../net/name-protocol.ts";
 import { NAME_MAX_DEFAULT, normalizePlayerName, playerNameProblem } from "../logic/player-name.ts";
+import type { TutorialConfirmMessage, TutorialEvent, TutorialResult, TutorialStepId, TutorialTarget } from "../net/tutorial-protocol.ts";
+import { TUTORIAL_ORDER } from "../logic/tutorial.ts";
+
+/** (แชมป์ G10.19) ?tutorial=1 จำลองข้อความบทสอนไว้ตรวจหน้าจอเท่านั้น · โหมดนี้ไม่มีเมือง ขั้นอื่นเลื่อนด้วย fakeTutorialStep */
+const FAKE_TUTORIAL = new URLSearchParams(globalThis.location?.search ?? "").get("tutorial") === "1";
+// (G10.19) ล่า 3 ตัวเท่าเซิร์ฟเวอร์ (9 ของ V109c ยังไม่อนุมัติ) · ซื้อยา/ขายของชี้ NPC ตามทีม ก ให้เห็น ! เหนือหัว
+const FAKE_TUTORIAL_GOAL: Partial<Record<TutorialStepId, number>> = { "hunt-slime": 3 };
+const FAKE_TUTORIAL_TARGET: Partial<Record<TutorialStepId, TutorialTarget>> = {
+  "join-guild": { kind: "npc", mapId: "town-01", npcId: "guild-clerk" },
+  "hunt-slime": { kind: "monster", mapId: "meadow-01", typeId: "slime.leaf" },
+  "sell-loot": { kind: "npc", mapId: "town-01", npcId: "town-buyer" },
+  "report-guild": { kind: "npc", mapId: "town-01", npcId: "guild-clerk" },
+};
+/** รูปเดียวกับเซิร์ฟเวอร์ G10.2 (claude/tutorial-chain) */
+function fakeTutorialEvent(step: TutorialStepId | "done", progress = 0, justFinished = false): TutorialEvent {
+  const total = TUTORIAL_ORDER.length;
+  if (step === "done") return { step, stepIndex: total, totalSteps: total, progress: 0, goal: 0, target: null, ...(justFinished ? { justFinished: true as const } : {}) };
+  return { step, stepIndex: TUTORIAL_ORDER.indexOf(step), totalSteps: total, progress, goal: FAKE_TUTORIAL_GOAL[step] ?? 1, target: FAKE_TUTORIAL_TARGET[step] ?? null };
+}
 
 const SELF = "fake-self";
 const SELF_ID = "player-self";
@@ -991,6 +1010,7 @@ export class FakeLink implements GameLink {
       this.deliver(() => this.emitter.emit("inventory", { stacks: this.server.inventory() }));
       this.deliver(() => this.emitter.emit("growth", this.server.growthView()));
       this.sendNameRequired();
+      if (FAKE_TUTORIAL) this.deliver(() => this.emitter.emit("tutorial", { ...this.tutorialState }));
     }, this.opts.lagMs + 150);
     this.lastTickAt = performance.now();
     this.timer = setInterval(() => {
@@ -1006,6 +1026,7 @@ export class FakeLink implements GameLink {
         // (ลูกทีม ข 14 ธ.ค.) เซิร์ฟเวอร์จริงส่ง S2C.growth ซ้ำตอนต่อใหม่
         this.deliver(() => this.emitter.emit("growth", this.server.growthView()));
         this.sendNameRequired();
+        if (FAKE_TUTORIAL) this.deliver(() => this.emitter.emit("tutorial", { ...this.tutorialState }));
       }
     }, SERVER_TICK_MS);
   }
@@ -1101,6 +1122,45 @@ export class FakeLink implements GameLink {
 
   sendLearnSkills(msg: LearnSkillsMessage): boolean {
     return this.toServer(() => this.server.growthRequest("skills", msg));
+  }
+
+  // ---------- (แชมป์ G10.19) บทสอนจำลอง ----------
+  private tutorialState: TutorialEvent = fakeTutorialEvent("join-guild");
+  private readonly tutorialAnswers = new Map<string, TutorialResult>();
+  /** จำนวนครั้งที่ยืนยันสำเร็จจริง (ส่งซ้ำ requestId เดิมไม่นับ) */
+  tutorialGrants = 0;
+
+  sendTutorialConfirm(msg: TutorialConfirmMessage): boolean {
+    if (!FAKE_TUTORIAL || this._status !== "connected") return false;
+    this.deliver(() => {
+      let r = this.tutorialAnswers.get(msg.requestId);
+      if (!r) {
+        let finished = false;
+        if (msg.step === this.tutorialState.step) {
+          r = { requestId: msg.requestId, step: msg.step, ok: true };
+          this.tutorialGrants += 1;
+          finished = msg.step === "report-guild";
+          this.tutorialState = fakeTutorialEvent(finished ? "done" : "go-field");
+        } else r = { requestId: msg.requestId, step: msg.step, ok: false, reason: "wrong-step" };
+        this.tutorialAnswers.set(msg.requestId, r);
+        this.emitter.emit("tutorialResult", { ...r });
+        // ข้อความสดหลังผ่านขั้นมี passed (ทีม ก G10.19) · ส่งซ้ำ/ต่อใหม่ไม่มี
+        const live = finished ? fakeTutorialEvent("done", 0, true) : { ...this.tutorialState };
+        this.emitter.emit("tutorial", r.ok ? { ...live, passed: [{ step: msg.step, progress: 1, goal: 1 }] } : live);
+        return;
+      }
+      // requestId เดิม: ผลเดิม ไม่ให้ซ้ำ
+      this.emitter.emit("tutorialResult", { ...r });
+      this.emitter.emit("tutorial", { ...this.tutorialState });
+    });
+    return true;
+  }
+
+  /** ตรวจหน้าจอ: เลื่อนบทสอนไปขั้นที่ต้องการ (เหมือนเซิร์ฟเวอร์ยืนยันการกระทำของขั้นก่อน) */
+  fakeTutorialStep(step: TutorialStepId | "done", progress = 0, passed?: TutorialEvent["passed"]): void {
+    this.tutorialState = fakeTutorialEvent(step, progress);
+    const live = step === "done" ? fakeTutorialEvent("done", 0, true) : { ...this.tutorialState };
+    this.emitter.emit("tutorial", passed ? { ...live, passed } : live);
   }
 
   /** (ยา MP · ลูกทีม ข 14 ธ.ค.) ใช้ยา HP/MP จำลอง (กติกาเดียวกับห้องทุ่ง) · เริ่มมียาในกระเป๋าเพราะโหมดนี้ไม่มีร้าน */

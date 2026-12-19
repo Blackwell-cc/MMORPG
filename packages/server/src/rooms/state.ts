@@ -38,6 +38,7 @@ export const PlayerState = schema({
 export type PlayerState = SchemaType<typeof PlayerState>;
 
 export const MonsterState = schema({
+  level: t.number().default(1),
   id: t.string().default(""),
   typeId: t.string().default(""),
   x: t.number().default(0),

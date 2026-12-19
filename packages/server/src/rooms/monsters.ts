@@ -135,6 +135,7 @@ export class MonsterBrain {
   ) {
     this.state.id = id;
     this.state.typeId = def.typeId;
+    this.state.level=def.level??1;
     this.reset(host);
   }
 

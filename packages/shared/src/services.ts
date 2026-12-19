@@ -45,6 +45,9 @@ export interface GrowthRecord {
 
 export interface DropSpec {
   quality?: import("./data/meadow-quality.ts").Quality;
+  /** Server-only stable tutorial entitlement. */
+  persistentId?: string;
+  exclusive?: boolean;
   itemTypeId: string;
   qty: number;
   /**

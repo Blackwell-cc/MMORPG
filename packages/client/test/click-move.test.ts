@@ -349,3 +349,36 @@ test("meadow bridge with the server a tick or two behind: the server body also g
   }
   assert.deepEqual(bad, [], `${bad.length}/${runs} stuck`);
 });
+
+// (G10.20) ตัวนำทางบทสอนต้องรู้ว่าบันทึกไหนคือการเดินของตัวเอง: walking = ตัวเดียวกับที่ onStop ส่งตอนหยุด
+test("walking is the record of the walk in progress, the same object onStop delivers; a refused click never becomes it", () => {
+  const mover = new ClickMover({ radius: R });
+  mover.setWorld(wall);
+  const stops: unknown[] = [];
+  mover.onStop = (rec) => stops.push(rec);
+  const from = { x: 200, y: 200 };
+  const idle = mover.walking;
+  assert.equal(idle, undefined);
+  assert.equal(mover.start(from, { x: 300, y: 210 }, 1_000), true);
+  const mine = mover.walking;
+  assert.ok(mine);
+  assert.equal(mine.at, 1_000);
+  // คลิกใหม่ระหว่างเดิน: การเดินเดิมหยุดด้วย replaced และ walking เปลี่ยนเป็นการเดินใหม่
+  assert.equal(mover.start(from, { x: 250, y: 400 }, 1_100), true);
+  assert.equal(stops.length, 1);
+  assert.equal(stops[0], mine, "onStop delivers the very record walking returned");
+  assert.equal(mine.stop, "replaced");
+  const second = mover.walking;
+  assert.ok(second && second !== mine && second.at === 1_100);
+  walk(wall, mover, from, 1_100);
+  assert.equal(stops.at(-1), second);
+  assert.equal(second.stop, "arrived");
+  const after = mover.walking;
+  assert.equal(after, undefined, "nothing in progress after it stops");
+  // คลิกที่หาทางไม่ได้: อยู่ใน log แต่ไม่ใช่การเดินที่กำลังเดิน
+  mover.setWorld(boxed);
+  assert.equal(mover.start({ x: 750, y: 750 }, { x: 100, y: 100 }, 2_000), false);
+  assert.equal(mover.log.at(-1)!.stop, "no-route");
+  const refused = mover.walking;
+  assert.equal(refused, undefined);
+});

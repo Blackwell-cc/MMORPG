@@ -3,11 +3,12 @@
 // coord/map-ui-v71.md และภาพผู้พูดตาม coord/visual-handoff-v72.md · ขนาดและตำแหน่งคัดจากเดโมของ Codex
 // (previews/quest-ui-v71/demo.html, previews/journey-v73/{quest,travel}) อักษรทุกตัววางด้วยโค้ด
 // แผงเหล่านี้แสดงอย่างเดียว ข้อความบทพูดมาจากเซิร์ฟเวอร์ (S2C.interaction) ความคืบหน้าภารกิจมาจาก S2C.quest
-import { ensureHudStyle } from "../art/hud/assets.ts";
+import { storyPortrait } from "../logic/quest-dialogue.ts";
+import { HUD_ASSETS, ensureHudStyle } from "../art/hud/assets.ts";
 import { TH } from "../logic/text-th.ts";
 import type { TrackerLine } from "../logic/town.ts";
 import { portraitPlacement, PORTRAIT_CANVAS } from "../logic/npc-idle.ts";
-import { paintLitePortrait } from "../art/world/npc-lite.ts";
+import { NPC_LITE_ROOT, paintLitePortrait } from "../art/world/npc-lite.ts";
 import type { SpeakerArt } from "../view/renderer.ts";
 import { borderImage, MAP_BADGES, MAP_UI, mapUiArt, QUEST_UI, questArt } from "../art/ui/v71-art.ts";
 
@@ -68,6 +69,9 @@ export class TalkDialog {
   private readonly nextLabel: HTMLSpanElement;
   private readonly page: HTMLSpanElement;
   private readonly hint: HTMLSpanElement;
+  /** (แชมป์ G10.19) ปุ่มยืนยันในบรรทัดสุดท้าย (รับเควส / ส่งเควส) · ปิดเฉย ๆ ไม่ยืนยันอะไร */
+  private readonly actBtn: HTMLButtonElement;
+  private action?: { label: string; onPress: () => void };
   private readonly portrait: HTMLCanvasElement;
   private readonly portraitCtx: CanvasRenderingContext2D | null;
   private lines: string[] = [];
@@ -79,7 +83,9 @@ export class TalkDialog {
   private speakerNpc = "";
   private portraitPaints = 0;
 
-  constructor(host: HTMLElement) {
+  private storyKey = "";
+
+  constructor(host: HTMLElement, private readonly playerPortrait?: () => string | undefined) {
     ensureHudStyle();
     ensurePanelStyle();
     this.root = el("section", "tdlg v71-skin", host);
@@ -109,13 +115,22 @@ export class TalkDialog {
     this.nextBtn.style.setProperty("--skin-pressed", borderImage(questArt(QUEST_UI.nextPressed), QUEST_UI.nextPressed.nineSlice));
     this.nextLabel = el("span", "", this.nextBtn);
     this.nextBtn.addEventListener("click", () => this.next());
+    this.actBtn = el("button", "tdlg-act", foot);
+    this.actBtn.type = "button";
+    this.actBtn.hidden = true;
+    this.actBtn.addEventListener("click", () => {
+      const a = this.action;
+      this.close();
+      a?.onPress();
+    });
   }
 
   get isOpen(): boolean {
     return !this.root.hidden;
   }
 
-  open(npcId: string, name: string, lines: readonly string[]): void {
+  open(npcId: string, name: string, lines: readonly string[], action?: { label: string; onPress: () => void }): void {
+    this.action = action;
     if (npcId !== this.speakerNpc) {
       this.clearSpeaker();
       this.speakerNpc = "";
@@ -130,7 +145,7 @@ export class TalkDialog {
 
   /** ยังต้องหาภาพผู้พูดของคนที่คุยอยู่ (ฉากถามทุกเฟรมจนได้คำตอบ) */
   get needsSpeaker(): boolean {
-    return this.isOpen && this.speakerNpc !== this.npcId;
+    return this.isOpen && !this.storyKey && this.speakerNpc !== this.npcId;
   }
 
   private clearSpeaker(): void {
@@ -184,10 +199,12 @@ export class TalkDialog {
   close(): void {
     this.root.hidden = true;
     this.npcId = "";
+    this.action = undefined;
   }
 
-  read(): { open: boolean; npcId: string; name: string; line: string; index: number; count: number; speaker: string; portraitPaints: number; portraitInk: number } {
+  read(): { open: boolean; npcId: string; name: string; line: string; index: number; count: number; speaker: string; portraitPaints: number; portraitInk: number; action: string } {
     return {
+      action: this.actBtn.hidden ? "" : (this.actBtn.textContent ?? ""),
       open: this.isOpen,
       npcId: this.npcId,
       name: this.name.textContent ?? "",
@@ -201,6 +218,7 @@ export class TalkDialog {
   }
 
   destroy(): void {
+    this.close();
     this.root.remove();
   }
 
@@ -218,7 +236,54 @@ export class TalkDialog {
     }
   }
 
+  private paintStory(line: string): void {
+    const face = storyPortrait(line);
+    this.storyKey = face?.name ?? "";
+    if (!face) {
+      if (this.speakerKey.startsWith("story:")) {
+        this.clearSpeaker();
+        this.speakerNpc = "";
+      }
+      return;
+    }
+    const key = "story:" + face.name;
+    if (key === this.speakerKey) return;
+    this.clearSpeaker();
+    this.speakerNpc = "";
+    const player = face.sprite === "player";
+    const url = player ? this.playerPortrait?.() ?? HUD_ASSETS.hero.url
+      : face.sprite === "crest" ? questArt(QUEST_UI.crest)
+      : NPC_LITE_ROOT + "portraits/" + face.sprite + ".webp";
+    const image = new Image();
+    image.onload = () => {
+      // A delayed image must never replace the next speaker after paging.
+      const c = this.portraitCtx;
+      if (!c || !this.isOpen || this.storyKey !== face.name || this.speakerKey === key) return;
+      this.clearSpeaker();
+      const { width, height } = this.portrait;
+      c.save();
+      c.imageSmoothingQuality = "high";
+      if (face.sprite === "crest") c.drawImage(image, 47, 64, 160, 160);
+      else if (player) {
+        const w = width * 1.18;
+        c.drawImage(image, (width - w) / 2, 0, w, w * image.height / image.width);
+      } else {
+        if (face.name === "เซน") c.filter = "brightness(0.42) saturate(0.55)";
+        c.drawImage(image, 0, 0, width, height);
+      }
+      c.restore();
+      this.speakerKey = key;
+      this.portraitPaints++;
+    };
+    image.onerror = () => {
+      image.onerror = null;
+      if (this.isOpen && this.storyKey === face.name) image.src = questArt(QUEST_UI.crest);
+    };
+    image.src = url;
+  }
+
   private show(): void {
+    this.paintStory(this.lines[this.index] ?? "");
     this.text.textContent = this.lines[this.index] ?? "";
     const last = this.index + 1 >= this.lines.length;
     this.nextLabel.textContent = last ? TH.town.close : `${TH.town.next}  ▸`;
@@ -226,6 +291,12 @@ export class TalkDialog {
     this.hint.replaceChildren();
     keyChip(this.hint);
     this.hint.append(last ? TH.town.dialogHintLast : TH.town.dialogHintNext);
+    const act = last ? this.action : undefined;
+    this.actBtn.hidden = !act;
+    if (act) {
+      this.actBtn.textContent = act.label;
+      this.actBtn.focus({ preventScroll: true });
+    }
   }
 }
 
@@ -452,6 +523,10 @@ export function ensurePanelStyle(): void {
 .tdlg-page{font-size:15px;font-weight:600}
 .tdlg-hint{display:flex;align-items:center}
 .tdlg-next{cursor:pointer;border:0;background:none;padding:0;width:120px;height:40px;display:grid;place-items:center;margin-left:auto;font:600 17px Prompt,Tahoma,sans-serif;color:#39291f;white-space:pre;filter:drop-shadow(0 2px 1px #421e162f)}
+.tdlg-act{cursor:pointer;height:40px;padding:0 18px;margin-left:10px;border:2px solid #0d3b31;border-radius:9px;background:linear-gradient(#2f7a63,#18503f);color:#fff3cf;font:600 17px Prompt,Tahoma,sans-serif;box-shadow:inset 0 0 0 1px #8fd1b2,0 2px 0 #0b2a22}
+.tdlg-act:hover{filter:brightness(1.1)}
+.tdlg-act:focus-visible{outline:3px solid #fff2ad;outline-offset:2px}
+.tdlg-act[hidden]{display:none}
 .tdlg-next:hover::before{border-image:var(--skin-hover)}
 .tdlg-next:active::before{border-image:var(--skin-pressed)}
 .tdlg-next:active{transform:translateY(1px)}

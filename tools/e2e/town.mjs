@@ -502,6 +502,13 @@ async function setKeys(page, held, dir) {
 }
 
 const predicted = (page) => page.eval("__upclass.predicted() ?? null").catch(() => null);
+/**
+ * (G18.11 แชมป์ 16 ธ.ค.) ตำแหน่งพร้อมแมพที่ห้องบอก (ย้ายแมพอยู่ = null) · walkTo ใช้หยุดกดเดินทันทีที่แมพเปลี่ยน
+ * เดิม walkTo รู้ว่าย้ายแมพจาก until() อย่างเดียว ซึ่งอ่านไม่ได้ช่วงโหลดแมพ (read ลอง 5 ครั้งแล้วได้ 0) จึงเดินตามทางของเมืองต่อในทุ่ง
+ * กด A/AS/S หลังถึง 0.1–0.4 วินาที ตัวไหล 83 px (town-1920b ข้อ 7-2) ไม่ใช่ปุ่มค้างที่เกมกันไม่อยู่
+ */
+const predictedOn = (page) =>
+  page.eval("(() => { const p = __upclass.predicted(); const st = __upclass.scene?.link?.state; return { p: p ? { x: p.x, y: p.y } : null, map: (st && st.mapId) || null }; })()").catch(() => ({ p: null, map: undefined }));
 
 /** (G18.9) ตัวบันทึกช่วงย้ายแมพ: แถวใหม่เมื่อตำแหน่ง ปุ่ม WASD ที่เกมเห็น หรือแมพเปลี่ยน (สูงสุด 2000 แถว) */
 const XFER_JS = `(() => { const g = (globalThis.__e2eXfer = { t0: performance.now(), rows: [] }); const tick = () => { if (globalThis.__e2eXfer !== g || g.rows.length >= 2000) return; try { const sc = __upclass.scene; const p = __upclass.predicted(); const k = sc.keys; const keys = ["W", "A", "S", "D"].filter((c) => k && k[c] && k[c].isDown).join(""); const map = (sc.link && sc.link.state && sc.link.state.mapId) || null; const row = { t: Math.round(performance.now() - g.t0), x: p ? Math.round(p.x) : null, y: p ? Math.round(p.y) : null, keys, map }; const last = g.rows[g.rows.length - 1]; if (!last || last.x !== row.x || last.y !== row.y || last.keys !== row.keys || last.map !== row.map) g.rows.push(row); } catch {} requestAnimationFrame(tick); }; requestAnimationFrame(tick); return true; })()`;
@@ -545,13 +552,22 @@ async function walkTo(page, mapId, goal, stopAt = 16, timeoutMs = 20_000, until)
   let lastPos;
   let pollsSinceMove = 0;
   let bestLeft = Infinity;
+  /** เคยเห็นว่าอยู่แมพ mapId แล้ว (หลังจากนั้นแมพเปลี่ยน = หยุดเดิน ไม่กดปุ่มในแมพใหม่) */
+  let seenMap = false;
   const w = { why: "หมดเวลา", replans: 0, stuck: 0, done: 0, polls: 0, pollMaxMs: 0, left: Infinity };
   lastWalk = w;
   try {
     while (Date.now() < hardEnd && Date.now() - progressAt < timeoutMs) {
       if (until && (await until())) return (w.why = "ถึง (เงื่อนไขหยุด)", true);
       const asked = Date.now();
-      const pos = await predicted(page);
+      const read = await predictedOn(page);
+      if (read.map === mapId) seenMap = true;
+      else if (seenMap && read.map !== undefined) {
+        // ย้ายแมพแล้ว (หรือกำลังย้าย): ปล่อยปุ่มทันที (finally) ไม่เดินตามทางของแมพเดิมในแมพใหม่
+        if (until && (await until())) return (w.why = "ถึง (เงื่อนไขหยุด)", true);
+        return (w.why = "แมพเปลี่ยนระหว่างเดิน", false);
+      }
+      const pos = read.p;
       w.polls++;
       w.pollMaxMs = Math.max(w.pollMaxMs, Date.now() - asked);
       if (!pos) {
@@ -3257,7 +3273,8 @@ async function main() {
       };
       const side = Math.sign(link.arrive.y - link.y) || 1;
       await walkTo(p, fromMap, snap(fromMap, { x: link.x, y: link.y + side * (link.radius - 10) }), 6, 45_000, ticket);
-      if (!(await ticket())) {
+      // (G18.11) กดเดินเข้าประตูเพิ่มเฉพาะตอนยังอยู่แมพเดิม (ย้ายแล้วแต่อ่านตั๋วไม่ทัน = ไม่กดปุ่มในแมพใหม่)
+      if (!(await ticket()) && (await predictedOn(p)).map === fromMap) {
         const held = new Set();
         await setKeys(p, held, { x: 0, y: -side });
         await waitFor("ได้ตั๋วย้ายแมพ", ticket, 4_000).catch(() => false);
