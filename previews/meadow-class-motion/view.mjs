@@ -1,0 +1,110 @@
+import {load} from './assets.mjs'
+import {equipment} from './grip.mjs'
+import {sample,paint,duration,distance} from './motion.mjs'
+import {scale} from '../../packages/client/src/art/world/codex/mage/mage.mjs'
+import {cameraScale} from '../../packages/client/src/logic/camera-zoom.ts'
+const el=s=>document.querySelector(s)
+const cv=el('canvas'),c=cv.getContext('2d',{alpha:false,willReadFrequently:location.search.includes('test')})
+const {zone,layers}=window.field
+const cache=new Map()
+function image(src){
+ if(!cache.has(src)){
+   const img=new Image();img.src=src;cache.set(src,img.decode().then(()=>img))
+ }
+ return cache.get(src)
+}
+async function init(){
+ const img=await load()
+ window.gear=equipment(img)
+ await document.fonts.load('20px Prompt')
+ const assets=await Promise.all(layers.map(([f])=>image('../../art/final/meadow-v64/'+f)))
+ const maps=[false,true].map(front=>{
+   const canvas=document.createElement('canvas')
+   canvas.width=zone.w;canvas.height=zone.h
+   const k=canvas.getContext('2d',{willReadFrequently:true})
+   k.imageSmoothingQuality='high'
+   layers.forEach(([,x,y,w,h,flip,over],i)=>{
+     if(front!==over)return
+     k.save();k.translate(x+(flip?w:0),y);if(flip)k.scale(-1,1)
+     k.drawImage(assets[i],0,0,w,h);k.restore()
+   })
+   return canvas
+ })
+ const z=cameraScale(100)
+ // Rasterize the same pose once for the small game camera and large inspection view.
+ const sprite=document.createElement('canvas')
+ sprite.width=1440;sprite.height=860
+ const art=sprite.getContext('2d',{willReadFrequently:location.search.includes('test')})
+
+ const slider=el('input'),controls={zoom:false,slow:false,turn:false,light:true,book:true}
+ let playing=!location.search.includes('test'),time=0,prev=performance.now()
+ function text(s,x,y,size,color='#fff4d9',align='center'){
+   c.fillStyle=color;c.font=size+'px Prompt';c.textAlign=align;c.fillText(s,x,y)
+ }
+ function box(x,y,w,h,color,round=0){c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,round);c.fill()}
+ function clip(x,y,w,h){c.save();c.beginPath();c.rect(x,y,w,h);c.clip()}
+ function frame(t,opts=controls){
+   const {zoom,slow,turn,light,book}={...controls,...opts}
+   const side=turn?-1:1
+   const pos=zone.x-zone.left+(turn?740-distance(t):distance(t)),y=zone.y-zone.top
+   box(0,0,1280,768,'#0d2724')
+   text('UPCLASS   /   ทุ่งใบอ่อน',24,36,21,'#c9e7d8','left')
+   text(zoom?'จุดจับอาวุธ':'อุปกรณ์ทุ่งใบอ่อน   ·   ชุด 03',640,36,23,'#ffda94')
+   text('กล้องเกม 100%   /   '+(slow?'0.25':'1')+'×',1256,36,18,'#c9e7d8','right')
+   for(const id of [0,1]){
+     const x=id*641,mid=x+319,q=sample(t,id,book)
+     const quality=zoom?1:1.5
+     if(!zoom){
+       art.setTransform(1,0,0,1,0,0);art.clearRect(0,0,sprite.width,sprite.height)
+       art.setTransform(quality,0,0,quality,450,815)
+       paint(art,img,q,light)
+     }
+     function draw(px,py,k){
+       c.save();c.translate(px,py);c.scale(side*k,k)
+       c.save();c.scale(1,.16)
+       const shadow=c.createRadialGradient(0,0,1,0,0,163)
+       shadow.addColorStop(0,'#20150ea8');shadow.addColorStop(.7,'#28190f70');shadow.addColorStop(1,'#35231400')
+       box(-165,-164,330,328,shadow);c.restore()
+       if(zoom)paint(c,img,q,light)
+       else {c.imageSmoothingQuality='high';c.scale(1/quality,1/quality);c.drawImage(sprite,-450,-815)}
+       c.restore()
+     }
+     clip(x,55,639,195)
+     const field=n=>c.drawImage(maps[n],mid-pos*z-side*48,212-y*z,zone.w*z,zone.h*z)
+     field(0);draw(mid-side*48,212,scale*z);field(1);c.restore()
+     clip(x,251,639,454)
+     const g=c.createRadialGradient(mid,460,50,mid,460,435)
+     g.addColorStop(0,'#fff8df');g.addColorStop(1,'#c1caaa')
+     box(x,251,639,454,g)
+     const h=q.r.left.hand,k=zoom?(id?2.15:1.92):.84
+     if(zoom)draw(mid-side*(h.x-(id?5:76))*k,492-(h.y-(id?27:0))*k,k)
+     else draw(mid-side*34,674,k)
+     if(!opts.clean){
+       box(x+18,268,112,35,'#183c33',18)
+       text(id?'Mage':'Archer',x+74,293,20)
+     }
+     c.restore()
+   }
+   for(const [i,name] of ['ยืน','เดิน','วิ่ง','ยิงธนู  /  ร่ายเวท'].entries()){
+     const a=[0,1800,4400,6700,duration],x=i*316+12
+     const active=t>=a[i]&&t<a[i+1]
+     box(x,718,307,39,active?'#efcc88':'#1a4038',12)
+     text(name,x+153,745,19,active?'#172e27':'#d9e9ce')
+   }
+ }
+ function tick(now){
+   if(playing){time=(time+Math.min(75,now-prev)*(controls.slow?.25:1))%duration;slider.value=time;frame(time)}
+   prev=now;requestAnimationFrame(tick)
+ }
+ function pause(v){playing=v;el('#play').textContent=v?'หยุด':'เล่น'}
+ for(const key in controls){
+   const button=el('#'+key)
+   button.setAttribute('aria-pressed',controls[key])
+   button.onclick=()=>{controls[key]=!controls[key];button.setAttribute('aria-pressed',controls[key]);frame(time)}
+ }
+ el('#play').onclick=()=>pause(!playing)
+ slider.oninput=()=>{pause(false);time=+slider.value;frame(time)}
+ for(const b of document.querySelectorAll('[data-t]'))b.onclick=()=>{time=+b.dataset.t;pause(true)}
+ frame(0);window.review={frame,sample};requestAnimationFrame(tick)
+}
+init().catch(e=>{console.error(e);document.body.prepend(String(e))})
