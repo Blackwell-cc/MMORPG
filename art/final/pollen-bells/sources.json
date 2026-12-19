@@ -1,0 +1,141 @@
+{
+  "license": "UPCLASS Online original project art and project-generated artwork",
+  "source": "Image Gen with approved meadow reference. See coord/pollen-bells.md",
+  "technical_checks_passed": true,
+  "inputs": [
+    "selected.png",
+    "world-study.png",
+    "garden.png",
+    "../six-fields/sources/6.png"
+  ],
+  "files": [
+    {
+      "file": "props/lotus.webp",
+      "source": "garden.png",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/bells.webp",
+      "source": "garden.png",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "../six-fields/column.webp",
+      "source": "../six-fields/props/column.webp",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "../six-fields/east-steps.webp",
+      "source": "../six-fields/props/east-steps.webp",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "../six-fields/flag.webp",
+      "source": "../six-fields/props/flag.webp",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "../six-fields/lantern.png",
+      "source": "../six-fields/props/lantern.png",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "../six-fields/elm.png",
+      "source": "../six-fields/props/elm.png",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "../six-fields/spruce.png",
+      "source": "../six-fields/props/spruce.png",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "../six-fields/fir.webp",
+      "source": "../six-fields/props/fir.webp",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "../six-fields/gold-maple.png",
+      "source": "../six-fields/props/gold-maple.png",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "../six-fields/red-maple.png",
+      "source": "../six-fields/props/red-maple.png",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "../six-fields/mushroom-stump.png",
+      "source": "../six-fields/props/mushroom-stump.png",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "../six-fields/rock.png",
+      "source": "../six-fields/props/rock.png",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/silk.webp",
+      "source": "garden.png",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "props/lupine.webp",
+      "source": "garden.png",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "../six-fields/fern.png",
+      "source": "../six-fields/props/fern.png",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "../six-fields/bush.png",
+      "source": "../six-fields/props/bush.png",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "../six-fields/buttercups.png",
+      "source": "../six-fields/props/buttercups.png",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "../six-fields/blossoms.png",
+      "source": "../six-fields/props/blossoms.png",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "../six-fields/daisy.png",
+      "source": "../six-fields/props/daisy.png",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    },
+    {
+      "file": "../six-fields/moss.webp",
+      "source": "../six-fields/props/moss.webp",
+      "license": "UPCLASS Online project assets",
+      "technical_checks_passed": true
+    }
+  ],
+  "tiles": 35,
+  "placements": 2255
+}
