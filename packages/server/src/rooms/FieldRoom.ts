@@ -1,7 +1,9 @@
 import { randomUUID as newGearId } from "node:crypto";
 import { rollMeadowQuality } from "@upclass/shared/data/meadow-quality.ts";
 import { MEADOW_ATTRIBUTES } from "@upclass/shared/data/training.ts";
-import { gearEffectsOn, meadowAttackFactor } from "../growth/combat-stats.ts";
+import { MEADOW_DROPS } from "@upclass/shared/data/youngleaf.ts";
+import { basicPower, openingFactor, openingJobExp, dodgePct } from "@upclass/shared/rules/class-opening.ts";
+import { openingClass, equippedStats, classTrialOn, gearEffectsOn, meadowAttackFactor } from "../growth/combat-stats.ts";
 import { warriorCombatStats } from "@upclass/shared/rules/derived-stats.ts";
 import { GROWTH as STAT_GROWTH } from "@upclass/shared/data/growth.ts";
 // ห้องแมพทุ่งล่า วง 1 · เจ้าของไฟล์: ลูกทีม ก (ต่อจากฐานของหัวหน้า)
@@ -475,9 +477,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     st.exp = progress.exp;
     st.expToNext = expToNextLevel(progress.level);
     const growth = new GrowthSeat(progress.growth, progress.level);
-    growth.trialRanged = rangedTrial(progress);
+    growth.configureTrial(rangedTrial(progress),progress.archerTrial);
     syncGearBonus(st, growth, true);
-    growth.archerTrial = progress.archerTrial;
     st.maxHp = maxWarriorHp(progress.level, growth);
     st.hp = st.maxHp;
     const at = this.spawnPoint();
@@ -1133,14 +1134,16 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const stats = seatCombatStats(rt.growth, rt.state.level);
     const bonus = effects ? rt.growth.worn.bonus : undefined;
     const baseline = warriorCombatStats({level:rt.state.level, jobId:rt.growth.jobId, stats:STAT_GROWTH.stats.base},false);
+    const role = stats.openingClass;
+    const power = h.baseDamage ?? (role ? basicPower(role, h.move.moveId, h.beat.damage) : h.beat.damage);
     const roll = rollPlayerDamage({
-      baseDamage: Math.round((h.baseDamage ?? h.beat.damage) * factor * (execute ? 1 + B.cleave.executePct / 100 : 1) * (1 + (counter + banner) / 100) * (vulnerable ? 1.1 : 1)),
+      baseDamage: Math.round(power * factor * (execute ? 1 + B.cleave.executePct / 100 : 1) * (1 + (counter + banner) / 100) * (vulnerable ? 1.1 : 1)),
       level: rt.state.level,
       rng: this.rng,
       criticalChance: effects ? stats.critPct / 100 : WARRIOR_COMBAT.criticalChance,
       criticalMultiplier: WARRIOR_COMBAT.criticalMultiplier,
       // (G4.20 ทีม H) สวิตช์ค่าพลังเปิด: ดาเมจตาม ATK (STR เลเวล อาชีพ) แทนตัวคูณเลเวล · ปิดหรือ Mage ทดลอง = เท่าเดิม
-      attackFactor: rt.growth.combatLive ? attackFactor(stats.atk)
+      attackFactor: role ? openingFactor(role,rt.state.level,stats) : rt.growth.combatLive ? attackFactor(stats.atk)
         : effects ? meadowAttackFactor(rt.state.level, rt.state.mageTrial, {atk:stats.atk-baseline.atk,matk:stats.matk-baseline.matk})
         : playerAttackMultiplier(rt.state.level) + (rt.state.mageTrial ? rt.growth.gearBonus.matk : rt.growth.gearBonus.atk) / referenceCombatStats().atk,
     });
@@ -1326,7 +1329,9 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // (ลูกทีม ก 14 ธ.ค. ขั้น 2) Job EXP: ก้อนของมอน = EXP × อัตราในตาราง (ปัดลง) แล้วแบ่งตามดาเมจด้วยฟังก์ชันเดียวกับ EXP
     // (G11.3) ปาร์ตี้: ส่วนของปาร์ตี้แบ่งตามกติกา EXP ของปาร์ตี้ · ไม่มีปาร์ตี้ = แบ่งตามดาเมจแบบเดิมทุกประการ
     const partyOf = this.party?.killPartyOf() ?? (() => undefined);
-    const jobShare = new Map(splitKillExp(jobExpFromBaseExp(m.def.exp), shares, partyOf, killerId).map((r) => [r.playerId, r.exp]));
+    const meadowTrial = classTrialOn() && this.state.mapId === "meadow-01" && m.def.codexKey && MEADOW_DROPS[m.def.codexKey];
+    const jobPool = meadowTrial ? openingJobExp(m.def.exp) : jobExpFromBaseExp(m.def.exp);
+    const jobShare = new Map(splitKillExp(jobPool, shares, partyOf, killerId).map((r) => [r.playerId, r.exp]));
     for (const row of splitKillExp(m.def.exp, shares, partyOf, killerId)) {
       const job = jobShare.get(row.playerId) ?? 0;
       if (row.exp <= 0 && job <= 0) continue;
@@ -1727,7 +1732,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   private hitPlayer(sid: string, rt: PlayerRuntime, attack: PendingAttack, damage: number, from: Point) {
     const p = rt.state;
     // (ลูกทีม ก 13 ธ.ค.) ช่วงหลบของ Dash: ท่าพลาด ดาเมจ 0 ไม่ตัดการฟื้นเลือด ทุกคนเห็นว่าหลบ
-    if (rt.dash.dodging(this.now)) {
+    if (rt.dash.dodging(this.now) || (damage > 0 && openingClass(rt.growth) && this.rng() < dodgePct(equippedStats(rt.growth).agi) / 100)) {
       const miss: HitEvent = { actionId: attack.actionId, hitIndex: 0, targetId: sid, targetKind: "player", damage: 0, critical: false, hpAfter: p.hp, killed: false, dodged: true };
       this.broadcast(S2C.hit, miss);
       return;

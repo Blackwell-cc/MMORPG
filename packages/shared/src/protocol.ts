@@ -925,6 +925,7 @@ export interface GrowthSnapshot {
  * (ATK ตามเลเวล · DEF ยังไม่ลดดาเมจ · แต้มสเตตัสยังไม่มีผล) · live = true: สูตร G4.20 เต็ม มีผลกับดาเมจและ HP จริง
  */
 export interface CombatStatsView {
+  openingClass?: import("./rules/class-opening.ts").OpeningClass;
   progression?: "level" | "full";
   /** พลังโจมตี · ดาเมจ = ดาเมจท่า × atk ÷ ATK ตัวอ้างอิง (50) */
   atk: number;

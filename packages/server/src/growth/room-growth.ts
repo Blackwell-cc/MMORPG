@@ -1,5 +1,6 @@
+import { GROWTH } from "@upclass/shared/data/growth.ts";
 import { emptyGearTotals, type GearTotals } from "@upclass/shared/rules/gear-stats.ts";
-import { seatCombatStats, gearEffectsOn, GearFractions, equippedStats } from "./combat-stats.ts";
+import { openingStats, openingClass, seatCombatStats, gearEffectsOn, GearFractions, equippedStats } from "./combat-stats.ts";
 import { noBonus, type BonusTotals } from "@upclass/shared/data/training.ts";
 // ระบบเติบโตในห้องแมพ (ทุ่งและเมืองใช้ชุดเดียวกัน) · เจ้าของไฟล์: ลูกทีม ข (14 ธ.ค. 2026)
 //
@@ -86,6 +87,12 @@ export class GrowthSeat {
   archerTrial = false;
   worn = emptyGearTotals();
   fractions = new GearFractions();
+
+  configureTrial(ranged: boolean, archer: boolean) {
+    this.trialRanged = ranged;
+    this.archerTrial = archer;
+    if (openingClass(this) === "mage") this.mp = this.maxMp = GROWTH.mp.max + 32;
+  }
 
   setGear(next: GearTotals, initial = false) {
     this.maxMp += next.mp - this.worn.mp;
@@ -222,7 +229,7 @@ async function decideGrowth(
   const level = ctx.level;
   const jobLevel = seat.jobLevel;
   if (kind === "stats") {
-    const out = await ledger.commitStats({ playerId: ctx.playerId, requestId, decide: (cur) => decideAllocate(level, cur.statsAdded, raw["add"]) });
+    const out = await ledger.commitStats({ playerId: ctx.playerId, requestId, decide: (cur) => decideAllocate(level, cur.statsAdded, raw["add"], openingStats(seat)) });
     seat.record = out.record;
     if (out.repeated) return { type: S2C.allocateStatsResult, ok: true, payload: { requestId, ok: true, added: out.applied, spent: out.spent, repeated: true } };
     const d = out.decision;
