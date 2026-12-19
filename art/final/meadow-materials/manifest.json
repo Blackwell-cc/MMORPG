@@ -1,0 +1,40 @@
+{
+  "id": "meadow-materials",
+  "status": "approved",
+  "approvedOn": "2026-12-19",
+  "approval": "G7.70 เจ้าของรับไอคอนวัตถุดิบทั้งสามชิ้นเพื่อใช้แทนป้ายชั่วคราวในเกม",
+  "cell": [
+    256,
+    256
+  ],
+  "anchor": [
+    128,
+    128
+  ],
+  "items": [
+    {
+      "id": "shell-shard",
+      "label": "เศษกระดองหิน",
+      "file": "png/shell-shard.png",
+      "source": "art/proposals/meadow-materials/shell-shard.png",
+      "sourceSha256": "0b5800f920479707b0382a821c62f67a80f08daee34f68078deb23bfa0e259ac",
+      "sha256": "eae44c4e504a4b31a1eb9d675ca61aba55f3bff6a671fc403dbe5151e1d0e82e"
+    },
+    {
+      "id": "acorn-husk",
+      "label": "เปลือกลูกโอ๊ก",
+      "file": "png/acorn-husk.png",
+      "source": "art/proposals/meadow-materials/acorn-husk.png",
+      "sourceSha256": "c34a60f4be3bfd21c29eb079caa0ce59a49d6a95165a9e926b4e2d35ec18c69d",
+      "sha256": "0498610fa0030535199d2124f3afbbc39fe40b25ce3a2925f6efa9b5e3bc79e5"
+    },
+    {
+      "id": "old-cloth",
+      "label": "เศษผ้าเก่า",
+      "file": "png/old-cloth.png",
+      "source": "art/proposals/meadow-materials/old-cloth.png",
+      "sourceSha256": "dd1df0eecafc4e79be1cf5d0602e855daf309daa11633f148ae221eb572aef8c",
+      "sha256": "55d63652be60687b0d0a2dee7c4a5bb54b3660767e9c82a88e34c926059a24cd"
+    }
+  ]
+}

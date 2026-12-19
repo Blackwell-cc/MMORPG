@@ -85,7 +85,7 @@ export function previewText(stat: StatId, lines: readonly PreviewLine[]): string
   return `${stat.toUpperCase()} +1 → ${lines.map((l) => `${l.label} ${signed(l.delta)}`).join(" · ")}`;
 }
 
-/** (G7.70) คำแนะนำส่วนจากอุปกรณ์ เช่น "จากอุปกรณ์ +5" */
+/** (G7.72) คำแนะนำส่วนจากอุปกรณ์ เช่น "จากอุปกรณ์ +5" */
 export function fromGearText(part: string): string {
   return `จากอุปกรณ์ ${part}`;
 }
