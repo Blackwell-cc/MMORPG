@@ -1,0 +1,16 @@
+<!doctype html><html lang="th"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>บันไดป่า · สมุดมอนสเตอร์ | UPCLASS Online</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#204537,transparent 52%),#0c1f1c;color:#fff3d3;font:16px/1.55 Tahoma,system-ui,sans-serif}main{width:min(1120px,96%);margin:34px auto}small,a{color:#e8c488;font-size:.88rem}a:hover{color:white}h1,h2,p{margin:0}h1{font-size:clamp(26px,4vw,40px)}h2{font-size:clamp(20px,3vw,25px)}p{margin:.3em 0;color:#d1e5d8}nav{color:#edc98a;letter-spacing:.14em;font:bold 13px system-ui}aside{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:20px 0}article,details{background:#142f2a;border:1px solid #436451;border-radius:17px;overflow:hidden}img{display:block;width:100%;height:auto;aspect-ratio:1360/660;object-fit:cover;object-position:center 55%}header{display:flex;justify-content:space-between;align-items:center;padding:14px 5%}b{text-align:right;color:#ffd58d}b small{display:block;font-weight:400;color:#b6d2c3}table{width:92%;margin:auto;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{text-align:center;padding:6px 1px;white-space:nowrap}th{font-size:.9em;color:#a5c9b9}tbody tr:nth-child(odd){background:#1c3d35}td:nth-child(2){color:#ffbca7}td:nth-child(3){color:#d1e7fa}td:nth-child(5),td:nth-child(6){color:#f9d291}section,details{padding:16px 5%}strong,footer{color:#88e6b7}footer{margin-top:12px;font-size:.92em}summary{cursor:pointer;font-weight:bold;color:#fbd590}details table{max-width:560px;margin-top:10px}details p{margin-top:12px}
+@media(max-width:850px){aside{grid-template-columns:1fr}body{font-size:15px}main{max-width:560px;margin-top:22px}}
+@media(max-width:420px){body{font-size:14px}small,b small{font-size:12px}h2{font-size:19px}header{padding:12px 4%}table{width:96%}}
+</style>
+<main><nav>UPCLASS ONLINE　 /　 FOREST STAIRS　 03</nav>
+<h1>บันไดป่า · สมุดมอนสเตอร์</h1>
+<p>Lv.16–22　·　ขนาดผ่านแล้ว　·　ค่าสู้รอตรวจ　·　<a href="field-review/map.jpg">ดูแผนที่</a></p>
+<p>เกราะหมดจะเกิด BREAK และสตัน ดาเมจหลังเครื่องหมาย + จะเกิดเมื่อเข้าเงื่อนไขของท่าเท่านั้น</p>
+<p>EXP และ Job EXP เป็นค่าก่อนแบ่งและก่อนถึงเพดานเลเวล</p>
+<aside><!--cards--></aside>
+<details open><summary>เวลาต่อสู้เฉลี่ยเมื่อเลเวลเท่ากัน · 18 ระดับ</summary>
+<table><thead><tr><th>อาชีพ</th><th>ไม่สวมของ (วิ)</th><th>สวมของ (วิ)</th></tr></thead><tbody><!--means--></tbody></table>
+<p><!--note--></p><p><!--kit--></p></details></main></html>
