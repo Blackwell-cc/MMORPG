@@ -22,7 +22,7 @@ export const TUTORIAL_TEXT: Readonly<Record<TutorialStepId, TutorialStepText>> =
     place: "หน้ากิลด์นักผจญภัย",
     speaker: CLERK_NAME,
     say: "ยินดีต้อนรับสู่หมู่บ้านค่ะ",
-    hint: "กดนำทางไปหามีนาที่หน้ากิลด์ แล้วเลือก “รับเควส”",
+    hint: "กดนำทางไปหามีนาที่หน้ากิลด์ แล้วเลือก “เควส”",
   },
   "go-field": {
     title: "ไปทุ่งใบอ่อน",
@@ -70,7 +70,7 @@ export const TUTORIAL_TEXT: Readonly<Record<TutorialStepId, TutorialStepText>> =
 
 /** ขั้นที่ต้องกดยืนยันกับเจ้าหน้าที่กิลด์ (ปิดบทสนทนาเฉย ๆ ไม่ได้อะไร) */
 export const CONFIRM_LABEL: Readonly<Partial<Record<TutorialStepId, string>>> = {
-  "join-guild": "รับเควส",
+  "join-guild": "เควส",
   "report-guild": "ส่งเควส",
 };
 

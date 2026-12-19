@@ -810,8 +810,10 @@ export class FieldScene extends Phaser.Scene {
       // นอกเมืองเปิดได้แค่รายการภารกิจจากตัวติดตาม (อ่านอย่างเดียว) Esc ปิด
       if (esc) {
         this.board?.close();
+        this.talk?.close();
         if (this.isMage()) this.releaseMage();
       }
+      if (this.talk?.isOpen && this.keyTaps.take("E")) this.talk.next();
       if (this.auto.active) this.auto.tick(now);
       else if (!this.auto.open) this.handleCombatInput(now, connected, skillPressed);
     }
@@ -1368,7 +1370,7 @@ export class FieldScene extends Phaser.Scene {
       this.board?.close();
       this.closeShop();
     }
-    if (this.keyTaps.take("E")) {
+    if (this.keyTaps.take("E") && !esc) {
       if (this.talk?.isOpen) this.talk.next();
       else if (this.mainQuest?.near) this.mainQuest.press();
       else if (near) this.requestInteract(near.id, now, connected);

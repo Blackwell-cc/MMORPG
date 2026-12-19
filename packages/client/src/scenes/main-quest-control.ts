@@ -1,3 +1,4 @@
+import { storyOffer, type TalkAction } from "../logic/quest-offer.ts";
 import type { MainQuestAction, MainQuestPoint, MainQuestResult, MainQuestView } from "@upclass/shared/data/main-quests.ts";
 export interface MainQuestHost {
  connected():boolean;
@@ -8,7 +9,7 @@ export interface MainQuestHost {
  stopNavigation?():void;
  send(action:MainQuestAction):boolean;
  requestId():string;
- talk(id:string,title:string,lines:string[],action?:{label:string;onPress:()=>void}):void;
+ talk(id:string,title:string,lines:string[],action?:TalkAction):void;
  notice(text:string):void;
 }
 /** Presents server snapshots. Navigation and dialogue never advance objectives. */
@@ -45,7 +46,7 @@ export class MainQuestControl {
   const v=this.view;if(!v||v.status==="locked")return;
   const o=v.objective;
   return {questId:v.questId+":"+v.status+":"+(o?.key??""),title:v.title,
-   objective:v.status==="complete"?"สำเร็จแล้ว":v.canAccept?"คุยเพื่อรับภารกิจ":v.canSubmit?"กลับไปส่งภารกิจ":o?.label??"ตรวจภารกิจ",
+   objective:v.status==="complete"?"สำเร็จแล้ว":v.canAccept?"คุยเพื่อรับเควส":v.canSubmit?"กลับไปส่งภารกิจ":o?.label??"ตรวจภารกิจ",
    progress:o?.progress??0,goal:o?.goal??1,completed:v.status==="complete"};
  }
  get guide(){
@@ -58,12 +59,19 @@ export class MainQuestControl {
   if(!this.near){this.host.navigate(p);return;}
   const action=v.canAccept?"accept":v.canSubmit?"submit":v.objective?.key!=="hunt"?"interact":undefined;
   const text=v.dialogue.map(l=>l.speaker+" — "+l.text);
-  this.host.talk(p.id,v.title,text.length?text:[v.objective?.label??v.title],
-   action?{label:action==="accept"?"รับภารกิจ":action==="submit"?"ส่งเควส":"ยืนยันการตรวจ",
-    onPress:()=>this.confirm(action,v.questId,v.objective?.key)}:undefined);
+  let button: TalkAction | undefined;
+  if(action==="accept"){
+   const offer=storyOffer(v.questId);
+   if(!offer){this.host.notice("ยังโหลดรายละเอียดเควสไม่ได้ ลองใหม่อีกครั้ง");return;}
+   button={label:"เควส",offer,onPress:()=>this.confirm("accept",v.questId)};
+  }else if(action){
+   button={label:action==="submit"?"ส่งเควส":"ยืนยันการตรวจ",onPress:()=>this.confirm(action,v.questId,v.objective?.key)};
+  }
+  this.host.talk(p.id,v.title,text.length?text:[v.objective?.label??v.title],button);
  }
  private confirm(action:MainQuestAction["action"],questId:string,objectiveKey?:string):void {
   if(this.pending||!this.host.connected()||this.view?.questId!==questId)return;
+  if((action==="accept"&&!this.view.canAccept)||(action==="submit"&&!this.view.canSubmit))return;
   if(action==="interact"&&this.view.objective?.key!==objectiveKey)return;
   const message:MainQuestAction={requestId:this.host.requestId(),questId,action,...(action==="interact"?{objectiveKey}:{})};
   if(this.host.send(message)){this.pending=message;this.pendingObjective=this.view?.objective?.key;this.pendingTitle=this.view.title;}

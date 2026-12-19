@@ -2,6 +2,7 @@
 // และส่งคำขอยืนยันกับเจ้าหน้าที่กิลด์ (รับเควส / ส่งเควส) · ไม่ให้ของ ไม่เปลี่ยนขั้นเอง
 // ส่งซ้ำหลังต่อใหม่ด้วย requestId เดิม เซิร์ฟเวอร์ตอบผลเดิม ไม่ให้ของซ้ำ
 // G10-c6 (coord/quest-flow-v110.md): ใช้ส่วนเดิมของเกม (ตัวติดตาม ประกาศ กล่องสนทนา) ไม่มีหน้าจอ V109
+import { FIRST_HUNT, type TalkAction } from "../logic/quest-offer.ts";
 import { clerkDialogue } from "../logic/quest-dialogue.ts";
 import {
   CONFIRM_LABEL,
@@ -138,12 +139,12 @@ export class TutorialControl {
     return npcId === "guild-clerk" ? clerkDialogue(this.flow.event?.step) : undefined;
   }
 
-  talkAction(npcId: string): { label: string; onPress: () => void } | undefined {
+  talkAction(npcId: string): TalkAction | undefined {
     if (npcId !== "guild-clerk" || !this.deps.link.sendTutorialConfirm) return undefined;
     const step = this.flow.confirmStep();
     const label = step && CONFIRM_LABEL[step];
     if (!step || !label) return undefined;
-    return { label, onPress: () => this.confirm(step) };
+    return { label, ...(step === "join-guild" ? { offer: FIRST_HUNT } : {}), onPress: () => this.confirm(step) };
   }
 
   confirm(step: "join-guild" | "report-guild"): boolean {
