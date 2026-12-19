@@ -406,6 +406,18 @@ async function main() {
   log(`client ${CLIENT} game port ${GAME_PORT} out ${OUT}`);
   const browsers = [];
   try {
+    if (args.includes("--measure-only")) {
+      // ไฟล์ที่ build จริง (vite preview) ไม่มี __upclass: เปิดหน้าเกมคนใหม่ รอ 25 วินาที แล้ววัดจากเบราว์เซอร์อย่างเดียว
+      browsers.push(await launch("a", chrome));
+      const a = browsers[0].page;
+      await a.send("Page.navigate", { url: gameUrl("a") });
+      await waitFor("หน้าเว็บโหลดเสร็จ", () => a.eval("document.readyState === 'complete'").catch(() => false), BOOT_MS, 300);
+      await sleep(25_000);
+      numbers.boot = await a.eval(MEASURE_JS);
+      await a.shot("m-boot");
+      record("m", "วัดตอนเปิดเกม (ไฟล์ build จริง)", true, numbers.boot);
+      return;
+    }
     for (const label of ["a", "b"]) browsers.push(await launch(label, chrome));
     const [a, b] = browsers.map((x) => x.page);
 
@@ -470,10 +482,11 @@ async function main() {
         const vb = await b.view();
         const other = vb?.players.find((p) => p.name === NAMES.a);
         const self = me(vb);
-        const r = (await rigs(b)).find((x) => !x.isSelf && (x.bits & OUTFIT_BITS) === OUTFIT_BITS);
+        // ตัววาดของ ข วาด ก (ไม่ใช่ตัวเอง) ด้วยบิตชุด 03 ครบ เพิ่งวาดภายใน 1 วินาที และ ข โหลดชั้นบนตัวแล้ว
+        const r = (await rigs(b)).find((x) => !x.isSelf && (x.bits & OUTFIT_BITS) === OUTFIT_BITS && x.drawnAgoMs < 1000);
         const layers = layersFetched(await resources(b));
-        if (r && layers.length === 4 && other?.drawn && self?.drawn && dist(other.drawn, self.drawn) < 300) {
-          seen = { bits: r.bits, layers, gap: Math.round(dist(other.drawn, self.drawn)) };
+        if (r && layers.length === 4) {
+          seen = { bits: r.bits, drawnAgoMs: r.drawnAgoMs, layers, gap: other?.drawn && self?.drawn ? Math.round(dist(other.drawn, self.drawn)) : null };
           break;
         }
         if (other?.screen && self?.drawn && other.drawn && dist(other.drawn, self.drawn) > 200) await b.click(other.screen.x, other.screen.y + 30, "right");
@@ -484,18 +497,20 @@ async function main() {
       return { pass: !!seen, detail: seen ?? { layers: layersFetched(await resources(b)), rigs: await rigs(b) } };
     });
 
-    await check("o5", "ก รีโหลด: ยังสวมครบ 3 ช่อง ไม่ซ้ำในกระเป๋า รูปมุมจอใส่ชุด", async () => {
+    await check("o5", "ก รีโหลด: ยังสวมครบ 3 ช่อง ของในกระเป๋าเท่าเดิม (ที่สวมไม่กลับมาซ้ำ) รูปมุมจอใส่ชุด", async () => {
+      const count = async () => (await bag(a)).filter((s) => OUTFIT.includes(s.itemTypeId)).reduce((n, s) => n + (s.qty ?? 1), 0);
+      const before = await count();
       await open(a);
       const worn = await waitFor("สวมครบหลังรีโหลด", async () => {
         const e = await equipped(a);
         return OUTFIT.every((t) => e.some((x) => x.itemTypeId === t)) ? e : undefined;
       }, 15_000).catch(() => []);
       const pic = await waitFor("รูปมุมจอใส่ชุด", () => portrait(a), 20_000).catch(() => null);
-      const still = (await bag(a)).filter((s) => OUTFIT.includes(s.itemTypeId)).map((s) => s.itemTypeId);
+      const still = await waitFor("กระเป๋าหลังรีโหลด", async () => ((await bag(a)).length ? await count() : undefined), 10_000).catch(() => -1);
       await sleep(800);
       await a.shot("o5-after-reload");
       savePng("o5-portrait-a", pic);
-      return { pass: worn.length >= 3 && !!pic && still.length === 0, detail: { worn: worn.map((e) => `${e.slot}:${e.itemTypeId}`), portrait: !!pic, stillInBag: still } };
+      return { pass: worn.length >= 3 && !!pic && still === before, detail: { worn: worn.map((e) => `${e.slot}:${e.itemTypeId}`), portrait: !!pic, spareInBag: { before, after: still } } };
     });
 
     const errors = browsers.flatMap((x) => x.page.errors.map((e) => `${x.page.label}: ${e}`)).filter((e) => !/favicon|net::ERR_ABORTED/.test(e));
