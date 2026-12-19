@@ -10,6 +10,7 @@ import { getMove } from "@upclass/shared/data/moves.ts";
 import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { drawElement, monsterCaption } from "./monster-mark.ts";
 import { FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
+import { paintWind } from "./paint-wind.ts";
 import { paintPollen } from "./paint-pollen.ts";
 import { paintMeadow } from "./paint-meadow.ts";
 import { fieldRange, paintVillage } from "./paint-village.ts";
@@ -1011,6 +1012,7 @@ export class ArtWorld implements WorldRenderer {
       art.update(view);
       art.drawGround(ctx, view);
       art.drawFlat(ctx, view);
+      if (this.layout?.id === "wind-rise-01" && !(REDUCED_MOTION?.matches ?? CALM)) paintWind(ctx,view,now);
       if (this.layout?.id === "pollen-bells-01") paintPollen(ctx,view,(REDUCED_MOTION?.matches ?? CALM) ? 0 : now);
     } else if (this.ground) {
       const gx = Math.max(0, Math.floor(view.x));
@@ -1026,7 +1028,7 @@ export class ArtWorld implements WorldRenderer {
     const village = this.layout?.id === "town-01" ? this.layout : undefined;
     const meadow = this.layout && [
       "meadow-01", "hollowwood-01", "forest-stairs-01", "watchtower-01",
-      "caravan-camp-01", "windmill-bluff-01", "amber-root-01", "crystal-cavern-01", "bell-pines-01", "plum-ridge-01", "sun-ruins-01", "wildwood-01", "pollen-bells-01",
+      "caravan-camp-01", "windmill-bluff-01", "amber-root-01", "crystal-cavern-01", "bell-pines-01", "plum-ridge-01", "sun-ruins-01", "wildwood-01", "pollen-bells-01", "wind-rise-01",
     ].includes(this.layout.id) ? this.layout : undefined;
     const gateTime = (REDUCED_MOTION?.matches ?? CALM) ? 0 : now;
     let gatePlayer: {x:number;y:number;level:number} | undefined;
