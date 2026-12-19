@@ -80,7 +80,8 @@ import { seatCombatStats } from "../growth/combat-stats.ts";
 import type { GrowthLoad } from "../persistence/types.ts";
 import { currentFieldRoomConfig, type FieldRoomConfig } from "./config.ts";
 import { firePierce, pierceContacts, type PierceFlight } from "./pierce.ts";
-import { ARCHER_BASIC, ARCHER_PIERCE, PIERCE, PIERCE_PATH, pierceDamage, ARCHER_SKILL_BOOK, ARCHER_VOLLEY, VOLLEY, VOLLEY_ECHO, volleyDamage, rangedTrial } from "@upclass/shared/data/archer.ts";
+import { handsAllowCast } from "@upclass/shared/data/equipment.ts";
+import { SEED, ARCHER_SEED, SEED_POD, seedPercent, BURST, burstDurationMs, FIRE_BURST, burstPercent, EMBER, emberPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, rainDamage, BRAND, ARCHER_BRAND, FIRE_BRAND, brandDamage, ARCHER_TEMPEST, TEMPEST, STORM, tempestDamage, WING, WING_TIME, wingFactor, ARCHER_BASIC, ARCHER_PIERCE, PIERCE, PIERCE_PATH, pierceDamage, ARCHER_SKILL_BOOK, ARCHER_VOLLEY, VOLLEY, VOLLEY_ECHO, volleyDamage, rangedTrial } from "@upclass/shared/data/archer.ts";
 import { MAGE_BASIC } from "@upclass/shared/data/mage.ts";
 import { playtestIdentity, canCast, releaseArrow, releaseBolt, advanceBolt, type MageFlight } from "./mage.ts";
 import { DashMotor } from "./dash.ts";
@@ -130,6 +131,9 @@ interface PlayerRuntime {
   counterUntil: number;
   lastBreath: number;
   lastAttack: number;
+  burstNextAt?: number;
+  brands: Map<string, {spawn:number; until:number}>;
+  seeds: Map<string, {spawn:number; until:number}>;
   banners: Map<string, { pct: number; until: number }>;
   sessionId: string;
   playerId: string;
@@ -170,6 +174,8 @@ interface PlayerRuntime {
 /** (G5.13) แทงเปิดทาง 1 ครั้ง: ทางพุ่งตัดสินตอนเริ่มท่า (หยุดที่กำแพงแล้ว) ตัวเคลื่อนตามเวลา โดนตัวที่ทางพุ่งผ่าน */
 // Shared only by beats of one accepted cast. Collision retries never increment it.
 class CastProgress {
+  emberTargets?: Set<string>;
+  burst?: Point & {rank:number};
   contacts = 0;
   kills = 0;
   interrupted = false;
@@ -195,7 +201,14 @@ interface ThrustRun {
 interface PendingHit {
   cast: CastProgress;
   mage?: MageFlight;
-  volleyRank?: number;
+  windRank?: number;
+  seedRank?: number;
+  seedOrigin?: Point;
+  fireRank?: number;
+  emberPct?: number;
+  burstRank?: number;
+  fireOrigin?: {x:number; y:number};
+  storm?: { x:number; y:number; targets?: Map<string,number> };
   pierce?: PierceFlight;
   at: number;
   actionId: string;
@@ -491,7 +504,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       lastDamagedAt: 0,
       respawnAt: 0,
       regenCarry: 0,
-      swordHits: 0, sweeps: 0, counters: 0, guardEndedAt: -Infinity, rallyUntil: 0, counterUntil: 0, lastBreath: this.now, lastAttack: this.now, banners: new Map(),
+      swordHits: 0, sweeps: 0, counters: 0, guardEndedAt: -Infinity, rallyUntil: 0, counterUntil: 0, lastBreath: this.now, lastAttack: this.now, banners: new Map(), brands: new Map(), seeds: new Map(),
       reconnection: null,
       saves: Promise.resolve(),
       dash: new DashMotor(this.cfg.dash),
@@ -633,8 +646,29 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (this.isGettingUp(rt.state)) return this.reject(client, msg.requestId, "getting-up");
     // ได้ตั๋วย้ายแมพแล้ว: ยืนรอเปลี่ยนห้อง ตีไม่ได้
     if (this.exits.isFrozen(rt.playerId, this.now)) return this.reject(client, msg.requestId, REJECT_TRANSFERRING);
+    // Instant buffs have independent clocks and never replace a buffered arrow.
+    if (rt.state.archerTrial && msg.kind === "skill" && (msg.skillId === WING.id || msg.skillId === BURST.id)) {
+      const p = rt.state;
+      const rank = this.skillRank(rt, msg.skillId);
+      if (!rank) return this.reject(client, msg.requestId, "not-learned");
+      if (p.disconnected || p.dashUntil > this.now) return this.reject(client, msg.requestId, "busy");
+      if (!handsAllowCast(p,p.gear)) return this.reject(client,msg.requestId,"mage-no-target");
+      const fire = msg.skillId === BURST.id;
+      if ((fire ? p.burstReadyAt : p.wingReadyAt) > this.now) return this.reject(client, msg.requestId, "cooldown");
+      if (!this.spendMp(rt, msg.skillId)) return this.reject(client, msg.requestId, REJECT_NO_MP);
+      if (fire) {
+        p.burstRank = rank;
+        p.burstUntil = this.now + burstDurationMs(rank);
+        p.burstReadyAt = this.now + FIRE_BURST.cooldownMs;
+      } else {
+        p.wingRank = rank;
+        p.wingUntil = this.now + WING_TIME.durationMs;
+        p.wingReadyAt = this.now + WING_TIME.cooldownMs;
+      }
+      return;
+    }
     if (rangedTrial(rt.state)) {
-      if (msg.kind !== "basic" && !(rt.state.archerTrial && msg.skillId && ARCHER_SKILL_BOOK.has(msg.skillId))) return this.reject(client, msg.requestId, "unknown-skill");
+      if (msg.kind !== "basic" && !(rt.state.archerTrial && msg.skillId && ARCHER_SKILL_BOOK.get(msg.skillId)?.kind === "active")) return this.reject(client, msg.requestId, "unknown-skill");
       if (!msg.targetId || !canCast(rt.state, this.monsterBrains.get(msg.targetId), this.cfg.sight, this.now))
         return this.reject(client, msg.requestId, "mage-no-target");
     }
@@ -873,6 +907,10 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   private startAttack(rt: PlayerRuntime, msg: AttackMessage, startAt: number) {
     const volley = rt.state.archerTrial && msg.kind === "skill" && msg.skillId === VOLLEY.id;
     const pierce = rt.state.archerTrial && msg.kind === "skill" && msg.skillId === PIERCE.id;
+    const rain = rt.state.archerTrial && msg.kind === "skill" && msg.skillId === RAIN.id;
+    const seed = rt.state.archerTrial && msg.kind === "skill" && msg.skillId === SEED.id;
+    const brand = rt.state.archerTrial && msg.kind === "skill" && msg.skillId === BRAND.id;
+    const tempest = rt.state.archerTrial && msg.kind === "skill" && msg.skillId === TEMPEST.id;
     // A buffered shot may have lost its target before the start, so recheck before paying.
     const target = msg.targetId ? this.monsterBrains.get(msg.targetId) : undefined;
     if (rangedTrial(rt.state) && (this.exits.isFrozen(rt.playerId, this.now) || !canCast(rt.state, target, this.cfg.sight, this.now))) {
@@ -903,9 +941,9 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
     if (rangedTrial(p)) {
       const m = target!;
-      const move = pierce ? ARCHER_PIERCE : volley ? ARCHER_VOLLEY : p.archerTrial ? ARCHER_BASIC : MAGE_BASIC;
-      const rank = volley || pierce ? this.skillRank(rt, move.moveId) : 0;
-      if (pierce) rt.skillReadyAt.set(PIERCE.id, startAt + ARCHER_PIERCE.cooldownMs);
+      const move = seed ? ARCHER_SEED : rain ? ARCHER_RAIN : brand ? ARCHER_BRAND : tempest ? ARCHER_TEMPEST : pierce ? ARCHER_PIERCE : volley ? ARCHER_VOLLEY : p.archerTrial ? ARCHER_BASIC : MAGE_BASIC;
+      const rank = volley || pierce || tempest ? this.skillRank(rt, move.moveId) : 0;
+      if (msg.kind === "skill" && move.cooldownMs > 0) rt.skillReadyAt.set(move.moveId, startAt + move.cooldownMs);
       p.facing = angleTo(p, m.state);
       rt.actionEndsAt = startAt + move.durationMs;
       event.moveId = move.moveId;
@@ -916,8 +954,10 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       move.beats.forEach((beat, hitIndex) => this.pendingHits.push({
         at: startAt + beat.atMs, sessionId: rt.sessionId, actionId, hitIndex, targetId: m.id,
         move, beat, angle: p.facing, cast, mage: { spawn: m.spawnSeq },
-        ...(pierce ? { baseDamage: pierceDamage(rank) } : {}),
-        ...(volley ? { volleyRank: rank, baseDamage: volleyDamage(rank, hitIndex) } : {}),
+        seedRank: seed ? this.skillRank(rt, SEED.id) : undefined,
+        emberPct: brand || rain ? emberPercent(this.skillRank(rt,EMBER.id)) : undefined,
+        fireRank: brand || rain ? this.skillRank(rt,move.moveId) : undefined,
+        windRank: rank, baseDamage: pierce ? pierceDamage(rank) : volley ? volleyDamage(rank,hitIndex) : undefined,
       }));
     } else if (msg.kind === "basic") {
       const index = nextComboIndex({
@@ -1025,10 +1065,89 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     });
   }
 
+  private spreadArrow(rt:PlayerRuntime, lock:MonsterBrain, h:PendingHit) {
+    const area = h.seedRank ? SEED_POD : FIRE_BRAND;
+    const origin = {x:lock.state.x,y:lock.state.y};
+    // Lock the blast centre and all victims on impact, before the first kill or knockback.
+    const nearby = [...this.monsterBrains.values()].filter(m =>
+      m !== lock && m.alive && !m.shielded && distance(origin,m.state) <= area.radius &&
+      lineOfSight(this.cfg.sight,origin,m.state))
+      .sort((a,b) => distance(origin,a.state)-distance(origin,b.state) || a.id.localeCompare(b.id));
+    [lock,...nearby.slice(0,area.targets-1)].forEach((m,hitIndex) => {
+      const hit = h.seedRank ? {seedOrigin:origin} : {fireOrigin:origin,baseDamage:brandDamage(h.fireRank!,hitIndex>0)};
+      this.hitMonster(rt,m,{...h,hitIndex,targetId:m.id,...hit});
+    });
+    this.finishArrowBeat(rt,h);
+  }
+
+  // Resolve the original splash/wave first, even if several of its victims die.
+  // Secondary hits share the kill/MP budget but carry no Brand, Ember or fire trigger.
+  private finishArrowBeat(rt:PlayerRuntime, h:PendingHit) {
+    const origin = h.cast.burst;
+    if (!origin) return;
+    h.cast.burst = undefined;
+    const targets = [...this.monsterBrains.values()]
+      .filter(m => m.alive && !m.shielded && distance(origin,m.state) <= FIRE_BURST.radius &&
+        lineOfSight(this.cfg.sight,origin,m.state))
+      .sort((a,b) => distance(origin,a.state)-distance(origin,b.state) || a.id.localeCompare(b.id))
+      .slice(0,FIRE_BURST.targets);
+    // Reserve the full primary index range, including the two late Volley echoes.
+    const hitIndex = Math.max(SEED_POD.targets, FIRE_BRAND.targets, FIRE_RAIN.waves, STORM.pulses + 1,
+      PIERCE_PATH.targets, ARCHER_VOLLEY.beats.length + VOLLEY_ECHO.targets) + h.hitIndex;
+    for (const m of targets) this.hitMonster(rt,m,{
+      cast:h.cast, sessionId:h.sessionId, actionId:h.actionId, hitIndex, targetId:m.id,
+      at:this.now, angle:h.angle, move:h.move, beat:ARCHER_BASIC.beats[0], burstRank:origin.rank,
+    });
+  }
+
+  private resolveArrowArea(rt: PlayerRuntime, h: PendingHit) {
+    const p = rt.state;
+    if (!p.archerTrial || p.disconnected || this.exits.isFrozen(rt.playerId, this.now)) return;
+    const rain = h.move.moveId === RAIN.id;
+    const area = rain ? FIRE_RAIN : STORM;
+    const eye = h.storm;
+    if (!eye) {
+      const rank = rain ? h.fireRank : h.windRank;
+      if (!h.mage || !h.targetId || !rank) return;
+      const lock = this.monsterBrains.get(h.targetId);
+      if (!canCast(p,lock,this.cfg.sight,this.now) || lock.spawnSeq !== h.mage.spawn) return;
+      p.facing = angleTo(p,lock.state);
+      const grip = h.mage.shot = releaseArrow(p,lock,h.at);
+      const storm = { x: lock.state.x, y: lock.state.y };
+      const flightMs = rain ? FIRE_RAIN.flightMs : Math.max(140, Math.round(1000 * distance(grip,storm) / STORM.flightSpeed));
+      this.broadcast(S2C.mageBolt, {
+        actionId:h.actionId, actorId:rt.sessionId, targetId:lock.id, projectile:"arrow",
+        x:grip.x, y:grip.y, launchedAt:h.at,
+        ...(rain ? {rain:{...storm,flightMs}} : {tempest:{...storm,flightMs}}),
+      } satisfies import("@upclass/shared").MageBoltEvent);
+      const waves = rain ? FIRE_RAIN.waves : STORM.pulses+1;
+      for (let i=0; i<waves; ++i) {
+        this.pendingHits.push({...h, storm, at:h.at+flightMs+i*area.intervalMs, hitIndex:i,
+          baseDamage:rain ? ARCHER_BASIC.beats[0].damage : tempestDamage(rank,i)});
+      }
+      return;
+    }
+
+    // Pick once on landing. Leaving the circle dodges subsequent beats. Never hit a respawn.
+    const inside = (m:MonsterBrain) => m.alive && !m.shielded &&
+      distance(eye,m.state) <= area.radius && lineOfSight(this.cfg.sight,eye,m.state);
+    if (!eye.targets) {
+      const pack = [...this.monsterBrains.values()].filter(inside)
+        .sort((a,b) => distance(eye,a.state) - distance(eye,b.state) || a.id.localeCompare(b.id));
+      eye.targets = new Map(pack.slice(0,area.targets).map(m => [m.id,m.spawnSeq]));
+    }
+    for (const [id,spawn] of eye.targets) {
+      const m = this.monsterBrains.get(id);
+      if (m && m.spawnSeq === spawn && inside(m)) this.hitMonster(rt,m,{...h,targetId:id});
+    }
+    this.finishArrowBeat(rt,h);
+  }
+
   private resolveHit(h: PendingHit) {
     const rt = this.runtimes.get(h.sessionId);
     if (!rt || rt.state.hp <= 0) return;
     const p = rt.state;
+    if (h.move.moveId === TEMPEST.id || h.move.moveId === RAIN.id) return this.resolveArrowArea(rt,h);
     if (h.mage && h.targetId && h.move.moveId === PIERCE.id) {
       if (!p.archerTrial || p.disconnected || this.exits.isFrozen(rt.playerId, this.now)) return;
       if (!h.pierce) {
@@ -1036,7 +1155,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
         if (!canCast(p, lock, this.cfg.sight, this.now) || lock.spawnSeq !== h.mage.spawn) return;
         p.facing = angleTo(p, lock.state);
         const grip = h.mage.shot = releaseArrow(p, lock, h.at);
-        h.pierce = firePierce(p,lock.state,this.cfg.sight,h.at);
+        h.pierce = firePierce(p,lock.state,this.cfg.sight,h.at,wingFactor(p,this.now));
         this.broadcast(S2C.mageBolt, {
           actionId:h.actionId, actorId:rt.sessionId, targetId:lock.id, projectile:"arrow",
           x:grip.x, y:grip.y, launchedAt:h.at, pierce:h.pierce.ray,
@@ -1049,6 +1168,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
         flight.pierced.add(m.id);
         this.hitMonster(rt,m,{...h,hitIndex,targetId:m.id});
       }
+      this.finishArrowBeat(rt,h);
       if (flight.traveled < flight.ray.length && flight.pierced.size < PIERCE_PATH.targets) this.pendingHits.push(h);
       return;
     }
@@ -1063,15 +1183,19 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
         this.broadcast(S2C.mageBolt, {
           actionId: h.actionId, actorId: rt.sessionId, targetId: m.id, x: shot.x, y: shot.y, launchedAt: h.at,
           ...(p.archerTrial ? { projectile: "arrow" as const } : {}),
-          ...(h.volleyRank ? { arrowIndex: h.hitIndex } : {}),
+          ...(h.fireRank ? { fireArrow:true } : {}),
+          ...(h.seedRank ? { seedArrow:true } : {}),
+          ...(h.windRank ? { arrowIndex: h.hitIndex } : {}),
         } satisfies import("@upclass/shared").MageBoltEvent);
       }
       const result = advanceBolt(h.mage.shot, m, this.now, p.archerTrial);
       h.at = this.now;
       if (result === "fly") this.pendingHits.push(h);
       if (result === "hit") {
-        if (h.volleyRank && h.hitIndex === 0) this.splitVolley(rt, m, h, h.volleyRank);
+        if (h.fireRank || h.seedRank) return this.spreadArrow(rt,m,h);
+        if (h.windRank && h.hitIndex === 0) this.splitVolley(rt, m, h, h.windRank);
         this.hitMonster(rt, m, h);
+        if (p.archerTrial) this.finishArrowBeat(rt,h);
       }
       return;
     }
@@ -1123,16 +1247,39 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const vulnerable = fracture && fracture.spawn === m.spawnSeq && fracture.until > h.at;
     let banner = 0;
     for (const b of rt.banners.values()) if (b.until > h.at) banner = Math.max(banner, b.pct);
+    // (G4.20 ทีม H) สวิตช์ค่าพลังเปิด: ดาเมจตาม ATK (STR เลเวล อาชีพ) แทนตัวคูณเลเวล · ปิดหรือ Mage ทดลอง = เท่าเดิม
+    const power = rt.growth.combatLive ? attackFactor(seatCombatStats(rt.growth, rt.state.level).atk)
+      : playerAttackMultiplier(rt.state.level) + (rt.state.mageTrial ? rt.growth.gearBonus.matk : rt.growth.gearBonus.atk) / referenceCombatStats().atk;
     const roll = rollPlayerDamage({
       baseDamage: Math.round((h.baseDamage ?? h.beat.damage) * factor * (execute ? 1 + B.cleave.executePct / 100 : 1) * (1 + (counter + banner) / 100) * (vulnerable ? 1.1 : 1)),
       level: rt.state.level,
       rng: this.rng,
       criticalChance: WARRIOR_COMBAT.criticalChance,
       criticalMultiplier: WARRIOR_COMBAT.criticalMultiplier,
-      // (G4.20 ทีม H) สวิตช์ค่าพลังเปิด: ดาเมจตาม ATK (STR เลเวล อาชีพ) แทนตัวคูณเลเวล · ปิดหรือ Mage ทดลอง = เท่าเดิม
-      attackFactor: rt.growth.combatLive ? attackFactor(seatCombatStats(rt.growth, rt.state.level).atk)
-        : playerAttackMultiplier(rt.state.level) + (rt.state.mageTrial ? rt.growth.gearBonus.matk : rt.growth.gearBonus.atk) / referenceCombatStats().atk,
+      attackFactor: power,
     });
+    // Rain uses the same roll as the shooter's basic attack, then takes one share.
+    let damage = h.move.moveId === RAIN.id && h.fireRank
+      ? rainDamage(h.fireRank, h.hitIndex, roll.damage) : roll.damage;
+    if (h.seedRank) {
+      const share=h.hitIndex===0 ? 1 : SEED_POD.splashPct/100;
+      damage=Math.round(roll.damage*seedPercent(h.seedRank)*share/100);
+    }
+    const empowered = rt.state.archerTrial && !h.burstRank && rt.state.burstUntil > this.now;
+    if (h.burstRank) damage = Math.round(roll.damage * burstPercent(h.burstRank) / 100);
+    else if (empowered && h.move.moveId === ARCHER_BASIC.moveId) {
+      damage = Math.round(roll.damage * (100 + FIRE_BURST.basicBonusPct) / 100);
+    }
+    // Check before Brand applies/refreshes its mark. Rain's three beats share
+    // CastProgress, while overlapping casts have independent victim sets.
+    const mark = h.emberPct ? rt.brands.get(m.id) : undefined;
+    const emberPct = mark && mark.spawn === m.spawnSeq && mark.until > this.now
+      && !h.cast.emberTargets?.has(m.id) ? h.emberPct : 0;
+    if (emberPct) {
+      // A fixed share of a noncritical arrow, independent of splash, hit count and crit.
+      const arrow = Math.round(ARCHER_BASIC.beats[0].damage * power);
+      damage += Math.round(arrow * emberPct / 100);
+    }
     const s = m.state;
     const hit: HitEvent = { actionId: h.actionId, hitIndex: h.hitIndex, targetId: m.id, targetKind: "monster", damage: 0, critical: roll.critical, hpAfter: 0, killed: false };
     if (factor !== 1) hit.side = true;
@@ -1150,7 +1297,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     }
     let killed: boolean;
     if (shieldDef) {
-      const r = applyShieldHit({ hp: s.hp, shield: s.shield, stunUntil: s.stunUntil }, shieldDef, roll.damage, h.at,
+      const r = applyShieldHit({ hp: s.hp, shield: s.shield, stunUntil: s.stunUntil }, shieldDef, damage, h.at,
         h.move.moveId === "warrior.bash" && h.cast.tier ? B.bash.breakPct / 100 : 0);
       s.hp = r.hpAfter;
       s.shield = r.shieldAfter;
@@ -1165,14 +1312,36 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       hit.stunUntil = r.stunUntil;
       killed = r.killed;
     } else {
-      const dealt = m.shielded ? 0 : Math.min(roll.damage, s.hp); // ทีม ก: ตัวเลือก ข (ปิดอยู่ shielded เป็น false เสมอ)
+      const dealt = m.shielded ? 0 : Math.min(damage, s.hp); // ทีม ก: ตัวเลือก ข (ปิดอยู่ shielded เป็น false เสมอ)
       s.hp -= dealt;
       m.onDamaged(rt.playerId, rt.sessionId, dealt, rt.state, h.beat.push);
       hit.damage = dealt;
       killed = s.hp <= 0;
     }
+    if (emberPct && hit.damage>0) {
+      (h.cast.emberTargets ??= new Set()).add(m.id);
+      hit.emberPct = emberPct;
+    }
+    if (h.seedOrigin && hit.damage>0) {
+      const until=killed ? 0 : this.now+SEED_POD.markMs;
+      if (!killed) rt.seeds.set(m.id,{spawn:m.spawnSeq,until});
+      hit.seed={...h.seedOrigin,until,casterId:rt.sessionId};
+    }
+    if (killed) rt.seeds.delete(m.id);
+    if (h.fireOrigin && hit.damage>0) {
+      const until = killed ? 0 : h.at + FIRE_BRAND.markMs;
+      if (killed) rt.brands.delete(m.id);
+      else rt.brands.set(m.id,{spawn:m.spawnSeq,until});
+      hit.brand = {...h.fireOrigin,until,casterId:rt.sessionId};
+    }
     hit.hpAfter = s.hp;
     hit.killed = killed;
+    if (h.burstRank) hit.burstHit = true;
+    if (killed && empowered && (rt.burstNextAt ?? 0) <= this.now) {
+      rt.burstNextAt = this.now + FIRE_BURST.intervalMs;
+      hit.burst = {x:s.x, y:s.y};
+      h.cast.burst = {...hit.burst, rank:rt.state.burstRank};
+    }
     if (!killed && !m.shielded) this.applyHitEffects(rt, m, h, hit);
     this.broadcast(S2C.hit, hit);
     if (hit.damage && h.move.moveId === "warrior.thrust" && h.cast.tier === 2 && ++h.cast.contacts === B.thrust.contacts) this.restoreMp(rt, B.thrust.mp);
@@ -1476,6 +1645,10 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       if (rt.respawnAt > 0 && this.now >= rt.respawnAt) this.respawnPlayer(rt);
       return;
     }
+    for (const marks of [rt.brands,rt.seeds]) for (const [id, mark] of marks) {
+      const m = this.monsterBrains.get(id);
+      if (mark.until<=this.now || !m?.alive || m.spawnSeq!==mark.spawn) marks.delete(id);
+    }
     for (const [caster, b] of rt.banners) if (b.until <= this.now) rt.banners.delete(caster);
     // (G5.16) ตั้งโล่ครบเวลา
     if (p.guardUntil > 0 && this.now >= p.guardUntil) {
@@ -1499,7 +1672,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       const attacking = this.now < rt.actionEndsAt;
       const pace = rt.growth.record.skillsLearned["warrior.pace"] ?? 0;
       const factor = guardSpeed(this.now, p.guardUntil, p.paceUntil, this.skillRank(rt, "warrior.guard"));
-      const speed = PLAYER.walkSpeed * factor * (attacking ? warriorMoveFactor(rt.currentMove, PLAYER.attackMoveFactor, pace) : 1);
+      const speed = PLAYER.walkSpeed * factor * wingFactor(p,this.now) * (attacking ? warriorMoveFactor(rt.currentMove, PLAYER.attackMoveFactor, pace) : 1);
       // ชนต้นไม้ หิน น้ำ แล้วไถลไปตามขอบ และไม่ออกนอกแมพ
       const next = moveBodyNoSink(this.cfg.collision, p.x, p.y, (rt.move.x / len) * speed * dt, (rt.move.y / len) * speed * dt, PLAYER.bodyRadius);
       p.x = next.x;
@@ -1649,6 +1822,11 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
   private onPlayerKilled(rt: PlayerRuntime) {
     // วง 1 ตายไม่มีโทษ (ฮันเตอร์ฝึกหัด เลเวล 1–10) ล้มลง แล้วฟื้นที่จุดเกิดหลัง PLAYER.respawnMs
+    rt.brands.clear();
+    rt.seeds.clear();
+    // Clear both Archer buff timers on death so they can be renewed after respawn.
+    rt.state.wingReadyAt = rt.state.wingUntil = rt.state.wingRank = 0;
+    rt.state.burstReadyAt = rt.state.burstUntil = rt.state.burstRank = 0;
     rt.state.downAt = this.now;
     rt.respawnAt = this.now + PLAYER.respawnMs;
     rt.buffered = null;

@@ -16,22 +16,111 @@ export const ARCHER_BASIC = {
 // G5.34 • Wind volley. One MP payment and three separate release beats per cast.
 export const VOLLEY = {
   id: "archer.volley", codexId: "volley", name: "สามศรไล่เงา", kind: "active",
-  startRank: 1, maxRank: 10, needs: null, mpCost: 1, inGame: true,
+  startRank: 1, maxRank: 10, needs: null, mpCost: 4, inGame: true,
 } as const satisfies SkillDef;
 // G5.34 • One cast, one straight wind arrow. Only the acquisition uses the lock range.
 export const PIERCE = {
   id: "archer.pierce", codexId: "pierce", name: "ศรผ่าแนว", kind: "active",
-  startRank: 0, maxRank: 10, needs: {skillId: VOLLEY.id, rank: 2}, mpCost: 2, inGame: true,
+  startRank: 0, maxRank: 10, needs: {skillId: VOLLEY.id, rank: 2}, mpCost: 10, inGame: true,
 } as const satisfies SkillDef;
+// G5-c46 • self buff, independent of an arrow already being drawn.
+export const WING = {
+  id:"archer.wing", codexId:"wing", name:"ปีกหนุนศร", kind:"buff",
+  startRank:0, maxRank:3, needs:{skillId:VOLLEY.id,rank:3},
+  mpCost:8, inGame:true,
+} as const satisfies SkillDef;
+export const WING_TIME = { durationMs:60_000, cooldownMs:60_000 } as const;
+export const wingPercent = (rank:number) => 5 * Math.max(0, Math.min(rank,WING.maxRank));
+export function wingFactor(p:{wingUntil?:number; wingRank?:number}, now:number) {
+  return (p.wingUntil ?? 0) > now ? 1 + wingPercent(p.wingRank ?? 0) / 100 : 1;
+}
+export const archerRange = (p:Parameters<typeof wingFactor>[0], now:number) => Math.round(ARCHER_RANGE * wingFactor(p,now));
+
 export const ARCHER_PIERCE = {
   ...ARCHER_BASIC, moveId: PIERCE.id, name: PIERCE.name, durationMs: 600, cooldownMs: 1200,
   beats: [{ ...ARCHER_BASIC.beats[0], atMs: 305, reach: 760 }],
 } as const satisfies MoveDef;
-export const PIERCE_PATH = { speed: 1770, halfWidth: 32, targets: 4, height: 34 } as const;
-export const piercePercent = (rank: number) => 75 + 4 * Math.max(1, Math.min(rank, PIERCE.maxRank));
+export const PIERCE_PATH = { speed: 1770, halfWidth: 72, nose: 32, targets: 4, height: 34 } as const;
+export const piercePercent = (rank: number) => 170 + 10 * Math.max(1, Math.min(rank, PIERCE.maxRank));
 export const pierceDamage = (rank: number) => Math.round(ARCHER_BASIC.beats[0].damage * piercePercent(rank) / 100);
+
+// The arrow fixes the eye of the storm at release. Damage and visuals share this timeline.
+export const TEMPEST = {
+  id:"archer.tempest", codexId:"tempest", name:"ศรพายุเวหา", kind:"active",
+  startRank:0, maxRank:3, needs:{skillId:PIERCE.id,rank:1}, alsoNeeds:{skillId:WING.id,rank:1},
+  mpCost:18, inGame:true,
+} as const satisfies SkillDef;
+export const ARCHER_TEMPEST = {
+  ...ARCHER_PIERCE, moveId:TEMPEST.id, name:TEMPEST.name, cooldownMs:8000,
+} as const satisfies MoveDef;
+export const STORM = { radius:190, targets:6, intervalMs:220, pulses:3, flightSpeed:1500 } as const;
+export const tempestPercent = (rank:number, index:number) =>
+  (50 + 10 * Math.max(1, Math.min(rank, TEMPEST.maxRank))) * (index === STORM.pulses ? 3 : 1);
+export const tempestDamage = (rank:number, index:number) =>
+  Math.round(ARCHER_BASIC.beats[0].damage * tempestPercent(rank,index) / 100);
+
+// G5-c49 • Detonate once at contact. Count the primary in the explosion cap.
+export const BRAND = {
+  id:"archer.brand", codexId:"brand", name:"ศรตีตรา", kind:"active",
+  startRank:1, maxRank:10, needs:null, mpCost:14, inGame:true,
+} as const satisfies SkillDef;
+export const ARCHER_BRAND = {
+  ...ARCHER_BASIC, moveId:BRAND.id, name:BRAND.name, durationMs:600, cooldownMs:2000,
+  beats:[{...ARCHER_BASIC.beats[0],atMs:305}],
+} as const satisfies MoveDef;
+export const FIRE_BRAND = { radius:90, targets:4, splashPct:60, markMs:3000 } as const;
+export const brandPercent = (rank:number) => 125 + 5 * Math.max(1, Math.min(rank,BRAND.maxRank));
+export const brandDamage = (rank:number, splash=false) =>
+  Math.round(ARCHER_BASIC.beats[0].damage * brandPercent(rank)/100 * (splash ? FIRE_BRAND.splashPct/100 : 1));
+
+// G5-c55 • A fixed target and a shared timeline for the room and renderer.
+export const RAIN = {
+  id:"archer.rain", codexId:"rain", name:"ฝนศรสีชาด", kind:"active",
+  startRank:0, maxRank:10, needs:{skillId:BRAND.id,rank:2}, mpCost:10, inGame:true,
+} as const satisfies SkillDef;
+export const ARCHER_RAIN = {
+  ...ARCHER_BRAND, moveId:RAIN.id, name:RAIN.name, cooldownMs:1200,
+} as const satisfies MoveDef;
+export const FIRE_RAIN = { radius:180, targets:4, flightMs:440, intervalMs:380, waves:3 } as const;
+export const rainPercent = (rank:number) => 26 + 2 * Math.max(1,Math.min(rank,RAIN.maxRank));
+// Split the ordinary arrow roll *after* level, equipment and this hit's crit.
+// Cumulative rounding keeps a full noncritical cast within half a point of its total.
+export function rainDamage(rank:number, index:number, arrowDamage:number) {
+  const scaled = arrowDamage * rainPercent(rank);
+  return Math.round(scaled * (index+1) / 100) - Math.round(scaled * index / 100);
+}
+
+// G5.55 • Reignite a pre-existing personal brand once per victim per cast.
+export const EMBER = {
+  id:"archer.ember", codexId:"ember", name:"เชื้อใต้เถ้า", kind:"passive",
+  startRank:0, maxRank:3, needs:{skillId:BRAND.id,rank:3}, mpCost:0, inGame:true,
+} as const satisfies SkillDef;
+export const emberPercent = (rank:number) => 5 * Math.max(0,Math.min(rank,EMBER.maxRank));
+
+// All Archer shots can trigger the finisher. Its own blast never triggers a second blast.
+const burstSeconds = [5,6,7,8,10] as const;
+export const BURST = {
+  id:"archer.burst", codexId:"burst", name:"เพลิงส่งท้าย", kind:"buff",
+  startRank:0, maxRank:burstSeconds.length, needs:{skillId:RAIN.id,rank:1}, alsoNeeds:{skillId:EMBER.id,rank:1},
+  mpCost:8, inGame:true,
+} as const satisfies SkillDef;
+export const burstDurationMs = (rank:number) => (burstSeconds[rank-1] ?? 0)*1000;
+export const FIRE_BURST = {cooldownMs:16_000, basicBonusPct:10, intervalMs:1000, radius:200, targets:3} as const;
+export const burstPercent = (rank:number) => rank > 0 ? 20 + 15 * Math.min(rank,3) : 0;
+
+// G5.63 • Base skill in the plant branch. Each shooter can refresh one seed per victim.
+export const SEED = {
+  id:"archer.seed", codexId:"seed", name:"ศรฝังเมล็ด", kind:"active",
+  startRank:1, maxRank:10, needs:null, mpCost:4, inGame:true,
+} as const satisfies SkillDef;
+export const ARCHER_SEED = {
+  ...ARCHER_BRAND, moveId:SEED.id, name:SEED.name, cooldownMs:0,
+} as const satisfies MoveDef;
+export const SEED_POD = {radius:145, targets:3, splashPct:50, markMs:3000} as const;
+export const seedPercent = (rank:number) => 80+2*Math.max(1,Math.min(rank,SEED.maxRank));
+
 export const ARCHER_SKILL_BOOK: ReadonlyMap<string, SkillDef> = new Map<string, SkillDef>([
-  [VOLLEY.id, VOLLEY], [PIERCE.id, PIERCE],
+  [VOLLEY.id, VOLLEY], [PIERCE.id, PIERCE], [WING.id, WING], [TEMPEST.id, TEMPEST], [BRAND.id, BRAND], [RAIN.id, RAIN], [EMBER.id, EMBER], [BURST.id, BURST], [SEED.id, SEED],
 ]);
 export const ARCHER_VOLLEY = {
   ...ARCHER_BASIC, moveId: VOLLEY.id, name: VOLLEY.name, durationMs: 600, cooldownMs: 0,
