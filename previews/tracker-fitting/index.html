@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Warrior 03 • ดาบและโล่พรานป่า</title>
+<style>
+@font-face{font-family:Prompt;src:url(../field-hud/prompt/Prompt-Medium.ttf)}
+@font-face{font-family:Prompt;src:url(../field-hud/prompt/Prompt-SemiBold.ttf);font-weight:700}
+*{box-sizing:border-box}
+body{margin:0;background:#0c2824;font:16px/1.4 Prompt,sans-serif;color:#ffedc8}
+main{max-width:1320px;margin:auto;padding:26px 32px 28px}
+header,footer,.name{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{margin:0 4px 22px}h1{font-size:30px;margin:4px 0 0;color:#fff8e9}small{display:block;font-size:13px;letter-spacing:2px;color:#eac281;font-weight:bold}
+header div:last-child{text-align:right;color:#d3e7d5;font-size:16px}header strong{font-size:21px;display:block;color:#ffda94}
+.panel{position:relative;isolation:isolate;border-radius:20px;overflow:hidden;background:radial-gradient(ellipse at 50% 43%,#fffdf0 17%,#f8eac7 68%,#ead4a6 112%);color:#452813;border:1px solid #dbb476}
+.panel:before{content:'';position:absolute;inset:8px;border:1px solid #a47a3f48;border-radius:14px;pointer-events:none;z-index:3}
+.grid{display:grid;grid-template-columns:1fr 1.7fr 1fr;gap:16px}
+figure{margin:0}img{display:block;object-fit:contain}
+.stage{display:flex;align-items:center;justify-content:center;position:relative;isolation:isolate}
+.stage:before{content:'';position:absolute;z-index:-1;bottom:0;width:80%;height:10%;background:radial-gradient(ellipse,#76431352 5%,#885b2033 32%,transparent 67%)}
+.stage img{width:100%}
+.hero{display:grid;place-items:center;min-width:0}
+.hero .stage{width:108%;margin-left:-4%}
+aside{display:flex;flex-direction:column;min-width:0}
+.name{border-bottom:1px solid #ac7a3f47;padding:22px 22px 13px;font-size:20px;font-weight:bold}
+.name span{font-size:13px;background:#23413a;color:#ffe1a1;padding:5px 11px;border-radius:20px;white-space:nowrap}
+.icon{display:grid;place-items:center;flex:1;padding:12px 0}
+.icon img{width:55%;filter:drop-shadow(1px 6px 4px #65371425)}
+.caption{display:flex;align-items:center;justify-content:center;gap:11px;font-size:14px;color:#775127}
+.caption:before,.caption:after{content:'';height:1px;width:24px;background:#be9c62}
+.crop{position:relative;overflow:hidden;aspect-ratio:1.07;margin:12px 18px 18px;background:radial-gradient(ellipse at center,#fff6d5,#f2d6a2);border:1px solid #cdaa70;border-radius:12px}
+.crop img{position:absolute;width:100%;height:auto;max-width:none}
+.grip img{width:251%;left:-12%;top:-162%}
+.block img{width:201%;left:-93%;top:-116%}
+footer{padding:17px 4px 0;color:#bad4c8;flex-wrap:wrap;font-size:15px}
+footer b{color:#ffda94;font-weight:400}
+#compare{margin-top:18px;display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+#compare h2{font-size:19px;text-align:center;margin:20px 0 3px}
+#compare .stage{width:100%;margin:0 0 8px}
+#compare .mini{display:flex;align-items:end;justify-content:center;background:#375145;padding:11px 0 16px;position:relative}
+.mini img{width:112.176px}
+@media(max-width:1000px){
+main{padding:15px}.name{font-size:16px;flex-wrap:wrap;padding:16px}.name span{font-size:12px}.grid{gap:8px}
+header div:last-child{font-size:13px}h1{font-size:24px}
+}
+@media(max-width:760px){
+main{padding:12px}.grid{grid-template-columns:1fr 1fr}.hero{grid-column:1/-1;grid-row:1}.hero .stage{width:100%;max-width:400px}
+.name{font-size:15px;padding:15px 12px 8px}.icon img{width:73%}.crop{margin:8px 10px 12px}.caption{font-size:12px}.caption:before,.caption:after{width:12px}
+#compare{grid-template-columns:repeat(2,1fr)}#compare h2{font-size:14px}header{align-items:flex-start;flex-wrap:wrap;margin:0 0 12px}header div:last-child{text-align:left}header strong{display:inline;font-size:16px}
+small{font-size:11px}h1{font-size:21px}footer{font-size:13px}
+}
+</style>
+<main>
+<header><div><small>UPCLASS ONLINE　 /　 ทุ่งใบอ่อน</small><h1>ดาบและโล่พรานป่า</h1></div><div><strong>Warrior　·　ชุด 03</strong>ท่ายืนพัก　 /　อุปกรณ์ Lv.10</div></header>
+<div class="grid">
+ <aside class="panel">
+  <div class="name">ดาบพรานป่า<span>มือขวา</span></div>
+  <div class="icon"><img src="../../art/final/items-v93/png/tracker-sword.png" alt="ไอคอนดาบพรานป่า"></div>
+  <div class="caption">ภาพขยายมือจับดาบ</div>
+  <div class="crop grip"><img src="both.png" alt="ด้ามดาบในมือขวา"></div>
+ </aside>
+ <div class="panel hero"><figure class="stage"><img src="both.png" alt="Warrior ชุด 03 ถือดาบและโล่พรานป่า"></figure></div>
+ <aside class="panel">
+  <div class="name">โล่พรานป่า<span>มือซ้าย</span></div>
+  <div class="icon"><img src="../../art/final/items-v93/png/tracker-shield.png" alt="ไอคอนโล่พรานป่า"></div>
+  <div class="caption">ภาพขยายแนวโล่</div>
+  <div class="crop block"><img src="both.png" alt="แนวโล่จากหัวไหล่ถึงเข่า"></div>
+ </aside>
+</div>
+<footer><span>แนวดาบ <b>ชี้ไปด้านหน้า กดลง 27°</b></span><span>ความสูงโล่ <b>ประมาณ 36% ของความสูงตัวละคร</b></span></footer>
+</main>
+</html>
