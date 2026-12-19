@@ -198,6 +198,17 @@ const KEY_C = ["KeyC", "แ", 67];
 const shown = async (page) => (await v88(page))?.shown ?? { character: false, bag: false };
 /** แถวพลังต่อสู้ที่มีส่วนเปลี่ยน (gain ไม่ว่าง) */
 const changed = (combat) => Object.fromEntries(Object.entries(combat ?? {}).filter(([, c]) => c.gain).map(([id, c]) => [id, c.gain.trim()]));
+/** ภาพของหน้าต่าง (img และพื้นหลัง CSS) โหลดครบก่อนถ่ายภาพ · เปิดครั้งแรกหลังเปิดเว็บเย็นอาจยังไม่ขึ้น (ไม่เกิน 10 วินาที) */
+const artReady = (page) => page.eval(`(async () => {
+  const root = document.querySelector(".d2.v88");
+  if (!root) return false;
+  const urls = new Set();
+  for (const el of root.querySelectorAll("*")) for (const m of getComputedStyle(el).backgroundImage.matchAll(/url\\("?([^")]+)"?\\)/g)) urls.add(m[1]);
+  const wait = [...urls].map((u) => new Promise((r) => { const i = new Image(); i.onload = i.onerror = r; i.src = u; }));
+  for (const i of root.querySelectorAll("img")) if (!i.complete) wait.push(new Promise((r) => { i.onload = i.onerror = r; }));
+  await Promise.race([Promise.all(wait), new Promise((r) => setTimeout(r, 10000))]);
+  return urls.size;
+})()`);
 const gearParts = (st) => [...Object.values(st?.combat ?? {}).map((c) => c.gear), ...(st?.rows ?? []).map((r) => r.gear)].filter(Boolean);
 
 const SLOT = String(Date.now()).slice(-6);
@@ -226,6 +237,8 @@ try {
   const open = await waitFor("หน้าตัวละครเปิดด้วย C", async () => ((await shown(page)).character ? await v88(page) : undefined), 5_000).catch(() => undefined);
   const portrait = await page.eval(`(() => { const p = document.querySelector(".ahud-hit.ahud-portrait"); return p ? { title: p.title, keys: p.getAttribute("aria-keyshortcuts") } : null; })()`);
   await waitFor("ค่าสเตตัสจากเซิร์ฟเวอร์", async () => /\d/.test((await v88(page))?.character?.stat?.left ?? ""), 10_000).catch(() => undefined);
+  log("ภาพในหน้าต่างพร้อม", await artReady(page).catch(() => "?"));
+  await sleep(300);
   const r1 = await v88(page);
   check("c1", "กด C (แป้นไทย) เปิดหน้าตัวละคร ไม่เปิดกระเป๋า · รูปโปรไฟล์บอกปุ่ม C", !before.character && !!open && open.shown.bag === false &&
     portrait?.keys === "C" && /\(C\)/.test(portrait?.title ?? "") && /5/.test(r1?.character?.stat?.left ?? ""),
