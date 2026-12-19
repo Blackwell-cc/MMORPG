@@ -182,6 +182,8 @@ export interface DamageSpec {
 export type ScreenRect = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 
 export interface WorldRenderer {
+  /** Fraction of the initial visible map already drawn. */
+  arrivalCoverage?(): number;
   magePortrait?(): PlayerStats["magePortrait"];
   mageCast?(e: import("@upclass/shared").ActionEvent, elapsed: number): void;
   mageBolt?(e: import("@upclass/shared").MageBoltEvent, elapsed: number): void;
