@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ทุ่งใบอ่อน • โอกาสเก็บอุปกรณ์</title>
+<style>
+@font-face{font-family:Prompt;src:url(../field-hud/prompt/Prompt-Medium.ttf)}
+@font-face{font-family:Prompt;src:url(../field-hud/prompt/Prompt-SemiBold.ttf);font-weight:700}
+*{box-sizing:border-box}body{margin:0;background:#0d2422;color:#fff5de;font:15px/1.55 Prompt,sans-serif}
+main{max-width:1080px;margin:auto;padding:28px 20px}header,nav,.flex{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+small,a,footer{color:#b5d7cc}b,a{color:#ffd690}h1{margin:4px 0 12px;font-size:30px}strong{font-size:29px;display:block;color:#ffe1a4}
+nav{border-block:1px solid #42635a;padding:14px 0}button,select,input{font:inherit;color:inherit;background:#1c403a;border:1px solid #51766a;padding:7px 14px;border-radius:8px}
+button,select{cursor:pointer}button[aria-pressed=true]{background:#ffd690;color:#402913;border-color:#ffd690}
+#counts,section{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:16px 0}
+label{font-size:14px;color:#d4e8da}input{display:block;width:100%;margin-top:4px}
+section{grid-template-columns:repeat(4,1fr)}article{background:#20463e;border-radius:12px;padding:13px 18px}
+article:first-child{background:#faedcd;color:#422913}article:first-child strong{color:#854213}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:6px 9px;text-align:right;border-bottom:1px solid #30524a}th{color:#aacea9;font-size:13px}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+td:last-child{color:#ffda91;font-weight:bold}img{width:38px;height:38px;vertical-align:middle;object-fit:contain;background:#ffeec9;border-radius:8px;margin-right:10px;padding:2px}
+footer{font-size:13px;margin-top:18px}small{display:block}.mobile{display:none}
+@media(max-width:750px){
+main{padding:18px 12px}h1{font-size:23px}#counts{grid-template-columns:repeat(3,1fr)}
+section{grid-template-columns:1fr 1fr}article{padding:9px 10px;font-size:13px}strong{font-size:23px}
+input,select,button{padding:6px}table{font-size:12px}td,th{padding:6px 3px}img{display:none}
+.mobile{display:block;font-size:11px}.wide{display:none}label{font-size:12px}th{font-size:11px}
+}
+</style>
+<main>
+<header><div><b>UPCLASS ONLINE　 /　 ทุ่งใบอ่อน</b><h1>ถึงเลเวลนี้ มีโอกาสได้อะไรบ้าง?</h1></div>
+<a href="../meadow-equip-levels/index.html">ดูเงื่อนไขสวมใส่ทั้ง 9 ชิ้น ↗</a></header>
+<nav>
+<div><button>ถึง Lv.5</button> <button>ถึง Lv.10</button></div>
+<select aria-label="เส้นทาง"><option>ไล่จากสไลม์ถึงกอบลิน</option><option>วนตีทั้ง 6 ชนิด</option><option disabled>ปรับจำนวนเอง</option></select>
+<span id="total"></span>
+</nav>
+<div id="counts"></div>
+<div class="flex"><b>โอกาสได้อย่างน้อย 1 ชิ้น ตามแบบที่อนุมัติ</b><small>แก้จำนวนมอนสเตอร์ที่ตีได้ด้านบน</small></div>
+<section aria-live="polite"></section>
+<table><thead><tr><th>ไอเทม</th><th class="wide">มอนสเตอร์</th><th class="wide">ใส่ได้เมื่อ</th><th>ต่อครั้ง¹</th><th>สะสม<br>เดิม 6 ชิ้น</th><th>สะสม<br>ใหม่ 9 ชิ้น</th></tr></thead><tbody></tbody></table>
+<footer>¹ โอกาสต่อการตีมอนสเตอร์ต้นทางตาย 1 ตัว ตามแบบ 9 ชิ้น หลังเลือกของที่ชนะในตารางแล้ว ขีดหมายถึงยังไม่มีของชิ้นนั้นในตารางเดิม<br>
+คำนวณแบบเล่นคนเดียว รับ EXP เต็ม เก็บของทุกครั้ง ไม่มีเควสต์หรือโบนัส นับรวมตัวที่ทำให้เลเวลขึ้น ตัวเลขแสดงโอกาสดรอป แม้ยังใส่ไม่ได้<br>
+เส้นทางเป็นตัวอย่างสำหรับทดสอบสมดุล ข้อมูลอ้างอิงจากโค้ดเกมและตารางทดลอง ยังไม่ได้เปิดใช้ทั้ง 9 ชิ้นในเกมจริง</footer>
+</main>
+<script src="../meadow-equip-levels/catalog.js"></script>
+<script src="results.js"></script>
+<script>
+const $=q=>document.querySelector(q), buttons=[...document.querySelectorAll('button')]
+const {names,exp,current,approved,paths}=meadow
+$('#counts').innerHTML=names.map(name=>'<label>'+name+'<input type="number" min="0" max="9999"></label>').join('')
+const inputs=[...document.querySelectorAll('input')]
+const pct=(n,d=2)=>(100*n).toFixed(d)+'%'
+let level=1
+function render(){
+  const counts=inputs.map(x=>Math.max(0,Math.min(9999,Math.trunc(Number(x.value)))))
+  const sum=a=>a.reduce((x,y)=>x+y,0)
+  $('#total').textContent=sum(counts)+' ตัว　·　'+sum(counts.map((v,i)=>v*exp[i])).toLocaleString('en-US')+' EXP'
+  const chance=(table,filter)=>1-table.reduce((p,row,i)=>p*(1-sum(row.filter((v,j)=>filter(drops[j]))))**counts[i],1)
+  $('section').innerHTML=['เครื่องแต่งกายทั่วไป','ดาบ Warrior','คทา Mage','ธนู Archer'].map((title,i)=>{
+    const role=['all','warrior','mage','archer'][i]
+    return '<article>'+title+'<strong>'+pct(chance(approved,g=>g.role===role&&(!i||g.id.startsWith('weapon.'))))+'</strong></article>'
+  }).join('')
+  $('tbody').innerHTML=drops.map((g,j)=>{
+    const same=d=>d.id===g.id,when=(g.role==='all'?'ทุกอาชีพ':g.role)+' · Lv.'+g.level
+    const prev=current.some(row=>row[j])?pct(chance(current,same)):'—'
+    return '<tr><td><img alt="" src="'+g.icon+'">'+g.name+'<small class="mobile">'+g.source+' · '+when+'</small></td><td class="wide">'+g.source+'</td><td class="wide">'+when+'</td><td>'+pct(Math.max(...approved.map(row=>row[j])),3)+'</td><td>'+prev+'</td><td>'+pct(chance(approved,same))+'</td></tr>'
+  }).join('')
+}
+function preset(i){
+  level=i
+  if($('select').selectedIndex===2)$('select').selectedIndex=0
+  buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)))
+  inputs.forEach((x,k)=>x.value=paths[$('select').selectedIndex][i].counts[k])
+  render()
+}
+buttons.forEach((b,j)=>b.onclick=()=>preset(j))
+$('select').onchange=()=>preset(level)
+inputs.forEach(x=>{
+  x.oninput=()=>{
+    if(x.value!=='')x.value=Math.min(9999,Math.max(0,Math.trunc(Number(x.value))))
+    $('select').selectedIndex=2
+    buttons.forEach(b=>b.setAttribute('aria-pressed','false'))
+    render()
+  }
+  x.onblur=()=>{if(!x.value)x.value=0}
+})
+preset(1)
+</script></html>
