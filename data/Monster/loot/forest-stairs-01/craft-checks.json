@@ -1,0 +1,37 @@
+{
+  "runs": 20000,
+  "seed": 653,
+  "meanCoins": 1814.2311,
+  "kits": [
+    {
+      "target": [
+        "fs-maple-band",
+        "fs-maple-legs"
+      ],
+      "canFinish": 0.8897
+    },
+    {
+      "target": [
+        "fs-maple-band",
+        "fs-maple-legs",
+        "fs-ember-blade"
+      ],
+      "canFinish": 0.24925
+    },
+    {
+      "target": [
+        "fs-slate-vest",
+        "fs-slate-legs"
+      ],
+      "canFinish": 0.84325
+    },
+    {
+      "target": [
+        "fs-slate-helm",
+        "fs-slate-vest",
+        "fs-slate-legs"
+      ],
+      "canFinish": 0.2059
+    }
+  ]
+}

@@ -1,0 +1,1425 @@
+{
+  "mapId": "forest-stairs-01",
+  "status": "proposal",
+  "live": false,
+  "policy": "one-final-winner-per-eligible-kill",
+  "grades": {
+    "common": {
+      "probability": 0.6,
+      "options": 0
+    },
+    "uncommon": {
+      "probability": 0.25,
+      "options": 1
+    },
+    "rare": {
+      "probability": 0.15,
+      "options": 2
+    }
+  },
+  "caps": {
+    "hp": 100,
+    "mp": 65,
+    "crit": 400,
+    "damage": 500,
+    "break": 650,
+    "guard": 300
+  },
+  "items": {
+    "fs-hidden-pear-material": {
+      "id": "fs-hidden-pear-material",
+      "name": "เส้นใยเปลือกแพร์",
+      "pool": "material",
+      "sellPrice": 10,
+      "maxStack": 99
+    },
+    "fs-hidden-pear-trade": {
+      "id": "fs-hidden-pear-trade",
+      "name": "เมล็ดแพร์ลายเขี้ยว",
+      "pool": "trade",
+      "sellPrice": 7,
+      "maxStack": 99
+    },
+    "fs-hidden-pear-collectible": {
+      "id": "fs-hidden-pear-collectible",
+      "name": "ลูกแพร์แฝดสีทอง",
+      "pool": "collectible",
+      "sellPrice": 22,
+      "maxStack": 99
+    },
+    "fs-hidden-pear-treasure": {
+      "id": "fs-hidden-pear-treasure",
+      "name": "เขี้ยวแก้วน้ำผึ้ง",
+      "pool": "treasure",
+      "sellPrice": 125,
+      "maxStack": 99
+    },
+    "fs-ringtail-civet-material": {
+      "id": "fs-ringtail-civet-material",
+      "name": "หนังหางปล้อง",
+      "pool": "material",
+      "sellPrice": 10,
+      "maxStack": 99
+    },
+    "fs-ringtail-civet-trade": {
+      "id": "fs-ringtail-civet-trade",
+      "name": "ถุงหอมผลแพร์",
+      "pool": "trade",
+      "sellPrice": 7,
+      "maxStack": 99
+    },
+    "fs-ringtail-civet-collectible": {
+      "id": "fs-ringtail-civet-collectible",
+      "name": "หนวดชะมดเงิน",
+      "pool": "collectible",
+      "sellPrice": 23,
+      "maxStack": 99
+    },
+    "fs-ringtail-civet-treasure": {
+      "id": "fs-ringtail-civet-treasure",
+      "name": "ลูกปัดอำพันในรัง",
+      "pool": "treasure",
+      "sellPrice": 130,
+      "maxStack": 99
+    },
+    "fs-wavefin-viper-material": {
+      "id": "fs-wavefin-viper-material",
+      "name": "เกล็ดครีบคลื่น",
+      "pool": "material",
+      "sellPrice": 11,
+      "maxStack": 99
+    },
+    "fs-wavefin-viper-trade": {
+      "id": "fs-wavefin-viper-trade",
+      "name": "คราบงูลายคลื่น",
+      "pool": "trade",
+      "sellPrice": 8,
+      "maxStack": 99
+    },
+    "fs-wavefin-viper-collectible": {
+      "id": "fs-wavefin-viper-collectible",
+      "name": "ไข่มุกตาน้ำ",
+      "pool": "collectible",
+      "sellPrice": 25,
+      "maxStack": 99
+    },
+    "fs-wavefin-viper-treasure": {
+      "id": "fs-wavefin-viper-treasure",
+      "name": "เขี้ยวนิลใต้น้ำ",
+      "pool": "treasure",
+      "sellPrice": 145,
+      "maxStack": 99
+    },
+    "fs-gale-hawk-material": {
+      "id": "fs-gale-hawk-material",
+      "name": "ขนปีกวายุ",
+      "pool": "material",
+      "sellPrice": 11,
+      "maxStack": 99
+    },
+    "fs-gale-hawk-trade": {
+      "id": "fs-gale-hawk-trade",
+      "name": "ปลายเล็บเหยี่ยว",
+      "pool": "trade",
+      "sellPrice": 8,
+      "maxStack": 99
+    },
+    "fs-gale-hawk-collectible": {
+      "id": "fs-gale-hawk-collectible",
+      "name": "ขนหางขลิบเงิน",
+      "pool": "collectible",
+      "sellPrice": 27,
+      "maxStack": 99
+    },
+    "fs-gale-hawk-treasure": {
+      "id": "fs-gale-hawk-treasure",
+      "name": "หินลมจากรังผา",
+      "pool": "treasure",
+      "sellPrice": 155,
+      "maxStack": 99
+    },
+    "fs-ember-squirrel-material": {
+      "id": "fs-ember-squirrel-material",
+      "name": "ยางสนเพลิง",
+      "pool": "material",
+      "sellPrice": 12,
+      "maxStack": 99
+    },
+    "fs-ember-squirrel-trade": {
+      "id": "fs-ember-squirrel-trade",
+      "name": "เปลือกลูกสนไหม้",
+      "pool": "trade",
+      "sellPrice": 9,
+      "maxStack": 99
+    },
+    "fs-ember-squirrel-collectible": {
+      "id": "fs-ember-squirrel-collectible",
+      "name": "เมล็ดสนสีชาด",
+      "pool": "collectible",
+      "sellPrice": 29,
+      "maxStack": 99
+    },
+    "fs-ember-squirrel-treasure": {
+      "id": "fs-ember-squirrel-treasure",
+      "name": "อำพันกักประกายไฟ",
+      "pool": "treasure",
+      "sellPrice": 170,
+      "maxStack": 99
+    },
+    "fs-sunhorn-ram-material": {
+      "id": "fs-sunhorn-ram-material",
+      "name": "แผ่นเขาสุริยัน",
+      "pool": "material",
+      "sellPrice": 13,
+      "maxStack": 99
+    },
+    "fs-sunhorn-ram-trade": {
+      "id": "fs-sunhorn-ram-trade",
+      "name": "ขนแกะสีน้ำผึ้ง",
+      "pool": "trade",
+      "sellPrice": 10,
+      "maxStack": 99
+    },
+    "fs-sunhorn-ram-collectible": {
+      "id": "fs-sunhorn-ram-collectible",
+      "name": "เศษเขาวงปีทอง",
+      "pool": "collectible",
+      "sellPrice": 32,
+      "maxStack": 99
+    },
+    "fs-sunhorn-ram-treasure": {
+      "id": "fs-sunhorn-ram-treasure",
+      "name": "ศิลารับแสงเที่ยง",
+      "pool": "treasure",
+      "sellPrice": 190,
+      "maxStack": 99
+    },
+    "hw-starbloom": {
+      "id": "hw-starbloom",
+      "name": "ดอกดาวชาด",
+      "pool": "herb",
+      "sellPrice": 2,
+      "maxStack": 99,
+      "reuse": true
+    },
+    "hw-falls-orchid": {
+      "id": "hw-falls-orchid",
+      "name": "กล้วยไม้ม่านธาร",
+      "pool": "herb",
+      "sellPrice": 2,
+      "maxStack": 99,
+      "reuse": true
+    },
+    "fs-maple-band": {
+      "id": "fs-maple-band",
+      "name": "ผ้าคาดเมเปิลหยดแพร์",
+      "family": "maple",
+      "slot": "head",
+      "kind": "head",
+      "classes": "all",
+      "minLevel": 15,
+      "stats": {
+        "agi": 1,
+        "vit": 1,
+        "luk": 1,
+        "mp": 8
+      },
+      "sellPrice": 250,
+      "maxStack": 1,
+      "pool": "equipment",
+      "icon": 0,
+      "role": "armor"
+    },
+    "fs-maple-legs": {
+      "id": "fs-maple-legs",
+      "name": "กางเกงเมเปิลหางปล้อง",
+      "family": "maple",
+      "slot": "legs",
+      "kind": "legs",
+      "classes": "all",
+      "minLevel": 15,
+      "stats": {
+        "agi": 2,
+        "dex": 1,
+        "hp": 8
+      },
+      "sellPrice": 275,
+      "maxStack": 1,
+      "pool": "equipment",
+      "icon": 1,
+      "role": "armor"
+    },
+    "fs-ember-blade": {
+      "id": "fs-ember-blade",
+      "name": "ดาบเมเปิลสนไฟ",
+      "family": "maple",
+      "slot": "right-hand",
+      "kind": "sword",
+      "classes": [
+        "warrior"
+      ],
+      "minLevel": 20,
+      "stats": {
+        "str": 4,
+        "dex": 2,
+        "agi": 1,
+        "atk": 16
+      },
+      "sellPrice": 540,
+      "maxStack": 1,
+      "pool": "equipment",
+      "icon": 2,
+      "role": "primary"
+    },
+    "fs-ember-staff": {
+      "id": "fs-ember-staff",
+      "name": "คทาเมเปิลสนไฟ",
+      "family": "maple",
+      "slot": "right-hand",
+      "kind": "staff",
+      "classes": [
+        "mage"
+      ],
+      "minLevel": 20,
+      "stats": {
+        "int": 5,
+        "dex": 2,
+        "matk": 15
+      },
+      "sellPrice": 540,
+      "maxStack": 1,
+      "pool": "equipment",
+      "icon": 3,
+      "role": "primary"
+    },
+    "fs-ember-bow": {
+      "id": "fs-ember-bow",
+      "name": "ธนูเมเปิลสนไฟ",
+      "family": "maple",
+      "slot": "left-hand",
+      "kind": "bow",
+      "classes": [
+        "archer"
+      ],
+      "minLevel": 20,
+      "stats": {
+        "dex": 6,
+        "agi": 4,
+        "vit": 2,
+        "atk": 16
+      },
+      "sellPrice": 540,
+      "maxStack": 1,
+      "pool": "equipment",
+      "icon": 4,
+      "role": "primary"
+    },
+    "fs-slate-helm": {
+      "id": "fs-slate-helm",
+      "name": "หมวกเกล็ดศิลาเขาทอง",
+      "family": "slate",
+      "slot": "head",
+      "kind": "head",
+      "classes": "all",
+      "minLevel": 20,
+      "stats": {
+        "vit": 2,
+        "luk": 2,
+        "def": 3
+      },
+      "sellPrice": 350,
+      "maxStack": 1,
+      "pool": "equipment",
+      "icon": 5,
+      "role": "armor"
+    },
+    "fs-slate-vest": {
+      "id": "fs-slate-vest",
+      "name": "เกราะเกล็ดศิลาครีบคลื่น",
+      "family": "slate",
+      "slot": "body",
+      "kind": "body",
+      "classes": "all",
+      "minLevel": 20,
+      "stats": {
+        "vit": 3,
+        "agi": 1,
+        "luk": 1,
+        "def": 5
+      },
+      "sellPrice": 465,
+      "maxStack": 1,
+      "pool": "equipment",
+      "icon": 6,
+      "role": "armor"
+    },
+    "fs-slate-legs": {
+      "id": "fs-slate-legs",
+      "name": "กางเกงเกล็ดศิลาปีกวายุ",
+      "family": "slate",
+      "slot": "legs",
+      "kind": "legs",
+      "classes": "all",
+      "minLevel": 20,
+      "stats": {
+        "vit": 2,
+        "agi": 2,
+        "def": 3
+      },
+      "sellPrice": 375,
+      "maxStack": 1,
+      "pool": "equipment",
+      "icon": 7,
+      "role": "armor"
+    },
+    "fs-tide-wall": {
+      "id": "fs-tide-wall",
+      "name": "โล่เกล็ดศิลาคลื่นคราม",
+      "family": "slate",
+      "slot": "left-hand",
+      "kind": "shield",
+      "classes": [
+        "warrior"
+      ],
+      "minLevel": 20,
+      "stats": {
+        "str": 1,
+        "vit": 4,
+        "def": 12
+      },
+      "sellPrice": 455,
+      "maxStack": 1,
+      "pool": "equipment",
+      "icon": 8,
+      "role": "secondary"
+    },
+    "fs-tide-book": {
+      "id": "fs-tide-book",
+      "name": "ตำราเกล็ดศิลาคลื่นคราม",
+      "family": "slate",
+      "slot": "left-hand",
+      "kind": "spellbook",
+      "classes": [
+        "mage"
+      ],
+      "minLevel": 20,
+      "stats": {
+        "vit": 2,
+        "dex": 2,
+        "luk": 1,
+        "mp": 28,
+        "def": 3
+      },
+      "sellPrice": 455,
+      "maxStack": 1,
+      "pool": "equipment",
+      "icon": 9,
+      "role": "secondary"
+    },
+    "fs-solar-blade": {
+      "id": "fs-solar-blade",
+      "name": "ดาบเกล็ดศิลาเขาสุริยัน",
+      "family": "slate",
+      "slot": "right-hand",
+      "kind": "sword",
+      "classes": [
+        "warrior"
+      ],
+      "minLevel": 20,
+      "stats": {
+        "str": 4,
+        "vit": 1,
+        "dex": 2,
+        "atk": 16
+      },
+      "sellPrice": 540,
+      "maxStack": 1,
+      "pool": "equipment",
+      "icon": 10,
+      "role": "primary"
+    },
+    "fs-solar-staff": {
+      "id": "fs-solar-staff",
+      "name": "คทาเกล็ดศิลาเขาสุริยัน",
+      "family": "slate",
+      "slot": "right-hand",
+      "kind": "staff",
+      "classes": [
+        "mage"
+      ],
+      "minLevel": 20,
+      "stats": {
+        "int": 5,
+        "vit": 1,
+        "dex": 1,
+        "matk": 15
+      },
+      "sellPrice": 540,
+      "maxStack": 1,
+      "pool": "equipment",
+      "icon": 11,
+      "role": "primary"
+    },
+    "fs-solar-bow": {
+      "id": "fs-solar-bow",
+      "name": "ธนูเกล็ดศิลาเขาสุริยัน",
+      "family": "slate",
+      "slot": "left-hand",
+      "kind": "bow",
+      "classes": [
+        "archer"
+      ],
+      "minLevel": 20,
+      "stats": {
+        "dex": 6,
+        "agi": 3,
+        "vit": 3,
+        "atk": 16
+      },
+      "sellPrice": 540,
+      "maxStack": 1,
+      "pool": "equipment",
+      "icon": 12,
+      "role": "primary"
+    },
+    "fs-sun-band": {
+      "id": "fs-sun-band",
+      "name": "รัดเกล้าเงาตะวัน",
+      "family": null,
+      "slot": "head",
+      "kind": "head",
+      "classes": "all",
+      "minLevel": 20,
+      "stats": {
+        "vit": 2,
+        "luk": 2,
+        "agi": 1,
+        "hp": 12,
+        "mp": 10
+      },
+      "sellPrice": 580,
+      "maxStack": 1,
+      "pool": "mapRare",
+      "icon": 13,
+      "role": "armor"
+    },
+    "fs-noon-core": {
+      "id": "fs-noon-core",
+      "name": "แก่นตะวันในศิลา",
+      "pool": "mapRare",
+      "sellPrice": 1200,
+      "maxStack": 99,
+      "icon": 14
+    }
+  },
+  "legacy": {
+    "hw-maple-saber": {
+      "id": "hw-maple-saber",
+      "name": "ดาบเขี้ยวเมเปิล",
+      "family": "maple",
+      "slot": "right-hand",
+      "kind": "sword",
+      "minLevel": 15,
+      "classes": [
+        "warrior"
+      ],
+      "sellPrice": 400
+    },
+    "hw-maple-staff": {
+      "id": "hw-maple-staff",
+      "name": "คทาแก่นเมเปิล",
+      "family": "maple",
+      "slot": "right-hand",
+      "kind": "staff",
+      "minLevel": 15,
+      "classes": [
+        "mage"
+      ],
+      "sellPrice": 400
+    },
+    "hw-maple-bow": {
+      "id": "hw-maple-bow",
+      "name": "ธนูรากเมเปิล",
+      "family": "maple",
+      "slot": "left-hand",
+      "kind": "bow",
+      "minLevel": 15,
+      "classes": [
+        "archer"
+      ],
+      "sellPrice": 400
+    },
+    "hw-scarlet-mantle": {
+      "id": "hw-scarlet-mantle",
+      "name": "เสื้อคลุมรากชาด",
+      "family": "maple",
+      "slot": "body",
+      "minLevel": 15,
+      "classes": "all",
+      "sellPrice": 375
+    },
+    "hw-shale-wall": {
+      "id": "hw-shale-wall",
+      "name": "โล่เกล็ดผาซ้อน",
+      "family": "slate",
+      "slot": "left-hand",
+      "kind": "shield",
+      "minLevel": 15,
+      "classes": [
+        "warrior"
+      ],
+      "sellPrice": 340
+    },
+    "hw-slate-book": {
+      "id": "hw-slate-book",
+      "name": "ตำราเกล็ดศิลา",
+      "family": "slate",
+      "slot": "left-hand",
+      "kind": "spellbook",
+      "minLevel": 15,
+      "classes": [
+        "mage"
+      ],
+      "sellPrice": 340
+    }
+  },
+  "sets": {
+    "maple": {
+      "name": "เมเปิลชาด",
+      "legacy": [
+        "hw-maple-saber",
+        "hw-maple-staff",
+        "hw-maple-bow",
+        "hw-scarlet-mantle"
+      ],
+      "tiers": [
+        {
+          "count": 2,
+          "bonus": {
+            "damage": 100
+          }
+        },
+        {
+          "count": 3,
+          "bonus": {
+            "crit": 75,
+            "break": 150
+          }
+        }
+      ]
+    },
+    "slate": {
+      "name": "เกล็ดศิลา",
+      "legacy": [
+        "hw-shale-wall",
+        "hw-slate-book"
+      ],
+      "tiers": [
+        {
+          "count": 2,
+          "bonus": {
+            "hp": 18
+          }
+        },
+        {
+          "count": 3,
+          "bonus": {
+            "guard": 125,
+            "break": 150
+          }
+        }
+      ]
+    }
+  },
+  "tables": [
+    {
+      "key": "hidden-pear",
+      "name": "แพร์เขี้ยวซ่อน",
+      "kills": 35,
+      "levels": [
+        16,
+        17,
+        18
+      ],
+      "rows": [
+        {
+          "itemTypeId": "fs-noon-core",
+          "pool": "mapRare",
+          "winnerChance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "chance": 0.0001
+        },
+        {
+          "itemTypeId": "fs-sun-band",
+          "pool": "mapRare",
+          "winnerChance": 0.0005,
+          "min": 1,
+          "max": 1,
+          "chance": 0.0005
+        },
+        {
+          "itemTypeId": "fs-hidden-pear-treasure",
+          "pool": "treasure",
+          "winnerChance": 0.003,
+          "min": 1,
+          "max": 1,
+          "chance": 0.0030018010806483887
+        },
+        {
+          "itemTypeId": "fs-maple-band",
+          "pool": "equipment",
+          "winnerChance": 0.0068000000000000005,
+          "min": 1,
+          "max": 1,
+          "chance": 0.006824568446407065
+        },
+        {
+          "itemTypeId": "fs-hidden-pear-collectible",
+          "pool": "collectible",
+          "winnerChance": 0.03,
+          "min": 1,
+          "max": 1,
+          "chance": 0.030315278900565883
+        },
+        {
+          "itemTypeId": "fs-hidden-pear-trade",
+          "pool": "trade",
+          "winnerChance": 0.14,
+          "min": 1,
+          "max": 1,
+          "chance": 0.14589412255106296
+        },
+        {
+          "itemTypeId": "hw-starbloom",
+          "pool": "herb",
+          "winnerChance": 0.31,
+          "min": 1,
+          "max": 1,
+          "chance": 0.37823328452903854
+        },
+        {
+          "itemTypeId": "fs-hidden-pear-material",
+          "pool": "material",
+          "winnerChance": 0.38,
+          "min": 1,
+          "max": 1,
+          "chance": 0.7456828885400313
+        }
+      ],
+      "none": 0.12960000000000005
+    },
+    {
+      "key": "ringtail-civet",
+      "name": "ชะมดหางปล้อง",
+      "kills": 31,
+      "levels": [
+        16,
+        17,
+        18
+      ],
+      "rows": [
+        {
+          "itemTypeId": "fs-noon-core",
+          "pool": "mapRare",
+          "winnerChance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "chance": 0.0001
+        },
+        {
+          "itemTypeId": "fs-sun-band",
+          "pool": "mapRare",
+          "winnerChance": 0.0005,
+          "min": 1,
+          "max": 1,
+          "chance": 0.0005
+        },
+        {
+          "itemTypeId": "fs-ember-blade",
+          "pool": "equipment",
+          "winnerChance": 0.00187,
+          "min": 1,
+          "max": 1,
+          "chance": 0.0018711226736041623
+        },
+        {
+          "itemTypeId": "fs-ember-staff",
+          "pool": "equipment",
+          "winnerChance": 0.00187,
+          "min": 1,
+          "max": 1,
+          "chance": 0.0018746303369322225
+        },
+        {
+          "itemTypeId": "fs-ember-bow",
+          "pool": "equipment",
+          "winnerChance": 0.00187,
+          "min": 1,
+          "max": 1,
+          "chance": 0.0018781511761042926
+        },
+        {
+          "itemTypeId": "fs-ringtail-civet-treasure",
+          "pool": "treasure",
+          "winnerChance": 0.003,
+          "min": 1,
+          "max": 1,
+          "chance": 0.003018746415238632
+        },
+        {
+          "itemTypeId": "fs-maple-legs",
+          "pool": "equipment",
+          "winnerChance": 0.0055000000000000005,
+          "min": 1,
+          "max": 1,
+          "chance": 0.0055511258692558475
+        },
+        {
+          "itemTypeId": "fs-ringtail-civet-collectible",
+          "pool": "collectible",
+          "winnerChance": 0.03,
+          "min": 1,
+          "max": 1,
+          "chance": 0.030447888438936758
+        },
+        {
+          "itemTypeId": "fs-ringtail-civet-trade",
+          "pool": "trade",
+          "winnerChance": 0.14,
+          "min": 1,
+          "max": 1,
+          "chance": 0.14655235582911996
+        },
+        {
+          "itemTypeId": "hw-starbloom",
+          "pool": "herb",
+          "winnerChance": 0.31,
+          "min": 1,
+          "max": 1,
+          "chance": 0.38023280059856
+        },
+        {
+          "itemTypeId": "fs-ringtail-civet-material",
+          "pool": "material",
+          "winnerChance": 0.37,
+          "min": 1,
+          "max": 1,
+          "chance": 0.7322527657384867
+        }
+      ],
+      "none": 0.13529000000000002
+    },
+    {
+      "key": "wavefin-viper",
+      "name": "อสรพิษครีบคลื่น",
+      "kills": 26,
+      "levels": [
+        17,
+        18,
+        19
+      ],
+      "rows": [
+        {
+          "itemTypeId": "fs-noon-core",
+          "pool": "mapRare",
+          "winnerChance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "chance": 0.0001
+        },
+        {
+          "itemTypeId": "fs-sun-band",
+          "pool": "mapRare",
+          "winnerChance": 0.0005,
+          "min": 1,
+          "max": 1,
+          "chance": 0.0005
+        },
+        {
+          "itemTypeId": "fs-wavefin-viper-treasure",
+          "pool": "treasure",
+          "winnerChance": 0.003,
+          "min": 1,
+          "max": 1,
+          "chance": 0.0030018010806483887
+        },
+        {
+          "itemTypeId": "fs-slate-vest",
+          "pool": "equipment",
+          "winnerChance": 0.0042,
+          "min": 1,
+          "max": 1,
+          "chance": 0.004215174628663187
+        },
+        {
+          "itemTypeId": "fs-tide-wall",
+          "pool": "equipment",
+          "winnerChance": 0.0042,
+          "min": 1,
+          "max": 1,
+          "chance": 0.004233017536786937
+        },
+        {
+          "itemTypeId": "fs-tide-book",
+          "pool": "equipment",
+          "winnerChance": 0.0042,
+          "min": 1,
+          "max": 1,
+          "chance": 0.004251012145748987
+        },
+        {
+          "itemTypeId": "fs-wavefin-viper-collectible",
+          "pool": "collectible",
+          "winnerChance": 0.03,
+          "min": 1,
+          "max": 1,
+          "chance": 0.030494002846106927
+        },
+        {
+          "itemTypeId": "fs-wavefin-viper-trade",
+          "pool": "trade",
+          "winnerChance": 0.14,
+          "min": 1,
+          "max": 1,
+          "chance": 0.14678129586915495
+        },
+        {
+          "itemTypeId": "hw-falls-orchid",
+          "pool": "herb",
+          "winnerChance": 0.31,
+          "min": 1,
+          "max": 1,
+          "chance": 0.3809289751781764
+        },
+        {
+          "itemTypeId": "fs-wavefin-viper-material",
+          "pool": "material",
+          "winnerChance": 0.37,
+          "min": 1,
+          "max": 1,
+          "chance": 0.7344184200079397
+        }
+      ],
+      "none": 0.13380000000000003
+    },
+    {
+      "key": "gale-hawk",
+      "name": "เหยี่ยวปีกวายุ",
+      "kills": 23,
+      "levels": [
+        18,
+        19,
+        20
+      ],
+      "rows": [
+        {
+          "itemTypeId": "fs-noon-core",
+          "pool": "mapRare",
+          "winnerChance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "chance": 0.0001
+        },
+        {
+          "itemTypeId": "fs-sun-band",
+          "pool": "mapRare",
+          "winnerChance": 0.0005,
+          "min": 1,
+          "max": 1,
+          "chance": 0.0005
+        },
+        {
+          "itemTypeId": "fs-solar-blade",
+          "pool": "equipment",
+          "winnerChance": 0.00187,
+          "min": 1,
+          "max": 1,
+          "chance": 0.0018711226736041623
+        },
+        {
+          "itemTypeId": "fs-solar-staff",
+          "pool": "equipment",
+          "winnerChance": 0.00187,
+          "min": 1,
+          "max": 1,
+          "chance": 0.0018746303369322225
+        },
+        {
+          "itemTypeId": "fs-solar-bow",
+          "pool": "equipment",
+          "winnerChance": 0.00187,
+          "min": 1,
+          "max": 1,
+          "chance": 0.0018781511761042926
+        },
+        {
+          "itemTypeId": "fs-gale-hawk-treasure",
+          "pool": "treasure",
+          "winnerChance": 0.003,
+          "min": 1,
+          "max": 1,
+          "chance": 0.003018746415238632
+        },
+        {
+          "itemTypeId": "fs-slate-legs",
+          "pool": "equipment",
+          "winnerChance": 0.0043,
+          "min": 1,
+          "max": 1,
+          "chance": 0.00433997113414548
+        },
+        {
+          "itemTypeId": "fs-gale-hawk-collectible",
+          "pool": "collectible",
+          "winnerChance": 0.03,
+          "min": 1,
+          "max": 1,
+          "chance": 0.030410850591491043
+        },
+        {
+          "itemTypeId": "fs-gale-hawk-trade",
+          "pool": "trade",
+          "winnerChance": 0.14,
+          "min": 1,
+          "max": 1,
+          "chance": 0.1463684931363632
+        },
+        {
+          "itemTypeId": "hw-falls-orchid",
+          "pool": "herb",
+          "winnerChance": 0.31,
+          "min": 1,
+          "max": 1,
+          "chance": 0.37967397028745
+        },
+        {
+          "itemTypeId": "fs-gale-hawk-material",
+          "pool": "material",
+          "winnerChance": 0.36,
+          "min": 1,
+          "max": 1,
+          "chance": 0.7107741515133568
+        }
+      ],
+      "none": 0.1464899999999999
+    },
+    {
+      "key": "ember-squirrel",
+      "name": "กระรอกสนไฟ",
+      "kills": 19,
+      "levels": [
+        19,
+        20,
+        21
+      ],
+      "rows": [
+        {
+          "itemTypeId": "fs-noon-core",
+          "pool": "mapRare",
+          "winnerChance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "chance": 0.0001
+        },
+        {
+          "itemTypeId": "fs-sun-band",
+          "pool": "mapRare",
+          "winnerChance": 0.0005,
+          "min": 1,
+          "max": 1,
+          "chance": 0.0005
+        },
+        {
+          "itemTypeId": "fs-ember-blade",
+          "pool": "equipment",
+          "winnerChance": 0.0027500000000000003,
+          "min": 1,
+          "max": 1,
+          "chance": 0.0027516509905943566
+        },
+        {
+          "itemTypeId": "fs-ember-staff",
+          "pool": "equipment",
+          "winnerChance": 0.0027500000000000003,
+          "min": 1,
+          "max": 1,
+          "chance": 0.002759243465609793
+        },
+        {
+          "itemTypeId": "fs-ember-bow",
+          "pool": "equipment",
+          "winnerChance": 0.0027500000000000003,
+          "min": 1,
+          "max": 1,
+          "chance": 0.0027668779555287256
+        },
+        {
+          "itemTypeId": "fs-ember-squirrel-treasure",
+          "pool": "treasure",
+          "winnerChance": 0.003,
+          "min": 1,
+          "max": 1,
+          "chance": 0.00302678706552994
+        },
+        {
+          "itemTypeId": "fs-ember-squirrel-collectible",
+          "pool": "collectible",
+          "winnerChance": 0.03,
+          "min": 1,
+          "max": 1,
+          "chance": 0.03035976319384709
+        },
+        {
+          "itemTypeId": "fs-ember-squirrel-trade",
+          "pool": "trade",
+          "winnerChance": 0.14,
+          "min": 1,
+          "max": 1,
+          "chance": 0.14611490893910142
+        },
+        {
+          "itemTypeId": "hw-starbloom",
+          "pool": "herb",
+          "winnerChance": 0.31,
+          "min": 1,
+          "max": 1,
+          "chance": 0.3789036240298234
+        },
+        {
+          "itemTypeId": "fs-ember-squirrel-material",
+          "pool": "material",
+          "winnerChance": 0.36,
+          "min": 1,
+          "max": 1,
+          "chance": 0.7084522286726361
+        }
+      ],
+      "none": 0.1481499999999999
+    },
+    {
+      "key": "sunhorn-ram",
+      "name": "แกะเขาสุริยัน",
+      "kills": 21,
+      "levels": [
+        20,
+        21,
+        22
+      ],
+      "rows": [
+        {
+          "itemTypeId": "fs-noon-core",
+          "pool": "mapRare",
+          "winnerChance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "chance": 0.0001
+        },
+        {
+          "itemTypeId": "fs-sun-band",
+          "pool": "mapRare",
+          "winnerChance": 0.0005,
+          "min": 1,
+          "max": 1,
+          "chance": 0.0005
+        },
+        {
+          "itemTypeId": "fs-solar-blade",
+          "pool": "equipment",
+          "winnerChance": 0.0027500000000000003,
+          "min": 1,
+          "max": 1,
+          "chance": 0.0027516509905943566
+        },
+        {
+          "itemTypeId": "fs-solar-staff",
+          "pool": "equipment",
+          "winnerChance": 0.0027500000000000003,
+          "min": 1,
+          "max": 1,
+          "chance": 0.002759243465609793
+        },
+        {
+          "itemTypeId": "fs-solar-bow",
+          "pool": "equipment",
+          "winnerChance": 0.0027500000000000003,
+          "min": 1,
+          "max": 1,
+          "chance": 0.0027668779555287256
+        },
+        {
+          "itemTypeId": "fs-sunhorn-ram-treasure",
+          "pool": "treasure",
+          "winnerChance": 0.003,
+          "min": 1,
+          "max": 1,
+          "chance": 0.00302678706552994
+        },
+        {
+          "itemTypeId": "fs-slate-helm",
+          "pool": "equipment",
+          "winnerChance": 0.0034999999999999996,
+          "min": 1,
+          "max": 1,
+          "chance": 0.003541972372615493
+        },
+        {
+          "itemTypeId": "fs-sunhorn-ram-collectible",
+          "pool": "collectible",
+          "winnerChance": 0.03,
+          "min": 1,
+          "max": 1,
+          "chance": 0.0304676788706647
+        },
+        {
+          "itemTypeId": "fs-sunhorn-ram-trade",
+          "pool": "trade",
+          "winnerChance": 0.14,
+          "min": 1,
+          "max": 1,
+          "chance": 0.14665060493374538
+        },
+        {
+          "itemTypeId": "hw-falls-orchid",
+          "pool": "herb",
+          "winnerChance": 0.31,
+          "min": 1,
+          "max": 1,
+          "chance": 0.38053151660222184
+        },
+        {
+          "itemTypeId": "fs-sunhorn-ram-material",
+          "pool": "material",
+          "winnerChance": 0.35,
+          "min": 1,
+          "max": 1,
+          "chance": 0.6935499851382145
+        }
+      ],
+      "none": 0.15465000000000007
+    }
+  ],
+  "recipes": [
+    {
+      "output": "fs-maple-band",
+      "quantity": 1,
+      "grade": "common",
+      "options": [],
+      "ingredients": [
+        {
+          "id": "fs-hidden-pear-material",
+          "qty": 8
+        },
+        {
+          "id": "fs-ember-squirrel-material",
+          "qty": 2
+        }
+      ],
+      "fee": 170
+    },
+    {
+      "output": "fs-maple-legs",
+      "quantity": 1,
+      "grade": "common",
+      "options": [],
+      "ingredients": [
+        {
+          "id": "fs-ringtail-civet-material",
+          "qty": 8
+        },
+        {
+          "id": "fs-hidden-pear-material",
+          "qty": 2
+        }
+      ],
+      "fee": 195
+    },
+    {
+      "output": "fs-ember-blade",
+      "quantity": 1,
+      "grade": "common",
+      "options": [],
+      "ingredients": [
+        {
+          "id": "fs-ember-squirrel-material",
+          "qty": 7
+        },
+        {
+          "id": "fs-ringtail-civet-material",
+          "qty": 3
+        }
+      ],
+      "fee": 450
+    },
+    {
+      "output": "fs-ember-staff",
+      "quantity": 1,
+      "grade": "common",
+      "options": [],
+      "ingredients": [
+        {
+          "id": "fs-ember-squirrel-material",
+          "qty": 7
+        },
+        {
+          "id": "fs-ringtail-civet-material",
+          "qty": 3
+        }
+      ],
+      "fee": 450
+    },
+    {
+      "output": "fs-ember-bow",
+      "quantity": 1,
+      "grade": "common",
+      "options": [],
+      "ingredients": [
+        {
+          "id": "fs-ember-squirrel-material",
+          "qty": 7
+        },
+        {
+          "id": "fs-ringtail-civet-material",
+          "qty": 3
+        }
+      ],
+      "fee": 450
+    },
+    {
+      "output": "fs-slate-helm",
+      "quantity": 1,
+      "grade": "common",
+      "options": [],
+      "ingredients": [
+        {
+          "id": "fs-sunhorn-ram-material",
+          "qty": 6
+        },
+        {
+          "id": "fs-wavefin-viper-material",
+          "qty": 2
+        }
+      ],
+      "fee": 270
+    },
+    {
+      "output": "fs-slate-vest",
+      "quantity": 1,
+      "grade": "common",
+      "options": [],
+      "ingredients": [
+        {
+          "id": "fs-wavefin-viper-material",
+          "qty": 6
+        },
+        {
+          "id": "fs-sunhorn-ram-material",
+          "qty": 2
+        }
+      ],
+      "fee": 395
+    },
+    {
+      "output": "fs-slate-legs",
+      "quantity": 1,
+      "grade": "common",
+      "options": [],
+      "ingredients": [
+        {
+          "id": "fs-gale-hawk-material",
+          "qty": 6
+        },
+        {
+          "id": "fs-sunhorn-ram-material",
+          "qty": 2
+        }
+      ],
+      "fee": 305
+    },
+    {
+      "output": "fs-tide-wall",
+      "quantity": 1,
+      "grade": "common",
+      "options": [],
+      "ingredients": [
+        {
+          "id": "fs-wavefin-viper-material",
+          "qty": 8
+        },
+        {
+          "id": "fs-sunhorn-ram-material",
+          "qty": 3
+        }
+      ],
+      "fee": 350
+    },
+    {
+      "output": "fs-tide-book",
+      "quantity": 1,
+      "grade": "common",
+      "options": [],
+      "ingredients": [
+        {
+          "id": "fs-wavefin-viper-material",
+          "qty": 8
+        },
+        {
+          "id": "fs-sunhorn-ram-material",
+          "qty": 3
+        }
+      ],
+      "fee": 350
+    },
+    {
+      "output": "fs-solar-blade",
+      "quantity": 1,
+      "grade": "common",
+      "options": [],
+      "ingredients": [
+        {
+          "id": "fs-sunhorn-ram-material",
+          "qty": 8
+        },
+        {
+          "id": "fs-gale-hawk-material",
+          "qty": 3
+        }
+      ],
+      "fee": 425
+    },
+    {
+      "output": "fs-solar-staff",
+      "quantity": 1,
+      "grade": "common",
+      "options": [],
+      "ingredients": [
+        {
+          "id": "fs-sunhorn-ram-material",
+          "qty": 8
+        },
+        {
+          "id": "fs-gale-hawk-material",
+          "qty": 3
+        }
+      ],
+      "fee": 425
+    },
+    {
+      "output": "fs-solar-bow",
+      "quantity": 1,
+      "grade": "common",
+      "options": [],
+      "ingredients": [
+        {
+          "id": "fs-sunhorn-ram-material",
+          "qty": 8
+        },
+        {
+          "id": "fs-gale-hawk-material",
+          "qty": 3
+        }
+      ],
+      "fee": 425
+    }
+  ]
+}
