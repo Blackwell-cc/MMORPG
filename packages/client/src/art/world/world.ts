@@ -427,9 +427,9 @@ export class ArtWorld implements WorldRenderer {
     }
     else this.mage.launch(e, nowS()-elapsed/1000);
   }
-  rangedImpact(actionId: string, hitIndex = 0): void {
+  rangedImpact(actionId: string, hitIndex = 0, targetId?: string): void {
     this.mage.contact(actionId, nowS(), this.monsters);
-    this.archer.contact(actionId, nowS(), this.monsters, hitIndex);
+    this.archer.contact(actionId, nowS(), this.monsters, hitIndex, targetId);
   }
   cancelRanged(id: string): void { this.mage.cancel(id); this.archer.cancel(id); }
 

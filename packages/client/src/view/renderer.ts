@@ -185,7 +185,7 @@ export interface WorldRenderer {
   rangedPortrait?(archer: boolean): PlayerStats["rangedPortrait"];
   rangedCast?(e: import("@upclass/shared").ActionEvent, elapsed: number): void;
   rangedBolt?(e: import("@upclass/shared").MageBoltEvent, elapsed: number): void;
-  rangedImpact?(actionId: string, hitIndex?: number): void;
+  rangedImpact?(actionId: string, hitIndex?: number, targetId?: string): void;
   cancelRanged?(id: string): void;
   createGround(width: number, height: number): void;
   /** (G9.25) ให้ป้ายในโลกอ่านกรอบ HUD บนจอเพื่อหลบ */
@@ -488,7 +488,7 @@ export interface HudView {
   /** (ลูกทีม ง เพิ่ม 14 ธ.ค. เฟส 2) หน้าช่องสกิลบนแถบลัด 1–8 (ไอคอน ชื่อ จาง คูลดาวน์) · ช่องที่ไม่อยู่ในรายการ = ไม่มีสกิล */
   setSkillSlots?(faces: SkillSlotFace[]): void;
   /** (ลูกทีม ง เฟส 2) ผู้เล่นลากสกิลลงช่อง/ออกจากช่อง · from "skill" = จากหน้าต่างสกิล · อื่น ๆ = ปุ่มช่องเดิม · to undefined = ปล่อยนอกช่อง */
-  onArcherVolley?(handler: () => void): void;
+  onArcherSkill?(handler: (key: "1" | "2") => void): void;
   onSkillSlotDrop?(handler: (drop: { from: string; skillId: string; to: string | undefined }) => void): void;
   /** (ลูกทีม ง เฟส 2) เริ่มลากสกิลจาก pointerdown นี้ (หน้าต่างสกิลของทีม ค และ hook ทดสอบตอน dev) */
   beginSkillDrag?(skillId: string, e: PointerEvent): void;

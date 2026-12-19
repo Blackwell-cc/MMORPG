@@ -1,0 +1,48 @@
+import type { MageBoltEvent } from "@upclass/shared";
+import { ARCHER_PIERCE, PIERCE_PATH, SHAFT } from "@upclass/shared/data/archer.ts";
+import { isBlocked, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
+import type { Point } from "@upclass/shared/rules/geometry.ts";
+import { lineOfSight } from "@upclass/shared/rules/skill-area.ts";
+import type { MonsterBrain } from "./monsters.ts";
+
+type Ray = NonNullable<MageBoltEvent["pierce"]>;
+export interface PierceFlight {
+  ray: Ray;
+  releasedAt: number;
+  traveled: number;
+  pierced: Set<string>;
+}
+
+// The target sets direction once. Movement, death and retargeting cannot steer a released arrow.
+export function firePierce(p: Point, target: Point, sight: CollisionWorld, releasedAt: number): PierceFlight {
+  const a = Math.atan2(target.y-p.y, target.x-p.x);
+  const dx = Math.cos(a), dy = Math.sin(a);
+  let length = 0;
+  const reach = ARCHER_PIERCE.beats[0].reach;
+  for (let d=4; d<=reach; d+=4) {
+    if (isBlocked(sight,p.x+dx*d,p.y+dy*d,2)) break;
+    length = d;
+  }
+  return {ray:{x:p.x,y:p.y,dx,dy,length}, releasedAt, traveled:0, pierced:new Set()};
+}
+
+// Sweep the distance traveled this tick so a fast shot cannot skip small targets.
+// Sort by where the front enters each body, not by room insertion order.
+export function pierceContacts(f: PierceFlight, now: number, mobs: Iterable<MonsterBrain>, sight: CollisionWorld) {
+  const {x,y,dx,dy,length} = f.ray;
+  const front = Math.min(length, SHAFT + PIERCE_PATH.speed * (now-f.releasedAt)/1000);
+  const contacts: {m: MonsterBrain; enter: number}[] = [];
+  for (const m of mobs) {
+    if (!m.alive || m.shielded || f.pierced.has(m.id)) continue;
+    const u=m.state.x-x, v=m.state.y-y;
+    const along=u*dx+v*dy, side=u*dy-v*dx;
+    const radius=PIERCE_PATH.halfWidth+m.def.bodyRadius;
+    if (along<0 || along>length || Math.abs(side)>radius) continue;
+    const half=Math.sqrt(radius*radius-side*side);
+    if (along+half<f.traveled || along-half>front || !lineOfSight(sight,f.ray,m.state)) continue;
+    contacts.push({m,enter:Math.max(0,along-half)});
+  }
+  f.traveled=front;
+  return contacts.sort((a,b)=>a.enter-b.enter || a.m.id.localeCompare(b.m.id))
+    .slice(0,PIERCE_PATH.targets-f.pierced.size);
+}

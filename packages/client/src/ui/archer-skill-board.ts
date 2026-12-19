@@ -1,5 +1,5 @@
-// G5.34 · only the server-backed volley may be learned. The full G5.39 planner is isolated.
-import { VOLLEY } from "@upclass/shared/data/archer.ts";
+// G5.34 · only server-backed skills may be learned. The full G5.39 planner is isolated.
+import { PIERCE, VOLLEY } from "@upclass/shared/data/archer.ts";
 import type { GrowthView } from "../view/renderer.ts";
 import {
   ARCHER_IDS, ARCHER_PATHS, ARCHER_SHARED, ARCHER_SKILLS, archerElement, available,
@@ -70,16 +70,19 @@ export class ArcherSkillBoard {
   private readonly liveNote: HTMLElement;
   private preview = false;
   private pending = false;
-  private rank = 1;
+  private ranks = { volley: Number(VOLLEY.startRank), pierce: Number(PIERCE.startRank) };
+  private submitted: "volley" | "pierce" = "volley";
   private points = 0;
   private previewState = { plan:initialPlan(), accepted:initialPlan(), budget:budgets[0]! };
 
   sync(g?: GrowthView) {
     const rank = g?.skillRanks?.[VOLLEY.id];
     if (rank === undefined || g?.skillPoints === undefined) return;
-    if (rank === this.rank && this.points === g.skillPoints) return;
-    const reset = this.rank !== rank || this.plan.volley - rank > g.skillPoints;
-    this.rank = rank;
+    const pierce = g.skillRanks?.[PIERCE.id] ?? 0;
+    const changed = this.ranks.volley !== rank || this.ranks.pierce !== pierce;
+    if (!changed && this.points === g.skillPoints) return;
+    const reset = changed || spent(this.plan) - spent(this.accepted) > g.skillPoints;
+    this.ranks = {volley:rank,pierce};
     this.points = g.skillPoints;
     if (!this.preview) {
       this.loadLive(reset);
@@ -88,7 +91,7 @@ export class ArcherSkillBoard {
   }
 
   private loadLive(reset = true) {
-    this.accepted = { ...initialPlan(), brand:0, seed:0, volley:this.rank };
+    this.accepted = { ...initialPlan(), brand:0, seed:0, ...this.ranks };
     this.plan = reset ? this.accepted : this.plan;
     this.budget = this.points + spent(this.accepted);
   }
@@ -97,10 +100,11 @@ export class ArcherSkillBoard {
     if (!this.pending) return;
     this.pending = false;
     this.loadLive();
-    this.select("volley", ok ? `อัปเป็น Lv. ${this.rank} แล้ว · กด Q เพื่อยิงสามศรไล่เงา` : "ยังไม่ได้อัป กรุณาตรวจแต้มอีกครั้ง");
+    const id = this.submitted;
+    this.select(id, ok ? `อัปเป็น Lv. ${this.ranks[id]} แล้ว · กด ${id === "pierce" ? "2" : "Q"} เพื่อยิง${ARCHER_SKILLS[id].name}` : "ยังไม่ได้อัป กรุณาตรวจแต้มอีกครั้ง");
   }
 
-  constructor(stage: HTMLElement, close: () => void, private readonly learn: (rank: number) => boolean) {
+  constructor(stage: HTMLElement, close: () => void, private readonly learn: (ranks: Record<string, number>) => boolean) {
     const ui = this.ui = createSkillFrame(stage, "ผังสกิลนักธนู", "Archer · คลาส 1", close);
     this.frame = ui.frame;
     this.mode = el("button","skw-nav d2-abs",ui.head);
@@ -187,9 +191,14 @@ export class ArcherSkillBoard {
     };
     ui.confirm.onclick = () => {
       if (!this.preview) {
-        if (this.pending || this.plan.volley <= this.rank) return;
-        this.pending = this.learn(this.plan.volley);
-        this.select("volley", this.pending ? "กำลังบันทึก…" : "ยังไม่ได้ส่งคำขออัปสกิล");
+        if (this.pending) return;
+        const ranks: Record<string, number> = {};
+        if (this.plan.volley > this.ranks.volley) ranks[VOLLEY.id] = this.plan.volley;
+        if (this.plan.pierce > this.ranks.pierce) ranks[PIERCE.id] = this.plan.pierce;
+        if (!Object.keys(ranks).length) return;
+        this.submitted = ranks[PIERCE.id] ? "pierce" : "volley";
+        this.pending = this.learn(ranks);
+        this.select(this.submitted, this.pending ? "กำลังบันทึก…" : "ยังไม่ได้ส่งคำขออัปสกิล");
         return;
       }
       this.accepted = this.plan;
@@ -237,7 +246,7 @@ export class ArcherSkillBoard {
 
   private change(delta: 1 | -1) {
     const id = this.selected;
-    if (this.pending || (!this.preview && (id !== "volley" || (delta < 0 && this.plan.volley <= this.rank)))) return;
+    if (this.pending || (!this.preview && ((id !== "volley" && id !== "pierce") || (delta < 0 && this.plan[id] <= this.accepted[id])))) return;
     if (planBlock(this.plan, id, delta, this.budget)) return;
     this.plan = { ...this.plan, [id]: this.plan[id] + delta };
     this.select(id);
@@ -298,7 +307,7 @@ export class ArcherSkillBoard {
     const sources = new Set(requirements(selected, plan).flatMap(r => r.candidates));
     for (const [id, {btn, lv}] of this.nodes) {
       const rank = plan[id];
-      const ready = (!live || id === "volley") && available(plan, id);
+      const ready = (!live || id === "volley" || id === "pierce") && available(plan, id);
       const added = rank > this.accepted[id];
       btn.dataset.state = rank ? "learned" : ready ? "ready" : "locked";
       btn.classList.toggle("selected", id === selected);
@@ -349,7 +358,7 @@ export class ArcherSkillBoard {
     const skill = ARCHER_SKILLS[id];
     const rank = plan[id];
     const needs = requirements(id, plan);
-    const closed = !this.preview && id !== "volley";
+    const closed = !this.preview && id !== "volley" && id !== "pierce";
     const addBlock = closed ? "ดูได้ในโหมดลองผัง" : planBlock(plan, id, 1, budget).replace("แต้มทดลองหมด",this.preview ? "แต้มทดลองหมด" : "แต้มสกิลหมด");
     const minusBlock = planBlock(plan, id, -1, budget);
     const passive = skill.kind === "ติดตัว";
@@ -369,7 +378,7 @@ export class ArcherSkillBoard {
     dt.effect.textContent = skill.effect;
     dt.mana.textContent = passive ? "ไม่ใช้" : TH.skills.manaValue(skill.cost);
     dt.cooldown.textContent = passive ? "—" : skill.cooldown ? `${skill.cooldown} วินาที` : "ไม่มี";
-    dt.cast.textContent = passive ? "อัตโนมัติ" : skill.cost < 3 ? "0.60 วิ/ชุด" : "—";
+    dt.cast.textContent = passive ? "อัตโนมัติ" : id === "pierce" ? "0.60 วิ/ดอก" : skill.cost < 3 ? "0.60 วิ/ชุด" : "—";
 
     levels.replaceChildren();
     const heading = el("div", "skw-level-head", levels);
@@ -430,12 +439,15 @@ export class ArcherSkillBoard {
     dt.status.textContent = this.feedback || (minusBlock && rank > start(id) ? minusBlock :
       archerElement(id) === "shared" ? "ใช้ได้ทุกธาตุ · เลือกไอคอนด้านบนเพื่อดูท่าต้นทาง" :
       "ทดลองวางแต้มเท่านั้น · ไม่มีผลต่อการต่อสู้หรือเซฟ");
-    if (!this.preview) dt.status.textContent = this.feedback || (closed ? "เปิดให้ใช้สามศรไล่เงาก่อน · กด ลองผัง เพื่อทดลองอีก 14 ท่า"
-      : rank > this.rank ? "กดยืนยันเพื่อใช้แต้มของตัวละคร · เมื่อยืนยันแล้วคืนไม่ได้" : "กด Q หรือ 1 เพื่อยิง · กดค้างเพื่อยิงต่อเนื่อง · เดินยิงได้");
+    if (!this.preview) dt.status.textContent = this.feedback || (closed ? "เปิดใช้สามศรไล่เงาและศรผ่าแนว · กด ลองผัง เพื่อดูอีก 13 ท่า"
+      : rank > this.accepted[id] ? "กดยืนยันเพื่อใช้แต้มของตัวละคร · เมื่อยืนยันแล้วคืนไม่ได้"
+      : id === "pierce" ? rank ? "กด 2 ค้างเพื่อยิงซ้ำ · ยิงปกติระหว่างรอคูลดาวน์"
+        : available(plan,id) ? "กด + เพื่อเรียนศรผ่าแนว · ใช้ปุ่ม 2" : "อัปสามศรไล่เงาเป็น Lv. 2 ก่อน · ยืนยันพร้อมกันได้"
+      : "กด Q หรือ 1 เพื่อยิง · กดค้างเพื่อยิงต่อเนื่อง · เดินยิงได้");
     dt.btnMain.textContent = addBlock || `+ วางแต้ม Lv. ${rank + 1}`;
     dt.btnCost.textContent = addBlock ? "" : "ใช้ 1 แต้ม";
     dt.btn.disabled = this.pending || !!addBlock;
-    ui.minus.disabled = this.pending || !!minusBlock || (!this.preview && (closed || rank <= this.rank));
+    ui.minus.disabled = this.pending || !!minusBlock || (!this.preview && (closed || rank <= this.accepted[id]));
     ui.minus.title = minusBlock || "คืน 1 แต้มจากสกิลนี้";
   }
 }
